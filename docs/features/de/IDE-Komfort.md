@@ -265,6 +265,19 @@ Im Diagnosemodus zeigt „Atlas-Diagnose“, was in Atlas gerade langsam ist:
 - *Anhalten*, *Zurücksetzen* und *Bericht kopieren* (ohne Quelltext und Dateinamen)
 - Ausgeschaltet läuft kein Messpunkt
 
+<a id="analyze-diagnostic-package"></a>
+## Diagnosepaket auswerten (#3636)
+
+Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` wertet das MCP-Werkzeug `analyze_report` aus (Beispiel: „Werte das Diagnosepaket `atlas-diagnose.zip` aus“):
+
+- Die Hänger stehen nach Ursache gruppiert, die längste Gesamtzeit zuerst: je Gruppe Anzahl, Gesamt- und Höchstzeit, die Aktion von Atlas und die Atlas-Rahmen bzw. das Modul der IDE, in dem der Hänger stand.
+- Je Gruppe ein Urteil: *neu*, *bekannt (#Issue)*, *behoben in Version x* (ist das Paket älter: „nach dem Update weg“; steht die Ursache in einem Paket ab dieser Version noch, sagt die Auswertung es) oder *nicht Atlas* (offenes Menü der IDE, Haken der Nachrichtenschleife, Wartezeit in IDE-Teilen).
+- Der Abschnitt „Nicht in Atlas lösbar“ sammelt die Ursachen in IDE und Umgebung; Einträge ohne Atlas-Aufrufer bekommen einen Hinweis, wie man sie eingrenzt.
+- Die Urteile stammen aus `known-hangs.json`, die jeder Release neben `AtlasServer` mitbringt (Quelle `Setup/known-hangs.json`, Schema `schemas/known-hangs.schema.json`, geprüft von `Tools/Check-KnownHangs.ps1`). Ist die Datei kaputt oder fehlt, läuft die Auswertung ohne Urteile und nennt den Grund.
+- Routinen in Atlas-Rahmen erkennt die Auswertung nur mit den Symbolen der Version des Pakets (Map-Datei, Argumente `map`, `exe` oder `project`); ohne sie ordnet sie nach Aktion und Modul zu und sagt es.
+- Die Ausgabe enthält nichts, was nicht schon im Paket steht: keine Fensternamen, Pfade oder Benutzernamen (#1478).
+- Eine neue bekannte Ursache ergänzt man in `Setup/known-hangs.json`: `id`, `origin` (`atlas`, `ide`, `environment`), woran man sie erkennt (`activity`, `routines`, `module`), `issue`, `fixedIn` (nur bei `atlas`) und Titel und Erklärung auf Deutsch und Englisch; bei mehreren Treffern gilt der erste Eintrag.
+
 ## Robustheit
 
 - kein Fehler in Atlas erreicht die IDE

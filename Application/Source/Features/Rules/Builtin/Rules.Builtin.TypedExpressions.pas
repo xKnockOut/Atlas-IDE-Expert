@@ -125,6 +125,7 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Rules.TypedScope,
   Rules.Builtin.Constants,
+  Rules.Builtin.Comparisons,
   Atlas.Common.Pascal.EnumTables,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
@@ -260,28 +261,6 @@ begin
   end;
 end;
 
-/// <summary>Operator mit vertauschten Seiten: 0 &lt; X ist X &gt; 0.</summary>
-function Mirrored(const AOperator: string): string;
-begin
-  Result := AOperator;
-  if AOperator = '<' then
-  begin
-    Result := '>';
-  end
-  else if AOperator = '>' then
-  begin
-    Result := '<';
-  end
-  else if AOperator = '<=' then
-  begin
-    Result := '>=';
-  end
-  else if AOperator = '>=' then
-  begin
-    Result := '<=';
-  end;
-end;
-
 type
   /// <summary>Ein Lauf von TComparisonAlwaysConstantRule über eine Unit: Kontext, Bericht und der gemeinsame
   /// Zustand der Prüfschritte. Check legt ihn an und ruft Run.</summary>
@@ -382,7 +361,7 @@ begin
   else if FScope.Values.EvaluateNode(TSyntaxNodes.Unparen(ANode[0]), AValue) then
   begin
     AOperand := TSyntaxNodes.Unparen(ANode[1]);
-    AOperation := Mirrored(AOperation);
+    AOperation := MirroredComparison(AOperation);
   end
   else
   begin

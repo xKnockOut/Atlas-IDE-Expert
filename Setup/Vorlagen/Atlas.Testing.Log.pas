@@ -17,6 +17,12 @@
 // - Je Zeile „Millisekunden<Tab>Art<Tab>Text“: A (Kopf), F+/F- (Fixture),
 //   S+/S- (Setup bzw. TearDown der Fixture), T+/T- (Test), I/W/E (Log-Meldung
 //   mit Stufe). Mehrzeilige Meldungen stehen als mehrere Zeilen.
+// - Ab Format 2 schreibt er vor dem Ende jedes Tests sein Ergebnis (R: P bestanden,
+//   F fehlgeschlagen, E Fehler, I ignoriert, L Leck) mit Meldung (RM) und
+//   Stacktrace (RS). Damit behält Atlas die Ergebnisse der beendeten Tests, wenn es
+//   die Test-EXE abbrechen muss, weil ein Test die Zeitgrenze überschreitet
+//   (tests.testTimeoutSec, #2397). Ältere Fassungen dieser Unit (Format 1) genügen
+//   weiter, nur ohne Teilbericht.
 // - Auf die Konsole schreibt er Marken um jeden Test („##atlas-test+ Name“,
 //   „##atlas-test-“) und „##atlas-log“ je Meldung; so ordnet Atlas Ausgaben mit
 //   System.WriteLn (etwa aus der getesteten Klasse) dem richtigen Test zu.
@@ -34,14 +40,23 @@ type
   TAtlasTestLogger = class(TInterfacedObject, ITestLogger)
   public const
     cSideExtension = '.atlas-log';
-    cFormat = '1';
+    cFormat = '2';
+    cResultPassed = 'P';
+    cResultFailed = 'F';
+    cResultError = 'E';
+    cResultIgnored = 'I';
+    cResultLeak = 'L';
     cConsoleBegin = '##atlas-test+ ';
     cConsoleEnd = '##atlas-test-';
     cConsoleLog = '##atlas-log';
   private
     FWriter: TStreamWriter;
     FWatch: TStopwatch;
+    /// <summary>Ergebnis des laufenden Tests (cResult…), seine Meldung und sein Stacktrace; '' ohne.</summary>
+    FCode, FMessage, FStack: string;
     procedure Put(const AKind, AText: string);
+    procedure PutLines(const ALines: TArray<string>);
+    procedure Outcome(const ACode, AMessage, AStack: string);
     procedure Mark(const AText: string);
   protected
     procedure OnTestingStarts(const threadId: TThreadID; testCount, testActiveCount: Cardinal);
@@ -74,6 +89,9 @@ type
     class function Lines(AMs: Int64; const AKind, AText: string): TArray<string>; static;
     /// <summary>Art einer Log-Meldung: I, W oder E.</summary>
     class function KindOf(ALevel: TLogLevel): string; static;
+    /// <summary>Zeilen des Ergebnisses ACode (cResult…) mit Meldung und Stacktrace (je Zeile eine Marke RM bzw. RS);
+    /// ohne Ergebnis keine.</summary>
+    class function ResultLines(AMs: Int64; const ACode, AMessage, AStack: string): TArray<string>; static;
   end;
 
 implementation
@@ -89,7 +107,7 @@ begin
   inherited;
 end;
 
-procedure TAtlasTestLogger.Put(const AKind, AText: string);
+procedure TAtlasTestLogger.PutLines(const ALines: TArray<string>);
 var
   mLine: string;
 begin
@@ -100,13 +118,29 @@ begin
   // Meldungen können aus Threads des Tests kommen.
   System.TMonitor.Enter(Self);
   try
-    for mLine in Lines(FWatch.ElapsedMilliseconds, AKind, AText) do
+    for mLine in ALines do
     begin
       FWriter.WriteLine(mLine);
     end;
   finally
     System.TMonitor.Exit(Self);
   end;
+end;
+
+procedure TAtlasTestLogger.Put(const AKind, AText: string);
+begin
+  if FWriter = nil then
+  begin
+    Exit;
+  end;
+  PutLines(Lines(FWatch.ElapsedMilliseconds, AKind, AText));
+end;
+
+procedure TAtlasTestLogger.Outcome(const ACode, AMessage, AStack: string);
+begin
+  FCode := ACode;
+  FMessage := AMessage;
+  FStack := AStack;
 end;
 
 procedure TAtlasTestLogger.Mark(const AText: string);
@@ -161,6 +195,7 @@ end;
 
 procedure TAtlasTestLogger.OnBeginTest(const threadId: TThreadID; const Test: ITestInfo);
 begin
+  Outcome('', '', '');
   Put('T+', Test.FullName);
   Mark(cConsoleBegin + Test.FullName);
 end;
@@ -179,22 +214,27 @@ end;
 
 procedure TAtlasTestLogger.OnTestSuccess(const threadId: TThreadID; const Test: ITestResult);
 begin
+  Outcome(cResultPassed, '', '');
 end;
 
 procedure TAtlasTestLogger.OnTestError(const threadId: TThreadID; const Error: ITestError);
 begin
+  Outcome(cResultError, Error.Message, Error.StackTrace);
 end;
 
 procedure TAtlasTestLogger.OnTestFailure(const threadId: TThreadID; const Failure: ITestError);
 begin
+  Outcome(cResultFailed, Failure.Message, Failure.StackTrace);
 end;
 
 procedure TAtlasTestLogger.OnTestIgnored(const threadId: TThreadID; const AIgnored: ITestResult);
 begin
+  Outcome(cResultIgnored, AIgnored.Message, '');
 end;
 
 procedure TAtlasTestLogger.OnTestMemoryLeak(const threadId: TThreadID; const Test: ITestResult);
 begin
+  Outcome(cResultLeak, Test.Message, '');
 end;
 
 procedure TAtlasTestLogger.OnLog(const logType: TLogLevel; const msg: string);
@@ -213,6 +253,11 @@ end;
 
 procedure TAtlasTestLogger.OnEndTest(const threadId: TThreadID; const Test: ITestResult);
 begin
+  if FWriter <> nil then
+  begin
+    PutLines(ResultLines(FWatch.ElapsedMilliseconds, FCode, FMessage, FStack));
+  end;
+  Outcome('', '', '');
   Put('T-', '');
   Mark(cConsoleEnd);
 end;
@@ -262,6 +307,24 @@ end;
 class function TAtlasTestLogger.KindOf(ALevel: TLogLevel): string;
 begin
   Result := cKinds[ALevel];
+end;
+
+class function TAtlasTestLogger.ResultLines(AMs: Int64; const ACode, AMessage, AStack: string): TArray<string>;
+begin
+  Result := nil;
+  if ACode = '' then
+  begin
+    Exit;
+  end;
+  Result := Lines(AMs, 'R', ACode);
+  if AMessage <> '' then
+  begin
+    Result := Result + Lines(AMs, 'RM', AMessage);
+  end;
+  if AStack <> '' then
+  begin
+    Result := Result + Lines(AMs, 'RS', AStack);
+  end;
 end;
 
 end.

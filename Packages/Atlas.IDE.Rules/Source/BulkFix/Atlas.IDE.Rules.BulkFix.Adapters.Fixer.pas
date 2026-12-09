@@ -10,6 +10,8 @@
 // und Dateien stehen danach in der Meldungsansicht. Server, Meldung, Dialog
 // und Anwenden reicht die Shell des Moduls als TAtlasBulkFixServices herein;
 // die Antwort erreicht das Modul nur, solange es angemeldet ist (Regel 3).
+// Dieselbe Vorschau und dasselbe Anwenden dienen der sicheren Korrektur einer Compilermeldung aus dem Dialog
+// „Erklären“ (IAtlasCompilerFixer.FixOne, #2618): Die Antwort des Servers kommt dort schon mit der Erklärung.
 
 interface
 
@@ -37,7 +39,7 @@ type
     Apply: TAtlasBulkFixApply;
   end;
 
-  TAtlasIdeRulesBulkFix = class(TInterfacedObject, IAtlasBulkFixer)
+  TAtlasIdeRulesBulkFix = class(TInterfacedObject, IAtlasBulkFixer, IAtlasCompilerFixer)
   private
     FServices: TAtlasBulkFixServices;
   public
@@ -45,12 +47,18 @@ type
     destructor Destroy; override;
     function CanFixAll: Boolean;
     procedure FixAll(const ARule: string; const AFindings: TArray<TAtlasFinding>);
+    procedure FixOne(const ATitle, AAnswerJson: string);
+    procedure FixUnit(const AFileName: string);
+    function CanFixMessages: Boolean;
+    procedure ScanMessages(const AFindings: TArray<TAtlasFinding>; const ADone: TProc<TArray<string>>);
+    procedure FixMessages(const ATitle: string; const AFindings: TArray<TAtlasFinding>);
   end;
 
 implementation
 
 uses
   System.JSON,
+  Atlas.Plugin.Problems.CompilerFixes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.Strings,
@@ -59,6 +67,10 @@ uses
 const
   /// <summary>Der Server prüft alle Dateien der Regel; das dauert länger als ein Befehl sonst.</summary>
   cFixTimeoutMs = 300000;
+  /// <summary>Regelangabe von atlas.server.fixFindings für alle Regeln (#2571).</summary>
+  cAllRules = 'all';
+  /// <summary>Die Suche nach Meldungen mit sicherer Korrektur liest nur die Dateien der Meldungen.</summary>
+  cScanTimeoutMs = 60000;
 
 /// <summary>Vorschau zur Antwort von atlas.server.fixFindings und die gewählten Dateien anwenden.</summary>
 procedure ShowPreview(const AServices: TAtlasBulkFixServices; const ARule: string; AAnswer: TJSONValue);
@@ -141,6 +153,17 @@ begin
     end;
 end;
 
+/// <summary>Antwort der Suche nach Meldungen mit sicherer Korrektur (Hauptthread); eigene Routine, damit der Rahmen
+/// nur ADone hält.</summary>
+function ScanAnswer(const ADone: TProc<TArray<string>>): TProc<string>;
+begin
+  Result :=
+    procedure(AAnswer: string)
+    begin
+      ADone(TAtlasCompilerFixes.SafeKeys(AAnswer));
+    end;
+end;
+
 { TAtlasIdeRulesBulkFix }
 
 constructor TAtlasIdeRulesBulkFix.Create(const AServices: TAtlasBulkFixServices);
@@ -176,6 +199,76 @@ begin
   end;
   if not FServices.Ask(TAtlasBulkFixPreview.cCommand, TAtlasBulkFixPreview.ArgumentsJson(ARule, mFiles),
     cFixTimeoutMs, FixAnswer(FServices, ARule)) then
+  begin
+    FServices.Message(TAtlasStrings.Text(TAtlasTextId.ProblemsNoServer));
+  end;
+end;
+
+procedure TAtlasIdeRulesBulkFix.FixOne(const ATitle, AAnswerJson: string);
+var
+  mValue: TJSONValue;
+begin
+  mValue := TJSONObject.ParseJSONValue(AAnswerJson);
+  try
+    if mValue = nil then
+    begin
+      Exit;
+    end;
+    TAtlasGuard.Run(TAtlasFeature.Problems,
+      procedure
+      begin
+        ShowPreview(FServices, ATitle, mValue);
+      end);
+  finally
+    mValue.Free;
+  end;
+end;
+
+procedure TAtlasIdeRulesBulkFix.FixUnit(const AFileName: string);
+begin
+  if not CanFixAll or (AFileName = '') then
+  begin
+    Exit;
+  end;
+  // Die Vorschau nennt die Datei statt einer Regel.
+  if not FServices.Ask(TAtlasBulkFixPreview.cCommand, TAtlasBulkFixPreview.ArgumentsJson(cAllRules, [AFileName]),
+    cFixTimeoutMs, FixAnswer(FServices, ExtractFileName(AFileName))) then
+  begin
+    FServices.Message(TAtlasStrings.Text(TAtlasTextId.ProblemsNoServer));
+  end;
+end;
+
+function TAtlasIdeRulesBulkFix.CanFixMessages: Boolean;
+begin
+  Result := TAtlasSettings.Current.FixCompilerBulk;
+end;
+
+procedure TAtlasIdeRulesBulkFix.ScanMessages(const AFindings: TArray<TAtlasFinding>;
+  const ADone: TProc<TArray<string>>);
+begin
+  if not CanFixMessages or (TAtlasCompilerFixes.Messages(AFindings) = nil) or
+    not FServices.Ask(TAtlasCompilerFixes.cCommand,
+      TAtlasCompilerFixes.ArgumentsJson(AFindings, True, TAtlasCompilerFixes.LanguageCode), cScanTimeoutMs,
+      ScanAnswer(ADone)) then
+  begin
+    ADone(nil);
+  end;
+end;
+
+procedure TAtlasIdeRulesBulkFix.FixMessages(const ATitle: string; const AFindings: TArray<TAtlasFinding>);
+begin
+  if not CanFixMessages then
+  begin
+    Exit;
+  end;
+  if TAtlasCompilerFixes.Messages(AFindings) = nil then
+  begin
+    FServices.Message(TAtlasRulesBulkFixStrings.Fmt(TAtlasRulesBulkFixTextId.ProblemsFixAllNoFiles, [ATitle]));
+    Exit;
+  end;
+  if not FServices.Ask(TAtlasCompilerFixes.cCommand,
+    TAtlasCompilerFixes.ArgumentsJson(AFindings, False, TAtlasCompilerFixes.LanguageCode), cFixTimeoutMs,
+    FixAnswer(FServices, ATitle)) then
   begin
     FServices.Message(TAtlasStrings.Text(TAtlasTextId.ProblemsNoServer));
   end;

@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnDatabase: array[0..89] of string = (
+  cCatalogLinesEnDatabase: array[0..125] of string = (
     '{',
     '      "id": "dataset-loop-without-next",',
     '      "name": "Dataset loop without Next",',
@@ -34,6 +34,51 @@ const
     'except part.",',
     '      "bad": "tblKunde.Edit;\ntblKunde.FieldByName(''Status'').AsInteger := Ord(ksAktiv);\nProtokollieren;",',
     '      "good": "tblKunde.Edit;\ntry\n  tblKunde.FieldByName(''Status'').AsInteger := Ord(ksAktiv);\n  tblKunde.Post;\nexcept\n  tblKunde.Cancel;\n  raise;\nend;\nProtokollieren;",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "variant-null-to-scalar",',
+    '      "name": "Variant value of a database field assigned to a scalar without Null check",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "database",',
+    '      "description": "A Variant value from the database (TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues[] and TDataSet.Lookup, also through Fields[I]) is assigned directly to a varia' +
+    'ble, field, Result or parameter of a scalar type (integer, floating point, Currency, TDateTime, Boolean, string). If the value is Null, the conversion raises EVariantTypeCastError, which usually shows' +
+    ' up only at the first empty column at the customer. Silent when the same expression is checked earlier in the routine (IsNull, VarIsNull, VarIsClear, VarIsEmpty, = Null), when a conversion such as Var' +
+    'ToStr, VarToStrDef or VarToIntDef stands in between, for Variant and OleVariant targets, for fields the form file knows as Required = True, in a try with except and, for string targets, when the file ' +
+    'sets NullStrictConvert to False. The sources are the option sources as Type.Member. Medium confidence, because the schema (NOT NULL) is unknown. The quick fix replaces .Value with the matching As prop' +
+    'erty (AsInteger, AsFloat, AsCurrency, AsDateTime, AsBoolean, AsString); the meaning changes for Null (0, False or empty instead of the exception), so it is applied in bulk only at medium confidence.",',
+    '      "bad": "mAlter := qryKunde.FieldByName(''Alter'').Value;\nmName := qryKunde.FieldByName(''Name'').Value;",',
+    '      "good": "if not qryKunde.FieldByName(''Alter'').IsNull then\n  mAlter := qryKunde.FieldByName(''Alter'').Value;\nmName := qryKunde.FieldByName(''Name'').AsString;",',
+    '      "options": [',
+    '        {',
+    '          "name": "sources",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "TField.Value",',
+    '            "TParam.Value",',
+    '            "TFDParam.Value",',
+    '            "TDataSet.FieldValues",',
+    '            "TDataSet.Lookup"',
+    '          ],',
+    '          "description": "Properties and calls whose Variant result can be Null, as Type.Member."',
+    '        }',
+    '      ],',
+    '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "fieldbyname-not-selected",',
+    '      "name": "Field name is not in the SELECT list of the dataset",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "database",',
+    '      "description": "FieldByName(''X''), Fields.FieldByName(''X'') and FieldValues[''X''] on a dataset whose SQL the code knows for sure and whose SELECT list does not return X raise EDatabaseError \"Field' +
+    ' ''X'' not found\" at runtime, often only after the SQL was changed and the field access was forgotten. The SQL comes from the code of the routine (SQL.Text := …, SQL.Clear and SQL.Add, Open(''…'') with l' +
+    'iterals, constants and +) or, if the code changes it nowhere, from the form file (SQL.Strings, CommandText). Persistent fields of the form file, including calculated and lookup fields, count as presen' +
+    't. Column names are read with alias (AS or blank), table prefix and quotes. Silent for *, expressions without a name, macros, several statements, SQL that may change between setting and access (branch' +
+    ', loop, try, anonymous method, dataset or SQL handed on) and FindField (returns nil). High confidence; no quick fix, because it is open whether the SQL or the field name is wrong.",',
+    '      "bad": "qryKunde.SQL.Text := ''SELECT Name, Ort FROM Kunde'';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName(''Strasse'').AsString;",',
+    '      "good": "qryKunde.SQL.Text := ''SELECT Name, Ort, Strasse FROM Kunde'';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName(''Strasse'').AsString;",',
     '      "safeFix": false',
     '    },',
     '{',

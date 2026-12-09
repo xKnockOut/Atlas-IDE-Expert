@@ -18,11 +18,16 @@
 // (project-unit-orphan, #3124, Standard aus): erreicht zählt mit scope
 // projectGroup auch von den Quelltexten der anderen Projekte der Gruppe aus.
 // Beide nur projektweit, nicht live, und erst wenn die Gruppe vollständig
-// indiziert ist.
+// indiziert ist. Dieselbe Suche liefert EntriesReaching für sbom-component-
+// incomplete (#3614): zu jedem Ordner den ersten Eintrag der .dpr, über den das
+// Programm eine Unit des Ordners erreicht (auch Bibliotheken außerhalb des
+// Projektordners).
 
 interface
 
 uses
+  System.SysUtils,
+  Atlas.Common.Projects.PackageReader,
   Rules.Contract,
   Rules.Registry;
 
@@ -45,16 +50,21 @@ type
 
 procedure RegisterProjectUnitRules(ARegistry: TRuleRegistry);
 
+/// <summary>Zu jedem Ordner aus AFolders der erste Eintrag der .dpr (Index in ASource.Uses_), über den das
+/// Programm eine Datei des Ordners erreicht (kürzeste Kette über uses, bei Gleichstand der erste Eintrag); -1,
+/// wenn keine. AFolders wird erst gefragt, wenn die Prüfung läuft. False, wenn sie schweigt (live, Gruppe nicht
+/// fertig indiziert, kein Programm, keine .dproj oder kein Uses-Graph).</summary>
+function EntriesReaching(const AContext: TRuleContext; const AFolders: TFunc<TArray<string>>;
+  out ASource: TPackageSource; out AEntries: TArray<Integer>): Boolean;
+
 implementation
 
 uses
-  System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.Group,
-  Atlas.Common.Projects.PackageReader,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.ProjectFileEdits,
   Atlas.Common.Pascal.Lexer,
@@ -139,10 +149,13 @@ type
     /// <summary>Nächster Knoten der Breitensuche.</summary>
     FNext: Integer;
     FIgnore: TArray<string>;
+    /// <summary>Einträge der .dpr ohne Pfad auch aus anderen Ordnern als dem Projektordner (Bibliotheken).</summary>
+    FAnyFolder: Boolean;
     function SourceName: string;
     function ProjectName: string;
     function EntryFile(AEntry: Integer): string;
     function InProjectFolder(const AFileName: string): Boolean;
+    function InFolder(const AFileName, AFolder: string): Boolean;
     function Listed(const AReached: TReachedUnit): Boolean;
     function Chain(AIndex: Integer): string;
     function FindOnDisk(const AUnitName: string): string;
@@ -161,6 +174,9 @@ type
     /// <summary>project-unit-orphan: erreicht ab den Einträgen von .dpr und .dproj, mit AWholeGroup auch ab den
     /// Quelltexten aller Projekte der Gruppe; AIgnore sind Globs relativ zum Projektordner.</summary>
     procedure RunOrphans(AWholeGroup: Boolean; const AIgnore: TArray<string>);
+    /// <summary>Zu jedem Ordner der erste Eintrag der .dpr, der eine seiner Dateien erreicht; -1 ohne.</summary>
+    function EntriesReaching(const AFolders: TArray<string>): TArray<Integer>;
+    property Source: TPackageSource read FSource;
   end;
 
 /// <summary>Pfad vollständig und normalisiert in Großschreibung als Schlüssel; Prüfen einzelner Dateien gibt
@@ -307,7 +323,7 @@ begin
   Result := '';
   for mFile in FMap.FilesOf(FSource.Uses_[AEntry].Name) do
   begin
-    if InProjectFolder(mFile) then
+    if FAnyFolder or InProjectFolder(mFile) then
     begin
       if Result <> '' then
       begin
@@ -319,10 +335,15 @@ begin
 end;
 
 function TProjectUnitsCheck.InProjectFolder(const AFileName: string): Boolean;
+begin
+  Result := InFolder(AFileName, FDirectory);
+end;
+
+function TProjectUnitsCheck.InFolder(const AFileName, AFolder: string): Boolean;
 var
   mFolder, mKey: string;
 begin
-  mFolder := FileKey(FDirectory);
+  mFolder := FileKey(AFolder);
   mKey := FileKey(AFileName);
   Result := (Length(mKey) > Length(mFolder) + 1) and (Copy(mKey, 1, Length(mFolder)) = mFolder) and
     CharInSet(mKey[Length(mFolder) + 1], ['\', '/']);
@@ -578,6 +599,31 @@ begin
   ReportOrphans;
 end;
 
+function TProjectUnitsCheck.EntriesReaching(const AFolders: TArray<string>): TArray<Integer>;
+var
+  mReached: TReachedUnit;
+  mIndex: Integer;
+begin
+  FAnyFolder := True;
+  Walk;
+  SetLength(Result, Length(AFolders));
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := -1;
+  end;
+  for mReached in FReached do
+  begin
+    for mIndex := 0 to High(AFolders) do
+    begin
+      if ((Result[mIndex] < 0) or (mReached.Entry < Result[mIndex])) and InFolder(mReached.FileName, AFolders[mIndex])
+      then
+      begin
+        Result[mIndex] := mReached.Entry;
+      end;
+    end;
+  end;
+end;
+
 { TProjectUnitNotListedRule }
 
 function TProjectUnitNotListedRule.Descriptor: TRuleDescriptor;
@@ -666,6 +712,26 @@ procedure RegisterProjectUnitRules(ARegistry: TRuleRegistry);
 begin
   ARegistry.Register(TProjectUnitNotListedRule.Create);
   ARegistry.Register(TProjectUnitOrphanRule.Create);
+end;
+
+function EntriesReaching(const AContext: TRuleContext; const AFolders: TFunc<TArray<string>>;
+  out ASource: TPackageSource; out AEntries: TArray<Integer>): Boolean;
+var
+  mCheck: TProjectUnitsCheck;
+begin
+  AEntries := nil;
+  mCheck := CreateCheck(AContext, nil);
+  Result := mCheck <> nil;
+  if not Result then
+  begin
+    Exit;
+  end;
+  try
+    AEntries := mCheck.EntriesReaching(AFolders());
+    ASource := mCheck.Source;
+  finally
+    mCheck.Free;
+  end;
 end;
 
 end.

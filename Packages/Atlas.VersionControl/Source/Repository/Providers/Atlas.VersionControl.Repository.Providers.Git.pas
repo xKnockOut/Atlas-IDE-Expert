@@ -11,6 +11,7 @@
 //   Changes   status --porcelain=v2 --branch -z --untracked-files=all
 //   FileAt    show <Revision>:<Pfad>        (Revision '' = HEAD)
 //   SubmoduleStatus submodule status --recursive (#1292, ohne Server)
+//   TagsAtHead tag --points-at HEAD --sort=-version:refname (#2642)
 //   Blame     blame --porcelain -- <Pfad>
 // Nicht gesicherte Arbeit (IAtlasVcsLocalWork, #762), ohne fetch:
 //   Branches  for-each-ref --format=… refs/heads
@@ -62,9 +63,9 @@ uses
   Atlas.VersionControl.Repository.Tools;
 
 type
-  /// <summary>Zeilen- und Projektgeschichte von Git, Teil von TAtlasGitVersionControl: Wurzel und Befehl gehören
-  /// dem Ganzen, das auch die Referenzen zählt.</summary>
-  TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsLineHistory, IAtlasVcsHistory)
+  /// <summary>Zeilen- und Projektgeschichte sowie Tags von Git, Teil von TAtlasGitVersionControl: Wurzel und
+  /// Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
+  TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsLineHistory, IAtlasVcsHistory, IAtlasVcsTags)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = 100;
@@ -85,12 +86,14 @@ type
     function Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
     function ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile; ABefore: Boolean;
       out AContent: TBytes): TAtlasVcsOutcome;
+    { IAtlasVcsTags }
+    function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
   end;
 
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSubmodules,
     IAtlasVcsLineHistory,
-    IAtlasVcsHistory)
+    IAtlasVcsHistory, IAtlasVcsTags)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = TAtlasGitHistoryPart.cMessageBatch;
@@ -149,8 +152,9 @@ type
     function SubmoduleStatus(out AText: string): TAtlasVcsOutcome;
     /// <summary>Ordner mit den Verwaltungsdaten: ARoot\.git oder das Ziel von "gitdir:"; '' ohne.</summary>
     class function GitDir(const ARoot: string): string; static;
-    /// <summary>IAtlasVcsLineHistory und IAtlasVcsHistory.</summary>
-    property HistoryPart: TAtlasGitHistoryPart read FHistoryPart implements IAtlasVcsLineHistory, IAtlasVcsHistory;
+    /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory und IAtlasVcsTags.</summary>
+    property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
+      implements IAtlasVcsLineHistory, IAtlasVcsHistory, IAtlasVcsTags;
   end;
 
 implementation
@@ -1025,6 +1029,18 @@ begin
     mRevision := mRevision + '^1';
   end;
   Result := Git(['show', mRevision + ':' + AFile.RepositoryPath], AContent);
+end;
+
+function TAtlasGitHistoryPart.TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  ATags := nil;
+  Result := Git(['tag', '--points-at', 'HEAD', '--sort=-version:refname'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    ATags := TAtlasGitParser.ParseLines(VcsUtf8(mOutput));
+  end;
 end;
 
 function TAtlasGitVersionControl.SubmoduleStatus(out AText: string): TAtlasVcsOutcome;

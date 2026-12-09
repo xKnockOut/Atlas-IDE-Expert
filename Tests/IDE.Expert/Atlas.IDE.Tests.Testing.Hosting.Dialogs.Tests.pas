@@ -28,11 +28,20 @@ type
     procedure ListDialog;
     [Test]
     procedure Slowest;
+    [Test]
+    procedure Benchmark;
+    [Test]
+    procedure Traces;
+    [Test]
+    procedure ListKeysChooseOnReturn;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  System.UITypes,
+  Atlas.IDE.Tests.Testing.Hosting.ListKeys,
   Atlas.IDE.Tests.Testing.FromDebugStop,
   Atlas.IDE.Tests.Testing.BoundaryCases,
   Atlas.IDE.Tests.Testing.CaseTable,
@@ -47,6 +56,10 @@ uses
   Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
   Atlas.IDE.Tests.Testing.Hosting.ListDialog,
   Atlas.IDE.Tests.Testing.Hosting.SlowestDialog,
+  Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog,
+  Atlas.IDE.Tests.Testing.Contract.Benchmark,
+  Atlas.IDE.Tests.Testing.Hosting.TracesDialog,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.Tests.DialogSmoke,
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.IDE.Tests.Testing.Contract.Durations,
@@ -199,6 +212,99 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.Benchmark;
+var
+  mNow, mBefore: TAtlasBenchmarkRow;
+  mView: TAtlasBenchmarkView;
+  mDialog: TAtlasTestsBenchmarkDialog;
+begin
+  mNow := Default(TAtlasBenchmarkRow);
+  mNow.Caption := 'Rechner.Tests.TRechnerTests.Teile';
+  mNow.Median := '2,12 s';
+  mNow.Spread := '±0,05';
+  mNow.Range := '2,05 … 2,21';
+  mNow.Runs := '6 von 7';
+  mNow.Change := '12 % schneller';
+  mBefore := Default(TAtlasBenchmarkRow);
+  mBefore.Caption := 'letzter Commit 3fa81c2';
+  mBefore.Median := '2,41 s';
+  mBefore.Before := True;
+  mView := Default(TAtlasBenchmarkView);
+  mView.Title := 'TRechnerTests.Teile';
+  mView.Rows := TArray<TAtlasBenchmarkRow>.Create(mNow, mBefore);
+  mView.Notes := TArray<string>.Create('Ausreißer verworfen: Lauf 3');
+  mDialog := TAtlasTestsBenchmarkDialog.CreateDialog(nil, mView);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.AreEqual(2, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    Assert.AreEqual(TAtlasTestsBenchmarkDialog.cBeforeIndent + 'letzter Commit 3fa81c2',
+      mDialog.List.Items[1].Caption, 'Zeile des früheren Stands eingerückt');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.Traces;
+var
+  mFile, mKey: TAtlasTraceRow;
+  mView, mAfter: TAtlasTraceView;
+  mRemove: TAtlasTraceRemoveFunc;
+  mDialog: TAtlasTestsTracesDialog;
+begin
+  mFile := Default(TAtlasTraceRow);
+  mFile.Fixture := 'TTestExport';
+  mFile.Text := '+ Projektordner\Export\out.csv (angelegt)';
+  mFile.FileName := 'Tests\Export.Tests.pas';
+  mFile.Line := 12;
+  mFile.Removable := True;
+  mKey := Default(TAtlasTraceRow);
+  mKey.Fixture := 'TTestSettings';
+  mKey.Text := '~ %APPDATA%\Demo\recent.json (geändert)';
+  mAfter := Default(TAtlasTraceView);
+  mAfter.Title := 'Spuren der Tests: Lauf je Fixture';
+  mAfter.Rows := TArray<TAtlasTraceRow>.Create(mKey);
+  mView := Default(TAtlasTraceView);
+  mView.Title := mAfter.Title;
+  mView.Rows := TArray<TAtlasTraceRow>.Create(mFile, mKey);
+  mView.Notes := TArray<string>.Create('Die Suche brach nach 30 s ab.');
+  mRemove :=
+    function: TAtlasTraceView
+    begin
+      Result := mAfter;
+    end;
+  mDialog := TAtlasTestsTracesDialog.CreateDialog(nil, mView, mRemove);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.AreEqual(2, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    mDialog.RemoveTraces;
+    Assert.AreEqual(1, mDialog.List.Items.Count, 'Zeilen nach „Spuren entfernen“');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.ListKeysChooseOnReturn;
+var
+  mKey: Word;
+  mChosen: Integer;
+  mChoose: TProc;
+begin
+  mChosen := 0;
+  mChoose :=
+    procedure
+    begin
+      Inc(mChosen);
+    end;
+  mKey := vkReturn;
+  TAtlasTestsListKeys.ChooseOnReturn(mKey, mChoose);
+  Assert.AreEqual(1, mChosen, 'Eingabetaste wählt');
+  Assert.AreEqual(0, Integer(mKey), 'Taste verbraucht');
+  mKey := vkEscape;
+  TAtlasTestsListKeys.ChooseOnReturn(mKey, mChoose);
+  Assert.AreEqual(1, mChosen, 'andere Tasten wählen nicht');
+  Assert.AreEqual(Integer(vkEscape), Integer(mKey), 'Taste bleibt');
 end;
 
 initialization

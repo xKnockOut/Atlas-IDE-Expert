@@ -119,6 +119,7 @@ begin
     Setting('IndexLibraryPaths', 'index.libraryPaths', True),
     Setting('IndexUsages', 'index.usages', True),
     Setting('MemoryBudgetMb', 'memoryBudgetMb', False),
+    Setting('CheckThreads', 'checkThreads', False),
     TextSetting('XmlDocExpand', 'hints.xmlDocExpand'),
     // Vor #770: XmlDocFull liest TAtlasPluginSettings.Load nur noch, um XmlDocExpand zu übernehmen.
     LegacySetting('XmlDocFull', 'hints.xmlDocFull', True),

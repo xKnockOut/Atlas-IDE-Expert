@@ -2,7 +2,8 @@
 
 // Tests für resolve_address und analyze_report (#74): Adressen lesen und über die Map auflösen, Prüfung
 // Map gegen EXE in der Ausgabe, Absturzbericht mit betroffener Stelle im Projekt, Stapelzeilen ohne
-// Debug-Informationen über die Map, Leckbericht mit und ohne Aufrufstapel, fremder Text.
+// Debug-Informationen über die Map, Leckbericht mit und ohne Aufrufstapel, fremder Text; Diagnosepaket und Protokoll
+// mit Hängern (#3636).
 
 interface
 
@@ -41,6 +42,20 @@ type
     procedure AnalyzesRtlLeakDialog;
     [Test]
     procedure OtherTextFails;
+    [Test]
+    procedure AnalyzesDiagnosticPackage;
+    [Test]
+    procedure AnalyzesDiagnosticPackageInEnglish;
+    [Test]
+    procedure AnalyzesHangLogText;
+    [Test]
+    procedure VersionArgumentOverridesPackage;
+    [Test]
+    procedure BrokenKnownFileStillAnalyzes;
+    [Test]
+    procedure ResolvesHangFramesViaMap;
+    [Test]
+    procedure UnreadablePackageFails;
   end;
 
 implementation
@@ -51,6 +66,7 @@ uses
   Atlas.Text.PeImage,
   Mcp.Server,
   Mcp.ReportTools,
+  Atlas.Tests.HangSamples,
   Atlas.Common.Diagnostics.RuntimeReport,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Diagnostics.RuntimeReport.TestSupport;
@@ -313,6 +329,123 @@ begin
     procedure
     begin
       TMcpReportTools.AnalyzeReport('unit Main; interface end.', Default(TReportSymbols), nil);
+    end, EMcpToolError);
+end;
+
+function HangRequest(const AVersion: string = ''): THangRequest;
+begin
+  Result := Default(THangRequest);
+  Result.KnownJson := THangSamples.KnownJson;
+  Result.Version := AVersion;
+end;
+
+procedure TMcpReportToolsTests.AnalyzesDiagnosticPackage;
+var
+  mText: string;
+begin
+  mText := TMcpReportTools.AnalyzeHangPackage(THangSamples.Package, Default(TReportSymbols), HangRequest);
+  Assert.IsTrue(mText.Contains('Auswertung des Diagnosepakets'), mText);
+  Assert.IsTrue(mText.Contains('Atlas 2.4.0-rc.2'), mText);
+  Assert.IsTrue(mText.Contains('behoben in Version 2.4.0'), mText);
+  Assert.IsTrue(mText.Contains('nach dem Update'), mText);
+  Assert.IsTrue(mText.Contains('[#3603](https://github.com/xKnockOut/Atlas-IDE-Expert/issues/3603)'), mText);
+  Assert.IsTrue(mText.Contains('Nicht in Atlas lösbar'), mText);
+  Assert.IsTrue(mText.Contains('Offenes Menü der IDE'), mText);
+  Assert.IsTrue(mText.Contains('Vervollständigung filtern'), mText);
+  Assert.IsTrue(mText.Contains('Suchen'), mText);
+end;
+
+procedure TMcpReportToolsTests.AnalyzesDiagnosticPackageInEnglish;
+var
+  mText: string;
+begin
+  TAtlasLocale.Use(TTextLanguage.English);
+  mText := TMcpReportTools.AnalyzeHangPackage(THangSamples.Package, Default(TReportSymbols), HangRequest);
+  Assert.IsTrue(mText.Contains('Diagnostic package: hangs'), mText);
+  Assert.IsTrue(mText.Contains('fixed in version 2.4.0'), mText);
+  Assert.IsTrue(mText.Contains('Not solvable in Atlas'), mText);
+  Assert.IsTrue(mText.Contains('Open IDE menu'), mText);
+end;
+
+procedure TMcpReportToolsTests.AnalyzesHangLogText;
+var
+  mText: string;
+begin
+  mText := TMcpReportTools.AnalyzeReport(THangSamples.AtlasLog, Default(TReportSymbols), nil, HangRequest);
+  Assert.IsTrue(mText.Contains('5 Hänger'), mText);
+  Assert.IsTrue(mText.Contains('behoben in Version 2.4.0'), mText);
+  mText := TMcpReportTools.AnalyzeReport(THangSamples.DiagnosisReport, Default(TReportSymbols), nil, HangRequest);
+  Assert.IsTrue(mText.Contains('2 Hänger'), mText);
+end;
+
+procedure TMcpReportToolsTests.VersionArgumentOverridesPackage;
+var
+  mText: string;
+begin
+  mText := TMcpReportTools.AnalyzeHangPackage(THangSamples.Package, Default(TReportSymbols), HangRequest('2.4.1'));
+  Assert.IsTrue(mText.Contains('Atlas 2.4.1'), mText);
+  Assert.IsTrue(mText.Contains('trotzdem'), mText);
+  Assert.IsFalse(mText.Contains('nach dem Update'), mText);
+end;
+
+procedure TMcpReportToolsTests.BrokenKnownFileStillAnalyzes;
+var
+  mRequest: THangRequest;
+  mText: string;
+begin
+  mRequest := Default(THangRequest);
+  mRequest.KnownJson := '{kaputt';
+  mText := TMcpReportTools.AnalyzeHangPackage(THangSamples.Package, Default(TReportSymbols), mRequest);
+  Assert.IsTrue(mText.Contains('known-hangs.json ist nicht nutzbar'), mText);
+  Assert.IsTrue(mText.Contains('Unit-Beziehungen'), mText);
+  mRequest.KnownJson := '';
+  mText := TMcpReportTools.AnalyzeHangPackage(THangSamples.Package, Default(TReportSymbols), mRequest);
+  Assert.IsTrue(mText.Contains('ohne Urteile'), mText);
+end;
+
+procedure TMcpReportToolsTests.ResolvesHangFramesViaMap;
+var
+  mMap: TMapFile;
+  mSymbols: TReportSymbols;
+  mRequest: THangRequest;
+  mText: string;
+begin
+  mMap := TMapFile.Create(cMap);
+  try
+    mSymbols := Symbols(mMap, TMapImageMatch.Matches);
+    mSymbols.MapName := 'Atlas.IDE.Base370.map';
+    mSymbols.Module := 'Atlas.IDE.Base370.bpl';
+    mRequest := Default(THangRequest);
+    mRequest.KnownJson := '{"format":1,"hangs":[{"id":"lade","routines":["TKundenListe.Lade"],"issue":4000,' +
+      '"title":"Laden","titleEn":"Load","explanation":"E","explanationEn":"E"}]}';
+    mText := TMcpReportTools.AnalyzeReport(
+      '2026-12-07 08:15:40.100 Hänger 700 ms um 08:15:40; Atlas: Laden, 700 ms' + #10 +
+      '    Atlas.IDE.Base370.bpl+1110' + #10 + '    Atlas.IDE.Base370.bpl+1200' + #10, mSymbols, nil, mRequest);
+    Assert.IsTrue(mText.Contains('bekannt'), mText);
+    Assert.IsTrue(mText.Contains('#4000'), mText);
+    Assert.IsTrue(mText.Contains('Kunden.Liste.TKundenListe.Lade'), mText);
+    Assert.IsTrue(mText.Contains('Map: Atlas.IDE.Base370.map'), mText);
+    // Ohne Map bleiben es Offsets, und der Eintrag mit Routinen greift nicht.
+    mText := TMcpReportTools.AnalyzeReport(
+      '2026-12-07 08:15:40.100 Hänger 700 ms um 08:15:40; Atlas: Laden, 700 ms' + #10 +
+      '    Atlas.IDE.Base370.bpl+1110' + #10, Default(TReportSymbols), nil, mRequest);
+    Assert.IsTrue(mText.Contains('neu'), mText);
+    Assert.IsTrue(mText.Contains('ohne Symbole'), mText);
+  finally
+    mMap.Free;
+  end;
+end;
+
+procedure TMcpReportToolsTests.UnreadablePackageFails;
+var
+  mBytes: TBytes;
+begin
+  mBytes := THangSamples.Package;
+  SetLength(mBytes, Length(mBytes) div 2);
+  Assert.WillRaise(
+    procedure
+    begin
+      TMcpReportTools.AnalyzeHangPackage(mBytes, Default(TReportSymbols), Default(THangRequest));
     end, EMcpToolError);
 end;
 

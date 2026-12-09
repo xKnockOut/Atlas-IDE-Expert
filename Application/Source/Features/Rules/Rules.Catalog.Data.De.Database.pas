@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeDatabase: array[0..36] of string = (
+  cCatalogLinesDeDatabase: array[0..56] of string = (
     '{',
     '      "id": "dataset-loop-without-next",',
     '      "name": "Datenmengen-Schleife ohne Next",',
@@ -23,6 +23,37 @@ const
     '(Bearbeiten-Knopf mit eigenem Speichern-Knopf), und wenn die Datenmenge nach Edit weitergegeben wird (Argument, Zuweisung, with). Ein Typparameter mit Klassen-Einschränkung (TAblage<T: TSatz>) hat den' +
     ' Typ der Einschränkung; stammt sie nicht von TDataSet ab, bleibt die Regel still. Konfidenz mittel. Korrektur: die folgenden Anweisungen, die die Datenmenge benutzen, in try … except einschließen, mit' +
     ' Post am Ende des try-Teils und Cancel; raise; im except-Teil."',
+    '    },',
+    '{',
+    '      "id": "variant-null-to-scalar",',
+    '      "name": "Variant-Wert eines Datenbankfelds ohne Null-Prüfung an einen skalaren Typ",',
+    '      "description": "Ein Variant-Wert aus der Datenbank (TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues[] und TDataSet.Lookup, auch über Fields[I]) wird direkt einer Variablen, eine' +
+    'm Feld, Result oder einem Parameter mit skalarem Typ zugewiesen (Ganzzahl, Gleitkomma, Currency, TDateTime, Boolean, string). Ist der Wert Null, löst die Umwandlung EVariantTypeCastError aus, was meis' +
+    't erst bei der ersten leeren Spalte beim Kunden auffällt. Still bleibt die Regel, wenn derselbe Ausdruck vorher in der Routine geprüft wird (IsNull, VarIsNull, VarIsClear, VarIsEmpty, = Null), wenn ei' +
+    'ne Umwandlung wie VarToStr, VarToStrDef oder VarToIntDef dazwischen steht, bei Variant- und OleVariant-Zielen, bei Feldern, die die Formulardatei als Required = True kennt, in einem try mit except und' +
+    ' bei string-Zielen, wenn die Datei NullStrictConvert auf False setzt. Die Quellen stehen in der Option sources als Typ.Mitglied. Konfidenz mittel, weil das Schema (NOT NULL) unbekannt ist. Die Schnell' +
+    'korrektur ersetzt .Value durch die passende As-Eigenschaft (AsInteger, AsFloat, AsCurrency, AsDateTime, AsBoolean, AsString); bei Null ändert sich die Bedeutung (0, False oder leer statt Ausnahme), de' +
+    'shalb wird sie nur bei Konfidenz mittel gesammelt angewendet.",',
+    '      "bad": "mAlter := qryKunde.FieldByName(''Alter'').Value;\nmName := qryKunde.FieldByName(''Name'').Value;",',
+    '      "good": "if not qryKunde.FieldByName(''Alter'').IsNull then\n  mAlter := qryKunde.FieldByName(''Alter'').Value;\nmName := qryKunde.FieldByName(''Name'').AsString;",',
+    '      "options": [',
+    '        {',
+    '          "name": "sources",',
+    '          "description": "Eigenschaften und Aufrufe, deren Variant-Ergebnis Null sein kann, als Typ.Mitglied."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
+    '      "id": "fieldbyname-not-selected",',
+    '      "name": "Feldname steht nicht in der SELECT-Liste der Datenmenge",',
+    '      "description": "FieldByName(''X''), Fields.FieldByName(''X'') und FieldValues[''X''] auf einer Datenmenge, deren SQL der Code sicher kennt und deren SELECT-Liste X nicht liefert, lösen zur Laufzeit ED' +
+    'atabaseError \"Field ''X'' not found\" aus, oft erst, nachdem das SQL geändert und der Feldzugriff vergessen wurde. Das SQL kommt aus dem Code der Routine (SQL.Text := …, SQL.Clear und SQL.Add, Open(''…''' +
+    ') mit Literalen, Konstanten und +) oder, wenn der Code es nirgends ändert, aus der Formulardatei (SQL.Strings, CommandText). Persistente Felder der Formulardatei, auch berechnete und Lookup-Felder, zä' +
+    'hlen als vorhanden. Spaltennamen werden mit Alias (AS oder Leerzeichen), Tabellenpräfix und Anführungszeichen gelesen. Still bleibt die Regel bei *, Ausdrücken ohne Namen, Makros, mehreren Anweisungen' +
+    ', SQL, das sich zwischen Setzen und Zugriff ändern kann (Zweig, Schleife, try, anonyme Methode, Datenmenge oder SQL weitergereicht) und bei FindField (liefert nil). Konfidenz hoch; keine Schnellkorrek' +
+    'tur, weil offen ist, ob das SQL oder der Feldname falsch ist.",',
+    '      "bad": "qryKunde.SQL.Text := ''SELECT Name, Ort FROM Kunde'';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName(''Strasse'').AsString;",',
+    '      "good": "qryKunde.SQL.Text := ''SELECT Name, Ort, Strasse FROM Kunde'';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName(''Strasse'').AsString;"',
     '    },',
     '{',
     '      "id": "transaction-without-rollback",',

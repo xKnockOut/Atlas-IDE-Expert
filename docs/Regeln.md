@@ -8,10 +8,10 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 95 |
+| [Fehler finden](#gruppe-find-bugs) | 103 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
-| [Datenbank](#gruppe-database) | 5 |
+| [Datenbank](#gruppe-database) | 7 |
 | [Compiler vorab](#gruppe-compiler) | 101 |
 | [Robustheit und Muster](#gruppe-robustness) | 15 |
 | [Migration](#gruppe-migration) | 6 |
@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 30 |
+| [Packages und Tests](#gruppe-packages) | 33 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -71,6 +71,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`collection-modified-in-loop`](#collection-modified-in-loop) | Liste in der eigenen Schleife verändert | Bug | Warnung |
 | [`use-after-free`](#use-after-free) | Objekt nach Free weiter benutzt | Bug | Fehler |
 | [`deref-before-nil-check`](#deref-before-nil-check) | Erst benutzt, dann auf nil geprüft | Bug | Warnung |
+| [`nil-result-dereferenced`](#nil-result-dereferenced) | Ergebnis, das nil sein kann, ohne Prüfung benutzt | Bug | Warnung |
 | [`field-free-without-nil`](#field-free-without-nil) | Feld freigegeben, Verweis bleibt stehen | Bug | Warnung |
 | [`missing-inherited`](#missing-inherited) | Konstruktor oder Destruktor ohne inherited | Bug | Warnung |
 | [`inherited-order`](#inherited-order) | inherited an der falschen Stelle | Bug | Warnung |
@@ -87,7 +88,8 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`duplicate-condition`](#duplicate-condition) | Doppelte Bedingung oder gleiche Zweige | Bug | Warnung |
 | [`case-missing-enum-value`](#case-missing-enum-value) | case über Aufzählung ohne alle Werte | Bug | Warnung |
 | [`pair-without-finally`](#pair-without-finally) | Paarige Aufrufe ohne try/finally | Bug | Warnung |
-| [`unchecked-conversion`](#unchecked-conversion) | Umwandlung einer Benutzereingabe ohne Prüfung | Bug | Hinweis |
+| [`unchecked-conversion`](#unchecked-conversion) | Umwandlung einer Eingabe von außen ohne Prüfung | Bug | Hinweis |
+| [`conversion-always-fails`](#conversion-always-fails) | Umwandlung mit festem Argument scheitert immer | Bug | Fehler |
 | [`dictionary-get-without-check`](#dictionary-get-without-check) | Dictionary-Zugriff ohne Prüfung des Schlüssels | Bug | Hinweis |
 | [`event-call-without-assigned`](#event-call-without-assigned) | Ereignis ohne Assigned-Prüfung aufgerufen | Bug | Warnung |
 | [`owned-item-freed`](#owned-item-freed) | Element einer besitzenden Liste zusätzlich freigegeben | Bug | Fehler |
@@ -110,6 +112,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`createprocess-readonly-commandline`](#createprocess-readonly-commandline) | CreateProcess mit unveränderlicher Befehlszeile | Bug | Fehler |
 | [`form-access-before-create`](#form-access-before-create) | Zugriff auf ein Formular, das noch nicht erzeugt ist | Bug | Warnung |
 | [`control-without-parent`](#control-without-parent) | Steuerelement vor dem Parent benutzt | Bug | Warnung |
+| [`inactive-branch-syntax`](#inactive-branch-syntax) | Syntaxfehler in einem inaktiven Zweig | Bug | Warnung |
 | [`destructor-not-nil-safe`](#destructor-not-nil-safe) | Destruktor benutzt Felder, die nil sein können | Bug | Warnung |
 | [`handle-leak`](#handle-leak) | Windows-Handle wird nicht geschlossen | Bug | Warnung |
 | [`component-interface-dangling`](#component-interface-dangling) | Komponente als Interface gespeichert und freigegeben | Bug | Warnung |
@@ -121,6 +124,11 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`pos-arguments-swapped`](#pos-arguments-swapped) | Argumente von Pos vertauscht | Bug | Warnung |
 | [`integer-division-to-float`](#integer-division-to-float) | Ganzzahldivision an Gleitkommazahl | Bug | Warnung |
 | [`power-integer-arguments`](#power-integer-arguments) | Power mit ganzzahligen Argumenten | Bug | Warnung |
+| [`index-beyond-known-count`](#index-beyond-known-count) | Index hinter der bekannten Anzahl einer Liste | Bug | Fehler |
+| [`index-equals-count`](#index-equals-count) | Index gleich Count oder Length | Bug | Fehler |
+| [`access-after-negative-check`](#access-after-negative-check) | Zugriff im Zweig, der Leere oder fehlenden Schlüssel bewiesen hat | Bug | Fehler |
+| [`indexof-result-unchecked`](#indexof-result-unchecked) | IndexOf-Ergebnis ungeprüft als Index | Bug | Warnung |
+| [`sorted-list-modify`](#sorted-list-modify) | Insert, Move, Exchange oder Zuweisung an eine sortierte TStringList | Bug | Fehler |
 | [`ignored-result`](#ignored-result) | Ergebnis einer Funktion ohne Seiteneffekte verworfen | Bug | Warnung |
 | [`virtual-call-in-constructor`](#virtual-call-in-constructor) | Virtuelle Methode im Konstruktor liest ein Feld, das der Nachfahr später setzt | Bug | Warnung |
 | [`class-reference-nonvirtual-constructor`](#class-reference-nonvirtual-constructor) | Konstruktor über Klassenreferenz nicht virtuell | Bug | Warnung |
@@ -170,6 +178,8 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 |---|---|---|---|
 | [`dataset-loop-without-next`](#dataset-loop-without-next) | Datenmengen-Schleife ohne Next | Bug | Fehler |
 | [`dataset-edit-without-post`](#dataset-edit-without-post) | Edit oder Append ohne Post | Bug | Warnung |
+| [`variant-null-to-scalar`](#variant-null-to-scalar) | Variant-Wert eines Datenbankfelds ohne Null-Prüfung an einen skalaren Typ | Bug | Warnung |
+| [`fieldbyname-not-selected`](#fieldbyname-not-selected) | Feldname steht nicht in der SELECT-Liste der Datenmenge | Bug | Fehler |
 | [`transaction-without-rollback`](#transaction-without-rollback) | Transaktion ohne Rollback | Bug | Warnung |
 | [`sql-write-without-where`](#sql-write-without-where) | UPDATE oder DELETE ohne WHERE | Bug | Warnung |
 | [`sql-select-star`](#sql-select-star) | SELECT * im Code | Code Smell | Hinweis |
@@ -467,6 +477,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`search-path-invalid`](#search-path-invalid) | Ungültiger Suchpfad | Code Smell | Hinweis |
 | [`project-unit-not-listed`](#project-unit-not-listed) | Projekt-Unit nicht eingetragen | Code Smell | Warnung |
 | [`project-unit-orphan`](#project-unit-orphan) | Verwaiste Unit im Projektordner | Code Smell | Hinweis |
+| [`sbom-component-incomplete`](#sbom-component-incomplete) | Bibliothek ohne Version oder Lizenz in der Stückliste | Code Smell | Hinweis |
 | [`project-source-layout`](#project-source-layout) | Projektquelle nicht so aufgebaut, wie die IDE sie erwartet | Code Smell | Hinweis |
 | [`project-form-comment`](#project-form-comment) | Formular-Kommentar eines Projekteintrags fehlt oder stimmt nicht | Code Smell | Warnung |
 | [`memory-manager-not-first`](#memory-manager-not-first) | Speichermanager nicht als erste Unit der .dpr | Bug | Warnung |
@@ -492,6 +503,8 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dunitx-assert-pass`](#dunitx-assert-pass) | Assert.Pass verfälscht die Leckmessung | Code Smell | Hinweis |
 | [`dunitx-willraise-any`](#dunitx-willraise-any) | Erwartete Ausnahme ohne Klasse | Code Smell | Hinweis |
 | [`dunitx-fixed-sleep`](#dunitx-fixed-sleep) | Feste Wartezeit im Test | Code Smell | Hinweis |
+| [`dunitx-category-required`](#dunitx-category-required) | Testklasse ohne Kategorie ihres Moduls | Code Smell | Hinweis |
+| [`unit-without-test`](#unit-without-test) | Unit mit Logik ohne Testunit | Code Smell | Hinweis |
 
 <a id="gruppe-internal"></a>
 ### Atlas intern
@@ -1121,7 +1134,7 @@ end;
 
 **Variable eventuell nicht initialisiert** · Bug · Warnung · Gruppe Fehler finden
 
-Eine lokale Variable wird auf einem Pfad gelesen, auf dem ihr nie ein Wert zugewiesen wurde.
+Eine lokale Variable wird auf einem Pfad gelesen, auf dem ihr nie ein Wert zugewiesen wurde. Der Befund trägt seinen Weg (path): die Bedingungen und Schleifen auf dem Weg und das Lesen als nummerierte Schritte (①②③), im Editor mit der Leiste „Schritt n von m“, im Fenster „Atlas-Prüfung“ als Unterzeilen und in --check als path (JSON) und codeFlows (SARIF); Einstellung problems.findingPath.
 
 Mit Treffer:
 
@@ -3637,6 +3650,40 @@ Kasse/
 // AlteDruckroutinen.pas deleted, moved out of the project folder or added to ignore
 ```
 
+<a id="sbom-component-incomplete"></a>
+### sbom-component-incomplete
+
+**Bibliothek ohne Version oder Lizenz in der Stückliste** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine Bibliothek, die das Programm einbindet und die außerhalb der Projektordner und der Delphi-Installation liegt, hat in der Stückliste (--sbom, get_sbom) keine Version oder keine Lizenz: weder erkannt (Version aus Git-Tag oder Commit, Lizenz aus LICENSE oder COPYING durch Textvergleich) noch unter sbom.components in atlas.json eingetragen. Ohne beides nennt die Stückliste die Bibliothek ohne Version oder Lizenz; das darf eine Stückliste für den EU Cyber Resilience Act und die BSI TR-03183-2 nicht offenlassen. Gemeldet am Eintrag der .dpr, über den das Programm eine Unit der Bibliothek zuerst erreicht; die Meldung nennt die Bibliothek, ihren Ordner, die verwendeten Units und die gefundene Lizenz. Schnellkorrektur: In atlas.json ergänzen legt unter sbom.components einen Eintrag mit den erkannten Werten an; was fehlt, bleibt leer zum Ausfüllen. Läuft projektweit (--check, Hintergrundprüfung), sobald die Projektgruppe indiziert ist, nicht beim Tippen. Units des Projekts, der Projektgruppe und der Delphi-Installation zählen nicht.
+
+Mit Treffer:
+
+```pascal
+// Kasse.dpr: ZeosLib (C:\\Komponenten\\zeoslib) has no version, license found: LGPL-2.1 (COPYING)
+uses
+  ZDbcIntfs,
+  Haupt in 'Haupt.pas' {frmHaupt};
+```
+
+Richtig:
+
+```pascal
+// atlas.json
+{
+  "sbom": {
+    "components": [
+      {
+        "match": "C:\\\\Komponenten\\\\zeoslib",
+        "name": "ZeosLib",
+        "version": "7.3.5",
+        "license": "LGPL-2.1-only"
+      }
+    ]
+  }
+}
+```
+
 <a id="project-source-layout"></a>
 ### project-source-layout
 
@@ -4112,7 +4159,7 @@ for I := Liste.Count - 1 downto 0 do
 
 **Objekt nach Free weiter benutzt** · Bug · Fehler · Gruppe Fehler finden
 
-Nach X.Free, X.Destroy, X.DisposeOf, FreeAndNil(X) oder Dispose(X) wird X ohne neue Zuweisung wieder benutzt: Methode, Feld, Index oder X^, with X, nach Free auch Assigned(X) (immer True) oder ein zweites Free. Die Regel folgt dem Datenfluss der Routine; eine Zuweisung an X, die Übergabe von X an eine Routine, @X und nach FreeAndNil eine Abfrage auf nil beenden den Weg, Wege nur über eine mögliche Ausnahme bleiben aus. Konfidenz hoch, wenn Freigabe und Zugriff im selben Block nacheinander stehen, sonst mittel. Keine automatische Korrektur; die Aktion springt zur Freigabe.
+Nach X.Free, X.Destroy, X.DisposeOf, FreeAndNil(X) oder Dispose(X) wird X ohne neue Zuweisung wieder benutzt: Methode, Feld, Index oder X^, with X, nach Free auch Assigned(X) (immer True) oder ein zweites Free. Die Regel folgt dem Datenfluss der Routine; eine Zuweisung an X, die Übergabe von X an eine Routine, @X und nach FreeAndNil eine Abfrage auf nil beenden den Weg, Wege nur über eine mögliche Ausnahme bleiben aus. Konfidenz hoch, wenn Freigabe und Zugriff im selben Block nacheinander stehen, sonst mittel. Keine automatische Korrektur; die Aktion springt zur Freigabe. Der Befund trägt seinen Weg (path): die Bedingungen und Schleifen auf dem Weg, die Freigabe und den Zugriff als nummerierte Schritte (①②③), im Editor mit der Leiste „Schritt n von m“, im Fenster „Atlas-Prüfung“ als Unterzeilen und in --check als path (JSON) und codeFlows (SARIF); Einstellung problems.findingPath.
 
 Mit Treffer:
 
@@ -4151,6 +4198,34 @@ begin
   Titel := Kunde.Name;
   Anzeigen(Kunde);
 end;
+```
+
+<a id="nil-result-dereferenced"></a>
+### nil-result-dereferenced
+
+**Ergebnis, das nil sein kann, ohne Prüfung benutzt** · Bug · Warnung · Gruppe Fehler finden
+
+Eine Funktion, die nil liefert, wenn nichts gefunden wird (FindComponent, FindField, TJSONObject.GetValue, FindValue, Get, TRttiContext.GetType und FindType, TRttiType.GetProperty, GetField, GetMethod und GetIndexedProperty, FindControl, GetParentForm, Screen.ActiveForm, GetClass), wird direkt dereferenziert (Mitgliedszugriff, harte Umwandlung oder as mit Zugriff), oder das Ergebnis liegt in einer lokalen Variablen, die ohne vorheriges Assigned, <> nil, Verlassen bei = nil oder is benutzt wird. Die Zugriffsverletzung verrät den fehlenden Namen nicht. Still bleibt die Regel, wenn dieselbe Abfrage vorher in der Routine geprüft wird (eine Prüfung an einer Umwandlung oder einem Alias desselben Objekts mit denselben Argumenten zählt), in einem try mit except, bei GetValue<T> (wirft eine eigene Ausnahme), bei GetType(X.ClassType) (jede Klasse hat RTTI), bei Free, bei eigenen Methoden gleichen Namens (aufgelöst über den Symbolindex) und bei FindComponent('Name') des eigenen Formulars, wenn die Formulardatei den Namen enthält. Die Schnellkorrektur (nie sicher) gibt es nur für X := J.GetValue('k').Value mit String-Ziel; sie schreibt TryGetValue<string>, bei fehlendem Namen bleibt X leer.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `nilSources` | string-list | `["TComponent.FindComponent","TDataSet.FindField","TJSONObject.GetValue","TJSONValue.FindValue","TJSONObject.Get","TRttiContext.GetType","TRttiContext.FindType","TRttiType.GetProperty","TRttiType.GetField","TRttiType.GetMethod","TRttiType.GetIndexedProperty","FindControl","GetParentForm","TScreen.ActiveForm","GetClass"]` | Funktionen und Eigenschaften, deren Ergebnis nil sein kann, als Typ.Mitglied oder Name einer freien Routine. |
+
+Mit Treffer:
+
+```pascal
+TButton(FindComponent('btnAbbrechen')).Caption := 'Cancel';
+mName := AJson.GetValue('name').Value;
+```
+
+Richtig:
+
+```pascal
+if not AJson.TryGetValue<string>('name', mName) then
+  mName := '';
+mButton := FindComponent('btnAbbrechen') as TButton;
+if Assigned(mButton) then
+  mButton.Caption := 'Cancel';
 ```
 
 <a id="field-free-without-nil"></a>
@@ -4675,14 +4750,16 @@ TTask.Run(
 <a id="unchecked-conversion"></a>
 ### unchecked-conversion
 
-**Umwandlung einer Benutzereingabe ohne Prüfung** · Bug · Hinweis · Gruppe Fehler finden
+**Umwandlung einer Eingabe von außen ohne Prüfung** · Bug · Hinweis · Gruppe Fehler finden
 
-StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime oder StrToCurr direkt auf einer Benutzereingabe (Edit.Text, Grid.Cells[...], Memo.Lines[...], auch in Trim) außerhalb des try-Teils eines try/except. Eine Fehleingabe löst EConvertError mit englischer Meldung aus. try/finally gilt nicht als Schutz. Konfidenz mittel. Schnellkorrektur für X := StrToInt(Edit.Text); als eigene Anweisung, wenn X eine Variable oder ein Feld des passenden Typs ist: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create('X ist keine Zahl'). format-without-settings meldet zusätzlich landesabhängige Umwandlungen ohne TFormatSettings. Die Optionen functions und sources wählen die geprüften Umwandlungen und die Eigenschaften, die als Eingabe gelten.
+StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime oder StrToCurr direkt auf einer Eingabe von außen (Edit.Text, Grid.Cells[...], Memo.Lines[...], auch in Trim) außerhalb des try-Teils eines try/except. Eingaben kommen auch aus INI-Dateien und der Registry (ReadString), Listeneinträgen (Values[...], ValueFromIndex[...]), der Kommandozeile (ParamStr), der Umgebung (GetEnvironmentVariable), JSON (TJSONValue.Value) und Datenbankfeldern (TField.AsString). Eine Fehleingabe oder ein leerer Wert löst EConvertError mit englischer Meldung aus. try/finally gilt nicht als Schutz. Konfidenz mittel. Schnellkorrektur für X := StrToInt(Edit.Text); als eigene Anweisung, wenn X eine Variable oder ein Feld des passenden Typs ist: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create('X ist keine Zahl'). Bei StrToInt(Ini.ReadString(S, K, '8080')) mit einer Zahl als Vorgabe ist die sichere Schnellkorrektur Ini.ReadInteger(S, K, 8080); sie liefert bei einem leeren oder ungültigen Wert die Vorgabe, statt eine Ausnahme auszulösen. format-without-settings meldet zusätzlich landesabhängige Umwandlungen ohne TFormatSettings; conversion-always-fails meldet Umwandlungen, deren festes Argument immer scheitert. Die Optionen functions und sources wählen die geprüften Umwandlungen und die Quellen, die als Eingabe gelten.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix unchecked-conversion`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
 
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
 | `functions` | string-list | `["StrToInt","StrToInt64","StrToFloat","StrToDate","StrToDateTime","StrToCurr"]` | Geprüfte Umwandlungen. |
-| `sources` | string-list | `["Text","Cells","Lines"]` | Eigenschaften, die als Benutzereingabe gelten. |
+| `sources` | string-list | `["Text","Cells","Lines","Values","ValueFromIndex","ParamStr","GetEnvironmentVariable","TIniFile.ReadString","TMemIniFile.ReadString","TCustomIniFile.ReadString","TRegistryIniFile.ReadString","TRegistry.ReadString","TJSONValue.Value","TField.AsString"]` | Quellen, die als Eingabe von außen gelten: ein Eigenschaftsname (Text, Cells, Values), ein Routinenname (ParamStr) oder Typ.Mitglied (TIniFile.ReadString, TField.AsString), Letzteres über die Deklaration aufgelöst. |
 
 Mit Treffer:
 
@@ -4695,6 +4772,27 @@ Richtig:
 ```pascal
 if not TryStrToInt(edtMenge.Text, Menge) then
   raise EConvertError.Create('Menge ist keine Zahl');
+```
+
+<a id="conversion-always-fails"></a>
+### conversion-always-fails
+
+**Umwandlung mit festem Argument scheitert immer** · Bug · Fehler · Gruppe Fehler finden
+
+StrToInt, StrToInt64, StrToUInt, StrToUInt64, EncodeDate, EncodeTime, EncodeDateTime, StrToBool oder StringToGUID mit festen Argumenten (Literale, Konstanten der Unit und +), die immer EConvertError auslösen: ein Text, der keine Zahl ist oder den Bereich des Typs sprengt (dezimal und hexadezimal), ein Datum außerhalb des Kalenders (Schaltjahre beachtet, auch wenn nur ein Teil der Argumente feststeht, etwa Monat 13, 31. April oder 30. Februar), eine Uhrzeit außerhalb von 0..23:0..59:0..59.0..999, bei StrToBool ein Text außer True, False und Zahlen und eine ungültige GUID. Still bleibt die Regel bei Variablen, im try-Teil eines try/except, in einer Methode, die an WillRaise, Throws, CheckException oder ExpectException geht, in einem Test mit [WillRaise] oder [ExpectedException], bei einer eigenen Routine gleichen Namens im Projekt und wenn die Unit TrueBoolStrs ändert. Konfidenz hoch. Es gibt keine Schnellkorrektur, weil der richtige Wert unbekannt ist. Das landesabhängige StrToFloat('1.5') meldet format-without-settings; unchecked-conversion meldet Umwandlungen von Eingaben von außen.
+
+Mit Treffer:
+
+```pascal
+mDatum := EncodeDate(2026, 2, 30);
+mPort := StrToInt('');
+```
+
+Richtig:
+
+```pascal
+mDatum := EncodeDate(2028, 2, 29);
+mPort := StrToIntDef('', 8080);
 ```
 
 <a id="dictionary-get-without-check"></a>
@@ -6380,6 +6478,45 @@ Result.Style := lbVirtualOwnerDraw;
 Result.Items.Add('Erste Zeile');
 ```
 
+<a id="inactive-branch-syntax"></a>
+### inactive-branch-syntax
+
+**Syntaxfehler in einem inaktiven Zweig** · Bug · Warnung · Gruppe Fehler finden
+
+Code in einem Zweig der bedingten Kompilierung, der für die aktive Konfiguration nicht gilt ({$IFDEF RELEASE} beim Arbeiten in Debug, {$IFDEF WIN32} unter Win64), sieht der Compiler nie; ein Syntaxfehler darin fällt erst auf, wenn jemand die andere Konfiguration baut. Die Regel liest die Datei noch einmal unter Symbolen, die einen solchen Zweig einschalten (je ein Lauf je Symbol, das die Bedingungen der inaktiven Zweige nennen, höchstens acht), und meldet den ersten Syntaxfehler je Zweig als Warnung mit dem Hinweis „nur aktiv in: Release“, „nur aktiv mit Symbol X“ oder „nur aktiv ohne Symbol X“. Über mehrere Zweige verteilte begin/end-Paare werden zusammen mit dem jeweils geltenden Gegenstück gelesen und lösen keinen Fehlalarm aus; Fehler, die es auch in der aktiven Konfiguration gibt, und Fehler außerhalb des Zweigs meldet die Regel nicht. Nicht geprüft werden Zweige, deren Bedingung ein ignoriertes Symbol nennt (Option ignoreSymbols, Vorgabe NEVER und FPC), und Zweige, die sich durch kein Symbol einschalten lassen ({$IF False}, {$IF CompilerVersion >= 30}). Die Regel findet nur Syntaxfehler, ohne Compiler; Typ- und Namensfehler in der anderen Konfiguration braucht weiterhin einen echten Bau.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `ignoreSymbols` | string-list | `["NEVER","FPC"]` | Symbole, deren Zweige nicht geprüft werden: Ein Zweig, dessen Bedingung eines davon nennt, wird übergangen. Ersetzt die Vorgabe; eine leere Liste prüft jeden Zweig. |
+
+Mit Treffer:
+
+```pascal
+procedure TLog.Write(const AText: string);
+begin
+{$IFDEF RELEASE}
+  FFile.Add(AText)
+  FFile.Flush;
+{$ELSE}
+  OutputDebugString(PChar(AText));
+{$ENDIF}
+end;
+```
+
+Richtig:
+
+```pascal
+procedure TLog.Write(const AText: string);
+begin
+{$IFDEF RELEASE}
+  FFile.Add(AText);
+  FFile.Flush;
+{$ELSE}
+  OutputDebugString(PChar(AText));
+{$ENDIF}
+end;
+```
+
 <a id="except-handler-order"></a>
 ### except-handler-order
 
@@ -6445,12 +6582,15 @@ end;
 
 **Blockierender Aufruf im Hauptthread** · Code Smell · Warnung · Gruppe Threads
 
-Sleep, WaitFor, WaitForSingleObject, WaitForMultipleObjects oder Wait in Methoden von Formularen und Frames (Klassen, die von TForm, TCustomForm, TFrame oder TCustomFrame erben) und in Ereignis-Handlern (Methoden mit Parameter Sender) außerhalb von Thread-Klassen. Die Oberfläche friert ein, solange der Aufruf wartet; wartet der andere Thread auf Synchronize, hängt das Programm. WaitFor ohne Timeout auf einer Variablen nennt die Gefahr der Synchronize-Verklemmung. Sleep, WaitForSingleObject und WaitForMultipleObjects zählen nur ohne Empfänger (oder mit Winapi.Windows), WaitFor und Wait nur mit Empfänger. Ein Literal-Timeout unter maxSleepMs (Sleep(10), WaitForSingleObject(H, 0)) bleibt still, außer ein kurzes Sleep in einer Warteschleife ohne Application.ProcessMessages. Anonyme Methoden sind ausgenommen (TTask.Run, TThread.Queue), eingebettete Routinen gehören zu ihrer Methode. Konfidenz mittel. Keine Schnellkorrektur: die Arbeit in TTask.Run auslagern und das Ergebnis mit TThread.Queue melden.
+Sleep, WaitFor, WaitForSingleObject, WaitForMultipleObjects oder Wait in Methoden von Formularen und Frames (Klassen, die von TForm, TCustomForm, TFrame oder TCustomFrame erben) und in Ereignis-Handlern (Methoden mit Parameter Sender) außerhalb von Thread-Klassen. Die Oberfläche friert ein, solange der Aufruf wartet; wartet der andere Thread auf Synchronize, hängt das Programm. WaitFor ohne Timeout auf einer Variablen nennt die Gefahr der Synchronize-Verklemmung. Sleep, WaitForSingleObject und WaitForMultipleObjects zählen nur ohne Empfänger (oder mit Winapi.Windows), WaitFor und Wait nur mit Empfänger. Ein Literal-Timeout unter maxSleepMs (Sleep(10), WaitForSingleObject(H, 0)) bleibt still, außer ein kurzes Sleep in einer Warteschleife ohne Application.ProcessMessages. Anonyme Methoden sind ausgenommen (TTask.Run, TThread.Queue), eingebettete Routinen gehören zu ihrer Methode. Aufrufe in Hilfsroutinen zählen auch, ebenso in anderen Units: Der Befund steht an der blockierenden Stelle und nennt die Kette vom Einstiegspunkt des Hauptthreads (maxDepth Aufrufebenen, Vorgabe 3; 0 meldet nur den Einstiegspunkt selbst, wie vor 2.5). Einstiegspunkte (entryPoints): Ereignis-Handler, Methoden von Formularen und Frames, Timer von TTimer-Nachfahren und Methoden, die einem OnTimer zugewiesen werden, Paint, CreateWnd und WndProc von Steuerelementen, Methoden von Klassen, die ToolsAPI-Notifier umsetzen. Die Kette endet bei einem Aufruf in einer anonymen Methode (TTask.Run, TThread.CreateAnonymousThread, TParallel.For), in einer Thread-Klasse, in einem Zyklus und bei einem Aufruf über ein Interface oder eine virtuelle Methode, die der Index mit mehr als einer Umsetzung kennt; mit genau einer Umsetzung hat der Befund mittlere Konfidenz. Erreichen mehrere Einstiegspunkte den Aufruf, nennt der Befund die kürzeste Kette und zählt die übrigen. Der Hover zeigt jedes Glied mit Datei und Zeile. ioCalls nennen Aufrufe, die nur in bestimmten Lagen blockieren: TFile.*, TDirectory.GetFiles und TStringList.LoadFromFile in einer Schleife, synchrone HTTP-Aufrufe (TNetHTTPClient, THTTPClient, TIdHTTP) überall. Ketten brauchen das Projekt der Unit und einen vollständigen Index; ohne sie werden nur Aufrufe im Einstiegspunkt selbst gemeldet. Gesucht wird nur in den Projekten, die die Unit übersetzen, und nur so weit, wie es billig bleibt: Ein Name, der in mehr als 16 Dateien steht, und Aufrufer jenseits von 24 gelesenen Dateien je Routine bleiben ungesehen. Konfidenz mittel für Aufrufe im Einstiegspunkt selbst, hoch für Ketten über sichere Aufrufe. Keine Schnellkorrektur: die Arbeit in TTask.Run auslagern und das Ergebnis mit TThread.Queue melden.
 
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
 | `maxSleepMs` | integer | `50` | Literal-Timeouts unter diesem Wert (Millisekunden) werden nicht gemeldet; ein kurzes Sleep in einer Warteschleife schon. |
 | `calls` | string-list | `["Sleep","WaitFor","WaitForSingleObject","WaitForMultipleObjects","Wait"]` | Aufrufe, die blockieren. Andere Namen werden unabhängig von ihren Argumenten gemeldet. |
+| `maxDepth` | integer | `3` | Aufrufebenen ab dem Einstiegspunkt des Hauptthreads, in denen blockierende Aufrufe von Hilfsroutinen gemeldet werden; 0 meldet nur Aufrufe im Einstiegspunkt selbst (Verhalten bis 2.4) und kennt ioCalls nicht. |
+| `ioCalls` | string-list | `["TFile.*","TDirectory.GetFiles","TDirectory.GetDirectories","TDirectory.GetFileSystemEntries","TStringList.LoadFromFile","TNetHTTPClient.Get","THTTPClient.Get","TNetHTTPClient.Post","THTTPClient.Post","TNetHTTPClient.Put","THTTPClient.Put","TNetHTTPClient.Delete","THTTPClient.Delete","TNetHTTPClient.Head","THTTPClient.Head","TNetHTTPClient.Patch","THTTPClient.Patch","TNetHTTPClient.Execute","THTTPClient.Execute","TIdHTTP.Get","TIdHTTP.Post"]` | Aufrufe, die nur in bestimmten Lagen blockieren, als Typ.Methode (Typ.* für jede Methode des Typnamens im Aufruf). Dateiaufrufe zählen in einer Schleife, Aufrufe mit HTTP im Typnamen überall. Eine leere Liste schaltet sie ab. |
+| `entryPoints` | string-list | `["handlers","forms","timers","paint","notifiers"]` | Einstiegspunkte des Hauptthreads: handlers, forms, timers, paint, notifiers. Eine leere Liste wählt alle. |
 
 Mit Treffer:
 
@@ -6689,6 +6829,57 @@ except
   raise;
 end;
 Protokollieren;
+```
+
+<a id="variant-null-to-scalar"></a>
+### variant-null-to-scalar
+
+**Variant-Wert eines Datenbankfelds ohne Null-Prüfung an einen skalaren Typ** · Bug · Warnung · Gruppe Datenbank
+
+Ein Variant-Wert aus der Datenbank (TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues[] und TDataSet.Lookup, auch über Fields[I]) wird direkt einer Variablen, einem Feld, Result oder einem Parameter mit skalarem Typ zugewiesen (Ganzzahl, Gleitkomma, Currency, TDateTime, Boolean, string). Ist der Wert Null, löst die Umwandlung EVariantTypeCastError aus, was meist erst bei der ersten leeren Spalte beim Kunden auffällt. Still bleibt die Regel, wenn derselbe Ausdruck vorher in der Routine geprüft wird (IsNull, VarIsNull, VarIsClear, VarIsEmpty, = Null), wenn eine Umwandlung wie VarToStr, VarToStrDef oder VarToIntDef dazwischen steht, bei Variant- und OleVariant-Zielen, bei Feldern, die die Formulardatei als Required = True kennt, in einem try mit except und bei string-Zielen, wenn die Datei NullStrictConvert auf False setzt. Die Quellen stehen in der Option sources als Typ.Mitglied. Konfidenz mittel, weil das Schema (NOT NULL) unbekannt ist. Die Schnellkorrektur ersetzt .Value durch die passende As-Eigenschaft (AsInteger, AsFloat, AsCurrency, AsDateTime, AsBoolean, AsString); bei Null ändert sich die Bedeutung (0, False oder leer statt Ausnahme), deshalb wird sie nur bei Konfidenz mittel gesammelt angewendet.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix variant-null-to-scalar`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `sources` | string-list | `["TField.Value","TParam.Value","TFDParam.Value","TDataSet.FieldValues","TDataSet.Lookup"]` | Eigenschaften und Aufrufe, deren Variant-Ergebnis Null sein kann, als Typ.Mitglied. |
+
+Mit Treffer:
+
+```pascal
+mAlter := qryKunde.FieldByName('Alter').Value;
+mName := qryKunde.FieldByName('Name').Value;
+```
+
+Richtig:
+
+```pascal
+if not qryKunde.FieldByName('Alter').IsNull then
+  mAlter := qryKunde.FieldByName('Alter').Value;
+mName := qryKunde.FieldByName('Name').AsString;
+```
+
+<a id="fieldbyname-not-selected"></a>
+### fieldbyname-not-selected
+
+**Feldname steht nicht in der SELECT-Liste der Datenmenge** · Bug · Fehler · Gruppe Datenbank
+
+FieldByName('X'), Fields.FieldByName('X') und FieldValues['X'] auf einer Datenmenge, deren SQL der Code sicher kennt und deren SELECT-Liste X nicht liefert, lösen zur Laufzeit EDatabaseError "Field 'X' not found" aus, oft erst, nachdem das SQL geändert und der Feldzugriff vergessen wurde. Das SQL kommt aus dem Code der Routine (SQL.Text := …, SQL.Clear und SQL.Add, Open('…') mit Literalen, Konstanten und +) oder, wenn der Code es nirgends ändert, aus der Formulardatei (SQL.Strings, CommandText). Persistente Felder der Formulardatei, auch berechnete und Lookup-Felder, zählen als vorhanden. Spaltennamen werden mit Alias (AS oder Leerzeichen), Tabellenpräfix und Anführungszeichen gelesen. Still bleibt die Regel bei *, Ausdrücken ohne Namen, Makros, mehreren Anweisungen, SQL, das sich zwischen Setzen und Zugriff ändern kann (Zweig, Schleife, try, anonyme Methode, Datenmenge oder SQL weitergereicht) und bei FindField (liefert nil). Konfidenz hoch; keine Schnellkorrektur, weil offen ist, ob das SQL oder der Feldname falsch ist.
+
+Mit Treffer:
+
+```pascal
+qryKunde.SQL.Text := 'SELECT Name, Ort FROM Kunde';
+qryKunde.Open;
+mStrasse := qryKunde.FieldByName('Strasse').AsString;
+```
+
+Richtig:
+
+```pascal
+qryKunde.SQL.Text := 'SELECT Name, Ort, Strasse FROM Kunde';
+qryKunde.Open;
+mStrasse := qryKunde.FieldByName('Strasse').AsString;
 ```
 
 <a id="transaction-without-rollback"></a>
@@ -9362,6 +9553,132 @@ Richtig:
 Result := Power(Double(10), Double(AExponent));
 ```
 
+<a id="index-beyond-known-count"></a>
+### index-beyond-known-count
+
+**Index hinter der bekannten Anzahl einer Liste** · Bug · Fehler · Gruppe Fehler finden
+
+Eine Liste oder ein Array wird in einem geraden Stück Code erzeugt und gefüllt, danach greift ein konstanter Index hinter das Ende: EListError (bei TStringList EStringListError) „List index out of bounds“, bei dynamischen Arrays mit {$R+} ERangeError, ohne Bereichsprüfung ein Zugriff auf fremden Speicher. Gezählt wird nur in einer Anweisungsfolge: TStringList.Create, TList.Create, TList<T>.Create und TObjectList<T>.Create (ohne Argument, das Elemente mitbringt; True/False für OwnsObjects ist erlaubt) beginnen mit 0 Einträgen; SetLength(A, N) mit konstantem N, A := [...] und TArray<T>.Create(...) setzen die Länge; jedes Add, AddObject und Append als Anweisung zählt eins dazu. Zweige eines if werden verfolgt, wenn kein Zweig die Anzahl ändert, ebenso der Rumpf eines try … finally. Jeder andere Gebrauch der Liste beendet die Zählung: Clear, Delete, Insert, Remove, Assign, AddStrings, LoadFrom…, Text :=, Sorted :=, Übergabe als Argument (auch const), Zuweisung an eine andere Variable, with, eine Schleife oder ein case, die sie nennen, eine lokale Routine oder anonyme Methode, die sie nennt, und bei Feldern und globalen Variablen jede Anweisung dazwischen, die die Liste nicht nennt (ein Aufruf einer eigenen Methode kann sie ändern). Index: nur Literale und echte Konstanten (auch aus anderen Units) sowie First und Last auf einer sicher leeren Liste. Still, wenn {$IFDEF}-Zweige zwischen Erzeugen und Zugriff liegen und wenn der Typ nicht sicher eine Liste dieser Arten ist. Konfidenz hoch, keine Korrektur (falscher Index oder fehlendes Add ist nicht klar); die Meldung nennt die Zeilen, die die Anzahl festlegen.
+
+Mit Treffer:
+
+```pascal
+mList := TStringList.Create;
+mList.Add('a');
+mList.Add('b');
+S := mList[2];  // only 0..1
+```
+
+Richtig:
+
+```pascal
+S := mList[1];  // or add the third item first
+```
+
+<a id="index-equals-count"></a>
+### index-equals-count
+
+**Index gleich Count oder Length** · Bug · Fehler · Gruppe Fehler finden
+
+Ein Index, der genau X.Count, Length(X) oder eins davon plus eine Konstante K >= 0 ist, wobei X genau das Objekt ist, das indiziert wird: Bei nullbasierten Listen und Arrays liegt der Zugriff immer mindestens ein Element hinter dem Ende, ganz ohne Datenfluss (EListError, EStringListError, bei Arrays mit {$R+} ERangeError). Gemeldet werden X[...], X.Items[...], X.Strings[...], X.Objects[...], X.Names[...], X.ValueFromIndex[...] (Lesen und Schreiben) sowie die Methoden Delete, Exchange und Move von TStrings und TList. X muss ein einfacher Name oder eine Kette sein (kein Aufruf, kein Index), deren Typ sicher TStrings, TStringList, TList, TList<T>, TObjectList<T> oder eine verwandte Liste der RTL oder ein dynamisches Array (TArray<T>, array of T) ist; Strings nur mit {$ZEROBASEDSTRINGS ON} (sonst ist S[Length(S)] das letzte Zeichen). Still bei unbekanntem Typ, eigenen Klassen (auch mit eigener Standardeigenschaft), anderem Objekt im Index (A[B.Count]), Wörterbüchern, Length einer Liste, Count - 1 und Insert(Count, ...), das erlaubt ist. Konfidenz hoch. Korrektur (sicher, nur wenn der Index genau Count oder Length ist): - 1 ergänzen; bei dynamischen Arrays High(X).
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix index-equals-count`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+Mit Treffer:
+
+```pascal
+mLast := AList[AList.Count];
+mValue := AItems[Length(AItems)];
+```
+
+Richtig:
+
+```pascal
+mLast := AList[AList.Count - 1];
+mValue := AItems[High(AItems)];
+```
+
+<a id="access-after-negative-check"></a>
+### access-after-negative-check
+
+**Zugriff im Zweig, der Leere oder fehlenden Schlüssel bewiesen hat** · Bug · Fehler · Gruppe Fehler finden
+
+Ein Zweig hat gerade bewiesen, dass eine Liste leer ist, ein Schlüssel fehlt oder schon da ist oder eine Suche nichts fand, und greift trotzdem zu: X[0], X.First, X.Last oder X.Items[0] auf der leeren Liste (EListError, EStringListError, bei Arrays mit {$R+} ERangeError), D[K] ohne den Schlüssel (EListError: Schlüssel nicht gefunden), D.Add(K, ...) dort, wo D.ContainsKey(K) wahr ist (EListError: doppelter Schlüssel), X.Delete(X.IndexOf(Y)) und X[X.IndexOf(Y)] nach IndexOf < 0 (Index -1). Beweise: X.Count = 0, < 1, <= 0 (auch mit der Konstanten links), Length(X) = 0, X = nil bei einem dynamischen Array und X.IsEmpty; not D.ContainsKey(K) und not D.TryGetValue(K, V); X.IndexOf(Y) < 0, <= -1 und = -1; jeweils auch mit not, verbunden mit and (then-Zweig) oder or (else-Zweig). Ein Beweis gilt im then-Zweig, im else-Zweig (mit der Gegenbedingung), hinter einem Zweig, der immer mit Exit, Break, Continue oder raise endet, im Rumpf einer while-Schleife und im rechten Operand von and und or: (L.Count = 0) or (L[0] = '') bleibt still, (L.Count = 0) and (L[0] = '') wird gemeldet. Er gilt nur, bis etwas die Liste ändern kann: Add, Insert, Clear, Delete, Assign, Übergabe der Liste als Argument, eine Zuweisung, eine Schleife, ein case oder eine anonyme Methode, die sie nennt, und bei Feldern und globalen Variablen der Aufruf einer eigenen Methode oder jede Anweisung, die die Liste nicht nennt. Nur Abfragen (Count, ContainsKey, TryGetValue, IndexOf, Contains) und Lesezugriffe mit anderem Schlüssel oder Index lassen ihn bestehen. Schlüssel und Suchwert müssen auf beiden Seiten derselbe Text und ohne Aufruf sein. Still bei TryAdd und AddOrSetValue, im richtigen Zweig und bei Typen, die nicht sicher Liste, Wörterbuch oder dynamisches Array sind. Konfidenz hoch, keine Korrektur; die Meldung nennt die Zeile der Prüfung.
+
+Mit Treffer:
+
+```pascal
+if AList.Count = 0 then
+  mFirst := AList[0]  // EListError
+else
+  mFirst := '';
+if ADict.ContainsKey(AName) then
+  ADict.Add(AName, 1);  // duplicate key
+```
+
+Richtig:
+
+```pascal
+if AList.Count = 0 then
+  mFirst := ''
+else
+  mFirst := AList[0];
+if not ADict.ContainsKey(AName) then
+  ADict.Add(AName, 1);
+```
+
+<a id="indexof-result-unchecked"></a>
+### indexof-result-unchecked
+
+**IndexOf-Ergebnis ungeprüft als Index** · Bug · Warnung · Gruppe Fehler finden
+
+IndexOf liefert -1, wenn nichts gefunden wird. Wird das Ergebnis ohne Vergleich als Index benutzt, folgt EListError „List index out of bounds (-1)“, und zwar genau in dem seltenen Fall, in dem der Eintrag fehlt; Tests mit vorhandenem Eintrag bleiben grün. Quellen: IndexOf, IndexOfName, IndexOfObject und IndexOfItem auf TStrings, TList, TList<T> und Ableitungen (Option sources). Gemeldet wird nur innerhalb einer Routine: Das Ergebnis steht direkt als Index (X[...], X.Items[...], X.Strings[...], X.Objects[...], Delete, Exchange, Move einer Liste), oder es wird einer lokalen Variablen zugewiesen (auch var X := ...), die als Nächstes als solcher Index dient; jede andere Verwendung der Variablen gilt als Prüfung (Vergleich, Assert, Übergabe, Rechnung, neue Zuweisung), und je Suche kommt ein Befund. Felder und globale Variablen werden nicht verfolgt, weil ein Aufruf sie ändern kann. Still, wenn die Liste und der gesuchte Wert in einer Bedingung von if oder while um den Zugriff, im linken Operand von and oder or oder in einer früheren Anweisung derselben Folge vorkommen (Prüfung, Add desselben Werts), wenn der Wert aus der Liste selbst stammt (X.IndexOf(X[I])), bei unbekanntem Typ des Empfängers und bei Klassen mit eigenem IndexOf. Beweist eine Prüfung das Gegenteil (IndexOf < 0), meldet access-after-negative-check. Die Option sources ersetzt die Namen der Quellen; Namen außerhalb der Vorgabe gelten für jedes Objekt. Konfidenz hoch. Korrektur (nicht sicher; nur eine einzeilige eigene Anweisung in einem begin-end): in if X >= 0 then einschließen, bei einem direkten Aufruf mit der Suche in der Bedingung.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `sources` | string-list | `["IndexOf","IndexOfName","IndexOfObject","IndexOfItem"]` | Namen der Methoden, deren Ergebnis -1 ist, wenn nichts gefunden wird. Die Namen der Vorgabe brauchen eine Liste (TStrings, TList, TList<T>) als Empfänger; andere Namen, z. B. ein eigenes FindIndex, gelten für jedes Objekt. Ersetzt die Vorgabe; eine leere Liste schaltet die Regel ab. |
+
+Mit Treffer:
+
+```pascal
+mIndex := AList.IndexOf(AName);
+AList.Delete(mIndex);  // -1 when AName is missing
+AList.Objects[AList.IndexOf('Kopf')] := nil;
+```
+
+Richtig:
+
+```pascal
+mIndex := AList.IndexOf(AName);
+if mIndex >= 0 then
+  AList.Delete(mIndex);
+```
+
+<a id="sorted-list-modify"></a>
+### sorted-list-modify
+
+**Insert, Move, Exchange oder Zuweisung an eine sortierte TStringList** · Bug · Fehler · Gruppe Fehler finden
+
+Eine TStringList mit Sorted := True lehnt Insert, InsertObject, Move, Exchange und das Setzen von Strings[I] (oder der Standardeigenschaft [I]) mit EStringListError „Operation not allowed on sorted list“ ab; mit Duplicates = dupError scheitert außerdem jedes Add eines Werts, der schon drin ist („List does not allow duplicates“). Gemeldet wird nur, solange die Sortierung sicher bekannt ist: Die Regel beginnt hinter X.Sorted := True oder X := TStringList.Create(Duplicates, True, ...) in derselben Routine (lokale Variable) oder Methode (Feld) und folgt dem geraden Stück Code: begin-end-Blöcke, den Zweigen eines if (ein Zweig, der den Zustand ändert, beendet die Verfolgung) und dem Rumpf eines try ... finally. Sorted := False und jeder Gebrauch der Liste, der nicht bekannt ist, beenden sie: Übergabe als Argument, Zuweisung an eine andere Variable, Assign, LoadFrom..., Sort, eine Schleife, ein case oder with, die sie nennen, und bei Feldern und globalen Variablen jede Anweisung, die die Liste nicht nennt oder eine eigene Methode aufruft. Add, AddObject, Find, IndexOf, Delete, Clear, Count, Objects[I] und das Lesen von Strings[I] stören die Sortierung nicht. Duplikate: das zweite Add desselben Zeichenketten-Literals, solange Duplicates = dupError gilt (aus dem Konstruktor oder aus Duplicates := dupError vor oder hinter Sorted := True); Delete und Clear vergessen die eingetragenen Werte. Auch THashedStringList; still bei unbekannten Typen und eigenen Ableitungen (die Insert überschreiben können). Felder über Methoden hinweg (Sorted im Konstruktor gesetzt) werden nicht verfolgt. Konfidenz hoch. Korrektur (nicht sicher): Insert(I, S) wird zu Add(S), InsertObject(I, S, O) zu AddObject(S, O); Move und Exchange haben keine.
+
+Mit Treffer:
+
+```pascal
+mUnits := TStringList.Create;
+mUnits.Sorted := True;
+mUnits.Add('System.Classes');
+mUnits.Insert(0, 'System.SysUtils');  // EStringListError
+```
+
+Richtig:
+
+```pascal
+mUnits := TStringList.Create;
+mUnits.Sorted := True;
+mUnits.Add('System.Classes');
+mUnits.Add('System.SysUtils');
+```
+
 <a id="ignored-result"></a>
 ### ignored-result
 
@@ -10251,6 +10568,74 @@ TWait.ForCondition(
     Result := mFixture.Check.Settled;
   end, 5000, 'check settles');
 mRun := mFixture.Check.Run;
+```
+
+<a id="dunitx-category-required"></a>
+### dunitx-category-required
+
+**Testklasse ohne Kategorie ihres Moduls** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine DUnitX-Testklasse ([TestFixture]) ohne die Kategorie ihres Moduls oder mit der Kategorie eines anderen Bereichs. Ohne Kategorie lassen sich die Tests eines Moduls nicht allein starten (--include:Atlas.IDE.Debugger). Getestete Unit ist der Name der Testunit ohne „.Tests“; hat die Testunit keinen solchen Namen, zählen die Units ihrer uses-Klausel. Die Kategorie je Unit steht in der Option categories (die erste passende Zeile gewinnt). Ohne die Option und für Units, auf die keine Zeile passt, ist die Regel stumm. Korrekturen: [Category('...')] über der Klasse einfügen bzw. die Kategorie eines anderen Bereichs ersetzen. Mehrere [Category] und kommagetrennte Namen in einer Klammer zählen zusammen.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `categories` | object-list | `[]` | Tabelle der Kategorien, ein Objekt je Zeile: units (Muster der getesteten Units mit * und ?, die erste passende Zeile gewinnt) und category (z. B. {"units": "Atlas.IDE.Debugger.*", "category": "Atlas.IDE.Debugger"}). |
+
+Mit Treffer:
+
+```pascal
+[TestFixture]
+TWatchesTests = class
+  …
+end;
+```
+
+Richtig:
+
+```pascal
+[TestFixture]
+[Category('Atlas.IDE.Debugger')]
+TWatchesTests = class
+  …
+end;
+```
+
+<a id="unit-without-test"></a>
+### unit-without-test
+
+**Unit mit Logik ohne Testunit** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine Unit unter den Pfaden der Option sources, die Logik hat (eine Routine, deren Rumpf mehr ist als eine einzige Zuweisung; Interfaces, Records, Aufzählungen, Konstanten und reine Zugriffe zählen nicht) und keinen Test: Keine Unit unter tests nennt sie in uses und <Unit>.Tests gibt es nicht. Gemeldet am Unit-Kopf, nur mit Projektindex. Zweiter Teil mit der Option testProject (ein oder mehrere Testprogramme): Eine Testunit mit [TestFixture], die in allen Testprogrammen fehlt (.dpr: <Unit> in '...', .dproj: DCCReference), läuft nie. Units, die bewusst ohne Test bleiben (Betriebssystem, Netz, Einstieg), stehen mit Begründung in exceptions; eine Ausnahme, deren Unit inzwischen Tests hat, meldet die Regel als überflüssig. Ohne die Option sources ist die Regel stumm. Keine Korrektur: Die Tests schreibt man von Hand.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `sources` | string-list | `[]` | Muster der Unit-Dateien, die einen Test brauchen, relativ zur atlas.json (* und ?), z. B. Application/Source/**. Ohne die Option ist die Regel stumm. |
+| `tests` | string-list | `["Tests/**"]` | Muster der Dateien mit Tests. Eine Unit gilt als getestet, wenn <Unit>.Tests existiert oder eine Unit hier sie in uses nennt. |
+| `testProject` | string-list | `[]` | Testprogramme (.dpr oder .dproj) relativ zur atlas.json. Eine Testunit mit [TestFixture], die in keinem davon steht, läuft nie; nicht lesbare Dateien zählen nicht. Ohne Angabe wird das nicht geprüft. |
+| `exceptions` | object-list | `[]` | Units, die bewusst ohne Test bleiben, ein Objekt je Zeile: unit und reason (Begründung). Eine Ausnahme, die inzwischen Tests hat, wird gemeldet. |
+
+Mit Treffer:
+
+```pascal
+unit Core.Strings;
+interface
+procedure Trim;
+implementation
+procedure Trim;
+begin
+  …
+end;
+end.
+```
+
+Richtig:
+
+```pascal
+unit Core.Strings.Tests;
+[TestFixture]
+TStringsTests = class
+  [Test] procedure TrimRemovesBlanks;
+end;
 ```
 
 <a id="dunitx-areequal-length"></a>

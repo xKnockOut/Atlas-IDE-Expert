@@ -3,8 +3,9 @@
 // Ergebnisse des Mutationslaufs (#1460) als Marken der gemeinsamen Rinne (IAtlasTestsMarks; die Shell zeichnet
 // sie):
 // - je Zeile mit Mutanten eine Marke: gut, wenn alle erkannt wurden (auch
-//   durch Zeitüberschreitung), schlecht, wenn einer überlebt hat, neutral, wenn
-//   keiner bewertbar war (nicht übersetzbar, nicht anwendbar);
+//   durch Zeitüberschreitung), schlecht, wenn einer überlebt hat oder keinen
+//   Test hat, der ihn erreicht (#2399), neutral, wenn keiner bewertbar war
+//   (nicht übersetzbar, nicht anwendbar);
 // - Tooltip: Zahlen der Zeile, je Mutant Original, Ersatz und Ausgang (mit
 //   dem erkennenden Test) und die Zeit des Laufs;
 // - nur Routinen, deren Text seit dem Lauf gleich geblieben ist
@@ -45,6 +46,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.MutationRun,
+  Atlas.IDE.Tests.Testing.MutationReachTexts,
   Atlas.IDE.Tests.Testing.Texts;
 
 { TAtlasTestsMutationMarks }
@@ -83,7 +85,7 @@ var
 begin
   ATone := TAtlasTestMarkTone.Neutral;
   Result := MarkOf(AFileName, ALine, mMark);
-  if mMark.AnySurvived then
+  if mMark.AnySurvived or mMark.AnyUncovered then
   begin
     ATone := TAtlasTestMarkTone.Bad;
   end
@@ -120,6 +122,11 @@ begin
   AText := string.Join(#10, mLines);
   ATitle := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationTipTitle, [mTotals.Killed + mTotals.TimedOut,
     mTotals.Survived]);
+  if mTotals.NoCoverage > 0 then
+  begin
+    ATitle := TAtlasMutationReachStrings.Fmt(TAtlasMutationReachTextId.TipTitleUncovered,
+      [mTotals.Killed + mTotals.TimedOut, mTotals.Survived, mTotals.NoCoverage]);
+  end;
 end;
 
 procedure TAtlasTestsMutationMarks.Refresh;

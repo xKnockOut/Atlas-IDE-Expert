@@ -47,6 +47,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Checks.OrderedRun,
   Atlas.Common.Diagnostics.CheckProfile;
 
 type
@@ -117,6 +118,10 @@ type
       Unlimited: Boolean;
       /// <summary>Eingereiht zu diesem Zeitpunkt auf FClock (#1356); bleibt beim erneuten Einreihen.</summary>
       Queued: Int64;
+      /// <summary>Stand des Unterbrechungszählers, als ein Thread die Datei nahm (#2952): Jede spätere
+      /// Unterbrechung (Tippen, Pause, Neustart) meint sie, auch wenn inzwischen andere Dateien begonnen haben.
+      /// </summary>
+      Epoch: Integer;
     end;
 
     /// <summary>Gespeicherter Befund, den Collect ausliefern will.</summary>
@@ -147,9 +152,12 @@ type
       FQueued: TDictionary<string, Boolean>;
       // Projektdateien des letzten Start; Affected stellt nur diese ein.
       FProject: TDictionary<string, Boolean>;
-      // Datei, die der Thread gerade prüft; FInterrupt bricht sie ab.
-      FCurrent: string;
-      FInterrupt: Boolean;
+      // Dateien, die die Threads gerade prüfen (Schlüssel wie in FQueued). Eine Datei, die wieder eingestellt
+      // wird, während sie läuft, wartet auf das Ende der Prüfung: Zwei Threads dürfen sie nicht zugleich rechnen,
+      // sonst überschriebe die ältere Prüfung die neuere (#2952).
+      FRunning: TDictionary<string, Boolean>;
+      // Steigt mit jeder Unterbrechung; eine laufende Datei mit älterem Stand (TEntry.Epoch) bricht ab.
+      FEpoch: Integer;
       // Erst die erste Anfrage workspace/diagnostic startet die Prüfung; ohne Projektprüfung im Client ruht sie.
       FWanted: Boolean;
       procedure ForceQueued(const AKey: string);
@@ -167,16 +175,19 @@ type
       /// <summary>Stellt AFileName ein; True, wenn sie neu in der Schlange steht. Eine wartende Datei wird
       /// höchstens auf erzwungen gehoben.</summary>
       function Add(const AFileName: string; AForced: Boolean; ANow: Int64): Boolean;
-      /// <summary>Nimmt den ersten Eintrag und macht ihn zur laufenden Datei.</summary>
-      function TakeFirst: TEntry;
-      /// <summary>Die laufende Datei ist erledigt.</summary>
-      procedure Release;
+      /// <summary>Nimmt den ersten Eintrag, dessen Datei nicht schon läuft, und macht ihn zur laufenden Datei.
+      /// False, wenn keiner bereitsteht.</summary>
+      function TakeFirst(out AEntry: TEntry): Boolean;
+      /// <summary>Die laufende Datei AFileName ist erledigt.</summary>
+      procedure Release(const AFileName: string);
       function IsQueued(const AFileName: string): Boolean;
       procedure Put(const AEntry: TEntry; AFront: Boolean);
       function Count: Integer;
-      function Running: Boolean;
+      /// <summary>Zahl der Dateien, die gerade geprüft werden.</summary>
+      function Running: Integer;
       function OldestWaitMs(ANow: Int64): Int64;
-      property Interrupt: Boolean read FInterrupt;
+      /// <summary>True, wenn seit dem Stand AEpoch unterbrochen wurde.</summary>
+      function InterruptedSince(AEpoch: Integer): Boolean;
       property Wanted: Boolean read FWanted write FWanted;
     end;
 
@@ -243,6 +254,9 @@ type
     TWorker = class(TThread)
     private
       FOwner: TLspWorkspaceCheck;
+      // Platz in FWorkers; ein Thread mit Platz ab FThreads ist überzählig und geht in den Ruhestand.
+      FSlot: Integer;
+      FRetired: Boolean;
       function NextEntry(out AEntry: TEntry): Boolean;
       function WaitLocked: string;
       procedure Process(const AEntry: TEntry);
@@ -250,21 +264,27 @@ type
       function Diagnose(const AEntry: TEntry; const AUri, AText: string): TJSONArray;
       procedure Fail(const AEntry: TEntry; const AUri: string; AStamp: Int64; AError: Exception);
       procedure Requeue(const AEntry: TEntry; AFront: Boolean);
-      procedure Settle;
-      procedure Store(const AUri: string; AStamp: Int64; AItems: TJSONArray; AFailed: Boolean);
+      procedure Settle(const AEntry: TEntry);
+      procedure Store(const AEntry: TEntry; const AUri: string; AStamp: Int64; AItems: TJSONArray;
+        AFailed: Boolean);
       function LabelOf(const AFileName: string): string;
       procedure Log(const AMessage: string);
     protected
       procedure Execute; override;
     public
-      constructor Create(AOwner: TLspWorkspaceCheck);
+      constructor Create(AOwner: TLspWorkspaceCheck; ASlot: Integer);
+      /// <summary>Der Thread hat sich als überzählig beendet; nur unter der Sperre des Besitzers lesen.</summary>
+      property Retired: Boolean read FRetired;
     end;
   private
     FHooks: THooks;
     // Alles Folgende unter FLock; TMonitor.PulseAll(FLock) weckt Thread und Wartende.
     FLock: TObject;
     FClock: TStopwatch;
-    FWorker: TWorker;
+    // Arbeitsthreads nach Platz (nil = keiner); FThreads sind gewünscht.
+    FWorkers: TList<TWorker>;
+    FThreads: Integer;
+    FStarted: Boolean;
     FStopping: Boolean;
     // Steigt bei jeder Änderung, die Wartende sehen sollen.
     FChange: Integer;
@@ -273,8 +293,10 @@ type
     FProgress: TProgress;
     FPauses: TPauses;
     procedure Changed;
-    procedure EnsureWorker;
-    function Interrupted(AInterruptible: Boolean): Boolean;
+    procedure EnsureWorkers;
+    function GetThreads: Integer;
+    procedure SetThreads(AValue: Integer);
+    function Interrupted(AInterruptible: Boolean; AEpoch: Integer): Boolean;
   public
     constructor Create(const AFiles: TWorkspaceCheckFiles; const AStamp: TWorkspaceCheckStamp;
       const AReadText: TWorkspaceCheckRead; const AIsOpen: TWorkspaceCheckOpen;
@@ -323,6 +345,10 @@ type
     property FileLabel: TWorkspaceCheckLabel read FHooks.FileLabel write FHooks.FileLabel;
     property OnLog: TWorkspaceCheckLog read FHooks.Log write FHooks.Log;
     property FileLimitMs: Cardinal read FHooks.FileLimitMs write FHooks.FileLimitMs;
+    /// <summary>Arbeitsthreads der Projektprüfung (#2952), Standard 1. Beim Setzen 0 oder weniger: automatisch
+    /// (Kerne - 1, mindestens 1); über 64 gekappt. Lesen liefert die aufgelöste Zahl. Wirkt auch während eines
+    /// Laufs: Überzählige Threads beenden sich nach ihrer Datei, fehlende starten sofort.</summary>
+    property Threads: Integer read GetThreads write SetThreads;
     property TypingQuietMs: Cardinal read FPauses.QuietMs write FPauses.QuietMs;
     /// <summary>Tatsächlich berechnete Dateibefunde.</summary>
     property Computed: Integer read FProgress.Computed;
@@ -388,7 +414,8 @@ type
 
 /// <summary>Grund für das Token je Datei: Unterbrechung (Tippen, Pause, Ende) vor der Frist (0 = keine).
 /// </summary>
-function CheckReason(AOwner: TLspWorkspaceCheck; ALimitMs: Int64; AInterruptible: Boolean): TJsonRpcCancelReason;
+function CheckReason(AOwner: TLspWorkspaceCheck; ALimitMs: Int64; AInterruptible: Boolean;
+  AEpoch: Integer): TJsonRpcCancelReason;
 var
   mClock: TStopwatch;
 begin
@@ -398,7 +425,7 @@ begin
     begin
       AClass := EWorkspaceCheckInterrupted;
       Result := '';
-      if AOwner.Interrupted(AInterruptible) then
+      if AOwner.Interrupted(AInterruptible, AEpoch) then
       begin
         Result := cTexts[TWorkspaceCheckText.ProjectCheckInterrupted].Text;
       end
@@ -474,10 +501,12 @@ begin
   FQueue := TList<TEntry>.Create;
   FQueued := TDictionary<string, Boolean>.Create;
   FProject := TDictionary<string, Boolean>.Create;
+  FRunning := TDictionary<string, Boolean>.Create;
 end;
 
 destructor TLspWorkspaceCheck.TSchedule.Destroy;
 begin
+  FRunning.Free;
   FProject.Free;
   FQueued.Free;
   FQueue.Free;
@@ -511,10 +540,15 @@ end;
 
 procedure TLspWorkspaceCheck.TSchedule.InterruptCurrent;
 begin
-  if FCurrent <> '' then
+  if FRunning.Count > 0 then
   begin
-    FInterrupt := True;
+    Inc(FEpoch);
   end;
+end;
+
+function TLspWorkspaceCheck.TSchedule.InterruptedSince(AEpoch: Integer): Boolean;
+begin
+  Result := FEpoch <> AEpoch;
 end;
 
 procedure TLspWorkspaceCheck.TSchedule.ClearProject;
@@ -563,18 +597,30 @@ begin
   Result := True;
 end;
 
-function TLspWorkspaceCheck.TSchedule.TakeFirst: TEntry;
+function TLspWorkspaceCheck.TSchedule.TakeFirst(out AEntry: TEntry): Boolean;
+var
+  mIndex: Integer;
 begin
-  Result := FQueue[0];
-  FQueue.Delete(0);
-  FQueued.Remove(KeyOf(Result.FileName));
-  FCurrent := Result.FileName;
-  FInterrupt := False;
+  Result := False;
+  AEntry := Default(TEntry);
+  for mIndex := 0 to FQueue.Count - 1 do
+  begin
+    if not FRunning.ContainsKey(KeyOf(FQueue[mIndex].FileName)) then
+    begin
+      AEntry := FQueue[mIndex];
+      FQueue.Delete(mIndex);
+      FQueued.Remove(KeyOf(AEntry.FileName));
+      FRunning.Add(KeyOf(AEntry.FileName), True);
+      AEntry.Epoch := FEpoch;
+      Result := True;
+      Break;
+    end;
+  end;
 end;
 
-procedure TLspWorkspaceCheck.TSchedule.Release;
+procedure TLspWorkspaceCheck.TSchedule.Release(const AFileName: string);
 begin
-  FCurrent := '';
+  FRunning.Remove(KeyOf(AFileName));
 end;
 
 function TLspWorkspaceCheck.TSchedule.IsQueued(const AFileName: string): Boolean;
@@ -600,9 +646,9 @@ begin
   Result := FQueue.Count;
 end;
 
-function TLspWorkspaceCheck.TSchedule.Running: Boolean;
+function TLspWorkspaceCheck.TSchedule.Running: Integer;
 begin
-  Result := FCurrent <> '';
+  Result := FRunning.Count;
 end;
 
 function TLspWorkspaceCheck.TSchedule.OldestWaitMs(ANow: Int64): Int64;
@@ -867,9 +913,10 @@ end;
 
 { TLspWorkspaceCheck.TWorker }
 
-constructor TLspWorkspaceCheck.TWorker.Create(AOwner: TLspWorkspaceCheck);
+constructor TLspWorkspaceCheck.TWorker.Create(AOwner: TLspWorkspaceCheck; ASlot: Integer);
 begin
   FOwner := AOwner;
+  FSlot := ASlot;
   inherited Create(True);
   FreeOnTerminate := False;
   // Niedrige Priorität (#1236): Editor und Vordergrundanfragen gehen vor. Nicht jede Plattform erlaubt das.
@@ -914,15 +961,20 @@ begin
       begin
         Exit(False);
       end;
+      // Die Einstellung wurde gesenkt: Dieser Thread nimmt keine Datei mehr.
+      if FSlot >= FOwner.FThreads then
+      begin
+        FRetired := True;
+        Exit(False);
+      end;
       mReason := FOwner.FPauses.Hindrance(mBusy, FOwner.FClock.ElapsedMilliseconds, FOwner.FHooks.Log, mShown);
       if mShown <> FOwner.FProgress.Run.Paused then
       begin
         FOwner.FProgress.Run.Paused := mShown;
         FOwner.Changed;
       end;
-      if (mReason = '') and (FOwner.FSchedule.Count > 0) then
+      if (mReason = '') and FOwner.FSchedule.TakeFirst(AEntry) then
       begin
-        AEntry := FOwner.FSchedule.TakeFirst;
         Exit(True);
       end;
       mFinished := WaitLocked;
@@ -938,9 +990,9 @@ end;
 
 function TLspWorkspaceCheck.TWorker.WaitLocked: string;
 begin
-  // Bei leerer Schlange endet erst der Lauf, sonst ein Takt.
+  // Bei leerer Schlange endet erst der Lauf, und erst, wenn kein Thread mehr eine Datei hat; sonst ein Takt.
   Result := '';
-  if FOwner.FSchedule.Count > 0 then
+  if (FOwner.FSchedule.Count > 0) or (FOwner.FSchedule.Running > 0) then
   begin
     TMonitor.Wait(FOwner.FLock, TLspWorkspaceCheck.cSliceMs);
     Exit;
@@ -964,7 +1016,7 @@ var
 begin
   if not Prepare(AEntry, mUri, mStamp, mText) then
   begin
-    Settle;
+    Settle(AEntry);
     Exit;
   end;
   try
@@ -976,7 +1028,7 @@ begin
       Exit;
     end;
   end;
-  Store(mUri, mStamp, mItems, False);
+  Store(AEntry, mUri, mStamp, mItems, False);
 end;
 
 function TLspWorkspaceCheck.TWorker.Prepare(const AEntry: TEntry; out AUri: string; out AStamp: Int64;
@@ -1017,7 +1069,8 @@ begin
   begin
     mLimit := 0;
   end;
-  mToken := TJsonRpcCancellations.WithReason(nil, CheckReason(FOwner, mLimit, not AEntry.Unlimited));
+  mToken := TJsonRpcCancellations.WithReason(nil, CheckReason(FOwner, mLimit, not AEntry.Unlimited,
+    AEntry.Epoch));
   // Zeitprofil (#1356): Die Engine meldet ihre Regelzeiten an den Profiler dieses Threads.
   mPrevious := TCheckProfiler.Attach(FOwner.FProgress.Profiler);
   mWatch := TStopwatch.StartNew;
@@ -1048,7 +1101,7 @@ begin
     mRetry.Queued := FOwner.FClock.ElapsedMilliseconds;
     Requeue(mRetry, False);
   end
-  else if FOwner.Interrupted(False) then
+  else if FOwner.Interrupted(False, AEntry.Epoch) then
   begin
     Requeue(AEntry, True);
   end
@@ -1057,7 +1110,7 @@ begin
     // Datei überspringen (#1094): leer bis zur nächsten Änderung, die übrigen weiter prüfen.
     TStackGuard.AfterError(AError);
     Log(cTexts[TWorkspaceCheckText.ProjectCheckSkipped].Fmt([LabelOf(AEntry.FileName), AError.ClassName]));
-    Store(AUri, AStamp, TJSONArray.Create, True);
+    Store(AEntry, AUri, AStamp, TJSONArray.Create, True);
   end;
 end;
 
@@ -1065,7 +1118,7 @@ procedure TLspWorkspaceCheck.TWorker.Requeue(const AEntry: TEntry; AFront: Boole
 begin
   TMonitor.Enter(FOwner.FLock);
   try
-    FOwner.FSchedule.Release;
+    FOwner.FSchedule.Release(AEntry.FileName);
     // Inzwischen neu eingestellt (Start, Affected): der neue Eintrag genügt.
     if FOwner.FStopping or FOwner.FSchedule.IsQueued(AEntry.FileName) then
     begin
@@ -1082,12 +1135,12 @@ begin
   end;
 end;
 
-procedure TLspWorkspaceCheck.TWorker.Settle;
+procedure TLspWorkspaceCheck.TWorker.Settle(const AEntry: TEntry);
 begin
   // Datei ohne neue Befunde erledigt (geöffnet, unverändert, fehlt).
   TMonitor.Enter(FOwner.FLock);
   try
-    FOwner.FSchedule.Release;
+    FOwner.FSchedule.Release(AEntry.FileName);
     FOwner.FProgress.Settle;
     FOwner.Changed;
   finally
@@ -1095,8 +1148,8 @@ begin
   end;
 end;
 
-procedure TLspWorkspaceCheck.TWorker.Store(const AUri: string; AStamp: Int64; AItems: TJSONArray;
-  AFailed: Boolean);
+procedure TLspWorkspaceCheck.TWorker.Store(const AEntry: TEntry; const AUri: string; AStamp: Int64;
+  AItems: TJSONArray; AFailed: Boolean);
 var
   mPacked: TBytes;
 begin
@@ -1108,7 +1161,7 @@ begin
   end;
   TMonitor.Enter(FOwner.FLock);
   try
-    FOwner.FSchedule.Release;
+    FOwner.FSchedule.Release(AEntry.FileName);
     if FOwner.FStopping then
     begin
       Exit;
@@ -1155,6 +1208,8 @@ begin
   FClock := TStopwatch.StartNew;
   FSchedule := TSchedule.Create;
   FReports := TReports.Create;
+  FWorkers := TList<TWorker>.Create;
+  FThreads := 1;
   FProgress.Profiler := TCheckProfiler.Create;
   FPauses.Reasons := TDictionary<string, Int64>.Create;
   FPauses.TypedAt := -1;
@@ -1162,6 +1217,8 @@ begin
 end;
 
 destructor TLspWorkspaceCheck.Destroy;
+var
+  mWorker: TWorker;
 begin
   TMonitor.Enter(FLock);
   try
@@ -1170,11 +1227,15 @@ begin
   finally
     TMonitor.Exit(FLock);
   end;
-  if FWorker <> nil then
+  for mWorker in FWorkers do
   begin
-    FWorker.WaitFor;
-    FWorker.Free;
+    if mWorker <> nil then
+    begin
+      mWorker.WaitFor;
+      mWorker.Free;
+    end;
   end;
+  FWorkers.Free;
   FPauses.Reasons.Free;
   FProgress.Profiler.Free;
   FReports.Free;
@@ -1190,22 +1251,67 @@ begin
   TMonitor.PulseAll(FLock);
 end;
 
-procedure TLspWorkspaceCheck.EnsureWorker;
+procedure TLspWorkspaceCheck.EnsureWorkers;
+var
+  mSlot: Integer;
 begin
   // Unter FLock aufgerufen.
-  if (FWorker <> nil) or FStopping then
+  if FStopping then
   begin
     Exit;
   end;
-  FWorker := TWorker.Create(Self);
-  FWorker.Start;
+  FStarted := True;
+  while FWorkers.Count < FThreads do
+  begin
+    FWorkers.Add(nil);
+  end;
+  for mSlot := 0 to FThreads - 1 do
+  begin
+    // Ein überzähliger Thread ist ohne weitere Sperre fertig (er verlässt NextEntry und endet).
+    if (FWorkers[mSlot] <> nil) and FWorkers[mSlot].Retired then
+    begin
+      FWorkers[mSlot].Free;
+      FWorkers[mSlot] := nil;
+    end;
+    if FWorkers[mSlot] = nil then
+    begin
+      FWorkers[mSlot] := TWorker.Create(Self, mSlot);
+      FWorkers[mSlot].Start;
+    end;
+  end;
 end;
 
-function TLspWorkspaceCheck.Interrupted(AInterruptible: Boolean): Boolean;
+function TLspWorkspaceCheck.GetThreads: Integer;
 begin
   TMonitor.Enter(FLock);
   try
-    Result := FStopping or (AInterruptible and FSchedule.Interrupt);
+    Result := FThreads;
+  finally
+    TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TLspWorkspaceCheck.SetThreads(AValue: Integer);
+begin
+  TMonitor.Enter(FLock);
+  try
+    FThreads := TOrderedRun.ThreadsFor(AValue, TOrderedRun.cMaxThreads);
+    // Vor dem ersten Lauf startet Start die Threads; danach gilt die neue Zahl sofort.
+    if FStarted then
+    begin
+      EnsureWorkers;
+    end;
+    TMonitor.PulseAll(FLock);
+  finally
+    TMonitor.Exit(FLock);
+  end;
+end;
+
+function TLspWorkspaceCheck.Interrupted(AInterruptible: Boolean; AEpoch: Integer): Boolean;
+begin
+  TMonitor.Enter(FLock);
+  try
+    Result := FStopping or (AInterruptible and FSchedule.InterruptedSince(AEpoch));
   finally
     TMonitor.Exit(FLock);
   end;
@@ -1249,7 +1355,7 @@ begin
       end;
     end;
     FReports.DropStale(FSchedule);
-    EnsureWorker;
+    EnsureWorkers;
     Changed;
   finally
     TMonitor.Exit(FLock);
@@ -1287,7 +1393,7 @@ begin
         FProgress.Added;
       end;
     end;
-    EnsureWorker;
+    EnsureWorkers;
     Changed;
   finally
     TMonitor.Exit(FLock);
@@ -1479,10 +1585,7 @@ begin
   TMonitor.Enter(FLock);
   try
     Result.Waiting := FSchedule.Count;
-    if FSchedule.Running then
-    begin
-      Result.Running := 1;
-    end;
+    Result.Running := FSchedule.Running;
     Result.OldestWaitMs := FSchedule.OldestWaitMs(FClock.ElapsedMilliseconds);
   finally
     TMonitor.Exit(FLock);
@@ -1496,12 +1599,12 @@ begin
   mClock := TStopwatch.StartNew;
   TMonitor.Enter(FLock);
   try
-    while (FProgress.Run.Active or (FSchedule.Count > 0) or FSchedule.Running) and
+    while (FProgress.Run.Active or (FSchedule.Count > 0) or (FSchedule.Running > 0)) and
       (mClock.ElapsedMilliseconds < Int64(ATimeoutMs)) do
     begin
       TMonitor.Wait(FLock, cSliceMs);
     end;
-    Result := not (FProgress.Run.Active or (FSchedule.Count > 0) or FSchedule.Running);
+    Result := not (FProgress.Run.Active or (FSchedule.Count > 0) or (FSchedule.Running > 0));
   finally
     TMonitor.Exit(FLock);
   end;

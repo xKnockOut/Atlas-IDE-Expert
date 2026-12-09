@@ -42,6 +42,9 @@ type
     NoIndex: Boolean;
     /// <summary>--timings mit Datei neben der Ausgabe (Prüfen).</summary>
     Timings: Boolean;
+    /// <summary>--threads (#2952) für Prüfen, Metriken und TODOs: '0' = automatisch, sonst die Zahl; '' = die
+    /// globale Einstellung checkThreads gilt (Schalter entfällt).</summary>
+    Threads: string;
     /// <summary>Regeln für --fix bzw. --fix-dry-run; '' = all.</summary>
     FixRules: string;
     /// <summary>Basis von --affected-tests; '' = Vorgabe des Servers.</summary>
@@ -236,6 +239,7 @@ begin
   AddRules(AArgs, AOptions);
   AddSelection(AArgs, AOptions);
   AArgs.Flag('--update-baseline', AOptions.UpdateBaseline);
+  AArgs.Value('--threads', AOptions.Threads);
   if AOptions.Timings and (AOutputFile <> '') then
   begin
     AArgs.Value('--timings', TMonitorCommands.TimingsFileOf(AOutputFile));
@@ -297,6 +301,7 @@ begin
         AArgs.Flag('--metrics', ACommand = TMonitorCommand.Metrics);
         AArgs.Flag('--todos', ACommand = TMonitorCommand.Todos);
         AddSelection(AArgs, AOptions);
+        AArgs.Value('--threads', AOptions.Threads);
         AArgs.Value('--output', AOutputFile);
       end;
     TMonitorCommand.FormatCheck, TMonitorCommand.FormatWrite:
@@ -355,7 +360,7 @@ class function TMonitorCommands.CoveredSwitches: TArray<string>;
 begin
   Result := TArray<string>.Create('--check', '--format', '--output', '--fail-on', '--min-severity', '--rules',
     '--profile', '--units', '--changed', '--diff', '--include-uncommitted', '--changed-lines', '--baseline',
-    '--update-baseline', '--no-index', '--timings', '--metrics', '--todos', '--format-check', '--format-write',
+    '--update-baseline', '--no-index', '--threads', '--timings', '--metrics', '--todos', '--format-check', '--format-write',
     '--fix', '--fix-dry-run', '--affected-tests', '--architecture', '--compare', '--hotspots', '--query', '--replay',
     '--locale');
 end;
@@ -366,11 +371,12 @@ begin
   // den Cache selbst), Auswertungen nur für die CI (Pfadwurzel von SARIF, Unterdrückungszahlen, Exit-Code einer
   // Abfrage, Mutanten für KI-Assistenten und CI, Kopien-Prüfung mit Baseline des Repositorys, Anweisungsdateien für
   // KI-Assistenten, Doku-Abdeckung für KI-Assistenten und CI, Doku-Server als eigener Dauerlauf im Browser,
-  // Index-Lücken für CI und KI-Assistenten: get_index_coverage).
+  // Stückliste für CI und KI-Assistenten, Index-Lücken für CI und KI-Assistenten: get_index_coverage).
   Result := TArray<string>.Create('--log', '--log-level', '--log-names', '--trace', '--mcp', '--root', '--restricted',
     '--clientprocessid', '--stdio', '--clear-cache', '--index-cache', '--source-root', '--suppression-stats',
     '--fail-on-match', '--mutate', '--routine', '--operators', '--check-duplicates', '--write-instructions',
-    '--check-instructions', '--doc-coverage', '--doc-serve', '--doc-port', '--index-coverage');
+    '--check-instructions', '--doc-coverage', '--doc-serve', '--doc-port', '--sbom', '--sbom-format', '--config',
+    '--platform', '--map', '--index-coverage');
 end;
 
 initialization

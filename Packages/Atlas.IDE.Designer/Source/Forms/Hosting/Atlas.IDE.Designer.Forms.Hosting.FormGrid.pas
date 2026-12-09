@@ -132,6 +132,7 @@ procedure TAtlasIdeFormGrid.SetTabOrders(ARoot: TComponent; const AControls: TAr
 var
   mOrders: TArray<Integer>;
   mIndex, mOuter, mSwap: Integer;
+  mFound: TComponent;
 begin
   FTabNames := nil;
   FTabOrders := nil;
@@ -159,7 +160,11 @@ begin
   end;
   for mIndex := 0 to High(FTabNames) do
   begin
-    TWinControl(ARoot.FindComponent(FTabNames[mIndex])).TabOrder := mOrders[mIndex];
+    mFound := ARoot.FindComponent(FTabNames[mIndex]);
+    if mFound is TWinControl then
+    begin
+      TWinControl(mFound).TabOrder := mOrders[mIndex];
+    end;
   end;
 end;
 

@@ -29,6 +29,7 @@ type
     FTop: Integer;
     FCommandBox: TComboBox;
     FSeverityBox: TComboBox;
+    FThreadsBox: TComboBox;
     FEdits: array[TMonitorField] of TEdit;
     FChecks: array[TMonitorFlag] of TCheckBox;
     FActive: Boolean;
@@ -38,6 +39,7 @@ type
     procedure AddCheck(AFlag: TMonitorFlag; const ACaption: string);
     procedure BuildFields;
     procedure FillCombos;
+    function ThreadsValueOf(AIndex: Integer): string;
   public
     /// <summary>Legt die Spalte links in AParent an.</summary>
     constructor Create(AOwner: TComponent; AParent: TWinControl); reintroduce;
@@ -62,6 +64,9 @@ const
   cEditHeight = 23;
   cCheckHeight = 22;
   cSeverities: array[0..4] of string = ('', 'error', 'warning', 'info', 'hint');
+  /// <summary>Werte von --threads (#2952) zu den Einträgen der Auswahl: aus der Einstellung, automatisch, 2, 4, 8.
+  /// </summary>
+  cThreadValues: array[0..4] of string = ('', '0', '2', '4', '8');
 
   cFieldTexts: array[TMonitorField] of TMonitorText = (TMonitorText.Rules, TMonitorText.Profile, TMonitorText.Units,
     TMonitorText.Changed, TMonitorText.DiffRef, TMonitorText.Baseline, TMonitorText.FixRules,
@@ -148,6 +153,7 @@ begin
   AddCheck(TMonitorFlag.NoIndex, TMonitorTexts.Text(TMonitorText.NoIndex));
   AddCheck(TMonitorFlag.Timings, TMonitorTexts.Text(TMonitorText.Timings));
   FTop := FTop + Px(cGap);
+  FThreadsBox := AddCombo(TMonitorTexts.Text(TMonitorText.Threads));
   for mField := TMonitorField.FixRules to TMonitorField.Editor do
   begin
     AddEdit(mField, FieldCaption(mField));
@@ -178,6 +184,27 @@ begin
   begin
     FSeverityBox.Items.Add(cSeverities[I]);
   end;
+  FThreadsBox.Items.Clear;
+  FThreadsBox.Items.Add(TMonitorTexts.Text(TMonitorText.ThreadsFromSetting));
+  FThreadsBox.Items.Add(TMonitorTexts.Text(TMonitorText.ThreadsAutomatic));
+  for I := 2 to High(cThreadValues) do
+  begin
+    FThreadsBox.Items.Add(cThreadValues[I]);
+  end;
+end;
+
+function TMonitorCheckOptions.ThreadsValueOf(AIndex: Integer): string;
+begin
+  Result := '';
+  if (AIndex >= 0) and (AIndex <= High(cThreadValues)) then
+  begin
+    Result := cThreadValues[AIndex];
+  end
+  else if AIndex > High(cThreadValues) then
+  begin
+    // Wert aus einer gespeicherten Liste, der nicht zur Auswahl gehört (z. B. 3): bleibt erhalten.
+    Result := FThreadsBox.Items[AIndex];
+  end;
 end;
 
 procedure TMonitorCheckOptions.Activate(const AState: TMonitorCheckState);
@@ -194,6 +221,18 @@ begin
     begin
       FSeverityBox.ItemIndex := I;
     end;
+  end;
+  FThreadsBox.ItemIndex := -1;
+  for I := 0 to High(cThreadValues) do
+  begin
+    if cThreadValues[I] = AState.Options.Threads then
+    begin
+      FThreadsBox.ItemIndex := I;
+    end;
+  end;
+  if FThreadsBox.ItemIndex < 0 then
+  begin
+    FThreadsBox.ItemIndex := FThreadsBox.Items.Add(AState.Options.Threads);
   end;
   FEdits[TMonitorField.Rules].Text := AState.Options.Rules;
   FEdits[TMonitorField.Profile].Text := AState.Options.Profile;
@@ -231,6 +270,7 @@ begin
   begin
     AState.Options.MinSeverity := cSeverities[FSeverityBox.ItemIndex];
   end;
+  AState.Options.Threads := ThreadsValueOf(FThreadsBox.ItemIndex);
   AState.Options.Rules := Trim(FEdits[TMonitorField.Rules].Text);
   AState.Options.Profile := Trim(FEdits[TMonitorField.Profile].Text);
   AState.Options.Units := Trim(FEdits[TMonitorField.Units].Text);

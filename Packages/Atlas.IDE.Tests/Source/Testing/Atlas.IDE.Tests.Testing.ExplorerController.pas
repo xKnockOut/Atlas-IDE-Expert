@@ -23,13 +23,18 @@
 //   (--run mit ihren Namen), „Ausgewählte debuggen“ startet sie im Debugger
 //   (#585; Haltepunkt am Anfang nur bei einem einzelnen Test). Das
 //   Kontextmenü des Baums führt die Auswahl N-mal bzw. einzeln in zufälliger
-//   Reihenfolge aus (#1782, Atlas.IDE.Tests.Testing.SeriesRun).
+//   Reihenfolge aus (#1782), misst die Benchmarks der Auswahl (#2622) und führt die Auswahl mit Spurensuche aus
+//   (#2625); die Einträge liefert Atlas.IDE.Tests.Testing.ExplorerSeries.
 // - Testlisten (#2167): Reiter, Kopfzeile und Ausführen in
 //   Atlas.IDE.Tests.Testing.ListCommands (TAtlasIdeTestLists.Instance); das Fenster liefert
 //   ihnen den Stand (Connect) und zeigt im Reiter einer Liste nur deren Tests.
 // - Protokoll je Test (#2168, tests.log): Atlas.IDE.Tests.Testing.ExplorerLog merkt
 //   sich das Protokoll der Läufe; der Reiter „Protokoll (n)“ zeigt es zum
 //   gewählten Test, Fall bzw. zur Fixture.
+// - Hängender Test (#2397): Der Läufer merkt ihn je Testprojekt (Report.HungOf); der Baum zeigt ihn als „hängt“, die
+//   Statuszeile nennt ihn, im Kontextmenü führt „Rest ohne den hängenden Test“ alle anderen aus
+//   (Atlas.IDE.Tests.Testing.HangActions, RestRun) und „Hängenden Test mit Debugger“ startet ihn erneut im Debugger,
+//   der ihn nach der Zeitgrenze anhält.
 // - Nach einem Lauf, der schiefging (Fehlschläge, kein Bericht, Zeitgrenze),
 //   zeigt ShowFailedRun das Fenster mit dem Testprojekt des Laufs und holt
 //   es nach vorn (#2467, tests.window.openOnFailure).
@@ -46,12 +51,12 @@ uses
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Explorer,
-  Atlas.IDE.Tests.Testing.Series,
   Atlas.IDE.Tests.Testing.StatusField,
   Atlas.IDE.Tests.Testing.UnitScans,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.SeriesRun,
+  Atlas.IDE.Tests.Testing.HangActions,
+  Atlas.IDE.Tests.Testing.ExplorerSeries,
   Atlas.IDE.Tests.Testing.ListCommands,
   Atlas.IDE.Tests.Testing.ExplorerLog,
   Atlas.IDE.Tests.Testing.ExplorerTicker,
@@ -72,7 +77,7 @@ type
   private
     FTests: TAtlasIdeTests;
     FDebugger: TAtlasIdeTestDebugger;
-    FSeries: TAtlasIdeTestSeries;
+    FMeasuring: TAtlasIdeExplorerSeries;
     FQueries: TAtlasTestStateQueries;
     FNext: TAtlasTestsReportedProc;
     FTicker: TAtlasIdeTestExplorerTicker;
@@ -88,6 +93,8 @@ type
     FUnits: TArray<TAtlasTestUnitInput>;
     FRefs: TArray<TAtlasTestUnitRef>;
     FNodes: TArray<TAtlasTestNode>;
+    /// <summary>Aktionen zum hängenden Test (#2397).</summary>
+    FHang: TAtlasIdeTestHangActions;
     procedure Wire(AView: IAtlasTestsExplorerView);
     /// <summary>Testprojekte und Testunits neu lesen, Baum neu bauen und zeigen.</summary>
     procedure Reload;
@@ -105,16 +112,14 @@ type
     procedure RunAll;
     procedure RunSelected;
     procedure DebugSelected;
-    /// <summary>Gewählte Knoten; ohne Auswahl eine Meldung und leer.</summary>
-    function Chosen: TArray<Integer>;
-    /// <summary>Gewählte Knoten als Serie (#1782): Datei, Gegenstand und Namen (AShuffle: je Test bzw. Fall ein
-    /// Name). False ohne Auswahl.</summary>
-    function SeriesChoice(AShuffle: Boolean; out AFileName: string; out ASubject: TAtlasTestSeriesSubject;
-      out ANames: TArray<string>): Boolean;
+    /// <summary>Auswahl im Baum für die Einträge der Serien, Benchmarks und Spuren (ExplorerSeries); AWithMessage:
+    /// ohne Auswahl eine Meldung.</summary>
+    function Selection(AWithMessage: Boolean): TAtlasTestSelection;
   public
-    /// <summary>ATests, ADebugger und ASeries gehören dem Aufrufer und leben länger; AQueries nennt veraltete
-    /// (#1770) und wackelnde Tests (#1773, je nil = keine); ANext bekommt jeden Lauf danach (nil = keiner).</summary>
-    constructor Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; ASeries: TAtlasIdeTestSeries;
+    /// <summary>ATests, ADebugger und AMeasuring (Serien, Benchmarks und Spuren im Kontextmenü) gehören dem Aufrufer
+    /// und leben länger; AQueries nennt veraltete (#1770) und wackelnde Tests (#1773, je nil = keine); ANext bekommt
+    /// jeden Lauf danach (nil = keiner).</summary>
+    constructor Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; AMeasuring: TAtlasIdeExplorerSeries;
       const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
     destructor Destroy; override;
     /// <summary>Fenster „Atlas-Tests“ gewünscht (tests.run und tests.window)?</summary>
@@ -180,76 +185,53 @@ begin
     end);
 end;
 
-type
-  /// <summary>Gewählte Knoten als Serie (#1782); False ohne Auswahl.</summary>
-  TAtlasTestSeriesChoice = reference to function(AShuffle: Boolean; out AFileName: string;
-    out ASubject: TAtlasTestSeriesSubject; out ANames: TArray<string>): Boolean;
-
-/// <summary>Einträge des Kontextmenüs für Serien (#1782) über ASeries mit der Auswahl aus AChoice.</summary>
-function SeriesHandlers(ASeries: TAtlasIdeTestSeries; const AChoice: TAtlasTestSeriesChoice):
-  TAtlasTestsSeriesHandlers;
+/// <summary>Gewählte Knoten des Fensters „Atlas-Tests“; ohne Fenster oder Auswahl leer, ohne Meldung.</summary>
+function SelectedNodesOfWindow: TArray<Integer>;
 var
-  mSeries: TAtlasIdeTestSeries;
-  mChoice: TAtlasTestSeriesChoice;
+  mFrame: IAtlasTestsExplorerView;
 begin
-  mSeries := ASeries;
-  mChoice := AChoice;
-  Result := Default(TAtlasTestsSeriesHandlers);
-  Result.OnRepeat :=
-    procedure
-    var
-      mFileName: string;
-      mSubject: TAtlasTestSeriesSubject;
-      mNames: TArray<string>;
-    begin
-      if mChoice(False, mFileName, mSubject, mNames) then
-      begin
-        mSeries.RepeatNames(mFileName, mSubject, mNames);
-      end;
-    end;
-  Result.OnShuffle :=
-    procedure
-    var
-      mFileName: string;
-      mSubject: TAtlasTestSeriesSubject;
-      mNames: TArray<string>;
-    begin
-      if mChoice(True, mFileName, mSubject, mNames) then
-      begin
-        mSeries.ShuffleNames(mFileName, mSubject, mNames);
-      end;
-    end;
-  Result.OnShuffleAgain := mSeries.ShuffleAgain;
-  Result.OnCancel := mSeries.Cancel;
-  Result.Running :=
-    function: Boolean
-    begin
-      Result := mSeries.Running;
-    end;
-  Result.CanShuffleAgain :=
-    function: Boolean
-    begin
-      Result := mSeries.CanShuffleAgain;
-    end;
+  Result := nil;
+  mFrame := TAtlasTestsHost.ExplorerWindow.View;
+  if mFrame <> nil then
+  begin
+    Result := mFrame.SelectedNodes;
+  end;
+end;
+
+/// <summary>Gewählte Knoten des Fensters; ohne Auswahl eine Meldung über ATests und leer.</summary>
+function ChosenNodes(ATests: TAtlasIdeTests): TArray<Integer>;
+begin
+  Result := SelectedNodesOfWindow;
+  if Length(Result) = 0 then
+  begin
+    ATests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerNothingSelected));
+  end;
 end;
 
 { TAtlasIdeTestExplorer }
 
 constructor TAtlasIdeTestExplorer.Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger;
-  ASeries: TAtlasIdeTestSeries; const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
+  AMeasuring: TAtlasIdeExplorerSeries; const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
 var
   mView: IAtlasTestsExplorerView;
 begin
   inherited Create;
   FTests := ATests;
   FDebugger := ADebugger;
-  FSeries := ASeries;
+  FMeasuring := AMeasuring;
   FQueries := AQueries;
   FNext := ANext;
   FResults := TDictionary<string, TProjectRun>.Create;
   FScans := TAtlasTestUnitScans.Create(TAtlasIdeFiles.LineReader(), nil);
   FLogs := TAtlasIdeTestLogs.Create;
   FTicker := TAtlasIdeTestExplorerTicker.Create(FTests, Reload, ShowBusy);
+  FHang := TAtlasIdeTestHangActions.Create(FTests, FDebugger,
+    function: TAtlasTestHangView
+    begin
+      Result.Project := FProject;
+      Result.Units := FUnits;
+      Result.Nodes := FNodes;
+    end);
   // Testlisten (#2167): Stand für Palette, Taste und Reiter; ohne gezeigtes Fenster liest es neu, das Fenster
   // zieht beim nächsten Takt nach.
   if Lists <> nil then
@@ -262,7 +244,7 @@ begin
         if AWithUnits then
         begin
           ReadUnits;
-          FNodes := TAtlasTestExplorer.Build(FUnits, StatusInput(FProject).Cases);
+          FNodes := TAtlasTestExplorer.Build(FUnits, StatusInput(FProject).Cases, FTests.Report.HungOf(FProject));
           FTicker.MarkDirty;
         end;
         Result.Project := FProject;
@@ -302,6 +284,7 @@ begin
   end;
   mView := nil;
   TAtlasTestsHost.ExplorerWindow.Release;
+  FHang.Free;
   FResults.Free;
   FScans.Free;
   FLogs.Free;
@@ -313,6 +296,7 @@ end;
 procedure TAtlasIdeTestExplorer.Wire(AView: IAtlasTestsExplorerView);
 var
   mHandlers: TAtlasTestsExplorerHandlers;
+  mSeries: TAtlasTestsSeriesHandlers;
 begin
   mHandlers := Default(TAtlasTestsExplorerHandlers);
   mHandlers.OnRunAll := RunAll;
@@ -335,8 +319,17 @@ begin
       OpenAt(AFileName, ALine);
     end;
   AView.SetHandlers(mHandlers);
-  // Serien (#1782) im Kontextmenü des Baums.
-  AView.SetSeriesHandlers(SeriesHandlers(FSeries, SeriesChoice));
+  // Serien (#1782), Benchmarks (#2622) und Spurensuche (#2625) sowie der hängende Test (#2397) im Kontextmenü des
+  // Baums.
+  mSeries := FMeasuring.Handlers(Selection);
+  mSeries.OnRunRest := FHang.RunRest;
+  mSeries.OnDebugHung := FHang.DebugHung;
+  mSeries.HasHung :=
+    function: Boolean
+    begin
+      Result := FHang.HasHung;
+    end;
+  AView.SetSeriesHandlers(mSeries);
   if Lists <> nil then
   begin
     Lists.Wire(AView);
@@ -359,7 +352,7 @@ begin
   end;
   ReadProjects;
   ReadUnits;
-  FNodes := TAtlasTestExplorer.Build(FUnits, StatusInput(FProject).Cases);
+  FNodes := TAtlasTestExplorer.Build(FUnits, StatusInput(FProject).Cases, FTests.Report.HungOf(FProject));
   mNames := nil;
   for mProject in FProjects do
   begin
@@ -423,6 +416,7 @@ end;
 function TAtlasIdeTestExplorer.StatusText: string;
 var
   mTotal, mPassed, mFailed, mNotRun: Integer;
+  mHung: string;
 begin
   case TAtlasTestExplorerChoice.Status(FTests.Busy, FProject, Length(FNodes)) of
     TAtlasTestExplorerStatus.Running:
@@ -434,6 +428,13 @@ begin
   else
     TAtlasTestExplorer.Totals(FNodes, mTotal, mPassed, mFailed, mNotRun);
     Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ExplorerSummary, [mTotal, mPassed, mFailed, mNotRun]);
+    // Der erste hängende Test (#2397).
+    mHung := TAtlasTestExplorerChoice.HungLine(FNodes,
+      TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerHungStatus));
+    if mHung <> '' then
+    begin
+      Result := Result + ' · ' + mHung;
+    end;
   end;
 end;
 
@@ -462,6 +463,7 @@ begin
   end;
   mTexts.Ignored := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerIgnored);
   mTexts.Flaky := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerFlakyMark);
+  mTexts.Hung := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerHungMark);
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
   mVisible := TAtlasTestExplorer.Visible(FNodes, mFrame.Filters, mFrame.SearchText,
     TAtlasSettings.Current.TestsSlowMs);
@@ -502,7 +504,7 @@ var
   mChosen: TArray<Integer>;
   mNames: TArray<string>;
 begin
-  mChosen := Chosen;
+  mChosen := ChosenNodes(FTests);
   mNames := TAtlasTestExplorer.RunNames(FUnits, FNodes, mChosen);
   if Length(mNames) > 0 then
   begin
@@ -516,7 +518,7 @@ var
   mChosen: TArray<Integer>;
   mSelection: TAtlasTestSelection;
 begin
-  mChosen := Chosen;
+  mChosen := ChosenNodes(FTests);
   if Length(mChosen) = 0 then
   begin
     Exit;
@@ -528,48 +530,19 @@ begin
   end;
 end;
 
-function TAtlasIdeTestExplorer.SeriesChoice(AShuffle: Boolean; out AFileName: string;
-  out ASubject: TAtlasTestSeriesSubject; out ANames: TArray<string>): Boolean;
-var
-  mChosen: TArray<Integer>;
-  mNode: TAtlasTestNode;
+function TAtlasIdeTestExplorer.Selection(AWithMessage: Boolean): TAtlasTestSelection;
 begin
-  AFileName := '';
-  ASubject := Default(TAtlasTestSeriesSubject);
-  ANames := nil;
-  mChosen := Chosen;
-  Result := Length(mChosen) > 0;
-  if not Result then
+  Result := Default(TAtlasTestSelection);
+  if AWithMessage then
   begin
-    Exit;
-  end;
-  mNode := FNodes[mChosen[0]];
-  AFileName := mNode.FileName;
-  ASubject := TAtlasTestExplorerChoice.SubjectOf(FUnits[mNode.UnitIndex].Found, mNode);
-  if AShuffle then
-  begin
-    ANames := TAtlasTestExplorerChoice.ShuffleNames(FUnits, FNodes, mChosen);
+    Result.Chosen := ChosenNodes(FTests);
   end
   else
   begin
-    ANames := TAtlasTestExplorer.RunNames(FUnits, FNodes, mChosen);
+    Result.Chosen := SelectedNodesOfWindow;
   end;
-end;
-
-function TAtlasIdeTestExplorer.Chosen: TArray<Integer>;
-var
-  mFrame: IAtlasTestsExplorerView;
-begin
-  Result := nil;
-  mFrame := TAtlasTestsHost.ExplorerWindow.View;
-  if mFrame <> nil then
-  begin
-    Result := mFrame.SelectedNodes;
-  end;
-  if Length(Result) = 0 then
-  begin
-    FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerNothingSelected));
-  end;
+  Result.Units := FUnits;
+  Result.Nodes := FNodes;
 end;
 
 class function TAtlasIdeTestExplorer.Wanted: Boolean;

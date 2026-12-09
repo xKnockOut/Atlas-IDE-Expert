@@ -1,0 +1,134 @@
+﻿unit Shell.Composition.ChangedLines;
+
+// Anfrage atlas/changedLines der Komposition (#2405): Arbeitsordner aus der Datei der Anfrage (Arbeitsbereich zu
+// textDocument.uri), Basis, Tage und Nicht-Übertragenes aus den Feldern base, days und includeUncommitted; die
+// geänderten Zeilen ermittelt Core.ChangedLines über git bzw. svn und TChangedLinesReport schreibt die Antwort.
+// Die Ausnahme der Anfrage (kein Arbeitsbereich, keine Arbeitskopie, Fehler von git) kommt als Fehler des Protokolls.
+
+interface
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.Dispatcher,
+  Core.ChangedLines,
+  Shell.Composition.AffectedTests;
+
+type
+  /// <summary>Beantwortet atlas/changedLines; braucht von den Diensten der betroffenen Tests nur die Arbeitsbereiche
+  /// und die Einstellungen.</summary>
+  TShellChangedLinesRequest = class
+  public
+    /// <summary>Meldet die Anfrage nebenläufig am Verteiler an.</summary>
+    class procedure Attach(ADispatcher: TJsonRpcDispatcher; const AServices: TShellAffectedTestsServices); static;
+    class function Handle(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue;
+      const ACancellation: IJsonRpcCancellationToken): TJSONValue; static;
+    /// <summary>Basis, Tage und Nicht-Übertragenes aus AParams; ohne Angabe der Abzweig, 30 Tage und mit
+    /// Nicht-Übertragenem.</summary>
+    class function QueryOf(AParams: TJSONObject; const AWorkingDir: string): TCoreChangedQuery; static;
+  end;
+
+implementation
+
+uses
+  Atlas.Common.Documents.Uris,
+  Core.Workspace,
+  Atlas.Common.History.ChangedLinesReport,
+  Core.VersionControlChanges,
+  Shell.Composition.Platform,
+  Atlas.Common.Localization.Texts;
+
+type
+{$SCOPEDENUMS ON}
+  TChangedLinesRequestText = (UriMissing, NoWorkspace);
+{$SCOPEDENUMS OFF}
+
+const
+  cDefaultDays = 30;
+  cTexts: array[TChangedLinesRequestText] of TAtlasText = (
+    (De: 'Feld "textDocument.uri" fehlt in %s'; En: 'Field "textDocument.uri" is missing in %s'),
+    (De: 'Kein Arbeitsbereich zu %s'; En: 'No workspace for %s'));
+
+/// <summary>Arbeitsordner des Arbeitsbereichs zu AUri; ohne Arbeitsbereich ein Fehler der Anfrage.</summary>
+function WorkingDirOf(const AServices: TShellAffectedTestsServices; const AUri: string): string;
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  System.TMonitor.Enter(AServices.Workspaces.Lock);
+  try
+    mWorkspace := AServices.Workspaces.Pick(TDocumentUris.ToPath(AUri));
+    if mWorkspace = nil then
+    begin
+      raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed,
+        cTexts[TChangedLinesRequestText.NoWorkspace].Fmt([AUri]));
+    end;
+    Result := mWorkspace.Root;
+  finally
+    System.TMonitor.Exit(AServices.Workspaces.Lock);
+  end;
+end;
+
+{ TShellChangedLinesRequest }
+
+class procedure TShellChangedLinesRequest.Attach(ADispatcher: TJsonRpcDispatcher;
+  const AServices: TShellAffectedTestsServices);
+var
+  mServices: TShellAffectedTestsServices;
+begin
+  mServices := AServices;
+  ADispatcher.RegisterConcurrentRequest(TChangedLinesReport.cMethod,
+    function(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue
+    begin
+      Result := Handle(mServices, AParams, ACancellation);
+    end);
+end;
+
+class function TShellChangedLinesRequest.QueryOf(AParams: TJSONObject; const AWorkingDir: string): TCoreChangedQuery;
+var
+  mBase: string;
+begin
+  Result := Default(TCoreChangedQuery);
+  Result.WorkingDir := AWorkingDir;
+  if not AParams.TryGetValue<string>('base', mBase) then
+  begin
+    mBase := '';
+  end;
+  Result.Base := TChangedLinesReport.BaseOf(mBase);
+  if not AParams.TryGetValue<Integer>('days', Result.Days) then
+  begin
+    Result.Days := cDefaultDays;
+  end;
+  if not AParams.TryGetValue<Boolean>('includeUncommitted', Result.IncludeUncommitted) then
+  begin
+    Result.IncludeUncommitted := True;
+  end;
+end;
+
+class function TShellChangedLinesRequest.Handle(const AServices: TShellAffectedTestsServices;
+  const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+var
+  mUri: string;
+  mAccess: TCoreVcsAccess;
+  mAnswer: TChangedLinesAnswer;
+begin
+  if not ((AParams is TJSONObject) and TJSONObject(AParams).TryGetValue<string>('textDocument.uri', mUri)) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
+      cTexts[TChangedLinesRequestText.UriMissing].Fmt([TChangedLinesReport.cMethod]));
+  end;
+  mAccess := TShellPlatformAdapters.VcsAccess;
+  try
+    mAnswer := TCoreChangedLines.Run(mAccess, AServices.Settings.SettingsFor(mUri),
+      QueryOf(TJSONObject(AParams), WorkingDirOf(AServices, mUri)), Now);
+  except
+    on E: EVcsChanges do
+      raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, E.Message);
+  end;
+  Result := TChangedLinesReport.ToJson(mAnswer);
+end;
+
+initialization
+  TAtlasTextTables.Add('Shell.Composition.ChangedLines', cTexts);
+
+end.

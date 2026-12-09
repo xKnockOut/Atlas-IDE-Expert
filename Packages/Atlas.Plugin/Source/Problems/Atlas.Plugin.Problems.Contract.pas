@@ -10,6 +10,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Lsp.Contract;
 
 type
@@ -77,6 +78,20 @@ type
     class function Covers(const ASpans: TArray<TAtlasColumnSpan>; AColumn, ACount: Integer): Boolean; static;
   end;
 
+  /// <summary>Zeilen von First bis Last (0-basiert, einschließlich) des Texts; Known = False: unbekannt.</summary>
+  TAtlasLineRange = record
+    Known: Boolean;
+    First: Integer;
+    Last: Integer;
+    class function Create(AFirst, ALast: Integer): TAtlasLineRange; static;
+    /// <summary>Bereich, der nichts kennt.</summary>
+    class function Unknown: TAtlasLineRange; static;
+    /// <summary>Liegt die Zeile (0-basiert) im bekannten Bereich?</summary>
+    function Contains(ALine: Integer): Boolean;
+    /// <summary>Kleinster Bereich, der beide umfasst; ein unbekannter zählt nicht.</summary>
+    function Union(const AOther: TAtlasLineRange): TAtlasLineRange;
+  end;
+
   /// <summary>Sammelkorrektur (#1352) im Kontextmenü von „Atlas-Prüfung“; ein Modul stellt sie bereit (#1455, Modul
   /// Prüfregeln), das Fenster fragt laufende Module. Ohne Modul fehlt der Eintrag.</summary>
   IAtlasBulkFixer = interface
@@ -86,12 +101,38 @@ type
     /// <summary>Alle sicheren Treffer von ARule in den Dateien von AFindings (den angezeigten Befunden) korrigieren:
     /// Vorschau, dann die gewählten Dateien. Nur im Hauptthread.</summary>
     procedure FixAll(const ARule: string; const AFindings: TArray<TAtlasFinding>);
+    /// <summary>Alle sicheren Treffer aller Regeln in AFileName korrigieren (#2571, „Alle behebbaren beheben“ in
+    /// der Leiste oben im Editor): Vorschau, dann anwenden, ein Rückgängig-Schritt. Nur im Hauptthread.</summary>
+    procedure FixUnit(const AFileName: string);
+  end;
+
+  /// <summary>Sichere Korrekturen von Compilermeldungen (#2618, #2631) im Fenster „Atlas-Prüfung“ und im Dialog
+  /// „Erklären“; ein Modul stellt sie bereit (Modul Prüfregeln, wie IAtlasBulkFixer, daneben neu, damit der alte
+  /// Vertrag bleibt). Ohne Modul fehlen die Knöpfe.</summary>
+  IAtlasCompilerFixer = interface
+    ['{F6BA3556-9F98-403B-8105-4E0E5B7D7196}']
+    /// <summary>Eine sichere Korrektur zu einer Meldung (#2618): AAnswerJson im Format von atlas.server.fixFindings
+    /// (TAtlasRuleExplanation.FixPreviewAnswer), ATitle benennt sie; Vorschau, dann anwenden (ein Rückgängig-Schritt).
+    /// Nur im Hauptthread.</summary>
+    procedure FixOne(const ATitle, AAnswerJson: string);
+    /// <summary>Glühbirne und sichere Korrekturen für Compilermeldungen in der Meldungsliste (#2631) eingeschaltet
+    /// (fix.compilerBulk).</summary>
+    function CanFixMessages: Boolean;
+    /// <summary>Welche der Compilermeldungen unter AFindings eine sichere Korrektur haben: Anfrage an den Server im
+    /// Hintergrund, ADone danach im Hauptthread mit den Schlüsseln (TAtlasCompilerFixes.SafeKeys), nur solange das
+    /// Modul läuft; ohne Meldungen, ohne Server oder mit der Einstellung aus sofort mit nil. Nur im Hauptthread.
+    /// </summary>
+    procedure ScanMessages(const AFindings: TArray<TAtlasFinding>; const ADone: TProc<TArray<string>>);
+    /// <summary>Sichere Korrekturen der Compilermeldungen unter AFindings (alle Dateien): Vorschau mit Diff je Datei,
+    /// dann die gewählten anwenden (ein Rückgängig-Schritt je Datei); ATitle benennt den Schritt. Nur im Hauptthread.
+    /// </summary>
+    procedure FixMessages(const ATitle: string; const AFindings: TArray<TAtlasFinding>);
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.Math;
 
 { TAtlasFinding }
 
@@ -135,6 +176,38 @@ begin
   begin
     Result := Copy(Result, 1, AMax - 1).TrimRight + '…';
   end;
+end;
+
+{ TAtlasLineRange }
+
+class function TAtlasLineRange.Create(AFirst, ALast: Integer): TAtlasLineRange;
+begin
+  Result.Known := True;
+  Result.First := AFirst;
+  Result.Last := ALast;
+end;
+
+class function TAtlasLineRange.Unknown: TAtlasLineRange;
+begin
+  Result := Default(TAtlasLineRange);
+end;
+
+function TAtlasLineRange.Contains(ALine: Integer): Boolean;
+begin
+  Result := Known and (ALine >= First) and (ALine <= Last);
+end;
+
+function TAtlasLineRange.Union(const AOther: TAtlasLineRange): TAtlasLineRange;
+begin
+  if not Known then
+  begin
+    Exit(AOther);
+  end;
+  if not AOther.Known then
+  begin
+    Exit(Self);
+  end;
+  Result := Create(Min(First, AOther.First), Max(Last, AOther.Last));
 end;
 
 { TAtlasColumnSpan }

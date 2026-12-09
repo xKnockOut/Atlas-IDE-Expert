@@ -144,6 +144,7 @@ begin
   RegisterOwnership;
   FCode.TestUnits.RegisterCaseCommands(FCommands);
   FCode.Refactorings.Register(FCommands);
+  FCode.CodeActions.RegisterCommands(FCommands);
   FAnalysis.Analysis.RegisterReportCommands(FCommands);
   FAnalysis.Overviews.RegisterReportCommands(FCommands);
   FAnalysis.Overviews.RegisterUnitCommands(FCommands);

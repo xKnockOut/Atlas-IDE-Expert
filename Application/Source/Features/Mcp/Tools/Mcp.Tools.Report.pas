@@ -1,8 +1,9 @@
 ﻿unit Mcp.Tools.Report;
 
 // Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge für Laufzeitberichte (#74): resolve_address löst Adressen
-// über die Map-Datei auf, analyze_report wertet einen Leck- oder Absturzbericht aus. Hier nur Dateien (Map, EXE,
-// Bericht) und Projekt; Auswertung und Ausgabe in Mcp.ReportTools.
+// über die Map-Datei auf, analyze_report wertet einen Leck- oder Absturzbericht aus, ebenso das Diagnosepaket von
+// „Problem melden“ mit Hängern (#3636). Hier nur Dateien (Map, EXE, Bericht, Paket, known-hangs.json) und
+// Projekt; Auswertung und Ausgabe in Mcp.ReportTools.
 
 interface
 
@@ -16,6 +17,8 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.IOUtils,
   System.JSON,
   Mcp.Server,
   Mcp.Paths,
@@ -27,12 +30,15 @@ uses
   Atlas.Common.Diagnostics.RuntimeReport,
   Atlas.Common.Diagnostics.Contract,
   Atlas.Text.CrashReport,
+  Atlas.Text.ZipRead,
+  Atlas.Text.HangReport.Package,
   Mcp.Contract.Workspace;
 
 type
 {$SCOPEDENUMS ON}
   TMcpReportText = (ResolveTool, ResolveAddresses, MapArgument, ExeArgument, ProjectArgument, BaseArgument,
-    AnalyzeTool, AnalyzeText, AnalyzeFile, MapMissing, ProjectUnreadable, BadBase, TextOrFile);
+    AnalyzeTool, AnalyzeText, AnalyzeFile, MapMissing, ProjectUnreadable, BadBase, TextOrFile, AnalyzeKnown,
+    AnalyzeVersion, KnownMissing, PackageTooLarge);
 {$SCOPEDENUMS OFF}
 
 const
@@ -58,18 +64,34 @@ const
     (De: 'Wertet einen Leckbericht (FastMM4/5-Log, Meldung von ReportMemoryLeaksOnShutdown) oder einen ' +
       'Absturzbericht (madExcept, EurekaLog, JclDebug, Meldung einer Exception) aus: Lecks je Erzeugungsstelle bzw. ' +
       'Exception, Absturzadresse, betroffene Stelle im Projekt und Aufrufstapel. Stapelzeilen ohne ' +
-      'Debug-Informationen löst es mit map, exe oder project über die Map-Datei auf.';
+      'Debug-Informationen löst es mit map, exe oder project über die Map-Datei auf. Auch das Diagnosepaket von ' +
+      '„Problem melden“ (ZIP) oder atlas.log mit Hängern: gruppiert nach Ursache (längste Gesamtzeit zuerst) mit ' +
+      'Urteil je Gruppe (neu, bekannt mit Issue, behoben in Version x, nicht Atlas) nach known-hangs.json, dazu ' +
+      '„Nicht in Atlas lösbar“ und Hinweise.';
      En: 'Analyzes a leak report (FastMM4/5 log, ReportMemoryLeaksOnShutdown message) or a crash report ' +
       '(madExcept, EurekaLog, JclDebug, exception message): leaks per creation site or the exception, crash ' +
       'address, affected location in the project and call stack. With map, exe or project it resolves stack lines ' +
-      'without debug information through the map file.'),
+      'without debug information through the map file. Also the diagnostic package of "Report a problem" (ZIP) ' +
+      'or atlas.log with hangs: grouped by cause (longest total time first) with a verdict per group (new, known ' +
+      'with issue, fixed in version x, not Atlas) from known-hangs.json, plus "Not solvable in Atlas" and notes.'),
     (De: 'Text des Berichts'; En: 'Text of the report'),
-    (De: 'Berichtsdatei im Arbeitsordner statt text'; En: 'Report file in the working folder instead of text'),
+    (De: 'Berichtsdatei im Arbeitsordner statt text; auch ein Diagnosepaket (ZIP) von „Problem melden“';
+     En: 'Report file in the working folder instead of text; also a diagnostic package (ZIP) of "Report a problem"'),
     (De: 'Map-Datei %s fehlt (Linker-Option „Map-Datei: Detailliert“)';
      En: 'Map file %s is missing (linker option "Map file: Detailed")'),
     (De: 'Projekt %s ist nicht lesbar'; En: 'Project %s cannot be read'),
     (De: '"base" ist keine Hexzahl: %s'; En: '"base" is not a hex number: %s'),
-    (De: 'text oder file angeben'; En: 'Pass text or file'));
+    (De: 'text oder file angeben'; En: 'Pass text or file'),
+    (De: 'Nur für Hänger: Datei mit den bekannten Ursachen (known-hangs.json) im Arbeitsordner; leer = die des ' +
+      'Releases neben AtlasServer';
+     En: 'Hangs only: file with the known causes (known-hangs.json) in the working folder; empty = the one of ' +
+      'the release next to AtlasServer'),
+    (De: 'Nur für Hänger: Version von Atlas im Paket, wenn sie nicht in atlas-info.txt steht (z. B. 2.4.0-rc.2); ' +
+      'danach richtet sich „behoben in Version x“';
+     En: 'Hangs only: Atlas version of the package if it is not in atlas-info.txt (e.g. 2.4.0-rc.2); decides ' +
+      '"fixed in version x"'),
+    (De: 'known-hangs.json %s fehlt'; En: 'known-hangs.json %s is missing'),
+    (De: 'Das Paket %s ist größer als %d MB'; En: 'The package %s is larger than %d MB'));
 
 /// <summary>EXE aus exe bzw. project; '' ohne beide.</summary>
 function ExecutableOf(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
@@ -189,15 +211,94 @@ begin
   end;
 end;
 
+const
+  /// <summary>Größe, über der ein Diagnosepaket nicht gelesen wird (es liegt ganz im Speicher).</summary>
+  cMaxPackageMb = 64;
+  cKnownFileName = 'known-hangs.json';
+
+/// <summary>Pfad der Datei file, wenn sie eine ZIP-Datei ist (Kennung „PK“), und text nicht gegeben ist; sonst ''.
+/// </summary>
+function ZipFileOf(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mStream: TFileStream;
+  mHead: array[0..3] of Byte;
+begin
+  Result := '';
+  if (TMcpArgs.OptionalString(AArguments, 'text') <> '') or (TMcpArgs.OptionalString(AArguments, 'file') = '') then
+  begin
+    Exit;
+  end;
+  Result := AContext.Guard.Resolve(TMcpArgs.OptionalString(AArguments, 'file'));
+  if not TFile.Exists(Result) then
+  begin
+    Exit('');
+  end;
+  mStream := TFileStream.Create(Result, fmOpenRead or fmShareDenyNone);
+  try
+    if (mStream.Read(mHead, SizeOf(mHead)) <> SizeOf(mHead)) or (mHead[0] <> Ord('P')) or (mHead[1] <> Ord('K')) or
+      (mHead[2] <> 3) or (mHead[3] <> 4) then
+    begin
+      Result := '';
+    end
+    else if mStream.Size > Int64(cMaxPackageMb) * 1024 * 1024 then
+    begin
+      raise EMcpToolError.Create(cTexts[TMcpReportText.PackageTooLarge].Fmt([Result, cMaxPackageMb]));
+    end;
+  finally
+    mStream.Free;
+  end;
+end;
+
+/// <summary>Inhalt von known-hangs.json: aus known, sonst die des Releases neben AtlasServer; '' ohne Datei.
+/// </summary>
+function KnownJsonOf(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mFile: string;
+begin
+  Result := '';
+  mFile := TMcpArgs.OptionalString(AArguments, 'known');
+  if mFile <> '' then
+  begin
+    mFile := AContext.Guard.Resolve(mFile);
+    if not TFile.Exists(mFile) then
+    begin
+      raise EMcpToolError.Create(cTexts[TMcpReportText.KnownMissing].Fmt([mFile]));
+    end;
+  end
+  else
+  begin
+    mFile := TPath.Combine(ExtractFilePath(ParamStr(0)), cKnownFileName);
+  end;
+  if TFile.Exists(mFile) then
+  begin
+    Result := THangPackage.DecodeText(TFile.ReadAllBytes(mFile));
+  end;
+end;
+
 function ToolAnalyzeReport(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
-  mText: string;
+  mText, mZip: string;
   mSymbols: TReportSymbols;
+  mHangs: THangRequest;
 begin
-  mText := ReportTextOf(AContext, AArguments);
+  mZip := ZipFileOf(AContext, AArguments);
+  if mZip = '' then
+  begin
+    mText := ReportTextOf(AContext, AArguments);
+  end;
+  mHangs := Default(THangRequest);
+  mHangs.KnownJson := KnownJsonOf(AContext, AArguments);
+  mHangs.Version := Trim(TMcpArgs.OptionalString(AArguments, 'version'));
   LoadSymbols(AContext, AArguments, mSymbols);
   try
-    Result := TMcpReportTools.AnalyzeReport(mText, mSymbols, UnitFileOf(AContext));
+    if mZip <> '' then
+    begin
+      Result := TMcpReportTools.AnalyzeHangPackage(TFile.ReadAllBytes(mZip), mSymbols, mHangs);
+    end
+    else
+    begin
+      Result := TMcpReportTools.AnalyzeReport(mText, mSymbols, UnitFileOf(AContext), mHangs);
+    end;
   finally
     mSymbols.Map.Free;
   end;
@@ -225,8 +326,10 @@ begin
     ContextTool(AContext, ToolResolveAddress));
   AContext.Server.AddTool('analyze_report', cTexts[TMcpReportText.AnalyzeTool].Text,
     SchemaWith('{"type":"object","properties":{"text":{"type":"string","description":%s},' +
-      '"file":{"type":"string","description":%s},',
-      [cTexts[TMcpReportText.AnalyzeText].Text, cTexts[TMcpReportText.AnalyzeFile].Text]) + SymbolProperties +
+      '"file":{"type":"string","description":%s},"known":{"type":"string","description":%s},' +
+      '"version":{"type":"string","description":%s},',
+      [cTexts[TMcpReportText.AnalyzeText].Text, cTexts[TMcpReportText.AnalyzeFile].Text,
+      cTexts[TMcpReportText.AnalyzeKnown].Text, cTexts[TMcpReportText.AnalyzeVersion].Text]) + SymbolProperties +
       '}}',
     ContextTool(AContext, ToolAnalyzeReport));
 end;

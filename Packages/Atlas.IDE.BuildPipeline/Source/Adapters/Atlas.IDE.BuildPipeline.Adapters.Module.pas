@@ -51,6 +51,9 @@ type
     CheckRelease: TProc;
     CheckReleaseVisible: TFunc<Boolean>;
     CheckReleaseCaption: string;
+    /// <summary>Befehl „BuildInfo.inc anlegen“ (#2628): Ausführen, Beschriftung.</summary>
+    CreateSourceInfo: TProc;
+    CreateSourceInfoCaption: string;
   end;
 
   TAtlasBuildPipelineModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasBuildJobs,
@@ -59,6 +62,7 @@ type
     cModuleId = 'atlas.buildpipeline';
     cSwitch = 'buildPipeline';
     cCheckReleaseId = 'Atlas.CheckRelease';
+    cSourceInfoId = 'Atlas.CreateBuildInfo';
   private
     FActive: Boolean;
     FHooks: TAtlasBuildPipelineModuleHooks;
@@ -132,6 +136,12 @@ begin
   mCommand.Run := FHooks.CheckRelease;
   mCommand.Visible := FHooks.CheckReleaseVisible;
   Result := [mCommand];
+  // BuildInfo.inc anlegen (#2628): immer sichtbar, auch ohne eingeschaltetes build.sourceInfo.
+  mCommand := Default(TAtlasModuleCommand);
+  mCommand.Id := cSourceInfoId;
+  mCommand.Caption := FHooks.CreateSourceInfoCaption;
+  mCommand.Run := FHooks.CreateSourceInfo;
+  Result := Result + [mCommand];
 end;
 
 function TAtlasBuildPipelineModule.StartJob(const AJob: TAtlasBuildJob; const ADone: TAtlasBuildJobDone;

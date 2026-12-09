@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1372] of string = (
+  cCatalogLinesEnFindBugs: array[0..1519] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -25,7 +25,8 @@ const
     '      "category": "bug",',
     '      "severity": "warning",',
     '      "group": "find-bugs",',
-    '      "description": "A local variable is read on a path where it was never assigned.",',
+    '      "description": "A local variable is read on a path where it was never assigned. The finding carries the way (path): the conditions and loops on the way and the read as numbered steps (①②③), show' +
+    'n in the editor with a bar \"Step n of m\", in the Atlas Findings window as sub-rows, and in --check as path (JSON) and codeFlows (SARIF); setting problems.findingPath.",',
     '      "bad": "var I: Integer;\nbegin\n  if Ok then\n    I := 1;\n  Writeln(I);\nend;",',
     '      "good": "var I: Integer;\nbegin\n  I := 0;\n  if Ok then\n    I := 1;\n  Writeln(I);\nend;",',
     '      "safeFix": false',
@@ -655,7 +656,9 @@ const
     '      "group": "find-bugs",',
     '      "description": "After X.Free, X.Destroy, X.DisposeOf, FreeAndNil(X) or Dispose(X), X is used again without a new assignment: a method, field, index or X^, with X, and after Free also Assigned(X)' +
     ' (always True) or a second Free. The rule follows the data flow of the routine; an assignment to X, passing X to a routine, @X and after FreeAndNil a check for nil end the path, ways only through a po' +
-    'ssible exception are left out. Confidence high when release and access stand one after the other in the same block, otherwise medium. No automatic fix; the action jumps to the release.",',
+    'ssible exception are left out. Confidence high when release and access stand one after the other in the same block, otherwise medium. No automatic fix; the action jumps to the release. The finding car' +
+    'ries the way (path): the conditions and loops on the way, the release and the access as numbered steps (①②③), shown in the editor with a bar \"Step n of m\", in the Atlas Findings window as sub-rows, ' +
+    'and in --check as path (JSON) and codeFlows (SARIF); setting problems.findingPath.",',
     '      "bad": "Bericht.Free;\nProtokoll.Add(''Seiten: '' + IntToStr(Bericht.Seiten));",',
     '      "good": "Protokoll.Add(''Seiten: '' + IntToStr(Bericht.Seiten));\nBericht.Free;",',
     '      "safeFix": false',
@@ -672,6 +675,46 @@ const
     'to it.",',
     '      "bad": "Titel := Kunde.Name;\nif Assigned(Kunde) then\n  Anzeigen(Kunde);",',
     '      "good": "if Assigned(Kunde) then\nbegin\n  Titel := Kunde.Name;\n  Anzeigen(Kunde);\nend;",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "nil-result-dereferenced",',
+    '      "name": "Result that can be nil used without a check",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "A function that returns nil when nothing is found (FindComponent, FindField, TJSONObject.GetValue, FindValue, Get, TRttiContext.GetType and FindType, TRttiType.GetProperty, GetFi' +
+    'eld, GetMethod and GetIndexedProperty, FindControl, GetParentForm, Screen.ActiveForm, GetClass) is dereferenced directly (member access, hard cast or as with access), or the result is stored in a loca' +
+    'l variable that is used without Assigned, <> nil, an = nil exit or is before. The access violation does not name the missing entry. Silent when the same query is checked earlier in the routine (a chec' +
+    'k on a cast or alias of the same object with the same arguments counts), in a try with except, for GetValue<T> (raises its own exception), for GetType(X.ClassType) (every class has RTTI), for Free, fo' +
+    'r own methods of the same name (resolved through the symbol index) and for FindComponent(''Name'') of the own form when the form file contains the name. The quick fix (never safe) is offered only for X ' +
+    ':= J.GetValue(''k'').Value with a string target and writes TryGetValue<string>; a missing name then leaves X empty.",',
+    '      "bad": "TButton(FindComponent(''btnAbbrechen'')).Caption := ''Cancel'';\nmName := AJson.GetValue(''name'').Value;",',
+    '      "good": "if not AJson.TryGetValue<string>(''name'', mName) then\n  mName := '''';\nmButton := FindComponent(''btnAbbrechen'') as TButton;\nif Assigned(mButton) then\n  mButton.Caption := ''Cancel'';",',
+    '      "options": [',
+    '        {',
+    '          "name": "nilSources",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "TComponent.FindComponent",',
+    '            "TDataSet.FindField",',
+    '            "TJSONObject.GetValue",',
+    '            "TJSONValue.FindValue",',
+    '            "TJSONObject.Get",',
+    '            "TRttiContext.GetType",',
+    '            "TRttiContext.FindType",',
+    '            "TRttiType.GetProperty",',
+    '            "TRttiType.GetField",',
+    '            "TRttiType.GetMethod",',
+    '            "TRttiType.GetIndexedProperty",',
+    '            "FindControl",',
+    '            "GetParentForm",',
+    '            "TScreen.ActiveForm",',
+    '            "GetClass"',
+    '          ],',
+    '          "description": "Functions and properties whose result can be nil, as Type.Member or the name of a free routine."',
+    '        }',
+    '      ],',
     '      "safeFix": false',
     '    },',
     '{',
@@ -964,14 +1007,17 @@ const
     '    },',
     '{',
     '      "id": "unchecked-conversion",',
-    '      "name": "Unchecked conversion of user input",',
+    '      "name": "Unchecked conversion of input from outside",',
     '      "category": "bug",',
     '      "severity": "hint",',
     '      "group": "find-bugs",',
-    '      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime or StrToCurr applied directly to user input (Edit.Text, Grid.Cells[...], Memo.Lines[...], also inside Trim) outside the' +
-    ' try part of a try/except. Invalid input raises EConvertError with an English message. try/finally does not count as protection. Medium confidence. Quick fix for X := StrToInt(Edit.Text); as its own s' +
-    'tatement, when X is a variable or field of the matching type: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create(''X ist keine Zahl''). format-without-settings additionally reports locale-' +
-    'dependent conversions without TFormatSettings. Options functions and sources choose the checked conversions and the properties that count as input.",',
+    '      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime or StrToCurr applied directly to input from outside (Edit.Text, Grid.Cells[...], Memo.Lines[...], also inside Trim) out' +
+    'side the try part of a try/except. The input also comes from INI files and the registry (ReadString), list entries (Values[...], ValueFromIndex[...]), the command line (ParamStr), the environment (Get' +
+    'EnvironmentVariable), JSON (TJSONValue.Value) and database fields (TField.AsString). Invalid input or an empty value raises EConvertError with an English message. try/finally does not count as protect' +
+    'ion. Medium confidence. Quick fix for X := StrToInt(Edit.Text); as its own statement, when X is a variable or field of the matching type: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Crea' +
+    'te(''X ist keine Zahl''). For StrToInt(Ini.ReadString(S, K, ''8080'')) with a number as the default, the safe quick fix is Ini.ReadInteger(S, K, 8080); it returns the default for an empty or invalid value' +
+    ' instead of raising. format-without-settings additionally reports locale-dependent conversions without TFormatSettings; conversion-always-fails reports conversions whose fixed argument always fails. O' +
+    'ptions functions and sources choose the checked conversions and the sources that count as input.",',
     '      "bad": "Menge := StrToInt(edtMenge.Text);",',
     '      "good": "if not TryStrToInt(edtMenge.Text, Menge) then\n  raise EConvertError.Create(''Menge ist keine Zahl'');",',
     '      "options": [',
@@ -994,11 +1040,39 @@ const
     '          "default": [',
     '            "Text",',
     '            "Cells",',
-    '            "Lines"',
+    '            "Lines",',
+    '            "Values",',
+    '            "ValueFromIndex",',
+    '            "ParamStr",',
+    '            "GetEnvironmentVariable",',
+    '            "TIniFile.ReadString",',
+    '            "TMemIniFile.ReadString",',
+    '            "TCustomIniFile.ReadString",',
+    '            "TRegistryIniFile.ReadString",',
+    '            "TRegistry.ReadString",',
+    '            "TJSONValue.Value",',
+    '            "TField.AsString"',
     '          ],',
-    '          "description": "Properties that count as user input."',
+    '          "description": "Sources that count as input from outside: a property name (Text, Cells, Values), a routine name (ParamStr) or Type.Member (TIniFile.ReadString, TField.AsString), the latter r' +
+    'esolved through the declaration."',
     '        }',
     '      ],',
+    '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "conversion-always-fails",',
+    '      "name": "Conversion with a fixed argument always fails",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "StrToInt, StrToInt64, StrToUInt, StrToUInt64, EncodeDate, EncodeTime, EncodeDateTime, StrToBool or StringToGUID with fixed arguments (literals, constants of the unit and +) that ' +
+    'always raise EConvertError: a text that is no number or exceeds the range of the type (decimal and hexadecimal), a date outside the calendar (leap years respected, also when only some arguments are fi' +
+    'xed, such as month 13, April 31 or February 30), a time outside 0..23:0..59:0..59.0..999, a text other than True, False and numbers for StrToBool and a malformed GUID. Silent for variables, in the try' +
+    ' part of a try/except, in a method passed to WillRaise, Throws, CheckException or ExpectException, in a test with [WillRaise] or [ExpectedException], for a routine of the same name in the project and ' +
+    'when the unit changes TrueBoolStrs. High confidence. There is no quick fix, because the right value is unknown. The locale-dependent StrToFloat(''1.5'') is reported by format-without-settings; unchecked' +
+    '-conversion reports conversions of input from outside.",',
+    '      "bad": "mDatum := EncodeDate(2026, 2, 30);\nmPort := StrToInt('''');",',
+    '      "good": "mDatum := EncodeDate(2028, 2, 29);\nmPort := StrToIntDef('''', 8080);",',
     '      "safeFix": false',
     '    },',
     '{',
@@ -1402,6 +1476,33 @@ const
     '      "safeFix": false',
     '    },',
     '{',
+    '      "id": "inactive-branch-syntax",',
+    '      "name": "Syntax error in an inactive branch",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "Code in a branch of conditional compilation that does not apply to the active configuration ({$IFDEF RELEASE} while working in Debug, {$IFDEF WIN32} under Win64) is never seen by' +
+    ' the compiler, so a syntax error in it shows up only when someone builds the other configuration. The rule reads the file again under symbols that switch such a branch on (one run per symbol named in ' +
+    'the conditions of the inactive branches, at most eight) and reports the first syntax error of each branch as a warning with the note \"only active in: Release\", \"only active with symbol X\" or \"onl' +
+    'y active without symbol X\". Begin/end pairs spread over several branches are read together with the counterpart that applies, so they raise no false alarm; errors that exist in the active configurati' +
+    'on as well and errors outside the branch are not reported. Not checked are branches whose condition names an ignored symbol (option ignoreSymbols, default NEVER and FPC) and branches that no symbol ca' +
+    'n switch on ({$IF False}, {$IF CompilerVersion >= 30}). The rule finds syntax errors only, without a compiler; type and name errors in the other configuration still need a real build.",',
+    '      "bad": "procedure TLog.Write(const AText: string);\nbegin\n{$IFDEF RELEASE}\n  FFile.Add(AText)\n  FFile.Flush;\n{$ELSE}\n  OutputDebugString(PChar(AText));\n{$ENDIF}\nend;",',
+    '      "good": "procedure TLog.Write(const AText: string);\nbegin\n{$IFDEF RELEASE}\n  FFile.Add(AText);\n  FFile.Flush;\n{$ELSE}\n  OutputDebugString(PChar(AText));\n{$ENDIF}\nend;",',
+    '      "options": [',
+    '        {',
+    '          "name": "ignoreSymbols",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "NEVER",',
+    '            "FPC"',
+    '          ],',
+    '          "description": "Symbols whose branches are not checked: a branch whose condition names one of them is skipped. Replaces the default list; an empty list checks every branch."',
+    '        }',
+    '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
     '      "id": "destructor-not-nil-safe",',
     '      "name": "Destructor uses fields that may be nil",',
     '      "category": "bug",',
@@ -1615,6 +1716,110 @@ const
     '      "bad": "Result := Power(10, AExponent);  // AExponent: Integer",',
     '      "good": "Result := Power(Double(10), Double(AExponent));",',
     '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "index-beyond-known-count",',
+    '      "name": "Index beyond the known count of a list",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "A list or an array is created and filled in a straight stretch of code, then a constant index reaches behind its end: EListError (TStringList: EStringListError) \"List index out ' +
+    'of bounds\", for dynamic arrays ERangeError with {$R+}, without range checking a read of foreign memory. Counted only in one statement sequence: TStringList.Create, TList.Create, TList<T>.Create and T' +
+    'ObjectList<T>.Create (without an argument that brings items, True/False for OwnsObjects is fine) start with 0 items; SetLength(A, N) with a constant N, A := [...] and TArray<T>.Create(...) set the len' +
+    'gth; every Add, AddObject and Append as a statement counts one more. Branches of an if are followed when no branch changes the count, the body of a try … finally as well. Any other use of the list end' +
+    's the count: Clear, Delete, Insert, Remove, Assign, AddStrings, LoadFrom…, Text :=, Sorted :=, passing it as an argument (also const), assignment to another variable, with, a loop or case that names i' +
+    't, a nested routine or anonymous method that names it, and for fields and global variables every statement in between that does not name the list (a call of an own method may change it). Index: only l' +
+    'iterals and real constants (also from other units), and First and Last on a list that is surely empty. Silent when {$IFDEF} branches lie between creation and access and when the type is not surely a l' +
+    'ist of these kinds. High confidence, no quick fix (a wrong index or a missing Add is not clear); the message names the lines that fix the count.",',
+    '      "bad": "mList := TStringList.Create;\nmList.Add(''a'');\nmList.Add(''b'');\nS := mList[2];  // only 0..1",',
+    '      "good": "S := mList[1];  // or add the third item first",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "index-equals-count",',
+    '      "name": "Index equal to Count or Length",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "An index that is exactly X.Count, Length(X) or one of them plus a constant K >= 0, where X is the very object that is indexed: with zero-based lists and arrays the access is alwa' +
+    'ys at least one past the end, without any data flow (EListError, EStringListError, with {$R+} ERangeError for arrays). Reported: X[...], X.Items[...], X.Strings[...], X.Objects[...], X.Names[...], X.V' +
+    'alueFromIndex[...] (reading and writing) and the methods Delete, Exchange and Move of TStrings and TList. X must be a plain name or chain (no call, no index) whose type is surely TStrings, TStringList' +
+    ', TList, TList<T>, TObjectList<T> or a related list of the RTL, or a dynamic array (TArray<T>, array of T); strings only with {$ZEROBASEDSTRINGS ON} (otherwise S[Length(S)] is the last character). Sil' +
+    'ent for unknown types, own classes (also with their own default property), another object in the index (A[B.Count]), dictionaries, Length of a list, Count - 1 and Insert(Count, ...), which is allowed.' +
+    ' High confidence. Quick fix (safe, only when the index is exactly Count or Length): append - 1; for dynamic arrays High(X).",',
+    '      "bad": "mLast := AList[AList.Count];\nmValue := AItems[Length(AItems)];",',
+    '      "good": "mLast := AList[AList.Count - 1];\nmValue := AItems[High(AItems)];",',
+    '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "access-after-negative-check",',
+    '      "name": "Access in the branch that proved emptiness or a missing key",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "A branch has just proved that a list is empty, that a key is missing or already there, or that a search found nothing, and still reaches in: X[0], X.First, X.Last or X.Items[0] o' +
+    'n the empty list (EListError, EStringListError, with {$R+} ERangeError for arrays), D[K] without the key (EListError: key not found), D.Add(K, ...) where D.ContainsKey(K) is true (EListError: duplicat' +
+    'e key), X.Delete(X.IndexOf(Y)) and X[X.IndexOf(Y)] after IndexOf < 0 (index -1). Proofs: X.Count = 0, < 1, <= 0 (also with the constant on the left), Length(X) = 0, X = nil for a dynamic array and X.I' +
+    'sEmpty; not D.ContainsKey(K) and not D.TryGetValue(K, V); X.IndexOf(Y) < 0, <= -1 and = -1; each also with not, joined by and (then branch) or or (else branch). A proof holds in the then branch, in th' +
+    'e else branch (with the opposite condition), after a branch that always ends with Exit, Break, Continue or raise, in the body of a while loop and in the right operand of and and or: (L.Count = 0) or (' +
+    'L[0] = '''') is silent, (L.Count = 0) and (L[0] = '''') is reported. It holds only until something can change the list: Add, Insert, Clear, Delete, Assign, passing the list as an argument, an assignment, ' +
+    'a loop, case or anonymous method that names it, and for fields and global variables a call of an own method or any statement that does not name the list. Only queries (Count, ContainsKey, TryGetValue,' +
+    ' IndexOf, Contains) and reads with another key or index keep it. The key and the search value must be the same text on both sides and free of calls. Silent for TryAdd and AddOrSetValue, for the correc' +
+    't branch and for types that are not surely a list, dictionary or dynamic array. High confidence, no quick fix; the message names the line of the check.",',
+    '      "bad": "if AList.Count = 0 then\n  mFirst := AList[0]  // EListError\nelse\n  mFirst := '''';\nif ADict.ContainsKey(AName) then\n  ADict.Add(AName, 1);  // duplicate key",',
+    '      "good": "if AList.Count = 0 then\n  mFirst := ''''\nelse\n  mFirst := AList[0];\nif not ADict.ContainsKey(AName) then\n  ADict.Add(AName, 1);",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "indexof-result-unchecked",',
+    '      "name": "IndexOf result used as an index without a check",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "IndexOf returns -1 when nothing is found. If the result is used as an index without a comparison, EListError \"List index out of bounds (-1)\" follows, exactly in the rare case i' +
+    'n which the entry is missing; tests with an existing entry stay green. Sources: IndexOf, IndexOfName, IndexOfObject and IndexOfItem on TStrings, TList, TList<T> and descendants (option sources). Repor' +
+    'ted only inside one routine: the result stands directly as an index (X[...], X.Items[...], X.Strings[...], X.Objects[...], Delete, Exchange, Move of a list), or it is assigned to a local variable (als' +
+    'o var X := ...) that is next used as such an index; any other use of the variable counts as a check (comparison, Assert, hand-over, calculation, new assignment), and one finding is reported per search' +
+    '. Fields and global variables are not followed, because a call can change them. Silent when the list and the searched value occur in an enclosing if or while condition, in the left operand of and or o' +
+    'r, or in an earlier statement of the same sequence (check, Add of the same value), when the value comes from the list itself (X.IndexOf(X[I])), for unknown receiver types and for classes with their ow' +
+    'n IndexOf. When a check proves the opposite (IndexOf < 0), access-after-negative-check reports instead. The option sources replaces the names of the sources; names outside the default apply to every o' +
+    'bject. High confidence. Quick fix (not safe; only a single-line statement of its own in a begin-end): wrap it in if X >= 0 then, for a direct call with the search repeated in the condition.",',
+    '      "bad": "mIndex := AList.IndexOf(AName);\nAList.Delete(mIndex);  // -1 when AName is missing\nAList.Objects[AList.IndexOf(''Kopf'')] := nil;",',
+    '      "good": "mIndex := AList.IndexOf(AName);\nif mIndex >= 0 then\n  AList.Delete(mIndex);",',
+    '      "options": [',
+    '        {',
+    '          "name": "sources",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "IndexOf",',
+    '            "IndexOfName",',
+    '            "IndexOfObject",',
+    '            "IndexOfItem"',
+    '          ],',
+    '          "description": "Names of the methods whose result is -1 when nothing is found. The names of the default need a list (TStrings, TList, TList<T>) as receiver; other names, e.g. an own FindInde' +
+    'x, apply to every object. Replaces the default list; an empty list switches the rule off."',
+    '        }',
+    '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "sorted-list-modify",',
+    '      "name": "Insert, Move, Exchange or assignment on a sorted TStringList",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "A TStringList with Sorted := True rejects Insert, InsertObject, Move, Exchange and assigning Strings[I] (or the default property [I]) with EStringListError \"Operation not allowe' +
+    'd on sorted list\"; with Duplicates = dupError every Add of a value that is already in the list fails as well (\"List does not allow duplicates\"). Reported only while the sorting is surely known: the' +
+    ' rule starts behind X.Sorted := True or X := TStringList.Create(Duplicates, True, ...) in the same routine (local variable) or method (field) and follows the straight stretch of code: begin-end blocks' +
+    ', the branches of an if (a branch that changes the state ends the tracking) and the body of try ... finally. Sorted := False and every use of the list that is not known end it: hand-over as an argumen' +
+    't, assignment to another variable, Assign, LoadFrom..., Sort, a loop, case or with that names it, and for fields and global variables every statement that does not name the list or calls an own method' +
+    '. Add, AddObject, Find, IndexOf, Delete, Clear, Count, Objects[I] and reading Strings[I] do not disturb the sorting. Duplicates: the second Add of the same string literal while Duplicates = dupError a' +
+    'pplies (from the constructor, or Duplicates := dupError before or behind Sorted := True); Delete and Clear forget the added values. Also THashedStringList; silent for unknown types and own descendants' +
+    ' (which can override Insert). Fields across methods (Sorted set in the constructor) are not followed. High confidence. Quick fix (not safe): Insert(I, S) becomes Add(S), InsertObject(I, S, O) becomes ' +
+    'AddObject(S, O); Move and Exchange have none.",',
+    '      "bad": "mUnits := TStringList.Create;\nmUnits.Sorted := True;\nmUnits.Add(''System.Classes'');\nmUnits.Insert(0, ''System.SysUtils'');  // EStringListError",',
+    '      "good": "mUnits := TStringList.Create;\nmUnits.Sorted := True;\nmUnits.Add(''System.Classes'');\nmUnits.Add(''System.SysUtils'');",',
+    '      "safeFix": false',
     '    },',
     '{',
     '      "id": "ignored-result",',

@@ -38,6 +38,15 @@ type
     procedure W1058UsesColumn;
     [Test]
     procedure FixAllCombinesMessages;
+    /// <summary>#2631: E2003/E2018 bei TMonitor mit Vcl.Forms: System.TMonitor, die einzige Korrektur.</summary>
+    [Test]
+    procedure MonitorIsQualified;
+    /// <summary>#2631: H2443 ohne Unit in der Meldung kennt die Unit zu TCollection.Count und TFont.Style.</summary>
+    [Test]
+    procedure H2443KnowsInlineMembers;
+    /// <summary>#2631: W1010 bietet override und reintroduce an, ersetzt virtual und lässt Fertiges stehen.</summary>
+    [Test]
+    procedure W1010OffersOverrideAndReintroduce;
     [Test]
     procedure MatchesGoldenFile;
   end;
@@ -339,6 +348,64 @@ const
     'end;' + cLB +
     '' + cLB +
     'end.' + cLB;
+
+procedure TCompilerFixesTests.MonitorIsQualified;
+const
+  cBody = 'procedure Sperre(AObj: TObject);' + cLB + 'begin' + cLB + '  TMonitor.Enter(AObj);' + cLB + 'end;';
+var
+  mTitles: string;
+  mQualified, mActual: string;
+begin
+  mQualified := Routine('procedure Sperre(AObj: TObject);' + cLB + 'begin' + cLB + '  System.' + 'TMonitor.Enter(AObj);' + cLB +
+    'end;');
+  mActual := Fixed(Routine(cBody), TFixMessage.Create('E2003', 7, -1, 'Undeclared identifier: ''Enter'''), mTitles);
+  Assert.AreEqual(mQualified, mActual, 'E2003');
+  Assert.AreEqual('TMonitor mit System. qualifizieren (E2003) *|', mTitles, 'genau eine Korrektur: sicher');
+  Fixed(Routine(cBody), TFixMessage.Create('E2018', 7, -1, 'Class type required'), mTitles);
+  Assert.AreEqual('TMonitor mit System. qualifizieren (E2018) *|', mTitles);
+  // Schon mit System. davor: nichts.
+  Assert.AreEqual('', Fixed1(mQualified, TFixMessage.Create('E2003', 7, -1, 'Undeclared identifier: ''Enter''')),
+    'schon qualifiziert');
+end;
+
+procedure TCompilerFixesTests.H2443KnowsInlineMembers;
+const
+  cBody = 'procedure Zaehle(A: TCollection);' + cLB + 'begin' + cLB + '  if A.Count > 0 then' + cLB + '  begin' + cLB +
+    '  end;' + cLB + 'end;';
+var
+  mTitles: string;
+begin
+  Assert.AreEqual(StringReplace(Routine(cBody), 'System.SysUtils;', 'System.SysUtils, System.Classes;', []),
+    Fixed(Routine(cBody), TFixMessage.Create('H2443', 7, -1, 'Inline function ''TCollection.Count'' not expanded'),
+    mTitles));
+  Assert.AreEqual('uses System.Classes ergänzen (H2443) *|', mTitles);
+  Assert.AreEqual(StringReplace(Routine(cBody), 'System.SysUtils;', 'System.SysUtils, System.UITypes;', []),
+    Fixed(Routine(cBody), TFixMessage.Create('H2443', 7, -1, 'Inline function ''TFont.Style'' not expanded'), mTitles));
+  Assert.AreEqual('', Fixed1(Routine(cBody), TFixMessage.Create('H2443', 7, -1, 'Inline function ''TUnbekannt.Foo''')),
+    'unbekanntes Mitglied: keine Korrektur');
+end;
+
+procedure TCompilerFixesTests.W1010OffersOverrideAndReintroduce;
+const
+  cType = 'unit A;' + cLB + 'interface' + cLB + 'type' + cLB + '  TKind = class(TBase)' + cLB + '  public' + cLB;
+  cEnd = '  end;' + cLB + 'implementation' + cLB + 'end.';
+  cMessage = 'Method ''Zeichne'' hides virtual method of base type ''TBase''';
+var
+  mTitles: string;
+  mText: string;
+begin
+  mText := cType + '    procedure Zeichne(AIndex: Integer);' + cLB + cEnd;
+  Assert.AreEqual(cType + '    procedure Zeichne(AIndex: Integer); override;' + cLB + cEnd,
+    Fixed(mText, TFixMessage.Create('W1010', 5, -1, cMessage), mTitles));
+  Assert.AreEqual('override ergänzen (W1010) *|reintroduce ergänzen (W1010)|', mTitles, 'zwei Korrekturen: eine Wahl');
+  mText := cType + '    procedure Zeichne(AIndex: Integer); virtual;' + cLB + cEnd;
+  Assert.AreEqual(cType + '    procedure Zeichne(AIndex: Integer); override;' + cLB + cEnd,
+    Fixed(mText, TFixMessage.Create('W1010', 5, -1, cMessage), mTitles), 'virtual wird zu override');
+  Assert.AreEqual('', Fixed1(cType + '    procedure Zeichne(AIndex: Integer); override;' + cLB + cEnd,
+    TFixMessage.Create('W1010', 5, -1, cMessage)), 'schon override');
+  Assert.AreEqual('', Fixed1(cType + '    function Zeichne: string; reintroduce; virtual;' + cLB + cEnd,
+    TFixMessage.Create('W1010', 5, -1, cMessage)), 'schon reintroduce');
+end;
 
 procedure TCompilerFixesTests.MatchesGoldenFile;
 const

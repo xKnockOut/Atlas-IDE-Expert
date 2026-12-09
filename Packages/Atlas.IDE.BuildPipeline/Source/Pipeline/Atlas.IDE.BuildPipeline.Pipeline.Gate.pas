@@ -28,6 +28,10 @@
 // - Stufe je Branch (#2634): Die Shell ermittelt die Stufe für den Branch der Arbeitskopie (build.gateByBranch,
 //   Atlas.Plugin.Build.GateBranches) und reicht sie in den Einstellungen mit (Level); Prüfung und Release-Wächter
 //   nutzen dieselbe. Der Bericht nennt den Branch.
+// - Einmal übersteuern (#2639, Atlas.IDE.BuildPipeline.Pipeline.GateOverride): Mit build.gateOverride gibt es das
+//   stille Übergehen nicht mehr. Blockiert die Prüfung einen Build des Benutzers, merkt der Teilnehmer die Frage
+//   vor und stellt sie über OnBlocked, nachdem die IDE den Abbruch gemeldet hat. Eine Erlaubnis (Grants) lässt den
+//   nächsten Build des Projekts mit dem Ausgang Overridden laufen; sie endet mit diesem Build.
 
 interface
 
@@ -39,6 +43,8 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
+  Atlas.IDE.BuildPipeline.Pipeline.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
 
 type
@@ -49,9 +55,14 @@ type
     TimeoutMs: Integer;
     /// <summary>Woher die Stufe kommt: build.gate oder die Zuordnung nach Branch (#2634).</summary>
     Level: TAtlasGateLevel;
+    /// <summary>build.gateOverride (#2639): Ein blockierter Build wird nach dem Abbruch zur Frage, das stille
+    /// Übergehen entfällt.</summary>
+    OverrideOffered: Boolean;
     class function Create(const AGate: string; ATimeoutMs: Integer): TAtlasGateSettings; static;
     /// <summary>Dieselben Einstellungen mit der Stufe ALevel (Branch-Zuordnung); Zeitlimit bleibt.</summary>
     function WithLevel(const ALevel: TAtlasGateLevel): TAtlasGateSettings;
+    /// <summary>Dieselben Einstellungen mit build.gateOverride = AOffered.</summary>
+    function WithOverride(AOffered: Boolean): TAtlasGateSettings;
   end;
 
   /// <summary>Units eines Projekts zum Zeitpunkt des Compiles; AOutputTime = Änderungszeit der Ausgabedatei, 0 ohne.
@@ -65,12 +76,17 @@ type
 
   /// <summary>Meldet das Ergebnis im Meldungsfenster; liefert bei Blocked den Grund für den Abbruch.
   /// ACheckedUnits = Zahl der geprüften Units, ANotifyTimeout = Zeitlimit zum ersten Mal in dieser Sitzung,
-  /// ALevel = geltende Stufe und ihre Herkunft (Branch).</summary>
+  /// ALevel = geltende Stufe und ihre Herkunft (Branch), AAsking = Atlas fragt nach dem Abbruch (#2639), die Meldung
+  /// nennt dann nicht das Übergehen binnen 10 s.</summary>
   TAtlasGateReportFunc = reference to function(const AProject: TAtlasCompileProject;
     const AFindings: TAtlasGateFindings; ACheckedUnits: Integer; AOutcome: TAtlasGateOutcome;
-    ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel): string;
+    ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel; AAsking: Boolean): string;
   /// <summary>Einstellungen für AProject: Die Stufe hängt vom Branch seiner Arbeitskopie ab (#2634).</summary>
   TAtlasGateSettingsFunc = reference to function(const AProject: TAtlasCompileProject): TAtlasGateSettings;
+  /// <summary>Schritt der Prüfung für die Schrittübersicht (#2302): AInfo = Ergebnis des Laufs, ARan = False, wenn
+  /// ein Teilnehmer davor abgebrochen hat (dann nur Name und Stufe).</summary>
+  TAtlasGateStepFunc = reference to function(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGateLevel;
+    ARan: Boolean): TAtlasBuildStep;
 
   TAtlasBuildGateCheck = class
   public const
@@ -117,19 +133,34 @@ type
     FCheck: TAtlasGateCheckFunc;
     FReport: TAtlasGateReportFunc;
     FClock: TAtlasClockFunc;
+    FStep: TAtlasGateStepFunc;
+    /// <summary>Ergebnis des letzten Laufs und ob er Atlas' Prüfung betraf (#2302).</summary>
+    FInfo: TAtlasGateRunInfo;
+    FInfoApplies: Boolean;
+    FInfoLevel: TAtlasGateLevel;
     // Stände des letzten erfolgreichen Compiles: Projekt (groß) -> (Datei (groß) -> Stand).
     FRemembered: TObjectDictionary<string, TDictionary<string, string>>;
     FPending: TList<TPending>;
     FBlockedKey: string;
     FBlockedAt: Int64;
     FTimeoutNotified: Boolean;
+    /// <summary>Einmal übersteuern (#2639): Erlaubnisse (nicht im Besitz), Empfänger und vorgemerkte Frage.</summary>
+    FGrants: TAtlasGateOverrideGrants;
+    FOnBlocked: TAtlasGateOverrideAskProc;
+    FTicket: TAtlasGateOverrideTicket;
     function Now_: Int64;
     function PendingIndex(const AFileName: string): Integer;
     function RememberedOf(const AProject: string): TDictionary<string, string>;
     procedure RememberPending(const AFileName: string; const AUnits: TAtlasGateUnits);
     function RunChecks(const ASettings: TAtlasGateSettings; const AChanged: TArray<string>;
       const AUnits: TAtlasGateUnits): TGateRun;
-    function Decide(const AProject: string; const ASettings: TAtlasGateSettings; var ARun: TGateRun): Boolean;
+    function BlockOutcome(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
+      const AKey: string): TAtlasGateOutcome;
+    function Decide(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
+      var ARun: TGateRun): Boolean;
+    procedure NoteRun(const ARun: TGateRun);
+    procedure PutQuestion(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
+      const ARun: TGateRun);
   public
     /// <summary>AClock nil = Uhr des Systems (ms).</summary>
     constructor Create(const ASettings: TAtlasGateSettingsFunc; const AUnits: TAtlasGateUnitsFunc;
@@ -139,6 +170,17 @@ type
     procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); override;
     procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64);
       override;
+    function StepReport(const AProject: TAtlasCompileProject; ARan: Boolean; out AStep: TAtlasBuildStep): Boolean;
+      override;
+    /// <summary>Wer den Schritt der Schrittübersicht baut (Texte, Hosting); ohne ihn meldet die Prüfung keinen.
+    /// </summary>
+    property OnStep: TAtlasGateStepFunc read FStep write FStep;
+    /// <summary>Erlaubnisse zum einmaligen Übersteuern (#2639); gehören dem Aufrufer. Ohne sie gibt es keine.
+    /// </summary>
+    property Grants: TAtlasGateOverrideGrants read FGrants write FGrants;
+    /// <summary>Wer die Frage „Build blockiert“ stellt, sobald die IDE den Abbruch gemeldet hat (#2639); ohne ihn
+    /// bleibt es beim Abbruch.</summary>
+    property OnBlocked: TAtlasGateOverrideAskProc read FOnBlocked write FOnBlocked;
   end;
 
 implementation
@@ -160,6 +202,12 @@ begin
   Result := Self;
   Result.Gate := ALevel.Gate;
   Result.Level := ALevel;
+end;
+
+function TAtlasGateSettings.WithOverride(AOffered: Boolean): TAtlasGateSettings;
+begin
+  Result := Self;
+  Result.OverrideOffered := AOffered;
 end;
 
 { TAtlasBuildGateCheck }
@@ -252,11 +300,15 @@ var
   mChanged: TArray<string>;
   mRun: TGateRun;
   mReason: string;
+  mReported: Boolean;
 begin
   AReason := '';
   Result := False;
+  FInfo := Default(TAtlasGateRunInfo);
   mSettings := FSettings(AProject);
-  if not TAtlasBuildGateCheck.Applies(mSettings, AProject) or not FUnits(AProject, mUnits, mOutputTime) then
+  FInfoLevel := mSettings.Level;
+  FInfoApplies := TAtlasBuildGateCheck.Applies(mSettings, AProject);
+  if not FInfoApplies or not FUnits(AProject, mUnits, mOutputTime) then
   begin
     Exit;
   end;
@@ -267,15 +319,66 @@ begin
     Exit;
   end;
   mRun := RunChecks(mSettings, mChanged, mUnits);
-  if not Decide(AProject.FileName, mSettings, mRun) then
+  mReported := Decide(AProject, mSettings, mRun);
+  NoteRun(mRun);
+  if not mReported then
   begin
     Exit;
   end;
-  mReason := FReport(AProject, mRun.Findings, mRun.Checked, mRun.Outcome, mRun.NotifyTimeout, mSettings.Level);
+  mReason := FReport(AProject, mRun.Findings, mRun.Checked, mRun.Outcome, mRun.NotifyTimeout, mSettings.Level,
+    TAtlasGateOverride.Offered(mSettings.OverrideOffered, AProject));
   if mRun.Outcome = TAtlasGateOutcome.Blocked then
   begin
+    PutQuestion(AProject, mSettings, mRun);
     AReason := mReason;
     Result := True;
+  end;
+end;
+
+/// <summary>Die Frage „Build blockiert“ vormerken, wenn Atlas sie stellen soll (#2639).</summary>
+procedure TAtlasBuildGateParticipant.PutQuestion(const AProject: TAtlasCompileProject;
+  const ASettings: TAtlasGateSettings; const ARun: TGateRun);
+begin
+  if TAtlasGateOverride.Offered(ASettings.OverrideOffered, AProject) then
+  begin
+    FTicket.Put(TAtlasGateOverride.Ask(TAtlasGateOverrideSource.Gate, AProject, Length(ARun.Findings),
+      TAtlasGateOverride.KindsOfGate(ARun.Findings)));
+  end;
+end;
+
+procedure TAtlasBuildGateParticipant.NoteRun(const ARun: TGateRun);
+begin
+  FInfo.Ran := True;
+  FInfo.Outcome := ARun.Outcome;
+  FInfo.Findings := ARun.Findings;
+  FInfo.CheckedUnits := ARun.Checked;
+end;
+
+function TAtlasBuildGateParticipant.StepReport(const AProject: TAtlasCompileProject; ARan: Boolean;
+  out AStep: TAtlasBuildStep): Boolean;
+var
+  mSettings: TAtlasGateSettings;
+begin
+  AStep := Default(TAtlasBuildStep);
+  Result := False;
+  if not Assigned(FStep) then
+  begin
+    Exit;
+  end;
+  if ARan then
+  begin
+    Result := FInfoApplies;
+    if Result then
+    begin
+      AStep := FStep(FInfo, FInfoLevel, True);
+    end;
+    Exit;
+  end;
+  mSettings := FSettings(AProject);
+  Result := TAtlasBuildGateCheck.Applies(mSettings, AProject);
+  if Result then
+  begin
+    AStep := FStep(Default(TAtlasGateRunInfo), mSettings.Level, False);
   end;
 end;
 
@@ -283,12 +386,19 @@ procedure TAtlasBuildGateParticipant.CompileCancelled(const AProject: TAtlasComp
 var
   mIndex: Integer;
 begin
-  // Abgebrochen (von uns oder einem anderen Teilnehmer): der vorgemerkte Stand gilt nicht.
+  // Abgebrochen (von uns oder einem anderen Teilnehmer): der vorgemerkte Stand gilt nicht, eine Erlaubnis auch
+  // nicht mehr.
   mIndex := PendingIndex(AProject.FileName);
   if mIndex >= 0 then
   begin
     FPending.Delete(mIndex);
   end;
+  if FGrants <> nil then
+  begin
+    FGrants.Revoke(AProject.FileName);
+  end;
+  // Erst jetzt fragen: Die IDE hat den Abbruch hinter sich, im Compile-Ereignis darf kein Dialog stehen.
+  FTicket.Deliver(AProject, FOnBlocked);
 end;
 
 procedure TAtlasBuildGateParticipant.ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;
@@ -299,6 +409,11 @@ var
   mStamps: TDictionary<string, string>;
   mItem: TAtlasGateUnit;
 begin
+  // Der Build ist zu Ende: Eine Erlaubnis zum einmaligen Übersteuern galt nur für ihn.
+  if FGrants <> nil then
+  begin
+    FGrants.Revoke(AProject.FileName);
+  end;
   mIndex := PendingIndex(AProject.FileName);
   if mIndex < 0 then
   begin
@@ -422,11 +537,32 @@ begin
   end;
 end;
 
+/// <summary>Ausgang bei block: Eine Erlaubnis lässt den Build durch (#2639); sonst bricht er ab. Ohne
+/// build.gateOverride lässt derselbe Befund kurz nach dem Abbruch den zweiten Versuch durch (bewusst übergangen).
+/// </summary>
+function TAtlasBuildGateParticipant.BlockOutcome(const AProject: TAtlasCompileProject;
+  const ASettings: TAtlasGateSettings; const AKey: string): TAtlasGateOutcome;
+begin
+  if (FGrants <> nil) and FGrants.Active(AProject.FileName) then
+  begin
+    Exit(TAtlasGateOutcome.Overridden);
+  end;
+  if not ASettings.OverrideOffered then
+  begin
+    if (AKey = FBlockedKey) and (Now_ - FBlockedAt <= TAtlasBuildGateCheck.cOverrideMs) then
+    begin
+      FBlockedKey := '';
+      Exit(TAtlasGateOutcome.Overridden);
+    end;
+    FBlockedKey := AKey;
+    FBlockedAt := Now_;
+  end;
+  Result := TAtlasGateOutcome.Blocked;
+end;
+
 /// <summary>Ausgang in ARun festlegen; False, wenn nichts zu melden ist.</summary>
-function TAtlasBuildGateParticipant.Decide(const AProject: string; const ASettings: TAtlasGateSettings;
+function TAtlasBuildGateParticipant.Decide(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
   var ARun: TGateRun): Boolean;
-var
-  mCurrentKey: string;
 begin
   Result := True;
   if ARun.TimedOut then
@@ -447,18 +583,8 @@ begin
   end
   else
   begin
-    mCurrentKey := TAtlasBuildGateCheck.Key(AProject, ARun.Stamps, ARun.Findings);
-    if (mCurrentKey = FBlockedKey) and (Now_ - FBlockedAt <= TAtlasBuildGateCheck.cOverrideMs) then
-    begin
-      ARun.Outcome := TAtlasGateOutcome.Overridden;
-      FBlockedKey := '';
-    end
-    else
-    begin
-      ARun.Outcome := TAtlasGateOutcome.Blocked;
-      FBlockedKey := mCurrentKey;
-      FBlockedAt := Now_;
-    end;
+    ARun.Outcome := BlockOutcome(AProject, ASettings,
+      TAtlasBuildGateCheck.Key(AProject.FileName, ARun.Stamps, ARun.Findings));
   end;
 end;
 

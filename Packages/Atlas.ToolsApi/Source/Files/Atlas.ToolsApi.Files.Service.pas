@@ -23,6 +23,9 @@ type
     class function DiskEncoding(const AFileName: string): TAtlasTextFileContent; static;
     /// <summary>Puffer der IDE zu einer Datei, auch wenn sie nicht vorn liegt; nil, wenn sie nicht offen ist.</summary>
     class function BufferOf(const AFileName: string): IOTAEditBuffer; static;
+    /// <summary>Speichert die offene Datei AFileName samt ihren Änderungen aus dem Puffer; False, wenn sie nicht
+    /// offen ist oder sich nicht speichern lässt.</summary>
+    class function SaveFile(const AFileName: string): Boolean; static;
     /// <summary>Datei des aktiven Projekts der IDE; '' ohne Projekt.</summary>
     class function ActiveProjectFile: string; static;
     /// <summary>file-URI der Datei des aktiven Projekts in AUri; False (AUri leer) ohne Projekt oder ohne Datei.
@@ -154,12 +157,27 @@ begin
   Result := nil;
 end;
 
+class function TAtlasIdeFiles.SaveFile(const AFileName: string): Boolean;
+var
+  mBuffer: IOTAEditBuffer;
+begin
+  mBuffer := BufferOf(AFileName);
+  Result := (mBuffer <> nil) and (mBuffer.Module <> nil) and mBuffer.Module.Save(False, True);
+end;
+
 class function TAtlasIdeFiles.ActiveProjectFile: string;
 var
+  mServices: IOTAModuleServices;
   mProject: IOTAProject;
 begin
   Result := '';
-  mProject := GetActiveProject;
+  // Über den Dienst statt GetActiveProject von ToolsAPI: ohne IDE (BorlandIDEServices = nil, Tests #3536) gibt es
+  // dann kein Projekt, statt eine Zugriffsverletzung zu werfen.
+  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  begin
+    Exit;
+  end;
+  mProject := mServices.GetActiveProject;
   if mProject <> nil then
   begin
     Result := mProject.FileName;

@@ -1,0 +1,130 @@
+﻿unit Atlas.Tests.McpWorkspace;
+
+// Testhilfe: Arbeitsbereich der MCP-Werkzeuge ohne Projekt (IMcpWorkspace) mit den Einstellungen, die der Test
+// vorgibt, und einem leeren Index. Für die Tests der Host-Adapter in Adapters.Mcp.*.
+
+interface
+
+uses
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Query.Contract,
+  Mcp.Contract.Workspace;
+
+type
+  /// <summary>Arbeitsbereich ohne Projekt: nur Einstellungen und ein leerer Index.</summary>
+  TFakeMcpWorkspace = class(TInterfacedObject, IMcpWorkspace)
+  private
+    FSettings: TServerSettings;
+    FIndex: ISymbolIndex;
+  public
+    constructor Create(const ASettings: TServerSettings);
+    function Settings: TServerSettings;
+    function SettingsOf(const AFileName: string): TServerSettings;
+    function SettingsFile: string;
+    function GlobalSettingsFile: string;
+    function Namespaces: TArray<string>;
+    function ProjectFiles: TArray<string>;
+    function AllFiles: TArray<string>;
+    function Ready(out AReason: string): Boolean;
+    function Client: string;
+    function Session: string;
+    function Index: ISymbolIndex;
+    function EnsureUnit(const AUnitName: string): Boolean;
+    function UnitLoader: TEnsureUnitFunc;
+    function CheckSource(const AFileName: string): TPascalSource;
+    function Queries: ICodeQueries;
+  end;
+
+implementation
+
+uses
+  Atlas.Common.Index.SymbolIndex;
+
+{ TFakeMcpWorkspace }
+
+constructor TFakeMcpWorkspace.Create(const ASettings: TServerSettings);
+begin
+  inherited Create;
+  FSettings := ASettings;
+  FIndex := TSymbolIndex.Create;
+end;
+
+function TFakeMcpWorkspace.Settings: TServerSettings;
+begin
+  Result := FSettings;
+end;
+
+function TFakeMcpWorkspace.SettingsOf(const AFileName: string): TServerSettings;
+begin
+  Result := FSettings;
+end;
+
+function TFakeMcpWorkspace.SettingsFile: string;
+begin
+  Result := '';
+end;
+
+function TFakeMcpWorkspace.GlobalSettingsFile: string;
+begin
+  Result := '';
+end;
+
+function TFakeMcpWorkspace.Namespaces: TArray<string>;
+begin
+  Result := nil;
+end;
+
+function TFakeMcpWorkspace.ProjectFiles: TArray<string>;
+begin
+  Result := nil;
+end;
+
+function TFakeMcpWorkspace.AllFiles: TArray<string>;
+begin
+  Result := nil;
+end;
+
+function TFakeMcpWorkspace.Ready(out AReason: string): Boolean;
+begin
+  AReason := '';
+  Result := True;
+end;
+
+function TFakeMcpWorkspace.Client: string;
+begin
+  Result := '';
+end;
+
+function TFakeMcpWorkspace.Session: string;
+begin
+  Result := '';
+end;
+
+function TFakeMcpWorkspace.Index: ISymbolIndex;
+begin
+  Result := FIndex;
+end;
+
+function TFakeMcpWorkspace.EnsureUnit(const AUnitName: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TFakeMcpWorkspace.UnitLoader: TEnsureUnitFunc;
+begin
+  Result := nil;
+end;
+
+function TFakeMcpWorkspace.CheckSource(const AFileName: string): TPascalSource;
+begin
+  Result := Default(TPascalSource);
+end;
+
+function TFakeMcpWorkspace.Queries: ICodeQueries;
+begin
+  Result := nil;
+end;
+
+end.

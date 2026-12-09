@@ -64,6 +64,8 @@ type
     function SearchServices: TShellSearchServices;
     /// <summary>navigation.meaningSynonyms der Einstellungen zu AUri (#2294).</summary>
     function MeaningSynonyms(AUri: string): TArray<string>;
+    /// <summary>deployment.required der Einstellungen zu AProjectFile (#2659) als JSON-Objekt-Text.</summary>
+    function RequiredFiles(const AProjectFile: string): string;
     function BaselineServices: TShellBaselineServices;
     function AffectedTestsServices: TShellAffectedTestsServices;
   public
@@ -90,7 +92,8 @@ uses
   Atlas.Common.Pascal.Preprocessor,
   Editing.TestUnits.Protocol,
   Shell.Composition.Platform,
-  Shell.Composition.CoveredBy;
+  Shell.Composition.CoveredBy,
+  Shell.Composition.ChangedLines;
 
 { TShellAnalysisArea }
 
@@ -103,6 +106,7 @@ begin
   FAnalysis.Attach(FServices.Dispatcher);
   TShellAffectedTestsRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   TShellCoveredByRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
+  TShellChangedLinesRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   // Webseiten des Doku-Browsers (#2430) erst auf Anfrage; sie enden mit dieser Teilwurzel.
   FDocServer := TShellDocServer.Create(AffectedTestsServices, TShellPlatformAdapters.HttpListeners(),
     FServices.Logger);
@@ -198,6 +202,12 @@ begin
   Result.Index := FServices.Index;
   Result.ReadText := ReadText;
   Result.MeaningSynonyms := MeaningSynonyms;
+  Result.RequiredFiles := RequiredFiles;
+end;
+
+function TShellAnalysisArea.RequiredFiles(const AProjectFile: string): string;
+begin
+  Result := FCore.Settings.SettingsFor(AProjectFile).DeploymentRequired;
 end;
 
 function TShellAnalysisArea.MeaningSynonyms(AUri: string): TArray<string>;

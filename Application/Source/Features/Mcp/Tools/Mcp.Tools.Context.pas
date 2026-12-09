@@ -22,6 +22,7 @@ uses
   Mcp.Contract.Process,
   Mcp.Contract.Vcs,
   Mcp.Contract.AffectedTests,
+  Mcp.Contract.Sbom,
   Mcp.Contract.BoundaryCases,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Architecture.Report,
@@ -63,6 +64,8 @@ type
     /// <summary>Betroffene Tests (get_affected_tests); nil, wenn die Adapter ohne Arbeitsbereich entstanden sind.
     /// </summary>
     AffectedTests: IMcpAffectedTests;
+    /// <summary>Stückliste (get_sbom, #3613); nil, wenn die Adapter ohne Arbeitsbereich entstanden sind.</summary>
+    Sbom: IMcpSbom;
     /// <summary>Git-Verzeichnis des Ordners ('' ohne Git).</summary>
     GitDir: TFunc<string, string>;
     /// <summary>Sichere Korrekturen zu Compilermeldungen (explain_compiler_message).</summary>

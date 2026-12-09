@@ -33,9 +33,12 @@ uses
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.Messages,
+  Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
+  Atlas.IDE.Build.Shell.TaskSaves,
   Atlas.IDE.Build.Shell.TaskSetup,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Texts;
@@ -57,6 +60,16 @@ end;
 function ProjectChangesVisible: Boolean;
 begin
   Result := TAtlasBuildShellProjectChanges.Started;
+end;
+
+function MessagesVisible: Boolean;
+begin
+  Result := TAtlasBuildShellMessages.Started;
+end;
+
+function ErrorInsightVisible: Boolean;
+begin
+  Result := TAtlasBuildShellErrorInsight.Started;
 end;
 
 function StartProfilesVisible: Boolean;
@@ -127,6 +140,8 @@ end;
 
 procedure CancelTasks(ATasks: TAtlasTaskRunner);
 begin
+  // Auch das nach dem Speichern Vorgemerkte (#2299) startet dann nicht.
+  TAtlasBuildShellTaskSaves.Discard;
   ATasks.CancelAll;
 end;
 
@@ -169,6 +184,12 @@ begin
     // Änderungen der Projektdatei in Klartext (#561): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.ProjectChanges', TAtlasBuildTextId.ProjectChangesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectChanges.Show), ProjectChangesVisible),
+    // Compilermeldungen gruppieren und vergleichen (#518): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.CompilerMessages', TAtlasBuildTextId.MessagesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellMessages.Show), MessagesVisible),
+    // Error Insight mit dem Compiler vergleichen (#567): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.ErrorInsightCheck', TAtlasBuildTextId.ErrorInsightCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellErrorInsight.Show), ErrorInsightVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -220,7 +241,8 @@ var
 begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558), auch als Fenster unter Ansicht › Atlas.
   Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
-    MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges')];
+    MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.CompilerMessages'),
+    MenuEntry('Atlas.ErrorInsightCheck')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
@@ -265,6 +287,8 @@ begin
   end;
   // build.compilerSwitches, build.showSwitchesInStatusBar (#558).
   TAtlasIdeCompilerSwitches.ApplySettings;
+  // build.errorInsightCheck (#567).
+  TAtlasBuildShellErrorInsight.ApplySettings;
   // startProfiles.enabled aus: Zeitgeber und Feld weg (die Feature-Tabelle startet sie wieder);
   // startProfiles.statusField oder .atlas geändert: Feld neu melden (#575).
   if not TAtlasSettings.Current.StartProfiles then
@@ -313,7 +337,7 @@ begin
     AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.WelcomeQuickReasonOff);
     Exit(False);
   end;
-  Result := TAtlasBuildShellTasks.Current.RunInProject(AProject, AName, AReason);
+  Result := TAtlasBuildShellTasks.Current.RunInProject(AProject, AName, '', AReason);
 end;
 
 function TaskSetupOffered(AProject: string): Boolean;
@@ -335,6 +359,12 @@ begin
     end);
   AReason := mReason;
   Result := mOpened;
+end;
+
+/// <summary>Gespeicherte Datei an die Projektaufgaben (#2299, runOn "save").</summary>
+procedure FileSaved(AFileName: string);
+begin
+  TAtlasBuildShellTaskSaves.FileSaved(AFileName);
 end;
 
 function Info: TAtlasModuleInfo;
@@ -369,6 +399,7 @@ begin
   Result.RunTask := RunTask;
   Result.TaskSetupOffered := TaskSetupOffered;
   Result.SetupTasks := SetupTasks;
+  Result.FileSaved := FileSaved;
 end;
 
 end.

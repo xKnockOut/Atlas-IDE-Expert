@@ -54,6 +54,9 @@ type
     /// <summary>#900: Abschnitt "tasks" (Projektaufgaben des Plugins) wird geprüft, nicht gemeldet.</summary>
     [Test]
     procedure ChecksTasks;
+    /// <summary>#2299: "runOn" und "files" einer Aufgabe werden geprüft; Beispiel aus dem Issue ohne Meldung.</summary>
+    [Test]
+    procedure ChecksTaskRunOnSave;
     /// <summary>#2167: Abschnitt "testLists" (Testlisten des Plugins) wird geprüft, nicht gemeldet.</summary>
     [Test]
     procedure ChecksTestLists;
@@ -88,12 +91,20 @@ type
     /// </summary>
     [Test]
     procedure IgnoresRemovedIdeBackend;
+    /// <summary>#2659: deployment.required (Plattform → Dateien) geht als Text ans Plugin; Fehler werden gemeldet.
+    /// </summary>
+    [Test]
+    procedure ReadsDeploymentRequired;
     [Test]
     procedure ReadsVcsProvider;
     /// <summary>build.gateByBranch (#2634): Objekt Branch-Muster → off, warn oder block; als Text an das Plugin.
     /// </summary>
     [Test]
     procedure ReadsBuildGateByBranch;
+    /// <summary>build.sourceInfo (#2628): Objekt mit enabled, file, versionKey, incrementBuild; als Text an das
+    /// Plugin.</summary>
+    [Test]
+    procedure ReadsBuildSourceInfo;
     /// <summary>#1285: vcs.git.path, vcs.svn.path und vcs.timeoutSeconds (1 bis 300).</summary>
     [Test]
     procedure ReadsVcsToolPathsAndTimeout;
@@ -451,6 +462,22 @@ begin
     mIssues);
   Assert.IsTrue(mSettings.Tasks.Contains('"B"'), 'Datei vor Editor');
 end;
+procedure TConfigurationFeatureTests.ChecksTaskRunOnSave;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  Parse('{"tasks": [{"name": "Check-PackageDependencies", "command": "pwsh",' +
+    ' "args": ["Tools/Check-PackageDependencies.ps1"], "group": "check", "matcher": "pwsh", "runOn": "save",' +
+    ' "files": ["Packages/**/*.dpk", "Packages/**/*.pas", "!**/Tests/**"]}, {"name": "Von Hand", "command": "x",' +
+    ' "runOn": "manual"}]}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)), 'Beispiel ohne Meldung');
+  Parse('{"tasks": [{"name": "A", "command": "x", "runOn": "watch"}]}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'runOn unbekannt');
+  Parse('{"tasks": [{"name": "A", "command": "x", "runOn": "save", "files": "**/*.pas"}]}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'files keine Liste');
+  Parse('{"tasks": [{"name": "A", "command": "x", "runOn": "save", "files": ["**/*.pas", 3]}]}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'Maske kein Text');
+end;
 procedure TConfigurationFeatureTests.ChecksTestLists;
 var
   mIssues: TArray<TConfigurationIssue>;
@@ -495,6 +522,14 @@ begin
   Assert.AreEqual(Ord(TCompilerBackendSetting.Dcc), Ord(mSettings.Compiler.Backend));
   mSettings := Parse('{"compiler": {"backend": "msbuild"}}', mIssues);
   Assert.AreEqual(Ord(TCompilerBackendSetting.Auto), Ord(mSettings.Compiler.Backend), 'ungültig = Vorgabe');
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  // Fallen des Projekts (#2618): Vorgabe leer, Pfad wird ohne Leerraum am Rand übernommen, kein Text ist ein Fehler.
+  Assert.AreEqual('', Parse('{}', mIssues).Compiler.TrapCatalog);
+  mSettings := Parse('{"compiler": {"trapCatalog": " Docs\\Fallen.json "}}', mIssues);
+  Assert.AreEqual('Docs\Fallen.json', mSettings.Compiler.TrapCatalog);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  mSettings := Parse('{"compiler": {"trapCatalog": 3}}', mIssues);
+  Assert.AreEqual('', mSettings.Compiler.TrapCatalog);
   Assert.AreEqual(1, Integer(Length(mIssues)));
   // Schnellbefehle (#293)
   mSettings := Parse('{}', mIssues);
@@ -1059,6 +1094,16 @@ begin
   Assert.AreEqual(1, Integer(Length(mIssues)));
   mSettings := TConfigurationParser.ParseLayered('{"memoryBudgetMb": 100}', '{"memoryBudgetMb": 200}', mIssues);
   Assert.AreEqual(200, mSettings.MemoryBudgetMb);
+  // Prüfthreads (#2952): Vorgabe 1, 0 = automatisch, höchstens 64
+  Assert.AreEqual(1, Parse('{}', mIssues).CheckThreads, 'Vorgabe ein Thread wie bisher');
+  Assert.AreEqual(0, Parse('{"checkThreads": 0}', mIssues).CheckThreads, '0 = automatisch');
+  Assert.AreEqual(8, Parse('{"checkThreads": 8}', mIssues).CheckThreads);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual(1, Parse('{"checkThreads": 65}', mIssues).CheckThreads, 'Über 64 gilt die Vorgabe');
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.AreEqual(1, Parse('{"checkThreads": -1}', mIssues).CheckThreads);
+  Assert.AreEqual(4, TConfigurationParser.ParseLayered('{"checkThreads": 2}', '{"checkThreads": 4}',
+    mIssues).CheckThreads, 'Die obere Schicht gewinnt');
   // Zeitlimit für Anfragen (#283)
   Assert.AreEqual(10000, Parse('{}', mIssues).RequestTimeoutMs);
   Assert.AreEqual(30000, Parse('{"requestTimeoutMs": 30000}', mIssues).RequestTimeoutMs);
@@ -1440,6 +1485,28 @@ begin
   Assert.AreEqual(Ord(TCompilerBackendSetting.Auto), Ord(mSettings.Compiler.Backend));
   mIssues := nil;
 end;
+procedure TConfigurationFeatureTests.ReadsDeploymentRequired;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{}', mIssues);
+  Assert.AreEqual('', mSettings.DeploymentRequired, 'Vorgabe: keine Pflichtdateien');
+  mSettings := Parse('{"deployment": {"required": {"Win64": ["sqlite3.dll"], "*": ["license.dat"]}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsTrue(mSettings.DeploymentRequired.Contains('"Win64"'), mSettings.DeploymentRequired);
+  Assert.IsTrue(mSettings.DeploymentRequired.Contains('license.dat'), mSettings.DeploymentRequired);
+  Parse('{"deployment": {"required": {"Win64": "sqlite3.dll"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'Dateien müssen eine Liste sein');
+  Parse('{"deployment": {"required": ["sqlite3.dll"]}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'required muss ein Objekt sein');
+  Parse('{"deployment": {"other": 1}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'unbekannter Schlüssel');
+  mSettings := TConfigurationParser.ParseLayered('{"deployment": {"required": {"*": ["editor.dat"]}}}',
+    '{"deployment": {"required": {"*": ["datei.dat"]}}}', mIssues);
+  Assert.IsTrue(mSettings.DeploymentRequired.Contains('datei.dat'), 'Datei vor Editor');
+  Assert.IsFalse(mSettings.DeploymentRequired.Contains('editor.dat'), 'Datei vor Editor');
+end;
 procedure TConfigurationFeatureTests.ReadsVcsProvider;
 var
   mSettings: TServerSettings;
@@ -1462,6 +1529,27 @@ begin
   mSettings := TConfigurationParser.ParseLayered('', '{"vcs": {"provider": "git"}}', mIssues);
   Assert.AreEqual('git', mSettings.VcsProvider);
 end;
+procedure TConfigurationFeatureTests.ReadsBuildSourceInfo;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{}', mIssues);
+  Assert.AreEqual('', mSettings.BuildSourceInfo, 'Vorgabe: nichts');
+  mSettings := Parse('{"build": {"sourceInfo": {"enabled": true, "file": "Info.inc", "versionKey": "Comments",' +
+    ' "incrementBuild": false}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsTrue(mSettings.BuildSourceInfo.Contains('"versionKey": "Comments"'), 'Text für das Plugin');
+  Parse('{"build": {"sourceInfo": {"enabled": "ja"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'enabled muss true oder false sein');
+  Parse('{"build": {"sourceInfo": {"file": true}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'file muss ein Text sein');
+  Parse('{"build": {"sourceInfo": {"datei": "x"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'unbekannter Schlüssel');
+  Parse('{"build": {"sourceInfo": true}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'muss ein Objekt sein');
+end;
+
 procedure TConfigurationFeatureTests.ReadsBuildGateByBranch;
 var
   mSettings: TServerSettings;

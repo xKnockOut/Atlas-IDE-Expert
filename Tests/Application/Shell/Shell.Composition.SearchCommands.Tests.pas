@@ -24,6 +24,10 @@ type
     /// <summary>findValue liest eine Datei über den Dienst der Komposition.</summary>
     [Test]
     procedure ValueReadsThroughServices;
+    /// <summary>loadedLibraries liest die Quelltexte und die Pflichtdateien über die Dienste der Komposition (#2659).
+    /// </summary>
+    [Test]
+    procedure LibrariesReadThroughServices;
   end;
 
 implementation
@@ -35,7 +39,9 @@ uses
   Lsp.Commands,
   Lsp.ValueSearch,
   Lsp.MeaningSearch,
-  Lsp.OutputSearch;
+  Lsp.OutputSearch,
+  Lsp.ConstantValue,
+  Lsp.LoadedLibraries;
 
 { TShellSearchCommandsTests }
 
@@ -81,6 +87,10 @@ begin
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspMeaningSearch.cCommand));
     Assert.IsTrue(Pos('"' + TLspOutputSearch.cCommand + '"', mText) > 0, mText);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspOutputSearch.cCommand));
+    Assert.IsTrue(Pos('"' + TLspConstantValue.cCommand + '"', mText) > 0, mText);
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspConstantValue.cCommand));
+    Assert.IsTrue(Pos('"' + TLspLoadedLibraries.cCommand + '"', mText) > 0, mText);
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspLoadedLibraries.cCommand));
   finally
     mCommands.Free;
     mSearch.Free;
@@ -107,6 +117,44 @@ begin
     try
       Assert.AreEqual(1, FReads);
       Assert.IsTrue(mResult.ToJSON.Contains('"line":2'), mResult.ToJSON);
+    finally
+      mResult.Free;
+    end;
+  finally
+    mArguments.Free;
+    mCommands.Free;
+    mSearch.Free;
+  end;
+end;
+
+procedure TShellSearchCommandsTests.LibrariesReadThroughServices;
+var
+  mSearch: TShellSearchCommands;
+  mCommands: TLspCommands;
+  mArguments: TJSONArray;
+  mResult: TJSONValue;
+  mServices: TShellSearchServices;
+begin
+  mSearch := nil;
+  mCommands := nil;
+  mArguments := nil;
+  try
+    mServices := NewServices;
+    mServices.RequiredFiles :=
+      function(const AProjectFile: string): string
+      begin
+        Result := '{"*": ["license.dat"]}';
+      end;
+    mSearch := TShellSearchCommands.Create(mServices);
+    mCommands := TLspCommands.Create;
+    mArguments := TJSONArray.Create;
+    mSearch.RegisterCommands(mCommands);
+    mArguments.AddElement(TJSONObject.ParseJSONValue('{"platform": "Win64", "project": "/tmp/k.dproj", ' +
+      '"files": ["/tmp/u.pas"]}'));
+    mResult := mCommands.Execute(TLspLoadedLibraries.cCommand, mArguments);
+    try
+      Assert.AreEqual(1, FReads);
+      Assert.IsTrue(mResult.ToJSON.Contains('"required":["license.dat"]'), mResult.ToJSON);
     finally
       mResult.Free;
     end;

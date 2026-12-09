@@ -19,6 +19,8 @@ uses
   Lsp.SyntaxDiagnostics,
   Rules.CheckContext,
   Lsp.CodeActions,
+  Lsp.Commands,
+  Lsp.UnitSummary,
   Editing.DocumentLinks.Protocol,
   Lsp.Colors,
   Atlas.Common.Semantics.Contract;
@@ -72,6 +74,7 @@ type
   private
     FServices: TShellCodeActionServices;
     FCodeActions: TLspCodeActions;
+    FUnitSummary: TLspUnitSummary;
     FDocumentLinks: TDocumentLinksProtocol;
     FColors: TLspColors;
     function ClassEnvironmentOf(const AUri: string): TEditingClassEnvironment;
@@ -85,6 +88,8 @@ type
     constructor Create(const AServices: TShellCodeActionServices);
     destructor Destroy; override;
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    /// <summary>Befehl atlas.server.unitSummary (#2571); liest nur, läuft nebenläufig.</summary>
+    procedure RegisterCommands(ACommands: TLspCommands);
     /// <summary>Index und Einstellungen für die uses-Aktionen und die Diagnosen zu ungenutzten uses (#621).
     /// </summary>
     function UsesContextOf(const AUri: string; out AContext: TUsesContext): Boolean;
@@ -95,9 +100,11 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.JSON,
   Atlas.Common.Dfm.FormModel,
   Atlas.Common.Documents.Uris,
   Atlas.Common.CodeActions.Contract,
+  Lsp.Contract,
   Rules.Contract.Api,
   Rules.Providers.DocumentActions,
   Adapters.Lsp.RuleActions,
@@ -156,11 +163,14 @@ end;
 constructor TShellCodeActions.Create(const AServices: TShellCodeActionServices);
 var
   mRules: IRuleCodeActions;
+  mActions: ILspRuleActions;
 begin
   inherited Create;
   FServices := AServices;
   mRules := TRuleCodeActionsProvider.Create(FServices.RuleContextFor);
-  FCodeActions := TLspCodeActions.Create(FServices.Documents, TLspRuleActionsAdapter.Wrap(mRules));
+  mActions := TLspRuleActionsAdapter.Wrap(mRules);
+  FCodeActions := TLspCodeActions.Create(FServices.Documents, mActions);
+  FUnitSummary := TLspUnitSummary.Create(FServices.Documents, mActions);
   FCodeActions.FormActions := FormActionsFunc();
   // try/finally rückt wie das Formatieren ein (#42, #43).
   FCodeActions.FormatStyleFor := FServices.FormatStyleFor;
@@ -174,6 +184,7 @@ end;
 
 destructor TShellCodeActions.Destroy;
 begin
+  FreeAndNil(FUnitSummary);
   FreeAndNil(FCodeActions);
   FreeAndNil(FDocumentLinks);
   FreeAndNil(FColors);
@@ -324,6 +335,16 @@ begin
   FCodeActions.Attach(ADispatcher);
   FDocumentLinks.Attach(ADispatcher);
   FColors.Attach(ADispatcher);
+end;
+
+procedure TShellCodeActions.RegisterCommands(ACommands: TLspCommands);
+begin
+  // Liest nur die abgelegten Treffer; wartet so nicht hinter einem Neuladen, während die Leiste auf die Zahlen wartet.
+  ACommands.RegisterConcurrent(TLspUnitSummary.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := FUnitSummary.Execute(AArguments);
+    end);
 end;
 
 function TShellCodeActions.UsesContextOf(const AUri: string; out AContext: TUsesContext): Boolean;

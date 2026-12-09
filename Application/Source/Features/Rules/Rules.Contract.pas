@@ -197,6 +197,10 @@ type
     /// <summary>Inaktive Zweige der bedingten Kompilierung in Text (#1352), z. B. für unused-uses; setzt
     /// TFileChecker.CheckText. nil = keine bekannt.</summary>
     InactiveRanges: TArray<TTextRange>;
+    /// <summary>Symbole, Dateiname und Include-Resolver, mit denen der Baum gelesen ist (#564), für Regeln, die die
+    /// Datei unter anderen Symbolen noch einmal lesen; setzt TFileChecker.CheckText. Ohne Angabe gelten die
+    /// Vordefinitionen.</summary>
+    Source: TPascalSource;
     /// <summary>Warnungen der .dproj (aktive Konfiguration und Plattform) als "Bezeichner=Wert", z. B.
     /// "SYMBOL_PLATFORM=false", "UNSAFE_CODE=true", "WARNINGS=false" (#1378); leer ohne Projekt. Regeln lesen sie
     /// über TRuleWarnSwitches.</summary>
@@ -211,6 +215,9 @@ type
     /// <summary>Gedächtnis der Regeln über Prüfläufe hinweg (TCheckServices.Memory); nil = jede Prüfung rechnet
     /// neu.</summary>
     Memory: ICheckMemory;
+    /// <summary>Unvollständige Bibliotheken des Projekts (TCheckServices.Libraries, #3614); nil = unbekannt, die Regel
+    /// sbom-component-incomplete schweigt.</summary>
+    Libraries: ICheckLibraries;
     /// <summary>Dateiname für die Namensauflösung (TNameResolver): FileName, sonst RelativePath, sonst
     /// UnitName mit ".pas".</summary>
     function ResolverFileName: string;
@@ -247,6 +254,9 @@ type
     /// Schweregrad wie dort. Regeln melden darüber Rules.Related.TRuleRelatedPlaces.Add.</summary>
     procedure AddWithRelated(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
       const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
+    /// <summary>Wie AddWithRelated, dazu der Weg zum Befund (#2574, TRuleFinding.Path).</summary>
+    procedure AddWithPath(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
+      const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>; const APath: TArray<TRuleStep>);
   end;
 
   IRule = interface
@@ -391,6 +401,7 @@ begin
   IdeTypes := AServices.IdeTypes;
   Refactorings := AServices.Refactorings;
   Memory := AServices.Memory;
+  Libraries := AServices.Libraries;
 end;
 
 { TRuleDescriptor }

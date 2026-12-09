@@ -8,9 +8,12 @@
 //                            wie : / . , enthält)
 //                            Eigene Routinen gleichen Namens (Unit nach System.SysUtils in uses) bleiben still,
 //                            ebenso unaufgelöste Namen, wenn eine unbekannte Unit sie verdecken kann
-//   unchecked-conversion     StrToInt, StrToFloat, StrToDate … direkt auf Edit.Text, Cells[…] oder Lines[…]
-//                            ohne umgebendes try/except (#932); Korrektur: TryStrToInt … mit raise im
-//                            Fehlerzweig, wenn das Ziel eine Variable des passenden Typs ist
+//   unchecked-conversion     StrToInt, StrToFloat, StrToDate … direkt auf Edit.Text, Cells[…] oder Lines[…],
+//                            Werten aus INI-Datei und Registry (ReadString), Values[…], ParamStr, der Umgebung
+//                            und JSON/TField.AsString ohne umgebendes try/except (#932, #3400; die Quellen in
+//                            ConversionSources); Korrektur: TryStrToInt … mit raise im Fehlerzweig, wenn das
+//                            Ziel eine Variable des passenden Typs ist, bzw. ReadInteger mit der Vorgabe aus
+//                            StrToInt(Ini.ReadString(S, K, '8080'))
 //   unchecked-enum-cast      TStatus(Zahl) mit einem Aufzählungstyp aus Datei oder Index, wenn die Zahl aus einer
 //                            Quelle der Option "sources" stammt (FieldByName, ReadInteger, AsInteger, StrToInt):
 //                            direkt im Argument oder über eine Variable, die zwischen Zuweisung und Umwandlung
@@ -53,7 +56,9 @@ type
   public const
     cDefaultFunctions: array[0..5] of string = ('StrToInt', 'StrToInt64', 'StrToFloat', 'StrToDate', 'StrToDateTime',
       'StrToCurr');
-    cDefaultSources: array[0..2] of string = ('Text', 'Cells', 'Lines');
+    cDefaultSources: array[0..13] of string = ('Text', 'Cells', 'Lines', 'Values', 'ValueFromIndex', 'ParamStr',
+      'GetEnvironmentVariable', 'TIniFile.ReadString', 'TMemIniFile.ReadString', 'TCustomIniFile.ReadString',
+      'TRegistryIniFile.ReadString', 'TRegistry.ReadString', 'TJSONValue.Value', 'TField.AsString');
   public
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
@@ -97,6 +102,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.DeclaredTypes,
   Atlas.Common.Pascal.FormatStrings,
+  Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.LibraryUnits,
   Atlas.Common.Pascal.Lexer,
@@ -110,6 +116,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Text.Lines,
   Rules.Builtin.RtlTypePatterns.Tokens,
+  Rules.Builtin.RtlTypePatterns.ConversionSources,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
@@ -125,7 +132,7 @@ type
     NotBoolean, CurrencyString, CurrencyFormat, NegCurrFormat, ThousandSeparator, DecimalSeparator, CurrencyDecimals,
     DateSeparator, ShortDateFormat, LongDateFormat, TimeSeparator, TimeAMString, TimePMString, ShortTimeFormat,
     LongTimeFormat, ShortMonthNames, LongMonthNames, ShortDayNames, LongDayNames, ListSeparator,
-    TwoDigitYearCenturyWindow, RewriteTry);
+    TwoDigitYearCenturyWindow, RewriteTry, ReadIntegerFix, FixedNumberLocale);
 
 const
   cTexts: array[TRtlTypePatternsConversionsText] of TAtlasText = (
@@ -135,7 +142,7 @@ const
      En: '%s without TFormatSettings depends on the locale (decimal separator, date format); pass a fixed ' +
       'TFormatSettings for files and logs'),
     (De: 'FormatSettings übergeben'; En: 'Pass FormatSettings'),
-    (De: 'Umwandlung einer Benutzereingabe ohne Prüfung'; En: 'Conversion of user input without check'),
+    (De: 'Umwandlung einer Eingabe von außen ohne Prüfung'; En: 'Conversion of input from outside without check'),
     (De: 'Eingabe aus %s ohne Prüfung umgewandelt; eine Fehleingabe löst EConvertError aus.';
      En: 'Input from %s converted without check; an invalid input raises EConvertError.'),
     (De: 'Zahl ungeprüft in Aufzählung umgewandelt'; En: 'Number converted to enumeration without check'),
@@ -180,7 +187,12 @@ const
     (De: 'die Tagesnamen'; En: 'the day names'),
     (De: 'das Listentrennzeichen'; En: 'the list separator'),
     (De: 'das Jahrhundertfenster zweistelliger Jahreszahlen'; En: 'the century window of two-digit years'),
-    (De: 'In Try%s mit Fehlerzweig umschreiben'; En: 'Rewrite as Try%s with error branch'));
+    (De: 'In Try%s mit Fehlerzweig umschreiben'; En: 'Rewrite as Try%s with error branch'),
+    (De: 'Durch ReadInteger mit Vorgabe ersetzen'; En: 'Replace with ReadInteger with default'),
+    (De: '%s hängt vom Gebietsschema ab: Wo das Komma der Dezimaltrenner ist, löst der feste Text EConvertError aus; ' +
+      'eine feste TFormatSettings übergeben';
+     En: '%s depends on the locale: where the comma is the decimal separator, the fixed text raises EConvertError; ' +
+      'pass a fixed TFormatSettings'));
 
 {$SCOPEDENUMS OFF}
 
@@ -436,6 +448,27 @@ begin
     (mOwnRank < UsesRank(mUnit, ['System.SysUtils', 'SysUtils']));
 end;
 
+/// <summary>Meldung zu einer Umwandlung ohne TFormatSettings bei AIndex: bei StrToFloat und StrToCurr mit einem
+/// festen Text, der "." oder "," enthält, der Hinweis auf den Dezimaltrenner (#3400), sonst der allgemeine.</summary>
+function LocaleMessage(const ATokens: TTokens; AIndex, AClose: Integer): string;
+var
+  mFirst: Integer;
+  mText: string;
+begin
+  Result := cTexts[TRtlTypePatternsConversionsText.Locale].Fmt([ATokens[AIndex].Text]);
+  mFirst := NextCode(ATokens, NextCode(ATokens, AIndex + 1) + 1);
+  if not MatchText(ATokens[AIndex].Text, ['StrToFloat', 'StrToCurr']) or (mFirst > High(ATokens)) or
+    (ATokens[mFirst].Kind <> TPascalTokenKind.StringLiteral) or (NextCode(ATokens, mFirst + 1) <> AClose) then
+  begin
+    Exit;
+  end;
+  mText := ATokens[mFirst].Text;
+  if (Pos('.', mText) > 0) or (Pos(',', mText) > 0) then
+  begin
+    Result := cTexts[TRtlTypePatternsConversionsText.FixedNumberLocale].Fmt([ATokens[AIndex].Text + '(' + mText + ')']);
+  end;
+end;
+
 procedure TFormatWithoutSettingsRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
   mTokens: TTokens;
@@ -455,8 +488,7 @@ begin
     if IsLocaleCall(mTokens, mIndex, mClose) and (IsQualified(mTokens, mIndex) or
       not CallsOwnRoutine(AContext, mCache, mTokens[mIndex])) then
     begin
-      AReport.Add(RangeOf(mTokens, mIndex, mClose), cTexts[TRtlTypePatternsConversionsText.Locale].Fmt(
-        [mTokens[mIndex].Text]), TRuleConfidence.Medium,
+      AReport.Add(RangeOf(mTokens, mIndex, mClose), LocaleMessage(mTokens, mIndex, mClose), TRuleConfidence.Medium,
           [TRuleFix.Create(cTexts[TRtlTypePatternsConversionsText.PassFormatSettings].Text,
         [TTextEdit.Create(TTextRange.Create(mTokens[mClose].StartPos, mTokens[mClose].StartPos),
         ', FormatSettings')])]);
@@ -485,8 +517,6 @@ const
     (Name: 'StrToTime'; Types: ',tdatetime,'; Problem: TRtlTypePatternsConversionsText.NotTime),
     (Name: 'StrToBool'; Types: ',boolean,'; Problem: TRtlTypePatternsConversionsText.NotBoolean),
     (Name: 'StrToUInt'; Types: ',cardinal,longword,'; Problem: TRtlTypePatternsConversionsText.NotNumber));
-  // Hüllen, durch die die Eingabe unverändert geprüft wird: StrToInt(Trim(Edit.Text)).
-  cTransparentCalls: array[0..3] of string = ('Trim', 'TrimLeft', 'TrimRight', 'Copy');
 
 { TUncheckedConversionRule }
 
@@ -496,53 +526,16 @@ begin
     cTexts[TRtlTypePatternsConversionsText.UncheckedTitle].Text);
 end;
 
-/// <summary>Hülle wie Trim(…), durch die die Eingabe unverändert geprüft wird?</summary>
-function IsTransparentCall(ANode: TSyntaxNode): Boolean;
-begin
-  Result := (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount > 1) and MatchText(ANode.Name, cTransparentCalls);
-end;
-
-/// <summary>Eingabe aus einer der Quellen ASources: Edit.Text, Grid.Cells[C, R], Memo.Lines[I]?</summary>
-function IsInputNode(ANode: TSyntaxNode; const ASources: TArray<string>): Boolean;
-begin
-  case ANode.Kind of
-    TSyntaxKind.MemberAccess:
-      Result := MatchText(ANode.Name, ASources);
-    TSyntaxKind.IndexAccess:
-      Result := (ANode.ChildCount > 0) and (ANode[0].Kind = TSyntaxKind.MemberAccess) and
-        MatchText(ANode.Name, ASources);
-  else
-    Result := False;
-  end;
-end;
-
 procedure TUncheckedConversionRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mFunctions, mSources: TArray<string>;
+  mFunctions: TArray<string>;
+  mFinder: TConversionSources;
   mTypes: TDeclaredTypes;
   mLineBreak: string;
 
   function Text(ANode: TSyntaxNode): string;
   begin
     Result := Trim(Copy(AContext.Text, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset));
-  end;
-
-  // Edit.Text, Grid.Cells[C, R], Memo.Lines[I], auch in Trim(…); nil, wenn das Argument keine Eingabe ist.
-  function InputSource(ANode: TSyntaxNode): TSyntaxNode;
-  var
-    mNode: TSyntaxNode;
-  begin
-    // Iterativ (tiefe Bäume sprengen den Stapel nicht): durch Klammern und Hüllen wie Trim(…) hindurch.
-    mNode := TSyntaxNodes.Unparen(ANode);
-    while IsTransparentCall(mNode) do
-    begin
-      mNode := TSyntaxNodes.Unparen(mNode[1]);
-    end;
-    Result := nil;
-    if IsInputNode(mNode, mSources) then
-    begin
-      Result := mNode;
-    end;
   end;
 
   // Im try-Teil eines try/except: die Fehleingabe wird abgefangen.
@@ -611,6 +604,29 @@ var
       mTarget.Name + ' ' + cTexts[mConversion.Problem].Text + ''')')])];
   end;
 
+  // StrToInt(Ini.ReadString(S, K, '8080')) wird zu Ini.ReadInteger(S, K, 8080): ReadInteger liefert bei einem
+  // leeren oder ungültigen Wert die Vorgabe, die als Zahl dastehen muss.
+  function ReadIntegerFix(ACall, ASource: TSyntaxNode): TArray<TRuleFix>;
+  var
+    mDefault, mCallee: string;
+    mValue: Integer;
+  begin
+    Result := nil;
+    if not SameText(ACall.Name, 'StrToInt') or (ASource.Kind <> TSyntaxKind.Call) or
+      not SameText(ASource.Name, 'ReadString') or (ASource.ChildCount <> 4) or
+      (ASource[0].Kind <> TSyntaxKind.MemberAccess) or (TSyntaxNodes.Unparen(ACall[1]) <> ASource) or
+      not TStringLiterals.PlainText(Text(ASource[3]), mDefault) or (mDefault <> Trim(mDefault)) or
+      not TryStrToInt(mDefault, mValue) then
+    begin
+      Exit;
+    end;
+    mCallee := Text(ASource[0]);
+    mCallee := Copy(mCallee, 1, Length(mCallee) - Length('ReadString')) + 'ReadInteger';
+    Result := [TRuleFix.Create(cTexts[TRtlTypePatternsConversionsText.ReadIntegerFix].Text,
+      [TTextEdit.Create(TTextRange.Create(ACall.StartPos, ACall.EndPos), mCallee + '(' + Text(ASource[1]) + ', ' +
+      Text(ASource[2]) + ', ' + IntToStr(mValue) + ')')], True)];
+  end;
+
   procedure Visit(ANode: TSyntaxNode);
   var
     mPending: TStack<TSyntaxNode>;
@@ -627,12 +643,12 @@ var
         mNode := mPending.Pop;
         if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount = 2) and MatchText(mNode.Name, mFunctions) then
         begin
-          mSource := InputSource(mNode[1]);
+          mSource := mFinder.SourceOf(mNode[1]);
           if (mSource <> nil) and not Caught(mNode) then
           begin
             AReport.Add(TTextRange.Create(mNode.StartPos, mNode.EndPos),
               cTexts[TRtlTypePatternsConversionsText.Unchecked].Fmt([Text(mSource)]), TRuleConfidence.Medium,
-              Fixes(mNode, mNode[1]));
+              ReadIntegerFix(mNode, mSource) + Fixes(mNode, mNode[1]));
           end;
         end;
         for mIndex := mNode.ChildCount - 1 downto 0 do
@@ -664,13 +680,17 @@ begin
   begin
     mDefaults := mDefaults + [mName];
   end;
-  mSources := TRuleOptions.Strings(AContext.Options, 'sources', mDefaults);
-  mLineBreak := TTextLines.LineBreakOf(AContext.Text);
-  mTypes := TDeclaredTypes.Create(AContext.Tree, AContext.Text);
+  mFinder := TConversionSources.Create(AContext, AReport, TRuleOptions.Strings(AContext.Options, 'sources', mDefaults));
   try
-    Visit(AContext.Tree.Root);
+    mLineBreak := TTextLines.LineBreakOf(AContext.Text);
+    mTypes := TDeclaredTypes.Create(AContext.Tree, AContext.Text);
+    try
+      Visit(AContext.Tree.Root);
+    finally
+      mTypes.Free;
+    end;
   finally
-    mTypes.Free;
+    mFinder.Free;
   end;
 end;
 

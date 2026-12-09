@@ -1,0 +1,144 @@
+﻿unit Atlas.Text.Glob;
+
+// Glob-Vergleich für Pfade, gemeinsam für Server und Plugin (#2299): "*" steht für beliebig viele Zeichen innerhalb
+// eines Ordners, "**" für beliebig viele Ordner (auch keinen), "?" für ein Zeichen. Pfade und Muster gelten ohne
+// Groß-/Kleinschreibung, "\" und "/" sind gleich, ein führendes "/" oder "./" entfällt. Ein Muster auf "/" und ein
+// Muster ohne Platzhalter schließen alles darunter ein ("Packages/" und "Packages" passen auf
+// "Packages/A/B.pas"). Der Server nimmt es für exclude und die Optionen der Regeln
+// (Atlas.Common.Configuration.Contract.MatchesGlob), das Plugin für die Masken der Projektaufgaben
+// (Atlas.IDE.Build.Tasks.Masks).
+
+interface
+
+type
+  TTextGlob = class
+  private
+    class function CharMatches(APatternChar: Char; const APath: string; AIndex: Integer): Boolean; static;
+    class function MatchAnyFolders(const APattern: string; APatternIndex: Integer; const APath: string;
+      APathIndex: Integer): Boolean; static;
+    class function MatchAnyChars(const APattern: string; APatternIndex: Integer; const APath: string;
+      APathIndex: Integer): Boolean; static;
+    class function MatchAt(const APattern: string; APatternIndex: Integer; const APath: string;
+      APathIndex: Integer): Boolean; static;
+  public
+    /// <summary>Pfad für den Vergleich: klein, "/" statt "\", ohne führendes "/" und "./".</summary>
+    class function Normalize(const APath: string): string; static;
+    /// <summary>Passt APath auf APattern?</summary>
+    class function Matches(const APattern, APath: string): Boolean; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils;
+
+{ TTextGlob }
+
+class function TTextGlob.Normalize(const APath: string): string;
+begin
+  Result := LowerCase(StringReplace(APath, '\', '/', [rfReplaceAll]));
+  while (Result <> '') and (Result[1] = '/') do
+  begin
+    Delete(Result, 1, 1);
+  end;
+  if Copy(Result, 1, 2) = './' then
+  begin
+    Delete(Result, 1, 2);
+  end;
+end;
+
+/// <summary>Passt das Zeichen des Musters ('?' oder ein festes Zeichen) auf APath[AIndex]?</summary>
+class function TTextGlob.CharMatches(APatternChar: Char; const APath: string; AIndex: Integer): Boolean;
+begin
+  Result := AIndex <= Length(APath);
+  if Result then
+  begin
+    if APatternChar = '?' then
+    begin
+      Result := APath[AIndex] <> '/';
+    end
+    else
+    begin
+      Result := APatternChar = APath[AIndex];
+    end;
+  end;
+end;
+
+/// <summary>Rest des Musters hinter "**": passt auf beliebig viele Ordner, mit "**/" auch auf keinen.</summary>
+class function TTextGlob.MatchAnyFolders(const APattern: string; APatternIndex: Integer; const APath: string;
+  APathIndex: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  if (APatternIndex <= Length(APattern)) and (APattern[APatternIndex] = '/')
+    and MatchAt(APattern, APatternIndex + 1, APath, APathIndex) then
+  begin
+    Exit(True);
+  end;
+  for mIndex := APathIndex to Length(APath) + 1 do
+  begin
+    if MatchAt(APattern, APatternIndex, APath, mIndex) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Rest des Musters hinter "*": passt auf beliebig viele Zeichen innerhalb eines Ordners.</summary>
+class function TTextGlob.MatchAnyChars(const APattern: string; APatternIndex: Integer; const APath: string;
+  APathIndex: Integer): Boolean;
+var
+  mIndex: Integer;
+  mStop: Boolean;
+begin
+  mIndex := APathIndex;
+  repeat
+    if MatchAt(APattern, APatternIndex, APath, mIndex) then
+    begin
+      Exit(True);
+    end;
+    mStop := (mIndex > Length(APath)) or (APath[mIndex] = '/');
+    Inc(mIndex);
+  until mStop;
+  Result := False;
+end;
+
+class function TTextGlob.MatchAt(const APattern: string; APatternIndex: Integer; const APath: string;
+  APathIndex: Integer): Boolean;
+begin
+  if APatternIndex > Length(APattern) then
+  begin
+    Result := APathIndex > Length(APath);
+  end
+  else if APattern[APatternIndex] <> '*' then
+  begin
+    Result := CharMatches(APattern[APatternIndex], APath, APathIndex)
+      and MatchAt(APattern, APatternIndex + 1, APath, APathIndex + 1);
+  end
+  else if (APatternIndex < Length(APattern)) and (APattern[APatternIndex + 1] = '*') then
+  begin
+    Result := MatchAnyFolders(APattern, APatternIndex + 2, APath, APathIndex);
+  end
+  else
+  begin
+    Result := MatchAnyChars(APattern, APatternIndex + 1, APath, APathIndex);
+  end;
+end;
+
+class function TTextGlob.Matches(const APattern, APath: string): Boolean;
+var
+  mPattern, mPath: string;
+begin
+  mPattern := Normalize(APattern);
+  mPath := Normalize(APath);
+  // Ein Ordnername ohne Platzhalter schließt alles darunter aus.
+  if (mPattern <> '') and (mPattern[Length(mPattern)] = '/') then
+  begin
+    mPattern := mPattern + '**';
+  end;
+  Result := MatchAt(mPattern, 1, mPath, 1) or
+    ((Pos('*', mPattern) = 0) and (Pos('?', mPattern) = 0) and MatchAt(mPattern + '/**', 1, mPath, 1));
+end;
+
+end.

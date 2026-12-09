@@ -36,6 +36,10 @@ type
     const AReadText: TProjectReadText; const AComplete: TProjectGroupComplete;
     AUsesGraph: TUsesGraphService): IProjectGroupFiles;
 
+  /// <summary>Dienst für die unvollständigen Bibliotheken eines Projekts (#3614) zu den Einstellungen eines
+  /// Arbeitsbereichs.</summary>
+  TCoreLibrariesFactory = reference to function(const ASettings: TServerSettings): ICheckLibraries;
+
   /// <summary>Wie ein Arbeitsbereich Fehler in seiner atlas.json an den Client meldet (bei LSP
   /// publishDiagnostics über ATransport).</summary>
   TCoreConfigurationPublisherFactory = reference to function(const ATransport: IJsonRpcTransport):
@@ -55,6 +59,9 @@ type
     GroupFiles: TCoreGroupFilesFactory;
     /// <summary>Meldung der Fehler in atlas.json; nil = ungemeldet.</summary>
     ConfigurationPublisher: TCoreConfigurationPublisherFactory;
+    /// <summary>Unvollständige Bibliotheken für sbom-component-incomplete (#3614); nil = unbekannt, die Regel
+    /// schweigt.</summary>
+    Libraries: TCoreLibrariesFactory;
     /// <summary>Installierte Versionen; leer ohne Erzeuger.</summary>
     function Versions: TArray<string>;
     /// <summary>Installation zu AVersion; nil ohne Version oder Erzeuger. Löst EProjectError aus wie der
