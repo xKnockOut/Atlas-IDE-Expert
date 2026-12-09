@@ -428,6 +428,8 @@ type
     property FixBulk: Boolean read FRules.FixBulk write FRules.FixBulk;
     property ProblemsReportFalseAlarm: Boolean read FRules.ProblemsReportFalseAlarm
       write FRules.ProblemsReportFalseAlarm;
+    property RuleChecksSuppressionPatterns: Boolean read FRules.RuleChecksSuppressionPatterns
+      write FRules.RuleChecksSuppressionPatterns;
     property HoverProblemActions: Boolean read FEditorInsight.HoverProblemActions
       write FEditorInsight.HoverProblemActions;
     property HoverExplainMessages: Boolean read FEditorInsight.HoverExplainMessages

@@ -38,6 +38,8 @@ type
     Reason: string;
     /// <summary>Atlas-Version; '' = keine Zeile.</summary>
     Version: string;
+    /// <summary>Gemeldet wird ein Muster in Unterdrückungen (#2614), kein einzelner Fall.</summary>
+    Pattern: Boolean;
   end;
 
   /// <summary>Die Texte zum Fall (Zeile im Dialog, Issue-Text, Dateiname, Adresse der Issue-Seite); der Melder gibt sie
@@ -78,6 +80,11 @@ type
     NamesReplaced: Boolean;
     /// <summary>nil = „Namen ersetzen“ lässt sich nicht umschalten.</summary>
     Rebuild: TAtlasFalseAlarmRebuild;
+    /// <summary>Gemeldet wird ein Muster in Unterdrückungen (#2614): kein Fall und keine Namen zu ersetzen, nur der
+    /// Grund.</summary>
+    Pattern: Boolean;
+    /// <summary>Vorbelegung von „Warum ist das ein Fehlalarm?“.</summary>
+    Reason: string;
   end;
 
   /// <summary>Was der Dialog mit dem Rechner tut; die Shell des Moduls setzt es, Tests setzen eigene.</summary>

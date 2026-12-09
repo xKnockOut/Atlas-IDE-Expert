@@ -11,11 +11,17 @@
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.SettingsSections;
+  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Rules.Patterns.Adapters.Runner;
 
 type
   TAtlasIdeRulesSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)
+  private
+    FPatterns: TAtlasPatternServices;
   public
+    /// <summary>APatterns: „Muster erkennen …“ (#2614); Dienste ohne Haken sperren den Knopf.</summary>
+    constructor Create(const APatterns: TAtlasPatternServices);
+    destructor Destroy; override;
     function CreateSection: IAtlasSettingsSection;
   end;
 
@@ -67,10 +73,23 @@ end;
 
 { TAtlasIdeRulesSettings }
 
+constructor TAtlasIdeRulesSettings.Create(const APatterns: TAtlasPatternServices);
+begin
+  inherited Create;
+  FPatterns := APatterns;
+end;
+
+destructor TAtlasIdeRulesSettings.Destroy;
+begin
+  FPatterns := Default(TAtlasPatternServices);
+  inherited Destroy;
+end;
+
 function TAtlasIdeRulesSettings.CreateSection: IAtlasSettingsSection;
 var
   mSection: TAtlasRulesChecksSection;
   mHooks: TAtlasRulesChecksHooks;
+  mPatterns: TAtlasPatternServices;
 begin
   mSection := TAtlasRulesChecksSection.Create;
   Result := mSection;
@@ -81,6 +100,20 @@ begin
   mHooks.BaselineUpdate := BaselineUpdate;
   mHooks.BaselineDelete := BaselineDelete;
   mHooks.Suppressions := Suppressions;
+  // Der Knopf gilt nur mit eingeschalteter Funktion (ruleChecks.suppressionPatterns).
+  mPatterns := FPatterns;
+  if TAtlasIdePatterns.CanRun(mPatterns) then
+  begin
+    mHooks.Patterns :=
+      procedure
+      begin
+        TAtlasGuard.Run(TAtlasFeature.Settings,
+          procedure
+          begin
+            TAtlasIdePatterns.Run(mPatterns);
+          end);
+      end;
+  end;
   mSection.Hooks := mHooks;
 end;
 

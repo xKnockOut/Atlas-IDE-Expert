@@ -5377,6 +5377,18 @@
       "x-control": "Schalter „Fehlalarm melden“",
       "x-issue": "#2604"
     },
+    "RuleChecksSuppressionPatterns": {
+      "type": "boolean",
+      "default": true,
+      "description": "„Muster erkennen …“ auf der Seite Prüfregeln: Der Server fasst die Stellen, an denen eine Regel mit lsp-ignore unterdrückt oder in die Baseline gelegt wurde, nach gemeinsamen Merkmalen zusammen (Rumpf des Handlers, Aufruf und Stelle des Arguments, Zahl, Begründung, Ordner) und schlägt je Gruppe eine Option, eine Pfadausnahme, eine neue Option oder „Muster als Fehlalarm melden“ vor. Geändert oder gesendet wird erst nach einem Klick im Dialog. Aus = kein Knopf.",
+      "x-key": "ruleChecks.suppressionPatterns",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-node": "rules.window",
+      "x-control": "Schalter „Muster in Unterdrückungen erkennen“",
+      "x-issue": "#2614"
+    },
     "ProblemsMessageList": {
       "type": "boolean",
       "default": false,

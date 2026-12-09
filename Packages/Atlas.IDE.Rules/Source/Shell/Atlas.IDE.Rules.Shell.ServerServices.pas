@@ -1,8 +1,9 @@
 ﻿unit Atlas.IDE.Rules.Shell.ServerServices;
 
 // Dienste von Base mit Befehlen an den Server für die Features des Moduls Prüfregeln (#3093): Marke „Wer gibt das
-// frei?“ (#1877), Sammelkorrektur (#1352) und „Fehlalarm melden …“ (#2604). Befehle sind an den Scope des Moduls
-// gebunden: Antworten kommen im Hauptthread und nur, solange das Modul angemeldet ist (Regel 3).
+// frei?“ (#1877), Sammelkorrektur (#1352), „Fehlalarm melden …“ (#2604) und „Muster erkennen …“ (#2614). Befehle sind
+// an den Scope des Moduls gebunden: Antworten kommen im Hauptthread und nur, solange das Modul angemeldet ist
+// (Regel 3).
 
 interface
 
@@ -10,7 +11,8 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Rules.Ownership.Hosting.Hints,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
-  Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter;
+  Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter,
+  Atlas.IDE.Rules.Patterns.Adapters.Runner;
 
 type
   TAtlasRulesServerServices = class
@@ -21,6 +23,9 @@ type
     class function BulkFix(const AScope: IAtlasModuleScope): TAtlasBulkFixServices; static;
     /// <summary>„Fehlalarm melden …“ (#2604); Befehle über AScope.</summary>
     class function FalseAlarm(const AScope: IAtlasModuleScope): TAtlasFalseAlarmServices; static;
+    /// <summary>„Muster erkennen …“ (#2614): Auswertung über AtlasServer, Dialog mit Übernehmen, Zwischenablage und
+    /// „Muster als Fehlalarm melden“.</summary>
+    class function Patterns: TAtlasPatternServices; static;
   end;
 
 implementation
@@ -51,7 +56,15 @@ uses
   Atlas.IDE.Rules.BulkFix.Providers.Preview,
   Atlas.IDE.Rules.BulkFix.Hosting.Dialog,
   Atlas.IDE.Rules.FalseAlarm.Contract,
-  Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog;
+  Atlas.IDE.Rules.FalseAlarm.Report,
+  Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog,
+  Atlas.IDE.Rules.Baseline.Maintenance,
+  Atlas.IDE.Rules.RuleEditor.Providers.Table,
+  Atlas.IDE.Rules.Patterns.Contract,
+  Atlas.IDE.Rules.Patterns.Report,
+  Atlas.IDE.Rules.Patterns.Adapters.Apply,
+  Atlas.IDE.Rules.Patterns.Hosting.Dialog,
+  Atlas.IDE.Rules.Shell.Services;
 
 procedure HostMessage(AText: string);
 begin
@@ -214,6 +227,51 @@ begin
   TAtlasFalseAlarmDialog.Execute(ASession, mActions);
 end;
 
+{ Muster erkennen }
+
+function PatternsEnabled: Boolean;
+begin
+  Result := TAtlasIdeSettings.Current.RuleChecksSuppressionPatterns;
+end;
+
+function PatternsFetch(out AAnswer: string): string;
+begin
+  Result := TAtlasIdeRulesMaintenance.Patterns(AAnswer);
+end;
+
+/// <summary>„Muster als Fehlalarm melden“: der Dialog aus #2604 ohne Fall, mit den Merkmalen der Gruppe als Grund.
+/// </summary>
+procedure PatternsReportFalseAlarm(AGroup: TAtlasPatternGroup);
+var
+  mSession: TAtlasFalseAlarmSession;
+begin
+  mSession := Default(TAtlasFalseAlarmSession);
+  mSession.Rule := AGroup.Rule;
+  mSession.Version := FalseAlarmVersion;
+  mSession.ReportUrl := FalseAlarmReportUrl;
+  mSession.Text := TAtlasFalseAlarmReportText.Create;
+  mSession.Pattern := True;
+  mSession.Reason := TAtlasPatternReport.ReasonText(AGroup);
+  FalseAlarmShow(mSession);
+end;
+
+/// <summary>Dialog mit Übernehmen (atlas.json des Projekts), Zwischenablage und Melden dieses Rechners.</summary>
+procedure PatternsShow(const ASession: TAtlasPatternSession);
+var
+  mActions: TAtlasPatternActions;
+begin
+  mActions := Default(TAtlasPatternActions);
+  mActions.Apply := TAtlasIdePatternApply.Action(TAtlasRuleTableProvider.Create as IAtlasRuleTable,
+    TAtlasRulesServices.PatternApply);
+  mActions.CopyText := FalseAlarmCopy;
+  // „Muster als Fehlalarm melden“ gibt es nur, wo auch „Fehlalarm melden …“ eingeschaltet ist.
+  if FalseAlarmEnabled then
+  begin
+    mActions.ReportFalseAlarm := PatternsReportFalseAlarm;
+  end;
+  TAtlasPatternDialog.Execute(ASession, mActions);
+end;
+
 { TAtlasRulesServerServices }
 
 class function TAtlasRulesServerServices.Ownership(const AScope: IAtlasModuleScope): TAtlasOwnershipServices;
@@ -245,6 +303,15 @@ begin
   Result.Version := FalseAlarmVersion;
   Result.ReportUrl := FalseAlarmReportUrl;
   Result.Enabled := FalseAlarmEnabled;
+end;
+
+class function TAtlasRulesServerServices.Patterns: TAtlasPatternServices;
+begin
+  Result := Default(TAtlasPatternServices);
+  Result.Fetch := PatternsFetch;
+  Result.Message := HostMessage;
+  Result.Show := PatternsShow;
+  Result.Enabled := PatternsEnabled;
 end;
 
 end.

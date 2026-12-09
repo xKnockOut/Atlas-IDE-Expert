@@ -1321,6 +1321,9 @@ Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
 Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter.Tests
 Atlas.IDE.Rules.FalseAlarm.Report.Tests
+Atlas.IDE.Rules.Patterns.Adapters.Apply.Tests
+Atlas.IDE.Rules.Patterns.Adapters.Runner.Tests
+Atlas.IDE.Rules.Patterns.Report.Tests
 Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
 Atlas.Common.Index.Gaps.Tests

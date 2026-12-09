@@ -13,6 +13,7 @@ uses
   Atlas.IDE.Base.Foundation.Rules,
   Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions,
+  Atlas.IDE.Rules.Patterns.Adapters.Apply,
   Atlas.IDE.Rules.CustomRule.Command;
 
 type
@@ -22,6 +23,8 @@ type
     class function Maintenance: TAtlasBaselineMaintenanceServices; static;
     /// <summary>Regel einstellen, unterdrücken und abschalten am Befund (#1755).</summary>
     class function RuleActions: TAtlasRuleActionServices; static;
+    /// <summary>„Übernehmen“ im Dialog „Muster in Unterdrückungen“ (#2614).</summary>
+    class function PatternApply: TAtlasPatternApplyServices; static;
     /// <summary>Assistent „Eigene Prüfregel“ (#1821).</summary>
     class function CustomRule: TAtlasCustomRuleServices; static;
     /// <summary>Änderungen am Code von Base; nil, solange Base sie nicht anbietet.</summary>
@@ -193,6 +196,14 @@ begin
   Result.ShowRule := ShowRule;
   Result.ProblemFixes := ProblemFixes;
   Result.Message := HostMessage;
+end;
+
+class function TAtlasRulesServices.PatternApply: TAtlasPatternApplyServices;
+begin
+  Result := Default(TAtlasPatternApplyServices);
+  Result.ProjectFile := ProjectFile;
+  Result.ProjectRules := ProjectRules;
+  Result.WriteProject := WriteProject;
 end;
 
 class function TAtlasRulesServices.CustomRule: TAtlasCustomRuleServices;

@@ -5,7 +5,8 @@
 // und Compilermeldungen in die Baseline (#530) (Atlas.IDE.Rules.Shell.BaselineUpdate),
 // Eigenschaftsregeln anwenden (#309, Atlas.IDE.Rules.DfmRules.Hosting.Apply) und
 // die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer) und
-// „Fehlalarm melden …“ (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter).
+// „Fehlalarm melden …“ (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter) und
+// „Muster erkennen …“ auf der Seite Prüfregeln (#2614, Atlas.IDE.Rules.Patterns.Adapters.Runner).
 // Modulklasse und Menüeintrag stehen in Atlas.IDE.Rules.Adapters.Module, die
 // Befehle in Atlas.IDE.Rules.Shell.Commands, die Dienste von Base für die
 // Features in Atlas.IDE.Rules.Shell.Services.
@@ -19,8 +20,8 @@
 // - „Fehlalarm melden …“ (IAtlasFalseAlarmReporter, #2604) an derselben Stelle,
 // - den Dialog der Einstellungsdateien mit Regel-Editor
 //   (IAtlasSettingsDialogProvider, #1755),
-// - die Abschnitte „Prüfregeln“ (mit Wegen zu den Regeln, Baseline und
-//   Unterdrückungen) und „Editor“ im Optionsdialog,
+// - die Abschnitte „Prüfregeln“ (mit Wegen zu den Regeln, Baseline,
+//   Unterdrückungen und „Muster erkennen …“) und „Editor“ im Optionsdialog,
 // - das Aktualisieren der Baseline (IAtlasBaselineSource) für die
 //   Einrichtung der Willkommensseite (#759),
 // - die Fehler der IDE aus Error Insight (IAtlasIdeErrors, #1819,
@@ -124,7 +125,8 @@ end;
 /// ausgeschaltet einstellen lässt.</summary>
 procedure ProvideSettingsSections;
 begin
-  GScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeRulesSettings.Create as IAtlasSettingsSectionProvider);
+  GScope.Provide(IAtlasSettingsSectionProvider,
+    TAtlasIdeRulesSettings.Create(TAtlasRulesServerServices.Patterns) as IAtlasSettingsSectionProvider);
   TAtlasRulesEditorSection.ProvideIn(GScope);
 end;
 
