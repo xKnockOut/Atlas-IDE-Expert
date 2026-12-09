@@ -254,6 +254,10 @@
       "arguments": { "query": "Kunden suchen" },
       "contains": "TKundenSuche"
     },
+    "get_sbom": {
+      "arguments": { "project": "RefApp.dproj", "dryRun": true },
+      "contains": "RefApp"
+    },
     "find_implementations": {
       "arguments": {
         "name": "IFormatierer.Formatieren"

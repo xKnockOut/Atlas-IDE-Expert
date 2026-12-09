@@ -49,6 +49,10 @@ type
     procedure BenchmarkingKeepsDurationsAfterWarmup;
     [Test]
     procedure BenchmarkingCountsFailedRuns;
+    [Test]
+    procedure TracingPlansOneStartPerGroup;
+    [Test]
+    procedure TracingSkipsEmptyGroupsAndCountsSteps;
   end;
 
 implementation
@@ -350,6 +354,33 @@ begin
   Assert.AreEqual(0, TAtlasTestSeries.Benchmarking(Subject, Names(2), -3, 4).Warmup, 'negativ gilt als keiner');
   Assert.AreEqual(4, TAtlasTestSeries.Benchmarking(Subject, Names(2), -3, 4).Total);
   Assert.AreEqual(0, TAtlasTestSeries.Benchmarking(Subject, nil, 1, 7).Total, 'ohne Namen kein Lauf');
+end;
+
+procedure TAtlasTestSeriesTests.TracingPlansOneStartPerGroup;
+var
+  mSeries: TAtlasTestSeries;
+begin
+  mSeries := TAtlasTestSeries.Tracing(Subject, TArray<TArray<string>>.Create(TArray<string>.Create('Demo.TA'),
+    TArray<string>.Create('Demo.TB', 'Demo.TBase')));
+  Assert.IsTrue(mSeries.Kind = TAtlasTestSeriesKind.Traces);
+  Assert.AreEqual(2, mSeries.Total, 'ein Start je Gruppe');
+  Assert.AreEqual('Demo.TA', Joined(mSeries.NextNames), 'in der Reihenfolge der Gruppen');
+  Assert.AreEqual('Demo.TA,Demo.TB,Demo.TBase', Joined(mSeries.Names), 'Namen aller Gruppen');
+  Assert.AreEqual(0, mSeries.Warmup, 'kein Aufwärmen');
+end;
+
+procedure TAtlasTestSeriesTests.TracingSkipsEmptyGroupsAndCountsSteps;
+var
+  mSeries: TAtlasTestSeries;
+begin
+  mSeries := TAtlasTestSeries.Tracing(Subject, TArray<TArray<string>>.Create(nil, TArray<string>.Create('Demo.TA'),
+    nil));
+  Assert.AreEqual(1, mSeries.Total, 'leere Gruppen fallen weg');
+  mSeries.Add(RunOf(TArray<TTestCaseResult>.Create(CaseOf('Demo.TA.One', TTestOutcome.Passed, ''))));
+  Assert.IsTrue(mSeries.Finished);
+  Assert.AreEqual(1, mSeries.PassedSteps);
+  Assert.AreEqual(0, Integer(Length(mSeries.NextNames)), 'danach kein Start mehr');
+  Assert.AreEqual(0, TAtlasTestSeries.Tracing(Subject, nil).Total, 'ohne Gruppen kein Lauf');
 end;
 
 procedure TAtlasTestSeriesTests.BenchmarkingKeepsDurationsAfterWarmup;

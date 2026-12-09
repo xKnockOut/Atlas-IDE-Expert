@@ -16,6 +16,7 @@ implementation
 
 uses
   Rules.Builtin.Flow,
+  Rules.Builtin.Flow.NilResults,
   Rules.Builtin.Capture,
   Rules.Builtin.Performance,
   Rules.Builtin.Recursion,
@@ -36,6 +37,7 @@ uses
 procedure RegisterBuiltinStatementRules(const ARegistry: TRuleRegistry);
 begin
   RegisterFlowRules(ARegistry);
+  RegisterFlowNilResultRules(ARegistry);
   RegisterCaptureRules(ARegistry);
   RegisterPerformanceRules(ARegistry);
   RegisterRecursionRules(ARegistry);

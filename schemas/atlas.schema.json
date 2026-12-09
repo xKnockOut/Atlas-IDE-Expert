@@ -867,8 +867,17 @@
                   "type": "string"
                 },
                 "default": ["Text", "Cells", "Lines"],
-                "description": "Nur unchecked-conversion und unchecked-enum-cast. unchecked-conversion: Eigenschaften, die als Benutzereingabe gelten, z. B. Text in Edit.Text oder Cells in Grid.Cells[…] (#932); Vorgabe Text, Cells, Lines. unchecked-enum-cast: Aufrufe, deren Ergebnis als ungeprüft gilt; Vorgabe FieldByName, ReadInteger, AsInteger, StrToInt.",
-                "x-description-en": "Only unchecked-conversion and unchecked-enum-cast. unchecked-conversion: properties that count as user input, e.g. Text in Edit.Text or Cells in Grid.Cells[…] (#932); default Text, Cells, Lines. unchecked-enum-cast: calls whose result counts as unchecked; default FieldByName, ReadInteger, AsInteger, StrToInt."
+                "description": "Nur unchecked-conversion, unchecked-enum-cast und variant-null-to-scalar. unchecked-conversion: Eigenschaften, die als Benutzereingabe gelten, z. B. Text in Edit.Text oder Cells in Grid.Cells[…] (#932); Vorgabe Text, Cells, Lines. unchecked-enum-cast: Aufrufe, deren Ergebnis als ungeprüft gilt; Vorgabe FieldByName, ReadInteger, AsInteger, StrToInt. variant-null-to-scalar: Eigenschaften und Aufrufe, deren Variant-Ergebnis Null sein kann, als Typ.Mitglied (#3398); Vorgabe TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues, TDataSet.Lookup.",
+                "x-description-en": "Only unchecked-conversion, unchecked-enum-cast and variant-null-to-scalar. unchecked-conversion: properties that count as user input, e.g. Text in Edit.Text or Cells in Grid.Cells[…] (#932); default Text, Cells, Lines. unchecked-enum-cast: calls whose result counts as unchecked; default FieldByName, ReadInteger, AsInteger, StrToInt. variant-null-to-scalar: properties and calls whose Variant result can be Null, as Type.Member (#3398); default TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues, TDataSet.Lookup."
+              },
+              "nilSources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["TComponent.FindComponent", "TDataSet.FindField", "TJSONObject.GetValue", "TJSONValue.FindValue", "TJSONObject.Get", "TRttiContext.GetType", "TRttiContext.FindType", "TRttiType.GetProperty", "TRttiType.GetField", "TRttiType.GetMethod", "TRttiType.GetIndexedProperty", "FindControl", "GetParentForm", "TScreen.ActiveForm", "GetClass"],
+                "description": "Nur nil-result-dereferenced: Funktionen und Eigenschaften, deren Ergebnis nil sein kann, als Typ.Mitglied (TJSONObject.GetValue) oder Name einer freien Routine (FindControl) (#3397). Eigene Quellen stehen zusätzlich in der Liste, Einträge ohne Typ gelten für freie Routinen der Bibliothek.",
+                "x-description-en": "Only nil-result-dereferenced: functions and properties whose result can be nil, as Type.Member (TJSONObject.GetValue) or the name of a free routine (FindControl) (#3397). List your own sources in addition; entries without a type apply to free routines of the library."
               },
               "allowed": {
                 "type": "array",
@@ -3769,13 +3778,49 @@
             }
           },
           "x-scope": "project"
+        },
+        "traces": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Spuren der Tests (#2625): Der Befehl „Tests mit Spurensuche ausführen“ vergleicht vor und nach jedem Test Dateien und Registry-Schlüssel und zeigt, was ein Test außerhalb seines Testordners angelegt, geändert oder gelöscht hat. Ohne Angaben gelten die Vorgaben (Ordner: %APPDATA%, %LOCALAPPDATA%, %USERPROFILE% und der Projektordner, Registry: HKCU\\Software). Temp, Atlas, Embarcadero, Ausgabeordner (Win32, Win64) und der approvalFolder gelten immer als erlaubt. Die Suche liest nur, entfernt wird erst auf Nachfrage, und nur, was die Tests neu angelegt haben. Gesucht wird die nächste atlas.json über der Testunit.",
+          "x-description-en": "Traces of the tests (#2625): the command “Run tests and look for traces” compares files and registry keys before and after every test and shows what a test created, changed or deleted outside its test folder. Without entries the defaults apply (folders: %APPDATA%, %LOCALAPPDATA%, %USERPROFILE% and the project folder, registry: HKCU\\Software). Temp, Atlas, Embarcadero, output folders (Win32, Win64) and the approvalFolder always count as allowed. The search only reads; removal happens on request and only for what the tests newly created. The plugin looks for the nearest atlas.json above the test unit.",
+          "properties": {
+            "folders": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "description": "Ordner, die auf Spuren durchsucht werden; ersetzt die Vorgabe. Mit Umgebungsvariablen (%APPDATA%) und {project} für den Ordner des Testprojekts.",
+              "x-description-en": "Folders searched for traces; replaces the default. With environment variables (%APPDATA%) and {project} for the folder of the test project."
+            },
+            "registry": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "description": "Registry-Schlüssel, die auf Spuren durchsucht werden (HKCU\\Software\\Firma); ersetzt die Vorgabe HKCU\\Software.",
+              "x-description-en": "Registry keys searched for traces (HKCU\\Software\\Company); replaces the default HKCU\\Software."
+            },
+            "allow": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "description": "Erlaubte Orte (Ordner, Dateien, Registry-Schlüssel, mit * und ?), die nie als Spur gelten; sie ergänzen die eingebauten Orte.",
+              "x-description-en": "Allowed places (folders, files, registry keys, with * and ?) that never count as traces; they add to the built-in places."
+            }
+          },
+          "x-scope": "project"
         }
       },
       "x-scope": "global",
       "x-area": "build",
       "x-page": "Compiler",
       "x-control": "Kontrollkästchen, Zahlenfeld, Textfeld",
-      "x-issue": "#1353, #1881, #2622"
+      "x-issue": "#1353, #1881, #2622, #2625"
     },
     "testLists": {
       "type": "array",
