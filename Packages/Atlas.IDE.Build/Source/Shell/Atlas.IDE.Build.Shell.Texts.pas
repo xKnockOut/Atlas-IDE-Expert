@@ -27,7 +27,8 @@ type
     MessagesCommand, SettingsBuildDimFollowUpErrors, SettingsTasksStartProfiles,
     ErrorInsightCommand, SettingsBuildErrorInsightCheck,
     SettingsBuildTabMarkers, SettingsBuildTabMarkersAll, SettingsBuildTabMarkersCompiler,
-    SettingsBuildTabMarkersOff);
+    SettingsBuildTabMarkersOff, InternalErrorCommand,
+    SettingsBuildInternalErrorHelp);
 
   TAtlasBuildTexts = class
   public
@@ -99,7 +100,9 @@ const
      'Marken an den Editor-Reitern (Fehler rot, Warnungen gelb):',
      'Compiler und Atlas',
      'nur Compiler',
-     'aus'),
+     'aus',
+     'Atlas: Hilfe bei internem Compilerfehler …',
+     'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -155,7 +158,9 @@ const
      'Marks on the editor tabs (errors red, warnings yellow):',
      'Compiler and Atlas',
      'Compiler only',
-     'off'));
+     'off',
+     'Atlas: Help with an internal compiler error…',
+     'Offer help for internal compiler errors (dialog with steps)'));
 
 { TAtlasBuildTexts }
 

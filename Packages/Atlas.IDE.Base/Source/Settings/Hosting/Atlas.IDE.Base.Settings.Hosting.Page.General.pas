@@ -318,6 +318,9 @@ begin
   // Menüeintrag „Prozesse am Projekt…“ (#62).
   BindCheck('DiagnosticsProcesses',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsDiagnosticsProcesses)));
+  // Knopf „Auswerten“ für die Hänger des Diagnosepakets (#3636).
+  BindCheck('DiagnosticsHangAnalysis',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsDiagnosticsHangAnalysis)));
   // Fenster „Atlas-Server“ (#1356).
   BindCheck('ServerStatusWindow',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsServerStatusWindow)));

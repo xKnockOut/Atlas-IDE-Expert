@@ -260,6 +260,20 @@ Whether a unit has errors or warnings shows up only in the editor or in the mess
 - How it draws: The IDE draws its tabs unchanged; after every paint Atlas lays the strip on top (the Open Tools API has no way to decorate tabs). The tab control is not documented. Atlas therefore checks before the first paint that it has the property `Tabs` and the method `ItemRect`; if one is missing Atlas draws nothing, the tabs stay as they are, and a line in the diagnostic log names the reason
 - Setting `build.tabMarkers` (Options › Compiler, default "Compiler and Atlas"): `compiler` counts only messages of the compiler, `off` draws nothing, unhooks and lets the timer rest
 
+### Help with internal compiler errors (#566)
+
+When the compiler stops with "F2084 Internal error" (also "interner Fehler" in Delphi with a German interface) or with "Out of memory", the cause is almost never the source code but stale intermediate files (DCUs), the compiler, or the full address space of the 32-bit IDE. Atlas recognises this and offers the steps that usually help after the build.
+
+- Detection: a message of severity error or fatal error with "Internal error", "interner Fehler" or "Out of memory" in the text. Other errors, warnings and hints trigger nothing; neither does a unit that merely has "Internal" in its name
+- The dialog names the affected unit (from the file name of the message) and three steps; on "Out of memory" it explains that the 32-bit IDE fills its address space in large projects and that the restart frees the memory:
+  1. Delete the DCUs of the unit and of all units that depend on it (from the unit relations of the server, all levels), then rebuild quickly (Make). Only `.dcu` files with exactly these unit names are deleted, in the output folder of the project (project option "Unit output directory" with platform and configuration substituted, otherwise next to the sources and in the project folder, last `Platform\Configuration` under the project folder); message "N .dcu files deleted". If the server is not running Atlas deletes only the DCU of the unit itself and says so
+  2. Clean the project (the IDE's "Clean" command) and rebuild everything (Build)
+  3. Restart the IDE: Atlas asks if there are unsaved files, saves them, closes the IDE and starts it again with the same project through a small script in the temp folder, which deletes itself afterwards
+- Atlas remembers per project (`%LOCALAPPDATA%\Atlas\internal-fixes.txt`) which step helped and shows it first the next time with the note "helped last time". A step counts as having helped when the user's next build succeeds without an internal error (it survives the restart of the IDE because Atlas notes the step as "pending" beforehand); if the error comes back Atlas forgets the step
+- After a step by Atlas the dialog does not open again at once; a message appears instead ("The internal compiler error persists"); the command "Help with an internal compiler error…" (Atlas menu, visible only while an internal error exists) opens it at any time. Only builds of the user and Atlas's own rebuilds count; background checks (#548), "Clean", "Link" and requests of others (build on open, Claude Code) do not count
+- Error report: "Prepare an error report …" creates a file `report.txt` (message, code, unit, Delphi version, project, configuration, platform; without source code and without folder paths, in English) and a copy of the project file (`.dproj`) under `%LOCALAPPDATA%\Atlas\reports\InternalError-<unit>-<time>` that can be given to the vendor, and opens the folder
+- Setting `build.internalErrorHelp` (Options › Compiler, default on): off = no detection, no dialog and no command
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition
@@ -600,6 +614,20 @@ Settings: `tests.affected`, `tests.affectedDepth`, `tests.affectedBeforeCommit`
 ### Launch profiles
 
 - For parameters, working folder, environment and host application
+
+<a id="window-atlasselftest"></a>
+### “Atlas Self-test” window (#3638)
+
+Open it with *Atlas › Self-test* or the command palette. The window can be docked and comes back with the desktop. It plays scenarios that describe what a person would do and see in the IDE: open a file, place the caret, press a key, run a command, check what Atlas shows. It is meant for Atlas development and for teams that check their plugin against the real IDE. The module belongs to the test profile and is not part of the default set.
+
+- The scenarios are `*.json` files under `Tests\Ide\Scenarios` next to the project group (up to three levels above; the environment variable `ATLAS_SELFTEST_FOLDER` can name the folder). The *Scenario set* list chooses a set; the tree shows area › scenario with the duration in milliseconds.
+- Every row has a dot with its state: green passed, red failed, yellow invalid, grey not run, hand for scenarios that are checked by hand. Below, the selected scenario shows the step that failed with checkpoint, expected and actual value and, if an exception was in the log, the excerpt from `atlas.log`.
+- *Run all*, *Run failed* and *Run selected* (Ctrl+R) start the run, *Stop* ends it after the current step. *Only failed* and the search box filter at once. If Atlas is not ready yet (server starting, index being built), the run waits and the status line names the reason.
+- A scenario fails if a step fails, a checkpoint returns another value or is not ready in time, the time budget is exceeded, or an exception appears in `atlas.log` during the scenario. An exception in one scenario ends only that scenario.
+- *Save report …* writes the result as JSON; without manual work the same file is written to `%LOCALAPPDATA%\Atlas\selftest\<timestamp>.json`.
+- Key presses go to the editor window of the IDE as real keyboard input; the IDE must be in the foreground, otherwise the step fails with a message.
+
+More on scenarios, checkpoints and the report: [docs/Selbsttest.md](../../Selbsttest.md).
 
 ## Debug: values and display
 

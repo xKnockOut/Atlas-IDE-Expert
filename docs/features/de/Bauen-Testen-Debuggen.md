@@ -234,6 +234,20 @@ Ob eine Unit Fehler oder Warnungen hat, sieht man heute erst im Editor oder in d
 - Wie es zeichnet: Die IDE zeichnet ihre Reiter unverändert; Atlas legt den Streifen nach jedem Zeichnen darüber (die Open Tools API bietet keinen Weg, Reiter zu schmücken). Das Steuerelement der Reiter ist nicht dokumentiert. Atlas prüft deshalb vor dem ersten Zeichnen, ob es die Eigenschaft `Tabs` und die Methode `ItemRect` hat; fehlt eines, zeichnet Atlas nichts, die Reiter bleiben wie sie sind, und eine Zeile im Diagnoseprotokoll nennt den Grund.
 - Einstellung `build.tabMarkers` (Optionen › Compiler, Vorgabe „Compiler und Atlas“): `compiler` zählt nur Meldungen des Compilers, `off` zeichnet nichts, hängt den Haken aus und lässt den Zeitgeber ruhen.
 
+### Hilfe bei internen Compilerfehlern (#566)
+
+Bricht der Compiler mit „F2084 Internal error“ (auch „interner Fehler“ in Delphi mit deutscher Oberfläche) oder mit „Out of memory“ ab, liegt die Ursache fast nie im Quelltext, sondern in veralteten Zwischendateien (DCUs), im Compiler oder im vollen Adressraum der 32-Bit-IDE. Atlas erkennt das und bietet nach dem Build die Schritte an, die meist helfen.
+
+- Erkennung: Eine Meldung der Stufe Fehler oder Schwerer Fehler mit „Internal error“, „interner Fehler“ oder „Out of memory“ im Text. Andere Fehler, Warnungen und Hinweise lösen nichts aus; eine Unit, die nur „Internal“ im Namen trägt, auch nicht.
+- Der Dialog nennt die betroffene Unit (aus dem Dateinamen der Meldung) und drei Schritte; bei „Out of memory“ erklärt er, dass die 32-Bit-IDE bei großen Projekten ihren Adressraum füllt und der Neustart den Speicher freigibt:
+  1. DCUs der Unit und aller Units löschen, die von ihr abhängen (aus den Unit-Beziehungen des Servers, alle Ebenen), danach schnell neu bauen (Make). Gelöscht werden nur `.dcu`-Dateien mit genau diesen Unit-Namen im Ausgabeordner des Projekts (Projektoption „Unit output directory“ mit eingesetzter Plattform und Konfiguration, sonst neben den Quelltexten und im Projektordner, zuletzt `Plattform\Konfiguration` unter dem Projektordner); Meldung „N .dcu-Dateien gelöscht“. Läuft der Server nicht, löscht Atlas nur die DCU der Unit selbst und sagt das.
+  2. Projekt bereinigen (Befehl „Bereinigen“ der IDE) und vollständig neu bauen (Build).
+  3. IDE neu starten: Atlas fragt bei ungespeicherten Dateien, speichert sie, schließt die IDE und startet sie mit demselben Projekt über ein kleines Skript im Ordner für temporäre Dateien, das sich danach löscht.
+- Atlas merkt sich je Projekt (`%LOCALAPPDATA%\Atlas\internal-fixes.txt`), welcher Schritt geholfen hat, und zeigt ihn beim nächsten Mal zuerst mit dem Zusatz „hat zuletzt geholfen“. Als geholfen gilt ein Schritt, wenn der nächste Build des Benutzers ohne internen Fehler gelingt (der Neustart der IDE überlebt, weil Atlas den Schritt vorher als „offen“ notiert); kommt der Fehler wieder, vergisst Atlas den Schritt.
+- Nach einem Schritt von Atlas öffnet sich nicht gleich wieder der Dialog, sondern eine Meldung („Der interne Compilerfehler besteht weiter“); der Befehl „Hilfe bei internem Compilerfehler …“ (Menü Atlas, nur sichtbar, solange ein interner Fehler vorliegt) öffnet ihn jederzeit. Es zählen nur Builds des Benutzers und die eigenen Neubauten von Atlas; Hintergrundprüfungen (#548), „Bereinigen“, „Linken“ und Aufträge anderer (Bauen beim Öffnen, Claude Code) zählen nicht.
+- Fehlerbericht: „Fehlerbericht vorbereiten …“ legt unter `%LOCALAPPDATA%\Atlas\reports\InternalError-<Unit>-<Zeitpunkt>` eine Datei `report.txt` (Meldung, Code, Unit, Delphi-Version, Projekt, Konfiguration, Plattform; ohne Quelltext und ohne Ordnerpfade, auf Englisch) und eine Kopie der Projektdatei (`.dproj`) an, die man dem Hersteller geben kann, und öffnet den Ordner.
+- Einstellung `build.internalErrorHelp` (Optionen › Compiler, Vorgabe an): Aus = keine Erkennung, kein Dialog und kein Befehl.
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.
@@ -564,6 +578,20 @@ Aufruf: *Atlas*-Menü, Befehlspalette.
 - Dieselbe Auswahl gibt es auf der Kommandozeile (`--affected-tests`) und für Claude Code (`get_affected_tests`).
 
 Einstellungen: `tests.affected`, `tests.affectedDepth`, `tests.affectedBeforeCommit`
+
+<a id="window-atlasselftest"></a>
+### Fenster „Atlas-Selbsttest“ (#3638)
+
+Aufruf: *Atlas › Selbsttest* oder Befehlspalette. Das Fenster lässt sich andocken und kommt mit dem Desktop wieder. Es spielt Szenarien ab, die beschreiben, was ein Mensch in der IDE tun und sehen würde: Datei öffnen, Cursor setzen, Taste drücken, Befehl ausführen, prüfen, was Atlas zeigt. Gedacht für Atlas-Entwicklung und für Teams, die ihr Plugin gegen die echte IDE prüfen. Das Modul gehört zum Testprofil und ist im Standardumfang nicht enthalten.
+
+- Die Szenarien liegen als `*.json` unter `Tests\Ide\Scenarios` neben der Projektgruppe (bis drei Ebenen darüber; der Ordner lässt sich mit der Umgebungsvariable `ATLAS_SELFTEST_FOLDER` vorgeben). Die Auswahlliste *Szenariensatz* wählt einen Satz; der Baum zeigt Bereich › Szenario mit der Dauer in Millisekunden.
+- Je Zeile ein Punkt mit dem Stand: grün bestanden, rot fehlgeschlagen, gelb ungültig, grau nicht gelaufen, Hand für Szenarien, die von Hand zu prüfen sind. Unten steht zum gewählten Szenario der Schritt, der gescheitert ist, mit Prüfpunkt, erwartetem und erhaltenem Wert und, wenn eine Ausnahme im Protokoll stand, dem Auszug aus `atlas.log`.
+- *Alle ausführen*, *Fehlgeschlagene ausführen* und *Ausgewählte ausführen* (Strg+R) starten den Ablauf, *Anhalten* bricht ihn nach dem laufenden Schritt ab. *Nur fehlgeschlagene* und das Suchfeld filtern sofort. Ist Atlas noch nicht bereit (Server startet, Index wird aufgebaut), wartet der Lauf und die Statuszeile nennt den Grund.
+- Ein Szenario scheitert, wenn ein Schritt scheitert, ein Prüfpunkt einen anderen Wert liefert oder nicht rechtzeitig bereit ist, das Zeitbudget überschritten wird oder im `atlas.log` während des Szenarios eine Ausnahme steht. Eine Ausnahme in einem Szenario bricht nur dieses ab.
+- *Bericht speichern …* schreibt das Ergebnis als JSON; ohne Handarbeit entsteht dieselbe Datei unter `%LOCALAPPDATA%\Atlas\selftest\<Zeitstempel>.json`.
+- Tastendrücke gehen als echte Tastatureingabe an das Editorfenster der IDE; dazu muss die IDE im Vordergrund sein, sonst scheitert der Schritt mit einer Meldung.
+
+Mehr zu Szenarien, Prüfpunkten und dem Bericht: [docs/Selbsttest.md](../../Selbsttest.md).
 
 ## Debuggen
 
