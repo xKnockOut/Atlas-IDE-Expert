@@ -208,12 +208,23 @@ end;
 
 /// <summary>Inhalt von AFileName als UTF-8 (mit oder ohne BOM); '' ohne Datei.</summary>
 function LoadText(const AFileName: string): string;
+const
+  cBom: array[0..2] of Byte = ($EF, $BB, $BF);
+var
+  mBytes: TBytes;
+  mSkip: Integer;
 begin
-  Result := '';
-  if TFile.Exists(AFileName) then
+  if not TFile.Exists(AFileName) then
   begin
-    Result := TFile.ReadAllText(AFileName, TEncoding.UTF8);
+    Exit('');
   end;
+  mBytes := TFile.ReadAllBytes(AFileName);
+  mSkip := 0;
+  if (Length(mBytes) >= Length(cBom)) and CompareMem(@mBytes[0], @cBom[0], Length(cBom)) then
+  begin
+    mSkip := Length(cBom);
+  end;
+  Result := TEncoding.UTF8.GetString(mBytes, mSkip, Length(mBytes) - mSkip);
 end;
 
 class function TAtlasSourceInfoProjects.ReadInclude(const AProject, APersonalFile: string): TAtlasSourceInfoInclude;

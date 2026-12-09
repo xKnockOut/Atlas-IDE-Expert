@@ -278,7 +278,7 @@ Verweise zeigen nur auf Quellen, die im Repository liegen oder öffentlich sind 
 ## Tests
 
 - Unit-Tests mit DUnitX je Unit in `Tests/<Ausgabeartefakt>/<Feature>/`.
-- Testunits ohne Windows- und VCL-Bezug laufen zusätzlich unter FPC (`Tools/Linux/Test-Fpc.sh`, Liste `Tools/Linux/FpcTests.txt`) in jedem Pull Request; neue gehören in die Liste, sobald sie dort grün sind.
+- Testunits ohne Windows- und VCL-Bezug laufen zusätzlich unter FPC (`Tools/Linux/Test-Fpc.sh`, Liste `Tools/Linux/FpcTests.txt`) in jedem Pull Request; neue gehören in die Liste, sobald sie dort grün sind; die übrigen stehen mit Grund in `Tools/Linux/FpcTestsOffen.txt`. Die nächtliche Messung (`coverage.yml`) hält je Bereich eine Untergrenze der Zeilenabdeckung (`Tools/Linux/CoverageBaseline.json`).
 - Protokolltests: `Tests/Data/Protocol/*.json` enthalten Schritte `send` und `expect`; `Lsp.ProtocolReplay` spielt sie gegen den Server ohne Threads ab und vergleicht die Antworten feldweise. Neue Aufzeichnung = neue JSON-Datei, kein Code nötig.
 - Fuzzing: zufällig beschädigter Code (fester Startwert) darf den Parser weder abstürzen noch hängen lassen.
 - Korpustest: parst RTL und VCL aus `$(BDS)\source` oder dem Ordner in `ATLAS_CORPUS`; ohne beides wird er übersprungen.

@@ -349,6 +349,12 @@ type
     /// <summary>Internes Merkmal: Das einmalige Angebot, die Error Insight abzuschalten, wurde schon gezeigt (#567,
     /// build.errorInsightOffered).</summary>
     BuildErrorInsightOffered: Boolean;
+    /// <summary>Marken an den Editor-Reitern für Fehler und Warnungen (#563, build.tabMarkers): all = Compiler und
+    /// Atlas, compiler = nur Compilermeldungen, off = keine.</summary>
+    BuildTabMarkers: string;
+    /// <summary>Bei einem internen Compilerfehler (F2084, „Out of memory“ des Compilers) einen Dialog mit den
+    /// Schritten zeigen, die meist helfen (#566, build.internalErrorHelp).</summary>
+    BuildInternalErrorHelp: Boolean;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
@@ -401,6 +407,13 @@ type
     /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
     /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
     BuildSdkCheck: Boolean;
+    /// <summary>Befehl „Auslieferung prüfen“ (buildPipeline.delivery, #2661): fasst Release-Optionen, Version,
+    /// Manifest, Symbol, Ressourcen und Bereitstellung des aktiven Projekts mit einer Ampel je Punkt zusammen.
+    /// </summary>
+    BuildDelivery: Boolean;
+    /// <summary>Punkte der Auslieferungsseite (buildPipeline.delivery.checks): Namen release, version, manifest, icon,
+    /// resources, deployment durch Komma, "-Name" schaltet einen Punkt ab; leer = alle.</summary>
+    BuildDeliveryChecks: string;
     /// <summary>Geladene Bibliotheken und Pflichtdateien prüfen (buildPipeline.deploymentCheck, #2659): off, warn
     /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
     /// es; nur mit block bricht sie den Lauf ab.</summary>
@@ -484,7 +497,8 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.Verdict;
 
-/// <summary>Bekannter Wert aus ANames klein (tasks.beforeBuild, build.stopRunningProgram), sonst der erste.</summary>
+/// <summary>Bekannter Wert aus ANames klein (tasks.beforeBuild, build.stopRunningProgram, build.tabMarkers), sonst
+/// der erste.</summary>
 function NormalizedName(const AText: string; const ANames: array of string): string;
 var
   mName: string;
@@ -569,6 +583,7 @@ begin
   BuildOnOpenConfig := Trim(BuildOnOpenConfig);
   BuildOnOpenPlatform := Trim(BuildOnOpenPlatform);
   BuildStopRunningProgram := NormalizedName(BuildStopRunningProgram, cStopRunningProgramNames);
+  BuildTabMarkers := NormalizedName(BuildTabMarkers, cBuildTabMarkerNames);
   // Nach dem Speichern genau eins von beiden: Die Syntaxprüfung der IDE gewinnt.
   if CheckOnSave then
   begin
@@ -582,6 +597,7 @@ begin
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
     BuildDeploymentCheck)];
   BuildSourceInfoFile := Trim(BuildSourceInfoFile);
+  BuildDeliveryChecks := Trim(BuildDeliveryChecks);
   BuildSourceInfoVersionKey := Trim(BuildSourceInfoVersionKey);
   BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
     TAtlasBuildPipelineSettings.cCompareMaxPercent);
@@ -716,6 +732,8 @@ end;
 procedure TAtlasPluginBuildSettings.DefaultDelivery;
 begin
   BuildSdkCheck := True;
+  BuildDelivery := True;
+  BuildDeliveryChecks := '';
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildGate.Warn];
   BuildSourceInfo := False;
   BuildSourceInfoFile := '';
@@ -726,6 +744,8 @@ end;
 procedure TAtlasPluginBuildSettings.ExchangeDelivery(const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('BuildSdkCheck', BuildSdkCheck);
+  AIo.Flag('BuildDelivery', BuildDelivery);
+  AIo.Text('BuildDeliveryChecks', BuildDeliveryChecks);
   AIo.Text('BuildDeploymentCheck', BuildDeploymentCheck);
   AIo.Flag('BuildSourceInfo', BuildSourceInfo);
   AIo.Text('BuildSourceInfoFile', BuildSourceInfoFile);
@@ -756,6 +776,8 @@ begin
   BuildDimFollowUpErrors := True;
   BuildErrorInsightCheck := True;
   BuildErrorInsightOffered := False;
+  BuildTabMarkers := cBuildTabMarkerNames[0];
+  BuildInternalErrorHelp := True;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeCompilerMessages(const AIo: TAtlasSettingsExchange);
@@ -765,6 +787,8 @@ begin
   AIo.Flag('BuildDimFollowUpErrors', BuildDimFollowUpErrors);
   AIo.Flag('BuildErrorInsightCheck', BuildErrorInsightCheck);
   AIo.Flag('BuildErrorInsightOffered', BuildErrorInsightOffered);
+  AIo.Text('BuildTabMarkers', BuildTabMarkers);
+  AIo.Flag('BuildInternalErrorHelp', BuildInternalErrorHelp);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;

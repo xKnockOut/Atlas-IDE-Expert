@@ -1143,6 +1143,7 @@ var
   mBoards: IAtlasTrackerBoards;
   mSnapshot: TAtlasBoardSnapshot;
   mError: TAtlasCiFetchError;
+  mJson: string;
 begin
   mTransport := TFakeBoardTransport.Create;
   mKeep := mTransport;
@@ -1157,7 +1158,9 @@ begin
   Assert.IsTrue(mSnapshot.ProjectsDenied);
   Assert.AreEqual(Integer(2), Integer(Length(mSnapshot.Cards)));
   // Nicht im Zwischenspeicher.
-  Assert.IsTrue(TAtlasTrackerBoard.FromJson(TAtlasTrackerBoard.ToJson(mSnapshot), mSnapshot));
+  // Erst schreiben, dann lesen: FPC leert den out-Parameter vor dem Auswerten der übrigen Argumente.
+  mJson := TAtlasTrackerBoard.ToJson(mSnapshot);
+  Assert.IsTrue(TAtlasTrackerBoard.FromJson(mJson, mSnapshot));
   Assert.IsFalse(mSnapshot.ProjectsDenied);
 end;
 
@@ -1228,6 +1231,7 @@ end;
 procedure TAtlasYouTrackBoardTests.SprintPointsResolvedAndPage;
 var
   mSnapshot: TAtlasBoardSnapshot;
+  mJson: string;
 begin
   mSnapshot := YouTrackSnapshot;
   Assert.AreEqual('Story Points', mSnapshot.PointsField);
@@ -1246,7 +1250,9 @@ begin
   Assert.AreEqual('', TAtlasYouTrackBoards.BoardPage(YouTrackTarget, '../x', ''), 'nur gültige Kennungen');
   // Zwischenspeicher behält Schätzung, Zeitpunkt und Seite.
   mSnapshot.Page := 'https://firma.youtrack.cloud/agiles/108-2/current';
-  Assert.IsTrue(TAtlasTrackerBoard.FromJson(TAtlasTrackerBoard.ToJson(mSnapshot), mSnapshot));
+  // Erst schreiben, dann lesen: FPC leert den out-Parameter vor dem Auswerten der übrigen Argumente.
+  mJson := TAtlasTrackerBoard.ToJson(mSnapshot);
+  Assert.IsTrue(TAtlasTrackerBoard.FromJson(mJson, mSnapshot));
   Assert.AreEqual('Story Points', mSnapshot.PointsField);
   Assert.AreEqual('https://firma.youtrack.cloud/agiles/108-2/current', mSnapshot.Page);
   Assert.AreEqual(Double(1.5), mSnapshot.Cards[1].Points, 0.001);

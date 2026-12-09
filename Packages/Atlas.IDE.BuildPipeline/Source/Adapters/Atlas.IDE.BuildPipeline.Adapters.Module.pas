@@ -54,6 +54,11 @@ type
     /// <summary>Befehl „BuildInfo.inc anlegen“ (#2628): Ausführen, Beschriftung.</summary>
     CreateSourceInfo: TProc;
     CreateSourceInfoCaption: string;
+    /// <summary>Befehl „Auslieferung prüfen“ (#2661): Ausführen, sichtbar (buildPipeline.delivery), Beschriftung.
+    /// </summary>
+    CheckDelivery: TProc;
+    CheckDeliveryVisible: TFunc<Boolean>;
+    CheckDeliveryCaption: string;
   end;
 
   TAtlasBuildPipelineModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasBuildJobs,
@@ -63,6 +68,7 @@ type
     cSwitch = 'buildPipeline';
     cCheckReleaseId = 'Atlas.CheckRelease';
     cSourceInfoId = 'Atlas.CreateBuildInfo';
+    cDeliveryId = 'Atlas.CheckDelivery';
   private
     FActive: Boolean;
     FHooks: TAtlasBuildPipelineModuleHooks;
@@ -141,6 +147,13 @@ begin
   mCommand.Id := cSourceInfoId;
   mCommand.Caption := FHooks.CreateSourceInfoCaption;
   mCommand.Run := FHooks.CreateSourceInfo;
+  Result := Result + [mCommand];
+  // Auslieferung prüfen (#2661); nur sichtbar, solange buildPipeline.delivery an ist.
+  mCommand := Default(TAtlasModuleCommand);
+  mCommand.Id := cDeliveryId;
+  mCommand.Caption := FHooks.CheckDeliveryCaption;
+  mCommand.Run := FHooks.CheckDelivery;
+  mCommand.Visible := FHooks.CheckDeliveryVisible;
   Result := Result + [mCommand];
 end;
 

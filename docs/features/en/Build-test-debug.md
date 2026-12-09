@@ -32,6 +32,13 @@ Settings: `build.summary.compare`, `build.summary.sizePercent`, `build.summary.d
 
 Setting: `build.summary`
 
+### Delivery on one page
+
+- the command “Check delivery” (`buildPipeline.delivery`, on by default) summarises for the active project what has to be right before a release, with one light per point in the message window, without building
+- points: release options (release guard), version (options against tag or constant, #2642), manifest (DPI awareness), icon (the .ico holds 16, 32, 48 and 256 pixels), resources (no name twice with the same type in an .rc file), deployment (libraries and required files, #2659)
+- lights: ok, hint (unchanged version, missing icon sizes, no DPI awareness), violation, unknown (not readable) and off
+- `buildPipeline.delivery.checks` switches points on or off: `release, version, manifest, icon, resources, deployment`; only the named ones apply, `-icon` switches a point off, empty = all
+
 ### Source state as include file
 
 - with `build.sourceInfo` Atlas writes `<project>.BuildInfo.inc` next to the `.dproj` before `make` and `build` (not for background checks, syntax checks and jobs of AI assistants; name in `build.sourceInfo.file`) (#2628)
@@ -242,6 +249,30 @@ The built-in Error Insight of the IDE sometimes reports errors the compiler does
 - The one-time offer: on the first finding Atlas shows the dialog once by itself and offers to switch the built-in Error Insight off, with the reason that the compiler message is reliable and Atlas provides its own check of the source. The switch only changes the value of the IDE (value "Error Insight" of the IDE in the registry), takes effect at the next start of the IDE and can be reverted at any time in the same dialog (or through the command). After that Atlas does not ask by itself again (marker `build.errorInsightOffered`, not visible in the options)
 - Readability of Error Insight: Atlas reads it like the window "Atlas check" (source "IDE", Open Tools API `IOTAModuleErrors`). If the source is switched off (`problems.ideErrors`) or the IDE answers too slowly, Atlas shows no number; the command then explains that Atlas cannot read the messages and still offers the switch
 - Setting `build.errorInsightCheck` (options › Compiler, default on): off = no comparison, no status field, no offer, and the command disappears
+
+### Marks on the editor tabs (#563)
+
+Whether a unit has errors or warnings shows up only in the editor or in the message view. Atlas therefore puts a thin strip on the lower edge of the tab: red for errors, yellow for warnings without errors.
+
+- What counts: messages of the compiler (from the last build or the check in the background, #548) and findings of Atlas (syntax, check rules with severity error or warning). Not counted are errors of the IDE Error Insight, failed tests, findings of project tasks and inactive regions. A finding the compiler confirms counts once
+- Hint: If the IDE shows a hint for the tab (the path of the file), Atlas appends the numbers: "Errors: 2, Warnings: 3"
+- When the marks change: with the state of the findings. Findings of Atlas follow typing and checking; messages of the compiler stay until the next build or the check in the background replaces them. Files with the same name in different folders are assigned to the tabs in order, like "Continue" on the welcome page
+- How it draws: The IDE draws its tabs unchanged; after every paint Atlas lays the strip on top (the Open Tools API has no way to decorate tabs). The tab control is not documented. Atlas therefore checks before the first paint that it has the property `Tabs` and the method `ItemRect`; if one is missing Atlas draws nothing, the tabs stay as they are, and a line in the diagnostic log names the reason
+- Setting `build.tabMarkers` (Options › Compiler, default "Compiler and Atlas"): `compiler` counts only messages of the compiler, `off` draws nothing, unhooks and lets the timer rest
+
+### Help with internal compiler errors (#566)
+
+When the compiler stops with "F2084 Internal error" (also "interner Fehler" in Delphi with a German interface) or with "Out of memory", the cause is almost never the source code but stale intermediate files (DCUs), the compiler, or the full address space of the 32-bit IDE. Atlas recognises this and offers the steps that usually help after the build.
+
+- Detection: a message of severity error or fatal error with "Internal error", "interner Fehler" or "Out of memory" in the text. Other errors, warnings and hints trigger nothing; neither does a unit that merely has "Internal" in its name
+- The dialog names the affected unit (from the file name of the message) and three steps; on "Out of memory" it explains that the 32-bit IDE fills its address space in large projects and that the restart frees the memory:
+  1. Delete the DCUs of the unit and of all units that depend on it (from the unit relations of the server, all levels), then rebuild quickly (Make). Only `.dcu` files with exactly these unit names are deleted, in the output folder of the project (project option "Unit output directory" with platform and configuration substituted, otherwise next to the sources and in the project folder, last `Platform\Configuration` under the project folder); message "N .dcu files deleted". If the server is not running Atlas deletes only the DCU of the unit itself and says so
+  2. Clean the project (the IDE's "Clean" command) and rebuild everything (Build)
+  3. Restart the IDE: Atlas asks if there are unsaved files, saves them, closes the IDE and starts it again with the same project through a small script in the temp folder, which deletes itself afterwards
+- Atlas remembers per project (`%LOCALAPPDATA%\Atlas\internal-fixes.txt`) which step helped and shows it first the next time with the note "helped last time". A step counts as having helped when the user's next build succeeds without an internal error (it survives the restart of the IDE because Atlas notes the step as "pending" beforehand); if the error comes back Atlas forgets the step
+- After a step by Atlas the dialog does not open again at once; a message appears instead ("The internal compiler error persists"); the command "Help with an internal compiler error…" (Atlas menu, visible only while an internal error exists) opens it at any time. Only builds of the user and Atlas's own rebuilds count; background checks (#548), "Clean", "Link" and requests of others (build on open, Claude Code) do not count
+- Error report: "Prepare an error report …" creates a file `report.txt` (message, code, unit, Delphi version, project, configuration, platform; without source code and without folder paths, in English) and a copy of the project file (`.dproj`) under `%LOCALAPPDATA%\Atlas\reports\InternalError-<unit>-<time>` that can be given to the vendor, and opens the folder
+- Setting `build.internalErrorHelp` (Options › Compiler, default on): off = no detection, no dialog and no command
 
 ### Build tool for Claude Code
 
