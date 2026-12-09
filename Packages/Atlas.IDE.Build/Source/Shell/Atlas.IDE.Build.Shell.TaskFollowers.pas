@@ -19,10 +19,9 @@ type
     /// Meldung in der Meldungsansicht.</summary>
     class procedure Start(const AGetRunner: TFunc<TAtlasTaskRunner>; const ASay: TProc<string>); static;
     class procedure Stop; static;
-    /// <summary>Schneller Takt (alle 500 ms): fällige Aufgaben nach dem Speichern starten.</summary>
+    /// <summary>Takt (alle 500 ms): fällige Aufgaben nach dem Speichern starten, das Ende des Programms prüfen.
+    /// </summary>
     class procedure Poll; static;
-    /// <summary>Langsamer Takt (alle 2 s): das Ende des Programms prüfen (Prozessliste).</summary>
-    class procedure Refresh; static;
     /// <summary>Ein Lauf ist fertig (Runner.OnFinished).</summary>
     class procedure TaskFinished(const ARun: TAtlasTaskRun); static;
   end;
@@ -51,10 +50,6 @@ end;
 class procedure TAtlasBuildShellTaskFollowers.Poll;
 begin
   TAtlasBuildShellTaskSaves.Poll;
-end;
-
-class procedure TAtlasBuildShellTaskFollowers.Refresh;
-begin
   TAtlasBuildShellStartTasks.Poll;
 end;
 

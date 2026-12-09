@@ -368,7 +368,6 @@ begin
       begin
         GRunner.Tick;
       end;
-      TAtlasBuildShellTaskFollowers.Refresh;
     end,
     procedure
     begin

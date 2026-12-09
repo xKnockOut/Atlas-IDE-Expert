@@ -9,8 +9,8 @@
 // - Der Haken an „Start“ und „Ohne Debugger starten“ (Atlas.IDE.Build.StartProfiles.Hosting.Hook) ruft Intercept; ein
 //   fertiger Lauf kommt von Runner.OnFinished (TaskFinished) und wird erst im nächsten Durchgang des Hauptthreads
 //   bearbeitet, damit der Start nicht mitten in der Meldung des Läufers beginnt.
-// - Poll kommt vom langsamen Takt der Shell (Atlas.IDE.Build.Tasks.Hosting.Ticker, alle 2 s: die Prozessliste ist nicht
-//   billig) und tut nur etwas, solange ein Programm beobachtet wird.
+// - Poll kommt vom Takt der Shell (Atlas.IDE.Build.Tasks.Hosting.Ticker, alle 500 ms) und tut nur etwas, solange ein
+//   Programm beobachtet wird; erst dann fragt es die Prozessliste. So wird auch ein kurz laufendes Programm erkannt.
 // Nur im Hauptthread.
 
 interface
@@ -30,7 +30,7 @@ type
     class procedure Stop; static;
     /// <summary>Ein Lauf ist fertig (Runner.OnFinished).</summary>
     class procedure TaskFinished(const ARun: TAtlasTaskRun); static;
-    /// <summary>Langsamer Takt: Ende des Programms prüfen.</summary>
+    /// <summary>Takt: Ende des Programms prüfen.</summary>
     class procedure Poll; static;
   end;
 
