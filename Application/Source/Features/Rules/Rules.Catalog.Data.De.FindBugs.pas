@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..683] of string = (
+  cCatalogLinesDeFindBugs: array[0..688] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -981,6 +981,20 @@ const
     'ROBASEDSTRINGS ON} (sonst ist S[Length(S)] das letzte Zeichen). Still bei unbekanntem Typ, eigenen Klassen (auch mit eigener Standardeigenschaft), anderem Objekt im Index (A[B.Count]), Wörterbüchern, ' +
     'Length einer Liste, Count - 1 und Insert(Count, ...), das erlaubt ist. Konfidenz hoch. Korrektur (sicher, nur wenn der Index genau Count oder Length ist): - 1 ergänzen; bei dynamischen Arrays High(X).' +
     '"',
+    '    },',
+    '{',
+    '      "id": "access-after-negative-check",',
+    '      "name": "Zugriff im Zweig, der Leere oder fehlenden Schlüssel bewiesen hat",',
+    '      "description": "Ein Zweig hat gerade bewiesen, dass eine Liste leer ist, ein Schlüssel fehlt oder schon da ist oder eine Suche nichts fand, und greift trotzdem zu: X[0], X.First, X.Last oder X.I' +
+    'tems[0] auf der leeren Liste (EListError, EStringListError, bei Arrays mit {$R+} ERangeError), D[K] ohne den Schlüssel (EListError: Schlüssel nicht gefunden), D.Add(K, ...) dort, wo D.ContainsKey(K) w' +
+    'ahr ist (EListError: doppelter Schlüssel), X.Delete(X.IndexOf(Y)) und X[X.IndexOf(Y)] nach IndexOf < 0 (Index -1). Beweise: X.Count = 0, < 1, <= 0 (auch mit der Konstanten links), Length(X) = 0, X = n' +
+    'il bei einem dynamischen Array und X.IsEmpty; not D.ContainsKey(K) und not D.TryGetValue(K, V); X.IndexOf(Y) < 0, <= -1 und = -1; jeweils auch mit not, verbunden mit and (then-Zweig) oder or (else-Zwe' +
+    'ig). Ein Beweis gilt im then-Zweig, im else-Zweig (mit der Gegenbedingung), hinter einem Zweig, der immer mit Exit, Break, Continue oder raise endet, im Rumpf einer while-Schleife und im rechten Opera' +
+    'nd von and und or: (L.Count = 0) or (L[0] = '''') bleibt still, (L.Count = 0) and (L[0] = '''') wird gemeldet. Er gilt nur, bis etwas die Liste ändern kann: Add, Insert, Clear, Delete, Assign, Übergabe de' +
+    'r Liste als Argument, eine Zuweisung, eine Schleife, ein case oder eine anonyme Methode, die sie nennt, und bei Feldern und globalen Variablen der Aufruf einer eigenen Methode oder jede Anweisung, die' +
+    ' die Liste nicht nennt. Nur Abfragen (Count, ContainsKey, TryGetValue, IndexOf, Contains) und Lesezugriffe mit anderem Schlüssel oder Index lassen ihn bestehen. Schlüssel und Suchwert müssen auf beide' +
+    'n Seiten derselbe Text und ohne Aufruf sein. Still bei TryAdd und AddOrSetValue, im richtigen Zweig und bei Typen, die nicht sicher Liste, Wörterbuch oder dynamisches Array sind. Konfidenz hoch, keine' +
+    ' Korrektur; die Meldung nennt die Zeile der Prüfung."',
     '    },',
     '{',
     '      "id": "ignored-result",',

@@ -77,6 +77,11 @@ begin
   begin
     Result := TLinterShell.DocCoverage(AOptions);
   end
+  // Stückliste (#3613): eigenes Ziel.
+  else if AOptions.SbomTarget <> '' then
+  begin
+    Result := TLinterShell.Sbom(AOptions);
+  end
   // Doku-Server (#2429): läuft bis Strg+C.
   else if AOptions.DocServeTarget <> '' then
   begin

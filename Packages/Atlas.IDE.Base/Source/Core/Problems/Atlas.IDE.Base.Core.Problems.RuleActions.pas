@@ -2,7 +2,8 @@
 
 // Regel-Aktionen am Befund (#909, #1755) für Base: „Regel einstellen…“, „Für
 // diese Zeile unterdrücken“ und „Regel abschalten“ setzt das Modul Prüfregeln
-// über IAtlasRuleActions um (Atlas.IDE.Base.Foundation.Rules). Fenster
+// über IAtlasRuleActions um, „Fehlalarm melden …“ (#2604) über
+// IAtlasFalseAlarmReporter (Atlas.IDE.Base.Foundation.Rules). Fenster
 // „Atlas-Prüfung“, Befund-Hover, Statusleiste und Serverfenster rufen nur diese
 // Unit; sie fragt bei jedem Aufruf die laufenden Module (Regel 3: das Modul
 // kann inzwischen fort sein). Ohne Modul geschieht nichts, Available ist dann
@@ -22,6 +23,10 @@ type
     class procedure Configure(const ARule: string); static;
     class procedure Suppress(const APlace: TAtlasRuleFindingPlace); static;
     class procedure Disable(const ARule: string); static;
+    /// <summary>Ein laufendes Modul bietet „Fehlalarm melden …“ an und die Funktion ist eingeschaltet.</summary>
+    class function CanReportFalseAlarm: Boolean; static;
+    /// <summary>„Fehlalarm melden …“ (#2604) für den Befund an APlace.</summary>
+    class procedure ReportFalseAlarm(const APlace: TAtlasRuleFindingPlace); static;
     /// <summary>Ort des Befunds AProblem in AFileName ('' = oberer Editor).</summary>
     class function Place(const AFileName: string; const AProblem: TAtlasProblem): TAtlasRuleFindingPlace; static;
   end;
@@ -42,6 +47,22 @@ begin
   for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasRuleActions) do
   begin
     if Supports(mItem, IAtlasRuleActions, AActions) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Melder des ersten laufenden Moduls; False ohne.</summary>
+function FindReporter(out AReporter: IAtlasFalseAlarmReporter): Boolean;
+var
+  mItem: IInterface;
+begin
+  AReporter := nil;
+  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasFalseAlarmReporter) do
+  begin
+    if Supports(mItem, IAtlasFalseAlarmReporter, AReporter) then
     begin
       Exit(True);
     end;
@@ -85,6 +106,23 @@ begin
   if Find(mActions) then
   begin
     mActions.Disable(ARule);
+  end;
+end;
+
+class function TAtlasRuleActions.CanReportFalseAlarm: Boolean;
+var
+  mReporter: IAtlasFalseAlarmReporter;
+begin
+  Result := FindReporter(mReporter) and mReporter.CanReport;
+end;
+
+class procedure TAtlasRuleActions.ReportFalseAlarm(const APlace: TAtlasRuleFindingPlace);
+var
+  mReporter: IAtlasFalseAlarmReporter;
+begin
+  if FindReporter(mReporter) and mReporter.CanReport then
+  begin
+    mReporter.Report(APlace);
   end;
 end;
 

@@ -162,6 +162,16 @@ begin
     begin
       TAtlasRuleActions.Disable(ARule);
     end;
+  Result.ReportFalseAlarm :=
+    procedure(AFileName: string; AProblem: TAtlasProblem)
+    begin
+      TAtlasRuleActions.ReportFalseAlarm(TAtlasRuleActions.Place(AFileName, AProblem));
+    end;
+  Result.CanReportFalseAlarm :=
+    function: Boolean
+    begin
+      Result := TAtlasRuleActions.CanReportFalseAlarm;
+    end;
 end;
 
 /// <summary>Sammelkorrektur (#1352) eines laufenden Moduls; nil ohne.</summary>

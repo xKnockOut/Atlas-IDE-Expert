@@ -56,8 +56,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
+  Atlas.Tests.RtlStubs,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;
 
@@ -98,18 +98,6 @@ const
     'function GetParentForm(AControl: TControl): TForm;'#10'implementation'#10'end.');
   cUses = 'uses System.Classes, System.JSON, System.Rtti, Data.DB, Vcl.Controls, Vcl.StdCtrls, Vcl.Forms;'#10;
 
-function LibraryIndex: ISymbolIndex;
-var
-  mText: string;
-begin
-  Result := TSymbolIndex.Create;
-  for mText in cLibUnits do
-  begin
-    Result.AddUnit(TIndexExtractor.ExtractText(mText, 'C:\BDS\source\' + Copy(mText, 6, Pos(';', mText) - 6) + '.pas',
-      nil));
-  end;
-end;
-
 /// <summary>Unit mit der Methode Probe, den lokalen Deklarationen AVars und den Anweisungen ABody.</summary>
 function Fall(const AVars, ABody: string): string;
 var
@@ -135,7 +123,7 @@ end;
 /// <summary>Bibliothek und die Unit ASource, wie der Index eines geöffneten Projekts.</summary>
 function ProjectIndex(const ASource: string): ISymbolIndex;
 begin
-  Result := LibraryIndex;
+  Result := TRtlStubs.FromUnits(cLibUnits);
   Result.AddUnit(TIndexExtractor.ExtractText(ASource, 'C:\Proj\Fall.pas', nil));
 end;
 

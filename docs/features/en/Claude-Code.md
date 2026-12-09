@@ -4,7 +4,7 @@ Back to the [README](../../../README.md)
 
 ## MCP tools
 
-The server offers Claude Code 61 MCP tools:
+The server offers Claude Code 62 MCP tools:
 
 ### Search and understand
 
@@ -37,6 +37,7 @@ The server offers Claude Code 61 MCP tools:
 - read the issue started in the IDE with checklist and code references (`get_current_issue`)
 - explain compiler messages at their place, with the known Delphi pitfall and a safe fix as a diff (`explain_compiler_message`)
 - run DUnitX tests
+- write the bill of materials (SBOM) of the project as CycloneDX or SPDX (`get_sbom`, like `AtlasServer --sbom`)
 - read the last test run of the IDE without running again (`get_last_tests`: red tests with file:line, expected/actual, log, newly red, flaky, leak, stale)
 - see where the developer currently is in the IDE (`get_ide_context`: file, cursor, method, selection, active project, last build, tabs)
 
