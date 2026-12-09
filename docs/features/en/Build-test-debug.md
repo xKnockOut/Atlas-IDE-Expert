@@ -127,6 +127,22 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Read only: changing stays in the IDE project options
 - Command `Atlas.ProjectOptions` (Atlas menu › Build › Compare project options…); the server computes the table (`atlas.server.projectOptions`)
 
+<a id="window-atlasprojectchanges"></a>
+### Show project changes
+
+"Who switched off range checking?" The window lists in plain words what changed in the project file (`.dproj`), instead of a diff of the XML.
+
+- Compared with the last commit of the project file (Git or SVN); without version control, with the state when the project was opened
+  - The file on disk is compared: a project with unsaved changes in the IDE is flagged in the window, and those changes appear after saving
+- One line per change, with its scope in brackets: "Conditional symbol `TRACE` removed (Release, all platforms)", "Search path `..\Common` added (Debug, Win64)", "Version info build: `41` → `42` (all configurations and platforms)", "Unit `Orders.pas` added to the project", "Platform `Win64` added (Debug, Release)"
+  - Lists (conditional symbols, search paths, namespaces, unit aliases, runtime packages) count entry by entry; values (output folder, optimisation, version info) show old and new value
+  - The same change in several configurations and platforms is one line with its scope ("Release, all platforms", "all configurations, Win64")
+- What changes no effective value stays out and is counted ("3 changes without effect hidden"): reordered unit references (the IDE reorders on saving), whitespace, settings that equal what is inherited anyway
+- "Undo" takes a change back in the IDE project options, on the level where the option is set (project, configuration or platform); the project is changed but not saved, so you can still check it. If not every level or entry is found, the message says "only partly undone"
+  - Not offered for units, packages, configurations and platforms: they stay with the project manager
+- Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Atlas.Common.Projects.Changes`)
+- Command `Atlas.ProjectChanges` (Atlas menu › Build › Show project changes…)
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition
@@ -240,6 +256,8 @@ Settings: `tests.mutation` (off), `tests.mutation.timeoutSec` (60), `tests.mutat
 For exports, reports, generated code or JSON a test checks the result against a stored file instead of one assert per line (“approval”). The helper unit `Atlas.Testing.Approval` ships in `Setup\Vorlagen` (MIT licence, RTL and DUnitX only); copy it into the test project or add its folder to the search path. Example: [approval-tests.pas](../../Beispiele/approval-tests.pas).
 - `TApproval.Verify(Result, 'TFixture.Method')` compares with `TFixture.Method.approved.txt`; a custom extension (`'.json'`) and a normalizer for dates or GUIDs are possible.
 - Line ends (CRLF, LF, CR) are no difference; files are UTF-8.
+
+Instead of a fixed `Sleep(300)` before the assert, the helper unit `Atlas.Testing.Wait` (also in `Setup\Vorlagen`) waits for a condition: `TWait.ForCondition(Condition, 5000, 'check settles')` polls at short intervals, lets main-thread calls run and reports after the timeout what was waited for. The check rule `dunitx-fixed-sleep` reports fixed waits in test methods; Sleep in loops and anonymous methods stays silent, deliberate waiting (timers, deadlines) gets `// lsp-ignore: dunitx-fixed-sleep -- reason`.
 - If the result differs, `….received.txt` is written next to it and the test fails with “Approval: difference from line 3, see …” (German by default); without an approved file with “new, please review”.
 - Approving means renaming received to approved and committing the approved file; `.received.*` belongs in the ignore list.
 - Folder: `tests.approvalFolder` of the nearest `atlas.json` above the test program (default `Tests\Erwartet`, relative to its folder); without `atlas.json` next to the nearest `.dproj`. `TApproval.Folder` sets it in code.

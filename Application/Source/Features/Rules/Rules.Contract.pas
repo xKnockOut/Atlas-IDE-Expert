@@ -243,6 +243,10 @@ type
     /// <summary>TRuleSeverity.Default = Schweregrad der Regel; Off meldet nichts.</summary>
     procedure AddRelated(const ARange: TTextRange; const AMessage, ADetails: string; ASeverity: TRuleSeverity;
       const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
+    /// <summary>Treffer mit Konfidenz wie IRuleReport.Add und weiteren Stellen (#2569); die Konfidenz begrenzt den
+    /// Schweregrad wie dort. Regeln melden darüber Rules.Related.TRuleRelatedPlaces.Add.</summary>
+    procedure AddWithRelated(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
+      const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
   end;
 
   IRule = interface

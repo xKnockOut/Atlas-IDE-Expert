@@ -30,6 +30,9 @@ type
     TypeName: string;
     Symbol: TIndexSymbol;
     SameSignature: Boolean;
+    /// <summary>Datei der gefundenen Methode (eine $I-Datei, sonst die Unit des Typs); '' = die geprüfte Datei
+    /// (#2569).</summary>
+    FileName: string;
   end;
 
   /// <summary>Löst Vorfahren über die Datei und den Index auf; auch für die Komponentenregeln (#55).</summary>
@@ -1013,6 +1016,11 @@ begin
     AResult.TypeName := ALocation.Symbol.Name;
     AResult.Symbol := ACandidate;
     AResult.SameSignature := SameSignature(ACandidate, AMethod);
+    AResult.FileName := ALocation.FileName;
+    if ACandidate.FileName <> '' then
+    begin
+      AResult.FileName := ACandidate.FileName;
+    end;
   end;
 end;
 
