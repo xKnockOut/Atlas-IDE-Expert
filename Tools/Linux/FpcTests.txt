@@ -1900,6 +1900,7 @@ Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.Hang.Tests
 Atlas.IDE.Tests.Testing.RestRun.Tests
 Atlas.IDE.Tests.Testing.FailedFirst.Tests
+Atlas.IDE.Tests.Testing.FailureBreak.Tests
 Atlas.IDE.Tests.Testing.RunChanges.Tests
 Atlas.IDE.Tests.Testing.Causes.Tests
 Atlas.IDE.Tests.Testing.CauseView.Tests

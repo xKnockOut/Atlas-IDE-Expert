@@ -2036,6 +2036,8 @@ uses
   Atlas.IDE.Tests.Testing.ResultBook.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.ResultBook.Tests.pas',
   Atlas.IDE.Tests.Testing.FailedFirst in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.FailedFirst.pas',
   Atlas.IDE.Tests.Testing.FailedFirst.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.FailedFirst.Tests.pas',
+  Atlas.IDE.Tests.Testing.FailureBreak in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.FailureBreak.pas',
+  Atlas.IDE.Tests.Testing.FailureBreak.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.FailureBreak.Tests.pas',
   Atlas.IDE.Tests.Testing.LastRun.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.LastRun.Tests.pas',
   Atlas.IDE.Tests.Testing.Explorer in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Explorer.pas',
   Atlas.IDE.Tests.Testing.StatusField in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.StatusField.pas',

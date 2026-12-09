@@ -621,6 +621,18 @@ Ein Test ist allein grün und im Gesamtlauf rot, weil ein Test davor Zustand hin
 
 Einstellungen: `tests.bisect`, `tests.bisect.repeats`
 
+### Debuggen bis zum Fehlschlag (#2403)
+
+*Test debuggen* hält an der ersten Anweisung der Methode. Bei einem `[TestCase]` mit zwölf Fällen oder einem Test mit 30 Asserts steppt man sich bis zu einer Stelle, die Atlas aus dem Bericht schon kennt. *Debuggen bis zum Fehlschlag* hält gleich dort.
+
+- **Wo:** An der Testmarke eines roten Tests steht neben *Debuggen* der Knopf *Debuggen bis zum Fehlschlag (Zeile 20)*, im Kontextmenü des Baums im Fenster *Atlas-Tests* der gleiche Eintrag für den gewählten roten Test bzw. Fall (nur ein Knoten). Bei einer Methode mit `[TestCase]` gilt der erste rote Fall. Beides folgt *Test debuggen* (`tests.debug`).
+- **Zielzeile:** Bei einem Fehlschlag die Assert-Zeile (wie die Wellenlinie, #1771: Stacktrace des Berichts, sonst der Assert, der zu „erwartet/erhalten“ passt). Bricht der Test mit einer Ausnahme ab, ist es die **oberste eigene Stapelzeile**, auch in einer anderen Unit des Testprojekts (der Haltepunkt liegt dann in deren Datei; Zeilen in DUnitX und RTL zählen nicht).
+- **Nur dieser Test:** Atlas startet nur den roten Test bzw. Fall (`--run` mit seinem Namen) im Debugger und setzt einen einmaligen Haltepunkt auf die Zielzeile. Dieser Haltepunkt gilt unabhängig von `debug.testBreakAtStart`, steht dort schon einer des Benutzers, bleibt der unberührt. Atlas entfernt seinen Haltepunkt nach dem ersten Halt, am Ende des Laufs und beim Abbruch (Programm beenden, IDE entladen).
+- **Läuft die Zeile mehrmals** (Schleife), hält der Haltepunkt beim ersten Mal; einen Durchlaufzähler setzt Atlas nicht.
+- **Veraltet:** Wurde der Test seit dem Lauf geändert (#1770), stimmt die Zeile nicht mehr. Der Knopf heißt dann ohne Zeile *Debuggen bis zum Fehlschlag*, Atlas hält an der ersten Anweisung und sagt es in der Meldungsansicht. Dasselbe gilt, wenn der Bericht keine Zeile nennt und der Rumpf mehrere Asserts hat. Steht der Test nicht mehr in der Unit oder ist nicht mehr rot, sagt Atlas es und startet nichts.
+
+Einstellungen: `tests.debug` (Knopf und Eintrag), `debug.testBreakAtStart` (gilt hierfür nicht)
+
 ### Lecks je Test (#1774)
 
 - Mit Leckmonitor im Testprojekt (`DUnitX.MemoryLeakMonitor.FastMM4` bzw. `FastMM5`) meldet DUnitX einen Test, der Speicher nicht freigibt, als Fehlschlag („40 bytes were leaked in the test method“). Atlas zeigt ihn als bestanden mit Leck: Die Marke wird gelb, „Test ausführen · bestanden · Leck: 40 Bytes“.

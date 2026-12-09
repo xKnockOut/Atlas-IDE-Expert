@@ -2215,6 +2215,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.ResultBook.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.FailedFirst.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.FailedFirst.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.FailureBreak.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.FailureBreak.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.LastRun.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Explorer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.StatusField.pas"/>
