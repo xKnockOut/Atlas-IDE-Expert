@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.IDE.Build.ChangeCost.Tracking;
+  Atlas.IDE.Build.ChangeCost.Contract;
 
 {$SCOPEDENUMS ON}
 

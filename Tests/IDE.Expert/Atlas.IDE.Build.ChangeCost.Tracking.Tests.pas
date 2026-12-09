@@ -8,6 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Build.ChangeCost.Contract,
   Atlas.IDE.Build.ChangeCost.Tracking;
 
 type

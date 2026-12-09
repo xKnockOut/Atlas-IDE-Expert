@@ -20,40 +20,17 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.IDE.Build.ChangeCost.Contract;
 
 type
-  TAtlasChangeHint = record
-    /// <summary>Es gibt etwas zu zeigen: mindestens eine Datei mit geändertem interface seit dem letzten Build.
-    /// </summary>
-    Visible: Boolean;
-    /// <summary>Der Server baut den Uses-Graphen noch auf: Zahl und Zeit folgen.</summary>
-    Pending: Boolean;
-    /// <summary>Dateien mit geändertem interface.</summary>
-    Files: Integer;
-    /// <summary>Units, die neu übersetzt werden (vereinigt).</summary>
-    Units: Integer;
-    /// <summary>Die ersten Namen davon.</summary>
-    Names: TArray<string>;
-    /// <summary>Erste geänderte Datei ohne Pfad und Endung, für „Änderung im interface von X“.</summary>
-    FirstUnit: string;
-    /// <summary>Zeit geschätzt (nach mindestens einem gemessenen Build).</summary>
-    EstimateKnown: Boolean;
-    /// <summary>Sekunden dürfen genannt werden; sonst nur Level.</summary>
-    EstimateReliable: Boolean;
-    Seconds: Integer;
-    /// <summary>low, medium oder high.</summary>
-    Level: string;
-    /// <summary>units oder lines.</summary>
-    Basis: string;
-    /// <summary>Zahl der Messungen, aus denen geschätzt wurde.</summary>
-    Samples: Integer;
-  end;
 
   TAtlasChangeCostTracker = class
   public const
     cMaxMeasures = 20;
     cNameLimit = 10;
+    cInitialCapacity = 64;
+    cMsRounding = 500;
   private type
     TMeasure = record
       DurationMs: Int64;
@@ -99,9 +76,9 @@ uses
 constructor TAtlasChangeCostTracker.Create;
 begin
   inherited Create;
-  FBaselines := TDictionary<string, string>.Create(64);
-  FLatest := TDictionary<string, string>.Create(64);
-  FNames := TDictionary<string, string>.Create(64);
+  FBaselines := TDictionary<string, string>.Create(cInitialCapacity);
+  FLatest := TDictionary<string, string>.Create(cInitialCapacity);
+  FNames := TDictionary<string, string>.Create(cInitialCapacity);
   FPending := TList<string>.Create;
   FMeasures := TList<TMeasure>.Create;
 end;
@@ -232,7 +209,7 @@ begin
     FHint.Level := TJsonRead.Text(mEstimate, 'level');
     FHint.Basis := TJsonRead.Text(mEstimate, 'basis');
     FHint.Samples := TJsonRead.IntOr(mEstimate, 'samples', 0);
-    mSeconds := (TJsonRead.Int64Or(mEstimate, 'milliseconds', 0) + 500) div 1000;
+    mSeconds := (TJsonRead.Int64Or(mEstimate, 'milliseconds', 0) + cMsRounding) div 1000;
     FHint.Seconds := Integer(mSeconds);
   end;
 end;

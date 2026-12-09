@@ -35,6 +35,7 @@ uses
   System.SysUtils,
   System.Types,
   System.IOUtils,
+  System.StrUtils,
   System.DateUtils,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.FinishedDeferral,
@@ -55,6 +56,7 @@ const
   cProtocolName = 'Kosten einer Änderung'; // german-ok Protokoll
   /// <summary>Spielraum für den Start des Laufs, wenn .dcu-Dateien dem Lauf zugerechnet werden.</summary>
   cSlackMs = 3000;
+  cSourceExtensions: array[0..2] of string = ('.pas', '.dpr', '.dpk');
 
 var
   GScope: IAtlasModuleScope;
@@ -112,11 +114,8 @@ begin
 end;
 
 function IsSource(const AFileName: string): Boolean;
-var
-  mExtension: string;
 begin
-  mExtension := ExtractFileExt(AFileName);
-  Result := SameText(mExtension, '.pas') or SameText(mExtension, '.dpr') or SameText(mExtension, '.dpk');
+  Result := MatchText(ExtractFileExt(AFileName), cSourceExtensions);
 end;
 
 /// <summary>Neu übersetzte Units: .dcu-Dateien im Ausgabeordner, die seit dem Start des Laufs geschrieben wurden.

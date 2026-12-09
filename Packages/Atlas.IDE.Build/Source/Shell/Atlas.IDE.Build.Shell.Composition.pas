@@ -52,13 +52,10 @@ uses
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.RunningProgram.Composition,
   Atlas.IDE.Build.Shell.Commands,
+  Atlas.IDE.Build.Shell.Parts,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Shell.Messages,
-  Atlas.IDE.Build.Shell.ErrorInsight,
-  Atlas.IDE.Build.Shell.InternalErrors,
-  Atlas.IDE.Build.Shell.TabMarkers,
-  Atlas.IDE.Build.Shell.ChangeCost,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Adapters.Module;
@@ -249,54 +246,6 @@ begin
   TAtlasBuildShellProjectChanges.Stop;
 end;
 
-{ Error Insight vergleichen (#567) }
-
-procedure StartErrorInsight;
-begin
-  TAtlasBuildShellErrorInsight.Start(GScope);
-end;
-
-procedure StopErrorInsight;
-begin
-  TAtlasBuildShellErrorInsight.Stop;
-end;
-
-{ Hilfe bei internen Compilerfehlern (#566) }
-
-procedure StartInternalErrors;
-begin
-  TAtlasBuildShellInternalErrors.Start(GScope);
-end;
-
-procedure StopInternalErrors;
-begin
-  TAtlasBuildShellInternalErrors.Stop;
-end;
-
-{ Marken an den Editor-Reitern (#563) }
-
-procedure StartTabMarkers;
-begin
-  TAtlasBuildShellTabMarkers.Start;
-end;
-
-procedure StopTabMarkers;
-begin
-  TAtlasBuildShellTabMarkers.Stop;
-end;
-
-{ Kosten einer Änderung im interface (#2636) }
-
-procedure StartChangeCost;
-begin
-  TAtlasBuildShellChangeCost.Start(GScope);
-end;
-
-procedure StopChangeCost;
-begin
-  TAtlasBuildShellChangeCost.Stop;
-end;
-
 { Compilermeldungen (#518) }
 
 procedure StartMessages;
@@ -360,35 +309,12 @@ begin
       StopProjectChanges),
     // Compilermeldungen gruppieren und vergleichen (#518): Befehl auf Abruf; der Teil hält über den Hörer auf bewertete
     // Builds den Verlauf der letzten Builds, solange er läuft.
-    TAtlasFeaturePart.When('Messages', NotMinimal, TAtlasBuildShellMessages.Started, StartMessages, StopMessages),
-    // Error Insight mit dem Compiler vergleichen (#567): Befehl auf Abruf und Statusfeld; der Teil hört auf beendete
-    // Compilerläufe, solange er läuft.
-    TAtlasFeaturePart.When('ErrorInsight',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildErrorInsightCheck;
-      end, TAtlasBuildShellErrorInsight.Started, StartErrorInsight, StopErrorInsight),
-    // Hilfe bei internen Compilerfehlern (#566): ein Hörer auf beendete Compilerläufe und der Befehl auf Abruf, solange
-    // build.internalErrorHelp an ist.
-    TAtlasFeaturePart.When('InternalErrors',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildInternalErrorHelp;
-      end, TAtlasBuildShellInternalErrors.Started, StartInternalErrors, StopInternalErrors),
-    // Kosten einer Änderung im interface (#2636): ein Hörer auf beendete Compilerläufe und das Statusfeld, solange
-    // build.interfaceChangeCost an ist; gefragt wird der Server nur beim Speichern einer Quelldatei.
-    TAtlasFeaturePart.When('ChangeCost',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildInterfaceChangeCost;
-      end, TAtlasBuildShellChangeCost.Started, StartChangeCost, StopChangeCost),
-    // Marken an den Reitern des Editors (#563): ein Zeitgeber und je Editorfenster ein Haken; ausgeschaltet
-    // (build.tabMarkers = off, „Keine“) läuft nichts und die IDE zeichnet ihre Reiter wie vorher.
-    TAtlasFeaturePart.When('TabMarkers',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellTabMarkers.Wanted;
-      end, TAtlasBuildShellTabMarkers.Started, StartTabMarkers, StopTabMarkers)];
+    TAtlasFeaturePart.When('Messages', NotMinimal, TAtlasBuildShellMessages.Started, StartMessages, StopMessages)];
+  Result := Result + TAtlasBuildShellParts.PostBuild(
+    function: IAtlasModuleScope
+    begin
+      Result := GScope;
+    end);
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
