@@ -109,6 +109,12 @@ type
     /// <summary>„Atlas-Prüfung“ mit Bereich „aktuelle Datei“ zeigen (Doppelklick auf die Zähler der
     /// Atlas-Statusleiste, #1155); der Bereich bleibt wie nach einer Wahl im Fenster gespeichert.</summary>
     class procedure ShowCurrentFile; static;
+    /// <summary>„Atlas-Prüfung“ mit Bereich „aktuelle Datei“ und nur den Befunden der Art AKind (#2571, Klick auf eine
+    /// Zahl der Leiste oben im Editor); Bereich und Art bleiben wie nach einer Wahl im Fenster gespeichert.</summary>
+    class procedure ShowFileKind(AKind: TAtlasFindingKind); static;
+    /// <summary>Alle sicher behebbaren Befunde von AFileName beheben (#2571, „Alle behebbaren beheben“ in der Leiste
+    /// oben im Editor): Vorschau des Moduls Prüfregeln; ohne laufendes Modul geschieht nichts.</summary>
+    class procedure FixUnit(const AFileName: string); static;
     /// <summary>F8/Umschalt+F8 (#637): bei sichtbarem Fenster nächster bzw. vorheriger Befund der gefilterten
     /// Liste, auch in anderen Dateien. False, wenn das Fenster nicht sichtbar ist (dann gilt die Datei).</summary>
     class function StepWindow(AForward: Boolean): Boolean; static;
@@ -159,6 +165,7 @@ uses
   Atlas.IDE.Base.Platform.Problems.Window,
   Atlas.IDE.Base.Platform.Problems.Files,
   Atlas.IDE.Base.Platform.Problems.PathTrace,
+  Atlas.IDE.Base.Platform.Problems.UnitSummary,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.Language;
@@ -786,6 +793,37 @@ begin
     end;
 end;
 
+/// <summary>Klicks auf die Leiste mit den Befundzahlen der Unit oben im Editor (#2571).</summary>
+function SummaryActions: TAtlasUnitSummaryActions;
+begin
+  Result := Default(TAtlasUnitSummaryActions);
+  Result.ShowKind :=
+    procedure(AKind: TAtlasFindingKind)
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Problems,
+        procedure
+        begin
+          TAtlasIdeProblems.ShowFileKind(AKind);
+        end);
+    end;
+  Result.FixUnit :=
+    procedure(AFileName: string)
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Problems,
+        procedure
+        begin
+          TAtlasIdeProblems.FixUnit(AFileName);
+        end);
+    end;
+  Result.CanFix :=
+    function: Boolean
+    var
+      mFixer: IAtlasBulkFixer;
+    begin
+      Result := (State <> nil) and BulkFixer(mFixer) and mFixer.CanFixAll;
+    end;
+end;
+
 /// <summary>Regel einstellen, unterdrücken und abschalten: Beiträge des Moduls Prüfregeln (#1755).</summary>
 procedure WireRuleActions(AFrame: TAtlasProblemsFrame);
 begin
@@ -984,6 +1022,7 @@ begin
     State := TState.Create;
   end;
   State.Hooks := AHooks;
+  TAtlasIdeUnitSummary.SetActions(SummaryActions);
   TAtlasIdeProblemsWindow.OnFrame :=
     procedure(AFrame: TAtlasProblemsFrame)
     begin
@@ -1058,6 +1097,7 @@ begin
   end;
   TAtlasIdeProblemsWindow.Release;
   TAtlasIdePathTrace.Release;
+  TAtlasIdeUnitSummary.Release;
   FreeAndNil(State);
   ProgressFiles := nil;
   ProgressAt := 0;
@@ -1084,6 +1124,35 @@ begin
     SaveLayout(mFrame);
   end;
   Refresh(True);
+end;
+
+class procedure TAtlasIdeProblems.ShowFileKind(AKind: TAtlasFindingKind);
+var
+  mFrame: TAtlasProblemsFrame;
+begin
+  if not Enabled then
+  begin
+    Exit;
+  end;
+  mFrame := TAtlasIdeProblemsWindow.Show;
+  if mFrame = nil then
+  begin
+    Exit;
+  end;
+  mFrame.ShowOnly(TAtlasFindingScope.CurrentFile, AKind);
+  SaveLayout(mFrame);
+  Refresh(True);
+end;
+
+class procedure TAtlasIdeProblems.FixUnit(const AFileName: string);
+var
+  mFixer: IAtlasBulkFixer;
+begin
+  // Beim Klick neu fragen (Regel 3): Das Modul kann inzwischen fort sein.
+  if (State <> nil) and BulkFixer(mFixer) then
+  begin
+    mFixer.FixUnit(AFileName);
+  end;
 end;
 
 class function TAtlasIdeProblems.StepWindow(AForward: Boolean): Boolean;

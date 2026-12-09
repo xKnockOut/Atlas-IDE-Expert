@@ -284,6 +284,7 @@ Lsp.CompilerExplain.Tests
 Lsp.CompilerSwitches.Tests
 Lsp.ProjectOptions.Tests
 Lsp.ProjectChanges.Tests
+Lsp.UnitSummary.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests
@@ -779,6 +780,7 @@ Atlas.Plugin.Problems.FindingsRelated.Tests
 Atlas.Plugin.Problems.RelatedCells.Tests
 Atlas.Plugin.Problems.Places.Tests
 Atlas.Plugin.Problems.PathTrace.Tests
+Atlas.Plugin.Problems.UnitSummary.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
 Atlas.Plugin.Projects.VcsSettings.Tests
 Atlas.Plugin.Problems.Explanation.Tests
@@ -1265,6 +1267,7 @@ Atlas.Plugin.Editor.Contract.Anchors.Tests
 Atlas.Plugin.Editor.Contract.Pairs.Tests
 Atlas.Plugin.Lsp.Contract.WorkspaceEdits.Tests
 Atlas.Plugin.Outline.Contract.Tests
+Atlas.Plugin.Lsp.UnitSummary.Tests
 Atlas.Plugin.Lsp.Contract.AccessChains.Tests
 Atlas.IDE.Editor.Adapters.Workbench.Tests
 Atlas.Plugin.Problems.Store.Tests

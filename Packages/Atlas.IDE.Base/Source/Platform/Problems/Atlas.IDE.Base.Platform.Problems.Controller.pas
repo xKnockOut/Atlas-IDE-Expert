@@ -38,6 +38,7 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Problems.InlineHints,
   Atlas.Plugin.Problems.Flow,
+  Atlas.Plugin.Problems.UnitSummary,
   Atlas.IDE.Base.Platform.Problems.Painter,
   Atlas.IDE.Base.Platform.Problems.MessageList,
   Atlas.Plugin.Diagnostics.Deadline;
@@ -83,6 +84,8 @@ type
     procedure Publish;
     /// <summary>Befunde an der Schreibmarke für den Weg zum Befund (#2574); beim Debuggen keine.</summary>
     function PathProblemsAt(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>;
+    /// <summary>Befundzahlen der Datei für die Leiste oben im Editor (#2571); beim Debuggen keine.</summary>
+    function UnitSummaryOf(const AFileName: string; out AView: TAtlasUnitSummaryView): Boolean;
     procedure PublishCounts;
     procedure DeliverDocument(const APull: TAtlasProblemsPull; const AReport: TLspDiagnosticReport);
     procedure DeliverWorkspace(const AReports: TArray<TLspDiagnosticReport>; const ARun: TLspWorkspaceRun);
@@ -129,6 +132,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Platform.Problems.Texts,
   Atlas.IDE.Base.Platform.Problems.PathTrace,
+  Atlas.IDE.Base.Platform.Problems.UnitSummary,
   Atlas.Plugin.Settings.Access;
 
 const
@@ -155,6 +159,7 @@ begin
     FTimer.Interval := FFlow.TickMs;
     Publish;
     TAtlasIdePathTrace.Follow(PathProblemsAt);
+    TAtlasIdeUnitSummary.Follow(UnitSummaryOf);
   except
     on E: Exception do
     begin
@@ -172,6 +177,12 @@ begin
   begin
     Result := FFlow.Results.Store.At(AFileName, ALine, ACharacter);
   end;
+end;
+
+function TAtlasProblemsController.UnitSummaryOf(const AFileName: string; out AView: TAtlasUnitSummaryView): Boolean;
+begin
+  AView := Default(TAtlasUnitSummaryView);
+  Result := not FPainter.Hidden and FFlow.Results.UnitSummary(AFileName, AView);
 end;
 
 procedure TAtlasProblemsController.Publish;
