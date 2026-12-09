@@ -37,7 +37,6 @@ uses
   System.Types,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
@@ -58,6 +57,7 @@ uses
   Atlas.IDE.Build.Shell.VersionInfo,
   Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Shell.ErrorInsight,
+  Atlas.IDE.Build.Shell.InternalErrors,
   Atlas.IDE.Build.Shell.TabMarkers,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
@@ -273,6 +273,18 @@ begin
   TAtlasBuildShellErrorInsight.Stop;
 end;
 
+{ Hilfe bei internen Compilerfehlern (#566) }
+
+procedure StartInternalErrors;
+begin
+  TAtlasBuildShellInternalErrors.Start(GScope);
+end;
+
+procedure StopInternalErrors;
+begin
+  TAtlasBuildShellInternalErrors.Stop;
+end;
+
 { Marken an den Editor-Reitern (#563) }
 
 procedure StartTabMarkers;
@@ -295,6 +307,12 @@ end;
 procedure StopMessages;
 begin
   TAtlasBuildShellMessages.Stop;
+end;
+
+/// <summary>Teile auf Abruf ohne Schalter laufen ab der Stufe Safe (nicht minimal).</summary>
+function NotMinimal(ALevel: TAtlasSafeLevel): Boolean;
+begin
+  Result := ALevel <> TAtlasSafeLevel.Minimal;
 end;
 
 function Parts: TArray<IAtlasFeaturePart>;
@@ -335,17 +353,11 @@ begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildCompilerSwitches;
       end, CompilerSwitchesStarted, StartCompilerSwitches, StopCompilerSwitches),
     // Projektoptionen vergleichen (#525): Befehl auf Abruf, nur die Dienste; kein Zeitgeber, kein Schalter nötig.
-    TAtlasFeaturePart.When('ProjectOptions',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := ALevel <> TAtlasSafeLevel.Minimal;
-      end, TAtlasBuildShellProjectOptions.Started, StartProjectOptions, StopProjectOptions),
+    TAtlasFeaturePart.When('ProjectOptions', NotMinimal, TAtlasBuildShellProjectOptions.Started, StartProjectOptions,
+      StopProjectOptions),
     // Projektänderungen (#561): Befehl auf Abruf; der Teil hält nur beim Öffnen den Stand der Projekte fest.
-    TAtlasFeaturePart.When('ProjectChanges',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := ALevel <> TAtlasSafeLevel.Minimal;
-      end, TAtlasBuildShellProjectChanges.Started, StartProjectChanges, StopProjectChanges),
+    TAtlasFeaturePart.When('ProjectChanges', NotMinimal, TAtlasBuildShellProjectChanges.Started, StartProjectChanges,
+      StopProjectChanges),
     // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build; nur solange dialogs.versionInfo an ist.
     TAtlasFeaturePart.When('VersionInfo',
       function(ALevel: TAtlasSafeLevel): Boolean
@@ -354,11 +366,7 @@ begin
       end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo),
     // Compilermeldungen gruppieren und vergleichen (#518): Befehl auf Abruf; der Teil hält über den Hörer auf bewertete
     // Builds den Verlauf der letzten Builds, solange er läuft.
-    TAtlasFeaturePart.When('Messages',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := ALevel <> TAtlasSafeLevel.Minimal;
-      end, TAtlasBuildShellMessages.Started, StartMessages, StopMessages),
+    TAtlasFeaturePart.When('Messages', NotMinimal, TAtlasBuildShellMessages.Started, StartMessages, StopMessages),
     // Error Insight mit dem Compiler vergleichen (#567): Befehl auf Abruf und Statusfeld; der Teil hört auf beendete
     // Compilerläufe, solange er läuft.
     TAtlasFeaturePart.When('ErrorInsight',
@@ -366,6 +374,13 @@ begin
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildErrorInsightCheck;
       end, TAtlasBuildShellErrorInsight.Started, StartErrorInsight, StopErrorInsight),
+    // Hilfe bei internen Compilerfehlern (#566): ein Hörer auf beendete Compilerläufe und der Befehl auf Abruf, solange
+    // build.internalErrorHelp an ist.
+    TAtlasFeaturePart.When('InternalErrors',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildInternalErrorHelp;
+      end, TAtlasBuildShellInternalErrors.Started, StartInternalErrors, StopInternalErrors),
     // Marken an den Reitern des Editors (#563): ein Zeitgeber und je Editorfenster ein Haken; ausgeschaltet
     // (build.tabMarkers = off, „Keine“) läuft nichts und die IDE zeichnet ihre Reiter wie vorher.
     TAtlasFeaturePart.When('TabMarkers',
