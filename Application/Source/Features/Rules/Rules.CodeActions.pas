@@ -31,7 +31,13 @@ type
     class function SuppressFile(const AText, ARuleId: string): TTextEdit; static;
     /// <summary>Alle als sicher markierten Korrekturen der Datei in einer Aktion; überlappende
     /// Edits werden ausgelassen. False ohne sichere Korrektur.</summary>
-    class function FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction): Boolean; static;
+    class function FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction): Boolean; overload;
+      static;
+    /// <summary>Wie oben mit der Zahl der Treffer, deren Korrektur in AAction steht (AFixes).</summary>
+    class function FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction;
+      out AFixes: Integer): Boolean; overload; static;
+    /// <summary>Zahl der Treffer, deren Korrektur FixAll anwendet (#2571).</summary>
+    class function FixableCount(const AFindings: TArray<TRuleFinding>): Integer; static;
   end;
 
 implementation
@@ -314,21 +320,38 @@ end;
 
 class function TRuleCodeActions.FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction): Boolean;
 var
+  mFixes: Integer;
+begin
+  Result := FixAll(AFindings, AAction, mFixes);
+end;
+
+class function TRuleCodeActions.FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction;
+  out AFixes: Integer): Boolean;
+var
   mFinding: TRuleFinding;
   mFix: TRuleFix;
 begin
   AAction := Default(TCodeAction);
   AAction.Title := cTexts[TCodeActionsText.ApplyAllSafe].Text;
   AAction.Kind := cFixAllKind;
+  AFixes := 0;
   for mFinding in AFindings do
   begin
     // Eine Korrektur ganz oder gar nicht; die übersprungene kommt beim nächsten Lauf.
     if FirstSafeFix(mFinding, mFix) and Fits(mFix.Edits, ExistingEdits(AAction, mFix.FileName)) then
     begin
       AddFixEdits(AAction, mFix);
+      Inc(AFixes);
     end;
   end;
   Result := (AAction.Edits <> nil) or (AAction.FileEdits <> nil);
+end;
+
+class function TRuleCodeActions.FixableCount(const AFindings: TArray<TRuleFinding>): Integer;
+var
+  mAction: TCodeAction;
+begin
+  FixAll(AFindings, mAction, Result);
 end;
 
 initialization

@@ -111,6 +111,9 @@ type
     /// <summary>Einzelprojekte in der Bereichsliste (#1843): problems.window.scopeProjects und das gespeicherte
     /// Projekt (problems.window.scopeProject; gilt nur bei Bereich „Projekt“).</summary>
     procedure ApplyScopeSettings(AShowProjects: Boolean; const AProject: string);
+    /// <summary>Nur die Befunde der Art AKind im Bereich AScope zeigen (#2571, Klick auf eine Zahl der Leiste oben im
+    /// Editor): Bereich wählen, nur den Knopf dieser Art drücken. Ausgeblendete Filter bleiben wirkungslos.</summary>
+    procedure ShowOnly(AScope: TAtlasFindingScope; AKind: TAtlasFindingKind);
     /// <summary>Projekte der offenen Gruppe (#1843). Fehlt das gewählte Einzelprojekt, gilt das aktive Projekt und
     /// OnLayout speichert das.</summary>
     procedure SetScopeProjects(const AProjects: TArray<TAtlasScopeProject>);
@@ -753,6 +756,35 @@ begin
   FColumns := TAtlasFindings.ParseColumns(AColumns);
   BuildColumns;
   Refill;
+end;
+
+procedure TAtlasProblemsFrame.ShowOnly(AScope: TAtlasFindingScope; AKind: TAtlasFindingKind);
+var
+  mKind: TAtlasFindingKind;
+  mFilter: TAtlasFindingFilter;
+begin
+  FUpdating := True;
+  try
+    FScopeBox.Select(TAtlasScopeChoice.Create(AScope, FScopeBox.Choice.Project));
+    for mKind := Low(TAtlasFindingKind) to High(TAtlasFindingKind) do
+    begin
+      FKinds[mKind].Down := mKind = AKind;
+    end;
+  finally
+    FUpdating := False;
+  end;
+  mFilter := FilterFromControls;
+  mFilter.Scope := AScope;
+  FView.Filter := mFilter;
+  if Assigned(FOnScope) then
+  begin
+    FOnScope(AScope);
+  end;
+  Refill;
+  if Assigned(FOnLayout) then
+  begin
+    FOnLayout();
+  end;
 end;
 
 procedure TAtlasProblemsFrame.ApplyScopeSettings(AShowProjects: Boolean; const AProject: string);

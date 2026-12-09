@@ -44,6 +44,7 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Problems.IdeErrors,
   Atlas.Plugin.Problems.InlineHints,
+  Atlas.Plugin.Problems.UnitSummary,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Deadline;
 
@@ -90,6 +91,8 @@ type
     // Fehler der IDE (#1819): mögliche Fehlalarme je Stelle einmal protokollieren; zuletzt abgefragt?
     FIdeJournal: TAtlasIdeErrorJournal;
     FIdeErrorsOn: Boolean;
+    // Zahlen des Servers je Datei für die Leiste oben im Editor (#2571).
+    FFacts: TAtlasUnitFactsLedger;
     // Stand der Projektprüfung des Servers (#1247) und wann der letzte Lauf endete (TAtlasTicks, 0 = nie).
     FRun: TLspWorkspaceRun;
     FRunFinishedAt: UInt64;
@@ -122,6 +125,12 @@ type
     /// <summary>Stand der Projektprüfung des Servers (#1247); AFinishedAgoMs = Zeit seit dem Ende des letzten Laufs
     /// (High(UInt64) ohne). False, solange der Server keinen Stand gemeldet hat.</summary>
     function ProjectRun(out ARun: TLspWorkspaceRun; out AFinishedAgoMs: UInt64): Boolean;
+    /// <summary>Befundzahlen von AFileName für die Leiste oben im Editor (#2571): Zähler wie in der Statusleiste und
+    /// die Zahlen des Servers. False, solange der Server die Datei nicht vollständig geprüft hat.</summary>
+    function UnitSummary(const AFileName: string; out AView: TAtlasUnitSummaryView): Boolean;
+    /// <summary>Fehlen die Zahlen des Servers zur letzten vollständigen Prüfung von AFileName, und wurden sie dazu
+    /// noch nicht gefragt? Dann holt der Ablauf sie mit einer Anfrage ohne Änderung nach.</summary>
+    function FactsDue(const AFileName: string): Boolean;
     /// <summary>Zähler aller Befunde in AStore wie in der Liste (#509).</summary>
     class function CountsOf(AStore: TAtlasProblemStore): TAtlasProblemCounts; static;
     property Store: TAtlasProblemStore read FStore;
@@ -175,7 +184,11 @@ type
     function PullDue(const ASettings: TAtlasPluginSettings; const AFileName, AText: string;
       AModified: Boolean): Boolean;
     /// <summary>Alle anderen abgeglichenen Dateien: Ihre Compilermeldungen können neu sein.</summary>
-    function OtherPulls(const AFileName: string): TAtlasProblemsPulls;
+    function OtherPulls(const AFileName: string; AWantFacts: Boolean): TAtlasProblemsPulls;
+    /// <summary>Fehlen die Zahlen des Servers für die Leiste oben im Editor (#2571) zur geprüften Fassung des Texts?
+    /// Dann geht eine Anfrage ohne Änderung nur dafür hinaus; ein anderer Text bleibt der Prüfung nach problems.update
+    /// überlassen.</summary>
+    function FactsDue(const ASettings: TAtlasPluginSettings; const AEditor: TAtlasProblemsEditor): Boolean;
     /// <summary>In der IDE geschlossene Dateien beim Server schließen.</summary>
     procedure CloseUnopened;
   public
@@ -326,10 +339,12 @@ begin
   FLog := ALog;
   FStore := TAtlasProblemStore.Create;
   FIdeJournal := TAtlasIdeErrorJournal.Create;
+  FFacts := TAtlasUnitFactsLedger.Create;
 end;
 
 destructor TAtlasProblemsResults.Destroy;
 begin
+  FFacts.Free;
   FIdeJournal.Free;
   FStore.Free;
   inherited Destroy;
@@ -365,8 +380,25 @@ begin
       FStore.Edit(APull.FileName, mCurrent);
     end;
   end;
+  FFacts.Take(APull.FileName, AReport.ResultId, APull.WantFacts, AReport.Unchanged, APull.Facts);
   // Auch ohne neue Befunde: Error Insight der IDE kann sich seit der letzten Prüfung geändert haben.
   QueryIdeErrors(APull.FileName);
+end;
+
+function TAtlasProblemsResults.UnitSummary(const AFileName: string; out AView: TAtlasUnitSummaryView): Boolean;
+begin
+  AView := Default(TAtlasUnitSummaryView);
+  Result := FStore.Contains(AFileName) and TAtlasUnitSummaryPlan.Complete(FStore.ResultId(AFileName));
+  if Result then
+  begin
+    AView := TAtlasUnitSummaryView.Create(TAtlasInlineDiagnostics.Counts(FStore.ForFile(AFileName)),
+      FFacts.Facts(AFileName));
+  end;
+end;
+
+function TAtlasProblemsResults.FactsDue(const AFileName: string): Boolean;
+begin
+  Result := FStore.Contains(AFileName) and FFacts.Due(AFileName, FStore.ResultId(AFileName));
 end;
 
 procedure TAtlasProblemsResults.Workspace(const ASettings: TAtlasPluginSettings;
@@ -529,6 +561,7 @@ begin
     mPull.FileName := mFile;
     mPull.Text := mText;
     mPull.ReplaceCompiler := not FResults.Store.Contains(mFile);
+    mPull.WantFacts := ASettings.ProblemsUnitSummary;
     mPulls := mPulls + [mPull];
   end;
   FServer.Pull(mPulls);
@@ -601,7 +634,8 @@ var
   mPulls: TAtlasProblemsPulls;
 begin
   mRefresh := FServer.RefreshCount <> FRefreshSeen;
-  mChanged := PullDue(ASettings, AEditor.FileName, AEditor.Text, AEditor.Modified);
+  mChanged := PullDue(ASettings, AEditor.FileName, AEditor.Text, AEditor.Modified) or
+    FactsDue(ASettings, AEditor);
   if not (mRefresh or mChanged) or not FServer.Idle then
   begin
     Exit;
@@ -613,6 +647,7 @@ begin
   mPull.FileName := AEditor.FileName;
   mPull.Text := AEditor.Text;
   mPull.ReplaceCompiler := mRefresh or not FResults.Store.Contains(AEditor.FileName);
+  mPull.WantFacts := ASettings.ProblemsUnitSummary;
   if not mPull.ReplaceCompiler then
   begin
     mPull.PreviousId := FResults.Store.ResultId(AEditor.FileName);
@@ -621,9 +656,18 @@ begin
   if mRefresh then
   begin
     FRefreshSeen := FServer.RefreshCount;
-    mPulls := mPulls + OtherPulls(AEditor.FileName);
+    mPulls := mPulls + OtherPulls(AEditor.FileName, ASettings.ProblemsUnitSummary);
   end;
   FServer.Pull(mPulls);
+end;
+
+function TAtlasProblemsFlow.FactsDue(const ASettings: TAtlasPluginSettings;
+  const AEditor: TAtlasProblemsEditor): Boolean;
+var
+  mKnown: string;
+begin
+  Result := ASettings.ProblemsUnitSummary and FTexts.Pulled(AEditor.FileName, mKnown) and (mKnown = AEditor.Text) and
+    FResults.FactsDue(AEditor.FileName);
 end;
 
 function TAtlasProblemsFlow.PullDue(const ASettings: TAtlasPluginSettings; const AFileName, AText: string;
@@ -644,7 +688,7 @@ begin
     ASettings.ProblemsLiveDelayMs);
 end;
 
-function TAtlasProblemsFlow.OtherPulls(const AFileName: string): TAtlasProblemsPulls;
+function TAtlasProblemsFlow.OtherPulls(const AFileName: string; AWantFacts: Boolean): TAtlasProblemsPulls;
 var
   mOther, mOtherText: string;
   mPull: TAtlasProblemsPull;
@@ -658,6 +702,7 @@ begin
       mPull.FileName := mOther;
       mPull.Text := mOtherText;
       mPull.ReplaceCompiler := True;
+      mPull.WantFacts := AWantFacts;
       Result := Result + [mPull];
     end;
   end;
