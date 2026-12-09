@@ -1582,17 +1582,14 @@ begin
   Result.BodyLine := -1;
 end;
 
-/// <summary>Zeile "// @tag(...)" aus der Zeit von PasDoc als XMLDoc-Tag: param, returns, raises,
-/// seealso und author, version, created, lastmod, since als Anmerkung. Klammern sind optional. Andere Zeilen: False.</summary>
-function PasDocXml(const ALine: string; out AXml: string): Boolean;
-const
-  cLetters = ['A'..'Z', 'a'..'z'];
+/// <summary>Zeile "// @tag(...)" aus der Zeit von PasDoc: Tagname klein, Rest ohne Klammern und XML-maskiert, geteilt in
+/// erstes Wort und Text. Andere Zeilen: False.</summary>
+function PasDocSplit(const ALine: string; out ATag, AName, AText: string): Boolean;
 var
-  mText, mTag, mRest, mName, mLabel: string;
+  mText, mRest: string;
   mEnd, mSpace: Integer;
 begin
   Result := False;
-  AXml := '';
   mText := Trim(ALine);
   if not StartsStr('//', mText) or StartsStr('///', mText) then
   begin
@@ -1604,11 +1601,11 @@ begin
     Exit;
   end;
   mEnd := 2;
-  while (mEnd <= Length(mText)) and CharInSet(mText[mEnd], cLetters) do
+  while (mEnd <= Length(mText)) and CharInSet(mText[mEnd], ['A'..'Z', 'a'..'z']) do
   begin
     Inc(mEnd);
   end;
-  mTag := LowerCase(Copy(mText, 2, mEnd - 2));
+  ATag := LowerCase(Copy(mText, 2, mEnd - 2));
   mRest := Trim(Copy(mText, mEnd, MaxInt));
   if StartsStr('(', mRest) then
   begin
@@ -1622,61 +1619,70 @@ begin
   mRest := StringReplace(StringReplace(StringReplace(mRest, '&', '&amp;', [rfReplaceAll]), '<', '&lt;',
     [rfReplaceAll]), '>', '&gt;', [rfReplaceAll]);
   mSpace := Pos(' ', mRest);
-  if mSpace = 0 then
+  AName := mRest;
+  AText := '';
+  if mSpace > 0 then
   begin
-    mName := mRest;
-    mRest := '';
-  end
-  else
-  begin
-    mName := Copy(mRest, 1, mSpace - 1);
-    mRest := Trim(Copy(mRest, mSpace + 1, MaxInt));
+    AName := Copy(mRest, 1, mSpace - 1);
+    AText := Trim(Copy(mRest, mSpace + 1, MaxInt));
   end;
   Result := True;
+end;
+
+/// <summary>Beschriftung der PasDoc-Tags, die als Anmerkung erscheinen; '' für alle anderen.</summary>
+function PasDocNoteLabel(const ATag: string): string;
+const
+  cTags: array[0..5] of string = ('author', 'authors', 'version', 'created', 'lastmod', 'since');
+  cLabels: array[0..5] of string = ('Author', 'Author', 'Version', 'Created', 'Modified', 'Since');
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := Low(cTags) to High(cTags) do
+  begin
+    if cTags[mIndex] = ATag then
+    begin
+      Result := cLabels[mIndex];
+    end;
+  end;
+end;
+
+/// <summary>Zeile "// @tag(...)" aus der Zeit von PasDoc als XMLDoc-Tag: param, returns, raises, seealso und
+/// author, version, created, lastmod, since als Anmerkung. Klammern sind optional. Andere Zeilen: False.</summary>
+function PasDocXml(const ALine: string; out AXml: string): Boolean;
+var
+  mTag, mName, mText, mLabel: string;
+begin
+  AXml := '';
+  Result := PasDocSplit(ALine, mTag, mName, mText);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mLabel := PasDocNoteLabel(mTag);
   if mTag = 'param' then
   begin
-    AXml := '<param name="' + mName + '">' + mRest + '</param>';
+    AXml := '<param name="' + mName + '">' + mText + '</param>';
   end
   else if (mTag = 'returns') or (mTag = 'return') then
   begin
-    AXml := '<returns>' + Trim(mName + ' ' + mRest) + '</returns>';
+    AXml := '<returns>' + Trim(mName + ' ' + mText) + '</returns>';
   end
   else if (mTag = 'raises') or (mTag = 'raise') or (mTag = 'exception') then
   begin
-    AXml := '<exception cref="' + mName + '">' + mRest + '</exception>';
+    AXml := '<exception cref="' + mName + '">' + mText + '</exception>';
   end
   else if (mTag = 'seealso') or (mTag = 'see') then
   begin
     AXml := '<seealso cref="' + mName + '"/>';
   end
+  else if mLabel <> '' then
+  begin
+    AXml := '<remarks>' + mLabel + ': ' + Trim(mName + ' ' + mText) + '</remarks>';
+  end
   else
   begin
-    mLabel := '';
-    if (mTag = 'author') or (mTag = 'authors') then
-    begin
-      mLabel := 'Author';
-    end
-    else if mTag = 'version' then
-    begin
-      mLabel := 'Version';
-    end
-    else if mTag = 'created' then
-    begin
-      mLabel := 'Created';
-    end
-    else if mTag = 'lastmod' then
-    begin
-      mLabel := 'Modified';
-    end
-    else if mTag = 'since' then
-    begin
-      mLabel := 'Since';
-    end;
-    Result := mLabel <> '';
-    if Result then
-    begin
-      AXml := '<remarks>' + mLabel + ': ' + Trim(mName + ' ' + mRest) + '</remarks>';
-    end;
+    Result := False;
   end;
 end;
 
