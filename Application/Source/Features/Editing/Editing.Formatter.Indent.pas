@@ -174,6 +174,8 @@ type
     Follow: TArray<Boolean>;
     /// <summary>Erstes Token der Zeile; -1 ohne.</summary>
     FirstToken: TArray<Integer>;
+    /// <summary>Erstes Token der Zeile, das kein Kommentar ist; -1 ohne.</summary>
+    FirstCode: TArray<Integer>;
     /// <summary>Zeile setzt eine Anweisung fort (#1828).</summary>
     Continued: TArray<Boolean>;
     /// <summary>Erste Zeile der fortgesetzten Anweisung; -1 ohne.</summary>
@@ -552,6 +554,7 @@ begin
   SetLength(Placed, Length(AColumns));
   SetLength(Follow, Length(AColumns));
   SetLength(FirstToken, Length(AColumns));
+  SetLength(FirstCode, Length(AColumns));
   SetLength(Continued, Length(AColumns));
   SetLength(StatementOf, Length(AColumns));
   for mLine := 0 to High(AColumns) do
@@ -559,6 +562,7 @@ begin
     Target[mLine] := TBlockIndenter.cKeep;
     Resolved[mLine] := AColumns[mLine];
     FirstToken[mLine] := -1;
+    FirstCode[mLine] := -1;
     StatementOf[mLine] := -1;
   end;
   for mIndex := 0 to High(ATokens) do
@@ -567,6 +571,10 @@ begin
     if (mLine <= High(FirstToken)) and (FirstToken[mLine] < 0) then
     begin
       FirstToken[mLine] := mIndex;
+    end;
+    if (mLine <= High(FirstCode)) and (FirstCode[mLine] < 0) and (ATokens[mIndex].Kind <> TPascalTokenKind.Comment) then
+    begin
+      FirstCode[mLine] := mIndex;
     end;
   end;
 end;
@@ -1382,14 +1390,25 @@ begin
   mToken := FTokens.Tokens[AIndex];
   FIndex := AIndex;
   FLine := mToken.StartPos.Line;
-  FFirst := (FLines.FirstToken[FLine] = AIndex) and (FBranches.Alternatives = 0);
+  // Vor Code stehende Kommentare ändern nicht, dass der Code die Zeile setzt (`(**)try`).
+  if mToken.Kind = TPascalTokenKind.Comment then
+  begin
+    FFirst := FLines.FirstToken[FLine] = AIndex;
+  end
+  else
+  begin
+    FFirst := FLines.FirstCode[FLine] = AIndex;
+  end;
+  FFirst := FFirst and (FBranches.Alternatives = 0);
   if mToken.Kind = TPascalTokenKind.Directive then
   begin
     FBranches.Directive(mToken, FState);
   end
   else if mToken.Kind = TPascalTokenKind.Comment then
   begin
-    FLines.Follow[FLine] := FLines.Follow[FLine] or (FFirst and (FState.TopKind <> TFrameKind.AsmBlock));
+    // Nur reine Kommentarzeilen folgen der nächsten Codezeile; Code auf der Zeile bestimmt sie selbst.
+    FLines.Follow[FLine] := FLines.Follow[FLine] or
+      (FFirst and (FLines.FirstCode[FLine] < 0) and (FState.TopKind <> TFrameKind.AsmBlock));
   end
   else if FState.TopKind <> TFrameKind.AsmBlock then
   begin

@@ -44,6 +44,12 @@ type
     procedure NoteFailedIsFoundWithoutRegardToCase;
     [Test]
     procedure NoteFailedWithoutFailuresIsKnown;
+    [Test]
+    procedure TotalOfIsUnknownBeforeFirstWholeRun;
+    [Test]
+    procedure NoteTotalIsFoundWithoutRegardToCase;
+    [Test]
+    procedure NoteTotalReplacesEarlierDuration;
   end;
 
 implementation
@@ -200,6 +206,25 @@ begin
   FBook.NoteFailed(cProject, nil);
   Assert.IsTrue(FBook.FailedOf(cProject, mNames));
   Assert.AreEqual(0, Integer(Length(mNames)));
+end;
+
+procedure TAtlasTestResultBookTests.TotalOfIsUnknownBeforeFirstWholeRun;
+begin
+  Assert.AreEqual(Int64(0), FBook.TotalOf(cProject));
+end;
+
+procedure TAtlasTestResultBookTests.NoteTotalIsFoundWithoutRegardToCase;
+begin
+  FBook.NoteTotal(cProject, 41500);
+  Assert.AreEqual(Int64(41500), FBook.TotalOf(AnsiUpperCase(cProject)));
+  Assert.AreEqual(Int64(0), FBook.TotalOf(cOther), 'ein anderes Testprojekt');
+end;
+
+procedure TAtlasTestResultBookTests.NoteTotalReplacesEarlierDuration;
+begin
+  FBook.NoteTotal(cProject, 41500);
+  FBook.NoteTotal(cProject, 900);
+  Assert.AreEqual(Int64(900), FBook.TotalOf(cProject));
 end;
 
 end.

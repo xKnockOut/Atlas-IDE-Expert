@@ -6,7 +6,9 @@
 //   Atlas.IDE.Tests.Testing.SeriesRun),
 // - „Benchmark messen“ (#2622, Atlas.IDE.Tests.Testing.BenchmarkRun; nur mit einem Benchmark in der Auswahl frei),
 // - „Mit Spurensuche ausführen“ (#2625, Atlas.IDE.Tests.Testing.TracesRun): je Fixture ein Lauf bzw. ein Lauf für
-//   die ganze Auswahl.
+//   die ganze Auswahl,
+// - „Zuletzt rote zuerst“ (#2401, tests.failedFirst) und das Abbrechen des Rests eines geteilten Laufs im Eintrag
+//   „Testserie oder Rest abbrechen“ (Atlas.IDE.Tests.Testing.Report).
 // Die Auswahl im Baum liefert das Fenster über TAtlasTestSelectionSource; Serien, Benchmark und Spuren gehören dem
 // Aufrufer (Atlas.IDE.Tests.Shell.Measuring) und leben länger als die Einträge.
 // Nur im Hauptthread.
@@ -15,6 +17,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Explorer,
   Atlas.IDE.Tests.Testing.SeriesRun,
   Atlas.IDE.Tests.Testing.BenchmarkRun,
@@ -35,12 +38,13 @@ type
 
   TAtlasIdeExplorerSeries = class
   private
+    FTests: TAtlasIdeTests;
     FSeries: TAtlasIdeTestSeries;
     FBenchmark: TAtlasIdeTestBenchmark;
     FTraces: TAtlasIdeTestTraces;
   public
-    /// <summary>ASeries, ABenchmark und ATraces gehören dem Aufrufer und leben länger.</summary>
-    constructor Create(ASeries: TAtlasIdeTestSeries; ABenchmark: TAtlasIdeTestBenchmark;
+    /// <summary>ATests, ASeries, ABenchmark und ATraces gehören dem Aufrufer und leben länger.</summary>
+    constructor Create(ATests: TAtlasIdeTests; ASeries: TAtlasIdeTestSeries; ABenchmark: TAtlasIdeTestBenchmark;
       ATraces: TAtlasIdeTestTraces);
     /// <summary>Einträge des Kontextmenüs mit der Auswahl aus ASource.</summary>
     function Handlers(const ASource: TAtlasTestSelectionSource): TAtlasTestsSeriesHandlers;
@@ -49,6 +53,8 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Series,
   Atlas.IDE.Tests.Testing.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.Traces;
@@ -198,8 +204,49 @@ begin
     end;
 end;
 
-/// <summary>Einträge für Serien (#1782) über ASeries: Wiederholen, Mischen, erneut, abbrechen.</summary>
-function SeriesHandlers(ASeries: TAtlasIdeTestSeries; AChoice: TAtlasTestSeriesChoice): TAtlasTestsSeriesHandlers;
+/// <summary>Schaltet tests.failedFirst (#2401) um; der Lauf danach plant je nach Stand neu.</summary>
+procedure ToggleFailedFirst;
+var
+  mNext: TAtlasPluginSettings;
+begin
+  mNext := TAtlasSettings.Stored;
+  mNext.TestsFailedFirst := not mNext.TestsFailedFirst;
+  TAtlasSettings.Update(mNext);
+end;
+
+/// <summary>Abbrechen und Laufzustand im Menü: Zuerst endet der Rest eines geteilten Laufs (ATests.Report, #2401),
+/// sonst die Serie ASeries.</summary>
+procedure CancelHandlers(var AHandlers: TAtlasTestsSeriesHandlers; ASeries: TAtlasIdeTestSeries;
+  ATests: TAtlasIdeTests);
+var
+  mSeries: TAtlasIdeTestSeries;
+  mTests: TAtlasIdeTests;
+begin
+  mSeries := ASeries;
+  mTests := ATests;
+  AHandlers.OnCancel :=
+    procedure
+    begin
+      if mTests.Report.RestPending then
+      begin
+        mTests.Report.CancelRest;
+      end
+      else
+      begin
+        mSeries.Cancel;
+      end;
+    end;
+  AHandlers.Running :=
+    function: Boolean
+    begin
+      Result := mSeries.Running or mTests.Report.RestPending;
+    end;
+end;
+
+/// <summary>Einträge für Serien (#1782) über ASeries: Wiederholen, Mischen, erneut, abbrechen (auch den Rest eines
+/// Laufs von ATests) und der Schalter „Zuletzt rote zuerst“ (#2401).</summary>
+function SeriesHandlers(ASeries: TAtlasIdeTestSeries; ATests: TAtlasIdeTests;
+  AChoice: TAtlasTestSeriesChoice): TAtlasTestsSeriesHandlers;
 var
   mSeries: TAtlasIdeTestSeries;
 begin
@@ -208,25 +255,27 @@ begin
   Result.OnRepeat := SeriesAction(TAtlasTestSeriesKind.Repeated, AChoice, mSeries.RepeatNames);
   Result.OnShuffle := SeriesAction(TAtlasTestSeriesKind.Shuffled, AChoice, mSeries.ShuffleNames);
   Result.OnShuffleAgain := mSeries.ShuffleAgain;
-  Result.OnCancel := mSeries.Cancel;
-  Result.Running :=
-    function: Boolean
-    begin
-      Result := mSeries.Running;
-    end;
+  CancelHandlers(Result, mSeries, ATests);
   Result.CanShuffleAgain :=
     function: Boolean
     begin
       Result := mSeries.CanShuffleAgain;
     end;
+  Result.OnFailedFirst := ToggleFailedFirst;
+  Result.FailedFirst :=
+    function: Boolean
+    begin
+      Result := TAtlasSettings.Current.TestsFailedFirst;
+    end;
 end;
 
 { TAtlasIdeExplorerSeries }
 
-constructor TAtlasIdeExplorerSeries.Create(ASeries: TAtlasIdeTestSeries; ABenchmark: TAtlasIdeTestBenchmark;
-  ATraces: TAtlasIdeTestTraces);
+constructor TAtlasIdeExplorerSeries.Create(ATests: TAtlasIdeTests; ASeries: TAtlasIdeTestSeries;
+  ABenchmark: TAtlasIdeTestBenchmark; ATraces: TAtlasIdeTestTraces);
 begin
   inherited Create;
+  FTests := ATests;
   FSeries := ASeries;
   FBenchmark := ABenchmark;
   FTraces := ATraces;
@@ -237,7 +286,7 @@ var
   mChoice: TAtlasTestSeriesChoice;
 begin
   mChoice := ChoiceOf(ASource);
-  Result := SeriesHandlers(FSeries, mChoice);
+  Result := SeriesHandlers(FSeries, FTests, mChoice);
   // Benchmark messen (#2622) und Spurensuche (#2625) im selben Menü.
   Result.OnBenchmark := SeriesAction(TAtlasTestSeriesKind.Benchmark, mChoice, FBenchmark.MeasureNames);
   Result.CanBenchmark := BenchmarkCheck(ASource);
