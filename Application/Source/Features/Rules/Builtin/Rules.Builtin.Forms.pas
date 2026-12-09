@@ -69,10 +69,10 @@ implementation
 
 uses
   System.StrUtils,
-  System.RegularExpressions,
   System.Generics.Collections,
   Atlas.Common.Pascal.UsesClauses,
   Rules.Builtin.FormReferences,
+  Rules.Builtin.Forms.Ancestors,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -837,11 +837,6 @@ type
     FReport: IRuleReport;
     FInherited_: TArray<TFormEvent>;
     FUsedUnits: TArray<string>;
-    function IndexedUnits(const AName: string): TArray<string>;
-    function FormOf(const ABase, AName: string; out AText, AFileName: string): Boolean;
-    function AncestorForm(const AClassName: string; const AUnits: TArray<string>; out AText, AFileName: string):
-      Boolean;
-    function ParentInFile(const AClassName, AFormFile: string; out AUnits: TArray<string>): string;
     function FindInherited(const AEvent: TFormEvent; out AFound: TFormEvent): Boolean;
     procedure CollectAncestors(const AClassName: string);
     function FindRoutine(const AName: string): TSyntaxNode;
@@ -862,106 +857,6 @@ begin
   FReport := AReport;
 end;
 
-// Units, in denen der Index die Klasse AName deklariert, ohne Endung.
-function TInheritedFormHandlerScan.IndexedUnits(const AName: string): TArray<string>;
-var
-  mLocation: TSymbolLocation;
-begin
-  Result := nil;
-  if FContext.Index = nil then
-  begin
-    Exit;
-  end;
-  for mLocation in FContext.Index.FindSymbols(AName) do
-  begin
-    if (mLocation.Symbol.Kind = TIndexSymbolKind.ClassType) and (mLocation.Symbol.Container = '') then
-    begin
-      Result := Result + [ChangeFileExt(mLocation.FileName, '')];
-    end;
-  end;
-end;
-
-// Formulardatei ABase mit .dfm bzw. .fmx, deren Wurzel die Klasse AName ist.
-function TInheritedFormHandlerScan.FormOf(const ABase, AName: string; out AText, AFileName: string): Boolean;
-var
-  mExtension: string;
-  mData: TBytes;
-  mFormat: TFileFormat;
-  mParsed: TDfmDocument;
-begin
-  Result := False;
-  AText := '';
-  AFileName := '';
-  for mExtension in TArray<string>.Create('.dfm', '.fmx') do
-  begin
-    if Result or not FContext.ReadFile(ABase + mExtension, mData) then
-    begin
-      Continue;
-    end;
-    AText := TFileEncoding.Decode(mData, mFormat);
-    mParsed := TDfmParser.Parse(AText);
-    try
-      Result := (mParsed.Root <> nil) and SameText(mParsed.Root.TypeName, AName);
-    finally
-      mParsed.Free;
-    end;
-    if Result then
-    begin
-      AFileName := ABase + mExtension;
-    end;
-  end;
-end;
-
-// Formulardatei der Klasse AClassName: über den Index, sonst über die Units AUnits neben der Unit.
-function TInheritedFormHandlerScan.AncestorForm(const AClassName: string; const AUnits: TArray<string>; out AText,
-  AFileName: string):
-  Boolean;
-var
-  mCandidates: TArray<string>;
-  mCandidate, mName: string;
-begin
-  Result := False;
-  AText := '';
-  AFileName := '';
-  if not Assigned(FContext.ReadFile) then
-  begin
-    Exit;
-  end;
-  mName := Copy(AClassName, LastDelimiter('.', AClassName) + 1, MaxInt);
-  mCandidates := IndexedUnits(mName) + AUnits;
-  for mCandidate in mCandidates do
-  begin
-    if FormOf(mCandidate, mName, AText, AFileName) then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
-// Vorfahr von AClassName aus dem Quelltext der Unit neben AFormFile ('' ohne).
-function TInheritedFormHandlerScan.ParentInFile(const AClassName, AFormFile: string;
-  out AUnits: TArray<string>): string;
-var
-  mData: TBytes;
-  mFormat_: TFileFormat;
-  mText: string;
-  mMatch: TMatch;
-begin
-  Result := '';
-  AUnits := nil;
-  if not FContext.ReadFile(ChangeFileExt(AFormFile, '.pas'), mData) then
-  begin
-    Exit;
-  end;
-  mText := TFileEncoding.Decode(mData, mFormat_);
-  AUnits := TPascalUses.UsedUnitsOf(mText);
-  mMatch := TRegEx.Match(mText, '\b' + AClassName + '\s*=\s*class\s*\(\s*([\w.]+)', [roIgnoreCase]);
-  if mMatch.Success then
-  begin
-    Result := mMatch.Groups[1].Value;
-  end;
-end;
-
 function TInheritedFormHandlerScan.FindInherited(const AEvent: TFormEvent; out AFound: TFormEvent): Boolean;
 var
   mEvent: TFormEvent;
@@ -979,27 +874,17 @@ end;
 
 procedure TInheritedFormHandlerScan.CollectAncestors(const AClassName: string);
 var
-  mParent, mText, mFileName: string;
-  mUnits, mMore: TArray<string>;
-  mLevel: Integer;
+  mForm: TAncestorForm;
   mParsed: TDfmDocument;
-  mIsInherited: Boolean;
   mEvents: TArray<TFormEvent>;
   mEvent, mFound: TFormEvent;
 begin
-  mParent := AClassName;
-  mUnits := FUsedUnits;
-  for mLevel := 1 to 8 do
+  for mForm in TFormAncestors.Collect(FContext, AClassName, FUsedUnits) do
   begin
-    if not AncestorForm(mParent, mUnits, mText, mFileName) then
-    begin
-      Exit;
-    end;
-    mParsed := TDfmParser.Parse(mText);
+    mParsed := TDfmParser.Parse(mForm.Text);
     try
       mEvents := nil;
-      CollectEvents(mParsed.Root, True, mParsed.Root.TypeName, mEvents);
-      mIsInherited := mParsed.Root.Kind = TDfmObjectKind.Inherited_;
+      CollectEvents(mParsed.Root, True, mForm.FormClass, mEvents);
     finally
       mParsed.Free;
     end;
@@ -1011,16 +896,6 @@ begin
         FInherited_ := FInherited_ + [mEvent];
       end;
     end;
-    if not mIsInherited then
-    begin
-      Exit;
-    end;
-    mParent := ParentInFile(Copy(mParent, LastDelimiter('.', mParent) + 1, MaxInt), mFileName, mMore);
-    if mParent = '' then
-    begin
-      Exit;
-    end;
-    mUnits := mUnits + mMore;
   end;
 end;
 

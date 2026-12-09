@@ -46,30 +46,10 @@ uses
   Rules.Builtin.ProjectUnits.Tests,
   Rules.Builtin.ProjectFiles.Tests,
   Rules.Builtin.SbomComponents,
+  Atlas.Tests.FixedLibraries,
   Atlas.Common.Configuration.TestSupport,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits;
-
-type
-  /// <summary>Dienst mit festen Bibliotheken.</summary>
-  TFixedLibraries = class(TInterfacedObject, ICheckLibraries)
-  private
-    FLibraries: TArray<TCheckLibrary>;
-  public
-    constructor Create(const ALibraries: TArray<TCheckLibrary>);
-    function Incomplete(const AMainSource: string): TArray<TCheckLibrary>;
-  end;
-
-constructor TFixedLibraries.Create(const ALibraries: TArray<TCheckLibrary>);
-begin
-  inherited Create;
-  FLibraries := ALibraries;
-end;
-
-function TFixedLibraries.Incomplete(const AMainSource: string): TArray<TCheckLibrary>;
-begin
-  Result := FLibraries;
-end;
 
 function LibraryOf(const AName, AFolder, AVersion, ALicense, ALicenseFile: string): TCheckLibrary;
 begin

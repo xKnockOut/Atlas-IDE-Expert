@@ -1275,7 +1275,12 @@ Rules.Builtin.Flow.UseAfterFree.Tests
 Rules.Builtin.FormFields.Tests
 Rules.Builtin.ControlWithoutParent.Tests
 Rules.Builtin.WindowControls.Tests
+Rules.Builtin.VclClasses.Tests
+Rules.Builtin.Forms.Ancestors.Tests
 Rules.Builtin.ControlWithoutParent.Constructors.Tests
+Rules.Builtin.SenderCasts.Casts.Tests
+Rules.Builtin.SenderCasts.Bindings.Tests
+Rules.Builtin.SenderCasts.Tests
 Rules.Builtin.ForwardDeclarations.Tests
 Rules.Builtin.General.Tests
 Rules.Builtin.IgnoredResult.Tests
@@ -1310,6 +1315,7 @@ Rules.Builtin.PaletteIcons.Tests
 Rules.Builtin.ProjectFiles.Tests
 Rules.Builtin.ProjectUnits.Tests
 Rules.Builtin.SbomComponents.Tests
+Rules.Builtin.SbomLicenses.Tests
 Rules.Builtin.ProjectSourceLayout.Tests
 Rules.Builtin.PackageKind.Tests
 Rules.Builtin.ProjectBuildConfig.Tests
@@ -1436,6 +1442,7 @@ Atlas.Common.Sbom.Tests
 Atlas.Common.Sbom.Format.Tests
 Atlas.Common.Sbom.Details.Tests
 Atlas.Common.Licenses.Tests
+Atlas.Common.Licenses.Policy.Tests
 Atlas.Common.Todos.Scanner.Tests
 Atlas.Common.Updates.Apply.Tests
 Atlas.Common.Updates.ManifestSignature.Tests

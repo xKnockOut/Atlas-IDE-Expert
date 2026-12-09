@@ -7,7 +7,8 @@
 //   einfach   = Kennung [ "+" ] | "LicenseRef-" Name | "(" ausdruck ")"
 // Kennungen und Ausnahmen kommen aus der SPDX-Lizenzliste (Atlas.Common.Licenses.SpdxIds), ohne Beachtung der Groß-
 // und Kleinschreibung; die kanonische Schreibweise nimmt die der Liste. Operatoren akzeptiert die Prüfung in jeder
-// Schreibweise und schreibt sie groß. Nichts wird geraten: eine unbekannte Kennung ist ein Fehler.
+// Schreibweise und schreibt sie groß. Nichts wird geraten: eine unbekannte Kennung ist ein Fehler. Rate wertet einen
+// kanonischen Ausdruck nach einer Stufe je Kennung aus (#3615): OR nimmt die kleinste, AND die größte Stufe.
 
 interface
 
@@ -15,6 +16,15 @@ uses
   System.SysUtils;
 
 type
+  /// <summary>Stufe zu einer Lizenzkennung (ohne Ausnahme, mit einem etwaigen +); je größer, desto strenger.</summary>
+  TSpdxRate = reference to function(const AId: string): Integer;
+
+  /// <summary>Stufe eines Ausdrucks und die Kennung, die sie bestimmt (#3615).</summary>
+  TSpdxRating = record
+    Level: Integer;
+    Id: string;
+  end;
+
   TSpdxExpression = class
   public
     /// <summary>Prüft AText. True: ACanonical ist der Ausdruck mit Kennungen der Liste, Operatoren in Großbuchstaben
@@ -27,6 +37,11 @@ type
     class function KnownLicense(const AId: string; out ACanonical: string): Boolean; static;
     /// <summary>Besteht ACanonical aus einer einzigen Kennung (ohne Operator und Klammern)?</summary>
     class function IsSimple(const ACanonical: string): Boolean; static;
+    /// <summary>Stufe des kanonischen Ausdrucks ACanonical, wenn ARate zu jeder Kennung eine nennt (#3615): Bei OR
+    /// darf man wählen, es gilt die kleinste Stufe der Alternativen; bei AND gelten alle Teile, es gilt die
+    /// größte. WITH zählt wie die Lizenz davor, eine Ausnahme hebt also nichts auf. Bei gleicher Stufe bestimmt
+    /// die erste Kennung; ein leerer Ausdruck hat Stufe 0.</summary>
+    class function Rate(const ACanonical: string; const ARate: TSpdxRate): TSpdxRating; static;
   end;
 
 implementation
@@ -78,6 +93,22 @@ type
     procedure ParseBracket;
   public
     function Run(const AText: string; out ACanonical, AError: string): Boolean;
+  end;
+
+type
+  /// <summary>Ein Lauf über einen kanonischen Ausdruck, der ihn nach Stufen auswertet (Rate).</summary>
+  TExpressionRater = class
+  private
+    FTokens: TArray<string>;
+    FPosition: Integer;
+    FRate: TSpdxRate;
+    function Current: string;
+    function RateSimple: TSpdxRating;
+    function RateWith: TSpdxRating;
+    function RateAnd: TSpdxRating;
+    function RateOr: TSpdxRating;
+  public
+    function Run(const ACanonical: string; const ARate: TSpdxRate): TSpdxRating;
   end;
 
 function IsRefChar(AChar: Char): Boolean;
@@ -366,6 +397,87 @@ begin
   AError := FError;
 end;
 
+{ TExpressionRater }
+
+function TExpressionRater.Current: string;
+begin
+  Result := '';
+  if FPosition < Length(FTokens) then
+  begin
+    Result := FTokens[FPosition];
+  end;
+end;
+
+function TExpressionRater.RateSimple: TSpdxRating;
+begin
+  Result.Id := Current;
+  Result.Level := FRate(Result.Id);
+  Inc(FPosition);
+end;
+
+function TExpressionRater.RateWith: TSpdxRating;
+begin
+  if Current = '(' then
+  begin
+    Inc(FPosition);
+    Result := RateOr;
+    if Current = ')' then
+    begin
+      Inc(FPosition);
+    end;
+    Exit;
+  end;
+  Result := RateSimple;
+  if SameText(Current, 'WITH') then
+  begin
+    Inc(FPosition, 2);
+  end;
+end;
+
+function TExpressionRater.RateAnd: TSpdxRating;
+var
+  mNext: TSpdxRating;
+begin
+  Result := RateWith;
+  while SameText(Current, 'AND') do
+  begin
+    Inc(FPosition);
+    mNext := RateWith;
+    if mNext.Level > Result.Level then
+    begin
+      Result := mNext;
+    end;
+  end;
+end;
+
+function TExpressionRater.RateOr: TSpdxRating;
+var
+  mNext: TSpdxRating;
+begin
+  Result := RateAnd;
+  while SameText(Current, 'OR') do
+  begin
+    Inc(FPosition);
+    mNext := RateAnd;
+    if mNext.Level < Result.Level then
+    begin
+      Result := mNext;
+    end;
+  end;
+end;
+
+function TExpressionRater.Run(const ACanonical: string; const ARate: TSpdxRate): TSpdxRating;
+begin
+  FRate := ARate;
+  FPosition := 0;
+  FTokens := ACanonical.Replace('(', ' ( ').Replace(')', ' ) ').Split([' '], TStringSplitOptions.ExcludeEmpty);
+  Result := Default(TSpdxRating);
+  if Length(FTokens) > 0 then
+  begin
+    Result := RateOr;
+  end;
+end;
+
 { TSpdxExpression }
 
 class function TSpdxExpression.Parse(const AText: string; out ACanonical, AError: string): Boolean;
@@ -421,6 +533,18 @@ begin
         Result := Result + [mId];
       end;
     end;
+  end;
+end;
+
+class function TSpdxExpression.Rate(const ACanonical: string; const ARate: TSpdxRate): TSpdxRating;
+var
+  mRater: TExpressionRater;
+begin
+  mRater := TExpressionRater.Create;
+  try
+    Result := mRater.Run(ACanonical, ARate);
+  finally
+    mRater.Free;
   end;
 end;
 

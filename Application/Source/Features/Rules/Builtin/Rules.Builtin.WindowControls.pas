@@ -1,8 +1,8 @@
 ﻿unit Rules.Builtin.WindowControls;
 
 // Wissen der Regel control-without-parent (#3390) über fensterpflichtige Mitglieder von VCL-Steuerelementen:
-// - Vorfahrenkette einer Klasse aus Datei und Index, bei VCL-Klassen ohne Quelltext aus einer festen Tabelle
-//   (TListBox → TCustomListBox → TWinControl …); eine abgebrochene Kette heißt "unbekannt", dann schweigt die Regel.
+// - Vorfahrenkette einer Klasse (Rules.Builtin.VclClasses): eine abgebrochene Kette heißt "unbekannt", dann schweigt
+//   die Regel.
 // - Die Mitglieder, die ein Fenster brauchen (Option needsWindow): "Klasse.Mitglied" oder "Klasse.Mitglied:Art" mit
 //   den Arten write (Zuweisung oder verändernder Aufruf), virtual (Style := lbVirtual*), tab (Reiter ohne Fenster
 //   des Seitenreiters) und ownerdata (Items.Count bei OwnerData). Ohne Art zählt jeder Zugriff.
@@ -56,7 +56,6 @@ type
   private
     FAncestry: TAncestry;
     FNeeds: TArray<TWindowNeed>;
-    function ParentName(const AName: string): string;
     function MatchesNeed(const ANeed: TWindowNeed; const AChain: TArray<string>;
       const AAccess: TAccessChain; AOwnerData: Boolean): Boolean;
   public
@@ -66,8 +65,6 @@ type
     function ChainOf(const AClassName: string): TArray<string>;
     /// <summary>Hat die Kette TWinControl, aber kein Formular (Formulare haben kein WS_CHILD)?</summary>
     class function IsChildControl(const AChain: TArray<string>): Boolean; static;
-    /// <summary>Hat die Kette die Klasse AClass (ohne Beachtung der Schreibweise)?</summary>
-    class function Has(const AChain: TArray<string>; const AClass: string): Boolean; static;
     /// <summary>Braucht der Zugriff AAccess auf ein Steuerelement mit der Kette AChain ein Fenster? AMember: sein
     /// Name; AOwnerData: OwnerData ist gesetzt (bei Listen).</summary>
     function Needs(const AChain: TArray<string>; const AAccess: TAccessChain; AOwnerData: Boolean;
@@ -78,18 +75,16 @@ type
     class function Parse(const AEntries: TArray<string>): TArray<TWindowNeed>; static;
     /// <summary>Die Einträge ohne Option: nachweislich fensterpflichtige Mitglieder.</summary>
     class function Defaults: TArray<string>; static;
-    /// <summary>Name der Klasse in AText (letzter Teil hinter dem Punkt).</summary>
-    class function BareName(const AText: string): string; static;
   end;
 
 implementation
 
 uses
   System.StrUtils,
-  Atlas.Common.Pascal.SyntaxNodes;
+  Atlas.Common.Pascal.SyntaxNodes,
+  Rules.Builtin.VclClasses;
 
 const
-  cMaxDepth = 32;
   cDefaultNeeds: array[0..10] of string = ('TWinControl.Handle', 'TWinControl.HandleNeeded', 'TWinControl.SetFocus',
     'TCustomListBox.Items:write', 'TCustomListBox.Style:virtual', 'TTabControl.Tabs:write',
     'TPageControl.ActivePage:write', 'TTabSheet.PageControl:tab', 'TScrollBox.ClientWidth',
@@ -99,40 +94,6 @@ const
   // Aufrufe an einer Liste von Texten, die sie verändern (und so ein Fenster brauchen).
   cMutatingCalls: array[0..14] of string = ('Add', 'AddObject', 'AddPair', 'AddStrings', 'Append', 'Assign', 'Clear',
     'Delete', 'Exchange', 'Insert', 'InsertObject', 'LoadFromFile', 'LoadFromStream', 'Move', 'Sort');
-  // VCL-Klassen ohne Quelltext im Index: Klasse=Vorfahr, bis TComponent.
-  cVclParents: array[0..47] of string = ('TControl=TComponent', 'TWinControl=TControl', 'TGraphicControl=TControl',
-    'TCustomControl=TWinControl', 'TScrollingWinControl=TWinControl', 'TScrollBox=TScrollingWinControl',
-    'TCustomFrame=TScrollingWinControl', 'TFrame=TCustomFrame', 'TCustomForm=TScrollingWinControl',
-    'TForm=TCustomForm', 'TCustomPanel=TCustomControl', 'TPanel=TCustomPanel', 'TCustomGroupBox=TCustomControl',
-    'TGroupBox=TCustomGroupBox', 'TCustomListBox=TWinControl', 'TListBox=TCustomListBox',
-    'TCheckListBox=TCustomListBox', 'TCustomComboBox=TWinControl', 'TComboBox=TCustomComboBox',
-    'TCustomTabControl=TWinControl', 'TTabControl=TCustomTabControl', 'TPageControl=TCustomTabControl',
-    'TTabSheet=TWinControl', 'TCustomListView=TWinControl', 'TListView=TCustomListView',
-    'TCustomTreeView=TWinControl', 'TTreeView=TCustomTreeView', 'TCustomEdit=TWinControl', 'TEdit=TCustomEdit',
-    'TCustomMemo=TCustomEdit', 'TMemo=TCustomMemo', 'TCustomRichEdit=TCustomMemo', 'TRichEdit=TCustomRichEdit',
-    'TButtonControl=TWinControl', 'TButton=TButtonControl', 'TCheckBox=TButtonControl',
-    'TRadioButton=TButtonControl', 'TCustomStatusBar=TWinControl', 'TStatusBar=TCustomStatusBar',
-    'TToolBar=TWinControl', 'TTrackBar=TWinControl', 'TProgressBar=TWinControl', 'TCustomGrid=TCustomControl',
-    'TCustomDrawGrid=TCustomGrid', 'TDrawGrid=TCustomDrawGrid', 'TStringGrid=TDrawGrid', 'TCustomUpDown=TWinControl',
-    'TLabeledEdit=TCustomEdit');
-
-/// <summary>Vorfahr einer VCL-Klasse aus der Tabelle; '' ohne Eintrag.</summary>
-function VclParent(const AName: string): string;
-var
-  mEntry: string;
-  mSplit: Integer;
-begin
-  Result := '';
-  for mEntry in cVclParents do
-  begin
-    mSplit := Pos('=', mEntry);
-    if SameText(Copy(mEntry, 1, mSplit - 1), AName) then
-    begin
-      Exit(Copy(mEntry, mSplit + 1, MaxInt));
-    end;
-  end;
-end;
-
 { TAccessChain }
 
 class function TAccessChain.Of_(AReceiver: TSyntaxNode; ABare: Boolean): TAccessChain;
@@ -178,61 +139,14 @@ begin
   FNeeds := ANeeds;
 end;
 
-class function TWindowControls.BareName(const AText: string): string;
-begin
-  Result := Copy(AText, LastDelimiter('.', AText) + 1, MaxInt);
-end;
-
-/// <summary>Vorfahr von AName aus Datei und Index, sonst aus der VCL-Tabelle; '' ohne Angabe.</summary>
-function TWindowControls.ParentName(const AName: string): string;
-begin
-  Result := FAncestry.ParentOf(AName);
-  if Result = '' then
-  begin
-    Result := VclParent(AName);
-  end;
-end;
-
 function TWindowControls.ChainOf(const AClassName: string): TArray<string>;
-var
-  mName: string;
-  mDepth: Integer;
 begin
-  Result := nil;
-  mName := BareName(AClassName);
-  for mDepth := 1 to cMaxDepth do
-  begin
-    if mName = '' then
-    begin
-      Exit(nil);
-    end;
-    Result := Result + [LowerCase(mName)];
-    if SameText(mName, 'TObject') or SameText(mName, 'TComponent') then
-    begin
-      Exit;
-    end;
-    mName := ParentName(mName);
-  end;
-  Result := nil;
-end;
-
-class function TWindowControls.Has(const AChain: TArray<string>; const AClass: string): Boolean;
-var
-  mName: string;
-begin
-  for mName in AChain do
-  begin
-    if SameText(mName, AClass) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  Result := TVclClasses.ChainOf(FAncestry, AClassName);
 end;
 
 class function TWindowControls.IsChildControl(const AChain: TArray<string>): Boolean;
 begin
-  Result := Has(AChain, 'TWinControl') and not Has(AChain, 'TCustomForm');
+  Result := TVclClasses.Has(AChain, 'TWinControl') and not TVclClasses.Has(AChain, 'TCustomForm');
 end;
 
 /// <summary>Ist AValue der Wert lbVirtual oder lbVirtualOwnerDraw (auch mit TListBoxStyle davor)?</summary>
@@ -249,7 +163,7 @@ function TWindowControls.MatchesNeed(const ANeed: TWindowNeed; const AChain: TAr
   const AAccess: TAccessChain; AOwnerData: Boolean): Boolean;
 begin
   Result := False;
-  if (Length(AAccess.Names) = 0) or not Has(AChain, ANeed.OwnerClass) or
+  if (Length(AAccess.Names) = 0) or not TVclClasses.Has(AChain, ANeed.OwnerClass) or
     not SameText(AAccess.Names[0], ANeed.Member) then
   begin
     Exit;
@@ -264,6 +178,8 @@ begin
         IsVirtualStyle(AAccess.Top.Parent[1]);
     TWindowAccess.OwnerData:
       Result := AOwnerData and (Length(AAccess.Names) > 1) and SameText(AAccess.Names[1], 'Count');
+    TWindowAccess.VisibleTab:
+      Result := False; // ein Reiter wird über HasTabNeed gefunden, nicht über den Zugriff
   end;
 end;
 

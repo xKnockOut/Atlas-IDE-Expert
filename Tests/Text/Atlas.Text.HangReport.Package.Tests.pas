@@ -42,6 +42,14 @@ type
     procedure SkipsUnreadableEntryButKeepsOthers;
     [Test]
     procedure AnalysisOfSamplePackageGroupsHangs;
+    [Test]
+    procedure ReadFilesMatchesReadOfTheZip;
+    [Test]
+    procedure ReadFilesIgnoresOtherFilesAndTakesVersion;
+    [Test]
+    procedure ReadFilesWithoutLogHasProblem;
+    [Test]
+    procedure ReadFilesWithUnevenListsStopsAtShorter;
   end;
 
 implementation
@@ -212,6 +220,55 @@ begin
   Assert.AreEqual<THangVerdict>(THangVerdict.NotAtlas, mAnalysis.Groups[1].Verdict);
   Assert.AreEqual(2, mAnalysis.Groups[1].Count);
   Assert.AreEqual(THangSamples.cVersion, mAnalysis.Version);
+end;
+
+procedure THangPackageTests.ReadFilesMatchesReadOfTheZip;
+var
+  mFromZip, mFromFiles: THangPackageResult;
+begin
+  mFromZip := THangPackage.Read(THangSamples.Package);
+  mFromFiles := THangPackage.ReadFiles(['plugin/atlas.log', 'server/diag-2026-12-07.log', 'atlas-info.txt',
+    'einstellungen.json', 'atlas-diagnosemodus.txt'], [THangSamples.Utf8(THangSamples.AtlasLog), THangSamples.Utf8('x'),
+    THangSamples.Utf8(THangSamples.AtlasInfo), THangSamples.Utf8('{}'), THangSamples.Utf8(THangSamples.DiagnosisReport)]);
+  Assert.AreEqual('', mFromFiles.Problem);
+  Assert.IsTrue(mFromFiles.IsZip);
+  Assert.AreEqual(6, Integer(Length(mFromZip.Log.Hangs)));
+  Assert.AreEqual(Integer(Length(mFromZip.Log.Hangs)), Integer(Length(mFromFiles.Log.Hangs)));
+  Assert.AreEqual(Integer(Length(mFromZip.Sources)), Integer(Length(mFromFiles.Sources)));
+  Assert.AreEqual(THangSamples.cVersion, mFromFiles.Version);
+end;
+
+procedure THangPackageTests.ReadFilesIgnoresOtherFilesAndTakesVersion;
+var
+  mResult: THangPackageResult;
+begin
+  mResult := THangPackage.ReadFiles(['einstellungen.json', 'Plugin/ATLAS.LOG', 'atlas-info.txt'],
+    [THangSamples.Utf8('{}'), THangSamples.Utf8(THangSamples.AtlasLog), THangSamples.Utf8('Atlas 2.3.4' + #10)]);
+  Assert.AreEqual('', mResult.Problem);
+  Assert.AreEqual(2, Integer(Length(mResult.Sources)));
+  Assert.AreEqual('2.3.4', mResult.Version);
+  Assert.AreEqual(5, Integer(Length(mResult.Log.Hangs)));
+end;
+
+procedure THangPackageTests.ReadFilesWithoutLogHasProblem;
+var
+  mResult: THangPackageResult;
+begin
+  mResult := THangPackage.ReadFiles(['einstellungen.json', 'atlas-info.txt'], [THangSamples.Utf8('{}'),
+    THangSamples.Utf8('Atlas 2.4.0' + #10)]);
+  Assert.AreNotEqual('', mResult.Problem);
+  Assert.AreEqual(0, Integer(Length(mResult.Log.Hangs)));
+  Assert.AreNotEqual('', THangPackage.ReadFiles(nil, nil).Problem);
+end;
+
+procedure THangPackageTests.ReadFilesWithUnevenListsStopsAtShorter;
+var
+  mResult: THangPackageResult;
+begin
+  mResult := THangPackage.ReadFiles(['plugin/atlas.log', 'atlas-info.txt'], [THangSamples.Utf8(THangSamples.AtlasLog)]);
+  Assert.AreEqual('', mResult.Problem);
+  Assert.AreEqual(1, Integer(Length(mResult.Sources)));
+  Assert.AreEqual('', mResult.Version);
 end;
 
 initialization

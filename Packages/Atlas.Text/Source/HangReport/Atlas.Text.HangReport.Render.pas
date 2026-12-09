@@ -19,6 +19,11 @@ type
   public
     /// <summary>Die Auswertung als Markdown; AEnglish wählt die Sprache.</summary>
     class function Text(const AAnalysis: THangAnalysis; AEnglish: Boolean): string; static;
+    /// <summary>Text ohne Markdown für ein Textfeld (Fenster, Zwischenablage): Überschriftszeichen, Fettdruck,
+    /// Code- und Zitatzeichen entfallen, [#12](Adresse) wird zu #12. Die Adressen liefert Issues.</summary>
+    class function Plain(const AMarkdown: string): string; static;
+    /// <summary>Nummern der Issues, die die Auswertung nennt (jede einmal, in der Reihenfolge der Gruppen).</summary>
+    class function Issues(const AAnalysis: THangAnalysis): TArray<Integer>; static;
     /// <summary>Dauer lesbar: 800 ms, 29,6 s (englisch 29.6 s), 2 min 5 s, 1 h 2 min.</summary>
     class function Duration(AMs: Int64; AEnglish: Boolean): string; static;
   end;
@@ -27,7 +32,9 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes;
+  System.Classes,
+  System.StrUtils,
+  System.Generics.Collections;
 
 const
   cSecondMs = 1000;
@@ -37,6 +44,14 @@ const
   cSecondsFormat = '%d%s%d s';
   cMinutesFormat = '%d min %d s';
   cHoursFormat = '%d h %d min';
+  // Auszeichnung, die Plain entfernt.
+  cHeadingMark = '#';
+  cQuoteMark = '> ';
+  cBoldMark = '**';
+  cCodeMark = '`';
+  cLinkOpen = '[';
+  cLinkMiddle = '](';
+  cLinkClose = ')';
 
 type
   /// <summary>Ein Text in beiden Sprachen (Atlas.Text kennt Atlas.Common und damit TAtlasText nicht).</summary>
@@ -149,7 +164,91 @@ begin
   end;
 end;
 
+/// <summary>[Text](Adresse) wird zu Text.</summary>
+function WithoutLinks(const AText: string): string;
+var
+  mOpen, mMiddle, mClose: Integer;
+begin
+  Result := AText;
+  mOpen := Pos(cLinkOpen, Result);
+  while mOpen > 0 do
+  begin
+    mMiddle := PosEx(cLinkMiddle, Result, mOpen + 1);
+    mClose := 0;
+    if mMiddle > 0 then
+    begin
+      mClose := PosEx(cLinkClose, Result, mMiddle + Length(cLinkMiddle));
+    end;
+    if mClose = 0 then
+    begin
+      Break;
+    end;
+    Result := Copy(Result, 1, mOpen - 1) + Copy(Result, mOpen + 1, mMiddle - mOpen - 1) + Copy(Result, mClose + 1,
+      MaxInt);
+    mOpen := PosEx(cLinkOpen, Result, mOpen);
+  end;
+end;
+
+/// <summary>Eine Zeile Markdown ohne Überschrifts-, Zitat-, Fett- und Codezeichen und ohne Adressen.</summary>
+function PlainLine(const ALine: string): string;
+begin
+  Result := ALine;
+  if Result.StartsWith(cQuoteMark) then
+  begin
+    Result := Copy(Result, Length(cQuoteMark) + 1, MaxInt);
+  end
+  else if Result.StartsWith(cHeadingMark) then
+  begin
+    Result := Result.TrimLeft([cHeadingMark, ' ']);
+  end;
+  Result := WithoutLinks(Result.Replace(cBoldMark, '').Replace(cCodeMark, ''));
+end;
+
 { THangRender }
+
+class function THangRender.Plain(const AMarkdown: string): string;
+var
+  mLines: TStringList;
+  mIndex: Integer;
+begin
+  mLines := TStringList.Create;
+  try
+    mLines.Text := AMarkdown;
+    for mIndex := 0 to mLines.Count - 1 do
+    begin
+      mLines[mIndex] := PlainLine(mLines[mIndex]);
+    end;
+    Result := mLines.Text.TrimRight;
+  finally
+    mLines.Free;
+  end;
+end;
+
+class function THangRender.Issues(const AAnalysis: THangAnalysis): TArray<Integer>;
+var
+  mGroup: THangGroup;
+  mIssue: Integer;
+  mIssues: TList<Integer>;
+  mSeen: TDictionary<Integer, Boolean>;
+begin
+  mIssues := TList<Integer>.Create;
+  mSeen := TDictionary<Integer, Boolean>.Create;
+  try
+    for mGroup in AAnalysis.Groups do
+    begin
+      mIssue := mGroup.Known.Issue;
+      if mGroup.HasKnown and (mIssue > 0) and not mSeen.ContainsKey(mIssue) then
+      begin
+        mSeen.Add(mIssue, True);
+        mIssues.Add(mIssue);
+      end;
+    end;
+    Result := mIssues.ToArray;
+  finally
+    mSeen.Free;
+    mIssues.Free;
+  end;
+end;
 
 class function THangRender.Duration(AMs: Int64; AEnglish: Boolean): string;
 var
