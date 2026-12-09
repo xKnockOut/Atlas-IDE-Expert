@@ -201,6 +201,25 @@ type
     Timestamp: TDateTime;
   end;
 
+  /// <summary>Art eines Befunds an einer Bibliothek der Stückliste (#3617).</summary>
+  TSbomProblemKind = (VersionMissing, LicenseMissing, LicenseDenied, LicenseReview);
+
+  /// <summary>Ein Befund an einer Bibliothek der Stückliste (#3617): fehlende Version oder Lizenz, eine verbotene
+  /// Lizenz oder eine zur Prüfung (sbom.licenses.deny und .review).</summary>
+  TSbomProblem = record
+    Kind: TSbomProblemKind;
+    /// <summary>Name der Komponente in der Stückliste.</summary>
+    Component: string;
+    /// <summary>Wurzelordner der Bibliothek (absolut).</summary>
+    Folder: string;
+    /// <summary>Lizenzausdruck der Bibliothek; '' bei LicenseMissing.</summary>
+    License: string;
+    /// <summary>Kennung, die die Stufe bestimmt (bei LicenseDenied und LicenseReview), sonst ''.</summary>
+    LicenseId: string;
+    /// <summary>Muster aus sbom.licenses.deny bzw. .review, das auf LicenseId zutrifft; '' sonst.</summary>
+    Pattern: string;
+  end;
+
 implementation
 
 { TSbomNotes }

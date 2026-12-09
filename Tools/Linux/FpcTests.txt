@@ -984,6 +984,7 @@ Lsp.CompilerSwitches.Tests
 Lsp.ProjectOptions.Tests
 Lsp.ProjectChanges.Tests
 Lsp.UnitSummary.Tests
+Lsp.ProjectSbom.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests
@@ -1105,6 +1106,7 @@ Adapters.Mcp.AffectedTests.Tests
 Adapters.Sbom.Files.Tests
 Adapters.Sbom.Repository.Tests
 Adapters.Mcp.Sbom.Tests
+Adapters.Lsp.Sbom.Tests
 Adapters.Mcp.DeadCode.Tests
 Adapters.Mcp.Conventions.Tests
 Atlas.Common.Compiler.MessageTexts.Tests
@@ -1446,6 +1448,7 @@ Atlas.Common.RuntimeFiles.Tests
 Atlas.Common.Sbom.Tests
 Atlas.Common.Sbom.Format.Tests
 Atlas.Common.Sbom.Details.Tests
+Atlas.Common.Sbom.Problems.Tests
 Atlas.Common.Licenses.Tests
 Atlas.Common.Licenses.Policy.Tests
 Atlas.Common.Todos.Scanner.Tests
