@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1376] of string = (
+  cCatalogLinesEnFindBugs: array[0..1407] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1396,6 +1396,46 @@ const
     'that are not created automatically. Each variable is reported once per routine. Medium confidence. No quick fix: change the order in the .dpr or move the access to OnShow.",',
     '      "bad": "procedure TfrmHaupt.FormCreate(Sender: TObject);\nbegin\n  lblNutzer.Caption := dmDaten.Benutzer;\nend;",',
     '      "good": "// .dpr: Application.CreateForm(TdmDaten, dmDaten) before TfrmHaupt\nprocedure TfrmHaupt.FormCreate(Sender: TObject);\nbegin\n  lblNutzer.Caption := dmDaten.Benutzer;\nend;",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "control-without-parent",',
+    '      "name": "Control used before it has a Parent",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "A control that the code creates itself (TXyz.Create, a TWinControl descendant, no form) has no window until it gets a Parent. Members that need the window raise EInvalidOperation' +
+    ' (\"Control X has no parent window\"): writing to the Items of a TListBox (Add, Clear, Items := …), Style := lbVirtual or lbVirtualOwnerDraw, Tabs of a TTabControl, ActivePage of a TPageControl, assig' +
+    'ning a TTabSheet with a visible tab to a PageControl that has no Parent, Handle, HandleNeeded, SetFocus, ClientWidth and ClientHeight of a TScrollBox and Items.Count of a list with OwnerData. The rule' +
+    ' follows the control in the routine that creates it (Result, local or inline variable, field) as long as nothing can have set its Parent: a hand-over to a routine, a call of one of its methods, an ass' +
+    'ignment to another variable, an if, for, try or with that names it, and for fields a call of an own method end the tracking. Second case: in the constructor of a frame, panel or own TWinControl descen' +
+    'dant the control itself has no Parent yet (the caller sets it after Create). Access to its own handle members, to children from the form file (ListBox1.Items.Add) or to children hooked in with Parent ' +
+    ':= Self raises the same exception; fill them in CreateWnd or after the control is parented. Silent for FMX units, forms (no WS_CHILD), classes whose ancestor chain is unknown, classes that override Cr' +
+    'eateParams and code in anonymous methods. The option needsWindow lists the members as Class.Member or Class.Member:kind (write, virtual, tab, ownerdata); the default contains only members that are kno' +
+    'wn to need the window. No fix: where the control is parented depends on the code.",',
+    '      "bad": "Result := TListBox.Create(AOwner);\nResult.Style := lbVirtualOwnerDraw;\nResult.Items.Add(''Erste Zeile'');",',
+    '      "good": "Result := TListBox.Create(AOwner);\nResult.Parent := APanel;\nResult.Style := lbVirtualOwnerDraw;\nResult.Items.Add(''Erste Zeile'');",',
+    '      "options": [',
+    '        {',
+    '          "name": "needsWindow",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "TWinControl.Handle",',
+    '            "TWinControl.HandleNeeded",',
+    '            "TWinControl.SetFocus",',
+    '            "TCustomListBox.Items:write",',
+    '            "TCustomListBox.Style:virtual",',
+    '            "TTabControl.Tabs:write",',
+    '            "TPageControl.ActivePage:write",',
+    '            "TTabSheet.PageControl:tab",',
+    '            "TScrollBox.ClientWidth",',
+    '            "TScrollBox.ClientHeight",',
+    '            "TCustomListView.Items:ownerdata"',
+    '          ],',
+    '          "description": "Members that need the window of a control without Parent as Class.Member or Class.Member:kind. Kinds: write (assignment or changing call such as Add), virtual (Style := lbVir' +
+    'tual*), tab (TTabSheet.PageControl with visible tab), ownerdata (Items.Count with OwnerData); without a kind every access counts. Replaces the default list; an empty list switches the rule off."',
+    '        }',
+    '      ],',
     '      "safeFix": false',
     '    },',
     '{',

@@ -58,6 +58,7 @@ uses
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.Processes,
   Lsp.SettingsCommands,
+  Lsp.ProjectOptions,
   Lsp.PullDiagnostics,
   Lsp.FormFiles,
   Core.CrashCases;
@@ -210,7 +211,7 @@ begin
       TLspSettingsCommands.cCatalogCommand, TShellServerCommands.cCompileCommand,
       TShellServerCommands.cRebuildIndexCommand, cClearIndexCommand, TCoreCrashCases.cRetryCommand,
       TLspPullDiagnostics.cRecheckCommand, TShellServerCommands.cSelectBuildCommand,
-      TShellServerCommands.cSelectProjectCommand, TLspFormFiles.cConvertCommand) do
+      TShellServerCommands.cSelectProjectCommand, TLspFormFiles.cConvertCommand, TLspProjectOptions.cCommand) do
     begin
       Assert.IsTrue(Pos('"' + mName + '"', mText) > 0, mName);
     end;

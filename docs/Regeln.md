@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 95 |
+| [Fehler finden](#gruppe-find-bugs) | 96 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 5 |
@@ -110,6 +110,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`unchecked-enum-cast`](#unchecked-enum-cast) | Zahl ungeprüft in Aufzählung umgewandelt | Bug | Hinweis |
 | [`createprocess-readonly-commandline`](#createprocess-readonly-commandline) | CreateProcess mit unveränderlicher Befehlszeile | Bug | Fehler |
 | [`form-access-before-create`](#form-access-before-create) | Zugriff auf ein Formular, das noch nicht erzeugt ist | Bug | Warnung |
+| [`control-without-parent`](#control-without-parent) | Steuerelement vor dem Parent benutzt | Bug | Warnung |
 | [`destructor-not-nil-safe`](#destructor-not-nil-safe) | Destruktor benutzt Felder, die nil sein können | Bug | Warnung |
 | [`handle-leak`](#handle-leak) | Windows-Handle wird nicht geschlossen | Bug | Warnung |
 | [`component-interface-dangling`](#component-interface-dangling) | Komponente als Interface gespeichert und freigegeben | Bug | Warnung |
@@ -6377,6 +6378,34 @@ procedure TfrmHaupt.FormCreate(Sender: TObject);
 begin
   lblNutzer.Caption := dmDaten.Benutzer;
 end;
+```
+
+<a id="control-without-parent"></a>
+### control-without-parent
+
+**Steuerelement vor dem Parent benutzt** · Bug · Warnung · Gruppe Fehler finden
+
+Ein Steuerelement, das der Code selbst anlegt (TXyz.Create, Ableitung von TWinControl, kein Formular), hat erst mit einem Parent ein Fenster. Mitglieder, die das Fenster brauchen, lösen EInvalidOperation aus ("Element X hat kein übergeordnetes Fenster"): Schreiben in Items einer TListBox (Add, Clear, Items := …), Style := lbVirtual oder lbVirtualOwnerDraw, Tabs eines TTabControl, ActivePage eines TPageControl, die Zuweisung eines TTabSheet mit sichtbarem Reiter an ein PageControl ohne Parent, Handle, HandleNeeded, SetFocus, ClientWidth und ClientHeight einer TScrollBox sowie Items.Count einer Liste mit OwnerData. Die Regel verfolgt das Steuerelement in der Routine, die es anlegt (Result, lokale oder Inline-Variable, Feld), solange nichts den Parent gesetzt haben kann: Übergabe an eine Routine, Aufruf einer seiner Methoden, Zuweisung an eine andere Variable, ein if, for, try oder with, das es nennt, und bei Feldern der Aufruf einer eigenen Methode beenden die Verfolgung. Zweiter Fall: Im Konstruktor eines Rahmens, Panels oder eigenen TWinControl-Nachkommen hat das Steuerelement selbst noch keinen Parent (den setzt der Aufrufer nach Create). Der Zugriff auf eigene Fenstermitglieder, auf Kinder aus der Formulardatei (ListBox1.Items.Add) oder auf Kinder, die mit Parent := Self eingehängt sind, löst dieselbe Exception aus; in CreateWnd füllen oder erst nach dem Einhängen. Still bei FMX-Units, Formularen (kein WS_CHILD), Klassen mit unbekannter Vorfahrenkette, Klassen mit überschriebenem CreateParams und Code in anonymen Methoden. Die Option needsWindow nennt die Mitglieder als Klasse.Mitglied oder Klasse.Mitglied:Art (write, virtual, tab, ownerdata); die Vorgabe enthält nur Mitglieder, von denen bekannt ist, dass sie das Fenster brauchen. Keine Korrektur: wo das Steuerelement eingehängt wird, hängt vom Code ab.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `needsWindow` | string-list | `["TWinControl.Handle","TWinControl.HandleNeeded","TWinControl.SetFocus","TCustomListBox.Items:write","TCustomListBox.Style:virtual","TTabControl.Tabs:write","TPageControl.ActivePage:write","TTabSheet.PageControl:tab","TScrollBox.ClientWidth","TScrollBox.ClientHeight","TCustomListView.Items:ownerdata"]` | Mitglieder, die das Fenster eines Steuerelements ohne Parent brauchen, als Klasse.Mitglied oder Klasse.Mitglied:Art. Arten: write (Zuweisung oder verändernder Aufruf wie Add), virtual (Style := lbVirtual*), tab (TTabSheet.PageControl mit sichtbarem Reiter), ownerdata (Items.Count bei OwnerData); ohne Art zählt jeder Zugriff. Ersetzt die Vorgabe; eine leere Liste schaltet die Regel ab. |
+
+Mit Treffer:
+
+```pascal
+Result := TListBox.Create(AOwner);
+Result.Style := lbVirtualOwnerDraw;
+Result.Items.Add('Erste Zeile');
+```
+
+Richtig:
+
+```pascal
+Result := TListBox.Create(AOwner);
+Result.Parent := APanel;
+Result.Style := lbVirtualOwnerDraw;
+Result.Items.Add('Erste Zeile');
 ```
 
 <a id="except-handler-order"></a>
