@@ -1063,6 +1063,7 @@ Atlas.IDE.Tests.Testing.UnitScans.Tests
 Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.Hang.Tests
 Atlas.IDE.Tests.Testing.RestRun.Tests
+Atlas.IDE.Tests.Testing.ResultBook.Tests
 Atlas.IDE.Tests.Testing.Explorer.Tests
 Atlas.IDE.Tests.Testing.Debug.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests

@@ -88,7 +88,7 @@ begin
   GLists := TAtlasIdeTestLists.Create(ATests);
   GExplorer := TAtlasIdeTestExplorer.Create(ATests, ADebugger, ASeries, GFlaky.QueriesWith(AStaleKeys),
     GFlaky.Remember);
-  ATests.OnReported := GExplorer.Remember;
+  ATests.Report.OnReported := GExplorer.Remember;
   GStatusField := TAtlasIdeTestStatusField.Create(ATests, GExplorer);
 end;
 

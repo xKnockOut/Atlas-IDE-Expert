@@ -211,9 +211,9 @@ begin
   GStopRef := GStop;
   GTests := TAtlasIdeTests.Create(TAtlasTestsShellRuns.Process(GStop), GOutput);
   GTests.OnBuild := BuildForTests;
-  GTests.OnProblems := ShowProblems;
-  GTests.OnFinished := AnnounceTests;
-  GTests.OnLastFailed := LastFailed;
+  GTests.Report.OnProblems := ShowProblems;
+  GTests.Report.OnFinished := AnnounceTests;
+  GTests.Report.OnLastFailed := LastFailed;
   // Auswertungen nach dem Lauf: veraltete Ergebnisse, letzter Testlauf, Vergleich, langsamste Tests.
   StartResults(GTests);
   // Einzelner Test ausführen bzw. debuggen (#585), auch aus dem Kontextmenü und der Lens.
@@ -255,7 +255,7 @@ begin
   // der Läufer; seine Probleme verschwinden mit ihm.
   if GTests <> nil then
   begin
-    GTests.OnReported := nil;
+    GTests.Report.OnReported := nil;
   end;
   // Der Teststand (#1777) liest aus dem Fenster „Atlas-Tests“ (#1776), das auf Läufer und Debugger-Teil zeigt:
   // vor allen. Vorher erreicht das Ende eines Laufs das Fenster nicht mehr (#2467).

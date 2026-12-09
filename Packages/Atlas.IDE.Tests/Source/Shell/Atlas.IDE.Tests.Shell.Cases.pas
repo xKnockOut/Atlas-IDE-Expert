@@ -66,15 +66,15 @@ procedure StartCases(const AScope: IAtlasModuleScope; ATests: TAtlasIdeTests; AD
 begin
   GUntested := TAtlasIdeUntestedProject.Create(AOutput, AScopeOf);
   GCaseTable := TAtlasIdeTestCaseTable.Create(AScope, ATests, ADebugger);
-  GBoundary := TAtlasIdeBoundaryCases.Create(AScope, ATests, ATests.OnReported);
-  ATests.OnReported := GBoundary.Remember;
+  GBoundary := TAtlasIdeBoundaryCases.Create(AScope, ATests, ATests.Report.OnReported);
+  ATests.Report.OnReported := GBoundary.Remember;
 end;
 
 procedure StopCases(ATests: TAtlasIdeTests);
 begin
   if ATests <> nil then
   begin
-    ATests.OnReported := nil;
+    ATests.Report.OnReported := nil;
   end;
   FreeAndNil(GBoundary);
   FreeAndNil(GCaseTable);

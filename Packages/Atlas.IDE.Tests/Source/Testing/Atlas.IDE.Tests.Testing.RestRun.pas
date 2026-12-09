@@ -200,6 +200,21 @@ begin
   end;
 end;
 
+/// <summary>Namen für die Fixture AIndex: nichts bzw. ihre übrigen Tests, wenn in ihr etwas hängt, sonst die ganze
+/// Fixture.</summary>
+function MemberNames(const AUnits: TArray<TDUnitXUnit>; const ARefs: TArray<TFixtureRef>;
+  const AExcluded: TExclusion; AIndex: Integer): TArray<string>;
+begin
+  if AExcluded.Hung[AIndex] then
+  begin
+    Result := HungFixtureNames(AUnits, ARefs, AExcluded, AIndex);
+  end
+  else
+  begin
+    Result := FixtureNames(AUnits, ARefs[AIndex], AExcluded.Fixtures);
+  end;
+end;
+
 /// <summary>Kurze Liste: ganze Fixtures, Fixtures mit Hänger mit ihren übrigen Tests.</summary>
 function ExactNames(const AUnits: TArray<TDUnitXUnit>; const ARefs: TArray<TFixtureRef>;
   const AExcluded: TExclusion): TArray<string>;
@@ -209,15 +224,50 @@ begin
   Result := nil;
   for mIndex := 0 to High(ARefs) do
   begin
-    if AExcluded.Hung[mIndex] then
+    Result := Result + MemberNames(AUnits, ARefs, AExcluded, mIndex);
+  end;
+end;
+
+type
+  /// <summary>Fixtures nach dem nächsten Zeichen ihres Namens: Firsts[i] gehört zur Gruppe Members[i].</summary>
+  TMemberGroups = record
+    Firsts: TArray<string>;
+    Members: TArray<TArray<Integer>>;
+  end;
+
+/// <summary>Hängt in einer der Fixtures AMembers (Indizes in der Fixtureliste) etwas?</summary>
+function AnyHung(const AExcluded: TExclusion; const AMembers: TArray<Integer>): Boolean;
+var
+  mMember: Integer;
+begin
+  Result := False;
+  for mMember in AMembers do
+  begin
+    Result := Result or AExcluded.Hung[mMember];
+  end;
+end;
+
+/// <summary>Fixture AMember in die Gruppe zum Zeichen AFirst (ohne Beachtung der Schreibweise) einordnen, die Gruppe
+/// bei Bedarf anlegen.</summary>
+procedure AddToGroup(var AGroups: TMemberGroups; const AFirst: string; AMember: Integer);
+var
+  mIndex, mGroup: Integer;
+begin
+  mGroup := -1;
+  for mIndex := 0 to High(AGroups.Firsts) do
+  begin
+    if SameText(AGroups.Firsts[mIndex], AFirst) then
     begin
-      Result := Result + HungFixtureNames(AUnits, ARefs, AExcluded, mIndex);
-    end
-    else
-    begin
-      Result := Result + FixtureNames(AUnits, ARefs[mIndex], AExcluded.Fixtures);
+      mGroup := mIndex;
     end;
   end;
+  if mGroup < 0 then
+  begin
+    AGroups.Firsts := AGroups.Firsts + [AFirst];
+    AGroups.Members := AGroups.Members + [nil];
+    mGroup := High(AGroups.Firsts);
+  end;
+  AGroups.Members[mGroup] := AGroups.Members[mGroup] + [AMember];
 end;
 
 /// <summary>Fixtures AMembers (Indizes in ARefs; alle beginnen mit APrefix) in Anfängen und Einzelnamen anhängen: Hat
@@ -226,58 +276,29 @@ end;
 procedure CoverMembers(const AUnits: TArray<TDUnitXUnit>; const ARefs: TArray<TFixtureRef>;
   const AExcluded: TExclusion; const AMembers: TArray<Integer>; const APrefix: string; var ANames: TArray<string>);
 var
-  mMember, mIndex, mGroup: Integer;
-  mHasHung: Boolean;
-  mNext: string;
-  mGroups: TArray<TArray<Integer>>;
-  mFirsts: TArray<string>;
+  mMember, mGroup: Integer;
+  mGroups: TMemberGroups;
 begin
-  mHasHung := False;
-  for mMember in AMembers do
-  begin
-    mHasHung := mHasHung or AExcluded.Hung[mMember];
-  end;
-  if not mHasHung then
+  if not AnyHung(AExcluded, AMembers) then
   begin
     ANames := ANames + [APrefix];
     Exit;
   end;
-  mGroups := nil;
-  mFirsts := nil;
+  mGroups := Default(TMemberGroups);
   for mMember in AMembers do
   begin
     if Length(ARefs[mMember].FullName) = Length(APrefix) then
     begin
-      if AExcluded.Hung[mMember] then
-      begin
-        ANames := ANames + HungFixtureNames(AUnits, ARefs, AExcluded, mMember);
-      end
-      else
-      begin
-        ANames := ANames + FixtureNames(AUnits, ARefs[mMember], AExcluded.Fixtures);
-      end;
-      Continue;
-    end;
-    mNext := Copy(ARefs[mMember].FullName, Length(APrefix) + 1, 1);
-    mGroup := -1;
-    for mIndex := 0 to High(mFirsts) do
+      ANames := ANames + MemberNames(AUnits, ARefs, AExcluded, mMember);
+    end
+    else
     begin
-      if SameText(mFirsts[mIndex], mNext) then
-      begin
-        mGroup := mIndex;
-      end;
+      AddToGroup(mGroups, Copy(ARefs[mMember].FullName, Length(APrefix) + 1, 1), mMember);
     end;
-    if mGroup < 0 then
-    begin
-      mFirsts := mFirsts + [mNext];
-      mGroups := mGroups + [nil];
-      mGroup := High(mFirsts);
-    end;
-    mGroups[mGroup] := mGroups[mGroup] + [mMember];
   end;
-  for mGroup := 0 to High(mGroups) do
+  for mGroup := 0 to High(mGroups.Members) do
   begin
-    CoverMembers(AUnits, ARefs, AExcluded, mGroups[mGroup], APrefix + mFirsts[mGroup], ANames);
+    CoverMembers(AUnits, ARefs, AExcluded, mGroups.Members[mGroup], APrefix + mGroups.Firsts[mGroup], ANames);
   end;
 end;
 

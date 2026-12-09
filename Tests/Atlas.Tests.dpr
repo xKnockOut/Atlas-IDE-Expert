@@ -1859,6 +1859,8 @@ uses
   Atlas.IDE.Tests.Testing.Hang.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.Hang.Tests.pas',
   Atlas.IDE.Tests.Testing.RestRun in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.RestRun.pas',
   Atlas.IDE.Tests.Testing.RestRun.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.RestRun.Tests.pas',
+  Atlas.IDE.Tests.Testing.ResultBook in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.ResultBook.pas',
+  Atlas.IDE.Tests.Testing.ResultBook.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.ResultBook.Tests.pas',
   Atlas.IDE.Tests.Testing.LastRun.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.LastRun.Tests.pas',
   Atlas.IDE.Tests.Testing.Explorer in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Explorer.pas',
   Atlas.IDE.Tests.Testing.StatusField in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.StatusField.pas',
