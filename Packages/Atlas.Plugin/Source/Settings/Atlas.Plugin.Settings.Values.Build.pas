@@ -45,6 +45,10 @@ const
   cMinTestsFlakyRuns = 3;
   cMaxTestsFlakyRuns = 50;
   cDefaultTestsFlakyRuns = 10;
+  /// <summary>Grenzen und Vorgabe für tests.benchmark.runs (#2622).</summary>
+  cMinTestsBenchmarkRuns = 3;
+  cMaxTestsBenchmarkRuns = 50;
+  cDefaultTestsBenchmarkRuns = 7;
   /// <summary>Grenzen und Vorgabe für tests.mutation.timeoutSec (#1460).</summary>
   cMinTestsMutationTimeoutSec = 5;
   cMaxTestsMutationTimeoutSec = 3600;
@@ -265,6 +269,9 @@ type
     /// <summary>So viele Läufe merkt sich der Verlauf je Test (#1773, tests.flaky.runs), cMinTestsFlakyRuns bis
     /// cMaxTestsFlakyRuns.</summary>
     TestsFlakyRuns: Integer;
+    /// <summary>Läufe je Benchmark-Messung nach dem Aufwärmlauf (#2622, tests.benchmark.runs),
+    /// cMinTestsBenchmarkRuns bis cMaxTestsBenchmarkRuns.</summary>
+    TestsBenchmarkRuns: Integer;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>
@@ -492,6 +499,7 @@ begin
   TestsSlowMs := EnsureRange(TestsSlowMs, cMinTestsSlowMs, cMaxTestsSlowMs);
   TestsRepeatCount := EnsureRange(TestsRepeatCount, cMinTestsRepeatCount, cMaxTestsRepeatCount);
   TestsFlakyRuns := EnsureRange(TestsFlakyRuns, cMinTestsFlakyRuns, cMaxTestsFlakyRuns);
+  TestsBenchmarkRuns := EnsureRange(TestsBenchmarkRuns, cMinTestsBenchmarkRuns, cMaxTestsBenchmarkRuns);
   TestsMutationTimeoutSec := EnsureRange(TestsMutationTimeoutSec, cMinTestsMutationTimeoutSec,
     cMaxTestsMutationTimeoutSec);
   TestsMutationOperators := Trim(TestsMutationOperators);
@@ -619,6 +627,7 @@ begin
   TestsRepeatCount := cDefaultTestsRepeatCount;
   TestsFlaky := True;
   TestsFlakyRuns := cDefaultTestsFlakyRuns;
+  TestsBenchmarkRuns := cDefaultTestsBenchmarkRuns;
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationTimeoutSec := cDefaultTestsMutationTimeoutSec;
@@ -662,6 +671,7 @@ begin
   AIo.Number('TestsRepeatCount', TestsRepeatCount);
   AIo.Flag('TestsFlaky', TestsFlaky);
   AIo.Number('TestsFlakyRuns', TestsFlakyRuns);
+  AIo.Number('TestsBenchmarkRuns', TestsBenchmarkRuns);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Number('TestsMutationTimeoutSec', TestsMutationTimeoutSec);

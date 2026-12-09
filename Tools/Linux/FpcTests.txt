@@ -1091,6 +1091,9 @@ Atlas.IDE.Tests.Testing.MutationFlow.Tests
 Atlas.IDE.Tests.Testing.Approval.Tests
 Atlas.IDE.Tests.Testing.Durations.Tests
 Atlas.IDE.Tests.Testing.Series.Tests
+Atlas.IDE.Tests.Testing.Benchmark.Tests
+Atlas.IDE.Tests.Testing.BenchmarkEval.Tests
+Atlas.IDE.Tests.Testing.Explorer.Tests
 Atlas.IDE.Tests.Testing.UnitScans.Tests
 Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests

@@ -132,6 +132,9 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.LastRun.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Explorer.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Series.pas"/>
+        <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Benchmark.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Benchmark.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.BenchmarkEval.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.UnitScans.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Lists.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListText.pas"/>
@@ -163,6 +166,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.LastRunStore.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.SeriesRun.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.BenchmarkRun.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.SeriesMenu.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerLog.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerTicker.pas"/>
@@ -211,6 +215,7 @@
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Lists.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Dialogs.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.Dialogs.pas"/>
+        <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Explorer.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Marks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.GutterMarks.pas"/>

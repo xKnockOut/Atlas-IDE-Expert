@@ -306,6 +306,8 @@ type
     cMaxAffectedDepth = 5;
     /// <summary>Vorgabe für tests.approvalFolder (#1881), relativ zum Ordner der atlas.json.</summary>
     cDefaultApprovalFolder = 'Tests\Erwartet';
+    /// <summary>Vorgabe für tests.benchmark.category (#2622).</summary>
+    cDefaultBenchmarkCategory = 'Benchmark';
   public
     /// <summary>tests.affected: Befehl, MCP-Werkzeug und --affected-tests.</summary>
     Affected: Boolean;
@@ -314,6 +316,9 @@ type
     /// <summary>tests.approvalFolder (#1881): Ordner der Vergleichsdateien (*.approved.*, *.received.*) der
     /// Hilfs-Unit Atlas.Testing.Approval, relativ zum Ordner der atlas.json oder absolut.</summary>
     ApprovalFolder: string;
+    /// <summary>tests.benchmark.category (#2622): DUnitX-Kategorie der Benchmark-Tests; „Benchmark messen“ erscheint
+    /// nur an Tests und Fixtures mit ihr.</summary>
+    BenchmarkCategory: string;
     class function Default: TTestsSettings; static;
   end;
 
@@ -1258,6 +1263,7 @@ begin
   Result.Affected := True;
   Result.AffectedDepth := 3;
   Result.ApprovalFolder := cDefaultApprovalFolder;
+  Result.BenchmarkCategory := cDefaultBenchmarkCategory;
 end;
 
 { TDirectiveSettings }
