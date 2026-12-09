@@ -2,10 +2,11 @@
 
 // Abschnitte des Moduls Prüfregeln im Optionsdialog (#1456) auf den Seiten „Prüfregeln“ und
 // „Editor“. Fenster „Atlas-Prüfung“, Prüfen beim Speichern und deren Einstellungen bleiben in Base.
-// - „Prüfregeln“: Modulschalter, Sammelkorrektur im Kontextmenü des Fensters (#1352), der Weg zu den Regeln (sie
-//   stehen in den Dialogen der Einstellungsdateien, Projekt und global), Profile, Stand der Baseline mit „neu
-//   erzeugen“ und „löschen“ und die Unterdrückungen je Regel (#909, #97, #147, #1755). Was dafür Dateien oder
-//   den Server braucht, kommt über Hooks (Atlas.IDE.Rules.Shell.SettingsProvider).
+// - „Prüfregeln“: Modulschalter, „Folgen prüfen“ im Regel-Editor (#2602), Sammelkorrektur im Kontextmenü des
+//   Fensters (#1352), der Weg zu den Regeln (sie stehen in den Dialogen der Einstellungsdateien, Projekt und
+//   global), Profile, Stand der Baseline mit „neu erzeugen“ und „löschen“ und die Unterdrückungen je Regel (#909,
+//   #97, #147, #1755). Was dafür Dateien oder den Server braucht, kommt über Hooks
+//   (Atlas.IDE.Rules.Shell.SettingsProvider).
 // - „Editor“: Basislinie aktualisieren, DFM-Eigenschaftsregeln anwenden und die Marke „Wer gibt das frei?“
 //   (#1877) samt „nur Problemfälle“.
 
@@ -133,10 +134,12 @@ end;
 
 procedure TAtlasRulesChecksSection.BuildRows;
 begin
-  // Erst der Modulschalter und die Zeilen in seinem Rahmen (Hauptknoten), dann die Sammelkorrektur (Unterpunkt
-  // „Prüffenster“): Zeilen ohne Schlüssel stehen sonst auf dem Unterpunkt der Zeile davor.
+  // Erst der Modulschalter und die Zeilen in seinem Rahmen (Hauptknoten, auch „Folgen prüfen“), dann die
+  // Sammelkorrektur (Unterpunkt „Prüffenster“): Zeilen ohne Schlüssel stehen sonst auf dem Unterpunkt der Zeile
+  // davor.
   FControls := TComponent.Create(nil);
   FSwitch := ModuleSwitch('ruleChecks.enabled');
+  Switch('rules.preview', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsRulesPreview));
   AddRulesLinks;
   AddBaseline;
   AddSuppressions;

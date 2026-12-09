@@ -129,6 +129,9 @@
     "get_last_tests": {
       "arguments": { "only": "all", "format": "json" }
     },
+    "get_last_selftest": {
+      "arguments": { "only": "all", "format": "json" }
+    },
     "get_ide_context": {
       "arguments": { "include": ["editor", "project", "build"], "format": "json" }
     },

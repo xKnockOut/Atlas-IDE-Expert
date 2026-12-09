@@ -26,7 +26,7 @@ type
     constructor Create;
     destructor Destroy; override;
     /// <summary>Ordner der Berichte: %LOCALAPPDATA%\Atlas\selftest.</summary>
-    class function ReportFolder: string; static;
+    class function DefaultReportFolder: string; static;
     function ScenarioFolder: string;
     function AtlasVersion: string;
     function Now: TDateTime;
@@ -35,6 +35,9 @@ type
     function WriteReport(const AFileName, AText: string; out AError: string): Boolean;
     procedure OpenAt(const AFileName: string; ALine: Integer);
     procedure SetTicking(AOn: Boolean);
+    function ReportFolder: string;
+    function IdeReady: Boolean;
+    procedure CloseIde;
     /// <summary>Wird vom Zeitgeber gerufen, solange ein Lauf besteht (die Sitzung setzt ihr Tick ein).</summary>
     property OnTick: TProc read FOnTick write FOnTick;
   end;
@@ -45,6 +48,9 @@ uses
   System.IOUtils,
   System.Math,
   System.DateUtils,
+  Winapi.Windows,
+  Winapi.Messages,
+  Vcl.Forms,
   Vcl.Dialogs,
   Atlas.Text.Product.Version,
   Atlas.Text.SelfTestFile,
@@ -72,9 +78,28 @@ begin
   inherited Destroy;
 end;
 
-class function TAtlasIdeSelfTestEnvironment.ReportFolder: string;
+class function TAtlasIdeSelfTestEnvironment.DefaultReportFolder: string;
 begin
   Result := TSelfTestFiles.Folder(TPath.Combine(TPath.GetCachePath, 'Atlas'));
+end;
+
+function TAtlasIdeSelfTestEnvironment.ReportFolder: string;
+begin
+  Result := DefaultReportFolder;
+end;
+
+function TAtlasIdeSelfTestEnvironment.IdeReady: Boolean;
+begin
+  Result := not Application.Terminated and (Application.MainForm <> nil) and Application.MainForm.Visible;
+end;
+
+procedure TAtlasIdeSelfTestEnvironment.CloseIde;
+begin
+  // Wie ein Klick auf das Kreuz: Die IDE fragt bei Ungespeichertem nach und beendet sich sonst regulär.
+  if (Application.MainForm <> nil) and Application.MainForm.HandleAllocated then
+  begin
+    PostMessage(Application.MainForm.Handle, WM_CLOSE, 0, 0);
+  end;
 end;
 
 procedure TAtlasIdeSelfTestEnvironment.TimerFired(ASender: TObject);

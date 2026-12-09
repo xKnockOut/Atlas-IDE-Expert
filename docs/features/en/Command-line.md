@@ -145,6 +145,16 @@ Back to the [README](../../../README.md)
 - With a baseline `baselineState` is added: `new`, `unchanged` (as an external suppression) or `absent` (entry without a finding).
 - Text, JSON and the exit code contain only new findings.
 
+### Rule preview (#2602)
+
+- The rule editor of the plugin calls two server commands (`workspace/executeCommand`, one argument as a JSON object); they change no settings file.
+- `atlas.server.rulePreview` checks the project with a rule whose entry in `rules` is replaced:
+  - Arguments: `rule` (rule name), `file` (`.dproj` or folder of the project), `entry` (the rule's new entry as under `rules`, as a JSON value; if absent or `null` the rule applies as without an entry), `from` (index of the first file) and `budgetMs` (time slice, default 2500, at most 5000)
+  - Answer: `rule`, `total`, `from`, `next`, `done`, `checked`, `skipped`, `before` and `after` (each `findings` and `files`), `fixable`, `inTests`, `inBaseline` and up to three `samples` (`file`, `line`, `character`, `endLine`, `endCharacter`, `message`; lines and columns from 0)
+  - A request checks at least one file and then as many as fit into the slice; the caller asks again with `from = next` until `done` is true and can stop in between. The server is never held longer than one slice.
+  - `before` counts with the stored setting, `after` with the replaced one, both without subtracting the baseline; `inBaseline` is the part of `after` the baseline hides. `after.findings − inBaseline` is what `--check` reports for this rule.
+- `atlas.baselineRule` rewrites the baseline for this rule only (arguments `rule`, `file`, `entry` as above; answer like `atlas.updateBaseline` plus `rule`). Its former entries are replaced by the findings under the given entry, all others stay. The plugin calls it for "Enable and create baseline".
+
 ### SARIF messages
 
 - In SARIF, `message.text` is the rule's English catalog name without the confidence suffix.

@@ -24,6 +24,7 @@ uses
   Atlas.Common.Query.Requests,
   Lsp.Hotspots,
   Lsp.UnitRelations,
+  Lsp.InterfaceChange,
   Lsp.SymbolPath,
   Lsp.DebugDisplay,
   Lsp.EventHandlers,
@@ -70,6 +71,7 @@ type
     /// und Befehle zum Verschieben und Entfernen von uses-Einträgen.</summary>
     FUnitRelationsGraph: TUsesGraphService;
     FUnitRelations: TLspUnitRelations;
+    FInterfaceChange: TLspInterfaceChange;
     FSymbolPath: TLspSymbolPath;
     /// <summary>Eigene Wertdarstellungen beim Debuggen (#854): Befehl atlas.server.debugDisplayRules.</summary>
     FDebugDisplay: TLspDebugDisplay;
@@ -127,6 +129,7 @@ begin
   FQueries := nil;
   FreeAndNil(FHotspots);
   FreeAndNil(FHotspotService);
+  FreeAndNil(FInterfaceChange);
   FreeAndNil(FUnitRelations);
   FreeAndNil(FUnitRelationsGraph);
   FreeAndNil(FDebugDisplay);
@@ -164,6 +167,8 @@ begin
     TUsesGraphService.cProjectCapacity);
   FUnitRelations := TLspUnitRelations.Create(FUnitRelationsGraph, ReadText, FServices.DefinesOf,
     FServices.UsesContextFor, FServices.UnitRelationsOptionsFor);
+  // Kosten der tatsächlichen Änderung beim Speichern (#2636): derselbe Graph je Projekt.
+  FInterfaceChange := TLspInterfaceChange.Create(FUnitRelationsGraph, ReadText, FServices.UnitRelationsOptionsFor);
   // Weg zwischen Symbolen (#1117): eigener Uses-Graph samt Bibliotheks-Units, Fundstellen wie oben.
   FSymbolPath := TLspSymbolPath.Create(FServices.Index, ReadText, FServices.DefinesOf, FServices.EnsureUnit,
     FServices.SymbolPathSourceFor);
@@ -245,6 +250,11 @@ begin
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := FUnitRelations.Cost(AArguments);
+    end);
+  ACommands.RegisterConcurrent(TLspInterfaceChange.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := FInterfaceChange.Execute(AArguments);
     end);
   ACommands.RegisterConcurrent(TLspUnitRelations.cUseUnitCommand,
     function(const AArguments: TJSONArray): TJSONValue

@@ -117,6 +117,16 @@ Exit-Code: 1, wenn ein Treffer `--fail-on` erreicht (Standard: mindestens ein Fe
   - Mit Baseline kommt `baselineState` hinzu: `new`, `unchanged` (als externe Unterdrückung) oder `absent` (Eintrag ohne Treffer).
 - Text, JSON und Exit-Code enthalten nur die neuen Treffer.
 
+### Regel-Vorschau (#2602)
+
+- Der Regeleditor des Plugins fragt zwei Server-Befehle (`workspace/executeCommand`, ein Argument als JSON-Objekt) ab; sie ändern keine Einstellungsdatei.
+- `atlas.server.rulePreview` prüft das Projekt mit einer Regel, deren Eintrag in `rules` ersetzt wird:
+  - Argumente: `rule` (Regelname), `file` (`.dproj` oder Ordner des Projekts), `entry` (neuer Eintrag der Regel wie unter `rules` als JSON-Wert; fehlt er oder ist er `null`, gilt die Regel wie ohne Eintrag), `from` (Index der ersten Datei) und `budgetMs` (Zeitscheibe, Vorgabe 2500, höchstens 5000)
+  - Antwort: `rule`, `total`, `from`, `next`, `done`, `checked`, `skipped`, `before` und `after` (je `findings` und `files`), `fixable`, `inTests`, `inBaseline` und bis zu drei `samples` (`file`, `line`, `character`, `endLine`, `endCharacter`, `message`; Zeilen und Spalten ab 0)
+  - Eine Anfrage prüft mindestens eine Datei und danach so viele, wie in die Zeitscheibe passen; der Aufrufer fragt mit `from = next` weiter, bis `done` wahr ist, und kann dazwischen abbrechen. Der Server wird nie länger als eine Scheibe aufgehalten.
+  - `before` zählt mit der gespeicherten, `after` mit der ersetzten Einstellung, beide ohne Abzug der Baseline; `inBaseline` ist der Teil von `after`, den die Baseline ausblendet. `after.findings − inBaseline` ist, was `--check` für diese Regel meldet.
+- `atlas.baselineRule` schreibt die Baseline nur für diese Regel neu (Argumente `rule`, `file`, `entry` wie oben; Antwort wie `atlas.updateBaseline` plus `rule`). Deren bisherige Einträge werden durch die Treffer unter dem übergebenen Eintrag ersetzt, alle übrigen bleiben. Das Plugin ruft ihn für „Einschalten und Baseline anlegen“ auf.
+
 ### SARIF und Konfidenz
 
 In SARIF steht als `message.text` der englische Name der Regel aus dem Katalog, ohne Konfidenz-Zusatz. Die Konfidenz steht in `properties.confidence`, die deutsche Meldung des Treffers in `properties.detail`.

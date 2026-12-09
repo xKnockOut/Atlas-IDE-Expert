@@ -199,6 +199,13 @@ type
     procedure OpenAt(const AFileName: string; ALine: Integer);
     /// <summary>Die Sitzung will während eines Laufs regelmäßig (etwa alle 100 ms) Tick aufgerufen bekommen.</summary>
     procedure SetTicking(AOn: Boolean);
+    /// <summary>Ordner, in den der Lauf ohne Bedienung seinen Bericht legt (%LOCALAPPDATA%\Atlas\selftest).</summary>
+    function ReportFolder: string;
+    /// <summary>Hat die IDE ihr Hauptfenster und nimmt Befehle an? Davor beginnt der Lauf ohne Bedienung nicht.
+    /// </summary>
+    function IdeReady: Boolean;
+    /// <summary>Beendet die IDE regulär (am Ende des Laufs ohne Bedienung).</summary>
+    procedure CloseIde;
   end;
 
 implementation

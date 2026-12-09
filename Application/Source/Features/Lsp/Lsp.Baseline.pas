@@ -23,6 +23,10 @@
 // Befehl sie vor dem Schreiben als <Name>.defekt beiseite und nennt den
 // vollen Pfad in "setAside", statt sie still zu ersetzen.
 //
+// UpdateRule (#2602, Befehl atlas.baselineRule des Probelaufs, Lsp.RulePreview) schreibt dieselbe Datei nur für eine
+// Regel neu: Deren Einträge werden durch die Treffer aus der Prüfung ersetzt, alle übrigen bleiben. Die Antwort hat
+// dieselben Felder, dazu "rule".
+//
 // Ohne Projektdateien (Projekt noch nicht geladen) schreibt der Befehl nichts
 // und antwortet mit einem Fehler, damit keine leere Baseline entsteht.
 // Der Arbeitsbereich liest die neue Datei beim nächsten Prüfen selbst
@@ -81,8 +85,16 @@ type
     /// <summary>Zustand der bisherigen Baseline in ARoot: 'none', 'valid' oder 'invalid'. AOld: gelesene Baseline
     /// oder nil; ASetAsideFile: wohin eine unbrauchbare kam, sonst ''.</summary>
     function ReadPrevious(const ARoot: string; out AOld: IRuleBaseline; out ASetAsideFile: string): string;
-    /// <summary>Prüft AFiles; ASkipped zählt die nicht lesbaren.</summary>
-    function CheckedSources(const AFiles: TArray<string>; out ASkipped: Integer): TArray<TBaselineSource>;
+    /// <summary>Prüft AFiles mit ACheck; ASkipped zählt die nicht lesbaren.</summary>
+    function CheckedSources(const AFiles: TArray<string>; const ACheck: TLspBaselineCheckFunc;
+      out ASkipped: Integer): TArray<TBaselineSource>;
+    /// <summary>Prüft ASource.Files mit ACheck und schreibt die Baseline neu: ganz (ARuleId = '') oder nur für die
+    /// Regel ARuleId; liefert die Antwort als JSON-Text.</summary>
+    function Rewrite(const ASource: TLspMetricsSource; const ARuleId: string;
+      const ACheck: TLspBaselineCheckFunc): string;
+    /// <summary>Antwort des Befehls: Kopf, optional "rule", Zähler.</summary>
+    class function AnswerText(const AFileName, APrevious, ASetAside, ARuleId: string; ASkipped: Integer;
+      const AOutcome: TBaselineUpdate): string; static;
   public
     constructor Create(const ASourceFor: TLspMetricsSourceFunc; const ACheck: TLspBaselineCheckFunc;
       const AFiles: TLspBaselineFiles);
@@ -91,6 +103,11 @@ type
     /// <summary>Prüft ASource.Files, schreibt die Baseline in ASource.Root und liefert die Antwort als JSON-Text.
     /// Löst EJsonRpcError aus, wenn es keine Dateien gibt.</summary>
     function Update(const ASource: TLspMetricsSource): string;
+    /// <summary>Wie Update nur für ARuleId (#2602): ACheck liefert die Treffer dieser Regel (z. B. unter einem
+    /// überlagerten Eintrag); ihre bisherigen Einträge werden ersetzt, alle übrigen bleiben. Löst EJsonRpcError aus,
+    /// wenn es keine Dateien gibt.</summary>
+    function UpdateRule(const ASource: TLspMetricsSource; const ARuleId: string;
+      const ACheck: TLspBaselineCheckFunc): string;
     /// <summary>Nach dem Schreiben mit dem vollen Pfad der Datei.</summary>
     property OnWritten: TProc<string> read FOnWritten write FOnWritten;
   end;
@@ -169,7 +186,8 @@ begin
   end;
 end;
 
-function TLspBaseline.CheckedSources(const AFiles: TArray<string>; out ASkipped: Integer): TArray<TBaselineSource>;
+function TLspBaseline.CheckedSources(const AFiles: TArray<string>; const ACheck: TLspBaselineCheckFunc;
+  out ASkipped: Integer): TArray<TBaselineSource>;
 var
   mFileName: string;
   mCheck: TLspBaselineCheck;
@@ -179,7 +197,7 @@ begin
   ASkipped := 0;
   for mFileName in AFiles do
   begin
-    if not FCheck(mFileName, mCheck) then
+    if not ACheck(mFileName, mCheck) then
     begin
       Inc(ASkipped);
       Continue;
@@ -215,6 +233,12 @@ begin
 end;
 
 function TLspBaseline.Update(const ASource: TLspMetricsSource): string;
+begin
+  Result := Rewrite(ASource, '', FCheck);
+end;
+
+function TLspBaseline.Rewrite(const ASource: TLspMetricsSource; const ARuleId: string;
+  const ACheck: TLspBaselineCheckFunc): string;
 var
   mFileName, mPrevious, mSetAsideFile, mRoot: string;
   mOld: IRuleBaseline;
@@ -229,26 +253,49 @@ begin
   end;
   mRoot := ASource.Root;
   mPrevious := ReadPrevious(mRoot, mOld, mSetAsideFile);
-  mSources := CheckedSources(ASource.Files, mSkipped);
-  mOutcome := TRuleBaseline.Update(mOld, mSources,
-    function(const APath: string): Boolean
-    begin
-      Result := FFiles.Exists(FileIn(mRoot, StringReplace(APath, '/', PathDelim, [rfReplaceAll])));
-    end);
+  mSources := CheckedSources(ASource.Files, ACheck, mSkipped);
+  if ARuleId = '' then
+  begin
+    mOutcome := TRuleBaseline.Update(mOld, mSources,
+      function(const APath: string): Boolean
+      begin
+        Result := FFiles.Exists(FileIn(mRoot, StringReplace(APath, '/', PathDelim, [rfReplaceAll])));
+      end);
+  end
+  else
+  begin
+    mOutcome := TRuleBaseline.ReplaceRule(mOld, ARuleId, mSources);
+  end;
   mFileName := FileIn(mRoot, cBaselineFileName);
   FFiles.Write(mFileName, mOutcome.Json);
   if Assigned(FOnWritten) then
   begin
     FOnWritten(mFileName);
   end;
+  Result := AnswerText(mFileName, mPrevious, mSetAsideFile, ARuleId, mSkipped, mOutcome);
+end;
+
+class function TLspBaseline.AnswerText(const AFileName, APrevious, ASetAside, ARuleId: string; ASkipped: Integer;
+  const AOutcome: TBaselineUpdate): string;
+begin
   // Die Zähler stehen in CountersJson als eigenes Objekt; hier mit Kopf zusammengesetzt.
-  Result := '{"format": ' + IntToStr(cFormat) + ', "file": ' + TJsonText.Quote(mFileName) +
-    ', "previous": ' + TJsonText.Quote(mPrevious) + ', ';
-  if mSetAsideFile <> '' then
+  Result := '{"format": ' + IntToStr(cFormat) + ', "file": ' + TJsonText.Quote(AFileName) +
+    ', "previous": ' + TJsonText.Quote(APrevious) + ', ';
+  if ASetAside <> '' then
   begin
-    Result := Result + '"setAside": ' + TJsonText.Quote(mSetAsideFile) + ', ';
+    Result := Result + '"setAside": ' + TJsonText.Quote(ASetAside) + ', ';
   end;
-  Result := Result + '"skipped": ' + IntToStr(mSkipped) + ', ' + Copy(mOutcome.CountersJson, 2, MaxInt);
+  if ARuleId <> '' then
+  begin
+    Result := Result + '"rule": ' + TJsonText.Quote(ARuleId) + ', ';
+  end;
+  Result := Result + '"skipped": ' + IntToStr(ASkipped) + ', ' + Copy(AOutcome.CountersJson, 2, MaxInt);
+end;
+
+function TLspBaseline.UpdateRule(const ASource: TLspMetricsSource; const ARuleId: string;
+  const ACheck: TLspBaselineCheckFunc): string;
+begin
+  Result := Rewrite(ASource, ARuleId, ACheck);
 end;
 
 initialization

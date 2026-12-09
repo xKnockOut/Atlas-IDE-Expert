@@ -31,6 +31,7 @@ uses
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Series,
   Atlas.IDE.Tests.Testing.Contract.Traces,
+  Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
@@ -48,6 +49,8 @@ type
     Found: TDUnitXUnit;
     StaleKeys: TArray<string>;
     Flaky: TArray<TAtlasFlakyTest>;
+    /// <summary>Einteilung ihrer Tests nach dem letzten Lauf (#2404).</summary>
+    Changes: TArray<TAtlasTestChangeEntry>;
   end;
 
   /// <summary>Eine Unit des Testprojekts für anklickbare Zeilen im Stacktrace.</summary>
@@ -77,6 +80,8 @@ type
     Tally: TAtlasTestTally;
     /// <summary>Wackelnde Tests darunter (#1773); ein Fall zählt seinen Test.</summary>
     Flaky: Integer;
+    /// <summary>Tests darunter je Einteilung nach dem letzten Lauf (#2404); ein Fall zählt seinen Test.</summary>
+    Changes: TAtlasTestChangeCounts;
     /// <summary>Sekunden, die der Test (bzw. das Setup der Fixture) hing, als Atlas die Test-EXE beendete (#2397);
     /// 0 = hängt nicht.</summary>
     HungSeconds: Integer;
@@ -88,6 +93,8 @@ type
     Ignored: string;
     Flaky: string;
     Hung: string;
+    /// <summary>Marke je Einteilung (#2404, %s Name samt Zählern; '' = ohne); nur an Test und Fall.</summary>
+    Changes: TAtlasTestChangeTexts;
     DecimalSeparator: Char;
   end;
 
@@ -161,6 +168,12 @@ type
     /// </summary>
     class function FlakyOf(const ANode: TAtlasTestNode; const AUnits: TArray<TAtlasTestUnitInput>;
       out AFlaky: TAtlasFlakyTest): Boolean; static;
+    /// <summary>Einteilung nach dem letzten Lauf (#2404) des Tests (bzw. des Tests eines Falls) ANode; False ohne.
+    /// </summary>
+    class function ChangeOf(const ANode: TAtlasTestNode; const AUnits: TArray<TAtlasTestUnitInput>;
+      out AEntry: TAtlasTestChangeEntry): Boolean; static;
+    /// <summary>Tests (keine Fälle) je Einteilung über alle ANodes.</summary>
+    class function ChangeCounts(const ANodes: TArray<TAtlasTestNode>): TAtlasTestChangeCounts; static;
     /// <summary>Zeilen der Einzelheiten zu AFlaky: Punktreihe mit Zählern, seit wann der Rumpf unverändert ist
     /// (ASince, '' = ohne) und die letzte Fehlermeldung.</summary>
     class function FlakyLines(const AFlaky: TAtlasFlakyTest; const ASince: string;
@@ -283,6 +296,22 @@ begin
   Result := -1;
 end;
 
+/// <summary>Index des Tests AMethod der Fixture AFixture in AInput.Changes (#2404); -1 ohne Einteilung.</summary>
+function ChangeIndex(const AInput: TAtlasTestUnitInput; const AFixture, AMethod: string): Integer;
+var
+  mKey: string;
+begin
+  mKey := TAtlasTestStamps.KeyOf(AInput.Found.UnitName, AFixture, AMethod);
+  for Result := 0 to High(AInput.Changes) do
+  begin
+    if AInput.Changes[Result].Key = mKey then
+    begin
+      Exit;
+    end;
+  end;
+  Result := -1;
+end;
+
 /// <summary>Neuer Knoten mit Index und Elternteil.</summary>
 function NewNode(AKind: TAtlasTestNodeKind; AParent, AUnitIndex: Integer; const AFileName: string): TAtlasTestNode;
 begin
@@ -303,6 +332,23 @@ function FixtureCases(const ACases: TArray<TTestCaseResult>; const AUnitName,
   AFixture: string): TArray<TTestCaseResult>;
 begin
   Result := TAtlasTestRun.ResultsOf(ACases, AUnitName, AFixture, '', '');
+end;
+
+/// <summary>Wackeln (#1773) und Veränderung zum letzten Lauf (#2404) des Tests AMethod auf ANode vermerken.</summary>
+procedure MarkHistory(var ANode: TAtlasTestNode; const AInput: TAtlasTestUnitInput; const AFixture,
+  AMethod: string);
+var
+  mChange: Integer;
+begin
+  if FlakyIndex(AInput, AFixture, AMethod) >= 0 then
+  begin
+    ANode.Flaky := 1;
+  end;
+  mChange := ChangeIndex(AInput, AFixture, AMethod);
+  if mChange >= 0 then
+  begin
+    ANode.Changes[AInput.Changes[mChange].Change] := 1;
+  end;
 end;
 
 /// <summary>Knoten der Tests und Fälle von Fixture AFixtureIndex anhängen.</summary>
@@ -331,10 +377,7 @@ begin
     mNode.Ignored := mTest.Ignored;
     mNode.Tally := TAtlasTestRun.TallyOf(ACases, mFound.UnitName, mFixture.Name,
       TAtlasTestRun.Expected(mFound, AFixtureIndex, mTestIndex, -1), mStale);
-    if FlakyIndex(AInput, mFixture.Name, mTest.Method) >= 0 then
-    begin
-      mNode.Flaky := 1;
-    end;
+    MarkHistory(mNode, AInput, mFixture.Name, mTest.Method);
     mTestNode := Length(ANodes);
     ANodes := ANodes + [mNode];
     if mTest.Ignored then
@@ -360,6 +403,7 @@ begin
         TAtlasTestRun.Expected(mFound, AFixtureIndex, mTestIndex, mCaseIndex), mStale);
       // Der Verlauf gilt je Methode: Jeder Fall eines wackelnden Tests wackelt mit.
       mNode.Flaky := ANodes[mTestNode].Flaky;
+      mNode.Changes := ANodes[mTestNode].Changes;
       ANodes := ANodes + [mNode];
     end;
   end;
@@ -376,6 +420,36 @@ begin
     if (ANodes[mIndex].Kind = TAtlasTestNodeKind.Test) and (ANodes[mIndex].Parent = AFixtureNode) then
     begin
       Inc(Result, ANodes[mIndex].Flaky);
+    end;
+  end;
+end;
+
+/// <summary>Summe der Zähler ALeft und ARight.</summary>
+function SumChanges(const ALeft, ARight: TAtlasTestChangeCounts): TAtlasTestChangeCounts;
+var
+  mChange: TAtlasTestChange;
+begin
+  for mChange := Low(TAtlasTestChange) to High(TAtlasTestChange) do
+  begin
+    Result[mChange] := ALeft[mChange] + ARight[mChange];
+  end;
+end;
+
+/// <summary>Einteilungen der Tests unter der Fixture AFixtureNode (Fälle zählen nicht extra).</summary>
+function ChangesUnder(const ANodes: TArray<TAtlasTestNode>; AFixtureNode: Integer): TAtlasTestChangeCounts;
+var
+  mIndex: Integer;
+  mChange: TAtlasTestChange;
+begin
+  Result := Default(TAtlasTestChangeCounts);
+  for mIndex := AFixtureNode + 1 to High(ANodes) do
+  begin
+    if (ANodes[mIndex].Kind = TAtlasTestNodeKind.Test) and (ANodes[mIndex].Parent = AFixtureNode) then
+    begin
+      for mChange := Low(TAtlasTestChange) to High(TAtlasTestChange) do
+      begin
+        Inc(Result[mChange], ANodes[mIndex].Changes[mChange]);
+      end;
     end;
   end;
 end;
@@ -418,10 +492,32 @@ begin
     AddTests(ANodes, AInput, AUnitIndex, mFixtureIndex, mFixtureNode, mCases);
     ANodes[mFixtureNode].Flaky := FlakyCount(ANodes, mFixtureNode);
     Inc(ANodes[mUnitNode].Flaky, ANodes[mFixtureNode].Flaky);
+    ANodes[mFixtureNode].Changes := ChangesUnder(ANodes, mFixtureNode);
+    ANodes[mUnitNode].Changes := SumChanges(ANodes[mUnitNode].Changes, ANodes[mFixtureNode].Changes);
   end;
 end;
 
 { TAtlasTestExplorer }
+
+/// <summary>AText mit der Marke der Einteilung (#2404) an einem Test oder Fall; ohne Einteilung oder Text unverändert.
+/// </summary>
+function ChangeMark(const ANode: TAtlasTestNode; const AText: string; const ATexts: TAtlasTestRowTexts): string;
+var
+  mChange: TAtlasTestChange;
+begin
+  Result := AText;
+  if not (ANode.Kind in [TAtlasTestNodeKind.Test, TAtlasTestNodeKind.TestCase]) then
+  begin
+    Exit;
+  end;
+  for mChange := Low(TAtlasTestChange) to High(TAtlasTestChange) do
+  begin
+    if (ANode.Changes[mChange] > 0) and (ATexts.Changes[mChange] <> '') then
+    begin
+      Result := Format(ATexts.Changes[mChange], [AText]);
+    end;
+  end;
+end;
 
 class function TAtlasTestExplorer.RowText(const ANode: TAtlasTestNode; const ATexts: TAtlasTestRowTexts): string;
 var
@@ -449,6 +545,7 @@ begin
   begin
     Result := Format(ATexts.Flaky, [Result]);
   end;
+  Result := ChangeMark(ANode, Result, ATexts);
   // Hängt (#2397): Die Zeitgrenze je Test ist überschritten.
   if (ANode.HungSeconds > 0) and (ATexts.Hung <> '') then
   begin
@@ -590,6 +687,22 @@ begin
   end;
 end;
 
+/// <summary>Passt der Knoten zu einem der Filter nach dem letzten Lauf (#2404) in AFilters?</summary>
+function MatchesChange(const ANode: TAtlasTestNode; AFilters: TAtlasTestFilters): Boolean;
+var
+  mFilter: TAtlasTestFilter;
+  mChange: TAtlasTestChange;
+begin
+  Result := False;
+  for mFilter in AFilters do
+  begin
+    if TAtlasTestFilterChange.Change(mFilter, mChange) and (ANode.Changes[mChange] > 0) then
+    begin
+      Result := True;
+    end;
+  end;
+end;
+
 class function TAtlasTestExplorer.Matches(const ANode: TAtlasTestNode; AFilters: TAtlasTestFilters;
   const ASearch: string; ASlowMs: Integer): Boolean;
 var
@@ -609,7 +722,7 @@ begin
     ((TAtlasTestFilter.NotRun in AFilters) and (mTally.Ran < mTally.Total)) or
     ((TAtlasTestFilter.Stale in AFilters) and mTally.IsStale) or
     ((TAtlasTestFilter.Slow in AFilters) and TAtlasTestDurations.IsSlow(mTally.SlowestMs, ASlowMs)) or
-    ((TAtlasTestFilter.Flaky in AFilters) and (ANode.Flaky > 0));
+    ((TAtlasTestFilter.Flaky in AFilters) and (ANode.Flaky > 0)) or MatchesChange(ANode, AFilters);
 end;
 
 /// <summary>Ein Blatt: Test ohne Fälle (bzw. ignoriert) oder ein Fall. Nur Blätter entscheiden über Filter;
@@ -869,6 +982,45 @@ begin
   if Result then
   begin
     AFlaky := AUnits[ANode.UnitIndex].Flaky[mIndex];
+  end;
+end;
+
+class function TAtlasTestExplorer.ChangeOf(const ANode: TAtlasTestNode; const AUnits: TArray<TAtlasTestUnitInput>;
+  out AEntry: TAtlasTestChangeEntry): Boolean;
+var
+  mFound: TDUnitXUnit;
+  mIndex: Integer;
+begin
+  AEntry := Default(TAtlasTestChangeEntry);
+  if (ANode.TestIndex < 0) or (ANode.UnitIndex < 0) or (ANode.UnitIndex > High(AUnits)) then
+  begin
+    Exit(False);
+  end;
+  mFound := AUnits[ANode.UnitIndex].Found;
+  mIndex := ChangeIndex(AUnits[ANode.UnitIndex], mFound.Fixtures[ANode.FixtureIndex].Name,
+    mFound.Fixtures[ANode.FixtureIndex].Tests[ANode.TestIndex].Method);
+  Result := mIndex >= 0;
+  if Result then
+  begin
+    AEntry := AUnits[ANode.UnitIndex].Changes[mIndex];
+  end;
+end;
+
+class function TAtlasTestExplorer.ChangeCounts(const ANodes: TArray<TAtlasTestNode>): TAtlasTestChangeCounts;
+var
+  mNode: TAtlasTestNode;
+  mChange: TAtlasTestChange;
+begin
+  Result := Default(TAtlasTestChangeCounts);
+  for mNode in ANodes do
+  begin
+    if mNode.Kind = TAtlasTestNodeKind.Test then
+    begin
+      for mChange := Low(TAtlasTestChange) to High(TAtlasTestChange) do
+      begin
+        Inc(Result[mChange], mNode.Changes[mChange]);
+      end;
+    end;
   end;
 end;
 

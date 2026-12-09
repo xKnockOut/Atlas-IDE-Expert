@@ -17,6 +17,8 @@
 // - Befehle (Palette),
 // - die Sammelkorrektur (IAtlasBulkFixer) für das Fenster „Atlas-Prüfung“ und die sichere Korrektur einer
 //   Compilermeldung (IAtlasCompilerFixer, #2618) für den Dialog „Erklären“,
+// - „Folgen prüfen …“ im Regel-Editor der Einstellungsdateien (#2602): Dienste ab der Anmeldung, zurückgenommen beim
+//   Abmelden (TAtlasRulesServices),
 // - Regel einstellen, unterdrücken und abschalten am Befund
 //   (IAtlasRuleActions, #1755) für Fenster, Befund-Hover und Serverfenster,
 // - „Fehlalarm melden …“ (IAtlasFalseAlarmReporter, #2604) an derselben Stelle,
@@ -200,6 +202,7 @@ begin
   GScope := mRegistry.RegisterModule(mModule);
   TAtlasIdeRulesBaseline.Install(GScope);
   TAtlasRulesServices.UseMaintenance;
+  TAtlasRulesServices.InstallRulePreview(GScope);
   GScope.Provide(IAtlasCommandSource, mRef);
   GScope.Provide(IAtlasMenuSource, mRef);
   GScope.Provide(IAtlasBaselineSource, mRef);
@@ -230,6 +233,7 @@ begin
   StopOwnershipHints;
   TAtlasRulesBaselineViewServices.Release;
   TAtlasRulesServices.ReleaseMaintenance;
+  TAtlasRulesServices.UninstallRulePreview;
   TAtlasIdeRulesBaseline.Uninstall;
 end;
 

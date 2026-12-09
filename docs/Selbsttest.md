@@ -93,3 +93,39 @@ Ein unbekanntes Kürzel macht nur das Szenario ungültig, schon beim Einlesen.
 ### Prüfpunkte der Module
 
 Prüfpunkte anderer Module sind lesend und ändern nichts (siehe oben). Das Fenster fragt sie über die Registry ab; ein Modul, das fehlt oder sich abgemeldet hat, liefert „nicht bereit“, der Schritt wartet bis zur Zeitgrenze und meldet dann den Prüfpunkt als nicht bereit.
+
+## Lauf ohne Bedienung
+
+Für Nächte, Build-Rechner und KI-Assistenten spielt der Selbsttest einen Satz ab, ohne dass jemand das Fenster bedient:
+
+```powershell
+pwsh Tools/Invoke-IdeSelfTest.ps1 -Set smoke
+```
+
+Das Skript startet die IDE im Profil der Bau-IDE (`Tools/Build-Ide.ps1 -Setup` richtet es ein; das Modul gehört zum Testprofil) mit der Umgebungsvariable `ATLAS_SELFTEST=smoke`. Wer die IDE anders startet, setzt die Variablen selbst:
+
+| Variable | Bedeutung |
+|---|---|
+| `ATLAS_SELFTEST` | Kennung des Satzes (`set` der Szenariodatei); ohne sie läuft nichts von selbst |
+| `ATLAS_SELFTEST_DELAY` | Wartezeit in Sekunden nach dem Hauptfenster der IDE (Vorgabe 10) |
+| `ATLAS_SELFTEST_LIMIT` | Zeitgrenze des ganzen Laufs in Minuten (Vorgabe 30, mindestens 1) |
+| `ATLAS_SELFTEST_FOLDER` | Ordner der Szenariodateien (sonst `Tests\Ide\Scenarios` neben der Projektgruppe) |
+
+Der Ablauf:
+
+1. Das Modul wartet, bis die IDE ihr Hauptfenster zeigt und die Wartezeit vorbei ist; dann liest es die Szenarien und wählt den Satz.
+2. Es spielt alle Szenarien des Satzes ab. Das erste öffnet das Demoprojekt (Schlüssel `project`); danach wartet jedes Szenario, bis Atlas bereit ist (Server läuft, Index fertig). Eine Ausnahme in einem Szenario bricht nur dieses ab.
+3. Es schreibt den Bericht nach `%LOCALAPPDATA%\Atlas\selftest\<jjjjmmtt-hhmmss>.json`, trägt eine Zeile mit der Zählung in das Protokoll (`atlas.log`) ein und beendet die IDE regulär (wie ein Klick auf das Kreuz).
+
+Was schiefgehen kann, ergibt trotzdem einen Bericht, damit niemand eine leere Nacht auswerten muss:
+
+- Der Satz fehlt oder ist leer: ein ungültiges Szenario mit der Satzkennung und dem Grund.
+- Die IDE wird nicht bereit: nach der Zeitgrenze derselbe Bericht mit „nicht bereit“.
+- Der Lauf hängt (etwa weil Atlas nie bereit wird): Nach der Zeitgrenze hält das Modul ihn an; das laufende Szenario steht als abgebrochen mit der Zeitgrenze als Grund im Bericht, die übrigen als nicht gelaufen.
+- Das Schreiben scheitert: Der Grund steht im Protokoll; die IDE wird trotzdem beendet.
+
+Das Skript beendet die IDE hart, wenn sie drei Minuten nach der Zeitgrenze noch läuft (etwa wegen eines Dialogs „Änderungen speichern?“; Szenarien sollen deshalb nichts verändern). Rückgabewert: 0 alles bestanden, 1 Szenarien fehlgeschlagen oder ungültig, 2 kein Bericht. Mit `-Json` gibt es den Bericht aus. Während des Laufs gehören Tastatur und Vordergrund der IDE, Schritte `key` brauchen sie.
+
+## Ergebnis lesen: `get_last_selftest`
+
+Das MCP-Werkzeug `get_last_selftest` (lesend, über `mcp.disabledTools` abschaltbar, [docs/MCP.md](MCP.md)) liefert den neuesten Bericht (oder den eines Satzes, `set`), ohne etwas auszuführen: Zählung, je fehlgeschlagenem Szenario Datei und Zeile, Schritt, Prüfpunkt mit erwartetem und erhaltenem Wert und Auszug aus dem Protokoll; `only` wählt `failed` (Vorgabe, mit ungültigen), `passed`, `manual`, `notRun` oder `all`. Gelesen werden die 30 neuesten Berichte; ältere bleiben liegen und lassen sich löschen.

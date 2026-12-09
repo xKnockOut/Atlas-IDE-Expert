@@ -6,6 +6,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.IDE.Tests.Testing.Contract.Lists;
 
 {$SCOPEDENUMS ON}
@@ -15,10 +16,16 @@ type
   /// überschritten, Testanwendung beendet, #2397).</summary>
   TAtlasTestNodeState = (NotRun, Passed, Failed, Partial, Stale, Hung);
 
-  /// <summary>Filter des Fensters.</summary>
-  TAtlasTestFilter = (Failed, NotRun, Stale, Slow, Flaky);
+  /// <summary>Filter des Fensters; ab NewRed die Einteilung nach dem letzten Lauf (#2404).</summary>
+  TAtlasTestFilter = (Failed, NotRun, Stale, Slow, Flaky, NewRed, Fixed, StillRed, StillGreen, Changed);
 
   TAtlasTestFilters = set of TAtlasTestFilter;
+
+  /// <summary>Welche Filter den Vergleich zum letzten Lauf zeigen (#2404).</summary>
+  TAtlasTestFilterChange = record
+    /// <summary>Einteilung, die AFilter auswählt; False bei den anderen Filtern.</summary>
+    class function Change(AFilter: TAtlasTestFilter; out AChange: TAtlasTestChange): Boolean; static;
+  end;
 
   /// <summary>Eine Zeile des Stacktraces; FileName '' ohne Fundstelle.</summary>
   TAtlasTestStackLine = record
@@ -153,6 +160,9 @@ type
     procedure SetLists(const ALists: TArray<TAtlasTestsListTab>; ACurrent: Integer);
     /// <summary>Kopfzeile der gewählten Liste AList: AInList von ATotal Tests gehören dazu.</summary>
     procedure SetListHeader(const AList: TAtlasTestList; AInList, ATotal: Integer);
+    /// <summary>Kopfzeile „Vergleich zum letzten Lauf“ (#2404): Anzahl je Einteilung auf den Filtern; AShown False
+    /// blendet sie aus und nimmt ihre Filter zurück.</summary>
+    procedure SetChanges(const ACounts: TAtlasTestChangeCounts; AShown: Boolean);
   end;
 
   /// <summary>Andockfenster „Atlas-Tests“; die Shell gibt es über TAtlasTestsHost.</summary>
@@ -189,6 +199,28 @@ implementation
 
 uses
   System.Math;
+
+{ TAtlasTestFilterChange }
+
+class function TAtlasTestFilterChange.Change(AFilter: TAtlasTestFilter; out AChange: TAtlasTestChange): Boolean;
+begin
+  AChange := TAtlasTestChange.Added;
+  Result := True;
+  case AFilter of
+    TAtlasTestFilter.NewRed:
+      AChange := TAtlasTestChange.NewRed;
+    TAtlasTestFilter.Fixed:
+      AChange := TAtlasTestChange.Fixed;
+    TAtlasTestFilter.StillRed:
+      AChange := TAtlasTestChange.StillRed;
+    TAtlasTestFilter.StillGreen:
+      AChange := TAtlasTestChange.StillGreen;
+    TAtlasTestFilter.Changed:
+      AChange := TAtlasTestChange.Changed;
+  else
+    Result := False;
+  end;
+end;
 
 { TAtlasTestExplorerLayout }
 

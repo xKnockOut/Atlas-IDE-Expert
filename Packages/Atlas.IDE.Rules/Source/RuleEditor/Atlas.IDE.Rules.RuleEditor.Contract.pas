@@ -105,6 +105,8 @@ type
     function ParseList(const AText: string): TArray<string>;
     /// <summary>Änderungen von "rules" zwischen AOldJson und ANewJson je Regel als Pfad und JSON-Text.</summary>
     function Changes(const AOldJson, ANewJson: string): TArray<TPair<string, string>>;
+    /// <summary>Eintrag der Regel AId in ARulesJson als JSON-Text; '' ohne Eintrag (#2602).</summary>
+    function EntryJson(const ARulesJson, AId: string): string;
   end;
 
 implementation

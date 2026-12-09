@@ -434,6 +434,7 @@ type
     property ProblemsUpdate: string read FRules.ProblemsUpdate write FRules.ProblemsUpdate;
     property ProblemsLiveDelayMs: Integer read FRules.ProblemsLiveDelayMs write FRules.ProblemsLiveDelayMs;
     property FixBulk: Boolean read FRules.FixBulk write FRules.FixBulk;
+    property RulesPreview: Boolean read FRules.RulesPreview write FRules.RulesPreview;
     property ProblemsReportFalseAlarm: Boolean read FRules.ProblemsReportFalseAlarm
       write FRules.ProblemsReportFalseAlarm;
     property RuleChecksSuppressionPatterns: Boolean read FRules.RuleChecksSuppressionPatterns
@@ -575,6 +576,7 @@ type
     property TestsFlaky: Boolean read FBuild.TestsFlaky write FBuild.TestsFlaky;
     property TestsFlakyRuns: Integer read FBuild.TestsFlakyRuns write FBuild.TestsFlakyRuns;
     property TestsBenchmarkRuns: Integer read FBuild.TestsBenchmarkRuns write FBuild.TestsBenchmarkRuns;
+    property TestsRunChanges: Boolean read FBuild.TestsRunChanges write FBuild.TestsRunChanges;
     property TestsMutation: Boolean read FBuild.TestsMutation write FBuild.TestsMutation;
     property TestsMutationMarks: Boolean read FBuild.TestsMutationMarks write FBuild.TestsMutationMarks;
     property TestsMutationSuggest: Boolean read FBuild.TestsMutationSuggest write FBuild.TestsMutationSuggest;
@@ -613,6 +615,8 @@ type
     property TasksRunOnSave: Boolean read FBuild.TasksRunOnSave write FBuild.TasksRunOnSave;
     property TasksStartProfiles: Boolean read FBuild.TasksStartProfiles write FBuild.TasksStartProfiles;
     property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
+    property BuildNotifyAfterSeconds: Integer read FBuild.BuildNotifyAfterSeconds
+      write FBuild.BuildNotifyAfterSeconds;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
     property BuildSdkCheck: Boolean read FBuild.BuildSdkCheck write FBuild.BuildSdkCheck;

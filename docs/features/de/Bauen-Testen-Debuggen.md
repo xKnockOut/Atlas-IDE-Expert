@@ -554,6 +554,17 @@ Bei einer Testsuite, die Minuten läuft, will man nach einer Reparatur nur wisse
 - Im Kontextmenü des Baums schaltet der Eintrag *Zuletzt rote zuerst* (mit Häkchen) dieselbe Einstellung um. Läufe einzelner Tests, Serien, Testlisten und „Tests beim Speichern“ bleiben ein Lauf.
 Einstellungen: `tests.failedFirst`
 
+### Vergleich zum letzten Lauf (#2404)
+Nach einem Lauf zählt zuerst, was sich geändert hat: Welche Tests sind neu rot, welche wieder grün? Mit `tests.runChanges` (Vorgabe an) teilt Atlas jeden Test nach einem Lauf gegen den Lauf davor ein, in dem der Test lief (auch ein Teillauf, etwa „Fehlgeschlagene erneut“ oder „Zuletzt rote zuerst“).
+- *Neu rot*: war grün, ist jetzt rot. *Wieder grün*: war rot, ist jetzt grün. *Weiter rot* und *unverändert grün* ändern nichts am Ergebnis.
+- Ändert sich der Rumpf des Tests (Prüfsumme wie bei „veraltet“, #1770), heißt er *geändert*, statt „neu rot“ zu behaupten, ein Test ohne früheren Lauf *neu*, ein wackelnder Test (#1773) *wackelt* – er meldet nicht ständig „neu rot“.
+- Im Fenster *Atlas-Tests* steht unter den Filtern eine Kopfzeile mit Zahlen: „2 neu rot“, „5 wieder grün“, „1 weiter rot“, „40 unverändert grün“, „3 geändert“. Jede Zahl ist ein Filter wie *gescheitert*; die Filter lassen sich über „Leiste anpassen“ ausblenden. Ohne Vergleich (erster Lauf, `tests.runChanges` aus, nach einem Neustart der IDE bis zum nächsten Lauf) gibt es die Kopfzeile nicht.
+- Hinter dem Test im Baum steht „· neu rot“, „· wieder grün“, „· geändert“ bzw. „· neu“; die Einzelheiten nennen die Einteilung mit dem Zeitpunkt: „Seit dem Lauf davor: neu rot, war grün um 11:02“ (am anderen Tag mit Datum). Die Testmarke im Editor hängt dasselbe an ihre Beschriftung („… · neu rot, war grün um 11:02“).
+- In der Statusleiste steht hinter dem Teststand „· 2 neu rot“, wenn Tests neu rot sind; der Tooltip nennt die Zahl.
+- Die Einteilung gilt je Testprojekt für die laufende IDE-Sitzung; Läufe, die nur einen Teil der Tests enthalten, ergänzen sie je Test. Grundlage ist der Verlauf der Läufe je Test (`tests.flaky.runs`, #1773), den Atlas auch mit `tests.flaky` aus führt, solange `tests.runChanges` an ist.
+- `tests.runChanges` aus: keine Kopfzeile, keine Marken, kein Zusatz in Einzelheiten, Testmarke und Statusleiste.
+Einstellung: `tests.runChanges`
+
 ### Lecks je Test (#1774)
 
 - Mit Leckmonitor im Testprojekt (`DUnitX.MemoryLeakMonitor.FastMM4` bzw. `FastMM5`) meldet DUnitX einen Test, der Speicher nicht freigibt, als Fehlschlag („40 bytes were leaked in the test method“). Atlas zeigt ihn als bestanden mit Leck: Die Marke wird gelb, „Test ausführen · bestanden · Leck: 40 Bytes“.
@@ -1383,3 +1394,9 @@ Schalter: `debug.threadsInSource`, `debug.threadFreeze`.
 - Das Anhalten an jeder Aufrufstelle bremst das Programm; die Statusleiste von Atlas zeigt „Herkunft: 12 Aufrufstellen“ in Gelb, solange die Haltepunkte stehen.
 
 Schalter: `debug.asyncOrigin`, `debug.asyncOrigin.maxPerSite`.
+
+## Langen Build melden (#535)
+
+Dauert ein Build des Benutzers länger als `build.notifyAfterSeconds` Sekunden (Vorgabe 20, 0 schaltet ab) und steht die IDE beim Ende nicht im Vordergrund, blinkt ihr Taskleistenknopf bis zur Rückkehr, und Windows zeigt eine Benachrichtigung mit Ergebnis, Dauer und Zahl der Fehler, Warnungen und Hinweise. Ein Klick holt die IDE nach vorn und springt zur ersten Fehlermeldung. Atlas-Prüfungen im Hintergrund melden nie. Der Eintrag „Build fertig“ in der Benachrichtigungszentrale (`notifications.enabled`) bleibt unverändert; die Meldung außerhalb der IDE setzt die Zentrale voraus.
+
+Schalter: `build.notifyAfterSeconds`.

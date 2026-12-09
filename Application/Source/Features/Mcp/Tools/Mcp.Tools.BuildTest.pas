@@ -10,7 +10,7 @@ uses
   Mcp.Tools.Context;
 
 /// <summary>Meldet get_last_build, get_last_tests, build_project, run_tests, get_profile, get_mutants,
-/// suggest_test_cases und explain_compiler_message an.</summary>
+/// suggest_test_cases, explain_compiler_message und get_last_selftest an.</summary>
 procedure RegisterBuildTestTools(const AContext: TMcpToolContext);
 
 implementation
@@ -18,7 +18,8 @@ implementation
 uses
   Mcp.Tools.Build,
   Mcp.Tools.TestRun,
-  Mcp.Tools.TestDesign;
+  Mcp.Tools.TestDesign,
+  Mcp.Tools.SelfTest;
 
 procedure RegisterBuildTestTools(const AContext: TMcpToolContext);
 begin
@@ -30,6 +31,7 @@ begin
   AddGetMutants(AContext);
   AddSuggestTestCases(AContext);
   AddExplainCompilerMessage(AContext);
+  AddGetLastSelfTest(AContext);
 end;
 
 

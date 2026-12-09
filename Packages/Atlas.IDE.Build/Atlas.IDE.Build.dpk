@@ -100,6 +100,7 @@ contains
   Atlas.IDE.Build.Shell.Composition in 'Source\Shell\Atlas.IDE.Build.Shell.Composition.pas',
   Atlas.IDE.Build.StartProfiles.Hosting.Service in 'Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.Service.pas',
   Atlas.IDE.Build.StartProfiles.Hosting.Hook in 'Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.Hook.pas',
+  Atlas.IDE.Build.StartProfiles.Hosting.FastTimer in 'Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.FastTimer.pas',
   Atlas.IDE.Build.CompilerSwitches.Contract in 'Source\CompilerSwitches\Atlas.IDE.Build.CompilerSwitches.Contract.pas',
   Atlas.IDE.Build.CompilerSwitches.View in 'Source\CompilerSwitches\Atlas.IDE.Build.CompilerSwitches.View.pas',
   Atlas.IDE.Build.CompilerSwitches.Hosting.Frame in 'Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Frame.pas' {AtlasBuildSwitchesFrame: TFrame},

@@ -220,6 +220,66 @@ type
       AIgnoreBaseline: Boolean; out ARun: TRuleBulkFixRun; out AError: string): Boolean;
   end;
 
+  /// <summary>Stelle eines Treffers im Probelauf einer Regel (#2602), Sprungziel im Plugin.</summary>
+  TRulePreviewSample = record
+    FileName: string;
+    /// <summary>Pfad relativ zum Ordner der Konfiguration wie bei der Prüfung.</summary>
+    RelativePath: string;
+    Range: TTextRange;
+    Message: string;
+  end;
+
+  /// <summary>Probelauf einer Regel über eine Datei (#2602): Treffer unter den bisherigen Einstellungen und unter
+  /// den Einstellungen mit dem überlagerten Eintrag der Regel.</summary>
+  TRulePreviewFile = record
+  public const
+    /// <summary>Höchstzahl der Stellen in Samples.</summary>
+    cMaxSamples = 3;
+  public
+    /// <summary>Text gelesen und Umfeld vorhanden; sonst bleiben alle Zähler 0.</summary>
+    Checked: Boolean;
+    /// <summary>Treffer der Regel unter den bisherigen Einstellungen (ohne Baseline abzuziehen).</summary>
+    Before: Integer;
+    /// <summary>Treffer unter den überlagerten Einstellungen (ohne Baseline abzuziehen).</summary>
+    After: Integer;
+    /// <summary>Davon mit einer sicheren Korrektur ab fix.minConfidence der Datei (wie die Sammelkorrektur).
+    /// </summary>
+    Fixable: Integer;
+    /// <summary>Davon in einer Testunit (Name nach testUnits.pattern).</summary>
+    InTests: Integer;
+    /// <summary>Davon in der Baseline (#97); die Prüfung meldet sie nicht.</summary>
+    InBaseline: Integer;
+    /// <summary>Die ersten Treffer unter den überlagerten Einstellungen, höchstens cMaxSamples.</summary>
+    Samples: TArray<TRulePreviewSample>;
+  end;
+
+  /// <summary>Treffer einer Regel unter überlagerten Einstellungen samt Text, für die Baseline einer einzelnen
+  /// Regel (#2602).</summary>
+  TRuleOverlayFindings = record
+    Checked: Boolean;
+    RelativePath: string;
+    Text: string;
+    /// <summary>Treffer der Regel ohne die Baseline abzuziehen.</summary>
+    Findings: TArray<TRuleFinding>;
+  end;
+
+  /// <summary>Probelauf einer Regel über Dateien des Arbeitsbereichs (#2602, atlas.server.rulePreview): Text, Regeln,
+  /// Einstellungen, Projekt und Baseline je Datei wie bei der Prüfung; nichts wird geschrieben und die Einstellungen
+  /// des Servers bleiben, wie sie sind.</summary>
+  IRuleWorkspacePreview = interface
+    ['{3F0B6C54-8E1D-4D52-A7C9-5B2E91D40A37}']
+    /// <summary>Probelauf der Regel ARuleId über AFileName mit dem Eintrag AEntryJson (Schweregrad als Text oder
+    /// Objekt wie unter "rules" der Konfiguration; '' = Eintrag der Regel entfernt). False mit Grund in AError bei
+    /// unbekannter Regel oder unbrauchbarem Eintrag. Eine Datei ohne Text oder Umfeld ist True mit Checked = False.
+    /// </summary>
+    function Preview(const AFileName, ARuleId, AEntryJson: string; out AFile: TRulePreviewFile;
+      out AError: string): Boolean;
+    /// <summary>Treffer der Regel in AFileName unter dem Eintrag AEntryJson, mit Text und relativem Pfad für die
+    /// Baseline; Fehler wie bei Preview.</summary>
+    function Findings(const AFileName, ARuleId, AEntryJson: string; out AResult: TRuleOverlayFindings;
+      out AError: string): Boolean;
+  end;
+
   /// <summary>Regeln für ungenutzten Code (#64, find_unused_code) über die Dateien eines Laufs; Regeln, Index,
   /// Projekte und Namensräume hat der Anbieter beim Anlegen bekommen.</summary>
   IRuleDeadCode = interface

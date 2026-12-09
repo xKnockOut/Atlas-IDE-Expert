@@ -73,6 +73,16 @@ type
     procedure UpdateKeepsCompilerEntries;
     [Test]
     procedure RecognizesCompilerCodes;
+    /// <summary>Regel-Vorschau (#2602): ReplaceRule ersetzt nur die Einträge einer Regel, alles andere bleibt.
+    /// </summary>
+    [Test]
+    procedure ReplaceRuleReplacesOnlyThatRule;
+    [Test]
+    procedure ReplaceRuleIgnoresOtherRulesOfSources;
+    [Test]
+    procedure ReplaceRuleWithoutBaselineStartsOne;
+    [Test]
+    procedure ReplaceRuleKeepsCompilerEntries;
     /// <summary>Baseline kürzen (#2606): Nur die Treffer ohne Gegenstück fallen heraus, der Rest bleibt unverändert.
     /// </summary>
     [Test]
@@ -151,29 +161,6 @@ end;
 function BaselineOf(const ASources: TArray<TBaselineSource>): IRuleBaseline;
 begin
   Result := TRuleBaseline.FromJson(TRuleBaseline.Build(ASources));
-end;
-
-/// <summary>Die als Absent gemeldeten Treffer von APath als Einträge zum Kürzen.</summary>
-function AbsentEntries(const APath: string; const AMarks: TArray<TBaselineMark>): TArray<TBaselineEntry>;
-var
-  mMark: TBaselineMark;
-  mEntry: TBaselineEntry;
-begin
-  Result := nil;
-  for mMark in AMarks do
-  begin
-    if mMark.State = TBaselineState.Absent then
-    begin
-      mEntry := Default(TBaselineEntry);
-      mEntry.Path := APath;
-      mEntry.RuleId := mMark.Finding.RuleId;
-      mEntry.Routine := mMark.Routine;
-      mEntry.Fingerprint := mMark.Fingerprint;
-      mEntry.Context := mMark.Context;
-      mEntry.Count := 1;
-      Result := Result + [mEntry];
-    end;
-  end;
 end;
 
 procedure ExpectBaselineError(const AJson: string);
@@ -529,6 +516,74 @@ begin
   Assert.AreEqual(0, mOutcome.Removed);
 end;
 
+procedure TRuleBaselineTests.ReplaceRuleReplacesOnlyThatRule;
+var
+  mOld, mNext: IRuleBaseline;
+  mOutcome: TBaselineUpdate;
+begin
+  mOld := BaselineOf([Source('U.pas', cTwoRoutines, [Finding('a', 5), Finding('b', 9)]),
+    Source('V.pas', cTwoRoutines, [Finding('a', 5)])]);
+  // Neuer Lauf von "a": U unverändert, V ohne Treffer (nicht unter den Quellen), W neu.
+  mOutcome := TRuleBaseline.ReplaceRule(mOld, 'a', [Source('U.pas', cTwoRoutines, [Finding('a', 5)]),
+    Source('W.pas', cTwoRoutines, [Finding('a', 9)])]);
+  Assert.AreEqual(3, mOutcome.Total, 'U: a und b, W: a');
+  Assert.AreEqual(1, mOutcome.Added);
+  Assert.AreEqual(1, mOutcome.Removed);
+  Assert.AreEqual(1, mOutcome.Unchanged);
+  mNext := TRuleBaseline.FromJson(mOutcome.Json);
+  Assert.AreEqual(3, mNext.Count);
+  Assert.AreEqual<NativeInt>(0, Length(mNext.Filter('U.pas', cTwoRoutines, [Finding('a', 5), Finding('b', 9)])),
+    'a und b in U bekannt');
+  Assert.AreEqual<NativeInt>(0, Length(mNext.Filter('W.pas', cTwoRoutines, [Finding('a', 9)])), 'a in W bekannt');
+  Assert.AreEqual<NativeInt>(1, Length(mNext.Filter('V.pas', cTwoRoutines, [Finding('a', 5)])), 'a in V fällt heraus');
+end;
+
+procedure TRuleBaselineTests.ReplaceRuleIgnoresOtherRulesOfSources;
+var
+  mOld: IRuleBaseline;
+  mOutcome: TBaselineUpdate;
+  mNext: IRuleBaseline;
+begin
+  mOld := BaselineOf([Source('U.pas', cTwoRoutines, [Finding('b', 9)])]);
+  // Die Quelle trägt auch Treffer von "b"; die Regel "a" ersetzt nur ihre eigenen Einträge.
+  mOutcome := TRuleBaseline.ReplaceRule(mOld, 'a', [Source('U.pas', cTwoRoutines, [Finding('a', 5),
+    Finding('b', 5), Finding('b', 9)])]);
+  Assert.AreEqual(2, mOutcome.Total, 'b (alt) und a (neu)');
+  Assert.AreEqual(1, mOutcome.Added);
+  Assert.AreEqual(0, mOutcome.Removed);
+  mNext := TRuleBaseline.FromJson(mOutcome.Json);
+  Assert.AreEqual<NativeInt>(1, Length(mNext.Filter('U.pas', cTwoRoutines, [Finding('b', 5)])),
+    'b in Zeile 5 wurde nicht aufgenommen');
+end;
+
+procedure TRuleBaselineTests.ReplaceRuleWithoutBaselineStartsOne;
+var
+  mOutcome: TBaselineUpdate;
+  mNext: IRuleBaseline;
+begin
+  mOutcome := TRuleBaseline.ReplaceRule(nil, 'a', [Source('U.pas', cTwoRoutines, [Finding('a', 5)])]);
+  Assert.AreEqual(1, mOutcome.Total);
+  Assert.AreEqual(1, mOutcome.Added);
+  Assert.AreEqual(0, mOutcome.Removed);
+  Assert.AreEqual(1, mOutcome.Files);
+  mNext := TRuleBaseline.FromJson(mOutcome.Json);
+  Assert.AreEqual<NativeInt>(0, Length(mNext.Filter('U.pas', cTwoRoutines, [Finding('a', 5)])));
+end;
+
+procedure TRuleBaselineTests.ReplaceRuleKeepsCompilerEntries;
+var
+  mOld: IRuleBaseline;
+  mOutcome: TBaselineUpdate;
+begin
+  mOld := TRuleBaseline.FromJson(TRuleBaseline.ReplaceCompiler(BaselineOf([Source('U.pas', cTwoRoutines,
+    [Finding('a', 5)])]), [Source('U.pas', cTwoRoutines, [Finding('w1035', 5)])]).Json);
+  mOutcome := TRuleBaseline.ReplaceRule(mOld, 'a', nil);
+  Assert.AreEqual(1, mOutcome.Total, 'nur die Compilermeldung');
+  Assert.AreEqual(1, mOutcome.Compiler);
+  Assert.AreEqual(1, mOutcome.Removed);
+  Assert.AreEqual(0, mOutcome.Added);
+end;
+
 procedure TRuleBaselineTests.UpdateKeepsCompilerEntries;
 var
   mOld: IRuleBaseline;
@@ -568,6 +623,52 @@ begin
   Assert.IsFalse(TRuleBaseline.IsCompilerCode('empty-except'));
   Assert.IsFalse(TRuleBaseline.IsCompilerCode('W103'));
   Assert.IsFalse(TRuleBaseline.IsCompilerCode('X1035'));
+end;
+
+procedure TRuleBaselineTests.SuppressionOfBaselineFindingIsNotUnused;
+const
+  cText =
+    'unit U;' + #10 +
+    'interface' + #10 +
+    'implementation' + #10 +
+    'procedure P;' + #10 +
+    'begin' + #10 +
+    '  Marker := 1; // lsp-ignore: marker' + #10 +
+    '  Marker := 2;' + #10 +
+    'end;' + #10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mContext: TRuleContext;
+  mFindings: TArray<TRuleFinding>;
+  mBaseline: IRuleBaseline;
+  mItem: TRuleFinding;
+  mRule: IRule;
+begin
+  // Beide Treffer stehen in der Baseline (z. B. erzeugt, bevor der Kommentar dazukam).
+  mBaseline := BaselineOf([Source('U.pas', Swap(cText, ' // lsp-ignore: marker', ''), [Finding('marker', 5),
+    Finding('marker', 6)])]);
+  mRule := TMarkerRule.Create;
+  mTree := TPascalParser.Parse(cText);
+  try
+    mContext := Default(TRuleContext);
+    mContext.RelativePath := 'U.pas';
+    mContext.UnitName := 'U';
+    mContext.Text := cText;
+    mContext.Tree := mTree;
+    mFindings := TRuleEngine.Run([mRule], TServerSettings.Default, mContext);
+  finally
+    mTree.Free;
+  end;
+  // Die Engine unterdrückt vor der Baseline: Der Kommentar hat gewirkt und wird nicht gemeldet.
+  Assert.AreEqual<NativeInt>(1, Length(mFindings));
+  for mItem in mFindings do
+  begin
+    Assert.AreNotEqual(cUnusedSuppressionRuleId, mItem.RuleId);
+  end;
+  // Der übrige Treffer steht in der Baseline (Zeile 6 hat ihren Fingerabdruck behalten).
+  mFindings := mBaseline.Filter('U.pas', cText, mFindings);
+  Assert.AreEqual<NativeInt>(0, Length(mFindings));
 end;
 
 procedure TRuleBaselineTests.PruneRemovesOnlyAbsentEntries;

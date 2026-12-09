@@ -19,7 +19,8 @@ type
     NotificationsBuildRejectedCodes, NotificationsGoToMessage, NotificationsBuildBaselined,
     NotificationsSourceIssues, NotificationsSourceRuleChecks, NotificationsSourceDebugFiles,
     NotificationsCompare, NotificationsReloaded, NotificationsReloadKept, NotificationsReloadKeptText,
-    NotificationsReloadDeleted, NotificationsOpenMessages, NotificationsSourceNotes);
+    NotificationsReloadDeleted, NotificationsOpenMessages, NotificationsSourceNotes,
+    NotificationsLongBuildDuration);
 
   TAtlasNotificationsStrings = class
   public
@@ -72,7 +73,8 @@ const
      '%s wurde außerhalb geändert und hat ungespeicherte Änderungen; die IDE fragt nach.',
      'Datei gelöscht: %s',
      'Meldungen öffnen',
-     'Notizen'),
+     'Notizen',
+     'Dauer %s'),
     ('%d unread',
      'No notifications',
      'Mark all read',
@@ -109,7 +111,8 @@ const
      '%s was changed outside and has unsaved changes; the IDE asks.',
      'File deleted: %s',
      'Open messages',
-     'Notes'));
+     'Notes',
+     'Duration %s'));
 
 { TAtlasNotificationsStrings }
 
