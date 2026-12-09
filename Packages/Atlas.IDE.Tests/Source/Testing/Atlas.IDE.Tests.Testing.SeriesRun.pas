@@ -75,9 +75,9 @@ type
     /// </summary>
     FShown: Boolean;
     FShownVersion: Integer;
-    /// <summary>Letzte Serie in zufälliger Reihenfolge, für „Mit dieser Reihenfolge erneut“.</summary>
+    /// <summary>Letzte Serie in zufälliger Reihenfolge, für „Mit dieser Reihenfolge erneut“; Kind Shuffled, sobald es
+    /// eine gab.</summary>
     FLastShuffle: TAtlasTestSeries;
-    FHasShuffle: Boolean;
     /// <summary>Benchmark: bekommt die Serie am Ende; nil für alle anderen.</summary>
     FOnFinished: TAtlasTestSeriesFinished;
     /// <summary>Spuren: bekommt das Wort vor dem ersten und nach jedem Start; nil für alle anderen.</summary>
@@ -395,7 +395,6 @@ begin
   if FSeries.Kind = TAtlasTestSeriesKind.Shuffled then
   begin
     FLastShuffle := FSeries;
-    FHasShuffle := True;
   end;
   Report;
 end;
@@ -516,7 +515,7 @@ end;
 
 procedure TAtlasIdeTestSeries.ShuffleAgain;
 begin
-  if not FHasShuffle then
+  if not CanShuffleAgain then
   begin
     FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.SeriesNoOrder));
     Exit;
@@ -636,7 +635,7 @@ end;
 
 function TAtlasIdeTestSeries.CanShuffleAgain: Boolean;
 begin
-  Result := FHasShuffle;
+  Result := FLastShuffle.Kind = TAtlasTestSeriesKind.Shuffled;
 end;
 
 end.

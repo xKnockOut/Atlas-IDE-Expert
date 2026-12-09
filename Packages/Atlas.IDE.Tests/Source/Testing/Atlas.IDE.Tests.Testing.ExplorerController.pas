@@ -23,9 +23,8 @@
 //   (--run mit ihren Namen), „Ausgewählte debuggen“ startet sie im Debugger
 //   (#585; Haltepunkt am Anfang nur bei einem einzelnen Test). Das
 //   Kontextmenü des Baums führt die Auswahl N-mal bzw. einzeln in zufälliger
-//   Reihenfolge aus (#1782, Atlas.IDE.Tests.Testing.SeriesRun) und misst die Benchmarks der Auswahl (#2622,
-//   Atlas.IDE.Tests.Testing.BenchmarkRun; der Eintrag ist nur mit einem Benchmark in der Auswahl frei) und führt die
-//   Auswahl mit Spurensuche aus (#2625, Atlas.IDE.Tests.Testing.TracesRun: je Fixture ein Lauf oder ein Lauf).
+//   Reihenfolge aus (#1782), misst die Benchmarks der Auswahl (#2622) und führt die Auswahl mit Spurensuche aus
+//   (#2625); die Einträge liefert Atlas.IDE.Tests.Testing.ExplorerSeries.
 // - Testlisten (#2167): Reiter, Kopfzeile und Ausführen in
 //   Atlas.IDE.Tests.Testing.ListCommands (TAtlasIdeTestLists.Instance); das Fenster liefert
 //   ihnen den Stand (Connect) und zeigt im Reiter einer Liste nur deren Tests.
@@ -48,14 +47,11 @@ uses
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Explorer,
-  Atlas.IDE.Tests.Testing.Series,
   Atlas.IDE.Tests.Testing.StatusField,
   Atlas.IDE.Tests.Testing.UnitScans,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.SeriesRun,
-  Atlas.IDE.Tests.Testing.BenchmarkRun,
-  Atlas.IDE.Tests.Testing.TracesRun,
+  Atlas.IDE.Tests.Testing.ExplorerSeries,
   Atlas.IDE.Tests.Testing.ListCommands,
   Atlas.IDE.Tests.Testing.ExplorerLog,
   Atlas.IDE.Tests.Testing.ExplorerTicker,
@@ -76,9 +72,7 @@ type
   private
     FTests: TAtlasIdeTests;
     FDebugger: TAtlasIdeTestDebugger;
-    FSeries: TAtlasIdeTestSeries;
-    FBenchmark: TAtlasIdeTestBenchmark;
-    FTraces: TAtlasIdeTestTraces;
+    FMeasuring: TAtlasIdeExplorerSeries;
     FQueries: TAtlasTestStateQueries;
     FNext: TAtlasTestsReportedProc;
     FTicker: TAtlasIdeTestExplorerTicker;
@@ -113,20 +107,15 @@ type
     procedure DebugSelected;
     /// <summary>Gewählte Knoten; ohne Auswahl eine Meldung und leer.</summary>
     function Chosen: TArray<Integer>;
-    /// <summary>Gewählte Knoten als Serie (#1782): Datei, Gegenstand und Namen (AKind: Repeated alle Namen, Shuffled
-    /// je Test bzw. Fall ein Name, Benchmark nur die Benchmarks, #2622). False ohne Auswahl.</summary>
-    function SeriesChoice(AKind: TAtlasTestSeriesKind; out AFileName: string; out ASubject: TAtlasTestSeriesSubject;
-      out ANames: TArray<string>): Boolean;
-    /// <summary>Gewählte Knoten mit Spurensuche (#2625) ausführen: je Fixture ein Lauf, mit AWhole ein Lauf für alle.
-    /// </summary>
-    procedure TraceChosen(AWhole: Boolean);
+    /// <summary>Auswahl im Baum für die Einträge der Serien, Benchmarks und Spuren (ExplorerSeries); AWithMessage:
+    /// ohne Auswahl eine Meldung.</summary>
+    function Selection(AWithMessage: Boolean): TAtlasTestSelection;
   public
-    /// <summary>ATests, ADebugger, ASeries, ABenchmark und ATraces gehören dem Aufrufer und leben länger; AQueries
-    /// nennt veraltete (#1770) und wackelnde Tests (#1773, je nil = keine); ANext bekommt jeden Lauf danach (nil =
-    /// keiner).</summary>
-    constructor Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; ASeries: TAtlasIdeTestSeries;
-      ABenchmark: TAtlasIdeTestBenchmark; ATraces: TAtlasIdeTestTraces; const AQueries: TAtlasTestStateQueries;
-      const ANext: TAtlasTestsReportedProc);
+    /// <summary>ATests, ADebugger und AMeasuring (Serien, Benchmarks und Spuren im Kontextmenü) gehören dem Aufrufer
+    /// und leben länger; AQueries nennt veraltete (#1770) und wackelnde Tests (#1773, je nil = keine); ANext bekommt
+    /// jeden Lauf danach (nil = keiner).</summary>
+    constructor Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; AMeasuring: TAtlasIdeExplorerSeries;
+      const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
     destructor Destroy; override;
     /// <summary>Fenster „Atlas-Tests“ gewünscht (tests.run und tests.window)?</summary>
     class function Wanted: Boolean; static;
@@ -156,8 +145,6 @@ uses
   System.DateUtils,
   System.StrUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Tests.Testing.Benchmark,
-  Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.ToolsApi.Files.Service,
@@ -193,60 +180,6 @@ begin
     end);
 end;
 
-type
-  /// <summary>Gewählte Knoten als Serie (#1782) der Art AKind; False ohne Auswahl.</summary>
-  TAtlasTestSeriesChoice = reference to function(AKind: TAtlasTestSeriesKind; out AFileName: string;
-    out ASubject: TAtlasTestSeriesSubject; out ANames: TArray<string>): Boolean;
-  /// <summary>Startet eine Serie mit den gewählten Knoten: Datei, Gegenstand und Namen.</summary>
-  TAtlasTestSeriesStart = reference to procedure(const AFileName: string; const ASubject: TAtlasTestSeriesSubject;
-    const ANames: TArray<string>);
-
-/// <summary>Eintrag des Kontextmenüs für eine Serie der Art AKind: holt die Auswahl aus AChoice und startet mit ihr
-/// AStart; ohne Auswahl nichts.</summary>
-function SeriesAction(AKind: TAtlasTestSeriesKind; const AChoice: TAtlasTestSeriesChoice;
-  const AStart: TAtlasTestSeriesStart): TProc;
-begin
-  Result :=
-    procedure
-    var
-      mFileName: string;
-      mSubject: TAtlasTestSeriesSubject;
-      mNames: TArray<string>;
-    begin
-      if AChoice(AKind, mFileName, mSubject, mNames) then
-      begin
-        AStart(mFileName, mSubject, mNames);
-      end;
-    end;
-end;
-
-/// <summary>Einträge des Kontextmenüs für Serien (#1782) über ASeries und Benchmarks (#2622) über ABenchmark mit der
-/// Auswahl aus AChoice; ACanBenchmark sagt, ob die Auswahl einen Benchmark enthält.</summary>
-function SeriesHandlers(ASeries: TAtlasIdeTestSeries; ABenchmark: TAtlasIdeTestBenchmark;
-  const AChoice: TAtlasTestSeriesChoice; const ACanBenchmark: TFunc<Boolean>): TAtlasTestsSeriesHandlers;
-var
-  mSeries: TAtlasIdeTestSeries;
-begin
-  mSeries := ASeries;
-  Result := Default(TAtlasTestsSeriesHandlers);
-  Result.OnRepeat := SeriesAction(TAtlasTestSeriesKind.Repeated, AChoice, mSeries.RepeatNames);
-  Result.OnShuffle := SeriesAction(TAtlasTestSeriesKind.Shuffled, AChoice, mSeries.ShuffleNames);
-  Result.OnBenchmark := SeriesAction(TAtlasTestSeriesKind.Benchmark, AChoice, ABenchmark.MeasureNames);
-  Result.CanBenchmark := ACanBenchmark;
-  Result.OnShuffleAgain := mSeries.ShuffleAgain;
-  Result.OnCancel := mSeries.Cancel;
-  Result.Running :=
-    function: Boolean
-    begin
-      Result := mSeries.Running;
-    end;
-  Result.CanShuffleAgain :=
-    function: Boolean
-    begin
-      Result := mSeries.CanShuffleAgain;
-    end;
-end;
-
 /// <summary>Gewählte Knoten des Fensters „Atlas-Tests“; ohne Fenster oder Auswahl leer, ohne Meldung.</summary>
 function SelectedNodesOfWindow: TArray<Integer>;
 var
@@ -260,30 +193,17 @@ begin
   end;
 end;
 
-/// <summary>Gehört zu den gewählten Knoten ein Benchmark (#2622)? Ohne Auswahl nein, ohne Meldung.</summary>
-function BenchmarkSelected(const AUnits: TArray<TAtlasTestUnitInput>; const ANodes: TArray<TAtlasTestNode>): Boolean;
-var
-  mChosen: TArray<Integer>;
-begin
-  mChosen := SelectedNodesOfWindow;
-  Result := (Length(mChosen) > 0) and (Length(TAtlasTestExplorerChoice.BenchmarkNames(AUnits, ANodes, mChosen,
-    TAtlasBenchmarkTargets.CategoryOfFile(ANodes[mChosen[0]].FileName))) > 0);
-end;
-
 { TAtlasIdeTestExplorer }
 
 constructor TAtlasIdeTestExplorer.Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger;
-  ASeries: TAtlasIdeTestSeries; ABenchmark: TAtlasIdeTestBenchmark; ATraces: TAtlasIdeTestTraces;
-  const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
+  AMeasuring: TAtlasIdeExplorerSeries; const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
 var
   mView: IAtlasTestsExplorerView;
 begin
   inherited Create;
   FTests := ATests;
   FDebugger := ADebugger;
-  FSeries := ASeries;
-  FBenchmark := ABenchmark;
-  FTraces := ATraces;
+  FMeasuring := AMeasuring;
   FQueries := AQueries;
   FNext := ANext;
   FResults := TDictionary<string, TProjectRun>.Create;
@@ -353,7 +273,6 @@ end;
 procedure TAtlasIdeTestExplorer.Wire(AView: IAtlasTestsExplorerView);
 var
   mHandlers: TAtlasTestsExplorerHandlers;
-  mSeries: TAtlasTestsSeriesHandlers;
 begin
   mHandlers := Default(TAtlasTestsExplorerHandlers);
   mHandlers.OnRunAll := RunAll;
@@ -376,24 +295,8 @@ begin
       OpenAt(AFileName, ALine);
     end;
   AView.SetHandlers(mHandlers);
-  // Serien (#1782) im Kontextmenü des Baums.
-  mSeries := SeriesHandlers(FSeries, FBenchmark, SeriesChoice,
-    function: Boolean
-    begin
-      Result := BenchmarkSelected(FUnits, FNodes);
-    end);
-  // Spurensuche (#2625) im selben Menü.
-  mSeries.OnTraces :=
-    procedure
-    begin
-      TraceChosen(False);
-    end;
-  mSeries.OnTracesRun :=
-    procedure
-    begin
-      TraceChosen(True);
-    end;
-  AView.SetSeriesHandlers(mSeries);
+  // Serien (#1782), Benchmarks (#2622) und Spurensuche (#2625) im Kontextmenü des Baums.
+  AView.SetSeriesHandlers(FMeasuring.Handlers(Selection));
   if Lists <> nil then
   begin
     Lists.Wire(AView);
@@ -585,67 +488,19 @@ begin
   end;
 end;
 
-function TAtlasIdeTestExplorer.SeriesChoice(AKind: TAtlasTestSeriesKind; out AFileName: string;
-  out ASubject: TAtlasTestSeriesSubject; out ANames: TArray<string>): Boolean;
-var
-  mChosen: TArray<Integer>;
-  mNode: TAtlasTestNode;
+function TAtlasIdeTestExplorer.Selection(AWithMessage: Boolean): TAtlasTestSelection;
 begin
-  AFileName := '';
-  ASubject := Default(TAtlasTestSeriesSubject);
-  ANames := nil;
-  mChosen := Chosen;
-  Result := Length(mChosen) > 0;
-  if not Result then
+  Result := Default(TAtlasTestSelection);
+  if AWithMessage then
   begin
-    Exit;
-  end;
-  mNode := FNodes[mChosen[0]];
-  AFileName := mNode.FileName;
-  ASubject := TAtlasTestExplorerChoice.SubjectOf(FUnits[mNode.UnitIndex].Found, mNode);
-  case AKind of
-    TAtlasTestSeriesKind.Shuffled:
-      ANames := TAtlasTestExplorerChoice.ShuffleNames(FUnits, FNodes, mChosen);
-    TAtlasTestSeriesKind.Benchmark:
-      ANames := TAtlasTestExplorerChoice.BenchmarkNames(FUnits, FNodes, mChosen,
-        TAtlasBenchmarkTargets.CategoryOfFile(AFileName));
+    Result.Chosen := Chosen;
+  end
   else
-    ANames := TAtlasTestExplorer.RunNames(FUnits, FNodes, mChosen);
-  end;
-end;
-
-procedure TAtlasIdeTestExplorer.TraceChosen(AWhole: Boolean);
-var
-  mChosen: TArray<Integer>;
-  mSteps: TArray<TAtlasTraceStep>;
-  mGroups: TArray<TArray<string>>;
-  mGroup, mNames: TArray<string>;
-  mNode: TAtlasTestNode;
-begin
-  mChosen := Chosen;
-  if Length(mChosen) = 0 then
   begin
-    Exit;
+    Result.Chosen := SelectedNodesOfWindow;
   end;
-  mNode := FNodes[mChosen[0]];
-  mSteps := TAtlasTestExplorerChoice.TraceSteps(FUnits, FNodes, mChosen, mGroups);
-  if AWhole then
-  begin
-    // Ein Lauf für das Ganze: alle Namen in einer Gruppe, ohne Zeilen je Fixture.
-    mNames := nil;
-    for mGroup in mGroups do
-    begin
-      mNames := mNames + mGroup;
-    end;
-    mGroups := nil;
-    if Length(mNames) > 0 then
-    begin
-      mGroups := TArray<TArray<string>>.Create(mNames);
-    end;
-    mSteps := nil;
-  end;
-  FTraces.TraceNames(mNode.FileName, TAtlasTestExplorerChoice.SubjectOf(FUnits[mNode.UnitIndex].Found, mNode), mSteps,
-    mGroups);
+  Result.Units := FUnits;
+  Result.Nodes := FNodes;
 end;
 
 function TAtlasIdeTestExplorer.Chosen: TArray<Integer>;

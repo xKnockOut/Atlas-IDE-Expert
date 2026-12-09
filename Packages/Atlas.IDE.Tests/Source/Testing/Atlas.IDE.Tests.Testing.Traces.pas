@@ -218,6 +218,12 @@ begin
   Result := ConfigOfSettings(TAtlasTestsSettingsFile.TextOf(AFileName));
 end;
 
+/// <summary>AText mit AValue statt der Zeichen von AFrom bis ATo (beide 1-basiert, eingeschlossen).</summary>
+function Splice(const AText: string; AFrom, ATo: Integer; const AValue: string): string;
+begin
+  Result := Copy(AText, 1, AFrom - 1) + AValue + Copy(AText, ATo + 1, MaxInt);
+end;
+
 class function TAtlasTraceScopes.Expand(const AText, AProjectFolder: string;
   const AEnv: TFunc<string, string>): string;
 var
@@ -251,8 +257,9 @@ begin
     end
     else
     begin
-      Result := Copy(Result, 1, mFrom - 1) + ExcludeTrailingPathDelimiter(mValue) + Copy(Result, mClose + 1, MaxInt);
-      mFrom := mFrom + Length(ExcludeTrailingPathDelimiter(mValue));
+      mValue := ExcludeTrailingPathDelimiter(mValue);
+      Result := Splice(Result, mFrom, mClose, mValue);
+      mFrom := mFrom + Length(mValue);
     end;
   end;
 end;

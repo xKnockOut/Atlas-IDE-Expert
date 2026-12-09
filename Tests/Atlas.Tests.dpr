@@ -5008,6 +5008,7 @@ uses
   Atlas.IDE.Tests.Testing.Hosting.ListDialog in '..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListDialog.pas',
   Atlas.IDE.Tests.Testing.Hosting.SlowestDialog in '..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.SlowestDialog.pas',
   Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog in '..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog.pas',
+  Atlas.IDE.Tests.Testing.Hosting.ListKeys in '..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListKeys.pas',
   Atlas.IDE.Tests.Testing.Hosting.TracesDialog in '..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.TracesDialog.pas',
   Atlas.Tests.DialogSmoke in 'Support\Atlas.Tests.DialogSmoke.pas',
   Atlas.UI.Foundation.DialogSmoke.Tests in 'IDE.Expert\Atlas.UI.Foundation.DialogSmoke.Tests.pas',

@@ -20,16 +20,13 @@ uses
   Atlas.IDE.Tests.Testing.LastRun,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.SeriesRun,
-  Atlas.IDE.Tests.Testing.BenchmarkRun,
-  Atlas.IDE.Tests.Testing.TracesRun;
+  Atlas.IDE.Tests.Testing.ExplorerSeries;
 
 /// <summary>Wackelnde Tests, Testlisten, Fenster und Teststand anlegen; das Fenster hängt sich als OnReported an
 /// ATests und reicht jeden Lauf an die wackelnden Tests, die an ANext. Veraltete Tests nach AStaleKeys. ATests,
-/// ADebugger, ASeries, ABenchmark und ATraces leben länger.</summary>
-procedure StartExplorer(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; ASeries: TAtlasIdeTestSeries;
-  ABenchmark: TAtlasIdeTestBenchmark; ATraces: TAtlasIdeTestTraces; const AStaleKeys: TAtlasTestStaleKeys;
-  const ANext: TAtlasTestsReportedProc);
+/// ADebugger und AMeasuring (Serien, Benchmarks und Spuren im Kontextmenü) leben länger.</summary>
+procedure StartExplorer(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; AMeasuring: TAtlasIdeExplorerSeries;
+  const AStaleKeys: TAtlasTestStaleKeys; const ANext: TAtlasTestsReportedProc);
 /// <summary>Abfragen veralteter (AStaleKeys) und wackelnder Tests, etwa für die Testlinse.</summary>
 function StateQueries(const AStaleKeys: TAtlasTestStaleKeys): TAtlasTestStateQueries;
 /// <summary>Wackelnde Tests des Testprojekts AProject für den letzten Testlauf (#2409); fragt erst beim Aufruf, ob
@@ -82,16 +79,15 @@ var
   GLists: TAtlasIdeTestLists;
   GStatusField: TAtlasIdeTestStatusField;
 
-procedure StartExplorer(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; ASeries: TAtlasIdeTestSeries;
-  ABenchmark: TAtlasIdeTestBenchmark; ATraces: TAtlasIdeTestTraces; const AStaleKeys: TAtlasTestStaleKeys;
-  const ANext: TAtlasTestsReportedProc);
+procedure StartExplorer(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; AMeasuring: TAtlasIdeExplorerSeries;
+  const AStaleKeys: TAtlasTestStaleKeys; const ANext: TAtlasTestsReportedProc);
 begin
   // Wackelnde Tests (#1773): Verlauf je Test.
   GFlaky := TAtlasIdeFlakyTests.Create(ATests, ANext);
   // Testlisten (#2167): vor dem Fenster, das sie über TAtlasIdeTestLists.Instance findet, und nach ihm frei.
   GLists := TAtlasIdeTestLists.Create(ATests);
-  GExplorer := TAtlasIdeTestExplorer.Create(ATests, ADebugger, ASeries, ABenchmark, ATraces,
-    GFlaky.QueriesWith(AStaleKeys), GFlaky.Remember);
+  GExplorer := TAtlasIdeTestExplorer.Create(ATests, ADebugger, AMeasuring, GFlaky.QueriesWith(AStaleKeys),
+    GFlaky.Remember);
   ATests.OnReported := GExplorer.Remember;
   GStatusField := TAtlasIdeTestStatusField.Create(ATests, GExplorer);
 end;

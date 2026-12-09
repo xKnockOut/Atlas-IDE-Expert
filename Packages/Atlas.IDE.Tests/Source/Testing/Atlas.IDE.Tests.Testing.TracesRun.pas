@@ -20,7 +20,6 @@ uses
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tests.Testing.Series,
   Atlas.IDE.Tests.Testing.SeriesRun,
-  Atlas.IDE.Tests.Testing.Traces,
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Runner;
 
@@ -97,6 +96,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Approval,
   Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.Traces,
   Atlas.IDE.Tests.Testing.Texts;
 
 const
@@ -404,19 +404,23 @@ end;
 function TAtlasIdeTestTraces.ConfirmText(const AEntries: TArray<TAtlasTraceEntry>): string;
 var
   mIndex: Integer;
-  mList: string;
+  mList: TStringBuilder;
 begin
-  mList := '';
-  for mIndex := 0 to Min(High(AEntries), cConfirmLines - 1) do
-  begin
-    mList := mList + sLineBreak + AEntries[mIndex].Path;
+  mList := TStringBuilder.Create;
+  try
+    for mIndex := 0 to Min(High(AEntries), cConfirmLines - 1) do
+    begin
+      mList.Append(sLineBreak).Append(AEntries[mIndex].Path);
+    end;
+    if Length(AEntries) > cConfirmLines then
+    begin
+      mList.Append(sLineBreak).Append(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TracesConfirmMore,
+        [Length(AEntries) - cConfirmLines]));
+    end;
+    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TracesConfirm, [Length(AEntries), sLineBreak + mList.ToString]);
+  finally
+    mList.Free;
   end;
-  if Length(AEntries) > cConfirmLines then
-  begin
-    mList := mList + sLineBreak + TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TracesConfirmMore,
-      [Length(AEntries) - cConfirmLines]);
-  end;
-  Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TracesConfirm, [Length(AEntries), sLineBreak + mList]);
 end;
 
 function TAtlasIdeTestTraces.RemoveTraces: TAtlasTraceView;

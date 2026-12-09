@@ -81,6 +81,7 @@ uses
   System.SysUtils,
   System.UITypes,
   Atlas.Plugin.Style.Signal,
+  Atlas.IDE.Tests.Testing.Hosting.ListKeys,
   Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 { TAtlasTestsTracesDialog }
@@ -220,11 +221,7 @@ end;
 
 procedure TAtlasTestsTracesDialog.ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
-  if Key = vkReturn then
-  begin
-    Key := 0;
-    Choose;
-  end;
+  TAtlasTestsListKeys.ChooseOnReturn(Key, Choose);
 end;
 
 procedure TAtlasTestsTracesDialog.ListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);

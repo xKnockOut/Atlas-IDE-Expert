@@ -153,20 +153,25 @@ end;
 /// <summary>Prüfsumme der Werte des offenen Schlüssels.</summary>
 function ValuesStamp(AReg: TRegistry): string;
 var
-  mName, mText: string;
+  mName: string;
+  mText: TStringBuilder;
 begin
-  mText := '';
-  for mName in NamesOf(AReg, True) do
-  begin
-    try
-      mText := mText + mName + cFieldSeparator + IntToStr(Ord(AReg.GetDataType(mName))) + cFieldSeparator +
-        ValueText(AReg, mName) + cLineBreak;
-    except
-      on ERegistryException do
-        mText := mText + mName + cLineBreak;
+  mText := TStringBuilder.Create;
+  try
+    for mName in NamesOf(AReg, True) do
+    begin
+      try
+        mText.Append(mName).Append(cFieldSeparator).Append(Ord(AReg.GetDataType(mName))).Append(cFieldSeparator)
+          .Append(ValueText(AReg, mName)).Append(cLineBreak);
+      except
+        on ERegistryException do
+          mText.Append(mName).Append(cLineBreak);
+      end;
     end;
+    Result := TAtlasTraceStamp.Hash(mText.ToString);
+  finally
+    mText.Free;
   end;
-  Result := TAtlasTraceStamp.Hash(mText);
 end;
 
 /// <summary>Schlüssel ASub lesen: Eintrag an ACollector, Unterschlüssel an APending; False, wenn der Sammler voll

@@ -32,11 +32,16 @@ type
     procedure Benchmark;
     [Test]
     procedure Traces;
+    [Test]
+    procedure ListKeysChooseOnReturn;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  System.UITypes,
+  Atlas.IDE.Tests.Testing.Hosting.ListKeys,
   Atlas.IDE.Tests.Testing.FromDebugStop,
   Atlas.IDE.Tests.Testing.BoundaryCases,
   Atlas.IDE.Tests.Testing.CaseTable,
@@ -278,6 +283,28 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.ListKeysChooseOnReturn;
+var
+  mKey: Word;
+  mChosen: Integer;
+  mChoose: TProc;
+begin
+  mChosen := 0;
+  mChoose :=
+    procedure
+    begin
+      Inc(mChosen);
+    end;
+  mKey := vkReturn;
+  TAtlasTestsListKeys.ChooseOnReturn(mKey, mChoose);
+  Assert.AreEqual(1, mChosen, 'Eingabetaste wählt');
+  Assert.AreEqual(0, Integer(mKey), 'Taste verbraucht');
+  mKey := vkEscape;
+  TAtlasTestsListKeys.ChooseOnReturn(mKey, mChoose);
+  Assert.AreEqual(1, mChosen, 'andere Tasten wählen nicht');
+  Assert.AreEqual(Integer(vkEscape), Integer(mKey), 'Taste bleibt');
 end;
 
 initialization
