@@ -23,6 +23,9 @@ type
     /// <summary>Release-Wächter: Ergebnis und Text je Ausgang, Fundstelle im Projektquelltext.</summary>
     [Test]
     procedure ReleaseStepByOutcome;
+    /// <summary>SDK und Bereitstellung: Name mit Plattform, Ergebnis und Text je Ausgang, Fundstelle der Datei.</summary>
+    [Test]
+    procedure DeliveryStepsByOutcome;
     /// <summary>Compile und anonyme Schritte bekommen ihren Namen in der Sprache der Oberfläche.</summary>
     [Test]
     procedure NamesCompileAndOthers;
@@ -48,6 +51,7 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps;
@@ -154,6 +158,49 @@ begin
   mInfo.Outcome := TAtlasReleaseOutcome.Reported;
   Assert.AreEqual(Ord(TAtlasBuildStepResult.Finding),
     Ord(TAtlasBuildPipelineSteps.Release(mInfo, Level(TAtlasBuildGate.Warn), True).Result));
+end;
+
+procedure TAtlasBuildPipelineStepsTests.DeliveryStepsByOutcome;
+var
+  mInfo: TAtlasDeliveryRunInfo;
+  mFinding: TAtlasDeliveryFinding;
+  mStep: TAtlasBuildStep;
+begin
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  mInfo := Default(TAtlasDeliveryRunInfo);
+  mInfo.Part := TAtlasDeliveryPart.Sdk;
+  mInfo.Platform := 'Android64';
+  mStep := TAtlasBuildPipelineSteps.Delivery(mInfo, Level(TAtlasBuildGate.Warn), True);
+  Assert.AreEqual('sdk', mStep.Id);
+  Assert.AreEqual('SDK Android64', mStep.Name);
+  Assert.AreEqual('SDK vorhanden', mStep.Text);
+  Assert.AreEqual(Ord(TAtlasBuildStepResult.Passed), Ord(mStep.Result));
+  Assert.AreEqual('warn', mStep.Detail);
+  mInfo.Part := TAtlasDeliveryPart.Files;
+  mStep := TAtlasBuildPipelineSteps.Delivery(mInfo, Level(TAtlasBuildGate.Warn), True);
+  Assert.AreEqual('deployment', mStep.Id);
+  Assert.AreEqual('Bereitstellung Android64', mStep.Name);
+  Assert.AreEqual('alle Dateien vorhanden', mStep.Text);
+  mFinding := Default(TAtlasDeliveryFinding);
+  mFinding.FileName := 'C:\P\Db.pas';
+  mFinding.Line := 12;
+  mInfo.Findings := [mFinding];
+  mInfo.Outcome := TAtlasDeliveryOutcome.Blocked;
+  mStep := TAtlasBuildPipelineSteps.Delivery(mInfo, Level(TAtlasBuildGate.Block), True);
+  Assert.AreEqual(Ord(TAtlasBuildStepResult.Cancelled), Ord(mStep.Result));
+  Assert.AreEqual('1 Befund(e)', mStep.Text);
+  Assert.AreEqual('C:\P\Db.pas', mStep.FileName);
+  Assert.AreEqual(12, mStep.Line);
+  mInfo.Outcome := TAtlasDeliveryOutcome.Reported;
+  Assert.AreEqual(Ord(TAtlasBuildStepResult.Finding),
+    Ord(TAtlasBuildPipelineSteps.Delivery(mInfo, Level(TAtlasBuildGate.Warn), True).Result));
+  mInfo.Outcome := TAtlasDeliveryOutcome.Overridden;
+  Assert.AreEqual('bewusst übergangen', TAtlasBuildPipelineSteps.Delivery(mInfo, Level(TAtlasBuildGate.Block),
+    True).Text);
+  mStep := TAtlasBuildPipelineSteps.Delivery(mInfo, Level(TAtlasBuildGate.Block), False);
+  Assert.AreEqual(Ord(TAtlasBuildStepResult.Skipped), Ord(mStep.Result));
+  Assert.AreEqual('', mStep.Text);
+  Assert.AreEqual('Bereitstellung Android64', mStep.Name);
 end;
 
 procedure TAtlasBuildPipelineStepsTests.NamesCompileAndOthers;

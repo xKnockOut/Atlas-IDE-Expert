@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.BuildPipeline.Pipeline.GateOverride;
 
 // Einmaliges Übersteuern eines blockierten Builds (#2639), ohne VCL und Open Tools API. Mit build.gate = block
-// brechen die Prüfung vor dem Compile (#529) und der Release-Wächter (#533) einen Build ab. Statt nur der Meldung
+// brechen die Prüfung vor dem Compile (#529), der Release-Wächter (#533) und die Prüfung des SDKs (#2659, auch
+// die der Bereitstellung mit buildPipeline.deploymentCheck = block) einen Build ab. Statt nur der Meldung
 // fragt Atlas den Benutzer, nachdem die IDE den Compile abgebrochen hat: Grund eintragen und einmal trotzdem bauen,
 // Befunde zeigen oder abbrechen. Hier liegen die Entscheidungen, testbar ohne IDE:
 // - Offered: Die Frage gibt es nur für Builds des Benutzers (make, build, keine Hintergrundprüfung, kein Auftrag)
@@ -15,6 +16,8 @@
 //   bleibt an, der nächste Build prüft wieder.
 // - Ticket: Die Frage wird beim Abbruch nur vorgemerkt und erst gestellt, wenn die IDE den Abbruch gemeldet hat
 //   (CompileCancelled); im Compile-Ereignis selbst darf kein Dialog stehen.
+// - Repeat: Ohne build.gateOverride läuft ein zweiter Build mit denselben Befunden binnen 10 Sekunden (bewusst
+//   übergangen); die Prüfung von SDK und Bereitstellung nutzt dafür TAtlasGateRepeat.
 
 interface
 
@@ -26,6 +29,7 @@ uses
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride;
 
 type
@@ -39,12 +43,28 @@ type
     class function KindsOfGate(const AFindings: TAtlasGateFindings): TArray<TAtlasProjectGateKind>; static;
     /// <summary>Befundarten des Release-Wächters: je Regel-ID eine mit Zahl.</summary>
     class function KindsOfRelease(const AFindings: TAtlasReleaseFindings): TArray<TAtlasProjectGateKind>; static;
+    /// <summary>Befundarten der Prüfung von SDK und Bereitstellung: je Regel-ID eine mit Zahl.</summary>
+    class function KindsOfDelivery(const AFindings: TAtlasDeliveryFindings): TArray<TAtlasProjectGateKind>; static;
     /// <summary>Die Frage für den Dialog.</summary>
     class function Ask(ASource: TAtlasGateOverrideSource; const AProject: TAtlasCompileProject; ACount: Integer;
       const AKinds: TArray<TAtlasProjectGateKind>): TAtlasGateOverrideAsk; static;
     /// <summary>Vermerk der Entscheidung für die Projekt-Zusammenfassung; der Grund steht in einer Zeile.</summary>
     class function Entry(ASource: TAtlasGateOverrideSource; AAtUtc: TDateTime; const ABranch, ACommit: string;
       const AKinds: TArray<TAtlasProjectGateKind>; const AReason: string): TAtlasProjectGateOverride; static;
+  end;
+
+  /// <summary>Das stille Übergehen binnen cRepeatMs: derselbe Befund zweimal hintereinander lässt den zweiten Build
+  /// laufen. Ein Wert je Teilnehmer.</summary>
+  TAtlasGateRepeat = record
+  public const
+    cRepeatMs = 10000;
+  private
+    FKey: string;
+    FAt: Int64;
+  public
+    /// <summary>Darf der Build mit den Befunden AKey jetzt (ANowMs) trotz block laufen? Der erste Aufruf merkt sich
+    /// den Befund und sagt nein, der zweite binnen cRepeatMs sagt ja und vergisst ihn wieder.</summary>
+    function Passes(const AKey: string; ANowMs: Int64): Boolean;
   end;
 
   /// <summary>Erlaubnis, einen Build einmal trotz block durchzulassen, je Projekt. Die Teilnehmer der Prüfung und
@@ -86,7 +106,7 @@ uses
   Atlas.Plugin.Build.Contract;
 
 const
-  cSources: array[TAtlasGateOverrideSource] of string = ('gate', 'release');
+  cSources: array[TAtlasGateOverrideSource] of string = ('gate', 'release', 'delivery');
   cSyntaxKind = 'syntax';
 
 { TAtlasGateOverride }
@@ -166,6 +186,20 @@ begin
   Result := GroupRules(mRules);
 end;
 
+class function TAtlasGateOverride.KindsOfDelivery(const AFindings: TAtlasDeliveryFindings):
+  TArray<TAtlasProjectGateKind>;
+var
+  mRules: TArray<string>;
+  mFinding: TAtlasDeliveryFinding;
+begin
+  mRules := nil;
+  for mFinding in AFindings do
+  begin
+    mRules := mRules + [mFinding.Rule];
+  end;
+  Result := GroupRules(mRules);
+end;
+
 class function TAtlasGateOverride.Ask(ASource: TAtlasGateOverrideSource; const AProject: TAtlasCompileProject;
   ACount: Integer; const AKinds: TArray<TAtlasProjectGateKind>): TAtlasGateOverrideAsk;
 begin
@@ -187,6 +221,22 @@ begin
   Result.Commit := ACommit;
   Result.Kinds := AKinds;
   Result.Reason := TAtlasProjectGate.CleanReason(AReason);
+end;
+
+{ TAtlasGateRepeat }
+
+function TAtlasGateRepeat.Passes(const AKey: string; ANowMs: Int64): Boolean;
+begin
+  Result := (AKey = FKey) and (ANowMs - FAt <= cRepeatMs);
+  if Result then
+  begin
+    FKey := '';
+  end
+  else
+  begin
+    FKey := AKey;
+    FAt := ANowMs;
+  end;
 end;
 
 { TAtlasGateOverrideGrants }
