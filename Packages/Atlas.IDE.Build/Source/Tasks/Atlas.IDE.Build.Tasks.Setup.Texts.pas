@@ -21,6 +21,9 @@ type
     FailedUnreadable, FailedSyntax, FailedNotObject, FailedNotArray, FailedWrite, Command, TasksOff, NoGroupCheck);
 
   TAtlasTaskSetupTexts = class
+  private
+    /// <summary>Text, wenn das Anlegen scheiterte (Datei, JSON, Schreiben); '' = es gelang.</summary>
+    class function FailureLine(const AResult: TAtlasTaskSetupResult): string; static;
   public
     class function Text(AId: TAtlasTaskSetupTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
@@ -132,18 +135,22 @@ end;
 class function TAtlasTaskSetupTexts.FoundIn(const ALocations: TAtlasTaskLocations): string;
 var
   mIndex: Integer;
-  mList: string;
+  mList: TStringBuilder;
 begin
-  mList := '';
-  for mIndex := 0 to High(ALocations) do
-  begin
-    if mIndex > 0 then
+  mList := TStringBuilder.Create;
+  try
+    for mIndex := 0 to High(ALocations) do
     begin
-      mList := mList + Text(TAtlasTaskSetupTextId.FoundJoin);
+      if mIndex > 0 then
+      begin
+        mList.Append(Text(TAtlasTaskSetupTextId.FoundJoin));
+      end;
+      mList.AppendFormat('%s (%d)', [ALocations[mIndex].Name, ALocations[mIndex].Count]);
     end;
-    mList := mList + Format('%s (%d)', [ALocations[mIndex].Name, ALocations[mIndex].Count]);
+    Result := Fmt(TAtlasTaskSetupTextId.Found, [mList.ToString]);
+  finally
+    mList.Free;
   end;
-  Result := Fmt(TAtlasTaskSetupTextId.Found, [mList]);
 end;
 
 class function TAtlasTaskSetupTexts.CreateCaption(ACount: Integer): string;
@@ -223,28 +230,43 @@ begin
     end;
 end;
 
+class function TAtlasTaskSetupTexts.FailureLine(const AResult: TAtlasTaskSetupResult): string;
+var
+  mFile: string;
+begin
+  mFile := AResult.FileName;
+  Result := '';
+  if AResult.Unreadable then
+  begin
+    Result := Fmt(TAtlasTaskSetupTextId.FailedUnreadable, [mFile]);
+    Exit;
+  end;
+  case AResult.JsonError of
+    TAtlasTaskJsonError.Syntax:
+      Result := Fmt(TAtlasTaskSetupTextId.FailedSyntax, [mFile, AResult.JsonPosition]);
+    TAtlasTaskJsonError.NotAnObject:
+      Result := Fmt(TAtlasTaskSetupTextId.FailedNotObject, [mFile]);
+    TAtlasTaskJsonError.TasksNotAnArray:
+      Result := Fmt(TAtlasTaskSetupTextId.FailedNotArray, [mFile]);
+    TAtlasTaskJsonError.None:
+      if not AResult.Succeeded then
+      begin
+        Result := Fmt(TAtlasTaskSetupTextId.FailedWrite, [mFile, AResult.FileError]);
+      end;
+  end;
+end;
+
 class function TAtlasTaskSetupTexts.ResultLine(const AResult: TAtlasTaskSetupResult): string;
 var
   mFile: string;
   mText: string;
 begin
+  Result := FailureLine(AResult);
+  if Result <> '' then
+  begin
+    Exit;
+  end;
   mFile := AResult.FileName;
-  if AResult.Unreadable then
-  begin
-    Exit(Fmt(TAtlasTaskSetupTextId.FailedUnreadable, [mFile]));
-  end;
-  case AResult.JsonError of
-    TAtlasTaskJsonError.Syntax:
-      Exit(Fmt(TAtlasTaskSetupTextId.FailedSyntax, [mFile, AResult.JsonPosition]));
-    TAtlasTaskJsonError.NotAnObject:
-      Exit(Fmt(TAtlasTaskSetupTextId.FailedNotObject, [mFile]));
-    TAtlasTaskJsonError.TasksNotAnArray:
-      Exit(Fmt(TAtlasTaskSetupTextId.FailedNotArray, [mFile]));
-  end;
-  if not AResult.Succeeded then
-  begin
-    Exit(Fmt(TAtlasTaskSetupTextId.FailedWrite, [mFile, AResult.FileError]));
-  end;
   Result := Text(TAtlasTaskSetupTextId.NothingNew);
   if Length(AResult.Written) = 1 then
   begin

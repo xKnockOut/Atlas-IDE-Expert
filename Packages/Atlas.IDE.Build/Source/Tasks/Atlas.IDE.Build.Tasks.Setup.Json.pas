@@ -57,6 +57,8 @@ uses
 
 const
   cTasksKey = 'tasks';
+  /// <summary>Stellen von \u0000 bei Steuerzeichen.</summary>
+  cUnicodeEscapeDigits = 4;
 
 type
   /// <summary>Was das Lesen eines Objekts bzw. Arrays ergibt (Stellen ab 1).</summary>
@@ -241,7 +243,7 @@ begin
     else
       if mChar < ' ' then
       begin
-        Result := Result + '\u' + IntToHex(Ord(mChar), 4);
+        Result := Result + '\u' + IntToHex(Ord(mChar), cUnicodeEscapeDigits);
       end
       else
       begin
@@ -384,27 +386,32 @@ var
   mTask: TAtlasTaskCandidate;
   mLines: TArray<string>;
   mIndex: Integer;
-  mText: string;
+  mText: TStringBuilder;
 begin
-  Result := '';
-  for mTask in ATasks do
-  begin
-    if Result <> '' then
+  mText := TStringBuilder.Create;
+  try
+    for mTask in ATasks do
     begin
-      Result := Result + ',' + ABreak;
-    end;
-    mLines := MemberLines(mTask, ABeforeBuildWarn);
-    mText := Repeated(AIndent, ALevel) + '{' + ABreak;
-    for mIndex := 0 to High(mLines) do
-    begin
-      mText := mText + Repeated(AIndent, ALevel + 1) + mLines[mIndex];
-      if mIndex < High(mLines) then
+      if mText.Length > 0 then
       begin
-        mText := mText + ',';
+        mText.Append(',').Append(ABreak);
       end;
-      mText := mText + ABreak;
+      mLines := MemberLines(mTask, ABeforeBuildWarn);
+      mText.Append(Repeated(AIndent, ALevel)).Append('{').Append(ABreak);
+      for mIndex := 0 to High(mLines) do
+      begin
+        mText.Append(Repeated(AIndent, ALevel + 1)).Append(mLines[mIndex]);
+        if mIndex < High(mLines) then
+        begin
+          mText.Append(',');
+        end;
+        mText.Append(ABreak);
+      end;
+      mText.Append(Repeated(AIndent, ALevel)).Append('}');
     end;
-    Result := Result + mText + Repeated(AIndent, ALevel) + '}';
+    Result := mText.ToString;
+  finally
+    mText.Free;
   end;
 end;
 
@@ -556,6 +563,17 @@ begin
   end;
 end;
 
+/// <summary>Wurzelobjekt mit einem Mitglied tasks, das ein Array ist: ARoot beschreibt das Mitglied.</summary>
+function FindTasksArray(const AText: string; out ARoot: TContainer): Boolean;
+var
+  mPos: Integer;
+begin
+  mPos := 1;
+  Result := TJsoncScanner.SkipSpace(AText, mPos) and (mPos <= Length(AText)) and (AText[mPos] = '{');
+  Result := Result and ScanContainer(AText, mPos, cTasksKey, ARoot) and ARoot.Found;
+  Result := Result and (AText[ARoot.ValueStart] = '[');
+end;
+
 class function TAtlasTaskSetupJson.TaskNames(const AText: string): TArray<string>;
 var
   mPos: Integer;
@@ -565,9 +583,7 @@ var
   mText: string;
 begin
   Result := nil;
-  mPos := 1;
-  if not TJsoncScanner.SkipSpace(AText, mPos) or (mPos > Length(AText)) or (AText[mPos] <> '{') or
-    not ScanContainer(AText, mPos, cTasksKey, mRoot) or not mRoot.Found or (AText[mRoot.ValueStart] <> '[') then
+  if not FindTasksArray(AText, mRoot) then
   begin
     Exit;
   end;

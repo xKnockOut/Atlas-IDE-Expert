@@ -11,8 +11,8 @@
 //   Ziel: [atlas.json neben Atlas.groupproj v]   [x] vor dem Build: warn
 //                   [Vorschau JSON] [4 Aufgaben anlegen] [Abbrechen]
 // Den Stand führt IAtlasTaskSetupModel (Atlas.IDE.Build.Tasks.Setup.Contract); der Dialog zeigt ihn an und gibt die
-// Eingaben zurück. Die Texte kommen als TAtlasTaskSetupDialogTexts herein (Hosting kennt nur Contract). Enter legt an, Esc
-// bricht ab.
+// Eingaben zurück. Die Texte kommen als TAtlasTaskSetupDialogTexts herein (Hosting kennt nur Contract). Enter legt
+// an, Esc bricht ab.
 
 interface
 
@@ -236,9 +236,14 @@ begin
   FTarget := NewCombo(mRow, 0);
   FTarget.Left := mLabel.Left + mLabel.Width + ScaleValue(cRowGap);
   FTarget.Width := ScaleValue(cComboWidth * 2);
-  for mCaption in FTexts.TargetCaptions do
-  begin
-    FTarget.Items.Add(mCaption);
+  FTarget.Items.BeginUpdate;
+  try
+    for mCaption in FTexts.TargetCaptions do
+    begin
+      FTarget.Items.Add(mCaption);
+    end;
+  finally
+    FTarget.Items.EndUpdate;
   end;
   FTarget.ItemIndex := FModel.Target;
   FTarget.Enabled := FTarget.Items.Count > 1;

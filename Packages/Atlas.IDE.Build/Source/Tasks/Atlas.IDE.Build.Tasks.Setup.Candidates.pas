@@ -71,6 +71,13 @@ const
   cCompilers: array[0..9] of string = ('dcc32', 'dcc64', 'dccosx', 'dccosx64', 'dccosxarm64', 'dcclinux64',
     'dcciosarm64', 'dccaarm', 'dccios32', 'msbuild');
   cScriptExtensions: array[0..3] of string = ('.ps1', '.cmd', '.bat', '.py');
+  cExeSuffix = '.exe';
+  /// <summary>Das Skript steht in den ersten Wörtern des Aufrufs (nach einem Interpreter und seinen Schaltern).
+  /// </summary>
+  cMaxScriptWordIndex = 3;
+  /// <summary>Ausdruck der Workflows: ${{ … }}.</summary>
+  cExpressionOpen = '${{';
+  cExpressionClose = '}}';
 
 function JoinFolder(const ARoot, ARelative: string): string;
 begin
@@ -91,6 +98,13 @@ begin
   end;
 end;
 
+/// <summary>Ist APath kein fester relativer Pfad: leer, absolut, mit Laufwerk, nach oben oder mit Variable?</summary>
+function IsUnfixedPath(const APath: string): Boolean;
+begin
+  Result := (APath = '') or CharInSet(APath[1], ['/', '$', '%']) or (Pos(':', APath) > 0) or (Pos('..', APath) > 0);
+  Result := Result or (Pos('{', APath) > 0) or (Pos('$', APath) > 0);
+end;
+
 /// <summary>Skriptpfad der CI als relativer Pfad mit /; '' bei Variablen, absoluten Pfaden und Pfaden nach oben.
 /// </summary>
 function RelativeScript(const AWord: string): string;
@@ -98,10 +112,9 @@ begin
   Result := StringReplace(Trim(AWord), '\', '/', [rfReplaceAll]);
   while StartsStr('./', Result) do
   begin
-    Result := Copy(Result, 3, MaxInt);
+    Delete(Result, 1, Length('./'));
   end;
-  if (Result = '') or CharInSet(Result[1], ['/', '$', '%']) or (Pos(':', Result) > 0) or (Pos('..', Result) > 0) or
-    (Pos('{', Result) > 0) or (Pos('$', Result) > 0) then
+  if IsUnfixedPath(Result) then
   begin
     Result := '';
   end;
@@ -112,9 +125,9 @@ function ProgramOf(const AWord: string): string;
 begin
   Result := LowerCase(AWord);
   Result := Copy(Result, LastDelimiter('/\', Result) + 1, MaxInt);
-  if EndsStr('.exe', Result) then
+  if EndsStr(cExeSuffix, Result) then
   begin
-    SetLength(Result, Length(Result) - 4);
+    SetLength(Result, Length(Result) - Length(cExeSuffix));
   end;
 end;
 
@@ -182,11 +195,11 @@ begin
   mIndex := 1;
   while mIndex <= Length(ALine) do
   begin
-    if Copy(ALine, mIndex, 3) = '${{' then
+    if Copy(ALine, mIndex, Length(cExpressionOpen)) = cExpressionOpen then
     begin
       mDepth := 1;
     end
-    else if (mDepth > 0) and (Copy(ALine, mIndex, 2) = '}}') then
+    else if (mDepth > 0) and (Copy(ALine, mIndex, Length(cExpressionClose)) = cExpressionClose) then
     begin
       mDepth := 0;
     end;
@@ -218,7 +231,7 @@ begin
   end;
   for mIndex := 0 to High(mWords) do
   begin
-    if (ACall.ScriptFile = '') and IsScriptWord(mWords[mIndex]) and (mIndex <= 3) then
+    if (ACall.ScriptFile = '') and IsScriptWord(mWords[mIndex]) and (mIndex <= cMaxScriptWordIndex) then
     begin
       ACall.ScriptFile := RelativeScript(mWords[mIndex]);
       if ACall.ScriptFile <> '' then
@@ -619,36 +632,53 @@ begin
   end;
 end;
 
+/// <summary>Index des Fundorts AName (Groß-/Kleinschreibung egal) in AList; -1 ohne.</summary>
+function LocationIndex(AList: TList<TAtlasTaskLocation>; const AName: string): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to AList.Count - 1 do
+  begin
+    if SameText(AList[mIndex].Name, AName) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
 class function TAtlasTaskCandidateSearch.Locations(const ACandidates: TAtlasTaskCandidates): TAtlasTaskLocations;
 var
   mCandidate: TAtlasTaskCandidate;
+  mList: TList<TAtlasTaskLocation>;
+  mItem: TAtlasTaskLocation;
   mIndex: Integer;
-  mFound: Boolean;
-  mName: string;
 begin
-  Result := nil;
-  for mCandidate in ACandidates do
-  begin
-    mName := mCandidate.Location;
-    if mName = '' then
+  mList := TList<TAtlasTaskLocation>.Create;
+  try
+    for mCandidate in ACandidates do
     begin
-      mName := './';
-    end;
-    mFound := False;
-    for mIndex := 0 to High(Result) do
-    begin
-      if SameText(Result[mIndex].Name, mName) then
+      mItem.Name := mCandidate.Location;
+      if mItem.Name = '' then
       begin
-        Inc(Result[mIndex].Count);
-        mFound := True;
+        mItem.Name := './';
+      end;
+      mIndex := LocationIndex(mList, mItem.Name);
+      if mIndex < 0 then
+      begin
+        mItem.Count := 1;
+        mList.Add(mItem);
+      end
+      else
+      begin
+        mItem := mList[mIndex];
+        Inc(mItem.Count);
+        mList[mIndex] := mItem;
       end;
     end;
-    if not mFound then
-    begin
-      SetLength(Result, Length(Result) + 1);
-      Result[High(Result)].Name := mName;
-      Result[High(Result)].Count := 1;
-    end;
+    Result := mList.ToArray;
+  finally
+    mList.Free;
   end;
 end;
 

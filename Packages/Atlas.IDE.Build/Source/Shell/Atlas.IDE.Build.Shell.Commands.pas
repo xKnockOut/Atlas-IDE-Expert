@@ -128,8 +128,8 @@ begin
   ATasks.ChooseFindings;
 end;
 
-/// <summary>Dialog „Projektaufgaben einrichten“ für das aktive Projekt (#2298); ein Grund für „nicht geöffnet“ erscheint
-/// in der Meldungsansicht.</summary>
+/// <summary>Dialog „Projektaufgaben einrichten“ für das aktive Projekt (#2298); ein Grund für „nicht geöffnet“
+/// erscheint in der Meldungsansicht.</summary>
 procedure SetupTasksOfActiveProject;
 var
   mReason: string;

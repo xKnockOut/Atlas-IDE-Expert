@@ -141,9 +141,13 @@ begin
   Result := True;
 end;
 
+const
+  /// <summary>Längster Blockanzeiger eines YAML-Werts („|“, „>-“, „|2+“).</summary>
+  cMaxMarkerLength = 3;
+
 function IsBlockMarker(const AValue: string): Boolean;
 begin
-  Result := (AValue <> '') and CharInSet(AValue[1], ['|', '>']) and (Length(AValue) <= 3);
+  Result := (AValue <> '') and CharInSet(AValue[1], ['|', '>']) and (Length(AValue) <= cMaxMarkerLength);
 end;
 
 function JoinsNext(const ALine: string): Boolean;
@@ -409,14 +413,14 @@ class function TAtlasTaskWorkflows.Words(const ALine: string): TArray<string>;
 var
   mIndex: Integer;
   mQuote: Char;
-  mWord: string;
+  mWord: TStringBuilder;
   mInWord: Boolean;
   mList: TList<string>;
 begin
   mList := TList<string>.Create;
+  mWord := TStringBuilder.Create;
   try
     mQuote := #0;
-    mWord := '';
     mInWord := False;
     for mIndex := 1 to Length(ALine) do
     begin
@@ -428,7 +432,7 @@ begin
         end
         else
         begin
-          mWord := mWord + ALine[mIndex];
+          mWord.Append(ALine[mIndex]);
         end;
       end
       else if CharInSet(ALine[mIndex], ['"', '''']) then
@@ -440,23 +444,24 @@ begin
       begin
         if mInWord then
         begin
-          mList.Add(mWord);
+          mList.Add(mWord.ToString);
         end;
-        mWord := '';
+        mWord.Clear;
         mInWord := False;
       end
       else
       begin
-        mWord := mWord + ALine[mIndex];
+        mWord.Append(ALine[mIndex]);
         mInWord := True;
       end;
     end;
     if mInWord then
     begin
-      mList.Add(mWord);
+      mList.Add(mWord.ToString);
     end;
     Result := mList.ToArray;
   finally
+    mWord.Free;
     mList.Free;
   end;
 end;

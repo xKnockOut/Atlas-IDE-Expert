@@ -100,8 +100,6 @@ type
     procedure BuildNext(const ARow: string; const AProjects: TArray<string>; AIndex: Integer;
       const AConfiguration, APlatform: string);
     procedure Pull(const AProject: string); overload;
-    /// <summary>„Aufgaben ▾“ ohne Auswahl (Kontextmenü, Enter): die erste Aufgabe, sonst die Einrichtung.</summary>
-    procedure ExecuteTasks(const AProject: string);
     procedure WatchTick(Sender: TObject);
     function KeyAccepted(AShortCut: Integer): Boolean;
   public
@@ -636,6 +634,24 @@ begin
   Result := GetTickCount64;
 end;
 
+/// <summary>„Aufgaben ▾“ ohne Auswahl (Kontextmenü, Enter): die erste Aufgabe, sonst die Einrichtung.</summary>
+procedure ExecuteTasks(AOwner: TAtlasIdeQuickActions; const AProject: string);
+var
+  mNames: TArray<string>;
+begin
+  // Ohne Auswahl die erste Aufgabe; die Leiste fragt sonst vorher. Ohne Aufgaben die Einrichtung, wenn es
+  // Vorschläge gibt (#2298).
+  mNames := AOwner.TaskNames(AProject);
+  if Length(mNames) > 0 then
+  begin
+    AOwner.RunTask(AProject, mNames[0]);
+  end
+  else if AOwner.TaskSetupOffered(AProject) then
+  begin
+    AOwner.SetupTasks(AProject);
+  end;
+end;
+
 procedure TAtlasIdeQuickActions.Execute(const AProject: string; AAction: TAtlasQuickAction);
 var
   mConfiguration, mPlatform: string;
@@ -687,24 +703,7 @@ begin
           [ConsoleProgram]));
       end;
     TAtlasQuickAction.Tasks:
-      ExecuteTasks(AProject);
-  end;
-end;
-
-procedure TAtlasIdeQuickActions.ExecuteTasks(const AProject: string);
-var
-  mNames: TArray<string>;
-begin
-  // Ohne Auswahl die erste Aufgabe; die Leiste fragt sonst vorher. Ohne Aufgaben die Einrichtung, wenn es
-  // Vorschläge gibt (#2298).
-  mNames := TaskNames(AProject);
-  if Length(mNames) > 0 then
-  begin
-    RunTask(AProject, mNames[0]);
-  end
-  else if TaskSetupOffered(AProject) then
-  begin
-    SetupTasks(AProject);
+      ExecuteTasks(Self, AProject);
   end;
 end;
 

@@ -25,23 +25,23 @@ type
     /// <summary>Vorab angehakt sind die neuen Prüfungen, Tests und Builds ohne Pflichtparameter.</summary>
     constructor Create(const APlan: TAtlasTaskSetupPlan);
     function Count: Integer;
-    /// <summary>Der Kandidat mit den im Dialog geänderten Werten.</summary>
+    /// <inheritdoc/>
     function Candidate(AIndex: Integer): TAtlasTaskCandidate;
     /// <summary>Gibt es den Namen noch nicht?</summary>
     function IsNew(AIndex: Integer): Boolean;
     function Checked(AIndex: Integer): Boolean;
-    /// <summary>Haken setzen; bei einem vorhandenen Namen wirkungslos.</summary>
+    /// <inheritdoc/>
     procedure SetChecked(AIndex: Integer; AValue: Boolean);
     procedure SetGroup(AIndex: Integer; AGroup: TAtlasTaskGroup);
     procedure SetMatcher(AIndex: Integer; AKind: TAtlasTaskMatcherKind);
-    /// <summary>Angehakte Kandidaten mit neuem Namen.</summary>
+    /// <inheritdoc/>
     function Selected: TAtlasTaskCandidates;
     function SelectedCount: Integer;
-    /// <summary>Gibt es eine angehakte Aufgabe der Gruppe check (nur dann wirkt „vor dem Build: warn“)?</summary>
+    /// <inheritdoc/>
     function HasSelectedCheck: Boolean;
-    /// <summary>Anlegen ist möglich: mindestens eine Aufgabe gewählt.</summary>
+    /// <inheritdoc/>
     function CanApply: Boolean;
-    /// <summary>JSON der gewählten Aufgaben.</summary>
+    /// <inheritdoc/>
     function Preview: string;
     function GetTarget: Integer;
     /// <summary>Ein Index außerhalb von Plan.Targets bleibt ohne Wirkung.</summary>
