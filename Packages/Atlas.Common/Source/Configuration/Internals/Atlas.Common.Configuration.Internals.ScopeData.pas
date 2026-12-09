@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>Schlüssel für alle Projekte (settings.json).</summary>
-  cGlobalSettingPaths: array[0..82] of string = (
+  cGlobalSettingPaths: array[0..83] of string = (
     'delphiVersion',
     'language',
     'rules',
@@ -50,6 +50,7 @@ const
     'index.searchPaths',
     'index.libraryPaths',
     'index.usages',
+    'index.coverage',
     'index.removeOrphans',
     'index.cacheMaxAgeDays',
     'index.cacheMaxMb',

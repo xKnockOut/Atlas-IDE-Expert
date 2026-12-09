@@ -41,10 +41,11 @@ const
   cTypeKindRequiredRuleId = 'type-kind-required';
 
 type
-  TTypeKindRequiredRule = class(TInterfacedObject, IRule)
+  TTypeKindRequiredRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
   public
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    function IndexDependency: TRuleIndexDependency;
   end;
 
 procedure RegisterTypeKindRules(const ARegistry: TRuleRegistry);
@@ -1019,6 +1020,11 @@ function TTypeKindRequiredRule.Descriptor: TRuleDescriptor;
 begin
   Result := TRuleDescriptor.Create(cTypeKindRequiredRuleId, TRuleSeverity.Error,
     cTexts[TTypeKindsText.Title].Text);
+end;
+
+function TTypeKindRequiredRule.IndexDependency: TRuleIndexDependency;
+begin
+  Result := TRuleIndexDependency.Partial;
 end;
 
 procedure TTypeKindRequiredRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);

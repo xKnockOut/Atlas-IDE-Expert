@@ -471,6 +471,10 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.CacheDirectory.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Processes.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Freshness.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Gaps.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Extractor.InactiveUses.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Coverage.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Coverage.Report.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.ProcessFiles.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.WorkDoneProgress.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Contract.pas"/>

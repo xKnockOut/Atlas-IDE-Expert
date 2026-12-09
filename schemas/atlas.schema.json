@@ -2650,6 +2650,12 @@
           "description": "Verwendungen der Bezeichner in Projekt-Units mit indizieren (Verwendungsbeispiele); aus = nur Deklarationen, kleinerer Index.",
           "x-description-en": "Also index usages of identifiers in project units (usage examples); off = declarations only, smaller index."
         },
+        "coverage": {
+          "type": "boolean",
+          "default": true,
+          "description": "Lücken im Index auswerten (#2993): Fehlen Units aus uses im Index, meldet der Server ihre Zahl im Status, die IDE zeigt im Statusfeld \"Index: N Units fehlen\" und get_diagnostics/check_code hängen einen Hinweis an; aus = nichts davon. get_index_coverage und --index-coverage bleiben immer.",
+          "x-description-en": "Evaluate gaps in the index (#2993): if units from uses are missing in the index, the server reports their number in the status, the IDE shows \"Index: N units missing\" in the status field and get_diagnostics/check_code append a hint; off = none of this. get_index_coverage and --index-coverage always remain."
+        },
         "removeOrphans": {
           "type": "boolean",
           "default": true,
@@ -2686,7 +2692,7 @@
       "x-area": "general",
       "x-page": "Speicher",
       "x-control": "Kontrollkästchen, Liste mit Hinzufügen/Entfernen",
-      "x-issue": "#648, #492, #905"
+      "x-issue": "#648, #492, #905, #2993"
     },
     "architecture": {
       "type": "object",

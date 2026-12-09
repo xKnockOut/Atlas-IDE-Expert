@@ -419,6 +419,8 @@ Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
 Core.Linter.DocCoverage.Tests
+Core.Linter.IndexCoverage.Tests
+Core.IndexGapStatus.Tests
 Core.Linter.ProjectIndex.Tests
 Core.Linter.DocServe.Tests
 Core.DocServe.Pages.Tests
@@ -1274,6 +1276,10 @@ Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
 Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
+Atlas.Common.Index.Gaps.Tests
+Atlas.Common.Index.Coverage.Tests
+Core.Workspace.IndexGaps.Tests
+Rules.IndexDependency.Tests
 Atlas.IDE.SelfTest.Scenarios.Conditions.Tests
 Atlas.IDE.SelfTest.Scenarios.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Reader.Tests
