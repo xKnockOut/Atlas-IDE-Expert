@@ -1124,6 +1124,11 @@ Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests
 Atlas.IDE.Build.Tasks.Definitions.Tests
 Atlas.IDE.Build.Tasks.Projects.Tests
+Atlas.IDE.Build.Tasks.Setup.Workflows.Tests
+Atlas.IDE.Build.Tasks.Setup.Candidates.Tests
+Atlas.IDE.Build.Tasks.Setup.Json.Tests
+Atlas.IDE.Build.Tasks.Setup.Flow.Tests
+Atlas.IDE.Build.Tasks.Setup.Model.Tests
 Atlas.IDE.Build.StartProfiles.Picker.Tests
 Atlas.IDE.Build.OpenBuild.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Plan.Tests
