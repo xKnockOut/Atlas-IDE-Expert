@@ -38,6 +38,9 @@ type
     class function CompareNames: TArray<string>; static;
     /// <summary>Vergleich zum Namen AName; False bei unbekanntem Namen.</summary>
     class function TryCompareOf(const AName: string; out ACompare: TAtlasScenarioCompare): Boolean; static;
+    /// <summary>Höchstzeit in ms, die ein Schritt „warten“ auf seine Bedingung wartet: die eigene, sonst die
+    /// Zeitgrenze des Szenarios.</summary>
+    class function StepTimeout(const AStep: TAtlasScenarioStep; const AScenario: TAtlasScenario): Int64; static;
   end;
 
 implementation
@@ -250,6 +253,16 @@ begin
       Result := True;
       Exit;
     end;
+  end;
+end;
+
+class function TAtlasScenarioConditions.StepTimeout(const AStep: TAtlasScenarioStep;
+  const AScenario: TAtlasScenario): Int64;
+begin
+  Result := AStep.TimeoutMs;
+  if Result <= 0 then
+  begin
+    Result := AScenario.TimeoutMs;
   end;
 end;
 

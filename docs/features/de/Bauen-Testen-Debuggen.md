@@ -579,6 +579,20 @@ Aufruf: *Atlas*-Menü, Befehlspalette.
 
 Einstellungen: `tests.affected`, `tests.affectedDepth`, `tests.affectedBeforeCommit`
 
+<a id="window-atlasselftest"></a>
+### Fenster „Atlas-Selbsttest“ (#3638)
+
+Aufruf: *Atlas › Selbsttest* oder Befehlspalette. Das Fenster lässt sich andocken und kommt mit dem Desktop wieder. Es spielt Szenarien ab, die beschreiben, was ein Mensch in der IDE tun und sehen würde: Datei öffnen, Cursor setzen, Taste drücken, Befehl ausführen, prüfen, was Atlas zeigt. Gedacht für Atlas-Entwicklung und für Teams, die ihr Plugin gegen die echte IDE prüfen. Das Modul gehört zum Testprofil und ist im Standardumfang nicht enthalten.
+
+- Die Szenarien liegen als `*.json` unter `Tests\Ide\Scenarios` neben der Projektgruppe (bis drei Ebenen darüber; der Ordner lässt sich mit der Umgebungsvariable `ATLAS_SELFTEST_FOLDER` vorgeben). Die Auswahlliste *Szenariensatz* wählt einen Satz; der Baum zeigt Bereich › Szenario mit der Dauer in Millisekunden.
+- Je Zeile ein Punkt mit dem Stand: grün bestanden, rot fehlgeschlagen, gelb ungültig, grau nicht gelaufen, Hand für Szenarien, die von Hand zu prüfen sind. Unten steht zum gewählten Szenario der Schritt, der gescheitert ist, mit Prüfpunkt, erwartetem und erhaltenem Wert und, wenn eine Ausnahme im Protokoll stand, dem Auszug aus `atlas.log`.
+- *Alle ausführen*, *Fehlgeschlagene ausführen* und *Ausgewählte ausführen* (Strg+R) starten den Ablauf, *Anhalten* bricht ihn nach dem laufenden Schritt ab. *Nur fehlgeschlagene* und das Suchfeld filtern sofort. Ist Atlas noch nicht bereit (Server startet, Index wird aufgebaut), wartet der Lauf und die Statuszeile nennt den Grund.
+- Ein Szenario scheitert, wenn ein Schritt scheitert, ein Prüfpunkt einen anderen Wert liefert oder nicht rechtzeitig bereit ist, das Zeitbudget überschritten wird oder im `atlas.log` während des Szenarios eine Ausnahme steht. Eine Ausnahme in einem Szenario bricht nur dieses ab.
+- *Bericht speichern …* schreibt das Ergebnis als JSON; ohne Handarbeit entsteht dieselbe Datei unter `%LOCALAPPDATA%\Atlas\selftest\<Zeitstempel>.json`.
+- Tastendrücke gehen als echte Tastatureingabe an das Editorfenster der IDE; dazu muss die IDE im Vordergrund sein, sonst scheitert der Schritt mit einer Meldung.
+
+Mehr zu Szenarien, Prüfpunkten und dem Bericht: [docs/Selbsttest.md](../../Selbsttest.md).
+
 ## Debuggen
 
 ### Starten und Schritte
