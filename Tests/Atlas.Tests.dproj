@@ -631,6 +631,7 @@
         <DCCReference Include="Application\Features\Rules\Rules.InstructionFiles.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Instructions.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BulkFix.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.CompilerExplain.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.FindingsPrompt.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.CompilerBaseline.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.DisableWarning.Protocol.Tests.pas"/>
@@ -782,6 +783,8 @@
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Releases.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Pitfalls.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.PitfallFixes.Tests.pas"/>
+        <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.TrapCatalog.Tests.pas"/>
+        <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Explain.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.BulkFix.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Unicode.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.CodeActions.Tests.pas"/>
@@ -873,6 +876,8 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.General.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.RtlPatterns.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.ConversionSources.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.ConversionFailures.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Tokens.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Exceptions.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Style.Tests.pas"/>
@@ -2443,6 +2448,18 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Projects\Atlas.IDE.Base.Platform.Projects.Macros.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Projects.Macros.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Projects.Summaries.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Report.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.MessageReport.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.MessageReport.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Atlas.IDE.Build.Messages.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Atlas.IDE.Build.Messages.View.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Messages.View.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Adapters\Atlas.IDE.Build.Messages.Adapters.Listener.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Messages.Adapters.Listener.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Messages.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Dialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Messages.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.LastMessages.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.TestSupport.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.IDE.Base.Core.Projects.VcsQueries.pas"/>
@@ -3558,6 +3575,8 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Collections.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Conversions.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.ConversionSources.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.ConversionFailures.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Memory.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Tokens.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.SavedQueries.pas"/>
@@ -3946,6 +3965,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.InterfaceMethods.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Baseline.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.BulkFix.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.FindingsPrompt.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompilerBaseline.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.MissingUnit.pas"/>
@@ -4201,6 +4221,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.Conversions.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.Types.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.Fixes.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.Explain.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.Editing.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Stepping.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.MethodBreakpoints.pas"/>
@@ -4322,6 +4343,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Refactorings.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Refactorings.Parts.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.Refactorings.Explain.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Refactorings.Types.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Refactorings.TestSupport.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.TestSupport.pas"/>

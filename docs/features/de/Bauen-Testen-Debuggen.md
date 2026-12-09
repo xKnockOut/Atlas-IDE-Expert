@@ -40,6 +40,15 @@ Einstellung: `diagnostics.editionCheck` (aus = Verhalten wie vorher)
 
 Einstellungen: `refactoring.disableWarning`
 
+### Compilermeldungen an der Stelle erklären
+
+- „Erklären“ im Hover einer Meldung (und in „Atlas-Prüfung“) liest die gemeldete Zeile und nennt unter „Wahrscheinlich hier“ die Falle, die dort wirklich zutrifft (etwa zwei gleich gebaute Methodenreferenztypen unter Delphi 12 oder `TMonitor`, das `Vcl.Forms` verdeckt); die übrigen Ursachen der Nummer stehen darunter.
+- Kennt Atlas eine sichere Korrektur, zeigt der Dialog „Korrigieren …“ mit Vorschau als Diff; nichts wird ohne Bestätigung geändert, ein Rückgängig-Schritt macht es ungeschehen.
+- Folgefehler (`E2250` nach `E2003`/`E2010`, `F2063`) sind markiert.
+- Eigene Fallen des Teams: `compiler.trapCatalog` nennt eine JSON-Datei (relativ zur `atlas.json`) mit Einträgen `{id, codes, names, line, lineAlso, lineNot, rule, title, reason, fix}`; sie gelten vor den eingebauten Fallen, in der IDE wie im MCP-Werkzeug `explain_compiler_message`. Ein Fehler in der Datei fällt als Hinweis in der Antwort auf, nie als Ausnahme.
+
+Einstellungen: `hover.explainMessages`, `hover.explainAtLocation`, `compiler.trapCatalog`
+
 ### Schnellkorrekturen für Compilermeldungen
 
 | Meldung | Korrektur |
@@ -121,6 +130,23 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
   - Nicht angeboten bei Units, Packages, Konfigurationen und Plattformen: Sie bleiben beim Projektmanager.
 - Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
 - Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
+
+<a id="window-atlascompilermessages"></a>
+### Compilermeldungen gruppieren und vergleichen (#518)
+
+Bei vielen Warnungen ist die Meldungsansicht der IDE unübersichtlich. Das Fenster zeigt die Meldungen des letzten Builds gruppiert, gefiltert und im Vergleich zum Build davor.
+
+- Quelle sind die Meldungen jedes Builds, den du in der IDE auslöst (Projekt bauen, Make, Build); der Verlauf lebt bis zum Beenden der IDE und wird nicht gespeichert.
+- Gruppiert wird nach Unit, Nummer (`W1036`, `H2164`) oder Schweregrad; Fehler, Warnungen und Hinweise lassen sich einzeln ausblenden, die Suche wirkt auf Datei, Nummer, Text und Plattform.
+- Dieselbe Meldung aus mehreren Plattformen steht einmal, mit der Liste der Plattformen („Win32, Win64“); unterscheiden sich auch die Konfigurationen, steht sie dabei („Win32 Debug, Win32 Release“).
+- „neu“ markiert, was der Build davor desselben Ziels (Plattform und Konfiguration) nicht hatte; was jetzt fehlt, steht als „behoben“ in einer eigenen Gruppe am Ende. „Nur Änderungen“ zeigt nur diese beiden.
+  - Verglichen wird nach Datei, Nummer und Text, nicht nach der Zeile: Eine Warnung, die nur wandert, weil davor Zeilen dazukamen, ist weder neu noch behoben. Kommt dieselbe Meldung mehrfach in einer Datei vor, zählen die Vorkommen.
+  - Beim ersten Build eines Ziels gibt es keinen Vergleich; die Zusammenfassung unter der Liste sagt es.
+- „Zur Stelle“ (oder Doppelklick, Eingabetaste) schließt das Fenster und springt zur Meldung im Editor; Meldungen ohne Datei und behobene Meldungen haben keine Stelle.
+- Der Hover über einer Meldung nennt die Erklärung der Nummer (#54: Name und Ursache) und ob sie neu oder behoben ist.
+- Verlauf: je Build Zeit, Ziel, Dauer, Ergebnis und die Zahl der Fehler, Warnungen und Hinweise, die letzten 20 Builds je Projekt (bis zu 8 Projekte). Die Meldungen selbst behält Atlas nur für die letzten beiden Builds je Ziel.
+- Gruppierung und Vergleich rechnet das Plugin selbst; nur die Erklärung im Hover kommt aus dem Katalog des Servers.
+- Befehl `Atlas.CompilerMessages` (Atlas-Menü › Build › Compilermeldungen gruppieren und vergleichen …); er wirkt auf Abruf und hat keine dauerhafte Oberfläche, daher keinen eigenen Schalter.
 
 ### Bauen-Werkzeug für Claude Code
 

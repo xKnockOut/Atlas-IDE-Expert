@@ -60,7 +60,8 @@ type
     SettingsHoverExplainMessages, SettingsHoverRuleExamples, SettingsFavoritesTitle, SettingsRegionFolds,
     SettingsRegionFoldsKeep, SettingsRegionFoldsCollapse, SettingsRegionFoldsExpand, SettingsRegionFoldsOff,
     SettingsBlockFolds, SettingsBlockFoldsMinLines, SettingsSuggestionsLearned, SettingsSuggestionsDelay,
-    SettingsSuggestionsMinShare, SettingsSuggestionsMinCount, SettingsSuggestionsLearnFromUsage, EditorActionsStale);
+    SettingsSuggestionsMinShare, SettingsSuggestionsMinCount, SettingsSuggestionsLearnFromUsage, EditorActionsStale,
+    SettingsHoverExplainAtLocation);
 
   TAtlasEditorStrings = class
   public
@@ -290,7 +291,8 @@ const
      'Mindestanteil der Folge (%):',
      'Mindestzahl der Stellen:',
      'Aus der Nutzung lernen (Tab und Esc zählen)',
-     'Atlas: Der Text hat sich geändert, während die Code-Aktionen geladen wurden. Bitte erneut aufrufen.'),
+     'Atlas: Der Text hat sich geändert, während die Code-Aktionen geladen wurden. Bitte erneut aufrufen.',
+     'Compilermeldungen an der Stelle erklären: wahrscheinliche Falle, Korrektur und Atlas-Regel zur Zeile'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -504,7 +506,8 @@ const
      'Minimum share of the follow-up (%):',
      'Minimum number of places:',
      'Learn from usage (Tab and Esc count)',
-     'Atlas: The text changed while the code actions were loading. Please try again.'));
+     'Atlas: The text changed while the code actions were loading. Please try again.',
+     'Explain compiler messages at the place: likely trap, fix and Atlas rule for the line'));
 
 { TAtlasEditorStrings }
 

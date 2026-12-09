@@ -9,6 +9,11 @@
 // ({"code": "E2003", "name", "description", "cause", "bad", "good", "docWiki"});
 // Find sucht Regeln nach "id" und Meldungen nach "code". MessageCode liefert die
 // Nummer einer Compiler- bzw. IDE-Meldung, Key den Schlüssel für Find.
+// Erklären an der Stelle (#2618): atlas.server.explainCompilerMessage antwortet je Meldung mit der Erklärung des
+// Katalogs, den Fallen (zuerst die mit Merkmal an der Zeile), den Atlas-Regeln, die die Meldung schon beim Tippen
+// bringen, und einer sicheren Korrektur. FromLocation macht daraus dasselbe TAtlasRuleExplanation (die Felder
+// Traps ... FixEdit kommen dazu), LocationArguments baut die Anfrage, FixPreviewAnswer die Antwort im Format der
+// Sammelkorrektur für die Vorschau.
 
 interface
 
@@ -17,6 +22,22 @@ uses
   Atlas.Plugin.Lsp.Contract;
 
 type
+  /// <summary>Eine Falle zu einer Compilermeldung (#2618), in der Sprache der Anfrage.</summary>
+  TAtlasExplainTrap = record
+    Id: string;
+    Title: string;
+    Reason: string;
+    Fix: string;
+    /// <summary>Atlas-Regel, die die Falle beim Tippen meldet; '' = keine.</summary>
+    Rule: string;
+    /// <summary>Was an der Zeile passt; '' bei einer weiteren möglichen Ursache.</summary>
+    Evidence: string;
+    /// <summary>Das Merkmal steht an der Stelle („Wahrscheinlich hier“), sonst „Weitere Ursachen“.</summary>
+    Marked: Boolean;
+    /// <summary>Die Falle steht im Katalog des Projekts (compiler.trapCatalog).</summary>
+    FromProject: Boolean;
+  end;
+
   /// <summary>Katalogtext einer Regel oder Compilermeldung (atlas.server.settingsCatalog).</summary>
   TAtlasRuleExplanation = record
     /// <summary>Regel-ID bzw. Meldungsnummer (E2003).</summary>
@@ -30,6 +51,42 @@ type
     /// <summary>Link ins DocWiki (#54); '' bei Regeln.</summary>
     DocWiki: string;
     Experimental: Boolean;
+    /// <summary>Erklären an der Stelle (#2618): Datei und Zeile (ab 1) der Meldung; '' / 0 ohne Stelle.</summary>
+    FileName: string;
+    Line: Integer;
+    /// <summary>Codezeile an der Stelle ohne Leerraum am Rand; '' ohne.</summary>
+    SourceLine: string;
+    /// <summary>Nummer, von der die Meldung folgt (Folgefehler); '' = keine.</summary>
+    FollowUpOf: string;
+    /// <summary>Zeile, in die sich die Stelle seit dem Build verschoben hat; 0 = nicht verschoben.</summary>
+    LineNow: Integer;
+    /// <summary>Fallen: zuerst die mit Merkmal an der Zeile, dann die weiteren Ursachen.</summary>
+    Traps: TArray<TAtlasExplainTrap>;
+    /// <summary>Atlas-Regeln, die die Meldung schon beim Tippen bringen (Regel-IDs).</summary>
+    Rules: TArray<string>;
+    /// <summary>Hinweise zum Fallenkatalog des Projekts (Fehler in der Datei).</summary>
+    Notes: TArray<string>;
+    /// <summary>Sichere Korrektur: Titel, vereinigter Diff und WorkspaceEdit als JSON-Text; '' ohne Korrektur.
+    /// </summary>
+    FixTitle: string;
+    FixDiff: string;
+    FixEdit: string;
+    /// <summary>Gibt es Fallen mit Merkmal an der Zeile?</summary>
+    function HasMarked: Boolean;
+    /// <summary>Gibt es eine sichere Korrektur?</summary>
+    function HasFix: Boolean;
+    /// <summary>Gibt es Angaben zur Stelle (Fallen, Regeln, Korrektur, Folgefehler, verschobene Zeile)?</summary>
+    function HasLocation: Boolean;
+    /// <summary>Erklärung der Meldung aus der Antwort von atlas.server.explainCompilerMessage (die erste Meldung);
+    /// False ohne lesbare Meldung.</summary>
+    class function FromLocation(AAnswer: TJSONValue; out AExplanation: TAtlasRuleExplanation): Boolean; static;
+    /// <summary>Argumente für atlas.server.explainCompilerMessage als JSON-Text: Meldung des Problems in AFileName
+    /// (Zeile und Spalte ab 1), Sprache ("de"/"en") und BDS-Version der IDE (darf leer sein).</summary>
+    class function LocationArguments(const AProblem: TAtlasProblem; const AFileName, ALanguage,
+      ADelphiVersion: string): string; static;
+    /// <summary>Die sichere Korrektur im Format der Antwort von atlas.server.fixFindings, damit die Vorschau der
+    /// Sammelkorrektur sie zeigen und anwenden kann; '' ohne Korrektur.</summary>
+    function FixPreviewAnswer: string;
     /// <summary>Eintrag von AKey (Regel-ID oder Meldungsnummer, Groß-/Kleinschreibung egal) aus ACatalog (darf nil
     /// sein); False ohne ihn.</summary>
     class function Find(ACatalog: TJSONValue; const AKey: string; out AExplanation: TAtlasRuleExplanation): Boolean;
@@ -51,7 +108,12 @@ implementation
 
 uses
   System.SysUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Text.Json;
+
+const
+  /// <summary>Vorrang der Falle in der Antwort ist ihre Reihenfolge; hier nur die Felder lesen.</summary>
+  cTrapsField = 'pitfalls';
 
 /// <summary>Eintrag mit AField = AKey in der Liste AList von ACatalog; nil ohne.</summary>
 function CatalogItem(ACatalog: TJSONValue; const AList, AField, AKey: string): TJSONObject;
@@ -150,6 +212,164 @@ begin
   AExplanation.Good := mItem.GetValue<string>('good', '');
   AExplanation.DocWiki := mItem.GetValue<string>('docWiki', '');
   AExplanation.Experimental := mItem.GetValue<Boolean>('experimental', False);
+end;
+
+function TAtlasRuleExplanation.HasMarked: Boolean;
+var
+  mTrap: TAtlasExplainTrap;
+begin
+  for mTrap in Traps do
+  begin
+    if mTrap.Marked then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function TAtlasRuleExplanation.HasFix: Boolean;
+begin
+  Result := (FixEdit <> '') and (FixDiff <> '');
+end;
+
+function TAtlasRuleExplanation.HasLocation: Boolean;
+begin
+  Result := (Traps <> nil) or (Rules <> nil) or HasFix or (FollowUpOf <> '') or (LineNow > 0);
+end;
+
+function TrapOf(AObject: TJSONObject): TAtlasExplainTrap;
+begin
+  Result := Default(TAtlasExplainTrap);
+  Result.Id := AObject.GetValue<string>('id', '');
+  Result.Title := AObject.GetValue<string>('title', '');
+  Result.Reason := AObject.GetValue<string>('reason', '');
+  Result.Fix := AObject.GetValue<string>('fix', '');
+  Result.Rule := AObject.GetValue<string>('rule', '');
+  Result.Evidence := AObject.GetValue<string>('evidence', '');
+  Result.Marked := AObject.GetValue<Boolean>('marked', False);
+  Result.FromProject := AObject.GetValue<Boolean>('project', False);
+end;
+
+/// <summary>Fallen, Regeln und Korrektur aus dem Eintrag AItem der Antwort.</summary>
+procedure ReadLocation(AItem: TJSONObject; var AExplanation: TAtlasRuleExplanation);
+var
+  mTraps: TJSONArray;
+  mTrap: TJSONValue;
+  mFix: TJSONObject;
+begin
+  AExplanation.FileName := AItem.GetValue<string>('file', '');
+  AExplanation.Line := AItem.GetValue<Integer>('line', 0);
+  AExplanation.SourceLine := AItem.GetValue<string>('sourceLine', '');
+  AExplanation.FollowUpOf := AItem.GetValue<string>('followUpOf', '');
+  AExplanation.LineNow := AItem.GetValue<Integer>('lineNow', 0);
+  AExplanation.Rules := TJsonRead.Strings(AItem, 'rules');
+  if AItem.TryGetValue<TJSONArray>(cTrapsField, mTraps) then
+  begin
+    for mTrap in mTraps do
+    begin
+      if mTrap is TJSONObject then
+      begin
+        AExplanation.Traps := AExplanation.Traps + [TrapOf(TJSONObject(mTrap))];
+      end;
+    end;
+  end;
+  if AItem.TryGetValue<TJSONObject>('fix', mFix) and (mFix.GetValue('edit') <> nil) then
+  begin
+    AExplanation.FixTitle := mFix.GetValue<string>('title', '');
+    AExplanation.FixDiff := mFix.GetValue<string>('diff', '');
+    AExplanation.FixEdit := mFix.GetValue('edit').ToJSON;
+  end;
+end;
+
+class function TAtlasRuleExplanation.FromLocation(AAnswer: TJSONValue; out AExplanation: TAtlasRuleExplanation):
+  Boolean;
+var
+  mItems: TJSONArray;
+  mItem: TJSONObject;
+begin
+  AExplanation := Default(TAtlasRuleExplanation);
+  Result := (AAnswer is TJSONObject) and TJSONObject(AAnswer).TryGetValue<TJSONArray>('messages', mItems) and
+    (mItems.Count > 0) and (mItems.Items[0] is TJSONObject);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mItem := TJSONObject(mItems.Items[0]);
+  AExplanation.Id := mItem.GetValue<string>('code', '');
+  AExplanation.Name := mItem.GetValue<string>('name', '');
+  AExplanation.Description := mItem.GetValue<string>('description', '');
+  AExplanation.Cause := mItem.GetValue<string>('cause', '');
+  AExplanation.Bad := mItem.GetValue<string>('bad', '');
+  AExplanation.Good := mItem.GetValue<string>('good', '');
+  AExplanation.DocWiki := mItem.GetValue<string>('docWiki', '');
+  AExplanation.Notes := TJsonRead.Strings(TJSONObject(AAnswer), 'notes');
+  ReadLocation(mItem, AExplanation);
+end;
+
+class function TAtlasRuleExplanation.LocationArguments(const AProblem: TAtlasProblem; const AFileName, ALanguage,
+  ADelphiVersion: string): string;
+var
+  mArguments: TJSONArray;
+  mOptions, mMessage: TJSONObject;
+  mMessages: TJSONArray;
+begin
+  mArguments := TJSONArray.Create;
+  try
+    mOptions := TJSONObject.Create;
+    mArguments.AddElement(mOptions);
+    mMessages := TJSONArray.Create;
+    mOptions.AddPair('messages', mMessages);
+    mMessage := TJSONObject.Create;
+    mMessages.AddElement(mMessage);
+    mMessage.AddPair('code', MessageCode(AProblem));
+    mMessage.AddPair('message', AProblem.Message);
+    mMessage.AddPair('file', AFileName);
+    mMessage.AddPair('line', TJSONNumber.Create(AProblem.StartLine + 1));
+    mMessage.AddPair('column', TJSONNumber.Create(AProblem.StartCharacter + 1));
+    mOptions.AddPair('language', ALanguage);
+    if ADelphiVersion <> '' then
+    begin
+      mOptions.AddPair('delphiVersion', ADelphiVersion);
+    end;
+    Result := mArguments.ToJSON;
+  finally
+    mArguments.Free;
+  end;
+end;
+
+function TAtlasRuleExplanation.FixPreviewAnswer: string;
+var
+  mAnswer, mFile: TJSONObject;
+  mFiles: TJSONArray;
+  mEdit: TJSONValue;
+begin
+  Result := '';
+  if not HasFix then
+  begin
+    Exit;
+  end;
+  mEdit := TJSONObject.ParseJSONValue(FixEdit);
+  if mEdit = nil then
+  begin
+    Exit;
+  end;
+  mAnswer := TJSONObject.Create;
+  try
+    mAnswer.AddPair('summary', FixTitle);
+    mFiles := TJSONArray.Create;
+    mAnswer.AddPair('files', mFiles);
+    mFile := TJSONObject.Create;
+    mFiles.AddElement(mFile);
+    mFile.AddPair('file', FileName);
+    mFile.AddPair('fixes', TJSONNumber.Create(1));
+    mFile.AddPair('rejected', TJSONBool.Create(False));
+    mFile.AddPair('diff', FixDiff);
+    mFile.AddPair('edit', mEdit);
+    Result := mAnswer.ToJSON;
+  finally
+    mAnswer.Free;
+  end;
 end;
 
 class function TAtlasRuleExplanation.MessageCode(const AProblem: TAtlasProblem): string;

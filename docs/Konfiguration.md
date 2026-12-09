@@ -26,7 +26,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | `overrides` | Projekt (atlas.json) | array<object> | – |  | Pfadregeln: Schweregrade für Dateien, die eines der Glob-Muster treffen, z. B. Tests oder generierten Code herabstufen. Regel-ID "*" steht für alle Regeln; spätere Einträge haben Vorrang. |
 | `excludeTests` | global und Projekt | boolean | `false` |  | Test-Units und Testprojekte (uses DUnitX.TestFramework, TestFramework oder TestInsight.*) nicht prüfen. Global für alle Projekte schaltbar; eine atlas.json, die den Schlüssel nennt, geht vor. |
 | `testProfile` | Projekt (atlas.json) | string | – | z. B. `"fast"` | Regelprofil für Test-Units und Testprojekte; leer: wie "profile". |
-| `compiler` | global (settings.json) | object | – |  | Compiler-Anbindung: Kommandozeilen-Compiler (dcc32/dcc64). Ohne ihn baut eine laufende RAD Studio mit Atlas (Werkzeug build_project). |
+| `compiler` | gemischt, siehe unten | object | – |  | Compiler-Anbindung: Kommandozeilen-Compiler (dcc32/dcc64). Ohne ihn baut eine laufende RAD Studio mit Atlas (Werkzeug build_project). |
 | `vcs` | global (settings.json) | object | – |  | Versionsverwaltung (Git, SVN) für geänderte Dateien, Branch und Revision. |
 | `completion` | gemischt, siehe unten | object | – |  | Code-Vervollständigung. |
 | `refactoring` | Projekt (atlas.json) | object | – |  | Code, den Atlas erzeugt. |
@@ -90,6 +90,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 |---|---|---|---|---|---|
 | `compiler.onSave` | global (settings.json) | boolean | `false` |  | Nach dem Speichern einer Quelldatei das Projekt im Hintergrund kompilieren und die Meldungen anzeigen. Nur mit dem Kommandozeilen-Compiler. |
 | `compiler.backend` | global (settings.json) | string | `"auto"` | `"auto"`, `"dcc"`, `"off"` | Weg zum Compiler. auto: Atlas erkennt vorher je Delphi-Installation, ob dcc32/dcc64 vorhanden und nutzbar ist (die Starter und Community Edition melden einen Lizenztext statt zu kompilieren), merkt sich das und nimmt dann dcc, sonst off. dcc: nur der Kommandozeilen-Compiler. off: Atlas kompiliert nie selbst. Ist kein Compiler nutzbar, meldet Atlas das einmal mit Grund und Ausweg, zeigt es im Status (atlas.server.status) und der Befehl „Projekt kompilieren“ antwortet mit dem Grund. Ein alter Wert "ide" gilt als off, ein alter Eintrag ideCommand wird übergangen. |
+| `compiler.trapCatalog` | Projekt (atlas.json) | string | `""` |  | JSON-Datei mit den Fallen des Projekts (#2618), relativ zum Ordner der atlas.json oder absolut. „Erklären an der Stelle“ und das MCP-Werkzeug explain_compiler_message prüfen sie vor den eingebauten Fallen. Eintrag: {"id", "codes" (z. B. ["E2003"]), "names" (Namen aus der Meldung), "line" (Muster der Quelltextzeile), "lineAlso", "lineNot", "rule", "title", "reason", "fix"}; Texte als Zeichenkette oder {"de", "en"}. Leer = keine Datei. |
 
 ## vcs
 
