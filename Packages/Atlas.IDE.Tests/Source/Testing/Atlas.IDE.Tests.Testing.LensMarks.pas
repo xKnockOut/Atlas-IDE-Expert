@@ -141,6 +141,7 @@ type
 implementation
 
 uses
+  System.DateUtils,
   Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -149,6 +150,9 @@ uses
   Atlas.Text.Lines,
   Atlas.IDE.Tests.Testing.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.Durations,
+  Atlas.IDE.Tests.Testing.Contract.Changes,
+  Atlas.IDE.Tests.Testing.RunChanges,
+  Atlas.IDE.Tests.Testing.ExplorerChanges,
   Atlas.IDE.Tests.Testing.Texts;
 
 { TAtlasTestsLensMarks }
@@ -380,6 +384,28 @@ begin
   end;
 end;
 
+/// <summary>„neu rot, war grün um 11:02“ an ACaption der Marke eines Tests (#2404, tests.runChanges); ohne Einteilung
+/// des Tests, an Fixture und Klasse bleibt ACaption.</summary>
+function ChangeCaption(const ACaption: string; const AState: TAtlasTestUnitState; const AUnitName: string;
+  const ASelection: TAtlasTestSelection): string;
+var
+  mEntry: TAtlasTestChangeEntry;
+  mText: string;
+begin
+  Result := ACaption;
+  if not TAtlasSettings.Current.TestsRunChanges or
+    not AState.ChangeOf(AUnitName, ASelection.Fixture, ASelection.Method, mEntry) then
+  begin
+    Exit;
+  end;
+  mText := TAtlasTestRunChanges.Line(mEntry, TAtlasTestRunChanges.TimeText(
+    TTimeZone.Local.ToLocalTime(mEntry.BeforeUtc), Now), TAtlasIdeExplorerChanges.Descriptions);
+  if mText <> '' then
+  begin
+    Result := ACaption + ' · ' + mText;
+  end;
+end;
+
 function TAtlasTestsLensMarks.Caption(const AMark: TAtlasTestLensMark; out AStatus: TAtlasTestStatus;
   out AStale, AWarn: Boolean): string;
 const
@@ -430,6 +456,7 @@ begin
   end;
   // Wackelt (#1773): gelb, auch wenn der letzte Lauf rot oder grün war.
   Result := FlakyCaption(Result, FState, FUnitName, AMark.Selection, AWarn);
+  Result := ChangeCaption(Result, FState, FUnitName, AMark.Selection);
   if AStale then
   begin
     Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensStale, [Result]);

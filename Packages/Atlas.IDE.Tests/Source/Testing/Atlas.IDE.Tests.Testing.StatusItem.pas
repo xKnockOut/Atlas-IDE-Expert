@@ -108,6 +108,8 @@ begin
   Result.ClickFailed := TAtlasTestsStrings.Text(TAtlasTestsTextId.StatusFieldClickFailed);
   Result.ClickAll := TAtlasTestsStrings.Text(TAtlasTestsTextId.StatusFieldClickAll);
   Result.Context := TAtlasTestsStrings.Text(TAtlasTestsTextId.StatusFieldContext);
+  Result.NewRed := TAtlasTestsStrings.Text(TAtlasTestsTextId.StatusFieldNewRed);
+  Result.NewRedHint := TAtlasTestsStrings.Text(TAtlasTestsTextId.StatusFieldNewRedHint);
   Result.DecimalSeparator := FormatSettings.DecimalSeparator;
 end;
 

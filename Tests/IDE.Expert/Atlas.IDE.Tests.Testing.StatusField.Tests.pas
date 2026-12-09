@@ -30,6 +30,10 @@ type
     procedure HintNamesRunCountsAndClick;
     [Test]
     procedure SkippedNotCounted;
+    [Test]
+    procedure NewRedAppearsInTextAndHint;
+    [Test]
+    procedure NoNewRedLeavesTextAlone;
   end;
 
 implementation
@@ -55,6 +59,8 @@ begin
   Result.ClickFailed := 'Klick: fehlgeschlagene';
   Result.ClickAll := 'Klick: alle';
   Result.Context := 'Rechtsklick: mehr';
+  Result.NewRed := '%d neu rot';
+  Result.NewRedHint := 'Neu rot seit dem Lauf davor: %d';
   Result.DecimalSeparator := ',';
 end;
 
@@ -160,6 +166,33 @@ begin
   Assert.AreEqual('Testprojekt: DemoTests' + sLineBreak + 'Letzter Lauf: 14:05, 1,2 s' + sLineBreak +
     '1 bestanden, 1 fehlgeschlagen, 1 übersprungen' + sLineBreak + '2 veraltet' + sLineBreak +
     'Klick: fehlgeschlagene' + sLineBreak + 'Rechtsklick: mehr', mHint);
+end;
+
+procedure TAtlasTestStatusFieldTests.NewRedAppearsInTextAndHint;
+var
+  mInput: TAtlasTestStatusInput;
+  mStatus: TAtlasTestStatus;
+begin
+  mInput := InputOf([TTestOutcome.Passed, TTestOutcome.Failed]);
+  mInput.NewRed := 1;
+  mStatus := TAtlasTestStatusField.Build(mInput, Texts);
+  Assert.AreEqual('Tests 1/2 · 1 neu rot', mStatus.Text);
+  Assert.IsTrue(ContainsStr(mStatus.Hint, sLineBreak + 'Neu rot seit dem Lauf davor: 1' + sLineBreak),
+    'eigene Zeile im Tooltip');
+end;
+
+procedure TAtlasTestStatusFieldTests.NoNewRedLeavesTextAlone;
+var
+  mInput: TAtlasTestStatusInput;
+  mStatus: TAtlasTestStatus;
+begin
+  mInput := InputOf([TTestOutcome.Passed, TTestOutcome.Failed]);
+  mStatus := TAtlasTestStatusField.Build(mInput, Texts);
+  Assert.AreEqual('Tests 1/2', mStatus.Text);
+  Assert.IsFalse(ContainsStr(mStatus.Hint, 'Neu rot'));
+  mInput.NewRed := 2;
+  mInput.Busy := True;
+  Assert.AreEqual('Tests laufen …', TAtlasTestStatusField.Build(mInput, Texts).Text, 'während des Laufs nichts');
 end;
 
 procedure TAtlasTestStatusFieldTests.SkippedNotCounted;

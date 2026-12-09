@@ -446,11 +446,13 @@
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.TestSupport.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UsesService.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitRelations.Tests.pas"/>
+        <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.InterfaceChange.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Report.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Writer.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Clients.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.UnitRelations.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.InterfaceChange.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SymbolPath.Search.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SymbolPath.Request.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SymbolPath.Nodes.Tests.pas"/>
@@ -1489,6 +1491,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.LensLayout.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Lens.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Changes.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Explorer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Dialogs.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Benchmark.pas"/>
@@ -2177,6 +2180,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.UnitScans.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Flaky.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Flaky.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.RunChanges.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.RunChanges.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Hang.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hang.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.RestRun.pas"/>
@@ -4147,6 +4152,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CodeLens.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Metrics.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.UnitRelations.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.InterfaceChange.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SymbolPath.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Todos.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ValueSearch.pas"/>

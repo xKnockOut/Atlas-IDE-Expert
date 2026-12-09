@@ -58,6 +58,9 @@ type
     TracesHint,
     // Zuletzt rote zuerst (#2401).
     ExplorerFailedFirst, ExplorerFailedFirstHint,
+    // Vergleich zum letzten Lauf (#2404): Filter der Kopfzeile, %s = Anzahl.
+    ExplorerChangeNewRed, ExplorerChangeFixed, ExplorerChangeStillRed, ExplorerChangeStillGreen,
+    ExplorerChangeChanged,
     // Eigenschaftstests (#2629).
     ExplorerPinCase);
 
@@ -259,6 +262,11 @@ const
      'Zuletzt rote zuerst',
      'Bei „Alle ausführen“ laufen erst die Tests, die beim letzten Lauf rot waren, danach der Rest ' +
        '(tests.failedFirst).',
+     '%s neu rot',
+     '%s wieder grün',
+     '%s weiter rot',
+     '%s unverändert grün',
+     '%s geändert',
      // Eigenschaftstests (#2629).
      'Als [TestCase] übernehmen'),
     ('DUnitX test unit for unit…',
@@ -443,6 +451,11 @@ const
      'New entries can be removed; changed and deleted ones stay untouched. Double-click jumps to the fixture. Other programs may change files during the same time.',
      'Failed first',
      'With “Run all”, the tests that failed last time run first, then the rest (tests.failedFirst).',
+     '%s newly red',
+     '%s green again',
+     '%s still red',
+     '%s unchanged green',
+     '%s changed',
      // Property tests (#2629).
      'Keep as [TestCase]'));
 

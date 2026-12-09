@@ -2322,6 +2322,19 @@
       "x-captionEn": "Runs per benchmark measurement",
       "x-issue": "#2622"
     },
+    "TestsRunChanges": {
+      "description": "Nach jedem Lauf im Fenster „Atlas-Tests“ die Einteilung gegenüber dem Lauf davor, in dem der Test lief (auch ein Teillauf): „neu rot“, „wieder grün“, „weiter rot“ und „unverändert grün“ mit Zahlen als Filter in einer Kopfzeile, die Marke „neu rot“ (mit „war grün um 11:02“) am Test im Baum, an der Testmarke und in der Statuszeile. Ändert sich der Rumpf des Tests, heißt er „geändert“, ein Test ohne früheren Lauf „neu“, ein wackelnder Test „wackelig“ (er meldet nicht ständig „neu rot“). Der Vergleich liest den Verlauf der Läufe je Test (tests.flaky.runs). Aus: keine Kopfzeile und keine Marken.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.runChanges",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Vergleich zum letzten Lauf zeigen",
+      "x-captionEn": "Show the comparison with the last run",
+      "x-issue": "#2404"
+    },
     "TestsWindow": {
       "description": "Andockbares Fenster „Atlas-Tests“ (Ansicht › Atlas, Atlas-Menü, Befehlspalette) mit allen Tests des Testprojekts: Baum Testunit › Fixture › Test › Fall mit Stand (grün, rot, gelb, grau für nicht gelaufen bzw. veraltet), Zählern und Dauer, Filtern, Suche und Mehrfachauswahl zum Ausführen oder Debuggen; unten Meldung, erwartet, erhalten und Stacktrace mit anklickbaren Zeilen. Aus: kein Menüeintrag, das Fenster wird nicht wiederhergestellt.",
       "type": "boolean",

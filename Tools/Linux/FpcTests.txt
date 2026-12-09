@@ -552,6 +552,7 @@ Lsp.StepFilter.Tests
 Lsp.StepTargets.Tests
 Lsp.SymbolPath.Tests
 Lsp.UnitRelations.Tests
+Lsp.InterfaceChange.Tests
 Lsp.WorkspaceCheck.Tests
 # Mcp
 Mcp.CheckTools.Tests
@@ -757,6 +758,7 @@ Atlas.Common.Architecture.Overview.Splitting.Tests
 Atlas.Common.Architecture.Overview.Tests
 Atlas.Common.Architecture.Snapshot.Tests
 Atlas.Common.Architecture.UnitRelations.Tests
+Atlas.Common.Architecture.InterfaceChange.Tests
 Atlas.Common.Architecture.UnitSplit.Tests
 Atlas.Common.Architecture.UnitSplit.Report.Tests
 Atlas.Common.Architecture.UnitSplit.Writer.Tests
@@ -1887,6 +1889,7 @@ Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.Hang.Tests
 Atlas.IDE.Tests.Testing.RestRun.Tests
 Atlas.IDE.Tests.Testing.FailedFirst.Tests
+Atlas.IDE.Tests.Testing.RunChanges.Tests
 Atlas.IDE.Tests.Testing.ResultBook.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests
 Atlas.IDE.Tests.Testing.StatusField.Tests

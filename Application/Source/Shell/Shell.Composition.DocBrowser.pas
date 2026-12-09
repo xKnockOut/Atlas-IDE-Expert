@@ -26,7 +26,6 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Logging.Contract,
   Core.DocServe.Site,
-  Core.DocBrowser.Projects,
   Core.DocBrowser.TreeJob,
   Shell.Composition.AffectedTests;
 
@@ -96,6 +95,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Projects.Contract,
+  Core.DocBrowser.Projects,
   Core.Workspace,
   Atlas.Text.LogMarks,
   Atlas.Common.DocBrowser.Model;
