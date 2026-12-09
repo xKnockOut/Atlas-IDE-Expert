@@ -437,7 +437,7 @@ begin
   mTemplate.UriTemplate := 'atlas://findings/{file}';
   Assert.IsTrue(mTemplate.Match('atlas://findings/Source%2FA%20B.pas', mValue));
   Assert.AreEqual('Source/A B.pas', mValue);
-  Assert.IsTrue(mTemplate.Match('DELPHI://findings/%C3%84nderung.pas', mValue), 'UTF-8, Schema ohne Groß/klein');
+  Assert.IsTrue(mTemplate.Match('ATLAS://findings/%C3%84nderung.pas', mValue), 'UTF-8, Schema ohne Groß/klein');
   Assert.AreEqual('Änderung.pas', mValue);
   Assert.IsFalse(mTemplate.Match('atlas://findings/', mValue), 'leerer Wert');
   Assert.IsFalse(mTemplate.Match('atlas://unit/A', mValue));
