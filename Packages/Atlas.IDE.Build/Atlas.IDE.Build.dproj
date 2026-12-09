@@ -119,10 +119,14 @@
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Coordinator.pas"/>
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Flow.pas"/>
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Picker.pas"/>
+        <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Launch.pas"/>
+        <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.AfterWatch.pas"/>
         <DCCReference Include="Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Service.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Build.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Tasks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TaskSaves.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.StartTasks.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TaskFollowers.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TaskSetup.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.StartProfiles.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Commands.pas"/>
@@ -130,6 +134,7 @@
         <DCCReference Include="Source\OpenBuild\Hosting\Atlas.IDE.Build.OpenBuild.Hosting.Service.pas"/>
         <DCCReference Include="Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Window.pas"/>
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.Service.pas"/>
+        <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.Hook.pas"/>
         <DCCReference Include="Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.Output.pas"/>
         <DCCReference Include="Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupDialog.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Projects.pas"/>

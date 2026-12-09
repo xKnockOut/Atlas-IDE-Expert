@@ -190,6 +190,7 @@ begin
   Switch('taskRunner.onlyFindings', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTasksOnlyFindings));
   Switch('taskRunner.suggestSetup', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTasksSuggestSetup));
   Switch('taskRunner.runOnSave', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTasksRunOnSave));
+  Switch('taskRunner.startProfiles', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTasksStartProfiles));
 end;
 
 end.

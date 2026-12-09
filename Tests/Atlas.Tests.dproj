@@ -3137,6 +3137,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.Coordinator.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.Flow.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.Picker.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Launch.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.Launch.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.AfterWatch.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.AfterWatch.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Commands.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Reports.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.PreBuild.pas"/>

@@ -23,7 +23,8 @@ type
     SettingsTasksRunChecksParallel, SettingsTasksOnlyFindings, SettingsBuildCompilerSwitches,
     SettingsBuildSwitchesInStatusBar, SettingsStopRunningProgram, SettingsStopRunningProgramAsk,
     SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, TasksSetupCommand,
-    SettingsTasksSuggestSetup, ModuleName, ProjectOptionsCommand, ProjectChangesCommand, SettingsTasksRunOnSave);
+    SettingsTasksSuggestSetup, ModuleName, ProjectOptionsCommand, ProjectChangesCommand, SettingsTasksRunOnSave,
+    SettingsTasksStartProfiles);
 
   TAtlasBuildTexts = class
   public
@@ -86,7 +87,8 @@ const
      'Build-Werkzeuge',
      'Atlas: Projektoptionen vergleichen …',
      'Atlas: Projektänderungen anzeigen …',
-     'Aufgaben mit runOn „save“ nach dem Speichern starten (2 s entprellt, nicht während Build oder Debugger)'),
+     'Aufgaben mit runOn „save“ nach dem Speichern starten (2 s entprellt, nicht während Build oder Debugger)',
+     'Aufgaben der Startprofile ausführen (before vor dem Start, after nach dem Ende des Programms)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -133,7 +135,8 @@ const
      'Build tools',
      'Atlas: Compare project options…',
      'Atlas: Show project changes…',
-     'Start tasks with runOn "save" after saving (debounced by 2 s, not during a build or the debugger)'));
+     'Start tasks with runOn "save" after saving (debounced by 2 s, not during a build or the debugger)',
+     'Run the tasks of start profiles (before: before the start, after: when the program ends)'));
 
 { TAtlasBuildTexts }
 
