@@ -1396,6 +1396,7 @@ Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
 Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter.Tests
 Atlas.IDE.Rules.FalseAlarm.Report.Tests
 Atlas.Plugin.Setup.Extensions.Tests
+Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
 Atlas.Common.Index.Gaps.Tests
 Atlas.Common.Index.Coverage.Tests
