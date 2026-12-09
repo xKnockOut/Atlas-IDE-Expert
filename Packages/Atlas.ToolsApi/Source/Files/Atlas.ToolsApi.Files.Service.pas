@@ -40,6 +40,9 @@ type
     class function ProjectOfFile(const AFileName: string): string; static;
     /// <summary>Projekt der Projektgruppe mit der Projektdatei AProjectFile (.dproj); nil, wenn keins.</summary>
     class function GroupProject(const AProjectFile: string): IOTAProject; static;
+    /// <summary>Projektdateien (.dproj) der Projekte der Projektgruppe, das aktive Projekt zuerst; leer ohne Gruppe.
+    /// </summary>
+    class function GroupProjectFiles: TArray<string>; static;
     /// <summary>Gespeicherte .groupproj der geöffneten Projektgruppe, wenn sie AProjectFile (.dproj) enthält; sonst
     /// '' (auch für die ungespeicherte Vorgabegruppe der IDE).</summary>
     class function GroupOfProject(const AProjectFile: string): string; static;
@@ -270,6 +273,37 @@ begin
     if SameFileName(mGroup.Projects[mIndex].FileName, AProjectFile) then
     begin
       Exit(mGroup.Projects[mIndex]);
+    end;
+  end;
+end;
+
+class function TAtlasIdeFiles.GroupProjectFiles: TArray<string>;
+var
+  mServices: IOTAModuleServices;
+  mGroup: IOTAProjectGroup;
+  mActive: string;
+  mIndex: Integer;
+begin
+  Result := nil;
+  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  begin
+    Exit;
+  end;
+  mGroup := mServices.MainProjectGroup;
+  if mGroup = nil then
+  begin
+    Exit;
+  end;
+  mActive := ActiveProjectFile;
+  if mActive <> '' then
+  begin
+    Result := [mActive];
+  end;
+  for mIndex := 0 to mGroup.ProjectCount - 1 do
+  begin
+    if (mGroup.Projects[mIndex].FileName <> '') and not SameFileName(mGroup.Projects[mIndex].FileName, mActive) then
+    begin
+      Result := Result + [mGroup.Projects[mIndex].FileName];
     end;
   end;
 end;
