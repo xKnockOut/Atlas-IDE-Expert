@@ -78,6 +78,9 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Components.Members.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Components.Model.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.CallChain.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.EntryPoints.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.IoCalls.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.MainThread.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.Polling.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.QueueRemove.pas"/>
