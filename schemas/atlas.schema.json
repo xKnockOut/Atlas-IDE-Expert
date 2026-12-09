@@ -870,6 +870,15 @@
                 "description": "Nur unchecked-conversion und unchecked-enum-cast. unchecked-conversion: Eigenschaften, die als Benutzereingabe gelten, z. B. Text in Edit.Text oder Cells in Grid.Cells[…] (#932); Vorgabe Text, Cells, Lines. unchecked-enum-cast: Aufrufe, deren Ergebnis als ungeprüft gilt; Vorgabe FieldByName, ReadInteger, AsInteger, StrToInt.",
                 "x-description-en": "Only unchecked-conversion and unchecked-enum-cast. unchecked-conversion: properties that count as user input, e.g. Text in Edit.Text or Cells in Grid.Cells[…] (#932); default Text, Cells, Lines. unchecked-enum-cast: calls whose result counts as unchecked; default FieldByName, ReadInteger, AsInteger, StrToInt."
               },
+              "nilSources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["TComponent.FindComponent", "TDataSet.FindField", "TJSONObject.GetValue", "TJSONValue.FindValue", "TJSONObject.Get", "TRttiContext.GetType", "TRttiContext.FindType", "TRttiType.GetProperty", "TRttiType.GetField", "TRttiType.GetMethod", "TRttiType.GetIndexedProperty", "FindControl", "GetParentForm", "TScreen.ActiveForm", "GetClass"],
+                "description": "Nur nil-result-dereferenced: Funktionen und Eigenschaften, deren Ergebnis nil sein kann, als Typ.Mitglied (TJSONObject.GetValue) oder Name einer freien Routine (FindControl) (#3397). Eigene Quellen stehen zusätzlich in der Liste, Einträge ohne Typ gelten für freie Routinen der Bibliothek.",
+                "x-description-en": "Only nil-result-dereferenced: functions and properties whose result can be nil, as Type.Member (TJSONObject.GetValue) or the name of a free routine (FindControl) (#3397). List your own sources in addition; entries without a type apply to free routines of the library."
+              },
               "allowed": {
                 "type": "array",
                 "items": {

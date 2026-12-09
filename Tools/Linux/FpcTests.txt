@@ -547,6 +547,7 @@ Rules.Builtin.Flow.DerefBeforeNilCheck.Tests
 Rules.Builtin.Flow.DestructorNotNilSafe.Constructors.Tests
 Rules.Builtin.Flow.DestructorNotNilSafe.Tests
 Rules.Builtin.Flow.FieldFreeWithoutNil.Tests
+Rules.Builtin.Flow.NilResults.Tests
 Rules.Builtin.Flow.HandleLeak.Handles.Tests
 Rules.Builtin.Flow.HandleLeak.Tests
 Rules.Builtin.Flow.OutParamRead.Tests
@@ -570,6 +571,8 @@ Rules.Builtin.Inheritance.Constructors.Tests
 Rules.Builtin.Inheritance.OverrideTargets.Tests
 Rules.Builtin.Inheritance.Shadowing.Tests
 Rules.Builtin.InvalidDeclarations.Tests
+Rules.Builtin.MemberSources.Tests
+Rules.Builtin.RoutineScans.Tests
 Rules.Builtin.MethodDirectives.Tests
 Rules.Builtin.Migration.Unicode.Tests
 Rules.Builtin.Migration.Win64.Tests
