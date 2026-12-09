@@ -67,6 +67,9 @@ type
     /// <summary>#1919: hover.signatureParams mit Vorgabe an.</summary>
     [Test]
     procedure HoverSignatureParamsRoundTrip;
+    /// <summary>#2618: hover.explainAtLocation ist an und lässt sich abschalten.</summary>
+    [Test]
+    procedure HoverExplainAtLocationRoundTrip;
     /// <summary>#54: hover.explainMessages ist an und lässt sich abschalten.</summary>
     [Test]
     procedure HoverExplainMessagesRoundTrip;
@@ -1587,6 +1590,22 @@ begin
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.HoverSignatureParams);
+end;
+
+procedure TAtlasPluginSettingsTests.HoverExplainAtLocationRoundTrip;
+var
+  mStore: IAtlasSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.HoverExplainAtLocation);
+  mStore := TMemoryStore.Create;
+  mSettings.HoverExplainAtLocation := False;
+  mSettings.Save(mStore);
+  Assert.AreEqual(0, mStore.ReadInteger('HoverExplainAtLocation', 1));
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.HoverExplainAtLocation);
 end;
 
 procedure TAtlasPluginSettingsTests.HoverExplainMessagesRoundTrip;
