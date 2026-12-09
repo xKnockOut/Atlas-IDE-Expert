@@ -6,6 +6,21 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.4.1] - 2026-12-09
+
+### Neu
+- XMLDoc zeigt PasDoc-Reste (#3706): Zeilen wie `// @author(Name)`, `// @param(AName Text)`, `// @returns(…)`, `// @raises(EKlasse Text)` und `// @seealso(…)` zwischen der `///`-Doku und der Deklaration erscheinen in Hover, Parameter-Hint, Vervollständigung und Doku-Fenster wie die gleichnamigen XML-Abschnitte; `@author`, `@version`, `@created`, `@lastmod` und `@since` als Anmerkung.
+
+### Geändert
+- Browser-Doku wie das Fenster „Atlas-Doku“ (#3701): Links steht der Baum nach Projekten gruppiert (Projekte mit Abdeckung oben, die Units unter dem geöffneten Projekt, eine gemeinsame Unit unter jedem Projekt; bei einem Projekt flach) und das Suchfeld mit ✕ direkt über dem Baum. Die Übersicht nennt die Projekte mit Abdeckung; `?p=<Projekt>` öffnet eines. Nur die Units des geöffneten Projekts stehen im HTML, damit große Gruppen schnell bleiben.
+- Der MCP-Server heißt jetzt `atlas` statt `delphi`: `.mcp.json` und `.lsp.json` des Claude-Code-Plugins, die Hooks (`plugin:atlas:atlas`), der Befehl `claude mcp add atlas -- AtlasServer.exe --mcp`, die Prompts (`/mcp__atlas__unit_review`) und die Ressourcen (`atlas://conventions`, `atlas://unit/{name}` usw.). Werkzeuge heißen im Plugin `mcp__plugin_atlas_atlas__<Werkzeug>`, bei manueller Einrichtung `mcp__atlas__<Werkzeug>`. Der Server liest die alten URIs `delphi://…` weiter. Wer den Server von Hand als `delphi` eingetragen hat, darf den Namen behalten; er sollte ihn auf `atlas` ändern, damit Befehle und Hooks passen.
+
+### Behoben
+- Korrektur an einem Befund (#3745) (Alt+Enter, Hover-Link, Fenster „Atlas-Prüfung“) nach dem Tippen: Der Bereich des Befunds folgt jetzt der mitgewanderten Marke (`editor.trackLines`). Zuvor ging die Zeile des letzten Prüfstands an die Code-Aktion, und nach eingefügten oder gelöschten Zeilen darüber kam „Für diesen Befund liegt gerade keine Korrektur vor“.
+- Atlas-Doku: Das Fenster friert in großen Projektgruppen nicht mehr ein. Beim Laden einer Seite, Aufklappen eines Knotens oder Löschen der Suche baute es jedes Mal den ganzen Baum neu auf (bei Tausenden Knoten Sekunden im Hauptthread); jetzt werden nur die Kinder des betroffenen Knotens ersetzt.
+- Der Hover auf eine VCL-Klasse (z. B. TButton) kommt schneller: Der erste Hover parst von jeder Vorfahr-Unit nur noch die Klassendeklaration statt der ganzen Unit, und jede Datei wird je Hover nur einmal gelesen. In einem Nachbau mit einer Kette aus großen Units sank der erste Hover von 5,6 s auf 0,7 s, jeder weitere von 0,21 s auf 0,10 s.
+- Editor-Suchleiste: Wurde das Suchfeld rot (keine Treffer, „0 von 0“), nahm es keine Eingabe mehr an. Der Rahmen änderte beim Umfärben `ParentBackground` und `StyleElements`, wodurch das Suchfeld seinen Fokus verlor; jetzt wechselt nur noch die Farbe.
+
 ## [2.4.0] - 2026-12-08
 
 ### Neu

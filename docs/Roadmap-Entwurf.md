@@ -45,3 +45,4 @@ unter FPC/Linux in der CI (#2072), Doku zu Installation und Grenzen (#2073). Das
 - 2.2.0: Debuggen, Testen und Lecks; 2.2.1 bis 2.2.5 Korrekturen.
 - 2.3.0: Fundament und KI-Assistent; 2.3.1 bis 2.3.4 Korrekturen.
 - 2.4.0: Editor, Navigation, Suche, Refactoring; Module nach Host-Rollen (Vorabversionen rc.1 und rc.2).
+- 2.4.1: Korrekturen zu 2.4.0 (Suchleiste, Hover auf VCL-Klassen, Atlas-Doku).
