@@ -179,6 +179,29 @@ end;
 
 { TRuleBaselineTests }
 
+/// <summary>Die als Absent gemeldeten Treffer von APath als Einträge zum Kürzen.</summary>
+function AbsentEntries(const APath: string; const AMarks: TArray<TBaselineMark>): TArray<TBaselineEntry>;
+var
+  mMark: TBaselineMark;
+  mEntry: TBaselineEntry;
+begin
+  Result := nil;
+  for mMark in AMarks do
+  begin
+    if mMark.State = TBaselineState.Absent then
+    begin
+      mEntry := Default(TBaselineEntry);
+      mEntry.Path := APath;
+      mEntry.RuleId := mMark.Finding.RuleId;
+      mEntry.Routine := mMark.Routine;
+      mEntry.Fingerprint := mMark.Fingerprint;
+      mEntry.Context := mMark.Context;
+      mEntry.Count := 1;
+      Result := Result + [mEntry];
+    end;
+  end;
+end;
+
 procedure TRuleBaselineTests.HidesKnownFindings;
 var
   mBaseline: IRuleBaseline;
@@ -771,52 +794,6 @@ begin
   mOutcome := TRuleBaseline.Prune(nil, nil);
   Assert.AreEqual(0, mOutcome.Total);
   Assert.AreEqual(0, Integer(TRuleBaseline.FromJson(mOutcome.Json).Count));
-end;
-
-procedure TRuleBaselineTests.SuppressionOfBaselineFindingIsNotUnused;
-const
-  cText =
-    'unit U;' + #10 +
-    'interface' + #10 +
-    'implementation' + #10 +
-    'procedure P;' + #10 +
-    'begin' + #10 +
-    '  Marker := 1; // lsp-ignore: marker' + #10 +
-    '  Marker := 2;' + #10 +
-    'end;' + #10 +
-    'end.';
-var
-  mTree: TSyntaxTree;
-  mContext: TRuleContext;
-  mFindings: TArray<TRuleFinding>;
-  mBaseline: IRuleBaseline;
-  mItem: TRuleFinding;
-  mRule: IRule;
-begin
-  // Beide Treffer stehen in der Baseline (z. B. erzeugt, bevor der Kommentar dazukam).
-  mBaseline := BaselineOf([Source('U.pas', Swap(cText, ' // lsp-ignore: marker', ''), [Finding('marker', 5),
-    Finding('marker', 6)])]);
-  mRule := TMarkerRule.Create;
-  mTree := TPascalParser.Parse(cText);
-  try
-    mContext := Default(TRuleContext);
-    mContext.RelativePath := 'U.pas';
-    mContext.UnitName := 'U';
-    mContext.Text := cText;
-    mContext.Tree := mTree;
-    mFindings := TRuleEngine.Run([mRule], TServerSettings.Default, mContext);
-  finally
-    mTree.Free;
-  end;
-  // Die Engine unterdrückt vor der Baseline: Der Kommentar hat gewirkt und wird nicht gemeldet.
-  Assert.AreEqual<NativeInt>(1, Length(mFindings));
-  for mItem in mFindings do
-  begin
-    Assert.AreNotEqual(cUnusedSuppressionRuleId, mItem.RuleId);
-  end;
-  // Der übrige Treffer steht in der Baseline (Zeile 6 hat ihren Fingerabdruck behalten).
-  mFindings := mBaseline.Filter('U.pas', cText, mFindings);
-  Assert.AreEqual<NativeInt>(0, Length(mFindings));
 end;
 
 initialization

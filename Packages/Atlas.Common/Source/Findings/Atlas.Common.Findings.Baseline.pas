@@ -249,6 +249,7 @@ implementation
 
 uses
   System.JSON,
+  System.Math,
   System.Generics.Defaults,
   Atlas.Text.Json,
   Atlas.Text.Lines,

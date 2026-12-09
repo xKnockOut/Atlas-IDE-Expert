@@ -82,10 +82,11 @@ type
 
 procedure Say(const AServices: TAtlasBaselineViewServices; const AText: string);
 begin
-  if Assigned(AServices.Message) then
+  if not Assigned(AServices.Message) then
   begin
-    AServices.Message(AText);
+    Exit;
   end;
+  AServices.Message(AText);
 end;
 
 /// <summary>Das Projekt, dessen Baseline die Ansicht zeigt: AProject, wenn es zur Gruppe gehört, sonst das aktive.
