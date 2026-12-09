@@ -79,11 +79,6 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Adapters.CodeEdits,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Base.Foundation.Problems,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.ToolsApi.EditorLines.Tracker,
-  Atlas.Plugin.Editor.LineTracking,
   Atlas.IDE.Editor.Shell.Commands.ClientCommands,
   Atlas.IDE.Editor.Refactoring.OverloadsAction,
   Atlas.IDE.Editor.Shell.Commands.EditorContext,
@@ -444,29 +439,6 @@ class function TAtlasEditorActionCommands.ApplyEditToDisk(const AEdit: TLspWorks
   const AAction: string): string;
 begin
   Result := TAtlasCodeEdits.ApplyToDisk(AEdit, AAction);
-end;
-
-/// <summary>Bereich eines Befunds aus dem Problemspeicher (Zeilen des Stands der letzten Prüfung) auf den Text, den
-/// der Editor jetzt hat: Die Marke wandert mit (#1818), und der Server prüft den aktuellen Text, also muss auch die
-/// Code-Aktion nach der verschobenen Zeile fragen. False, wenn die Zeile gelöscht wurde.</summary>
-function CurrentRange(const AFileName: string; const ARange: TLspRange; out ACurrent: TLspRange): Boolean;
-var
-  mStore: IAtlasProblemStore;
-  mLines: TAtlasTrackedLines;
-  mStart, mEnd: Integer;
-begin
-  ACurrent := ARange;
-  mLines := nil;
-  if TAtlasEditorSettings.TrackLinesOn and
-    TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemStore, mStore) and mStore.Available then
-  begin
-    mLines := TAtlasIdeLineTracker.Current(AFileName, TAtlasLineTracking.cProblems, mStore.Stamp(AFileName));
-  end;
-  Result := TAtlasTrackedLines.Remap(mLines, ARange.StartPos.Line, ARange.EndPos.Line, mStart, mEnd);
-  if Result then
-  begin
-    ACurrent := TLspRange.Create(mStart, ARange.StartPos.Character, mEnd, ARange.EndPos.Character);
-  end;
 end;
 
 class procedure TAtlasEditorActionCommands.ApplyTagged(const ARange: TLspRange; const ATag: string);
