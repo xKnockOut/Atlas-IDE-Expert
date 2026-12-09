@@ -298,6 +298,8 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.RuntimeReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.TestCases.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.BoundaryCases.Protocol.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.MutantCases.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.MutantCases.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Mutants.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Branches.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.TestProfile.Tests.pas"/>
@@ -2118,6 +2120,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutationReach.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutationReachTexts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutationReachTexts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutantSuggestTexts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutantSuggestTexts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutantSuggest.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutantSuggest.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutationFlow.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutationFlow.Tests.pas"/>
@@ -3941,6 +3947,8 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.TestUnits.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.TestFromDebug.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.BoundaryCases.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MutantCases.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MutantCases.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.BoundaryTests.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SuggestConst.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.VarBlock.pas"/>

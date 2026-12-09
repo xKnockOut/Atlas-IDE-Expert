@@ -114,6 +114,7 @@ begin
     CodeContextEntry('Atlas.SuggestBoundaryCases'),
     // Mutationslauf (#1460) an Methoden normaler Units.
     CodeContextEntry('Atlas.MutateMethod'),
+    CodeContextEntry('Atlas.SuggestMutantTest'),
     CodeContextEntry('Atlas.MutateUnit'),
     CodeContextEntry('Atlas.CancelMutation'),
     MenuEntry('-', TAtlasMenuPlace.ProjectContext),

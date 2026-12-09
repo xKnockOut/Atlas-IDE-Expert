@@ -670,6 +670,8 @@ uses
   Editing.TestUnits.Protocol in 'Source\Features\Editing\Editing.TestUnits.Protocol.pas',
   Editing.TestFromDebug.Protocol in 'Source\Features\Editing\Editing.TestFromDebug.Protocol.pas',
   Editing.BoundaryCases.Protocol in 'Source\Features\Editing\Editing.BoundaryCases.Protocol.pas',
+  Editing.MutantCases in 'Source\Features\Editing\Editing.MutantCases.pas',
+  Editing.MutantCases.Protocol in 'Source\Features\Editing\Editing.MutantCases.Protocol.pas',
   Editing.BoundaryTests.Protocol in 'Source\Features\Editing\Editing.BoundaryTests.Protocol.pas',
   Editing.SuggestConst in 'Source\Features\Editing\Editing.SuggestConst.pas',
   Editing.VarBlock in 'Source\Features\Editing\Editing.VarBlock.pas',
