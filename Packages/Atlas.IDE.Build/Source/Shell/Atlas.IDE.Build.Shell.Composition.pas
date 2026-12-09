@@ -58,6 +58,7 @@ uses
   Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
+  Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Adapters.Module;
 
 const
@@ -126,6 +127,20 @@ end;
 function TasksStarted: Boolean;
 begin
   Result := TAtlasBuildShellTasks.Current <> nil;
+end;
+
+/// <summary>Namen der Projektaufgaben für before und after im Dialog „Startprofile bearbeiten“ (#2300); ohne
+/// laufenden Teil Tasks keine.</summary>
+function ProjectTaskNames(const AProject: string): TArray<string>;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  Result := nil;
+  mRunner := TAtlasBuildShellTasks.Current;
+  if mRunner <> nil then
+  begin
+    Result := mRunner.TaskNamesOf(AProject);
+  end;
 end;
 
 { Laufendes Programm vor dem Build beenden (#551) }
@@ -353,6 +368,7 @@ begin
   GScope.Provide(IAtlasFollowsSaves, mRef);
   // Vertrag zwischen Modulen: Startprofile und Projektaufgaben für die Schnellaktionen der Willkommensseite (#764).
   GScope.Provide(IAtlasBuildToolsSource, mRef);
+  TAtlasBuildShellStartProfiles.UseTaskNames(ProjectTaskNames);
   ProvideSettingsSections;
   Result := True;
 end;

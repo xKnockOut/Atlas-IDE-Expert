@@ -1230,6 +1230,7 @@ Atlas.IDE.Build.Tasks.Setup.Model.Tests
 Atlas.IDE.Build.StartProfiles.Picker.Tests
 Atlas.IDE.Build.StartProfiles.Launch.Tests
 Atlas.IDE.Build.StartProfiles.AfterWatch.Tests
+Atlas.IDE.Build.StartProfiles.Edit.Texts.Tests
 Atlas.IDE.Build.OpenBuild.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Plan.Tests
 Atlas.IDE.VersionControl.Repository.Plan.Tests
