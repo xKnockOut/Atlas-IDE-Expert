@@ -296,7 +296,11 @@ begin
     begin
       Result := TBoundaryCasesProtocol.Execute(AArguments, AReadText);
     end, mReadUri);
-  TLspTestCases.AttachReading(ACommands, TPropertyCases.cCommand, TPropertyCases.Execute, mReadUri);
+  TLspTestCases.AttachReading(ACommands, TPropertyCases.cCommand,
+    function(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue
+    begin
+      Result := TPropertyCases.Execute(AArguments, AReadText);
+    end, mReadUri);
   TLspMutants.Attach(ACommands, mReadUri);
   TLspBranches.Attach(ACommands, mReadUri);
 end;
