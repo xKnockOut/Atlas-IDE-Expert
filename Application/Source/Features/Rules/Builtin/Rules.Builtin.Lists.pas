@@ -16,6 +16,7 @@ implementation
 uses
   Rules.Builtin.Lists.BeyondKnownCount,
   Rules.Builtin.Lists.EqualsCount,
+  Rules.Builtin.Lists.IndexOfUnchecked,
   Rules.Builtin.Lists.NegativeCheck;
 
 procedure RegisterListRules(const ARegistry: TRuleRegistry);
@@ -23,6 +24,7 @@ begin
   RegisterIndexBeyondKnownCountRules(ARegistry);
   RegisterIndexEqualsCountRules(ARegistry);
   RegisterAccessAfterNegativeCheckRules(ARegistry);
+  RegisterIndexOfUncheckedRules(ARegistry);
 end;
 
 end.

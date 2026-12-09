@@ -189,6 +189,7 @@
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.Contract.pas"/>
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.Contract.Refactorings.pas"/>
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.Memory.pas"/>
+        <DCCReference Include="Source\Checks\Atlas.Common.Checks.OrderedRun.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Suppressions.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.BulkFix.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Filter.pas"/>
