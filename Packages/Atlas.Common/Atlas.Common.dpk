@@ -474,6 +474,7 @@ contains
   Atlas.Common.Configuration.Contract in 'Source\Configuration\Atlas.Common.Configuration.Contract.pas',
   Atlas.Common.Configuration.Internals.JsonTree in 'Source\Configuration\Internals\Atlas.Common.Configuration.Internals.JsonTree.pas',
   Atlas.Common.Configuration.Parser in 'Source\Configuration\Atlas.Common.Configuration.Parser.pas',
+  Atlas.Common.Configuration.RuleOverlay in 'Source\Configuration\Atlas.Common.Configuration.RuleOverlay.pas',
   Atlas.Common.Configuration.SbomEdits in 'Source\Configuration\Atlas.Common.Configuration.SbomEdits.pas',
   Atlas.Common.Configuration.Internals.ScopeData in 'Source\Configuration\Internals\Atlas.Common.Configuration.Internals.ScopeData.pas',
   Atlas.Common.Configuration.Internals.Forbidden in 'Source\Configuration\Internals\Atlas.Common.Configuration.Internals.Forbidden.pas',

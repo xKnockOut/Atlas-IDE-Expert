@@ -31,6 +31,7 @@ type
     function ListText(const AItems: TArray<string>): string;
     function ParseList(const AText: string): TArray<string>;
     function Changes(const AOldJson, ANewJson: string): TArray<TPair<string, string>>;
+    function EntryJson(const ARulesJson, AId: string): string;
   end;
 
 implementation
@@ -131,6 +132,11 @@ end;
 function TAtlasRuleTableProvider.Changes(const AOldJson, ANewJson: string): TArray<TPair<string, string>>;
 begin
   Result := TAtlasRuleTable.Changes(AOldJson, ANewJson);
+end;
+
+function TAtlasRuleTableProvider.EntryJson(const ARulesJson, AId: string): string;
+begin
+  Result := TAtlasRuleTable.EntryJson(ARulesJson, AId);
 end;
 
 end.

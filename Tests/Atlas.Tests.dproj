@@ -653,6 +653,7 @@
         <DCCReference Include="Application\Features\Rules\Rules.InstructionFiles.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Instructions.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BulkFix.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.RulePreview.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.CompilerExplain.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.CompilerBulkFix.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.FindingsPrompt.Tests.pas"/>
@@ -778,6 +779,7 @@
         <DCCReference Include="Application\Features\Rules\Rules.Profiles.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.InheritanceDepths.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.BulkFix.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Rules.Providers.RulePreview.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.BulkFixRules.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.TextChecks.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.RuleDocs.Tests.pas"/>
@@ -805,6 +807,7 @@
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.Baseline.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.Scopes.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.RuleOptions.Tests.pas"/>
+        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.RuleOverlay.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.WarnSwitches.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.SuppressionStats.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Catalog.Tests.pas"/>
@@ -2616,7 +2619,19 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Ownership\Atlas.IDE.Rules.Ownership.Marks.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Ownership.Marks.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Ownership\Atlas.IDE.Rules.Ownership.Plan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Shell\Atlas.IDE.Rules.Shell.RulePreview.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RulePreview\Hosting\Atlas.IDE.Rules.RulePreview.Hosting.Dialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RulePreview\Hosting\Atlas.IDE.Rules.RulePreview.Hosting.Summary.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RulePreview\Hosting\Atlas.IDE.Rules.RulePreview.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RulePreview\Atlas.IDE.Rules.RulePreview.Review.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RulePreview\Atlas.IDE.Rules.RulePreview.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RulePreview\Atlas.IDE.Rules.RulePreview.Run.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RulePreview\Atlas.IDE.Rules.RulePreview.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Ownership.Plan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.RulePreview.Hosting.Dialog.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.RulePreview.Hosting.Summary.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.RulePreview.Review.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.RulePreview.Run.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Atlas.IDE.Welcome.Page.Discover.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Discover.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Atlas.IDE.Welcome.Page.Continue.pas"/>
@@ -3875,6 +3890,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Prompt.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Related.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.BulkFix.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.RulePreview.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.CatalogInfo.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.Conventions.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.DeadCode.pas"/>
@@ -4133,6 +4149,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.InterfaceMethods.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Baseline.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.BulkFix.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.RulePreview.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompilerBulkFix.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.FindingsPrompt.pas"/>
@@ -4518,6 +4535,8 @@
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.BulkFix.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.MinimalCase.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Lsp.BulkFix.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.RulePreview.pas"/>
+        <DCCReference Include="Application\Adapters\Adapters.Lsp.RulePreview.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.FeatureWiring.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.CommandWiring.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.ClientStart.pas"/>

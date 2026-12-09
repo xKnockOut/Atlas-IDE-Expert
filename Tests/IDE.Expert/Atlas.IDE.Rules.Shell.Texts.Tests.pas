@@ -34,6 +34,8 @@ uses
   Atlas.IDE.Rules.CustomRule.Texts,
   Atlas.IDE.Rules.DfmRules.Hosting.Texts,
   Atlas.IDE.Rules.Ownership.Hosting.Texts,
+  Atlas.IDE.Rules.RulePreview.Texts,
+  Atlas.IDE.Rules.RulePreview.Hosting.Texts,
   Atlas.IDE.Rules.RuleEditor.Hosting.Texts;
 
 /// <summary>Texttabellen von Shell, Baseline, Sammelkorrektur und Vorschau.</summary>
@@ -62,10 +64,11 @@ begin
     end);
 end;
 
-/// <summary>Texttabellen von eigener Regel, Eigenschaftsregeln, Freigabe-Marke und Regel-Editor.</summary>
+/// <summary>Texttabellen von eigener Regel, Eigenschaftsregeln, Freigabe-Marke, Regel-Editor und Regel-Vorschau.
+/// </summary>
 function MoreTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 4);
+  SetLength(Result, 6);
   Result[0] := TextTable('CustomRule', Ord(High(TAtlasRulesCustomTextId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -85,6 +88,16 @@ begin
     function(AIndex: Integer): string
     begin
       Result := TAtlasRulesEditorStrings.Text(TAtlasRulesEditorTextId(AIndex));
+    end);
+  Result[4] := TextTable('RulePreview', Ord(High(TAtlasRulesPreviewTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRulesPreviewStrings.Text(TAtlasRulesPreviewTextId(AIndex));
+    end);
+  Result[5] := TextTable('RulePreviewDialog', Ord(High(TAtlasRulesPreviewDialogTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRulesPreviewDialogStrings.Text(TAtlasRulesPreviewDialogTextId(AIndex));
     end);
 end;
 

@@ -118,6 +118,7 @@ begin
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     Assert.IsTrue(CheckOf(mPage, 'RuleChecksEnabled').Checked, 'Modulschalter');
     Assert.IsTrue(CheckOf(mPage, 'FixBulk').Checked, 'Sammelkorrektur standardmäßig an');
+    Assert.IsTrue(CheckOf(mPage, 'RulesPreview').Checked, 'Folgen prüfen standardmäßig an (#2602)');
     Assert.IsTrue(CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked, 'Fehlalarm melden standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked, 'Muster erkennen standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen standardmäßig an (#2631)');
@@ -126,6 +127,7 @@ begin
     Assert.IsFalse(CheckOf(mPage, 'OwnershipHints').Checked, '„Wer gibt das frei?“ standardmäßig aus (#1877)');
     Assert.IsFalse(CheckOf(mPage, 'OwnershipHintsOnlyProblems').Checked);
     CheckOf(mPage, 'FixBulk').Checked := False;
+    CheckOf(mPage, 'RulesPreview').Checked := False;
     CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked := False;
     CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked := False;
     CheckOf(mPage, 'FixCompilerBulk').Checked := False;
@@ -136,6 +138,7 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.FixBulk, 'Sammelkorrektur gespeichert');
+    Assert.IsFalse(mSaved.RulesPreview, 'Folgen prüfen gespeichert');
     Assert.IsFalse(mSaved.ProblemsReportFalseAlarm, 'Fehlalarm melden gespeichert');
     Assert.IsFalse(mSaved.RuleChecksSuppressionPatterns, 'Muster erkennen gespeichert');
     Assert.IsFalse(mSaved.FixCompilerBulk, 'Compilerkorrekturen gespeichert');
@@ -144,9 +147,11 @@ begin
     Assert.IsTrue(mSaved.OwnershipHints, 'editor.ownershipHints gespeichert');
     Assert.IsTrue(mSaved.OwnershipHintsOnlyProblems, 'editor.ownershipHints.onlyProblems gespeichert');
     mSaved.DfmPropertyRules := True;
+    mSaved.RulesPreview := True;
     mSaved.OwnershipHintsOnlyProblems := False;
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'FixBulk').Checked, 'Sammelkorrektur geladen');
+    Assert.IsTrue(CheckOf(mPage, 'RulesPreview').Checked, 'Folgen prüfen geladen');
     Assert.IsFalse(CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked, 'Fehlalarm melden geladen');
     Assert.IsFalse(CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked, 'Muster erkennen geladen');
     Assert.IsFalse(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen geladen');
