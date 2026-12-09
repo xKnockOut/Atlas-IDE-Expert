@@ -733,6 +733,7 @@ uses
   Lsp.SymbolPath in 'Source\Features\Lsp\Lsp.SymbolPath.pas',
   Lsp.Todos in 'Source\Features\Lsp\Lsp.Todos.pas',
   Lsp.ValueSearch in 'Source\Features\Lsp\Lsp.ValueSearch.pas',
+  Lsp.ConstantValue in 'Source\Features\Lsp\Lsp.ConstantValue.pas',
   Lsp.MeaningSearch in 'Source\Features\Lsp\Lsp.MeaningSearch.pas',
   Lsp.OutputSearch in 'Source\Features\Lsp\Lsp.OutputSearch.pas',
   Lsp.Architecture in 'Source\Features\Lsp\Lsp.Architecture.pas',

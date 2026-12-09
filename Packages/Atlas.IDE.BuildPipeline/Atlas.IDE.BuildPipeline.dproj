@@ -109,6 +109,8 @@
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.StepOverview.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Compare.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Gate.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.GateOverride.pas"/>
         <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.pas"/>
@@ -118,6 +120,7 @@
         <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.pas"/>
         <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverrideDialog.pas"/>
         <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard.pas"/>
+        <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.pas"/>
         <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner.pas"/>
         <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.BuildPipeline.Adapters.Module.pas"/>
@@ -125,6 +128,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.GateLevel.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.GateOverride.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.ReleaseVersion.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.Checks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.Compare.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.Builds.pas"/>

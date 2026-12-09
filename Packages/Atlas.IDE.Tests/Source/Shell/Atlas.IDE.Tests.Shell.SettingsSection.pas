@@ -49,6 +49,7 @@ uses
   Atlas.IDE.Tests.Testing.PatchTexts,
   Atlas.IDE.Tests.Testing.BranchTexts,
   Atlas.IDE.Tests.Testing.TestProfileTexts,
+  Atlas.IDE.Tests.Testing.MutationReachTexts,
   Atlas.IDE.Tests.Shell.Texts;
 
 { TAtlasTestsCompilerSection }
@@ -95,6 +96,10 @@ begin
   Switch('tests.mutation.marks', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutationMarks));
   Number('tests.mutation.timeoutSec', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutationTimeout));
   Line('tests.mutation.operators', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutationOperators));
+  // Tests je Mutant (#2399); Reihenfolge wie die Werte (reaching, all).
+  Choice('tests.mutation.tests', TAtlasMutationReachStrings.Text(TAtlasMutationReachTextId.SettingTests),
+    [TAtlasMutationReachStrings.Text(TAtlasMutationReachTextId.SettingReaching),
+    TAtlasMutationReachStrings.Text(TAtlasMutationReachTextId.SettingAll)], ['reaching', 'all']);
 end;
 
 function TAtlasTestsCompilerSection.OwnerId: string;

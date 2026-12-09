@@ -7,8 +7,14 @@
 // Kompilieren und Release-Wächter (Modul) werten sie aus.
 // Textform von build.releaseChecks: durch Komma getrennt „name“ (an), „-name“
 // (aus), mit Sollwert „name=off“ bzw. „name=on“ (auch „-name=on“). Fehlende
-// Namen gelten mit ihrer Vorgabe (alle an, Sollwerte aus); unbekannte
-// entfallen. Normalized schreibt alle in fester Reihenfolge.
+// Namen gelten mit ihrer Vorgabe (alle an, Sollwerte aus, nur optimization an
+// und runtimePackages „wie Debug“, #2301); unbekannte entfallen. Normalized
+// schreibt alle in fester Reihenfolge. runtimePackages kennt außer off und on
+// den Sollwert asDebug: Release soll sich nicht von der Konfiguration Debug
+// unterscheiden.
+// build.releaseDebugUnits (#2301): Masken (* ersetzt beliebig viele Zeichen) der
+// Units, die nur zum Entwickeln gehören und in der uses der .dpr in
+// {$IFDEF DEBUG} stehen sollen, durch Komma getrennt (auch ["a", "b"]).
 
 interface
 
@@ -18,8 +24,8 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Einzeln abschaltbare Prüfung (build.releaseChecks).</summary>
-  TAtlasReleaseCheck = (DebugDefine, DebugInfo, StackFrames, Assertions, RangeChecks, OverflowChecks, MemoryLeaks,
-    VersionInfo, OutputFolder);
+  TAtlasReleaseCheck = (DebugDefine, DebugInfo, StackFrames, Assertions, RangeChecks, OverflowChecks, Optimization,
+    DebugDcus, RuntimePackages, MemoryLeaks, DebugUnits, VersionInfo, VersionMatches, OutputFolder, DpiAware, MapFile);
   /// <summary>build.gate (#529): off und warn melden nur, block bricht den Build ab.</summary>
   TAtlasBuildGate = (Off, Warn, Block);
 {$SCOPEDENUMS OFF}
@@ -28,11 +34,14 @@ type
     Enabled: Boolean;
     /// <summary>Sollwert der Compileroption (nur für Prüfungen mit Sollwert): True = an.</summary>
     Expected: Boolean;
+    /// <summary>Soll „wie in der Konfiguration Debug“ (nur runtimePackages, Vorgabe); Expected gilt dann nicht.
+    /// </summary>
+    FollowsDebug: Boolean;
   end;
 
   TAtlasReleaseChecks = record
     Items: array[TAtlasReleaseCheck] of TAtlasReleaseCheckSetting;
-    /// <summary>Alle an, Sollwerte aus.</summary>
+    /// <summary>Alle an, Sollwerte aus (Optimierung an, Laufzeit-Packages wie Debug).</summary>
     class function Defaults: TAtlasReleaseChecks; static;
     /// <summary>Liest die Textform (siehe Kopf); fehlende Namen mit Vorgabe, unbekannte entfallen.</summary>
     class function Parse(const AText: string): TAtlasReleaseChecks; static;
@@ -46,9 +55,26 @@ type
   public const
     cReleaseConfiguration = 'Release';
     cCheckNames: array[TAtlasReleaseCheck] of string = ('debugDefine', 'debugInfo', 'stackFrames', 'assertions',
-      'rangeChecks', 'overflowChecks', 'memoryLeaks', 'versionInfo', 'outputFolder');
+      'rangeChecks', 'overflowChecks', 'optimization', 'debugDcus', 'runtimePackages', 'memoryLeaks', 'debugUnits',
+      'versionInfo', 'versionMatches', 'outputFolder', 'dpiAware', 'mapFile');
     /// <summary>Prüfungen mit Sollwert (Compileroptionen).</summary>
-    cHasTarget: array[TAtlasReleaseCheck] of Boolean = (False, True, True, True, True, True, False, False, False);
+    cHasTarget: array[TAtlasReleaseCheck] of Boolean = (False, True, True, True, True, True, True, True, True, False,
+      False, False, False, False, False, True);
+    /// <summary>Vorgabe des Sollwerts; True = an.</summary>
+    cDefaultExpected: array[TAtlasReleaseCheck] of Boolean = (False, False, False, False, False, False, True, False,
+      False, False, False, False, False, False, False, True);
+    /// <summary>Prüfungen, deren Sollwert auch „wie Debug“ sein kann (und es von Haus aus ist).</summary>
+    cCanFollowDebug: array[TAtlasReleaseCheck] of Boolean = (False, False, False, False, False, False, False, False,
+      True, False, False, False, False, False, False, False);
+    /// <summary>Schreibweise des Sollwerts „wie Debug“ in build.releaseChecks.</summary>
+    cFollowsDebugName = 'asDebug';
+    /// <summary>Sollwert von mapFile (#2642): „detailliert“ (an) oder „Publics“ (aus) genügen.</summary>
+    cMapDetailed = 'detailed';
+    cMapPublics = 'publics';
+    /// <summary>build.releaseVersionSource (#2642): Der jüngste Tag am HEAD statt einer Konstanten.</summary>
+    cVersionSourceTag = 'tag';
+    /// <summary>build.releaseDebugUnits: Vorgabe.</summary>
+    cDefaultDebugUnits = 'TestInsight.*';
     cGateNames: array[TAtlasBuildGate] of string = ('off', 'warn', 'block');
     /// <summary>build.gateTimeoutMs: Vorgabe und Grenzen.</summary>
     cGateDefaultTimeoutMs = 300;
@@ -68,6 +94,15 @@ type
     class function ConfigurationList(const AText: string): TArray<string>; static;
     /// <summary>Einheitliche Schreibweise von build.releaseConfigs: Liste durch ", " getrennt.</summary>
     class function NormalizedConfigurations(const AText: string): string; static;
+    /// <summary>Masken aus build.releaseDebugUnits (#2301), wie ConfigurationList.</summary>
+    class function DebugUnitList(const AText: string): TArray<string>; static;
+    /// <summary>Einheitliche Schreibweise von build.releaseDebugUnits: Liste durch ", " getrennt.</summary>
+    class function NormalizedDebugUnits(const AText: string): string; static;
+    /// <summary>build.releaseVersionSource (#2642): "tag" oder der Pfad einer Konstanten (Unit.Typ.Name, Unit.Name);
+    /// sonst '' (keine Prüfung).</summary>
+    class function NormalizedVersionSource(const AText: string): string; static;
+    /// <summary>Ist die Quelle der Tag (und keine Konstante)?</summary>
+    class function VersionSourceIsTag(const AText: string): Boolean; static;
   end;
 
 implementation
@@ -81,7 +116,8 @@ begin
   for mCheck := Low(TAtlasReleaseCheck) to High(TAtlasReleaseCheck) do
   begin
     Result.Items[mCheck].Enabled := True;
-    Result.Items[mCheck].Expected := False;
+    Result.Items[mCheck].Expected := TAtlasBuildPipelineSettings.cDefaultExpected[mCheck];
+    Result.Items[mCheck].FollowsDebug := TAtlasBuildPipelineSettings.cCanFollowDebug[mCheck];
   end;
 end;
 
@@ -99,6 +135,30 @@ begin
   end;
   ACheck := TAtlasReleaseCheck.DebugDefine;
   Result := False;
+end;
+
+/// <summary>Sollwert aus dem Wort hinter dem „=“: an/true/1, bei mapFile auch „detailed“.</summary>
+function TargetExpected(ACheck: TAtlasReleaseCheck; const ATarget: string): Boolean;
+begin
+  Result := SameText(ATarget, 'on') or SameText(ATarget, 'true') or (ATarget = '1') or
+    ((ACheck = TAtlasReleaseCheck.MapFile) and SameText(ATarget, TAtlasBuildPipelineSettings.cMapDetailed));
+end;
+
+/// <summary>Wort hinter dem „=“ für den Sollwert: on/off, bei mapFile detailed/publics.</summary>
+function TargetWord(ACheck: TAtlasReleaseCheck; AExpected: Boolean): string;
+const
+  cWords: array[Boolean] of string = ('off', 'on');
+  cMapWords: array[Boolean] of string = (TAtlasBuildPipelineSettings.cMapPublics,
+    TAtlasBuildPipelineSettings.cMapDetailed);
+begin
+  if ACheck = TAtlasReleaseCheck.MapFile then
+  begin
+    Result := cMapWords[AExpected];
+  end
+  else
+  begin
+    Result := cWords[AExpected];
+  end;
 end;
 
 class function TAtlasReleaseChecks.Parse(const AText: string): TAtlasReleaseChecks;
@@ -132,14 +192,14 @@ begin
     Result.Items[mCheck].Enabled := mEnabled;
     if TAtlasBuildPipelineSettings.cHasTarget[mCheck] and (mTarget <> '') then
     begin
-      Result.Items[mCheck].Expected := SameText(mTarget, 'on') or SameText(mTarget, 'true') or (mTarget = '1');
+      Result.Items[mCheck].FollowsDebug := TAtlasBuildPipelineSettings.cCanFollowDebug[mCheck] and
+        SameText(mTarget, TAtlasBuildPipelineSettings.cFollowsDebugName);
+      Result.Items[mCheck].Expected := TargetExpected(mCheck, mTarget);
     end;
   end;
 end;
 
 function TAtlasReleaseChecks.ToText: string;
-const
-  cTargets: array[Boolean] of string = ('=off', '=on');
 var
   mCheck: TAtlasReleaseCheck;
   mItem: string;
@@ -152,9 +212,13 @@ begin
     begin
       mItem := '-' + mItem;
     end;
-    if TAtlasBuildPipelineSettings.cHasTarget[mCheck] then
+    if Items[mCheck].FollowsDebug and TAtlasBuildPipelineSettings.cCanFollowDebug[mCheck] then
     begin
-      mItem := mItem + cTargets[Items[mCheck].Expected];
+      mItem := mItem + '=' + TAtlasBuildPipelineSettings.cFollowsDebugName;
+    end
+    else if TAtlasBuildPipelineSettings.cHasTarget[mCheck] then
+    begin
+      mItem := mItem + '=' + TargetWord(mCheck, Items[mCheck].Expected);
     end;
     if Result <> '' then
     begin
@@ -219,6 +283,59 @@ end;
 class function TAtlasBuildPipelineSettings.NormalizedConfigurations(const AText: string): string;
 begin
   Result := string.Join(', ', ConfigurationList(AText));
+end;
+
+class function TAtlasBuildPipelineSettings.DebugUnitList(const AText: string): TArray<string>;
+begin
+  Result := ConfigurationList(AText);
+end;
+
+/// <summary>Ist AName ein Bezeichner (Buchstabe oder _ vorn, dann Buchstaben, Ziffern, _)?</summary>
+function IsIdentifier(const AName: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := AName <> '';
+  for mIndex := 1 to Length(AName) do
+  begin
+    Result := Result and (CharInSet(AName[mIndex], ['A'..'Z', 'a'..'z', '_']) or
+      ((mIndex > 1) and CharInSet(AName[mIndex], ['0'..'9'])));
+  end;
+end;
+
+class function TAtlasBuildPipelineSettings.NormalizedVersionSource(const AText: string): string;
+var
+  mPart: string;
+  mParts: TArray<string>;
+begin
+  Result := Trim(AText);
+  if SameText(Result, cVersionSourceTag) then
+  begin
+    Exit(cVersionSourceTag);
+  end;
+  mParts := Result.Split(['.']);
+  // Mindestens Unit und Name; jeder Teil ein Bezeichner.
+  if Length(mParts) < 2 then
+  begin
+    Exit('');
+  end;
+  for mPart in mParts do
+  begin
+    if not IsIdentifier(mPart) then
+    begin
+      Exit('');
+    end;
+  end;
+end;
+
+class function TAtlasBuildPipelineSettings.VersionSourceIsTag(const AText: string): Boolean;
+begin
+  Result := SameText(Trim(AText), cVersionSourceTag);
+end;
+
+class function TAtlasBuildPipelineSettings.NormalizedDebugUnits(const AText: string): string;
+begin
+  Result := string.Join(', ', DebugUnitList(AText));
 end;
 
 end.
