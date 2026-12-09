@@ -156,6 +156,9 @@ begin
   TRuleAssert.Silent(TDUnitXTestWithoutAssertRule.Create, TestUnit('  CheckEquals(1, 1);'#10));
   TRuleAssert.Silent(TDUnitXTestWithoutAssertRule.Create, TestUnit('  System.Assert(FImport <> nil);'#10));
   TRuleAssert.Silent(TDUnitXTestWithoutAssertRule.Create, TestUnit('  TRuleAssert.Silent(TRegel.Create, X);'#10));
+  // Eigenschaftstest der Vorlage Atlas.Testing.Properties (#2629).
+  TRuleAssert.Silent(TDUnitXTestWithoutAssertRule.Create,
+    TestUnit('  TProperty.Check<string>(Gen.Text, 50, Gleich);'#10));
   // Nur im Kommentar: gemeldet.
   TRuleAssert.Reports(TDUnitXTestWithoutAssertRule.Create, TestUnit('  // Assert.IsTrue(X);'#10'  Laden;'#10));
   // Prüfung in einer lokalen Routine des Tests.
@@ -276,6 +279,8 @@ begin
   Assert.IsTrue(TDUnitXTestWithoutAssertRule.IsAssertion('WillRaiseAny', TDUnitXTestWithoutAssertRule.DefaultPatterns));
   Assert.IsTrue(TDUnitXTestWithoutAssertRule.IsAssertion('TJsonAssert.Equal', nil));
   Assert.IsTrue(TDUnitXTestWithoutAssertRule.IsAssertion('Assert', nil));
+  Assert.IsTrue(TDUnitXTestWithoutAssertRule.IsAssertion('TProperty.Check', nil));
+  Assert.IsFalse(TDUnitXTestWithoutAssertRule.IsAssertion('TProperty.Seed', nil));
   Assert.IsFalse(TDUnitXTestWithoutAssertRule.IsAssertion('Laden', TDUnitXTestWithoutAssertRule.DefaultPatterns));
   Assert.IsFalse(TDUnitXTestWithoutAssertRule.IsAssertion('FAssert', nil));
 end;

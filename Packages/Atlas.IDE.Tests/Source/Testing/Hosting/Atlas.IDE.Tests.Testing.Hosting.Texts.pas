@@ -60,7 +60,9 @@ type
     ExplorerFailedFirst, ExplorerFailedFirstHint,
     // Vergleich zum letzten Lauf (#2404): Filter der Kopfzeile, %s = Anzahl.
     ExplorerChangeNewRed, ExplorerChangeFixed, ExplorerChangeStillRed, ExplorerChangeStillGreen,
-    ExplorerChangeChanged);
+    ExplorerChangeChanged,
+    // Eigenschaftstests (#2629).
+    ExplorerPinCase);
 
   TAtlasTestsHostingTexts = class
   public
@@ -264,7 +266,9 @@ const
      '%s wieder grün',
      '%s weiter rot',
      '%s unverändert grün',
-     '%s geändert'),
+     '%s geändert',
+     // Eigenschaftstests (#2629).
+     'Als [TestCase] übernehmen'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -451,7 +455,9 @@ const
      '%s green again',
      '%s still red',
      '%s unchanged green',
-     '%s changed'));
+     '%s changed',
+     // Property tests (#2629).
+     'Keep as [TestCase]'));
 
 { TAtlasTestsHostingTexts }
 

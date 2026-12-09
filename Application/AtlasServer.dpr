@@ -679,6 +679,7 @@ uses
   Editing.MutantCases in 'Source\Features\Editing\Editing.MutantCases.pas',
   Editing.MutantCases.Protocol in 'Source\Features\Editing\Editing.MutantCases.Protocol.pas',
   Editing.BoundaryTests.Protocol in 'Source\Features\Editing\Editing.BoundaryTests.Protocol.pas',
+  Editing.PropertyCases in 'Source\Features\Editing\Editing.PropertyCases.pas',
   Editing.SuggestConst in 'Source\Features\Editing\Editing.SuggestConst.pas',
   Editing.VarBlock in 'Source\Features\Editing\Editing.VarBlock.pas',
   Editing.Formatting.Protocol in 'Source\Features\Editing\Editing.Formatting.Protocol.pas',
@@ -943,6 +944,7 @@ uses
   Core.Commands.Index in 'Source\Core\Core.Commands.Index.pas',
   Core.Compiler in 'Source\Core\Core.Compiler.pas',
   Lsp.MinimalCase in 'Source\Features\Lsp\Lsp.MinimalCase.pas',
+  Core.Linter.Patterns in 'Source\Core\Core.Linter.Patterns.pas',
   Platform.Server in 'Source\Platform\Platform.Server.pas',
   Rules.Providers.MinimalCase in 'Source\Features\Rules\Rules.Providers.MinimalCase.pas',
   Shell.Composition.Platform in 'Source\Shell\Shell.Composition.Platform.pas';

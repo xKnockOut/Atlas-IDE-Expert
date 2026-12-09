@@ -168,6 +168,8 @@ type
     /// <inheritdoc/>
     procedure SetLog(const ALines: TArray<TAtlasTestStackLine>; ACount: Integer; AEnabled: Boolean);
     /// <inheritdoc/>
+    procedure SetPinCase(AOffered: Boolean);
+    /// <inheritdoc/>
     procedure SetBusy(ABusy: Boolean);
     function Filters: TAtlasTestFilters;
     function SearchText: string;
@@ -816,6 +818,7 @@ begin
   FHandlers := AHandlers;
   FBar.Handlers := AHandlers;
   FDetails.OnOpenLine := AHandlers.OnOpenLine;
+  FDetails.OnPin := AHandlers.OnPinCase;
 end;
 
 procedure TAtlasTestsExplorerFrame.SetProjects(const ANames: TArray<string>; AIndex: Integer);
@@ -844,6 +847,11 @@ procedure TAtlasTestsExplorerFrame.SetLog(const ALines: TArray<TAtlasTestStackLi
   AEnabled: Boolean);
 begin
   FDetails.SetLog(ALines, ACount, AEnabled);
+end;
+
+procedure TAtlasTestsExplorerFrame.SetPinCase(AOffered: Boolean);
+begin
+  FDetails.SetPinCase(AOffered);
 end;
 
 /// <summary>Zeile in ARows zu ANode (Data = Zeile); -1 ohne.</summary>

@@ -66,6 +66,8 @@ type
     procedure ReadsTableOptions;
     /// <summary>#1355: --replay nennt anfrage.json eines Absturzfalls.</summary>
     [Test]
+    procedure ReadsSuppressionPatterns;
+    [Test]
     procedure ReadsReplayFile;
     /// <summary>#1352: Sammelkorrektur.</summary>
     [Test]
@@ -474,6 +476,17 @@ begin
   Assert.IsFalse(mOptions.Mcp or mOptions.Restricted);
   // --include-uncommitted ohne Ref: Standardbasis.
   Assert.AreEqual(TCommandLineOptions.cDefaultChangedBase, mOptions.ChangedRef);
+end;
+
+procedure TCommandLineOptionsTests.ReadsSuppressionPatterns;
+var
+  mOptions: TCommandLineOptions;
+begin
+  mOptions := TCommandLineOptions.Parse(['--check', '.', '--suppression-patterns', '--min-pattern-size', '5']);
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
+  Assert.IsTrue(mOptions.SuppressionPatterns);
+  Assert.AreEqual('5', mOptions.MinPatternSizeText);
+  Assert.IsFalse(TCommandLineOptions.Parse(['--check', '.']).SuppressionPatterns);
 end;
 
 procedure TCommandLineOptionsTests.ReadsReplayFile;

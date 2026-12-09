@@ -90,7 +90,9 @@ type
     // Vergleich zum letzten Lauf (#2404): Marken im Baum (%s Zeilentext), Beschreibung je Einteilung (%s = Zeitpunkt
     // des Laufs davor) für Einzelheiten und Testmarke, Statuszeile.
     ChangeMarkNewRed, ChangeMarkFixed, ChangeMarkChanged, ChangeMarkAdded, ChangeNewRed, ChangeFixed, ChangeStillRed,
-    ChangeStillGreen, ChangeChanged, ChangeAdded, ChangeDetail, StatusFieldNewRed, StatusFieldNewRedHint);
+    ChangeStillGreen, ChangeChanged, ChangeAdded, ChangeDetail, StatusFieldNewRed, StatusFieldNewRedHint,
+    // Eigenschaftstests: verkleinerten Fall übernehmen (#2629).
+    PropertyNoServer, PropertyRefused, PropertyWritten, PropertyEditAction);
 
   TAtlasTestsStrings = class
   public
@@ -452,7 +454,12 @@ const
      'neu, noch kein Lauf davor',
      'Seit dem Lauf davor: %s',
      '%d neu rot',
-     'Neu rot seit dem Lauf davor: %d'),
+     'Neu rot seit dem Lauf davor: %d',
+     // Eigenschaftstests: verkleinerten Fall übernehmen (#2629).
+     'Tests: Einen Fall übernehmen braucht den Atlas-Server.',
+     'Tests: Fall nicht übernommen: %s',
+     'Tests: Fall als Test %s in %s übernommen.',
+     'Eigenschaftsfall übernehmen'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -797,7 +804,12 @@ const
      'new, no run before',
      'Since the previous run: %s',
      '%d newly red',
-     'Newly red since the previous run: %d'));
+     'Newly red since the previous run: %d',
+     // Property tests: keep the shrunk case (#2629).
+     'Tests: Keeping a case needs the Atlas server.',
+     'Tests: Case not kept: %s',
+     'Tests: Kept the case as test %s in %s.',
+     'Keep property case'));
 
 { TAtlasTestsStrings }
 
