@@ -55,6 +55,13 @@ Einstellungen: `refactoring.missingUnit`
 ### Vor und beim Bauen
 
 - **Prüfung vor dem Kompilieren:** prüft vor jedem Build die seit dem letzten erfolgreichen Compile geänderten Units auf Syntaxfehler und Regelfehler; melden oder Build abbrechen (`build.gate`)
+- **Strenge je Branch:** `build.gateByBranch` ordnet Branch-Mustern eine Stufe zu, etwa `main=block; release/*=block; claude/*=off`.
+  - die erste passende Zeile gilt; ohne Treffer, ohne Versionsverwaltung oder bei abgehängtem HEAD gilt `build.gate`
+  - Git: Name des Branchs; SVN: Ordner unter `branches/` bzw. `trunk`
+  - Prüfung und Release-Wächter nutzen dieselbe Stufe; die Meldung nennt Branch und Stufe („build.gate = block für Branch main“)
+  - im Team als Objekt `build.gateByBranch` in der `atlas.json` des Projekts; sie überdeckt die persönliche Zuordnung
+  - das Atlas-Statusfeld zeigt „Gate: block (main)“, solange eine Zuordnung gilt; Klick öffnet die Einstellung
+  - der Compile wartet nie auf git oder svn: der Branch kommt aus der Projekt-Zusammenfassung, die im Hintergrund frisch bleibt
 - **Release-Build-Wächter:** prüft vor einem Release-Build die Projektoptionen (DEBUG-Symbol, Debug-Informationen, …)
 - **Beim Öffnen einmal bauen**, sobald die IDE ruhig ist:
   - auf Wunsch immer mit derselben Konfiguration und Zielplattform (etwa Debug/Win64), egal was im Projekt eingestellt ist

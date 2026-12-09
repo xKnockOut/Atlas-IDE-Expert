@@ -16,6 +16,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Der Zusatz nennt Stufe und Branch nur bei einer Zuordnung nach Branch (#2634).</summary>
+    [Test]
+    procedure OriginNamesGateAndBranch;
   end;
 
 implementation
@@ -23,6 +26,8 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
+  Atlas.Plugin.Build.PipelineSettings,
+  Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
 
 { TAtlasBuildPipelineTextsTests }
@@ -72,6 +77,27 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasBuildPipelineTextsTests.OriginNamesGateAndBranch;
+var
+  mSaved: TAtlasLanguage;
+  mRules: TAtlasGateBranchRules;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    mRules := TAtlasGateBranches.Parse('main=block');
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual(' (build.gate = block für Branch main)',
+      TAtlasBuildPipelineTexts.Origin(TAtlasGateBranches.Resolve(mRules, 'main', TAtlasBuildGate.Warn)));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual(' (build.gate = block for branch main)',
+      TAtlasBuildPipelineTexts.Origin(TAtlasGateBranches.Resolve(mRules, 'main', TAtlasBuildGate.Warn)));
+    Assert.AreEqual('', TAtlasBuildPipelineTexts.Origin(TAtlasGateBranches.Resolve(mRules, 'dev', TAtlasBuildGate.Warn)),
+      'ohne Zuordnung kein Zusatz');
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 initialization

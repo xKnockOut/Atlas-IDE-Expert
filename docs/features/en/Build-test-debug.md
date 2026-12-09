@@ -63,8 +63,15 @@ Settings: `refactoring.missingUnit`
 
 - The units changed since the last successful compile are checked for syntax errors and rule errors before each build
 - Report or cancel the build
+- **Strictness per branch:** `build.gateByBranch` maps branch patterns to a level, for example `main=block; release/*=block; claude/*=off`.
+  - the first matching line applies; without a match, without version control or with a detached HEAD `build.gate` applies
+  - Git: name of the branch; SVN: folder below `branches/` or `trunk`
+  - check and release guard use the same level; the message names branch and level ("build.gate = block for branch main")
+  - in a team as the object `build.gateByBranch` in the `atlas.json` of the project; it replaces the personal mapping
+  - the Atlas status field shows "Gate: block (main)" while a mapping applies; a click opens the setting
+  - the compile never waits for git or svn: the branch comes from the project summary, which is kept fresh in the background
 
-Settings: `build.gate`
+Settings: `build.gate`, `build.gateByBranch`
 
 ### Release build guard
 

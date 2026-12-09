@@ -113,6 +113,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.BuildPipeline.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.GateLevel.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.Checks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.Builds.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.BuildPipeline.Shell.Composition.pas"/>
