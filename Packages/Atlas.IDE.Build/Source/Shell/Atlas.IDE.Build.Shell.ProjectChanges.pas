@@ -74,7 +74,8 @@ begin
   end;
   for mProject in TAtlasIdeFiles.GroupProjectFiles do
   begin
-    if not GOpened.ContainsKey(LowerCase(mProject)) and TAtlasIdeFiles.SourceText(mProject, mText) and (mText <> '') then
+    if not GOpened.ContainsKey(LowerCase(mProject)) and TAtlasIdeFiles.SourceText(mProject, mText) and
+      (mText <> '') then
     begin
       GOpened.Add(LowerCase(mProject), mText);
     end;
@@ -158,9 +159,10 @@ begin
   mFailed := 0;
   for mSite in AChange.Sites do
   begin
-    if TAtlasIdeOptionLevels.OwnValue(AProject, mSite.IsBase, mSite.Config, mSite.Platform, AChange.Option, mCurrent) and
-      TAtlasProjectChangeUndo.NewValue(AChange, mCurrent, mNew) and
-      TAtlasIdeOptionLevels.SetOwnValue(AProject, mSite.IsBase, mSite.Config, mSite.Platform, AChange.Option, mNew) then
+    if TAtlasIdeOptionLevels.OwnValue(AProject, mSite.IsBase, mSite.Config, mSite.Platform, AChange.Option,
+      mCurrent) and TAtlasProjectChangeUndo.NewValue(AChange, mCurrent, mNew) and
+      TAtlasIdeOptionLevels.SetOwnValue(AProject, mSite.IsBase, mSite.Config, mSite.Platform, AChange.Option,
+      mNew) then
     begin
       Inc(mDone);
     end
