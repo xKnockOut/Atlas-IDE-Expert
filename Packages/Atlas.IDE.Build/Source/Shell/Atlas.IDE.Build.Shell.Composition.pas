@@ -338,6 +338,7 @@ begin
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellTabMarkers.Wanted;
       end, TAtlasBuildShellTabMarkers.Started, StartTabMarkers, StopTabMarkers)];
+  Result := Result + TAtlasBuildShellProjectParts.Parts(GScope);
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
