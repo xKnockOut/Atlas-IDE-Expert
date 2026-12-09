@@ -113,6 +113,9 @@ Einstellungen: `refactoring.missingUnit`
   - Optimierung (Soll an), „Debug-DCUs verwenden“ (Soll aus) und „Mit Laufzeit-Packages linken“ (Soll wie in Debug, einstellbar auf aus oder an; Meldung z. B. „Laufzeit-Packages sind an, in Debug aus“)
   - Units nur zum Entwickeln in der `uses` der `.dpr` ohne `{$IFDEF DEBUG}` (auch `{$IFNDEF RELEASE}`): `TestInsight.*` vorgegeben, Masken mit `*` in `build.releaseDebugUnits`; `FastMM4` nur, wenn `FullDebugMode` in den bedingten Symbolen der Release-Konfiguration steht; die Meldung springt zur Zeile in der `.dpr`
   - jede Prüfung einzeln abschaltbar im Bereich „Release-Build“; mit `build.gate` = block brechen die neuen Befunde den Build ab wie die übrigen
+  - `versionMatches`: die Version der Projektoptionen gegen die Version, die das Programm führt: eine Textkonstante (`build.releaseVersionSource = App.Version.cProduct`, Textliterale auch mit `+`) oder der Tag am HEAD (`tag`; Git: Stand der letzten Abfrage der Versionsverwaltung, SVN: Pfad `tags/2.2.1`); verglichen werden die Stellen, die beide haben (`2.4.0` passt zu `2.4.0.17`). Ohne Quelle oder wenn sie sich nicht bestimmen lässt, prüft Atlas nichts und meldet das einmal je Sitzung
+  - `dpiAware`: das Programm trägt ein Manifest, das nicht PerMonitorV2 erklärt (Vorlage der IDE mit dem DPI-Modus aus den Projektoptionen oder ein eigenes Manifest); Packages und Programme ohne Manifest nicht
+  - `mapFile`: die Map-Datei ist nicht detailliert (Sollwert `publics`: nicht mindestens Publics), Absturzberichte und `resolve_address` können Adressen sonst nicht auflösen
 - **Beim Öffnen einmal bauen**, sobald die IDE ruhig ist:
   - auf Wunsch immer mit derselben Konfiguration und Zielplattform (etwa Debug/Win64), egal was im Projekt eingestellt ist
   - danach steht das Projekt wieder wie vorher

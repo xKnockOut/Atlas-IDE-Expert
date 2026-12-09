@@ -94,6 +94,33 @@ type
     procedure NoStepForDebugConfiguration;
   end;
 
+  /// <summary>#2642: Version gegen eine Quelle, DPI-Manifest und Map-Datei.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.BuildPipeline')]
+  TAtlasReleaseDeliveryTests = class
+  public
+    [Test]
+    procedure DeliveryChecksTextAndTargets;
+    [Test]
+    procedure VersionAgainstTheSource;
+    [Test]
+    procedure VersionWithoutSourceOrValueIsNotChecked;
+    [Test]
+    procedure MapFileLevels;
+    [Test]
+    procedure DpiModeOfTheDefaultManifest;
+    [Test]
+    procedure DpiOfAnOwnManifest;
+    [Test]
+    procedure DpiNotReportedWithoutManifestOrForPackages;
+    [Test]
+    procedure DpiOfManifestText;
+    [Test]
+    procedure DeliveryChecksCanBeSwitchedOff;
+    [Test]
+    procedure VersionSourceSettingText;
+  end;
+
 implementation
 
 uses
@@ -110,10 +137,12 @@ uses
 
 const
   cDefaultChecks = 'debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,outputFolder';
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed';
   /// <summary>Text von build.releaseChecks vor #2301: ohne die vier neuen Prüfungen.</summary>
   cOldChecks = 'debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
     'memoryLeaks,versionInfo,outputFolder';
+  /// <summary>Vorlage der IDE für das Manifest; der DPI-Modus steht dann in AppDPIAwarenessMode.</summary>
+  cDefaultManifest = '$(BDS)\bin\default_app.manifest';
   cCleanSource = 'program Kasse;'#13#10#13#10'uses'#13#10'  Vcl.Forms;'#13#10#13#10'begin'#13#10 +
     '  Application.Initialize;'#13#10'  Application.Run;'#13#10'end.'#13#10;
 
@@ -137,6 +166,9 @@ begin
   Result.IncludeVersionInfo := 'true';
   Result.VersionKeys := 'CompanyName=Firma;FileVersion=1.2.0.0;ProductVersion=1.2';
   Result.OutputFolder := '.\$(Platform)\$(Config)';
+  Result.MapFile := '3';
+  Result.DpiMode := 'PerMonitorV2';
+  Result.ManifestFile := cDefaultManifest;
   Result.HasDebugConfiguration := True;
   Result.DebugOutputFolder := '.\$(Platform)\$(Config)';
   Result.SourceFile := 'C:\P\Kasse.dpr';
@@ -184,7 +216,7 @@ begin
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.MemoryLeaks].Enabled);
   Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.VersionInfo].Enabled, 'fehlende Namen mit Vorgabe');
   Assert.AreEqual('debugDefine,debugInfo=on,stackFrames=off,-assertions=off,rangeChecks=on,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=asDebug,-memoryLeaks,debugUnits,versionInfo,outputFolder',
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,-memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed',
     mChecks.ToText);
   // Sollwert bleibt auch bei einer abgeschalteten Prüfung erhalten.
   Assert.AreEqual(mChecks.ToText, TAtlasReleaseChecks.Normalized(mChecks.ToText));
@@ -212,7 +244,7 @@ begin
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].Expected);
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DebugUnits].Enabled);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    '-optimization=off,debugDcus=on,runtimePackages=off,memoryLeaks,-debugUnits,versionInfo,outputFolder',
+    '-optimization=off,debugDcus=on,runtimePackages=off,memoryLeaks,-debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed',
     mChecks.ToText);
   Assert.AreEqual(mChecks.ToText, TAtlasReleaseChecks.Normalized(mChecks.ToText));
   Assert.IsTrue(TAtlasReleaseChecks.Parse('runtimePackages=on').Items[TAtlasReleaseCheck.RuntimePackages].Expected);
@@ -221,7 +253,7 @@ begin
   Assert.IsFalse(TAtlasReleaseChecks.Parse('runtimePackages=on').Items[TAtlasReleaseCheck.RuntimePackages]
     .FollowsDebug);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=on,memoryLeaks,debugUnits,versionInfo,outputFolder',
+    'optimization=on,debugDcus=off,runtimePackages=on,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed',
     TAtlasReleaseChecks.Normalized('runtimePackages=on'));
 end;
 
@@ -1075,7 +1107,219 @@ begin
   end;
 end;
 
+{ TAtlasReleaseDeliveryTests }
+
+procedure TAtlasReleaseDeliveryTests.DeliveryChecksTextAndTargets;
+var
+  mChecks: TAtlasReleaseChecks;
+begin
+  Assert.IsTrue(TAtlasReleaseChecks.Defaults.Items[TAtlasReleaseCheck.MapFile].Expected, 'Vorgabe detailliert');
+  mChecks := TAtlasReleaseChecks.Parse('mapFile=publics,-dpiAware,versionMatches');
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.MapFile].Expected);
+  Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.MapFile].Enabled);
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DpiAware].Enabled);
+  Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.VersionMatches].Enabled);
+  Assert.IsTrue(mChecks.ToText.EndsWith('versionInfo,versionMatches,outputFolder,-dpiAware,mapFile=publics'),
+    mChecks.ToText);
+  Assert.IsTrue(TAtlasReleaseChecks.Parse('mapFile=DETAILED').Items[TAtlasReleaseCheck.MapFile].Expected);
+  Assert.IsTrue(TAtlasReleaseChecks.Parse('mapFile=on').Items[TAtlasReleaseCheck.MapFile].Expected);
+  Assert.IsTrue(TAtlasReleaseChecks.Parse('mapFile').Items[TAtlasReleaseCheck.MapFile].Expected);
+  Assert.AreEqual(mChecks.ToText, TAtlasReleaseChecks.Normalized(mChecks.ToText));
+  // Ein Sollwert ohne Sollwert-Prüfung bleibt ohne Wirkung.
+  Assert.AreEqual(cDefaultChecks, TAtlasReleaseChecks.Normalized('dpiAware=off,versionMatches=off'));
+end;
+
+procedure TAtlasReleaseDeliveryTests.VersionAgainstTheSource;
+var
+  mOptions: TAtlasReleaseOptions;
+  mFindings: TAtlasReleaseFindings;
+begin
+  mOptions := GoodOptions;
+  mOptions.ExpectedVersion := '1.2.1';
+  mOptions.ExpectedVersionOrigin := 'TAtlasVersion.cVersion';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions);
+  Assert.AreEqual('VerInfo_Keys', Issues(mFindings));
+  Assert.AreEqual<TAtlasReleaseIssue>(TAtlasReleaseIssue.VersionMismatch, mFindings[0].Issue);
+  Assert.AreEqual('release-version-matches', mFindings[0].Rule);
+  Assert.AreEqual('1.2.0.0', mFindings[0].Value);
+  Assert.AreEqual('1.2.1', mFindings[0].Detail);
+  Assert.AreEqual('TAtlasVersion.cVersion', mFindings[0].Origin);
+  // Dieselbe Version mit einer Stelle mehr im Projekt stimmt.
+  mOptions.ExpectedVersion := '1.2.0';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)));
+  mOptions.ExpectedVersion := '1.2';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)));
+end;
+
+procedure TAtlasReleaseDeliveryTests.VersionWithoutSourceOrValueIsNotChecked;
+var
+  mOptions: TAtlasReleaseOptions;
+begin
+  // Ohne Quelle (nichts aufgelöst) keine Meldung.
+  mOptions := GoodOptions;
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)));
+  // Ohne Versionsinformationen im Projekt meldet versionInfo, nicht versionMatches.
+  mOptions.IncludeVersionInfo := 'false';
+  mOptions.ExpectedVersion := '9.9.9';
+  Assert.AreEqual('VerInfo_IncludeVerInfo', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks),
+    mOptions)));
+end;
+
+procedure TAtlasReleaseDeliveryTests.MapFileLevels;
+var
+  mOptions: TAtlasReleaseOptions;
+  mFindings: TAtlasReleaseFindings;
+begin
+  mOptions := GoodOptions;
+  mOptions.MapFile := '';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions);
+  Assert.AreEqual('DCC_MapFile', Issues(mFindings));
+  Assert.AreEqual<TAtlasReleaseIssue>(TAtlasReleaseIssue.MapFile, mFindings[0].Issue);
+  Assert.AreEqual('release-map-file', mFindings[0].Rule);
+  Assert.AreEqual('0', mFindings[0].Value);
+  Assert.IsTrue(mFindings[0].Expected, 'detailliert verlangt');
+  Assert.AreEqual('3', mFindings[0].Detail);
+  mOptions.MapFile := '1';
+  Assert.AreEqual('DCC_MapFile', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)));
+  // Publics genügt nur, wenn so eingestellt.
+  mOptions.MapFile := '2';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions);
+  Assert.AreEqual('DCC_MapFile', Issues(mFindings));
+  Assert.AreEqual('2', mFindings[0].Value);
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block',
+    StringReplace(cDefaultChecks, 'mapFile=detailed', 'mapFile=publics', [])), mOptions)));
+  mOptions.MapFile := '0';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('block', StringReplace(cDefaultChecks, 'mapFile=detailed',
+    'mapFile=publics', [])), mOptions);
+  Assert.IsFalse(mFindings[0].Expected, 'publics verlangt');
+  Assert.AreEqual('2', mFindings[0].Detail);
+  mOptions.MapFile := 'xyz';
+  Assert.AreEqual('DCC_MapFile', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)),
+    'Unbekannter Wert gilt als aus');
+end;
+
+procedure TAtlasReleaseDeliveryTests.DpiModeOfTheDefaultManifest;
+var
+  mOptions: TAtlasReleaseOptions;
+  mFindings: TAtlasReleaseFindings;
+begin
+  mOptions := GoodOptions;
+  mOptions.DpiMode := 'System';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions);
+  Assert.AreEqual('AppDPIAwarenessMode', Issues(mFindings));
+  Assert.AreEqual<TAtlasReleaseIssue>(TAtlasReleaseIssue.DpiUnaware, mFindings[0].Issue);
+  Assert.AreEqual('release-dpi-aware', mFindings[0].Rule);
+  Assert.AreEqual('System', mFindings[0].Value);
+  // Nicht gesetzt: die IDE meldet das Programm als nicht DPI-bewusst.
+  mOptions.DpiMode := '';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions);
+  Assert.AreEqual('AppDPIAwarenessMode', Issues(mFindings));
+  Assert.AreEqual('none', mFindings[0].Value);
+  mOptions.DpiMode := 'permonitorv2';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)));
+  mOptions.DpiMode := 'PerMonitor';
+  Assert.AreEqual('AppDPIAwarenessMode', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks),
+    mOptions)));
+end;
+
+procedure TAtlasReleaseDeliveryTests.DpiOfAnOwnManifest;
+var
+  mOptions: TAtlasReleaseOptions;
+  mFindings: TAtlasReleaseFindings;
+begin
+  mOptions := GoodOptions;
+  mOptions.ManifestFile := 'Kasse.manifest';
+  // Der Modus der Option gilt bei einem eigenen Manifest nicht, sein Text schon.
+  mOptions.DpiMode := 'System';
+  mOptions.ManifestText := '<assembly><application xmlns="urn:schemas-microsoft-com:asm.v3"><windowsSettings>' +
+    '<dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2, PerMonitor' +
+    '</dpiAwareness></windowsSettings></application></assembly>';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)));
+  mOptions.ManifestText := '<assembly><windowsSettings><dpiAware>true</dpiAware></windowsSettings></assembly>';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions);
+  Assert.AreEqual('AppDPIAwarenessMode', Issues(mFindings));
+  Assert.AreEqual('true', mFindings[0].Value);
+  Assert.AreEqual('Kasse.manifest', mFindings[0].Detail);
+  mOptions.ManifestText := '<assembly><windowsSettings></windowsSettings></assembly>';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions);
+  Assert.AreEqual('none', mFindings[0].Value);
+  // Nicht lesbar: keine Meldung.
+  mOptions.ManifestText := '';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)));
+end;
+
+procedure TAtlasReleaseDeliveryTests.DpiNotReportedWithoutManifestOrForPackages;
+var
+  mOptions: TAtlasReleaseOptions;
+  mManifest: string;
+begin
+  mOptions := GoodOptions;
+  mOptions.DpiMode := 'None';
+  for mManifest in ['', 'None', '(None)', ' none '] do
+  begin
+    mOptions.ManifestFile := mManifest;
+    Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)), mManifest);
+  end;
+  mOptions.ManifestFile := cDefaultManifest;
+  Assert.AreEqual('AppDPIAwarenessMode', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks),
+    mOptions)));
+  mOptions.IsPackage := True;
+  mOptions.Source := '';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)),
+    'Packages haben kein Manifest');
+end;
+
+procedure TAtlasReleaseDeliveryTests.DpiOfManifestText;
+begin
+  Assert.AreEqual('PerMonitorV2', TAtlasReleaseGuard.DpiOfManifest(
+    '<dpiAwareness xmlns="x">PerMonitorV2</dpiAwareness>'));
+  Assert.AreEqual('PerMonitorV2', TAtlasReleaseGuard.DpiOfManifest(
+    '<ms:DPIAWARENESS>  PerMonitorV2 , PerMonitor </ms:DPIAWARENESS>'));
+  Assert.AreEqual('system', TAtlasReleaseGuard.DpiOfManifest('<dpiAwareness>system</dpiAwareness>'));
+  Assert.AreEqual('true/pm', TAtlasReleaseGuard.DpiOfManifest('<dpiAware>true/pm</dpiAware>'));
+  // dpiAwareness geht vor dpiAware.
+  Assert.AreEqual('PerMonitorV2', TAtlasReleaseGuard.DpiOfManifest(
+    '<dpiAware>true</dpiAware><dpiAwareness>PerMonitorV2</dpiAwareness>'));
+  Assert.AreEqual('', TAtlasReleaseGuard.DpiOfManifest('<assembly/>'));
+  Assert.AreEqual('', TAtlasReleaseGuard.DpiOfManifest(''));
+end;
+
+procedure TAtlasReleaseDeliveryTests.DeliveryChecksCanBeSwitchedOff;
+var
+  mOptions: TAtlasReleaseOptions;
+  mChecks: string;
+begin
+  mOptions := GoodOptions;
+  mOptions.MapFile := '0';
+  mOptions.DpiMode := 'None';
+  mOptions.ExpectedVersion := '7.7.7';
+  Assert.AreEqual('VerInfo_Keys,AppDPIAwarenessMode,DCC_MapFile',
+    Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)));
+  mChecks := StringReplace(cDefaultChecks, 'versionMatches', '-versionMatches', []);
+  mChecks := StringReplace(mChecks, 'dpiAware', '-dpiAware', []);
+  mChecks := StringReplace(mChecks, 'mapFile', '-mapFile', []);
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', mChecks), mOptions)));
+end;
+
+procedure TAtlasReleaseDeliveryTests.VersionSourceSettingText;
+begin
+  Assert.AreEqual('', TAtlasBuildPipelineSettings.NormalizedVersionSource(''));
+  Assert.AreEqual('tag', TAtlasBuildPipelineSettings.NormalizedVersionSource(' TAG '));
+  Assert.AreEqual('Atlas.Version.TAtlasVersion.cVersion',
+    TAtlasBuildPipelineSettings.NormalizedVersionSource(' Atlas.Version.TAtlasVersion.cVersion '));
+  Assert.AreEqual('Version.cVersion', TAtlasBuildPipelineSettings.NormalizedVersionSource('Version.cVersion'));
+  // Ohne Unit, mit Leerstellen, leeren oder ungültigen Teilen: keine Quelle.
+  Assert.AreEqual('', TAtlasBuildPipelineSettings.NormalizedVersionSource('cVersion'));
+  Assert.AreEqual('', TAtlasBuildPipelineSettings.NormalizedVersionSource('Unit..Name'));
+  Assert.AreEqual('', TAtlasBuildPipelineSettings.NormalizedVersionSource('Unit.Name x'));
+  Assert.AreEqual('', TAtlasBuildPipelineSettings.NormalizedVersionSource('Unit.1Name'));
+  Assert.AreEqual('', TAtlasBuildPipelineSettings.NormalizedVersionSource('Unit.Name.'));
+  Assert.IsTrue(TAtlasBuildPipelineSettings.VersionSourceIsTag(' Tag'));
+  Assert.IsFalse(TAtlasBuildPipelineSettings.VersionSourceIsTag('Unit.Tag'));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasReleaseGuardTests);
+  TDUnitX.RegisterTestFixture(TAtlasReleaseDeliveryTests);
 
 end.

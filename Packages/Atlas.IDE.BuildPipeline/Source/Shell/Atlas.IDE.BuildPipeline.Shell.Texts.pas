@@ -19,7 +19,8 @@ type
     SettingsReleaseExpectAsDebug, SettingsReleaseDebugUnits, SettingsBuildGateTimeout,
     SettingsBuildSummary, SettingsBuildWarningsAsErrors, SettingsBuildGateByBranch, SettingsBuildSummaryCompare,
     SettingsBuildSummarySizePercent, SettingsBuildSummaryDurationPercent, SettingsBuildGateOverride, GateStatus,
-    GateStatusHint);
+    GateStatusHint, SettingsReleaseCheckVersionMatches, SettingsReleaseCheckDpiAware, SettingsReleaseCheckMapFile,
+    SettingsReleaseExpectMapPublics, SettingsReleaseExpectMapDetailed, SettingsReleaseVersionSource);
 
   TAtlasBuildPipelineShellTexts = class
   public
@@ -72,7 +73,13 @@ const
      'Dauer hervorheben ab einer Zunahme von … Prozent (build.summary.durationPercent)',
      'Blockierten Build einmal mit Grund übersteuern anbieten: Dialog nach dem Abbruch (build.gateOverride)',
      'Gate: %s (%s)',
-     'Prüfung vor dem Compile: build.gate = %s für Branch %s (build.gateByBranch). Klick öffnet die Einstellung.'),
+     'Prüfung vor dem Compile: build.gate = %s für Branch %s (build.gateByBranch). Klick öffnet die Einstellung.',
+     'Version der Projektoptionen gleich der Version der Quelle (Konstante oder Tag, build.releaseVersionSource)',
+     'Manifest erklärt die Anwendung nicht als DPI-bewusst (PerMonitorV2)',
+     'Map-Datei fehlt oder ist zu grob (Absturzberichte ohne Namen)',
+     'prüfen: Publics genügen',
+     'prüfen: detailliert',
+     'Quelle der Programmversion: Konstante Unit.Typ.Name oder tag, leer = nicht prüfen (build.releaseVersionSource)'),
     ('Check release build',
      'Count a build as successful only without warnings and hints (build.zeroHints)',
      'Release build guard: check the project options before make and build in a release configuration (build.releaseGuard)',
@@ -109,7 +116,13 @@ const
      'Highlight the duration from an increase of … percent (build.summary.durationPercent)',
      'Offer to override a blocked build once, with a reason: dialog after the cancel (build.gateOverride)',
      'Gate: %s (%s)',
-     'Check before compiling: build.gate = %s for branch %s (build.gateByBranch). Click opens the setting.'));
+     'Check before compiling: build.gate = %s for branch %s (build.gateByBranch). Click opens the setting.',
+     'Version of the project options equal to the version of the source (constant or tag, build.releaseVersionSource)',
+     'Manifest does not declare the application as DPI aware (PerMonitorV2)',
+     'Map file missing or too coarse (crash reports without names)',
+     'check: publics are enough',
+     'check: detailed',
+     'Source of the program version: constant Unit.Type.Name or tag, empty = do not check (build.releaseVersionSource)'));
 
 { TAtlasBuildPipelineShellTexts }
 

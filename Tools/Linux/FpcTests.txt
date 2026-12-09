@@ -375,6 +375,7 @@ Editing.BoundaryTests.Protocol.Tests
 Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
 Lsp.ValueSearch.Tests
+Lsp.ConstantValue.Tests
 Lsp.MeaningSearch.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
@@ -1268,6 +1269,8 @@ Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
+Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests
 Atlas.Plugin.Projects.Version.Tests
 Atlas.Plugin.Settings.DataBreakClasses.Tests
 Atlas.IDE.Designer.Forms.Hosting.KeptComponents.Tests

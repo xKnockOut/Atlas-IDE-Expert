@@ -392,6 +392,9 @@ type
     /// <summary>Masken der Units nur zum Entwickeln, die in der uses der .dpr in {$IFDEF DEBUG} stehen sollen
     /// (build.releaseDebugUnits, #2301), durch Komma getrennt.</summary>
     ReleaseDebugUnits: string;
+    /// <summary>Woher der Release-Wächter die Version nimmt, die das Programm führt (build.releaseVersionSource,
+    /// #2642): "tag" oder Unit.Typ.Konstante; '' = keine Prüfung.</summary>
+    ReleaseVersionSource: string;
     /// <summary>Modul-Schalter tests.enabled (#1454): DUnitX-Tests; aus = die wirksamen Werte aller Einstellungen des
     /// Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -542,6 +545,7 @@ begin
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
   ReleaseDebugUnits := TAtlasBuildPipelineSettings.NormalizedDebugUnits(ReleaseDebugUnits);
+  ReleaseVersionSource := TAtlasBuildPipelineSettings.NormalizedVersionSource(ReleaseVersionSource);
   AssistantsLinkMentionKey := EnsureRange(AssistantsLinkMentionKey, 0, $FFFF);
   TestsAffectedDepth := EnsureRange(TestsAffectedDepth, cMinTestsAffectedDepth, cMaxTestsAffectedDepth);
   TestsCoveredByDepth := EnsureRange(TestsCoveredByDepth, cMinTestsCoveredByDepth, cMaxTestsCoveredByDepth);
@@ -668,6 +672,7 @@ begin
   ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
   ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
   ReleaseDebugUnits := TAtlasBuildPipelineSettings.cDefaultDebugUnits;
+  ReleaseVersionSource := '';
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeRelease(const AIo: TAtlasSettingsExchange);
@@ -675,6 +680,7 @@ begin
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Text('ReleaseDebugUnits', ReleaseDebugUnits);
+  AIo.Text('ReleaseVersionSource', ReleaseVersionSource);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
