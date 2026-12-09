@@ -4596,6 +4596,62 @@
       "x-control": "Textfeld Muster=Stufe",
       "x-issue": "#2634"
     },
+    "sbom": {
+      "type": "object",
+      "description": "Stückliste (SBOM) des Projekts (#3613, #3614). components: Angaben zu Bibliotheken, die der Erkennung vorgehen. Global in settings.json für alle Projekte, in der atlas.json des Projekts für dieses; beide Listen gelten, die des Projekts steht vorn (der erste passende Eintrag je Bibliothek gewinnt).",
+      "x-description-en": "Software bill of materials (SBOM) of the project (#3613, #3614). components: details about libraries that take precedence over the detection. Globally in settings.json for all projects, in the atlas.json of the project for that project; both lists apply, the one of the project comes first (the first matching entry per library wins).",
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "match": {
+                "type": "string",
+                "description": "Ordner der Bibliothek als Maske (* ohne Trenner, ** über Ordner, ? ein Zeichen; \"/\" wie \"\\\"; ohne Groß-/Kleinschreibung), z. B. \"C:\\Komponenten\\SynEdit\\**\". Makros wie $(BDSCatalogRepository) und $(BDS) sind erlaubt. Pflicht.",
+                "x-description-en": "Folder of the library as a mask (* without separator, ** across folders, ? one character; \"/\" as \"\\\"; case-insensitive), for example \"C:\\Components\\SynEdit\\**\". Macros such as $(BDSCatalogRepository) and $(BDS) are allowed. Required."
+              },
+              "name": {
+                "type": "string",
+                "description": "Name der Komponente; leer = der erkannte Name.",
+                "x-description-en": "Name of the component; empty = the detected name."
+              },
+              "version": {
+                "type": "string",
+                "description": "Version, z. B. \"2.1.6\"; leer = die erkannte (Git-Tag am ausgecheckten Stand, sonst Commit).",
+                "x-description-en": "Version, for example \"2.1.6\"; empty = the detected one (git tag at the checked-out state, otherwise commit)."
+              },
+              "license": {
+                "type": "string",
+                "description": "Lizenz als SPDX-Ausdruck, z. B. \"MPL-1.1 OR LGPL-2.1-or-later\"; ein ungültiger Ausdruck ist ein Fehler. Leer = die erkannte Lizenz (Lizenzdatei im Ordner der Bibliothek).",
+                "x-description-en": "License as an SPDX expression, for example \"MPL-1.1 OR LGPL-2.1-or-later\"; an invalid expression is an error. Empty = the detected license (license file in the folder of the library)."
+              },
+              "supplier": {
+                "type": "string",
+                "description": "Lieferant der Komponente (Projekt oder Firma).",
+                "x-description-en": "Supplier of the component (project or company)."
+              },
+              "purl": {
+                "type": "string",
+                "description": "Package-URL der Komponente, z. B. \"pkg:github/pyscripter/synedit@2.1.6\".",
+                "x-description-en": "Package URL of the component, for example \"pkg:github/pyscripter/synedit@2.1.6\"."
+              }
+            },
+            "required": ["match"]
+          },
+          "default": [],
+          "description": "Angaben zu Bibliotheken (#3614): je Eintrag der Ordner der Bibliothek (match) und das, was die Erkennung nicht oder falsch findet. Die Regel sbom-component-incomplete weist auf Bibliotheken hin, zu denen Version oder Lizenz fehlen; ihre Code-Aktion legt den Eintrag an.",
+          "x-description-en": "Details about libraries (#3614): per entry the folder of the library (match) and what the detection does not find or gets wrong. The rule sbom-component-incomplete points at libraries whose version or license is missing; its code action creates the entry."
+        }
+      },
+      "x-scope": "both",
+      "x-area": "build",
+      "x-page": "Projekt",
+      "x-control": "JSON in atlas.json bzw. settings.json (Liste der Bibliotheken)",
+      "x-issue": "#3614"
+    },
     "issues": {
       "type": "object",
       "description": "Issue-Tracker im Plugin (Tools › Optionen › Atlas › Issue-Tracker, Bereich „Meine Issues“). Persönlich, daher nur in settings.json; der Abschnitt tracker der Projektdatei .atlas gilt daneben für das Team.",

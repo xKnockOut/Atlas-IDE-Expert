@@ -11,8 +11,9 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Farbe des Punkts: grün, rot, gelb (Teilstand), grau (nicht gelaufen bzw. veraltet).</summary>
-  TAtlasTestNodeState = (NotRun, Passed, Failed, Partial, Stale);
+  /// <summary>Farbe des Punkts: grün, rot, gelb (Teilstand), grau (nicht gelaufen bzw. veraltet), violett (hängt: Zeit
+  /// überschritten, Testanwendung beendet, #2397).</summary>
+  TAtlasTestNodeState = (NotRun, Passed, Failed, Partial, Stale, Hung);
 
   /// <summary>Filter des Fensters.</summary>
   TAtlasTestFilter = (Failed, NotRun, Stale, Slow, Flaky);
@@ -55,7 +56,8 @@ type
     OnOpenLine: TProc<string, Integer>;
   end;
 
-  /// <summary>Ereignisse des Kontextmenüs; nil = keins bzw. „nein“.</summary>
+  /// <summary>Ereignisse des Kontextmenüs des Baums: Serien (#1782) und der hängende Test (#2397); nil = keins bzw.
+  /// „nein“.</summary>
   TAtlasTestsSeriesHandlers = record
     OnRepeat: TProc;
     OnShuffle: TProc;
@@ -72,6 +74,13 @@ type
     CanBenchmark: TFunc<Boolean>;
     /// <summary>Gibt es eine Reihenfolge zum Wiederholen?</summary>
     CanShuffleAgain: TFunc<Boolean>;
+    /// <summary>Alle Tests außer dem hängenden ausführen (#2397).</summary>
+    OnRunRest: TProc;
+    /// <summary>Den hängenden Test mit dem Debugger erneut ausführen und nach der Zeitgrenze anhalten (#2397).
+    /// </summary>
+    OnDebugHung: TProc;
+    /// <summary>Hängt ein Test des gewählten Testprojekts (die beiden Einträge gelten)?</summary>
+    HasHung: TFunc<Boolean>;
   end;
 
   /// <summary>Ein Reiter einer Liste.</summary>

@@ -31,6 +31,7 @@ uses
   Rules.Builtin.Packages,
   Rules.Builtin.ProjectFiles,
   Rules.Builtin.ProjectUnits,
+  Rules.Builtin.SbomComponents,
   Rules.Builtin.ProjectSourceLayout,
   Rules.Builtin.ProjectFormComment,
   Rules.Builtin.ProjectStartup,
@@ -72,6 +73,7 @@ begin
   RegisterPackageRules(ARegistry);
   RegisterProjectFileRules(ARegistry);
   RegisterProjectUnitRules(ARegistry);
+  RegisterSbomComponentRules(ARegistry);
   RegisterProjectSourceLayoutRules(ARegistry);
   RegisterProjectFormCommentRules(ARegistry);
   RegisterProjectStartupRules(ARegistry);

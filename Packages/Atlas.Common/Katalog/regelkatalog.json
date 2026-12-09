@@ -1926,6 +1926,17 @@
       "safeFix": false
     },
     {
+      "id": "sbom-component-incomplete",
+      "name": "Library without version or license in the SBOM",
+      "category": "code-smell",
+      "severity": "hint",
+      "group": "packages",
+      "description": "A library that the program includes, outside the project folders and the Delphi installation, has no version or no license in the software bill of materials (--sbom, get_sbom): neither detected (version from the git tag or commit, license from LICENSE or COPYING by text comparison) nor entered under sbom.components in atlas.json. Without both the SBOM names the library without version or license, which a bill of materials for the EU Cyber Resilience Act and BSI TR-03183-2 must not leave open. Reported at the .dpr entry through which the program first reaches a unit of the library; the message names the library, its folder, the units used and the license found. Quick fix: Add to atlas.json creates an entry under sbom.components with the detected values; what is missing stays empty to fill in. Runs project-wide (--check, background check) once the project group is indexed, not while typing. Units of the project, the project group and the Delphi installation do not count.",
+      "bad": "// Kasse.dpr: ZeosLib (C:\\\\Komponenten\\\\zeoslib) has no version, license found: LGPL-2.1 (COPYING)\nuses\n  ZDbcIntfs,\n  Haupt in 'Haupt.pas' {frmHaupt};",
+      "good": "// atlas.json\n{\n  \"sbom\": {\n    \"components\": [\n      {\n        \"match\": \"C:\\\\\\\\Komponenten\\\\\\\\zeoslib\",\n        \"name\": \"ZeosLib\",\n        \"version\": \"7.3.5\",\n        \"license\": \"LGPL-2.1-only\"\n      }\n    ]\n  }\n}",
+      "safeFix": false
+    },
+    {
       "id": "project-source-layout",
       "name": "Project source not laid out as the IDE expects",
       "category": "code-smell",
@@ -5849,6 +5860,17 @@
           "description": "Names of the methods whose result is -1 when nothing is found. The names of the default need a list (TStrings, TList, TList<T>) as receiver; other names, e.g. an own FindIndex, apply to every object. Replaces the default list; an empty list switches the rule off."
         }
       ],
+      "safeFix": false
+    },
+    {
+      "id": "sorted-list-modify",
+      "name": "Insert, Move, Exchange or assignment on a sorted TStringList",
+      "category": "bug",
+      "severity": "error",
+      "group": "find-bugs",
+      "description": "A TStringList with Sorted := True rejects Insert, InsertObject, Move, Exchange and assigning Strings[I] (or the default property [I]) with EStringListError \"Operation not allowed on sorted list\"; with Duplicates = dupError every Add of a value that is already in the list fails as well (\"List does not allow duplicates\"). Reported only while the sorting is surely known: the rule starts behind X.Sorted := True or X := TStringList.Create(Duplicates, True, ...) in the same routine (local variable) or method (field) and follows the straight stretch of code: begin-end blocks, the branches of an if (a branch that changes the state ends the tracking) and the body of try ... finally. Sorted := False and every use of the list that is not known end it: hand-over as an argument, assignment to another variable, Assign, LoadFrom..., Sort, a loop, case or with that names it, and for fields and global variables every statement that does not name the list or calls an own method. Add, AddObject, Find, IndexOf, Delete, Clear, Count, Objects[I] and reading Strings[I] do not disturb the sorting. Duplicates: the second Add of the same string literal while Duplicates = dupError applies (from the constructor, or Duplicates := dupError before or behind Sorted := True); Delete and Clear forget the added values. Also THashedStringList; silent for unknown types and own descendants (which can override Insert). Fields across methods (Sorted set in the constructor) are not followed. High confidence. Quick fix (not safe): Insert(I, S) becomes Add(S), InsertObject(I, S, O) becomes AddObject(S, O); Move and Exchange have none.",
+      "bad": "mUnits := TStringList.Create;\nmUnits.Sorted := True;\nmUnits.Add('System.Classes');\nmUnits.Insert(0, 'System.SysUtils');  // EStringListError",
+      "good": "mUnits := TStringList.Create;\nmUnits.Sorted := True;\nmUnits.Add('System.Classes');\nmUnits.Add('System.SysUtils');",
       "safeFix": false
     },
     {

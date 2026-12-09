@@ -11,6 +11,9 @@
 //   sonst der XML-Bericht (ein fehlgeschlagener Test erkennt den Mutanten,
 //   alle grün heißt überlebt); ohne Bericht zählt ein Exitcode ungleich 0 als
 //   erkannt (Absturz), sonst ist der Lauf nicht bewertbar.
+// - Ergebnisse gelten, solange die Routine unverändert ist; die ohne Abdeckung
+//   (#2399) nicht: Ein neuer Test kann sie erreichen, ohne dass die Routine
+//   sich ändert, darum prüft „geänderte Methoden“ sie wieder.
 
 interface
 
@@ -55,6 +58,8 @@ type
     /// ohne Tests ist nicht bewertbar (Invalid).</summary>
     class function StatusOf(ATimedOut: Boolean; AExitCode: Integer; const AXml: string; out ABy: string):
       TAtlasMutationStatus; static;
+    /// <summary>Zahl der Tests im Bericht AXml (#2399); -1 ohne gültigen Bericht.</summary>
+    class function TestsIn(const AXml: string): Integer; static;
   end;
 
   /// <summary>Ablauf eines Mutationslaufs: Lauf ohne Mutation, Ausgang je Mutant, Zahlen und Ergebnisse je Routine.
@@ -163,14 +168,15 @@ begin
   end;
 end;
 
-/// <summary>Hat die Routine ARoutine ein Ergebnis mit der Prüfsumme von jetzt?</summary>
+/// <summary>Hat die Routine ARoutine ein Ergebnis mit der Prüfsumme von jetzt, in dem kein Mutant ohne Abdeckung
+/// ist?</summary>
 function HasValidResult(AResults: TAtlasMutationResults; const AFileName: string; const ALines: TArray<string>;
   const ARoutine: TAtlasMutantRoutine): Boolean;
 var
   mResult: TAtlasMutationRoutineResult;
 begin
   Result := (AResults <> nil) and AResults.Lookup(AFileName, ARoutine.Name,
-    TAtlasMutants.RoutineBody(ALines, ARoutine), mResult);
+    TAtlasMutants.RoutineBody(ALines, ARoutine), mResult) and not mResult.AnyUncovered;
 end;
 
 class function TAtlasMutationPlan.Select(const AList: TAtlasMutantList; AScope: TAtlasMutationScope;
@@ -251,6 +257,22 @@ begin
   else
   begin
     Result := TAtlasMutationStatus.Invalid;
+  end;
+end;
+
+class function TAtlasMutationPlan.TestsIn(const AXml: string): Integer;
+var
+  mRun: TTestRunResult;
+begin
+  Result := -1;
+  if Trim(AXml) = '' then
+  begin
+    Exit;
+  end;
+  mRun := TTestResults.Parse(AXml);
+  if mRun.Valid then
+  begin
+    Result := mRun.Total;
   end;
 end;
 

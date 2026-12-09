@@ -405,7 +405,7 @@ begin
   Result := TAtlasTestsStrings.Text(cRunTexts[TAtlasTestLens.KindOf(AMark.Selection)]);
   // Nur der Stand der Tests dieser Marke: Ein einzelner Test macht die Fixture nicht „bestanden“.
   // Veraltete Ergebnisse (#1770) zählen nicht als bestanden; der alte Stand bleibt mit „(veraltet)“ sichtbar.
-  mTally := FTests.TallyOf(FUnitName, AMark.Selection.Fixture, AMark.Expected,
+  mTally := FTests.Report.TallyOf(FUnitName, AMark.Selection.Fixture, AMark.Expected,
     TAtlasTestRun.StaleOf(FState.StaleKeys, FUnitName, AMark.Selection.Fixture));
   AStatus := mTally.Shown;
   AStale := mTally.IsStale;
@@ -450,7 +450,7 @@ begin
     Exit;
   end;
   Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensCases, [mCases]);
-  mFailed := ATests.TallyOf(AUnitName, ASelection.Fixture, AExpected, nil).Failed;
+  mFailed := ATests.Report.TallyOf(AUnitName, ASelection.Fixture, AExpected, nil).Failed;
   if mFailed > 0 then
   begin
     Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensCasesFailed, [Result, mFailed]);

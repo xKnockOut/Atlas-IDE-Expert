@@ -44,8 +44,26 @@ type
       ASucceeded: Boolean; ATime: TDateTime): TAtlasBuildRecord; static;
   end;
 
+  /// <summary>Wahrscheinlicher Folgefehler (#560): die Meldung, aus der er sich ergibt.</summary>
+  TAtlasFollowUp = record
+    /// <summary>False: Ursache oder unabhängige Meldung.</summary>
+    IsFollowUp: Boolean;
+    CauseFile: string;
+    /// <summary>1-basiert.</summary>
+    CauseLine: Integer;
+    CauseCode: string;
+  end;
+
+  /// <summary>Zeile, in der die Routine beginnt, die Zeile ALine von AFileName enthält; 0 = unbekannt.</summary>
+  TAtlasRoutineStart = reference to function(const AFileName: string; ALine: Integer): Integer;
+
+  /// <summary>Text der Datei AFileName, wie der Compiler ihn sah (Editorpuffer vor Platte); '' = nicht lesbar.</summary>
+  TAtlasRoutineText = reference to function(const AFileName: string): string;
+
   TAtlasReportItem = record
     Message: TAtlasCompilerMessage;
+    /// <summary>Folgefehler einer anderen Meldung des Builds (#560); nur bei Fehlern.</summary>
+    FollowUp: TAtlasFollowUp;
     /// <summary>Ziele (Plattformen), in denen die Meldung vorkommt bzw. (behoben) vorkam; alphabetisch.</summary>
     Targets: TArray<string>;
     Change: TAtlasMessageChange;
@@ -90,6 +108,8 @@ type
     AddedCount: Integer;
     /// <summary>Behobene Meldungen vor dem Filter.</summary>
     FixedCount: Integer;
+    /// <summary>Wahrscheinliche Folgefehler unter den Meldungen des jetzigen Stands vor dem Filter (#560).</summary>
+    FollowUpCount: Integer;
     /// <summary>Gibt es mindestens ein Ziel mit einem Build davor? Sonst ist nichts neu oder behoben.</summary>
     Comparable: Boolean;
     /// <summary>Zeit des jüngsten Builds im Stand bzw. des jüngsten verglichenen davor; 0 ohne.</summary>

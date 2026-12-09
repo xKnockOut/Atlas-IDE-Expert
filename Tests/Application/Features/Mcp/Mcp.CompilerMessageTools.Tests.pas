@@ -214,7 +214,7 @@ var
 begin
   mText := Explain([Message('E2003', 'Undeclared identifier: ''Enter''', 12)], cUnit, False);
   Assert.IsTrue(Contains(mText, 'Likely: TMonitor from Vcl.Forms hides the one from System (TMonitor.)'), mText);
-  Assert.IsTrue(Contains(mText, 'Fix (safe): Qualify TMonitor with the unit name System.'), mText);
+  Assert.IsTrue(Contains(mText, 'Fix (safe): Qualify TMonitor with System. (E2003)'), mText);
   Assert.IsTrue(Contains(mText, '--- a/Source/Ref.Daten.pas'), mText);
   Assert.IsTrue(Contains(mText, '-  TMonitor.Enter(FLock);'), mText);
   Assert.IsTrue(Contains(mText, '+  ' + cQualified + 'Enter(FLock);'), mText);
@@ -320,7 +320,7 @@ begin
   mText := Explain([Message('E2003', 'Undeklarierter Bezeichner: ''Enter''', 12)], cUnit, False);
   Assert.IsTrue(Contains(mText, '## E2003 – Undeklarierter Bezeichner'), mText);
   Assert.IsTrue(Contains(mText, 'Wahrscheinlich: TMonitor aus Vcl.Forms verdeckt den aus System'), mText);
-  Assert.IsTrue(Contains(mText, 'Korrektur (sicher): TMonitor mit dem Unit-Namen System qualifizieren.'), mText);
+  Assert.IsTrue(Contains(mText, 'Korrektur (sicher): TMonitor mit System. qualifizieren (E2003)'), mText);
 end;
 
 procedure TMcpCompilerMessageToolsTests.BuildReportPointsToTheTool;
