@@ -59,7 +59,7 @@ Alle Einstellungen mit Seite und Bedienelement im Einstellungs-Plugin (#227). Ei
 | Editor | `stringLiteral`: `style`, `lineBreak`, `maxLineLength` | – | atlas.json (Atlas › Projekt-Einstellungen) | nein | Auswahl, Zahlenfeld | #312 |
 | Editor | `memberOrder`: `sections`, `members`, `sortFields`, `sortPublished` | – | atlas.json (Atlas › Projekt-Einstellungen) | nein | Liste, Kontrollkästchen | #89 |
 | Projekt | `testUnits`: `pattern`, `folder`, `sourceRoot`, `project` | – | atlas.json (Atlas › Projekt-Einstellungen) | nein | Textfeld, Dateiauswahl | #274, #2800 |
-| Compiler | `tests`: `affected`, `affectedDepth`, `approvalFolder`, `benchmark` | – | settings.json (Tools › Optionen › Atlas); `approvalFolder`, `benchmark` in atlas.json | nein | Kontrollkästchen, Zahlenfeld, Textfeld | #1353, #1881, #2622 |
+| Compiler | `tests`: `affected`, `affectedDepth`, `approvalFolder`, `benchmark`, `traces` | – | settings.json (Tools › Optionen › Atlas); `approvalFolder`, `benchmark`, `traces` in atlas.json | nein | Kontrollkästchen, Zahlenfeld, Textfeld | #1353, #1881, #2622, #2625 |
 | Compiler | `testLists` | – | atlas.json (Atlas › Projekt-Einstellungen) | nein | Bearbeiten im Fenster „Atlas-Tests“ (Reiter, „+“, Kontextmenü) | #2167 |
 | Prüfregeln | `minConfidence` | `"medium"` | atlas.json (Atlas › Projekt-Einstellungen) | nein | Auswahl | #144 |
 | Prüfregeln | `fix`: `minConfidence` | – | atlas.json (Atlas › Projekt-Einstellungen) | nein | Auswahl | #1352 |
