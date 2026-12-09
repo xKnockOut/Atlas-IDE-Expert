@@ -33,6 +33,19 @@ type
   TBoundaryKind = (Unknown, Text, Ordinal, Float, Logical, Enum, Reference);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Rolle eines Falls zur Bedingung, aus der er stammt (#2406: welcher Fall zu welcher Mutante passt).
+  /// Hit: Wert trifft (gleich); OnBound: auf der Grenze eines Vergleichs; Below/Above: knapp darunter/darüber.
+  /// </summary>
+  TBoundaryRole = (Other, Hit, Below, OnBound, Above);
+
+  /// <summary>Weiterer Parameter, den ein Fall auf einen Wert setzt (Fälle mit mehr als einem abweichenden
+  /// Parameter, etwa A = B).</summary>
+  TBoundaryAssign = record
+    Parameter: Integer;
+    Value: string;
+    constructor Create(AParameter: Integer; const AValue: string);
+  end;
+
   TBoundaryParameter = record
     Name: string;
     TypeName: string;
@@ -52,6 +65,10 @@ type
     Reason: string;
     /// <summary>Zeile der Bedingung (0-basiert); -1 bei Fällen ohne eigene Bedingung.</summary>
     Line: Integer;
+    /// <summary>Rolle zur Bedingung; Other bei Fällen ohne.</summary>
+    Role: TBoundaryRole;
+    /// <summary>Weitere Parameter, die der Fall setzt (neben Parameter und Value); meist leer.</summary>
+    Extra: TArray<TBoundaryAssign>;
   end;
 
   TBoundaryResult = record
@@ -148,7 +165,7 @@ type
     /// </summary>
     TextHits: TArray<TArray<string>>;
     TextInsensitive: TArray<TArray<Boolean>>;
-    procedure Add(AParam: Integer; const AValue, AReason: string; ALine: Integer);
+    procedure Add(AParam: Integer; const AValue, AReason: string; ALine: Integer; ARole: TBoundaryRole = TBoundaryRole.Other);
     procedure AddTextHit(AParam: Integer; const AValue: string; AInsensitive: Boolean; const ACondition: string;
       ALine: Integer);
     function ParamOf(ANode: TSyntaxNode): Integer;
@@ -393,7 +410,33 @@ begin
   end;
 end;
 
+{ TBoundaryAssign }
+
+constructor TBoundaryAssign.Create(AParameter: Integer; const AValue: string);
+begin
+  Parameter := AParameter;
+  Value := AValue;
+end;
+
 { TBoundaryResult }
+
+/// <summary>Werte von ACase in AValues eintragen (Parameter und Extra, soweit der Index passt).</summary>
+procedure ApplyCase(const ACase: TBoundaryCase; var AValues: TArray<string>);
+var
+  mAssign: TBoundaryAssign;
+begin
+  if (ACase.Parameter >= 0) and (ACase.Parameter <= High(AValues)) then
+  begin
+    AValues[ACase.Parameter] := ACase.Value;
+  end;
+  for mAssign in ACase.Extra do
+  begin
+    if (mAssign.Parameter >= 0) and (mAssign.Parameter <= High(AValues)) then
+    begin
+      AValues[mAssign.Parameter] := mAssign.Value;
+    end;
+  end;
+end;
 
 function TBoundaryResult.Values(ACase: Integer): TArray<string>;
 var
@@ -406,13 +449,13 @@ begin
   end;
   if (ACase >= 0) and (ACase <= High(Cases)) then
   begin
-    Result[Cases[ACase].Parameter] := Cases[ACase].Value;
+    ApplyCase(Cases[ACase], Result);
   end;
 end;
 
 { TCollector }
 
-procedure TCollector.Add(AParam: Integer; const AValue, AReason: string; ALine: Integer);
+procedure TCollector.Add(AParam: Integer; const AValue, AReason: string; ALine: Integer; ARole: TBoundaryRole);
 var
   mCase: TBoundaryCase;
 begin
@@ -427,6 +470,8 @@ begin
   mCase.Value := AValue;
   mCase.Reason := AReason;
   mCase.Line := ALine;
+  mCase.Role := ARole;
+  mCase.Extra := nil;
   Found.Cases := Found.Cases + [mCase];
 end;
 
@@ -438,7 +483,7 @@ begin
     Add(AParam, '', Reason(TBoundaryText.Empty, ACondition), ALine);
     Exit;
   end;
-  Add(AParam, AValue, Reason(TBoundaryText.Hit, ACondition), ALine);
+  Add(AParam, AValue, Reason(TBoundaryText.Hit, ACondition), ALine, TBoundaryRole.Hit);
   TextHits[AParam] := TextHits[AParam] + [AValue];
   TextInsensitive[AParam] := TextInsensitive[AParam] + [AInsensitive];
 end;
@@ -554,7 +599,7 @@ begin
         begin
           Found.Parameters[AParam].Kind := TBoundaryKind.Enum;
         end;
-        Add(AParam, BareName(AConst.Value), Reason(TBoundaryText.Hit, ACondition), ALine);
+        Add(AParam, BareName(AConst.Value), Reason(TBoundaryText.Hit, ACondition), ALine, TBoundaryRole.Hit);
       end;
     TConstKind.NilValue:
       if (mKind in [TBoundaryKind.Reference, TBoundaryKind.Unknown]) and mEquality then
@@ -578,20 +623,20 @@ begin
   if (AConst.Kind = TConstKind.Int) and (mKind in [TBoundaryKind.Ordinal, TBoundaryKind.Float]) then
   begin
     mValue := StrToInt64(AConst.Value);
-    Add(AParam, IntToStr(mValue - 1), Reason(TBoundaryText.Below, ACondition), ALine);
-    Add(AParam, IntToStr(mValue), Reason(TBoundaryText.OnBound, ACondition), ALine);
-    Add(AParam, IntToStr(mValue + 1), Reason(TBoundaryText.Above, ACondition), ALine);
+    Add(AParam, IntToStr(mValue - 1), Reason(TBoundaryText.Below, ACondition), ALine, TBoundaryRole.Below);
+    Add(AParam, IntToStr(mValue), Reason(TBoundaryText.OnBound, ACondition), ALine, TBoundaryRole.OnBound);
+    Add(AParam, IntToStr(mValue + 1), Reason(TBoundaryText.Above, ACondition), ALine, TBoundaryRole.Above);
   end
   else if (AConst.Kind = TConstKind.Float) and (mKind = TBoundaryKind.Float) then
   begin
     if ShiftDecimal(AConst.Value, -1, mShifted) then
     begin
-      Add(AParam, mShifted, Reason(TBoundaryText.Below, ACondition), ALine);
+      Add(AParam, mShifted, Reason(TBoundaryText.Below, ACondition), ALine, TBoundaryRole.Below);
     end;
-    Add(AParam, AConst.Value, Reason(TBoundaryText.OnBound, ACondition), ALine);
+    Add(AParam, AConst.Value, Reason(TBoundaryText.OnBound, ACondition), ALine, TBoundaryRole.OnBound);
     if ShiftDecimal(AConst.Value, 1, mShifted) then
     begin
-      Add(AParam, mShifted, Reason(TBoundaryText.Above, ACondition), ALine);
+      Add(AParam, mShifted, Reason(TBoundaryText.Above, ACondition), ALine, TBoundaryRole.Above);
     end;
   end;
 end;
@@ -664,10 +709,12 @@ begin
   end;
   if mLength > 0 then
   begin
-    Add(AParam, StringOfChar('a', mLength - 1), Reason(TBoundaryText.LengthBelow, ACondition), ALine);
+    Add(AParam, StringOfChar('a', mLength - 1), Reason(TBoundaryText.LengthBelow, ACondition), ALine,
+      TBoundaryRole.Below);
   end;
-  Add(AParam, StringOfChar('a', mLength), Reason(TBoundaryText.LengthOn, ACondition), ALine);
-  Add(AParam, StringOfChar('a', mLength + 1), Reason(TBoundaryText.LengthAbove, ACondition), ALine);
+  Add(AParam, StringOfChar('a', mLength), Reason(TBoundaryText.LengthOn, ACondition), ALine, TBoundaryRole.OnBound);
+  Add(AParam, StringOfChar('a', mLength + 1), Reason(TBoundaryText.LengthAbove, ACondition), ALine,
+    TBoundaryRole.Above);
 end;
 
 procedure TCollector.CallCondition(ANode: TSyntaxNode);

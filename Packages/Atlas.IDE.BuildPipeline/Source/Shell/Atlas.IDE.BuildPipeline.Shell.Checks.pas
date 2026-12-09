@@ -1,6 +1,7 @@
 ﻿unit Atlas.IDE.BuildPipeline.Shell.Checks;
 
-// Prüfung vor dem Kompilieren (#529) und Release-Build-Wächter (#533) des Moduls Build-Pipeline: setzt die
+// Prüfung vor dem Kompilieren (#529), Release-Build-Wächter (#533) und Prüfung von SDK und Bereitstellung (#2659,
+// Atlas.IDE.BuildPipeline.Shell.Delivery) des Moduls Build-Pipeline: setzt die
 // Teilnehmer an den Compile-Ereignissen aus der Root des Features (Atlas.IDE.BuildPipeline.Pipeline.Gate,
 // .ReleaseGuard) und dem Hosting (….Pipeline.Hosting.Gate, .ReleaseGuard) zusammen und reicht hinein, was nur
 // Base kennt: laufende Sitzung, Projekte und Projektoptionen der IDE, Projekt-Zusammenfassungen (#592),
@@ -54,6 +55,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary,
+  Atlas.IDE.BuildPipeline.Shell.Delivery,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.GateOverride,
   Atlas.IDE.BuildPipeline.Shell.ReleaseVersion;
@@ -455,6 +457,8 @@ begin
   mGuard.OnBlocked := TAtlasPipelineGateOverride.Asker();
   GReleaseGuard := mGuard;
   AEvents.Add(GReleaseGuard);
+  // SDK und Bereitstellung (#2659): nach dem Wächter, vor der teuren Prüfung über den Server.
+  TAtlasPipelineDelivery.Start(AEvents, PascalFiles());
   // Prüfung vor dem Kompilieren (#529): geänderte Units über den laufenden Server, nur Builds des Benutzers.
   mGate := TAtlasBuildGateParticipant.Create(GateSettingsFunc(), GateUnits(), GateCheck(), GateReport(), nil);
   mGate.OnStep := GateStep();
@@ -469,6 +473,7 @@ end;
 
 class procedure TAtlasPipelineChecks.Stop(AEvents: TAtlasCompileEvents);
 begin
+  TAtlasPipelineDelivery.Stop(AEvents);
   if AEvents <> nil then
   begin
     // Remove gibt die Teilnehmer frei.

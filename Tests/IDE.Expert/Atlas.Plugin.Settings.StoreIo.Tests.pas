@@ -180,6 +180,7 @@ begin
   Assert.AreEqual(7, ASettings.TestsBenchmarkRuns, 'sieben Läufe je Benchmark-Messung (#2622)');
   Assert.IsFalse(ASettings.TestsMutation, 'Mutationslauf standardmäßig aus, experimentell (#1460)');
   Assert.IsTrue(ASettings.TestsMutationMarks, 'Symbole des Mutationslaufs standardmäßig an (#1460)');
+  Assert.IsTrue(ASettings.TestsMutationSuggest, 'Testvorschlag zu überlebenden Mutanten standardmäßig an (#2406)');
   Assert.AreEqual(60, ASettings.TestsMutationTimeoutSec, '60 s je Mutant (#1460)');
   Assert.AreEqual('', ASettings.TestsMutationOperators, 'alle Operatoren (#1460)');
   Assert.AreEqual('reaching', ASettings.TestsMutationTests, 'nur die erreichenden Tests je Mutant (#2399)');
@@ -246,6 +247,8 @@ begin
   Assert.IsTrue(ASettings.BuildCompilerSwitches, 'build.compilerSwitches (#558)');
   Assert.IsFalse(ASettings.BuildSwitchesInStatusBar, 'build.showSwitchesInStatusBar (#558)');
   Assert.IsTrue(ASettings.BuildDimFollowUpErrors, 'build.dimFollowUpErrors standardmäßig an (#560)');
+  Assert.IsTrue(ASettings.BuildErrorInsightCheck, 'build.errorInsightCheck standardmäßig an (#567)');
+  Assert.IsFalse(ASettings.BuildErrorInsightOffered, 'build.errorInsightOffered standardmäßig aus (#567)');
   Assert.IsTrue(ASettings.StartProfiles, 'Startprofile standardmäßig an (#575)');
   Assert.IsTrue(ASettings.StartProfilesStatusField, 'Startprofil in der Statusleiste standardmäßig an (#575)');
   Assert.IsTrue(ASettings.TestDebug, 'Test debuggen standardmäßig da (#585)');
@@ -437,6 +440,7 @@ begin
   ASettings.TestsBenchmarkRuns := 12;
   ASettings.TestsMutation := True;
   ASettings.TestsMutationMarks := False;
+  ASettings.TestsMutationSuggest := False;
   ASettings.TestsMutationTimeoutSec := 30;
   ASettings.TestsMutationOperators := 'boundary, not';
   ASettings.TestsMutationTests := 'all';
@@ -496,6 +500,8 @@ begin
   ASettings.BuildCompilerSwitches := False;
   ASettings.BuildSwitchesInStatusBar := True;
   ASettings.BuildDimFollowUpErrors := False;
+  ASettings.BuildErrorInsightCheck := False;
+  ASettings.BuildErrorInsightOffered := True;
   ASettings.StartProfiles := False;
   ASettings.StartProfilesStatusField := False;
 end;
@@ -672,6 +678,7 @@ begin
   Assert.AreEqual(12, ALoaded.TestsBenchmarkRuns, 'tests.benchmark.runs (#2622)');
   Assert.IsTrue(ALoaded.TestsMutation, 'tests.mutation (#1460)');
   Assert.IsFalse(ALoaded.TestsMutationMarks, 'tests.mutation.marks (#1460)');
+  Assert.IsFalse(ALoaded.TestsMutationSuggest, 'tests.mutation.suggest (#2406)');
   Assert.AreEqual(30, ALoaded.TestsMutationTimeoutSec, 'tests.mutation.timeoutSec (#1460)');
   Assert.AreEqual('boundary, not', ALoaded.TestsMutationOperators, 'tests.mutation.operators (#1460)');
   Assert.AreEqual('all', ALoaded.TestsMutationTests, 'tests.mutation.tests (#2399)');
@@ -732,6 +739,8 @@ begin
   Assert.IsFalse(ALoaded.BuildCompilerSwitches);
   Assert.IsTrue(ALoaded.BuildSwitchesInStatusBar);
   Assert.IsFalse(ALoaded.BuildDimFollowUpErrors, 'build.dimFollowUpErrors (#560)');
+  Assert.IsFalse(ALoaded.BuildErrorInsightCheck, 'build.errorInsightCheck (#567)');
+  Assert.IsTrue(ALoaded.BuildErrorInsightOffered, 'build.errorInsightOffered (#567)');
   Assert.IsFalse(ALoaded.StartProfiles);
   Assert.IsFalse(ALoaded.StartProfilesStatusField);
 end;

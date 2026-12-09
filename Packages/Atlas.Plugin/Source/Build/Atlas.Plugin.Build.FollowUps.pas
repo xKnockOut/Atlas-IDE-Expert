@@ -209,6 +209,31 @@ begin
   Result := SameText(AItem.Message.Code, cNotCompiled) and not AItem.FollowUp.IsFollowUp;
 end;
 
+/// <summary>Die Ursache zu einem offenen F2063 (erster Fehler der genannten Unit); -1 ohne oder wenn die Kette
+/// noch offen ist.</summary>
+function NoticeTarget(const AItems: TArray<TAtlasReportItem>; const ARefs: TArray<TErrorRef>;
+  const ARef: TErrorRef): Integer;
+var
+  mKey: string;
+begin
+  Result := -1;
+  if not IsPendingNotice(AItems[ARef.Index]) then
+  begin
+    Exit;
+  end;
+  mKey := TAtlasFollowUps.UnitOfNotice(AItems[ARef.Index].Message.Text);
+  if mKey = '' then
+  begin
+    Exit;
+  end;
+  Result := FirstErrorOf(AItems, ARefs, mKey);
+  // Ein anderer, noch offener F2063 der Kette: erst im nächsten Durchlauf.
+  if (Result = ARef.Index) or ((Result >= 0) and IsPendingNotice(AItems[Result])) then
+  begin
+    Result := -1;
+  end;
+end;
+
 /// <summary>Zweiter Durchgang: F2063 folgt dem ersten Fehler der genannten Unit, bei Ketten dessen Ursache. Läuft, bis
 /// sich nichts mehr ändert; eine Schleife der Units bleibt unverändert.</summary>
 procedure MarkNotCompiled(var AItems: TArray<TAtlasReportItem>; const ARefs: TArray<TErrorRef>);
@@ -216,24 +241,13 @@ var
   mChanged: Boolean;
   mRef: TErrorRef;
   mTarget: Integer;
-  mKey: string;
 begin
   repeat
     mChanged := False;
     for mRef in ARefs do
     begin
-      if not IsPendingNotice(AItems[mRef.Index]) then
-      begin
-        Continue;
-      end;
-      mKey := TAtlasFollowUps.UnitOfNotice(AItems[mRef.Index].Message.Text);
-      mTarget := -1;
-      if mKey <> '' then
-      begin
-        mTarget := FirstErrorOf(AItems, ARefs, mKey);
-      end;
-      // Ein anderer, noch offener F2063 der Kette: erst im nächsten Durchlauf.
-      if (mTarget < 0) or (mTarget = mRef.Index) or IsPendingNotice(AItems[mTarget]) then
+      mTarget := NoticeTarget(AItems, ARefs, mRef);
+      if mTarget < 0 then
       begin
         Continue;
       end;

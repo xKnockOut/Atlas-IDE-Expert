@@ -65,7 +65,7 @@ uses
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TProjectFilesText = (Title, NotInProject, NotInSource, Missing, FormDiffers, NoForm, MainSource, RequiresMissing,
-    DcpMissing, AddReference, AlignForm, AddToSource, PathTitle, PathTwice, PathMissing, RemovePath);
+    DcpMissing, AddReference, AlignForm, AddToSource, PathTitle, PathTwice, PathMissing, RemovePath, FormByComment);
 
 const
   cTexts: array[TProjectFilesText] of TAtlasText = (
@@ -93,7 +93,9 @@ const
     (De: 'Suchpfad der .dproj doppelt oder nicht vorhanden.'; En: 'Search path of the .dproj duplicated or missing.'),
     (De: 'Suchpfad "%s" steht doppelt in %s (%s).'; En: 'Search path "%s" appears twice in %s (%s).'),
     (De: 'Suchpfad "%s" in %s gibt es nicht (%s).'; En: 'Search path "%s" in %s does not exist (%s).'),
-    (De: '"%s" aus %s entfernen'; En: 'Remove "%s" from %s'));
+    (De: '"%s" aus %s entfernen'; En: 'Remove "%s" from %s'),
+    (De: '%s Den Kommentar in %s korrigiert project-form-comment anhand der Formulardatei, die .dproj mit.';
+     En: '%s project-form-comment fixes the comment in %s from the form file, along with the .dproj.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -288,7 +290,9 @@ begin
   end
   else
   begin
-    FReport.Add(AEntry.Range, mMessage);
+    // Ohne eigene Korrektur auf die Regel verweisen, die den Kommentar aus der Formulardatei kennt (Handtest
+    // 08.12.2026: „0 Korrekturen, 1 ohne Korrektur“ ohne Hinweis, wie es weitergeht).
+    FReport.Add(AEntry.Range, cTexts[TProjectFilesText.FormByComment].Fmt([mMessage, SourceName]));
   end;
 end;
 

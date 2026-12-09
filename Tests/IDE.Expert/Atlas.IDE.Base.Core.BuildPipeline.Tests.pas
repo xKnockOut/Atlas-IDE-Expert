@@ -19,6 +19,10 @@ type
     procedure EvaluateOnlyWhenTaken;
     [Test]
     procedure AnnounceReachesEveryListener;
+    [Test]
+    procedure FinishedReachesEveryListenerWithTheResult;
+    [Test]
+    procedure FinishedFailureStopsNoOtherListener;
   end;
 
 implementation
@@ -54,6 +58,18 @@ type
       ASucceeded: Boolean): Boolean;
   end;
 
+  TFakeFinishedListener = class(TInterfacedObject, IAtlasCompileFinishedListener)
+  private
+    FFail: Boolean;
+  public
+    Heard: Integer;
+    LastSucceeded: Boolean;
+    LastBackground: Boolean;
+    constructor Create(AFail: Boolean);
+    procedure CompileFinished(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      ASucceeded: Boolean);
+  end;
+
   TFakeVerdictListener = class(TInterfacedObject, IAtlasBuildVerdictListener)
   public
     Heard: Integer;
@@ -61,6 +77,26 @@ type
     procedure BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       const AVerdict: TAtlasBuildVerdict);
   end;
+
+{ TFakeFinishedListener }
+
+constructor TFakeFinishedListener.Create(AFail: Boolean);
+begin
+  inherited Create;
+  FFail := AFail;
+end;
+
+procedure TFakeFinishedListener.CompileFinished(const AMessages: TArray<TAtlasCompilerMessage>;
+  const AProject: TAtlasCompileProject; ASucceeded: Boolean);
+begin
+  Inc(Heard);
+  LastSucceeded := ASucceeded;
+  LastBackground := AProject.Background;
+  if FFail then
+  begin
+    raise Exception.Create('Hörer kaputt');
+  end;
+end;
 
 { TFakeVerdictListener }
 
@@ -218,6 +254,64 @@ begin
   mBaseProvided := nil;
   mKeepBase := nil;
   mKeepModule := nil;
+  mRegistry := nil;
+end;
+
+procedure TAtlasBuildPipelineTests.FinishedReachesEveryListenerWithTheResult;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mBase: TFakeFinishedListener;
+  mKeepBase: IInterface;
+  mProvided: IAtlasRegistration;
+  mProject: TAtlasCompileProject;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mBase := TFakeFinishedListener.Create(False);
+  mKeepBase := mBase as IAtlasCompileFinishedListener;
+  mProvided := mRegistry.Provide(IAtlasCompileFinishedListener, mKeepBase);
+  mProject := Project;
+  mProject.Background := True;
+  Assert.AreEqual(0, Integer(Length(TAtlasBuildPipeline.Finished(mRegistry, Messages, mProject, True))));
+  Assert.AreEqual(1, mBase.Heard);
+  Assert.IsTrue(mBase.LastSucceeded);
+  Assert.IsTrue(mBase.LastBackground, 'auch die Hintergrundprüfung');
+  TAtlasBuildPipeline.Finished(mRegistry, nil, Project, False);
+  Assert.AreEqual(2, mBase.Heard);
+  Assert.IsFalse(mBase.LastSucceeded);
+  mProvided.Revoke;
+  mProvided := nil;
+  TAtlasBuildPipeline.Finished(mRegistry, nil, Project, True);
+  Assert.AreEqual(2, mBase.Heard, 'nach dem Abmelden nichts mehr');
+  mKeepBase := nil;
+  mRegistry := nil;
+end;
+
+procedure TAtlasBuildPipelineTests.FinishedFailureStopsNoOtherListener;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mBroken, mGood: TFakeFinishedListener;
+  mKeepBroken, mKeepGood: IInterface;
+  mFirst, mSecond: IAtlasRegistration;
+  mFailures: TArray<string>;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mBroken := TFakeFinishedListener.Create(True);
+  mKeepBroken := mBroken as IAtlasCompileFinishedListener;
+  mFirst := mRegistry.Provide(IAtlasCompileFinishedListener, mKeepBroken);
+  mGood := TFakeFinishedListener.Create(False);
+  mKeepGood := mGood as IAtlasCompileFinishedListener;
+  mSecond := mRegistry.Provide(IAtlasCompileFinishedListener, mKeepGood);
+  mFailures := TAtlasBuildPipeline.Finished(mRegistry, nil, Project, True);
+  Assert.AreEqual(1, Integer(Length(mFailures)));
+  Assert.IsTrue(mFailures[0].Contains('Hörer kaputt'));
+  Assert.AreEqual(1, mGood.Heard, 'der zweite Hörer läuft trotzdem');
+  mFirst.Revoke;
+  mSecond.Revoke;
+  mFirst := nil;
+  mSecond := nil;
+  mKeepBroken := nil;
+  mKeepGood := nil;
+  mFailures := nil;
   mRegistry := nil;
 end;
 

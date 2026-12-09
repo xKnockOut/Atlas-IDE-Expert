@@ -74,6 +74,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | `tasks` | global und Projekt | array<object> | – |  | Projektaufgaben (#900): Befehle des Projekts, die das Plugin per Befehlspalette, Menü Atlas › Build, Taste, Statusfeld oder Schnellaktion startet; die Ausgabe steht im Register „Atlas-Aufgaben“, erkannte Fundstellen als Befunde in Problemliste und Editor. Quellen: atlas.json neben der .dproj, atlas.json neben der .groupproj der geöffneten Projektgruppe (gilt für jedes Projekt der Gruppe, #2297) und die globale settings.json; bei gleichem Namen gilt die nähere Quelle (Projekt vor Gruppe vor global). Variablen in command, args, cwd und env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}. |
 | `build` | Projekt (atlas.json) | object | – |  | Build-Pipeline des IDE-Plugins (Tools › Optionen › Atlas › Compiler). Im Team: Die Zuordnung steht in der atlas.json des Projekts und gilt für alle; hat das Projekt keine, gilt die persönliche Einstellung des Plugins. |
 | `sbom` | global und Projekt | object | – |  | Stückliste (SBOM) des Projekts (#3613, #3614). components: Angaben zu Bibliotheken, die der Erkennung vorgehen. Global in settings.json für alle Projekte, in der atlas.json des Projekts für dieses; beide Listen gelten, die des Projekts steht vorn (der erste passende Eintrag je Bibliothek gewinnt). |
+| `deployment` | Projekt (atlas.json) | object | – |  | Bereitstellung der Anwendung für die Build-Pipeline des IDE-Plugins (Tools › Optionen › Atlas › Compiler, Prüfung der Bereitstellung vor dem Bauen). |
 | `issues` | global (settings.json) | object | – |  | Issue-Tracker im Plugin (Tools › Optionen › Atlas › Issue-Tracker, Bereich „Meine Issues“). Persönlich, daher nur in settings.json; der Abschnitt tracker der Projektdatei .atlas gilt daneben für das Team. |
 | `logLevel` | global (settings.json) | string | `"info"` | `"debug"`, `"info"`, `"warning"`, `"error"` | Mindeststufe der Meldungen im Ausgabefenster und in der Logdatei. Gilt ab dem nächsten Start; die Kommandozeilenoption --log-level hat Vorrang. |
 | `logFile` | global (settings.json) | string | `""` |  | Optionale Logdatei des Servers (Rotation bei 10 MB). Gilt ab dem nächsten Start; --log hat Vorrang. |
@@ -494,12 +495,19 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
 |---|---|---|---|---|---|
 | `build.gateByBranch` | Projekt (atlas.json) | object | `{}` |  | Stufe der Prüfung vor dem Compile und des Release-Wächters je Branch (#2634): Branch-Muster → "off", "warn" oder "block", z. B. {"main": "block", "release/*": "block", "claude/*": "off"}. Muster mit * wie bei issues.branchPattern; die erste passende Zeile gilt, sonst build.gate des Plugins. Git: Name des Branchs; SVN: Ordner unter branches/ bzw. trunk. Überdeckt die persönliche Zuordnung des Plugins (build.gateByBranch). |
+| `build.sourceInfo` | Projekt (atlas.json) | object | – |  | Quelltextstand als Include-Datei (#2628, #532) für dieses Projekt: Die Schlüssel überdecken die persönlichen Einstellungen build.sourceInfo, build.sourceInfo.file, build.sourceInfo.versionKey und build.sourceInfo.incrementBuild des Plugins; was fehlt, bleibt persönlich. |
 
 ## sbom
 
 | Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
 |---|---|---|---|---|---|
 | `sbom.components` | global und Projekt | array<object> | `[]` |  | Angaben zu Bibliotheken (#3614): je Eintrag der Ordner der Bibliothek (match) und das, was die Erkennung nicht oder falsch findet. Die Regel sbom-component-incomplete weist auf Bibliotheken hin, zu denen Version oder Lizenz fehlen; ihre Code-Aktion legt den Eintrag an. |
+
+## deployment
+
+| Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
+|---|---|---|---|---|---|
+| `deployment.required` | Projekt (atlas.json) | object | `{}` |  | Zusätzliche Pflichtdateien je Plattform (#2659), z. B. {"Win64": ["sqlite3.dll", "config\\app.ini"], "*": ["license.dat"]}. Der Schlüssel ist der Plattformname der IDE (Win32, Win64, Linux64, OSX64, Android …), "*" gilt für alle. Die Bereitstellungsprüfung des Plugins meldet jede Datei, die in der Bereitstellung der Plattform (Deployment Manager) bzw. bei Windows im Ausgabeordner fehlt, neben den Bibliotheken, die der Quelltext lädt. |
 
 ## issues
 
