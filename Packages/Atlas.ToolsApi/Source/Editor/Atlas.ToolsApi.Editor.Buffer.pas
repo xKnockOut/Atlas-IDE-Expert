@@ -63,6 +63,7 @@ implementation
 
 uses
   Vcl.Controls,
+  Atlas.Plugin.Editor.BufferText,
   Atlas.Plugin.Editor.TextOffsets;
 
 /// <summary>Ansicht des aktuellen Moduls; bei mehreren Fenstern die zuletzt benutzte.</summary>
@@ -100,34 +101,15 @@ end;
 { TAtlasEditorBuffer }
 
 class function TAtlasEditorBuffer.Text(const ABuffer: IOTAEditBuffer): string;
-const
-  cChunkSize = 65536;
 var
   mReader: IOTAEditReader;
-  mBytes: TBytes;
-  mPosition, mCount, mUsed, mCapacity: Integer;
 begin
   mReader := ABuffer.CreateReader;
-  mPosition := 0;
-  // Direkt in den Puffer lesen, Kapazität verdoppeln: kein Zwischenstück und kein Umkopieren je Stück.
-  mCapacity := cChunkSize;
-  mBytes := nil;
-  SetLength(mBytes, mCapacity);
-  mUsed := 0;
-  repeat
-    if mUsed + cChunkSize > mCapacity then
+  Result := TAtlasBufferText.ReadAll(
+    function(APosition: Integer; ATarget: PAnsiChar; ACount: Integer): Integer
     begin
-      mCapacity := mCapacity * 2;
-      SetLength(mBytes, mCapacity);
-    end;
-    mCount := mReader.GetText(mPosition, PAnsiChar(@mBytes[mUsed]), cChunkSize);
-    if mCount > 0 then
-    begin
-      Inc(mUsed, mCount);
-      Inc(mPosition, mCount);
-    end;
-  until mCount < cChunkSize;
-  Result := TEncoding.UTF8.GetString(mBytes, 0, mUsed);
+      Result := mReader.GetText(APosition, ATarget, ACount);
+    end);
 end;
 
 class function TAtlasEditorBuffer.LineText(const AView: IOTAEditView; ALine: Integer): string;
@@ -137,7 +119,7 @@ var
   mCharPos: TOTACharPos;
   mReader: IOTAEditReader;
   mChunk: AnsiString;
-  mCount, mStop, mPosition: Integer;
+  mCount, mPosition: Integer;
 begin
   mCharPos.Line := ALine;
   mCharPos.CharIndex := 0;
@@ -151,47 +133,32 @@ begin
   mReader := AView.Buffer.CreateReader;
   SetLength(mChunk, cMaxLine);
   mCount := mReader.GetText(mPosition, PAnsiChar(mChunk), cMaxLine);
-  mStop := 1;
-  while (mStop <= mCount) and not (mChunk[mStop] in [#13, #10]) do
-  begin
-    Inc(mStop);
-  end;
-  Result := UTF8ToString(Copy(mChunk, 1, mStop - 1));
+  Result := TAtlasBufferText.FirstLine(mChunk, mCount);
 end;
 
 class function TAtlasEditorBuffer.TabWidth(const ABuffer: IOTAEditBuffer): Integer;
-const
-  cDefaultTabWidth = 8;
 var
   mStops: string;
 begin
-  Result := cDefaultTabWidth;
+  mStops := '';
   if ABuffer.BufferOptions <> nil then
   begin
-    mStops := Trim(ABuffer.BufferOptions.TabStops);
-    if mStops <> '' then
-    begin
-      Result := StrToIntDef(mStops.Split([' '])[0], cDefaultTabWidth);
-    end;
-    if Result < 1 then
-    begin
-      Result := cDefaultTabWidth;
-    end;
+    mStops := ABuffer.BufferOptions.TabStops;
   end;
+  Result := TAtlasBufferText.TabWidth(mStops);
 end;
 
 class function TAtlasEditorBuffer.BlockIndent(const ABuffer: IOTAEditBuffer): Integer;
+var
+  mValue: Integer;
 begin
-  Result := 2;
+  mValue := 0;
   // Blockeinzug steht in den Editoroptionen des Puffers, nicht in BufferOptions.
   if ABuffer.EditOptions <> nil then
   begin
-    Result := ABuffer.EditOptions.BlockIndent;
+    mValue := ABuffer.EditOptions.BlockIndent;
   end;
-  if Result < 1 then
-  begin
-    Result := 2;
-  end;
+  Result := TAtlasBufferText.BlockIndent(mValue);
 end;
 
 class function TAtlasEditorBuffer.ByteOffset(const AText: string; ALine, ACharacter: Integer): Integer;

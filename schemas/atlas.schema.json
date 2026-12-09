@@ -1,4 +1,4 @@
-﻿{
+{
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Atlas-Konfiguration",
   "description": "Einstellungen für Atlas. Jeder Schlüssel hat genau einen Ort (x-scope): \"project\" in atlas.json im Projektordner (Atlas › Projekt-Einstellungen), \"global\" in %APPDATA%\\Atlas\\settings.json für alle Projekte (Tools › Optionen › Atlas). \"both\" an beiden Orten: Die globale Datei gilt für alle Projekte, atlas.json übersteuert je Glied (rules: je Regel). Ein Schlüssel am falschen Ort wird ignoriert und gemeldet.",
@@ -596,6 +596,32 @@
                 "description": "Nur blocking-call-in-main-thread: Literal-Timeouts unter diesem Wert (Millisekunden) werden nicht gemeldet; ein kurzes Sleep in einer Warteschleife schon.",
                 "x-description-en": "Only blocking-call-in-main-thread: literal timeouts below this value (milliseconds) are not reported; a short Sleep in a waiting loop still is."
               },
+              "maxDepth": {
+                "type": "integer",
+                "minimum": 0,
+                "default": 3,
+                "description": "Nur blocking-call-in-main-thread: Aufrufebenen ab dem Einstiegspunkt des Hauptthreads (entryPoints), in denen blockierende Aufrufe von Hilfsroutinen gemeldet werden; der Befund steht an der blockierenden Stelle und nennt die Kette. 0 meldet nur Aufrufe im Einstiegspunkt selbst und kennt ioCalls nicht (Verhalten bis 2.4).",
+                "x-description-en": "Only blocking-call-in-main-thread: call levels from the entry point of the main thread (entryPoints) in which blocking calls of helper routines are reported; the finding stands at the blocking call and names the chain. 0 reports only calls in the entry point itself and ignores ioCalls (behavior up to 2.4)."
+              },
+              "ioCalls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["TFile.*", "TDirectory.GetFiles", "TDirectory.GetDirectories", "TDirectory.GetFileSystemEntries", "TStringList.LoadFromFile", "TNetHTTPClient.Get", "THTTPClient.Get", "TNetHTTPClient.Post", "THTTPClient.Post", "TNetHTTPClient.Put", "THTTPClient.Put", "TNetHTTPClient.Delete", "THTTPClient.Delete", "TNetHTTPClient.Head", "THTTPClient.Head", "TNetHTTPClient.Patch", "THTTPClient.Patch", "TNetHTTPClient.Execute", "THTTPClient.Execute", "TIdHTTP.Get", "TIdHTTP.Post"],
+                "description": "Nur blocking-call-in-main-thread: Aufrufe, die nur in bestimmten Lagen blockieren, als Typ.Methode (Typ.* für jede Methode des Typnamens im Aufruf, etwa TFile.ReadAllText). Dateiaufrufe zählen in einer Schleife, Aufrufe mit HTTP im Typnamen überall. Für Variablen nennt der Eintrag die Methode (TStringList.LoadFromFile); der Typ der Variablen muss sicher bekannt sein. Eine leere Liste schaltet ioCalls ab.",
+                "x-description-en": "Only blocking-call-in-main-thread: calls that block only in certain situations, as Type.Method (Type.* for every method of the type name in the call, e.g. TFile.ReadAllText). File calls count in a loop, calls whose type name contains HTTP everywhere. For variables the entry names the method (TStringList.LoadFromFile); the type of the variable must be known for sure. An empty list turns ioCalls off."
+              },
+              "entryPoints": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["handlers", "forms", "timers", "paint", "notifiers"]
+                },
+                "default": ["handlers", "forms", "timers", "paint", "notifiers"],
+                "description": "Nur blocking-call-in-main-thread: Einstiegspunkte des Hauptthreads, von denen die Aufrufketten ausgehen: handlers (Methoden mit Parameter Sender), forms (Methoden von Formularen und Frames), timers (Timer von TTimer-Nachfahren und Methoden, die einem OnTimer zugewiesen werden), paint (Paint, CreateWnd, WndProc von Steuerelementen), notifiers (Methoden von Klassen, die ToolsAPI-Notifier umsetzen). Eine leere Liste wählt alle.",
+                "x-description-en": "Only blocking-call-in-main-thread: entry points of the main thread from which the call chains start: handlers (methods with a Sender parameter), forms (methods of forms and frames), timers (Timer of TTimer descendants and methods assigned to an OnTimer), paint (Paint, CreateWnd, WndProc of controls), notifiers (methods of classes that implement ToolsAPI notifiers). An empty list selects all."
+              },
               "allowUnits": {
                 "type": "array",
                 "items": {
@@ -843,6 +869,15 @@
                 "default": ["Text", "Cells", "Lines"],
                 "description": "Nur unchecked-conversion und unchecked-enum-cast. unchecked-conversion: Eigenschaften, die als Benutzereingabe gelten, z. B. Text in Edit.Text oder Cells in Grid.Cells[…] (#932); Vorgabe Text, Cells, Lines. unchecked-enum-cast: Aufrufe, deren Ergebnis als ungeprüft gilt; Vorgabe FieldByName, ReadInteger, AsInteger, StrToInt.",
                 "x-description-en": "Only unchecked-conversion and unchecked-enum-cast. unchecked-conversion: properties that count as user input, e.g. Text in Edit.Text or Cells in Grid.Cells[…] (#932); default Text, Cells, Lines. unchecked-enum-cast: calls whose result counts as unchecked; default FieldByName, ReadInteger, AsInteger, StrToInt."
+              },
+              "nilSources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["TComponent.FindComponent", "TDataSet.FindField", "TJSONObject.GetValue", "TJSONValue.FindValue", "TJSONObject.Get", "TRttiContext.GetType", "TRttiContext.FindType", "TRttiType.GetProperty", "TRttiType.GetField", "TRttiType.GetMethod", "TRttiType.GetIndexedProperty", "FindControl", "GetParentForm", "TScreen.ActiveForm", "GetClass"],
+                "description": "Nur nil-result-dereferenced: Funktionen und Eigenschaften, deren Ergebnis nil sein kann, als Typ.Mitglied (TJSONObject.GetValue) oder Name einer freien Routine (FindControl) (#3397). Eigene Quellen stehen zusätzlich in der Liste, Einträge ohne Typ gelten für freie Routinen der Bibliothek.",
+                "x-description-en": "Only nil-result-dereferenced: functions and properties whose result can be nil, as Type.Member (TJSONObject.GetValue) or the name of a free routine (FindControl) (#3397). List your own sources in addition; entries without a type apply to free routines of the library."
               },
               "allowed": {
                 "type": "array",

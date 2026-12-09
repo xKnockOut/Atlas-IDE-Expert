@@ -14,11 +14,13 @@ procedure RegisterListRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Builtin.Lists.BeyondKnownCount;
+  Rules.Builtin.Lists.BeyondKnownCount,
+  Rules.Builtin.Lists.EqualsCount;
 
 procedure RegisterListRules(const ARegistry: TRuleRegistry);
 begin
   RegisterIndexBeyondKnownCountRules(ARegistry);
+  RegisterIndexEqualsCountRules(ARegistry);
 end;
 
 end.

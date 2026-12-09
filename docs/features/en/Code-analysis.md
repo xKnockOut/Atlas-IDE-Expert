@@ -98,6 +98,15 @@ Settings: `problems.unitSummary`, `problems.unitSummaryMin`
   - only on request via "Check file now" (command palette, editor context menu, own shortcut Ctrl+Shift+Alt+P `keys.checkFile`, click on the check field in the Atlas status bar, e.g. "on save · project 91 %")
 - The former setting "Check while typing" is carried over
 
+#### Hold back new findings while typing (#2573)
+
+- While you type a new routine, rules report half-finished code (unused local variable, `Result` not set, missing `begin`/`end`). With the live check Atlas holds back **new** hints and warnings in the routine you are typing in until you pause: the underline, the hint at the end of the line, the overview bar, the "Atlas Findings" window and the status bar show them together only then.
+- They appear once `problems.typingHoldMs` milliseconds have passed since the last change (default 2000), the caret leaves the routine, you save or you bring another file to the front. If a finding changes while you type and so counts as new, it waits again, but at most twice the quiet time.
+- Only what the display does not show yet is held back (the same rule and message count as known), only in the routine you type in (header, local declarations and statement part), and only hints or hints and warnings, as you choose. Errors always appear at once, as do findings in other routines and the rest of the file. The check itself runs as before.
+- `0` switches the hold off; with `problems.update` = `save` or `manual` it has no effect (the check does not run while typing then anyway).
+
+Settings: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools › Options › Atlas › Rules*)
+
 ### Finding hover
 
 - Shows severity and rule
@@ -111,7 +120,7 @@ Settings: `problems.unitSummary`, `problems.unitSummaryMin`
 
 ## Check rules
 
-**391 check rules** in four categories: 256 bugs, 124 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**393 check rules** in four categories: 258 bugs, 124 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 
