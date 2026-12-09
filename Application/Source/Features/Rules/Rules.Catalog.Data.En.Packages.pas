@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..644] of string = (
+  cCatalogLinesEnPackages: array[0..691] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -787,6 +787,58 @@ const
     '          "default": [],',
     '          "description": "Table of categories, one object per row: units (pattern of the tested units with * and ?, first matching row wins) and category (e.g. {\"units\": \"Atlas.IDE.Debugger.*\", \"' +
     'category\": \"Atlas.IDE.Debugger\"})."',
+    '        }',
+    '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "unit-without-test",',
+    '      "name": "Unit with logic without a test unit",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "A unit under the paths of the option sources that has logic (a routine whose body is more than a single assignment; interfaces, records, enumerations, constants and plain accesso' +
+    'rs do not count) but no test: no unit under tests names it in its uses clause and <Unit>.Tests does not exist. Reported at the unit head, only with a project index. Second part with the option testPro' +
+    'ject (one or more test programs): a test unit with [TestFixture] that is missing in all test programs (.dpr: <Unit> in ''...'', .dproj: DCCReference) never runs. Units that stay without a test on purpos' +
+    'e (operating system, network, entry point) are listed in exceptions with a reason; an exception whose unit has tests by now is reported as unnecessary. Without the option sources the rule is silent. N' +
+    'o quick fix: the tests are written by hand.",',
+    '      "bad": "unit Core.Strings;\ninterface\nprocedure Trim;\nimplementation\nprocedure Trim;\nbegin\n  …\nend;\nend.",',
+    '      "good": "unit Core.Strings.Tests;\n[TestFixture]\nTStringsTests = class\n  [Test] procedure TrimRemovesBlanks;\nend;",',
+    '      "options": [',
+    '        {',
+    '          "name": "sources",',
+    '          "type": "string-list",',
+    '          "default": [],',
+    '          "description": "Patterns of the unit files that need a test, relative to atlas.json (* and ?), e.g. Application/Source/**. Without the option the rule is silent."',
+    '        },',
+    '        {',
+    '          "name": "tests",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "Tests/**"',
+    '          ],',
+    '          "description": "Patterns of the files with tests. A unit counts as tested when <Unit>.Tests exists or a unit here names it in uses."',
+    '        },',
+    '        {',
+    '          "name": "testProject",',
+    '          "type": "string-list",',
+    '          "default": [],',
+    '          "description": "Test programs (.dpr or .dproj) relative to atlas.json. A test unit with [TestFixture] that is in none of them never runs; unreadable files do not count. Without it this is no' +
+    't checked."',
+    '        },',
+    '        {',
+    '          "name": "exceptions",',
+    '          "type": "object-list",',
+    '          "columns": [',
+    '            {',
+    '              "name": "unit"',
+    '            },',
+    '            {',
+    '              "name": "reason"',
+    '            }',
+    '          ],',
+    '          "default": [],',
+    '          "description": "Units that stay without a test on purpose, one object per row: unit and reason. An exception that has tests by now is reported."',
     '        }',
     '      ],',
     '      "safeFix": false',

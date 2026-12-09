@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1464] of string = (
+  cCatalogLinesEnFindBugs: array[0..1519] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1007,14 +1007,17 @@ const
     '    },',
     '{',
     '      "id": "unchecked-conversion",',
-    '      "name": "Unchecked conversion of user input",',
+    '      "name": "Unchecked conversion of input from outside",',
     '      "category": "bug",',
     '      "severity": "hint",',
     '      "group": "find-bugs",',
-    '      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime or StrToCurr applied directly to user input (Edit.Text, Grid.Cells[...], Memo.Lines[...], also inside Trim) outside the' +
-    ' try part of a try/except. Invalid input raises EConvertError with an English message. try/finally does not count as protection. Medium confidence. Quick fix for X := StrToInt(Edit.Text); as its own s' +
-    'tatement, when X is a variable or field of the matching type: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create(''X ist keine Zahl''). format-without-settings additionally reports locale-' +
-    'dependent conversions without TFormatSettings. Options functions and sources choose the checked conversions and the properties that count as input.",',
+    '      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime or StrToCurr applied directly to input from outside (Edit.Text, Grid.Cells[...], Memo.Lines[...], also inside Trim) out' +
+    'side the try part of a try/except. The input also comes from INI files and the registry (ReadString), list entries (Values[...], ValueFromIndex[...]), the command line (ParamStr), the environment (Get' +
+    'EnvironmentVariable), JSON (TJSONValue.Value) and database fields (TField.AsString). Invalid input or an empty value raises EConvertError with an English message. try/finally does not count as protect' +
+    'ion. Medium confidence. Quick fix for X := StrToInt(Edit.Text); as its own statement, when X is a variable or field of the matching type: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Crea' +
+    'te(''X ist keine Zahl''). For StrToInt(Ini.ReadString(S, K, ''8080'')) with a number as the default, the safe quick fix is Ini.ReadInteger(S, K, 8080); it returns the default for an empty or invalid value' +
+    ' instead of raising. format-without-settings additionally reports locale-dependent conversions without TFormatSettings; conversion-always-fails reports conversions whose fixed argument always fails. O' +
+    'ptions functions and sources choose the checked conversions and the sources that count as input.",',
     '      "bad": "Menge := StrToInt(edtMenge.Text);",',
     '      "good": "if not TryStrToInt(edtMenge.Text, Menge) then\n  raise EConvertError.Create(''Menge ist keine Zahl'');",',
     '      "options": [',
@@ -1037,11 +1040,39 @@ const
     '          "default": [',
     '            "Text",',
     '            "Cells",',
-    '            "Lines"',
+    '            "Lines",',
+    '            "Values",',
+    '            "ValueFromIndex",',
+    '            "ParamStr",',
+    '            "GetEnvironmentVariable",',
+    '            "TIniFile.ReadString",',
+    '            "TMemIniFile.ReadString",',
+    '            "TCustomIniFile.ReadString",',
+    '            "TRegistryIniFile.ReadString",',
+    '            "TRegistry.ReadString",',
+    '            "TJSONValue.Value",',
+    '            "TField.AsString"',
     '          ],',
-    '          "description": "Properties that count as user input."',
+    '          "description": "Sources that count as input from outside: a property name (Text, Cells, Values), a routine name (ParamStr) or Type.Member (TIniFile.ReadString, TField.AsString), the latter r' +
+    'esolved through the declaration."',
     '        }',
     '      ],',
+    '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "conversion-always-fails",',
+    '      "name": "Conversion with a fixed argument always fails",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "StrToInt, StrToInt64, StrToUInt, StrToUInt64, EncodeDate, EncodeTime, EncodeDateTime, StrToBool or StringToGUID with fixed arguments (literals, constants of the unit and +) that ' +
+    'always raise EConvertError: a text that is no number or exceeds the range of the type (decimal and hexadecimal), a date outside the calendar (leap years respected, also when only some arguments are fi' +
+    'xed, such as month 13, April 31 or February 30), a time outside 0..23:0..59:0..59.0..999, a text other than True, False and numbers for StrToBool and a malformed GUID. Silent for variables, in the try' +
+    ' part of a try/except, in a method passed to WillRaise, Throws, CheckException or ExpectException, in a test with [WillRaise] or [ExpectedException], for a routine of the same name in the project and ' +
+    'when the unit changes TrueBoolStrs. High confidence. There is no quick fix, because the right value is unknown. The locale-dependent StrToFloat(''1.5'') is reported by format-without-settings; unchecked' +
+    '-conversion reports conversions of input from outside.",',
+    '      "bad": "mDatum := EncodeDate(2026, 2, 30);\nmPort := StrToInt('''');",',
+    '      "good": "mDatum := EncodeDate(2028, 2, 29);\nmPort := StrToIntDef('''', 8080);",',
     '      "safeFix": false',
     '    },',
     '{',
@@ -1445,6 +1476,33 @@ const
     '      "safeFix": false',
     '    },',
     '{',
+    '      "id": "inactive-branch-syntax",',
+    '      "name": "Syntax error in an inactive branch",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "Code in a branch of conditional compilation that does not apply to the active configuration ({$IFDEF RELEASE} while working in Debug, {$IFDEF WIN32} under Win64) is never seen by' +
+    ' the compiler, so a syntax error in it shows up only when someone builds the other configuration. The rule reads the file again under symbols that switch such a branch on (one run per symbol named in ' +
+    'the conditions of the inactive branches, at most eight) and reports the first syntax error of each branch as a warning with the note \"only active in: Release\", \"only active with symbol X\" or \"onl' +
+    'y active without symbol X\". Begin/end pairs spread over several branches are read together with the counterpart that applies, so they raise no false alarm; errors that exist in the active configurati' +
+    'on as well and errors outside the branch are not reported. Not checked are branches whose condition names an ignored symbol (option ignoreSymbols, default NEVER and FPC) and branches that no symbol ca' +
+    'n switch on ({$IF False}, {$IF CompilerVersion >= 30}). The rule finds syntax errors only, without a compiler; type and name errors in the other configuration still need a real build.",',
+    '      "bad": "procedure TLog.Write(const AText: string);\nbegin\n{$IFDEF RELEASE}\n  FFile.Add(AText)\n  FFile.Flush;\n{$ELSE}\n  OutputDebugString(PChar(AText));\n{$ENDIF}\nend;",',
+    '      "good": "procedure TLog.Write(const AText: string);\nbegin\n{$IFDEF RELEASE}\n  FFile.Add(AText);\n  FFile.Flush;\n{$ELSE}\n  OutputDebugString(PChar(AText));\n{$ENDIF}\nend;",',
+    '      "options": [',
+    '        {',
+    '          "name": "ignoreSymbols",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "NEVER",',
+    '            "FPC"',
+    '          ],',
+    '          "description": "Symbols whose branches are not checked: a branch whose condition names one of them is skipped. Replaces the default list; an empty list checks every branch."',
+    '        }',
+    '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
     '      "id": "destructor-not-nil-safe",',
     '      "name": "Destructor uses fields that may be nil",',
     '      "category": "bug",',
@@ -1742,6 +1800,25 @@ const
     'x, apply to every object. Replaces the default list; an empty list switches the rule off."',
     '        }',
     '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "sorted-list-modify",',
+    '      "name": "Insert, Move, Exchange or assignment on a sorted TStringList",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "A TStringList with Sorted := True rejects Insert, InsertObject, Move, Exchange and assigning Strings[I] (or the default property [I]) with EStringListError \"Operation not allowe' +
+    'd on sorted list\"; with Duplicates = dupError every Add of a value that is already in the list fails as well (\"List does not allow duplicates\"). Reported only while the sorting is surely known: the' +
+    ' rule starts behind X.Sorted := True or X := TStringList.Create(Duplicates, True, ...) in the same routine (local variable) or method (field) and follows the straight stretch of code: begin-end blocks' +
+    ', the branches of an if (a branch that changes the state ends the tracking) and the body of try ... finally. Sorted := False and every use of the list that is not known end it: hand-over as an argumen' +
+    't, assignment to another variable, Assign, LoadFrom..., Sort, a loop, case or with that names it, and for fields and global variables every statement that does not name the list or calls an own method' +
+    '. Add, AddObject, Find, IndexOf, Delete, Clear, Count, Objects[I] and reading Strings[I] do not disturb the sorting. Duplicates: the second Add of the same string literal while Duplicates = dupError a' +
+    'pplies (from the constructor, or Duplicates := dupError before or behind Sorted := True); Delete and Clear forget the added values. Also THashedStringList; silent for unknown types and own descendants' +
+    ' (which can override Insert). Fields across methods (Sorted set in the constructor) are not followed. High confidence. Quick fix (not safe): Insert(I, S) becomes Add(S), InsertObject(I, S, O) becomes ' +
+    'AddObject(S, O); Move and Exchange have none.",',
+    '      "bad": "mUnits := TStringList.Create;\nmUnits.Sorted := True;\nmUnits.Add(''System.Classes'');\nmUnits.Insert(0, ''System.SysUtils'');  // EStringListError",',
+    '      "good": "mUnits := TStringList.Create;\nmUnits.Sorted := True;\nmUnits.Add(''System.Classes'');\nmUnits.Add(''System.SysUtils'');",',
     '      "safeFix": false',
     '    },',
     '{',

@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..293] of string = (
+  cCatalogLinesDePackages: array[0..316] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -438,6 +438,34 @@ const
     '          "name": "categories",',
     '          "description": "Tabelle der Kategorien, ein Objekt je Zeile: units (Muster der getesteten Units mit * und ?, die erste passende Zeile gewinnt) und category (z. B. {\"units\": \"Atlas.IDE.Deb' +
     'ugger.*\", \"category\": \"Atlas.IDE.Debugger\"})."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
+    '      "id": "unit-without-test",',
+    '      "name": "Unit mit Logik ohne Testunit",',
+    '      "description": "Eine Unit unter den Pfaden der Option sources, die Logik hat (eine Routine, deren Rumpf mehr ist als eine einzige Zuweisung; Interfaces, Records, Aufzählungen, Konstanten und rei' +
+    'ne Zugriffe zählen nicht) und keinen Test: Keine Unit unter tests nennt sie in uses und <Unit>.Tests gibt es nicht. Gemeldet am Unit-Kopf, nur mit Projektindex. Zweiter Teil mit der Option testProject' +
+    ' (ein oder mehrere Testprogramme): Eine Testunit mit [TestFixture], die in allen Testprogrammen fehlt (.dpr: <Unit> in ''...'', .dproj: DCCReference), läuft nie. Units, die bewusst ohne Test bleiben (Be' +
+    'triebssystem, Netz, Einstieg), stehen mit Begründung in exceptions; eine Ausnahme, deren Unit inzwischen Tests hat, meldet die Regel als überflüssig. Ohne die Option sources ist die Regel stumm. Keine' +
+    ' Korrektur: Die Tests schreibt man von Hand.",',
+    '      "options": [',
+    '        {',
+    '          "name": "sources",',
+    '          "description": "Muster der Unit-Dateien, die einen Test brauchen, relativ zur atlas.json (* und ?), z. B. Application/Source/**. Ohne die Option ist die Regel stumm."',
+    '        },',
+    '        {',
+    '          "name": "tests",',
+    '          "description": "Muster der Dateien mit Tests. Eine Unit gilt als getestet, wenn <Unit>.Tests existiert oder eine Unit hier sie in uses nennt."',
+    '        },',
+    '        {',
+    '          "name": "testProject",',
+    '          "description": "Testprogramme (.dpr oder .dproj) relativ zur atlas.json. Eine Testunit mit [TestFixture], die in keinem davon steht, läuft nie; nicht lesbare Dateien zählen nicht. Ohne Angab' +
+    'e wird das nicht geprüft."',
+    '        },',
+    '        {',
+    '          "name": "exceptions",',
+    '          "description": "Units, die bewusst ohne Test bleiben, ein Objekt je Zeile: unit und reason (Begründung). Eine Ausnahme, die inzwischen Tests hat, wird gemeldet."',
     '        }',
     '      ]',
     '    }');

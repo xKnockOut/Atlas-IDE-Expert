@@ -428,6 +428,9 @@ type
     OnSave: Boolean;
     /// <summary>compiler.backend (#261); Vorgabe Auto.</summary>
     Backend: TCompilerBackendSetting;
+    /// <summary>compiler.trapCatalog (#2618): JSON-Datei mit den Fallen des Projekts (Ursachen zu Compilermeldungen),
+    /// relativ zum Ordner der atlas.json oder absolut; leer = keine.</summary>
+    TrapCatalog: string;
     class function Default: TCompilerSettings; static;
   end;
 
@@ -1383,6 +1386,7 @@ class function TCompilerSettings.Default: TCompilerSettings;
 begin
   Result.OnSave := False;
   Result.Backend := TCompilerBackendSetting.Auto;
+  Result.TrapCatalog := '';
 end;
 
 { TRefactoringSettings }

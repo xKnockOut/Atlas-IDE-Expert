@@ -54,6 +54,12 @@ type
     cGateDefaultTimeoutMs = 300;
     cGateMinTimeoutMs = 50;
     cGateMaxTimeoutMs = 10000;
+    /// <summary>build.summary.sizePercent und build.summary.durationPercent (#2637): Vorgaben und Grenzen in Prozent.
+    /// </summary>
+    cCompareDefaultSizePercent = 10;
+    cCompareDefaultDurationPercent = 50;
+    cCompareMinPercent = 1;
+    cCompareMaxPercent = 1000;
   public
     /// <summary>"off", "warn" oder "block" (Groß-/Kleinschreibung egal); sonst off.</summary>
     class function GateOf(const AText: string): TAtlasBuildGate; static;

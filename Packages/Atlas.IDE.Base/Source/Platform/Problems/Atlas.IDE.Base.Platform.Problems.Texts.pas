@@ -35,6 +35,10 @@ type
     // Leiste anpassen (#3541): Einträge, die kein Steuerelement beschriften.
     ProblemsBarScope, ProblemsBarCategory, ProblemsBarGrouping, ProblemsBarFilter, ProblemsBarSource, ProblemsBarLive,
     ProblemsBarStatus,
+    // Compilermeldungen an der Stelle erklären (#2618).
+    ProblemsExplainLikely, ProblemsExplainOther, ProblemsExplainRule, ProblemsExplainGoToRule, ProblemsExplainFix,
+    ProblemsExplainFollowUp, ProblemsExplainMoved, ProblemsExplainNotes, ProblemsExplainSafeFix,
+    ProblemsExplainProjectTrap,
     // Weitere Stelle in derselben Datei am Zeilenende (#2569): „→ Zeile 12“.
     ProblemsRelatedLine,
     // Weg eines Datenflussbefunds (#2574): Leiste im Editor „◀ Schritt n von m ▶ ✕“.
@@ -44,7 +48,9 @@ type
     SummaryBaseline, SummaryFixAll, SummaryKindHint, SummaryFixAllHint, SummaryCloseHint, SummaryNothingFixable,
     SummaryFixUnitLabel,
     // Fehlalarm melden (#2604).
-    ProblemsMenuFalseAlarm);
+    ProblemsMenuFalseAlarm,
+    // Sichere Korrekturen für Compilermeldungen (#2631).
+    ProblemsMenuFixSafe);
 
   TAtlasProblemsStrings = class
   public
@@ -143,6 +149,16 @@ const
      'Quelle (Atlas und IDE)',
      'Live-Anzeige',
      'Statuszeile',
+     'Wahrscheinlich hier',
+     'Weitere Ursachen',
+     'Atlas-Regel: %s meldet das schon beim Tippen',
+     'Zur Regel',
+     'Korrigieren …',
+     'Folgefehler von %s weiter oben; zuerst jene Meldung beheben.',
+     'Die Datei hat sich seit dem Build geändert: Die Stelle steht jetzt in Zeile %d.',
+     'Hinweis zum Fallenkatalog des Projekts: %s',
+     'Korrektur (sicher): %s',
+     'aus dem Fallenkatalog des Projekts',
      '→ Zeile %d',
      'Schritt %d von %d',
      'Voriger Schritt',
@@ -162,7 +178,8 @@ const
      'Leiste für diese Unit bis zum Ende der Sitzung ausblenden',
      'Keine sicher behebbaren Befunde in dieser Datei.',
      'alle behebbaren Befunde',
-     'Fehlalarm melden …'),
+     'Fehlalarm melden …',
+     'Sichere Korrektur anwenden …'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -245,6 +262,16 @@ const
      'Source (Atlas and IDE)',
      'Live indicator',
      'Status line',
+     'Likely here',
+     'Other causes',
+     'Atlas rule: %s reports this while you type',
+     'Go to rule',
+     'Fix …',
+     'Follow-up error of %s further up; fix that message first.',
+     'The file has changed since the build: the place is now in line %d.',
+     'Note on the project trap catalog: %s',
+     'Fix (safe): %s',
+     'from the trap catalog of the project',
      '→ line %d',
      'Step %d of %d',
      'Previous step',
@@ -264,7 +291,8 @@ const
      'Hide the bar for this unit until the end of the session',
      'No safely fixable findings in this file.',
      'all fixable findings',
-     'Report false alarm …'));
+     'Report false alarm …',
+     'Apply safe fix …'));
 
 { TAtlasProblemsStrings }
 

@@ -28,7 +28,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `overrides` | project (atlas.json) | array<object> | – |  | Path rules: severities for files that match one of the glob patterns, e.g. downgrade tests or generated code. Rule id "*" stands for all rules; later entries take precedence. |
 | `excludeTests` | global and project | boolean | `false` |  | Do not check test units and test projects (uses DUnitX.TestFramework, TestFramework or TestInsight.*). Switchable globally for all projects; an atlas.json that names the key takes precedence. |
 | `testProfile` | project (atlas.json) | string | – | e.g. `"fast"` | Rule profile for test units and test projects; empty: like "profile". |
-| `compiler` | global (settings.json) | object | – |  | Compiler connection: command line compiler (dcc32/dcc64). Without it a running RAD Studio with Atlas builds (tool build_project). |
+| `compiler` | mixed, see below | object | – |  | Compiler connection: command line compiler (dcc32/dcc64). Without it a running RAD Studio with Atlas builds (tool build_project). |
 | `vcs` | global (settings.json) | object | – |  | Version control (Git, SVN) for changed files, branch and revision. |
 | `completion` | mixed, see below | object | – |  | Code completion. |
 | `refactoring` | project (atlas.json) | object | – |  | Code that Atlas generates. |
@@ -93,6 +93,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 |---|---|---|---|---|---|
 | `compiler.onSave` | global (settings.json) | boolean | `false` |  | After saving a source file compile the project in the background and show the messages. Only with the command line compiler. |
 | `compiler.backend` | global (settings.json) | string | `"auto"` | `"auto"`, `"dcc"`, `"off"` | Way to the compiler. auto: Atlas first detects per Delphi installation whether dcc32/dcc64 exists and is usable (the Starter and Community Edition print a license text instead of compiling), remembers it and then takes dcc, otherwise off. dcc: only the command line compiler. off: Atlas never compiles itself. If no compiler is usable, Atlas reports it once with reason and way out, shows it in the status (atlas.server.status), and the command “Compile project” answers with the reason. An old value "ide" counts as off, an old entry ideCommand is skipped. |
+| `compiler.trapCatalog` | project (atlas.json) | string | `""` |  | JSON file with the traps of the project (#2618), relative to the folder of atlas.json or absolute. “Explain at this place” and the MCP tool explain_compiler_message check it before the built-in traps. Entry: {"id", "codes" (e.g. ["E2003"]), "names" (names from the message), "line" (pattern of the source line), "lineAlso", "lineNot", "rule", "title", "reason", "fix"}; texts as a string or {"de", "en"}. Empty = no file. |
 
 ## vcs
 
