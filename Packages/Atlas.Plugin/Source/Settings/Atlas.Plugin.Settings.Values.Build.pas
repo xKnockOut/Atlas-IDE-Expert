@@ -387,6 +387,10 @@ type
     /// und Präfix „option:“ der Befehlspalette): Option nach Name, Compiler-Schalter oder Wert finden, mit Seite und
     /// Wert je Konfiguration. Aus = kein Befehl, kein Präfix, keine Anfrage.</summary>
     DialogsProjectOptionsSearch: Boolean;
+    /// <summary>Pfad-Editor für Such- und Bibliothekspfade (#781, dialogs.pathEditor, Befehle Atlas.PathEditorSearch
+    /// und Atlas.PathEditorLibrary): Liste mit aufgelöstem Pfad, Zustand je Eintrag, Abgleich der Konfigurationen und
+    /// Einfügen einer ;-Liste. Aus = keine Befehle, kein Fenster. Der IDE-Dialog bleibt unverändert.</summary>
+    DialogsPathEditor: Boolean;
     /// <summary>Feld in der Statusleiste mit den Schaltern, die an der Cursorposition von der .dproj abweichen („R−
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
@@ -620,6 +624,7 @@ begin
   Result.BuildRuntimeFilesAfterRelease := False;
   Result.BuildAnalyzeExeSize := True;
   Result.DialogsProjectOptionsSearch := True;
+  Result.DialogsPathEditor := True;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
@@ -731,6 +736,7 @@ begin
   AIo.Flag('DialogsVersionInfo', DialogsVersionInfo);
   AIo.Text('DialogsVersionInfoAutoIncrement', DialogsVersionInfoAutoIncrement);
   AIo.Flag('DialogsProjectOptionsSearch', DialogsProjectOptionsSearch);
+  AIo.Flag('DialogsPathEditor', DialogsPathEditor);
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);

@@ -4486,6 +4486,24 @@
         "Search project options"
       ]
     },
+    "DialogsPathEditor": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "dialogs.pathEditor",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Pfad-Editor für Such- und Bibliothekspfade (Befehle „Suchpfad bearbeiten“ und „Bibliothekspfad bearbeiten“)",
+      "x-captionEn": "Path editor for search and library paths (commands \"Edit search path\" and \"Edit library path\")",
+      "x-issue": "#781",
+      "x-keywords": [
+        "Suchpfad",
+        "Bibliothekspfad",
+        "Search path",
+        "Library path"
+      ]
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,

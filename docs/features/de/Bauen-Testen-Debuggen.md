@@ -352,6 +352,28 @@ Speichert man eine Unit, zeigt Atlas im Statusfeld, was die Änderung kostet: �
 - Einstellung `build.interfaceChangeCost` (Optionen › Compiler, Standard an): aus = keine Anfrage an den Server, kein Feld
 - Serverbefehl `atlas.interfaceChange` (Dateien mit Fingerabdruck beim letzten Build, Messungen; Antwort: Art der Änderung je Datei, Menge, Schätzung)
 
+<a id="window-atlaspatheditor"></a>
+### Such- und Bibliothekspfad bearbeiten
+
+„Warum findet der Compiler die Unit nicht?“ Das Fenster zeigt jeden Eintrag der Pfadliste mit aufgelöstem Pfad und Zustand und bearbeitet die Liste, ohne die lange Zeile der Projektoptionen von Hand anzufassen.
+
+- Zwei Befehle: *Atlas › Build › Suchpfad bearbeiten …* (Suchpfad des aktiven Projekts, Option `DCC_UnitSearchPath`) und *Bibliothekspfad bearbeiten …* (Bibliothekspfad der IDE je Plattform)
+- Ein Reiter je Ebene: beim Suchpfad die Basis, jede Konfiguration (Debug, Release …) und je Plattform; beim Bibliothekspfad die Plattformen der IDE. Zuerst ist die aktive Konfiguration und Plattform offen
+  - Jede Ebene zeigt ihre eigene Liste, wie sie in der `.dproj` steht; der Eintrag `$(DCC_UnitSearchPath)` steht für die Liste der Ebene darüber, er bleibt erhalten und gilt als „geerbt“
+- Die Tabelle zeigt je Eintrag: Nummer, Text wie gespeichert, aufgelösten Pfad (Makros wie `$(Platform)` und `$(BDS)` eingesetzt, relativ zum Projektordner), Zahl der `.pas` und der `.dcu`/`.dcp` im Ordner, Zustand und „Steht in“
+  - Zustände: vorhanden, fehlt (Fehlerfarbe), nur `.dcu`/`.dcp`, leer (keine Units), Makro unbekannt, geerbt und doppelt (gleicher Pfad wie Nr. n, auch bei anderer Schreibweise wie `..\Common` und `..\common\`; Warnfarbe)
+  - „Steht in“ nennt, ob der Eintrag in allen Gegenstücken der Ebene steht (Debug und Release, die Plattformen des Bibliothekspfads), nur hier (fett) oder in x von y
+- Bearbeiten: `Hinzufügen …` (Ordnerauswahl; der Eintrag kommt vor den Verweis auf die Ebene darüber), `Bearbeiten` (`F2`, Doppelklick), `Entfernen` (`Entf`), `Alt+↑/↓` oder Ziehen zum Umordnen, `Relativ machen` (relativ zum Projektordner, auch mit `..`; nicht bei Makros, schon relativen Pfaden und anderem Laufwerk)
+  - `Strg+V` fügt eine Liste aus der Zwischenablage als einzelne Einträge ein (`a;b;c` oder eine Zeile je Pfad), `Strg+C` kopiert die gewählten Einträge, ohne Auswahl alle, mit `;` getrennt
+  - „In alle Konfigurationen übernehmen“ (beim Bibliothekspfad „In alle Plattformen übernehmen“) bringt einen Eintrag, der nur in Debug steht, mit einem Klick auch in Release; „Aus allen … entfernen“ nimmt ihn überall heraus
+- Die Fußzeile fasst vorher und nachher zusammen („2 hinzugefügt, 1 entfernt“). `Übernehmen` schreibt alle geänderten Ebenen in einem Schritt, `Abbrechen` und `Esc` verwerfen alles
+  - Suchpfad: Der eigene Wert jeder geänderten Ebene geht in die Projektoptionen der IDE; das Projekt gilt danach als geändert (`Strg+S` speichert die `.dproj`)
+  - Bibliothekspfad: Er steht je Plattform in der Registry der IDE; Atlas schreibt dorthin und setzt den Wert in den Optionen der IDE mit, wenn sie ihn noch im Speicher hält
+  - Eine Meldung nennt, was sich geändert hat
+- Jeder Ordner wird beim Öffnen und nach jeder Änderung einmal geprüft; bei langsamen Netzordnern kann das Öffnen etwas dauern
+
+Einstellung: `dialogs.pathEditor`
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.

@@ -2424,6 +2424,11 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.Scan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.PathCheck.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathList.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathList.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.PathList.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathEditor.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.PathEditor.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Setup.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Setup.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Model.pas"/>
@@ -5197,6 +5202,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptionSearch\Hosting\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Dialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Dialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\PathEditor\Atlas.IDE.Build.PathEditor.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\PathEditor\Hosting\Atlas.IDE.Build.PathEditor.Hosting.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.PathEditor.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\PathEditor\Hosting\Atlas.IDE.Build.PathEditor.Hosting.Dialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.PathEditor.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Frame.pas">
             <Form>AtlasBuildSwitchesFrame</Form>
             <FormType>dfm</FormType>

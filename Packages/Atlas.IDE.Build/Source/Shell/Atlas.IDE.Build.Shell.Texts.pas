@@ -33,7 +33,8 @@ type
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
     GroupOrderCommand, SettingsCheckGroupOrder,
     ComponentsCommand, SettingsBuildComponentsWindow,
-    ProjectOptionSearchCommand, SettingsProjectOptionsSearch);
+    ProjectOptionSearchCommand, SettingsProjectOptionsSearch,
+    PathEditorSearchCommand, PathEditorLibraryCommand, SettingsPathEditor);
 
   TAtlasBuildTexts = class
   public
@@ -120,7 +121,10 @@ const
      'Atlas: Komponenten (Stückliste) …',
      'Fenster „Atlas Components“ (Stückliste) anbieten',
      'Atlas: Optionen suchen …',
-     'Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)'),
+     'Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)',
+     'Atlas: Suchpfad bearbeiten …',
+     'Atlas: Bibliothekspfad bearbeiten …',
+     'Pfad-Editor für Such- und Bibliothekspfade (Befehle „Suchpfad bearbeiten“ und „Bibliothekspfad bearbeiten“)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -191,7 +195,10 @@ const
      'Atlas: Components (bill of materials) …',
      'Offer the “Atlas Components” window (bill of materials)',
      'Atlas: Search options…',
-     'Project options search window (command "Search options…", palette "option:")'));
+     'Project options search window (command "Search options…", palette "option:")',
+     'Atlas: Edit search path…',
+     'Atlas: Edit library path…',
+     'Path editor for search and library paths (commands "Edit search path" and "Edit library path")'));
 
 { TAtlasBuildTexts }
 
