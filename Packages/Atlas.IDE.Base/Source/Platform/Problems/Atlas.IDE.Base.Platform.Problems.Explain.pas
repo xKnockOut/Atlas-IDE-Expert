@@ -95,7 +95,6 @@ type
     FDescription: TLabel;
     FCause: TLabel;
     FDocWiki: TButton;
-    FUrl: string;
     FOpenUrl: TProc<string>;
     FBadHeading: TLabel;
     FBad: TMemo;
@@ -106,8 +105,9 @@ type
     FLocation: TAtlasExplainLocation;
     /// <summary>Überschrift AHeading in AColor und darunter das Beispiel AText.</summary>
     function AddExample(const AHeading: string; AColor: TColor; const AText: string; out AHeadingLabel: TLabel): TMemo;
-    /// <summary>Leiste am unteren Rand: „Schließen“ rechts, „Im DocWiki öffnen“ links (#54, nur mit Link).</summary>
-    procedure AddButtonBar;
+    /// <summary>Leiste am unteren Rand: „Schließen“ rechts, „Im DocWiki öffnen“ links (#54, nur mit AUrl); die
+    /// Adresse hält der Knopf im Hint.</summary>
+    procedure AddButtonBar(const AUrl: string);
     procedure DocWikiClick(Sender: TObject);
     procedure ContentResize(Sender: TObject);
     /// <summary>Anfangsgröße nach dem Inhalt, begrenzt auf den Arbeitsbereich; kleinste Größe festlegen.</summary>
@@ -123,10 +123,12 @@ type
     function AddText(const ACaption: string): TLabel;
     /// <summary>Oberkante unter dem bisher untersten Element der Rollfläche.</summary>
     function ContentBottom: Integer;
-    /// <summary>Dialog zeigen; AOpenUrl öffnet den DocWiki-Link (#54), AOnFix („Korrigieren …“) und AOnOpenRule
-    /// („Zur Regel“) gehören zur Erklärung an der Stelle (#2618); nil = ohne Knopf.</summary>
+    /// <summary>Dialog zeigen; AOpenUrl öffnet den DocWiki-Link (#54).</summary>
+    class procedure Execute(const AExplanation: TAtlasRuleExplanation; const AOpenUrl: TProc<string>); overload; static;
+    /// <summary>Wie oben; AOnFix („Korrigieren …“) und AOnOpenRule („Zur Regel“) gehören zur Erklärung an der Stelle
+    /// (#2618); nil = ohne Knopf.</summary>
     class procedure Execute(const AExplanation: TAtlasRuleExplanation; const AOpenUrl: TProc<string>;
-      const AOnFix: TProc = nil; const AOnOpenRule: TProc<string> = nil); static;
+      const AOnFix: TProc; const AOnOpenRule: TProc<string>); overload; static;
     property TitleLabel: TLabel read FTitle;
     property MarkLabel: TLabel read FMark;
     property DescriptionLabel: TLabel read FDescription;
@@ -254,12 +256,11 @@ end;
 constructor TAtlasRuleExplainDialog.CreateDialog(AOwner: TComponent; const AExplanation: TAtlasRuleExplanation);
 begin
   inherited CreateDialog(AOwner, TitleOf(AExplanation), cDialogWidth);
-  FUrl := AExplanation.DocWiki;
   BorderStyle := bsSizeToolWin;
   BorderIcons := [biSystemMenu];
   KeyPreview := True;
   ClientHeight := ScaleValue(cDialogHeight);
-  AddButtonBar;
+  AddButtonBar(AExplanation.DocWiki);
 
   FContent := TScrollBox.Create(Self);
   FContent.BorderStyle := bsNone;
@@ -296,7 +297,7 @@ begin
   ActiveControl := FClose;
 end;
 
-procedure TAtlasRuleExplainDialog.AddButtonBar;
+procedure TAtlasRuleExplainDialog.AddButtonBar(const AUrl: string);
 begin
   FButtons := TPanel.Create(Self);
   // Lage vor Align und Parent, siehe AddText.
@@ -316,11 +317,12 @@ begin
   FClose.Cancel := True;
   FClose.Default := True;
   FClose.ModalResult := mrOk;
-  if FUrl = '' then
+  if AUrl = '' then
   begin
     Exit;
   end;
   FDocWiki := TButton.Create(Self);
+  FDocWiki.Hint := AUrl;
   FDocWiki.Caption := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsExplainDocWiki);
   FDocWiki.Width := ScaleValue(cDocWikiWidth);
   FDocWiki.AlignWithMargins := True;
@@ -436,7 +438,7 @@ procedure TAtlasRuleExplainDialog.DocWikiClick(Sender: TObject);
 begin
   if Assigned(FOpenUrl) then
   begin
-    FOpenUrl(FUrl);
+    FOpenUrl(FDocWiki.Hint);
   end;
 end;
 
@@ -451,6 +453,12 @@ begin
   mHeading := AddText(TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsExplainCause));
   mHeading.Font.Style := [fsBold];
   FCause := AddText(ACause);
+end;
+
+class procedure TAtlasRuleExplainDialog.Execute(const AExplanation: TAtlasRuleExplanation;
+  const AOpenUrl: TProc<string>);
+begin
+  Execute(AExplanation, AOpenUrl, nil, nil);
 end;
 
 class procedure TAtlasRuleExplainDialog.Execute(const AExplanation: TAtlasRuleExplanation;

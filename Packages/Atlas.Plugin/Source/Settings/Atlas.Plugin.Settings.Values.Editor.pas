@@ -286,9 +286,7 @@ type
     /// <summary>Compilermeldungen im Hover erklären (#54, hover.explainMessages): typische Ursache, Links
     /// „Erklären“ und „DocWiki“.</summary>
     HoverExplainMessages: Boolean;
-    /// <summary>Compilermeldungen an der Stelle erklären (#2618, hover.explainAtLocation): „Erklären“ schaut den Code
-    /// an der gemeldeten Zeile an und nennt die wahrscheinliche Falle samt Korrektur; aus = nur die allgemeine
-    /// Erklärung.</summary>
+    /// <summary>„Erklären“ liest die Stelle der Meldung (#2618, hover.explainAtLocation); aus = nur die Erklärung.</summary>
     HoverExplainAtLocation: Boolean;
     /// <summary>Link „Beispiel zeigen“ in der Aktionszeile des Befund-Hovers (#145, hover.ruleExamples): klappt
     /// Beschreibung und Beispiel falsch/richtig aus dem Regelkatalog auf.</summary>

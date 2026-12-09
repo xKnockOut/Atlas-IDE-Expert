@@ -634,7 +634,7 @@ end;
 
 procedure ShowLocationExplanation(const AExplanation: TAtlasRuleExplanation);
 begin
-  TAtlasRuleExplainDialog.Execute(AExplanation, State.Hooks.OpenUrl, FixAction(AExplanation), OpenRuleAction);
+  TAtlasRuleExplainDialog.Execute(AExplanation, State.Hooks.OpenUrl, FixAction(AExplanation), OpenRuleAction());
 end;
 
 /// <summary>Antwort von atlas.server.explainCompilerMessage: der Dialog mit der Stelle; ohne lesbare Antwort (alter
