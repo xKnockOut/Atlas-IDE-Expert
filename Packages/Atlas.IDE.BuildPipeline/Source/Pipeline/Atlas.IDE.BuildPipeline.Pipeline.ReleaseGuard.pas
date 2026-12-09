@@ -112,6 +112,10 @@ type
 
   /// <summary>Einstellungen für AProject: Die Stufe hängt vom Branch seiner Arbeitskopie ab (#2634).</summary>
   TAtlasReleaseSettingsFunc = reference to function(const AProject: TAtlasCompileProject): TAtlasReleaseSettings;
+  /// <summary>Schritt des Wächters für die Schrittübersicht (#2302); ARan = False: ein Teilnehmer davor hat
+  /// abgebrochen, der Wächter lief nicht.</summary>
+  TAtlasReleaseStepFunc = reference to function(const AInfo: TAtlasReleaseRunInfo; const ALevel: TAtlasGateLevel;
+    ARan: Boolean): TAtlasBuildStep;
   /// <summary>Optionen des Projekts aus der IDE; False, wenn das Projekt nicht lesbar ist (dann keine Prüfung).
   /// </summary>
   TAtlasReleaseReadFunc = reference to function(const AProject: TAtlasCompileProject;
@@ -137,6 +141,11 @@ type
     FReport: TAtlasReleaseReportFunc;
     FRemember: TAtlasReleaseRememberProc;
     FClock: TAtlasClockFunc;
+    FStep: TAtlasReleaseStepFunc;
+    /// <summary>Ergebnis des letzten Laufs und ob er den Wächter betraf (#2302).</summary>
+    FInfo: TAtlasReleaseRunInfo;
+    FInfoApplies: Boolean;
+    FInfoLevel: TAtlasGateLevel;
     FPending: TList<TPending>;
     FBlockedKey: string;
     FBlockedAt: Int64;
@@ -155,6 +164,11 @@ type
     function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean; override;
     procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64);
       override;
+    function StepReport(const AProject: TAtlasCompileProject; ARan: Boolean; out AStep: TAtlasBuildStep): Boolean;
+      override;
+    /// <summary>Wer den Schritt der Schrittübersicht baut (Texte, Hosting); ohne ihn meldet der Wächter keinen.
+    /// </summary>
+    property OnStep: TAtlasReleaseStepFunc read FStep write FStep;
   end;
 
 implementation
@@ -756,8 +770,11 @@ var
 begin
   AReason := '';
   Result := False;
+  FInfo := Default(TAtlasReleaseRunInfo);
   mSettings := FSettings(AProject);
-  if not TAtlasReleaseGuard.Applies(mSettings, AProject) or not FRead(AProject, mOptions) then
+  FInfoLevel := mSettings.Level;
+  FInfoApplies := TAtlasReleaseGuard.Applies(mSettings, AProject);
+  if not FInfoApplies or not FRead(AProject, mOptions) then
   begin
     Exit;
   end;
@@ -767,6 +784,8 @@ begin
   end;
   mFindings := TAtlasReleaseGuard.Evaluate(mSettings, mOptions);
   mOutcome := OutcomeOf(mSettings, mOptions, mFindings);
+  FInfo.Outcome := mOutcome;
+  FInfo.Findings := mFindings;
   mReason := FReport(mOptions, mFindings, mOutcome, mSettings.Level);
   DropPending(mOptions.Project);
   if mOutcome = TAtlasReleaseOutcome.Blocked then
@@ -775,6 +794,34 @@ begin
     Exit(True);
   end;
   AddPending(mOptions);
+end;
+
+function TAtlasReleaseGuardParticipant.StepReport(const AProject: TAtlasCompileProject; ARan: Boolean;
+  out AStep: TAtlasBuildStep): Boolean;
+var
+  mSettings: TAtlasReleaseSettings;
+begin
+  AStep := Default(TAtlasBuildStep);
+  Result := False;
+  if not Assigned(FStep) then
+  begin
+    Exit;
+  end;
+  if ARan then
+  begin
+    Result := FInfoApplies;
+    if Result then
+    begin
+      AStep := FStep(FInfo, FInfoLevel, True);
+    end;
+    Exit;
+  end;
+  mSettings := FSettings(AProject);
+  Result := TAtlasReleaseGuard.Applies(mSettings, AProject);
+  if Result then
+  begin
+    AStep := FStep(Default(TAtlasReleaseRunInfo), mSettings.Level, False);
+  end;
 end;
 
 procedure TAtlasReleaseGuardParticipant.ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;

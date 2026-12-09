@@ -17,6 +17,10 @@ type
     procedure RemembersLastBuildAndRaisesEvent;
     [Test]
     procedure TracksRunningCompiles;
+    /// <summary>#2302: steps aus atlas/compileFinished; ein Abbruch vor dem Compile ist der letzte Build, ohne die
+    /// Meldungen des Builds davor.</summary>
+    [Test]
+    procedure KeepsStepsAndCancelledBuild;
   end;
 
 implementation
@@ -91,6 +95,50 @@ begin
     Assert.AreEqual(Int64(1234), mBuild.LastBuild.DurationMs);
     Assert.IsFalse(mBuild.LastBuild.Success);
     Assert.AreEqual(3, Integer(Length(mBuild.LastBuild.Messages)));
+  finally
+    mDispatcher.Free;
+    mBuild.Free;
+  end;
+end;
+
+procedure TIdeBuildTrackerTests.KeepsStepsAndCancelledBuild;
+var
+  mBuild: TIdeBuildTracker;
+  mDispatcher: TJsonRpcDispatcher;
+  mLast: TIdeBuild;
+begin
+  mBuild := nil;
+  mDispatcher := nil;
+  try
+    mBuild := TIdeBuildTracker.Create;
+    mDispatcher := TJsonRpcDispatcher.Create;
+    mBuild.Attach(mDispatcher);
+    TJsonRpcTestSupport.Notify(mDispatcher, TIdeBuildTracker.cMessagesMethod, cSample);
+    TJsonRpcTestSupport.Notify(mDispatcher, TIdeBuildTracker.cFinishedMethod,
+      '{"project":"C:\\P\\A.dproj","kind":"build","configuration":"Debug","platform":"Win32","success":false,' +
+      '"cancelled":true,"reason":"A.dproj: 1 Fehler","durationMs":0,"steps":[' +
+      '{"id":"gate","name":"Prüfung vor dem Compile","result":"cancelled","text":"1 Fehler","detail":"block",' +
+      '"durationMs":400,"file":"C:\\P\\A.dpr","line":10,"column":11},' +
+      '{"id":"compile","name":"Compile","result":"skipped","text":""}]}');
+    mLast := mBuild.LastBuild;
+    Assert.IsTrue(mLast.Cancelled);
+    Assert.AreEqual('A.dproj: 1 Fehler', mLast.Reason);
+    Assert.IsFalse(mLast.Success);
+    Assert.AreEqual(0, Integer(Length(mLast.Messages)), 'Meldungen des Builds davor gelten nicht');
+    Assert.AreEqual(2, Integer(Length(mLast.Steps)));
+    Assert.AreEqual('gate', mLast.Steps[0].Id);
+    Assert.AreEqual('cancelled', mLast.Steps[0].Result);
+    Assert.AreEqual('block', mLast.Steps[0].Detail);
+    Assert.AreEqual(Int64(400), mLast.Steps[0].DurationMs);
+    Assert.AreEqual('C:\P\A.dpr', mLast.Steps[0].FileName);
+    Assert.AreEqual(10, mLast.Steps[0].Line);
+    Assert.AreEqual(Int64(-1), mLast.Steps[1].DurationMs, 'ungemessen');
+    // Der nächste Build, der läuft, ist wieder ein Build.
+    TJsonRpcTestSupport.Notify(mDispatcher, TIdeBuildTracker.cFinishedMethod,
+      '{"project":"C:\\P\\A.dproj","kind":"build","success":true,"durationMs":5}');
+    Assert.IsFalse(mBuild.LastBuild.Cancelled);
+    Assert.AreEqual('', mBuild.LastBuild.Reason);
+    Assert.AreEqual(0, Integer(Length(mBuild.LastBuild.Steps)));
   finally
     mDispatcher.Free;
     mBuild.Free;

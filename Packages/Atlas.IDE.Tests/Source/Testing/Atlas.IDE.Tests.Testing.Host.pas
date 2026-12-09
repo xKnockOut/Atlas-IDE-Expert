@@ -187,6 +187,7 @@ implementation
 uses
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -245,6 +246,7 @@ type
       out AFileReport: Boolean): Boolean;
     function Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
     procedure Benchmark(const AView: TAtlasBenchmarkView);
+    function Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
     function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
       out ACases: TArray<TAtlasBoundaryCase>): TAtlasBoundaryAnswer;
     function CaseTable(const ATable: TAtlasTestCaseTable;
@@ -430,6 +432,11 @@ end;
 procedure TAtlasTestsNoDialogs.Benchmark(const AView: TAtlasBenchmarkView);
 begin
   // Ohne Fenster nichts zu zeigen.
+end;
+
+function TAtlasTestsNoDialogs.Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
+begin
+  Result := -1;
 end;
 
 function TAtlasTestsNoDialogs.BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
