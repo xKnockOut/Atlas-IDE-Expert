@@ -823,6 +823,13 @@ type
     /// <summary>Angaben je Bibliothek für die Stückliste (sbom.components, #3614); Einträge des Projekts stehen vor
     /// denen der globalen Einstellungen (die Listen werden beim Zusammensetzen der Ebenen verbunden).</summary>
     SbomComponents: TArray<TSbomComponentSetting>;
+    /// <summary>Lizenzen, die das Projekt nicht einbinden darf (sbom.licenses.deny, #3615): SPDX-Kennungen, am Ende
+    /// mit * für "beginnt mit" (GPL-*); die Listen des Projekts und der globalen Einstellungen werden verbunden.
+    /// </summary>
+    SbomLicenseDeny: TArray<string>;
+    /// <summary>Lizenzen, die vor dem Ausliefern zu prüfen sind (sbom.licenses.review, #3615), Muster wie bei
+    /// SbomLicenseDeny.</summary>
+    SbomLicenseReview: TArray<string>;
     /// <summary>Persönliche Tracker-Verbindungen (issues.connections, #1260) als JSON-Liste (Text), sonst ''.
     /// Nutzen tut sie das Plugin; der Server prüft nur die Datei.</summary>
     IssueConnections: string;
