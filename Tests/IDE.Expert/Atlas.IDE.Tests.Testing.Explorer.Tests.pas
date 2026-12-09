@@ -45,6 +45,14 @@ type
     [Test]
     procedure FlakyDetailLines;
     [Test]
+    procedure ChangesFilterAndMark;
+    [Test]
+    procedure ChangeCountsCountTestsOnly;
+    [Test]
+    procedure ChangeDetailLine;
+    [Test]
+    procedure FilterChangeMapsOnlyComparisonFilters;
+    [Test]
     procedure HungTestHasOwnState;
     [Test]
     procedure HungCaseAndFixtureAreMarked;
@@ -105,6 +113,8 @@ uses
   Atlas.IDE.Tests.Testing.Series,
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Explorer,
+  Atlas.IDE.Tests.Testing.Contract.Changes,
+  Atlas.IDE.Tests.Testing.RunChanges,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 const
@@ -504,6 +514,121 @@ begin
   Assert.AreEqual('Addiert · 12 ms', TAtlasTestExplorer.RowText(mNodes[cAddiert], mTexts));
   Assert.AreEqual('TRechnerTests · 1/3 · 15 ms', TAtlasTestExplorer.RowText(mNodes[cFixtureNode], mTexts),
     'Fixture ohne Marke');
+end;
+
+function ChangeEntry(const AMethod: string; AChange: TAtlasTestChange; APassed: Boolean): TAtlasTestChangeEntry;
+begin
+  Result := Default(TAtlasTestChangeEntry);
+  Result.Key := TAtlasTestStamps.KeyOf('Demo.Tests', 'TRechnerTests', AMethod);
+  Result.Change := AChange;
+  Result.Passed := APassed;
+  Result.BeforeUtc := EncodeDate(2026, 12, 9) + EncodeTime(11, 2, 0, 0);
+  Result.BeforePassed := not APassed;
+end;
+
+/// <summary>DemoUnit mit der Einteilung nach dem letzten Lauf: Addiert neu rot, Teilt wieder grün.</summary>
+function ChangesUnit: TAtlasTestUnitInput;
+begin
+  Result := DemoUnit(nil);
+  Result.Changes := TArray<TAtlasTestChangeEntry>.Create(ChangeEntry('Addiert', TAtlasTestChange.NewRed, False),
+    ChangeEntry('Teilt', TAtlasTestChange.Fixed, True));
+end;
+
+procedure TAtlasTestExplorerTests.ChangesFilterAndMark;
+var
+  mNodes: TArray<TAtlasTestNode>;
+  mVisible: TArray<Boolean>;
+  mTexts: TAtlasTestRowTexts;
+begin
+  mNodes := TAtlasTestExplorer.Build(TArray<TAtlasTestUnitInput>.Create(ChangesUnit), DemoResults);
+  Assert.AreEqual(1, mNodes[cAddiert].Changes[TAtlasTestChange.NewRed]);
+  Assert.AreEqual(1, mNodes[cTeilt].Changes[TAtlasTestChange.Fixed]);
+  Assert.AreEqual(1, mNodes[cEins].Changes[TAtlasTestChange.Fixed], 'jeder Fall teilt die Einteilung seines Tests');
+  Assert.AreEqual(1, mNodes[cFixtureNode].Changes[TAtlasTestChange.NewRed], 'Fixture zählt ihre Tests');
+  Assert.AreEqual(1, mNodes[cFixtureNode].Changes[TAtlasTestChange.Fixed], 'Fälle zählen nicht extra');
+  Assert.AreEqual(1, mNodes[cUnitNode].Changes[TAtlasTestChange.NewRed]);
+  Assert.AreEqual(0, mNodes[cSpaeter].Changes[TAtlasTestChange.NewRed]);
+  mVisible := TAtlasTestExplorer.Visible(mNodes, [TAtlasTestFilter.NewRed], '', 500);
+  Assert.IsTrue(mVisible[cAddiert] and mVisible[cFixtureNode] and mVisible[cUnitNode], 'neu rot samt Weg');
+  Assert.IsFalse(mVisible[cTeilt] or mVisible[cEins] or mVisible[cSpaeter]);
+  mVisible := TAtlasTestExplorer.Visible(mNodes, [TAtlasTestFilter.Fixed], '', 500);
+  Assert.IsTrue(mVisible[cTeilt] and mVisible[cEins] and mVisible[cZwei], 'wieder grün mit seinen Fällen');
+  Assert.IsFalse(mVisible[cAddiert]);
+  mVisible := TAtlasTestExplorer.Visible(mNodes, [TAtlasTestFilter.StillRed, TAtlasTestFilter.Changed], '', 500);
+  Assert.IsFalse(mVisible[cUnitNode], 'nichts weiter rot und nichts geändert');
+  mVisible := TAtlasTestExplorer.Visible(DemoNodes, [TAtlasTestFilter.NewRed], '', 500);
+  Assert.IsFalse(mVisible[cUnitNode], 'ohne Vergleich ist nichts neu rot');
+  mTexts := RowTexts;
+  mTexts.Changes[TAtlasTestChange.NewRed] := '%s · neu rot';
+  mTexts.Changes[TAtlasTestChange.Fixed] := '%s · wieder grün';
+  Assert.AreEqual('Addiert · 12 ms · neu rot', TAtlasTestExplorer.RowText(mNodes[cAddiert], mTexts));
+  Assert.AreEqual('Zwei · wieder grün', TAtlasTestExplorer.RowText(mNodes[cZwei], mTexts));
+  Assert.AreEqual('TRechnerTests · 1/3 · 15 ms', TAtlasTestExplorer.RowText(mNodes[cFixtureNode], mTexts),
+    'Fixture ohne Marke');
+  mTexts.Changes[TAtlasTestChange.NewRed] := '';
+  Assert.AreEqual('Addiert · 12 ms', TAtlasTestExplorer.RowText(mNodes[cAddiert], mTexts), 'ohne Text keine Marke');
+end;
+
+procedure TAtlasTestExplorerTests.FilterChangeMapsOnlyComparisonFilters;
+var
+  mChange: TAtlasTestChange;
+  mFilter: TAtlasTestFilter;
+  mFound: Integer;
+begin
+  mFound := 0;
+  for mFilter := Low(TAtlasTestFilter) to High(TAtlasTestFilter) do
+  begin
+    if TAtlasTestFilterChange.Change(mFilter, mChange) then
+    begin
+      Inc(mFound);
+    end;
+  end;
+  Assert.AreEqual(5, mFound, 'fünf Filter der Kopfzeile');
+  Assert.IsTrue(TAtlasTestFilterChange.Change(TAtlasTestFilter.NewRed, mChange) and
+    (mChange = TAtlasTestChange.NewRed));
+  Assert.IsTrue(TAtlasTestFilterChange.Change(TAtlasTestFilter.StillGreen, mChange) and
+    (mChange = TAtlasTestChange.StillGreen));
+  Assert.IsTrue(TAtlasTestFilterChange.Change(TAtlasTestFilter.Changed, mChange) and
+    (mChange = TAtlasTestChange.Changed));
+  Assert.IsFalse(TAtlasTestFilterChange.Change(TAtlasTestFilter.Flaky, mChange), 'Wackelnde gehören nicht dazu');
+  Assert.IsFalse(TAtlasTestFilterChange.Change(TAtlasTestFilter.Failed, mChange));
+end;
+
+procedure TAtlasTestExplorerTests.ChangeCountsCountTestsOnly;
+var
+  mNodes: TArray<TAtlasTestNode>;
+  mCounts: TAtlasTestChangeCounts;
+begin
+  mNodes := TAtlasTestExplorer.Build(TArray<TAtlasTestUnitInput>.Create(ChangesUnit), DemoResults);
+  mCounts := TAtlasTestExplorer.ChangeCounts(mNodes);
+  Assert.AreEqual(1, mCounts[TAtlasTestChange.NewRed]);
+  Assert.AreEqual(1, mCounts[TAtlasTestChange.Fixed], 'Teilt mit seinen zwei Fällen zählt einmal');
+  Assert.AreEqual(0, mCounts[TAtlasTestChange.StillGreen]);
+  mCounts := TAtlasTestExplorer.ChangeCounts(DemoNodes);
+  Assert.AreEqual(0, mCounts[TAtlasTestChange.NewRed]);
+end;
+
+procedure TAtlasTestExplorerTests.ChangeDetailLine;
+var
+  mNodes: TArray<TAtlasTestNode>;
+  mUnits: TArray<TAtlasTestUnitInput>;
+  mEntry: TAtlasTestChangeEntry;
+  mTexts: TAtlasTestChangeTexts;
+begin
+  mUnits := TArray<TAtlasTestUnitInput>.Create(ChangesUnit);
+  mNodes := TAtlasTestExplorer.Build(mUnits, DemoResults);
+  Assert.IsTrue(TAtlasTestExplorer.ChangeOf(mNodes[cAddiert], mUnits, mEntry));
+  Assert.IsTrue(mEntry.Change = TAtlasTestChange.NewRed);
+  Assert.IsTrue(TAtlasTestExplorer.ChangeOf(mNodes[cZwei], mUnits, mEntry), 'Fall: Einteilung seines Tests');
+  Assert.IsTrue(mEntry.Change = TAtlasTestChange.Fixed);
+  Assert.IsFalse(TAtlasTestExplorer.ChangeOf(mNodes[cFixtureNode], mUnits, mEntry), 'Fixture hat keine');
+  Assert.IsFalse(TAtlasTestExplorer.ChangeOf(mNodes[cSpaeter], mUnits, mEntry), 'ohne Einteilung');
+  mTexts := Default(TAtlasTestChangeTexts);
+  mTexts[TAtlasTestChange.NewRed] := 'Neu rot, war grün um %s';
+  Assert.IsTrue(TAtlasTestExplorer.ChangeOf(mNodes[cAddiert], mUnits, mEntry));
+  Assert.AreEqual('Neu rot, war grün um 11:02', TAtlasTestRunChanges.Line(mEntry, '11:02', mTexts));
+  Assert.IsTrue(TAtlasTestExplorer.ChangeOf(mNodes[cTeilt], mUnits, mEntry));
+  Assert.AreEqual('', TAtlasTestRunChanges.Line(mEntry, '11:02', mTexts), 'ohne Text keine Zeile');
 end;
 
 function HungOn(AKind: TAtlasTestRunningKind; const AName: string; ASeconds: Integer): TArray<TAtlasTestHung>;

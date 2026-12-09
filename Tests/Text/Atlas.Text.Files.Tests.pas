@@ -60,6 +60,14 @@ type
     /// </summary>
     [Test]
     procedure TidyLeftoversOncePerFolder;
+    /// <summary>Nach einer Stunde (an der Zeit der geschriebenen Datei gemessen) ist der Ordner wieder fällig.
+    /// </summary>
+    [Test]
+    procedure TidyLeftoversAgainAfterAnHour;
+    /// <summary>Die Nachbardatei trägt danach die Endung RecoverExtension; das Aufräumen mit den Endungen der
+    /// Schreiber lässt sie auch nach Stunden liegen.</summary>
+    [Test]
+    procedure KeepRecoverCopyIsNotTidied;
   end;
 
 implementation
@@ -371,6 +379,35 @@ begin
   FileSetDate(PathOf('c.pas.1.atlas-tmp'), DateTimeToFileDate(Now - 1));
   Assert.AreEqual(0, TTextFiles.TidyLeftovers(PathOf('a.pas'), ['.atlas-tmp'], 60), 'gleich danach nicht erneut');
   Assert.IsTrue(TFile.Exists(PathOf('c.pas.1.atlas-tmp')));
+end;
+
+procedure TTextFilesTests.TidyLeftoversAgainAfterAnHour;
+const
+  cTwoHours = 2 / 24;
+begin
+  TFile.WriteAllText(PathOf('a.pas'), 'x');
+  Assert.AreEqual(0, TTextFiles.TidyLeftovers(PathOf('a.pas'), ['.atlas-tmp'], 60), 'erstes Durchsehen');
+  TFile.WriteAllText(PathOf('c.pas.1.atlas-tmp'), 'x');
+  FileSetDate(PathOf('c.pas.1.atlas-tmp'), DateTimeToFileDate(Now - 1));
+  Assert.AreEqual(0, TTextFiles.TidyLeftovers(PathOf('a.pas'), ['.atlas-tmp'], 60), 'gleich danach nicht');
+  FileSetDate(PathOf('a.pas'), DateTimeToFileDate(Now + cTwoHours));
+  Assert.AreEqual(1, TTextFiles.TidyLeftovers(PathOf('a.pas'), ['.atlas-tmp'], 60), 'nach zwei Stunden wieder');
+  Assert.IsFalse(TFile.Exists(PathOf('c.pas.1.atlas-tmp')));
+end;
+
+procedure TTextFilesTests.KeepRecoverCopyIsNotTidied;
+var
+  mRecover: string;
+begin
+  TFile.WriteAllText(PathOf('a.pas'), 'x');
+  TFile.WriteAllText(PathOf('a.pas.7.atlas-tmp'), 'neu');
+  mRecover := TTextFiles.KeepRecoverCopy(PathOf('a.pas.7.atlas-tmp'));
+  Assert.AreEqual(PathOf('a.pas.7') + TTextFiles.RecoverExtension, mRecover);
+  Assert.IsTrue(TFile.Exists(mRecover), 'neue Fassung liegt unter der neuen Endung');
+  Assert.IsFalse(TFile.Exists(PathOf('a.pas.7.atlas-tmp')), 'alter Name ist fort');
+  FileSetDate(mRecover, DateTimeToFileDate(Now - 1));
+  Assert.AreEqual(0, TTextFiles.DeleteLeftovers(FDir, ['.atlas-tmp', '.atlas-bak'], Now + 1, 60));
+  Assert.IsTrue(TFile.Exists(mRecover), 'das Aufräumen lässt sie liegen');
 end;
 
 initialization

@@ -1,0 +1,95 @@
+﻿unit Atlas.IDE.Build.Shell.ProjectParts;
+
+// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #790): Projektoptionen,
+// Projektänderungen und Versionsinfo. Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie
+// ab der Stufe Safe (nicht Minimal), die Versionsinfo zusätzlich, solange dialogs.versionInfo an ist. Die Composition
+// fügt die Teile ihrer eigenen an.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.Modules;
+
+type
+  TAtlasBuildShellProjectParts = class
+  public
+    /// <summary>Die Teile; AScope bindet die Antworten des Servers an das Modul.</summary>
+    class function Parts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Base.Core.Modules.FeatureParts,
+  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Build.Shell.ProjectOptions,
+  Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.VersionInfo;
+
+var
+  GScope: IAtlasModuleScope;
+
+{ Starten und Stoppen }
+
+procedure StartProjectOptions;
+begin
+  TAtlasBuildShellProjectOptions.Start(GScope);
+end;
+
+procedure StopProjectOptions;
+begin
+  TAtlasBuildShellProjectOptions.Stop;
+end;
+
+procedure StartProjectChanges;
+begin
+  TAtlasBuildShellProjectChanges.Start(GScope);
+end;
+
+procedure StopProjectChanges;
+begin
+  TAtlasBuildShellProjectChanges.Stop;
+end;
+
+procedure StartVersionInfo;
+begin
+  TAtlasBuildShellVersionInfo.Start;
+end;
+
+procedure StopVersionInfo;
+begin
+  TAtlasBuildShellVersionInfo.Stop;
+end;
+
+/// <summary>Teil ab Stufe Safe; AEnabled = nil: immer, sonst solange der Schalter an ist.</summary>
+function SafePart(const AName: string; const AEnabled: TFunc<Boolean>; const AStarted: TFunc<Boolean>;
+  const AStart, AStop: TProc): IAtlasFeaturePart;
+begin
+  Result := TAtlasFeaturePart.When(AName,
+    function(ALevel: TAtlasSafeLevel): Boolean
+    begin
+      Result := (ALevel <> TAtlasSafeLevel.Minimal) and (not Assigned(AEnabled) or AEnabled());
+    end, AStarted, AStart, AStop);
+end;
+
+{ TAtlasBuildShellProjectParts }
+
+class function TAtlasBuildShellProjectParts.Parts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
+begin
+  GScope := AScope;
+  Result := [
+    // Projektoptionen vergleichen (#525): Befehl auf Abruf, nur die Dienste; kein Schalter nötig.
+    SafePart('ProjectOptions', nil, TAtlasBuildShellProjectOptions.Started, StartProjectOptions, StopProjectOptions),
+    // Projektänderungen (#561): der Teil hält nur beim Öffnen den Stand der Projekte fest.
+    SafePart('ProjectChanges', nil, TAtlasBuildShellProjectChanges.Started, StartProjectChanges,
+      StopProjectChanges),
+    // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build, solange dialogs.versionInfo an ist.
+    SafePart('VersionInfo',
+      function: Boolean
+      begin
+        Result := TAtlasIdeSettings.Current.DialogsVersionInfo;
+      end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo)];
+end;
+
+end.

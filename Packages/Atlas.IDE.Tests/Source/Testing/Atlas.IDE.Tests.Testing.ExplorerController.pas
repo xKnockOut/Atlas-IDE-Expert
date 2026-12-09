@@ -152,7 +152,6 @@ implementation
 uses
   System.Math,
   System.DateUtils,
-  System.StrUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Flaky,
@@ -161,11 +160,23 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.ExplorerChanges,
+  Atlas.IDE.Tests.Testing.ExplorerCauses,
   Atlas.IDE.Tests.Testing.Texts;
 
 function KeyOf(const AFileName: string): string;
 begin
   Result := AnsiLowerCase(AFileName);
+end;
+
+/// <summary>Index von AProject in AProjects (Groß-/Kleinschreibung gleich); -1 ohne.</summary>
+function IndexOfProject(const AProject: string; const AProjects: TArray<string>): Integer;
+begin
+  Result := High(AProjects);
+  while (Result >= 0) and not SameText(AProjects[Result], AProject) do
+  begin
+    Dec(Result);
+  end;
 end;
 
 function ProjectName(const AFileName: string): string;
@@ -331,6 +342,17 @@ begin
   mSeries := FMeasuring.Handlers(Selection);
   mSeries.OnRunRest := FHang.RunRest;
   mSeries.OnDebugHung := FHang.DebugHung;
+  mSeries.OnByCause :=
+    procedure
+    begin
+      TAtlasIdeExplorerCauses.Toggle;
+      ShowRows;
+    end;
+  mSeries.ByCause :=
+    function: Boolean
+    begin
+      Result := TAtlasSettings.Current.TestsGroupByCause;
+    end;
   mSeries.HasHung :=
     function: Boolean
     begin
@@ -365,7 +387,7 @@ begin
   begin
     mNames := mNames + [ProjectName(mProject)];
   end;
-  mFrame.SetProjects(mNames, IndexText(FProject, FProjects));
+  mFrame.SetProjects(mNames, IndexOfProject(FProject, FProjects));
   if Lists <> nil then
   begin
     Lists.Refresh(FProject);
@@ -416,6 +438,7 @@ begin
     mState := FQueries.StateOf(mScanned.Found, mScanned.Lines);
     mInput.StaleKeys := mState.StaleKeys;
     mInput.Flaky := mState.Flaky;
+    mInput.Changes := mState.Changes;
     FUnits := FUnits + [mInput];
   end;
 end;
@@ -471,7 +494,10 @@ begin
   mTexts.Ignored := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerIgnored);
   mTexts.Flaky := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerFlakyMark);
   mTexts.Hung := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerHungMark);
+  TAtlasIdeExplorerChanges.FillMarks(mTexts);
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
+  // Vor den Filtern: Ohne Kopfzeile gelten ihre Filter nicht mehr.
+  TAtlasIdeExplorerChanges.ShowHeader(mFrame, FNodes);
   mVisible := TAtlasTestExplorer.Visible(FNodes, mFrame.Filters, mFrame.SearchText,
     TAtlasSettings.Current.TestsSlowMs);
   if Lists <> nil then
@@ -479,7 +505,8 @@ begin
     // Im Reiter einer Testliste (#2167) nur deren Tests.
     mVisible := Lists.Filter(mFrame, FUnits, FNodes, mVisible);
   end;
-  mFrame.SetRows(TAtlasTestExplorer.Rows(FNodes, mVisible, mTexts), StatusText);
+  mFrame.SetRows(TAtlasIdeExplorerCauses.Rows(FNodes, mVisible, FUnits, StatusInput(FProject).Cases, FRefs, mTexts),
+    StatusText);
   Selected(mFrame.FocusedNode);
 end;
 
@@ -494,10 +521,21 @@ begin
 end;
 
 procedure TAtlasIdeTestExplorer.OpenNode(ANode: Integer);
+var
+  mFileName: string;
+  mLine: Integer;
+  mNode: Integer;
 begin
-  if (ANode >= 0) and (ANode <= High(FNodes)) and (FNodes[ANode].FileName <> '') then
+  // Kopfzeile einer Ursache (#2402): ihre Stelle, ohne eigene Stapelzeile der erste Test.
+  if TAtlasIdeExplorerCauses.Place(ANode, StatusInput(FProject).Cases, FRefs, mFileName, mLine) then
   begin
-    OpenAt(FNodes[ANode].FileName, Max(FNodes[ANode].Line, 0));
+    OpenAt(mFileName, mLine);
+    Exit;
+  end;
+  mNode := TAtlasIdeExplorerCauses.Representative(ANode, FNodes, StatusInput(FProject).Cases, FRefs);
+  if (mNode >= 0) and (mNode <= High(FNodes)) and (FNodes[mNode].FileName <> '') then
+  begin
+    OpenAt(FNodes[mNode].FileName, Max(FNodes[mNode].Line, 0));
   end;
 end;
 
@@ -622,6 +660,8 @@ begin
   begin
     Exit;
   end;
+  // Die Einzelheiten einer Kopfzeile (#2402) sind die ihres ersten Tests.
+  ANode := TAtlasIdeExplorerCauses.Representative(ANode, FNodes, StatusInput(FProject).Cases, FRefs);
   mName := TAtlasTestExplorerChoice.DetailName(FNodes, ANode);
   mFrame.SetLog(FLogs.Lines(FProject, mName, FRefs, mCount), mCount, TAtlasSettings.Current.TestsLog);
   if mName = '' then
@@ -639,7 +679,8 @@ begin
   mTexts.Stack := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerDetailStack);
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
   mResults := TAtlasTestExplorer.ResultsOf(FNodes[ANode], FUnits, StatusInput(FProject).Cases);
-  mFrame.SetDetails(FlakyDetails(FNodes[ANode], FUnits) + TAtlasTestExplorer.DetailLines(mResults, FRefs, mTexts));
+  mFrame.SetDetails(TAtlasIdeExplorerChanges.DetailLines(FNodes[ANode], FUnits) + FlakyDetails(FNodes[ANode], FUnits) +
+    TAtlasTestExplorer.DetailLines(mResults, FRefs, mTexts));
   // Neuer verkleinerter Fall einer Eigenschaftsprüfung (#2629): Knopf „Als [TestCase] übernehmen“.
   mFrame.SetPinCase(FPins.Offer(FNodes[ANode], mResults));
 end;
@@ -705,6 +746,7 @@ begin
     Exit;
   end;
   Result.Stale := TAtlasTestExplorerChoice.StaleCount(FNodes);
+  Result.NewRed := TAtlasIdeExplorerChanges.NewRed(FNodes);
 end;
 
 procedure TAtlasIdeTestExplorer.ShowFailedRun(const AProject: string);

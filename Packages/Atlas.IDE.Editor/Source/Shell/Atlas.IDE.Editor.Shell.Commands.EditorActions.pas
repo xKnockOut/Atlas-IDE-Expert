@@ -446,7 +446,7 @@ var
   mView: IOTAEditView;
   mFileName: string;
   mLines: TArray<string>;
-  mSelection: TLspRange;
+  mSelection, mRange: TLspRange;
   mTag: string;
 begin
   // Current gleicht den Text ab; der Bereich stammt aus den Diagnosen desselben Stands.
@@ -455,7 +455,12 @@ begin
     Exit;
   end;
   mTag := ATag;
-  FetchActions(mView, mFileName, ARange,
+  if not CurrentRange(mFileName, ARange, mRange) then
+  begin
+    Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.ActionTagMissing));
+    Exit;
+  end;
+  FetchActions(mView, mFileName, mRange,
     procedure(const AFound: TArray<TLspCodeAction>)
     var
       mAction: TLspCodeAction;

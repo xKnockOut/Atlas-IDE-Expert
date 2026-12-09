@@ -26,7 +26,6 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Logging.Contract,
   Core.DocServe.Site,
-  Core.DocBrowser.Projects,
   Core.DocBrowser.TreeJob,
   Shell.Composition.AffectedTests;
 
@@ -96,6 +95,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Projects.Contract,
+  Core.DocBrowser.Projects,
   Core.Workspace,
   Atlas.Text.LogMarks,
   Atlas.Common.DocBrowser.Model;
@@ -403,6 +403,14 @@ var
   mScope: string;
 begin
   mProjects := ProjectsOf(FServices);
+  // Die IDE nennt ihr aktives Projekt: Solange der Server es nicht kennt (Projektwechsel), gibt es keinen Baum,
+  // auch keinen alten.
+  if not TDocTreeProjects.Contains(mProjects, Optional(AParams, 'expectedProject')) then
+  begin
+    mAnswer := TJSONObject.Create;
+    mAnswer.AddPair('pending', TJSONBool.Create(True));
+    Exit(mAnswer);
+  end;
   mScope := TreeScope(FServices, AParams, mProjects);
   try
     mOutcome := FJob.Take(mScope, TreeKey(FServices, mScope),
@@ -477,6 +485,12 @@ begin
     function: TDocBrowser
     begin
       Result := Browser(mServer.FServices, nil, nil);
+    end;
+  // Baum nach Projekten wie im Doku-Fenster; die Projekte der Arbeitsbereiche bei jeder Anfrage frisch.
+  Result.Projects :=
+    function: TArray<TDocTreeProject>
+    begin
+      Result := ProjectsOf(mServer.FServices);
     end;
   // Neu bauen, sobald sich der Index geändert hat; alle Seiten kommen aus dem einen Thread des HTTP-Servers.
   Result.Refresh :=

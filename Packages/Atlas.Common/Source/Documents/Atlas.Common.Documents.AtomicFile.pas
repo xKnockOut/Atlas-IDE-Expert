@@ -25,8 +25,8 @@
 //   dafür nur das Recht am Ordner zählt.
 // - Weitere Namen (Hardlinks, Keeper meldet Linked): Umbenennen trennte die Namen, die anderen zeigten weiter auf
 //   den alten Inhalt. Hier wird an Ort und Stelle geschrieben, also nicht in einem Schritt. Die Nachbardatei ist
-//   vorher fertig: Platz und Rechte reichen, und bricht das Schreiben mittendrin ab, bleibt sie als vollständige
-//   neue Fassung liegen.
+//   vorher fertig: Platz und Rechte reichen. Sie wird vor dem Schreiben auf *.atlas-recover umbenannt, damit das
+//   Aufräumen sie nicht anfasst; bricht das Schreiben mittendrin ab, bleibt sie als vollständige neue Fassung liegen.
 //
 // Reste: Wird der Prozess zwischen Schreiben und Ersetzen beendet, bleibt die Nachbardatei liegen. Das nächste
 // Schreiben in denselben Ordner räumt solche Reste weg, wenn sie älter als cLeftoverMinutes sind (jüngere
@@ -115,8 +115,8 @@ const
     (De: 'Ziel nicht ersetzt'; En: 'Target not replaced'),
     (De: 'Datei nicht geschrieben, die alte Fassung bleibt (%s)'; En: 'File not written, the old version stays (%s)'),
     (De: 'Ziel ist schreibgeschützt'; En: 'Target is read-only'),
-    (De: 'Schreiben abgebrochen, die Datei ist unvollständig; die neue Fassung liegt als *.atlas-tmp daneben (%s)';
-     En: 'Writing interrupted, the file is incomplete; the new version lies next to it as *.atlas-tmp (%s)'));
+    (De: 'Schreiben abgebrochen, die Datei ist unvollständig; die neue Fassung liegt als *.atlas-recover daneben (%s)';
+     En: 'Writing interrupted, the file is incomplete; the new version lies next to it as *.atlas-recover (%s)'));
 
 {$SCOPEDENUMS OFF}
 
@@ -223,6 +223,9 @@ begin
           Result := Replace(mTemporary, mTarget);
         TAtomicTargetKind.Linked:
           begin
+            // Die Nachbardatei ist ab hier die einzige vollständige Fassung: unter einer Endung, die das Aufräumen
+            // nicht anfasst.
+            mTemporary := TTextFiles.KeepRecoverCopy(mTemporary);
             TTextFiles.WriteInPlace(mTarget, ABytes, mInPlace);
             mInPlace := False;
             Result := True;

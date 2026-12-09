@@ -58,8 +58,13 @@ type
     TracesHint,
     // Zuletzt rote zuerst (#2401).
     ExplorerFailedFirst, ExplorerFailedFirstHint,
+    // Vergleich zum letzten Lauf (#2404): Filter der Kopfzeile, %s = Anzahl.
+    ExplorerChangeNewRed, ExplorerChangeFixed, ExplorerChangeStillRed, ExplorerChangeStillGreen,
+    ExplorerChangeChanged,
     // Eigenschaftstests (#2629).
-    ExplorerPinCase);
+    ExplorerPinCase,
+    // Nach Ursache gruppieren (#2402).
+    ExplorerByCause, ExplorerByCauseHint);
 
   TAtlasTestsHostingTexts = class
   public
@@ -259,8 +264,15 @@ const
      'Zuletzt rote zuerst',
      'Bei „Alle ausführen“ laufen erst die Tests, die beim letzten Lauf rot waren, danach der Rest ' +
        '(tests.failedFirst).',
+     '%s neu rot',
+     '%s wieder grün',
+     '%s weiter rot',
+     '%s unverändert grün',
+     '%s geändert',
      // Eigenschaftstests (#2629).
-     'Als [TestCase] übernehmen'),
+     'Als [TestCase] übernehmen',
+     'Nach Ursache gruppieren',
+     'Zeigt die Fehlschläge je Ursache (Ausnahmeklasse und Stelle bzw. Meldung) statt je Unit (tests.groupByCause).'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -443,8 +455,15 @@ const
      'New entries can be removed; changed and deleted ones stay untouched. Double-click jumps to the fixture. Other programs may change files during the same time.',
      'Failed first',
      'With “Run all”, the tests that failed last time run first, then the rest (tests.failedFirst).',
+     '%s newly red',
+     '%s green again',
+     '%s still red',
+     '%s unchanged green',
+     '%s changed',
      // Property tests (#2629).
-     'Keep as [TestCase]'));
+     'Keep as [TestCase]',
+     'Group by cause',
+     'Shows the failures per cause (exception class and place, or message) instead of per unit (tests.groupByCause).'));
 
 { TAtlasTestsHostingTexts }
 

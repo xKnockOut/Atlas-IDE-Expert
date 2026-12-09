@@ -14,6 +14,7 @@ uses
   Atlas.Common.Compiler.Backend,
   Lsp.Commands,
   Lsp.Processes,
+  Adapters.Lsp.Sbom,
   Core.Workspace;
 
 type
@@ -70,6 +71,11 @@ type
     function RunSelectProject(const AArguments: TJSONArray): TJSONValue;
     function RunProjectOptions(const AArguments: TJSONArray): TJSONValue;
     function RunProjectChanges(const AArguments: TJSONArray): TJSONValue;
+    function RunProjectSbom(const AArguments: TJSONArray): TJSONValue;
+    function RunSbomComponents(const AArguments: TJSONArray): TJSONValue;
+    function RunSbomDetails(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Einstellungen des geladenen Projekts für die Stückliste (#3617).</summary>
+    function SbomSettings: TLspSbomSettingsFunc;
     function ProjectWorkspaces: TArray<TCoreWorkspace>;
     /// <summary>Arbeitsbereiche mit Index-Cache und den Prozessen daran (#62).</summary>
     function CollectProcesses: TArray<TLspProcessWorkspace>;
@@ -94,6 +100,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Cache,
   Atlas.Common.JsonRpc.Contract,
@@ -103,6 +110,10 @@ uses
   Lsp.SettingsCommands,
   Lsp.ProjectOptions,
   Lsp.ProjectChanges,
+  Lsp.ProjectSbom,
+  Lsp.SbomComponents,
+  Lsp.SbomDetails,
+  Shell.Composition.Sbom,
   Core.Linter.Files,
   Rules.SettingsCatalog,
   Lsp.PullDiagnostics,
@@ -111,6 +122,7 @@ uses
   Core.CrashCases,
   Core.Commands.Build,
   Core.Commands.Index,
+  Core.Sbom,
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json;
@@ -370,6 +382,57 @@ begin
   Result := TLspProjectChanges.Run(AArguments, mReader);
 end;
 
+function SbomHost: TCoreSbomHost;
+begin
+  Result := TShellSbom.Host;
+end;
+
+function TShellServerCommands.SbomSettings: TLspSbomSettingsFunc;
+begin
+  Result :=
+    function(const AProject: string; out ASettings: TServerSettings): Boolean
+    var
+      mWorkspace: TCoreWorkspace;
+    begin
+      Result := False;
+      for mWorkspace in FServices.Workspaces(TDocumentUris.FromPath(AProject)) do
+      begin
+        ASettings := mWorkspace.Configuration.Settings;
+        Exit(True);
+      end;
+    end;
+end;
+
+/// <summary>Liest Quelltexte für die Befehle der Stückliste von der Platte (Fundstellen im Programm, Nutzer der
+/// Komponenten).</summary>
+function DiskReader: TLspProjectTextReader;
+begin
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TLinterFiles.ReadText(AFileName, AText);
+    end;
+end;
+
+function TShellServerCommands.RunProjectSbom(const AArguments: TJSONArray): TJSONValue;
+begin
+  // Stückliste eines Projekts für den Release-Build (#3617); die Einstellungen kommen vom geladenen Projekt, das
+  // Programm (.dpr) wird für die Fundstellen von der Platte gelesen.
+  Result := TLspProjectSbom.Run(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
+end;
+
+function TShellServerCommands.RunSbomComponents(const AArguments: TJSONArray): TJSONValue;
+begin
+  // Komponenten für das Fenster „Atlas Components“ (#3618), ohne Datei zu schreiben.
+  Result := TLspSbomComponents.Run(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
+end;
+
+function TShellServerCommands.RunSbomDetails(const AArguments: TJSONArray): TJSONValue;
+begin
+  // Dialog „Complete details“ (#3618): neuer Text der atlas.json, die Datei schreibt das Plugin.
+  Result := TLspSbomDetails.Run(AArguments);
+end;
+
 function TShellServerCommands.ProjectWorkspaces: TArray<TCoreWorkspace>;
 var
   mWorkspace: TCoreWorkspace;
@@ -425,6 +488,11 @@ begin
   ACommands.RegisterConcurrent(TLspProjectOptions.cCommand, RunProjectOptions);
   // Änderungen einer Projektdatei zwischen zwei Ständen (#561).
   ACommands.RegisterConcurrent(TLspProjectChanges.cCommand, RunProjectChanges);
+  // Stückliste eines Projekts für den Release-Build, Befunde an den Bibliotheken (#3617).
+  ACommands.RegisterConcurrent(TLspProjectSbom.cCommand, RunProjectSbom);
+  // Fenster „Atlas Components“: Komponenten lesen und Angaben ergänzen (#3618).
+  ACommands.RegisterConcurrent(TLspSbomComponents.cCommand, RunSbomComponents);
+  ACommands.RegisterConcurrent(TLspSbomDetails.cCommand, RunSbomDetails);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);

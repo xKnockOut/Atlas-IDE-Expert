@@ -6,6 +6,9 @@
 
 interface
 
+uses
+  Atlas.Common.Configuration.Contract;
+
 type
   TSbomDiskProject = class
   private
@@ -28,6 +31,8 @@ type
     function Path(const ARelative: string): string;
     /// <summary>Schreibt Text (UTF-8) unter ARelative.</summary>
     procedure Add(const ARelative, AText: string);
+    /// <summary>Einstellungen mit einem Eintrag sbom.components für Lib\Spring (Version und Lizenz).</summary>
+    function SpringSettings(const AVersion, ALicense: string): TServerSettings;
   end;
 
 implementation
@@ -163,6 +168,18 @@ end;
 function TSbomDiskProject.ExeFolder: string;
 begin
   Result := Path('Kasse' + PathDelim + 'Bin' + PathDelim + 'Win32' + PathDelim + 'Release');
+end;
+
+function TSbomDiskProject.SpringSettings(const AVersion, ALicense: string): TServerSettings;
+var
+  mEntry: TSbomComponentSetting;
+begin
+  mEntry := Default(TSbomComponentSetting);
+  mEntry.Match := Path('Lib') + PathDelim + 'Spring' + PathDelim + '**';
+  mEntry.Version := AVersion;
+  mEntry.License := ALicense;
+  Result := TServerSettings.Default;
+  Result.SbomComponents := [mEntry];
 end;
 
 end.

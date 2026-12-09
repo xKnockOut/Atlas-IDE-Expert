@@ -1,7 +1,8 @@
 ﻿unit Shell.Composition.Baselines;
 
 // Internals-Rolle Shell: Baselines des Servers (#97, #530), die Sammelkorrektur (#1352) und der Auftrag für
-// KI-Assistenten aus markierten Befunden (#2570, prüft wie die Baseline). Die Komposition reicht
+// KI-Assistenten aus markierten Befunden (#2570, prüft wie die Baseline) und der Probelauf einer Regel mit der
+// Baseline nur für diese Regel (#2602). Die Komposition reicht
 // Metrikquelle, Prüfkontext, Defines und Include-Suche als Dienste herein; Dateien liest und schreibt die Unit
 // selbst. Die Befehle dazu schreiben nur Zahlen ins Log, keine Pfade.
 
@@ -9,12 +10,14 @@ interface
 
 uses
   System.JSON,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Logging.Contract,
   Lsp.Commands,
   Lsp.Metrics,
   Lsp.Baseline,
   Lsp.BulkFix,
   Lsp.DeprecatedUsages,
+  Lsp.RulePreview,
   Lsp.FindingsPrompt,
   Lsp.MinimalCase,
   Lsp.CompilerBaseline,
@@ -49,6 +52,7 @@ type
     FBulkFix: TLspBulkFix;
     FDeprecatedUsages: TLspDeprecatedUsages;
     FFindingsPrompt: TLspFindingsPrompt;
+    FRulePreview: TLspRulePreview;
     FMinimalCase: TLspMinimalCase;
     FCompilerBaseline: TLspCompilerBaseline;
     function MetricsSource(const AFileName: string; AProject: Boolean; out ASource: TLspMetricsSource): Boolean;
@@ -61,6 +65,8 @@ type
     function RunFindingsPrompt(const AArguments: TJSONArray): TJSONValue;
     function RunBulkFix(const AArguments: TJSONArray): TJSONValue;
     function RunDeprecatedUsages(const AArguments: TJSONArray): TJSONValue;
+    function RunRulePreview(const AArguments: TJSONArray; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    function RunRuleBaseline(const AArguments: TJSONArray): TJSONValue;
     function RunMinimalCase(const AArguments: TJSONArray): TJSONValue;
     function RunCompilerBaselineAdd(const AArguments: TJSONArray): TJSONValue;
     function RunCompilerBaselineClassify(const AArguments: TJSONArray): TJSONValue;
@@ -94,8 +100,10 @@ uses
   Rules.Contract.Api,
   Rules.Providers.FindingPrompts,
   Rules.Providers.BulkFix,
+  Rules.Providers.RulePreview,
   Adapters.Lsp.FindingsPrompt,
   Adapters.Lsp.BulkFix,
+  Adapters.Lsp.RulePreview,
   Adapters.Lsp.MinimalCase,
   Rules.Providers.MinimalCase,
   Atlas.Common.Pascal.SyntaxTree,
@@ -171,6 +179,7 @@ constructor TShellBaselines.Create(const AServices: TShellBaselineServices);
 var
   mPrompts: IRuleFindingPrompts;
   mBulkFix: IRuleWorkspaceBulkFix;
+  mRulePreview: IRuleWorkspacePreview;
   mCases: IRuleMinimalCase;
 begin
   inherited Create;
@@ -185,6 +194,10 @@ begin
   FBulkFix := TLspBulkFix.Create(TLspBulkFixAdapter.Wrap(mBulkFix));
   // Veraltete Aufrufe projektweit (#568): Befunde der Regel deprecated-symbol wie im Editor, je Symbol gruppiert.
   FDeprecatedUsages := TLspDeprecatedUsages.Create(CheckFor);
+  // Probelauf einer Regel (#2602): dasselbe Umfeld je Datei wie die Sammelkorrektur, die Regel allein unter dem
+  // überlagerten Eintrag; die Baseline nur für diese Regel schreibt FBaseline.
+  mRulePreview := TRulePreviewProvider.Create(BulkFixContext, ReadText);
+  FRulePreview := TLspRulePreview.Create(MetricsSource, TLspRulePreviewAdapter.Wrap(mRulePreview), FBaseline);
   // Compilermeldungen in derselben Baseline (#530): Text wie im Editor, offene Dokumente vor der Platte.
   FCompilerBaseline := TLspCompilerBaseline.Create(MetricsSource, ReadText, BaselineFiles);
   FCompilerBaseline.OnWritten := Written;
@@ -202,6 +215,7 @@ begin
   FreeAndNil(FBaseline);
   FreeAndNil(FBulkFix);
   FreeAndNil(FDeprecatedUsages);
+  FreeAndNil(FRulePreview);
   FreeAndNil(FFindingsPrompt);
   FreeAndNil(FMinimalCase);
   inherited Destroy;
@@ -319,6 +333,40 @@ begin
   FServices.Logger.Info(Format('Sammelkorrektur berechnet (%s), %d ms', [mSummary, mWatch.ElapsedMilliseconds]));
 end;
 
+function TShellBaselines.RunRulePreview(const AArguments: TJSONArray;
+  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+var
+  mWatch: TStopwatch;
+begin
+  // Nur die Zahlen ins Log, keine Regel- oder Dateinamen.
+  mWatch := TStopwatch.StartNew;
+  Result := FRulePreview.Execute(AArguments, ACancellation);
+  if Result is TJSONObject then
+  begin
+    FServices.Logger.Info(Format(
+      'Probelauf einer Regel: %d von %d Dateien, %d Treffer, %d ms', // german-ok: Diagnoseprotokoll
+      [TJSONObject(Result).GetValue<Integer>('next', -1), TJSONObject(Result).GetValue<Integer>('total', -1),
+      TJSONObject(Result).GetValue<Integer>('after.findings', -1), mWatch.ElapsedMilliseconds]));
+  end;
+end;
+
+function TShellBaselines.RunRuleBaseline(const AArguments: TJSONArray): TJSONValue;
+var
+  mWatch: TStopwatch;
+  mAnswer: TJSONObject;
+begin
+  mWatch := TStopwatch.StartNew;
+  Result := FRulePreview.ExecuteBaseline(AArguments);
+  if Result is TJSONObject then
+  begin
+    mAnswer := TJSONObject(Result);
+    FServices.Logger.Info(Format(
+      'Baseline für eine Regel: %d Einträge (%d neu, %d entfernt), %d ms', // german-ok: Diagnoseprotokoll
+      [mAnswer.GetValue<Integer>('total', -1), mAnswer.GetValue<Integer>('added', -1),
+      mAnswer.GetValue<Integer>('removed', -1), mWatch.ElapsedMilliseconds]));
+  end;
+end;
+
 function TShellBaselines.RunFindingsPrompt(const AArguments: TJSONArray): TJSONValue;
 var
   mWatch: TStopwatch;
@@ -374,6 +422,8 @@ begin
   ACommands.Register(TLspBaseline.cCommand, RunBaseline);
   ACommands.Register(TLspBulkFix.cCommand, RunBulkFix);
   ACommands.Register(TLspDeprecatedUsages.cCommand, RunDeprecatedUsages);
+  ACommands.RegisterCancellable(TLspRulePreview.cCommand, RunRulePreview);
+  ACommands.Register(TLspRulePreview.cBaselineCommand, RunRuleBaseline);
   ACommands.Register(TLspCompilerBaseline.cAddCommand, RunCompilerBaselineAdd);
   ACommands.Register(TLspFindingsPrompt.cCommand, RunFindingsPrompt);
   ACommands.Register(TLspMinimalCase.cCommand, RunMinimalCase);

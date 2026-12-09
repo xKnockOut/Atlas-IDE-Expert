@@ -14,6 +14,9 @@
 //     Katalogtext, Schweregrad (Vorgabe, Error, Warnung, Info, Hinweis, aus),
 //     Ausnahmen ("exclude"), Optionen nach Typ (Zahl, Schalter, Text, Liste,
 //     JSON, Tabelle von Objekten #1133) und die Beispiele falsch und richtig.
+//   - Neben dem Schweregrad „Folgen prüfen …“ (#2602), sobald PreviewButton.OnPreview gesetzt ist: Der Editor
+//     meldet die Regel und ihren Eintrag, wie er nach dem Einschalten unter "rules" stünde; Probelauf und Dialog
+//     liegen beim Besitzer. EnableRule schaltet die Regel danach ein.
 // Reine VCL; die Logik der Tabelle kommt über IAtlasRuleTable (Table). Der Editor kennt weder Dateien
 // noch Server: Er bekommt den Katalog und den Wert von "rules" und meldet
 // Änderungen über OnChange; RulesJson ist der neue Wert. Tabelle und Auswahl-
@@ -41,6 +44,19 @@ uses
   Atlas.IDE.Rules.RuleEditor.Contract;
 
 type
+  /// <summary>„Folgen prüfen …“ der Regel ARuleId (#2602): AEntryJson ist ihr Eintrag unter "rules" wie nach dem
+  /// Einschalten (JSON-Text, '' = ohne Eintrag).</summary>
+  TAtlasRulePreviewEvent = procedure(Sender: TObject; const ARuleId, AEntryJson: string) of object;
+
+  /// <summary>Knopf „Folgen prüfen …“: sichtbar, solange OnPreview gesetzt ist.</summary>
+  TAtlasRulesPreviewButton = class(TButton)
+  private
+    FOnPreview: TAtlasRulePreviewEvent;
+    procedure SetOnPreview(const AValue: TAtlasRulePreviewEvent);
+  public
+    property OnPreview: TAtlasRulePreviewEvent read FOnPreview write SetOnPreview;
+  end;
+
   /// <summary>Behälter ohne Rahmen und Beschriftung (Zeilen und Bereiche des Editors).</summary>
   TAtlasRulesBox = class(TCustomPanel)
   public
@@ -120,6 +136,7 @@ type
     FDescription: TLabel;
     FSeverityRow: TAtlasRulesBox;
     FSeverity: TComboBox;
+    FPreviewButton: TAtlasRulesPreviewButton;
     FExcludeLabel: TLabel;
     FExclude: TEdit;
     FOptionsTitle: TLabel;
@@ -151,6 +168,8 @@ type
     property MarkLabel: TLabel read FMark;
     property DescriptionLabel: TLabel read FDescription;
     property SeverityChoice: TComboBox read FSeverity;
+    /// <summary>„Folgen prüfen …“ (#2602); nur sichtbar, wenn der Besitzer PreviewButton.OnPreview setzt.</summary>
+    property PreviewButton: TAtlasRulesPreviewButton read FPreviewButton;
     property ExcludeEdit: TEdit read FExclude;
     property OptionControls: TArray<TControl> read FOptionControls;
     property InvalidLabel: TLabel read FInvalid;
@@ -190,6 +209,7 @@ type
     procedure ListChecked(Sender: TObject; Item: TListItem);
     procedure SeverityChange(Sender: TObject);
     procedure ExcludeChange(Sender: TObject);
+    procedure PreviewClick(Sender: TObject);
   protected
     procedure OptionChange(Sender: TObject); override;
     procedure OptionTableEdit(Sender: TObject; ACol, ARow: Integer; const AValue: string); override;
@@ -212,6 +232,9 @@ type
     /// <summary>Gruppe abgeschaltet ("group:&lt;gruppe&gt;": "off")?</summary>
     function GroupOff: Boolean;
     function HasRule(const AId: string): Boolean;
+    /// <summary>Regel AId einschalten wie über den Haken in der Tabelle (eine eingeschaltete bleibt, wie sie ist);
+    /// False ohne die Regel.</summary>
+    function EnableRule(const AId: string): Boolean;
     /// <summary>Feste Gruppe (Knoten der Optionsseite); '' = alle Regeln mit Suche und Gruppenauswahl.
     /// </summary>
     property FixedGroup: string read FFixedGroup write SetFixedGroup;
@@ -247,6 +270,7 @@ const
   /// Kästchen, Zeile einer Option, Tabelle einer Option und ihre Spalten, Rand unter den Zeilen eines Memos.</summary>
   cCaptionWidth = 160;
   cChoiceWidth = 200;
+  cPreviewWidth = 150;
   cTopBarHeight = 26;
   cCheckHeight = 20;
   cOptionRowHeight = 24;
@@ -275,6 +299,14 @@ const
     TAtlasRulesEditorTextId.RulesGroupForms, TAtlasRulesEditorTextId.RulesGroupArchitecture,
     TAtlasRulesEditorTextId.RulesGroupStyle, TAtlasRulesEditorTextId.RulesGroupPackages,
     TAtlasRulesEditorTextId.RulesGroupInternal);
+
+{ TAtlasRulesPreviewButton }
+
+procedure TAtlasRulesPreviewButton.SetOnPreview(const AValue: TAtlasRulePreviewEvent);
+begin
+  FOnPreview := AValue;
+  Visible := Assigned(FOnPreview);
+end;
 
 { TAtlasRulesBox }
 
@@ -749,6 +781,16 @@ begin
   FSeverity.Align := alLeft;
   FSeverity.Width := FSeverity.ScaleValue(cChoiceWidth);
   FSeverity.Style := csDropDownList;
+  FPreviewButton := TAtlasRulesPreviewButton.Create(Self);
+  FPreviewButton.Parent := FSeverityRow;
+  FPreviewButton.Align := alLeft;
+  FPreviewButton.AlignWithMargins := True;
+  TAtlasControlScaling.SetMargins(FPreviewButton, cGap, 0, 0, 0);
+  FPreviewButton.Width := FPreviewButton.ScaleValue(cPreviewWidth);
+  FPreviewButton.Caption := TAtlasRulesEditorStrings.Text(TAtlasRulesEditorTextId.RulesPreview);
+  FPreviewButton.Hint := TAtlasRulesEditorStrings.Text(TAtlasRulesEditorTextId.RulesPreviewHint);
+  FPreviewButton.ShowHint := True;
+  FPreviewButton.Visible := False;
   FExcludeLabel := AddLabel(FDetails, TAtlasRulesEditorStrings.Text(TAtlasRulesEditorTextId.RulesExclude));
   FExclude := TEdit.Create(Self);
   Stack(FDetails, FExclude);
@@ -940,6 +982,7 @@ begin
   List.OnItemChecked := ListChecked;
   SeverityChoice.OnChange := SeverityChange;
   ExcludeEdit.OnChange := ExcludeChange;
+  PreviewButton.OnClick := PreviewClick;
   // Auswahl und Memos brauchen ein Fenster: CreateWnd füllt über Refill auch die Details.
   FDirty := True;
 end;
@@ -1271,6 +1314,27 @@ begin
   Apply(FTable.WithExclude(FRulesJson, FRows[mRow].Id, FTable.ParseList(ExcludeEdit.Text)));
 end;
 
+procedure TAtlasRulesEditor.PreviewClick(Sender: TObject);
+var
+  mRow: Integer;
+  mEntry: string;
+begin
+  mRow := SelectedRow;
+  if FFilling or (mRow < 0) or not Assigned(PreviewButton.OnPreview) then
+  begin
+    Exit;
+  end;
+  // Eine eingeschaltete Regel prüft mit ihrem Eintrag, wie er ist; eine ausgeschaltete mit dem Eintrag, den das
+  // Einschalten schreibt (Haken in der Tabelle).
+  mEntry := FTable.EntryJson(FRulesJson, FRows[mRow].Id);
+  if not FRows[mRow].Enabled then
+  begin
+    mEntry := FTable.EntryJson(FTable.WithSeverity(FRulesJson, FRows[mRow].Id, CheckedSeverity(FRows[mRow], True)),
+      FRows[mRow].Id);
+  end;
+  PreviewButton.OnPreview(Self, FRows[mRow].Id, mEntry);
+end;
+
 procedure TAtlasRulesEditor.SetRules(ACatalog: TJSONValue; const ARulesJson, AOtherRulesJson: string);
 begin
   FCatalog := ACatalog;
@@ -1371,6 +1435,18 @@ end;
 function TAtlasRulesEditor.HasRule(const AId: string): Boolean;
 begin
   Result := RowOf(AId) >= 0;
+end;
+
+function TAtlasRulesEditor.EnableRule(const AId: string): Boolean;
+var
+  mRow: Integer;
+begin
+  mRow := RowOf(AId);
+  Result := mRow >= 0;
+  if Result and not FRows[mRow].Enabled then
+  begin
+    Result := SetRuleSeverity(AId, CheckedSeverity(FRows[mRow], True));
+  end;
 end;
 
 end.

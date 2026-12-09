@@ -9,8 +9,9 @@
 //   die Shell als TAtlasStartProfileHost herein: Base (Atlas.IDE.Base.Platform.StartOptions, .TeamFile) und
 //   Atlas.IDE.Build.StartProfiles.Hosting.Service.
 // - Auswahl (Befehl „Startprofil: …“, Atlas.StartProfile, und Klick auf das Statusfeld): Profile des aktiven
-//   Projekts (erst aus .atlas, dann persönliche), „Kein Startprofil“, „Aktuelle Startoptionen als persönliches
-//   Profil speichern …“ und die Dateien zum Bearbeiten.
+//   Projekts (erst aus .atlas, dann persönliche), „Kein Startprofil“, der Dialog „Startprofile bearbeiten …“
+//   (#2300, Modell in Atlas.IDE.Build.StartProfiles.Edit.Model), „Aktuelle Startoptionen als persönliches Profil
+//   speichern …“ und die Dateien zum Bearbeiten.
 // - Setzen: Parameter, Arbeitsordner, Host-Anwendung und Umgebungsvariablen in die aktive Konfiguration für die
 //   aktive Plattform (wie Start › Parameter, #396). Die Startoptionen von vor dem ersten Profil merkt sich die
 //   lokale Datei; „Kein Startprofil“ setzt sie zurück.
@@ -30,6 +31,8 @@ uses
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Build.StartProfiles.Flow,
+  Atlas.IDE.Build.StartProfiles.Edit.Contract,
+  Atlas.IDE.Build.StartProfiles.Edit.Model,
   Atlas.IDE.Build.StartProfiles.Texts;
 
 type
@@ -48,6 +51,12 @@ type
   TAtlasStartExecute = reference to function(ADebugger: Boolean; out AReason: string): Boolean;
   /// <summary>Namen abfragen; False bei Abbruch.</summary>
   TAtlasStartAskName = reference to function(const ATitle, APrompt: string; var AName: string): Boolean;
+  /// <summary>Namen der Projektaufgaben von AProject (before und after wählbar); leer ohne Aufgaben.</summary>
+  TAtlasStartTaskNames = reference to function(const AProject: string): TArray<string>;
+  /// <summary>Dialog „Startprofile bearbeiten“ (#2300) für AModel zeigen; AProjectName ist der Name der Projektdatei.
+  /// </summary>
+  TAtlasStartEditShow = reference to function(const AModel: IAtlasStartEditModel; const AProjectName: string):
+    TAtlasStartEditOutcome;
   /// <summary>Auswahlfenster mit ACommands zeigen; AOnPick bekommt die Kennung des gewählten Eintrags.</summary>
   TAtlasStartShowPicker = reference to procedure(const ACommands: TArray<TAtlasCommand>;
     const AOnPick: TProc<string>);
@@ -76,6 +85,10 @@ type
     OpenFile: TProc<string>;
     AskName: TAtlasStartAskName;
     ShowPicker: TAtlasStartShowPicker;
+    /// <summary>Projektaufgaben für before und after im Dialog; nil = keine.</summary>
+    TaskNames: TAtlasStartTaskNames;
+    /// <summary>Dialog „Startprofile bearbeiten“; nil = ohne Dialog.</summary>
+    EditProfiles: TAtlasStartEditShow;
   end;
 
   TAtlasStartProfileCoordinator = class
@@ -90,6 +103,7 @@ type
     function StampOf(const AProject: TAtlasStartProject): string;
     function NotOpen(const AProject: string): string;
     procedure SaveCurrent(const AFileName: string);
+    procedure SaveEdited(const AFileName: string; const AModel: TAtlasStartEditModel);
     procedure EditPersonal(const AFileName: string);
     procedure OpenTeamFile;
     procedure ActivateOrSay(const AFileName, AName: string);
@@ -125,6 +139,10 @@ type
     function PickerCommands(const AFileName: string): TArray<TAtlasCommand>;
     /// <summary>Eintrag AId der Auswahl für AFileName ausführen.</summary>
     procedure ExecutePicked(const AFileName, AId: string);
+    /// <summary>Dialog „Startprofile bearbeiten“ für AFileName (#2300): persönliche Profile anlegen, ändern,
+    /// kopieren und löschen, before und after wählen; gemeinsame Profile aus der .atlas nur lesen. Speichern
+    /// ersetzt die persönlichen Profile und setzt das aktive Profil neu.</summary>
+    procedure EditProfiles(const AFileName: string);
     /// <summary>Empfänger für Text und Tooltip des Statusfelds; nil = keiner. Meldet sofort, wenn das Feature
     /// läuft.</summary>
     procedure SetStatusHandler(const AValue: TAtlasStartProfileStatusProc);
@@ -141,6 +159,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Build.StartProfiles.Edit.Texts,
   Atlas.IDE.Build.StartProfiles.Picker;
 
 { TAtlasStartProfileCoordinator }
@@ -372,6 +391,50 @@ begin
   end;
 end;
 
+procedure TAtlasStartProfileCoordinator.SaveEdited(const AFileName: string; const AModel: TAtlasStartEditModel);
+var
+  mResult: TAtlasStartProfileResult;
+begin
+  mResult := FFlow.ReplacePersonal(AFileName, AModel.Personal, AModel.ActiveAfter(ActiveName(AFileName)));
+  if not mResult.Succeeded then
+  begin
+    FHost.Say(Failure(mResult, AFileName));
+    Exit;
+  end;
+  FHost.Say(TAtlasStartProfilesTexts.Text(TAtlasStartProfilesTextId.EditSaved));
+  // Das aktive Profil kann sich geändert haben: gleich neu setzen und das Statusfeld melden.
+  Refresh;
+end;
+
+procedure TAtlasStartProfileCoordinator.EditProfiles(const AFileName: string);
+var
+  mModel: TAtlasStartEditModel;
+  mHold: IAtlasStartEditModel;
+  mTasks: TArray<string>;
+begin
+  if not Assigned(FHost.EditProfiles) then
+  begin
+    Exit;
+  end;
+  mTasks := nil;
+  if Assigned(FHost.TaskNames) then
+  begin
+    mTasks := FHost.TaskNames(AFileName);
+  end;
+  mModel := TAtlasStartEditModel.Create(Profiles(AFileName), mTasks,
+    TAtlasStartEditTexts.Text(TAtlasStartEditTextId.NewName),
+    TAtlasStartEditTexts.Text(TAtlasStartEditTextId.CopyFormat));
+  // Die Schnittstelle hält das Modell am Leben, solange der Dialog und danach SaveEdited es brauchen.
+  mHold := mModel;
+  case FHost.EditProfiles(mHold, ExtractFileName(AFileName)) of
+    TAtlasStartEditOutcome.Saved:
+      SaveEdited(AFileName, mModel);
+    TAtlasStartEditOutcome.OpenTeamFile:
+      OpenTeamFile;
+    TAtlasStartEditOutcome.Cancelled: ;
+  end;
+end;
+
 procedure TAtlasStartProfileCoordinator.EditPersonal(const AFileName: string);
 var
   mFileName: string;
@@ -451,7 +514,8 @@ begin
   begin
     Result := Result + [ActionCommand(TAtlasStartProfilePicker.cNoneId, TAtlasStartProfilesTextId.None)];
   end;
-  Result := Result + [ActionCommand(TAtlasStartProfilePicker.cSaveId, TAtlasStartProfilesTextId.SaveCurrent),
+  Result := Result + [ActionCommand(TAtlasStartProfilePicker.cEditId, TAtlasStartProfilesTextId.EditDialog),
+    ActionCommand(TAtlasStartProfilePicker.cSaveId, TAtlasStartProfilesTextId.SaveCurrent),
     ActionCommand(TAtlasStartProfilePicker.cEditPersonalId, TAtlasStartProfilesTextId.EditPersonal),
     ActionCommand(TAtlasStartProfilePicker.cEditTeamId, TAtlasStartProfilesTextId.EditTeam)];
 end;
@@ -469,6 +533,8 @@ begin
   case TAtlasStartProfilePicker.Parse(AId, mName) of
     TAtlasStartProfilePick.NoProfile:
       ActivateOrSay(AFileName, '');
+    TAtlasStartProfilePick.Edit:
+      EditProfiles(AFileName);
     TAtlasStartProfilePick.SaveCurrent:
       SaveCurrent(mOpened);
     TAtlasStartProfilePick.EditPersonal:

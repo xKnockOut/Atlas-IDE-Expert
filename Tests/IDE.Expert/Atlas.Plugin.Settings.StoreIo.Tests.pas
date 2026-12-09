@@ -179,6 +179,8 @@ begin
   Assert.IsTrue(ASettings.TestsFlaky, 'wackelnde Tests standardmäßig an (#1773)');
   Assert.AreEqual(10, ASettings.TestsFlakyRuns, 'zehn Läufe je Test (#1773)');
   Assert.AreEqual(7, ASettings.TestsBenchmarkRuns, 'sieben Läufe je Benchmark-Messung (#2622)');
+  Assert.IsTrue(ASettings.TestsRunChanges, 'Vergleich zum letzten Lauf standardmäßig an (#2404)');
+  Assert.IsFalse(ASettings.TestsGroupByCause, 'Gruppieren nach Ursache standardmäßig aus (#2402)');
   Assert.IsFalse(ASettings.TestsMutation, 'Mutationslauf standardmäßig aus, experimentell (#1460)');
   Assert.IsTrue(ASettings.TestsMutationMarks, 'Symbole des Mutationslaufs standardmäßig an (#1460)');
   Assert.IsTrue(ASettings.TestsMutationSuggest, 'Testvorschlag zu überlebenden Mutanten standardmäßig an (#2406)');
@@ -443,6 +445,8 @@ begin
   ASettings.TestsFlaky := False;
   ASettings.TestsFlakyRuns := 20;
   ASettings.TestsBenchmarkRuns := 12;
+  ASettings.TestsRunChanges := False;
+  ASettings.TestsGroupByCause := True;
   ASettings.TestsMutation := True;
   ASettings.TestsMutationMarks := False;
   ASettings.TestsMutationSuggest := False;
@@ -684,6 +688,8 @@ begin
   Assert.IsFalse(ALoaded.TestsFlaky, 'tests.flaky (#1773)');
   Assert.AreEqual(20, ALoaded.TestsFlakyRuns, 'tests.flaky.runs (#1773)');
   Assert.AreEqual(12, ALoaded.TestsBenchmarkRuns, 'tests.benchmark.runs (#2622)');
+  Assert.IsFalse(ALoaded.TestsRunChanges, 'tests.runChanges (#2404)');
+  Assert.IsTrue(ALoaded.TestsGroupByCause, 'tests.groupByCause (#2402)');
   Assert.IsTrue(ALoaded.TestsMutation, 'tests.mutation (#1460)');
   Assert.IsFalse(ALoaded.TestsMutationMarks, 'tests.mutation.marks (#1460)');
   Assert.IsFalse(ALoaded.TestsMutationSuggest, 'tests.mutation.suggest (#2406)');
@@ -920,6 +926,7 @@ begin
   ASettings.ProblemsUpdate := 'save';
   ASettings.ProblemsLiveDelayMs := 900;
   ASettings.FixBulk := False;
+  ASettings.RulesPreview := False;
   ASettings.ProblemsReportFalseAlarm := False;
   ASettings.RuleChecksSuppressionPatterns := False;
   ASettings.FixCompilerBulk := False;
@@ -946,6 +953,7 @@ begin
   Assert.AreEqual('save', ALoaded.ProblemsUpdate);
   Assert.AreEqual(900, ALoaded.ProblemsLiveDelayMs);
   Assert.IsFalse(ALoaded.FixBulk);
+  Assert.IsFalse(ALoaded.RulesPreview);
   Assert.IsFalse(ALoaded.ProblemsReportFalseAlarm);
   Assert.IsFalse(ALoaded.RuleChecksSuppressionPatterns);
   Assert.IsFalse(ALoaded.FixCompilerBulk);
@@ -1004,6 +1012,7 @@ begin
   Assert.IsTrue(mSettings.ProblemsWindowFollowCursor);
   Assert.AreEqual($C050, mSettings.ProblemsWindowKey, 'Strg+Alt+P');
   Assert.IsTrue(mSettings.FixBulk, 'Sammelkorrektur (#1352) an');
+  Assert.IsTrue(mSettings.RulesPreview, 'Folgen prüfen im Regel-Editor (#2602) an');
   Assert.IsTrue(mSettings.ProblemsReportFalseAlarm, 'Fehlalarm melden (#2604) an');
   Assert.IsTrue(mSettings.RuleChecksSuppressionPatterns, 'Muster erkennen (#2614) an');
   Assert.IsTrue(mSettings.FixCompilerBulk, 'Compilerkorrekturen (#2631) an');

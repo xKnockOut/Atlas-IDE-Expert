@@ -82,6 +82,14 @@ type
     [Test]
     procedure AfterWaitsForTheStartAfterBefore;
     [Test]
+    procedure AfterWithDebuggerEndsWithTheDebuggerProcess;
+    [Test]
+    procedure ShortDebuggedProgramIsNotMissed;
+    [Test]
+    procedure AfterWithDebuggerIgnoresTheProcessList;
+    [Test]
+    procedure FastWatchingOnlyWithoutDebuggerUntilTheProgramRuns;
+    [Test]
     procedure DiscardForgetsWaitingStart;
     [Test]
     procedure DiscardForgetsWatchedProgram;
@@ -391,7 +399,7 @@ end;
 procedure TAtlasStartLaunchTests.AfterRunsOnceWhenTheProgramEnds;
 begin
   SetUpPlan('', cAfter);
-  FLaunch.Intercept(True);
+  FLaunch.Intercept(False);
   FRunning := TArray<Cardinal>.Create(100);
   FLaunch.Poll;
   Assert.AreEqual(0, Integer(Length(FStarted)));
@@ -403,10 +411,59 @@ begin
   Assert.IsFalse(FLaunch.Watching);
 end;
 
-procedure TAtlasStartLaunchTests.AfterTriggerNamesTheProgram;
+procedure TAtlasStartLaunchTests.AfterWithDebuggerEndsWithTheDebuggerProcess;
 begin
   SetUpPlan('', cAfter);
   FLaunch.Intercept(True);
+  FLaunch.DebugProcessCreated(100);
+  FLaunch.Poll;
+  Assert.AreEqual(0, Integer(Length(FStarted)));
+  FLaunch.DebugProcessDestroyed(100);
+  FLaunch.Poll;
+  Assert.AreEqual(1, Integer(Length(FStarted)));
+  Assert.IsTrue(Pos(cAfter + '|', FStarted[0]) = 1);
+  Assert.IsFalse(FLaunch.Watching);
+end;
+
+procedure TAtlasStartLaunchTests.ShortDebuggedProgramIsNotMissed;
+begin
+  SetUpPlan('', cAfter);
+  FLaunch.Intercept(True);
+  FLaunch.DebugProcessCreated(100);
+  FLaunch.DebugProcessDestroyed(100);
+  FLaunch.Poll;
+  Assert.AreEqual(1, Integer(Length(FStarted)), 'Anfang und Ende zwischen zwei Takten');
+end;
+
+procedure TAtlasStartLaunchTests.AfterWithDebuggerIgnoresTheProcessList;
+begin
+  SetUpPlan('', cAfter);
+  FLaunch.Intercept(True);
+  FRunning := TArray<Cardinal>.Create(100);
+  FLaunch.Poll;
+  FRunning := nil;
+  FLaunch.Poll;
+  Assert.AreEqual(0, Integer(Length(FStarted)));
+  Assert.IsTrue(FLaunch.Watching);
+end;
+
+procedure TAtlasStartLaunchTests.FastWatchingOnlyWithoutDebuggerUntilTheProgramRuns;
+begin
+  SetUpPlan('', cAfter);
+  FLaunch.Intercept(True);
+  Assert.IsFalse(FLaunch.FastWatching, 'mit Debugger meldet der Debugger');
+  FLaunch.Discard;
+  FLaunch.Intercept(False);
+  Assert.IsTrue(FLaunch.FastWatching);
+  FRunning := TArray<Cardinal>.Create(100);
+  FLaunch.Poll;
+  Assert.IsFalse(FLaunch.FastWatching, 'läuft das Programm, genügt der Grundtakt');
+end;
+
+procedure TAtlasStartLaunchTests.AfterTriggerNamesTheProgram;
+begin
+  SetUpPlan('', cAfter);
+  FLaunch.Intercept(False);
   FRunning := TArray<Cardinal>.Create(100);
   FLaunch.Poll;
   FRunning := nil;
@@ -428,7 +485,7 @@ var
   mTrigger: string;
 begin
   SetUpPlan('', cAfter);
-  FLaunch.Intercept(True);
+  FLaunch.Intercept(False);
   FRunning := TArray<Cardinal>.Create(100);
   FLaunch.Poll;
   FRunning := nil;
@@ -445,7 +502,7 @@ var
   mTrigger: string;
 begin
   SetUpPlan('', cAfter);
-  FLaunch.Intercept(True);
+  FLaunch.Intercept(False);
   FRunning := TArray<Cardinal>.Create(100);
   FLaunch.Poll;
   FRunning := nil;
@@ -458,7 +515,7 @@ end;
 procedure TAtlasStartLaunchTests.AfterThatCannotStartIsReported;
 begin
   SetUpPlan('', cAfter);
-  FLaunch.Intercept(True);
+  FLaunch.Intercept(False);
   FRunning := TArray<Cardinal>.Create(100);
   FLaunch.Poll;
   FRunning := nil;
@@ -491,7 +548,7 @@ end;
 procedure TAtlasStartLaunchTests.DiscardForgetsWatchedProgram;
 begin
   SetUpPlan('', cAfter);
-  FLaunch.Intercept(True);
+  FLaunch.Intercept(False);
   FRunning := TArray<Cardinal>.Create(100);
   FLaunch.Poll;
   FLaunch.Discard;

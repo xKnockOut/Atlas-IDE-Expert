@@ -65,6 +65,7 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Hosting.View,
   Atlas.IDE.SelfTest.Scenarios.TestHost,
+  Atlas.IDE.SelfTest.Shell.TestEnvironment,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.SelfTest.Shell.Session;
 
@@ -95,26 +96,6 @@ type
     procedure SetRunning(ABusy: Boolean);
     function SelectedScenarios: TArray<Integer>;
     function FocusedScenario: Integer;
-  end;
-
-  TFakeEnvironment = class(TInterfacedObject, IAtlasSelfTestEnvironment)
-  public
-    Folder: string;
-    Ticking: Boolean;
-    TickChanges: Integer;
-    ReportFile: string;
-    Written: TDictionary<string, string>;
-    Opened: TList<string>;
-    constructor Create(const AFolder: string);
-    destructor Destroy; override;
-    function ScenarioFolder: string;
-    function AtlasVersion: string;
-    function Now: TDateTime;
-    function NowUtc: TDateTime;
-    function ChooseReportFile(const ADefaultName: string; out AFileName: string): Boolean;
-    function WriteReport(const AFileName, AText: string; out AError: string): Boolean;
-    procedure OpenAt(const AFileName: string; ALine: Integer);
-    procedure SetTicking(AOn: Boolean);
   end;
 
 var
@@ -163,67 +144,6 @@ end;
 function TFakeView.FocusedScenario: Integer;
 begin
   Result := -1;
-end;
-
-{ TFakeEnvironment }
-
-constructor TFakeEnvironment.Create(const AFolder: string);
-begin
-  inherited Create;
-  Folder := AFolder;
-  Written := TDictionary<string, string>.Create;
-  Opened := TList<string>.Create;
-end;
-
-destructor TFakeEnvironment.Destroy;
-begin
-  Opened.Free;
-  Written.Free;
-  inherited Destroy;
-end;
-
-function TFakeEnvironment.ScenarioFolder: string;
-begin
-  Result := Folder;
-end;
-
-function TFakeEnvironment.AtlasVersion: string;
-begin
-  Result := '2.5.0';
-end;
-
-function TFakeEnvironment.Now: TDateTime;
-begin
-  Result := EncodeDate(2026, 12, 8) + EncodeTime(15, 42, 0, 0);
-end;
-
-function TFakeEnvironment.NowUtc: TDateTime;
-begin
-  Result := EncodeDate(2026, 12, 8) + EncodeTime(14, 42, 0, 0);
-end;
-
-function TFakeEnvironment.ChooseReportFile(const ADefaultName: string; out AFileName: string): Boolean;
-begin
-  AFileName := ReportFile;
-  Result := ReportFile <> '';
-end;
-
-function TFakeEnvironment.WriteReport(const AFileName, AText: string; out AError: string): Boolean;
-begin
-  Written.AddOrSetValue(AFileName, AText);
-  AError := '';
-  Result := True;
-end;
-
-procedure TFakeEnvironment.OpenAt(const AFileName: string; ALine: Integer);
-begin
-  Opened.Add(AFileName + '|' + IntToStr(ALine));
-end;
-
-procedure TFakeEnvironment.SetTicking(AOn: Boolean);
-begin
-  Ticking := AOn;
-  Inc(TickChanges);
 end;
 
 /// <summary>Sitzung mit Attrappen und einem Satz „smoke“ aus den Szenarien AScenarios im Ordner AFolder; die IDE

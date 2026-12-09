@@ -18,12 +18,15 @@ type
     class function SymbolUrl(const AUnit, APath: string): string; static;
     /// <summary>Abschnitte einer Doku ({"sections":[…]}) als HTML.</summary>
     class function DocHtml(ADoc: TJSONObject): string; static;
-    /// <summary>Ganze Seite: Titel ATitle, Projekt AProject, Units aus ATree links, Inhalt ABody, Suchtext AQuery.
-    /// </summary>
-    class function Page(const ATitle, AProject: string; ATree: TJSONObject; const ABody, AQuery: string): string;
+    /// <summary>Ganze Seite: Titel ATitle, Projekt AProject, Baum aus ATree links (Suchfeld darüber), Inhalt ABody,
+    /// Suchtext AQuery. ACurrentUnit ist die gezeigte Unit, AOpenProject das mit "p" gewünschte Projekt: Nur dessen
+    /// Units stehen im Baum (bei mehreren Projekten); ohne "p" das erste Projekt mit ACurrentUnit.</summary>
+    class function Page(const ATitle, AProject: string; ATree: TJSONObject; const ABody, AQuery, ACurrentUnit,
+      AOpenProject: string): string; static;
+    /// <summary>Übersicht: Abdeckung, bei mehreren Projekten deren Tabelle und nur die Units von AOpenProject; sonst
+    /// alle Units.</summary>
+    class function IndexBody(const AProject: string; ATree: TJSONObject; const AOpenProject: string): string;
       static;
-    /// <summary>Übersicht: Abdeckung des Projekts und Tabelle der Units.</summary>
-    class function IndexBody(const AProject: string; ATree: TJSONObject): string; static;
     /// <summary>Seite einer Unit: Typen und Routinen mit Kurztext.</summary>
     class function UnitBody(APage: TJSONObject): string; static;
     /// <summary>Seite eines Typs (mit "members") oder eines Mitglieds bzw. einer Routine.</summary>
@@ -48,7 +51,7 @@ uses
 type
   TDocServePageText = (Search, Coverage, Units, Types, Routines, Members, Ancestors, Interfaces, Descendants,
     Overloads, Parameters, Returns, Value, Exceptions, Remarks, Example, SeeAlso, TypeParameters, Note,
-    InheritedFrom, BelongsTo, NoResults, MoreResults, NotFound, Documented);
+    InheritedFrom, BelongsTo, NoResults, MoreResults, NotFound, Documented, Projects, ClearSearch);
 
 {$SCOPEDENUMS OFF}
 
@@ -78,7 +81,9 @@ const
     (De: 'Keine Treffer für „%s“.'; En: 'No results for "%s".'),
     (De: 'Weitere Treffer; Suche genauer fassen.'; En: 'More results; refine the search.'),
     (De: '„%s“ gibt es nicht (mehr).'; En: '"%s" does not exist (any more).'),
-    (De: '%d von %d dokumentiert'; En: '%d of %d documented'));
+    (De: '%d von %d dokumentiert'; En: '%d of %d documented'),
+    (De: 'Projekte'; En: 'Projects'),
+    (De: 'Suche leeren'; En: 'Clear search'));
 
   cStyle =
     ':root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--link:#0969da;--code:#f6f8fa}' +
@@ -87,10 +92,13 @@ const
     'body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}' +
     'a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}' +
     'header{display:flex;gap:16px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}' +
-    'header form{margin-left:auto}input{font:inherit;padding:4px 8px;background:var(--bg);color:var(--fg);' +
-    'border:1px solid var(--line);border-radius:6px}' +
+    'input{font:inherit;padding:4px 8px;background:var(--bg);color:var(--fg);border:1px solid var(--line);' +
+    'border-radius:6px}.find{position:relative;margin:0 0 8px}.find input{width:100%;box-sizing:border-box;' +
+    'padding-right:26px}.clear{position:absolute;right:8px;top:4px;color:var(--muted)}' +
+    'nav ul ul{padding-left:14px}.proj>a{font-weight:600}.cur>a{font-weight:600}' +
     '.wrap{display:flex;min-height:calc(100vh - 50px)}' +
-    'nav{width:260px;flex:none;overflow:auto;padding:8px 16px;border-right:1px solid var(--line);font-size:14px}' +
+    'nav{width:320px;flex:none;overflow:auto;padding:8px 16px;border-right:1px solid var(--line);font-size:14px;' +
+    'overflow-wrap:anywhere}.pct{white-space:nowrap}' +
     'nav ul{list-style:none;margin:0;padding:0}main{flex:1;min-width:0;padding:8px 24px}' +
     '.pct,.muted,.loc{color:var(--muted);font-size:13px}code,pre{background:var(--code);border-radius:4px;' +
     'font:13px ui-monospace,monospace}code{padding:1px 4px}pre{padding:8px;overflow:auto}' +
@@ -302,7 +310,32 @@ begin
   end;
 end;
 
-function UnitList(ATree: TJSONObject): string;
+/// <summary>Anhang "?p=" für die Adresse einer Unit, die unter dem Projekt AProject im Baum steht.</summary>
+function OpenQuery(const AProject: string): string;
+begin
+  Result := '';
+  if AProject <> '' then
+  begin
+    Result := '?p=' + Encode(AProject);
+  end;
+end;
+
+function UnitItem(AUnit: TJSONObject; const ACurrent, AProject: string): string;
+var
+  mName: string;
+begin
+  mName := TJsonRead.Text(AUnit, 'name');
+  Result := '<li';
+  if SameText(mName, ACurrent) then
+  begin
+    Result := Result + ' class="cur"';
+  end;
+  Result := Result + '>' + Link(TDocServePages.SymbolUrl(mName, '') + OpenQuery(AProject), mName) +
+    ' <span class="pct">' + PercentText(AUnit) + '</span></li>';
+end;
+
+/// <summary>Flacher Baum aller Units (nur ein Projekt oder keines bekannt).</summary>
+function UnitList(ATree: TJSONObject; const ACurrent: string): string;
 var
   mUnit: TJSONObject;
 begin
@@ -311,40 +344,232 @@ begin
   begin
     for mUnit in TJsonRead.Objects(ATree, 'units') do
     begin
-      Result := Result + '<li>' + Link(TDocServePages.SymbolUrl(TJsonRead.Text(mUnit, 'name'), ''),
-        TJsonRead.Text(mUnit, 'name')) + ' <span class="pct">' + PercentText(mUnit) + '</span></li>';
+      Result := Result + UnitItem(mUnit, ACurrent, '');
     end;
   end;
   Result := Result + '</ul>';
 end;
 
-class function TDocServePages.Page(const ATitle, AProject: string; ATree: TJSONObject;
-  const ABody, AQuery: string): string;
+/// <summary>Name des Projekts, dessen Units der Baum zeigt: das gewünschte, sonst das erste mit der Unit ACurrent.
+/// </summary>
+function ProjectToOpen(const AProjects: TArray<TJSONObject>; const AWanted, ACurrent: string): string;
+var
+  mProject: TJSONObject;
+  mName: string;
+begin
+  Result := '';
+  for mProject in AProjects do
+  begin
+    if (AWanted <> '') and SameText(TJsonRead.Text(mProject, 'name'), AWanted) then
+    begin
+      Exit(TJsonRead.Text(mProject, 'name'));
+    end;
+  end;
+  if ACurrent = '' then
+  begin
+    Exit;
+  end;
+  for mProject in AProjects do
+  begin
+    for mName in TJsonRead.Strings(mProject, 'units') do
+    begin
+      if SameText(mName, ACurrent) then
+      begin
+        Exit(TJsonRead.Text(mProject, 'name'));
+      end;
+    end;
+  end;
+end;
+
+/// <summary>Units von AProject (in der Reihenfolge des Baums) als verschachtelte Liste.</summary>
+function ProjectUnits(AProject: TJSONObject; AUnits: TDictionary<string, TJSONObject>;
+  const ACurrent: string): string;
+var
+  mName: string;
+  mUnit: TJSONObject;
+begin
+  Result := '<ul>';
+  for mName in TJsonRead.Strings(AProject, 'units') do
+  begin
+    if AUnits.TryGetValue(UpperCase(mName), mUnit) then
+    begin
+      Result := Result + UnitItem(mUnit, ACurrent, TJsonRead.Text(AProject, 'name'));
+    end;
+  end;
+  Result := Result + '</ul>';
+end;
+
+/// <summary>Baum nach Projekten gruppiert: Projekte oben mit Abdeckung, Units nur unter dem geöffneten Projekt (24
+/// Projekte mit je Tausenden Units würden sonst jede Seite um Megabyte aufblähen).</summary>
+function ProjectTree(ATree: TJSONObject; const AProjects: TArray<TJSONObject>; const ACurrent,
+  AWanted: string): string;
+var
+  mUnits: TDictionary<string, TJSONObject>;
+  mProject, mUnit: TJSONObject;
+  mOpen, mName, mMark: string;
+begin
+  mOpen := ProjectToOpen(AProjects, AWanted, ACurrent);
+  mUnits := TDictionary<string, TJSONObject>.Create;
+  try
+    for mUnit in TJsonRead.Objects(ATree, 'units') do
+    begin
+      mUnits.AddOrSetValue(UpperCase(TJsonRead.Text(mUnit, 'name')), mUnit);
+    end;
+    Result := '<ul class="projects">';
+    for mProject in AProjects do
+    begin
+      mName := TJsonRead.Text(mProject, 'name');
+      mMark := '▸ ';
+      if SameText(mName, mOpen) then
+      begin
+        mMark := '▾ ';
+      end;
+      Result := Result + '<li class="proj">' + Link('/' + OpenQuery(mName), mMark + mName) +
+        ' <span class="pct">' + PercentText(mProject) + '</span>';
+      if SameText(mName, mOpen) then
+      begin
+        Result := Result + ProjectUnits(mProject, mUnits, ACurrent);
+      end;
+      Result := Result + '</li>';
+    end;
+    Result := Result + '</ul>';
+  finally
+    mUnits.Free;
+  end;
+end;
+
+/// <summary>Projekte im Baum nur bei mehr als einem; sonst flach wie im Fenster.</summary>
+function Grouped(ATree: TJSONObject): Boolean;
+begin
+  Result := (ATree <> nil) and (Length(TJsonRead.Objects(ATree, 'projects')) > 1);
+end;
+
+function NavTree(ATree: TJSONObject; const ACurrent, AOpenProject: string): string;
+begin
+  if Grouped(ATree) then
+  begin
+    Result := ProjectTree(ATree, TJsonRead.Objects(ATree, 'projects'), ACurrent, AOpenProject);
+  end
+  else
+  begin
+    Result := UnitList(ATree, ACurrent);
+  end;
+end;
+
+/// <summary>Suchfeld über dem Baum; ✕ (zurück zur Übersicht) nur mit Suchtext.</summary>
+function FindForm(const AQuery: string): string;
+begin
+  Result := '<form class="find" action="/search" method="get"><input type="search" name="q" value="' +
+    TDocServePages.Escape(AQuery) + '" placeholder="' + TDocServePages.Escape(cTexts[TDocServePageText.Search].Text) +
+    '">';
+  if AQuery <> '' then
+  begin
+    Result := Result + '<a class="clear" href="/" title="' +
+      TDocServePages.Escape(cTexts[TDocServePageText.ClearSearch].Text) + '">✕</a>';
+  end;
+  Result := Result + '</form>';
+end;
+
+class function TDocServePages.Page(const ATitle, AProject: string; ATree: TJSONObject; const ABody, AQuery,
+  ACurrentUnit, AOpenProject: string): string;
 begin
   Result := '<!DOCTYPE html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + Escape(ATitle + ' – ' + AProject) + '</title><style>' + cStyle + '</style></head><body>' +
-    '<header><a href="/"><b>' + Escape(AProject) + '</b></a>' +
-    '<form action="/search" method="get"><input type="search" name="q" value="' + Escape(AQuery) +
-    '" placeholder="' + Escape(cTexts[TDocServePageText.Search].Text) + '"></form></header>' +
-    '<div class="wrap"><nav>' + UnitList(ATree) + '</nav><main>' + ABody + '</main></div></body></html>';
+    '<header><a href="/"><b>' + Escape(AProject) + '</b></a></header>' +
+    '<div class="wrap"><nav>' + FindForm(AQuery) + NavTree(ATree, ACurrentUnit, AOpenProject) + '</nav><main>' +
+    ABody + '</main></div></body></html>';
 end;
 
-class function TDocServePages.IndexBody(const AProject: string; ATree: TJSONObject): string;
+/// <summary>Tabelle der Projekte mit Abdeckung (nur bei mehreren Projekten, wie der Baum).</summary>
+function ProjectTable(ATree: TJSONObject): string;
+var
+  mProject: TJSONObject;
+begin
+  Result := '';
+  if not Grouped(ATree) then
+  begin
+    Exit;
+  end;
+  Result := '<h2>' + TDocServePages.Escape(cTexts[TDocServePageText.Projects].Text) + '</h2><table>';
+  for mProject in TJsonRead.Objects(ATree, 'projects') do
+  begin
+    Result := Result + '<tr><td>' + Link('/' + OpenQuery(TJsonRead.Text(mProject, 'name')),
+      TJsonRead.Text(mProject, 'name')) + '</td><td class="pct">' + PercentText(mProject) + '</td><td class="loc">' +
+      TDocServePages.Escape(TJsonRead.Text(mProject, 'file')) + '</td></tr>';
+  end;
+  Result := Result + '</table>';
+end;
+
+/// <summary>Zeilen der Units AUnits; AProject hängt "?p=" an die Verweise.</summary>
+function UnitRows(const AUnits: TArray<TJSONObject>; const AProject: string): string;
 var
   mUnit: TJSONObject;
+  mName: string;
+begin
+  Result := '<table>';
+  for mUnit in AUnits do
+  begin
+    mName := TJsonRead.Text(mUnit, 'name');
+    Result := Result + '<tr><td>' + Link(TDocServePages.SymbolUrl(mName, '') + OpenQuery(AProject), mName) +
+      '</td><td class="pct">' + PercentText(mUnit) + '</td><td class="loc">' +
+      TDocServePages.Escape(TJsonRead.Text(mUnit, 'file')) + '</td></tr>';
+  end;
+  Result := Result + '</table>';
+end;
+
+/// <summary>Units des Projekts AName in der Reihenfolge des Projekts.</summary>
+function UnitsOfProject(ATree: TJSONObject; const AName: string): TArray<TJSONObject>;
+var
+  mProject, mUnit: TJSONObject;
+  mNames: TDictionary<string, Boolean>;
+  mName: string;
+begin
+  Result := nil;
+  for mProject in TJsonRead.Objects(ATree, 'projects') do
+  begin
+    if not SameText(TJsonRead.Text(mProject, 'name'), AName) then
+    begin
+      Continue;
+    end;
+    mNames := TDictionary<string, Boolean>.Create;
+    try
+      for mName in TJsonRead.Strings(mProject, 'units') do
+      begin
+        mNames.AddOrSetValue(UpperCase(mName), True);
+      end;
+      for mUnit in TJsonRead.Objects(ATree, 'units') do
+      begin
+        if mNames.ContainsKey(UpperCase(TJsonRead.Text(mUnit, 'name'))) then
+        begin
+          Result := Result + [mUnit];
+        end;
+      end;
+    finally
+      mNames.Free;
+    end;
+    Exit;
+  end;
+end;
+
+class function TDocServePages.IndexBody(const AProject: string; ATree: TJSONObject;
+  const AOpenProject: string): string;
 begin
   Result := '<h1>' + Escape(AProject) + '</h1><p>' + Escape(cTexts[TDocServePageText.Coverage].Text) + ': <b>' +
     PercentText(ATree) + '</b> <span class="muted">' + Escape(cTexts[TDocServePageText.Documented].Fmt(
-    [TJsonRead.Int(ATree, 'documented'), TJsonRead.Int(ATree, 'total')])) + '</span></p>' +
-    '<h2>' + Escape(cTexts[TDocServePageText.Units].Text) + '</h2><table>';
-  for mUnit in TJsonRead.Objects(ATree, 'units') do
+    [TJsonRead.Int(ATree, 'documented'), TJsonRead.Int(ATree, 'total')])) + '</span></p>';
+  if not Grouped(ATree) then
   begin
-    Result := Result + '<tr><td>' + Link(SymbolUrl(TJsonRead.Text(mUnit, 'name'), ''), TJsonRead.Text(mUnit, 'name')) +
-      '</td><td class="pct">' + PercentText(mUnit) + '</td><td class="loc">' + Escape(TJsonRead.Text(mUnit, 'file')) +
-      '</td></tr>';
+    Exit(Result + '<h2>' + Escape(cTexts[TDocServePageText.Units].Text) + '</h2>' +
+      UnitRows(TJsonRead.Objects(ATree, 'units'), ''));
   end;
-  Result := Result + '</table>';
+  // Alle Units aller Projekte machten die Übersicht zu Megabytes; der Baum und die Suche führen zu jeder.
+  Result := Result + ProjectTable(ATree);
+  if UnitsOfProject(ATree, AOpenProject) <> nil then
+  begin
+    Result := Result + '<h2>' + Escape(cTexts[TDocServePageText.Units].Text + ' – ' + AOpenProject) + '</h2>' +
+      UnitRows(UnitsOfProject(ATree, AOpenProject), AOpenProject);
+  end;
 end;
 
 /// <summary>Tabelle der Einträge AItems mit Art, Verweis (Pfad APrefix + Name) und Kurztext.</summary>

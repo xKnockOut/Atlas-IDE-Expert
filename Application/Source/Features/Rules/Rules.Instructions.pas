@@ -67,8 +67,8 @@ const
     (De: '<!-- atlas:begin (erzeugt aus atlas.json, nicht von Hand ändern) -->';
      En: '<!-- atlas:begin (generated from atlas.json, do not edit by hand) -->'),
     (De: '## Prüfregeln (Profil `%s`, 0 Befunde Pflicht)'; En: '## Code rules (profile `%s`, 0 findings required)'),
-    (De: 'Delphi-Code nach jeder Änderung mit `check_code` prüfen; Einzelheiten in `delphi://conventions`.';
-     En: 'Check Delphi code with `check_code` after every change; details in `delphi://conventions`.'),
+    (De: 'Delphi-Code nach jeder Änderung mit `check_code` prüfen; Einzelheiten in `atlas://conventions`.';
+     En: 'Check Delphi code with `check_code` after every change; details in `atlas://conventions`.'),
     (De: '### Grenzwerte'; En: '### Limits'),
     (De: '- %s: höchstens %d (`%s`)'; En: '- %s: at most %d (`%s`)'),
     (De: '### Benennung'; En: '### Naming'),

@@ -30,6 +30,15 @@ type
     procedure MergedLinesPreferSmallerSource;
     [Test]
     procedure UnknownSourceIsIgnored;
+    /// <summary>Korrektur eines Befunds nach eingefügten Zeilen: der Bereich folgt der Marke.</summary>
+    [Test]
+    procedure RemapFollowsInsertedLines;
+    [Test]
+    procedure RemapWithoutTrackingKeepsRange;
+    [Test]
+    procedure RemapDeletedStartFails;
+    [Test]
+    procedure RemapDeletedEndEndsInStart;
     [Test]
     procedure ResetStartsOver;
     [Test]
@@ -197,6 +206,66 @@ begin
     mLines.Moved(7, 4);
     Assert.IsTrue(mLines.SourceAt(4, mSource));
     Assert.AreEqual(4, mSource);
+  finally
+    mLines.Free;
+  end;
+end;
+
+procedure TAtlasLineTrackingTests.RemapFollowsInsertedLines;
+var
+  mLines: TAtlasTrackedLines;
+  mStart, mEnd: Integer;
+begin
+  mLines := TAtlasTrackedLines.Create;
+  try
+    mLines.Reset(1, [2, 3]);
+    mLines.Moved(2, 5);
+    mLines.Moved(3, 6);
+    Assert.IsTrue(TAtlasTrackedLines.Remap(mLines, 2, 3, mStart, mEnd));
+    Assert.AreEqual(5, mStart);
+    Assert.AreEqual(6, mEnd);
+  finally
+    mLines.Free;
+  end;
+end;
+
+procedure TAtlasLineTrackingTests.RemapWithoutTrackingKeepsRange;
+var
+  mStart, mEnd: Integer;
+begin
+  Assert.IsTrue(TAtlasTrackedLines.Remap(nil, 4, 6, mStart, mEnd));
+  Assert.AreEqual(4, mStart);
+  Assert.AreEqual(6, mEnd);
+end;
+
+procedure TAtlasLineTrackingTests.RemapDeletedStartFails;
+var
+  mLines: TAtlasTrackedLines;
+  mStart, mEnd: Integer;
+begin
+  mLines := TAtlasTrackedLines.Create;
+  try
+    mLines.Reset(1, [2]);
+    mLines.Moved(2, -1);
+    Assert.IsFalse(TAtlasTrackedLines.Remap(mLines, 2, 2, mStart, mEnd));
+  finally
+    mLines.Free;
+  end;
+end;
+
+procedure TAtlasLineTrackingTests.RemapDeletedEndEndsInStart;
+var
+  mLines: TAtlasTrackedLines;
+  mStart, mEnd: Integer;
+begin
+  mLines := TAtlasTrackedLines.Create;
+  try
+    mLines.Reset(1, [2, 3]);
+    mLines.Moved(2, 4);
+    mLines.Moved(3, -1);
+    Assert.IsTrue(TAtlasTrackedLines.Remap(mLines, 2, 3, mStart, mEnd));
+    Assert.AreEqual(4, mStart);
+    Assert.AreEqual(4, mEnd);
   finally
     mLines.Free;
   end;

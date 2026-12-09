@@ -16,6 +16,8 @@
 // - FinalTarget nennt die Datei hinter einer Verknüpfung (Symlink): Wer eine
 //   Datei durch eine neue ersetzt, muss das Ziel ersetzen, sonst tritt eine
 //   gewöhnliche Datei an die Stelle der Verknüpfung.
+// - KeepRecoverCopy benennt die Nachbardatei vor einem Schreiben an Ort und Stelle um (*.atlas-recover): Bricht
+//   das Schreiben ab, ist sie die einzige vollständige Fassung, und das Aufräumen fasst diese Endung nicht an.
 // - WriteInPlace überschreibt eine Datei an Ort und Stelle, für Dateien mit
 //   weiteren Namen (Hardlinks), die beim Ersetzen getrennt würden.
 // - IsFileError trennt Fehler des Dateisystems (fehlt, gesperrt, keine Rechte,
@@ -61,6 +63,12 @@ type
     /// sobald die Datei offen ist: Ab da kann ein Abbruch sie unvollständig hinterlassen. Dateifehler als
     /// Ausnahme der RTL.</summary>
     class procedure WriteInPlace(const AFileName: string; const ABytes: TBytes; var AStarted: Boolean); static;
+    /// <summary>Endung der Nachbardatei, die ein Schreiben an Ort und Stelle als einzige vollständige Fassung
+    /// aufhebt. TidyLeftovers und DeleteLeftovers räumen sie nur weg, wenn der Aufrufer sie ausdrücklich nennt.</summary>
+    class function RecoverExtension: string; static;
+    /// <summary>Benennt ATemporary auf die Endung RecoverExtension um und liefert den neuen Namen; gelingt das
+    /// nicht, bleibt der Name ATemporary (dann gilt für die Datei das normale Aufräumen).</summary>
+    class function KeepRecoverCopy(const ATemporary: string): string; static;
     /// <summary>Löscht die Dateien direkt in AFolder, deren Name auf eine der AExtensions endet (z. B.
     /// '.atlas-tmp') und die vor ANowUtc mehr als AMinutes Minuten nicht geändert wurden: Reste eines
     /// abgebrochenen Schreibers. Jüngere gehören vielleicht einem, der gerade schreibt, und bleiben. ANowUtc am
@@ -128,10 +136,16 @@ type
     cSlots = 64;
   private class var
     FSeen: array[0..cSlots - 1] of Cardinal;
+    FSeenUtc: array[0..cSlots - 1] of TDateTime;
     FNext: Integer;
+  public const
+    /// <summary>Nach so vielen Minuten ist ein Ordner wieder fällig: Ein Rest, der beim ersten Durchsehen noch zu
+    /// jung war, wird so im selben Prozess später doch geräumt.</summary>
+    cRevisitMinutes = 60;
   public
-    /// <summary>True beim ersten Mal für AFolder, seit er aus den letzten cSlots Ordnern gefallen ist.</summary>
-    class function Due(const AFolder: string): Boolean; static;
+    /// <summary>True beim ersten Mal für AFolder, seit er aus den letzten cSlots Ordnern gefallen ist oder seit
+    /// cRevisitMinutes Minuten (gemessen an ANowUtc) nicht mehr durchgesehen wurde.</summary>
+    class function Due(const AFolder: string; const ANowUtc: TDateTime): Boolean; static;
   end;
 
 { TTextExclusiveStream }
@@ -356,10 +370,12 @@ begin
   end;
 end;
 
-class function TLeftoverRounds.Due(const AFolder: string): Boolean;
+class function TLeftoverRounds.Due(const AFolder: string; const ANowUtc: TDateTime): Boolean;
+const
+  cMinutesPerDay = 24 * 60;
 var
   mHash: Cardinal;
-  mIndex: Integer;
+  mIndex, mSlot: Integer;
 begin
   // Nie 0: So sieht ein freier Platz aus.
   mHash := Cardinal(AFolder.GetHashCode) or 1;
@@ -367,10 +383,17 @@ begin
   begin
     if FSeen[mIndex] = mHash then
     begin
-      Exit(False);
+      Result := (ANowUtc - FSeenUtc[mIndex]) * cMinutesPerDay >= cRevisitMinutes;
+      if Result then
+      begin
+        FSeenUtc[mIndex] := ANowUtc;
+      end;
+      Exit;
     end;
   end;
-  FSeen[Cardinal(TInterlocked.Increment(FNext)) mod cSlots] := mHash;
+  mSlot := Integer(Cardinal(TInterlocked.Increment(FNext)) mod cSlots);
+  FSeenUtc[mSlot] := ANowUtc;
+  FSeen[mSlot] := mHash;
   Result := True;
 end;
 
@@ -435,6 +458,27 @@ begin
   end;
 end;
 
+class function TTextFiles.RecoverExtension: string;
+const
+  cRecoverExtension = '.atlas-recover';
+begin
+  Result := cRecoverExtension;
+end;
+
+class function TTextFiles.KeepRecoverCopy(const ATemporary: string): string;
+var
+  mRecover: string;
+begin
+  Result := ATemporary;
+  mRecover := ChangeFileExt(ATemporary, RecoverExtension);
+  // Eine alte Datei gleichen Namens stammt von einem früheren Abbruch desselben Schreibers und wird ersetzt.
+  DeleteQuietly(mRecover);
+  if RenameFile(ATemporary, mRecover) then
+  begin
+    Result := mRecover;
+  end;
+end;
+
 class function TTextFiles.TidyLeftovers(const AWrittenFile: string; const AExtensions: array of string;
   AMinutes: Integer): Integer;
 var
@@ -443,7 +487,7 @@ var
 begin
   Result := 0;
   mFolder := ExtractFilePath(ExpandFileName(AWrittenFile));
-  if TLeftoverRounds.Due(mFolder) and LastWriteUtc(AWrittenFile, mNowUtc) then
+  if LastWriteUtc(AWrittenFile, mNowUtc) and TLeftoverRounds.Due(mFolder, mNowUtc) then
   begin
     Result := DeleteLeftovers(mFolder, AExtensions, mNowUtc, AMinutes);
   end;
