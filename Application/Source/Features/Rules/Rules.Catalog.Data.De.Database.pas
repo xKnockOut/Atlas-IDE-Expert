@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeDatabase: array[0..36] of string = (
+  cCatalogLinesDeDatabase: array[0..49] of string = (
     '{',
     '      "id": "dataset-loop-without-next",',
     '      "name": "Datenmengen-Schleife ohne Next",',
@@ -23,6 +23,25 @@ const
     '(Bearbeiten-Knopf mit eigenem Speichern-Knopf), und wenn die Datenmenge nach Edit weitergegeben wird (Argument, Zuweisung, with). Ein Typparameter mit Klassen-Einschränkung (TAblage<T: TSatz>) hat den' +
     ' Typ der Einschränkung; stammt sie nicht von TDataSet ab, bleibt die Regel still. Konfidenz mittel. Korrektur: die folgenden Anweisungen, die die Datenmenge benutzen, in try … except einschließen, mit' +
     ' Post am Ende des try-Teils und Cancel; raise; im except-Teil."',
+    '    },',
+    '{',
+    '      "id": "variant-null-to-scalar",',
+    '      "name": "Variant-Wert eines Datenbankfelds ohne Null-Prüfung an einen skalaren Typ",',
+    '      "description": "Ein Variant-Wert aus der Datenbank (TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues[] und TDataSet.Lookup, auch über Fields[I]) wird direkt einer Variablen, eine' +
+    'm Feld, Result oder einem Parameter mit skalarem Typ zugewiesen (Ganzzahl, Gleitkomma, Currency, TDateTime, Boolean, string). Ist der Wert Null, löst die Umwandlung EVariantTypeCastError aus, was meis' +
+    't erst bei der ersten leeren Spalte beim Kunden auffällt. Still bleibt die Regel, wenn derselbe Ausdruck vorher in der Routine geprüft wird (IsNull, VarIsNull, VarIsClear, VarIsEmpty, = Null), wenn ei' +
+    'ne Umwandlung wie VarToStr, VarToStrDef oder VarToIntDef dazwischen steht, bei Variant- und OleVariant-Zielen, bei Feldern, die die Formulardatei als Required = True kennt, in einem try mit except und' +
+    ' bei string-Zielen, wenn die Datei NullStrictConvert auf False setzt. Die Quellen stehen in der Option sources als Typ.Mitglied. Konfidenz mittel, weil das Schema (NOT NULL) unbekannt ist. Die Schnell' +
+    'korrektur ersetzt .Value durch die passende As-Eigenschaft (AsInteger, AsFloat, AsCurrency, AsDateTime, AsBoolean, AsString); bei Null ändert sich die Bedeutung (0, False oder leer statt Ausnahme), de' +
+    'shalb wird sie nur bei Konfidenz mittel gesammelt angewendet.",',
+    '      "bad": "mAlter := qryKunde.FieldByName(''Alter'').Value;\nmName := qryKunde.FieldByName(''Name'').Value;",',
+    '      "good": "if not qryKunde.FieldByName(''Alter'').IsNull then\n  mAlter := qryKunde.FieldByName(''Alter'').Value;\nmName := qryKunde.FieldByName(''Name'').AsString;",',
+    '      "options": [',
+    '        {',
+    '          "name": "sources",',
+    '          "description": "Eigenschaften und Aufrufe, deren Variant-Ergebnis Null sein kann, als Typ.Mitglied."',
+    '        }',
+    '      ]',
     '    },',
     '{',
     '      "id": "transaction-without-rollback",',

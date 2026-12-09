@@ -1,0 +1,111 @@
+﻿unit Atlas.Common.Sbom.Root;
+
+// Wurzel des Platform-Features Sbom (#3613): Stückliste eines Projekts bilden, in ein Format schreiben und
+// zusammenfassen. Hosted-Features (Server, MCP) binden nur diese Unit und den Contract ein.
+
+interface
+
+uses
+  Atlas.Common.Projects.Contract,
+  Atlas.Common.Sbom.Contract;
+
+type
+  TSbom = class
+  public
+    /// <summary>Bildet die Stückliste aus AInputs.</summary>
+    class function Build(const AInputs: TSbomInputs): TSbomDocument; static;
+    /// <summary>Text der Stückliste im Format AFormat.</summary>
+    class function Render(const ADocument: TSbomDocument; AFormat: TSbomFormat): string; static;
+    /// <summary>Ordner, in dem die exe des Projekts entsteht (DCC_ExeOutput, sonst der Ordner der Projektdatei);
+    /// dort liegt auch die Stückliste, wenn kein anderes Ziel genannt ist.</summary>
+    class function OutputFolder(const AProject: TProjectInfo): string; static;
+    /// <summary>Vorgabe für die Zieldatei: &lt;Programm&gt;.cdx.json bzw. &lt;Programm&gt;.spdx.json.</summary>
+    class function DefaultFileName(const ADocument: TSbomDocument; AFormat: TSbomFormat): string; static;
+    /// <summary>"cyclonedx" oder "spdx" (ohne Beachtung der Schreibweise) als Format; False bei anderem Text.
+    /// </summary>
+    class function TryParseFormat(const AText: string; out AFormat: TSbomFormat): Boolean; static;
+    class function Summary(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
+      AWritten: Boolean): string; static;
+    class function Json(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
+      AWritten: Boolean): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Sbom.Builder,
+  Atlas.Common.Sbom.CycloneDx,
+  Atlas.Common.Sbom.Report,
+  Atlas.Common.Sbom.Spdx;
+
+{ TSbom }
+
+class function TSbom.Build(const AInputs: TSbomInputs): TSbomDocument;
+begin
+  Result := TSbomBuilder.Build(AInputs);
+end;
+
+class function TSbom.Render(const ADocument: TSbomDocument; AFormat: TSbomFormat): string;
+begin
+  if AFormat = TSbomFormat.Spdx then
+  begin
+    Result := TSbomSpdx.Write(ADocument);
+  end
+  else
+  begin
+    Result := TSbomCycloneDx.Write(ADocument);
+  end;
+end;
+
+class function TSbom.OutputFolder(const AProject: TProjectInfo): string;
+begin
+  Result := TSbomBuilder.OutputFolder(AProject);
+end;
+
+class function TSbom.DefaultFileName(const ADocument: TSbomDocument; AFormat: TSbomFormat): string;
+begin
+  if AFormat = TSbomFormat.Spdx then
+  begin
+    Result := ADocument.Root.Name + '.spdx.json';
+  end
+  else
+  begin
+    Result := ADocument.Root.Name + '.cdx.json';
+  end;
+end;
+
+class function TSbom.TryParseFormat(const AText: string; out AFormat: TSbomFormat): Boolean;
+var
+  mText: string;
+begin
+  mText := LowerCase(Trim(AText));
+  Result := True;
+  if (mText = 'cyclonedx') or (mText = 'cdx') or (mText = '') then
+  begin
+    AFormat := TSbomFormat.CycloneDx;
+  end
+  else if mText = 'spdx' then
+  begin
+    AFormat := TSbomFormat.Spdx;
+  end
+  else
+  begin
+    AFormat := TSbomFormat.CycloneDx;
+    Result := False;
+  end;
+end;
+
+class function TSbom.Summary(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
+  AWritten: Boolean): string;
+begin
+  Result := TSbomReport.Summary(ADocument, AFormat, AFileName, AWritten);
+end;
+
+class function TSbom.Json(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
+  AWritten: Boolean): string;
+begin
+  Result := TSbomReport.Json(ADocument, AFormat, AFileName, AWritten);
+end;
+
+end.
