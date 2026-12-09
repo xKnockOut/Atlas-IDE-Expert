@@ -7,7 +7,10 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Projects.Contract.Group,
+  Rules.Contract;
 
 type
   [TestFixture]
@@ -39,28 +42,9 @@ type
     procedure RuleIsRegistered;
   end;
 
-implementation
-
-uses
-  System.SysUtils,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Parser,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.Parser,
-  Atlas.Common.Projects.Contract.Group,
-  Rules.Contract,
-  Rules.Trees,
-  Rules.Engine,
-  Rules.Builtin,
-  Rules.Builtin.ProjectUnits,
-  Rules.Builtin.ProjectFiles.Tests,
-  Atlas.Tests.RuleAssert,
-  Atlas.Tests.TextEdits,
-  Atlas.Common.Findings.Contract;
-
 type
-  /// <summary>Uses-Graph aus Kanten "Quelle -> Ziel"; Units mit "Lib." vorn liegen in C:\Lib, alle übrigen im
-  /// Projektordner C:\P (mit "Sub." vorn in C:\P\Sub).</summary>
+  /// <summary>Uses-Graph aus Kanten "Quelle -> Ziel"; Units mit "Lib." vorn liegen in C:\Lib, mit "Lib2." in
+  /// C:\Lib2, alle übrigen im Projektordner C:\P (mit "Sub." vorn in C:\P\Sub).</summary>
   TGraphFiles = class(TInterfacedObject, IProjectGroupFiles)
   private
     FEdges: TArray<TGroupUsesEdge>;
@@ -82,11 +66,59 @@ type
     function UsesDerived(const AKey: string; const ADerive: TGroupUsesDerive): IInterface;
   end;
 
+const
+  /// <summary>Die .dpr Kasse.dpr im Projektordner C:\P.</summary>
+  cProgram =
+    'program Kasse;'#10 +
+    'uses'#10 +
+    '  Vcl.Forms,'#10 +
+    '  Haupt in ''Haupt.pas'' {frmHaupt};'#10 +
+    '{$R *.res}'#10 +
+    'begin'#10 +
+    'end.';
+  /// <summary>DCCReference von Haupt.pas in der Kasse.dproj.</summary>
+  cHaupt = '        <DCCReference Include="Haupt.pas"><Form>frmHaupt</Form></DCCReference>'#10;
+
+type
+  /// <summary>Ändert den Kontext, bevor die Regeln laufen (Dienste der Regel, weitere Dateien).</summary>
+  TAdjustContext = reference to procedure(var AContext: TRuleContext);
+
+/// <summary>Datei der Unit im Modell von TGraphFiles.</summary>
+function UnitFile(const AUnit: string): string;
+/// <summary>Läuft ARules über die .dpr ASource (Datei AFileName in C:\P), die .dproj AProject und den Uses-Graphen
+/// AFiles; AAdjust (nil = keine) ändert den Kontext vorher.</summary>
+function RunRulesWith(const ARules: TArray<IRule>; const ASource, AFileName, AProject: string;
+  const AFiles: IProjectGroupFiles; ALive: Boolean; const AAdjust: TAdjustContext): TArray<TRuleFinding>;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.Parser,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.Parser,
+  Rules.Trees,
+  Rules.Engine,
+  Rules.Builtin,
+  Rules.Builtin.ProjectUnits,
+  Rules.Builtin.ProjectFiles.Tests,
+  Atlas.Tests.RuleAssert,
+  Atlas.Tests.TextEdits;
+
 function UnitFile(const AUnit: string): string;
 begin
+  if AUnit.EndsWith('.json') then
+  begin
+    Exit('C:\P\' + AUnit);
+  end;
   if AUnit.StartsWith('Lib.') then
   begin
     Exit('C:\Lib\' + AUnit + '.pas');
+  end;
+  if AUnit.StartsWith('Lib2.') then
+  begin
+    Exit('C:\Lib2\' + AUnit + '.pas');
   end;
   if AUnit.StartsWith('Sub.') then
   begin
@@ -169,19 +201,8 @@ begin
   Result := ADerive(FEdges);
 end;
 
-const
-  cProgram =
-    'program Kasse;'#10 +
-    'uses'#10 +
-    '  Vcl.Forms,'#10 +
-    '  Haupt in ''Haupt.pas'' {frmHaupt};'#10 +
-    '{$R *.res}'#10 +
-    'begin'#10 +
-    'end.';
-  cHaupt = '        <DCCReference Include="Haupt.pas"><Form>frmHaupt</Form></DCCReference>'#10;
-
-function RunWith(const ASource, AFileName, AProject: string; const AFiles: IProjectGroupFiles;
-  ALive: Boolean): TArray<TRuleFinding>;
+function RunRulesWith(const ARules: TArray<IRule>; const ASource, AFileName, AProject: string;
+  const AFiles: IProjectGroupFiles; ALive: Boolean; const AAdjust: TAdjustContext): TArray<TRuleFinding>;
 var
   mContext: TRuleContext;
   mTree: TSyntaxTree;
@@ -207,10 +228,21 @@ begin
         Result := SameText(AName, ChangeFileExt(AFileName, '.dproj'));
         AData := TEncoding.UTF8.GetBytes(AProject);
       end;
-    Result := TRuleEngine.Run([IRule(TProjectUnitNotListedRule.Create)], TServerSettings.Default, mContext);
+    if Assigned(AAdjust) then
+    begin
+      AAdjust(mContext);
+    end;
+    Result := TRuleEngine.Run(ARules, TServerSettings.Default, mContext);
   finally
     mTree.Free;
   end;
+end;
+
+function RunWith(const ASource, AFileName, AProject: string; const AFiles: IProjectGroupFiles;
+  ALive: Boolean): TArray<TRuleFinding>;
+begin
+  Result := RunRulesWith(TArray<IRule>.Create(TProjectUnitNotListedRule.Create), ASource, AFileName, AProject, AFiles,
+    ALive, nil);
 end;
 
 function Run(const ASource, AProject: string; const AEdges: TArray<string>): TArray<TRuleFinding>;

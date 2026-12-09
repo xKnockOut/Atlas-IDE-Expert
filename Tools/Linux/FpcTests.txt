@@ -83,6 +83,8 @@ Atlas.Common.Configuration.Internals.Forbidden.Tests
 Atlas.Common.Configuration.Internals.Reader.Tests
 Atlas.Common.Configuration.JsonTree.Tests
 Atlas.Common.Configuration.Scopes.Tests
+Atlas.Common.Configuration.Sbom.Tests
+Atlas.Common.Configuration.SbomEdits.Tests
 Atlas.Common.Configuration.Tests
 Atlas.Common.Dfm.BinaryForm.Tests
 Atlas.Common.Dfm.ComponentRename.Tests
@@ -410,6 +412,7 @@ Adapters.Mcp.Process.Tests
 Adapters.Mcp.Vcs.Tests
 Adapters.Mcp.AffectedTests.Tests
 Adapters.Sbom.Files.Tests
+Adapters.Sbom.Repository.Tests
 Adapters.Mcp.Sbom.Tests
 Adapters.Mcp.DeadCode.Tests
 Adapters.Mcp.Conventions.Tests
@@ -435,6 +438,7 @@ Mcp.Tools.History.Tests
 Mcp.Tools.Tests
 Core.Linter.DocCoverage.Tests
 Core.Sbom.Tests
+Core.Sbom.Libraries.Tests
 Core.Linter.Sbom.Tests
 Core.Linter.IndexCoverage.Tests
 Core.IndexGapStatus.Tests
@@ -617,6 +621,7 @@ Rules.Builtin.Ownership.TokenScan.Tests
 Rules.Builtin.PaletteIcons.Tests
 Rules.Builtin.ProjectFiles.Tests
 Rules.Builtin.ProjectUnits.Tests
+Rules.Builtin.SbomComponents.Tests
 Rules.Builtin.ProjectSourceLayout.Tests
 Rules.Builtin.PackageKind.Tests
 Rules.Builtin.ProjectBuildConfig.Tests
@@ -740,6 +745,8 @@ Atlas.Common.Todos.Keywords.Tests
 Atlas.Common.RuntimeFiles.Tests
 Atlas.Common.Sbom.Tests
 Atlas.Common.Sbom.Format.Tests
+Atlas.Common.Sbom.Details.Tests
+Atlas.Common.Licenses.Tests
 Atlas.Common.Todos.Scanner.Tests
 Atlas.Common.Updates.Apply.Tests
 Atlas.Common.Updates.ManifestSignature.Tests
