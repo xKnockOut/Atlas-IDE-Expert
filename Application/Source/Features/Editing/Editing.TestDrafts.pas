@@ -96,6 +96,8 @@ type
     cFloatTolerance = '1E-9';
     cExpectedName = 'AExpected';
   public
+    /// <summary>Index der Unit AText.</summary>
+    class function IndexOf(const AText: string): TUnitIndex; static;
     /// <summary>Methode oder Routine an der Zeile (0-basiert), im Rumpf oder an der Deklaration; liefert die
     /// Deklaration (bei Methoden die in der Klasse). False ohne, bei Konstruktoren, Destruktoren und Methoden
     /// von Records oder Helfern.</summary>
@@ -445,6 +447,18 @@ begin
       Result := mSymbol;
       mFound := True;
     end;
+  end;
+end;
+
+class function TTestDrafts.IndexOf(const AText: string): TUnitIndex;
+var
+  mTree: TSyntaxTree;
+begin
+  mTree := TSyntaxTreeCache.Parse(AText);
+  try
+    Result := TIndexExtractor.Extract(mTree, '');
+  finally
+    mTree.Free;
   end;
 end;
 
@@ -1118,19 +1132,6 @@ end;
 
 { Eintragen in die Testunit }
 
-/// <summary>Index der Unit AText.</summary>
-function UnitIndexOf(const AText: string): TUnitIndex;
-var
-  mTree: TSyntaxTree;
-begin
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    Result := TIndexExtractor.Extract(mTree, '');
-  finally
-    mTree.Free;
-  end;
-end;
-
 /// <summary>Testklasse: die Klasse AFixture, sonst die erste Klasse der Unit; False ohne Klasse.</summary>
 function FixtureSymbol(const AIndex: TUnitIndex; const AFixture: string; out ASymbol: TIndexSymbol): Boolean;
 var
@@ -1275,7 +1276,7 @@ begin
   ANewText := '';
   AName := '';
   AReason := '';
-  mIndex := UnitIndexOf(AText);
+  mIndex := TTestDrafts.IndexOf(AText);
   if not FixtureSymbol(mIndex, ADraft.Fixture, mFixture) then
   begin
     AReason := cTexts[TTestDraftsText.NoTestClass].Text;

@@ -7,7 +7,8 @@
 //                               der Symbolindex auf; ihr Rumpf wird gelesen und ebenso durchsucht.
 //                               Als Prüfung zählen Aufrufe nach "assertPatterns" (Vorgabe Assert.*, WillRaise*,
 //                               Check*), System.Assert, TProperty.Check (Atlas.Testing.Properties, #2629) und
-//                               Aufrufe an Klassen mit Assert im Namen (TRuleAssert.Reports). Tests mit [WillRaise] oder [Ignore] bleiben still.
+//                               Aufrufe an Klassen mit Assert im Namen (TRuleAssert.Reports). Tests mit
+//                               [WillRaise] oder [Ignore] bleiben still.
 //                               Korrekturen: Assert.Fail('Prüfung fehlt') als Platzhalter (zählt als Prüfung, ist aber
 //                               rot, ein leerer Test gilt so nie als fertig; Assert.Pass zählt der Leckmonitor als
 //                               Leck, #3321) oder Sprung zur Methode.

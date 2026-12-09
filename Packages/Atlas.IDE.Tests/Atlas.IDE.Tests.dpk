@@ -135,6 +135,7 @@ contains
   Atlas.IDE.Tests.Testing.ExplorerTicker in 'Source\Testing\Atlas.IDE.Tests.Testing.ExplorerTicker.pas',
   Atlas.IDE.Tests.Testing.ExplorerController in 'Source\Testing\Atlas.IDE.Tests.Testing.ExplorerController.pas',
   Atlas.IDE.Tests.Testing.ExplorerSeries in 'Source\Testing\Atlas.IDE.Tests.Testing.ExplorerSeries.pas',
+  Atlas.IDE.Tests.Testing.PropertyCasesCommand in 'Source\Testing\Atlas.IDE.Tests.Testing.PropertyCasesCommand.pas',
   Atlas.IDE.Tests.Testing.SeriesRun in 'Source\Testing\Atlas.IDE.Tests.Testing.SeriesRun.pas',
   Atlas.IDE.Tests.Testing.BenchmarkRun in 'Source\Testing\Atlas.IDE.Tests.Testing.BenchmarkRun.pas',
   Atlas.IDE.Tests.Testing.TracesRun in 'Source\Testing\Atlas.IDE.Tests.Testing.TracesRun.pas',

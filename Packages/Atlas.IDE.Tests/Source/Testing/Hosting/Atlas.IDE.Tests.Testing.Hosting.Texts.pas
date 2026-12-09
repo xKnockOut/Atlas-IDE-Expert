@@ -53,7 +53,9 @@ type
     BenchmarkColumnRange, BenchmarkColumnRuns, BenchmarkColumnChange, BenchmarkHint,
     // Spuren der Tests (#2625).
     TracesMenu, TracesMenuRun, TracesTitle, TracesColumnFixture, TracesColumnTrace, TracesJump, TracesRemove,
-    TracesHint);
+    TracesHint,
+    // Eigenschaftstests (#2629).
+    ExplorerPinCase);
 
   TAtlasTestsHostingTexts = class
   public
@@ -247,7 +249,9 @@ const
      'Spur',
      'Zur Fixture',
      'Spuren entfernen …',
-     'Neu angelegte Einträge lassen sich entfernen; geänderte und gelöschte bleiben unberührt. Doppelklick springt zur Fixture. Andere Programme können im selben Zeitraum Dateien ändern.'),
+     'Neu angelegte Einträge lassen sich entfernen; geänderte und gelöschte bleiben unberührt. Doppelklick springt zur Fixture. Andere Programme können im selben Zeitraum Dateien ändern.',
+     // Eigenschaftstests (#2629).
+     'Als [TestCase] übernehmen'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -425,7 +429,9 @@ const
      'Trace',
      'Go to fixture',
      'Remove traces …',
-     'New entries can be removed; changed and deleted ones stay untouched. Double-click jumps to the fixture. Other programs may change files during the same time.'));
+     'New entries can be removed; changed and deleted ones stay untouched. Double-click jumps to the fixture. Other programs may change files during the same time.',
+     // Property tests (#2629).
+     'Keep as [TestCase]'));
 
 { TAtlasTestsHostingTexts }
 

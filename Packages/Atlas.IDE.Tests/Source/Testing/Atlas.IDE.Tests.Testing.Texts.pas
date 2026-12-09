@@ -80,7 +80,9 @@ type
     TracesStartedSteps, TracesStartedRun, TracesTaking, TracesNoRoots, TracesFinished, TracesNone, TracesConfirm,
     TracesConfirmMore, TracesRemoved, TracesNoFixture, TracesRowRun, TracesRowAddedFile, TracesRowAddedKey,
     TracesRowChanged, TracesRowRemoved, TracesTitleSteps, TracesTitleRun, TracesNoTraces, TracesNoteTruncated,
-    TracesNoteNotRemoved);
+    TracesNoteNotRemoved,
+    // Eigenschaftstests: verkleinerten Fall übernehmen (#2629).
+    PropertyNoServer, PropertyRefused, PropertyWritten, PropertyEditAction);
 
   TAtlasTestsStrings = class
   public
@@ -411,7 +413,12 @@ const
      'ein Lauf',
      'Keine Spuren.',
      'Der Stand wurde bei %d Einträgen abgeschnitten (Zahl oder Zeit überschritten): Spuren können fehlen.',
-     '%d Einträge ließen sich nicht entfernen.'),
+     '%d Einträge ließen sich nicht entfernen.',
+     // Eigenschaftstests: verkleinerten Fall übernehmen (#2629).
+     'Tests: Einen Fall übernehmen braucht den Atlas-Server.',
+     'Tests: Fall nicht übernommen: %s',
+     'Tests: Fall als Test %s in %s übernommen.',
+     'Eigenschaftsfall übernehmen'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -725,7 +732,12 @@ const
      'one run',
      'No traces.',
      'The state was cut off at %d entries (count or time exceeded): traces may be missing.',
-     '%d entries could not be removed.'));
+     '%d entries could not be removed.',
+     // Property tests: keep the shrunk case (#2629).
+     'Tests: Keeping a case needs the Atlas server.',
+     'Tests: Case not kept: %s',
+     'Tests: Kept the case as test %s in %s.',
+     'Keep property case'));
 
 { TAtlasTestsStrings }
 

@@ -63,9 +63,16 @@ uses
   System.JSON,
   Atlas.Text.Json;
 
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Felder mit Zahlen in der Zeile ##atlas-property, in der Reihenfolge von cNumberKeys.</summary>
+  TNumberKey = (Seed, Runs, Shrinks, Pinned);
+
 const
   cCaseKey = ' case=';
   cTypeKey = ' type=';
+  cNumberKeys: array[TNumberKey] of string = ('seed', 'runs', 'shrinks', 'pinned');
 
 /// <summary>Letzte Zeile von AMessage, die mit der Marke beginnt (Einrückung zählt nicht); '' ohne.</summary>
 function MarkerLine(const AMessage: string): string;
@@ -92,27 +99,29 @@ var
   mPart: string;
   mPair: TArray<string>;
   mValue: Int64;
-  mSeen: Integer;
+  mSeen: set of TNumberKey;
+  mIndex: Integer;
+  mKey: TNumberKey;
 begin
-  mSeen := 0;
+  mSeen := [];
   for mPart in AHead.Split([' '], TStringSplitOptions.ExcludeEmpty) do
   begin
     mPair := mPart.Split(['=']);
-    if (Length(mPair) <> 2) or not TryStrToInt64(mPair[1], mValue) then
+    mIndex := IndexText(mPair[0], cNumberKeys);
+    if (Length(mPair) <> 2) or not TryStrToInt64(mPair[1], mValue) or (mIndex < 0) then
     begin
       Exit(False);
     end;
-    case IndexText(mPair[0], ['seed', 'runs', 'shrinks', 'pinned']) of
-      0: ACase.Seed := mValue;
-      1: ACase.Runs := Integer(mValue);
-      2: ACase.Shrinks := Integer(mValue);
-      3: ACase.Pinned := mValue <> 0;
-    else
-      Exit(False);
+    mKey := TNumberKey(mIndex);
+    case mKey of
+      TNumberKey.Seed: ACase.Seed := mValue;
+      TNumberKey.Runs: ACase.Runs := Integer(mValue);
+      TNumberKey.Shrinks: ACase.Shrinks := Integer(mValue);
+      TNumberKey.Pinned: ACase.Pinned := mValue <> 0;
     end;
-    Inc(mSeen);
+    Include(mSeen, mKey);
   end;
-  Result := mSeen = 4;
+  Result := mSeen = [Low(TNumberKey)..High(TNumberKey)];
 end;
 
 { TAtlasPropertyCases }

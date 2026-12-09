@@ -54,10 +54,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.StrUtils,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.Extractor,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,
   Editing.TestDrafts,
@@ -83,23 +80,10 @@ const
 
 {$SCOPEDENUMS OFF}
 
-/// <summary>Index der Unit AText.</summary>
-function UnitIndexOf(const AText: string): TUnitIndex;
-var
-  mTree: TSyntaxTree;
-begin
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    Result := TIndexExtractor.Extract(mTree, '');
-  finally
-    mTree.Free;
-  end;
-end;
-
 /// <summary>Die Testmethode an ALine: eine Methode ohne Parameter einer Klasse.</summary>
 function PropertyMethodAt(const AText: string; ALine: Integer; out AMethod: TIndexSymbol): Boolean;
 begin
-  Result := TTestDrafts.RoutineAt(UnitIndexOf(AText), ALine, AMethod) and (AMethod.Kind = TIndexSymbolKind.Method) and
+  Result := TTestDrafts.RoutineAt(TTestDrafts.IndexOf(AText), ALine, AMethod) and (AMethod.Kind = TIndexSymbolKind.Method) and
     (Length(AMethod.ParamTypes) = 0);
 end;
 
