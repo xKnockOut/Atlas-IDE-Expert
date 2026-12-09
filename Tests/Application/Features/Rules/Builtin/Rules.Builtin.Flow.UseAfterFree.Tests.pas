@@ -34,12 +34,25 @@ type
     /// </summary>
     [Test]
     procedure LoopUntilFieldChangesIsSilent;
+    /// <summary>Die Freigabe ist die weitere Stelle des Befunds (#2569).</summary>
+    [Test]
+    procedure FreeIsRelatedPlace;
+    /// <summary>Führen mehrere Wege zum Zugriff, trägt der Befund jede Freigabe, in Quelltextreihenfolge.</summary>
+    [Test]
+    procedure EveryFreeOnTheWayIsRelated;
+    /// <summary>Höchstens fünf weitere Stellen; der Befund bleibt einer.</summary>
+    [Test]
+    procedure RelatedPlacesAreCapped;
+    /// <summary>Die weiteren Stellen ändern Meldung und Schweregrad nicht (Baseline-Schlüssel).</summary>
+    [Test]
+    procedure RelatedPlacesKeepMessageAndConfidence;
   end;
 
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Rules.Builtin.Flow.UseAfterFree,
   Atlas.Tests.RuleAssert,
@@ -163,6 +176,63 @@ begin
     'procedure P(L: TStrings);'#10'var'#10'  S: TStringList;'#10'begin'#10'  L.Free;'#10 +
     '  S := TStringList.Create;'#10'  L.Clear;'#10'end;'#10'end.');
   Assert.AreEqual(1, Integer(Length(mFindings)));
+  mFindings := nil;
+end;
+
+procedure TFlowUseAfterFreeTests.FreeIsRelatedPlace;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  // Zeile 8: L.Free; Zeile 9: L.Clear;
+  mFindings := TRuleAssert.Findings(TUseAfterFreeRule.Create, Routine('  L.Free;'#10'  L.Clear;'));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Related)));
+  Assert.AreEqual(8, mFindings[0].Related[0].Range.StartPos.Line);
+  Assert.AreEqual(9, mFindings[0].Range.StartPos.Line);
+  Assert.IsTrue(Pos('P', mFindings[0].Related[0].Message) > 0, 'nennt die Routine: ' + mFindings[0].Related[0].Message);
+  mFindings := nil;
+end;
+
+procedure TFlowUseAfterFreeTests.EveryFreeOnTheWayIsRelated;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  // Zeile 9 und 11: zwei Freigaben, Zeile 12: der Zugriff, den beide Wege erreichen.
+  mFindings := TRuleAssert.Findings(TUseAfterFreeRule.Create, Routine('  if Assigned(Merke2) then'#10 +
+    '    L.Free'#10'  else'#10'    L.Destroy;'#10'  L.Clear;'));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(2, Integer(Length(mFindings[0].Related)));
+  Assert.AreEqual(9, mFindings[0].Related[0].Range.StartPos.Line);
+  Assert.AreEqual(11, mFindings[0].Related[1].Range.StartPos.Line);
+  mFindings := nil;
+end;
+
+procedure TFlowUseAfterFreeTests.RelatedPlacesAreCapped;
+var
+  mFindings: TArray<TRuleFinding>;
+  mBody: string;
+  mIndex: Integer;
+begin
+  mBody := '  case N of'#10;
+  for mIndex := 1 to 7 do
+  begin
+    mBody := mBody + '    ' + IntToStr(mIndex) + ': L.Free;'#10;
+  end;
+  mBody := mBody + '  end;'#10'  L.Clear;';
+  mFindings := TRuleAssert.Findings(TUseAfterFreeRule.Create, Routine(mBody));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(5, Integer(Length(mFindings[0].Related)));
+  mFindings := nil;
+end;
+
+procedure TFlowUseAfterFreeTests.RelatedPlacesKeepMessageAndConfidence;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TUseAfterFreeRule.Create, Routine('  L.Free;'#10'  L.Clear;'));
+  Assert.AreEqual(Ord(TRuleConfidence.High), Ord(mFindings[0].Confidence));
+  Assert.AreEqual(0, Pos('8', mFindings[0].Message), 'Meldung nennt die Zeile 9 (ab 1): ' + mFindings[0].Message);
+  Assert.IsTrue(Pos('9', mFindings[0].Message) > 0, mFindings[0].Message);
   mFindings := nil;
 end;
 
