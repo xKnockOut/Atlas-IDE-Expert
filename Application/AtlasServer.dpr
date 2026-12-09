@@ -182,6 +182,8 @@ uses
   Rules.Builtin.RtlTypePatterns in 'Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.pas',
   Rules.Builtin.RtlTypePatterns.Collections in 'Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Collections.pas',
   Rules.Builtin.RtlTypePatterns.Conversions in 'Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Conversions.pas',
+  Rules.Builtin.RtlTypePatterns.ConversionSources in 'Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.ConversionSources.pas',
+  Rules.Builtin.RtlTypePatterns.ConversionFailures in 'Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.ConversionFailures.pas',
   Rules.Builtin.RtlTypePatterns.Memory in 'Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Memory.pas',
   Rules.Builtin.RtlTypePatterns.Tokens in 'Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Tokens.pas',
   Rules.Builtin.SavedQueries in 'Source\Features\Rules\Builtin\Rules.Builtin.SavedQueries.pas',
