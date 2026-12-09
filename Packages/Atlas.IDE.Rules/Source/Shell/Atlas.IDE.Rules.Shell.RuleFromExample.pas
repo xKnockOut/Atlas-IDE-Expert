@@ -1,0 +1,52 @@
+﻿unit Atlas.IDE.Rules.Shell.RuleFromExample;
+
+// „Regel daraus …“ (#2609) im Kontextmenü des Editors und in der Befehlspalette, Verbindung zwischen den Befehlen des
+// Moduls (Atlas.IDE.Rules.Shell.Commands) und dem Ablauf (Atlas.IDE.Rules.RuleFromExample.Command): Die Composition
+// des Moduls setzt die Dienste beim Anmelden (Server, Editor, Projektdatei, Dialog) und nimmt sie beim Abmelden
+// zurück. Ohne Dienste oder mit abgeschaltetem rules.fromExample zeigt das Modul den Befehl nicht.
+
+interface
+
+uses
+  Atlas.IDE.Rules.RuleFromExample.Contract;
+
+type
+  TAtlasRuleFromExampleHost = class
+  private class var
+    FServices: TAtlasRuleFromExampleServices;
+  public
+    /// <summary>Dienste setzen; Default(TAtlasRuleFromExampleServices) nimmt sie zurück.</summary>
+    class procedure Use(const AServices: TAtlasRuleFromExampleServices); static;
+    /// <summary>Soll das Modul „Regel daraus …“ anbieten? rules.fromExample an und Dienste gesetzt.</summary>
+    class function Available: Boolean; static;
+    /// <summary>Befehl ausführen: Stelle des Cursors an den Server, Dialog, Eintragen.</summary>
+    class procedure Run; static;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Rules.RuleFromExample.Command;
+
+{ TAtlasRuleFromExampleHost }
+
+class procedure TAtlasRuleFromExampleHost.Use(const AServices: TAtlasRuleFromExampleServices);
+begin
+  FServices := AServices;
+end;
+
+class function TAtlasRuleFromExampleHost.Available: Boolean;
+begin
+  Result := Assigned(FServices.Show) and Assigned(FServices.Ask) and TAtlasSettings.Current.RulesFromExample;
+end;
+
+class procedure TAtlasRuleFromExampleHost.Run;
+begin
+  if Available then
+  begin
+    TAtlasRuleFromExampleCommand.Run(FServices);
+  end;
+end;
+
+end.

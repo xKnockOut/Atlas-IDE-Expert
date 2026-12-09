@@ -239,6 +239,7 @@ begin
   Assert.AreEqual('search', TAtlasModuleSwitches.ModuleOf(mSwitches, 'unitSearch.preview'));
   Assert.AreEqual('ruleChecks', TAtlasModuleSwitches.ModuleOf(mSwitches, 'fix.bulk'));
   Assert.AreEqual('ruleChecks', TAtlasModuleSwitches.ModuleOf(mSwitches, 'rules.preview'));
+  Assert.AreEqual('ruleChecks', TAtlasModuleSwitches.ModuleOf(mSwitches, 'rules.fromExample'));
   // Kern: Compilermeldungen, Prüfen nach dem Speichern, Fenster „Atlas-Prüfung“, Vervollständigung.
   Assert.AreEqual('', TAtlasModuleSwitches.ModuleOf(mSwitches, 'build.checkOnSave'));
   Assert.AreEqual('', TAtlasModuleSwitches.ModuleOf(mSwitches, 'problems.window'));
