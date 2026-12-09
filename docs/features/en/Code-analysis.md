@@ -130,6 +130,20 @@ Settings: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools › Opt
 - Setting `rules.preview` (*Tools › Options › Atlas › Check rules*, default on); when off, the button is gone.
 - Server commands for it: [Command line](Command-line.md#rule-preview-2602).
 
+### "Rule from code …" in the editor (#2609)
+
+From marked code to a ready entry: put the cursor on a call, a type, a constant or into the `uses` clause, then choose **"Rule from code …"** in the editor context menu or the command palette.
+
+- Atlas resolves the symbol under the cursor through the index and proposes:
+  - **Symbol:** an entry for `forbidden-symbol` with the qualified name (as the rule compares it), the kind (`routine`, `type`, `constant`, `field`, `property`, `enumValue`) and, if the first argument of the call is a literal or `nil`, `firstArgument`
+  - **Unit of the `uses` clause:** a layer for `forbidden-uses` (`layers`: `from` is the namespace of the unit in the editor, `deny` the marked unit)
+- The dialog "Rule from example" shows the draft for editing: symbol, kind, "Only with first argument", units (patterns separated by `;`, `!` excludes, e.g. `Demo.UI.*; !Demo.Core.MainThread`), message, replacement and severity.
+- While you change pattern, units or exceptions, Atlas counts the draft's findings in the project after a short pause (a probe of only this rule, the same as for "Check consequences …") and shows the first places; a double-click jumps there. The number belongs to the draft alone: after writing, `AtlasServer --check` reports it together with the rule's existing entries, minus the baseline.
+- If the marked name has several overloads the dialog says so: `forbidden-symbol` hits all overloads of a name, not only the marked one.
+- **"Add to atlas.json"** appends the entry to `rules` of the project file: comments, other keys and existing entries stay, a disabled rule is enabled. With no project open the entry goes into the global `settings.json` with a hint and applies to all projects. On request the rule editor opens at the rule afterwards.
+- Setting `rules.fromExample` (*Tools › Options › Atlas › Check rules*, default on); when off, menu entry and command are gone.
+- Server command for it: [Command line](Command-line.md#rule-from-example-2609).
+
 ## Check rules
 
 **406 check rules** in four categories: 266 bugs, 129 code smells, 6 vulnerabilities, 5 security hotspots. Among them:

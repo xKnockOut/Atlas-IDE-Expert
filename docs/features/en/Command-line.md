@@ -153,6 +153,14 @@ Back to the [README](../../../README.md)
   - `before` counts with the stored setting, `after` with the replaced one, both without subtracting the baseline; `inBaseline` is the part of `after` the baseline hides. `after.findings − inBaseline` is what `--check` reports for this rule.
 - `atlas.baselineRule` rewrites the baseline for this rule only (arguments `rule`, `file`, `entry` as above; answer like `atlas.updateBaseline` plus `rule`). Its former entries are replaced by the findings under the given entry, all others stay. The plugin calls it for "Enable and create baseline".
 
+### Rule from example (#2609)
+
+- `atlas.server.ruleExample` (`workspace/executeCommand`) says what at a position in the code is suitable to make a rule from; it changes no file. The plugin calls it for "Rule from code …".
+  - Argument: a JSON object `file` (path or URI), `line` and `character` (from 0)
+  - Answer: `kind` (`symbol`, `uses` or `none`), `name` (qualified name as `forbidden-symbol` compares it, for `uses` the name of the unit), `written` (name as in the code), `symbolKind` (`routine`, `type`, `constant`, `field`, `property`, `enumValue` or empty), `firstArgument` (literal or `nil` as the first argument of the call, otherwise empty), `overloads` (number of declarations with the same name) and `unit` (unit of the declaration)
+  - `symbol` is an entry for `forbidden-symbol`, `uses` a layer for `forbidden-uses` (the position is in the `uses` clause), `none` means: no symbol at the position, unknown file or not resolvable.
+- The draft's finding count comes from `atlas.server.rulePreview` (see above) with an `entry` that contains only the draft.
+
 ### SARIF messages
 
 - In SARIF, `message.text` is the rule's English catalog name without the confidence suffix.

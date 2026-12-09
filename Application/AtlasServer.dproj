@@ -376,6 +376,7 @@
         <DCCReference Include="Source\Features\Rules\Rules.Related.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.RulePreview.pas"/>
+        <DCCReference Include="Source\Features\Rules\Rules.Providers.RuleExample.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.CatalogInfo.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.Conventions.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.DeadCode.pas"/>
@@ -490,6 +491,7 @@
         <DCCReference Include="Source\Adapters\Adapters.Lsp.FindingsPrompt.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.BulkFix.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.RulePreview.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Lsp.RuleExample.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.FeatureWiring.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CommandWiring.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.ClientStart.pas"/>
@@ -810,6 +812,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.RulePreview.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerBulkFix.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.RuleExample.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.FindingsPrompt.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerBaseline.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MissingUnit.pas"/>
