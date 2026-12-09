@@ -115,6 +115,12 @@ contains
   Atlas.IDE.Build.ProjectChanges.Hosting.Service in 'Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Service.pas',
   Atlas.IDE.Build.Shell.ProjectOptions in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectOptions.pas',
   Atlas.IDE.Build.Shell.ProjectChanges in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectChanges.pas',
+  Atlas.IDE.Build.RuntimeFiles.Contract in 'Source\RuntimeFiles\Atlas.IDE.Build.RuntimeFiles.Contract.pas',
+  Atlas.IDE.Build.RuntimeFiles.View in 'Source\RuntimeFiles\Atlas.IDE.Build.RuntimeFiles.View.pas',
+  Atlas.IDE.Build.RuntimeFiles.Hosting.Texts in 'Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.pas',
+  Atlas.IDE.Build.RuntimeFiles.Hosting.Dialog in 'Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Dialog.pas',
+  Atlas.IDE.Build.RuntimeFiles.Hosting.Service in 'Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Service.pas',
+  Atlas.IDE.Build.Shell.RuntimeFiles in 'Source\Shell\Atlas.IDE.Build.Shell.RuntimeFiles.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Prompt in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Prompt.pas';
 
 end.

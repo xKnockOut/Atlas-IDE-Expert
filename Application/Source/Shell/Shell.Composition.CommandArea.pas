@@ -109,7 +109,8 @@ uses
   Shell.Composition.DfmPropertyRules,
   Shell.Composition.LeakSetup,
   Shell.Composition.LeakCandidates,
-  Shell.Composition.Instructions;
+  Shell.Composition.Instructions,
+  Shell.Composition.RuntimeFiles;
 
 /// <summary>Ausführlicher Status von AReports als Funktion für die Aktivität des Servers.</summary>
 function DetailsOf(AReports: TShellStatusReports): TServerDetailsFunc;
@@ -141,6 +142,7 @@ begin
   RegisterDfmPropertyRules;
   RegisterLeakSetup;
   TShellInstructions.Attach(FCommands, FCore.Workspaces, FServices.Logger);
+  TShellRuntimeFiles.Attach(FCommands, FCore.Workspaces, FServices.Logger);
   RegisterOwnership;
   FCode.TestUnits.RegisterCaseCommands(FCommands);
   FCode.Refactorings.Register(FCommands);

@@ -55,6 +55,7 @@ uses
   Atlas.IDE.Build.Shell.Commands,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Adapters.Module;
@@ -245,6 +246,18 @@ begin
   TAtlasBuildShellProjectChanges.Stop;
 end;
 
+{ Laufzeitdateien (#573) }
+
+procedure StartRuntimeFiles;
+begin
+  TAtlasBuildShellRuntimeFiles.Start(GScope);
+end;
+
+procedure StopRuntimeFiles;
+begin
+  TAtlasBuildShellRuntimeFiles.Stop;
+end;
+
 function Parts: TArray<IAtlasFeaturePart>;
 begin
   Result := [
@@ -293,7 +306,14 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := ALevel <> TAtlasSafeLevel.Minimal;
-      end, TAtlasBuildShellProjectChanges.Started, StartProjectChanges, StopProjectChanges)];
+      end, TAtlasBuildShellProjectChanges.Started, StartProjectChanges, StopProjectChanges),
+    // Laufzeitdateien (#573): Befehl auf Abruf; der Teilnehmer an den Compile-Ereignissen prüft die Einstellung
+    // build.runtimeFilesAfterRelease bei jedem Build.
+    TAtlasFeaturePart.When('RuntimeFiles',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := ALevel <> TAtlasSafeLevel.Minimal;
+      end, TAtlasBuildShellRuntimeFiles.Started, StartRuntimeFiles, StopRuntimeFiles)];
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch

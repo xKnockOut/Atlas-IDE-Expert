@@ -303,6 +303,10 @@ type
     /// mit Herkunft (Projektoption, Include-Datei, Direktive mit Zeile); Abweichungen von der .dproj hervorgehoben.
     /// Aus = kein Fenster, kein Befehl, keine Anfrage.</summary>
     BuildCompilerSwitches: Boolean;
+    /// <summary>Nach einem erfolgreichen Release-Build des Benutzers eine Zeile in der Meldungsansicht, welche
+    /// Laufzeitdateien fehlen oder nur in der Delphi-Installation liegen (#573, build.runtimeFilesAfterRelease). Der
+    /// Befehl „Laufzeitdateien ermitteln“ wirkt davon unabhängig.</summary>
+    BuildRuntimeFilesAfterRelease: Boolean;
     /// <summary>Feld in der Statusleiste mit den Schaltern, die an der Cursorposition von der .dproj abweichen („R−
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
@@ -452,6 +456,7 @@ begin
   Result.BuildSummary := True;
   Result.BuildWarningsAsErrors := '';
   Result.BuildCompilerSwitches := True;
+  Result.BuildRuntimeFilesAfterRelease := False;
   Result.BuildSwitchesInStatusBar := False;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
@@ -553,6 +558,7 @@ begin
   AIo.Flag('BuildSummary', BuildSummary);
   AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
   AIo.Flag('BuildCompilerSwitches', BuildCompilerSwitches);
+  AIo.Flag('BuildRuntimeFilesAfterRelease', BuildRuntimeFilesAfterRelease);
   AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);

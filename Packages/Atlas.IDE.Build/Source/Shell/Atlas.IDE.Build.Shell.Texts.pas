@@ -23,7 +23,8 @@ type
     SettingsTasksRunChecksParallel, SettingsTasksOnlyFindings, SettingsBuildCompilerSwitches,
     SettingsBuildSwitchesInStatusBar, SettingsStopRunningProgram, SettingsStopRunningProgramAsk,
     SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, TasksSetupCommand,
-    SettingsTasksSuggestSetup, ModuleName, ProjectOptionsCommand, ProjectChangesCommand, SettingsTasksRunOnSave);
+    SettingsTasksSuggestSetup, ModuleName, ProjectOptionsCommand, ProjectChangesCommand, SettingsTasksRunOnSave,
+    RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease);
 
   TAtlasBuildTexts = class
   public
@@ -86,7 +87,9 @@ const
      'Build-Werkzeuge',
      'Atlas: Projektoptionen vergleichen …',
      'Atlas: Projektänderungen anzeigen …',
-     'Aufgaben mit runOn „save“ nach dem Speichern starten (2 s entprellt, nicht während Build oder Debugger)'),
+     'Aufgaben mit runOn „save“ nach dem Speichern starten (2 s entprellt, nicht während Build oder Debugger)',
+     'Atlas: Laufzeitdateien ermitteln …',
+     'Nach einem erfolgreichen Release-Build fehlende Laufzeitdateien melden (eine Zeile in der Meldungsansicht)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -133,7 +136,9 @@ const
      'Build tools',
      'Atlas: Compare project options…',
      'Atlas: Show project changes…',
-     'Start tasks with runOn "save" after saving (debounced by 2 s, not during a build or the debugger)'));
+     'Start tasks with runOn "save" after saving (debounced by 2 s, not during a build or the debugger)',
+     'Atlas: Determine runtime files…',
+     'After a successful Release build, report missing runtime files (one line in the message view)'));
 
 { TAtlasBuildTexts }
 

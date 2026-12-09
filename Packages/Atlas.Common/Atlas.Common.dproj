@@ -261,6 +261,9 @@
         <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Declarations.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.PeVersion.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Finder.pas"/>
+        <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Companions.pas"/>
+        <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Locator.pas"/>
+        <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Report.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Contract.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Groups.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Roots.pas"/>

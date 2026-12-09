@@ -112,6 +112,18 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
 - Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
 
+<a id="window-atlasruntimefiles"></a>
+### Laufzeitdateien ermitteln
+
+„Läuft das Programm auch auf dem Kundenrechner?“ Das Fenster listet, welche Dateien das gebaute Programm zur Laufzeit braucht und wo sie auf diesem Rechner liegen.
+
+- Quellen: Runtime-Packages der Projektdatei (samt ihrer eigenen Abhängigkeiten) und DLLs, die Units nachladen (`midas.dll` außer mit `MidasLib`, OpenSSL, FireDAC-Treiber, WebView2, Skia); eigene Einträge stehen in `atlas-runtimefiles.json` im Projektordner (`{"companions":[{"unit":"…","files":["…"],"unless":"…","platform":"Win32","reason":"…"}]}`).
+- Je Datei der Ort: beim Programm, im System, im Suchpfad, nur in der Delphi-Installation oder nicht gefunden. „Nur in der Installation“ heißt: Auf einem Rechner ohne Delphi fehlt die Datei.
+- „Liste kopieren“ legt die Zeilen in die Zwischenablage. „Neben die exe kopieren“ fragt nach und kopiert, was beim Programm noch fehlt; vorhandene Dateien bleiben unberührt, Systemdateien werden nie kopiert.
+- Mit `build.runtimeFilesAfterRelease` (aus) meldet ein erfolgreicher Release-Build des Benutzers in einer Zeile der Meldungsansicht, wie viele Dateien fehlen oder nur in der Installation liegen.
+- Die Liste berechnet der Server (`atlas.server.runtimeFiles`, Kern in `Atlas.Common.RuntimeFiles` und `Core.RuntimeFiles`).
+- Befehl `Atlas.RuntimeFiles` (Atlas-Menü › Build › Laufzeitdateien ermitteln …)
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.

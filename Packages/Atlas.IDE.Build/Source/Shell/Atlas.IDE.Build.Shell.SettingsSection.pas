@@ -62,6 +62,8 @@ begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558).
   Switch('build.compilerSwitches', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildCompilerSwitches));
   Switch('build.showSwitchesInStatusBar', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildSwitchesInStatusBar));
+  // Laufzeitdateien nach dem Release-Build melden (#573).
+  Switch('build.runtimeFilesAfterRelease', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsRuntimeFilesAfterRelease));
   // Startprofile (#575).
   Switch('startProfiles.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfiles));
   Switch('startProfiles.statusField', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfilesStatusField));

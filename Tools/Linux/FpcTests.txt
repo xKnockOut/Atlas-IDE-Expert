@@ -969,6 +969,8 @@ Atlas.IDE.Build.ProjectOptions.View.Tests
 Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectChanges.View.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
+Atlas.IDE.Build.RuntimeFiles.View.Tests
+Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
@@ -1326,3 +1328,9 @@ Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests
+Atlas.Common.RuntimeFiles.Locations.Tests
+Core.RuntimeFiles.Tests
+Lsp.RuntimeFiles.Tests
+Adapters.Lsp.RuntimeFiles.Tests
+Adapters.RuntimeFiles.Environment.Tests
+Shell.Composition.RuntimeFiles.Tests
