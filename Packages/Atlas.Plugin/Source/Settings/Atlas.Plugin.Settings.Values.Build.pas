@@ -392,6 +392,9 @@ type
     /// <summary>Prüfungen des Release-Wächters mit an/aus und Sollwert (build.releaseChecks), Textform wie
     /// TAtlasReleaseChecks.ToText, z. B. "debugDefine,debugInfo=off,-assertions=off,…".</summary>
     ReleaseChecks: string;
+    /// <summary>Masken der Units nur zum Entwickeln, die in der uses der .dpr in {$IFDEF DEBUG} stehen sollen
+    /// (build.releaseDebugUnits, #2301), durch Komma getrennt.</summary>
+    ReleaseDebugUnits: string;
     /// <summary>Modul-Schalter tests.enabled (#1454): DUnitX-Tests; aus = die wirksamen Werte aller Einstellungen des
     /// Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -421,6 +424,10 @@ type
     procedure DefaultSummary;
     /// <summary>Einstellungen der Zusammenfassung (build.summary*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeSummary(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben des Release-Wächters (build.release*).</summary>
+    procedure DefaultRelease;
+    /// <summary>Einstellungen des Release-Wächters (build.release*) über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeRelease(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
@@ -502,8 +509,7 @@ begin
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
-  Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
-  Result.ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
+  Result.DefaultRelease;
   Result.TestsEnabled := True;
   Result.BuildToolsEnabled := True;
   Result.BuildPipelineEnabled := True;
@@ -538,6 +544,7 @@ begin
   ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
+  ReleaseDebugUnits := TAtlasBuildPipelineSettings.NormalizedDebugUnits(ReleaseDebugUnits);
   AssistantsLinkMentionKey := EnsureRange(AssistantsLinkMentionKey, 0, $FFFF);
   TestsAffectedDepth := EnsureRange(TestsAffectedDepth, cMinTestsAffectedDepth, cMaxTestsAffectedDepth);
   TestsCoveredByDepth := EnsureRange(TestsCoveredByDepth, cMinTestsCoveredByDepth, cMaxTestsCoveredByDepth);
@@ -612,8 +619,7 @@ begin
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
-  AIo.Text('ReleaseConfigs', ReleaseConfigs);
-  AIo.Text('ReleaseChecks', ReleaseChecks);
+  ExchangeRelease(AIo);
   AIo.Flag('TestsEnabled', TestsEnabled);
   AIo.Flag('BuildToolsEnabled', BuildToolsEnabled);
   AIo.Flag('BuildPipelineEnabled', BuildPipelineEnabled);
@@ -659,6 +665,20 @@ begin
   AIo.Flag('BuildSummaryCompare', BuildSummaryCompare);
   AIo.Number('BuildSummarySizePercent', BuildSummarySizePercent);
   AIo.Number('BuildSummaryDurationPercent', BuildSummaryDurationPercent);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultRelease;
+begin
+  ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
+  ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
+  ReleaseDebugUnits := TAtlasBuildPipelineSettings.cDefaultDebugUnits;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeRelease(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Text('ReleaseConfigs', ReleaseConfigs);
+  AIo.Text('ReleaseChecks', ReleaseChecks);
+  AIo.Text('ReleaseDebugUnits', ReleaseDebugUnits);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;

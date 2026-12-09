@@ -6737,10 +6737,20 @@
     },
     "ReleaseChecks": {
       "type": "string",
-      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,memoryLeaks,versionInfo,outputFolder",
+      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,outputFolder",
       "x-key": "build.releaseChecks",
       "x-area": "build",
       "x-page": "Release-Build",
+      "x-issue": "#533, #2301",
+      "x-parent": "build.releaseGuard"
+    },
+    "ReleaseDebugUnits": {
+      "type": "string",
+      "default": "TestInsight.*",
+      "x-key": "build.releaseDebugUnits",
+      "x-area": "build",
+      "x-page": "Release-Build",
+      "x-issue": "#2301",
       "x-parent": "build.releaseGuard"
     },
     "EditorKeysPriority": {

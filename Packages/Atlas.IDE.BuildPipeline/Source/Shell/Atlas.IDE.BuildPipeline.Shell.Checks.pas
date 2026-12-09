@@ -195,7 +195,7 @@ begin
   mPlain := TAtlasReleaseSettings.Create(mSettings.ReleaseGuard, mSettings.BuildGate, mSettings.ReleaseConfigs,
     mSettings.ReleaseChecks);
   Result := mPlain.WithLevel(TAtlasPipelineGateLevel.Of_(AProjectFile, mPlain.Gate))
-    .WithOverride(mSettings.BuildGateOverride);
+    .WithOverride(mSettings.BuildGateOverride).WithDebugUnits(mSettings.ReleaseDebugUnits);
 end;
 
 function ReleaseSettingsFunc: TAtlasReleaseSettingsFunc;
