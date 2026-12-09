@@ -2062,6 +2062,7 @@ Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
 Atlas.Common.Findings.SuppressionPatterns.Tests
+Atlas.Common.Findings.BaselineReport.Tests
 Lsp.ConfigurationProtocol.Tests
 Atlas.Plugin.Hover.DebugValue.Tests
 Atlas.IDE.Debugger.Debug.Visualizers.Tests
@@ -2138,3 +2139,4 @@ Rules.Providers.MinimalCase.Tests
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests
 Core.Linter.Patterns.Tests
+Core.Linter.BaselineRun.Tests

@@ -4641,6 +4641,7 @@ uses
   Atlas.Common.Dfm.DataFieldNames.Tests in 'Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas',
   Atlas.Common.Findings.MinimalCase.Tests in 'Common\Findings\Atlas.Common.Findings.MinimalCase.Tests.pas',
   Atlas.Common.Findings.SuppressionPatterns.Tests in 'Common\Findings\Atlas.Common.Findings.SuppressionPatterns.Tests.pas',
+  Atlas.Common.Findings.BaselineReport.Tests in 'Common\Findings\Atlas.Common.Findings.BaselineReport.Tests.pas',
   Atlas.Common.Pascal.GuardFree.Tests in 'Common\Pascal\Atlas.Common.Pascal.GuardFree.Tests.pas',
   Atlas.Common.Pascal.TryFinally.Tests in 'Common\Pascal\Atlas.Common.Pascal.TryFinally.Tests.pas',
   Editing.DatabaseCommands.Tests in 'Application\Features\Editing\Editing.DatabaseCommands.Tests.pas',
@@ -5443,7 +5444,9 @@ uses
   Rules.Providers.MinimalCase in '..\Application\Source\Features\Rules\Rules.Providers.MinimalCase.pas',
   Rules.Providers.MinimalCase.Tests in 'Application\Features\Rules\Rules.Providers.MinimalCase.Tests.pas',
   Core.Linter.Patterns in '..\Application\Source\Core\Core.Linter.Patterns.pas',
-  Core.Linter.Patterns.Tests in 'Application\Core\Core.Linter.Patterns.Tests.pas';
+  Core.Linter.Patterns.Tests in 'Application\Core\Core.Linter.Patterns.Tests.pas',
+  Core.Linter.BaselineRun in '..\Application\Source\Core\Core.Linter.BaselineRun.pas',
+  Core.Linter.BaselineRun.Tests in 'Application\Core\Core.Linter.BaselineRun.Tests.pas';
 
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}

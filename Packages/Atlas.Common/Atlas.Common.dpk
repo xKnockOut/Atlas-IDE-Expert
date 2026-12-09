@@ -508,6 +508,7 @@ contains
   Atlas.Common.Findings.MinimalCase.Stubs in 'Source\Findings\Atlas.Common.Findings.MinimalCase.Stubs.pas',
   Atlas.Common.Findings.SuppressionPatterns in 'Source\Findings\Atlas.Common.Findings.SuppressionPatterns.pas',
   Atlas.Common.Findings.SuppressionPatterns.Features in 'Source\Findings\Atlas.Common.Findings.SuppressionPatterns.Features.pas',
+  Atlas.Common.Findings.BaselineReport in 'Source\Findings\Atlas.Common.Findings.BaselineReport.pas',
   Atlas.Common.JsonRpc.Providers.ServerActivityObserver in 'Source\JsonRpc\Atlas.Common.JsonRpc.Providers.ServerActivityObserver.pas',
   Atlas.Common.Pascal.Contract in 'Source\Pascal\Atlas.Common.Pascal.Contract.pas',
   Atlas.Common.Pascal.Cancellation in 'Source\Pascal\Atlas.Common.Pascal.Cancellation.pas',

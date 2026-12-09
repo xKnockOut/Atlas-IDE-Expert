@@ -3,10 +3,11 @@
 // Host-Rolle Core: --check (#95), die Prüfung ohne Editor. Mit --suppression-stats statt der Treffer die
 // Auswertung der Unterdrückungskommentare, mit --suppression-patterns (#2614) die Muster darin und in der Baseline,
 // mit --metrics die Code-Metriken (#66), mit --todos die offenen TODO-Einträge (#68). Bekannte Treffer aus der
-// Baseline werden ausgeblendet; --update-baseline schreibt sie neu (#97). Mit --format sarif trägt jedes Ergebnis
-// partialFingerprints und mit Baseline baselineState. Mit --timings (#1356) misst der Lauf die Prüfung je Unit und
-// je Regel, mit --index-coverage (#2993) folgen danach die Lücken im Index. Exit-Code: 1, wenn ein Treffer --fail-on
-// erreicht, sonst 0; 3 Aufruf- oder Lesefehler.
+// Baseline werden ausgeblendet; --update-baseline schreibt sie neu (#97), --baseline-report berichtet über sie und
+// --prune-baseline entfernt ihre Einträge ohne Treffer (#2606, Core.Linter.BaselineRun). Mit --format sarif trägt
+// jedes Ergebnis partialFingerprints und mit Baseline baselineState. Mit --timings (#1356) misst der Lauf die
+// Prüfung je Unit und je Regel, mit --index-coverage (#2993) folgen danach die Lücken im Index. Exit-Code: 1, wenn
+// ein Treffer --fail-on erreicht, sonst 0; 3 Aufruf- oder Lesefehler.
 //
 // Threads (#2952): Mit checkThreads bzw. --threads verteilt der Lauf die Dateien auf Arbeitsthreads (TOrderedRun).
 // Jeder Thread liest und prüft eine Datei und legt das Ergebnis im Platz der Datei ab (TCheckSlot); übernommen
@@ -37,6 +38,7 @@ uses
   Core.WorkspaceGroup,
   Core.Linter.Baseline,
   Core.Linter.Patterns,
+  Core.Linter.BaselineRun,
   Core.Linter.Host;
 
 type
@@ -83,6 +85,8 @@ type
     FStats: TSuppressionStats;
     /// <summary>Sammler von --suppression-patterns (#2614); sonst nil.</summary>
     FPatterns: TLinterPatterns;
+    /// <summary>Lauf von --baseline-report und --prune-baseline (#2606); sonst nil.</summary>
+    FBaselineRun: TLinterBaselineRun;
     FCheckedPaths: TList<string>;
     FFiles: TArray<TCheckedFile>;
     FSlots: TArray<TCheckSlot>;
@@ -125,6 +129,7 @@ uses
   System.IOUtils,
   System.Diagnostics,
   Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Findings.BulkFix,
   Atlas.Common.Diagnostics.ServerActivity,
   Core.Linter.Output,
   Core.Linter.Settings,
@@ -159,6 +164,7 @@ begin
   FMemory.Free;
   FCheckedPaths.Free;
   FGit.Free;
+  FBaselineRun.Free;
   FPatterns.Free;
   FStats.Free;
   inherited Destroy;
@@ -180,6 +186,12 @@ begin
   end;
   FBaselinePath := TLinterBaseline.PathOf(FOptions, FConfigRoot);
   Result := TLinterBaseline.Load(FOptions, FBaselinePath, FBaseline);
+  if Result and (FOptions.BaselineReport or FOptions.PruneBaseline) then
+  begin
+    Result := TLinterBaselineRun.Start(FOptions, FBaseline, FBaselinePath, FFilter,
+      TBulkFixOptions.Create([TBulkFixOptions.cAll], FSettings.FixMinConfidence, FHost.Rules.SafeFixRules()),
+      FBaselineRun);
+  end;
 end;
 
 function TLinterCheck.Candidates(out ASources: TPascalSourceFunc): TArray<string>;
@@ -187,8 +199,8 @@ begin
   Result := TLinterFiles.Collect(FOptions.CheckTarget, FSettings, FHost.InstalledVersions, FRoot, ASources);
   FPackages := TLinterFiles.Packages(Result);
   FPrograms := TLinterFiles.Programs(Result);
-  // --update-baseline schreibt immer für alle Dateien; den Hinweis dazu gibt TLinterSettings.Validate.
-  if (FOptions.ChangedRef <> '') and not FOptions.UpdateBaseline then
+  // Die Baseline gilt immer für alle Dateien; den Hinweis dazu gibt TLinterSettings.Validate.
+  if (FOptions.ChangedRef <> '') and not FOptions.UpdateBaseline and (FBaselineRun = nil) then
   begin
     FGit := TLinterChanges.Detect(FConfigRoot, FSettings, FHost);
     Result := TLinterChanges.Select(FOptions, Result, FGit);
@@ -248,7 +260,8 @@ begin
   mSlot := Default(TCheckSlot);
   mSlot.FileName := AFileName;
   mSlot.RelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(FRoot), AFileName);
-  if FFilter.AcceptsFile(mSlot.RelativePath) then
+  // Der Baseline-Lauf braucht nur Dateien mit Einträgen.
+  if FFilter.AcceptsFile(mSlot.RelativePath) and ((FBaselineRun = nil) or FBaselineRun.Wants(mSlot.RelativePath)) then
   begin
     try
       mSlot.Text := TFileEncoding.LoadFromFile(AFileName, mFormat);
@@ -355,6 +368,11 @@ var
   mMarks: TArray<TBaselineMark>;
   mChecked: TCheckedFile;
 begin
+  if FBaselineRun <> nil then
+  begin
+    FBaselineRun.Add(ARelativePath, AText, AScopes, AFindings);
+    Exit;
+  end;
   if FOptions.UpdateBaseline then
   begin
     mSource := Default(TBaselineSource);
@@ -409,12 +427,6 @@ begin
   Result := FOptions.SuppressionPatterns and (FBaseline <> nil) and (FBaseline.Count > 0);
 end;
 
-/// <summary>Voller Pfad eines Baseline-Eintrags unter ARoot.</summary>
-function EntryFile(const ARoot, APath: string): string;
-begin
-  Result := TPath.Combine(ARoot, StringReplace(APath, '/', PathDelim, [rfReplaceAll]));
-end;
-
 procedure TLinterCheck.AddAbsentFiles;
 var
   mPath: string;
@@ -429,11 +441,11 @@ begin
   for mPath in FBaseline.Paths do
   begin
     if not FCheckedPaths.Contains(LowerCase(mPath)) and FFilter.AcceptsFile(mPath) and
-      not TFile.Exists(EntryFile(FRoot, mPath)) then
+      not TFile.Exists(TLinterBaseline.EntryFile(FRoot, mPath)) then
     begin
       mOrphan := Default(TCheckedFile);
       mOrphan.Path := mPath;
-      mOrphan.FullPath := EntryFile(FRoot, mPath);
+      mOrphan.FullPath := TLinterBaseline.EntryFile(FRoot, mPath);
       mOrphan.Marks := TLinterBaseline.KeptMarks(FBaseline.AbsentOf(mPath), MarkFilter(nil, False),
         mOrphan.FullPath);
       if Length(mOrphan.Marks) > 0 then
@@ -453,7 +465,7 @@ begin
   mUpdate := TRuleBaseline.Update(FBaseline, FBaselineSources,
     function(const APath: string): Boolean
     begin
-      Result := TFile.Exists(EntryFile(mRoot, APath));
+      Result := TFile.Exists(TLinterBaseline.EntryFile(mRoot, APath));
     end);
   TLinterBaseline.ReportOrphans(mUpdate);
   TLinterOutput.SaveUtf8(FBaselinePath, mUpdate.Json);
@@ -551,6 +563,10 @@ begin
   mFiles := Candidates(mSources);
   CheckFiles(mFiles, mSources);
   TServerActivity.Shared.SetProgress(Length(mFiles), Length(mFiles));
+  if FBaselineRun <> nil then
+  begin
+    Exit(FBaselineRun.Finish(FRoot));
+  end;
   if FOptions.UpdateBaseline then
   begin
     Exit(WriteBaseline);

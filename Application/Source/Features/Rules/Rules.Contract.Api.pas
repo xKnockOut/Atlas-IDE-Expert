@@ -214,9 +214,10 @@ type
   IRuleWorkspaceBulkFix = interface
     ['{252AD7D1-91BB-4E13-A999-2902E620923A}']
     /// <summary>Korrigiert AFileNames wie IRuleBulkFix.Run; Untergrenze je Datei aus deren fix.minConfidence.
-    /// Dateien ohne Text oder ohne Umfeld fehlen im Ergebnis.</summary>
+    /// Dateien ohne Text oder ohne Umfeld fehlen im Ergebnis. Mit AIgnoreBaseline (#2606) gilt die Baseline nicht:
+    /// Auch ausgeblendete Treffer werden korrigiert.</summary>
     function Run(const AFileNames: TArray<string>; const AFixRules: TArray<string>; const AMinConfidence: string;
-      out ARun: TRuleBulkFixRun; out AError: string): Boolean;
+      AIgnoreBaseline: Boolean; out ARun: TRuleBulkFixRun; out AError: string): Boolean;
   end;
 
   /// <summary>Regeln für ungenutzten Code (#64, find_unused_code) über die Dateien eines Laufs; Regeln, Index,

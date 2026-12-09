@@ -33,7 +33,8 @@ type
       const AMinConfidence: string; const ASettings: TServerSettings; out ARun: TRuleBulkFixRun;
       out AError: string): Boolean;
     function RunFiles(const AFileNames: TArray<string>; const AFixRules: TArray<string>;
-      const AMinConfidence: string; out ARun: TRuleBulkFixRun; out AError: string): Boolean;
+      const AMinConfidence: string; AIgnoreBaseline: Boolean; out ARun: TRuleBulkFixRun;
+      out AError: string): Boolean;
   end;
 
 implementation
@@ -41,6 +42,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Uris,
+  Atlas.Common.Findings.Baseline,
   Rules.Contract,
   Atlas.Common.Findings.BulkFix,
   Rules.Catalog,
@@ -154,7 +156,8 @@ begin
 end;
 
 function TRuleBulkFixProvider.RunFiles(const AFileNames: TArray<string>; const AFixRules: TArray<string>;
-  const AMinConfidence: string; out ARun: TRuleBulkFixRun; out AError: string): Boolean;
+  const AMinConfidence: string; AIgnoreBaseline: Boolean; out ARun: TRuleBulkFixRun;
+  out AError: string): Boolean;
 var
   mFileName, mText, mRelativePath: string;
   mContext: TRuleCheckContext;
@@ -163,6 +166,7 @@ var
   mOptions: TBulkFixOptions;
   mResults: TArray<TBulkFixFile>;
   mOthers: TBulkFixOtherReader;
+  mBaseline: IRuleBaseline;
 begin
   ARun := Default(TRuleBulkFixRun);
   AError := '';
@@ -187,12 +191,17 @@ begin
         mRelativePath := ExtractFileName(mFileName);
       end;
       mSource := TFileChecker.SourceOf(FSource, mFileName);
+      mBaseline := mContext.Baseline;
+      if AIgnoreBaseline then
+      begin
+        mBaseline := nil;
+      end;
       mOptions := TBulkFixOptions.Create(AFixRules, mConfidence,
         TRuleBulkFix.SafeRulesOf(TRuleCatalog.Shared.Entries));
       mOptions.ReadOther := mOthers.Reader();
       mResults := mResults + [TBulkFix.Run(mFileName, mText, mOptions,
         TRuleBulkFix.CheckWith(TRuleBulkFix.RulesFor(mContext.Rules, AFixRules), mContext.Settings,
-          mRelativePath, ProjectOf(mContext, mFileName), mSource, mContext.Baseline),
+          mRelativePath, ProjectOf(mContext, mFileName), mSource, mBaseline),
         TBulkFix.SyntaxErrorsWith(mSource))];
       mOthers.Lock(mResults[High(mResults)]);
       ARun.Files := ARun.Files + [OutputOf(mResults[High(mResults)], mRelativePath)];
