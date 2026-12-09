@@ -95,6 +95,12 @@ begin
       [20]));
     Assert.AreEqual('3 of 10 messages, 2 new, 1 fixed since the build of 2026-12-09 10:00:00.',
       TAtlasMessagesStrings.Fmt(TAtlasMessagesTextId.SummaryCompared, [3, 10, 2, 1, '2026-12-09 10:00:00']));
+    Assert.AreEqual('Probably a follow-up error of line 12 (E2029).',
+      TAtlasMessagesStrings.Fmt(TAtlasMessagesTextId.HoverFollowUp, [12, 'E2029']));
+    Assert.AreEqual('Probably a follow-up error of B.pas, line 3 (E2003).',
+      TAtlasMessagesStrings.Fmt(TAtlasMessagesTextId.HoverFollowUpIn, ['B.pas', 3, 'E2003']));
+    Assert.AreEqual('4 of them probable follow-up errors.',
+      TAtlasMessagesStrings.Fmt(TAtlasMessagesTextId.SummaryFollowUps, [4]));
   finally
     TAtlasStrings.Language := mSaved;
   end;
@@ -111,10 +117,12 @@ begin
     mLabels := TAtlasMessagesStrings.Labels;
     Assert.AreEqual('neu', mLabels.StateNew);
     Assert.AreEqual('Behoben seit dem vorigen Build', mLabels.FixedGroup);
+    Assert.AreEqual('Folgefehler', mLabels.StateFollowUp);
     TAtlasStrings.Language := TAtlasLanguage.English;
     mLabels := TAtlasMessagesStrings.Labels;
     Assert.AreEqual('new', mLabels.StateNew);
     Assert.AreEqual('Fixed since the previous build', mLabels.FixedGroup);
+    Assert.AreEqual('follow-up', mLabels.StateFollowUp);
     Assert.AreEqual('%s (%d)', mLabels.GroupCaption);
   finally
     TAtlasStrings.Language := mSaved;

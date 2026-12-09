@@ -324,6 +324,9 @@ type
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
     BuildSwitchesInStatusBar: Boolean;
+    /// <summary>Wahrscheinliche Folgefehler im Fenster „Compilermeldungen“ abgeschwächt zeigen (build.dimFollowUpErrors,
+    /// #560); aus = alle Meldungen sehen gleich aus.</summary>
+    BuildDimFollowUpErrors: Boolean;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
@@ -474,6 +477,7 @@ begin
   Result.BuildWarningsAsErrors := '';
   Result.BuildCompilerSwitches := True;
   Result.BuildSwitchesInStatusBar := False;
+  Result.BuildDimFollowUpErrors := True;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
@@ -580,6 +584,7 @@ begin
   AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
   AIo.Flag('BuildCompilerSwitches', BuildCompilerSwitches);
   AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
+  AIo.Flag('BuildDimFollowUpErrors', BuildDimFollowUpErrors);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
   ExchangeTasks(AIo);

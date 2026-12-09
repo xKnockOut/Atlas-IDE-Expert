@@ -2459,6 +2459,10 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Report.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.MessageReport.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.MessageReport.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.FollowUps.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.FollowUps.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.RoutineStarts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.RoutineStarts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Atlas.IDE.Build.Messages.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Atlas.IDE.Build.Messages.View.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Messages.View.Tests.pas"/>

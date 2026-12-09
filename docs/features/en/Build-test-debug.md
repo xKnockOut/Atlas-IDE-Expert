@@ -186,6 +186,12 @@ With many warnings the IDE message view is hard to read. The window shows the me
   - The first build of a target has nothing to compare with; the summary under the list says so
 - "Go to place" (or double-click, Enter) closes the window and jumps to the message in the editor; messages without a file and fixed messages have no place
 - Hovering a message shows the explanation of its number (#54: name and cause) and whether it is new or fixed
+- Follow-up errors (#560): after a syntax error the compiler often reports many more errors that are only consequences of the first. Such probable follow-up errors are shown grey and italic, the column "Status" says "follow-up", the hover names the cause (line and number, with the file name if it is another file), and the summary counts them separately. The cause stays highlighted
+  - The first error of each file is a cause. A later error counts as a follow-up if it stands in the same routine as the cause (Atlas recognises a routine by a line that starts unindented with `procedure`, `function`, `constructor`, `destructor` or `operator`; nested, indented routines belong to the outer one), or if the cause breaks the structure of the unit (E2029, E2066, for example a missing `end;`) and the error is a typical consequence (E2029, E2066, E2033)
+  - Two independent errors in different routines both stay causes. F2063 ("Used unit cannot be compiled") follows the first error of the named unit, over several levels down to the root
+  - Only errors count; warnings and hints stay as they are. The detection looks at all messages of the build, including those hidden by the filter, so a hidden cause is not missing
+  - The checkbox "Dim follow-up errors" in the window switches the marking; the default is in the options under *Atlas › Compiler* (`build.dimFollowUpErrors`, on). The dimming only applies in this window, not in the "Atlas findings" window
+  - The detection is a hint, not a proof: Atlas only sees the source through the routine headers. If a file cannot be read, the error number alone decides
 - History: per build time, target, duration, result and the number of errors, warnings and hints, the last 20 builds per project (up to 8 projects). Atlas keeps the messages themselves only for the last two builds of each target
 - The plugin groups and compares itself; only the explanation in the hover comes from the server catalog
 - Command `Atlas.CompilerMessages` (Atlas menu › Build › Group and compare compiler messages…); it works on demand and has no permanent UI, so it has no switch of its own

@@ -34,6 +34,7 @@ type
   private
     /// <summary>Älteste zuerst.</summary>
     FBuilds: TList<TAtlasBuildRecord>;
+    FRoutineStart: TAtlasRoutineStart;
     procedure DropOldBuilds(const AProject: string);
     procedure DropOldMessages(const AProject, ATarget: string);
     procedure DropOldProjects;
@@ -50,6 +51,9 @@ type
     /// <summary>Bericht zum Stand von AProject: der jüngste Build jedes Ziels gegen den davor.</summary>
     function Report(const AProject: string; AGrouping: TAtlasMessageGrouping;
       const AFilter: TAtlasReportFilter): TAtlasMessageReport;
+    /// <summary>Wo eine Routine beginnt (#560): Der Bericht erkennt damit Folgefehler in derselben Routine; nil = nur
+    /// nach der Nummer der Meldung.</summary>
+    property RoutineStart: TAtlasRoutineStart read FRoutineStart write FRoutineStart;
     /// <summary>Dauer als „3,4 s“ bzw. „1:23 min“; ADecimal ist das Dezimalzeichen.</summary>
     class function DurationText(AMs: Int64; ADecimal: Char): string; static;
   end;
@@ -60,7 +64,8 @@ uses
   System.Math,
   System.Generics.Defaults,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Messages;
+  Atlas.Plugin.Build.Messages,
+  Atlas.Plugin.Build.FollowUps;
 
 type
   /// <summary>Stand eines Ziels: der jüngste Build und der davor.</summary>
@@ -674,11 +679,17 @@ begin
   end;
   Result.Total := Length(mAll);
   Result.FixedCount := Length(mFixedAll);
+  // Folgefehler aus allen Meldungen des Stands, nicht aus den gefilterten: Die Ursache kann ausgeblendet sein.
+  TAtlasFollowUps.Mark(mAll, FRoutineStart);
   for mItem in mAll do
   begin
     if mItem.Change = TAtlasMessageChange.Added then
     begin
       Inc(Result.AddedCount);
+    end;
+    if mItem.FollowUp.IsFollowUp then
+    begin
+      Inc(Result.FollowUpCount);
     end;
   end;
   mAll := Filtered(mAll, AFilter);

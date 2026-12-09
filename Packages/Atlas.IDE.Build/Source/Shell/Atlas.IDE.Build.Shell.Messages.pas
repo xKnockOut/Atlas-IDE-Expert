@@ -33,6 +33,7 @@ uses
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
@@ -72,6 +73,15 @@ begin
   end;
 end;
 
+/// <summary>Text der Datei für den Folgefehler-Vergleich: offener Puffer, sonst Platte; '' ohne.</summary>
+function TextOfFile(const AFileName: string): string;
+begin
+  if not TAtlasIdeFiles.SourceText(AFileName, Result) then
+  begin
+    Result := '';
+  end;
+end;
+
 { TAtlasBuildShellMessages }
 
 class procedure TAtlasBuildShellMessages.Start(const AScope: IAtlasModuleScope);
@@ -90,6 +100,12 @@ begin
       Result := TAtlasIdeFiles.ActiveProjectFile;
     end;
   mServices.Message := HostMessage;
+  mServices.FileText := TextOfFile;
+  mServices.DimFollowUps :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeSettings.Current.BuildDimFollowUpErrors;
+    end;
   TAtlasIdeBuildMessages.Install(mServices);
   // Erst in Variablen: direkt als Argument übergeben würde das Objekt nie freigegeben.
   mSink := TAtlasIdeBuildMessages.Remember;

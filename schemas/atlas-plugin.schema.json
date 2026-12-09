@@ -4144,6 +4144,16 @@
       "x-captionEn": "Deviating compiler switches in the status bar",
       "x-issue": "#558"
     },
+    "BuildDimFollowUpErrors": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.dimFollowUpErrors",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Wahrscheinliche Folgefehler abschwächen (Fenster „Compilermeldungen“)",
+      "x-captionEn": "Dim probable follow-up errors (window “Compiler messages”)",
+      "x-issue": "#560"
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,
