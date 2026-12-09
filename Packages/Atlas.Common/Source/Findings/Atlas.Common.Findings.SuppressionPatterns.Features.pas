@@ -71,8 +71,9 @@ const
     'tdirectory.delete', 'renamefile');
   cParse: array[0..2] of string = ('parsejsonvalue', 'strtoint', 'strtofloat');
   cStopWords: array[0..33] of string = ('der', 'die', 'das', 'den', 'ein', 'eine', 'und', 'ist', 'sind', 'wird',
-    'werden', 'nach', 'mit', 'ohne', 'für', 'bei', 'von', 'aus', 'zur', 'zum', 'im', 'in', 'zu', 'auf', 'an', 'the',
-    'a', 'of', 'to', 'for', 'with', 'is', 'are', 'on');
+    'werden', 'nach', 'mit', 'ohne', 'für', // german-ok (Stoppwort in Begründungen)
+    'bei', 'von', 'aus', 'zur', 'zum', 'im', 'in', 'zu', 'auf', 'an', 'the', 'a', 'of', 'to', 'for', 'with', 'is',
+    'are', 'on');
 
 /// <summary>Das Token liegt nicht in der Zeile von AOffset bis AEnd, oder es ist ein Kommentar.</summary>
 function OutsideLine(const AToken: TPascalToken; AOffset, AEnd: Integer): Boolean;
