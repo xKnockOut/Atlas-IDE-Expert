@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Setup.Checklist;
 
 // Einrichtung mit Prüfliste (#625), Teil ohne VCL und Open Tools API:
-// Sieben Prüfungen bewerten einen Zustand, den die IDE-Schicht sammelt
+// Acht Prüfungen bewerten einen Zustand, den die IDE-Schicht sammelt
 // (TAtlasSetupInput), und liefern je Prüfung Befund, Ampel (grün, gelb, rot),
 // den Knopf, der das Problem behebt oder erklärt, und ob der Befund noch im
 // Gange ist (Server startet, Index wird aufgebaut):
@@ -21,6 +21,9 @@
 // - Andere Erweiterungen (#3380): geladene Erweiterungen, die dasselbe zeichnen
 //   wie Atlas (CnPack, MMX, Castalia …). Nur Hinweis mit „Warum?“, immer grün:
 //   Atlas weiß nicht, ob die Funktion der anderen Erweiterung an ist.
+// - Index-Lücken (#2993): Units, die Projekt-Units einbinden und im Index fehlen (nicht auf den Suchpfaden, nur als
+//   .dcu da, ausgeschlossen, mit Parserfehler); Prüfregeln, die davon abhängen, prüfen dort nur teilweise. Nur
+//   Hinweis mit „Warum?“, immer grün: Eine Lücke in Fremdcode behebt nicht der Knopf, sondern der Suchpfad.
 // Texte macht die Oberfläche aus Befund und Args (Sprache der IDE). Der
 // Bericht für „Bericht kopieren“ (#108) setzt die fertigen Zeilen zusammen und
 // ersetzt Benutzer- und Rechnernamen. TAtlasSetupController führt die Knöpfe
@@ -39,7 +42,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasSetupCheck = (Server, Delphi, Index, LibraryCache, ErrorInsight, Keys, Extensions);
+  TAtlasSetupCheck = (Server, Delphi, Index, LibraryCache, ErrorInsight, Keys, Extensions, IndexGaps);
   /// <summary>Befund einer Prüfung; die Oberfläche macht daraus Text und Erklärung.</summary>
   TAtlasSetupFinding = (ServerReady, ServerMissing, ServerNotStarted, ServerStarting, ServerStopped, ServerFailed,
     ServerVersionUnknown, ServerVersionMismatch, ServerVersionCustom,
@@ -47,7 +50,7 @@ type
     IndexReady, IndexBuilding, IndexIncomplete, IndexNoServer, IndexNoProjects,
     LibraryReady, LibraryMissing, LibraryPending, LibraryUnknown,
     ErrorInsightAtlas, ErrorInsightIde, ErrorInsightDuplicate, ErrorInsightNone, ErrorInsightRestart,
-    KeysReady, KeysConflict, ExtensionsNone, ExtensionsOverlap);
+    KeysReady, KeysConflict, ExtensionsNone, ExtensionsOverlap, IndexGapsReady, IndexGapsSome, IndexGapsUnknown);
   /// <summary>Knopf eines gelben oder roten Punkts: beheben oder (Explain) erklären.</summary>
   TAtlasSetupFix = (None, Explain, ChooseServerPath, UseBundledServer, StartServer, RestartServer, RebuildIndex,
     BuildLibraryCache, DisableErrorInsight, EnableErrorInsight, OpenKeyConflicts);
@@ -95,7 +98,7 @@ type
     /// DelphiNoProject [Produkt]; IndexReady [Projekte, Units oder ''], IndexBuilding [fertig, gesamt,
     /// Prozent oder '']; IndexIncomplete [fehlend, gesamt, Namen]; LibraryReady [Byte]; KeysReady [mit Vorrang];
     /// KeysConflict [Anzahl, Taste, Belegung]; ExtensionsOverlap [Anzahl, dann je Überschneidung
-    /// Ord(TAtlasExtensionOverlap)]; sonst leer.</summary>
+    /// Ord(TAtlasExtensionOverlap)]; IndexGapsSome [Anzahl, dann je Lücke Unit, Grund, Nutzer]; sonst leer.</summary>
     Args: TArray<string>;
     /// <summary>Nur beim Index: Stand je Projekt der Gruppe.</summary>
     Projects: TArray<TAtlasSetupProject>;
@@ -114,12 +117,30 @@ type
     Indexing: TAtlasSetupIndexing;
   end;
 
+  /// <summary>Eine Lücke im Index aus atlas.server.status (#2993).</summary>
+  TAtlasSetupGap = record
+    UnitName: string;
+    /// <summary>Grund wie im JSON von get_index_coverage (notOnPaths, compiledOnly, excluded, parseError, building).
+    /// </summary>
+    Reason: string;
+    /// <summary>Projekt-Units, die sie einbinden.</summary>
+    Users: Integer;
+    class function Create(const AUnitName, AReason: string; AUsers: Integer): TAtlasSetupGap; static;
+  end;
+
   TAtlasSetupServerStatus = record
     /// <summary>False, solange keine Antwort von atlas.server.status vorliegt.</summary>
     Known: Boolean;
     /// <summary>Units im Index; -1 = unbekannt.</summary>
     Units: Integer;
     Workspaces: TArray<TAtlasSetupWorkspace>;
+    /// <summary>Der Server meldet Index-Lücken (#2993); False bei älterem Server, abgeschaltetem index.coverage
+    /// oder noch fehlendem Index.</summary>
+    GapsKnown: Boolean;
+    /// <summary>Zahl der fehlenden Units, die Projekt-Units einbinden.</summary>
+    GapCount: Integer;
+    /// <summary>Die häufigsten davon (der Server nennt höchstens fünf).</summary>
+    Gaps: TArray<TAtlasSetupGap>;
     /// <summary>Antwort von atlas.server.status (#28, #492); Known = False bei leerem oder ungültigem Text.</summary>
     class function Parse(const AJson: string): TAtlasSetupServerStatus; static;
     /// <summary>Kopie mit dem Prozent der laufenden $/progress-Vorgänge je Token (#2142): Der Status ist bis
@@ -193,6 +214,9 @@ type
     /// <summary>Zeile im Atlas-Statusfeld (#591), auch Quelle der Zustandskachel (#754).</summary>
     cStatusId = TAtlasStatusLines.cSetupId;
     cStatusOrder = 4;
+    /// <summary>Plakette „Index: N Units fehlen“ (#2993): eigene Zeile direkt hinter der Einrichtung.</summary>
+    cGapsStatusId = 'atlas.indexGaps';
+    cGapsStatusOrder = 5;
     /// <summary>Befehl der Palette und des Menüs Atlas › Einrichtung prüfen.</summary>
     cCommandId = 'Atlas.SetupChecklist';
     /// <summary>Höchstens so lange wartet der Start auf Befunde, die noch im Gange sind.</summary>
@@ -207,6 +231,7 @@ type
     class function CheckErrorInsight(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
     class function CheckKeys(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
     class function CheckExtensions(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
+    class function CheckIndexGaps(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
     /// <summary>Alle Prüfungen in der Reihenfolge von TAtlasSetupCheck.</summary>
     class function Evaluate(const AInput: TAtlasSetupInput): TArray<TAtlasSetupResult>; static;
     /// <summary>ADone = grüne Punkte, ATotal = alle.</summary>
@@ -301,6 +326,15 @@ begin
   Result.Indexing.Percent := -1;
 end;
 
+{ TAtlasSetupGap }
+
+class function TAtlasSetupGap.Create(const AUnitName, AReason: string; AUsers: Integer): TAtlasSetupGap;
+begin
+  Result.UnitName := AUnitName;
+  Result.Reason := AReason;
+  Result.Users := AUsers;
+end;
+
 { TAtlasSetupIndexing }
 
 function TAtlasSetupIndexing.Key: string;
@@ -364,6 +398,34 @@ begin
   Result.Waiting := TJsonRead.Flag(mObject, 'waiting');
 end;
 
+/// <summary>"indexGaps" (#2993) in AStatus eintragen; ohne den Schlüssel bleibt GapsKnown aus.</summary>
+procedure ParseIndexGaps(AValue: TJSONValue; var AStatus: TAtlasSetupServerStatus);
+var
+  mObject: TJSONObject;
+  mItem: TJSONValue;
+  mGap: TAtlasSetupGap;
+begin
+  if not (AValue is TJSONObject) then
+  begin
+    Exit;
+  end;
+  mObject := TJSONObject(AValue);
+  AStatus.GapsKnown := True;
+  AStatus.GapCount := Integer(TJsonRead.Int64Or(mObject, 'missing', 0));
+  if mObject.GetValue('items') is TJSONArray then
+  begin
+    for mItem in TJSONArray(mObject.GetValue('items')) do
+    begin
+      if mItem is TJSONObject then
+      begin
+        mGap := TAtlasSetupGap.Create(TJsonRead.Text(TJSONObject(mItem), 'unit'),
+          TJsonRead.Text(TJSONObject(mItem), 'reason'), Integer(TJsonRead.Int64Or(TJSONObject(mItem), 'users', 0)));
+        AStatus.Gaps := AStatus.Gaps + [mGap];
+      end;
+    end;
+  end;
+end;
+
 { TAtlasSetupServerStatus }
 
 class function TAtlasSetupServerStatus.Parse(const AJson: string): TAtlasSetupServerStatus;
@@ -402,6 +464,7 @@ begin
         end;
       end;
     end;
+    ParseIndexGaps(mRoot.GetValue('indexGaps'), Result);
   finally
     mValue.Free;
   end;
@@ -805,10 +868,35 @@ begin
     mArgs);
 end;
 
+class function TAtlasSetupChecklist.CheckIndexGaps(const AInput: TAtlasSetupInput): TAtlasSetupResult;
+const
+  cC = TAtlasSetupCheck.IndexGaps;
+var
+  mArgs: TArray<string>;
+  mGap: TAtlasSetupGap;
+begin
+  if not (AInput.Status.Known and AInput.Status.GapsKnown) then
+  begin
+    Exit(Make(cC, TAtlasSetupFinding.IndexGapsUnknown, TAtlasStatusState.Green, TAtlasSetupFix.None, False, nil));
+  end;
+  if AInput.Status.GapCount <= 0 then
+  begin
+    Exit(Make(cC, TAtlasSetupFinding.IndexGapsReady, TAtlasStatusState.Green, TAtlasSetupFix.None, False, nil));
+  end;
+  mArgs := [IntToStr(AInput.Status.GapCount)];
+  for mGap in AInput.Status.Gaps do
+  begin
+    mArgs := mArgs + [mGap.UnitName, mGap.Reason, IntToStr(mGap.Users)];
+  end;
+  // Grün mit Erklärung: Fehlt eine Fremd-Unit, hilft kein Knopf, sondern der Suchpfad im Projekt; ein Punkt, den nur
+  // das Projekt grün machte, öffnete die Prüfliste bei jedem Start.
+  Result := Make(cC, TAtlasSetupFinding.IndexGapsSome, TAtlasStatusState.Green, TAtlasSetupFix.Explain, False, mArgs);
+end;
+
 class function TAtlasSetupChecklist.Evaluate(const AInput: TAtlasSetupInput): TArray<TAtlasSetupResult>;
 begin
   Result := [CheckServer(AInput), CheckDelphi(AInput), CheckIndex(AInput), CheckLibraryCache(AInput),
-    CheckErrorInsight(AInput), CheckKeys(AInput), CheckExtensions(AInput)];
+    CheckErrorInsight(AInput), CheckKeys(AInput), CheckExtensions(AInput), CheckIndexGaps(AInput)];
 end;
 
 class procedure TAtlasSetupChecklist.Progress(const AResults: TArray<TAtlasSetupResult>; out ADone,

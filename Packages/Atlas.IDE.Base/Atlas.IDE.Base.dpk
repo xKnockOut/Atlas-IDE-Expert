@@ -521,6 +521,7 @@ contains
   Atlas.Plugin.Problems.Marks in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Marks.pas',
   Atlas.Plugin.Problems.Findings in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Findings.pas',
   Atlas.Plugin.Problems.FindingsView in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsView.pas',
+  Atlas.Plugin.Problems.RelatedCells in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.RelatedCells.pas',
   Atlas.Plugin.Problems.ScopeProjects in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.ScopeProjects.pas',
   Atlas.Plugin.Problems.FindingsCache in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsCache.pas',
   Atlas.Plugin.Problems.IdeErrors in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.IdeErrors.pas',

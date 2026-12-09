@@ -307,6 +307,7 @@ begin
     mRelease.SetEvent;
   finally
     // Erst freigeben, wenn der hängende Arbeiter zurück ist.
+    // lsp-ignore: dunitx-fixed-sleep -- der hängende Arbeiter meldet seine Rückkehr nicht
     Sleep(50);
     mRelease.Free;
   end;

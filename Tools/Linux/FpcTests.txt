@@ -419,6 +419,8 @@ Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
 Core.Linter.DocCoverage.Tests
+Core.Linter.IndexCoverage.Tests
+Core.IndexGapStatus.Tests
 Core.Linter.ProjectIndex.Tests
 Core.Linter.DocServe.Tests
 Core.DocServe.Pages.Tests
@@ -601,6 +603,7 @@ Rules.Builtin.Style.MethodOrder.Tests
 Rules.Builtin.Style.Tokens.Tests
 Rules.Builtin.Testing.AreEqual.Tests
 Rules.Builtin.Testing.AssertPass.Tests
+Rules.Builtin.Testing.FixedSleep.Tests
 Rules.Builtin.Testing.WillRaise.Tests
 Rules.Builtin.PowerArguments.Tests
 Rules.Builtin.Testing.Asserts.Tests
@@ -657,6 +660,7 @@ Atlas.Common.Findings.Output.Tests
 Atlas.Common.Findings.Filter.Tests
 Rules.Checker.Tests
 Rules.Prompt.Tests
+Rules.Related.Tests
 Rules.Profiles.Tests
 Atlas.Common.Findings.Scopes.Tests
 Atlas.Common.Findings.SuppressionStats.Tests
@@ -765,6 +769,8 @@ Atlas.IDE.Base.Peek.Hosting.Counterpart.Tests
 Atlas.Plugin.Settings.NodeScope.Tests
 Atlas.Plugin.Settings.Values.Assistants.Tests
 Atlas.Plugin.Problems.Findings.Tests
+Atlas.Plugin.Problems.FindingsRelated.Tests
+Atlas.Plugin.Problems.RelatedCells.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
 Atlas.Plugin.Projects.VcsSettings.Tests
 Atlas.Plugin.Problems.Explanation.Tests
@@ -1118,6 +1124,11 @@ Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests
 Atlas.IDE.Build.Tasks.Definitions.Tests
 Atlas.IDE.Build.Tasks.Projects.Tests
+Atlas.IDE.Build.Tasks.Setup.Workflows.Tests
+Atlas.IDE.Build.Tasks.Setup.Candidates.Tests
+Atlas.IDE.Build.Tasks.Setup.Json.Tests
+Atlas.IDE.Build.Tasks.Setup.Flow.Tests
+Atlas.IDE.Build.Tasks.Setup.Model.Tests
 Atlas.IDE.Build.StartProfiles.Picker.Tests
 Atlas.IDE.Build.OpenBuild.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Plan.Tests
@@ -1267,6 +1278,10 @@ Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
 Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
+Atlas.Common.Index.Gaps.Tests
+Atlas.Common.Index.Coverage.Tests
+Core.Workspace.IndexGaps.Tests
+Rules.IndexDependency.Tests
 Atlas.IDE.SelfTest.Scenarios.Conditions.Tests
 Atlas.IDE.SelfTest.Scenarios.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Reader.Tests

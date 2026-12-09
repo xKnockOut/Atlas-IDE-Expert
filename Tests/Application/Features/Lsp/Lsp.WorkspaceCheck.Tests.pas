@@ -281,6 +281,7 @@ begin
     end;
     Assert.Contains(mFixture.Logged, 'Projektprüfung fertig: 3 Units');
     // Danach ruht die Prüfung.
+    // lsp-ignore: dunitx-fixed-sleep -- Ruhephase: prüft, dass danach nichts mehr rechnet
     Sleep(200);
     Assert.AreEqual(3, mFixture.Check.Computed);
   finally
@@ -297,6 +298,7 @@ begin
   try
     mFixture.Check.Start(True);
     mFixture.Check.Affected(TArray<string>.Create(cFileA), True);
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass in dieser Zeit nichts geschieht
     Sleep(200);
     Assert.AreEqual(0, mFixture.Check.Computed);
     Assert.AreEqual(0, mFixture.Check.Run.Serial);
@@ -446,6 +448,7 @@ begin
   try
     mFixture.Check.Pause(TLspWorkspaceCheck.cPauseCompile, True);
     mFixture.Check.Want;
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass in dieser Zeit nichts geschieht
     Sleep(300);
     mRun := mFixture.Check.Run;
     Assert.AreEqual(0, mFixture.Check.Computed, 'nichts während des Kompilierens');
@@ -492,6 +495,7 @@ begin
         Result := mBusy;
       end;
     mFixture.Check.Want;
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass in dieser Zeit nichts geschieht
     Sleep(300);
     Assert.AreEqual(0, mFixture.Check.Computed);
     Assert.AreEqual(TLspWorkspaceCheck.cPauseIndex, mFixture.Check.Run.Paused);
@@ -513,6 +517,7 @@ begin
     mFixture.Behavior.Add(cFileA, 'slow');
     mFixture.Check.TypingQuietMs := 300;
     mFixture.Check.Want;
+    // lsp-ignore: dunitx-fixed-sleep -- Zeitverlauf ist Teil der Prüfung: Abbruch mitten in der langsamen Datei
     Sleep(100);
     // Mitten in A: A bricht ab und kommt wieder vorn hin; erst nach der Ruhezeit geht es weiter.
     mClock := TStopwatch.StartNew;
@@ -534,6 +539,7 @@ begin
   try
     mFixture.Check.EnterForeground;
     mFixture.Check.Want;
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass in dieser Zeit nichts geschieht
     Sleep(300);
     Assert.AreEqual(0, mFixture.Check.Computed, 'textDocument/diagnostic geht vor');
     Assert.AreEqual('', mFixture.Check.Run.Paused, 'keine Pause in der Statusleiste');
@@ -834,6 +840,7 @@ begin
   try
     mFixture.Check.Pause(TLspWorkspaceCheck.cPauseDebug, True);
     mFixture.Check.Want;
+    // lsp-ignore: dunitx-fixed-sleep -- Wartezeit der Warteschlange wird gemessen (OldestWaitMs)
     Sleep(150);
     mQueue := mFixture.Check.Queue;
     Assert.AreEqual(3, mQueue.Waiting);

@@ -79,7 +79,7 @@ type
   TArgumentFit = (Unknown, Fits, Fails);
 {$SCOPEDENUMS OFF}
 
-  TOverloadResolutionRule = class(TInterfacedObject, IRule)
+  TOverloadResolutionRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
   public
     /// <summary>Passt ein Argument der Typfamilie AArgument an einen Wert- oder const-Parameter der Familie
     /// AParameter? Fails nur bei eingebauten Familien ohne implizite Umwandlung, Unknown bei allem, was der
@@ -90,6 +90,7 @@ type
     class function SameTypeName(const A, B: string): Boolean; static;
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    function IndexDependency: TRuleIndexDependency;
   end;
 
 procedure RegisterCallRules(const ARegistry: TRuleRegistry);
@@ -1612,6 +1613,11 @@ begin
   finally
     mPending.Free;
   end;
+end;
+
+function TOverloadResolutionRule.IndexDependency: TRuleIndexDependency;
+begin
+  Result := TRuleIndexDependency.Partial;
 end;
 
 procedure TOverloadResolutionRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
