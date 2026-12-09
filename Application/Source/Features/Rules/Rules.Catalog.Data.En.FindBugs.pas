@@ -25,7 +25,8 @@ const
     '      "category": "bug",',
     '      "severity": "warning",',
     '      "group": "find-bugs",',
-    '      "description": "A local variable is read on a path where it was never assigned.",',
+    '      "description": "A local variable is read on a path where it was never assigned. The finding carries the way (path): the conditions and loops on the way and the read as numbered steps (①②③), show' +
+    'n in the editor with a bar \"Step n of m\", in the Atlas Findings window as sub-rows, and in --check as path (JSON) and codeFlows (SARIF); setting problems.findingPath.",',
     '      "bad": "var I: Integer;\nbegin\n  if Ok then\n    I := 1;\n  Writeln(I);\nend;",',
     '      "good": "var I: Integer;\nbegin\n  I := 0;\n  if Ok then\n    I := 1;\n  Writeln(I);\nend;",',
     '      "safeFix": false',
@@ -653,7 +654,9 @@ const
     '      "group": "find-bugs",',
     '      "description": "After X.Free, X.Destroy, X.DisposeOf, FreeAndNil(X) or Dispose(X), X is used again without a new assignment: a method, field, index or X^, with X, and after Free also Assigned(X)' +
     ' (always True) or a second Free. The rule follows the data flow of the routine; an assignment to X, passing X to a routine, @X and after FreeAndNil a check for nil end the path, ways only through a po' +
-    'ssible exception are left out. Confidence high when release and access stand one after the other in the same block, otherwise medium. No automatic fix; the action jumps to the release.",',
+    'ssible exception are left out. Confidence high when release and access stand one after the other in the same block, otherwise medium. No automatic fix; the action jumps to the release. The finding car' +
+    'ries the way (path): the conditions and loops on the way, the release and the access as numbered steps (①②③), shown in the editor with a bar \"Step n of m\", in the Atlas Findings window as sub-rows, ' +
+    'and in --check as path (JSON) and codeFlows (SARIF); setting problems.findingPath.",',
     '      "bad": "Bericht.Free;\nProtokoll.Add(''Seiten: '' + IntToStr(Bericht.Seiten));",',
     '      "good": "Protokoll.Add(''Seiten: '' + IntToStr(Bericht.Seiten));\nBericht.Free;",',
     '      "safeFix": false',

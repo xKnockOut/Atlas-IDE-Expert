@@ -247,6 +247,9 @@ type
     /// Schweregrad wie dort. Regeln melden darüber Rules.Related.TRuleRelatedPlaces.Add.</summary>
     procedure AddWithRelated(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
       const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
+    /// <summary>Wie AddWithRelated, dazu der Weg zum Befund (#2574, TRuleFinding.Path).</summary>
+    procedure AddWithPath(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
+      const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>; const APath: TArray<TRuleStep>);
   end;
 
   IRule = interface

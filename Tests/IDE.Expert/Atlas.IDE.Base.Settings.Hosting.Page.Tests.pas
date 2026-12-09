@@ -167,6 +167,7 @@ procedure AssertRulesAreaSaved(const ASettings: TAtlasPluginSettings);
 begin
   Assert.AreEqual('both', ASettings.ProblemsCompilerMerge);
   Assert.IsFalse(ASettings.ProblemsShowCompilerCode);
+  Assert.IsFalse(ASettings.ProblemsFindingPath, 'Weg des Befunds (#2574) gespeichert');
   Assert.AreEqual('file', ASettings.ProblemsWindowScope);
   Assert.IsFalse(ASettings.ProblemsWindowScopeProjects, 'Einzelprojekte (#1843) gespeichert');
   Assert.AreEqual('rule', ASettings.ProblemsWindowGroupBy);
@@ -587,6 +588,8 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'ProblemsWindowScopeProjects').Checked, 'Einzelprojekte (#1843) geladen');
     CheckOf(mPage, 'ProblemsWindowScopeProjects').Checked := False;
     CheckOf(mPage, 'ProblemsWindowCompiler').Checked := True;
+    Assert.IsTrue(CheckOf(mPage, 'ProblemsFindingPath').Checked, 'Weg des Befunds (#2574) geladen');
+    CheckOf(mPage, 'ProblemsFindingPath').Checked := False;
     // Gruppe „Compiler vorab“ (#1024): eigener Knoten mit den Plugin-Einstellungen der Gruppe.
     Assert.AreEqual(0, mPage.Part<TAtlasSettingsRulesPart>.ProblemsCompilerMergeChoice.Choice);
     Assert.IsTrue(CheckOf(mPage, 'ProblemsShowCompilerCode').Checked);
