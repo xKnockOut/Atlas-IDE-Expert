@@ -42,6 +42,10 @@ type
     /// und Laden.</summary>
     [Test]
     procedure BuildGateOverrideOption;
+    /// <summary>SDK und Bereitstellung prüfen (#2659): buildPipeline.sdkCheck (Vorgabe an) und
+    /// buildPipeline.deploymentCheck (Vorgabe warn), Normalisieren, Speichern und Laden.</summary>
+    [Test]
+    procedure DeliveryCheckOptions;
     /// <summary>Stufe der Prüfung je Branch (#2634): build.gateByBranch mit Vorgabe (leer), Normalisieren, Speichern
     /// und Laden.</summary>
     [Test]
@@ -468,6 +472,29 @@ begin
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.BuildGateOverride);
+end;
+
+procedure TAtlasBuildDebugSettingsTests.DeliveryCheckOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.BuildSdkCheck, 'Vorgabe an');
+  Assert.AreEqual('warn', mSettings.BuildDeploymentCheck, 'Vorgabe warn');
+  mSettings.BuildDeploymentCheck := ' BLOCK ';
+  mSettings.Normalize;
+  Assert.AreEqual('block', mSettings.BuildDeploymentCheck);
+  mSettings.BuildSdkCheck := False;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.BuildSdkCheck);
+  Assert.AreEqual('block', mLoaded.BuildDeploymentCheck);
+  mSettings.BuildDeploymentCheck := 'unbekannt';
+  mSettings.Normalize;
+  Assert.AreEqual('off', mSettings.BuildDeploymentCheck, 'unbekannte Stufe gilt wie off');
 end;
 
 procedure TAtlasBuildDebugSettingsTests.BuildGateByBranchOption;

@@ -116,6 +116,12 @@ Einstellungen: `refactoring.missingUnit`
   - `versionMatches`: die Version der Projektoptionen gegen die Version, die das Programm führt: eine Textkonstante (`build.releaseVersionSource = App.Version.cProduct`, Textliterale auch mit `+`) oder der Tag am HEAD (`tag`; Git: Stand der letzten Abfrage der Versionsverwaltung, SVN: Pfad `tags/2.2.1`); verglichen werden die Stellen, die beide haben (`2.4.0` passt zu `2.4.0.17`). Ohne Quelle oder wenn sie sich nicht bestimmen lässt, prüft Atlas nichts und meldet das einmal je Sitzung
   - `dpiAware`: das Programm trägt ein Manifest, das nicht PerMonitorV2 erklärt (Vorlage der IDE mit dem DPI-Modus aus den Projektoptionen oder ein eigenes Manifest); Packages und Programme ohne Manifest nicht
   - `mapFile`: die Map-Datei ist nicht detailliert (Sollwert `publics`: nicht mindestens Publics), Absturzberichte und `resolve_address` können Adressen sonst nicht auflösen
+- **SDK und Bereitstellung prüfen** (`buildPipeline.sdkCheck`, `buildPipeline.deploymentCheck`): zwei Schritte vor dem Compile für Plattformen außer Win32 und Win64
+  - SDK: kein SDK für die Plattform eingerichtet, keines als Standard zugeordnet oder sein Ordner fehlt; weiß die IDE nichts (Starter-Edition), meldet Atlas nichts. Die Stufe ist die von `build.gate` (auch nach Branch, `build.gateByBranch`)
+  - Bereitstellung: Bibliotheken, die der Quelltext zur Laufzeit lädt (`external`-Deklarationen, `LoadLibrary` mit Literal, Treiber-Units von FireDAC), und die Dateien aus `deployment.required` der `atlas.json` gegen die Dateien des Deployment Managers in der `.dproj` (`sqlite3` passt auf `sqlite3.dll`, `libfoo.so.1` auf `libfoo.so`); die Prüfung braucht den laufenden Server und liest nur Namen, die als Literal im Quelltext stehen. Eigene Stufe `buildPipeline.deploymentCheck` (off, warn, block; Vorgabe warn)
+  - unter Windows nach dem Bauen: dieselben Dateien neben der EXE; es gibt nichts mehr abzubrechen, die Meldung genügt
+  - Meldung je Befund mit Regel-ID (`delivery-sdk`, `delivery-files`), Fundstelle im Quelltext zum Anspringen und Hinweis, wo es zu ändern ist; mit Stufe block bricht der Build ab, einmal übersteuern wie bei den übrigen Prüfungen
+  - die Dateien der Bereitstellung stammen aus der `.dproj` auf der Platte: Änderungen im Deployment Manager sieht die Prüfung erst nach dem Speichern
 - **Beim Öffnen einmal bauen**, sobald die IDE ruhig ist:
   - auf Wunsch immer mit derselben Konfiguration und Zielplattform (etwa Debug/Win64), egal was im Projekt eingestellt ist
   - danach steht das Projekt wieder wie vorher

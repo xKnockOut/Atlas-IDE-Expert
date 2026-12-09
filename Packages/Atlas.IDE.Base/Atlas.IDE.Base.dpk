@@ -73,6 +73,7 @@ contains
   Atlas.Text.FormatSpecifiers in '..\Atlas.Text\Source\FormatSpecifiers\Atlas.Text.FormatSpecifiers.pas',
   Atlas.Text.IndexCache in '..\Atlas.Text\Source\IndexCache\Atlas.Text.IndexCache.pas',
   Atlas.Text.Names in '..\Atlas.Text\Source\Names\Atlas.Text.Names.pas',
+  Atlas.Text.LibraryNames in '..\Atlas.Text\Source\LibraryNames\Atlas.Text.LibraryNames.pas',
   Atlas.Text.Snippets in '..\Atlas.Text\Source\Snippets\Atlas.Text.Snippets.pas',
   Atlas.Text.Numbers in '..\Atlas.Text\Source\Numbers\Atlas.Text.Numbers.pas',
   Atlas.Text.Json in '..\Atlas.Text\Source\Json\Atlas.Text.Json.pas',

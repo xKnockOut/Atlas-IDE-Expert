@@ -130,6 +130,17 @@ Settings: `build.gate`, `build.gateByBranch`, `build.gateOverride`
 - `dpiAware`: the program carries a manifest that does not declare PerMonitorV2 (the IDE template with the DPI mode from the project options, or an own manifest); packages and programs without a manifest are not reported
 - `mapFile`: the map file is not detailed (target `publics`: not at least publics); crash reports and `resolve_address` cannot resolve addresses otherwise
 
+### SDK and deployment before the build
+
+- Two steps before the compile for platforms other than Win32 and Win64 (`buildPipeline.sdkCheck`, `buildPipeline.deploymentCheck`)
+- SDK: no SDK set up for the platform, none assigned as the default, or its folder is missing; when the IDE gives no answer (Starter edition) Atlas reports nothing. The level is that of `build.gate` (also per branch, `build.gateByBranch`)
+- Deployment: libraries the source loads at runtime (`external` declarations, `LoadLibrary` with a literal, FireDAC driver units) and the files from `deployment.required` in `atlas.json` against the Deployment Manager files in the `.dproj` (`sqlite3` matches `sqlite3.dll`, `libfoo.so.1` matches `libfoo.so`); the check needs the running server and reads only names that appear as a literal in the source. Own level `buildPipeline.deploymentCheck` (off, warn, block; default warn)
+- Under Windows after the build: the same files next to the EXE; nothing is left to cancel, the message is enough
+- One message per finding with rule ID (`delivery-sdk`, `delivery-files`), a location in the source to jump to and a hint where to change it; at level block the build is cancelled, overridable once like the other checks
+- The deployment files come from the `.dproj` on disk: changes in the Deployment Manager are seen after saving
+
+Settings: `buildPipeline.sdkCheck`, `buildPipeline.deploymentCheck`
+
 ### Build once on opening
 
 - As soon as the IDE is idle
