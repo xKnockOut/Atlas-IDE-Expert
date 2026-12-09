@@ -141,6 +141,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Log.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CaseTable.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.BoundaryCases.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.PropertyCases.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Affected.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.UnitCommands.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.FromDebugStopCommand.pas"/>

@@ -77,6 +77,9 @@ type
     UnitName: string;
     /// <summary>Fertige Attribute über der Deklaration ([TestCase('…', '…')]); leer: nur [Test].</summary>
     Attributes: TArray<string>;
+    /// <summary>Fertige Zeilen des Rumpfs (ohne begin und end); gesetzt, schreibt MethodText nur sie und keinen
+    /// Aufruf (#2629: fester Fall einer Eigenschaft).</summary>
+    Body: TArray<string>;
     /// <summary>Werte als Parameter der Testmethode (#2173): die Parameter der Routine und bei Funktionen
     /// AExpected; der Rumpf ruft nur auf und prüft das Ergebnis.</summary>
     Parameterized: Boolean;
@@ -1072,10 +1075,27 @@ begin
   end;
 end;
 
+/// <summary>Methode mit den fertigen Zeilen ADraft.Body.</summary>
+function BodyMethodText(const ADraft: TTestDraft; const ALineBreak: string): string;
+var
+  mLine: string;
+begin
+  Result := 'procedure ' + ADraft.Fixture + '.' + ADraft.TestName + ';' + ALineBreak + 'begin';
+  for mLine in ADraft.Body do
+  begin
+    Result := Result + ALineBreak + '  ' + mLine;
+  end;
+  Result := Result + ALineBreak + 'end;';
+end;
+
 class function TTestDrafts.MethodText(const ADraft: TTestDraft; const ALineBreak: string): string;
 var
   mWriter: TDraftWriter;
 begin
+  if Length(ADraft.Body) > 0 then
+  begin
+    Exit(BodyMethodText(ADraft, ALineBreak));
+  end;
   mWriter := Default(TDraftWriter);
   mWriter.Builder := TStringBuilder.Create;
   try
