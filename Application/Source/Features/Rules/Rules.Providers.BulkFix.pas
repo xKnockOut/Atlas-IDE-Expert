@@ -58,6 +58,7 @@ begin
   Result.NewText := AResult.NewText;
   Result.Changed := AResult.Changed;
   Result.Rejected := AResult.Rejected;
+  Result.Cycle := AResult.Cycle;
   Result.FixCount := AResult.FixCount;
   SetLength(Result.Applied, Length(AResult.Applied));
   for mIndex := 0 to High(AResult.Applied) do

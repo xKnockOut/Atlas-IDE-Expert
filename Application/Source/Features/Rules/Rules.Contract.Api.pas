@@ -176,6 +176,9 @@ type
     Changed: Boolean;
     /// <summary>Verworfen, weil neue Syntaxfehler entstanden wären; NewText = OldText.</summary>
     Rejected: Boolean;
+    /// <summary>Regeln, deren Korrekturen einander aufheben ("a ↔ b", #2612); '' ohne Kreis. Die Datei bleibt dann
+    /// unverändert.</summary>
+    Cycle: string;
     /// <summary>Anzahl der angewendeten Korrekturen.</summary>
     FixCount: Integer;
     /// <summary>Korrekturen je Regel in der Reihenfolge des ersten Auftretens.</summary>

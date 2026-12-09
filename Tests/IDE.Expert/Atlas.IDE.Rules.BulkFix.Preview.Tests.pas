@@ -24,6 +24,8 @@ type
     [Test]
     procedure RejectedFileCannotBeChecked;
     [Test]
+    procedure CycleFileShowsItsRulesAndCannotBeChecked;
+    [Test]
     procedure SelectedEditJoinsCheckedFiles;
     [Test]
     procedure EmptyAnswerGivesEmptyPreview;
@@ -126,6 +128,32 @@ begin
     Assert.IsFalse(mPreview.Files[2].Checked);
     Assert.AreEqual(2, mPreview.SelectedCount);
     Assert.AreEqual(3, mPreview.SelectedFixes);
+  finally
+    mPreview.Free;
+  end;
+end;
+
+procedure TAtlasBulkFixPreviewTests.CycleFileShowsItsRulesAndCannotBeChecked;
+var
+  mAnswer: TJSONValue;
+  mPreview: TAtlasBulkFixPreview;
+begin
+  mAnswer := TJSONObject.ParseJSONValue('{"summary": "Kreis in 1 Datei: a-rule ' + #$2194 + ' b-rule (U.pas), nicht ' +
+    'korrigiert", "files": [{"file": "C:\\P\\U.pas", "fixes": 0, "rejected": false, "cycle": "a-rule ' + #$2194 +
+    ' b-rule", "rules": []}]}');
+  try
+    mPreview := TAtlasBulkFixPreview.Create('a-rule', mAnswer);
+  finally
+    mAnswer.Free;
+  end;
+  try
+    Assert.AreEqual(1, mPreview.Count);
+    Assert.AreEqual('a-rule ' + #$2194 + ' b-rule', mPreview.Files[0].Cycle);
+    Assert.IsFalse(mPreview.Files[0].Rejected);
+    Assert.IsFalse(mPreview.Files[0].Checked);
+    mPreview.SetChecked(0, True);
+    Assert.IsFalse(mPreview.Files[0].Checked);
+    Assert.AreEqual(0, mPreview.SelectedCount);
   finally
     mPreview.Free;
   end;
