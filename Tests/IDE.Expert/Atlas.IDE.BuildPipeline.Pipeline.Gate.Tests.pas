@@ -181,6 +181,10 @@ type
     constructor Create;
     destructor Destroy; override;
     function Make: TAtlasCompileEvents;
+    /// <summary>Prüft AFileName wie der Server mit Zeitlimit: höchstens ATimeoutMs warten.</summary>
+    function CheckFile(const AFileName: string; ATimeoutMs: Integer; out AProblems: TArray<TAtlasProblem>): Boolean;
+    /// <summary>Hält die Frage „Build blockiert“ fest.</summary>
+    procedure Ask(const AAsk: TAtlasGateOverrideAsk);
     function SettingsFor(const AProject: TAtlasCompileProject): TAtlasGateSettings;
     function StepOf(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGateLevel; ARan: Boolean): TAtlasBuildStep;
     function ReportOf(const AFindings: TAtlasGateFindings; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean;
@@ -241,20 +245,7 @@ begin
     end,
     function(const AFileName: string; ATimeoutMs: Integer; out AProblems: TArray<TAtlasProblem>): Boolean
     begin
-      Checked := Checked + ExtractFileName(AFileName) + ' ';
-      // Wie der Server mit Zeitlimit: höchstens ATimeoutMs warten.
-      if CheckMs > ATimeoutMs then
-      begin
-        Inc(Clock, ATimeoutMs);
-        AProblems := nil;
-        Exit(False);
-      end;
-      Inc(Clock, CheckMs);
-      if not Problems.TryGetValue(UpperCase(AFileName), AProblems) then
-      begin
-        AProblems := nil;
-      end;
-      Result := True;
+      Result := CheckFile(AFileName, ATimeoutMs, AProblems);
     end,
     function(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings; ACheckedUnits: Integer;
       AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel; AAsking: Boolean): string
@@ -269,21 +260,44 @@ begin
   mParticipant.Grants := Grants;
   mParticipant.OnBlocked :=
     procedure(const AAsk: TAtlasGateOverrideAsk)
-    var
-      mKind: TAtlasProjectGateKind;
     begin
-      Asked := Asked + IntToStr(AAsk.Count);
-      for mKind in AAsk.Kinds do
-      begin
-        Asked := Asked + Format(' %s=%d', [mKind.Rule, mKind.Count]);
-      end;
-      Asked := Asked + ' | ';
+      Ask(AAsk);
     end;
   if CancelBefore then
   begin
     Result.Add(TCancelFirst.Create);
   end;
   Result.Add(mParticipant);
+end;
+
+function TGateRun.CheckFile(const AFileName: string; ATimeoutMs: Integer;
+  out AProblems: TArray<TAtlasProblem>): Boolean;
+begin
+  Checked := Checked + ExtractFileName(AFileName) + ' ';
+  if CheckMs > ATimeoutMs then
+  begin
+    Inc(Clock, ATimeoutMs);
+    AProblems := nil;
+    Exit(False);
+  end;
+  Inc(Clock, CheckMs);
+  if not Problems.TryGetValue(UpperCase(AFileName), AProblems) then
+  begin
+    AProblems := nil;
+  end;
+  Result := True;
+end;
+
+procedure TGateRun.Ask(const AAsk: TAtlasGateOverrideAsk);
+var
+  mKind: TAtlasProjectGateKind;
+begin
+  Asked := Asked + IntToStr(AAsk.Count);
+  for mKind in AAsk.Kinds do
+  begin
+    Asked := Asked + Format(' %s=%d', [mKind.Rule, mKind.Count]);
+  end;
+  Asked := Asked + ' | ';
 end;
 
 function TGateRun.SettingsFor(const AProject: TAtlasCompileProject): TAtlasGateSettings;

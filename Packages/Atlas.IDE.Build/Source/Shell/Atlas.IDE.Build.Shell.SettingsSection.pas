@@ -64,6 +64,8 @@ begin
   Switch('build.showSwitchesInStatusBar', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildSwitchesInStatusBar));
   // Folgefehler im Fenster „Compilermeldungen“ abschwächen (#560).
   Switch('build.dimFollowUpErrors', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildDimFollowUpErrors));
+  // Error Insight nach dem Bauen mit dem Compiler vergleichen (#567).
+  Switch('build.errorInsightCheck', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildErrorInsightCheck));
   // Startprofile (#575).
   Switch('startProfiles.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfiles));
   Switch('startProfiles.statusField', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfilesStatusField));

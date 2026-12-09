@@ -23,6 +23,7 @@ uses
   Atlas.Plugin.Settings.Values.Completion,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.Values.Editor,
+  Atlas.Plugin.Settings.Values.Editor.StickyScroll,
   Atlas.Plugin.Settings.Values.Editor.UnitSearch,
   Atlas.Plugin.Settings.Values.General,
   Atlas.Plugin.Settings.Values.Highlighting,
@@ -116,9 +117,9 @@ type
     cMaxAssistantsLogMax = Atlas.Plugin.Settings.Values.Build.cMaxAssistantsLogMax;
     cMinDataFlowDepth = Atlas.Plugin.Settings.Values.Editor.cMinDataFlowDepth;
     cMaxDataFlowDepth = Atlas.Plugin.Settings.Values.Editor.cMaxDataFlowDepth;
-    cMinStickyLines = Atlas.Plugin.Settings.Values.Editor.cMinStickyLines;
-    cMaxStickyLines = Atlas.Plugin.Settings.Values.Editor.cMaxStickyLines;
-    cMinStickyBlockLines = Atlas.Plugin.Settings.Values.Editor.cMinStickyBlockLines;
+    cMinStickyLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMinStickyLines;
+    cMaxStickyLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMaxStickyLines;
+    cMinStickyBlockLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMinStickyBlockLines;
     cMinSelectionMatchLength = Atlas.Plugin.Settings.Values.Highlighting.cMinSelectionMatchLength;
     cMaxSelectionMatchLength = Atlas.Plugin.Settings.Values.Highlighting.cMaxSelectionMatchLength;
     cMinSelectionMatches = Atlas.Plugin.Settings.Values.Highlighting.cMinSelectionMatches;
@@ -590,6 +591,9 @@ type
     property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
       write FBuild.BuildSwitchesInStatusBar;
     property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;
+    property BuildErrorInsightCheck: Boolean read FBuild.BuildErrorInsightCheck write FBuild.BuildErrorInsightCheck;
+    property BuildErrorInsightOffered: Boolean read FBuild.BuildErrorInsightOffered
+      write FBuild.BuildErrorInsightOffered;
     property ReleaseGuard: Boolean read FBuild.ReleaseGuard write FBuild.ReleaseGuard;
     property BuildGate: string read FBuild.BuildGate write FBuild.BuildGate;
     property TasksEnabled: Boolean read FBuild.TasksEnabled write FBuild.TasksEnabled;

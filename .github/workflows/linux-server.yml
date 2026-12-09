@@ -66,6 +66,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Erzeugte Dateien erzeugen (Pull Requests nach Prepare/**)
+        if: github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')
+        shell: pwsh
+        run: ./Tools/Update-Generated.ps1
+
       - name: Stand von FPC trunk
         id: fpc
         run: echo "commit=$(sed -nE 's/^FPC_COMMIT=([0-9a-f]+)$/\1/p' Tools/Linux/Build-AtlasServer.sh)" >> "$GITHUB_OUTPUT"
@@ -342,6 +347,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+
+      - name: Erzeugte Dateien erzeugen (Pull Requests nach Prepare/**)
+        if: github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')
+        shell: pwsh
+        run: ./Tools/Update-Generated.ps1
 
       - name: Stand von FPC trunk
         id: fpc
