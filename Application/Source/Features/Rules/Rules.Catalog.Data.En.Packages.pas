@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..691] of string = (
+  cCatalogLinesEnPackages: array[0..713] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -125,6 +125,37 @@ const
     '      "bad": "// Kasse.dpr: ZeosLib (C:\\\\Komponenten\\\\zeoslib) has no version, license found: LGPL-2.1 (COPYING)\nuses\n  ZDbcIntfs,\n  Haupt in ''Haupt.pas'' {frmHaupt};",',
     '      "good": "// atlas.json\n{\n  \"sbom\": {\n    \"components\": [\n      {\n        \"match\": \"C:\\\\\\\\Komponenten\\\\\\\\zeoslib\",\n        \"name\": \"ZeosLib\",\n        \"version\": \"7.3' +
     '.5\",\n        \"license\": \"LGPL-2.1-only\"\n      }\n    ]\n  }\n}",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "license-not-allowed",',
+    '      "name": "Library with a license the project does not allow",',
+    '      "category": "code-smell",',
+    '      "severity": "error",',
+    '      "group": "packages",',
+    '      "description": "A library that the program includes has a license that sbom.licenses.deny in atlas.json (or settings.json) forbids, for example GPL-* in a closed program that is sold. The licens' +
+    'e comes from the same bill of materials as --sbom (detected from LICENSE or COPYING, or entered under sbom.components). Patterns are SPDX ids with * at the end (GPL-*, case-insensitive). An expression' +
+    ' with OR counts as allowed if one alternative does not fall under deny; with AND all parts must be allowed; an exception after WITH (Classpath-exception-2.0) does not lift the ban. Reported at the fir' +
+    'st uses entry of each file of the project that includes a unit of the library (with several units the earliest), in the .dpr at its own entries. Suppress after a review with a reason (// lsp-ignore: l' +
+    'icense-not-allowed -- reason). Silent in test projects, in files of the library itself, while typing and for libraries without a license (sbom-component-incomplete reports those). Atlas does not give ' +
+    'legal advice.",',
+    '      "bad": "uses\n  System.SysUtils, Vcl.Forms,\n  QuickChart.Core;  // QuickChart: GPL-3.0-only, sbom.licenses.deny: [\"GPL-*\"]",',
+    '      "good": "uses\n  System.SysUtils, Vcl.Forms,\n  Spring.Collections;  // Apache-2.0",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "license-review",',
+    '      "name": "Library with a license to review",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "A library that the program includes has a license that sbom.licenses.review in atlas.json (or settings.json) lists for a review before shipping, for example LGPL-* or MPL-*. Delp' +
+    'hi links the units statically into the exe: the LGPL then requires that users can relink the program with a changed version of the library (object files included), the MPL that changes to its files ar' +
+    'e disclosed. Patterns and evaluation as for license-not-allowed (OR takes the mildest alternative, AND the strictest part). Reported at the first uses entry of each file of the project that includes a' +
+    ' unit of the library, in the .dpr at its own entries. After the review suppress it with a reason (// lsp-ignore: license-review -- statically linked, object files are included). Silent in test project' +
+    's, in files of the library itself, while typing and for libraries without a license. Atlas does not give legal advice.",',
+    '      "bad": "uses\n  System.SysUtils, Vcl.Forms,\n  ZDbcIntfs;  // ZeosLib: LGPL-2.1-only, sbom.licenses.review: [\"LGPL-*\"]",',
+    '      "good": "uses\n  System.SysUtils, Vcl.Forms,\n  ZDbcIntfs;  // lsp-ignore: license-review -- statically linked, object files are included",',
     '      "safeFix": false',
     '    },',
     '{',
@@ -533,8 +564,9 @@ const
     '      "severity": "hint",',
     '      "group": "packages",',
     '      "description": "A [Test] or [TestCase] method that calls no check, neither itself nor through its local routines, methods of the same class, routines of the unit or free routines of other units ' +
-    'known to the symbol index (AssertTextPair from a shared test unit): it is always green. Calls matching assertPatterns (default Assert.*, WillRaise*, Check*), System.Assert and calls on classes with As' +
-    'sert in their name (TRuleAssert.Reports) count as checks. Tests with [WillRaise] or [Ignore] stay silent. High confidence. Quick fixes: insert Assert.Pass as a placeholder, or jump to the method.",',
+    'known to the symbol index (AssertTextPair from a shared test unit): it is always green. Calls matching assertPatterns (default Assert.*, WillRaise*, Check*), System.Assert, TProperty.Check (Atlas.Test' +
+    'ing.Properties) and calls on classes with Assert in their name (TRuleAssert.Reports) count as checks. Tests with [WillRaise] or [Ignore] stay silent. High confidence. Quick fixes: insert Assert.Pass a' +
+    's a placeholder, or jump to the method.",',
     '      "bad": "[Test]\nprocedure TImportTests.LeereDateiWirdGelesen;\nbegin\n  FImport.Laden(''leer.csv'');\nend;",',
     '      "good": "[Test]\nprocedure TImportTests.LeereDateiWirdGelesen;\nbegin\n  FImport.Laden(''leer.csv'');\n  Assert.AreEqual(0, FImport.Anzahl);\nend;",',
     '      "options": [',

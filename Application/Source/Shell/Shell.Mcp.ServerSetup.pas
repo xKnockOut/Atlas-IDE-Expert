@@ -142,10 +142,11 @@ end;
 
 const
   /// <summary>Werkzeuge ohne Symbolindex: Sie laufen auch, solange er leer ist.</summary>
-  cWithoutIndex: array[0..21] of string = ('get_server_status', 'search_atlas_docs', 'ask_user', 'get_last_build',
+  cWithoutIndex: array[0..22] of string = ('get_server_status', 'search_atlas_docs', 'ask_user', 'get_last_build',
     'get_last_tests', 'get_ide_context', 'get_current_issue', 'get_profile', 'analyze_report', 'resolve_address',
     'explain_compiler_message', 'build_project', 'run_tests', 'debug_start', 'debug_continue', 'debug_step',
-    'debug_state', 'debug_stop', 'debug_evaluate', 'set_breakpoint', 'remove_breakpoint', 'get_mutants');
+    'debug_state', 'debug_stop', 'debug_evaluate', 'set_breakpoint', 'remove_breakpoint', 'get_mutants',
+    'get_last_selftest');
 
 /// <summary>Vor Werkzeugen, die den Index brauchen: kurz auf die ersten Units warten, sonst eine klare Meldung mit
 /// Grund statt leerer Ergebnisse („0 Units“).</summary>

@@ -32,6 +32,13 @@ Einstellungen: `build.summary.compare`, `build.summary.sizePercent`, `build.summ
 
 Einstellung: `build.summary`
 
+### Auslieferung auf einer Seite
+
+- der Befehl „Auslieferung prüfen“ (`buildPipeline.delivery`, Vorgabe an) fasst für das aktive Projekt zusammen, was vor dem Release stimmen muss, mit einer Ampel je Punkt im Meldungsfenster, ohne zu bauen
+- Punkte: Release-Optionen (Release-Wächter), Version (Optionen gegen Tag oder Konstante, #2642), Manifest (DPI-Unterstützung), Symbol (die .ico enthält 16, 32, 48 und 256 Pixel), Ressourcen (kein Name in einer .rc-Datei doppelt mit gleichem Typ), Bereitstellung (Bibliotheken und Pflichtdateien, #2659)
+- Ampel: in Ordnung, Hinweis (unveränderte Version, fehlende Symbolgrößen, ohne DPI-Unterstützung), Verstoß, unbekannt (nicht lesbar) und aus
+- `buildPipeline.delivery.checks` schaltet Punkte ein oder ab: `release, version, manifest, icon, resources, deployment`; nur die genannten gelten, `-icon` schaltet einen Punkt ab, leer = alle
+
 ### Quelltextstand als Include-Datei
 
 - mit `build.sourceInfo` schreibt Atlas vor `make` und `build` die Datei `<Projekt>.BuildInfo.inc` neben die `.dproj` (nicht für Hintergrundprüfungen, Syntaxprüfung und Aufträge von KI-Assistenten; Name in `build.sourceInfo.file`) (#2628)
@@ -216,6 +223,30 @@ Die eingebaute Error Insight der IDE meldet manchmal Fehler, die der Compiler ni
 - Das einmalige Angebot: Beim ersten Fund zeigt Atlas den Dialog einmal von selbst und bietet an, die eingebaute Error Insight abzuschalten, mit der Begründung, dass die Fehlermeldung des Compilers verlässlich ist und Atlas die eigene Prüfung der Quelltexte liefert. Der Schalter ändert nur den Wert der IDE (Wert „Error Insight“ der IDE in der Registry), wirkt ab dem nächsten Start der IDE und lässt sich im selben Dialog (oder über den Befehl) jederzeit zurücknehmen. Danach fragt Atlas nicht mehr von selbst (Merker `build.errorInsightOffered`, in den Optionen nicht sichtbar).
 - Lesbarkeit der Error Insight: Atlas liest sie wie das Fenster „Atlas-Prüfung“ (Quelle „IDE“, Open Tools API `IOTAModuleErrors`). Ist die Quelle abgeschaltet (`problems.ideErrors`) oder antwortet die IDE zu langsam, zeigt Atlas keine Zahl; der Befehl erklärt dann, dass Atlas die Meldungen nicht lesen kann, und bietet trotzdem den Schalter an.
 - Einstellung `build.errorInsightCheck` (Optionen › Compiler, Vorgabe an): Aus = kein Vergleich, kein Statusfeld, kein Angebot, und der Befehl verschwindet.
+
+### Marken an den Editor-Reitern (#563)
+
+Ob eine Unit Fehler oder Warnungen hat, sieht man heute erst im Editor oder in der Meldungsansicht. Atlas legt deshalb einen schmalen Streifen an den unteren Rand des Reiters: rot bei Fehlern, gelb bei Warnungen ohne Fehler.
+
+- Was zählt: Meldungen des Compilers (aus dem letzten Build oder der Prüfung im Hintergrund, #548) und Befunde von Atlas (Syntax, Prüfregeln mit Schweregrad Fehler oder Warnung). Nicht gezählt werden Fehler der Error Insight der IDE, fehlgeschlagene Tests, Befunde von Projektaufgaben und inaktive Bereiche. Ein Befund, den der Compiler bestätigt, zählt einmal.
+- Hinweis: Zeigt die IDE einen Hinweis zum Reiter (Pfad der Datei), hängt Atlas die Zahlen an: „Fehler: 2, Warnungen: 3“.
+- Wann sich die Marken ändern: mit dem Stand der Befunde. Befunde von Atlas folgen dem Tippen und Prüfen; Meldungen des Compilers bleiben, bis der nächste Build oder die Prüfung im Hintergrund sie ersetzt. Gleich benannte Dateien in verschiedenen Ordnern ordnet Atlas den Reitern der Reihe nach zu, wie das „Fortsetzen“ der Willkommensseite.
+- Wie es zeichnet: Die IDE zeichnet ihre Reiter unverändert; Atlas legt den Streifen nach jedem Zeichnen darüber (die Open Tools API bietet keinen Weg, Reiter zu schmücken). Das Steuerelement der Reiter ist nicht dokumentiert. Atlas prüft deshalb vor dem ersten Zeichnen, ob es die Eigenschaft `Tabs` und die Methode `ItemRect` hat; fehlt eines, zeichnet Atlas nichts, die Reiter bleiben wie sie sind, und eine Zeile im Diagnoseprotokoll nennt den Grund.
+- Einstellung `build.tabMarkers` (Optionen › Compiler, Vorgabe „Compiler und Atlas“): `compiler` zählt nur Meldungen des Compilers, `off` zeichnet nichts, hängt den Haken aus und lässt den Zeitgeber ruhen.
+
+### Hilfe bei internen Compilerfehlern (#566)
+
+Bricht der Compiler mit „F2084 Internal error“ (auch „interner Fehler“ in Delphi mit deutscher Oberfläche) oder mit „Out of memory“ ab, liegt die Ursache fast nie im Quelltext, sondern in veralteten Zwischendateien (DCUs), im Compiler oder im vollen Adressraum der 32-Bit-IDE. Atlas erkennt das und bietet nach dem Build die Schritte an, die meist helfen.
+
+- Erkennung: Eine Meldung der Stufe Fehler oder Schwerer Fehler mit „Internal error“, „interner Fehler“ oder „Out of memory“ im Text. Andere Fehler, Warnungen und Hinweise lösen nichts aus; eine Unit, die nur „Internal“ im Namen trägt, auch nicht.
+- Der Dialog nennt die betroffene Unit (aus dem Dateinamen der Meldung) und drei Schritte; bei „Out of memory“ erklärt er, dass die 32-Bit-IDE bei großen Projekten ihren Adressraum füllt und der Neustart den Speicher freigibt:
+  1. DCUs der Unit und aller Units löschen, die von ihr abhängen (aus den Unit-Beziehungen des Servers, alle Ebenen), danach schnell neu bauen (Make). Gelöscht werden nur `.dcu`-Dateien mit genau diesen Unit-Namen im Ausgabeordner des Projekts (Projektoption „Unit output directory“ mit eingesetzter Plattform und Konfiguration, sonst neben den Quelltexten und im Projektordner, zuletzt `Plattform\Konfiguration` unter dem Projektordner); Meldung „N .dcu-Dateien gelöscht“. Läuft der Server nicht, löscht Atlas nur die DCU der Unit selbst und sagt das.
+  2. Projekt bereinigen (Befehl „Bereinigen“ der IDE) und vollständig neu bauen (Build).
+  3. IDE neu starten: Atlas fragt bei ungespeicherten Dateien, speichert sie, schließt die IDE und startet sie mit demselben Projekt über ein kleines Skript im Ordner für temporäre Dateien, das sich danach löscht.
+- Atlas merkt sich je Projekt (`%LOCALAPPDATA%\Atlas\internal-fixes.txt`), welcher Schritt geholfen hat, und zeigt ihn beim nächsten Mal zuerst mit dem Zusatz „hat zuletzt geholfen“. Als geholfen gilt ein Schritt, wenn der nächste Build des Benutzers ohne internen Fehler gelingt (der Neustart der IDE überlebt, weil Atlas den Schritt vorher als „offen“ notiert); kommt der Fehler wieder, vergisst Atlas den Schritt.
+- Nach einem Schritt von Atlas öffnet sich nicht gleich wieder der Dialog, sondern eine Meldung („Der interne Compilerfehler besteht weiter“); der Befehl „Hilfe bei internem Compilerfehler …“ (Menü Atlas, nur sichtbar, solange ein interner Fehler vorliegt) öffnet ihn jederzeit. Es zählen nur Builds des Benutzers und die eigenen Neubauten von Atlas; Hintergrundprüfungen (#548), „Bereinigen“, „Linken“ und Aufträge anderer (Bauen beim Öffnen, Claude Code) zählen nicht.
+- Fehlerbericht: „Fehlerbericht vorbereiten …“ legt unter `%LOCALAPPDATA%\Atlas\reports\InternalError-<Unit>-<Zeitpunkt>` eine Datei `report.txt` (Meldung, Code, Unit, Delphi-Version, Projekt, Konfiguration, Plattform; ohne Quelltext und ohne Ordnerpfade, auf Englisch) und eine Kopie der Projektdatei (`.dproj`) an, die man dem Hersteller geben kann, und öffnet den Ordner.
+- Einstellung `build.internalErrorHelp` (Optionen › Compiler, Vorgabe an): Aus = keine Erkennung, kein Dialog und kein Befehl.
 
 ### Bauen-Werkzeug für Claude Code
 
@@ -441,6 +472,42 @@ Aufruf: Befehlspalette und Kontextmenü einer Testunit (*Atlas › Tests › Tes
 
 Einstellungen (Projekt, `atlas.json`): `tests.traces.folders`, `tests.traces.registry`, `tests.traces.allow`
 
+### Eigenschaftstests mit Zufallseingaben (#2629)
+
+Feste Beispiele finden nur, woran man gedacht hat. Ein Eigenschaftstest beschreibt, was für **alle** Eingaben gelten soll („zweimal formatieren ergibt dasselbe wie einmal“), erzeugt viele Zufallseingaben und verkleinert eine Verletzung auf den kleinsten Fall, der noch fehlschlägt.
+
+Die Hilfs-Unit `Atlas.Testing.Properties` liegt unter `Setup\Vorlagen` (MIT-Lizenz, nur RTL und DUnitX, Delphi 12 und neuer, keine Abhängigkeit von Atlas); sie wird ins Testprojekt kopiert oder ihr Ordner in den Suchpfad aufgenommen:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotent;
+begin
+  TProperty.Check<string>(Gen.UnitText, 200,
+    function(const ASource: string): Boolean
+    begin
+      Result := Format(Format(ASource)) = Format(ASource);
+    end);
+end;
+```
+
+- **Erzeuger** (`Gen`): `Int`, `Bool`, `OneOf` (Auswahl aus einer Liste), `Text` (druckbares ASCII), `Unicode` (auch Zeichen außerhalb der BMP), `Controls` (mit Steuerzeichen), `ArrayOf<T>`, `Custom<T>` für eigene Typen und für Pascal-Quelltext `PascalIdent`, `Expression` und `UnitText` (aus einer kleinen Grammatik, mit Kommentaren, Direktiven und langen Zeilen an ungewöhnlichen Stellen). Jeder Erzeuger kennt seinen Verkleinerer.
+- **Lauf:** `TProperty.Check<T>(Erzeuger, Läufe, Eigenschaft[, Startwert])`. Die Eigenschaft gilt, wenn sie `True` liefert und keine Ausnahme auslöst. Die Eingaben wachsen mit der Nummer des Laufs (kleine zuerst). Bei einem Fehlschlag verkleinert `Check` den Fall (höchstens `MaxShrinkTries` Versuche und `ShrinkLimitMs` Millisekunden) und ruft `Assert.Fail` mit dem kleinsten Fall und dem Startwert auf. Derselbe Startwert erzeugt mit denselben Läufen und demselben Erzeuger dieselben Fälle.
+- **Startwert:** der Parameter, sonst `TProperty.Seed`, sonst die Umgebungsvariable `ATLAS_PROPERTY_SEED`, sonst zufällig. In der CI immer einen festen Startwert und eine feste Zahl von Läufen angeben, sonst wird die CI selbst wackelig; freie Läufe nur lokal. `TimeLimitMs` begrenzt die Läufe je Eigenschaft.
+- **Meldung:** Sie endet mit der Zeile `##atlas-property seed=… runs=… shrinks=… pinned=… type=… case=…` (Startwert, Läufe, Schritte beim Verkleinern, ob der Fall schon festgehalten war, Typ des Erzeugers und der kleinste Fall als Pascal-Ausdruck). Mit `TProperty.English := True` ist der übrige Text englisch.
+
+**Fall übernehmen:** Wählt man im Fenster „Atlas-Tests“ einen fehlgeschlagenen Test, dessen Meldung einen **neuen** verkleinerten Fall nennt, steht auf dem Reiter „Einzelheiten“ der Knopf *Als [TestCase] übernehmen*. Atlas legt neben der Testmethode der Eigenschaft eine Methode `<Name>Pinned` an, die den Fall mit `TProperty.Pin<T>(<Fall>)` festhält und die Eigenschaft danach noch einmal nur mit ihm aufruft:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotentPinned;
+begin
+  TProperty.Pin<string>('unit A; var B: (*{*) Integer; end.');
+  FormatIsIdempotent;
+end;
+```
+
+Die Änderung ist ein Rückgängig-Schritt in der Testunit. Ein Fall, den `TProperty.Pin` schon festhält, bietet den Knopf nicht noch einmal an; ein Fall über 900 Zeichen oder mit Zeilenumbruch lehnt Atlas ab, und die Meldung sagt, warum. Der Weg läuft über den Server-Befehl `atlas.server.propertyCase` (nur lesend, nebenläufig, wie die TestCase-Tabelle).
+
+**In Atlas selbst:** `Editing.Properties.Tests` prüft mit festem Startwert und 150 Läufen den Formatierer (zweimal formatieren ergibt dasselbe wie einmal, die Tokenfolge bleibt), den Tokenizer (die Tokens setzen den Text lückenlos zusammen) und den Parser (kein Absturz bei beliebigem Text, Fehlerpositionen liegen im Text, erzeugte Units liest er zu mindestens 90 % ohne Syntaxfehler). Die Prüfregel `dunitx-test-without-assert` zählt `TProperty.Check` als Prüfung.
+
 ### Wackelnde Tests (#1773)
 Ein Test wackelt, wenn er ohne Änderung an seinem Rumpf mal grün und mal rot ist (Zeit, Threads, Reihenfolge, Dateien).
 - Atlas merkt sich nach jedem Lauf aus der IDE je Test die letzten Ergebnisse (`tests.flaky.runs`, Vorgabe 10) mit der Prüfsumme des Methodenrumpfs wie bei „veraltet“ (#1770). Ein Test mit `[TestCase]` gilt in einem Lauf als rot, wenn einer seiner Fälle rot war; nur übersprungen zählt nicht.
@@ -478,6 +545,25 @@ DUnitX kennt keine Zeitgrenze je Test, und die Test-EXE schreibt ihren Bericht e
 - Der Hänger gilt, bis der Test wieder ein Ergebnis hat (grün oder rot in einem späteren Lauf).
 - Gilt für jeden Lauf aus Atlas: Tests ausführen, Fehlgeschlagene erneut, Serien, Testlisten, Tests beim Speichern, Testlinse. Nicht für Läufe im Debugger (dort hält der Benutzer an) und nicht für den Mutationslauf (eigene Grenze `tests.mutation.timeoutSec`).
 Einstellungen: `tests.testTimeoutSec`
+
+### Zuletzt rote Tests zuerst (#2401)
+Bei einer Testsuite, die Minuten läuft, will man nach einer Reparatur nur wissen: Sind die Tests, die eben rot waren, jetzt grün? Mit `tests.failedFirst` (Vorgabe aus) führt „Alle Tests ausführen“ zuerst nur die Tests aus, die beim letzten Lauf rot waren, und danach den Rest.
+- Das Ergebnis des kurzen ersten Laufs steht sofort im Fenster *Atlas-Tests* und in der Meldungsansicht („Tests: Zuletzt rote Tests: 3 jetzt grün, 1 weiter rot.“), danach läuft der Rest ohne neuen Bau („Der Rest läuft …“). Beide Läufe ergeben einen gemeinsamen Stand: Marken, Statusleiste, Zusammenfassung und Probleme zeigen das Ganze, der Verlauf für wackelnde Tests zählt jeden Test einmal.
+- Der Umweg lohnt erst, wenn der letzte Lauf aller Tests mindestens 20 Sekunden gedauert hat (gemessen in dieser IDE-Sitzung); darunter läuft alles in einem Lauf, ebenso wenn kein Test rot war oder ein roter Test nicht mehr existiert (umbenannt, gelöscht).
+- *Testserie oder Rest abbrechen* (Kontextmenü des Baums und Befehlspalette) beendet den zweiten Lauf; die Ergebnisse des ersten Teils bleiben, die Meldungsansicht sagt „Rest abgebrochen“.
+- Im Kontextmenü des Baums schaltet der Eintrag *Zuletzt rote zuerst* (mit Häkchen) dieselbe Einstellung um. Läufe einzelner Tests, Serien, Testlisten und „Tests beim Speichern“ bleiben ein Lauf.
+Einstellungen: `tests.failedFirst`
+
+### Vergleich zum letzten Lauf (#2404)
+Nach einem Lauf zählt zuerst, was sich geändert hat: Welche Tests sind neu rot, welche wieder grün? Mit `tests.runChanges` (Vorgabe an) teilt Atlas jeden Test nach einem Lauf gegen den Lauf davor ein, in dem der Test lief (auch ein Teillauf, etwa „Fehlgeschlagene erneut“ oder „Zuletzt rote zuerst“).
+- *Neu rot*: war grün, ist jetzt rot. *Wieder grün*: war rot, ist jetzt grün. *Weiter rot* und *unverändert grün* ändern nichts am Ergebnis.
+- Ändert sich der Rumpf des Tests (Prüfsumme wie bei „veraltet“, #1770), heißt er *geändert*, statt „neu rot“ zu behaupten, ein Test ohne früheren Lauf *neu*, ein wackelnder Test (#1773) *wackelt* – er meldet nicht ständig „neu rot“.
+- Im Fenster *Atlas-Tests* steht unter den Filtern eine Kopfzeile mit Zahlen: „2 neu rot“, „5 wieder grün“, „1 weiter rot“, „40 unverändert grün“, „3 geändert“. Jede Zahl ist ein Filter wie *gescheitert*; die Filter lassen sich über „Leiste anpassen“ ausblenden. Ohne Vergleich (erster Lauf, `tests.runChanges` aus, nach einem Neustart der IDE bis zum nächsten Lauf) gibt es die Kopfzeile nicht.
+- Hinter dem Test im Baum steht „· neu rot“, „· wieder grün“, „· geändert“ bzw. „· neu“; die Einzelheiten nennen die Einteilung mit dem Zeitpunkt: „Seit dem Lauf davor: neu rot, war grün um 11:02“ (am anderen Tag mit Datum). Die Testmarke im Editor hängt dasselbe an ihre Beschriftung („… · neu rot, war grün um 11:02“).
+- In der Statusleiste steht hinter dem Teststand „· 2 neu rot“, wenn Tests neu rot sind; der Tooltip nennt die Zahl.
+- Die Einteilung gilt je Testprojekt für die laufende IDE-Sitzung; Läufe, die nur einen Teil der Tests enthalten, ergänzen sie je Test. Grundlage ist der Verlauf der Läufe je Test (`tests.flaky.runs`, #1773), den Atlas auch mit `tests.flaky` aus führt, solange `tests.runChanges` an ist.
+- `tests.runChanges` aus: keine Kopfzeile, keine Marken, kein Zusatz in Einzelheiten, Testmarke und Statusleiste.
+Einstellung: `tests.runChanges`
 
 ### Lecks je Test (#1774)
 
@@ -547,6 +633,20 @@ Aufruf: *Atlas*-Menü, Befehlspalette.
 - Dieselbe Auswahl gibt es auf der Kommandozeile (`--affected-tests`) und für Claude Code (`get_affected_tests`).
 
 Einstellungen: `tests.affected`, `tests.affectedDepth`, `tests.affectedBeforeCommit`
+
+<a id="window-atlasselftest"></a>
+### Fenster „Atlas-Selbsttest“ (#3638)
+
+Aufruf: *Atlas › Selbsttest* oder Befehlspalette. Das Fenster lässt sich andocken und kommt mit dem Desktop wieder. Es spielt Szenarien ab, die beschreiben, was ein Mensch in der IDE tun und sehen würde: Datei öffnen, Cursor setzen, Taste drücken, Befehl ausführen, prüfen, was Atlas zeigt. Gedacht für Atlas-Entwicklung und für Teams, die ihr Plugin gegen die echte IDE prüfen. Das Modul gehört zum Testprofil und ist im Standardumfang nicht enthalten.
+
+- Die Szenarien liegen als `*.json` unter `Tests\Ide\Scenarios` neben der Projektgruppe (bis drei Ebenen darüber; der Ordner lässt sich mit der Umgebungsvariable `ATLAS_SELFTEST_FOLDER` vorgeben). Die Auswahlliste *Szenariensatz* wählt einen Satz; der Baum zeigt Bereich › Szenario mit der Dauer in Millisekunden.
+- Je Zeile ein Punkt mit dem Stand: grün bestanden, rot fehlgeschlagen, gelb ungültig, grau nicht gelaufen, Hand für Szenarien, die von Hand zu prüfen sind. Unten steht zum gewählten Szenario der Schritt, der gescheitert ist, mit Prüfpunkt, erwartetem und erhaltenem Wert und, wenn eine Ausnahme im Protokoll stand, dem Auszug aus `atlas.log`.
+- *Alle ausführen*, *Fehlgeschlagene ausführen* und *Ausgewählte ausführen* (Strg+R) starten den Ablauf, *Anhalten* bricht ihn nach dem laufenden Schritt ab. *Nur fehlgeschlagene* und das Suchfeld filtern sofort. Ist Atlas noch nicht bereit (Server startet, Index wird aufgebaut), wartet der Lauf und die Statuszeile nennt den Grund.
+- Ein Szenario scheitert, wenn ein Schritt scheitert, ein Prüfpunkt einen anderen Wert liefert oder nicht rechtzeitig bereit ist, das Zeitbudget überschritten wird oder im `atlas.log` während des Szenarios eine Ausnahme steht. Eine Ausnahme in einem Szenario bricht nur dieses ab.
+- *Bericht speichern …* schreibt das Ergebnis als JSON; ohne Handarbeit entsteht dieselbe Datei unter `%LOCALAPPDATA%\Atlas\selftest\<Zeitstempel>.json`.
+- Tastendrücke gehen als echte Tastatureingabe an das Editorfenster der IDE; dazu muss die IDE im Vordergrund sein, sonst scheitert der Schritt mit einer Meldung.
+
+Mehr zu Szenarien, Prüfpunkten und dem Bericht: [docs/Selbsttest.md](../../Selbsttest.md).
 
 ## Debuggen
 
@@ -1294,3 +1394,9 @@ Schalter: `debug.threadsInSource`, `debug.threadFreeze`.
 - Das Anhalten an jeder Aufrufstelle bremst das Programm; die Statusleiste von Atlas zeigt „Herkunft: 12 Aufrufstellen“ in Gelb, solange die Haltepunkte stehen.
 
 Schalter: `debug.asyncOrigin`, `debug.asyncOrigin.maxPerSite`.
+
+## Langen Build melden (#535)
+
+Dauert ein Build des Benutzers länger als `build.notifyAfterSeconds` Sekunden (Vorgabe 20, 0 schaltet ab) und steht die IDE beim Ende nicht im Vordergrund, blinkt ihr Taskleistenknopf bis zur Rückkehr, und Windows zeigt eine Benachrichtigung mit Ergebnis, Dauer und Zahl der Fehler, Warnungen und Hinweise. Ein Klick holt die IDE nach vorn und springt zur ersten Fehlermeldung. Atlas-Prüfungen im Hintergrund melden nie. Der Eintrag „Build fertig“ in der Benachrichtigungszentrale (`notifications.enabled`) bleibt unverändert; die Meldung außerhalb der IDE setzt die Zentrale voraus.
+
+Schalter: `build.notifyAfterSeconds`.

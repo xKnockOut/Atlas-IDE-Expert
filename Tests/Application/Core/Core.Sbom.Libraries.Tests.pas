@@ -1,8 +1,9 @@
 ﻿unit Core.Sbom.Libraries.Tests;
 
-// Tests von Core.Sbom.Libraries (#3614): Der Dienst für sbom-component-incomplete nennt die Bibliotheken des
+// Tests von Core.Sbom.Libraries (#3614, #3615): Der Dienst für sbom-component-incomplete nennt die Bibliotheken des
 // Projekts, denen Version oder Lizenz fehlt (erkannt oder in sbom.components eingetragen), mit Ordner, Zahl der
-// Units und der Datei, aus der die Lizenz erkannt wurde.
+// Units und der Datei, aus der die Lizenz erkannt wurde; für license-not-allowed und license-review nennt er alle
+// Bibliotheken mit der Stufe, die sbom.licenses ihrer Lizenz gibt.
 
 interface
 
@@ -20,7 +21,7 @@ type
     FProject: TSbomDiskProject;
     function Host: TCoreSbomHost;
     function IncompleteWith(const ASettings: TServerSettings): TArray<TCheckLibrary>;
-    function Setting(const AVersion, ALicense: string): TServerSettings;
+    function UsedWith(const ASettings: TServerSettings): TArray<TCheckLibrary>;
   public
     [Setup]
     procedure Setup;
@@ -40,12 +41,28 @@ type
     /// <summary>Ein Ziel ohne Projekt gibt eine leere Liste statt einer Ausnahme.</summary>
     [Test]
     procedure UnknownProjectGivesNothing;
+    /// <summary>Used nennt auch vollständige Bibliotheken, Incomplete nur die unvollständigen.</summary>
+    [Test]
+    procedure UsedListsCompleteLibrariesToo;
+    /// <summary>Eine Lizenz aus sbom.licenses.deny gibt die Stufe Denied, mit Kennung und Muster.</summary>
+    [Test]
+    procedure DeniedLicenseGivesTheDeniedLevel;
+    /// <summary>Eine Lizenz aus sbom.licenses.review gibt die Stufe Review; ohne Muster Allowed.</summary>
+    [Test]
+    procedure ReviewLicenseGivesTheReviewLevel;
+    /// <summary>Eine Bibliothek ohne Lizenz ist nicht verboten; das meldet sbom-component-incomplete.</summary>
+    [Test]
+    procedure LibraryWithoutLicenseIsAllowed;
+    /// <summary>Der Stand ändert sich mit sbom.components und sbom.licenses.</summary>
+    [Test]
+    procedure FingerprintFollowsTheSettings;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Licenses.Contract,
   Atlas.Common.Sbom.Contract,
   Adapters.Sbom.Files,
   Core.Sbom.Libraries;
@@ -94,18 +111,6 @@ begin
   Result := False;
 end;
 
-function TCoreSbomLibrariesTests.Setting(const AVersion, ALicense: string): TServerSettings;
-var
-  mEntry: TSbomComponentSetting;
-begin
-  mEntry := Default(TSbomComponentSetting);
-  mEntry.Match := FProject.Path('Lib') + PathDelim + 'Spring' + PathDelim + '**';
-  mEntry.Version := AVersion;
-  mEntry.License := ALicense;
-  Result := TServerSettings.Default;
-  Result.SbomComponents := [mEntry];
-end;
-
 procedure TCoreSbomLibrariesTests.ReportsLibraryWithoutVersionAndLicense;
 var
   mLibrary: TCheckLibrary;
@@ -123,19 +128,97 @@ procedure TCoreSbomLibrariesTests.EnteredDetailsCompleteTheLibrary;
 var
   mLibrary: TCheckLibrary;
 begin
-  Assert.IsFalse(SpringOf(IncompleteWith(Setting('2.0.1', 'Apache-2.0')), mLibrary), 'Spring ist vollständig');
+  Assert.IsFalse(SpringOf(IncompleteWith(FProject.SpringSettings('2.0.1', 'Apache-2.0')), mLibrary), 'Spring ist vollständig');
 end;
 
 procedure TCoreSbomLibrariesTests.ReportsWhatIsStillMissing;
 var
   mLibrary: TCheckLibrary;
 begin
-  Assert.IsTrue(SpringOf(IncompleteWith(Setting('2.0.1', '')), mLibrary));
+  Assert.IsTrue(SpringOf(IncompleteWith(FProject.SpringSettings('2.0.1', '')), mLibrary));
   Assert.AreEqual('2.0.1', mLibrary.Version);
   Assert.AreEqual('', mLibrary.License);
-  Assert.IsTrue(SpringOf(IncompleteWith(Setting('', 'MIT')), mLibrary));
+  Assert.IsTrue(SpringOf(IncompleteWith(FProject.SpringSettings('', 'MIT')), mLibrary));
   Assert.AreEqual('', mLibrary.Version);
   Assert.AreEqual('MIT', mLibrary.License);
+end;
+
+function TCoreSbomLibrariesTests.UsedWith(const ASettings: TServerSettings): TArray<TCheckLibrary>;
+var
+  mLibraries: ICheckLibraries;
+begin
+  mLibraries := TCoreSbomLibraries.Create(ASettings, Host);
+  Result := mLibraries.Used(FProject.SourceFile);
+end;
+
+procedure TCoreSbomLibrariesTests.UsedListsCompleteLibrariesToo;
+var
+  mLibrary: TCheckLibrary;
+begin
+  Assert.IsTrue(SpringOf(UsedWith(FProject.SpringSettings('2.0.1', 'Apache-2.0')), mLibrary), 'Spring fehlt in Used');
+  Assert.AreEqual('Apache-2.0', mLibrary.License);
+  Assert.IsFalse(SpringOf(IncompleteWith(FProject.SpringSettings('2.0.1', 'Apache-2.0')), mLibrary), 'aber nicht in Incomplete');
+end;
+
+procedure TCoreSbomLibrariesTests.DeniedLicenseGivesTheDeniedLevel;
+var
+  mSettings: TServerSettings;
+  mLibrary: TCheckLibrary;
+begin
+  mSettings := FProject.SpringSettings('2.0.1', 'MIT OR GPL-3.0-only');
+  mSettings.SbomLicenseDeny := ['GPL-*'];
+  Assert.IsTrue(SpringOf(UsedWith(mSettings), mLibrary));
+  Assert.AreEqual(Ord(TLicenseLevel.Allowed), Ord(mLibrary.Verdict.Level), 'MIT darf man wählen');
+  mSettings := FProject.SpringSettings('2.0.1', 'GPL-3.0-only');
+  mSettings.SbomLicenseDeny := ['GPL-*'];
+  Assert.IsTrue(SpringOf(UsedWith(mSettings), mLibrary));
+  Assert.AreEqual(Ord(TLicenseLevel.Denied), Ord(mLibrary.Verdict.Level));
+  Assert.AreEqual('GPL-3.0-only', mLibrary.Verdict.Id);
+  Assert.AreEqual('GPL-*', mLibrary.Verdict.Pattern);
+end;
+
+procedure TCoreSbomLibrariesTests.ReviewLicenseGivesTheReviewLevel;
+var
+  mSettings: TServerSettings;
+  mLibrary: TCheckLibrary;
+begin
+  mSettings := FProject.SpringSettings('2.0.1', 'LGPL-2.1-only');
+  mSettings.SbomLicenseReview := ['LGPL-*'];
+  Assert.IsTrue(SpringOf(UsedWith(mSettings), mLibrary));
+  Assert.AreEqual(Ord(TLicenseLevel.Review), Ord(mLibrary.Verdict.Level));
+  Assert.AreEqual('LGPL-*', mLibrary.Verdict.Pattern);
+  Assert.IsTrue(SpringOf(UsedWith(FProject.SpringSettings('2.0.1', 'LGPL-2.1-only')), mLibrary));
+  Assert.AreEqual(Ord(TLicenseLevel.Allowed), Ord(mLibrary.Verdict.Level), 'ohne Muster nichts zu prüfen');
+end;
+
+procedure TCoreSbomLibrariesTests.LibraryWithoutLicenseIsAllowed;
+var
+  mSettings: TServerSettings;
+  mLibrary: TCheckLibrary;
+begin
+  mSettings := TServerSettings.Default;
+  mSettings.SbomLicenseDeny := ['*-*'];
+  Assert.IsTrue(SpringOf(UsedWith(mSettings), mLibrary));
+  Assert.AreEqual('', mLibrary.License);
+  Assert.AreEqual(Ord(TLicenseLevel.Allowed), Ord(mLibrary.Verdict.Level));
+end;
+
+procedure TCoreSbomLibrariesTests.FingerprintFollowsTheSettings;
+var
+  mBase, mOther: TServerSettings;
+  mPlain: string;
+begin
+  mBase := FProject.SpringSettings('2.0.1', 'MIT');
+  mPlain := (TCoreSbomLibraries.Create(mBase, Host) as ICheckLibraries).Fingerprint;
+  Assert.AreEqual(mPlain, (TCoreSbomLibraries.Create(mBase, Host) as ICheckLibraries).Fingerprint, 'gleich bleibt gleich');
+  mOther := FProject.SpringSettings('2.0.2', 'MIT');
+  Assert.AreNotEqual(mPlain, (TCoreSbomLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'Version');
+  mOther := mBase;
+  mOther.SbomLicenseDeny := ['GPL-*'];
+  Assert.AreNotEqual(mPlain, (TCoreSbomLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'deny');
+  mOther := mBase;
+  mOther.SbomLicenseReview := ['MPL-*'];
+  Assert.AreNotEqual(mPlain, (TCoreSbomLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'review');
 end;
 
 procedure TCoreSbomLibrariesTests.UnknownProjectGivesNothing;

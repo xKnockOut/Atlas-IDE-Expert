@@ -4,7 +4,8 @@
 // ausgeschalteter Messung, Leiste mit Belegung und Schwelle, Filter „Nur X
 // zeigen“, Abschalten und Zeile kopieren über das Kontextmenü, die Wahl folgt
 // der Funktion über einen neuen Stand, Zeichnen ohne Fehler, Knöpfe der Leiste
-// in einer zweiten Zeile, wenn das Fenster schmal ist.
+// in einer zweiten Zeile, wenn das Fenster schmal ist; „Auswerten“ unter den
+// Hängern (#3636): mit der Einstellung zu sehen, während der Auswertung gesperrt.
 
 interface
 
@@ -33,6 +34,12 @@ type
     procedure BarTwoRowsRule;
     [Test]
     procedure NarrowBarPutsButtonsBelow;
+    [Test]
+    procedure AnalyzeButtonSitsBelowTheHangs;
+    [Test]
+    procedure AnalyzeButtonFollowsTheSetting;
+    [Test]
+    procedure AnalyzeButtonIsLockedWhileRunning;
   end;
 
 implementation
@@ -333,6 +340,62 @@ begin
     Assert.AreEqual(mRowHeight, mBar.Height);
   finally
     mForm.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.AnalyzeButtonSitsBelowTheHangs;
+var
+  mForm: TForm;
+  mFrame: TAtlasDiagnosticsFrame;
+begin
+  mForm := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mForm);
+    mFrame.SetSnapshot(Snapshot, 0);
+    Assert.IsNotNull(mFrame.AnalyzeButton);
+    Assert.AreEqual(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalButton),
+      mFrame.AnalyzeButton.Caption);
+    Assert.IsTrue(mFrame.Hangs.Footer.Visible, 'Vorgabe: zu sehen');
+    Assert.AreEqual(Integer(alBottom), Integer(mFrame.Hangs.Footer.Align), 'unter der Liste');
+    Assert.IsTrue(mFrame.AnalyzeButton.Parent = mFrame.Hangs.Footer);
+    Assert.IsTrue(mFrame.Hangs.Footer.Parent = mFrame.Hangs);
+  finally
+    mForm.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.AnalyzeButtonFollowsTheSetting;
+var
+  mFrame: TAtlasDiagnosticsFrame;
+begin
+  mFrame := TAtlasDiagnosticsFrame.Create(nil);
+  try
+    mFrame.ShowAnalyze(False);
+    Assert.IsFalse(mFrame.Hangs.Footer.Visible, 'Einstellung aus: Knopf und Leiste weg');
+    mFrame.ShowAnalyze(True);
+    Assert.IsTrue(mFrame.Hangs.Footer.Visible);
+  finally
+    mFrame.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.AnalyzeButtonIsLockedWhileRunning;
+var
+  mFrame: TAtlasDiagnosticsFrame;
+begin
+  mFrame := TAtlasDiagnosticsFrame.Create(nil);
+  try
+    Assert.IsTrue(mFrame.AnalyzeButton.Enabled);
+    mFrame.SetAnalyzeBusy(True);
+    Assert.IsFalse(mFrame.AnalyzeButton.Enabled, 'läuft: keine zweite Auswertung');
+    Assert.AreEqual(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalRunning),
+      mFrame.AnalyzeButton.Caption);
+    mFrame.SetAnalyzeBusy(False);
+    Assert.IsTrue(mFrame.AnalyzeButton.Enabled);
+    Assert.AreEqual(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalButton),
+      mFrame.AnalyzeButton.Caption);
+  finally
+    mFrame.Free;
   end;
 end;
 

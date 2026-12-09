@@ -93,6 +93,8 @@ Back to the [README](../../../README.md)
 | `--fix-dry-run` | with `--fix`: write nothing, print the unified diff instead (stdout or `--output`) |
 | `--timings [<file>]` | time profile of the run (#1356): index time, the 10 slowest units and rules (sum of ms, calls) and memory per area, plus the heap at fixed points (#1480): when the index of the target project is ready, when the index of all projects of the group is ready, the peak over the whole run and at the end (JSON `memory.ready`, `memory.allProjects`, `memory.peak`, `memory.total`; `-1` = not measured; on Linux the resident memory of the process instead of the heap, because the Free Pascal heap counts per thread), as Markdown or, with the extension `.json`, as JSON; without a file on stderr. The findings on stdout or `--output` stay the same (named `--timings` because `--profile` selects the rule profile) |
 | `--suppression-stats` | instead of findings: how often each rule is suppressed via `lsp-ignore` (most frequent first, including unused ones), as text or JSON; exit code 0 |
+| `--suppression-patterns` | instead of findings (#2614): patterns in the suppressions (`lsp-ignore`, also with a reason after `--`) and in the baseline. Per rule, from `--min-pattern-size` cases (default 10), groups with common features from the syntax tree: the body of the handler and what the protected part does (reads a file, writes, parses text), the surrounding call with the argument position, number, reason, folder. Per group three example places and a suggestion: numbers into the option `allowed`, a path exception `exclude`, a new option of the rule or “report the pattern as a false alarm”. The findings behind the baseline only count when one is loaded (`--baseline` or `atlas-baseline.json`; the rules then run). Text or JSON; exit code 0 |
+| `--min-pattern-size <N>` | with `--suppression-patterns`: smallest group in the report (whole number from 1, default 10) |
 | `--metrics` | instead of findings: code metrics per method (length, nesting depth, cyclomatic and cognitive complexity, parameters, operands, local variables, exits; #66, #980) with the limits from `atlas.json` (`"max"` of the `metric-*` rules); `--format text` writes a Markdown report, `json` the metric data; exit code 0 |
 | `--todos` | instead of findings: open TODO entries (#68) from `// TODO`, `// FIXME` and the IDE to-do format `{ TODO 1 -oOwner -cCategory : Text }` with priority, owner and category; more markers via the option `"keywords"` of the rule `todo-comment`; `--format text` writes a Markdown overview, `json` the data; exit code 0 |
 | `--check-duplicates` | instead of findings: routines with an identical body in different units (compares the token sequence without comments, whitespace and case; name and parameters do not count; generated units and bodies under `minLines` lines, default 6, are left out) against the baseline `atlas-duplicates.json` beside `atlas.json` (or `--baseline`); options `minLines` and `exclude` of the rule `duplicate-routine-body`; `--update-baseline` rewrites it; `--format text` or `json`; exit code 1 for new copies and for baseline entries that no longer exist, otherwise 0 |
@@ -140,6 +142,16 @@ Back to the [README](../../../README.md)
   - each with a running number `:n` for equal values in one file
 - With a baseline `baselineState` is added: `new`, `unchanged` (as an external suppression) or `absent` (entry without a finding).
 - Text, JSON and the exit code contain only new findings.
+
+### Rule preview (#2602)
+
+- The rule editor of the plugin calls two server commands (`workspace/executeCommand`, one argument as a JSON object); they change no settings file.
+- `atlas.server.rulePreview` checks the project with a rule whose entry in `rules` is replaced:
+  - Arguments: `rule` (rule name), `file` (`.dproj` or folder of the project), `entry` (the rule's new entry as under `rules`, as a JSON value; if absent or `null` the rule applies as without an entry), `from` (index of the first file) and `budgetMs` (time slice, default 2500, at most 5000)
+  - Answer: `rule`, `total`, `from`, `next`, `done`, `checked`, `skipped`, `before` and `after` (each `findings` and `files`), `fixable`, `inTests`, `inBaseline` and up to three `samples` (`file`, `line`, `character`, `endLine`, `endCharacter`, `message`; lines and columns from 0)
+  - A request checks at least one file and then as many as fit into the slice; the caller asks again with `from = next` until `done` is true and can stop in between. The server is never held longer than one slice.
+  - `before` counts with the stored setting, `after` with the replaced one, both without subtracting the baseline; `inBaseline` is the part of `after` the baseline hides. `after.findings − inBaseline` is what `--check` reports for this rule.
+- `atlas.baselineRule` rewrites the baseline for this rule only (arguments `rule`, `file`, `entry` as above; answer like `atlas.updateBaseline` plus `rule`). Its former entries are replaced by the findings under the given entry, all others stay. The plugin calls it for "Enable and create baseline".
 
 ### SARIF messages
 

@@ -1,0 +1,2 @@
+### Neu
+- Muster in Unterdrückungen und Baseline erkennen (#2614): `--suppression-patterns` gruppiert je Regel die `lsp-ignore`-Stellen (auch mit Begründung nach `--`) und die Treffer hinter der Baseline nach gemeinsamen Merkmalen aus dem Syntaxbaum (Rumpf des Handlers, Zugriff, Aufruf mit Argumentstelle, Zahl, Begründung, Ordner) und schlägt je Gruppe vor, was hilft: Zahlen in die Option `allowed`, eine Pfadausnahme, eine neue Option der Regel oder „Muster als Fehlalarm melden“; `--min-pattern-size` setzt die kleinste Gruppe (Vorgabe 10), Text oder JSON, Exit-Code 0

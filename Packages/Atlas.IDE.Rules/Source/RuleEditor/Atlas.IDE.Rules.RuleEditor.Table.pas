@@ -90,6 +90,9 @@ type
     /// ("rules.&lt;id&gt;") und JSON-Text ('' = entfernen), für TAtlasJsonText.ApplyChanges und
     /// TAtlasSettingsModel.SetPath: Kommentare und Schreibweise unveränderter Regeln bleiben in der Datei.</summary>
     class function Changes(const AOldJson, ANewJson: string): TArray<TPair<string, string>>; static;
+    /// <summary>Eintrag der Regel AId in "rules" als JSON-Text (Schweregrad als Text oder Objekt mit Optionen); ''
+    /// ohne Eintrag. Das ist der Wert, den der Probelauf „Folgen prüfen“ (#2602) über die Regel legt.</summary>
+    class function EntryJson(const ARulesJson, AId: string): string; static;
   end;
 
 implementation
@@ -1099,6 +1102,24 @@ begin
   finally
     mUpdated.Free;
     mOld.Free;
+  end;
+end;
+
+class function TAtlasRuleTable.EntryJson(const ARulesJson, AId: string): string;
+var
+  mRules: TJSONObject;
+  mEntry: TJSONValue;
+begin
+  Result := '';
+  mRules := TJsonRead.ParseObjectOrEmpty(ARulesJson);
+  try
+    mEntry := mRules.GetValue(AId);
+    if mEntry <> nil then
+    begin
+      Result := mEntry.ToJSON;
+    end;
+  finally
+    mRules.Free;
   end;
 end;
 

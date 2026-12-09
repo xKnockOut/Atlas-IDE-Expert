@@ -240,6 +240,8 @@ type
     /// <summary>Fenster „Atlas-Tests“ nach einem Lauf mit Fehlschlägen oder Abbruch zeigen (#2467,
     /// tests.window.openOnFailure).</summary>
     TestsWindowOnFailure: Boolean;
+    /// <summary>Zuletzt rote Tests zuerst ausführen, den Rest danach (#2401, tests.failedFirst).</summary>
+    TestsFailedFirst: Boolean;
     /// <summary>Testlisten im Fenster „Atlas-Tests“ (#2167, tests.lists).</summary>
     TestsLists: Boolean;
     /// <summary>Taste für die zuletzt benutzte Testliste (#2167, tests.lists.runKey; TShortCut, 0 = keine).</summary>
@@ -284,6 +286,9 @@ type
     /// <summary>Läufe je Benchmark-Messung nach dem Aufwärmlauf (#2622, tests.benchmark.runs),
     /// cMinTestsBenchmarkRuns bis cMaxTestsBenchmarkRuns.</summary>
     TestsBenchmarkRuns: Integer;
+    /// <summary>Vergleich zum letzten Lauf zeigen: neu rot, wieder grün, weiter rot (#2404, tests.runChanges).
+    /// </summary>
+    TestsRunChanges: Boolean;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>
@@ -351,6 +356,12 @@ type
     /// <summary>Internes Merkmal: Das einmalige Angebot, die Error Insight abzuschalten, wurde schon gezeigt (#567,
     /// build.errorInsightOffered).</summary>
     BuildErrorInsightOffered: Boolean;
+    /// <summary>Marken an den Editor-Reitern für Fehler und Warnungen (#563, build.tabMarkers): all = Compiler und
+    /// Atlas, compiler = nur Compilermeldungen, off = keine.</summary>
+    BuildTabMarkers: string;
+    /// <summary>Bei einem internen Compilerfehler (F2084, „Out of memory“ des Compilers) einen Dialog mit den
+    /// Schritten zeigen, die meist helfen (#566, build.internalErrorHelp).</summary>
+    BuildInternalErrorHelp: Boolean;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
@@ -391,6 +402,9 @@ type
     /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
     /// Compile ungeprüft.</summary>
     BuildGateTimeoutMs: Integer;
+    /// <summary>Ein Build des Benutzers, der länger dauert (Sekunden), meldet sein Ende außerhalb der IDE, wenn sie
+    /// nicht im Vordergrund ist (build.notifyAfterSeconds, #535); 0 = aus.</summary>
+    BuildNotifyAfterSeconds: Integer;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -403,6 +417,13 @@ type
     /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
     /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
     BuildSdkCheck: Boolean;
+    /// <summary>Befehl „Auslieferung prüfen“ (buildPipeline.delivery, #2661): fasst Release-Optionen, Version,
+    /// Manifest, Symbol, Ressourcen und Bereitstellung des aktiven Projekts mit einer Ampel je Punkt zusammen.
+    /// </summary>
+    BuildDelivery: Boolean;
+    /// <summary>Punkte der Auslieferungsseite (buildPipeline.delivery.checks): Namen release, version, manifest, icon,
+    /// resources, deployment durch Komma, "-Name" schaltet einen Punkt ab; leer = alle.</summary>
+    BuildDeliveryChecks: string;
     /// <summary>Geladene Bibliotheken und Pflichtdateien prüfen (buildPipeline.deploymentCheck, #2659): off, warn
     /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
     /// es; nur mit block bricht sie den Lauf ab.</summary>
@@ -482,11 +503,13 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.GateBranches,
+  Atlas.Plugin.Build.LongBuild,
   Atlas.Plugin.Build.OpenBuildSettings,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.Verdict;
 
-/// <summary>Bekannter Wert aus ANames klein (tasks.beforeBuild, build.stopRunningProgram), sonst der erste.</summary>
+/// <summary>Bekannter Wert aus ANames klein (tasks.beforeBuild, build.stopRunningProgram, build.tabMarkers), sonst
+/// der erste.</summary>
 function NormalizedName(const AText: string; const ANames: array of string): string;
 var
   mName: string;
@@ -551,6 +574,7 @@ begin
   Result.BuildGate := 'off';
   Result.DefaultTasks;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
+  Result.BuildNotifyAfterSeconds := TAtlasLongBuild.cDefaultSeconds;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.DefaultDelivery;
@@ -572,6 +596,7 @@ begin
   BuildOnOpenConfig := Trim(BuildOnOpenConfig);
   BuildOnOpenPlatform := Trim(BuildOnOpenPlatform);
   BuildStopRunningProgram := NormalizedName(BuildStopRunningProgram, cStopRunningProgramNames);
+  BuildTabMarkers := NormalizedName(BuildTabMarkers, cBuildTabMarkerNames);
   // Nach dem Speichern genau eins von beiden: Die Syntaxprüfung der IDE gewinnt.
   if CheckOnSave then
   begin
@@ -582,9 +607,11 @@ begin
   BuildGateTimeoutMs := EnsureRange(BuildGateTimeoutMs, TAtlasBuildPipelineSettings.cGateMinTimeoutMs,
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
+  BuildNotifyAfterSeconds := EnsureRange(BuildNotifyAfterSeconds, 0, TAtlasLongBuild.cMaxSeconds);
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
     BuildDeploymentCheck)];
   BuildSourceInfoFile := Trim(BuildSourceInfoFile);
+  BuildDeliveryChecks := Trim(BuildDeliveryChecks);
   BuildSourceInfoVersionKey := Trim(BuildSourceInfoVersionKey);
   BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
     TAtlasBuildPipelineSettings.cCompareMaxPercent);
@@ -666,6 +693,7 @@ begin
   AIo.Text('BuildGate', BuildGate);
   ExchangeTasks(AIo);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
+  AIo.Number('BuildNotifyAfterSeconds', BuildNotifyAfterSeconds);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   ExchangeDelivery(AIo);
@@ -720,6 +748,8 @@ end;
 procedure TAtlasPluginBuildSettings.DefaultDelivery;
 begin
   BuildSdkCheck := True;
+  BuildDelivery := True;
+  BuildDeliveryChecks := '';
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildGate.Warn];
   BuildSourceInfo := False;
   BuildSourceInfoFile := '';
@@ -730,6 +760,8 @@ end;
 procedure TAtlasPluginBuildSettings.ExchangeDelivery(const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('BuildSdkCheck', BuildSdkCheck);
+  AIo.Flag('BuildDelivery', BuildDelivery);
+  AIo.Text('BuildDeliveryChecks', BuildDeliveryChecks);
   AIo.Text('BuildDeploymentCheck', BuildDeploymentCheck);
   AIo.Flag('BuildSourceInfo', BuildSourceInfo);
   AIo.Text('BuildSourceInfoFile', BuildSourceInfoFile);
@@ -760,6 +792,8 @@ begin
   BuildDimFollowUpErrors := True;
   BuildErrorInsightCheck := True;
   BuildErrorInsightOffered := False;
+  BuildTabMarkers := cBuildTabMarkerNames[0];
+  BuildInternalErrorHelp := True;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeCompilerMessages(const AIo: TAtlasSettingsExchange);
@@ -769,6 +803,8 @@ begin
   AIo.Flag('BuildDimFollowUpErrors', BuildDimFollowUpErrors);
   AIo.Flag('BuildErrorInsightCheck', BuildErrorInsightCheck);
   AIo.Flag('BuildErrorInsightOffered', BuildErrorInsightOffered);
+  AIo.Text('BuildTabMarkers', BuildTabMarkers);
+  AIo.Flag('BuildInternalErrorHelp', BuildInternalErrorHelp);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
@@ -795,6 +831,7 @@ begin
   TestsShowDuration := True;
   TestsWindow := True;
   TestsWindowOnFailure := True;
+  TestsFailedFirst := False;
   TestsLists := True;
   TestsListsRunKey := cDefaultTestsListsRunKey;
   TestsLog := True;
@@ -810,6 +847,7 @@ begin
   TestsFlaky := True;
   TestsFlakyRuns := cDefaultTestsFlakyRuns;
   TestsBenchmarkRuns := cDefaultTestsBenchmarkRuns;
+  TestsRunChanges := True;
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationSuggest := True;
@@ -843,6 +881,7 @@ begin
   AIo.Flag('TestsShowDuration', TestsShowDuration);
   AIo.Flag('TestsWindow', TestsWindow);
   AIo.Flag('TestsWindowOnFailure', TestsWindowOnFailure);
+  AIo.Flag('TestsFailedFirst', TestsFailedFirst);
   AIo.Flag('TestsLists', TestsLists);
   AIo.Number('TestsListsRunKey', TestsListsRunKey);
   AIo.Flag('TestsLog', TestsLog);
@@ -858,6 +897,7 @@ begin
   AIo.Flag('TestsFlaky', TestsFlaky);
   AIo.Number('TestsFlakyRuns', TestsFlakyRuns);
   AIo.Number('TestsBenchmarkRuns', TestsBenchmarkRuns);
+  AIo.Flag('TestsRunChanges', TestsRunChanges);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Flag('TestsMutationSuggest', TestsMutationSuggest);

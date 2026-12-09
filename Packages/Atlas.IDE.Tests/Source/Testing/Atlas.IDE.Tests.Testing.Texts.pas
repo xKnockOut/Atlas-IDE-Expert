@@ -83,7 +83,16 @@ type
     TracesStartedSteps, TracesStartedRun, TracesTaking, TracesNoRoots, TracesFinished, TracesNone, TracesConfirm,
     TracesConfirmMore, TracesRemoved, TracesNoFixture, TracesRowRun, TracesRowAddedFile, TracesRowAddedKey,
     TracesRowChanged, TracesRowRemoved, TracesTitleSteps, TracesTitleRun, TracesNoTraces, TracesNoteTruncated,
-    TracesNoteNotRemoved);
+    TracesNoteNotRemoved,
+    // Zuletzt rote Tests zuerst (#2401).
+    FailedFirstStarted, FailedFirstFirstDone, FailedFirstRestRunning, FailedFirstRestCancelled,
+    FailedFirstRestSkipped,
+    // Vergleich zum letzten Lauf (#2404): Marken im Baum (%s Zeilentext), Beschreibung je Einteilung (%s = Zeitpunkt
+    // des Laufs davor) für Einzelheiten und Testmarke, Statuszeile.
+    ChangeMarkNewRed, ChangeMarkFixed, ChangeMarkChanged, ChangeMarkAdded, ChangeNewRed, ChangeFixed, ChangeStillRed,
+    ChangeStillGreen, ChangeChanged, ChangeAdded, ChangeDetail, StatusFieldNewRed, StatusFieldNewRedHint,
+    // Eigenschaftstests: verkleinerten Fall übernehmen (#2629).
+    PropertyNoServer, PropertyRefused, PropertyWritten, PropertyEditAction);
 
   TAtlasTestsStrings = class
   public
@@ -426,7 +435,31 @@ const
      'ein Lauf',
      'Keine Spuren.',
      'Der Stand wurde bei %d Einträgen abgeschnitten (Zahl oder Zeit überschritten): Spuren können fehlen.',
-     '%d Einträge ließen sich nicht entfernen.'),
+     '%d Einträge ließen sich nicht entfernen.',
+     'Tests: %s: zuerst %d zuletzt rote Tests, danach der Rest …',
+     'Tests: Zuletzt rote Tests: %d jetzt grün, %d weiter rot.',
+     'Tests: Der Rest läuft … (Abbrechen: „Testserie oder Rest abbrechen“ im Kontextmenü des Fensters ' +
+       '„Atlas-Tests“ oder in der Befehlspalette.)',
+     'Tests: %s: Rest abgebrochen; es gilt der Stand der zuletzt roten Tests.',
+     'Tests: %s: Der Rest läuft nicht, weil der erste Lauf nicht mit einem Bericht endete.',
+     '%s · neu rot',
+     '%s · wieder grün',
+     '%s · geändert',
+     '%s · neu',
+     'neu rot, war grün um %s',
+     'wieder grün, war rot um %s',
+     'weiter rot, auch um %s rot',
+     'unverändert grün, auch um %s grün',
+     'geändert, der Rumpf war beim Lauf um %s ein anderer',
+     'neu, noch kein Lauf davor',
+     'Seit dem Lauf davor: %s',
+     '%d neu rot',
+     'Neu rot seit dem Lauf davor: %d',
+     // Eigenschaftstests: verkleinerten Fall übernehmen (#2629).
+     'Tests: Einen Fall übernehmen braucht den Atlas-Server.',
+     'Tests: Fall nicht übernommen: %s',
+     'Tests: Fall als Test %s in %s übernommen.',
+     'Eigenschaftsfall übernehmen'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -752,7 +785,31 @@ const
      'one run',
      'No traces.',
      'The state was cut off at %d entries (count or time exceeded): traces may be missing.',
-     '%d entries could not be removed.'));
+     '%d entries could not be removed.',
+     'Tests: %s: running %d tests that failed last time first, then the rest …',
+     'Tests: Tests that failed last time: %d now green, %d still red.',
+     'Tests: The rest is running … (To cancel: “Cancel test series or rest” in the context menu of the ' +
+       '“Atlas Tests” window or in the command palette.)',
+     'Tests: %s: rest cancelled; the state of the tests that failed last time stands.',
+     'Tests: %s: The rest does not run because the first run did not end with a report.',
+     '%s · newly red',
+     '%s · green again',
+     '%s · changed',
+     '%s · new',
+     'newly red, was green at %s',
+     'green again, was red at %s',
+     'still red, also red at %s',
+     'unchanged green, also green at %s',
+     'changed, the body was different in the run at %s',
+     'new, no run before',
+     'Since the previous run: %s',
+     '%d newly red',
+     'Newly red since the previous run: %d',
+     // Property tests: keep the shrunk case (#2629).
+     'Tests: Keeping a case needs the Atlas server.',
+     'Tests: Case not kept: %s',
+     'Tests: Kept the case as test %s in %s.',
+     'Keep property case'));
 
 { TAtlasTestsStrings }
 

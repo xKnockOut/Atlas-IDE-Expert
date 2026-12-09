@@ -10,6 +10,8 @@
 // - Tooltip: Projekt, letzter Lauf (Uhrzeit, Dauer), Zahl der übersprungenen
 //   und veralteten Tests, was ein Klick tut (fehlgeschlagene erneut bzw. alle
 //   ausführen) und der Hinweis auf das Rechtsklick-Menü.
+// - Neu rot (#2404): Sind Tests seit dem Lauf davor neu rot, steht „· 1 neu rot“ hinter dem Text und eine Zeile im
+//   Tooltip.
 
 interface
 
@@ -32,6 +34,8 @@ type
     DurationMs: Int64;
     /// <summary>Tests, deren Ergebnis veraltet ist (#1770); -1 = unbekannt.</summary>
     Stale: Integer;
+    /// <summary>Tests, die seit dem Lauf davor neu rot sind (#2404); 0 = keine oder unbekannt.</summary>
+    NewRed: Integer;
   end;
 
   /// <summary>Texte des Felds (Platzhalter wie Format).</summary>
@@ -52,6 +56,10 @@ type
     ClickFailed: string;
     ClickAll: string;
     Context: string;
+    /// <summary>%d neu rot, hinter dem Feldtext (#2404).</summary>
+    NewRed: string;
+    /// <summary>%d neu rot, Zeile im Tooltip.</summary>
+    NewRedHint: string;
     DecimalSeparator: Char;
   end;
 
@@ -171,6 +179,10 @@ begin
   else
   begin
     Result.Text := Format(ATexts.Field, [Result.Passed, Result.Passed + Result.Failed]);
+    if (AInput.NewRed > 0) and (ATexts.NewRed <> '') then
+    begin
+      Result.Text := Result.Text + ' · ' + Format(ATexts.NewRed, [AInput.NewRed]);
+    end;
   end;
   mLines := TArray<string>.Create(Format(ATexts.Project, [AInput.Project]), RunLine(AInput, ATexts));
   if Length(AInput.Cases) > 0 then
@@ -180,6 +192,10 @@ begin
   if AInput.Stale > 0 then
   begin
     mLines := mLines + [Format(ATexts.Stale, [AInput.Stale])];
+  end;
+  if (AInput.NewRed > 0) and (ATexts.NewRedHint <> '') then
+  begin
+    mLines := mLines + [Format(ATexts.NewRedHint, [AInput.NewRed])];
   end;
   if Result.RerunFailed then
   begin

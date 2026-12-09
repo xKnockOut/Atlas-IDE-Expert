@@ -18,10 +18,10 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Performance](#gruppe-performance) | 7 |
 | [Sicherheit](#gruppe-security) | 12 |
 | [Komponenten](#gruppe-components) | 9 |
-| [Formulare und Daten](#gruppe-forms) | 15 |
+| [Formulare und Daten](#gruppe-forms) | 16 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 33 |
+| [Packages und Tests](#gruppe-packages) | 35 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -389,6 +389,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`form-autocreate-and-manual`](#form-autocreate-and-manual) | Formular automatisch und zusätzlich von Hand erzeugt | Bug | Warnung |
 | [`inherited-form-handler-without-inherited`](#inherited-form-handler-without-inherited) | Ereignis-Handler im geerbten Formular ohne inherited | Bug | Warnung |
 | [`self-free-in-event-handler`](#self-free-in-event-handler) | Formular gibt sich im eigenen Ereignis frei | Bug | Fehler |
+| [`sender-cast-mismatch`](#sender-cast-mismatch) | Umwandlung von Sender passt nicht zu allen gebundenen Komponenten | Bug | Warnung |
 | [`dfm-reference-unit-missing`](#dfm-reference-unit-missing) | Formulardatei verweist auf ein Modul, dessen Unit nicht in den uses steht | Bug | Warnung |
 
 <a id="gruppe-architecture"></a>
@@ -478,6 +479,8 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`project-unit-not-listed`](#project-unit-not-listed) | Projekt-Unit nicht eingetragen | Code Smell | Warnung |
 | [`project-unit-orphan`](#project-unit-orphan) | Verwaiste Unit im Projektordner | Code Smell | Hinweis |
 | [`sbom-component-incomplete`](#sbom-component-incomplete) | Bibliothek ohne Version oder Lizenz in der Stückliste | Code Smell | Hinweis |
+| [`license-not-allowed`](#license-not-allowed) | Bibliothek mit einer Lizenz, die das Projekt nicht erlaubt | Code Smell | Fehler |
+| [`license-review`](#license-review) | Bibliothek mit einer Lizenz, die zu prüfen ist | Code Smell | Hinweis |
 | [`project-source-layout`](#project-source-layout) | Projektquelle nicht so aufgebaut, wie die IDE sie erwartet | Code Smell | Hinweis |
 | [`project-form-comment`](#project-form-comment) | Formular-Kommentar eines Projekteintrags fehlt oder stimmt nicht | Code Smell | Warnung |
 | [`memory-manager-not-first`](#memory-manager-not-first) | Speichermanager nicht als erste Unit der .dpr | Bug | Warnung |
@@ -3684,6 +3687,52 @@ Richtig:
 }
 ```
 
+<a id="license-not-allowed"></a>
+### license-not-allowed
+
+**Bibliothek mit einer Lizenz, die das Projekt nicht erlaubt** · Code Smell · Fehler · Gruppe Packages und Tests
+
+Eine Bibliothek, die das Programm einbindet, hat eine Lizenz, die sbom.licenses.deny in der atlas.json (oder settings.json) verbietet, etwa GPL-* in einem geschlossenen, verkauften Programm. Die Lizenz stammt aus derselben Stückliste wie bei --sbom (erkannt aus LICENSE oder COPYING oder unter sbom.components eingetragen). Muster sind SPDX-Kennungen mit * am Ende (GPL-*, ohne Beachtung der Groß-/Kleinschreibung). Ein Ausdruck mit OR gilt als erlaubt, wenn eine Alternative nicht unter deny fällt; mit AND müssen alle Teile erlaubt sein; eine Ausnahme nach WITH (Classpath-exception-2.0) hebt das Verbot nicht auf. Gemeldet an der ersten uses-Stelle jeder Datei des Projekts, die eine Unit der Bibliothek einbindet (bei mehreren Units die früheste), in der .dpr an ihren eigenen Einträgen. Nach einer Prüfung mit Begründung unterdrücken (// lsp-ignore: license-not-allowed -- Grund). Schweigt in Testprojekten, in Dateien der Bibliothek selbst, beim Tippen und für Bibliotheken ohne Lizenz (die meldet sbom-component-incomplete). Atlas gibt keine Rechtsberatung.
+
+Mit Treffer:
+
+```pascal
+uses
+  System.SysUtils, Vcl.Forms,
+  QuickChart.Core;  // QuickChart: GPL-3.0-only, sbom.licenses.deny: ["GPL-*"]
+```
+
+Richtig:
+
+```pascal
+uses
+  System.SysUtils, Vcl.Forms,
+  Spring.Collections;  // Apache-2.0
+```
+
+<a id="license-review"></a>
+### license-review
+
+**Bibliothek mit einer Lizenz, die zu prüfen ist** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine Bibliothek, die das Programm einbindet, hat eine Lizenz, die sbom.licenses.review in der atlas.json (oder settings.json) für eine Prüfung vor dem Ausliefern vorsieht, etwa LGPL-* oder MPL-*. Delphi linkt die Units fest in die exe: Die LGPL verlangt dann, dass Nutzer das Programm mit einer geänderten Fassung der Bibliothek neu linken können (Objektdateien mitliefern), die MPL, dass Änderungen an ihren Dateien offengelegt werden. Muster und Auswertung wie bei license-not-allowed (OR nimmt die mildeste Alternative, AND den strengsten Teil). Gemeldet an der ersten uses-Stelle jeder Datei des Projekts, die eine Unit der Bibliothek einbindet, in der .dpr an ihren eigenen Einträgen. Nach der Prüfung mit Begründung unterdrücken (// lsp-ignore: license-review -- statisch gelinkt, Objektdateien liegen bei). Schweigt in Testprojekten, in Dateien der Bibliothek selbst, beim Tippen und für Bibliotheken ohne Lizenz. Atlas gibt keine Rechtsberatung.
+
+Mit Treffer:
+
+```pascal
+uses
+  System.SysUtils, Vcl.Forms,
+  ZDbcIntfs;  // ZeosLib: LGPL-2.1-only, sbom.licenses.review: ["LGPL-*"]
+```
+
+Richtig:
+
+```pascal
+uses
+  System.SysUtils, Vcl.Forms,
+  ZDbcIntfs;  // lsp-ignore: license-review -- statically linked, object files are included
+```
+
 <a id="project-source-layout"></a>
 ### project-source-layout
 
@@ -5590,7 +5639,7 @@ end;
 
 **DUnitX-Test ohne Assert** · Code Smell · Hinweis · Gruppe Packages und Tests
 
-Eine [Test]- oder [TestCase]-Methode, die keine Prüfung aufruft, weder selbst noch über ihre lokalen Routinen, Methoden derselben Klasse, Routinen der Unit oder freie Routinen anderer Units, die der Symbolindex kennt (AssertTextPair aus einer gemeinsamen Testunit): Sie ist immer grün. Als Prüfung zählen Aufrufe nach assertPatterns (Vorgabe Assert.*, WillRaise*, Check*), System.Assert und Aufrufe an Klassen mit Assert im Namen (TRuleAssert.Reports). Tests mit [WillRaise] oder [Ignore] bleiben still. Sicherheit hoch. Korrekturen: Assert.Pass als Platzhalter einfügen oder zur Methode springen.
+Eine [Test]- oder [TestCase]-Methode, die keine Prüfung aufruft, weder selbst noch über ihre lokalen Routinen, Methoden derselben Klasse, Routinen der Unit oder freie Routinen anderer Units, die der Symbolindex kennt (AssertTextPair aus einer gemeinsamen Testunit): Sie ist immer grün. Als Prüfung zählen Aufrufe nach assertPatterns (Vorgabe Assert.*, WillRaise*, Check*), System.Assert, TProperty.Check (Atlas.Testing.Properties) und Aufrufe an Klassen mit Assert im Namen (TRuleAssert.Reports). Tests mit [WillRaise] oder [Ignore] bleiben still. Sicherheit hoch. Korrekturen: Assert.Pass als Platzhalter einfügen oder zur Methode springen.
 
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
@@ -9830,6 +9879,33 @@ Richtig:
 procedure TfrmMeldung.btnOKClick(Sender: TObject);
 begin
   Release;
+end;
+```
+
+<a id="sender-cast-mismatch"></a>
+### sender-cast-mismatch
+
+**Umwandlung von Sender passt nicht zu allen gebundenen Komponenten** · Bug · Warnung · Gruppe Formulare und Daten
+
+Ein Ereignis-Handler ist an mehrere Komponenten gebunden, in der Formulardatei, in einem geerbten Formular oder durch eine Zuweisung wie Button.OnClick := Handler in der Unit: Ein Button und ein Menüpunkt teilen sich zum Beispiel OnClick. Wandelt der Handler Sender in einen Typ um, den eine der gebundenen Komponenten nicht hat, löst Sender as T beim Auslösen der anderen Komponente EInvalidCast aus, und T(Sender) greift auf ein fremdes Objekt zu (als Fehler gemeldet). Ein Handler an TAction.OnExecute bekommt die Aktion als Sender, dort ist Sender as TButton immer falsch. Gemeldet wird nur nach bekannten Bindungen und bekannten Klassen (Tabelle der VCL, Klassen der Unit und des Index); eine Komponente aus der Formulardatei hat genau ihre Klasse, eine im Code zugewiesene nur ihren deklarierten Feldtyp. Still nach einer Bedingung, die Sender nennt (if Sender is T, Sender = Komponente, if not (Sender is T) then Exit, Assert), wenn alle gebundenen Komponenten den Zieltyp teilen (TControl, TComponent, TObject), bei unbekannten Klassen und ohne Formulardatei oder Zuweisung; nur VCL. Konfidenz hoch. Korrektur: die einzeilige Anweisung in if Sender is T then einschließen (nicht sicher).
+
+Mit Treffer:
+
+```pascal
+// btnSpeichern (TButton) und mnuSpeichern (TMenuItem): OnClick = SpeichernClick
+procedure TfrmKunde.SpeichernClick(Sender: TObject);
+begin
+  (Sender as TButton).Enabled := False;
+end;
+```
+
+Richtig:
+
+```pascal
+procedure TfrmKunde.SpeichernClick(Sender: TObject);
+begin
+  if Sender is TButton then
+    (Sender as TButton).Enabled := False;
 end;
 ```
 

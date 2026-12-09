@@ -109,9 +109,21 @@ Einstellungen: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools �
   - je Regelgruppe ein Hauptschalter und eine Tabelle mit Schweregrad, Ausnahmen und Optionen jeder Regel
   - Suche und Katalogtext mit Beispielen
 
+### „Folgen prüfen …“ im Regeleditor (#2602)
+
+- Neben dem Schweregrad der gewählten Regel steht **„Folgen prüfen …“**. Der Server prüft das Projekt mit der gerade eingestellten Regel (auch einer noch ausgeschalteten oder mit anderem Schwellwert) und zeigt, was sich ändern würde, ohne etwas zu schreiben.
+- Der Dialog nennt:
+  - Treffer und Dateien vorher und nachher, bei einem niedrigeren Schwellwert also die zusätzlichen Treffer
+  - wie viele Treffer sich sicher korrigieren lassen, wie viele in Testunits liegen und wie viele schon in der Baseline stehen
+  - bis zu drei Treffer als Beispiele; ein Doppelklick springt zur Stelle
+- Die Prüfung läuft im Hintergrund in Scheiben, zeigt ihren Fortschritt und ist abbrechbar. Die Zahlen stimmen mit `AtlasServer --check` überein: Treffer abzüglich „in der Baseline“ meldet die Prüfung.
+- Knöpfe: **„Einschalten“** übernimmt die Einstellung, **„Einschalten und Baseline anlegen“** nimmt zusätzlich alle jetzigen Treffer genau dieser Regel in `atlas-baseline.json` auf (die anderen Regeln bleiben unberührt), **„Abbrechen“** ändert nichts. Ohne Projekt oder ohne laufenden Server steht ein Hinweis statt der Zahlen.
+- Einstellung `rules.preview` (*Tools › Optionen › Atlas › Prüfregeln*, Vorgabe an); aus, verschwindet der Knopf.
+- Server-Befehle dazu: [Kommandozeile](Kommandozeile.md#regel-vorschau-2602).
+
 ## Prüfregeln
 
-**403 Prüfregeln** in vier Kategorien: 265 Fehler, 127 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
+**406 Prüfregeln** in vier Kategorien: 266 Fehler, 129 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
 
 ### Korrektheit
 
@@ -537,6 +549,15 @@ Absichtlich Ungenutztes per `deadCode.keepAttributes` (z. B. `[Schnittstelle]`) 
   - `Edit` ohne `Post` gilt nur noch für Datenmengen.
 - **Unterdrücken** mit `// lsp-ignore: regel`, mit Meldung unbenutzter oder vertippter Unterdrückungen
 - **Baseline** für Altprojekte: bekannte Treffer ausblenden, nur neue melden
+- **Muster in Unterdrückungen und Baseline (#2614):** Viele gleiche Unterdrückungen sind meist ein Fehlalarm der Regel oder eine fehlende Option.
+  - Aufruf: Knopf „Muster erkennen …“ auf der Optionsseite „Prüfregeln“ (neben „Auswerten“ bei den Unterdrückungen) oder `AtlasServer --check . --suppression-patterns` (Text oder JSON, `--min-pattern-size`, Exit-Code 0; siehe [Kommandozeile](Kommandozeile.md)).
+  - Gruppiert wird je Regel über alle `lsp-ignore`-Stellen (auch mit Begründung nach `--`) und alle Einträge der Baseline.
+  - Merkmale kommen aus dem Syntaxbaum: was der Rumpf des Handlers tut (Wert zurückgeben, Datei lesen, schreiben, Text auswerten), der umgebende Aufruf mit der Stelle des Arguments, ein konstanter Wert, die Art der Anweisung, Ordner der Unit und die Begründung, ohne Zahlen und Namen.
+  - Gruppen mit denselben Merkmalen ab 10 Fällen erscheinen im Dialog („Handler mit Vorgabewert beim Lesen nach Kräften“ bei `catch-all-without-raise`); die Zeilen nennen Regel, Fälle und Merkmale, rechts stehen Einzelheiten, Beispielstellen und der Vorschlag.
+  - Vorschläge: Zahlen in die Option `allowed`, eine Pfadausnahme `exclude`, eine neue Option der Regel oder „Muster als Fehlalarm melden“.
+  - „Übernehmen“ schreibt die Zahlen oder Muster in `rules` von `atlas.json` des Projekts (Kommentare und andere Schlüssel bleiben), aber nur, wo die Regel die Option schon hat; sonst bleibt „Als Issue-Text kopieren“ (Merkmale und Vorschlag, ohne Pfade und Namen des Projekts).
+  - „Muster als Fehlalarm melden …“ öffnet den Dialog aus [Fehlalarm melden](#fehlalarm-melden-mit-minimalfall-2604) ohne Fall, mit den Merkmalen als Begründung; es gibt den Knopf nur mit `problems.reportFalseAlarm`.
+  - Vor einem Klick wird nichts geändert und nichts gesendet. Einstellung: `ruleChecks.suppressionPatterns` (Vorgabe an; aus = kein Knopf).
 
 ## Weitere Prüfungen
 

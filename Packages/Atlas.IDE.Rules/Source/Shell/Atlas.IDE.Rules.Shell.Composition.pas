@@ -5,7 +5,8 @@
 // und Compilermeldungen in die Baseline (#530) (Atlas.IDE.Rules.Shell.BaselineUpdate),
 // Eigenschaftsregeln anwenden (#309, Atlas.IDE.Rules.DfmRules.Hosting.Apply) und
 // die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer) und
-// „Fehlalarm melden …“ (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter).
+// „Fehlalarm melden …“ (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter) und
+// „Muster erkennen …“ auf der Seite Prüfregeln (#2614, Atlas.IDE.Rules.Patterns.Runner).
 // Modulklasse und Menüeintrag stehen in Atlas.IDE.Rules.Adapters.Module, die
 // Befehle in Atlas.IDE.Rules.Shell.Commands, die Dienste von Base für die
 // Features in Atlas.IDE.Rules.Shell.Services.
@@ -15,13 +16,15 @@
 // - Befehle (Palette),
 // - die Sammelkorrektur (IAtlasBulkFixer) für das Fenster „Atlas-Prüfung“ und die sichere Korrektur einer
 //   Compilermeldung (IAtlasCompilerFixer, #2618) für den Dialog „Erklären“,
+// - „Folgen prüfen …“ im Regel-Editor der Einstellungsdateien (#2602): Dienste ab der Anmeldung, zurückgenommen beim
+//   Abmelden (TAtlasRulesServices),
 // - Regel einstellen, unterdrücken und abschalten am Befund
 //   (IAtlasRuleActions, #1755) für Fenster, Befund-Hover und Serverfenster,
 // - „Fehlalarm melden …“ (IAtlasFalseAlarmReporter, #2604) an derselben Stelle,
 // - den Dialog der Einstellungsdateien mit Regel-Editor
 //   (IAtlasSettingsDialogProvider, #1755),
-// - die Abschnitte „Prüfregeln“ (mit Wegen zu den Regeln, Baseline und
-//   Unterdrückungen) und „Editor“ im Optionsdialog,
+// - die Abschnitte „Prüfregeln“ (mit Wegen zu den Regeln, Baseline,
+//   Unterdrückungen und „Muster erkennen …“) und „Editor“ im Optionsdialog,
 // - das Aktualisieren der Baseline (IAtlasBaselineSource) für die
 //   Einrichtung der Willkommensseite (#759),
 // - die Fehler der IDE aus Error Insight (IAtlasIdeErrors, #1819,
@@ -125,7 +128,8 @@ end;
 /// ausgeschaltet einstellen lässt.</summary>
 procedure ProvideSettingsSections;
 begin
-  GScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeRulesSettings.Create as IAtlasSettingsSectionProvider);
+  GScope.Provide(IAtlasSettingsSectionProvider,
+    TAtlasIdeRulesSettings.Create(TAtlasRulesServerServices.FalseAlarm(GScope)) as IAtlasSettingsSectionProvider);
   TAtlasRulesEditorSection.ProvideIn(GScope);
 end;
 
@@ -177,6 +181,7 @@ begin
   GScope := mRegistry.RegisterModule(mModule);
   TAtlasIdeRulesBaseline.Install(GScope);
   TAtlasIdeRulesMaintenance.Use(TAtlasRulesServices.Maintenance);
+  TAtlasRulesServices.InstallRulePreview(GScope);
   GScope.Provide(IAtlasCommandSource, mRef);
   GScope.Provide(IAtlasMenuSource, mRef);
   GScope.Provide(IAtlasBaselineSource, mRef);
@@ -203,6 +208,7 @@ procedure ReleaseModule;
 begin
   StopOwnershipHints;
   TAtlasIdeRulesMaintenance.Use(Default(TAtlasBaselineMaintenanceServices));
+  TAtlasRulesServices.UninstallRulePreview;
   TAtlasIdeRulesBaseline.Uninstall;
 end;
 

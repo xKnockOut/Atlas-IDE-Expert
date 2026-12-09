@@ -5,7 +5,9 @@
 // darunter für die vier Reiter des Plugins die Leiste mit Belegung, Schwelle
 // und Knöpfen (TAtlasDiagnosticBar) und unten die Fußzeile „Messung seit …“.
 // - Hauptthread: TAtlasMainThreadPage.
-// - Server, Hintergrund, Hänger: je eine Tabelle (TAtlasTablePage).
+// - Server, Hintergrund, Hänger: je eine Tabelle (TAtlasTablePage); unter den
+//   Hängern der Knopf „Auswerten“ (#3636, AnalyzeButton), den die Einstellung
+//   diagnostics.hangAnalysis ein- und ausblendet (ShowAnalyze).
 // - Vervollständigung: der bisherige Inhalt (TAtlasTimingFrame, #479) mit
 //   eigenen Knöpfen.
 // Ist die Messung des Plugins aus, zeigen die vier Reiter nur einen Hinweis.
@@ -40,6 +42,7 @@ type
     FServer: TAtlasTablePage;
     FBackground: TAtlasTablePage;
     FHangs: TAtlasTablePage;
+    FAnalyze: TButton;
     FCompletionPage: TPanel;
     FCompletion: TAtlasTimingFrame;
     FPluginOn: Boolean;
@@ -58,6 +61,10 @@ type
     /// <summary>Messung des Plugins an (Reiter mit Tabellen) oder aus (nur Hinweis).</summary>
     procedure SetPluginTimings(AOn: Boolean);
     procedure SelectPage(APage: TAtlasDiagnosticPage);
+    /// <summary>Knopf „Auswerten“ unter den Hängern zeigen oder ausblenden (diagnostics.hangAnalysis).</summary>
+    procedure ShowAnalyze(AVisible: Boolean);
+    /// <summary>Knopf „Auswerten“ sperren, solange die Auswertung läuft.</summary>
+    procedure SetAnalyzeBusy(ABusy: Boolean);
     /// <summary>Hinweis nach „… ausschalten“: die Funktion und wie sie wieder angeht.</summary>
     procedure FeatureDisabled(AFeature: TAtlasFeature);
     function ActivePage: TAtlasDiagnosticPage;
@@ -67,6 +74,8 @@ type
     property Server: TAtlasTablePage read FServer;
     property Background: TAtlasTablePage read FBackground;
     property Hangs: TAtlasTablePage read FHangs;
+    /// <summary>Knopf „Auswerten“ unter den Hängern (#3636).</summary>
+    property AnalyzeButton: TButton read FAnalyze;
     property Completion: TAtlasTimingFrame read FCompletion;
     property Footer: TLabel read FFooter;
     property OffNote: TLabel read FOffNote;
@@ -83,6 +92,10 @@ uses
   Atlas.Vcl.Theme.Service;
 
 {$R *.dfm}
+
+const
+  // Breite des Knopfs „Auswerten“ bei 96 dpi.
+  cAnalyzeButtonWidth = 130;
 
 { TAtlasDiagnosticsFrame }
 
@@ -113,6 +126,10 @@ begin
   Place(FBackground);
   FHangs := TAtlasTablePage.CreatePage(Self, True);
   FHangs.Grid.SetColumns(TAtlasPluginGridRows.HangColumns);
+  FAnalyze := FHangs.AddFooterButton(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalButton),
+    cAnalyzeButtonWidth);
+  FAnalyze.Hint := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalHint);
+  FAnalyze.ShowHint := True;
   Place(FHangs);
   FCompletionPage := TPanel.Create(Self);
   FCompletionPage.BevelOuter := bvNone;
@@ -244,6 +261,24 @@ procedure TAtlasDiagnosticsFrame.FeatureDisabled(AFeature: TAtlasFeature);
 begin
   FBar.ShowNote(TAtlasDiagnosticsStrings.Fmt(TAtlasDiagnosticsTextId.DiagDisabled,
     [TAtlasGuard.FeatureName(AFeature)]));
+end;
+
+procedure TAtlasDiagnosticsFrame.ShowAnalyze(AVisible: Boolean);
+begin
+  FHangs.Footer.Visible := AVisible;
+end;
+
+procedure TAtlasDiagnosticsFrame.SetAnalyzeBusy(ABusy: Boolean);
+begin
+  FAnalyze.Enabled := not ABusy;
+  if ABusy then
+  begin
+    FAnalyze.Caption := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalRunning);
+  end
+  else
+  begin
+    FAnalyze.Caption := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalButton);
+  end;
 end;
 
 function TAtlasDiagnosticsFrame.ActivePage: TAtlasDiagnosticPage;

@@ -368,15 +368,16 @@ end;
 class function TMonitorCommands.SkippedSwitches: TArray<string>;
 begin
   // Protokoll und Mitschnitt des Servers, LSP- und MCP-Betrieb, Editor-Prozess, Cache-Ordner (der Monitor leert
-  // den Cache selbst), Auswertungen nur für die CI (Pfadwurzel von SARIF, Unterdrückungszahlen, Exit-Code einer
-  // Abfrage, Mutanten für KI-Assistenten und CI, Kopien-Prüfung mit Baseline des Repositorys, Anweisungsdateien für
-  // KI-Assistenten, Doku-Abdeckung für KI-Assistenten und CI, Doku-Server als eigener Dauerlauf im Browser,
-  // Stückliste für CI und KI-Assistenten, Index-Lücken für CI und KI-Assistenten: get_index_coverage).
+  // den Cache selbst), Auswertungen nur für die CI (Pfadwurzel von SARIF, Unterdrückungszahlen und -muster,
+  // Exit-Code einer Abfrage, Mutanten für KI-Assistenten und CI, Kopien-Prüfung mit Baseline des Repositorys,
+  // Anweisungsdateien für KI-Assistenten, Doku-Abdeckung für KI-Assistenten und CI, Doku-Server als eigener
+  // Dauerlauf im Browser, Stückliste für CI und KI-Assistenten, Index-Lücken für CI und KI-Assistenten:
+  // get_index_coverage).
   Result := TArray<string>.Create('--log', '--log-level', '--log-names', '--trace', '--mcp', '--root', '--restricted',
     '--clientprocessid', '--stdio', '--clear-cache', '--index-cache', '--source-root', '--suppression-stats',
-    '--fail-on-match', '--mutate', '--routine', '--operators', '--check-duplicates', '--write-instructions',
-    '--check-instructions', '--doc-coverage', '--doc-serve', '--doc-port', '--sbom', '--sbom-format', '--config',
-    '--platform', '--map', '--index-coverage');
+    '--suppression-patterns', '--min-pattern-size', '--fail-on-match', '--mutate', '--routine', '--operators',
+    '--check-duplicates', '--write-instructions', '--check-instructions', '--doc-coverage', '--doc-serve', '--doc-port',
+    '--sbom', '--sbom-format', '--config', '--platform', '--map', '--index-coverage');
 end;
 
 initialization

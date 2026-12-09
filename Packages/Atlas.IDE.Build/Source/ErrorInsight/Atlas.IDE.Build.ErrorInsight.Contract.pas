@@ -11,7 +11,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Contract.Insight;
 
 type
@@ -33,10 +32,6 @@ type
   /// <summary>Error Insight der IDE schalten (True = an); True, wenn der Wert geschrieben wurde. Wirkt nach dem
   /// nächsten Start der IDE.</summary>
   TAtlasInsightSwitch = reference to function(AEnabled: Boolean): Boolean;
-
-  /// <summary>Ein Compilerlauf ist beendet; ASucceeded ist das Ergebnis des Compilers.</summary>
-  TAtlasInsightFinishedSink = reference to procedure(const AMessages: TArray<TAtlasCompilerMessage>;
-    const AProject: TAtlasCompileProject; ASucceeded: Boolean);
 
   TAtlasErrorInsightServices = record
     Read: TAtlasInsightReader;

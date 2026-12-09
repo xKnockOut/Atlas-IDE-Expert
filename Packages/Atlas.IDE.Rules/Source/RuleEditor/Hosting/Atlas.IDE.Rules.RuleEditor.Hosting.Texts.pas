@@ -17,7 +17,7 @@ type
     RulesGroupRobustness, RulesGroupSecurity, RulesGroupStyle, RulesGroupThreads, RulesLoading, RulesNoCatalog,
     RulesNoSelection, RulesOptionInvalid, RulesOptions, RulesOverriddenBy, RulesSearchHint, RulesSeverity,
     RulesSeverityDefault, RulesSeverityError, RulesSeverityHint, RulesSeverityInfo, RulesSeverityOff,
-    RulesSeverityWarning, RulesTypeLevel);
+    RulesSeverityWarning, RulesTypeLevel, RulesPreview, RulesPreviewHint);
 
   TAtlasRulesEditorStrings = class
   public
@@ -74,7 +74,9 @@ const
      'Info',
      'aus',
      'Warnung',
-     'Regeln der Stufe T prüfen (brauchen Ausdruckstypen; aus: nur die sicheren Stufen A und B)'),
+     'Regeln der Stufe T prüfen (brauchen Ausdruckstypen; aus: nur die sicheren Stufen A und B)',
+     'Folgen prüfen …',
+     'Prüft das Projekt mit dieser Einstellung und zeigt, wie viele Treffer die Regel hätte.'),
     ('Rule %s disabled in %s.',
      'All groups',
      'Exclusions',
@@ -115,7 +117,9 @@ const
      'Info',
      'off',
      'Warning',
-     'Check level T rules (need expression types; off: only the certain levels A and B)'));
+     'Check level T rules (need expression types; off: only the certain levels A and B)',
+     'Check consequences …',
+     'Checks the project with this setting and shows how many findings the rule would have.'));
 
 { TAtlasRulesEditorStrings }
 

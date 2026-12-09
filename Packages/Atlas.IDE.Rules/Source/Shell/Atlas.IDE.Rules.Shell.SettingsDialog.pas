@@ -36,6 +36,9 @@ type
     procedure ApplyRules(const AUpdated: string);
     procedure RuleEditorChange(Sender: TObject);
     procedure RuleEditorResize(Sender: TObject);
+    /// <summary>„Folgen prüfen …“ (#2602): Probelauf der Regel, bei Wahl „Einschalten“ schaltet der Editor sie ein.
+    /// </summary>
+    procedure RulePreviewRequested(Sender: TObject; const ARuleId, AEntryJson: string);
     function GetRuleList: TListView;
   protected
     function RuleGroups: TArray<string>; override;
@@ -66,6 +69,7 @@ uses
   Atlas.IDE.Rules.RuleEditor.Contract,
   Atlas.IDE.Rules.RuleEditor.Table,
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
+  Atlas.IDE.Rules.Shell.RulePreview,
   Atlas.Vcl.Theme.Scaling;
 
 const
@@ -164,6 +168,10 @@ begin
   FRuleEditor.FixedGroup := AGroup;
   FRuleEditor.SetRules(FCatalog, FRulesJson, FGlobalRulesJson);
   FRuleEditor.OnChange := RuleEditorChange;
+  if TAtlasRulePreviewHost.Available then
+  begin
+    FRuleEditor.PreviewButton.OnPreview := RulePreviewRequested;
+  end;
   FRuleEditor.HandleNeeded;
   FRuleHeight := FRuleEditor.Height;
   FRuleEditor.OnResize := RuleEditorResize;
@@ -236,6 +244,21 @@ procedure TAtlasRulesSettingsDialog.RuleEditorChange(Sender: TObject);
 begin
   ApplyRules(FRuleEditor.RulesJson);
   UpdateState(FRuleIndex);
+end;
+
+procedure TAtlasRulesSettingsDialog.RulePreviewRequested(Sender: TObject; const ARuleId, AEntryJson: string);
+var
+  mRule: string;
+begin
+  mRule := ARuleId;
+  TAtlasRulePreviewHost.Review(mRule, AEntryJson,
+    procedure
+    begin
+      if FRuleEditor <> nil then
+      begin
+        FRuleEditor.EnableRule(mRule);
+      end;
+    end);
 end;
 
 procedure TAtlasRulesSettingsDialog.RuleEditorResize(Sender: TObject);

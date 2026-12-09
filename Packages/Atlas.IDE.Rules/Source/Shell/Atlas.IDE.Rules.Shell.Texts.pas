@@ -16,7 +16,8 @@ type
     RulesProfilesNode, RulesProfilesText, ServerPageBaselineDelete, ServerPageBaselineDeleteConfirm,
     ServerPageBaselineUpdate, ServerPageSuppressionsRefresh, ServerPageSuppressionsTitle, RulesProjectButton,
     RulesGlobalButton, ServerPageBaselineTitle, RulesGalleryCustomRule, RulesGalleryCustomRuleHint,
-    SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems, ModuleName, SettingsReportFalseAlarm);
+    SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems, ModuleName, SettingsRulesPreview,
+    SettingsReportFalseAlarm, SettingsSuppressionPatterns, ServerPagePatterns);
 
   TAtlasRulesShellStrings = class
   public
@@ -59,7 +60,10 @@ const
      'Marke „Wer gibt das frei?“ an jedem Create',
      'Nur Problemfälle zeigen',
      'Prüfregeln',
-     '„Fehlalarm melden …“ im Fenster Atlas-Prüfung und im Befund-Hover'),
+     'Folgen prüfen im Regel-Editor („Folgen prüfen …“ vor dem Einschalten einer Regel)',
+     '„Fehlalarm melden …“ im Fenster Atlas-Prüfung und im Befund-Hover',
+     '„Muster erkennen …“ in Unterdrückungen und Baseline',
+     'Muster erkennen …'),
     ('Update project baseline',
      'Apply property rules: form',
      'Apply property rules: project',
@@ -86,7 +90,10 @@ const
      '“Who frees this?” mark on every Create',
      'Show problem cases only',
      'Check rules',
-     '“Report false alarm …” in the Atlas check window and in the finding hover'));
+     'Check consequences in the rule editor ("Check consequences …" before enabling a rule)',
+     '“Report false alarm …” in the Atlas check window and in the finding hover',
+     '“Detect patterns …” in suppressions and baseline',
+     'Detect patterns …'));
 
 { TAtlasRulesShellStrings }
 

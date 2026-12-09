@@ -26,6 +26,9 @@ type
     SettingsTasksSuggestSetup, ModuleName, ProjectOptionsCommand, ProjectChangesCommand, SettingsTasksRunOnSave,
     MessagesCommand, SettingsBuildDimFollowUpErrors, SettingsTasksStartProfiles,
     ErrorInsightCommand, SettingsBuildErrorInsightCheck,
+    SettingsBuildTabMarkers, SettingsBuildTabMarkersAll, SettingsBuildTabMarkersCompiler,
+    SettingsBuildTabMarkersOff, InternalErrorCommand,
+    SettingsBuildInternalErrorHelp,
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease);
 
   TAtlasBuildTexts = class
@@ -95,6 +98,12 @@ const
      'Aufgaben der Startprofile ausführen (before vor dem Start, after nach dem Ende des Programms)',
      'Atlas: Error Insight mit dem Compiler vergleichen …',
      'Error Insight nach dem Bauen mit dem Compiler vergleichen (Statusfeld)',
+     'Marken an den Editor-Reitern (Fehler rot, Warnungen gelb):',
+     'Compiler und Atlas',
+     'nur Compiler',
+     'aus',
+     'Atlas: Hilfe bei internem Compilerfehler …',
+     'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)'',
      'Atlas: Laufzeitdateien ermitteln …',
      'Nach einem erfolgreichen Release-Build fehlende Laufzeitdateien melden (eine Zeile in der Meldungsansicht)'),
     ('Start profile: …',
@@ -149,6 +158,12 @@ const
      'Run the tasks of start profiles (before: before the start, after: when the program ends)',
      'Atlas: Compare Error Insight with the compiler…',
      'Compare Error Insight with the compiler after a build (status field)',
+     'Marks on the editor tabs (errors red, warnings yellow):',
+     'Compiler and Atlas',
+     'Compiler only',
+     'off',
+     'Atlas: Help with an internal compiler error…',
+     'Offer help for internal compiler errors (dialog with steps)'',
      'Atlas: Determine runtime files…',
      'After a successful Release build, report missing runtime files (one line in the message view)'));
 

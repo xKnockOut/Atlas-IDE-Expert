@@ -428,6 +428,15 @@
       "x-page": "Allgemein",
       "x-issue": "#62"
     },
+    "DiagnosticsHangAnalysis": {
+      "type": "boolean",
+      "default": true,
+      "description": "Knopf „Auswerten“ im Dialog „Problem melden“ und unter den Hängern im Fenster „Atlas-Diagnose“: gruppiert die Hänger des Diagnosepakets nach Ursache und nennt je Gruppe, ob sie neu, bekannt (mit Issue) oder in einer neueren Version behoben ist; die Auswertung läuft im Hintergrund, nichts wird gesendet; aus = kein Knopf.",
+      "x-key": "diagnostics.hangAnalysis",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-issue": "#3636"
+    },
     "ServerStatusWindow": {
       "type": "boolean",
       "default": true,
@@ -2313,6 +2322,19 @@
       "x-captionEn": "Runs per benchmark measurement",
       "x-issue": "#2622"
     },
+    "TestsRunChanges": {
+      "description": "Nach jedem Lauf im Fenster „Atlas-Tests“ die Einteilung gegenüber dem Lauf davor, in dem der Test lief (auch ein Teillauf): „neu rot“, „wieder grün“, „weiter rot“ und „unverändert grün“ mit Zahlen als Filter in einer Kopfzeile, die Marke „neu rot“ (mit „war grün um 11:02“) am Test im Baum, an der Testmarke und in der Statuszeile. Ändert sich der Rumpf des Tests, heißt er „geändert“, ein Test ohne früheren Lauf „neu“, ein wackelnder Test „wackelig“ (er meldet nicht ständig „neu rot“). Der Vergleich liest den Verlauf der Läufe je Test (tests.flaky.runs). Aus: keine Kopfzeile und keine Marken.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.runChanges",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Vergleich zum letzten Lauf zeigen",
+      "x-captionEn": "Show the comparison with the last run",
+      "x-issue": "#2404"
+    },
     "TestsWindow": {
       "description": "Andockbares Fenster „Atlas-Tests“ (Ansicht › Atlas, Atlas-Menü, Befehlspalette) mit allen Tests des Testprojekts: Baum Testunit › Fixture › Test › Fall mit Stand (grün, rot, gelb, grau für nicht gelaufen bzw. veraltet), Zählern und Dauer, Filtern, Suche und Mehrfachauswahl zum Ausführen oder Debuggen; unten Meldung, erwartet, erhalten und Stacktrace mit anklickbaren Zeilen. Aus: kein Menüeintrag, das Fenster wird nicht wiederhergestellt.",
       "type": "boolean",
@@ -2338,6 +2360,19 @@
       "x-caption": "Bei Fehlschlägen von selbst öffnen",
       "x-captionEn": "Open automatically when tests fail",
       "x-issue": "#2467"
+    },
+    "TestsFailedFirst": {
+      "description": "Bei „Alle Tests“ erst die Tests laufen lassen, die beim letzten Lauf rot waren, danach den Rest. So steht nach wenigen Sekunden fest, ob eine Reparatur gewirkt hat, statt erst nach dem ganzen Lauf. Das Ergebnis des kurzen Laufs erscheint sofort im Fenster „Atlas-Tests“ und in der Ausgabe, dort bricht „Rest abbrechen“ den zweiten Lauf ab. Beide Läufe ergeben einen gemeinsamen Stand (Marken, Statusleiste, ein Lauf im Verlauf für wackelnde Tests). Der Umweg lohnt sich erst, wenn der letzte Lauf aller Tests mindestens 20 Sekunden gedauert hat; darunter läuft alles in einem Lauf, ebenso wenn kein Test rot war. Aus: Alle Tests laufen in einem Lauf. Ein Schalter „Zuletzt rote zuerst“ im Fenster „Atlas-Tests“ stellt dieselbe Einstellung um.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "tests.failedFirst",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Zuletzt rote Tests zuerst ausführen",
+      "x-captionEn": "Run the tests that failed last time first",
+      "x-issue": "#2401"
     },
     "TestsLists": {
       "description": "Testlisten im Fenster „Atlas-Tests“: Reiter neben „Alle“ mit festen Listen (Tests, Fixtures oder Units über „Zu Liste hinzufügen“) und dynamischen (Regeln mit „und“: Kategorie, Muster für Unit bzw. Fixture, Stand), „Liste ausführen“ im Reiter, in der Befehlspalette und mit Taste. Ablage je Liste in atlas.json (testLists, für das Team) oder nur für mich. Aus: keine Reiter, kein Eintrag in der Palette, testLists wird nicht gelesen.",
@@ -4288,6 +4323,37 @@
       "x-state": true,
       "x-issue": "#567"
     },
+    "BuildTabMarkers": {
+      "type": "string",
+      "enum": [
+        "all",
+        "compiler",
+        "off"
+      ],
+      "default": "all",
+      "description": "Marken an den Reitern des Editors: Eine Unit mit Fehlern bekommt eine rote Marke, eine mit Warnungen (ohne Fehler) eine gelbe; der Hinweis am Reiter nennt die Zahlen. all zählt Compilermeldungen und Atlas-Befunde mit Schweregrad Fehler oder Warnung, compiler nur die Meldungen des Compilers, off zeichnet nichts (die Reiter sehen aus wie ohne Atlas). Atlas zeichnet die Marken nur, wenn es das Steuerelement der Reiter sicher erkennt; sonst schaltet sich die Funktion ab.",
+      "x-key": "build.tabMarkers",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-control": "Auswahl",
+      "x-caption": "Marken an den Editor-Reitern",
+      "x-captionEn": "Marks on the editor tabs",
+      "x-issue": "#563",
+      "x-offValue": "off"
+    },
+    "BuildInternalErrorHelp": {
+      "type": "boolean",
+      "default": true,
+      "description": "Meldet der Compiler einen internen Fehler (F2084 „Internal error“, „Out of memory“ des Compilers), öffnet Atlas nach dem Build einen Dialog mit den Schritten, die meist helfen: DCUs der Unit und ihrer abhängigen Units löschen und neu bauen, Projekt bereinigen und vollständig neu bauen, IDE neu starten. Atlas merkt sich je Projekt, welcher Schritt geholfen hat, und schlägt ihn beim nächsten Mal zuerst vor. Aus = keine Erkennung, kein Dialog und kein Befehl „Hilfe bei internem Compilerfehler“.",
+      "x-key": "build.internalErrorHelp",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)",
+      "x-captionEn": "Offer help for internal compiler errors (dialog with steps)",
+      "x-issue": "#566"
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,
@@ -5569,6 +5635,17 @@
       "x-control": "Schalter „Sammelkorrektur im Fenster Atlas-Prüfung“",
       "x-issue": "#1352"
     },
+    "RulesPreview": {
+      "type": "boolean",
+      "default": true,
+      "description": "Knopf „Folgen prüfen …“ im Regel-Editor der Prüfregeln: prüft das Projekt einmal mit der bisherigen Einstellung der Regel und einmal mit der neuen und zeigt vor dem Einschalten, wie viele Treffer sie hätte (in wie vielen Dateien, wie viele sicher korrigierbar, in Testunits, in der Baseline) samt den ersten Stellen; von dort lässt sich die Regel einschalten, auf Wunsch mit einer Baseline nur für diese Regel; aus = kein Knopf.",
+      "x-key": "rules.preview",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-control": "Schalter „Folgen prüfen im Regel-Editor“",
+      "x-issue": "#2602"
+    },
     "ProblemsReportFalseAlarm": {
       "type": "boolean",
       "default": true,
@@ -5580,6 +5657,18 @@
       "x-node": "rules.window",
       "x-control": "Schalter „Fehlalarm melden“",
       "x-issue": "#2604"
+    },
+    "RuleChecksSuppressionPatterns": {
+      "type": "boolean",
+      "default": true,
+      "description": "„Muster erkennen …“ auf der Seite Prüfregeln: Der Server fasst die Stellen, an denen eine Regel mit lsp-ignore unterdrückt oder in die Baseline gelegt wurde, nach gemeinsamen Merkmalen zusammen (Rumpf des Handlers, Aufruf und Stelle des Arguments, Zahl, Begründung, Ordner) und schlägt je Gruppe eine Option, eine Pfadausnahme, eine neue Option oder „Muster als Fehlalarm melden“ vor. Geändert oder gesendet wird erst nach einem Klick im Dialog. Aus = kein Knopf.",
+      "x-key": "ruleChecks.suppressionPatterns",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-node": "rules.window",
+      "x-control": "Schalter „Muster in Unterdrückungen erkennen“",
+      "x-issue": "#2614"
     },
     "ProblemsMessageList": {
       "type": "boolean",
@@ -6749,6 +6838,20 @@
       "x-issue": "#529",
       "x-parent": "buildPipeline.enabled"
     },
+    "BuildNotifyAfterSeconds": {
+      "type": "integer",
+      "default": 20,
+      "minimum": 0,
+      "maximum": 3600,
+      "x-key": "build.notifyAfterSeconds",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Langen Build melden ab (Sekunden, 0 = aus)",
+      "x-captionEn": "Report long builds after (seconds, 0 = off)",
+      "x-control": "Zahl (0–3600)",
+      "description": "Dauert ein Build des Benutzers länger als diese Zahl Sekunden und ist die IDE beim Ende nicht im Vordergrund, blinkt die Taskleiste und Windows zeigt eine Benachrichtigung mit Ergebnis, Dauer und Zahl der Fehler, Warnungen und Hinweise; ein Klick holt die IDE nach vorn und springt zur ersten Fehlermeldung. 0 = aus. Atlas-Prüfungen im Hintergrund melden nie",
+      "x-issue": "#535"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",
@@ -6779,6 +6882,26 @@
       "x-captionEn": "Check the SDK of the target platform before building",
       "x-issue": "#2659",
       "x-parent": "buildPipeline.enabled"
+    },
+    "BuildDelivery": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "buildPipeline.delivery",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Befehl „Auslieferung prüfen“ anbieten",
+      "x-captionEn": "Offer the “Check delivery” command",
+      "x-issue": "#2661",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildDeliveryChecks": {
+      "type": "string",
+      "default": "",
+      "x-key": "buildPipeline.delivery.checks",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2661",
+      "x-parent": "buildPipeline.delivery"
     },
     "BuildDeploymentCheck": {
       "type": "string",

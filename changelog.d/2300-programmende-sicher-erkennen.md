@@ -1,0 +1,2 @@
+### Behoben
+- Aufgabe nach dem Ende des Programms (#2300): Das Ende erkennt Atlas jetzt sicher, auch bei einem Programm, das nur Millisekunden läuft. Bei „Start“ melden es die Prozesse des Debuggers (ProcessCreated, ProcessDestroyed); bei „Ohne Debugger starten“ fragt Atlas die Prozessliste in den ersten Sekunden alle 25 ms statt alle 500 ms. Ohne Debugger bleibt ein Programm, das kürzer als etwa 25 ms läuft, weiterhin unbemerkt.

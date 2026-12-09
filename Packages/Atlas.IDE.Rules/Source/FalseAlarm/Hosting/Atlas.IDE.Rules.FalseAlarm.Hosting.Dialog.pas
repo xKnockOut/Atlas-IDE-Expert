@@ -42,7 +42,9 @@ type
     NoteLabel: TLabel;
     InfoLabel: TAtlasNoteLabel;
     NamesCheck: TCheckBox;
+    CaseLabel: TLabel;
     CaseMemo: TMemo;
+    ReasonLabel: TLabel;
     ReasonMemo: TMemo;
     StatusLabel: TLabel;
     CopyButton: TButton;
@@ -66,6 +68,8 @@ type
     procedure CreateFoot;
     function NewMemo(ALeft, ATop, AWidth, AHeight: Integer): TMemo;
     procedure ShowCase;
+    /// <summary>Muster (#2614): kein Fall und keine Namen; der Grund nimmt den Platz des Falls.</summary>
+    procedure ApplyPatternLayout;
     procedure SetBusy(ABusy: Boolean);
     procedure SetStatus(const AText: string);
     procedure NamesClick(Sender: TObject);
@@ -151,6 +155,10 @@ begin
   CreateHead;
   CreateBody;
   CreateFoot;
+  if FSession.Pattern then
+  begin
+    ApplyPatternLayout;
+  end;
   ShowCase;
   ActiveControl := FView.ReasonMemo;
 end;
@@ -206,32 +214,48 @@ end;
 /// <summary>Der Fall und der Grund; der Fall nimmt den Platz, der übrig bleibt.</summary>
 procedure TAtlasFalseAlarmDialog.CreateBody;
 var
-  mCaseLabel, mReasonLabel: TLabel;
   mCaseTop, mReasonLabelTop, mReasonTop, mWidth: Integer;
 begin
   mWidth := cDialogWidth - 2 * cGap;
   mCaseTop := cGap + cNoteHeight + cInfoHeight + cLineHeight + cGap;
   mReasonTop := cDialogHeight - cGap - cButtonRowHeight - cGap - cStatusHeight - cGap - cReasonHeight;
   mReasonLabelTop := mReasonTop - cLabelHeight;
-  mCaseLabel := TLabel.Create(Self);
-  mCaseLabel.Parent := Self;
-  mCaseLabel.SetBounds(ScaleValue(cGap), ScaleValue(mCaseTop), ScaleValue(mWidth), ScaleValue(cLabelHeight));
-  mCaseLabel.ShowAccelChar := False;
-  mCaseLabel.Caption := TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.CaseLabel);
+  FView.CaseLabel := TLabel.Create(Self);
+  FView.CaseLabel.Parent := Self;
+  FView.CaseLabel.SetBounds(ScaleValue(cGap), ScaleValue(mCaseTop), ScaleValue(mWidth), ScaleValue(cLabelHeight));
+  FView.CaseLabel.ShowAccelChar := False;
+  FView.CaseLabel.Caption := TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.CaseLabel);
   FView.CaseMemo := NewMemo(cGap, mCaseTop + cLabelHeight, mWidth, mReasonLabelTop - cGap - mCaseTop - cLabelHeight);
   FView.CaseMemo.Font.Name := 'Consolas';
   FView.CaseMemo.Font.Size := cCaseFontSize;
   FView.CaseMemo.WordWrap := False;
   FView.CaseMemo.Anchors := [akLeft, akTop, akRight, akBottom];
-  mReasonLabel := TLabel.Create(Self);
-  mReasonLabel.Parent := Self;
-  mReasonLabel.SetBounds(ScaleValue(cGap), ScaleValue(mReasonLabelTop), ScaleValue(mWidth), ScaleValue(cLabelHeight));
-  mReasonLabel.ShowAccelChar := False;
-  mReasonLabel.Anchors := [akLeft, akBottom];
-  mReasonLabel.Caption := TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.ReasonLabel);
+  FView.ReasonLabel := TLabel.Create(Self);
+  FView.ReasonLabel.Parent := Self;
+  FView.ReasonLabel.SetBounds(ScaleValue(cGap), ScaleValue(mReasonLabelTop), ScaleValue(mWidth),
+    ScaleValue(cLabelHeight));
+  FView.ReasonLabel.ShowAccelChar := False;
+  FView.ReasonLabel.Anchors := [akLeft, akBottom];
+  FView.ReasonLabel.Caption := TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.ReasonLabel);
   FView.ReasonMemo := NewMemo(cGap, mReasonTop, mWidth, cReasonHeight);
   FView.ReasonMemo.ScrollBars := ssVertical;
   FView.ReasonMemo.Anchors := [akLeft, akRight, akBottom];
+  FView.ReasonMemo.Lines.Text := FSession.Reason;
+end;
+
+procedure TAtlasFalseAlarmDialog.ApplyPatternLayout;
+var
+  mTop: Integer;
+begin
+  mTop := FView.CaseLabel.Top;
+  FView.NamesCheck.Visible := False;
+  FView.CaseLabel.Visible := False;
+  FView.CaseMemo.Visible := False;
+  FView.ReasonLabel.Top := mTop;
+  FView.ReasonLabel.Anchors := [akLeft, akTop];
+  FView.ReasonMemo.SetBounds(FView.ReasonMemo.Left, mTop + FView.ReasonLabel.Height, FView.ReasonMemo.Width,
+    FView.StatusLabel.Top - ScaleValue(cGap) - mTop - FView.ReasonLabel.Height);
+  FView.ReasonMemo.Anchors := [akLeft, akTop, akRight, akBottom];
 end;
 
 /// <summary>Unten die Statuszeile und die Knöpfe.</summary>
@@ -271,6 +295,12 @@ end;
 /// <summary>Fall, Zeile zum Fall und Knöpfe nach dem Stand von FSession.Found zeigen.</summary>
 procedure TAtlasFalseAlarmDialog.ShowCase;
 begin
+  if FSession.Pattern then
+  begin
+    FView.InfoLabel.ShowNote(TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.PatternNote),
+      TAtlasSignalKind.Info);
+    Exit;
+  end;
   if FSession.Text.HasCase(FSession.Found) then
   begin
     FView.CaseMemo.Lines.Text := FSession.Found.Text;
@@ -319,6 +349,7 @@ begin
   Result.NamesReplaced := FReplaced;
   Result.Reason := FView.ReasonMemo.Lines.Text;
   Result.Version := FSession.Version;
+  Result.Pattern := FSession.Pattern;
 end;
 
 procedure TAtlasFalseAlarmDialog.Rebuilt(const AFound: TAtlasFalseAlarmCase; ASucceeded: Boolean);

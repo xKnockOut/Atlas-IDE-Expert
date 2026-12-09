@@ -78,8 +78,10 @@ begin
   Number('tests.slowMs', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsSlowMs));
   Switch('tests.window', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsWindow));
   Switch('tests.window.openOnFailure', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsWindowOnFailure));
+  Switch('tests.failedFirst', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsFailedFirst));
   Switch('tests.flaky', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsFlaky));
   Number('tests.flaky.runs', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsFlakyRuns));
+  Switch('tests.runChanges', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsRunChanges));
   // Testlisten im Fenster „Atlas-Tests“ (#2167).
   Switch('tests.lists', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsLists));
   Key('tests.lists.runKey', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsListsRunKey));
