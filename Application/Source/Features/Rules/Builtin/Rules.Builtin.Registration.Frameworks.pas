@@ -43,6 +43,7 @@ uses
   Rules.Builtin.Events,
   Rules.Builtin.Database,
   Rules.Builtin.Database.VariantNull,
+  Rules.Builtin.Database.FieldNames,
   Rules.Builtin.Credentials,
   Rules.Builtin.DllExports,
   Rules.Builtin.Files,
@@ -84,6 +85,7 @@ begin
   RegisterEventRules(ARegistry);
   RegisterDatabaseRules(ARegistry);
   RegisterVariantNullRules(ARegistry);
+  RegisterFieldNameRules(ARegistry);
   RegisterDllExportRules(ARegistry);
   RegisterFileRules(ARegistry);
   RegisterFormRules(ARegistry);

@@ -11,6 +11,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.Plugin.Problems.Contract,
@@ -42,6 +43,17 @@ type
       out AItem: Integer); overload; static;
     class procedure Decode(ACode: Integer; out AProblem: Integer; out AAction: TAtlasHoverProblemAction); overload;
       static;
+  end;
+
+  /// <summary>Frage an die Komposition, ob „Fehlalarm melden …“ (#2604) gerade angeboten wird (das Modul
+  /// Prüfregeln ist angemeldet und die Funktion an); setzt die Komposition der Navigation. Ohne Quelle: nicht
+  /// angeboten.</summary>
+  TAtlasHoverFalseAlarm = class
+  private class var
+    FSource: TFunc<Boolean>;
+  public
+    class function Offered: Boolean; static;
+    class property Source: TFunc<Boolean> read FSource write FSource;
   end;
 
   /// <summary>Erklärung eines Problems aus dem Katalog (#54).</summary>
@@ -104,6 +116,13 @@ type
   end;
 
 implementation
+
+{ TAtlasHoverFalseAlarm }
+
+class function TAtlasHoverFalseAlarm.Offered: Boolean;
+begin
+  Result := Assigned(FSource) and FSource();
+end;
 
 { TAtlasHoverProblemActionCode }
 

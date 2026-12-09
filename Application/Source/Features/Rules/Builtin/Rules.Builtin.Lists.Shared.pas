@@ -66,7 +66,6 @@ type
     /// <summary>Bedingungspfad der Stelle, an der die Liste entsteht: Anweisungen in anderen {$IFDEF}-Zweigen enden den
     /// Lauf, weil der Baum beide Zweige enthält.</summary>
     FPath: string;
-    function NodeIsFree(ANode: TSyntaxNode): Boolean;
     function StepIf(AIf: TSyntaxNode): Boolean;
     function StepTry(ATry: TSyntaxNode): Boolean;
     function Step(AStatement: TSyntaxNode): Boolean;
@@ -78,6 +77,8 @@ type
     /// <summary>Ist ANode ein Vorkommen der Liste (X oder Self.X)?</summary>
     function IsSubject(ANode: TSyntaxNode): Boolean;
     function Touches(ANode: TSyntaxNode): Boolean;
+    /// <summary>Ist der Knoten ANode selbst frei von Nebenwirkungen (die Kinder prüft SideEffectFree)?</summary>
+    function NodeIsFree(ANode: TSyntaxNode): Boolean;
     function Mentions(ANode: TSyntaxNode): TArray<TSyntaxNode>;
     /// <summary>Ist ANode ohne Nebenwirkung auf die Liste (nur Namen von Variablen, Konstanten, Literale, Operatoren)?
     /// </summary>
@@ -94,6 +95,9 @@ type
     /// <summary>Läuft über AStatements hinter AOrigin (der Anweisung, die die Liste erzeugt); True, wenn die Liste
     /// danach noch unverändert bekannt ist.</summary>
     function Run(AOrigin: TSyntaxNode; const AStatements: TArray<TSyntaxNode>): Boolean;
+    /// <summary>Wertet den Ausdruck AExpression aus, der an der Stelle AOrigin steht (der rechte Operand von and und or
+    /// sieht den Zustand nach dem linken); False, wenn die Liste danach nicht mehr bekannt ist.</summary>
+    function RunExpression(AOrigin, AExpression: TSyntaxNode): Boolean;
   end;
 
   /// <summary>Lauf mit bekannter Anzahl: Add zählt, Zugriffe hinter dem Ende gehen an AOnBreach.</summary>
@@ -162,6 +166,14 @@ function ListKindOfType(const ATypeName: string): TListKind;
 /// <summary>Ist ATypeName ein Typ, dessen Anzahl bei TStrings.Add und TList.Add um eins wächst (Strings, Items)?
 /// </summary>
 function GrowsByAdd(AKind: TListKind): Boolean;
+
+/// <summary>Endet AStatement immer mit Exit, Break, Continue, Halt oder raise? Bei einem Block zählt die letzte
+/// Anweisung, bei einem if beide Zweige (ohne else nie).</summary>
+function EndsInJump(AStatement: TSyntaxNode): Boolean;
+
+/// <summary>Ist ANode ein Name oder eine Kette A.B.C ohne Aufruf und Index? Nur sie liefert bei jeder Auswertung
+/// dasselbe Objekt.</summary>
+function IsPlainPath(ANode: TSyntaxNode): Boolean;
 
 implementation
 
@@ -275,6 +287,29 @@ begin
     mTarget := mTarget[0];
   end;
   Result := (mTarget.Kind = TSyntaxKind.Identifier) and MatchText(mTarget.Name, cJumps);
+end;
+
+function IsPlainPath(ANode: TSyntaxNode): Boolean;
+begin
+  Result := ANode.Kind = TSyntaxKind.Identifier;
+  if ANode.Kind = TSyntaxKind.MemberAccess then
+  begin
+    Result := (ANode.ChildCount = 1) and IsPlainPath(ANode[0]);
+  end;
+end;
+
+function EndsInJump(AStatement: TSyntaxNode): Boolean;
+begin
+  case AStatement.Kind of
+    TSyntaxKind.Block:
+      Result := (AStatement.ChildCount > 0) and EndsInJump(AStatement[AStatement.ChildCount - 1]);
+    TSyntaxKind.IfStatement:
+      Result := (AStatement.ChildCount = 3) and EndsInJump(AStatement[1]) and EndsInJump(AStatement[2]);
+    TSyntaxKind.RaiseStatement:
+      Result := True;
+  else
+    Result := IsJumpStatement(AStatement);
+  end;
 end;
 
 { TStatementWalk }
@@ -485,6 +520,12 @@ begin
       Exit;
     end;
   end;
+end;
+
+function TStatementWalk.RunExpression(AOrigin, AExpression: TSyntaxNode): Boolean;
+begin
+  FPath := FScope.PathOf(AOrigin);
+  Result := (FScope.PathOf(AExpression) = FPath) and Expression(AExpression);
 end;
 
 { TCountWalk }

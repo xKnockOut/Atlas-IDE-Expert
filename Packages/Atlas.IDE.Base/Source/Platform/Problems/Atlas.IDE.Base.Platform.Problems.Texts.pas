@@ -42,7 +42,9 @@ type
     // Leiste mit den Befundzahlen der Unit oben im Editor (#2571).
     SummaryError, SummaryErrors, SummaryWarning, SummaryWarnings, SummaryHint, SummaryHints, SummaryFixable,
     SummaryBaseline, SummaryFixAll, SummaryKindHint, SummaryFixAllHint, SummaryCloseHint, SummaryNothingFixable,
-    SummaryFixUnitLabel);
+    SummaryFixUnitLabel,
+    // Fehlalarm melden (#2604).
+    ProblemsMenuFalseAlarm);
 
   TAtlasProblemsStrings = class
   public
@@ -159,7 +161,8 @@ const
      'Alle sicher behebbaren Befunde dieser Datei beheben, mit Vorschau (ein Rückgängig-Schritt)',
      'Leiste für diese Unit bis zum Ende der Sitzung ausblenden',
      'Keine sicher behebbaren Befunde in dieser Datei.',
-     'alle behebbaren Befunde'),
+     'alle behebbaren Befunde',
+     'Fehlalarm melden …'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -260,7 +263,8 @@ const
      'Fix all safely fixable findings of this file, with a preview (one undo step)',
      'Hide the bar for this unit until the end of the session',
      'No safely fixable findings in this file.',
-     'all fixable findings'));
+     'all fixable findings',
+     'Report false alarm …'));
 
 { TAtlasProblemsStrings }
 
