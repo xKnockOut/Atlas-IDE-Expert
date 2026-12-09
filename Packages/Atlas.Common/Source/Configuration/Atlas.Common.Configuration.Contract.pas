@@ -823,6 +823,9 @@ type
     /// <summary>Angaben je Bibliothek für die Stückliste (sbom.components, #3614); Einträge des Projekts stehen vor
     /// denen der globalen Einstellungen (die Listen werden beim Zusammensetzen der Ebenen verbunden).</summary>
     SbomComponents: TArray<TSbomComponentSetting>;
+    /// <summary>Pflichtdateien je Plattform (deployment.required, #2659) als JSON-Objekt (Text), sonst ''. Nutzen
+    /// tut sie die Bereitstellungsprüfung des Plugins über atlas.server.loadedLibraries.</summary>
+    DeploymentRequired: string;
     /// <summary>Persönliche Tracker-Verbindungen (issues.connections, #1260) als JSON-Liste (Text), sonst ''.
     /// Nutzen tut sie das Plugin; der Server prüft nur die Datei.</summary>
     IssueConnections: string;

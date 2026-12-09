@@ -13,6 +13,7 @@ uses
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview;
 
 type
@@ -20,6 +21,8 @@ type
   public const
     cGateId = 'gate';
     cReleaseGuardId = 'releaseGuard';
+    cSdkId = 'sdk';
+    cFilesId = 'deployment';
     cOtherId = 'other';
   public
     /// <summary>Schritt der Prüfung vor dem Compile; ARan = False: nicht gelaufen (nur Name und Stufe).</summary>
@@ -27,6 +30,10 @@ type
       ARan: Boolean): TAtlasBuildStep; static;
     /// <summary>Schritt des Release-Wächters.</summary>
     class function Release(const AInfo: TAtlasReleaseRunInfo; const ALevel: TAtlasGateLevel;
+      ARan: Boolean): TAtlasBuildStep; static;
+    /// <summary>Schritt der Prüfung von SDK (Part = Sdk) oder Bereitstellung (Part = Files) vor dem Bauen (#2659).
+    /// </summary>
+    class function Delivery(const AInfo: TAtlasDeliveryRunInfo; const ALevel: TAtlasGateLevel;
       ARan: Boolean): TAtlasBuildStep; static;
     /// <summary>Namen für den Compile („Compile (Make, Win64, Debug)“) und Schritte ohne Namen („Anderer
     /// Teilnehmer“); die übrigen bleiben.</summary>
@@ -55,6 +62,12 @@ const
   cMsPerTenth = 100;
   cHalfTenthMs = 50;
   cTenthsPerSecond = 10;
+  cDeliveryIds: array[TAtlasDeliveryPart] of string = (TAtlasBuildPipelineSteps.cSdkId,
+    TAtlasBuildPipelineSteps.cFilesId);
+  cDeliveryNameIds: array[TAtlasDeliveryPart] of TAtlasBuildPipelineTextId = (
+    TAtlasBuildPipelineTextId.StepSdk, TAtlasBuildPipelineTextId.StepFiles);
+  cDeliveryPassedIds: array[TAtlasDeliveryPart] of TAtlasBuildPipelineTextId = (
+    TAtlasBuildPipelineTextId.StepSdkPassed, TAtlasBuildPipelineTextId.StepFilesPassed);
 
 class function TAtlasBuildPipelineSteps.Seconds(ADurationMs: Int64): string;
 var
@@ -126,6 +139,26 @@ begin
   end;
 end;
 
+/// <summary>Ergebnis eines Schritts nach dem Lauf: abgebrochen (ABlocked), unauffällig (APassed) oder mit Befund; mit
+/// Fundstelle, wenn Datei und Zeile (ab 1) bekannt sind.</summary>
+function Concluded(const AStep: TAtlasBuildStep; ABlocked, APassed: Boolean; const AFileName: string;
+  ALine: Integer): TAtlasBuildStep;
+begin
+  Result := AStep;
+  if ABlocked then
+  begin
+    Result.Result := TAtlasBuildStepResult.Cancelled;
+  end
+  else if not APassed then
+  begin
+    Result.Result := TAtlasBuildStepResult.Finding;
+  end;
+  if (AFileName <> '') and (ALine > 0) then
+  begin
+    Result := Result.At(AFileName, ALine, 1);
+  end;
+end;
+
 class function TAtlasBuildPipelineSteps.Gate(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGateLevel;
   ARan: Boolean): TAtlasBuildStep;
 begin
@@ -167,6 +200,9 @@ end;
 
 class function TAtlasBuildPipelineSteps.Release(const AInfo: TAtlasReleaseRunInfo; const ALevel: TAtlasGateLevel;
   ARan: Boolean): TAtlasBuildStep;
+var
+  mFile: string;
+  mLine: Integer;
 begin
   Result := Base(cReleaseGuardId, TAtlasBuildPipelineTextId.StepRelease, ALevel);
   if not ARan then
@@ -183,18 +219,48 @@ begin
     TAtlasReleaseOutcome.Overridden:
       Result.Text := TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.StepOverridden);
   end;
-  if AInfo.Outcome = TAtlasReleaseOutcome.Blocked then
+  mFile := '';
+  mLine := 0;
+  if Length(AInfo.Findings) > 0 then
   begin
-    Result.Result := TAtlasBuildStepResult.Cancelled;
-  end
-  else if AInfo.Outcome <> TAtlasReleaseOutcome.Passed then
-  begin
-    Result.Result := TAtlasBuildStepResult.Finding;
+    mFile := AInfo.Findings[0].FileName;
+    mLine := AInfo.Findings[0].Line;
   end;
-  if (Length(AInfo.Findings) > 0) and (AInfo.Findings[0].FileName <> '') and (AInfo.Findings[0].Line > 0) then
+  Result := Concluded(Result, AInfo.Outcome = TAtlasReleaseOutcome.Blocked, AInfo.Outcome = TAtlasReleaseOutcome.Passed,
+    mFile, mLine);
+end;
+
+class function TAtlasBuildPipelineSteps.Delivery(const AInfo: TAtlasDeliveryRunInfo; const ALevel: TAtlasGateLevel;
+  ARan: Boolean): TAtlasBuildStep;
+var
+  mFile: string;
+  mLine: Integer;
+begin
+  Result := Base(cDeliveryIds[AInfo.Part], cDeliveryNameIds[AInfo.Part], ALevel);
+  Result.Name := TAtlasBuildPipelineTexts.Fmt(cDeliveryNameIds[AInfo.Part], [AInfo.Platform]);
+  if not ARan then
   begin
-    Result := Result.At(AInfo.Findings[0].FileName, AInfo.Findings[0].Line, 1);
+    Result.Result := TAtlasBuildStepResult.Skipped;
+    Exit;
   end;
+  case AInfo.Outcome of
+    TAtlasDeliveryOutcome.Passed:
+      Result.Text := TAtlasBuildPipelineTexts.Text(cDeliveryPassedIds[AInfo.Part]);
+    TAtlasDeliveryOutcome.Reported, TAtlasDeliveryOutcome.Blocked:
+      Result.Text := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.StepReleaseFindings,
+        [Length(AInfo.Findings)]);
+    TAtlasDeliveryOutcome.Overridden:
+      Result.Text := TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.StepOverridden);
+  end;
+  mFile := '';
+  mLine := 0;
+  if Length(AInfo.Findings) > 0 then
+  begin
+    mFile := AInfo.Findings[0].FileName;
+    mLine := AInfo.Findings[0].Line;
+  end;
+  Result := Concluded(Result, AInfo.Outcome = TAtlasDeliveryOutcome.Blocked,
+    AInfo.Outcome = TAtlasDeliveryOutcome.Passed, mFile, mLine);
 end;
 
 class function TAtlasBuildPipelineSteps.Localized(const ASteps: TAtlasBuildSteps;

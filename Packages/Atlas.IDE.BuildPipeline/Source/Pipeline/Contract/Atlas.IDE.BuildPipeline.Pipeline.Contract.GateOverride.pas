@@ -12,9 +12,9 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Wer den Build blockiert hat: die Prüfung vor dem Compile (#529) oder der Release-Wächter (#533).
-  /// </summary>
-  TAtlasGateOverrideSource = (Gate, Release);
+  /// <summary>Wer den Build blockiert hat: die Prüfung vor dem Compile (#529), der Release-Wächter (#533) oder die
+  /// Prüfung von SDK und Bereitstellung (#2659).</summary>
+  TAtlasGateOverrideSource = (Gate, Release, Delivery);
   /// <summary>Antwort des Benutzers: nichts tun, einmal trotzdem bauen oder erst die Befunde ansehen.</summary>
   TAtlasGateOverrideChoice = (Cancel, BuildOnce, ShowFindings);
 {$SCOPEDENUMS OFF}

@@ -20,7 +20,8 @@ type
     SettingsBuildSummary, SettingsBuildWarningsAsErrors, SettingsBuildGateByBranch, SettingsBuildSummaryCompare,
     SettingsBuildSummarySizePercent, SettingsBuildSummaryDurationPercent, SettingsBuildGateOverride, GateStatus,
     GateStatusHint, SettingsReleaseCheckVersionMatches, SettingsReleaseCheckDpiAware, SettingsReleaseCheckMapFile,
-    SettingsReleaseExpectMapPublics, SettingsReleaseExpectMapDetailed, SettingsReleaseVersionSource);
+    SettingsReleaseExpectMapPublics, SettingsReleaseExpectMapDetailed, SettingsReleaseVersionSource,
+    SettingsBuildSdkCheck, SettingsBuildDeploymentCheck, SettingsDeploymentOff);
 
   TAtlasBuildPipelineShellTexts = class
   public
@@ -79,7 +80,10 @@ const
      'Map-Datei fehlt oder ist zu grob (Absturzberichte ohne Namen)',
      'prüfen: Publics genügen',
      'prüfen: detailliert',
-     'Quelle der Programmversion: Konstante Unit.Typ.Name oder tag, leer = nicht prüfen (build.releaseVersionSource)'),
+     'Quelle der Programmversion: Konstante Unit.Typ.Name oder tag, leer = nicht prüfen (build.releaseVersionSource)',
+     'SDK der Zielplattform vor dem Bauen prüfen (buildPipeline.sdkCheck)',
+     'Geladene Bibliotheken und Pflichtdateien vor bzw. nach dem Bauen prüfen (buildPipeline.deploymentCheck)',
+     'nicht prüfen (off)'),
     ('Check release build',
      'Count a build as successful only without warnings and hints (build.zeroHints)',
      'Release build guard: check the project options before make and build in a release configuration (build.releaseGuard)',
@@ -122,7 +126,10 @@ const
      'Map file missing or too coarse (crash reports without names)',
      'check: publics are enough',
      'check: detailed',
-     'Source of the program version: constant Unit.Type.Name or tag, empty = do not check (build.releaseVersionSource)'));
+     'Source of the program version: constant Unit.Type.Name or tag, empty = do not check (build.releaseVersionSource)',
+     'Check the SDK of the target platform before building (buildPipeline.sdkCheck)',
+     'Check loaded libraries and required files before or after building (buildPipeline.deploymentCheck)',
+     'do not check (off)'));
 
 { TAtlasBuildPipelineShellTexts }
 

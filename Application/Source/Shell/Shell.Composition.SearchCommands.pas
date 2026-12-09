@@ -3,8 +3,9 @@
 // Internals-Rolle Shell: Befehle der Atlas-Suche im Plugin, die Wissen des Servers brauchen: Werte in allen
 // Schreibweisen (#2607, atlas.server.findValue), Suche nach Bedeutung (#2294, atlas.server.searchMeaning) und Herkunft
 // einer Ausgabe (#2613, atlas.server.findOutputSource); dazu der Textwert einer Konstanten aus dem Index (#2642,
-// atlas.server.constantValue, die Programmversion des Release-Wächters). Die Komposition reicht Index, Quelltext und
-// die eigenen Synonyme herein.
+// atlas.server.constantValue, die Programmversion des Release-Wächters) und die Bibliotheken, die ein Projekt zur
+// Laufzeit lädt (#2659, atlas.server.loadedLibraries, die Bereitstellungsprüfung der Build-Pipeline). Die
+// Komposition reicht Index, Quelltext, die eigenen Synonyme und die Pflichtdateien herein.
 
 interface
 
@@ -15,7 +16,8 @@ uses
   Lsp.ValueSearch,
   Lsp.MeaningSearch,
   Lsp.OutputSearch,
-  Lsp.ConstantValue;
+  Lsp.ConstantValue,
+  Lsp.LoadedLibraries;
 
 type
   /// <summary>Was die Befehle der Suche von der Komposition brauchen.</summary>
@@ -24,6 +26,8 @@ type
     ReadText: TDocumentReadText;
     /// <summary>navigation.meaningSynonyms für eine Datei (#2294).</summary>
     MeaningSynonyms: TLspMeaningSynonyms;
+    /// <summary>deployment.required der Einstellungen zum Projekt (#2659) als JSON-Objekt-Text.</summary>
+    RequiredFiles: TLspRequiredFiles;
   end;
 
   TShellSearchCommands = class
@@ -32,6 +36,7 @@ type
     FMeaning: TLspMeaningSearch;
     FOutput: TLspOutputSearch;
     FConstant: TLspConstantValue;
+    FLibraries: TLspLoadedLibraries;
   public
     constructor Create(const AServices: TShellSearchServices);
     destructor Destroy; override;
@@ -55,6 +60,7 @@ begin
   FMeaning := TLspMeaningSearch.Create(AServices.Index, AServices.ReadText, AServices.MeaningSynonyms);
   FOutput := TLspOutputSearch.Create(AServices.Index, AServices.ReadText);
   FConstant := TLspConstantValue.Create(AServices.Index);
+  FLibraries := TLspLoadedLibraries.Create(AServices.ReadText, AServices.RequiredFiles);
 end;
 
 destructor TShellSearchCommands.Destroy;
@@ -63,6 +69,7 @@ begin
   FreeAndNil(FMeaning);
   FreeAndNil(FOutput);
   FreeAndNil(FConstant);
+  FreeAndNil(FLibraries);
   inherited;
 end;
 
@@ -72,11 +79,13 @@ var
   mMeaning: TLspMeaningSearch;
   mOutput: TLspOutputSearch;
   mConstant: TLspConstantValue;
+  mLibraries: TLspLoadedLibraries;
 begin
   mValues := FValues;
   mMeaning := FMeaning;
   mOutput := FOutput;
   mConstant := FConstant;
+  mLibraries := FLibraries;
   ACommands.RegisterConcurrent(TLspValueSearch.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
@@ -96,6 +105,11 @@ begin
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := mConstant.Execute(AArguments);
+    end);
+  ACommands.RegisterConcurrent(TLspLoadedLibraries.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := mLibraries.Execute(AArguments);
     end);
 end;
 
