@@ -55,6 +55,13 @@ Einstellungen: `refactoring.missingUnit`
 ### Vor und beim Bauen
 
 - **Prüfung vor dem Kompilieren:** prüft vor jedem Build die seit dem letzten erfolgreichen Compile geänderten Units auf Syntaxfehler und Regelfehler; melden oder Build abbrechen (`build.gate`)
+- **Strenge je Branch:** `build.gateByBranch` ordnet Branch-Mustern eine Stufe zu, etwa `main=block; release/*=block; claude/*=off`.
+  - die erste passende Zeile gilt; ohne Treffer, ohne Versionsverwaltung oder bei abgehängtem HEAD gilt `build.gate`
+  - Git: Name des Branchs; SVN: Ordner unter `branches/` bzw. `trunk`
+  - Prüfung und Release-Wächter nutzen dieselbe Stufe; die Meldung nennt Branch und Stufe („build.gate = block für Branch main“)
+  - im Team als Objekt `build.gateByBranch` in der `atlas.json` des Projekts; sie überdeckt die persönliche Zuordnung
+  - das Atlas-Statusfeld zeigt „Gate: block (main)“, solange eine Zuordnung gilt; Klick öffnet die Einstellung
+  - der Compile wartet nie auf git oder svn: der Branch kommt aus der Projekt-Zusammenfassung, die im Hintergrund frisch bleibt
 - **Release-Build-Wächter:** prüft vor einem Release-Build die Projektoptionen (DEBUG-Symbol, Debug-Informationen, …)
 - **Beim Öffnen einmal bauen**, sobald die IDE ruhig ist:
   - auf Wunsch immer mit derselben Konfiguration und Zielplattform (etwa Debug/Win64), egal was im Projekt eingestellt ist
@@ -88,6 +95,22 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - „Vergleichen mit“ stellt ein zweites Projekt der Projektgruppe in dieselbe Tabelle; die Spalten tragen dann den Projektnamen.
 - Nur lesend: Ändern bleibt in den Projektoptionen der IDE.
 - Befehl `Atlas.ProjectOptions` (Atlas-Menü › Build › Projektoptionen vergleichen …); die Tabelle berechnet der Server (`atlas.server.projectOptions`)
+
+<a id="window-atlasprojectchanges"></a>
+### Projektänderungen anzeigen
+
+„Wer hat die Bereichsprüfung ausgeschaltet?“ Das Fenster listet in Klartext, was sich an der Projektdatei (`.dproj`) geändert hat, statt eines Vergleichs des XML.
+
+- Verglichen wird mit dem letzten Commit der Projektdatei (Git oder SVN); ohne Versionsverwaltung mit dem Stand beim Öffnen des Projekts.
+  - Verglichen wird die Datei auf der Platte: Hat das Projekt in der IDE ungespeicherte Änderungen, steht das im Fenster, und sie erscheinen erst nach dem Speichern.
+- Eine Zeile je Änderung, mit dem Geltungsbereich in Klammern: „Bedingtes Symbol `TRACE` entfernt (Release, alle Plattformen)“, „Suchpfad `..\Common` ergänzt (Debug, Win64)“, „Versionsinfo Build: `41` → `42` (alle Konfigurationen und Plattformen)“, „Unit `Orders.pas` ins Projekt aufgenommen“, „Plattform `Win64` ergänzt (Debug, Release)“.
+  - Listen (bedingte Symbole, Suchpfade, Namespaces, Unit-Aliase, Laufzeit-Packages) zählen Eintrag für Eintrag; bei Werten (Ausgabeordner, Optimierung, Versionsinfo) stehen alter und neuer Wert.
+  - Dieselbe Änderung in mehreren Konfigurationen und Plattformen ist eine Zeile mit ihrem Geltungsbereich („Release, alle Plattformen“, „alle Konfigurationen, Win64“).
+- Was keinen wirksamen Wert ändert, bleibt weg und wird gezählt („3 Änderungen ohne Wirkung ausgeblendet“): umsortierte Unit-Verweise (die IDE sortiert beim Speichern um), Leerraum, Einstellungen, die dem Geerbten ohnehin entsprechen.
+- „Rückgängig“ nimmt eine Änderung in den Projektoptionen der IDE zurück, auf der Ebene, auf der die Option gesetzt ist (Projekt, Konfiguration oder Plattform); das Projekt ist geändert, aber nicht gespeichert, die Änderung lässt sich also noch prüfen. Findet sich nicht jede Ebene oder jeder Eintrag, sagt die Meldung „nur teilweise zurückgenommen“.
+  - Nicht angeboten bei Units, Packages, Konfigurationen und Plattformen: Sie bleiben beim Projektmanager.
+- Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
+- Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
 
 ### Bauen-Werkzeug für Claude Code
 

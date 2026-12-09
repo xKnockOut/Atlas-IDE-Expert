@@ -43,6 +43,8 @@
 //   release-debug-define, release-debug-info, … (cRuleIds).
 // - Die Version jedes erfolgreichen Release-Builds merkt sich die IDE-Schicht
 //   in der Projekt-Zusammenfassung (#592, Abschnitt "release").
+// - Stufe je Branch (#2634): build.gate kommt in den Einstellungen als ermittelte Stufe des Branchs der
+//   Arbeitskopie (Level, Atlas.Plugin.Build.GateBranches), dieselbe wie bei der Prüfung vor dem Compile.
 
 interface
 
@@ -51,6 +53,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.PipelineSettings,
+  Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard;
 
 type
@@ -59,11 +62,15 @@ type
     /// <summary>build.releaseGuard: aus = keine Prüfung, kein Befehl.</summary>
     Enabled: Boolean;
     Gate: TAtlasBuildGate;
+    /// <summary>Woher die Stufe kommt: build.gate oder die Zuordnung nach Branch (#2634).</summary>
+    Level: TAtlasGateLevel;
     /// <summary>build.releaseConfigs: Konfigurationen, die zusätzlich zu „Release“ als Release gelten.</summary>
     Configurations: TArray<string>;
     Checks: TAtlasReleaseChecks;
     class function Create(AEnabled: Boolean; const AGate, AConfigurations, AChecks: string): TAtlasReleaseSettings;
       static;
+    /// <summary>Dieselben Einstellungen mit der Stufe ALevel (Branch-Zuordnung).</summary>
+    function WithLevel(const ALevel: TAtlasGateLevel): TAtlasReleaseSettings;
     /// <summary>Gilt AConfiguration als Release?</summary>
     function IsRelease(const AConfiguration: string): Boolean;
   end;
@@ -103,15 +110,16 @@ type
       const AFindings: TAtlasReleaseFindings): string; static;
   end;
 
-  TAtlasReleaseSettingsFunc = reference to function: TAtlasReleaseSettings;
+  /// <summary>Einstellungen für AProject: Die Stufe hängt vom Branch seiner Arbeitskopie ab (#2634).</summary>
+  TAtlasReleaseSettingsFunc = reference to function(const AProject: TAtlasCompileProject): TAtlasReleaseSettings;
   /// <summary>Optionen des Projekts aus der IDE; False, wenn das Projekt nicht lesbar ist (dann keine Prüfung).
   /// </summary>
   TAtlasReleaseReadFunc = reference to function(const AProject: TAtlasCompileProject;
     out AOptions: TAtlasReleaseOptions): Boolean;
   /// <summary>Meldet das Ergebnis (Meldungsfenster, Projekt-Zusammenfassung); liefert bei Blocked den Grund für
-  /// den Abbruch.</summary>
+  /// den Abbruch. ALevel = geltende Stufe und ihre Herkunft (Branch).</summary>
   TAtlasReleaseReportFunc = reference to function(const AOptions: TAtlasReleaseOptions;
-    const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome): string;
+    const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel): string;
   /// <summary>Erfolgreicher Release-Build mit AVersion (Grundlage von „unveränderte Version“).</summary>
   TAtlasReleaseRememberProc = reference to procedure(const AOptions: TAtlasReleaseOptions; const AVersion: string);
 
@@ -167,6 +175,14 @@ begin
   Result.Gate := TAtlasBuildPipelineSettings.GateOf(AGate);
   Result.Configurations := TAtlasBuildPipelineSettings.ConfigurationList(AConfigurations);
   Result.Checks := TAtlasReleaseChecks.Parse(AChecks);
+  Result.Level := TAtlasGateBranches.Resolve(nil, '', Result.Gate);
+end;
+
+function TAtlasReleaseSettings.WithLevel(const ALevel: TAtlasGateLevel): TAtlasReleaseSettings;
+begin
+  Result := Self;
+  Result.Gate := ALevel.Gate;
+  Result.Level := ALevel;
 end;
 
 function TAtlasReleaseSettings.IsRelease(const AConfiguration: string): Boolean;
@@ -740,7 +756,7 @@ var
 begin
   AReason := '';
   Result := False;
-  mSettings := FSettings();
+  mSettings := FSettings(AProject);
   if not TAtlasReleaseGuard.Applies(mSettings, AProject) or not FRead(AProject, mOptions) then
   begin
     Exit;
@@ -751,7 +767,7 @@ begin
   end;
   mFindings := TAtlasReleaseGuard.Evaluate(mSettings, mOptions);
   mOutcome := OutcomeOf(mSettings, mOptions, mFindings);
-  mReason := FReport(mOptions, mFindings, mOutcome);
+  mReason := FReport(mOptions, mFindings, mOutcome, mSettings.Level);
   DropPending(mOptions.Project);
   if mOutcome = TAtlasReleaseOutcome.Blocked then
   begin
