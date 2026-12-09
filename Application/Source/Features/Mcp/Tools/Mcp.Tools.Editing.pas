@@ -2,7 +2,7 @@
 
 // Hosted-Feature Mcp: MCP-Modus (--mcp, #48), schreibende Werkzeuge (rename_symbol, apply_code_action,
 // fix_findings, format_code, extract_method, refactor); mit dryRun nur der Diff. Geschützte Dateien (#2608), Befunde
-// nach dem Schreiben (#2603) und die Ressource delphi://edits/last.
+// nach dem Schreiben (#2603) und die Ressource atlas://edits/last.
 
 interface
 
@@ -531,7 +531,7 @@ begin
     end;
 end;
 
-/// <summary>Befunde nach dem Schreiben (#2603) und Ressource delphi://edits/last; beide halten dieselbe Auswertung.
+/// <summary>Befunde nach dem Schreiben (#2603) und Ressource atlas://edits/last; beide halten dieselbe Auswertung.
 /// </summary>
 procedure AddEditFindings(const AContext: TMcpToolContext);
 var
@@ -543,7 +543,7 @@ begin
   begin
     AContext.Edit.AfterWrite := AfterWriteOf(mEvaluation);
   end;
-  AContext.Server.AddResource('delphi://edits/last', cTexts[TMcpEditingText.EditsLastName].Text,
+  AContext.Server.AddResource('atlas://edits/last', cTexts[TMcpEditingText.EditsLastName].Text,
     cTexts[TMcpEditingText.EditsLastDescription].Text, 'text/plain', LastEditOf(mEvaluation));
 end;
 
