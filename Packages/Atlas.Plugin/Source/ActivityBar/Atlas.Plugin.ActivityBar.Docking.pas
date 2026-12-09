@@ -32,8 +32,10 @@ type
     /// <summary>Name des Dockbereichs der Seite ASide.</summary>
     class function PanelName(ASide: TAtlasActivitySide): string; static;
     /// <summary>Ein Fenster in APlace muss für die Seite ASide angedockt werden (es gibt eins und es liegt nicht
-    /// schon dort).</summary>
-    class function NeedsDock(APlace: TAtlasActivityDockPlace; ASide: TAtlasActivitySide): Boolean; static;
+    /// schon dort). Ein Fenster, das der Nutzer als nicht andockbar eingestellt hat (ADockable False, Eintrag
+    /// „Andockbar“ im Fenstermenü), wird nie angedockt.</summary>
+    class function NeedsDock(APlace: TAtlasActivityDockPlace; ASide: TAtlasActivitySide;
+      ADockable: Boolean): Boolean; static;
   end;
 
 implementation
@@ -75,8 +77,13 @@ begin
   end;
 end;
 
-class function TAtlasActivityDocking.NeedsDock(APlace: TAtlasActivityDockPlace; ASide: TAtlasActivitySide): Boolean;
+class function TAtlasActivityDocking.NeedsDock(APlace: TAtlasActivityDockPlace; ASide: TAtlasActivitySide;
+  ADockable: Boolean): Boolean;
 begin
+  if not ADockable then
+  begin
+    Exit(False);
+  end;
   case APlace of
     TAtlasActivityDockPlace.None:
       Result := False;

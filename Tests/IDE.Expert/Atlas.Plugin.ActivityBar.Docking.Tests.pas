@@ -17,6 +17,8 @@ type
     [Test]
     procedure NeedsDockOnlyOffSide;
     [Test]
+    procedure NeverDocksUndockableWindow;
+    [Test]
     procedure PanelNamePerSide;
   end;
 
@@ -47,13 +49,28 @@ const
   cLeft = TAtlasActivitySide.Left;
   cRight = TAtlasActivitySide.Right;
 begin
-  Assert.IsFalse(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.None, cLeft), 'ohne Fenster');
-  Assert.IsFalse(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Left, cLeft), 'schon links');
-  Assert.IsTrue(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Left, cRight));
-  Assert.IsFalse(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Right, cRight), 'schon rechts');
-  Assert.IsTrue(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Right, cLeft));
-  Assert.IsTrue(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Floating, cLeft), 'schwebend');
-  Assert.IsTrue(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Elsewhere, cRight), 'unten');
+  Assert.IsFalse(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.None, cLeft, True), 'ohne Fenster');
+  Assert.IsFalse(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Left, cLeft, True), 'schon links');
+  Assert.IsTrue(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Left, cRight, True));
+  Assert.IsFalse(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Right, cRight, True), 'schon rechts');
+  Assert.IsTrue(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Right, cLeft, True));
+  Assert.IsTrue(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Floating, cLeft, True), 'schwebend');
+  Assert.IsTrue(TAtlasActivityDocking.NeedsDock(TAtlasActivityDockPlace.Elsewhere, cRight, True), 'unten');
+end;
+
+procedure TAtlasActivityDockingTests.NeverDocksUndockableWindow;
+var
+  mPlace: TAtlasActivityDockPlace;
+  mSide: TAtlasActivitySide;
+begin
+  // „Andockbar“ im Fenstermenü abgewählt: Das Fenster wird nur gezeigt, nie angedockt (v2.4.2).
+  for mPlace := Low(TAtlasActivityDockPlace) to High(TAtlasActivityDockPlace) do
+  begin
+    for mSide := Low(TAtlasActivitySide) to High(TAtlasActivitySide) do
+    begin
+      Assert.IsFalse(TAtlasActivityDocking.NeedsDock(mPlace, mSide, False));
+    end;
+  end;
 end;
 
 procedure TAtlasActivityDockingTests.PanelNamePerSide;
