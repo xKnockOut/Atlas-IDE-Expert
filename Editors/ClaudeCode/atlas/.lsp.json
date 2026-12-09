@@ -1,5 +1,5 @@
 {
-  "delphi": {
+  "atlas": {
     "command": "AtlasServer.exe",
     "args": [],
     "extensionToLanguage": {

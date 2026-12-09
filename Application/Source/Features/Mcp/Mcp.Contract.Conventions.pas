@@ -1,6 +1,6 @@
 ﻿unit Mcp.Contract.Conventions;
 
-// Was die Ressource delphi://conventions (#272) und explain_finding vom Server brauchen: Konventionen des Projekts
+// Was die Ressource atlas://conventions (#272) und explain_finding vom Server brauchen: Konventionen des Projekts
 // und den Auftrag zu einem Befund als Markdown. Der Host verbindet es mit Rules (Adapters.Mcp.Conventions); die
 // MCP-Werkzeuge kennen nur diese Unit.
 

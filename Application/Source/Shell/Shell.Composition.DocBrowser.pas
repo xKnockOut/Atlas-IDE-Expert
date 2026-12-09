@@ -486,6 +486,12 @@ begin
     begin
       Result := Browser(mServer.FServices, nil, nil);
     end;
+  // Baum nach Projekten wie im Doku-Fenster; die Projekte der Arbeitsbereiche bei jeder Anfrage frisch.
+  Result.Projects :=
+    function: TArray<TDocTreeProject>
+    begin
+      Result := ProjectsOf(mServer.FServices);
+    end;
   // Neu bauen, sobald sich der Index geändert hat; alle Seiten kommen aus dem einen Thread des HTTP-Servers.
   Result.Refresh :=
     function: Boolean

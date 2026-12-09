@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "delphi": {
+    "atlas": {
       "type": "stdio",
       "command": "AtlasServer.exe",
       "args": ["--mcp"]
