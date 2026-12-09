@@ -403,6 +403,14 @@ var
   mScope: string;
 begin
   mProjects := ProjectsOf(FServices);
+  // Die IDE nennt ihr aktives Projekt: Solange der Server es nicht kennt (Projektwechsel), gibt es keinen Baum,
+  // auch keinen alten.
+  if not TDocTreeProjects.Contains(mProjects, Optional(AParams, 'expectedProject')) then
+  begin
+    mAnswer := TJSONObject.Create;
+    mAnswer.AddPair('pending', TJSONBool.Create(True));
+    Exit(mAnswer);
+  end;
   mScope := TreeScope(FServices, AParams, mProjects);
   try
     mOutcome := FJob.Take(mScope, TreeKey(FServices, mScope),
