@@ -118,7 +118,7 @@ Das Demo-Projekt liegt in `Tests/Ide/Demo` (`AtlasDemo.dproj`, eine Konsolenanwe
 | `Demo.Findings.pas` | zwei gewollte Befunde (`unused-parameter`, `unused-local`) |
 | `Demo.Clean.pas` | eine Unit ohne Befund |
 
-Die Szenarien setzen den Cursor mit `afterText` hinter Texte in `Demo.Main.pas`; wer dort etwas ändert, zieht den Satz nach. Der Test `Atlas.IDE.SelfTest.Scenarios.Smoke.Tests` hält beides zusammen: Der Satz liest ohne Fehler, hat mindestens zehn Szenarien, jede Stelle liegt im Text ihrer Datei, jeder Prüfpunkt gehört einem Modul, und das Demo-Projekt nennt alle Units seines Ordners.
+Die Szenarien setzen den Cursor mit `afterText` hinter Texte in `Demo.Main.pas`; wer dort etwas ändert, zieht den Satz nach. Die Schritte `key` nehmen die Standardtasten der IDE (Strg+Leer für die Vervollständigung, Strg+Umschalt+Leer für den Parameter-Hint); wer sie in der IDE oder in Atlas umbelegt hat, passt die Schritte an. Der Test `Atlas.IDE.SelfTest.Scenarios.Smoke.Tests` hält beides zusammen: Der Satz liest ohne Fehler, hat mindestens zehn Szenarien, jede Stelle liegt im Text ihrer Datei, jeder Prüfpunkt gehört einem Modul, und das Demo-Projekt nennt alle Units seines Ordners.
 
 Der Satz `smoke` (`Tests/Ide/Scenarios/smoke.json`) hat 14 Szenarien:
 
