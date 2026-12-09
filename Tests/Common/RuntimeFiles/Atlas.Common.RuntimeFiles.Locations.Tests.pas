@@ -56,7 +56,7 @@ type
   end;
 
   [TestFixture]
-  TRuntimeReportTests = class
+  TRuntimeFilesReportTests = class
   public
     [Test]
     procedure LocatesFilesWithoutFoundPath;
@@ -332,7 +332,7 @@ begin
   Assert.IsTrue(TRuntimeLocator.Classify('', SearchSpec) = TRuntimeLocation.NotFound);
 end;
 
-{ TRuntimeReportTests }
+{ TRuntimeFilesReportTests }
 
 function Known(const AName, AReason, AFileName: string; AKind: TRuntimeFileKind): TRuntimeFile;
 begin
@@ -343,7 +343,7 @@ begin
   Result.Kind := AKind;
 end;
 
-procedure TRuntimeReportTests.LocatesFilesWithoutFoundPath;
+procedure TRuntimeFilesReportTests.LocatesFilesWithoutFoundPath;
 var
   mFiles: TFakeSbomFiles;
   mSystem: IRuntimeFileSystem;
@@ -362,7 +362,7 @@ begin
   Assert.IsTrue(mItems[0].CanCopy);
 end;
 
-procedure TRuntimeReportTests.KeepsFoundPathAndClassifiesIt;
+procedure TRuntimeFilesReportTests.KeepsFoundPathAndClassifiesIt;
 var
   mFiles: TFakeSbomFiles;
   mSystem: IRuntimeFileSystem;
@@ -377,7 +377,7 @@ begin
   Assert.IsTrue(mItems[1].CanCopy);
 end;
 
-procedure TRuntimeReportTests.SkipsSystemFilesAndDuplicates;
+procedure TRuntimeFilesReportTests.SkipsSystemFilesAndDuplicates;
 var
   mFiles: TFakeSbomFiles;
   mSystem: IRuntimeFileSystem;
@@ -394,7 +394,7 @@ begin
   Assert.IsFalse(mItems[0].CanCopy);
 end;
 
-procedure TRuntimeReportTests.SortsByKindAndName;
+procedure TRuntimeFilesReportTests.SortsByKindAndName;
 var
   mFiles: TFakeSbomFiles;
   mSystem: IRuntimeFileSystem;
@@ -410,7 +410,7 @@ begin
   Assert.AreEqual('z.dll', mItems[2].Info.Name);
 end;
 
-procedure TRuntimeReportTests.CopyOnlyFromPathAndInstallation;
+procedure TRuntimeFilesReportTests.CopyOnlyFromPathAndInstallation;
 begin
   Assert.IsFalse(TRuntimeReport.CanCopy(TRuntimeLocation.NotFound));
   Assert.IsFalse(TRuntimeReport.CanCopy(TRuntimeLocation.ProgramFolder));
