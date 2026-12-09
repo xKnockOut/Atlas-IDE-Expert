@@ -108,6 +108,7 @@ type
     procedure AddChildren(AParent: TTreeNode; const AKey: string);
     function FindNode(const AAddress: TAtlasDocAddress): TTreeNode;
     procedure Rebuild;
+    procedure ReplaceChildren(AParent: TTreeNode);
     function NodeOf(ATreeNode: TTreeNode): TAtlasDocNode;
     /// <summary>Alt+←/→ (Verlauf); True, wenn behandelt.</summary>
     function HistoryKey(AKey: Word; AShift: TShiftState): Boolean;
@@ -861,22 +862,111 @@ begin
   Rebuild;
 end;
 
+/// <summary>Unter AParent aufgeklappte Knoten und die Auswahl merken (Schlüssel).</summary>
+procedure RememberSubtree(AFrame: TFrameOf; AParent: TTreeNode; AExpanded: TDictionary<string, Boolean>;
+  out ASelected: string);
+var
+  mItem: TTreeNode;
+begin
+  ASelected := '';
+  mItem := AParent.GetNext;
+  while (mItem <> nil) and mItem.HasAsParent(AParent) do
+  begin
+    if mItem.Expanded then
+    begin
+      AExpanded.AddOrSetValue(AFrame.NodeOf(mItem).Address.Key, True);
+    end;
+    if mItem.Selected then
+    begin
+      ASelected := AFrame.NodeOf(mItem).Address.Key;
+    end;
+    mItem := mItem.GetNext;
+  end;
+end;
+
+/// <summary>Gemerkten Zustand unter AParent wiederherstellen.</summary>
+procedure RestoreSubtree(AFrame: TFrameOf; AParent: TTreeNode; AExpanded: TDictionary<string, Boolean>;
+  const ASelected: string);
+var
+  mItem: TTreeNode;
+  mKey: string;
+begin
+  mItem := AParent.GetNext;
+  while (mItem <> nil) and mItem.HasAsParent(AParent) do
+  begin
+    mKey := AFrame.NodeOf(mItem).Address.Key;
+    if AExpanded.ContainsKey(mKey) and AFrame.FChildren.ContainsKey(mKey) then
+    begin
+      mItem.Expanded := True;
+    end;
+    if (ASelected <> '') and (mKey = ASelected) then
+    begin
+      AFrame.FParts.Tree.Selected := mItem;
+    end;
+    mItem := mItem.GetNext;
+  end;
+end;
+
+/// <summary>Kinder nur dieses Knotens neu setzen. Den ganzen Baum neu aufzubauen (Rebuild) kostet in einer
+/// Projektgruppe mit Tausenden Knoten bei jeder geladenen Seite Sekunden im Hauptthread.</summary>
+procedure TAtlasDocBrowserFrame.ReplaceChildren(AParent: TTreeNode);
+var
+  mExpanded: TDictionary<string, Boolean>;
+  mSelected: string;
+begin
+  mExpanded := TDictionary<string, Boolean>.Create;
+  FUpdating := True;
+  FParts.Tree.Items.BeginUpdate;
+  try
+    RememberSubtree(Self, AParent, mExpanded, mSelected);
+    AParent.DeleteChildren;
+    AddChildren(AParent, NodeOf(AParent).Address.Key);
+    RestoreSubtree(Self, AParent, mExpanded, mSelected);
+  finally
+    FParts.Tree.Items.EndUpdate;
+    FUpdating := False;
+    mExpanded.Free;
+  end;
+end;
+
 procedure TAtlasDocBrowserFrame.SetChildren(const AParent: TAtlasDocAddress; const ANodes: TArray<TAtlasDocNode>;
   AExpand: Boolean);
 var
-  mNode: TTreeNode;
+  mItem: TTreeNode;
+  mTargets: TList<TTreeNode>;
+  mTarget: TTreeNode;
 begin
   FChildren.AddOrSetValue(AParent.Key, Copy(ANodes));
-  Rebuild;
-  mNode := FindNode(AParent);
-  if AExpand and (mNode <> nil) and (Length(ANodes) > 0) then
+  if not FParts.Tree.HandleAllocated then
   begin
-    FUpdating := True;
-    try
-      mNode.Expanded := True;
-    finally
-      FUpdating := False;
+    Rebuild;
+    Exit;
+  end;
+  // Dieselbe Unit steht in einer Projektgruppe unter jedem Projekt, das sie enthält: alle Stellen.
+  mTargets := TList<TTreeNode>.Create;
+  try
+    for mItem in FParts.Tree.Items do
+    begin
+      if NodeOf(mItem).Address.SameAs(AParent) then
+      begin
+        mTargets.Add(mItem);
+      end;
     end;
+    for mTarget in mTargets do
+    begin
+      ReplaceChildren(mTarget);
+    end;
+    if AExpand and (mTargets.Count > 0) and (Length(ANodes) > 0) then
+    begin
+      FUpdating := True;
+      try
+        mTargets[0].Expanded := True;
+      finally
+        FUpdating := False;
+      end;
+    end;
+  finally
+    mTargets.Free;
   end;
 end;
 
