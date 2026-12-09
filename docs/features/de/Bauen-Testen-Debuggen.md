@@ -81,6 +81,21 @@ Einstellungen: `refactoring.missingUnit`
 
 Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 
+<a id="window-atlasprojectoptions"></a>
+### Projektoptionen vergleichen
+
+„Im Debug-Build läuft es, im Release nicht“ liegt oft an unterschiedlichen Optionen. Der Dialog stellt die Optionen aller Konfigurationen und Plattformen nebeneinander.
+
+- Eine Zeile je Option (Compiler, Linker, Suchpfade, Definitionen, Ausgabe, Versionsinformation, sonstige), eine Spalte je Konfiguration und Plattform; die Zelle zeigt den wirksamen Wert.
+  - Die Werte kommen aus der `.dproj` mit Vererbung (Basis › Konfiguration › Plattform); Platzhalter wie `$(Platform)` sind aufgelöst.
+  - Über einer Zelle stehen Wert und Herkunft (etwa „Gesetzt in: Konfiguration Release, Plattform Win64“), dazu bei Listen die Einträge, die nur diese Spalte hat.
+- Abweichende Zellen stehen fett in der Warnfarbe; „Nur Abweichungen“ zeigt nur die Zeilen, in denen sich die Spalten unterscheiden. Eine nur in Release gesetzte Definition ist so sofort zu sehen.
+- Das Suchfeld filtert nach Namen und Wert der Option.
+- „Spalte ‚Basis‘ zeigen“ fügt je Projekt die Spalte der Basis (gilt für alle Konfigurationen) hinzu.
+- „Vergleichen mit“ stellt ein zweites Projekt der Projektgruppe in dieselbe Tabelle; die Spalten tragen dann den Projektnamen.
+- Nur lesend: Ändern bleibt in den Projektoptionen der IDE.
+- Befehl `Atlas.ProjectOptions` (Atlas-Menü › Build › Projektoptionen vergleichen …); die Tabelle berechnet der Server (`atlas.server.projectOptions`)
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.

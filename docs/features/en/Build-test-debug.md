@@ -102,6 +102,21 @@ Settings: `build.gate`, `build.gateByBranch`
 
 Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 
+<a id="window-atlasprojectoptions"></a>
+### Compare project options
+
+"It runs in Debug but not in Release" is often a difference in the options. The dialog puts the options of all configurations and platforms side by side.
+
+- One row per option (compiler, linker, search paths, defines, output, version info, other), one column per configuration and platform; the cell shows the effective value
+  - The values come from the `.dproj` with inheritance (base › configuration › platform); macros such as `$(Platform)` are resolved
+  - Over a cell you see the value and its origin (e.g. "Set in: configuration Release, platform Win64"), and for lists the entries only this column has
+- Differing cells are bold in the warning colour; "Only differences" shows only the rows where the columns differ, so a define set only in Release is easy to see
+- The search box filters by option name and value
+- "Show base column" adds the base column (valid for all configurations) per project
+- "Compare with" puts a second project of the project group in the same table; the columns then carry the project name
+- Read only: changing stays in the IDE project options
+- Command `Atlas.ProjectOptions` (Atlas menu › Build › Compare project options…); the server computes the table (`atlas.server.projectOptions`)
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

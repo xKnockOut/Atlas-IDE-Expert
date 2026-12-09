@@ -39,6 +39,9 @@ type
     /// <summary>Herkunft je Symbol aus Defines (#102): "Projekt", "Projekt, Plattform Win64",
     /// "Konfiguration Debug" oder "Konfiguration Debug, Plattform Win64".</summary>
     DefineOrigins: TArray<TPair<string, string>>;
+    /// <summary>Ebene der letzten Zuweisung je Eigenschaft der PropertyGroups (#525), z. B. "Projekt" oder
+    /// "Konfiguration Debug, Plattform Win64"; Name der Eigenschaft wie in der Datei.</summary>
+    PropertyOrigins: TArray<TPair<string, string>>;
     /// <summary>Suchpfade des Projekts (DCC_UnitSearchPath), absolut, vorhandene Reihenfolge.</summary>
     SearchPaths: TArray<string>;
     /// <summary>Unit-Namespaces (DCC_Namespace), z. B. System, Vcl, Winapi.</summary>
