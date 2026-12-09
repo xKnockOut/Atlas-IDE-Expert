@@ -26,7 +26,10 @@ type
     SetupErrorInsightDuplicate, SetupErrorInsightNone, SetupErrorInsightRestart, SetupKeysReady, SetupKeysReadyWins,
     SetupKeysConflict, SetupExtensionsNone, SetupExtensionsOverlap, SetupWhyExtensions, SetupOverlapCnPackStructure,
     SetupOverlapCnPackBrackets, SetupOverlapCnPackCompletion, SetupOverlapMmxStructure,
-    SetupOverlapCastaliaCompletion, SetupOverlapCodeInsightPlusCompletion);
+    SetupOverlapCastaliaCompletion, SetupOverlapCodeInsightPlusCompletion, SetupIndexGapsReady, SetupIndexGapsSome,
+    SetupIndexGapsUnknown, SetupWhyIndexGaps, SetupWhyIndexGapsMore, SetupGapLine, SetupGapNotOnPaths,
+    SetupGapCompiledOnly, SetupGapExcluded, SetupGapParseError, SetupGapBuilding, SetupGapUnknownReason,
+    SetupGapsStatusLine, SetupGapsStatusLineOne, SetupGapsStatusSummary);
 
   TAtlasSetupStrings = class
   public
@@ -124,7 +127,24 @@ const
      'CnPack: Input Helper und Atlas-Vervollständigung',
      'MMX: Strukturhervorhebung und Atlas-Blocklinien',
      'Castalia: Vervollständigung und Atlas-Vervollständigung',
-     'Code Insight Plus: Vervollständigung und Atlas-Vervollständigung'),
+     'Code Insight Plus: Vervollständigung und Atlas-Vervollständigung',
+     'Index ohne Lücken bei den uses der Projekt-Units',
+     'Index: %s Units aus uses fehlen, Prüfregeln prüfen dort teilweise',
+     'Index-Lücken: nicht erhoben',
+     'Diese Units binden Projekt-Units ein, fehlen aber im Index. Prüfregeln, die davon abhängen, prüfen dort ' +
+       'nur teilweise. Meist fehlt ein Suchpfad im Projekt, oder die Unit liegt nur als .dcu vor:',
+     'Die ganze Liste mit Gründen und betroffenen Regeln: get_index_coverage (MCP) oder AtlasServer --check . ' +
+       '--index-coverage.',
+     '%s (%s, Nutzer: %s)',
+     'nicht auf den Suchpfaden',
+     'nur als .dcu',
+     'durch index.exclude ausgeschlossen',
+     'Parserfehler',
+     'Index wird aufgebaut',
+     'anderer Grund',
+     'Index: %d Units fehlen',
+     'Index: 1 Unit fehlt',
+     '%d Units, die Projekt-Units einbinden, fehlen im Index; Prüfregeln prüfen dort nur teilweise. Klick: Liste mit Gründen.'),
     ('Atlas setup',
      '%d of %d done',
      'Setup: %d of %d done',
@@ -206,7 +226,24 @@ const
      'CnPack: Input Helper and Atlas completion',
      'MMX: structural highlighting and Atlas block lines',
      'Castalia: completion and Atlas completion',
-     'Code Insight Plus: completion and Atlas completion'));
+     'Code Insight Plus: completion and Atlas completion',
+     'Index has no gaps for the uses of project units',
+     'Index: %s units from uses are missing, some rules check only partly there',
+     'Index gaps: not measured',
+     'These units are used by project units but are missing from the index. Rules that depend on them check ' +
+       'only partly there. Usually a search path is missing in the project, or the unit exists only as .dcu:',
+     'The full list with reasons and affected rules: get_index_coverage (MCP) or AtlasServer --check . ' +
+       '--index-coverage.',
+     '%s (%s, users: %s)',
+     'not on the search paths',
+     'only as .dcu',
+     'excluded by index.exclude',
+     'parse error',
+     'index is being built',
+     'other reason',
+     'Index: %d units missing',
+     'Index: 1 unit missing',
+     '%d units used by project units are missing from the index; some rules check only partly there. Click: list with reasons.'));
 
 { TAtlasSetupStrings }
 

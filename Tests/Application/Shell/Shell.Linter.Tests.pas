@@ -100,6 +100,10 @@ type
     /// </summary>
     [Test]
     procedure IndexKnowsTypesOfOtherUnits;
+    /// <summary>#2993: --index-coverage schreibt nach der Prüfung die fehlenden Units aus uses mit Grund in die Datei;
+    /// Treffer und Exit-Code bleiben dieselben, auch mit --no-index (dann ohne Bericht).</summary>
+    [Test]
+    procedure IndexCoverageReportsMissingUnitsAfterCheck;
     /// <summary>#1321 (Minimalfall F14): {$IF CompilerVersion} in einer Zeile ergibt keinen Syntaxfehler, auch
     /// ohne installiertes Delphi (Version aus ProjectVersion) und ohne .dproj.</summary>
     [Test]
@@ -272,6 +276,8 @@ begin
   Assert.IsTrue(Assigned(mHost.NewGroup), 'NewGroup');
   Assert.IsTrue(Assigned(mHost.Instructions), 'Instructions');
   Assert.IsTrue(Assigned(mHost.Rules.CheckAll), 'Rules');
+  Assert.IsTrue(Assigned(mHost.Rules.IndexRules), 'IndexRules');
+  Assert.IsTrue(Length(mHost.Rules.IndexRules()) > 0, 'Regeln mit IRuleIndexDependency');
 end;
 
 procedure TShellLinterTests.ConfigurationFoundInParentFolder;
@@ -621,6 +627,42 @@ begin
   Assert.AreEqual(0, Run(['--check', Path('Idx/Lauf.dproj'), '--format', 'json', '--fail-on', 'never',
     '--units', 'Suche', '--no-index']));
   Assert.IsFalse(Pos('"legacy-stack-queue"', OutputText) > 0, OutputText);
+end;
+
+procedure TShellLinterTests.IndexCoverageReportsMissingUnitsAfterCheck;
+const
+  cDproj = '<?xml version="1.0" encoding="utf-8"?>'#13#10 +
+    '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">'#13#10 +
+    '  <PropertyGroup>'#13#10'    <MainSource>Lauf.dpr</MainSource>'#13#10 +
+    '    <Config Condition="''$(Config)''==''''">Debug</Config>'#13#10 +
+    '    <Platform Condition="''$(Platform)''==''''">Win32</Platform>'#13#10'  </PropertyGroup>'#13#10 +
+    '  <ItemGroup>'#13#10 +
+    '    <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>'#13#10 +
+    '    <DCCReference Include="Suche.pas"/>'#13#10 +
+    '  </ItemGroup>'#13#10'</Project>'#13#10;
+  cSuche = 'unit Suche;'#13#10'interface'#13#10'uses'#13#10'  Fehlt.Komponente;'#13#10'implementation'#13#10'end.'#13#10;
+  cProgramm = 'program Lauf;'#13#10'uses'#13#10'  Suche in ''Suche.pas'';'#13#10'begin'#13#10'end.'#13#10;
+var
+  mWithout: string;
+  mReport: string;
+begin
+  ForceDirectories(Path('Luecke'));
+  TFile.WriteAllText(Path('Luecke/Lauf.dproj'), cDproj);
+  TFile.WriteAllText(Path('Luecke/Lauf.dpr'), cProgramm);
+  TFile.WriteAllText(Path('Luecke/Suche.pas'), cSuche);
+  Assert.AreEqual(0, Run(['--check', Path('Luecke/Lauf.dproj'), '--format', 'json', '--fail-on', 'never']));
+  mWithout := OutputText;
+  mReport := Path('luecken.json');
+  Assert.AreEqual(0, Run(['--check', Path('Luecke/Lauf.dproj'), '--format', 'json', '--fail-on', 'never',
+    '--index-coverage', mReport]));
+  Assert.AreEqual(mWithout, OutputText, 'Treffer unverändert');
+  Assert.IsTrue(TFile.Exists(mReport), 'Bericht geschrieben');
+  Assert.IsTrue(Pos('"unit":"Fehlt.Komponente"', TFile.ReadAllText(mReport)) > 0, TFile.ReadAllText(mReport));
+  Assert.IsTrue(Pos('"reason":"notOnPaths"', TFile.ReadAllText(mReport)) > 0, TFile.ReadAllText(mReport));
+  TFile.Delete(mReport);
+  Assert.AreEqual(0, Run(['--check', Path('Luecke/Lauf.dproj'), '--format', 'json', '--fail-on', 'never',
+    '--no-index', '--index-coverage', mReport]));
+  Assert.IsFalse(TFile.Exists(mReport), 'ohne Index kein Bericht');
 end;
 
 procedure TShellLinterTests.InlineCompilerVersionWithoutInstallation;

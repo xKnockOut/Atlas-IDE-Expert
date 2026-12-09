@@ -23,6 +23,11 @@ type
     procedure CaptionTakesFirstLineAndShortens;
     [Test]
     procedure CaptionOfTestFailureAtAssertIsShort;
+    /// <summary>#2569: genau eine weitere Stelle in derselben Datei gibt „→ Zeile n“.</summary>
+    [Test]
+    procedure RelatedLineOnlyForOnePlaceInTheSameFile;
+    [Test]
+    procedure CaptionAppendsRelatedHintBehindCounter;
     [Test]
     procedure CountsMatchTheList;
     [Test]
@@ -142,6 +147,47 @@ begin
   mFound.Problem.Source := 'Atlas';
   mFound.Problem.Details := 'Durchsucht: 3 Dateien';
   Assert.IsFalse(TAtlasInlineDiagnostics.IsShortTest(mFound.Problem), 'Details anderer Befunde bleiben im Hover');
+end;
+
+function Related(const AUri: string; ALine: Integer): TAtlasProblemRelated;
+begin
+  Result := Default(TAtlasProblemRelated);
+  Result.Uri := AUri;
+  Result.Line := ALine;
+  Result.Message := 'freigegeben in Run';
+end;
+
+procedure TAtlasInlineDiagnosticsTests.RelatedLineOnlyForOnePlaceInTheSameFile;
+var
+  mProblem: TAtlasProblem;
+begin
+  mProblem := Problem(9, 2, TAtlasProblemSeverity.Warning, 'Zugriff nach Free');
+  Assert.AreEqual(0, TAtlasInlineDiagnostics.RelatedLine(mProblem, 'C:\P\A.pas'), 'ohne weitere Stelle');
+  mProblem.Related := [Related('file:///c%3A/P/A.pas', 3)];
+  // Zeile 3 (0-basiert) ist Zeile 4 im Editor; Groß-/Kleinschreibung des Pfads zählt nicht.
+  Assert.AreEqual(4, TAtlasInlineDiagnostics.RelatedLine(mProblem, 'C:\P\A.pas'));
+  Assert.AreEqual(4, TAtlasInlineDiagnostics.RelatedLine(mProblem, 'c:\p\a.PAS'));
+  Assert.AreEqual(0, TAtlasInlineDiagnostics.RelatedLine(mProblem, 'C:\P\Andere.pas'), 'andere Datei');
+  Assert.AreEqual(0, TAtlasInlineDiagnostics.RelatedLine(mProblem, ''), 'ohne Datei');
+  // Eine Stelle in einer anderen Unit: kein Hinweis (die Zeilennummer sagte nichts).
+  mProblem.Related := [Related('file:///c%3A/P/Frei.pas', 3)];
+  Assert.AreEqual(0, TAtlasInlineDiagnostics.RelatedLine(mProblem, 'C:\P\A.pas'));
+  // Zwei Stellen: keine Zeilenangabe, die Unterzeilen im Fenster zeigen sie.
+  mProblem.Related := [Related('file:///c%3A/P/A.pas', 3), Related('file:///c%3A/P/A.pas', 5)];
+  Assert.AreEqual(0, TAtlasInlineDiagnostics.RelatedLine(mProblem, 'C:\P\A.pas'));
+end;
+
+procedure TAtlasInlineDiagnosticsTests.CaptionAppendsRelatedHintBehindCounter;
+var
+  mProblems: TArray<TAtlasProblem>;
+  mFound: TAtlasInlineDiagnostic;
+begin
+  mProblems := [Problem(4, 2, TAtlasProblemSeverity.Warning, 'Zugriff nach Free'),
+    Problem(4, 9, TAtlasProblemSeverity.Hint, 'Hinweis')];
+  Assert.IsTrue(TAtlasInlineDiagnostics.Pick(mProblems, 4, TAtlasInlineDiagnosticsMode.All, mFound));
+  Assert.AreEqual('Zugriff nach Free (+1) → Zeile 2', TAtlasInlineDiagnostics.Caption(mFound, '→ Zeile 2'));
+  Assert.AreEqual('Zugriff nach Free (+1)', TAtlasInlineDiagnostics.Caption(mFound, ''), 'ohne Hinweis unverändert');
+  Assert.AreEqual(TAtlasInlineDiagnostics.Caption(mFound), TAtlasInlineDiagnostics.Caption(mFound, ''));
 end;
 
 procedure TAtlasInlineDiagnosticsTests.CountsMatchTheList;

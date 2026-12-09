@@ -20,6 +20,12 @@ type
     procedure DuplicateEnumValue;
     [Test]
     procedure EnumValuesInExpressionsAreSilent;
+    /// <summary>Die erste Deklaration ist die weitere Stelle des Befunds (#2569).</summary>
+    [Test]
+    procedure FirstDeclarationIsRelatedPlace;
+    /// <summary>Auch ein doppelter uses-Eintrag trägt den ersten als weitere Stelle.</summary>
+    [Test]
+    procedure FirstUsesEntryIsRelatedPlace;
   end;
 
 implementation
@@ -30,6 +36,34 @@ uses
   Atlas.Common.Findings.Contract;
 
 { TDeclarationDuplicatesTests }
+
+procedure TDeclarationDuplicatesTests.FirstDeclarationIsRelatedPlace;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TDuplicateDeclarationRule.Create, 'unit U;'#10'interface'#10'implementation'#10 +
+    'procedure Summieren(Betrag: Currency);'#10'var'#10'  Betrag: Currency;'#10'begin'#10'end;'#10'end.');
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(5, mFindings[0].Range.StartPos.Line);
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Related)));
+  Assert.AreEqual(3, mFindings[0].Related[0].Range.StartPos.Line);
+  Assert.AreEqual(20, mFindings[0].Related[0].Range.StartPos.Character);
+  Assert.AreEqual('erste Deklaration', mFindings[0].Related[0].Message);
+  mFindings := nil;
+end;
+
+procedure TDeclarationDuplicatesTests.FirstUsesEntryIsRelatedPlace;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TDuplicateDeclarationRule.Create, 'unit U;'#10'interface'#10 +
+    'uses'#10'  SysUtils,'#10'  Classes,'#10'  SysUtils;'#10'implementation'#10'end.');
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(5, mFindings[0].Range.StartPos.Line);
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Related)));
+  Assert.AreEqual(3, mFindings[0].Related[0].Range.StartPos.Line);
+  mFindings := nil;
+end;
 
 procedure TDeclarationDuplicatesTests.IsReported;
 var

@@ -192,6 +192,11 @@ type
     Hash: string;
     InterfaceUses: TArray<string>;
     ImplementationUses: TArray<string>;
+    /// <summary>Units, die nur in einem inaktiven {$IFDEF}-Zweig einer uses-Liste stehen (#2993); der Index folgt
+    /// ihnen nicht, get_index_coverage zeigt sie als Lücke mit dem Grund „inaktiver Zweig“.</summary>
+    InactiveUses: TArray<string>;
+    /// <summary>Zeile (ab 1) des ersten Parserfehlers der Unit; 0 ohne Fehler (#2993).</summary>
+    ParseErrorLine: Integer;
     /// <summary>Hinweise im Unit-Kopf (unit X deprecated 'Grund' platform;) in Kleinschreibung: deprecated,
     /// experimental, platform, library (#1018).</summary>
     Directives: TArray<string>;
