@@ -29,6 +29,8 @@ type
     procedure TearDown;
     [Test]
     procedure RulesRoundTrip;
+    [Test]
+    procedure WindowSwitchesRoundTrip;
     /// <summary>Sammelkorrektur beim Prüffenster von Base, Basislinie und DFM-Regeln bei Code Lens.</summary>
     [Test]
     procedure RowsOnTheirNodes;
@@ -121,8 +123,6 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'RulesPreview').Checked, 'Folgen prüfen standardmäßig an (#2602)');
     Assert.IsTrue(CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked, 'Fehlalarm melden standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked, 'Muster erkennen standardmäßig an');
-    Assert.IsTrue(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen standardmäßig an (#2631)');
-    Assert.IsTrue(CheckOf(mPage, 'RuleChecksBaselineView').Checked, 'Baseline-Ansicht standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'RulesFromExample').Checked, 'Regel daraus … standardmäßig an (#2609)');
     Assert.IsTrue(CheckOf(mPage, 'BaselineUpdate').Checked);
     Assert.IsTrue(CheckOf(mPage, 'DfmPropertyRules').Checked);
@@ -132,8 +132,6 @@ begin
     CheckOf(mPage, 'RulesPreview').Checked := False;
     CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked := False;
     CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked := False;
-    CheckOf(mPage, 'FixCompilerBulk').Checked := False;
-    CheckOf(mPage, 'RuleChecksBaselineView').Checked := False;
     CheckOf(mPage, 'RulesFromExample').Checked := False;
     CheckOf(mPage, 'OwnershipHints').Checked := True;
     CheckOf(mPage, 'OwnershipHintsOnlyProblems').Checked := True;
@@ -145,8 +143,6 @@ begin
     Assert.IsFalse(mSaved.RulesPreview, 'Folgen prüfen gespeichert');
     Assert.IsFalse(mSaved.ProblemsReportFalseAlarm, 'Fehlalarm melden gespeichert');
     Assert.IsFalse(mSaved.RuleChecksSuppressionPatterns, 'Muster erkennen gespeichert');
-    Assert.IsFalse(mSaved.FixCompilerBulk, 'Compilerkorrekturen gespeichert');
-    Assert.IsFalse(mSaved.RuleChecksBaselineView, 'Baseline-Ansicht gespeichert');
     Assert.IsFalse(mSaved.RulesFromExample, 'Regel daraus … gespeichert');
     Assert.IsFalse(mSaved.BaselineUpdate);
     Assert.IsFalse(mSaved.DfmPropertyRules);
@@ -161,13 +157,35 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'RulesPreview').Checked, 'Folgen prüfen geladen');
     Assert.IsFalse(CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked, 'Fehlalarm melden geladen');
     Assert.IsFalse(CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked, 'Muster erkennen geladen');
-    Assert.IsFalse(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen geladen');
-    Assert.IsFalse(CheckOf(mPage, 'RuleChecksBaselineView').Checked, 'Baseline-Ansicht geladen');
     Assert.IsTrue(CheckOf(mPage, 'RulesFromExample').Checked, 'Regel daraus … geladen');
     Assert.IsFalse(CheckOf(mPage, 'BaselineUpdate').Checked);
     Assert.IsTrue(CheckOf(mPage, 'DfmPropertyRules').Checked);
     Assert.IsTrue(CheckOf(mPage, 'OwnershipHints').Checked, 'editor.ownershipHints geladen');
     Assert.IsFalse(CheckOf(mPage, 'OwnershipHintsOnlyProblems').Checked);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TRulesSettingsSectionTests.WindowSwitchesRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    Assert.IsTrue(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen standardmäßig an (#2631)');
+    Assert.IsTrue(CheckOf(mPage, 'RuleChecksBaselineView').Checked, 'Baseline-Ansicht standardmäßig an');
+    CheckOf(mPage, 'FixCompilerBulk').Checked := False;
+    CheckOf(mPage, 'RuleChecksBaselineView').Checked := False;
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.IsFalse(mSaved.FixCompilerBulk, 'Compilerkorrekturen gespeichert');
+    Assert.IsFalse(mSaved.RuleChecksBaselineView, 'Baseline-Ansicht gespeichert');
+    mPage.LoadFrom(mSaved);
+    Assert.IsFalse(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen geladen');
+    Assert.IsFalse(CheckOf(mPage, 'RuleChecksBaselineView').Checked, 'Baseline-Ansicht geladen');
   finally
     mPage.Free;
   end;
