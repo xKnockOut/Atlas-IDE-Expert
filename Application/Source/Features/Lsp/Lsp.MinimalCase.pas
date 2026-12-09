@@ -1,0 +1,143 @@
+﻿unit Lsp.MinimalCase;
+
+// Minimalfall zu einem Befund für das IDE-Plugin (#2604), Fenster „Atlas-Prüfung“ und Hover „Fehlalarm melden …“.
+//
+// Befehl atlas.server.minimalCase über workspace/executeCommand:
+//   Argumente [{"file": Pfad oder URI, "rule": Regelkennung, "line": Zeile ab 0, "character": Spalte ab 0
+//   (optional), "neutralize": true (Vorgabe) ersetzt Namen des Projekts, Zeichenketten und Kommentare}].
+//   Antwort {"text": der Fall, "firesStill": die Regel schlägt im Fall an, "reduced": der Fall ist kleiner als die
+//   Unit, "applied": [Stufen], "kept": [unterbliebene Stufen] (stubs, reduce, comments, strings, names), "checks":
+//   Zahl der Prüfungen, "originalLines", "lines", "findingLine": Zeile des Befunds im Fall, "findingMessage",
+//   "routine": Routine des Befunds}. Ein Fall, in dem die Regel nicht mehr anschlägt, ist der unveränderte Text
+//   (firesStill false); das Plugin zeigt das und bietet ihn nicht als Minimalfall an.
+// Den Fall baut der Host über ILspMinimalCase (die Prüfregeln, mit dem Text des Editors); nichts verlässt den
+// Rechner, schreiben tut der Befehl nicht. Tests ohne Platte und Server.
+
+interface
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Lsp.Contract;
+
+type
+  TLspMinimalCase = class
+  public const
+    cCommand = 'atlas.server.minimalCase';
+  private
+    FCase: ILspMinimalCase;
+  public
+    /// <summary>ACase baut den Fall; nil = der Befehl meldet, dass er nicht verfügbar ist.</summary>
+    constructor Create(const ACase: ILspMinimalCase);
+    /// <summary>Befehl atlas.server.minimalCase; der Aufrufer übernimmt das Ergebnis.</summary>
+    function Execute(const AArguments: TJSONArray): TJSONValue;
+  end;
+
+implementation
+
+uses
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Documents.Uris,
+  Atlas.Common.Localization.Texts;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
+  TMinimalCaseText = (Arguments, Unavailable);
+
+const
+  cTexts: array[TMinimalCaseText] of TAtlasText = (
+    (De: 'Argumente: [{"file": Pfad, "rule": Regelkennung, "line": Zeile ab 0, "neutralize": true}]';
+     En: 'Arguments: [{"file": path, "rule": rule id, "line": line from 0, "neutralize": true}]'),
+    (De: 'Der Minimalfall ist in diesem Server nicht verfügbar'; En: 'The minimal case is not available here'));
+
+{$SCOPEDENUMS OFF}
+
+{ TLspMinimalCase }
+
+constructor TLspMinimalCase.Create(const ACase: ILspMinimalCase);
+begin
+  inherited Create;
+  FCase := ACase;
+end;
+
+/// <summary>Anfrage aus den Argumenten; wirft bei fehlender Datei oder Regel.</summary>
+function RequestOf(const AArguments: TJSONArray): TLspMinimalCaseRequest;
+var
+  mArguments: TJSONObject;
+begin
+  if (AArguments = nil) or (AArguments.Count < 1) or not (AArguments.Items[0] is TJSONObject) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TMinimalCaseText.Arguments].Text);
+  end;
+  mArguments := TJSONObject(AArguments.Items[0]);
+  Result := Default(TLspMinimalCaseRequest);
+  Result.FileName := TDocumentUris.PathOrSelf(Trim(mArguments.GetValue<string>('file', '')));
+  Result.RuleId := Trim(mArguments.GetValue<string>('rule', ''));
+  Result.Line := mArguments.GetValue<Integer>('line', 0);
+  Result.Character := mArguments.GetValue<Integer>('character', 0);
+  Result.Neutralize := mArguments.GetValue<Boolean>('neutralize', True);
+  if (Result.FileName = '') or (Result.RuleId = '') then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TMinimalCaseText.Arguments].Text);
+  end;
+end;
+
+/// <summary>Antwort des Befehls als JSON.</summary>
+function AnswerJson(const AAnswer: TLspMinimalCaseAnswer): TJSONObject;
+var
+  mApplied, mKept: TJSONArray;
+  mStep: string;
+begin
+  Result := TJSONObject.Create;
+  try
+    Result.AddPair('text', AAnswer.Text);
+    Result.AddPair('firesStill', TJSONBool.Create(AAnswer.FiresStill));
+    Result.AddPair('reduced', TJSONBool.Create(AAnswer.Reduced));
+    mApplied := TJSONArray.Create;
+    Result.AddPair('applied', mApplied);
+    for mStep in AAnswer.Applied do
+    begin
+      mApplied.Add(mStep);
+    end;
+    mKept := TJSONArray.Create;
+    Result.AddPair('kept', mKept);
+    for mStep in AAnswer.Kept do
+    begin
+      mKept.Add(mStep);
+    end;
+    Result.AddPair('checks', TJSONNumber.Create(AAnswer.Checks));
+    Result.AddPair('originalLines', TJSONNumber.Create(AAnswer.OriginalLines));
+    Result.AddPair('lines', TJSONNumber.Create(AAnswer.Lines));
+    Result.AddPair('findingLine', TJSONNumber.Create(AAnswer.FindingLine));
+    Result.AddPair('findingMessage', AAnswer.FindingMessage);
+    Result.AddPair('routine', AAnswer.Routine);
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+function TLspMinimalCase.Execute(const AArguments: TJSONArray): TJSONValue;
+var
+  mRequest: TLspMinimalCaseRequest;
+  mAnswer: TLspMinimalCaseAnswer;
+  mError: string;
+begin
+  mRequest := RequestOf(AArguments);
+  if FCase = nil then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, cTexts[TMinimalCaseText.Unavailable].Text);
+  end;
+  if not FCase.Build(mRequest, mAnswer, mError) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, mError);
+  end;
+  Result := AnswerJson(mAnswer);
+end;
+
+initialization
+  TAtlasTextTables.Add('Lsp.MinimalCase', cTexts);
+
+end.

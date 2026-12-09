@@ -9,7 +9,12 @@ rem   Tests\Tests.bat alle               Funktionstests und Benchmarks
 rem   Tests\Tests.bat funktion Release   andere Konfiguration (Vorgabe Debug)
 rem
 rem Ergebnis als NUnit-XML in Output\Win64\<Konfiguration>\dunitx-<Art>.xml.
-rem Exit-Code 0 = alles gruen, sonst der Exit-Code von Atlas.Tests.exe.
+rem Funktionstests und "alle" fuehren danach Atlas.Plugin.Tests.exe aus (#3536: Units mit
+rem ToolsAPI, Laufzeit-Packages rtl, vcl, designide; die BPLs der IDE muessen auf dem Pfad
+rem liegen: Umgebungsvariable BDS, z. B. aus der RAD-Studio-Eingabeaufforderung);
+rem Ergebnis in dunitx-plugin-<Art>.xml.
+rem Exit-Code 0 = alles gruen, sonst der erste Exit-Code ungleich 0 von Atlas.Tests.exe
+rem oder Atlas.Plugin.Tests.exe.
 setlocal
 set "ART=%~1"
 if "%ART%"=="" set "ART=funktion"
@@ -30,4 +35,15 @@ if /i not "%ART%"=="alle" if "%FILTER%"=="" (
   exit /b 3
 )
 "%EXE%" %FILTER% --exitbehavior:Continue --xmlfile:"%AUSGABE%\dunitx-%ART%.xml"
-exit /b %ERRORLEVEL%
+set "FEHLER=%ERRORLEVEL%"
+if /i "%ART%"=="benchmark" exit /b %FEHLER%
+set "PLUGINEXE=%AUSGABE%\Bin\Atlas.Plugin.Tests.exe"
+if not exist "%PLUGINEXE%" (
+  echo Atlas.Plugin.Tests.exe fehlt: %PLUGINEXE%
+  echo Erst Atlas.Plugin.Tests fuer Win64 in der Konfiguration %KONFIG% bauen.
+  exit /b 3
+)
+if not "%BDS%"=="" set "PATH=%BDS%\bin64;%PATH%"
+"%PLUGINEXE%" --exitbehavior:Continue --xmlfile:"%AUSGABE%\dunitx-plugin-%ART%.xml"
+if errorlevel 1 if "%FEHLER%"=="0" set "FEHLER=%ERRORLEVEL%"
+exit /b %FEHLER%
