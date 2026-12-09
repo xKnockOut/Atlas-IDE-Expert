@@ -31,6 +31,10 @@
 //   (die IDE bleibt bedienbar) und baut nach bestandenem Lauf über OnRebuild
 //   neu; ein Verstoß meldet „Name: n Fehler, Build abgebrochen“ in der Gruppe
 //   Atlas, wie der Release-Wächter (#529). Mit warn läuft der Build sofort.
+// - Aufgaben nach dem Speichern (#2299, runOn "save"): Entscheidung und Entprellen in
+//   Atlas.IDE.Build.Tasks.SaveTrigger (TAtlasTaskSaveRuns, von der Shell geführt); der Läufer startet sie mit
+//   RunInProject und dem Auslöser. Läuft die Aufgabe schon, wird sie abgebrochen und neu gestartet
+//   (TAtlasTaskFlow.RunTriggered); tasks.saveBeforeRun greift dann nicht.
 // - Destroy bricht laufende Aufgaben ab und wartet auf ihre Threads; was sie
 //   danach noch einreihen, prüft den Merker TAlive und tut nichts.
 // Nur im Hauptthread.
@@ -161,8 +165,10 @@ type
     procedure Choose;
     /// <summary>Aufgabe AName des aktiven Projekts; False mit Grund.</summary>
     function RunByName(const AName: string; out AReason: string): Boolean;
-    /// <summary>Aufgabe AName des Projekts AProject (Schnellaktion, auch nicht geöffnete Projekte).</summary>
-    function RunInProject(const AProject, AName: string; out AReason: string): Boolean;
+    /// <summary>Aufgabe AName des Projekts AProject (Schnellaktion, auch nicht geöffnete Projekte). ATrigger: Auslöser
+    /// für die Kopfzeile (z. B. „nach Speichern von A.pas“, #2299); mit Auslöser startet eine laufende Aufgabe neu,
+    /// statt zu scheitern, und die zuletzt gestartete Aufgabe bleibt, wie sie ist.</summary>
+    function RunInProject(const AProject, AName, ATrigger: string; out AReason: string): Boolean;
     procedure RunChecks;
     procedure RepeatLast;
     procedure CancelAll;
@@ -527,7 +533,7 @@ end;
 function TAtlasTaskRunner.RunByName(const AName: string; out AReason: string): Boolean;
 begin
   Refresh(False);
-  Result := RunInProject(FLoaded.Project, AName, AReason);
+  Result := RunInProject(FLoaded.Project, AName, '', AReason);
 end;
 
 /// <summary>tasks.saveBeforeRun: geänderte Dateien über ASave speichern.</summary>
@@ -539,7 +545,7 @@ begin
   end;
 end;
 
-function TAtlasTaskRunner.RunInProject(const AProject, AName: string; out AReason: string): Boolean;
+function TAtlasTaskRunner.RunInProject(const AProject, AName, ATrigger: string; out AReason: string): Boolean;
 var
   mTasks: TAtlasTaskDefinitions;
   mIssues: TArray<string>;
@@ -569,6 +575,12 @@ begin
   if FLauncher.Refuses(mTasks[mIndex], AReason) then
   begin
     Exit;
+  end;
+  if ATrigger <> '' then
+  begin
+    // Nach dem Speichern (#2299): gerade gespeichert, also nicht noch einmal speichern; Neustart statt Stapeln.
+    FFlow.RunTriggered(TargetOf(AProject), mTasks[mIndex], ATrigger);
+    Exit(True);
   end;
   SaveBeforeRun(FHost.SaveModified);
   Result := FFlow.Run(TargetOf(AProject), mTasks[mIndex]);
@@ -605,7 +617,7 @@ begin
     FHost.Say(TAtlasTasksTexts.Text(TAtlasTasksTextId.NoLast), True);
     Exit;
   end;
-  if not RunInProject(FFlow.LastTarget.Project, FFlow.LastName, mReason) and (mReason <> '') then
+  if not RunInProject(FFlow.LastTarget.Project, FFlow.LastName, '', mReason) and (mReason <> '') then
   begin
     FHost.Say(mReason, True);
   end;

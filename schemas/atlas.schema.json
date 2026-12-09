@@ -4384,6 +4384,21 @@
             "enum": ["off", "warn", "block"],
             "description": "Überschreibt tasks.beforeBuild der IDE für diese Aufgabe.",
             "x-description-en": "Overrides tasks.beforeBuild of the IDE for this task."
+          },
+          "runOn": {
+            "type": "string",
+            "enum": ["manual", "save"],
+            "default": "manual",
+            "description": "save: Die Aufgabe startet 2 s nach dem Speichern einer Datei, die auf files passt (nicht während eines Builds oder des Debuggers); läuft sie schon, wird sie abgebrochen und neu gestartet. manual: nur von Hand (#2299).",
+            "x-description-en": "save: the task starts 2 s after a file matching files is saved (not during a build or the debugger); if it is already running it is cancelled and restarted. manual: by hand only (#2299).",
+            "x-issue": "#2299"
+          },
+          "files": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Masken der Dateien, nach deren Speichern die Aufgabe mit runOn save startet; relativ zum Ordner der atlas.json der Aufgabe (bei einer Gruppenaufgabe der Ordner der .groupproj, bei einer globalen der des Projekts). ** (beliebig viele Ordner), * und ? (innerhalb eines Namens); ein vorangestelltes ! schließt aus. Ohne Angabe: **/*.pas, **/*.dpr, **/*.dpk, **/*.inc (#2299).",
+            "x-description-en": "Masks of the files after whose saving the task with runOn save starts; relative to the folder of the task's atlas.json (for a group task the folder of the .groupproj, for a global task the project's). ** (any number of folders), * and ? (within a name); a leading ! excludes. Default: **/*.pas, **/*.dpr, **/*.dpk, **/*.inc (#2299).",
+            "x-issue": "#2299"
           }
         }
       },

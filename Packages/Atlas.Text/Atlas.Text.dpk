@@ -55,6 +55,7 @@ contains
   Atlas.Text.Uris in 'Source\Uris\Atlas.Text.Uris.pas',
   Atlas.Text.Diff in 'Source\Diff\Atlas.Text.Diff.pas',
   Atlas.Text.Fuzzy in 'Source\Fuzzy\Atlas.Text.Fuzzy.pas',
+  Atlas.Text.Glob in 'Source\Glob\Atlas.Text.Glob.pas',
   Atlas.Text.Files in 'Source\Files\Atlas.Text.Files.pas',
   Atlas.Text.Locked in 'Source\Locked\Atlas.Text.Locked.pas',
   Atlas.Text.Reporting in 'Source\Reporting\Atlas.Text.Reporting.pas',

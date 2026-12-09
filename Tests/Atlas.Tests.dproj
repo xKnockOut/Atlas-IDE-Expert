@@ -67,6 +67,7 @@
         <DCCReference Include="Text\Atlas.Text.Uris.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Diff.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Fuzzy.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.Glob.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Files.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Locked.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Reporting.Tests.pas"/>
@@ -3127,7 +3128,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Matchers.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Runs.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Commands.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Masks.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.SaveTrigger.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Definitions.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Masks.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.SaveTrigger.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Matchers.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Runs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Coordinator.pas"/>
