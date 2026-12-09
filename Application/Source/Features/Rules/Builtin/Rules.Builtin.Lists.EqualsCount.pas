@@ -86,7 +86,6 @@ type
   private
     FZeroBased: Boolean;
     function SamePath(AFirst, ASecond: TSyntaxNode): Boolean;
-    function IsPlainPath(ANode: TSyntaxNode): Boolean;
     function IsStringType(ANode: TSyntaxNode): Boolean;
     function CountOf(ANode: TSyntaxNode; var AForm: TCountForm): Boolean;
     function FormOf(AIndex: TSyntaxNode; out AForm: TCountForm): Boolean;
@@ -109,17 +108,6 @@ type
 function TEqualsCountCheck.SamePath(AFirst, ASecond: TSyntaxNode): Boolean;
 begin
   Result := SameText(FScope.Text(AFirst), FScope.Text(ASecond));
-end;
-
-/// <summary>Ist ANode ein Name oder eine Kette A.B.C ohne Aufruf und Index? Nur sie liefert bei jeder Auswertung
-/// dasselbe Objekt.</summary>
-function TEqualsCountCheck.IsPlainPath(ANode: TSyntaxNode): Boolean;
-begin
-  Result := ANode.Kind = TSyntaxKind.Identifier;
-  if ANode.Kind = TSyntaxKind.MemberAccess then
-  begin
-    Result := (ANode.ChildCount = 1) and IsPlainPath(ANode[0]);
-  end;
 end;
 
 function TEqualsCountCheck.IsStringType(ANode: TSyntaxNode): Boolean;

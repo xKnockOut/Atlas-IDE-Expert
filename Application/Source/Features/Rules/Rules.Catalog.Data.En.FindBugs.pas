@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1394] of string = (
+  cCatalogLinesEnFindBugs: array[0..1405] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1652,6 +1652,25 @@ const
     '      "bad": "mLast := AList[AList.Count];\nmValue := AItems[Length(AItems)];",',
     '      "good": "mLast := AList[AList.Count - 1];\nmValue := AItems[High(AItems)];",',
     '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "access-after-negative-check",',
+    '      "name": "Access in the branch that proved emptiness or a missing key",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "A branch has just proved that a list is empty, that a key is missing or already there, or that a search found nothing, and still reaches in: X[0], X.First, X.Last or X.Items[0] o' +
+    'n the empty list (EListError, EStringListError, with {$R+} ERangeError for arrays), D[K] without the key (EListError: key not found), D.Add(K, ...) where D.ContainsKey(K) is true (EListError: duplicat' +
+    'e key), X.Delete(X.IndexOf(Y)) and X[X.IndexOf(Y)] after IndexOf < 0 (index -1). Proofs: X.Count = 0, < 1, <= 0 (also with the constant on the left), Length(X) = 0, X = nil for a dynamic array and X.I' +
+    'sEmpty; not D.ContainsKey(K) and not D.TryGetValue(K, V); X.IndexOf(Y) < 0, <= -1 and = -1; each also with not, joined by and (then branch) or or (else branch). A proof holds in the then branch, in th' +
+    'e else branch (with the opposite condition), after a branch that always ends with Exit, Break, Continue or raise, in the body of a while loop and in the right operand of and and or: (L.Count = 0) or (' +
+    'L[0] = '''') is silent, (L.Count = 0) and (L[0] = '''') is reported. It holds only until something can change the list: Add, Insert, Clear, Delete, Assign, passing the list as an argument, an assignment, ' +
+    'a loop, case or anonymous method that names it, and for fields and global variables a call of an own method or any statement that does not name the list. Only queries (Count, ContainsKey, TryGetValue,' +
+    ' IndexOf, Contains) and reads with another key or index keep it. The key and the search value must be the same text on both sides and free of calls. Silent for TryAdd and AddOrSetValue, for the correc' +
+    't branch and for types that are not surely a list, dictionary or dynamic array. High confidence, no quick fix; the message names the line of the check.",',
+    '      "bad": "if AList.Count = 0 then\n  mFirst := AList[0]  // EListError\nelse\n  mFirst := '''';\nif ADict.ContainsKey(AName) then\n  ADict.Add(AName, 1);  // duplicate key",',
+    '      "good": "if AList.Count = 0 then\n  mFirst := ''''\nelse\n  mFirst := AList[0];\nif not ADict.ContainsKey(AName) then\n  ADict.Add(AName, 1);",',
+    '      "safeFix": false',
     '    },',
     '{',
     '      "id": "ignored-result",',
