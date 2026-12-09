@@ -37,7 +37,6 @@ uses
   System.Types,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,

@@ -54,8 +54,8 @@ type
     Report: Boolean;
   end;
 
-  /// <summary>Ersatz für den modalen Dialog (Tests, Einbettung): bekommt den Fehler und die Schritte in der Reihenfolge,
-  /// in der der Dialog sie anbietet (der zuletzt erfolgreiche zuerst), und liefert die Wahl.</summary>
+  /// <summary>Ersatz für den modalen Dialog (Tests, Einbettung): bekommt den Fehler und die Schritte in der
+  /// Reihenfolge, in der der Dialog sie anbietet (der zuletzt erfolgreiche zuerst), und liefert die Wahl.</summary>
   TAtlasInternalChooser = reference to function(const AError: TAtlasInternalError;
     const ASteps: TArray<TAtlasFixStep>): TAtlasInternalChoice;
 

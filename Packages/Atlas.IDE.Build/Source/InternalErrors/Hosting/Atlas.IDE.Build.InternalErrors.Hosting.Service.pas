@@ -318,7 +318,8 @@ end;
 class procedure TAtlasIdeInternalErrors.DeleteDcus(const ADependents: TArray<string>; AKnown: Boolean);
 var
   mUnits, mFiles: TArray<string>;
-  mFile, mNames: string;
+  mFile: string;
+  mNames: TArray<string>;
   mDeleted: Integer;
 begin
   if not FInstalled or not Assigned(FServices.ListDcus) or not Assigned(FServices.DeleteFile) then
@@ -332,17 +333,13 @@ begin
   mUnits := TAtlasInternalErrors.UnitNames(FError.UnitName, ADependents);
   mFiles := TAtlasInternalErrors.DcuFiles(mUnits, FServices.ListDcus(FProject, FError.FileName));
   mDeleted := 0;
-  mNames := '';
+  mNames := nil;
   for mFile in mFiles do
   begin
     if FServices.DeleteFile(mFile) then
     begin
       Inc(mDeleted);
-      if mNames <> '' then
-      begin
-        mNames := mNames + ', ';
-      end;
-      mNames := mNames + TAtlasInternalErrors.UnitOf(mFile);
+      mNames := mNames + [TAtlasInternalErrors.UnitOf(mFile)];
     end;
   end;
   if mDeleted = 0 then
@@ -350,7 +347,7 @@ begin
     Say(TAtlasInternalStrings.Text(TAtlasInternalTextId.MsgNoDcu));
     Exit;
   end;
-  Say(TAtlasInternalStrings.Fmt(TAtlasInternalTextId.MsgDeleted, [mDeleted, mNames]));
+  Say(TAtlasInternalStrings.Fmt(TAtlasInternalTextId.MsgDeleted, [mDeleted, string.Join(', ', mNames)]));
   Rebuild(False, TAtlasFixStep.DeleteDcus);
 end;
 

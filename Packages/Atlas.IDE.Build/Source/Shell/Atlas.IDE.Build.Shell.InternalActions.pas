@@ -7,9 +7,9 @@
 // - RemoveFile: Löschen einer .dcu-Datei (nie eine andere Datei),
 // - Rebuild: Neubau über die Builds auf Auftrag der Build-Pipeline (Vertrag in Base), bei „sauber“ vorher Bereinigen
 //   über den Projektbauer der IDE,
-// - Restart: Ungespeichertes nach Rückfrage speichern, eine Batchdatei starten, die auf das Ende dieses Prozesses wartet
-//   und die IDE mit dem Projekt neu startet, und das Hauptfenster schließen (die IDE fragt selbst, wenn noch etwas
-//   offen ist; bricht der Benutzer ab, läuft die Batchdatei nach drei Minuten ohne Start aus),
+// - Restart: Ungespeichertes nach Rückfrage speichern, eine Batchdatei starten, die auf das Ende dieses Prozesses
+//   wartet und die IDE mit dem Projekt neu startet, und das Hauptfenster schließen (die IDE fragt selbst, wenn noch
+//   etwas offen ist; bricht der Benutzer ab, läuft die Batchdatei nach drei Minuten ohne Start aus),
 // - MakeReport: der Ordner für den Fehlerbericht unter %LOCALAPPDATA%\Atlas\reports, im Explorer geöffnet.
 // Nur im Hauptthread.
 
@@ -52,6 +52,10 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Build.InternalErrors.Contract,
   Atlas.IDE.Build.InternalErrors.Hosting.Texts;
+
+const
+  /// <summary>ShellExecute meldet Werte bis 32 als Fehler.</summary>
+  cShellExecuteMaxError = 32;
 
 procedure AddDcus(const AFolder: string; var AFolders, AFiles: TArray<string>);
 var
@@ -226,7 +230,7 @@ begin
     // UTF-8 ohne BOM: Die Batchdatei stellt die Codepage selbst um.
     TFile.WriteAllBytes(mScript, TEncoding.UTF8.GetBytes(
       TAtlasInternalErrors.RestartScript(GetCurrentProcessId, ParamStr(0), mTarget)));
-    if NativeInt(ShellExecute(0, 'open', PChar(mScript), nil, nil, SW_HIDE)) <= 32 then
+    if NativeInt(ShellExecute(0, 'open', PChar(mScript), nil, nil, SW_HIDE)) <= cShellExecuteMaxError then
     begin
       Exit;
     end;

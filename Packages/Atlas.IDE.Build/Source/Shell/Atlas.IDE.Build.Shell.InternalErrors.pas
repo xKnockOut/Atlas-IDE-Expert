@@ -49,6 +49,8 @@ uses
   Atlas.IDE.Build.Shell.InternalActions;
 
 const
+  /// <summary>Name der Funktion im Protokoll.</summary>
+  cProtocolName = 'Hilfe bei internen Compilerfehlern'; // german-ok Protokoll
   cUnitRelations = 'atlas.unitRelations';
   cTimeoutMs = 20000;
 
@@ -91,7 +93,7 @@ begin
     TAtlasDataFile.Write(TAtlasBuildShellInternalActions.MemoryFile, AText);
   except
     on E: Exception do
-      TAtlasDataFile.ReportNotWritten('Hilfe bei internen Compilerfehlern', E); // german-ok Protokoll
+      TAtlasDataFile.ReportNotWritten(cProtocolName, E);
   end;
 end;
 
