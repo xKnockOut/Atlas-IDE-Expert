@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1372] of string = (
+  cCatalogLinesEnFindBugs: array[0..1383] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1615,6 +1615,24 @@ const
     '      "bad": "Result := Power(10, AExponent);  // AExponent: Integer",',
     '      "good": "Result := Power(Double(10), Double(AExponent));",',
     '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "index-beyond-known-count",',
+    '      "name": "Index beyond the known count of a list",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "A list or an array is created and filled in a straight stretch of code, then a constant index reaches behind its end: EListError (TStringList: EStringListError) \"List index out ' +
+    'of bounds\", for dynamic arrays ERangeError with {$R+}, without range checking a read of foreign memory. Counted only in one statement sequence: TStringList.Create, TList.Create, TList<T>.Create and T' +
+    'ObjectList<T>.Create (without an argument that brings items, True/False for OwnsObjects is fine) start with 0 items; SetLength(A, N) with a constant N, A := [...] and TArray<T>.Create(...) set the len' +
+    'gth; every Add, AddObject and Append as a statement counts one more. Branches of an if are followed when no branch changes the count, the body of a try … finally as well. Any other use of the list end' +
+    's the count: Clear, Delete, Insert, Remove, Assign, AddStrings, LoadFrom…, Text :=, Sorted :=, passing it as an argument (also const), assignment to another variable, with, a loop or case that names i' +
+    't, a nested routine or anonymous method that names it, and for fields and global variables every statement in between that does not name the list (a call of an own method may change it). Index: only l' +
+    'iterals and real constants (also from other units), and First and Last on a list that is surely empty. Silent when {$IFDEF} branches lie between creation and access and when the type is not surely a l' +
+    'ist of these kinds. High confidence, no quick fix (a wrong index or a missing Add is not clear); the message names the lines that fix the count.",',
+    '      "bad": "mList := TStringList.Create;\nmList.Add(''a'');\nmList.Add(''b'');\nS := mList[2];  // only 0..1",',
+    '      "good": "S := mList[1];  // or add the third item first",',
+    '      "safeFix": false',
     '    },',
     '{',
     '      "id": "ignored-result",',

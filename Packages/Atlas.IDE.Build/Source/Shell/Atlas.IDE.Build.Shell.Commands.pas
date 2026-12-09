@@ -1,8 +1,9 @@
 ﻿unit Atlas.IDE.Build.Shell.Commands;
 
 // Was hinter der Modulklasse der Build-Werkzeuge (Atlas.IDE.Build.Adapters.Module) steht: Befehle (Palette),
-// Einträge im Atlas-Menü (Untermenü „Build“ mit „Compiler-Schalter“ und einem Eintrag je Aufgabe), Einstellungen
-// und Thema und für andere Module Startprofile und Projektaufgaben (IAtlasBuildToolsSource). Hooks setzt daraus
+// Einträge im Atlas-Menü (Untermenü „Build“ mit „Compiler-Schalter“, einem Eintrag je Aufgabe und „Projektaufgaben
+// einrichten …“), Einstellungen und Thema und für andere Module Startprofile und Projektaufgaben
+// (IAtlasBuildToolsSource). Hooks setzt daraus
 // TAtlasBuildModuleHooks zusammen. Nur im Hauptthread.
 
 interface
@@ -28,12 +29,14 @@ uses
   Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
+  Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
+  Atlas.IDE.Build.Shell.TaskSetup,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Texts;
 
@@ -137,6 +140,18 @@ begin
   ATasks.ChooseFindings;
 end;
 
+/// <summary>Dialog „Projektaufgaben einrichten“ für das aktive Projekt (#2298); ein Grund für „nicht geöffnet“
+/// erscheint in der Meldungsansicht.</summary>
+procedure SetupTasksOfActiveProject;
+var
+  mReason: string;
+begin
+  if not TAtlasBuildShellTaskSetup.Run(TAtlasIdeFiles.ActiveProjectFile, mReason) then
+  begin
+    TAtlasBuildShellTasks.Announce(mReason, True);
+  end;
+end;
+
 procedure ShowStartProfilePicker;
 begin
   TAtlasBuildShellStartProfiles.Coordinator.ShowPicker;
@@ -163,6 +178,8 @@ begin
       TasksVisible),
     Command('Atlas.TasksFindings', TAtlasBuildTextId.TasksFindingsCommand, TasksCommand(ChooseTaskFindings),
       TasksVisible),
+    Command('Atlas.SetupTasks', TAtlasBuildTextId.TasksSetupCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Tasks, SetupTasksOfActiveProject), TasksVisible),
     // Startprofile (#575): Auswahl für das aktive Projekt; sichtbar, solange StartProfiles an ist.
     Command('Atlas.StartProfile', TAtlasBuildTextId.StartProfilesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, ShowStartProfilePicker), StartProfilesVisible)];
@@ -225,7 +242,13 @@ begin
   if Length(mItems) = 0 then
   begin
     Result := Result + [TaskEntry(cTaskEntryPrefix, TAtlasBuildTexts.Text(TAtlasBuildTextId.TasksMenuEmpty), nil)];
+  end
+  else
+  begin
+    Result := Result + [MenuEntry('-')];
   end;
+  // Einrichten (#2298): auch mit Aufgaben, um weitere Skripte und CI-Schritte aufzunehmen.
+  Result := Result + [MenuEntry('Atlas.SetupTasks')];
 end;
 
 { Einstellungen }
@@ -293,6 +316,27 @@ begin
   Result := TAtlasBuildShellTasks.Current.RunInProject(AProject, AName, AReason);
 end;
 
+function TaskSetupOffered(AProject: string): Boolean;
+begin
+  Result := TasksVisible and TAtlasBuildShellTaskSetup.Offered(AProject);
+end;
+
+function SetupTasks(const AProject: string; out AReason: string): Boolean;
+var
+  mReason: string;
+  mOpened: Boolean;
+begin
+  mReason := '';
+  mOpened := False;
+  TAtlasGuard.Run(TAtlasFeature.Tasks,
+    procedure
+    begin
+      mOpened := TAtlasBuildShellTaskSetup.Run(AProject, mReason);
+    end);
+  AReason := mReason;
+  Result := mOpened;
+end;
+
 function Info: TAtlasModuleInfo;
 begin
   // Die Compiler-Schalter liefen schon im abgesicherten Start; die übrigen Teile verlangen den normalen Start.
@@ -323,6 +367,8 @@ begin
   Result.RunStartProfile := RunStartProfile;
   Result.TaskNames := TaskNames;
   Result.RunTask := RunTask;
+  Result.TaskSetupOffered := TaskSetupOffered;
+  Result.SetupTasks := SetupTasks;
 end;
 
 end.

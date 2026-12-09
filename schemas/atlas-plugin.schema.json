@@ -4011,6 +4011,19 @@
       "description": "Register „Atlas-Aufgaben“ zeigt je Lauf nur die Kopfzeile und die erkannten Fundstellen; aus = die ganze Ausgabe. Auch über den Befehl „Aufgaben: nur Befunde / ganze Ausgabe“",
       "x-issue": "#900"
     },
+    "TasksSuggestSetup": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "taskRunner.suggestSetup",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "taskRunner.enabled",
+      "x-caption": "Aufgaben vorschlagen",
+      "x-captionEn": "Suggest tasks",
+      "x-control": "Kontrollkästchen",
+      "description": "Die Willkommensseite bietet bei einem Projekt mit Skripten (Tools, Scripts, Build, Wurzel) oder CI-Schritten, aber ohne Projektaufgaben, die Schnellaktion „Aufgaben einrichten …“ an. Der Befehl „Projektaufgaben einrichten …“ gilt immer",
+      "x-issue": "#2298"
+    },
     "BuildSummary": {
       "type": "boolean",
       "default": true,
