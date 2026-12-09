@@ -80,6 +80,7 @@ uses
   Lsp.TestCases,
   Editing.BoundaryCases.Protocol,
   Lsp.Mutants,
+  Lsp.Branches,
   Atlas.Text.LogMarks;
 
 const
@@ -295,6 +296,7 @@ begin
       Result := TBoundaryCasesProtocol.Execute(AArguments, AReadText);
     end, mReadUri);
   TLspMutants.Attach(ACommands, mReadUri);
+  TLspBranches.Attach(ACommands, mReadUri);
 end;
 
 end.

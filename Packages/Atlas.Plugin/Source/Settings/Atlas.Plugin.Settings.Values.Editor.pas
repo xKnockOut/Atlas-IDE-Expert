@@ -322,6 +322,9 @@ type
     /// Zeile mit Code ein Balken, grün durchlaufen, rot nicht; dazu die Befehle „Testabdeckung laden …“ und
     /// „Testabdeckung ausblenden“.</summary>
     TestCoverage: Boolean;
+    /// <summary>Zweigabdeckung neben dem Zeilenbalken (#2617, tests.coverage.branches): aus dem Zeilenbericht
+    /// abgeleitet, welche Seite von if, case und while nie lief; halb gefüllte bzw. hohle Marke.</summary>
+    TestCoverageBranches: Boolean;
     /// <summary>Befehl „TODOs des Projekts“ (#68, Atlas.TodoList); aus = der Befehl verschwindet.</summary>
     TodoList: Boolean;
     /// <summary>Befehl „Baseline des Projekts aktualisieren“ (#97, Atlas.UpdateBaseline) in der Befehlspalette;
@@ -1208,6 +1211,7 @@ begin
   Result.CodeLensCoveredBy := True;
   Result.CodeLensUntested := True;
   Result.TestCoverage := True;
+  Result.TestCoverageBranches := True;
   Result.TodoList := True;
   Result.BaselineUpdate := True;
   Result.MetricsReport := True;
@@ -1281,6 +1285,7 @@ begin
   AIo.Flag('CodeLensCoveredBy', CodeLensCoveredBy);
   AIo.Flag('CodeLensUntested', CodeLensUntested);
   AIo.Flag('TestCoverage', TestCoverage);
+  AIo.Flag('TestCoverageBranches', TestCoverageBranches);
   AIo.Flag('TodoList', TodoList);
   AIo.Flag('BaselineUpdate', BaselineUpdate);
   AIo.Flag('MetricsReport', MetricsReport);
