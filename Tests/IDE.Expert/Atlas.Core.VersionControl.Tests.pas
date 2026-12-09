@@ -1414,6 +1414,26 @@ begin
   mRunner.Commands := nil;
   mRunner.Answers := nil;
 end;
+/// <summary>Git: Tags am HEAD (#2642), höchste Version zuerst; SVN kennt die Schnittstelle nicht.</summary>
+procedure AssertGitTags(ARunner: TFakeRunner; const ARunnerRef: IAtlasVcsRunner);
+var
+  mVcs: IAtlasVersionControl;
+  mTags: IAtlasVcsTags;
+  mNames: TArray<string>;
+begin
+  mVcs := TAtlasGitVersionControl.Create(Root + PathDelim, ARunnerRef, 'git.exe', 5000);
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsTags, mTags));
+  ARunner.Answer('tag', 'v2.1.0'#10'v2.1.0-rc1'#10);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mTags.TagsAtHead(mNames));
+  Assert.AreEqual<Integer>(2, Length(mNames));
+  Assert.AreEqual('v2.1.0', mNames[0]);
+  Assert.IsTrue(ARunner.Calls[High(ARunner.Calls)].EndsWith('tag --points-at HEAD --sort=-version:refname'),
+    ARunner.Calls[High(ARunner.Calls)]);
+  ARunner.Answer('tag', '');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mTags.TagsAtHead(mNames));
+  Assert.AreEqual<Integer>(0, Length(mNames), 'ohne Tag keine Namen');
+end;
+
 /// <summary>Git: Submodule statt Externals.</summary>
 procedure AssertGitSubmodules(ARunner: TFakeRunner; const ARunnerRef: IAtlasVcsRunner);
 var
@@ -1479,6 +1499,7 @@ begin
   Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].EndsWith(' Packages --non-interactive'));
   mExternals := nil;
   AssertGitSubmodules(mRunner, mRunnerRef);
+  AssertGitTags(mRunner, mRunnerRef);
   mText := '';
   mFile := '';
   mRunner.Calls := nil;

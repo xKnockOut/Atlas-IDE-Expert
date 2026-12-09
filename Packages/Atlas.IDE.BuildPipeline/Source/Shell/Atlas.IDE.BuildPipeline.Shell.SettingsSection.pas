@@ -39,6 +39,7 @@ type
   private
     FConfigs: TEdit;
     FDebugUnits: TEdit;
+    FVersionSource: TEdit;
     FCheckBoxes: array[TAtlasReleaseCheck] of TCheckBox;
     FCheckChoices: array[TAtlasReleaseCheck] of TAtlasChoiceBox;
     procedure LoadCheck(ACheck: TAtlasReleaseCheck; const AItem: TAtlasReleaseCheckSetting);
@@ -54,10 +55,12 @@ type
     /// <summary>Haken einer Prüfung ohne Sollwert; nil für Prüfungen mit Sollwert.</summary>
     function CheckBox(ACheck: TAtlasReleaseCheck): TCheckBox;
     /// <summary>Auswahl einer Prüfung mit Sollwert (0 = nicht prüfen, 1 = Soll aus, 2 = Soll an; bei den
-    /// Laufzeit-Packages 1 = Soll wie Debug, 2 = aus, 3 = an); sonst nil.</summary>
+    /// Laufzeit-Packages 1 = Soll wie Debug, 2 = aus, 3 = an; bei der Map-Datei 1 = Publics, 2 = detailliert);
+    /// sonst nil.</summary>
     function CheckChoice(ACheck: TAtlasReleaseCheck): TAtlasChoiceBox;
     property ConfigsEdit: TEdit read FConfigs;
     property DebugUnitsEdit: TEdit read FDebugUnits;
+    property VersionSourceEdit: TEdit read FVersionSource;
   end;
 
 const
@@ -76,12 +79,20 @@ const
   cGateByBranchKey = 'build.gateByBranch';
   cReleaseChecksKey = 'build.releaseChecks';
   cReleaseDebugUnitsKey = 'build.releaseDebugUnits';
+  cReleaseVersionSourceKey = 'build.releaseVersionSource';
 
 /// <summary>Einträge der Auswahl einer Prüfung mit Sollwert: nicht prüfen, [wie Debug,] aus, an.</summary>
 function TargetItems(ACheck: TAtlasReleaseCheck): TArray<string>;
 begin
   Result := TArray<string>.Create(
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseNotChecked));
+  if ACheck = TAtlasReleaseCheck.MapFile then
+  begin
+    // Map-Datei (#2642): Sollwert Publics oder detailliert.
+    Exit(Result + TArray<string>.Create(
+      TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectMapPublics),
+      TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectMapDetailed)));
+  end;
   if TAtlasBuildPipelineSettings.cCanFollowDebug[ACheck] then
   begin
     Result := Result + TArray<string>.Create(
@@ -189,7 +200,10 @@ const
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckMemoryLeaks,
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDebugUnits,
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckVersionInfo,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckOutputFolder);
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckVersionMatches,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckOutputFolder,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDpiAware,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckMapFile);
 var
   mCheck: TAtlasReleaseCheck;
   mCaption: string;
@@ -216,6 +230,8 @@ begin
   end;
   FDebugUnits := Line(cReleaseDebugUnitsKey,
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseDebugUnits));
+  FVersionSource := Line(cReleaseVersionSourceKey,
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseVersionSource));
 end;
 
 function TAtlasBuildPipelineReleaseSection.OwnerId: string;
@@ -239,6 +255,8 @@ begin
   end;
   FConfigs.Text := TAtlasBuildPipelineSettings.NormalizedConfigurations(AValues.ReadString(cReleaseConfigsKey));
   FDebugUnits.Text := TAtlasBuildPipelineSettings.NormalizedDebugUnits(AValues.ReadString(cReleaseDebugUnitsKey));
+  FVersionSource.Text := TAtlasBuildPipelineSettings.NormalizedVersionSource(
+    AValues.ReadString(cReleaseVersionSourceKey));
   mChecks := TAtlasReleaseChecks.Parse(AValues.ReadString(cReleaseChecksKey));
   for mCheck := Low(TAtlasReleaseCheck) to High(TAtlasReleaseCheck) do
   begin
@@ -259,6 +277,8 @@ begin
     TAtlasBuildPipelineSettings.NormalizedConfigurations(AValues.ReadString(cReleaseConfigsKey)));
   AValues.WriteString(cReleaseDebugUnitsKey,
     TAtlasBuildPipelineSettings.NormalizedDebugUnits(AValues.ReadString(cReleaseDebugUnitsKey)));
+  AValues.WriteString(cReleaseVersionSourceKey,
+    TAtlasBuildPipelineSettings.NormalizedVersionSource(AValues.ReadString(cReleaseVersionSourceKey)));
   mChecks := TAtlasReleaseChecks.Parse(AValues.ReadString(cReleaseChecksKey));
   for mCheck := Low(TAtlasReleaseCheck) to High(TAtlasReleaseCheck) do
   begin
@@ -279,6 +299,7 @@ begin
   end;
   FConfigs := nil;
   FDebugUnits := nil;
+  FVersionSource := nil;
   inherited Close;
 end;
 

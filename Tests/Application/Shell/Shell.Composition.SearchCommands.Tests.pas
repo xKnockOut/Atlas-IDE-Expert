@@ -35,7 +35,8 @@ uses
   Lsp.Commands,
   Lsp.ValueSearch,
   Lsp.MeaningSearch,
-  Lsp.OutputSearch;
+  Lsp.OutputSearch,
+  Lsp.ConstantValue;
 
 { TShellSearchCommandsTests }
 
@@ -81,6 +82,8 @@ begin
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspMeaningSearch.cCommand));
     Assert.IsTrue(Pos('"' + TLspOutputSearch.cCommand + '"', mText) > 0, mText);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspOutputSearch.cCommand));
+    Assert.IsTrue(Pos('"' + TLspConstantValue.cCommand + '"', mText) > 0, mText);
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspConstantValue.cCommand));
   finally
     mCommands.Free;
     mSearch.Free;

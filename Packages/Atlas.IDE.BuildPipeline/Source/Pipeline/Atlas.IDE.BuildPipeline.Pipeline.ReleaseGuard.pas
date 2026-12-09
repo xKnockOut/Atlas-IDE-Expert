@@ -39,8 +39,19 @@
 //                     beim letzten erfolgreichen Release-Build derselben
 //                     Konfiguration und Plattform (nicht mit automatisch
 //                     erhöhter Build-Nummer)
+//     versionMatches  Version der Projektoptionen gleich der Version aus
+//                     build.releaseVersionSource (Konstante oder Tag, #2642);
+//                     verglichen werden die Stellen, die beide haben. Ohne
+//                     Quelle oder aufgelöste Version keine Prüfung.
 //     outputFolder    Ausgabeordner (DCC_ExeOutput, $(Platform) und $(Config)
 //                     eingesetzt) gleich dem der Konfiguration Debug
+//     dpiAware        Anwendung mit Manifest, deren DPI-Modus nicht Per-Monitor
+//                     v2 ist (AppDPIAwarenessMode bei der Vorlage der IDE, sonst
+//                     der Text des eigenen Manifests); Packages und Programme
+//                     ohne Manifest nicht (#2642)
+//     mapFile         DCC_MapFile unter „detailliert“ (Sollwert detailed) bzw.
+//                     „Publics“ (Sollwert publics): Absturzberichte und
+//                     resolve_address brauchen die Namen (#2642)
 //   Packages prüft der Wächter ohne memoryLeaks, debugUnits, runtimePackages und outputFolder.
 // - Textform von build.releaseChecks: durch Komma getrennt „name“ (an),
 //   „-name“ (aus), mit Sollwert „name=off“ bzw. „name=on“ (auch „-name=on“).
@@ -107,12 +118,19 @@ type
     cRuleIds: array[TAtlasReleaseCheck] of string = ('release-debug-define', 'release-debug-info',
       'release-stack-frames', 'release-assertions', 'release-range-checks', 'release-overflow-checks',
       'release-optimization', 'release-debug-dcus', 'release-runtime-packages', 'release-memory-leaks',
-      'release-debug-units', 'release-version-info', 'release-output-folder');
+      'release-debug-units', 'release-version-info', 'release-version-matches', 'release-output-folder',
+      'release-dpi-aware', 'release-map-file');
     /// <summary>Name der Option in den Projektoptionen je Verstoß (für Meldung und Protokoll).</summary>
     cOptionNames: array[TAtlasReleaseIssue] of string = ('DCC_Define', 'DCC_DebugInformation', 'DCC_DebugInfoInExe',
       'DCC_GenerateStackFrames', 'DCC_AssertionsAtRuntime', 'DCC_RangeChecking', 'DCC_IntegerOverflowCheck',
       'DCC_Optimize', 'DCC_DebugDCUs', 'UsePackages', 'ReportMemoryLeaksOnShutdown', 'uses', 'VerInfo_IncludeVerInfo',
-      'VerInfo_Keys', 'DCC_ExeOutput');
+      'VerInfo_Keys', 'VerInfo_Keys', 'DCC_ExeOutput', 'AppDPIAwarenessMode', 'DCC_MapFile');
+    /// <summary>DPI-Modus, der als bewusst gilt, und der Name der Vorlage der IDE für das Manifest (#2642).</summary>
+    cPerMonitorV2 = 'PerMonitorV2';
+    cDefaultManifest = 'default_app.manifest';
+    /// <summary>Stufen von DCC_MapFile, die der Sollwert verlangt (#2642): Publics bzw. detailliert.</summary>
+    cMapLevelPublics = 2;
+    cMapLevelDetailed = 3;
     /// <summary>Symbol in DCC_Define, das FastMM4 zur Entwickler-Unit macht (debugUnits).</summary>
     cFullDebugMode = 'FullDebugMode';
     cFastMM = 'FastMM4';
@@ -135,6 +153,11 @@ type
     /// <summary>Passt die Unit AName auf die Maske AMask (* = beliebig viele Zeichen, Groß-/Kleinschreibung egal)?
     /// </summary>
     class function UnitMatches(const AName, AMask: string): Boolean; static;
+    /// <summary>DPI-Modus aus dem Text eines Manifests (#2642): der erste Wert von dpiAwareness ("PerMonitorV2,
+    /// PerMonitor" = PerMonitorV2), sonst der Inhalt von dpiAware ("true/pm"); '' ohne beide.</summary>
+    class function DpiOfManifest(const AManifest: string): string; static;
+    /// <summary>Stufe von DCC_MapFile (0 bis 3); nicht gesetzt oder unbekannt = 0.</summary>
+    class function MapLevel(const AValue: string): Integer; static;
     /// <summary>Alle Verstöße der eingeschalteten Prüfungen.</summary>
     class function Evaluate(const ASettings: TAtlasReleaseSettings;
       const AOptions: TAtlasReleaseOptions): TAtlasReleaseFindings; static;
@@ -220,6 +243,8 @@ type
 implementation
 
 uses
+  System.StrUtils,
+  System.Math,
   Atlas.Text.Wildcards,
   Atlas.Plugin.Projects.Version,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource;
@@ -328,6 +353,70 @@ begin
   Result := TTextWildcards.Match(AMask, AName, True);
 end;
 
+/// <summary>Name des Elements, das bei AOpen ("&lt;") beginnt, ohne Namensraum-Präfix ("ms:dpiAware" = "dpiAware");
+/// "/x" bei einem schließenden Tag.</summary>
+function TagNameAt(const AXml: string; AOpen: Integer): string;
+var
+  mEnd: Integer;
+begin
+  mEnd := AOpen + 1;
+  while (mEnd <= Length(AXml)) and not CharInSet(AXml[mEnd], [' ', '>', '/', #9, #10, #13]) do
+  begin
+    Inc(mEnd);
+  end;
+  Result := Copy(AXml, AOpen + 1, mEnd - AOpen - 1);
+  if (Result = '') and (mEnd <= Length(AXml)) and (AXml[mEnd] = '/') then
+  begin
+    Result := '/';
+  end;
+  Result := Copy(Result, Pos(':', Result) + 1, MaxInt);
+end;
+
+/// <summary>Inhalt des ersten Elements AName (Groß-/Kleinschreibung egal, Namensraum-Präfix erlaubt) bis zum
+/// nächsten Tag, getrimmt; '' ohne Element oder bei einem leeren.</summary>
+function ElementText(const AXml, AName: string): string;
+var
+  mOpen, mClose, mNext: Integer;
+begin
+  Result := '';
+  mOpen := Pos('<', AXml);
+  while mOpen > 0 do
+  begin
+    mClose := PosEx('>', AXml, mOpen);
+    if (mClose > 0) and SameText(TagNameAt(AXml, mOpen), AName) and (AXml[mClose - 1] <> '/') then
+    begin
+      mNext := PosEx('<', AXml, mClose);
+      if mNext = 0 then
+      begin
+        mNext := Length(AXml) + 1;
+      end;
+      Exit(Trim(Copy(AXml, mClose + 1, mNext - mClose - 1)));
+    end;
+    mOpen := PosEx('<', AXml, mOpen + 1);
+  end;
+end;
+
+class function TAtlasReleaseGuard.DpiOfManifest(const AManifest: string): string;
+begin
+  Result := ElementText(AManifest, 'dpiAwareness');
+  if Result = '' then
+  begin
+    Result := ElementText(AManifest, 'dpiAware');
+  end
+  else
+  begin
+    // Die Werte stehen in der Reihenfolge des Rückfalls: der erste gilt.
+    Result := Trim(Result.Split([','])[0]);
+  end;
+end;
+
+class function TAtlasReleaseGuard.MapLevel(const AValue: string): Integer;
+const
+  cMaxLevel = 3;
+begin
+  Result := EnsureRange(StrToIntDef(Trim(AValue), 0), 0, cMaxLevel);
+end;
+
 function Finding(AIssue: TAtlasReleaseIssue; ACheck: TAtlasReleaseCheck; const AValue: string;
   AExpected: Boolean): TAtlasReleaseFinding;
 begin
@@ -362,7 +451,13 @@ type
     procedure CheckUnits;
     procedure CheckLeaks;
     procedure CheckVersion;
+    procedure CheckVersionMatches;
     procedure CheckOutput;
+    procedure CheckDpi;
+    procedure CheckMapFile;
+    /// <summary>DPI-Modus des Programms; False, wenn es nichts zu prüfen gibt (kein Manifest, Package, eigenes
+    /// Manifest nicht lesbar).</summary>
+    function DpiMode(out AMode: string): Boolean;
   public
     class function Run(const ASettings: TAtlasReleaseSettings;
       const AOptions: TAtlasReleaseOptions): TAtlasReleaseFindings; static;
@@ -542,6 +637,101 @@ begin
   end;
 end;
 
+procedure TReleaseEvaluation.CheckVersionMatches;
+var
+  mVersion: string;
+  mItem: TAtlasReleaseFinding;
+begin
+  if not Enabled(TAtlasReleaseCheck.VersionMatches) or (FOptions.ExpectedVersion = '') then
+  begin
+    Exit;
+  end;
+  mVersion := TAtlasReleaseGuard.VersionOf(FOptions);
+  // Ohne Versionsinformationen meldet versionInfo.
+  if (mVersion = '') or TAtlasProjectVersion.SameVersion(mVersion, FOptions.ExpectedVersion) then
+  begin
+    Exit;
+  end;
+  mItem := Finding(TAtlasReleaseIssue.VersionMismatch, TAtlasReleaseCheck.VersionMatches, mVersion, False);
+  mItem.Detail := FOptions.ExpectedVersion;
+  mItem.Origin := FOptions.ExpectedVersionOrigin;
+  Add(mItem);
+end;
+
+function TReleaseEvaluation.DpiMode(out AMode: string): Boolean;
+var
+  mManifest: string;
+begin
+  AMode := '';
+  mManifest := Trim(FOptions.ManifestFile);
+  Result := not FOptions.IsPackage and (mManifest <> '') and not SameText(mManifest, 'none') and
+    not SameText(mManifest, '(none)');
+  if not Result then
+  begin
+    Exit;
+  end;
+  if ContainsText(mManifest, TAtlasReleaseGuard.cDefaultManifest) then
+  begin
+    // Die IDE setzt den Modus beim Bauen in die Vorlage.
+    AMode := Trim(FOptions.DpiMode);
+  end
+  else if FOptions.ManifestText <> '' then
+  begin
+    AMode := TAtlasReleaseGuard.DpiOfManifest(FOptions.ManifestText);
+  end
+  else
+  begin
+    // Eigenes Manifest nicht lesbar: nichts zu sagen.
+    Result := False;
+  end;
+end;
+
+procedure TReleaseEvaluation.CheckDpi;
+var
+  mMode: string;
+  mItem: TAtlasReleaseFinding;
+begin
+  if not Enabled(TAtlasReleaseCheck.DpiAware) or not DpiMode(mMode) or
+    SameText(mMode, TAtlasReleaseGuard.cPerMonitorV2) then
+  begin
+    Exit;
+  end;
+  if mMode = '' then
+  begin
+    mMode := 'none';
+  end;
+  mItem := Finding(TAtlasReleaseIssue.DpiUnaware, TAtlasReleaseCheck.DpiAware, mMode, True);
+  if not ContainsText(FOptions.ManifestFile, TAtlasReleaseGuard.cDefaultManifest) then
+  begin
+    mItem.Detail := Trim(FOptions.ManifestFile);
+  end;
+  Add(mItem);
+end;
+
+procedure TReleaseEvaluation.CheckMapFile;
+var
+  mLevel, mRequired: Integer;
+  mItem: TAtlasReleaseFinding;
+begin
+  if not Enabled(TAtlasReleaseCheck.MapFile) then
+  begin
+    Exit;
+  end;
+  mLevel := TAtlasReleaseGuard.MapLevel(FOptions.MapFile);
+  mRequired := TAtlasReleaseGuard.cMapLevelPublics;
+  if Expected(TAtlasReleaseCheck.MapFile) then
+  begin
+    mRequired := TAtlasReleaseGuard.cMapLevelDetailed;
+  end;
+  if mLevel < mRequired then
+  begin
+    mItem := Finding(TAtlasReleaseIssue.MapFile, TAtlasReleaseCheck.MapFile, IntToStr(mLevel),
+      Expected(TAtlasReleaseCheck.MapFile));
+    mItem.Detail := IntToStr(mRequired);
+    Add(mItem);
+  end;
+end;
+
 procedure TReleaseEvaluation.CheckOutput;
 var
   mOutput: string;
@@ -579,7 +769,10 @@ begin
   mRun.CheckLeaks;
   mRun.CheckUnits;
   mRun.CheckVersion;
+  mRun.CheckVersionMatches;
   mRun.CheckOutput;
+  mRun.CheckDpi;
+  mRun.CheckMapFile;
   Result := mRun.FFindings;
 end;
 

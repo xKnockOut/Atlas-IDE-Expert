@@ -10,7 +10,8 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Art eines Verstoßes; bestimmt Text und Hinweis, wo die Option zu ändern ist.</summary>
   TAtlasReleaseIssue = (DebugDefine, DebugInfo, DebugInfoInExe, StackFrames, Assertions, RangeChecks, OverflowChecks,
-    Optimization, DebugDcus, RuntimePackages, MemoryLeaks, DebugUnit, VersionMissing, VersionUnchanged, OutputFolder);
+    Optimization, DebugDcus, RuntimePackages, MemoryLeaks, DebugUnit, VersionMissing, VersionUnchanged,
+    VersionMismatch, OutputFolder, DpiUnaware, MapFile);
   /// <summary>Ergebnis einer Prüfung vor dem Build.</summary>
   TAtlasReleaseOutcome = (Passed, Reported, Blocked, Overridden);
 {$SCOPEDENUMS OFF}
@@ -61,6 +62,20 @@ type
     BuildVersion: string;
     /// <summary>DCC_ExeOutput der geprüften Konfiguration.</summary>
     OutputFolder: string;
+    /// <summary>DCC_MapFile (#2642): 0 aus, 1 Segmente, 2 Publics, 3 detailliert; '' = nicht gesetzt (aus).</summary>
+    MapFile: string;
+    /// <summary>AppDPIAwarenessMode (#2642): None, System, PerMonitor, PerMonitorV2; '' = nicht gesetzt.</summary>
+    DpiMode: string;
+    /// <summary>Manifest_File (#2642): die Vorlage der IDE ($(BDS)\bin\default_app.manifest), ein eigenes Manifest
+    /// oder None; '' = nicht gesetzt.</summary>
+    ManifestFile: string;
+    /// <summary>Text des eigenen Manifests (#2642), wenn ManifestFile eines nennt und es lesbar ist; sonst ''.
+    /// </summary>
+    ManifestText: string;
+    /// <summary>Version, die das Programm laut build.releaseVersionSource führt (Konstante oder Tag, #2642), und
+    /// woher sie stammt; '' = keine Quelle eingestellt oder nicht aufgelöst (dann keine Prüfung).</summary>
+    ExpectedVersion: string;
+    ExpectedVersionOrigin: string;
     /// <summary>Gibt es die Konfiguration Debug? Nur dann gilt DebugOutputFolder.</summary>
     HasDebugConfiguration: Boolean;
     /// <summary>DCC_ExeOutput der Konfiguration Debug für dieselbe Plattform.</summary>
@@ -86,6 +101,11 @@ type
     Expected: Boolean;
     /// <summary>Der Sollwert ist „wie Debug“ (runtimePackages=asDebug, #2301).</summary>
     FollowsDebug: Boolean;
+    /// <summary>Zusatz zum Wert (#2642): bei VersionMismatch die erwartete Version, bei DpiUnaware das eigene
+    /// Manifest, bei MapFile die verlangte Stufe (2 Publics, 3 detailliert); sonst ''.</summary>
+    Detail: string;
+    /// <summary>Woher die erwartete Version stammt (Konstante oder Tag, VersionMismatch).</summary>
+    Origin: string;
     /// <summary>Fundstelle im Projektquelltext (memoryLeaks, debugUnits); Zeile ab 1, sonst 0.</summary>
     FileName: string;
     Line: Integer;
@@ -97,6 +117,34 @@ type
   TAtlasReleaseRunInfo = record
     Outcome: TAtlasReleaseOutcome;
     Findings: TAtlasReleaseFindings;
+  end;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Warum sich die Version nicht bestimmen ließ.</summary>
+  TAtlasVersionProblem = (None, NoSource, ServerMissing, ConstantFailed, NoTag, NoNumber);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Textwert einer Konstanten: True mit AValue, sonst False mit AError (Text des Servers).</summary>
+  TAtlasVersionConstantFunc = reference to function(const APath: string; out AValue, AError: string): Boolean;
+  /// <summary>Tag am HEAD der Arbeitskopie: True mit AName, False ohne Tag oder Versionsverwaltung.</summary>
+  TAtlasVersionTagFunc = reference to function(out AName: string): Boolean;
+
+  /// <summary>Abfragen der Quelle (#2642); nil = nicht verfügbar (kein Server, keine Versionsverwaltung).</summary>
+  TAtlasVersionLookups = record
+    Constant: TAtlasVersionConstantFunc;
+    Tag: TAtlasVersionTagFunc;
+  end;
+
+  TAtlasResolvedVersion = record
+    Problem: TAtlasVersionProblem;
+    /// <summary>Die Stellen der Version ("2.4.0"), '' bei einem Problem.</summary>
+    Version: string;
+    /// <summary>Tag statt Konstante.</summary>
+    IsTag: Boolean;
+    /// <summary>Pfad der Konstanten bzw. Name des Tags.</summary>
+    Name: string;
+    /// <summary>ConstantFailed: Text des Servers; NoNumber: der Wert ohne Versionsnummer.</summary>
+    Detail: string;
   end;
 
 implementation

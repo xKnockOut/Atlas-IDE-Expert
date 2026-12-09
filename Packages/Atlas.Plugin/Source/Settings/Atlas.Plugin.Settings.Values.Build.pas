@@ -300,6 +300,9 @@ type
     /// <summary>Operatoren des Mutationslaufs (#1460, tests.mutation.operators), Kennungen wie "boundary,
     /// equality"; leer = alle.</summary>
     TestsMutationOperators: string;
+    /// <summary>Welche Tests der Mutationslauf je Mutant ausführt (#2399, tests.mutation.tests): "reaching" = nur
+    /// die, die die mutierte Routine erreichen (Vorgabe), "all" = alle.</summary>
+    TestsMutationTests: string;
     /// <summary>Ein Build gilt nur ohne Warnungen und Hinweise als erfolgreich (build.zeroHints, #530); Meldungen
     /// in der Basislinie zählen nicht. Bewertung in Atlas.Plugin.Build.Verdict.</summary>
     BuildZeroHints: Boolean;
@@ -400,6 +403,9 @@ type
     /// <summary>Masken der Units nur zum Entwickeln, die in der uses der .dpr in {$IFDEF DEBUG} stehen sollen
     /// (build.releaseDebugUnits, #2301), durch Komma getrennt.</summary>
     ReleaseDebugUnits: string;
+    /// <summary>Woher der Release-Wächter die Version nimmt, die das Programm führt (build.releaseVersionSource,
+    /// #2642): "tag" oder Unit.Typ.Konstante; '' = keine Prüfung.</summary>
+    ReleaseVersionSource: string;
     /// <summary>Modul-Schalter tests.enabled (#1454): DUnitX-Tests; aus = die wirksamen Werte aller Einstellungen des
     /// Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -536,6 +542,7 @@ begin
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
   ReleaseDebugUnits := TAtlasBuildPipelineSettings.NormalizedDebugUnits(ReleaseDebugUnits);
+  ReleaseVersionSource := TAtlasBuildPipelineSettings.NormalizedVersionSource(ReleaseVersionSource);
   AssistantsLinkMentionKey := EnsureRange(AssistantsLinkMentionKey, 0, $FFFF);
   TestsAffectedDepth := EnsureRange(TestsAffectedDepth, cMinTestsAffectedDepth, cMaxTestsAffectedDepth);
   TestsCoveredByDepth := EnsureRange(TestsCoveredByDepth, cMinTestsCoveredByDepth, cMaxTestsCoveredByDepth);
@@ -551,6 +558,7 @@ begin
     cMaxTestsMutationTimeoutSec);
   TestsProfileWideUnits := EnsureRange(TestsProfileWideUnits, cMinTestsProfileWideUnits, cMaxTestsProfileWideUnits);
   TestsMutationOperators := Trim(TestsMutationOperators);
+  TestsMutationTests := Choice(TestsMutationTests, ['reaching', 'all']);
   TestsBoundaryMax := EnsureRange(TestsBoundaryMax, cMinTestsBoundaryMax, cMaxTestsBoundaryMax);
   TestsListsRunKey := EnsureRange(TestsListsRunKey, 0, $FFFF);
   TestsLogMaxLines := EnsureRange(TestsLogMaxLines, cMinTestsLogMaxLines, cMaxTestsLogMaxLines);
@@ -695,6 +703,7 @@ begin
   ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
   ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
   ReleaseDebugUnits := TAtlasBuildPipelineSettings.cDefaultDebugUnits;
+  ReleaseVersionSource := '';
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeRelease(const AIo: TAtlasSettingsExchange);
@@ -702,6 +711,7 @@ begin
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Text('ReleaseDebugUnits', ReleaseDebugUnits);
+  AIo.Text('ReleaseVersionSource', ReleaseVersionSource);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
@@ -748,6 +758,7 @@ begin
   TestsMutationTimeoutSec := cDefaultTestsMutationTimeoutSec;
   TestsProfileWideUnits := cDefaultTestsProfileWideUnits;
   TestsMutationOperators := '';
+  TestsMutationTests := 'reaching';
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeTests(const AIo: TAtlasSettingsExchange);
@@ -794,6 +805,7 @@ begin
   AIo.Number('TestsMutationTimeoutSec', TestsMutationTimeoutSec);
   AIo.Number('TestsProfileWideUnits', TestsProfileWideUnits);
   AIo.Text('TestsMutationOperators', TestsMutationOperators);
+  AIo.Text('TestsMutationTests', TestsMutationTests);
 end;
 
 end.

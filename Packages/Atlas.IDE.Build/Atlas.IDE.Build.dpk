@@ -133,6 +133,7 @@ contains
   Atlas.IDE.Build.Messages.View in 'Source\Messages\Atlas.IDE.Build.Messages.View.pas',
   Atlas.IDE.Build.Messages.Adapters.Listener in 'Source\Messages\Adapters\Atlas.IDE.Build.Messages.Adapters.Listener.pas',
   Atlas.IDE.Build.Messages.Hosting.Texts in 'Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Texts.pas',
+  Atlas.IDE.Build.Messages.Hosting.FilterDialog in 'Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.FilterDialog.pas',
   Atlas.IDE.Build.Messages.Hosting.Dialog in 'Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Dialog.pas',
   Atlas.IDE.Build.Messages.Hosting.Service in 'Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Service.pas',
   Atlas.IDE.Build.Shell.Messages in 'Source\Shell\Atlas.IDE.Build.Shell.Messages.pas',

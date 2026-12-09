@@ -13,6 +13,11 @@
 //   dann je Mutant schreiben, bauen, Test-EXE mit Zeitlimit
 //   tests.mutation.timeoutSec ausführen, Ausgang festhalten) führt
 //   TAtlasMutationFlow (Atlas.IDE.Tests.Testing.MutationFlow).
+// - Je Mutant nur die Tests, die seine Routine erreichen (#2399, tests.mutation.tests = reaching): Nach der Wahl
+//   der Mutanten fragt der Lauf den Server (atlas/coveredBy, Tiefe mindestens
+//   TAtlasMutationReaches.cMinDepth, auch private Methoden); Atlas.IDE.Tests.Testing.MutationReach bestimmt
+//   daraus je Routine die Tests. Mutanten ohne erreichenden Test werden nicht gebaut („ohne Abdeckung“); im
+//   Zweifel oder bei tests.mutation.tests = all laufen alle Tests wie zuvor.
 // - Original und seine DCUs bleiben unberührt.
 // - Abbrechen setzt TAtlasMutationAlive.Cancelled; der Prozessläufer prüft das
 //   alle 10 ms und beendet die Test-EXE. Destroy wartet mit der üblichen
@@ -33,6 +38,7 @@ uses
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.MutationResults,
   Atlas.IDE.Tests.Testing.MutationPlan,
+  Atlas.IDE.Tests.Testing.MutationReach,
   Atlas.IDE.Tests.Testing.Contract,
   Atlas.IDE.Tests.Testing.MutationFlow,
   Atlas.IDE.Tests.Testing.Runner,
@@ -74,10 +80,17 @@ type
     FState: TState;
     procedure ProjectChosen(const AProject: string);
     procedure Answered(const AJson: string);
+    /// <summary>Tests der Routinen von AJobs beim Server erfragen (tests.mutation.tests = reaching) und den Ablauf
+    /// starten.</summary>
+    procedure AskReach(const AJobs: TArray<TAtlasMutationJob>);
+    /// <summary>Antwort AJson von atlas/coveredBy auswerten und den Ablauf über AJobs starten; ohne gültige Antwort
+    /// mit allen Tests.</summary>
+    procedure Reached(const AJobs: TArray<TAtlasMutationJob>; const AJson: string);
     /// <summary>Schattenprojekt für den Lauf in FState.</summary>
     function NewShadowProject: IAtlasMutationShadowProject;
-    procedure StartFlow(const AJobs: TArray<TAtlasMutationJob>);
+    procedure StartFlow(const AJobs: TArray<TAtlasMutationJob>; const AReaches: TArray<TAtlasMutationReach>);
     procedure FlowNote(const ANote: TAtlasMutationNote);
+    procedure SayIfAny(const AText: string);
     procedure FlowEnded(AEnd: TAtlasMutationEnd);
     procedure StopWith(const AText: string);
     procedure Remember;
@@ -118,10 +131,14 @@ uses
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.IDE.Tests.Testing.MutationShadow,
   Atlas.IDE.Tests.Testing.Mutants,
+  Atlas.IDE.Tests.Testing.CoveredBy,
+  Atlas.IDE.Tests.Testing.CoverageMarks,
+  Atlas.IDE.Tests.Testing.MutationReachTexts,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tests.Testing.Projects;
 
 function ProjectName(const AFileName: string): string;
@@ -165,6 +182,60 @@ begin
       if (mKeep <> nil) and mAlive.Alive then
       begin
         mRun.ProjectChosen(AProject);
+      end;
+    end;
+end;
+
+/// <summary>Durchläufe der Zeilen von AFileName laut geladenem Abdeckungsbericht (#275); -1 ohne Bericht, wenn die
+/// Datei nach dem Bericht gespeichert wurde (Zeilen verschoben) oder an Zeilen ohne Code.</summary>
+function HitsOf(const AFileName: string): TAtlasMutationHits;
+var
+  mFile: string;
+begin
+  mFile := AFileName;
+  Result :=
+    function(ALine: Integer): Integer
+    begin
+      Result := -1;
+      if not TAtlasTestsCoverageMarks.SourceNewer(mFile) then
+      begin
+        Result := TAtlasTestsCoverageMarks.HitsAt(mFile, ALine);
+      end;
+    end;
+end;
+
+/// <summary>Abbruch der Anfrage, sobald der Lauf abgebrochen oder beendet wird.</summary>
+function RequestCancelled(AAlive: TAtlasMutationAlive): TFunc<Boolean>;
+var
+  mAlive: TAtlasMutationAlive;
+begin
+  mAlive := AAlive;
+  Result :=
+    function: Boolean
+    begin
+      Result := mAlive.Cancelled or not mAlive.Alive;
+    end;
+end;
+
+/// <summary>Rückruf der Antwort von atlas/coveredBy für die Mutanten AJobs, solange der Lauf lebt.</summary>
+function ReachProc(ARun: TAtlasIdeMutationRun; AAlive: TAtlasMutationAlive; const AKeep: IInterface;
+  const AJobs: TArray<TAtlasMutationJob>): TProc<string>;
+var
+  mRun: TAtlasIdeMutationRun;
+  mAlive: TAtlasMutationAlive;
+  mKeep: IInterface;
+  mJobs: TArray<TAtlasMutationJob>;
+begin
+  mRun := ARun;
+  mAlive := AAlive;
+  mKeep := AKeep;
+  mJobs := Copy(AJobs);
+  Result :=
+    procedure(AJson: string)
+    begin
+      if (mKeep <> nil) and mAlive.Alive then
+      begin
+        mRun.Reached(mJobs, AJson);
       end;
     end;
 end;
@@ -296,7 +367,47 @@ begin
     end;
     Exit;
   end;
-  StartFlow(mJobs);
+  AskReach(mJobs);
+end;
+
+procedure TAtlasIdeMutationRun.AskReach(const AJobs: TArray<TAtlasMutationJob>);
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasSettings.Current;
+  if not TAtlasMutationReaches.Filtering(mSettings.TestsMutationTests) then
+  begin
+    StartFlow(AJobs, nil);
+    Exit;
+  end;
+  FOutput.Say(TAtlasMutationReachStrings.Text(TAtlasMutationReachTextId.Mapping));
+  // Alle Tests, wenn der Server nicht fragbar ist: Der Lauf bleibt, was er war.
+  if not TAtlasTestsHost.RunRequestAsync(FScope, TAtlasFeature.Build,
+    TAtlasTestsServerRequest.Create(TAtlasCoveredBy.cMethod, TAtlasCoveredBy.Params(TLspSessionJson.PathToUri(
+    FState.FileName), TAtlasTestsHost.CurrentText(FState.FileName), TAtlasMutationReaches.DepthOf(
+    mSettings.TestsCoveredByDepth), True), cServerTimeoutMs, RequestCancelled(FAlive)),
+    ReachProc(Self, FAlive, FAliveRef, AJobs)) then
+  begin
+    Reached(AJobs, '');
+  end;
+end;
+
+procedure TAtlasIdeMutationRun.Reached(const AJobs: TArray<TAtlasMutationJob>; const AJson: string);
+var
+  mCovered: TAtlasCoveredUnit;
+begin
+  if FAlive.Cancelled then
+  begin
+    StopWith(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationCancelled, [0, Length(AJobs)]));
+    Exit;
+  end;
+  if (AJson <> '') and TAtlasCoveredBy.FromJson(AJson, nil, mCovered) then
+  begin
+    StartFlow(AJobs, TAtlasMutationReaches.ForJobs(AJobs, mCovered, HitsOf(FState.FileName)));
+    Exit;
+  end;
+  FOutput.Say(TAtlasMutationReachStrings.Text(TAtlasMutationReachTextId.MappingFailed));
+  StartFlow(AJobs, nil);
 end;
 
 function TAtlasIdeMutationRun.NewShadowProject: IAtlasMutationShadowProject;
@@ -318,13 +429,15 @@ begin
   end;
 end;
 
-procedure TAtlasIdeMutationRun.StartFlow(const AJobs: TArray<TAtlasMutationJob>);
+procedure TAtlasIdeMutationRun.StartFlow(const AJobs: TArray<TAtlasMutationJob>;
+  const AReaches: TArray<TAtlasMutationReach>);
 var
   mSource: TAtlasMutationFlowSource;
 begin
   mSource := Default(TAtlasMutationFlowSource);
   mSource.Jobs := AJobs;
   mSource.Lines := FState.Lines;
+  mSource.Reaches := AReaches;
   FFlow.Start(NewShadowProject, mSource);
 end;
 
@@ -336,6 +449,48 @@ begin
   begin
     Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationScore, [ATotals.Score]);
   end;
+end;
+
+/// <summary>Zeile nach „Mutation: n Mutanten …“: der Lauf ohne Mutation folgt (ABaseline), sonst ist nichts zu
+/// bauen (#2399).</summary>
+function StartedHint(ABaseline: Boolean): string;
+begin
+  if ABaseline then
+  begin
+    Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationBaseline);
+  end
+  else
+  begin
+    Result := TAtlasMutationReachStrings.Text(TAtlasMutationReachTextId.NothingToBuild);
+  end;
+end;
+
+/// <summary>Zeile des Ausgangs ANote von AJob: mit der Zahl der gelaufenen Tests (#2399), ohne sie wie bisher.
+/// </summary>
+function OutcomeText(const ANote: TAtlasMutationNote; const AJob: TAtlasMutationJob): string;
+var
+  mStatus: string;
+begin
+  mStatus := TAtlasIdeMutationRun.StatusText(ANote.Status, ANote.By);
+  Result := TAtlasMutationReachStrings.OutcomeLine(ANote, AJob, mStatus);
+  if Result = '' then
+  begin
+    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationOutcome, [ANote.Position + 1, ANote.Total,
+      AJob.Routine.Name, AJob.Mutant.Line, AJob.Mutant.Original, AJob.Mutant.Replacement, mStatus]);
+  end;
+end;
+
+/// <summary>Schlusszeile: mit Mutanten ohne Abdeckung (#2399), sonst wie bisher.</summary>
+function FinishedText(const ANote: TAtlasMutationNote; const AUnit: string): string;
+begin
+  if ANote.Totals.NoCoverage > 0 then
+  begin
+    Result := TAtlasMutationReachStrings.FinishedLine(ANote, AUnit, ScoreText(ANote.Totals));
+    Exit;
+  end;
+  Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationFinished, [AUnit,
+    ANote.Totals.Killed + ANote.Totals.TimedOut, ANote.Totals.Survived,
+    ANote.Totals.BuildFailed + ANote.Totals.Invalid, ScoreText(ANote.Totals)]);
 end;
 
 /// <summary>Text der Meldung ANote zum Mutanten AJob; Unit AUnit, Testprojekt mit Ziel ATarget.</summary>
@@ -356,18 +511,14 @@ begin
       Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationBaselineFailed, [ProjectName(ATarget.Project),
         TAtlasIdeMutationRun.StatusText(ANote.Status, ANote.By)]);
     TAtlasMutationNoteKind.Outcome:
-      Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationOutcome, [ANote.Position + 1, ANote.Total,
-        AJob.Routine.Name, AJob.Mutant.Line, AJob.Mutant.Original, AJob.Mutant.Replacement,
-        TAtlasIdeMutationRun.StatusText(ANote.Status, ANote.By)]);
+      Result := OutcomeText(ANote, AJob);
     TAtlasMutationNoteKind.Survivor:
       Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationSurvivor, [AJob.Routine.Name, AJob.Mutant.Line,
         AJob.Mutant.Original, AJob.Mutant.Replacement, AJob.Mutant.OperatorId]);
     TAtlasMutationNoteKind.Cancelled:
       Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationCancelled, [ANote.Done, ANote.Total]);
     TAtlasMutationNoteKind.Finished:
-      Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationFinished, [AUnit,
-        ANote.Totals.Killed + ANote.Totals.TimedOut, ANote.Totals.Survived,
-        ANote.Totals.BuildFailed + ANote.Totals.Invalid, ScoreText(ANote.Totals)]);
+      Result := FinishedText(ANote, AUnit);
     TAtlasMutationNoteKind.NotStarted:
       // Text: Fehler, wenn schon der Start der Test-EXE warf.
       Result := Trim(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.MutationTestsNotStarted, [ANote.Shadow]) + ' ' +
@@ -399,7 +550,19 @@ begin
   FOutput.Say(mText);
   if ANote.Kind = TAtlasMutationNoteKind.Started then
   begin
-    FOutput.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationBaseline));
+    FOutput.Say(StartedHint(ANote.Baseline));
+  end
+  else if ANote.Kind = TAtlasMutationNoteKind.Finished then
+  begin
+    SayIfAny(TAtlasMutationReachStrings.SavingLine(ANote));
+  end;
+end;
+
+procedure TAtlasIdeMutationRun.SayIfAny(const AText: string);
+begin
+  if AText <> '' then
+  begin
+    FOutput.Say(AText);
   end;
 end;
 
@@ -582,6 +745,8 @@ begin
       Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationStatusTimedOut);
     TAtlasMutationStatus.BuildFailed:
       Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationStatusBuildFailed);
+    TAtlasMutationStatus.NoCoverage:
+      Result := TAtlasMutationReachStrings.Text(TAtlasMutationReachTextId.StatusNoCoverage);
   else
     Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationStatusInvalid);
   end;

@@ -66,11 +66,15 @@ type
     /// <summary>Meldung im Meldungsfenster; AProject ist die .dproj, AConfiguration und APlatform nur für Clean.
     /// </summary>
     class procedure Notify(ANotice: TAtlasReleaseNotice; const AProject, AConfiguration, APlatform: string); static;
+    /// <summary>Hinweis, dass sich die Version aus build.releaseVersionSource (ASource) aus dem Grund AReason nicht
+    /// bestimmen lässt und versionMatches deshalb nichts prüft (#2642).</summary>
+    class procedure NotifyVersionSource(const ASource, AReason: string); static;
   end;
 
 implementation
 
 uses
+  System.Math,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Projects.Contract,
@@ -140,20 +144,10 @@ begin
   end;
 end;
 
-function SourceText(const AFileName: string): string;
-var
-  mBuffer: IOTAEditBuffer;
+/// <summary>Text der Datei von der Platte; '' ohne Datei oder bei einem Lesefehler.</summary>
+function DiskText(const AFileName: string): string;
 begin
   Result := '';
-  if AFileName = '' then
-  begin
-    Exit;
-  end;
-  mBuffer := TAtlasIdeFiles.BufferOf(AFileName);
-  if mBuffer <> nil then
-  begin
-    Exit(TAtlasEditorBuffer.Text(mBuffer));
-  end;
   try
     if FileExists(AFileName) then
     begin
@@ -169,6 +163,42 @@ begin
       Result := '';
     end;
   end;
+end;
+
+function SourceText(const AFileName: string): string;
+var
+  mBuffer: IOTAEditBuffer;
+begin
+  Result := '';
+  if AFileName = '' then
+  begin
+    Exit;
+  end;
+  mBuffer := TAtlasIdeFiles.BufferOf(AFileName);
+  if mBuffer <> nil then
+  begin
+    Exit(TAtlasEditorBuffer.Text(mBuffer));
+  end;
+  Result := DiskText(AFileName);
+end;
+
+/// <summary>Text des eigenen Manifests (Manifest_File), relativ zum Projektordner; '' bei none, der Vorlage der IDE,
+/// einem Pfad mit $(…) oder einer nicht lesbaren Datei.</summary>
+function ManifestText(const AProjectFile, AManifest: string): string;
+var
+  mFile: string;
+begin
+  Result := '';
+  mFile := Trim(AManifest);
+  if (mFile = '') or SameText(mFile, 'none') or SameText(mFile, '(none)') or (Pos('$(', mFile) > 0) then
+  begin
+    Exit;
+  end;
+  if ExtractFileDrive(mFile) = '' then
+  begin
+    mFile := IncludeTrailingPathDelimiter(ExtractFilePath(AProjectFile)) + mFile;
+  end;
+  Result := DiskText(mFile);
 end;
 
 { TAtlasIdeReleaseGuard }
@@ -213,6 +243,10 @@ begin
   AOptions.ReleaseVersion := Value('VerInfo_Release');
   AOptions.BuildVersion := Value('VerInfo_Build');
   AOptions.OutputFolder := Value('DCC_ExeOutput');
+  AOptions.MapFile := Value('DCC_MapFile');
+  AOptions.DpiMode := Value('AppDPIAwarenessMode');
+  AOptions.ManifestFile := Value('Manifest_File');
+  AOptions.ManifestText := ManifestText(AOptions.Project, AOptions.ManifestFile);
   AOptions.HasDebugConfiguration := AAccess.HasConfiguration(AProject, TAtlasReleaseOptions.cDebugConfiguration);
   if AOptions.HasDebugConfiguration then
   begin
@@ -227,6 +261,40 @@ begin
   Result := True;
 end;
 
+/// <summary>Text der Stufe von DCC_MapFile (0 bis 3, Rest wird begrenzt).</summary>
+function MapLevelId(const ALevel: string): TAtlasBuildPipelineTextId;
+const
+  cMapLevels: array[0..3] of TAtlasBuildPipelineTextId = (TAtlasBuildPipelineTextId.ReleaseMapOff,
+    TAtlasBuildPipelineTextId.ReleaseMapSegments, TAtlasBuildPipelineTextId.ReleaseMapPublics,
+    TAtlasBuildPipelineTextId.ReleaseMapDetailed);
+begin
+  Result := cMapLevels[EnsureRange(StrToIntDef(ALevel, 0), Low(cMapLevels), High(cMapLevels))];
+end;
+
+/// <summary>Text der Auslieferungsprüfungen (#2642): Version gegen die Quelle, DPI-Modus, Map-Datei.</summary>
+function DeliveryText(const AOptions: TAtlasReleaseOptions; const AFinding: TAtlasReleaseFinding;
+  AId: TAtlasBuildPipelineTextId): string;
+begin
+  case AFinding.Issue of
+    TAtlasReleaseIssue.VersionMismatch:
+      Result := TAtlasBuildPipelineTexts.Fmt(AId, [AFinding.Value, AFinding.Detail, AFinding.Origin,
+        AOptions.Configuration, AOptions.Platform]);
+    TAtlasReleaseIssue.MapFile:
+      Result := TAtlasBuildPipelineTexts.Fmt(AId, [TAtlasBuildPipelineTexts.Text(MapLevelId(AFinding.Value)),
+        TAtlasBuildPipelineTexts.Text(MapLevelId(AFinding.Detail)), AOptions.Configuration, AOptions.Platform]);
+  else
+    if AFinding.Detail <> '' then
+    begin
+      Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.ReleaseIssueDpiManifest,
+        [AFinding.Detail, AFinding.Value, AOptions.Configuration, AOptions.Platform]);
+    end
+    else
+    begin
+      Result := TAtlasBuildPipelineTexts.Fmt(AId, [AFinding.Value, AOptions.Configuration, AOptions.Platform]);
+    end;
+  end;
+end;
+
 class function TAtlasIdeReleaseGuard.FindingText(const AOptions: TAtlasReleaseOptions;
   const AFinding: TAtlasReleaseFinding): string;
 const
@@ -238,7 +306,8 @@ const
     TAtlasBuildPipelineTextId.ReleaseIssueDebugDcus, TAtlasBuildPipelineTextId.ReleaseIssueRuntimePackages,
     TAtlasBuildPipelineTextId.ReleaseIssueMemoryLeaks, TAtlasBuildPipelineTextId.ReleaseIssueDebugUnit,
     TAtlasBuildPipelineTextId.ReleaseIssueVersionMissing, TAtlasBuildPipelineTextId.ReleaseIssueVersionUnchanged,
-    TAtlasBuildPipelineTextId.ReleaseIssueOutputFolder);
+    TAtlasBuildPipelineTextId.ReleaseIssueVersionMismatch, TAtlasBuildPipelineTextId.ReleaseIssueOutputFolder,
+    TAtlasBuildPipelineTextId.ReleaseIssueDpiUnaware, TAtlasBuildPipelineTextId.ReleaseIssueMapFile);
   cStates: array[Boolean] of TAtlasBuildPipelineTextId = (TAtlasBuildPipelineTextId.ReleaseOff,
     TAtlasBuildPipelineTextId.ReleaseOn);
 var
@@ -264,6 +333,8 @@ begin
       mText := TAtlasBuildPipelineTexts.Fmt(mId, [AFinding.Value]);
     TAtlasReleaseIssue.VersionUnchanged, TAtlasReleaseIssue.OutputFolder:
       mText := TAtlasBuildPipelineTexts.Fmt(mId, [AFinding.Value, mConfiguration, mPlatform]);
+    TAtlasReleaseIssue.VersionMismatch, TAtlasReleaseIssue.DpiUnaware, TAtlasReleaseIssue.MapFile:
+      mText := DeliveryText(AOptions, AFinding, mId);
   else
     mText := TAtlasBuildPipelineTexts.Fmt(mId, [mConfiguration, mPlatform]);
   end;
@@ -339,6 +410,11 @@ begin
     TAtlasReleaseNotice.Clean:
       Say(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.ReleaseClean, [mName, AConfiguration, APlatform]));
   end;
+end;
+
+class procedure TAtlasIdeReleaseGuard.NotifyVersionSource(const ASource, AReason: string);
+begin
+  Say(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.ReleaseVersionSourceUnresolved, [ASource, AReason]));
 end;
 
 end.
