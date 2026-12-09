@@ -3409,10 +3409,17 @@
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Gate.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Verdict.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.GateOverride.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.GateOverride.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverrideDialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverrideDialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.Verdict.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\OpenBuild\Atlas.IDE.Build.OpenBuild.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\OpenBuild\Atlas.IDE.Build.OpenBuild.Plan.pas"/>

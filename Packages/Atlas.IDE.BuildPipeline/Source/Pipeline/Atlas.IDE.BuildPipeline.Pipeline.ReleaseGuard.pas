@@ -45,6 +45,10 @@
 //   in der Projekt-Zusammenfassung (#592, Abschnitt "release").
 // - Stufe je Branch (#2634): build.gate kommt in den Einstellungen als ermittelte Stufe des Branchs der
 //   Arbeitskopie (Level, Atlas.Plugin.Build.GateBranches), dieselbe wie bei der Prüfung vor dem Compile.
+// - Einmal übersteuern (#2639, Atlas.IDE.BuildPipeline.Pipeline.GateOverride): wie bei der Prüfung vor dem Compile.
+//   Mit build.gateOverride entfällt das stille Übergehen; ein blockierter Build des Benutzers stellt die Frage
+//   über OnBlocked, sobald die IDE den Abbruch gemeldet hat. Aufträge ohne Benutzer werden blockiert, ohne dass
+//   gefragt wird. Eine Erlaubnis (Grants) lässt den nächsten Build des Projekts als Overridden laufen.
 
 interface
 
@@ -54,7 +58,9 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
-  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard;
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
+  Atlas.IDE.BuildPipeline.Pipeline.GateOverride;
 
 type
   /// <summary>Einstellungen des Wächters, aus den Plugin-Einstellungen zusammengesetzt.</summary>
@@ -67,10 +73,15 @@ type
     /// <summary>build.releaseConfigs: Konfigurationen, die zusätzlich zu „Release“ als Release gelten.</summary>
     Configurations: TArray<string>;
     Checks: TAtlasReleaseChecks;
+    /// <summary>build.gateOverride (#2639): Ein blockierter Build wird nach dem Abbruch zur Frage, das stille
+    /// Übergehen entfällt.</summary>
+    OverrideOffered: Boolean;
     class function Create(AEnabled: Boolean; const AGate, AConfigurations, AChecks: string): TAtlasReleaseSettings;
       static;
     /// <summary>Dieselben Einstellungen mit der Stufe ALevel (Branch-Zuordnung).</summary>
     function WithLevel(const ALevel: TAtlasGateLevel): TAtlasReleaseSettings;
+    /// <summary>Dieselben Einstellungen mit build.gateOverride = AOffered.</summary>
+    function WithOverride(AOffered: Boolean): TAtlasReleaseSettings;
     /// <summary>Gilt AConfiguration als Release?</summary>
     function IsRelease(const AConfiguration: string): Boolean;
   end;
@@ -121,9 +132,11 @@ type
   TAtlasReleaseReadFunc = reference to function(const AProject: TAtlasCompileProject;
     out AOptions: TAtlasReleaseOptions): Boolean;
   /// <summary>Meldet das Ergebnis (Meldungsfenster, Projekt-Zusammenfassung); liefert bei Blocked den Grund für
-  /// den Abbruch. ALevel = geltende Stufe und ihre Herkunft (Branch).</summary>
+  /// den Abbruch. ALevel = geltende Stufe und ihre Herkunft (Branch), AAsking = Atlas fragt nach dem Abbruch (#2639),
+  /// die Meldung nennt dann nicht das Übergehen binnen 10 s.</summary>
   TAtlasReleaseReportFunc = reference to function(const AOptions: TAtlasReleaseOptions;
-    const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel): string;
+    const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel;
+    AAsking: Boolean): string;
   /// <summary>Erfolgreicher Release-Build mit AVersion (Grundlage von „unveränderte Version“).</summary>
   TAtlasReleaseRememberProc = reference to procedure(const AOptions: TAtlasReleaseOptions; const AVersion: string);
 
@@ -149,10 +162,14 @@ type
     FPending: TList<TPending>;
     FBlockedKey: string;
     FBlockedAt: Int64;
+    /// <summary>Einmal übersteuern (#2639): Erlaubnisse (nicht im Besitz), Empfänger und vorgemerkte Frage.</summary>
+    FGrants: TAtlasGateOverrideGrants;
+    FOnBlocked: TAtlasGateOverrideAskProc;
+    FTicket: TAtlasGateOverrideTicket;
     function Now_: Int64;
     function PendingIndex(const AFileName: string): Integer;
-    function OutcomeOf(const ASettings: TAtlasReleaseSettings; const AOptions: TAtlasReleaseOptions;
-      const AFindings: TAtlasReleaseFindings): TAtlasReleaseOutcome;
+    function OutcomeOf(const AProject: TAtlasCompileProject; const ASettings: TAtlasReleaseSettings;
+      const AOptions: TAtlasReleaseOptions; const AFindings: TAtlasReleaseFindings): TAtlasReleaseOutcome;
     procedure DropPending(const AFileName: string);
     procedure AddPending(const AOptions: TAtlasReleaseOptions);
   public
@@ -162,6 +179,7 @@ type
       const AClock: TAtlasClockFunc);
     destructor Destroy; override;
     function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean; override;
+    procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); override;
     procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64);
       override;
     function StepReport(const AProject: TAtlasCompileProject; ARan: Boolean; out AStep: TAtlasBuildStep): Boolean;
@@ -169,6 +187,12 @@ type
     /// <summary>Wer den Schritt der Schrittübersicht baut (Texte, Hosting); ohne ihn meldet der Wächter keinen.
     /// </summary>
     property OnStep: TAtlasReleaseStepFunc read FStep write FStep;
+    /// <summary>Erlaubnisse zum einmaligen Übersteuern (#2639); gehören dem Aufrufer. Ohne sie gibt es keine.
+    /// </summary>
+    property Grants: TAtlasGateOverrideGrants read FGrants write FGrants;
+    /// <summary>Wer die Frage „Build blockiert“ stellt, sobald die IDE den Abbruch gemeldet hat (#2639); ohne ihn
+    /// bleibt es beim Abbruch.</summary>
+    property OnBlocked: TAtlasGateOverrideAskProc read FOnBlocked write FOnBlocked;
   end;
 
 implementation
@@ -197,6 +221,12 @@ begin
   Result := Self;
   Result.Gate := ALevel.Gate;
   Result.Level := ALevel;
+end;
+
+function TAtlasReleaseSettings.WithOverride(AOffered: Boolean): TAtlasReleaseSettings;
+begin
+  Result := Self;
+  Result.OverrideOffered := AOffered;
 end;
 
 function TAtlasReleaseSettings.IsRelease(const AConfiguration: string): Boolean;
@@ -783,17 +813,35 @@ begin
     mOptions.Project := AProject.FileName;
   end;
   mFindings := TAtlasReleaseGuard.Evaluate(mSettings, mOptions);
-  mOutcome := OutcomeOf(mSettings, mOptions, mFindings);
+  mOutcome := OutcomeOf(AProject, mSettings, mOptions, mFindings);
   FInfo.Outcome := mOutcome;
   FInfo.Findings := mFindings;
-  mReason := FReport(mOptions, mFindings, mOutcome, mSettings.Level);
+  mReason := FReport(mOptions, mFindings, mOutcome, mSettings.Level,
+    TAtlasGateOverride.Offered(mSettings.OverrideOffered, AProject));
   DropPending(mOptions.Project);
   if mOutcome = TAtlasReleaseOutcome.Blocked then
   begin
+    if TAtlasGateOverride.Offered(mSettings.OverrideOffered, AProject) then
+    begin
+      FTicket.Put(TAtlasGateOverride.Ask(TAtlasGateOverrideSource.Release, AProject, Length(mFindings),
+        TAtlasGateOverride.KindsOfRelease(mFindings)));
+    end;
     AReason := mReason;
     Exit(True);
   end;
   AddPending(mOptions);
+end;
+
+procedure TAtlasReleaseGuardParticipant.CompileCancelled(const AProject: TAtlasCompileProject;
+  const AReason: string);
+begin
+  // Abgebrochen (von uns oder einem anderen Teilnehmer): eine Erlaubnis zum einmaligen Übersteuern gilt nicht mehr.
+  if FGrants <> nil then
+  begin
+    FGrants.Revoke(AProject.FileName);
+  end;
+  // Erst jetzt fragen: Die IDE hat den Abbruch hinter sich, im Compile-Ereignis darf kein Dialog stehen.
+  FTicket.Deliver(AProject, FOnBlocked);
 end;
 
 function TAtlasReleaseGuardParticipant.StepReport(const AProject: TAtlasCompileProject; ARan: Boolean;
@@ -830,6 +878,11 @@ var
   mIndex: Integer;
   mPending: TPending;
 begin
+  // Der Build ist zu Ende: Eine Erlaubnis zum einmaligen Übersteuern galt nur für ihn.
+  if FGrants <> nil then
+  begin
+    FGrants.Revoke(AProject.FileName);
+  end;
   mIndex := PendingIndex(AProject.FileName);
   if mIndex < 0 then
   begin
@@ -860,10 +913,12 @@ begin
   Result := -1;
 end;
 
-/// <summary>Ausgang der Prüfung; mit build.gate = block lässt derselbe Befund kurz nach dem Abbruch den
-/// zweiten Versuch durch (bewusst übergangen).</summary>
-function TAtlasReleaseGuardParticipant.OutcomeOf(const ASettings: TAtlasReleaseSettings;
-  const AOptions: TAtlasReleaseOptions; const AFindings: TAtlasReleaseFindings): TAtlasReleaseOutcome;
+/// <summary>Ausgang der Prüfung. Mit build.gate = block lässt eine Erlaubnis den Build durch (#2639); ohne
+/// build.gateOverride lässt derselbe Befund kurz nach dem Abbruch den zweiten Versuch durch (bewusst übergangen).
+/// </summary>
+function TAtlasReleaseGuardParticipant.OutcomeOf(const AProject: TAtlasCompileProject;
+  const ASettings: TAtlasReleaseSettings; const AOptions: TAtlasReleaseOptions;
+  const AFindings: TAtlasReleaseFindings): TAtlasReleaseOutcome;
 var
   mKey: string;
 begin
@@ -875,6 +930,15 @@ begin
   begin
     Exit(TAtlasReleaseOutcome.Reported);
   end;
+  if (FGrants <> nil) and FGrants.Active(AProject.FileName) then
+  begin
+    Exit(TAtlasReleaseOutcome.Overridden);
+  end;
+  Result := TAtlasReleaseOutcome.Blocked;
+  if ASettings.OverrideOffered then
+  begin
+    Exit;
+  end;
   mKey := TAtlasReleaseGuard.FindingsKey(AOptions, AFindings);
   if (mKey = FBlockedKey) and (Now_ - FBlockedAt <= TAtlasReleaseGuard.cOverrideMs) then
   begin
@@ -883,7 +947,6 @@ begin
   end
   else
   begin
-    Result := TAtlasReleaseOutcome.Blocked;
     FBlockedKey := mKey;
     FBlockedAt := Now_;
   end;

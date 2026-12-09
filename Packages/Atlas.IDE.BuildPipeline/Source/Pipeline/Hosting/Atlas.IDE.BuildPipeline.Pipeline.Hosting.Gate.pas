@@ -29,6 +29,20 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate;
 
 type
+  /// <summary>Was die Meldung außer Projekt und Befunden wissen muss.</summary>
+  TAtlasIdeGateReport = record
+    Outcome: TAtlasGateOutcome;
+    /// <summary>Zahl der geprüften Units.</summary>
+    CheckedUnits: Integer;
+    /// <summary>> 0: dazu der Hinweis auf das Zeitlimit (ms), 0 ohne Hinweis.</summary>
+    TimeoutNoticeMs: Integer;
+    /// <summary>Stufe und Branch, wenn sie aus build.gateByBranch kommt (#2634).</summary>
+    Level: TAtlasGateLevel;
+    /// <summary>Atlas fragt nach dem Abbruch (#2639); die Meldung nennt dann nicht das Übergehen binnen 10 s.
+    /// </summary>
+    Asking: Boolean;
+  end;
+
   /// <summary>Was der Teilnehmer der Prüfung (Root) von der IDE braucht; die Shell setzt ihn damit zusammen.
   /// </summary>
   TAtlasIdeBuildGate = class
@@ -44,12 +58,14 @@ type
     /// Fehler des Servers.</summary>
     class function CheckUnit(const ASession: TLspSession; const AFileName: string; ATimeoutMs: Integer;
       out AProblems: TArray<TAtlasProblem>): Boolean; static;
-    /// <summary>Ergebnis im Meldungsfenster; liefert bei Blocked den Grund für den Abbruch. ALevel nennt Stufe und
-    /// Branch, wenn sie aus build.gateByBranch kommt (#2634). ATimeoutNoticeMs > 0: dazu der Hinweis auf das
-    /// Zeitlimit (ms), 0 ohne Hinweis.</summary>
+    /// <summary>Ergebnis im Meldungsfenster; liefert bei Blocked den Grund für den Abbruch.</summary>
     class function Report(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings;
-      ACheckedUnits: Integer; AOutcome: TAtlasGateOutcome; ATimeoutNoticeMs: Integer;
-      const ALevel: TAtlasGateLevel): string; static;
+      const AReport: TAtlasIdeGateReport): string; static;
+    /// <summary>Eine Zeile in der Atlas-Gruppe des Meldungsfensters; das Fenster wird gezeigt, wenn AShow (#2639).
+    /// </summary>
+    class procedure Note(const AText: string; AShow: Boolean); static;
+    /// <summary>Atlas-Gruppe des Meldungsfensters zeigen (die Befunde stehen schon darin).</summary>
+    class procedure ShowMessages; static;
   end;
 
 implementation
@@ -58,6 +74,8 @@ uses
   System.Hash,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
 
 function MessageServices(out AMessages: IOTAMessageServices; out AGroup: IOTAMessageGroup): Boolean;
@@ -168,22 +186,8 @@ begin
   end;
 end;
 
-/// <summary>Meldung zum Abbruch; mit der Stufe aus build.gateByBranch nennt sie den Branch.</summary>
-function BlockedText(const ALevel: TAtlasGateLevel): string;
-begin
-  if ALevel.ByBranch then
-  begin
-    Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.GateBlockedByBranch, [ALevel.Branch]);
-  end
-  else
-  begin
-    Result := TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.GateBlocked);
-  end;
-end;
-
 class function TAtlasIdeBuildGate.Report(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings;
-  ACheckedUnits: Integer; AOutcome: TAtlasGateOutcome; ATimeoutNoticeMs: Integer;
-  const ALevel: TAtlasGateLevel): string;
+  const AReport: TAtlasIdeGateReport): string;
 var
   mMessages: IOTAMessageServices;
   mGroup: IOTAMessageGroup;
@@ -192,7 +196,7 @@ var
   mText: string;
 begin
   Result := '';
-  if AOutcome = TAtlasGateOutcome.Blocked then
+  if AReport.Outcome = TAtlasGateOutcome.Blocked then
   begin
     Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.GateBlockReason, [Length(AFindings)]);
   end;
@@ -203,7 +207,8 @@ begin
   if Length(AFindings) > 0 then
   begin
     mMessages.AddTitleMessage(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.GateFindings, [Length(AFindings),
-      ExtractFileName(AProject.FileName), ACheckedUnits]) + TAtlasBuildPipelineTexts.Origin(ALevel), mGroup);
+      ExtractFileName(AProject.FileName), AReport.CheckedUnits]) + TAtlasBuildPipelineTexts.Origin(AReport.Level),
+      mGroup);
     for mFinding in AFindings do
     begin
       mText := mFinding.Problem.Message;
@@ -215,19 +220,47 @@ begin
         mFinding.Problem.StartCharacter + 1, nil, mLineRef, mGroup);
     end;
   end;
-  case AOutcome of
+  case AReport.Outcome of
     TAtlasGateOutcome.Blocked:
-      mMessages.AddTitleMessage(BlockedText(ALevel), mGroup);
+      mMessages.AddTitleMessage(TAtlasGateOverrideTexts.BlockedText(TAtlasGateOverrideSource.Gate, AReport.Level,
+        AReport.Asking), mGroup);
     TAtlasGateOutcome.Overridden:
       mMessages.AddTitleMessage(TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.GateOverridden), mGroup);
     TAtlasGateOutcome.Passed, TAtlasGateOutcome.Reported, TAtlasGateOutcome.TimedOut: ;
   end;
-  if ATimeoutNoticeMs > 0 then
+  if AReport.TimeoutNoticeMs > 0 then
   begin
-    mMessages.AddTitleMessage(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.GateTimedOut, [ATimeoutNoticeMs]),
-      mGroup);
+    mMessages.AddTitleMessage(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.GateTimedOut,
+      [AReport.TimeoutNoticeMs]), mGroup);
   end;
   mMessages.ShowMessageView(mGroup);
+end;
+
+class procedure TAtlasIdeBuildGate.Note(const AText: string; AShow: Boolean);
+var
+  mMessages: IOTAMessageServices;
+  mGroup: IOTAMessageGroup;
+begin
+  if not MessageServices(mMessages, mGroup) then
+  begin
+    Exit;
+  end;
+  mMessages.AddTitleMessage(AText, mGroup);
+  if AShow then
+  begin
+    mMessages.ShowMessageView(mGroup);
+  end;
+end;
+
+class procedure TAtlasIdeBuildGate.ShowMessages;
+var
+  mMessages: IOTAMessageServices;
+  mGroup: IOTAMessageGroup;
+begin
+  if MessageServices(mMessages, mGroup) then
+  begin
+    mMessages.ShowMessageView(mGroup);
+  end;
 end;
 
 end.
