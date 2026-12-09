@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Projects.Summary.Sections;
 
 // Abschnitte "setup" (#759), "tests" (#69, mit den langsamsten Tests #1772),
-// "release" (#533) und "ci" (#763)
+// "release" (#533) und "ci" (#763) sowie die Vergleichsstände "references" im Abschnitt "build" (#2637)
 // der Projekt-Zusammenfassung (#592), ohne VCL und Open Tools API: Typen,
 // Lesen aus und Schreiben nach JSON. Unbekannte Felder bleiben beim Schreiben
 // erhalten. Atlas.Plugin.Projects.Summary gibt die Typen unter gleichem Namen
@@ -22,6 +22,7 @@ type
   TAtlasProjectReleaseBuild = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectReleaseBuild;
   TAtlasProjectRelease = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectRelease;
   TAtlasProjectCi = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectCi;
+  TAtlasProjectBuildReference = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectBuildReference;
 
   /// <summary>Lesen und Schreiben der Abschnitte; AOriginal ist der Abschnitt der gelesenen Datei (darf nil sein),
   /// seine unbekannten Felder bleiben erhalten.</summary>
@@ -43,6 +44,13 @@ type
     /// <summary>Abschnitt "ci"; Empty ohne Abschnitt.</summary>
     class function CiOf(ASection: TJSONObject): TAtlasProjectCi; static;
     class function CiJson(const ACi: TAtlasProjectCi; AOriginal: TJSONObject): TJSONObject; static;
+    /// <summary>Liste "references" des Abschnitts "build" (#2637); ASection darf nil sein. Einträge ohne Konfiguration
+    /// fallen weg, Stände und Schlüssel über die Grenzen des Vertrags auch.</summary>
+    class function ReferencesOf(ASection: TJSONObject): TArray<TAtlasProjectBuildReference>; static;
+    /// <summary>Liste für "references"; AOriginal ist der Abschnitt "build" der gelesenen Datei (darf nil sein).
+    /// </summary>
+    class function ReferencesJson(const AReferences: TArray<TAtlasProjectBuildReference>;
+      AOriginal: TJSONObject): TJSONArray; static;
   end;
 
 implementation
@@ -64,6 +72,8 @@ const
   cCiKeys: array[0..14] of string = ('provider', 'server', 'job', 'branch', 'attempt', 'error', 'at', 'number',
     'result', 'started', 'durationMs', 'passed', 'failed', 'skipped', 'failures');
   cCiFailureKeys: array[0..1] of string = ('test', 'message');
+  cReferenceKeys: array[0..7] of string = ('configuration', 'platform', 'kind', 'at', 'durationMs', 'output',
+    'outputBytes', 'messages');
   cReleaseBuildKeys: array[0..3] of string = ('configuration', 'platform', 'version', 'at');
   cPathsKeys: array[0..10] of string = ('at', 'files', 'unreadable', 'missingUnits', 'undefinedDefines', 'units',
     'defines', 'uncertainUnits', 'uncertainDefines', 'skippedMacros', 'hints');
@@ -501,6 +511,117 @@ begin
     KeepUnknown(mItem, OriginalReleaseBuild(AOriginal, mBuild.Configuration, mBuild.Platform), cReleaseBuildKeys);
   end;
   KeepUnknown(Result, AOriginal, cReleaseKeys);
+end;
+
+class function TAtlasSummarySections.ReferencesOf(ASection: TJSONObject): TArray<TAtlasProjectBuildReference>;
+var
+  mItems: TJSONValue;
+  mItem: TJSONValue;
+  mObject: TJSONObject;
+  mReference: TAtlasProjectBuildReference;
+  mBytes: Int64;
+begin
+  Result := nil;
+  if ASection = nil then
+  begin
+    Exit;
+  end;
+  mItems := ASection.GetValue('references');
+  if not (mItems is TJSONArray) then
+  begin
+    Exit;
+  end;
+  for mItem in TJSONArray(mItems) do
+  begin
+    if not (mItem is TJSONObject) or (Length(Result) >= TAtlasProjectBuild.cMaxReferences) then
+    begin
+      Continue;
+    end;
+    mObject := TJSONObject(mItem);
+    mReference := Default(TAtlasProjectBuildReference);
+    mReference.Configuration := TJsonRead.Text(mObject, 'configuration');
+    mReference.Platform := TJsonRead.Text(mObject, 'platform');
+    mReference.Kind := TJsonRead.Text(mObject, 'kind');
+    mReference.At := SummaryTimeOf(TJsonRead.Text(mObject, 'at'));
+    mReference.DurationMs := TJsonRead.IntOr(mObject, 'durationMs', 0);
+    mReference.OutputName := TJsonRead.Text(mObject, 'output');
+    mBytes := TJsonRead.Int64Or(mObject, 'outputBytes', 0);
+    if mBytes > 0 then
+    begin
+      mReference.OutputBytes := mBytes;
+    end;
+    mReference.Messages := TJsonRead.Strings(mObject, 'messages');
+    if Length(mReference.Messages) > TAtlasProjectBuild.cMaxMessages then
+    begin
+      SetLength(mReference.Messages, TAtlasProjectBuild.cMaxMessages);
+    end;
+    if mReference.Configuration <> '' then
+    begin
+      Result := Result + [mReference];
+    end;
+  end;
+end;
+
+/// <summary>Eintrag in "references" zu AReference aus dem gelesenen Text (für unbekannte Felder).</summary>
+function OriginalReference(AOriginal: TJSONObject; const AReference: TAtlasProjectBuildReference): TJSONObject;
+var
+  mItems: TJSONValue;
+  mItem: TJSONValue;
+begin
+  Result := nil;
+  if AOriginal = nil then
+  begin
+    Exit;
+  end;
+  mItems := AOriginal.GetValue('references');
+  if not (mItems is TJSONArray) then
+  begin
+    Exit;
+  end;
+  for mItem in TJSONArray(mItems) do
+  begin
+    if (mItem is TJSONObject) and SameText(TJsonRead.Text(TJSONObject(mItem), 'configuration'),
+      AReference.Configuration) and SameText(TJsonRead.Text(TJSONObject(mItem), 'platform'), AReference.Platform) and
+      SameText(TJsonRead.Text(TJSONObject(mItem), 'kind'), AReference.Kind) then
+    begin
+      Exit(TJSONObject(mItem));
+    end;
+  end;
+end;
+
+class function TAtlasSummarySections.ReferencesJson(const AReferences: TArray<TAtlasProjectBuildReference>;
+  AOriginal: TJSONObject): TJSONArray;
+var
+  mReference: TAtlasProjectBuildReference;
+  mItem: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for mReference in AReferences do
+  begin
+    mItem := TJSONObject.Create;
+    Result.AddElement(mItem);
+    mItem.AddPair('configuration', mReference.Configuration);
+    mItem.AddPair('platform', mReference.Platform);
+    mItem.AddPair('kind', mReference.Kind);
+    AddTime(mItem, 'at', mReference.At);
+    if mReference.DurationMs > 0 then
+    begin
+      mItem.AddPair('durationMs', TJSONNumber.Create(mReference.DurationMs));
+    end;
+    if mReference.OutputName <> '' then
+    begin
+      mItem.AddPair('output', mReference.OutputName);
+    end;
+    if mReference.OutputBytes > 0 then
+    begin
+      mItem.AddPair('outputBytes', TJSONNumber.Create(mReference.OutputBytes));
+    end;
+    if Length(mReference.Messages) > 0 then
+    begin
+      mItem.AddPair('messages', TJsonBuild.Strings(mReference.Messages));
+    end;
+    KeepUnknown(mItem, OriginalReference(AOriginal, mReference), cReferenceKeys);
+  end;
 end;
 
 class function TAtlasSummarySections.CiOf(ASection: TJSONObject): TAtlasProjectCi;

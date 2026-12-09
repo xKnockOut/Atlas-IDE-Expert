@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..706] of string = (
+  cCatalogLinesDeFindBugs: array[0..722] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -840,6 +840,23 @@ const
     '      ]',
     '    },',
     '{',
+    '      "id": "inactive-branch-syntax",',
+    '      "name": "Syntaxfehler in einem inaktiven Zweig",',
+    '      "description": "Code in einem Zweig der bedingten Kompilierung, der für die aktive Konfiguration nicht gilt ({$IFDEF RELEASE} beim Arbeiten in Debug, {$IFDEF WIN32} unter Win64), sieht der Compi' +
+    'ler nie; ein Syntaxfehler darin fällt erst auf, wenn jemand die andere Konfiguration baut. Die Regel liest die Datei noch einmal unter Symbolen, die einen solchen Zweig einschalten (je ein Lauf je Sym' +
+    'bol, das die Bedingungen der inaktiven Zweige nennen, höchstens acht), und meldet den ersten Syntaxfehler je Zweig als Warnung mit dem Hinweis „nur aktiv in: Release“, „nur aktiv mit Symbol X“ oder „n' +
+    'ur aktiv ohne Symbol X“. Über mehrere Zweige verteilte begin/end-Paare werden zusammen mit dem jeweils geltenden Gegenstück gelesen und lösen keinen Fehlalarm aus; Fehler, die es auch in der aktiven K' +
+    'onfiguration gibt, und Fehler außerhalb des Zweigs meldet die Regel nicht. Nicht geprüft werden Zweige, deren Bedingung ein ignoriertes Symbol nennt (Option ignoreSymbols, Vorgabe NEVER und FPC), und ' +
+    'Zweige, die sich durch kein Symbol einschalten lassen ({$IF False}, {$IF CompilerVersion >= 30}). Die Regel findet nur Syntaxfehler, ohne Compiler; Typ- und Namensfehler in der anderen Konfiguration b' +
+    'raucht weiterhin einen echten Bau.",',
+    '      "options": [',
+    '        {',
+    '          "name": "ignoreSymbols",',
+    '          "description": "Symbole, deren Zweige nicht geprüft werden: Ein Zweig, dessen Bedingung eines davon nennt, wird übergangen. Ersetzt die Vorgabe; eine leere Liste prüft jeden Zweig."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
     '      "id": "destructor-not-nil-safe",',
     '      "name": "Destruktor benutzt Felder, die nil sein können",',
     '      "description": "Wirft ein Konstruktor, ruft Delphi sofort den Destruktor auf, obwohl noch nicht alle Felder angelegt sind. Gemeldet wird ein Zugriff im Destruktor (oder in einer privaten Methode' +
@@ -1031,6 +1048,19 @@ const
     ' ein eigenes FindIndex, gelten für jedes Objekt. Ersetzt die Vorgabe; eine leere Liste schaltet die Regel ab."',
     '        }',
     '      ]',
+    '    },',
+    '{',
+    '      "id": "sorted-list-modify",',
+    '      "name": "Insert, Move, Exchange oder Zuweisung an eine sortierte TStringList",',
+    '      "description": "Eine TStringList mit Sorted := True lehnt Insert, InsertObject, Move, Exchange und das Setzen von Strings[I] (oder der Standardeigenschaft [I]) mit EStringListError „Operation no' +
+    't allowed on sorted list“ ab; mit Duplicates = dupError scheitert außerdem jedes Add eines Werts, der schon drin ist („List does not allow duplicates“). Gemeldet wird nur, solange die Sortierung siche' +
+    'r bekannt ist: Die Regel beginnt hinter X.Sorted := True oder X := TStringList.Create(Duplicates, True, ...) in derselben Routine (lokale Variable) oder Methode (Feld) und folgt dem geraden Stück Code' +
+    ': begin-end-Blöcke, den Zweigen eines if (ein Zweig, der den Zustand ändert, beendet die Verfolgung) und dem Rumpf eines try ... finally. Sorted := False und jeder Gebrauch der Liste, der nicht bekann' +
+    't ist, beenden sie: Übergabe als Argument, Zuweisung an eine andere Variable, Assign, LoadFrom..., Sort, eine Schleife, ein case oder with, die sie nennen, und bei Feldern und globalen Variablen jede ' +
+    'Anweisung, die die Liste nicht nennt oder eine eigene Methode aufruft. Add, AddObject, Find, IndexOf, Delete, Clear, Count, Objects[I] und das Lesen von Strings[I] stören die Sortierung nicht. Duplika' +
+    'te: das zweite Add desselben Zeichenketten-Literals, solange Duplicates = dupError gilt (aus dem Konstruktor oder aus Duplicates := dupError vor oder hinter Sorted := True); Delete und Clear vergessen' +
+    ' die eingetragenen Werte. Auch THashedStringList; still bei unbekannten Typen und eigenen Ableitungen (die Insert überschreiben können). Felder über Methoden hinweg (Sorted im Konstruktor gesetzt) wer' +
+    'den nicht verfolgt. Konfidenz hoch. Korrektur (nicht sicher): Insert(I, S) wird zu Add(S), InsertObject(I, S, O) zu AddObject(S, O); Move und Exchange haben keine."',
     '    },',
     '{',
     '      "id": "ignored-result",',

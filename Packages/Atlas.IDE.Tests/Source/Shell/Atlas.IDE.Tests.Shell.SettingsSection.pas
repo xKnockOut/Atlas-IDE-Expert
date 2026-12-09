@@ -47,6 +47,7 @@ implementation
 
 uses
   Atlas.IDE.Tests.Testing.BranchTexts,
+  Atlas.IDE.Tests.Testing.TestProfileTexts,
   Atlas.IDE.Tests.Shell.Texts;
 
 { TAtlasTestsCompilerSection }
@@ -65,6 +66,7 @@ begin
   Number('tests.onSave.max', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsOnSaveMax));
   Switch('tests.failureAtAssert', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsFailureAtAssert));
   Switch('tests.failureInline', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsFailureInline));
+  Number('tests.testTimeoutSec', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsTestTimeout));
   Switch('tests.leaks', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsLeaks));
   Switch('tests.compare', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsCompare));
   Switch('tests.compare.format', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsCompareFormat));
@@ -85,6 +87,7 @@ begin
   Switch('tests.boundaryCases', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBoundaryCases));
   Number('tests.boundaryCases.maxCases', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBoundaryMax));
   Switch('tests.leakSetup', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsLeakSetup));
+  Number('tests.profile.wideUnits', TAtlasTestProfileStrings.Text(TAtlasTestProfileTextId.SettingsWideUnits));
   Number('tests.repeat.count', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsRepeatCount));
   Number('tests.benchmark.runs', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBenchmarkRuns));
   Switch('tests.mutation', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutation));

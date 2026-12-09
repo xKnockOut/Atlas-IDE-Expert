@@ -15,6 +15,10 @@ type
   public
     [Test]
     procedure RecordsBuildAndCheck;
+    /// <summary>#2637: Die Vergleichsstände überleben jeden Build; die Hintergrundprüfung lässt sie ohnehin
+    /// stehen.</summary>
+    [Test]
+    procedure RecordKeepsBuildReferences;
     [Test]
     procedure ProbeReadsHeadAndChanges;
     [Test]
@@ -188,6 +192,30 @@ begin
   Assert.AreEqual(0, mSummary.Build.Errors);
   Assert.IsTrue(mSummary.Build.First.IsEmpty);
   Assert.IsTrue(mSummary.Build.Succeeded);
+end;
+
+procedure TAtlasProjectRecordingTests.RecordKeepsBuildReferences;
+var
+  mSummary: TAtlasProjectSummary;
+  mReference: TAtlasProjectBuildReference;
+  mNow_: TDateTime;
+begin
+  mSummary := TAtlasProjectSummary.Create('C:\Projekte\Demo.dproj');
+  mNow_ := EncodeDate(2026, 12, 9) + EncodeTime(8, 0, 0, 0);
+  mReference := Default(TAtlasProjectBuildReference);
+  mReference.Configuration := 'Release';
+  mReference.Platform := 'Win32';
+  mReference.Kind := 'build';
+  mReference.DurationMs := 41000;
+  mSummary.Build.Remember(mReference);
+  TAtlasProjectRecording.RecordCompile(mSummary, [],
+    TAtlasProjectCompileRun.Create(False, True, 'build', 'Release', 'Win32'), mNow_);
+  Assert.IsTrue(mSummary.Build.Known);
+  Assert.AreEqual(1, Integer(Length(mSummary.Build.References)), 'nach einem Build');
+  Assert.AreEqual(41000, mSummary.Build.References[0].DurationMs);
+  TAtlasProjectRecording.RecordCompile(mSummary, [],
+    TAtlasProjectCompileRun.Create(True, True, 'check', 'Release', 'Win32'), mNow_ + 1 / 24);
+  Assert.AreEqual(1, Integer(Length(mSummary.Build.References)), 'nach der Hintergrundprüfung');
 end;
 
 procedure TAtlasProjectRecordingTests.ProbeReadsHeadAndChanges;

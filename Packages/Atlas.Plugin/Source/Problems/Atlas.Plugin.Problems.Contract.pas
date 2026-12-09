@@ -10,6 +10,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Lsp.Contract;
 
 type
@@ -114,12 +115,23 @@ type
     /// (TAtlasRuleExplanation.FixPreviewAnswer), ATitle benennt sie; Vorschau, dann anwenden (ein Rückgängig-Schritt).
     /// Nur im Hauptthread.</summary>
     procedure FixOne(const ATitle, AAnswerJson: string);
+    /// <summary>Glühbirne und sichere Korrekturen für Compilermeldungen in der Meldungsliste (#2631) eingeschaltet
+    /// (fix.compilerBulk).</summary>
+    function CanFixMessages: Boolean;
+    /// <summary>Welche der Compilermeldungen unter AFindings eine sichere Korrektur haben: Anfrage an den Server im
+    /// Hintergrund, ADone danach im Hauptthread mit den Schlüsseln (TAtlasCompilerFixes.SafeKeys), nur solange das
+    /// Modul läuft; ohne Meldungen, ohne Server oder mit der Einstellung aus sofort mit nil. Nur im Hauptthread.
+    /// </summary>
+    procedure ScanMessages(const AFindings: TArray<TAtlasFinding>; const ADone: TProc<TArray<string>>);
+    /// <summary>Sichere Korrekturen der Compilermeldungen unter AFindings (alle Dateien): Vorschau mit Diff je Datei,
+    /// dann die gewählten anwenden (ein Rückgängig-Schritt je Datei); ATitle benennt den Schritt. Nur im Hauptthread.
+    /// </summary>
+    procedure FixMessages(const ATitle: string; const AFindings: TArray<TAtlasFinding>);
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   System.Math;
 
 { TAtlasFinding }

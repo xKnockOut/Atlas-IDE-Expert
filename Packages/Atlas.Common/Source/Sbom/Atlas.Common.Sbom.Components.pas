@@ -25,9 +25,6 @@ type
   public const
     cSupplierInstallation = 'Embarcadero';
     cLicenseInstallation = 'Embarcadero EULA';
-    cVersionUnknown = 'version unknown';
-    cLicenseUnknown = 'license unknown';
-    cFileNotFound = 'file not found';
   public
     /// <summary>Version eines Projekts aus seinen Versionsinformationen (FileVersion aus VerInfo_Keys, sonst
     /// Major.Minor.Release.Build); '' ohne Versionsinformationen.</summary>
@@ -58,6 +55,7 @@ uses
   System.Generics.Defaults,
   System.StrUtils,
   Atlas.Common.Projects.Paths,
+  Atlas.Common.Sbom.Details,
   Atlas.Common.Sbom.Groups;
 
 const
@@ -132,7 +130,7 @@ begin
   Result.LicenseName := TSbomComponents.cLicenseInstallation;
   if Result.Version = '' then
   begin
-    AddNote(Result, TSbomComponents.cVersionUnknown);
+    AddNote(Result, TSbomNotes.cVersionUnknown);
   end;
 end;
 
@@ -140,8 +138,8 @@ function LibraryComponent(const ARoot: string): TSbomComponent;
 begin
   Result := NewComponent(TSbomComponentKind.Library_, TSbomComponents.FolderName(ARoot));
   Result.Folder := ARoot;
-  AddNote(Result, TSbomComponents.cVersionUnknown);
-  AddNote(Result, TSbomComponents.cLicenseUnknown);
+  AddNote(Result, TSbomNotes.cVersionUnknown);
+  AddNote(Result, TSbomNotes.cLicenseUnknown);
 end;
 
 function GroupComponent(const AName: string; const AInputs: TSbomInputs): TSbomComponent;
@@ -158,9 +156,9 @@ begin
   end;
   if Result.Version = '' then
   begin
-    AddNote(Result, TSbomComponents.cVersionUnknown);
+    AddNote(Result, TSbomNotes.cVersionUnknown);
   end;
-  AddNote(Result, TSbomComponents.cLicenseUnknown);
+  AddNote(Result, TSbomNotes.cLicenseUnknown);
 end;
 
 procedure SortComponents(var AComponents: TArray<TSbomComponent>);
@@ -396,6 +394,8 @@ begin
     mIndex.Free;
     mList.Free;
   end;
+  // Angaben vor dem Sortieren: Ein Eintrag aus atlas.json kann den Namen ändern.
+  TSbomDetails.Apply(Result, AInputs);
   SortComponents(Result);
   AssignRefs(Result);
 end;
@@ -423,13 +423,13 @@ begin
     mComponent.Reason := mFile.Reason;
     if mFile.FileName = '' then
     begin
-      AddNote(mComponent, cFileNotFound);
+      AddNote(mComponent, TSbomNotes.cFileNotFound);
     end
     else if mFile.Version = '' then
     begin
-      AddNote(mComponent, cVersionUnknown);
+      AddNote(mComponent, TSbomNotes.cVersionUnknown);
     end;
-    AddNote(mComponent, cLicenseUnknown);
+    AddNote(mComponent, TSbomNotes.cLicenseUnknown);
     Result := Result + [mComponent];
   end;
   AssignRefs(Result);

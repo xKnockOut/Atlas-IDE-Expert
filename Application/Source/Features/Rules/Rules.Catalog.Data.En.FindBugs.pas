@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1486] of string = (
+  cCatalogLinesEnFindBugs: array[0..1519] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1476,6 +1476,33 @@ const
     '      "safeFix": false',
     '    },',
     '{',
+    '      "id": "inactive-branch-syntax",',
+    '      "name": "Syntax error in an inactive branch",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "Code in a branch of conditional compilation that does not apply to the active configuration ({$IFDEF RELEASE} while working in Debug, {$IFDEF WIN32} under Win64) is never seen by' +
+    ' the compiler, so a syntax error in it shows up only when someone builds the other configuration. The rule reads the file again under symbols that switch such a branch on (one run per symbol named in ' +
+    'the conditions of the inactive branches, at most eight) and reports the first syntax error of each branch as a warning with the note \"only active in: Release\", \"only active with symbol X\" or \"onl' +
+    'y active without symbol X\". Begin/end pairs spread over several branches are read together with the counterpart that applies, so they raise no false alarm; errors that exist in the active configurati' +
+    'on as well and errors outside the branch are not reported. Not checked are branches whose condition names an ignored symbol (option ignoreSymbols, default NEVER and FPC) and branches that no symbol ca' +
+    'n switch on ({$IF False}, {$IF CompilerVersion >= 30}). The rule finds syntax errors only, without a compiler; type and name errors in the other configuration still need a real build.",',
+    '      "bad": "procedure TLog.Write(const AText: string);\nbegin\n{$IFDEF RELEASE}\n  FFile.Add(AText)\n  FFile.Flush;\n{$ELSE}\n  OutputDebugString(PChar(AText));\n{$ENDIF}\nend;",',
+    '      "good": "procedure TLog.Write(const AText: string);\nbegin\n{$IFDEF RELEASE}\n  FFile.Add(AText);\n  FFile.Flush;\n{$ELSE}\n  OutputDebugString(PChar(AText));\n{$ENDIF}\nend;",',
+    '      "options": [',
+    '        {',
+    '          "name": "ignoreSymbols",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "NEVER",',
+    '            "FPC"',
+    '          ],',
+    '          "description": "Symbols whose branches are not checked: a branch whose condition names one of them is skipped. Replaces the default list; an empty list checks every branch."',
+    '        }',
+    '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
     '      "id": "destructor-not-nil-safe",',
     '      "name": "Destructor uses fields that may be nil",',
     '      "category": "bug",',
@@ -1773,6 +1800,25 @@ const
     'x, apply to every object. Replaces the default list; an empty list switches the rule off."',
     '        }',
     '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "sorted-list-modify",',
+    '      "name": "Insert, Move, Exchange or assignment on a sorted TStringList",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "A TStringList with Sorted := True rejects Insert, InsertObject, Move, Exchange and assigning Strings[I] (or the default property [I]) with EStringListError \"Operation not allowe' +
+    'd on sorted list\"; with Duplicates = dupError every Add of a value that is already in the list fails as well (\"List does not allow duplicates\"). Reported only while the sorting is surely known: the' +
+    ' rule starts behind X.Sorted := True or X := TStringList.Create(Duplicates, True, ...) in the same routine (local variable) or method (field) and follows the straight stretch of code: begin-end blocks' +
+    ', the branches of an if (a branch that changes the state ends the tracking) and the body of try ... finally. Sorted := False and every use of the list that is not known end it: hand-over as an argumen' +
+    't, assignment to another variable, Assign, LoadFrom..., Sort, a loop, case or with that names it, and for fields and global variables every statement that does not name the list or calls an own method' +
+    '. Add, AddObject, Find, IndexOf, Delete, Clear, Count, Objects[I] and reading Strings[I] do not disturb the sorting. Duplicates: the second Add of the same string literal while Duplicates = dupError a' +
+    'pplies (from the constructor, or Duplicates := dupError before or behind Sorted := True); Delete and Clear forget the added values. Also THashedStringList; silent for unknown types and own descendants' +
+    ' (which can override Insert). Fields across methods (Sorted set in the constructor) are not followed. High confidence. Quick fix (not safe): Insert(I, S) becomes Add(S), InsertObject(I, S, O) becomes ' +
+    'AddObject(S, O); Move and Exchange have none.",',
+    '      "bad": "mUnits := TStringList.Create;\nmUnits.Sorted := True;\nmUnits.Add(''System.Classes'');\nmUnits.Insert(0, ''System.SysUtils'');  // EStringListError",',
+    '      "good": "mUnits := TStringList.Create;\nmUnits.Sorted := True;\nmUnits.Add(''System.Classes'');\nmUnits.Add(''System.SysUtils'');",',
     '      "safeFix": false',
     '    },',
     '{',

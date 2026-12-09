@@ -171,6 +171,13 @@
         <DCCReference Include="Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Prompt.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectOptions.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectChanges.pas"/>
+        <DCCReference Include="Source\Messages\Atlas.IDE.Build.Messages.Contract.pas"/>
+        <DCCReference Include="Source\Messages\Atlas.IDE.Build.Messages.View.pas"/>
+        <DCCReference Include="Source\Messages\Adapters\Atlas.IDE.Build.Messages.Adapters.Listener.pas"/>
+        <DCCReference Include="Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Messages.pas"/>
         <DCCReference Include="Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Service.pas"/>
         <DCCReference Include="Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.pas"/>
