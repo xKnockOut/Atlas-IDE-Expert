@@ -225,13 +225,12 @@ implementation
 uses
   System.Math,
   System.JSON,
-  System.IOUtils,
   Atlas.Text.DUnitX.CommandLine,
   Atlas.Text.Json,
+  Atlas.IDE.Tests.Testing.SettingsFile,
   Atlas.Plugin.Projects.Summary.Json;
 
 const
-  cSettingsFile = 'atlas.json';
   cTestsKey = 'tests';
   cBenchmarkKey = 'benchmark';
   cCategoryKey = 'category';
@@ -298,28 +297,14 @@ end;
 
 class function TAtlasBenchmarkTargets.CategoryOfFile(const AFileName: string): string;
 var
-  mFolder, mParent, mSettings: string;
+  mText: string;
 begin
-  mFolder := ExpandFileName(AFileName);
-  if not DirectoryExists(mFolder) then
-  begin
-    mFolder := ExtractFileDir(mFolder);
-  end;
-  while mFolder <> '' do
-  begin
-    mSettings := IncludeTrailingPathDelimiter(mFolder) + cSettingsFile;
-    if FileExists(mSettings) then
-    begin
-      Exit(CategoryOfSettings(TFile.ReadAllText(mSettings, TEncoding.UTF8)));
-    end;
-    mParent := ExcludeTrailingPathDelimiter(ExtractFileDir(mFolder));
-    if (mParent = mFolder) or (mParent = '') then
-    begin
-      Break;
-    end;
-    mFolder := mParent;
-  end;
+  mText := TAtlasTestsSettingsFile.TextOf(AFileName);
   Result := cDefaultCategory;
+  if mText <> '' then
+  begin
+    Result := CategoryOfSettings(mText);
+  end;
 end;
 
 class function TAtlasBenchmarkTargets.AppliesTo(const AUnit: TDUnitXUnit; const AFixture, AMethod,

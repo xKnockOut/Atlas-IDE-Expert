@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Bekannte Ursachen von Hängern",
+  "description": "Setup/known-hangs.json (#3636): Die Auswertung des Diagnosepakets (analyze_report, Knopf „Auswerten“) ordnet jede Gruppe von Hängern einer Ursache zu. Ein Eintrag erkennt sie an der Aktion von Atlas (activity), an Routinen in den Atlas-Rahmen (routines, der Reihe nach, Teile der Symbole) oder am Modul eines fremden Rahmens (module). Trifft mehr als ein Eintrag zu, gilt der erste. Der Leser prüft dasselbe (Atlas.Text.HangReport.Known); Tools/Check-KnownHangs.ps1 prüft die Datei im Build und im Release.",
+  "type": "object",
+  "required": ["format", "hangs"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "description": "Fassung des Formats; der Leser kennt 1.",
+      "const": 1
+    },
+    "hangs": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "titleEn", "explanation", "explanationEn"],
+        "additionalProperties": false,
+        "anyOf": [
+          { "required": ["activity"] },
+          { "required": ["routines"] },
+          { "required": ["module"] }
+        ],
+        "properties": {
+          "id": {
+            "description": "Kennung, eindeutig in der Datei: Kleinbuchstaben, Ziffern und Bindestriche, nicht mit Bindestrich beginnend.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "origin": {
+            "description": "Wo die Ursache liegt: atlas (Vorgabe, behebbar in Atlas), ide (Verhalten der IDE oder Fehldeutung eines Rahmens) oder environment (Rechner, Netz, Laufwerk, andere Programme). ide und environment erscheinen unter „Nicht in Atlas lösbar“.",
+            "enum": ["atlas", "ide", "environment"]
+          },
+          "activity": {
+            "description": "Aktion von Atlas aus dem Protokoll (ohne Beachtung der Groß- und Kleinschreibung); ein * am Ende steht für den Anfang.",
+            "type": "string",
+            "minLength": 1
+          },
+          "routines": {
+            "description": "Teile von Routinennamen, der Reihe nach in den Symbolen der Atlas-Rahmen (von innen nach außen) gesucht, ohne Beachtung der Groß- und Kleinschreibung. Setzt voraus, dass die Symbole der Version des Pakets bekannt sind (Map-Datei).",
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "module": {
+            "description": "Modul eines fremden Rahmens (vclactnband für vclactnband290.bpl, user32 für user32.dll): Endung und dreistellige IDE-Versionsnummer entfallen.",
+            "type": "string",
+            "minLength": 1
+          },
+          "issue": {
+            "description": "Nummer des Issues in Atlas-IDE-Expert; die Auswertung verlinkt sie.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "fixedIn": {
+            "description": "Version, ab der die Ursache behoben ist (nur bei origin atlas). Ist das Paket älter, lautet das Urteil „nach dem Update weg“.",
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*))*)?(\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+          },
+          "title": { "description": "Kurzer Titel, deutsch.", "type": "string", "minLength": 1, "maxLength": 2000 },
+          "titleEn": { "description": "Kurzer Titel, englisch.", "type": "string", "minLength": 1, "maxLength": 2000 },
+          "explanation": {
+            "description": "Erklärung für die Auswertung, deutsch.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "explanationEn": {
+            "description": "Erklärung für die Auswertung, englisch.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      }
+    }
+  }
+}

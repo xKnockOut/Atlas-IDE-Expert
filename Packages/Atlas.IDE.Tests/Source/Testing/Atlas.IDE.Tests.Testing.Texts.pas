@@ -75,7 +75,12 @@ type
     BenchmarkMarkFixture, BenchmarkMarkRunning, BenchmarkFaster, BenchmarkSlower, BenchmarkUnchanged,
     BenchmarkReliableApart, BenchmarkReliableRank, BenchmarkNotReliable, BenchmarkSpreadLow, BenchmarkSpreadHigh,
     BenchmarkBasisCommit, BenchmarkBasisLast, BenchmarkBasisNone, BenchmarkNoteNoVcs, BenchmarkNoteOutlier,
-    BenchmarkNoteFailed, BenchmarkTitle);
+    BenchmarkNoteFailed, BenchmarkTitle,
+    // Spuren der Tests außerhalb des Testordners (#2625).
+    TracesStartedSteps, TracesStartedRun, TracesTaking, TracesNoRoots, TracesFinished, TracesNone, TracesConfirm,
+    TracesConfirmMore, TracesRemoved, TracesNoFixture, TracesRowRun, TracesRowAddedFile, TracesRowAddedKey,
+    TracesRowChanged, TracesRowRemoved, TracesTitleSteps, TracesTitleRun, TracesNoTraces, TracesNoteTruncated,
+    TracesNoteNotRemoved);
 
   TAtlasTestsStrings = class
   public
@@ -385,7 +390,28 @@ const
      'Ohne Versionsverwaltung: Vergleich mit der letzten Messung.',
      'Ausreißer verworfen: Lauf %d (%s)',
      '%s: %d von %d Läufen fehlgeschlagen',
-     '%s (%d Aufwärmlauf + %d Läufe)'),
+     '%s (%d Aufwärmlauf + %d Läufe)',
+     // Spuren (#2625).
+     'Spurensuche %s: je Fixture ein Lauf (%d Fixtures) …',
+     'Spurensuche %s: ein Lauf …',
+     'Spurensuche: Der Stand der überwachten Orte wird aufgenommen …',
+     'Spurensuche: Es gibt keine überwachten Orte (tests.traces.folders, tests.traces.registry).',
+     'Spurensuche %s: %d neu, %d geändert, %d gelöscht.',
+     'Spurensuche %s: keine Spuren außerhalb der erlaubten Orte.',
+     '%d neue Einträge löschen? Geänderte und gelöschte Einträge bleiben unberührt.%s',
+     '… und %d weitere',
+     'Spurensuche: %d Einträge entfernt.',
+     'Spurensuche: Es gibt keine Fixture, die sich starten lässt.',
+     'Lauf',
+     '+ %s (angelegt)',
+     '+ %s (angelegt, nicht gelöscht)',
+     '~ %s (geändert)',
+     '− %s (gelöscht)',
+     'Lauf je Fixture, %d Fixtures',
+     'ein Lauf',
+     'Keine Spuren.',
+     'Der Stand wurde bei %d Einträgen abgeschnitten (Zahl oder Zeit überschritten): Spuren können fehlen.',
+     '%d Einträge ließen sich nicht entfernen.'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -678,7 +704,28 @@ const
      'Without version control: compared with the last measurement.',
      'Outlier discarded: run %d (%s)',
      '%s: %d of %d runs failed',
-     '%s (%d warm-up run + %d runs)'));
+     '%s (%d warm-up run + %d runs)',
+     // Traces (#2625).
+     'Trace search %s: one run per fixture (%d fixtures) …',
+     'Trace search %s: one run …',
+     'Trace search: Taking the state of the watched places …',
+     'Trace search: There are no watched places (tests.traces.folders, tests.traces.registry).',
+     'Trace search %s: %d new, %d changed, %d deleted.',
+     'Trace search %s: no traces outside the allowed places.',
+     'Delete %d new entries? Changed and deleted entries stay untouched.%s',
+     '… and %d more',
+     'Trace search: %d entries removed.',
+     'Trace search: There is no fixture that can be started.',
+     'Run',
+     '+ %s (created)',
+     '+ %s (created, not deleted)',
+     '~ %s (changed)',
+     '− %s (deleted)',
+     'One run per fixture, %d fixtures',
+     'one run',
+     'No traces.',
+     'The state was cut off at %d entries (count or time exceeded): traces may be missing.',
+     '%d entries could not be removed.'));
 
 { TAtlasTestsStrings }
 
