@@ -4,7 +4,7 @@
 
 *Deutsche Fassung: [README_DE.md](README_DE.md). The user documentation is available in English ([Documentation](#documentation)); developer documents such as the architecture and the handover notes are German.*
 
-Atlas is an expert for RAD Studio (Delphi/Object Pascal). It replaces the built-in Code Insight with its own windows and adds code analysis with 398 check rules, refactorings, navigation, form support, testing and debugging aids and its own welcome page to the IDE. The data comes from the **Atlas server**, a language server (LSP) of its own that indexes the project and also runs without the IDE as a linter or as an MCP server for Claude Code. From 2.0 the plugin consists of the core package `Atlas.IDE.Base` and 15 module packages that you install as needed ([Structure](#structure)).
+Atlas is an expert for RAD Studio (Delphi/Object Pascal). It replaces the built-in Code Insight with its own windows and adds code analysis with 399 check rules, refactorings, navigation, form support, testing and debugging aids and its own welcome page to the IDE. The data comes from the **Atlas server**, a language server (LSP) of its own that indexes the project and also runs without the IDE as a linter or as an MCP server for Claude Code. From 2.0 the plugin consists of the core package `Atlas.IDE.Base` and 15 module packages that you install as needed ([Structure](#structure)).
 
 Features and roadmap are tracked in the [issues](https://github.com/xKnockOut/Atlas-IDE-Expert/issues).
 
@@ -112,7 +112,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 ### [Code analysis](docs/features/en/Code-analysis.md)
 
 ![Atlas Findings window grouped by rule: empty except block, CurrToStr without TFormatSettings, local object not freed, missing begin … end](docs/images/findings.png)
-- **398 check rules** while you type: 261 bugs, 126 code smells, 11 security rules; findings follow their line immediately while you edit, before the server answers (`editor.trackLines`)
+- **399 check rules** while you type: 262 bugs, 126 code smells, 11 security rules; findings follow their line immediately while you edit, before the server answers (`editor.trackLines`)
 - **"Compiler ahead":** dcc errors and warnings before you build, with quick fixes; Atlas finds units like dcc, including namespaces and unit aliases (`WinTypes`, `WinProcs`)
 - **Window "Atlas Findings"** for file, project or group, with bulk fixes; with a group open, the scope list also offers each project of the group; optionally the IDE errors (Error Insight) appear next to them, with a "Source" column and filter (`problems.ideErrors`); right-click "Customize bar" hides single buttons, lists, filters and the status line (`problems.window.hiddenControls`)
 - **Customize bars** in the Atlas dock windows: right-click a bar (or use the list's context menu) "Customize bar" to hide single buttons, lists, filters, the search field and the status or key line; hidden filters do not filter (`ui.windowBars.hiddenControls`)
@@ -417,6 +417,8 @@ Self-test in the running IDE (#3638, [docs/Selbsttest.md](docs/Selbsttest.md), G
 
 `Tests/Compilermeldungen` has one case for every dcc warning, hint and error that Delphi 13 can be made to report (471 cases; codes without a case are listed in `ohne-fall.txt`). `pwsh Tools/Build-Compilermeldungen.ps1 -IdeProfile <profile> -AtlasServer <exe>` builds each case on its own through `Tools/Build-Ide.ps1` (Win32 and Win64) and runs `AtlasServer --check` over them; `python3 Tools/Compare-Compilermeldungen.py` writes `vergleich.md` with what Atlas finds, misses or reports with another code. The results of the first Delphi 13 run are checked in under `Tests/Compilermeldungen/Ergebnisse` (Atlas finds 211 of 332 codes; the missing rules are #1369–#1383). Without an IDE, `-Dcc` builds the cases with `dcc32`/`dcc64` of the Delphi version chosen with `-BdsVersion` (`23.0` = Delphi 12), `-ResultFile` keeps that run apart (#1383). Style rules name a compiler code in their message only where dcc reports it: `unused-assignment` names H2077 only for unmanaged types, `uses-cycle` F2047 only for pure interface cycles (F2092 for a unit naming itself), `xmldoc-mismatch` W1205 to W1208 only in the interface section and only for the forms dcc rejects; the comparison counts these rules only by the code in the message. A second Delphi 13 run with variant cases (#1383) showed that dcc does not report W1009 for fields and static methods, H2367 (even with `-JPHNE`), H2440, H2444, W1071, E2373, E2121 and E2287 for the same entry twice, and accepts lines of up to 1222 characters in the IDE; the rules no longer name these codes there, `exports-invalid` leaves variables alone and names E2276 for constants and types, `inline-not-expanded` no longer reports strict private members. With the Community Edition `-Dcc` stops with exit code 3, because `dcc32` there only prints that it does not compile on the command line.
 
+`pwsh Tools/Probe-CompilerXml.ps1` (#2996) is the feasibility probe for `--index-verify`: it builds a small project with a sample unit (constant, enumeration, variant record, visibilities, overloads, `deprecated`/`platform`/`experimental` on class and method, generics, helper, inactive `{$IFDEF}` branch) once per candidate option (`--symbol-report`, `--doc`, `--xml`; through the build IDE or, with `-Dcc`, `dcc32`/`dcc64`; `-WithRtlSource` adds the RTL sources) and writes `Output/CompilerXml/bericht.md`: which XML files dcc writes, which elements and attributes they carry, and which feature of the sample unit they name. `-AnalyzeOnly <folder>` evaluates collected XML files without a compiler.
+
 ## Branches
 
 - `main`: next version. All new work lands here.
@@ -434,7 +436,7 @@ Self-test in the running IDE (#3638, [docs/Selbsttest.md](docs/Selbsttest.md), G
 
 ## Command line
 
-The server also runs without an editor: linter for pre-commit hooks and CI (`--check`, text, JSON or SARIF), formatter (`--format-check`, `--format-write`), architecture report, code queries, hotspots and affected tests. All parameters: [docs/features/en/Command-line.md](docs/features/en/Command-line.md).
+The server also runs without an editor: linter for pre-commit hooks and CI (`--check`, text, JSON or SARIF), formatter (`--format-check`, `--format-write`), checks on several threads (`--threads`, setting `checkThreads`, #2952), architecture report, code queries, hotspots and affected tests. All parameters: [docs/features/en/Command-line.md](docs/features/en/Command-line.md).
 
 ## Important: stdout belongs to the protocol
 

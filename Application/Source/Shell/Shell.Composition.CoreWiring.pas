@@ -121,6 +121,11 @@ begin
     begin
       AParts.Protocol.Dispatcher.Watchdog.SetTimeout(ASettings.RequestTimeoutMs);
       AParts.Session.ApplySettings(ASettings);
+      // checkThreads (#2952): Arbeitsthreads der Projektprüfung; die Teilwurzel entsteht vor dem Kern.
+      if AParts.DiagnosticsArea <> nil then
+      begin
+        AParts.DiagnosticsArea.ApplySettings(ASettings);
+      end;
       // server.statusFile (#1901) gilt serverweit.
       TServerActivity.Shared.Enabled := ASettings.ServerStatusFile;
       // server.crashCases und server.crashSkip (#1355) gelten serverweit; beim Nachstellen bleiben beide aus.

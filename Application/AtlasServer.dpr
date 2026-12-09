@@ -217,6 +217,7 @@ uses
   Rules.Builtin.Lists.EqualsCount in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.EqualsCount.pas',
   Rules.Builtin.Lists.Facts in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.Facts.pas',
   Rules.Builtin.Lists.NegativeCheck in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.NegativeCheck.pas',
+  Rules.Builtin.Lists.IndexOfUnchecked in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.IndexOfUnchecked.pas',
   Rules.Builtin.Testing.Asserts in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas',
   Rules.Builtin.Testing.Attributes in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.Attributes.pas',
   Rules.Builtin.Testing.LeakMonitor in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.LeakMonitor.pas',
