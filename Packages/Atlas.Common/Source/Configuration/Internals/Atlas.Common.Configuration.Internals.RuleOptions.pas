@@ -41,7 +41,7 @@ type
     UnknownKeyAllowedEditorCli, UnknownKeyAllowedExtendsCategories, AProfileIsAnObject, UnknownKeyAllowedFilesRules,
     OverridesMustBeAList, APathRuleIsAn, ExcludeMustBeAList, AllowedAreLowMediumAnd, AllowedAreMediumAndHigh,
     UnknownSettingFix, MustBeAText, EntryOfSymbolsWithoutName, MustBeAnObjectRule, ProfilesMustBeAnObject,
-    UnknownSeverityAllowedOffHint, UnknownSeverityAllowedOffHint2, PathRuleWithoutFiles);
+    UnknownSeverityAllowedOffHint, UnknownSeverityAllowedOffHint2, PathRuleWithoutFiles, CategoriesMustBeAList);
 
 const
   cTexts: array[TRuleOptionsText] of TAtlasText = (
@@ -107,7 +107,9 @@ const
      En: 'Unknown severity; allowed: off, hint, info, warning, error'),
     (De: 'Unbekannter Schweregrad "%s"; erlaubt: off, hint, info, warning, error';
      En: 'Unknown severity "%s"; allowed: off, hint, info, warning, error'),
-    (De: 'Pfadregel ohne "files"'; En: 'Path rule without "files"'));
+    (De: 'Pfadregel ohne "files"'; En: 'Path rule without "files"'),
+    (De: '"categories" muss eine Liste von Objekten mit "units" und "category" sein';
+     En: '"categories" must be a list of objects with "units" and "category"'));
 
 {$SCOPEDENUMS OFF}
 
@@ -594,12 +596,22 @@ begin
   end;
 end;
 
+/// <summary>Tabelle von dunitx-category-required (#2747): Objekte mit "units" und "category".</summary>
+function CheckCategories(AReader: TConfigurationReader; const ARuleId, AKey: string; AValue: TJsonNode): Boolean;
+begin
+  Result := (AKey = 'categories') and not IsPairList(AValue, ['units', 'category']);
+  if Result then
+  begin
+    AReader.ReportNode(AValue, cTexts[TRuleOptionsText.CategoriesMustBeAList].Text);
+  end;
+end;
+
 const
   /// <summary>Reihenfolge zählt: Die Typprüfung der Listen kommt vor den Werten (kinds, searchPaths,
   /// defaultEncoding), allowed von inherited-wrong-method vor der Zahlenliste.</summary>
-  cRuleOptionChecks: array[0..13] of TRuleOptionCheck = (CheckLimit, CheckKeywords, CheckBooleanOption,
+  cRuleOptionChecks: array[0..14] of TRuleOptionCheck = (CheckLimit, CheckKeywords, CheckBooleanOption,
     CheckStringListOption, CheckInheritedAllowed, CheckNumberListOption, CheckStringOption, CheckTypeLevel,
-    CheckDeprecationKinds, CheckSymbols, CheckSearchPaths, CheckDefaultEncoding, CheckPairs, CheckRegisterPairs);
+    CheckDeprecationKinds, CheckSymbols, CheckSearchPaths, CheckDefaultEncoding, CheckPairs, CheckRegisterPairs, CheckCategories);
 
 procedure CheckRuleOption(AReader: TConfigurationReader; const ARuleId, AKey: string; AValue: TJsonNode);
 var

@@ -22,6 +22,26 @@
     "catch-all-without-raise": {"severity": "warning", "exclude": ["Tests/**", "Tools/**"], "allowExceptionUse": true, "reporters": ["TAtlasGuard.*", "TReporting.Failed", "TAtlasDataFile.ReportNotWritten", "TAtlasIdeHost.Message", "TAtlasIdeHost.Warning", "TAtlasIdeHost.Log", "Say", "*.Say", "*Logger.Error", "*Logger.Warning", "TLinterOutput.Error"]},
     "ota-entry-without-guard": {"guards": ["TAtlasGuard.Run(TAtlasFeature.Menu, ", "TAtlasGuard.RunProvider", "TAtlasGuard.Wrap"]},
     "register-does-work": {"entries": ["Register", "RegisterModule", "*.RegisterModule"]},
+    "dunitx-category-required": {
+      "severity": "warning",
+      "categories": [
+        {"units": "Atlas.IDE.Analysis.*", "category": "Atlas.IDE.Analysis"},
+        {"units": "Atlas.IDE.Assistants.*", "category": "Atlas.IDE.Assistants"},
+        {"units": "Atlas.IDE.Bookmarks.*", "category": "Atlas.IDE.Bookmarks"},
+        {"units": "Atlas.IDE.Build.*", "category": "Atlas.IDE.Build"},
+        {"units": "Atlas.IDE.BuildPipeline.*", "category": "Atlas.IDE.BuildPipeline"},
+        {"units": "Atlas.IDE.Debugger.*", "category": "Atlas.IDE.Debugger"},
+        {"units": "Atlas.IDE.Designer.*", "category": "Atlas.IDE.Designer"},
+        {"units": "Atlas.IDE.Editor.*", "category": "Atlas.IDE.Editor"},
+        {"units": "Atlas.IDE.Help.*", "category": "Atlas.IDE.Help"},
+        {"units": "Atlas.IDE.Rules.*", "category": "Atlas.IDE.Rules"},
+        {"units": "Atlas.IDE.Search.*", "category": "Atlas.IDE.Search"},
+        {"units": "Atlas.IDE.Tests.*", "category": "Atlas.IDE.Tests"},
+        {"units": "Atlas.IDE.Tracker.*", "category": "Atlas.IDE.Tracker"},
+        {"units": "Atlas.IDE.VersionControl.*", "category": "Atlas.IDE.VersionControl"},
+        {"units": "Atlas.IDE.Welcome.*", "category": "Atlas.IDE.Welcome"}
+      ]
+    },
     "narrowing-assignment": "off",
     "generic-exception-raised": {"exclude": ["Tests/**"]},
     "format-without-settings": {"exclude": ["Tests/**"]},

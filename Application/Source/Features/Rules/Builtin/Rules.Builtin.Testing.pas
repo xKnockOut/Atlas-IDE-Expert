@@ -12,6 +12,8 @@
 //                               rot, ein leerer Test gilt so nie als fertig; Assert.Pass zählt der Leckmonitor als
 //                               Leck, #3321) oder Sprung zur Methode.
 //   dunitx-assert-pass          Assert.Pass in einer Testunit (#3321), in Rules.Builtin.Testing.AssertPass.
+//   dunitx-category-required    Testklasse ohne die Kategorie ihres Moduls (#2747), in
+//                               Rules.Builtin.Testing.CategoryRequired.
 //   dunitx-fixed-sleep          Feste Wartezeit (Sleep) in einer Testmethode (#2408), in Rules.Builtin.Testing.FixedSleep.
 //   dunitx-willraise-any        Assert.WillRaise ohne Ausnahmeklasse bzw. WillRaiseAny (#2407), in
 //                               Rules.Builtin.Testing.WillRaise.
@@ -70,6 +72,7 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.Testing.AreEqual,
   Rules.Builtin.Testing.AssertPass,
+  Rules.Builtin.Testing.CategoryRequired,
   Rules.Builtin.Testing.FixedSleep,
   Rules.Builtin.Testing.WillRaise,
   Rules.Builtin.Testing.Asserts,
@@ -638,6 +641,7 @@ begin
   ARegistry.Register(TDUnitXTestWithoutAssertRule.Create);
   ARegistry.Register(TDUnitXAreEqualLengthRule.Create);
   ARegistry.Register(TDUnitXAssertPassRule.Create);
+  ARegistry.Register(TDUnitXCategoryRequiredRule.Create);
   ARegistry.Register(TDUnitXFixedSleepRule.Create);
   ARegistry.Register(TDUnitXWillRaiseAnyRule.Create);
   ARegistry.Register(TDUnitXTestCaseMismatchRule.Create);
