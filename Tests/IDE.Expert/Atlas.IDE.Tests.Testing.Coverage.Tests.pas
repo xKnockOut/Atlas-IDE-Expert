@@ -25,6 +25,8 @@ type
     [Test]
     procedure LoadsAndLooksUpLines;
     [Test]
+    procedure VersionCountsAcceptedAndClearedReports;
+    [Test]
     procedure TotalsAndPercent;
     [Test]
     procedure InvalidReportKeepsOld;
@@ -94,6 +96,29 @@ begin
     mState.Clear;
     Assert.IsFalse(mState.Loaded);
     Assert.IsFalse(mState.HasFile('C:\P\Source\Rechner.pas'));
+  finally
+    mState.Free;
+  end;
+end;
+
+procedure TAtlasCoverageStateTests.VersionCountsAcceptedAndClearedReports;
+var
+  mState: TAtlasCoverageState;
+  mProblem: TCoverageProblem;
+  mStart: Integer;
+begin
+  // Die Zweigabdeckung (#2617) rechnet neu, sobald sich die Version ändert.
+  mState := TAtlasCoverageState.Create;
+  try
+    mStart := mState.Version;
+    Assert.IsFalse(mState.Accept('R.xml', 'kein Bericht', Now, mProblem));
+    Assert.AreEqual(mStart, mState.Version, 'ungültiger Bericht ändert nichts');
+    Assert.IsTrue(mState.Accept('R.xml', cReport, Now, mProblem));
+    Assert.AreEqual(mStart + 1, mState.Version);
+    Assert.IsTrue(mState.Accept('R.xml', cReport, Now, mProblem));
+    Assert.AreEqual(mStart + 2, mState.Version);
+    mState.Clear;
+    Assert.AreEqual(mStart + 3, mState.Version);
   finally
     mState.Free;
   end;

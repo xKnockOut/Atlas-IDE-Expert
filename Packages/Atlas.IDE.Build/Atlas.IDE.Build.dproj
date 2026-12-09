@@ -150,6 +150,12 @@
         <DCCReference Include="Source\RunningProgram\Atlas.IDE.Build.RunningProgram.Composition.pas"/>
         <DCCReference Include="Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Debugger.pas"/>
         <DCCReference Include="Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Prompt.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectOptions.pas"/>
+        <DCCReference Include="Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas"/>
+        <DCCReference Include="Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.View.pas"/>
+        <DCCReference Include="Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Contract.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

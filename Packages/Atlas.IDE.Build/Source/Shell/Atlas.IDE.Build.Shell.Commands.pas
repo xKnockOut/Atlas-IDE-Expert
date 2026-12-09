@@ -29,6 +29,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
+  Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
@@ -42,6 +43,11 @@ const
 function CompilerSwitchesVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.BuildCompilerSwitches;
+end;
+
+function ProjectOptionsVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectOptions.Started;
 end;
 
 function StartProfilesVisible: Boolean;
@@ -136,6 +142,9 @@ begin
     // Wirksame Compiler-Schalter (#558); nur sichtbar, solange build.compilerSwitches an ist.
     Command('Atlas.CompilerSwitches', TAtlasBuildTextId.CompilerSwitchesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasIdeCompilerSwitches.ShowWindow), CompilerSwitchesVisible),
+    // Projektoptionen nebeneinander (#525): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.ProjectOptions', TAtlasBuildTextId.ProjectOptionsCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectOptions.Show), ProjectOptionsVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -184,7 +193,8 @@ var
   mTasks: TAtlasTaskRunner;
 begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558), auch als Fenster unter Ansicht › Atlas.
-  Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches')];
+  Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
+    MenuEntry('Atlas.ProjectOptions')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then

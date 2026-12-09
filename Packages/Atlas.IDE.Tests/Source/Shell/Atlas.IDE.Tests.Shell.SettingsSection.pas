@@ -46,6 +46,7 @@ const
 implementation
 
 uses
+  Atlas.IDE.Tests.Testing.BranchTexts,
   Atlas.IDE.Tests.Shell.Texts;
 
 { TAtlasTestsCompilerSection }
@@ -141,6 +142,7 @@ begin
   Number('tests.untested.warnPercent',
     TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsUntestedWarnPercent));
   Switch('tests.coverage', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestCoverage));
+  Switch('tests.coverage.branches', TAtlasBranchStrings.Text(TAtlasBranchTextId.SettingsBranches));
 end;
 
 function TAtlasTestsEditorSection.OwnerId: string;
