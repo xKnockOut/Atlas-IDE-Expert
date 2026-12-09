@@ -7,6 +7,7 @@
 //   /doc/<Unit>           Unit
 //   /doc/<Unit>/<Typ>[/<Mitglied>]  Typ, Mitglied oder freie Routine
 //   /search?q=<Text>      Suche über Namen und Kurzdoku
+// Der Baum links gruppiert nach Projekten wie das Doku-Fenster (Source.Projects, #3701); "?p=<Projekt>" öffnet eines.
 
 interface
 
@@ -15,7 +16,8 @@ uses
   System.JSON,
   Atlas.Common.Http.Messages,
   Atlas.Common.Http.Server,
-  Atlas.Common.DocBrowser.Model;
+  Atlas.Common.DocBrowser.Model,
+  Core.DocBrowser.Projects;
 
 type
   TDocServeSource = record
@@ -25,6 +27,9 @@ type
     NewBrowser: TFunc<TDocBrowser>;
     /// <summary>Übernimmt Dateiänderungen in den Index; True, wenn sich etwas geändert hat.</summary>
     Refresh: TFunc<Boolean>;
+    /// <summary>Projekte des Arbeitsbereichs mit ihren Dateien für den Baum nach Projekten; nil = flacher Baum.
+    /// </summary>
+    Projects: TFunc<TArray<TDocTreeProject>>;
   end;
 
   TDocServeSite = class
@@ -34,6 +39,9 @@ type
     FSource: TDocServeSource;
     FBrowser: TDocBrowser;
     FTree: TJSONObject;
+    FScope: string;
+    FCurrentUnit: string;
+    FOpenProject: string;
     procedure EnsureModel;
     function Respond(AStatus: Integer; const ATitle, ABody, AQuery: string): THttpResponse;
     function DocPage(const APath: string): THttpResponse;
@@ -78,6 +86,9 @@ begin
 end;
 
 procedure TDocServeSite.EnsureModel;
+var
+  mProjects: TArray<TDocTreeProject>;
+  mScope: string;
 begin
   if Assigned(FSource.Refresh) and FSource.Refresh() then
   begin
@@ -87,14 +98,32 @@ begin
   if FBrowser = nil then
   begin
     FBrowser := FSource.NewBrowser();
+    FreeAndNil(FTree);
+  end;
+  // Projektwechsel ändert nur die Gruppen, nicht das Doku-Modell: Baum neu mit den neuen Projekten.
+  mProjects := nil;
+  mScope := '';
+  if Assigned(FSource.Projects) then
+  begin
+    mProjects := FSource.Projects();
+    mScope := TDocTreeProjects.Scope(mProjects);
+  end;
+  if (FTree = nil) or (mScope <> FScope) then
+  begin
+    FreeAndNil(FTree);
     FTree := FBrowser.Tree;
+    FScope := mScope;
+    if Assigned(FSource.Projects) then
+    begin
+      TDocTreeProjects.AddTo(FTree, mProjects);
+    end;
   end;
 end;
 
 function TDocServeSite.Respond(AStatus: Integer; const ATitle, ABody, AQuery: string): THttpResponse;
 begin
   Result := THttpResponse.Text(AStatus, 'text/html', TDocServePages.Page(ATitle, FSource.Title, FTree, ABody,
-    AQuery));
+    AQuery, FCurrentUnit, FOpenProject));
 end;
 
 function TDocServeSite.DocPage(const APath: string): THttpResponse;
@@ -110,6 +139,7 @@ begin
     mUnit := mParts[0];
   end;
   mSymbol := string.Join('.', Copy(mParts, 1, MaxInt));
+  FCurrentUnit := mUnit;
   if mSymbol = '' then
   begin
     mPage := FBrowser.UnitPage(mUnit);
@@ -151,9 +181,11 @@ end;
 function TDocServeSite.Handle(const ARequest: THttpRequest): THttpResponse;
 begin
   EnsureModel;
+  FCurrentUnit := '';
+  FOpenProject := ARequest.QueryValue('p');
   if ARequest.Path = '/' then
   begin
-    Result := Respond(200, FSource.Title, TDocServePages.IndexBody(FSource.Title, FTree), '');
+    Result := Respond(200, FSource.Title, TDocServePages.IndexBody(FSource.Title, FTree, FOpenProject), '');
   end
   else if ARequest.Path = '/search' then
   begin

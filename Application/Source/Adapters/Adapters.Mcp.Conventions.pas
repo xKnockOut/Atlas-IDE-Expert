@@ -1,6 +1,6 @@
 ﻿unit Adapters.Mcp.Conventions;
 
-// Host-Adapter zwischen Mcp und Rules: delphi://conventions holt die Konventionen über IMcpConventions,
+// Host-Adapter zwischen Mcp und Rules: atlas://conventions holt die Konventionen über IMcpConventions,
 // explain_finding den Auftrag zu einem Befund über IMcpFindingPrompts; Rules bietet sie über IRuleConventions und
 // IRuleFindingPrompts an. Erzeugt nur in Shell.Composition.*; kennt nur die Contracts.
 

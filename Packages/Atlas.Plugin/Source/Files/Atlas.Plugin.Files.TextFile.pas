@@ -374,6 +374,9 @@ begin
       TAtlasReplaceTarget.Linked:
         begin
           // Weitere Namen (Hardlinks): Umbenennen trennte sie.
+          // Ab hier ist die Nachbardatei die einzige vollständige Fassung: unter einer Endung, die das Aufräumen
+          // nicht anfasst.
+          mTemporary := TTextFiles.KeepRecoverCopy(mTemporary);
           TTextFiles.WriteInPlace(mTarget, ABytes, mInPlace);
           mInPlace := False;
           TTextFiles.DeleteQuietly(mTemporary);

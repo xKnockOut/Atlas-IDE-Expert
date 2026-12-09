@@ -1,0 +1,333 @@
+{
+  "$schema": "https://raw.githubusercontent.com/xKnockOut/Atlas-IDE-Expert/main/schemas/selftest-scenario.schema.json",
+  "set": "smoke",
+  "title": "Smoke tests",
+  "project": "..\\Demo\\AtlasDemo.dproj",
+  "timeoutMs": 5000,
+  "scenarios": [
+    {
+      "id": "completion.class-members",
+      "title": "Completion offers Create after a class name",
+      "area": "Completion",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "completion.items",
+          "item": "Create",
+          "maxMs": 3000
+        }
+      ]
+    },
+    {
+      "id": "completion.instance-members",
+      "title": "Completion offers members of an object",
+      "area": "Completion",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "mList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "completion.items",
+          "item": "Add"
+        },
+        {
+          "probe": "completion.items",
+          "item": "Text"
+        }
+      ]
+    },
+    {
+      "id": "completion.record-members",
+      "title": "Completion offers fields and methods of a record",
+      "area": "Completion",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "mPoint.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "completion.items",
+          "item": "X",
+          "maxMs": 2000
+        },
+        {
+          "probe": "completion.items",
+          "item": "Y",
+          "maxMs": 2000
+        },
+        {
+          "probe": "completion.items",
+          "item": "Distance",
+          "maxMs": 2000
+        }
+      ]
+    },
+    {
+      "id": "completion.enum-values",
+      "title": "Completion offers the values of an enumeration",
+      "area": "Completion",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TDemoColor.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "completion.items",
+          "item": "Red",
+          "maxMs": 2000
+        },
+        {
+          "probe": "completion.items",
+          "item": "Green",
+          "maxMs": 2000
+        },
+        {
+          "probe": "completion.items",
+          "item": "Blue",
+          "maxMs": 2000
+        }
+      ]
+    },
+    {
+      "id": "completion.static-functions",
+      "title": "Completion offers static class functions",
+      "area": "Completion",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TDemoText.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "completion.items",
+          "item": "Reverse",
+          "maxMs": 2000
+        },
+        {
+          "probe": "completion.items",
+          "item": "Shout",
+          "maxMs": 2000
+        }
+      ]
+    },
+    {
+      "id": "signature.first-parameter",
+      "title": "Parameter hint marks the first parameter",
+      "area": "Parameter hint",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "mScaled := DemoScale(",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "key": "Ctrl+Shift+Space"
+        },
+        {
+          "waitFor": "signature.text",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "signature.text",
+          "contains": "DemoScale",
+          "maxMs": 2000
+        },
+        {
+          "probe": "signature.parameter",
+          "contains": "AValue"
+        }
+      ]
+    },
+    {
+      "id": "signature.second-parameter",
+      "title": "Parameter hint moves to the second parameter",
+      "area": "Parameter hint",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "mScaled := DemoScale(1.5, ",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "key": "Ctrl+Shift+Space"
+        },
+        {
+          "waitFor": "signature.text",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "signature.text",
+          "contains": "DemoScale"
+        },
+        {
+          "probe": "signature.parameter",
+          "contains": "AFactor"
+        }
+      ]
+    },
+    {
+      "id": "signature.third-parameter",
+      "title": "Parameter hint moves to the third parameter",
+      "area": "Parameter hint",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "mScaled := DemoScale(1.5, 2.0, ",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "key": "Ctrl+Shift+Space"
+        },
+        {
+          "waitFor": "signature.text",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "signature.text",
+          "contains": "DemoScale"
+        },
+        {
+          "probe": "signature.parameter",
+          "contains": "ARound"
+        }
+      ]
+    },
+    {
+      "id": "problems.unused-parameter",
+      "title": "Findings name the unused parameter",
+      "area": "Findings",
+      "file": "Source\\Demo.Findings.pas",
+      "steps": [
+        {
+          "waitFor": "problems.forFile",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "problems.forFile",
+          "contains": "unused-parameter"
+        },
+        {
+          "probe": "problems.forFile",
+          "countAtLeast": 2
+        }
+      ]
+    },
+    {
+      "id": "problems.unused-local",
+      "title": "Findings name the unused local variable",
+      "area": "Findings",
+      "file": "Source\\Demo.Findings.pas",
+      "steps": [
+        {
+          "waitFor": "problems.forFile",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "problems.forFile",
+          "contains": "unused-local"
+        }
+      ]
+    },
+    {
+      "id": "problems.clean-unit",
+      "title": "A clean unit has no findings",
+      "area": "Findings",
+      "file": "Source\\Demo.Clean.pas",
+      "expect": [
+        {
+          "probe": "problems.forFile",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "problems.clean-main",
+      "title": "The main demo unit has no findings",
+      "area": "Findings",
+      "file": "Source\\Demo.Main.pas",
+      "expect": [
+        {
+          "probe": "problems.forFile",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "hover.manual-declaration",
+      "title": "Hover shows the declaration and the documentation",
+      "area": "Hover",
+      "manual": true,
+      "manualText": "Open Source\\Demo.Main.pas, point the mouse at DemoScale in RunDemo and wait for the tooltip. It must show the declaration (function DemoScale(const AValue, AFactor: Double; ARound: Boolean): Double) and the documentation comment above it."
+    },
+    {
+      "id": "signature.manual-typing",
+      "title": "Parameter hint appears while typing an opening bracket",
+      "area": "Parameter hint",
+      "manual": true,
+      "manualText": "In Source\\Demo.Main.pas type DemoScale( on an empty line inside RunDemo. The parameter hint must open by itself and mark AValue. Undo the typing and close the file without saving."
+    }
+  ]
+}

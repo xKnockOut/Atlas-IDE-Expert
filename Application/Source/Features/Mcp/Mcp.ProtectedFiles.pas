@@ -3,7 +3,7 @@
 // Geschützte Dateien (#2608): Dateien aus assistants.protected dürfen KI-Assistenten nicht ändern. Die schreibenden
 // MCP-Werkzeuge (TMcpEditTools.ProtectedReport) lehnen eine Änderung daran ab, bevor sie etwas schreiben, und nennen in der Vorschau
 // (dryRun) die betroffenen Dateien; hook_check meldet eine Bearbeitung mit den eigenen Werkzeugen des Assistenten
-// (nach dem Schreiben) bzw. lehnt sie ab (vor dem Schreiben). delphi://conventions listet die Dateien.
+// (nach dem Schreiben) bzw. lehnt sie ab (vor dem Schreiben). atlas://conventions listet die Dateien.
 // Muster wie architecture.exclude (MatchesGlob): relativ zum Ordner der Konfiguration, "/" und "\" gleich, ohne
 // Groß-/Kleinschreibung.
 
@@ -49,7 +49,7 @@ type
     /// <summary>Argument mode von hook_check: "post" (Vorgabe bei leerem Text) oder "pre"; EMcpToolError sonst.
     /// </summary>
     class function ParseHookMoment(const AText: string): TMcpHookMoment; static;
-    /// <summary>Abschnitt „Geschützte Dateien“ für delphi://conventions; '' ohne Einträge.</summary>
+    /// <summary>Abschnitt „Geschützte Dateien“ für atlas://conventions; '' ohne Einträge.</summary>
     class function Markdown(const AEntries: TArray<TProtectedPath>): string; static;
     property Root: string read FRoot;
   end;

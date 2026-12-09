@@ -2,7 +2,7 @@
 
 // Tests für geschützte Dateien (assistants.protected, #2608): Muster, Ablehnung in den schreibenden Werkzeugen
 // (auch über mehrere Dateien und in der Vorschau), Ausgabe von hook_check vor und nach dem Schreiben und der
-// Abschnitt in delphi://conventions.
+// Abschnitt in atlas://conventions.
 
 interface
 

@@ -187,6 +187,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Hover.DebugValue,
   Atlas.IDE.Editor.Hover.Hosting.View,
+  Atlas.IDE.Editor.Hover.Hosting.ProbeValue,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Editor.Settings;
@@ -581,6 +582,8 @@ begin
 end;
 
 procedure TAtlasEditorHover.ShowData(const AData: TAtlasHoverData);
+var
+  mView: TAtlasHoverView;
 begin
   if (FView = nil) or not Application.Active or not MouseOverEditor then
   begin
@@ -598,7 +601,9 @@ begin
   FTip.HideCompilerCode := not TAtlasEditorSettings.Current.ProblemsShowCompilerCode;
   FTip.MembersMaxLines := TAtlasEditorSettings.Current.HoverMembersMaxLines;
   FTip.SignatureParams := TAtlasEditorSettings.Current.HoverSignatureParams;
-  FTip.ShowContent(CurrentView, FWordRect);
+  mView := CurrentView;
+  FTip.ShowContent(mView, FWordRect);
+  TAtlasHoverProbe.Show(mView);
   TAtlasKeyHook.Add(FKeys);
   FShownKey := FKey;
   FShown := WindowState;
