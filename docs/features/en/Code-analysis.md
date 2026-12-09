@@ -134,7 +134,7 @@ Settings: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools › Opt
 
 ## Check rules
 
-**397 check rules** in four categories: 261 bugs, 125 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**398 check rules** in four categories: 261 bugs, 126 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 
