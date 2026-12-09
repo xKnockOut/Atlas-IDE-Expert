@@ -107,7 +107,8 @@ type
     SettingsTabUnitSearch, SettingsTabTeamFile, SettingsTransferTitle, SettingsTabRules, OutlineSortSource,
     OutlineSortAlphabetical, OutlineSortCalls, SettingsOutlineInherited, SettingsOutlineDragMembers,
     SettingsOutlineStructureView, StructureViewReplace, StructureViewFallback, StructureViewOff,
-    SettingsOutlineStructureViewFindings, SettingsProblemsFindingPath);
+    SettingsOutlineStructureViewFindings, SettingsProblemsFindingPath, SettingsProblemsUnitSummary,
+    SettingsProblemsUnitSummaryMin);
 
   TAtlasSettingsStrings = class
   public
@@ -551,7 +552,9 @@ const
      'Wenn leer',
      'Aus',
      'Befundzahlen an Routinen in der Strukturansicht',
-     'Weg eines Datenflussbefunds zeigen (Schritte ①②③ im Editor, Leiste „Schritt n von m“, Unterzeilen im Fenster)'),
+     'Weg eines Datenflussbefunds zeigen (Schritte ①②③ im Editor, Leiste „Schritt n von m“, Unterzeilen im Fenster)',
+     'Befundzahlen der Unit als Leiste oben im Editor zeigen (nach der ersten Prüfung)',
+     'Leiste ab so vielen Befunden zeigen (Hinweise zählen mit)'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Add parentheses when accepting methods',
@@ -978,7 +981,9 @@ const
      'When empty',
      'Off',
      'Finding counts on routines in the Structure view',
-     'Show the path of a data-flow finding (steps ①②③ in the editor, “Step n of m” bar, sub-rows in the window)'));
+     'Show the path of a data-flow finding (steps ①②③ in the editor, “Step n of m” bar, sub-rows in the window)',
+     'Show the finding counts of the unit as a bar at the top of the editor (after the first check)',
+     'Show the bar from this many findings (hints count)'));
 
 { TAtlasSettingsStrings }
 

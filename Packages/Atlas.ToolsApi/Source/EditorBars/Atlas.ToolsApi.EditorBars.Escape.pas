@@ -4,7 +4,8 @@
 // Befund #2574). Gemeinsam sind: der Leisten-Host (TAtlasEditorBarHost), der Tastenhook für Esc (nur solange die
 // Leiste gezeigt wird; sonst berührt sie keine Taste) und das Einreihen von Klicks. Ein Klick kann die Leiste
 // entfernen, sie steht aber noch in ihrem MouseUp: Post führt ihn nach der Nachrichtenverarbeitung aus und nur,
-// wenn es die Leiste noch gibt. Nur im Hauptthread.
+// wenn es die Leiste noch gibt. Ohne AOnEscape (nil) bleibt Esc frei: Leisten, die dauerhaft stehen (Befundzahlen
+// der Unit, #2571), schließt nur ihr Knopf. Nur im Hauptthread.
 
 interface
 
@@ -52,11 +53,13 @@ type
     FKeys: TKeys;
     FLife: IAtlasEscapeLife;
     FOnEscape: TProc;
+    FShown: Boolean;
     /// <summary>Steht eine Leiste des Hosts sichtbar im aktiven Fenster?</summary>
     function InActiveForm: Boolean;
   public
     /// <summary>AName steht im Protokoll; ACreate legt die Leiste je Editorfenster an; AOnEscape läuft im
-    /// Hauptthread, wenn Esc gedrückt wird, solange die Leiste im aktiven Fenster steht.</summary>
+    /// Hauptthread, wenn Esc gedrückt wird, solange die Leiste im aktiven Fenster steht (nil: Esc bleibt frei).
+    /// </summary>
     constructor Create(const AName: string; AFeature: TAtlasFeature; const ACreate: TAtlasEditorBarHost.TCreateBar;
       const AOnEscape: TProc);
     destructor Destroy; override;
@@ -99,7 +102,8 @@ end;
 
 function TAtlasEscapeBar.TKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 begin
-  Result := (AKey = VK_ESCAPE) and (AShift = []) and (FOwner <> nil) and FOwner.InActiveForm;
+  Result := (AKey = VK_ESCAPE) and (AShift = []) and (FOwner <> nil) and Assigned(FOwner.FOnEscape) and
+    FOwner.InActiveForm;
 end;
 
 procedure TAtlasEscapeBar.TKeys.HandleKey(AKey: Word; AShift: TShiftState);
@@ -172,7 +176,8 @@ begin
   end;
   FHost.Ensure;
   FHost.ForEach(AApply);
-  if not TAtlasKeyHook.Contains(FKeys) then
+  FShown := True;
+  if Assigned(FOnEscape) and not TAtlasKeyHook.Contains(FKeys) then
   begin
     TAtlasKeyHook.Add(FKeys);
   end;
@@ -180,6 +185,7 @@ end;
 
 procedure TAtlasEscapeBar.Hide;
 begin
+  FShown := False;
   if TAtlasKeyHook.Contains(FKeys) then
   begin
     TAtlasKeyHook.Remove(FKeys);
@@ -189,7 +195,7 @@ end;
 
 function TAtlasEscapeBar.Showing: Boolean;
 begin
-  Result := TAtlasKeyHook.Contains(FKeys);
+  Result := FShown;
 end;
 
 procedure TAtlasEscapeBar.Post(const AAction: TProc);

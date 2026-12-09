@@ -23,6 +23,7 @@ uses
   System.SyncObjs,
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Lsp.UnitSummary,
   Atlas.Plugin.Problems.Contract.Sync,
   Atlas.ToolsApi.Build.Target,
   Atlas.IDE.Base.Platform.Problems.Controller;
@@ -41,6 +42,9 @@ type
       FLog: TAtlasProblemsLogProc;
       procedure Deliver(const APull: TAtlasProblemsPull; const AReport: TLspDiagnosticReport);
       procedure LogLater(const AMessage: string);
+      /// <summary>Befundzahlen des Servers (#2571) nach einer vollständigen Prüfung, wenn der Auftrag sie will; sonst
+      /// ohne (Known = False). Eine fehlgeschlagene Anfrage kostet nicht den Bericht.</summary>
+      function FactsOf(const AJob: TAtlasProblemsPull; const AReport: TLspDiagnosticReport): TAtlasUnitFacts;
       /// <summary>Wartende Aufträge übernehmen; setzt dabei „in Arbeit“.</summary>
       function TakeJobs: TAtlasProblemsPulls;
       procedure SetIdle;
@@ -78,6 +82,8 @@ type
     end;
   public const
     cDocumentTimeoutMs = 8000;
+    /// <summary>Die Anfrage nach den Befundzahlen liest nur Abgelegtes; kürzer als die Prüfung.</summary>
+    cFactsTimeoutMs = 3000;
     /// <summary>Länger als Zeitbudget (3 s) und Long-Polling (5 s) des Servers.</summary>
     cWorkspaceTimeoutMs = 15000;
     cWorkspaceRetryMs = 15000;
@@ -131,6 +137,7 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Problems.UnitSummary,
   Atlas.Plugin.Problems.Store;
 
 { TAtlasIdeProblemsServer.TDocumentWorker }
@@ -147,6 +154,26 @@ begin
       FDeliver(APull, AReport);
     end;
   Queue(mWork);
+end;
+
+function TAtlasIdeProblemsServer.TDocumentWorker.FactsOf(const AJob: TAtlasProblemsPull;
+  const AReport: TLspDiagnosticReport): TAtlasUnitFacts;
+begin
+  Result := Default(TAtlasUnitFacts);
+  if not AJob.WantFacts or not TAtlasUnitSummaryPlan.Complete(AReport.ResultId) then
+  begin
+    Exit;
+  end;
+  try
+    Result := FSession.UnitFacts(AJob.FileName, cFactsTimeoutMs);
+  except
+    on E: Exception do
+    begin
+      // Ohne Zahlen bleibt die Leiste bei den eigenen; das Protokoll nennt den Grund.
+      Result := Default(TAtlasUnitFacts);
+      LogLater('Befundzahlen: ' + ExtractFileName(AJob.FileName) + ': ' + E.Message);
+    end;
+  end;
 end;
 
 procedure TAtlasIdeProblemsServer.TDocumentWorker.LogLater(const AMessage: string);
@@ -208,6 +235,7 @@ begin
           // Kopie: Die Schleifenvariable ist nicht zuweisbar.
           mDone := mJob;
           mDone.DurationMs := TAtlasTicks.SinceMs(mStarted);
+          mDone.Facts := FactsOf(mJob, mReport);
           Deliver(mDone, mReport);
         except
           on E: Exception do
