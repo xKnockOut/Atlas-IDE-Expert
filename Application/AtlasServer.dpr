@@ -757,6 +757,7 @@ uses
   Lsp.Processes in 'Source\Features\Lsp\Lsp.Processes.pas',
   Lsp.ConfigurationProtocol in 'Source\Features\Lsp\Lsp.ConfigurationProtocol.pas',
   Lsp.SettingsCommands in 'Source\Features\Lsp\Lsp.SettingsCommands.pas',
+  Lsp.ProjectOptions in 'Source\Features\Lsp\Lsp.ProjectOptions.pas',
   Lsp.Internals.Debouncer in 'Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas',
   Lsp.Internals.FormCache in 'Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas',
   Lsp.DocumentSymbols in 'Source\Features\Lsp\Lsp.DocumentSymbols.pas',
