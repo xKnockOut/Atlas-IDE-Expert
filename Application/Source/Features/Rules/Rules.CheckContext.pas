@@ -76,6 +76,11 @@ type
     /// Laufs am selben Text. False ohne beides. Ohne Memo, Dateiname oder Regeln wie Findings.</summary>
     function CachedFindings(const AText: string; ATree: TSyntaxTree; const AWaitCancelled: TRuleCancelled;
       out AFindings: TArray<TRuleFinding>): Boolean;
+    /// <summary>Beziehen sich die Korrekturen anderer Dateien in AFindings (BaseText, FileBaseText) noch auf deren
+    /// Text auf der Platte? Ohne ReadFile oder ohne BaseText True. Die Treffer im Memo hängen nur am Text der
+    /// geprüften Datei; schreibt Delphi die .dproj daneben um, wären ihre Bereiche verschoben (Handtest 09.12.2026:
+    /// kaputte ProjC.dproj).</summary>
+    function OtherFilesCurrent(const AFindings: TArray<TRuleFinding>): Boolean;
   end;
 
   /// <summary>Regeln und Einstellungen für AUri; False = keine Regeln prüfen. Hintergrund-Thread.</summary>
@@ -92,6 +97,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Documents.FileEncoding,
   Rules.Engine,
   Rules.Trees;
 
@@ -147,6 +153,64 @@ begin
     Exit(Findings(AText, ATree));
   end;
   Result := Memo.Obtain(FileName, AText, RuleRun(AText, ATree, Self), AWaitCancelled);
+  // Andere Datei inzwischen geändert: neu rechnen, sonst gingen verschobene Bereiche an den Client.
+  if not OtherFilesCurrent(Result) then
+  begin
+    Result := Findings(AText, ATree);
+    Memo.Put(FileName, AText, Result);
+  end;
+end;
+
+/// <summary>Text von AFileName wie ihn die Regeln lesen (ReadFile, dann Decode); False, wenn nicht lesbar.</summary>
+function ReadText(const AReadFile: TRuleFileReader; const AFileName: string; out AText: string): Boolean;
+var
+  mBytes: TBytes;
+  mFormat: TFileFormat;
+begin
+  AText := '';
+  Result := AReadFile(AFileName, mBytes);
+  if Result then
+  begin
+    AText := TFileEncoding.Decode(mBytes, mFormat);
+  end;
+end;
+
+/// <summary>Hat AFileName noch den Text ABaseText? True ohne BaseText.</summary>
+function SameOnDisk(const AReadFile: TRuleFileReader; const AFileName, ABaseText: string): Boolean;
+var
+  mText: string;
+begin
+  Result := (ABaseText = '') or (ReadText(AReadFile, AFileName, mText) and (mText = ABaseText));
+end;
+
+function TRuleCheckContext.OtherFilesCurrent(const AFindings: TArray<TRuleFinding>): Boolean;
+var
+  mFinding: TRuleFinding;
+  mFix: TRuleFix;
+  mOther: TRuleFileEdits;
+begin
+  Result := True;
+  if not Assigned(ReadFile) then
+  begin
+    Exit;
+  end;
+  for mFinding in AFindings do
+  begin
+    for mFix in mFinding.Fixes do
+    begin
+      if (mFix.FileName <> '') and not SameOnDisk(ReadFile, mFix.FileName, mFix.FileBaseText) then
+      begin
+        Exit(False);
+      end;
+      for mOther in mFix.OtherFiles do
+      begin
+        if not SameOnDisk(ReadFile, mOther.FileName, mOther.BaseText) then
+        begin
+          Exit(False);
+        end;
+      end;
+    end;
+  end;
 end;
 
 { TRuleContexts }
@@ -171,6 +235,12 @@ begin
     Exit(True);
   end;
   Result := Memo.Await(FileName, AText, AWaitCancelled, AFindings);
+  // Veraltet: wie ohne Treffer im Memo; die nächste Diagnose bzw. der ausdrückliche Aufruf rechnet neu.
+  if Result and not OtherFilesCurrent(AFindings) then
+  begin
+    AFindings := nil;
+    Result := False;
+  end;
 end;
 
 end.

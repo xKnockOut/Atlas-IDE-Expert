@@ -46,8 +46,6 @@ type
     procedure SetNoHits(AValue: Boolean);
     /// <summary>Rahmen eines Felds rot (Fehler) oder wie der Hintergrund der Leiste.</summary>
     class procedure MarkFrame(AFrame: TPanel; ABad: Boolean); static;
-    /// <summary>Rahmen eines Felds einmal für MarkFrame einrichten (eigene Farbe, ohne Stil).</summary>
-    class procedure PrepareFrame(AFrame: TPanel); static;
     /// <summary>Umbruch läuft: neue Breiten der Gruppen lösen keinen zweiten aus.</summary>
     property Arranging: Boolean read FArranging write FArranging;
     /// <summary>Breite der Leiste beim letzten Umbruch; Resize bricht nur bei neuer Breite um.</summary>
@@ -218,16 +216,6 @@ procedure TAtlasSearchBarArrange.SetNoHits(AValue: Boolean);
 begin
   FNoHits := AValue;
   MarkFrame(FParts.TextFrame, FTextError or FNoHits);
-end;
-
-class procedure TAtlasSearchBarArrange.PrepareFrame(AFrame: TPanel);
-begin
-  // Einmal beim Aufbau: Der Rahmen malt seine Farbe selbst und folgt dem Stil nicht. ParentBackground und
-  // StyleElements erst beim Umfärben zu ändern, ließ das Suchfeld darin den Fokus verlieren: Sobald der Rahmen
-  // rot wurde, nahm es keine Eingabe mehr an.
-  AFrame.ParentBackground := False;
-  AFrame.StyleElements := AFrame.StyleElements - [seClient];
-  AFrame.Color := StyleServices(AFrame).GetStyleColor(scPanel);
 end;
 
 class procedure TAtlasSearchBarArrange.MarkFrame(AFrame: TPanel; ABad: Boolean);

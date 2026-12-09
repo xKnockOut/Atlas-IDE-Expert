@@ -527,6 +527,10 @@ begin
     mBar.Prepare(SampleQuery, nil, False);
     mFrame := mBar.Parts.TextFrame.Handle;
     mField := mBar.Parts.TextEdit.Handle;
+    // Malt der Stil den Rahmen, kommt die Farbe nie an (Handtest 2.4.1: nicht mehr rot).
+    Assert.IsFalse(seClient in mBar.Parts.TextFrame.StyleElements, 'Rahmen ohne Stil');
+    Assert.IsFalse(mBar.Parts.TextFrame.ParentBackground, 'Rahmen mit eigener Farbe');
+    Assert.IsFalse(seClient in mBar.Parts.MaskFrame.StyleElements, 'Maskenrahmen ohne Stil');
     mBar.SetCounter('0 von 0', True);
     Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color), 'Rahmen rot');
     Assert.AreEqual(NativeUInt(mFrame), NativeUInt(mBar.Parts.TextFrame.Handle), 'Rahmen nicht neu angelegt');

@@ -232,6 +232,7 @@ function TProjectFilesCompare.ProjectFix(const ATitle: string; const AEdit: TTex
 begin
   Result := TRuleFix.Create(ATitle, [AEdit]);
   Result.FileName := FProjectFile;
+  Result.FileBaseText := FProjectText;
 end;
 
 function TProjectFilesCompare.AddReferenceFix(const AEntry: TPackageEntry): TRuleFix;
