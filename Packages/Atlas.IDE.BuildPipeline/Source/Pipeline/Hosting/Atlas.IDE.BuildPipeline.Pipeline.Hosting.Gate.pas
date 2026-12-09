@@ -49,6 +49,10 @@ type
   public const
     cMessageGroup = 'Atlas';
   public
+    /// <summary>Quelltexte von AProject: die Pascal-Units unter den Modulen (AIsPascal sagt, welche zählen) und der
+    /// Projektquelltext (.dpr/.dpk); leer, wenn AProject nil ist.</summary>
+    class function SourceFiles(const AProject: IOTAProject; const AIsPascal: TFunc<string, Boolean>):
+      TArray<string>; static;
     /// <summary>Pascal-Units von AProject mit ihrem Stand und die Änderungszeit von AOutputFile (0 ohne); AIsPascal
     /// sagt, welche Moduldateien zählen. False, wenn AProject nil ist.</summary>
     class function ReadUnits(const AProject: IOTAProject; const AOutputFile: string;
@@ -120,10 +124,39 @@ begin
   end;
 end;
 
+class function TAtlasIdeBuildGate.SourceFiles(const AProject: IOTAProject;
+  const AIsPascal: TFunc<string, Boolean>): TArray<string>;
+var
+  mIndex: Integer;
+  mName: string;
+begin
+  Result := nil;
+  if AProject = nil then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to AProject.GetModuleCount - 1 do
+  begin
+    mName := AProject.GetModule(mIndex).FileName;
+    if (mName <> '') and AIsPascal(mName) then
+    begin
+      Result := Result + [mName];
+    end;
+  end;
+  // Projektquelltext (.dpr/.dpk) steht nicht unter den Modulen des Projekts.
+  for mIndex := 0 to AProject.ModuleFileCount - 1 do
+  begin
+    mName := AProject.ModuleFileEditors[mIndex].FileName;
+    if TAtlasIdeFiles.IsProjectSource(mName) then
+    begin
+      Result := Result + [mName];
+    end;
+  end;
+end;
+
 class function TAtlasIdeBuildGate.ReadUnits(const AProject: IOTAProject; const AOutputFile: string;
   const AIsPascal: TFunc<string, Boolean>; out AUnits: TAtlasGateUnits; out AOutputTime: TDateTime): Boolean;
 var
-  mIndex: Integer;
   mName: string;
   mItem: TAtlasGateUnit;
 begin
@@ -134,19 +167,9 @@ begin
   begin
     Exit;
   end;
-  for mIndex := 0 to AProject.GetModuleCount - 1 do
+  for mName in SourceFiles(AProject, AIsPascal) do
   begin
-    mName := AProject.GetModule(mIndex).FileName;
-    if (mName <> '') and AIsPascal(mName) and UnitState(mName, mItem) then
-    begin
-      AUnits := AUnits + [mItem];
-    end;
-  end;
-  // Projektquelltext (.dpr/.dpk) steht nicht unter den Modulen des Projekts.
-  for mIndex := 0 to AProject.ModuleFileCount - 1 do
-  begin
-    mName := AProject.ModuleFileEditors[mIndex].FileName;
-    if TAtlasIdeFiles.IsProjectSource(mName) and UnitState(mName, mItem) then
+    if UnitState(mName, mItem) then
     begin
       AUnits := AUnits + [mItem];
     end;

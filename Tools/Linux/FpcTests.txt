@@ -47,6 +47,7 @@ Atlas.Text.HangReport.Package.Tests
 Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.Wildcards.Tests
+Atlas.Text.LibraryNames.Tests
 Atlas.Text.TestResults.Tests
 Atlas.Text.McpStatistics.Tests
 Atlas.Text.TestRunFile.Tests
@@ -376,6 +377,7 @@ Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
 Lsp.ValueSearch.Tests
 Lsp.ConstantValue.Tests
+Lsp.LoadedLibraries.Tests
 Lsp.MeaningSearch.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
@@ -1273,6 +1275,10 @@ Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests
 Atlas.Plugin.Projects.Version.Tests
 Atlas.Plugin.Settings.DataBreakClasses.Tests
 Atlas.IDE.Designer.Forms.Hosting.KeptComponents.Tests

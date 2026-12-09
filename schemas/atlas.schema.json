@@ -4652,6 +4652,31 @@
       "x-control": "JSON in atlas.json bzw. settings.json (Liste der Bibliotheken)",
       "x-issue": "#3614"
     },
+    "deployment": {
+      "type": "object",
+      "description": "Bereitstellung der Anwendung für die Build-Pipeline des IDE-Plugins (Tools › Optionen › Atlas › Compiler, Prüfung der Bereitstellung vor dem Bauen).",
+      "x-description-en": "Deployment of the application for the build pipeline of the IDE plugin (Tools › Options › Atlas › Compiler, deployment check before building).",
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default": {},
+          "description": "Zusätzliche Pflichtdateien je Plattform (#2659), z. B. {\"Win64\": [\"sqlite3.dll\", \"config\\\\app.ini\"], \"*\": [\"license.dat\"]}. Der Schlüssel ist der Plattformname der IDE (Win32, Win64, Linux64, OSX64, Android …), \"*\" gilt für alle. Die Bereitstellungsprüfung des Plugins meldet jede Datei, die in der Bereitstellung der Plattform (Deployment Manager) bzw. bei Windows im Ausgabeordner fehlt, neben den Bibliotheken, die der Quelltext lädt.",
+          "x-description-en": "Additional required files per platform (#2659), for example {\"Win64\": [\"sqlite3.dll\", \"config\\\\app.ini\"], \"*\": [\"license.dat\"]}. The key is the platform name of the IDE (Win32, Win64, Linux64, OSX64, Android …), \"*\" applies to all. The deployment check of the plugin reports every file that is missing in the deployment of the platform (Deployment Manager) or, on Windows, in the output folder, next to the libraries the source code loads."
+        }
+      },
+      "x-scope": "project",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-control": "JSON in atlas.json (Plattform → Dateien)",
+      "x-issue": "#2659"
+    },
     "issues": {
       "type": "object",
       "description": "Issue-Tracker im Plugin (Tools › Optionen › Atlas › Issue-Tracker, Bereich „Meine Issues“). Persönlich, daher nur in settings.json; der Abschnitt tracker der Projektdatei .atlas gilt daneben für das Team.",

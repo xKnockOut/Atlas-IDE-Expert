@@ -23,6 +23,7 @@ type
   private
     FWarningsAsErrors: TEdit;
     FGateByBranch: TEdit;
+    procedure DeliveryRows(const AGates: TArray<string>);
   protected
     procedure BuildRows; override;
   public
@@ -141,6 +142,19 @@ begin
   // Blockierten Build einmal mit Grund übersteuern (#2639).
   Switch('build.gateOverride',
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateOverride));
+  DeliveryRows(mGates);
+end;
+
+/// <summary>Prüfung von SDK und Bereitstellung (#2659); AGates = Namen off, warn, block.</summary>
+procedure TAtlasBuildPipelineCompilerSection.DeliveryRows(const AGates: TArray<string>);
+begin
+  Switch('buildPipeline.sdkCheck',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSdkCheck));
+  Choice('buildPipeline.deploymentCheck',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildDeploymentCheck),
+    [TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsDeploymentOff),
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateWarn),
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateBlock)], AGates);
 end;
 
 function TAtlasBuildPipelineCompilerSection.OwnerId: string;
