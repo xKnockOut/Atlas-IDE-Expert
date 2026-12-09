@@ -74,8 +74,8 @@ begin
   end;
   for mProject in TAtlasIdeFiles.GroupProjectFiles do
   begin
-    if not GOpened.ContainsKey(LowerCase(mProject)) and TAtlasIdeFiles.SourceText(mProject, mText) and
-      (mText <> '') then
+    if not GOpened.ContainsKey(LowerCase(mProject)) and TAtlasIdeFiles.SourceText(mProject, mText)
+      and (mText <> '') then
     begin
       GOpened.Add(LowerCase(mProject), mText);
     end;

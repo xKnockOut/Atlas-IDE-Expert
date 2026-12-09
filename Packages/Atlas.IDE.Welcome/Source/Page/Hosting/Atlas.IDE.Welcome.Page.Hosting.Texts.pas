@@ -81,7 +81,7 @@ type
     WelcomeQuickConsole, WelcomeQuickFolder, WelcomeQuickRun, WelcomeQuickTasks, WelcomeQuickTests,
     WelcomeTrendsDuration, WelcomeTrendsMethodLength, WelcomeTrendsRuleHits, WelcomeTrendsTodos,
     WelcomeTrendsWarnings, WelcomeIssuesTab, WelcomeIssuesLast, WelcomeIssuesBranch, WelcomeIssuesStateUnknown,
-    WelcomeIssuesHintResume, WelcomeIssuesEmpty);
+    WelcomeIssuesHintResume, WelcomeIssuesEmpty, WelcomeQuickTasksSetup);
 
   TAtlasWelcomeStrings = class
   public
@@ -406,7 +406,8 @@ const
      'Branch %s',
      'Zustand unbekannt',
      '„Fortsetzen“ öffnet das Projekt, wechselt nach Rückfrage auf den Branch des Issues und öffnet seine Reiter.',
-     'Noch kein Arbeitsstand je Issue. Er wird beim Wechsel des aktiven Issues, bei „Beenden“ und beim Schließen gemerkt.'),
+     'Noch kein Arbeitsstand je Issue. Er wird beim Wechsel des aktiven Issues, bei „Beenden“ und beim Schließen gemerkt.',
+     'Projektaufgaben einrichten …'),
     ('Good night',
      'Good morning',
      'Good afternoon',
@@ -712,7 +713,8 @@ const
      'Branch %s',
      'State unknown',
      '"Resume" opens the project, switches to the issue''s branch after asking and opens its tabs.',
-     'No work state per issue yet. It is saved when the active issue changes, on "End" and on closing.'));
+     'No work state per issue yet. It is saved when the active issue changes, on "End" and on closing.',
+     'Set up project tasks …'));
 
 { TAtlasWelcomeStrings }
 

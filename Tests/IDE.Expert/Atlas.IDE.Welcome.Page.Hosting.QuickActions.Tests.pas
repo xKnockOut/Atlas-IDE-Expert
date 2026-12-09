@@ -34,6 +34,8 @@ type
     FNowMs: UInt64;
     FTests: TArray<string>;
     FTaskNames: TArray<string>;
+    /// <summary>Die Suche fände Vorschläge für Projektaufgaben (#2298).</summary>
+    FSetupOffered: Boolean;
     Calls: TArray<string>;
     constructor Create;
     function Enabled: Boolean;
@@ -49,6 +51,8 @@ type
     procedure Run(const AProject, AProfile: string);
     function TaskNames(const AProject: string): TArray<string>;
     procedure RunTask(const AProject, AName: string);
+    function TaskSetupOffered(const AProject: string): Boolean;
+    procedure SetupTasks(const AProject: string);
     procedure Pull(const AProject: string; AIgnoreExternals: Boolean);
     function BuildKey: Integer;
     function TestKey: Integer;
@@ -88,6 +92,8 @@ type
     procedure ContextMenuFollowsRow;
     [Test]
     procedure TasksChooseAndShowResult;
+    [Test]
+    procedure TasksOfferSetupWithoutTasks;
     /// <summary>#1292: „Aktualisieren ▾“ mit „mit Externals“/„ohne Externals“, im Kontextmenü als Untermenü;
     /// ohne ask wie bisher.</summary>
     [Test]
@@ -201,6 +207,16 @@ end;
 procedure TAtlasFakeQuickActions.RunTask(const AProject, AName: string);
 begin
   Calls := Calls + ['task ' + AProject + ' ' + AName];
+end;
+
+function TAtlasFakeQuickActions.TaskSetupOffered(const AProject: string): Boolean;
+begin
+  Result := FSetupOffered;
+end;
+
+procedure TAtlasFakeQuickActions.SetupTasks(const AProject: string);
+begin
+  Calls := Calls + ['setup ' + AProject];
 end;
 
 procedure TAtlasFakeQuickActions.Pull(const AProject: string; AIgnoreExternals: Boolean);
@@ -767,6 +783,43 @@ begin
     mHost.Free;
   end;
   AssertTaskTexts;
+end;
+
+procedure TAtlasQuickActionsBarTests.TasksOfferSetupWithoutTasks;
+var
+  mFake: TAtlasFakeQuickActions;
+  mSource: IAtlasQuickActionsSource;
+  mHost: TBarHost;
+  mItems: TMenuItem;
+begin
+  mFake := TAtlasFakeQuickActions.Create;
+  mSource := mFake;
+  mFake.Items := [TAtlasQuickAction.Folder, TAtlasQuickAction.Tasks];
+  mFake.FTaskNames := nil;
+  mFake.FSetupOffered := True;
+  mHost := TBarHost.Create(mSource);
+  try
+    // Ohne Aufgaben, aber mit Vorschlägen (#2298): nur der Eintrag zum Einrichten, ohne Überschrift.
+    mItems := mHost.Bar.Menus.Popup.Items;
+    Assert.IsTrue(mHost.Bar.Menus.FillChoices(mItems, 0, 1));
+    Assert.AreEqual(1, Integer(mItems.Count));
+    Assert.AreEqual('Projektaufgaben einrichten …', StripHotkey(mItems[0].Caption));
+    mItems[0].Click;
+    CheckSynchronize;
+    Assert.AreEqual(1, Integer(Length(mFake.Calls)));
+    Assert.AreEqual('setup ' + cProjectOne, mFake.Calls[0]);
+    // Mit Aufgaben stehen nur sie im Menü.
+    mFake.FTaskNames := TArray<string>.Create('Prüfung');
+    Assert.IsTrue(mHost.Bar.Menus.FillChoices(mItems, 0, 1));
+    Assert.AreEqual(2, Integer(mItems.Count));
+    Assert.AreEqual('Prüfung', StripHotkey(mItems[1].Caption));
+    // Weder Aufgaben noch Vorschläge: keine Auswahl.
+    mFake.FTaskNames := nil;
+    mFake.FSetupOffered := False;
+    Assert.IsFalse(mHost.Bar.Menus.FillChoices(mItems, 0, 1));
+  finally
+    mHost.Free;
+  end;
 end;
 
 procedure TAtlasQuickActionsBarTests.UpdateAsksForExternals;
