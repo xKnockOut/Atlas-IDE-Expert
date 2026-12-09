@@ -147,6 +147,7 @@ uses
   Atlas.Common.Rationale.Scanner,
   Atlas.Common.Index.Extractor.TypeText,
   Atlas.Common.Index.Extractor.Conditions,
+  Atlas.Common.Index.Extractor.InactiveUses,
   Atlas.Common.Index.Extractor.InlineRefs,
   Atlas.Common.Index.Extractor.ParamOwnership,
   Atlas.Common.Index.Extractor.Patterns,
@@ -1358,6 +1359,37 @@ begin
   AUnit.Includes := FIncludes;
 end;
 
+/// <summary>Gibt es in der Hauptdatei einen Zweig, der unter den Symbolen nicht gilt?</summary>
+function HasInactiveBranch(const AConditionals: TArray<TConditionalRange>): Boolean;
+var
+  mConditional: TConditionalRange;
+begin
+  Result := False;
+  for mConditional in AConditionals do
+  begin
+    if (mConditional.FileIndex = 0) and not mConditional.Active then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>Zeile (ab 1) des ersten Parserfehlers; 0 ohne. Meldungen der Prüfungen am fertigen Baum zählen nicht:
+/// Dort ist der Baum vollständig.</summary>
+function FirstParseErrorLine(ATree: TSyntaxTree): Integer;
+var
+  mDiagnostic: TSyntaxDiagnostic;
+begin
+  Result := 0;
+  for mDiagnostic in ATree.Diagnostics do
+  begin
+    if not mDiagnostic.TreeIntact then
+    begin
+      Exit(mDiagnostic.StartPos.Line + 1);
+    end;
+  end;
+end;
+
 class function TIncludeMerger.ExtractLevel(const AText, AFileName: string; const ADefines: TArray<string>;
   const AResolver: TIncludeResolver; const AStack: TArray<string>; AExtras: TExtractExtras): TUnitIndex;
 var
@@ -1372,6 +1404,11 @@ begin
     Result := TIndexExtractor.Extract(mTree, AFileName);
     Result.Includes := mIncludes;
     TIndexConditions.AnnotateConditions(Result, AText, mConditionals);
+    Result.ParseErrorLine := FirstParseErrorLine(mTree);
+    if HasInactiveBranch(mConditionals) then
+    begin
+      Result.InactiveUses := TIndexInactiveUses.Collect(AText, Result.InterfaceUses + Result.ImplementationUses);
+    end;
     if TExtractExtra.Usages in AExtras then
     begin
       Result.Usages := CollectUsages(mTree, Result.Symbols);

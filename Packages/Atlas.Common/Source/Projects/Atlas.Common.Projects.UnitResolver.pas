@@ -54,6 +54,10 @@ type
     function Resolve(const AUnitName, AFromDirectory: string): string; overload;
     /// <summary>Wie oben ohne Ausgangsordner (AFromDirectory = '').</summary>
     function Resolve(const AUnitName: string): string; overload;
+    /// <summary>Pfad der übersetzten Unit (.dcu) in den Such- und Bibliotheksordnern, so wie Resolve nach Namen,
+    /// Namespaces und Alias sucht; '' ohne. Für den Grund „nur kompiliert vorhanden“ (#2993), wenn Resolve nichts
+    /// findet; nicht zwischengespeichert.</summary>
+    function CompiledUnit(const AUnitName: string): string;
     procedure Invalidate;
     /// <summary>Optional: alle .pas-Dateien eines Ordners (vollständige Pfade). Gesetzt, ersetzt es
     /// die Einzelabfragen per FileExists.</summary>
@@ -237,6 +241,31 @@ end;
 function TUnitResolver.Resolve(const AUnitName: string): string;
 begin
   Result := Resolve(AUnitName, '');
+end;
+
+function TUnitResolver.CompiledUnit(const AUnitName: string): string;
+var
+  mNames: TArray<string>;
+  mName, mDirectory: string;
+begin
+  Result := '';
+  if Trim(AUnitName) = '' then
+  begin
+    Exit;
+  end;
+  mNames := Candidates(Trim(AUnitName));
+  for mDirectory in FDirectories do
+  begin
+    for mName in mNames do
+    begin
+      Result := TProjectPaths.Combine(mDirectory, mName + '.dcu');
+      if FFileExists(Result) then
+      begin
+        Exit;
+      end;
+    end;
+  end;
+  Result := '';
 end;
 
 procedure TUnitResolver.Invalidate;

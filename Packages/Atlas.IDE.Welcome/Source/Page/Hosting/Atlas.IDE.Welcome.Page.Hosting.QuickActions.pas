@@ -79,7 +79,7 @@ type
   /// Externals) und Einträge der Schnellaktionen im Kontextmenü eines Bereichs.</summary>
   TAtlasQuickActionsMenus = class(TComponent)
   private type
-    TChoiceKind = (Target, Profile, TestProject, Task, Update);
+    TChoiceKind = (Target, Profile, TestProject, Task, Update, SetupTasks);
     TChoice = record
       Kind: TChoiceKind;
       Project: string;
@@ -793,6 +793,8 @@ begin
           mSource.Run(mChoice.Project, mChoice.A);
         TChoiceKind.Task:
           mSource.RunTask(mChoice.Project, mChoice.A);
+        TChoiceKind.SetupTasks:
+          mSource.SetupTasks(mChoice.Project);
         TChoiceKind.Update:
           mSource.Pull(mChoice.Project, mChoice.A = 'without');
       else
@@ -965,6 +967,13 @@ begin
     mChoice.A := mName;
     AddChoice(AParent, mName, mChoice, False);
   end;
+  // Ohne Aufgaben, aber mit Vorschlägen: die Einrichtung (#2298).
+  if (AParent.Count = 0) and FBar.FSource.TaskSetupOffered(AProject) then
+  begin
+    mChoice.Kind := TChoiceKind.SetupTasks;
+    mChoice.A := '';
+    AddChoice(AParent, TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickTasksSetup), mChoice, True);
+  end;
 end;
 
 procedure TAtlasQuickActionsMenus.FillUpdate(AParent: TMenuItem; const AProject: string);
@@ -1009,6 +1018,11 @@ begin
       if Length(FBar.FSource.TaskNames(AProject)) > 0 then
       begin
         AddTitle(AParent, TAtlasWelcomeTextId.WelcomeQuickTasksTitle);
+        FillTasks(AParent, AProject);
+      end
+      else
+      begin
+        // Ohne Aufgaben nur der Eintrag zum Einrichten, wenn es Vorschläge gibt (#2298).
         FillTasks(AParent, AProject);
       end;
     TAtlasQuickAction.Pull:
