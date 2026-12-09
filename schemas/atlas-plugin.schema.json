@@ -4246,6 +4246,25 @@
       "x-captionEn": "Dim probable follow-up errors (window “Compiler messages”)",
       "x-issue": "#560"
     },
+    "BuildErrorInsightCheck": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.errorInsightCheck",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Error Insight nach dem Bauen mit dem Compiler vergleichen (Statusfeld)",
+      "x-captionEn": "Compare Error Insight with the compiler after a build (status field)",
+      "x-issue": "#567"
+    },
+    "BuildErrorInsightOffered": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.errorInsightOffered",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-state": true,
+      "x-issue": "#567"
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,
