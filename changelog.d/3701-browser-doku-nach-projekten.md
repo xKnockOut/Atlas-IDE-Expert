@@ -1,0 +1,2 @@
+### Geändert
+- Browser-Doku wie das Fenster „Atlas-Doku“ (#3701): Links steht der Baum nach Projekten gruppiert (Projekte mit Abdeckung oben, die Units unter dem geöffneten Projekt, eine gemeinsame Unit unter jedem Projekt; bei einem Projekt flach) und das Suchfeld mit ✕ direkt über dem Baum. Die Übersicht nennt die Projekte mit Abdeckung; `?p=<Projekt>` öffnet eines. Nur die Units des geöffneten Projekts stehen im HTML, damit große Gruppen schnell bleiben.
