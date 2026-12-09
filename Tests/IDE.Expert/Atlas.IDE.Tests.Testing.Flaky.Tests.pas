@@ -46,6 +46,10 @@ type
     procedure UnitStateCountsFlaky;
     [Test]
     procedure StateOfWithoutQueriesIsEmpty;
+    [Test]
+    procedure UnitStateFindsChangeOfTest;
+    [Test]
+    procedure StateOfAsksForChanges;
   end;
 
 implementation
@@ -55,6 +59,7 @@ uses
   System.DateUtils,
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.IDE.Tests.Testing.Stale,
+  Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults;
 
@@ -382,6 +387,40 @@ begin
   mState := mQueries.StateOf(TDUnitXSource.Scan(FSource), FSource);
   Assert.AreEqual(0, Integer(Length(mState.StaleKeys)));
   Assert.AreEqual(0, Integer(Length(mState.Flaky)));
+  Assert.AreEqual(0, Integer(Length(mState.Changes)));
+end;
+
+procedure TAtlasTestHistoryTests.UnitStateFindsChangeOfTest;
+var
+  mState: TAtlasTestUnitState;
+  mEntry: TAtlasTestChangeEntry;
+begin
+  mState := Default(TAtlasTestUnitState);
+  SetLength(mState.Changes, 1);
+  mState.Changes[0].Key := cAddiert;
+  mState.Changes[0].Change := TAtlasTestChange.NewRed;
+  Assert.IsTrue(mState.ChangeOf('Rechner.Tests', 'TRechnerTests', 'Addiert', mEntry), 'der Test hat eine Einteilung');
+  Assert.IsTrue(mEntry.Change = TAtlasTestChange.NewRed);
+  Assert.IsFalse(mState.ChangeOf('Rechner.Tests', 'TRechnerTests', 'Summe', mEntry), 'ein anderer Test nicht');
+  Assert.IsFalse(mState.ChangeOf('Rechner.Tests', 'TRechnerTests', '', mEntry), 'ohne Methode (Fixture) nicht');
+end;
+
+procedure TAtlasTestHistoryTests.StateOfAsksForChanges;
+var
+  mQueries: TAtlasTestStateQueries;
+  mState: TAtlasTestUnitState;
+begin
+  mQueries := Default(TAtlasTestStateQueries);
+  mQueries.Changes :=
+    function(const AUnit: TDUnitXUnit): TArray<TAtlasTestChangeEntry>
+    begin
+      Result := nil;
+      SetLength(Result, 1);
+      Result[0].Key := AUnit.UnitName;
+    end;
+  mState := mQueries.StateOf(TDUnitXSource.Scan(FSource), FSource);
+  Assert.AreEqual(1, Integer(Length(mState.Changes)));
+  Assert.AreEqual('Rechner.Tests', mState.Changes[0].Key, 'die Abfrage bekam die Unit');
 end;
 
 end.

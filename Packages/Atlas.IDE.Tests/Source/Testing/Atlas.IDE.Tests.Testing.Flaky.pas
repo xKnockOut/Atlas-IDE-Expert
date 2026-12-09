@@ -25,7 +25,8 @@ uses
   System.Generics.Collections,
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
-  Atlas.IDE.Tests.Testing.Stale;
+  Atlas.IDE.Tests.Testing.Stale,
+  Atlas.IDE.Tests.Testing.Contract.Changes;
 
 type
   /// <summary>Ergebnis eines Tests in einem Lauf.</summary>
@@ -58,20 +59,27 @@ type
   TAtlasTestFlakyFunc = reference to function(const AUnit: TDUnitXUnit;
     const ALines: TArray<string>): TArray<TAtlasFlakyTest>;
 
+  /// <summary>Einteilungen der Tests der Unit AUnit nach dem letzten Lauf (#2404).</summary>
+  TAtlasTestChangesFunc = reference to function(const AUnit: TDUnitXUnit): TArray<TAtlasTestChangeEntry>;
+
   /// <summary>Stand der Tests einer Unit für Testlinse und Fenster: Schlüssel der Tests mit veraltetem Ergebnis
-  /// (#1770) und wackelnde Tests (#1773).</summary>
+  /// (#1770), wackelnde Tests (#1773) und die Einteilung nach dem letzten Lauf (#2404).</summary>
   TAtlasTestUnitState = record
     StaleKeys: TArray<string>;
     Flaky: TArray<TAtlasFlakyTest>;
+    Changes: TArray<TAtlasTestChangeEntry>;
     /// <summary>Wackelnde Tests einer Marke: Test AMethod der Fixture AFixture, bei AMethod '' alle Tests der
     /// Fixture. Bei einem Test stehen seine roten und alle Läufe in AFailed und ARuns.</summary>
     function FlakyCount(const AUnitName, AFixture, AMethod: string; out AFailed, ARuns: Integer): Integer;
+    /// <summary>Einteilung des Tests AMethod der Fixture AFixture; False ohne.</summary>
+    function ChangeOf(const AUnitName, AFixture, AMethod: string; out AEntry: TAtlasTestChangeEntry): Boolean;
   end;
 
   /// <summary>Abfragen des Stands; nil = keine.</summary>
   TAtlasTestStateQueries = record
     StaleKeys: TAtlasTestStaleKeys;
     Flaky: TAtlasTestFlakyFunc;
+    Changes: TAtlasTestChangesFunc;
     /// <summary>Stand der Unit AUnit mit dem Text ALines.</summary>
     function StateOf(const AUnit: TDUnitXUnit; const ALines: TArray<string>): TAtlasTestUnitState;
   end;
@@ -93,6 +101,11 @@ type
     destructor Destroy; override;
     /// <summary>Wechselt AResults (älteste zuerst) grün → rot → grün?</summary>
     class function Wobbles(const AResults: TArray<Boolean>): Boolean; static;
+    /// <summary>Ergebnis des Tests AKey in ACases: grün, wenn ein Fall bestand und keiner fehlschlug; rot mit der
+    /// ersten Meldung, wenn einer fehlschlug. False, wenn der Lauf ihn nicht (oder nur übersprungen) enthielt.
+    /// </summary>
+    class function OutcomeOf(const ACases: TArray<TTestCaseResult>; const AKey: string; out APassed: Boolean;
+      out AMessage: string): Boolean; static;
     /// <summary>Ergebnisse als Punktreihe, älteste zuerst: APassed je grünem, AFailed je rotem Lauf.</summary>
     class function Dots(const AResults: TArray<Boolean>; APassed, AFailed: Char): string; static;
     /// <summary>Ein Ergebnis anhängen; ältere über MaxRuns fallen weg.</summary>
@@ -164,6 +177,29 @@ begin
   end;
 end;
 
+function TAtlasTestUnitState.ChangeOf(const AUnitName, AFixture, AMethod: string;
+  out AEntry: TAtlasTestChangeEntry): Boolean;
+var
+  mKey: string;
+  mEntry: TAtlasTestChangeEntry;
+begin
+  mKey := TAtlasTestStamps.KeyOf(AUnitName, AFixture, AMethod);
+  AEntry := Default(TAtlasTestChangeEntry);
+  Result := False;
+  if AMethod = '' then
+  begin
+    Exit;
+  end;
+  for mEntry in Changes do
+  begin
+    if mEntry.Key = mKey then
+    begin
+      AEntry := mEntry;
+      Result := True;
+    end;
+  end;
+end;
+
 { TAtlasTestStateQueries }
 
 function TAtlasTestStateQueries.StateOf(const AUnit: TDUnitXUnit; const ALines: TArray<string>): TAtlasTestUnitState;
@@ -177,12 +213,14 @@ begin
   begin
     Result.Flaky := Flaky(AUnit, ALines);
   end;
+  if Assigned(Changes) then
+  begin
+    Result.Changes := Changes(AUnit);
+  end;
 end;
 
-/// <summary>Ergebnis des Tests AKey in ACases: grün, wenn ein Fall bestand und keiner fehlschlug; rot mit der
-/// ersten Meldung, wenn einer fehlschlug. False, wenn der Lauf ihn nicht (oder nur übersprungen) enthielt.</summary>
-function OutcomeOf(const ACases: TArray<TTestCaseResult>; const AKey: string; out APassed: Boolean;
-  out AMessage: string): Boolean;
+class function TAtlasTestHistory.OutcomeOf(const ACases: TArray<TTestCaseResult>; const AKey: string;
+  out APassed: Boolean; out AMessage: string): Boolean;
 var
   mCase: TTestCaseResult;
   mFailed, mPassed: Boolean;

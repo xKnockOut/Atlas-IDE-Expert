@@ -39,8 +39,10 @@ uses
   Vcl.ImgList,
   Vcl.Forms,
   Atlas.IDE.Tests.Testing.Contract.Lists,
+  Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.IDE.Tests.Testing.Contract.Explorer,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerDetails,
+  Atlas.IDE.Tests.Testing.Hosting.FilterChecks,
   Atlas.IDE.Tests.Testing.Hosting.ListBar,
   Atlas.Vcl.Controls.BarCustomizer,
   Atlas.Vcl.Forms.FillFrame;
@@ -57,7 +59,8 @@ type
     FRunSelected: TButton;
     FDebugSelected: TButton;
     FRefresh: TButton;
-    FFilterChecks: array[TAtlasTestFilter] of TCheckBox;
+    /// <summary>Kästchen der Filter, auch der Kopfzeile „neu rot“, „wieder grün“ … (#2404).</summary>
+    FChecks: TAtlasTestsFilterChecks;
     FSearchBar: TAtlasFilterBar;
     FSearch: TEdit;
     FStatus: TLabel;
@@ -71,7 +74,6 @@ type
     function Scaled96(AValue: Integer): Integer;
     function NewPanel(ATop, AHeight: Integer): TPanel;
     function NewFlow(ATop: Integer): TFlowPanel;
-    function TextWidth(const AText: string): Integer;
     function NewButton(AParent: TWinControl; ALeft: Integer; const ACaption: string): TButton;
     procedure BuildProjectRow;
     function BuildButtonRow(ATop: Integer): Integer;
@@ -89,6 +91,9 @@ type
     procedure FillProjects;
     procedure SetStatus(const AStatus: string);
     procedure SetBusy(ABusy: Boolean);
+    /// <summary>Zahlen auf die Filter der Kopfzeile; AShown False blendet sie aus und nimmt ihre Filter zurück
+    /// (#2404).</summary>
+    procedure SetChanges(const ACounts: TAtlasTestChangeCounts; AShown: Boolean);
     function Filters: TAtlasTestFilters;
     /// <summary>Genau die Filter AFilters ankreuzen (Befehl „Wackelnde Tests zeigen“, #1773); meldet OnFilter
     /// einmal.</summary>
@@ -173,13 +178,13 @@ type
     /// <inheritdoc/>
     function FocusedNode: Integer;
     procedure SetFilters(AFilters: TAtlasTestFilters);
+    procedure SetChanges(const ACounts: TAtlasTestChangeCounts; AShown: Boolean);
     procedure SetSeriesHandlers(const AHandlers: TAtlasTestsSeriesHandlers);
     procedure SetListHandlers(const AHandlers: TAtlasTestsListHandlers);
     procedure SetListsActive(AActive: Boolean);
     procedure SetLists(const ALists: TArray<TAtlasTestsListTab>; ACurrent: Integer);
     procedure SetListHeader(const AList: TAtlasTestList; AInList, ATotal: Integer);
     property Bar: TAtlasTestsExplorerBar read FBar;
-    property ListBar: TAtlasTestsListBar read FListBar;
     property Tree: TTreeView read FTree;
     property Details: TAtlasTestsExplorerDetails read FDetails;
   end;
@@ -196,19 +201,12 @@ uses
 
 {$R *.dfm}
 
-type
-  /// <summary>Zugriff auf die geschützte Schrift des Frames (E2362).</summary>
-  TControlAccess = class(TControl);
-
 const
   cBarHeight = 30;
   cGap = 6;
   cLabelWidth = 80;
   cComboWidth = 240;
   cButtonWidth = 140;
-  cCheckWidth = 110;
-  /// <summary>Kästchen eines Häkchens samt Abstand zum Text, logische Pixel.</summary>
-  cCheckBox = 24;
 
   cSearchWidth = 180;
   cDetailsHeight = 140;
@@ -226,20 +224,6 @@ const
     $00AD448E);
   /// <summary>Hintergrund der Punktbilder, wird durchsichtig.</summary>
   cMaskColor = clFuchsia;
-
-const
-  /// <summary>Kennungen der Filter für „Leiste anpassen“ (#3546).</summary>
-  cFilterIds: array[TAtlasTestFilter] of string = ('failed', 'notRun', 'stale', 'slow', 'flaky');
-
-/// <summary>Ausgeblendeter Filter: nicht angekreuzt, filtert also nicht.</summary>
-function UncheckProc(ACheck: TCheckBox): TProc;
-begin
-  Result :=
-    procedure
-    begin
-      ACheck.Checked := False;
-    end;
-end;
 
 /// <summary>Ausgeblendete Suche: leer.</summary>
 function ClearProc(AEdit: TEdit): TProc;
@@ -280,9 +264,6 @@ begin
 end;
 
 procedure TAtlasTestsExplorerBar.CustomizeBar;
-var
-  mFilter: TAtlasTestFilter;
-  mCheck: TCheckBox;
 begin
   FBars := TAtlasBarCustomizer.Create(FFrame, 'atlas.tests');
   FBars.Add('project', TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerProject).TrimRight([':']),
@@ -298,12 +279,9 @@ begin
   FBars.AddControl('debugSelected', FDebugSelected);
   FBars.AddControl('refresh', FRefresh);
   FBars.EndGroup;
-  for mFilter := Low(TAtlasTestFilter) to High(TAtlasTestFilter) do
-  begin
-    mCheck := FFilterChecks[mFilter];
-    FBars.AddControl(cFilterIds[mFilter], mCheck);
-    FBars.SetOnHide(cFilterIds[mFilter], UncheckProc(mCheck));
-  end;
+  FChecks.Join(FBars);
+  // Ohne Vergleich (erster Lauf, Einstellung aus) gibt es die Kopfzeile nicht.
+  FChecks.SetCounts(Default(TAtlasTestChangeCounts), False);
   FBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [FSearchBar]);
   FBars.SetOnHide('search', ClearProc(FSearch));
   FBars.EndGroup;
@@ -341,20 +319,6 @@ begin
   Result.Align := alTop;
   Result.Parent := FFrame;
   FFlows := FFlows + [Result];
-end;
-
-/// <summary>Breite von AText in der Schrift des Frames.</summary>
-function TAtlasTestsExplorerBar.TextWidth(const AText: string): Integer;
-var
-  mBitmap: TBitmap;
-begin
-  mBitmap := TBitmap.Create;
-  try
-    mBitmap.Canvas.Font := TControlAccess(FFrame).Font;
-    Result := mBitmap.Canvas.TextWidth(AText);
-  finally
-    mBitmap.Free;
-  end;
 end;
 
 function TAtlasTestsExplorerBar.NewButton(AParent: TWinControl; ALeft: Integer; const ACaption: string): TButton;
@@ -406,38 +370,29 @@ begin
 end;
 
 function TAtlasTestsExplorerBar.BuildFilterRow(ATop: Integer): Integer;
-const
-  cFilterTexts: array[TAtlasTestFilter] of TAtlasTestsHostingTextId = (TAtlasTestsHostingTextId.ExplorerFilterFailed,
-    TAtlasTestsHostingTextId.ExplorerFilterNotRun, TAtlasTestsHostingTextId.ExplorerFilterStale,
-    TAtlasTestsHostingTextId.ExplorerFilterSlow, TAtlasTestsHostingTextId.ExplorerFilterFlaky);
 var
   mBar: TFlowPanel;
+  mChanges: TFlowPanel;
+  mLayout: TAtlasTestsCheckLayout;
   mLeft: Integer;
-  mFilter: TAtlasTestFilter;
 begin
   mBar := NewFlow(ATop);
-  mLeft := Scaled96(cGap);
-  for mFilter := Low(TAtlasTestFilter) to High(TAtlasTestFilter) do
-  begin
-    FFilterChecks[mFilter] := TCheckBox.Create(FFrame);
-    FFilterChecks[mFilter].Caption := TAtlasTestsHostingTexts.Text(cFilterTexts[mFilter]);
-    // Breite nach dem Text, sonst läuft „Nicht gelaufen“ in den nächsten Filter.
-    FFilterChecks[mFilter].AlignWithMargins := True;
-    FFilterChecks[mFilter].SetBounds(mLeft, Scaled96(cGap) div 2,
-      TextWidth(FFilterChecks[mFilter].Caption) + Scaled96(cCheckBox), Scaled96(cBarHeight - cGap));
-    FFilterChecks[mFilter].OnClick := FilterChange;
-    FFilterChecks[mFilter].Parent := mBar;
-    Inc(mLeft, Scaled96(cCheckWidth));
-  end;
+  mLayout.Top := Scaled96(cGap) div 2;
+  mLayout.Height := Scaled96(cBarHeight - cGap);
+  FChecks := TAtlasTestsFilterChecks.Create(FFrame, mLayout, FilterChange);
+  mLeft := FChecks.AddTo(mBar, False, Scaled96(cGap));
   FSearchBar := TAtlasFilterBar.Create(FFrame);
-  FSearchBar.SetBounds(mLeft, Scaled96(cGap) div 2, Scaled96(cSearchWidth), Scaled96(cBarHeight - cGap));
+  FSearchBar.SetBounds(mLeft, mLayout.Top, Scaled96(cSearchWidth), mLayout.Height);
   FSearchBar.Delay := 0;
   FSearchBar.OnFilter := FilterChange;
   FSearchBar.Parent := mBar;
   FSearch := FSearchBar.Edit;
   FSearch.AlignWithMargins := False;
   FSearch.TextHint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerSearchHint);
-  Result := mBar.Top + mBar.Height;
+  // Darunter die Kopfzeile des Vergleichs zum letzten Lauf (#2404).
+  mChanges := NewFlow(mBar.Top + mBar.Height);
+  FChecks.AddTo(mChanges, True, Scaled96(cGap));
+  Result := mChanges.Top + mChanges.Height;
 end;
 
 procedure TAtlasTestsExplorerBar.ButtonClick(Sender: TObject);
@@ -504,6 +459,13 @@ begin
   FProject.ItemIndex := FProjectIndex;
 end;
 
+procedure TAtlasTestsExplorerBar.SetChanges(const ACounts: TAtlasTestChangeCounts; AShown: Boolean);
+begin
+  FChecks.SetCounts(ACounts, AShown);
+  // Die Leiste anpassen zeigt oder verbirgt die Kopfzeile (SetAvailable).
+  FBars.Apply;
+end;
+
 procedure TAtlasTestsExplorerBar.SetStatus(const AStatus: string);
 begin
   FStatus.Caption := AStatus;
@@ -518,34 +480,13 @@ begin
 end;
 
 function TAtlasTestsExplorerBar.Filters: TAtlasTestFilters;
-var
-  mFilter: TAtlasTestFilter;
 begin
-  Result := [];
-  for mFilter := Low(TAtlasTestFilter) to High(TAtlasTestFilter) do
-  begin
-    if FFilterChecks[mFilter].Checked then
-    begin
-      Include(Result, mFilter);
-    end;
-  end;
+  Result := FChecks.Filters;
 end;
 
 procedure TAtlasTestsExplorerBar.SetFilters(AFilters: TAtlasTestFilters);
-var
-  mFilter: TAtlasTestFilter;
 begin
-  for mFilter := Low(TAtlasTestFilter) to High(TAtlasTestFilter) do
-  begin
-    // Ohne OnClick: Jedes Kästchen meldete sonst einzeln.
-    FFilterChecks[mFilter].OnClick := nil;
-    try
-      FFilterChecks[mFilter].Checked := mFilter in AFilters;
-    finally
-      FFilterChecks[mFilter].OnClick := FilterChange;
-    end;
-  end;
-  TAtlasCalls.Call(FHandlers.OnFilter);
+  FChecks.SetFilters(AFilters);
 end;
 
 function TAtlasTestsExplorerBar.SearchText: string;
@@ -945,6 +886,11 @@ end;
 procedure TAtlasTestsExplorerFrame.SetFilters(AFilters: TAtlasTestFilters);
 begin
   FBar.SetFilters(AFilters);
+end;
+
+procedure TAtlasTestsExplorerFrame.SetChanges(const ACounts: TAtlasTestChangeCounts; AShown: Boolean);
+begin
+  FBar.SetChanges(ACounts, AShown);
 end;
 
 procedure TAtlasTestsExplorerFrame.SetSeriesHandlers(const AHandlers: TAtlasTestsSeriesHandlers);
