@@ -197,6 +197,7 @@ end;
 procedure TAtlasTestsDialogSmokeTests.Slowest;
 var
   mRow: TAtlasTestSlowRow;
+  mList: TAtlasTestSlowList;
   mDialog: TAtlasTestsSlowestDialog;
 begin
   mRow := Default(TAtlasTestSlowRow);
@@ -205,10 +206,24 @@ begin
   mRow.DurationText := '1,2 s';
   mRow.Slow := True;
   mRow.Caption := '1,2 s · langsam';
-  mDialog := TAtlasTestsSlowestDialog.CreateDialog(nil, TArray<TAtlasTestSlowRow>.Create(mRow), 500);
+  mRow.BeforeText := '388 ms';
+  mRow.Series := #$2583#$2583#$2583#$2588;
+  mRow.Slower := True;
+  mRow.SlowerText := '3,1× langsamer';
+  mList := Default(TAtlasTestSlowList);
+  mList.Rows := TArray<TAtlasTestSlowRow>.Create(mRow, Default(TAtlasTestSlowRow));
+  mList.SlowerCount := 1;
+  mList.SlowMs := 500;
+  mList.Factor := 3;
+  mList.MinMs := 50;
+  mDialog := TAtlasTestsSlowestDialog.CreateDialog(nil, mList);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(1, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    Assert.AreEqual(2, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    Assert.IsTrue(mDialog.OnlySlower.Enabled, 'ein Test ist langsamer geworden');
+    mDialog.OnlySlower.Checked := True;
+    Assert.AreEqual(1, mDialog.List.Items.Count, 'Filter „Nur langsamer gewordene“');
+    Assert.AreEqual('388 ms', mDialog.List.Items[0].SubItems[0], 'Spalte „vorher (Median)“');
   finally
     mDialog.Free;
   end;

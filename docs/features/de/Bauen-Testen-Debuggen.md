@@ -573,6 +573,17 @@ Bricht eine gemeinsame Hilfsroutine, werden 40 Tests in zwölf Fixtures rot, und
 - Ohne Lauf, ohne Fehlschlag oder mit `tests.groupByCause` aus zeigt das Fenster wie bisher den Baum nach Unit. Im Kontextmenü des Baums schaltet der Eintrag *Nach Ursache gruppieren* (mit Häkchen) dieselbe Einstellung um; sie bleibt erhalten.
 Einstellung: `tests.groupByCause`
 
+### Langsamer gewordene Tests (#2398)
+Die Laufzeitanzeige (#1772) kennt nur die feste Schwelle `tests.slowMs`. Ein Test, der von 40 ms auf 400 ms springt, bleibt darunter und fällt niemandem auf, obwohl das oft der erste Hinweis auf eine versehentlich quadratische Schleife oder einen fehlenden Cache ist. Mit `tests.slowdown` (Vorgabe an) vergleicht Atlas die Dauer jedes Tests mit seiner eigenen Vorgeschichte.
+- Der Verlauf der Läufe je Test (`tests.flaky.runs`, #1773) hält jetzt auch die Dauer in Millisekunden (bei einem Test mit `[TestCase]` alle Fälle zusammen) und die Konfiguration des Laufs („Debug|Win32“). Die Verlaufsdatei hat damit das Format 2; ältere Dateien (Format 1) werden weiter gelesen, ihre Dauer ist unbekannt.
+- Verglichen wird der letzte Lauf mit dem **Median** der Läufe davor, die dieselbe Prüfsumme des Rumpfs (wie „veraltet“, #1770) und dieselbe Konfiguration haben, bestanden und mit bekannter Dauer sind. Ein geänderter Rumpf oder ein Wechsel zwischen Debug und Release beginnt von vorn; rote Läufe zählen nicht, ebenso wenig ein roter letzter Lauf.
+- „Langsamer geworden“ gilt erst ab drei Läufen mit gleicher Prüfsumme und Konfiguration (der letzte eingeschlossen), wenn die Dauer den Median um mindestens `tests.slowdown.factor` (Vorgabe 3) übersteigt **und** um mindestens `tests.slowdown.minMs` (Vorgabe 50 ms) länger ist. Der Mindestabstand verhindert Meldungen bei sehr kurzen Tests.
+- Die Marke „3,1× langsamer“ steht an der Testmarke im Editor („Test ausführen · bestanden · 412 ms · 3,1× langsamer“), im Testbaum hinter dem Test („Teilt · 412 ms · 3,1× langsamer“) und in der Liste *Langsamste Tests zeigen*.
+- Die Liste *Langsamste Tests* hat dafür die Spalten *vorher (Median)* und *Verlauf* (kleine Balkenreihe der letzten Läufe, der letzte rechts, dahinter die Marke) und das Kontrollkästchen *Nur langsamer gewordene (n)*. Die Spalten gelten je Test; die Fälle eines `[TestCase]` stehen ohne Vergleich, weil der Verlauf je Methode geführt wird.
+- „Langsamer“ ist kein Fehlschlag: Stand, Zähler, Farbe und Filter bleiben, wie sie sind.
+- Der Verlauf wird mit `tests.slowdown` auch dann geschrieben, wenn `tests.flaky` und `tests.runChanges` aus sind. Mit `tests.slowdown` aus gibt es keine Marke und keine Spalten.
+Einstellungen: `tests.slowdown`, `tests.slowdown.factor`, `tests.slowdown.minMs`
+
 ### Lecks je Test (#1774)
 
 - Mit Leckmonitor im Testprojekt (`DUnitX.MemoryLeakMonitor.FastMM4` bzw. `FastMM5`) meldet DUnitX einen Test, der Speicher nicht freigibt, als Fehlschlag („40 bytes were leaked in the test method“). Atlas zeigt ihn als bestanden mit Leck: Die Marke wird gelb, „Test ausführen · bestanden · Leck: 40 Bytes“.

@@ -66,8 +66,9 @@ begin
   GLastRun := TAtlasIdeTestLastRun.Create(GStale.Remember, FlakyCountFor);
   // Erwartet und erhalten vergleichen (#1779): Fehlschläge mit Werten; reicht den Lauf an den letzten Testlauf weiter.
   GCompare := TAtlasIdeTestCompare.Create(ATests, GLastRun.Remember);
-  // Langsamste Tests (#1772): Ergebnisse des Testprojekts; reicht den Lauf an den Vergleich weiter.
-  GSlowest := TAtlasIdeTestSlowest.Create(ATests, GCompare.Remember);
+  // Langsamste Tests (#1772): Ergebnisse des Testprojekts, mit dem Vergleich zu den Läufen davor (#2398); reicht den
+  // Lauf an den Vergleich weiter.
+  GSlowest := TAtlasIdeTestSlowest.Create(ATests, GCompare.Remember, SlowdownTrendOf());
 end;
 
 procedure StopResults;

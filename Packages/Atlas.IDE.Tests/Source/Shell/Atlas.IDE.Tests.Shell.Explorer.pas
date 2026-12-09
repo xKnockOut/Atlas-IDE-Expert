@@ -17,6 +17,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Tests.Testing.Run,
+  Atlas.IDE.Tests.Testing.Durations,
   Atlas.IDE.Tests.Testing.LastRun,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Debugger,
@@ -33,6 +34,9 @@ function StateQueries(const AStaleKeys: TAtlasTestStaleKeys): TAtlasTestStateQue
 /// <summary>Wackelnde Tests des Testprojekts AProject für den letzten Testlauf (#2409); fragt erst beim Aufruf, ob
 /// es sie gibt.</summary>
 function FlakyCountFor(const AProject: string): TAtlasTestFlakyCount;
+/// <summary>Vergleich der Dauer eines Tests mit seinen Läufen davor für die Liste „Langsamste Tests“ (#2398); fragt
+/// erst beim Aufruf, ob es den Verlauf gibt.</summary>
+function SlowdownTrendOf: TAtlasTestProjectTrendOf;
 /// <summary>Teststand, Fenster und Testlisten freigeben (in dieser Reihenfolge: Der Teststand liest aus dem
 /// Fenster, das Fenster findet die Testlisten).</summary>
 procedure StopExplorer;
@@ -67,6 +71,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Modules.ActivityItem,
+  Atlas.IDE.Tests.Testing.Contract.Slowdown,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Testing.ExplorerController,
   Atlas.IDE.Tests.Testing.PropertyCasesCommand,
@@ -114,6 +119,16 @@ begin
       AFailed := 0;
       ARuns := 0;
       Result := (GFlaky <> nil) and GFlaky.CountOf(mProject, ACase, AFailed, ARuns);
+    end;
+end;
+
+function SlowdownTrendOf: TAtlasTestProjectTrendOf;
+begin
+  Result :=
+    function(const AProject: string; const ACase: TTestCaseResult; out ATrend: TAtlasTestTrend): Boolean
+    begin
+      ATrend := Default(TAtlasTestTrend);
+      Result := (GFlaky <> nil) and GFlaky.TrendOf(AProject, ACase, ATrend);
     end;
 end;
 
