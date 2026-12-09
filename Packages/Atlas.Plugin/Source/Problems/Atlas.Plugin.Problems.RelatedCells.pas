@@ -29,6 +29,9 @@ type
 
 implementation
 
+uses
+  Atlas.Plugin.Problems.Places;
+
 class function TAtlasRelatedCells.Column(const AShown: TArray<TAtlasFindingColumn>): TAtlasFindingColumn;
 var
   mIndex: Integer;
@@ -72,7 +75,7 @@ begin
   begin
     // Stelle ohne Datei (kein file-URI): nur die Beschriftung, ohne Ort; springen lässt sich dorthin nicht.
     mPlace := AView.Finding(ARow.Finding);
-    mPlace.Problem.Message := mPlace.Problem.Related[ARow.RelatedIndex].Message;
+    mPlace.Problem.Message := TAtlasFindingPlaces.ForFinding(mPlace, AView.ShowPath)[ARow.RelatedIndex].Message;
     mPlace.FileName := '';
   end;
   if AColumn = ARelatedColumn then
