@@ -82,10 +82,10 @@ end;
 
 procedure TEditorBufferTests.WithoutIdeThereIsNoView;
 begin
-  Assert.IsTrue(TAtlasEditorBuffer.ActiveView = nil, 'ActiveView');
-  Assert.IsTrue(TAtlasEditorBuffer.TopView = nil, 'TopView');
-  Assert.IsTrue(TAtlasEditorBuffer.CodeInsightView = nil, 'CodeInsightView');
-  Assert.IsTrue(TAtlasEditorBuffer.TopSourceView = nil, 'TopSourceView');
+  Assert.IsNull(TAtlasEditorBuffer.ActiveView, 'ActiveView');
+  Assert.IsNull(TAtlasEditorBuffer.TopView, 'TopView');
+  Assert.IsNull(TAtlasEditorBuffer.CodeInsightView, 'CodeInsightView');
+  Assert.IsNull(TAtlasEditorBuffer.TopSourceView, 'TopSourceView');
 end;
 
 procedure TEditorBufferTests.WithoutIdeThereIsNoActiveUnit;

@@ -60,7 +60,7 @@ procedure TIdeMessagesTests.SinkIsAssignedAndHarmlessWithoutIde;
 var
   mSink: TProc<string>;
 begin
-  mSink := TAtlasIdeMessages.Sink;
+  mSink := TAtlasIdeMessages.Sink();
   Assert.IsTrue(Assigned(mSink));
   Assert.WillNotRaise(
     procedure
@@ -73,7 +73,7 @@ procedure TIdeMessagesTests.SinkCanBeCalledSeveralTimes;
 var
   mSink: TProc<string>;
 begin
-  mSink := TAtlasIdeMessages.Sink;
+  mSink := TAtlasIdeMessages.Sink();
   Assert.WillNotRaise(
     procedure
     var

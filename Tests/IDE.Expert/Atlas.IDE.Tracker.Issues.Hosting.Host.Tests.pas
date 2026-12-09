@@ -60,15 +60,14 @@ begin
 end;
 
 procedure THostTests.Pump(AMs: Integer);
-var
-  mWatch: UInt64;
 begin
-  mWatch := TThread.GetTickCount64;
-  while TThread.GetTickCount64 - mWatch < UInt64(AMs) do
-  begin
-    Application.ProcessMessages;
-    TThread.Sleep(5);
-  end;
+  // Die Bedingung wird nie wahr: TTestWait fragt sie bis zum Ablauf ab, jede Abfrage lässt den Timer des Prüflings laufen.
+  TTestWait.Reached(
+    function: Boolean
+    begin
+      Application.ProcessMessages;
+      Result := False;
+    end, AMs);
 end;
 
 procedure THostTests.TearDown;

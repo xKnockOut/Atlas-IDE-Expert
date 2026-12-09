@@ -54,7 +54,7 @@ end;
 
 procedure TIdeTimingWindowTests.WithoutWindowThereIsNoFrameAndItIsNotVisible;
 begin
-  Assert.IsTrue(TAtlasIdeTimingWindow.ExistingFrame = nil);
+  Assert.IsNull(TAtlasIdeTimingWindow.ExistingFrame);
   Assert.IsFalse(TAtlasIdeTimingWindow.Visible);
 end;
 
@@ -71,7 +71,7 @@ end;
 procedure TIdeTimingWindowTests.PrepareCreatesNoFrame;
 begin
   TAtlasIdeTimingWindow.Prepare;
-  Assert.IsTrue(TAtlasIdeTimingWindow.ExistingFrame = nil, 'Anmelden legt nichts an');
+  Assert.IsNull(TAtlasIdeTimingWindow.ExistingFrame, 'Anmelden legt nichts an');
   Assert.IsFalse(TAtlasIdeTimingWindow.Visible);
 end;
 
@@ -87,7 +87,7 @@ end;
 
 procedure TIdeTimingWindowTests.ShowWithoutIdeGivesNoFrame;
 begin
-  Assert.IsTrue(TAtlasIdeTimingWindow.Show = nil);
+  Assert.IsNull(TAtlasIdeTimingWindow.Show);
   Assert.IsFalse(TAtlasIdeTimingWindow.Visible);
 end;
 
@@ -137,7 +137,7 @@ begin
   TAtlasIdeTimingWindow.Prepare;
   TAtlasIdeTimingWindow.Release;
   TAtlasIdeTimingWindow.Prepare;
-  Assert.IsTrue(TAtlasIdeTimingWindow.ExistingFrame = nil);
+  Assert.IsNull(TAtlasIdeTimingWindow.ExistingFrame);
 end;
 
 end.

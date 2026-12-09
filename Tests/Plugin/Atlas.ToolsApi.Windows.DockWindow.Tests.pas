@@ -202,16 +202,16 @@ end;
 
 procedure TIdeDockWindowTests.WithoutFormThereIsNothing;
 begin
-  Assert.IsTrue(FHost.Form = nil, 'Form');
-  Assert.IsTrue(FHost.Frame = nil, 'Frame');
+  Assert.IsNull(FHost.Form, 'Form');
+  Assert.IsNull(FHost.Frame, 'Frame');
   Assert.IsFalse(FHost.Shown, 'sichtbar');
 end;
 
 procedure TIdeDockWindowTests.PresentWithoutIdeCreatesNothing;
 begin
   FHost.Present;
-  Assert.IsTrue(FHost.Form = nil);
-  Assert.IsTrue(FHost.Frame = nil);
+  Assert.IsNull(FHost.Form);
+  Assert.IsNull(FHost.Frame);
 end;
 
 procedure TIdeDockWindowTests.ShowWithoutIdeIsFalseAndNotCreated;
@@ -239,9 +239,9 @@ begin
     end;
   try
     // Ohne IDE gibt es kein Fenster, der Gastgeber aber wird angelegt und bleibt.
-    Assert.IsTrue(TAtlasIdeDockWindow.PresentFrame(mHost, mMake) = nil);
-    Assert.IsTrue(mHost <> nil);
-    Assert.IsTrue(TAtlasIdeDockWindow.PresentFrame(mHost, mMake) = nil);
+    Assert.IsNull(TAtlasIdeDockWindow.PresentFrame(mHost, mMake));
+    Assert.IsNotNull(mHost);
+    Assert.IsNull(TAtlasIdeDockWindow.PresentFrame(mHost, mMake));
     Assert.AreEqual(1, mMade, 'nur einmal angelegt');
   finally
     mHost.Free;
@@ -254,8 +254,8 @@ var
   mFrame: TCustomFrame;
 begin
   mFrame := Deliver(mForm);
-  Assert.IsTrue(FHost.Frame = mFrame, 'Frame');
-  Assert.IsTrue(FHost.Form = mForm, 'Form aus dem Besitzer des Frames');
+  Assert.AreSame(mFrame, FHost.Frame, 'Frame');
+  Assert.AreSame(mForm, FHost.Form, 'Form aus dem Besitzer des Frames');
 end;
 
 procedure TIdeDockWindowTests.FrameCreatedReportsTheIdentifier;
@@ -271,7 +271,7 @@ begin
     end;
   mFrame := Deliver(mForm);
   Assert.AreEqual(cIdentifier, FSeenId);
-  Assert.IsTrue(FSeenFrame = mFrame);
+  Assert.AreSame(mFrame, FSeenFrame);
 end;
 
 procedure TIdeDockWindowTests.FrameCreatedNamesTheFormAfterTheIdentifier;
@@ -303,7 +303,7 @@ begin
   Assert.IsTrue(FHost.Shown, 'gezeigt');
   FHost.Hide;
   Assert.IsFalse(FHost.Shown, 'versteckt');
-  Assert.IsTrue(FHost.Form = mForm, 'die Form lebt weiter (das X versteckt nur)');
+  Assert.AreSame(mForm, FHost.Form, 'die Form lebt weiter (das X versteckt nur)');
 end;
 
 procedure TIdeDockWindowTests.IsShownAndHideIfAnyFollowTheHost;
@@ -324,8 +324,8 @@ begin
   Deliver(mForm);
   // Wie die IDE beim Entladen, Desktop-Wechsel oder Beenden: Die Form geht, der Gastgeber erfährt es.
   mForm.Free;
-  Assert.IsTrue(FHost.Form = nil, 'Form');
-  Assert.IsTrue(FHost.Frame = nil, 'Frame');
+  Assert.IsNull(FHost.Form, 'Form');
+  Assert.IsNull(FHost.Frame, 'Frame');
   Assert.IsFalse(FHost.Shown);
 end;
 
@@ -380,14 +380,14 @@ procedure TIdeDockWindowTests.ProjectManagerIsFoundByName;
 begin
   FOther := TForm.CreateNew(nil);
   FOther.Name := 'ProjectManagerForm';
-  Assert.IsTrue(TAtlasIdeDockWindow.ProjectManager = FOther);
+  Assert.AreSame(FOther, TAtlasIdeDockWindow.ProjectManager);
 end;
 
 procedure TIdeDockWindowTests.ProjectManagerIsNilWithoutSuchAForm;
 begin
   FOther := TForm.CreateNew(nil);
   FOther.Name := 'EineAndereForm';
-  Assert.IsTrue(TAtlasIdeDockWindow.ProjectManager = nil);
+  Assert.IsNull(TAtlasIdeDockWindow.ProjectManager);
 end;
 
 procedure TIdeDockWindowTests.ApplyIdeThemeWithoutIdeLeavesTheForm;

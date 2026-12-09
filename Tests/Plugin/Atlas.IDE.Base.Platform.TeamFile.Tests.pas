@@ -260,7 +260,7 @@ begin
   Assert.IsTrue(mTeam.Exists, 'Die Datei gibt es');
   Assert.IsFalse(mTeam.Valid, 'Es gelten die persönlichen Einstellungen');
   Assert.IsTrue(Length(mTeam.Issues) > 0, 'Der Fehler wird gemeldet');
-  Assert.IsTrue(mTeam.Issues[0].Kind = TAtlasTeamIssueKind.Syntax);
+  Assert.AreEqual<TAtlasTeamIssueKind>(TAtlasTeamIssueKind.Syntax, mTeam.Issues[0].Kind);
 end;
 
 procedure TIdeTeamFileTests.ReadWithoutFileIsEmptyForTheProject;

@@ -129,7 +129,7 @@ begin
   mView := TAtlasNoticeView.Create;
   mView.ShowNotice('Titel', 'Text', 'Öffnen', nil);
   mView := nil;
-  Assert.IsTrue(mView = nil, 'Die Ansicht ist freigegeben, ohne dass etwas auffällt');
+  Assert.IsNull(mView, 'Die Ansicht ist freigegeben, ohne dass etwas auffällt');
 end;
 
 end.

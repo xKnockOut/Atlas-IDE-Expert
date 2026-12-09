@@ -9,6 +9,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Winapi.Windows,
   Vcl.Graphics;
 
 type
@@ -47,7 +48,6 @@ implementation
 uses
   System.SysUtils,
   System.Types,
-  Winapi.Windows,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.ToolsApi.Theme.Style;
@@ -82,7 +82,14 @@ begin
   mColors := TAtlasIdeStyle.Colors;
   Assert.IsTrue((mColors.Surface = TAtlasColors.Light.Surface) or (mColors.Surface = TAtlasColors.Dark.Surface),
     'Fläche aus der Palette');
-  Assert.IsTrue(mColors.IsDark = (mColors.Surface = TAtlasColors.Dark.Surface), 'IsDark passt zur Fläche');
+  if mColors.Surface = TAtlasColors.Dark.Surface then
+  begin
+    Assert.IsTrue(mColors.IsDark, 'IsDark passt zur dunklen Fläche');
+  end
+  else
+  begin
+    Assert.IsFalse(mColors.IsDark, 'IsDark passt zur hellen Fläche');
+  end;
 end;
 
 procedure TIdeStyleTests.ChromeColorsUseTheWindowsToolbarColors;

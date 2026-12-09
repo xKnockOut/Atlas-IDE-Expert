@@ -125,10 +125,10 @@ end;
 
 procedure TIdeFilesTests.WithoutIdeThereIsNoModuleBufferProjectOrGroup;
 begin
-  Assert.IsTrue(TAtlasIdeFiles.ProjectModule('C:\p\App.dproj') = nil, 'Modul');
-  Assert.IsTrue(TAtlasIdeFiles.BufferOf('C:\p\Unit1.pas') = nil, 'Puffer');
-  Assert.IsTrue(TAtlasIdeFiles.GroupProject('C:\p\App.dproj') = nil, 'Projekt der Gruppe');
-  Assert.IsTrue(TAtlasIdeFiles.GroupProject('') = nil, 'ohne Namen');
+  Assert.IsNull(TAtlasIdeFiles.ProjectModule('C:\p\App.dproj'), 'Modul');
+  Assert.IsNull(TAtlasIdeFiles.BufferOf('C:\p\Unit1.pas'), 'Puffer');
+  Assert.IsNull(TAtlasIdeFiles.GroupProject('C:\p\App.dproj'), 'Projekt der Gruppe');
+  Assert.IsNull(TAtlasIdeFiles.GroupProject(''), 'ohne Namen');
   Assert.AreEqual('', TAtlasIdeFiles.ProjectOfFile('C:\p\Unit1.pas'));
   Assert.AreEqual('', TAtlasIdeFiles.GroupOfProject('C:\p\App.dproj'));
   Assert.AreEqual('', TAtlasIdeFiles.GroupFile);
@@ -246,7 +246,7 @@ var
   mFile: string;
 begin
   mFile := Put('c.pas', TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes('a'#10'b'));
-  mReader := TAtlasIdeFiles.LineReader;
+  mReader := TAtlasIdeFiles.LineReader();
   Assert.IsTrue(Assigned(mReader));
   Assert.IsTrue(mReader(mFile, mLines));
   Assert.AreEqual(2, Integer(Length(mLines)));

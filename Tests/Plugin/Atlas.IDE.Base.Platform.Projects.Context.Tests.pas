@@ -83,8 +83,8 @@ end;
 
 procedure TIdeProjectContextTests.BuildConfigurationWithoutProjectIsNil;
 begin
-  Assert.IsTrue(TAtlasIdeProjectContext.BuildConfiguration(nil, '') = nil);
-  Assert.IsTrue(TAtlasIdeProjectContext.BuildConfiguration(nil, 'Release') = nil);
+  Assert.IsNull(TAtlasIdeProjectContext.BuildConfiguration(nil, ''));
+  Assert.IsNull(TAtlasIdeProjectContext.BuildConfiguration(nil, 'Release'));
 end;
 
 procedure TIdeProjectContextTests.VersionWithoutProjectIsEmpty;
