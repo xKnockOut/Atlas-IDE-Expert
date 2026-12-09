@@ -79,8 +79,17 @@ type
     /// <summary>Die Optionen aller AInfos nebeneinander; je Eintrag eine Spalte.</summary>
     class function Table(const AInfos: TArray<TProjectInfo>): TProjectOptionsTable; static;
     class function GroupOf(const AName: string): TProjectOptionGroup; static;
+    /// <summary>Namen aller Optionen der AInfos in der Reihenfolge, in der sie zuerst auftreten; ohne den Aufbau
+    /// der Ebenen (Config, Base_*, Cfg_* …).</summary>
+    class function OptionNames(const AInfos: TArray<TProjectInfo>): TArray<string>; static;
+    /// <summary>Zelle der Option AName in AInfo (Wert, Herkunft); ohne Abweichungen, die kennt nur die Tabelle.</summary>
+    class function Cell(const AInfo: TProjectInfo; const AName: string): TProjectOptionCell; static;
+    /// <summary>Spalte, die AInfo in der Tabelle bekäme.</summary>
+    class function Column(const AInfo: TProjectInfo): TProjectOptionColumn; static;
     /// <summary>Ist der Wert der Option eine Liste?</summary>
     class function IsList(const AName: string): Boolean; static;
+    /// <summary>Ist AName eine Option und kein Teil des Aufbaus der Datei (Config, Base_*, Cfg_*, Kennungen)?</summary>
+    class function IsOption(const AName: string): Boolean; static;
   end;
 
 implementation
@@ -200,7 +209,7 @@ begin
 end;
 
 /// <summary>Namen aller Optionen in der Reihenfolge, in der sie zuerst auftreten.</summary>
-function OptionNames(const AInfos: TArray<TProjectInfo>): TArray<string>;
+function CollectOptionNames(const AInfos: TArray<TProjectInfo>): TArray<string>;
 var
   mSeen: TDictionary<string, Boolean>;
   mInfo: TProjectInfo;
@@ -423,11 +432,31 @@ begin
   begin
     Result.Columns := Result.Columns + [ColumnOf(mInfo)];
   end;
-  for mName in OptionNames(AInfos) do
+  for mName in CollectOptionNames(AInfos) do
   begin
     Result.Rows := Result.Rows + [RowOf(AInfos, mName)];
   end;
   SortRows(Result.Rows);
+end;
+
+class function TProjectOptions.OptionNames(const AInfos: TArray<TProjectInfo>): TArray<string>;
+begin
+  Result := CollectOptionNames(AInfos);
+end;
+
+class function TProjectOptions.Cell(const AInfo: TProjectInfo; const AName: string): TProjectOptionCell;
+begin
+  Result := CellOf(AInfo, AName, IsList(AName));
+end;
+
+class function TProjectOptions.Column(const AInfo: TProjectInfo): TProjectOptionColumn;
+begin
+  Result := ColumnOf(AInfo);
+end;
+
+class function TProjectOptions.IsOption(const AName: string): Boolean;
+begin
+  Result := not IsStructural(AName);
 end;
 
 class function TProjectOptions.GroupOf(const AName: string): TProjectOptionGroup;

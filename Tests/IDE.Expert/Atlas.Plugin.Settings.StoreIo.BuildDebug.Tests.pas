@@ -34,6 +34,10 @@ type
     /// </summary>
     [Test]
     procedure BuildGateTimeoutOption;
+    /// <summary>Stufe der Prüfung je Branch (#2634): build.gateByBranch mit Vorgabe (leer), Normalisieren, Speichern
+    /// und Laden.</summary>
+    [Test]
+    procedure BuildGateByBranchOption;
     /// <summary>Schranke für Hinweise und Warnungen (#530): build.summary und build.warningsAsErrors mit Vorgaben,
     /// Normalisieren, Speichern und Laden.</summary>
     [Test]
@@ -389,6 +393,23 @@ begin
   mLoaded.Load(mStore);
   Assert.AreEqual(750, mLoaded.BuildGateTimeoutMs);
 end;
+procedure TAtlasBuildDebugSettingsTests.BuildGateByBranchOption;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('', mSettings.BuildGateByBranch, 'Vorgabe leer: es gilt build.gate');
+  mSettings.BuildGateByBranch := ' main = BLOCK ;x=streng, claude/*=off ;;ohne';
+  mSettings.Normalize;
+  Assert.AreEqual('main=block; claude/*=off', mSettings.BuildGateByBranch, 'ungültige Zeilen entfallen');
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.AreEqual('main=block; claude/*=off', mLoaded.BuildGateByBranch);
+end;
+
 procedure TAtlasBuildDebugSettingsTests.BuildSummaryOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;

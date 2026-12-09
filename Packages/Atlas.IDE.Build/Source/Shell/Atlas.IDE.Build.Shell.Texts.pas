@@ -22,7 +22,8 @@ type
     SettingsTasksBeforeBuildWarn, SettingsTasksBeforeBuildBlock, SettingsTasksSaveBeforeRun,
     SettingsTasksRunChecksParallel, SettingsTasksOnlyFindings, SettingsBuildCompilerSwitches,
     SettingsBuildSwitchesInStatusBar, SettingsStopRunningProgram, SettingsStopRunningProgramAsk,
-    SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, ModuleName, ProjectOptionsCommand);
+    SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, ModuleName, ProjectOptionsCommand,
+    ProjectChangesCommand);
 
   TAtlasBuildTexts = class
   public
@@ -81,7 +82,8 @@ const
      'beenden',
      'nichts tun',
      'Build-Werkzeuge',
-     'Atlas: Projektoptionen vergleichen …'),
+     'Atlas: Projektoptionen vergleichen …',
+     'Atlas: Projektänderungen anzeigen …'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -124,7 +126,8 @@ const
      'stop it',
      'do nothing',
      'Build tools',
-     'Atlas: Compare project options…'));
+     'Atlas: Compare project options…',
+     'Atlas: Show project changes…'));
 
 { TAtlasBuildTexts }
 

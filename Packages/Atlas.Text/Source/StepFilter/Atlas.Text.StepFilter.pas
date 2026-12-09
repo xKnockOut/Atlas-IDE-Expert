@@ -31,8 +31,6 @@ type
     cPatternSeparator = ';';
     /// <summary>Höchstens so viele Muster; weitere fallen weg.</summary>
     cMaxPatterns = 200;
-  private
-    class function WildMatch(const APattern, AText: string): Boolean; static;
   public
     /// <summary>Kommagetrennte Arten; unbekannte fallen weg, '' = keine.</summary>
     class function ParseKinds(const AText: string): TStepFilterKinds; static;
@@ -63,50 +61,10 @@ type
 implementation
 
 uses
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.Wildcards;
 
 { TStepFilterNames }
-
-class function TStepFilterNames.WildMatch(const APattern, AText: string): Boolean;
-var
-  mPattern, mText: Integer;
-  mStar, mMark: Integer;
-begin
-  // Nur * als Platzhalter: Bei einem Fehlschlag springt der Vergleich hinter den letzten * zurück.
-  mPattern := 1;
-  mText := 1;
-  mStar := 0;
-  mMark := 0;
-  while mText <= Length(AText) do
-  begin
-    if (mPattern <= Length(APattern)) and (APattern[mPattern] = '*') then
-    begin
-      mStar := mPattern;
-      mMark := mText;
-      Inc(mPattern);
-    end
-    else if (mPattern <= Length(APattern)) and (APattern[mPattern] = AText[mText]) then
-    begin
-      Inc(mPattern);
-      Inc(mText);
-    end
-    else if mStar > 0 then
-    begin
-      mPattern := mStar + 1;
-      Inc(mMark);
-      mText := mMark;
-    end
-    else
-    begin
-      Exit(False);
-    end;
-  end;
-  while (mPattern <= Length(APattern)) and (APattern[mPattern] = '*') do
-  begin
-    Inc(mPattern);
-  end;
-  Result := mPattern > Length(APattern);
-end;
 
 class function TStepFilterNames.ParseKinds(const AText: string): TStepFilterKinds;
 var
@@ -227,14 +185,14 @@ begin
   begin
     Exit;
   end;
-  if WildMatch(mPattern, mName) then
+  if TTextWildcards.Match(mPattern, mName, False) then
   begin
     Exit(True);
   end;
   // Vorn weggelassene Teile: ab jedem Punkt des Namens neu.
   for mIndex := 1 to Length(mName) - 1 do
   begin
-    if (mName[mIndex] = '.') and WildMatch(mPattern, Copy(mName, mIndex + 1, MaxInt)) then
+    if (mName[mIndex] = '.') and TTextWildcards.Match(mPattern, Copy(mName, mIndex + 1, MaxInt), False) then
     begin
       Exit(True);
     end;
