@@ -89,6 +89,11 @@ type
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     /// <summary>↑/↓ über Trennzeilen hinweg; True, wenn die Taste verarbeitet ist.</summary>
     function MoveKey(AKey: Word; AShift: TShiftState): Boolean;
+    /// <summary>Enter und Leertaste auf der Zeile ARow: Gruppe klappen, weitere Stellen klappen, springen, beheben.
+    /// </summary>
+    function EnterSpaceKey(const ARow: TAtlasFindingRow; AKey: Word; AShift: TShiftState): Boolean;
+    /// <summary>← und → auf der Zeile ARow: Gruppe bzw. weitere Stellen eines Befunds auf- oder zuklappen.</summary>
+    function ArrowKey(const ARow: TAtlasFindingRow; AKey: Word): Boolean;
     /// <summary>Enter, Leertaste, Links/Rechts und Strg+C; True, wenn die Taste verarbeitet ist.</summary>
     function ActionKey(AKey: Word; AShift: TShiftState): Boolean;
     procedure ListColumnClick(Sender: TObject; Column: TListColumn);
@@ -554,9 +559,10 @@ procedure TAtlasProblemsFrame.ListDblClick(Sender: TObject);
 var
   mRow: TAtlasFindingRow;
 begin
-  if RowAt(FList.ItemIndex, mRow) and not mRow.IsGroup and not mRow.IsSection then
+  // Eine Unterzeile (#2569) ist schon mit dem Klick gesprungen.
+  if RowAt(FList.ItemIndex, mRow) and not mRow.IsGroup and not mRow.IsSection and not mRow.IsRelated then
   begin
-    Fire(FOnOpen);
+    FireOpen;
   end;
 end;
 
@@ -600,6 +606,55 @@ begin
   end;
 end;
 
+function TAtlasProblemsFrame.EnterSpaceKey(const ARow: TAtlasFindingRow; AKey: Word; AShift: TShiftState): Boolean;
+begin
+  // Enter und Leertaste klappen Gruppen, die Leertaste auch die weiteren Stellen eines Befunds (#2569); Enter
+  // öffnet bzw. behebt (Alt) einen Befund und springt in einer Unterzeile an ihre Stelle.
+  Result := ARow.IsGroup or (AKey = VK_RETURN) or (ARow.RelatedCount > 0);
+  if ARow.IsGroup then
+  begin
+    FView.Toggle(FList.ItemIndex);
+    Refill;
+  end
+  else if (AKey = VK_SPACE) and (ARow.RelatedCount > 0) then
+  begin
+    FView.ToggleRelated(FList.ItemIndex);
+    Refill;
+  end
+  else if (AKey = VK_RETURN) and (ssAlt in AShift) then
+  begin
+    Fire(FOnFix);
+  end
+  else if AKey = VK_RETURN then
+  begin
+    FireOpen;
+  end;
+end;
+
+function TAtlasProblemsFrame.ArrowKey(const ARow: TAtlasFindingRow; AKey: Word): Boolean;
+begin
+  Result := ARow.IsGroup and ((AKey = VK_RIGHT) <> ARow.Expanded);
+  if Result then
+  begin
+    FView.SetExpanded(ARow.GroupKey, AKey = VK_RIGHT);
+    Refill;
+  end
+  else if (ARow.RelatedCount > 0) and ((AKey = VK_RIGHT) <> ARow.RelatedOpen) then
+  begin
+    // Weitere Stellen eines Befunds (#2569): → klappt auf, ← klappt zu.
+    Result := True;
+    FView.SetRelatedExpanded(FView.Finding(ARow.Finding).Key, AKey = VK_RIGHT);
+    Refill;
+  end
+  else if ARow.IsRelated and (AKey = VK_LEFT) then
+  begin
+    // ← in einer Unterzeile klappt zu und wählt den Befund.
+    Result := True;
+    FView.ToggleRelated(FList.ItemIndex);
+    Refill;
+  end;
+end;
+
 function TAtlasProblemsFrame.ActionKey(AKey: Word; AShift: TShiftState): Boolean;
 var
   mRow: TAtlasFindingRow;
@@ -611,32 +666,9 @@ begin
   end;
   case AKey of
     VK_RETURN, VK_SPACE:
-      begin
-        // Enter und Leertaste klappen Gruppen; Enter öffnet bzw. behebt (Alt) einen Befund.
-        Result := mRow.IsGroup or (AKey = VK_RETURN);
-        if mRow.IsGroup then
-        begin
-          FView.Toggle(FList.ItemIndex);
-          Refill;
-        end
-        else if (AKey = VK_RETURN) and (ssAlt in AShift) then
-        begin
-          Fire(FOnFix);
-        end
-        else if AKey = VK_RETURN then
-        begin
-          Fire(FOnOpen);
-        end;
-      end;
+      Result := EnterSpaceKey(mRow, AKey, AShift);
     VK_LEFT, VK_RIGHT:
-      begin
-        Result := mRow.IsGroup and ((AKey = VK_RIGHT) <> mRow.Expanded);
-        if Result then
-        begin
-          FView.SetExpanded(mRow.GroupKey, AKey = VK_RIGHT);
-          Refill;
-        end;
-      end;
+      Result := ArrowKey(mRow, AKey);
     Ord('C'):
       begin
         Result := ssCtrl in AShift;
@@ -663,16 +695,31 @@ var
   mHit: TListItem;
   mRow: TAtlasFindingRow;
 begin
-  // Klick auf eine Gruppe klappt sie; Mehrfachauswahl mit Strg/Umschalt bleibt.
+  // Klick auf eine Gruppe klappt sie, Klick auf den Pfeil eines Befunds seine weiteren Stellen (#2569), Klick auf
+  // eine weitere Stelle springt dorthin; Mehrfachauswahl mit Strg/Umschalt bleibt.
   if (Button <> mbLeft) or (Shift * [ssCtrl, ssShift] <> []) then
   begin
     Exit;
   end;
   mHit := FList.GetItemAt(X, Y);
-  if (mHit <> nil) and RowAt(mHit.Index, mRow) and mRow.IsGroup and not mRow.IsSection then
+  if (mHit = nil) or not RowAt(mHit.Index, mRow) then
+  begin
+    Exit;
+  end;
+  if mRow.IsGroup and not mRow.IsSection then
   begin
     FView.Toggle(mHit.Index);
     Refill;
+  end
+  else if RelatedArrowAt(X, Y) then
+  begin
+    FView.ToggleRelated(mHit.Index);
+    Refill;
+  end
+  else if mRow.IsRelated then
+  begin
+    FView.Select(mHit.Index);
+    OpenRow(mHit.Index);
   end;
 end;
 

@@ -7,7 +7,8 @@
 // beenden ihn eine Zuweisung an eine Variable, die mit absolute auf X liegt (oder X auf ihr), und der Aufruf einer
 // lokalen Routine: Sie kann die Variablen der umgebenden Routine neu setzen. Im Rumpf eines with kann X ein Mitglied
 // des with-Objekts sein: dort keine Meldung (außer Self.X). Ein Feld, das eine Schleife bis zu seiner Änderung
-// freigibt (while Assigned(FErster) do FErster.Free), setzt der Destruktor neu.
+// freigibt (while Assigned(FErster) do FErster.Free), setzt der Destruktor neu. Führen mehrere Wege von
+// Freigaben zum selben Zugriff, trägt der Befund jede Freigabe als weitere Stelle (#2569, höchstens fünf).
 
 interface
 
@@ -37,13 +38,14 @@ uses
   Rules.Builtin.Flow.Shared,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
+  Rules.Related,
   Rules.Trees;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
-  TFlowUseAfterFreeText = (FreedAndNil, Freed, JumpToFree, Title);
+  TFlowUseAfterFreeText = (FreedAndNil, Freed, JumpToFree, Title, FreedIn, FreedAndNilIn);
 
 const
   cTexts: array[TFlowUseAfterFreeText] of TAtlasText = (
@@ -52,18 +54,34 @@ const
     (De: '%s wurde in Zeile %d freigegeben und wird hier wieder gelesen.';
      En: '%s was freed in line %d and is read here again.'),
     (De: 'Zur Freigabe in Zeile %d springen'; En: 'Jump to the free in line %d'),
-    (De: 'Objekt nach Free weiter benutzt'; En: 'Object still used after Free'));
+    (De: 'Objekt nach Free weiter benutzt'; En: 'Object still used after Free'),
+    (De: 'freigegeben in %s'; En: 'freed in %s'),
+    (De: 'mit FreeAndNil freigegeben in %s'; En: 'freed with FreeAndNil in %s'));
 
 {$SCOPEDENUMS OFF}
 
 type
+  /// <summary>Ein Zugriff nach Freigabe mit allen Freigaben, von denen ein Weg zu ihm führt (#2569). Meldung,
+  /// Konfidenz und Korrektur stammen von der ersten Freigabe in Quelltextreihenfolge, die ihn erreicht.</summary>
+  TUseHit = record
+    Access: TSyntaxNode;
+    Confidence: TRuleConfidence;
+    Message: string;
+    Fixes: TArray<TRuleFix>;
+    Path: string;
+    ToNil: Boolean;
+    Frees: TArray<TSyntaxNode>;
+  end;
+
   /// <summary>Prüfung einer Unit für use-after-free; hält den Graphen der Routine, die Freigabe und den Stand des
   /// gerade untersuchten Knotens.</summary>
   TUseAfterFreeCheck = class
   strict private
     FReport: IRuleReport;
+    FFileName: string;
+    FRoutineName: string;
     FGraph: TControlFlowGraph;
-    FReported: TArray<Integer>;
+    FHits: TArray<TUseHit>;
     FFree: TFlowNode;
     FPath: string;
     FToNil: Boolean;
@@ -86,7 +104,11 @@ type
     procedure CollectMembers(ARoot, ARoutine: TSyntaxNode);
     procedure CollectLocals(ARoutine: TSyntaxNode);
     function AliasesOf(const APath: string): TArray<string>;
-    function AlreadyReported(AOffset: Integer): Boolean;
+    function HitAt(AOffset: Integer): Integer;
+    procedure AddHit(AAccess: TSyntaxNode; AConfidence: TRuleConfidence; const AMessage: string;
+      const AFixes: TArray<TRuleFix>);
+    function FreePlaces(const AHit: TUseHit): TArray<TRuleRelated>;
+    procedure FlushHits;
     function VisitAccess(ANode: TSyntaxNode): Integer;
     procedure VisitArgument(const ACallee: string; AArgument: TSyntaxNode);
     procedure VisitCall(ANode: TSyntaxNode);
@@ -251,15 +273,100 @@ begin
   end;
 end;
 
-function TUseAfterFreeCheck.AlreadyReported(AOffset: Integer): Boolean;
+/// <summary>Index des Zugriffs bei AOffset in FHits; -1, wenn er noch nicht gefunden ist.</summary>
+function TUseAfterFreeCheck.HitAt(AOffset: Integer): Integer;
 var
-  mOffset: Integer;
+  mIndex: Integer;
 begin
-  Result := False;
-  for mOffset in FReported do
+  Result := -1;
+  for mIndex := 0 to High(FHits) do
   begin
-    Result := Result or (mOffset = AOffset);
+    if FHits[mIndex].Access.StartOffset = AOffset then
+    begin
+      Exit(mIndex);
+    end;
   end;
+end;
+
+/// <summary>Fügt AFree nach der Stelle im Quelltext sortiert in AFrees ein.</summary>
+procedure InsertFree(var AFrees: TArray<TSyntaxNode>; AFree: TSyntaxNode);
+var
+  mAt: Integer;
+begin
+  mAt := Length(AFrees);
+  while (mAt > 0) and (AFrees[mAt - 1].StartOffset > AFree.StartOffset) do
+  begin
+    Dec(mAt);
+  end;
+  Insert(AFree, AFrees, mAt);
+end;
+
+/// <summary>Nimmt den Zugriff AAccess auf; ein weiterer Weg von derselben Art (gleicher Name, gleiches FreeAndNil)
+/// mit anderer Freigabe ergänzt nur diese. Gemeldet wird erst FlushHits, wenn alle Freigaben der Routine
+/// verfolgt sind.</summary>
+procedure TUseAfterFreeCheck.AddHit(AAccess: TSyntaxNode; AConfidence: TRuleConfidence; const AMessage: string;
+  const AFixes: TArray<TRuleFix>);
+var
+  mIndex, mFree: Integer;
+  mHit: TUseHit;
+begin
+  mIndex := HitAt(AAccess.StartOffset);
+  if mIndex < 0 then
+  begin
+    mHit := Default(TUseHit);
+    mHit.Access := AAccess;
+    mHit.Confidence := AConfidence;
+    mHit.Message := AMessage;
+    mHit.Fixes := AFixes;
+    mHit.Path := FPath;
+    mHit.ToNil := FToNil;
+    mHit.Frees := [FFree.Syntax];
+    FHits := FHits + [mHit];
+    Exit;
+  end;
+  if not SameText(FHits[mIndex].Path, FPath) or (FHits[mIndex].ToNil <> FToNil) then
+  begin
+    Exit;
+  end;
+  for mFree := 0 to High(FHits[mIndex].Frees) do
+  begin
+    if FHits[mIndex].Frees[mFree] = FFree.Syntax then
+    begin
+      Exit;
+    end;
+  end;
+  InsertFree(FHits[mIndex].Frees, FFree.Syntax);
+end;
+
+/// <summary>Die Freigaben des Treffers als weitere Stellen, in Quelltextreihenfolge.</summary>
+function TUseAfterFreeCheck.FreePlaces(const AHit: TUseHit): TArray<TRuleRelated>;
+var
+  mFree: TSyntaxNode;
+  mTexts: TFlowUseAfterFreeText;
+begin
+  Result := nil;
+  mTexts := TFlowUseAfterFreeText.FreedIn;
+  if AHit.ToNil then
+  begin
+    mTexts := TFlowUseAfterFreeText.FreedAndNilIn;
+  end;
+  for mFree in AHit.Frees do
+  begin
+    Result := Result + [TRuleRelatedPlaces.Place(FFileName, NodeRange(mFree), cTexts[mTexts].Fmt([FRoutineName]))];
+  end;
+end;
+
+/// <summary>Meldet die gesammelten Zugriffe der Routine in der Reihenfolge, in der sie gefunden wurden.</summary>
+procedure TUseAfterFreeCheck.FlushHits;
+var
+  mHit: TUseHit;
+begin
+  for mHit in FHits do
+  begin
+    TRuleRelatedPlaces.Add(FReport, NodeRange(mHit.Access), mHit.Message, mHit.Confidence, mHit.Fixes,
+      FreePlaces(mHit));
+  end;
+  FHits := nil;
 end;
 
 /// <summary>X.…, X[…], X^: ein Zugriff; danach nicht mehr in X selbst absteigen.</summary>
@@ -435,11 +542,6 @@ var
   mFreeLine: Integer;
   mMessage: string;
 begin
-  if AlreadyReported(AAccess.StartOffset) then
-  begin
-    Exit;
-  end;
-  FReported := FReported + [AAccess.StartOffset];
   // Im selben Block nacheinander: der Zugriff folgt sicher auf die Freigabe.
   mConfidence := TRuleConfidence.Medium;
   if (ANode.Syntax.Parent = FFree.Syntax.Parent) and (ANode.Syntax.StartOffset > FFree.Syntax.StartOffset) then
@@ -455,7 +557,7 @@ begin
   begin
     mMessage := cTexts[TFlowUseAfterFreeText.Freed].Fmt([FPath, mFreeLine]);
   end;
-  FReport.Add(NodeRange(AAccess), mMessage, mConfidence,
+  AddHit(AAccess, mConfidence, mMessage,
     [TRuleFix.Jump(cTexts[TFlowUseAfterFreeText.JumpToFree].Fmt([mFreeLine]), FFree.Syntax.StartPos)]);
 end;
 
@@ -623,6 +725,7 @@ begin
   begin
     Exit;
   end;
+  FFileName := AContext.FileName;
   mCache := TRuleDerived.Open(AContext);
   for mRoutine in TRuleDerived.Routines(mCache, AContext) do
   begin
@@ -631,7 +734,9 @@ begin
     begin
       CollectMembers(AContext.Tree.Root, mRoutine);
       CollectLocals(mRoutine);
+      FRoutineName := ShortName(mRoutine.Name);
       CheckGraph;
+      FlushHits;
     end;
   end;
 end;
