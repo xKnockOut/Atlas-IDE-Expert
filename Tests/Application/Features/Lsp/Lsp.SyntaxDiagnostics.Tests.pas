@@ -352,6 +352,7 @@ begin
     Assert.IsTrue(FCapture.WaitForCount(1, 1000), 'Keine Diagnose gemeldet');
     Assert.IsTrue(mWatch.ElapsedMilliseconds < 200,
       Format('Diagnose nach %d ms', [mWatch.ElapsedMilliseconds]));
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass nur der letzte Stand ausgewertet wird
     Sleep(TLspSyntaxDiagnostics.cDefaultDelayMs * 2);
     Assert.AreEqual(1, Integer(FCapture.Count), 'Nur der letzte Stand wird ausgewertet');
     mMessage := FCapture.MessageAt(0);
@@ -386,6 +387,7 @@ begin
       mDiagnostics.RefreshLater;
     end;
     Assert.AreEqual(0, TInterlocked.CompareExchange(mCalls, 0, 0), 'erst nach der Pause');
+    // lsp-ignore: dunitx-fixed-sleep -- wartet die Verzögerung der Aktualisierung ab
     Sleep(TLspSyntaxDiagnostics.cRefreshDelayMs + 500);
     Assert.AreEqual(1, TInterlocked.CompareExchange(mCalls, 0, 0));
   finally
