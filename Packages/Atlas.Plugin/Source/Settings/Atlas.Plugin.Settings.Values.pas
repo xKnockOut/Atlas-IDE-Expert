@@ -577,6 +577,8 @@ type
     property TasksSuggestSetup: Boolean read FBuild.TasksSuggestSetup write FBuild.TasksSuggestSetup;
     property TasksRunOnSave: Boolean read FBuild.TasksRunOnSave write FBuild.TasksRunOnSave;
     property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
+    property BuildNotifyAfterSeconds: Integer read FBuild.BuildNotifyAfterSeconds
+      write FBuild.BuildNotifyAfterSeconds;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property ReleaseConfigs: string read FBuild.ReleaseConfigs write FBuild.ReleaseConfigs;
     property ReleaseChecks: string read FBuild.ReleaseChecks write FBuild.ReleaseChecks;

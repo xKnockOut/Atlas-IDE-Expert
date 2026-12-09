@@ -870,6 +870,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Verdict.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.OpenBuildSettings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.IdleGate.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.LongBuild.pas"/>
         <DCCReference Include="Source\Platform\Compile\Atlas.IDE.Base.Platform.Compile.IdleGate.pas"/>
         <DCCReference Include="Source\ElementHelp\Atlas.IDE.Base.ElementHelp.Hosting.Keys.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Recording.pas"/>
@@ -981,6 +982,7 @@
         <DCCReference Include="Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.Window.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Notifications\Atlas.Vcl.Notifications.Notice.pas"/>
         <DCCReference Include="Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.Service.pas"/>
+        <DCCReference Include="Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.Alert.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.BuildNotifications.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Sections.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ToolbarItems.pas"/>

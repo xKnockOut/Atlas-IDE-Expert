@@ -3124,6 +3124,8 @@ uses
   Atlas.IDE.Build.RunningProgram.Plan.Tests in 'IDE.Expert\Atlas.IDE.Build.RunningProgram.Plan.Tests.pas',
   Atlas.Plugin.Build.IdleGate in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.IdleGate.pas',
   Atlas.Plugin.Build.IdleGate.Tests in 'IDE.Expert\Atlas.Plugin.Build.IdleGate.Tests.pas',
+  Atlas.Plugin.Build.LongBuild in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.LongBuild.pas',
+  Atlas.Plugin.Build.LongBuild.Tests in 'IDE.Expert\Atlas.Plugin.Build.LongBuild.Tests.pas',
   Atlas.ToolsApi.Windows.DockPlan in '..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas',
   Atlas.ToolsApi.Windows.DockPlan.Tests in 'IDE.Expert\Atlas.ToolsApi.Windows.DockPlan.Tests.pas',
   Atlas.Plugin.Editor.Sections in '..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Sections.pas',

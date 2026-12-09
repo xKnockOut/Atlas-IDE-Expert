@@ -6535,6 +6535,20 @@
       "x-issue": "#529",
       "x-parent": "buildPipeline.enabled"
     },
+    "BuildNotifyAfterSeconds": {
+      "type": "integer",
+      "default": 20,
+      "minimum": 0,
+      "maximum": 3600,
+      "x-key": "build.notifyAfterSeconds",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Langen Build melden ab (Sekunden, 0 = aus)",
+      "x-captionEn": "Report long builds after (seconds, 0 = off)",
+      "x-control": "Zahl (0–3600)",
+      "description": "Dauert ein Build des Benutzers länger als diese Zahl Sekunden und ist die IDE beim Ende nicht im Vordergrund, blinkt die Taskleiste und Windows zeigt eine Benachrichtigung mit Ergebnis, Dauer und Zahl der Fehler, Warnungen und Hinweise; ein Klick holt die IDE nach vorn und springt zur ersten Fehlermeldung. 0 = aus. Atlas-Prüfungen im Hintergrund melden nie",
+      "x-issue": "#535"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",

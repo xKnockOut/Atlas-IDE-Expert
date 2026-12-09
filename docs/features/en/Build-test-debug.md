@@ -1227,3 +1227,9 @@ Settings: `debug.threadsInSource`, `debug.threadFreeze`
 - Stopping at every call site slows the program down; the Atlas status bar shows “Origin: 12 call sites” in yellow while the breakpoints are set.
 
 Settings: `debug.asyncOrigin`, `debug.asyncOrigin.maxPerSite`
+
+## Report long builds (#535)
+
+If a build of the user takes longer than `build.notifyAfterSeconds` seconds (default 20, 0 switches off) and the IDE is not in the foreground at the end, its taskbar button flashes until you return and Windows shows a notification with the result, duration and the number of errors, warnings and hints. A click brings the IDE to the front and jumps to the first error message. Atlas background checks never report. The “Build finished” entry in the notification center (`notifications.enabled`) stays as it is; the notification outside the IDE needs the center.
+
+Switch: `build.notifyAfterSeconds`.
