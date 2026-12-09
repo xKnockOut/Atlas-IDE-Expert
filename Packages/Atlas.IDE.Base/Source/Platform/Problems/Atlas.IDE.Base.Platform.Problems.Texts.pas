@@ -40,7 +40,9 @@ type
     ProblemsExplainFollowUp, ProblemsExplainMoved, ProblemsExplainNotes, ProblemsExplainSafeFix,
     ProblemsExplainProjectTrap,
     // Weitere Stelle in derselben Datei am Zeilenende (#2569): „→ Zeile 12“.
-    ProblemsRelatedLine);
+    ProblemsRelatedLine,
+    // Weg eines Datenflussbefunds (#2574): Leiste im Editor „◀ Schritt n von m ▶ ✕“.
+    PathStep, PathPreviousHint, PathNextHint, PathCloseHint);
 
   TAtlasProblemsStrings = class
   public
@@ -149,7 +151,11 @@ const
      'Hinweis zum Fallenkatalog des Projekts: %s',
      'Korrektur (sicher): %s',
      'aus dem Fallenkatalog des Projekts',
-     '→ Zeile %d'),
+     '→ Zeile %d',
+     'Schritt %d von %d',
+     'Voriger Schritt',
+     'Nächster Schritt',
+     'Weg ausblenden (Esc)'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -242,7 +248,11 @@ const
      'Note on the project trap catalog: %s',
      'Fix (safe): %s',
      'from the trap catalog of the project',
-     '→ line %d'));
+     '→ line %d',
+     'Step %d of %d',
+     'Previous step',
+     'Next step',
+     'Hide the path (Esc)'));
 
 { TAtlasProblemsStrings }
 

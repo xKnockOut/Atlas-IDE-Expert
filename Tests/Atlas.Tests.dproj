@@ -801,6 +801,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Flow.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Flow.Shared.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Flow.Uninitialized.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Flow.Paths.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Flow.UseAfterFree.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Flow.DerefBeforeNilCheck.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Flow.FieldFreeWithoutNil.Tests.pas"/>
@@ -2166,6 +2167,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameList.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameBar.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Problems.FrameBar.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.PathBar.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Problems.PathBar.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameMenu.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Problems\Atlas.Vcl.Problems.ScopeBox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Explain.pas"/>
@@ -2980,6 +2983,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Findings.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsView.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.RelatedCells.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Places.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.PathTrace.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsCache.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\BulkFix\Atlas.IDE.Rules.BulkFix.Preview.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Tail.pas"/>
@@ -2997,6 +3002,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.Findings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.FindingsRelated.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.RelatedCells.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.Places.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.PathTrace.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.IdeErrors.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.IdeErrors.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.ScopeProjects.pas"/>
@@ -3376,6 +3383,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Flow.HandleLeak.Handles.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Flow.OutParamRead.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Flow.Shared.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Flow.Paths.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Flow.Uninitialized.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Flow.UseAfterFree.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ForbiddenSymbols.pas"/>

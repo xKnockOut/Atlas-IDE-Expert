@@ -128,6 +128,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.HandleLeak.Handles.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.OutParamRead.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.Shared.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.Paths.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.Uninitialized.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.UseAfterFree.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ForbiddenSymbols.pas"/>

@@ -78,6 +78,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.Math,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Findings.Output,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Dfm.Contract,
@@ -190,6 +191,28 @@ begin
   end;
 end;
 
+/// <summary>Weg zum Befund (#2574) als data.atlasPath: je Schritt Art, Beschriftung, Bereich und, wenn nicht in der
+/// geprüften Datei, deren uri.</summary>
+function PathJson(const APath: TArray<TRuleStep>): TJSONArray;
+var
+  mStep: TRuleStep;
+  mItem: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for mStep in APath do
+  begin
+    mItem := TJSONObject.Create;
+    mItem.AddPair('kind', TFindingsOutput.StepKindName(mStep.Kind));
+    mItem.AddPair('message', mStep.Message);
+    mItem.AddPair('range', TLspPositions.RangeToJson(mStep.Range));
+    if mStep.FileName <> '' then
+    begin
+      mItem.AddPair('uri', TDocumentUris.FromPath(mStep.FileName));
+    end;
+    Result.AddElement(mItem);
+  end;
+end;
+
 function FindingData(const AFinding: TRuleFinding; const ACatalog: ILspRuleCatalog): TJSONObject;
 begin
   Result := TJSONObject.Create(TJSONPair.Create('confidence', ConfidenceName(AFinding.Confidence)));
@@ -203,6 +226,11 @@ begin
   if AFinding.Details <> '' then
   begin
     Result.AddPair('details', AFinding.Details);
+  end;
+  // Weg zum Befund einer Datenflussregel (#2574): nummerierte Schritte im Editor und im Fenster.
+  if AFinding.Path <> nil then
+  begin
+    Result.AddPair('atlasPath', PathJson(AFinding.Path));
   end;
 end;
 

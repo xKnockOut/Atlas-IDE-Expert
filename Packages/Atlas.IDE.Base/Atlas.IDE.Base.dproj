@@ -230,6 +230,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Tabs.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Windows.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Dock.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Escape.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Host.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Order.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Placement.pas"/>
@@ -590,6 +591,8 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Findings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsView.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.RelatedCells.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Places.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.PathTrace.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.ScopeProjects.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsCache.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.IdeErrors.pas"/>
@@ -812,6 +815,10 @@
         <DCCReference Include="Source\Platform\Forms\Atlas.IDE.Base.Platform.FormDesigner.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Painter.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.LinePaint.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.PathPaint.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.PathBar.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.PathBarHost.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.PathTrace.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.MessageList.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Controller.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ProblemsServer.pas"/>

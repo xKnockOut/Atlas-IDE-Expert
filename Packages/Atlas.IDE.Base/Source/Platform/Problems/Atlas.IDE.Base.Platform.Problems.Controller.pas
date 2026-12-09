@@ -81,6 +81,8 @@ type
     /// </summary>
     procedure FollowDebugging;
     procedure Publish;
+    /// <summary>Befunde an der Schreibmarke für den Weg zum Befund (#2574); beim Debuggen keine.</summary>
+    function PathProblemsAt(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>;
     procedure PublishCounts;
     procedure DeliverDocument(const APull: TAtlasProblemsPull; const AReport: TLspDiagnosticReport);
     procedure DeliverWorkspace(const AReports: TArray<TLspDiagnosticReport>; const ARun: TLspWorkspaceRun);
@@ -126,6 +128,7 @@ uses
   Atlas.Plugin.Problems.Switches,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Platform.Problems.Texts,
+  Atlas.IDE.Base.Platform.Problems.PathTrace,
   Atlas.Plugin.Settings.Access;
 
 const
@@ -151,12 +154,23 @@ begin
     // Kürzere Verzögerung als der Takt: öfter nachsehen.
     FTimer.Interval := FFlow.TickMs;
     Publish;
+    TAtlasIdePathTrace.Follow(PathProblemsAt);
   except
     on E: Exception do
     begin
       FLog('Probleme: ' + E.Message);
       TAtlasGuard.Report(TAtlasFeature.Problems, E);
     end;
+  end;
+end;
+
+function TAtlasProblemsController.PathProblemsAt(const AFileName: string; ALine, ACharacter: Integer):
+  TArray<TAtlasProblem>;
+begin
+  Result := nil;
+  if not FPainter.Hidden then
+  begin
+    Result := FFlow.Results.Store.At(AFileName, ALine, ACharacter);
   end;
 end;
 

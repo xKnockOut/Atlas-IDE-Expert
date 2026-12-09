@@ -34,6 +34,8 @@
 // der Controller, solange ein Programm im Debugger läuft; dann zeichnet der
 // Zeichner nichts, damit Debug-Werte am Zeilenende und unter den Bezeichnern
 // frei bleiben.
+// Weg zu einem Datenflussbefund (#2574): Zeigt der Editor einen Weg (TAtlasIdePathTrace), zeichnet der Zeichner
+// nach dem Fehlertext die Marken seiner Schritte in der Zeile (TAtlasPathPaint), auch in Zeilen ohne Befund.
 
 interface
 
@@ -46,7 +48,10 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Editor.LineTracking,
-  Atlas.IDE.Base.Platform.Problems.LinePaint;
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Problems.PathTrace,
+  Atlas.IDE.Base.Platform.Problems.LinePaint,
+  Atlas.IDE.Base.Platform.Problems.PathPaint;
 
 type
   TAtlasProblemsPainter = class
@@ -63,6 +68,8 @@ type
     FStore: TAtlasProblemStore;
     // Marken und Fehlertext am Zeilenende (#509).
     FLine: TAtlasProblemLinePaint;
+    // Marken des Wegs zu einem Datenflussbefund (#2574).
+    FPath: TAtlasPathPaint;
     FTimer: TTimer;
     FCursorKey: string;
     FCursorText: string;
@@ -86,6 +93,9 @@ type
     /// <summary>Zuordnung der verfolgten Befundzeilen im Puffer von AContext (#1818); nil ohne Verfolgung oder
     /// solange der Stand noch nicht angemeldet ist (dann merkt sie die Datei für FollowTick vor).</summary>
     function Tracked(const AContext: INTACodeEditorPaintContext): TAtlasTrackedLines;
+    /// <summary>Marken, Fehlertext und Marken des Wegs der Zeile ALine des geprüften Stands.</summary>
+    procedure PaintStored(const ARect: TRect; const AContext: INTACodeEditorPaintContext; ALine: Integer;
+      const AProblems: TArray<TAtlasProblem>; const AMarks: TArray<TAtlasPathMark>);
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
   public
@@ -102,6 +112,7 @@ implementation
 
 uses
   Atlas.Plugin.Problems.Contract,
+  Atlas.IDE.Base.Platform.Problems.PathTrace,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Text.Columns,
@@ -138,6 +149,7 @@ begin
   FEventsRef := FEvents;
   FEvents.OnEditorPaintLine := PaintLine;
   FLine := TAtlasProblemLinePaint.Create;
+  FPath := TAtlasPathPaint.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := TAtlasInlineDiagnostics.cPauseMs;
@@ -171,6 +183,7 @@ begin
   FreeAndNil(FFollowTimer);
   FreeAndNil(FFollowFiles);
   FreeAndNil(FLine);
+  FreeAndNil(FPath);
   inherited Destroy;
 end;
 
@@ -272,13 +285,37 @@ begin
     not TAtlasProblemLinePaint.Hidden(TAtlasDrawnElement.Problems, AContext.FileName, AText);
 end;
 
+procedure TAtlasProblemsPainter.PaintStored(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
+  ALine: Integer; const AProblems: TArray<TAtlasProblem>; const AMarks: TArray<TAtlasPathMark>);
+var
+  mText: string;
+  mTabWidth: Integer;
+  mBusy, mMarked: Boolean;
+begin
+  // Einstellung erst hier, ohne Kopie des Einstellungsrecords: die meisten Zeilen haben keine Probleme.
+  mMarked := (Length(AProblems) > 0) and TAtlasSettings.CurrentRef.ProblemMarksOn;
+  if (not mMarked and (Length(AMarks) = 0)) or not LineToPaint(AContext, ALine, mText, mTabWidth, mBusy) then
+  begin
+    Exit;
+  end;
+  if mMarked then
+  begin
+    TAtlasProblemLinePaint.PaintMarks(ARect, AContext, AProblems, ALine, mText, mTabWidth);
+    if not mBusy then
+    begin
+      FLine.PaintInline(ARect, AContext, AProblems, ALine, mText, mTabWidth);
+    end;
+  end;
+  if Length(AMarks) > 0 then
+  begin
+    FPath.Paint(ARect, AContext, AMarks, mText, mTabWidth);
+  end;
+end;
+
 procedure TAtlasProblemsPainter.PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
   var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
-  mProblems: TArray<TAtlasProblem>;
-  mLine, mSource, mTabWidth: Integer;
-  mText: string;
-  mBusy: Boolean;
+  mLine, mSource: Integer;
 begin
   // Durch die Sicherung abgeschaltet (#493).
   // Beim Debuggen ausgeblendet (#2962).
@@ -299,17 +336,8 @@ begin
     begin
       Exit;
     end;
-    mProblems := FStore.OnLine(Context.FileName, mSource);
-    // Einstellung erst hier, ohne Kopie des Einstellungsrecords: die meisten Zeilen haben keine Probleme.
-    if (Length(mProblems) > 0) and TAtlasSettings.CurrentRef.ProblemMarksOn and
-      LineToPaint(Context, mSource, mText, mTabWidth, mBusy) then
-    begin
-      TAtlasProblemLinePaint.PaintMarks(Rect, Context, mProblems, mSource, mText, mTabWidth);
-      if not mBusy then
-      begin
-        FLine.PaintInline(Rect, Context, mProblems, mSource, mText, mTabWidth);
-      end;
-    end;
+    PaintStored(Rect, Context, mSource, FStore.OnLine(Context.FileName, mSource),
+      TAtlasIdePathTrace.MarksOnLine(Context.FileName, mSource));
   except
     // Zeichnen darf die IDE nie stören.
     on E: Exception do

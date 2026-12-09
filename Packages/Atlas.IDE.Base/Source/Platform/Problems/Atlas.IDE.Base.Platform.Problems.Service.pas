@@ -133,6 +133,9 @@ type
     class procedure WithCatalog(const ADone: TProc<TJSONValue>); static;
     /// <summary>„Erklären“ im Hover (#54): Dialog mit Erklärung, Ursache, Beispiel und DocWiki-Link.</summary>
     class procedure Explain(const AProblem: TAtlasProblem); static;
+    /// <summary>„Pfad zeigen“ im Hover (#2574): zeigt den Weg zum Befund im Editor (Marken ①②③, Leiste) und springt
+    /// zum ersten Schritt.</summary>
+    class procedure ShowPath(const AProblem: TAtlasProblem); static;
   end;
 
 implementation
@@ -155,6 +158,7 @@ uses
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Platform.Problems.Window,
   Atlas.IDE.Base.Platform.Problems.Files,
+  Atlas.IDE.Base.Platform.Problems.PathTrace,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.Language;
@@ -727,6 +731,7 @@ var
 begin
   mSettings := TAtlasSettings.Current;
   AFrame.ShowCompilerCode := mSettings.ProblemsShowCompilerCode;
+  AFrame.View.ShowPath := mSettings.ProblemsFindingPath;
   AFrame.ShowIdeErrors := IdeErrorsShown;
   AFrame.ApplySettings(ScopeOf(mSettings.ProblemsWindowScope), GroupingOf(mSettings.ProblemsWindowGroupBy),
     mSettings.ProblemsWindowColumns, mSettings.ProblemsWindowCompiler);
@@ -1011,6 +1016,7 @@ begin
   if mFrame <> nil then
   begin
     mFrame.ShowCompilerCode := Settings.ProblemsShowCompilerCode;
+    mFrame.View.ShowPath := Settings.ProblemsFindingPath;
     mFrame.ShowIdeErrors := IdeErrorsShown;
     mFrame.ApplySettings(ScopeOf(Settings.ProblemsWindowScope), GroupingOf(Settings.ProblemsWindowGroupBy),
       Settings.ProblemsWindowColumns, Settings.ProblemsWindowCompiler);
@@ -1051,6 +1057,7 @@ begin
     SaveLayout(TAtlasIdeProblemsWindow.ExistingFrame);
   end;
   TAtlasIdeProblemsWindow.Release;
+  TAtlasIdePathTrace.Release;
   FreeAndNil(State);
   ProgressFiles := nil;
   ProgressAt := 0;
@@ -1196,6 +1203,11 @@ var
 begin
   // Der Hover steht im oberen Editor: Dessen Datei ist die Stelle (#2618).
   ExplainAtLocation(AProblem, TopFile(mLine));
+end;
+
+class procedure TAtlasIdeProblems.ShowPath(const AProblem: TAtlasProblem);
+begin
+  TAtlasIdePathTrace.Show(AProblem);
 end;
 
 initialization
