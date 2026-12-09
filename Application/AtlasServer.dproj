@@ -964,6 +964,7 @@
         <DCCReference Include="Source\Core\Core.Compiler.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MinimalCase.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.MinimalCase.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.Patterns.pas"/>
         <DCCReference Include="Source\Platform\Platform.Server.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Platform.pas"/>
         <BuildConfiguration Include="Base">

@@ -184,6 +184,10 @@ type
     Profile: string;
     /// <summary>Statt der Treffer die Unterdrückungen je Regel ausgeben (#147).</summary>
     SuppressionStats: Boolean;
+    /// <summary>Statt der Treffer die Muster in Unterdrückungen und Baseline ausgeben (#2614).</summary>
+    SuppressionPatterns: Boolean;
+    /// <summary>--min-pattern-size: kleinste Gruppe des Musterberichts wie angegeben; '' = Vorgabe (10).</summary>
+    MinPatternSizeText: string;
     /// <summary>Statt der Treffer die Code-Metriken ausgeben (#66).</summary>
     Metrics: Boolean;
     /// <summary>Statt der Treffer die offenen TODO-Einträge ausgeben (#68).</summary>
@@ -617,13 +621,15 @@ begin
     StringOption('--config', @AOptions.SbomConfig), StringOption('--platform', @AOptions.SbomPlatform),
     StringOption('--map', @AOptions.SbomMap),
     StringOption('--doc-serve', @AOptions.DocServeTarget), StringOption('--doc-port', @AOptions.DocPortText),
+    StringOption('--min-pattern-size', @AOptions.MinPatternSizeText),
     StringOption('--mutate', @AOptions.MutateFile), StringOption('--routine', @AOptions.MutateRoutine),
     StringOption('--operators', @AOptions.MutateOperators)];
   Result.Flags := [FlagOption('--log-names', @AOptions.LogNames), FlagOption('--mcp', @AOptions.Mcp),
     FlagOption('--restricted', @AOptions.Restricted), FlagOption('--clear-cache', @AOptions.ClearCache),
     FlagOption('--include-uncommitted', @AOptions.IncludeUncommitted),
     FlagOption('--changed-lines', @AOptions.ChangedLines), FlagOption('--update-baseline', @AOptions.UpdateBaseline),
-    FlagOption('--suppression-stats', @AOptions.SuppressionStats), FlagOption('--metrics', @AOptions.Metrics),
+    FlagOption('--suppression-stats', @AOptions.SuppressionStats),
+    FlagOption('--suppression-patterns', @AOptions.SuppressionPatterns), FlagOption('--metrics', @AOptions.Metrics),
     FlagOption('--todos', @AOptions.Todos), FlagOption('--no-index', @AOptions.NoIndex),
     FlagOption('--fix-dry-run', @AOptions.FixDryRun), FlagOption('--fail-on-match', @AOptions.FailOnMatch),
     FlagOption('--format-check', @AOptions.FormatCheck), FlagOption('--format-write', @AOptions.FormatWrite),

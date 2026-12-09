@@ -1,11 +1,12 @@
 ﻿unit Core.Linter.Check;
 
 // Host-Rolle Core: --check (#95), die Prüfung ohne Editor. Mit --suppression-stats statt der Treffer die
-// Auswertung der Unterdrückungskommentare, mit --metrics die Code-Metriken (#66), mit --todos die offenen
-// TODO-Einträge (#68). Bekannte Treffer aus der Baseline werden ausgeblendet; --update-baseline schreibt sie neu
-// (#97). Mit --format sarif trägt jedes Ergebnis partialFingerprints und mit Baseline baselineState. Mit --timings
-// (#1356) misst der Lauf die Prüfung je Unit und je Regel, mit --index-coverage (#2993) folgen danach die Lücken im
-// Index. Exit-Code: 1, wenn ein Treffer --fail-on erreicht, sonst 0; 3 Aufruf- oder Lesefehler.
+// Auswertung der Unterdrückungskommentare, mit --suppression-patterns (#2614) die Muster darin und in der Baseline,
+// mit --metrics die Code-Metriken (#66), mit --todos die offenen TODO-Einträge (#68). Bekannte Treffer aus der
+// Baseline werden ausgeblendet; --update-baseline schreibt sie neu (#97). Mit --format sarif trägt jedes Ergebnis
+// partialFingerprints und mit Baseline baselineState. Mit --timings (#1356) misst der Lauf die Prüfung je Unit und
+// je Regel, mit --index-coverage (#2993) folgen danach die Lücken im Index. Exit-Code: 1, wenn ein Treffer --fail-on
+// erreicht, sonst 0; 3 Aufruf- oder Lesefehler.
 
 interface
 
@@ -28,6 +29,7 @@ uses
   Core.VersionControlChanges,
   Core.WorkspaceGroup,
   Core.Linter.Baseline,
+  Core.Linter.Patterns,
   Core.Linter.Host;
 
 type
@@ -54,6 +56,8 @@ type
     /// <summary>Speicher des Laufs mit --timings (#1480); sonst nil.</summary>
     FMemory: TCheckMemoryTrack;
     FStats: TSuppressionStats;
+    /// <summary>Sammler von --suppression-patterns (#2614); sonst nil.</summary>
+    FPatterns: TLinterPatterns;
     FCheckedPaths: TList<string>;
     FFiles: TArray<TCheckedFile>;
     FBaselineSources: TArray<TBaselineSource>;
@@ -67,6 +71,10 @@ type
       out AScopes: TFindingScopes): TArray<TRuleFinding>;
     procedure AddFindings(const AFileName, ARelativePath, AText: string; const AScopes: TFindingScopes;
       const AFindings: TArray<TRuleFinding>);
+    procedure AddPatterns(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource);
+    /// <summary>--suppression-patterns zählt Baseline-Treffer, braucht also einen Lauf der Regeln (und den Index).
+    /// </summary>
+    function PatternsNeedRules: Boolean;
     procedure AddAbsentFiles;
     function WriteBaseline: Integer;
     function Render: string;
@@ -122,6 +130,7 @@ begin
   FMemory.Free;
   FCheckedPaths.Free;
   FGit.Free;
+  FPatterns.Free;
   FStats.Free;
   inherited Destroy;
 end;
@@ -136,6 +145,10 @@ begin
   FFilter := TLinterSettings.FilterOf(FOptions);
   FRules := FHost.Rules.CheckAll;
   FRuleInfos := FHost.Rules.Infos(FSettings, not FOptions.NoIndex);
+  if FOptions.SuppressionPatterns then
+  begin
+    FPatterns := TLinterPatterns.Create(FOptions, FRuleInfos);
+  end;
   FBaselinePath := TLinterBaseline.PathOf(FOptions, FConfigRoot);
   Result := TLinterBaseline.Load(FOptions, FBaselinePath, FBaseline);
 end;
@@ -190,6 +203,10 @@ begin
   else if FOptions.Todos then
   begin
     FTodos := FTodos + TLinterReports.TodosOf(mRelativePath, mText, FSettings);
+  end
+  else if FOptions.SuppressionPatterns then
+  begin
+    AddPatterns(AFileName, mRelativePath, mText, ASource);
   end
   else
   begin
@@ -268,6 +285,28 @@ begin
   FFiles := FFiles + [mChecked];
 end;
 
+procedure TLinterCheck.AddPatterns(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource);
+var
+  mScopes: TFindingScopes;
+  mFindings: TArray<TRuleFinding>;
+  mMarks: TArray<TBaselineMark>;
+begin
+  // Die Treffer hinter der Baseline kennt nur ein Lauf der Regeln, und nur Dateien mit Einträgen brauchen ihn.
+  mMarks := nil;
+  if PatternsNeedRules and (FBaseline.CountOf(ARelativePath) > 0) then
+  begin
+    mFindings := RunRules(AFileName, TLinterFiles.RulePathOf(FRulesRoot, AFileName, ARelativePath), AText, ASource,
+      mScopes);
+    mMarks := FBaseline.Classify(ARelativePath, AText, mScopes, mFindings);
+  end;
+  FPatterns.Add(ARelativePath, AText, mMarks);
+end;
+
+function TLinterCheck.PatternsNeedRules: Boolean;
+begin
+  Result := FOptions.SuppressionPatterns and (FBaseline <> nil) and (FBaseline.Count > 0);
+end;
+
 /// <summary>Voller Pfad eines Baseline-Eintrags unter ARoot.</summary>
 function EntryFile(const ARoot, APath: string): string;
 begin
@@ -281,7 +320,7 @@ var
 begin
   // SARIF: Einträge von Dateien, die es nicht mehr gibt, als "absent" (nur bei vollem Lauf).
   if (FBaseline = nil) or (FOptions.CheckFormat <> TFindingsFormat.Sarif) or (FOptions.ChangedRef <> '') or
-    FOptions.SuppressionStats then
+    FOptions.SuppressionStats or FOptions.SuppressionPatterns then
   begin
     Exit;
   end;
@@ -339,6 +378,10 @@ begin
   begin
     Result := FStats.Render(FOptions.CheckFormat);
   end
+  else if FOptions.SuppressionPatterns then
+  begin
+    Result := FPatterns.Render(FOptions.CheckFormat);
+  end
   else
   begin
     Result := TFindingsOutput.Render(FFiles, FOptions.CheckFormat, FRuleInfos,
@@ -392,8 +435,9 @@ begin
   begin
     FMemory := TLinterIndex.MemoryTrack;
   end;
-  // Metriken und TODOs brauchen keinen Index.
-  if not (FOptions.NoIndex or FOptions.Metrics or FOptions.Todos) then
+  // Metriken und TODOs brauchen keinen Index, die Muster nur mit Baseline (die Regeln laufen dann).
+  if not (FOptions.NoIndex or FOptions.Metrics or FOptions.Todos or
+    (FOptions.SuppressionPatterns and not PatternsNeedRules)) then
   begin
     FGroup := TLinterIndex.Load(FOptions, FConfigRoot, FTimings, FMemory, FHost);
   end;
@@ -421,7 +465,7 @@ begin
   TLinterOutput.Write(FOptions, mOutput);
   WriteIndexCoverage;
   Result := TFindingsOutput.cExitClean;
-  if not (FOptions.SuppressionStats or FOptions.Metrics or FOptions.Todos) then
+  if not (FOptions.SuppressionStats or FOptions.SuppressionPatterns or FOptions.Metrics or FOptions.Todos) then
   begin
     Result := TFindingsOutput.ExitCode(FFiles, FOptions.FailOn);
   end;

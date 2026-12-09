@@ -4416,6 +4416,7 @@ uses
   Atlas.Common.Dfm.SqlText.Tests in 'Common\Dfm\Atlas.Common.Dfm.SqlText.Tests.pas',
   Atlas.Common.Dfm.DataFieldNames.Tests in 'Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas',
   Atlas.Common.Findings.MinimalCase.Tests in 'Common\Findings\Atlas.Common.Findings.MinimalCase.Tests.pas',
+  Atlas.Common.Findings.SuppressionPatterns.Tests in 'Common\Findings\Atlas.Common.Findings.SuppressionPatterns.Tests.pas',
   Atlas.Common.Pascal.GuardFree.Tests in 'Common\Pascal\Atlas.Common.Pascal.GuardFree.Tests.pas',
   Atlas.Common.Pascal.TryFinally.Tests in 'Common\Pascal\Atlas.Common.Pascal.TryFinally.Tests.pas',
   Editing.DatabaseCommands.Tests in 'Application\Features\Editing\Editing.DatabaseCommands.Tests.pas',
@@ -5167,6 +5168,8 @@ uses
   Lsp.MinimalCase.Tests in 'Application\Features\Lsp\Lsp.MinimalCase.Tests.pas',
   Rules.Providers.MinimalCase in '..\Application\Source\Features\Rules\Rules.Providers.MinimalCase.pas',
   Rules.Providers.MinimalCase.Tests in 'Application\Features\Rules\Rules.Providers.MinimalCase.Tests.pas',
+  Core.Linter.Patterns in '..\Application\Source\Core\Core.Linter.Patterns.pas',
+  Core.Linter.Patterns.Tests in 'Application\Core\Core.Linter.Patterns.Tests.pas',
   Atlas.IDE.SelfTest.Scenarios.Schema.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas';
 
 // Atlas-Symbol (#751) für die UI-Tests.
