@@ -567,6 +567,7 @@ type
     property TasksRunChecksParallel: Boolean read FBuild.TasksRunChecksParallel write FBuild.TasksRunChecksParallel;
     property TasksOnlyFindings: Boolean read FBuild.TasksOnlyFindings write FBuild.TasksOnlyFindings;
     property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
+    property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property ReleaseConfigs: string read FBuild.ReleaseConfigs write FBuild.ReleaseConfigs;
     property ReleaseChecks: string read FBuild.ReleaseChecks write FBuild.ReleaseChecks;
     property TestDebug: Boolean read FDebug.TestDebug write FDebug.TestDebug;

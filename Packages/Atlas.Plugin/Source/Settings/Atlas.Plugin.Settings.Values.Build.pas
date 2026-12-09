@@ -338,6 +338,10 @@ type
     /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
     /// Compile ungeprüft.</summary>
     BuildGateTimeoutMs: Integer;
+    /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
+    /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
+    /// überdeckt sie.</summary>
+    BuildGateByBranch: string;
     /// <summary>Konfigurationen, die außer „Release“ als Release gelten (build.releaseConfigs), durch Komma
     /// getrennt.</summary>
     ReleaseConfigs: string;
@@ -373,6 +377,7 @@ uses
   System.Math,
   System.SysUtils,
   Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Build.GateBranches,
   Atlas.Plugin.Build.OpenBuildSettings,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.Verdict;
@@ -449,6 +454,7 @@ begin
   Result.TasksRunChecksParallel := False;
   Result.TasksOnlyFindings := False;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
+  Result.BuildGateByBranch := '';
   Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
   Result.ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
   Result.TestsEnabled := True;
@@ -478,6 +484,7 @@ begin
   TasksBeforeBuild := NormalizedName(TasksBeforeBuild, cTasksBeforeBuildNames);
   BuildGateTimeoutMs := EnsureRange(BuildGateTimeoutMs, TAtlasBuildPipelineSettings.cGateMinTimeoutMs,
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
+  BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
   ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
@@ -555,6 +562,7 @@ begin
   AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
   AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
+  AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Flag('TestsEnabled', TestsEnabled);

@@ -6463,6 +6463,15 @@
       "x-issue": "#529",
       "x-parent": "buildPipeline.enabled"
     },
+    "BuildGateByBranch": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.gateByBranch",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2634",
+      "x-parent": "buildPipeline.enabled"
+    },
     "ReleaseConfigs": {
       "type": "string",
       "default": "Release",
