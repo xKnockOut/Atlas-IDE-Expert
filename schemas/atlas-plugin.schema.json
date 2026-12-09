@@ -5357,6 +5357,30 @@
       "x-control": "Schalter „Weg des Befunds zeigen“",
       "x-issue": "#2574"
     },
+    "ProblemsUnitSummary": {
+      "type": "boolean",
+      "default": true,
+      "description": "Schlanke Leiste oben im Editor je Unit, nach der ersten Prüfung und nur, wenn es etwas zu sagen gibt: „2 Fehler · 7 Warnungen · 12 Hinweise – 9 automatisch behebbar · 31 in der Baseline“ mit „Alle behebbaren beheben“ (Vorschau, ein Rückgängig-Schritt je Datei) und ✕ (blendet die Leiste dieser Unit bis zum Ende der Sitzung aus). Ein Klick auf eine Zahl öffnet das Fenster „Atlas-Prüfung“ mit dem Bereich „Aktuelle Datei“ und dem Filter dieser Art. Mit problems.update save oder manual zeigt sie den Stand der letzten Prüfung.",
+      "x-key": "problems.unitSummary",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Schalter „Zusammenfassung oben im Editor zeigen“",
+      "x-issue": "#2571"
+    },
+    "ProblemsUnitSummaryMin": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999,
+      "default": 1,
+      "description": "Ab wie vielen Befunden einer Unit die Leiste oben im Editor erscheint (1 bis 9999); Hinweise zählen mit. Gilt mit problems.unitSummary.",
+      "x-key": "problems.unitSummaryMin",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Zahl",
+      "x-issue": "#2571"
+    },
     "ProblemsIdeErrors": {
       "type": "boolean",
       "default": false,
