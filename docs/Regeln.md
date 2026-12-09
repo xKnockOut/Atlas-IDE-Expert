@@ -18,7 +18,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Performance](#gruppe-performance) | 7 |
 | [Sicherheit](#gruppe-security) | 12 |
 | [Komponenten](#gruppe-components) | 9 |
-| [Formulare und Daten](#gruppe-forms) | 15 |
+| [Formulare und Daten](#gruppe-forms) | 16 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
 | [Packages und Tests](#gruppe-packages) | 29 |
@@ -379,6 +379,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`form-autocreate-and-manual`](#form-autocreate-and-manual) | Formular automatisch und zusätzlich von Hand erzeugt | Bug | Warnung |
 | [`inherited-form-handler-without-inherited`](#inherited-form-handler-without-inherited) | Ereignis-Handler im geerbten Formular ohne inherited | Bug | Warnung |
 | [`self-free-in-event-handler`](#self-free-in-event-handler) | Formular gibt sich im eigenen Ereignis frei | Bug | Fehler |
+| [`sender-cast-mismatch`](#sender-cast-mismatch) | Umwandlung von Sender passt nicht zu allen gebundenen Komponenten | Bug | Warnung |
 | [`dfm-reference-unit-missing`](#dfm-reference-unit-missing) | Formulardatei verweist auf ein Modul, dessen Unit nicht in den uses steht | Bug | Warnung |
 
 <a id="gruppe-architecture"></a>
@@ -9512,6 +9513,33 @@ Richtig:
 procedure TfrmMeldung.btnOKClick(Sender: TObject);
 begin
   Release;
+end;
+```
+
+<a id="sender-cast-mismatch"></a>
+### sender-cast-mismatch
+
+**Umwandlung von Sender passt nicht zu allen gebundenen Komponenten** · Bug · Warnung · Gruppe Formulare und Daten
+
+Ein Ereignis-Handler ist an mehrere Komponenten gebunden, in der Formulardatei, in einem geerbten Formular oder durch eine Zuweisung wie Button.OnClick := Handler in der Unit: Ein Button und ein Menüpunkt teilen sich zum Beispiel OnClick. Wandelt der Handler Sender in einen Typ um, den eine der gebundenen Komponenten nicht hat, löst Sender as T beim Auslösen der anderen Komponente EInvalidCast aus, und T(Sender) greift auf ein fremdes Objekt zu (als Fehler gemeldet). Ein Handler an TAction.OnExecute bekommt die Aktion als Sender, dort ist Sender as TButton immer falsch. Gemeldet wird nur nach bekannten Bindungen und bekannten Klassen (Tabelle der VCL, Klassen der Unit und des Index); eine Komponente aus der Formulardatei hat genau ihre Klasse, eine im Code zugewiesene nur ihren deklarierten Feldtyp. Still nach einer Bedingung, die Sender nennt (if Sender is T, Sender = Komponente, if not (Sender is T) then Exit, Assert), wenn alle gebundenen Komponenten den Zieltyp teilen (TControl, TComponent, TObject), bei unbekannten Klassen und ohne Formulardatei oder Zuweisung; nur VCL. Konfidenz hoch. Korrektur: die einzeilige Anweisung in if Sender is T then einschließen (nicht sicher).
+
+Mit Treffer:
+
+```pascal
+// btnSpeichern (TButton) und mnuSpeichern (TMenuItem): OnClick = SpeichernClick
+procedure TfrmKunde.SpeichernClick(Sender: TObject);
+begin
+  (Sender as TButton).Enabled := False;
+end;
+```
+
+Richtig:
+
+```pascal
+procedure TfrmKunde.SpeichernClick(Sender: TObject);
+begin
+  if Sender is TButton then
+    (Sender as TButton).Enabled := False;
 end;
 ```
 
