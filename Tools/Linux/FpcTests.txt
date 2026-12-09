@@ -59,7 +59,6 @@ Atlas.Common.Pascal.ConditionalSyntax.Tests
 Atlas.Common.Pascal.HelperAncestors.Tests
 Atlas.Common.Pascal.IncludeDefines.Tests
 Atlas.Common.Pascal.LanguageGaps.Tests
-Atlas.Common.Pascal.Parser.Robustness.Tests
 Atlas.Common.Pascal.Parser.Tests
 Atlas.Common.Pascal.TreeCache.Tests
 Atlas.Common.Pascal.VariantRecords.Tests
@@ -240,24 +239,32 @@ Atlas.IDE.Tests.Testing.ListView.Tests
 Atlas.IDE.Tests.Testing.ProjectChoice.Tests
 Atlas.IDE.Tests.Testing.UnitMatch.Tests
 # Atlas.IDE.Tracker
+Atlas.IDE.Tracker.Issues.Attach.Tests
+Atlas.IDE.Tracker.Issues.Board.Tests
 Atlas.IDE.Tracker.Issues.Checklist.Tests
 Atlas.IDE.Tracker.Issues.CodeLinks.Tests
 Atlas.IDE.Tracker.Issues.Connections.Tests
+Atlas.IDE.Tracker.Issues.Files.Tests
+Atlas.IDE.Tracker.Issues.FlowMap.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardLanes.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubJson.Tests
 Atlas.IDE.Tracker.Issues.Internals.YouTrackJson.Tests
+Atlas.IDE.Tracker.Issues.IssueCache.Tests
 Atlas.IDE.Tracker.Issues.Links.Tests
 Atlas.IDE.Tracker.Issues.Markdown.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesRules.Tests
 Atlas.IDE.Tracker.Issues.NewIssue.Tests
 Atlas.IDE.Tracker.Issues.NoticeText.Tests
+Atlas.IDE.Tracker.Issues.Notify.Tests
 Atlas.IDE.Tracker.Issues.PaletteSearch.Tests
 Atlas.IDE.Tracker.Issues.PaletteSearchPlan.Tests
 Atlas.IDE.Tracker.Issues.PathSuggestions.Tests
 Atlas.IDE.Tracker.Issues.Projects.Tests
 Atlas.IDE.Tracker.Issues.Providers.Changes.Tests
 Atlas.IDE.Tracker.Issues.Providers.Jenkins.Tests
+Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests
+Atlas.IDE.Tracker.Issues.Providers.Tests
 Atlas.IDE.Tracker.Issues.Queries.Tests
 Atlas.IDE.Tracker.Issues.QueryTest.Tests
 Atlas.IDE.Tracker.Issues.Reopened.Tests
@@ -266,6 +273,8 @@ Atlas.IDE.Tracker.Issues.SettingsTables.Tests
 Atlas.IDE.Tracker.Issues.Sprint.Tests
 Atlas.IDE.Tracker.Issues.StartPlan.Tests
 Atlas.IDE.Tracker.Issues.TestFetch.Tests
+Atlas.IDE.Tracker.Issues.TimeLog.Tests
+Atlas.IDE.Tracker.Issues.TimeStore.Tests
 Atlas.IDE.Tracker.Issues.Workflow.Tests
 # Atlas.IDE.Welcome
 Atlas.IDE.Welcome.Page.Discover.Tests

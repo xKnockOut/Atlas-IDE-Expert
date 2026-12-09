@@ -15,6 +15,7 @@ Atlas.Common.JsonRpc.ServerStatus.Tests	Fehlschläge	13 bestanden, 3 fehlgeschla
 Atlas.Common.JsonRpc.Watchdog.Tests	Fehlschläge	9 bestanden, 1 fehlgeschlagen
 Atlas.Common.Logging.RotatingFileStream.Tests	Fehlschläge	4 bestanden, 2 fehlgeschlagen
 Atlas.Common.Pascal.IncludeFiles.Tests	Fehlschläge	2 bestanden, 8 fehlgeschlagen
+Atlas.Common.Pascal.Parser.Robustness.Tests	instabil	OutlineAndFoldingWithin100Ms scheitert bei etwa jedem dritten Lauf (Zeitgrenze 100 ms, gemessen 100 bis 140 ms)
 Atlas.Common.Semantics.Hierarchies.Tests	Fehlschläge	7 bestanden, 1 fehlgeschlagen
 Atlas.Core.Completion.Declare.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
 Atlas.Core.Documentation.Tests	Fehlschläge	35 bestanden, 1 fehlgeschlagen
@@ -25,17 +26,7 @@ Atlas.IDE.Debugger.Debug.AccessViolation.Tests	übersetzt nicht	Zeile 278: Error
 Atlas.IDE.Debugger.Debug.IgnoreList.Tests	Fehlschläge	5 bestanden, 2 fehlgeschlagen
 Atlas.IDE.Editor.Completion.Controller.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
 Atlas.IDE.Editor.Structure.StickyBlocks.Tests	übersetzt nicht	Zeile 416: Error: Illegal expression
-Atlas.IDE.Tracker.Issues.Attach.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
 Atlas.IDE.Tracker.Issues.BlameLinks.Tests	übersetzt nicht	Zeile 310: Error: Identifier idents no member "Decode"
-Atlas.IDE.Tracker.Issues.Board.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
-Atlas.IDE.Tracker.Issues.Files.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
-Atlas.IDE.Tracker.Issues.FlowMap.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
-Atlas.IDE.Tracker.Issues.IssueCache.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
-Atlas.IDE.Tracker.Issues.Notify.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
-Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
-Atlas.IDE.Tracker.Issues.Providers.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
-Atlas.IDE.Tracker.Issues.TimeLog.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
-Atlas.IDE.Tracker.Issues.TimeStore.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
 Atlas.IDE.Welcome.Page.Hosting.QuickActionRows.Tests	übersetzt nicht	Zeile 86: Error: Can't determine which overloaded function to call
 Atlas.IDE.Welcome.Page.Providers.Rules.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
 Atlas.IDE.Welcome.Page.Saved.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
