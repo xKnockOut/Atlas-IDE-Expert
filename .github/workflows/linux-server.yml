@@ -41,10 +41,10 @@ permissions:
 
 concurrency:
   group: linux-server-${{ github.ref }}
-  # Bei Pull Requests laufende Bauten nicht abbrechen: Der Abgleich merged main-merging häufiger in die Branches,
-  # als Bauen und FPC-Tests samt Warteschlange dauern, sonst wird kein Lauf fertig und Auto-Merge greift nie.
-  # Ein wartender Lauf wird weiterhin durch den neuesten ersetzt.
-  cancel-in-progress: ${{ github.event_name != 'pull_request' }}
+  # Pull Request: Ein neuer Push (oder das Einmischen des Ziels) ersetzt den laufenden, veralteten Lauf; sonst lief er
+  # für einen Stand, den kein Auto-Merge mehr braucht, und hielt Runner für die wartenden Pull Requests besetzt. Auf den
+  # Branches (push) läuft jeder Merge-Commit zu Ende; ein wartender Lauf wird durch den neuesten ersetzt.
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   # Übersetzt den Server und reicht ihn als Artefakt an die Prüfjobs weiter.
