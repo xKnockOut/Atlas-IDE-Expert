@@ -839,6 +839,7 @@ uses
   Lsp.SbomDetails in 'Source\Features\Lsp\Lsp.SbomDetails.pas',
   Lsp.Contract.Sbom in 'Source\Features\Lsp\Lsp.Contract.Sbom.pas',
   Lsp.ProjectOptionSearch in 'Source\Features\Lsp\Lsp.ProjectOptionSearch.pas',
+  Lsp.UnitSources in 'Source\Features\Lsp\Lsp.UnitSources.pas',
   Lsp.Internals.Debouncer in 'Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas',
   Lsp.Internals.FormCache in 'Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas',
   Lsp.DocumentSymbols in 'Source\Features\Lsp\Lsp.DocumentSymbols.pas',

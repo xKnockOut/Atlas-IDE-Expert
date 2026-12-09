@@ -997,6 +997,7 @@ Lsp.ProjectSbom.Tests
 Lsp.SbomComponents.Tests
 Lsp.SbomDetails.Tests
 Lsp.ProjectOptionSearch.Tests
+Lsp.UnitSources.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests

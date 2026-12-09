@@ -885,6 +885,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.SbomDetails.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Contract.Sbom.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ProjectOptionSearch.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.UnitSources.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DocumentSymbols.pas"/>

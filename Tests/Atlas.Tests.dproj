@@ -742,6 +742,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.SbomComponents.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.SbomDetails.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.ProjectOptionSearch.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.UnitSources.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.DocumentSymbols.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.FoldingRanges.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BlockFolds.Tests.pas"/>
@@ -4319,6 +4320,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SbomDetails.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Contract.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ProjectOptionSearch.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.UnitSources.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.DocumentSymbols.pas"/>
