@@ -147,6 +147,7 @@
         <DCCReference Include="Windows\Projects\Atlas.Windows.Projects.DelphiRegistry.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Backend.Tests.pas"/>
+        <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.TwinPlan.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.ProcessRuns.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.SourceFiles.Tests.pas"/>
         <DCCReference Include="Common\Diagnostics\Atlas.Common.Diagnostics.StackGuard.Tests.pas"/>

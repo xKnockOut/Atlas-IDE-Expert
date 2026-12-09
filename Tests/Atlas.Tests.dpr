@@ -112,6 +112,7 @@ uses
   Atlas.Windows.Projects.DelphiRegistry.Tests in 'Windows\Projects\Atlas.Windows.Projects.DelphiRegistry.Tests.pas',
   Atlas.Common.Compiler.Tests in 'Common\Compiler\Atlas.Common.Compiler.Tests.pas',
   Atlas.Common.Compiler.Backend.Tests in 'Common\Compiler\Atlas.Common.Compiler.Backend.Tests.pas',
+  Atlas.Common.Compiler.TwinPlan.Tests in 'Common\Compiler\Atlas.Common.Compiler.TwinPlan.Tests.pas',
   Atlas.Common.Compiler.ProcessRuns.Tests in 'Common\Compiler\Atlas.Common.Compiler.ProcessRuns.Tests.pas',
   Editing.SourceFiles.Tests in 'Application\Features\Editing\Editing.SourceFiles.Tests.pas',
   Atlas.Common.Diagnostics.Tests in 'Common\Diagnostics\Atlas.Common.Diagnostics.Tests.pas',
