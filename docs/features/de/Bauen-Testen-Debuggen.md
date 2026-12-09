@@ -12,6 +12,16 @@ Zurück zum [README](../../../README_DE.md)
 
 Einstellungen: `build.zeroHints`, `build.warningsAsErrors`
 
+### Vergleich mit dem letzten Build
+
+- unter der Meldung der Zusammenfassung stehen die neuen Warnungen und Hinweise seit dem letzten erfolgreichen Build („neu: W1001 Variable nie benutzt“; Doppelklick springt zur Fundstelle), bei mehr als zehn „… und 3 weitere neue Meldungen“, und die weggefallenen („weggefallen: 2 Hinweise“)
+- Dauer („Dauer 41 s (vorher 38 s)“) und Größe der Ausgabe („Kasse.exe 32,8 MB (+2,9 MB)“) stehen daneben; ab einer Zunahme um 50 % (Dauer) bzw. 10 % (Größe) beginnt die Zeile mit „!“ und nennt den Zuwachs in Prozent
+- verglichen wird mit dem letzten erfolgreichen Build derselben Konfiguration und Plattform: Meldungen nur build gegen build (make meldet nur die neu übersetzten Units), die Dauer gegen den letzten Build gleicher Art (make oder build), die Größe gegen die neueste Ausgabe gleichen Dateinamens
+- eine Meldung zählt über Art, Code, Dateiname und Text, nicht über die Zeile: wandert eine Warnung nur durch eine Änderung darüber, ist sie nicht neu
+- gemerkt wird der Stand in der Projekt-Zusammenfassung (Abschnitt `build`): bis zu 8 Stände je Konfiguration, Plattform und Art mit höchstens 200 Meldungen; ein Build, den `build.zeroHints` oder `build.warningsAsErrors` scheitern lassen, wird verglichen, aber nicht als neuer Stand gemerkt; beim ersten Build gibt es nichts zu vergleichen
+
+Einstellungen: `build.summary.compare`, `build.summary.sizePercent`, `build.summary.durationPercent`
+
 ### Ablauf des Builds
 
 - unter der Zusammenfassung eine Zeile je Schritt mit Zeichen (✓ bestanden, ! mit Befund weitergelaufen, ✗ abgebrochen, · nicht gelaufen), Name, Kurztext und Dauer: laufendes Programm beenden, Projektaufgaben vor dem Build, Prüfung vor dem Compile, Release-Wächter, Compile
@@ -58,10 +68,21 @@ Einstellungen: `hover.explainMessages`, `hover.explainAtLocation`, `compiler.tra
 | H2077 | entfernt eine wirkungslose Zuweisung (ein Aufruf bleibt) |
 | W1035 | fügt `Result := Default(T);` ein |
 | W1057/W1058 | setzen eine explizite String-Umwandlung |
+| E2003/E2018 `TMonitor` | schreibt `System.TMonitor`, wenn `Vcl.Forms` den Namen verdeckt |
+| W1010 | ergänzt `override` bzw. `reintroduce` an der Methode |
 
 „Alle in der Datei beheben“ in einem Rückgängig-Schritt.
 
 Einstellungen: `refactoring.compilerFixes`
+
+### Sichere Korrekturen für alle Compilermeldungen
+
+- In „Atlas-Prüfung“ trägt eine Compilermeldung mit genau einer Korrektur ohne Wahl eine Glühbirne vor dem Meldungstext; Atlas fragt den Server nach dem letzten Build einmal für alle Meldungen (`atlas.server.fixCompilerMessages`), gelesen werden nur die Dateien der Meldungen.
+- „Sichere Korrektur anwenden …“ im Kontextmenü korrigiert die Meldung, „Alle sicheren Treffer von H2443 korrigieren …“ alle Meldungen derselben Nummer in allen Dateien. Beides zeigt zuerst die Änderungen je Datei als Diff (Dateien abwählbar), ein Rückgängig-Schritt je Datei, ein Satz im Änderungsprotokoll.
+- „Sicher“ heißt: genau eine Korrektur ohne Wahl. Meldungen mit mehreren Möglichkeiten (etwa E2003 mit mehreren Units) bleiben für „Erklären“ und die Auswahl im Editor. Gleiche Änderungen gelten einmal, zwei Einträge in dieselbe `uses`-Liste werden hintereinander gesetzt; eine Datei, die dadurch einen Syntaxfehler bekäme, wird verworfen.
+- Die Zeile einer Meldung wird auch gefunden, wenn die Datei sich seit dem Build verschoben hat.
+
+Einstellungen: `fix.compilerBulk`
 
 ### Unit nicht gefunden
 
@@ -81,6 +102,13 @@ Einstellungen: `refactoring.missingUnit`
   - im Team als Objekt `build.gateByBranch` in der `atlas.json` des Projekts; sie überdeckt die persönliche Zuordnung
   - das Atlas-Statusfeld zeigt „Gate: block (main)“, solange eine Zuordnung gilt; Klick öffnet die Einstellung
   - der Compile wartet nie auf git oder svn: der Branch kommt aus der Projekt-Zusammenfassung, die im Hintergrund frisch bleibt
+- **Einmal trotzdem bauen:** Blockiert die Prüfung oder der Release-Wächter einen Build (`build.gate` = block), fragt Atlas nach dem Abbruch im Dialog „Build blockiert“ (`build.gateOverride`, Vorgabe an).
+  - der Dialog nennt die Befundarten („metric-method-length (2), unused-uses (1)“) und verlangt einen Grund; „Einmal trotzdem bauen“ bleibt ohne Grund gesperrt
+  - „Einmal trotzdem bauen“ startet denselben Build noch einmal ohne Abbruch; das Gate bleibt an, der nächste Build prüft wieder
+  - „Befunde zeigen“ öffnet die Atlas-Gruppe des Meldungsfensters, der Build bleibt abgebrochen
+  - der Vermerk (mit Grund) steht im Meldungsfenster und in der Projekt-Zusammenfassung (Abschnitt `gate`: Zeit, Branch, Commit, Befundarten, Grund; die letzten zehn), im Protokoll ohne Grund
+  - Aufträge ohne Benutzer (Claude Code, Schnellaktionen) bekommen keinen Dialog, der Abbruch bleibt
+  - der Dialog ersetzt das stille Übergehen binnen 10 s; ohne die Einstellung gilt es wie zuvor
 - **Release-Build-Wächter:** prüft vor einem Release-Build die Projektoptionen (DEBUG-Symbol, Debug-Informationen, …)
 - **Beim Öffnen einmal bauen**, sobald die IDE ruhig ist:
   - auf Wunsch immer mit derselben Konfiguration und Zielplattform (etwa Debug/Win64), egal was im Projekt eingestellt ist
@@ -144,6 +172,12 @@ Bei vielen Warnungen ist die Meldungsansicht der IDE unübersichtlich. Das Fenst
   - Beim ersten Build eines Ziels gibt es keinen Vergleich; die Zusammenfassung unter der Liste sagt es.
 - „Zur Stelle“ (oder Doppelklick, Eingabetaste) schließt das Fenster und springt zur Meldung im Editor; Meldungen ohne Datei und behobene Meldungen haben keine Stelle.
 - Der Hover über einer Meldung nennt die Erklärung der Nummer (#54: Name und Ursache) und ob sie neu oder behoben ist.
+- Folgefehler (#560): Nach einem Syntaxfehler meldet der Compiler oft viele weitere Fehler, die nur Folgen des ersten sind. Solche wahrscheinlichen Folgefehler stehen grau und kursiv, die Spalte „Status“ sagt „Folgefehler“, der Hover nennt die Ursache (Zeile und Nummer, bei einer anderen Datei mit ihrem Namen), und die Zusammenfassung zählt sie getrennt. Die Ursache bleibt hervorgehoben.
+  - Je Datei ist der erste Fehler eine Ursache. Ein späterer Fehler gilt als Folge, wenn er in derselben Routine steht wie die Ursache (die Routine erkennt Atlas an der Zeile, die unverändert mit `procedure`, `function`, `constructor`, `destructor` oder `operator` beginnt; verschachtelte, eingerückte Routinen gehören zur äußeren), oder wenn die Ursache den Aufbau der Unit stört (E2029, E2066, etwa ein fehlendes `end;`) und der Fehler eine typische Folge ist (E2029, E2066, E2033).
+  - Zwei unabhängige Fehler in verschiedenen Routinen bleiben beide Ursachen. F2063 („Verwendete Unit kann nicht kompiliert werden“) folgt dem ersten Fehler der genannten Unit, auch über mehrere Stufen bis zur Wurzel.
+  - Nur Fehler zählen; Warnungen und Hinweise bleiben, wie sie sind. Die Erkennung beurteilt alle Meldungen des Builds, auch die durch den Filter ausgeblendeten, damit eine ausgeblendete Ursache nicht fehlt.
+  - Das Kontrollkästchen „Folgefehler abschwächen“ im Fenster schaltet die Kennzeichnung um; die Vorgabe steht in den Optionen unter *Atlas › Compiler* (`build.dimFollowUpErrors`, an). Die Abschwächung gilt nur in diesem Fenster, nicht im Fenster „Atlas Befunde“.
+  - Die Erkennung ist ein Hinweis, kein Beweis: Atlas sieht den Quelltext nur über die Routinen-Köpfe. Ist eine Datei nicht lesbar, entscheidet allein die Fehlernummer.
 - Verlauf: je Build Zeit, Ziel, Dauer, Ergebnis und die Zahl der Fehler, Warnungen und Hinweise, die letzten 20 Builds je Projekt (bis zu 8 Projekte). Die Meldungen selbst behält Atlas nur für die letzten beiden Builds je Ziel.
 - Gruppierung und Vergleich rechnet das Plugin selbst; nur die Erklärung im Hover kommt aus dem Katalog des Servers.
 - Befehl `Atlas.CompilerMessages` (Atlas-Menü › Build › Compilermeldungen gruppieren und vergleichen …); er wirkt auf Abruf und hat keine dauerhafte Oberfläche, daher keinen eigenen Schalter.
@@ -245,6 +279,9 @@ Einstellungen: `tests.compare`, `tests.compare.format`
 - **Zweigabdeckung (#2617, `tests.coverage.branches`)**: Neben dem Balken zeigt die Rinne, welche Seite einer Bedingung nie lief. Atlas bestimmt je `if`, `case`, `while` und `repeat` aus dem Syntaxbaum die Ziele (erste Anweisung des `then`- und `else`-Zweigs bzw. der Anweisung dahinter, je `case`-Zweig und `else`, Rumpf der Schleife) und leitet aus dem Zeilenbericht ab, ob die Zeile des Ziels lief. Eine **halb gefüllte** Marke an der Zeile der Bedingung sagt „dann-Zweig“, „sonst-Zweig“ oder „Rumpf der Schleife in Tests nie erreicht“; eine **hohle** Marke an einem `case`-Zweig sagt, dass dieser nie lief. Der Tooltip nennt die Seite und warnt wie bei der Zeilenabdeckung, wenn die Quelle nach dem Bericht gespeichert wurde.
 - Die Ableitung meldet nur, was sich sicher sagen lässt: Stehen die Ziele in derselben Zeile wie die Bedingung (`if … then Exit;`), bleibt die Marke aus, statt falsch zu melden. Lief die Bedingung selbst nie, zeigt das schon die rote Zeile. Kurzschlussausdrücke (`A and B`) je Teilbedingung und Zweigzähler aus einem eigenen Messlauf kommen später.
 - Ein neuer Lauf überschreibt den Bericht: Atlas liest ihn beim nächsten Wechsel bzw. nach einer Tipp-Pause neu. „Testabdeckung ausblenden“ vergisst ihn.
+- **Geänderter Code ohne Test (#2405)**: Der Befehl „Geänderter Code ohne Test“ (Befehlspalette, `Atlas.ShowPatchCoverage`, sichtbar mit `tests.coverage`) beantwortet vor dem Commit die Frage, ob ein Test die Zeilen ausgeführt hat, die man gerade geändert hat (Vorbild: „patch coverage“ von Codecov). Der Server (neue Anfrage `atlas/changedLines`, Git und SVN wie `--changed`) meldet je Quelltext die geänderten Zeilen der neuen Fassung; Atlas schneidet sie mit dem geladenen Bericht. Gezählt werden nur Zeilen mit Code (Kommentare, Leerzeilen und `end;` ohne Code stehen nicht im Bericht); gelöschte Zeilen zählen nicht, ein verschobener Block zählt an seiner neuen Stelle. Die Meldungsansicht zeigt die Zusammenfassung („Geänderter Code gegenüber main: 41 Zeilen in 3 Units, 33 abgedeckt (80 %)“) und je Unit eine Zeile mit den nicht abgedeckten Zeilenbereichen; ein Klick springt zur ersten Lücke. Dateien, die der Bericht nicht kennt, werden genannt und zählen nicht in die Prozent.
+- Was als „geändert“ gilt, wählt `problems.newCode.base`: `branch` (Vorgabe) alles seit dem Abzweig vom Hauptzweig `main`, `uncommitted` nur das noch nicht Übertragene, `days` alles der letzten `problems.newCode.days` Tage (Vorgabe 30); Nicht-Übertragenes zählt bei `branch` und `days` mit. SVN kennt keinen Abzweig: dort gilt bei `branch` das noch nicht Übertragene, und die Ausgabe sagt es. Dieselbe Wahl nutzt später „Nur neuer Code“ in der Atlas-Prüfung (#2374).
+- Ist eine geänderte Datei nach dem Bericht gespeichert worden, steht „Abdeckung veraltet“ dabei: Die Zeilen des Berichts passen womöglich nicht mehr. Atlas führt keinen Abdeckungslauf selbst aus; die Meldung sagt, dass die Tests mit Abdeckung neu laufen und der Bericht mit „Testabdeckung laden …“ neu geladen wird.
 - Beispiel (Testprogramm mit Map-Datei, „Detailliert“; volle Pfade bei `-e` und `-m`, `-ife` vor `-u` bei Unitnamen mit Punkten):
 
   ```
@@ -394,6 +431,16 @@ Was ein Test unterwegs ausgibt (`Log`/`Status` von DUnitX, `WriteLn` in der Test
 - Ohne eingetragenen Logger zeigt der Reiter, wie man ihn einschaltet, und darunter die Ausgabe des ganzen Laufs.
 - Je Test höchstens `tests.log.maxLines` Zeilen (Vorgabe 2000), der Rest wird mit Hinweis abgeschnitten. `tests.log` aus: kein Reiter, keine Seitendatei.
 Einstellungen: `tests.log`, `tests.log.maxLines`
+### Zeitgrenze je Test (#2397)
+DUnitX kennt keine Zeitgrenze je Test, und die Test-EXE schreibt ihren Bericht erst am Ende: Ein Test, der hängt (Endlosschleife, Warten auf ein Ereignis, Deadlock), hielt bisher den ganzen Lauf bis zur Grenze von zehn Minuten fest und nahm alle Ergebnisse mit. Atlas liest dafür die Seitendatei des Atlas-Loggers (`tests.log`, siehe „Protokoll je Test“), während der Lauf geht.
+- Voraussetzung ist der Atlas-Logger im Testprojekt in der aktuellen Fassung (`Setup\Vorlagen\Atlas.Testing.Log.pas` erneuern, Protokollformat 2): Er schreibt Marken um jeden Test, um Setup und TearDown der Fixture und die Ergebnisse jedes beendeten Tests sofort in die Seitendatei. Ohne Logger oder mit altem Format bleibt es bei der Grenze des ganzen Laufs; Atlas weist darauf hin, wenn Ergebnisse dadurch verloren gehen.
+- Ist derselbe Test länger offen als `tests.testTimeoutSec` (Vorgabe 60 Sekunden, 0 = aus), beendet Atlas die Testanwendung. Die Ergebnisse aller Tests, die vorher fertig waren, bleiben erhalten (Teilbericht aus der Seitendatei); die Meldungsansicht nennt den Test und die Sekunden („Tests: Rechnung.Tests.TRechnungTests.Summe hängt seit 61 s (Zeitgrenze je Test), Testanwendung beendet.“). Hängt das Setup bzw. TearDown einer Fixture, steht die Fixture da, und hängt es, bevor ein Test begann, ebenfalls.
+- Das Fenster *Atlas-Tests* zeigt den Test (bzw. die Fixture) mit violettem Punkt und „· hängt seit 61 s“, kein rotes „fehlgeschlagen“: Er hat kein Ergebnis, die Anwendung wurde beendet. In der Statuszeile steht der erste Hänger („… · TRechnungTests.Summe hängt seit 61 s, abgebrochen“); der Filter *Fehlgeschlagen* zeigt ihn mit. Ein Lauf mit Hänger gilt als schiefgegangen: Serien halten an, das Fenster öffnet sich bei `tests.window.openOnFailure`, „Tests beim Speichern“ meldet ihn wie jeden Fehler.
+- Im Kontextmenü des Baums: *Rest ohne den hängenden Test ausführen* führt alle anderen Tests aus, ohne den hängenden (auch bei mehreren Hängern und bei Tausenden Fixtures, die Namensliste passt immer in die Befehlszeile; steht ein Hänger in keiner Testunit des Projekts, startet Atlas nicht, weil er sonst mitliefe). Hängt dabei ein weiterer Test, kommt er zur Liste dazu. *Hängenden Test mit Debugger erneut ausführen und anhalten* startet den gewählten Hänger (sonst den ersten) im Debugger und hält die Anwendung nach der Zeitgrenze an: Der Stapel zeigt, worauf er wartet. Atlas hält nur einmal an und nur, solange der Test läuft; ein Halt (Haltepunkt, Benutzer) beginnt die Zeit neu.
+- Der Hänger gilt, bis der Test wieder ein Ergebnis hat (grün oder rot in einem späteren Lauf).
+- Gilt für jeden Lauf aus Atlas: Tests ausführen, Fehlgeschlagene erneut, Serien, Testlisten, Tests beim Speichern, Testlinse. Nicht für Läufe im Debugger (dort hält der Benutzer an) und nicht für den Mutationslauf (eigene Grenze `tests.mutation.timeoutSec`).
+Einstellungen: `tests.testTimeoutSec`
+
 ### Lecks je Test (#1774)
 
 - Mit Leckmonitor im Testprojekt (`DUnitX.MemoryLeakMonitor.FastMM4` bzw. `FastMM5`) meldet DUnitX einen Test, der Speicher nicht freigibt, als Fehlschlag („40 bytes were leaked in the test method“). Atlas zeigt ihn als bestanden mit Leck: Die Marke wird gelb, „Test ausführen · bestanden · Leck: 40 Bytes“.

@@ -94,6 +94,8 @@ type
     cMaxTestsOnSaveMax = Atlas.Plugin.Settings.Values.Build.cMaxTestsOnSaveMax;
     cMinTestsSlowMs = Atlas.Plugin.Settings.Values.Build.cMinTestsSlowMs;
     cMaxTestsSlowMs = Atlas.Plugin.Settings.Values.Build.cMaxTestsSlowMs;
+    cMinTestsTestTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMinTestsTestTimeoutSec;
+    cMaxTestsTestTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMaxTestsTestTimeoutSec;
     cMinTestsRepeatCount = Atlas.Plugin.Settings.Values.Build.cMinTestsRepeatCount;
     cMaxTestsRepeatCount = Atlas.Plugin.Settings.Values.Build.cMaxTestsRepeatCount;
     cMinTestsFlakyRuns = Atlas.Plugin.Settings.Values.Build.cMinTestsFlakyRuns;
@@ -158,6 +160,8 @@ type
     cMaxUndoDepth = Atlas.Plugin.Settings.Values.Editor.cMaxUndoDepth;
     cMinUndoMaxSizeMb = Atlas.Plugin.Settings.Values.Editor.cMinUndoMaxSizeMb;
     cMaxUndoMaxSizeMb = Atlas.Plugin.Settings.Values.Editor.cMaxUndoMaxSizeMb;
+    cMinNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMinNewCodeDays;
+    cMaxNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMaxNewCodeDays;
     cMaxSearchHistory = Atlas.Plugin.Settings.Values.Editor.cMaxSearchHistory;
     cMinContinueCount = Atlas.Plugin.Settings.Values.Welcome.cMinContinueCount;
     cMaxContinueCount = Atlas.Plugin.Settings.Values.Welcome.cMaxContinueCount;
@@ -432,6 +436,7 @@ type
     property RulesPreview: Boolean read FRules.RulesPreview write FRules.RulesPreview;
     property ProblemsReportFalseAlarm: Boolean read FRules.ProblemsReportFalseAlarm
       write FRules.ProblemsReportFalseAlarm;
+    property FixCompilerBulk: Boolean read FRules.FixCompilerBulk write FRules.FixCompilerBulk;
     property HoverProblemActions: Boolean read FEditorInsight.HoverProblemActions
       write FEditorInsight.HoverProblemActions;
     property HoverExplainMessages: Boolean read FEditorInsight.HoverExplainMessages
@@ -515,6 +520,10 @@ type
     property TestCoverage: Boolean read FEditorInsight.TestCoverage write FEditorInsight.TestCoverage;
     property TestCoverageBranches: Boolean read FEditorInsight.TestCoverageBranches
       write FEditorInsight.TestCoverageBranches;
+    property ProblemsNewCodeBase: string read FEditorInsight.ProblemsNewCodeBase
+      write FEditorInsight.ProblemsNewCodeBase;
+    property ProblemsNewCodeDays: Integer read FEditorInsight.ProblemsNewCodeDays
+      write FEditorInsight.ProblemsNewCodeDays;
     property TestRun: Boolean read FBuild.TestRun write FBuild.TestRun;
     property TestsAfterBuild: Boolean read FBuild.TestsAfterBuild write FBuild.TestsAfterBuild;
     property TestsBuildFirst: Boolean read FBuild.TestsBuildFirst write FBuild.TestsBuildFirst;
@@ -552,6 +561,7 @@ type
     property TestsLogMaxLines: Integer read FBuild.TestsLogMaxLines write FBuild.TestsLogMaxLines;
     property TestsLastRun: Boolean read FBuild.TestsLastRun write FBuild.TestsLastRun;
     property TestsSlowMs: Integer read FBuild.TestsSlowMs write FBuild.TestsSlowMs;
+    property TestsTestTimeoutSec: Integer read FBuild.TestsTestTimeoutSec write FBuild.TestsTestTimeoutSec;
     property TestsCaseTable: Boolean read FBuild.TestsCaseTable write FBuild.TestsCaseTable;
     property TestsBoundaryCases: Boolean read FBuild.TestsBoundaryCases write FBuild.TestsBoundaryCases;
     property TestsBoundaryMax: Integer read FBuild.TestsBoundaryMax write FBuild.TestsBoundaryMax;
@@ -569,10 +579,16 @@ type
     property BuildZeroHints: Boolean read FBuild.BuildZeroHints write FBuild.BuildZeroHints;
     property ShowInterfaceCost: Boolean read FBuild.ShowInterfaceCost write FBuild.ShowInterfaceCost;
     property BuildSummary: Boolean read FBuild.BuildSummary write FBuild.BuildSummary;
+    property BuildSummaryCompare: Boolean read FBuild.BuildSummaryCompare write FBuild.BuildSummaryCompare;
+    property BuildSummarySizePercent: Integer read FBuild.BuildSummarySizePercent
+      write FBuild.BuildSummarySizePercent;
+    property BuildSummaryDurationPercent: Integer read FBuild.BuildSummaryDurationPercent
+      write FBuild.BuildSummaryDurationPercent;
     property BuildWarningsAsErrors: string read FBuild.BuildWarningsAsErrors write FBuild.BuildWarningsAsErrors;
     property BuildCompilerSwitches: Boolean read FBuild.BuildCompilerSwitches write FBuild.BuildCompilerSwitches;
     property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
       write FBuild.BuildSwitchesInStatusBar;
+    property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;
     property ReleaseGuard: Boolean read FBuild.ReleaseGuard write FBuild.ReleaseGuard;
     property BuildGate: string read FBuild.BuildGate write FBuild.BuildGate;
     property TasksEnabled: Boolean read FBuild.TasksEnabled write FBuild.TasksEnabled;
@@ -583,8 +599,10 @@ type
     property TasksOnlyFindings: Boolean read FBuild.TasksOnlyFindings write FBuild.TasksOnlyFindings;
     property TasksSuggestSetup: Boolean read FBuild.TasksSuggestSetup write FBuild.TasksSuggestSetup;
     property TasksRunOnSave: Boolean read FBuild.TasksRunOnSave write FBuild.TasksRunOnSave;
+    property TasksStartProfiles: Boolean read FBuild.TasksStartProfiles write FBuild.TasksStartProfiles;
     property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
+    property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
     property ReleaseConfigs: string read FBuild.ReleaseConfigs write FBuild.ReleaseConfigs;
     property ReleaseChecks: string read FBuild.ReleaseChecks write FBuild.ReleaseChecks;
     property TestDebug: Boolean read FDebug.TestDebug write FDebug.TestDebug;

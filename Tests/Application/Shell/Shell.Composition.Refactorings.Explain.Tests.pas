@@ -39,6 +39,10 @@ type
     procedure ProjectCatalogComesFromTheService;
     [Test]
     procedure NoActionsComeFromThePart;
+    /// <summary>#2631: Der Befehl für die Korrekturen über Dateien steht neben dem Erklären und nutzt die Korrekturen
+    /// des Editors.</summary>
+    [Test]
+    procedure BulkCommandUsesTheEditorFixes;
   end;
 
 implementation
@@ -50,11 +54,12 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Semantics.References,
   Lsp.CompilerExplain,
+  Lsp.CompilerBulkFix,
   Shell.Composition.Refactorings.TestSupport;
 
 const
   cUri = 'file:///tmp/Daten.pas';
-  cSource = 'unit Daten;'#10#10'implementation'#10#10'procedure Warte;'#10'begin'#10'  Altlast.Load(A);'#10'end;'#10#10'end.'#10;
+  cSource = 'unit Daten; interface'#10#10'implementation uses System.SysUtils;'#10#10'procedure Warte;'#10'begin'#10'  Altlast.Load(A);'#10'end;'#10#10'end.'#10;
   cCatalog =
     '{"traps": [{"id": "altlast", "codes": ["E2003"], "names": ["Altlast"], "line": ["Altlast."],' +
     ' "title": "Altlast fehlt", "reason": "Die Unit Altlast fehlt in uses.", "fix": "Unit Altlast aufnehmen."}]}';
@@ -140,6 +145,30 @@ begin
     ' "line": 7, "language": "de"}');
   try
     Assert.IsTrue(Pos('altlast', LowerCase(mAnswer.ToJSON)) > 0, mAnswer.ToJSON);
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TShellExplainRefactoringsTests.BulkCommandUsesTheEditorFixes;
+var
+  mArguments: TJSONArray;
+  mAnswer: TJSONObject;
+  mFile: TJSONObject;
+begin
+  mArguments := TJSONObject.ParseJSONValue('[{"messages": [{"code": "H2443", "message": "Inline function ' +
+    '''Altlast.Load'' not expanded, unit ''System.Generics.Collections'' missing", "file": "/tmp/Daten.pas", ' +
+    '"line": 7}], "language": "en"}]') as TJSONArray;
+  try
+    mAnswer := FCommands.Execute(TLspCompilerBulkFix.cCommand, mArguments) as TJSONObject;
+  finally
+    mArguments.Free;
+  end;
+  try
+    Assert.AreEqual(1, (mAnswer.GetValue('safe') as TJSONArray).Count, mAnswer.ToJSON);
+    mFile := (mAnswer.GetValue('files') as TJSONArray).Items[0] as TJSONObject;
+    Assert.AreEqual(1, mFile.GetValue<Integer>('fixes'));
+    Assert.IsTrue(mFile.GetValue<string>('diff').Contains('System.Generics.Collections'), mFile.GetValue<string>('diff'));
   finally
     mAnswer.Free;
   end;

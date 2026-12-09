@@ -35,6 +35,8 @@ procedure SuggestBoundaryCases;
 procedure ListUntested;
 /// <summary>Befehl „Was läuft durch diesen Test?“ (#2627): Steckbrief der Testmethode an der Schreibmarke.</summary>
 function TestProfileCommand: TAtlasModuleCommand;
+/// <summary>Befehl „Geänderter Code ohne Test“ (#2405): Abdeckung nur der geänderten Zeilen.</summary>
+function PatchCommand: TAtlasModuleCommand;
 /// <summary>Kennung, Sichtbarkeit und Aktion von „Test aus dem Debug-Halt anlegen …“ (#1873).</summary>
 function TestFromDebugCommand: string;
 function TestFromDebugVisible: Boolean;
@@ -53,6 +55,9 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.PatchCommand,
+  Atlas.IDE.Tests.Testing.PatchTexts,
+  Atlas.IDE.Tests.Shell.Coverage,
   Atlas.IDE.Tests.Testing.TestProfileCommand,
   Atlas.IDE.Tests.Testing.TestProfileTexts,
   Atlas.IDE.Tests.Testing.CaseTableCommand,
@@ -66,25 +71,28 @@ var
   GBoundary: TAtlasIdeBoundaryCases;
   GUntested: TAtlasIdeUntestedProject;
   GProfile: TAtlasIdeTestProfile;
+  GPatch: TAtlasIdePatchCoverage;
 
 procedure StartCases(const AScope: IAtlasModuleScope; ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger;
   AOutput: TAtlasIdeTestsOutput; const AScopeOf: TAtlasCoveredByScopeFunc);
 begin
   GUntested := TAtlasIdeUntestedProject.Create(AOutput, AScopeOf);
   GProfile := TAtlasIdeTestProfile.Create(AOutput, AScopeOf);
+  GPatch := TAtlasIdePatchCoverage.Create(AOutput, AScopeOf);
   GCaseTable := TAtlasIdeTestCaseTable.Create(AScope, ATests, ADebugger);
-  GBoundary := TAtlasIdeBoundaryCases.Create(AScope, ATests, ATests.OnReported);
-  ATests.OnReported := GBoundary.Remember;
+  GBoundary := TAtlasIdeBoundaryCases.Create(AScope, ATests, ATests.Report.OnReported);
+  ATests.Report.OnReported := GBoundary.Remember;
 end;
 
 procedure StopCases(ATests: TAtlasIdeTests);
 begin
   if ATests <> nil then
   begin
-    ATests.OnReported := nil;
+    ATests.Report.OnReported := nil;
   end;
   FreeAndNil(GBoundary);
   FreeAndNil(GCaseTable);
+  FreeAndNil(GPatch);
   FreeAndNil(GProfile);
   FreeAndNil(GUntested);
 end;
@@ -150,6 +158,26 @@ begin
   Result := TAtlasModuleContributions.NewCommand('Atlas.ShowTestProfile',
     TAtlasTestProfileStrings.Text(TAtlasTestProfileTextId.CommandCaption), ShowTestProfile, TestProfileWanted);
   Result.Description := TAtlasTestProfileStrings.Text(TAtlasTestProfileTextId.CommandHint);
+end;
+
+procedure ShowPatchCoverage;
+begin
+  if GPatch <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GPatch.Run);
+  end;
+end;
+
+function PatchWanted: Boolean;
+begin
+  Result := (GPatch <> nil) and TAtlasIdePatchCoverage.Wanted(TAtlasSettings.Current) and CoverageVisible;
+end;
+
+function PatchCommand: TAtlasModuleCommand;
+begin
+  Result := TAtlasModuleContributions.NewCommand('Atlas.ShowPatchCoverage',
+    TAtlasPatchStrings.Text(TAtlasPatchTextId.CommandCaption), ShowPatchCoverage, PatchWanted);
+  Result.Description := TAtlasPatchStrings.Text(TAtlasPatchTextId.CommandHint);
 end;
 
 function TestFromDebugCommand: string;

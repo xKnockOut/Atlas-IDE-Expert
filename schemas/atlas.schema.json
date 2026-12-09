@@ -686,6 +686,47 @@
                   }
                 }
               },
+              "tests": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["Tests/**"],
+                "description": "Nur unit-without-test (#2748): Muster der Dateien mit Tests, relativ zur atlas.json (* und ?). Eine Unit gilt als getestet, wenn <Unit>.Tests existiert oder eine Unit hier sie in uses nennt; gemeinsam mit sources.",
+                "x-description-en": "Only unit-without-test (#2748): patterns of the files with tests, relative to atlas.json (* and ?). A unit counts as tested when <Unit>.Tests exists or a unit here names it in uses; together with sources."
+              },
+              "testProject": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": [],
+                "description": "Nur unit-without-test (#2748): Testprogramme (.dpr oder .dproj) relativ zur atlas.json. Eine Testunit mit [TestFixture], die in keinem davon steht, läuft nie; nicht lesbare Dateien zählen nicht. Ohne Angabe wird das nicht geprüft.",
+                "x-description-en": "Only unit-without-test (#2748): test programs (.dpr or .dproj) relative to atlas.json. A test unit with [TestFixture] that is in none of them never runs; unreadable files do not count. Without it this is not checked."
+              },
+              "exceptions": {
+                "type": "array",
+                "default": [],
+                "description": "Nur unit-without-test (#2748): Units ohne Testunit, die bewusst so bleiben (Betriebssystem, Netz, Einstieg), je mit Begründung. Eine Ausnahme, die inzwischen Tests hat, meldet die Regel als überflüssig.",
+                "x-description-en": "Only unit-without-test (#2748): units without a test unit that stay that way on purpose (operating system, network, entry point), each with a reason. An exception that has tests by now is reported as unnecessary.",
+                "items": {
+                  "type": "object",
+                  "required": ["unit", "reason"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "unit": {
+                      "type": "string",
+                      "description": "Name der Unit, z. B. \"Shell.Monitor\".",
+                      "x-description-en": "Name of the unit, e.g. \"Shell.Monitor\"."
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "Begründung, warum die Unit ohne Test bleibt.",
+                      "x-description-en": "Reason why the unit stays without a test."
+                    }
+                  }
+                }
+              },
               "assertPatterns": {
                 "type": "array",
                 "items": {
@@ -899,8 +940,8 @@
                   "type": "string"
                 },
                 "default": ["Text", "Cells", "Lines"],
-                "description": "Nur unchecked-conversion, unchecked-enum-cast, variant-null-to-scalar und indexof-result-unchecked. indexof-result-unchecked: Namen der Methoden, deren Ergebnis -1 ist, wenn nichts gefunden wird (#3388); Vorgabe IndexOf, IndexOfName, IndexOfObject, IndexOfItem; andere Namen gelten für jedes Objekt, eine leere Liste schaltet die Regel ab. unchecked-conversion: Eigenschaften, die als Benutzereingabe gelten, z. B. Text in Edit.Text oder Cells in Grid.Cells[…] (#932); Vorgabe Text, Cells, Lines. unchecked-enum-cast: Aufrufe, deren Ergebnis als ungeprüft gilt; Vorgabe FieldByName, ReadInteger, AsInteger, StrToInt. variant-null-to-scalar: Eigenschaften und Aufrufe, deren Variant-Ergebnis Null sein kann, als Typ.Mitglied (#3398); Vorgabe TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues, TDataSet.Lookup.",
-                "x-description-en": "Only unchecked-conversion, unchecked-enum-cast, variant-null-to-scalar and indexof-result-unchecked. indexof-result-unchecked: names of the methods whose result is -1 when nothing is found (#3388); default IndexOf, IndexOfName, IndexOfObject, IndexOfItem; other names apply to every object, an empty list switches the rule off. unchecked-conversion: properties that count as user input, e.g. Text in Edit.Text or Cells in Grid.Cells[…] (#932); default Text, Cells, Lines. unchecked-enum-cast: calls whose result counts as unchecked; default FieldByName, ReadInteger, AsInteger, StrToInt. variant-null-to-scalar: properties and calls whose Variant result can be Null, as Type.Member (#3398); default TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues, TDataSet.Lookup."
+                "description": "Nur unchecked-conversion, unchecked-enum-cast, variant-null-to-scalar, indexof-result-unchecked und unit-without-test. indexof-result-unchecked: Namen der Methoden, deren Ergebnis -1 ist, wenn nichts gefunden wird (#3388); Vorgabe IndexOf, IndexOfName, IndexOfObject, IndexOfItem; andere Namen gelten für jedes Objekt, eine leere Liste schaltet die Regel ab. unchecked-conversion: Eigenschaften, die als Benutzereingabe gelten, z. B. Text in Edit.Text oder Cells in Grid.Cells[…] (#932); Vorgabe Text, Cells, Lines. unchecked-enum-cast: Aufrufe, deren Ergebnis als ungeprüft gilt; Vorgabe FieldByName, ReadInteger, AsInteger, StrToInt. variant-null-to-scalar: Eigenschaften und Aufrufe, deren Variant-Ergebnis Null sein kann, als Typ.Mitglied (#3398); Vorgabe TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues, TDataSet.Lookup. unit-without-test (#2748): Muster der Unit-Dateien, die einen Test brauchen, relativ zur atlas.json (* und ?); ohne die Option ist die Regel stumm.",
+                "x-description-en": "Only unchecked-conversion, unchecked-enum-cast, variant-null-to-scalar, indexof-result-unchecked and unit-without-test. indexof-result-unchecked: names of the methods whose result is -1 when nothing is found (#3388); default IndexOf, IndexOfName, IndexOfObject, IndexOfItem; other names apply to every object, an empty list switches the rule off. unchecked-conversion: properties that count as user input, e.g. Text in Edit.Text or Cells in Grid.Cells[…] (#932); default Text, Cells, Lines. unchecked-enum-cast: calls whose result counts as unchecked; default FieldByName, ReadInteger, AsInteger, StrToInt. variant-null-to-scalar: properties and calls whose Variant result can be Null, as Type.Member (#3398); default TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues, TDataSet.Lookup. unit-without-test (#2748): patterns of the unit files that need a test, relative to atlas.json (* and ?); without the option the rule is silent."
               },
               "nilSources": {
                 "type": "array",
@@ -4554,6 +4595,62 @@
       "x-page": "Compiler",
       "x-control": "Textfeld Muster=Stufe",
       "x-issue": "#2634"
+    },
+    "sbom": {
+      "type": "object",
+      "description": "Stückliste (SBOM) des Projekts (#3613, #3614). components: Angaben zu Bibliotheken, die der Erkennung vorgehen. Global in settings.json für alle Projekte, in der atlas.json des Projekts für dieses; beide Listen gelten, die des Projekts steht vorn (der erste passende Eintrag je Bibliothek gewinnt).",
+      "x-description-en": "Software bill of materials (SBOM) of the project (#3613, #3614). components: details about libraries that take precedence over the detection. Globally in settings.json for all projects, in the atlas.json of the project for that project; both lists apply, the one of the project comes first (the first matching entry per library wins).",
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "match": {
+                "type": "string",
+                "description": "Ordner der Bibliothek als Maske (* ohne Trenner, ** über Ordner, ? ein Zeichen; \"/\" wie \"\\\"; ohne Groß-/Kleinschreibung), z. B. \"C:\\Komponenten\\SynEdit\\**\". Makros wie $(BDSCatalogRepository) und $(BDS) sind erlaubt. Pflicht.",
+                "x-description-en": "Folder of the library as a mask (* without separator, ** across folders, ? one character; \"/\" as \"\\\"; case-insensitive), for example \"C:\\Components\\SynEdit\\**\". Macros such as $(BDSCatalogRepository) and $(BDS) are allowed. Required."
+              },
+              "name": {
+                "type": "string",
+                "description": "Name der Komponente; leer = der erkannte Name.",
+                "x-description-en": "Name of the component; empty = the detected name."
+              },
+              "version": {
+                "type": "string",
+                "description": "Version, z. B. \"2.1.6\"; leer = die erkannte (Git-Tag am ausgecheckten Stand, sonst Commit).",
+                "x-description-en": "Version, for example \"2.1.6\"; empty = the detected one (git tag at the checked-out state, otherwise commit)."
+              },
+              "license": {
+                "type": "string",
+                "description": "Lizenz als SPDX-Ausdruck, z. B. \"MPL-1.1 OR LGPL-2.1-or-later\"; ein ungültiger Ausdruck ist ein Fehler. Leer = die erkannte Lizenz (Lizenzdatei im Ordner der Bibliothek).",
+                "x-description-en": "License as an SPDX expression, for example \"MPL-1.1 OR LGPL-2.1-or-later\"; an invalid expression is an error. Empty = the detected license (license file in the folder of the library)."
+              },
+              "supplier": {
+                "type": "string",
+                "description": "Lieferant der Komponente (Projekt oder Firma).",
+                "x-description-en": "Supplier of the component (project or company)."
+              },
+              "purl": {
+                "type": "string",
+                "description": "Package-URL der Komponente, z. B. \"pkg:github/pyscripter/synedit@2.1.6\".",
+                "x-description-en": "Package URL of the component, for example \"pkg:github/pyscripter/synedit@2.1.6\"."
+              }
+            },
+            "required": ["match"]
+          },
+          "default": [],
+          "description": "Angaben zu Bibliotheken (#3614): je Eintrag der Ordner der Bibliothek (match) und das, was die Erkennung nicht oder falsch findet. Die Regel sbom-component-incomplete weist auf Bibliotheken hin, zu denen Version oder Lizenz fehlen; ihre Code-Aktion legt den Eintrag an.",
+          "x-description-en": "Details about libraries (#3614): per entry the folder of the library (match) and what the detection does not find or gets wrong. The rule sbom-component-incomplete points at libraries whose version or license is missing; its code action creates the entry."
+        }
+      },
+      "x-scope": "both",
+      "x-area": "build",
+      "x-page": "Projekt",
+      "x-control": "JSON in atlas.json bzw. settings.json (Liste der Bibliotheken)",
+      "x-issue": "#3614"
     },
     "issues": {
       "type": "object",

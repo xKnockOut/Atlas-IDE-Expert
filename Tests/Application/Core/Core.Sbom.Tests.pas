@@ -8,6 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Common.Configuration.Contract,
   Atlas.Tests.SbomDiskProject,
   Core.Sbom;
 
@@ -19,6 +20,7 @@ type
     function Host: TCoreSbomHost;
     function Request(const ATarget: string): TCoreSbomRequest;
     function Run(const ARequest: TCoreSbomRequest; out AEntries: TArray<TCoreSbomEntry>; out AError: string): Boolean;
+    function RunWith(const ASettings: TServerSettings; const AHost: TCoreSbomHost; out AEntry: TCoreSbomEntry): Boolean;
     function ComponentNames(const AEntry: TCoreSbomEntry): string;
   public
     [Setup]
@@ -68,6 +70,15 @@ type
     /// <summary>Map-Datei der Anfrage geht in die Stückliste (Zustand des Abgleichs).</summary>
     [Test]
     procedure ReconcilesGivenMapFile;
+    /// <summary>#3614: Einträge aus sbom.components gehen der Erkennung vor und stehen in der Stückliste.</summary>
+    [Test]
+    procedure TakesDetailsFromSettings;
+    /// <summary>#3614: Makros in der Maske werden aufgelöst, Unbekanntes bleibt stehen, die Reihenfolge auch.</summary>
+    [Test]
+    procedure ExpandsMacrosInMasks;
+    /// <summary>#3614: Die Version kommt aus Git, mit vcs.git.path und vcs.timeoutSeconds der Einstellungen.</summary>
+    [Test]
+    procedure AsksTheRepositoryForTheVersion;
   end;
 
 implementation
@@ -76,13 +87,37 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.StrUtils,
-  Atlas.Common.Configuration.Contract,
+  System.Generics.Collections,
   Atlas.Common.Sbom.Contract,
   Atlas.Tests.Files,
+  Atlas.Tests.SbomProject,
   Adapters.Sbom.Files;
 
 const
   cStamp = 46000.5;
+
+type
+  /// <summary>Eine Arbeitskopie, in der jeder Ordner den Tag ATag hat.</summary>
+  TFixedRepository = class(TInterfacedObject, ISbomRepository)
+  private
+    FTag: string;
+  public
+    constructor Create(const ATag: string);
+    function StateOf(const AFolder: string; out AState: TSbomRepositoryState): Boolean;
+  end;
+
+constructor TFixedRepository.Create(const ATag: string);
+begin
+  inherited Create;
+  FTag := ATag;
+end;
+
+function TFixedRepository.StateOf(const AFolder: string; out AState: TSbomRepositoryState): Boolean;
+begin
+  AState := Default(TSbomRepositoryState);
+  AState.Tag := FTag;
+  Result := AFolder <> '';
+end;
 
 function DiskFiles: ISbomFiles;
 begin
@@ -132,6 +167,32 @@ begin
   begin
     Result := Result + '|' + mComponent.Name;
   end;
+end;
+
+function TCoreSbomTests.RunWith(const ASettings: TServerSettings; const AHost: TCoreSbomHost;
+  out AEntry: TCoreSbomEntry): Boolean;
+var
+  mEntries: TArray<TCoreSbomEntry>;
+  mError: string;
+begin
+  Result := TCoreSbom.Run(Request(FProject.ProjectFile), ASettings, AHost, mEntries, mError);
+  Assert.IsTrue(Result, mError);
+  Assert.AreEqual(1, Integer(Length(mEntries)));
+  AEntry := mEntries[0];
+end;
+
+function ComponentOf(const AEntry: TCoreSbomEntry; const AName: string): TSbomComponent;
+var
+  mComponent: TSbomComponent;
+begin
+  for mComponent in AEntry.Document.Components do
+  begin
+    if mComponent.Name = AName then
+    begin
+      Exit(mComponent);
+    end;
+  end;
+  Result := Default(TSbomComponent);
 end;
 
 procedure TCoreSbomTests.FindsProjectsOfEveryKindOfTarget;
@@ -382,6 +443,61 @@ begin
   Assert.AreNotEqual(Ord(TSbomMapState.NotUsed), Ord(mEntries[0].Document.MapState), 'Map-Datei wurde benutzt');
   Assert.AreEqual(mRequest.MapFile, mEntries[0].Document.MapFile);
   mEntries := nil;
+end;
+
+procedure TCoreSbomTests.TakesDetailsFromSettings;
+var
+  mSettings: TServerSettings;
+  mEntry: TCoreSbomEntry;
+  mComponent: TSbomComponent;
+begin
+  mSettings := TServerSettings.Default;
+  mSettings.SbomComponents := [ComponentEntry(FProject.Path('Lib') + PathDelim + 'Spring' + PathDelim + '**', 'Spring4D',
+    '2.0.1', 'Apache-2.0')];
+  Assert.IsTrue(RunWith(mSettings, Host, mEntry));
+  mComponent := ComponentOf(mEntry, 'Spring4D');
+  Assert.AreEqual('2.0.1', mComponent.Version);
+  Assert.AreEqual('Apache-2.0', mComponent.LicenseId);
+  Assert.AreEqual('details from sbom.components', string.Join('|', mComponent.Notes));
+  Assert.Contains(mEntry.Content, '"version": "2.0.1"');
+end;
+
+procedure TCoreSbomTests.ExpandsMacrosInMasks;
+var
+  mEntries: TArray<TSbomComponentSetting>;
+begin
+  mEntries := TCoreSbom.ExpandedSettings([ComponentEntry('$(Libs)\Spring\**', '', '1', ''), ComponentEntry('$(Gibts)\x', '', '2', '')],
+    [TPair<string, string>.Create('LIBS', 'C:\Komponenten')]);
+  Assert.AreEqual(2, Integer(Length(mEntries)));
+  Assert.AreEqual('C:\Komponenten\Spring\**', mEntries[0].Match, 'ohne Beachtung der Schreibweise');
+  Assert.AreEqual('$(Gibts)\x', mEntries[1].Match, 'Unbekanntes bleibt stehen');
+  Assert.AreEqual('1', mEntries[0].Version, 'die übrigen Angaben bleiben');
+  Assert.AreEqual(0, Integer(Length(TCoreSbom.ExpandedSettings(nil, nil))));
+end;
+
+procedure TCoreSbomTests.AsksTheRepositoryForTheVersion;
+var
+  mSettings: TServerSettings;
+  mHost: TCoreSbomHost;
+  mEntry: TCoreSbomEntry;
+  mAskedGit: string;
+  mAskedSeconds: Integer;
+begin
+  mSettings := TServerSettings.Default;
+  mSettings.VcsGitPath := 'C:\Tools\git.exe';
+  mSettings.VcsTimeoutSeconds := 9;
+  mHost := Host;
+  mHost.Repository :=
+    function(AGitPath: string; ATimeoutSeconds: Integer): ISbomRepository
+    begin
+      mAskedGit := AGitPath;
+      mAskedSeconds := ATimeoutSeconds;
+      Result := TFixedRepository.Create('v2.0.1');
+    end;
+  Assert.IsTrue(RunWith(mSettings, mHost, mEntry));
+  Assert.AreEqual('C:\Tools\git.exe', mAskedGit);
+  Assert.AreEqual(9, mAskedSeconds);
+  Assert.AreEqual('v2.0.1', ComponentOf(mEntry, 'Spring').Version);
 end;
 
 initialization

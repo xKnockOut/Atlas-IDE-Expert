@@ -34,6 +34,14 @@ type
     /// </summary>
     [Test]
     procedure BuildGateTimeoutOption;
+    /// <summary>Vergleich mit dem letzten Build (#2637): build.summary.compare an, Schwellen 10 und 50 Prozent mit
+    /// Grenzen, Speichern und Laden.</summary>
+    [Test]
+    procedure BuildSummaryCompareOptions;
+    /// <summary>Blockierten Build einmal mit Grund übersteuern (#2639): build.gateOverride mit Vorgabe an, Speichern
+    /// und Laden.</summary>
+    [Test]
+    procedure BuildGateOverrideOption;
     /// <summary>Stufe der Prüfung je Branch (#2634): build.gateByBranch mit Vorgabe (leer), Normalisieren, Speichern
     /// und Laden.</summary>
     [Test]
@@ -342,6 +350,7 @@ begin
   Assert.IsFalse(mSettings.TasksOnlyFindings);
   Assert.IsTrue(mSettings.TasksSuggestSetup, 'Einrichtung vorschlagen standardmäßig an (#2298)');
   Assert.IsTrue(mSettings.TasksRunOnSave, 'Aufgaben nach dem Speichern standardmäßig an (#2299)');
+  Assert.IsTrue(mSettings.TasksStartProfiles, 'Aufgaben der Startprofile standardmäßig an (#2300)');
   // Normalisieren: Groß-/Kleinschreibung egal, Unbekanntes = off.
   mSettings.TasksBeforeBuild := ' Block ';
   mSettings.Normalize;
@@ -365,6 +374,7 @@ begin
   mSettings.TasksOnlyFindings := True;
   mSettings.TasksSuggestSetup := False;
   mSettings.TasksRunOnSave := False;
+  mSettings.TasksStartProfiles := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -377,6 +387,7 @@ begin
   Assert.IsTrue(mLoaded.TasksOnlyFindings);
   Assert.IsFalse(mLoaded.TasksSuggestSetup);
   Assert.IsFalse(mLoaded.TasksRunOnSave);
+  Assert.IsFalse(mLoaded.TasksStartProfiles);
 end;
 
 procedure TAtlasBuildDebugSettingsTests.BuildGateTimeoutOption;
@@ -399,6 +410,47 @@ begin
   mLoaded.Load(mStore);
   Assert.AreEqual(750, mLoaded.BuildGateTimeoutMs);
 end;
+procedure TAtlasBuildDebugSettingsTests.BuildSummaryCompareOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.BuildSummaryCompare, 'Vorgabe an');
+  Assert.AreEqual(10, mSettings.BuildSummarySizePercent, 'Vorgabe 10 Prozent');
+  Assert.AreEqual(50, mSettings.BuildSummaryDurationPercent, 'Vorgabe 50 Prozent');
+  mSettings.BuildSummarySizePercent := 0;
+  mSettings.BuildSummaryDurationPercent := 100000;
+  mSettings.Normalize;
+  Assert.AreEqual(1, mSettings.BuildSummarySizePercent, 'untere Grenze');
+  Assert.AreEqual(1000, mSettings.BuildSummaryDurationPercent, 'obere Grenze');
+  mSettings.BuildSummaryCompare := False;
+  mSettings.BuildSummarySizePercent := 25;
+  mSettings.BuildSummaryDurationPercent := 80;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.BuildSummaryCompare);
+  Assert.AreEqual(25, mLoaded.BuildSummarySizePercent);
+  Assert.AreEqual(80, mLoaded.BuildSummaryDurationPercent);
+end;
+
+procedure TAtlasBuildDebugSettingsTests.BuildGateOverrideOption;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.BuildGateOverride, 'Vorgabe an');
+  mSettings.BuildGateOverride := False;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.BuildGateOverride);
+end;
+
 procedure TAtlasBuildDebugSettingsTests.BuildGateByBranchOption;
 var
   mSettings, mLoaded: TAtlasPluginSettings;

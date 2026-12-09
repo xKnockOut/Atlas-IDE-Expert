@@ -46,6 +46,7 @@ const
 implementation
 
 uses
+  Atlas.IDE.Tests.Testing.PatchTexts,
   Atlas.IDE.Tests.Testing.BranchTexts,
   Atlas.IDE.Tests.Testing.TestProfileTexts,
   Atlas.IDE.Tests.Shell.Texts;
@@ -66,6 +67,7 @@ begin
   Number('tests.onSave.max', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsOnSaveMax));
   Switch('tests.failureAtAssert', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsFailureAtAssert));
   Switch('tests.failureInline', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsFailureInline));
+  Number('tests.testTimeoutSec', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsTestTimeout));
   Switch('tests.leaks', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsLeaks));
   Switch('tests.compare', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsCompare));
   Switch('tests.compare.format', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsCompareFormat));
@@ -145,6 +147,12 @@ begin
     TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsUntestedWarnPercent));
   Switch('tests.coverage', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestCoverage));
   Switch('tests.coverage.branches', TAtlasBranchStrings.Text(TAtlasBranchTextId.SettingsBranches));
+  // Basis für „Geänderter Code ohne Test“ (#2405); Reihenfolge wie die Werte (branch, uncommitted, days).
+  Choice('problems.newCode.base', TAtlasPatchStrings.Text(TAtlasPatchTextId.SettingsBase),
+    [TAtlasPatchStrings.Text(TAtlasPatchTextId.SettingsBaseBranch),
+    TAtlasPatchStrings.Text(TAtlasPatchTextId.SettingsBaseUncommitted),
+    TAtlasPatchStrings.Text(TAtlasPatchTextId.SettingsBaseDays)], ['branch', 'uncommitted', 'days']);
+  Number('problems.newCode.days', TAtlasPatchStrings.Text(TAtlasPatchTextId.SettingsDays));
 end;
 
 function TAtlasTestsEditorSection.OwnerId: string;

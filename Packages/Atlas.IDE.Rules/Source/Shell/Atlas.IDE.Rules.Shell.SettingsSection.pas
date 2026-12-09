@@ -135,6 +135,7 @@ begin
   AddSuppressions;
   Switch('fix.bulk', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsFixBulk));
   Switch('problems.reportFalseAlarm', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsReportFalseAlarm));
+  Switch('fix.compilerBulk', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsFixCompilerBulk));
 end;
 
 function TAtlasRulesChecksSection.OwnerId: string;

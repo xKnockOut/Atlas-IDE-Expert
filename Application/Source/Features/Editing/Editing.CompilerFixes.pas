@@ -17,6 +17,12 @@
 //   - W1057/W1058 (implizite String-Umwandlung): rechte Seite der Zuweisung
 //     bzw. das Argument an der Spalte der Meldung in <Zieltyp>(…) setzen; der
 //     Zieltyp ist der letzte Name in Hochkommas.
+//   - E2003/E2018 bei TMonitor, wenn Vcl.Forms es verdeckt (#2631): System.TMonitor schreiben; die einzige Korrektur, also
+//     auch sicher für die Sammelkorrektur über Dateien.
+//   - H2443 ohne Unit in der Meldung, aber mit einem bekannten Mitglied (TCollection.Count, TFont.Style, …): die Unit
+//     aus der Tabelle cInlineUnits (#2631).
+//   - W1010 (Methode verbirgt virtuelle Methode des Vorfahren, #2631): override oder reintroduce; zwei Korrekturen,
+//     also eine Wahl im Editor und nie in der Sammelkorrektur.
 // FixAll fasst alle Meldungen einer Nummer in der Datei zu einer Änderung
 // zusammen (überlappende Einfügungen entfallen).
 
@@ -63,6 +69,8 @@ implementation
 uses
   Atlas.Common.Semantics.UsesActions,
   Atlas.Common.Compiler.MessageTexts,
+  Atlas.Common.Compiler.Pitfalls,
+  Atlas.Common.Compiler.PitfallFixes,
   System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
@@ -80,7 +88,8 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TCompilerFixesText = (AddToUses, AddToUses2, InsertResultDefaultAtThe, FixAllInTheFile,
-    RemoveIneffectiveAssignmentTo, RemoveAssignmentToOnlyCall, CastExplicitly);
+    RemoveIneffectiveAssignmentTo, RemoveAssignmentToOnlyCall, CastExplicitly, QualifySystemMonitor, OverrideMethod,
+    ReintroduceMethod);
 
 const
   cTexts: array[TCompilerFixesText] of TAtlasText = (
@@ -90,11 +99,19 @@ const
     (De: 'Alle %s in der Datei beheben (%d)'; En: 'Fix all %s in the file (%d)'),
     (De: 'Wirkungslose Zuweisung an %s entfernen (%s)'; En: 'Remove ineffective assignment to %s (%s)'),
     (De: 'Zuweisung an %s entfernen, nur %s aufrufen (%s)'; En: 'Remove assignment to %s, only call %s (%s)'),
-    (De: 'Explizit umwandeln: %s(…) (%s)'; En: 'Cast explicitly: %s(…) (%s)'));
+    (De: 'Explizit umwandeln: %s(…) (%s)'; En: 'Cast explicitly: %s(…) (%s)'),
+    (De: 'TMonitor mit System. qualifizieren (%s)'; En: 'Qualify TMonitor with System. (%s)'),
+    (De: 'override ergänzen (%s)'; En: 'Add override (%s)'),
+    (De: 'reintroduce ergänzen (%s)'; En: 'Add reintroduce (%s)'));
 
 const
-  cFixCodes: array[0..5] of string = ('H2443', 'E2003', 'H2077', 'W1035', 'W1057', 'W1058');
+  cFixCodes: array[0..7] of string = ('H2443', 'E2003', 'H2077', 'W1035', 'W1057', 'W1058', 'W1010', 'E2018');
   cFixAllCodes: array[0..4] of string = ('H2443', 'H2077', 'W1035', 'W1057', 'W1058');
+  // Mitglieder, bei denen H2443 die Unit auch ohne Namen in der Meldung kennt (#2631): Mitglied, Unit.
+  cInlineUnits: array[0..5, 0..1] of string = (
+    ('TCollection.Count', 'System.Classes'), ('TStrings.Count', 'System.Classes'), ('TFont.Style', 'System.UITypes'),
+    ('TJSONArray.Count', 'System.Generics.Collections'), ('TJSONObject.Count', 'System.Generics.Collections'),
+    ('TJSONArray.Items', 'System.Generics.Collections'));
   // Namespaces der RTL und der Bibliotheken von Delphi: bei E2003 zuerst.
   cLibraryNamespaces: array[0..12] of string = ('System', 'Winapi', 'Vcl', 'FMX', 'Data', 'Xml', 'Web', 'Soap',
     'REST', 'Datasnap', 'FireDAC', 'IBX', 'Posix');
@@ -230,6 +247,21 @@ begin
   Result := TPascalUses.IsUsed(TPascalUses.UsedUnits(ATokens), AUnit, ANamespaces);
 end;
 
+/// <summary>Unit zum Mitglied AMember (TCollection.Count) aus cInlineUnits; '' ohne.</summary>
+function InlineUnitOf(const AMember: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 0 to High(cInlineUnits) do
+  begin
+    if SameText(cInlineUnits[mIndex, 0], AMember) then
+    begin
+      Exit(cInlineUnits[mIndex, 1]);
+    end;
+  end;
+end;
+
 function H2443Fixes(const AText: string; const ATokens: TArray<TPascalToken>; const AMessage: TFixMessage;
   const AContext: TCompilerFixContext): TArray<TCompilerFix>;
 var
@@ -238,12 +270,19 @@ var
 begin
   Result := nil;
   mNames := TCompilerMessageTexts.QuotedNames(AMessage.Text);
-  if Length(mNames) < 2 then
+  if Length(mNames) < 1 then
   begin
     Exit;
   end;
-  mUnitName := mNames[High(mNames)];
-  if IsUsed(ATokens, mUnitName, AContext.Namespaces) then
+  if Length(mNames) >= 2 then
+  begin
+    mUnitName := mNames[High(mNames)];
+  end
+  else
+  begin
+    mUnitName := InlineUnitOf(mNames[0]);
+  end;
+  if (mUnitName = '') or IsUsed(ATokens, mUnitName, AContext.Namespaces) then
   begin
     Exit;
   end;
@@ -296,6 +335,26 @@ begin
   begin
     AddUnitFix(AText, ATokens, AMessage, mUnitName, cTexts[TCompilerFixesText.AddToUses2].Fmt([mUnitName, AMessage.Code,
       mName]), Result);
+  end;
+end;
+
+/// <summary>E2003 bei TMonitor, das Vcl.Forms verdeckt: System. davorschreiben (Falle HiddenMonitor); die Korrektur
+/// ist die einzige, wenn sie zutrifft.</summary>
+function MonitorFixes(const AText: string; ATree: TSyntaxTree; const AMessage: TFixMessage): TArray<TCompilerFix>;
+var
+  mMatch: TPitfallMatch;
+  mEdits: TArray<TTextEdit>;
+begin
+  Result := nil;
+  for mMatch in TCompilerPitfalls.Match(TPitfallMessage.Create(AMessage.Code, AMessage.Text, AMessage.Line), AText) do
+  begin
+    if mMatch.Marked and (mMatch.Pitfall = TCompilerPitfall.HiddenMonitor) and
+      TCompilerPitfallFixes.Edits(mMatch.Pitfall, AText, ATree, AMessage.Line, mEdits) then
+    begin
+      Result := [Fix(AMessage.Code, cTexts[TCompilerFixesText.QualifySystemMonitor].Fmt([AMessage.Code]), mEdits,
+        True)];
+      Exit;
+    end;
   end;
 end;
 
@@ -471,6 +530,101 @@ begin
     mLineBreak + mIndent + Format('Result := Default(%s);', [mTypeText]))], True)];
 end;
 
+/// <summary>Index des Schlüsselworts der Methodendeklaration in Zeile ALine (procedure, function, constructor,
+/// destructor); -1 ohne.</summary>
+function MethodKeywordOn(const ATokens: TArray<TPascalToken>; ALine: Integer): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(ATokens) do
+  begin
+    if (ATokens[mIndex].StartPos.Line = ALine) and (ATokens[mIndex].Kind = TPascalTokenKind.Keyword) and
+      MatchText(ATokens[mIndex].Text, ['procedure', 'function', 'constructor', 'destructor']) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+/// <summary>Index des ersten Semikolons außerhalb von Klammern ab AFrom; -1 ohne.</summary>
+function HeaderSemicolon(const ATokens: TArray<TPascalToken>; AFrom: Integer): Integer;
+var
+  mIndex, mDepth: Integer;
+begin
+  mDepth := 0;
+  for mIndex := AFrom to High(ATokens) do
+  begin
+    if ATokens[mIndex].IsSymbol('(') then
+    begin
+      Inc(mDepth);
+    end
+    else if ATokens[mIndex].IsSymbol(')') then
+    begin
+      Dec(mDepth);
+    end
+    else if (mDepth <= 0) and ATokens[mIndex].IsSymbol(';') then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+/// <summary>Index der Direktive ADirective (virtual, dynamic, override, reintroduce) hinter dem Semikolon ASemi des
+/// Kopfes, solange nur Direktiven folgen (Wort und Semikolon); -1 ohne.</summary>
+function DirectiveAfter(const ATokens: TArray<TPascalToken>; ASemi: Integer;
+  const ADirectives: array of string): Integer;
+var
+  mIndex: Integer;
+begin
+  mIndex := ASemi + 1;
+  while (mIndex + 1 <= High(ATokens)) and ATokens[mIndex + 1].IsSymbol(';') and
+    (ATokens[mIndex].Kind in [TPascalTokenKind.Identifier, TPascalTokenKind.Keyword]) do
+  begin
+    if MatchText(ATokens[mIndex].Text, ADirectives) then
+    begin
+      Exit(mIndex);
+    end;
+    Inc(mIndex, 2);
+  end;
+  Result := -1;
+end;
+
+/// <summary>W1010: override (statt virtual/dynamic oder zusätzlich) oder reintroduce hinter dem Kopf der Methode
+/// in der Zeile der Meldung. Hat die Methode schon eins von beiden, gibt es nichts zu korrigieren.</summary>
+function W1010Fixes(const ATokens: TArray<TPascalToken>; const AMessage: TFixMessage): TArray<TCompilerFix>;
+var
+  mKeyword, mSemi, mVirtual: Integer;
+  mAfter: TTextPosition;
+  mOverride: TTextEdit;
+begin
+  Result := nil;
+  mKeyword := MethodKeywordOn(ATokens, AMessage.Line);
+  if mKeyword < 0 then
+  begin
+    Exit;
+  end;
+  mSemi := HeaderSemicolon(ATokens, mKeyword);
+  if (mSemi < 0) or (DirectiveAfter(ATokens, mSemi, ['override', 'reintroduce']) >= 0) then
+  begin
+    Exit;
+  end;
+  mAfter := ATokens[mSemi].EndPos;
+  mVirtual := DirectiveAfter(ATokens, mSemi, ['virtual', 'dynamic']);
+  if mVirtual >= 0 then
+  begin
+    mOverride := TTextEdit.Create(TTextRange.Create(ATokens[mVirtual].StartPos, ATokens[mVirtual].EndPos), 'override');
+  end
+  else
+  begin
+    mOverride := Insertion(mAfter, ' override;');
+  end;
+  Result := [Fix(AMessage.Code, cTexts[TCompilerFixesText.OverrideMethod].Fmt([AMessage.Code]), [mOverride], True),
+    Fix(AMessage.Code, cTexts[TCompilerFixesText.ReintroduceMethod].Fmt([AMessage.Code]),
+    [Insertion(mAfter, ' reintroduce;')], False)];
+end;
+
 /// <summary>Rechte Seiten der Zuweisungen in Zeile ALine.</summary>
 function AssignmentValues(ATree: TSyntaxTree; ALine: Integer): TArray<TSyntaxNode>;
 var
@@ -587,7 +741,19 @@ begin
   end
   else if AMessage.Code = 'E2003' then
   begin
-    Result := E2003Fixes(AText, mTokens, ATree, AMessage, AContext);
+    Result := MonitorFixes(AText, ATree, AMessage);
+    if Result = nil then
+    begin
+      Result := E2003Fixes(AText, mTokens, ATree, AMessage, AContext);
+    end;
+  end
+  else if AMessage.Code = 'E2018' then
+  begin
+    Result := MonitorFixes(AText, ATree, AMessage);
+  end
+  else if AMessage.Code = 'W1010' then
+  begin
+    Result := W1010Fixes(mTokens, AMessage);
   end
   else if AMessage.Code = 'H2077' then
   begin

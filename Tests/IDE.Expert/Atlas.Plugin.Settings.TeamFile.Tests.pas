@@ -46,6 +46,9 @@ type
     procedure IgnoresAbsoluteAndOutsidePaths;
     [Test]
     procedure ReportsUnknownKeysWrongTypesAndVersion;
+    /// <summary>Startprofile (#2300): before und after sind Text; ein Profil mit falschem Typ entfällt.</summary>
+    [Test]
+    procedure ReportsWrongTypesOfBeforeAndAfter;
     [Test]
     procedure MergeKeepsTeamFirst;
     [Test]
@@ -203,7 +206,8 @@ begin
     '  "fileMethods": ["TDateien.Laden"],'#13#10 +
     '  "mainThreadExceptions": ["TLogger.Write"],'#13#10 +
     '  "startProfiles": [{"name": "Demo", "parameters": "-demo /silent", "workingDir": "..\\Bin",'#13#10 +
-    '    "host": "$(BDS)\\bin\\bds.exe", "environment": {"MODUS": "demo"}}],'#13#10 +
+    '    "host": "$(BDS)\\bin\\bds.exe", "environment": {"MODUS": "demo"},'#13#10 +
+    '    "before": " Testdaten laden ", "after": "Protokolle einsammeln"}],'#13#10 +
     '  "ci": {"provider": "jenkins", "url": "https://ci.example.com", "job": "kasse", "multibranch": true},'#13#10 +
     '  "tracker": {"provider": "YouTrack", "url": "https://firma.youtrack.cloud", "project": "ATL",'#13#10 +
     '    "templateFields": {"version": "{version}", "steps": "{code}"}},'#13#10 +
@@ -231,6 +235,9 @@ begin
   Assert.AreEqual('$(BDS)\bin\bds.exe', mTeam.StartProfiles[0].Host);
   Assert.AreEqual('MODUS', mTeam.StartProfiles[0].Environment[0].Name);
   Assert.AreEqual('demo', mTeam.StartProfiles[0].Environment[0].Value);
+  // Aufgaben vor dem Start und nach dem Ende des Programms (#2300), ohne Leerraum am Rand.
+  Assert.AreEqual('Testdaten laden', mTeam.StartProfiles[0].Before);
+  Assert.AreEqual('Protokolle einsammeln', mTeam.StartProfiles[0].After);
   Assert.IsTrue(mTeam.Ci.Configured);
   Assert.IsTrue(mTeam.Ci.Multibranch);
   Assert.AreEqual('kasse', mTeam.Ci.Job);
@@ -352,6 +359,20 @@ begin
     TAtlasTeamIssueKind.OutsidePath, 'snippets'), 'ohne Repository ist der Ordner der Datei die Wurzel');
 end;
 
+procedure TAtlasTeamFileTests.ReportsWrongTypesOfBeforeAndAfter;
+var
+  mTeam: TAtlasTeamSettings;
+begin
+  mTeam := Parsed('{"version": 1, "startProfiles": [{"name": "Demo", "before": 5, "after": ["A"]},'#13#10 +
+    '  {"name": "Gut", "before": "Reset", "after": ""}]}');
+  Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.WrongType, 'startProfiles[Demo].before'));
+  Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.WrongType, 'startProfiles[Demo].after'));
+  Assert.AreEqual(1, Integer(Length(mTeam.StartProfiles)), 'ein Profil mit falschem Typ entfällt');
+  Assert.AreEqual('Gut', mTeam.StartProfiles[0].Name);
+  Assert.AreEqual('Reset', mTeam.StartProfiles[0].Before);
+  Assert.AreEqual('', mTeam.StartProfiles[0].After, 'leer = keine Aufgabe');
+end;
+
 procedure TAtlasTeamFileTests.ReportsUnknownKeysWrongTypesAndVersion;
 var
   mTeam: TAtlasTeamSettings;
@@ -398,13 +419,17 @@ begin
   SetLength(mTeam, 1);
   mTeam[0].Name := 'Demo';
   mTeam[0].Parameters := '-team';
+  mTeam[0].Before := 'Reset';
   SetLength(mPersonal, 2);
   mPersonal[0].Name := 'demo';
   mPersonal[0].Parameters := '-mein';
+  mPersonal[0].After := 'Einsammeln';
   mPersonal[1].Name := 'Lokal';
   mMerged := TAtlasTeamFile.MergeStartProfiles(mTeam, mPersonal);
   Assert.AreEqual(2, Integer(Length(mMerged)));
   Assert.AreEqual('-team', mMerged[0].Parameters);
+  Assert.AreEqual('Reset', mMerged[0].Before, 'das Profil aus .atlas gilt als Ganzes');
+  Assert.AreEqual('', mMerged[0].After, 'keine Felder aus dem gleichnamigen persönlichen Profil');
   Assert.AreEqual('Lokal', mMerged[1].Name);
 end;
 

@@ -15,7 +15,9 @@ type
     SettingsReleaseCheckAssertions, SettingsReleaseCheckRangeChecks, SettingsReleaseCheckOverflowChecks,
     SettingsReleaseCheckMemoryLeaks, SettingsReleaseCheckVersionInfo, SettingsReleaseCheckOutputFolder,
     SettingsReleaseNotChecked, SettingsReleaseExpectOff, SettingsReleaseExpectOn, SettingsBuildGateTimeout,
-    SettingsBuildSummary, SettingsBuildWarningsAsErrors, SettingsBuildGateByBranch, GateStatus, GateStatusHint);
+    SettingsBuildSummary, SettingsBuildWarningsAsErrors, SettingsBuildGateByBranch, SettingsBuildSummaryCompare,
+    SettingsBuildSummarySizePercent, SettingsBuildSummaryDurationPercent, SettingsBuildGateOverride, GateStatus,
+    GateStatusHint);
 
   TAtlasBuildPipelineShellTexts = class
   public
@@ -57,6 +59,10 @@ const
      'Zusammenfassung nach jedem Build (build.summary)',
      'Codes, die als Fehler zählen (build.warningsAsErrors, z. B. W1035, H2164)',
      'Stufe je Branch: „Muster=Stufe“ durch Semikolon, z. B. main=block; release/*=block; claude/*=off; die erste passende Zeile gilt, sonst build.gate (build.gateByBranch)',
+     'Mit dem letzten Build vergleichen: neue und weggefallene Meldungen, Dauer und Größe (build.summary.compare)',
+     'Größe der Ausgabe hervorheben ab einer Zunahme von … Prozent (build.summary.sizePercent)',
+     'Dauer hervorheben ab einer Zunahme von … Prozent (build.summary.durationPercent)',
+     'Blockierten Build einmal mit Grund übersteuern anbieten: Dialog nach dem Abbruch (build.gateOverride)',
      'Gate: %s (%s)',
      'Prüfung vor dem Compile: build.gate = %s für Branch %s (build.gateByBranch). Klick öffnet die Einstellung.'),
     ('Check release build',
@@ -84,6 +90,10 @@ const
      'Summary after every build (build.summary)',
      'Codes that count as errors (build.warningsAsErrors, e.g. W1035, H2164)',
      'Level per branch: “pattern=level” separated by semicolons, e.g. main=block; release/*=block; claude/*=off; the first matching line applies, otherwise build.gate (build.gateByBranch)',
+     'Compare with the last build: new and gone messages, duration and size (build.summary.compare)',
+     'Highlight the size of the output from an increase of … percent (build.summary.sizePercent)',
+     'Highlight the duration from an increase of … percent (build.summary.durationPercent)',
+     'Offer to override a blocked build once, with a reason: dialog after the cancel (build.gateOverride)',
      'Gate: %s (%s)',
      'Check before compiling: build.gate = %s for branch %s (build.gateByBranch). Click opens the setting.'));
 

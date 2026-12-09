@@ -44,6 +44,14 @@ type
     procedure FlakyFilterAndMark;
     [Test]
     procedure FlakyDetailLines;
+    [Test]
+    procedure HungTestHasOwnState;
+    [Test]
+    procedure HungCaseAndFixtureAreMarked;
+    [Test]
+    procedure HungShowsUnderFailedFilter;
+    [Test]
+    procedure NoHungMarkWithoutHang;
   end;
 
   [TestFixture]
@@ -60,6 +68,8 @@ type
     procedure DebugSelectionOfOneAndMany;
     [Test]
     procedure SeriesSubjectAndShuffleNames;
+    [Test]
+    procedure HungLineNamesFirstHungNode;
     [Test]
     procedure BenchmarkNamesOfChosenNodes;
     [Test]
@@ -90,6 +100,7 @@ uses
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Stale,
   Atlas.IDE.Tests.Testing.Flaky,
+  Atlas.IDE.Tests.Testing.Hang,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Series,
   Atlas.IDE.Tests.Testing.Contract.Traces,
@@ -495,6 +506,74 @@ begin
     'Fixture ohne Marke');
 end;
 
+function HungOn(AKind: TAtlasTestRunningKind; const AName: string; ASeconds: Integer): TArray<TAtlasTestHung>;
+begin
+  Result := TArray<TAtlasTestHung>.Create(Default(TAtlasTestHung));
+  Result[0].Running.Kind := AKind;
+  Result[0].Running.Name := AName;
+  Result[0].Seconds := ASeconds;
+end;
+
+procedure TAtlasTestExplorerTests.HungTestHasOwnState;
+var
+  mNodes: TArray<TAtlasTestNode>;
+  mTexts: TAtlasTestRowTexts;
+begin
+  mNodes := TAtlasTestExplorer.Build(TArray<TAtlasTestUnitInput>.Create(DemoUnit(nil)), DemoResults,
+    HungOn(TAtlasTestRunningKind.Test, 'Demo.Tests.TRechnerTests.Addiert', 60));
+  Assert.AreEqual(60, mNodes[cAddiert].HungSeconds);
+  Assert.AreEqual<TAtlasTestNodeState>(TAtlasTestNodeState.Hung, TAtlasTestExplorer.StateOf(mNodes[cAddiert]),
+    'eigener Stand, auch wenn ein älteres Ergebnis grün war');
+  Assert.AreEqual(0, mNodes[cTeilt].HungSeconds);
+  Assert.AreEqual(0, mNodes[cFixtureNode].HungSeconds, 'die Fixture hängt nicht, nur ihr Test');
+  mTexts := RowTexts;
+  mTexts.Hung := '%s · hängt seit %d s';
+  Assert.AreEqual('Addiert · 12 ms · hängt seit 60 s', TAtlasTestExplorer.RowText(mNodes[cAddiert], mTexts));
+  Assert.AreEqual('Teilt · 0/2 · 3 ms', TAtlasTestExplorer.RowText(mNodes[cTeilt], mTexts));
+end;
+
+procedure TAtlasTestExplorerTests.HungCaseAndFixtureAreMarked;
+var
+  mNodes: TArray<TAtlasTestNode>;
+begin
+  mNodes := TAtlasTestExplorer.Build(TArray<TAtlasTestUnitInput>.Create(DemoUnit(nil)), DemoResults,
+    HungOn(TAtlasTestRunningKind.Test, 'Demo.Tests.TRechnerTests.Teilt.Zwei', 45));
+  Assert.AreEqual(45, mNodes[cZwei].HungSeconds, 'der Fall');
+  Assert.AreEqual(0, mNodes[cEins].HungSeconds, 'anderer Fall');
+  Assert.AreEqual(0, mNodes[cTeilt].HungSeconds, 'die Methode steht nur über ihre Fälle da');
+  mNodes := TAtlasTestExplorer.Build(TArray<TAtlasTestUnitInput>.Create(DemoUnit(nil)), DemoResults,
+    HungOn(TAtlasTestRunningKind.FixtureSetup, 'Demo.Tests.TRechnerTests', 30));
+  Assert.AreEqual(30, mNodes[cFixtureNode].HungSeconds, 'hängt das Setup, hängt die Fixture');
+  Assert.AreEqual<TAtlasTestNodeState>(TAtlasTestNodeState.Hung, TAtlasTestExplorer.StateOf(mNodes[cFixtureNode]));
+  Assert.AreEqual(0, mNodes[cAddiert].HungSeconds);
+  Assert.AreEqual(0, mNodes[cUnitNode].HungSeconds);
+end;
+
+procedure TAtlasTestExplorerTests.HungShowsUnderFailedFilter;
+var
+  mNodes: TArray<TAtlasTestNode>;
+  mVisible: TArray<Boolean>;
+begin
+  mNodes := TAtlasTestExplorer.Build(TArray<TAtlasTestUnitInput>.Create(DemoUnit(nil)), DemoResults,
+    HungOn(TAtlasTestRunningKind.Test, 'Demo.Tests.TRechnerTests.Addiert', 60));
+  mVisible := TAtlasTestExplorer.Visible(mNodes, [TAtlasTestFilter.Failed], '', 500);
+  Assert.IsTrue(mVisible[cAddiert], 'ein hängender Test gehört zu den Fehlschlägen, die man sucht');
+  Assert.IsTrue(mVisible[cEins], 'fehlgeschlagener Fall weiter da');
+end;
+
+procedure TAtlasTestExplorerTests.NoHungMarkWithoutHang;
+var
+  mNodes: TArray<TAtlasTestNode>;
+  mNode: TAtlasTestNode;
+begin
+  mNodes := TAtlasTestExplorer.Build(TArray<TAtlasTestUnitInput>.Create(DemoUnit(nil)), DemoResults,
+    HungOn(TAtlasTestRunningKind.Test, 'Anders.Tests.TAnders.Test', 60));
+  for mNode in mNodes do
+  begin
+    Assert.AreEqual(0, mNode.HungSeconds, mNode.FullName);
+  end;
+end;
+
 procedure TAtlasTestExplorerTests.FlakyDetailLines;
 var
   mUnits: TArray<TAtlasTestUnitInput>;
@@ -580,6 +659,20 @@ begin
   mSelection := TAtlasTestExplorerChoice.DebugSelection(mUnits, mNodes, TArray<Integer>.Create(cUnitNode));
   Assert.AreEqual('TRechnerTests', mSelection.Fixture, 'Testunit über ihre erste Fixture');
   Assert.AreEqual(-1, mSelection.BreakLine);
+end;
+
+procedure TAtlasTestExplorerChoiceTests.HungLineNamesFirstHungNode;
+var
+  mNodes: TArray<TAtlasTestNode>;
+begin
+  Assert.AreEqual('', TAtlasTestExplorerChoice.HungLine(DemoNodes, '%s hängt seit %d s'), 'nichts hängt');
+  mNodes := TAtlasTestExplorer.Build(TArray<TAtlasTestUnitInput>.Create(DemoUnit(nil)), DemoResults,
+    HungOn(TAtlasTestRunningKind.Test, 'Demo.Tests.TRechnerTests.Teilt.Zwei', 45));
+  Assert.AreEqual('TRechnerTests.Teilt.Zwei hängt seit 45 s',
+    TAtlasTestExplorerChoice.HungLine(mNodes, '%s hängt seit %d s'));
+  mNodes := TAtlasTestExplorer.Build(TArray<TAtlasTestUnitInput>.Create(DemoUnit(nil)), DemoResults,
+    HungOn(TAtlasTestRunningKind.Fixture, 'Demo.Tests.TRechnerTests', 5));
+  Assert.AreEqual('TRechnerTests hängt seit 5 s', TAtlasTestExplorerChoice.HungLine(mNodes, '%s hängt seit %d s'));
 end;
 
 procedure TAtlasTestExplorerChoiceTests.SeriesSubjectAndShuffleNames;

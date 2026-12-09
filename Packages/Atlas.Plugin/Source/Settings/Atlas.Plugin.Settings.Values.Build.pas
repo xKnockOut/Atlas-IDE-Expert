@@ -37,6 +37,10 @@ const
   cMinTestsSlowMs = 50;
   cMaxTestsSlowMs = 60000;
   cDefaultTestsSlowMs = 500;
+  /// <summary>Grenzen und Vorgabe für tests.testTimeoutSec (#2397); 0 schaltet die Zeitgrenze je Test ab.</summary>
+  cMinTestsTestTimeoutSec = 0;
+  cMaxTestsTestTimeoutSec = 3600;
+  cDefaultTestsTestTimeoutSec = 60;
   /// <summary>Grenzen und Vorgabe für tests.repeat.count (#1782).</summary>
   cMinTestsRepeatCount = 2;
   cMaxTestsRepeatCount = 1000;
@@ -252,6 +256,10 @@ type
     /// <summary>Ab dieser Dauer (Millisekunden) gilt ein Test als langsam (#1772, tests.slowMs), cMinTestsSlowMs bis
     /// cMaxTestsSlowMs.</summary>
     TestsSlowMs: Integer;
+    /// <summary>Zeitgrenze je Test in Sekunden (#2397, tests.testTimeoutSec): Läuft ein Test länger, gilt er als
+    /// hängend, die Testanwendung wird beendet und der Rest des Laufs bleibt erhalten; 0 = aus,
+    /// cMinTestsTestTimeoutSec bis cMaxTestsTestTimeoutSec.</summary>
+    TestsTestTimeoutSec: Integer;
     /// <summary>[TestCase]-Fälle als Tabelle: Marke an der Testmethode und Befehl (#1879, tests.testCaseTable).
     /// </summary>
     TestsCaseTable: Boolean;
@@ -302,6 +310,16 @@ type
     /// <summary>Zusammenfassung nach jedem Build in der Atlas-Gruppe des Meldungsfensters (build.summary, #530).
     /// Ein Build, den zeroHints oder warningsAsErrors scheitern lassen, wird auch ohne sie gemeldet.</summary>
     BuildSummary: Boolean;
+    /// <summary>Die Zusammenfassung vergleicht den Build mit dem letzten erfolgreichen derselben Konfiguration und
+    /// Plattform: neue und weggefallene Meldungen, Dauer, Größe der Ausgabe (build.summary.compare, #2637).
+    /// </summary>
+    BuildSummaryCompare: Boolean;
+    /// <summary>Ab dieser Zunahme der Größe der Ausgabe in Prozent hebt die Zusammenfassung sie hervor
+    /// (build.summary.sizePercent, #2637), cCompareMinPercent bis cCompareMaxPercent.</summary>
+    BuildSummarySizePercent: Integer;
+    /// <summary>Ab dieser Zunahme der Dauer in Prozent hebt die Zusammenfassung sie hervor
+    /// (build.summary.durationPercent, #2637).</summary>
+    BuildSummaryDurationPercent: Integer;
     /// <summary>Codes von Warnungen und Hinweisen, die als Fehler zählen (build.warningsAsErrors, #530), z. B.
     /// "W1035, H2164"; gespeichert in der Form von TAtlasBuildVerdicts.NormalizeCodes.</summary>
     BuildWarningsAsErrors: string;
@@ -314,6 +332,9 @@ type
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
     BuildSwitchesInStatusBar: Boolean;
+    /// <summary>Wahrscheinliche Folgefehler im Fenster „Compilermeldungen“ abgeschwächt zeigen (build.dimFollowUpErrors,
+    /// #560); aus = alle Meldungen sehen gleich aus.</summary>
+    BuildDimFollowUpErrors: Boolean;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
@@ -348,6 +369,9 @@ type
     /// <summary>Aufgaben mit runOn "save" starten nach dem Speichern einer passenden Datei, 2 s entprellt
     /// (taskRunner.runOnSave, #2299). Hauptschalter; ohne ihn gelten nur die von Hand gestarteten.</summary>
     TasksRunOnSave: Boolean;
+    /// <summary>Startprofile führen ihre Aufgaben before (vor dem Start) und after (nach dem Ende des Programms) aus
+    /// (taskRunner.startProfiles, #2300). Aus = „Start“ und „Ohne Debugger starten“ wie ohne Atlas.</summary>
+    TasksStartProfiles: Boolean;
     /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
     /// Compile ungeprüft.</summary>
     BuildGateTimeoutMs: Integer;
@@ -355,6 +379,10 @@ type
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
     BuildGateByBranch: string;
+    /// <summary>Ein blockierter Build (build.gate = block) lässt sich einmal mit Grund übersteuern
+    /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
+    /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
+    BuildGateOverride: Boolean;
     /// <summary>Konfigurationen, die außer „Release“ als Release gelten (build.releaseConfigs), durch Komma
     /// getrennt.</summary>
     ReleaseConfigs: string;
@@ -386,6 +414,10 @@ type
     procedure DefaultTasks;
     /// <summary>Einstellungen der Projektaufgaben (tasks.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTasks(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Zusammenfassung nach dem Build (build.summary*).</summary>
+    procedure DefaultSummary;
+    /// <summary>Einstellungen der Zusammenfassung (build.summary*) über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeSummary(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
@@ -456,15 +488,17 @@ begin
   Result.DefaultTests;
   Result.BuildZeroHints := False;
   Result.ShowInterfaceCost := True;
-  Result.BuildSummary := True;
+  Result.DefaultSummary;
   Result.BuildWarningsAsErrors := '';
   Result.BuildCompilerSwitches := True;
   Result.BuildSwitchesInStatusBar := False;
+  Result.BuildDimFollowUpErrors := True;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildGateByBranch := '';
+  Result.BuildGateOverride := True;
   Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
   Result.ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
   Result.TestsEnabled := True;
@@ -494,6 +528,10 @@ begin
   BuildGateTimeoutMs := EnsureRange(BuildGateTimeoutMs, TAtlasBuildPipelineSettings.cGateMinTimeoutMs,
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
+  BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
+    TAtlasBuildPipelineSettings.cCompareMaxPercent);
+  BuildSummaryDurationPercent := EnsureRange(BuildSummaryDurationPercent,
+    TAtlasBuildPipelineSettings.cCompareMinPercent, TAtlasBuildPipelineSettings.cCompareMaxPercent);
   ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
@@ -504,6 +542,7 @@ begin
     cMaxTestsUntestedWarnPercent);
   TestsOnSaveMax := EnsureRange(TestsOnSaveMax, cMinTestsOnSaveMax, cMaxTestsOnSaveMax);
   TestsSlowMs := EnsureRange(TestsSlowMs, cMinTestsSlowMs, cMaxTestsSlowMs);
+  TestsTestTimeoutSec := EnsureRange(TestsTestTimeoutSec, cMinTestsTestTimeoutSec, cMaxTestsTestTimeoutSec);
   TestsRepeatCount := EnsureRange(TestsRepeatCount, cMinTestsRepeatCount, cMaxTestsRepeatCount);
   TestsFlakyRuns := EnsureRange(TestsFlakyRuns, cMinTestsFlakyRuns, cMaxTestsFlakyRuns);
   TestsBenchmarkRuns := EnsureRange(TestsBenchmarkRuns, cMinTestsBenchmarkRuns, cMaxTestsBenchmarkRuns);
@@ -558,15 +597,17 @@ begin
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);
-  AIo.Flag('BuildSummary', BuildSummary);
+  ExchangeSummary(AIo);
   AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
   AIo.Flag('BuildCompilerSwitches', BuildCompilerSwitches);
   AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
+  AIo.Flag('BuildDimFollowUpErrors', BuildDimFollowUpErrors);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
   ExchangeTasks(AIo);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
+  AIo.Flag('BuildGateOverride', BuildGateOverride);
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Flag('TestsEnabled', TestsEnabled);
@@ -584,6 +625,7 @@ begin
   TasksOnlyFindings := False;
   TasksSuggestSetup := True;
   TasksRunOnSave := True;
+  TasksStartProfiles := True;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeTasks(const AIo: TAtlasSettingsExchange);
@@ -596,6 +638,23 @@ begin
   AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
   AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
   AIo.Flag('TasksRunOnSave', TasksRunOnSave);
+  AIo.Flag('TasksStartProfiles', TasksStartProfiles);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultSummary;
+begin
+  BuildSummary := True;
+  BuildSummaryCompare := True;
+  BuildSummarySizePercent := TAtlasBuildPipelineSettings.cCompareDefaultSizePercent;
+  BuildSummaryDurationPercent := TAtlasBuildPipelineSettings.cCompareDefaultDurationPercent;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeSummary(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('BuildSummary', BuildSummary);
+  AIo.Flag('BuildSummaryCompare', BuildSummaryCompare);
+  AIo.Number('BuildSummarySizePercent', BuildSummarySizePercent);
+  AIo.Number('BuildSummaryDurationPercent', BuildSummaryDurationPercent);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
@@ -628,6 +687,7 @@ begin
   TestsLogMaxLines := cDefaultTestsLogMaxLines;
   TestsLastRun := True;
   TestsSlowMs := cDefaultTestsSlowMs;
+  TestsTestTimeoutSec := cDefaultTestsTestTimeoutSec;
   TestsCaseTable := True;
   TestsBoundaryCases := True;
   TestsBoundaryMax := cDefaultTestsBoundaryMax;
@@ -673,6 +733,7 @@ begin
   AIo.Number('TestsLogMaxLines', TestsLogMaxLines);
   AIo.Flag('TestsLastRun', TestsLastRun);
   AIo.Number('TestsSlowMs', TestsSlowMs);
+  AIo.Number('TestsTestTimeoutSec', TestsTestTimeoutSec);
   AIo.Flag('TestsCaseTable', TestsCaseTable);
   AIo.Flag('TestsBoundaryCases', TestsBoundaryCases);
   AIo.Number('TestsBoundaryMax', TestsBoundaryMax);
