@@ -5017,7 +5017,19 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.Tests.pas',
   Atlas.IDE.SelfTest.Scenarios.Hosting.Details.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Hosting.Details.Tests.pas',
   Atlas.Text.SelfTestFile.Tests in 'Text\Atlas.Text.SelfTestFile.Tests.pas',
-  Atlas.IDE.SelfTest.Shell.Session.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Session.Tests.pas';
+  Atlas.IDE.SelfTest.Shell.Session.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Session.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Paths in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Paths.pas',
+  Atlas.IDE.SelfTest.Scenarios.Failures in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Failures.pas',
+  Atlas.IDE.SelfTest.Scenarios.Stepper in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Stepper.pas',
+  Atlas.IDE.SelfTest.Scenarios.Hosting.View in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.View.pas',
+  Atlas.IDE.SelfTest.Shell.Report in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Report.pas',
+  Atlas.IDE.SelfTest.Shell.Session in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Session.pas',
+  Atlas.IDE.SelfTest.Scenarios.Paths.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Paths.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Failures.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Failures.Tests.pas',
+  Atlas.IDE.SelfTest.Shell.Sets in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Sets.pas',
+  Atlas.IDE.SelfTest.Shell.Run in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Run.pas',
+  Atlas.IDE.SelfTest.Shell.Sets.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Sets.Tests.pas',
+  Atlas.IDE.SelfTest.Shell.Run.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Run.Tests.pas';
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}
 

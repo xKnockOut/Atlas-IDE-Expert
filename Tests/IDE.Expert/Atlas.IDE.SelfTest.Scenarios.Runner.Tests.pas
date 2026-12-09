@@ -2,7 +2,7 @@
 
 // Tests für den Ablauf der Szenarien (#3638) mit einer Attrappe der IDE und einer Uhr, die der Test weiterstellt:
 // bestanden, Warten auf Prüfpunkte, nicht bereit, abweichender Wert, zu langsam, Ausnahme im Protokoll, ungültige
-// und Handschritte, Ausnahme im Host, Warten auf Atlas, Abbruch, Stelle, Pfade, Meldungen.
+// und Handschritte, Ausnahme im Host, Warten auf Atlas, Abbruch, Stelle, Meldungen.
 
 interface
 
@@ -67,12 +67,6 @@ type
     /// <summary>Meldungen an den Aufrufer: Beginn, Ergebnis je Szenario, Ende; ein zweiter Start läuft neu.</summary>
     [Test]
     procedure EventsFireInOrderAndRestartRunsAgain;
-    /// <summary>Pfade: Projekt relativ zur Szenariodatei, Datei relativ zum Projekt.</summary>
-    [Test]
-    procedure PathsAreRelativeToTheirFolders;
-    /// <summary>Welche Protokollzeilen als Ausnahme gelten.</summary>
-    [Test]
-    procedure RecognisesLogExceptions;
   end;
 
 implementation
@@ -620,40 +614,6 @@ begin
     mRunner.Free;
     mEvents.Free;
   end;
-end;
-
-procedure TAtlasScenarioRunnerTests.PathsAreRelativeToTheirFolders;
-var
-  mScenario: TAtlasScenario;
-  mDelimited: string;
-begin
-  mScenario := Basic('K1');
-  mScenario.SourceFile := 'Tests/Ide/Scenarios/smoke.json';
-  mScenario.Project := '../Demo/Demo.dproj';
-  mScenario.FileName := 'Source/Main.pas';
-  mDelimited := StringReplace(TAtlasScenarioRunner.ProjectPath(mScenario), PathDelim, '/', [rfReplaceAll]);
-  Assert.AreEqual('Tests/Ide/Scenarios/../Demo/Demo.dproj', mDelimited);
-  mDelimited := StringReplace(TAtlasScenarioRunner.FilePath(mScenario), PathDelim, '/', [rfReplaceAll]);
-  Assert.AreEqual('Tests/Ide/Scenarios/../Demo/Source/Main.pas', mDelimited);
-  mScenario.Project := '';
-  mDelimited := StringReplace(TAtlasScenarioRunner.ProjectPath(mScenario), PathDelim, '/', [rfReplaceAll]);
-  Assert.AreEqual('', mDelimited);
-  mDelimited := StringReplace(TAtlasScenarioRunner.FilePath(mScenario), PathDelim, '/', [rfReplaceAll]);
-  Assert.AreEqual('Tests/Ide/Scenarios/Source/Main.pas', mDelimited);
-  mScenario.FileName := '/abs/Main.pas';
-  mDelimited := StringReplace(TAtlasScenarioRunner.FilePath(mScenario), PathDelim, '/', [rfReplaceAll]);
-  Assert.AreEqual('/abs/Main.pas', mDelimited);
-  mScenario.FileName := '';
-  Assert.AreEqual('', TAtlasScenarioRunner.FilePath(mScenario));
-end;
-
-procedure TAtlasScenarioRunnerTests.RecognisesLogExceptions;
-begin
-  Assert.IsTrue(TAtlasScenarioRunner.IsLogException('2026-12-08 10:00:00.000 Atlas 2.4.0 · Fehler in Hover: x'));
-  Assert.IsTrue(TAtlasScenarioRunner.IsLogException('EAccessViolation at 0x0000'));
-  Assert.IsTrue(TAtlasScenarioRunner.IsLogException('Unhandled Exception: boom'));
-  Assert.IsFalse(TAtlasScenarioRunner.IsLogException('2026-12-08 10:00:00.000 Server started'));
-  Assert.IsFalse(TAtlasScenarioRunner.IsLogException(''));
 end;
 
 initialization

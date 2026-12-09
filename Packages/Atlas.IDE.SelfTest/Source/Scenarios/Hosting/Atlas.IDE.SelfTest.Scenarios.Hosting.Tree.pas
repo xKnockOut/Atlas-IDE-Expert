@@ -44,6 +44,16 @@ type
     TotalMs: Int64;
   end;
 
+  /// <summary>Welche Knöpfe bedienbar sind. Ausführen und Bericht nie während eines Laufs, „Anhalten“ nur dann.
+  /// </summary>
+  TAtlasSelfTestButtons = record
+    RunAll: Boolean;
+    RunFailed: Boolean;
+    RunSelected: Boolean;
+    SaveReport: Boolean;
+    Stop: Boolean;
+  end;
+
   TAtlasSelfTestTree = class
   public const
     /// <summary>Ab so vielen gezeigten Szenarien klappen nur noch Bereiche mit Fehlschlag oder Lauf auf.</summary>
@@ -70,6 +80,11 @@ type
     class function RowOf(const ARows: TArray<TAtlasSelfTestRow>; AIndex: Integer): Integer; static;
     class function Summarize(const AScenarios: TArray<TAtlasScenario>; const AResults: TArray<TAtlasScenarioResult>):
       TAtlasSelfTestSummary; static;
+    /// <summary>Zustand der Knöpfe bei AScenarioCount Szenarien mit AResults, ASelectedCount ausgewählten und
+    /// ARunning für einen laufenden Lauf: „Alle“ braucht Szenarien, „Fehlgeschlagene“ einen Fehlschlag,
+    /// „Ausgewählte“ eine Auswahl, „Bericht“ mindestens ein Ergebnis.</summary>
+    class function Buttons(AScenarioCount: Integer; const AResults: TArray<TAtlasScenarioResult>;
+      ASelectedCount: Integer; ARunning: Boolean): TAtlasSelfTestButtons; static;
     /// <summary>Text der Zeile: bei einem Bereich „Name (Anzahl)“, bei einem Szenario „Kennung Titel“ (ohne Kennung
     /// der Titel, ohne beides der Dateiname der Szenariodatei).</summary>
     class function RowText(const ARow: TAtlasSelfTestRow; const AScenarios: TArray<TAtlasScenario>): string; static;
@@ -82,6 +97,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Texts;
 
 /// <summary>Ergebnis des Szenarios AIndex; ohne Eintrag NotRun.</summary>
@@ -178,35 +194,76 @@ begin
   SetLength(Result, mCount);
 end;
 
-/// <summary>Erste Stelle des Bereichs AArea in AAreas; -1 ohne.</summary>
-function AreaSlot(const AAreas: TArray<string>; const AArea: string): Integer;
-var
-  mIndex: Integer;
-begin
-  Result := -1;
-  for mIndex := 0 to High(AAreas) do
-  begin
-    if AAreas[mIndex] = AArea then
-    begin
-      Result := mIndex;
-      Exit;
-    end;
-  end;
-end;
-
 /// <summary>Bereiche in der Reihenfolge ihres ersten Szenarios.</summary>
 function AreasOf(const AScenarios: TArray<TAtlasScenario>; const AShown: TArray<Integer>): TArray<string>;
 var
+  mAreas: TList<string>;
+  mSeen: THashSet<string>;
   mIndex: Integer;
 begin
-  Result := nil;
-  for mIndex in AShown do
-  begin
-    if AreaSlot(Result, AScenarios[mIndex].Area) < 0 then
+  mAreas := TList<string>.Create;
+  mSeen := THashSet<string>.Create;
+  try
+    for mIndex in AShown do
     begin
-      SetLength(Result, Length(Result) + 1);
-      Result[High(Result)] := AScenarios[mIndex].Area;
+      if mSeen.Add(AScenarios[mIndex].Area) then
+      begin
+        mAreas.Add(AScenarios[mIndex].Area);
+      end;
     end;
+    Result := mAreas.ToArray;
+  finally
+    mSeen.Free;
+    mAreas.Free;
+  end;
+end;
+
+/// <summary>Die Zeilen eines Bereichs: erst die Bereichszeile (an Stelle AAreaRow im Baum), danach seine
+/// gezeigten Szenarien.</summary>
+function AreaRows(const AScenarios: TArray<TAtlasScenario>; const AResults: TArray<TAtlasScenarioResult>;
+  const AShown: TArray<Integer>; const AArea: string; AAreaRow: Integer): TArray<TAtlasSelfTestRow>;
+var
+  mRows: TList<TAtlasSelfTestRow>;
+  mOutcomes: TList<TAtlasScenarioOutcome>;
+  mAreaRec, mRow: TAtlasSelfTestRow;
+  mIndex: Integer;
+begin
+  mAreaRec := Default(TAtlasSelfTestRow);
+  mAreaRec.Kind := TAtlasSelfTestRowKind.Area;
+  mAreaRec.Parent := -1;
+  mAreaRec.Area := AArea;
+  mAreaRec.Index := -1;
+  mRows := TList<TAtlasSelfTestRow>.Create;
+  mOutcomes := TList<TAtlasScenarioOutcome>.Create;
+  try
+    for mIndex in AShown do
+    begin
+      if AScenarios[mIndex].Area <> AArea then
+      begin
+        Continue;
+      end;
+      mRow := Default(TAtlasSelfTestRow);
+      mRow.Kind := TAtlasSelfTestRowKind.Scenario;
+      mRow.Index := mIndex;
+      mRow.Parent := AAreaRow;
+      mRow.Area := AArea;
+      mRow.Outcome := OutcomeAt(AResults, mIndex);
+      mRow.DurationMs := DurationAt(AResults, mIndex);
+      mRows.Add(mRow);
+      mOutcomes.Add(mRow.Outcome);
+      if mAreaRec.Index < 0 then
+      begin
+        mAreaRec.Index := mIndex;
+      end;
+      Inc(mAreaRec.Count);
+      Inc(mAreaRec.DurationMs, mRow.DurationMs);
+    end;
+    mAreaRec.Outcome := TAtlasSelfTestTree.AreaOutcome(mOutcomes.ToArray);
+    mRows.Insert(0, mAreaRec);
+    Result := mRows.ToArray;
+  finally
+    mOutcomes.Free;
+    mRows.Free;
   end;
 end;
 
@@ -215,59 +272,32 @@ class function TAtlasSelfTestTree.Build(const AScenarios: TArray<TAtlasScenario>
   TArray<TAtlasSelfTestRow>;
 var
   mShown: TArray<Integer>;
-  mAreas: TArray<string>;
-  mOutcomes: TArray<TAtlasScenarioOutcome>;
-  mArea, mIndex: Integer;
-  mRow: TAtlasSelfTestRow;
+  mRows: TList<TAtlasSelfTestRow>;
+  mArea: string;
   mAreaRow: Integer;
+  mAreaRows: TArray<TAtlasSelfTestRow>;
 begin
-  Result := nil;
   mShown := ShownIndices(AScenarios, AResults, AOnlyFailed, ASearch);
-  mAreas := AreasOf(AScenarios, mShown);
-  for mArea := 0 to High(mAreas) do
-  begin
-    mAreaRow := Length(Result);
-    mRow := Default(TAtlasSelfTestRow);
-    mRow.Kind := TAtlasSelfTestRowKind.Area;
-    mRow.Parent := -1;
-    mRow.Area := mAreas[mArea];
-    mRow.Index := -1;
-    SetLength(Result, mAreaRow + 1);
-    Result[mAreaRow] := mRow;
-    mOutcomes := nil;
-    for mIndex in mShown do
+  mRows := TList<TAtlasSelfTestRow>.Create;
+  try
+    for mArea in AreasOf(AScenarios, mShown) do
     begin
-      if AScenarios[mIndex].Area <> mAreas[mArea] then
-      begin
-        Continue;
-      end;
-      mRow := Default(TAtlasSelfTestRow);
-      mRow.Kind := TAtlasSelfTestRowKind.Scenario;
-      mRow.Index := mIndex;
-      mRow.Parent := mAreaRow;
-      mRow.Area := mAreas[mArea];
-      mRow.Outcome := OutcomeAt(AResults, mIndex);
-      mRow.DurationMs := DurationAt(AResults, mIndex);
-      SetLength(Result, Length(Result) + 1);
-      Result[High(Result)] := mRow;
-      SetLength(mOutcomes, Length(mOutcomes) + 1);
-      mOutcomes[High(mOutcomes)] := mRow.Outcome;
-      if Result[mAreaRow].Index < 0 then
-      begin
-        Result[mAreaRow].Index := mIndex;
-      end;
-      Inc(Result[mAreaRow].Count);
-      Inc(Result[mAreaRow].DurationMs, mRow.DurationMs);
+      mAreaRow := mRows.Count;
+      mAreaRows := AreaRows(AScenarios, AResults, mShown, mArea, mAreaRow);
+      mAreaRows[0].Expanded := (Length(mShown) < cManyScenarios) or IsFailure(mAreaRows[0].Outcome) or
+        (mAreaRows[0].Outcome = TAtlasScenarioOutcome.Running);
+      mRows.AddRange(mAreaRows);
     end;
-    Result[mAreaRow].Outcome := AreaOutcome(mOutcomes);
-    Result[mAreaRow].Expanded := (Length(mShown) < cManyScenarios) or IsFailure(Result[mAreaRow].Outcome) or
-      (Result[mAreaRow].Outcome = TAtlasScenarioOutcome.Running);
+    Result := mRows.ToArray;
+  finally
+    mRows.Free;
   end;
 end;
 
 class function TAtlasSelfTestTree.ScenariosOf(const ARows: TArray<TAtlasSelfTestRow>; ARow: Integer):
   TArray<Integer>;
 var
+  mList: TList<Integer>;
   mIndex: Integer;
 begin
   Result := nil;
@@ -280,29 +310,57 @@ begin
     Result := TArray<Integer>.Create(ARows[ARow].Index);
     Exit;
   end;
-  for mIndex := 0 to High(ARows) do
-  begin
-    if (ARows[mIndex].Kind = TAtlasSelfTestRowKind.Scenario) and (ARows[mIndex].Parent = ARow) then
+  mList := TList<Integer>.Create;
+  try
+    for mIndex := 0 to High(ARows) do
     begin
-      SetLength(Result, Length(Result) + 1);
-      Result[High(Result)] := ARows[mIndex].Index;
+      if (ARows[mIndex].Kind = TAtlasSelfTestRowKind.Scenario) and (ARows[mIndex].Parent = ARow) then
+      begin
+        mList.Add(ARows[mIndex].Index);
+      end;
     end;
+    Result := mList.ToArray;
+  finally
+    mList.Free;
   end;
 end;
 
 class function TAtlasSelfTestTree.FailedOf(const AResults: TArray<TAtlasScenarioResult>): TArray<Integer>;
 var
+  mList: TList<Integer>;
   mIndex: Integer;
 begin
-  Result := nil;
-  for mIndex := 0 to High(AResults) do
-  begin
-    if IsFailure(AResults[mIndex].Outcome) then
+  mList := TList<Integer>.Create;
+  try
+    for mIndex := 0 to High(AResults) do
     begin
-      SetLength(Result, Length(Result) + 1);
-      Result[High(Result)] := mIndex;
+      if IsFailure(AResults[mIndex].Outcome) then
+      begin
+        mList.Add(mIndex);
+      end;
     end;
+    Result := mList.ToArray;
+  finally
+    mList.Free;
   end;
+end;
+
+class function TAtlasSelfTestTree.Buttons(AScenarioCount: Integer; const AResults: TArray<TAtlasScenarioResult>;
+  ASelectedCount: Integer; ARunning: Boolean): TAtlasSelfTestButtons;
+var
+  mResult: TAtlasScenarioResult;
+  mHasResult: Boolean;
+begin
+  mHasResult := False;
+  for mResult in AResults do
+  begin
+    mHasResult := mHasResult or (mResult.Outcome <> TAtlasScenarioOutcome.NotRun);
+  end;
+  Result.RunAll := not ARunning and (AScenarioCount > 0);
+  Result.RunFailed := not ARunning and (Length(FailedOf(AResults)) > 0);
+  Result.RunSelected := not ARunning and (ASelectedCount > 0);
+  Result.SaveReport := not ARunning and mHasResult;
+  Result.Stop := ARunning;
 end;
 
 class function TAtlasSelfTestTree.RowOf(const ARows: TArray<TAtlasSelfTestRow>; AIndex: Integer): Integer;

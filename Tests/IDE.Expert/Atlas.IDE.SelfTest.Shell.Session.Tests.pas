@@ -512,11 +512,11 @@ begin
     Assert.AreEqual(2, Integer(Length(mView.Captions)));
     // Die Sätze stehen nach Dateinamen: other, smoke.
     Assert.IsTrue(mSession.SelectSetById('smoke'));
-    Assert.AreEqual(1, mSession.SetIndex);
+    Assert.AreEqual(1, mSession.Sets.Index);
     mHost.ReadyAtMs := 1000;
     mSession.RunAll;
     mSession.SelectSet(0);
-    Assert.AreEqual(1, mSession.SetIndex, 'während des Laufs wechselt nichts');
+    Assert.AreEqual(1, mSession.Sets.Index, 'während des Laufs wechselt nichts');
     Pump(mSession, mHost, 500);
     Assert.AreEqual(Ord(TAtlasScenarioOutcome.Passed), Ord(mSession.Results[0].Outcome));
     mSession.SelectSet(0);

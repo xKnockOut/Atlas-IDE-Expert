@@ -46,6 +46,10 @@ type
     /// <summary>Die Zeit steht nur bei bestandenen und fehlgeschlagenen Szenarien.</summary>
     [Test]
     procedure TimeTextOnlyForFinishedScenarios;
+    /// <summary>Knöpfe: ohne Szenarien nichts, mit Ergebnissen „Fehlgeschlagene“ und „Bericht“, mit Auswahl
+    /// „Ausgewählte“; während eines Laufs nur „Anhalten“.</summary>
+    [Test]
+    procedure ButtonsFollowScenariosResultsSelectionAndRun;
   end;
 
 implementation
@@ -257,6 +261,31 @@ begin
   Assert.AreEqual('', TAtlasSelfTestTree.TimeText(mRows[5]), 'Handschritt ohne Zeit');
   mRows := TAtlasSelfTestTree.Build(Sample, nil, False, '');
   Assert.AreEqual('', TAtlasSelfTestTree.TimeText(mRows[1]), 'nicht gelaufen');
+end;
+
+procedure TAtlasSelfTestTreeTests.ButtonsFollowScenariosResultsSelectionAndRun;
+var
+  mButtons: TAtlasSelfTestButtons;
+begin
+  mButtons := TAtlasSelfTestTree.Buttons(0, nil, 0, False);
+  Assert.IsFalse(mButtons.RunAll);
+  Assert.IsFalse(mButtons.RunFailed);
+  Assert.IsFalse(mButtons.RunSelected);
+  Assert.IsFalse(mButtons.SaveReport);
+  Assert.IsFalse(mButtons.Stop);
+  mButtons := TAtlasSelfTestTree.Buttons(4, nil, 0, False);
+  Assert.IsTrue(mButtons.RunAll);
+  Assert.IsFalse(mButtons.SaveReport, 'ohne Ergebnis kein Bericht');
+  mButtons := TAtlasSelfTestTree.Buttons(4, SampleResults, 2, False);
+  Assert.IsTrue(mButtons.RunFailed, 'ein Fehlschlag ist da');
+  Assert.IsTrue(mButtons.RunSelected);
+  Assert.IsTrue(mButtons.SaveReport);
+  mButtons := TAtlasSelfTestTree.Buttons(4, SampleResults, 2, True);
+  Assert.IsFalse(mButtons.RunAll);
+  Assert.IsFalse(mButtons.RunFailed);
+  Assert.IsFalse(mButtons.RunSelected);
+  Assert.IsFalse(mButtons.SaveReport);
+  Assert.IsTrue(mButtons.Stop);
 end;
 
 initialization

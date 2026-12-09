@@ -100,7 +100,10 @@
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Contract.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Conditions.pas"/>
+        <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Paths.pas"/>
+        <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Failures.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Places.pas"/>
+        <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Stepper.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Reader.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Runner.pas"/>
         <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.pas"/>
@@ -108,6 +111,13 @@
         <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.pas"/>
         <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Details.pas"/>
         <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.View.pas"/>
+        <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Measure.pas"/>
+        <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Dots.pas"/>
+        <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Bar.pas"/>
+        <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.BarSetup.pas"/>
+        <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.TreeFill.pas"/>
+        <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.TreePane.pas"/>
+        <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Bottom.pas"/>
         <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Frame.pas">
             <Form>AtlasSelfTestFrame</Form>
             <FormType>dfm</FormType>
@@ -116,6 +126,8 @@
         <DCCReference Include="Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Window.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Report.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Sets.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Run.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Session.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Composition.pas"/>

@@ -39,8 +39,11 @@ uses
 
 const
   cSeparator = ' · ';
-  cTimeFormat = 'hh:nn';
-  cDateFormat = 'yyyy-mm-dd';
+  cTimeFormat = 'hh":"nn';
+  cDateFormat = 'yyyy"-"mm"-"dd';
+  cMsPerSecond = 1000;
+  cHalfSecondMs = 500;
+  cSecondsPerMinute = 60;
 
 type
   TTexts = TAtlasSelfTestHostingTexts;
@@ -172,19 +175,20 @@ class function TAtlasSelfTestDetails.Duration(AMs: Int64): string;
 var
   mSeconds: Int64;
 begin
-  if AMs < 1000 then
+  if AMs < cMsPerSecond then
   begin
     Result := TTexts.Fmt(TId.DurationMs, [Integer(AMs)]);
     Exit;
   end;
-  mSeconds := (AMs + 500) div 1000;
-  if mSeconds < 60 then
+  mSeconds := (AMs + cHalfSecondMs) div cMsPerSecond;
+  if mSeconds < cSecondsPerMinute then
   begin
     Result := TTexts.Fmt(TId.DurationSeconds, [Integer(mSeconds)]);
   end
   else
   begin
-    Result := TTexts.Fmt(TId.DurationMinutes, [Integer(mSeconds div 60), Integer(mSeconds mod 60)]);
+    Result := TTexts.Fmt(TId.DurationMinutes,
+      [Integer(mSeconds div cSecondsPerMinute), Integer(mSeconds mod cSecondsPerMinute)]);
   end;
 end;
 
@@ -215,9 +219,9 @@ begin
   end
   else
   begin
-    Result := FormatDateTime(cDateFormat, ALastRun);
+    Result := FormatDateTime(cDateFormat, ALastRun, TFormatSettings.Invariant);
   end;
-  Result := Result + ' ' + FormatDateTime(cTimeFormat, ALastRun);
+  Result := Result + ' ' + FormatDateTime(cTimeFormat, ALastRun, TFormatSettings.Invariant);
 end;
 
 class function TAtlasSelfTestDetails.Status(const ASummary: TAtlasSelfTestSummary; ALastRun, ANow: TDateTime;
