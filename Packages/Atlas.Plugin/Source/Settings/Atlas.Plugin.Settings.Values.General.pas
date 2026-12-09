@@ -19,6 +19,8 @@ const
   cDefaultProviderTimeLimit = 200;
   /// <summary>Vorgabe der Speichergrenze des Symbolindex in MB.</summary>
   cDefaultMemoryBudgetMb = 768;
+  /// <summary>Vorgabe der Threads für Prüfläufe (#2952, checkThreads): 1 = ein Thread wie bisher.</summary>
+  cDefaultCheckThreads = 1;
   /// <summary>Grenzen und Vorgabe für diagnostic.slowMs: ab so vielen ms gilt ein Aufruf als langsam.</summary>
   cMinDiagnosticSlowMs = 1;
   cMaxDiagnosticSlowMs = 1000;
@@ -36,6 +38,8 @@ const
   cDefaultCouplingCommits = 5;
   /// <summary>Speichergrenze des Symbolindex im Server (#492); 0 = unbegrenzt.</summary>
   cMaxMemoryBudgetMb = 65536;
+  /// <summary>Obergrenze von checkThreads (#2952); 0 = automatisch (Kerne minus 1).</summary>
+  cMaxCheckThreads = 64;
   /// <summary>Grenzen für safeMode.startupTimeoutMs und safeMode.keepSettingsHistory (#722).</summary>
   cMinSafeStartupTimeout = 1000;
   cMaxSafeStartupTimeout = 120000;
@@ -84,6 +88,9 @@ type
     /// <summary>Speichergrenze des Symbolindex in MB (#492, memoryBudgetMb); darüber lagert der Server
     /// zuerst die Verwendungen aus. 0 = unbegrenzt.</summary>
     MemoryBudgetMb: Integer;
+    /// <summary>Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952, checkThreads): --check und die
+    /// Projektprüfung in der IDE. 1 = ein Thread wie bisher, 0 = automatisch (Kerne minus 1).</summary>
+    CheckThreads: Integer;
     /// <summary>Diagnosemodus (#479, diagnosticMode.enabled): Diagnosefenster mit Zeitmessung je Abfrage der
     /// Vervollständigung; Vorgabe aus. Aus heißt: keine Messung, kein Fenster, keine Statuszeile.</summary>
     DiagnosticMode: Boolean;
@@ -296,6 +303,7 @@ begin
   Result.IndexLibraryPaths := False;
   Result.IndexUsages := True;
   Result.MemoryBudgetMb := cDefaultMemoryBudgetMb;
+  Result.CheckThreads := cDefaultCheckThreads;
   Result.DiagnosticMode := False;
   Result.DiagnosticPluginTimings := True;
   Result.DiagnosticSlowMs := cDefaultDiagnosticSlowMs;
@@ -329,6 +337,7 @@ begin
   HangThresholdMs := EnsureRange(HangThresholdMs, cMinHangThreshold, cMaxHangThreshold);
   ProviderTimeLimitMs := EnsureRange(ProviderTimeLimitMs, cMinProviderTimeLimit, cMaxProviderTimeLimit);
   MemoryBudgetMb := EnsureRange(MemoryBudgetMb, 0, cMaxMemoryBudgetMb);
+  CheckThreads := EnsureRange(CheckThreads, 0, cMaxCheckThreads);
   ArchitectureScope := Choice(ArchitectureScope, ['projectGroup', 'project']);
   ArchitectureCentralUnits := EnsureRange(ArchitectureCentralUnits, cMinCentralUnits, cMaxCentralUnits);
   HotspotsMonths := EnsureRange(HotspotsMonths, cMinHotspotsMonths, cMaxHotspotsMonths);
@@ -354,6 +363,7 @@ begin
   AIo.Flag('IndexLibraryPaths', IndexLibraryPaths);
   AIo.Flag('IndexUsages', IndexUsages);
   AIo.Number('MemoryBudgetMb', MemoryBudgetMb);
+  AIo.Number('CheckThreads', CheckThreads);
   AIo.Flag('DiagnosticMode', DiagnosticMode);
   AIo.Flag('DiagnosticPluginTimings', DiagnosticPluginTimings);
   AIo.Number('DiagnosticSlowMs', DiagnosticSlowMs);

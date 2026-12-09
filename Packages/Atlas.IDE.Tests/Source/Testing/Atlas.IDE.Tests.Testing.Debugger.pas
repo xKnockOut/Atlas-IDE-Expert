@@ -58,6 +58,11 @@ type
     FXmlFile: string;
     FBreakpoint: IInterface;
     FStartedAt: UInt64;
+    /// <summary>Seit wann der Prozess läuft (ohne Halt) und nach wie vielen Millisekunden Atlas ihn anhält (0 = nie,
+    /// #2397); FPaused: Atlas hat schon angehalten.</summary>
+    FRunningAt: UInt64;
+    FPauseAfterMs: UInt64;
+    FPaused: Boolean;
     procedure Tick;
     procedure TickStarting;
     procedure TickRunning;
@@ -92,6 +97,9 @@ type
     /// geöffneten Testprojekts AProject im Debugger starten. False mit Grund, wenn das Projekt nicht offen ist oder
     /// den Test nicht enthält.</summary>
     function DebugByName(const AProject, AFullName: string; out AReason: string): Boolean;
+    /// <summary>Wie DebugByName für einen hängenden Test (#2397): Läuft er nach ALimitSec Sekunden (0 = nie) noch,
+    /// hält Atlas den Prozess an, damit der Stapel zeigt, worauf er wartet.</summary>
+    function DebugHungTest(const AProject, AFullName: string; ALimitSec: Integer; out AReason: string): Boolean;
     /// <summary>Für die Willkommensseite (#763, Doppelklick auf einen Fehlschlag vom Build-Server): Datei und
     /// Zeile (ab 1, Methodenkopf) des Tests AFullName (Unit.Fixture.Methode[.Fall] bzw. Fixture.Methode) im
     /// Testprojekt AProject (offen oder neben der .dproj). False ohne Fundstelle.</summary>
@@ -183,7 +191,10 @@ begin
   case TAtlasTestDebug.WaitStep(mProcesses, (FXmlFile <> '') and FileExists(FXmlFile),
     TAtlasTicks.Since(FStartedAt)) of
     TAtlasTestDebugWait.Running:
-      FPhase := TPhase.Running;
+      begin
+        FPhase := TPhase.Running;
+        FRunningAt := TAtlasTicks.Now;
+      end;
     TAtlasTestDebugWait.Finished:
       Finish(True);
     TAtlasTestDebugWait.TimedOut:
@@ -192,16 +203,31 @@ begin
 end;
 
 procedure TAtlasIdeTestDebugger.TickRunning;
+var
+  mStopped: Boolean;
 begin
   if not Debugging then
   begin
     Finish(True);
     Exit;
   end;
+  mStopped := TAtlasTestsHost.Ide.ProcessStopped;
   // Einmaliger Haltepunkt: nach dem ersten Halt entfernen.
-  if (FBreakpoint <> nil) and TAtlasTestsHost.Ide.ProcessStopped then
+  if (FBreakpoint <> nil) and mStopped then
   begin
     RemoveBreakpoint;
+  end;
+  // Die Zeitgrenze zählt nur, solange der Test läuft: ein Halt (Haltepunkt, Benutzer) beginnt sie neu.
+  if mStopped then
+  begin
+    FRunningAt := TAtlasTicks.Now;
+  end;
+  if TAtlasTestDebug.PauseDue(FPauseAfterMs, TAtlasTicks.Since(FRunningAt), mStopped, FPaused) then
+  begin
+    FPaused := True;
+    TAtlasTestsHost.Ide.PauseProcess;
+    Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.HangDebugPaused,
+      [FSelection.Caption, Integer(FPauseAfterMs div 1000)]));
   end;
 end;
 
@@ -383,6 +409,8 @@ begin
     end;
   end;
   FPhase := TPhase.Idle;
+  FPauseAfterMs := 0;
+  FPaused := False;
   FTests.Debugging := False;
   mXml := TakeResultXml(FXmlFile);
   // Ergebnis wie nach „Tests ausführen“: Code Lens, Probleme, Meldungen, Projekt-Zusammenfassung.
@@ -538,6 +566,22 @@ begin
   if AtCursor(mFileName, mSelection) then
   begin
     Run(mFileName, mSelection);
+  end;
+end;
+
+function TAtlasIdeTestDebugger.DebugHungTest(const AProject, AFullName: string; ALimitSec: Integer;
+  out AReason: string): Boolean;
+begin
+  FPauseAfterMs := 0;
+  if ALimitSec > 0 then
+  begin
+    FPauseAfterMs := UInt64(ALimitSec) * 1000;
+  end;
+  FPaused := False;
+  Result := DebugByName(AProject, AFullName, AReason);
+  if not Result then
+  begin
+    FPauseAfterMs := 0;
   end;
 end;
 

@@ -28,7 +28,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `overrides` | project (atlas.json) | array<object> | – |  | Path rules: severities for files that match one of the glob patterns, e.g. downgrade tests or generated code. Rule id "*" stands for all rules; later entries take precedence. |
 | `excludeTests` | global and project | boolean | `false` |  | Do not check test units and test projects (uses DUnitX.TestFramework, TestFramework or TestInsight.*). Switchable globally for all projects; an atlas.json that names the key takes precedence. |
 | `testProfile` | project (atlas.json) | string | – | e.g. `"fast"` | Rule profile for test units and test projects; empty: like "profile". |
-| `compiler` | global (settings.json) | object | – |  | Compiler connection: command line compiler (dcc32/dcc64). Without it a running RAD Studio with Atlas builds (tool build_project). |
+| `compiler` | mixed, see below | object | – |  | Compiler connection: command line compiler (dcc32/dcc64). Without it a running RAD Studio with Atlas builds (tool build_project). |
 | `vcs` | global (settings.json) | object | – |  | Version control (Git, SVN) for changed files, branch and revision. |
 | `completion` | mixed, see below | object | – |  | Code completion. |
 | `refactoring` | project (atlas.json) | object | – |  | Code that Atlas generates. |
@@ -43,6 +43,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `deadCode` | project (atlas.json) | object | – |  | Dead code: elements that count as used although their name does not appear in the code (RTTI, serialization, plugins). Applies to unused-private-member, unused-public-member and unused-declaration, in addition to the options keepAttributes and keepPatterns of the rules. |
 | `dfmPropertyRules` | project (atlas.json) | array<object> | `[]` |  | Property rules for form files: requirements for component properties, reported as dfm-property on the field of the component in the unit. Properties not stored count with their default value. |
 | `memoryBudgetMb` | global (settings.json) | integer | `768` | 0… | Upper limit for the symbol index in memory in MB. Above it first library units (RTL, VCL) are kept compact (interface symbols only), then the usages of project units are swapped out (they stay in the cache on disk) and finally project units are kept compact. 0: unlimited. |
+| `checkThreads` | global (settings.json) | integer | `1` | 0…64 | Worker threads for check runs over several files (#2952): AtlasServer --check and the project check in the IDE spread the files over this many threads. 1 = one thread as before, 0 = automatic (cores minus 1), at most 64. The result is the same regardless of the number; more threads need more memory and cores. --threads <N> overrides the setting. |
 | `index` | mixed, see below | object | – |  | Scope of the symbol index. Default: all projects of the project group, all units of the project search paths and all units of the library and search paths of the Delphi installation, even if no unit uses them. Order: active project, other projects, search paths, library; everything in the background, the library from the shared cache. |
 | `architecture` | mixed, see below | object | – |  | Architecture overview from the index: central units, subsystems, cycles and cross connections in the window "Atlas Architecture", as a report (Markdown or HTML, also AtlasServer --architecture) and in the MCP tool get_architecture. |
 | `query` | global (settings.json) | object | – |  | Code queries over the index (#1351): a small language such as "classes where inherits TForm and methods > 40 order by methods desc" in the window "Atlas Query", in the MCP tool query_code and with AtlasServer --check <target> --query. Fields and numbers come from index, metrics, uses graph, form files and call hierarchy (the same as get_metrics and find_unused_code). |
@@ -74,6 +75,8 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `format` | global and project | object | – |  | Formatting (format document and selection). Globally in settings.json as a personal default for all projects, atlas.json overrides per member. Order: editor < settings.json < .editorconfig < atlas.json. |
 | `tasks` | global and project | array<object> | – |  | Project tasks (#900): commands of the project that the plugin starts via command palette, menu Atlas › Build, key, status field or quick action; the output goes to the tab "Atlas Tasks", detected locations as findings in the problem list and editor. Sources: atlas.json beside the .dproj, atlas.json beside the .groupproj of the open project group (applies to every project of the group, #2297) and the global settings.json; for the same name the nearer source wins (project before group before global). Variables in command, args, cwd and env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}. |
 | `build` | project (atlas.json) | object | – |  | Build pipeline of the IDE plugin (Tools › Options › Atlas › Compiler). In a team: the mapping is in the atlas.json of the project and applies to everyone; if the project has none, the personal setting of the plugin applies. |
+| `sbom` | global and project | object | – |  | Software bill of materials (SBOM) of the project (#3613, #3614). components: details about libraries that take precedence over the detection. Globally in settings.json for all projects, in the atlas.json of the project for that project; both lists apply, the one of the project comes first (the first matching entry per library wins). |
+| `deployment` | project (atlas.json) | object | – |  | Deployment of the application for the build pipeline of the IDE plugin (Tools › Options › Atlas › Compiler, deployment check before building). |
 | `issues` | global (settings.json) | object | – |  | Issue tracker in the plugin (Tools › Options › Atlas › Issue tracker, area "My issues"). Personal, therefore only in settings.json; the section tracker of the project file .atlas applies alongside for the team. |
 | `logLevel` | global (settings.json) | string | `"info"` | `"debug"`, `"info"`, `"warning"`, `"error"` | Minimum level of the messages in the output window and in the log file. Applies from the next start; the command line option --log-level takes precedence. |
 | `logFile` | global (settings.json) | string | `""` |  | Optional log file of the server (rotation at 10 MB). Applies from the next start; --log takes precedence. |
@@ -91,6 +94,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 |---|---|---|---|---|---|
 | `compiler.onSave` | global (settings.json) | boolean | `false` |  | After saving a source file compile the project in the background and show the messages. Only with the command line compiler. |
 | `compiler.backend` | global (settings.json) | string | `"auto"` | `"auto"`, `"dcc"`, `"off"` | Way to the compiler. auto: Atlas first detects per Delphi installation whether dcc32/dcc64 exists and is usable (the Starter and Community Edition print a license text instead of compiling), remembers it and then takes dcc, otherwise off. dcc: only the command line compiler. off: Atlas never compiles itself. If no compiler is usable, Atlas reports it once with reason and way out, shows it in the status (atlas.server.status), and the command “Compile project” answers with the reason. An old value "ide" counts as off, an old entry ideCommand is skipped. |
+| `compiler.trapCatalog` | project (atlas.json) | string | `""` |  | JSON file with the traps of the project (#2618), relative to the folder of atlas.json or absolute. “Explain at this place” and the MCP tool explain_compiler_message check it before the built-in traps. Entry: {"id", "codes" (e.g. ["E2003"]), "names" (names from the message), "line" (pattern of the source line), "lineAlso", "lineNot", "rule", "title", "reason", "fix"}; texts as a string or {"de", "en"}. Empty = no file. |
 
 ## vcs
 
@@ -493,6 +497,19 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | Key | Place | Type | Default | Values | Meaning |
 |---|---|---|---|---|---|
 | `build.gateByBranch` | project (atlas.json) | object | `{}` |  | Level of the check before compiling and of the release guard per branch (#2634): branch pattern → "off", "warn" or "block", for example {"main": "block", "release/*": "block", "claude/*": "off"}. Patterns with * as for issues.branchPattern; the first matching line applies, otherwise build.gate of the plugin. Git: name of the branch; SVN: folder below branches/ or trunk. Overrides the personal mapping of the plugin (build.gateByBranch). |
+| `build.sourceInfo` | project (atlas.json) | object | – |  | Source state as include file (#2628, #532) for this project: the keys override the personal settings build.sourceInfo, build.sourceInfo.file, build.sourceInfo.versionKey and build.sourceInfo.incrementBuild of the plugin; what is missing stays personal. |
+
+## sbom
+
+| Key | Place | Type | Default | Values | Meaning |
+|---|---|---|---|---|---|
+| `sbom.components` | global and project | array<object> | `[]` |  | Details about libraries (#3614): per entry the folder of the library (match) and what the detection does not find or gets wrong. The rule sbom-component-incomplete points at libraries whose version or license is missing; its code action creates the entry. |
+
+## deployment
+
+| Key | Place | Type | Default | Values | Meaning |
+|---|---|---|---|---|---|
+| `deployment.required` | project (atlas.json) | object | `{}` |  | Additional required files per platform (#2659), for example {"Win64": ["sqlite3.dll", "config\\app.ini"], "*": ["license.dat"]}. The key is the platform name of the IDE (Win32, Win64, Linux64, OSX64, Android …), "*" applies to all. The deployment check of the plugin reports every file that is missing in the deployment of the platform (Deployment Manager) or, on Windows, in the output folder, next to the libraries the source code loads. |
 
 ## issues
 

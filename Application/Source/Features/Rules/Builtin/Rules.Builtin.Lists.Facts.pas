@@ -36,24 +36,17 @@ type
 
   TNodeEvent = reference to procedure(AAccess: TSyntaxNode);
 
-  /// <summary>Was ein Vorkommen der Liste im Beweis tut: ein Zugriff, der zum Beweis passt (Fehler), eine Abfrage, die
-  /// nichts ändert, oder etwas anderes (Änderung, Weitergabe, nicht erkannt: der Lauf endet).</summary>
-  TMentionRole = (Violating, Harmless, Unknown);
-
   /// <summary>Lauf mit einem Beweis über Schlüssel oder Suche: Nur Zugriffe, die dazu passen, werden gemeldet; jeder
   /// andere Gebrauch der Liste beendet den Lauf.</summary>
   TNeedleWalk = class(TStatementWalk)
   private
     FFact: TFact;
     FOnBreach: TNodeEvent;
-    function ElementOf(AMention: TSyntaxNode; out AAccess, AIndex: TSyntaxNode): Boolean;
     function ElementRole(AAccess, AIndex: TSyntaxNode): TMentionRole;
     function IsBreachCall(const AName: string; ACall: TSyntaxNode): Boolean;
     function MethodRole(AMember: TSyntaxNode; out AAccess: TSyntaxNode): TMentionRole;
-    function RoleOf(AMention: TSyntaxNode; out AAccess: TSyntaxNode): TMentionRole;
-    function Classify(ANode: TSyntaxNode; out ACovered, ABreaches: TArray<TSyntaxNode>): Boolean;
-    function FreeOutside(ANode: TSyntaxNode; const ACovered: TArray<TSyntaxNode>): Boolean;
   protected
+    function RoleOf(AMention: TSyntaxNode; out AAccess: TSyntaxNode): TMentionRole; override;
     function Simple(AStatement: TSyntaxNode): Boolean; override;
     function Expression(ANode: TSyntaxNode): Boolean; override;
   public
@@ -102,7 +95,6 @@ uses
   Rules.Trees;
 
 const
-  cElementProperties: array[0..4] of string = ('Items', 'Strings', 'Objects', 'Names', 'ValueFromIndex');
   // Abfragen, die die Liste nicht ändern.
   cQueries: array[0..4] of string = ('ContainsKey', 'TryGetValue', 'ContainsValue', 'IndexOf', 'Contains');
 
@@ -146,29 +138,6 @@ begin
   inherited Create(AScope, ATree, AFact.Name, AFact.IsStrict);
   FFact := AFact;
   FOnBreach := AOnBreach;
-end;
-
-/// <summary>Ist AMention die Liste in X[Index] oder X.Items[Index] (Strings, Objects …)?</summary>
-function TNeedleWalk.ElementOf(AMention: TSyntaxNode; out AAccess, AIndex: TSyntaxNode): Boolean;
-var
-  mParent: TSyntaxNode;
-begin
-  AAccess := nil;
-  AIndex := nil;
-  mParent := AMention.Parent;
-  if (mParent <> nil) and (mParent.Kind = TSyntaxKind.MemberAccess) and (mParent[0] = AMention) and
-    MatchText(mParent.Name, cElementProperties) then
-  begin
-    AMention := mParent;
-    mParent := mParent.Parent;
-  end;
-  Result := (mParent <> nil) and (mParent.Kind = TSyntaxKind.IndexAccess) and (mParent[0] = AMention) and
-    (mParent.ChildCount = 2);
-  if Result then
-  begin
-    AAccess := mParent;
-    AIndex := mParent[1];
-  end;
 end;
 
 /// <summary>Die Rolle des Zugriffs X[Index]: Ein Index, der zum Beweis passt, ist ein Fehler (Absent: D[K] gelesen;
@@ -246,62 +215,12 @@ begin
   end;
 end;
 
-/// <summary>Ordnet alle Vorkommen der Liste in ANode ein; False, wenn eins unbekannt ist. ACovered sind die Knoten der
-/// Zugriffe, ABreaches davon die Fehler.</summary>
-function TNeedleWalk.Classify(ANode: TSyntaxNode; out ACovered, ABreaches: TArray<TSyntaxNode>): Boolean;
-var
-  mMention, mAccess: TSyntaxNode;
-  mRole: TMentionRole;
-begin
-  Result := True;
-  ACovered := nil;
-  ABreaches := nil;
-  for mMention in Mentions(ANode) do
-  begin
-    mRole := RoleOf(mMention, mAccess);
-    // Eine anonyme Methode läuft später, mit anderem Inhalt.
-    if (mRole = TMentionRole.Unknown) or
-      (TSyntaxNodes.Enclosing(mMention, [TSyntaxKind.AnonymousMethod, TSyntaxKind.RoutineDecl], ANode) <> nil) then
-    begin
-      Exit(False);
-    end;
-    ACovered := ACovered + [mAccess];
-    if mRole = TMentionRole.Violating then
-    begin
-      ABreaches := ABreaches + [mAccess];
-    end;
-  end;
-end;
-
-/// <summary>Ist ANode ohne Nebenwirkung, von den erkannten Zugriffen selbst abgesehen (von ihnen zählen nur Index und
-/// Argumente)?</summary>
-function TNeedleWalk.FreeOutside(ANode: TSyntaxNode; const ACovered: TArray<TSyntaxNode>): Boolean;
-var
-  mNode: TSyntaxNode;
-  mChild, mFirst: Integer;
-begin
-  Result := NodeIsFree(ANode);
-  mFirst := Ord(ANode.Kind = TSyntaxKind.Call);
-  for mNode in ACovered do
-  begin
-    if mNode = ANode then
-    begin
-      Result := True;
-      mFirst := 1;
-    end;
-  end;
-  for mChild := mFirst to ANode.ChildCount - 1 do
-  begin
-    Result := Result and FreeOutside(ANode[mChild], ACovered);
-  end;
-end;
-
 function TNeedleWalk.Expression(ANode: TSyntaxNode): Boolean;
 var
-  mCovered, mBreaches: TArray<TSyntaxNode>;
+  mBreaches: TArray<TSyntaxNode>;
   mBreach: TSyntaxNode;
 begin
-  Result := Classify(ANode, mCovered, mBreaches) and (not FStrict or FreeOutside(ANode, mCovered));
+  Result := Judge(ANode, mBreaches);
   if Result then
   begin
     for mBreach in mBreaches do

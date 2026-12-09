@@ -96,6 +96,7 @@ var
   mMessage: TAtlasCompilerMessage;
   mErrors, mWarnings, mHints: Integer;
   mFirst: TAtlasProjectLocation;
+  mReferences: TArray<TAtlasProjectBuildReference>;
 begin
   mErrors := 0;
   mWarnings := 0;
@@ -132,7 +133,10 @@ begin
     ASummary.Check.First := mFirst;
     Exit;
   end;
+  // Die Vergleichsstände (#2637) überleben jeden Build; das Modul Build-Pipeline schreibt sie nach dem Vergleich.
+  mReferences := ASummary.Build.References;
   ASummary.Build := TAtlasProjectBuild.Empty;
+  ASummary.Build.References := mReferences;
   ASummary.Build.Known := True;
   ASummary.Build.At := ANowUtc;
   ASummary.Build.Kind := ARun.Kind;
@@ -143,6 +147,20 @@ begin
   ASummary.Build.Warnings := mWarnings;
   ASummary.Build.Hints := mHints;
   ASummary.Build.First := mFirst;
+end;
+
+/// <summary>Tags am HEAD, durch Komma getrennt; '' ohne die Fähigkeit (SVN, keine Versionsverwaltung), ohne Tag und
+/// bei einem Fehler (#2642).</summary>
+function TagsAtHead(const AVcs: IAtlasVersionControl): string;
+var
+  mTags: IAtlasVcsTags;
+  mNames: TArray<string>;
+begin
+  Result := '';
+  if Supports(AVcs, IAtlasVcsTags, mTags) and (mTags.TagsAtHead(mNames) = TAtlasVcsOutcome.Ok) then
+  begin
+    Result := string.Join(',', mNames);
+  end;
 end;
 
 class function TAtlasProjectRecording.Probe(const AVcs: IAtlasVersionControl; ANowUtc: TDateTime;
@@ -183,6 +201,7 @@ begin
   AState.At := ANowUtc;
   AState.Kind := LowerCase(AtlasVcsKindName(AVcs.Kind));
   AState.Branch := mHead.Branch;
+  AState.Tags := TagsAtHead(AVcs);
   AState.Revision := mHead.Revision;
   AState.Ahead := mHead.Ahead;
   AState.Behind := mHead.Behind;

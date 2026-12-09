@@ -642,7 +642,9 @@ begin
     Assert.AreEqual('', mComponent.LicenseId);
     Assert.IsTrue(FindComponent(mDocument, TSbomComponentKind.Library_, 'Spring4D', mComponent));
     Assert.AreEqual('', mComponent.Version);
-    Assert.AreEqual('version unknown|license unknown', string.Join('|', mComponent.Notes));
+    // Der Text der Lizenzdatei ('Apache License') ist kein vollständiger Lizenztext: keine Kennung, aber ein Hinweis.
+    Assert.AreEqual('version unknown|license unknown|license text not recognised (LICENSE.txt)',
+      string.Join('|', mComponent.Notes));
   finally
     mFixture.Free;
   end;

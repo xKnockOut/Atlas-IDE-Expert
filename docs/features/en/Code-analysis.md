@@ -32,7 +32,6 @@ Marks move along while typing.
   - suppress, configure, disable and explain the rule
   - "Fix all safe findings of …": bulk fix with a preview per file, deselectable, one undo step per file (`fix.bulk`)
   - "Copy as task for an AI assistant": one or more selected findings as a Markdown task in the clipboard (see below)
-  - "Report false alarm …": builds the minimal case for the finding and shows it as an issue text (see below)
 - "Open first":
   - the unit in the editor is pinned on top
   - the other open units follow
@@ -83,19 +82,6 @@ Settings: `problems.findingPath`
 
 Settings: `problems.unitSummary`, `problems.unitSummaryMin`
 
-### Report a false alarm with a minimal case (#2604)
-
-- "Report false alarm …" is in the context menu of the "Atlas Findings" window and on the finding in the hover (rule findings only, not syntax errors).
-- The server shrinks the unit to the finding itself: it removes types of other units (replaced by stubs), statements, declarations and methods for as long as the rule still reports. The dialog tells the lines before and after and how many check runs it took.
-- "Replace names" (on): comments, strings and names of the project are replaced by neutral ones (types become `TA`, `TB`, fields `FA` …), and the rule still reports afterwards. Without the check mark the case stays verbatim; asking again replaces the text in the dialog, and if that fails the previous case stays.
-- The case can be edited in the dialog. "Why is this a false alarm?" becomes a section of its own in the text.
-- "Copy issue text" puts the Markdown text (rule, message, line, Atlas version, case, reason) into the clipboard, "Save file …" writes it to `false-alarm-<rule>.md`, "Open in browser" copies it and opens the issue page (`welcomePage.help.reportUrl`) with title and text; if the text is too long for an address, the address carries the short version.
-- Atlas sends nothing by itself: something leaves the machine only when you click "Open in browser".
-- If the rule no longer reports in the reduced case (its finding depends on further units), the dialog says so and gives the text without a case.
-- Server: `atlas.server.minimalCase` (file, rule, position, `neutralize`); it writes nothing.
-
-Setting: `problems.reportFalseAlarm` (default on; off = no entry)
-
 ### Findings as a task for an AI assistant (#2570)
 
 - "Copy as task for an AI assistant" in the context menu of the "Atlas Findings" window and the light bulb "Copy finding … as task for an AI assistant" in the editor produce the same text as the MCP tool `explain_finding`.
@@ -134,7 +120,7 @@ Settings: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools › Opt
 
 ## Check rules
 
-**396 check rules** in four categories: 261 bugs, 124 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**403 check rules** in four categories: 265 bugs, 127 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 

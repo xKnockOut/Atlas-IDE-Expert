@@ -36,6 +36,10 @@ type
     /// <summary>#1352: „Alle sicheren Treffer von … korrigieren …“ nur mit fix.bulk, nur für Regeln.</summary>
     [Test]
     procedure MenuFixAllFollowsSettingAndRule;
+    /// <summary>#2631: Glühbirne vor Compilermeldungen mit sicherer Korrektur, „Sichere Korrektur anwenden …“ und
+    /// „Alle sicheren … korrigieren …“ auch ohne fix.bulk.</summary>
+    [Test]
+    procedure SafeCompilerFixesShowTheBulbAndTheMenu;
     [Test]
     procedure ColumnsCanBeHiddenAndAreRemembered;
     [Test]
@@ -45,6 +49,10 @@ type
     /// <summary>#54: Compilermeldung mit Ursache und DocWiki-Knopf.</summary>
     [Test]
     procedure ExplainDialogShowsMessageCause;
+    /// <summary>#2618: Erklärung an der Stelle: „Wahrscheinlich hier“ mit Codezeile, „Korrigieren …“ ruft die
+    /// Korrektur, „Zur Regel“ meldet die Regel; ohne Angaben zur Stelle fehlen die Abschnitte.</summary>
+    [Test]
+    procedure ExplainDialogShowsTheLocationSections;
     /// <summary>Langer Text bricht in der Breite um, rollt im Inhalt, die Knöpfe liegen in eigener Leiste darunter;
     /// schmaler gezogen wird der Text höher.</summary>
     [Test]
@@ -88,6 +96,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Buttons,
   Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Problems.CompilerFixes,
   Atlas.Plugin.Problems.Findings,
   Atlas.Plugin.Problems.ScopeProjects,
   Atlas.Plugin.Settings.ProblemsUpdate,
@@ -163,6 +172,26 @@ begin
       Exit(True);
     end;
   end;
+end;
+
+/// <summary>Erklärung mit Stelle, zwei Fallen, Regel und sicherer Korrektur (#2618).</summary>
+function LocatedExplanation: TAtlasRuleExplanation;
+begin
+  Result := Default(TAtlasRuleExplanation);
+  Result.Id := 'E2010';
+  Result.Name := 'Inkompatible Typen';
+  Result.FileName := 'C:\P\U.pas';
+  Result.Line := 231;
+  Result.SourceLine := 'FOnLine := LogLine;';
+  Result.Traps := [Default(TAtlasExplainTrap), Default(TAtlasExplainTrap)];
+  Result.Traps[0].Title := 'const-Parameter';
+  Result.Traps[0].Marked := True;
+  Result.Traps[0].Reason := 'Grund';
+  Result.Traps[1].Title := 'Zwei Typen';
+  Result.Rules := ['signature-mismatch'];
+  Result.FixTitle := 'const entfernen';
+  Result.FixDiff := '-a' + #10 + '+b';
+  Result.FixEdit := '{"changes": {}}';
 end;
 
 { TAtlasProblemsFrameTests }
@@ -436,6 +465,74 @@ begin
   end;
 end;
 
+procedure TAtlasProblemsFrameTests.SafeCompilerFixesShowTheBulbAndTheMenu;
+var
+  mHost: TForm;
+  mFrame: TAtlasProblemsFrame;
+  mSafe: Boolean;
+  mFired: string;
+
+  function ItemStarting(const APrefix: string): TMenuItem;
+  var
+    mIndex: Integer;
+  begin
+    Result := nil;
+    for mIndex := 0 to mFrame.Menu.Items.Count - 1 do
+    begin
+      if StripHotkey(mFrame.Menu.Items[mIndex].Caption).StartsWith(APrefix) then
+      begin
+        Exit(mFrame.Menu.Items[mIndex]);
+      end;
+    end;
+  end;
+
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    mSafe := False;
+    mFired := '';
+    mFrame.SafeFix :=
+      function(AFinding: TAtlasFinding): Boolean
+      begin
+        Result := mSafe and (AFinding.Rule = 'W1036');
+      end;
+    mFrame.OnFixSafe :=
+      procedure(const AFinding: TAtlasFinding)
+      begin
+        mFired := 'safe:' + AFinding.Rule;
+      end;
+    mFrame.OnFixAll :=
+      procedure(const AFinding: TAtlasFinding)
+      begin
+        mFired := 'all:' + AFinding.Rule;
+      end;
+    // Ohne sichere Korrektur: keine Marke, Einträge gesperrt (fix.bulk ist nicht angeschlossen).
+    mFrame.Refill;
+    Assert.IsFalse(mFrame.List.Items[4].SubItems[2].StartsWith(TAtlasCompilerFixes.cBulb));
+    mFrame.List.ItemIndex := 4;
+    mFrame.Menu.OnPopup(mFrame.Menu);
+    Assert.IsTrue(ItemStarting('Sichere Korrektur anwenden').Visible);
+    Assert.IsFalse(ItemStarting('Sichere Korrektur anwenden').Enabled);
+    Assert.IsFalse(ItemStarting('Alle sicheren Treffer von').Visible, 'ohne fix.bulk und ohne sichere Korrektur');
+    // Mit sicherer Korrektur: Glühbirne vor der Meldung, beide Einträge frei.
+    mSafe := True;
+    mFrame.Refill;
+    Assert.IsTrue(mFrame.List.Items[4].SubItems[2].StartsWith(TAtlasCompilerFixes.cBulb));
+    mFrame.Menu.OnPopup(mFrame.Menu);
+    Assert.IsTrue(ItemStarting('Sichere Korrektur anwenden').Enabled);
+    ItemStarting('Sichere Korrektur anwenden').Click;
+    Assert.AreEqual('safe:W1036', mFired);
+    Assert.IsTrue(ItemStarting('Alle sicheren Treffer von').Visible);
+    Assert.IsTrue(ItemStarting('Alle sicheren Treffer von').Enabled);
+    Assert.IsTrue(StripHotkey(ItemStarting('Alle sicheren Treffer von').Caption).Contains('W1036'));
+    ItemStarting('Alle sicheren Treffer von').Click;
+    Assert.AreEqual('all:W1036', mFired);
+  finally
+    mHost.Free;
+  end;
+end;
+
 procedure TAtlasProblemsFrameTests.ColumnsCanBeHiddenAndAreRemembered;
 var
   mHost: TForm;
@@ -550,6 +647,55 @@ begin
   try
     Assert.IsNull(mDialog.CauseLabel);
     Assert.IsNull(mDialog.DocWikiButton);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasProblemsFrameTests.ExplainDialogShowsTheLocationSections;
+var
+  mExplanation: TAtlasRuleExplanation;
+  mDialog: TAtlasRuleExplainDialog;
+  mFixed: Boolean;
+  mRule: string;
+begin
+  mFixed := False;
+  mRule := '';
+  mDialog := TAtlasRuleExplainDialog.CreateDialog(nil, LocatedExplanation);
+  try
+    mDialog.Location.OnFix :=
+      procedure
+      begin
+        mFixed := True;
+      end;
+    mDialog.Location.OnOpenRule :=
+      procedure(ARule: string)
+      begin
+        mRule := ARule;
+      end;
+    Assert.IsNotNull(mDialog.Location.LikelyLabel);
+    Assert.IsNotNull(mDialog.Location.SourceLabel);
+    Assert.IsTrue(mDialog.Location.SourceLabel.Caption.Contains('U.pas:231'));
+    Assert.IsNotNull(mDialog.Location.FixButton);
+    Assert.AreEqual(1, Integer(Length(mDialog.Location.RuleButtons)));
+    mDialog.Location.RuleButtons[0].Click;
+    Assert.AreEqual('signature-mismatch', mRule);
+    // „Korrigieren …“ ruft die Korrektur und schließt die Erklärung.
+    mDialog.Location.FixButton.Click;
+    Assert.IsTrue(mFixed);
+    Assert.AreEqual(Ord(mrOk), Ord(mDialog.ModalResult));
+  finally
+    mDialog.Free;
+  end;
+  // Ohne Angaben zur Stelle: wie bisher, keine Abschnitte.
+  mExplanation := Default(TAtlasRuleExplanation);
+  mExplanation.Id := 'E2003';
+  mDialog := TAtlasRuleExplainDialog.CreateDialog(nil, mExplanation);
+  try
+    Assert.IsNull(mDialog.Location.LikelyLabel);
+    Assert.IsNull(mDialog.Location.SourceLabel);
+    Assert.IsNull(mDialog.Location.FixButton);
+    Assert.AreEqual(0, Integer(Length(mDialog.Location.RuleButtons)));
   finally
     mDialog.Free;
   end;

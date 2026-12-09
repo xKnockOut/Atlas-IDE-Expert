@@ -85,6 +85,17 @@ begin
   end;
 end;
 
+/// <summary>Titel des Fensters: der des Vorschlags (Testvorschlag zu einer Mutante), sonst „Grenzfälle von …“.
+/// </summary>
+function TitleOf(const ASuggestion: TAtlasBoundarySuggestion): string;
+begin
+  Result := ASuggestion.Title;
+  if Result = '' then
+  begin
+    Result := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsBoundaryTitle, [ASuggestion.Routine]);
+  end;
+end;
+
 { TAtlasTestsBoundaryDialog }
 
 constructor TAtlasTestsBoundaryDialog.CreateDialog(AOwner: TComponent; const ASuggestion: TAtlasBoundarySuggestion;
@@ -93,8 +104,7 @@ var
   mRow: TPanel;
   mButtons: TAtlasButtonRow;
 begin
-  inherited CreateDialog(AOwner, TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsBoundaryTitle,
-    [ASuggestion.Routine]), cDialogWidth);
+  inherited CreateDialog(AOwner, TitleOf(ASuggestion), cDialogWidth);
   FSuggestion := ASuggestion;
   FSuggestion.Cases := Copy(ASuggestion.Cases);
   FTodayLock := ATodayLock;
@@ -284,6 +294,10 @@ begin
     mNote := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsBoundaryTruncated,
       [Length(FSuggestion.Cases)]) + ' ' +
       mNote;
+  end;
+  if FSuggestion.Hint <> '' then
+  begin
+    mNote := FSuggestion.Hint + ' ' + mNote;
   end;
   FNote.ShowNote(mNote, mKind);
 end;

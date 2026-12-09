@@ -7,7 +7,9 @@
 // EXE, Kopie nicht schreibbar, Schattenprojekt nicht zu öffnen oder zu
 // schließen; Ende mitten im Lauf behält die Ergebnisse; nicht gestartete
 // Test-EXE zählt nicht als erkannt; Abbruch; späte Antworten; Ergebnisse im
-// Ende; Zustand der Test-EXE aus dem Ergebnis des Prozessläufers.
+// Ende; Zustand der Test-EXE aus dem Ergebnis des Prozessläufers; je Mutant
+// nur die erreichenden Tests, Mutanten ohne Abdeckung ungebaut, ohne
+// Schattenprojekt, wenn keiner einen Test braucht, gesparte Zeit (#2399).
 
 interface
 
@@ -17,6 +19,7 @@ uses
   Atlas.IDE.Tests.Testing.MutationPlan,
   Atlas.IDE.Tests.Testing.Contract,
   Atlas.IDE.Tests.Testing.MutationFlow,
+  Atlas.IDE.Tests.Testing.MutationReach,
   Atlas.Tests.MutationShadowFake;
 
 type
@@ -40,6 +43,8 @@ type
     procedure StartWith(const AJobs: TArray<TAtlasMutationJob>);
     /// <summary>Lauf über die beiden Mutanten von „&gt;“.</summary>
     procedure Start;
+    /// <summary>Lauf über die beiden Mutanten von „&gt;“; AFirst und ASecond sagen, welche Tests sie brauchen.</summary>
+    procedure StartReaching(AFirst, ASecond: TAtlasMutationReachKind);
     /// <summary>Den ausstehenden Schritt gebaut und mit grünen (AGreen) bzw. roten Tests beenden.</summary>
     procedure Pass(AGreen: Boolean);
     /// <summary>Arten der Meldungen, durch Komma getrennt.</summary>
@@ -108,6 +113,18 @@ type
     procedure LateAnswerAfterAbandonIsIgnored;
     [Test]
     procedure WithoutJobsNothingStarts;
+    [Test]
+    procedure ReachingTestsGoToTheTestExe;
+    [Test]
+    procedure OutcomeNotesNameTheTests;
+    [Test]
+    procedure UncoveredMutantIsNeverBuilt;
+    [Test]
+    procedure UncoveredFirstMutantIsSkipped;
+    [Test]
+    procedure NoMutantNeedsATestSoNothingOpens;
+    [Test]
+    procedure SavedTimeIsEstimated;
   end;
 
 implementation
@@ -205,6 +222,24 @@ end;
 procedure TAtlasMutationFlowTests.Start;
 begin
   StartWith(TArray<TAtlasMutationJob>.Create(Job(0, '>', '>='), Job(1, '>', '<')));
+end;
+
+procedure TAtlasMutationFlowTests.StartReaching(AFirst, ASecond: TAtlasMutationReachKind);
+var
+  mSource: TAtlasMutationFlowSource;
+  mReach: TAtlasMutationReach;
+begin
+  mSource := Default(TAtlasMutationFlowSource);
+  mSource.Jobs := TArray<TAtlasMutationJob>.Create(Job(0, '>', '>='), Job(1, '>', '<'));
+  mSource.Lines := Lines;
+  mReach := Default(TAtlasMutationReach);
+  mReach.Kind := AFirst;
+  mReach.Names := TArray<string>.Create('U.TT.A', 'U.TT.B');
+  mReach.Tests := 2;
+  mReach.Fixtures := 1;
+  mSource.Reaches := TArray<TAtlasMutationReach>.Create(mReach, mReach);
+  mSource.Reaches[1].Kind := ASecond;
+  FFlow.Start(FProject, mSource);
 end;
 
 procedure TAtlasMutationFlowTests.StartWith(const AJobs: TArray<TAtlasMutationJob>);
@@ -616,6 +651,99 @@ begin
   Assert.IsFalse(FFlow.Active);
   Assert.AreEqual(0, Integer(FFake.Calls.Count));
   Assert.AreEqual('', Kinds);
+end;
+
+procedure TAtlasMutationFlowTests.ReachingTestsGoToTheTestExe;
+begin
+  StartReaching(TAtlasMutationReachKind.Tests, TAtlasMutationReachKind.All);
+  Pass(True);
+  Pass(False);
+  Pass(True);
+  Assert.AreEqual(3, Integer(FFake.RunTests.Count));
+  Assert.AreEqual('', FFake.RunTests[0], 'der Lauf ohne Mutation nimmt alle Tests');
+  Assert.AreEqual('U.TT.A,U.TT.B', FFake.RunTests[1], 'der erste Mutant nur die erreichenden');
+  Assert.AreEqual('', FFake.RunTests[2], 'ohne Auswahl alle Tests');
+end;
+
+procedure TAtlasMutationFlowTests.OutcomeNotesNameTheTests;
+begin
+  StartReaching(TAtlasMutationReachKind.Tests, TAtlasMutationReachKind.All);
+  Pass(True);
+  Pass(False);
+  Pass(True);
+  // Zahl der Tests laut Bericht der Test-EXE (rot: 2, grün: 1), Fixtures und Art der Auswahl aus der Entscheidung.
+  Assert.AreEqual(2, FNotes[1].Tests);
+  Assert.AreEqual(1, FNotes[1].Fixtures);
+  Assert.AreEqual<TAtlasMutationReachKind>(TAtlasMutationReachKind.Tests, FNotes[1].Filter);
+  Assert.AreEqual(1, FNotes[2].Tests);
+  Assert.AreEqual<TAtlasMutationReachKind>(TAtlasMutationReachKind.All, FNotes[2].Filter);
+end;
+
+procedure TAtlasMutationFlowTests.UncoveredMutantIsNeverBuilt;
+begin
+  StartReaching(TAtlasMutationReachKind.Tests, TAtlasMutationReachKind.None);
+  Pass(True);
+  Pass(False);
+  Assert.AreEqual('open,write,build,run:' + cExe + ',write,build,run:' + cExe + ',close', FFake.Calls.CommaText,
+    'nach dem ersten Mutanten folgt gleich das Ende');
+  Assert.AreEqual('Finished', FEnds);
+  Assert.AreEqual(2, Integer(FFake.Written.Count), 'nur Ausgangslage und erster Mutant geschrieben');
+  Assert.AreEqual('Started,Outcome,Outcome,Finished', Kinds);
+  Assert.AreEqual<TAtlasMutationStatus>(TAtlasMutationStatus.NoCoverage, FNotes[2].Status);
+  Assert.AreEqual(1, FNotes[2].Position);
+  Assert.AreEqual(-1, FNotes[2].Tests, 'keine Tests gelaufen');
+  Assert.AreEqual<TAtlasMutationStatus>(TAtlasMutationStatus.NoCoverage, FEndedStatus[1]);
+  Assert.AreEqual(1, LastNote.Totals.Killed);
+  Assert.AreEqual(1, LastNote.Totals.NoCoverage);
+  Assert.AreEqual(50, LastNote.Totals.Score, 'ohne Abdeckung zählt als nicht erkannt');
+end;
+
+procedure TAtlasMutationFlowTests.UncoveredFirstMutantIsSkipped;
+begin
+  StartReaching(TAtlasMutationReachKind.None, TAtlasMutationReachKind.All);
+  Pass(True);
+  Assert.IsTrue(FFake.Written[1].Contains('A < B'), 'der erste Mutant (A >= B) wurde übersprungen');
+  Pass(False);
+  Assert.AreEqual('Finished', FEnds);
+  Assert.AreEqual('Started,Outcome,Outcome,Finished', Kinds);
+  Assert.AreEqual<TAtlasMutationStatus>(TAtlasMutationStatus.NoCoverage, FNotes[1].Status);
+  Assert.AreEqual<TAtlasMutationStatus>(TAtlasMutationStatus.Killed, FNotes[2].Status);
+  Assert.AreEqual(2, LastNote.Done);
+end;
+
+procedure TAtlasMutationFlowTests.NoMutantNeedsATestSoNothingOpens;
+begin
+  StartReaching(TAtlasMutationReachKind.None, TAtlasMutationReachKind.None);
+  Assert.AreEqual(0, Integer(FFake.Calls.Count), 'kein Schattenprojekt, kein Bau, keine Test-EXE');
+  Assert.AreEqual('Finished', FEnds);
+  Assert.IsFalse(FFlow.Active);
+  Assert.AreEqual('Started,Outcome,Outcome,Finished', Kinds);
+  Assert.IsFalse(FNotes[0].Baseline, 'kein Lauf ohne Mutation');
+  Assert.AreEqual(2, FEndedDone);
+  Assert.AreEqual<TAtlasMutationStatus>(TAtlasMutationStatus.NoCoverage, FEndedStatus[0]);
+  Assert.AreEqual<TAtlasMutationStatus>(TAtlasMutationStatus.NoCoverage, FEndedStatus[1]);
+  Assert.AreEqual(2, LastNote.Totals.NoCoverage);
+  Assert.AreEqual(0, LastNote.Totals.Score);
+  Assert.AreEqual(0, LastNote.SavedMs, 'ohne Ausgangslage nichts zu schätzen');
+end;
+
+procedure TAtlasMutationFlowTests.SavedTimeIsEstimated;
+begin
+  StartReaching(TAtlasMutationReachKind.Tests, TAtlasMutationReachKind.None);
+  // Ausgangslage: 400 ms Bau, 600 ms alle Tests.
+  FNow := FNow + 400;
+  Assert.IsTrue(FFake.FinishBuild(True, cExe, ''));
+  FNow := FNow + 600;
+  Assert.IsTrue(FFake.FinishTests(True));
+  // Erster Mutant: 300 ms Bau, nur 100 ms Tests: 500 ms gegenüber allen Tests gespart.
+  FNow := FNow + 300;
+  Assert.IsTrue(FFake.FinishBuild(True, cExe, ''));
+  FNow := FNow + 100;
+  Assert.IsTrue(FFake.FinishTests(False));
+  // Zweiter ohne Abdeckung: ein ganzer Durchgang der Ausgangslage (1000 ms) gespart.
+  Assert.AreEqual(1500, LastNote.SavedMs);
+  Assert.AreEqual(1400, LastNote.ElapsedMs);
+  Assert.AreEqual(1, LastNote.Filtered);
 end;
 
 end.

@@ -9,6 +9,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Sbom.Contract,
   Atlas.Tests.SbomFiles;
 
@@ -33,6 +34,9 @@ type
     /// </summary>
     procedure AddMap(const AUnits: array of string; AStamp: TDateTime);
   end;
+
+/// <summary>Eintrag von sbom.components mit den vier Feldern Ordnermaske, Name, Version und Lizenz (#3614).</summary>
+function ComponentEntry(const AMatch, AName, AVersion, ALicense: string): TSbomComponentSetting;
 
 implementation
 
@@ -212,6 +216,15 @@ begin
   end;
   mText := mText + 'Line numbers for Kasse(Kasse.dpr) segment .text' + #10;
   Files.AddText(cExeFolder + '\Kasse.map', mText, AStamp);
+end;
+
+function ComponentEntry(const AMatch, AName, AVersion, ALicense: string): TSbomComponentSetting;
+begin
+  Result := Default(TSbomComponentSetting);
+  Result.Match := AMatch;
+  Result.Name := AName;
+  Result.Version := AVersion;
+  Result.License := ALicense;
 end;
 
 end.
