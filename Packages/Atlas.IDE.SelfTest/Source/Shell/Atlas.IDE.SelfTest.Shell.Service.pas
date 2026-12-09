@@ -4,7 +4,9 @@
 // Sitzung; das Fenster „Atlas-Selbsttest“ wird bei der IDE angemeldet (Desktop speichert und stellt es wieder her,
 // #879) und mit der Sitzung verdrahtet, sobald es einen Frame bekommt. Die Szenarien liest die Sitzung beim Zeigen
 // des Fensters neu (ein offenes Fenster bleibt unberührt, die Ergebnisse bleiben, auch wenn das Fenster geschlossen
-// wird). Beim Stoppen verschwindet alles in umgekehrter Reihenfolge: danach erreicht nichts mehr das Modul (Regel 3).
+// wird). Nennt die Umgebung der IDE einen Satz (ATLAS_SELFTEST), spielt der Dienst ihn ohne Bedienung ab
+// (Atlas.IDE.SelfTest.Shell.AutoRun) und beendet die IDE danach. Beim Stoppen verschwindet alles in umgekehrter
+// Reihenfolge: danach erreicht nichts mehr das Modul (Regel 3).
 
 interface
 
@@ -32,11 +34,13 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Frame,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Window,
+  Atlas.IDE.SelfTest.Shell.AutoRun,
   Atlas.IDE.SelfTest.Adapters.Environment,
   Atlas.IDE.SelfTest.Adapters.IdeHost,
   Atlas.IDE.SelfTest.Adapters.Probes;
@@ -45,6 +49,7 @@ var
   GRegistry: IAtlasModuleRegistry;
   GEnvironment: IAtlasSelfTestEnvironment;
   GSession: TAtlasSelfTestSession;
+  GAutoRun: TAtlasSelfTestAutoRun;
 
 /// <summary>Die Quellen der Prüfpunkte laufender Module, bei jedem Aufruf neu aus der Registry (Regel 2).</summary>
 function SourcesOf(const ARegistry: IAtlasModuleRegistry): TAtlasSelfTestSources;
@@ -84,6 +89,51 @@ begin
   GSession.AttachView(AFrame);
 end;
 
+/// <summary>Der Lauf ohne Bedienung ist zu Ende: eine Zeile im Protokoll (Zählung, Bericht, Fehler).</summary>
+procedure AutoRunDone;
+var
+  mLine: string;
+begin
+  if GAutoRun = nil then
+  begin
+    Exit;
+  end;
+  mLine := GAutoRun.Summary;
+  if GAutoRun.ReportFile <> '' then
+  begin
+    mLine := mLine + ' · ' + GAutoRun.ReportFile;
+  end;
+  if GAutoRun.Error <> '' then
+  begin
+    mLine := mLine + ' · ' + GAutoRun.Error;
+  end;
+  TAtlasIdeHost.Log('Selbsttest: ' + mLine);
+end;
+
+/// <summary>Umgebungsvariable der IDE; '' ohne.</summary>
+function EnvironmentValue(AName: string): string;
+begin
+  Result := GetEnvironmentVariable(AName);
+end;
+
+/// <summary>Den Lauf ohne Bedienung beginnen, wenn die Umgebung einen Satz nennt; sonst treibt der Zeitgeber nur die
+/// Sitzung an.</summary>
+procedure StartAutoRun(AEnvironment: TAtlasIdeSelfTestEnvironment);
+var
+  mOptions: TAtlasSelfTestAutoRunOptions;
+begin
+  mOptions := TAtlasSelfTestAutoRunOptions.FromEnvironment(EnvironmentValue);
+  if not mOptions.Enabled then
+  begin
+    AEnvironment.OnTick := GSession.Tick;
+    Exit;
+  end;
+  GAutoRun := TAtlasSelfTestAutoRun.Create(GSession, GEnvironment, mOptions);
+  GAutoRun.OnDone := AutoRunDone;
+  AEnvironment.OnTick := GAutoRun.Tick;
+  GAutoRun.Start;
+end;
+
 { TAtlasSelfTestService }
 
 class procedure TAtlasSelfTestService.Configure(const ARegistry: IAtlasModuleRegistry);
@@ -114,7 +164,7 @@ begin
   GEnvironment := mEnvironment;
   mHost := TAtlasIdeScenarioHost.Create(SourcesOf(GRegistry));
   GSession := TAtlasSelfTestSession.Create(mHost, GEnvironment);
-  mEnvironment.OnTick := GSession.Tick;
+  StartAutoRun(mEnvironment);
   TAtlasIdeSelfTestWindow.OnFrame :=
     procedure(AFrame: TAtlasSelfTestFrame)
     begin
@@ -141,6 +191,7 @@ begin
   // Fenster zuerst: kein Ereignis des Frames erreicht die Sitzung mehr.
   TAtlasIdeSelfTestWindow.Release;
   // Die Sitzung hält den Lauf an und den Zeitgeber der Umgebung; danach fällt die Umgebung mit ihm.
+  FreeAndNil(GAutoRun);
   FreeAndNil(GSession);
   GEnvironment := nil;
 end;

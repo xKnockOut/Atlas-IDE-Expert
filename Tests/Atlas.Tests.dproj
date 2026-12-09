@@ -4253,6 +4253,7 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ImplementationTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.IndexTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.LastTests.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.LastSelfTest.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Paths.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ProfileTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Prompts.pas"/>
@@ -4278,6 +4279,7 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.BuildTest.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.Build.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.TestRun.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.SelfTest.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.TestDesign.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.Debug.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.IdeContext.pas"/>
@@ -4316,6 +4318,7 @@
         <DCCReference Include="Application\Features\Mcp\Mcp.TestTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.ProfileTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.LastTests.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Mcp.LastSelfTest.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.IdeContext.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.ReportTools.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Profile.Tests.pas"/>
@@ -5601,6 +5604,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Probes.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Readiness.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.AutoRun.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.TestEnvironment.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.AutoRun.Tests.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>
