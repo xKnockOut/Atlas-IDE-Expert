@@ -813,6 +813,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.TestCases.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Mutants.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Branches.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.TestProfile.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Definition.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Hover.pas"/>

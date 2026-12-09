@@ -108,6 +108,9 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Stale.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CoveredBy.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Profile.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.TestProfileCommand.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.TestProfileTexts.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.TestProfile.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Adapters.Profile.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Lens.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Untested.pas"/>
@@ -156,6 +159,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.UntestedProject.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.StaleTracker.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Output.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.OutputCommand.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.OnSaveRuns.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CompareCommand.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CoverageMarks.pas"/>

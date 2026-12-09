@@ -186,6 +186,16 @@ Einstellungen: `codeLens.coveredBy`, `tests.coveredBy.depth`, `tests.coveredBy.p
 
 Einstellungen: `codeLens.untested`, `tests.untested.warnPercent`
 
+### Was läuft durch diesen Test? (#2627)
+
+- Befehl „Was läuft durch diesen Test?“ (Befehlspalette, `Atlas.ShowTestProfile`): Steht die Schreibmarke in einer Testmethode, zeigt Atlas in der Meldungsansicht, welche Units und Methoden sie bis zur Tiefe `tests.coveredBy.depth` erreicht. Das ist die umgekehrte Frage zu „Getestet von“: Der Server folgt den Aufrufen vom Rumpf des Tests vorwärts, Ebene für Ebene.
+- Je Unit eine Zeile mit der Zahl der berührten Methoden, darunter je Methode eine anklickbare Zeile, die zu ihrem Kopf springt. Methoden, die der Test nicht selbst aufruft, tragen ihre Ebene („Ebene 3“). Höchstens 25 Methoden je Unit stehen einzeln da, der Rest als „… und 12 weitere“.
+- Marke „breit“: Berührt der Test mindestens `tests.profile.wideUnits` Units (Vorgabe 8), meldet Atlas das: eher ein Integrationstest als ein schmaler Unit-Test, oft der Grund für einen langsamen oder wackelnden Test. Testunits, RTL und VCL (alles ohne Quelltext im Index) zählen nicht; Hilfsroutinen der Testunits werden durchlaufen, damit ein Test, der über einen Helfer in die Anwendung ruft, sie berührt.
+- Die Analyse ist statisch und braucht keinen Lauf: Über virtuelle Methoden und Interfaces zählt sie auch, was nicht läuft; die Ausgabe sagt es. Stößt der Server an die Höchstzahl der Methoden (2000) oder das Zeitlimit (10 s), steht ein Hinweis dabei.
+- Noch nicht dabei: die gemessene Fassung (DelphiCodeCoverage nur für diesen Test, Zeilen in der Rinne) und die Anzeige in den Details des Fensters „Atlas-Tests“.
+
+Einstellungen: `tests.run` (Befehl sichtbar), `tests.coveredBy.depth`, `tests.profile.wideUnits`
+
 ### Betroffene Tests beim Speichern (#1775)
 
 - Nach dem Speichern einer Unit (auch Formular oder Include-Datei) ermittelt Atlas die Tests, die die Änderungen dieser Datei seit dem letzten Commit erreichen, und führt nur sie im Hintergrund aus. Gebaut wird wie mit „Vor den Tests bauen“.
