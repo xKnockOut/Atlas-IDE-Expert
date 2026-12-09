@@ -1,8 +1,9 @@
 ﻿unit Atlas.Common.Configuration.Internals.WorkflowOptions;
 
 // Abschnitte von atlas.json zum Arbeitsablauf: tasks (Aufgaben mit Muster),
-// issues (Tracker-Verbindungen, Zuordnungen, Abfragen) und vcs
-// (Versionsverwaltung mit Zuordnungen je Projekt). Die Listen gehen als Text
+// issues (Tracker-Verbindungen, Zuordnungen, Abfragen), vcs
+// (Versionsverwaltung mit Zuordnungen je Projekt) und build (Stufe der Prüfung
+// vor dem Compile je Branch, #2634). Die Listen gehen als Text
 // an das Plugin; der Server prüft nur und meldet.
 
 interface
@@ -855,11 +856,46 @@ begin
   ATarget.VcsProjects := ASource.VcsProjects;
 end;
 
+{ build }
+
+/// <summary>build.gateByBranch (#2634): Objekt Branch-Muster → "off", "warn" oder "block"; der Text geht an das
+/// Plugin.</summary>
+procedure ReadGateByBranch(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mIndex, mFound: Integer;
+begin
+  if not AReader.ExpectObject(AValue, 'build.' + AKey) then
+  begin
+    Exit;
+  end;
+  ASettings.BuildGateByBranch := AReader.NodeText(AValue);
+  for mIndex := 0 to AValue.Count - 1 do
+  begin
+    AReader.ExpectChoiceText(AValue[mIndex], AValue.Keys[mIndex], ['off', 'warn', 'block'],
+      cTexts[TWorkflowOptionsText.AllowedAreOffWarnAnd].Text, mFound);
+  end;
+end;
+
 const
-  cSections: array[0..2] of TConfigurationSection = (
+  cBuildMembers: array[0..0] of TMemberOption = ((Key: 'gateByBranch'; Read: ReadGateByBranch));
+
+procedure ReadBuild(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
+begin
+  AReader.ReadObject(ANode, 'build', [], cBuildMembers, ASettings);
+end;
+
+procedure TakeBuild(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
+begin
+  ATarget.BuildGateByBranch := ASource.BuildGateByBranch;
+end;
+
+const
+  cSections: array[0..3] of TConfigurationSection = (
     (Section: 'tasks'; Read: ReadTasks; Take: TakeTasks),
     (Section: 'issues'; Read: ReadIssues; Take: TakeIssues),
-    (Section: 'vcs'; Read: ReadVcs; Take: TakeVcs)
+    (Section: 'vcs'; Read: ReadVcs; Take: TakeVcs),
+    (Section: 'build'; Read: ReadBuild; Take: TakeBuild)
   );
 
 function WorkflowSections: TArray<TConfigurationSection>;

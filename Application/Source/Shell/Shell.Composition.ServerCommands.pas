@@ -69,6 +69,7 @@ type
     function RunSelectBuild(const AArguments: TJSONArray): TJSONValue;
     function RunSelectProject(const AArguments: TJSONArray): TJSONValue;
     function RunProjectOptions(const AArguments: TJSONArray): TJSONValue;
+    function RunProjectChanges(const AArguments: TJSONArray): TJSONValue;
     function ProjectWorkspaces: TArray<TCoreWorkspace>;
     /// <summary>Arbeitsbereiche mit Index-Cache und den Prozessen daran (#62).</summary>
     function CollectProcesses: TArray<TLspProcessWorkspace>;
@@ -101,6 +102,7 @@ uses
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.SettingsCommands,
   Lsp.ProjectOptions,
+  Lsp.ProjectChanges,
   Core.Linter.Files,
   Rules.SettingsCatalog,
   Lsp.PullDiagnostics,
@@ -355,6 +357,19 @@ begin
   Result := TLspProjectOptions.Run(AArguments, mReader);
 end;
 
+function TShellServerCommands.RunProjectChanges(const AArguments: TJSONArray): TJSONValue;
+var
+  mReader: TLspProjectTextReader;
+begin
+  // Änderungen der Projektdatei in Klartext (#561); der neue Stand kommt vom Plugin oder von der Platte.
+  mReader :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TLinterFiles.ReadText(AFileName, AText);
+    end;
+  Result := TLspProjectChanges.Run(AArguments, mReader);
+end;
+
 function TShellServerCommands.ProjectWorkspaces: TArray<TCoreWorkspace>;
 var
   mWorkspace: TCoreWorkspace;
@@ -408,6 +423,8 @@ begin
   ACommands.RegisterConcurrent(TLspSettingsCommands.cCatalogCommand, RunSettingsCatalog);
   // Optionen der Projektdateien nebeneinander (#525).
   ACommands.RegisterConcurrent(TLspProjectOptions.cCommand, RunProjectOptions);
+  // Änderungen einer Projektdatei zwischen zwei Ständen (#561).
+  ACommands.RegisterConcurrent(TLspProjectChanges.cCommand, RunProjectChanges);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);

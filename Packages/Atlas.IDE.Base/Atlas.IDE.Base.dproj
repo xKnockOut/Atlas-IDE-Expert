@@ -234,6 +234,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Order.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Placement.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.OpenWatch.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.ProjectOptions.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.Service.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Gutter\Atlas.ToolsApi.Gutter.Columns.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Keys\Atlas.ToolsApi.Keys.Hook.pas"/>
@@ -849,6 +850,7 @@
         <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Recording.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.VcsQueries.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.PipelineSettings.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.GateBranches.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.BuildPipeline.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Summaries.pas"/>
@@ -1006,6 +1008,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.EventBreakNames.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.DataBreakClasses.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\StepFilter\Atlas.Text.StepFilter.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Wildcards\Atlas.Text.Wildcards.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\StepFilter\Atlas.Text.StepFilter.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\SavedPlaces\Atlas.Plugin.SavedPlaces.Contract.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Updates\Atlas.Text.Updates.pas"/>
