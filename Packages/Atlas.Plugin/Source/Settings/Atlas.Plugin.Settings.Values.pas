@@ -605,6 +605,8 @@ type
       write FBuild.BuildSummaryDurationPercent;
     property BuildWarningsAsErrors: string read FBuild.BuildWarningsAsErrors write FBuild.BuildWarningsAsErrors;
     property BuildCompilerSwitches: Boolean read FBuild.BuildCompilerSwitches write FBuild.BuildCompilerSwitches;
+    property BuildRuntimeFilesAfterRelease: Boolean read FBuild.BuildRuntimeFilesAfterRelease
+      write FBuild.BuildRuntimeFilesAfterRelease;
     property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
       write FBuild.BuildSwitchesInStatusBar;
     property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;

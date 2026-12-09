@@ -1741,6 +1741,8 @@ Atlas.IDE.Build.VersionInfo.View.Tests
 Atlas.IDE.Build.VersionInfo.Keys.Tests
 Atlas.IDE.Build.ProjectChanges.View.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
+Atlas.IDE.Build.RuntimeFiles.View.Tests
+Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Steps.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
@@ -2172,6 +2174,12 @@ Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests
+Atlas.Common.RuntimeFiles.Locations.Tests
+Core.RuntimeFiles.Tests
+Lsp.RuntimeFiles.Tests
+Adapters.Lsp.RuntimeFiles.Tests
+Adapters.RuntimeFiles.Environment.Tests
+Shell.Composition.RuntimeFiles.Tests
 Atlas.IDE.SelfTest.Shell.AutoRun.Tests
 Core.Linter.Patterns.Tests
 Atlas.IDE.Editor.Adapters.SelfTestSource.Tests

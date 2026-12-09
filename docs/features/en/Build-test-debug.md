@@ -205,6 +205,18 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Read only: changing stays in the IDE project options
 - Command `Atlas.ProjectOptions` (Atlas menu › Build › Compare project options…); the server computes the table (`atlas.server.projectOptions`)
 
+<a id="window-atlasruntimefiles"></a>
+### Determine runtime files
+
+“Does the program also run on the customer's machine?” The window lists which files the built program needs at run time and where they are on this machine.
+
+- Sources: runtime packages of the project file (with their own dependencies) and DLLs that units load later (`midas.dll` unless `MidasLib`, OpenSSL, FireDAC drivers, WebView2, Skia); own entries go in `atlas-runtimefiles.json` in the project folder (`{"companions":[{"unit":"…","files":["…"],"unless":"…","platform":"Win32","reason":"…"}]}`).
+- Per file the place: next to the program, in the system, on the search path, only in the Delphi installation, or not found. “Only in the installation” means the file is missing on a machine without Delphi.
+- “Copy list” puts the rows on the clipboard. “Copy next to the exe” asks first and copies what is still missing next to the program; existing files stay untouched, system files are never copied.
+- With `build.runtimeFilesAfterRelease` (off) a successful Release build by the user reports in one line of the message view how many files are missing or only in the installation.
+- The server computes the list (`atlas.server.runtimeFiles`, core in `Atlas.Common.RuntimeFiles` and `Core.RuntimeFiles`).
+- Command `Atlas.RuntimeFiles` (Atlas menu › Build › Determine runtime files…)
+
 <a id="window-atlasprojectchanges"></a>
 ### Show project changes
 

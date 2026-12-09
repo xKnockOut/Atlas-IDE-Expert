@@ -4328,6 +4328,17 @@
       "x-issue": "#558",
       "x-parent": "buildTools.enabled"
     },
+    "BuildRuntimeFilesAfterRelease": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.runtimeFilesAfterRelease",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Nach dem Release-Build fehlende Laufzeitdateien melden",
+      "x-captionEn": "Report missing runtime files after the Release build",
+      "x-issue": "#573"
+    },
     "BuildSwitchesInStatusBar": {
       "type": "boolean",
       "default": false,

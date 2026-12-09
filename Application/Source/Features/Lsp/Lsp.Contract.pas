@@ -369,6 +369,24 @@ type
       out AError: string): Boolean;
   end;
 
+  /// <summary>Anfrage an atlas.server.runtimeFiles (#573).</summary>
+  TLspRuntimeFilesRequest = record
+    /// <summary>.dproj, .groupproj oder Ordner.</summary>
+    Project: string;
+    /// <summary>'' = Release.</summary>
+    Config: string;
+    /// <summary>'' = Win32.</summary>
+    Platform: string;
+  end;
+
+  /// <summary>Laufzeitdateien eines Projekts mit Fundort auf diesem Rechner (#573); der Host wertet das Projekt aus.
+  /// </summary>
+  ILspRuntimeFiles = interface
+    ['{2997644F-787E-41D5-B182-BF35EEAC39B6}']
+    /// <summary>Ermittelt die Dateien; AJson ist die Antwort des Befehls. False mit Grund in AError.</summary>
+    function Run(const ARequest: TLspRuntimeFilesRequest; out AJson, AError: string): Boolean;
+  end;
+
   /// <summary>Typen der laufenden IDE (atlas/ideTypes); threadsicher. Ohne Plugin leer.</summary>
   ILspIdeTypes = interface
     ['{9EEBF436-AD07-4D64-B8AB-436A346A4F28}']
