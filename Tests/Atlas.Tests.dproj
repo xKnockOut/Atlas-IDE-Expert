@@ -300,6 +300,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.BoundaryCases.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Mutants.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Branches.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.TestProfile.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.BoundaryTests.Protocol.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Setup.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Candidates.Tests.pas"/>
@@ -507,6 +508,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Texts.Shared.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Texts.Concat.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Directives.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.InactiveBranches.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Units.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Properties.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Properties.Shapes.Tests.pas"/>
@@ -663,6 +665,7 @@
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.TestSupport.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.ParserGaps.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.IncludeDefines.Tests.pas"/>
+        <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.InactiveSyntax.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.SyntaxNodes.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.SyntaxTree.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.ParamOwnership.Tests.pas"/>
@@ -2064,6 +2067,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.CoveredBy.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Profile.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Profile.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.TestProfileTexts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.TestProfile.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.TestProfileTexts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.TestProfile.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Lens.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Lens.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hosting.LensLayout.Tests.pas"/>
@@ -3474,6 +3481,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Deprecated.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.DfmProperties.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Directives.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.InactiveBranches.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.DllExports.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.DuplicateBodies.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Events.pas"/>
@@ -4004,6 +4012,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.TestCases.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Mutants.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Branches.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.TestProfile.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.UnitSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Definition.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Hover.pas"/>

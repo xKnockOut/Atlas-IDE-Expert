@@ -41,6 +41,8 @@ type
     SelectionRange: TTextRange;
     /// <summary>SymbolKind des LSP.</summary>
     function LspKind: Integer;
+    /// <summary>Name in der Schreibweise des Quelltexts: Container.Name bei Methoden, sonst Name.</summary>
+    function QualifiedName: string;
   end;
 
   THierarchyCall = record
@@ -594,6 +596,11 @@ begin
 end;
 
 { THierarchyItem }
+
+function THierarchyItem.QualifiedName: string;
+begin
+  Result := TIndexSymbol.QualifiedOf(Container, Name);
+end;
 
 function THierarchyItem.LspKind: Integer;
 begin

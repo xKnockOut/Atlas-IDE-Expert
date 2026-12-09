@@ -492,6 +492,7 @@ begin
     mContext.Tree := mTree;
     // Inaktive Zweige für Regeln, die selbst über die Token gehen (unused-uses, #1352).
     mContext.InactiveRanges := TPascalPreprocessor.MainInactive(mProcessed);
+    mContext.Source := AOrigin.Source;
     mContext.Application := AOrigin.Project.Application;
     mContext.ProjectName := AOrigin.Project.Name;
     mContext.AutoCreateForms := AOrigin.Project.AutoCreateForms;

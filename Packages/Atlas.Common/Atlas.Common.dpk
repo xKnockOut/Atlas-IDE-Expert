@@ -450,6 +450,7 @@ contains
   Atlas.Common.Testing.TestCaseTrivia in 'Source\Testing\Atlas.Common.Testing.TestCaseTrivia.pas',
   Atlas.Common.Testing.Branches in 'Source\Testing\Atlas.Common.Testing.Branches.pas',
   Atlas.Common.Pascal.InactiveRegions in 'Source\Pascal\Atlas.Common.Pascal.InactiveRegions.pas',
+  Atlas.Common.Pascal.InactiveSyntax in 'Source\Pascal\Atlas.Common.Pascal.InactiveSyntax.pas',
   Atlas.Common.Index.Providers.DiskFileSystem in 'Source\Index\Providers\Atlas.Common.Index.Providers.DiskFileSystem.pas',
   Atlas.Common.Index.CacheDirectory in 'Source\Index\Atlas.Common.Index.CacheDirectory.pas',
   Atlas.Common.Index.Processes in 'Source\Index\Atlas.Common.Index.Processes.pas',

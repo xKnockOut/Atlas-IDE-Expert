@@ -210,6 +210,7 @@ begin
   Assert.IsTrue(ASettings.CodeLensTests, 'Code Lens „Test ausführen“ standardmäßig an (#69)');
   Assert.IsTrue(ASettings.TestCoverage, 'Testabdeckung in der Rinne standardmäßig an (#275)');
   Assert.IsTrue(ASettings.TestCoverageBranches, 'Zweigabdeckung in der Rinne standardmäßig an (#2617)');
+  Assert.AreEqual(8, ASettings.TestsProfileWideUnits, 'breit ab 8 Units standardmäßig (#2627)');
   Assert.IsTrue(ASettings.TestRun, 'Tests ausführen standardmäßig da (#69)');
   Assert.IsFalse(ASettings.TestsAfterBuild, 'Tests nach dem Build standardmäßig aus (#69)');
   Assert.IsTrue(ASettings.TestsAffected, 'Betroffene Tests standardmäßig an (#1353)');
@@ -463,6 +464,7 @@ begin
   ASettings.CodeLensTests := False;
   ASettings.TestCoverage := False;
   ASettings.TestCoverageBranches := False;
+  ASettings.TestsProfileWideUnits := 12;
   ASettings.TestRun := False;
   ASettings.TestsAfterBuild := True;
   ASettings.TestsBuildFirst := False;
@@ -693,6 +695,7 @@ begin
   Assert.IsFalse(ALoaded.CodeLensTests);
   Assert.IsFalse(ALoaded.TestCoverage, 'tests.coverage (#275)');
   Assert.IsFalse(ALoaded.TestCoverageBranches, 'tests.coverage.branches (#2617)');
+  Assert.AreEqual(12, ALoaded.TestsProfileWideUnits, 'tests.profile.wideUnits (#2627)');
   Assert.IsFalse(ALoaded.TestRun);
   Assert.IsTrue(ALoaded.TestsAfterBuild);
   Assert.IsFalse(ALoaded.TestsBuildFirst);
@@ -1256,6 +1259,13 @@ begin
   ASettings.TestsFromDebugStopMaxArray := 5000;
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsFromDebugStopMaxArray, ASettings.TestsFromDebugStopMaxArray);
+  // tests.profile.wideUnits (#2627): 1 bis 200.
+  ASettings.TestsProfileWideUnits := 0;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsProfileWideUnits, ASettings.TestsProfileWideUnits);
+  ASettings.TestsProfileWideUnits := 5000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsProfileWideUnits, ASettings.TestsProfileWideUnits);
   // tests.untested.warnPercent (#1783): 0 bis 100.
   ASettings.TestsUntestedWarnPercent := -5;
   ASettings.Normalize;

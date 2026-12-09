@@ -38,6 +38,9 @@ type
     procedure OutgoingCallsMarkInterfaceAndVirtual;
     [Test]
     procedure RoutineOfMatchesRoutineAt;
+    /// <summary>Methoden mit Container, freie Routinen und Typen ohne.</summary>
+    [Test]
+    procedure QualifiedNameJoinsContainerAndName;
   end;
 
 implementation
@@ -284,6 +287,17 @@ procedure THierarchiesTests.OutgoingCallsFromBody;
 begin
   Assert.AreEqual('Rechne(2) Baz(1)', Names(THierarchies.OutgoingCalls(FResolver,
     ItemAt('Bar;'#10'    procedure', True), ReadFile)));
+end;
+
+procedure THierarchiesTests.QualifiedNameJoinsContainerAndName;
+var
+  mItem: THierarchyItem;
+begin
+  mItem := Default(THierarchyItem);
+  mItem.Name := 'Baz';
+  Assert.AreEqual('Baz', mItem.QualifiedName, 'ohne Container');
+  mItem.Container := 'TFoo';
+  Assert.AreEqual('TFoo.Baz', mItem.QualifiedName, 'mit Container');
 end;
 
 procedure THierarchiesTests.ItemRoundTripsThroughJson;

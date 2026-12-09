@@ -488,6 +488,7 @@
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.TestCaseTrivia.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.Branches.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.InactiveRegions.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.InactiveSyntax.pas"/>
         <DCCReference Include="Source\Index\Providers\Atlas.Common.Index.Providers.DiskFileSystem.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.CacheDirectory.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Processes.pas"/>

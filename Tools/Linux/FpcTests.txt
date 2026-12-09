@@ -167,6 +167,7 @@ Atlas.Common.Semantics.GenericLists.Parts.Tests
 Editing.GitUser.Tests
 Atlas.Common.Pascal.GuardFree.Tests
 Atlas.Common.Pascal.TryFinally.Tests
+Atlas.Common.Pascal.InactiveSyntax.Tests
 Atlas.Common.Semantics.InlineAccessor.Tests
 Editing.Inlining.Method.Tests
 Editing.Inlining.Syntax.Tests
@@ -367,6 +368,7 @@ Lsp.TestCases.Tests
 Editing.BoundaryCases.Protocol.Tests
 Lsp.Mutants.Tests
 Lsp.Branches.Tests
+Lsp.TestProfile.Tests
 Editing.BoundaryTests.Protocol.Tests
 Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
@@ -584,6 +586,7 @@ Rules.Builtin.ControlWithoutParent.Constructors.Tests
 Rules.Builtin.ForwardDeclarations.Tests
 Rules.Builtin.General.Tests
 Rules.Builtin.IgnoredResult.Tests
+Rules.Builtin.InactiveBranches.Tests
 Atlas.Common.Semantics.Ancestry.Tests
 Rules.Builtin.Inheritance.Ancestry.Tests
 Rules.Builtin.Inheritance.InheritedCalls.Tests
@@ -1127,6 +1130,8 @@ Atlas.IDE.Tests.Testing.Coverage.Tests
 Atlas.IDE.Tests.Testing.Branches.Tests
 Atlas.IDE.Tests.Testing.BranchTexts.Tests
 Atlas.IDE.Tests.Testing.Profile.Tests
+Atlas.IDE.Tests.Testing.TestProfileTexts.Tests
+Atlas.IDE.Tests.Testing.TestProfile.Tests
 Atlas.IDE.Help.UnitDocs.Profile.Tests
 Atlas.IDE.Tests.Testing.Mutants.Tests
 Atlas.IDE.Tests.Testing.MutationShadow.Tests

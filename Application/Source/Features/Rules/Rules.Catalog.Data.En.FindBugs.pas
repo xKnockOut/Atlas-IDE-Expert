@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1486] of string = (
+  cCatalogLinesEnFindBugs: array[0..1508] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1471,6 +1471,33 @@ const
     '          ],',
     '          "description": "Members that need the window of a control without Parent as Class.Member or Class.Member:kind. Kinds: write (assignment or changing call such as Add), virtual (Style := lbVir' +
     'tual*), tab (TTabSheet.PageControl with visible tab), ownerdata (Items.Count with OwnerData); without a kind every access counts. Replaces the default list; an empty list switches the rule off."',
+    '        }',
+    '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "inactive-branch-syntax",',
+    '      "name": "Syntax error in an inactive branch",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "Code in a branch of conditional compilation that does not apply to the active configuration ({$IFDEF RELEASE} while working in Debug, {$IFDEF WIN32} under Win64) is never seen by' +
+    ' the compiler, so a syntax error in it shows up only when someone builds the other configuration. The rule reads the file again under symbols that switch such a branch on (one run per symbol named in ' +
+    'the conditions of the inactive branches, at most eight) and reports the first syntax error of each branch as a warning with the note \"only active in: Release\", \"only active with symbol X\" or \"onl' +
+    'y active without symbol X\". Begin/end pairs spread over several branches are read together with the counterpart that applies, so they raise no false alarm; errors that exist in the active configurati' +
+    'on as well and errors outside the branch are not reported. Not checked are branches whose condition names an ignored symbol (option ignoreSymbols, default NEVER and FPC) and branches that no symbol ca' +
+    'n switch on ({$IF False}, {$IF CompilerVersion >= 30}). The rule finds syntax errors only, without a compiler; type and name errors in the other configuration still need a real build.",',
+    '      "bad": "procedure TLog.Write(const AText: string);\nbegin\n{$IFDEF RELEASE}\n  FFile.Add(AText)\n  FFile.Flush;\n{$ELSE}\n  OutputDebugString(PChar(AText));\n{$ENDIF}\nend;",',
+    '      "good": "procedure TLog.Write(const AText: string);\nbegin\n{$IFDEF RELEASE}\n  FFile.Add(AText);\n  FFile.Flush;\n{$ELSE}\n  OutputDebugString(PChar(AText));\n{$ENDIF}\nend;",',
+    '      "options": [',
+    '        {',
+    '          "name": "ignoreSymbols",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "NEVER",',
+    '            "FPC"',
+    '          ],',
+    '          "description": "Symbols whose branches are not checked: a branch whose condition names one of them is skipped. Replaces the default list; an empty list checks every branch."',
     '        }',
     '      ],',
     '      "safeFix": false',
