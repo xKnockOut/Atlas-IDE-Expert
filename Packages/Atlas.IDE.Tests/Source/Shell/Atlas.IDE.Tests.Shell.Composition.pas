@@ -434,7 +434,7 @@ begin
     Command('Atlas.CancelMutation', TAtlasTestsShellTextId.MutationCancelCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, CancelMutation), MutationRunning)];
   // Steckbrief eines Tests (#2627): „Was läuft durch diesen Test?“, sichtbar mit TestRun.
-  Result := Result + [TestProfileCommand];
+  Result := Result + [TestProfileCommand, PatchCommand];
   // Testlisten (#2167): je Liste ein Befehl, mit tests.lists.
   Result := Result + ListCommands;
 end;

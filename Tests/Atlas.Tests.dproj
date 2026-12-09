@@ -891,6 +891,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Performance.StringResets.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Performance.LinearLookup.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.ChangedFiles.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.ChangedLinesReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.LibrarySources.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.RefactoringCommands.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.ExpressionCommands.Tests.pas"/>
@@ -2068,6 +2069,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.TestProfile.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.TestProfileTexts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.TestProfile.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.PatchCoverage.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.PatchCoverage.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.PatchTexts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.PatchTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Lens.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Lens.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hosting.LensLayout.Tests.pas"/>
@@ -4202,6 +4207,8 @@
         <DCCReference Include="..\Application\Source\Core\Core.AffectedTests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Sbom.pas"/>
         <DCCReference Include="Application\Core\Core.AffectedTests.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.ChangedLines.pas"/>
+        <DCCReference Include="Application\Core\Core.ChangedLines.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Platform\Platform.Server.pas"/>
         <DCCReference Include="Application\Platform\Platform.Server.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Platform.pas"/>
@@ -4297,6 +4304,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Stdio.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.AffectedTests.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.CoveredBy.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.ChangedLines.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DocBrowser.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.LeakSetup.pas"/>
@@ -4378,6 +4386,7 @@
         <DCCReference Include="Application\Shell\Shell.Composition.Stdio.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.AffectedTests.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.CoveredBy.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.ChangedLines.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.DocBrowser.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.DfmPropertyRules.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LeakSetup.Tests.pas"/>
