@@ -80,6 +80,8 @@ contains
   Atlas.IDE.Tests.Testing.MutationShadow in 'Source\Testing\Atlas.IDE.Tests.Testing.MutationShadow.pas',
   Atlas.IDE.Tests.Testing.MutationResults in 'Source\Testing\Atlas.IDE.Tests.Testing.MutationResults.pas',
   Atlas.IDE.Tests.Testing.MutationPlan in 'Source\Testing\Atlas.IDE.Tests.Testing.MutationPlan.pas',
+  Atlas.IDE.Tests.Testing.MutationReach in 'Source\Testing\Atlas.IDE.Tests.Testing.MutationReach.pas',
+  Atlas.IDE.Tests.Testing.MutationReachTexts in 'Source\Testing\Atlas.IDE.Tests.Testing.MutationReachTexts.pas',
   Atlas.IDE.Tests.Testing.Contract in 'Source\Testing\Atlas.IDE.Tests.Testing.Contract.pas',
   Atlas.IDE.Tests.Testing.MutationFlow in 'Source\Testing\Atlas.IDE.Tests.Testing.MutationFlow.pas',
   Atlas.IDE.Tests.Testing.Approval in 'Source\Testing\Atlas.IDE.Tests.Testing.Approval.pas',

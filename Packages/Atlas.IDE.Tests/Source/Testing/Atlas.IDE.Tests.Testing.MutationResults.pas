@@ -11,8 +11,9 @@
 // - Ändert sich die Prüfsumme, ist das Ergebnis der Routine veraltet: Die
 //   Rinne zeigt es nicht mehr, der Befehl „geänderte Routinen“ nimmt sie neu.
 // - Ausgang: erkannt (ein Test schlug fehl), überlebt (alle grün), Zeit
-//   überschritten (zählt als erkannt), nicht übersetzbar und nicht anwendbar
-//   (beide zählen nicht mit).
+//   überschritten (zählt als erkannt), ohne Abdeckung (#2399: kein Test
+//   erreicht die Routine, der Mutant ist nie gebaut worden; zählt als nicht
+//   erkannt), nicht übersetzbar und nicht anwendbar (beide zählen nicht mit).
 // - Ablage: je Testprojekt .atlas-local\mutation\results.json (Format 1,
 //   UTF-8 ohne BOM, Zeiten in UTC):
 //     {"format": 1, "project": "C:\\P\\Demo.Tests.dproj",
@@ -28,7 +29,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasMutationStatus = (Killed, Survived, TimedOut, BuildFailed, Invalid);
+  TAtlasMutationStatus = (Killed, Survived, TimedOut, BuildFailed, Invalid, NoCoverage);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Ausgang eines Mutanten.</summary>
@@ -58,6 +59,9 @@ type
     EndLine: Integer;
     AtUtc: TDateTime;
     Outcomes: TArray<TAtlasMutationOutcome>;
+    /// <summary>Hat ein Mutant keinen Test, der ihn erreicht (NoCoverage)? Dann kann ein neuer Test das ändern, ohne
+    /// dass die Routine sich ändert.</summary>
+    function AnyUncovered: Boolean;
   end;
 
   /// <summary>Ausgänge der Mutanten einer Zeile (ab 0) für die Rinne.</summary>
@@ -66,6 +70,8 @@ type
     Outcomes: TArray<TAtlasMutationOutcome>;
     /// <summary>Überlebt mindestens einer?</summary>
     function AnySurvived: Boolean;
+    /// <summary>Erreicht mindestens einen kein Test (ohne Abdeckung)?</summary>
+    function AnyUncovered: Boolean;
     /// <summary>Erkannt mindestens einer (auch Zeitüberschreitung)?</summary>
     function AnyKilled: Boolean;
   end;
@@ -77,9 +83,11 @@ type
     TimedOut: Integer;
     BuildFailed: Integer;
     Invalid: Integer;
+    /// <summary>Mutanten, die kein Test erreicht (nie gebaut).</summary>
+    NoCoverage: Integer;
     procedure Add(AStatus: TAtlasMutationStatus);
     /// <summary>Erkannte (auch Zeitüberschreitung) unter den bewerteten Mutanten in Prozent, abgerundet; -1 ohne
-    /// bewertete.</summary>
+    /// bewertete. Mutanten ohne Abdeckung zählen als nicht erkannt.</summary>
     function Score: Integer;
   end;
 
@@ -130,8 +138,24 @@ uses
   Atlas.IDE.Tests.Testing.Mutants;
 
 const
-  cStatusIds: array[TAtlasMutationStatus] of string = ('killed', 'survived', 'timeout', 'buildFailed', 'invalid');
+  cStatusIds: array[TAtlasMutationStatus] of string = ('killed', 'survived', 'timeout', 'buildFailed', 'invalid',
+    'noCoverage');
   cPercent = 100;
+
+{ TAtlasMutationRoutineResult }
+
+function TAtlasMutationRoutineResult.AnyUncovered: Boolean;
+var
+  mOutcome: TAtlasMutationOutcome;
+  mTotals: TAtlasMutationTotals;
+begin
+  mTotals := Default(TAtlasMutationTotals);
+  for mOutcome in Outcomes do
+  begin
+    mTotals.Add(mOutcome.Status);
+  end;
+  Result := mTotals.NoCoverage > 0;
+end;
 
 { TAtlasMutationLineMark }
 
@@ -142,6 +166,20 @@ begin
   for mOutcome in Outcomes do
   begin
     if mOutcome.Status = TAtlasMutationStatus.Survived then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function TAtlasMutationLineMark.AnyUncovered: Boolean;
+var
+  mOutcome: TAtlasMutationOutcome;
+begin
+  for mOutcome in Outcomes do
+  begin
+    if mOutcome.Status = TAtlasMutationStatus.NoCoverage then
     begin
       Exit(True);
     end;
@@ -178,6 +216,8 @@ begin
       Inc(BuildFailed);
     TAtlasMutationStatus.Invalid:
       Inc(Invalid);
+    TAtlasMutationStatus.NoCoverage:
+      Inc(NoCoverage);
   end;
 end;
 
@@ -187,9 +227,9 @@ var
 begin
   mDetected := Killed + TimedOut;
   Result := -1;
-  if mDetected + Survived > 0 then
+  if mDetected + Survived + NoCoverage > 0 then
   begin
-    Result := mDetected * cPercent div (mDetected + Survived);
+    Result := mDetected * cPercent div (mDetected + Survived + NoCoverage);
   end;
 end;
 

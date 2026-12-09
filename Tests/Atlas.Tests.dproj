@@ -2114,6 +2114,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutationResults.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutationPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutationPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutationReach.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutationReach.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutationReachTexts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutationReachTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutationFlow.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutationFlow.Tests.pas"/>
