@@ -1,0 +1,144 @@
+﻿unit Atlas.IDE.BuildPipeline.Shell.Sbom;
+
+// Stückliste (SBOM) im Release-Wächter (#3617): Vor dem Build holt die Shell die Befunde (Bibliothek ohne Version oder
+// Lizenz, Lizenz nach sbom.licenses.deny/review) beim Server und trägt sie in die Optionen des Projekts ein; die
+// Prüfung sbom (Regel release-sbom) entscheidet im Wächter. Nach einem erfolgreichen Release-Build schreibt der Server
+// die Stückliste neben die exe, im Hintergrund, und die Projekt-Zusammenfassung merkt Datei, Format und Zahl der
+// Komponenten. Die Abfrage und die Texte liegen im Hosting (Pipeline.Hosting.Sbom, .ReleaseGuard). Ohne laufenden
+// Server entfällt beides mit einem Hinweis je Sitzung (Atlas startet ihn dafür nicht, #874). Nur im Hauptthread.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard;
+
+type
+  TAtlasPipelineSbom = class
+  public
+    /// <summary>Merkt das Modul, dessen Bereich die Antwort des Servers im Hintergrund sichert.</summary>
+    class procedure Start(const AScope: IAtlasModuleScope); static;
+    class procedure Stop; static;
+    /// <summary>Trägt die Befunde der Stückliste in AOptions ein, wenn build.sbom an und die Prüfung sbom an ist;
+    /// AOptions nennt Projekt (.dproj), Konfiguration und Plattform.</summary>
+    class procedure Apply(var AOptions: TAtlasReleaseOptions); static;
+    /// <summary>Schreibt die Stückliste nach einem erfolgreichen Release-Build im Hintergrund und merkt sie in der
+    /// Projekt-Zusammenfassung unter AFolder (leer = nicht merken).</summary>
+    class procedure AfterRelease(const AFolder: string; const AOptions: TAtlasReleaseOptions); static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Build.PipelineSettings,
+  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom,
+  Atlas.IDE.BuildPipeline.Shell.ReleaseSummary;
+
+var
+  GScope: IAtlasModuleScope;
+  /// <summary>Hinweis „kein Server“ ist in dieser Sitzung schon gekommen.</summary>
+  GNoServerNoticed: Boolean;
+
+function TargetOf(const AOptions: TAtlasReleaseOptions): TAtlasSbomTarget;
+begin
+  Result := Default(TAtlasSbomTarget);
+  Result.Project := AOptions.Project;
+  Result.Configuration := AOptions.Configuration;
+  Result.Platform := AOptions.Platform;
+  Result.Format := TAtlasBuildPipelineSettings.NormalizedSbomFormat(TAtlasSettings.Current.ReleaseSbomFormat);
+end;
+
+/// <summary>Meldung und Zusammenfassung zur Antwort des Servers nach dem Schreiben.</summary>
+procedure Written(const AFolder: string; const AOptions: TAtlasReleaseOptions; const AText: string);
+var
+  mAnswer: TAtlasSbomAnswer;
+begin
+  if not TAtlasIdeSbom.AnswerOfText(AText, mAnswer) then
+  begin
+    TAtlasIdeReleaseGuard.NotifySbomFailed(ExtractFileName(AOptions.Project));
+  end
+  else if mAnswer.Written then
+  begin
+    TAtlasIdeReleaseGuard.NotifySbomWritten(mAnswer.FileName, mAnswer.Components, mAnswer.Format);
+    TAtlasPipelineReleaseSummary.RememberSbom(AFolder, AOptions, mAnswer.FileName, mAnswer.Format,
+      mAnswer.Components);
+  end
+  else
+  begin
+    TAtlasIdeReleaseGuard.NotifySbomFailed(ExtractFileName(AOptions.Project));
+  end;
+end;
+
+/// <summary>Hinweis, dass der Server fehlt, einmal je Sitzung.</summary>
+procedure NoticeNoServer;
+begin
+  if not GNoServerNoticed then
+  begin
+    GNoServerNoticed := True;
+    TAtlasIdeReleaseGuard.NotifySbomNoServer;
+  end;
+end;
+
+class procedure TAtlasPipelineSbom.Start(const AScope: IAtlasModuleScope);
+begin
+  GScope := AScope;
+end;
+
+class procedure TAtlasPipelineSbom.Stop;
+begin
+  GScope := nil;
+end;
+
+class procedure TAtlasPipelineSbom.Apply(var AOptions: TAtlasReleaseOptions);
+var
+  mSettings: TAtlasPluginSettings;
+  mAnswer: TAtlasSbomAnswer;
+begin
+  AOptions.SbomProblems := nil;
+  mSettings := TAtlasSettings.Current;
+  if not TAtlasBuildPipelineSettings.SbomIsOn(mSettings.ReleaseSbom) or
+    not TAtlasReleaseChecks.Parse(mSettings.ReleaseChecks).Items[TAtlasReleaseCheck.Sbom].Enabled then
+  begin
+    Exit;
+  end;
+  if TAtlasIdeHost.RunningSession = nil then
+  begin
+    NoticeNoServer;
+    Exit;
+  end;
+  if TAtlasIdeSbom.Check(TAtlasIdeHost.RunningSession, TargetOf(AOptions), mAnswer) then
+  begin
+    AOptions.SbomProblems := mAnswer.Problems;
+  end;
+end;
+
+class procedure TAtlasPipelineSbom.AfterRelease(const AFolder: string; const AOptions: TAtlasReleaseOptions);
+var
+  mOptions: TAtlasReleaseOptions;
+  mFolder: string;
+begin
+  if not TAtlasBuildPipelineSettings.SbomIsOn(TAtlasSettings.Current.ReleaseSbom) then
+  begin
+    Exit;
+  end;
+  mOptions := AOptions;
+  mFolder := AFolder;
+  // Ohne Bereich (Modul abgemeldet) oder ohne Server gibt es nichts zu schreiben.
+  if (GScope = nil) or not TAtlasIdeHost.RunServerCommandAsync(GScope, TAtlasFeature.Build, TAtlasIdeSbom.cCommand,
+    TAtlasIdeSbom.ArgumentsJson(TargetOf(mOptions), True), TAtlasIdeSbom.cWriteTimeoutMs,
+    procedure(AText: string)
+    begin
+      Written(mFolder, mOptions, AText);
+    end) then
+  begin
+    NoticeNoServer;
+  end;
+end;
+
+end.

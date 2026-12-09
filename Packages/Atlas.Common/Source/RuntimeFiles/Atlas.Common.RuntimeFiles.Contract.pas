@@ -13,6 +13,11 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Art einer Laufzeitdatei: Laufzeit-Package (.bpl) oder Bibliothek (.dll).</summary>
   TRuntimeFileKind = (Package, Library_);
+
+  /// <summary>Fundort einer Laufzeitdatei auf diesem Rechner, in der Suchreihenfolge von Windows (#573): Ordner des
+  /// Programms, System, Suchpfad (PATH); Installation: nur im Ordner der Delphi-Installation, dort liegt sie beim
+  /// Kunden nicht.</summary>
+  TRuntimeLocation = (NotFound, ProgramFolder, SystemFolder, SearchPath, Installation);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Eine Bibliothek, die eine Unit zur Laufzeit lädt: external-Deklaration mit festem Namen oder
@@ -53,6 +58,41 @@ type
     ProductName: string;
     /// <summary>SHA-256 des Inhalts in Kleinbuchstaben; '' ohne Datei.</summary>
     Sha256: string;
+  end;
+
+  /// <summary>Ordner, in denen Windows nach einer Laufzeitdatei sucht (#573); der Host füllt sie für die Plattform des
+  /// Programms.</summary>
+  TRuntimeSearch = record
+    /// <summary>Ordner der exe (Ausgabeordner); '' ohne.</summary>
+    ProgramFolder: string;
+    /// <summary>Systemordner (System32 bzw. SysWOW64, Windows) in der Reihenfolge der Suche.</summary>
+    SystemFolders: TArray<string>;
+    /// <summary>Ordner aus der Umgebungsvariablen PATH in ihrer Reihenfolge.</summary>
+    PathFolders: TArray<string>;
+    /// <summary>Wurzel der Delphi-Installation; Dateien darunter gelten als nur dort vorhanden; '' ohne.</summary>
+    InstallationRoot: string;
+    /// <summary>Ordner der Installation mit Laufzeit-Packages (bin, bin64), auch wenn PATH sie nicht nennt.</summary>
+    InstallationFolders: TArray<string>;
+  end;
+
+  /// <summary>Begleitdatei einer Unit (#573): wer die Unit einbindet, braucht die Dateien neben der exe.</summary>
+  TRuntimeCompanion = record
+    /// <summary>Name der Unit; mit * am Ende ein Namensraum (FireDAC.Phys.MySQL*).</summary>
+    UnitName: string;
+    /// <summary>Unit, die die Datei überflüssig macht (MidasLib für midas.dll); '' ohne.</summary>
+    UnlessUnit: string;
+    Files: TArray<string>;
+    /// <summary>Win32 oder Win64; '' = beide.</summary>
+    Platform: string;
+    Reason: string;
+  end;
+
+  /// <summary>Eine Laufzeitdatei mit Fundort auf diesem Rechner.</summary>
+  TRuntimeReportItem = record
+    Info: TRuntimeFile;
+    Location: TRuntimeLocation;
+    /// <summary>Die Datei darf neben die exe kopiert werden: gefunden, nicht dort und keine Systemdatei.</summary>
+    CanCopy: Boolean;
   end;
 
   /// <summary>Dateizugriff für die Ermittlung der Laufzeitdateien; der Host liefert die Umsetzung.</summary>

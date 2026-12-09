@@ -68,11 +68,25 @@ type
     /// Schreiber lässt sie auch nach Stunden liegen.</summary>
     [Test]
     procedure KeepRecoverCopyIsNotTidied;
+    /// <summary>Ersetzbares Ziel: Ersetzer ruft; gelingt es, ist die Nachbardatei fort und das Ziel neu; gelingt es
+    /// nicht, bleibt das Ziel und die Nachbardatei verschwindet.</summary>
+    [Test]
+    procedure WriteReplacingReplaces;
+    /// <summary>Verknüpftes Ziel: an Ort und Stelle geschrieben, kein Ersetzer, keine Nachbardatei danach.</summary>
+    [Test]
+    procedure WriteReplacingWritesLinkedInPlace;
+    /// <summary>Schreibgeschütztes Ziel bleibt, die Nachbardatei verschwindet.</summary>
+    [Test]
+    procedure WriteReplacingLeavesReadOnlyTarget;
   end;
 
 implementation
 
 uses
+  // Winapi.Windows: Delphi expandiert RenameFile nur damit (H2443).
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,
+  {$ENDIF}
   System.SysUtils,
   System.Classes,
   System.IOUtils,
@@ -408,6 +422,80 @@ begin
   FileSetDate(mRecover, DateTimeToFileDate(Now - 1));
   Assert.AreEqual(0, TTextFiles.DeleteLeftovers(FDir, ['.atlas-tmp', '.atlas-bak'], Now + 1, 60));
   Assert.IsTrue(TFile.Exists(mRecover), 'das Aufräumen lässt sie liegen');
+end;
+
+function KindOfFixed(AKind: TTextTargetKind): TTextTargetKindOf;
+begin
+  Result :=
+    function(const ATemporary, ATarget: string): TTextTargetKind
+    begin
+      Result := AKind;
+    end;
+end;
+
+function ReplaceCounting(var ACalls: Integer; ASucceeds: Boolean): TTextReplace;
+var
+  mCalls: PInteger;
+begin
+  mCalls := @ACalls;
+  Result :=
+    function(const ATemporary, ATarget: string): Boolean
+    begin
+      Inc(mCalls^);
+      Result := ASucceeds and RenameFile(ATemporary, ATarget);
+    end;
+end;
+
+procedure TTextFilesTests.WriteReplacingReplaces;
+var
+  mCalls: Integer;
+  mInPlace: Boolean;
+begin
+  mCalls := 0;
+  TFile.WriteAllText(PathOf('a.txt'), 'alt');
+  Assert.AreEqual(Ord(TTextWriteOutcome.Replaced), Ord(TTextFiles.WriteReplacing(PathOf('a.txt'), PathOf('a.txt.t'),
+    TEncoding.ASCII.GetBytes('neu'), KindOfFixed(TTextTargetKind.Replaceable), ReplaceCounting(mCalls, True),
+    mInPlace)));
+  Assert.AreEqual(1, mCalls);
+  Assert.AreEqual('neu', TFile.ReadAllText(PathOf('a.txt'), TEncoding.ASCII));
+  Assert.IsFalse(TFile.Exists(PathOf('a.txt.t')), 'Nachbardatei ist an die Stelle getreten');
+  Assert.AreEqual(Ord(TTextWriteOutcome.NotReplaced), Ord(TTextFiles.WriteReplacing(PathOf('a.txt'),
+    PathOf('a.txt.t'), TEncoding.ASCII.GetBytes('x'), KindOfFixed(TTextTargetKind.Replaceable),
+    ReplaceCounting(mCalls, False), mInPlace)));
+  Assert.AreEqual('neu', TFile.ReadAllText(PathOf('a.txt'), TEncoding.ASCII), 'Ziel unverändert');
+  Assert.IsFalse(TFile.Exists(PathOf('a.txt.t')), 'keine Nachbardatei');
+  Assert.IsFalse(mInPlace);
+end;
+
+procedure TTextFilesTests.WriteReplacingWritesLinkedInPlace;
+var
+  mCalls: Integer;
+  mInPlace: Boolean;
+begin
+  mCalls := 0;
+  TFile.WriteAllText(PathOf('a.txt'), 'ein langer alter Inhalt');
+  Assert.AreEqual(Ord(TTextWriteOutcome.WrittenInPlace), Ord(TTextFiles.WriteReplacing(PathOf('a.txt'),
+    PathOf('a.txt.t'), TEncoding.ASCII.GetBytes('neu'), KindOfFixed(TTextTargetKind.Linked),
+    ReplaceCounting(mCalls, True), mInPlace)));
+  Assert.AreEqual(0, mCalls, 'nicht ersetzt');
+  Assert.AreEqual('neu', TFile.ReadAllText(PathOf('a.txt'), TEncoding.ASCII));
+  Assert.IsFalse(mInPlace);
+  Assert.AreEqual(1, Length(TDirectory.GetFiles(FDir)), 'weder Nachbardatei noch *.atlas-recover');
+end;
+
+procedure TTextFilesTests.WriteReplacingLeavesReadOnlyTarget;
+var
+  mCalls: Integer;
+  mInPlace: Boolean;
+begin
+  mCalls := 0;
+  TFile.WriteAllText(PathOf('a.txt'), 'alt');
+  Assert.AreEqual(Ord(TTextWriteOutcome.ReadOnly), Ord(TTextFiles.WriteReplacing(PathOf('a.txt'), PathOf('a.txt.t'),
+    TEncoding.ASCII.GetBytes('neu'), KindOfFixed(TTextTargetKind.ReadOnly), ReplaceCounting(mCalls, True),
+    mInPlace)));
+  Assert.AreEqual(0, mCalls);
+  Assert.AreEqual('alt', TFile.ReadAllText(PathOf('a.txt'), TEncoding.ASCII));
+  Assert.AreEqual(1, Length(TDirectory.GetFiles(FDir)), 'keine Nachbardatei');
 end;
 
 initialization
