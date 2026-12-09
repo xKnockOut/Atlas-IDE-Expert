@@ -208,14 +208,6 @@ begin
   Result := TTestRunChange.None;
 end;
 
-procedure AddNumber(AObject: TJSONObject; const AName: string; AValue: Int64);
-begin
-  if AValue <> 0 then
-  begin
-    AObject.AddPair(AName, TJSONNumber.Create(AValue));
-  end;
-end;
-
 function CaseJson(const ACase: TTestRunFileCase): TJSONObject;
 begin
   Result := TJSONObject.Create;
@@ -230,8 +222,8 @@ begin
     Result.AddPair('actual', ACase.Test.Actual);
   end;
   TJsonBuild.AddText(Result, 'file', ACase.FileName);
-  AddNumber(Result, 'line', ACase.Line);
-  AddNumber(Result, 'leakBytes', ACase.Test.LeakBytes);
+  TJsonBuild.AddNumber(Result, 'line', ACase.Line);
+  TJsonBuild.AddNumber(Result, 'leakBytes', ACase.Test.LeakBytes);
   if ACase.IsFlaky then
   begin
     Result.AddPair('flakyFailed', TJSONNumber.Create(ACase.FlakyFailed));

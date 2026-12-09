@@ -76,6 +76,8 @@ type
     /// <summary>„Fehlalarm melden …“ im Fenster Atlas-Prüfung und im Befund-Hover (#2604, problems.reportFalseAlarm).
     /// </summary>
     ProblemsReportFalseAlarm: Boolean;
+    /// <summary>„Muster erkennen …“ auf der Seite Prüfregeln (#2614, ruleChecks.suppressionPatterns).</summary>
+    RuleChecksSuppressionPatterns: Boolean;
     /// <summary>Glühbirne und sichere Korrekturen für Compilermeldungen im Fenster Atlas-Prüfung (#2631,
     /// fix.compilerBulk).</summary>
     FixCompilerBulk: Boolean;
@@ -141,6 +143,7 @@ begin
   Result.ProblemsLiveDelayMs := TAtlasProblemsUpdateSetting.cDefaultDelayMs;
   Result.FixBulk := True;
   Result.ProblemsReportFalseAlarm := True;
+  Result.RuleChecksSuppressionPatterns := True;
   Result.FixCompilerBulk := True;
   Result.ProblemsMessageList := False;
   Result.RuleChecksEnabled := True;
@@ -196,6 +199,7 @@ begin
   AIo.Number('ProblemsLiveDelayMs', ProblemsLiveDelayMs);
   AIo.Flag('FixBulk', FixBulk);
   AIo.Flag('ProblemsReportFalseAlarm', ProblemsReportFalseAlarm);
+  AIo.Flag('RuleChecksSuppressionPatterns', RuleChecksSuppressionPatterns);
   AIo.Flag('FixCompilerBulk', FixCompilerBulk);
   AIo.Flag('ProblemsMessageList', ProblemsMessageList);
   AIo.Flag('RuleChecksEnabled', RuleChecksEnabled);

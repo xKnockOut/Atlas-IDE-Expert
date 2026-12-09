@@ -1,0 +1,413 @@
+﻿unit Atlas.IDE.SelfTest.Shell.Session;
+
+// Sitzung des Selbsttests (#3638): hält die Sätze und Ergebnisse, startet und beobachtet den Lauf
+// (TAtlasSelfTestRun), hält das Fenster auf dem Stand, schreibt den Bericht und springt zur Stelle eines Szenarios.
+// Das Fenster (IAtlasSelfTestView) kommt und geht mit dem Andockfenster, die Ergebnisse bleiben. Der Zeitgeber gehört
+// der Umgebung (IAtlasSelfTestEnvironment.SetTicking) und ruft Tick auf, solange ein Lauf besteht. Ohne VCL.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Text.SelfTestFile,
+  Atlas.IDE.SelfTest.Scenarios.Contract,
+  Atlas.IDE.SelfTest.Scenarios.Hosting.View,
+  Atlas.IDE.SelfTest.Shell.Run,
+  Atlas.IDE.SelfTest.Shell.Sets;
+
+type
+  TAtlasSelfTestSession = class
+  private type
+    /// <summary>Zeiten des letzten Laufs: Beginn in UTC und Ortszeit, Ende in UTC.</summary>
+    TTimes = record
+      StartedUtc: TDateTime;
+      StartedLocal: TDateTime;
+      FinishedUtc: TDateTime;
+    end;
+  private
+    FHost: IAtlasScenarioHost;
+    FEnv: IAtlasSelfTestEnvironment;
+    FView: IAtlasSelfTestView;
+    FSets: TAtlasSelfTestSets;
+    FResults: TArray<TAtlasScenarioResult>;
+    FRun: TAtlasSelfTestRun;
+    FRunning: Boolean;
+    FStopped: Boolean;
+    FTimes: TTimes;
+    FOnFinished: TProc;
+    procedure ResetResults;
+    procedure Show;
+    procedure ShowState;
+    procedure ScenarioChanged;
+    procedure RunFinished;
+    function Handlers: TAtlasSelfTestHandlers;
+  public
+    constructor Create(const AHost: IAtlasScenarioHost; const AEnv: IAtlasSelfTestEnvironment);
+    destructor Destroy; override;
+    /// <summary>Fenster anschließen und füllen; das Fenster zeigt den Stand der Sitzung.</summary>
+    procedure AttachView(const AView: IAtlasSelfTestView);
+    /// <summary>Fenster AView lösen (es wird zerstört); der Lauf geht weiter. Ist ein anderes Fenster angeschlossen,
+    /// bleibt es.</summary>
+    procedure DetachView(const AView: IAtlasSelfTestView);
+    /// <summary>Sätze neu aus dem Ordner lesen; der gewählte Satz bleibt, wenn es ihn noch gibt. Ergebnisse
+    /// gehen verloren. Während eines Laufs ohne Wirkung.</summary>
+    procedure Reload;
+    procedure SelectSet(AIndex: Integer);
+    /// <summary>Wählt den Satz mit der Kennung ASetId; False, wenn es ihn nicht gibt oder ein Lauf besteht.</summary>
+    function SelectSetById(const ASetId: string): Boolean;
+    procedure RunAll;
+    procedure RunFailed;
+    procedure RunSelected;
+    /// <summary>Szenarien AIndices des gewählten Satzes ausführen (Indizes in der Liste des Satzes).</summary>
+    procedure RunScenarios(const AIndices: TArray<Integer>);
+    procedure Stop;
+    /// <summary>Den Lauf ein Stück weiterbringen; vom Zeitgeber der Umgebung gerufen.</summary>
+    procedure Tick;
+    procedure SaveReport;
+    /// <summary>Bericht zum gewählten Satz mit den Ergebnissen bis jetzt.</summary>
+    function BuildReport: TSelfTestFile;
+    /// <summary>Zur Stelle des Szenarios in seiner Datei (Enter im Fenster).</summary>
+    procedure OpenLocation(AIndex: Integer);
+    /// <summary>Szenariodatei an der Zeile des Szenarios öffnen (F4).</summary>
+    procedure OpenFile(AIndex: Integer);
+    property Running: Boolean read FRunning;
+    property Results: TArray<TAtlasScenarioResult> read FResults;
+    property Sets: TAtlasSelfTestSets read FSets;
+    /// <summary>Der Lauf ist zu Ende (auch nach „Anhalten“).</summary>
+    property OnFinished: TProc read FOnFinished write FOnFinished;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Details,
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Texts,
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Tree,
+  Atlas.IDE.SelfTest.Scenarios.Paths,
+  Atlas.IDE.SelfTest.Shell.Report;
+
+type
+  TId = TAtlasSelfTestHostingTextId;
+
+{ TAtlasSelfTestSession }
+
+constructor TAtlasSelfTestSession.Create(const AHost: IAtlasScenarioHost; const AEnv: IAtlasSelfTestEnvironment);
+begin
+  inherited Create;
+  FHost := AHost;
+  FEnv := AEnv;
+  FSets := TAtlasSelfTestSets.Create;
+end;
+
+destructor TAtlasSelfTestSession.Destroy;
+begin
+  FView := nil;
+  if FRunning and (FRun <> nil) then
+  begin
+    FRun.OnFinished := nil;
+    FRun.Stop;
+    FEnv.SetTicking(False);
+  end;
+  FreeAndNil(FRun);
+  FreeAndNil(FSets);
+  inherited Destroy;
+end;
+
+procedure TAtlasSelfTestSession.ResetResults;
+var
+  mIndex: Integer;
+begin
+  FResults := nil;
+  SetLength(FResults, Length(FSets.Scenarios));
+  for mIndex := 0 to High(FResults) do
+  begin
+    FResults[mIndex] := Default(TAtlasScenarioResult);
+    FResults[mIndex].Id := FSets.Scenarios[mIndex].Id;
+  end;
+  FStopped := False;
+  FTimes.StartedLocal := 0;
+end;
+
+procedure TAtlasSelfTestSession.Show;
+begin
+  if FView = nil then
+  begin
+    Exit;
+  end;
+  FView.SetSets(FSets.Captions, FSets.Index);
+  FView.SetScenarios(FSets.Scenarios, FResults);
+  FView.SetRunning(FRunning);
+  ShowState;
+end;
+
+/// <summary>Statuszeile und Meldungszeile: während des Laufs der Stand des Szenarios (oder das Warten auf Atlas),
+/// sonst die Zusammenfassung.</summary>
+procedure TAtlasSelfTestSession.ShowState;
+var
+  mStatus: string;
+  mMessage: string;
+begin
+  if FView = nil then
+  begin
+    Exit;
+  end;
+  mMessage := '';
+  if FRunning and (FRun <> nil) and FRun.Waiting then
+  begin
+    mStatus := TAtlasSelfTestHostingTexts.Fmt(TId.StatusWaiting, [FRun.WaitReason]);
+    mMessage := TAtlasSelfTestHostingTexts.Fmt(TId.NotReady, [FRun.WaitReason]);
+  end
+  else if FRunning and (FRun <> nil) then
+  begin
+    mStatus := TAtlasSelfTestDetails.RunningStatus(FRun.Position + 1, FRun.Count, FRun.Current);
+  end
+  else
+  begin
+    mStatus := TAtlasSelfTestDetails.Status(TAtlasSelfTestTree.Summarize(FSets.Scenarios, FResults),
+      FTimes.StartedLocal, FEnv.Now, FEnv.AtlasVersion);
+    if FStopped then
+    begin
+      mStatus := TAtlasSelfTestHostingTexts.Fmt(TId.StatusStopped, [mStatus]);
+    end;
+  end;
+  FView.SetStatus(mStatus);
+  FView.SetMessage(mMessage);
+end;
+
+function TAtlasSelfTestSession.Handlers: TAtlasSelfTestHandlers;
+begin
+  Result := Default(TAtlasSelfTestHandlers);
+  Result.OnRunAll := RunAll;
+  Result.OnRunFailed := RunFailed;
+  Result.OnRunSelected := RunSelected;
+  Result.OnSaveReport := SaveReport;
+  Result.OnStop := Stop;
+  Result.OnSet := SelectSet;
+  Result.OnOpenLocation := OpenLocation;
+  Result.OnOpenFile := OpenFile;
+end;
+
+procedure TAtlasSelfTestSession.AttachView(const AView: IAtlasSelfTestView);
+begin
+  FView := AView;
+  if FView <> nil then
+  begin
+    FView.SetHandlers(Handlers);
+  end;
+  Show;
+end;
+
+procedure TAtlasSelfTestSession.DetachView(const AView: IAtlasSelfTestView);
+begin
+  if FView = AView then
+  begin
+    FView := nil;
+  end;
+end;
+
+procedure TAtlasSelfTestSession.Reload;
+begin
+  if FRunning then
+  begin
+    Exit;
+  end;
+  FSets.Load(FEnv.ScenarioFolder);
+  ResetResults;
+  Show;
+end;
+
+procedure TAtlasSelfTestSession.SelectSet(AIndex: Integer);
+begin
+  if not FRunning and FSets.Select(AIndex) then
+  begin
+    ResetResults;
+    Show;
+  end;
+end;
+
+function TAtlasSelfTestSession.SelectSetById(const ASetId: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  mIndex := FSets.IndexOf(ASetId);
+  Result := not FRunning and (mIndex >= 0);
+  if Result then
+  begin
+    SelectSet(mIndex);
+  end;
+end;
+
+procedure TAtlasSelfTestSession.RunAll;
+var
+  mIndices: TArray<Integer>;
+  mIndex: Integer;
+begin
+  mIndices := nil;
+  SetLength(mIndices, Length(FSets.Scenarios));
+  for mIndex := 0 to High(mIndices) do
+  begin
+    mIndices[mIndex] := mIndex;
+  end;
+  RunScenarios(mIndices);
+end;
+
+procedure TAtlasSelfTestSession.RunFailed;
+begin
+  RunScenarios(TAtlasSelfTestTree.FailedOf(FResults));
+end;
+
+procedure TAtlasSelfTestSession.RunSelected;
+begin
+  if FView <> nil then
+  begin
+    RunScenarios(FView.SelectedScenarios);
+  end;
+end;
+
+procedure TAtlasSelfTestSession.RunScenarios(const AIndices: TArray<Integer>);
+begin
+  if FRunning or (Length(AIndices) = 0) then
+  begin
+    Exit;
+  end;
+  FreeAndNil(FRun);
+  FRun := TAtlasSelfTestRun.Create(FHost, FSets.Scenarios, AIndices);
+  if FRun.Count = 0 then
+  begin
+    FreeAndNil(FRun);
+    Exit;
+  end;
+  FRun.Reset(FResults);
+  FRun.OnChanged := ScenarioChanged;
+  FRun.OnFinished := RunFinished;
+  FRunning := True;
+  FStopped := False;
+  FTimes.StartedUtc := FEnv.NowUtc;
+  FTimes.StartedLocal := FEnv.Now;
+  FEnv.SetTicking(True);
+  FRun.Start;
+  Show;
+  Tick;
+end;
+
+procedure TAtlasSelfTestSession.ScenarioChanged;
+begin
+  FRun.CopyResults(FResults);
+  if FView <> nil then
+  begin
+    FView.SetScenarios(FSets.Scenarios, FResults);
+  end;
+end;
+
+procedure TAtlasSelfTestSession.RunFinished;
+begin
+  FRun.CopyResults(FResults);
+  FRunning := False;
+  FTimes.FinishedUtc := FEnv.NowUtc;
+  FEnv.SetTicking(False);
+  Show;
+  if Assigned(FOnFinished) then
+  begin
+    FOnFinished();
+  end;
+end;
+
+procedure TAtlasSelfTestSession.Stop;
+begin
+  if FRunning and (FRun <> nil) then
+  begin
+    FStopped := True;
+    FRun.Stop;
+  end;
+end;
+
+procedure TAtlasSelfTestSession.Tick;
+begin
+  if FRunning and (FRun <> nil) then
+  begin
+    FRun.Advance;
+    if FRunning then
+    begin
+      FRun.CopyResults(FResults);
+      ShowState;
+    end;
+  end;
+end;
+
+function TAtlasSelfTestSession.BuildReport: TSelfTestFile;
+var
+  mEnd: TDateTime;
+begin
+  mEnd := FTimes.FinishedUtc;
+  if FRunning or (mEnd < FTimes.StartedUtc) then
+  begin
+    mEnd := FEnv.NowUtc;
+  end;
+  Result := Default(TSelfTestFile);
+  if FSets.HasCurrent then
+  begin
+    Result := TAtlasSelfTestReport.Build(FSets.Current, FResults, FEnv.AtlasVersion, FTimes.StartedUtc, mEnd);
+  end;
+end;
+
+procedure TAtlasSelfTestSession.SaveReport;
+var
+  mReport: TSelfTestFile;
+  mFile, mError, mStatus: string;
+begin
+  mReport := BuildReport;
+  if (FView <> nil) and ((mReport.Total = 0) or (mReport.Count(TSelfTestFiles.cOutcomeNotRun) = mReport.Total)) then
+  begin
+    FView.SetStatus(TAtlasSelfTestHostingTexts.Text(TId.ReportNothing));
+    Exit;
+  end;
+  if not FEnv.ChooseReportFile(TSelfTestFiles.FileName(mReport.FinishedAtUtc), mFile) then
+  begin
+    Exit;
+  end;
+  if FEnv.WriteReport(mFile, TSelfTestFiles.ToJson(mReport), mError) then
+  begin
+    mStatus := TAtlasSelfTestHostingTexts.Fmt(TId.ReportSaved, [mFile]);
+  end
+  else
+  begin
+    mStatus := TAtlasSelfTestHostingTexts.Fmt(TId.ReportFailed, [mError]);
+  end;
+  if FView <> nil then
+  begin
+    FView.SetStatus(mStatus);
+  end;
+end;
+
+procedure TAtlasSelfTestSession.OpenLocation(AIndex: Integer);
+var
+  mScenario: TAtlasScenario;
+  mLine: Integer;
+begin
+  if (AIndex < 0) or (AIndex > High(FSets.Scenarios)) then
+  begin
+    Exit;
+  end;
+  mScenario := FSets.Scenarios[AIndex];
+  if mScenario.FileName = '' then
+  begin
+    OpenFile(AIndex);
+    Exit;
+  end;
+  mLine := 0;
+  if mScenario.Place.Kind = TAtlasScenarioPlaceKind.Position then
+  begin
+    mLine := mScenario.Place.Line;
+  end;
+  FEnv.OpenAt(TAtlasScenarioPaths.FilePath(mScenario), mLine);
+end;
+
+procedure TAtlasSelfTestSession.OpenFile(AIndex: Integer);
+begin
+  if (AIndex >= 0) and (AIndex <= High(FSets.Scenarios)) and (FSets.Scenarios[AIndex].SourceFile <> '') then
+  begin
+    FEnv.OpenAt(FSets.Scenarios[AIndex].SourceFile, FSets.Scenarios[AIndex].SourceLine);
+  end;
+end;
+
+end.

@@ -725,6 +725,7 @@
         <DCCReference Include="Source\Features\Editing\Editing.MutantCases.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MutantCases.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.BoundaryTests.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.PropertyCases.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.SuggestConst.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.VarBlock.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Formatting.Protocol.pas"/>
@@ -990,6 +991,7 @@
         <DCCReference Include="Source\Core\Core.Compiler.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MinimalCase.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.MinimalCase.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.Patterns.pas"/>
         <DCCReference Include="Source\Platform\Platform.Server.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Platform.pas"/>
         <BuildConfiguration Include="Base">

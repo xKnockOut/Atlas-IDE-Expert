@@ -27,6 +27,9 @@
 // - Für „Test debuggen“ (#585, Atlas.IDE.Tests.Testing.Debugger): Projektwahl, Ziel,
 //   Build vorab, Sperre während der Sitzung (Debugging) und das Ergebnis aus
 //   dem XML-Bericht des Laufs im Debugger (ReportRun).
+// - Zuletzt rote Tests zuerst (tests.failedFirst, #2401): Bei „Alle Tests“ läuft erst ein kurzer Lauf nur mit den
+//   zuletzt roten Tests, danach der Rest (Report.BeginAll, Report.RestNames, Atlas.IDE.Tests.Testing.FailedFirst);
+//   Report.CancelRest beendet den Rest. Läufe einzelner Tests, Serien und Tests beim Speichern bleiben ein Lauf.
 // - Hängt ein Test (#2397), führt RunRest alle Tests ohne ihn aus. Das gilt auch für Läufe aus Serie, Testlisten
 //   und Tests beim Speichern.
 // - RunQuiet (#1775, Tests beim Speichern): Lauf im Hintergrund ohne Frage
@@ -80,6 +83,9 @@ type
     FReport: TAtlasIdeTestReport;
     procedure SetDebugging(AValue: Boolean);
     procedure Start(const AProject: string; const ATests: TArray<string>; ABuildFirst: Boolean);
+    /// <summary>Alle Tests von AProject: mit tests.failedFirst erst die zuletzt roten, danach der Rest (#2401).
+    /// </summary>
+    procedure StartAll(const AProject: string; ABuildFirst: Boolean);
     procedure Execute(const ATarget: TAtlasTestTarget);
     procedure Finish(const ATarget: TAtlasTestTarget; AOutcome: TAtlasVcsOutcome; AExitCode: Integer;
       const AExe: TAtlasTestsExeOutput);
@@ -191,6 +197,20 @@ begin
     end;
 end;
 
+/// <summary>Soll der Rest nach „Zuletzt rote zuerst“ (#2401) abbrechen? Für den Prozessläufer im Thread des Laufs.
+/// </summary>
+function RestCancel(AReport: TAtlasIdeTestReport): TFunc<Boolean>;
+var
+  mReport: TAtlasIdeTestReport;
+begin
+  mReport := AReport;
+  Result :=
+    function: Boolean
+    begin
+      Result := mReport.RestCancelled;
+    end;
+end;
+
 /// <summary>Grund, aus dem nach dem Build vor den Tests nichts läuft (AError: Build abgelehnt, sonst
 /// fehlgeschlagen); '' nach einem erfolgreichen Build.</summary>
 function BuildRefusal(const AProject: string; ASucceeded: Boolean; const AError: string): string;
@@ -252,13 +272,14 @@ var
 begin
   if Busy then
   begin
+    // Ein laufender Lauf (auch ein geteilter, #2401) bleibt, wie er ist.
     FOutput.Refuse(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBusy));
     Exit;
   end;
   mTarget := TargetOf(AProject, ATests);
   if not TAtlasTestRun.CanRun(mTarget.Platform) then
   begin
-    FOutput.Refuse(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsPlatform, [ProjectName(mTarget.Project),
+    FReport.Refuse(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsPlatform, [ProjectName(mTarget.Project),
       mTarget.Platform]));
     Exit;
   end;
@@ -283,7 +304,7 @@ begin
       Inc(FVersion);
       if BuildRefusal(mTarget.Project, ASucceeded, AError) <> '' then
       begin
-        FOutput.Refuse(BuildRefusal(mTarget.Project, ASucceeded, AError));
+        FReport.Refuse(BuildRefusal(mTarget.Project, ASucceeded, AError));
         Exit;
       end;
       if AOutputFile <> '' then
@@ -295,7 +316,7 @@ begin
   begin
     FBusy := False;
     Inc(FVersion);
-    FOutput.Refuse(BuildRefusal(mTarget.Project, False, mReason));
+    FReport.Refuse(BuildRefusal(mTarget.Project, False, mReason));
   end;
 end;
 
@@ -304,7 +325,24 @@ procedure TAtlasIdeTests.Finish(const ATarget: TAtlasTestTarget; AOutcome: TAtla
 begin
   FBusy := False;
   Inc(FVersion);
-  FReport.Finish(ATarget, AOutcome, AExitCode, AExe);
+  if FReport.Finish(ATarget, AOutcome, AExitCode, AExe) then
+  begin
+    // Der erste Teil von „Zuletzt rote zuerst“ (#2401) ist gemeldet: Der Rest folgt, ohne erneut zu bauen.
+    Start(ATarget.Project, FReport.RestNames, False);
+  end;
+end;
+
+procedure TAtlasIdeTests.StartAll(const AProject: string; ABuildFirst: Boolean);
+var
+  mFirst: TArray<string>;
+begin
+  mFirst := nil;
+  // Läuft schon etwas, lehnt Start ab; der Stand eines laufenden geteilten Laufs bleibt unberührt.
+  if not Busy then
+  begin
+    mFirst := FReport.BeginAll(AProject);
+  end;
+  Start(AProject, mFirst, ABuildFirst);
 end;
 
 procedure TAtlasIdeTests.RunRest(const AProject: string; const ANames: TArray<string>);
@@ -331,7 +369,7 @@ begin
   ResolveProject('',
     procedure(const AProject: string)
     begin
-      Start(AProject, nil, TAtlasSettings.Current.TestsBuildFirst);
+      StartAll(AProject, TAtlasSettings.Current.TestsBuildFirst);
     end);
 end;
 
@@ -396,7 +434,7 @@ begin
     AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.WelcomeQuickReasonNotOpened);
     Exit;
   end;
-  Start(mProject, nil, True);
+  StartAll(mProject, True);
   Result := True;
 end;
 
@@ -450,7 +488,7 @@ begin
     Exit;
   end;
   // Gerade gebaut: nicht noch einmal.
-  Start(mProject, nil, False);
+  StartAll(mProject, False);
 end;
 
 procedure TAtlasIdeTests.ResolveProject(const AFileName: string; const AThen: TAtlasTestsProjectProc);
@@ -530,10 +568,11 @@ var
   mKeep: IInterface;
   mLog: Boolean;
   mLimitMs: Int64;
+  mCancel: TFunc<Boolean>;
 begin
   if (ATarget.Executable = '') or not FileExists(ATarget.Executable) then
   begin
-    FOutput.Refuse(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsNoExe, [ProjectName(ATarget.Project),
+    FReport.Refuse(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsNoExe, [ProjectName(ATarget.Project),
       ATarget.Executable]));
     Exit;
   end;
@@ -543,6 +582,7 @@ begin
   mKeep := FAliveRef;
   mLog := TAtlasSettings.Current.TestsLog;
   mLimitMs := Int64(TAtlasSettings.Current.TestsTestTimeoutSec) * cMsPerSecond;
+  mCancel := RestCancel(FReport);
   FBusy := True;
   Inc(FVersion);
   FOutput.Tell(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsStarted, [ProjectName(mTarget.Project),
@@ -555,7 +595,7 @@ begin
       mRun: TAtlasVcsRunResult;
       mExe: TAtlasTestsExeOutput;
     begin
-      mRun := TAtlasTestExeRun.Run(mFactory, mTarget, mLog, mLimitMs, mExe);
+      mRun := TAtlasTestExeRun.Run(mFactory, mTarget, mLog, mLimitMs, mCancel, mExe);
       TAtlasMainThread.Queue(TAtlasFeature.Build,
         procedure
         begin

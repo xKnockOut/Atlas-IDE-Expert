@@ -41,6 +41,8 @@ type
     [Test]
     procedure NoCaseSaysSo;
     [Test]
+    procedure PatternBodyHasNoCaseAndKeepsTheReason;
+    [Test]
     procedure EmptyReasonGetsPlaceholder;
     [Test]
     procedure UrlCarriesTitleAndBody;
@@ -210,6 +212,25 @@ begin
   Assert.AreEqual(0, Pos('```', mBody), 'kein Codeblock ohne Fall');
   Assert.IsTrue(Pos(TAtlasRulesFalseAlarmStrings.Text(TAtlasRulesFalseAlarmTextId.IssueNoCase), mBody) > 0, mBody);
   Assert.AreEqual(0, Pos('procedure A;', mBody), 'der Text der Unit bleibt draußen');
+end;
+
+procedure TAtlasFalseAlarmReportTests.PatternBodyHasNoCaseAndKeepsTheReason;
+var
+  mDraft: TAtlasFalseAlarmDraft;
+  mText: string;
+begin
+  // Ein Muster aus Unterdrückungen (#2614) hat keinen Fall: weder Codeblock noch „kein Minimalfall“.
+  mDraft := Default(TAtlasFalseAlarmDraft);
+  mDraft.Rule := 'catch-all-without-raise';
+  mDraft.Pattern := True;
+  mDraft.Reason := 'Muster in 33 Unterdrückungen.';
+  mDraft.Version := '2.5.0';
+  mText := TAtlasFalseAlarmReport.Body(mDraft);
+  Assert.IsTrue(mText.Contains('Gemeldet wird ein Muster in Unterdrückungen und Baseline'), mText);
+  Assert.IsTrue(mText.Contains('Muster in 33 Unterdrückungen.'), mText);
+  Assert.IsFalse(mText.Contains('Kein Minimalfall möglich'), mText);
+  Assert.IsFalse(mText.Contains('```'), mText);
+  Assert.AreEqual(mText, TAtlasFalseAlarmReport.ShortBody(mDraft), 'Kurz- und Langfassung sind gleich');
 end;
 
 procedure TAtlasFalseAlarmReportTests.EmptyReasonGetsPlaceholder;

@@ -49,7 +49,9 @@ type
     // Benchmarks mit Wiederholungen, Median und Streuung (#2622).
     BenchmarkCommand, SettingsTestsBenchmarkRuns,
     // Spuren der Tests außerhalb des Testordners (#2625).
-    TracesCommand);
+    TracesCommand,
+    // Zuletzt rote Tests zuerst (#2401).
+    SettingsTestsFailedFirst);
 
   TAtlasTestsShellTexts = class
   public
@@ -152,7 +154,8 @@ const
      'Tests',
      'Benchmark messen',
      'Läufe je Benchmark-Messung (nach dem Aufwärmlauf)',
-     'Tests mit Spurensuche ausführen'),
+     'Tests mit Spurensuche ausführen',
+     'Zuletzt rote Tests zuerst ausführen'),
     ('Run tests',
      'Re-run failed tests',
      'Debug test at cursor',
@@ -239,7 +242,8 @@ const
      'Tests',
      'Measure benchmark',
      'Runs per benchmark measurement (after the warm-up run)',
-     'Run tests and look for traces'));
+     'Run tests and look for traces',
+     'Run the tests that failed last time first'));
 
 { TAtlasTestsShellTexts }
 

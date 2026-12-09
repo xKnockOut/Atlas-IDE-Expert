@@ -49,6 +49,9 @@ type
     /// <summary>Unterdrückungen je Regel (--suppression-stats) als Zeilen; sonst eine Zeile mit der Meldung.
     /// </summary>
     class function Suppressions: TArray<string>; static;
+    /// <summary>Muster in Unterdrückungen und Baseline (--suppression-patterns, #2614) als JSON-Text in AAnswer; die
+    /// Fehlermeldung oder ''.</summary>
+    class function Patterns(out AAnswer: string): string; static;
   end;
 
 implementation
@@ -65,14 +68,16 @@ const
   cUpdateBaselineArgs = '--update-baseline';
   /// <summary>Optionen der Auswertung der Unterdrückungen; Platzhalter ist die Ausgabedatei.</summary>
   cSuppressionArgs = '--suppression-stats --format json --output "%s"';
+  /// <summary>Optionen der Auswertung der Muster (#2614); Platzhalter ist die Ausgabedatei.</summary>
+  cPatternArgs = '--suppression-patterns --format json --output "%s"';
 
-/// <summary>Zeilen der Auswertung in AFileName; ohne Unterdrückung eine Zeile, die das sagt.</summary>
-function SuppressionRows(const AFileName: string): TArray<string>;
+/// <summary>Zeilen der Auswertung AJson; ohne Unterdrückung eine Zeile, die das sagt.</summary>
+function SuppressionRows(const AJson: string): TArray<string>;
 var
   mRow: TAtlasSuppressionRow;
 begin
   Result := nil;
-  for mRow in TAtlasBaselineInfo.Suppressions(TFile.ReadAllText(AFileName, TEncoding.UTF8)) do
+  for mRow in TAtlasBaselineInfo.Suppressions(AJson) do
   begin
     Result := Result + [TAtlasRulesBaselineStrings.Fmt(TAtlasRulesBaselineTextId.ServerPageSuppressionRow,
       [mRow.Rule, mRow.Total, mRow.Unused, mRow.Files])];
@@ -172,26 +177,24 @@ begin
   Result := BaselineText;
 end;
 
-class function TAtlasIdeRulesMaintenance.Suppressions: TArray<string>;
+/// <summary>Auswertung des Servers mit den Optionen AOptionsFormat (Platzhalter: Ausgabedatei) für das aktive
+/// Projekt; AText ist der Inhalt der Ausgabedatei, das Ergebnis die Fehlermeldung oder ''.</summary>
+function RunToFile(const AOptionsFormat: string; out AText: string): string;
 var
-  mOutputFile, mOutput, mError: string;
+  mOutputFile, mOutput: string;
 begin
-  if (CurrentProject = '') or not Assigned(FServices.RunTool) then
+  AText := '';
+  if (CurrentProject = '') or not Assigned(TAtlasIdeRulesMaintenance.FServices.RunTool) then
   begin
-    Result := [TAtlasStrings.Text(TAtlasTextId.ProjectSettingsNoProject)];
-    Exit;
+    Exit(TAtlasStrings.Text(TAtlasTextId.ProjectSettingsNoProject));
   end;
   mOutputFile := TPath.GetTempFileName;
   try
-    mError := FServices.RunTool(Format(cCheckArgs, [CurrentProject,
-      Format(cSuppressionArgs, [mOutputFile])]), mOutput);
-    if mError <> '' then
+    Result := TAtlasIdeRulesMaintenance.FServices.RunTool(Format(cCheckArgs, [CurrentProject,
+      Format(AOptionsFormat, [mOutputFile])]), mOutput);
+    if (Result = '') and FileExists(mOutputFile) then
     begin
-      Result := [mError];
-    end
-    else
-    begin
-      Result := SuppressionRows(mOutputFile);
+      AText := TFile.ReadAllText(mOutputFile, TEncoding.UTF8);
     end;
   finally
     if FileExists(mOutputFile) then
@@ -199,6 +202,26 @@ begin
       TFile.Delete(mOutputFile);
     end;
   end;
+end;
+
+class function TAtlasIdeRulesMaintenance.Suppressions: TArray<string>;
+var
+  mText, mError: string;
+begin
+  mError := RunToFile(cSuppressionArgs, mText);
+  if mError <> '' then
+  begin
+    Result := [mError];
+  end
+  else
+  begin
+    Result := SuppressionRows(mText);
+  end;
+end;
+
+class function TAtlasIdeRulesMaintenance.Patterns(out AAnswer: string): string;
+begin
+  Result := RunToFile(cPatternArgs, AAnswer);
 end;
 
 end.

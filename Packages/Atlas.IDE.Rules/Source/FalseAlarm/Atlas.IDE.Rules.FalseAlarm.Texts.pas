@@ -17,7 +17,7 @@ type
     SummaryReduced, SummaryKept,
     // Text des Issues.
     IssueTitle, IssueIntro, IssueRule, IssueMessage, IssueLine, IssueRoutine, IssueVersion, IssueCase, IssueNoCase,
-    IssueReduced, IssueNamesReplaced, IssueNamesKept, IssueReason, IssueNoReason, IssueUrlShort);
+    IssueReduced, IssueNamesReplaced, IssueNamesKept, IssueReason, IssueNoReason, IssueUrlShort, IssuePattern);
 
   TAtlasRulesFalseAlarmStrings = class
   public
@@ -55,7 +55,8 @@ const
      'Namen, Zeichenketten und Kommentare stehen unverändert im Fall.',
      'Warum ist das ein Fehlalarm?',
      '(keine Angabe)',
-     'Der Fall und alle Angaben liegen in der Zwischenablage; bitte hier einfügen.'),
+     'Der Fall und alle Angaben liegen in der Zwischenablage; bitte hier einfügen.',
+     'Gemeldet wird ein Muster in Unterdrückungen und Baseline, kein einzelner Fall; die Merkmale stehen unten.'),
     ('False alarm %s: building the minimal case …',
      'False alarm: this finding has no rule.',
      'False alarm: the finding does not belong to a file.',
@@ -77,7 +78,8 @@ const
      'Names, strings and comments are unchanged in the case.',
      'Why is this a false alarm?',
      '(no details)',
-     'The case and all details are on the clipboard; please paste them here.'));
+     'The case and all details are on the clipboard; please paste them here.',
+     'A pattern in suppressions and baseline is reported, not a single case; the features are listed below.'));
 
 { TAtlasRulesFalseAlarmStrings }
 

@@ -688,6 +688,7 @@ Shell.ReplayServer.Tests
 
 # Atlas.Text
 Atlas.Text.Anonymize.Tests
+Atlas.Testing.Properties.Tests
 Atlas.Text.Chars.Tests
 Atlas.Text.Columns.Tests
 Atlas.Text.Arrays.Tests
@@ -734,6 +735,7 @@ Atlas.Text.LibraryNames.Tests
 Atlas.Text.TestResults.Tests
 Atlas.Text.McpStatistics.Tests
 Atlas.Text.TestRunFile.Tests
+Atlas.Text.SelfTestFile.Tests
 Atlas.Text.IdeContext.Tests
 Atlas.Text.AssistantOrigin.Tests
 Atlas.Text.Xml.Tests
@@ -843,6 +845,7 @@ Editing.ExtractInterface.Tests
 Editing.ExtractSuperclass.Tests
 Editing.FormatCheck.Tests
 Editing.Formatter.Indent.Tests
+Editing.Properties.Tests
 Editing.Formatter.Layout.Tests
 Editing.Formatter.Tests
 Atlas.Common.Pascal.ForwardDeclarations.Tests
@@ -1058,6 +1061,7 @@ Lsp.Mutants.Tests
 Lsp.Branches.Tests
 Lsp.TestProfile.Tests
 Editing.BoundaryTests.Protocol.Tests
+Editing.PropertyCases.Tests
 Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
 Lsp.ValueSearch.Tests
@@ -1875,11 +1879,13 @@ Atlas.IDE.Tests.Testing.UnitScans.Tests
 Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.Hang.Tests
 Atlas.IDE.Tests.Testing.RestRun.Tests
+Atlas.IDE.Tests.Testing.FailedFirst.Tests
 Atlas.IDE.Tests.Testing.ResultBook.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests
 Atlas.IDE.Tests.Testing.StatusField.Tests
 Atlas.IDE.Tests.Testing.CaseTable.Tests
 Atlas.IDE.Tests.Testing.BoundaryCases.Tests
+Atlas.IDE.Tests.Testing.PropertyCases.Tests
 Atlas.IDE.Tests.Testing.Untested.Tests
 Atlas.IDE.Tests.Testing.Lists.Tests
 Atlas.IDE.Tests.Testing.Hosting.ListText.Tests
@@ -2058,6 +2064,7 @@ Shell.Composition.Sbom.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
+Atlas.Common.Findings.SuppressionPatterns.Tests
 Lsp.ConfigurationProtocol.Tests
 Atlas.Plugin.Hover.DebugValue.Tests
 Atlas.IDE.Debugger.Debug.Visualizers.Tests
@@ -2097,6 +2104,9 @@ Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
 Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter.Tests
 Atlas.IDE.Rules.FalseAlarm.Report.Tests
+Atlas.IDE.Rules.Patterns.Apply.Tests
+Atlas.IDE.Rules.Patterns.Runner.Tests
+Atlas.IDE.Rules.Patterns.Report.Tests
 Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
@@ -2109,8 +2119,25 @@ Atlas.IDE.SelfTest.Scenarios.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Reader.Tests
 Atlas.IDE.SelfTest.Shell.Texts.Tests
 Atlas.IDE.SelfTest.Scenarios.Schema.Tests
+Atlas.IDE.SelfTest.Scenarios.Runner.Tests
+Atlas.IDE.SelfTest.Scenarios.Paths.Tests
+Atlas.IDE.SelfTest.Scenarios.Failures.Tests
+Atlas.IDE.SelfTest.Scenarios.Keys.Tests
+Atlas.IDE.SelfTest.Adapters.LogTail.Tests
+Atlas.IDE.SelfTest.Adapters.Probes.Tests
+Atlas.IDE.SelfTest.Adapters.Readiness.Tests
+Atlas.IDE.SelfTest.Adapters.Folders.Tests
+Atlas.IDE.SelfTest.Adapters.KeyEvents.Tests
+Atlas.IDE.SelfTest.Shell.Sets.Tests
+Atlas.IDE.SelfTest.Shell.Run.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.Tree.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.Details.Tests
+Atlas.IDE.SelfTest.Shell.Session.Tests
 Lsp.MinimalCase.Tests
 Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests
+Core.Linter.Patterns.Tests

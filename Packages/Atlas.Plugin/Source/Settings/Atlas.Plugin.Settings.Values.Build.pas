@@ -240,6 +240,8 @@ type
     /// <summary>Fenster „Atlas-Tests“ nach einem Lauf mit Fehlschlägen oder Abbruch zeigen (#2467,
     /// tests.window.openOnFailure).</summary>
     TestsWindowOnFailure: Boolean;
+    /// <summary>Zuletzt rote Tests zuerst ausführen, den Rest danach (#2401, tests.failedFirst).</summary>
+    TestsFailedFirst: Boolean;
     /// <summary>Testlisten im Fenster „Atlas-Tests“ (#2167, tests.lists).</summary>
     TestsLists: Boolean;
     /// <summary>Taste für die zuletzt benutzte Testliste (#2167, tests.lists.runKey; TShortCut, 0 = keine).</summary>
@@ -840,6 +842,7 @@ begin
   TestsShowDuration := True;
   TestsWindow := True;
   TestsWindowOnFailure := True;
+  TestsFailedFirst := False;
   TestsLists := True;
   TestsListsRunKey := cDefaultTestsListsRunKey;
   TestsLog := True;
@@ -888,6 +891,7 @@ begin
   AIo.Flag('TestsShowDuration', TestsShowDuration);
   AIo.Flag('TestsWindow', TestsWindow);
   AIo.Flag('TestsWindowOnFailure', TestsWindowOnFailure);
+  AIo.Flag('TestsFailedFirst', TestsFailedFirst);
   AIo.Flag('TestsLists', TestsLists);
   AIo.Number('TestsListsRunKey', TestsListsRunKey);
   AIo.Flag('TestsLog', TestsLog);
