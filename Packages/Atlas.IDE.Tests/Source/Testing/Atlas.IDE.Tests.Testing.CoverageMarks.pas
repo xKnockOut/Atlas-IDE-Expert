@@ -18,6 +18,7 @@
 interface
 
 uses
+  Atlas.Text.Coverage,
   Atlas.IDE.Tests.Testing.Contract.Marks,
   Atlas.IDE.Tests.Testing.Coverage;
 
@@ -40,6 +41,9 @@ type
     /// <summary>Durchläufe der Zeile ALine (0-basiert) von AFileName; -1 ohne Bericht, Datei oder Code. Für die
     /// Zweigabdeckung (#2617).</summary>
     class function HitsAt(const AFileName: string; ALine: Integer): Integer; static;
+    /// <summary>Zeilen mit Code von AFileName im geladenen Bericht (ab 1, aufsteigend, mit Durchläufen); False ohne
+    /// Bericht oder Datei. Für die Abdeckung des geänderten Codes (#2405).</summary>
+    class function LinesOf(const AFileName: string; out ALines: TArray<TCoverageLine>): Boolean; static;
     /// <summary>Kennt der geladene Bericht AFileName?</summary>
     class function HasFile(const AFileName: string): Boolean; static;
     /// <summary>Zählt jeden übernommenen oder vergessenen Bericht; 0 ohne Zustand.</summary>
@@ -59,7 +63,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.Coverage,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts;
@@ -181,6 +184,13 @@ begin
   begin
     Result := FState.HitsAt(AFileName, ALine);
   end;
+end;
+
+class function TAtlasTestsCoverageMarks.LinesOf(const AFileName: string;
+  out ALines: TArray<TCoverageLine>): Boolean;
+begin
+  ALines := nil;
+  Result := Loaded and FState.LinesOf(AFileName, ALines);
 end;
 
 class function TAtlasTestsCoverageMarks.HasFile(const AFileName: string): Boolean;
