@@ -47,6 +47,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache;
 
