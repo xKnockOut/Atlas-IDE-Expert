@@ -34,10 +34,12 @@ type
     RunTask: TAtlasBuildRunFunc;
     TaskSetupOffered: TFunc<string, Boolean>;
     SetupTasks: TAtlasBuildSetupFunc;
+    /// <summary>Datei gespeichert (#2299): Aufgaben mit runOn "save" vormerken.</summary>
+    FileSaved: TProc<string>;
   end;
 
   TAtlasBuildModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
-    IAtlasAppliesSettings, IAtlasFollowsTheme, IAtlasBuildToolsSource)
+    IAtlasAppliesSettings, IAtlasFollowsTheme, IAtlasFollowsSaves, IAtlasBuildToolsSource)
   public const
     cModuleId = 'atlas.build';
     cSwitch = 'buildTools';
@@ -54,6 +56,7 @@ type
     function MenuEntries: TArray<TAtlasMenuEntry>;
     procedure ApplySettings;
     procedure ThemeChanged;
+    procedure FileSaved(const AFileName: string);
     function StartProfiles(const AProject: string; out AActive: string): TArray<string>;
     function RunStartProfile(const AProject, AProfile: string; out AReason: string): Boolean;
     function TaskNames(const AProject: string): TArray<string>;
@@ -110,6 +113,14 @@ end;
 procedure TAtlasBuildModule.ThemeChanged;
 begin
   FHooks.ThemeChanged();
+end;
+
+procedure TAtlasBuildModule.FileSaved(const AFileName: string);
+begin
+  if Assigned(FHooks.FileSaved) then
+  begin
+    FHooks.FileSaved(AFileName);
+  end;
 end;
 
 function TAtlasBuildModule.StartProfiles(const AProject: string; out AActive: string): TArray<string>;

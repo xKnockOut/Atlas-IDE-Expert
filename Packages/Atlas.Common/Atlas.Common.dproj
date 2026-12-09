@@ -503,6 +503,12 @@
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Memo.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.StatusFile.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.ServerActivity.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Candidates.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Contract.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Neutralizer.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Reducer.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Stubs.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Providers.ServerActivityObserver.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Contract.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Cancellation.pas"/>

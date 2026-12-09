@@ -100,6 +100,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.JSON,
   Atlas.Common.Dfm.FormModel,
   Atlas.Common.Documents.Uris,
   Atlas.Common.CodeActions.Contract,
@@ -339,7 +340,11 @@ end;
 procedure TShellCodeActions.RegisterCommands(ACommands: TLspCommands);
 begin
   // Liest nur die abgelegten Treffer; wartet so nicht hinter einem Neuladen, während die Leiste auf die Zahlen wartet.
-  ACommands.RegisterConcurrent(TLspUnitSummary.cCommand, FUnitSummary.Execute);
+  ACommands.RegisterConcurrent(TLspUnitSummary.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := FUnitSummary.Execute(AArguments);
+    end);
 end;
 
 function TShellCodeActions.UsesContextOf(const AUri: string; out AContext: TUsesContext): Boolean;

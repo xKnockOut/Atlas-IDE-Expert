@@ -23,6 +23,8 @@ type
     FProblemsUpdate: TAtlasChoiceBox;
     FProblemsLiveDelay: TEdit;
     FProblemsUnitSummaryMin: TEdit;
+    FProblemsTypingHoldMs: TEdit;
+    FProblemsTypingHoldSeverity: TAtlasChoiceBox;
     FProblemsIdeErrors: TCheckBox;
     /// <summary>problems.ideErrors beim Laden: Wer es wieder einschaltet, will Error Insight neu versuchen.</summary>
     FIdeErrorsWasOn: Boolean;
@@ -38,6 +40,8 @@ type
     property ProblemsUpdateChoice: TAtlasChoiceBox read FProblemsUpdate;
     property ProblemsLiveDelayEdit: TEdit read FProblemsLiveDelay;
     property ProblemsUnitSummaryMinEdit: TEdit read FProblemsUnitSummaryMin;
+    property ProblemsTypingHoldMsEdit: TEdit read FProblemsTypingHoldMs;
+    property ProblemsTypingHoldSeverityChoice: TAtlasChoiceBox read FProblemsTypingHoldSeverity;
   end;
 
 implementation
@@ -46,6 +50,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.Plugin.Problems.IdeErrors,
+  Atlas.Plugin.Settings.ProblemsTypingHold,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.Vcl.Problems.ScopeBox;
@@ -71,6 +76,8 @@ begin
   FProblemsWindowClosedUnits.Choice := Max(0, IndexText(ASettings.ProblemsWindowClosedUnits, cClosedUnitsValues));
   FProblemsCompilerMerge.Choice := Max(0, IndexText(ASettings.ProblemsCompilerMerge, cCompilerMergeValues));
   FProblemsUpdate.Choice := Max(0, IndexText(ASettings.ProblemsUpdate, cProblemsUpdateValues));
+  FProblemsTypingHoldSeverity.Choice := Max(0, IndexText(ASettings.ProblemsTypingHoldSeverity,
+    TAtlasTypingHoldSetting.cValues));
   FIdeErrorsWasOn := ASettings.ProblemsIdeErrors;
 end;
 
@@ -96,6 +103,12 @@ begin
   begin
     ASettings.ProblemsUpdate := cProblemsUpdateValues[FProblemsUpdate.Choice];
   end;
+  if (FProblemsTypingHoldSeverity.Choice >= 0) and
+    (FProblemsTypingHoldSeverity.Choice <= Ord(High(TAtlasTypingHoldSeverity))) then
+  begin
+    ASettings.ProblemsTypingHoldSeverity := TAtlasTypingHoldSetting.cValues[
+      TAtlasTypingHoldSeverity(FProblemsTypingHoldSeverity.Choice)];
+  end;
   // Zu langsam gemerkte Delphi-Version (problems.ideErrorsSlowIn) vergessen, wenn Error Insight wieder an ist.
   ASettings.ProblemsIdeErrorsSlowIn := TAtlasIdeErrorPause.SlowInAfter(FIdeErrorsWasOn, FProblemsIdeErrors.Checked,
     ASettings.ProblemsIdeErrorsSlowIn);
@@ -108,6 +121,7 @@ begin
   FPage.Marks.Bind(FProblemsWindowClosedUnits, ['ProblemsWindowClosedUnits']);
   FPage.Marks.Bind(FProblemsCompilerMerge, ['ProblemsCompilerMerge']);
   FPage.Marks.Bind(FProblemsUpdate, ['ProblemsUpdate']);
+  FPage.Marks.Bind(FProblemsTypingHoldSeverity, ['ProblemsTypingHoldSeverity']);
 end;
 
 procedure TAtlasSettingsRulesPart.Build;
@@ -145,6 +159,13 @@ begin
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProblemsUpdateManual)]);
   FProblemsLiveDelay := BindText('ProblemsLiveDelayMs',
     AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsLiveDelay)));
+  // Neue Hinweise und Warnungen in der getippten Routine zurückhalten (#2573).
+  FProblemsTypingHoldMs := BindText('ProblemsTypingHoldMs',
+    AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsTypingHoldMs)));
+  FProblemsTypingHoldSeverity := AddChoice(
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsTypingHoldSeverity),
+    [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProblemsTypingHoldHints),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProblemsTypingHoldHintsAndWarnings)]);
   // Weg eines Datenflussbefunds (#2574).
   BindCheck('ProblemsFindingPath',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsFindingPath)));

@@ -3,7 +3,9 @@
 // Unterseiten von Tools › Optionen › Atlas (INTAAddInOptions, #227): Der Punkt
 // in der Überschrift („Atlas.Snippets“) hängt die Seite unter „Atlas“.
 // „Snippets“ (#51): Code-Vorlagen ansehen, eigene anlegen, bearbeiten und
-// löschen; gespeichert wird beim Schließen mit OK.
+// löschen; gespeichert wird beim Schließen mit OK. Die Ordner mit den Vorlagen
+// (IDE-Live-Templates, eigene Vorlagen) liest ein Arbeiter-Thread, nicht der
+// Hauptthread (#3635): Die Liste füllt sich kurz nach dem Öffnen der Seite.
 // „Tastenkonflikte“ (#494): Wer welche Taste belegt, fragt die Seite über
 // IAtlasKeyBindings.Owner ab (Vertrag von Base); nach dem Speichern belegt die Komposition die Tasten
 // über Settings.OnChanged neu. Gespeichert wird nicht hier, sondern gesammelt
@@ -91,8 +93,11 @@ function HookText(const AHook: TFunc<string>): string;
 implementation
 
 uses
+  System.Classes,
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Base.Settings.Hosting.NodeFrame,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
@@ -106,6 +111,28 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts;
 
+type
+  /// <summary>Liest die Vorlagen der Seite „Snippets“ im Hintergrund (#3635): Die Ordner der IDE und die eigenen
+  /// Vorlagen sind Dateien (Platte, Netzlaufwerk) und gehören nicht in den Hauptthread. Wie TAtlasIdeImpact ohne
+  /// Objektverweis im Arbeiter: nur Werte, damit nach dem Abmelden nichts ein freigegebenes Objekt erreicht.</summary>
+  TAtlasSnippetsLoad = class
+  private class var
+    FWorkers: TAtlasWorkerSlot;
+    /// <summary>Nummer des jüngsten Ladens; Antworten älterer werden verworfen.</summary>
+    FRequest: Integer;
+    FPage: TAtlasSnippetsPage;
+    class procedure Deliver(ARequest: Integer; const AIde, AOwn: TAtlasSnippetList); static;
+  public
+    class constructor Create;
+    class destructor Destroy;
+    /// <summary>Ordner AIdeFolder (nur mit AImportIde) und AOwnFolder lesen; die Seite bekommt den Katalog danach im
+    /// Hauptthread. Scheitert das Lesen, bleibt sie ohne Katalog (nichts wird gespeichert).</summary>
+    class procedure Start(APage: TAtlasSnippetsPage; AImportIde: Boolean; const AIdeFolder, AOwnFolder: string);
+      static;
+    /// <summary>Seite geschlossen: spätere Antworten verwerfen.</summary>
+    class procedure Cancel; static;
+  end;
+
 function HookText(const AHook: TFunc<string>): string;
 begin
   Result := '';
@@ -113,6 +140,72 @@ begin
   begin
     Result := AHook();
   end;
+end;
+
+{ TAtlasSnippetsLoad }
+
+class constructor TAtlasSnippetsLoad.Create;
+begin
+  FWorkers := TAtlasWorkerSlot.Create(HInstance);
+end;
+
+class destructor TAtlasSnippetsLoad.Destroy;
+begin
+  FreeAndNil(FWorkers);
+end;
+
+class procedure TAtlasSnippetsLoad.Start(APage: TAtlasSnippetsPage; AImportIde: Boolean;
+  const AIdeFolder, AOwnFolder: string);
+var
+  mRequest: Integer;
+  mWorker: TThread;
+begin
+  Inc(FRequest);
+  mRequest := FRequest;
+  FPage := APage;
+  mWorker := TThread.CreateAnonymousThread(
+    procedure
+    var
+      mIde, mOwn: TAtlasSnippetList;
+      mStats: TAtlasLiveTemplateStats;
+      mErrors: TArray<string>;
+    begin
+      mIde := nil;
+      try
+        if AImportIde then
+        begin
+          mIde := TAtlasLiveTemplates.LoadFolder(AIdeFolder, mStats);
+        end;
+        mOwn := TAtlasSnippets.LoadFolder(AOwnFolder, mErrors);
+      except
+        on E: Exception do
+        begin
+          TAtlasGuard.Report(TAtlasFeature.Settings, E);
+          Exit;
+        end;
+      end;
+      TAtlasMainThread.Queue(TAtlasFeature.Settings,
+        procedure
+        begin
+          Deliver(mRequest, mIde, mOwn);
+        end);
+    end);
+  FWorkers.Start(mWorker);
+end;
+
+class procedure TAtlasSnippetsLoad.Deliver(ARequest: Integer; const AIde, AOwn: TAtlasSnippetList);
+begin
+  // Ein neueres Laden läuft schon, die Seite ist geschlossen oder das Package wird entladen.
+  if (ARequest = FRequest) and (FPage <> nil) then
+  begin
+    FPage.Load(TAtlasSnippetCatalog.Create(TAtlasSnippets.BuiltIn, AIde, AOwn));
+  end;
+end;
+
+class procedure TAtlasSnippetsLoad.Cancel;
+begin
+  Inc(FRequest);
+  FPage := nil;
 end;
 
 { TAtlasSnippetOptions }
@@ -140,19 +233,11 @@ begin
 end;
 
 procedure TAtlasSnippetOptions.LoadPage(APage: TAtlasSnippetsPage);
-var
-  mIde, mOwn: TAtlasSnippetList;
-  mStats: TAtlasLiveTemplateStats;
-  mErrors: TArray<string>;
 begin
   FPage := APage;
-  mIde := nil;
-  if TAtlasSettings.Current.ImportIdeTemplates then
-  begin
-    mIde := TAtlasLiveTemplates.LoadFolder(HookText(FIdeTemplateFolder), mStats);
-  end;
-  mOwn := TAtlasSnippets.LoadFolder(HookText(FSnippetFolder), mErrors);
-  FPage.Load(TAtlasSnippetCatalog.Create(TAtlasSnippets.BuiltIn, mIde, mOwn));
+  // Die Haken und die Einstellung hier im Hauptthread auswerten, die Ordner liest der Arbeiter (#3635).
+  TAtlasSnippetsLoad.Start(APage, TAtlasSettings.Current.ImportIdeTemplates, HookText(FIdeTemplateFolder),
+    HookText(FSnippetFolder));
 end;
 
 procedure TAtlasSnippetOptions.FrameCreated(AFrame: TCustomFrame);
@@ -170,6 +255,7 @@ end;
 
 procedure TAtlasSnippetOptions.DialogClosed(Accepted: Boolean);
 begin
+  TAtlasSnippetsLoad.Cancel;
   try
     if Accepted and (FPage <> nil) and (FPage.Catalog <> nil) and FPage.Catalog.Modified then
     begin
