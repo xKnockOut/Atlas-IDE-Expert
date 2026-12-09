@@ -41,6 +41,7 @@ uses
   Rules.Builtin.Testing,
   Rules.Builtin.Events,
   Rules.Builtin.Database,
+  Rules.Builtin.Database.VariantNull,
   Rules.Builtin.Credentials,
   Rules.Builtin.DllExports,
   Rules.Builtin.Files,
@@ -80,6 +81,7 @@ begin
   RegisterTestingRules(ARegistry);
   RegisterEventRules(ARegistry);
   RegisterDatabaseRules(ARegistry);
+  RegisterVariantNullRules(ARegistry);
   RegisterDllExportRules(ARegistry);
   RegisterFileRules(ARegistry);
   RegisterFormRules(ARegistry);
