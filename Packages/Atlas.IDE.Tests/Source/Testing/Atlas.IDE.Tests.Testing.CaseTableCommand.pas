@@ -9,7 +9,7 @@
 //   Fehlern je Zelle und einem WorkspaceEdit, das TAtlasIdeWorkspaceEdit in den Puffer schreibt (ein
 //   Rückgängig-Schritt). Danach schließt das Fenster.
 // - Letzter Lauf und Ausführen: Fälle über Atlas.Text.DUnitX im Puffer (gleiche Reihenfolge wie die Zeilen des
-//   Servers), Stand über TAtlasIdeTests.TallyOf, Lauf über TAtlasIdeTestDebugger (Run bzw. nach dem Schließen
+//   Servers), Stand über TAtlasIdeTests.Report.TallyOf, Lauf über TAtlasIdeTestDebugger (Run bzw. nach dem Schließen
 //   Debug), wie die Marke „Fall ausführen“ der Testlinse.
 // Antworten des Servers erreichen das Fenster nur, solange es offen ist; das Modul hält es in FDialog.
 
@@ -206,7 +206,7 @@ begin
   begin
     Exit;
   end;
-  mTally := FTests.TallyOf(FFound.UnitName, FFound.Fixtures[FFixtureIndex].Name,
+  mTally := FTests.Report.TallyOf(FFound.UnitName, FFound.Fixtures[FFixtureIndex].Name,
     TAtlasTestRun.Expected(FFound, FFixtureIndex, FTestIndex, AFrom), nil);
   case mTally.Status of
     TAtlasTestStatus.Passed:

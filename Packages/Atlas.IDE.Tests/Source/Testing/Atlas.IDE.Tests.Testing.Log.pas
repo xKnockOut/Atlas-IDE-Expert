@@ -106,8 +106,31 @@ type
   public const
     /// <summary>Endung der Seitendatei neben dem XML-Bericht.</summary>
     cSideExtension = '.atlas-log';
-    /// <summary>Formatversion im Kopf der Seitendatei.</summary>
-    cFormat = '1';
+    /// <summary>Formatversion im Kopf der Seitendatei: 2 trägt zusätzlich je Test das Ergebnis (R, RM, RS vor T-,
+    /// #2397); Atlas liest auch Format 1.</summary>
+    cFormat = '2';
+    /// <summary>Marken der Seitendatei (Spalte „Art“).</summary>
+    cKindHead = 'A';
+    cKindFixtureBegin = 'F+';
+    cKindFixtureEnd = 'F-';
+    cKindSetupBegin = 'S+';
+    cKindSetupEnd = 'S-';
+    cKindTestBegin = 'T+';
+    cKindTestEnd = 'T-';
+    cKindInfo = 'I';
+    cKindWarning = 'W';
+    cKindError = 'E';
+    /// <summary>Ergebnis des Tests (Format 2): Text ist einer der cResult…-Werte.</summary>
+    cKindResult = 'R';
+    /// <summary>Meldung bzw. Stacktrace des Ergebnisses, je Zeile eine Marke (Format 2).</summary>
+    cKindMessage = 'RM';
+    cKindStack = 'RS';
+    /// <summary>Ergebnisse: bestanden, fehlgeschlagen, Fehler, ignoriert, Speicherleck.</summary>
+    cResultPassed = 'P';
+    cResultFailed = 'F';
+    cResultError = 'E';
+    cResultIgnored = 'I';
+    cResultLeak = 'L';
     cConsoleBegin = '##atlas-test+ ';
     cConsoleEnd = '##atlas-test-';
     cConsoleLog = '##atlas-log';
@@ -154,16 +177,6 @@ const
   cFieldSeparator = #9;
   /// <summary>Felder je Zeile der Seitendatei: Millisekunden, Art, Text (mit Tabulatoren).</summary>
   cFieldCount = 3;
-  cKindHead = 'A';
-  cKindFixtureBegin = 'F+';
-  cKindFixtureEnd = 'F-';
-  cKindSetupBegin = 'S+';
-  cKindSetupEnd = 'S-';
-  cKindTestBegin = 'T+';
-  cKindTestEnd = 'T-';
-  cKindInfo = 'I';
-  cKindWarning = 'W';
-  cKindError = 'E';
   cMsPerSecond = 1000;
   /// <summary>Breite der Zeit „00,000“ samt Abstand dahinter.</summary>
   cTimeWidth = 6;
@@ -300,44 +313,44 @@ begin
   begin
     mText := mParts[2];
   end;
-  if mKind = cKindTestBegin then
+  if mKind = TAtlasTestLog.cKindTestBegin then
   begin
     Test := EntryOf(mText, False);
     TestStart := mMs;
     Last := -1;
     Add(Test, NewLine(0, TAtlasTestLogOrigin.Start, ''));
   end
-  else if (mKind = cKindTestEnd) and (Test >= 0) then
+  else if (mKind = TAtlasTestLog.cKindTestEnd) and (Test >= 0) then
   begin
     Add(Test, NewLine(mMs - TestStart, TAtlasTestLogOrigin.Finish, ''));
     Last := Test;
     Test := -1;
   end
-  else if mKind = cKindFixtureBegin then
+  else if mKind = TAtlasTestLog.cKindFixtureBegin then
   begin
     Fixtures := Fixtures + [mText];
     FixtureStarts := FixtureStarts + [mMs];
     Last := -1;
   end
-  else if (mKind = cKindFixtureEnd) and (Length(Fixtures) > 0) then
+  else if (mKind = TAtlasTestLog.cKindFixtureEnd) and (Length(Fixtures) > 0) then
   begin
     SetLength(Fixtures, Length(Fixtures) - 1);
     SetLength(FixtureStarts, Length(FixtureStarts) - 1);
     Last := -1;
   end
-  else if (mKind = cKindSetupBegin) or (mKind = cKindSetupEnd) then
+  else if (mKind = TAtlasTestLog.cKindSetupBegin) or (mKind = TAtlasTestLog.cKindSetupEnd) then
   begin
-    InSetup := mKind = cKindSetupBegin;
+    InSetup := mKind = TAtlasTestLog.cKindSetupBegin;
   end
-  else if mKind = cKindInfo then
+  else if mKind = TAtlasTestLog.cKindInfo then
   begin
     Message(mMs, TAtlasTestLogLevel.Info, mText);
   end
-  else if mKind = cKindWarning then
+  else if mKind = TAtlasTestLog.cKindWarning then
   begin
     Message(mMs, TAtlasTestLogLevel.Warning, mText);
   end
-  else if mKind = cKindError then
+  else if mKind = TAtlasTestLog.cKindError then
   begin
     Message(mMs, TAtlasTestLogLevel.Error, mText);
   end;
@@ -462,8 +475,8 @@ begin
   mReader.MaxLines := EnsureRange(AMaxLines, cMinMaxLines, cMaxMaxLines);
   mReader.Test := -1;
   mReader.Last := -1;
-  mReader.Run.HasLogger := ASide.StartsWith('0' + cFieldSeparator + cKindHead) or
-    (Pos(cFieldSeparator + cKindHead + cFieldSeparator, ASide) > 0);
+  mReader.Run.HasLogger := ASide.StartsWith('0' + cFieldSeparator + TAtlasTestLog.cKindHead) or
+    (Pos(cFieldSeparator + TAtlasTestLog.cKindHead + cFieldSeparator, ASide) > 0);
   if not mReader.Run.HasLogger then
   begin
     ReadOutput(mReader.Run, AConsole, mReader.MaxLines);
