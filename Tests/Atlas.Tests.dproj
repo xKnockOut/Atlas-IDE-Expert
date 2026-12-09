@@ -3014,6 +3014,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.Refresh.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsUpdate.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.ProblemsUpdate.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsTypingHold.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.Findings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.FindingsRelated.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.RelatedCells.Tests.pas"/>
@@ -3032,6 +3033,10 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Flow.pas"/>
         <DCCReference Include="Support\Atlas.Tests.ProblemsSyncFake.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.Flow.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.HoldRoutine.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Outline.HoldRoutine.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.TypingHold.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.TypingHold.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Marks.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.Marks.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.BulkFix.Preview.Tests.pas"/>

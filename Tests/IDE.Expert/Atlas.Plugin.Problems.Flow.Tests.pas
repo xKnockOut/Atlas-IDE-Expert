@@ -5,13 +5,16 @@
 // Code nicht vorn, Bitte des Servers, neue Sitzung, Anforderung), was mit den
 // Antworten geschieht (Speicher, Weitertippen, Projektdateien, Fehler der IDE,
 // Zähler) und wann alles ruht oder verworfen wird (abgeschaltet, Debugger,
-// weggefallene Projekte, gescheiterter Start, Ende der Sitzung).
+// weggefallene Projekte, gescheiterter Start, Ende der Sitzung) und wie die
+// Haltefrist beim Tippen (#2573) neue Befunde der getippten Routine zurückhält
+// und wieder freigibt.
 
 interface
 
 uses
   DUnitX.TestFramework,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Contract.Sync,
   Atlas.Plugin.Problems.Flow,
   Atlas.Tests.ProblemsSyncFake;
@@ -35,6 +38,13 @@ type
     function PullText(const APulls: TAtlasProblemsPulls): string;
     /// <summary>Den ersten wartenden Auftrag abholen.</summary>
     function FirstPull: TAtlasProblemsPull;
+    /// <summary>Datei prüfen lassen (ein Befund in Zeile 1), dann in Zeile 2 tippen: ARoutine ist, was die
+    /// Gliederung als Routine liefert, ACaretLine die Zeile der Schreibmarke (1-basiert); die Anfrage geht hinaus.
+    /// </summary>
+    procedure TypeInRoutine(const ARoutine: TAtlasLineRange; ACaretLine: Integer);
+    /// <summary>Antwort auf die offene Anfrage: der alte Befund in Zeile 1 und ein neuer in ALine.</summary>
+    procedure AnswerWithNew(ALine: Integer; ASeverity: TAtlasProblemSeverity);
+    function ShownCount: Integer;
   public
     [Setup]
     procedure Setup;
@@ -96,6 +106,30 @@ type
     procedure MissingFactsAreAskedOnceAfterSwitchingOn;
     [Test]
     procedure FactsOfAChangedReportAreDropped;
+    [Test]
+    procedure HoldKeepsNewWarningsOfTheTypedRoutine;
+    [Test]
+    procedure HoldReleasesAfterTheQuietPeriod;
+    [Test]
+    procedure HoldNeverKeepsErrors;
+    [Test]
+    procedure HoldShowsFindingsOutsideTheRoutineAtOnce;
+    [Test]
+    procedure HoldForHintsOnlyShowsWarnings;
+    [Test]
+    procedure HoldReleasesWhenTheCaretLeavesTheRoutine;
+    [Test]
+    procedure HoldReleasesOnSave;
+    [Test]
+    procedure HoldReleasesWhenAnotherFileComesInFront;
+    [Test]
+    procedure HoldIsOffWithZeroMilliseconds;
+    [Test]
+    procedure HoldReleasesWhenSwitchedOff;
+    [Test]
+    procedure HoldStopsWithSaveOrManualUpdate;
+    [Test]
+    procedure HoldAsksTheOutlineOnlyOutsideTheKnownRange;
   end;
 
 implementation
@@ -104,7 +138,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.UnitSummary,
-  Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.UnitSummary,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Problems.Refresh,
@@ -115,6 +148,9 @@ const
   cFileB = 'C:\p\B.pas';
   cTextA = 'unit A;'#13#10'interface'#13#10'implementation'#13#10'end.';
   cDelayMs = 400;
+  cHoldMs = 2000;
+  // Zeile 2 getippt (Anhängsel hinter „implementation“).
+  cTypedA = 'unit A;'#13#10'interface'#13#10'implementation '#13#10'end.';
 
 var
   // Uhr der Tests (TAtlasTicks.SetClock).
@@ -230,6 +266,37 @@ begin
   TAtlasTicks.SetClock(nil);
   TAtlasProblemsCheckRequest.Clear;
   TAtlasProblemsCheckRequest.TakeFiles;
+end;
+
+procedure TAtlasProblemsFlowTests.TypeInRoutine(const ARoutine: TAtlasLineRange; ACaretLine: Integer);
+begin
+  FIde.ShowEditor(cFileA, cTextA, False);
+  TickAfter(0);
+  TickAfter(cDelayMs);
+  Answer(1);
+  FIde.Routine := ARoutine;
+  FIde.CaretLine := ACaretLine;
+  FIde.ShowEditor(cFileA, cTypedA, True);
+  TickAfter(0);
+  TickAfter(cDelayMs);
+end;
+
+procedure TAtlasProblemsFlowTests.AnswerWithNew(ALine: Integer; ASeverity: TAtlasProblemSeverity);
+var
+  mPull: TAtlasProblemsPull;
+  mReport: TLspDiagnosticReport;
+begin
+  mPull := FirstPull;
+  mReport := Report(mPull.FileName, 1, 'r2');
+  SetLength(mReport.Problems, 2);
+  mReport.Problems[1] := Problem(ALine, 'Neu');
+  mReport.Problems[1].Severity := ASeverity;
+  FFlow.Results.Document(FSettings, mPull, mReport);
+end;
+
+function TAtlasProblemsFlowTests.ShownCount: Integer;
+begin
+  Result := Length(FFlow.Results.Store.ForFile(cFileA));
 end;
 
 procedure TAtlasProblemsFlowTests.TypingPullsAfterQuietDelay;
@@ -683,6 +750,128 @@ begin
   FFlow.Results.Document(FSettings, mPull, Report(cFileA, 1, 'r2'));
   Assert.IsTrue(FFlow.Results.UnitSummary(cFileA, mView));
   Assert.IsFalse(mView.Facts.Known, 'Zahlen einer älteren Prüfung stehen nicht mehr da');
+end;
+
+procedure TAtlasProblemsFlowTests.HoldKeepsNewWarningsOfTheTypedRoutine;
+begin
+  TypeInRoutine(TAtlasLineRange.Create(0, 3), 2);
+  AnswerWithNew(2, TAtlasProblemSeverity.Warning);
+  Assert.AreEqual(1, ShownCount, 'der alte Befund bleibt, der neue wartet');
+  Assert.IsTrue(FFlow.Results.Hold.Holding(cFileA));
+end;
+
+procedure TAtlasProblemsFlowTests.HoldReleasesAfterTheQuietPeriod;
+begin
+  TypeInRoutine(TAtlasLineRange.Create(0, 3), 2);
+  AnswerWithNew(2, TAtlasProblemSeverity.Warning);
+  TickAfter(cHoldMs - cDelayMs - 1);
+  Assert.AreEqual(1, ShownCount, 'noch keine Ruhe');
+  TickAfter(1);
+  Assert.AreEqual(2, ShownCount, 'seit der letzten Änderung ist die Ruhezeit um');
+  Assert.IsFalse(FFlow.Results.Hold.Holding(cFileA));
+end;
+
+procedure TAtlasProblemsFlowTests.HoldNeverKeepsErrors;
+begin
+  TypeInRoutine(TAtlasLineRange.Create(0, 3), 2);
+  AnswerWithNew(2, TAtlasProblemSeverity.Error);
+  Assert.AreEqual(2, ShownCount, 'Fehler erscheinen sofort');
+  Assert.IsFalse(FFlow.Results.Hold.Holding(cFileA));
+end;
+
+procedure TAtlasProblemsFlowTests.HoldShowsFindingsOutsideTheRoutineAtOnce;
+begin
+  TypeInRoutine(TAtlasLineRange.Create(1, 2), 2);
+  AnswerWithNew(0, TAtlasProblemSeverity.Warning);
+  Assert.AreEqual(2, ShownCount, 'Zeile 0 liegt nicht in der getippten Routine');
+  Assert.IsFalse(FFlow.Results.Hold.Holding(cFileA));
+end;
+
+procedure TAtlasProblemsFlowTests.HoldForHintsOnlyShowsWarnings;
+begin
+  FSettings.ProblemsTypingHoldSeverity := 'hints';
+  TypeInRoutine(TAtlasLineRange.Create(0, 3), 2);
+  AnswerWithNew(2, TAtlasProblemSeverity.Warning);
+  Assert.AreEqual(2, ShownCount, 'Warnungen gehören nicht zur Wahl');
+end;
+
+procedure TAtlasProblemsFlowTests.HoldReleasesWhenTheCaretLeavesTheRoutine;
+begin
+  TypeInRoutine(TAtlasLineRange.Create(1, 2), 2);
+  AnswerWithNew(2, TAtlasProblemSeverity.Warning);
+  Assert.AreEqual(1, ShownCount);
+  TickAfter(10);
+  Assert.AreEqual(1, ShownCount, 'Schreibmarke noch in der Routine');
+  FIde.CaretLine := 4;
+  TickAfter(10);
+  Assert.AreEqual(2, ShownCount, 'Schreibmarke außerhalb: der Befund erscheint');
+end;
+
+procedure TAtlasProblemsFlowTests.HoldReleasesOnSave;
+begin
+  TypeInRoutine(TAtlasLineRange.Create(0, 3), 2);
+  AnswerWithNew(2, TAtlasProblemSeverity.Warning);
+  Assert.AreEqual(1, ShownCount);
+  FIde.ShowEditor(cFileA, cTypedA, False);
+  TickAfter(10);
+  Assert.AreEqual(2, ShownCount, 'gespeichert: der Befund erscheint');
+end;
+
+procedure TAtlasProblemsFlowTests.HoldReleasesWhenAnotherFileComesInFront;
+begin
+  TypeInRoutine(TAtlasLineRange.Create(0, 3), 2);
+  AnswerWithNew(2, TAtlasProblemSeverity.Warning);
+  Assert.AreEqual(1, ShownCount);
+  FIde.ShowEditor(cFileB, 'unit B;', False);
+  TickAfter(10);
+  Assert.AreEqual(2, ShownCount, 'andere Datei vorn: der Befund erscheint');
+end;
+
+procedure TAtlasProblemsFlowTests.HoldIsOffWithZeroMilliseconds;
+begin
+  FSettings.ProblemsTypingHoldMs := 0;
+  TypeInRoutine(TAtlasLineRange.Create(0, 3), 2);
+  AnswerWithNew(2, TAtlasProblemSeverity.Warning);
+  Assert.AreEqual(2, ShownCount, 'mit 0 gilt die Prüfung wie bisher');
+  Assert.IsFalse(FFlow.Results.Hold.Enabled);
+  Assert.AreEqual(0, FIde.RoutineAsked, 'ohne Haltefrist fragt niemand die Gliederung');
+end;
+
+procedure TAtlasProblemsFlowTests.HoldReleasesWhenSwitchedOff;
+begin
+  TypeInRoutine(TAtlasLineRange.Create(0, 3), 2);
+  AnswerWithNew(2, TAtlasProblemSeverity.Warning);
+  Assert.AreEqual(1, ShownCount);
+  FSettings.ProblemsTypingHoldMs := 0;
+  TickAfter(10);
+  Assert.AreEqual(2, ShownCount, 'ausgeschaltet: Zurückgehaltenes erscheint');
+  Assert.IsFalse(FFlow.Results.Hold.Enabled);
+end;
+
+procedure TAtlasProblemsFlowTests.HoldStopsWithSaveOrManualUpdate;
+begin
+  TypeInRoutine(TAtlasLineRange.Create(0, 3), 2);
+  AnswerWithNew(2, TAtlasProblemSeverity.Warning);
+  Assert.AreEqual(1, ShownCount);
+  FSettings.ProblemsUpdate := 'save';
+  TickAfter(10);
+  Assert.AreEqual(2, ShownCount, 'nur mit Live-Prüfung zurückhalten');
+  Assert.IsFalse(FFlow.Results.Hold.Enabled);
+  FSettings.ProblemsUpdate := 'live';
+  TickAfter(10);
+  Assert.IsTrue(FFlow.Results.Hold.Enabled, 'wieder live: die Haltefrist gilt wieder');
+end;
+
+procedure TAtlasProblemsFlowTests.HoldAsksTheOutlineOnlyOutsideTheKnownRange;
+begin
+  TypeInRoutine(TAtlasLineRange.Create(1, 2), 2);
+  Assert.AreEqual(1, FIde.RoutineAsked, 'die erste Änderung fragt nach der Routine');
+  FIde.ShowEditor(cFileA, 'unit A;'#13#10'interface '#13#10'implementation '#13#10'end.', True);
+  TickAfter(10);
+  Assert.AreEqual(1, FIde.RoutineAsked, 'Zeile 1 liegt im bekannten Bereich');
+  FIde.ShowEditor(cFileA, 'unit A; '#13#10'interface '#13#10'implementation '#13#10'end.', True);
+  TickAfter(10);
+  Assert.AreEqual(2, FIde.RoutineAsked, 'Zeile 0 liegt außerhalb: neue Frage');
 end;
 
 end.
