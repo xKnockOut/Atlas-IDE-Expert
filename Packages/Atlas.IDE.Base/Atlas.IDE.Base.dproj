@@ -231,6 +231,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Tabs.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Windows.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Dock.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Escape.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Host.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Order.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Placement.pas"/>
@@ -591,6 +592,9 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Findings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsView.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.RelatedCells.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Places.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.PathTrace.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.UnitSummary.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.ScopeProjects.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsCache.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.IdeErrors.pas"/>
@@ -813,6 +817,13 @@
         <DCCReference Include="Source\Platform\Forms\Atlas.IDE.Base.Platform.FormDesigner.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Painter.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.LinePaint.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.PathPaint.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.PathBar.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.PathBarHost.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.SummaryBar.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.SummaryBarHost.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.UnitSummary.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.PathTrace.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.MessageList.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Controller.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ProblemsServer.pas"/>
@@ -1001,8 +1012,10 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.CodeTemplates.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.FolderList.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.DataFlow.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.UnitSummary.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.DataFlow.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.AccessChains.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.UnitSummary.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.AccessChains.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.VisualizerKinds.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.VisualizerKinds.pas"/>

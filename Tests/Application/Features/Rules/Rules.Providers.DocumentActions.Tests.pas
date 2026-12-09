@@ -21,6 +21,10 @@ type
     procedure WaitSignalKeepsOwnRun;
     [Test]
     procedure FixesInRangeAndPrompt;
+    [Test]
+    procedure UnitSummaryWaitsForTheCheck;
+    [Test]
+    procedure UnitSummaryCountsBaselineHits;
   end;
 
 implementation
@@ -32,6 +36,8 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Findings.Memo,
+  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Pascal.TreeCache,
   Rules.Contract,
   Rules.Contract.Api,
   Rules.CheckContext,
@@ -157,6 +163,50 @@ begin
     TFormatStyle.Default, False))));
   Assert.IsFalse(mActions.FixAll(mFindings, mAll));
   Assert.IsTrue(mActions.Prompt(mFindings[0], 'C:\P\A.pas', cValid).Contains('erste-zeile'));
+end;
+
+procedure TRuleDocumentActionsTests.UnitSummaryWaitsForTheCheck;
+var
+  mActions: IRuleDocumentActions;
+  mDocument: ITextDocument;
+  mFixable, mBaselined: Integer;
+begin
+  mActions := ActionsWith(TRuleFindingsMemo.Create, nil);
+  mDocument := DocumentOf(cValid);
+  Assert.IsFalse(mActions.UnitSummary(mDocument, mFixable, mBaselined), 'noch nichts abgelegt');
+  mActions.SharedRuleFindings(mDocument);
+  Assert.IsTrue(mActions.UnitSummary(mDocument, mFixable, mBaselined), 'nach dem Lauf');
+  Assert.AreEqual(0, mFixable, 'die Regel hat keine Korrektur');
+  Assert.AreEqual(0, mBaselined, 'ohne Baseline');
+end;
+
+procedure TRuleDocumentActionsTests.UnitSummaryCountsBaselineHits;
+var
+  mRule: IRule;
+  mContext: TRuleCheckContext;
+  mActions: IRuleDocumentActions;
+  mDocument: ITextDocument;
+  mSource: TBaselineSource;
+  mFixable, mBaselined: Integer;
+begin
+  mRule := TFirstLineRule.Create;
+  mContext := Default(TRuleCheckContext);
+  mContext.Rules := [mRule];
+  mContext.Settings := TServerSettings.Default;
+  mContext.RelativePath := 'A.pas';
+  mContext.FileName := 'C:\P\A.pas';
+  mContext.Memo := TRuleFindingsMemo.Create;
+  mDocument := DocumentOf(cValid);
+  mSource.Path := mContext.RelativePath;
+  mSource.Text := cValid;
+  mSource.Findings := mContext.Findings(cValid, TSyntaxTreeCache.Get(mDocument).Tree);
+  mContext.Baseline := TRuleBaseline.FromJson(TRuleBaseline.Build([mSource]));
+  mActions := (TRuleCodeActionsProvider.Create(TTestLspRules.Fixed(mContext)) as IRuleCodeActions).ForDocument(cUri,
+    nil);
+  mActions.SharedRuleFindings(mDocument);
+  Assert.IsTrue(mActions.UnitSummary(mDocument, mFixable, mBaselined));
+  Assert.AreEqual(1, mBaselined, 'der eine Treffer steht in der Baseline');
+  Assert.AreEqual(0, mFixable);
 end;
 
 initialization

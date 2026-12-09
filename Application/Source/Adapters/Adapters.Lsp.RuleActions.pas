@@ -39,6 +39,7 @@ type
     function Fixes(const AFindings: TArray<TRuleFinding>; const ADocument: ITextDocument; const ARange: TTextRange;
       const AStyle: TFormatStyle; ATryFinally: Boolean): TArray<TCodeAction>;
     function FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction): Boolean;
+    function UnitSummary(const ADocument: ITextDocument; out AFixable, ABaselined: Integer): Boolean;
     function Prompt(const AFinding: TRuleFinding; const AFileName, AText: string): string;
     function Index: ISymbolIndex;
   end;
@@ -102,6 +103,12 @@ function TLspDocumentRuleActionsAdapter.FixAll(const AFindings: TArray<TRuleFind
   out AAction: TCodeAction): Boolean;
 begin
   Result := FActions.FixAll(AFindings, AAction);
+end;
+
+function TLspDocumentRuleActionsAdapter.UnitSummary(const ADocument: ITextDocument;
+  out AFixable, ABaselined: Integer): Boolean;
+begin
+  Result := FActions.UnitSummary(ADocument, AFixable, ABaselined);
 end;
 
 function TLspDocumentRuleActionsAdapter.Prompt(const AFinding: TRuleFinding; const AFileName, AText: string): string;

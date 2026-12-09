@@ -60,6 +60,8 @@ const
   cExplainTag = 'problem.explain';
   /// <summary>„Vergleichen“ im Tooltip (#1779): erwartet und erhalten des fehlgeschlagenen Tests.</summary>
   cCompareTag = 'test.compare';
+  /// <summary>„Pfad zeigen“ im Tooltip (#2574): Weg zu einem Datenflussbefund im Editor.</summary>
+  cShowPathTag = 'path.show';
 
 procedure SwitchTestUnit;
 begin
@@ -116,6 +118,10 @@ begin
   else if ATag = cCompareTag then
   begin
     CompareTestValues(AProblem);
+  end
+  else if ATag = cShowPathTag then
+  begin
+    TAtlasIdeProblems.ShowPath(AProblem);
   end
   else if ATag = cSuppressLineTag then
   begin
