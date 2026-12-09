@@ -106,7 +106,8 @@ type
     // 40: {$IF} mit Konstanten und Aufzählungsgrößen der Datei entschieden (#3133): nur noch ein Zweig im Index.
     // 41: Art je Verwendung (#2994) in den unteren drei Bit der Spalte.
     // 42: Besitz-Zusammenfassung: Interface-Parameter, die der Rumpf nur liest, mit Kennzeichen 'r' (#3324).
-    const cFormatVersion = 42;
+    // 43: Units nur in inaktiven {$IFDEF}-Zweigen der uses-Liste und Zeile des ersten Parserfehlers (#2993).
+    const cFormatVersion = 43;
     class function Serialize(const AUnits: TArray<TUnitIndex>): TBytes; static;
     /// <summary>Liest nur die Köpfe; bei falscher Version, falscher Prüfsumme oder fremdem Inhalt leer.</summary>
     class function ReadEntries(const AData: TBytes): TArray<TIndexCacheEntry>; overload; static;
@@ -496,6 +497,8 @@ begin
   AWriter.WriteVar(UnitFlags(AUnit));
   WriteList(AWriter, ATable, AUnit.InterfaceUses);
   WriteList(AWriter, ATable, AUnit.ImplementationUses);
+  WriteList(AWriter, ATable, AUnit.InactiveUses);
+  AWriter.WriteVar(AUnit.ParseErrorLine);
   WriteList(AWriter, ATable, AUnit.Includes);
   AWriter.WriteVar(Length(AUnit.IncludeStamps));
   for mStamp in AUnit.IncludeStamps do
@@ -822,6 +825,8 @@ begin
   Result.UsagesIndexed := (mFlags and cFlagUsages) <> 0;
   Result.InterfaceUses := AReader.ReadList(AStrings);
   Result.ImplementationUses := AReader.ReadList(AStrings);
+  Result.InactiveUses := AReader.ReadList(AStrings);
+  Result.ParseErrorLine := AReader.ReadNumber;
   Result.Includes := AReader.ReadList(AStrings);
   SetLength(Result.IncludeStamps, AReader.ReadCount);
   for mIndex := 0 to High(Result.IncludeStamps) do

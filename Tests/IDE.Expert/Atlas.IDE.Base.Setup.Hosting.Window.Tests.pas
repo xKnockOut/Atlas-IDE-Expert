@@ -24,6 +24,9 @@ type
     procedure ButtonOnlyForNonGreenPoints;
     [Test]
     procedure OverlapsExplainedLineByLine;
+    /// <summary>#2993: Zeile der Index-Lücken in beiden Sprachen und „Warum?“ mit einer Zeile je genannter Unit.</summary>
+    [Test]
+    procedure IndexGapsExplainedLineByLine;
     [Test]
     procedure FixButtonCallsOnFix;
     [Test]
@@ -119,6 +122,7 @@ begin
   Assert.AreEqual('Error Insight der IDE ist noch an (doppelte Meldungen)', TAtlasSetupTexts.ResultText(mResults[4]));
   Assert.AreEqual('Tastenkürzel ohne Konflikt', TAtlasSetupTexts.ResultText(mResults[5]));
   Assert.AreEqual('Keine andere Erweiterung zeichnet dasselbe wie Atlas', TAtlasSetupTexts.ResultText(mResults[6]));
+  Assert.AreEqual('Index-Lücken: nicht erhoben', TAtlasSetupTexts.ResultText(mResults[7]));
   Assert.AreEqual('Server-Pfad wählen…', TAtlasSetupTexts.FixCaption(TAtlasSetupFix.ChooseServerPath));
   Assert.AreEqual('Index neu aufbauen', TAtlasSetupTexts.FixCaption(TAtlasSetupFix.RebuildIndex));
   Assert.AreEqual('Error Insight abschalten', TAtlasSetupTexts.FixCaption(TAtlasSetupFix.DisableErrorInsight));
@@ -139,6 +143,34 @@ begin
   Assert.AreEqual(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyExtensions) + sLineBreak +
     '- CnPack: Klammerhervorhebung und Atlas-Klammerfarben' + sLineBreak +
     '- MMX: Strukturhervorhebung und Atlas-Blocklinien', TAtlasSetupTexts.WhyText(mResult));
+end;
+
+procedure TAtlasSetupWindowTests.IndexGapsExplainedLineByLine;
+var
+  mData: TAtlasSetupInput;
+  mResult: TAtlasSetupResult;
+begin
+  mData := Input;
+  mData.Status.GapsKnown := True;
+  mResult := TAtlasSetupChecklist.CheckIndexGaps(mData);
+  Assert.AreEqual('Index ohne Lücken bei den uses der Projekt-Units', TAtlasSetupTexts.ResultText(mResult));
+  Assert.AreEqual('', TAtlasSetupTexts.FixCaption(mResult.Fix), 'Ohne Lücken kein Knopf');
+  mData.Status.GapCount := 3;
+  mData.Status.Gaps := [TAtlasSetupGap.Create('Vcl.Forms', 'notOnPaths', 12),
+    TAtlasSetupGap.Create('ToolsAPI', 'compiledOnly', 4), TAtlasSetupGap.Create('Neu.Unit', 'später', 1)];
+  mResult := TAtlasSetupChecklist.CheckIndexGaps(mData);
+  Assert.AreEqual('Index: 3 Units aus uses fehlen, Prüfregeln prüfen dort teilweise',
+    TAtlasSetupTexts.ResultText(mResult));
+  Assert.AreEqual('Warum?', TAtlasSetupTexts.FixCaption(mResult.Fix));
+  Assert.AreEqual(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyIndexGaps) + sLineBreak +
+    '- Vcl.Forms (nicht auf den Suchpfaden, Nutzer: 12)' + sLineBreak +
+    '- ToolsAPI (nur als .dcu, Nutzer: 4)' + sLineBreak +
+    '- Neu.Unit (anderer Grund, Nutzer: 1)' + sLineBreak + sLineBreak +
+    TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyIndexGapsMore), TAtlasSetupTexts.WhyText(mResult));
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  Assert.AreEqual('Index: 3 units from uses are missing, some rules check only partly there',
+    TAtlasSetupTexts.ResultText(mResult));
+  Assert.Contains(TAtlasSetupTexts.WhyText(mResult), '- Vcl.Forms (not on the search paths, users: 12)');
 end;
 
 procedure TAtlasSetupWindowTests.ButtonOnlyForNonGreenPoints;
@@ -288,10 +320,10 @@ var
   mLines: TArray<TAtlasSetupReportLine>;
 begin
   mResults := TAtlasSetupChecklist.Evaluate(Input);
-  Assert.AreEqual('4 von 7 erledigt', TAtlasSetupTexts.ProgressText(mResults));
+  Assert.AreEqual('5 von 8 erledigt', TAtlasSetupTexts.ProgressText(mResults));
   mLines := TAtlasSetupTexts.ReportLines(mResults);
-  // Sieben Prüfungen und zwei Projekte.
-  Assert.AreEqual(9, Integer(Length(mLines)));
+  // Acht Prüfungen und zwei Projekte.
+  Assert.AreEqual(10, Integer(Length(mLines)));
   Assert.AreEqual('Server gefunden, gestartet, Version passt (AtlasServer 0.1.0)', mLines[0].Text);
   Assert.IsTrue(mLines[3].Indent);
   Assert.AreEqual('Kunden: fertig', mLines[3].Text);
