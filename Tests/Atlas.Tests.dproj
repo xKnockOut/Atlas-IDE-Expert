@@ -632,6 +632,7 @@
         <DCCReference Include="Application\Features\Rules\Rules.Instructions.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BulkFix.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.CompilerExplain.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.CompilerBulkFix.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.FindingsPrompt.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.CompilerBaseline.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.DisableWarning.Protocol.Tests.pas"/>
@@ -786,6 +787,7 @@
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.PitfallFixes.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.TrapCatalog.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Explain.Tests.pas"/>
+        <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.BulkFix.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.BulkFix.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Unicode.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.CodeActions.Tests.pas"/>
@@ -2229,6 +2231,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameMenu.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Problems\Atlas.Vcl.Problems.ScopeBox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Explain.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.CompilerFixes.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.CompilerFixes.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Explanation.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.Explanation.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Prompt.pas"/>
@@ -3964,6 +3968,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Baseline.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.BulkFix.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompilerBulkFix.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.FindingsPrompt.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompilerBaseline.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.MissingUnit.pas"/>

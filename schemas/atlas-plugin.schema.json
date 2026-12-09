@@ -5353,6 +5353,18 @@
       "x-control": "Zahl",
       "x-issue": "#909"
     },
+    "FixCompilerBulk": {
+      "type": "boolean",
+      "default": true,
+      "description": "Sichere Korrekturen für Compilermeldungen im Fenster „Atlas-Prüfung“ (#2631): Meldungen mit genau einer Korrektur ohne Wahl tragen eine Glühbirne; „Sichere Korrektur anwenden“ und „Alle sicheren Compilerkorrekturen anwenden …“ zeigen die Änderungen je Datei vorab (abwählbar), ein Rückgängig-Schritt je Datei; aus = keine Glühbirne und keine Einträge, der Server wird nicht gefragt.",
+      "x-key": "fix.compilerBulk",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-node": "rules.window",
+      "x-control": "Schalter „Sichere Korrekturen für Compilermeldungen im Fenster Atlas-Prüfung“",
+      "x-issue": "#2631"
+    },
     "FixBulk": {
       "type": "boolean",
       "default": true,

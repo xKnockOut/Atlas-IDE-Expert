@@ -19,6 +19,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Compiler.Explain,
   Atlas.Common.Compiler.TrapCatalog;
 
@@ -48,6 +49,8 @@ type
     /// <summary>Befehl atlas.server.explainCompilerMessage; der Aufrufer übernimmt das Ergebnis. EJsonRpcError
     /// (InvalidParams) ohne Meldung.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Sprache aus language ("de", "en") der Argumente; sonst die des Servers.</summary>
+    class function LanguageOf(const AArguments: TJSONObject): TTextLanguage; static;
   end;
 
 implementation
@@ -56,7 +59,6 @@ uses
   // Inline-Funktionen von TJSONArray und TJSONObject (H2443).
   System.Generics.Collections,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Compiler.ExplainJson;
 
 type
@@ -68,23 +70,6 @@ const
   cTexts: array[TCompilerExplainText] of TAtlasText = (
     (De: 'Argumente: [{"messages": [{"code": "E2003", "file": "...", "line": 12}]}]';
      En: 'Arguments: [{"messages": [{"code": "E2003", "file": "...", "line": 12}]}]'));
-
-/// <summary>Sprache aus language ("de", "en"); sonst die des Servers.</summary>
-function LanguageOf(const AArguments: TJSONObject): TTextLanguage;
-var
-  mCode: string;
-begin
-  Result := TAtlasLocale.Language;
-  mCode := LowerCase(Trim(AArguments.GetValue<string>('language', '')));
-  if mCode = TAtlasLocale.Code(TTextLanguage.German) then
-  begin
-    Result := TTextLanguage.German;
-  end
-  else if mCode = TAtlasLocale.Code(TTextLanguage.English) then
-  begin
-    Result := TTextLanguage.English;
-  end;
-end;
 
 /// <summary>Datei der ersten Meldung mit Datei; '' ohne.</summary>
 function FirstFile(const AMessages: TArray<TCompilerExplainMessage>): string;
@@ -102,6 +87,22 @@ begin
 end;
 
 { TLspCompilerExplain }
+
+class function TLspCompilerExplain.LanguageOf(const AArguments: TJSONObject): TTextLanguage;
+var
+  mCode: string;
+begin
+  Result := TAtlasLocale.Language;
+  mCode := LowerCase(Trim(AArguments.GetValue<string>('language', '')));
+  if mCode = TAtlasLocale.Code(TTextLanguage.German) then
+  begin
+    Result := TTextLanguage.German;
+  end
+  else if mCode = TAtlasLocale.Code(TTextLanguage.English) then
+  begin
+    Result := TTextLanguage.English;
+  end;
+end;
 
 constructor TLspCompilerExplain.Create(const AServices: TLspCompilerExplainServices);
 begin

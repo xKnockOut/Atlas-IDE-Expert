@@ -768,6 +768,7 @@ contains
   Atlas.IDE.Base.Platform.Problems.Service in 'Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Service.pas',
   Atlas.IDE.Base.Core.Problems.RuleActions in 'Source\Core\Problems\Atlas.IDE.Base.Core.Problems.RuleActions.pas',
   Atlas.IDE.Base.Core.Problems.IdeErrors in 'Source\Core\Problems\Atlas.IDE.Base.Core.Problems.IdeErrors.pas',
+  Atlas.Plugin.Problems.CompilerFixes in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.CompilerFixes.pas',
   Atlas.Plugin.Problems.Explanation in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Explanation.pas',
   Atlas.Plugin.Problems.Prompt in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Prompt.pas',
   Atlas.IDE.Base.Platform.Compile.MessageView in 'Source\Platform\Compile\Atlas.IDE.Base.Platform.Compile.MessageView.pas',
