@@ -166,7 +166,7 @@ begin
   mChanges[0].Now := 2097152;
   mText := TAtlasExeSizeReader.ListText(mReport, mChanges);
   Assert.IsTrue(mText.StartsWith('MainForm' + #9 + '2000000' + #9 + 'project' + #9 + '+1.0 MB'.Replace('.',
-    FormatSettings.DecimalSeparator)), mText);
+    TFormatSettings.Create.DecimalSeparator)), mText);
   Assert.IsTrue(mText.Contains(sLineBreak + 'System' + #9 + '1000000'), mText);
   mChanges := nil;
 end;

@@ -207,7 +207,8 @@ class function TAtlasExeSizeReader.SizeText(ABytes: Int64): string;
 begin
   if ABytes >= cMega then
   begin
-    Result := Format('%.1f MB', [ABytes / cMega]);
+    // Die Größe sieht der Benutzer: Dezimaltrenner der Spracheinstellung des Rechners.
+    Result := Format('%.1f MB', [ABytes / cMega], TFormatSettings.Create);
   end
   else
   begin
