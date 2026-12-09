@@ -71,6 +71,10 @@ type
     [Test]
     procedure ChecksFactoriesOption;
     [Test]
+    procedure ChecksCategoriesOption;
+    [Test]
+    procedure ChecksUnitWithoutTestOptions;
+    [Test]
     procedure ChecksTodoKeywordsOption;
     [Test]
     procedure ChecksForbiddenSymbolsOption;
@@ -893,6 +897,36 @@ begin
   Assert.Contains(mIssues[0].Message, '"allowTypes"');
   ChecksListAndSwitchOptions;
 end;
+procedure TConfigurationParserTests.ChecksCategoriesOption;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  // categories von dunitx-category-required (#2747).
+  Parse('{"rules": {"dunitx-category-required": {"categories": [{"units": "A.*", "category": "A"}]}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Parse('{"rules": {"dunitx-category-required": {"categories": [{"units": "A.*"}]}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.Contains(mIssues[0].Message, '"categories"');
+  Parse('{"rules": {"dunitx-category-required": {"categories": "A"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+end;
+procedure TConfigurationParserTests.ChecksUnitWithoutTestOptions;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  // sources, tests, testProject und exceptions von unit-without-test (#2748).
+  Parse('{"rules": {"unit-without-test": {"sources": ["Src/**"], "tests": ["Tests/**"], "testProject": ["Tests/T.dpr"], ' +
+    '"exceptions": [{"unit": "Shell.Monitor", "reason": "Einstieg"}]}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Parse('{"rules": {"unit-without-test": {"exceptions": [{"unit": "Shell.Monitor"}]}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.Contains(mIssues[0].Message, '"exceptions"');
+  Parse('{"rules": {"unit-without-test": {"tests": "Tests/**"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Parse('{"rules": {"unit-without-test": {"testProject": "Tests/T.dpr"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+end;
+
 procedure TConfigurationParserTests.ChecksFactoriesOption;
 var
   mIssues: TArray<TConfigurationIssue>;

@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 99 |
+| [Fehler finden](#gruppe-find-bugs) | 103 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 7 |
@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 30 |
+| [Packages und Tests](#gruppe-packages) | 33 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -88,7 +88,8 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`duplicate-condition`](#duplicate-condition) | Doppelte Bedingung oder gleiche Zweige | Bug | Warnung |
 | [`case-missing-enum-value`](#case-missing-enum-value) | case über Aufzählung ohne alle Werte | Bug | Warnung |
 | [`pair-without-finally`](#pair-without-finally) | Paarige Aufrufe ohne try/finally | Bug | Warnung |
-| [`unchecked-conversion`](#unchecked-conversion) | Umwandlung einer Benutzereingabe ohne Prüfung | Bug | Hinweis |
+| [`unchecked-conversion`](#unchecked-conversion) | Umwandlung einer Eingabe von außen ohne Prüfung | Bug | Hinweis |
+| [`conversion-always-fails`](#conversion-always-fails) | Umwandlung mit festem Argument scheitert immer | Bug | Fehler |
 | [`dictionary-get-without-check`](#dictionary-get-without-check) | Dictionary-Zugriff ohne Prüfung des Schlüssels | Bug | Hinweis |
 | [`event-call-without-assigned`](#event-call-without-assigned) | Ereignis ohne Assigned-Prüfung aufgerufen | Bug | Warnung |
 | [`owned-item-freed`](#owned-item-freed) | Element einer besitzenden Liste zusätzlich freigegeben | Bug | Fehler |
@@ -111,6 +112,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`createprocess-readonly-commandline`](#createprocess-readonly-commandline) | CreateProcess mit unveränderlicher Befehlszeile | Bug | Fehler |
 | [`form-access-before-create`](#form-access-before-create) | Zugriff auf ein Formular, das noch nicht erzeugt ist | Bug | Warnung |
 | [`control-without-parent`](#control-without-parent) | Steuerelement vor dem Parent benutzt | Bug | Warnung |
+| [`inactive-branch-syntax`](#inactive-branch-syntax) | Syntaxfehler in einem inaktiven Zweig | Bug | Warnung |
 | [`destructor-not-nil-safe`](#destructor-not-nil-safe) | Destruktor benutzt Felder, die nil sein können | Bug | Warnung |
 | [`handle-leak`](#handle-leak) | Windows-Handle wird nicht geschlossen | Bug | Warnung |
 | [`component-interface-dangling`](#component-interface-dangling) | Komponente als Interface gespeichert und freigegeben | Bug | Warnung |
@@ -125,6 +127,8 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`index-beyond-known-count`](#index-beyond-known-count) | Index hinter der bekannten Anzahl einer Liste | Bug | Fehler |
 | [`index-equals-count`](#index-equals-count) | Index gleich Count oder Length | Bug | Fehler |
 | [`access-after-negative-check`](#access-after-negative-check) | Zugriff im Zweig, der Leere oder fehlenden Schlüssel bewiesen hat | Bug | Fehler |
+| [`indexof-result-unchecked`](#indexof-result-unchecked) | IndexOf-Ergebnis ungeprüft als Index | Bug | Warnung |
+| [`sorted-list-modify`](#sorted-list-modify) | Insert, Move, Exchange oder Zuweisung an eine sortierte TStringList | Bug | Fehler |
 | [`ignored-result`](#ignored-result) | Ergebnis einer Funktion ohne Seiteneffekte verworfen | Bug | Warnung |
 | [`virtual-call-in-constructor`](#virtual-call-in-constructor) | Virtuelle Methode im Konstruktor liest ein Feld, das der Nachfahr später setzt | Bug | Warnung |
 | [`class-reference-nonvirtual-constructor`](#class-reference-nonvirtual-constructor) | Konstruktor über Klassenreferenz nicht virtuell | Bug | Warnung |
@@ -473,6 +477,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`search-path-invalid`](#search-path-invalid) | Ungültiger Suchpfad | Code Smell | Hinweis |
 | [`project-unit-not-listed`](#project-unit-not-listed) | Projekt-Unit nicht eingetragen | Code Smell | Warnung |
 | [`project-unit-orphan`](#project-unit-orphan) | Verwaiste Unit im Projektordner | Code Smell | Hinweis |
+| [`sbom-component-incomplete`](#sbom-component-incomplete) | Bibliothek ohne Version oder Lizenz in der Stückliste | Code Smell | Hinweis |
 | [`project-source-layout`](#project-source-layout) | Projektquelle nicht so aufgebaut, wie die IDE sie erwartet | Code Smell | Hinweis |
 | [`project-form-comment`](#project-form-comment) | Formular-Kommentar eines Projekteintrags fehlt oder stimmt nicht | Code Smell | Warnung |
 | [`memory-manager-not-first`](#memory-manager-not-first) | Speichermanager nicht als erste Unit der .dpr | Bug | Warnung |
@@ -498,6 +503,8 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dunitx-assert-pass`](#dunitx-assert-pass) | Assert.Pass verfälscht die Leckmessung | Code Smell | Hinweis |
 | [`dunitx-willraise-any`](#dunitx-willraise-any) | Erwartete Ausnahme ohne Klasse | Code Smell | Hinweis |
 | [`dunitx-fixed-sleep`](#dunitx-fixed-sleep) | Feste Wartezeit im Test | Code Smell | Hinweis |
+| [`dunitx-category-required`](#dunitx-category-required) | Testklasse ohne Kategorie ihres Moduls | Code Smell | Hinweis |
+| [`unit-without-test`](#unit-without-test) | Unit mit Logik ohne Testunit | Code Smell | Hinweis |
 
 <a id="gruppe-internal"></a>
 ### Atlas intern
@@ -3643,6 +3650,40 @@ Kasse/
 // AlteDruckroutinen.pas deleted, moved out of the project folder or added to ignore
 ```
 
+<a id="sbom-component-incomplete"></a>
+### sbom-component-incomplete
+
+**Bibliothek ohne Version oder Lizenz in der Stückliste** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine Bibliothek, die das Programm einbindet und die außerhalb der Projektordner und der Delphi-Installation liegt, hat in der Stückliste (--sbom, get_sbom) keine Version oder keine Lizenz: weder erkannt (Version aus Git-Tag oder Commit, Lizenz aus LICENSE oder COPYING durch Textvergleich) noch unter sbom.components in atlas.json eingetragen. Ohne beides nennt die Stückliste die Bibliothek ohne Version oder Lizenz; das darf eine Stückliste für den EU Cyber Resilience Act und die BSI TR-03183-2 nicht offenlassen. Gemeldet am Eintrag der .dpr, über den das Programm eine Unit der Bibliothek zuerst erreicht; die Meldung nennt die Bibliothek, ihren Ordner, die verwendeten Units und die gefundene Lizenz. Schnellkorrektur: In atlas.json ergänzen legt unter sbom.components einen Eintrag mit den erkannten Werten an; was fehlt, bleibt leer zum Ausfüllen. Läuft projektweit (--check, Hintergrundprüfung), sobald die Projektgruppe indiziert ist, nicht beim Tippen. Units des Projekts, der Projektgruppe und der Delphi-Installation zählen nicht.
+
+Mit Treffer:
+
+```pascal
+// Kasse.dpr: ZeosLib (C:\\Komponenten\\zeoslib) has no version, license found: LGPL-2.1 (COPYING)
+uses
+  ZDbcIntfs,
+  Haupt in 'Haupt.pas' {frmHaupt};
+```
+
+Richtig:
+
+```pascal
+// atlas.json
+{
+  "sbom": {
+    "components": [
+      {
+        "match": "C:\\\\Komponenten\\\\zeoslib",
+        "name": "ZeosLib",
+        "version": "7.3.5",
+        "license": "LGPL-2.1-only"
+      }
+    ]
+  }
+}
+```
+
 <a id="project-source-layout"></a>
 ### project-source-layout
 
@@ -4709,14 +4750,16 @@ TTask.Run(
 <a id="unchecked-conversion"></a>
 ### unchecked-conversion
 
-**Umwandlung einer Benutzereingabe ohne Prüfung** · Bug · Hinweis · Gruppe Fehler finden
+**Umwandlung einer Eingabe von außen ohne Prüfung** · Bug · Hinweis · Gruppe Fehler finden
 
-StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime oder StrToCurr direkt auf einer Benutzereingabe (Edit.Text, Grid.Cells[...], Memo.Lines[...], auch in Trim) außerhalb des try-Teils eines try/except. Eine Fehleingabe löst EConvertError mit englischer Meldung aus. try/finally gilt nicht als Schutz. Konfidenz mittel. Schnellkorrektur für X := StrToInt(Edit.Text); als eigene Anweisung, wenn X eine Variable oder ein Feld des passenden Typs ist: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create('X ist keine Zahl'). format-without-settings meldet zusätzlich landesabhängige Umwandlungen ohne TFormatSettings. Die Optionen functions und sources wählen die geprüften Umwandlungen und die Eigenschaften, die als Eingabe gelten.
+StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime oder StrToCurr direkt auf einer Eingabe von außen (Edit.Text, Grid.Cells[...], Memo.Lines[...], auch in Trim) außerhalb des try-Teils eines try/except. Eingaben kommen auch aus INI-Dateien und der Registry (ReadString), Listeneinträgen (Values[...], ValueFromIndex[...]), der Kommandozeile (ParamStr), der Umgebung (GetEnvironmentVariable), JSON (TJSONValue.Value) und Datenbankfeldern (TField.AsString). Eine Fehleingabe oder ein leerer Wert löst EConvertError mit englischer Meldung aus. try/finally gilt nicht als Schutz. Konfidenz mittel. Schnellkorrektur für X := StrToInt(Edit.Text); als eigene Anweisung, wenn X eine Variable oder ein Feld des passenden Typs ist: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create('X ist keine Zahl'). Bei StrToInt(Ini.ReadString(S, K, '8080')) mit einer Zahl als Vorgabe ist die sichere Schnellkorrektur Ini.ReadInteger(S, K, 8080); sie liefert bei einem leeren oder ungültigen Wert die Vorgabe, statt eine Ausnahme auszulösen. format-without-settings meldet zusätzlich landesabhängige Umwandlungen ohne TFormatSettings; conversion-always-fails meldet Umwandlungen, deren festes Argument immer scheitert. Die Optionen functions und sources wählen die geprüften Umwandlungen und die Quellen, die als Eingabe gelten.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix unchecked-conversion`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
 
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
 | `functions` | string-list | `["StrToInt","StrToInt64","StrToFloat","StrToDate","StrToDateTime","StrToCurr"]` | Geprüfte Umwandlungen. |
-| `sources` | string-list | `["Text","Cells","Lines"]` | Eigenschaften, die als Benutzereingabe gelten. |
+| `sources` | string-list | `["Text","Cells","Lines","Values","ValueFromIndex","ParamStr","GetEnvironmentVariable","TIniFile.ReadString","TMemIniFile.ReadString","TCustomIniFile.ReadString","TRegistryIniFile.ReadString","TRegistry.ReadString","TJSONValue.Value","TField.AsString"]` | Quellen, die als Eingabe von außen gelten: ein Eigenschaftsname (Text, Cells, Values), ein Routinenname (ParamStr) oder Typ.Mitglied (TIniFile.ReadString, TField.AsString), Letzteres über die Deklaration aufgelöst. |
 
 Mit Treffer:
 
@@ -4729,6 +4772,27 @@ Richtig:
 ```pascal
 if not TryStrToInt(edtMenge.Text, Menge) then
   raise EConvertError.Create('Menge ist keine Zahl');
+```
+
+<a id="conversion-always-fails"></a>
+### conversion-always-fails
+
+**Umwandlung mit festem Argument scheitert immer** · Bug · Fehler · Gruppe Fehler finden
+
+StrToInt, StrToInt64, StrToUInt, StrToUInt64, EncodeDate, EncodeTime, EncodeDateTime, StrToBool oder StringToGUID mit festen Argumenten (Literale, Konstanten der Unit und +), die immer EConvertError auslösen: ein Text, der keine Zahl ist oder den Bereich des Typs sprengt (dezimal und hexadezimal), ein Datum außerhalb des Kalenders (Schaltjahre beachtet, auch wenn nur ein Teil der Argumente feststeht, etwa Monat 13, 31. April oder 30. Februar), eine Uhrzeit außerhalb von 0..23:0..59:0..59.0..999, bei StrToBool ein Text außer True, False und Zahlen und eine ungültige GUID. Still bleibt die Regel bei Variablen, im try-Teil eines try/except, in einer Methode, die an WillRaise, Throws, CheckException oder ExpectException geht, in einem Test mit [WillRaise] oder [ExpectedException], bei einer eigenen Routine gleichen Namens im Projekt und wenn die Unit TrueBoolStrs ändert. Konfidenz hoch. Es gibt keine Schnellkorrektur, weil der richtige Wert unbekannt ist. Das landesabhängige StrToFloat('1.5') meldet format-without-settings; unchecked-conversion meldet Umwandlungen von Eingaben von außen.
+
+Mit Treffer:
+
+```pascal
+mDatum := EncodeDate(2026, 2, 30);
+mPort := StrToInt('');
+```
+
+Richtig:
+
+```pascal
+mDatum := EncodeDate(2028, 2, 29);
+mPort := StrToIntDef('', 8080);
 ```
 
 <a id="dictionary-get-without-check"></a>
@@ -6412,6 +6476,45 @@ Result := TListBox.Create(AOwner);
 Result.Parent := APanel;
 Result.Style := lbVirtualOwnerDraw;
 Result.Items.Add('Erste Zeile');
+```
+
+<a id="inactive-branch-syntax"></a>
+### inactive-branch-syntax
+
+**Syntaxfehler in einem inaktiven Zweig** · Bug · Warnung · Gruppe Fehler finden
+
+Code in einem Zweig der bedingten Kompilierung, der für die aktive Konfiguration nicht gilt ({$IFDEF RELEASE} beim Arbeiten in Debug, {$IFDEF WIN32} unter Win64), sieht der Compiler nie; ein Syntaxfehler darin fällt erst auf, wenn jemand die andere Konfiguration baut. Die Regel liest die Datei noch einmal unter Symbolen, die einen solchen Zweig einschalten (je ein Lauf je Symbol, das die Bedingungen der inaktiven Zweige nennen, höchstens acht), und meldet den ersten Syntaxfehler je Zweig als Warnung mit dem Hinweis „nur aktiv in: Release“, „nur aktiv mit Symbol X“ oder „nur aktiv ohne Symbol X“. Über mehrere Zweige verteilte begin/end-Paare werden zusammen mit dem jeweils geltenden Gegenstück gelesen und lösen keinen Fehlalarm aus; Fehler, die es auch in der aktiven Konfiguration gibt, und Fehler außerhalb des Zweigs meldet die Regel nicht. Nicht geprüft werden Zweige, deren Bedingung ein ignoriertes Symbol nennt (Option ignoreSymbols, Vorgabe NEVER und FPC), und Zweige, die sich durch kein Symbol einschalten lassen ({$IF False}, {$IF CompilerVersion >= 30}). Die Regel findet nur Syntaxfehler, ohne Compiler; Typ- und Namensfehler in der anderen Konfiguration braucht weiterhin einen echten Bau.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `ignoreSymbols` | string-list | `["NEVER","FPC"]` | Symbole, deren Zweige nicht geprüft werden: Ein Zweig, dessen Bedingung eines davon nennt, wird übergangen. Ersetzt die Vorgabe; eine leere Liste prüft jeden Zweig. |
+
+Mit Treffer:
+
+```pascal
+procedure TLog.Write(const AText: string);
+begin
+{$IFDEF RELEASE}
+  FFile.Add(AText)
+  FFile.Flush;
+{$ELSE}
+  OutputDebugString(PChar(AText));
+{$ENDIF}
+end;
+```
+
+Richtig:
+
+```pascal
+procedure TLog.Write(const AText: string);
+begin
+{$IFDEF RELEASE}
+  FFile.Add(AText);
+  FFile.Flush;
+{$ELSE}
+  OutputDebugString(PChar(AText));
+{$ENDIF}
+end;
 ```
 
 <a id="except-handler-order"></a>
@@ -9524,6 +9627,58 @@ if not ADict.ContainsKey(AName) then
   ADict.Add(AName, 1);
 ```
 
+<a id="indexof-result-unchecked"></a>
+### indexof-result-unchecked
+
+**IndexOf-Ergebnis ungeprüft als Index** · Bug · Warnung · Gruppe Fehler finden
+
+IndexOf liefert -1, wenn nichts gefunden wird. Wird das Ergebnis ohne Vergleich als Index benutzt, folgt EListError „List index out of bounds (-1)“, und zwar genau in dem seltenen Fall, in dem der Eintrag fehlt; Tests mit vorhandenem Eintrag bleiben grün. Quellen: IndexOf, IndexOfName, IndexOfObject und IndexOfItem auf TStrings, TList, TList<T> und Ableitungen (Option sources). Gemeldet wird nur innerhalb einer Routine: Das Ergebnis steht direkt als Index (X[...], X.Items[...], X.Strings[...], X.Objects[...], Delete, Exchange, Move einer Liste), oder es wird einer lokalen Variablen zugewiesen (auch var X := ...), die als Nächstes als solcher Index dient; jede andere Verwendung der Variablen gilt als Prüfung (Vergleich, Assert, Übergabe, Rechnung, neue Zuweisung), und je Suche kommt ein Befund. Felder und globale Variablen werden nicht verfolgt, weil ein Aufruf sie ändern kann. Still, wenn die Liste und der gesuchte Wert in einer Bedingung von if oder while um den Zugriff, im linken Operand von and oder or oder in einer früheren Anweisung derselben Folge vorkommen (Prüfung, Add desselben Werts), wenn der Wert aus der Liste selbst stammt (X.IndexOf(X[I])), bei unbekanntem Typ des Empfängers und bei Klassen mit eigenem IndexOf. Beweist eine Prüfung das Gegenteil (IndexOf < 0), meldet access-after-negative-check. Die Option sources ersetzt die Namen der Quellen; Namen außerhalb der Vorgabe gelten für jedes Objekt. Konfidenz hoch. Korrektur (nicht sicher; nur eine einzeilige eigene Anweisung in einem begin-end): in if X >= 0 then einschließen, bei einem direkten Aufruf mit der Suche in der Bedingung.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `sources` | string-list | `["IndexOf","IndexOfName","IndexOfObject","IndexOfItem"]` | Namen der Methoden, deren Ergebnis -1 ist, wenn nichts gefunden wird. Die Namen der Vorgabe brauchen eine Liste (TStrings, TList, TList<T>) als Empfänger; andere Namen, z. B. ein eigenes FindIndex, gelten für jedes Objekt. Ersetzt die Vorgabe; eine leere Liste schaltet die Regel ab. |
+
+Mit Treffer:
+
+```pascal
+mIndex := AList.IndexOf(AName);
+AList.Delete(mIndex);  // -1 when AName is missing
+AList.Objects[AList.IndexOf('Kopf')] := nil;
+```
+
+Richtig:
+
+```pascal
+mIndex := AList.IndexOf(AName);
+if mIndex >= 0 then
+  AList.Delete(mIndex);
+```
+
+<a id="sorted-list-modify"></a>
+### sorted-list-modify
+
+**Insert, Move, Exchange oder Zuweisung an eine sortierte TStringList** · Bug · Fehler · Gruppe Fehler finden
+
+Eine TStringList mit Sorted := True lehnt Insert, InsertObject, Move, Exchange und das Setzen von Strings[I] (oder der Standardeigenschaft [I]) mit EStringListError „Operation not allowed on sorted list“ ab; mit Duplicates = dupError scheitert außerdem jedes Add eines Werts, der schon drin ist („List does not allow duplicates“). Gemeldet wird nur, solange die Sortierung sicher bekannt ist: Die Regel beginnt hinter X.Sorted := True oder X := TStringList.Create(Duplicates, True, ...) in derselben Routine (lokale Variable) oder Methode (Feld) und folgt dem geraden Stück Code: begin-end-Blöcke, den Zweigen eines if (ein Zweig, der den Zustand ändert, beendet die Verfolgung) und dem Rumpf eines try ... finally. Sorted := False und jeder Gebrauch der Liste, der nicht bekannt ist, beenden sie: Übergabe als Argument, Zuweisung an eine andere Variable, Assign, LoadFrom..., Sort, eine Schleife, ein case oder with, die sie nennen, und bei Feldern und globalen Variablen jede Anweisung, die die Liste nicht nennt oder eine eigene Methode aufruft. Add, AddObject, Find, IndexOf, Delete, Clear, Count, Objects[I] und das Lesen von Strings[I] stören die Sortierung nicht. Duplikate: das zweite Add desselben Zeichenketten-Literals, solange Duplicates = dupError gilt (aus dem Konstruktor oder aus Duplicates := dupError vor oder hinter Sorted := True); Delete und Clear vergessen die eingetragenen Werte. Auch THashedStringList; still bei unbekannten Typen und eigenen Ableitungen (die Insert überschreiben können). Felder über Methoden hinweg (Sorted im Konstruktor gesetzt) werden nicht verfolgt. Konfidenz hoch. Korrektur (nicht sicher): Insert(I, S) wird zu Add(S), InsertObject(I, S, O) zu AddObject(S, O); Move und Exchange haben keine.
+
+Mit Treffer:
+
+```pascal
+mUnits := TStringList.Create;
+mUnits.Sorted := True;
+mUnits.Add('System.Classes');
+mUnits.Insert(0, 'System.SysUtils');  // EStringListError
+```
+
+Richtig:
+
+```pascal
+mUnits := TStringList.Create;
+mUnits.Sorted := True;
+mUnits.Add('System.Classes');
+mUnits.Add('System.SysUtils');
+```
+
 <a id="ignored-result"></a>
 ### ignored-result
 
@@ -10413,6 +10568,74 @@ TWait.ForCondition(
     Result := mFixture.Check.Settled;
   end, 5000, 'check settles');
 mRun := mFixture.Check.Run;
+```
+
+<a id="dunitx-category-required"></a>
+### dunitx-category-required
+
+**Testklasse ohne Kategorie ihres Moduls** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine DUnitX-Testklasse ([TestFixture]) ohne die Kategorie ihres Moduls oder mit der Kategorie eines anderen Bereichs. Ohne Kategorie lassen sich die Tests eines Moduls nicht allein starten (--include:Atlas.IDE.Debugger). Getestete Unit ist der Name der Testunit ohne „.Tests“; hat die Testunit keinen solchen Namen, zählen die Units ihrer uses-Klausel. Die Kategorie je Unit steht in der Option categories (die erste passende Zeile gewinnt). Ohne die Option und für Units, auf die keine Zeile passt, ist die Regel stumm. Korrekturen: [Category('...')] über der Klasse einfügen bzw. die Kategorie eines anderen Bereichs ersetzen. Mehrere [Category] und kommagetrennte Namen in einer Klammer zählen zusammen.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `categories` | object-list | `[]` | Tabelle der Kategorien, ein Objekt je Zeile: units (Muster der getesteten Units mit * und ?, die erste passende Zeile gewinnt) und category (z. B. {"units": "Atlas.IDE.Debugger.*", "category": "Atlas.IDE.Debugger"}). |
+
+Mit Treffer:
+
+```pascal
+[TestFixture]
+TWatchesTests = class
+  …
+end;
+```
+
+Richtig:
+
+```pascal
+[TestFixture]
+[Category('Atlas.IDE.Debugger')]
+TWatchesTests = class
+  …
+end;
+```
+
+<a id="unit-without-test"></a>
+### unit-without-test
+
+**Unit mit Logik ohne Testunit** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine Unit unter den Pfaden der Option sources, die Logik hat (eine Routine, deren Rumpf mehr ist als eine einzige Zuweisung; Interfaces, Records, Aufzählungen, Konstanten und reine Zugriffe zählen nicht) und keinen Test: Keine Unit unter tests nennt sie in uses und <Unit>.Tests gibt es nicht. Gemeldet am Unit-Kopf, nur mit Projektindex. Zweiter Teil mit der Option testProject (ein oder mehrere Testprogramme): Eine Testunit mit [TestFixture], die in allen Testprogrammen fehlt (.dpr: <Unit> in '...', .dproj: DCCReference), läuft nie. Units, die bewusst ohne Test bleiben (Betriebssystem, Netz, Einstieg), stehen mit Begründung in exceptions; eine Ausnahme, deren Unit inzwischen Tests hat, meldet die Regel als überflüssig. Ohne die Option sources ist die Regel stumm. Keine Korrektur: Die Tests schreibt man von Hand.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `sources` | string-list | `[]` | Muster der Unit-Dateien, die einen Test brauchen, relativ zur atlas.json (* und ?), z. B. Application/Source/**. Ohne die Option ist die Regel stumm. |
+| `tests` | string-list | `["Tests/**"]` | Muster der Dateien mit Tests. Eine Unit gilt als getestet, wenn <Unit>.Tests existiert oder eine Unit hier sie in uses nennt. |
+| `testProject` | string-list | `[]` | Testprogramme (.dpr oder .dproj) relativ zur atlas.json. Eine Testunit mit [TestFixture], die in keinem davon steht, läuft nie; nicht lesbare Dateien zählen nicht. Ohne Angabe wird das nicht geprüft. |
+| `exceptions` | object-list | `[]` | Units, die bewusst ohne Test bleiben, ein Objekt je Zeile: unit und reason (Begründung). Eine Ausnahme, die inzwischen Tests hat, wird gemeldet. |
+
+Mit Treffer:
+
+```pascal
+unit Core.Strings;
+interface
+procedure Trim;
+implementation
+procedure Trim;
+begin
+  …
+end;
+end.
+```
+
+Richtig:
+
+```pascal
+unit Core.Strings.Tests;
+[TestFixture]
+TStringsTests = class
+  [Test] procedure TrimRemovesBlanks;
+end;
 ```
 
 <a id="dunitx-areequal-length"></a>

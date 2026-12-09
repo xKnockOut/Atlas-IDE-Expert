@@ -39,6 +39,7 @@ uses
   Shell.Composition.Refactorings.Conversions,
   Shell.Composition.Refactorings.Types,
   Shell.Composition.Refactorings.Fixes,
+  Shell.Composition.Refactorings.Explain,
   Shell.Composition.Refactorings.Editing,
   Shell.Composition.Stepping,
   Shell.Composition.MethodBreakpoints;
@@ -55,7 +56,8 @@ begin
     TShellSplitUnitRefactorings.Create(AServices),
     TShellVisibilityRefactorings.Create(AServices),
     TShellConversionRefactorings.Create(AServices), TShellTypeRefactorings.Create(AServices),
-    TShellFixRefactorings.Create(AServices), TShellEditingRefactorings.Create(AServices),
+    TShellFixRefactorings.Create(AServices), TShellExplainRefactorings.Create(AServices),
+    TShellEditingRefactorings.Create(AServices),
     TShellStepping.Create(AServices), TShellMethodBreakpoints.Create(AServices), mProfiler);
   // FParts besitzt ihn, FProfiler kennt ihn nur.
   FProfiler := mProfiler;

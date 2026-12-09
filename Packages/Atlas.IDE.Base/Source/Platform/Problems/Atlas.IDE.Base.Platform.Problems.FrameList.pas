@@ -47,6 +47,8 @@ type
     FOnFix: TAtlasFindingEvent;
     FOnFixAll: TAtlasFindingEvent;
     FCanFixAll: TFunc<Boolean>;
+    FOnFixSafe: TAtlasFindingEvent;
+    FSafeFix: TFunc<TAtlasFinding, Boolean>;
     FOnSuppress: TAtlasFindingEvent;
     FCanRuleActions: TFunc<Boolean>;
     FOnConfigure: TAtlasFindingEvent;
@@ -66,6 +68,11 @@ type
     property OnFixAll: TAtlasFindingEvent read FOnFixAll write FOnFixAll;
     /// <summary>Eintrag sichtbar (fix.bulk); nil = unsichtbar.</summary>
     property CanFixAll: TFunc<Boolean> read FCanFixAll write FCanFixAll;
+    /// <summary>„Sichere Korrektur anwenden …“ (#2631) mit dem Befund unter dem Cursor (Compilermeldung).</summary>
+    property OnFixSafe: TAtlasFindingEvent read FOnFixSafe write FOnFixSafe;
+    /// <summary>Hat die Compilermeldung eine sichere Korrektur (#2631)? Zeigt die Glühbirne vor der Meldung und
+    /// schaltet die Einträge frei; nil = nie (fix.compilerBulk aus oder kein Modul).</summary>
+    property SafeFix: TFunc<TAtlasFinding, Boolean> read FSafeFix write FSafeFix;
     property OnSuppress: TAtlasFindingEvent read FOnSuppress write FOnSuppress;
     /// <summary>„Für diese Zeile unterdrücken“, „Regel einstellen…“ und „Regel abschalten“ sichtbar (Modul
     /// Prüfregeln läuft, #1755); nil = unsichtbar.</summary>
@@ -224,6 +231,7 @@ uses
   Atlas.Plugin.Style.Signal,
   Atlas.Plugin.Problems.Colors,
   Atlas.Plugin.Problems.RelatedCells,
+  Atlas.Plugin.Problems.CompilerFixes,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Platform.Problems.Texts,
   Atlas.Vcl.Problems.KindIcon,
@@ -674,7 +682,14 @@ begin
     TAtlasFindingColumn.Category:
       Result := CategoryText(mFinding.Category);
     TAtlasFindingColumn.Message:
-      Result := mFinding.MessageText(FShowCompilerCode);
+      begin
+        Result := mFinding.MessageText(FShowCompilerCode);
+        // Glühbirne (#2631): die Compilermeldung hat eine sichere Korrektur.
+        if Assigned(FSafeFix) and FSafeFix(mFinding) then
+        begin
+          Result := TAtlasCompilerFixes.cBulb + ' ' + Result;
+        end;
+      end;
     TAtlasFindingColumn.Line:
       Result := mFinding.ShortLine(TAtlasFindings.cLineMax);
     TAtlasFindingColumn.Location:

@@ -41,7 +41,8 @@ type
     UnknownKeyAllowedEditorCli, UnknownKeyAllowedExtendsCategories, AProfileIsAnObject, UnknownKeyAllowedFilesRules,
     OverridesMustBeAList, APathRuleIsAn, ExcludeMustBeAList, AllowedAreLowMediumAnd, AllowedAreMediumAndHigh,
     UnknownSettingFix, MustBeAText, EntryOfSymbolsWithoutName, MustBeAnObjectRule, ProfilesMustBeAnObject,
-    UnknownSeverityAllowedOffHint, UnknownSeverityAllowedOffHint2, PathRuleWithoutFiles, EntryPointsMayOnlyContain);
+    UnknownSeverityAllowedOffHint, UnknownSeverityAllowedOffHint2, PathRuleWithoutFiles, EntryPointsMayOnlyContain,
+    CategoriesMustBeAList, ExceptionsMustBeAList);
 
 const
   cTexts: array[TRuleOptionsText] of TAtlasText = (
@@ -109,7 +110,11 @@ const
      En: 'Unknown severity "%s"; allowed: off, hint, info, warning, error'),
     (De: 'Pfadregel ohne "files"'; En: 'Path rule without "files"'),
     (De: '"entryPoints" darf nur handlers, forms, timers, paint und notifiers enthalten';
-     En: '"entryPoints" may only contain handlers, forms, timers, paint and notifiers'));
+     En: '"entryPoints" may only contain handlers, forms, timers, paint and notifiers'),
+    (De: '"categories" muss eine Liste von Objekten mit "units" und "category" sein';
+     En: '"categories" must be a list of objects with "units" and "category"'),
+    (De: '"exceptions" muss eine Liste von Objekten mit "unit" und "reason" sein';
+     En: '"exceptions" must be a list of objects with "unit" and "reason"'));
 
 {$SCOPEDENUMS OFF}
 
@@ -122,7 +127,7 @@ const
     'checkReturns', 'checkFree', 'allowFirstElement', 'implementation', 'managedFields', 'frameworkMembers',
     'ignoreStrictPrivate', 'allowExceptionUse', 'expressions', 'partial');
   /// <summary>Optionen von Prüfregeln, die eine Liste von Texten sein müssen (#909).</summary>
-  cStringListRuleOptions: array[0..64] of string = ('countNames', 'mutatingMethods', 'ignoreMethods', 'ignoreTypes',
+  cStringListRuleOptions: array[0..67] of string = ('countNames', 'mutatingMethods', 'ignoreMethods', 'ignoreTypes',
     'methods', 'allowIn', 'functions', 'sources', 'ignore', 'assertPatterns', 'selfRegistering', 'swallow', 'calls',
     'allowTables', 'types', 'allowProperties', 'threadSafeTypes', 'switchConstants', 'namePatterns', 'kinds',
     'statements', 'disabledChecks', 'componentClasses', 'visibilities', 'memberKinds', 'projectKinds',
@@ -131,7 +136,7 @@ const
     'registrationCalls', 'prefixes', 'hostRoles', 'hostedFeatures', 'deferredApis', 'patterns', 'ignoreCalls', 'guards',
     'interfaces', 'workCalls', 'workClasses', 'entries', 'reporters', 'domainPackages', 'frameworks', 'known',
     'directions', 'knownEdges', 'paths', 'cases', 'units', 'packages', 'configurations', 'settings',
-    'needsWindow', 'ioCalls', 'entryPoints', 'nilSources');
+    'needsWindow', 'ioCalls', 'entryPoints', 'nilSources', 'ignoreSymbols', 'tests', 'testProject');
   /// <summary>Erlaubte Einträge von entryPoints bei blocking-call-in-main-thread (#3635).</summary>
   cEntryPointKinds: array[0..4] of string = ('handlers', 'forms', 'timers', 'paint', 'notifiers');
   /// <summary>Erlaubte Einträge von kinds bei deprecated-symbol (#1018).</summary>
@@ -610,13 +615,33 @@ begin
   end;
 end;
 
+/// <summary>Tabelle von dunitx-category-required (#2747): Objekte mit "units" und "category".</summary>
+function CheckCategories(AReader: TConfigurationReader; const ARuleId, AKey: string; AValue: TJsonNode): Boolean;
+begin
+  Result := (AKey = 'categories') and not IsPairList(AValue, ['units', 'category']);
+  if Result then
+  begin
+    AReader.ReportNode(AValue, cTexts[TRuleOptionsText.CategoriesMustBeAList].Text);
+  end;
+end;
+
+/// <summary>Tabelle von unit-without-test (#2748): Objekte mit "unit" und "reason".</summary>
+function CheckExceptions(AReader: TConfigurationReader; const ARuleId, AKey: string; AValue: TJsonNode): Boolean;
+begin
+  Result := (AKey = 'exceptions') and not IsPairList(AValue, ['unit', 'reason']);
+  if Result then
+  begin
+    AReader.ReportNode(AValue, cTexts[TRuleOptionsText.ExceptionsMustBeAList].Text);
+  end;
+end;
+
 const
   /// <summary>Reihenfolge zählt: Die Typprüfung der Listen kommt vor den Werten (kinds, entryPoints, searchPaths,
   /// defaultEncoding), allowed von inherited-wrong-method vor der Zahlenliste.</summary>
-  cRuleOptionChecks: array[0..14] of TRuleOptionCheck = (CheckLimit, CheckKeywords, CheckBooleanOption,
+  cRuleOptionChecks: array[0..16] of TRuleOptionCheck = (CheckLimit, CheckKeywords, CheckBooleanOption,
     CheckStringListOption, CheckInheritedAllowed, CheckNumberListOption, CheckStringOption, CheckTypeLevel,
     CheckDeprecationKinds, CheckEntryPoints, CheckSymbols, CheckSearchPaths, CheckDefaultEncoding, CheckPairs,
-    CheckRegisterPairs);
+    CheckRegisterPairs, CheckCategories, CheckExceptions);
 
 procedure CheckRuleOption(AReader: TConfigurationReader; const ARuleId, AKey: string; AValue: TJsonNode);
 var

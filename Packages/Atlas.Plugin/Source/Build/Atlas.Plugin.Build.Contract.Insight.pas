@@ -1,0 +1,28 @@
+﻿unit Atlas.Plugin.Build.Contract.Insight;
+
+// Werte des Vergleichs mit der Error Insight (#567), ohne VCL und Open Tools API: ein Fehler der Error Insight und das
+// Urteil über die Fehler eines Projekts. Der Vergleich selbst steht in Atlas.Plugin.Build.ErrorInsightCheck.
+
+interface
+
+type
+  /// <summary>Ein Fehler der Error Insight der IDE; Zeile und Spalte 1-basiert.</summary>
+  TAtlasInsightError = record
+    FileName: string;
+    Line: Integer;
+    Column: Integer;
+    Text: string;
+  end;
+
+  TAtlasInsightVerdict = record
+    /// <summary>Hat Atlas geurteilt? False, wenn der Compiler Fehler gemeldet hat.</summary>
+    Judged: Boolean;
+    /// <summary>Fehler der Error Insight ohne Gegenstück im Compiler, nach Datei, Zeile und Spalte geordnet.</summary>
+    Unconfirmed: TArray<TAtlasInsightError>;
+    /// <summary>Fehler der Error Insight, die der Compiler an derselben Stelle auch meldet.</summary>
+    Confirmed: Integer;
+  end;
+
+implementation
+
+end.

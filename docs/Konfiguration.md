@@ -26,7 +26,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | `overrides` | Projekt (atlas.json) | array<object> | – |  | Pfadregeln: Schweregrade für Dateien, die eines der Glob-Muster treffen, z. B. Tests oder generierten Code herabstufen. Regel-ID "*" steht für alle Regeln; spätere Einträge haben Vorrang. |
 | `excludeTests` | global und Projekt | boolean | `false` |  | Test-Units und Testprojekte (uses DUnitX.TestFramework, TestFramework oder TestInsight.*) nicht prüfen. Global für alle Projekte schaltbar; eine atlas.json, die den Schlüssel nennt, geht vor. |
 | `testProfile` | Projekt (atlas.json) | string | – | z. B. `"fast"` | Regelprofil für Test-Units und Testprojekte; leer: wie "profile". |
-| `compiler` | global (settings.json) | object | – |  | Compiler-Anbindung: Kommandozeilen-Compiler (dcc32/dcc64). Ohne ihn baut eine laufende RAD Studio mit Atlas (Werkzeug build_project). |
+| `compiler` | gemischt, siehe unten | object | – |  | Compiler-Anbindung: Kommandozeilen-Compiler (dcc32/dcc64). Ohne ihn baut eine laufende RAD Studio mit Atlas (Werkzeug build_project). |
 | `vcs` | global (settings.json) | object | – |  | Versionsverwaltung (Git, SVN) für geänderte Dateien, Branch und Revision. |
 | `completion` | gemischt, siehe unten | object | – |  | Code-Vervollständigung. |
 | `refactoring` | Projekt (atlas.json) | object | – |  | Code, den Atlas erzeugt. |
@@ -41,6 +41,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | `deadCode` | Projekt (atlas.json) | object | – |  | Toter Code: Elemente, die als verwendet gelten, obwohl ihr Name im Code nicht vorkommt (RTTI, Serialisierung, Plugins). Gilt für unused-private-member, unused-public-member und unused-declaration, zusätzlich zu den Optionen keepAttributes und keepPatterns der Regeln. |
 | `dfmPropertyRules` | Projekt (atlas.json) | array<object> | `[]` |  | Eigenschaftsregeln für Formulardateien: Vorgaben für Komponenten-Properties, gemeldet als dfm-property am Feld der Komponente in der Unit. Nicht gespeicherte Properties gelten mit ihrem default-Wert. |
 | `memoryBudgetMb` | global (settings.json) | integer | `768` | 0… | Obergrenze für den Symbolindex im Arbeitsspeicher in MB. Darüber werden zuerst Bibliotheks-Units (RTL, VCL) kompakt gehalten (nur interface-Symbole), dann die Verwendungen der Projekt-Units ausgelagert (sie bleiben im Cache auf der Platte) und zuletzt Projekt-Units kompakt gehalten. 0: unbegrenzt. |
+| `checkThreads` | global (settings.json) | integer | `1` | 0…64 | Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952): AtlasServer --check und die Projektprüfung in der IDE verteilen die Dateien auf so viele Threads. 1 = ein Thread wie bisher, 0 = automatisch (Kerne minus 1), höchstens 64. Das Ergebnis ist unabhängig von der Zahl gleich; mehr Threads brauchen mehr Arbeitsspeicher und Kerne. --threads <N> übersteuert die Einstellung. |
 | `index` | gemischt, siehe unten | object | – |  | Umfang des Symbolindex. Standard: alle Projekte der Projektgruppe, alle Units der Projekt-Suchpfade und alle Units der Bibliotheks- und Suchpfade der Delphi-Installation, auch wenn keine Unit sie einbindet. Reihenfolge: aktives Projekt, übrige Projekte, Suchpfade, Bibliothek; alles im Hintergrund, die Bibliothek aus dem gemeinsamen Cache. |
 | `architecture` | gemischt, siehe unten | object | – |  | Architekturübersicht aus dem Index: zentrale Units, Teilsysteme, Zyklen und Querverbindungen im Fenster „Atlas-Architektur“, als Bericht (Markdown oder HTML, auch AtlasServer --architecture) und im MCP-Werkzeug get_architecture. |
 | `query` | global (settings.json) | object | – |  | Code-Abfragen über den Index (#1351): eine kleine Sprache wie „classes where inherits TForm and methods > 40 order by methods desc“ im Fenster „Atlas-Abfrage“, im MCP-Werkzeug query_code und mit AtlasServer --check <Ziel> --query. Felder und Zahlen stammen aus Index, Metriken, Uses-Graph, Formulardateien und Aufrufhierarchie (dieselben wie get_metrics und find_unused_code). |
@@ -72,6 +73,8 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | `format` | global und Projekt | object | – |  | Formatierung (Dokument und Auswahl formatieren). Global in settings.json als persönliche Vorgabe für alle Projekte, atlas.json übersteuert je Glied. Reihenfolge: Editor < settings.json < .editorconfig < atlas.json. |
 | `tasks` | global und Projekt | array<object> | – |  | Projektaufgaben (#900): Befehle des Projekts, die das Plugin per Befehlspalette, Menü Atlas › Build, Taste, Statusfeld oder Schnellaktion startet; die Ausgabe steht im Register „Atlas-Aufgaben“, erkannte Fundstellen als Befunde in Problemliste und Editor. Quellen: atlas.json neben der .dproj, atlas.json neben der .groupproj der geöffneten Projektgruppe (gilt für jedes Projekt der Gruppe, #2297) und die globale settings.json; bei gleichem Namen gilt die nähere Quelle (Projekt vor Gruppe vor global). Variablen in command, args, cwd und env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}. |
 | `build` | Projekt (atlas.json) | object | – |  | Build-Pipeline des IDE-Plugins (Tools › Optionen › Atlas › Compiler). Im Team: Die Zuordnung steht in der atlas.json des Projekts und gilt für alle; hat das Projekt keine, gilt die persönliche Einstellung des Plugins. |
+| `sbom` | global und Projekt | object | – |  | Stückliste (SBOM) des Projekts (#3613, #3614). components: Angaben zu Bibliotheken, die der Erkennung vorgehen. Global in settings.json für alle Projekte, in der atlas.json des Projekts für dieses; beide Listen gelten, die des Projekts steht vorn (der erste passende Eintrag je Bibliothek gewinnt). |
+| `deployment` | Projekt (atlas.json) | object | – |  | Bereitstellung der Anwendung für die Build-Pipeline des IDE-Plugins (Tools › Optionen › Atlas › Compiler, Prüfung der Bereitstellung vor dem Bauen). |
 | `issues` | global (settings.json) | object | – |  | Issue-Tracker im Plugin (Tools › Optionen › Atlas › Issue-Tracker, Bereich „Meine Issues“). Persönlich, daher nur in settings.json; der Abschnitt tracker der Projektdatei .atlas gilt daneben für das Team. |
 | `logLevel` | global (settings.json) | string | `"info"` | `"debug"`, `"info"`, `"warning"`, `"error"` | Mindeststufe der Meldungen im Ausgabefenster und in der Logdatei. Gilt ab dem nächsten Start; die Kommandozeilenoption --log-level hat Vorrang. |
 | `logFile` | global (settings.json) | string | `""` |  | Optionale Logdatei des Servers (Rotation bei 10 MB). Gilt ab dem nächsten Start; --log hat Vorrang. |
@@ -89,6 +92,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 |---|---|---|---|---|---|
 | `compiler.onSave` | global (settings.json) | boolean | `false` |  | Nach dem Speichern einer Quelldatei das Projekt im Hintergrund kompilieren und die Meldungen anzeigen. Nur mit dem Kommandozeilen-Compiler. |
 | `compiler.backend` | global (settings.json) | string | `"auto"` | `"auto"`, `"dcc"`, `"off"` | Weg zum Compiler. auto: Atlas erkennt vorher je Delphi-Installation, ob dcc32/dcc64 vorhanden und nutzbar ist (die Starter und Community Edition melden einen Lizenztext statt zu kompilieren), merkt sich das und nimmt dann dcc, sonst off. dcc: nur der Kommandozeilen-Compiler. off: Atlas kompiliert nie selbst. Ist kein Compiler nutzbar, meldet Atlas das einmal mit Grund und Ausweg, zeigt es im Status (atlas.server.status) und der Befehl „Projekt kompilieren“ antwortet mit dem Grund. Ein alter Wert "ide" gilt als off, ein alter Eintrag ideCommand wird übergangen. |
+| `compiler.trapCatalog` | Projekt (atlas.json) | string | `""` |  | JSON-Datei mit den Fallen des Projekts (#2618), relativ zum Ordner der atlas.json oder absolut. „Erklären an der Stelle“ und das MCP-Werkzeug explain_compiler_message prüfen sie vor den eingebauten Fallen. Eintrag: {"id", "codes" (z. B. ["E2003"]), "names" (Namen aus der Meldung), "line" (Muster der Quelltextzeile), "lineAlso", "lineNot", "rule", "title", "reason", "fix"}; Texte als Zeichenkette oder {"de", "en"}. Leer = keine Datei. |
 
 ## vcs
 
@@ -491,6 +495,19 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
 |---|---|---|---|---|---|
 | `build.gateByBranch` | Projekt (atlas.json) | object | `{}` |  | Stufe der Prüfung vor dem Compile und des Release-Wächters je Branch (#2634): Branch-Muster → "off", "warn" oder "block", z. B. {"main": "block", "release/*": "block", "claude/*": "off"}. Muster mit * wie bei issues.branchPattern; die erste passende Zeile gilt, sonst build.gate des Plugins. Git: Name des Branchs; SVN: Ordner unter branches/ bzw. trunk. Überdeckt die persönliche Zuordnung des Plugins (build.gateByBranch). |
+| `build.sourceInfo` | Projekt (atlas.json) | object | – |  | Quelltextstand als Include-Datei (#2628, #532) für dieses Projekt: Die Schlüssel überdecken die persönlichen Einstellungen build.sourceInfo, build.sourceInfo.file, build.sourceInfo.versionKey und build.sourceInfo.incrementBuild des Plugins; was fehlt, bleibt persönlich. |
+
+## sbom
+
+| Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
+|---|---|---|---|---|---|
+| `sbom.components` | global und Projekt | array<object> | `[]` |  | Angaben zu Bibliotheken (#3614): je Eintrag der Ordner der Bibliothek (match) und das, was die Erkennung nicht oder falsch findet. Die Regel sbom-component-incomplete weist auf Bibliotheken hin, zu denen Version oder Lizenz fehlen; ihre Code-Aktion legt den Eintrag an. |
+
+## deployment
+
+| Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
+|---|---|---|---|---|---|
+| `deployment.required` | Projekt (atlas.json) | object | `{}` |  | Zusätzliche Pflichtdateien je Plattform (#2659), z. B. {"Win64": ["sqlite3.dll", "config\\app.ini"], "*": ["license.dat"]}. Der Schlüssel ist der Plattformname der IDE (Win32, Win64, Linux64, OSX64, Android …), "*" gilt für alle. Die Bereitstellungsprüfung des Plugins meldet jede Datei, die in der Bereitstellung der Plattform (Deployment Manager) bzw. bei Windows im Ausgabeordner fehlt, neben den Bibliotheken, die der Quelltext lädt. |
 
 ## issues
 

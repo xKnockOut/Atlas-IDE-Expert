@@ -89,6 +89,7 @@ uses
   Rules.Builtin.RtlTypePatterns.Memory,
   Rules.Builtin.RtlTypePatterns.Collections,
   Rules.Builtin.RtlTypePatterns.Conversions,
+  Rules.Builtin.RtlTypePatterns.ConversionFailures,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Facts,
   Atlas.Common.Findings.Contract,
@@ -1394,6 +1395,7 @@ begin
   ARegistry.Register(TStringListUnsortedRule.Create);
   ARegistry.Register(TWritelnInGuiAppRule.Create);
   ARegistry.Register(TUncheckedConversionRule.Create);
+  ARegistry.Register(TConversionAlwaysFailsRule.Create);
   ARegistry.Register(TDictionaryGetWithoutCheckRule.Create);
   ARegistry.Register(TUncheckedEnumCastRule.Create);
   ARegistry.Register(TCreateProcessReadonlyCommandLineRule.Create);

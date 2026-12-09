@@ -137,6 +137,8 @@ begin
   Switch('hover.problemActions', Txt(TAtlasEditorTextId.SettingsHoverProblemActions));
   // Compilermeldungen erklären (#54).
   Switch('hover.explainMessages', Txt(TAtlasEditorTextId.SettingsHoverExplainMessages));
+  // „Erklären“ an der Stelle (#2618).
+  Switch('hover.explainAtLocation', Txt(TAtlasEditorTextId.SettingsHoverExplainAtLocation));
   // Beispiel falsch/richtig aus dem Regelkatalog im Befund-Hover (#145).
   Switch('hover.ruleExamples', Txt(TAtlasEditorTextId.SettingsHoverRuleExamples));
   // Rollbereich der published-Mitglieder (#1841).

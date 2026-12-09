@@ -33,6 +33,8 @@ uses
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.Messages,
+  Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
@@ -59,6 +61,16 @@ end;
 function ProjectChangesVisible: Boolean;
 begin
   Result := TAtlasBuildShellProjectChanges.Started;
+end;
+
+function MessagesVisible: Boolean;
+begin
+  Result := TAtlasBuildShellMessages.Started;
+end;
+
+function ErrorInsightVisible: Boolean;
+begin
+  Result := TAtlasBuildShellErrorInsight.Started;
 end;
 
 function RuntimeFilesVisible: Boolean;
@@ -178,6 +190,12 @@ begin
     // Änderungen der Projektdatei in Klartext (#561): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.ProjectChanges', TAtlasBuildTextId.ProjectChangesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectChanges.Show), ProjectChangesVisible),
+    // Compilermeldungen gruppieren und vergleichen (#518): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.CompilerMessages', TAtlasBuildTextId.MessagesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellMessages.Show), MessagesVisible),
+    // Error Insight mit dem Compiler vergleichen (#567): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.ErrorInsightCheck', TAtlasBuildTextId.ErrorInsightCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellErrorInsight.Show), ErrorInsightVisible),
     // Laufzeitdateien ermitteln (#573): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.RuntimeFiles', TAtlasBuildTextId.RuntimeFilesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellRuntimeFiles.Show), RuntimeFilesVisible),
@@ -232,8 +250,8 @@ var
 begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558), auch als Fenster unter Ansicht › Atlas.
   Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
-    MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'),
-    MenuEntry('Atlas.RuntimeFiles')];
+    MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.CompilerMessages'),
+    MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.RuntimeFiles')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
@@ -278,6 +296,8 @@ begin
   end;
   // build.compilerSwitches, build.showSwitchesInStatusBar (#558).
   TAtlasIdeCompilerSwitches.ApplySettings;
+  // build.errorInsightCheck (#567).
+  TAtlasBuildShellErrorInsight.ApplySettings;
   // startProfiles.enabled aus: Zeitgeber und Feld weg (die Feature-Tabelle startet sie wieder);
   // startProfiles.statusField oder .atlas geändert: Feld neu melden (#575).
   if not TAtlasSettings.Current.StartProfiles then

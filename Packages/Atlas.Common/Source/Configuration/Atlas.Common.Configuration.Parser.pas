@@ -24,8 +24,8 @@ type
       out AIssues: TArray<TConfigurationIssue>): TServerSettings; static;
     /// <summary>Führt zwei Ebenen im Format von atlas.json zu einem JSON-Text zusammen (#227: globale
     /// Benutzerdatei unter den Editor-Einstellungen). AUpper hat je Schlüssel Vorrang; Objekte (rules,
-    /// format …) werden je Schlüssel zusammengeführt, Listen ersetzt. Leerer oder ungültiger Text zählt als
-    /// nicht da.</summary>
+    /// format …) werden je Schlüssel zusammengeführt, Listen ersetzt (Ausnahme sbom.components, #3614: beide
+    /// verbunden, die obere vorn). Leerer oder ungültiger Text zählt als nicht da.</summary>
     class function MergeText(const ALower, AUpper: string): string; static;
     /// <summary>Schweregrad aus dem Text ("off", "hint", "info", "information", "warning", "error").</summary>
     class function TryParseSeverity(const AValue: string; out ASeverity: TRuleSeverity): Boolean; static;
@@ -44,6 +44,7 @@ uses
   Atlas.Common.Configuration.Internals.EditorOptions,
   Atlas.Common.Configuration.Internals.RefactoringOptions,
   Atlas.Common.Configuration.Internals.WorkflowOptions,
+  Atlas.Common.Configuration.Internals.SbomOptions,
   Atlas.Common.Configuration.Internals.AnalysisOptions,
   Atlas.Common.Configuration.Internals.ProjectOptions,
   Atlas.Common.Configuration.Internals.SuggestionOptions,
@@ -74,7 +75,7 @@ const
 function AllSections: TArray<TConfigurationSection>;
 begin
   Result := GeneralSections + RuleSections + McpSections + EditorSections + RefactoringSections + WorkflowSections +
-    AnalysisSections + ProjectSections + SuggestionSections + TestListSections;
+    AnalysisSections + ProjectSections + SuggestionSections + TestListSections + SbomSections;
 end;
 
 /// <summary>Abschnitt zum Schlüssel AKey; False, wenn es keinen gibt.</summary>
@@ -268,26 +269,81 @@ begin
   end;
 end;
 
-function MergeObjects(const ALowerText: string; ALower: TJsonNode; const AUpperText: string;
-  AUpper: TJsonNode): string;
+const
+  /// <summary>Listen, die beim Zusammensetzen der Ebenen verbunden statt ersetzt werden (Pfad ab der Wurzel, mit
+  /// Punkten); die Einträge der oberen Ebene stehen vorn. sbom.components (#3614): Angaben zu einer Bibliothek
+  /// im Projekt sollen die globalen nicht verdrängen; bei gleicher Maske gewinnt der erste Eintrag.</summary>
+  cJoinedLists: array[0..0] of string = ('sbom.components');
+
+function IsJoinedList(const APath: string): Boolean;
 var
-  mIndex, mOther: Integer;
+  mName: string;
+begin
+  for mName in cJoinedLists do
+  begin
+    if mName = APath then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Beide Listen hintereinander, die obere zuerst.</summary>
+function JoinLists(const ALowerText: string; ALower: TJsonNode; const AUpperText: string; AUpper: TJsonNode): string;
+var
+  mIndex: Integer;
   mParts: TArray<string>;
-  mValue: string;
+begin
+  mParts := nil;
+  for mIndex := 0 to AUpper.Count - 1 do
+  begin
+    mParts := mParts + [NodeText(AUpperText, AUpper[mIndex])];
+  end;
+  for mIndex := 0 to ALower.Count - 1 do
+  begin
+    mParts := mParts + [NodeText(ALowerText, ALower[mIndex])];
+  end;
+  Result := '[' + string.Join(', ', mParts) + ']';
+end;
+
+function MergeObjects(const ALowerText: string; ALower: TJsonNode; const AUpperText: string; AUpper: TJsonNode;
+  const APath: string): string; forward;
+
+/// <summary>Wert des Schlüssels AIndex der oberen Ebene, mit dem der unteren (AOther) verbunden: Objekte je
+/// Schlüssel zusammengeführt, die Listen aus cJoinedLists verbunden, sonst der obere.</summary>
+function MergedValue(const ALowerText: string; ALower: TJsonNode; const AUpperText: string; AUpper: TJsonNode;
+  AIndex, AOther: Integer; const APath: string): string;
+var
+  mPath: string;
+begin
+  mPath := APath + AUpper.Keys[AIndex];
+  if (AOther >= 0) and (ALower[AOther].Kind = TJsonKind.Object_) and (AUpper[AIndex].Kind = TJsonKind.Object_) then
+  begin
+    Result := MergeObjects(ALowerText, ALower[AOther], AUpperText, AUpper[AIndex], mPath + '.');
+  end
+  else if (AOther >= 0) and (ALower[AOther].Kind = TJsonKind.Array_) and (AUpper[AIndex].Kind = TJsonKind.Array_)
+    and IsJoinedList(mPath) then
+  begin
+    Result := JoinLists(ALowerText, ALower[AOther], AUpperText, AUpper[AIndex]);
+  end
+  else
+  begin
+    Result := NodeText(AUpperText, AUpper[AIndex]);
+  end;
+end;
+
+function MergeObjects(const ALowerText: string; ALower: TJsonNode; const AUpperText: string;
+  AUpper: TJsonNode; const APath: string): string;
+var
+  mIndex: Integer;
+  mParts: TArray<string>;
 begin
   mParts := LowerOnlyParts(ALowerText, ALower, AUpper);
   for mIndex := 0 to AUpper.Count - 1 do
   begin
-    mOther := LastKeyIndex(ALower, AUpper.Keys[mIndex]);
-    if (mOther >= 0) and (ALower[mOther].Kind = TJsonKind.Object_) and (AUpper[mIndex].Kind = TJsonKind.Object_) then
-    begin
-      mValue := MergeObjects(ALowerText, ALower[mOther], AUpperText, AUpper[mIndex]);
-    end
-    else
-    begin
-      mValue := NodeText(AUpperText, AUpper[mIndex]);
-    end;
-    mParts := mParts + [TJsonText.Quote(AUpper.Keys[mIndex]) + ': ' + mValue];
+    mParts := mParts + [TJsonText.Quote(AUpper.Keys[mIndex]) + ': ' +
+      MergedValue(ALowerText, ALower, AUpperText, AUpper, mIndex, LastKeyIndex(ALower, AUpper.Keys[mIndex]), APath)];
   end;
   Result := '{' + string.Join(', ', mParts) + '}';
 end;
@@ -362,7 +418,7 @@ begin
     begin
       Exit(ALower);
     end;
-    Result := MergeObjects(ALower, mLower, AUpper, mUpper);
+    Result := MergeObjects(ALower, mLower, AUpper, mUpper, '');
   finally
     mLower.Free;
     mUpper.Free;

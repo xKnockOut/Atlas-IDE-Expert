@@ -13,7 +13,9 @@ type
   TAtlasStartProfilesTextId = (
     Status, StatusNone, StatusMissing, HintClick, HintNone, HintMissing, Team, Personal, ActiveMark, None,
     SaveCurrent, EditPersonal, EditTeam, Actions, NameTitle, NamePrompt, NoProject, Unknown, Applied, Restored,
-    Saved, Parameters, WorkingDir, Host, Environment, NoOptions, InvalidName, TeamOff);
+    Saved, Parameters, WorkingDir, Host, Environment, NoOptions, InvalidName, TeamOff, BeforeMissing, AfterMissing,
+    BeforeNotStarted, AfterNotStarted, StillWaiting, BeforeFailed, AfterFailed, OutcomeExit, OutcomeTimeout,
+    OutcomeCancelled, OutcomeNotRun, TriggerBefore, TriggerAfter);
 
   TAtlasStartProfilesTexts = class
   public
@@ -57,7 +59,20 @@ const
      'Umgebungsvariablen: %s',
      'ohne Parameter',
      'Atlas: Der Name des Profils darf nicht leer sein.',
-     'Atlas: Die Projektdatei .atlas ist ausgeschaltet (Tools › Optionen › Atlas › Projektdatei).'),
+     'Atlas: Die Projektdatei .atlas ist ausgeschaltet (Tools › Optionen › Atlas › Projektdatei).',
+     'Atlas: Startprofil „%s“: Die Aufgabe „%s“ (before) gibt es nicht; das Programm startet nicht.',
+     'Atlas: Startprofil „%s“: Die Aufgabe „%s“ (after) gibt es nicht; das Programm startet ohne sie.',
+     'Atlas: Startprofil „%s“: Die Aufgabe „%s“ (before) lässt sich nicht starten (%s); das Programm startet nicht.',
+     'Atlas: Startprofil „%s“: Die Aufgabe „%s“ (after) lässt sich nicht starten (%s).',
+     'Atlas: Startprofil „%s“: Der Start wartet noch auf die Aufgabe „%s“.',
+     'Atlas: Startprofil „%s“: Die Aufgabe „%s“ (before) war nicht erfolgreich (%s); das Programm startet nicht.',
+     'Atlas: Startprofil „%s“: Die Aufgabe „%s“ (after) war nicht erfolgreich (%s).',
+     'Exit-Code %d',
+     'Zeitlimit überschritten',
+     'abgebrochen',
+     'lief nicht: %s',
+     'vor „%s“',
+     'nach Ende von %s'),
     ('Start profile: %s',
      'Start profile: –',
      'Start profile: %s (missing)',
@@ -85,7 +100,20 @@ const
      'Environment variables: %s',
      'without parameters',
      'Atlas: The profile name must not be empty.',
-     'Atlas: The project file .atlas is switched off (Tools › Options › Atlas › Project file).'));
+     'Atlas: The project file .atlas is switched off (Tools › Options › Atlas › Project file).',
+     'Atlas: Start profile “%s”: The task “%s” (before) does not exist; the program does not start.',
+     'Atlas: Start profile “%s”: The task “%s” (after) does not exist; the program starts without it.',
+     'Atlas: Start profile “%s”: The task “%s” (before) cannot be started (%s); the program does not start.',
+     'Atlas: Start profile “%s”: The task “%s” (after) cannot be started (%s).',
+     'Atlas: Start profile “%s”: The start is still waiting for the task “%s”.',
+     'Atlas: Start profile “%s”: The task “%s” (before) was not successful (%s); the program does not start.',
+     'Atlas: Start profile “%s”: The task “%s” (after) was not successful (%s).',
+     'exit code %d',
+     'time limit exceeded',
+     'cancelled',
+     'did not run: %s',
+     'before “%s”',
+     'after %s ended'));
 
 { TAtlasStartProfilesTexts }
 
