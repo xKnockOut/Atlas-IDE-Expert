@@ -367,6 +367,7 @@ Lsp.TestCases.Tests
 Editing.BoundaryCases.Protocol.Tests
 Lsp.Mutants.Tests
 Lsp.Branches.Tests
+Lsp.TestProfile.Tests
 Editing.BoundaryTests.Protocol.Tests
 Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
@@ -1129,6 +1130,8 @@ Atlas.IDE.Tests.Testing.Coverage.Tests
 Atlas.IDE.Tests.Testing.Branches.Tests
 Atlas.IDE.Tests.Testing.BranchTexts.Tests
 Atlas.IDE.Tests.Testing.Profile.Tests
+Atlas.IDE.Tests.Testing.TestProfileTexts.Tests
+Atlas.IDE.Tests.Testing.TestProfile.Tests
 Atlas.IDE.Help.UnitDocs.Profile.Tests
 Atlas.IDE.Tests.Testing.Mutants.Tests
 Atlas.IDE.Tests.Testing.MutationShadow.Tests

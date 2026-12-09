@@ -230,6 +230,16 @@ Settings: `codeLens.coveredBy`, `tests.coveredBy.depth`, `tests.coveredBy.privat
 
 Settings: `codeLens.untested`, `tests.untested.warnPercent`
 
+### What runs through this test? (#2627)
+
+- Command “What runs through this test?” (command palette, `Atlas.ShowTestProfile`): with the caret in a test method, Atlas shows in the message view which units and methods it reaches up to the depth `tests.coveredBy.depth`. It is the reverse of “Tested by”: the server follows the calls forward from the body of the test, level by level.
+- One line per unit with the number of methods touched, below it a clickable line per method that jumps to its header. Methods the test does not call itself carry their level (“level 3”). At most 25 methods per unit are listed, the rest as “… and 12 more”.
+- Mark “wide”: if the test touches at least `tests.profile.wideUnits` units (default 8), Atlas says so: more an integration test than a narrow unit test, often the reason for a slow or flaky test. Test units, RTL and VCL (everything without source in the index) do not count; helper routines of the test units are walked through so that a test that calls the application through a helper still touches it.
+- The analysis is static and needs no run: through virtual methods and interfaces it also counts what does not run; the output says so. If the server reaches the maximum number of methods (2000) or the time limit (10 s), a note is added.
+- Not included yet: the measured variant (DelphiCodeCoverage for just this test, lines in the gutter) and the display in the details of the “Atlas tests” window.
+
+Settings: `tests.run` (command visible), `tests.coveredBy.depth`, `tests.profile.wideUnits`
+
 ### Affected tests on save (#1775)
 
 - After a unit is saved (also a form or include file) Atlas finds the tests that the changes of this file since the last commit reach and runs only those in the background. It builds as with “Build before the tests”.
