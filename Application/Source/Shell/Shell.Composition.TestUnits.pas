@@ -62,8 +62,9 @@ type
     /// <summary>Befehle atlas.server.testUnit, atlas.server.testFromDebugStop und atlas.server.boundaryTests
     /// (#2173).</summary>
     procedure RegisterCommand(ACommands: TLspCommands);
-    /// <summary>Befehle atlas.server.testCases (#1879), atlas.server.boundaryCases (#2173) und
-    /// atlas.server.mutants (#1460); sie lesen über ReadText, geöffnete Dokumente vor der Platte.</summary>
+    /// <summary>Befehle atlas.server.testCases (#1879), atlas.server.boundaryCases (#2173),
+    /// atlas.server.mutants (#1460) und atlas.server.mutantCases (#2406); sie lesen über ReadText, geöffnete
+    /// Dokumente vor der Platte.</summary>
     procedure RegisterCaseCommands(ACommands: TLspCommands);
   end;
 
@@ -79,6 +80,7 @@ uses
   Editing.BoundaryTests.Protocol,
   Lsp.TestCases,
   Editing.BoundaryCases.Protocol,
+  Editing.MutantCases.Protocol,
   Lsp.Mutants,
   Lsp.Branches,
   Atlas.Text.LogMarks;
@@ -294,6 +296,11 @@ begin
     function(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue
     begin
       Result := TBoundaryCasesProtocol.Execute(AArguments, AReadText);
+    end, mReadUri);
+  TLspTestCases.AttachReading(ACommands, TMutantCasesProtocol.cCommand,
+    function(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue
+    begin
+      Result := TMutantCasesProtocol.Execute(AArguments, AReadText);
     end, mReadUri);
   TLspMutants.Attach(ACommands, mReadUri);
   TLspBranches.Attach(ACommands, mReadUri);

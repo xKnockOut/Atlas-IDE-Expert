@@ -57,7 +57,8 @@ type
   /// <summary>Zeile, in der die Routine beginnt, die Zeile ALine von AFileName enthält; 0 = unbekannt.</summary>
   TAtlasRoutineStart = reference to function(const AFileName: string; ALine: Integer): Integer;
 
-  /// <summary>Text der Datei AFileName, wie der Compiler ihn sah (Editorpuffer vor Platte); '' = nicht lesbar.</summary>
+  /// <summary>Text der Datei AFileName, wie der Compiler ihn sah (Editorpuffer vor Platte); '' = nicht lesbar.
+  /// </summary>
   TAtlasRoutineText = reference to function(const AFileName: string): string;
 
   TAtlasReportItem = record

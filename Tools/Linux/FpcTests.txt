@@ -369,6 +369,8 @@ Lsp.StatusHeartbeat.Tests
 Lsp.StringLiteralCommands.Tests
 Lsp.TestCases.Tests
 Editing.BoundaryCases.Protocol.Tests
+Editing.MutantCases.Tests
+Editing.MutantCases.Protocol.Tests
 Lsp.Mutants.Tests
 Lsp.Branches.Tests
 Lsp.TestProfile.Tests
@@ -1161,6 +1163,8 @@ Atlas.IDE.Tests.Testing.MutationResults.Tests
 Atlas.IDE.Tests.Testing.MutationPlan.Tests
 Atlas.IDE.Tests.Testing.MutationReach.Tests
 Atlas.IDE.Tests.Testing.MutationReachTexts.Tests
+Atlas.IDE.Tests.Testing.MutantSuggestTexts.Tests
+Atlas.IDE.Tests.Testing.MutantSuggest.Tests
 Atlas.IDE.Tests.Testing.MutationFlow.Tests
 Atlas.IDE.Tests.Testing.Approval.Tests
 Atlas.IDE.Tests.Testing.Durations.Tests
