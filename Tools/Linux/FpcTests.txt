@@ -372,6 +372,7 @@ Lsp.MeaningSearch.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
+Atlas.Common.Compiler.IdeBuild.Tests
 Mcp.BuildTools.Tests
 Mcp.CompilerMessageTools.Tests
 Mcp.IdeInbox.Tests
@@ -868,6 +869,7 @@ Atlas.IDE.Editor.Unwrap.Answer.Tests
 Atlas.IDE.Editor.Typing.SmartPaste.Tests
 Atlas.IDE.Editor.Typing.Texts.Tests
 Atlas.Plugin.Editor.LineItems.Tests
+Atlas.Plugin.Build.Steps.Tests
 Atlas.Plugin.Build.Events.Tests
 Atlas.Plugin.Build.CheckOnSave.Tests
 Atlas.Plugin.Build.LastMessages.Tests
@@ -982,6 +984,7 @@ Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectChanges.View.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
+Atlas.IDE.Build.RunningProgram.Hosting.Steps.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
 Atlas.IDE.BuildPipeline.Shell.Texts.Tests
@@ -1164,6 +1167,8 @@ Atlas.IDE.Bookmarks.Marks.NoteRemind.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests
+Atlas.IDE.Build.Tasks.Steps.Tests
+Atlas.IDE.Build.Tasks.PreBuild.Tests
 Atlas.IDE.Build.Tasks.Definitions.Tests
 Atlas.IDE.Build.Tasks.Masks.Tests
 Atlas.IDE.Build.Tasks.SaveTrigger.Tests
@@ -1212,6 +1217,8 @@ Atlas.IDE.Search.Find.BookmarkPlaces.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests
+Atlas.IDE.BuildPipeline.Pipeline.StepOverview.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.Tests
 Atlas.Plugin.Build.GateBranches.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests

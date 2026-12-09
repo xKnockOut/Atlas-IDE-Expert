@@ -12,6 +12,16 @@ Zurück zum [README](../../../README_DE.md)
 
 Einstellungen: `build.zeroHints`, `build.warningsAsErrors`
 
+### Ablauf des Builds
+
+- unter der Zusammenfassung eine Zeile je Schritt mit Zeichen (✓ bestanden, ! mit Befund weitergelaufen, ✗ abgebrochen, · nicht gelaufen), Name, Kurztext und Dauer: laufendes Programm beenden, Projektaufgaben vor dem Build, Prüfung vor dem Compile, Release-Wächter, Compile
+- bei Erfolg eingeklappt unter „Ablauf: 5 Schritte, 47,8 s“, bei Befund oder Abbruch offen; mit `build.summary` aus nur dann
+- bricht ein Schritt den Build ab, steht darunter die Meldung von Atlas mit dem Grund, danach die Schritte „nicht gelaufen“; Doppelklick auf eine Zeile mit Fundstelle springt dorthin
+- Teilnehmer ohne Rückmeldung (Aufgaben ohne `tasks.beforeBuild`, kein laufendes Programm) erscheinen nicht
+- für KI-Assistenten liefert `get_last_build` den Ablauf als `steps` samt `cancelled` und `reason`; so sehen sie, warum ein Build nicht lief
+
+Einstellung: `build.summary`
+
 ### Ohne Kommandozeilen-Compiler (Starter, Community)
 
 - Beim Start sieht Atlas im Ordner der Installation nach, ob `dcc32.exe` oder `dcc64.exe` da sind (#1822); RAD Studio Starter und je nach Version Community haben keinen Kommandozeilen-Compiler
