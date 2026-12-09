@@ -433,6 +433,7 @@
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Keywords.Tests.pas"/>
         <DCCReference Include="Common\RuntimeFiles\Atlas.Common.RuntimeFiles.Tests.pas"/>
         <DCCReference Include="Common\RuntimeFiles\Atlas.Common.RuntimeFiles.Locations.Tests.pas"/>
+        <DCCReference Include="Common\ExeSize\Atlas.Common.ExeSize.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Format.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Details.Tests.pas"/>
@@ -4442,6 +4443,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.AffectedTests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.RuntimeFiles.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.ExeSize.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Sbom.Libraries.pas"/>
         <DCCReference Include="Application\Core\Core.AffectedTests.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.ChangedLines.pas"/>
@@ -4451,9 +4453,11 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Platform.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.RuntimeFiles.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.ExeSize.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Platform.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.RuntimeFiles.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.ExeSize.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CrashCases.pas"/>
         <DCCReference Include="Application\Core\Core.CrashCases.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Replay\Replay.Player.pas"/>
@@ -4590,6 +4594,7 @@
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.BulkFix.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.MinimalCase.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.RuntimeFiles.pas"/>
+        <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.ExeSize.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.RuntimeFiles.Environment.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Lsp.BulkFix.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.RulePreview.pas"/>
@@ -4696,6 +4701,7 @@
         <DCCReference Include="Application\Core\Core.Linter.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.RuntimeFiles.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.ExeSize.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.IndexCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.IndexGapStatus.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Libraries.Tests.pas"/>
@@ -4712,6 +4718,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.SymbolHistory.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.MinimalCase.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.RuntimeFiles.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ExeSize.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.MinimalCase.pas"/>
         <DCCReference Include="Application\Core\Core.VersionControl.TestSupport.pas"/>
         <DCCReference Include="Application\Core\Core.Hotspots.Tests.pas"/>
@@ -5660,9 +5667,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Lsp.MinimalCase.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Lsp.RuntimeFiles.Tests.pas"/>
+        <DCCReference Include="Application\Adapters\Adapters.Lsp.ExeSize.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.RuntimeFiles.Environment.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.MinimalCase.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.RuntimeFiles.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.ExeSize.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.MinimalCase.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.MinimalCase.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.Tests.pas"/>

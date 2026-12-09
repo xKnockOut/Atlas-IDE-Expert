@@ -27,6 +27,7 @@ type
 implementation
 
 uses
+  System.Math,
   System.Generics.Defaults,
   System.Generics.Collections,
   Atlas.Common.ExeSize.Map;

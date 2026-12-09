@@ -8,6 +8,7 @@
 interface
 
 uses
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Contract,
   Core.RuntimeFiles,
   Lsp.Commands,
@@ -31,7 +32,6 @@ uses
   System.SysUtils,
   System.JSON,
   System.Diagnostics,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,
   Atlas.Common.RuntimeFiles.Contract,

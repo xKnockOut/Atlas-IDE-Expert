@@ -128,9 +128,9 @@ var
 begin
   WriteMap(cHeader + cMain + cSystem + cSpring);
   mEntry := Evaluate(-1);
-  Assert.IsTrue(UnitNamed(mEntry, 'MainForm').Origin = TExeSizeOrigin.Project);
-  Assert.IsTrue(UnitNamed(mEntry, 'Spring.Collections').Origin = TExeSizeOrigin.Library_);
-  Assert.IsTrue(UnitNamed(mEntry, 'System').Origin = TExeSizeOrigin.Unknown);
+  Assert.AreEqual(Ord(TExeSizeOrigin.Project), Ord(UnitNamed(mEntry, 'MainForm').Origin), 'MainForm');
+  Assert.AreEqual(Ord(TExeSizeOrigin.Library_), Ord(UnitNamed(mEntry, 'Spring.Collections').Origin), 'Spring');
+  Assert.AreEqual(Ord(TExeSizeOrigin.Installation), Ord(UnitNamed(mEntry, 'System').Origin), 'System');
 end;
 
 procedure TCoreExeSizeTests.SmallUnitWithInitializationIsMarked;
@@ -178,6 +178,7 @@ procedure TCoreExeSizeTests.JsonHasAllFields;
 var
   mEntry: TCoreExeSizeEntry;
   mRoot, mFirst: TJSONObject;
+  mUnits: TJSONArray;
 begin
   WriteMap(cHeader + cMain + cSystem);
   mEntry := Evaluate(-1);
@@ -187,8 +188,8 @@ begin
     Assert.AreEqual('ok', mFirst.GetValue<string>('state'));
     Assert.AreEqual(Int64($820), mFirst.GetValue<Int64>('total'));
     Assert.IsNotNull(mFirst.GetValue('groups'));
-    Assert.AreEqual('System', ((mFirst.GetValue('units') as TJSONArray).Items[0] as TJSONObject)
-      .GetValue<string>('name'));
+    mUnits := mFirst.GetValue('units') as TJSONArray;
+    Assert.AreEqual('System', TJSONObject(mUnits.Items[0]).GetValue<string>('name'));
   finally
     mRoot.Free;
   end;

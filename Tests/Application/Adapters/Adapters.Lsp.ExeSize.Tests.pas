@@ -15,6 +15,7 @@ type
   private
     FProject: TSbomDiskProject;
     FAsked: string;
+    function Asked: TProc<string>;
   public
     [Setup]
     procedure Setup;
@@ -48,7 +49,16 @@ begin
   FreeAndNil(FProject);
 end;
 
-function AdapterOf(var AAsked: string): ILspExeSize;
+function TLspExeSizeAdapterTests.Asked: TProc<string>;
+begin
+  Result :=
+    procedure(AProject: string)
+    begin
+      FAsked := AProject;
+    end;
+end;
+
+function AdapterOf(const AOnAsked: TProc<string>): ILspExeSize;
 var
   mHost: TCoreSbomHost;
 begin
@@ -61,7 +71,7 @@ begin
   Result := TLspExeSizeAdapter.New(
     function(const AProject: string): TServerSettings
     begin
-      AAsked := AProject;
+      AOnAsked(AProject);
       Result := TServerSettings.Default;
     end,
     function: TCoreSbomHost
@@ -78,7 +88,7 @@ begin
   mRequest := Default(TLspExeSizeRequest);
   mRequest.Project := FProject.ProjectFile;
   mRequest.Threshold := -1;
-  Assert.IsTrue(AdapterOf(FAsked).Run(mRequest, mJson, mError), mError);
+  Assert.IsTrue(AdapterOf(Asked).Run(mRequest, mJson, mError), mError);
   Assert.Contains(mJson, '"entries"');
   Assert.Contains(mJson, '"state":"noMap"');
   Assert.AreEqual(FProject.ProjectFile, FAsked);
@@ -91,7 +101,7 @@ var
 begin
   mRequest := Default(TLspExeSizeRequest);
   mRequest.Project := FProject.Path('Gibt' + PathDelim + 'Es.dproj');
-  Assert.IsFalse(AdapterOf(FAsked).Run(mRequest, mJson, mError));
+  Assert.IsFalse(AdapterOf(Asked).Run(mRequest, mJson, mError));
   Assert.AreNotEqual('', mError);
 end;
 

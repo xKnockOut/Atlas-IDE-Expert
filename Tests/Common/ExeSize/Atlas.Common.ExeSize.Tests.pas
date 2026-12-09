@@ -172,8 +172,8 @@ begin
         end;
       end, nil);
     Assert.AreEqual('Vcl.Forms', mReport.Units[0].Name);
-    Assert.AreEqual('MainForm', mReport.Units[1].Name);
-    Assert.AreEqual('System', mReport.Units[2].Name);
+    Assert.AreEqual('System', mReport.Units[1].Name);
+    Assert.AreEqual('MainForm', mReport.Units[2].Name);
     Assert.AreEqual(2, Integer(Length(mReport.Groups)));
     Assert.IsTrue(mReport.Groups[0].Origin = TExeSizeOrigin.Project);
     Assert.AreEqual(Int64($200), mReport.Groups[0].Total);

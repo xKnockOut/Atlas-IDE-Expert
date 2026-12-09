@@ -2180,6 +2180,11 @@ Lsp.RuntimeFiles.Tests
 Adapters.Lsp.RuntimeFiles.Tests
 Adapters.RuntimeFiles.Environment.Tests
 Shell.Composition.RuntimeFiles.Tests
+Atlas.Common.ExeSize.Tests
+Core.ExeSize.Tests
+Lsp.ExeSize.Tests
+Adapters.Lsp.ExeSize.Tests
+Shell.Composition.ExeSize.Tests
 Atlas.IDE.SelfTest.Shell.AutoRun.Tests
 Core.Linter.Patterns.Tests
 Atlas.IDE.Editor.Adapters.SelfTestSource.Tests
