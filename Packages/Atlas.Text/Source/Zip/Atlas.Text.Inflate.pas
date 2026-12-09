@@ -41,6 +41,23 @@ const
   cFixedLiteralEight = 143;
   cFixedLiteralNine = 255;
   cFixedLiteralSeven = 279;
+  cFixedEightBits = 8;
+  cFixedNineBits = 9;
+  cFixedSevenBits = 7;
+  cFixedDistanceBits = 5;
+  cStoredHeaderSize = 4;
+  cLiteralCountBits = 5;
+  cDistanceCountBits = 5;
+  cCodeCountBits = 4;
+  cCodeLengthBits = 3;
+  cMinCodeCount = 4;
+  cRepeatPrevious = 16;
+  cRepeatZeroShort = 17;
+  cRepeatPreviousBits = 2;
+  cRepeatZeroShortBits = 3;
+  cRepeatLongBits = 7;
+  cRepeatShortBase = 3;
+  cRepeatLongBase = 11;
   cMinBuffer = 4096;
   cCodeLengthOrder: array[0..18] of Byte = (16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15);
   cLengthBase: array[0..28] of Word = (3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67,
@@ -171,8 +188,8 @@ begin
   end;
 end;
 
-/// <summary>Baut ATable aus den Längen ALengths[AStart ..< AStart + ACount]; Ergebnis: 0 vollständig, kleiner 0
-/// überzeichnet, größer 0 unvollständig.</summary>
+/// <summary>Baut ATable aus den ACount Längen ab ALengths[AStart]; Ergebnis: 0 vollständig, kleiner 0 überzeichnet,
+/// größer 0 unvollständig.</summary>
 function Construct(var ATable: THuffman; const ALengths: TArray<Integer>; AStart, ACount: Integer): Integer;
 var
   mOffsets: array[0..cMaxBits] of Integer;
@@ -219,48 +236,74 @@ begin
   Result := mLeft;
 end;
 
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Ausgang eines Schritts in einem Block mit Längen- und Abstandscodes.</summary>
+  TCodeStep = (More, Finished, Failed);
+{$SCOPEDENUMS OFF}
+
+/// <summary>Kopiert eine Wiederholung: ASymbol ist ein Längensymbol, danach folgt der Abstand.</summary>
+function CopyMatch(var AState: TInflateState; ASymbol: Integer; const ADistances: THuffman): Boolean;
+var
+  mSymbol, mExtra, mLength: Integer;
+begin
+  Result := False;
+  Dec(ASymbol, cFirstLength);
+  if (ASymbol >= cLengthSymbols) or not AState.Bits(cLengthExtra[ASymbol], mExtra) then
+  begin
+    Exit;
+  end;
+  mLength := cLengthBase[ASymbol] + mExtra;
+  if not AState.Decode(ADistances, mSymbol) or (mSymbol >= cDistanceCodes) or
+    not AState.Bits(cDistanceExtra[mSymbol], mExtra) then
+  begin
+    Exit;
+  end;
+  Result := AState.CopyBack(mLength, cDistanceBase[mSymbol] + mExtra);
+end;
+
+/// <summary>Ein Symbol: Zeichen ausgeben, Block beenden oder eine Wiederholung kopieren.</summary>
+function CodeStep(var AState: TInflateState; const ALiterals, ADistances: THuffman): TCodeStep;
+var
+  mSymbol: Integer;
+begin
+  Result := TCodeStep.Failed;
+  if not AState.Decode(ALiterals, mSymbol) then
+  begin
+    Exit;
+  end;
+  if mSymbol < cEndOfBlock then
+  begin
+    if AState.Emit(Byte(mSymbol)) then
+    begin
+      Result := TCodeStep.More;
+    end;
+  end
+  else if mSymbol = cEndOfBlock then
+  begin
+    Result := TCodeStep.Finished;
+  end
+  else if CopyMatch(AState, mSymbol, ADistances) then
+  begin
+    Result := TCodeStep.More;
+  end;
+end;
+
 /// <summary>Liest einen Block mit Längen-/Abstandscodes bis zum Ende des Blocks.</summary>
 function RunCodes(var AState: TInflateState; const ALiterals, ADistances: THuffman): Boolean;
 var
-  mSymbol, mExtra, mLength, mDistance: Integer;
+  mStep: TCodeStep;
 begin
-  Result := False;
-  while True do
-  begin
-    if not AState.Decode(ALiterals, mSymbol) then
-    begin
-      Exit;
-    end;
-    if mSymbol < cEndOfBlock then
-    begin
-      if not AState.Emit(Byte(mSymbol)) then
-      begin
-        Exit;
-      end;
-      Continue;
-    end;
-    if mSymbol = cEndOfBlock then
-    begin
-      Result := True;
-      Exit;
-    end;
-    Dec(mSymbol, cFirstLength);
-    if (mSymbol >= cLengthSymbols) or not AState.Bits(cLengthExtra[mSymbol], mExtra) then
-    begin
-      Exit;
-    end;
-    mLength := cLengthBase[mSymbol] + mExtra;
-    if not AState.Decode(ADistances, mSymbol) or (mSymbol >= cDistanceCodes) or
-      not AState.Bits(cDistanceExtra[mSymbol], mExtra) then
-    begin
-      Exit;
-    end;
-    mDistance := cDistanceBase[mSymbol] + mExtra;
-    if not AState.CopyBack(mLength, mDistance) then
-    begin
-      Exit;
-    end;
-  end;
+  repeat
+    mStep := CodeStep(AState, ALiterals, ADistances);
+  until mStep <> TCodeStep.More;
+  Result := mStep = TCodeStep.Finished;
+end;
+
+/// <summary>Zwei Bytes ab AOffset, niederwertiges zuerst.</summary>
+function LittleWord(const ASource: TBytes; AOffset: Integer): Integer;
+begin
+  Result := Integer(ASource[AOffset]) or (Integer(ASource[AOffset + 1]) shl cByteBits);
 end;
 
 function RunStored(var AState: TInflateState): Boolean;
@@ -271,14 +314,13 @@ begin
   // Rest des angefangenen Bytes verwerfen: LEN und NLEN beginnen an einer Bytegrenze.
   AState.BitBuffer := 0;
   AState.BitCount := 0;
-  if AState.Position + 4 > AState.Stop then
+  if AState.Position + cStoredHeaderSize > AState.Stop then
   begin
     Exit;
   end;
-  mLength := Integer(AState.Source[AState.Position]) or (Integer(AState.Source[AState.Position + 1]) shl cByteBits);
-  mComplement := Integer(AState.Source[AState.Position + 2]) or
-    (Integer(AState.Source[AState.Position + 3]) shl cByteBits);
-  Inc(AState.Position, 4);
+  mLength := LittleWord(AState.Source, AState.Position);
+  mComplement := LittleWord(AState.Source, AState.Position + 2);
+  Inc(AState.Position, cStoredHeaderSize);
   if (mLength <> ((not mComplement) and $FFFF)) or (AState.Position + mLength > AState.Stop) then
   begin
     Exit;
@@ -294,6 +336,27 @@ begin
   Result := True;
 end;
 
+/// <summary>Länge des Codes von ASymbol in der festen Tabelle des Blocktyps 1.</summary>
+function FixedLength(ASymbol: Integer): Integer;
+begin
+  if ASymbol <= cFixedLiteralEight then
+  begin
+    Result := cFixedEightBits;
+  end
+  else if ASymbol <= cFixedLiteralNine then
+  begin
+    Result := cFixedNineBits;
+  end
+  else if ASymbol <= cFixedLiteralSeven then
+  begin
+    Result := cFixedSevenBits;
+  end
+  else
+  begin
+    Result := cFixedEightBits;
+  end;
+end;
+
 function RunFixed(var AState: TInflateState): Boolean;
 var
   mLengths: TArray<Integer>;
@@ -303,141 +366,162 @@ begin
   SetLength(mLengths, cLiteralCodes);
   for mIndex := 0 to cLiteralCodes - 1 do
   begin
-    if mIndex <= cFixedLiteralEight then
-    begin
-      mLengths[mIndex] := 8;
-    end
-    else if mIndex <= cFixedLiteralNine then
-    begin
-      mLengths[mIndex] := 9;
-    end
-    else if mIndex <= cFixedLiteralSeven then
-    begin
-      mLengths[mIndex] := 7;
-    end
-    else
-    begin
-      mLengths[mIndex] := 8;
-    end;
+    mLengths[mIndex] := FixedLength(mIndex);
   end;
   Construct(mLiterals, mLengths, 0, cLiteralCodes);
   SetLength(mLengths, cDistanceCodes);
   for mIndex := 0 to cDistanceCodes - 1 do
   begin
-    mLengths[mIndex] := 5;
+    mLengths[mIndex] := cFixedDistanceBits;
   end;
   Construct(mDistances, mLengths, 0, cDistanceCodes);
   Result := RunCodes(AState, mLiterals, mDistances);
+end;
+
+/// <summary>Zahl der Wiederholungen nach dem Symbol ASymbol (16, 17 oder 18) der Längencodes; liest die
+/// Zusatzbits.</summary>
+function RepeatCount(var AState: TInflateState; ASymbol: Integer; out ACount: Integer): Boolean;
+var
+  mExtra, mBits, mBase: Integer;
+begin
+  mBase := cRepeatLongBase;
+  mBits := cRepeatLongBits;
+  if ASymbol = cRepeatPrevious then
+  begin
+    mBase := cRepeatShortBase;
+    mBits := cRepeatPreviousBits;
+  end
+  else if ASymbol = cRepeatZeroShort then
+  begin
+    mBase := cRepeatShortBase;
+    mBits := cRepeatZeroShortBits;
+  end;
+  Result := AState.Bits(mBits, mExtra);
+  ACount := mBase + mExtra;
+end;
+
+/// <summary>Trägt die Wiederholung nach ASymbol (16: letzte Länge, 17 und 18: null) ab AIndex ein.</summary>
+function AddRepeat(var AState: TInflateState; ASymbol, ACount: Integer; var ALengths: TArray<Integer>;
+  var AIndex: Integer): Boolean;
+var
+  mRepeat, mValue: Integer;
+begin
+  Result := False;
+  if (ASymbol = cRepeatPrevious) and (AIndex = 0) then
+  begin
+    Exit;
+  end;
+  if not RepeatCount(AState, ASymbol, mRepeat) or (AIndex + mRepeat > ACount) then
+  begin
+    Exit;
+  end;
+  mValue := 0;
+  if ASymbol = cRepeatPrevious then
+  begin
+    mValue := ALengths[AIndex - 1];
+  end;
+  while mRepeat > 0 do
+  begin
+    ALengths[AIndex] := mValue;
+    Inc(AIndex);
+    Dec(mRepeat);
+  end;
+  Result := True;
 end;
 
 /// <summary>Liest die Längen der Codes eines dynamischen Blocks (selbst mit Huffman gepackt).</summary>
 function ReadCodeLengths(var AState: TInflateState; const ALengthCodes: THuffman; ACount: Integer;
   var ALengths: TArray<Integer>): Boolean;
 var
-  mIndex, mSymbol, mRepeat, mValue, mExtra: Integer;
+  mIndex, mSymbol: Integer;
 begin
-  Result := False;
+  Result := True;
   mIndex := 0;
-  while mIndex < ACount do
+  while Result and (mIndex < ACount) do
   begin
-    if not AState.Decode(ALengthCodes, mSymbol) then
-    begin
-      Exit;
-    end;
-    if mSymbol < 16 then
+    Result := AState.Decode(ALengthCodes, mSymbol);
+    if Result and (mSymbol < cRepeatPrevious) then
     begin
       ALengths[mIndex] := mSymbol;
       Inc(mIndex);
-      Continue;
+    end
+    else if Result then
+    begin
+      Result := AddRepeat(AState, mSymbol, ACount, ALengths, mIndex);
     end;
-    mValue := 0;
-    case mSymbol of
-      16:
-        begin
-          if (mIndex = 0) or not AState.Bits(2, mExtra) then
-          begin
-            Exit;
-          end;
-          mValue := ALengths[mIndex - 1];
-          mRepeat := 3 + mExtra;
-        end;
-      17:
-        begin
-          if not AState.Bits(3, mExtra) then
-          begin
-            Exit;
-          end;
-          mRepeat := 3 + mExtra;
-        end;
-    else
-      if not AState.Bits(7, mExtra) then
-      begin
-        Exit;
-      end;
-      mRepeat := 11 + mExtra;
-    end;
-    if mIndex + mRepeat > ACount then
+  end;
+end;
+
+type
+  /// <summary>Kopf eines dynamischen Blocks: Zahl der Literal-, Abstands- und Längencodes.</summary>
+  TDynamicCounts = record
+    Literals: Integer;
+    Distances: Integer;
+    Codes: Integer;
+  end;
+
+function ReadCounts(var AState: TInflateState; out ACounts: TDynamicCounts): Boolean;
+begin
+  ACounts := Default(TDynamicCounts);
+  Result := AState.Bits(cLiteralCountBits, ACounts.Literals) and AState.Bits(cDistanceCountBits, ACounts.Distances) and
+    AState.Bits(cCodeCountBits, ACounts.Codes);
+  Inc(ACounts.Literals, cFirstLength);
+  Inc(ACounts.Distances);
+  Inc(ACounts.Codes, cMinCodeCount);
+  Result := Result and (ACounts.Literals <= cLiteralCodes) and (ACounts.Distances <= cDistanceCodes);
+end;
+
+/// <summary>Liest die ACodeCount Längen der Längencodes (in der Reihenfolge cCodeLengthOrder) und baut ATable.
+/// </summary>
+function ReadLengthCodes(var AState: TInflateState; ACodeCount: Integer; var ALengths: TArray<Integer>;
+  out ATable: THuffman): Boolean;
+var
+  mIndex, mValue: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to ACodeCount - 1 do
+  begin
+    if not AState.Bits(cCodeLengthBits, mValue) then
     begin
       Exit;
     end;
-    while mRepeat > 0 do
-    begin
-      ALengths[mIndex] := mValue;
-      Inc(mIndex);
-      Dec(mRepeat);
-    end;
+    ALengths[cCodeLengthOrder[mIndex]] := mValue;
   end;
-  Result := True;
+  Result := Construct(ATable, ALengths, 0, Length(cCodeLengthOrder)) = 0;
+end;
+
+/// <summary>Baut ATable; unvollständig ist nur der Sonderfall mit einem einzigen Code erlaubt.</summary>
+function BuildTable(var ATable: THuffman; const ALengths: TArray<Integer>; AStart, ACount: Integer): Boolean;
+var
+  mState: Integer;
+begin
+  mState := Construct(ATable, ALengths, AStart, ACount);
+  Result := (mState = 0) or ((mState > 0) and (ACount - ATable.Count[0] = 1));
 end;
 
 function RunDynamic(var AState: TInflateState): Boolean;
 var
-  mLiteralCount, mDistanceCount, mCodeCount, mIndex, mValue: Integer;
+  mCounts: TDynamicCounts;
   mLengths: TArray<Integer>;
   mLengthCodes, mLiterals, mDistances: THuffman;
 begin
   Result := False;
-  if not AState.Bits(5, mLiteralCount) or not AState.Bits(5, mDistanceCount) or not AState.Bits(4, mCodeCount) then
-  begin
-    Exit;
-  end;
-  Inc(mLiteralCount, cFirstLength);
-  Inc(mDistanceCount);
-  Inc(mCodeCount, 4);
-  if (mLiteralCount > cLiteralCodes) or (mDistanceCount > cDistanceCodes) then
+  if not ReadCounts(AState, mCounts) then
   begin
     Exit;
   end;
   SetLength(mLengths, cMaxCodes);
-  for mIndex := 0 to mCodeCount - 1 do
-  begin
-    if not AState.Bits(3, mValue) then
-    begin
-      Exit;
-    end;
-    mLengths[cCodeLengthOrder[mIndex]] := mValue;
-  end;
-  if Construct(mLengthCodes, mLengths, 0, Length(cCodeLengthOrder)) <> 0 then
-  begin
-    Exit;
-  end;
-  if not ReadCodeLengths(AState, mLengthCodes, mLiteralCount + mDistanceCount, mLengths) or
+  if not ReadLengthCodes(AState, mCounts.Codes, mLengths, mLengthCodes) or
+    not ReadCodeLengths(AState, mLengthCodes, mCounts.Literals + mCounts.Distances, mLengths) or
     (mLengths[cEndOfBlock] = 0) then
   begin
     Exit;
   end;
-  // Unvollständig ist nur der Sonderfall mit einem einzigen Code erlaubt.
-  mValue := Construct(mLiterals, mLengths, 0, mLiteralCount);
-  if (mValue < 0) or ((mValue > 0) and (mLiteralCount - mLiterals.Count[0] <> 1)) then
+  if BuildTable(mLiterals, mLengths, 0, mCounts.Literals) and
+    BuildTable(mDistances, mLengths, mCounts.Literals, mCounts.Distances) then
   begin
-    Exit;
+    Result := RunCodes(AState, mLiterals, mDistances);
   end;
-  mValue := Construct(mDistances, mLengths, mLiteralCount, mDistanceCount);
-  if (mValue < 0) or ((mValue > 0) and (mDistanceCount - mDistances.Count[0] <> 1)) then
-  begin
-    Exit;
-  end;
-  Result := RunCodes(AState, mLiterals, mDistances);
 end;
 
 function RunBlock(var AState: TInflateState; AType: Integer): Boolean;

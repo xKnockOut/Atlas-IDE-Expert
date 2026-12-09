@@ -61,15 +61,30 @@ const
   cEncryptedFlag = 1;
   cStored = 0;
   cDeflated = 8;
+  cByteBits = 8;
+  cWordBits = 16;
+  // Lage der Felder im Eintrag des Inhaltsverzeichnisses, im lokalen Kopf und am Ende des Verzeichnisses.
+  cCentralMethodAt = 10;
+  cCentralCompressedAt = 20;
+  cCentralSizeAt = 24;
+  cCentralNameLengthAt = 28;
+  cCentralExtraLengthAt = 30;
+  cCentralCommentLengthAt = 32;
+  cCentralHeaderOffsetAt = 42;
+  cLocalFlagsAt = 6;
+  cLocalNameLengthAt = 26;
+  cLocalExtraLengthAt = 28;
+  cEndCountAt = 10;
+  cEndDirectoryAt = 16;
 
 function ReadWord(const ABytes: TBytes; AOffset: Integer): Cardinal;
 begin
-  Result := Cardinal(ABytes[AOffset]) or (Cardinal(ABytes[AOffset + 1]) shl 8);
+  Result := Cardinal(ABytes[AOffset]) or (Cardinal(ABytes[AOffset + 1]) shl cByteBits);
 end;
 
 function ReadDWord(const ABytes: TBytes; AOffset: Integer): Cardinal;
 begin
-  Result := ReadWord(ABytes, AOffset) or (ReadWord(ABytes, AOffset + 2) shl 16);
+  Result := ReadWord(ABytes, AOffset) or (ReadWord(ABytes, AOffset + 2) shl cWordBits);
 end;
 
 /// <summary>Lage des Endes des Inhaltsverzeichnisses, von hinten gesucht; -1 ohne.</summary>
@@ -120,17 +135,17 @@ begin
   begin
     Exit;
   end;
-  mNameLength := Integer(ReadWord(ABytes, AOffset + 28));
-  mExtraLength := Integer(ReadWord(ABytes, AOffset + 30));
-  mCommentLength := Integer(ReadWord(ABytes, AOffset + 32));
+  mNameLength := Integer(ReadWord(ABytes, AOffset + cCentralNameLengthAt));
+  mExtraLength := Integer(ReadWord(ABytes, AOffset + cCentralExtraLengthAt));
+  mCommentLength := Integer(ReadWord(ABytes, AOffset + cCentralCommentLengthAt));
   if AOffset + cCentralSize + mNameLength + mExtraLength + mCommentLength > Length(ABytes) then
   begin
     Exit;
   end;
-  AEntry.Method := Integer(ReadWord(ABytes, AOffset + 10));
-  AEntry.CompressedSize := ReadDWord(ABytes, AOffset + 20);
-  AEntry.Size := ReadDWord(ABytes, AOffset + 24);
-  AEntry.HeaderOffset := ReadDWord(ABytes, AOffset + 42);
+  AEntry.Method := Integer(ReadWord(ABytes, AOffset + cCentralMethodAt));
+  AEntry.CompressedSize := ReadDWord(ABytes, AOffset + cCentralCompressedAt);
+  AEntry.Size := ReadDWord(ABytes, AOffset + cCentralSizeAt);
+  AEntry.HeaderOffset := ReadDWord(ABytes, AOffset + cCentralHeaderOffsetAt);
   AEntry.Name := TEncoding.UTF8.GetString(ABytes, AOffset + cCentralSize, mNameLength);
   AEntry.Name := StringReplace(AEntry.Name, '\', '/', [rfReplaceAll]);
   Inc(AOffset, cCentralSize + mNameLength + mExtraLength + mCommentLength);
@@ -150,8 +165,8 @@ begin
   begin
     Exit;
   end;
-  mCount := Integer(ReadWord(ABytes, mEnd + 10));
-  mStart := ReadDWord(ABytes, mEnd + 16);
+  mCount := Integer(ReadWord(ABytes, mEnd + cEndCountAt));
+  mStart := ReadDWord(ABytes, mEnd + cEndDirectoryAt);
   if (mCount = cNoZip64Count) or (mStart = cNoZip64) or (mStart > Cardinal(Length(ABytes))) then
   begin
     Exit;
@@ -184,11 +199,13 @@ begin
     Exit;
   end;
   mHeader := Integer(AEntry.HeaderOffset);
-  if (ReadDWord(ABytes, mHeader) <> cLocalSignature) or ((ReadWord(ABytes, mHeader + 6) and cEncryptedFlag) <> 0) then
+  if (ReadDWord(ABytes, mHeader) <> cLocalSignature) or
+    ((ReadWord(ABytes, mHeader + cLocalFlagsAt) and cEncryptedFlag) <> 0) then
   begin
     Exit;
   end;
-  mStart := Int64(mHeader) + cLocalSize + ReadWord(ABytes, mHeader + 26) + ReadWord(ABytes, mHeader + 28);
+  mStart := Int64(mHeader) + cLocalSize + ReadWord(ABytes, mHeader + cLocalNameLengthAt) +
+    ReadWord(ABytes, mHeader + cLocalExtraLengthAt);
   Result := mStart + AEntry.CompressedSize <= Length(ABytes);
   if Result then
   begin

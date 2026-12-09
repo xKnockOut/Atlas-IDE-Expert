@@ -62,6 +62,7 @@ type
 implementation
 
 uses
+  Atlas.Tests.SourceText,
   System.SysUtils,
   Atlas.Text.HangReport.Contract,
   Atlas.Text.HangReport.Log,
@@ -81,17 +82,6 @@ const
   cRoutineEntry =
     '{"id":"expand","routines":["TRelations.Expand","TRelations.Build"],"issue":3603,"title":"T","titleEn":"T",' +
     '"explanation":"E","explanationEn":"E"}';
-
-function Lines(const AItems: array of string): string;
-var
-  mItem: string;
-begin
-  Result := '';
-  for mItem in AItems do
-  begin
-    Result := Result + mItem + #10;
-  end;
-end;
 
 function Known(const AEntries: string): TKnownHangs;
 begin
@@ -122,7 +112,7 @@ end;
 
 function Analyze(const ALines: array of string; const AKnown: TKnownHangs; const AVersion: string = ''): THangAnalysis;
 begin
-  Result := THangAnalyzer.Run(THangLogReader.Parse(Lines(ALines)), AKnown, AVersion, nil);
+  Result := THangAnalyzer.Run(THangLogReader.Parse(TTestSource.Lines(ALines)), AKnown, AVersion, nil);
 end;
 
 procedure THangAnalysisTests.GroupsSameCauseAndSumsTimes;
@@ -274,7 +264,7 @@ procedure THangAnalysisTests.NothingToGroupOnIsUnclear;
 var
   mResult: THangAnalysis;
 begin
-  mResult := THangAnalyzer.Run(THangLogReader.Parse(Lines([
+  mResult := THangAnalyzer.Run(THangLogReader.Parse(TTestSource.Lines([
     '### Hänger (Einfrier-Wächter), neueste zuerst',
     '- 10:15:00.123: 730 ms, –, Atlas beteiligt: True'])), NoKnown, '', nil);
   Assert.AreEqual<THangVerdict>(THangVerdict.Unclear, mResult.Groups[0].Verdict);
@@ -295,12 +285,13 @@ var
   mLog: THangLog;
   mResult: THangAnalysis;
 begin
-  mLog := THangLogReader.Parse(Lines([cFilter, '    Atlas.IDE.Base370.bpl+10', '    Atlas.IDE.Base370.bpl+30',
-    '    Atlas.IDE.Base370.bpl+20']));
+  mLog := THangLogReader.Parse(TTestSource.Lines([cFilter, '    Atlas.IDE.Base370.bpl+10',
+    '    Atlas.IDE.Base370.bpl+30', '    Atlas.IDE.Base370.bpl+20']));
   mResult := THangAnalyzer.Run(mLog, Known(cRoutineEntry), '', Symbols);
   Assert.AreEqual<THangVerdict>(THangVerdict.Known, mResult.Groups[0].Verdict);
   Assert.IsFalse(mResult.NeedsSymbols);
-  mLog := THangLogReader.Parse(Lines([cFilter, '    Atlas.IDE.Base370.bpl+20', '    Atlas.IDE.Base370.bpl+10']));
+  mLog := THangLogReader.Parse(TTestSource.Lines([cFilter, '    Atlas.IDE.Base370.bpl+20',
+    '    Atlas.IDE.Base370.bpl+10']));
   mResult := THangAnalyzer.Run(mLog, Known(cRoutineEntry), '', Symbols);
   Assert.AreEqual<THangVerdict>(THangVerdict.New, mResult.Groups[0].Verdict);
 end;
@@ -311,7 +302,7 @@ var
   mResult: THangAnalysis;
 begin
   // Zwei Offsets derselben Routine sind eine Ursache, sobald Symbole da sind.
-  mLog := THangLogReader.Parse(Lines([cFilter, '    Atlas.IDE.Base370.bpl+10', cFilter,
+  mLog := THangLogReader.Parse(TTestSource.Lines([cFilter, '    Atlas.IDE.Base370.bpl+10', cFilter,
     '    Atlas.IDE.Base370.bpl+10']));
   mResult := THangAnalyzer.Run(mLog, NoKnown, '', Symbols);
   Assert.AreEqual(1, Integer(Length(mResult.Groups)));
@@ -336,8 +327,9 @@ procedure THangAnalysisTests.VersionComesFromLogUnlessGiven;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines(['2026-12-07 08:01:12.345 Atlas gestartet (2.4.0-rc.2), Stufe Normal, Grund None',
-    cRelations, '    Atlas.IDE.Base370.bpl+10']));
+  mLog := THangLogReader.Parse(TTestSource.Lines([
+    '2026-12-07 08:01:12.345 Atlas gestartet (2.4.0-rc.2), Stufe Normal, Grund None', cRelations,
+    '    Atlas.IDE.Base370.bpl+10']));
   Assert.AreEqual('2.4.0-rc.2', THangAnalyzer.Run(mLog, NoKnown, '', nil).Version);
   Assert.AreEqual('2.3.4', THangAnalyzer.Run(mLog, NoKnown, '2.3.4', nil).Version);
   Assert.AreEqual<THangVerdict>(THangVerdict.Fixed,

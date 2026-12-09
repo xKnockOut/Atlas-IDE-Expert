@@ -43,6 +43,25 @@ uses
 const
   cExtensions: array[0..6] of string = ('.bpl', '.dll', '.exe', '.ocx', '.dcp', '.drv', '.sys');
   cVersionDigits = 3;
+  // Gründe, aus denen eine Datei nicht nutzbar ist (technisch, englisch; sie stehen in Problem).
+  cTitlesRequired = 'title and titleEn are required';
+  cExplanationsRequired = 'explanation and explanationEn are required';
+  cTextTooLong = 'a text is longer than %d characters';
+  cIssueInvalid = 'issue must be a positive number';
+  cFixedInInvalid = 'fixedIn must be a version';
+  cFixedInOrigin = 'fixedIn only fits origin atlas';
+  cIdInvalid = 'id must be lower-case letters, digits and hyphens';
+  cIdDuplicate = 'duplicate id %s';
+  cOriginUnknown = 'unknown origin';
+  cRoutinesInvalid = 'routines must be a list of names';
+  cLocationMissing = 'activity, routines or module is required';
+  cNotAnObject = 'must be an object';
+  cEntryProblem = 'hangs[%d]: %s';
+  cFileEmpty = 'file missing or empty';
+  cNotJsonObject = 'not a JSON object';
+  cFormatExpected = 'format %d expected';
+  cListMissing = 'list "hangs" missing';
+  cTooManyEntries = 'more than %d entries';
 
 /// <summary>Ergebnis ohne Einträge und mit Grund.</summary>
 function Invalid(const AProblem: string): TKnownHangs;
@@ -62,40 +81,15 @@ begin
   end;
 end;
 
-/// <summary>AObject.AName als Liste von Zeichenketten; AOk = False, wenn der Wert kein Array aus nicht leeren
-/// Zeichenketten ist. Fehlt der Name, ist die Liste leer und AOk True.</summary>
-function StringList(AObject: TJSONObject; const AName: string; out AOk: Boolean): TArray<string>;
+/// <summary>Namen der Routinen eines Eintrags; AOk = False, wenn der Wert kein Array aus nicht leeren Zeichenketten
+/// ist. Fehlt der Name, ist die Liste leer und AOk True.</summary>
+function RoutineNames(AObject: TJSONObject; out AOk: Boolean): TArray<string>;
 var
   mValue: TJSONValue;
-  mItem: TJSONValue;
-  mList: TList<string>;
 begin
-  Result := nil;
-  AOk := True;
-  mValue := TJsonRead.Value(AObject, AName);
-  if mValue = nil then
-  begin
-    Exit;
-  end;
-  AOk := mValue is TJSONArray;
-  if not AOk then
-  begin
-    Exit;
-  end;
-  mList := TList<string>.Create;
-  try
-    for mItem in TJSONArray(mValue) do
-    begin
-      AOk := AOk and TJsonRead.IsString(mItem) and (Trim(mItem.Value) <> '');
-      if AOk then
-      begin
-        mList.Add(Trim(mItem.Value));
-      end;
-    end;
-    Result := mList.ToArray;
-  finally
-    mList.Free;
-  end;
+  mValue := TJsonRead.Value(AObject, 'routines');
+  Result := TJsonRead.TrimmedStrings(mValue);
+  AOk := (mValue = nil) or ((mValue is TJSONArray) and (TJSONArray(mValue).Count = Length(Result)));
 end;
 
 /// <summary>Gelesene Texte eines Eintrags: Titel und Erklärung auf Deutsch und Englisch, je nicht leer.</summary>
@@ -108,17 +102,17 @@ begin
   Result := '';
   if (AItem.TitleDe = '') or (AItem.TitleEn = '') then
   begin
-    Result := 'title and titleEn are required';
+    Result := cTitlesRequired;
   end
   else if (AItem.ExplanationDe = '') or (AItem.ExplanationEn = '') then
   begin
-    Result := 'explanation and explanationEn are required';
+    Result := cExplanationsRequired;
   end
   else if (Length(AItem.TitleDe) > TKnownHangsFile.cMaxText) or (Length(AItem.TitleEn) > TKnownHangsFile.cMaxText) or
     (Length(AItem.ExplanationDe) > TKnownHangsFile.cMaxText) or
     (Length(AItem.ExplanationEn) > TKnownHangsFile.cMaxText) then
   begin
-    Result := 'a text is longer than ' + IntToStr(TKnownHangsFile.cMaxText) + ' characters';
+    Result := Format(cTextTooLong, [TKnownHangsFile.cMaxText]);
   end;
 end;
 
@@ -151,7 +145,7 @@ begin
   if (TJsonRead.Value(AObject, 'issue') <> nil) and
     (not TJsonRead.TryInt64(AObject, 'issue', mIssue) or (mIssue <= 0) or (mIssue > MaxInt)) then
   begin
-    Result := 'issue must be a positive number';
+    Result := cIssueInvalid;
   end
   else if TJsonRead.Value(AObject, 'issue') <> nil then
   begin
@@ -164,11 +158,11 @@ begin
   end;
   if not TJsonRead.IsString(mValue) or not TUpdateVersions.IsValidVersion(Trim(mValue.Value)) then
   begin
-    Result := 'fixedIn must be a version';
+    Result := cFixedInInvalid;
   end
   else if AItem.Origin <> THangOrigin.Atlas then
   begin
-    Result := 'fixedIn only fits origin atlas';
+    Result := cFixedInOrigin;
   end;
   AItem.FixedIn := Trim(mValue.Value);
 end;
@@ -183,15 +177,15 @@ begin
   Result := '';
   if not IsId(AItem.Id) then
   begin
-    Result := 'id must be lower-case letters, digits and hyphens';
+    Result := cIdInvalid;
   end
   else if AIds.Contains(AItem.Id) then
   begin
-    Result := 'duplicate id ' + AItem.Id;
+    Result := Format(cIdDuplicate, [AItem.Id]);
   end
   else if not TryOrigin(TJsonRead.TrimmedText(AObject, 'origin'), AItem.Origin) then
   begin
-    Result := 'unknown origin';
+    Result := cOriginUnknown;
   end;
   if Result <> '' then
   begin
@@ -200,14 +194,14 @@ begin
   AIds.Add(AItem.Id);
   AItem.Activity := TJsonRead.TrimmedText(AObject, 'activity');
   AItem.Module := TKnownHangsFile.ModuleKey(TJsonRead.TrimmedText(AObject, 'module'));
-  AItem.Routines := StringList(AObject, 'routines', mOk);
+  AItem.Routines := RoutineNames(AObject, mOk);
   if not mOk then
   begin
-    Result := 'routines must be a list of names';
+    Result := cRoutinesInvalid;
   end
   else if (AItem.Activity = '') and (AItem.Module = '') and (Length(AItem.Routines) = 0) then
   begin
-    Result := 'activity, routines or module is required';
+    Result := cLocationMissing;
   end;
   if Result = '' then
   begin
@@ -238,7 +232,7 @@ begin
       begin
         Break;
       end;
-      mProblem := 'must be an object';
+      mProblem := cNotAnObject;
       if AList.Items[mIndex] is TJSONObject then
       begin
         mProblem := ReadItem(TJSONObject(AList.Items[mIndex]), mIds, mItem);
@@ -249,7 +243,7 @@ begin
       end
       else
       begin
-        Result.Problem := Format('hangs[%d]: %s', [mIndex, mProblem]);
+        Result.Problem := Format(cEntryProblem, [mIndex, mProblem]);
       end;
     end;
     if Result.Problem = '' then
@@ -272,26 +266,26 @@ var
 begin
   if Trim(AJson) = '' then
   begin
-    Exit(Invalid('file missing or empty'));
+    Exit(Invalid(cFileEmpty));
   end;
   mRoot := TJsonRead.ParseObject(AJson);
   try
     mList := TJsonRead.Items(mRoot, 'hangs');
     if mRoot = nil then
     begin
-      Result := Invalid('not a JSON object');
+      Result := Invalid(cNotJsonObject);
     end
     else if TJsonRead.IntOr(mRoot, 'format', 0) <> cFormat then
     begin
-      Result := Invalid('format ' + IntToStr(cFormat) + ' expected');
+      Result := Invalid(Format(cFormatExpected, [cFormat]));
     end
     else if mList = nil then
     begin
-      Result := Invalid('list "hangs" missing');
+      Result := Invalid(cListMissing);
     end
     else if mList.Count > cMaxEntries then
     begin
-      Result := Invalid('more than ' + IntToStr(cMaxEntries) + ' entries');
+      Result := Invalid(Format(cTooManyEntries, [cMaxEntries]));
     end
     else
     begin

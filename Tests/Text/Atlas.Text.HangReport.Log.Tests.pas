@@ -54,20 +54,10 @@ type
 implementation
 
 uses
+  Atlas.Tests.SourceText,
   System.SysUtils,
   Atlas.Text.HangReport.Contract,
   Atlas.Text.HangReport.Log;
-
-function Lines(const AItems: array of string): string;
-var
-  mItem: string;
-begin
-  Result := '';
-  for mItem in AItems do
-  begin
-    Result := Result + mItem + #10;
-  end;
-end;
 
 const
   cMenuHang = '2026-12-07 08:20:03.500 Hänger 1200 ms um 08:20:03; Fenster: Editorfenster';
@@ -76,7 +66,7 @@ procedure THangLogTests.ReadsHangWithActivityAndFrames;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     '2026-12-07 08:30:00.250 Hänger 800 ms um 08:30:00; Atlas: Vervollständigung filtern, 800 ms; ' +
       'Fenster: Editorfenster; Code Insight bisher 3-mal, 120 ms',
     '    Atlas.IDE.Editor370.bpl+1234',
@@ -98,7 +88,7 @@ procedure THangLogTests.ReadsHangInStackWithoutActivity;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     '2026-12-07 08:30:00.250 Hänger 1500 ms um 08:30:00; Atlas im Aufrufstapel',
     '    Atlas.IDE.Base370.bpl+10']));
   Assert.AreEqual(1, Integer(Length(mLog.Hangs)));
@@ -110,7 +100,7 @@ procedure THangLogTests.ReadsHangWithoutAtlas;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([cMenuHang, '    user32.dll+9A10', '    vclactnband290.bpl+2638C']));
+  mLog := THangLogReader.Parse(TTestSource.Lines([cMenuHang, '    user32.dll+9A10', '    vclactnband290.bpl+2638C']));
   Assert.AreEqual(1, Integer(Length(mLog.Hangs)));
   Assert.IsFalse(mLog.Hangs[0].InvolvesAtlas);
   Assert.AreEqual('', mLog.Hangs[0].Activity);
@@ -122,7 +112,7 @@ procedure THangLogTests.ReadsDeeperFrameAndCallers;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     '2026-12-07 08:15:40.100 Hänger 29600 ms um 08:15:40; Atlas: Unit-Beziehungen, 29600 ms',
     '    coreide290.bpl+1F00',
     '    … Atlas.IDE.Base370.bpl+3F1200',
@@ -141,7 +131,7 @@ procedure THangLogTests.ReadsSessionsAndVersions;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     '2026-12-07 08:01:12.345 Atlas gestartet (2.4.0-rc.2), Stufe Normal, Grund None',
     '2026-12-08 07:55:00.000 Atlas gestartet (2.4.0), Stufe Safe, Grund Crash']));
   Assert.AreEqual(2, Integer(Length(mLog.Sessions)));
@@ -156,7 +146,7 @@ procedure THangLogTests.HangBelongsToSessionBeforeIt;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     cMenuHang,
     '2026-12-07 08:01:12.345 Atlas gestartet (2.4.0-rc.2), Stufe Normal, Grund None',
     cMenuHang,
@@ -172,7 +162,7 @@ procedure THangLogTests.IgnoresOtherLinesAndSummary;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     '2026-12-07 08:01:12.345 Server gestartet',
     '2026-12-07 08:01:13.000 Fehler: etwas ging schief',
     '    eingerückte Zeile ohne Hänger',
@@ -189,7 +179,7 @@ procedure THangLogTests.ToleratesCrLfAndBom;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(#$FEFF + StringReplace(Lines([cMenuHang, '    user32.dll+1']), #10, #13#10,
+  mLog := THangLogReader.Parse(#$FEFF + StringReplace(TTestSource.Lines([cMenuHang, '    user32.dll+1']), #10, #13#10,
     [rfReplaceAll]));
   Assert.AreEqual(1, Integer(Length(mLog.Hangs)));
   Assert.AreEqual('user32.dll+1', mLog.Hangs[0].Frames[0]);
@@ -200,7 +190,7 @@ procedure THangLogTests.SkipsHangWithUnreadableDuration;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     '2026-12-07 08:25:00.000 Hänger 99999999999999 ms um 08:25:00',
     '2026-12-07 08:26:00.000 Hänger -5 ms um 08:26:00']));
   Assert.AreEqual(0, Integer(Length(mLog.Hangs)));
@@ -210,7 +200,7 @@ procedure THangLogTests.ReadsReportGerman;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     '## Plugin-Zeiten',
     '',
     '### Hänger (Einfrier-Wächter), neueste zuerst',
@@ -238,7 +228,7 @@ procedure THangLogTests.ReadsReportEnglish;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     '### Hangs (freeze watchdog), newest first',
     '',
     '- 10:15:00.123: 730 ms, Completion filter, Atlas involved: True',
@@ -254,7 +244,7 @@ procedure THangLogTests.ReadsReportActivityWithComma;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     '### Hänger (Einfrier-Wächter), neueste zuerst',
     '- 10:15:00.123: 730 ms, Suchen, Ersetzen und mehr, Atlas beteiligt: True']));
   Assert.AreEqual(1, Integer(Length(mLog.Hangs)));
@@ -265,7 +255,7 @@ procedure THangLogTests.ReadsReportForeignFramesAbove;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     '### Hänger (Einfrier-Wächter), neueste zuerst',
     '- 10:15:00.123: 730 ms, Suchen, Atlas beteiligt: True',
     '  - 3 Rahmen außerhalb von Atlas darüber',
@@ -283,7 +273,7 @@ procedure THangLogTests.ReadsLogAndReportInOneText;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     cMenuHang,
     '    user32.dll+1',
     '',
@@ -307,7 +297,7 @@ procedure THangLogTests.SessionStartWithoutVersionKeepsEmptyVersion;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines(['2026-12-07 08:01:12.345 Atlas gestartet']));
+  mLog := THangLogReader.Parse(TTestSource.Lines(['2026-12-07 08:01:12.345 Atlas gestartet']));
   Assert.AreEqual(0, Integer(Length(mLog.Sessions)));
   Assert.AreEqual('', mLog.Version);
 end;
@@ -316,7 +306,7 @@ procedure THangLogTests.ReportHangAlreadyInLogIsDropped;
 var
   mLog: THangLog;
 begin
-  mLog := THangLogReader.Parse(Lines([
+  mLog := THangLogReader.Parse(TTestSource.Lines([
     '2026-12-07 08:15:40.100 Hänger 29600 ms um 08:15:40; Atlas: Unit-Beziehungen, 29600 ms',
     '### Hänger (Einfrier-Wächter), neueste zuerst',
     '- 08:15:40.100: 29600 ms, Unit-Beziehungen, Atlas beteiligt: True',
@@ -330,9 +320,9 @@ procedure THangLogTests.MergeKeepsSessionsAndDropsDuplicates;
 var
   mLeft, mRight, mMerged: THangLog;
 begin
-  mLeft := THangLogReader.Parse(Lines([
+  mLeft := THangLogReader.Parse(TTestSource.Lines([
     '2026-12-07 08:01:12.345 Atlas gestartet (2.4.0-rc.2), Stufe Normal, Grund None', cMenuHang]));
-  mRight := THangLogReader.Parse(Lines([
+  mRight := THangLogReader.Parse(TTestSource.Lines([
     '2026-12-08 08:01:12.345 Atlas gestartet (2.4.0), Stufe Normal, Grund None',
     '2026-12-08 08:20:03.500 Hänger 700 ms um 08:20:03',
     '### Hänger (Einfrier-Wächter), neueste zuerst',

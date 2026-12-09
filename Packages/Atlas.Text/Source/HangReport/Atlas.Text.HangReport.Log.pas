@@ -34,7 +34,7 @@ uses
   System.Generics.Collections;
 
 const
-  cHangStart = 'Hänger ';
+  cHangStart = 'Hänger '; // german-ok: so beginnt die Zeile im Protokoll des Plugins
   cSessionStart = 'Atlas gestartet (';
   cAtlasActivity = 'Atlas: ';
   cInStack = 'Atlas im Aufrufstapel';
@@ -44,11 +44,22 @@ const
   cDeeper = #$2026 + ' ';
   cFrameIndent = '    ';
   cCallerIndent = '      ';
-  cStampLength = 24;
+  // Zeitstempel und Uhrzeit: 0 steht für eine Ziffer, alles andere für sich selbst.
+  cStampPattern = '0000-00-00 00:00:00.000 ';
+  cStampLength = Length(cStampPattern);
+  cClockPattern = '00:00:00';
+  cClockLength = Length(cClockPattern);
+  cDayLength = 10;
+  cLevelMarker = ', Stufe ';
+  cMsMarker = ' ms um ';
+  cReportMsMarker = ' ms, ';
+  cSegmentSeparator = '; ';
+  cReportHangPrefix = '- ';
+  cReportDetailPrefix = '  - ';
   cMaxDigits = 9;
   cNoActivity = #$2013;
   cReportHeadings: array[0..1] of string = (
-    '### Hänger (Einfrier-Wächter), neueste zuerst',
+    '### Hänger (Einfrier-Wächter), neueste zuerst', // german-ok: Überschrift im Bericht des Plugins
     '### Hangs (freeze watchdog), newest first');
   cInvolvedMarkers: array[0..1] of string = (', Atlas beteiligt: ', ', Atlas involved: ');
 
@@ -100,36 +111,39 @@ begin
   end;
 end;
 
-/// <summary>AText beginnt mit einem Zeitstempel "yyyy-mm-dd hh:nn:ss.zzz " (24 Zeichen).</summary>
-function HasStamp(const AText: string): Boolean;
-const
-  cDigits = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16, 18, 19, 21, 22, 23];
+/// <summary>AText beginnt mit APattern: 0 steht für eine Ziffer, jedes andere Zeichen für sich selbst.</summary>
+function StartsLike(const AText, APattern: string): Boolean;
 var
   mIndex: Integer;
 begin
-  Result := Length(AText) >= cStampLength;
-  if not Result then
+  Result := Length(AText) >= Length(APattern);
+  for mIndex := 1 to Length(APattern) do
   begin
-    Exit;
-  end;
-  for mIndex := 1 to cStampLength - 1 do
-  begin
-    if mIndex in cDigits then
+    if not Result then
     begin
-      Result := Result and CharInSet(AText[mIndex], ['0'..'9']);
+      Break;
+    end;
+    if APattern[mIndex] = '0' then
+    begin
+      Result := CharInSet(AText[mIndex], ['0'..'9']);
+    end
+    else
+    begin
+      Result := AText[mIndex] = APattern[mIndex];
     end;
   end;
-  Result := Result and (AText[5] = '-') and (AText[8] = '-') and (AText[11] = ' ') and (AText[14] = ':') and
-    (AText[17] = ':') and (AText[20] = '.') and (AText[cStampLength] = ' ');
+end;
+
+/// <summary>AText beginnt mit einem Zeitstempel "yyyy-mm-dd hh:nn:ss.zzz " (24 Zeichen).</summary>
+function HasStamp(const AText: string): Boolean;
+begin
+  Result := StartsLike(AText, cStampPattern);
 end;
 
 /// <summary>AText beginnt mit hh:nn:ss.</summary>
 function HasClock(const AText: string): Boolean;
 begin
-  Result := (Length(AText) >= 8) and (AText[3] = ':') and (AText[6] = ':') and
-    CharInSet(AText[1], ['0'..'9']) and CharInSet(AText[2], ['0'..'9']) and
-    CharInSet(AText[4], ['0'..'9']) and CharInSet(AText[5], ['0'..'9']) and
-    CharInSet(AText[7], ['0'..'9']) and CharInSet(AText[8], ['0'..'9']);
+  Result := StartsLike(AText, cClockPattern);
 end;
 
 /// <summary>Zahl am Anfang von AText; 0 ohne Ziffern.</summary>
@@ -251,10 +265,10 @@ begin
   end;
   mSession := Default(THangSession);
   mSession.Version := Trim(Copy(AText, Length(cSessionStart) + 1, mEnd - Length(cSessionStart) - 1));
-  mLevel := Pos(', Stufe ', AText);
+  mLevel := Pos(cLevelMarker, AText);
   if mLevel > 0 then
   begin
-    mSession.Level := Copy(AText, mLevel + Length(', Stufe '), MaxInt);
+    mSession.Level := Copy(AText, mLevel + Length(cLevelMarker), MaxInt);
     mSession.Level := Trim(Copy(mSession.Level, 1, Pos(',', mSession.Level + ',') - 1));
   end;
   FSessions.Add(mSession);
@@ -277,29 +291,31 @@ begin
   end;
 end;
 
+/// <summary>Beginnt APart ein neues Teil (Aktion, Atlas im Aufrufstapel, Fenster, Code Insight)?</summary>
+function StartsSegment(const APart: string): Boolean;
+begin
+  Result := APart.StartsWith(cAtlasActivity) or (APart = cInStack) or APart.StartsWith(cWindow) or
+    APart.StartsWith(cCodeInsight);
+end;
+
 /// <summary>Teile hinter der Uhrzeit, getrennt durch "; ". Ein Teil ohne bekannten Anfang gehört zum vorigen (eine
 /// Aktion darf "; " enthalten).</summary>
 procedure THangLogParser.ApplySegments(const ARest: string);
 var
   mParts: TArray<string>;
-  mPart, mPending: string;
+  mIndex, mStart: Integer;
 begin
-  mPending := '';
-  mParts := ARest.Split(['; ']);
-  for mPart in mParts do
+  mParts := ARest.Split([cSegmentSeparator]);
+  mStart := 0;
+  for mIndex := 1 to High(mParts) do
   begin
-    if mPart.StartsWith(cAtlasActivity) or (mPart = cInStack) or mPart.StartsWith(cWindow) or
-      mPart.StartsWith(cCodeInsight) or (mPending = '') then
+    if StartsSegment(mParts[mIndex]) then
     begin
-      ApplySegment(mPending);
-      mPending := mPart;
-    end
-    else
-    begin
-      mPending := mPending + '; ' + mPart;
+      ApplySegment(string.Join(cSegmentSeparator, mParts, mStart, mIndex - mStart));
+      mStart := mIndex;
     end;
   end;
-  ApplySegment(mPending);
+  ApplySegment(string.Join(cSegmentSeparator, mParts, mStart, Length(mParts) - mStart));
 end;
 
 procedure THangLogParser.AddLogHang(const ADay, AText: string);
@@ -307,8 +323,8 @@ var
   mMs, mAt: Integer;
   mDuration: Integer;
 begin
-  mMs := Pos(' ms um ', AText);
-  mAt := mMs + Length(' ms um ');
+  mMs := Pos(cMsMarker, AText);
+  mAt := mMs + Length(cMsMarker);
   if (mMs = 0) or not TryDuration(Copy(AText, Length(cHangStart) + 1, mMs - Length(cHangStart) - 1), mDuration) or
     not HasClock(Copy(AText, mAt, MaxInt)) then
   begin
@@ -316,9 +332,9 @@ begin
   end;
   StartHang(ADay);
   FCurrent.DurationMs := mDuration;
-  FCurrent.Time := Copy(AText, mAt, 8);
+  FCurrent.Time := Copy(AText, mAt, cClockLength);
   FCurrent.Session := FSessions.Count - 1;
-  ApplySegments(Copy(AText, mAt + 8, MaxInt).TrimLeft([';', ' ']));
+  ApplySegments(Copy(AText, mAt + cClockLength, MaxInt).TrimLeft([';', ' ']));
 end;
 
 procedure THangLogParser.AddContinuation(const ALine: string);
@@ -350,7 +366,7 @@ var
   mColon, mDuration: Integer;
 begin
   // "- hh:nn:ss.zzz: N ms, Aktion, Atlas beteiligt: True"
-  mText := Copy(ALine, 3, MaxInt);
+  mText := Copy(ALine, Length(cReportHangPrefix) + 1, MaxInt);
   mColon := Pos(': ', mText);
   if (mColon = 0) or not HasClock(mText) or not SplitInvolved(mText, mBefore, mValue) then
   begin
@@ -363,9 +379,9 @@ begin
     Exit;
   end;
   StartHang('');
-  FCurrent.Time := Copy(mText, 1, 8);
+  FCurrent.Time := Copy(mText, 1, cClockLength);
   FCurrent.DurationMs := mDuration;
-  FCurrent.Activity := Trim(Copy(mRest, Pos(' ms, ', mRest) + Length(' ms, '), MaxInt));
+  FCurrent.Activity := Trim(Copy(mRest, Pos(cReportMsMarker, mRest) + Length(cReportMsMarker), MaxInt));
   if FCurrent.Activity = cNoActivity then
   begin
     FCurrent.Activity := '';
@@ -377,7 +393,7 @@ procedure THangLogParser.AddReportDetail(const ALine: string);
 var
   mText: string;
 begin
-  mText := Trim(Copy(ALine, 5, MaxInt));
+  mText := Trim(Copy(ALine, Length(cReportDetailPrefix) + 1, MaxInt));
   if mText.StartsWith('`') then
   begin
     FFrames.Add(mText.Trim(['`']));
@@ -390,12 +406,12 @@ end;
 
 procedure THangLogParser.ReadReportLine(const ALine: string);
 begin
-  if ALine.StartsWith('- ') then
+  if ALine.StartsWith(cReportHangPrefix) then
   begin
     FReportStarted := True;
     AddReportHang(ALine);
   end
-  else if ALine.StartsWith('  - ') and FOpen then
+  else if ALine.StartsWith(cReportDetailPrefix) and FOpen then
   begin
     AddReportDetail(ALine);
   end
@@ -422,7 +438,7 @@ begin
     end
     else if mText.StartsWith(cHangStart) then
     begin
-      AddLogHang(Copy(ALine, 1, 10), mText);
+      AddLogHang(Copy(ALine, 1, cDayLength), mText);
     end;
     Exit;
   end;

@@ -17,7 +17,6 @@ type
     cVersion = '2.4.0-rc.2';
   public
     /// <summary>Text mit Zeilenvorschub (#10) statt Zeilenende des Systems.</summary>
-    class function Joined(const ALines: array of string): string; static;
     class function AtlasLog: string; static;
     class function AtlasInfo: string; static;
     /// <summary>Bericht der Plugin-Zeiten: ein Hänger, den das Protokoll schon hat, und einer, den nur er kennt.
@@ -34,20 +33,12 @@ type
 
 implementation
 
-class function THangSamples.Joined(const ALines: array of string): string;
-var
-  mLine: string;
-begin
-  Result := '';
-  for mLine in ALines do
-  begin
-    Result := Result + mLine + #10;
-  end;
-end;
+uses
+  Atlas.Tests.SourceText;
 
 class function THangSamples.AtlasLog: string;
 begin
-  Result := Joined([
+  Result := TTestSource.Lines([
     '2026-12-07 08:01:12.345 Atlas gestartet (' + cVersion + '), Stufe Normal, Grund None',
     '2026-12-07 08:15:40.100 Hänger 29600 ms um 08:15:40; Atlas: Unit-Beziehungen, 29600 ms; ' +
       'Fenster: Editorfenster; Code Insight bisher 4-mal, 210 ms',
@@ -74,7 +65,7 @@ end;
 
 class function THangSamples.AtlasInfo: string;
 begin
-  Result := Joined([
+  Result := TTestSource.Lines([
     'Atlas ' + cVersion,
     'RAD Studio Delphi 13 (37.0)',
     'Windows 10.0.22631',
@@ -85,7 +76,7 @@ end;
 
 class function THangSamples.DiagnosisReport: string;
 begin
-  Result := Joined([
+  Result := TTestSource.Lines([
     '## Plugin-Zeiten',
     '',
     'Messung seit 08:01:12, langsam ab 50 ms eigener Zeit, Hauptthread durch Atlas belegt: 3 % (Mittel der ' +

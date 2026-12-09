@@ -29,6 +29,99 @@ uses
   System.SysUtils,
   System.Classes;
 
+const
+  cSecondMs = 1000;
+  cMinuteMs = 60000;
+  cHourMs = 3600000;
+  cMillisecondsFormat = '%d ms';
+  cSecondsFormat = '%d%s%d s';
+  cMinutesFormat = '%d min %d s';
+  cHoursFormat = '%d h %d min';
+
+type
+  /// <summary>Ein Text in beiden Sprachen (Atlas.Text kennt Atlas.Common und damit TAtlasText nicht).</summary>
+  THangText = record
+    De: string;
+    En: string;
+  end;
+
+{$SCOPEDENUMS ON}
+  THangTextId = (Title, Summary, VersionUnknown, SessionOne, SessionMany, HangOne, HangMany, TogetherSummary,
+    CountLine, CountOne, CountMany, Times, Frames, NoHangs, CausesInAtlas, NotSolvable, NoAtlasInStack,
+    NoActionNamed, VerdictNew, VerdictKnown, VerdictKnownStill, VerdictFixed, VerdictNotAtlas, VerdictUnclear,
+    AdviceGone, AdviceGoneNoVersion, AdviceStill, AdviceNew, AdviceNotAtlas, KnownNote, NotLoaded, NotesHeader,
+    NoCaller, NeedsSymbols);
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[THangTextId] of THangText = (
+    (De: '## Auswertung des Diagnosepakets: Hänger'; En: '## Diagnostic package: hangs'),
+    (De: 'Atlas %s'; En: 'Atlas %s'),
+    (De: 'Version unbekannt'; En: 'version unknown'),
+    (De: 'Sitzung'; En: 'session'),
+    (De: 'Sitzungen'; En: 'sessions'),
+    (De: 'Hänger'; En: 'hang'),
+    (De: 'Hänger'; En: 'hangs'),
+    (De: ', zusammen '; En: ', together '),
+    (De: '%d %s, zusammen %s, längster %s'; En: '%d %s, together %s, longest %s'),
+    (De: 'Hänger'; En: 'hang'),
+    (De: 'Hänger'; En: 'hangs'),
+    (De: 'Zeitpunkte: '; En: 'Times: '),
+    (De: 'Atlas-Rahmen: '; En: 'Atlas frames: '),
+    (De: 'Keine Hänger im Paket.'; En: 'No hangs in the package.'),
+    (De: '### Ursachen in Atlas, längste Gesamtzeit zuerst'; En: '### Causes in Atlas, longest total time first'),
+    (De: '### Nicht in Atlas lösbar'; En: '### Not solvable in Atlas'),
+    (De: 'Ohne Atlas im Aufrufstapel'; En: 'No Atlas in the call stack'),
+    (De: 'Atlas beteiligt, ohne Aktion'; En: 'Atlas involved, no action named'),
+    (De: 'neu'; En: 'new'),
+    (De: 'bekannt'; En: 'known'),
+    (De: ', behoben in Version %s, tritt in Version %s trotzdem auf';
+     En: ', fixed in version %s, but occurs in version %s anyway'),
+    (De: 'behoben in Version %s'; En: 'fixed in version %s'),
+    (De: 'nicht Atlas'; En: 'not Atlas'),
+    (De: 'unklar'; En: 'unclear'),
+    (De: 'Das Paket stammt aus Version %s: nach dem Update auf %s oder neuer ist das weg.';
+     En: 'The package comes from version %s: after the update to %s or newer this is gone.'),
+    (De: 'Stammt das Paket aus einer älteren Version als %s, ist das nach dem Update weg.';
+     En: 'If the package comes from a version older than %s, this is gone after the update.'),
+    (De: 'Die Behebung greift hier nicht: bitte am Issue melden und das Diagnosepaket anhängen.';
+     En: 'The fix does not take effect here: please report it on the issue and attach the diagnostic package.'),
+    (De: 'Noch nicht bekannt. Bitte als Issue melden und das Diagnosepaket anhängen.';
+     En: 'Not known yet. Please report it as an issue and attach the diagnostic package.'),
+    (De: 'Atlas steht nicht im Aufrufstapel: Die Zeit geht an die IDE oder andere Software.';
+     En: 'Atlas is not in the call stack: the time goes to the IDE or other software.'),
+    (De: 'known-hangs.json ist nicht nutzbar (%s). Die Auswertung läuft ohne Urteile „bekannt“, „behoben“ und ' +
+      '„nicht Atlas“ weiter.';
+     En: 'known-hangs.json is not usable (%s). The analysis goes on without the verdicts “known”, “fixed” and ' +
+      '“not Atlas”.'),
+    (De: 'nicht geladen'; En: 'not loaded'),
+    (De: '### Hinweise'; En: '### Notes'),
+    (De: '- Bei %d Ursache(n) nennt das Protokoll Atlas, aber keinen Atlas-Rahmen im Aufrufstapel. Mit ' +
+      'eingeschaltetem Diagnosemodus nennt der Bericht „Plugin-Zeiten“ (Fenster „Atlas-Diagnose“, „Bericht ' +
+      'kopieren“) die Atlas-Rahmen; ein neues Paket nach dem nächsten Hänger hilft dann weiter.';
+     En: '- For %d cause(s) the log names Atlas but no Atlas frame in the call stack. With the diagnostic mode ' +
+      'switched on, the “Plugin timings” report (window “Atlas diagnostics”, “Copy report”) names the Atlas ' +
+      'frames; a new package after the next hang then helps.'),
+    (De: '- Bekannte Ursachen, die Routinen nennen, ließen sich ohne Symbole (Map-Datei des Builds) nicht prüfen.';
+     En: '- Known causes that name routines could not be checked without symbols (the map file of the build).'));
+
+/// <summary>Text AId in der gewählten Sprache.</summary>
+function Say(AEnglish: Boolean; AId: THangTextId): string;
+begin
+  Result := cTexts[AId].De;
+  if AEnglish then
+  begin
+    Result := cTexts[AId].En;
+  end;
+end;
+
+/// <summary>Text AId mit Platzhaltern wie Format.</summary>
+function SayFmt(AEnglish: Boolean; AId: THangTextId; const AArgs: array of const): string;
+begin
+  Result := Format(Say(AEnglish, AId), AArgs);
+end;
+
+/// <summary>Deutscher oder englischer Text aus der Datei der bekannten Ursachen.</summary>
 function Pick(AEnglish: Boolean; const AGerman, AEnglishText: string): string;
 begin
   Result := AGerman;
@@ -43,16 +136,16 @@ begin
   Result := Format('[#%d](%s%d)', [AIssue, THangRender.cIssueUrl, AIssue]);
 end;
 
-function Plural(ACount: Integer; AEnglish: Boolean; const AGermanOne, AGermanMany, AEnglishOne,
-  AEnglishMany: string): string;
+/// <summary>AOne bei genau einem Stück, sonst AMany.</summary>
+function Plural(ACount: Integer; AEnglish: Boolean; AOne, AMany: THangTextId): string;
 begin
   if ACount = 1 then
   begin
-    Result := Pick(AEnglish, AGermanOne, AEnglishOne);
+    Result := Say(AEnglish, AOne);
   end
   else
   begin
-    Result := Pick(AEnglish, AGermanMany, AEnglishMany);
+    Result := Say(AEnglish, AMany);
   end;
 end;
 
@@ -63,21 +156,21 @@ var
   mSeparator: string;
 begin
   mSeparator := Pick(AEnglish, ',', '.');
-  if AMs < 1000 then
+  if AMs < cSecondMs then
   begin
-    Result := Format('%d ms', [AMs]);
+    Result := Format(cMillisecondsFormat, [AMs]);
   end
-  else if AMs < 60000 then
+  else if AMs < cMinuteMs then
   begin
-    Result := Format('%d%s%d s', [AMs div 1000, mSeparator, (AMs mod 1000) div 100]);
+    Result := Format(cSecondsFormat, [AMs div cSecondMs, mSeparator, (AMs mod cSecondMs) div 100]);
   end
-  else if AMs < 3600000 then
+  else if AMs < cHourMs then
   begin
-    Result := Format('%d min %d s', [AMs div 60000, (AMs mod 60000) div 1000]);
+    Result := Format(cMinutesFormat, [AMs div cMinuteMs, (AMs mod cMinuteMs) div cSecondMs]);
   end
   else
   begin
-    Result := Format('%d h %d min', [AMs div 3600000, (AMs mod 3600000) div 60000]);
+    Result := Format(cHoursFormat, [AMs div cHourMs, (AMs mod cHourMs) div cMinuteMs]);
   end;
 end;
 
@@ -91,7 +184,7 @@ begin
   end
   else if AGroup.Verdict = THangVerdict.NotAtlas then
   begin
-    Result := Pick(AEnglish, 'Ohne Atlas im Aufrufstapel', 'No Atlas in the call stack');
+    Result := Say(AEnglish, THangTextId.NoAtlasInStack);
     if AGroup.TopModule <> '' then
     begin
       Result := Result + ' (' + AGroup.TopModule + ')';
@@ -103,28 +196,26 @@ begin
   end
   else
   begin
-    Result := Pick(AEnglish, 'Atlas beteiligt, ohne Aktion', 'Atlas involved, no action named');
+    Result := Say(AEnglish, THangTextId.NoActionNamed);
   end;
 end;
 
 function KnownVerdict(const AGroup: THangGroup; const AVersion: string; AEnglish: Boolean): string;
 begin
-  Result := Pick(AEnglish, 'bekannt', 'known');
+  Result := Say(AEnglish, THangTextId.VerdictKnown);
   if AGroup.Known.Issue > 0 then
   begin
     Result := Result + ' (' + IssueLink(AGroup.Known.Issue) + ')';
   end;
   if AGroup.StillAfterFix then
   begin
-    Result := Result + Pick(AEnglish, ', behoben in Version ', ', fixed in version ') + AGroup.Known.FixedIn +
-      Pick(AEnglish, ', tritt in Version ', ', but occurs in version ') + AVersion +
-      Pick(AEnglish, ' trotzdem auf', ' anyway');
+    Result := Result + SayFmt(AEnglish, THangTextId.VerdictKnownStill, [AGroup.Known.FixedIn, AVersion]);
   end;
 end;
 
 function FixedVerdict(const AGroup: THangGroup; AEnglish: Boolean): string;
 begin
-  Result := Pick(AEnglish, 'behoben in Version ', 'fixed in version ') + AGroup.Known.FixedIn;
+  Result := SayFmt(AEnglish, THangTextId.VerdictFixed, [AGroup.Known.FixedIn]);
   if AGroup.Known.Issue > 0 then
   begin
     Result := Result + ' (' + IssueLink(AGroup.Known.Issue) + ')';
@@ -135,15 +226,15 @@ function VerdictText(const AGroup: THangGroup; const AVersion: string; AEnglish:
 begin
   case AGroup.Verdict of
     THangVerdict.New:
-      Result := Pick(AEnglish, 'neu', 'new');
+      Result := Say(AEnglish, THangTextId.VerdictNew);
     THangVerdict.Known:
       Result := KnownVerdict(AGroup, AVersion, AEnglish);
     THangVerdict.Fixed:
       Result := FixedVerdict(AGroup, AEnglish);
     THangVerdict.NotAtlas:
-      Result := Pick(AEnglish, 'nicht Atlas', 'not Atlas');
+      Result := Say(AEnglish, THangTextId.VerdictNotAtlas);
   else
-    Result := Pick(AEnglish, 'unklar', 'unclear');
+    Result := Say(AEnglish, THangTextId.VerdictUnclear);
   end;
 end;
 
@@ -153,39 +244,31 @@ begin
   Result := '';
   if AGroup.GoneAfterUpdate and (AVersion <> '') then
   begin
-    Result := Pick(AEnglish, 'Das Paket stammt aus Version ' + AVersion + ': nach dem Update auf ' +
-      AGroup.Known.FixedIn + ' oder neuer ist das weg.', 'The package comes from version ' + AVersion +
-      ': after the update to ' + AGroup.Known.FixedIn + ' or newer this is gone.');
+    Result := SayFmt(AEnglish, THangTextId.AdviceGone, [AVersion, AGroup.Known.FixedIn]);
   end
   else if AGroup.GoneAfterUpdate then
   begin
-    Result := Pick(AEnglish, 'Stammt das Paket aus einer älteren Version als ' + AGroup.Known.FixedIn +
-      ', ist das nach dem Update weg.', 'If the package comes from a version older than ' + AGroup.Known.FixedIn +
-      ', this is gone after the update.');
+    Result := SayFmt(AEnglish, THangTextId.AdviceGoneNoVersion, [AGroup.Known.FixedIn]);
   end
   else if AGroup.StillAfterFix then
   begin
-    Result := Pick(AEnglish, 'Die Behebung greift hier nicht: bitte am Issue melden und das Diagnosepaket anhängen.',
-      'The fix does not take effect here: please report it on the issue and attach the diagnostic package.');
+    Result := Say(AEnglish, THangTextId.AdviceStill);
   end
   else if AGroup.Verdict = THangVerdict.New then
   begin
-    Result := Pick(AEnglish, 'Noch nicht bekannt. Bitte als Issue melden und das Diagnosepaket anhängen.',
-      'Not known yet. Please report it as an issue and attach the diagnostic package.');
+    Result := Say(AEnglish, THangTextId.AdviceNew);
   end
   else if (AGroup.Verdict = THangVerdict.NotAtlas) and not AGroup.HasKnown then
   begin
-    Result := Pick(AEnglish, 'Atlas steht nicht im Aufrufstapel: Die Zeit geht an die IDE oder andere Software.',
-      'Atlas is not in the call stack: the time goes to the IDE or other software.');
+    Result := Say(AEnglish, THangTextId.AdviceNotAtlas);
   end;
 end;
 
 function CountText(const AGroup: THangGroup; AEnglish: Boolean): string;
 begin
-  Result := Format('%d %s, %s %s, %s %s', [AGroup.Count,
-    Plural(AGroup.Count, AEnglish, 'Hänger', 'Hänger', 'hang', 'hangs'), Pick(AEnglish, 'zusammen', 'together'),
-    THangRender.Duration(AGroup.TotalMs, AEnglish), Pick(AEnglish, 'längster', 'longest'),
-    THangRender.Duration(AGroup.MaxMs, AEnglish)]);
+  Result := SayFmt(AEnglish, THangTextId.CountLine, [AGroup.Count,
+    Plural(AGroup.Count, AEnglish, THangTextId.CountOne, THangTextId.CountMany),
+    THangRender.Duration(AGroup.TotalMs, AEnglish), THangRender.Duration(AGroup.MaxMs, AEnglish)]);
 end;
 
 function Joined(const AItems: TArray<string>; AQuote: Boolean): string;
@@ -218,10 +301,10 @@ begin
   ALines.Add(Format('%d. **%s**: %s', [ANumber, GroupTitle(AGroup, AEnglish), VerdictText(AGroup, AVersion,
     AEnglish)]));
   ALines.Add('   - ' + CountText(AGroup, AEnglish));
-  ALines.Add('   - ' + Pick(AEnglish, 'Zeitpunkte: ', 'Times: ') + Joined(AGroup.Times, False));
+  ALines.Add('   - ' + Say(AEnglish, THangTextId.Times) + Joined(AGroup.Times, False));
   if Length(AGroup.Frames) > 0 then
   begin
-    ALines.Add('   - ' + Pick(AEnglish, 'Atlas-Rahmen: ', 'Atlas frames: ') + Joined(AGroup.Frames, True));
+    ALines.Add('   - ' + Say(AEnglish, THangTextId.Frames) + Joined(AGroup.Frames, True));
   end;
   if AGroup.HasKnown then
   begin
@@ -263,23 +346,22 @@ begin
 end;
 
 function Summary(const AAnalysis: THangAnalysis; AEnglish: Boolean): string;
+var
+  mVersion: string;
 begin
-  Result := 'Atlas ';
-  if AAnalysis.Version <> '' then
+  mVersion := AAnalysis.Version;
+  if mVersion = '' then
   begin
-    Result := Result + AAnalysis.Version;
-  end
-  else
-  begin
-    Result := Result + Pick(AEnglish, 'Version unbekannt', 'version unknown');
+    mVersion := Say(AEnglish, THangTextId.VersionUnknown);
   end;
+  Result := SayFmt(AEnglish, THangTextId.Summary, [mVersion]);
   if AAnalysis.SessionCount > 0 then
   begin
     Result := Result + ' · ' + IntToStr(AAnalysis.SessionCount) + ' ' + Plural(AAnalysis.SessionCount, AEnglish,
-      'Sitzung', 'Sitzungen', 'session', 'sessions');
+      THangTextId.SessionOne, THangTextId.SessionMany);
   end;
-  Result := Result + ' · ' + IntToStr(AAnalysis.HangCount) + ' ' + Plural(AAnalysis.HangCount, AEnglish, 'Hänger',
-    'Hänger', 'hang', 'hangs') + Pick(AEnglish, ', zusammen ', ', together ') +
+  Result := Result + ' · ' + IntToStr(AAnalysis.HangCount) + ' ' + Plural(AAnalysis.HangCount, AEnglish,
+    THangTextId.HangOne, THangTextId.HangMany) + Say(AEnglish, THangTextId.TogetherSummary) +
     THangRender.Duration(AAnalysis.TotalMs, AEnglish);
 end;
 
@@ -290,11 +372,9 @@ begin
   mProblem := AAnalysis.KnownProblem;
   if mProblem = '' then
   begin
-    mProblem := Pick(AEnglish, 'nicht geladen', 'not loaded');
+    mProblem := Say(AEnglish, THangTextId.NotLoaded);
   end;
-  Result := Pick(AEnglish, 'known-hangs.json ist nicht nutzbar (' + mProblem + '). Die Auswertung läuft ohne ' +
-    'Urteile „bekannt“, „behoben“ und „nicht Atlas“ weiter.', 'known-hangs.json is not usable (' + mProblem +
-    '). The analysis goes on without the verdicts “known”, “fixed” and “not Atlas”.');
+  Result := SayFmt(AEnglish, THangTextId.KnownNote, [mProblem]);
 end;
 
 function NoCallerCount(const AAnalysis: THangAnalysis): Integer;
@@ -321,22 +401,15 @@ begin
     Exit;
   end;
   ALines.Add('');
-  ALines.Add(Pick(AEnglish, '### Hinweise', '### Notes'));
+  ALines.Add(Say(AEnglish, THangTextId.NotesHeader));
   ALines.Add('');
   if mNoCaller > 0 then
   begin
-    ALines.Add(Pick(AEnglish, '- Bei ' + IntToStr(mNoCaller) + ' Ursache(n) nennt das Protokoll Atlas, aber keinen ' +
-      'Atlas-Rahmen im Aufrufstapel. Mit eingeschaltetem Diagnosemodus nennt der Bericht „Plugin-Zeiten“ (Fenster ' +
-      '„Atlas-Diagnose“, „Bericht kopieren“) die Atlas-Rahmen; ein neues Paket nach dem nächsten Hänger hilft dann ' +
-      'weiter.', '- For ' + IntToStr(mNoCaller) + ' cause(s) the log names Atlas but no Atlas frame in the call ' +
-      'stack. With the diagnostic mode switched on, the “Plugin timings” report (window “Atlas diagnostics”, “Copy ' +
-      'report”) names the Atlas frames; a new package after the next hang then helps.'));
+    ALines.Add(SayFmt(AEnglish, THangTextId.NoCaller, [mNoCaller]));
   end;
   if AAnalysis.NeedsSymbols then
   begin
-    ALines.Add(Pick(AEnglish, '- Bekannte Ursachen, die Routinen nennen, ließen sich ohne Symbole (Map-Datei des ' +
-      'Builds) nicht prüfen.', '- Known causes that name routines could not be checked without symbols (the map ' +
-      'file of the build).'));
+    ALines.Add(Say(AEnglish, THangTextId.NeedsSymbols));
   end;
 end;
 
@@ -346,7 +419,7 @@ var
 begin
   mLines := TStringList.Create;
   try
-    mLines.Add(Pick(AEnglish, '## Auswertung des Diagnosepakets: Hänger', '## Diagnostic package: hangs'));
+    mLines.Add(Say(AEnglish, THangTextId.Title));
     mLines.Add('');
     mLines.Add(Summary(AAnalysis, AEnglish));
     if not AAnalysis.KnownUsed then
@@ -357,20 +430,19 @@ begin
     if AAnalysis.HangCount = 0 then
     begin
       mLines.Add('');
-      mLines.Add(Pick(AEnglish, 'Keine Hänger im Paket.', 'No hangs in the package.'));
+      mLines.Add(Say(AEnglish, THangTextId.NoHangs));
     end;
     if HasGroups(AAnalysis, False) then
     begin
       mLines.Add('');
-      mLines.Add(Pick(AEnglish, '### Ursachen in Atlas, längste Gesamtzeit zuerst',
-        '### Causes in Atlas, longest total time first'));
+      mLines.Add(Say(AEnglish, THangTextId.CausesInAtlas));
       mLines.Add('');
       AddGroups(mLines, AAnalysis, False, AEnglish);
     end;
     if HasGroups(AAnalysis, True) then
     begin
       mLines.Add('');
-      mLines.Add(Pick(AEnglish, '### Nicht in Atlas lösbar', '### Not solvable in Atlas'));
+      mLines.Add(Say(AEnglish, THangTextId.NotSolvable));
       mLines.Add('');
       AddGroups(mLines, AAnalysis, True, AEnglish);
     end;

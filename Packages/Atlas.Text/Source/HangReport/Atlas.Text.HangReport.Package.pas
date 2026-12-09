@@ -46,6 +46,11 @@ uses
 const
   cSingleSource = 'text';
   cInfoPrefix = 'Atlas ';
+  // Gründe, aus denen ein Paket nichts ergibt (technisch, englisch; sie stehen in Problem).
+  cZipUnreadable = 'the ZIP file cannot be read';
+  cNoLogInZip = 'no %s or %s in the package';
+  cNoHangsInText = 'the text has no hang entries and no Atlas sessions';
+  cNothingToRead = 'nothing to read';
 
 /// <summary>Dateiname ohne Ordner, kleingeschrieben.</summary>
 function BaseName(const AEntryName: string): string;
@@ -76,6 +81,13 @@ begin
   AResult.Sources[High(AResult.Sources)] := AName;
 end;
 
+/// <summary>Ist AName eine der drei Dateien, die die Auswertung liest?</summary>
+function IsPackageFile(const AName: string): Boolean;
+begin
+  Result := SameText(AName, THangPackage.cLogFileName) or SameText(AName, THangPackage.cReportFileName) or
+    SameText(AName, THangPackage.cInfoFileName);
+end;
+
 /// <summary>Liest den Eintrag AEntry, wenn er eine der drei Dateien ist und sich öffnen lässt. True, wenn es ein
 /// Protokoll oder ein Bericht war (atlas-info.txt zählt nicht: Sie hat keine Hänger).</summary>
 function ReadEntry(const ABytes: TBytes; const AEntry: TZipEntry; var AResult: THangPackageResult): Boolean;
@@ -85,14 +97,13 @@ var
 begin
   Result := False;
   mName := BaseName(AEntry.Name);
-  if AEntry.IsFolder or ((mName <> THangPackage.cLogFileName) and (mName <> THangPackage.cReportFileName) and
-    (mName <> THangPackage.cInfoFileName)) or not TZipReader.TryRead(ABytes, AEntry, THangPackage.cMaxFileSize,
-    mContent) then
+  if AEntry.IsFolder or not IsPackageFile(mName) or
+    not TZipReader.TryRead(ABytes, AEntry, THangPackage.cMaxFileSize, mContent) then
   begin
     Exit;
   end;
   AddName(AResult, AEntry.Name);
-  if mName = THangPackage.cInfoFileName then
+  if SameText(mName, THangPackage.cInfoFileName) then
   begin
     AResult.Version := VersionOf(THangPackage.DecodeText(mContent));
   end
@@ -114,7 +125,7 @@ begin
   mRead := 0;
   if not TZipReader.TryList(ABytes, mEntries) then
   begin
-    Result.Problem := 'the ZIP file cannot be read';
+    Result.Problem := cZipUnreadable;
     Exit;
   end;
   for mEntry in mEntries do
@@ -126,8 +137,7 @@ begin
   end;
   if mRead = 0 then
   begin
-    Result.Problem := 'no ' + THangPackage.cLogFileName + ' or ' + THangPackage.cReportFileName +
-      ' in the package';
+    Result.Problem := Format(cNoLogInZip, [THangPackage.cLogFileName, THangPackage.cReportFileName]);
   end;
 end;
 
@@ -160,7 +170,7 @@ begin
   if (Length(Result.Log.Hangs) = 0) and (Length(Result.Log.Sessions) = 0) then
   begin
     Result.Sources := nil;
-    Result.Problem := 'the text has no hang entries and no Atlas sessions';
+    Result.Problem := cNoHangsInText;
   end;
 end;
 
@@ -169,7 +179,7 @@ begin
   if Length(ABytes) = 0 then
   begin
     Result := Default(THangPackageResult);
-    Result.Problem := 'nothing to read';
+    Result.Problem := cNothingToRead;
   end
   else if TZipReader.IsZip(ABytes) then
   begin

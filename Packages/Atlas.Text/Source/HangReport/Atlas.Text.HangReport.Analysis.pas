@@ -65,13 +65,14 @@ type
     FIndex: TDictionary<string, Integer>;
     FNeedsSymbols: Boolean;
     function FactsOf(const AHang: THangEntry): THangFacts;
-    function Matches(const AItem: TKnownHang; const AHang: THangEntry; const AFacts: THangFacts): Boolean;
+    class function Matches(const AItem: TKnownHang; const AHang: THangEntry; const AFacts: THangFacts): Boolean;
+      static;
     function FindKnown(const AHang: THangEntry; const AFacts: THangFacts): Integer;
     function KeyOf(const AHang: THangEntry; const AFacts: THangFacts; AKnownIndex: Integer): string;
     procedure Judge(var AGroup: THangGroup; const AHang: THangEntry; const AFacts: THangFacts; AKnownIndex: Integer);
     procedure JudgeKnown(var AGroup: THangGroup; const AItem: TKnownHang);
     procedure Add(const AHang: THangEntry);
-    procedure Accumulate(var AGroup: THangGroup; const AHang: THangEntry; const AFacts: THangFacts);
+    class procedure Accumulate(var AGroup: THangGroup; const AHang: THangEntry; const AFacts: THangFacts); static;
     procedure SortGroups;
   public
     constructor Create(const AKnown: TKnownHangs; const AVersion: string; const ASymbols: THangSymbolizer);
@@ -214,7 +215,8 @@ begin
   end;
 end;
 
-function THangGrouper.Matches(const AItem: TKnownHang; const AHang: THangEntry; const AFacts: THangFacts): Boolean;
+class function THangGrouper.Matches(const AItem: TKnownHang; const AHang: THangEntry;
+  const AFacts: THangFacts): Boolean;
 var
   mModule: string;
 begin
@@ -342,7 +344,7 @@ begin
   AGroup.NoAtlasCaller := AHang.InvolvesAtlas and (Length(AFacts.AtlasFrames) = 0);
 end;
 
-procedure THangGrouper.Accumulate(var AGroup: THangGroup; const AHang: THangEntry; const AFacts: THangFacts);
+class procedure THangGrouper.Accumulate(var AGroup: THangGroup; const AHang: THangEntry; const AFacts: THangFacts);
 var
   mIndex: Integer;
   mName: string;

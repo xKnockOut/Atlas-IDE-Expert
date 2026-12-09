@@ -48,6 +48,7 @@ type
 implementation
 
 uses
+  Atlas.Tests.SourceText,
   System.SysUtils,
   Atlas.Text.HangReport.Contract,
   Atlas.Text.HangReport.Log,
@@ -70,21 +71,10 @@ const
     '"explanationEn":"An open menu holds the message loop."}';
   cStartOld = '2026-12-07 08:01:12.345 Atlas gestartet (2.4.0-rc.2), Stufe Normal, Grund None';
 
-function Lines(const AItems: array of string): string;
-var
-  mItem: string;
-begin
-  Result := '';
-  for mItem in AItems do
-  begin
-    Result := Result + mItem + #10;
-  end;
-end;
-
 function Report(const ALines: array of string; const AEntries: string; AEnglish: Boolean;
   const AVersion: string = ''): string;
 begin
-  Result := THangRender.Text(THangAnalyzer.Run(THangLogReader.Parse(Lines(ALines)),
+  Result := THangRender.Text(THangAnalyzer.Run(THangLogReader.Parse(TTestSource.Lines(ALines)),
     TKnownHangsFile.Parse('{"format":1,"hangs":[' + AEntries + ']}'), AVersion, nil), AEnglish);
 end;
 
@@ -195,8 +185,8 @@ procedure THangRenderTests.BrokenKnownFileGivesHint;
 var
   mText: string;
 begin
-  mText := THangRender.Text(THangAnalyzer.Run(THangLogReader.Parse(Lines([cFilter, '    Atlas.IDE.Editor370.bpl+1'])),
-    TKnownHangsFile.Parse('{kaputt'), '', nil), False);
+  mText := THangRender.Text(THangAnalyzer.Run(THangLogReader.Parse(TTestSource.Lines([cFilter,
+    '    Atlas.IDE.Editor370.bpl+1'])), TKnownHangsFile.Parse('{kaputt'), '', nil), False);
   Assert.Contains(mText, 'known-hangs.json');
   Assert.Contains(mText, 'ohne Urteile');
   Assert.Contains(mText, 'Vervollständigung filtern');
