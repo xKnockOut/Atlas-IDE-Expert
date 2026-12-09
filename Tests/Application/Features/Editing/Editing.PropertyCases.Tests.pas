@@ -75,6 +75,17 @@ const
 
 { TPropertyCasesTests }
 
+/// <summary>Leser ohne Dokumente; in einer eigenen Routine, damit der Rahmen der Methodenreferenz frei wird.</summary>
+function NothingToRead(): TDocumentReadText;
+begin
+  Result :=
+    function(const AUri: string; out AText: string): Boolean
+    begin
+      AText := '';
+      Result := False;
+    end;
+end;
+
 procedure TPropertyCasesTests.PinsTheCaseNextToTheProperty;
 var
   mPlan: TPropertyCasePlan;
@@ -166,12 +177,7 @@ var
   mArguments: TJSONArray;
   mRead: TDocumentReadText;
 begin
-  mRead :=
-    function(const AUri: string; out AText: string): Boolean
-    begin
-      AText := '';
-      Result := False;
-    end;
+  mRead := NothingToRead();
   Assert.WillRaise(
     procedure
     begin

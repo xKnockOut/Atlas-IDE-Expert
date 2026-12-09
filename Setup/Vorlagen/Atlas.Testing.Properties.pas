@@ -210,7 +210,6 @@ type
 
   TProperty = class
   public const
-    cDefaultRuns = 100;
     cSeedVariable = 'ATLAS_PROPERTY_SEED';
     cMarker = '##atlas-property';
   public

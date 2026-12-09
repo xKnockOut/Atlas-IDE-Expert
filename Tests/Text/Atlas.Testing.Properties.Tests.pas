@@ -74,18 +74,21 @@ var
   mValue: Int64;
 begin
   mFirst := TPropertyRandom.Create(cSeed);
-  mSecond := TPropertyRandom.Create(cSeed);
   try
-    for mIndex := 1 to 20 do
-    begin
-      Assert.AreEqual(UIntToStr(mFirst.Next), UIntToStr(mSecond.Next), 'dieselbe Folge');
+    mSecond := TPropertyRandom.Create(cSeed);
+    try
+      for mIndex := 1 to 20 do
+      begin
+        Assert.AreEqual(UIntToStr(mFirst.Next), UIntToStr(mSecond.Next), 'dieselbe Folge');
+      end;
+      Assert.AreEqual(7, Integer(mFirst.Int(7, 7)));
+      mValue := mFirst.Int(-3, 3);
+      Assert.IsTrue((mValue >= -3) and (mValue <= 3));
+    finally
+      mSecond.Free;
     end;
-    Assert.AreEqual(7, Integer(mFirst.Int(7, 7)));
-    mValue := mFirst.Int(-3, 3);
-    Assert.IsTrue((mValue >= -3) and (mValue <= 3));
   finally
     mFirst.Free;
-    mSecond.Free;
   end;
 end;
 
