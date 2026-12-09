@@ -549,6 +549,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Unresolved.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.UnitAliases.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.Options.Tests.pas"/>
+        <DCCReference Include="Common\Projects\Atlas.Common.Projects.Changes.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.UnitLookup.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.Facts.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.GroupProjects.Tests.pas"/>
@@ -659,6 +660,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.ConfigurationProtocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.SettingsCommands.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.ProjectOptions.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.ProjectChanges.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.DocumentSymbols.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.FoldingRanges.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BlockFolds.Tests.pas"/>
@@ -3875,6 +3877,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ConfigurationProtocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SettingsCommands.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ProjectOptions.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ProjectChanges.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.DocumentSymbols.pas"/>
@@ -4641,6 +4644,13 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.View.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.View.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Dialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Frame.pas">
             <Form>AtlasBuildSwitchesFrame</Form>
             <FormType>dfm</FormType>

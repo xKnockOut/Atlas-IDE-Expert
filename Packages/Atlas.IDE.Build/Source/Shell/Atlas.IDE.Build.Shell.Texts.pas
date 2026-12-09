@@ -23,7 +23,7 @@ type
     SettingsTasksRunChecksParallel, SettingsTasksOnlyFindings, SettingsBuildCompilerSwitches,
     SettingsBuildSwitchesInStatusBar, SettingsStopRunningProgram, SettingsStopRunningProgramAsk,
     SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, TasksSetupCommand,
-    SettingsTasksSuggestSetup, ModuleName, ProjectOptionsCommand);
+    SettingsTasksSuggestSetup, ModuleName, ProjectOptionsCommand, ProjectChangesCommand);
 
   TAtlasBuildTexts = class
   public
@@ -84,7 +84,8 @@ const
      'Projektaufgaben einrichten …',
      'Projektaufgaben vorschlagen, wenn ein Projekt Skripte, aber keine Aufgaben hat (Schnellaktion der Willkommensseite)',
      'Build-Werkzeuge',
-     'Atlas: Projektoptionen vergleichen …'),
+     'Atlas: Projektoptionen vergleichen …',
+     'Atlas: Projektänderungen anzeigen …'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -129,7 +130,8 @@ const
      'Set up project tasks …',
      'Suggest project tasks when a project has scripts but no tasks (quick action of the welcome page)',
      'Build tools',
-     'Atlas: Compare project options…'));
+     'Atlas: Compare project options…',
+     'Atlas: Show project changes…'));
 
 { TAtlasBuildTexts }
 

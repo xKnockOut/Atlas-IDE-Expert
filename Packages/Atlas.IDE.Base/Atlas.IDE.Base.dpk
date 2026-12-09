@@ -188,6 +188,7 @@ contains
   Atlas.ToolsApi.EditorBars.Order in '..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Order.pas',
   Atlas.ToolsApi.EditorBars.Placement in '..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Placement.pas',
   Atlas.ToolsApi.Files.OpenWatch in '..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.OpenWatch.pas',
+  Atlas.ToolsApi.Files.ProjectOptions in '..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.ProjectOptions.pas',
   Atlas.ToolsApi.Files.Service in '..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.Service.pas',
   Atlas.ToolsApi.Gutter.Columns in '..\Atlas.ToolsApi\Source\Gutter\Atlas.ToolsApi.Gutter.Columns.pas',
   Atlas.ToolsApi.Keys.Hook in '..\Atlas.ToolsApi\Source\Keys\Atlas.ToolsApi.Keys.Hook.pas',
