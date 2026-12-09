@@ -15,6 +15,7 @@ Atlas.Common.Architecture.Report.Tests
 Atlas.Common.Architecture.Service.Tests
 # Atlas.Common.Compiler
 Atlas.Common.Compiler.Backend.Tests
+Atlas.Common.Compiler.TwinPlan.Tests
 Atlas.Common.Compiler.IdeBuild.Tests
 Atlas.Common.Compiler.Tests
 # Atlas.Common.Completion
