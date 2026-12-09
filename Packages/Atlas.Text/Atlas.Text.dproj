@@ -111,6 +111,7 @@
         <DCCReference Include="Source\TestResults\Atlas.Text.TestResults.pas"/>
         <DCCReference Include="Source\McpStatistics\Atlas.Text.McpStatistics.pas"/>
         <DCCReference Include="Source\TestResults\Atlas.Text.TestRunFile.pas"/>
+        <DCCReference Include="Source\TestResults\Atlas.Text.SelfTestFile.pas"/>
         <DCCReference Include="Source\IdeContext\Atlas.Text.IdeContext.pas"/>
         <DCCReference Include="Source\AssistantOrigin\Atlas.Text.AssistantOrigin.pas"/>
         <DCCReference Include="Source\Xml\Atlas.Text.Xml.pas"/>

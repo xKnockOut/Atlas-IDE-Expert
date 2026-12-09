@@ -5186,6 +5186,19 @@
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Runner.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.TestHost.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Runner.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Tree.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Details.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Hosting.Tree.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Hosting.Details.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.SelfTestFile.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.Session.Tests.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

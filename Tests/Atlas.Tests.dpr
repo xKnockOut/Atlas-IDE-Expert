@@ -5004,7 +5004,20 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Reader.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Reader.Tests.pas',
   Atlas.IDE.SelfTest.Shell.Texts in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Texts.pas',
   Atlas.IDE.SelfTest.Shell.Texts.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas',
-  Atlas.IDE.SelfTest.Scenarios.Schema.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas';
+  Atlas.IDE.SelfTest.Scenarios.Schema.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Runner in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Runner.pas',
+  Atlas.IDE.SelfTest.Scenarios.TestHost in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.TestHost.pas',
+  Atlas.IDE.SelfTest.Scenarios.Runner.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Runner.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Texts in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.pas',
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Tree in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Tree.pas',
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Layout in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.pas',
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Details in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Details.pas',
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Tree.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Hosting.Tree.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Details.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Hosting.Details.Tests.pas',
+  Atlas.Text.SelfTestFile.Tests in 'Text\Atlas.Text.SelfTestFile.Tests.pas',
+  Atlas.IDE.SelfTest.Shell.Session.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Session.Tests.pas';
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}
 
