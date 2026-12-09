@@ -28,6 +28,7 @@ type
     function Debugging: Boolean;
     function IdeErrorsEnabled: Boolean;
     function IdeErrors(const AFileName: string; out AErrors: TArray<TAtlasProblem>): Boolean;
+    function RoutineAt(const AFileName, AText: string; ALine: Integer): TAtlasLineRange;
   end;
 
 implementation
@@ -40,6 +41,8 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.CodeView,
+  Atlas.ToolsApi.Outline.Cache,
+  Atlas.Plugin.Outline.HoldRoutine,
   Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Base.Platform.Problems.Controller;
 
@@ -74,6 +77,7 @@ begin
   AEditor.Text := mSnapshot.Text;
   AEditor.Version := mSnapshot.Version;
   AEditor.Modified := mView.Buffer.IsModified;
+  AEditor.CaretLine := mView.CursorPos.Line;
   AEditor.CodeInFront := TAtlasIdeCodeView.InFront;
 end;
 
@@ -132,6 +136,25 @@ end;
 function TAtlasIdeProblemsEditors.IdeErrors(const AFileName: string; out AErrors: TArray<TAtlasProblem>): Boolean;
 begin
   Result := TAtlasIdeErrorSource.Query(AFileName, FReport, AErrors);
+end;
+
+function TAtlasIdeProblemsEditors.RoutineAt(const AFileName, AText: string; ALine: Integer): TAtlasLineRange;
+var
+  mView: IOTAEditView;
+  mSnapshot: TAtlasOutlineSnapshot;
+begin
+  Result := TAtlasLineRange.Unknown;
+  mView := TAtlasEditorBuffer.TopSourceView;
+  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, AFileName) then
+  begin
+    Exit;
+  end;
+  // Die Gliederung gehört zu dem Text, den der Server zuletzt ausgewertet hat; Locate rechnet auf AText um.
+  mSnapshot := TAtlasIdeOutlineCache.Refresh(mView);
+  if (mSnapshot.Status = TAtlasOutlineStatus.Ready) and (Length(mSnapshot.Nodes) > 0) then
+  begin
+    Result := TAtlasHoldRoutine.Locate(mSnapshot.Nodes, mSnapshot.Text, AText, ALine);
+  end;
 end;
 
 end.

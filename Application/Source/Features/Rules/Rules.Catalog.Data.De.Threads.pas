@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeThreads: array[0..127] of string = (
+  cCatalogLinesDeThreads: array[0..139] of string = (
     '{',
     '      "id": "thread-vcl-access",',
     '      "name": "VCL-Zugriff aus einem Thread",',
@@ -103,8 +103,16 @@ const
     'und in Ereignis-Handlern (Methoden mit Parameter Sender) außerhalb von Thread-Klassen. Die Oberfläche friert ein, solange der Aufruf wartet; wartet der andere Thread auf Synchronize, hängt das Program' +
     'm. WaitFor ohne Timeout auf einer Variablen nennt die Gefahr der Synchronize-Verklemmung. Sleep, WaitForSingleObject und WaitForMultipleObjects zählen nur ohne Empfänger (oder mit Winapi.Windows), Wai' +
     'tFor und Wait nur mit Empfänger. Ein Literal-Timeout unter maxSleepMs (Sleep(10), WaitForSingleObject(H, 0)) bleibt still, außer ein kurzes Sleep in einer Warteschleife ohne Application.ProcessMessage' +
-    's. Anonyme Methoden sind ausgenommen (TTask.Run, TThread.Queue), eingebettete Routinen gehören zu ihrer Methode. Konfidenz mittel. Keine Schnellkorrektur: die Arbeit in TTask.Run auslagern und das Erg' +
-    'ebnis mit TThread.Queue melden.",',
+    's. Anonyme Methoden sind ausgenommen (TTask.Run, TThread.Queue), eingebettete Routinen gehören zu ihrer Methode. Aufrufe in Hilfsroutinen zählen auch, ebenso in anderen Units: Der Befund steht an der ' +
+    'blockierenden Stelle und nennt die Kette vom Einstiegspunkt des Hauptthreads (maxDepth Aufrufebenen, Vorgabe 3; 0 meldet nur den Einstiegspunkt selbst, wie vor 2.5). Einstiegspunkte (entryPoints): Ere' +
+    'ignis-Handler, Methoden von Formularen und Frames, Timer von TTimer-Nachfahren und Methoden, die einem OnTimer zugewiesen werden, Paint, CreateWnd und WndProc von Steuerelementen, Methoden von Klassen' +
+    ', die ToolsAPI-Notifier umsetzen. Die Kette endet bei einem Aufruf in einer anonymen Methode (TTask.Run, TThread.CreateAnonymousThread, TParallel.For), in einer Thread-Klasse, in einem Zyklus und bei ' +
+    'einem Aufruf über ein Interface oder eine virtuelle Methode, die der Index mit mehr als einer Umsetzung kennt; mit genau einer Umsetzung hat der Befund mittlere Konfidenz. Erreichen mehrere Einstiegsp' +
+    'unkte den Aufruf, nennt der Befund die kürzeste Kette und zählt die übrigen. Der Hover zeigt jedes Glied mit Datei und Zeile. ioCalls nennen Aufrufe, die nur in bestimmten Lagen blockieren: TFile.*, T' +
+    'Directory.GetFiles und TStringList.LoadFromFile in einer Schleife, synchrone HTTP-Aufrufe (TNetHTTPClient, THTTPClient, TIdHTTP) überall. Ketten brauchen das Projekt der Unit und einen vollständigen I' +
+    'ndex; ohne sie werden nur Aufrufe im Einstiegspunkt selbst gemeldet. Gesucht wird nur in den Projekten, die die Unit übersetzen, und nur so weit, wie es billig bleibt: Ein Name, der in mehr als 16 Dat' +
+    'eien steht, und Aufrufer jenseits von 24 gelesenen Dateien je Routine bleiben ungesehen. Konfidenz mittel für Aufrufe im Einstiegspunkt selbst, hoch für Ketten über sichere Aufrufe. Keine Schnellkorre' +
+    'ktur: die Arbeit in TTask.Run auslagern und das Ergebnis mit TThread.Queue melden.",',
     '      "options": [',
     '        {',
     '          "name": "maxSleepMs",',
@@ -113,6 +121,20 @@ const
     '        {',
     '          "name": "calls",',
     '          "description": "Aufrufe, die blockieren. Andere Namen werden unabhängig von ihren Argumenten gemeldet."',
+    '        },',
+    '        {',
+    '          "name": "maxDepth",',
+    '          "description": "Aufrufebenen ab dem Einstiegspunkt des Hauptthreads, in denen blockierende Aufrufe von Hilfsroutinen gemeldet werden; 0 meldet nur Aufrufe im Einstiegspunkt selbst (Verhalten' +
+    ' bis 2.4) und kennt ioCalls nicht."',
+    '        },',
+    '        {',
+    '          "name": "ioCalls",',
+    '          "description": "Aufrufe, die nur in bestimmten Lagen blockieren, als Typ.Methode (Typ.* für jede Methode des Typnamens im Aufruf). Dateiaufrufe zählen in einer Schleife, Aufrufe mit HTTP im ' +
+    'Typnamen überall. Eine leere Liste schaltet sie ab."',
+    '        },',
+    '        {',
+    '          "name": "entryPoints",',
+    '          "description": "Einstiegspunkte des Hauptthreads: handlers, forms, timers, paint, notifiers. Eine leere Liste wählt alle."',
     '        }',
     '      ]',
     '    },',

@@ -111,6 +111,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Columns\Atlas.Text.Columns.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Fuzzy\Atlas.Text.Fuzzy.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Glob\Atlas.Text.Glob.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Files\Atlas.Text.Files.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Locked\Atlas.Text.Locked.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Reporting\Atlas.Text.Reporting.pas"/>
@@ -163,6 +164,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.UnloadSafety.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.WorkerSlot.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.TextOffsets.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.BufferText.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Word.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.DataFile.pas"/>
@@ -584,6 +586,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.InlineHints.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Refresh.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsUpdate.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsTypingHold.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Tail.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.CodeClip.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.GutterColumn.pas"/>
@@ -606,6 +609,8 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsCache.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.IdeErrors.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Contract.Sync.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.HoldRoutine.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.TypingHold.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Flow.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.StructureSwitch.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.InsightManagerSwitch.pas"/>

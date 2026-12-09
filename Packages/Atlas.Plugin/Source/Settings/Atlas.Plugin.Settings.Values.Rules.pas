@@ -54,6 +54,11 @@ type
     /// <summary>Ab so vielen Befunden einer Unit (Hinweise zählen mit) erscheint die Leiste (#2571,
     /// problems.unitSummaryMin, 1 bis 9999).</summary>
     ProblemsUnitSummaryMin: Integer;
+    /// <summary>So lange (ms ohne Änderung) werden neue Hinweise und Warnungen in der getippten Routine
+    /// zurückgehalten (#2573, problems.typingHoldMs, 0 = aus, bis 30000).</summary>
+    ProblemsTypingHoldMs: Integer;
+    /// <summary>Was zurückgehalten wird (#2573, problems.typingHoldSeverity): hints oder hintsAndWarnings.</summary>
+    ProblemsTypingHoldSeverity: string;
     /// <summary>Fehler der IDE (Error Insight) nach jeder Prüfung abfragen und im Fenster „Atlas-Prüfung“ neben die
     /// Atlas-Befunde stellen (#1819, problems.ideErrors); Vorgabe aus.</summary>
     ProblemsIdeErrors: Boolean;
@@ -92,6 +97,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Plugin.Settings.ProblemsBar,
+  Atlas.Plugin.Settings.ProblemsTypingHold,
   Atlas.Plugin.Settings.ProblemsUpdate;
 
 const
@@ -121,6 +127,8 @@ begin
   Result.ProblemsFindingPath := True;
   Result.ProblemsUnitSummary := True;
   Result.ProblemsUnitSummaryMin := cUnitSummaryMinDefault;
+  Result.ProblemsTypingHoldMs := TAtlasTypingHoldSetting.cDefaultMs;
+  Result.ProblemsTypingHoldSeverity := TAtlasTypingHoldSetting.cValues[TAtlasTypingHoldSeverity.HintsAndWarnings];
   Result.ProblemsIdeErrors := False;
   Result.ProblemsIdeErrorsSlowIn := '';
   Result.ProblemsUpdate := TAtlasProblemsUpdateSetting.Name(TAtlasProblemsUpdate.Live);
@@ -141,6 +149,8 @@ begin
   ProblemsUpdate := TAtlasProblemsUpdateSetting.Normalize(ProblemsUpdate);
   ProblemsLiveDelayMs := TAtlasProblemsUpdateSetting.ClampDelay(ProblemsLiveDelayMs);
   ProblemsUnitSummaryMin := EnsureRange(ProblemsUnitSummaryMin, cUnitSummaryMinLow, cUnitSummaryMinHigh);
+  ProblemsTypingHoldMs := TAtlasTypingHoldSetting.ClampMs(ProblemsTypingHoldMs);
+  ProblemsTypingHoldSeverity := TAtlasTypingHoldSetting.Normalize(ProblemsTypingHoldSeverity);
 end;
 
 procedure TAtlasPluginRulesSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -162,6 +172,8 @@ begin
   AIo.Flag('ProblemsFindingPath', ProblemsFindingPath);
   AIo.Flag('ProblemsUnitSummary', ProblemsUnitSummary);
   AIo.Number('ProblemsUnitSummaryMin', ProblemsUnitSummaryMin);
+  AIo.Number('ProblemsTypingHoldMs', ProblemsTypingHoldMs);
+  AIo.Text('ProblemsTypingHoldSeverity', ProblemsTypingHoldSeverity);
   AIo.Flag('ProblemsIdeErrors', ProblemsIdeErrors);
   AIo.Text('ProblemsIdeErrorsSlowIn', ProblemsIdeErrorsSlowIn);
   // Vor problems.update: problems.live (#909) übernehmen, an = live, aus = beim Speichern.

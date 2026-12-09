@@ -25,6 +25,10 @@ type
     procedure DurationAndFindings;
     [Test]
     procedure HeaderPerOutcome;
+    /// <summary>Auslöser nach dem Speichern (#2299): „nach Speichern von A.pas“, mehrere Dateien mit „(+n weitere)“,
+    /// in der Kopfzeile hinter dem Ergebnis, in beiden Sprachen.</summary>
+    [Test]
+    procedure SaveTriggerNamesTheFilesAndAppearsInTheHeader;
     [Test]
     procedure BlockedNamesErrorsOrExitCode;
     [Test]
@@ -126,6 +130,26 @@ begin
   Assert.AreEqual('Delphi-12-Prüfung: Start fehlgeschlagen: Zugriff verweigert', TAtlasTaskTexts.Header(mItem, 600));
   Assert.AreEqual('▶ Delphi-12-Prüfung läuft: pwsh Tools/Check-Delphi12.ps1',
     TAtlasTaskTexts.Running('Delphi-12-Prüfung', 'pwsh Tools/Check-Delphi12.ps1'));
+end;
+
+procedure TAtlasTaskTextsTests.SaveTriggerNamesTheFilesAndAppearsInTheHeader;
+var
+  mItem: TAtlasTaskRun;
+begin
+  Assert.AreEqual('', TAtlasTaskTexts.SaveTrigger(nil), 'ohne Dateien kein Auslöser');
+  Assert.AreEqual('nach Speichern von Main.pas', TAtlasTaskTexts.SaveTrigger(TArray<string>.Create('C:\A\Main.pas')));
+  Assert.AreEqual('nach Speichern von Main.pas (+2 weitere)',
+    TAtlasTaskTexts.SaveTrigger(TArray<string>.Create('C:\A\Main.pas', 'C:\A\B.pas', 'C:\A\C.pas')));
+  mItem := Run(TAtlasTaskOutcome.Finished, 1, 2);
+  mItem.Trigger := TAtlasTaskTexts.SaveTrigger(TArray<string>.Create('C:\A\Main.pas'));
+  Assert.AreEqual('Delphi-12-Prüfung: Exit-Code 1, 2,3 s, 2 Befunde, nach Speichern von Main.pas',
+    TAtlasTaskTexts.Header(mItem, 600));
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  Assert.AreEqual('after saving Main.pas (+1 more)',
+    TAtlasTaskTexts.SaveTrigger(TArray<string>.Create('C:\A\Main.pas', 'C:\A\B.pas')));
+  mItem.Trigger := TAtlasTaskTexts.SaveTrigger(TArray<string>.Create('C:\A\Main.pas'));
+  Assert.AreEqual('Delphi-12-Prüfung: exit code 1, 2.3 s, 2 findings, after saving Main.pas',
+    TAtlasTaskTexts.Header(mItem, 600));
 end;
 
 procedure TAtlasTaskTextsTests.BlockedNamesErrorsOrExitCode;
