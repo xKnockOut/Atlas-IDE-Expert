@@ -64,7 +64,8 @@ type
     /// Ausnahme der RTL.</summary>
     class procedure WriteInPlace(const AFileName: string; const ABytes: TBytes; var AStarted: Boolean); static;
     /// <summary>Endung der Nachbardatei, die ein Schreiben an Ort und Stelle als einzige vollständige Fassung
-    /// aufhebt. TidyLeftovers und DeleteLeftovers räumen sie nur weg, wenn der Aufrufer sie ausdrücklich nennt.</summary>
+    /// aufhebt. TidyLeftovers und DeleteLeftovers räumen sie nur weg, wenn der Aufrufer sie ausdrücklich
+    /// nennt.</summary>
     class function RecoverExtension: string; static;
     /// <summary>Benennt ATemporary auf die Endung RecoverExtension um und liefert den neuen Namen; gelingt das
     /// nicht, bleibt der Name ATemporary (dann gilt für die Datei das normale Aufräumen).</summary>
