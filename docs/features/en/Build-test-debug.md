@@ -147,7 +147,12 @@ Settings: `build.gate`, `build.gateByBranch`, `build.gateOverride`
 - Every check can be switched off individually in the “Release build” area; with `build.gate` = block the new findings cancel the build like the others
 - `versionMatches`: the version of the project options against the version the program carries: a text constant (`build.releaseVersionSource = App.Version.cProduct`, text literals also with `+`) or the tag at HEAD (`tag`; Git: state of the last version control query, SVN: path `tags/2.2.1`); the parts both have are compared (`2.4.0` matches `2.4.0.17`). Without a source, or when it cannot be determined, Atlas checks nothing and says so once per session
 - `dpiAware`: the program carries a manifest that does not declare PerMonitorV2 (the IDE template with the DPI mode from the project options, or an own manifest); packages and programs without a manifest are not reported
+- `sbom` (rule `release-sbom`, only effective with `build.sbom = afterRelease`): libraries of the bill of materials without a version or license, and licenses matching `sbom.licenses.deny` (not allowed) or `sbom.licenses.review` (review before delivery); the message points at the `uses` entry of the `.dpr` that reaches the library first (double-click jumps there) and names the fix in `sbom.components`. Without a running server the check is skipped with one notice per session
 - `mapFile`: the map file is not detailed (target `publics`: not at least publics); crash reports and `resolve_address` cannot resolve addresses otherwise
+
+### Bill of materials after the release build
+
+With `build.sbom = afterRelease` (#3617) the server writes the bill of materials next to the exe in the background after every successful release build (`<program>.cdx.json`; format `build.sbomFormat`: `cyclonedx` = CycloneDX 1.6 or `spdx` = SPDX 3.0.1). The “Atlas” message group names the file and the number of components; the project summary (section `release`) remembers file, format and count per configuration and platform. This needs `build.releaseGuard`; if the build fails or writing fails, the message group says so. Default `off`.
 
 ### SDK and deployment before the build
 

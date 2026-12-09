@@ -3544,6 +3544,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Delivery.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests.pas"/>

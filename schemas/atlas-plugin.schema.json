@@ -7068,7 +7068,7 @@
     },
     "ReleaseChecks": {
       "type": "string",
-      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed",
+      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom",
       "x-key": "build.releaseChecks",
       "x-area": "build",
       "x-page": "Release-Build",
@@ -7092,6 +7092,31 @@
       "x-page": "Release-Build",
       "x-issue": "#2642",
       "x-parent": "build.releaseGuard"
+    },
+    "ReleaseSbom": {
+      "type": "string",
+      "enum": [
+        "off",
+        "afterRelease"
+      ],
+      "default": "off",
+      "x-key": "build.sbom",
+      "x-area": "build",
+      "x-page": "Release-Build",
+      "x-issue": "#3617",
+      "x-offValue": "off"
+    },
+    "ReleaseSbomFormat": {
+      "type": "string",
+      "enum": [
+        "cyclonedx",
+        "spdx"
+      ],
+      "default": "cyclonedx",
+      "x-key": "build.sbomFormat",
+      "x-area": "build",
+      "x-page": "Release-Build",
+      "x-issue": "#3617"
     },
     "EditorKeysPriority": {
       "type": "boolean",

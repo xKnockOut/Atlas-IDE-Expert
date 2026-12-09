@@ -118,6 +118,11 @@ type
     Version: string;
     /// <summary>Ende des Builds (UTC).</summary>
     At: TDateTime;
+    /// <summary>Stückliste (build.sbom, #3617), die nach diesem Build geschrieben wurde: Datei, Format ("CycloneDX
+    /// 1.6" bzw. "SPDX 3.0.1") und Zahl der Komponenten; '' bzw. 0 = keine.</summary>
+    SbomFile: string;
+    SbomFormat: string;
+    SbomComponents: Integer;
   end;
 
   /// <summary>Release-Build-Wächter (#533): letzte Prüfung und Versionen der Release-Builds.</summary>
@@ -143,6 +148,10 @@ type
     function VersionOf(const AConfiguration, APlatform: string): string;
     /// <summary>Merkt AVersion für AConfiguration/APlatform (ersetzt den alten Eintrag, neueste zuerst).</summary>
     procedure Remember(const AConfiguration, APlatform, AVersion: string; AAtUtc: TDateTime);
+    /// <summary>Merkt die geschriebene Stückliste (#3617) beim Eintrag von AConfiguration/APlatform; gibt es ihn
+    /// noch nicht, entsteht er ohne Version.</summary>
+    procedure RememberSbom(const AConfiguration, APlatform, AFile, AFormat: string; AComponents: Integer;
+      AAtUtc: TDateTime);
   end;
 
   /// <summary>Befundart einer Übersteuerung (#2639): Regel-ID und Zahl der Treffer.</summary>
@@ -542,6 +551,14 @@ var
   mKept: TArray<TAtlasProjectReleaseBuild>;
   mBuild: TAtlasProjectReleaseBuild;
 begin
+  mEntry := Default(TAtlasProjectReleaseBuild);
+  for mBuild in Builds do
+  begin
+    if SameText(mBuild.Configuration, AConfiguration) and SameText(mBuild.Platform, APlatform) then
+    begin
+      mEntry := mBuild;
+    end;
+  end;
   mEntry.Configuration := AConfiguration;
   mEntry.Platform := APlatform;
   mEntry.Version := AVersion;
@@ -557,6 +574,38 @@ begin
     end;
   end;
   Builds := mKept;
+  Known := True;
+end;
+
+procedure TAtlasProjectRelease.RememberSbom(const AConfiguration, APlatform, AFile, AFormat: string;
+  AComponents: Integer; AAtUtc: TDateTime);
+var
+  mIndex: Integer;
+  mEntry: TAtlasProjectReleaseBuild;
+begin
+  for mIndex := 0 to High(Builds) do
+  begin
+    if SameText(Builds[mIndex].Configuration, AConfiguration) and SameText(Builds[mIndex].Platform, APlatform) then
+    begin
+      Builds[mIndex].SbomFile := AFile;
+      Builds[mIndex].SbomFormat := AFormat;
+      Builds[mIndex].SbomComponents := AComponents;
+      Known := True;
+      Exit;
+    end;
+  end;
+  mEntry := Default(TAtlasProjectReleaseBuild);
+  mEntry.Configuration := AConfiguration;
+  mEntry.Platform := APlatform;
+  mEntry.At := AAtUtc;
+  mEntry.SbomFile := AFile;
+  mEntry.SbomFormat := AFormat;
+  mEntry.SbomComponents := AComponents;
+  Builds := [mEntry] + Builds;
+  if Length(Builds) > cMaxBuilds then
+  begin
+    SetLength(Builds, cMaxBuilds);
+  end;
   Known := True;
 end;
 

@@ -475,6 +475,12 @@ type
     /// <summary>Woher der Release-Wächter die Version nimmt, die das Programm führt (build.releaseVersionSource,
     /// #2642): "tag" oder Unit.Typ.Konstante; '' = keine Prüfung.</summary>
     ReleaseVersionSource: string;
+    /// <summary>Stückliste (SBOM) schreiben (build.sbom, #3617): off oder afterRelease (nach jedem erfolgreichen
+    /// Release-Build neben die Exe).</summary>
+    ReleaseSbom: string;
+    /// <summary>Format der Stückliste (build.sbomFormat, #3617): cyclonedx (CycloneDX 1.6) oder spdx (SPDX 3.0.1).
+    /// </summary>
+    ReleaseSbomFormat: string;
     /// <summary>Modul-Schalter tests.enabled (#1454): DUnitX-Tests; aus = die wirksamen Werte aller Einstellungen des
     /// Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -492,6 +498,8 @@ type
     procedure Normalize;
     /// <summary>Teil von Normalize: Bauen beim Öffnen.</summary>
     procedure NormalizeOnOpen;
+    /// <summary>Teil von Normalize: Release-Wächter und Stückliste (build.release*, build.sbom*).</summary>
+    procedure NormalizeRelease;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Tests (tests.*).</summary>
@@ -592,6 +600,15 @@ begin
   Result.BuildPipelineEnabled := True;
 end;
 
+procedure TAtlasPluginBuildSettings.NormalizeRelease;
+begin
+  ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
+  ReleaseDebugUnits := TAtlasBuildPipelineSettings.NormalizedDebugUnits(ReleaseDebugUnits);
+  ReleaseVersionSource := TAtlasBuildPipelineSettings.NormalizedVersionSource(ReleaseVersionSource);
+  ReleaseSbom := TAtlasBuildPipelineSettings.NormalizedSbom(ReleaseSbom);
+  ReleaseSbomFormat := TAtlasBuildPipelineSettings.NormalizedSbomFormat(ReleaseSbomFormat);
+end;
+
 procedure TAtlasPluginBuildSettings.NormalizeOnOpen;
 begin
   BuildOnOpenKind := TAtlasOpenBuildSettings.KindName(TAtlasOpenBuildSettings.KindOf(BuildOnOpenKind));
@@ -633,9 +650,7 @@ begin
     TAtlasBuildPipelineSettings.cCompareMinPercent, TAtlasBuildPipelineSettings.cCompareMaxPercent);
   ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
-  ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
-  ReleaseDebugUnits := TAtlasBuildPipelineSettings.NormalizedDebugUnits(ReleaseDebugUnits);
-  ReleaseVersionSource := TAtlasBuildPipelineSettings.NormalizedVersionSource(ReleaseVersionSource);
+  NormalizeRelease;
   AssistantsLinkMentionKey := EnsureRange(AssistantsLinkMentionKey, 0, $FFFF);
   TestsAffectedDepth := EnsureRange(TestsAffectedDepth, cMinTestsAffectedDepth, cMaxTestsAffectedDepth);
   TestsCoveredByDepth := EnsureRange(TestsCoveredByDepth, cMinTestsCoveredByDepth, cMaxTestsCoveredByDepth);
@@ -823,6 +838,8 @@ begin
   ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
   ReleaseDebugUnits := TAtlasBuildPipelineSettings.cDefaultDebugUnits;
   ReleaseVersionSource := '';
+  ReleaseSbom := TAtlasBuildPipelineSettings.cSbomOff;
+  ReleaseSbomFormat := TAtlasBuildPipelineSettings.cSbomCycloneDx;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeRelease(const AIo: TAtlasSettingsExchange);
@@ -831,6 +848,8 @@ begin
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Text('ReleaseDebugUnits', ReleaseDebugUnits);
   AIo.Text('ReleaseVersionSource', ReleaseVersionSource);
+  AIo.Text('ReleaseSbom', ReleaseSbom);
+  AIo.Text('ReleaseSbomFormat', ReleaseSbomFormat);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultCompilerMessages;
