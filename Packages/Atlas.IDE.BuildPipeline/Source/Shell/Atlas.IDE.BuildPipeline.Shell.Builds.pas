@@ -63,6 +63,8 @@ uses
 var
   /// <summary>Läufer der Builds auf Auftrag (#261); lebt mit dem Teil BuildPipeline.</summary>
   GRunner: TAtlasIdeBuildRunner;
+  /// <summary>Compile-Ereignisse der IDE (gehören Base) für den Ablauf der Builds (#2302); nil ohne Läufer.</summary>
+  GEvents: TAtlasCompileEvents;
 
 /// <summary>Was der Läufer von Root und Base braucht.</summary>
 function RunnerHooks: TAtlasIdeBuildRunnerHooks;
@@ -165,6 +167,16 @@ begin
     end;
 end;
 
+/// <summary>Ablauf des Builds von AProjectFile (#2302): die Schritte der Teilnehmer und der Compile.</summary>
+function StepsOf(const AProjectFile: string): TAtlasBuildSteps;
+begin
+  Result := nil;
+  if GEvents <> nil then
+  begin
+    Result := GEvents.StepsOf(AProjectFile);
+  end;
+end;
+
 /// <summary>Folgen eines bewerteten Builds: Zusammenfassung (#530), dann jeder IAtlasBuildVerdictListener
 /// (Benachrichtigungszentrale #601, Tests nach dem Build #69) nach derselben Bewertung.</summary>
 procedure BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
@@ -174,14 +186,16 @@ var
   mProject: TAtlasCompileProject;
   mVerdict: TAtlasBuildVerdict;
   mFailure: string;
+  mSteps: TAtlasBuildSteps;
 begin
   mMessages := AMessages;
   mProject := AProject;
   mVerdict := AVerdict;
+  mSteps := StepsOf(AProject.FileName);
   TAtlasGuard.Run(TAtlasFeature.Build,
     procedure
     begin
-      TAtlasIdeBuildSummary.Report(mMessages, mProject, mVerdict, TAtlasSettings.Current.BuildSummary);
+      TAtlasIdeBuildSummary.Report(mMessages, mProject, mVerdict, TAtlasSettings.Current.BuildSummary, mSteps);
     end);
   for mFailure in TAtlasBuildPipeline.Announce(mMessages, mProject, mVerdict) do
   begin
@@ -208,12 +222,14 @@ end;
 
 class procedure TAtlasPipelineBuilds.Start(AEvents: TAtlasCompileEvents);
 begin
+  GEvents := AEvents;
   GRunner := TAtlasIdeBuildRunner.Create(AEvents, RunnerHooks);
 end;
 
 class procedure TAtlasPipelineBuilds.Stop;
 begin
   FreeAndNil(GRunner);
+  GEvents := nil;
 end;
 
 class function TAtlasPipelineBuilds.Started: Boolean;

@@ -21,7 +21,10 @@ type
     BuildSummaryClean, BuildSummaryCounts, BuildSummaryRejected, BuildSummaryRejectedCodes, BuildSummaryFailed,
     BuildSummaryBaselined, McpRefusedCancelled, McpRefusedShutdown, McpRefusedBusy, McpRefusedForeignBuild,
     McpRefusedDebugging, McpRefusedKind, McpRefusedProjectClosed, McpRefusedConfiguration, McpRefusedPlatform,
-    McpBuildException, LevelOrigin, GateBlockedByBranch, ReleaseBlockedByBranch);
+    McpBuildException, LevelOrigin, GateBlockedByBranch, ReleaseBlockedByBranch, StepGate, StepGateIdle,
+    StepGatePassed, StepGateFindingOne, StepGateFindingMany, StepGateUnits, StepOverridden, StepGateTimedOut,
+    StepRelease, StepReleasePassed, StepReleaseFindings, StepCompile, StepCompileFailed, StepOther,
+    SummaryStepsHeader, SummaryNotRun);
 
   TAtlasBuildPipelineTexts = class
   public
@@ -86,7 +89,23 @@ const
      'Build in der IDE fehlgeschlagen: %s',
      ' (build.gate = %s für Branch %s)',
      'Prüfung vor dem Compile: Compile abgebrochen (build.gate = block für Branch %s). Ein zweiter Compile ohne Änderung binnen 10 s läuft trotzdem.',
-     'Release-Wächter: Build abgebrochen (build.gate = block für Branch %s). Ein zweiter Build binnen 10 s läuft trotzdem.'),
+     'Release-Wächter: Build abgebrochen (build.gate = block für Branch %s). Ein zweiter Build binnen 10 s läuft trotzdem.',
+     'Prüfung vor dem Compile',
+     'keine geänderten Units',
+     '%d Units ohne Befund',
+     '1 Fehler in %s',
+     '%d Fehler in %s',
+     '%d Units',
+     'bewusst übergangen',
+     'Zeitlimit überschritten',
+     'Release-Wächter',
+     'ohne Befund',
+     '%d Befund(e)',
+     'Compile (%s, %s, %s)',
+     'Compile (%s, %s, %s): fehlgeschlagen',
+     'Anderer Teilnehmer',
+     'Ablauf: %d Schritte, %s',
+     '%s: nicht gelaufen'),
     ('Check release build: No project is open.',
      'Check release build: %s has no release configuration (“Release” or build.releaseConfigs).',
      'Release guard: The options of %s cannot be read in the IDE.',
@@ -131,7 +150,23 @@ const
      'Build in the IDE failed: %s',
      ' (build.gate = %s for branch %s)',
      'Check before compiling: compile cancelled (build.gate = block for branch %s). A second compile without changes within 10 s runs anyway.',
-     'Release guard: Build cancelled (build.gate = block for branch %s). A second build within 10 s runs anyway.'));
+     'Release guard: Build cancelled (build.gate = block for branch %s). A second build within 10 s runs anyway.',
+     'Check before compile',
+     'no changed units',
+     '%d unit(s) without findings',
+     '1 error in %s',
+     '%d errors in %s',
+     '%d units',
+     'deliberately overridden',
+     'time limit exceeded',
+     'Release guard',
+     'no findings',
+     '%d finding(s)',
+     'Compile (%s, %s, %s)',
+     'Compile (%s, %s, %s): failed',
+     'Another participant',
+     'Run: %d steps, %s',
+     '%s: not run'));
 
 { TAtlasBuildPipelineTexts }
 

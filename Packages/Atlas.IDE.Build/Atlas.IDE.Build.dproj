@@ -110,6 +110,7 @@
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Matchers.pas"/>
         <DCCReference Include="Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.OutputGroup.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.PreBuild.pas"/>
+        <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Steps.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Plan.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Reports.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Runs.pas"/>
@@ -138,6 +139,7 @@
         <DCCReference Include="Source\OpenBuild\Hosting\Atlas.IDE.Build.OpenBuild.Hosting.Texts.pas"/>
         <DCCReference Include="Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.pas"/>
         <DCCReference Include="Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Steps.pas"/>
         <DCCReference Include="Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Frame.pas">
             <Form>AtlasBuildSwitchesFrame</Form>
             <FormType>dfm</FormType>

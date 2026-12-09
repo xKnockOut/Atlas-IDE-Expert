@@ -103,9 +103,11 @@
         <DCCReference Include="Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard.pas"/>
         <DCCReference Include="Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Plan.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.StepOverview.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Gate.pas"/>
         <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.pas"/>
         <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate.pas"/>
         <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard.pas"/>
         <DCCReference Include="Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner.pas"/>

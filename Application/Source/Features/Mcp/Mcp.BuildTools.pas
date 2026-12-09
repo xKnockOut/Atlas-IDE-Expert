@@ -5,7 +5,9 @@
 // als JSON-Datei im Atlas-Cache ab (TIndexCacheDirectory.BuildFileFor); der
 // MCP-Prozess liest sie für das Werkzeug get_last_build. Nur lesend; Meldungen
 // zu Dateien außerhalb des Arbeitsordners bleiben weg (#99), gezählt. Meldungen, zu denen Atlas eine Erklärung
-// kennt, tragen "explain": "explain_compiler_message" (#2621).
+// kennt, tragen "explain": "explain_compiler_message" (#2621). Der Ablauf des Builds steht als "steps" im Ergebnis
+// (#2302): eine Zeile je Teilnehmer vor dem Compile und der Compile; hat einer abgebrochen, ist das Ergebnis
+// "cancelled" mit "reason", damit ein KI-Assistent sieht, warum kein Build lief.
 
 interface
 
@@ -59,6 +61,16 @@ const
 const
   cExplainTool = 'explain_compiler_message';
 
+/// <summary>result von get_last_build: success, failed oder cancelled (kein Compile, weil ein Teilnehmer abbrach).</summary>
+function ResultText(const ABuild: TIdeBuild): string;
+begin
+  if ABuild.Cancelled then
+  begin
+    Exit('cancelled');
+  end;
+  Result := IfThen(ABuild.Success, 'success', 'failed');
+end;
+
 function SeverityText(ASeverity: TCompilerSeverity): string;
 const
   cTexts: array[TCompilerSeverity] of string = ('hint', 'warning', 'error', 'fatal');
@@ -78,6 +90,38 @@ begin
     end;
   end;
   Result := TCompilerSeverity.Hint;
+end;
+
+/// <summary>Schritte als JSON; Fundstellen außerhalb des Arbeitsordners ARoot entfallen, der Schritt bleibt.</summary>
+function StepsToJson(const ASteps: TArray<TIdeBuildStep>; const ARoot: string): TJSONArray;
+var
+  mStep: TIdeBuildStep;
+  mItem: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for mStep in ASteps do
+  begin
+    mItem := TJSONObject.Create;
+    mItem.AddPair('id', mStep.Id);
+    mItem.AddPair('name', mStep.Name);
+    mItem.AddPair('result', mStep.Result);
+    mItem.AddPair('text', mStep.Text);
+    if mStep.Detail <> '' then
+    begin
+      mItem.AddPair('detail', mStep.Detail);
+    end;
+    if mStep.DurationMs >= 0 then
+    begin
+      mItem.AddPair('durationMs', TJSONNumber.Create(mStep.DurationMs));
+    end;
+    if (mStep.FileName <> '') and ((ARoot = '') or TMcpPathGuard.Contains(ARoot, mStep.FileName)) then
+    begin
+      mItem.AddPair('file', mStep.FileName);
+      mItem.AddPair('line', TJSONNumber.Create(mStep.Line));
+      mItem.AddPair('column', TJSONNumber.Create(mStep.Column));
+    end;
+    Result.AddElement(mItem);
+  end;
 end;
 
 function MessagesToJson(const AMessages: TArray<TCompilerMessage>; const ARoot: string; AExplain: Boolean;
@@ -134,6 +178,15 @@ begin
     begin
       mRoot.AddPair('requestedBy', ABuild.RequestedBy);
     end;
+    if ABuild.Cancelled then
+    begin
+      mRoot.AddPair('cancelled', TJSONBool.Create(True));
+      mRoot.AddPair('reason', ABuild.Reason);
+    end;
+    if Length(ABuild.Steps) > 0 then
+    begin
+      mRoot.AddPair('steps', StepsToJson(ABuild.Steps, ''));
+    end;
     Result := mRoot.ToJSON;
   finally
     mRoot.Free;
@@ -165,6 +218,9 @@ begin
     ABuild.DurationMs := mRoot.GetValue<Int64>('durationMs', 0);
     ABuild.FinishedAt := TTextTimestamp.IsoOrZero(mRoot.GetValue<string>('finishedAt', ''), False);
     ABuild.RequestedBy := mRoot.GetValue<string>('requestedBy', '');
+    ABuild.Cancelled := mRoot.GetValue<Boolean>('cancelled', False);
+    ABuild.Reason := mRoot.GetValue<string>('reason', '');
+    ABuild.Steps := TIdeBuildTracker.ParseSteps(mRoot);
     if mRoot.TryGetValue<TJSONArray>('messages', mItems) then
     begin
       for mItem in mItems do
@@ -210,7 +266,7 @@ begin
   end;
   mRoot := TJSONObject.Create;
   try
-    mRoot.AddPair('result', IfThen(ABuild.Success, 'success', 'failed'));
+    mRoot.AddPair('result', ResultText(ABuild));
     mRoot.AddPair('kind', ABuild.Kind);
     mRoot.AddPair('finishedAt', DateToISO8601(ABuild.FinishedAt, False));
     mRoot.AddPair('durationMs', TJSONNumber.Create(ABuild.DurationMs));
@@ -229,6 +285,14 @@ begin
     if mOmitted > 0 then
     begin
       mRoot.AddPair('omittedOutsideWorkspace', TJSONNumber.Create(mOmitted));
+    end;
+    if ABuild.Cancelled then
+    begin
+      mRoot.AddPair('reason', ABuild.Reason);
+    end;
+    if Length(ABuild.Steps) > 0 then
+    begin
+      mRoot.AddPair('steps', StepsToJson(ABuild.Steps, ARoot));
     end;
     Result := mRoot.Format(2);
   finally

@@ -48,6 +48,9 @@ type
   TAtlasBuildSteps = TArray<TAtlasBuildStep>;
 
   TAtlasBuildStepList = class
+  public const
+    /// <summary>Kennung des Compile-Schritts, den die Ereignisse selbst ergänzen.</summary>
+    cCompileId = 'compile';
   public
     /// <summary>passed, finding, cancelled, skipped.</summary>
     class function ResultName(AResult: TAtlasBuildStepResult): string; static;

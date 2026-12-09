@@ -537,7 +537,8 @@ procedure TAtlasCompileEvents.RecordCancel(const AInfo: TAtlasCompileProject; co
 var
   mParams: TJSONObject;
 begin
-  ASteps := ASteps + [TAtlasBuildStep.Make('compile', 'Compile', TAtlasBuildStepResult.Skipped, '')];
+  ASteps := ASteps +
+    [TAtlasBuildStep.Make(TAtlasBuildStepList.cCompileId, 'Compile', TAtlasBuildStepResult.Skipped, '')];
   FPending.Remove(KeyOf(AInfo.FileName));
   FRuns.AddOrSetValue(KeyOf(AInfo.FileName), ASteps);
   mParams := ProjectJson(AInfo);
@@ -635,7 +636,8 @@ begin
   begin
     mResult := TAtlasBuildStepResult.Finding;
   end;
-  Result := Result + [TAtlasBuildStep.Make('compile', 'Compile', mResult, '').Took(ADurationMs)];
+  Result := Result +
+    [TAtlasBuildStep.Make(TAtlasBuildStepList.cCompileId, 'Compile', mResult, '').Took(ADurationMs)];
   FRuns.AddOrSetValue(KeyOf(AFileName), Result);
 end;
 

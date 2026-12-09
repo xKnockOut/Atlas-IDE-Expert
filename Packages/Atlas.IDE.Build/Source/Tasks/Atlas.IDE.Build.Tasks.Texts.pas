@@ -33,7 +33,7 @@ type
     IssueMatcherWithoutRegex, IssueMatcherType, IssueArgsValue, IssueArgsType, IssueKeyUnreadable,
     IssueTimeoutValue, IssueUnknownGroup, IssueBeforeBuildValue, IssueMissingName, IssueMissingCommand,
     IssueTasksType, IssueTaskType, IssueDuplicateName, OriginProject, OriginGroup, OriginGlobal,
-    SourceGroupFile, SourceGlobalFile);
+    SourceGroupFile, SourceGlobalFile, StepName, StepStarted, StepBlocked, StepBusy, StepPassed);
 
   TAtlasTasksTexts = class
   public
@@ -150,7 +150,12 @@ const
      'Gruppe',
      'Global',
      'atlas.json der Gruppe %s',
-     'settings.json'),
+     'settings.json',
+     'Aufgaben vor dem Build',
+     '%s gestartet',
+     '%s läuft, der Build startet danach neu',
+     'laufen noch',
+     'bestanden, Build läuft durch'),
     ('Atlas tasks',
      'Choose a task',
      'Show or hide the findings of a task',
@@ -219,7 +224,12 @@ const
      'Group',
      'Global',
      'atlas.json of the group %s',
-     'settings.json'));
+     'settings.json',
+     'Tasks before the build',
+     '%s started',
+     '%s running, the build restarts afterwards',
+     'still running',
+     'passed, the build goes ahead'));
 
 { TAtlasTasksTexts }
 
