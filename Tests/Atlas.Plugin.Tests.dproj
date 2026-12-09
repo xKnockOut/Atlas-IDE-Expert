@@ -57,6 +57,10 @@
         </DelphiCompile>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Atlas.IDE.Base.Platform.TeamFile.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.BugReport.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PackageInput.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Choices.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Package.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Export.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.ExportDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.Grid.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage.pas"/>
@@ -195,6 +199,7 @@
         <DCCReference Include="Support\Atlas.Tests.FixedSettings.pas"/>
         <DCCReference Include="Support\Atlas.Tests.TempFolder.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Base.Platform.Diagnostics.BugReport.Tests.pas"/>
+        <DCCReference Include="Plugin\Atlas.IDE.Base.Platform.Diagnostics.PackageInput.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Base.Platform.Diagnostics.TimingWindow.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Base.Platform.Projects.Context.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Base.Platform.TeamFile.Tests.pas"/>

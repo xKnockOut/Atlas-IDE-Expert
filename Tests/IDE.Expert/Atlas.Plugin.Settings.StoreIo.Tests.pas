@@ -341,6 +341,8 @@ begin
   Assert.IsFalse(ASettings.DiagnosticModeKeyPriority);
   // Prozesse am Projekt (#62).
   Assert.IsTrue(ASettings.DiagnosticsProcesses);
+  // Knopf „Auswerten“ für die Hänger des Diagnosepakets (#3636).
+  Assert.IsTrue(ASettings.DiagnosticsHangAnalysis);
   Assert.IsTrue(ASettings.ServerStatusWindow, 'Fenster „Atlas-Server“ (#1356) an');
   // Einrichtung mit Prüfliste (#625): beim Start zeigen, solange nicht alles grün ist; noch nie gesehen.
   Assert.IsTrue(ASettings.SetupChecklist);
@@ -584,6 +586,7 @@ begin
   ASettings.DiagnosticModeKey := $6044;
   ASettings.DiagnosticModeKeyPriority := True;
   ASettings.DiagnosticsProcesses := False;
+  ASettings.DiagnosticsHangAnalysis := False;
   ASettings.ServerStatusWindow := False;
   ASettings.SetupChecklist := False;
   ASettings.SetupChecklistSeen := True;
@@ -825,6 +828,7 @@ begin
   Assert.AreEqual($6044, ALoaded.DiagnosticModeKey);
   Assert.IsTrue(ALoaded.DiagnosticModeKeyPriority);
   Assert.IsFalse(ALoaded.DiagnosticsProcesses);
+  Assert.IsFalse(ALoaded.DiagnosticsHangAnalysis);
   Assert.IsFalse(ALoaded.ServerStatusWindow);
   Assert.IsFalse(ALoaded.SetupChecklist);
   Assert.IsTrue(ALoaded.SetupChecklistSeen);
