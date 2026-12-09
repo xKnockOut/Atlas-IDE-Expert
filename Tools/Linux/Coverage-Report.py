@@ -87,6 +87,9 @@ def area_of(relpath):
     if parts[0] == 'Packages' and len(parts) > 2:
         if len(parts) > 4 and parts[2] == 'Source' and parts[3] in ('Core', 'UI', 'IDE'):
             return '%s (%s)' % (parts[1], parts[3])
+        # Rolle Hosting (Fenster, Formulare, VCL): Die IDE-Packages trennen sie vom übrigen Code (#3140 Ziel UI).
+        if 'Hosting' in parts[3:-1]:
+            return '%s (Hosting)' % parts[1]
         return parts[1]
     if parts[0] == 'Application':
         return 'Application (Server)'
@@ -105,6 +108,61 @@ def index_sources(repo):
             if f.lower().endswith(SOURCE_EXT):
                 found.setdefault(f.lower(), (rel + f).lstrip('/'))
     return found
+
+
+def code_lines(path):
+    """Zeilen mit Code (nicht leer, nicht nur Kommentar) einer Quelldatei; grobe Zahl für Units ohne DWARF."""
+    count = 0
+    with open(path, encoding='utf-8-sig', errors='replace') as f:
+        for line in f:
+            text = line.strip()
+            if text and not text.startswith(('//', '{', '(*')):
+                count += 1
+    return count
+
+
+def static_totals(repo):
+    """{Bereich: [Units, Codezeilen]} aller gezählten Quellen und {Datei relativ: Codezeilen}."""
+    areas, files = defaultdict(lambda: [0, 0]), {}
+    for d, dirs, names in os.walk(repo):
+        dirs.sort()
+        rel = d[len(repo):].replace('\\', '/') + '/'
+        if rel.startswith(SKIP_ROOT_DIRS) or '/Tests/' in rel or '/Referenzprojekt/' in rel:
+            continue
+        for f in sorted(names):
+            if f.lower().endswith('.pas'):
+                path = (rel + f).lstrip('/')
+                lines = code_lines(os.path.join(d, f))
+                files[path] = lines
+                areas[area_of(path)][0] += 1
+                areas[area_of(path)][1] += lines
+    return areas, files
+
+
+def reach_table(units, areas, files):
+    """Markdown-Zeilen: je Bereich Units und Codezeilen im Testprogramm, dazu eine Schätzung für den ganzen Code.
+
+    Die Schätzung nimmt für Units ohne Test im Programm keine Abdeckung an (Untergrenze) und rechnet ihre
+    Codezeilen mit dem Verhältnis von DWARF-Zeilen zu Codezeilen der erreichten Units auf DWARF-Zeilen um.
+    """
+    reached = defaultdict(lambda: [0, 0])
+    for area, _, rel, _, _ in units:
+        reached[area][0] += 1
+        reached[area][1] += files.get(rel, 0)
+    out = ['| Bereich | Units im Testprogramm | Codezeilen im Testprogramm |', '|---|---:|---:|']
+    for area in sorted(areas, key=lambda a: (-(reached[a][1] / areas[a][1]) if areas[a][1] else 0, a)):
+        total_units, total_lines = areas[area]
+        out.append('| %s | %d von %d | %s |' % (area, reached[area][0], total_units, percent(reached[area][1], total_lines)))
+    all_lines = sum(v[1] for v in areas.values())
+    reached_lines = sum(v[1] for v in reached.values())
+    dwarf = sum(t for _, _, _, t, _ in units)
+    hit = sum(h for _, _, _, _, h in units)
+    factor = dwarf / reached_lines if reached_lines else 0.0
+    estimate = hit / (dwarf + factor * (all_lines - reached_lines)) if dwarf else 0.0
+    out.append('| **Gesamt** | %d von %d | **%s** |' % (sum(v[0] for v in reached.values()),
+                                                      sum(v[0] for v in areas.values()),
+                                                      percent(reached_lines, all_lines)))
+    return out, 100.0 * estimate
 
 
 def summarize(executable, executed, index):
@@ -160,15 +218,21 @@ def main(argv):
         for area, unit, rel, total, hit in units:
             f.write('%s\t%s\t%s\t%d\t%d\t%.1f\n' % (area, unit, rel, total, hit, 100.0 * hit / total))
     areas = area_table(units)
+    static_areas, static_files = static_totals(repo)
+    reach, estimate = reach_table(units, static_areas, static_files)
     with open(os.path.join(outdir, 'coverage-areas.md'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write('\n'.join(areas) + '\n')
+        f.write('\n'.join(areas) + '\n\n' + '\n'.join(reach) + '\n')
     gaps = sorted(units, key=lambda u: u[4] - u[3])[:20]
     summary = ['## Testabdeckung (FPC-Testprogramm unter Callgrind)', '',
                'Nur Units, die das FPC-Testprogramm einbindet; Untergrenze (#3140). %d Units.' % len(units)]
     if exit_code not in (None, '0'):
         summary.append('')
-        summary.append('**Achtung:** Das Testprogramm endete unter Valgrind mit Exit-Code %s.' % exit_code)
+        summary.append('**Achtung:** Das Testprogramm endete unter Valgrind mit Exit-Code %s (1 = einzelne, meist '
+                       'zeitabhängige Tests scheitern an der Verlangsamung; Einzelheiten in tests.log).' % exit_code)
     summary += ['', '### Je Bereich', ''] + areas
+    summary += ['', '### Was das Testprogramm erreicht', ''] + reach
+    summary += ['', 'Geschätzte Abdeckung des gesamten Codes (Untergrenze, Units ohne Test im Programm als nicht '
+                'ausgeführt): **%.1f %%**.' % estimate]
     summary += ['', '### Größte Lücken (nicht ausgeführte Zeilen)', '', '| Unit | Bereich | offen | Abdeckung |',
                 '|---|---|---:|---:|']
     summary += ['| %s | %s | %d | %s |' % (u, a, t - h, percent(h, t)) for a, u, _, t, h in gaps]

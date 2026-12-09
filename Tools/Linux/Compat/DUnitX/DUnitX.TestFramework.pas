@@ -31,6 +31,7 @@ type
     class procedure AreEqual(AExpected, AActual: Int64; const AMessage: string = ''); overload; static;
     class procedure AreEqual(AExpected, AActual: Integer; const AMessage: string = ''); overload; static;
     class procedure AreEqual(AExpected, AActual: Cardinal; const AMessage: string = ''); overload; static;
+    class procedure AreEqual(AExpected, AActual: UInt64; const AMessage: string = ''); overload; static;
     class procedure AreEqual(AExpected, AActual: Boolean; const AMessage: string = ''); overload; static;
     class procedure AreEqual(const AExpected, AActual, ATolerance: Double; const AMessage: string = ''); overload; static;
     class procedure AreEqual(const AExpected, AActual: Double; const AMessage: string = ''); overload; static;
@@ -88,6 +89,8 @@ class procedure Assert.AreEqual(AExpected, AActual: Integer; const AMessage: str
 begin if AExpected <> AActual then Fails('AreEqual erwartet ' + IntToStr(AExpected) + ' erhalten ' + IntToStr(AActual), AMessage); end;
 class procedure Assert.AreEqual(AExpected, AActual: Cardinal; const AMessage: string);
 begin if AExpected <> AActual then Fails('AreEqual erwartet ' + IntToStr(AExpected) + ' erhalten ' + IntToStr(AActual), AMessage); end;
+class procedure Assert.AreEqual(AExpected, AActual: UInt64; const AMessage: string);
+begin if AExpected <> AActual then Fails('AreEqual erwartet ' + UIntToStr(AExpected) + ' erhalten ' + UIntToStr(AActual), AMessage); end;
 class procedure Assert.AreEqual(AExpected, AActual: Boolean; const AMessage: string);
 begin if AExpected <> AActual then Fails('AreEqual erwartet ' + BoolToStr(AExpected, True) + ' erhalten ' + BoolToStr(AActual, True), AMessage); end;
 class procedure Assert.AreEqual(const AExpected, AActual, ATolerance: Double; const AMessage: string);
