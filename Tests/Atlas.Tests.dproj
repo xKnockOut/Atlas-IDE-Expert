@@ -2491,6 +2491,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Messages.Adapters.Listener.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Messages.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.FilterDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Dialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Messages.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.LastMessages.Tests.pas"/>
