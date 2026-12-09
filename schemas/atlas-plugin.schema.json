@@ -4120,6 +4120,39 @@
       "x-issue": "#530",
       "x-parent": "buildPipeline.enabled"
     },
+    "BuildSummaryCompare": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.summary.compare",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Mit dem letzten Build vergleichen",
+      "x-captionEn": "Compare with the last build",
+      "x-issue": "#2637",
+      "x-parent": "build.summary"
+    },
+    "BuildSummarySizePercent": {
+      "type": "integer",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 1000,
+      "x-key": "build.summary.sizePercent",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2637",
+      "x-parent": "build.summary.compare"
+    },
+    "BuildSummaryDurationPercent": {
+      "type": "integer",
+      "default": 50,
+      "minimum": 1,
+      "maximum": 1000,
+      "x-key": "build.summary.durationPercent",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2637",
+      "x-parent": "build.summary.compare"
+    },
     "BuildWarningsAsErrors": {
       "type": "string",
       "default": "",

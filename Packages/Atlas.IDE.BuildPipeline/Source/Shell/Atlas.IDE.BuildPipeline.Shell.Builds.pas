@@ -5,6 +5,7 @@
 // kennt (Prüfung beim Speichern), und beantwortet für die Modulklasse IAtlasBuildJobs, IAtlasBuildRequests,
 // IAtlasCompilerMessagesListener und IAtlasBuildEvaluator. Die Basislinie fragt die Bewertung über den laufenden
 // Server (TAtlasIdeHost); die Folgen gehen über TAtlasBuildPipeline.Announce an jeden IAtlasBuildVerdictListener.
+// Der Vergleich mit dem letzten erfolgreichen Build (#2637) steht in Atlas.IDE.BuildPipeline.Shell.Compare.
 // Nur im Hauptthread.
 
 interface
@@ -59,9 +60,11 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Plan,
   Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Compare,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary;
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary,
+  Atlas.IDE.BuildPipeline.Shell.Compare;
 
 var
   /// <summary>Läufer der Builds auf Auftrag (#261); lebt mit dem Teil BuildPipeline.</summary>
@@ -191,15 +194,18 @@ var
   mVerdict: TAtlasBuildVerdict;
   mFailure: string;
   mView: TAtlasStepView;
+  mCompare: TAtlasCompareView;
 begin
   mMessages := AMessages;
   mProject := AProject;
   mVerdict := AVerdict;
   mView := TAtlasStepOverview.View(StepsOf(AProject), TAtlasSettings.Current.BuildSummary, AVerdict);
+  mCompare := TAtlasPipelineCompare.Evaluate(AMessages, AProject, AVerdict);
   TAtlasGuard.Run(TAtlasFeature.Build,
     procedure
     begin
-      TAtlasIdeBuildSummary.Report(mMessages, mProject, mVerdict, TAtlasSettings.Current.BuildSummary, mView);
+      TAtlasIdeBuildSummary.Report(mMessages, mProject, mVerdict, TAtlasSettings.Current.BuildSummary, mView,
+        mCompare);
     end);
   for mFailure in TAtlasBuildPipeline.Announce(mMessages, mProject, mVerdict) do
   begin
