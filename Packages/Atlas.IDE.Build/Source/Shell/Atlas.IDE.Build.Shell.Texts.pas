@@ -34,7 +34,8 @@ type
     GroupOrderCommand, SettingsCheckGroupOrder,
     ComponentsCommand, SettingsBuildComponentsWindow,
     ProjectOptionSearchCommand, SettingsProjectOptionsSearch, SettingsCheckOutputDirs,
-    PathEditorSearchCommand, PathEditorLibraryCommand, SettingsPathEditor);
+    PathEditorSearchCommand, PathEditorLibraryCommand, SettingsPathEditor,
+    UnitSourcesCommand, SettingsSearchPathDoctor);
 
   TAtlasBuildTexts = class
   public
@@ -125,7 +126,9 @@ const
      'Ausgabeordner der Projektgruppe mitprüfen (gemeinsamer DCU-Ordner, dieselbe Ausgabedatei)',
      'Atlas: Suchpfad bearbeiten …',
      'Atlas: Bibliothekspfad bearbeiten …',
-     'Pfad-Editor für Such- und Bibliothekspfade (Befehle „Suchpfad bearbeiten“ und „Bibliothekspfad bearbeiten“)'),
+     'Pfad-Editor für Such- und Bibliothekspfade (Befehle „Suchpfad bearbeiten“ und „Bibliothekspfad bearbeiten“)',
+     'Atlas: Suchpfad-Doktor …',
+     'Suchpfad-Doktor (Befehl „Suchpfad-Doktor“: mehrfach gefundene Units und veraltete .dcu des aktiven Projekts)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -200,7 +203,9 @@ const
      'Also check the output folders of the project group (shared DCU folder, same output file)',
      'Atlas: Edit search path…',
      'Atlas: Edit library path…',
-     'Path editor for search and library paths (commands "Edit search path" and "Edit library path")'));
+     'Path editor for search and library paths (commands "Edit search path" and "Edit library path")',
+     'Atlas: Search path doctor…',
+     'Search path doctor (command "Search path doctor": units found more than once and outdated .dcu of the active project)'));
 
 { TAtlasBuildTexts }
 

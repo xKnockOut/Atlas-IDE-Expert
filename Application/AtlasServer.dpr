@@ -954,6 +954,7 @@ uses
   Shell.Mcp.RefactorSources in 'Source\Shell\Shell.Mcp.RefactorSources.pas',
   Mcp.Tools.Project in 'Source\Features\Mcp\Tools\Mcp.Tools.Project.pas',
   Mcp.Tools.IndexCoverage in 'Source\Features\Mcp\Tools\Mcp.Tools.IndexCoverage.pas',
+  Mcp.Tools.UnitSources in 'Source\Features\Mcp\Tools\Mcp.Tools.UnitSources.pas',
   Mcp.Tools.Change in 'Source\Features\Mcp\Tools\Mcp.Tools.Change.pas',
   Mcp.Tools.Sbom in 'Source\Features\Mcp\Tools\Mcp.Tools.Sbom.pas',
   Mcp.Tools.History in 'Source\Features\Mcp\Tools\Mcp.Tools.History.pas',

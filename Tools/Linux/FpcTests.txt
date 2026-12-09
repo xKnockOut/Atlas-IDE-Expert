@@ -1231,6 +1231,8 @@ Atlas.Common.Projects.Changes.Tests
 Atlas.Common.Projects.UnitSources.Tests
 Atlas.Common.Index.UnitSources.Tests
 Atlas.Common.Projects.UnitLookup.Tests
+Atlas.Common.Projects.UnitListings.Tests
+Atlas.Common.Projects.UnitSearchOrder.Tests
 Atlas.Common.Query.Engine.Tests
 Atlas.Common.Query.Language.Tests
 Atlas.Common.Rationale.References.Tests
@@ -1775,6 +1777,8 @@ Atlas.IDE.Build.ProjectOptionSearch.View.Tests
 Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette.Tests
 Atlas.IDE.Build.PathEditor.Hosting.Texts.Tests
+Atlas.IDE.Build.UnitSources.View.Tests
+Atlas.IDE.Build.UnitSources.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Steps.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests

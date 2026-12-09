@@ -998,6 +998,7 @@
         <DCCReference Include="Source\Shell\Shell.Mcp.RefactorSources.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Project.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IndexCoverage.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.UnitSources.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Change.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Sbom.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas"/>

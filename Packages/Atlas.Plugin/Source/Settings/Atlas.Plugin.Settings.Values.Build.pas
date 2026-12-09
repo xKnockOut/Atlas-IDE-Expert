@@ -391,6 +391,10 @@ type
     /// und Atlas.PathEditorLibrary): Liste mit aufgelöstem Pfad, Zustand je Eintrag, Abgleich der Konfigurationen und
     /// Einfügen einer ;-Liste. Aus = keine Befehle, kein Fenster. Der IDE-Dialog bleibt unverändert.</summary>
     DialogsPathEditor: Boolean;
+    /// <summary>Suchpfad-Doktor (#2624, build.searchPathDoctor, Befehl Atlas.UnitSources): Units, die mehrfach auf den
+    /// Such- und Bibliothekspfaden liegen, und veraltete .dcu des aktiven Projekts mit Aktionen. Aus = kein Befehl,
+    /// kein Fenster, keine Anfrage.</summary>
+    BuildSearchPathDoctor: Boolean;
     /// <summary>Feld in der Statusleiste mit den Schaltern, die an der Cursorposition von der .dproj abweichen („R−
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
@@ -627,6 +631,7 @@ begin
   Result.BuildAnalyzeExeSize := True;
   Result.DialogsProjectOptionsSearch := True;
   Result.DialogsPathEditor := True;
+  Result.BuildSearchPathDoctor := True;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
@@ -740,6 +745,7 @@ begin
   AIo.Text('DialogsVersionInfoAutoIncrement', DialogsVersionInfoAutoIncrement);
   AIo.Flag('DialogsProjectOptionsSearch', DialogsProjectOptionsSearch);
   AIo.Flag('DialogsPathEditor', DialogsPathEditor);
+  AIo.Flag('BuildSearchPathDoctor', BuildSearchPathDoctor);
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);

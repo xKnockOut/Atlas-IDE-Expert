@@ -109,15 +109,6 @@ begin
   end;
 end;
 
-function FormatOf(const AArguments: TJSONObject): string;
-begin
-  Result := LowerCase(Trim(TMcpArgs.OptionalString(AArguments, 'format')));
-  if (Result <> '') and (Result <> 'text') and (Result <> 'markdown') and (Result <> 'json') then
-  begin
-    raise EMcpToolError.Create(TRequestTexts.Choice('format', ['text', 'markdown', 'json']));
-  end;
-end;
-
 function OptionsOf(const AContext: TMcpToolContext; const AArguments: TJSONObject): TIndexCoverageOptions;
 begin
   Result := TIndexCoverageOptions.Default;
@@ -142,7 +133,7 @@ begin
   begin
     raise EMcpToolError.Create(cTexts[TMcpIndexCoverageText.NoIndex].Text);
   end;
-  mFormat := FormatOf(AArguments);
+  mFormat := TextFormatOf(AArguments);
   mLimit := TJsonRead.IntOr(AArguments, 'limit', 0);
   if mLimit < 0 then
   begin

@@ -403,6 +403,24 @@ When you save a unit Atlas shows in the status field what the change costs: “R
 
 Setting: `dialogs.pathEditor`
 
+<a id="window-atlasunitsources"></a>
+### Search path doctor
+
+"Which version of the unit does the compiler actually build?" If a unit or its `.dcu` lies twice on the paths, Delphi takes the version it finds first. That is not always the one you edit: an old copy under `$(BDS)\source`, a `.dcu` from an earlier output folder, a second version in another project folder. The search path doctor shows who wins.
+
+- Command *Atlas › Build › Search path doctor …* (and in the command palette) for the active project; the server searches like the compiler: folder of the using file, project folder, search paths of the project, DCU output, library paths, plus namespaces and unit aliases; `in 'path'` and units of the project are unambiguous and never count as found twice
+- Only units the project really uses (from the index) are checked; "Also units without findings" shows all of them
+- Per unit one row per find in the order of the compiler (the first, bold, wins): role, folder, `.pas` and `.dcu` with modification time (UTC) and size
+  - Findings (column "Note"): found more than once on the paths; `.dcu` without `.pas` on the path although the unit belongs to the project or the project group (leftovers after renaming or moving); `.dcu` older than a `.pas` found later (changes do not arrive)
+  - Units of the installation without source (only `.dcu` on the library path) do not count as a finding
+  - Folders with an open macro (`$(Unknown)\Src`) are not read; the report then says "uncertain" instead of showing wrong finds
+- Actions for the selected row: *Open folder*; *Remove from search path* (with a confirmation), *Move to front* and *Move to back* move the entry in every level of the project (base, configurations) where it stands; the change goes into the project options of the IDE (undoable, the project is not saved afterwards); *Delete .dcu …* after a confirmation; *Refresh* reads the report again
+  - Finds on the library path of the IDE cannot be changed here; use *Edit library path …* for that
+- The MCP tool `get_unit_sources` (one unit or the whole project) gives an AI assistant the same data to look things up with mysterious build errors
+- Open: an intended shadowing (an own, patched version of an RTL unit before the installation) cannot be marked as "intended" yet; where to store that (`atlas.json` of the project) is still to be decided
+
+Setting: `build.searchPathDoctor`
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

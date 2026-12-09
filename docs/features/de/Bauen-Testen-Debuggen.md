@@ -374,6 +374,24 @@ Speichert man eine Unit, zeigt Atlas im Statusfeld, was die Änderung kostet: �
 
 Einstellung: `dialogs.pathEditor`
 
+<a id="window-atlasunitsources"></a>
+### Suchpfad-Doktor
+
+„Welche Fassung der Unit übersetzt der Compiler eigentlich?“ Liegt eine Unit oder ihre `.dcu` zweimal auf den Pfaden, nimmt Delphi die Fassung, die es zuerst findet. Das ist nicht immer die, die man bearbeitet: eine alte Kopie unter `$(BDS)\source`, eine `.dcu` aus einem früheren Ausgabeordner, eine zweite Fassung in einem anderen Projektordner. Der Suchpfad-Doktor legt offen, wer gewinnt.
+
+- Befehl *Atlas › Build › Suchpfad-Doktor …* (und in der Befehlspalette) für das aktive Projekt; der Server sucht wie der Compiler: Ordner der verwendenden Datei, Projektordner, Suchpfade des Projekts, DCU-Ausgabe, Bibliothekspfade, dazu Namespaces und Unit-Aliase; `in 'Pfad'` und Units des Projekts sind eindeutig und gelten nie als Mehrfachfund
+- Geprüft werden nur Units, die das Projekt tatsächlich verwendet (aus dem Index); „Auch Units ohne Auffälligkeit“ zeigt alle
+- Je Unit eine Zeile pro Fundort in der Reihenfolge des Compilers (der erste, fett, gewinnt): Rolle, Ordner, `.pas` und `.dcu` mit Änderungszeit (UTC) und Größe
+  - Auffälligkeiten (Spalte „Hinweis“): mehrfach auf den Pfaden gefunden; `.dcu` ohne `.pas` im Pfad, obwohl die Unit zum Projekt oder zur Projektgruppe gehört (Reste nach Umbenennen oder Verschieben); `.dcu` älter als eine später gefundene `.pas` (Änderungen kommen nicht an)
+  - Units der Installation ohne Quelltext (nur `.dcu` im Bibliothekspfad) zählen nicht als Auffälligkeit
+  - Ordner mit offenem Makro (`$(Unbekannt)\Src`) werden nicht gelesen; der Bericht sagt dann „unsicher“ statt falscher Funde
+- Aktionen für die gewählte Zeile: *Ordner öffnen*; *Aus dem Suchpfad nehmen* (mit Rückfrage), *Nach vorn* und *Nach hinten* schieben den Eintrag in jeder Ebene des Projekts (Basis, Konfigurationen), in der er steht; geschrieben wird in die Projektoptionen der IDE (rückgängig machbar, das Projekt ist danach nicht gespeichert); *.dcu löschen …* nach Rückfrage; *Aktualisieren* liest den Bericht neu
+  - Fundorte im Bibliothekspfad der IDE lassen sich hier nicht ändern; dafür gibt es *Bibliothekspfad bearbeiten …*
+- Dieselben Daten liefert das MCP-Werkzeug `get_unit_sources` (eine Unit oder das ganze Projekt), damit ein KI-Assistent bei rätselhaften Build-Fehlern nachsehen kann
+- Offen: Gewollte Verdeckung (eine eigene, gepatchte Fassung einer RTL-Unit vor der Installation) lässt sich noch nicht als „gewollt“ markieren; der Ort dafür (`atlas.json` des Projekts) ist noch zu klären
+
+Einstellung: `build.searchPathDoctor`
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.
