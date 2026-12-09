@@ -46,6 +46,11 @@ type
     /// </summary>
     [Test]
     procedure GetDocCoverageCountsProjectUnits;
+    /// <summary>#2993: get_index_coverage nennt die fehlende Unit mit Grund, Nutzer und still bleibenden Regeln,
+    /// als JSON und als Text; Bereich, Unit-Filter und Fehler der Argumente; get_diagnostics und check_code hängen
+    /// den Hinweis nur an, wenn der geprüften Unit etwas fehlt.</summary>
+    [Test]
+    procedure GetIndexCoverageNamesMissingUnits;
   end;
 
 implementation
@@ -80,6 +85,7 @@ uses
   Mcp.Tools.Architecture,
   Mcp.Tools.Editing,
   Mcp.Tools.Project,
+  Mcp.Tools.IndexCoverage,
   Mcp.Tools.Change,
   Mcp.Tools.Changes,
   Core.Workspace.Listings;
@@ -118,7 +124,7 @@ end;
 const
   cNavigationTools = 14;
   cCheckTools = 8;
-  cContextTools = 60;
+  cContextTools = 61;
 
 /// <summary>Deutsche Spuren in einem englischen Text: Umlaute oder häufige deutsche Wörter.</summary>
 function LooksGerman(const AText: string): Boolean;
@@ -223,6 +229,7 @@ begin
   Assert.AreEqual(' query_code ', Joined(NamesOf(RegisterQueryTools)));
   Assert.AreEqual(' find_unused_code get_unit_dependencies ', Joined(NamesOf(RegisterDeadCodeTools)));
   Assert.AreEqual(' get_doc_coverage ', Joined(NamesOf(RegisterDocCoverageTools)));
+  Assert.AreEqual(' get_index_coverage ', Joined(NamesOf(RegisterIndexCoverageTools)));
   Assert.AreEqual(' get_server_status ', Joined(NamesOf(RegisterStatusTools)));
   Assert.AreEqual(' get_affected_tests ', Joined(NamesOf(RegisterAffectedTestsTool)));
   Assert.AreEqual(' get_hotspots ', Joined(NamesOf(RegisterHotspotTools)));
@@ -547,6 +554,132 @@ begin
       end;
       Assert.Contains(DocCoverageText(mServer, '{}'), '50 %');
       Assert.Contains(DocCoverageText(mServer, '{"visibility": "private"}'), 'visibility');
+      mServices.Group.Stop;
+    finally
+      mServices.Free;
+    end;
+  finally
+    mServer.Free;
+    TSharedUnitListings.Clear;
+    TDirectory.Delete(mFolder, True);
+  end;
+end;
+
+/// <summary>Text der Antwort von AName mit AArguments (JSON); AIsError: Das Werkzeug meldet einen Fehler.</summary>
+function ToolAnswer(AServer: TMcpServer; const AName, AArguments: string; out AIsError: Boolean): string;
+var
+  mParams, mCalled: TJSONObject;
+begin
+  mParams := TJSONObject.Create;
+  try
+    mParams.AddPair('name', AName);
+    mParams.AddPair('arguments', TJSONObject.ParseJSONValue(AArguments) as TJSONObject);
+    mCalled := AServer.CallTool(mParams);
+    try
+      AIsError := mCalled.GetValue<Boolean>('isError');
+      Result := mCalled.GetValue<TJSONArray>('content').Items[0].GetValue<string>('text');
+    finally
+      mCalled.Free;
+    end;
+  finally
+    mParams.Free;
+  end;
+end;
+
+function CallText(AServer: TMcpServer; const AName, AArguments: string): string;
+var
+  mIsError: Boolean;
+begin
+  Result := ToolAnswer(AServer, AName, AArguments, mIsError);
+  Assert.IsFalse(mIsError, Result);
+end;
+
+/// <summary>Antwort von get_index_coverage als JSON: eine Lücke, ihr Grund, ihr Nutzer und die Regeln (#2993).</summary>
+procedure AssertCoverageJson(const AText: string);
+var
+  mJson, mGap: TJSONObject;
+begin
+  mJson := TJSONObject.ParseJSONValue(AText) as TJSONObject;
+  try
+    Assert.IsNotNull(mJson);
+    Assert.AreEqual(1, mJson.GetValue<Integer>('missing'));
+    Assert.AreEqual(1, Integer(mJson.GetValue<TJSONArray>('gaps').Count));
+    mGap := mJson.GetValue<TJSONArray>('gaps').Items[0] as TJSONObject;
+    Assert.AreEqual('Fehlt.Komponente', mGap.GetValue<string>('unit'));
+    Assert.AreEqual('notOnPaths', mGap.GetValue<string>('reason'));
+    Assert.AreEqual(1, mGap.GetValue<Integer>('users'));
+    Assert.AreEqual('Wahl', mGap.GetValue<TJSONArray>('examples').Items[0].GetValue<string>('unit'));
+    Assert.AreEqual('interface', mGap.GetValue<TJSONArray>('examples').Items[0].GetValue<string>('section'));
+    Assert.IsTrue(mJson.GetValue<TJSONArray>('rules').Count > 0, 'Regeln, die deshalb schweigen');
+  finally
+    mJson.Free;
+  end;
+end;
+
+/// <summary>Parameter von get_index_coverage: Regeln, Unit, Bereich und die Fehler bei falschen Werten (#2993).</summary>
+procedure AssertCoverageArguments(const AServer: TMcpServer);
+var
+  mText: string;
+  mIsError: Boolean;
+begin
+  mText := CallText(AServer, 'get_index_coverage', '{"rules": false}');
+  Assert.Contains(mText, 'Fehlt.Komponente');
+  Assert.DoesNotContain(mText, 'unresolved-identifier', 'ohne rules keine Regelnamen');
+  Assert.Contains(CallText(AServer, 'get_index_coverage', '{}'), 'unresolved-identifier');
+  Assert.Contains(CallText(AServer, 'get_index_coverage', '{"unit": "Wahl"}'), 'Fehlt.Komponente');
+  Assert.DoesNotContain(CallText(AServer, 'get_index_coverage', '{"unit": "Farben"}'), 'Fehlt.Komponente');
+  Assert.DoesNotContain(CallText(AServer, 'get_index_coverage', '{"scope": "library"}'), 'Fehlt.Komponente',
+    'nur Projekt-Units binden sie ein');
+  ToolAnswer(AServer, 'get_index_coverage', '{"scope": "fern"}', mIsError);
+  Assert.IsTrue(mIsError, 'unbekannter Bereich');
+  ToolAnswer(AServer, 'get_index_coverage', '{"unit": "Gibtesnicht"}', mIsError);
+  Assert.IsTrue(mIsError, 'unbekannte Unit');
+  ToolAnswer(AServer, 'get_index_coverage', '{"format": "xml"}', mIsError);
+  Assert.IsTrue(mIsError, 'unbekanntes Format');
+end;
+
+procedure TMcpToolsTests.GetIndexCoverageNamesMissingUnits;
+const
+  cDproj = '<?xml version="1.0" encoding="utf-8"?>'#13#10 +
+    '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">'#13#10 +
+    '  <PropertyGroup>'#13#10'    <MainSource>Lauf.dpr</MainSource>'#13#10 +
+    '    <Config Condition="''$(Config)''==''''">Debug</Config>'#13#10 +
+    '    <Platform Condition="''$(Platform)''==''''">Win32</Platform>'#13#10'  </PropertyGroup>'#13#10 +
+    '  <ItemGroup>'#13#10 +
+    '    <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>'#13#10 +
+    '    <DCCReference Include="Farben.pas"/>'#13#10'    <DCCReference Include="Wahl.pas"/>'#13#10 +
+    '  </ItemGroup>'#13#10'</Project>'#13#10;
+  cProgramm = 'program Lauf;'#13#10'uses'#13#10'  Farben in ''Farben.pas'','#13#10'  Wahl in ''Wahl.pas'';'#13#10 +
+    'begin'#13#10'end.'#13#10;
+  cFarben = 'unit Farben;'#13#10'interface'#13#10'type'#13#10'  TFarbe = (fbRot, fbGruen);'#13#10 +
+    'implementation'#13#10'end.'#13#10;
+  cWahl = 'unit Wahl;'#13#10'interface'#13#10'uses'#13#10'  Farben, Fehlt.Komponente;'#13#10 +
+    'function Name(AFarbe: TFarbe): string;'#13#10'implementation'#13#10 +
+    'function Name(AFarbe: TFarbe): string;'#13#10'begin'#13#10'  Result := '''';'#13#10'end;'#13#10'end.'#13#10;
+var
+  mFolder: string;
+  mServices: TMcpServices;
+  mServer: TMcpServer;
+  mLogger: ILogger;
+begin
+  mLogger := TLogger.Create;
+  mFolder := NewFolder;
+  mServer := TMcpServer.Create('Atlas', '0');
+  try
+    TFile.WriteAllText(TPath.Combine(mFolder, 'Lauf.dproj'), cDproj);
+    TFile.WriteAllText(TPath.Combine(mFolder, 'Lauf.dpr'), cProgramm);
+    TFile.WriteAllText(TPath.Combine(mFolder, 'Farben.pas'), cFarben);
+    TFile.WriteAllText(TPath.Combine(mFolder, 'Wahl.pas'), cWahl);
+    mServices := TMcpServices.Create(mFolder, mLogger);
+    try
+      mServices.Group.CacheRoot := TPath.Combine(mFolder, 'Cache');
+      RegisterContextTools(mServices.ToolContext(mServer));
+      mServices.Group.Load('');
+      Assert.IsTrue(mServices.Group.WaitForIndex(60000), 'Index fertig');
+      AssertCoverageJson(CallText(mServer, 'get_index_coverage', '{"format": "json"}'));
+      AssertCoverageArguments(mServer);
+      Assert.Contains(DiagnosticsText(mServer, 'Wahl.pas'), 'get_index_coverage', 'Hinweis bei fehlender Unit');
+      Assert.DoesNotContain(DiagnosticsText(mServer, 'Farben.pas'), 'get_index_coverage', 'nichts fehlt: kein Hinweis');
       mServices.Group.Stop;
     finally
       mServices.Free;

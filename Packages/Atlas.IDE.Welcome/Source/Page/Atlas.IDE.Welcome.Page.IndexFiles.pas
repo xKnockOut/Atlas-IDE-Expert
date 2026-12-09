@@ -52,8 +52,9 @@ type
     // 31: Typargumente je Vorfahr. 33: Folgemuster im Unit-Kopf (#1890). 34: Mitglied in Typverweisen der
     // InlineRefs (#2309). 35: Mitglieder von Parametern in den InlineRefs (#2309). 36: Besitz je Parameter.
     // 37: lokale Routinen der Projekt-Units. 38 bis 40 (Parser-Lücken, #3131, #3133) fehlten hier.
-    // 41: Art je Verwendung (#2994).
-    cFormatVersion = 41;
+    // 41: Art je Verwendung (#2994). 42: Besitz-Zusammenfassung mit Kennzeichen r (#3324). 43: Units nur in
+    // inaktiven Zweigen und Zeile des ersten Parserfehlers im Unit-Kopf (#2993).
+    cFormatVersion = 43;
     cIndexFolder = 'Index';
     cLibraryFolder = 'Bibliothek';
   private
@@ -183,6 +184,8 @@ begin
   Result := AReader.ReadCount;
   AReader.SkipList; // uses (interface)
   AReader.SkipList; // uses (implementation)
+  AReader.SkipList; // Units nur in inaktiven Zweigen (#2993)
+  AReader.ReadVar; // Zeile des ersten Parserfehlers (#2993)
   AReader.SkipList; // Include-Dateien
   AReader.SkipList; // Include-Zeitstempel
   for mPart := 1 to cPrefixCountFields do
