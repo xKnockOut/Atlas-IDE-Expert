@@ -789,6 +789,9 @@ type
     /// <summary>Projektaufgaben (#900) als JSON-Liste (Text), sonst ''. Ausführen tut sie das Plugin; der Server
     /// prüft nur die Datei.</summary>
     Tasks: string;
+    /// <summary>Stufe der Prüfung vor dem Compile je Branch (build.gateByBranch, #2634) als JSON-Objekt (Text),
+    /// sonst ''. Auswerten tut sie das Plugin; der Server prüft nur die Datei.</summary>
+    BuildGateByBranch: string;
     /// <summary>Persönliche Tracker-Verbindungen (issues.connections, #1260) als JSON-Liste (Text), sonst ''.
     /// Nutzen tut sie das Plugin; der Server prüft nur die Datei.</summary>
     IssueConnections: string;

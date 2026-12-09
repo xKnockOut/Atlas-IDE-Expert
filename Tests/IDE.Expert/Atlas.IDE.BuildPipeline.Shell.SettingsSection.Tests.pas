@@ -72,11 +72,13 @@ begin
     Assert.AreEqual(0, ChoiceOf(mPage, 'BuildGate').Choice, 'build.gate off');
     Assert.AreEqual('300', EditOf(mPage, 'BuildGateTimeoutMs').Text);
     Assert.AreEqual('', EditOf(mPage, 'BuildWarningsAsErrors').Text);
+    Assert.AreEqual('', EditOf(mPage, 'BuildGateByBranch').Text, 'ohne Zuordnung gilt build.gate');
     CheckOf(mPage, 'BuildZeroHints').Checked := True;
     CheckOf(mPage, 'BuildSummary').Checked := False;
     ChoiceOf(mPage, 'BuildGate').Choice := 2;
     EditOf(mPage, 'BuildGateTimeoutMs').Text := '20';
     EditOf(mPage, 'BuildWarningsAsErrors').Text := 'w1035 h2164';
+    EditOf(mPage, 'BuildGateByBranch').Text := 'main = BLOCK ; x=streng; claude/*=off';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsTrue(mSaved.BuildZeroHints);
@@ -84,10 +86,12 @@ begin
     Assert.AreEqual('block', mSaved.BuildGate);
     Assert.AreEqual(50, mSaved.BuildGateTimeoutMs, 'auf die untere Grenze gehoben');
     Assert.AreEqual('W1035, H2164', mSaved.BuildWarningsAsErrors);
+    Assert.AreEqual('main=block; claude/*=off', mSaved.BuildGateByBranch, 'ungültige Zeile entfällt');
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
     Assert.AreEqual(2, ChoiceOf(mPage, 'BuildGate').Choice);
     Assert.AreEqual('W1035, H2164', EditOf(mPage, 'BuildWarningsAsErrors').Text);
+    Assert.AreEqual('main=block; claude/*=off', EditOf(mPage, 'BuildGateByBranch').Text);
   finally
     mPage.Free;
   end;

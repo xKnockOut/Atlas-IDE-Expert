@@ -6,6 +6,9 @@
 
 interface
 
+uses
+  Atlas.Plugin.Build.GateBranches;
+
 {$SCOPEDENUMS ON}
 
 type
@@ -18,11 +21,14 @@ type
     BuildSummaryClean, BuildSummaryCounts, BuildSummaryRejected, BuildSummaryRejectedCodes, BuildSummaryFailed,
     BuildSummaryBaselined, McpRefusedCancelled, McpRefusedShutdown, McpRefusedBusy, McpRefusedForeignBuild,
     McpRefusedDebugging, McpRefusedKind, McpRefusedProjectClosed, McpRefusedConfiguration, McpRefusedPlatform,
-    McpBuildException);
+    McpBuildException, LevelOrigin, GateBlockedByBranch, ReleaseBlockedByBranch);
 
   TAtlasBuildPipelineTexts = class
   public
     class function Text(AId: TAtlasBuildPipelineTextId): string; static;
+    /// <summary>Zusatz für Kopfzeilen, wenn die Stufe aus der Zuordnung nach Branch kommt (#2634): " (build.gate =
+    /// block für Branch main)"; '' ohne Zuordnung.</summary>
+    class function Origin(const ALevel: TAtlasGateLevel): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasBuildPipelineTextId; const AArgs: array of const): string; static;
   end;
@@ -31,7 +37,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Localization.Strings;
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Build.PipelineSettings;
 
 const
   cTexts: array[TAtlasLanguage, TAtlasBuildPipelineTextId] of string = (
@@ -76,7 +83,10 @@ const
      'Das Projekt %s ist in der IDE nicht offen',
      'Das Projekt kennt die Konfiguration %s nicht',
      'Die Plattform %s ist im Projekt nicht aktiviert',
-     'Build in der IDE fehlgeschlagen: %s'),
+     'Build in der IDE fehlgeschlagen: %s',
+     ' (build.gate = %s für Branch %s)',
+     'Prüfung vor dem Compile: Compile abgebrochen (build.gate = block für Branch %s). Ein zweiter Compile ohne Änderung binnen 10 s läuft trotzdem.',
+     'Release-Wächter: Build abgebrochen (build.gate = block für Branch %s). Ein zweiter Build binnen 10 s läuft trotzdem.'),
     ('Check release build: No project is open.',
      'Check release build: %s has no release configuration (“Release” or build.releaseConfigs).',
      'Release guard: The options of %s cannot be read in the IDE.',
@@ -118,13 +128,26 @@ const
      'The project %s is not open in the IDE',
      'The project has no configuration %s',
      'The platform %s is not enabled in the project',
-     'Build in the IDE failed: %s'));
+     'Build in the IDE failed: %s',
+     ' (build.gate = %s for branch %s)',
+     'Check before compiling: compile cancelled (build.gate = block for branch %s). A second compile without changes within 10 s runs anyway.',
+     'Release guard: Build cancelled (build.gate = block for branch %s). A second build within 10 s runs anyway.'));
 
 { TAtlasBuildPipelineTexts }
 
 class function TAtlasBuildPipelineTexts.Text(AId: TAtlasBuildPipelineTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasBuildPipelineTexts.Origin(const ALevel: TAtlasGateLevel): string;
+begin
+  Result := '';
+  if ALevel.ByBranch then
+  begin
+    Result := Fmt(TAtlasBuildPipelineTextId.LevelOrigin, [TAtlasBuildPipelineSettings.cGateNames[ALevel.Gate],
+      ALevel.Branch]);
+  end;
 end;
 
 class function TAtlasBuildPipelineTexts.Fmt(AId: TAtlasBuildPipelineTextId; const AArgs: array of const): string;
