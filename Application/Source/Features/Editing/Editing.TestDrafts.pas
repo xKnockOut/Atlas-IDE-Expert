@@ -77,6 +77,9 @@ type
     UnitName: string;
     /// <summary>Fertige Attribute über der Deklaration ([TestCase('…', '…')]); leer: nur [Test].</summary>
     Attributes: TArray<string>;
+    /// <summary>Fertige Zeilen des Rumpfs (ohne begin und end); gesetzt, schreibt MethodText nur sie und keinen
+    /// Aufruf (#2629: fester Fall einer Eigenschaft).</summary>
+    Body: TArray<string>;
     /// <summary>Werte als Parameter der Testmethode (#2173): die Parameter der Routine und bei Funktionen
     /// AExpected; der Rumpf ruft nur auf und prüft das Ergebnis.</summary>
     Parameterized: Boolean;
@@ -93,6 +96,8 @@ type
     cFloatTolerance = '1E-9';
     cExpectedName = 'AExpected';
   public
+    /// <summary>Index der Unit AText.</summary>
+    class function IndexOf(const AText: string): TUnitIndex; static;
     /// <summary>Methode oder Routine an der Zeile (0-basiert), im Rumpf oder an der Deklaration; liefert die
     /// Deklaration (bei Methoden die in der Klasse). False ohne, bei Konstruktoren, Destruktoren und Methoden
     /// von Records oder Helfern.</summary>
@@ -442,6 +447,18 @@ begin
       Result := mSymbol;
       mFound := True;
     end;
+  end;
+end;
+
+class function TTestDrafts.IndexOf(const AText: string): TUnitIndex;
+var
+  mTree: TSyntaxTree;
+begin
+  mTree := TSyntaxTreeCache.Parse(AText);
+  try
+    Result := TIndexExtractor.Extract(mTree, '');
+  finally
+    mTree.Free;
   end;
 end;
 
@@ -1072,10 +1089,27 @@ begin
   end;
 end;
 
+/// <summary>Methode mit den fertigen Zeilen ADraft.Body.</summary>
+function BodyMethodText(const ADraft: TTestDraft; const ALineBreak: string): string;
+var
+  mLine: string;
+begin
+  Result := 'procedure ' + ADraft.Fixture + '.' + ADraft.TestName + ';' + ALineBreak + 'begin';
+  for mLine in ADraft.Body do
+  begin
+    Result := Result + ALineBreak + '  ' + mLine;
+  end;
+  Result := Result + ALineBreak + 'end;';
+end;
+
 class function TTestDrafts.MethodText(const ADraft: TTestDraft; const ALineBreak: string): string;
 var
   mWriter: TDraftWriter;
 begin
+  if Length(ADraft.Body) > 0 then
+  begin
+    Exit(BodyMethodText(ADraft, ALineBreak));
+  end;
   mWriter := Default(TDraftWriter);
   mWriter.Builder := TStringBuilder.Create;
   try
@@ -1097,19 +1131,6 @@ begin
 end;
 
 { Eintragen in die Testunit }
-
-/// <summary>Index der Unit AText.</summary>
-function UnitIndexOf(const AText: string): TUnitIndex;
-var
-  mTree: TSyntaxTree;
-begin
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    Result := TIndexExtractor.Extract(mTree, '');
-  finally
-    mTree.Free;
-  end;
-end;
 
 /// <summary>Testklasse: die Klasse AFixture, sonst die erste Klasse der Unit; False ohne Klasse.</summary>
 function FixtureSymbol(const AIndex: TUnitIndex; const AFixture: string; out ASymbol: TIndexSymbol): Boolean;
@@ -1255,7 +1276,7 @@ begin
   ANewText := '';
   AName := '';
   AReason := '';
-  mIndex := UnitIndexOf(AText);
+  mIndex := TTestDrafts.IndexOf(AText);
   if not FixtureSymbol(mIndex, ADraft.Fixture, mFixture) then
   begin
     AReason := cTexts[TTestDraftsText.NoTestClass].Text;

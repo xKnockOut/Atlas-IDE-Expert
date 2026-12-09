@@ -13,7 +13,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Events;
+  Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Build.Contract,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery;
 
 type
   TAtlasPipelineDelivery = class
@@ -23,6 +25,11 @@ type
     class procedure Start(AEvents: TAtlasCompileEvents; const AIsPascal: TFunc<string, Boolean>); static;
     /// <summary>Beide Teilnehmer abmelden (AEvents nil = Base hat die Ereignisse schon abgebaut).</summary>
     class procedure Stop(AEvents: TAtlasCompileEvents); static;
+    /// <summary>Befunde, die die beiden Schritte für AProject (Datei, Konfiguration, Plattform, OutputFile) jetzt
+    /// meldeten (#2661); False, wenn die Bereitstellung nicht lesbar ist (dann ohne Befunde). Der Schritt SDK
+    /// trägt nur bei, wenn die IDE ihn kennt. Nur nach Start.</summary>
+    class function Findings(const AProject: TAtlasCompileProject; out AFindings: TAtlasDeliveryFindings): Boolean;
+      static;
   end;
 
 implementation
@@ -38,7 +45,6 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Base.Platform.Projects.Context,
-  Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,
   Atlas.IDE.BuildPipeline.Pipeline.Delivery,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery,
@@ -51,6 +57,8 @@ var
   /// <summary>Teilnehmer an den Compile-Ereignissen (#2659); beim Stoppen abgemeldet.</summary>
   GSdk: TAtlasCompileParticipant;
   GFiles: TAtlasCompileParticipant;
+  /// <summary>Welche Moduldateien Quelltext sind (von Start), für die Seite „Auslieferung“.</summary>
+  GIsPascal: TFunc<string, Boolean>;
 
 { Einstellungen }
 
@@ -199,6 +207,7 @@ end;
 
 class procedure TAtlasPipelineDelivery.Start(AEvents: TAtlasCompileEvents; const AIsPascal: TFunc<string, Boolean>);
 begin
+  GIsPascal := AIsPascal;
   GSdk := NewParticipant(TAtlasDeliveryPart.Sdk, SdkSettingsFunc(), AIsPascal, AEvents);
   AEvents.Add(GSdk);
   GFiles := NewParticipant(TAtlasDeliveryPart.Files, FilesSettingsFunc(), AIsPascal, AEvents);
@@ -215,6 +224,37 @@ begin
   end;
   GFiles := nil;
   GSdk := nil;
+  GIsPascal := nil;
+end;
+
+class function TAtlasPipelineDelivery.Findings(const AProject: TAtlasCompileProject;
+  out AFindings: TAtlasDeliveryFindings): Boolean;
+var
+  mRead: TAtlasDeliveryReadFunc;
+  mPart: TAtlasDeliveryPart;
+  mInput: TAtlasDeliveryInput;
+  mExists: TAtlasDeliveryExistsFunc;
+begin
+  AFindings := nil;
+  Result := False;
+  if not Assigned(GIsPascal) then
+  begin
+    Exit;
+  end;
+  mRead := ReadFunc(GIsPascal);
+  mExists :=
+    function(const APath: string): Boolean
+    begin
+      Result := FileExists(APath);
+    end;
+  for mPart := Low(TAtlasDeliveryPart) to High(TAtlasDeliveryPart) do
+  begin
+    if mRead(AProject, mPart, mInput) then
+    begin
+      AFindings := AFindings + TAtlasDelivery.Evaluate(mPart, mInput, mExists);
+      Result := Result or (mPart = TAtlasDeliveryPart.Files);
+    end;
+  end;
 end;
 
 end.

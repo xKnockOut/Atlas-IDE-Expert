@@ -10,6 +10,8 @@
 // - Zeitgrenze je Test (tests.testTimeoutSec, #2397): Während die EXE läuft, fragt eine Wache die Seitendatei im Takt
 //   ab (Atlas.IDE.Tests.Testing.Hang). Ist derselbe Test länger offen als die Grenze, beendet der Lauf die EXE; der
 //   Hänger steht in der Ausgabe.
+// - Abbruch von außen (ACancel, z. B. „Rest abbrechen“ bei „Zuletzt rote zuerst“, #2401): Der Lauf beendet die EXE,
+//   sobald ACancel True liefert; Hung bleibt False.
 
 interface
 
@@ -39,9 +41,9 @@ type
   public
     /// <summary>Test-EXE von ATarget mit Bericht in einer Temp-Datei ausführen (im Thread des Laufs). Mit ALog (#2168)
     /// liegt die Seitendatei des Atlas-Loggers bereit; mit ALimitMs &gt; 0 beendet der Lauf die EXE, sobald ein Test
-    /// so lange offen ist (#2397, AExe.Hung).</summary>
+    /// so lange offen ist (#2397, AExe.Hung). Liefert ACancel (nil = nie) True, endet die EXE (#2401).</summary>
     class function Run(const AFactory: TAtlasTestsRunnerFactory; const ATarget: TAtlasTestTarget; ALog: Boolean;
-      ALimitMs: Int64; out AExe: TAtlasTestsExeOutput): TAtlasVcsRunResult; static;
+      ALimitMs: Int64; const ACancel: TFunc<Boolean>; out AExe: TAtlasTestsExeOutput): TAtlasVcsRunResult; static;
   end;
 
 implementation
@@ -186,7 +188,7 @@ begin
 end;
 
 class function TAtlasTestExeRun.Run(const AFactory: TAtlasTestsRunnerFactory; const ATarget: TAtlasTestTarget;
-  ALog: Boolean; ALimitMs: Int64; out AExe: TAtlasTestsExeOutput): TAtlasVcsRunResult;
+  ALog: Boolean; ALimitMs: Int64; const ACancel: TFunc<Boolean>; out AExe: TAtlasTestsExeOutput): TAtlasVcsRunResult;
 var
   mRunner: IAtlasVcsRunner;
   mResultFile, mLeakFile, mSideFile: string;
@@ -213,7 +215,8 @@ begin
       mRunner := AFactory(
         function: Boolean
         begin
-          Result := TAtlasShutdown.Signalled or ((mWatch <> nil) and mWatch.Poll);
+          Result := TAtlasShutdown.Signalled or ((mWatch <> nil) and mWatch.Poll) or
+            (Assigned(ACancel) and ACancel());
         end);
       Result := mRunner.Run(ATarget.Executable, TDUnitXCommandLine.Arguments(mResultFile, ATarget.Tests),
         ExtractFileDir(ATarget.Executable), TAtlasTestRun.cTimeoutMs);

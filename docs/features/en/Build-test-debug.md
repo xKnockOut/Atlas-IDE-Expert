@@ -32,6 +32,25 @@ Settings: `build.summary.compare`, `build.summary.sizePercent`, `build.summary.d
 
 Setting: `build.summary`
 
+### Delivery on one page
+
+- the command “Check delivery” (`buildPipeline.delivery`, on by default) summarises for the active project what has to be right before a release, with one light per point in the message window, without building
+- points: release options (release guard), version (options against tag or constant, #2642), manifest (DPI awareness), icon (the .ico holds 16, 32, 48 and 256 pixels), resources (no name twice with the same type in an .rc file), deployment (libraries and required files, #2659)
+- lights: ok, hint (unchanged version, missing icon sizes, no DPI awareness), violation, unknown (not readable) and off
+- `buildPipeline.delivery.checks` switches points on or off: `release, version, manifest, icon, resources, deployment`; only the named ones apply, `-icon` switches a point off, empty = all
+
+### Source state as include file
+
+- with `build.sourceInfo` Atlas writes `<project>.BuildInfo.inc` next to the `.dproj` before `make` and `build` (not for background checks, syntax checks and jobs of AI assistants; name in `build.sourceInfo.file`) (#2628)
+- constants: `cBuildVcs`, `cBuildCommit` (short Git commit or SVN revision), `cBuildBranch`, `cBuildDirty` (changed files), `cBuildDate` (UTC, ISO 8601), `cBuildConfig`, `cBuildPlatform`; the program includes the file with `{$I Project.BuildInfo.inc}` in the info dialog or a crash report
+- `make` writes only when the state changed (nothing is recompiled for the date alone), `build` always; without version control the texts are empty and `cBuildDirty` is False
+- `build.sourceInfo.versionKey` (for example `Comments`) carries “branch commit” for the build in the version information of the EXE and is reset afterwards; `build.sourceInfo.incrementBuild` raises the build number with every build (#532)
+- the command *Create BuildInfo.inc* writes the file at once and names the line to include it
+- the object `build.sourceInfo` in the `atlas.json` of the project (`enabled`, `file`, `versionKey`, `incrementBuild`) overrides the personal settings for this project
+- the crash and leak report of the debugger (*Paste crash or leak report …*) names commit, branch, date, configuration and platform from the file of the last build
+
+Settings: `build.sourceInfo`, `build.sourceInfo.file`, `build.sourceInfo.versionKey`, `build.sourceInfo.incrementBuild`
+
 ### Without a command-line compiler (Starter, Community)
 
 - At startup Atlas looks for `dcc32.exe` or `dcc64.exe` in the installation folder (#1822); RAD Studio Starter and, depending on the version, Community have no command-line compiler
@@ -219,6 +238,41 @@ With many warnings the IDE message view is hard to read. The window shows the me
 - History: per build time, target, duration, result and the number of errors, warnings and hints, the last 20 builds per project (up to 8 projects). Atlas keeps the messages themselves only for the last two builds of each target
 - The plugin groups and compares itself; only the explanation in the hover comes from the server catalog
 - Command `Atlas.CompilerMessages` (Atlas menu › Build › Group and compare compiler messages…); it works on demand and has no permanent UI, so it has no switch of its own
+
+### Detect false Error Insight messages (#567)
+
+The built-in Error Insight of the IDE sometimes reports errors the compiler does not know (red squiggles under valid code, especially in large projects, with generics or include files). After a build Atlas compares them with the compiler and shows which errors of Error Insight are not confirmed.
+
+- When: If a compiler run ends without errors (a build by the user or the check in the background after saving, #548), Atlas reads the errors of Error Insight in the open files of the project and compares them with the messages of the compiler. An Error Insight error counts as confirmed if the compiler reports an error in the same file and line. Where the compiler has no error, the Error Insight error stands as unconfirmed
+- Where: The status bar shows "Error Insight: n unconfirmed"; a click (or the command `Atlas.ErrorInsightCheck`, Atlas menu › Build › Compare Error Insight with the compiler…) opens the list with file, line and message; double-click, Enter or "Go to place" jumps to the editor. Without unconfirmed errors the field stays away
+- If the run ends with errors, Atlas does not judge: the compiler has not seen all files then, an Error Insight error in an untouched file would be no proof
+- The one-time offer: on the first finding Atlas shows the dialog once by itself and offers to switch the built-in Error Insight off, with the reason that the compiler message is reliable and Atlas provides its own check of the source. The switch only changes the value of the IDE (value "Error Insight" of the IDE in the registry), takes effect at the next start of the IDE and can be reverted at any time in the same dialog (or through the command). After that Atlas does not ask by itself again (marker `build.errorInsightOffered`, not visible in the options)
+- Readability of Error Insight: Atlas reads it like the window "Atlas check" (source "IDE", Open Tools API `IOTAModuleErrors`). If the source is switched off (`problems.ideErrors`) or the IDE answers too slowly, Atlas shows no number; the command then explains that Atlas cannot read the messages and still offers the switch
+- Setting `build.errorInsightCheck` (options › Compiler, default on): off = no comparison, no status field, no offer, and the command disappears
+
+### Marks on the editor tabs (#563)
+
+Whether a unit has errors or warnings shows up only in the editor or in the message view. Atlas therefore puts a thin strip on the lower edge of the tab: red for errors, yellow for warnings without errors.
+
+- What counts: messages of the compiler (from the last build or the check in the background, #548) and findings of Atlas (syntax, check rules with severity error or warning). Not counted are errors of the IDE Error Insight, failed tests, findings of project tasks and inactive regions. A finding the compiler confirms counts once
+- Hint: If the IDE shows a hint for the tab (the path of the file), Atlas appends the numbers: "Errors: 2, Warnings: 3"
+- When the marks change: with the state of the findings. Findings of Atlas follow typing and checking; messages of the compiler stay until the next build or the check in the background replaces them. Files with the same name in different folders are assigned to the tabs in order, like "Continue" on the welcome page
+- How it draws: The IDE draws its tabs unchanged; after every paint Atlas lays the strip on top (the Open Tools API has no way to decorate tabs). The tab control is not documented. Atlas therefore checks before the first paint that it has the property `Tabs` and the method `ItemRect`; if one is missing Atlas draws nothing, the tabs stay as they are, and a line in the diagnostic log names the reason
+- Setting `build.tabMarkers` (Options › Compiler, default "Compiler and Atlas"): `compiler` counts only messages of the compiler, `off` draws nothing, unhooks and lets the timer rest
+
+### Help with internal compiler errors (#566)
+
+When the compiler stops with "F2084 Internal error" (also "interner Fehler" in Delphi with a German interface) or with "Out of memory", the cause is almost never the source code but stale intermediate files (DCUs), the compiler, or the full address space of the 32-bit IDE. Atlas recognises this and offers the steps that usually help after the build.
+
+- Detection: a message of severity error or fatal error with "Internal error", "interner Fehler" or "Out of memory" in the text. Other errors, warnings and hints trigger nothing; neither does a unit that merely has "Internal" in its name
+- The dialog names the affected unit (from the file name of the message) and three steps; on "Out of memory" it explains that the 32-bit IDE fills its address space in large projects and that the restart frees the memory:
+  1. Delete the DCUs of the unit and of all units that depend on it (from the unit relations of the server, all levels), then rebuild quickly (Make). Only `.dcu` files with exactly these unit names are deleted, in the output folder of the project (project option "Unit output directory" with platform and configuration substituted, otherwise next to the sources and in the project folder, last `Platform\Configuration` under the project folder); message "N .dcu files deleted". If the server is not running Atlas deletes only the DCU of the unit itself and says so
+  2. Clean the project (the IDE's "Clean" command) and rebuild everything (Build)
+  3. Restart the IDE: Atlas asks if there are unsaved files, saves them, closes the IDE and starts it again with the same project through a small script in the temp folder, which deletes itself afterwards
+- Atlas remembers per project (`%LOCALAPPDATA%\Atlas\internal-fixes.txt`) which step helped and shows it first the next time with the note "helped last time". A step counts as having helped when the user's next build succeeds without an internal error (it survives the restart of the IDE because Atlas notes the step as "pending" beforehand); if the error comes back Atlas forgets the step
+- After a step by Atlas the dialog does not open again at once; a message appears instead ("The internal compiler error persists"); the command "Help with an internal compiler error…" (Atlas menu, visible only while an internal error exists) opens it at any time. Only builds of the user and Atlas's own rebuilds count; background checks (#548), "Clean", "Link" and requests of others (build on open, Claude Code) do not count
+- Error report: "Prepare an error report …" creates a file `report.txt` (message, code, unit, Delphi version, project, configuration, platform; without source code and without folder paths, in English) and a copy of the project file (`.dproj`) under `%LOCALAPPDATA%\Atlas\reports\InternalError-<unit>-<time>` that can be given to the vendor, and opens the folder
+- Setting `build.internalErrorHelp` (Options › Compiler, default on): off = no detection, no dialog and no command
 
 ### Build tool for Claude Code
 
@@ -447,6 +501,42 @@ Open it from the command palette and the context menu of a test unit (*Atlas ›
 
 Settings (project, `atlas.json`): `tests.traces.folders`, `tests.traces.registry`, `tests.traces.allow`
 
+### Property tests with random inputs (#2629)
+
+Fixed examples only find what someone thought of. A property test states what must hold for **all** inputs (“formatting twice gives the same as formatting once”), generates many random inputs and shrinks a violation to the smallest case that still fails.
+
+The helper unit `Atlas.Testing.Properties` lives in `Setup\Vorlagen` (MIT license, RTL and DUnitX only, Delphi 12 and newer, no dependency on Atlas); copy it into the test project or add its folder to the search path:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotent;
+begin
+  TProperty.Check<string>(Gen.UnitText, 200,
+    function(const ASource: string): Boolean
+    begin
+      Result := Format(Format(ASource)) = Format(ASource);
+    end);
+end;
+```
+
+- **Generators** (`Gen`): `Int`, `Bool`, `OneOf` (choice from a list), `Text` (printable ASCII), `Unicode` (including characters outside the BMP), `Controls` (with control characters), `ArrayOf<T>`, `Custom<T>` for your own types and, for Pascal source, `PascalIdent`, `Expression` and `UnitText` (from a small grammar, with comments, directives and long lines in unusual places). Every generator knows its shrinker.
+- **Run:** `TProperty.Check<T>(generator, runs, property[, seed])`. The property holds if it returns `True` and raises nothing. Inputs grow with the number of the run (small ones first). On a failure `Check` shrinks the case (at most `MaxShrinkTries` attempts and `ShrinkLimitMs` milliseconds) and calls `Assert.Fail` with the smallest case and the seed. The same seed with the same runs and generator produces the same cases.
+- **Seed:** the parameter, else `TProperty.Seed`, else the environment variable `ATLAS_PROPERTY_SEED`, else random. In CI always give a fixed seed and a fixed number of runs, or CI itself turns flaky; free runs only locally. `TimeLimitMs` limits the runs per property.
+- **Message:** it ends with the line `##atlas-property seed=… runs=… shrinks=… pinned=… type=… case=…` (seed, runs, shrinking steps, whether the case was already pinned, the generator's type and the smallest case as a Pascal expression). With `TProperty.English := True` the rest of the text is English.
+
+**Keeping a case:** select a failed test in the “Atlas Tests” window whose message names a **new** shrunk case, and the *Details* tab shows the button *Keep as [TestCase]*. Atlas adds a method `<Name>Pinned` next to the property's test method; it pins the case with `TProperty.Pin<T>(<case>)` and then runs the property once more with only that case:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotentPinned;
+begin
+  TProperty.Pin<string>('unit A; var B: (*{*) Integer; end.');
+  FormatIsIdempotent;
+end;
+```
+
+The change is one undo step in the test unit. A case that `TProperty.Pin` already pins does not offer the button again; Atlas refuses a case over 900 characters or with a line break and says why. The way runs through the server command `atlas.server.propertyCase` (read-only, concurrent, like the TestCase table).
+
+**In Atlas itself:** `Editing.Properties.Tests` checks, with a fixed seed and 150 runs, the formatter (formatting twice gives the same as once, the tokens stay), the tokenizer (the tokens reassemble the text without gaps) and the parser (no crash on any text, error positions lie inside the text, generated units read without syntax errors in at least 90 % of the cases). The rule `dunitx-test-without-assert` counts `TProperty.Check` as an assertion.
+
 ### Flaky tests (#1773)
 A test is flaky when it is sometimes green and sometimes red without a change to its body (time, threads, order, files).
 - After every run from the IDE, Atlas keeps the last results of each test (`tests.flaky.runs`, default 10) with the checksum of the method body, as for “outdated” (#1770). A test with `[TestCase]` counts as red in a run if one of its cases was red; skipped only does not count.
@@ -484,6 +574,14 @@ DUnitX has no time limit per test, and the test EXE writes its report only at th
 - A hung test stays marked until the test has a result again (green or red in a later run).
 - Applies to every run from Atlas: run tests, re-run failed, series, test lists, tests on save, test lens. Not to runs in the debugger (there the user pauses) and not to the mutation run (own limit `tests.mutation.timeoutSec`).
 Settings: `tests.testTimeoutSec`
+
+### Run the tests that failed last time first (#2401)
+With a test suite that runs for minutes, after a fix you only want to know whether the tests that were red are green now. With `tests.failedFirst` (default off) “Run all tests” first runs only the tests that failed in the last run, and then the rest.
+- The result of the short first run appears at once in the *Atlas Tests* window and in the message view (“Tests: Tests that failed last time: 3 now green, 1 still red.”), then the rest runs without a new build (“The rest is running …”). Both runs make one combined state: marks, status bar, summary and problems show the whole, and the history for flaky tests counts every test once.
+- The detour only pays off when the last run of all tests took at least 20 seconds (measured in this IDE session); below that everything runs in one run, as it does when no test was red or a red test no longer exists (renamed, deleted).
+- *Cancel test series or rest* (context menu of the tree and command palette) ends the second run; the results of the first part stay, the message view says “rest cancelled”.
+- In the context menu of the tree the entry *Failed first* (with a check mark) switches the same setting. Runs of single tests, series, test lists and “Tests on save” stay one run.
+Settings: `tests.failedFirst`
 
 ### Leaks per test (#1774)
 
@@ -560,6 +658,20 @@ Settings: `tests.affected`, `tests.affectedDepth`, `tests.affectedBeforeCommit`
 ### Launch profiles
 
 - For parameters, working folder, environment and host application
+
+<a id="window-atlasselftest"></a>
+### “Atlas Self-test” window (#3638)
+
+Open it with *Atlas › Self-test* or the command palette. The window can be docked and comes back with the desktop. It plays scenarios that describe what a person would do and see in the IDE: open a file, place the caret, press a key, run a command, check what Atlas shows. It is meant for Atlas development and for teams that check their plugin against the real IDE. The module belongs to the test profile and is not part of the default set.
+
+- The scenarios are `*.json` files under `Tests\Ide\Scenarios` next to the project group (up to three levels above; the environment variable `ATLAS_SELFTEST_FOLDER` can name the folder). The *Scenario set* list chooses a set; the tree shows area › scenario with the duration in milliseconds.
+- Every row has a dot with its state: green passed, red failed, yellow invalid, grey not run, hand for scenarios that are checked by hand. Below, the selected scenario shows the step that failed with checkpoint, expected and actual value and, if an exception was in the log, the excerpt from `atlas.log`.
+- *Run all*, *Run failed* and *Run selected* (Ctrl+R) start the run, *Stop* ends it after the current step. *Only failed* and the search box filter at once. If Atlas is not ready yet (server starting, index being built), the run waits and the status line names the reason.
+- A scenario fails if a step fails, a checkpoint returns another value or is not ready in time, the time budget is exceeded, or an exception appears in `atlas.log` during the scenario. An exception in one scenario ends only that scenario.
+- *Save report …* writes the result as JSON; without manual work the same file is written to `%LOCALAPPDATA%\Atlas\selftest\<timestamp>.json`.
+- Key presses go to the editor window of the IDE as real keyboard input; the IDE must be in the foreground, otherwise the step fails with a message.
+
+More on scenarios, checkpoints and the report: [docs/Selbsttest.md](../../Selbsttest.md).
 
 ## Debug: values and display
 
@@ -1330,3 +1442,9 @@ Settings: `debug.threadsInSource`, `debug.threadFreeze`
 - Stopping at every call site slows the program down; the Atlas status bar shows “Origin: 12 call sites” in yellow while the breakpoints are set.
 
 Settings: `debug.asyncOrigin`, `debug.asyncOrigin.maxPerSite`
+
+## Report long builds (#535)
+
+If a build of the user takes longer than `build.notifyAfterSeconds` seconds (default 20, 0 switches off) and the IDE is not in the foreground at the end, its taskbar button flashes until you return and Windows shows a notification with the result, duration and the number of errors, warnings and hints. A click brings the IDE to the front and jumps to the first error message. Atlas background checks never report. The “Build finished” entry in the notification center (`notifications.enabled`) stays as it is; the notification outside the IDE needs the center.
+
+Switch: `build.notifyAfterSeconds`.

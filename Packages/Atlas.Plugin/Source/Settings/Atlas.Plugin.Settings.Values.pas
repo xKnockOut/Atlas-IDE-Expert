@@ -23,6 +23,7 @@ uses
   Atlas.Plugin.Settings.Values.Completion,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.Values.Editor,
+  Atlas.Plugin.Settings.Values.Editor.StickyScroll,
   Atlas.Plugin.Settings.Values.Editor.UnitSearch,
   Atlas.Plugin.Settings.Values.General,
   Atlas.Plugin.Settings.Values.Highlighting,
@@ -116,9 +117,9 @@ type
     cMaxAssistantsLogMax = Atlas.Plugin.Settings.Values.Build.cMaxAssistantsLogMax;
     cMinDataFlowDepth = Atlas.Plugin.Settings.Values.Editor.cMinDataFlowDepth;
     cMaxDataFlowDepth = Atlas.Plugin.Settings.Values.Editor.cMaxDataFlowDepth;
-    cMinStickyLines = Atlas.Plugin.Settings.Values.Editor.cMinStickyLines;
-    cMaxStickyLines = Atlas.Plugin.Settings.Values.Editor.cMaxStickyLines;
-    cMinStickyBlockLines = Atlas.Plugin.Settings.Values.Editor.cMinStickyBlockLines;
+    cMinStickyLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMinStickyLines;
+    cMaxStickyLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMaxStickyLines;
+    cMinStickyBlockLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMinStickyBlockLines;
     cMinSelectionMatchLength = Atlas.Plugin.Settings.Values.Highlighting.cMinSelectionMatchLength;
     cMaxSelectionMatchLength = Atlas.Plugin.Settings.Values.Highlighting.cMaxSelectionMatchLength;
     cMinSelectionMatches = Atlas.Plugin.Settings.Values.Highlighting.cMinSelectionMatches;
@@ -435,6 +436,8 @@ type
     property FixBulk: Boolean read FRules.FixBulk write FRules.FixBulk;
     property ProblemsReportFalseAlarm: Boolean read FRules.ProblemsReportFalseAlarm
       write FRules.ProblemsReportFalseAlarm;
+    property RuleChecksSuppressionPatterns: Boolean read FRules.RuleChecksSuppressionPatterns
+      write FRules.RuleChecksSuppressionPatterns;
     property FixCompilerBulk: Boolean read FRules.FixCompilerBulk write FRules.FixCompilerBulk;
     property HoverProblemActions: Boolean read FEditorInsight.HoverProblemActions
       write FEditorInsight.HoverProblemActions;
@@ -554,6 +557,7 @@ type
     property TestsShowDuration: Boolean read FBuild.TestsShowDuration write FBuild.TestsShowDuration;
     property TestsWindow: Boolean read FBuild.TestsWindow write FBuild.TestsWindow;
     property TestsWindowOnFailure: Boolean read FBuild.TestsWindowOnFailure write FBuild.TestsWindowOnFailure;
+    property TestsFailedFirst: Boolean read FBuild.TestsFailedFirst write FBuild.TestsFailedFirst;
     property TestsLists: Boolean read FBuild.TestsLists write FBuild.TestsLists;
     property TestsListsRunKey: Integer read FBuild.TestsListsRunKey write FBuild.TestsListsRunKey;
     property TestsLog: Boolean read FBuild.TestsLog write FBuild.TestsLog;
@@ -590,6 +594,11 @@ type
     property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
       write FBuild.BuildSwitchesInStatusBar;
     property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;
+    property BuildErrorInsightCheck: Boolean read FBuild.BuildErrorInsightCheck write FBuild.BuildErrorInsightCheck;
+    property BuildErrorInsightOffered: Boolean read FBuild.BuildErrorInsightOffered
+      write FBuild.BuildErrorInsightOffered;
+    property BuildTabMarkers: string read FBuild.BuildTabMarkers write FBuild.BuildTabMarkers;
+    property BuildInternalErrorHelp: Boolean read FBuild.BuildInternalErrorHelp write FBuild.BuildInternalErrorHelp;
     property ReleaseGuard: Boolean read FBuild.ReleaseGuard write FBuild.ReleaseGuard;
     property BuildGate: string read FBuild.BuildGate write FBuild.BuildGate;
     property TasksEnabled: Boolean read FBuild.TasksEnabled write FBuild.TasksEnabled;
@@ -602,10 +611,20 @@ type
     property TasksRunOnSave: Boolean read FBuild.TasksRunOnSave write FBuild.TasksRunOnSave;
     property TasksStartProfiles: Boolean read FBuild.TasksStartProfiles write FBuild.TasksStartProfiles;
     property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
+    property BuildNotifyAfterSeconds: Integer read FBuild.BuildNotifyAfterSeconds
+      write FBuild.BuildNotifyAfterSeconds;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
     property BuildSdkCheck: Boolean read FBuild.BuildSdkCheck write FBuild.BuildSdkCheck;
+    property BuildDelivery: Boolean read FBuild.BuildDelivery write FBuild.BuildDelivery;
+    property BuildDeliveryChecks: string read FBuild.BuildDeliveryChecks write FBuild.BuildDeliveryChecks;
     property BuildDeploymentCheck: string read FBuild.BuildDeploymentCheck write FBuild.BuildDeploymentCheck;
+    property BuildSourceInfo: Boolean read FBuild.BuildSourceInfo write FBuild.BuildSourceInfo;
+    property BuildSourceInfoFile: string read FBuild.BuildSourceInfoFile write FBuild.BuildSourceInfoFile;
+    property BuildSourceInfoVersionKey: string read FBuild.BuildSourceInfoVersionKey
+      write FBuild.BuildSourceInfoVersionKey;
+    property BuildSourceInfoIncrement: Boolean read FBuild.BuildSourceInfoIncrement
+      write FBuild.BuildSourceInfoIncrement;
     property ReleaseConfigs: string read FBuild.ReleaseConfigs write FBuild.ReleaseConfigs;
     property ReleaseChecks: string read FBuild.ReleaseChecks write FBuild.ReleaseChecks;
     property ReleaseDebugUnits: string read FBuild.ReleaseDebugUnits write FBuild.ReleaseDebugUnits;
@@ -812,6 +831,8 @@ type
       write FKeyPriorities.DiagnosticModeKeyPriority;
     property DiagnosticsProcesses: Boolean read FGeneralServer.DiagnosticsProcesses
       write FGeneralServer.DiagnosticsProcesses;
+    property DiagnosticsHangAnalysis: Boolean read FGeneralServer.DiagnosticsHangAnalysis
+      write FGeneralServer.DiagnosticsHangAnalysis;
     property ServerStatusWindow: Boolean read FGeneralServer.ServerStatusWindow write FGeneralServer.ServerStatusWindow;
     property ArchitectureEnabled: Boolean read FGeneralServer.ArchitectureEnabled
       write FGeneralServer.ArchitectureEnabled;

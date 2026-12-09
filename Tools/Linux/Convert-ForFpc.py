@@ -46,7 +46,9 @@ else:
 
 # Ordner unter der Wurzel des Repositorys, deren Units der Server nie braucht (Tests, Installer, Werkzeuge,
 # Bauausgabe). Nur am Anfang des Pfads: Feature-Ordner wie Source/UI/Setup gehören dazu.
-SKIP_DIRS = ('/.git/', '/Setup/', '/Tools/', '/Editors/', '/docs/', '/Output/') + (() if WITH_TESTS else ('/Tests/',))
+# Setup/Vorlagen (Hilfs-Units für Testprojekte, #2629) gehört zu den Tests; der Server braucht Setup nicht.
+SKIP_DIRS = ('/.git/', '/Tools/', '/Editors/', '/docs/', '/Output/') + (
+    ('/Setup/Beispiele/', '/Setup/Profile/', '/Setup/Tipps/') if WITH_TESTS else ('/Setup/', '/Tests/'))
 
 # DUnitX-Attribute stehen in Testunits allein auf einer Zeile; der Ersatz in Compat/DUnitX kennt sie nicht.
 TEST_ATTRIBUTE = re.compile(r"^[ \t]*\[(TestFixture|Setup|TearDown|SetupFixture|TearDownFixture|Test|TestCase|Category|Ignore|"

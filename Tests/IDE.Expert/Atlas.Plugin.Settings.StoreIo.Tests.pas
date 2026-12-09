@@ -168,6 +168,7 @@ begin
   Assert.IsTrue(ASettings.TestsShowDuration, 'Dauer an der Testmarke standardmäßig an (#1772)');
   Assert.IsTrue(ASettings.TestsWindow, 'Fenster „Atlas-Tests“ standardmäßig an (#1776)');
   Assert.IsTrue(ASettings.TestsWindowOnFailure, 'Fenster bei Fehlschlägen öffnen standardmäßig an (#2467)');
+  Assert.IsFalse(ASettings.TestsFailedFirst, 'Zuletzt rote Tests zuerst standardmäßig aus (#2401)');
   Assert.IsTrue(ASettings.TestsLists, 'Testlisten standardmäßig an (#2167)');
   Assert.AreEqual($C052, ASettings.TestsListsRunKey, 'Testliste mit Strg+Alt+R (#2167)');
   Assert.IsTrue(ASettings.EditorStatusBarTests, 'Teststand in der Statusleiste standardmäßig an (#1777)');
@@ -247,6 +248,9 @@ begin
   Assert.IsTrue(ASettings.BuildCompilerSwitches, 'build.compilerSwitches (#558)');
   Assert.IsFalse(ASettings.BuildSwitchesInStatusBar, 'build.showSwitchesInStatusBar (#558)');
   Assert.IsTrue(ASettings.BuildDimFollowUpErrors, 'build.dimFollowUpErrors standardmäßig an (#560)');
+  Assert.IsTrue(ASettings.BuildErrorInsightCheck, 'build.errorInsightCheck standardmäßig an (#567)');
+  Assert.IsFalse(ASettings.BuildErrorInsightOffered, 'build.errorInsightOffered standardmäßig aus (#567)');
+  Assert.IsTrue(ASettings.BuildInternalErrorHelp, 'build.internalErrorHelp standardmäßig an (#566)');
   Assert.IsTrue(ASettings.StartProfiles, 'Startprofile standardmäßig an (#575)');
   Assert.IsTrue(ASettings.StartProfilesStatusField, 'Startprofil in der Statusleiste standardmäßig an (#575)');
   Assert.IsTrue(ASettings.TestDebug, 'Test debuggen standardmäßig da (#585)');
@@ -354,6 +358,8 @@ begin
   Assert.IsFalse(ASettings.DiagnosticModeKeyPriority);
   // Prozesse am Projekt (#62).
   Assert.IsTrue(ASettings.DiagnosticsProcesses);
+  // Knopf „Auswerten“ für die Hänger des Diagnosepakets (#3636).
+  Assert.IsTrue(ASettings.DiagnosticsHangAnalysis);
   Assert.IsTrue(ASettings.ServerStatusWindow, 'Fenster „Atlas-Server“ (#1356) an');
   // Einrichtung mit Prüfliste (#625): beim Start zeigen, solange nicht alles grün ist; noch nie gesehen.
   Assert.IsTrue(ASettings.SetupChecklist);
@@ -427,6 +433,7 @@ begin
   ASettings.TestsShowDuration := False;
   ASettings.TestsWindow := False;
   ASettings.TestsWindowOnFailure := False;
+  ASettings.TestsFailedFirst := True;
   ASettings.TestsLists := False;
   ASettings.TestsListsRunKey := 0;
   ASettings.TestsSlowMs := 1000;
@@ -498,6 +505,9 @@ begin
   ASettings.BuildCompilerSwitches := False;
   ASettings.BuildSwitchesInStatusBar := True;
   ASettings.BuildDimFollowUpErrors := False;
+  ASettings.BuildErrorInsightCheck := False;
+  ASettings.BuildErrorInsightOffered := True;
+  ASettings.BuildInternalErrorHelp := False;
   ASettings.StartProfiles := False;
   ASettings.StartProfilesStatusField := False;
 end;
@@ -604,6 +614,7 @@ begin
   ASettings.DiagnosticModeKey := $6044;
   ASettings.DiagnosticModeKeyPriority := True;
   ASettings.DiagnosticsProcesses := False;
+  ASettings.DiagnosticsHangAnalysis := False;
   ASettings.ServerStatusWindow := False;
   ASettings.SetupChecklist := False;
   ASettings.SetupChecklistSeen := True;
@@ -663,6 +674,7 @@ begin
   Assert.IsFalse(ALoaded.TestsShowDuration, 'tests.showDuration (#1772)');
   Assert.IsFalse(ALoaded.TestsWindow, 'tests.window (#1776)');
   Assert.IsFalse(ALoaded.TestsWindowOnFailure, 'tests.window.openOnFailure (#2467)');
+  Assert.IsTrue(ALoaded.TestsFailedFirst, 'tests.failedFirst (#2401)');
   Assert.IsFalse(ALoaded.TestsLists, 'tests.lists (#2167)');
   Assert.AreEqual(0, ALoaded.TestsListsRunKey, 'tests.lists.runKey (#2167)');
   Assert.AreEqual(1000, ALoaded.TestsSlowMs, 'tests.slowMs (#1772)');
@@ -735,6 +747,9 @@ begin
   Assert.IsFalse(ALoaded.BuildCompilerSwitches);
   Assert.IsTrue(ALoaded.BuildSwitchesInStatusBar);
   Assert.IsFalse(ALoaded.BuildDimFollowUpErrors, 'build.dimFollowUpErrors (#560)');
+  Assert.IsFalse(ALoaded.BuildErrorInsightCheck, 'build.errorInsightCheck (#567)');
+  Assert.IsTrue(ALoaded.BuildErrorInsightOffered, 'build.errorInsightOffered (#567)');
+  Assert.IsFalse(ALoaded.BuildInternalErrorHelp, 'build.internalErrorHelp (#566)');
   Assert.IsFalse(ALoaded.StartProfiles);
   Assert.IsFalse(ALoaded.StartProfilesStatusField);
 end;
@@ -852,6 +867,7 @@ begin
   Assert.AreEqual($6044, ALoaded.DiagnosticModeKey);
   Assert.IsTrue(ALoaded.DiagnosticModeKeyPriority);
   Assert.IsFalse(ALoaded.DiagnosticsProcesses);
+  Assert.IsFalse(ALoaded.DiagnosticsHangAnalysis);
   Assert.IsFalse(ALoaded.ServerStatusWindow);
   Assert.IsFalse(ALoaded.SetupChecklist);
   Assert.IsTrue(ALoaded.SetupChecklistSeen);
@@ -905,6 +921,7 @@ begin
   ASettings.ProblemsLiveDelayMs := 900;
   ASettings.FixBulk := False;
   ASettings.ProblemsReportFalseAlarm := False;
+  ASettings.RuleChecksSuppressionPatterns := False;
   ASettings.FixCompilerBulk := False;
   ASettings.HoverProblemActions := False;
   ASettings.ProblemsMessageList := True;
@@ -930,6 +947,7 @@ begin
   Assert.AreEqual(900, ALoaded.ProblemsLiveDelayMs);
   Assert.IsFalse(ALoaded.FixBulk);
   Assert.IsFalse(ALoaded.ProblemsReportFalseAlarm);
+  Assert.IsFalse(ALoaded.RuleChecksSuppressionPatterns);
   Assert.IsFalse(ALoaded.FixCompilerBulk);
   Assert.IsFalse(ALoaded.HoverProblemActions);
   Assert.AreEqual('both', ALoaded.ProblemsCompilerMerge);
@@ -987,6 +1005,7 @@ begin
   Assert.AreEqual($C050, mSettings.ProblemsWindowKey, 'Strg+Alt+P');
   Assert.IsTrue(mSettings.FixBulk, 'Sammelkorrektur (#1352) an');
   Assert.IsTrue(mSettings.ProblemsReportFalseAlarm, 'Fehlalarm melden (#2604) an');
+  Assert.IsTrue(mSettings.RuleChecksSuppressionPatterns, 'Muster erkennen (#2614) an');
   Assert.IsTrue(mSettings.FixCompilerBulk, 'Compilerkorrekturen (#2631) an');
   Assert.IsTrue(mSettings.HoverProblemActions);
   Assert.IsFalse(mSettings.ProblemsMessageList, 'Meldungsfenster-Gruppe seit dem Prüffenster aus');
@@ -1254,6 +1273,39 @@ begin
 end;
 
 /// <summary>Normalize begrenzt die Zahlenwerte der Testeinstellungen auf ihre Bereiche.</summary>
+procedure CheckTestsLimitClamps(var ASettings: TAtlasPluginSettings);
+begin
+  // tests.untested.warnPercent (#1783): 0 bis 100.
+  ASettings.TestsUntestedWarnPercent := -5;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsUntestedWarnPercent, ASettings.TestsUntestedWarnPercent);
+  ASettings.TestsUntestedWarnPercent := 150;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsUntestedWarnPercent, ASettings.TestsUntestedWarnPercent);
+  // tests.onSave.max (#1775): 1 bis 1000.
+  ASettings.TestsOnSaveMax := 0;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsOnSaveMax, ASettings.TestsOnSaveMax);
+  ASettings.TestsOnSaveMax := 5000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsOnSaveMax, ASettings.TestsOnSaveMax);
+  // tests.slowMs (#1772): 50 bis 60000.
+  ASettings.TestsSlowMs := 10;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsSlowMs, ASettings.TestsSlowMs);
+  ASettings.TestsSlowMs := 100000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowMs, ASettings.TestsSlowMs);
+  // tests.testTimeoutSec (#2397): 0 (aus) bis 3600.
+  ASettings.TestsTestTimeoutSec := -5;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
+  Assert.AreEqual(0, TAtlasPluginSettings.cMinTestsTestTimeoutSec, '0 schaltet die Zeitgrenze ab');
+  ASettings.TestsTestTimeoutSec := 100000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
+end;
+
 procedure CheckTestsClamps(var ASettings: TAtlasPluginSettings);
 begin
   // tests.affectedDepth (#1353): 1 bis 5.
@@ -1297,35 +1349,7 @@ begin
   ASettings.ProblemsNewCodeDays := 5000;
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxNewCodeDays, ASettings.ProblemsNewCodeDays);
-  // tests.untested.warnPercent (#1783): 0 bis 100.
-  ASettings.TestsUntestedWarnPercent := -5;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsUntestedWarnPercent, ASettings.TestsUntestedWarnPercent);
-  ASettings.TestsUntestedWarnPercent := 150;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsUntestedWarnPercent, ASettings.TestsUntestedWarnPercent);
-  // tests.onSave.max (#1775): 1 bis 1000.
-  ASettings.TestsOnSaveMax := 0;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsOnSaveMax, ASettings.TestsOnSaveMax);
-  ASettings.TestsOnSaveMax := 5000;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsOnSaveMax, ASettings.TestsOnSaveMax);
-  // tests.slowMs (#1772): 50 bis 60000.
-  ASettings.TestsSlowMs := 10;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsSlowMs, ASettings.TestsSlowMs);
-  ASettings.TestsSlowMs := 100000;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowMs, ASettings.TestsSlowMs);
-  // tests.testTimeoutSec (#2397): 0 (aus) bis 3600.
-  ASettings.TestsTestTimeoutSec := -5;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
-  Assert.AreEqual(0, TAtlasPluginSettings.cMinTestsTestTimeoutSec, '0 schaltet die Zeitgrenze ab');
-  ASettings.TestsTestTimeoutSec := 100000;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
+  CheckTestsLimitClamps(ASettings);
   CheckTestsRunClamps(ASettings);
 end;
 

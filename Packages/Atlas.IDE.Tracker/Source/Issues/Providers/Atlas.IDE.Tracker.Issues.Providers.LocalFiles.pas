@@ -42,7 +42,6 @@ type
 implementation
 
 uses
-  System.Types,
   System.Classes,
   System.IOUtils,
   Atlas.Text.Files,
@@ -126,9 +125,9 @@ begin
   Result := DeleteFile(AFileName);
 end;
 
-/// <summary>Namen der RTL als TArray&lt;string&gt;, Element für Element (unter FPC ist TStringDynArray ein Feld
-/// anderer Zeichenketten).</summary>
-function ToArray(const ANames: TStringDynArray): TArray<string>;
+/// <summary>Namen der RTL als TArray&lt;string&gt;, Element für Element. Ein offenes Feld nimmt sowohl
+/// TStringDynArray (Delphi) als auch TArray&lt;string&gt; (FPC-Ersatz der RTL) an.</summary>
+function ToArray(const ANames: array of string): TArray<string>;
 var
   mIndex: Integer;
 begin

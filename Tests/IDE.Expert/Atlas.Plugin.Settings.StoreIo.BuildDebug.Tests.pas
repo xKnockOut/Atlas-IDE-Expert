@@ -46,6 +46,10 @@ type
     /// buildPipeline.deploymentCheck (Vorgabe warn), Normalisieren, Speichern und Laden.</summary>
     [Test]
     procedure DeliveryCheckOptions;
+    /// <summary>Seite „Auslieferung“ (#2661): buildPipeline.delivery (Vorgabe an) und .checks (Vorgabe leer),
+    /// Trimmen, Speichern und Laden.</summary>
+    [Test]
+    procedure DeliveryPageOptions;
     /// <summary>Stufe der Prüfung je Branch (#2634): build.gateByBranch mit Vorgabe (leer), Normalisieren, Speichern
     /// und Laden.</summary>
     [Test]
@@ -62,6 +66,10 @@ type
     /// Normalisieren, Speichern und Laden.</summary>
     [Test]
     procedure StopRunningProgramOption;
+    /// <summary>Marken an den Editor-Reitern (#563): build.tabMarkers mit Vorgabe all, Normalisieren, Speichern und
+    /// Laden.</summary>
+    [Test]
+    procedure TabMarkersOption;
     /// <summary>Ereignisprotokoll (#580): debug.eventLog an, debug.eventLogColors mit Vorgabe, Speichern und Laden.
     /// </summary>
     [Test]
@@ -603,6 +611,27 @@ begin
   mLoaded.Load(mStore);
   Assert.AreEqual('never', mLoaded.BuildStopRunningProgram);
 end;
+
+procedure TAtlasBuildDebugSettingsTests.TabMarkersOption;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('all', mSettings.BuildTabMarkers, 'standardmäßig Compiler und Atlas');
+  mSettings.BuildTabMarkers := ' Compiler ';
+  mSettings.Normalize;
+  Assert.AreEqual('compiler', mSettings.BuildTabMarkers);
+  mSettings.BuildTabMarkers := 'rot';
+  mSettings.Normalize;
+  Assert.AreEqual('all', mSettings.BuildTabMarkers, 'Unbekanntes = all');
+  mSettings.BuildTabMarkers := 'off';
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.AreEqual('off', mLoaded.BuildTabMarkers);
+end;
 procedure TAtlasBuildDebugSettingsTests.EventLogOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;
@@ -724,6 +753,26 @@ begin
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.IsTrue(mLoaded.DebugCaptureConsole);
+end;
+
+procedure TAtlasBuildDebugSettingsTests.DeliveryPageOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.BuildDelivery, 'Vorgabe an');
+  Assert.AreEqual('', mSettings.BuildDeliveryChecks, 'Vorgabe leer');
+  mSettings.BuildDelivery := False;
+  mSettings.BuildDeliveryChecks := '  icon, -manifest ';
+  mSettings.Normalize;
+  Assert.AreEqual('icon, -manifest', mSettings.BuildDeliveryChecks);
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.BuildDelivery);
+  Assert.AreEqual('icon, -manifest', mLoaded.BuildDeliveryChecks);
 end;
 
 initialization

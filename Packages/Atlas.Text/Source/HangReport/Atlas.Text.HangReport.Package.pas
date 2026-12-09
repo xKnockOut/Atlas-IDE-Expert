@@ -29,6 +29,10 @@ type
     /// <summary>ABytes als ZIP-Datei (Diagnosepaket) oder, wenn sie keine ist, als Text einer einzelnen Datei.
     /// </summary>
     class function Read(const ABytes: TBytes): THangPackageResult; static;
+    /// <summary>Wie Read, aber aus Dateien, die schon gelesen sind (Name wie in der ZIP, mit Ordner; Inhalt in
+    /// gleicher Reihenfolge): das Paket, das das Plugin vor dem Schreiben der ZIP-Datei im Speicher hat.</summary>
+    class function ReadFiles(const ANames: TArray<string>; const AContents: TArray<TBytes>): THangPackageResult;
+      static;
     /// <summary>AText als Protokoll oder Bericht einer einzelnen Datei.</summary>
     class function ReadText(const AText: string): THangPackageResult; static;
     /// <summary>Text einer Datei: UTF-8 (auch mit BOM), sonst Windows-1252.</summary>
@@ -88,29 +92,44 @@ begin
     SameText(AName, THangPackage.cInfoFileName);
 end;
 
-/// <summary>Liest den Eintrag AEntry, wenn er eine der drei Dateien ist und sich öffnen lässt. True, wenn es ein
-/// Protokoll oder ein Bericht war (atlas-info.txt zählt nicht: Sie hat keine Hänger).</summary>
+/// <summary>Nimmt die Datei AName (eine der drei) mit ihrem Inhalt ins Ergebnis auf. True, wenn es ein Protokoll
+/// oder ein Bericht war (atlas-info.txt zählt nicht: Sie hat keine Hänger).</summary>
+function TakeFile(const AName: string; const AContent: TBytes; var AResult: THangPackageResult): Boolean;
+begin
+  Result := False;
+  AddName(AResult, AName);
+  if SameText(BaseName(AName), THangPackage.cInfoFileName) then
+  begin
+    AResult.Version := VersionOf(THangPackage.DecodeText(AContent));
+  end
+  else
+  begin
+    AResult.Log := THangLogReader.Merge(AResult.Log, THangLogReader.Parse(THangPackage.DecodeText(AContent)));
+    Result := True;
+  end;
+end;
+
+/// <summary>Liest den Eintrag AEntry, wenn er eine der drei Dateien ist und sich öffnen lässt (siehe TakeFile).
+/// </summary>
 function ReadEntry(const ABytes: TBytes; const AEntry: TZipEntry; var AResult: THangPackageResult): Boolean;
 var
-  mName: string;
   mContent: TBytes;
 begin
   Result := False;
-  mName := BaseName(AEntry.Name);
-  if AEntry.IsFolder or not IsPackageFile(mName) or
+  if AEntry.IsFolder or not IsPackageFile(BaseName(AEntry.Name)) or
     not TZipReader.TryRead(ABytes, AEntry, THangPackage.cMaxFileSize, mContent) then
   begin
     Exit;
   end;
-  AddName(AResult, AEntry.Name);
-  if SameText(mName, THangPackage.cInfoFileName) then
+  Result := TakeFile(AEntry.Name, mContent, AResult);
+end;
+
+/// <summary>Ohne Protokoll und Bericht (ARead = 0) hat das Paket nichts auszuwerten.</summary>
+procedure CheckRead(var AResult: THangPackageResult; ARead: Integer);
+begin
+  if ARead = 0 then
   begin
-    AResult.Version := VersionOf(THangPackage.DecodeText(mContent));
-  end
-  else
-  begin
-    AResult.Log := THangLogReader.Merge(AResult.Log, THangLogReader.Parse(THangPackage.DecodeText(mContent)));
-    Result := True;
+    AResult.Problem := Format(cNoLogInZip, [THangPackage.cLogFileName, THangPackage.cReportFileName]);
   end;
 end;
 
@@ -135,10 +154,7 @@ begin
       Inc(mRead);
     end;
   end;
-  if mRead = 0 then
-  begin
-    Result.Problem := Format(cNoLogInZip, [THangPackage.cLogFileName, THangPackage.cReportFileName]);
-  end;
+  CheckRead(Result, mRead);
 end;
 
 { THangPackage }
@@ -160,6 +176,30 @@ begin
   begin
     Result := TTextEncodingProbe.DecodeCp1252(ABytes, 0);
   end;
+end;
+
+class function THangPackage.ReadFiles(const ANames: TArray<string>; const AContents: TArray<TBytes>):
+  THangPackageResult;
+var
+  mIndex, mCount, mRead: Integer;
+begin
+  Result := Default(THangPackageResult);
+  Result.IsZip := True;
+  mRead := 0;
+  mCount := Length(ANames);
+  if Length(AContents) < mCount then
+  begin
+    mCount := Length(AContents);
+  end;
+  for mIndex := 0 to mCount - 1 do
+  begin
+    if IsPackageFile(BaseName(ANames[mIndex])) and (Length(AContents[mIndex]) <= cMaxFileSize) and
+      TakeFile(ANames[mIndex], AContents[mIndex], Result) then
+    begin
+      Inc(mRead);
+    end;
+  end;
+  CheckRead(Result, mRead);
 end;
 
 class function THangPackage.ReadText(const AText: string): THangPackageResult;

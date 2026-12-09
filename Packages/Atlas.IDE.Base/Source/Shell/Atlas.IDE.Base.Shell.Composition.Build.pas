@@ -386,6 +386,11 @@ begin
     TAtlasGuard.Log('Compilermeldungen: ' + mFailure);
   end;
   FollowBuild(mMessages, AProject, ASucceeded, AReadable);
+  // Ende des Laufs mit dem Ergebnis des Compilers an die Module, auch bei der Hintergrundprüfung (#567).
+  for mFailure in TAtlasBuildPipeline.Finished(mMessages, AProject, ASucceeded) do
+  begin
+    TAtlasGuard.Log('Compilerlauf beendet: ' + mFailure);
+  end;
   SendMessages(mMessages, AProject, ASucceeded, AInfo);
 end;
 

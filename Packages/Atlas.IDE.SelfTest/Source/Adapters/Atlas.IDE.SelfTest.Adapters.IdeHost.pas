@@ -1,0 +1,198 @@
+﻿unit Atlas.IDE.SelfTest.Adapters.IdeHost;
+
+// Die laufende IDE für den Ablauf der Szenarien (#3638): erfüllt IAtlasScenarioHost über die Open Tools API und die
+// Dienste von Base. Datei und Projekt öffnet die IDE (TAtlasIdeStartOptions, TAtlasIdeNavigation), die Schreibmarke
+// setzt der oberste Editor, Atlas-Befehle löst die Palette von Base aus, Tasten gehen über Windows an den Editor,
+// Prüfpunkte lesen die Module (Registry), das Protokoll atlas.log liest den Rest. Jede Methode kehrt sofort zurück
+// und meldet Fehler als Rückgabe False mit Text, nie als Ausnahme. Nur im Hauptthread.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.SelfTest,
+  Atlas.IDE.SelfTest.Scenarios.Contract,
+  Atlas.IDE.SelfTest.Adapters.Probes;
+
+type
+  TAtlasIdeScenarioHost = class(TInterfacedObject, IAtlasScenarioHost)
+  private
+    FProbes: TAtlasSelfTestProbeLookup;
+    function ShowInEditor(const AFilePath: string; out AText, AError: string): Boolean;
+  public
+    /// <summary>ASources nennt die Quellen der Prüfpunkte, die gerade angemeldet sind (Registry).</summary>
+    constructor Create(const ASources: TAtlasSelfTestSources);
+    destructor Destroy; override;
+    function NowMs: Int64;
+    function IsReady(out AReason: string): Boolean;
+    function OpenFile(const AProjectPath, AFilePath: string; out AText, AError: string): Boolean;
+    function MoveCaret(ALine, ACharacter: Integer; out AError: string): Boolean;
+    function RunCommand(const AId: string; out AError: string): Boolean;
+    function PressKey(const AKey: TAtlasScenarioKey; out AError: string): Boolean;
+    function HasProbe(const AId: string): Boolean;
+    function ReadProbe(const AId, AArgument: string): TAtlasSelfTestValue;
+    function LogMark: Int64;
+    function LogLinesSince(AMark: Int64): TArray<string>;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.Classes,
+  System.IOUtils,
+  Atlas.Plugin.Commands.Contract,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Files.Contract,
+  Atlas.Plugin.Status.Lines,
+  Atlas.ToolsApi.Editor.Navigation,
+  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Platform.StartOptions,
+  Atlas.IDE.SelfTest.Adapters.Texts,
+  Atlas.IDE.SelfTest.Adapters.Readiness,
+  Atlas.IDE.SelfTest.Adapters.KeyInput,
+  Atlas.IDE.SelfTest.Adapters.LogTail;
+
+type
+  TId = TAtlasSelfTestAdapterTextId;
+
+/// <summary>Das Protokoll atlas.log der laufenden IDE.</summary>
+function LogFileName: string;
+begin
+  Result := TPath.Combine(TAtlasRotatingLog.DefaultFolder, 'atlas.log');
+end;
+
+{ TAtlasIdeScenarioHost }
+
+constructor TAtlasIdeScenarioHost.Create(const ASources: TAtlasSelfTestSources);
+begin
+  inherited Create;
+  FProbes := TAtlasSelfTestProbeLookup.Create(ASources);
+end;
+
+destructor TAtlasIdeScenarioHost.Destroy;
+begin
+  FreeAndNil(FProbes);
+  inherited Destroy;
+end;
+
+function TAtlasIdeScenarioHost.NowMs: Int64;
+begin
+  Result := Int64(TThread.GetTickCount64);
+end;
+
+function TAtlasIdeScenarioHost.IsReady(out AReason: string): Boolean;
+var
+  mInfo: TAtlasServerInfo;
+  mState: TAtlasSelfTestServerState;
+begin
+  mInfo := TAtlasIdeHost.ServerInfo;
+  mState := Default(TAtlasSelfTestServerState);
+  mState.Phase := mInfo.Phase;
+  mState.Error := mInfo.Error;
+  mState.Indexing := TAtlasIdeHost.ServerIndexing(mState.Percent);
+  Result := TAtlasSelfTestReadiness.Check(mState, AReason);
+end;
+
+function TAtlasIdeScenarioHost.ShowInEditor(const AFilePath: string; out AText, AError: string): Boolean;
+var
+  mFiles: IAtlasEditorFiles;
+  mBuffer: TAtlasEditorFile;
+begin
+  Result := False;
+  AText := '';
+  AError := TAtlasSelfTestAdapterTexts.Fmt(TId.FileNotOpened, [AFilePath]);
+  mFiles := TAtlasIdeHost.EditorFiles;
+  if (mFiles = nil) or not TAtlasIdeNavigation.ShowFile(AFilePath) then
+  begin
+    Exit;
+  end;
+  mBuffer := mFiles.Buffer(AFilePath);
+  if mBuffer.Open then
+  begin
+    AText := mBuffer.Text;
+    AError := '';
+    Result := True;
+  end;
+end;
+
+function TAtlasIdeScenarioHost.OpenFile(const AProjectPath, AFilePath: string; out AText, AError: string): Boolean;
+begin
+  AText := '';
+  AError := '';
+  if (AProjectPath <> '') and (TAtlasIdeStartOptions.OpenProject(AProjectPath) = nil) then
+  begin
+    AError := TAtlasSelfTestAdapterTexts.Fmt(TId.ProjectNotOpened, [AProjectPath]);
+    Exit(False);
+  end;
+  Result := ShowInEditor(AFilePath, AText, AError);
+end;
+
+function TAtlasIdeScenarioHost.MoveCaret(ALine, ACharacter: Integer; out AError: string): Boolean;
+var
+  mEditor: IAtlasActiveEditor;
+  mCaret: TAtlasActiveEditorPos;
+begin
+  AError := '';
+  mEditor := TAtlasIdeHost.ActiveEditor;
+  mCaret := TAtlasActiveEditorPos.None;
+  if mEditor <> nil then
+  begin
+    mCaret := mEditor.Caret;
+  end;
+  if not mCaret.Present then
+  begin
+    AError := TAtlasSelfTestAdapterTexts.Text(TId.NoEditor);
+    Exit(False);
+  end;
+  TAtlasIdeNavigation.GoToPosition(ALine, ACharacter);
+  mCaret := mEditor.Caret;
+  Result := mCaret.Present and (mCaret.Line = ALine) and (mCaret.Character = ACharacter);
+  if not Result then
+  begin
+    AError := TAtlasSelfTestAdapterTexts.Fmt(TId.CaretNotMoved, [ALine + 1, ACharacter + 1]);
+  end;
+end;
+
+function TAtlasIdeScenarioHost.RunCommand(const AId: string; out AError: string): Boolean;
+var
+  mCommand: TAtlasCommand;
+begin
+  Result := False;
+  AError := '';
+  for mCommand in TAtlasIdeHost.PaletteCommands do
+  begin
+    if SameText(mCommand.Id, AId) then
+    begin
+      TAtlasIdeHost.ExecuteCommand(mCommand.Id);
+      Exit(True);
+    end;
+  end;
+  AError := TAtlasSelfTestAdapterTexts.Fmt(TId.CommandUnknown, [AId]);
+end;
+
+function TAtlasIdeScenarioHost.PressKey(const AKey: TAtlasScenarioKey; out AError: string): Boolean;
+begin
+  Result := TAtlasSelfTestKeyInput.Press(AKey, AError);
+end;
+
+function TAtlasIdeScenarioHost.HasProbe(const AId: string): Boolean;
+begin
+  Result := FProbes.Has(AId);
+end;
+
+function TAtlasIdeScenarioHost.ReadProbe(const AId, AArgument: string): TAtlasSelfTestValue;
+begin
+  Result := FProbes.Read(AId, AArgument);
+end;
+
+function TAtlasIdeScenarioHost.LogMark: Int64;
+begin
+  Result := TAtlasSelfTestLogTail.Mark(LogFileName);
+end;
+
+function TAtlasIdeScenarioHost.LogLinesSince(AMark: Int64): TArray<string>;
+begin
+  Result := TAtlasSelfTestLogTail.LinesSince(LogFileName, AMark);
+end;
+
+end.

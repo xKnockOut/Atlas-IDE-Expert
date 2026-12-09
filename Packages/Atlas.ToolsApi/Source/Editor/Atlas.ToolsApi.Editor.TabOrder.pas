@@ -14,6 +14,9 @@ type
     /// <summary>Dateien in der Reihenfolge der Reiterbeschriftungen ACaptions; nicht zuordenbare bleiben in ihrer
     /// Reihenfolge dahinter.</summary>
     class function Order(const AFiles, ACaptions: TArray<string>): TArray<string>; static;
+    /// <summary>Die Datei zu jeder Beschriftung in ACaptions (gleiche Länge und Reihenfolge); '' ohne Zuordnung
+    /// (#563). Gleich benannte Dateien in verschiedenen Ordnern vergibt sie wie Order der Reihe nach.</summary>
+    class function Assign(const AFiles, ACaptions: TArray<string>): TArray<string>; static;
   end;
 
 implementation
@@ -44,28 +47,45 @@ begin
   end;
 end;
 
+/// <summary>Index der Datei in AFiles zu jeder Beschriftung (gleiche Länge und Reihenfolge), -1 ohne Zuordnung.
+/// Gleich benannte Dateien in verschiedenen Ordnern: die erste noch nicht vergebene.</summary>
+function AssignedIndexes(const AFiles, ACaptions: TArray<string>; out AUsed: TArray<Boolean>): TArray<Integer>;
+var
+  mName: string;
+  mCaption, mIndex: Integer;
+begin
+  SetLength(Result, Length(ACaptions));
+  SetLength(AUsed, Length(AFiles));
+  for mCaption := 0 to High(ACaptions) do
+  begin
+    Result[mCaption] := -1;
+    mName := TAtlasEditorTabOrder.CaptionName(ACaptions[mCaption]);
+    mIndex := 0;
+    while (mName <> '') and (Result[mCaption] < 0) and (mIndex <= High(AFiles)) do
+    begin
+      if not AUsed[mIndex] and Matches(AFiles[mIndex], mName) then
+      begin
+        AUsed[mIndex] := True;
+        Result[mCaption] := mIndex;
+      end;
+      Inc(mIndex);
+    end;
+  end;
+end;
+
 class function TAtlasEditorTabOrder.Order(const AFiles, ACaptions: TArray<string>): TArray<string>;
 var
   mUsed: TArray<Boolean>;
-  mCaption, mName: string;
+  mAssigned: TArray<Integer>;
   mIndex: Integer;
 begin
   Result := nil;
-  SetLength(mUsed, Length(AFiles));
-  for mCaption in ACaptions do
+  mAssigned := AssignedIndexes(AFiles, ACaptions, mUsed);
+  for mIndex in mAssigned do
   begin
-    mName := CaptionName(mCaption);
-    // Gleich benannte Dateien in verschiedenen Ordnern: die erste noch nicht vergebene.
-    mIndex := 0;
-    while (mName <> '') and (mIndex <= High(AFiles)) do
+    if mIndex >= 0 then
     begin
-      if not mUsed[mIndex] and Matches(AFiles[mIndex], mName) then
-      begin
-        mUsed[mIndex] := True;
-        Result := Result + [AFiles[mIndex]];
-        mName := '';
-      end;
-      Inc(mIndex);
+      Result := Result + [AFiles[mIndex]];
     end;
   end;
   for mIndex := 0 to High(AFiles) do
@@ -73,6 +93,24 @@ begin
     if not mUsed[mIndex] then
     begin
       Result := Result + [AFiles[mIndex]];
+    end;
+  end;
+end;
+
+class function TAtlasEditorTabOrder.Assign(const AFiles, ACaptions: TArray<string>): TArray<string>;
+var
+  mUsed: TArray<Boolean>;
+  mAssigned: TArray<Integer>;
+  mCaption: Integer;
+begin
+  mAssigned := AssignedIndexes(AFiles, ACaptions, mUsed);
+  SetLength(Result, Length(ACaptions));
+  for mCaption := 0 to High(ACaptions) do
+  begin
+    Result[mCaption] := '';
+    if mAssigned[mCaption] >= 0 then
+    begin
+      Result[mCaption] := AFiles[mAssigned[mCaption]];
     end;
   end;
 end;

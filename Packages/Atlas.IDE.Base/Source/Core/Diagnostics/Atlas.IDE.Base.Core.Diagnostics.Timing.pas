@@ -25,6 +25,10 @@
 //   auch Hauptthread je Funktion, Server, Hintergrund und Hänger (abschaltbar
 //   mit diagnosticMode.pluginTimings); Bericht und letzte Diagnosedaten
 //   enthalten dann den Abschnitt „Plugin-Zeiten“.
+// - „Auswerten“ unter den Hängern (#3636): wertet Protokolle und letzte
+//   Diagnosedaten im Hintergrund aus (TAtlasHangEvaluation) und zeigt die
+//   Hänger nach Ursache mit Urteil; ein- und ausgeblendet mit
+//   diagnostics.hangAnalysis.
 
 interface
 
@@ -37,6 +41,8 @@ uses
   Atlas.Plugin.Status.Lines,
   Atlas.IDE.Base.Platform.Diagnostics.PluginTimings,
   Atlas.IDE.Base.Platform.Diagnostics.PluginFrame,
+  Atlas.IDE.Base.Platform.Diagnostics.HangEvaluation,
+  Atlas.Plugin.Diagnostics.Package,
   Atlas.Plugin.Commands.Contract;
 
 type
@@ -66,6 +72,9 @@ type
     /// <summary>Prozedur ausführen, sobald kein Compile läuft.</summary>
     RunWhenIdle: TProc<TProc>;
     Window: TAtlasDiagnosticWindow;
+    /// <summary>Eingabe des Diagnosepakets aus dem Stand der IDE für „Auswerten“ (#3636); ohne Zuweisung wertet der
+    /// Knopf nichts aus.</summary>
+    PackageInput: TFunc<TAtlasPackageInput>;
   end;
 
   TAtlasIdeDiagnosticMode = class
@@ -91,8 +100,14 @@ type
     FShownVersion: Integer;
     FSavedVersion: Integer;
     FSavedAt: UInt64;
+    FHang: TAtlasHangEvaluation;
     procedure TimerTick(Sender: TObject);
     procedure FrameCreated(AFrame: TAtlasDiagnosticsFrame);
+    /// <summary>Knopf „Auswerten“ (#3636): Pakete aus Protokollen und letzten Diagnosedaten auswerten.</summary>
+    procedure AnalyzeClick(Sender: TObject);
+    procedure HangBusy(ABusy: Boolean);
+    /// <summary>Einstellungen der Auswertung (Pfad von known-hangs.json neben dem Plugin).</summary>
+    class function HangSetup: TAtlasHangSetup; static;
     procedure Refresh(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
     /// <summary>Stand von Vervollständigung und Plugin-Zeiten; ändert sich mit jeder neuen Messung.</summary>
     class function DataVersion: Integer; static;
@@ -142,6 +157,8 @@ uses
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Memory,
+  Atlas.IDE.Base.Platform.Diagnostics.HangAnalysis,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Vcl.Theme.Service;
 
 { TAtlasIdeDiagnosticMode }
@@ -156,6 +173,7 @@ begin
   FSavedVersion := -1;
   FShownVersion := -1;
   FPlugin := TAtlasIdePluginTimings.Create;
+  FHang := TAtlasHangEvaluation.Create(HangSetup, HangBusy);
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := cRefreshMs;
@@ -195,6 +213,8 @@ begin
   begin
     FHost.Window.Release();
   end;
+  // Zuerst die Auswertung: Ein später fertiges Ergebnis erreicht das Fenster danach nicht mehr.
+  FHang.Free;
   FPlugin.Free;
   inherited;
 end;
@@ -314,10 +334,44 @@ begin
     end;
 end;
 
+procedure TAtlasIdeDiagnosticMode.AnalyzeClick(Sender: TObject);
+begin
+  TAtlasGuard.Run(TAtlasFeature.Settings,
+    procedure
+    begin
+      if TAtlasSettings.Current.DiagnosticsHangAnalysis and Assigned(FHost.PackageInput) then
+      begin
+        // Die Protokolle liest erst der Hintergrund; die letzten Diagnosedaten sind der Stand der Plugin-Zeiten.
+        FHang.StartPackage(FHost.PackageInput(), [TAtlasPackagePart.Logs, TAtlasPackagePart.Versions,
+          TAtlasPackagePart.LastData]);
+      end;
+    end);
+end;
+
+class function TAtlasIdeDiagnosticMode.HangSetup: TAtlasHangSetup;
+begin
+  Result := Default(TAtlasHangSetup);
+  Result.Enabled := TAtlasSettings.Current.DiagnosticsHangAnalysis;
+  Result.KnownFile := TAtlasIdeHangAnalysis.KnownFile(TAtlasIdeHost.InstallFolder);
+end;
+
+procedure TAtlasIdeDiagnosticMode.HangBusy(ABusy: Boolean);
+var
+  mFrame: TAtlasDiagnosticsFrame;
+begin
+  mFrame := ExistingFrame;
+  if mFrame <> nil then
+  begin
+    mFrame.SetAnalyzeBusy(ABusy);
+  end;
+end;
+
 procedure TAtlasIdeDiagnosticMode.FrameCreated(AFrame: TAtlasDiagnosticsFrame);
 var
   mCopy: TProc<Boolean>;
 begin
+  AFrame.AnalyzeButton.OnClick := AnalyzeClick;
+  AFrame.ShowAnalyze(TAtlasSettings.Current.DiagnosticsHangAnalysis);
   mCopy := CopyHandler();
   AFrame.Completion.OnCopy := mCopy;
   AFrame.Bar.OnCopy :=
@@ -354,10 +408,16 @@ end;
 procedure TAtlasIdeDiagnosticMode.ApplySettings;
 var
   mWanted: Boolean;
+  mFrame: TAtlasDiagnosticsFrame;
 begin
   mWanted := TAtlasSettings.Current.DiagnosticMode;
+  mFrame := ExistingFrame;
   // Schalter und Schwelle der Plugin-Zeiten gelten auch bei unverändertem Modus.
-  FPlugin.Apply(mWanted, ExistingFrame);
+  FPlugin.Apply(mWanted, mFrame);
+  if mFrame <> nil then
+  begin
+    mFrame.ShowAnalyze(TAtlasSettings.Current.DiagnosticsHangAnalysis);
+  end;
   if mWanted = FActive then
   begin
     Exit;

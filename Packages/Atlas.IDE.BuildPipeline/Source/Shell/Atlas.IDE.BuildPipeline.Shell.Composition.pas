@@ -45,6 +45,8 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.BuildPipeline.Shell.Texts,
   Atlas.IDE.BuildPipeline.Shell.Checks,
+  Atlas.IDE.BuildPipeline.Shell.DeliveryPage,
+  Atlas.IDE.BuildPipeline.Shell.SourceInfo,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.Builds,
   Atlas.IDE.BuildPipeline.Shell.SettingsSection,
@@ -64,6 +66,8 @@ begin
   begin
     Exit;
   end;
+  // Include-Datei mit dem Quelltextstand (#2628): vor allen Prüfungen, sie bricht nie ab.
+  TAtlasPipelineSourceInfo.Start(mEvents);
   TAtlasPipelineChecks.Start(mEvents);
   TAtlasPipelineBuilds.Start(mEvents);
   TAtlasPipelineGateLevel.Start;
@@ -75,6 +79,7 @@ begin
   // Der Eingang hält den Läufer: zuerst gehen.
   TAtlasPipelineBuilds.Stop;
   TAtlasPipelineChecks.Stop(TAtlasIdeHost.CompileEvents);
+  TAtlasPipelineSourceInfo.Stop(TAtlasIdeHost.CompileEvents);
 end;
 
 function PipelineStarted: Boolean;
@@ -153,6 +158,25 @@ begin
     begin
       Result := TAtlasPipelineChecks.CheckReleaseVisible;
     end;
+  Result.CreateSourceInfo :=
+    procedure
+    begin
+      TAtlasPipelineSourceInfo.CreateNow;
+    end;
+  Result.CheckDelivery :=
+    procedure
+    begin
+      TAtlasPipelineDeliveryPage.Show;
+    end;
+  Result.CheckDeliveryVisible :=
+    function: Boolean
+    begin
+      Result := TAtlasPipelineDeliveryPage.Visible;
+    end;
+  Result.CheckDeliveryCaption :=
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.CommandDelivery);
+  Result.CreateSourceInfoCaption :=
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.CommandSourceInfo);
   Result.CheckReleaseCaption := TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.ReleaseCheckCommand);
 end;
 

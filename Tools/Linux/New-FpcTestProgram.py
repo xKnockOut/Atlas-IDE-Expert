@@ -3,6 +3,9 @@
 
 Aufruf: New-FpcTestProgram.py <Repo> <Programm.dpr> <Liste>
 
+Das erzeugte Programm führt alle Tests aus; mit dem Namen einer Testunit (oder mehrerer, mit Komma getrennt) als
+erstem Argument nur die dieser Units.
+
 <Liste> nennt je Zeile eine Testunit (Leerzeilen und Zeilen mit # zählen nicht). Das Programm ruft jede
 [Test]-Methode und jeden [TestCase] dieser Units auf, mit [Setup] und [TearDown] der Klasse; [Ignore]-Tests
 entfallen. Es zählt bestandene und fehlgeschlagene Tests, schreibt fehlgeschlagene mit Meldung auf stdout
@@ -105,6 +108,59 @@ def calls_of(path):
     return result
 
 
+PART_SIZE = 500
+PART_HEAD = '{$mode delphi}{$H+}{$modeswitch unicodestrings}{$warnings off}{$hints off}{$notes off}'
+
+
+def ascii_only(text):
+    """Quelltext der erzeugten Units ist ASCII (Testnamen mit Umlauten erscheinen nur in Fehlermeldungen)."""
+    return re.sub(r'[^\x00-\x7f]', '?', text)
+
+
+def test_procedure(number, cls, test, call, setup, teardown):
+    # Wie der LeakMonitor unter Delphi (Atlas.Tests.LeakMonitor): Jeder Test beginnt mit deutschen Texten; die Sprache
+    # gilt prozessweit, und ein Test, der Einstellungen anwendet (TShellSettings.SetLoose), ließe sonst nachfolgende
+    # Tests je nach Reihenfolge englisch prüfen.
+    lines = ['procedure T%d;' % number, 'var', '  F: %s;' % cls, 'begin', '  TAtlasLocale.Use(TTextLanguage.German);',
+             '  F := %s.Create;' % cls, '  try', '    try']
+    if setup:
+        lines.append('      F.%s;' % setup)
+    lines += ['      try', '        F.%s;' % call, '      finally']
+    if teardown:
+        lines.append('        F.%s;' % teardown)
+    lines += ['      end;', '      Inc(Passed);', '    except',
+              '      on E: ETestPass do Inc(Passed);',
+              "      on E: Exception do begin Inc(Failed); WriteLn('FAIL %s.%s: ', E.ClassName, ': ', E.Message); end;"
+              % (cls, test.replace("'", "''")),
+              '    end;', '  finally', '    F.Free;', '  end;', 'end;', '']
+    return lines
+
+
+def write_file(path, lines):
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(ascii_only('\n'.join(lines)) + '\n')
+
+
+def write_part(directory, number, part):
+    """AtlasFpcTestsPart<N>.pas mit den Tests aus part: Eine einzige Unit mit allen Tests braucht über 10 GB
+    Speicher im Compiler; je Teil bleibt er klein."""
+    units = []
+    for call in part:
+        unit = call[0].rsplit('.', 1)[0]
+        if unit not in units:
+            units.append(unit)
+    lines = ['unit AtlasFpcTestsPart%d;' % number, PART_HEAD, '', 'interface', '',
+             "/// Fuehrt die Tests dieses Teils aus; AOnly nennt Testunits mit Komma getrennt ('' = alle).",
+             'procedure Run(const AOnly: string);', '', 'implementation', '', 'uses', '  SysUtils, DUnitX.TestFramework,',
+             '  Atlas.Common.Localization.Texts, AtlasFpcTestsCounts,', '  ' + ',\n  '.join(units) + ';', '']
+    for n, call in enumerate(part, 1):
+        lines += test_procedure(n, *call)
+    lines += ['procedure Run(const AOnly: string);', 'begin']
+    lines += ["  if Wanted(AOnly, '%s') then T%d;" % (call[0].rsplit('.', 1)[0], n) for n, call in enumerate(part, 1)]
+    lines += ['end;', '', 'end.']
+    write_file(os.path.join(directory, 'AtlasFpcTestsPart%d.pas' % number), lines)
+
+
 def main():
     units = read_list(LIST)
     index = index_units()
@@ -114,32 +170,33 @@ def main():
         sys.exit(2)
     calls = []
     for u in units:
-        calls.extend(calls_of(index[u.lower()]))
+        # Mit dem Unit-Namen davor: Gleichnamige Testklassen in zwei Units verdecken sich sonst je nach uses-Reihenfolge.
+        calls.extend((u + '.' + c[0],) + c[1:] for c in calls_of(index[u.lower()]))
+    directory = os.path.dirname(os.path.abspath(PROGRAM))
+    parts = [calls[i:i + PART_SIZE] for i in range(0, len(calls), PART_SIZE)]
+    for number, part in enumerate(parts):
+        write_part(directory, number, part)
+    write_file(os.path.join(directory, 'AtlasFpcTestsCounts.pas'),
+               ['unit AtlasFpcTestsCounts;', PART_HEAD, '', 'interface', '', 'var', '  Passed, Failed: Integer;', '',
+                '/// Gehoert AUnit zu AOnly (Komma-Liste von Testunits, leer = alle)?',
+                'function Wanted(const AOnly, AUnit: string): Boolean;', '', 'implementation', '', 'uses', '  SysUtils;',
+                '', 'function Wanted(const AOnly, AUnit: string): Boolean;', 'begin',
+                "  Result := (AOnly = '') or (Pos(',' + LowerCase(AUnit) + ',', ',' + LowerCase(AOnly) + ',') > 0);",
+                'end;', '', 'end.'])
     name = os.path.splitext(os.path.basename(PROGRAM))[0]
-    lines = ['program %s;' % name, '', 'uses', '  SysUtils, DUnitX.TestFramework,',
-             '  ' + ',\n  '.join(units) + ';', '', 'var', '  Passed, Failed: Integer;', '']
-    for number, (cls, test, call, setup, teardown) in enumerate(calls, 1):
-        lines += ['procedure T%d;' % number, 'var', '  F: %s;' % cls, 'begin', '  F := %s.Create;' % cls, '  try',
-                  '    try']
-        if setup:
-            lines.append('      F.%s;' % setup)
-        lines += ['      try', '        F.%s;' % call, '      finally']
-        if teardown:
-            lines.append('        F.%s;' % teardown)
-        lines += ['      end;', '      Inc(Passed);', '    except',
-                  '      on E: ETestPass do Inc(Passed);',
-                  "      on E: Exception do begin Inc(Failed); WriteLn('FAIL %s.%s: ', E.ClassName, ': ', E.Message); end;"
-                  % (cls, test.replace("'", "''")),
-                  '    end;', '  finally', '    F.Free;', '  end;', 'end;', '']
+    # Die Testunits stehen im Programm, damit Convert-ForFpc.py sie samt ihrer Units findet; die Teile liegen schon
+    # als Quelltext neben dem Programm (Test-Fpc.sh kopiert sie nach Src).
     # Keine eigene Codepage setzen: DelphiCompat stellt DefaultSystemCodePage auf UTF-8 wie im Linux-Server. Format
     # der FPC-RTL rechnet über AnsiString; mit 1252 würden Zeichen außerhalb davon umschrieben (→ zu ->), was unter
     # Delphi nicht passiert.
-    lines += ['begin']
-    lines += ['  T%d;' % n for n in range(1, len(calls) + 1)]
+    # Mit dem Namen einer Testunit als erstem Argument läuft nur diese Unit (Absturz oder Fehlschlag eingrenzen).
+    lines = ['program %s;' % name, '', 'uses', '  SysUtils, DUnitX.TestFramework, Atlas.Common.Localization.Texts, AtlasFpcTestsCounts,',
+             '  ' + ',\n  '.join(['AtlasFpcTestsPart%d' % n for n in range(len(parts))] + units) + ';', '', 'begin']
+    lines += ['  AtlasFpcTestsPart%d.Run(ParamStr(1));' % n for n in range(len(parts))]
     lines += ["  WriteLn('passed ', Passed, ' failed ', Failed);", '  if Failed > 0 then', '    Halt(1);', 'end.']
     with open(PROGRAM, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
-    sys.stderr.write('%d Testunits, %d Tests\n' % (len(units), len(calls)))
+    sys.stderr.write('%d Testunits, %d Tests in %d Teilen\n' % (len(units), len(calls), len(parts)))
 
 
 main()

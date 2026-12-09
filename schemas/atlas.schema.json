@@ -4588,6 +4588,34 @@
           "description": "Stufe der Prüfung vor dem Compile und des Release-Wächters je Branch (#2634): Branch-Muster → \"off\", \"warn\" oder \"block\", z. B. {\"main\": \"block\", \"release/*\": \"block\", \"claude/*\": \"off\"}. Muster mit * wie bei issues.branchPattern; die erste passende Zeile gilt, sonst build.gate des Plugins. Git: Name des Branchs; SVN: Ordner unter branches/ bzw. trunk. Überdeckt die persönliche Zuordnung des Plugins (build.gateByBranch).",
           "x-description-en": "Level of the check before compiling and of the release guard per branch (#2634): branch pattern → \"off\", \"warn\" or \"block\", for example {\"main\": \"block\", \"release/*\": \"block\", \"claude/*\": \"off\"}. Patterns with * as for issues.branchPattern; the first matching line applies, otherwise build.gate of the plugin. Git: name of the branch; SVN: folder below branches/ or trunk. Overrides the personal mapping of the plugin (build.gateByBranch).",
           "x-plugin": "BuildGateByBranch"
+        },
+        "sourceInfo": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Vor make und build die Include-Datei mit dem Quelltextstand schreiben (#2628); überdeckt den persönlichen Schalter build.sourceInfo des Plugins für dieses Projekt.",
+              "x-description-en": "Write the include file with the source state before make and build (#2628); overrides the personal switch build.sourceInfo of the plugin for this project."
+            },
+            "file": {
+              "type": "string",
+              "description": "Name der Include-Datei, relativ zur .dproj oder vollständig; leer = <Projekt>.BuildInfo.inc (build.sourceInfo.file).",
+              "x-description-en": "Name of the include file, relative to the .dproj or complete; empty = <project>.BuildInfo.inc (build.sourceInfo.file)."
+            },
+            "versionKey": {
+              "type": "string",
+              "description": "Schlüssel der Versionsinformationen, der für den Build \"Branch Commit\" trägt, z. B. Comments (build.sourceInfo.versionKey).",
+              "x-description-en": "Key of the version information that carries \"branch commit\" for the build, for example Comments (build.sourceInfo.versionKey)."
+            },
+            "incrementBuild": {
+              "type": "boolean",
+              "description": "Build-Nummer der Versionsinformationen bei jedem Build um eins erhöhen (build.sourceInfo.incrementBuild, #532).",
+              "x-description-en": "Raise the build number of the version information by one with every build (build.sourceInfo.incrementBuild, #532)."
+            }
+          },
+          "description": "Quelltextstand als Include-Datei (#2628, #532) für dieses Projekt: Die Schlüssel überdecken die persönlichen Einstellungen build.sourceInfo, build.sourceInfo.file, build.sourceInfo.versionKey und build.sourceInfo.incrementBuild des Plugins; was fehlt, bleibt persönlich.",
+          "x-description-en": "Source state as include file (#2628, #532) for this project: the keys override the personal settings build.sourceInfo, build.sourceInfo.file, build.sourceInfo.versionKey and build.sourceInfo.incrementBuild of the plugin; what is missing stays personal."
         }
       },
       "x-scope": "project",
@@ -4598,8 +4626,8 @@
     },
     "sbom": {
       "type": "object",
-      "description": "Stückliste (SBOM) des Projekts (#3613, #3614). components: Angaben zu Bibliotheken, die der Erkennung vorgehen. Global in settings.json für alle Projekte, in der atlas.json des Projekts für dieses; beide Listen gelten, die des Projekts steht vorn (der erste passende Eintrag je Bibliothek gewinnt).",
-      "x-description-en": "Software bill of materials (SBOM) of the project (#3613, #3614). components: details about libraries that take precedence over the detection. Globally in settings.json for all projects, in the atlas.json of the project for that project; both lists apply, the one of the project comes first (the first matching entry per library wins).",
+      "description": "Stückliste (SBOM) des Projekts (#3613, #3614, #3615). components: Angaben zu Bibliotheken, die der Erkennung vorgehen. licenses: erlaubte und zu prüfende Lizenzen der Bibliotheken. Global in settings.json für alle Projekte, in der atlas.json des Projekts für dieses; beide Listen gelten, die des Projekts steht vorn (bei components gewinnt der erste passende Eintrag je Bibliothek).",
+      "x-description-en": "Software bill of materials (SBOM) of the project (#3613, #3614, #3615). components: details about libraries that take precedence over the detection. licenses: prohibited and to-be-reviewed licenses of the libraries. Globally in settings.json for all projects, in the atlas.json of the project for that project; both lists apply, the one of the project comes first (for components the first matching entry per library wins).",
       "additionalProperties": false,
       "properties": {
         "components": {
@@ -4644,13 +4672,35 @@
           "default": [],
           "description": "Angaben zu Bibliotheken (#3614): je Eintrag der Ordner der Bibliothek (match) und das, was die Erkennung nicht oder falsch findet. Die Regel sbom-component-incomplete weist auf Bibliotheken hin, zu denen Version oder Lizenz fehlen; ihre Code-Aktion legt den Eintrag an.",
           "x-description-en": "Details about libraries (#3614): per entry the folder of the library (match) and what the detection does not find or gets wrong. The rule sbom-component-incomplete points at libraries whose version or license is missing; its code action creates the entry."
+        },
+        "licenses": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "deny": {
+              "type": "array",
+              "items": { "type": "string" },
+              "default": [],
+              "description": "Lizenzen, die in diesem Projekt nicht erlaubt sind (#3615): SPDX-Kennungen, am Ende mit * für \"beginnt mit\", z. B. [\"GPL-*\", \"AGPL-*\"]; ohne Groß-/Kleinschreibung. Ein Ausdruck mit OR gilt als erlaubt, wenn eine Alternative nicht darunter fällt; mit AND müssen alle Teile erlaubt sein; eine Ausnahme nach WITH (z. B. Classpath-exception-2.0) hebt das Verbot nicht auf. Die Regel license-not-allowed (Fehler) meldet jede Bibliothek mit einer solchen Lizenz an der uses-Stelle, die sie einbindet; Testprojekte bleiben außen vor. Global und im Projekt verbunden: Was global verboten ist, darf das Projekt nicht wieder erlauben. Keine Rechtsberatung.",
+              "x-description-en": "Licenses that are not allowed in this project (#3615): SPDX ids, with * at the end for \"begins with\", e.g. [\"GPL-*\", \"AGPL-*\"]; case-insensitive. An expression with OR is allowed if one alternative does not fall under it; with AND all parts must be allowed; an exception after WITH (e.g. Classpath-exception-2.0) does not lift the ban. The rule license-not-allowed (error) reports every library with such a license at the uses place that includes it; test projects are left out. Joined globally and in the project: what is banned globally, the project must not allow again. Not legal advice."
+            },
+            "review": {
+              "type": "array",
+              "items": { "type": "string" },
+              "default": [],
+              "description": "Lizenzen, die vor dem Ausliefern zu prüfen sind (#3615), z. B. [\"LGPL-*\", \"MPL-*\"]: Delphi linkt die Units fest in die exe (LGPL: Nutzer müssen neu linken können; MPL: Änderungen offenlegen). Muster und Auswertung wie bei deny. Die Regel license-review (Hinweis) meldet sie an der uses-Stelle; nach der Prüfung unterdrückt man sie mit Begründung (// lsp-ignore: license-review -- Objektdateien liegen bei). Keine Rechtsberatung.",
+              "x-description-en": "Licenses to review before shipping (#3615), e.g. [\"LGPL-*\", \"MPL-*\"]: Delphi links the units statically into the exe (LGPL: users must be able to relink; MPL: changes must be disclosed). Patterns and evaluation as for deny. The rule license-review (hint) reports them at the uses place; after the review you suppress them with a reason (// lsp-ignore: license-review -- object files are included). Not legal advice."
+            }
+          },
+          "description": "Lizenzregeln für die Bibliotheken der Stückliste (#3615): deny (nicht erlaubt) und review (vor dem Ausliefern prüfen).",
+          "x-description-en": "License rules for the libraries of the bill of materials (#3615): deny (not allowed) and review (check before shipping)."
         }
       },
       "x-scope": "both",
       "x-area": "build",
       "x-page": "Projekt",
-      "x-control": "JSON in atlas.json bzw. settings.json (Liste der Bibliotheken)",
-      "x-issue": "#3614"
+      "x-control": "JSON in atlas.json bzw. settings.json (Liste der Bibliotheken, Lizenzmuster)",
+      "x-issue": "#3614, #3615"
     },
     "deployment": {
       "type": "object",

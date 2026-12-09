@@ -4,7 +4,8 @@
 // Diagnosedaten nur mit Datei, jede Datei lässt sich ansehen, „ZIP anlegen“
 // schreibt Atlas-Diagnose-<Datum>.zip in den Ordner und zeigt sie,
 // „Issue-Seite öffnen“ legt die Vorlage in die Zwischenablage und öffnet nur
-// eine Webadresse; Größenangaben.
+// eine Webadresse; Größenangaben. „Auswerten“ (#3636) gibt es nur mit der
+// Einstellung und wertet die Dateien der Vorschau aus.
 
 interface
 
@@ -33,6 +34,14 @@ type
     procedure OpenIssueCopiesTemplateAndOpensWebAddress;
     [Test]
     procedure SizeTextUsesUnits;
+    [Test]
+    procedure NoHangButtonWithoutTheSetting;
+    [Test]
+    procedure HangButtonEvaluatesThePreviewFiles;
+    [Test]
+    procedure HangButtonFollowsThePreview;
+    [Test]
+    procedure HangEvaluationOpensIssuesOverTheDialogActions;
   end;
 
 implementation
@@ -43,6 +52,9 @@ uses
   System.IOUtils,
   System.StrUtils,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.IDE.Base.Platform.Diagnostics.HangAnalysis,
+  Atlas.IDE.Base.Platform.Diagnostics.HangEvaluation,
+  Atlas.Tests.HangSamples,
   Atlas.Plugin.Diagnostics.Package,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Diagnostics.Strings,
@@ -338,6 +350,128 @@ begin
     Assert.AreEqual('812 bytes', TAtlasReportDialog.SizeText(812));
   finally
     TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasReportDialogTests.NoHangButtonWithoutTheSetting;
+var
+  mLog: TReportLog;
+  mDialog: TAtlasReportDialog;
+begin
+  mLog := TReportLog.Create;
+  try
+    mDialog := TAtlasReportDialog.CreateDialog(nil, Input(FFolder), FFolder,
+      TAtlasPluginSettings.cDefaultHelpReportUrl, mLog.Actions);
+    try
+      Assert.IsNull(mDialog.Hang, 'Einstellung aus: kein Knopf');
+      Assert.IsTrue(mDialog.ViewButton.Visible, 'die übrigen Knöpfe bleiben');
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mLog.Free;
+  end;
+end;
+
+procedure TAtlasReportDialogTests.HangButtonEvaluatesThePreviewFiles;
+var
+  mLog: TReportLog;
+  mDialog: TAtlasReportDialog;
+  mActions: TAtlasReportActions;
+  mShown: TArray<TAtlasHangOutcome>;
+begin
+  TAtlasHangEvaluation.Synchronous := True;
+  mLog := TReportLog.Create;
+  try
+    TFile.WriteAllText(TPath.Combine(FFolder, 'atlas.log'), THangSamples.AtlasLog, TEncoding.UTF8);
+    mActions := mLog.Actions;
+    mActions.HangAnalysis.Enabled := True;
+    mActions.HangAnalysis.Show :=
+      procedure(AOutcome: TAtlasHangOutcome)
+      begin
+        mShown := mShown + [AOutcome];
+      end;
+    mDialog := TAtlasReportDialog.CreateDialog(nil, Input(FFolder), FFolder,
+      TAtlasPluginSettings.cDefaultHelpReportUrl, mActions);
+    try
+      Assert.IsNotNull(mDialog.Hang);
+      Assert.AreEqual(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalButton),
+        mDialog.Hang.Button.Caption);
+      Assert.IsTrue(mDialog.Hang.Button.Enabled, 'Dateien in der Vorschau');
+      Assert.IsTrue(mDialog.Hang.Evaluate);
+      Assert.AreEqual(1, Integer(Length(mShown)));
+      Assert.AreEqual('', mShown[0].Problem);
+      Assert.IsTrue(mShown[0].Text <> '');
+      Assert.IsFalse(ContainsText(mShown[0].Text, cUser), 'nur, was im Paket steht: anonym');
+      Assert.AreEqual('', mDialog.ZipFile, 'Auswerten legt keine Datei an');
+      Assert.AreEqual(0, Integer(Length(mLog.Opened)), 'und öffnet nichts');
+      Assert.AreEqual(0, Integer(Length(mLog.Copied)));
+      // Das Zeichen „läuft“ ist wieder weg.
+      Assert.AreNotEqual(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalRunning),
+        mDialog.StatusLabel.Caption);
+      Assert.IsTrue(mDialog.Hang.Button.Enabled);
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mLog.Free;
+    TAtlasHangEvaluation.Synchronous := False;
+  end;
+end;
+
+procedure TAtlasReportDialogTests.HangButtonFollowsThePreview;
+var
+  mLog: TReportLog;
+  mDialog: TAtlasReportDialog;
+  mActions: TAtlasReportActions;
+begin
+  mLog := TReportLog.Create;
+  try
+    mActions := mLog.Actions;
+    mActions.HangAnalysis.Enabled := True;
+    mDialog := TAtlasReportDialog.CreateDialog(nil, Input(FFolder), FFolder,
+      TAtlasPluginSettings.cDefaultHelpReportUrl, mActions);
+    try
+      Assert.IsTrue(mDialog.Hang.Button.Enabled);
+      mDialog.Check(TAtlasPackagePart.Logs).Checked := False;
+      mDialog.Check(TAtlasPackagePart.Versions).Checked := False;
+      mDialog.Check(TAtlasPackagePart.Settings).Checked := False;
+      mDialog.Reload;
+      Assert.IsFalse(mDialog.Hang.Button.Enabled, 'nichts in der Vorschau: nichts auszuwerten');
+      Assert.IsFalse(mDialog.Hang.Evaluate);
+      Assert.IsTrue(mDialog.Hang.Button.Left < mDialog.ViewButton.Left, 'links neben „Ansehen“');
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mLog.Free;
+  end;
+end;
+
+procedure TAtlasReportDialogTests.HangEvaluationOpensIssuesOverTheDialogActions;
+var
+  mLog: TReportLog;
+  mDialog: TAtlasReportDialog;
+  mActions: TAtlasReportActions;
+  mSetup: TAtlasHangSetup;
+begin
+  mLog := TReportLog.Create;
+  try
+    mActions := mLog.Actions;
+    mActions.HangAnalysis.Enabled := True;
+    mDialog := TAtlasReportDialog.CreateDialog(nil, Input(FFolder), FFolder,
+      TAtlasPluginSettings.cDefaultHelpReportUrl, mActions);
+    try
+      mSetup := mDialog.Hang.Evaluation.Setup;
+      Assert.IsTrue(Assigned(mSetup.OpenUrl), 'ohne eigenes OpenUrl das der Aktionen');
+      mSetup.OpenUrl('https://example.org/issues/1');
+      Assert.AreEqual(1, Integer(Length(mLog.Opened)));
+      Assert.AreEqual('https://example.org/issues/1', mLog.Opened[0]);
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mLog.Free;
   end;
 end;
 

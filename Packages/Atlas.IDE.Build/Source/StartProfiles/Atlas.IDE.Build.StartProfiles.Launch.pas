@@ -12,8 +12,10 @@
 //   startet das Programm ebenfalls nicht; sonst bliebe die Vorbereitung unbemerkt aus. Der Compile vor dem Start
 //   bleibt, wie die IDE ihn macht: Er gehört zur ausgelösten Aktion, die erst nach dem before läuft.
 // - after: Mit dem Start merkt TAtlasStartAfterWatch sich das Programm; endet es (mit und ohne Debugger), läuft
-//   die Aufgabe genau einmal (Kopfzeile „nach Ende von X.exe“). Das Ergebnis wird nur gemeldet, wenn es nicht
-//   sauber war. Fehlt die Aufgabe, steht ein Hinweis beim Start, das Programm startet trotzdem.
+//   die Aufgabe genau einmal (Kopfzeile „nach Ende von X.exe“). Bei „Start“ (mit Debugger) kommen Anfang und Ende
+//   von den Prozessen des Debuggers (DebugProcessCreated, DebugProcessDestroyed), bei „Ohne Debugger starten“ aus
+//   der Prozessliste (Poll). Das Ergebnis wird nur gemeldet, wenn es nicht sauber war. Fehlt die Aufgabe, steht ein
+//   Hinweis beim Start, das Programm startet trotzdem.
 // - Drückt jemand „Start“, während das before noch läuft, bleibt es bei einer Meldung; „Aufgaben abbrechen“ beendet
 //   das before wie jeden Lauf (abgebrochen: kein Start).
 // Nur im Hauptthread.
@@ -127,12 +129,18 @@ type
     procedure TaskFinished(const ARun: TAtlasStartRunEnd);
     /// <summary>Takt der Shell: Ende des Programms prüfen.</summary>
     procedure Poll;
+    /// <summary>Ein Prozess des Debuggers ist entstanden (Start mit Debugger).</summary>
+    procedure DebugProcessCreated(APid: Cardinal);
+    /// <summary>Ein Prozess des Debuggers ist beendet; gemeldet wird mit dem nächsten Poll.</summary>
+    procedure DebugProcessDestroyed(APid: Cardinal);
     /// <summary>Wartendes before und Beobachtung des Programms verwerfen (Feature aus, Modul beendet).</summary>
     procedure Discard;
     /// <summary>Wartet der Start auf ein before?</summary>
     function Waiting: Boolean;
     /// <summary>Beobachtet der Ablauf noch ein Programm?</summary>
     function Watching: Boolean;
+    /// <summary>Braucht die Beobachtung den schnellen Takt (Programm ohne Debugger noch nicht erschienen)?</summary>
+    function FastWatching: Boolean;
   end;
 
 implementation
@@ -240,6 +248,11 @@ begin
   Result := FWatch.Waiting;
 end;
 
+function TAtlasStartLaunch.FastWatching: Boolean;
+begin
+  Result := FWatch.FastPolling;
+end;
+
 function TAtlasStartLaunch.Missing(var APlan: TAtlasStartPlan): Boolean;
 begin
   Result := False;
@@ -258,7 +271,14 @@ end;
 procedure TAtlasStartLaunch.Go(const APlan: TAtlasStartPlan; ADebugger: Boolean);
 begin
   // Vor dem Start vormerken, damit schon laufende Prozesse des Programms nicht als dieser Start zählen.
-  FWatch.Arm(APlan.Project, APlan.Profile, APlan.After, APlan.ProgramName);
+  if ADebugger then
+  begin
+    FWatch.ArmDebugger(APlan.Project, APlan.Profile, APlan.After, APlan.ProgramName);
+  end
+  else
+  begin
+    FWatch.Arm(APlan.Project, APlan.Profile, APlan.After, APlan.ProgramName);
+  end;
   Resume(ADebugger);
 end;
 
@@ -388,6 +408,16 @@ begin
   begin
     FWatch.Poll;
   end;
+end;
+
+procedure TAtlasStartLaunch.DebugProcessCreated(APid: Cardinal);
+begin
+  FWatch.DebugStarted(APid);
+end;
+
+procedure TAtlasStartLaunch.DebugProcessDestroyed(APid: Cardinal);
+begin
+  FWatch.DebugEnded(APid);
 end;
 
 procedure TAtlasStartLaunch.Discard;

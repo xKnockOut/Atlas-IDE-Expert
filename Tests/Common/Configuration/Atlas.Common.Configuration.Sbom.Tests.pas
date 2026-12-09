@@ -1,8 +1,8 @@
 ﻿unit Atlas.Common.Configuration.Sbom.Tests;
 
-// Tests des Abschnitts "sbom" von atlas.json (#3614): Atlas.Common.Configuration.Internals.SbomOptions liest
-// sbom.components, prüft die Lizenz als SPDX-Ausdruck und verlangt "match"; TConfigurationParser.MergeText
-// verbindet die Listen der Ebenen (Projekt vorn).
+// Tests des Abschnitts "sbom" von atlas.json (#3614, #3615): Atlas.Common.Configuration.Internals.SbomOptions liest
+// sbom.components, prüft die Lizenz als SPDX-Ausdruck und verlangt "match", liest die Muster von sbom.licenses.deny
+// und .review; TConfigurationParser.MergeText verbindet die Listen der Ebenen (Projekt vorn).
 
 interface
 
@@ -31,6 +31,16 @@ type
     procedure OtherListsAreStillReplaced;
     [Test]
     procedure EffectiveSettingsHaveBothLists;
+    [Test]
+    procedure ReadsLicensePatterns;
+    [Test]
+    procedure UnusablePatternIsAnError;
+    [Test]
+    procedure UnknownPatternIsWarnedAndKept;
+    [Test]
+    procedure LicensesNeedAnObjectWithLists;
+    [Test]
+    procedure LicenseListsOfBothLevelsAreJoined;
   end;
 
 implementation
@@ -152,6 +162,77 @@ begin
   Assert.AreEqual(2, Integer(Length(mSettings.SbomComponents)));
   Assert.AreEqual('Projekt', mSettings.SbomComponents[0].Name, 'Projekt vor global');
   Assert.AreEqual('Global', mSettings.SbomComponents[1].Name);
+end;
+
+procedure TConfigurationSbomTests.ReadsLicensePatterns;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{"sbom": {"licenses": {"deny": ["GPL-*", " AGPL-* "], "review": ["LGPL-*", "MPL-1.1"]}}}',
+    mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual(2, Integer(Length(mSettings.SbomLicenseDeny)));
+  Assert.AreEqual('AGPL-*', mSettings.SbomLicenseDeny[1], 'ohne Leerzeichen am Rand');
+  Assert.AreEqual(2, Integer(Length(mSettings.SbomLicenseReview)));
+  Assert.AreEqual('MPL-1.1', mSettings.SbomLicenseReview[1]);
+  Assert.AreEqual(0, Integer(Length(SettingsOf('{}').SbomLicenseDeny)), 'Vorgabe: nichts verboten');
+  Assert.AreEqual(0, Integer(Length(SettingsOf('{"sbom": {}}').SbomLicenseReview)));
+end;
+
+procedure TConfigurationSbomTests.UnusablePatternIsAnError;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{"sbom": {"licenses": {"deny": ["GPL-2.0 OR MIT", "G*PL", "*", "", "GPL-*"]}}}', mIssues);
+  Assert.AreEqual(4, Integer(Length(mIssues)), 'Ausdruck, * in der Mitte, nur *, leer');
+  Assert.IsTrue(mIssues[0].IsError);
+  Assert.IsTrue(mIssues[0].Message.Contains('GPL-2.0 OR MIT'), mIssues[0].Message);
+  Assert.AreEqual(1, Integer(Length(mSettings.SbomLicenseDeny)), 'nur das brauchbare Muster bleibt');
+  Assert.AreEqual('GPL-*', mSettings.SbomLicenseDeny[0]);
+  Parse('{"sbom": {"licenses": {"deny": [7]}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'Zahl statt Text');
+end;
+
+procedure TConfigurationSbomTests.UnknownPatternIsWarnedAndKept;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{"sbom": {"licenses": {"review": ["GLP-*", "LicenseRef-Firma"]}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'nur der Tippfehler');
+  Assert.IsFalse(mIssues[0].IsError, 'eine Warnung, kein Fehler');
+  Assert.IsTrue(mIssues[0].Message.Contains('GLP-*'), mIssues[0].Message);
+  Assert.AreEqual(2, Integer(Length(mSettings.SbomLicenseReview)), 'das Muster gilt trotzdem');
+end;
+
+procedure TConfigurationSbomTests.LicensesNeedAnObjectWithLists;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  Parse('{"sbom": {"licenses": ["GPL-*"]}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'Liste statt Objekt');
+  Parse('{"sbom": {"licenses": {"deny": "GPL-*"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'Text statt Liste');
+  Parse('{"sbom": {"licenses": {"allow": ["MIT"]}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'unbekanntes Glied');
+end;
+
+procedure TConfigurationSbomTests.LicenseListsOfBothLevelsAreJoined;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  Assert.AreEqual('{"sbom": {"licenses": {"deny": ["AGPL-*", "GPL-*"]}}}',
+    TConfigurationParser.MergeText('{"sbom": {"licenses": {"deny": ["GPL-*"]}}}',
+      '{"sbom": {"licenses": {"deny": ["AGPL-*"]}}}'));
+  mSettings := TConfigurationScopes.Settings('{"sbom": {"licenses": {"deny": ["GPL-*"], "review": ["MPL-*"]}}}', '',
+    '{"sbom": {"licenses": {"deny": ["AGPL-*"]}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual(2, Integer(Length(mSettings.SbomLicenseDeny)), 'Projekt und global');
+  Assert.AreEqual('AGPL-*', mSettings.SbomLicenseDeny[0], 'Projekt vorn');
+  Assert.AreEqual(1, Integer(Length(mSettings.SbomLicenseReview)), 'nur global');
 end;
 
 initialization

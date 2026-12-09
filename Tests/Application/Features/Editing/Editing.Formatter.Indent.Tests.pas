@@ -27,6 +27,8 @@ type
     [Test]
     procedure CommentFollowsNextLine;
     [Test]
+    procedure PlacesCodeBehindLeadingComment;
+    [Test]
     procedure KeepsDirectivesAsmAndElseBranch;
     [Test]
     procedure IndentsAnonymousMethods;
@@ -265,6 +267,27 @@ begin
     '      // Hinweis' + cLF +
     '        // tiefer' + cLF +
     '      A;' + cLF +
+    'end;'));
+end;
+
+procedure TBlockIndenterTests.PlacesCodeBehindLeadingComment;
+begin
+  // Beginnt eine Zeile mit einem Kommentar und folgt Code, setzt der Code die Zeile; der Rumpf zählt von ihr aus.
+  Assert.AreEqual(
+    'procedure P;' + cLF +
+    'begin' + cLF +
+    '  (**)try' + cLF +
+    '    A;' + cLF +
+    '  except' + cLF +
+    '  end;' + cLF +
+    'end;',
+    Formatted(
+    'procedure P;' + cLF +
+    'begin' + cLF +
+    '      (**)try' + cLF +
+    '      A;' + cLF +
+    '      except' + cLF +
+    '      end;' + cLF +
     'end;'));
 end;
 
