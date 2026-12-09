@@ -108,6 +108,8 @@ type
     function Unwrapped(ANode: TSyntaxNode): TSyntaxNode;
     function DerefOf(ANode: TSyntaxNode): TSyntaxNode;
     function Normal(ANode: TSyntaxNode): string;
+    function GuardKey(ANode: TSyntaxNode): string;
+    function NeverNil(ANode: TSyntaxNode): Boolean;
     function GuardedBefore(ASource: TSyntaxNode): Boolean;
     function AssignedTo(ASource: TSyntaxNode; out AStatement: TSyntaxNode; out AVariable: string): Boolean;
     function FirstUseAfter(AStatement: TSyntaxNode; const AVariable: string): TSyntaxNode;
@@ -336,6 +338,7 @@ begin
       Result := FallbackSource(mCallee);
     end;
   end;
+  Result := Result and not NeverNil(ANode);
   if Result then
   begin
     ASourceText := FScope.Text(ANode);
@@ -383,13 +386,44 @@ begin
   end;
 end;
 
+/// <summary>Schlüssel, unter dem eine Prüfung zur Quelle passt: Bei einem Aufruf, dessen Argumente nur Literale sind,
+/// der Name mit den Argumenten ohne den Empfänger (geprüft wird oft an einer Umwandlung oder einem Alias desselben
+/// Objekts: TJSONObject(V).GetValue('a') und R.GetValue('a')); sonst der ganze Ausdruck.</summary>
+function TNilResultCheck.GuardKey(ANode: TSyntaxNode): string;
+var
+  mIndex: Integer;
+begin
+  Result := Normal(ANode);
+  if (ANode.Kind <> TSyntaxKind.Call) or (ANode.ChildCount < 2) or (ANode[0].Kind <> TSyntaxKind.MemberAccess) then
+  begin
+    Exit;
+  end;
+  Result := LowerCase(ANode[0].Name) + '(';
+  for mIndex := 1 to ANode.ChildCount - 1 do
+  begin
+    if ANode[mIndex].Kind <> TSyntaxKind.Literal then
+    begin
+      Exit(Normal(ANode));
+    end;
+    Result := Result + Normal(ANode[mIndex]) + ',';
+  end;
+end;
+
+/// <summary>Liefert die Quelle bei diesen Argumenten sicher ein Ergebnis? GetType(X.ClassType) und
+/// GetType(X.ClassInfo) kennt jede Klasse.</summary>
+function TNilResultCheck.NeverNil(ANode: TSyntaxNode): Boolean;
+begin
+  Result := (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount = 2) and SameText(ANode[0].Name, 'GetType') and
+    (ANode[1].Kind = TSyntaxKind.MemberAccess) and MatchText(ANode[1].Name, ['ClassType', 'ClassInfo']);
+end;
+
 /// <summary>Stand dieselbe Abfrage schon vorher in der Routine in einer Prüfung auf nil (Assigned(Q), Q &lt;&gt;
 /// nil, Q = nil, Q is T)? Wer dieselbe Quelle zweimal ruft, hat sie geprüft.</summary>
 function TNilResultCheck.GuardedBefore(ASource: TSyntaxNode): Boolean;
 var
   mText: string;
 begin
-  mText := Normal(ASource);
+  mText := GuardKey(ASource);
   Result := TRoutineScans.AnyBefore(ASource, FContext.Tree.Root,
     function(ANode: TSyntaxNode): Boolean
     var
@@ -397,12 +431,12 @@ begin
     begin
       mOperator := ANode.Name;
       Result := ((ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount = 2) and
-        SameText(ANode[0].Name, 'Assigned') and (Normal(ANode[1]) = mText)) or
+        SameText(ANode[0].Name, 'Assigned') and (GuardKey(ANode[1]) = mText)) or
         ((ANode.Kind = TSyntaxKind.BinaryExpr) and (ANode.ChildCount = 2) and
         ((MatchText(mOperator, ['=', '<>']) and
-        (((Normal(ANode[0]) = mText) and SameText(ANode[1].Name, 'nil')) or
-        ((Normal(ANode[1]) = mText) and SameText(ANode[0].Name, 'nil')))) or
-        (SameText(mOperator, 'is') and (Normal(ANode[0]) = mText))));
+        (((GuardKey(ANode[0]) = mText) and SameText(ANode[1].Name, 'nil')) or
+        ((GuardKey(ANode[1]) = mText) and SameText(ANode[0].Name, 'nil')))) or
+        (SameText(mOperator, 'is') and (GuardKey(ANode[0]) = mText))));
     end);
 end;
 

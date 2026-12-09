@@ -376,9 +376,10 @@ const
     '      "description": "Eine Funktion, die nil liefert, wenn nichts gefunden wird (FindComponent, FindField, TJSONObject.GetValue, FindValue, Get, TRttiContext.GetType und FindType, TRttiType.GetPropert' +
     'y, GetField, GetMethod und GetIndexedProperty, FindControl, GetParentForm, Screen.ActiveForm, GetClass), wird direkt dereferenziert (Mitgliedszugriff, harte Umwandlung oder as mit Zugriff), oder das E' +
     'rgebnis liegt in einer lokalen Variablen, die ohne vorheriges Assigned, <> nil, Verlassen bei = nil oder is benutzt wird. Die Zugriffsverletzung verrät den fehlenden Namen nicht. Still bleibt die Rege' +
-    'l, wenn dieselbe Abfrage vorher in der Routine geprüft wird, in einem try mit except, bei GetValue<T> (wirft eine eigene Ausnahme), bei Free, bei eigenen Methoden gleichen Namens (aufgelöst über den S' +
-    'ymbolindex) und bei FindComponent(''Name'') des eigenen Formulars, wenn die Formulardatei den Namen enthält. Die Schnellkorrektur (nie sicher) gibt es nur für X := J.GetValue(''k'').Value mit String-Ziel;' +
-    ' sie schreibt TryGetValue<string>, bei fehlendem Namen bleibt X leer.",',
+    'l, wenn dieselbe Abfrage vorher in der Routine geprüft wird (eine Prüfung an einer Umwandlung oder einem Alias desselben Objekts mit denselben Argumenten zählt), in einem try mit except, bei GetValue<' +
+    'T> (wirft eine eigene Ausnahme), bei GetType(X.ClassType) (jede Klasse hat RTTI), bei Free, bei eigenen Methoden gleichen Namens (aufgelöst über den Symbolindex) und bei FindComponent(''Name'') des eige' +
+    'nen Formulars, wenn die Formulardatei den Namen enthält. Die Schnellkorrektur (nie sicher) gibt es nur für X := J.GetValue(''k'').Value mit String-Ziel; sie schreibt TryGetValue<string>, bei fehlendem N' +
+    'amen bleibt X leer.",',
     '      "options": [',
     '        {',
     '          "name": "nilSources",',

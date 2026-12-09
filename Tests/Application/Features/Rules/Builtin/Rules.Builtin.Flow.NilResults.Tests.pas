@@ -80,7 +80,7 @@ const
     '  TDataSet = class(TComponent)'#10'  public'#10'    function FindField(const AName: string): TField;'#10 +
     '    function FieldByName(const AName: string): TField;'#10'  end;'#10'implementation'#10'end.',
     'unit System.Rtti;'#10'interface'#10'type'#10'  TRttiProperty = class(TObject)'#10'  public'#10 +
-    '    Name: string;'#10'  end;'#10'  TRttiType = class(TObject)'#10'  public'#10 +
+    '    Name: string;'#10'  end;'#10'  TRttiType = class(TObject)'#10'  public'#10'    Name: string;'#10 +
     '    function GetProperty(const AName: string): TRttiProperty;'#10 +
     '    function GetField(const AName: string): TRttiProperty;'#10 +
     '    function GetMethod(const AName: string): TRttiProperty;'#10 +
@@ -275,6 +275,12 @@ begin
   // Eine andere Abfrage ist keine Prüfung.
   Expect(1, '  if AJson.GetValue(''y'') <> nil then'#10'    mName := AJson.GetValue(''x'').Value;'#10,
     '  mName: string;'#10);
+  // Geprüft wird oft an einer Umwandlung oder einem Alias desselben Objekts.
+  Expect(0, '  if not (TJSONObject(AJson).GetValue(''x'') is TJSONObject) then'#10'    Exit;'#10 +
+    '  mName := AJson.GetValue(''x'').Value;'#10, '  mName: string;'#10);
+  // Jede Klasse hat RTTI: GetType(X.ClassType) liefert nie nil, GetType(TObject) laut Quellenliste schon.
+  Expect(0, '  mName := mContext.GetType(AJson.ClassType).Name;'#10, '  mName: string;'#10'  mContext: TRttiContext;'#10);
+  Expect(1, '  mName := mContext.GetType(TObject).Name;'#10, '  mName: string;'#10'  mContext: TRttiContext;'#10);
 end;
 
 procedure TNilResultDereferencedTests.VariableGuardsAreSilent;

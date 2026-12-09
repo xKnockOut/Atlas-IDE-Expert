@@ -680,9 +680,10 @@ const
     '      "group": "find-bugs",',
     '      "description": "A function that returns nil when nothing is found (FindComponent, FindField, TJSONObject.GetValue, FindValue, Get, TRttiContext.GetType and FindType, TRttiType.GetProperty, GetFi' +
     'eld, GetMethod and GetIndexedProperty, FindControl, GetParentForm, Screen.ActiveForm, GetClass) is dereferenced directly (member access, hard cast or as with access), or the result is stored in a loca' +
-    'l variable that is used without Assigned, <> nil, an = nil exit or is before. The access violation does not name the missing entry. Silent when the same query is checked earlier in the routine, in a t' +
-    'ry with except, for GetValue<T> (raises its own exception), for Free, for own methods of the same name (resolved through the symbol index) and for FindComponent(''Name'') of the own form when the form f' +
-    'ile contains the name. The quick fix (never safe) is offered only for X := J.GetValue(''k'').Value with a string target and writes TryGetValue<string>; a missing name then leaves X empty.",',
+    'l variable that is used without Assigned, <> nil, an = nil exit or is before. The access violation does not name the missing entry. Silent when the same query is checked earlier in the routine (a chec' +
+    'k on a cast or alias of the same object with the same arguments counts), in a try with except, for GetValue<T> (raises its own exception), for GetType(X.ClassType) (every class has RTTI), for Free, fo' +
+    'r own methods of the same name (resolved through the symbol index) and for FindComponent(''Name'') of the own form when the form file contains the name. The quick fix (never safe) is offered only for X ' +
+    ':= J.GetValue(''k'').Value with a string target and writes TryGetValue<string>; a missing name then leaves X empty.",',
     '      "bad": "TButton(FindComponent(''btnAbbrechen'')).Caption := ''Cancel'';\nmName := AJson.GetValue(''name'').Value;",',
     '      "good": "if not AJson.TryGetValue<string>(''name'', mName) then\n  mName := '''';\nmButton := FindComponent(''btnAbbrechen'') as TButton;\nif Assigned(mButton) then\n  mButton.Caption := ''Cancel'';",',
     '      "options": [',
