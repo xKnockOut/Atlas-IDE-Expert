@@ -147,7 +147,12 @@ Settings: `build.gate`, `build.gateByBranch`, `build.gateOverride`
 - Every check can be switched off individually in the “Release build” area; with `build.gate` = block the new findings cancel the build like the others
 - `versionMatches`: the version of the project options against the version the program carries: a text constant (`build.releaseVersionSource = App.Version.cProduct`, text literals also with `+`) or the tag at HEAD (`tag`; Git: state of the last version control query, SVN: path `tags/2.2.1`); the parts both have are compared (`2.4.0` matches `2.4.0.17`). Without a source, or when it cannot be determined, Atlas checks nothing and says so once per session
 - `dpiAware`: the program carries a manifest that does not declare PerMonitorV2 (the IDE template with the DPI mode from the project options, or an own manifest); packages and programs without a manifest are not reported
+- `sbom` (rule `release-sbom`, only effective with `build.sbom = afterRelease`): libraries of the bill of materials without a version or license, and licenses matching `sbom.licenses.deny` (not allowed) or `sbom.licenses.review` (review before delivery); the message points at the `uses` entry of the `.dpr` that reaches the library first (double-click jumps there) and names the fix in `sbom.components`. Without a running server the check is skipped with one notice per session
 - `mapFile`: the map file is not detailed (target `publics`: not at least publics); crash reports and `resolve_address` cannot resolve addresses otherwise
+
+### Bill of materials after the release build
+
+With `build.sbom = afterRelease` (#3617) the server writes the bill of materials next to the exe in the background after every successful release build (`<program>.cdx.json`; format `build.sbomFormat`: `cyclonedx` = CycloneDX 1.6 or `spdx` = SPDX 3.0.1). The “Atlas” message group names the file and the number of components; the project summary (section `release`) remembers file, format and count per configuration and platform. This needs `build.releaseGuard`; if the build fails or writing fails, the message group says so. Default `off`.
 
 ### SDK and deployment before the build
 
@@ -199,6 +204,18 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - "Compare with" puts a second project of the project group in the same table; the columns then carry the project name
 - Read only: changing stays in the IDE project options
 - Command `Atlas.ProjectOptions` (Atlas menu › Build › Compare project options…); the server computes the table (`atlas.server.projectOptions`)
+
+<a id="window-atlasruntimefiles"></a>
+### Determine runtime files
+
+“Does the program also run on the customer's machine?” The window lists which files the built program needs at run time and where they are on this machine.
+
+- Sources: runtime packages of the project file (with their own dependencies) and DLLs that units load later (`midas.dll` unless `MidasLib`, OpenSSL, FireDAC drivers, WebView2, Skia); own entries go in `atlas-runtimefiles.json` in the project folder (`{"companions":[{"unit":"…","files":["…"],"unless":"…","platform":"Win32","reason":"…"}]}`).
+- Per file the place: next to the program, in the system, on the search path, only in the Delphi installation, or not found. “Only in the installation” means the file is missing on a machine without Delphi.
+- “Copy list” puts the rows on the clipboard. “Copy next to the exe” asks first and copies what is still missing next to the program; existing files stay untouched, system files are never copied.
+- With `build.runtimeFilesAfterRelease` (off) a successful Release build by the user reports in one line of the message view how many files are missing or only in the installation.
+- The server computes the list (`atlas.server.runtimeFiles`, core in `Atlas.Common.RuntimeFiles` and `Core.RuntimeFiles`).
+- Command `Atlas.RuntimeFiles` (Atlas menu › Build › Determine runtime files…)
 
 <a id="window-atlasprojectchanges"></a>
 ### Show project changes
@@ -621,6 +638,17 @@ When a shared helper routine breaks, 40 tests in twelve fixtures turn red, and t
 - The causes come with the most tests first. Filters and search apply to the tests; a cause without a visible test has no header row. Selection, details and running work as usual: with a header row selected, run executes all tests of the cause, the details show the first one, a double click jumps to the place of the header row (without a stack line to the first test).
 - Without a run, without a failure or with `tests.groupByCause` off the window shows the tree by unit as before. In the tree's context menu the entry *Group by cause* (with a check mark) switches the same setting; it is kept.
 Setting: `tests.groupByCause`
+
+### Tests that became slower (#2398)
+The duration display (#1772) knows only the fixed limit `tests.slowMs`. A test that jumps from 40 ms to 400 ms stays below it and nobody notices, although that is often the first hint of an accidentally quadratic loop or a missing cache. With `tests.slowdown` (default on) Atlas compares the duration of every test with its own history.
+- The history of the runs per test (`tests.flaky.runs`, #1773) now also keeps the duration in milliseconds (all cases together for a test with `[TestCase]`) and the configuration of the run (“Debug|Win32”). The history file thus has format 2; older files (format 1) are still read, their duration is unknown.
+- The last run is compared with the **median** of the runs before it that have the same body checksum (as for “stale”, #1770) and the same configuration, passed and have a known duration. A changed body or a switch between Debug and Release starts over; red runs do not count, nor does a red last run.
+- “Became slower” applies from three runs with the same checksum and configuration (the last one included) when the duration exceeds the median by at least `tests.slowdown.factor` (default 3) **and** is at least `tests.slowdown.minMs` (default 50 ms) longer. The minimum difference prevents reports for very short tests.
+- The mark “3.1× slower” appears on the test mark in the editor (“Run test · passed · 412 ms · 3.1× slower”), behind the test in the test tree (“Teilt · 412 ms · 3.1× slower”) and in the *Show slowest tests* list.
+- The *Slowest tests* list has the columns *before (median)* and *History* (a small row of bars for the last runs, the last one on the right, followed by the mark) and the check box *Only tests that became slower (n)*. The columns apply per test; the cases of a `[TestCase]` stand without a comparison because the history is kept per method.
+- “Slower” is not a failure: state, counters, color and filters stay as they are.
+- With `tests.slowdown` the history is also written when `tests.flaky` and `tests.runChanges` are off. With `tests.slowdown` off there is no mark and there are no columns.
+Settings: `tests.slowdown`, `tests.slowdown.factor`, `tests.slowdown.minMs`
 
 ### Leaks per test (#1774)
 

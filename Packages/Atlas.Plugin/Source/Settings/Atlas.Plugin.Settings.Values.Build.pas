@@ -53,6 +53,13 @@ const
   cMinTestsBenchmarkRuns = 3;
   cMaxTestsBenchmarkRuns = 50;
   cDefaultTestsBenchmarkRuns = 7;
+  /// <summary>Grenzen und Vorgaben für tests.slowdown.factor und tests.slowdown.minMs (#2398).</summary>
+  cMinTestsSlowdownFactor = 2;
+  cMaxTestsSlowdownFactor = 20;
+  cDefaultTestsSlowdownFactor = 3;
+  cMinTestsSlowdownMinMs = 10;
+  cMaxTestsSlowdownMinMs = 60000;
+  cDefaultTestsSlowdownMinMs = 50;
   /// <summary>Grenzen und Vorgabe für tests.mutation.timeoutSec (#1460).</summary>
   cMinTestsMutationTimeoutSec = 5;
   cMaxTestsMutationTimeoutSec = 3600;
@@ -291,6 +298,15 @@ type
     TestsRunChanges: Boolean;
     /// <summary>Fehlschläge im Fenster „Atlas-Tests“ nach Ursache gruppieren (#2402, tests.groupByCause).</summary>
     TestsGroupByCause: Boolean;
+    /// <summary>Langsamer gewordene Tests erkennen (#2398, tests.slowdown): Dauer im Verlauf gegen den Median der Läufe
+    /// davor, Marke „3,1× langsamer“, Spalte und Filter in „Langsamste Tests“.</summary>
+    TestsSlowdown: Boolean;
+    /// <summary>Schwelle: so viel mal den Median (#2398, tests.slowdown.factor), cMinTestsSlowdownFactor bis
+    /// cMaxTestsSlowdownFactor.</summary>
+    TestsSlowdownFactor: Integer;
+    /// <summary>... und mindestens so viele Millisekunden länger (#2398, tests.slowdown.minMs), cMinTestsSlowdownMinMs
+    /// bis cMaxTestsSlowdownMinMs.</summary>
+    TestsSlowdownMinMs: Integer;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>
@@ -349,6 +365,10 @@ type
     /// mit Herkunft (Projektoption, Include-Datei, Direktive mit Zeile); Abweichungen von der .dproj hervorgehoben.
     /// Aus = kein Fenster, kein Befehl, keine Anfrage.</summary>
     BuildCompilerSwitches: Boolean;
+    /// <summary>Nach einem erfolgreichen Release-Build des Benutzers eine Zeile in der Meldungsansicht, welche
+    /// Laufzeitdateien fehlen oder nur in der Delphi-Installation liegen (#573, build.runtimeFilesAfterRelease). Der
+    /// Befehl „Laufzeitdateien ermitteln“ wirkt davon unabhängig.</summary>
+    BuildRuntimeFilesAfterRelease: Boolean;
     /// <summary>Feld in der Statusleiste mit den Schaltern, die an der Cursorposition von der .dproj abweichen („R−
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
@@ -459,6 +479,12 @@ type
     /// <summary>Woher der Release-Wächter die Version nimmt, die das Programm führt (build.releaseVersionSource,
     /// #2642): "tag" oder Unit.Typ.Konstante; '' = keine Prüfung.</summary>
     ReleaseVersionSource: string;
+    /// <summary>Stückliste (SBOM) schreiben (build.sbom, #3617): off oder afterRelease (nach jedem erfolgreichen
+    /// Release-Build neben die Exe).</summary>
+    ReleaseSbom: string;
+    /// <summary>Format der Stückliste (build.sbomFormat, #3617): cyclonedx (CycloneDX 1.6) oder spdx (SPDX 3.0.1).
+    /// </summary>
+    ReleaseSbomFormat: string;
     /// <summary>Modul-Schalter tests.enabled (#1454): DUnitX-Tests; aus = die wirksamen Werte aller Einstellungen des
     /// Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -476,6 +502,8 @@ type
     procedure Normalize;
     /// <summary>Teil von Normalize: Bauen beim Öffnen.</summary>
     procedure NormalizeOnOpen;
+    /// <summary>Teil von Normalize: Release-Wächter und Stückliste (build.release*, build.sbom*).</summary>
+    procedure NormalizeRelease;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Tests (tests.*).</summary>
@@ -562,6 +590,7 @@ begin
   Result.DefaultSummary;
   Result.BuildWarningsAsErrors := '';
   Result.DefaultCompilerMessages;
+  Result.BuildRuntimeFilesAfterRelease := False;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
@@ -574,6 +603,15 @@ begin
   Result.TestsEnabled := True;
   Result.BuildToolsEnabled := True;
   Result.BuildPipelineEnabled := True;
+end;
+
+procedure TAtlasPluginBuildSettings.NormalizeRelease;
+begin
+  ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
+  ReleaseDebugUnits := TAtlasBuildPipelineSettings.NormalizedDebugUnits(ReleaseDebugUnits);
+  ReleaseVersionSource := TAtlasBuildPipelineSettings.NormalizedVersionSource(ReleaseVersionSource);
+  ReleaseSbom := TAtlasBuildPipelineSettings.NormalizedSbom(ReleaseSbom);
+  ReleaseSbomFormat := TAtlasBuildPipelineSettings.NormalizedSbomFormat(ReleaseSbomFormat);
 end;
 
 procedure TAtlasPluginBuildSettings.NormalizeOnOpen;
@@ -617,9 +655,7 @@ begin
     TAtlasBuildPipelineSettings.cCompareMinPercent, TAtlasBuildPipelineSettings.cCompareMaxPercent);
   ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
-  ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
-  ReleaseDebugUnits := TAtlasBuildPipelineSettings.NormalizedDebugUnits(ReleaseDebugUnits);
-  ReleaseVersionSource := TAtlasBuildPipelineSettings.NormalizedVersionSource(ReleaseVersionSource);
+  NormalizeRelease;
   AssistantsLinkMentionKey := EnsureRange(AssistantsLinkMentionKey, 0, $FFFF);
   TestsAffectedDepth := EnsureRange(TestsAffectedDepth, cMinTestsAffectedDepth, cMaxTestsAffectedDepth);
   TestsCoveredByDepth := EnsureRange(TestsCoveredByDepth, cMinTestsCoveredByDepth, cMaxTestsCoveredByDepth);
@@ -631,6 +667,8 @@ begin
   TestsRepeatCount := EnsureRange(TestsRepeatCount, cMinTestsRepeatCount, cMaxTestsRepeatCount);
   TestsFlakyRuns := EnsureRange(TestsFlakyRuns, cMinTestsFlakyRuns, cMaxTestsFlakyRuns);
   TestsBenchmarkRuns := EnsureRange(TestsBenchmarkRuns, cMinTestsBenchmarkRuns, cMaxTestsBenchmarkRuns);
+  TestsSlowdownFactor := EnsureRange(TestsSlowdownFactor, cMinTestsSlowdownFactor, cMaxTestsSlowdownFactor);
+  TestsSlowdownMinMs := EnsureRange(TestsSlowdownMinMs, cMinTestsSlowdownMinMs, cMaxTestsSlowdownMinMs);
   TestsMutationTimeoutSec := EnsureRange(TestsMutationTimeoutSec, cMinTestsMutationTimeoutSec,
     cMaxTestsMutationTimeoutSec);
   TestsProfileWideUnits := EnsureRange(TestsProfileWideUnits, cMinTestsProfileWideUnits, cMaxTestsProfileWideUnits);
@@ -667,6 +705,7 @@ begin
   ExchangeSummary(AIo);
   AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
   ExchangeCompilerMessages(AIo);
+  AIo.Flag('BuildRuntimeFilesAfterRelease', BuildRuntimeFilesAfterRelease);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
   ExchangeTasks(AIo);
@@ -805,6 +844,8 @@ begin
   ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
   ReleaseDebugUnits := TAtlasBuildPipelineSettings.cDefaultDebugUnits;
   ReleaseVersionSource := '';
+  ReleaseSbom := TAtlasBuildPipelineSettings.cSbomOff;
+  ReleaseSbomFormat := TAtlasBuildPipelineSettings.cSbomCycloneDx;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeRelease(const AIo: TAtlasSettingsExchange);
@@ -813,6 +854,8 @@ begin
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Text('ReleaseDebugUnits', ReleaseDebugUnits);
   AIo.Text('ReleaseVersionSource', ReleaseVersionSource);
+  AIo.Text('ReleaseSbom', ReleaseSbom);
+  AIo.Text('ReleaseSbomFormat', ReleaseSbomFormat);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultCompilerMessages;
@@ -879,6 +922,9 @@ begin
   TestsBenchmarkRuns := cDefaultTestsBenchmarkRuns;
   TestsRunChanges := True;
   TestsGroupByCause := False;
+  TestsSlowdown := True;
+  TestsSlowdownFactor := cDefaultTestsSlowdownFactor;
+  TestsSlowdownMinMs := cDefaultTestsSlowdownMinMs;
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationSuggest := True;
@@ -930,6 +976,9 @@ begin
   AIo.Number('TestsBenchmarkRuns', TestsBenchmarkRuns);
   AIo.Flag('TestsRunChanges', TestsRunChanges);
   AIo.Flag('TestsGroupByCause', TestsGroupByCause);
+  AIo.Flag('TestsSlowdown', TestsSlowdown);
+  AIo.Number('TestsSlowdownFactor', TestsSlowdownFactor);
+  AIo.Number('TestsSlowdownMinMs', TestsSlowdownMinMs);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Flag('TestsMutationSuggest', TestsMutationSuggest);

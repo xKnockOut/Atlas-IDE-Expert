@@ -1741,6 +1741,8 @@ Atlas.IDE.Build.VersionInfo.View.Tests
 Atlas.IDE.Build.VersionInfo.Keys.Tests
 Atlas.IDE.Build.ProjectChanges.View.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
+Atlas.IDE.Build.RuntimeFiles.View.Tests
+Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Steps.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
@@ -1899,6 +1901,7 @@ Atlas.IDE.Tests.Testing.FailedFirst.Tests
 Atlas.IDE.Tests.Testing.RunChanges.Tests
 Atlas.IDE.Tests.Testing.Causes.Tests
 Atlas.IDE.Tests.Testing.CauseView.Tests
+Atlas.IDE.Tests.Testing.Slowdown.Tests
 Atlas.IDE.Tests.Testing.ResultBook.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests
 Atlas.IDE.Tests.Testing.StatusField.Tests
@@ -2011,6 +2014,7 @@ Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests
 Atlas.IDE.BuildPipeline.Pipeline.SourceInfo.Tests
 Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage.Tests
@@ -2173,6 +2177,12 @@ Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests
+Atlas.Common.RuntimeFiles.Locations.Tests
+Core.RuntimeFiles.Tests
+Lsp.RuntimeFiles.Tests
+Adapters.Lsp.RuntimeFiles.Tests
+Adapters.RuntimeFiles.Environment.Tests
+Shell.Composition.RuntimeFiles.Tests
 Atlas.IDE.SelfTest.Shell.AutoRun.Tests
 Core.Linter.Patterns.Tests
 Core.Linter.BaselineRun.Tests

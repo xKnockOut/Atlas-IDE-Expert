@@ -11,10 +11,23 @@ type
   /// <summary>Art eines Verstoßes; bestimmt Text und Hinweis, wo die Option zu ändern ist.</summary>
   TAtlasReleaseIssue = (DebugDefine, DebugInfo, DebugInfoInExe, StackFrames, Assertions, RangeChecks, OverflowChecks,
     Optimization, DebugDcus, RuntimePackages, MemoryLeaks, DebugUnit, VersionMissing, VersionUnchanged,
-    VersionMismatch, OutputFolder, DpiUnaware, MapFile);
+    VersionMismatch, OutputFolder, DpiUnaware, MapFile, Sbom);
+  /// <summary>Art eines Befunds der Stückliste (#3617); wie atlas.server.sbom ihn nennt.</summary>
+  TAtlasReleaseSbomKind = (VersionMissing, LicenseMissing, LicenseDenied, LicenseReview);
   /// <summary>Ergebnis einer Prüfung vor dem Build.</summary>
   TAtlasReleaseOutcome = (Passed, Reported, Blocked, Overridden);
 {$SCOPEDENUMS OFF}
+
+  /// <summary>Befund der Stückliste für den Build (#3617): Bibliothek ohne Version oder Lizenz, Lizenz nach
+  /// sbom.licenses.deny/review; FileName und Line nennen den uses-Eintrag in der .dpr (Line 0 = unbekannt).</summary>
+  TAtlasReleaseSbomProblem = record
+    Kind: TAtlasReleaseSbomKind;
+    Component: string;
+    License: string;
+    Pattern: string;
+    FileName: string;
+    Line: Integer;
+  end;
 
   /// <summary>Projektoptionen, wie die IDE sie für den Build verwendet (Rohwerte mit Erbe; '' = nicht gesetzt).
   /// </summary>
@@ -76,6 +89,9 @@ type
     /// woher sie stammt; '' = keine Quelle eingestellt oder nicht aufgelöst (dann keine Prüfung).</summary>
     ExpectedVersion: string;
     ExpectedVersionOrigin: string;
+    /// <summary>Befunde der Stückliste (#3617, build.sbom = afterRelease und Prüfung sbom an); der Server liefert sie
+    /// vor dem Build.</summary>
+    SbomProblems: TArray<TAtlasReleaseSbomProblem>;
     /// <summary>Gibt es die Konfiguration Debug? Nur dann gilt DebugOutputFolder.</summary>
     HasDebugConfiguration: Boolean;
     /// <summary>DCC_ExeOutput der Konfiguration Debug für dieselbe Plattform.</summary>
@@ -106,6 +122,9 @@ type
     Detail: string;
     /// <summary>Woher die erwartete Version stammt (Konstante oder Tag, VersionMismatch).</summary>
     Origin: string;
+    /// <summary>Art des Befunds der Stückliste (Issue = Sbom); Value ist die Bibliothek, Origin die Lizenz und Detail
+    /// das Muster aus sbom.licenses.deny/review.</summary>
+    SbomKind: TAtlasReleaseSbomKind;
     /// <summary>Fundstelle im Projektquelltext (memoryLeaks, debugUnits); Zeile ab 1, sonst 0.</summary>
     FileName: string;
     Line: Integer;

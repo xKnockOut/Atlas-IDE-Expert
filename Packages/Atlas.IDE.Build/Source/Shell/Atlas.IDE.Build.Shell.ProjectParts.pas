@@ -1,9 +1,9 @@
 ﻿unit Atlas.IDE.Build.Shell.ProjectParts;
 
-// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #790): Projektoptionen,
-// Projektänderungen und Versionsinfo. Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie
-// ab der Stufe Safe (nicht Minimal), die Versionsinfo zusätzlich, solange dialogs.versionInfo an ist. Die Composition
-// fügt die Teile ihrer eigenen an.
+// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #790):
+// Projektoptionen, Projektänderungen, Laufzeitdateien und Versionsinfo. Keiner hat einen Zeitgeber, jeder meldet
+// nur seine Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal), die Versionsinfo zusätzlich, solange
+// dialogs.versionInfo an ist. Die Composition fügt die Teile ihrer eigenen an.
 
 interface
 
@@ -25,6 +25,7 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.VersionInfo;
 
 var
@@ -50,6 +51,16 @@ end;
 procedure StopProjectChanges;
 begin
   TAtlasBuildShellProjectChanges.Stop;
+end;
+
+procedure StartRuntimeFiles;
+begin
+  TAtlasBuildShellRuntimeFiles.Start(GScope);
+end;
+
+procedure StopRuntimeFiles;
+begin
+  TAtlasBuildShellRuntimeFiles.Stop;
 end;
 
 procedure StartVersionInfo;
@@ -84,6 +95,9 @@ begin
     // Projektänderungen (#561): der Teil hält nur beim Öffnen den Stand der Projekte fest.
     SafePart('ProjectChanges', nil, TAtlasBuildShellProjectChanges.Started, StartProjectChanges,
       StopProjectChanges),
+    // Laufzeitdateien (#573): Befehl auf Abruf; der Teilnehmer an den Compile-Ereignissen prüft die Einstellung
+    // build.runtimeFilesAfterRelease bei jedem Build.
+    SafePart('RuntimeFiles', nil, TAtlasBuildShellRuntimeFiles.Started, StartRuntimeFiles, StopRuntimeFiles),
     // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build, solange dialogs.versionInfo an ist.
     SafePart('VersionInfo',
       function: Boolean

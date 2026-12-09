@@ -1,0 +1,132 @@
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom.Tests;
+
+// Tests der Abfrage der Stückliste in der IDE (#3617): Argumente und Antwort des Serverbefehls atlas.server.sbom, die
+// Arten der Befunde und die Abfrage ohne Server.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.BuildPipeline')]
+  TAtlasIdeSbomTests = class
+  public
+    [Test]
+    procedure ArgumentsNameTargetFormatAndWrite;
+    [Test]
+    procedure ReadsProblemsOfTheAnswer;
+    [Test]
+    procedure UnknownKindIsSkipped;
+    [Test]
+    procedure ErrorOrGarbageIsNoAnswer;
+    [Test]
+    procedure NoServerNoCheck;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Atlas.Text.Json,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom;
+
+const
+  cAnswer = '{"format":"CycloneDX 1.6","components":11,"file":"C:\\P\\Kasse.cdx.json","written":true,"problems":[' +
+    '{"kind":"versionMissing","component":"Spring4D","license":"","pattern":"","file":"C:\\P\\Kasse.dpr","line":12},' +
+    '{"kind":"licenseDenied","component":"Abc","license":"GPL-3.0-only","pattern":"GPL-*","file":"","line":0}]}';
+
+function Target: TAtlasSbomTarget;
+begin
+  Result := Default(TAtlasSbomTarget);
+  Result.Project := 'C:\P\Kasse.dproj';
+  Result.Configuration := 'Release';
+  Result.Platform := 'Win64';
+  Result.Format := 'spdx';
+end;
+
+procedure TAtlasIdeSbomTests.ArgumentsNameTargetFormatAndWrite;
+var
+  mJson: TJSONValue;
+  mObject: TJSONObject;
+begin
+  mJson := TJSONObject.ParseJSONValue(TAtlasIdeSbom.ArgumentsJson(Target, True));
+  try
+    Assert.IsTrue(mJson is TJSONArray);
+    mObject := (mJson as TJSONArray).Items[0] as TJSONObject;
+    Assert.AreEqual('C:\P\Kasse.dproj', mObject.GetValue<string>('project'));
+    Assert.AreEqual('Release', mObject.GetValue<string>('config'));
+    Assert.AreEqual('Win64', mObject.GetValue<string>('platform'));
+    Assert.AreEqual('spdx', mObject.GetValue<string>('format'));
+    Assert.IsTrue(mObject.GetValue<Boolean>('write'));
+  finally
+    mJson.Free;
+  end;
+  mJson := TJSONObject.ParseJSONValue(TAtlasIdeSbom.ArgumentsJson(Target, False));
+  try
+    Assert.IsFalse(TJsonRead.Flag((mJson as TJSONArray).Items[0] as TJSONObject, 'write'));
+  finally
+    mJson.Free;
+  end;
+end;
+
+procedure TAtlasIdeSbomTests.ReadsProblemsOfTheAnswer;
+var
+  mAnswer: TAtlasSbomAnswer;
+begin
+  Assert.IsTrue(TAtlasIdeSbom.AnswerOfText(cAnswer, mAnswer));
+  Assert.AreEqual('CycloneDX 1.6', mAnswer.Format);
+  Assert.AreEqual(11, mAnswer.Components);
+  Assert.AreEqual('C:\P\Kasse.cdx.json', mAnswer.FileName);
+  Assert.IsTrue(mAnswer.Written);
+  Assert.AreEqual(2, Integer(Length(mAnswer.Problems)));
+  Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.VersionMissing, mAnswer.Problems[0].Kind);
+  Assert.AreEqual('Spring4D', mAnswer.Problems[0].Component);
+  Assert.AreEqual('C:\P\Kasse.dpr', mAnswer.Problems[0].FileName);
+  Assert.AreEqual(12, mAnswer.Problems[0].Line);
+  Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.LicenseDenied, mAnswer.Problems[1].Kind);
+  Assert.AreEqual('GPL-3.0-only', mAnswer.Problems[1].License);
+  Assert.AreEqual('GPL-*', mAnswer.Problems[1].Pattern);
+  Assert.AreEqual(0, mAnswer.Problems[1].Line, 'ohne uses-Eintrag keine Zeile');
+end;
+
+procedure TAtlasIdeSbomTests.UnknownKindIsSkipped;
+var
+  mAnswer: TAtlasSbomAnswer;
+  mKind: TAtlasReleaseSbomKind;
+begin
+  Assert.IsTrue(TAtlasIdeSbom.AnswerOfText('{"components":1,"problems":[{"kind":"neu","component":"X"},' +
+    '{"kind":"LICENSEREVIEW","component":"Y"}]}', mAnswer));
+  Assert.AreEqual(1, Integer(Length(mAnswer.Problems)));
+  Assert.AreEqual('Y', mAnswer.Problems[0].Component);
+  Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.LicenseReview, mAnswer.Problems[0].Kind);
+  Assert.IsTrue(TAtlasIdeSbom.TryKind('licenseMissing', mKind));
+  Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.LicenseMissing, mKind);
+  Assert.IsFalse(TAtlasIdeSbom.TryKind('', mKind));
+end;
+
+procedure TAtlasIdeSbomTests.ErrorOrGarbageIsNoAnswer;
+var
+  mAnswer: TAtlasSbomAnswer;
+begin
+  Assert.IsFalse(TAtlasIdeSbom.AnswerOfText('{"error":"kein Projekt"}', mAnswer));
+  Assert.IsFalse(TAtlasIdeSbom.AnswerOfText('kein json', mAnswer));
+  Assert.IsFalse(TAtlasIdeSbom.AnswerOfText('', mAnswer));
+  Assert.IsFalse(TAtlasIdeSbom.AnswerOfText('[1]', mAnswer));
+end;
+
+procedure TAtlasIdeSbomTests.NoServerNoCheck;
+var
+  mAnswer: TAtlasSbomAnswer;
+begin
+  Assert.IsFalse(TAtlasIdeSbom.Check(nil, Target, mAnswer));
+  Assert.AreEqual(0, Integer(Length(mAnswer.Problems)));
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasIdeSbomTests);
+
+end.

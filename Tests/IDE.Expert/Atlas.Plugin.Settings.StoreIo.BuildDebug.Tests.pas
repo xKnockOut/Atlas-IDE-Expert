@@ -318,7 +318,7 @@ begin
   Assert.AreEqual('off', mSettings.BuildGate, 'build.gate standardmäßig off (#529)');
   Assert.AreEqual('Release', mSettings.ReleaseConfigs);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed',
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom',
     mSettings.ReleaseChecks, 'alle Prüfungen an, Sollwerte aus (Optimierung an, Laufzeit-Packages wie Debug)');
   Assert.AreEqual('TestInsight.*', mSettings.ReleaseDebugUnits, 'Entwickler-Units der .dpr (#2301)');
   Assert.AreEqual('', mSettings.ReleaseVersionSource, 'ohne Quelle keine Versionsprüfung (#2642)');
@@ -337,7 +337,7 @@ begin
   Assert.AreEqual('block', mSettings.BuildGate);
   Assert.AreEqual('Release, Ship', mSettings.ReleaseConfigs);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,-assertions=off,rangeChecks=on,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed',
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom',
     mSettings.ReleaseChecks);
   Assert.AreEqual('TestInsight.*, FastMM4Debug', mSettings.ReleaseDebugUnits);
   Assert.AreEqual('Atlas.Version.TAtlasVersion.cVersion', mSettings.ReleaseVersionSource);
