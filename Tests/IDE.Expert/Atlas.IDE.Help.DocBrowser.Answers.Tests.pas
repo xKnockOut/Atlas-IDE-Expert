@@ -211,7 +211,9 @@ end;
 
 procedure TAtlasDocAnswersTests.BuildsParams;
 begin
-  Assert.AreEqual('{"visibility":"all"}', TAtlasDocAnswers.TreeParams('all'));
+  Assert.AreEqual('{"visibility":"all"}', TAtlasDocAnswers.TreeParams('all', ''));
+  Assert.AreEqual('{"visibility":"all","expectedProject":"C:\\P\\A.dproj"}',
+    TAtlasDocAnswers.TreeParams('all', 'C:\P\A.dproj'), 'erwartetes Projekt');
   Assert.AreEqual('{"unit":"Basis","path":"TBasis.Lade","visibility":"public"}',
     TAtlasDocAnswers.PageParams(TAtlasDocAddress.Create('Basis', 'TBasis.Lade'), 'public'));
   Assert.AreEqual('{"unit":"Basis","visibility":"public"}',

@@ -12,7 +12,7 @@ uses
 type
   TAtlasDocBrowserProtocol = class(TInterfacedObject, IAtlasDocBrowserProtocol)
   public
-    function TreeParams(const AVisibility: string): string;
+    function TreeParams(const AVisibility, AExpectedProject: string): string;
     function PageParams(const AAddress: TAtlasDocAddress; const AVisibility: string): string;
     function SearchParams(const AQuery: string; ALimit: Integer; const AVisibility: string): string;
     function ParseTree(const AAnswer: string; out ATree: TAtlasDocTreeInfo): Boolean;
@@ -31,9 +31,9 @@ uses
 
 { TAtlasDocBrowserProtocol }
 
-function TAtlasDocBrowserProtocol.TreeParams(const AVisibility: string): string;
+function TAtlasDocBrowserProtocol.TreeParams(const AVisibility, AExpectedProject: string): string;
 begin
-  Result := TAtlasDocAnswers.TreeParams(AVisibility);
+  Result := TAtlasDocAnswers.TreeParams(AVisibility, AExpectedProject);
 end;
 
 function TAtlasDocBrowserProtocol.PageParams(const AAddress: TAtlasDocAddress; const AVisibility: string): string;

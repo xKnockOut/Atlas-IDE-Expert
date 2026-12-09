@@ -44,6 +44,8 @@ type
     [Test]
     procedure SaveCurrentAddsPersonalProfile;
     [Test]
+    procedure ReplacePersonalKeepsProfilesHiddenByTeamAndFollowsActive;
+    [Test]
     procedure StatusNamesActiveAndMissingProfile;
     [Test]
     procedure PersonalFileIsCreated;
@@ -261,6 +263,52 @@ begin
     Assert.AreEqual('-vorher', mEntries[1].Profile.Parameters);
     Assert.AreEqual('', mFlow.ActiveName(cProject), 'erst Activate macht es aktiv');
     Assert.AreEqual(0, Integer(Length(mFlow.Profiles(''))), 'ohne Projekt');
+  finally
+    mFlow.Free;
+  end;
+end;
+
+procedure TAtlasStartProfileFlowTests.ReplacePersonalKeepsProfilesHiddenByTeamAndFollowsActive;
+var
+  mFlow: TAtlasStartProfileFlow;
+  mState: TAtlasStartProfileState;
+  mProfile: TAtlasStartProfile;
+  mEntries: TArray<TAtlasStartProfileEntry>;
+begin
+  mFlow := NewFlow;
+  try
+    // Persönlich: „Lokal“ und ein „Demo“, das das gemeinsame „Demo“ verdeckt (die Auswahl zeigt es nicht).
+    mFlow.SaveCurrent(cProject, 'Lokal');
+    mState := TAtlasStartProfiles.Load(FFolder, cProject);
+    mProfile := Default(TAtlasStartProfile);
+    mProfile.Name := 'Demo';
+    mProfile.Parameters := '-mein-demo';
+    TAtlasStartProfiles.PutPersonal(mState, mProfile);
+    TAtlasStartProfiles.Save(FFolder, mState);
+    Assert.AreEqual('Lokal', mFlow.Activate(cProject, 'Lokal').Name);
+    // Der Dialog liefert „Lokal“ umbenannt und mit einem Parameter, dazu ein neues Profil.
+    mProfile := Default(TAtlasStartProfile);
+    mProfile.Name := 'Lokal 2';
+    mProfile.Parameters := '-neu';
+    mEntries := nil;
+    Assert.AreEqual<TAtlasStartProfileOutcome>(TAtlasStartProfileOutcome.Saved,
+      mFlow.ReplacePersonal(cProject, TArray<TAtlasStartProfile>.Create(mProfile), 'Lokal 2').Outcome);
+    mState := TAtlasStartProfiles.Load(FFolder, cProject);
+    Assert.AreEqual(2, Integer(Length(mState.Profiles)), 'das verdeckte „Demo“ bleibt, „Lokal“ ist ersetzt');
+    Assert.AreEqual('Demo', mState.Profiles[0].Name);
+    Assert.AreEqual('-mein-demo', mState.Profiles[0].Parameters);
+    Assert.AreEqual('Lokal 2', mState.Profiles[1].Name);
+    Assert.AreEqual('Lokal 2', mState.Active, 'aktives Profil folgt der Umbenennung');
+    Assert.IsTrue(mState.HasOriginal, 'Startoptionen von vorher bleiben gemerkt');
+    mEntries := mFlow.Profiles(cProject);
+    Assert.AreEqual(2, Integer(Length(mEntries)), 'gemeinsames „Demo“ und „Lokal 2“');
+    Assert.AreEqual('-demo', mEntries[0].Profile.Parameters, 'das gemeinsame gilt weiter');
+    // Ohne aktives Profil bleibt es dabei, auch wenn der Aufrufer einen Namen nennt.
+    mFlow.Activate(cProject, '');
+    mFlow.ReplacePersonal(cProject, nil, 'Lokal 2');
+    mState := TAtlasStartProfiles.Load(FFolder, cProject);
+    Assert.AreEqual('', mState.Active);
+    Assert.AreEqual(1, Integer(Length(mState.Profiles)), 'nur das verdeckte „Demo“ bleibt');
   finally
     mFlow.Free;
   end;
