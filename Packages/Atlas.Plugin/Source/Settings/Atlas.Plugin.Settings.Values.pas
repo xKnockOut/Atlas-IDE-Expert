@@ -102,6 +102,8 @@ type
     cMaxTestsBenchmarkRuns = Atlas.Plugin.Settings.Values.Build.cMaxTestsBenchmarkRuns;
     cMinTestsMutationTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMinTestsMutationTimeoutSec;
     cMaxTestsMutationTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMaxTestsMutationTimeoutSec;
+    cMinTestsProfileWideUnits = Atlas.Plugin.Settings.Values.Build.cMinTestsProfileWideUnits;
+    cMaxTestsProfileWideUnits = Atlas.Plugin.Settings.Values.Build.cMaxTestsProfileWideUnits;
     cMinTestsBoundaryMax = Atlas.Plugin.Settings.Values.Build.cMinTestsBoundaryMax;
     cMaxTestsBoundaryMax = Atlas.Plugin.Settings.Values.Build.cMaxTestsBoundaryMax;
     cMinTestsLogMaxLines = Atlas.Plugin.Settings.Values.Build.cMinTestsLogMaxLines;
@@ -433,6 +435,8 @@ type
       write FEditorInsight.HoverProblemActions;
     property HoverExplainMessages: Boolean read FEditorInsight.HoverExplainMessages
       write FEditorInsight.HoverExplainMessages;
+    property HoverExplainAtLocation: Boolean read FEditorInsight.HoverExplainAtLocation
+      write FEditorInsight.HoverExplainAtLocation;
     property HoverRuleExamples: Boolean read FEditorInsight.HoverRuleExamples
       write FEditorInsight.HoverRuleExamples;
     property HoverMembersMaxLines: Integer read FEditorInsight.HoverMembersMaxLines
@@ -560,6 +564,7 @@ type
     property TestsMutationTimeoutSec: Integer read FBuild.TestsMutationTimeoutSec
       write FBuild.TestsMutationTimeoutSec;
     property TestsMutationOperators: string read FBuild.TestsMutationOperators write FBuild.TestsMutationOperators;
+    property TestsProfileWideUnits: Integer read FBuild.TestsProfileWideUnits write FBuild.TestsProfileWideUnits;
     property BuildZeroHints: Boolean read FBuild.BuildZeroHints write FBuild.BuildZeroHints;
     property ShowInterfaceCost: Boolean read FBuild.ShowInterfaceCost write FBuild.ShowInterfaceCost;
     property BuildSummary: Boolean read FBuild.BuildSummary write FBuild.BuildSummary;

@@ -477,6 +477,15 @@
                 "description": "Nur control-without-parent (#3390): Mitglieder, die das Fenster eines Steuerelements ohne Parent brauchen, als Klasse.Mitglied oder Klasse.Mitglied:Art (write, virtual, tab, ownerdata); ohne Art zählt jeder Zugriff. Ersetzt die Vorgabe, eine leere Liste schaltet die Regel ab.",
                 "x-description-en": "Only control-without-parent (#3390): members that need the window of a control without Parent as Class.Member or Class.Member:kind (write, virtual, tab, ownerdata); without a kind every access counts. Replaces the default, an empty list switches the rule off."
               },
+              "ignoreSymbols": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["NEVER", "FPC"],
+                "description": "Nur inactive-branch-syntax (#564): Symbole, deren Zweige nicht geprüft werden; ein Zweig, dessen Bedingung eines davon nennt, wird übergangen. Ersetzt die Vorgabe, eine leere Liste prüft jeden Zweig.",
+                "x-description-en": "Only inactive-branch-syntax (#564): symbols whose branches are not checked; a branch whose condition names one of them is skipped. Replaces the default, an empty list checks every branch."
+              },
               "mutatingMethods": {
                 "type": "array",
                 "items": {
@@ -1495,13 +1504,20 @@
           "x-control": "Auswahl",
           "description": "Weg zum Compiler. auto: Atlas erkennt vorher je Delphi-Installation, ob dcc32/dcc64 vorhanden und nutzbar ist (die Starter und Community Edition melden einen Lizenztext statt zu kompilieren), merkt sich das und nimmt dann dcc, sonst off. dcc: nur der Kommandozeilen-Compiler. off: Atlas kompiliert nie selbst. Ist kein Compiler nutzbar, meldet Atlas das einmal mit Grund und Ausweg, zeigt es im Status (atlas.server.status) und der Befehl „Projekt kompilieren“ antwortet mit dem Grund. Ein alter Wert \"ide\" gilt als off, ein alter Eintrag ideCommand wird übergangen.",
           "x-description-en": "Way to the compiler. auto: Atlas first detects per Delphi installation whether dcc32/dcc64 exists and is usable (the Starter and Community Edition print a license text instead of compiling), remembers it and then takes dcc, otherwise off. dcc: only the command line compiler. off: Atlas never compiles itself. If no compiler is usable, Atlas reports it once with reason and way out, shows it in the status (atlas.server.status), and the command “Compile project” answers with the reason. An old value \"ide\" counts as off, an old entry ideCommand is skipped."
+        },
+        "trapCatalog": {
+          "type": "string",
+          "default": "",
+          "description": "JSON-Datei mit den Fallen des Projekts (#2618), relativ zum Ordner der atlas.json oder absolut. „Erklären an der Stelle“ und das MCP-Werkzeug explain_compiler_message prüfen sie vor den eingebauten Fallen. Eintrag: {\"id\", \"codes\" (z. B. [\"E2003\"]), \"names\" (Namen aus der Meldung), \"line\" (Muster der Quelltextzeile), \"lineAlso\", \"lineNot\", \"rule\", \"title\", \"reason\", \"fix\"}; Texte als Zeichenkette oder {\"de\", \"en\"}. Leer = keine Datei.",
+          "x-description-en": "JSON file with the traps of the project (#2618), relative to the folder of atlas.json or absolute. “Explain at this place” and the MCP tool explain_compiler_message check it before the built-in traps. Entry: {\"id\", \"codes\" (e.g. [\"E2003\"]), \"names\" (names from the message), \"line\" (pattern of the source line), \"lineAlso\", \"lineNot\", \"rule\", \"title\", \"reason\", \"fix\"}; texts as a string or {\"de\", \"en\"}. Empty = no file.",
+          "x-scope": "project"
         }
       },
       "x-scope": "global",
       "x-area": "build",
       "x-page": "Compiler",
-      "x-control": "Kontrollkästchen, Auswahl",
-      "x-issue": "#40, #261"
+      "x-control": "Kontrollkästchen, Auswahl, Textfeld",
+      "x-issue": "#40, #261, #2618"
     },
     "vcs": {
       "type": "object",
