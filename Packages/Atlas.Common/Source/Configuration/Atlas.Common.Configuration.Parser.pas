@@ -24,8 +24,9 @@ type
       out AIssues: TArray<TConfigurationIssue>): TServerSettings; static;
     /// <summary>Führt zwei Ebenen im Format von atlas.json zu einem JSON-Text zusammen (#227: globale
     /// Benutzerdatei unter den Editor-Einstellungen). AUpper hat je Schlüssel Vorrang; Objekte (rules,
-    /// format …) werden je Schlüssel zusammengeführt, Listen ersetzt (Ausnahme sbom.components, #3614: beide
-    /// verbunden, die obere vorn). Leerer oder ungültiger Text zählt als nicht da.</summary>
+    /// format …) werden je Schlüssel zusammengeführt, Listen ersetzt (Ausnahmen sbom.components, #3614, und
+    /// sbom.licenses.deny/review, #3615: beide verbunden, die obere vorn). Leerer oder ungültiger Text zählt als
+    /// nicht da.</summary>
     class function MergeText(const ALower, AUpper: string): string; static;
     /// <summary>Schweregrad aus dem Text ("off", "hint", "info", "information", "warning", "error").</summary>
     class function TryParseSeverity(const AValue: string; out ASeverity: TRuleSeverity): Boolean; static;
@@ -271,9 +272,10 @@ end;
 
 const
   /// <summary>Listen, die beim Zusammensetzen der Ebenen verbunden statt ersetzt werden (Pfad ab der Wurzel, mit
-  /// Punkten); die Einträge der oberen Ebene stehen vorn. sbom.components (#3614): Angaben zu einer Bibliothek
-  /// im Projekt sollen die globalen nicht verdrängen; bei gleicher Maske gewinnt der erste Eintrag.</summary>
-  cJoinedLists: array[0..0] of string = ('sbom.components');
+  /// Punkten); die Einträge der oberen Ebene stehen vorn. sbom.components (#3614): Angaben zu einer Bibliothek im
+  /// Projekt sollen die globalen nicht verdrängen; bei gleicher Maske gewinnt der erste Eintrag. sbom.licenses
+  /// (#3615): Was global verboten ist, darf ein Projekt nicht wieder erlauben.</summary>
+  cJoinedLists: array[0..2] of string = ('sbom.components', 'sbom.licenses.deny', 'sbom.licenses.review');
 
 function IsJoinedList(const APath: string): Boolean;
 var

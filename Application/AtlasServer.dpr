@@ -157,6 +157,7 @@ uses
   Rules.Builtin.ProjectFiles in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectFiles.pas',
   Rules.Builtin.ProjectUnits in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectUnits.pas',
   Rules.Builtin.SbomComponents in 'Source\Features\Rules\Builtin\Rules.Builtin.SbomComponents.pas',
+  Rules.Builtin.SbomLicenses in 'Source\Features\Rules\Builtin\Rules.Builtin.SbomLicenses.pas',
   Rules.Builtin.ProjectSourceLayout in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.pas',
   Rules.Builtin.PackageKind in 'Source\Features\Rules\Builtin\Rules.Builtin.PackageKind.pas',
   Rules.Builtin.ProjectBuildConfig in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas',
