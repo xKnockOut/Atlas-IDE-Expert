@@ -37,6 +37,7 @@ uses
   Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.InternalErrors,
   Atlas.IDE.Build.Shell.TabMarkers,
+  Atlas.IDE.Build.Shell.GroupOrder,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
@@ -77,6 +78,11 @@ end;
 function InternalErrorsVisible: Boolean;
 begin
   Result := TAtlasBuildShellInternalErrors.Started and TAtlasBuildShellInternalErrors.HasError;
+end;
+
+function GroupOrderVisible: Boolean;
+begin
+  Result := TAtlasBuildShellGroupOrder.Started;
 end;
 
 function StartProfilesVisible: Boolean;
@@ -201,6 +207,9 @@ begin
     // Sitzung.
     Command('Atlas.InternalErrorHelp', TAtlasBuildTextId.InternalErrorCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellInternalErrors.Show), InternalErrorsVisible),
+    // Kompilierreihenfolge der Projektgruppe prüfen (#557): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.CheckGroupOrder', TAtlasBuildTextId.GroupOrderCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellGroupOrder.Check), GroupOrderVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -253,7 +262,7 @@ begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558), auch als Fenster unter Ansicht › Atlas.
   Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
     MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.CompilerMessages'),
-    MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp')];
+    MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'), MenuEntry('Atlas.CheckGroupOrder')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then

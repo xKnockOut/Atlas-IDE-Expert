@@ -154,6 +154,10 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Texts.pas"/>
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Texts.pas"/>
         <DCCReference Include="Source\OpenBuild\Hosting\Atlas.IDE.Build.OpenBuild.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\GroupOrder\Atlas.IDE.Build.GroupOrder.Contract.pas"/>
+        <DCCReference Include="Source\GroupOrder\Hosting\Atlas.IDE.Build.GroupOrder.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\GroupOrder\Hosting\Atlas.IDE.Build.GroupOrder.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.GroupOrder.pas"/>
         <DCCReference Include="Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.pas"/>
         <DCCReference Include="Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Texts.pas"/>
         <DCCReference Include="Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Steps.pas"/>

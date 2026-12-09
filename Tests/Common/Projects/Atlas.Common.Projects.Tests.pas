@@ -80,6 +80,9 @@ type
   public
     [Test]
     procedure ListsDelphiProjectsOnce;
+    /// <summary>Include, Pfad und eingetragene Abhängigkeiten je Projekt (#557).</summary>
+    [Test]
+    procedure ReadsMembersWithDependencies;
     [Test]
     procedure RejectsInvalidXml;
   end;
@@ -498,6 +501,26 @@ begin
   Assert.AreEqual('C:\Work\Gruppe\App\App.dproj', mProjects[0]);
   Assert.AreEqual('C:\Work\Lib\Lib.dproj', mProjects[1]);
   Assert.AreEqual('C:\Work\Gruppe\Tests\Tests.dproj', mProjects[2]);
+end;
+
+procedure TGroupProjReaderTests.ReadsMembersWithDependencies;
+const
+  cGroup =
+    '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><ItemGroup>' +
+    '<Projects Include="Lib\Lib.dproj"><Dependencies/></Projects>' +
+    '<Projects Include="App\App.dproj"><Dependencies>..\Lib\Lib.dproj;Tools.dproj</Dependencies></Projects>' +
+    '</ItemGroup></Project>';
+var
+  mMembers: TArray<TGroupProjMember>;
+begin
+  mMembers := TGroupProjReader.ReadMembers('C:\Work\Gruppe\Gruppe.groupproj', cGroup);
+  Assert.AreEqual(2, Integer(Length(mMembers)));
+  Assert.AreEqual('Lib\Lib.dproj', mMembers[0].Include);
+  Assert.AreEqual(0, Integer(Length(mMembers[0].Dependencies)));
+  Assert.AreEqual('C:\Work\Gruppe\App\App.dproj', mMembers[1].FileName);
+  Assert.AreEqual(2, Integer(Length(mMembers[1].Dependencies)));
+  Assert.AreEqual('C:\Work\Gruppe\Lib\Lib.dproj', mMembers[1].Dependencies[0]);
+  Assert.AreEqual('C:\Work\Gruppe\Tools.dproj', mMembers[1].Dependencies[1]);
 end;
 
 procedure TGroupProjReaderTests.RejectsInvalidXml;

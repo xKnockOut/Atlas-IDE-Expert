@@ -83,6 +83,8 @@ begin
     TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStopRunningProgramAlways),
     TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStopRunningProgramNever)],
     [cStopRunningProgramNames[0], cStopRunningProgramNames[1], cStopRunningProgramNames[2]]);
+  // Kompilierreihenfolge der Projektgruppe (#557).
+  Switch('build.checkGroupOrder', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckGroupOrder));
   BuildOpenBuild;
   BuildTasks;
 end;

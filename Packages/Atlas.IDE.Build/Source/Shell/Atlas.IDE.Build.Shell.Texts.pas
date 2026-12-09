@@ -28,7 +28,8 @@ type
     ErrorInsightCommand, SettingsBuildErrorInsightCheck,
     SettingsBuildTabMarkers, SettingsBuildTabMarkersAll, SettingsBuildTabMarkersCompiler,
     SettingsBuildTabMarkersOff, InternalErrorCommand,
-    SettingsBuildInternalErrorHelp);
+    SettingsBuildInternalErrorHelp,
+    GroupOrderCommand, SettingsCheckGroupOrder);
 
   TAtlasBuildTexts = class
   public
@@ -102,7 +103,9 @@ const
      'nur Compiler',
      'aus',
      'Atlas: Hilfe bei internem Compilerfehler …',
-     'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)'),
+     'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)',
+     'Atlas: Projektgruppe prüfen …',
+     'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -160,7 +163,9 @@ const
      'Compiler only',
      'off',
      'Atlas: Help with an internal compiler error…',
-     'Offer help for internal compiler errors (dialog with steps)'));
+     'Offer help for internal compiler errors (dialog with steps)',
+     'Atlas: Check project group …',
+     'Check the compile order of the project group before every group build'));
 
 { TAtlasBuildTexts }
 

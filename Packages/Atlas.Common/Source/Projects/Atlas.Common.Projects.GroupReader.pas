@@ -11,8 +11,21 @@ uses
   System.SysUtils;
 
 type
+  /// <summary>Ein Projekt der Gruppe in der Reihenfolge der Datei (#557).</summary>
+  TGroupProjMember = record
+    /// <summary>Eintrag Include wie in der Datei.</summary>
+    Include: string;
+    /// <summary>Absoluter Pfad der .dproj.</summary>
+    FileName: string;
+    /// <summary>Eingetragene Abhängigkeiten (absolute Pfade der .dproj).</summary>
+    Dependencies: TArray<string>;
+  end;
+
   TGroupProjReader = class
   public
+    /// <summary>Projekte (.dproj) aus AText der Gruppe AFileName mit ihren eingetragenen Abhängigkeiten, je Datei
+    /// einmal, in Dateireihenfolge. EProjectError bei ungültigem XML.</summary>
+    class function ReadMembers(const AFileName, AText: string): TArray<TGroupProjMember>; static;
     /// <summary>Absolute Pfade der Delphi-Projekte aus AText der Gruppe AFileName. EProjectError bei ungültigem
     /// XML.</summary>
     class function Read(const AFileName, AText: string): TArray<string>; static;
@@ -42,13 +55,31 @@ const
 
 {$SCOPEDENUMS OFF}
 
+/// <summary>Abhängigkeiten (Dependencies) eines Projects-Eintrags als absolute Pfade.</summary>
+function DependenciesOf(AItem: TXmlElement; const ADirectory: string): TArray<string>;
+var
+  mElement: TXmlElement;
+  mName: string;
+begin
+  Result := nil;
+  mElement := AItem.Find('Dependencies');
+  if mElement <> nil then
+  begin
+    for mName in TProjectPaths.SplitList(Trim(mElement.Text)) do
+    begin
+      Result := Result + [TProjectPaths.Combine(ADirectory, Trim(mName))];
+    end;
+  end;
+end;
+
 /// <summary>Projekte (.dproj) aus einer ItemGroup, relativ zu ADirectory aufgelöst und je Datei einmal.</summary>
-procedure AddProjects(AGroup: TXmlElement; const ADirectory: string; AFound: TList<string>;
+procedure AddProjects(AGroup: TXmlElement; const ADirectory: string; AFound: TList<TGroupProjMember>;
   ASeen: TDictionary<string, Boolean>);
 var
   mIndex: Integer;
   mItem: TXmlElement;
   mInclude, mFileName: string;
+  mMember: TGroupProjMember;
 begin
   for mIndex := 0 to AGroup.ChildCount - 1 do
   begin
@@ -62,7 +93,10 @@ begin
     if not ASeen.ContainsKey(AnsiUpperCase(mFileName)) then
     begin
       ASeen.Add(AnsiUpperCase(mFileName), True);
-      AFound.Add(mFileName);
+      mMember.Include := mInclude;
+      mMember.FileName := mFileName;
+      mMember.Dependencies := DependenciesOf(mItem, ADirectory);
+      AFound.Add(mMember);
     end;
   end;
 end;
@@ -71,10 +105,21 @@ end;
 
 class function TGroupProjReader.Read(const AFileName, AText: string): TArray<string>;
 var
+  mMember: TGroupProjMember;
+begin
+  Result := nil;
+  for mMember in ReadMembers(AFileName, AText) do
+  begin
+    Result := Result + [mMember.FileName];
+  end;
+end;
+
+class function TGroupProjReader.ReadMembers(const AFileName, AText: string): TArray<TGroupProjMember>;
+var
   mRoot: TXmlElement;
   mIndex: Integer;
   mDirectory: string;
-  mFound: TList<string>;
+  mFound: TList<TGroupProjMember>;
   mSeen: TDictionary<string, Boolean>;
 begin
   try
@@ -84,7 +129,7 @@ begin
       raise EProjectError.CreateFmt('%s: %s', [AFileName, E.Message]);
   end;
   mDirectory := TProjectPaths.DirectoryOf(AFileName);
-  mFound := TList<string>.Create;
+  mFound := TList<TGroupProjMember>.Create;
   mSeen := TDictionary<string, Boolean>.Create;
   try
     if mRoot.Name <> 'Project' then

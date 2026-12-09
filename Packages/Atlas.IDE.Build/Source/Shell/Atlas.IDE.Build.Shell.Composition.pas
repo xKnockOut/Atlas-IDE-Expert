@@ -58,6 +58,7 @@ uses
   Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.InternalErrors,
   Atlas.IDE.Build.Shell.TabMarkers,
+  Atlas.IDE.Build.Shell.GroupOrder,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Adapters.Module;
@@ -302,6 +303,18 @@ begin
   Result := ALevel <> TAtlasSafeLevel.Minimal;
 end;
 
+{ Kompilierreihenfolge der Projektgruppe (#557) }
+
+procedure StartGroupOrder;
+begin
+  TAtlasBuildShellGroupOrder.Start(GScope);
+end;
+
+procedure StopGroupOrder;
+begin
+  TAtlasBuildShellGroupOrder.Stop;
+end;
+
 function Parts: TArray<IAtlasFeaturePart>;
 begin
   Result := [
@@ -368,7 +381,14 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellTabMarkers.Wanted;
-      end, TAtlasBuildShellTabMarkers.Started, StartTabMarkers, StopTabMarkers)];
+      end, TAtlasBuildShellTabMarkers.Started, StartTabMarkers, StopTabMarkers),
+    // Kompilierreihenfolge der Projektgruppe (#557): mit den Compile-Ereignissen; build.checkGroupOrder entscheidet je
+    // Gruppenlauf, der Befehl geht auch bei ausgeschalteter Prüfung.
+    TAtlasFeaturePart.When('GroupOrder',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := (ALevel = TAtlasSafeLevel.Normal) and (TAtlasIdeHost.CompileEvents <> nil);
+      end, TAtlasBuildShellGroupOrder.Started, StartGroupOrder, StopGroupOrder)];
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
