@@ -372,7 +372,8 @@ begin
   mFolder := TTestData.ReferenceFolder;
   if mFolder = '' then
   begin
-    Assert.Pass('Referenzprojekt nicht gefunden; Prüfung übersprungen');
+    // Referenzprojekt nicht gefunden; Prüfung übersprungen
+    Exit;
   end;
   mIndex := TSymbolIndex.Create;
   mIndex.AddUnit(TIndexExtractor.ExtractText('unit System.Classes;'#10'interface'#10'type'#10 +

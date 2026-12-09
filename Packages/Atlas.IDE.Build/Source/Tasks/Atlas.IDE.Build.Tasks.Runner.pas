@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Build.Tasks.Runner;
 
 // Projektaufgaben (#900), Ablauf ohne IDE:
-// - Definitionen aus dem Abschnitt „tasks“ von atlas.json neben der .dproj
-//   und der globalen %APPDATA%\Atlas\settings.json (Projekt vor global). Der
+// - Definitionen aus dem Abschnitt „tasks“ von atlas.json neben der .dproj, neben der .groupproj der geöffneten
+//   Projektgruppe (#2297) und der globalen %APPDATA%\Atlas\settings.json (Projekt vor Gruppe vor global). Der
 //   Takt der Shell (Tick) merkt Projektwechsel und geänderte Dateien und lädt neu; dann
 //   werden Tasten und Statuszeilen neu angelegt. Verworfene Einträge stehen
 //   einmal in der Meldungsansicht (Gruppe Atlas).
@@ -64,6 +64,8 @@ type
   TAtlasTasksFinishedProc = reference to procedure(const AProject: string; const ARun: TAtlasTaskRun);
   /// <summary>Zeile in der Meldungsansicht (Gruppe Atlas); AShow holt die Ansicht nach vorn.</summary>
   TAtlasTaskSay = reference to procedure(const AText: string; AShow: Boolean);
+  /// <summary>Geöffnete .groupproj, die das Projekt AProject enthält; '' ohne.</summary>
+  TAtlasTaskGroupFileOf = reference to function(const AProject: string): string;
   /// <summary>Zeilen einer Datei (Puffer vor Platte); False, wenn sie nicht zu lesen ist.</summary>
   TAtlasTaskReadLines = reference to function(const AFileName: string; out ALines: TArray<string>): Boolean;
 
@@ -81,6 +83,9 @@ type
     ProblemStore: TFunc<TAtlasProblemStore>;
     /// <summary>.dproj des aktiven Projekts, '' ohne.</summary>
     ActiveProject: TFunc<string>;
+    /// <summary>Gespeicherte .groupproj der geöffneten Projektgruppe, wenn sie das Projekt AProject (.dproj) enthält;
+    /// sonst ''. Fehlt die Funktion, gibt es keine Gruppe.</summary>
+    GroupFileOf: TAtlasTaskGroupFileOf;
     ReadLines: TAtlasTaskReadLines;
   end;
 
@@ -130,6 +135,8 @@ type
     FLoaded: TLoaded;
     FHandlers: THandlers;
     procedure Refresh(AForce: Boolean);
+    /// <summary>Die .groupproj, aus der AProject Aufgaben bekommt; '' ohne.</summary>
+    function GroupFileOf(const AProject: string): string;
     procedure UpdateStatus(const AName: string);
     procedure StartBatch(const AProject: string; const ATasks: TAtlasTaskDefinitions;
       const AModes: TArray<TAtlasTaskBeforeBuild>; APreBuild: Boolean);
@@ -369,29 +376,38 @@ begin
     end);
 end;
 
+function TAtlasTaskRunner.GroupFileOf(const AProject: string): string;
+begin
+  Result := '';
+  if Assigned(FHost.GroupFileOf) then
+  begin
+    Result := FHost.GroupFileOf(AProject);
+  end;
+end;
+
 procedure TAtlasTaskRunner.Refresh(AForce: Boolean);
 var
-  mProject, mSignature, mShown, mIssue: string;
+  mProject, mGroup, mSignature, mShown, mIssue: string;
   mIssues: TArray<string>;
   mTask: TAtlasTaskDefinition;
 begin
   mProject := FHost.ActiveProject();
-  mSignature := TAtlasTaskProjects.SignatureOf(mProject);
+  mGroup := GroupFileOf(mProject);
+  mSignature := TAtlasTaskProjects.SignatureOf(mProject, mGroup);
   if not AForce and (mSignature = FLoaded.Signature) then
   begin
     Exit;
   end;
   FLoaded.Signature := mSignature;
   FLoaded.Project := mProject;
-  FLoaded.Tasks := TAtlasTaskProjects.DefinitionsOf(mProject, mIssues);
-  // Verworfene Einträge einmal je Stand melden.
+  FLoaded.Tasks := TAtlasTaskProjects.DefinitionsOf(mProject, mGroup, mIssues);
+  // Verworfene Einträge (mit ihrer Datei) einmal je Stand melden.
   mShown := string.Join(#10, mIssues);
   if (mShown <> '') and (mShown <> FLoaded.IssuesShown) then
   begin
     for mIssue in mIssues do
     begin
-      FHost.Say(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.Issue, [ExtractFileName(mProject),
-        mIssue]), False);
+      FHost.Say(mIssue, False);
     end;
   end;
   FLoaded.IssuesShown := mShown;
@@ -449,7 +465,7 @@ end;
 
 function TAtlasTaskRunner.TaskNamesOf(const AProject: string): TArray<string>;
 begin
-  Result := FLoaded.Names.NamesOf(AProject);
+  Result := FLoaded.Names.NamesOf(AProject, GroupFileOf(AProject));
 end;
 
 procedure TAtlasTaskRunner.Choose;
@@ -516,7 +532,7 @@ begin
   end
   else
   begin
-    mTasks := TAtlasTaskProjects.DefinitionsOf(AProject, mIssues);
+    mTasks := TAtlasTaskProjects.DefinitionsOf(AProject, GroupFileOf(AProject), mIssues);
   end;
   mIndex := TAtlasTasks.IndexOf(mTasks, AName);
   if mIndex < 0 then
@@ -777,7 +793,8 @@ begin
   end
   else
   begin
-    mTasks := TAtlasTasks.BeforeBuild(TAtlasTaskProjects.DefinitionsOf(AProject.FileName, mIssues), mGlobal);
+    mTasks := TAtlasTasks.BeforeBuild(TAtlasTaskProjects.DefinitionsOf(AProject.FileName,
+      GroupFileOf(AProject.FileName), mIssues), mGlobal);
   end;
   mPlan := TAtlasTaskPlan.PreBuild(mTasks, mGlobal);
   mAction := FFlow.PreBuild.Decide(AProject, mPlan.HasBlock, mPlan.HasWarn, TThread.GetTickCount64);

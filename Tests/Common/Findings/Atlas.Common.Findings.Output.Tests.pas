@@ -47,6 +47,13 @@ type
     procedure SarifNumbersIdenticalFingerprints;
     [Test]
     procedure SarifWithoutBaselineHasNoState;
+    /// <summary>Weitere Stellen eines Treffers (#2569): JSON "related", SARIF relatedLocations.</summary>
+    [Test]
+    procedure JsonCarriesRelatedPlaces;
+    [Test]
+    procedure SarifCarriesRelatedLocations;
+    [Test]
+    procedure SarifRelatedAlsoWithBaselineMarks;
   end;
 
 implementation
@@ -110,7 +117,65 @@ begin
   Result.HelpUri := 'https://github.com/xKnockOut/Atlas-IDE-Expert/blob/main/docs/Regeln.md#syntax';
 end;
 
+/// <summary>Treffer in Zeile 3 mit zwei weiteren Stellen: einer in derselben Datei, einer in einer anderen.</summary>
+function FindingWithPlaces: TRuleFinding;
+var
+  mPlace: TRuleRelated;
+begin
+  Result := MakeFinding('use-after-free', TRuleSeverity.Error, 3);
+  mPlace := Default(TRuleRelated);
+  mPlace.Range := TTextRange.Create(1, 4, 1, 9);
+  mPlace.Message := 'freigegeben in P';
+  Result.Related := [mPlace];
+  mPlace := Default(TRuleRelated);
+  mPlace.FileName := 'C:\Quellen\Fremd.pas';
+  mPlace.Range := TTextRange.Create(7, 0, 7, 3);
+  mPlace.Message := 'erste Deklaration';
+  Result.Related := Result.Related + [mPlace];
+end;
+
 { TFindingsOutputTests }
+
+procedure TFindingsOutputTests.JsonCarriesRelatedPlaces;
+var
+  mOutput: string;
+begin
+  mOutput := TFindingsOutput.Render([MakeFile('Src\U.pas', [FindingWithPlaces])], TFindingsFormat.Json, nil);
+  Assert.IsTrue(Pos('"related":[{"path":"Src/U.pas","message":"freigegeben in P","range":{"start":' +
+    '{"line":1,"character":4},"end":{"line":1,"character":9}}},{"path":"C:/Quellen/Fremd.pas",' +
+    '"message":"erste Deklaration","range":{"start":{"line":7,"character":0},"end":{"line":7,"character":3}}}],' +
+    '"properties"', mOutput) > 0, mOutput);
+  // Ohne weitere Stellen bleibt die Ausgabe wie bisher.
+  mOutput := TFindingsOutput.Render([MakeFile('Src\U.pas', [MakeFinding('a', TRuleSeverity.Warning, 1)])],
+    TFindingsFormat.Json, nil);
+  Assert.AreEqual(0, Pos('related', mOutput), mOutput);
+end;
+
+procedure TFindingsOutputTests.SarifCarriesRelatedLocations;
+var
+  mOutput: string;
+begin
+  mOutput := TFindingsOutput.Render([MakeFile('Src\U.pas', [FindingWithPlaces])], TFindingsFormat.Sarif, nil);
+  Assert.IsTrue(Pos('"relatedLocations":[{"id":1,"physicalLocation":{"artifactLocation":{"uri":"Src/U.pas"},' +
+    '"region":{"startLine":2,"startColumn":5,"endLine":2,"endColumn":10}},"message":{"text":"freigegeben in P"}},' +
+    '{"id":2,"physicalLocation":{"artifactLocation":{"uri":"C:/Quellen/Fremd.pas"},' +
+    '"region":{"startLine":8,"startColumn":1,"endLine":8,"endColumn":4}},"message":{"text":"erste Deklaration"}}]',
+    mOutput) > 0, mOutput);
+  mOutput := TFindingsOutput.Render([MakeFile('Src\U.pas', [MakeFinding('syntax', TRuleSeverity.Hint, 0)])],
+    TFindingsFormat.Sarif, nil);
+  Assert.AreEqual(0, Pos('relatedLocations', mOutput), mOutput);
+end;
+
+procedure TFindingsOutputTests.SarifRelatedAlsoWithBaselineMarks;
+var
+  mFile: TCheckedFile;
+  mOutput: string;
+begin
+  mFile := MakeFile('Src\U.pas', [FindingWithPlaces]);
+  mFile.Marks := [MakeMark(FindingWithPlaces, TBaselineState.New, '')];
+  mOutput := TFindingsOutput.Render([mFile], TFindingsFormat.Sarif, nil);
+  Assert.IsTrue(Pos('"relatedLocations":[{"id":1,', mOutput) > 0, mOutput);
+end;
 
 procedure TFindingsOutputTests.RendersTextLikeCompiler;
 var

@@ -63,8 +63,15 @@ Settings: `refactoring.missingUnit`
 
 - The units changed since the last successful compile are checked for syntax errors and rule errors before each build
 - Report or cancel the build
+- **Strictness per branch:** `build.gateByBranch` maps branch patterns to a level, for example `main=block; release/*=block; claude/*=off`.
+  - the first matching line applies; without a match, without version control or with a detached HEAD `build.gate` applies
+  - Git: name of the branch; SVN: folder below `branches/` or `trunk`
+  - check and release guard use the same level; the message names branch and level ("build.gate = block for branch main")
+  - in a team as the object `build.gateByBranch` in the `atlas.json` of the project; it replaces the personal mapping
+  - the Atlas status field shows "Gate: block (main)" while a mapping applies; a click opens the setting
+  - the compile never waits for git or svn: the branch comes from the project summary, which is kept fresh in the background
 
-Settings: `build.gate`
+Settings: `build.gate`, `build.gateByBranch`
 
 ### Release build guard
 
@@ -94,6 +101,37 @@ Settings: `build.gate`
 - Command `Atlas.CompilerSwitches`
 
 Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
+
+<a id="window-atlasprojectoptions"></a>
+### Compare project options
+
+"It runs in Debug but not in Release" is often a difference in the options. The dialog puts the options of all configurations and platforms side by side.
+
+- One row per option (compiler, linker, search paths, defines, output, version info, other), one column per configuration and platform; the cell shows the effective value
+  - The values come from the `.dproj` with inheritance (base › configuration › platform); macros such as `$(Platform)` are resolved
+  - Over a cell you see the value and its origin (e.g. "Set in: configuration Release, platform Win64"), and for lists the entries only this column has
+- Differing cells are bold in the warning colour; "Only differences" shows only the rows where the columns differ, so a define set only in Release is easy to see
+- The search box filters by option name and value
+- "Show base column" adds the base column (valid for all configurations) per project
+- "Compare with" puts a second project of the project group in the same table; the columns then carry the project name
+- Read only: changing stays in the IDE project options
+- Command `Atlas.ProjectOptions` (Atlas menu › Build › Compare project options…); the server computes the table (`atlas.server.projectOptions`)
+
+<a id="window-atlasprojectchanges"></a>
+### Show project changes
+
+"Who switched off range checking?" The window lists in plain words what changed in the project file (`.dproj`), instead of a diff of the XML.
+
+- Compared with the last commit of the project file (Git or SVN); without version control, with the state when the project was opened
+  - The file on disk is compared: a project with unsaved changes in the IDE is flagged in the window, and those changes appear after saving
+- One line per change, with its scope in brackets: "Conditional symbol `TRACE` removed (Release, all platforms)", "Search path `..\Common` added (Debug, Win64)", "Version info build: `41` → `42` (all configurations and platforms)", "Unit `Orders.pas` added to the project", "Platform `Win64` added (Debug, Release)"
+  - Lists (conditional symbols, search paths, namespaces, unit aliases, runtime packages) count entry by entry; values (output folder, optimisation, version info) show old and new value
+  - The same change in several configurations and platforms is one line with its scope ("Release, all platforms", "all configurations, Win64")
+- What changes no effective value stays out and is counted ("3 changes without effect hidden"): reordered unit references (the IDE reorders on saving), whitespace, settings that equal what is inherited anyway
+- "Undo" takes a change back in the IDE project options, on the level where the option is set (project, configuration or platform); the project is changed but not saved, so you can still check it. If not every level or entry is found, the message says "only partly undone"
+  - Not offered for units, packages, configurations and platforms: they stay with the project manager
+- Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Atlas.Common.Projects.Changes`)
+- Command `Atlas.ProjectChanges` (Atlas menu › Build › Show project changes…)
 
 ### Build tool for Claude Code
 
@@ -182,6 +220,8 @@ Settings: `tests.compare`, `tests.compare.format`
 - “Load test coverage…” (*Atlas* menu, command palette) reads a report of [DelphiCodeCoverage](https://github.com/DelphiCodeCoverage/DelphiCodeCoverage) without a new build: `CodeCoverage_Summary.xml` (with `-xml -xmllines`) or `jacoco.xml` of newer versions.
 - The gutter then shows a narrow bar at every line with code: green run, red not run. The tooltip names the hits, the coverage of the file and the report.
 - If the file was saved after the report, the tooltip says that lines may have moved.
+- **Branch coverage (#2617, `tests.coverage.branches`)**: Next to the bar, the gutter shows which side of a condition never ran. For every `if`, `case`, `while` and `repeat`, Atlas determines the targets from the syntax tree (first statement of the `then` and `else` branch or of the statement after it, each `case` branch and `else`, the loop body) and derives from the line report whether the target's line ran. A **half-filled** mark on the line of the condition says “then branch”, “else branch” or “loop body never reached in tests”; a **hollow** mark on a `case` branch says that branch never ran. The tooltip names the side and warns, as for line coverage, when the source was saved after the report.
+- The derivation only reports what can be said for sure: if the targets are on the same line as the condition (`if … then Exit;`), the mark stays off instead of reporting wrongly. If the condition itself never ran, the red line already shows it. Short-circuit expressions (`A and B`) per sub-condition and branch counters from a measuring run of their own come later.
 - A new run overwrites the report: Atlas reads it again on the next switch or after a typing pause. “Hide test coverage” forgets it.
 - Example (test program with a detailed map file; full paths for `-e` and `-m`, `-ife` before `-u` for unit names with dots):
 

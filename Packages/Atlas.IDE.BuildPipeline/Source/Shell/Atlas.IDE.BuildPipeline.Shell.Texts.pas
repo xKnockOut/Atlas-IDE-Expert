@@ -15,16 +15,19 @@ type
     SettingsReleaseCheckAssertions, SettingsReleaseCheckRangeChecks, SettingsReleaseCheckOverflowChecks,
     SettingsReleaseCheckMemoryLeaks, SettingsReleaseCheckVersionInfo, SettingsReleaseCheckOutputFolder,
     SettingsReleaseNotChecked, SettingsReleaseExpectOff, SettingsReleaseExpectOn, SettingsBuildGateTimeout,
-    SettingsBuildSummary, SettingsBuildWarningsAsErrors);
+    SettingsBuildSummary, SettingsBuildWarningsAsErrors, SettingsBuildGateByBranch, GateStatus, GateStatusHint);
 
   TAtlasBuildPipelineShellTexts = class
   public
     class function Text(AId: TAtlasBuildPipelineShellTextId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasBuildPipelineShellTextId; const AArgs: array of const): string; static;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Localization.Strings;
 
 const
@@ -52,7 +55,10 @@ const
      'prüfen, Soll: an',
      'Zeitlimit der Prüfung vor dem Compile in ms (build.gateTimeoutMs)',
      'Zusammenfassung nach jedem Build (build.summary)',
-     'Codes, die als Fehler zählen (build.warningsAsErrors, z. B. W1035, H2164)'),
+     'Codes, die als Fehler zählen (build.warningsAsErrors, z. B. W1035, H2164)',
+     'Stufe je Branch: „Muster=Stufe“ durch Semikolon, z. B. main=block; release/*=block; claude/*=off; die erste passende Zeile gilt, sonst build.gate (build.gateByBranch)',
+     'Gate: %s (%s)',
+     'Prüfung vor dem Compile: build.gate = %s für Branch %s (build.gateByBranch). Klick öffnet die Einstellung.'),
     ('Check release build',
      'Count a build as successful only without warnings and hints (build.zeroHints)',
      'Release build guard: check the project options before make and build in a release configuration (build.releaseGuard)',
@@ -76,13 +82,22 @@ const
      'check, expected: on',
      'Time limit of the check before compiling in ms (build.gateTimeoutMs)',
      'Summary after every build (build.summary)',
-     'Codes that count as errors (build.warningsAsErrors, e.g. W1035, H2164)'));
+     'Codes that count as errors (build.warningsAsErrors, e.g. W1035, H2164)',
+     'Level per branch: “pattern=level” separated by semicolons, e.g. main=block; release/*=block; claude/*=off; the first matching line applies, otherwise build.gate (build.gateByBranch)',
+     'Gate: %s (%s)',
+     'Check before compiling: build.gate = %s for branch %s (build.gateByBranch). Click opens the setting.'));
 
 { TAtlasBuildPipelineShellTexts }
 
 class function TAtlasBuildPipelineShellTexts.Text(AId: TAtlasBuildPipelineShellTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasBuildPipelineShellTexts.Fmt(AId: TAtlasBuildPipelineShellTextId;
+  const AArgs: array of const): string;
+begin
+  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
 end;
 
 

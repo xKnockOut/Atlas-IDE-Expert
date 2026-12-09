@@ -53,6 +53,8 @@ uses
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.RunningProgram.Composition,
   Atlas.IDE.Build.Shell.Commands,
+  Atlas.IDE.Build.Shell.ProjectOptions,
+  Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Adapters.Module;
@@ -219,6 +221,30 @@ begin
   Result := TAtlasIdeCompilerSwitches.Started;
 end;
 
+{ Projektoptionen (#525) }
+
+procedure StartProjectOptions;
+begin
+  TAtlasBuildShellProjectOptions.Start(GScope);
+end;
+
+procedure StopProjectOptions;
+begin
+  TAtlasBuildShellProjectOptions.Stop;
+end;
+
+{ Projektänderungen (#561) }
+
+procedure StartProjectChanges;
+begin
+  TAtlasBuildShellProjectChanges.Start(GScope);
+end;
+
+procedure StopProjectChanges;
+begin
+  TAtlasBuildShellProjectChanges.Stop;
+end;
+
 function Parts: TArray<IAtlasFeaturePart>;
 begin
   Result := [
@@ -255,7 +281,19 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildCompilerSwitches;
-      end, CompilerSwitchesStarted, StartCompilerSwitches, StopCompilerSwitches)];
+      end, CompilerSwitchesStarted, StartCompilerSwitches, StopCompilerSwitches),
+    // Projektoptionen vergleichen (#525): Befehl auf Abruf, nur die Dienste; kein Zeitgeber, kein Schalter nötig.
+    TAtlasFeaturePart.When('ProjectOptions',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := ALevel <> TAtlasSafeLevel.Minimal;
+      end, TAtlasBuildShellProjectOptions.Started, StartProjectOptions, StopProjectOptions),
+    // Projektänderungen (#561): Befehl auf Abruf; der Teil hält nur beim Öffnen den Stand der Projekte fest.
+    TAtlasFeaturePart.When('ProjectChanges',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := ALevel <> TAtlasSafeLevel.Minimal;
+      end, TAtlasBuildShellProjectChanges.Started, StartProjectChanges, StopProjectChanges)];
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch

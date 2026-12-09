@@ -34,7 +34,9 @@ type
     ProblemsIdeErrorsPaused,
     // Leiste anpassen (#3541): Einträge, die kein Steuerelement beschriften.
     ProblemsBarScope, ProblemsBarCategory, ProblemsBarGrouping, ProblemsBarFilter, ProblemsBarSource, ProblemsBarLive,
-    ProblemsBarStatus);
+    ProblemsBarStatus,
+    // Weitere Stelle in derselben Datei am Zeilenende (#2569): „→ Zeile 12“.
+    ProblemsRelatedLine);
 
   TAtlasProblemsStrings = class
   public
@@ -132,7 +134,8 @@ const
      'Filter',
      'Quelle (Atlas und IDE)',
      'Live-Anzeige',
-     'Statuszeile'),
+     'Statuszeile',
+     '→ Zeile %d'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -214,7 +217,8 @@ const
      'Filter',
      'Source (Atlas and IDE)',
      'Live indicator',
-     'Status line'));
+     'Status line',
+     '→ line %d'));
 
 { TAtlasProblemsStrings }
 

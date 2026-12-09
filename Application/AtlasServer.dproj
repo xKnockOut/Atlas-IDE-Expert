@@ -140,6 +140,9 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Texts.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Texts.Concat.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Forms.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.WindowControls.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ControlWithoutParent.Constructors.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ControlWithoutParent.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ForwardDeclarations.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.FreeFields.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.General.pas"/>
@@ -239,6 +242,8 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Style.Tokens.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.Attributes.pas"/>
@@ -338,6 +343,7 @@
         <DCCReference Include="Source\Features\Rules\Rules.Ownership.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Profiles.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Prompt.pas"/>
+        <DCCReference Include="Source\Features\Rules\Rules.Related.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.CatalogInfo.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.Conventions.pas"/>
@@ -773,6 +779,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.RuntimeReport.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.TestCases.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Mutants.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.Branches.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Definition.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Hover.pas"/>
@@ -799,6 +806,8 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.Processes.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ConfigurationProtocol.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.SettingsCommands.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ProjectOptions.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ProjectChanges.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DocumentSymbols.pas"/>

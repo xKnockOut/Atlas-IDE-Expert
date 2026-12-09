@@ -38,6 +38,12 @@ type
     class function Load(const AFileName: string; const AOptions: TDprojOptions): TProjectInfo; static;
     /// <summary>'' wenn AConfig und APlatform ('' = unverändert) im Projekt vorkommen, sonst der Grund (#46).</summary>
     class function CheckTarget(const AProject: TProjectInfo; const AConfig, APlatform: string): string; static;
+    /// <summary>Ebene aus der Herkunft einer Eigenschaft (TProjectInfo.PropertyOrigins): AIsBase bei der Ebene
+    /// "Projekt" (AConfig dann ''), sonst die Konfiguration; APlatform '' ohne Plattformebene. False bei einem Text,
+    /// der keine Herkunft ist. Die Herkunft steht in der Sprache des Servers; ParseOrigin liest sie in derselben.
+    /// </summary>
+    class function ParseOrigin(const AOrigin: string; out AIsBase: Boolean; out AConfig, APlatform: string): Boolean;
+      static;
   end;
 
 implementation
@@ -199,6 +205,8 @@ type
     Units: TList<TProjectUnit>;
     Packages: TList<TProjectUnit>;
     Origins: TList<TPair<string, string>>;
+    /// <summary>Ebene der letzten Zuweisung je Eigenschaft (#525), Schlüssel in Großschreibung.</summary>
+    PropertyOrigins: TDictionary<string, TPair<string, string>>;
   end;
 
 procedure PresetProperties(const AState: TDprojState; const AFileName: string);
@@ -248,6 +256,8 @@ begin
     mBefore := Defines(AState);
   end;
   AState.Properties.SetValue(AItem.Name, AState.Properties.Expand(Trim(AItem.Text)));
+  AState.PropertyOrigins.AddOrSetValue(UpperCase(AItem.Name), TPair<string, string>.Create(AItem.Name,
+    LevelOf(AGroup.Attribute('Condition'), AState.Properties.Get('Config'))));
   if not mIsDefine then
   begin
     Exit;
@@ -344,6 +354,7 @@ begin
   Result.Platform := AState.Properties.Get('Platform');
   Result.Defines := Defines(AState);
   Result.DefineOrigins := AState.Origins.ToArray;
+  Result.PropertyOrigins := AState.PropertyOrigins.Values.ToArray;
   Result.SearchPaths := UniquePaths(AState.Directory,
     TProjectPaths.SplitList(AState.Properties.Get('DCC_UnitSearchPath')));
   Result.Namespaces := TProjectPaths.SplitList(AState.Properties.Get('DCC_Namespace'));
@@ -374,6 +385,7 @@ begin
   mState.Units := TList<TProjectUnit>.Create;
   mState.Packages := TList<TProjectUnit>.Create;
   mState.Origins := TList<TPair<string, string>>.Create;
+  mState.PropertyOrigins := TDictionary<string, TPair<string, string>>.Create;
   try
     if mRoot.Name <> 'Project' then
     begin
@@ -383,6 +395,7 @@ begin
     ReadGroups(mState, mRoot);
     Result := ProjectInfo(mState, AFileName, mRoot);
   finally
+    mState.PropertyOrigins.Free;
     mState.Origins.Free;
     mState.Packages.Free;
     mState.Units.Free;
@@ -396,6 +409,37 @@ var
   mFileFormat: TFileFormat;
 begin
   Result := Read(AFileName, TFileEncoding.LoadFromFile(AFileName, mFileFormat), AOptions);
+end;
+
+class function TDprojReader.ParseOrigin(const AOrigin: string; out AIsBase: Boolean; out AConfig,
+  APlatform: string): Boolean;
+var
+  mPos: Integer;
+  mLevel: string;
+begin
+  AIsBase := False;
+  AConfig := '';
+  APlatform := '';
+  mLevel := AOrigin;
+  mPos := Pos(cTexts[TDprojReaderText.Platform].Text, AOrigin);
+  if mPos > 0 then
+  begin
+    mLevel := Copy(AOrigin, 1, mPos - 1);
+    APlatform := Trim(Copy(AOrigin, mPos + Length(cTexts[TDprojReaderText.Platform].Text), MaxInt));
+  end;
+  Result := True;
+  if SameText(mLevel, cTexts[TDprojReaderText.Project].Text) then
+  begin
+    AIsBase := True;
+  end
+  else if StartsText(cTexts[TDprojReaderText.Configuration].Text, mLevel) then
+  begin
+    AConfig := Trim(Copy(mLevel, Length(cTexts[TDprojReaderText.Configuration].Text) + 1, MaxInt));
+  end
+  else
+  begin
+    Result := False;
+  end;
 end;
 
 class function TDprojReader.CheckTarget(const AProject: TProjectInfo; const AConfig, APlatform: string): string;

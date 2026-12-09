@@ -321,6 +321,39 @@ begin
   Result := Format('{"line":%d,"character":%d}', [APos.Line, APos.Character]);
 end;
 
+function JsonRange(const ARange: TTextRange): string;
+begin
+  Result := '{"start":' + JsonPosition(ARange.StartPos) + ',"end":' + JsonPosition(ARange.EndPos) + '}';
+end;
+
+/// <summary>Weitere Stellen eines Treffers (#2569) als ,"related":[…]; '' ohne. Eine Stelle ohne Dateinamen liegt
+/// in der geprüften Datei APath.</summary>
+function JsonRelated(const AFinding: TRuleFinding; const APath: string): string;
+var
+  mRelated: TRuleRelated;
+  mFile: string;
+begin
+  Result := '';
+  for mRelated in AFinding.Related do
+  begin
+    mFile := mRelated.FileName;
+    if mFile = '' then
+    begin
+      mFile := APath;
+    end;
+    if Result <> '' then
+    begin
+      Result := Result + ',';
+    end;
+    Result := Result + '{"path":' + TFindingsOutput.JsonString(UriPath(mFile)) + ',"message":' +
+      TFindingsOutput.JsonString(mRelated.Message) + ',"range":' + JsonRange(mRelated.Range) + '}';
+  end;
+  if Result <> '' then
+  begin
+    Result := ',"related":[' + Result + ']';
+  end;
+end;
+
 function RenderJson(const AFiles: TArray<TCheckedFile>): string;
 var
   mBuilder: TStringBuilder;
@@ -361,6 +394,7 @@ begin
         mBuilder.Append(',"message":').Append(TFindingsOutput.JsonString(mFinding.Message));
         mBuilder.Append(',"range":{"start":').Append(JsonPosition(mFinding.Range.StartPos));
         mBuilder.Append(',"end":').Append(JsonPosition(mFinding.Range.EndPos)).Append('}');
+        mBuilder.Append(JsonRelated(mFinding, mCheckedFile.Path));
         // Wie in SARIF unter properties (#144); "confidence" oben bleibt für bestehende Auswertungen.
         mBuilder.Append(',"properties":{"confidence":').Append(
           TFindingsOutput.JsonString(ConfidenceName(mFinding.Confidence))).Append('}}');
@@ -445,6 +479,7 @@ type
     function MessageOf(const AFinding: TRuleFinding): string;
     procedure AppendRule(const ARule: TFindingRuleInfo);
     procedure AppendRegion(const ARange: TTextRange);
+    procedure AppendRelated(const ACheckedFile: TCheckedFile; const AFinding: TRuleFinding);
     procedure AppendMark(const ACheckedFile: TCheckedFile; const AMark: TBaselineMark);
     procedure AppendFinding(const ACheckedFile: TCheckedFile; const AFinding: TRuleFinding);
     procedure AppendFile(const ACheckedFile: TCheckedFile);
@@ -555,6 +590,40 @@ begin
     [ARange.StartPos.Line + 1, ARange.StartPos.Character + 1, ARange.EndPos.Line + 1, ARange.EndPos.Character + 1]));
 end;
 
+/// <summary>Weitere Stellen eines Treffers (#2569) als relatedLocations; ohne Stellen nichts. Eine Stelle ohne
+/// Dateinamen liegt in der geprüften Datei.</summary>
+procedure TSarifWriter.AppendRelated(const ACheckedFile: TCheckedFile; const AFinding: TRuleFinding);
+var
+  mIndex: Integer;
+  mFile: TCheckedFile;
+begin
+  if AFinding.Related = nil then
+  begin
+    Exit;
+  end;
+  FBuilder.Append(',"relatedLocations":[');
+  for mIndex := 0 to High(AFinding.Related) do
+  begin
+    if mIndex > 0 then
+    begin
+      FBuilder.Append(',');
+    end;
+    mFile := ACheckedFile;
+    if AFinding.Related[mIndex].FileName <> '' then
+    begin
+      mFile := Default(TCheckedFile);
+      mFile.Path := AFinding.Related[mIndex].FileName;
+      mFile.FullPath := AFinding.Related[mIndex].FileName;
+    end;
+    FBuilder.Append('{"id":').Append(mIndex + 1).Append(',"physicalLocation":{"artifactLocation":');
+    FBuilder.Append(SarifLocation(mFile, FSourceRoot)).Append('}');
+    AppendRegion(AFinding.Related[mIndex].Range);
+    FBuilder.Append('},"message":{"text":').Append(TFindingsOutput.JsonString(AFinding.Related[mIndex].Message));
+    FBuilder.Append('}}');
+  end;
+  FBuilder.Append(']');
+end;
+
 /// <summary>Ein Ergebnis mit Fingerabdrücken und Zustand gegenüber der Baseline.</summary>
 procedure TSarifWriter.AppendMark(const ACheckedFile: TCheckedFile; const AMark: TBaselineMark);
 var
@@ -579,6 +648,7 @@ begin
     AppendRegion(mFinding.Range);
   end;
   FBuilder.Append('}}]');
+  AppendRelated(ACheckedFile, mFinding);
   FBuilder.Append(',"partialFingerprints":{"atlasBaseline/v1":');
   FBuilder.Append(TFindingsOutput.JsonString(Occurrence(FLineCounts, TRuleBaseline.SarifFingerprint(AMark))));
   FBuilder.Append(',"atlasContext/v1":').Append(TFindingsOutput.JsonString(Occurrence(FContextCounts,
@@ -611,6 +681,7 @@ begin
   FBuilder.Append(SarifLocation(ACheckedFile, FSourceRoot)).Append('}');
   AppendRegion(AFinding.Range);
   FBuilder.Append('}}]');
+  AppendRelated(ACheckedFile, AFinding);
   FBuilder.Append(',"properties":{"confidence":').Append(TFindingsOutput.JsonString(
     ConfidenceName(AFinding.Confidence)));
   FBuilder.Append(',"detail":').Append(TFindingsOutput.JsonString(AFinding.Message));
