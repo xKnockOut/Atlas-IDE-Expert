@@ -135,7 +135,8 @@ const
     'ATTRIBUTE ERROR}) and skips the attribute: DUnitX tests do not run, JSON or ORM mappings are missing. The message names the unit that declares the attribute in the index; a facade unit that passes the' +
     ' type on from another candidate (DUnitX.TestFramework instead of DUnitX.Attributes) comes first, and the DUnitX attributes are known even without DUnitX in the index. Compiler attributes such as Weak,' +
     ' Unsafe, Ref and Volatile always count. Silent without the unit System in the index, when a unit from uses is not in the index (it could declare the attribute), inside {$IF} blocks and when an ancesto' +
-    'r of the surrounding class is unknown; with include files the confidence is medium. Quick fix: add the unit to uses.",',
+    'r of the surrounding class is unknown; with include files the confidence is medium. Quick fix: add the unit to uses. Needs the units of the `uses` clauses in the index (#2993): for a unit that is miss' +
+    'ing there (not on the search paths, only as .dcu, excluded by `index.exclude`, parse error) the rule stays silent; `get_index_coverage` lists the gaps and the rules they affect.",',
     '      "bad": "uses\n  System.SysUtils;\ntype\n  [TestFixture]\n  TKundeTests = class",',
     '      "good": "uses\n  System.SysUtils, DUnitX.TestFramework;\ntype\n  [TestFixture]\n  TKundeTests = class",',
     '      "compilerCodes": [',
@@ -989,7 +990,9 @@ const
     '4) or is not a type: a variable or a member after a dot like E2005, a routine like E2007, a constant like E2029 (Delphi reads it as the start of a subrange and expects ''..''). Types the compiler knows ' +
     'without a declaration in System.pas (Text, TextFile, Real48, OpenString …) count as declared. Complements unresolved-identifier, which only checks statements. Same preconditions as unresolved-attribut' +
     'e: System in the symbol index, every unit from uses known, not inside {$IF…} blocks. Type parameters, names the file declares as a type anywhere (also nested) and names the index knows as a nested typ' +
-    'e (inherited inner types) are not reported. Quick fix: add the unit that declares the type (with the same number of type parameters) to uses.",',
+    'e (inherited inner types) are not reported. Quick fix: add the unit that declares the type (with the same number of type parameters) to uses. Needs the units of the `uses` clauses in the index (#2993)' +
+    ': for a unit that is missing there (not on the search paths, only as .dcu, excluded by `index.exclude`, parse error) the rule stays silent; `get_index_coverage` lists the gaps and the rules they affec' +
+    't.",',
     '      "bad": "uses\n  System.SysUtils;\ntype\n  TKunden = TObjectList<TKunde>;",',
     '      "good": "uses\n  System.SysUtils, System.Generics.Collections;\ntype\n  TKunden = TObjectList<TKunde>;",',
     '      "compilerCodes": [',

@@ -69,7 +69,8 @@ const
     'UTE ERROR} E1074) und übergeht das Attribut: DUnitX-Tests laufen dann nicht, JSON- oder ORM-Zuordnungen fehlen. Die Meldung nennt die Unit, die das Attribut im Index deklariert; eine Fassaden-Unit, di' +
     'e den Typ aus einer anderen Kandidatin weiterreicht (DUnitX.TestFramework statt DUnitX.Attributes), geht vor, und die DUnitX-Attribute sind auch ohne DUnitX im Index bekannt. Attribute des Compilers w' +
     'ie Weak, Unsafe, Ref und Volatile zählen immer. Still ohne die Unit System im Index, wenn eine Unit aus uses nicht im Index steht (sie könnte das Attribut deklarieren), in {$IF}-Blöcken und bei unbeka' +
-    'nntem Vorfahren der umgebenden Klasse; mit Include-Dateien ist die Konfidenz mittel. Korrektur: Unit in uses aufnehmen."',
+    'nntem Vorfahren der umgebenden Klasse; mit Include-Dateien ist die Konfidenz mittel. Korrektur: Unit in uses aufnehmen. Braucht die Units der `uses`-Klauseln im Index (#2993): Fehlt eine Unit dort (ni' +
+    'cht auf den Suchpfaden, nur als .dcu, durch `index.exclude` ausgeschlossen, Parserfehler), schweigt die Regel; `get_index_coverage` nennt die Lücken und die betroffenen Regeln."',
     '    },',
     '{',
     '      "id": "duplicate-case-label",',
@@ -422,7 +423,9 @@ const
     '4) oder kein Typ: eine Variable oder ein Mitglied hinter einem Punkt wie E2005, eine Routine wie E2007, eine Konstante wie E2029 (Delphi liest sie als Anfang eines Teilbereichs und erwartet ''..''). Typ' +
     'en, die der Compiler ohne Deklaration in System.pas kennt (Text, TextFile, Real48, OpenString …), gelten als deklariert. Ergänzt unresolved-identifier, das nur Anweisungen prüft. Dieselben Vorbedingun' +
     'gen wie bei unresolved-attribute: System im Symbolindex, alle Units aus uses bekannt, nicht in {$IF…}-Blöcken. Typparameter, Namen, die die Datei irgendwo als Typ deklariert (auch verschachtelt), und ' +
-    'Namen, die der Index als verschachtelten Typ kennt (geerbte innere Typen), meldet die Regel nicht. Korrektur: die Unit, die den Typ (mit gleich vielen Typparametern) deklariert, in uses aufnehmen."',
+    'Namen, die der Index als verschachtelten Typ kennt (geerbte innere Typen), meldet die Regel nicht. Korrektur: die Unit, die den Typ (mit gleich vielen Typparametern) deklariert, in uses aufnehmen. Bra' +
+    'ucht die Units der `uses`-Klauseln im Index (#2993): Fehlt eine Unit dort (nicht auf den Suchpfaden, nur als .dcu, durch `index.exclude` ausgeschlossen, Parserfehler), schweigt die Regel; `get_index_c' +
+    'overage` nennt die Lücken und die betroffenen Regeln."',
     '    }');
 
 implementation
