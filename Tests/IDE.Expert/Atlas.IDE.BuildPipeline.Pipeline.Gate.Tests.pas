@@ -48,6 +48,18 @@ type
     /// gescheiterter oder abgebrochener Compile merkt nichts.</summary>
     [Test]
     procedure RemembersStampsOnlyAfterSuccess;
+    /// <summary>build.gateByBranch (#2634): Die Stufe des Branchs ersetzt build.gate, auch strenger.</summary>
+    [Test]
+    procedure BranchMappingMakesGateStricter;
+    /// <summary>Die Zuordnung kann auch abschwächen: off auf dem Branch, dort wird nichts geprüft.</summary>
+    [Test]
+    procedure BranchMappingCanTurnTheCheckOff;
+    /// <summary>Ohne passende Zeile gilt build.gate; der Bericht nennt dann keinen Branch.</summary>
+    [Test]
+    procedure NoMatchKeepsGateWithoutBranch;
+    /// <summary>Die Einstellung trägt die ermittelte Stufe samt Herkunft.</summary>
+    [Test]
+    procedure SettingsCarryTheLevel;
   end;
 
 implementation
@@ -58,6 +70,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.PipelineSettings,
+  Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Gate;
 
@@ -98,6 +111,9 @@ type
   public
     Gate: string;
     TimeoutMs: Integer;
+    /// <summary>build.gateByBranch in der Textform und der Branch der Arbeitskopie (#2634).</summary>
+    Mapping: string;
+    Branch: string;
     Units: TAtlasGateUnits;
     OutputTime: TDateTime;
     /// <summary>Befunde je Datei (groß geschrieben).</summary>
@@ -111,6 +127,9 @@ type
     constructor Create;
     destructor Destroy; override;
     function Make: TAtlasCompileEvents;
+    function SettingsFor(const AProject: TAtlasCompileProject): TAtlasGateSettings;
+    function ReportOf(const AFindings: TAtlasGateFindings; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean;
+      const ALevel: TAtlasGateLevel): string;
   end;
 
 { TGateRun }
@@ -137,9 +156,9 @@ begin
       Result := Clock;
     end);
   Result.Add(TAtlasBuildGateParticipant.Create(
-    function: TAtlasGateSettings
+    function(const AProject: TAtlasCompileProject): TAtlasGateSettings
     begin
-      Result := TAtlasGateSettings.Create(Gate, TimeoutMs);
+      Result := SettingsFor(AProject);
     end,
     function(const AProject: TAtlasCompileProject; out AUnits: TAtlasGateUnits; out AOutputTime: TDateTime): Boolean
     begin
@@ -165,26 +184,45 @@ begin
       Result := True;
     end,
     function(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings; ACheckedUnits: Integer;
-      AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean): string
-    var
-      Finding: TAtlasGateFinding;
+      AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel): string
     begin
-      Reported := Reported + cOutcomeNames[AOutcome] + ':';
-      for Finding in AFindings do
-      begin
-        Reported := Reported + ExtractFileName(Finding.FileName) + '/' + Finding.Problem.Code + ',';
-      end;
-      Reported := Reported + ' ';
-      if ANotifyTimeout then
-      begin
-        Inc(Notified);
-      end;
-      Result := Format('%d Fehler', [Length(AFindings)]);
+      Result := ReportOf(AFindings, AOutcome, ANotifyTimeout, ALevel);
     end,
     function: Int64
     begin
       Result := Clock;
     end));
+end;
+
+function TGateRun.SettingsFor(const AProject: TAtlasCompileProject): TAtlasGateSettings;
+var
+  mPlain: TAtlasGateSettings;
+begin
+  mPlain := TAtlasGateSettings.Create(Gate, TimeoutMs);
+  Result := mPlain.WithLevel(TAtlasGateBranches.Resolve(TAtlasGateBranches.Parse(Mapping), Branch, mPlain.Gate));
+end;
+
+function TGateRun.ReportOf(const AFindings: TAtlasGateFindings; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean;
+  const ALevel: TAtlasGateLevel): string;
+var
+  mFinding: TAtlasGateFinding;
+begin
+  Reported := Reported + cOutcomeNames[AOutcome];
+  if ALevel.ByBranch then
+  begin
+    Reported := Reported + '[' + ALevel.Branch + ']';
+  end;
+  Reported := Reported + ':';
+  for mFinding in AFindings do
+  begin
+    Reported := Reported + ExtractFileName(mFinding.FileName) + '/' + mFinding.Problem.Code + ',';
+  end;
+  Reported := Reported + ' ';
+  if ANotifyTimeout then
+  begin
+    Inc(Notified);
+  end;
+  Result := Format('%d Fehler', [Length(AFindings)]);
 end;
 
 { TAtlasBuildGateTests }
@@ -464,6 +502,97 @@ begin
   finally
     mRun.Free;
   end;
+end;
+
+procedure TAtlasBuildGateTests.BranchMappingMakesGateStricter;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.Gate := 'warn';
+    mRun.Mapping := 'main=block; claude/*=off';
+    mRun.Branch := 'main';
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mRun.Problems.Add(UpperCase(cMainUnit), [Problem(TAtlasProblemSeverity.Error, 'syntax', 'Atlas', 3)]);
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'block auf main');
+      Assert.AreEqual('blocked[main]:Main.pas/syntax, ', mRun.Reported);
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.BranchMappingCanTurnTheCheckOff;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.Gate := 'block';
+    mRun.Mapping := 'main=block; claude/*=off';
+    mRun.Branch := 'claude/project-thread-1';
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mRun.Problems.Add(UpperCase(cMainUnit), [Problem(TAtlasProblemSeverity.Error, 'syntax', 'Atlas', 3)]);
+    mEvents := mRun.Make;
+    try
+      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'off auf dem Branch');
+      Assert.AreEqual('', mRun.Checked, 'es wird nichts geprüft');
+      Assert.AreEqual('', mRun.Reported);
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.NoMatchKeepsGateWithoutBranch;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.Gate := 'block';
+    mRun.Mapping := 'main=warn';
+    mRun.Branch := 'feature/x';
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mRun.Problems.Add(UpperCase(cMainUnit), [Problem(TAtlasProblemSeverity.Error, 'syntax', 'Atlas', 3)]);
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'build.gate = block');
+      Assert.AreEqual('blocked:Main.pas/syntax, ', mRun.Reported, 'ohne Zuordnung kein Branch im Bericht');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.SettingsCarryTheLevel;
+var
+  mSettings: TAtlasGateSettings;
+begin
+  mSettings := TAtlasGateSettings.Create('off', 300);
+  Assert.IsFalse(mSettings.Level.ByBranch, 'ohne Zuordnung');
+  Assert.AreEqual<TAtlasBuildGate>(TAtlasBuildGate.Off, mSettings.Level.Gate);
+  mSettings := mSettings.WithLevel(TAtlasGateBranches.Resolve(TAtlasGateBranches.Parse('release/*=block'),
+    'release/2.0', mSettings.Gate));
+  Assert.AreEqual<TAtlasBuildGate>(TAtlasBuildGate.Block, mSettings.Gate);
+  Assert.AreEqual('release/2.0', mSettings.Level.Branch);
+  Assert.AreEqual(300, mSettings.TimeoutMs, 'das Zeitlimit bleibt');
+  Assert.IsTrue(TAtlasBuildGateCheck.Applies(mSettings, Project(TAtlasCompileKind.Make)));
 end;
 
 initialization
