@@ -60,6 +60,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.TipMeasure,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Core.Problems.RuleActions,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.Snippets;
@@ -80,6 +81,11 @@ begin
     function(ACanvas: TCanvas; AFont, AUIFont: TFont; const ADeclaration: TAtlasStyledText): IAtlasHoverMeasure
     begin
       Result := TAtlasHoverTipMeasure.Create(ACanvas, AFont, AUIFont, ADeclaration);
+    end;
+  TAtlasHoverFalseAlarm.Source :=
+    function: Boolean
+    begin
+      Result := TAtlasRuleActions.CanReportFalseAlarm;
     end;
 end;
 

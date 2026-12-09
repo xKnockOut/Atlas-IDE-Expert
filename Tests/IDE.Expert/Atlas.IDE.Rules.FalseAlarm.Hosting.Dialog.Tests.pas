@@ -1,0 +1,338 @@
+﻿unit Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog.Tests;
+
+// Tests des Dialogs „Fehlalarm melden“ (#2604): Fall und Zeile dazu, Fall ohne Treffer, Zwischenablage, Datei und
+// Browser über die Aktionen, geänderter Fall und Grund im Text, „Namen ersetzen“ mit Neuanfrage (gelungen, gescheitert,
+// Antwort nach dem Schließen) und der Rauchtest (jedes Steuerelement bekommt ein Fenster).
+
+interface
+
+uses
+  System.SysUtils,
+  DUnitX.TestFramework,
+  Atlas.IDE.Rules.FalseAlarm.Report,
+  Atlas.IDE.Rules.FalseAlarm.Contract;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.Rules')]
+  TAtlasFalseAlarmDialogTests = class
+  private
+    FCopied: string;
+    FOpened: string;
+    FSavedName: string;
+    FSavedText: string;
+    FSavePath: string;
+    FRebuildDone: TAtlasFalseAlarmDone;
+    FRebuildNeutralize: Boolean;
+    FRebuilds: Integer;
+    FReportUrl: string;
+    FFiresStill: Boolean;
+    function Session: TAtlasFalseAlarmSession;
+    function Actions: TAtlasFalseAlarmActions;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure ShowsCaseAndSummary;
+    [Test]
+    procedure NoCaseDisablesFieldAndExplains;
+    [Test]
+    procedure CopyPutsIssueTextOnClipboard;
+    [Test]
+    procedure EditedCaseAndReasonReachTheText;
+    [Test]
+    procedure SaveOffersFileNameAndTellsPath;
+    [Test]
+    procedure BrowserCopiesFullTextAndOpensUrl;
+    [Test]
+    procedure BrowserRefusesNonWebUrl;
+    [Test]
+    procedure NamesSwitchRebuildsTheCase;
+    [Test]
+    procedure FailedRebuildKeepsCaseAndChoice;
+    [Test]
+    procedure LateAnswerAfterCloseIsIgnored;
+    [Test]
+    procedure SmokeRealizesWindows;
+  end;
+
+implementation
+
+uses
+  Vcl.Forms,
+  Atlas.Tests.DialogSmoke,
+  Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog;
+
+const
+  cCase = 'procedure A;' + sLineBreak + 'begin' + sLineBreak + 'end;';
+
+{ TAtlasFalseAlarmDialogTests }
+
+procedure TAtlasFalseAlarmDialogTests.Setup;
+begin
+  FCopied := '';
+  FOpened := '';
+  FSavedName := '';
+  FSavedText := '';
+  FSavePath := 'C:\Temp\false-alarm.md';
+  FRebuildDone := nil;
+  FRebuildNeutralize := True;
+  FRebuilds := 0;
+  FReportUrl := 'https://example.org/owner/repo/issues/new';
+  FFiresStill := True;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.TearDown;
+begin
+  FRebuildDone := nil;
+end;
+
+function TAtlasFalseAlarmDialogTests.Session: TAtlasFalseAlarmSession;
+begin
+  Result := Default(TAtlasFalseAlarmSession);
+  Result.Rule := 'empty-block';
+  Result.Version := '2.5.0';
+  Result.ReportUrl := FReportUrl;
+  Result.Found.Text := cCase;
+  Result.Found.FiresStill := FFiresStill;
+  Result.Found.Reduced := True;
+  Result.Found.Checks := 12;
+  Result.Found.OriginalLines := 80;
+  Result.Found.Lines := 3;
+  Result.Found.FindingMessage := 'Leerer Block';
+  Result.Text := TAtlasFalseAlarmReportText.Create;
+  Result.NamesReplaced := True;
+  Result.Rebuild :=
+    procedure(ANeutralize: Boolean; const ADone: TAtlasFalseAlarmDone)
+    begin
+      FRebuildNeutralize := ANeutralize;
+      FRebuildDone := ADone;
+      Inc(FRebuilds);
+    end;
+end;
+
+function TAtlasFalseAlarmDialogTests.Actions: TAtlasFalseAlarmActions;
+begin
+  Result := Default(TAtlasFalseAlarmActions);
+  Result.CopyText :=
+    procedure(AText: string)
+    begin
+      FCopied := AText;
+    end;
+  Result.SaveText :=
+    function(AName, AText: string): string
+    begin
+      FSavedName := AName;
+      FSavedText := AText;
+      Result := FSavePath;
+    end;
+  Result.OpenUrl :=
+    procedure(AUrl: string)
+    begin
+      FOpened := AUrl;
+    end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.ShowsCaseAndSummary;
+var
+  mDialog: TAtlasFalseAlarmDialog;
+begin
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
+  try
+    Assert.AreEqual(cCase, Trim(mDialog.CaseMemo.Lines.Text));
+    Assert.IsTrue(mDialog.CaseMemo.Enabled);
+    Assert.IsTrue(mDialog.NamesCheck.Checked, 'Namen sind anfangs ersetzt');
+    Assert.IsTrue(mDialog.NamesCheck.Enabled);
+    Assert.IsTrue(Pos('80', mDialog.InfoLabel.Caption) > 0, mDialog.InfoLabel.Caption);
+    Assert.IsTrue(Pos('empty-block', mDialog.Caption) > 0, mDialog.Caption);
+    Assert.AreEqual('', mDialog.StatusLabel.Caption);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.NoCaseDisablesFieldAndExplains;
+var
+  mDialog: TAtlasFalseAlarmDialog;
+begin
+  FFiresStill := False;
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
+  try
+    Assert.AreEqual('', Trim(mDialog.CaseMemo.Lines.Text), 'die ganze Unit wird nicht angeboten');
+    Assert.IsFalse(mDialog.CaseMemo.Enabled);
+    Assert.IsTrue(mDialog.InfoLabel.Caption <> '');
+    // Melden bleibt möglich: der Nutzer beschreibt den Fall.
+    mDialog.CopyButton.Click;
+    Assert.AreEqual(0, Pos('procedure A;', FCopied), 'kein Text der Unit im Issue');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.CopyPutsIssueTextOnClipboard;
+var
+  mDialog: TAtlasFalseAlarmDialog;
+begin
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
+  try
+    mDialog.CopyButton.Click;
+    Assert.AreEqual(TAtlasFalseAlarmReport.Body(mDialog.Draft), FCopied);
+    Assert.IsTrue(Pos('`empty-block`', FCopied) > 0, FCopied);
+    Assert.IsTrue(mDialog.StatusLabel.Caption <> '', 'Meldung in der Statuszeile');
+    Assert.AreEqual('', FOpened, 'Kopieren öffnet keinen Browser');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.EditedCaseAndReasonReachTheText;
+var
+  mDialog: TAtlasFalseAlarmDialog;
+begin
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
+  try
+    mDialog.CaseMemo.Lines.Text := 'begin end.';
+    mDialog.ReasonMemo.Lines.Text := 'Absicht';
+    mDialog.CopyButton.Click;
+    Assert.IsTrue(Pos('begin end.', FCopied) > 0, FCopied);
+    Assert.AreEqual(0, Pos('procedure A;', FCopied), 'der geänderte Fall ersetzt den gelieferten');
+    Assert.IsTrue(Pos('Absicht', FCopied) > 0, FCopied);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.SaveOffersFileNameAndTellsPath;
+var
+  mDialog: TAtlasFalseAlarmDialog;
+begin
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
+  try
+    mDialog.SaveButton.Click;
+    Assert.AreEqual('false-alarm-empty-block.md', FSavedName);
+    Assert.AreEqual(TAtlasFalseAlarmReport.Body(mDialog.Draft), FSavedText);
+    Assert.IsTrue(Pos(FSavePath, mDialog.StatusLabel.Caption) > 0, mDialog.StatusLabel.Caption);
+    // Ohne Wahl des Nutzers ('') bleibt die Zeile, wie sie war.
+    FSavePath := '';
+    mDialog.StatusLabel.Caption := 'alt';
+    mDialog.SaveButton.Click;
+    Assert.AreEqual('alt', mDialog.StatusLabel.Caption);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.BrowserCopiesFullTextAndOpensUrl;
+var
+  mDialog: TAtlasFalseAlarmDialog;
+begin
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
+  try
+    mDialog.BrowserButton.Click;
+    Assert.AreEqual(TAtlasFalseAlarmReport.Body(mDialog.Draft), FCopied, 'der volle Text liegt in der Zwischenablage');
+    Assert.AreEqual(TAtlasFalseAlarmReport.IssueUrl(FReportUrl, mDialog.Draft), FOpened);
+    Assert.IsTrue(Pos(FReportUrl + '?title=', FOpened) = 1, FOpened);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.BrowserRefusesNonWebUrl;
+var
+  mDialog: TAtlasFalseAlarmDialog;
+begin
+  FReportUrl := 'file:///C:/Windows/System32/calc.exe';
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
+  try
+    mDialog.BrowserButton.Click;
+    Assert.AreEqual('', FOpened, 'nur Webadressen');
+    Assert.AreEqual('', FCopied);
+    Assert.IsTrue(mDialog.StatusLabel.Caption <> '');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.NamesSwitchRebuildsTheCase;
+var
+  mDialog: TAtlasFalseAlarmDialog;
+  mFound: TAtlasFalseAlarmCase;
+begin
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
+  try
+    mDialog.NamesCheck.Checked := False;
+    mDialog.NamesCheck.OnClick(mDialog.NamesCheck);
+    Assert.AreEqual(1, FRebuilds, 'eine Neuanfrage, auch bei doppeltem Klick');
+    Assert.IsFalse(FRebuildNeutralize);
+    Assert.IsTrue(mDialog.Busy);
+    Assert.IsFalse(mDialog.CopyButton.Enabled, 'gesperrt, solange der Server baut');
+    Assert.IsFalse(mDialog.NamesCheck.Enabled);
+    mFound := Session.Found;
+    mFound.Text := 'procedure Kunde;' + sLineBreak + 'begin' + sLineBreak + 'end;';
+    FRebuildDone(mFound, True);
+    Assert.IsFalse(mDialog.Busy);
+    Assert.IsTrue(mDialog.CopyButton.Enabled);
+    Assert.IsTrue(mDialog.NamesCheck.Enabled);
+    Assert.IsFalse(mDialog.NamesCheck.Checked);
+    Assert.IsTrue(Pos('procedure Kunde;', mDialog.CaseMemo.Lines.Text) > 0, mDialog.CaseMemo.Lines.Text);
+    Assert.IsFalse(mDialog.Draft.NamesReplaced, 'der Text sagt, dass Namen stehen blieben');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.FailedRebuildKeepsCaseAndChoice;
+var
+  mDialog: TAtlasFalseAlarmDialog;
+begin
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
+  try
+    mDialog.NamesCheck.Checked := False;
+    FRebuildDone(Default(TAtlasFalseAlarmCase), False);
+    Assert.IsFalse(mDialog.Busy);
+    Assert.IsTrue(mDialog.NamesCheck.Checked, 'die Wahl springt zurück');
+    Assert.AreEqual(1, FRebuilds, 'das Zurückspringen fragt nicht noch einmal');
+    Assert.AreEqual(cCase, Trim(mDialog.CaseMemo.Lines.Text), 'der alte Fall bleibt');
+    Assert.IsTrue(mDialog.StatusLabel.Caption <> '');
+    Assert.IsTrue(mDialog.Draft.NamesReplaced);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.LateAnswerAfterCloseIsIgnored;
+var
+  mDialog: TAtlasFalseAlarmDialog;
+  mFound: TAtlasFalseAlarmCase;
+begin
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
+  try
+    mDialog.NamesCheck.Checked := False;
+  finally
+    mDialog.Free;
+  end;
+  // Der Server antwortet erst nach dem Schließen: nichts darf mehr am Dialog ziehen.
+  mFound := Session.Found;
+  FRebuildDone(mFound, True);
+  FRebuildDone(mFound, False);
+  Assert.AreEqual(1, FRebuilds);
+end;
+
+procedure TAtlasFalseAlarmDialogTests.SmokeRealizesWindows;
+var
+  mDialog: TAtlasFalseAlarmDialog;
+begin
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasFalseAlarmDialogTests);
+
+end.

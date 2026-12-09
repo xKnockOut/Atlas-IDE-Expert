@@ -98,6 +98,16 @@ type
     class property Factory: TAtlasHoverMeasureFactory read FFactory write FFactory;
   end;
 
+  /// <summary>Frage an die Komposition, ob „Fehlalarm melden …“ (#2604) gerade angeboten wird (das Modul
+  /// Prüfregeln ist angemeldet und die Funktion an); setzt die Kompositionswurzel. Ohne Quelle: nicht angeboten.</summary>
+  TAtlasHoverFalseAlarm = class
+  private class var
+    FSource: TFunc<Boolean>;
+  public
+    class function Offered: Boolean; static;
+    class property Source: TFunc<Boolean> read FSource write FSource;
+  end;
+
   /// <summary>Inhalt des Tooltips: Satz, Doku und Zeichnen.</summary>
   TAtlasHoverTipView = class(TAtlasPopupWindow)
   public const
@@ -367,6 +377,11 @@ begin
   ATexts.KindInfo := TAtlasStrings.Text(TAtlasTextId.ProblemsKindInfo);
   ATexts.Suppress := TAtlasStrings.Text(TAtlasTextId.ProblemsMenuSuppress);
   ATexts.Configure := TAtlasStrings.Text(TAtlasTextId.ProblemsMenuConfigure);
+  ATexts.ReportFalseAlarm := '';
+  if TAtlasHoverFalseAlarm.Offered then
+  begin
+    ATexts.ReportFalseAlarm := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverReportFalseAlarm);
+  end;
   ATexts.Explain := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsExplain);
   ATexts.DocWiki := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsDocWiki);
   ATexts.Compare := TAtlasStrings.Text(TAtlasTextId.TestsCompareValues);
@@ -476,6 +491,13 @@ begin
     raise EInvalidOpException.Create(cNoMeasure);
   end;
   Result := FFactory(ACanvas, AFont, AUIFont, ADeclaration);
+end;
+
+{ TAtlasHoverFalseAlarm }
+
+class function TAtlasHoverFalseAlarm.Offered: Boolean;
+begin
+  Result := Assigned(FSource) and FSource();
 end;
 
 { TAtlasHoverTipView }

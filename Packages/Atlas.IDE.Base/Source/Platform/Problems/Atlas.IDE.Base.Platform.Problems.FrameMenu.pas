@@ -2,9 +2,9 @@
 
 // Fenster „Atlas-Prüfung“: Kontextmenü der Liste und Aktionen auf markierten Befunden. Gehe zu, Schnellkorrektur,
 // „Alle sicheren Treffer von <Regel> korrigieren …“ (#1352, OnFixAll; nur mit CanFixAll, fix.bulk), „Für diese Zeile
-// unterdrücken“, „Regel einstellen…“, „Regel abschalten“, „Regel erklären“, Kopieren, „Als Auftrag für
-// KI-Assistenten kopieren“ (#2570, OnCopyPrompt, auch mehrere; Text vom Server in die Zwischenablage), Spalten,
-// Sortierung zurücksetzen. Aufbau, Leiste und Tasten stehen in Atlas.IDE.Base.Platform.Problems.Frame.
+// unterdrücken“, „Regel einstellen…“, „Regel abschalten“, „Fehlalarm melden …“ (#2604), „Regel erklären“, Kopieren,
+// „Als Auftrag für KI-Assistenten kopieren“ (#2570, OnCopyPrompt, auch mehrere; Text vom Server in die
+// Zwischenablage), Spalten, Sortierung zurücksetzen. Aufbau, Leiste und Tasten stehen in Atlas.IDE.Base.Platform.Problems.Frame.
 
 interface
 
@@ -27,6 +27,7 @@ type
     FSuppressItem: TMenuItem;
     FConfigureItem: TMenuItem;
     FDisableItem: TMenuItem;
+    FFalseAlarmItem: TMenuItem;
     FExplainItem: TMenuItem;
     FIssueItem: TMenuItem;
     FCopyItem: TMenuItem;
@@ -44,6 +45,7 @@ type
     procedure SuppressClick(Sender: TObject);
     procedure ConfigureClick(Sender: TObject);
     procedure DisableClick(Sender: TObject);
+    procedure FalseAlarmClick(Sender: TObject);
     procedure ExplainClick(Sender: TObject);
     procedure IssueClick(Sender: TObject);
     procedure CopyClick(Sender: TObject);
@@ -137,6 +139,10 @@ begin
   FSuppressItem.Enabled := ACanSuppress;
   FConfigureItem.Enabled := ARule;
   FDisableItem.Enabled := ARule;
+  // „Fehlalarm melden …“ (#2604) meldet einen Regelbefund; Syntaxfehler (CanSuppress False) sind keine Fehlalarme.
+  FFalseAlarmItem.Visible := Assigned(FOnReportFalseAlarm) and Assigned(FCanReportFalseAlarm) and
+    FCanReportFalseAlarm();
+  FFalseAlarmItem.Enabled := ACanSuppress;
 end;
 
 procedure TAtlasProblemsFrameMenu.Fire(const AEvent: TAtlasFindingEvent);
@@ -264,6 +270,11 @@ begin
   Fire(FOnDisable);
 end;
 
+procedure TAtlasProblemsFrameMenu.FalseAlarmClick(Sender: TObject);
+begin
+  Fire(FOnReportFalseAlarm);
+end;
+
 procedure TAtlasProblemsFrameMenu.ExplainClick(Sender: TObject);
 begin
   Fire(FOnExplain);
@@ -318,6 +329,9 @@ begin
   FMenu.Items.Add(NewLine);
   FConfigureItem := AddMenuItem(nil, TAtlasStrings.Text(TAtlasTextId.ProblemsMenuConfigure), ConfigureClick);
   FDisableItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuDisable), DisableClick);
+  FFalseAlarmItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuFalseAlarm),
+    FalseAlarmClick);
+  FFalseAlarmItem.Visible := False;
   FExplainItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuExplain), ExplainClick);
   FIssueItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuCreateIssue), IssueClick);
   FIssueItem.Visible := False;

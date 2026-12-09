@@ -4,7 +4,8 @@
 // Prüfregeln in der IDE einbindet: Baseline des Projekts aktualisieren (#97)
 // und Compilermeldungen in die Baseline (#530) (Atlas.IDE.Rules.Shell.BaselineUpdate),
 // Eigenschaftsregeln anwenden (#309, Atlas.IDE.Rules.DfmRules.Hosting.Apply) und
-// die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer).
+// die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer) und
+// „Fehlalarm melden …“ (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter).
 // Modulklasse und Menüeintrag stehen in Atlas.IDE.Rules.Adapters.Module, die
 // Befehle in Atlas.IDE.Rules.Shell.Commands, die Dienste von Base für die
 // Features in Atlas.IDE.Rules.Shell.Services.
@@ -15,6 +16,7 @@
 // - die Sammelkorrektur (IAtlasBulkFixer) für das Fenster „Atlas-Prüfung“,
 // - Regel einstellen, unterdrücken und abschalten am Befund
 //   (IAtlasRuleActions, #1755) für Fenster, Befund-Hover und Serverfenster,
+// - „Fehlalarm melden …“ (IAtlasFalseAlarmReporter, #2604) an derselben Stelle,
 // - den Dialog der Einstellungsdateien mit Regel-Editor
 //   (IAtlasSettingsDialogProvider, #1755),
 // - die Abschnitte „Prüfregeln“ (mit Wegen zu den Regeln, Baseline und
@@ -58,6 +60,7 @@ uses
   Atlas.IDE.Rules.UnitProfile.Adapters.Section,
   Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
+  Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter,
   Atlas.IDE.Rules.RuleEditor.Contract,
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
   Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions,
@@ -184,6 +187,8 @@ begin
     as IAtlasBulkFixer);
   GScope.Provide(IAtlasRuleActions, TAtlasIdeRuleActions.Create(TAtlasRuleTableProvider.Create as IAtlasRuleTable,
     TAtlasRulesServices.RuleActions) as IAtlasRuleActions);
+  GScope.Provide(IAtlasFalseAlarmReporter, TAtlasIdeFalseAlarm.Create(TAtlasRulesServerServices.FalseAlarm(GScope))
+    as IAtlasFalseAlarmReporter);
   GScope.Provide(IAtlasIdeErrors, TAtlasIdeRulesIdeErrors.Create as IAtlasIdeErrors);
   GScope.Provide(IAtlasSettingsDialogProvider, TAtlasRulesDialogProvider.Create as IAtlasSettingsDialogProvider);
   GScope.Provide(IAtlasUnitProfileSection, TAtlasRulesFindingsSection.Create(ProblemStore, ProblemsCommands)

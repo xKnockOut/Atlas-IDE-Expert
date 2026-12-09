@@ -56,6 +56,7 @@ const
   /// <summary>Regel-Aktionen im Tooltip (TAtlasEditorHoverActions.TipProblemAction).</summary>
   cConfigureTag = 'rule.configure';
   cSuppressLineTag = 'rule.suppressLine';
+  cReportFalseAlarmTag = 'rule.reportFalseAlarm';
   /// <summary>„Erklären“ im Tooltip (#54): Dialog mit Erklärung, Ursache und Beispiel.</summary>
   cExplainTag = 'problem.explain';
   /// <summary>„Vergleichen“ im Tooltip (#1779): erwartet und erhalten des fehlgeschlagenen Tests.</summary>
@@ -127,6 +128,11 @@ begin
   begin
     // Der Befund steht im oberen Editor: ohne Datei, kein Sprung.
     TAtlasRuleActions.Suppress(TAtlasRuleActions.Place('', AProblem));
+  end
+  else if ATag = cReportFalseAlarmTag then
+  begin
+    // Der Befund steht im oberen Editor: ohne Datei, das Modul nimmt die des oberen Editors.
+    TAtlasRuleActions.ReportFalseAlarm(TAtlasRuleActions.Place('', AProblem));
   end
   else if StartsStr(cRelatedTag, ATag) then
   begin
