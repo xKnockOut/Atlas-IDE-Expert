@@ -7,9 +7,15 @@
 
 interface
 
+uses
+  System.Classes;
+
 type
   TAtlasEditorTabs = class
   public
+    /// <summary>Das Steuerelement mit den Reitern des obersten Editorfensters; nil ohne Editorfenster oder wenn die
+    /// IDE keines mit veröffentlichter Eigenschaft „Tabs“ führt (#563: Marken an den Reitern).</summary>
+    class function TabControl: TComponent; static;
     /// <summary>Beschriftungen der Reiter des obersten Editorfensters in ihrer Reihenfolge; leer ohne.</summary>
     class function Captions: TArray<string>; static;
     /// <summary>AFiles in der Reihenfolge der Reiter (siehe Captions); ohne Reiter unverändert.</summary>
@@ -20,7 +26,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes,
   System.TypInfo,
   Vcl.Forms,
   ToolsAPI,
@@ -61,7 +66,7 @@ begin
   end;
 end;
 
-class function TAtlasEditorTabs.Captions: TArray<string>;
+class function TAtlasEditorTabs.TabControl: TComponent;
 var
   mForm: TCustomForm;
   mIndex: Integer;
@@ -72,13 +77,25 @@ begin
   begin
     Exit;
   end;
-  Result := TabsOf(mForm.FindComponent('TabControl'));
-  mIndex := 0;
-  while (Length(Result) = 0) and (mIndex < mForm.ComponentCount) do
+  if Length(TabsOf(mForm.FindComponent('TabControl'))) > 0 then
   begin
-    Result := TabsOf(mForm.Components[mIndex]);
+    Result := mForm.FindComponent('TabControl');
+    Exit;
+  end;
+  mIndex := 0;
+  while (Result = nil) and (mIndex < mForm.ComponentCount) do
+  begin
+    if Length(TabsOf(mForm.Components[mIndex])) > 0 then
+    begin
+      Result := mForm.Components[mIndex];
+    end;
     Inc(mIndex);
   end;
+end;
+
+class function TAtlasEditorTabs.Captions: TArray<string>;
+begin
+  Result := TabsOf(TabControl);
 end;
 
 class function TAtlasEditorTabs.Ordered(const AFiles: TArray<string>): TArray<string>;
