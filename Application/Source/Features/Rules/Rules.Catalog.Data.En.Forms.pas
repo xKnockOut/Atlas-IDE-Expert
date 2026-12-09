@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnForms: array[0..167] of string = (
+  cCatalogLinesEnForms: array[0..178] of string = (
     '{',
     '      "id": "form-field-without-object",',
     '      "name": "Form field without object",',
@@ -179,6 +179,23 @@ const
     'ree.",',
     '      "bad": "procedure TfrmMeldung.btnOKClick(Sender: TObject);\nbegin\n  Free;\nend;",',
     '      "good": "procedure TfrmMeldung.btnOKClick(Sender: TObject);\nbegin\n  Release;\nend;",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "sender-cast-mismatch",',
+    '      "name": "Cast of Sender does not fit all bound components",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "forms",',
+    '      "description": "An event handler is bound to several components, in the form file, in an inherited form or by an assignment such as Button.OnClick := Handler in the unit: a button and a menu ite' +
+    'm share OnClick, for example. If the handler casts Sender to a type that one of the bound components does not have, Sender as T raises EInvalidCast when the other component fires, and T(Sender) access' +
+    'es a foreign object (reported as an error). A handler on TAction.OnExecute gets the action as Sender, so Sender as TButton is always wrong there. Reported only for known bindings and known classes (ta' +
+    'ble of the VCL, classes of the unit and of the index); a component from a form file has exactly its class, a component assigned in code only its declared field type. Silent after a condition that ment' +
+    'ions Sender (if Sender is T, Sender = Component, if not (Sender is T) then Exit, Assert), when all bound components share the target type (TControl, TComponent, TObject), for unknown classes and witho' +
+    'ut a form file or assignment; VCL only. High confidence. Quick fix: wrap the single-line statement in if Sender is T then (not safe).",',
+    '      "bad": "// btnSpeichern (TButton) und mnuSpeichern (TMenuItem): OnClick = SpeichernClick\nprocedure TfrmKunde.SpeichernClick(Sender: TObject);\nbegin\n  (Sender as TButton).Enabled := False;\nen' +
+    'd;",',
+    '      "good": "procedure TfrmKunde.SpeichernClick(Sender: TObject);\nbegin\n  if Sender is TButton then\n    (Sender as TButton).Enabled := False;\nend;",',
     '      "safeFix": false',
     '    },',
     '{',

@@ -111,7 +111,7 @@ Einstellungen: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools �
 
 ## Prüfregeln
 
-**405 Prüfregeln** in vier Kategorien: 265 Fehler, 129 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
+**406 Prüfregeln** in vier Kategorien: 266 Fehler, 129 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
 
 ### Korrektheit
 
