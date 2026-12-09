@@ -2880,6 +2880,8 @@ uses
   Atlas.IDE.Build.Tasks.Matchers in '..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Matchers.pas',
   Atlas.IDE.Build.Tasks.Runs in '..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Runs.pas',
   Atlas.IDE.Build.Tasks.Commands in '..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Commands.pas',
+  Atlas.IDE.Build.Tasks.Masks in '..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Masks.pas',
+  Atlas.IDE.Build.Tasks.SaveTrigger in '..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.SaveTrigger.pas',
   Atlas.IDE.Build.Tasks.Definitions.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Definitions.Tests.pas',
   Atlas.IDE.Build.Tasks.Masks.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Masks.Tests.pas',
   Atlas.IDE.Build.Tasks.SaveTrigger.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.SaveTrigger.Tests.pas',
