@@ -29,6 +29,10 @@ type
     /// (PasVulkan.FileFormats.FBX). Fehlt das Anlegen auf einem Weg, bleibt der Befund.</summary>
     [Test]
     procedure CreatedBeforeAccessIsSilent;
+    /// <summary>Die spätere nil-Prüfung ist die weitere Stelle des Befunds (#2569): vom if bis zur Bedingung.
+    /// </summary>
+    [Test]
+    procedure LaterCheckIsRelatedPlace;
   end;
 
 implementation
@@ -46,6 +50,22 @@ begin
 end;
 
 { TFlowDerefBeforeNilCheckTests }
+
+procedure TFlowDerefBeforeNilCheckTests.LaterCheckIsRelatedPlace;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  // Zeile 9: L.Clear; Zeile 10: if L <> nil then
+  mFindings := TRuleAssert.Findings(TDerefBeforeNilCheckRule.Create, Routine('  L.Clear;'#10 +
+    '  if L <> nil then'#10'    L.Sort;'));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Related)));
+  Assert.AreEqual(10, mFindings[0].Related[0].Range.StartPos.Line);
+  Assert.AreEqual(2, mFindings[0].Related[0].Range.StartPos.Character);
+  // Nur der Kopf des if, nicht der Rumpf.
+  Assert.AreEqual(10, mFindings[0].Related[0].Range.EndPos.Line);
+  mFindings := nil;
+end;
 
 procedure TFlowDerefBeforeNilCheckTests.AccessBeforeCheckIsReported;
 var

@@ -240,6 +240,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.FixedSleep.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas"/>
@@ -340,6 +341,7 @@
         <DCCReference Include="Source\Features\Rules\Rules.Ownership.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Profiles.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Prompt.pas"/>
+        <DCCReference Include="Source\Features\Rules\Rules.Related.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.RulePreview.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.CatalogInfo.pas"/>

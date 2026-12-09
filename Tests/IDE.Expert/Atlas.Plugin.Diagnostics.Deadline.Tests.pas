@@ -125,6 +125,7 @@ var
 begin
   TAtlasTicks.SetClock(nil);
   mStart := TAtlasTicks.Now;
+  // lsp-ignore: dunitx-fixed-sleep -- prüft, dass die echte Uhr vorrückt
   Sleep(20);
   Assert.IsTrue(TAtlasTicks.Since(mStart) >= 10);
 end;
