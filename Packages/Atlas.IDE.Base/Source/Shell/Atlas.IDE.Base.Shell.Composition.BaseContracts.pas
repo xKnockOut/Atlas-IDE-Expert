@@ -7,8 +7,8 @@
 // IAtlasProblemsCommands) samt den Befunden der Dateien (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands,
 // IAtlasNavigationWindows), das Kontextmenü (IAtlasEditorMenuState), die Änderungsmarken (IAtlasLineChangesLookup) und
 // die Debugwerte (IAtlasDebugValueLookup), für alle Module die Dienste des Hosts (IAtlasHostServices, #3093) und den
-// Vorschautext im Editor (IAtlasEditorPreviews) und der Verlauf von „Schnell öffnen“ (IAtlasRecentFiles, #2288), dazu der Prüfpunkt problems.forFile des
-// Selbsttests (IAtlasSelfTestSource, #3638).
+// Vorschautext im Editor (IAtlasEditorPreviews) und der Verlauf von „Schnell öffnen“ (IAtlasRecentFiles, #2288),
+// dazu der Prüfpunkt problems.forFile des Selbsttests (IAtlasSelfTestSource, #3638).
 // Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
 // RevokeBaseContracts nach dem Abbau der Editor-Funktionen.
 

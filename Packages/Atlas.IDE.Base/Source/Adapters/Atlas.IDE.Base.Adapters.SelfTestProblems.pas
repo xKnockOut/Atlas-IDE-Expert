@@ -5,7 +5,8 @@
 // hint).
 // Das Argument nennt die Datei; ohne Argument gilt die Datei des oberen Editors. Der Wert ist erst bereit, wenn der
 // Problemspeicher die Datei schon kennt (Stamp <> 0), sonst wartet der Selbsttest, statt „keine Befunde“ zu lesen.
-// Base besitzt den Problemspeicher und meldet die Quelle selbst an (ProvideBaseContracts). Ohne VCL; nur im Hauptthread.
+// Base besitzt den Problemspeicher und meldet die Quelle selbst an (ProvideBaseContracts). Ohne VCL; nur im
+// Hauptthread.
 
 interface
 
