@@ -41,6 +41,8 @@ type
     [Test]
     procedure TwoSafeFixesAreAChoice;
     [Test]
+    procedure WithFixCountsEveryTextFixAlsoTheUnsafeOnes;
+    [Test]
     procedure FixWithoutEditsIsNotFixable;
     [Test]
     procedure LineIsTheFirstFindingOfTheGroup;
@@ -339,6 +341,29 @@ begin
   end;
 end;
 
+procedure TBaselineReportTests.WithFixCountsEveryTextFixAlsoTheUnsafeOnes;
+var
+  mReport: TBaselineReport;
+  mUnsafe: TRuleFix;
+  mRule: TBaselineReportRule;
+begin
+  mUnsafe := SafeFix;
+  mUnsafe.Safe := False;
+  mReport := TBaselineReport.Create(Options);
+  try
+    mReport.Add(cPathA, Marks([Fixable(cOtherRule, 'TFoo.Run', 10), Plain(cOtherRule, 'TFoo.Run', 20),
+      Mark(cOtherRule, 'TFoo.Run', 30, TBaselineState.Unchanged, TArray<TRuleFix>.Create(mUnsafe))]));
+    mRule := RuleOf(mReport, cOtherRule);
+    // Nur eine Regel mit sicherer Korrektur zählt als behebbar, ein Text ändern beide.
+    Assert.AreEqual(0, mRule.Fixable);
+    Assert.AreEqual(2, mRule.WithFix);
+    Assert.AreEqual(2, mRule.Groups[0].WithFix);
+    Assert.AreEqual(3, mRule.Entries);
+  finally
+    mReport.Free;
+  end;
+end;
+
 procedure TBaselineReportTests.FixWithoutEditsIsNotFixable;
 var
   mReport: TBaselineReport;
@@ -534,10 +559,12 @@ begin
     mReport.Add(cPathB, Marks([Plain(cOtherRule, 'TBar.Go', 3)]));
     mJson := mReport.Render(TFindingsFormat.Json);
     Assert.Contains(mJson, '"entries":3,"fixable":1,"absent":1,"compiler":0,"files":2');
-    Assert.Contains(mJson, '{"rule":"empty-except","entries":2,"fixable":1,"absent":1,"files":1,"groups":[');
-    Assert.Contains(mJson, '{"path":"Src/A.pas","routine":"TFoo.Run","line":10,"count":1,"fixable":1,"absent":false}');
-    Assert.Contains(mJson, '{"path":"Src/A.pas","routine":"TFoo.Old","line":0,"count":1,"fixable":0,"absent":true}');
-    Assert.Contains(mJson, '{"rule":"magic-number","entries":1,"fixable":0,"absent":0,"files":1,"groups":[');
+    Assert.Contains(mJson, '{"rule":"empty-except","entries":2,"fixable":1,"withFix":1,"absent":1,"files":1,"groups":[');
+    Assert.Contains(mJson, '{"path":"Src/A.pas","routine":"TFoo.Run","line":10,"count":1,"fixable":1,"withFix":1,' +
+      '"absent":false}');
+    Assert.Contains(mJson, '{"path":"Src/A.pas","routine":"TFoo.Old","line":0,"count":1,"fixable":0,"withFix":0,' +
+      '"absent":true}');
+    Assert.Contains(mJson, '{"rule":"magic-number","entries":1,"fixable":0,"withFix":0,"absent":0,"files":1,"groups":[');
   finally
     mReport.Free;
   end;

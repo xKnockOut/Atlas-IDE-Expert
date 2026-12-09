@@ -239,8 +239,8 @@ begin
   end;
   mJson := TFile.ReadAllText(FOutput);
   Assert.Contains(mJson, '"entries":3,"fixable":1,"absent":1,"compiler":0,"files":1');
-  Assert.Contains(mJson, '{"rule":"empty-except","entries":1,"fixable":1,"absent":0,"files":1,');
-  Assert.Contains(mJson, '{"rule":"magic-number","entries":2,"fixable":0,"absent":1,"files":1,');
+  Assert.Contains(mJson, '{"rule":"empty-except","entries":1,"fixable":1,"withFix":1,"absent":0,"files":1,');
+  Assert.Contains(mJson, '{"rule":"magic-number","entries":2,"fixable":0,"withFix":0,"absent":1,"files":1,');
 end;
 
 procedure TLinterBaselineRunTests.ReportListsEntriesOfMissingFiles;

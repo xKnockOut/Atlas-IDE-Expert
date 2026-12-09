@@ -33,6 +33,9 @@ type
     Count: Integer;
     /// <summary>Davon automatisch behebbar (nur mit Treffer).</summary>
     Fixable: Integer;
+    /// <summary>Davon mit irgendeiner Korrektur, die Text ändert (auch nicht sichere oder zur Auswahl); schließt
+    /// Fixable ein.</summary>
+    WithFix: Integer;
     /// <summary>Einträge ohne Treffer.</summary>
     Absent: Boolean;
   end;
@@ -42,6 +45,8 @@ type
     Rule: string;
     Entries: Integer;
     Fixable: Integer;
+    /// <summary>Einträge mit einer Korrektur, die Text ändert (schließt Fixable ein).</summary>
+    WithFix: Integer;
     /// <summary>Einträge ohne Treffer.</summary>
     Absent: Integer;
     Files: Integer;
@@ -71,7 +76,8 @@ type
     /// <summary>Einträge mit und ohne Treffer in allen Regeln.</summary>
     function Entries: Integer;
     /// <summary>Als Text oder JSON ({"entries", "fixable", "absent", "compiler", "files", "rules": [{"rule", "entries",
-    /// "fixable", "absent", "files", "groups": [{"path", "routine", "line", "count", "fixable", "absent"}]}]}).
+    /// "fixable", "withFix", "absent", "files", "groups": [{"path", "routine", "line", "count", "fixable", "withFix",
+    /// "absent"}]}]}).
     /// </summary>
     function Render(AFormat: TFindingsFormat): string;
   end;
@@ -142,6 +148,21 @@ begin
   FKeys.Add(mKey, Result);
 end;
 
+/// <summary>Bietet der Treffer irgendeine Korrektur, die Text ändert (keinen bloßen Sprung)?</summary>
+function HasTextFix(const AFinding: TRuleFinding): Boolean;
+var
+  mFix: TRuleFix;
+begin
+  Result := False;
+  for mFix in AFinding.Fixes do
+  begin
+    if (mFix.Edits <> nil) or (mFix.OtherFiles <> nil) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
 procedure TBaselineReport.Add(const APath: string; const AMarks: TArray<TBaselineMark>);
 var
   mMark: TBaselineMark;
@@ -171,6 +192,10 @@ begin
       if TBulkFix.SafeFixOf(mMark.Finding, FOptions, mFix, mSkip) then
       begin
         Inc(mGroup.Fixable);
+      end;
+      if HasTextFix(mMark.Finding) then
+      begin
+        Inc(mGroup.WithFix);
       end;
     end;
     FGroups[mIndex] := mGroup;
@@ -236,6 +261,7 @@ begin
     begin
       Inc(Result.Entries, mGroup.Count);
       Inc(Result.Fixable, mGroup.Fixable);
+      Inc(Result.WithFix, mGroup.WithFix);
       if mGroup.Absent then
       begin
         Inc(Result.Absent, mGroup.Count);
@@ -294,8 +320,8 @@ const
 begin
   ABuilder.Append('{"path":').Append(TFindingsOutput.JsonString(AGroup.Path));
   ABuilder.Append(',"routine":').Append(TFindingsOutput.JsonString(AGroup.Routine));
-  ABuilder.Append(Format(',"line":%d,"count":%d,"fixable":%d,"absent":%s}',
-    [AGroup.Line, AGroup.Count, AGroup.Fixable, cBool[AGroup.Absent]]));
+  ABuilder.Append(Format(',"line":%d,"count":%d,"fixable":%d,"withFix":%d,"absent":%s}',
+    [AGroup.Line, AGroup.Count, AGroup.Fixable, AGroup.WithFix, cBool[AGroup.Absent]]));
 end;
 
 procedure AddRuleJson(ABuilder: TStringBuilder; const ARule: TBaselineReportRule);
@@ -303,8 +329,8 @@ var
   I: Integer;
 begin
   ABuilder.Append('{"rule":').Append(TFindingsOutput.JsonString(ARule.Rule));
-  ABuilder.Append(Format(',"entries":%d,"fixable":%d,"absent":%d,"files":%d,"groups":[',
-    [ARule.Entries, ARule.Fixable, ARule.Absent, ARule.Files]));
+  ABuilder.Append(Format(',"entries":%d,"fixable":%d,"withFix":%d,"absent":%d,"files":%d,"groups":[',
+    [ARule.Entries, ARule.Fixable, ARule.WithFix, ARule.Absent, ARule.Files]));
   for I := 0 to High(ARule.Groups) do
   begin
     if I > 0 then
