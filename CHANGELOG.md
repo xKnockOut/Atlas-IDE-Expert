@@ -20,6 +20,8 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 - Atlas-Doku: Das Fenster friert in großen Projektgruppen nicht mehr ein. Beim Laden einer Seite, Aufklappen eines Knotens oder Löschen der Suche baute es jedes Mal den ganzen Baum neu auf (bei Tausenden Knoten Sekunden im Hauptthread); jetzt werden nur die Kinder des betroffenen Knotens ersetzt.
 - Der Hover auf eine VCL-Klasse (z. B. TButton) kommt schneller: Der erste Hover parst von jeder Vorfahr-Unit nur noch die Klassendeklaration statt der ganzen Unit, und jede Datei wird je Hover nur einmal gelesen. In einem Nachbau mit einer Kette aus großen Units sank der erste Hover von 5,6 s auf 0,7 s, jeder weitere von 0,21 s auf 0,10 s.
 - Editor-Suchleiste: Wurde das Suchfeld rot (keine Treffer, „0 von 0“), nahm es keine Eingabe mehr an. Der Rahmen änderte beim Umfärben `ParentBackground` und `StyleElements`, wodurch das Suchfeld seinen Fokus verlor; jetzt wechselt nur noch die Farbe.
+- Formular-Kommentar korrigieren (`project-form-comment`, `project-files-out-of-sync`) beschädigte die .dproj, wenn Delphi sie seit der letzten Prüfung neu geschrieben hatte (etwa nach einer vorigen Korrektur): Die Änderung an der .dproj war noch gegen den alten Text gerechnet und landete an verschobenen Stellen („Das Endtag … stimmt nicht mit dem Starttag 'DCCReference' überein“). Der Server merkt sich jetzt den Text der .dproj zu jeder Korrektur und rechnet neu, wenn er sich geändert hat.
+- Editor-Suchleiste: Der Rahmen des Suchfelds wird ohne Treffer und bei ungültigem Ausdruck wieder rot (seit 2.4.1 blieb er im Stil der IDE).
 
 ## [2.4.0] - 2026-12-08
 
