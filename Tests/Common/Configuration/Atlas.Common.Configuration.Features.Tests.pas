@@ -101,6 +101,10 @@ type
     /// </summary>
     [Test]
     procedure ReadsBuildGateByBranch;
+    /// <summary>build.sourceInfo (#2628): Objekt mit enabled, file, versionKey, incrementBuild; als Text an das
+    /// Plugin.</summary>
+    [Test]
+    procedure ReadsBuildSourceInfo;
     /// <summary>#1285: vcs.git.path, vcs.svn.path und vcs.timeoutSeconds (1 bis 300).</summary>
     [Test]
     procedure ReadsVcsToolPathsAndTimeout;
@@ -1525,6 +1529,27 @@ begin
   mSettings := TConfigurationParser.ParseLayered('', '{"vcs": {"provider": "git"}}', mIssues);
   Assert.AreEqual('git', mSettings.VcsProvider);
 end;
+procedure TConfigurationFeatureTests.ReadsBuildSourceInfo;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{}', mIssues);
+  Assert.AreEqual('', mSettings.BuildSourceInfo, 'Vorgabe: nichts');
+  mSettings := Parse('{"build": {"sourceInfo": {"enabled": true, "file": "Info.inc", "versionKey": "Comments",' +
+    ' "incrementBuild": false}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsTrue(mSettings.BuildSourceInfo.Contains('"versionKey": "Comments"'), 'Text für das Plugin');
+  Parse('{"build": {"sourceInfo": {"enabled": "ja"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'enabled muss true oder false sein');
+  Parse('{"build": {"sourceInfo": {"file": true}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'file muss ein Text sein');
+  Parse('{"build": {"sourceInfo": {"datei": "x"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'unbekannter Schlüssel');
+  Parse('{"build": {"sourceInfo": true}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'muss ein Objekt sein');
+end;
+
 procedure TConfigurationFeatureTests.ReadsBuildGateByBranch;
 var
   mSettings: TServerSettings;

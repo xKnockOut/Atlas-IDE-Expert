@@ -35,6 +35,8 @@ uses
   Vcl.Clipbrd,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Build.SourceInfoProject,
   Atlas.IDE.Debugger.Debug.Contract.RuntimeReport,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts,
@@ -145,7 +147,28 @@ begin
   end;
 end;
 
-procedure Show(const AReport: TAtlasRuntimeReport);
+/// <summary>Stand des Programms laut Include-Datei des letzten Builds (build.sourceInfo, #2628); nichts ohne Datei.
+/// </summary>
+procedure SayBuildInfo(const AProject: string);
+var
+  mInfo: TAtlasSourceInfoInclude;
+  mDirty: string;
+begin
+  mInfo := TAtlasSourceInfoProjects.ReadInclude(AProject, TAtlasSettings.Current.BuildSourceInfoFile);
+  if not mInfo.Found then
+  begin
+    Exit;
+  end;
+  mDirty := '';
+  if mInfo.Dirty then
+  begin
+    mDirty := TAtlasRuntimeReportStrings.Text(TAtlasRuntimeReportTextId.RuntimeReportBuildDirty);
+  end;
+  Say(TAtlasRuntimeReportTextId.RuntimeReportBuildInfo, [mInfo.Commit, mInfo.Branch, mDirty, mInfo.Date,
+    mInfo.Configuration, mInfo.Platform]);
+end;
+
+procedure Show(const AReport: TAtlasRuntimeReport; const AProject: string);
 var
   mMessages: IOTAMessageServices;
 begin
@@ -163,6 +186,7 @@ begin
     Say(TAtlasRuntimeReportTextId.RuntimeReportLeakTitle, [AReport.Source, AReport.Title]);
   end;
   SayMapStatus(AReport);
+  SayBuildInfo(AProject);
   if Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
   begin
     AddStacks(mMessages, AReport);
@@ -172,8 +196,11 @@ begin
 end;
 
 /// <summary>Antwort des Servers (Hauptthread); eigene Routine, damit der Rahmen nichts weiter hält.</summary>
-function ReportAnswer: TProc<string>;
+function ReportAnswer(const AProject: string): TProc<string>;
+var
+  mProject: string;
 begin
+  mProject := AProject;
   Result :=
     procedure(AAnswer: string)
     var
@@ -184,7 +211,7 @@ begin
         Say(TAtlasRuntimeReportTextId.RuntimeReportNoServer, []);
         Exit;
       end;
-      Show(mReport);
+      Show(mReport, mProject);
     end;
 end;
 
@@ -240,7 +267,7 @@ begin
   end;
   if not TAtlasDebugHostSlot.Get.StartSession() or not TAtlasDebugHostSlot.Get.RunServerCommand(AScope,
     cAtlasRuntimeReportCommand, TAtlasDebugRuntimeReportSlot.Get.Arguments(mProject, mText), cTimeoutMs,
-    ReportAnswer()) then
+    ReportAnswer(mProject)) then
   begin
     Say(TAtlasRuntimeReportTextId.RuntimeReportNoServer, []);
   end;
