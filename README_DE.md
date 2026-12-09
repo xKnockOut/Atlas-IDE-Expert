@@ -165,7 +165,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 ![Fenster Atlas Tests: DUnitX-Tests als Baum mit bestandenen und fehlgeschlagenen Tests, Testfällen je Parametersatz und der Fehlermeldung des gewählten Tests](docs/images/tests.png)
 
 ![Debuggen mit Atlas: Werte neben dem Code am Haltepunkt, Debug-Hover mit den Record-Feldern, Fenster Atlas Call Stack, Variables, Evaluate und Exceptions](docs/images/debugger.png)
-- **Schranke für Hinweise und Warnungen**, Schnellkorrekturen für Compilermeldungen, Wächter für den Release-Build
+- **Schranke für Hinweise und Warnungen**, Schnellkorrekturen für Compilermeldungen, Wächter für den Release-Build, Stückliste (SBOM) neben der exe nach dem Release-Build (`build.sbom`)
 - **Strenge der Prüfung je Branch:** `main` und Release-Branches brechen den Compile bei Fehlern ab, Feature-Branches melden nur oder prüfen gar nicht; im Team einheitlich in der `atlas.json` des Projekts (`build.gateByBranch`)
 - **Laufendes Programm vor dem Build beenden** statt F2039 am Ende des Builds
 - **Projektoptionen vergleichen:** *Atlas › Build › Projektoptionen vergleichen …* stellt die Optionen aller Konfigurationen und Plattformen nebeneinander (eine Zeile je Option, eine Spalte je Konfiguration und Plattform, der wirksame Wert in der Zelle, die Herkunft im Hover), markiert Abweichungen, bietet „nur Abweichungen“ und eine Suche und vergleicht zwei Projekte der Projektgruppe in derselben Tabelle; nur lesend, Ändern bleibt in den Projektoptionen der IDE

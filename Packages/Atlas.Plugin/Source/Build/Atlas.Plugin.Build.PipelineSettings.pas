@@ -25,7 +25,8 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Einzeln abschaltbare Prüfung (build.releaseChecks).</summary>
   TAtlasReleaseCheck = (DebugDefine, DebugInfo, StackFrames, Assertions, RangeChecks, OverflowChecks, Optimization,
-    DebugDcus, RuntimePackages, MemoryLeaks, DebugUnits, VersionInfo, VersionMatches, OutputFolder, DpiAware, MapFile);
+    DebugDcus, RuntimePackages, MemoryLeaks, DebugUnits, VersionInfo, VersionMatches, OutputFolder, DpiAware, MapFile,
+    Sbom);
   /// <summary>build.gate (#529): off und warn melden nur, block bricht den Build ab.</summary>
   TAtlasBuildGate = (Off, Warn, Block);
 {$SCOPEDENUMS OFF}
@@ -56,16 +57,16 @@ type
     cReleaseConfiguration = 'Release';
     cCheckNames: array[TAtlasReleaseCheck] of string = ('debugDefine', 'debugInfo', 'stackFrames', 'assertions',
       'rangeChecks', 'overflowChecks', 'optimization', 'debugDcus', 'runtimePackages', 'memoryLeaks', 'debugUnits',
-      'versionInfo', 'versionMatches', 'outputFolder', 'dpiAware', 'mapFile');
+      'versionInfo', 'versionMatches', 'outputFolder', 'dpiAware', 'mapFile', 'sbom');
     /// <summary>Prüfungen mit Sollwert (Compileroptionen).</summary>
     cHasTarget: array[TAtlasReleaseCheck] of Boolean = (False, True, True, True, True, True, True, True, True, False,
-      False, False, False, False, False, True);
+      False, False, False, False, False, True, False);
     /// <summary>Vorgabe des Sollwerts; True = an.</summary>
     cDefaultExpected: array[TAtlasReleaseCheck] of Boolean = (False, False, False, False, False, False, True, False,
-      False, False, False, False, False, False, False, True);
+      False, False, False, False, False, False, False, True, False);
     /// <summary>Prüfungen, deren Sollwert auch „wie Debug“ sein kann (und es von Haus aus ist).</summary>
     cCanFollowDebug: array[TAtlasReleaseCheck] of Boolean = (False, False, False, False, False, False, False, False,
-      True, False, False, False, False, False, False, False);
+      True, False, False, False, False, False, False, False, False);
     /// <summary>Schreibweise des Sollwerts „wie Debug“ in build.releaseChecks.</summary>
     cFollowsDebugName = 'asDebug';
     /// <summary>Sollwert von mapFile (#2642): „detailliert“ (an) oder „Publics“ (aus) genügen.</summary>
@@ -73,6 +74,12 @@ type
     cMapPublics = 'publics';
     /// <summary>build.releaseVersionSource (#2642): Der jüngste Tag am HEAD statt einer Konstanten.</summary>
     cVersionSourceTag = 'tag';
+    /// <summary>build.sbom (#3617): aus oder nach jedem erfolgreichen Release-Build; build.sbomFormat: CycloneDX 1.6
+    /// oder SPDX 3.0.1.</summary>
+    cSbomOff = 'off';
+    cSbomAfterRelease = 'afterRelease';
+    cSbomCycloneDx = 'cyclonedx';
+    cSbomSpdx = 'spdx';
     /// <summary>build.releaseDebugUnits: Vorgabe.</summary>
     cDefaultDebugUnits = 'TestInsight.*';
     cGateNames: array[TAtlasBuildGate] of string = ('off', 'warn', 'block');
@@ -101,6 +108,12 @@ type
     /// <summary>build.releaseVersionSource (#2642): "tag" oder der Pfad einer Konstanten (Unit.Typ.Name, Unit.Name);
     /// sonst '' (keine Prüfung).</summary>
     class function NormalizedVersionSource(const AText: string): string; static;
+    /// <summary>build.sbom (#3617): "off" oder "afterRelease" (Groß-/Kleinschreibung egal); sonst off.</summary>
+    class function NormalizedSbom(const AText: string): string; static;
+    /// <summary>build.sbomFormat (#3617): "cyclonedx" oder "spdx"; sonst cyclonedx.</summary>
+    class function NormalizedSbomFormat(const AText: string): string; static;
+    /// <summary>Ist build.sbom = afterRelease?</summary>
+    class function SbomIsOn(const AText: string): Boolean; static;
     /// <summary>Ist die Quelle der Tag (und keine Konstante)?</summary>
     class function VersionSourceIsTag(const AText: string): Boolean; static;
   end;
@@ -326,6 +339,29 @@ begin
       Exit('');
     end;
   end;
+end;
+
+class function TAtlasBuildPipelineSettings.NormalizedSbom(const AText: string): string;
+begin
+  Result := cSbomOff;
+  if SameText(Trim(AText), cSbomAfterRelease) then
+  begin
+    Result := cSbomAfterRelease;
+  end;
+end;
+
+class function TAtlasBuildPipelineSettings.NormalizedSbomFormat(const AText: string): string;
+begin
+  Result := cSbomCycloneDx;
+  if SameText(Trim(AText), cSbomSpdx) then
+  begin
+    Result := cSbomSpdx;
+  end;
+end;
+
+class function TAtlasBuildPipelineSettings.SbomIsOn(const AText: string): Boolean;
+begin
+  Result := NormalizedSbom(AText) = cSbomAfterRelease;
 end;
 
 class function TAtlasBuildPipelineSettings.VersionSourceIsTag(const AText: string): Boolean;

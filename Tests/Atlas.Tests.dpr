@@ -3274,6 +3274,8 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests in 'IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests in 'IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom.Tests in 'IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom.Tests.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Delivery in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Delivery.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests in 'IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests.pas',

@@ -165,7 +165,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 ![Atlas Tests window: DUnitX tests as a tree with passed and failed tests, test cases per parameter set and the failure message of the selected test](docs/images/tests.png)
 
 ![Debugging with Atlas: values next to the code at a breakpoint, debug hover with the record fields, Atlas Call Stack, Variables, Evaluate and Exceptions windows](docs/images/debugger.png)
-- **Build gate** for hints and warnings, quick fixes for compiler messages, release build guard
+- **Build gate** for hints and warnings, quick fixes for compiler messages, release build guard, bill of materials (SBOM) next to the exe after a release build (`build.sbom`)
 - **Check strictness per branch:** `main` and release branches cancel the compile on errors, feature branches only report or skip the check; the same for the whole team in the `atlas.json` of the project (`build.gateByBranch`)
 - **Stop the running program before the build** instead of F2039 at the end of the build
 - **Compare project options:** *Atlas › Build › Compare project options …* puts the options of all configurations and platforms side by side (one row per option, one column per configuration and platform, the effective value in the cell, its origin on hover), marks what differs, offers “only differences” and a search, and compares two projects of the project group in the same table; read only, changing stays in the IDE project options
