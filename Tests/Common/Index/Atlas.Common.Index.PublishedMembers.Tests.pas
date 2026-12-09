@@ -48,13 +48,24 @@ type
     procedure WritesJsonForTooltip;
     [Test]
     procedure CacheHoldsWhileTextsStayTheSame;
+    [Test]
+    procedure ClassSourceHoldsOnlyTheClass;
+    [Test]
+    procedure ClassSourceOutsideTheTextIsEmpty;
+    [Test]
+    procedure BigUnitGivesTheSameMembers;
+    [Test]
+    [Category('Benchmark')]
+    procedure BigAncestorUnitIsNotParsedWhole;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   System.JSON,
+  Atlas.Common.Documents.Contract,
   System.Generics.Collections,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
@@ -408,6 +419,116 @@ begin
   mFirst := nil;
   mSecond := nil;
   mThird := nil;
+end;
+
+function ClassRange(const AIndex: ISymbolIndex; const AName: string): TTextRange;
+var
+  mLocation: TSymbolLocation;
+begin
+  Result := Default(TTextRange);
+  for mLocation in AIndex.FindSymbols(AName) do
+  begin
+    if mLocation.Symbol.Kind = TIndexSymbolKind.ClassType then
+    begin
+      Exit(mLocation.Symbol.Range);
+    end;
+  end;
+end;
+
+procedure TPublishedMembersTests.ClassSourceHoldsOnlyTheClass;
+var
+  mSource: string;
+begin
+  mSource := TPublishedMembers.ClassSource(cUnitKnopf, ClassRange(FIndex, 'TKnopf'));
+  Assert.IsTrue(mSource.StartsWith('type'#10));
+  Assert.IsTrue(mSource.Contains('TKnopf = class(TBasis)'));
+  Assert.IsTrue(mSource.Contains('property OnKlick'));
+  Assert.IsFalse(mSource.Contains('implementation'));
+  Assert.IsFalse(mSource.Contains('unit Knopf'));
+end;
+
+procedure TPublishedMembersTests.ClassSourceOutsideTheTextIsEmpty;
+var
+  mRange: TTextRange;
+begin
+  mRange := TTextRange.Create(500, 0, 501, 0);
+  Assert.AreEqual('', TPublishedMembers.ClassSource(cUnitKnopf, mRange));
+  Assert.AreEqual('', TPublishedMembers.ClassSource('', ClassRange(FIndex, 'TKnopf')));
+end;
+
+/// <summary>Basis-Unit mit ANumber Füllklassen vor und nach der gesuchten Klasse.</summary>
+function BigBasisText(ANumber: Integer): string;
+var
+  mBuilder: TStringBuilder;
+  mIndex: Integer;
+begin
+  mBuilder := TStringBuilder.Create;
+  try
+    mBuilder.Append('unit Basis;'#10'interface'#10'type'#10);
+    for mIndex := 1 to ANumber do
+    begin
+      mBuilder.Append('  TFuell' + IntToStr(mIndex) + ' = class(TObject)'#10'  published'#10 +
+        '    property Wert: Integer read FWert write FWert default 1;'#10'  end;'#10);
+    end;
+    mBuilder.Append('  TBasis = class(TObject)'#10'  published'#10 +
+      '    property Tag: Integer read FTag write FTag default 0;'#10'  end;'#10);
+    for mIndex := 1 to ANumber do
+    begin
+      mBuilder.Append('  TNach' + IntToStr(mIndex) + ' = class(TObject)'#10'  published'#10 +
+        '    property Wert: Integer read FWert write FWert;'#10'  end;'#10);
+    end;
+    mBuilder.Append('implementation'#10'end.');
+    Result := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+procedure TPublishedMembersTests.BigUnitGivesTheSameMembers;
+var
+  mText: string;
+  mIndex: ISymbolIndex;
+  mMembers: TArray<TPublishedMember>;
+begin
+  mText := BigBasisText(50);
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(mText, cBasisFile, nil));
+  mMembers := TPublishedMembers.Collect(mIndex, 'TBasis',
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := mText;
+      Result := True;
+    end);
+  Assert.AreEqual(1, Integer(Length(mMembers)));
+  Assert.AreEqual('Tag', mMembers[0].Name);
+  Assert.AreEqual('0', mMembers[0].DefaultValue);
+  mMembers := nil;
+end;
+
+procedure TPublishedMembersTests.BigAncestorUnitIsNotParsedWhole;
+const
+  cFillers = 30000;
+  cLimitMs = 400;
+var
+  mText: string;
+  mIndex: ISymbolIndex;
+  mWatch: TStopwatch;
+  mMembers: TArray<TPublishedMember>;
+begin
+  mText := BigBasisText(cFillers);
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(mText, cBasisFile, nil));
+  mWatch := TStopwatch.StartNew;
+  mMembers := TPublishedMembers.Collect(mIndex, 'TBasis',
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := mText;
+      Result := True;
+    end);
+  mWatch.Stop;
+  Assert.AreEqual(1, Integer(Length(mMembers)));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, 'Collect: ' + IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
+  mMembers := nil;
 end;
 
 initialization
