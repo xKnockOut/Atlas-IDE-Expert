@@ -5,6 +5,7 @@
 *English version: [README.md](README.md).*
 
 Atlas ist ein Experte für RAD Studio (Delphi/Object Pascal). Er ersetzt die eingebaute Code Insight durch eigene Fenster und ergänzt die IDE um Code-Analyse mit 396 Prüfregeln, Refactorings, Navigation, Formular-Unterstützung, Test- und Debug-Hilfen und eine eigene Willkommensseite. Die Daten liefert der **Atlas-Server**, ein eigener Language Server (LSP), der das Projekt indiziert und auch ohne IDE als Linter oder als MCP-Server für Claude Code läuft. Ab 2.0 besteht das Plugin aus dem Kern-Package `Atlas.IDE.Base` und 15 Modul-Packages, die man nach Bedarf installiert ([Aufbau](#aufbau)).
+Atlas ist ein Experte für RAD Studio (Delphi/Object Pascal). Er ersetzt die eingebaute Code Insight durch eigene Fenster und ergänzt die IDE um Code-Analyse mit 397 Prüfregeln, Refactorings, Navigation, Formular-Unterstützung, Test- und Debug-Hilfen und eine eigene Willkommensseite. Die Daten liefert der **Atlas-Server**, ein eigener Language Server (LSP), der das Projekt indiziert und auch ohne IDE als Linter oder als MCP-Server für Claude Code läuft. Ab 2.0 besteht das Plugin aus dem Kern-Package `Atlas.IDE.Base` und 15 Modul-Packages, die man nach Bedarf installiert ([Aufbau](#aufbau)).
 
 Funktionsumfang und Ausbaustufen stehen in den [Issues](https://github.com/xKnockOut/Atlas-IDE-Expert/issues).
 
@@ -113,6 +114,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 
 ![Fenster Atlas Findings nach Regel gruppiert: leerer except-Block, CurrToStr ohne TFormatSettings, lokales Objekt nicht freigegeben, fehlendes begin … end](docs/images/findings.png)
 - **396 Prüfregeln** schon beim Tippen: 261 Fehler, 124 Code-Smells, 11 Sicherheitsregeln; Befunde folgen ihrer Zeile beim Bearbeiten sofort, schon bevor der Server antwortet (`editor.trackLines`)
+- **397 Prüfregeln** schon beim Tippen: 261 Fehler, 125 Code-Smells, 11 Sicherheitsregeln; Befunde folgen ihrer Zeile beim Bearbeiten sofort, schon bevor der Server antwortet (`editor.trackLines`)
 - **„Compiler vorab“:** Fehler und Warnungen von dcc vor dem Build, mit Schnellkorrekturen; Units sucht Atlas wie dcc, samt Namespaces und Unit-Aliasen (`WinTypes`, `WinProcs`)
 - **Fenster „Atlas-Prüfung“** für Datei, Projekt oder Gruppe, mit Sammelkorrekturen; bei offener Gruppe bietet die Bereichsliste auch jedes Projekt der Gruppe einzeln an; auf Wunsch stehen die Fehler der IDE (Error Insight) daneben, mit Spalte und Filter „Quelle“ (`problems.ideErrors`); per Rechtsklick „Leiste anpassen“ lassen sich Knöpfe, Auswahllisten, Filter und Statuszeile einzeln ausblenden (`problems.window.hiddenControls`)
 - **Leisten anpassen** in den Atlas-Andockfenstern: Rechtsklick auf eine Leiste (oder im Kontextmenü der Liste) „Leiste anpassen“ blendet Knöpfe, Auswahllisten, Filter, Suchfeld und Status- oder Tastenzeile einzeln aus; ausgeblendete Filter filtern nicht (`ui.windowBars.hiddenControls`)
@@ -164,6 +166,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 
 ![Debuggen mit Atlas: Werte neben dem Code am Haltepunkt, Debug-Hover mit den Record-Feldern, Fenster Atlas Call Stack, Variables, Evaluate und Exceptions](docs/images/debugger.png)
 - **Schranke für Hinweise und Warnungen**, Schnellkorrekturen für Compilermeldungen, Wächter für den Release-Build
+- **Ablauf des Builds auf einen Blick:** unter der Zusammenfassung nach dem Build eine Zeile je Schritt (laufendes Programm, Projektaufgaben, Prüfung vor dem Compile, Release-Wächter, Compile) mit Ergebnis und Dauer; bei Erfolg auf eine Zeile eingeklappt, bei Befund oder Abbruch offen, die Schritte nach einem Abbruch als „nicht gelaufen“; `get_last_build` liefert sie als `steps`
 - **Strenge der Prüfung je Branch:** `main` und Release-Branches brechen den Compile bei Fehlern ab, Feature-Branches melden nur oder prüfen gar nicht; im Team einheitlich in der `atlas.json` des Projekts (`build.gateByBranch`)
 - **Laufendes Programm vor dem Build beenden** statt F2039 am Ende des Builds
 - **Projektoptionen vergleichen:** *Atlas › Build › Projektoptionen vergleichen …* stellt die Optionen aller Konfigurationen und Plattformen nebeneinander (eine Zeile je Option, eine Spalte je Konfiguration und Plattform, der wirksame Wert in der Zelle, die Herkunft im Hover), markiert Abweichungen, bietet „nur Abweichungen“ und eine Suche und vergleicht zwei Projekte der Projektgruppe in derselben Tabelle; nur lesend, Ändern bleibt in den Projektoptionen der IDE

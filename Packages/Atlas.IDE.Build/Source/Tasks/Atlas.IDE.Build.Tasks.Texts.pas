@@ -34,7 +34,7 @@ type
     IssueTimeoutValue, IssueUnknownGroup, IssueBeforeBuildValue, IssueMissingName, IssueMissingCommand,
     IssueTasksType, IssueTaskType, IssueDuplicateName, OriginProject, OriginGroup, OriginGlobal,
     SourceGroupFile, SourceGlobalFile, IssueRunOnValue, IssueFilesType, IssueFilesValue, HeaderTrigger, TriggerSaved,
-    TriggerSavedMore);
+    TriggerSavedMore, StepName, StepStarted, StepBlocked, StepBusy, StepPassed);
 
   TAtlasTasksTexts = class
   public
@@ -164,7 +164,12 @@ const
      '%s: files enthält einen Wert, der kein Text ist',
      '%s, %s',
      'nach Speichern von %s',
-     'nach Speichern von %s (+%d weitere)'),
+     'nach Speichern von %s (+%d weitere)',
+     'Aufgaben vor dem Build',
+     '%s gestartet',
+     '%s läuft, der Build startet danach neu',
+     'laufen noch',
+     'bestanden, Build läuft durch'),
     ('Atlas tasks',
      'Choose a task',
      'Show or hide the findings of a task',
@@ -239,7 +244,12 @@ const
      '%s: files contains a value that is not text',
      '%s, %s',
      'after saving %s',
-     'after saving %s (+%d more)'));
+     'after saving %s (+%d more)',
+     'Tasks before the build',
+     '%s started',
+     '%s running, the build restarts afterwards',
+     'still running',
+     'passed, the build goes ahead'));
 
 { TAtlasTasksTexts }
 

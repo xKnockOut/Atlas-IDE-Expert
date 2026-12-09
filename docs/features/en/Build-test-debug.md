@@ -12,6 +12,16 @@ Back to the [README](../../../README.md)
 
 Settings: `build.zeroHints`, `build.warningsAsErrors`
 
+### Steps of a build
+
+- under the summary one line per step with a mark (✓ passed, ! carried on with a finding, ✗ cancelled, · not run), name, short result and time: stop the running program, project tasks before the build, check before compiling, release guard, compile
+- on success folded under “Run: 5 steps, 47.8 s”, open on a finding or cancellation; with `build.summary` off only then
+- if a step cancels the build, Atlas's message with the reason stands above it and the steps after it read “not run”; a double-click on a line with a location jumps there
+- participants without feedback (tasks without `tasks.beforeBuild`, no running program) do not appear
+- for AI assistants `get_last_build` returns the steps as `steps` with `cancelled` and `reason`, so they see why a build did not run
+
+Setting: `build.summary`
+
 ### Without a command-line compiler (Starter, Community)
 
 - At startup Atlas looks for `dcc32.exe` or `dcc64.exe` in the installation folder (#1822); RAD Studio Starter and, depending on the version, Community have no command-line compiler

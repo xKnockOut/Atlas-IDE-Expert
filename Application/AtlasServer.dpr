@@ -205,6 +205,7 @@ uses
   Rules.Builtin.Testing in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.pas',
   Rules.Builtin.Testing.AreEqual in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas',
   Rules.Builtin.Testing.AssertPass in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.pas',
+  Rules.Builtin.Testing.CategoryRequired in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.CategoryRequired.pas',
   Rules.Builtin.Testing.FixedSleep in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.FixedSleep.pas',
   Rules.Builtin.Testing.WillRaise in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.pas',
   Rules.Builtin.PowerArguments in 'Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas',

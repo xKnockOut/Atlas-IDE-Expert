@@ -654,6 +654,29 @@
                 "description": "Nur unused-public-member: mit unitLevel geprüfte Arten auf Unit-Ebene routine, constant, type, variable. Helfer werden nie gemeldet (sie werden über den erweiterten Typ verwendet).",
                 "x-description-en": "Only unused-public-member: unit-level kinds checked with unitLevel: routine, constant, type, variable. Helpers are never reported (they are used through the extended type)."
               },
+              "categories": {
+                "type": "array",
+                "default": [],
+                "description": "Nur dunitx-category-required (#2747): Kategorie je Unit des getesteten Moduls, die erste passende Zeile gewinnt. Ohne Liste ist die Regel stumm.",
+                "x-description-en": "Only dunitx-category-required (#2747): category per unit of the tested module, the first matching row wins. Without a list the rule is silent.",
+                "items": {
+                  "type": "object",
+                  "required": ["units", "category"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "units": {
+                      "type": "string",
+                      "description": "Muster der getesteten Units mit * und ?, z. B. \"Atlas.IDE.Debugger.*\".",
+                      "x-description-en": "Pattern of the tested units with * and ?, e.g. \"Atlas.IDE.Debugger.*\"."
+                    },
+                    "category": {
+                      "type": "string",
+                      "description": "Kategorie, die die Testklassen dieser Units tragen, z. B. \"Atlas.IDE.Debugger\".",
+                      "x-description-en": "Category carried by the test classes of these units, e.g. \"Atlas.IDE.Debugger\"."
+                    }
+                  }
+                }
+              },
               "assertPatterns": {
                 "type": "array",
                 "items": {

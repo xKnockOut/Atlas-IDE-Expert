@@ -82,6 +82,12 @@ type
 
   TAtlasReleaseFindings = TArray<TAtlasReleaseFinding>;
 
+  /// <summary>Was der Release-Wächter in einem Lauf ergeben hat, für die Schrittübersicht (#2302).</summary>
+  TAtlasReleaseRunInfo = record
+    Outcome: TAtlasReleaseOutcome;
+    Findings: TAtlasReleaseFindings;
+  end;
+
 implementation
 
 end.
