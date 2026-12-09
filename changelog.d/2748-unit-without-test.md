@@ -1,0 +1,2 @@
+### Neu
+- Prüfregel `unit-without-test` (#2748, Hinweis): Unit mit Logik ohne Testunit (weder `<Unit>.Tests` noch eine Unit unter `tests`, die sie in `uses` nennt) und Testunit mit `[TestFixture]`, die im Testprogramm (`testProject`, .dpr oder .dproj) fehlt und deshalb nie läuft. Optionen `sources`, `tests`, `testProject` und `exceptions` (Units, die bewusst ohne Test bleiben, mit Begründung; überflüssige Ausnahmen werden gemeldet). Im Repository konfiguriert; die Schritte 1 bis 3 von `Check-TestCoverage.ps1` entfallen.

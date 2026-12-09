@@ -46,8 +46,29 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Build.RoutineStarts,
   Atlas.IDE.Build.Messages.Hosting.Dialog,
   Atlas.IDE.Build.Messages.Hosting.Texts;
+
+/// <summary>Datei des aktiven Projekts der IDE; '' ohne.</summary>
+function ActiveProjectOf(const AServices: TAtlasBuildMessagesServices): string;
+begin
+  Result := '';
+  if Assigned(AServices.ActiveProject) then
+  begin
+    Result := AServices.ActiveProject();
+  end;
+end;
+
+/// <summary>Meldung „noch kein Build“; ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt sie
+/// still.</summary>
+procedure SayNoBuild(const AServices: TAtlasBuildMessagesServices);
+begin
+  if Assigned(AServices.Message) then
+  begin
+    AServices.Message(TAtlasMessagesStrings.Text(TAtlasMessagesTextId.NoBuild));
+  end;
+end;
 
 { TAtlasIdeBuildMessages }
 
@@ -100,6 +121,7 @@ var
   mProject: string;
   mJump: TAtlasMessageRow;
   mHasJump: Boolean;
+  mStarts: TAtlasRoutineStarts;
 begin
   if not FInstalled or FBusy or (FHistory = nil) then
   begin
@@ -107,22 +129,19 @@ begin
   end;
   if Length(FHistory.Projects) = 0 then
   begin
-    // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
-    if Assigned(FServices.Message) then
-    begin
-      FServices.Message(TAtlasMessagesStrings.Text(TAtlasMessagesTextId.NoBuild));
-    end;
+    SayNoBuild(FServices);
     Exit;
   end;
-  mProject := '';
-  if Assigned(FServices.ActiveProject) then
-  begin
-    mProject := FServices.ActiveProject();
-  end;
+  mProject := ActiveProjectOf(FServices);
   mHasJump := False;
   mJump := Default(TAtlasMessageRow);
   FBusy := True;
+  // Wo eine Routine beginnt, liest der Bericht aus den Dateien der Meldungen (Folgefehler, #560), solange der Dialog
+  // offen ist.
+  mStarts := nil;
   try
+    mStarts := TAtlasRoutineStarts.Create(FServices.FileText);
+    FHistory.RoutineStart := mStarts.StartOf;
     mDialog := TAtlasMessagesDialog.CreateDialog(nil, FHistory, FServices, mProject, FGrouping);
     try
       mDialog.ShowModal;
@@ -136,6 +155,11 @@ begin
       mDialog.Free;
     end;
   finally
+    if FHistory <> nil then
+    begin
+      FHistory.RoutineStart := nil;
+    end;
+    mStarts.Free;
     FBusy := False;
     if FDropAfterClose then
     begin

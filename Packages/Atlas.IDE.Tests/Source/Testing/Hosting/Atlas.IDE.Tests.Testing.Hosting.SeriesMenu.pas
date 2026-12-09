@@ -7,6 +7,9 @@
 //   dieser Reihenfolge erneut ausführen“, „Benchmark messen“ (#2622, nur mit einem Benchmark in der Auswahl), „Mit
 //   Spurensuche ausführen“ (#2625, je Fixture bzw. ein Lauf) und „Testserie abbrechen“. Gesperrt
 //   ist, was gerade nicht geht: Während einer Serie bleibt nur Abbrechen.
+//   Dazu für einen hängenden Test (#2397): „Rest ohne den hängenden Test
+//   ausführen“ und „Hängenden Test mit Debugger erneut ausführen und anhalten“;
+//   gesperrt, solange nichts hängt oder ein Lauf bzw. eine Serie läuft.
 // - Hat der Baum schon ein Kontextmenü (Testlisten, #2167, setzen und
 //   nehmen es je nach Einstellung), hängen die Einträge unter einem Strich
 //   daran; sonst ist dieses Menü das Kontextmenü. Das entscheidet sich bei
@@ -33,6 +36,8 @@ type
     FTraces: TMenuItem;
     FTracesRun: TMenuItem;
     FCancel: TMenuItem;
+    FRunRest: TMenuItem;
+    FDebugHung: TMenuItem;
     /// <summary>Strich vor den Einträgen, wenn sie an einem fremden Menü hängen.</summary>
     FLine: TMenuItem;
     function NewItem(const ACaption: string): TMenuItem;
@@ -103,6 +108,14 @@ begin
   else if Sender = FCancel then
   begin
     TAtlasCalls.Call(FHandlers.OnCancel);
+  end
+  else if Sender = FRunRest then
+  begin
+    TAtlasCalls.Call(FHandlers.OnRunRest);
+  end
+  else if Sender = FDebugHung then
+  begin
+    TAtlasCalls.Call(FHandlers.OnDebugHung);
   end;
 end;
 
@@ -120,7 +133,7 @@ begin
   end;
   mTarget := mTree.PopupMenu.Items;
   for mItem in TArray<TMenuItem>.Create(FLine, FRepeat, FShuffle, FAgain, FBenchmark, FTraces, FTracesRun,
-    FCancel) do
+    FCancel, FRunRest, FDebugHung) do
   begin
     if mItem.Parent <> mTarget then
     begin
@@ -140,6 +153,8 @@ begin
   FTraces.Enabled := not mRunning;
   FTracesRun.Enabled := not mRunning;
   FCancel.Enabled := mRunning;
+  FRunRest.Enabled := not mRunning and Answer(FHandlers.HasHung);
+  FDebugHung.Enabled := FRunRest.Enabled;
 end;
 
 class procedure TAtlasTestsSeriesMenu.Attach(ATree: TTreeView; const AHandlers: TAtlasTestsSeriesHandlers);
@@ -156,6 +171,8 @@ begin
   mMenu.FTraces := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TracesMenu));
   mMenu.FTracesRun := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TracesMenuRun));
   mMenu.FCancel := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesCancelCommand));
+  mMenu.FRunRest := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuRunRest));
+  mMenu.FDebugHung := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuDebug));
   ATree.OnContextPopup := mMenu.TreeContextPopup;
 end;
 

@@ -32,6 +32,8 @@ type
 
   /// <summary>Meldung für die Korrekturen; Line und Column ab 0, Column -1 ohne Spalte.</summary>
   TCompilerFixQuery = record
+    /// <summary>Datei der Meldung (Pfad wie in der Anfrage); '' ohne.</summary>
+    FileName: string;
     Code: string;
     Line: Integer;
     Column: Integer;
@@ -105,6 +107,9 @@ type
     FixTitle: string;
     FixEdits: TArray<TTextEdit>;
     FixDiff: string;
+    /// <summary>Wie viele Korrekturen die Meldung hat, ehe die bevorzugte gewählt ist (#2631): 1 = keine Wahl, also
+    /// sicher; mehr = der Nutzer muss wählen; 0 ohne Korrektur.</summary>
+    FixAlternatives: Integer;
     DocWiki: string;
     /// <summary>Hat eine Falle ein Merkmal an der Stelle?</summary>
     function HasMarked: Boolean;
@@ -116,6 +121,8 @@ type
     class function Explain(const ARequest: TCompilerExplainRequest): TArray<TCompilerExplanation>; static;
     /// <summary>Kennt Atlas zu ACode eine Erklärung (Katalog oder Falle)?</summary>
     class function Explains(const ACode: string): Boolean; static;
+    /// <summary>Vereinigter Diff für AEdits in AText der Datei AFileName; '' ohne Änderung.</summary>
+    class function UnifiedDiff(const AFileName, AText: string; const AEdits: TArray<TTextEdit>): string; static;
   end;
 
 implementation
@@ -380,23 +387,26 @@ end;
 
 /// <summary>Bevorzugte Korrektur aus ARequest.Fixes; False ohne.</summary>
 function CompilerFixOf(const ARequest: TCompilerExplainRequest; const AMessage: TCompilerExplainMessage;
-  const ASource: TMessageSource; out AFix: TCompilerSafeFix): Boolean;
+  const ASource: TMessageSource; out AFix: TCompilerSafeFix; out AAlternatives: Integer): Boolean;
 var
   mQuery: TCompilerFixQuery;
   mFix: TCompilerSafeFix;
 begin
   AFix := Default(TCompilerSafeFix);
+  AAlternatives := 0;
   if not Assigned(ARequest.Fixes) then
   begin
     Exit(False);
   end;
   mQuery := Default(TCompilerFixQuery);
+  mQuery.FileName := AMessage.FileName;
   mQuery.Code := AMessage.Code;
   mQuery.Line := ASource.Line;
   mQuery.Column := AMessage.Column - 1;
   mQuery.Text := AMessage.Text;
   for mFix in ARequest.Fixes(ASource.Text, mQuery) do
   begin
+    Inc(AAlternatives);
     if mFix.Preferred or (AFix.Edits = nil) then
     begin
       AFix := mFix;
@@ -431,15 +441,20 @@ var
   mTree: TSyntaxTree;
   mFix: TCompilerSafeFix;
   mEdits: TArray<TTextEdit>;
+  mAlternatives: Integer;
 begin
   mTree := TSyntaxTreeCache.Parse(ASource.Text);
   try
-    if CompilerFixOf(ARequest, AExplanation.Message, ASource, mFix) then
+    if CompilerFixOf(ARequest, AExplanation.Message, ASource, mFix, mAlternatives) then
     begin
       AExplanation.FixTitle := mFix.Title;
       mEdits := mFix.Edits;
     end
-    else if not PitfallFixOf(AExplanation, ASource, mTree, AExplanation.FixTitle, mEdits) then
+    else if PitfallFixOf(AExplanation, ASource, mTree, AExplanation.FixTitle, mEdits) then
+    begin
+      mAlternatives := 1;
+    end
+    else
     begin
       Exit;
     end;
@@ -447,6 +462,7 @@ begin
     mTree.Free;
   end;
   AExplanation.FixEdits := mEdits;
+  AExplanation.FixAlternatives := mAlternatives;
   AExplanation.FixDiff := DiffOf(AExplanation.Message.FileName, ASource.Text, mEdits);
 end;
 
@@ -497,6 +513,11 @@ begin
   begin
     Result[mIndex] := ExplanationOf(ARequest, mIndex);
   end;
+end;
+
+class function TCompilerExplainer.UnifiedDiff(const AFileName, AText: string; const AEdits: TArray<TTextEdit>): string;
+begin
+  Result := DiffOf(AFileName, AText, AEdits);
 end;
 
 class function TCompilerExplainer.Explains(const ACode: string): Boolean;

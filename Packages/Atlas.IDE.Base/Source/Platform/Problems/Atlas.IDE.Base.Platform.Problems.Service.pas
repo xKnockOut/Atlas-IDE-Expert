@@ -151,6 +151,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Problems.CompilerFixes,
   Atlas.Plugin.Problems.FindingsCache,
   Atlas.Plugin.Problems.Refresh,
   System.Classes,
@@ -216,6 +217,8 @@ type
     FCatalog: TJSONValue;
     FCatalogLanguage: TAtlasLanguage;
     FCatalogLoading: Boolean;
+    FSafeKeys: TArray<string>;
+    FSafeSerial: Integer;
   public
     constructor Create;
     destructor Destroy; override;
@@ -236,6 +239,10 @@ type
     property CatalogLanguage: TAtlasLanguage read FCatalogLanguage write FCatalogLanguage;
     /// <summary>Eine Anfrage nach dem Katalog läuft (Hover fragt nur einmal, #54).</summary>
     property CatalogLoading: Boolean read FCatalogLoading write FCatalogLoading;
+    /// <summary>Compilermeldungen mit sicherer Korrektur (#2631, Schlüssel nach TAtlasCompilerFixes.KeyOf).</summary>
+    property SafeKeys: TArray<string> read FSafeKeys write FSafeKeys;
+    /// <summary>Zähler der Suche danach: Eine Antwort einer älteren Anfrage gilt nicht mehr.</summary>
+    property SafeSerial: Integer read FSafeSerial write FSafeSerial;
   end;
 
 var
@@ -244,6 +251,17 @@ var
 function Settings: TAtlasPluginSettings;
 begin
   Result := TAtlasSettings.Current;
+end;
+
+/// <summary>Sichere Korrektur einer Compilermeldung (#2618, #2631) eines laufenden Moduls; False ohne.</summary>
+function CompilerFixer(out AFixer: IAtlasCompilerFixer): Boolean;
+begin
+  AFixer := nil;
+  if (State <> nil) and Assigned(State.Hooks.CompilerFixer) then
+  begin
+    AFixer := State.Hooks.CompilerFixer();
+  end;
+  Result := AFixer <> nil;
 end;
 
 procedure Say(const AText: string);
@@ -377,6 +395,62 @@ begin
   Result.Key := TAtlasFindingsWindow.InputsKey(AFrame.Scope, Result.Current, mFilesKey, Result.Opened, Result.Checked);
 end;
 
+/// <summary>Schlüssel der Meldungen mit sicherer Korrektur übernehmen und die Liste neu zeichnen (#2631).</summary>
+procedure SetSafeKeys(const AKeys: TArray<string>);
+var
+  mFrame: TAtlasProblemsFrame;
+begin
+  if State = nil then
+  begin
+    Exit;
+  end;
+  State.SafeKeys := AKeys;
+  mFrame := TAtlasIdeProblemsWindow.ExistingFrame;
+  if mFrame <> nil then
+  begin
+    mFrame.Refill;
+  end;
+end;
+
+/// <summary>Antwort der Suche nach Meldungen mit sicherer Korrektur (Hauptthread): gilt nur, wenn keine neuere
+/// Anfrage gestellt wurde. Eigene Routine, damit der Rahmen nur die Nummer der Anfrage hält.</summary>
+function SafeScanDone(ASerial: Integer): TProc<TArray<string>>;
+begin
+  Result :=
+    procedure(AKeys: TArray<string>)
+    begin
+      if (State <> nil) and (State.SafeSerial = ASerial) then
+      begin
+        SetSafeKeys(AKeys);
+      end;
+    end;
+end;
+
+/// <summary>Glühbirne (#2631): fragt das Modul, welche der Compilermeldungen unter AFindings eine sichere Korrektur
+/// haben, wenn die Befunde sich geändert haben. Ohne Compilermeldungen, ohne Modul und mit fix.compilerBulk aus
+/// bleibt die Liste ohne Marke.</summary>
+procedure ScanSafeFixes(const AFindings: TArray<TAtlasFinding>);
+var
+  mFixer: IAtlasCompilerFixer;
+  mMessages: TArray<TAtlasFinding>;
+begin
+  if State = nil then
+  begin
+    Exit;
+  end;
+  State.SafeSerial := State.SafeSerial + 1;
+  mMessages := TAtlasCompilerFixes.Messages(AFindings);
+  if (mMessages = nil) or not CompilerFixer(mFixer) or not mFixer.CanFixMessages then
+  begin
+    if State.SafeKeys <> nil then
+    begin
+      SetSafeKeys(nil);
+    end;
+    Exit;
+  end;
+  mFixer.ScanMessages(mMessages, SafeScanDone(State.SafeSerial));
+end;
+
 /// <summary>Befunde neu aus dem Speicher, wenn sich Speicher oder Eingaben geändert haben.</summary>
 procedure UpdateFindings(AFrame: TAtlasProblemsFrame; AStore: TAtlasProblemStore; const AInputs: TRefreshInputs;
   AForce: Boolean);
@@ -415,6 +489,7 @@ begin
   if mChanged or mInputsChanged then
   begin
     AFrame.SetFindings(mFindings, AInputs.Current, AInputs.Files, AInputs.Opened, AInputs.Checked);
+    ScanSafeFixes(mFindings);
   end;
 end;
 
@@ -543,11 +618,7 @@ end;
 /// <summary>Sprache der Oberfläche für Anfragen an den Server: "de" oder "en".</summary>
 function LanguageCode: string;
 begin
-  Result := 'de';
-  if TAtlasStrings.Language = TAtlasLanguage.English then
-  begin
-    Result := 'en';
-  end;
+  Result := TAtlasCompilerFixes.LanguageCode;
 end;
 
 /// <summary>Holt den Katalog (Regeln und Compilermeldungen) im Hintergrund; ADone danach im Hauptthread, nur wenn
@@ -603,17 +674,6 @@ begin
     begin
       ShowExplanation(State.Catalog, AKey);
     end);
-end;
-
-/// <summary>Sichere Korrektur einer Compilermeldung (#2618) eines laufenden Moduls; False ohne.</summary>
-function CompilerFixer(out AFixer: IAtlasCompilerFixer): Boolean;
-begin
-  AFixer := nil;
-  if (State <> nil) and Assigned(State.Hooks.CompilerFixer) then
-  begin
-    AFixer := State.Hooks.CompilerFixer();
-  end;
-  Result := AFixer <> nil;
 end;
 
 /// <summary>„Korrigieren …“ im Dialog: Vorschau und Anwenden über das Modul (#2618); nil ohne Korrektur oder Modul.
@@ -752,6 +812,31 @@ begin
   AFrame.ApplyBarSettings(mSettings.ProblemsWindowHiddenControls);
 end;
 
+/// <summary>Sichere Korrekturen der Compilermeldungen mit der Nummer von AFinding unter AFindings (#2631): Vorschau
+/// und Anwenden über das Modul Prüfregeln; welche Meldungen sicher sind, entscheidet der Server.</summary>
+procedure FixMessagesOfCode(const AFindings: TArray<TAtlasFinding>; const AFinding: TAtlasFinding);
+var
+  mFixer: IAtlasCompilerFixer;
+  mCode: string;
+  mFinding: TAtlasFinding;
+  mSame: TArray<TAtlasFinding>;
+begin
+  if (State = nil) or not CompilerFixer(mFixer) then
+  begin
+    Exit;
+  end;
+  mCode := TAtlasRuleExplanation.MessageCode(AFinding.Problem);
+  mSame := nil;
+  for mFinding in AFindings do
+  begin
+    if SameText(TAtlasRuleExplanation.MessageCode(mFinding.Problem), mCode) then
+    begin
+      mSame := mSame + [mFinding];
+    end;
+  end;
+  mFixer.FixMessages(mCode, mSame);
+end;
+
 /// <summary>Öffnen, Beheben und Unterdrücken aus der Liste.</summary>
 procedure WireFixes(AFrame: TAtlasProblemsFrame);
 begin
@@ -781,12 +866,31 @@ begin
         var
           mFixer: IAtlasBulkFixer;
         begin
-          // Beim Klick neu fragen (Regel 3): Das Modul kann inzwischen fort sein.
-          if (State <> nil) and BulkFixer(mFixer) then
+          // Compilermeldung (#2631): alle ihrer Nummer, sonst alle Treffer der Regel (#1352). Beim Klick neu fragen
+          // (Regel 3): Das Modul kann inzwischen fort sein.
+          if TAtlasRuleExplanation.MessageCode(AFinding.Problem) <> '' then
+          begin
+            FixMessagesOfCode(AFrame.View.Visible, AFinding);
+          end
+          else if (State <> nil) and BulkFixer(mFixer) then
           begin
             mFixer.FixAll(AFinding.Rule, AFrame.View.Visible);
           end;
         end);
+    end;
+  AFrame.OnFixSafe :=
+    procedure(const AFinding: TAtlasFinding)
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Problems,
+        procedure
+        begin
+          FixMessagesOfCode(TArray<TAtlasFinding>.Create(AFinding), AFinding);
+        end);
+    end;
+  AFrame.SafeFix :=
+    function(AFinding: TAtlasFinding): Boolean
+    begin
+      Result := (State <> nil) and TAtlasCompilerFixes.IsSafe(AFinding, State.SafeKeys);
     end;
   AFrame.CanFixAll :=
     function: Boolean

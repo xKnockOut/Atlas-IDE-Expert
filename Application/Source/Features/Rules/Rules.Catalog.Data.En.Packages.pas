@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..633] of string = (
+  cCatalogLinesEnPackages: array[0..691] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -108,6 +108,23 @@ const
     '          "description": "Globs relative to the project folder whose files are not reported, e.g. Fremd/**."',
     '        }',
     '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "sbom-component-incomplete",',
+    '      "name": "Library without version or license in the SBOM",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "A library that the program includes, outside the project folders and the Delphi installation, has no version or no license in the software bill of materials (--sbom, get_sbom): n' +
+    'either detected (version from the git tag or commit, license from LICENSE or COPYING by text comparison) nor entered under sbom.components in atlas.json. Without both the SBOM names the library withou' +
+    't version or license, which a bill of materials for the EU Cyber Resilience Act and BSI TR-03183-2 must not leave open. Reported at the .dpr entry through which the program first reaches a unit of the' +
+    ' library; the message names the library, its folder, the units used and the license found. Quick fix: Add to atlas.json creates an entry under sbom.components with the detected values; what is missing' +
+    ' stays empty to fill in. Runs project-wide (--check, background check) once the project group is indexed, not while typing. Units of the project, the project group and the Delphi installation do not c' +
+    'ount.",',
+    '      "bad": "// Kasse.dpr: ZeosLib (C:\\\\Komponenten\\\\zeoslib) has no version, license found: LGPL-2.1 (COPYING)\nuses\n  ZDbcIntfs,\n  Haupt in ''Haupt.pas'' {frmHaupt};",',
+    '      "good": "// atlas.json\n{\n  \"sbom\": {\n    \"components\": [\n      {\n        \"match\": \"C:\\\\\\\\Komponenten\\\\\\\\zeoslib\",\n        \"name\": \"ZeosLib\",\n        \"version\": \"7.3' +
+    '.5\",\n        \"license\": \"LGPL-2.1-only\"\n      }\n    ]\n  }\n}",',
     '      "safeFix": false',
     '    },',
     '{',
@@ -770,6 +787,58 @@ const
     '          "default": [],',
     '          "description": "Table of categories, one object per row: units (pattern of the tested units with * and ?, first matching row wins) and category (e.g. {\"units\": \"Atlas.IDE.Debugger.*\", \"' +
     'category\": \"Atlas.IDE.Debugger\"})."',
+    '        }',
+    '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "unit-without-test",',
+    '      "name": "Unit with logic without a test unit",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "A unit under the paths of the option sources that has logic (a routine whose body is more than a single assignment; interfaces, records, enumerations, constants and plain accesso' +
+    'rs do not count) but no test: no unit under tests names it in its uses clause and <Unit>.Tests does not exist. Reported at the unit head, only with a project index. Second part with the option testPro' +
+    'ject (one or more test programs): a test unit with [TestFixture] that is missing in all test programs (.dpr: <Unit> in ''...'', .dproj: DCCReference) never runs. Units that stay without a test on purpos' +
+    'e (operating system, network, entry point) are listed in exceptions with a reason; an exception whose unit has tests by now is reported as unnecessary. Without the option sources the rule is silent. N' +
+    'o quick fix: the tests are written by hand.",',
+    '      "bad": "unit Core.Strings;\ninterface\nprocedure Trim;\nimplementation\nprocedure Trim;\nbegin\n  …\nend;\nend.",',
+    '      "good": "unit Core.Strings.Tests;\n[TestFixture]\nTStringsTests = class\n  [Test] procedure TrimRemovesBlanks;\nend;",',
+    '      "options": [',
+    '        {',
+    '          "name": "sources",',
+    '          "type": "string-list",',
+    '          "default": [],',
+    '          "description": "Patterns of the unit files that need a test, relative to atlas.json (* and ?), e.g. Application/Source/**. Without the option the rule is silent."',
+    '        },',
+    '        {',
+    '          "name": "tests",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "Tests/**"',
+    '          ],',
+    '          "description": "Patterns of the files with tests. A unit counts as tested when <Unit>.Tests exists or a unit here names it in uses."',
+    '        },',
+    '        {',
+    '          "name": "testProject",',
+    '          "type": "string-list",',
+    '          "default": [],',
+    '          "description": "Test programs (.dpr or .dproj) relative to atlas.json. A test unit with [TestFixture] that is in none of them never runs; unreadable files do not count. Without it this is no' +
+    't checked."',
+    '        },',
+    '        {',
+    '          "name": "exceptions",',
+    '          "type": "object-list",',
+    '          "columns": [',
+    '            {',
+    '              "name": "unit"',
+    '            },',
+    '            {',
+    '              "name": "reason"',
+    '            }',
+    '          ],',
+    '          "default": [],',
+    '          "description": "Units that stay without a test on purpose, one object per row: unit and reason. An exception that has tests by now is reported."',
     '        }',
     '      ],',
     '      "safeFix": false',
