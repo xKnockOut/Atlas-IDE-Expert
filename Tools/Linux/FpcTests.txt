@@ -528,6 +528,7 @@ Rules.Builtin.Lists.BeyondKnownCount.Tests
 Rules.Builtin.Lists.EqualsCount.Tests
 Rules.Builtin.Lists.Facts.Tests
 Rules.Builtin.Lists.NegativeCheck.Tests
+Rules.Builtin.Lists.IndexOfUnchecked.Tests
 Rules.Builtin.Texts.Concat.Tests
 Rules.Builtin.Texts.Shared.Tests
 Rules.Builtin.Components.Tests
