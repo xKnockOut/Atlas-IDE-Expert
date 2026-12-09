@@ -45,6 +45,10 @@ type
     /// <summary>#54: Compilermeldung mit Ursache und DocWiki-Knopf.</summary>
     [Test]
     procedure ExplainDialogShowsMessageCause;
+    /// <summary>#2618: Erklärung an der Stelle: „Wahrscheinlich hier“ mit Codezeile, „Korrigieren …“ ruft die
+    /// Korrektur, „Zur Regel“ meldet die Regel; ohne Angaben zur Stelle fehlen die Abschnitte.</summary>
+    [Test]
+    procedure ExplainDialogShowsTheLocationSections;
     /// <summary>Langer Text bricht in der Breite um, rollt im Inhalt, die Knöpfe liegen in eigener Leiste darunter;
     /// schmaler gezogen wird der Text höher.</summary>
     [Test]
@@ -163,6 +167,26 @@ begin
       Exit(True);
     end;
   end;
+end;
+
+/// <summary>Erklärung mit Stelle, zwei Fallen, Regel und sicherer Korrektur (#2618).</summary>
+function LocatedExplanation: TAtlasRuleExplanation;
+begin
+  Result := Default(TAtlasRuleExplanation);
+  Result.Id := 'E2010';
+  Result.Name := 'Inkompatible Typen';
+  Result.FileName := 'C:\P\U.pas';
+  Result.Line := 231;
+  Result.SourceLine := 'FOnLine := LogLine;';
+  Result.Traps := [Default(TAtlasExplainTrap), Default(TAtlasExplainTrap)];
+  Result.Traps[0].Title := 'const-Parameter';
+  Result.Traps[0].Marked := True;
+  Result.Traps[0].Reason := 'Grund';
+  Result.Traps[1].Title := 'Zwei Typen';
+  Result.Rules := ['signature-mismatch'];
+  Result.FixTitle := 'const entfernen';
+  Result.FixDiff := '-a' + #10 + '+b';
+  Result.FixEdit := '{"changes": {}}';
 end;
 
 { TAtlasProblemsFrameTests }
@@ -550,6 +574,55 @@ begin
   try
     Assert.IsNull(mDialog.CauseLabel);
     Assert.IsNull(mDialog.DocWikiButton);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasProblemsFrameTests.ExplainDialogShowsTheLocationSections;
+var
+  mExplanation: TAtlasRuleExplanation;
+  mDialog: TAtlasRuleExplainDialog;
+  mFixed: Boolean;
+  mRule: string;
+begin
+  mFixed := False;
+  mRule := '';
+  mDialog := TAtlasRuleExplainDialog.CreateDialog(nil, LocatedExplanation);
+  try
+    mDialog.Location.OnFix :=
+      procedure
+      begin
+        mFixed := True;
+      end;
+    mDialog.Location.OnOpenRule :=
+      procedure(ARule: string)
+      begin
+        mRule := ARule;
+      end;
+    Assert.IsNotNull(mDialog.Location.LikelyLabel);
+    Assert.IsNotNull(mDialog.Location.SourceLabel);
+    Assert.IsTrue(mDialog.Location.SourceLabel.Caption.Contains('U.pas:231'));
+    Assert.IsNotNull(mDialog.Location.FixButton);
+    Assert.AreEqual(1, Integer(Length(mDialog.Location.RuleButtons)));
+    mDialog.Location.RuleButtons[0].Click;
+    Assert.AreEqual('signature-mismatch', mRule);
+    // „Korrigieren …“ ruft die Korrektur und schließt die Erklärung.
+    mDialog.Location.FixButton.Click;
+    Assert.IsTrue(mFixed);
+    Assert.AreEqual(Ord(mrOk), Ord(mDialog.ModalResult));
+  finally
+    mDialog.Free;
+  end;
+  // Ohne Angaben zur Stelle: wie bisher, keine Abschnitte.
+  mExplanation := Default(TAtlasRuleExplanation);
+  mExplanation.Id := 'E2003';
+  mDialog := TAtlasRuleExplainDialog.CreateDialog(nil, mExplanation);
+  try
+    Assert.IsNull(mDialog.Location.LikelyLabel);
+    Assert.IsNull(mDialog.Location.SourceLabel);
+    Assert.IsNull(mDialog.Location.FixButton);
+    Assert.AreEqual(0, Integer(Length(mDialog.Location.RuleButtons)));
   finally
     mDialog.Free;
   end;

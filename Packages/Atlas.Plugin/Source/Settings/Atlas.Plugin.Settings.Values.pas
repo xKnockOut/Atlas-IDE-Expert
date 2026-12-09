@@ -149,6 +149,7 @@ type
     cMaxRecursionDepth = Atlas.Plugin.Settings.Values.Editor.cMaxRecursionDepth;
     cMaxOpenDelay = Atlas.Plugin.Settings.Values.Completion.cMaxOpenDelay;
     cMaxMemoryBudgetMb = Atlas.Plugin.Settings.Values.General.cMaxMemoryBudgetMb;
+    cMaxCheckThreads = Atlas.Plugin.Settings.Values.General.cMaxCheckThreads;
     cMinSafeStartupTimeout = Atlas.Plugin.Settings.Values.General.cMinSafeStartupTimeout;
     cMaxSafeSettingsHistory = Atlas.Plugin.Settings.Values.General.cMaxSafeSettingsHistory;
     cMinUndoDepth = Atlas.Plugin.Settings.Values.Editor.cMinUndoDepth;
@@ -433,6 +434,8 @@ type
       write FEditorInsight.HoverProblemActions;
     property HoverExplainMessages: Boolean read FEditorInsight.HoverExplainMessages
       write FEditorInsight.HoverExplainMessages;
+    property HoverExplainAtLocation: Boolean read FEditorInsight.HoverExplainAtLocation
+      write FEditorInsight.HoverExplainAtLocation;
     property HoverRuleExamples: Boolean read FEditorInsight.HoverRuleExamples
       write FEditorInsight.HoverRuleExamples;
     property HoverMembersMaxLines: Integer read FEditorInsight.HoverMembersMaxLines
@@ -763,6 +766,7 @@ type
     property IndexLibraryPaths: Boolean read FGeneralServer.IndexLibraryPaths write FGeneralServer.IndexLibraryPaths;
     property IndexUsages: Boolean read FGeneralServer.IndexUsages write FGeneralServer.IndexUsages;
     property MemoryBudgetMb: Integer read FGeneralServer.MemoryBudgetMb write FGeneralServer.MemoryBudgetMb;
+    property CheckThreads: Integer read FGeneralServer.CheckThreads write FGeneralServer.CheckThreads;
     property XmlDocExpand: string read FEditorInsight.XmlDocExpand write FEditorInsight.XmlDocExpand;
     property XmlDocMaxLines: Integer read FEditorInsight.XmlDocMaxLines write FEditorInsight.XmlDocMaxLines;
     property StatusField: Boolean read FGeneral.StatusField write FGeneral.StatusField;

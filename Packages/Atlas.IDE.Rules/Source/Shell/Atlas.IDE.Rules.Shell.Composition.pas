@@ -13,9 +13,10 @@
 // (Modulschalter ruleChecks, #1454) bei der Registry von Base an und stellt
 // über dessen Scope bereit:
 // - Befehle (Palette),
-// - die Sammelkorrektur (IAtlasBulkFixer) für das Fenster „Atlas-Prüfung“,
+// - die Sammelkorrektur (IAtlasBulkFixer) für das Fenster „Atlas-Prüfung“ und die sichere Korrektur einer
+//   Compilermeldung (IAtlasCompilerFixer, #2618) für den Dialog „Erklären“,
 // - „Folgen prüfen …“ im Regel-Editor der Einstellungsdateien (#2602): Dienste ab der Anmeldung, zurückgenommen beim
-//   Abmelden (TAtlasRulesServerServices),
+//   Abmelden (TAtlasRulesServices),
 // - Regel einstellen, unterdrücken und abschalten am Befund
 //   (IAtlasRuleActions, #1755) für Fenster, Befund-Hover und Serverfenster,
 // - „Fehlalarm melden …“ (IAtlasFalseAlarmReporter, #2604) an derselben Stelle,
@@ -163,6 +164,7 @@ var
   mRegistry: IAtlasModuleRegistry;
   mModule: TAtlasRulesModule;
   mRef: IInterface;
+  mFixer: IAtlasBulkFixer;
 begin
   Result := False;
   // Regel 7: zuerst die Vertragsversion von Base, gegen die dieses Modul übersetzt ist.
@@ -185,8 +187,9 @@ begin
   // Teil der Feature-Tabelle: Base startet die Marke mit dem Modul und stoppt sie davor (Regel 1, 5).
   GScope.Provide(IAtlasFeaturePart, TAtlasFeaturePart.AtLevel('OwnershipHints', TAtlasSafeLevel.Safe,
     OwnershipHintsStarted, StartOwnershipHints, StopOwnershipHints));
-  GScope.Provide(IAtlasBulkFixer, TAtlasIdeRulesBulkFix.Create(TAtlasRulesServerServices.BulkFix(GScope))
-    as IAtlasBulkFixer);
+  mFixer := TAtlasIdeRulesBulkFix.Create(TAtlasRulesServerServices.BulkFix(GScope));
+  GScope.Provide(IAtlasBulkFixer, mFixer);
+  GScope.Provide(IAtlasCompilerFixer, mFixer as IAtlasCompilerFixer);
   GScope.Provide(IAtlasRuleActions, TAtlasIdeRuleActions.Create(TAtlasRuleTableProvider.Create as IAtlasRuleTable,
     TAtlasRulesServices.RuleActions) as IAtlasRuleActions);
   GScope.Provide(IAtlasFalseAlarmReporter, TAtlasRulesServices.FalseAlarmReporter(GScope));

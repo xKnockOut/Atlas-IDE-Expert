@@ -244,6 +244,7 @@ Atlas.Common.Index.Extractor.TypeText.Tests
 Atlas.Common.Index.Processes.Tests
 Atlas.Common.Index.UsageCounts.Tests
 Atlas.Common.Checks.Memory.Tests
+Atlas.Common.Checks.OrderedRun.Tests
 Atlas.Common.Index.UnitFrameworks.Tests
 Atlas.Common.Index.Accesses.Tests
 Atlas.Common.JsonRpc.CurrentRequest.Tests
@@ -288,6 +289,7 @@ Atlas.IDE.Debugger.Debug.RoutinePattern.Tests
 Atlas.IDE.Debugger.Debug.ExceptionRules.Tests
 Lsp.CompactJson.Tests
 Lsp.CompilerBaseline.Tests
+Lsp.CompilerExplain.Tests
 Lsp.CompilerSwitches.Tests
 Lsp.ProjectOptions.Tests
 Lsp.ProjectChanges.Tests
@@ -529,6 +531,7 @@ Rules.Builtin.Lists.BeyondKnownCount.Tests
 Rules.Builtin.Lists.EqualsCount.Tests
 Rules.Builtin.Lists.Facts.Tests
 Rules.Builtin.Lists.NegativeCheck.Tests
+Rules.Builtin.Lists.IndexOfUnchecked.Tests
 Rules.Builtin.Texts.Concat.Tests
 Rules.Builtin.Texts.Shared.Tests
 Rules.Builtin.Components.Tests
@@ -625,6 +628,8 @@ Rules.Builtin.PublicMembers.Files.Tests
 Rules.Builtin.Properties.Shapes.Tests
 Rules.Builtin.RtlPatterns.Tests
 Rules.Builtin.RtlTypePatterns.Tokens.Tests
+Rules.Builtin.RtlTypePatterns.ConversionSources.Tests
+Rules.Builtin.RtlTypePatterns.ConversionFailures.Tests
 Rules.Builtin.Security.Tests
 Rules.Builtin.Statements.Tokens.Tests
 Rules.Builtin.Style.Tests
@@ -686,6 +691,8 @@ Atlas.Common.Compiler.MessageCatalog.Tests
 Atlas.Common.Compiler.Releases.Tests
 Atlas.Common.Compiler.Pitfalls.Tests
 Atlas.Common.Compiler.PitfallFixes.Tests
+Atlas.Common.Compiler.TrapCatalog.Tests
+Atlas.Common.Compiler.Explain.Tests
 Atlas.Common.Configuration.RuleOptions.Tests
 Atlas.Common.Configuration.RuleOverlay.Tests
 Atlas.Common.Findings.Output.Tests
@@ -1296,6 +1303,7 @@ Atlas.IDE.Designer.Forms.GridSnap.Tests
 Rules.Builtin.ForbiddenSymbols.Tests
 Shell.Mcp.RefactorHost.Tests
 Shell.Mcp.RefactorSources.Tests
+Shell.Composition.Refactorings.Explain.Tests
 Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
 Shell.Composition.SearchCommands.Tests

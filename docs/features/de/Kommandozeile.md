@@ -40,12 +40,21 @@ Gemessen mit dem Linux-Bau (vorher → #1322 → #1323), Befunde unverändert:
 
 Ein Prüflauf über die Atlas-Quellen selbst (1.917 Units, Linux-Bau) brauchte 912 s und braucht jetzt 594 s, weiter auf einem Kern und mit denselben Befunden.
 
+Mehrere Threads (#2952):
+
+- `--threads <N>` (Einstellung `checkThreads`, Standard 1) verteilt die Dateien eines Prüflaufs auf N Arbeitsthreads; 0 wählt automatisch (Kerne minus 1, mindestens 1), höchstens 64, nie mehr als Dateien. `--threads` übersteuert die Einstellung.
+- Die Ausgabe hängt nicht von der Zahl der Threads ab: Befunde, Metriken, Todos, Unterdrückungsstatistik und Baseline kommen in der Reihenfolge der Dateien, wie mit einem Thread. Parallel rechnen nur die Regeln je Datei; Fehlermeldungen, Fortschritt und alles, was die Ausgabe bestimmt, übernimmt ein Thread in Dateireihenfolge. Die Arbeitsthreads laufen höchstens acht Dateien je Thread vor der zuletzt übernommenen voraus, damit nicht die Texte und Befunde einer ganzen großen Prüfung zugleich im Speicher liegen.
+- Gemessen mit dem Linux-Bau auf vier Kernen (Package `Atlas.IDE.Tests`, ohne Index-Aufbau, Befunde gleich): 72 s mit einem Thread, 40 s mit vier. Die Zeit je Datei steigt mit der Zahl der Threads (1,0 → 1,4 → 2,3 bei 1, 2, 4 Threads; ein Teil davon sind geteilte Kerne, ein Teil der Heap von Free Pascal), mehr Threads als Kerne bringen deshalb nichts. Der Aufbau des Symbolindex ist davon nicht betroffen.
+- In der IDE gilt dieselbe Einstellung für die Projektprüfung (Tools › Optionen › Atlas › Index): Sie prüft mit mehreren Dateien zugleich. Tippen, Pausen (Kompilieren, Debuggen) und Vordergrundprüfungen halten alle Threads an bzw. brechen deren Dateien ab. Eine Datei, die während ihrer Prüfung neu eingestellt wird, wartet auf deren Ende. Die Zahl lässt sich auch während einer laufenden Projektprüfung ändern; überzählige Threads beenden sich nach ihrer Datei, fehlende starten sofort.
+- Im AtlasMonitor wählt die Auswahl „Threads“ der Prüfseite den Wert: „aus der Einstellung“, automatisch oder 2, 4, 8 (`--threads`, Schlüssel `threads` in der Zielliste).
+
 ### Parameter
 
 | Parameter | Bedeutung |
 |---|---|
 | `--no-index` | ohne Symbolindex prüfen (schneller, aber Regeln, die andere Units brauchen, schweigen) |
 | `--index-cache <Ordner>` | Ordner für den Index-Cache statt `%LOCALAPPDATA%\Atlas`, z. B. ein Cache-Ordner, der zwischen CI-Läufen erhalten bleibt (`linux-server.yml`, #2995); die Meldung „Symbolindex: N Units in X s (M aus dem Cache)“ auf stderr zeigt, wie viel der Cache sparte |
+| `--threads <N>` | Arbeitsthreads der Prüfung (#2952): 1 = ein Thread, 0 = automatisch (Kerne minus 1), höchstens 64; übersteuert die Einstellung `checkThreads`. Die Ausgabe ist von der Zahl unabhängig; ungültige Werte melden eine Warnung und die Einstellung gilt |
 | `--format <Art>` | `text` (Standard, wie Compilermeldungen), `json`, `sarif` (SARIF 2.1.0 für GitHub Code Scanning) |
 | `--output <Datei>` | Ergebnis in eine Datei statt auf stdout |
 | `--rules <a,b>` | nur diese Regeln, z. B. `syntax` |

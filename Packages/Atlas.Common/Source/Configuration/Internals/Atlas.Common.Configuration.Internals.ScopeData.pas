@@ -9,13 +9,14 @@ interface
 
 const
   /// <summary>Schlüssel für alle Projekte (settings.json).</summary>
-  cGlobalSettingPaths: array[0..82] of string = (
+  cGlobalSettingPaths: array[0..84] of string = (
     'delphiVersion',
     'language',
     'rules',
     'ruleChecks',
     'excludeTests',
-    'compiler',
+    'compiler.onSave',
+    'compiler.backend',
     'vcs',
     'completion.matching',
     'completion.offerTryFinally',
@@ -45,6 +46,7 @@ const
     'experimental',
     'slashCommands',
     'memoryBudgetMb',
+    'checkThreads',
     'index.projectGroup',
     'index.searchPaths',
     'index.libraryPaths',
@@ -94,7 +96,7 @@ const
     'logFile',
     'traceFile');
   /// <summary>Schlüssel des Projekts (atlas.json).</summary>
-  cProjectSettingPaths: array[0..47] of string = (
+  cProjectSettingPaths: array[0..48] of string = (
     'minDelphiVersion',
     'encoding',
     'project',
@@ -106,6 +108,7 @@ const
     'overrides',
     'excludeTests',
     'testProfile',
+    'compiler.trapCatalog',
     'completion.interfaceSection',
     'completion.senderCast',
     'completion.freeStyle',
