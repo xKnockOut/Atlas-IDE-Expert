@@ -31,6 +31,7 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.Generics.Collections;
 
 const
@@ -122,14 +123,8 @@ begin
 end;
 
 class function TAtlasDeprecatedUsagesReader.IsDeprecatedCode(const ACode: string): Boolean;
-var
-  mCode: string;
 begin
-  Result := False;
-  for mCode in cCodes do
-  begin
-    Result := Result or SameText(mCode, ACode);
-  end;
+  Result := MatchText(ACode, cCodes);
 end;
 
 class function TAtlasDeprecatedUsagesReader.Arguments(const AFiles: TArray<string>;

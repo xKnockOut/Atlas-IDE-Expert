@@ -54,7 +54,6 @@ uses
   Atlas.IDE.Build.Shell.Commands,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
-  Atlas.IDE.Build.Shell.DeprecatedUsages,
   Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.InternalErrors,
@@ -249,18 +248,6 @@ begin
   TAtlasBuildShellProjectChanges.Stop;
 end;
 
-{ Veraltete Aufrufe ersetzen (#568) }
-
-procedure StartDeprecatedUsages;
-begin
-  TAtlasBuildShellDeprecatedUsages.Start(GScope);
-end;
-
-procedure StopDeprecatedUsages;
-begin
-  TAtlasBuildShellDeprecatedUsages.Stop;
-end;
-
 { Error Insight vergleichen (#567) }
 
 procedure StartErrorInsight;
@@ -358,10 +345,6 @@ begin
     // Projektänderungen (#561): Befehl auf Abruf; der Teil hält nur beim Öffnen den Stand der Projekte fest.
     TAtlasFeaturePart.When('ProjectChanges', NotMinimal, TAtlasBuildShellProjectChanges.Started, StartProjectChanges,
       StopProjectChanges),
-    // Veraltete Aufrufe projektweit ersetzen (#568): Befehl auf Abruf; der Teil merkt sich über den Hörer auf bewertete
-    // Builds die veralteten Meldungen des letzten Builds.
-    TAtlasFeaturePart.When('DeprecatedUsages', NotMinimal, TAtlasBuildShellDeprecatedUsages.Started,
-      StartDeprecatedUsages, StopDeprecatedUsages),
     // Compilermeldungen gruppieren und vergleichen (#518): Befehl auf Abruf; der Teil hält über den Hörer auf bewertete
     // Builds den Verlauf der letzten Builds, solange er läuft.
     TAtlasFeaturePart.When('Messages', NotMinimal, TAtlasBuildShellMessages.Started, StartMessages, StopMessages),
