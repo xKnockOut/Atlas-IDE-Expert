@@ -21,6 +21,7 @@ Atlas.Text.Diff.Tests
 Atlas.Text.Encoding.Tests
 Atlas.Text.Entities.Tests
 Atlas.Text.Fuzzy.Tests
+Atlas.Text.Glob.Tests
 Atlas.Text.Csv.Tests
 Atlas.Text.Files.Tests
 Atlas.Text.Locked.Tests
@@ -512,6 +513,7 @@ Rules.Builtin.LineBreaks.Tests
 Rules.Builtin.Lists.Shared.Tests
 Rules.Builtin.Lists.Tests
 Rules.Builtin.Lists.BeyondKnownCount.Tests
+Rules.Builtin.Lists.EqualsCount.Tests
 Rules.Builtin.Texts.Concat.Tests
 Rules.Builtin.Texts.Shared.Tests
 Rules.Builtin.Components.Tests
@@ -520,6 +522,7 @@ Rules.Builtin.Concurrency.Syntax.Tests
 Rules.Builtin.Concurrency.Tests
 Rules.Builtin.Concurrency.ThreadExecute.Tests
 Rules.Builtin.Concurrency.Polling.Tests
+Rules.Builtin.Concurrency.CallChain.Tests
 Rules.Builtin.Concurrency.QueueRemove.Tests
 Rules.Builtin.Conditions.Jumps.Tests
 Rules.Builtin.Constants.Tests
@@ -544,6 +547,7 @@ Rules.Builtin.Flow.DerefBeforeNilCheck.Tests
 Rules.Builtin.Flow.DestructorNotNilSafe.Constructors.Tests
 Rules.Builtin.Flow.DestructorNotNilSafe.Tests
 Rules.Builtin.Flow.FieldFreeWithoutNil.Tests
+Rules.Builtin.Flow.NilResults.Tests
 Rules.Builtin.Flow.HandleLeak.Handles.Tests
 Rules.Builtin.Flow.HandleLeak.Tests
 Rules.Builtin.Flow.OutParamRead.Tests
@@ -567,6 +571,8 @@ Rules.Builtin.Inheritance.Constructors.Tests
 Rules.Builtin.Inheritance.OverrideTargets.Tests
 Rules.Builtin.Inheritance.Shadowing.Tests
 Rules.Builtin.InvalidDeclarations.Tests
+Rules.Builtin.MemberSources.Tests
+Rules.Builtin.RoutineScans.Tests
 Rules.Builtin.MethodDirectives.Tests
 Rules.Builtin.Migration.Unicode.Tests
 Rules.Builtin.Migration.Win64.Tests
@@ -760,6 +766,8 @@ Atlas.IDE.Editor.Structure.StickyPlan.Tests
 Atlas.IDE.Editor.Folds.Blocks.Tests
 Atlas.Plugin.Problems.Plan.Tests
 Atlas.Plugin.Problems.Flow.Tests
+Atlas.Plugin.Problems.TypingHold.Tests
+Atlas.Plugin.Outline.HoldRoutine.Tests
 Atlas.Plugin.Problems.Marks.Tests
 Atlas.Plugin.Editor.LineTracking.Tests
 Atlas.Plugin.Editor.CodeSnippet.Tests
@@ -1111,6 +1119,8 @@ Atlas.Plugin.Files.Entries.Tests
 Atlas.IDE.Editor.InlayHints.Plan.Tests
 Atlas.Plugin.Completion.PlaceholderPlan.Tests
 Atlas.Plugin.Editor.TextOffsets.Tests
+Atlas.Plugin.Editor.BufferText.Tests
+Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.Tests
 Atlas.IDE.Debugger.Debug.EvaluateRows.Tests
 Atlas.IDE.Debugger.Debug.EvalSlices.Tests
 Atlas.IDE.Debugger.Debug.DialogInput.Tests
@@ -1135,6 +1145,8 @@ Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests
 Atlas.IDE.Build.Tasks.Definitions.Tests
+Atlas.IDE.Build.Tasks.Masks.Tests
+Atlas.IDE.Build.Tasks.SaveTrigger.Tests
 Atlas.IDE.Build.Tasks.Projects.Tests
 Atlas.IDE.Build.Tasks.Setup.Workflows.Tests
 Atlas.IDE.Build.Tasks.Setup.Candidates.Tests
@@ -1239,6 +1251,7 @@ Adapters.Lsp.SourceActions.Tests
 Adapters.Lsp.RuleCatalog.Tests
 Adapters.Lsp.FindingsPrompt.Tests
 Adapters.Lsp.BulkFix.Tests
+Adapters.Lsp.MinimalCase.Tests
 Mcp.Tools.Issue.Tests
 Mcp.Tools.IssueText.Tests
 Atlas.IDE.Designer.Forms.Names.Tests
@@ -1252,6 +1265,7 @@ Shell.Composition.DocBrowser.Tests
 Shell.Composition.SearchCommands.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
+Atlas.Common.Findings.MinimalCase.Tests
 Lsp.ConfigurationProtocol.Tests
 Atlas.Plugin.Hover.DebugValue.Tests
 Atlas.IDE.Debugger.Debug.Visualizers.Tests
@@ -1300,6 +1314,8 @@ Atlas.IDE.SelfTest.Scenarios.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Reader.Tests
 Atlas.IDE.SelfTest.Shell.Texts.Tests
 Atlas.IDE.SelfTest.Scenarios.Schema.Tests
+Lsp.MinimalCase.Tests
+Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests

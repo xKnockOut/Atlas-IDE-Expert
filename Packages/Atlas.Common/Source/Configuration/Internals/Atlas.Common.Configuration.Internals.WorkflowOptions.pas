@@ -37,7 +37,7 @@ type
     InThePatternAllowedRegex, EnvMustBeAnObject, TaskWithoutName, OnlyHttpsAddressesWithoutUser,
     ConnectionWithoutName, QueryWithoutName, UnknownEntry, CustomPatternWithoutRegex, TaskWithoutCommand,
     ConnectionWithoutProvider, ConnectionWithoutUrl, MappingWithoutConnection, QueryWithoutQuery,
-    PathsMustBeAList, GitHubStateTargetIs);
+    PathsMustBeAList, GitHubStateTargetIs, AllowedAreManualAndSave, FilesMustBeAList);
 
 const
   cTexts: array[TWorkflowOptionsText] of TAtlasText = (
@@ -101,7 +101,10 @@ const
     (De: 'Zuordnung ohne "connection"'; En: 'Mapping without "connection"'),
     (De: 'Abfrage ohne "query"'; En: 'Query without "query"'),
     (De: '"paths" muss eine Liste von Ordnern sein'; En: '"paths" must be a list of folders'),
-    (De: '"githubStateTarget" ist "project" oder "label"'; En: '"githubStateTarget" is "project" or "label"'));
+    (De: '"githubStateTarget" ist "project" oder "label"'; En: '"githubStateTarget" is "project" or "label"'),
+    (De: 'Erlaubt sind "manual" und "save"'; En: 'Allowed are "manual" and "save"'),
+    (De: '"files" muss eine Liste von Masken sein, z. B. ["Packages/**/*.pas", "!**/Tests/**"]';
+     En: '"files" must be a list of masks, e.g. ["Packages/**/*.pas", "!**/Tests/**"]'));
 
 {$SCOPEDENUMS OFF}
 
@@ -277,23 +280,31 @@ begin
   RequireEntry(AReader, ANode, mHasRegex, cTexts[TWorkflowOptionsText.CustomPatternWithoutRegex].Text);
 end;
 
-procedure CheckTaskArgs(AReader: TConfigurationReader; AValue: TJsonNode);
+/// <summary>Liste von Texten (AKey); mit ANumbers dürfen auch Zahlen darin stehen. AMessage, wenn es keine Liste
+/// ist.</summary>
+procedure CheckTextList(AReader: TConfigurationReader; AValue: TJsonNode; const AKey, AMessage: string;
+  ANumbers: Boolean);
 var
   mItem: Integer;
   mText: string;
 begin
   if AValue.Kind <> TJsonKind.Array_ then
   begin
-    AReader.ReportNode(AValue, cTexts[TWorkflowOptionsText.ArgsMustBeAList].Text);
+    AReader.ReportNode(AValue, AMessage);
     Exit;
   end;
   for mItem := 0 to AValue.Count - 1 do
   begin
-    if AValue[mItem].Kind <> TJsonKind.Number then
+    if not ANumbers or (AValue[mItem].Kind <> TJsonKind.Number) then
     begin
-      AReader.ExpectString(AValue[mItem], 'args', mText);
+      AReader.ExpectString(AValue[mItem], AKey, mText);
     end;
   end;
+end;
+
+procedure CheckTaskArgs(AReader: TConfigurationReader; AValue: TJsonNode);
+begin
+  CheckTextList(AReader, AValue, 'args', cTexts[TWorkflowOptionsText.ArgsMustBeAList].Text, True);
 end;
 
 procedure CheckTaskEnv(AReader: TConfigurationReader; AValue: TJsonNode);
@@ -347,6 +358,15 @@ begin
   begin
     CheckAllowed(AReader, AValue, 'beforeBuild', ['off', 'warn', 'block'],
       cTexts[TWorkflowOptionsText.AllowedAreOffWarnAnd].Text);
+  end
+  else if AKey = 'runOn' then
+  begin
+    CheckAllowed(AReader, AValue, 'runOn', ['manual', 'save'],
+      cTexts[TWorkflowOptionsText.AllowedAreManualAndSave].Text);
+  end
+  else if AKey = 'files' then
+  begin
+    CheckTextList(AReader, AValue, 'files', cTexts[TWorkflowOptionsText.FilesMustBeAList].Text, False);
   end
   else if AKey = 'timeoutSec' then
   begin
