@@ -62,9 +62,7 @@ type
     procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
     procedure DrawItem(Sender: TCustomListView; AItem: TListItem; AState: TCustomDrawState; var ADefaultDraw: Boolean);
     procedure OpenClick(Sender: TObject);
-    procedure RemoveClick(Sender: TObject);
-    procedure FirstClick(Sender: TObject);
-    procedure LastClick(Sender: TObject);
+    procedure ChangeClick(Sender: TObject);
     procedure DeleteClick(Sender: TObject);
     procedure RefreshClick(Sender: TObject);
   public
@@ -163,9 +161,12 @@ begin
   FRefresh := mButtons.AddButton(TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.Refresh));
   mButtons.AddButton(TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.Close), TAtlasButtonKind.Cancel);
   FOpen.OnClick := OpenClick;
-  FRemove.OnClick := RemoveClick;
-  FFirst.OnClick := FirstClick;
-  FLast.OnClick := LastClick;
+  FRemove.Tag := Ord(TAtlasSearchPathAction.Remove);
+  FFirst.Tag := Ord(TAtlasSearchPathAction.MoveFirst);
+  FLast.Tag := Ord(TAtlasSearchPathAction.MoveLast);
+  FRemove.OnClick := ChangeClick;
+  FFirst.OnClick := ChangeClick;
+  FLast.OnClick := ChangeClick;
   FDelete.OnClick := DeleteClick;
   FRefresh.OnClick := RefreshClick;
   FitHeight;
@@ -429,19 +430,10 @@ begin
   OpenSelected;
 end;
 
-procedure TAtlasUnitSourcesDialog.RemoveClick(Sender: TObject);
+/// <summary>Die Schaltfläche trägt in Tag die Aktion für den Suchpfad.</summary>
+procedure TAtlasUnitSourcesDialog.ChangeClick(Sender: TObject);
 begin
-  ChangeSelected(TAtlasSearchPathAction.Remove);
-end;
-
-procedure TAtlasUnitSourcesDialog.FirstClick(Sender: TObject);
-begin
-  ChangeSelected(TAtlasSearchPathAction.MoveFirst);
-end;
-
-procedure TAtlasUnitSourcesDialog.LastClick(Sender: TObject);
-begin
-  ChangeSelected(TAtlasSearchPathAction.MoveLast);
+  ChangeSelected(TAtlasSearchPathAction((Sender as TButton).Tag));
 end;
 
 procedure TAtlasUnitSourcesDialog.DeleteClick(Sender: TObject);

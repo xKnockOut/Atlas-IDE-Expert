@@ -270,11 +270,13 @@ begin
         mRest.Add(AEntries[mIndex]);
       end;
     end;
-    case AAction of
-      TAtlasSearchPathAction.MoveFirst:
-        mRest.InsertRange(0, mMoved);
-      TAtlasSearchPathAction.MoveLast:
-        mRest.AddRange(mMoved);
+    if AAction = TAtlasSearchPathAction.MoveFirst then
+    begin
+      mRest.InsertRange(0, mMoved);
+    end
+    else if AAction = TAtlasSearchPathAction.MoveLast then
+    begin
+      mRest.AddRange(mMoved);
     end;
     ANew := mRest.ToArray;
   finally

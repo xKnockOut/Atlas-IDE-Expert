@@ -1,10 +1,10 @@
 ﻿unit Atlas.IDE.Build.UnitSources.Contract;
 
 // Suchpfad-Doktor (#2624): Vertrag zwischen dem Kern (Atlas.IDE.Build.UnitSources.View: Antwort lesen, Suchpfad
-// umbauen) und der IDE-Seite (Hosting); dazu die Zeilen des Fensters (je Fundort eine, die erste einer Unit gewinnt) und
-// die Beschreibung von Dateien („2026-10-02 09:12 · 12 KB“). Den Bericht liefert der Server (atlas.server.unitSources): je Unit des
-// Projekts alle Fundorte in der Reihenfolge des Compilers mit Datum und Größe von .pas und .dcu und die
-// Auffälligkeiten; das Plugin kennt weder die Unit-Suche noch die Projektdateien.
+// umbauen) und der IDE-Seite (Hosting); dazu die Zeilen des Fensters (je Fundort eine, die erste einer Unit
+// gewinnt) und die Beschreibung von Dateien („2026-10-02 09:12 · 12 KB“). Den Bericht liefert der Server
+// (atlas.server.unitSources): je Unit des Projekts alle Fundorte in der Reihenfolge des Compilers mit Datum und
+// Größe von .pas und .dcu und die Auffälligkeiten; das Plugin kennt weder die Unit-Suche noch die Projektdateien.
 
 interface
 
