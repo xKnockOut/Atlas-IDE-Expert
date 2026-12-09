@@ -1,16 +1,22 @@
 ﻿unit Atlas.IDE.Tests.Shell.Results;
 
 // Auswertungen nach einem Testlauf, aus Atlas.IDE.Tests.Shell.Composition gelöst. Jeder Lauf geht durch eine Kette:
-// langsamste Tests (#1772) → Erwartet und erhalten (#1779) → letzter Testlauf für KI-Assistenten (#2409) →
-// Stände der veralteten Ergebnisse (#1770). Dazu die Befehle „Veraltete Tests ausführen“, „Erwartet und erhalten
-// vergleichen“, „Langsamste Tests zeigen“ und „Liegengebliebene .received-Dateien löschen“ (#1881) sowie die
-// Werte für „Vergleichen“ im Befund-Hover und an der Testmarke (ValuesHooks für Atlas.IDE.Tests.Adapters.Values).
+// Reihenfolge für die Suche nach dem Verursacher (#2400) → langsamste Tests (#1772) → Erwartet und erhalten (#1779) →
+// letzter Testlauf für KI-Assistenten (#2409) → Stände der veralteten Ergebnisse (#1770). Dazu die Befehle „Veraltete
+// Tests ausführen“, „Erwartet und erhalten vergleichen“, „Langsamste Tests zeigen“ und „Liegengebliebene
+// .received-Dateien löschen“ (#1881), die Suche nach dem Verursacher selbst (#2400, über die gemerkte Reihenfolge)
+// sowie die Werte für „Vergleichen“ im Befund-Hover und an der Testmarke (ValuesHooks für
+// Atlas.IDE.Tests.Adapters.Values).
 
 interface
 
 uses
   Atlas.IDE.Tests.Testing.Run,
+  Atlas.IDE.Tests.Testing.BisectRun,
   Atlas.IDE.Tests.Testing.Debug,
+  Atlas.IDE.Tests.Testing.Debugger,
+  Atlas.IDE.Tests.Testing.Output,
+  Atlas.IDE.Tests.Testing.SeriesRun,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tests.Testing.Runner;
 
@@ -21,6 +27,21 @@ procedure StartResults(ATests: TAtlasIdeTests);
 procedure StopResults;
 /// <summary>Erstes Glied der Kette: nimmt jeden gemeldeten Lauf.</summary>
 function ResultsReported: TAtlasTestsReportedProc;
+/// <summary>Suche nach dem Verursacher eines reihenfolgeabhängigen Fehlschlags (#2400) anlegen: stille Läufe über den
+/// Läufer ATests, Ausgabe AOutput, mit dem Abbruchwunsch AStop der Serien und dem Debugger ADebugger (alle leben
+/// länger); nach StartResults (die Reihenfolge der letzten Läufe lebt mit der Kette).</summary>
+procedure StartBisect(ATests: TAtlasIdeTests; AOutput: TAtlasIdeTestsOutput; AStop: TAtlasIdeTestStop;
+  ADebugger: TAtlasIdeTestDebugger);
+/// <summary>Suche freigeben; vor dem Läufer, dessen Ende sie erwartet.</summary>
+procedure StopBisect;
+/// <summary>Die Suche für das Fenster „Atlas-Tests“; nil ohne StartBisect.</summary>
+function Bisect: TAtlasIdeTestBisect;
+/// <summary>Läuft eine Suche?</summary>
+function BisectRunning: Boolean;
+/// <summary>Verursacher zum Test am Cursor suchen.</summary>
+procedure FindCulprit;
+/// <summary>Laufende Suche abbrechen.</summary>
+procedure CancelBisect;
 /// <summary>Veraltete Tests einer Unit (#1770).</summary>
 function StaleKeys: TAtlasTestStaleKeys;
 /// <summary>„Vergleichen“ an der Testmarke (#1779, #1881); ohne Serie.</summary>
@@ -56,9 +77,13 @@ var
   GCompare: TAtlasIdeTestCompare;
   GLastRun: TAtlasIdeTestLastRun;
   GSlowest: TAtlasIdeTestSlowest;
+  GBisectRuns: TAtlasTestBisectRuns;
+  GBisect: TAtlasIdeTestBisect;
 
 procedure StartResults(ATests: TAtlasIdeTests);
 begin
+  // Reihenfolge der Läufe für die Suche nach dem Verursacher (#2400).
+  GBisectRuns := TAtlasTestBisectRuns.Create;
   // Veraltete Ergebnisse (#1770): Stand je Test nach jedem Lauf.
   GStale := TAtlasIdeStaleTests.Create(ATests);
   // Letzter Testlauf für KI-Assistenten (#2409): fragt den Verlauf der wackelnden Tests (#1773) ab; reicht den
@@ -77,11 +102,63 @@ begin
   FreeAndNil(GCompare);
   FreeAndNil(GLastRun);
   FreeAndNil(GStale);
+  FreeAndNil(GBisectRuns);
 end;
 
 function ResultsReported: TAtlasTestsReportedProc;
+var
+  mRuns: TAtlasTestBisectRuns;
+  mSlowest: TAtlasIdeTestSlowest;
 begin
-  Result := GSlowest.Remember;
+  mRuns := GBisectRuns;
+  mSlowest := GSlowest;
+  Result :=
+    procedure(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult)
+    begin
+      // Erst die Reihenfolge für die Suche nach dem Verursacher (#2400), dann die Kette der Auswertungen.
+      if TAtlasSettings.Current.TestsBisect then
+      begin
+        mRuns.Remember(ATarget.Project, ARun);
+      end;
+      mSlowest.Remember(ATarget, ARun);
+    end;
+end;
+
+procedure StartBisect(ATests: TAtlasIdeTests; AOutput: TAtlasIdeTestsOutput; AStop: TAtlasIdeTestStop;
+  ADebugger: TAtlasIdeTestDebugger);
+begin
+  GBisect := TAtlasIdeTestBisect.Create(ATests, AOutput, AStop, ADebugger, GBisectRuns);
+end;
+
+procedure StopBisect;
+begin
+  FreeAndNil(GBisect);
+end;
+
+function Bisect: TAtlasIdeTestBisect;
+begin
+  Result := GBisect;
+end;
+
+function BisectRunning: Boolean;
+begin
+  Result := (GBisect <> nil) and GBisect.Running;
+end;
+
+procedure FindCulprit;
+begin
+  if GBisect <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GBisect.StartAtCursor);
+  end;
+end;
+
+procedure CancelBisect;
+begin
+  if GBisect <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GBisect.Cancel);
+  end;
 end;
 
 function StaleKeys: TAtlasTestStaleKeys;

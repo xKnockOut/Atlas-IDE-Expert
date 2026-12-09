@@ -4,7 +4,8 @@
 // (Unit.Fixture.Methode, bei [TestCase] Unit.Fixture.Methode.Fall) und die Argumente eines Laufs. --run
 // (TNameFilter von DUnitX) trifft einen Test, wenn ein Name ein Anfang des vollen Namens seiner Fixture oder genau
 // sein voller Name ist; RunNames bildet darum Namen, die genau das Gewählte treffen. Fixtures und Tests liest
-// Atlas.Text.DUnitX aus dem Quelltext.
+// Atlas.Text.DUnitX aus dem Quelltext. Passen die Namen nicht in --run (zu lang für die Befehlszeile oder ein Komma im
+// Namen, #2400), stehen sie in einer Datei für --runlist, ein Name je Zeile.
 
 interface
 
@@ -36,6 +37,16 @@ type
     /// Namen enthält (sonst alle Tests). Einträge, die mit „--“ beginnen (--include:Kat, --exclude:Kat der
     /// Testlisten, #2167), gehen als eigene Option an das Programm, nicht in --run.</summary>
     class function Arguments(const AResultFile: string; const ATests: TArray<string>): TArray<string>; static;
+    /// <summary>Passen die Namen aus ATests (ohne die Optionen mit „--“) nicht in --run: länger als cMaxRunLength oder
+    /// ein Name mit Komma (--run trennt daran)? Dann gehören sie in eine Datei für --runlist (#2400).</summary>
+    class function NeedsRunList(const ATests: TArray<string>): Boolean; static;
+    /// <summary>Inhalt der Datei für --runlist: die Namen aus ATests (ohne leere und ohne Optionen mit „--“), ein
+    /// Name je Zeile.</summary>
+    class function RunListText(const ATests: TArray<string>): string; static;
+    /// <summary>Wie Arguments, die Namen aber in der Datei AListFile (--runlist, Inhalt RunListText) statt in --run:
+    /// ohne Grenze der Befehlszeile und ohne Trennung an Kommas. Ohne Namen keine Liste.</summary>
+    class function ArgumentsWithList(const AResultFile, AListFile: string;
+      const ATests: TArray<string>): TArray<string>; static;
   end;
 
 implementation
@@ -172,31 +183,78 @@ begin
   Result := mNames;
 end;
 
-class function TDUnitXCommandLine.Arguments(const AResultFile: string; const ATests: TArray<string>): TArray<string>;
+/// <summary>Teilt ATests in die Optionen (mit „--“) und die Namen.</summary>
+procedure SplitTests(const ATests: TArray<string>; out AOptions, ANames: TArray<string>);
 var
-  mRun: string;
   mTest: string;
-  mRunNames: TArray<string>;
 begin
-  // Nur Optionen, die alle DUnitX-Fassungen seit RAD Studio 10 kennen; eine unbekannte Option lässt das
-  // Testprogramm ohne Lauf enden (TDUnitX.CheckCommandLine).
-  Result := ['--exitbehavior:Continue', '--xmlfile:' + AResultFile];
-  mRunNames := nil;
+  AOptions := nil;
+  ANames := nil;
   for mTest in ATests do
   begin
     if Copy(mTest, 1, 2) = '--' then
     begin
-      Result := Result + [mTest];
+      AOptions := AOptions + [mTest];
     end
     else if mTest <> '' then
     begin
-      mRunNames := mRunNames + [mTest];
+      ANames := ANames + [mTest];
     end;
   end;
-  mRun := string.Join(',', mRunNames);
+end;
+
+class function TDUnitXCommandLine.Arguments(const AResultFile: string; const ATests: TArray<string>): TArray<string>;
+var
+  mRun: string;
+  mOptions, mNames: TArray<string>;
+begin
+  // Nur Optionen, die alle DUnitX-Fassungen seit RAD Studio 10 kennen; eine unbekannte Option lässt das
+  // Testprogramm ohne Lauf enden (TDUnitX.CheckCommandLine).
+  SplitTests(ATests, mOptions, mNames);
+  Result := ['--exitbehavior:Continue', '--xmlfile:' + AResultFile] + mOptions;
+  mRun := string.Join(',', mNames);
   if (mRun <> '') and (Length(mRun) <= cMaxRunLength) then
   begin
     Result := Result + ['--run:' + mRun];
+  end;
+end;
+
+class function TDUnitXCommandLine.NeedsRunList(const ATests: TArray<string>): Boolean;
+var
+  mOptions, mNames: TArray<string>;
+  mName: string;
+begin
+  SplitTests(ATests, mOptions, mNames);
+  Result := Length(string.Join(',', mNames)) > cMaxRunLength;
+  for mName in mNames do
+  begin
+    Result := Result or (Pos(',', mName) > 0);
+  end;
+end;
+
+class function TDUnitXCommandLine.RunListText(const ATests: TArray<string>): string;
+var
+  mOptions, mNames: TArray<string>;
+  mName: string;
+begin
+  SplitTests(ATests, mOptions, mNames);
+  Result := '';
+  for mName in mNames do
+  begin
+    Result := Result + mName + #13#10;
+  end;
+end;
+
+class function TDUnitXCommandLine.ArgumentsWithList(const AResultFile, AListFile: string;
+  const ATests: TArray<string>): TArray<string>;
+var
+  mOptions, mNames: TArray<string>;
+begin
+  SplitTests(ATests, mOptions, mNames);
+  Result := ['--exitbehavior:Continue', '--xmlfile:' + AResultFile] + mOptions;
+  if Length(mNames) > 0 then
+  begin
+    Result := Result + ['--runlist:' + AListFile];
   end;
 end;
 
