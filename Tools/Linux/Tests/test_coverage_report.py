@@ -70,6 +70,29 @@ class CoverageReportTests(unittest.TestCase):
         self.assertEqual(cr.area_of('Application/Source/Core/X.pas'), 'Application (Server)')
         self.assertEqual(cr.area_of('Editors/X.pas'), 'Sonstige')
 
+    def test_area_of_hosting_role(self):
+        self.assertEqual(cr.area_of('Packages/Atlas.IDE.Tracker/Source/Issues/Hosting/X.pas'),
+                         'Atlas.IDE.Tracker (Hosting)')
+        self.assertEqual(cr.area_of('Packages/Atlas.IDE.Tracker/Source/Issues/Contract/X.pas'), 'Atlas.IDE.Tracker')
+        # Der Name Hosting nur in der Datei zählt nicht.
+        self.assertEqual(cr.area_of('Packages/Atlas.IDE.Tracker/Source/Shell/Hosting.pas'), 'Atlas.IDE.Tracker')
+
+    def test_code_lines_skip_blank_and_comment_lines(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'a.pas')
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write('unit A;\n\n// Kommentar\n{ Block }\ninterface\n(* alt *)\nend.\n')
+            self.assertEqual(cr.code_lines(path), 3)
+
+    def test_reach_table_estimates_the_whole_code(self):
+        areas = {'A': [2, 100], 'B': [1, 100]}
+        files = {'Packages/A/Source/x.pas': 100}
+        units = [('A', 'x', 'Packages/A/Source/x.pas', 50, 40)]
+        rows, estimate = cr.reach_table(units, areas, files)
+        self.assertIn('| A | 1 von 2 | 100.0 % |', rows)
+        # 40 ausgeführt; 50 DWARF-Zeilen je 100 Codezeilen, die übrigen 100 Codezeilen ergeben 50 weitere.
+        self.assertAlmostEqual(estimate, 40.0)
+
     def test_tests_folder_not_counted(self):
         with tempfile.TemporaryDirectory() as repo:
             for rel in ('Packages/Atlas.Text/Source/Atlas.Text.Foo.pas', 'Tests/Atlas.Text.Foo.Tests.pas',

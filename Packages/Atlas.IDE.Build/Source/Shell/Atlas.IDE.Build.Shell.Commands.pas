@@ -35,6 +35,8 @@ uses
   Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Shell.ErrorInsight,
+  Atlas.IDE.Build.Shell.InternalErrors,
+  Atlas.IDE.Build.Shell.TabMarkers,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
@@ -70,6 +72,11 @@ end;
 function ErrorInsightVisible: Boolean;
 begin
   Result := TAtlasBuildShellErrorInsight.Started;
+end;
+
+function InternalErrorsVisible: Boolean;
+begin
+  Result := TAtlasBuildShellInternalErrors.Started and TAtlasBuildShellInternalErrors.HasError;
 end;
 
 function StartProfilesVisible: Boolean;
@@ -190,6 +197,10 @@ begin
     // Error Insight mit dem Compiler vergleichen (#567): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.ErrorInsightCheck', TAtlasBuildTextId.ErrorInsightCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellErrorInsight.Show), ErrorInsightVisible),
+    // Hilfe bei internen Compilerfehlern (#566): ein Befehl auf Abruf, sichtbar nach einem internen Fehler dieser
+    // Sitzung.
+    Command('Atlas.InternalErrorHelp', TAtlasBuildTextId.InternalErrorCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellInternalErrors.Show), InternalErrorsVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -242,7 +253,7 @@ begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558), auch als Fenster unter Ansicht › Atlas.
   Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
     MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.CompilerMessages'),
-    MenuEntry('Atlas.ErrorInsightCheck')];
+    MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
@@ -289,6 +300,8 @@ begin
   TAtlasIdeCompilerSwitches.ApplySettings;
   // build.errorInsightCheck (#567).
   TAtlasBuildShellErrorInsight.ApplySettings;
+  // build.tabMarkers (#563).
+  TAtlasBuildShellTabMarkers.ApplySettings;
   // startProfiles.enabled aus: Zeitgeber und Feld weg (die Feature-Tabelle startet sie wieder);
   // startProfiles.statusField oder .atlas geändert: Feld neu melden (#575).
   if not TAtlasSettings.Current.StartProfiles then
