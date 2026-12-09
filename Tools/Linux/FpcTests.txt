@@ -1738,6 +1738,8 @@ Atlas.IDE.Build.VersionInfo.Hosting.Texts.Tests
 Atlas.IDE.Build.VersionInfo.View.Tests
 Atlas.IDE.Build.VersionInfo.Keys.Tests
 Atlas.IDE.Build.ProjectChanges.View.Tests
+Atlas.IDE.Build.Components.Hosting.View.Tests
+Atlas.IDE.Build.Components.Hosting.Format.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Steps.Tests

@@ -33,6 +33,8 @@ uses
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.Components,
+  Atlas.IDE.Build.Components.Hosting.Service,
   Atlas.IDE.Build.Shell.VersionInfo,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.IDE.Build.Shell.Messages,
@@ -59,6 +61,11 @@ end;
 function ProjectOptionsVisible: Boolean;
 begin
   Result := TAtlasBuildShellProjectOptions.Started;
+end;
+
+function ComponentsVisible: Boolean;
+begin
+  Result := TAtlasBuildShellComponents.Started;
 end;
 
 function ProjectChangesVisible: Boolean;
@@ -208,6 +215,9 @@ begin
     // Änderungen der Projektdatei in Klartext (#561): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.ProjectChanges', TAtlasBuildTextId.ProjectChangesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectChanges.Show), ProjectChangesVisible),
+    // Fenster „Atlas Components“ (#3618); nur sichtbar, solange build.componentsWindow an ist.
+    Command('Atlas.Components', TAtlasBuildTextId.ComponentsCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellComponents.Show), ComponentsVisible),
     // Versionsinfo aller Konfigurationen in einer Tabelle (#790): ein Befehl auf Abruf, sichtbar, solange
     // dialogs.versionInfo an ist.
     VersionInfoCommand,
@@ -272,8 +282,9 @@ var
 begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558), auch als Fenster unter Ansicht › Atlas.
   Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
-    MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.CompilerMessages'),
-    MenuEntry('Atlas.VersionInfo'), MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp')];
+    MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.Components'),
+    ViewEntry('Atlas.Components'), MenuEntry('Atlas.CompilerMessages'), MenuEntry('Atlas.VersionInfo'),
+    MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
@@ -425,6 +436,7 @@ begin
     procedure
     begin
       TAtlasIdeCompilerSwitches.ThemeChanged;
+      TAtlasIdeComponents.ThemeChanged;
     end;
   Result.StartProfiles := StartProfileNames;
   Result.RunStartProfile := RunStartProfile;

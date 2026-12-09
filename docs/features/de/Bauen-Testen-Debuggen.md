@@ -192,6 +192,22 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
 - Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
 
+<a id="window-atlascomponents"></a>
+### Atlas Components (Stückliste)
+
+„Was steckt in meinem Programm?“ Das Fenster zeigt die Stückliste (SBOM) des aktiven Projekts; dieselben Daten schreibt der Server als CycloneDX oder SPDX (`atlas.server.sbomComponents`, `atlas.server.sbom`).
+
+- Gruppen: Embarcadero (Delphi-Installation), Bibliotheken, Projektgruppe, Laufzeitdateien; je Zeile Version, Lizenz, Lieferant und die Zahl der Units des Projekts, die die Komponente einbinden.
+  - Was fehlt, steht als „fehlt“; „Nur fehlende Angaben“ zeigt nur Komponenten ohne Version oder Lizenz, die Suche findet Name, Version, Lizenz und Lieferant, die Herkunft grenzt auf eine Gruppe ein.
+- Unter der Liste die gewählte Komponente (Lieferant, Nutzer, Ordner; scrollt bei wenig Platz, gibt vor der Liste nach), danach die Statuszeile („11 Komponenten · 3 Angaben fehlen · Kasse (Release, Win64) · abgeglichen mit Kasse.map 21:40“) und die Tasten.
+- „Stückliste speichern …“ (Strg+S) lässt den Server die Datei neben die exe schreiben und meldet sie im Meldungsfenster; das Format steht in `build.sbomFormat`.
+- „Angaben ergänzen …“ (F2) für Bibliotheken mit Ordner: Name, Version, Lizenz (SPDX-Kennung; bei einem Tippfehler schlägt der Dialog die Schreibweise der SPDX-Liste vor), Lieferant und Package-URL; „Speichern in“ Projekt (`atlas.json`) oder alle Projekte (globale Datei) schreibt den Eintrag unter `sbom.components` mit dem Ordner als Maske, danach liest das Fenster neu.
+  - Den neuen Text der `atlas.json` liefert der Server (`atlas.server.sbomDetails`, prüft die Lizenz), die IDE schreibt die Datei; das Plugin bindet `Atlas.Common` nicht ein.
+- Enter und Doppelklick öffnen den Ordner der Komponente im Explorer, F5 liest neu.
+- Zustände: kein Projekt, „Stückliste wird gelesen …“, Server nicht erreichbar oder keine Antwort, „Keine Komponente passt zum Filter“.
+- Einstellung `build.componentsWindow` (Vorgabe an; aus = weder Fenster noch Befehl); Befehl `Atlas.Components` (Atlas-Menü › Build › Atlas: Komponenten (Stückliste) …, Ansicht › Atlas).
+- Grenzen: Einträge lassen sich hier nicht entfernen (dafür die `atlas.json` bearbeiten); die Version erkennt der Server aus Git (`git describe`), nie geraten, bei GetIt-Komponenten nur nach Annahme.
+
 <a id="window-atlasversioninfo"></a>
 ### Versionsinfo aller Konfigurationen
 

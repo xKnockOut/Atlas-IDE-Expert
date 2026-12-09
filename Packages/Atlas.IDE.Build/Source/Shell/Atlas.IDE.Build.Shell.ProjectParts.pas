@@ -1,9 +1,9 @@
 ﻿unit Atlas.IDE.Build.Shell.ProjectParts;
 
 // Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #790): Projektoptionen,
-// Projektänderungen und Versionsinfo. Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie
-// ab der Stufe Safe (nicht Minimal), die Versionsinfo zusätzlich, solange dialogs.versionInfo an ist. Die Composition
-// fügt die Teile ihrer eigenen an.
+// Projektänderungen, Stückliste (Components) und Versionsinfo. Keiner hat einen Zeitgeber, jeder meldet nur seine
+// Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal), die Versionsinfo und die Stückliste zusätzlich,
+// solange dialogs.versionInfo bzw. build.componentsWindow an ist. Die Composition fügt die Teile ihrer eigenen an.
 
 interface
 
@@ -25,6 +25,7 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.Components,
   Atlas.IDE.Build.Shell.VersionInfo;
 
 var
@@ -50,6 +51,16 @@ end;
 procedure StopProjectChanges;
 begin
   TAtlasBuildShellProjectChanges.Stop;
+end;
+
+procedure StartComponents;
+begin
+  TAtlasBuildShellComponents.Start(GScope);
+end;
+
+procedure StopComponents;
+begin
+  TAtlasBuildShellComponents.Stop;
 end;
 
 procedure StartVersionInfo;
@@ -84,6 +95,12 @@ begin
     // Projektänderungen (#561): der Teil hält nur beim Öffnen den Stand der Projekte fest.
     SafePart('ProjectChanges', nil, TAtlasBuildShellProjectChanges.Started, StartProjectChanges,
       StopProjectChanges),
+    // Fenster „Atlas Components“ (#3618): Stückliste des aktiven Projekts, solange build.componentsWindow an ist.
+    SafePart('Components',
+      function: Boolean
+      begin
+        Result := TAtlasIdeSettings.Current.BuildComponentsWindow;
+      end, TAtlasBuildShellComponents.Started, StartComponents, StopComponents),
     // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build, solange dialogs.versionInfo an ist.
     SafePart('VersionInfo',
       function: Boolean

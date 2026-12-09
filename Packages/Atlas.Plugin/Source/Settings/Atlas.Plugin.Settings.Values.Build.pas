@@ -465,6 +465,9 @@ type
     /// <summary>Format der Stückliste (build.sbomFormat, #3617): cyclonedx (CycloneDX 1.6) oder spdx (SPDX 3.0.1).
     /// </summary>
     ReleaseSbomFormat: string;
+    /// <summary>Fenster „Atlas Components“ (build.componentsWindow, #3618): Stückliste des aktiven Projekts mit Befehl
+    /// und Menüeintrag. Aus = weder Fenster noch Befehl.</summary>
+    BuildComponentsWindow: Boolean;
     /// <summary>Modul-Schalter tests.enabled (#1454): DUnitX-Tests; aus = die wirksamen Werte aller Einstellungen des
     /// Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -822,6 +825,7 @@ begin
   ReleaseVersionSource := '';
   ReleaseSbom := TAtlasBuildPipelineSettings.cSbomOff;
   ReleaseSbomFormat := TAtlasBuildPipelineSettings.cSbomCycloneDx;
+  BuildComponentsWindow := True;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeRelease(const AIo: TAtlasSettingsExchange);
@@ -832,6 +836,7 @@ begin
   AIo.Text('ReleaseVersionSource', ReleaseVersionSource);
   AIo.Text('ReleaseSbom', ReleaseSbom);
   AIo.Text('ReleaseSbomFormat', ReleaseSbomFormat);
+  AIo.Flag('BuildComponentsWindow', BuildComponentsWindow);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultCompilerMessages;
