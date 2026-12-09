@@ -27,6 +27,7 @@ uses
   Mcp.ProtectedFiles,
   Mcp.DocsTools,
   Mcp.Contract,
+  Mcp.Tools.IndexCoverage,
   Atlas.Common.Todos.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
@@ -151,6 +152,14 @@ begin
   if not AContext.Workspace.Ready(mReason) then
   begin
     Result := cTexts[TMcpCheckText.IndexLoading].Fmt([mReason]) + sLineBreak + Result;
+  end;
+  if mFileName = '' then
+  begin
+    Result := WithCoverageHint(Result, IndexCoverageHint(AContext, ''));
+  end
+  else
+  begin
+    Result := WithCoverageHint(Result, IndexCoverageHint(AContext, mFiles[0]));
   end;
 end;
 
@@ -323,6 +332,7 @@ begin
   end;
   Result := AContext.Code.CheckCode(TMcpRuleScope.Checking(AContext.Adapters.TextChecks,
     AContext.Workspace.Settings, AContext.Root), mFileName, mText, mStartLine, mEndLine);
+  Result := WithCoverageHint(Result, IndexCoverageHint(AContext, mFileName));
 end;
 
 procedure AddCheckCode(const AContext: TMcpToolContext);

@@ -14,6 +14,7 @@ uses
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Text.LogMarks,
   Core.Workspace,
+  Core.IndexGapStatus,
   Shell.Composition.Status.Contract;
 
 type
@@ -23,6 +24,8 @@ type
     FServices: TShellStatusServices;
     FStartedAt: TDateTime;
     FUptime: TStopwatch;
+    /// <summary>Lücken im Index für den Status (#2993), nach der Generation des Index gemerkt.</summary>
+    FIndexGaps: TCoreIndexGapStatus;
     function Workspaces: TArray<TCoreWorkspace>;
     function WorkspaceRoots: TArray<string>;
     function RecentLines: TArray<string>;
@@ -37,6 +40,7 @@ type
     function DiagnosticPackage(const AArguments: TJSONArray): TJSONValue;
   public
     constructor Create(const AServices: TShellStatusServices);
+    destructor Destroy; override;
     /// <summary>Fehlerbericht und Diagnosepaket, nebenläufig (#874).</summary>
     procedure RegisterCommands(ACommands: TLspCommands);
     /// <summary>Status als JSON und ins Log.</summary>
@@ -174,6 +178,13 @@ begin
   FServices := AServices;
   FStartedAt := Now;
   FUptime := TStopwatch.StartNew;
+  FIndexGaps := TCoreIndexGapStatus.Create;
+end;
+
+destructor TShellStatusReports.Destroy;
+begin
+  FreeAndNil(FIndexGaps);
+  inherited Destroy;
 end;
 
 function TShellStatusReports.Workspaces: TArray<TCoreWorkspace>;
@@ -276,8 +287,12 @@ function TShellStatusReports.CollectStatus: TServerStatus;
 var
   mDocument: ITextDocument;
   mStatus: TServerStatus;
+  mCoverage: Boolean;
+  mNamespaces: TArray<string>;
 begin
   mStatus := Default(TServerStatus);
+  mCoverage := False;
+  mNamespaces := nil;
   mStatus.Units := FServices.Index.UnitCount;
   mStatus.Symbols := FServices.Index.SymbolCount;
   mStatus.MemoryBytes := TShutdownLeaks.AllocatedBytes;
@@ -302,8 +317,15 @@ begin
         mStatus.Workspaces[High(mStatus.Workspaces)].Active := (mWorkspace.State.ProjectFileName <> '') and
           SameText(mWorkspace.State.ProjectFileName, FServices.ActiveProject());
         mStatus.Workspaces[High(mStatus.Workspaces)].Selected := FServices.IsSelectedProject(mWorkspace);
+        // index.coverage (#2993): gilt, sobald ein Arbeitsbereich es will; Namensräume aller für kurze Unit-Namen.
+        mCoverage := mCoverage or mWorkspace.Configuration.Settings.IndexCoverage;
+        mNamespaces := mNamespaces + mWorkspace.State.Namespaces;
       end;
     end);
+  if mCoverage then
+  begin
+    FIndexGaps.Fill(FServices.Index, mNamespaces, mStatus);
+  end;
   mStatus.Requests := FServices.Statistics.Snapshot;
   FServices.CompilerStatus(mStatus);
   CollectDiagnosticsStatus(mStatus);

@@ -311,7 +311,9 @@ const
     'structor on a pointer to a simple type (like E2467); a record helper for a class or interface (like E2474); a method without class called through the class type outside methods of that class and its d' +
     'escendants (like E2076); Slice outside an open array argument (like E2193); a record inside an array passed to array of const (like E2150); Write/Writeln or Read/Readln with a class, record or interfa' +
     'ce (like E2054, E2055). Reported only when the type is certain: unknown types, conditional declarations, visible helpers, units missing from the index, records with an Implicit operator and unknown an' +
-    'cestors stay silent. Quick fixes: remove ^ before a dot for classes, records and interfaces; write Object.ToString in Write/Writeln.",',
+    'cestors stay silent. Quick fixes: remove ^ before a dot for classes, records and interfaces; write Object.ToString in Write/Writeln. Needs the units of the `uses` clauses in the index (#2993): for a u' +
+    'nit that is missing there (not on the search paths, only as .dcu, excluded by `index.exclude`, parse error) the rule checks only partly; `get_index_coverage` lists the gaps and the rules they affect."' +
+    ',',
     '      "bad": "Kunde^.Name := ''A'';\nWriteln(ErrOutput, Kunde);",',
     '      "good": "Kunde.Name := ''A'';\nWriteln(ErrOutput, Kunde.ToString);",',
     '      "compilerCodes": [',
@@ -417,7 +419,8 @@ const
     't declares a free routine of the same name, ancestors are known, no conditional, generic, nested or varargs declarations, no with. Only built-in type families without implicit conversion count as mism' +
     'atching (float to integer, string to Char, Boolean to number …), aliases like their base type; records with an Implicit operator, classes, pointers, open arrays, Variant and overloaded calls inside th' +
     'e argument are left to the compiler. Ambiguous means: all matching overloads of the same class or unit have exactly the argument types for the passed arguments. Quick fix: Signature help shows all ove' +
-    'rloads.",',
+    'rloads. Needs the units of the `uses` clauses in the index (#2993): for a unit that is missing there (not on the search paths, only as .dcu, excluded by `index.exclude`, parse error) the rule checks o' +
+    'nly partly; `get_index_coverage` lists the gaps and the rules they affect.",',
     '      "bad": "procedure Nimm(AWert: Integer); overload;\nprocedure Nimm(const AWert: string); overload;\n\nNimm(1.5);  // no overload takes a float",',
     '      "good": "Nimm(Round(1.5));",',
     '      "compilerCodes": [',
