@@ -64,6 +64,8 @@ type
     function SearchServices: TShellSearchServices;
     /// <summary>navigation.meaningSynonyms der Einstellungen zu AUri (#2294).</summary>
     function MeaningSynonyms(AUri: string): TArray<string>;
+    /// <summary>deployment.required der Einstellungen zu AProjectFile (#2659) als JSON-Objekt-Text.</summary>
+    function RequiredFiles(const AProjectFile: string): string;
     function BaselineServices: TShellBaselineServices;
     function AffectedTestsServices: TShellAffectedTestsServices;
   public
@@ -200,6 +202,12 @@ begin
   Result.Index := FServices.Index;
   Result.ReadText := ReadText;
   Result.MeaningSynonyms := MeaningSynonyms;
+  Result.RequiredFiles := RequiredFiles;
+end;
+
+function TShellAnalysisArea.RequiredFiles(const AProjectFile: string): string;
+begin
+  Result := FCore.Settings.SettingsFor(AProjectFile).DeploymentRequired;
 end;
 
 function TShellAnalysisArea.MeaningSynonyms(AUri: string): TArray<string>;

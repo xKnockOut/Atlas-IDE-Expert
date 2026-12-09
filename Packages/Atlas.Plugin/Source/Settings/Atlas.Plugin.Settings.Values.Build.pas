@@ -386,6 +386,14 @@ type
     /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
     /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
     BuildGateOverride: Boolean;
+    /// <summary>SDK der Zielplattform vor dem Bauen prüfen (buildPipeline.sdkCheck, #2659): Für Linux64, macOS,
+    /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
+    /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
+    BuildSdkCheck: Boolean;
+    /// <summary>Geladene Bibliotheken und Pflichtdateien prüfen (buildPipeline.deploymentCheck, #2659): off, warn
+    /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
+    /// es; nur mit block bricht sie den Lauf ab.</summary>
+    BuildDeploymentCheck: string;
     /// <summary>Konfigurationen, die außer „Release“ als Release gelten (build.releaseConfigs), durch Komma
     /// getrennt.</summary>
     ReleaseConfigs: string;
@@ -427,6 +435,10 @@ type
     procedure DefaultSummary;
     /// <summary>Einstellungen der Zusammenfassung (build.summary*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeSummary(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Prüfung von SDK und Bereitstellung (buildPipeline.sdkCheck, .deploymentCheck).</summary>
+    procedure DefaultDelivery;
+    /// <summary>Einstellungen der Prüfung von SDK und Bereitstellung über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeDelivery(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben des Release-Wächters (build.release*).</summary>
     procedure DefaultRelease;
     /// <summary>Einstellungen des Release-Wächters (build.release*) über AIo lesen bzw. schreiben.</summary>
@@ -512,6 +524,7 @@ begin
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
+  Result.DefaultDelivery;
   Result.DefaultRelease;
   Result.TestsEnabled := True;
   Result.BuildToolsEnabled := True;
@@ -540,6 +553,8 @@ begin
   BuildGateTimeoutMs := EnsureRange(BuildGateTimeoutMs, TAtlasBuildPipelineSettings.cGateMinTimeoutMs,
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
+  BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
+    BuildDeploymentCheck)];
   BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
     TAtlasBuildPipelineSettings.cCompareMaxPercent);
   BuildSummaryDurationPercent := EnsureRange(BuildSummaryDurationPercent,
@@ -623,6 +638,7 @@ begin
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
+  ExchangeDelivery(AIo);
   ExchangeRelease(AIo);
   AIo.Flag('TestsEnabled', TestsEnabled);
   AIo.Flag('BuildToolsEnabled', BuildToolsEnabled);
@@ -669,6 +685,18 @@ begin
   AIo.Flag('BuildSummaryCompare', BuildSummaryCompare);
   AIo.Number('BuildSummarySizePercent', BuildSummarySizePercent);
   AIo.Number('BuildSummaryDurationPercent', BuildSummaryDurationPercent);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultDelivery;
+begin
+  BuildSdkCheck := True;
+  BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildGate.Warn];
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeDelivery(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('BuildSdkCheck', BuildSdkCheck);
+  AIo.Text('BuildDeploymentCheck', BuildDeploymentCheck);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultRelease;

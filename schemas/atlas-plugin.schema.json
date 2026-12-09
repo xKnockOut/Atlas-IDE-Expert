@@ -6727,6 +6727,32 @@
       "x-issue": "#2639",
       "x-parent": "buildPipeline.enabled"
     },
+    "BuildSdkCheck": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "buildPipeline.sdkCheck",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "SDK der Zielplattform vor dem Bauen prüfen",
+      "x-captionEn": "Check the SDK of the target platform before building",
+      "x-issue": "#2659",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildDeploymentCheck": {
+      "type": "string",
+      "enum": [
+        "off",
+        "warn",
+        "block"
+      ],
+      "default": "warn",
+      "x-key": "buildPipeline.deploymentCheck",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2659",
+      "x-parent": "buildPipeline.enabled",
+      "x-offValue": "off"
+    },
     "ReleaseConfigs": {
       "type": "string",
       "default": "Release",
