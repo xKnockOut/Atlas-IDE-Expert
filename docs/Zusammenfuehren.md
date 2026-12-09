@@ -21,7 +21,7 @@ Auf `Prepare/**` (derzeit `Prepare/v2.5.0`) ändern Pull Requests erzeugte Datei
 - Vor Bau und Prüfungen erzeugt die CI sie im Lauf neu (`Tools/Update-Generated.ps1`), die Schritte „aktuell“ gelten also für den Stand mit dem Pull Request.
 - Der Workflow `erzeugte-dateien.yml` schreibt sie nach jedem Push auf `Prepare/**` zurück (Commit „Erzeugte Dateien aktualisiert (automatisch)“), damit der Branch mit Delphi baut.
 - Lokal: nach Quelländerungen `pwsh Tools/Update-Generated.ps1`, bauen und testen, vor dem Commit zurücksetzen: `git checkout origin/Prepare/v2.5.0 -- $(pwsh Tools/Check-GeneratedUntouched.ps1 -ListFiles)`, in den vier gemischten Dateien nur die Regelzahlen.
-- Abgleich von `main-merging` nach `Prepare/**`: Der Merge bringt erzeugte Dateien mit; Label `erzeugte-dateien-ok` am Pull Request setzen.
+- Abgleich von `main-merging` nach `Prepare/**`: Der Merge bringt erzeugte Dateien mit; Label `erzeugte-dateien-ok` am Pull Request setzen (gilt auch für die Changelog-Prüfung: Der Merge bringt Einträge in `CHANGELOG.md` mit).
 - Nach `main-merging` (geschützt, kein Zurückschreiben) gilt weiter der Ablauf unten; der Abschluss-Pull-Request von `Prepare/**` erzeugt sie neu.
 
 ## Ablauf vor dem Push

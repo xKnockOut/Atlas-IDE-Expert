@@ -69,6 +69,8 @@ jobs:
       - name: Changelog-Fragmente lesbar, keine neuen Einträge direkt in CHANGELOG.md
         shell: pwsh
         env:
+          # Abgleich von main-merging nach Prepare/**: Label erzeugte-dateien-ok (docs/Zusammenfuehren.md).
+          ALLOW_GENERATED: ${{ contains(github.event.pull_request.labels.*.name, 'erzeugte-dateien-ok') && '1' || '0' }}
           BASIS: ${{ steps.stand.outputs.basis }}
         run: |
           if ($env:BASIS) { ./Tools/Update-Changelog.ps1 -Check -Base $env:BASIS }
