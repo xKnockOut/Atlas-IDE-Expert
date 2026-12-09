@@ -48,6 +48,10 @@ const
   // Platz für die Packages einer Sitzung und für Dateinamen bis 127 Zeichen.
   cMaxSlots = 1024;
   cNameLength = 128;
+  // Module, die Atlas beim Start liest; FILETIME zählt 100-ns-Schritte, das obere Wort liegt 32 Bit höher.
+  cMaxModules = 1024;
+  cFileTimeTicksPerMs = 10000;
+  cHighWordShift = 32;
 
 type
   TUnicodeStr = record
@@ -135,7 +139,7 @@ begin
   Result := 0;
   if GetFileAttributesEx(PChar(AFileName), GetFileExInfoStandard, @mData) then
   begin
-    Result := (Int64(mData.nFileSizeHigh) shl 32) or mData.nFileSizeLow;
+    Result := (Int64(mData.nFileSizeHigh) shl cHighWordShift) or mData.nFileSizeLow;
   end;
 end;
 
@@ -148,7 +152,7 @@ var
   mModule: TAtlasEarlierModule;
 begin
   GEarlier := nil;
-  SetLength(mModules, 1024);
+  SetLength(mModules, cMaxModules);
   if not EnumProcessModules(GetCurrentProcess, @mModules[0], Length(mModules) * SizeOf(HMODULE), mNeeded) then
   begin
     Exit;
@@ -175,8 +179,9 @@ begin
   begin
     GetSystemTimeAsFileTime(mNow);
     // FILETIME zählt 100-ns-Schritte.
-    GBeforeMs := Max(((Int64(mNow.dwHighDateTime) shl 32 or mNow.dwLowDateTime) -
-      (Int64(mCreated.dwHighDateTime) shl 32 or mCreated.dwLowDateTime)) div 10000, Int64(0));
+    GBeforeMs := Max(((Int64(mNow.dwHighDateTime) shl cHighWordShift or mNow.dwLowDateTime) -
+      (Int64(mCreated.dwHighDateTime) shl cHighWordShift or mCreated.dwLowDateTime)) div cFileTimeTicksPerMs,
+      Int64(0));
   end;
 end;
 

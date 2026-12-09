@@ -42,6 +42,8 @@ uses
   Atlas.Plugin.Localization.Language,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Platform.Diagnostics.Watchdog,
+  Atlas.IDE.Base.Platform.Diagnostics.PackageLoadService,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.Diagnostics.Export,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Shell.Composition.Session,
@@ -120,6 +122,8 @@ procedure StartStartTimes;
 begin
   LoadedAtStamp := TAtlasWatchdog.Timestamp;
   StartTimesInstance := TAtlasStartTimes.Create;
+  // Ladezeit der Packages (#516): ab jetzt auf das Laden hören.
+  TAtlasPackageLoadService.Start(TAtlasIdeSettings.Current.DiagnosticsPackageLoadTimes);
 end;
 
 procedure FreeStartTimes;

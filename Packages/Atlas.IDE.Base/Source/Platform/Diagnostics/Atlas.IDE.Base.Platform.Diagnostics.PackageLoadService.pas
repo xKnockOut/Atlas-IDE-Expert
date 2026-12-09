@@ -21,9 +21,11 @@ type
     class function DefaultFolder: string; static;
     /// <summary>Anmelden, wenn AEnabled; sonst bleibt Latest leer.</summary>
     class procedure Start(AEnabled: Boolean); static;
-    /// <summary>Auswerten zum Zeitpunkt AEndMs (TAtlasWatchdog.Timestamp) und abmelden. AFolder ist der Ordner der
-    /// Datei mit den früheren Starts; '' = DefaultFolder.</summary>
-    class procedure Finish(AEndMs: Int64; const AFolder: string = ''); static;
+    /// <summary>Auswerten zum Zeitpunkt AEndMs (TAtlasWatchdog.Timestamp) und abmelden; die früheren Starts stehen
+    /// in DefaultFolder.</summary>
+    class procedure Finish(AEndMs: Int64); overload; static;
+    /// <summary>Wie Finish, die Datei mit den früheren Starts liegt aber in AFolder (Tests).</summary>
+    class procedure Finish(AEndMs: Int64; const AFolder: string); overload; static;
     /// <summary>Abmelden, ohne auszuwerten (vor dem Entladen).</summary>
     class procedure Stop; static;
     /// <summary>Werte des letzten Starts; ohne Messung leer.</summary>
@@ -34,6 +36,7 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Base.Platform.Diagnostics.PackageLoadWatch;
 
@@ -56,6 +59,11 @@ begin
   end;
 end;
 
+class procedure TAtlasPackageLoadService.Finish(AEndMs: Int64);
+begin
+  Finish(AEndMs, DefaultFolder);
+end;
+
 class procedure TAtlasPackageLoadService.Finish(AEndMs: Int64; const AFolder: string);
 var
   mFile, mText: string;
@@ -66,12 +74,7 @@ begin
     Exit;
   end;
   TAtlasPackageLoadWatch.Stop;
-  mFile := AFolder;
-  if mFile = '' then
-  begin
-    mFile := DefaultFolder;
-  end;
-  mFile := TPath.Combine(mFile, cFileName);
+  mFile := TPath.Combine(AFolder, cFileName);
   mHistory := Default(TAtlasPackageLoadHistory);
   if TAtlasDataFile.TryRead(mFile, mText) then
   begin
@@ -83,10 +86,14 @@ begin
   try
     TAtlasDataFile.Write(mFile, mHistory.Text);
   except
-    on Exception do
+    on E: Exception do
     begin
-      // Ohne Datei fehlt nur der Vergleich beim nächsten Start.
-      Exit;
+      // Ohne Datei fehlt nur der Vergleich beim nächsten Start; andere Fehler gehen weiter.
+      if not ((E is EInOutError) or (E is EOSError) or (E is EAtlasTextFileError)) then
+      begin
+        raise;
+      end;
+      TAtlasDataFile.ReportNotWritten(cFileName, E);
     end;
   end;
 end;

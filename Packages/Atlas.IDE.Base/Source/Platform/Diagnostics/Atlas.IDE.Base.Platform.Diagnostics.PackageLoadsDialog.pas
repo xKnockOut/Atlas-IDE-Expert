@@ -1,9 +1,9 @@
 ﻿unit Atlas.IDE.Base.Platform.Diagnostics.PackageLoadsDialog;
 
 // Fenster „Ladezeit der Packages“ (#516), reine VCL, im Code gebaut: oben die Zusammenfassung, darunter je Package
-// eine Zeile (Name, Zeit, Übliches der letzten Starts, Hinweis „geschätzt“ oder „langsamer als sonst“), teuerste zuerst,
-// und der Weg, ein Package abzuschalten (Atlas schaltet nichts ab). Die Werte liefert TAtlasPackageLoads.Build; das
-// Fenster ändert nichts.
+// eine Zeile (Name, Zeit, Übliches der letzten Starts, Hinweis „geschätzt“ oder „langsamer als sonst“),
+// teuerste zuerst, und der Weg, ein Package abzuschalten (Atlas schaltet nichts ab). Die Werte liefert
+// TAtlasPackageLoads.Build; das Fenster ändert nichts.
 
 interface
 

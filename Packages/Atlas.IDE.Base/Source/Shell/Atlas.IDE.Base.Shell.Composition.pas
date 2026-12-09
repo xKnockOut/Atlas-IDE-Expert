@@ -25,7 +25,6 @@ uses
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Platform.Diagnostics.Watchdog,
-  Atlas.IDE.Base.Platform.Diagnostics.PackageLoadService,
   Atlas.IDE.Base.Platform.Diagnostics.StackCapture,
   Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Theme.Symbol,
@@ -89,8 +88,6 @@ end;
 /// ersten Start (#625) und eigene Tasten, sobald die übrigen Packages ihre angemeldet haben (#520).</summary>
 procedure AfterStart;
 begin
-  // Ladezeit der Packages (#516): die Benachrichtigung endet mit der freien Nachrichtenschleife.
-  TAtlasPackageLoadService.Finish(TAtlasWatchdog.Timestamp);
   ReportStartup(TAtlasWatchdog.Timestamp - LoadedAt);
   if Setup <> nil then
   begin
@@ -126,7 +123,6 @@ begin
   // Startanteile: ab dem Laden jedes Teil, nach der Anmeldung die Atlas-Aktionen.
   EndStartTimes;
   StartStartTimes;
-  TAtlasPackageLoadService.Start(TAtlasIdeSettings.Current.DiagnosticsPackageLoadTimes);
   // Abbruchsignal eines früheren Entladens in derselben Sitzung zurücknehmen (#493).
   TAtlasShutdown.Reset;
   // Einreihen in den Hauptthread wieder annehmen (nach einem früheren Unregister).
@@ -162,7 +158,6 @@ begin
   DetachSettings;
   // Entladen vor der freien Nachrichtenschleife: Die Startanteile hängen noch an Aktionen und Teilen.
   ATeardown.Step('StartTimes', EndStartTimes);
-  ATeardown.Step('PackageLoads', TAtlasPackageLoadService.Stop);
   ATeardown.Step('SafeMode', StopSafeMode);
 end;
 

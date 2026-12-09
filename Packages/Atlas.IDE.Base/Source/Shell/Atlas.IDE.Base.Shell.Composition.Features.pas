@@ -34,6 +34,7 @@ uses
   Atlas.IDE.Base.Core.FeatureTable,
   Atlas.IDE.Base.Core.ModuleHosting,
   Atlas.Plugin.Diagnostics.StartTimes,
+  Atlas.IDE.Base.Platform.Diagnostics.PackageLoadService,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Base.Core.Settings,
@@ -289,6 +290,7 @@ end;
 
 procedure EndStartTimes;
 begin
+  TAtlasPackageLoadService.Stop;
   TAtlasActivity.TimeInto(nil);
   if Features <> nil then
   begin
@@ -316,6 +318,8 @@ var
   mLimit: Integer;
   mLine: string;
 begin
+  // Ladezeit der Packages (#516): Die Benachrichtigung endet mit der freien Nachrichtenschleife.
+  TAtlasPackageLoadService.Finish(LoadedAt + ALoadMs);
   if SafeMode <> nil then
   begin
     SafeMode.Loaded(ALoadMs);

@@ -270,21 +270,25 @@ function TAtlasPackageLoadHistory.Text: string;
 var
   mStart: TArray<TAtlasPackageLoad>;
   mRow: TAtlasPackageLoad;
-  mLine: string;
+  mLine: TStringBuilder;
 begin
   Result := '';
   for mStart in FStarts do
   begin
-    mLine := '';
-    for mRow in mStart do
-    begin
-      if mLine <> '' then
+    mLine := TStringBuilder.Create;
+    try
+      for mRow in mStart do
       begin
-        mLine := mLine + ';';
+        if mLine.Length > 0 then
+        begin
+          mLine.Append(';');
+        end;
+        mLine.Append(mRow.Name.Replace('=', '_').Replace(';', '_')).Append('=').Append(mRow.Ms);
       end;
-      mLine := mLine + mRow.Name.Replace('=', '_').Replace(';', '_') + '=' + IntToStr(mRow.Ms);
+      Result := Result + mLine.ToString + sLineBreak;
+    finally
+      mLine.Free;
     end;
-    Result := Result + mLine + sLineBreak;
   end;
 end;
 
