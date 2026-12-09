@@ -21,7 +21,8 @@
 //      "fileMethods": ["TDateien.Laden"],                               #478
 //      "mainThreadExceptions": ["TLogger.Write"],                       #484
 //      "startProfiles": [{"name": "Demo", "parameters": "-demo",        #575
-//        "workingDir": "Bin", "host": "", "environment": {"MODUS": "demo"}}],
+//        "workingDir": "Bin", "host": "", "environment": {"MODUS": "demo"},
+//        "before": "Testdaten laden", "after": "Protokolle einsammeln"}],   #2300
 //      "ci": {"provider": "jenkins", "url": "https://ci.firma.de",      #763
 //             "job": "kasse", "multibranch": true},
 //      "tracker": {"provider": "youtrack",                              #765
@@ -108,6 +109,11 @@ type
     /// <summary>Host-Anwendung relativ zur Projektdatei oder mit Makro ($(BDS)…); '' = keine.</summary>
     Host: string;
     Environment: TArray<TAtlasTeamVariable>;
+    /// <summary>Name einer Projektaufgabe, die vor dem Start läuft (#2300); das Programm startet nur bei Exit-Code
+    /// 0. '' = keine.</summary>
+    Before: string;
+    /// <summary>Name einer Projektaufgabe, die nach dem Ende des Programms läuft (#2300); '' = keine.</summary>
+    After: string;
   end;
 
   /// <summary>Build-Server des Projekts (#763); Benutzer und Token im Anmeldespeicher von Windows.</summary>
@@ -754,13 +760,15 @@ const
   cWorkingDir = 2;
   cHost = 3;
   cEnvironment = 4;
+  cBefore = 5;
+  cAfter = 6;
 begin
   if IsCredential(AKey, APath) then
   begin
     Exit(False);
   end;
   Result := True;
-  case IndexStr(AKey, ['name', 'parameters', 'workingDir', 'host', 'environment']) of
+  case IndexStr(AKey, ['name', 'parameters', 'workingDir', 'host', 'environment', 'before', 'after']) of
     cName:
       Result := ReadString(AValue, APath, AProfile.Name);
     cParameters:
@@ -771,6 +779,10 @@ begin
       Result := ReadPath(AValue, APath, AProfile.Host);
     cEnvironment:
       Result := ReadEnvironment(AValue, APath, AProfile.Environment);
+    cBefore:
+      Result := ReadString(AValue, APath, AProfile.Before);
+    cAfter:
+      Result := ReadString(AValue, APath, AProfile.After);
   else
     Report(TAtlasTeamIssueKind.UnknownKey, APath);
     ScanCredentials(AValue, APath);

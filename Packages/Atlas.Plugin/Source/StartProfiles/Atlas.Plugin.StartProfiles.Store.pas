@@ -21,7 +21,8 @@
 //   übergangen, beim Schreiben nicht erhalten):
 //     {"format": 1, "project": "C:\\Projekte\\App.dproj", "active": "Demo",
 //      "profiles": [{"name": "Lokal", "parameters": "-db C:\\Daten\\test.fdb",
-//        "workingDir": "C:\\Daten", "host": "", "environment": {"MODUS": "test"}}],
+//        "workingDir": "C:\\Daten", "host": "", "before": "Testdaten laden", "after": "Protokolle einsammeln",
+//        "environment": {"MODUS": "test"}}],
 //      "original": {"parameters": "", "workingDir": "", "host": "", "environment": ""},
 //      "temporary": {"parameters": "", "workingDir": "", "host": "", "environment": "",
 //        "written": "--run:… --exitbehavior:Continue"}}
@@ -221,6 +222,8 @@ begin
   AProfile.Parameters := TJsonRead.Text(mEntry, 'parameters');
   AProfile.WorkingDir := Trim(TJsonRead.Text(mEntry, 'workingDir'));
   AProfile.Host := Trim(TJsonRead.Text(mEntry, 'host'));
+  AProfile.Before := Trim(TJsonRead.Text(mEntry, 'before'));
+  AProfile.After := Trim(TJsonRead.Text(mEntry, 'after'));
   if mEntry.GetValue('environment') is TJSONObject then
   begin
     mEnvironment := TJSONObject(mEntry.GetValue('environment'));
@@ -417,6 +420,16 @@ begin
   end;
 end;
 
+/// <summary>Zeile "Schlüssel": "Wert", mit Komma für ein Profil; leer ohne Wert (before und after, #2300).</summary>
+function OptionalProfileKey(const AKey, AValue: string): string;
+begin
+  Result := '';
+  if AValue <> '' then
+  begin
+    Result := '      "' + AKey + '": ' + TJsonText.Quote(AValue) + ',' + #13#10;
+  end;
+end;
+
 /// <summary>Ein Profil als JSON-Objekt, eingerückt wie in ToJson.</summary>
 function ProfileJson(const AProfile: TAtlasStartProfile): string;
 const
@@ -430,6 +443,7 @@ begin
     '      "parameters": ' + TJsonText.Quote(AProfile.Parameters) + ',' + cNewLine +
     '      "workingDir": ' + TJsonText.Quote(AProfile.WorkingDir) + ',' + cNewLine +
     '      "host": ' + TJsonText.Quote(AProfile.Host) + ',' + cNewLine +
+    OptionalProfileKey('before', AProfile.Before) + OptionalProfileKey('after', AProfile.After) +
     '      "environment": {';
   mSeparator := '';
   for mVariable := 0 to High(AProfile.Environment) do

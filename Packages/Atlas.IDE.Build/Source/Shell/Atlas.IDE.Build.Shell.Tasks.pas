@@ -50,7 +50,7 @@ uses
   Atlas.IDE.Build.Tasks.Hosting.Output,
   Atlas.IDE.Build.Tasks.Hosting.Pickers,
   Atlas.IDE.Build.Tasks.Hosting.Ticker,
-  Atlas.IDE.Build.Shell.TaskSaves,
+  Atlas.IDE.Build.Shell.TaskFollowers,
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
@@ -302,6 +302,14 @@ begin
   end;
 end;
 
+/// <summary>Ende eines Laufs: an die Folgen (Start nach dem before, after, #2300) und an die Listener der Module.
+/// </summary>
+procedure TaskEnded(const AProject: string; const ARun: TAtlasTaskRun);
+begin
+  TAtlasBuildShellTaskFollowers.TaskFinished(ARun);
+  AnnounceTask(AProject, ARun);
+end;
+
 /// <summary>Builds auf Auftrag des Moduls Build-Pipeline (Vertrag); False ohne laufendes Modul.</summary>
 function BuildJobs(out AJobs: IAtlasBuildJobs): Boolean;
 begin
@@ -343,8 +351,8 @@ var
 begin
   GRunner := TAtlasTaskRunner.Create(RunnerHost);
   GRunner.OnRebuild := RebuildAfterTasks;
-  GRunner.OnFinished := AnnounceTask;
-  TAtlasBuildShellTaskSaves.Start(
+  GRunner.OnFinished := TaskEnded;
+  TAtlasBuildShellTaskFollowers.Start(
     function: TAtlasTaskRunner
     begin
       Result := GRunner;
@@ -363,7 +371,7 @@ begin
     end,
     procedure
     begin
-      TAtlasBuildShellTaskSaves.Poll;
+      TAtlasBuildShellTaskFollowers.Poll;
     end);
   // Projektaufgaben vor dem Build (tasks.beforeBuild); beim Stoppen wieder abgemeldet.
   mEvents := TAtlasIdeHost.CompileEvents;
@@ -389,7 +397,7 @@ begin
   end;
   GParticipant := nil;
   FreeAndNil(GTicker);
-  TAtlasBuildShellTaskSaves.Stop;
+  TAtlasBuildShellTaskFollowers.Stop;
   // Laufende Aufgaben enden mit dem Läufer; ihre Befunde verschwinden mit ihm. Schutznetz: Die Befunde
   // gehen auch dann weg, wenn der Abbau des Läufers scheitert.
   try

@@ -4123,6 +4123,19 @@
       "description": "Aufgaben mit runOn \"save\" in der atlas.json starten 2 s nach dem Speichern einer Datei, die auf ihre Masken (files) passt; läuft die Aufgabe schon, wird sie abgebrochen und neu gestartet. Nicht während eines Builds, des Debuggers oder einer Compilerprüfung; Vorgemerktes läuft danach einmal. Aus = nur von Hand",
       "x-issue": "#2299"
     },
+    "TasksStartProfiles": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "taskRunner.startProfiles",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "taskRunner.enabled",
+      "x-caption": "Aufgaben der Startprofile",
+      "x-captionEn": "Start profile tasks",
+      "x-control": "Kontrollkästchen",
+      "description": "Ein Startprofil kann in .atlas oder in den persönlichen Profilen die Aufgaben before und after nennen: before läuft vor „Start“ bzw. „Ohne Debugger starten“ und lässt das Programm nur bei Exit-Code 0 starten, after läuft einmal, wenn das Programm endet (auch nach dem Debuggen). Nicht bei Test debuggen und nicht beim Fortsetzen im Debugger. Aus = Start wie ohne Atlas",
+      "x-issue": "#2300"
+    },
     "BuildSummary": {
       "type": "boolean",
       "default": true,
