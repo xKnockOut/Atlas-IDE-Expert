@@ -3,6 +3,11 @@
 // Ansicht des Fensters „Atlas-Prüfung“ (#909) ohne VCL: Befunde mit Filter, Stufen (offene Units zuerst, #1108),
 // Gruppierung, Sortierung, Zeilen mit aufklappbaren Gruppen und Trennzeilen, Zähler je Art und Auswahl. Die
 // Befunde selbst und ihre Typen liefert Atlas.Plugin.Problems.Findings.
+// Weitere Stellen eines Befunds (#2569, Problem.Related): Eine Befundzeile mit weiteren Stellen lässt sich
+// aufklappen; darunter steht je Stelle eine Unterzeile (Beschriftung und Ort). Unterzeilen sind eine eigene
+// Zeilenart: Filter, Sortierung, Gruppierung, Zähler, Schritt (Step) und Cursor-Folgen kennen nur Befunde, Kopieren
+// und Mehrfachauswahl ersetzen eine Unterzeile durch ihren Befund. Der Aufklappzustand hängt am Schlüssel des
+// Befunds und bleibt über Aktualisierungen erhalten.
 
 interface
 
@@ -97,6 +102,8 @@ type
   TAtlasFindingsView = class(TAtlasFindingsSorted)
   private
     FCollapsed: TDictionary<string, Boolean>;
+    /// <summary>Befunde (Schlüssel), deren weitere Stellen aufgeklappt sind (#2569).</summary>
+    FRelatedOpen: TDictionary<string, Boolean>;
     FVisible: TArray<Integer>;
     FRows: TArray<TAtlasFindingRow>;
     FSelectedKey: string;
@@ -109,6 +116,8 @@ type
     function GetSelectedRow: Integer;
     /// <summary>Zeile für AFinding mit Stufe, Nadel und Grau.</summary>
     function FindingRow(AIndex: Integer; const AGroupKey: string): TAtlasFindingRow;
+    /// <summary>Zeile des Befunds AIndex, bei aufgeklappten weiteren Stellen dahinter ihre Unterzeilen.</summary>
+    procedure AddFindingRows(AIndex: Integer; const AGroupKey: string; ARows: TList<TAtlasFindingRow>);
     /// <summary>Trennzeile der Stufe ATier über die Befunde AMembers.</summary>
     function SectionRow(ATier: TAtlasFindingTier; const AMembers: TArray<Integer>): TAtlasFindingRow;
     /// <summary>Zeile „Keine Befunde“ der aktiven Unit, wenn sie gezeigt werden soll.</summary>
@@ -141,6 +150,17 @@ type
     /// <summary>Gruppe auf- bzw. zuklappen (bleibt über Aktualisierungen erhalten).</summary>
     procedure SetExpanded(const AGroupKey: string; AExpanded: Boolean);
     procedure Toggle(ARow: Integer);
+    /// <summary>Weitere Stellen des Befunds mit dem Schlüssel AFindingKey auf- bzw. zuklappen (#2569; bleibt über
+    /// Aktualisierungen erhalten).</summary>
+    procedure SetRelatedExpanded(const AFindingKey: string; AExpanded: Boolean);
+    /// <summary>Weitere Stellen der Befundzeile bzw. Unterzeile ARow auf- bzw. zuklappen; nichts bei Zeilen ohne
+    /// weitere Stellen. Wählt beim Zuklappen aus einer Unterzeile den Befund.</summary>
+    procedure ToggleRelated(ARow: Integer);
+    /// <summary>Die weitere Stelle der Unterzeile ARow als Befund zum Springen: Datei, Stelle und Beschriftung der
+    /// Stelle, Schlüssel und Art des Befunds. False bei anderen Zeilen und bei einer Stelle ohne Datei.</summary>
+    function RelatedPlace(ARow: Integer; out APlace: TAtlasFinding): Boolean;
+    /// <summary>Wie RelatedPlace, für die Zeile ARow selbst.</summary>
+    function RelatedPlaceOf(const ARow: TAtlasFindingRow; out APlace: TAtlasFinding): Boolean;
     procedure Select(ARow: Integer);
     /// <summary>Markierung folgt dem Cursor: ersten Befund auf der Zeile (0-basiert) wählen; True, wenn einer
     /// gefunden wurde. Klappt seine Gruppe auf.</summary>
@@ -148,10 +168,13 @@ type
     /// <summary>Nächster bzw. vorheriger Befund der gefilterten Liste ab der Auswahl (am Ende wieder vorn); wählt
     /// ihn aus und klappt seine Gruppe auf.</summary>
     function Step(AForward: Boolean; out AFinding: TAtlasFinding): Boolean;
-    /// <summary>Befunde der Zeilen ARows ohne Doppelte, zum Kopieren; eine Gruppenzeile steht für ihre Befunde.
-    /// </summary>
+    /// <summary>Befunde der Zeilen ARows ohne Doppelte, zum Kopieren; eine Gruppenzeile steht für ihre Befunde, eine
+    /// Unterzeile (#2569) für ihren Befund.</summary>
     function FindingsOfRows(const ARows: TArray<Integer>): TArray<TAtlasFinding>;
+    /// <summary>Befund der gewählten Zeile; bei einer Unterzeile ihr Befund.</summary>
     function SelectedFinding(out AFinding: TAtlasFinding): Boolean;
+    /// <summary>Schlüssel der Auswahl, wenn eine Unterzeile (#2569) gewählt ist: Befund und Stelle.</summary>
+    class function RelatedSelectionKey(const AFindingKey: string; ARelated: Integer): string; static;
     property SelectedKey: string read FSelectedKey write FSelectedKey;
     /// <summary>-1 ohne Auswahl oder wenn der gewählte Befund nicht sichtbar ist.</summary>
     property SelectedRow: Integer read GetSelectedRow;
@@ -163,6 +186,8 @@ uses
   System.SysUtils,
   System.Math,
   System.Generics.Defaults,
+  Atlas.Plugin.Lsp.Uris,
+  Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.IdeErrors;
 
 { TAtlasFindingsSource }
@@ -592,10 +617,12 @@ constructor TAtlasFindingsView.Create;
 begin
   inherited Create;
   FCollapsed := TDictionary<string, Boolean>.Create;
+  FRelatedOpen := TDictionary<string, Boolean>.Create;
 end;
 
 destructor TAtlasFindingsView.Destroy;
 begin
+  FRelatedOpen.Free;
   FCollapsed.Free;
   inherited Destroy;
 end;
@@ -618,6 +645,13 @@ begin
     else if FRows[mIndex].IsGroup then
     begin
       if FSelectedKey = 'group:' + FRows[mIndex].GroupKey then
+      begin
+        Exit(mIndex);
+      end;
+    end
+    else if FRows[mIndex].IsRelated then
+    begin
+      if FSelectedKey = RelatedSelectionKey(FFindings[FRows[mIndex].Finding].Key, FRows[mIndex].RelatedIndex) then
       begin
         Exit(mIndex);
       end;
@@ -674,6 +708,39 @@ begin
   begin
     Result.Pinned := Result.Tier = TAtlasFindingTier.Active;
     Result.Dimmed := (Result.Tier = TAtlasFindingTier.Closed) and (FClosedUnits = TAtlasClosedUnits.Dimmed);
+  end;
+  Result.RelatedCount := Length(FFindings[AIndex].Problem.Related);
+  Result.RelatedOpen := (Result.RelatedCount > 0) and FRelatedOpen.ContainsKey(FFindings[AIndex].Key);
+end;
+
+/// <summary>Unterzeile der weiteren Stelle ARelated des Befunds der Zeile AParent (#2569): Stufe, Nadel und Grau wie
+/// die Zeile des Befunds.</summary>
+function RelatedRow(const AParent: TAtlasFindingRow; ARelated: Integer): TAtlasFindingRow;
+begin
+  Result := Default(TAtlasFindingRow);
+  Result.GroupKey := AParent.GroupKey;
+  Result.Finding := AParent.Finding;
+  Result.Tier := AParent.Tier;
+  Result.Pinned := AParent.Pinned;
+  Result.Dimmed := AParent.Dimmed;
+  Result.IsRelated := True;
+  Result.RelatedIndex := ARelated;
+end;
+
+procedure TAtlasFindingsView.AddFindingRows(AIndex: Integer; const AGroupKey: string;
+  ARows: TList<TAtlasFindingRow>);
+var
+  mRow: TAtlasFindingRow;
+  mRelated: Integer;
+begin
+  mRow := FindingRow(AIndex, AGroupKey);
+  ARows.Add(mRow);
+  if mRow.RelatedOpen then
+  begin
+    for mRelated := 0 to mRow.RelatedCount - 1 do
+    begin
+      ARows.Add(RelatedRow(mRow, mRelated));
+    end;
   end;
 end;
 
@@ -778,7 +845,7 @@ begin
       Include(mStarted, mTier);
       ARows.Add(SectionRow(mTier, AOfTier[mTier]));
     end;
-    ARows.Add(FindingRow(mIndex, ''));
+    AddFindingRows(mIndex, '', ARows);
   end;
 end;
 
@@ -870,7 +937,7 @@ begin
         mVisible.Add(mMember);
         if mRow.Expanded then
         begin
-          ARows.Add(FindingRow(mMember, mKey));
+          AddFindingRows(mMember, mKey, ARows);
         end;
       end;
     end;
@@ -1041,6 +1108,75 @@ begin
   SetExpanded(FRows[ARow].GroupKey, not FRows[ARow].Expanded);
 end;
 
+procedure TAtlasFindingsView.SetRelatedExpanded(const AFindingKey: string; AExpanded: Boolean);
+begin
+  if AExpanded then
+  begin
+    FRelatedOpen.AddOrSetValue(AFindingKey, True);
+  end
+  else
+  begin
+    FRelatedOpen.Remove(AFindingKey);
+  end;
+  Rebuild;
+end;
+
+procedure TAtlasFindingsView.ToggleRelated(ARow: Integer);
+var
+  mKey: string;
+begin
+  if (ARow < 0) or (ARow > High(FRows)) or FRows[ARow].IsGroup or FRows[ARow].IsSection or
+    (Length(FFindings[FRows[ARow].Finding].Problem.Related) = 0) then
+  begin
+    Exit;
+  end;
+  mKey := FFindings[FRows[ARow].Finding].Key;
+  // Zuklappen aus einer Unterzeile: Die Auswahl wechselt auf den Befund, sonst verschwände sie mit der Zeile.
+  if FRows[ARow].IsRelated then
+  begin
+    FSelectedKey := mKey;
+  end;
+  SetRelatedExpanded(mKey, not FRelatedOpen.ContainsKey(mKey));
+end;
+
+function TAtlasFindingsView.RelatedPlace(ARow: Integer; out APlace: TAtlasFinding): Boolean;
+begin
+  APlace := Default(TAtlasFinding);
+  if (ARow < 0) or (ARow > High(FRows)) then
+  begin
+    Exit(False);
+  end;
+  Result := RelatedPlaceOf(FRows[ARow], APlace);
+end;
+
+function TAtlasFindingsView.RelatedPlaceOf(const ARow: TAtlasFindingRow; out APlace: TAtlasFinding): Boolean;
+var
+  mParent: TAtlasFinding;
+  mRelated: TAtlasProblemRelated;
+begin
+  APlace := Default(TAtlasFinding);
+  if not ARow.IsRelated then
+  begin
+    Exit(False);
+  end;
+  mParent := FFindings[ARow.Finding];
+  mRelated := mParent.Problem.Related[ARow.RelatedIndex];
+  APlace := mParent;
+  APlace.FileName := TLspUris.ToPath(mRelated.Uri);
+  APlace.Problem.StartLine := mRelated.Line;
+  APlace.Problem.StartCharacter := mRelated.Character;
+  APlace.Problem.EndLine := mRelated.Line;
+  APlace.Problem.EndCharacter := mRelated.Character;
+  APlace.Problem.Message := mRelated.Message;
+  APlace.LineText := '';
+  Result := APlace.FileName <> '';
+end;
+
+class function TAtlasFindingsView.RelatedSelectionKey(const AFindingKey: string; ARelated: Integer): string;
+begin
+  Result := 'related:' + AFindingKey + ':' + IntToStr(ARelated);
+end;
+
 procedure TAtlasFindingsView.Select(ARow: Integer);
 begin
   if (ARow < 0) or (ARow > High(FRows)) then
@@ -1055,6 +1191,10 @@ begin
   else if FRows[ARow].IsGroup then
   begin
     FSelectedKey := 'group:' + FRows[ARow].GroupKey;
+  end
+  else if FRows[ARow].IsRelated then
+  begin
+    FSelectedKey := RelatedSelectionKey(FFindings[FRows[ARow].Finding].Key, FRows[ARow].RelatedIndex);
   end
   else
   begin

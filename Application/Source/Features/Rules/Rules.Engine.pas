@@ -201,6 +201,8 @@ type
       const AFixes: TArray<TRuleFix>);
     procedure AddRelated(const ARange: TTextRange; const AMessage, ADetails: string; ASeverity: TRuleSeverity;
       const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
+    procedure AddWithRelated(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
+      const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
   end;
 
   /// <summary>Gelaufene Regel mit IRuleLineCertainty und dem Kontext ihres Laufs.</summary>
@@ -443,6 +445,22 @@ begin
   mFinding.Confidence := TRuleConfidence.High;
   mFinding.Fixes := AFixes;
   mFinding.Details := ADetails;
+  mFinding.Related := ARelated;
+  FFindings.Add(mFinding);
+end;
+
+procedure TRuleReport.AddWithRelated(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
+  const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
+var
+  mFinding: TRuleFinding;
+begin
+  mFinding.RuleId := FRuleId;
+  mFinding.Range := ARange;
+  mFinding.Message := AMessage;
+  mFinding.Severity := TRuleEngine.CapSeverity(FSeverity, AConfidence);
+  mFinding.Confidence := AConfidence;
+  mFinding.Fixes := AFixes;
+  mFinding.Details := '';
   mFinding.Related := ARelated;
   FFindings.Add(mFinding);
 end;

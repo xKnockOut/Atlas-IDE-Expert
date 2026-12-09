@@ -138,14 +138,15 @@ uses
   Rules.Builtin.Naming,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.Ancestry,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Rules.Related;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TInheritanceText = (DestroyTitle, DestroyNoOverride, CreateTitle, CreateNoOverride, HidesTitle, Hides, VirtualTitle,
-    Virtual, ReplaceByOverride);
+    Virtual, ReplaceByOverride, HiddenMethod);
 
 const
   cTexts: array[TInheritanceText] of TAtlasText = (
@@ -162,7 +163,8 @@ const
     (De: 'virtual im Nachfahren statt override'; En: 'virtual in the descendant instead of override'),
     (De: '"%s" ist im Vorfahren %s schon virtuell; override statt %s verwenden';
      En: '"%s" is already virtual in the ancestor %s; use override instead of %s'),
-    (De: '%s durch override ersetzen'; En: 'Replace %s with override'));
+    (De: '%s durch override ersetzen'; En: 'Replace %s with override'),
+    (De: 'verdeckte Methode in %s'; En: 'hidden method in %s'));
 
 {$SCOPEDENUMS OFF}
 
@@ -268,6 +270,21 @@ begin
   Result := Result and not (MatchText('overload', AFound.Symbol.Directives) and not AFound.SameSignature);
 end;
 
+/// <summary>Die verdeckte Methode des Vorfahren als weitere Stelle des Befunds (#2569), auch in einer anderen
+/// Unit.</summary>
+function HiddenPlace(const AContext: TRuleContext; const AFound: TInherited): TRuleRelated;
+var
+  mFileName: string;
+begin
+  mFileName := AFound.FileName;
+  if mFileName = '' then
+  begin
+    mFileName := AContext.FileName;
+  end;
+  Result := TRuleRelatedPlaces.Place(mFileName, AFound.Symbol.SelectionRange,
+    cTexts[TInheritanceText.HiddenMethod].Fmt([AFound.TypeName]));
+end;
+
 /// <summary>Meldet hides-virtual mit override (nur bei gleicher Signatur) und reintroduce als Korrekturen.</summary>
 procedure ReportHidesVirtual(const AContext: TRuleContext; const AReport: IRuleReport; const AMethod: TMethodDecl;
   const AFound: TInherited);
@@ -292,8 +309,8 @@ begin
   begin
     mConfidence := TRuleConfidence.High;
   end;
-  AReport.Add(AMethod.Symbol.SelectionRange, cTexts[TInheritanceText.Hides].Fmt([AMethod.Symbol.Name, AFound.TypeName,
-    AFound.Symbol.Name]), mConfidence, mFixes);
+  TRuleRelatedPlaces.Add(AReport, AMethod.Symbol.SelectionRange, cTexts[TInheritanceText.Hides].Fmt(
+    [AMethod.Symbol.Name, AFound.TypeName, AFound.Symbol.Name]), mConfidence, mFixes, [HiddenPlace(AContext, AFound)]);
 end;
 
 procedure THidesVirtualRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
