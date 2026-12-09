@@ -10,7 +10,7 @@ interface
 
 type
   TAtlasSelfTestTextId = (
-    ModuleName);
+    ModuleName, CommandShow, CommandShowHint);
 
   TAtlasSelfTestStrings = class
   public
@@ -27,8 +27,12 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasSelfTestTextId] of string = (
-    ('Selbsttest'),
-    ('Self-test'));
+    ('Selbsttest',
+     'Selbsttest',
+     'Zeigt das Fenster Atlas-Selbsttest: Szenarien, die die IDE bedienen und prüfen, was Atlas anzeigt.'),
+    ('Self-test',
+     'Self-test',
+     'Shows the Atlas Self-test window: scenarios that drive the IDE and check what Atlas shows.'));
 
 { TAtlasSelfTestStrings }
 

@@ -44,6 +44,8 @@ type
     class procedure AddText(AObject: TJSONObject; const AName, AValue: string); static;
     /// <summary>true unter AName in AObject, wenn AValue; sonst bleibt der Eintrag weg.</summary>
     class procedure AddFlag(AObject: TJSONObject; const AName: string; AValue: Boolean); static;
+    /// <summary>AValue unter AName in AObject; die Zahl 0 bleibt weg.</summary>
+    class procedure AddNumber(AObject: TJSONObject; const AName: string; AValue: Int64); static;
     /// <summary>Zeitpunkt AValue (UTC) als ISO 8601 mit „Z“; '' für 0 und davor. Gegenstück zu
     /// TJsonRead.IsoTime.</summary>
     class function IsoTime(AValue: TDateTime): string; static;
@@ -237,6 +239,14 @@ begin
   if AValue then
   begin
     AObject.AddPair(AName, TJSONBool.Create(True));
+  end;
+end;
+
+class procedure TJsonBuild.AddNumber(AObject: TJSONObject; const AName: string; AValue: Int64);
+begin
+  if AValue <> 0 then
+  begin
+    AObject.AddPair(AName, TJSONNumber.Create(AValue));
   end;
 end;
 

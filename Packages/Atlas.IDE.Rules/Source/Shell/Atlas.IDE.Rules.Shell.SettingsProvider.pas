@@ -11,11 +11,18 @@
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.SettingsSections;
+  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter;
 
 type
   TAtlasIdeRulesSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)
+  private
+    FFalseAlarm: TAtlasFalseAlarmServices;
   public
+    /// <summary>AFalseAlarm: die Dienste von „Fehlalarm melden …“; „Muster erkennen …“ (#2614) nutzt sie für „Muster
+    /// als Fehlalarm melden“.</summary>
+    constructor Create(const AFalseAlarm: TAtlasFalseAlarmServices);
+    destructor Destroy; override;
     function CreateSection: IAtlasSettingsSection;
   end;
 
@@ -25,6 +32,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Rules.Baseline.Maintenance,
+  Atlas.IDE.Rules.Patterns.Runner,
+  Atlas.IDE.Rules.Shell.PatternServices,
   Atlas.IDE.Rules.Shell.SettingsSection;
 
 procedure OpenProject;
@@ -67,10 +76,23 @@ end;
 
 { TAtlasIdeRulesSettings }
 
+constructor TAtlasIdeRulesSettings.Create(const AFalseAlarm: TAtlasFalseAlarmServices);
+begin
+  inherited Create;
+  FFalseAlarm := AFalseAlarm;
+end;
+
+destructor TAtlasIdeRulesSettings.Destroy;
+begin
+  FFalseAlarm := Default(TAtlasFalseAlarmServices);
+  inherited Destroy;
+end;
+
 function TAtlasIdeRulesSettings.CreateSection: IAtlasSettingsSection;
 var
   mSection: TAtlasRulesChecksSection;
   mHooks: TAtlasRulesChecksHooks;
+  mPatterns: TAtlasPatternServices;
 begin
   mSection := TAtlasRulesChecksSection.Create;
   Result := mSection;
@@ -81,6 +103,20 @@ begin
   mHooks.BaselineUpdate := BaselineUpdate;
   mHooks.BaselineDelete := BaselineDelete;
   mHooks.Suppressions := Suppressions;
+  // Der Knopf gilt nur mit eingeschalteter Funktion (ruleChecks.suppressionPatterns).
+  mPatterns := TAtlasRulesPatternServices.Services(FFalseAlarm);
+  if TAtlasIdePatterns.CanRun(mPatterns) then
+  begin
+    mHooks.Patterns :=
+      procedure
+      begin
+        TAtlasGuard.Run(TAtlasFeature.Settings,
+          procedure
+          begin
+            TAtlasIdePatterns.Run(mPatterns);
+          end);
+      end;
+  end;
   mSection.Hooks := mHooks;
 end;
 

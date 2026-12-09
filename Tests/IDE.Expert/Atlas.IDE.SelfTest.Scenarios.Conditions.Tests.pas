@@ -48,28 +48,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Conditions;
-
-function TextValue(const AText: string): TAtlasSelfTestValue;
-begin
-  Result := Default(TAtlasSelfTestValue);
-  Result.Ready := True;
-  Result.Text := AText;
-end;
-
-function ListValue(const AItems: array of string): TAtlasSelfTestValue;
-var
-  mIndex: Integer;
-begin
-  Result := Default(TAtlasSelfTestValue);
-  Result.Ready := True;
-  Result.IsList := True;
-  SetLength(Result.Items, Length(AItems));
-  for mIndex := 0 to High(AItems) do
-  begin
-    Result.Items[mIndex] := AItems[mIndex];
-  end;
-end;
+  Atlas.IDE.SelfTest.Scenarios.Conditions,
+  Atlas.IDE.SelfTest.Scenarios.TestHost;
 
 function Condition(ACompare: TAtlasScenarioCompare; const AText: string; ANumber: Integer): TAtlasScenarioCondition;
 begin
@@ -84,10 +64,10 @@ end;
 
 procedure TAtlasScenarioConditionsTests.CountsTextAndList;
 begin
-  Assert.AreEqual(0, TAtlasScenarioConditions.CountOf(TextValue('')));
-  Assert.AreEqual(1, TAtlasScenarioConditions.CountOf(TextValue('a')));
-  Assert.AreEqual(0, TAtlasScenarioConditions.CountOf(ListValue([])));
-  Assert.AreEqual(3, TAtlasScenarioConditions.CountOf(ListValue(['a', 'b', 'c'])));
+  Assert.AreEqual(0, TAtlasScenarioConditions.CountOf(TestText('')));
+  Assert.AreEqual(1, TAtlasScenarioConditions.CountOf(TestText('a')));
+  Assert.AreEqual(0, TAtlasScenarioConditions.CountOf(TestList([])));
+  Assert.AreEqual(3, TAtlasScenarioConditions.CountOf(TestList(['a', 'b', 'c'])));
 end;
 
 procedure TAtlasScenarioConditionsTests.NotReadyHoldsNothing;
@@ -108,12 +88,12 @@ var
   mCondition: TAtlasScenarioCondition;
 begin
   mCondition := Condition(TAtlasScenarioCompare.Contains, 'Create', 0);
-  Assert.IsTrue(TAtlasScenarioConditions.Holds(mCondition, TextValue('function TFoo.Create: TFoo')));
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, TextValue('function TFoo.create: TFoo')),
+  Assert.IsTrue(TAtlasScenarioConditions.Holds(mCondition, TestText('function TFoo.Create: TFoo')));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, TestText('function TFoo.create: TFoo')),
     'Groß- und Kleinschreibung zählt');
-  Assert.IsTrue(TAtlasScenarioConditions.Holds(mCondition, ListValue(['Free', 'CreateFmt'])));
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, ListValue(['Free', 'Destroy'])));
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, ListValue([])));
+  Assert.IsTrue(TAtlasScenarioConditions.Holds(mCondition, TestList(['Free', 'CreateFmt'])));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, TestList(['Free', 'Destroy'])));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, TestList([])));
 end;
 
 procedure TAtlasScenarioConditionsTests.SameComparesWholeValue;
@@ -121,16 +101,16 @@ var
   mText, mList: TAtlasScenarioCondition;
 begin
   mText := Condition(TAtlasScenarioCompare.Same, 'abc', 0);
-  Assert.IsTrue(TAtlasScenarioConditions.Holds(mText, TextValue('abc')));
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(mText, TextValue('abcd')));
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(mText, ListValue(['abc'])), 'ein Text ist nie eine Liste');
+  Assert.IsTrue(TAtlasScenarioConditions.Holds(mText, TestText('abc')));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mText, TestText('abcd')));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mText, TestList(['abc'])), 'ein Text ist nie eine Liste');
   mList := Condition(TAtlasScenarioCompare.Same, '', 0);
   mList.SameList := True;
   mList.Texts := TArray<string>.Create('a', 'b');
-  Assert.IsTrue(TAtlasScenarioConditions.Holds(mList, ListValue(['a', 'b'])));
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(mList, ListValue(['b', 'a'])), 'Reihenfolge zählt');
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(mList, ListValue(['a'])));
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(mList, TextValue('a')));
+  Assert.IsTrue(TAtlasScenarioConditions.Holds(mList, TestList(['a', 'b'])));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mList, TestList(['b', 'a'])), 'Reihenfolge zählt');
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mList, TestList(['a'])));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mList, TestText('a')));
 end;
 
 procedure TAtlasScenarioConditionsTests.HasItemNeedsWholeEntry;
@@ -138,28 +118,28 @@ var
   mCondition: TAtlasScenarioCondition;
 begin
   mCondition := Condition(TAtlasScenarioCompare.HasItem, 'Free', 0);
-  Assert.IsTrue(TAtlasScenarioConditions.Holds(mCondition, ListValue(['Create', 'Free'])));
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, ListValue(['FreeAndNil'])));
-  Assert.IsTrue(TAtlasScenarioConditions.Holds(mCondition, TextValue('Free')));
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, TextValue('Free it')));
+  Assert.IsTrue(TAtlasScenarioConditions.Holds(mCondition, TestList(['Create', 'Free'])));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, TestList(['FreeAndNil'])));
+  Assert.IsTrue(TAtlasScenarioConditions.Holds(mCondition, TestText('Free')));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, TestText('Free it')));
 end;
 
 procedure TAtlasScenarioConditionsTests.CountComparisons;
 begin
   Assert.IsTrue(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.CountIs, '', 2),
-    ListValue(['a', 'b'])));
+    TestList(['a', 'b'])));
   Assert.IsFalse(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.CountIs, '', 2),
-    ListValue(['a'])));
+    TestList(['a'])));
   Assert.IsTrue(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.CountAtLeast, '', 2),
-    ListValue(['a', 'b', 'c'])));
+    TestList(['a', 'b', 'c'])));
   Assert.IsFalse(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.CountAtLeast, '', 4),
-    ListValue(['a', 'b', 'c'])));
-  Assert.IsTrue(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.IsEmpty, '', 0), ListValue([])));
-  Assert.IsTrue(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.IsEmpty, '', 0), TextValue('')));
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.IsEmpty, '', 0), TextValue('x')));
+    TestList(['a', 'b', 'c'])));
+  Assert.IsTrue(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.IsEmpty, '', 0), TestList([])));
+  Assert.IsTrue(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.IsEmpty, '', 0), TestText('')));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.IsEmpty, '', 0), TestText('x')));
   Assert.IsTrue(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.NotEmpty, '', 0),
-    ListValue(['a'])));
-  Assert.IsFalse(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.NotEmpty, '', 0), TextValue('')));
+    TestList(['a'])));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(Condition(TAtlasScenarioCompare.NotEmpty, '', 0), TestText('')));
 end;
 
 procedure TAtlasScenarioConditionsTests.ExpectedTextPerCompare;
@@ -186,10 +166,10 @@ var
   mIndex: Integer;
   mText: string;
 begin
-  Assert.AreEqual('abc', TAtlasScenarioConditions.ValueText(TextValue('abc')));
-  Assert.AreEqual('[a, b]', TAtlasScenarioConditions.ValueText(ListValue(['a', 'b'])));
-  Assert.AreEqual('[]', TAtlasScenarioConditions.ValueText(ListValue([])));
-  mText := TAtlasScenarioConditions.ValueText(TextValue(StringOfChar(Char('x'),
+  Assert.AreEqual('abc', TAtlasScenarioConditions.ValueText(TestText('abc')));
+  Assert.AreEqual('[a, b]', TAtlasScenarioConditions.ValueText(TestList(['a', 'b'])));
+  Assert.AreEqual('[]', TAtlasScenarioConditions.ValueText(TestList([])));
+  mText := TAtlasScenarioConditions.ValueText(TestText(StringOfChar(Char('x'),
     TAtlasScenarioConditions.cMaxTextShown + 50)));
   Assert.AreEqual(TAtlasScenarioConditions.cMaxTextShown + 1, Integer(Length(mText)), 'gekürzt, mit Auslassung');
   Assert.IsTrue(mText.EndsWith('…'));
@@ -198,7 +178,7 @@ begin
   begin
     mItems[mIndex] := 'e' + IntToStr(mIndex);
   end;
-  mText := TAtlasScenarioConditions.ValueText(ListValue(mItems));
+  mText := TAtlasScenarioConditions.ValueText(TestList(mItems));
   Assert.IsTrue(mText.EndsWith('… (3 more)]'), mText);
   Assert.IsFalse(mText.Contains('e12'), 'der Rest steht nur als Zahl');
   Assert.IsTrue(mText.Contains('e11'));

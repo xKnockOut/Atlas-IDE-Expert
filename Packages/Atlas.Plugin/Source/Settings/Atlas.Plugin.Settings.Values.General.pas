@@ -103,6 +103,9 @@ type
     /// <summary>Menüeintrag „Prozesse am Projekt…“ (#62, diagnostics.processes): Index-Cache, Sperre und
     /// angemeldete LSP- und MCP-Prozesse; Vorgabe an.</summary>
     DiagnosticsProcesses: Boolean;
+    /// <summary>Knopf „Auswerten“ für die Hänger des Diagnosepakets (#3636, diagnostics.hangAnalysis): im Dialog
+    /// „Problem melden“ und im Fenster „Atlas-Diagnose“; Vorgabe an.</summary>
+    DiagnosticsHangAnalysis: Boolean;
     /// <summary>Fenster „Atlas-Server“ (#1356, server.statusWindow): Speicher, langsamste Units, Regeln und
     /// Anfragen, Diagnosepaket; Befehl Atlas.ServerStatus und Klick in Statusfenster und Statusleiste; Vorgabe an.
     /// </summary>
@@ -305,6 +308,7 @@ begin
   Result.DiagnosticPluginTimings := True;
   Result.DiagnosticSlowMs := cDefaultDiagnosticSlowMs;
   Result.DiagnosticsProcesses := True;
+  Result.DiagnosticsHangAnalysis := True;
   Result.ServerStatusWindow := True;
   // Wie die Vorgaben im Schema (atlas.schema.json, architecture).
   Result.ArchitectureEnabled := True;
@@ -364,6 +368,7 @@ begin
   AIo.Flag('DiagnosticPluginTimings', DiagnosticPluginTimings);
   AIo.Number('DiagnosticSlowMs', DiagnosticSlowMs);
   AIo.Flag('DiagnosticsProcesses', DiagnosticsProcesses);
+  AIo.Flag('DiagnosticsHangAnalysis', DiagnosticsHangAnalysis);
   AIo.Flag('ServerStatusWindow', ServerStatusWindow);
   AIo.Flag('ArchitectureEnabled', ArchitectureEnabled);
   AIo.Flag('QueryEnabled', QueryEnabled);

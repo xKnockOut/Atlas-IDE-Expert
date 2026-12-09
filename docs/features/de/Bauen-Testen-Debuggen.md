@@ -472,6 +472,42 @@ Aufruf: Befehlspalette und Kontextmenü einer Testunit (*Atlas › Tests › Tes
 
 Einstellungen (Projekt, `atlas.json`): `tests.traces.folders`, `tests.traces.registry`, `tests.traces.allow`
 
+### Eigenschaftstests mit Zufallseingaben (#2629)
+
+Feste Beispiele finden nur, woran man gedacht hat. Ein Eigenschaftstest beschreibt, was für **alle** Eingaben gelten soll („zweimal formatieren ergibt dasselbe wie einmal“), erzeugt viele Zufallseingaben und verkleinert eine Verletzung auf den kleinsten Fall, der noch fehlschlägt.
+
+Die Hilfs-Unit `Atlas.Testing.Properties` liegt unter `Setup\Vorlagen` (MIT-Lizenz, nur RTL und DUnitX, Delphi 12 und neuer, keine Abhängigkeit von Atlas); sie wird ins Testprojekt kopiert oder ihr Ordner in den Suchpfad aufgenommen:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotent;
+begin
+  TProperty.Check<string>(Gen.UnitText, 200,
+    function(const ASource: string): Boolean
+    begin
+      Result := Format(Format(ASource)) = Format(ASource);
+    end);
+end;
+```
+
+- **Erzeuger** (`Gen`): `Int`, `Bool`, `OneOf` (Auswahl aus einer Liste), `Text` (druckbares ASCII), `Unicode` (auch Zeichen außerhalb der BMP), `Controls` (mit Steuerzeichen), `ArrayOf<T>`, `Custom<T>` für eigene Typen und für Pascal-Quelltext `PascalIdent`, `Expression` und `UnitText` (aus einer kleinen Grammatik, mit Kommentaren, Direktiven und langen Zeilen an ungewöhnlichen Stellen). Jeder Erzeuger kennt seinen Verkleinerer.
+- **Lauf:** `TProperty.Check<T>(Erzeuger, Läufe, Eigenschaft[, Startwert])`. Die Eigenschaft gilt, wenn sie `True` liefert und keine Ausnahme auslöst. Die Eingaben wachsen mit der Nummer des Laufs (kleine zuerst). Bei einem Fehlschlag verkleinert `Check` den Fall (höchstens `MaxShrinkTries` Versuche und `ShrinkLimitMs` Millisekunden) und ruft `Assert.Fail` mit dem kleinsten Fall und dem Startwert auf. Derselbe Startwert erzeugt mit denselben Läufen und demselben Erzeuger dieselben Fälle.
+- **Startwert:** der Parameter, sonst `TProperty.Seed`, sonst die Umgebungsvariable `ATLAS_PROPERTY_SEED`, sonst zufällig. In der CI immer einen festen Startwert und eine feste Zahl von Läufen angeben, sonst wird die CI selbst wackelig; freie Läufe nur lokal. `TimeLimitMs` begrenzt die Läufe je Eigenschaft.
+- **Meldung:** Sie endet mit der Zeile `##atlas-property seed=… runs=… shrinks=… pinned=… type=… case=…` (Startwert, Läufe, Schritte beim Verkleinern, ob der Fall schon festgehalten war, Typ des Erzeugers und der kleinste Fall als Pascal-Ausdruck). Mit `TProperty.English := True` ist der übrige Text englisch.
+
+**Fall übernehmen:** Wählt man im Fenster „Atlas-Tests“ einen fehlgeschlagenen Test, dessen Meldung einen **neuen** verkleinerten Fall nennt, steht auf dem Reiter „Einzelheiten“ der Knopf *Als [TestCase] übernehmen*. Atlas legt neben der Testmethode der Eigenschaft eine Methode `<Name>Pinned` an, die den Fall mit `TProperty.Pin<T>(<Fall>)` festhält und die Eigenschaft danach noch einmal nur mit ihm aufruft:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotentPinned;
+begin
+  TProperty.Pin<string>('unit A; var B: (*{*) Integer; end.');
+  FormatIsIdempotent;
+end;
+```
+
+Die Änderung ist ein Rückgängig-Schritt in der Testunit. Ein Fall, den `TProperty.Pin` schon festhält, bietet den Knopf nicht noch einmal an; ein Fall über 900 Zeichen oder mit Zeilenumbruch lehnt Atlas ab, und die Meldung sagt, warum. Der Weg läuft über den Server-Befehl `atlas.server.propertyCase` (nur lesend, nebenläufig, wie die TestCase-Tabelle).
+
+**In Atlas selbst:** `Editing.Properties.Tests` prüft mit festem Startwert und 150 Läufen den Formatierer (zweimal formatieren ergibt dasselbe wie einmal, die Tokenfolge bleibt), den Tokenizer (die Tokens setzen den Text lückenlos zusammen) und den Parser (kein Absturz bei beliebigem Text, Fehlerpositionen liegen im Text, erzeugte Units liest er zu mindestens 90 % ohne Syntaxfehler). Die Prüfregel `dunitx-test-without-assert` zählt `TProperty.Check` als Prüfung.
+
 ### Wackelnde Tests (#1773)
 Ein Test wackelt, wenn er ohne Änderung an seinem Rumpf mal grün und mal rot ist (Zeit, Threads, Reihenfolge, Dateien).
 - Atlas merkt sich nach jedem Lauf aus der IDE je Test die letzten Ergebnisse (`tests.flaky.runs`, Vorgabe 10) mit der Prüfsumme des Methodenrumpfs wie bei „veraltet“ (#1770). Ein Test mit `[TestCase]` gilt in einem Lauf als rot, wenn einer seiner Fälle rot war; nur übersprungen zählt nicht.
@@ -509,6 +545,14 @@ DUnitX kennt keine Zeitgrenze je Test, und die Test-EXE schreibt ihren Bericht e
 - Der Hänger gilt, bis der Test wieder ein Ergebnis hat (grün oder rot in einem späteren Lauf).
 - Gilt für jeden Lauf aus Atlas: Tests ausführen, Fehlgeschlagene erneut, Serien, Testlisten, Tests beim Speichern, Testlinse. Nicht für Läufe im Debugger (dort hält der Benutzer an) und nicht für den Mutationslauf (eigene Grenze `tests.mutation.timeoutSec`).
 Einstellungen: `tests.testTimeoutSec`
+
+### Zuletzt rote Tests zuerst (#2401)
+Bei einer Testsuite, die Minuten läuft, will man nach einer Reparatur nur wissen: Sind die Tests, die eben rot waren, jetzt grün? Mit `tests.failedFirst` (Vorgabe aus) führt „Alle Tests ausführen“ zuerst nur die Tests aus, die beim letzten Lauf rot waren, und danach den Rest.
+- Das Ergebnis des kurzen ersten Laufs steht sofort im Fenster *Atlas-Tests* und in der Meldungsansicht („Tests: Zuletzt rote Tests: 3 jetzt grün, 1 weiter rot.“), danach läuft der Rest ohne neuen Bau („Der Rest läuft …“). Beide Läufe ergeben einen gemeinsamen Stand: Marken, Statusleiste, Zusammenfassung und Probleme zeigen das Ganze, der Verlauf für wackelnde Tests zählt jeden Test einmal.
+- Der Umweg lohnt erst, wenn der letzte Lauf aller Tests mindestens 20 Sekunden gedauert hat (gemessen in dieser IDE-Sitzung); darunter läuft alles in einem Lauf, ebenso wenn kein Test rot war oder ein roter Test nicht mehr existiert (umbenannt, gelöscht).
+- *Testserie oder Rest abbrechen* (Kontextmenü des Baums und Befehlspalette) beendet den zweiten Lauf; die Ergebnisse des ersten Teils bleiben, die Meldungsansicht sagt „Rest abgebrochen“.
+- Im Kontextmenü des Baums schaltet der Eintrag *Zuletzt rote zuerst* (mit Häkchen) dieselbe Einstellung um. Läufe einzelner Tests, Serien, Testlisten und „Tests beim Speichern“ bleiben ein Lauf.
+Einstellungen: `tests.failedFirst`
 
 ### Lecks je Test (#1774)
 
@@ -578,6 +622,20 @@ Aufruf: *Atlas*-Menü, Befehlspalette.
 - Dieselbe Auswahl gibt es auf der Kommandozeile (`--affected-tests`) und für Claude Code (`get_affected_tests`).
 
 Einstellungen: `tests.affected`, `tests.affectedDepth`, `tests.affectedBeforeCommit`
+
+<a id="window-atlasselftest"></a>
+### Fenster „Atlas-Selbsttest“ (#3638)
+
+Aufruf: *Atlas › Selbsttest* oder Befehlspalette. Das Fenster lässt sich andocken und kommt mit dem Desktop wieder. Es spielt Szenarien ab, die beschreiben, was ein Mensch in der IDE tun und sehen würde: Datei öffnen, Cursor setzen, Taste drücken, Befehl ausführen, prüfen, was Atlas zeigt. Gedacht für Atlas-Entwicklung und für Teams, die ihr Plugin gegen die echte IDE prüfen. Das Modul gehört zum Testprofil und ist im Standardumfang nicht enthalten.
+
+- Die Szenarien liegen als `*.json` unter `Tests\Ide\Scenarios` neben der Projektgruppe (bis drei Ebenen darüber; der Ordner lässt sich mit der Umgebungsvariable `ATLAS_SELFTEST_FOLDER` vorgeben). Die Auswahlliste *Szenariensatz* wählt einen Satz; der Baum zeigt Bereich › Szenario mit der Dauer in Millisekunden.
+- Je Zeile ein Punkt mit dem Stand: grün bestanden, rot fehlgeschlagen, gelb ungültig, grau nicht gelaufen, Hand für Szenarien, die von Hand zu prüfen sind. Unten steht zum gewählten Szenario der Schritt, der gescheitert ist, mit Prüfpunkt, erwartetem und erhaltenem Wert und, wenn eine Ausnahme im Protokoll stand, dem Auszug aus `atlas.log`.
+- *Alle ausführen*, *Fehlgeschlagene ausführen* und *Ausgewählte ausführen* (Strg+R) starten den Ablauf, *Anhalten* bricht ihn nach dem laufenden Schritt ab. *Nur fehlgeschlagene* und das Suchfeld filtern sofort. Ist Atlas noch nicht bereit (Server startet, Index wird aufgebaut), wartet der Lauf und die Statuszeile nennt den Grund.
+- Ein Szenario scheitert, wenn ein Schritt scheitert, ein Prüfpunkt einen anderen Wert liefert oder nicht rechtzeitig bereit ist, das Zeitbudget überschritten wird oder im `atlas.log` während des Szenarios eine Ausnahme steht. Eine Ausnahme in einem Szenario bricht nur dieses ab.
+- *Bericht speichern …* schreibt das Ergebnis als JSON; ohne Handarbeit entsteht dieselbe Datei unter `%LOCALAPPDATA%\Atlas\selftest\<Zeitstempel>.json`.
+- Tastendrücke gehen als echte Tastatureingabe an das Editorfenster der IDE; dazu muss die IDE im Vordergrund sein, sonst scheitert der Schritt mit einer Meldung.
+
+Mehr zu Szenarien, Prüfpunkten und dem Bericht: [docs/Selbsttest.md](../../Selbsttest.md).
 
 ## Debuggen
 

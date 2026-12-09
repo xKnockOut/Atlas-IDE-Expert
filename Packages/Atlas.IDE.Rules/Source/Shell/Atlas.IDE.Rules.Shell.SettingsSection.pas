@@ -32,6 +32,8 @@ type
     BaselineDelete: TFunc<string>;
     /// <summary>Unterdrückungen je Regel als Zeilen.</summary>
     Suppressions: TFunc<TArray<string>>;
+    /// <summary>„Muster erkennen …“ (#2614): Auswertung und Dialog; nicht gesetzt = Knopf gesperrt.</summary>
+    Patterns: TProc;
     /// <summary>Rückfrage vor dem Löschen; nil = Dialog mit Ja/Nein.</summary>
     Confirm: TFunc<string, Boolean>;
   end;
@@ -50,6 +52,7 @@ type
     FBaselineDelete: TButton;
     FSuppressions: TListBox;
     FSuppressionsRefresh: TButton;
+    FPatterns: TButton;
     /// <summary>Zeile ohne eigenen Schlüssel im Rahmen des Modulschalters.</summary>
     function AddRow(AHeight: Integer): TWinControl;
     /// <summary>Knopf in ARow an ALeft (logische Pixel, 96 dpi).</summary>
@@ -60,6 +63,7 @@ type
     procedure RulesLinkClick(Sender: TObject);
     procedure BaselineClick(Sender: TObject);
     procedure SuppressionsClick(Sender: TObject);
+    procedure PatternsClick(Sender: TObject);
   protected
     procedure BuildRows; override;
   public
@@ -75,6 +79,7 @@ type
     property BaselineDeleteButton: TButton read FBaselineDelete;
     property SuppressionsList: TListBox read FSuppressions;
     property SuppressionsRefreshButton: TButton read FSuppressionsRefresh;
+    property PatternsButton: TButton read FPatterns;
   end;
 
   TAtlasRulesEditorSection = class(TAtlasSettingsSection)
@@ -132,6 +137,8 @@ begin
   AddSuppressions;
   Switch('fix.bulk', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsFixBulk));
   Switch('problems.reportFalseAlarm', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsReportFalseAlarm));
+  Switch('ruleChecks.suppressionPatterns',
+    TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsSuppressionPatterns));
   Switch('fix.compilerBulk', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsFixCompilerBulk));
 end;
 
@@ -157,6 +164,7 @@ begin
   FBaselineDelete := nil;
   FSuppressions := nil;
   FSuppressionsRefresh := nil;
+  FPatterns := nil;
   FreeAndNil(FControls);
   FHooks := Default(TAtlasRulesChecksHooks);
   inherited Close;
@@ -245,6 +253,10 @@ begin
     TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageSuppressionsRefresh), 0,
     SuppressionsClick);
   FSuppressionsRefresh.Enabled := Assigned(FHooks.Suppressions);
+  // Muster in den Unterdrückungen und der Baseline (#2614): derselbe Weg, der Dialog zeigt die Gruppen.
+  FPatterns := AddButton(mRow, TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPagePatterns), cButtonGap,
+    PatternsClick);
+  FPatterns.Enabled := Assigned(FHooks.Patterns);
 end;
 
 procedure TAtlasRulesChecksSection.RulesLinkClick(Sender: TObject);
@@ -297,6 +309,14 @@ begin
     end;
   finally
     FSuppressions.Items.EndUpdate;
+  end;
+end;
+
+procedure TAtlasRulesChecksSection.PatternsClick(Sender: TObject);
+begin
+  if Assigned(FHooks.Patterns) then
+  begin
+    FHooks.Patterns();
   end;
 end;
 

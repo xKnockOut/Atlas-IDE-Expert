@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..316] of string = (
+  cCatalogLinesDePackages: array[0..326] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -74,6 +74,25 @@ const
     ' der Bibliothek zuerst erreicht; die Meldung nennt die Bibliothek, ihren Ordner, die verwendeten Units und die gefundene Lizenz. Schnellkorrektur: In atlas.json ergänzen legt unter sbom.components ein' +
     'en Eintrag mit den erkannten Werten an; was fehlt, bleibt leer zum Ausfüllen. Läuft projektweit (--check, Hintergrundprüfung), sobald die Projektgruppe indiziert ist, nicht beim Tippen. Units des Proj' +
     'ekts, der Projektgruppe und der Delphi-Installation zählen nicht."',
+    '    },',
+    '{',
+    '      "id": "license-not-allowed",',
+    '      "name": "Bibliothek mit einer Lizenz, die das Projekt nicht erlaubt",',
+    '      "description": "Eine Bibliothek, die das Programm einbindet, hat eine Lizenz, die sbom.licenses.deny in der atlas.json (oder settings.json) verbietet, etwa GPL-* in einem geschlossenen, verkauft' +
+    'en Programm. Die Lizenz stammt aus derselben Stückliste wie bei --sbom (erkannt aus LICENSE oder COPYING oder unter sbom.components eingetragen). Muster sind SPDX-Kennungen mit * am Ende (GPL-*, ohne ' +
+    'Beachtung der Groß-/Kleinschreibung). Ein Ausdruck mit OR gilt als erlaubt, wenn eine Alternative nicht unter deny fällt; mit AND müssen alle Teile erlaubt sein; eine Ausnahme nach WITH (Classpath-exc' +
+    'eption-2.0) hebt das Verbot nicht auf. Gemeldet an der ersten uses-Stelle jeder Datei des Projekts, die eine Unit der Bibliothek einbindet (bei mehreren Units die früheste), in der .dpr an ihren eigen' +
+    'en Einträgen. Nach einer Prüfung mit Begründung unterdrücken (// lsp-ignore: license-not-allowed -- Grund). Schweigt in Testprojekten, in Dateien der Bibliothek selbst, beim Tippen und für Bibliotheke' +
+    'n ohne Lizenz (die meldet sbom-component-incomplete). Atlas gibt keine Rechtsberatung."',
+    '    },',
+    '{',
+    '      "id": "license-review",',
+    '      "name": "Bibliothek mit einer Lizenz, die zu prüfen ist",',
+    '      "description": "Eine Bibliothek, die das Programm einbindet, hat eine Lizenz, die sbom.licenses.review in der atlas.json (oder settings.json) für eine Prüfung vor dem Ausliefern vorsieht, etwa L' +
+    'GPL-* oder MPL-*. Delphi linkt die Units fest in die exe: Die LGPL verlangt dann, dass Nutzer das Programm mit einer geänderten Fassung der Bibliothek neu linken können (Objektdateien mitliefern), die' +
+    ' MPL, dass Änderungen an ihren Dateien offengelegt werden. Muster und Auswertung wie bei license-not-allowed (OR nimmt die mildeste Alternative, AND den strengsten Teil). Gemeldet an der ersten uses-S' +
+    'telle jeder Datei des Projekts, die eine Unit der Bibliothek einbindet, in der .dpr an ihren eigenen Einträgen. Nach der Prüfung mit Begründung unterdrücken (// lsp-ignore: license-review -- statisch ' +
+    'gelinkt, Objektdateien liegen bei). Schweigt in Testprojekten, in Dateien der Bibliothek selbst, beim Tippen und für Bibliotheken ohne Lizenz. Atlas gibt keine Rechtsberatung."',
     '    },',
     '{',
     '      "id": "project-source-layout",',
@@ -289,8 +308,8 @@ const
     '      "name": "DUnitX-Test ohne Assert",',
     '      "description": "Eine [Test]- oder [TestCase]-Methode, die keine Prüfung aufruft, weder selbst noch über ihre lokalen Routinen, Methoden derselben Klasse, Routinen der Unit oder freie Routinen an' +
     'derer Units, die der Symbolindex kennt (AssertTextPair aus einer gemeinsamen Testunit): Sie ist immer grün. Als Prüfung zählen Aufrufe nach assertPatterns (Vorgabe Assert.*, WillRaise*, Check*), Syste' +
-    'm.Assert und Aufrufe an Klassen mit Assert im Namen (TRuleAssert.Reports). Tests mit [WillRaise] oder [Ignore] bleiben still. Sicherheit hoch. Korrekturen: Assert.Pass als Platzhalter einfügen oder zu' +
-    'r Methode springen.",',
+    'm.Assert, TProperty.Check (Atlas.Testing.Properties) und Aufrufe an Klassen mit Assert im Namen (TRuleAssert.Reports). Tests mit [WillRaise] oder [Ignore] bleiben still. Sicherheit hoch. Korrekturen: ' +
+    'Assert.Pass als Platzhalter einfügen oder zur Methode springen.",',
     '      "options": [',
     '        {',
     '          "name": "assertPatterns",',

@@ -25,6 +25,8 @@
 //   Kontextmenü des Baums führt die Auswahl N-mal bzw. einzeln in zufälliger
 //   Reihenfolge aus (#1782), misst die Benchmarks der Auswahl (#2622) und führt die Auswahl mit Spurensuche aus
 //   (#2625); die Einträge liefert Atlas.IDE.Tests.Testing.ExplorerSeries.
+// - Meldet ein gewählter Test einen neuen verkleinerten Fall einer Eigenschaftsprüfung (#2629), zeigen die
+//   Einzelheiten den Knopf „Als [TestCase] übernehmen“ (Atlas.IDE.Tests.Testing.PropertyCasesCommand).
 // - Testlisten (#2167): Reiter, Kopfzeile und Ausführen in
 //   Atlas.IDE.Tests.Testing.ListCommands (TAtlasIdeTestLists.Instance); das Fenster liefert
 //   ihnen den Stand (Connect) und zeigt im Reiter einer Liste nur deren Tests.
@@ -57,6 +59,7 @@ uses
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.HangActions,
   Atlas.IDE.Tests.Testing.ExplorerSeries,
+  Atlas.IDE.Tests.Testing.PropertyCasesCommand,
   Atlas.IDE.Tests.Testing.ListCommands,
   Atlas.IDE.Tests.Testing.ExplorerLog,
   Atlas.IDE.Tests.Testing.ExplorerTicker,
@@ -78,6 +81,7 @@ type
     FTests: TAtlasIdeTests;
     FDebugger: TAtlasIdeTestDebugger;
     FMeasuring: TAtlasIdeExplorerSeries;
+    FPins: TAtlasIdePropertyCases;
     FQueries: TAtlasTestStateQueries;
     FNext: TAtlasTestsReportedProc;
     FTicker: TAtlasIdeTestExplorerTicker;
@@ -116,11 +120,11 @@ type
     /// ohne Auswahl eine Meldung.</summary>
     function Selection(AWithMessage: Boolean): TAtlasTestSelection;
   public
-    /// <summary>ATests, ADebugger und AMeasuring (Serien, Benchmarks und Spuren im Kontextmenü) gehören dem Aufrufer
-    /// und leben länger; AQueries nennt veraltete (#1770) und wackelnde Tests (#1773, je nil = keine); ANext bekommt
-    /// jeden Lauf danach (nil = keiner).</summary>
+    /// <summary>ATests, ADebugger, AMeasuring (Serien, Benchmarks und Spuren im Kontextmenü) und APins (verkleinerte
+    /// Fälle übernehmen, #2629) gehören dem Aufrufer und leben länger; AQueries nennt veraltete (#1770) und wackelnde
+    /// Tests (#1773, je nil = keine); ANext bekommt jeden Lauf danach (nil = keiner).</summary>
     constructor Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; AMeasuring: TAtlasIdeExplorerSeries;
-      const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
+      APins: TAtlasIdePropertyCases; const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
     destructor Destroy; override;
     /// <summary>Fenster „Atlas-Tests“ gewünscht (tests.run und tests.window)?</summary>
     class function Wanted: Boolean; static;
@@ -211,7 +215,8 @@ end;
 { TAtlasIdeTestExplorer }
 
 constructor TAtlasIdeTestExplorer.Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger;
-  AMeasuring: TAtlasIdeExplorerSeries; const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
+  AMeasuring: TAtlasIdeExplorerSeries; APins: TAtlasIdePropertyCases; const AQueries: TAtlasTestStateQueries;
+  const ANext: TAtlasTestsReportedProc);
 var
   mView: IAtlasTestsExplorerView;
 begin
@@ -219,6 +224,7 @@ begin
   FTests := ATests;
   FDebugger := ADebugger;
   FMeasuring := AMeasuring;
+  FPins := APins;
   FQueries := AQueries;
   FNext := ANext;
   FResults := TDictionary<string, TProjectRun>.Create;
@@ -312,6 +318,7 @@ begin
   mHandlers.OnProject := ChooseProject;
   mHandlers.OnOpenNode := OpenNode;
   mHandlers.OnSelect := Selected;
+  mHandlers.OnPinCase := FPins.Pin;
   // TProc<string, Integer> nimmt keine Methode mit const-Parameter (E2010).
   mHandlers.OnOpenLine :=
     procedure(AFileName: string; ALine: Integer)
@@ -606,6 +613,7 @@ procedure TAtlasIdeTestExplorer.Selected(ANode: Integer);
 var
   mFrame: IAtlasTestsExplorerView;
   mTexts: TAtlasTestDetailTexts;
+  mResults: TArray<TTestCaseResult>;
   mName: string;
   mCount: Integer;
 begin
@@ -619,6 +627,7 @@ begin
   if mName = '' then
   begin
     mFrame.SetDetails(nil);
+    mFrame.SetPinCase(False);
     Exit;
   end;
   mTexts.Passed := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerDetailPassed);
@@ -629,8 +638,10 @@ begin
   mTexts.Actual := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerDetailActual);
   mTexts.Stack := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerDetailStack);
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
-  mFrame.SetDetails(FlakyDetails(FNodes[ANode], FUnits) + TAtlasTestExplorer.DetailLines(
-    TAtlasTestExplorer.ResultsOf(FNodes[ANode], FUnits, StatusInput(FProject).Cases), FRefs, mTexts));
+  mResults := TAtlasTestExplorer.ResultsOf(FNodes[ANode], FUnits, StatusInput(FProject).Cases);
+  mFrame.SetDetails(FlakyDetails(FNodes[ANode], FUnits) + TAtlasTestExplorer.DetailLines(mResults, FRefs, mTexts));
+  // Neuer verkleinerter Fall einer Eigenschaftsprüfung (#2629): Knopf „Als [TestCase] übernehmen“.
+  mFrame.SetPinCase(FPins.Offer(FNodes[ANode], mResults));
 end;
 
 procedure TAtlasIdeTestExplorer.FileSaved(const AFileName: string);

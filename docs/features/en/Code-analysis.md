@@ -120,7 +120,7 @@ Settings: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools › Opt
 
 ## Check rules
 
-**403 check rules** in four categories: 265 bugs, 127 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**406 check rules** in four categories: 266 bugs, 129 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 
@@ -631,6 +631,15 @@ Compiler errors while typing, without a build.
   - `Edit` without `Post` is only reported for datasets
 - **Suppress** with `// lsp-ignore: rule`, with reports of unused or misspelled suppressions
 - **Baseline** for legacy projects: hide known findings, report only new ones
+- **Patterns in suppressions and baseline (#2614):** Many identical suppressions usually mean a false alarm of the rule or a missing option.
+  - Call: button "Detect patterns …" on the "Check rules" options page (next to "Analyze" at the suppressions) or `AtlasServer --check . --suppression-patterns` (text or JSON, `--min-pattern-size`, exit code 0; see [Command line](Command-line.md)).
+  - Grouped per rule over all `lsp-ignore` places (also with a reason after `--`) and all baseline entries.
+  - Features come from the syntax tree: what the handler body does (return a value, read a file, write, parse text), the surrounding call with the argument position, a constant value, the kind of statement, folder of the unit and the reason, without numbers and names.
+  - Groups with the same features from 10 cases appear in the dialog ("Handler with a fallback value when reading as best as it can" for `catch-all-without-raise`); the lines name rule, cases and features, the right side shows details, example places and the suggestion.
+  - Suggestions: numbers into the option `allowed`, a path exception `exclude`, a new option of the rule or "Report the pattern as a false alarm".
+  - "Apply" writes the numbers or patterns into `rules` of the project's `atlas.json` (comments and other keys stay), but only where the rule already has the option; otherwise "Copy as issue text" remains (features and suggestion, without paths and names of the project).
+  - "Report the pattern as a false alarm …" opens the dialog of [Report a false alarm](#report-a-false-alarm-with-a-minimal-case-2604) without a case, with the features as the reason; the button exists only with `problems.reportFalseAlarm`.
+  - Nothing is changed or sent before a click. Setting: `ruleChecks.suppressionPatterns` (default on; off = no button).
 - **Compiler check after saving** and the messages of the "Build" tab
 - **Check search paths and defines** of the active project (card on the Atlas welcome page)
 - **Gaps in the index (#2993, `index.coverage`, default on):** If a unit from a `uses` clause is missing in the index (not on the search paths, only as `.dcu`, excluded by `index.exclude`, parse error), some rules stay silent there or check only partly (`unresolved-identifier`, `unresolved-type`, `unresolved-attribute`, `overload-resolution`, `type-kind-required`, `xmldoc-mismatch`). The status field shows "Index: 3 units missing" (a click opens "Atlas setup" with the list and reasons), `get_index_coverage` and `AtlasServer --check . --index-coverage` name reason, users and affected rules, `get_diagnostics` and `check_code` append a hint when something is missing for the checked unit
