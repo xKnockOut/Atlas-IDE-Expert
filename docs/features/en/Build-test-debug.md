@@ -547,6 +547,17 @@ With a test suite that runs for minutes, after a fix you only want to know wheth
 - In the context menu of the tree the entry *Failed first* (with a check mark) switches the same setting. Runs of single tests, series, test lists and “Tests on save” stay one run.
 Settings: `tests.failedFirst`
 
+### Comparison with the last run (#2404)
+After a run, what changed counts first: which tests are newly red, which are green again? With `tests.runChanges` (default on) Atlas classifies every test after a run against the run before in which the test ran (a partial run counts too, such as “Re-run failed” or “Failed first”).
+- *Newly red*: was green, is red now. *Green again*: was red, is green now. *Still red* and *unchanged green* change nothing about the result.
+- When the body of the test changes (checksum as for “stale”, #1770) it is called *changed* instead of claiming “newly red”, a test without an earlier run is *new*, a flaky test (#1773) is *flaky*: it does not report “newly red” all the time.
+- The *Atlas Tests* window shows a header row with numbers below the filters: “2 newly red”, “5 green again”, “1 still red”, “40 unchanged green”, “3 changed”. Each number is a filter like *failed*; the filters can be hidden through “Customize bar”. Without a comparison (first run, `tests.runChanges` off, after an IDE restart until the next run) there is no header row.
+- Behind the test in the tree stands “· newly red”, “· green again”, “· changed” or “· new”; the details state the classification with the time: “Since the previous run: newly red, was green at 11:02” (with the date when it was another day). The test mark in the editor appends the same to its caption (“… · newly red, was green at 11:02”).
+- The Atlas status bar shows “· 2 newly red” after the test state when tests are newly red; the tooltip gives the number.
+- The classification is kept per test project for the running IDE session; runs that contain only part of the tests complete it test by test. It rests on the history of the runs per test (`tests.flaky.runs`, #1773), which Atlas also keeps with `tests.flaky` off as long as `tests.runChanges` is on.
+- `tests.runChanges` off: no header row, no marks, nothing added to details, test mark and status bar.
+Setting: `tests.runChanges`
+
 ### Leaks per test (#1774)
 
 - With a leak monitor in the test project (`DUnitX.MemoryLeakMonitor.FastMM4` or `FastMM5`), DUnitX reports a test that does not free memory as a failure (“40 bytes were leaked in the test method”). Atlas shows it as passed with a leak: the mark turns yellow, “Run test · passed · leak: 40 bytes”.

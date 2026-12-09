@@ -286,6 +286,9 @@ type
     /// <summary>Läufe je Benchmark-Messung nach dem Aufwärmlauf (#2622, tests.benchmark.runs),
     /// cMinTestsBenchmarkRuns bis cMaxTestsBenchmarkRuns.</summary>
     TestsBenchmarkRuns: Integer;
+    /// <summary>Vergleich zum letzten Lauf zeigen: neu rot, wieder grün, weiter rot (#2404, tests.runChanges).
+    /// </summary>
+    TestsRunChanges: Boolean;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>
@@ -831,6 +834,7 @@ begin
   TestsFlaky := True;
   TestsFlakyRuns := cDefaultTestsFlakyRuns;
   TestsBenchmarkRuns := cDefaultTestsBenchmarkRuns;
+  TestsRunChanges := True;
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationSuggest := True;
@@ -880,6 +884,7 @@ begin
   AIo.Flag('TestsFlaky', TestsFlaky);
   AIo.Number('TestsFlakyRuns', TestsFlakyRuns);
   AIo.Number('TestsBenchmarkRuns', TestsBenchmarkRuns);
+  AIo.Flag('TestsRunChanges', TestsRunChanges);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Flag('TestsMutationSuggest', TestsMutationSuggest);

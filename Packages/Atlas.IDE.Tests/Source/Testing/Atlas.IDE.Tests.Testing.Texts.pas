@@ -86,7 +86,11 @@ type
     TracesNoteNotRemoved,
     // Zuletzt rote Tests zuerst (#2401).
     FailedFirstStarted, FailedFirstFirstDone, FailedFirstRestRunning, FailedFirstRestCancelled,
-    FailedFirstRestSkipped);
+    FailedFirstRestSkipped,
+    // Vergleich zum letzten Lauf (#2404): Marken im Baum (%s Zeilentext), Beschreibung je Einteilung (%s = Zeitpunkt
+    // des Laufs davor) für Einzelheiten und Testmarke, Statuszeile.
+    ChangeMarkNewRed, ChangeMarkFixed, ChangeMarkChanged, ChangeMarkAdded, ChangeNewRed, ChangeFixed, ChangeStillRed,
+    ChangeStillGreen, ChangeChanged, ChangeAdded, ChangeDetail, StatusFieldNewRed, StatusFieldNewRedHint);
 
   TAtlasTestsStrings = class
   public
@@ -435,7 +439,20 @@ const
      'Tests: Der Rest läuft … (Abbrechen: „Testserie oder Rest abbrechen“ im Kontextmenü des Fensters ' +
        '„Atlas-Tests“ oder in der Befehlspalette.)',
      'Tests: %s: Rest abgebrochen; es gilt der Stand der zuletzt roten Tests.',
-     'Tests: %s: Der Rest läuft nicht, weil der erste Lauf nicht mit einem Bericht endete.'),
+     'Tests: %s: Der Rest läuft nicht, weil der erste Lauf nicht mit einem Bericht endete.',
+     '%s · neu rot',
+     '%s · wieder grün',
+     '%s · geändert',
+     '%s · neu',
+     'neu rot, war grün um %s',
+     'wieder grün, war rot um %s',
+     'weiter rot, auch um %s rot',
+     'unverändert grün, auch um %s grün',
+     'geändert, der Rumpf war beim Lauf um %s ein anderer',
+     'neu, noch kein Lauf davor',
+     'Seit dem Lauf davor: %s',
+     '%d neu rot',
+     'Neu rot seit dem Lauf davor: %d'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -767,7 +784,20 @@ const
      'Tests: The rest is running … (To cancel: “Cancel test series or rest” in the context menu of the ' +
        '“Atlas Tests” window or in the command palette.)',
      'Tests: %s: rest cancelled; the state of the tests that failed last time stands.',
-     'Tests: %s: The rest does not run because the first run did not end with a report.'));
+     'Tests: %s: The rest does not run because the first run did not end with a report.',
+     '%s · newly red',
+     '%s · green again',
+     '%s · changed',
+     '%s · new',
+     'newly red, was green at %s',
+     'green again, was red at %s',
+     'still red, also red at %s',
+     'unchanged green, also green at %s',
+     'changed, the body was different in the run at %s',
+     'new, no run before',
+     'Since the previous run: %s',
+     '%d newly red',
+     'Newly red since the previous run: %d'));
 
 { TAtlasTestsStrings }
 

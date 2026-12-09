@@ -157,6 +157,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.ExplorerChanges,
   Atlas.IDE.Tests.Testing.Texts;
 
 function KeyOf(const AFileName: string): string;
@@ -409,6 +410,7 @@ begin
     mState := FQueries.StateOf(mScanned.Found, mScanned.Lines);
     mInput.StaleKeys := mState.StaleKeys;
     mInput.Flaky := mState.Flaky;
+    mInput.Changes := mState.Changes;
     FUnits := FUnits + [mInput];
   end;
 end;
@@ -464,7 +466,10 @@ begin
   mTexts.Ignored := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerIgnored);
   mTexts.Flaky := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerFlakyMark);
   mTexts.Hung := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerHungMark);
+  TAtlasIdeExplorerChanges.FillMarks(mTexts);
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
+  // Vor den Filtern: Ohne Kopfzeile gelten ihre Filter nicht mehr.
+  TAtlasIdeExplorerChanges.ShowHeader(mFrame, FNodes);
   mVisible := TAtlasTestExplorer.Visible(FNodes, mFrame.Filters, mFrame.SearchText,
     TAtlasSettings.Current.TestsSlowMs);
   if Lists <> nil then
@@ -629,7 +634,8 @@ begin
   mTexts.Actual := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerDetailActual);
   mTexts.Stack := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerDetailStack);
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
-  mFrame.SetDetails(FlakyDetails(FNodes[ANode], FUnits) + TAtlasTestExplorer.DetailLines(
+  mFrame.SetDetails(TAtlasIdeExplorerChanges.DetailLines(FNodes[ANode], FUnits) +
+    FlakyDetails(FNodes[ANode], FUnits) + TAtlasTestExplorer.DetailLines(
     TAtlasTestExplorer.ResultsOf(FNodes[ANode], FUnits, StatusInput(FProject).Cases), FRefs, mTexts));
 end;
 
@@ -694,6 +700,7 @@ begin
     Exit;
   end;
   Result.Stale := TAtlasTestExplorerChoice.StaleCount(FNodes);
+  Result.NewRed := TAtlasIdeExplorerChanges.NewRed(FNodes);
 end;
 
 procedure TAtlasIdeTestExplorer.ShowFailedRun(const AProject: string);

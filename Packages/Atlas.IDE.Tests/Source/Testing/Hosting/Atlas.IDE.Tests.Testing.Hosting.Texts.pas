@@ -57,7 +57,10 @@ type
     TracesMenu, TracesMenuRun, TracesTitle, TracesColumnFixture, TracesColumnTrace, TracesJump, TracesRemove,
     TracesHint,
     // Zuletzt rote zuerst (#2401).
-    ExplorerFailedFirst, ExplorerFailedFirstHint);
+    ExplorerFailedFirst, ExplorerFailedFirstHint,
+    // Vergleich zum letzten Lauf (#2404): Filter der Kopfzeile, %s = Anzahl.
+    ExplorerChangeNewRed, ExplorerChangeFixed, ExplorerChangeStillRed, ExplorerChangeStillGreen,
+    ExplorerChangeChanged);
 
   TAtlasTestsHostingTexts = class
   public
@@ -256,7 +259,12 @@ const
      'Neu angelegte Einträge lassen sich entfernen; geänderte und gelöschte bleiben unberührt. Doppelklick springt zur Fixture. Andere Programme können im selben Zeitraum Dateien ändern.',
      'Zuletzt rote zuerst',
      'Bei „Alle ausführen“ laufen erst die Tests, die beim letzten Lauf rot waren, danach der Rest ' +
-       '(tests.failedFirst).'),
+       '(tests.failedFirst).',
+     '%s neu rot',
+     '%s wieder grün',
+     '%s weiter rot',
+     '%s unverändert grün',
+     '%s geändert'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -438,7 +446,12 @@ const
      'Remove traces …',
      'New entries can be removed; changed and deleted ones stay untouched. Double-click jumps to the fixture. Other programs may change files during the same time.',
      'Failed first',
-     'With “Run all”, the tests that failed last time run first, then the rest (tests.failedFirst).'));
+     'With “Run all”, the tests that failed last time run first, then the rest (tests.failedFirst).',
+     '%s newly red',
+     '%s green again',
+     '%s still red',
+     '%s unchanged green',
+     '%s changed'));
 
 { TAtlasTestsHostingTexts }
 
