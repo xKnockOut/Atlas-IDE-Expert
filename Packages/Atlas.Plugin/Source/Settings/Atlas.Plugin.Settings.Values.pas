@@ -591,6 +591,9 @@ type
     property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
       write FBuild.BuildSwitchesInStatusBar;
     property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;
+    property BuildErrorInsightCheck: Boolean read FBuild.BuildErrorInsightCheck write FBuild.BuildErrorInsightCheck;
+    property BuildErrorInsightOffered: Boolean read FBuild.BuildErrorInsightOffered
+      write FBuild.BuildErrorInsightOffered;
     property ReleaseGuard: Boolean read FBuild.ReleaseGuard write FBuild.ReleaseGuard;
     property BuildGate: string read FBuild.BuildGate write FBuild.BuildGate;
     property TasksEnabled: Boolean read FBuild.TasksEnabled write FBuild.TasksEnabled;

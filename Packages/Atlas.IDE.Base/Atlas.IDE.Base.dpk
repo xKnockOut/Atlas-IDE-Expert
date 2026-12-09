@@ -778,6 +778,8 @@ contains
   Atlas.Plugin.Build.MessageReport in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.MessageReport.pas',
   Atlas.Plugin.Build.FollowUps in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.FollowUps.pas',
   Atlas.Plugin.Build.RoutineStarts in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.RoutineStarts.pas',
+  Atlas.Plugin.Build.Contract.Insight in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Insight.pas',
+  Atlas.Plugin.Build.ErrorInsightCheck in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.ErrorInsightCheck.pas',
   Atlas.Plugin.Build.LastMessages in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.LastMessages.pas',
   Atlas.Plugin.Build.Messages in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Messages.pas',
   Atlas.Plugin.Build.Contract in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.pas',
