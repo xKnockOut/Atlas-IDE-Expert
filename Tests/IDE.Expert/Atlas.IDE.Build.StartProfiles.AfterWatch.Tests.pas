@@ -56,12 +56,36 @@ type
     procedure ClockGoingBackwardsKeepsWaiting;
     [Test]
     procedure WithoutHostFunctionsNothingHappens;
+    [Test]
+    procedure DebuggedProgramEndsWithItsProcess;
+    [Test]
+    procedure DebuggedProgramShorterThanOnePollIsNotMissed;
+    [Test]
+    procedure DebuggerEntryIgnoresTheProcessList;
+    [Test]
+    procedure ChildProcessOfTheDebuggedProgramKeepsTheWaitOpen;
+    [Test]
+    procedure DebuggerEntryGivesUpWhenNoProcessAppears;
+    [Test]
+    procedure DebuggerEventsWithoutDebuggerEntryAreIgnored;
+    [Test]
+    procedure FastPollingWhileTheProgramIsAwaited;
+    [Test]
+    procedure FastPollingEndsWithTheWindow;
+    [Test]
+    procedure FastPollingContinuesWhileCompiling;
+    [Test]
+    procedure FastPollingEndsOnceTheProgramRuns;
+    [Test]
+    procedure FastPollingNeverForAnEntryWithDebugger;
   end;
 
 implementation
 
 const
   cProject = 'C:\P\Kasse.dproj';
+  cProfile = 'Kasse mit Testdaten';
+  cTask = 'Protokolle einsammeln';
   cProgram = 'Kasse.exe';
 
 procedure TAtlasStartAfterWatchTests.SetUp;
@@ -279,6 +303,116 @@ begin
   finally
     mWatch.Free;
   end;
+end;
+
+procedure TAtlasStartAfterWatchTests.DebuggedProgramEndsWithItsProcess;
+begin
+  FWatch.ArmDebugger(cProject, cProfile, cTask, cProgram);
+  FWatch.DebugStarted(100);
+  FWatch.Poll;
+  Assert.AreEqual(0, Integer(Length(FEnded)));
+  FWatch.DebugEnded(100);
+  FWatch.Poll;
+  FWatch.Poll;
+  Assert.AreEqual(1, Integer(Length(FEnded)));
+  Assert.IsFalse(FWatch.Waiting);
+end;
+
+procedure TAtlasStartAfterWatchTests.DebuggedProgramShorterThanOnePollIsNotMissed;
+begin
+  FWatch.ArmDebugger(cProject, cProfile, cTask, cProgram);
+  FWatch.DebugStarted(100);
+  FWatch.DebugEnded(100);
+  FWatch.Poll;
+  Assert.AreEqual(1, Integer(Length(FEnded)), 'Anfang und Ende zwischen zwei Takten');
+end;
+
+procedure TAtlasStartAfterWatchTests.DebuggerEntryIgnoresTheProcessList;
+begin
+  FWatch.ArmDebugger(cProject, cProfile, cTask, cProgram);
+  Run(TArray<Cardinal>.Create(100));
+  Run(nil);
+  Assert.AreEqual(0, Integer(Length(FEnded)), 'nur die Prozesse des Debuggers zählen');
+  Assert.IsTrue(FWatch.Waiting);
+end;
+
+procedure TAtlasStartAfterWatchTests.ChildProcessOfTheDebuggedProgramKeepsTheWaitOpen;
+begin
+  FWatch.ArmDebugger(cProject, cProfile, cTask, cProgram);
+  FWatch.DebugStarted(100);
+  FWatch.DebugStarted(101);
+  FWatch.DebugEnded(100);
+  FWatch.Poll;
+  Assert.AreEqual(0, Integer(Length(FEnded)));
+  FWatch.DebugEnded(101);
+  FWatch.Poll;
+  Assert.AreEqual(1, Integer(Length(FEnded)));
+end;
+
+procedure TAtlasStartAfterWatchTests.DebuggerEntryGivesUpWhenNoProcessAppears;
+begin
+  FWatch.ArmDebugger(cProject, cProfile, cTask, cProgram);
+  FClockMs := FClockMs + TAtlasStartAfterWatch.cAppearMs + 1;
+  FWatch.Poll;
+  Assert.IsFalse(FWatch.Waiting);
+  Assert.AreEqual(0, Integer(Length(FEnded)));
+end;
+
+procedure TAtlasStartAfterWatchTests.DebuggerEventsWithoutDebuggerEntryAreIgnored;
+begin
+  FWatch.DebugStarted(100);
+  FWatch.DebugEnded(100);
+  FWatch.Poll;
+  Assert.AreEqual(0, Integer(Length(FEnded)));
+  Arm(cTask, cProgram);
+  FWatch.DebugStarted(100);
+  FWatch.DebugEnded(100);
+  Run(nil);
+  Assert.AreEqual(0, Integer(Length(FEnded)), 'der Eintrag ohne Debugger wartet auf die Prozessliste');
+  Assert.IsTrue(FWatch.Waiting);
+end;
+
+procedure TAtlasStartAfterWatchTests.FastPollingWhileTheProgramIsAwaited;
+begin
+  Assert.IsFalse(FWatch.FastPolling, 'ohne Eintrag kein schneller Takt');
+  Arm(cTask, cProgram);
+  Assert.IsTrue(FWatch.FastPolling);
+end;
+
+procedure TAtlasStartAfterWatchTests.FastPollingEndsWithTheWindow;
+begin
+  Arm(cTask, cProgram);
+  FClockMs := FClockMs + TAtlasStartAfterWatch.cFastMs;
+  Assert.IsTrue(FWatch.FastPolling, 'genau an der Grenze noch');
+  FClockMs := FClockMs + 1;
+  Assert.IsFalse(FWatch.FastPolling);
+  Run(nil);
+  Assert.IsTrue(FWatch.Waiting, 'der Grundtakt wartet weiter bis cAppearMs');
+end;
+
+procedure TAtlasStartAfterWatchTests.FastPollingContinuesWhileCompiling;
+begin
+  Arm(cTask, cProgram);
+  FBusy := True;
+  FClockMs := FClockMs + 10 * TAtlasStartAfterWatch.cFastMs;
+  Assert.IsTrue(FWatch.FastPolling, 'beim Übersetzen bleibt der Takt schnell');
+  Run(nil);
+  FBusy := False;
+  Assert.IsTrue(FWatch.FastPolling, 'die Zeit zählt ab dem Ende des Übersetzens');
+end;
+
+procedure TAtlasStartAfterWatchTests.FastPollingEndsOnceTheProgramRuns;
+begin
+  Arm(cTask, cProgram);
+  Run(TArray<Cardinal>.Create(100));
+  Assert.IsFalse(FWatch.FastPolling, 'ist das Programm da, genügt der Grundtakt');
+  Assert.IsTrue(FWatch.Waiting);
+end;
+
+procedure TAtlasStartAfterWatchTests.FastPollingNeverForAnEntryWithDebugger;
+begin
+  FWatch.ArmDebugger(cProject, cProfile, cTask, cProgram);
+  Assert.IsFalse(FWatch.FastPolling, 'der Debugger meldet selbst');
 end;
 
 end.

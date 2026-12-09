@@ -434,6 +434,7 @@ type
     property ProblemsUpdate: string read FRules.ProblemsUpdate write FRules.ProblemsUpdate;
     property ProblemsLiveDelayMs: Integer read FRules.ProblemsLiveDelayMs write FRules.ProblemsLiveDelayMs;
     property FixBulk: Boolean read FRules.FixBulk write FRules.FixBulk;
+    property RulesPreview: Boolean read FRules.RulesPreview write FRules.RulesPreview;
     property ProblemsReportFalseAlarm: Boolean read FRules.ProblemsReportFalseAlarm
       write FRules.ProblemsReportFalseAlarm;
     property RuleChecksSuppressionPatterns: Boolean read FRules.RuleChecksSuppressionPatterns
@@ -614,6 +615,8 @@ type
     property TasksRunOnSave: Boolean read FBuild.TasksRunOnSave write FBuild.TasksRunOnSave;
     property TasksStartProfiles: Boolean read FBuild.TasksStartProfiles write FBuild.TasksStartProfiles;
     property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
+    property BuildNotifyAfterSeconds: Integer read FBuild.BuildNotifyAfterSeconds
+      write FBuild.BuildNotifyAfterSeconds;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
     property BuildSdkCheck: Boolean read FBuild.BuildSdkCheck write FBuild.BuildSdkCheck;

@@ -14,8 +14,10 @@
 // - Einträge der Quellen „Build fertig“ und „Hintergrundprüfung“ nach jedem
 //   Lauf (BuildFinished) mit „Zum Fehler“; Builds des Benutzers mit lesbaren
 //   Meldungen nach der Bewertung von #530 (BuildEvaluated: Basislinie,
-//   build.zeroHints, build.warningsAsErrors). Eine eigene Einblendung „Build
-//   fertig“ gibt es noch nicht (#535); dort wirken Show und Collect gleich.
+//   build.zeroHints, build.warningsAsErrors). Nach einem langen Build bei
+//   Hintergrund der IDE kommt dazu die Meldung außerhalb der IDE (Taskleiste,
+//   Windows-Benachrichtigung, #535, Atlas.IDE.Base.Platform.Notifications.Alert);
+//   dort wirken Show und Collect gleich.
 // Die übrigen Quellen melden selbst über IAtlasNotificationCenter.
 
 interface
@@ -89,6 +91,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Notifications.Center,
+  Atlas.IDE.Base.Platform.Notifications.Alert,
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Notifications.Strings,
   Atlas.Plugin.Settings.Access,
@@ -130,6 +133,7 @@ end;
 
 destructor TAtlasIdeNotifications.Destroy;
 begin
+  TAtlasIdeBuildAlert.Shutdown;
   // Erst abmelden, dann freigeben (#493).
   TAtlasNotificationCenter.Default.RemoveListener(FListener);
   if FInstance = Self then
@@ -320,6 +324,31 @@ begin
   end;
 end;
 
+/// <summary>Springt zu AMessage; Meldungen zählen ab 1, der Editor ab 0.</summary>
+procedure GoToMessage(const AMessage: TAtlasCompilerMessage);
+begin
+  TAtlasIdeNavigation.GoToLocation(AMessage.FileName, Max(0, AMessage.Line - 1), Max(0, AMessage.Column - 1));
+end;
+
+/// <summary>Meldung außerhalb der IDE nach einem langen Build (#535); Schwelle und Vordergrund prüft die Meldung.
+/// </summary>
+procedure Alert(const ANotice: TAtlasBuildNotice; const AProject: TAtlasCompileProject; const ATitle, AText: string);
+var
+  mTarget: TAtlasCompilerMessage;
+  mHasTarget: Boolean;
+begin
+  mTarget := ANotice.Target;
+  mHasTarget := ANotice.HasTarget;
+  TAtlasIdeBuildAlert.Offer(AProject, ANotice.Severity, ATitle, AText,
+    procedure
+    begin
+      if mHasTarget then
+      begin
+        GoToMessage(mTarget);
+      end;
+    end);
+end;
+
 class procedure TAtlasIdeNotifications.Post(const ANotice: TAtlasBuildNotice; const AProject: TAtlasCompileProject);
 const
   /// <summary>Stelle der ersten Meldung: Datei(Zeile): Text.</summary>
@@ -352,12 +381,12 @@ begin
     mActions := [TAtlasNotificationCenter.Action(mAction,
       procedure
       begin
-        // Meldungen zählen ab 1, der Editor ab 0.
-        TAtlasIdeNavigation.GoToLocation(mTarget.FileName, Max(0, mTarget.Line - 1), Max(0, mTarget.Column - 1));
+        GoToMessage(mTarget);
       end)];
   end;
   TAtlasNotificationCenter.Default.Notify(TAtlasBuildNotices.SourceOf(AProject.Background), mNotice.Severity, mTitle,
     mText, mActions);
+  Alert(mNotice, AProject, mTitle, mText);
 end;
 
 end.

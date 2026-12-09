@@ -77,6 +77,7 @@ uses
   Mcp.Tools.BuildTest,
   Mcp.Tools.Build,
   Mcp.Tools.TestRun,
+  Mcp.Tools.SelfTest,
   Mcp.Tools.TestDesign,
   Mcp.Tools.Debug,
   Mcp.Tools.IdeContext,
@@ -125,7 +126,7 @@ end;
 const
   cNavigationTools = 14;
   cCheckTools = 8;
-  cContextTools = 62;
+  cContextTools = 63;
 
 /// <summary>Deutsche Spuren in einem englischen Text: Umlaute oder häufige deutsche Wörter.</summary>
 function LooksGerman(const AText: string): Boolean;
@@ -211,9 +212,10 @@ begin
   Assert.IsTrue(Pos(' qualified_name ', Joined(NamesOf(RegisterNavigationTools))) > 0);
   Assert.IsTrue(Pos(' search_meaning ', Joined(NamesOf(RegisterNavigationTools))) > 0);
   Assert.AreEqual(' get_last_build get_last_tests build_project run_tests get_profile get_mutants ' +
-    'suggest_test_cases explain_compiler_message ',
+    'suggest_test_cases explain_compiler_message get_last_selftest ',
     Joined(NamesOf(RegisterBuildTestTools)));
   Assert.AreEqual(' get_last_build ', Joined(NamesOf(AddGetLastBuild)));
+  Assert.AreEqual(' get_last_selftest ', Joined(NamesOf(AddGetLastSelfTest)));
   Assert.AreEqual(' explain_compiler_message ', Joined(NamesOf(AddExplainCompilerMessage)));
   Assert.AreEqual(' get_mutants ', Joined(NamesOf(AddGetMutants)));
   Assert.AreEqual(' suggest_test_cases ', Joined(NamesOf(AddSuggestTestCases)));

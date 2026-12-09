@@ -403,6 +403,9 @@ type
     /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
     /// Compile ungeprüft.</summary>
     BuildGateTimeoutMs: Integer;
+    /// <summary>Ein Build des Benutzers, der länger dauert (Sekunden), meldet sein Ende außerhalb der IDE, wenn sie
+    /// nicht im Vordergrund ist (build.notifyAfterSeconds, #535); 0 = aus.</summary>
+    BuildNotifyAfterSeconds: Integer;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -505,6 +508,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.GateBranches,
+  Atlas.Plugin.Build.LongBuild,
   Atlas.Plugin.Build.OpenBuildSettings,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.Verdict;
@@ -555,6 +559,7 @@ begin
   Result.BuildGate := 'off';
   Result.DefaultTasks;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
+  Result.BuildNotifyAfterSeconds := TAtlasLongBuild.cDefaultSeconds;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.DefaultDelivery;
@@ -588,6 +593,7 @@ begin
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
   DialogsVersionInfoAutoIncrement := NormalizedName(DialogsVersionInfoAutoIncrement, cVersionAutoIncrementNames);
+  BuildNotifyAfterSeconds := EnsureRange(BuildNotifyAfterSeconds, 0, TAtlasLongBuild.cMaxSeconds);
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
     BuildDeploymentCheck)];
   BuildSourceInfoFile := Trim(BuildSourceInfoFile);
@@ -653,6 +659,7 @@ begin
   AIo.Text('BuildGate', BuildGate);
   ExchangeTasks(AIo);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
+  AIo.Number('BuildNotifyAfterSeconds', BuildNotifyAfterSeconds);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   ExchangeDelivery(AIo);

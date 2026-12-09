@@ -71,6 +71,7 @@ contains
   Atlas.IDE.SelfTest.Shell.Sets in 'Source\Shell\Atlas.IDE.SelfTest.Shell.Sets.pas',
   Atlas.IDE.SelfTest.Shell.Run in 'Source\Shell\Atlas.IDE.SelfTest.Shell.Run.pas',
   Atlas.IDE.SelfTest.Shell.Session in 'Source\Shell\Atlas.IDE.SelfTest.Shell.Session.pas',
+  Atlas.IDE.SelfTest.Shell.AutoRun in 'Source\Shell\Atlas.IDE.SelfTest.Shell.AutoRun.pas',
   Atlas.IDE.SelfTest.Adapters.Module in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.Module.pas',
   Atlas.IDE.SelfTest.Adapters.LogTail in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.LogTail.pas',
   Atlas.IDE.SelfTest.Adapters.Texts in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.Texts.pas',

@@ -73,6 +73,9 @@ type
     ProblemsLiveDelayMs: Integer;
     /// <summary>„Alle sicheren Treffer korrigieren …“ im Fenster Atlas-Prüfung (#1352, fix.bulk).</summary>
     FixBulk: Boolean;
+    /// <summary>„Folgen prüfen …“ im Regel-Editor (#2602, rules.preview): Probelauf einer Regel vor dem Einschalten.
+    /// </summary>
+    RulesPreview: Boolean;
     /// <summary>„Fehlalarm melden …“ im Fenster Atlas-Prüfung und im Befund-Hover (#2604, problems.reportFalseAlarm).
     /// </summary>
     ProblemsReportFalseAlarm: Boolean;
@@ -142,6 +145,7 @@ begin
   Result.ProblemsUpdate := TAtlasProblemsUpdateSetting.Name(TAtlasProblemsUpdate.Live);
   Result.ProblemsLiveDelayMs := TAtlasProblemsUpdateSetting.cDefaultDelayMs;
   Result.FixBulk := True;
+  Result.RulesPreview := True;
   Result.ProblemsReportFalseAlarm := True;
   Result.RuleChecksSuppressionPatterns := True;
   Result.FixCompilerBulk := True;
@@ -198,6 +202,7 @@ begin
   end;
   AIo.Number('ProblemsLiveDelayMs', ProblemsLiveDelayMs);
   AIo.Flag('FixBulk', FixBulk);
+  AIo.Flag('RulesPreview', RulesPreview);
   AIo.Flag('ProblemsReportFalseAlarm', ProblemsReportFalseAlarm);
   AIo.Flag('RuleChecksSuppressionPatterns', RuleChecksSuppressionPatterns);
   AIo.Flag('FixCompilerBulk', FixCompilerBulk);

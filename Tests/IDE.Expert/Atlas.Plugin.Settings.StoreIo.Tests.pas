@@ -920,6 +920,7 @@ begin
   ASettings.ProblemsUpdate := 'save';
   ASettings.ProblemsLiveDelayMs := 900;
   ASettings.FixBulk := False;
+  ASettings.RulesPreview := False;
   ASettings.ProblemsReportFalseAlarm := False;
   ASettings.RuleChecksSuppressionPatterns := False;
   ASettings.FixCompilerBulk := False;
@@ -946,6 +947,7 @@ begin
   Assert.AreEqual('save', ALoaded.ProblemsUpdate);
   Assert.AreEqual(900, ALoaded.ProblemsLiveDelayMs);
   Assert.IsFalse(ALoaded.FixBulk);
+  Assert.IsFalse(ALoaded.RulesPreview);
   Assert.IsFalse(ALoaded.ProblemsReportFalseAlarm);
   Assert.IsFalse(ALoaded.RuleChecksSuppressionPatterns);
   Assert.IsFalse(ALoaded.FixCompilerBulk);
@@ -1004,6 +1006,7 @@ begin
   Assert.IsTrue(mSettings.ProblemsWindowFollowCursor);
   Assert.AreEqual($C050, mSettings.ProblemsWindowKey, 'Strg+Alt+P');
   Assert.IsTrue(mSettings.FixBulk, 'Sammelkorrektur (#1352) an');
+  Assert.IsTrue(mSettings.RulesPreview, 'Folgen prüfen im Regel-Editor (#2602) an');
   Assert.IsTrue(mSettings.ProblemsReportFalseAlarm, 'Fehlalarm melden (#2604) an');
   Assert.IsTrue(mSettings.RuleChecksSuppressionPatterns, 'Muster erkennen (#2614) an');
   Assert.IsTrue(mSettings.FixCompilerBulk, 'Compilerkorrekturen (#2631) an');

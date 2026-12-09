@@ -15,6 +15,9 @@ type
   public
     /// <summary>Anbieter, der immer AContext liefert.</summary>
     class function Fixed(const AContext: TRuleCheckContext): TRuleContextProvider; static;
+    /// <summary>Umfeld mit den eingebauten Regeln, den Vorgaben der Einstellungen und dem Pfad ARelativePath.
+    /// </summary>
+    class function Builtin(const ARelativePath: string): TRuleContextProvider; static;
     /// <summary>Prüfregeln je Dokument aus AProvider (nil = ohne Umfeld: Vorgaben, keine Regeln).</summary>
     class function From(const AProvider: TRuleContextProvider): ILspRuleDiagnostics; static;
     /// <summary>Ohne Umfeld: Syntaxfehler und Sprachmerkmale mit den Vorgaben, keine Regeln.</summary>
@@ -39,6 +42,8 @@ type
 implementation
 
 uses
+  Atlas.Common.Configuration.Contract,
+  Rules.Builtin,
   Rules.Contract.Api,
   Rules.Providers.DocumentChecks,
   Rules.Providers.DocumentActions,
@@ -59,6 +64,17 @@ begin
       AResult := AContext;
       Result := True;
     end;
+end;
+
+class function TTestLspRules.Builtin(const ARelativePath: string): TRuleContextProvider;
+var
+  mContext: TRuleCheckContext;
+begin
+  mContext := Default(TRuleCheckContext);
+  mContext.Rules := BuiltinRules;
+  mContext.Settings := TServerSettings.Default;
+  mContext.RelativePath := ARelativePath;
+  Result := Fixed(mContext);
 end;
 
 class function TTestLspRules.From(const AProvider: TRuleContextProvider): ILspRuleDiagnostics;
