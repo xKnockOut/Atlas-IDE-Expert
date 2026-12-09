@@ -60,6 +60,10 @@ const
   cMinTestsSlowdownMinMs = 10;
   cMaxTestsSlowdownMinMs = 60000;
   cDefaultTestsSlowdownMinMs = 50;
+  /// <summary>Grenzen und Vorgabe für tests.bisect.repeats (#2400).</summary>
+  cMinTestsBisectRepeats = 1;
+  cMaxTestsBisectRepeats = 3;
+  cDefaultTestsBisectRepeats = 1;
   /// <summary>Grenzen und Vorgabe für tests.mutation.timeoutSec (#1460).</summary>
   cMinTestsMutationTimeoutSec = 5;
   cMaxTestsMutationTimeoutSec = 3600;
@@ -307,6 +311,12 @@ type
     /// <summary>... und mindestens so viele Millisekunden länger (#2398, tests.slowdown.minMs), cMinTestsSlowdownMinMs
     /// bis cMaxTestsSlowdownMinMs.</summary>
     TestsSlowdownMinMs: Integer;
+    /// <summary>Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400, tests.bisect): Halbierung der Tests
+    /// vor dem roten Test im Hintergrund.</summary>
+    TestsBisect: Boolean;
+    /// <summary>Läufe je Schritt der Suche (#2400, tests.bisect.repeats), cMinTestsBisectRepeats bis
+    /// cMaxTestsBisectRepeats.</summary>
+    TestsBisectRepeats: Integer;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>
@@ -674,6 +684,7 @@ begin
   TestsBenchmarkRuns := EnsureRange(TestsBenchmarkRuns, cMinTestsBenchmarkRuns, cMaxTestsBenchmarkRuns);
   TestsSlowdownFactor := EnsureRange(TestsSlowdownFactor, cMinTestsSlowdownFactor, cMaxTestsSlowdownFactor);
   TestsSlowdownMinMs := EnsureRange(TestsSlowdownMinMs, cMinTestsSlowdownMinMs, cMaxTestsSlowdownMinMs);
+  TestsBisectRepeats := EnsureRange(TestsBisectRepeats, cMinTestsBisectRepeats, cMaxTestsBisectRepeats);
   TestsMutationTimeoutSec := EnsureRange(TestsMutationTimeoutSec, cMinTestsMutationTimeoutSec,
     cMaxTestsMutationTimeoutSec);
   TestsProfileWideUnits := EnsureRange(TestsProfileWideUnits, cMinTestsProfileWideUnits, cMaxTestsProfileWideUnits);
@@ -931,6 +942,8 @@ begin
   TestsSlowdown := True;
   TestsSlowdownFactor := cDefaultTestsSlowdownFactor;
   TestsSlowdownMinMs := cDefaultTestsSlowdownMinMs;
+  TestsBisect := True;
+  TestsBisectRepeats := cDefaultTestsBisectRepeats;
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationSuggest := True;
@@ -985,6 +998,8 @@ begin
   AIo.Flag('TestsSlowdown', TestsSlowdown);
   AIo.Number('TestsSlowdownFactor', TestsSlowdownFactor);
   AIo.Number('TestsSlowdownMinMs', TestsSlowdownMinMs);
+  AIo.Flag('TestsBisect', TestsBisect);
+  AIo.Number('TestsBisectRepeats', TestsBisectRepeats);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Flag('TestsMutationSuggest', TestsMutationSuggest);

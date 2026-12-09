@@ -144,6 +144,19 @@ From marked code to a ready entry: put the cursor on a call, a type, a constant 
 - Setting `rules.fromExample` (*Tools › Options › Atlas › Check rules*, default on); when off, menu entry and command are gone.
 - Server command for it: [Command line](Command-line.md#rule-from-example-2609).
 
+### Contradictions and cycling fixes (#2612)
+
+Two things can contradict each other without anyone noticing: a rule option and a plugin setting, and two rules whose fixes undo each other. Atlas names both instead of cycling silently.
+
+- **Rule option against setting** (rule editor): If a feature of Atlas shapes code after a setting and the rule reports exactly the opposite, a note under the rule description shows the value of the rule, the setting and the consequence. The first known case: `method-order` with the option `placement` and *Tools › Options › Atlas › Editor › Order method bodies* (`editor.methodPlacement`). Class completion creates new bodies by the setting, the rule reports them, "Order method bodies" rearranges them by the rule, and the next completion puts them back.
+  - **"Set placement = alphabetical"** (the caption names the option and the value of the setting) aligns the option; if the value equals the default of the rule, the option is removed from the file.
+  - **"Ignore"** hides the note and remembers it per settings file, locally in `%LOCALAPPDATA%\Atlas\ruleconflicts` and not in the repository.
+  - No note if the rule is off or the option or the setting is `off`.
+  - Further known pairs are added as an entry of the table `Atlas.IDE.Rules.RuleEditor.Conflicts`.
+- **Cycling fixes** (bulk fix: "Fix all safe findings of …", `AtlasServer --check --fix`, MCP `fix_findings`): The passes run until nothing safe is left (at most three), so findings that only a fix creates get a pass too. If the text after a pass equals an earlier one, two fixes undo each other: the file stays unchanged and the summary names the cycle (`Cycle in 1 file: A ↔ B (file), not fixed`), the preview window shows it at the file.
+- A guard test (`Rules.BulkFixGuard.Tests`) fixes the catalog example "With finding" of every rule with `safeFix` using all safe fixes and fails if they cycle: a new pair shows up when a rule is added, not for the user.
+- Server command: `atlas.server.fixFindings` (answer per file with `cycle`), see [Command line](Command-line.md).
+
 ## Check rules
 
 **406 check rules** in four categories: 266 bugs, 129 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
@@ -676,3 +689,19 @@ Compiler errors while typing, without a build.
   - `--format-check` and `--format-write` check or apply the formatting rules
 
 Every rule with description and before/after example: [docs/Regeln.md](../../../docs/Regeln.md).
+
+<a id="window-atlasbaseline"></a>
+## "Baseline" view with reduction plan and history (#2606)
+
+A window shows how to reduce the baseline.
+
+- Call: "Check rules" options page ("Open baseline view …"), command palette ("Open baseline view"), Atlas menu › Check rules and View › Atlas › "Atlas baseline"; the window docks like the other Atlas windows. With a project group a list chooses the project, otherwise the active one applies.
+- The table groups the baseline entries by rule and expands each rule by file and routine; columns: entries, fixable automatically, files and estimated effort. "Fixable automatically" are the hits that `--fix <rule>` would fix without the baseline.
+- The effort is an estimate from what the fix would do: safe fix, fix with a choice or no fix; it is not a promise.
+- Double-clicking a file or routine jumps to the finding; the details of the row are shown below the table.
+- "Fix all automatic ones" (for the selected rules) shows the preview of the bulk fix (`fix.bulk` must be on) and afterwards writes a smaller baseline: the fixed hits disappear, and so do all entries without a hit.
+- "Remove entries without a hit" takes out the entries for which the code no longer produces a hit (code changed, rule switched off, file deleted). If the project has no baseline, the view offers "Create baseline".
+- The "History" tab shows the size of the baseline per rule over the measuring points of the project history (every build); older points only know the total.
+- "Split into tasks" creates a text per rule and package for the clipboard (task list, one entry per rule and package).
+- Also without the IDE: `AtlasServer --check . --baseline-report` (see [Command line](Command-line.md)) and `--prune-baseline`.
+- Nothing is changed before a click. Setting: `ruleChecks.baselineView` (default on; off = no window, no button, no command).

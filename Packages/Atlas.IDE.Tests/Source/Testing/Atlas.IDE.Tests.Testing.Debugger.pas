@@ -79,12 +79,12 @@ type
     procedure RestoreActiveProject;
     function Say(const AText: string): Boolean;
     class function Debugging: Boolean; static;
-    /// <summary>Datei und Test am Cursor der oberen Editoransicht; False mit Meldung.</summary>
-    function AtCursor(out AFileName: string; out ASelection: TAtlasTestSelection): Boolean;
   public
     /// <summary>ATests gehört dem Aufrufer und lebt länger als dieses Objekt.</summary>
     constructor Create(ATests: TAtlasIdeTests);
     destructor Destroy; override;
+    /// <summary>Datei und Test am Cursor der oberen Editoransicht; False mit Meldung.</summary>
+    function AtCursor(out AFileName: string; out ASelection: TAtlasTestSelection): Boolean;
     /// <summary>Test ASelection aus der Testunit AFileName im Debugger starten (Code Lens).</summary>
     procedure Debug(const AFileName: string; const ASelection: TAtlasTestSelection);
     /// <summary>Test ASelection aus AFileName ohne Debugger ausführen (Ergebnis wie #69).</summary>
@@ -97,6 +97,10 @@ type
     /// geöffneten Testprojekts AProject im Debugger starten. False mit Grund, wenn das Projekt nicht offen ist oder
     /// den Test nicht enthält.</summary>
     function DebugByName(const AProject, AFullName: string; out AReason: string): Boolean;
+    /// <summary>Wie DebugByName; mit den Tests AAlso (volle Namen, #2400: Verursacher) im selben Lauf vor dem Test.
+    /// Der Haltepunkt bleibt am Anfang von AFullName.</summary>
+    function DebugByNameWith(const AProject, AFullName: string; const AAlso: TArray<string>;
+      out AReason: string): Boolean;
     /// <summary>Wie DebugByName für einen hängenden Test (#2397): Läuft er nach ALimitSec Sekunden (0 = nie) noch,
     /// hält Atlas den Prozess an, damit der Stapel zeigt, worauf er wartet.</summary>
     function DebugHungTest(const AProject, AFullName: string; ALimitSec: Integer; out AReason: string): Boolean;
@@ -586,6 +590,12 @@ begin
 end;
 
 function TAtlasIdeTestDebugger.DebugByName(const AProject, AFullName: string; out AReason: string): Boolean;
+begin
+  Result := DebugByNameWith(AProject, AFullName, nil, AReason);
+end;
+
+function TAtlasIdeTestDebugger.DebugByNameWith(const AProject, AFullName: string; const AAlso: TArray<string>;
+  out AReason: string): Boolean;
 var
   mName, mUnitName, mFileName: string;
   mInfo: TAtlasTestProjectInfo;
@@ -622,6 +632,7 @@ begin
         Exit;
       end;
       FSelection := mSelection;
+      FSelection.Names := AAlso + FSelection.Names;
       FUnitFile := mFileName;
       Exit(Prepare(AProject, AReason));
     end;

@@ -52,6 +52,9 @@ type
   private
     FRequested: Boolean;
   public
+    /// <summary>Den Abbruch wünschen, wenn ARunning (etwas läuft); sonst meldet ATests, dass nichts zu beenden ist.
+    /// </summary>
+    procedure Cancel(ARunning: Boolean; ATests: TAtlasIdeTests);
     property Requested: Boolean read FRequested write FRequested;
   end;
 
@@ -194,6 +197,20 @@ begin
   Result.Repeated := TAtlasTestsStrings.Text(TAtlasTestsTextId.SeriesLensRepeated);
   Result.Shuffled := TAtlasTestsStrings.Text(TAtlasTestsTextId.SeriesLensShuffled);
   Result.Running := TAtlasTestsStrings.Text(TAtlasTestsTextId.SeriesLensRunning);
+end;
+
+{ TAtlasIdeTestStop }
+
+procedure TAtlasIdeTestStop.Cancel(ARunning: Boolean; ATests: TAtlasIdeTests);
+begin
+  if ARunning then
+  begin
+    FRequested := True;
+  end
+  else
+  begin
+    ATests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.SeriesNotRunning));
+  end;
 end;
 
 { TAtlasIdeTestSeries }
@@ -526,14 +543,7 @@ end;
 
 procedure TAtlasIdeTestSeries.Cancel;
 begin
-  if FRunning then
-  begin
-    FStop.Requested := True;
-  end
-  else
-  begin
-    FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.SeriesNotRunning));
-  end;
+  FStop.Cancel(FRunning, FTests);
 end;
 
 procedure TAtlasIdeTestSeries.RepeatNames(const AFileName: string; const ASubject: TAtlasTestSeriesSubject;

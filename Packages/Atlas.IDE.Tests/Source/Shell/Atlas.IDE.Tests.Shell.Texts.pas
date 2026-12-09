@@ -57,7 +57,9 @@ type
     // Gruppieren nach Ursache (#2402).
     SettingsTestsGroupByCause,
     // Langsamer gewordene Tests (#2398).
-    SettingsTestsSlowdown, SettingsTestsSlowdownFactor, SettingsTestsSlowdownMinMs);
+    SettingsTestsSlowdown, SettingsTestsSlowdownFactor, SettingsTestsSlowdownMinMs,
+    // Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400).
+    SettingsTestsBisect, SettingsTestsBisectRepeats);
 
   TAtlasTestsShellTexts = class
   public
@@ -166,7 +168,9 @@ const
      'Fehlschläge nach Ursache gruppieren',
      'Langsamer gewordene Tests erkennen',
      'Faktor gegen den Median',
-     'Mindestens länger um (ms)'),
+     'Mindestens länger um (ms)',
+     'Verursacher eines reihenfolgeabhängigen Fehlschlags suchen',
+     'Läufe je Schritt'),
     ('Run tests',
      'Re-run failed tests',
      'Debug test at cursor',
@@ -259,7 +263,9 @@ const
      'Group failures by cause',
      'Detect tests that became slower',
      'Factor against the median',
-     'At least longer by (ms)'));
+     'At least longer by (ms)',
+     'Find the cause of an order-dependent failure',
+     'Runs per step'));
 
 { TAtlasTestsShellTexts }
 

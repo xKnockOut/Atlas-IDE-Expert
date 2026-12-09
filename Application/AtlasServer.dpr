@@ -772,6 +772,7 @@ uses
   Lsp.InterfaceMethods in 'Source\Features\Lsp\Lsp.InterfaceMethods.pas',
   Lsp.Baseline in 'Source\Features\Lsp\Lsp.Baseline.pas',
   Lsp.BulkFix in 'Source\Features\Lsp\Lsp.BulkFix.pas',
+  Lsp.DeprecatedUsages in 'Source\Features\Lsp\Lsp.DeprecatedUsages.pas',
   Lsp.RulePreview in 'Source\Features\Lsp\Lsp.RulePreview.pas',
   Lsp.CompilerExplain in 'Source\Features\Lsp\Lsp.CompilerExplain.pas',
   Lsp.CompilerBulkFix in 'Source\Features\Lsp\Lsp.CompilerBulkFix.pas',
@@ -968,6 +969,7 @@ uses
   Lsp.RuntimeFiles in 'Source\Features\Lsp\Lsp.RuntimeFiles.pas',
   Core.Linter.Patterns in 'Source\Core\Core.Linter.Patterns.pas',
   Lsp.ExeSize in 'Source\Features\Lsp\Lsp.ExeSize.pas',
+  Core.Linter.BaselineRun in 'Source\Core\Core.Linter.BaselineRun.pas',
   Platform.Server in 'Source\Platform\Platform.Server.pas',
   Rules.Providers.MinimalCase in 'Source\Features\Rules\Rules.Providers.MinimalCase.pas',
   Shell.Composition.Platform in 'Source\Shell\Shell.Composition.Platform.pas';

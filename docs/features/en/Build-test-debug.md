@@ -246,6 +246,18 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Atlas.Common.Projects.Changes`)
 - Command `Atlas.ProjectChanges` (Atlas menu › Build › Show project changes…)
 
+<a id="window-atlasdeprecatedusages"></a>
+### Replace deprecated calls (#568)
+
+"Which calls will break with the next library update?" The window lists every use of a `deprecated` symbol in the project and replaces them in one go where the replacement is clear.
+
+- One row per symbol with the number of uses, the replacement and its state; the second list shows the places (file, line, source "index" or "build")
+- Sources: the W1000/W1001/W1006 messages of the last build of the project, plus the deprecated uses the index finds without any build (rule `deprecated-symbol`); the same place counts once
+- The replacement comes from the `deprecated '…'` text of the declaration; only an unambiguous one (a single identifier or qualified name) is offered. Otherwise the row says "no unambiguous replacement" and has no "Replace all"
+- "Replace all …" shows a preview (file, line, before and after); after confirming, each file is changed in one step, so Ctrl+Z undoes only that file. Files open in the editor are changed there, others by the policy of the setting for unopened files
+- "Go to" jumps to the selected place; after replacing, the window checks again
+- The server computes the groups (`atlas.server.deprecatedUsages`, core in `Lsp.DeprecatedUsages`); the plugin sends the files of the active project and the deprecated messages of the last build
+- Command `Atlas.DeprecatedUsages` (Atlas menu › Build › Replace deprecated calls…)
 <a id="window-atlasversioninfo"></a>
 ### Version info of all configurations
 
@@ -662,6 +674,21 @@ The duration display (#1772) knows only the fixed limit `tests.slowMs`. A test t
 - “Slower” is not a failure: state, counters, color and filters stay as they are.
 - With `tests.slowdown` the history is also written when `tests.flaky` and `tests.runChanges` are off. With `tests.slowdown` off there is no mark and there are no columns.
 Settings: `tests.slowdown`, `tests.slowdown.factor`, `tests.slowdown.minMs`
+
+### Find the cause of an order-dependent failure (#2400)
+
+A test is green on its own and red in the full run because a test before it leaves state behind (a unit variable, a singleton, a file). By hand that means excluding tests, restarting, excluding again. Atlas halves the predecessors itself.
+
+- **Start:** *Find the cause of the failure …* in the command palette (for the test or fixture at the cursor), in the Atlas submenu of the editor and in the context menu of the tree in the *Atlas tests* window (for the chosen tests). The target is the first of the tests that was red in one of the last five runs of this session; its predecessors are the tests before it in the run in which the most of them ran before it (the newest on a tie). With `tests.failedFirst` (#2401) the two parts of a full run count as two runs; the one with the most predecessors is useful for the search, best a run of all tests in the order of the IDE. Without a remembered red run Atlas says the tests must run first.
+- **The order need not be forced:** DUnitX runs every subset in the same fixed order (fixtures by name, tests in declaration order). So each run names only a set of predecessors and the target; only the target's result counts.
+- **Pre-checks:** The target alone must be green (otherwise the failure does not depend on the order: “also red alone”) and red with all predecessors (“stays green” means the failure depends on files, the time or chance). If the order in the report is not the one of the run (DUnitX writes it fixture by fixture), Atlas adds the tests after the target once and says so.
+- **Halving:** If the first half of the candidates with the target is red, it stays; otherwise the second half counts as the half of the single cause, without running it. That is about log₂ N runs (11 for 2,000 predecessors) and a check run that confirms the one remaining test. If it comes back green, several tests work together: Atlas then searches the **smallest group** (subsets and their complements, ever finer, with all results so far; this takes more runs) and confirms it with one more run. If the group fails the check, the search counts as not stable.
+- **Repeats:** `tests.bisect.repeats` (1 to 3, default 1) runs every step up to that many times; a step is red as soon as one run was red. So the search also finds a cause that only works sometimes.
+- **In the background and without traces:** The runs go through the process runner, only the first one builds. They change neither results, history, comparison, problems nor messages; a run with a subset of the tests must not distort those states. Each run writes a line to the message view (“Run 4 of about 13: 128 tests before and the target …”). *Cancel test series or rest* (palette, context menu of the window) ends the search at once; it leaves nothing behind but a line. If a run ends without a report (build refused, time limit, hanging test), the search ends too, with the reason.
+- **Result:** A line (“Cause found: … turns red when … runs before it (11 runs, 3:40 min)”) and a window with the causes: *Go to the cause* jumps to the method head of the chosen one, *Both tests in the debugger* starts the target and the causes in one run (breakpoint at the start of the target, as with *Test in the debugger*; test names with a comma do not work there).
+- **Long lists:** Names with a comma and lists over 24,000 characters are given to the test EXE with `--runlist:<file>` (one name per line, a file next to the report that disappears after the run); otherwise the EXE would run all tests.
+
+Settings: `tests.bisect`, `tests.bisect.repeats`
 
 ### Leaks per test (#1774)
 

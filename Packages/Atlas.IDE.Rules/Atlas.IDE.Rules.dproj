@@ -102,6 +102,17 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Rules.Adapters.Module.pas"/>
         <DCCReference Include="Source\Baseline\Atlas.IDE.Rules.Baseline.Maintenance.pas"/>
         <DCCReference Include="Source\Baseline\Atlas.IDE.Rules.Baseline.Texts.pas"/>
+        <DCCReference Include="Source\BaselineView\Atlas.IDE.Rules.BaselineView.Contract.pas"/>
+        <DCCReference Include="Source\BaselineView\Hosting\Atlas.IDE.Rules.BaselineView.Hosting.Frame.pas">
+            <Form>AtlasBaselineFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\BaselineView\Hosting\Atlas.IDE.Rules.BaselineView.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\BaselineView\Hosting\Atlas.IDE.Rules.BaselineView.Hosting.Window.pas"/>
+        <DCCReference Include="Source\BaselineView\Atlas.IDE.Rules.BaselineView.Report.pas"/>
+        <DCCReference Include="Source\BaselineView\Atlas.IDE.Rules.BaselineView.Runner.pas"/>
+        <DCCReference Include="Source\BaselineView\Atlas.IDE.Rules.BaselineView.Texts.pas"/>
         <DCCReference Include="Source\BulkFix\Atlas.IDE.Rules.BulkFix.Adapters.Fixer.pas"/>
         <DCCReference Include="Source\BulkFix\Atlas.IDE.Rules.BulkFix.Contract.pas"/>
         <DCCReference Include="Source\BulkFix\Hosting\Atlas.IDE.Rules.BulkFix.Hosting.Dialog.pas"/>
@@ -126,6 +137,11 @@
         <DCCReference Include="Source\Ownership\Hosting\Atlas.IDE.Rules.Ownership.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Marks.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Plan.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RuleConflicts.pas"/>
+        <DCCReference Include="Source\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Conflict.pas"/>
+        <DCCReference Include="Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Ignored.pas"/>
+        <DCCReference Include="Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Conflicts.pas"/>
+        <DCCReference Include="Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Texts.pas"/>
         <DCCReference Include="Source\RuleFromExample\Hosting\Atlas.IDE.Rules.RuleFromExample.Hosting.Probe.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RuleFromExample.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RuleDraftRun.pas"/>
@@ -162,6 +178,7 @@
         <DCCReference Include="Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Providers.Table.pas"/>
         <DCCReference Include="Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Table.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.BaselineUpdate.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.BaselineViewServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Commands.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.DialogProvider.pas"/>

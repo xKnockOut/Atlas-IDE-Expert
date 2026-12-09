@@ -188,6 +188,7 @@ uses
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.Traces,
+  Atlas.IDE.Tests.Testing.Contract.Bisect,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -248,6 +249,7 @@ type
     function Slowest(const AList: TAtlasTestSlowList): Integer;
     procedure Benchmark(const AView: TAtlasBenchmarkView);
     function Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
+    function Bisect(const AInfo: TAtlasBisectInfo; out ACulprit: Integer): TAtlasBisectChoice;
     function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
       out ACases: TArray<TAtlasBoundaryCase>): TAtlasBoundaryAnswer;
     function CaseTable(const ATable: TAtlasTestCaseTable;
@@ -442,6 +444,12 @@ end;
 function TAtlasTestsNoDialogs.Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
 begin
   Result := -1;
+end;
+
+function TAtlasTestsNoDialogs.Bisect(const AInfo: TAtlasBisectInfo; out ACulprit: Integer): TAtlasBisectChoice;
+begin
+  ACulprit := 0;
+  Result := TAtlasBisectChoice.Close;
 end;
 
 function TAtlasTestsNoDialogs.BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;

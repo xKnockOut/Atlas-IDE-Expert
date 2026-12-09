@@ -52,6 +52,18 @@ type
     /// <summary>Muster in Unterdrückungen und Baseline (--suppression-patterns, #2614) als JSON-Text in AAnswer; die
     /// Fehlermeldung oder ''.</summary>
     class function Patterns(out AAnswer: string): string; static;
+    /// <summary>Baseline-Datei von AProject (Ansicht „Baseline“, #2606): beim aktiven Projekt neben der Datei der
+    /// Projekteinstellungen, sonst im Ordner des Projekts (oder der alte Name, wenn nur er existiert); '' ohne
+    /// AProject.</summary>
+    class function BaselineFileOf(const AProject: string): string; static;
+    /// <summary>Bewertung der Baseline von AProject (--baseline-report) als JSON-Text in AAnswer; die Fehlermeldung
+    /// oder ''.</summary>
+    class function BaselineReport(const AProject: string; out AAnswer: string): string; static;
+    /// <summary>Einträge ohne Treffer aus der Baseline von AProject entfernen (--prune-baseline); Fehlermeldung oder
+    /// ''.</summary>
+    class function PruneBaseline(const AProject: string): string; static;
+    /// <summary>Baseline von AProject anlegen bzw. neu erzeugen (--update-baseline); Fehlermeldung oder ''.</summary>
+    class function CreateBaseline(const AProject: string): string; static;
   end;
 
 implementation
@@ -70,6 +82,9 @@ const
   cSuppressionArgs = '--suppression-stats --format json --output "%s"';
   /// <summary>Optionen der Auswertung der Muster (#2614); Platzhalter ist die Ausgabedatei.</summary>
   cPatternArgs = '--suppression-patterns --format json --output "%s"';
+  /// <summary>Optionen der Ansicht „Baseline“ (#2606): Bewertung als JSON und Bereinigen.</summary>
+  cReportArgs = '--baseline-report --format json --output "%s"';
+  cPruneArgs = '--prune-baseline';
 
 /// <summary>Zeilen der Auswertung AJson; ohne Unterdrückung eine Zeile, die das sagt.</summary>
 function SuppressionRows(const AJson: string): TArray<string>;
@@ -177,20 +192,20 @@ begin
   Result := BaselineText;
 end;
 
-/// <summary>Auswertung des Servers mit den Optionen AOptionsFormat (Platzhalter: Ausgabedatei) für das aktive
-/// Projekt; AText ist der Inhalt der Ausgabedatei, das Ergebnis die Fehlermeldung oder ''.</summary>
-function RunToFile(const AOptionsFormat: string; out AText: string): string;
+/// <summary>Auswertung des Servers mit den Optionen AOptionsFormat (Platzhalter: Ausgabedatei) für AProject; AText ist
+/// der Inhalt der Ausgabedatei, das Ergebnis die Fehlermeldung oder ''.</summary>
+function RunToFile(const AProject, AOptionsFormat: string; out AText: string): string;
 var
   mOutputFile, mOutput: string;
 begin
   AText := '';
-  if (CurrentProject = '') or not Assigned(TAtlasIdeRulesMaintenance.FServices.RunTool) then
+  if (AProject = '') or not Assigned(TAtlasIdeRulesMaintenance.FServices.RunTool) then
   begin
     Exit(TAtlasStrings.Text(TAtlasTextId.ProjectSettingsNoProject));
   end;
   mOutputFile := TPath.GetTempFileName;
   try
-    Result := TAtlasIdeRulesMaintenance.FServices.RunTool(Format(cCheckArgs, [CurrentProject,
+    Result := TAtlasIdeRulesMaintenance.FServices.RunTool(Format(cCheckArgs, [AProject,
       Format(AOptionsFormat, [mOutputFile])]), mOutput);
     if (Result = '') and FileExists(mOutputFile) then
     begin
@@ -208,7 +223,7 @@ class function TAtlasIdeRulesMaintenance.Suppressions: TArray<string>;
 var
   mText, mError: string;
 begin
-  mError := RunToFile(cSuppressionArgs, mText);
+  mError := RunToFile(CurrentProject, cSuppressionArgs, mText);
   if mError <> '' then
   begin
     Result := [mError];
@@ -221,7 +236,55 @@ end;
 
 class function TAtlasIdeRulesMaintenance.Patterns(out AAnswer: string): string;
 begin
-  Result := RunToFile(cPatternArgs, AAnswer);
+  Result := RunToFile(CurrentProject, cPatternArgs, AAnswer);
+end;
+
+class function TAtlasIdeRulesMaintenance.BaselineFileOf(const AProject: string): string;
+var
+  mFolder: string;
+begin
+  Result := '';
+  if AProject = '' then
+  begin
+    Exit;
+  end;
+  if SameText(AProject, CurrentProject) and (BaselineFile <> '') then
+  begin
+    Exit(BaselineFile);
+  end;
+  mFolder := IncludeTrailingPathDelimiter(ExtractFileDir(AProject));
+  Result := mFolder + TAtlasBaselineInfo.cFileName;
+  if not FileExists(Result) and FileExists(mFolder + TAtlasBaselineInfo.cLegacyFileName) then
+  begin
+    Result := mFolder + TAtlasBaselineInfo.cLegacyFileName;
+  end;
+end;
+
+class function TAtlasIdeRulesMaintenance.BaselineReport(const AProject: string; out AAnswer: string): string;
+begin
+  Result := RunToFile(AProject, cReportArgs, AAnswer);
+end;
+
+/// <summary>Eine Änderung der Baseline von AProject über den Server; Fehlermeldung oder ''.</summary>
+function ChangeBaseline(const AProject, AOptions: string): string;
+var
+  mOutput: string;
+begin
+  if (AProject = '') or not Assigned(TAtlasIdeRulesMaintenance.FServices.RunTool) then
+  begin
+    Exit(TAtlasStrings.Text(TAtlasTextId.ProjectSettingsNoProject));
+  end;
+  Result := TAtlasIdeRulesMaintenance.FServices.RunTool(Format(cCheckArgs, [AProject, AOptions]), mOutput);
+end;
+
+class function TAtlasIdeRulesMaintenance.PruneBaseline(const AProject: string): string;
+begin
+  Result := ChangeBaseline(AProject, cPruneArgs);
+end;
+
+class function TAtlasIdeRulesMaintenance.CreateBaseline(const AProject: string): string;
+begin
+  Result := ChangeBaseline(AProject, cUpdateBaselineArgs);
 end;
 
 end.

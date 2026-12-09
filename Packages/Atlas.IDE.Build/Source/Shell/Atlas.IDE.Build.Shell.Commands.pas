@@ -33,6 +33,7 @@ uses
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.DeprecatedUsages,
   Atlas.IDE.Build.Shell.VersionInfo,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.IDE.Build.Shell.Messages,
@@ -66,6 +67,11 @@ end;
 function ProjectChangesVisible: Boolean;
 begin
   Result := TAtlasBuildShellProjectChanges.Started;
+end;
+
+function DeprecatedUsagesVisible: Boolean;
+begin
+  Result := TAtlasBuildShellDeprecatedUsages.Started;
 end;
 
 function VersionInfoVisible: Boolean;
@@ -224,6 +230,9 @@ begin
     // dialogs.versionInfo an ist.
     VersionInfoCommand,
     // Compilermeldungen gruppieren und vergleichen (#518): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    // Veraltete Aufrufe projektweit ersetzen (#568): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.DeprecatedUsages', TAtlasBuildTextId.DeprecatedUsagesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellDeprecatedUsages.Show), DeprecatedUsagesVisible),
     Command('Atlas.CompilerMessages', TAtlasBuildTextId.MessagesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellMessages.Show), MessagesVisible),
     // Error Insight mit dem Compiler vergleichen (#567): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
@@ -292,7 +301,8 @@ begin
   Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
     MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.CompilerMessages'),
     MenuEntry('Atlas.VersionInfo'), MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'),
-    MenuEntry('Atlas.RuntimeFiles'), MenuEntry('Atlas.ExeSize')];
+    MenuEntry('Atlas.RuntimeFiles'), MenuEntry('Atlas.ExeSize'),
+    MenuEntry('Atlas.DeprecatedUsages')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then

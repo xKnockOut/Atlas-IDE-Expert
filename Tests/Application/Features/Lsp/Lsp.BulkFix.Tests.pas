@@ -25,6 +25,9 @@ type
     procedure UnchangedAndUnreadableFilesAreLeftOut;
     [Test]
     procedure BaselineFindingsStay;
+    /// <summary>"ignoreBaseline" (#2606): Auch was die Baseline ausblendet, wird korrigiert.</summary>
+    [Test]
+    procedure IgnoreBaselineFixesHiddenFindings;
     [Test]
     procedure RefusesMissingRulesAndLowerConfidence;
     [Test]
@@ -33,6 +36,8 @@ type
     /// Korrektur der .dpr kommt, die .dproj bleibt passend (Handtest 08.12.2026, ProjC).</summary>
     [Test]
     procedure FormCommentWithProjectAlreadyAligned;
+    [Test]
+    procedure CycleFileIsListedWithItsRules;
   end;
 
 implementation
@@ -49,6 +54,7 @@ uses
   Rules.Builtin,
   Rules.CheckContext,
   Atlas.Common.Documents.Uris,
+  Lsp.Contract,
   Lsp.BulkFix,
   Atlas.Tests.LspRules,
   Atlas.Tests.TempFolder;
@@ -144,6 +150,27 @@ begin
     mArguments.Free;
     mFix.Free;
   end;
+end;
+
+type
+  /// <summary>Sammelkorrektur, die für eine Datei einen Kreis meldet (#2612).</summary>
+  TCycleFix = class(TInterfacedObject, ILspBulkFix)
+    function Run(const AFileNames: TArray<string>; const AFixRules: TArray<string>; const AMinConfidence: string;
+      out ARun: TLspBulkFixRun; out AError: string): Boolean;
+  end;
+
+function TCycleFix.Run(const AFileNames: TArray<string>; const AFixRules: TArray<string>;
+  const AMinConfidence: string; out ARun: TLspBulkFixRun; out AError: string): Boolean;
+begin
+  ARun := Default(TLspBulkFixRun);
+  ARun.Summary := 'Kreis in 1 Datei: a-rule ↔ b-rule (U.pas), nicht korrigiert';
+  SetLength(ARun.Files, 1);
+  ARun.Files[0].FileName := 'C:\P\U.pas';
+  ARun.Files[0].OldText := 'foo';
+  ARun.Files[0].NewText := 'foo';
+  ARun.Files[0].Cycle := 'a-rule ↔ b-rule';
+  AError := '';
+  Result := True;
 end;
 
 { TLspBulkFixTests }
@@ -253,6 +280,34 @@ begin
   end;
 end;
 
+procedure TLspBulkFixTests.CycleFileIsListedWithItsRules;
+var
+  mFix: TLspBulkFix;
+  mAnswer: TJSONObject;
+  mFile: TJSONObject;
+  mArguments: TJSONArray;
+begin
+  mFix := TLspBulkFix.Create(TCycleFix.Create);
+  mArguments := TJSONObject.ParseJSONValue('[{"rules": ["all"], "files": ["C:\\P\\U.pas"]}]') as TJSONArray;
+  try
+    mAnswer := mFix.Execute(mArguments) as TJSONObject;
+    try
+      Assert.StartsWith('Kreis in 1 Datei', mAnswer.GetValue<string>('summary'));
+      Assert.AreEqual(1, mAnswer.GetValue<TJSONArray>('files').Count);
+      mFile := mAnswer.GetValue<TJSONArray>('files').Items[0] as TJSONObject;
+      Assert.AreEqual('a-rule ↔ b-rule', mFile.GetValue<string>('cycle'));
+      Assert.IsFalse(mFile.GetValue<Boolean>('rejected'));
+      Assert.IsNull(mFile.GetValue('diff'));
+      Assert.IsNull(mFile.GetValue('edit'));
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mArguments.Free;
+    mFix.Free;
+  end;
+end;
+
 procedure TLspBulkFixTests.UnchangedAndUnreadableFilesAreLeftOut;
 var
   mAnswer: TJSONObject;
@@ -279,6 +334,35 @@ begin
   Baseline := TRuleBaseline.FromJson(TRuleBaseline.Build(TArray<TBaselineSource>.Create(mSource)));
   try
     mAnswer := Execute('[{"rules": ["redundant-assigned-free"], "files": ["U.pas"]}]');
+    try
+      Assert.AreEqual(0, mAnswer.GetValue<TJSONArray>('files').Count);
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    Baseline := nil;
+  end;
+end;
+
+procedure TLspBulkFixTests.IgnoreBaselineFixesHiddenFindings;
+var
+  mSource: TBaselineSource;
+  mAnswer: TJSONObject;
+begin
+  mSource.Path := 'U.pas';
+  mSource.Text := cAssignedFree;
+  mSource.Findings := TFileChecker.CheckText(BuiltinRules, TServerSettings.Default, 'U.pas', cAssignedFree);
+  Baseline := TRuleBaseline.FromJson(TRuleBaseline.Build(TArray<TBaselineSource>.Create(mSource)));
+  try
+    mAnswer := Execute('[{"rules": ["redundant-assigned-free"], "files": ["U.pas"], "ignoreBaseline": true}]');
+    try
+      Assert.AreEqual(1, mAnswer.GetValue<TJSONArray>('files').Count);
+      Assert.AreEqual(1, (mAnswer.GetValue<TJSONArray>('files').Items[0] as TJSONObject).GetValue<Integer>('fixes'));
+    finally
+      mAnswer.Free;
+    end;
+    // Ausdrücklich abgeschaltet gilt die Baseline wie vorher.
+    mAnswer := Execute('[{"rules": ["redundant-assigned-free"], "files": ["U.pas"], "ignoreBaseline": false}]');
     try
       Assert.AreEqual(0, mAnswer.GetValue<TJSONArray>('files').Count);
     finally

@@ -2378,6 +2378,34 @@
       "x-captionEn": "At least longer by (ms)",
       "x-issue": "#2398"
     },
+    "TestsBisect": {
+      "description": "Verursacher eines reihenfolgeabhängigen Fehlschlags suchen: Ein Test ist allein grün, im Gesamtlauf rot, weil ein Test davor Zustand hinterlässt. Der Befehl „Verursacher des Fehlschlags suchen …“ (Kontextmenü des Fensters „Atlas-Tests“, Befehlspalette, Atlas-Untermenü des Editors) nimmt die Tests, die im roten Lauf vor dem Test liefen, und halbiert sie: abwechselnd eine Hälfte der Vorgänger mit dem Zieltest ausführen, bis ein einzelner Verursacher oder die kleinste Gruppe übrig bleibt; die Läufe geschehen im Hintergrund und ändern weder Baum noch Verlauf. Danach: Sprung zum Verursacher und beide Tests im Debugger.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.bisect",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Verursacher eines reihenfolgeabhängigen Fehlschlags suchen",
+      "x-captionEn": "Find the cause of an order-dependent failure",
+      "x-issue": "#2400"
+    },
+    "TestsBisectRepeats": {
+      "description": "Läufe je Schritt der Suche (1 bis 3): Ein Schritt gilt als rot, sobald ein Lauf rot war. Mehr als 1 hilft, wenn der Verursacher nur manchmal wirkt; jeder Schritt dauert entsprechend länger.",
+      "type": "integer",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 3,
+      "x-key": "tests.bisect.repeats",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.bisect",
+      "x-control": "Zahl",
+      "x-caption": "Läufe je Schritt",
+      "x-captionEn": "Runs per step",
+      "x-issue": "#2400"
+    },
     "TestsWindow": {
       "description": "Andockbares Fenster „Atlas-Tests“ (Ansicht › Atlas, Atlas-Menü, Befehlspalette) mit allen Tests des Testprojekts: Baum Testunit › Fixture › Test › Fall mit Stand (grün, rot, gelb, grau für nicht gelaufen bzw. veraltet), Zählern und Dauer, Filtern, Suche und Mehrfachauswahl zum Ausführen oder Debuggen; unten Meldung, erwartet, erhalten und Stacktrace mit anklickbaren Zeilen. Aus: kein Menüeintrag, das Fenster wird nicht wiederhergestellt.",
       "type": "boolean",
@@ -5736,6 +5764,18 @@
       "x-node": "rules.window",
       "x-control": "Schalter „Muster in Unterdrückungen erkennen“",
       "x-issue": "#2614"
+    },
+    "RuleChecksBaselineView": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fenster „Atlas-Baseline“ (Optionen › Prüfregeln › „Baseline-Ansicht öffnen“, Befehlspalette, Atlas-Menü): die Einträge der Baseline des Projekts nach Regel, Datei und Routine mit der Zahl der automatisch behebbaren, einem geschätzten Aufwand und dem Verlauf je Regel. „Alle automatischen beheben“ zeigt die Vorschau der Sammelkorrektur und verkleinert danach die Baseline; „Einträge ohne Treffer entfernen“ und „Baseline anlegen“ schreiben nur nach einem Klick. Aus = kein Fenster, kein Knopf, kein Befehl.",
+      "x-key": "ruleChecks.baselineView",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-node": "rules.window",
+      "x-control": "Schalter „Baseline-Ansicht“",
+      "x-issue": "#2606"
     },
     "RulesFromExample": {
       "type": "boolean",

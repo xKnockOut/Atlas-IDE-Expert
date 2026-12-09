@@ -34,7 +34,9 @@
 //   Testunit und Palette; der Prozessläufer fragt den Abbruch der Serie ab) und „Benchmark messen“ (#2622,
 //   Atlas.IDE.Tests.Testing.BenchmarkRun; nur mit einem Benchmark am Cursor, dazu der Knopf der Testlinse und der
 //   Eintrag im Fenster „Atlas-Tests“) und „Tests mit Spurensuche ausführen“ (#2625,
-//   Atlas.IDE.Tests.Testing.TracesRun; Dateien und Registry vor und nach jedem Test, Fenster mit Spuren und Aufräumen),
+//   Atlas.IDE.Tests.Testing.TracesRun; Dateien und Registry vor und nach jedem Test, Fenster mit Spuren und Aufräumen)
+//   und „Verursacher des Fehlschlags suchen …“ (#2400, Atlas.IDE.Tests.Testing.BisectRun; stille Läufe, tests.bisect;
+//   derselbe Abbruch),
 // - die Marke „getestet von“ an Methoden normaler Units (#1778),
 // - die Ablage des letzten Testlaufs für KI-Assistenten (#2409, tests.lastRun; Atlas.IDE.Tests.Testing.LastRunStore),
 // - die Schicht der Testabdeckung in der Rinne (#275, IAtlasGutterLayer) mit den Befehlen „Testabdeckung laden …“
@@ -210,7 +212,7 @@ begin
   // Einzelner Test ausführen bzw. debuggen (#585), auch aus dem Kontextmenü und der Lens.
   GDebugger := TAtlasIdeTestDebugger.Create(GTests);
   // Serien (#1782), Benchmarks (#2622) und Spuren (#2625): Läufe im Hintergrund über den Läufer.
-  StartMeasuring(GTests, GOutput);
+  StartMeasuring(GTests, GOutput, GDebugger);
   // Wackelnde Tests (#1773), Fenster „Atlas-Tests“ (#1776), Testlisten (#2167) und Teststand (#1777); das Fenster
   // hängt sich als OnReported an, die wackelnden Tests reichen den Lauf an die langsamsten Tests weiter.
   StartExplorer(GScope, GTests, GDebugger, MeasuringMenu, StaleKeys(), ResultsReported());
@@ -406,6 +408,8 @@ begin
     Command('Atlas.TraceTests', TAtlasTestsShellTextId.TracesCommand, TraceTests, TracesVisible),
     ViewCommand('Atlas.CancelTestSeries', TAtlasTestsHostingTextId.SeriesCancelCommand, CancelSeries,
       CancelSeriesVisible),
+    // Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400): sichtbar mit tests.bisect.
+    ViewCommand('Atlas.FindTestCulprit', TAtlasTestsHostingTextId.BisectCommand, FindCulprit, FindCulpritVisible),
     // Kontextmenü der Projektverwaltung (#1817); außerhalb unsichtbar.
     Command('Atlas.ProjectRunUnitTests', TAtlasTestsShellTextId.TestsProjectRunUnit,
       TAtlasGuard.Wrap(TAtlasFeature.Build, RunProjectUnitTests), ProjectUnitTestsVisible),

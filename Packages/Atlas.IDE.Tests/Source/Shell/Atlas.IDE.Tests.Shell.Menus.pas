@@ -107,6 +107,8 @@ begin
     ContextEntry('Atlas.MeasureBenchmark'),
     ContextEntry('Atlas.TraceTests'),
     ContextEntry('Atlas.CancelTestSeries'),
+    // Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400).
+    ContextEntry('Atlas.FindTestCulprit'),
     DebugContextEntry(TAtlasIdeTestFromDebug.cCommand),
     ContextEntry('Atlas.CompareTestValues'),
     ContextEntry('Atlas.EditTestCases'),

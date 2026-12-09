@@ -66,7 +66,10 @@ type
     // Nach Ursache gruppieren (#2402).
     ExplorerByCause, ExplorerByCauseHint,
     // Langsamer gewordene Tests in „Langsamste Tests“ (#2398).
-    TestsSlowestBefore, TestsSlowestSeries, TestsSlowestOnlySlower, TestsSlowestCompareHint);
+    TestsSlowestBefore, TestsSlowestSeries, TestsSlowestOnlySlower, TestsSlowestCompareHint,
+    // Suche nach dem Verursacher (#2400): Befehl, Fenster (Titel), Knöpfe; die Aussage im Fenster bereitet der Ablauf
+    // vor (Atlas.IDE.Tests.Testing.Texts).
+    BisectCommand, BisectTitle, BisectJump, BisectDebug);
 
   TAtlasTestsHostingTexts = class
   public
@@ -278,7 +281,11 @@ const
      'vorher (Median)',
      'Verlauf',
      'Nur langsamer gewordene (%d)',
-     'Vergleich mit den Läufen davor · langsamer ab %d× und +%d ms'),
+     'Vergleich mit den Läufen davor · langsamer ab %d× und +%d ms',
+     'Verursacher des Fehlschlags suchen …',
+     'Verursacher suchen',
+     'Zum Verursacher',
+     'Beide Tests im Debugger'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -473,7 +480,11 @@ const
      'before (median)',
      'History',
      'Only tests that became slower (%d)',
-     'Compared with the earlier runs · slower from %dx and +%d ms'));
+     'Compared with the earlier runs · slower from %dx and +%d ms',
+     'Find the cause of the failure …',
+     'Find the cause',
+     'Go to the cause',
+     'Both tests in the debugger'));
 
 { TAtlasTestsHostingTexts }
 

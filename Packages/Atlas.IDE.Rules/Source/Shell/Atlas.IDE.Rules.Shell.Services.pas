@@ -22,6 +22,9 @@ type
   public
     /// <summary>Baseline und Unterdrückungen auf der Seite Prüfregeln (#97, #147).</summary>
     class function Maintenance: TAtlasBaselineMaintenanceServices; static;
+    /// <summary>Dienste der Wartung beim Anmelden einsetzen und beim Abmelden wieder lösen.</summary>
+    class procedure UseMaintenance; static;
+    class procedure ReleaseMaintenance; static;
     /// <summary>Regel einstellen, unterdrücken und abschalten am Befund (#1755).</summary>
     class function RuleActions: TAtlasRuleActionServices; static;
     /// <summary>„Übernehmen“ im Dialog „Muster in Unterdrückungen“ (#2614).</summary>
@@ -229,6 +232,16 @@ begin
   Result.SettingsFile := ProjectFile;
   Result.CurrentProject := CurrentProject;
   Result.RunTool := RunTool;
+end;
+
+class procedure TAtlasRulesServices.UseMaintenance;
+begin
+  TAtlasIdeRulesMaintenance.Use(Maintenance);
+end;
+
+class procedure TAtlasRulesServices.ReleaseMaintenance;
+begin
+  TAtlasIdeRulesMaintenance.Use(Default(TAtlasBaselineMaintenanceServices));
 end;
 
 class function TAtlasRulesServices.RuleActions: TAtlasRuleActionServices;

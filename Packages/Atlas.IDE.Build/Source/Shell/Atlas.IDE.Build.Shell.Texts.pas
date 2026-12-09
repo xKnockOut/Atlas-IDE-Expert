@@ -29,7 +29,8 @@ type
     SettingsBuildTabMarkers, SettingsBuildTabMarkersAll, SettingsBuildTabMarkersCompiler,
     SettingsBuildTabMarkersOff, InternalErrorCommand,
     SettingsBuildInternalErrorHelp,
-    RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, ExeSizeCommand, SettingsAnalyzeExeSize);
+    RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
+    SettingsAnalyzeExeSize);
 
   TAtlasBuildTexts = class
   public
@@ -106,6 +107,7 @@ const
      'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)',
      'Atlas: Laufzeitdateien ermitteln …',
      'Nach einem erfolgreichen Release-Build fehlende Laufzeitdateien melden (eine Zeile in der Meldungsansicht)',
+     'Atlas: Veraltete Aufrufe ersetzen …',
      'Atlas: Größe der exe nach Units …',
      'Nach einem erfolgreichen Build die Größe der exe und die größte Zunahme melden (eine Zeile in der ' +
        'Meldungsansicht; braucht die detaillierte Map-Datei)'),
@@ -169,6 +171,7 @@ const
      'Offer help for internal compiler errors (dialog with steps)',
      'Atlas: Determine runtime files…',
      'After a successful Release build, report missing runtime files (one line in the message view)',
+     'Atlas: Replace deprecated calls…',
      'Atlas: Exe size by unit…',
      'After a successful build, report the exe size and the biggest growth (one line in the message view; needs ' +
        'the detailed map file)'));

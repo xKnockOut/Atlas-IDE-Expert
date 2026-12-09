@@ -217,6 +217,18 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
 - Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
 
+<a id="window-atlasdeprecatedusages"></a>
+### Veraltete Aufrufe ersetzen (#568)
+
+„Welche Aufrufe brechen beim nächsten Bibliotheks-Update?“ Das Fenster listet jede Verwendung eines als `deprecated` markierten Symbols im Projekt und ersetzt sie, wo der Ersatz klar ist, in einem Zug.
+
+- Eine Zeile je Symbol mit Anzahl der Verwendungen, Ersatz und Zustand; die zweite Liste zeigt die Stellen (Datei, Zeile, Quelle „Index“ oder „Build“).
+- Quellen: die Meldungen W1000/W1001/W1006 des letzten Builds des Projekts und die veralteten Verwendungen, die der Index auch ohne Build findet (Regel `deprecated-symbol`); dieselbe Stelle zählt einmal.
+- Der Ersatz stammt aus dem `deprecated '…'`-Text der Deklaration; angeboten wird nur ein eindeutiger (ein einzelner Bezeichner oder qualifizierter Name). Sonst steht „kein eindeutiger Ersatz“ in der Zeile und es gibt kein „Alle ersetzen“.
+- „Alle ersetzen …“ zeigt eine Vorschau (Datei, Zeile, vorher und nachher); nach der Bestätigung wird jede Datei in einem Schritt geändert, Strg+Z nimmt also nur diese Datei zurück. Im Editor geöffnete Dateien werden dort geändert, die übrigen nach der Einstellung für ungeöffnete Dateien.
+- „Zur Stelle“ springt zur gewählten Stelle; nach dem Ersetzen prüft das Fenster erneut.
+- Die Gruppen berechnet der Server (`atlas.server.deprecatedUsages`, Kern in `Lsp.DeprecatedUsages`); das Plugin schickt die Dateien des aktiven Projekts und die veralteten Meldungen des letzten Builds.
+- Befehl `Atlas.DeprecatedUsages` (Atlas-Menü › Build › Veraltete Aufrufe ersetzen …)
 <a id="window-atlasversioninfo"></a>
 ### Versionsinfo aller Konfigurationen
 
@@ -630,6 +642,21 @@ Die Laufzeitanzeige (#1772) kennt nur die feste Schwelle `tests.slowMs`. Ein Tes
 - „Langsamer“ ist kein Fehlschlag: Stand, Zähler, Farbe und Filter bleiben, wie sie sind.
 - Der Verlauf wird mit `tests.slowdown` auch dann geschrieben, wenn `tests.flaky` und `tests.runChanges` aus sind. Mit `tests.slowdown` aus gibt es keine Marke und keine Spalten.
 Einstellungen: `tests.slowdown`, `tests.slowdown.factor`, `tests.slowdown.minMs`
+
+### Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400)
+
+Ein Test ist allein grün und im Gesamtlauf rot, weil ein Test davor Zustand hinterlässt (eine Unit-Variable, ein Singleton, eine Datei). Von Hand heißt das: Tests ausschließen, neu starten, wieder ausschließen. Atlas halbiert die Vorgänger selbst.
+
+- **Aufruf:** *Verursacher des Fehlschlags suchen …* in der Befehlspalette (für den Test bzw. die Fixture am Cursor), im Atlas-Untermenü des Editors und im Kontextmenü des Baums im Fenster *Atlas-Tests* (für die gewählten Tests). Zieltest ist der erste der Tests, der in einem der letzten fünf Läufe dieser Sitzung rot war; seine Vorgänger sind die Tests vor ihm in dem Lauf, in dem die meisten vor ihm liefen (bei Gleichstand der jüngste). Mit `tests.failedFirst` (#2401) zählen die zwei Teile eines Gesamtlaufs als zwei Läufe; für die Suche taugt der mit den meisten Vorgängern, am besten ein Lauf aller Tests in der Reihenfolge der IDE. Ohne gemerkten roten Lauf sagt Atlas, dass erst die Tests laufen müssen.
+- **Die Reihenfolge muss nicht erzwungen werden:** DUnitX führt jede Teilmenge in derselben festen Reihenfolge aus (Fixtures nach Namen, Tests in der Reihenfolge der Deklaration). Jeder Lauf nennt darum nur eine Menge von Vorgängern und den Zieltest; nur dessen Ergebnis zählt.
+- **Vorprüfung:** Der Zieltest allein muss grün sein (sonst hängt der Fehlschlag nicht von der Reihenfolge ab: „auch allein rot“) und mit allen Vorgängern rot („bleibt grün“ heißt: Der Fehlschlag hängt von Dateien, der Uhrzeit oder dem Zufall ab). Ist die Reihenfolge im Bericht nicht die des Laufs (DUnitX schreibt ihn fixtureweise), nimmt Atlas einmal die Tests nach dem Zieltest dazu und sagt es.
+- **Halbieren:** Ist die erste Hälfte der Kandidaten mit dem Zieltest rot, bleibt sie, sonst gilt die zweite als Hälfte des einen Verursachers, ohne sie zu laufen. Das sind etwa log₂ N Läufe (bei 2 000 Vorgängern 11) und eine Gegenprobe, die den einen übrigen Test bestätigt. Fällt sie grün aus, wirken mehrere Tests zusammen: Atlas sucht dann die **kleinste Gruppe** (Teilmengen und ihre Ergänzungen, immer feiner, mit allen bisherigen Ergebnissen; das braucht mehr Läufe) und bestätigt sie mit einem weiteren Lauf. Besteht die Gruppe die Gegenprobe nicht, gilt die Suche als nicht stabil.
+- **Wiederholung:** `tests.bisect.repeats` (1 bis 3, Vorgabe 1) führt jeden Schritt bis zu so oft aus; ein Schritt ist rot, sobald ein Lauf rot war. So findet die Suche auch einen Verursacher, der nur manchmal wirkt.
+- **Im Hintergrund und ohne Spuren:** Die Läufe gehen über den Prozessläufer, nur der erste baut. Sie ändern weder Ergebnisse, Verlauf, Vergleich, Probleme noch Meldungen; ein Lauf mit Teilmenge der Tests soll diese Stände nicht verfälschen. Je Lauf steht eine Zeile in der Meldungsansicht („Lauf 4 von etwa 13: 128 Tests davor und der Zieltest …“). *Testserie oder Rest abbrechen* (Palette, Kontextmenü des Fensters) beendet die Suche sofort; sie hinterlässt nichts außer einer Zeile. Endet ein Lauf ohne Bericht (Build abgelehnt, Zeitgrenze, hängender Test), endet auch die Suche mit dem Grund.
+- **Ergebnis:** Eine Zeile („Verursacher gefunden: … wird rot, wenn … vorher läuft (11 Läufe, 3:40 min)“) und ein Fenster mit den Verursachern: *Zum Verursacher* springt zum Methodenkopf des gewählten, *Beide Tests im Debugger* startet den Zieltest und die Verursacher in einem Lauf (Haltepunkt am Anfang des Zieltests, wie bei *Test im Debugger*; Testnamen mit Komma gehen dort nicht).
+- **Lange Listen:** Namen mit Komma und Listen über 24 000 Zeichen gibt Atlas der Test-EXE über `--runlist:<Datei>` (ein Name je Zeile, eine Datei neben dem Bericht, die nach dem Lauf verschwindet); sonst liefe die EXE mit allen Tests.
+
+Einstellungen: `tests.bisect`, `tests.bisect.repeats`
 
 ### Lecks je Test (#1774)
 
