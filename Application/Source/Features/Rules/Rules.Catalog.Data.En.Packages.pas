@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..584] of string = (
+  cCatalogLinesEnPackages: array[0..595] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -713,6 +713,21 @@ const
     '      "bad": "if not FileExists(mGit) then\n  Assert.Pass(''git not installed'');",',
     '      "good": "if not FileExists(mGit) then\n  Exit;",',
     '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "dunitx-willraise-any",',
+    '      "name": "Expected exception without a class",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "Assert.WillRaise without an exception class (one argument, or nil as the class) and Assert.WillRaiseAny in a unit that uses DUnitX.TestFramework. The test is also green for an ac' +
+    'cess violation or an EListError, although the code crashes at a completely different place. Silent for Assert.WillRaise(Proc, EClass) and WillRaiseDescendant. For a deliberate \"any exception\" (fuzz ' +
+    'tests) write // lsp-ignore: dunitx-willraise-any with a reason. Named constants (cAny = nil) are not recognized. Quick fix: when the anonymous method is exactly one call of a routine whose raises the ' +
+    'index analysis knows completely (also over several call levels), the class is inserted: safe for exactly one class, otherwise one alternative per class. The class must be visible in the unit. High con' +
+    'fidence.",',
+    '      "bad": "Assert.WillRaise(\n  procedure\n  begin\n    TLspResourceStrings.Execute(nil);\n  end);",',
+    '      "good": "Assert.WillRaise(\n  procedure\n  begin\n    TLspResourceStrings.Execute(nil);\n  end, EArgumentException);",',
+    '      "safeFix": true',
     '    }');
 
 implementation

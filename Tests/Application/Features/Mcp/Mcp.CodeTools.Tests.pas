@@ -226,7 +226,7 @@ begin
     procedure
     begin
       TMcpCodeTools.ReplaceLines('a', 'X', 3, 3);
-    end);
+    end, EMcpToolError);
 end;
 
 procedure TMcpCodeToolsTests.CheckCodeReportsWithoutWriting;

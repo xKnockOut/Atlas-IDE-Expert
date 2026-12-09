@@ -117,6 +117,9 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.FromDebugStop.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Compare.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Coverage.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Branches.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.BranchTexts.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.BranchMarks.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Mutants.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationShadow.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationResults.pas"/>

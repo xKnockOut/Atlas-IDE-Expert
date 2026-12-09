@@ -631,7 +631,7 @@ begin
   // „Vergleichen“ (#1779) im Befund-Hover und auf der Kachel „Testergebnisse“.
   ProvideValues(GScope);
   // Balken der Testabdeckung (#275) und Ergebnisse des Mutationslaufs (#1460) in der Rinne.
-  ProvideGutterMarks(GScope);
+  ProvideGutterMarks(GScope, ModuleScope);
   ProvideSettingsSections;
   // Abschnitt „Tests“ des Reiters „Atlas“ unter dem Editor (#2654).
   ProvideUnitProfileSection(GScope, CurrentTests);
