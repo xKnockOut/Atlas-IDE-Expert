@@ -24,7 +24,8 @@
 //   (#585; Haltepunkt am Anfang nur bei einem einzelnen Test). Das
 //   Kontextmenü des Baums führt die Auswahl N-mal bzw. einzeln in zufälliger
 //   Reihenfolge aus (#1782, Atlas.IDE.Tests.Testing.SeriesRun) und misst die Benchmarks der Auswahl (#2622,
-//   Atlas.IDE.Tests.Testing.BenchmarkRun; der Eintrag ist nur mit einem Benchmark in der Auswahl frei).
+//   Atlas.IDE.Tests.Testing.BenchmarkRun; der Eintrag ist nur mit einem Benchmark in der Auswahl frei) und führt die
+//   Auswahl mit Spurensuche aus (#2625, Atlas.IDE.Tests.Testing.TracesRun: je Fixture ein Lauf oder ein Lauf).
 // - Testlisten (#2167): Reiter, Kopfzeile und Ausführen in
 //   Atlas.IDE.Tests.Testing.ListCommands (TAtlasIdeTestLists.Instance); das Fenster liefert
 //   ihnen den Stand (Connect) und zeigt im Reiter einer Liste nur deren Tests.
@@ -54,6 +55,7 @@ uses
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.SeriesRun,
   Atlas.IDE.Tests.Testing.BenchmarkRun,
+  Atlas.IDE.Tests.Testing.TracesRun,
   Atlas.IDE.Tests.Testing.ListCommands,
   Atlas.IDE.Tests.Testing.ExplorerLog,
   Atlas.IDE.Tests.Testing.ExplorerTicker,
@@ -76,6 +78,7 @@ type
     FDebugger: TAtlasIdeTestDebugger;
     FSeries: TAtlasIdeTestSeries;
     FBenchmark: TAtlasIdeTestBenchmark;
+    FTraces: TAtlasIdeTestTraces;
     FQueries: TAtlasTestStateQueries;
     FNext: TAtlasTestsReportedProc;
     FTicker: TAtlasIdeTestExplorerTicker;
@@ -114,12 +117,16 @@ type
     /// je Test bzw. Fall ein Name, Benchmark nur die Benchmarks, #2622). False ohne Auswahl.</summary>
     function SeriesChoice(AKind: TAtlasTestSeriesKind; out AFileName: string; out ASubject: TAtlasTestSeriesSubject;
       out ANames: TArray<string>): Boolean;
+    /// <summary>Gewählte Knoten mit Spurensuche (#2625) ausführen: je Fixture ein Lauf, mit AWhole ein Lauf für alle.
+    /// </summary>
+    procedure TraceChosen(AWhole: Boolean);
   public
-    /// <summary>ATests, ADebugger, ASeries und ABenchmark gehören dem Aufrufer und leben länger; AQueries nennt
-    /// veraltete (#1770) und wackelnde Tests (#1773, je nil = keine); ANext bekommt jeden Lauf danach (nil =
+    /// <summary>ATests, ADebugger, ASeries, ABenchmark und ATraces gehören dem Aufrufer und leben länger; AQueries
+    /// nennt veraltete (#1770) und wackelnde Tests (#1773, je nil = keine); ANext bekommt jeden Lauf danach (nil =
     /// keiner).</summary>
     constructor Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; ASeries: TAtlasIdeTestSeries;
-      ABenchmark: TAtlasIdeTestBenchmark; const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
+      ABenchmark: TAtlasIdeTestBenchmark; ATraces: TAtlasIdeTestTraces; const AQueries: TAtlasTestStateQueries;
+      const ANext: TAtlasTestsReportedProc);
     destructor Destroy; override;
     /// <summary>Fenster „Atlas-Tests“ gewünscht (tests.run und tests.window)?</summary>
     class function Wanted: Boolean; static;
@@ -150,6 +157,7 @@ uses
   System.StrUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tests.Testing.Benchmark,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.ToolsApi.Files.Service,
@@ -265,8 +273,8 @@ end;
 { TAtlasIdeTestExplorer }
 
 constructor TAtlasIdeTestExplorer.Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger;
-  ASeries: TAtlasIdeTestSeries; ABenchmark: TAtlasIdeTestBenchmark; const AQueries: TAtlasTestStateQueries;
-  const ANext: TAtlasTestsReportedProc);
+  ASeries: TAtlasIdeTestSeries; ABenchmark: TAtlasIdeTestBenchmark; ATraces: TAtlasIdeTestTraces;
+  const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
 var
   mView: IAtlasTestsExplorerView;
 begin
@@ -275,6 +283,7 @@ begin
   FDebugger := ADebugger;
   FSeries := ASeries;
   FBenchmark := ABenchmark;
+  FTraces := ATraces;
   FQueries := AQueries;
   FNext := ANext;
   FResults := TDictionary<string, TProjectRun>.Create;
@@ -344,6 +353,7 @@ end;
 procedure TAtlasIdeTestExplorer.Wire(AView: IAtlasTestsExplorerView);
 var
   mHandlers: TAtlasTestsExplorerHandlers;
+  mSeries: TAtlasTestsSeriesHandlers;
 begin
   mHandlers := Default(TAtlasTestsExplorerHandlers);
   mHandlers.OnRunAll := RunAll;
@@ -367,11 +377,23 @@ begin
     end;
   AView.SetHandlers(mHandlers);
   // Serien (#1782) im Kontextmenü des Baums.
-  AView.SetSeriesHandlers(SeriesHandlers(FSeries, FBenchmark, SeriesChoice,
+  mSeries := SeriesHandlers(FSeries, FBenchmark, SeriesChoice,
     function: Boolean
     begin
       Result := BenchmarkSelected(FUnits, FNodes);
-    end));
+    end);
+  // Spurensuche (#2625) im selben Menü.
+  mSeries.OnTraces :=
+    procedure
+    begin
+      TraceChosen(False);
+    end;
+  mSeries.OnTracesRun :=
+    procedure
+    begin
+      TraceChosen(True);
+    end;
+  AView.SetSeriesHandlers(mSeries);
   if Lists <> nil then
   begin
     Lists.Wire(AView);
@@ -590,6 +612,40 @@ begin
   else
     ANames := TAtlasTestExplorer.RunNames(FUnits, FNodes, mChosen);
   end;
+end;
+
+procedure TAtlasIdeTestExplorer.TraceChosen(AWhole: Boolean);
+var
+  mChosen: TArray<Integer>;
+  mSteps: TArray<TAtlasTraceStep>;
+  mGroups: TArray<TArray<string>>;
+  mGroup, mNames: TArray<string>;
+  mNode: TAtlasTestNode;
+begin
+  mChosen := Chosen;
+  if Length(mChosen) = 0 then
+  begin
+    Exit;
+  end;
+  mNode := FNodes[mChosen[0]];
+  mSteps := TAtlasTestExplorerChoice.TraceSteps(FUnits, FNodes, mChosen, mGroups);
+  if AWhole then
+  begin
+    // Ein Lauf für das Ganze: alle Namen in einer Gruppe, ohne Zeilen je Fixture.
+    mNames := nil;
+    for mGroup in mGroups do
+    begin
+      mNames := mNames + mGroup;
+    end;
+    mGroups := nil;
+    if Length(mNames) > 0 then
+    begin
+      mGroups := TArray<TArray<string>>.Create(mNames);
+    end;
+    mSteps := nil;
+  end;
+  FTraces.TraceNames(mNode.FileName, TAtlasTestExplorerChoice.SubjectOf(FUnits[mNode.UnitIndex].Found, mNode), mSteps,
+    mGroups);
 end;
 
 function TAtlasIdeTestExplorer.Chosen: TArray<Integer>;
