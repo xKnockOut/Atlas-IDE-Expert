@@ -666,6 +666,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\DebugControl\Atlas.Plugin.DebugControl.Contract.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.DebugControl.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Tests.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.SelfTest.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.LineChanges.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.HelpKeys.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.KeyBindings.pas"/>

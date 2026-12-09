@@ -37,6 +37,17 @@ type
     class function Started: Boolean; static;
     /// <summary>Ist ein Bericht geladen (für „Testabdeckung ausblenden“)?</summary>
     class function Loaded: Boolean; static;
+    /// <summary>Durchläufe der Zeile ALine (0-basiert) von AFileName; -1 ohne Bericht, Datei oder Code. Für die
+    /// Zweigabdeckung (#2617).</summary>
+    class function HitsAt(const AFileName: string; ALine: Integer): Integer; static;
+    /// <summary>Kennt der geladene Bericht AFileName?</summary>
+    class function HasFile(const AFileName: string): Boolean; static;
+    /// <summary>Zählt jeden übernommenen oder vergessenen Bericht; 0 ohne Zustand.</summary>
+    class function ReportVersion: Integer; static;
+    /// <summary>Wurde AFileName nach dem Bericht gespeichert (Zeilen womöglich verschoben)?</summary>
+    class function SourceNewer(const AFileName: string): Boolean; static;
+    /// <summary>Pfad des geladenen Berichts; '' ohne.</summary>
+    class function ReportPath: string; static;
     /// <summary>Bericht wählen und laden; Ergebnis in der Meldungsansicht.</summary>
     class procedure Choose; static;
     /// <summary>Bericht AFileName laden; Ergebnis in der Meldungsansicht.</summary>
@@ -161,6 +172,43 @@ end;
 class function TAtlasTestsCoverageMarks.Loaded: Boolean;
 begin
   Result := (FState <> nil) and FState.Loaded;
+end;
+
+class function TAtlasTestsCoverageMarks.HitsAt(const AFileName: string; ALine: Integer): Integer;
+begin
+  Result := -1;
+  if Loaded then
+  begin
+    Result := FState.HitsAt(AFileName, ALine);
+  end;
+end;
+
+class function TAtlasTestsCoverageMarks.HasFile(const AFileName: string): Boolean;
+begin
+  Result := Loaded and FState.HasFile(AFileName);
+end;
+
+class function TAtlasTestsCoverageMarks.ReportVersion: Integer;
+begin
+  Result := 0;
+  if FState <> nil then
+  begin
+    Result := FState.Version;
+  end;
+end;
+
+class function TAtlasTestsCoverageMarks.SourceNewer(const AFileName: string): Boolean;
+begin
+  Result := Loaded and FState.SourceNewer(AFileName);
+end;
+
+class function TAtlasTestsCoverageMarks.ReportPath: string;
+begin
+  Result := '';
+  if Loaded then
+  begin
+    Result := FState.Path;
+  end;
 end;
 
 class procedure TAtlasTestsCoverageMarks.Choose;

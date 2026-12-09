@@ -736,11 +736,11 @@ const
     '      "severity": "hint",',
     '      "group": "packages",',
     '      "description": "Sleep, SleepEx or TThread.Sleep as a statement of a test method ([Test], [TestCase], [Setup], [TearDown] ...) outside a loop and an anonymous method. A fixed wait \"until the bac' +
-    'kground is done\" is too short on a loaded machine and wasted on a fast one. Wait for a condition instead: TWait.Until(...) from the helper unit Atlas.Testing.Wait (Setup/Vorlagen). Silent: Sleep in a' +
-    ' loop with an exit condition, in an anonymous method (work of a helper thread) and in helper routines that are not test methods. For deliberate waiting (timers, deadlines) use // lsp-ignore: dunitx-fi' +
-    'xed-sleep with a reason. No fix: only the test knows which condition applies.",',
+    'kground is done\" is too short on a loaded machine and wasted on a fast one. Wait for a condition instead: TWait.ForCondition(...) from the helper unit Atlas.Testing.Wait (Setup/Vorlagen). Silent: Sle' +
+    'ep in a loop with an exit condition, in an anonymous method (work of a helper thread) and in helper routines that are not test methods. For deliberate waiting (timers, deadlines) use // lsp-ignore: du' +
+    'nitx-fixed-sleep with a reason. No fix: only the test knows which condition applies.",',
     '      "bad": "mFixture.Check.Want;\nSleep(300);\nmRun := mFixture.Check.Run;",',
-    '      "good": "mFixture.Check.Want;\nTWait.Until(\n  function: Boolean\n  begin\n    Result := mFixture.Check.Settled;\n  end, 5000, ''check settles'');\nmRun := mFixture.Check.Run;",',
+    '      "good": "mFixture.Check.Want;\nTWait.ForCondition(\n  function: Boolean\n  begin\n    Result := mFixture.Check.Settled;\n  end, 5000, ''check settles'');\nmRun := mFixture.Check.Run;",',
     '      "safeFix": false',
     '    }');
 

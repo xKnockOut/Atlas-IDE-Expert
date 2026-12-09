@@ -4,7 +4,7 @@
 
 *English version: [README.md](README.md).*
 
-Atlas ist ein Experte für RAD Studio (Delphi/Object Pascal). Er ersetzt die eingebaute Code Insight durch eigene Fenster und ergänzt die IDE um Code-Analyse mit 389 Prüfregeln, Refactorings, Navigation, Formular-Unterstützung, Test- und Debug-Hilfen und eine eigene Willkommensseite. Die Daten liefert der **Atlas-Server**, ein eigener Language Server (LSP), der das Projekt indiziert und auch ohne IDE als Linter oder als MCP-Server für Claude Code läuft. Ab 2.0 besteht das Plugin aus dem Kern-Package `Atlas.IDE.Base` und 15 Modul-Packages, die man nach Bedarf installiert ([Aufbau](#aufbau)).
+Atlas ist ein Experte für RAD Studio (Delphi/Object Pascal). Er ersetzt die eingebaute Code Insight durch eigene Fenster und ergänzt die IDE um Code-Analyse mit 390 Prüfregeln, Refactorings, Navigation, Formular-Unterstützung, Test- und Debug-Hilfen und eine eigene Willkommensseite. Die Daten liefert der **Atlas-Server**, ein eigener Language Server (LSP), der das Projekt indiziert und auch ohne IDE als Linter oder als MCP-Server für Claude Code läuft. Ab 2.0 besteht das Plugin aus dem Kern-Package `Atlas.IDE.Base` und 15 Modul-Packages, die man nach Bedarf installiert ([Aufbau](#aufbau)).
 
 Funktionsumfang und Ausbaustufen stehen in den [Issues](https://github.com/xKnockOut/Atlas-IDE-Expert/issues).
 
@@ -112,7 +112,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 ### [Code-Analyse](docs/features/de/Code-Analyse.md)
 
 ![Fenster Atlas Findings nach Regel gruppiert: leerer except-Block, CurrToStr ohne TFormatSettings, lokales Objekt nicht freigegeben, fehlendes begin … end](docs/images/findings.png)
-- **389 Prüfregeln** schon beim Tippen: 254 Fehler, 124 Code-Smells, 11 Sicherheitsregeln; Befunde folgen ihrer Zeile beim Bearbeiten sofort, schon bevor der Server antwortet (`editor.trackLines`)
+- **390 Prüfregeln** schon beim Tippen: 255 Fehler, 124 Code-Smells, 11 Sicherheitsregeln; Befunde folgen ihrer Zeile beim Bearbeiten sofort, schon bevor der Server antwortet (`editor.trackLines`)
 - **„Compiler vorab“:** Fehler und Warnungen von dcc vor dem Build, mit Schnellkorrekturen; Units sucht Atlas wie dcc, samt Namespaces und Unit-Aliasen (`WinTypes`, `WinProcs`)
 - **Fenster „Atlas-Prüfung“** für Datei, Projekt oder Gruppe, mit Sammelkorrekturen; bei offener Gruppe bietet die Bereichsliste auch jedes Projekt der Gruppe einzeln an; auf Wunsch stehen die Fehler der IDE (Error Insight) daneben, mit Spalte und Filter „Quelle“ (`problems.ideErrors`); per Rechtsklick „Leiste anpassen“ lassen sich Knöpfe, Auswahllisten, Filter und Statuszeile einzeln ausblenden (`problems.window.hiddenControls`)
 - **Leisten anpassen** in den Atlas-Andockfenstern: Rechtsklick auf eine Leiste (oder im Kontextmenü der Liste) „Leiste anpassen“ blendet Knöpfe, Auswahllisten, Filter, Suchfeld und Status- oder Tastenzeile einzeln aus; ausgeblendete Filter filtern nicht (`ui.windowBars.hiddenControls`)
@@ -165,7 +165,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Tests mehrfach oder in zufälliger Reihenfolge ausführen:** den Test am Cursor N-mal starten („20× ausgeführt · 18 bestanden, 2 rot“ an der Marke) oder die Tests einer Klasse einzeln in zufälliger Reihenfolge mit wiederholbarem Startwert, um wackelnde Tests und versteckte Abhängigkeiten zwischen Tests zu finden; auch aus dem Fenster **Atlas-Tests**, abbrechbar
 - **Fenster „Atlas-Tests“** (*Ansicht › Atlas*): alle Tests des Testprojekts als Baum mit Stand, Dauer, Filtern und Mehrfachauswahl, eigene **Testlisten** als Reiter und das **Protokoll je Test** (`Log`, `Status`, `WriteLn`); bei roten Läufen öffnet es sich von selbst
 - **Lecks je Test:** Mit dem Leckmonitor von DUnitX steht ein Test, der Speicher nicht freigibt, gelb an seiner Marke und mit der Byte-Zahl in *Atlas-Probleme*; **ungetestete Methoden:** an der unit-Zeile „7 von 12 Methoden getestet“, ein Klick listet die übrigen
-- **Testabdeckung** aus einem Bericht von DelphiCodeCoverage als Balken in der Rinne (grün durchlaufen, rot nicht); *(experimentell)* **Mutationslauf**, der prüft, ob die Tests kleine Änderungen am Code bemerken
+- **Testabdeckung** aus einem Bericht von DelphiCodeCoverage als Balken in der Rinne (grün durchlaufen, rot nicht), dazu die **Zweigabdeckung** (welche Seite von `if`, `case` und `while` nie lief, aus dem Zeilenbericht abgeleitet); *(experimentell)* **Mutationslauf**, der prüft, ob die Tests kleine Änderungen am Code bemerken
 - **Schnellbefehle für Tests:** `/mock`, `/testcase`, `/dump` und `/assert` legen Mock-Klassen, Testfälle, Variablenausgaben und Asserts passend zum Typ an
 - **Testfall aus der Unit anlegen:** Code-Aktion an einer Methode trägt einen Entwurf mit Aufruf und Platzhalter-Prüfungen in die Testunit ein und legt sie bei Bedarf an
 - **Testunits wie das Hauptprojekt gliedern:** `testUnits.folder` = `Tests/{path}` legt die Testunit zu `Source/Core/Foo.pas` als `Tests/Core/Foo.Tests.pas` an (`testUnits.sourceRoot`, auch `{namespace}`)
@@ -391,6 +391,8 @@ pwsh Tools/Check-RuntimeChecks.ps1         # jedes Projekt mit Bereichs- und Üb
 ```
 
 MCP-Werkzeuge ohne Claude prüfen ([docs/MCP.md](docs/MCP.md#werkzeuge-entwickeln-und-prüfen)): `pwsh Tools/Test-McpTools.ps1` ruft jedes Werkzeug mit seinem Beispiel aus `Tools/Mcp/Werkzeug-Beispiele.json` gegen das Referenzprojekt auf und schreibt den rohen JSON-RPC-Mitschnitt; `pwsh Tools/Start-McpInspector.ps1` öffnet den MCP Inspector (Browser, `-Tui` oder `-Method` für einen Aufruf).
+
+Selbsttest in der laufenden IDE (#3638, [docs/Selbsttest.md](docs/Selbsttest.md)): Szenariodateien in `Tests/Ide/Scenarios/*.json` (Schema `schemas/selftest-scenario.schema.json`) öffnen eine Datei eines Demo-Projekts, drücken Tasten oder führen Atlas-Befehle aus und vergleichen, was Atlas anzeigt, mit Erwartungen; die anderen Module stellen dafür lesende Prüfpunkte bereit (`Atlas.IDE.Base.Foundation.SelfTest`). Das Modul `Atlas.IDE.SelfTest` ist nur im Testprofil installiert und gehört nicht ins Release-Paket.
 
 `Tests/DccFaelle` enthält Minimalfälle für die Compilerregeln, je Fall mit der Angabe, ob dcc meldet oder übersetzt. `pwsh Tools/Build-DccFaelle.ps1` baut sie über `Tools/Build-Ide.ps1` (Win32 und Win64) und schreibt die dcc-Meldungen je Fall nach `Output/DccFaelle-Ergebnis.txt`; die Regeln dürfen nicht strenger sein als dieses Ergebnis (#1328).
 

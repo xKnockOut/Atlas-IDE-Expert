@@ -137,6 +137,9 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Texts.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Texts.Concat.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Forms.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.WindowControls.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ControlWithoutParent.Constructors.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ControlWithoutParent.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ForwardDeclarations.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.FreeFields.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.General.pas"/>
@@ -773,6 +776,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.RuntimeReport.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.TestCases.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Mutants.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.Branches.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Definition.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Hover.pas"/>

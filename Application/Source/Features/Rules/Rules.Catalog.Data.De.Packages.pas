@@ -412,9 +412,9 @@ const
     '      "id": "dunitx-fixed-sleep",',
     '      "name": "Feste Wartezeit im Test",',
     '      "description": "Sleep, SleepEx oder TThread.Sleep als Anweisung einer Testmethode ([Test], [TestCase], [Setup], [TearDown] ...) außerhalb einer Schleife und einer anonymen Methode. Eine feste Wa' +
-    'rtezeit „bis der Hintergrund fertig ist“ ist auf einem belasteten Rechner zu kurz und auf einem schnellen verschenkt. Stattdessen auf eine Bedingung warten: TWait.Until(...) aus der Hilfs-Unit Atlas.T' +
-    'esting.Wait (Setup/Vorlagen). Still: Sleep in einer Schleife mit Abbruchbedingung, in einer anonymen Methode (Arbeit eines Hilfsthreads) und in Hilfsroutinen, die keine Testmethode sind. Bewusstes War' +
-    'ten (Zeitgeber, Fristen) mit // lsp-ignore: dunitx-fixed-sleep und Begründung. Keine Korrektur: Welche Bedingung gilt, kennt nur der Test."',
+    'rtezeit „bis der Hintergrund fertig ist“ ist auf einem belasteten Rechner zu kurz und auf einem schnellen verschenkt. Stattdessen auf eine Bedingung warten: TWait.ForCondition(...) aus der Hilfs-Unit ' +
+    'Atlas.Testing.Wait (Setup/Vorlagen). Still: Sleep in einer Schleife mit Abbruchbedingung, in einer anonymen Methode (Arbeit eines Hilfsthreads) und in Hilfsroutinen, die keine Testmethode sind. Bewuss' +
+    'tes Warten (Zeitgeber, Fristen) mit // lsp-ignore: dunitx-fixed-sleep und Begründung. Keine Korrektur: Welche Bedingung gilt, kennt nur der Test."',
     '    }');
 
 implementation
