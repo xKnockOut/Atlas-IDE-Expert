@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 96 |
+| [Fehler finden](#gruppe-find-bugs) | 98 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 5 |
@@ -71,6 +71,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`collection-modified-in-loop`](#collection-modified-in-loop) | Liste in der eigenen Schleife verändert | Bug | Warnung |
 | [`use-after-free`](#use-after-free) | Objekt nach Free weiter benutzt | Bug | Fehler |
 | [`deref-before-nil-check`](#deref-before-nil-check) | Erst benutzt, dann auf nil geprüft | Bug | Warnung |
+| [`nil-result-dereferenced`](#nil-result-dereferenced) | Ergebnis, das nil sein kann, ohne Prüfung benutzt | Bug | Warnung |
 | [`field-free-without-nil`](#field-free-without-nil) | Feld freigegeben, Verweis bleibt stehen | Bug | Warnung |
 | [`missing-inherited`](#missing-inherited) | Konstruktor oder Destruktor ohne inherited | Bug | Warnung |
 | [`inherited-order`](#inherited-order) | inherited an der falschen Stelle | Bug | Warnung |
@@ -122,6 +123,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`integer-division-to-float`](#integer-division-to-float) | Ganzzahldivision an Gleitkommazahl | Bug | Warnung |
 | [`power-integer-arguments`](#power-integer-arguments) | Power mit ganzzahligen Argumenten | Bug | Warnung |
 | [`index-beyond-known-count`](#index-beyond-known-count) | Index hinter der bekannten Anzahl einer Liste | Bug | Fehler |
+| [`index-equals-count`](#index-equals-count) | Index gleich Count oder Length | Bug | Fehler |
 | [`ignored-result`](#ignored-result) | Ergebnis einer Funktion ohne Seiteneffekte verworfen | Bug | Warnung |
 | [`virtual-call-in-constructor`](#virtual-call-in-constructor) | Virtuelle Methode im Konstruktor liest ein Feld, das der Nachfahr später setzt | Bug | Warnung |
 | [`class-reference-nonvirtual-constructor`](#class-reference-nonvirtual-constructor) | Konstruktor über Klassenreferenz nicht virtuell | Bug | Warnung |
@@ -4152,6 +4154,34 @@ begin
   Titel := Kunde.Name;
   Anzeigen(Kunde);
 end;
+```
+
+<a id="nil-result-dereferenced"></a>
+### nil-result-dereferenced
+
+**Ergebnis, das nil sein kann, ohne Prüfung benutzt** · Bug · Warnung · Gruppe Fehler finden
+
+Eine Funktion, die nil liefert, wenn nichts gefunden wird (FindComponent, FindField, TJSONObject.GetValue, FindValue, Get, TRttiContext.GetType und FindType, TRttiType.GetProperty, GetField, GetMethod und GetIndexedProperty, FindControl, GetParentForm, Screen.ActiveForm, GetClass), wird direkt dereferenziert (Mitgliedszugriff, harte Umwandlung oder as mit Zugriff), oder das Ergebnis liegt in einer lokalen Variablen, die ohne vorheriges Assigned, <> nil, Verlassen bei = nil oder is benutzt wird. Die Zugriffsverletzung verrät den fehlenden Namen nicht. Still bleibt die Regel, wenn dieselbe Abfrage vorher in der Routine geprüft wird (eine Prüfung an einer Umwandlung oder einem Alias desselben Objekts mit denselben Argumenten zählt), in einem try mit except, bei GetValue<T> (wirft eine eigene Ausnahme), bei GetType(X.ClassType) (jede Klasse hat RTTI), bei Free, bei eigenen Methoden gleichen Namens (aufgelöst über den Symbolindex) und bei FindComponent('Name') des eigenen Formulars, wenn die Formulardatei den Namen enthält. Die Schnellkorrektur (nie sicher) gibt es nur für X := J.GetValue('k').Value mit String-Ziel; sie schreibt TryGetValue<string>, bei fehlendem Namen bleibt X leer.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `nilSources` | string-list | `["TComponent.FindComponent","TDataSet.FindField","TJSONObject.GetValue","TJSONValue.FindValue","TJSONObject.Get","TRttiContext.GetType","TRttiContext.FindType","TRttiType.GetProperty","TRttiType.GetField","TRttiType.GetMethod","TRttiType.GetIndexedProperty","FindControl","GetParentForm","TScreen.ActiveForm","GetClass"]` | Funktionen und Eigenschaften, deren Ergebnis nil sein kann, als Typ.Mitglied oder Name einer freien Routine. |
+
+Mit Treffer:
+
+```pascal
+TButton(FindComponent('btnAbbrechen')).Caption := 'Cancel';
+mName := AJson.GetValue('name').Value;
+```
+
+Richtig:
+
+```pascal
+if not AJson.TryGetValue<string>('name', mName) then
+  mName := '';
+mButton := FindComponent('btnAbbrechen') as TButton;
+if Assigned(mButton) then
+  mButton.Caption := 'Cancel';
 ```
 
 <a id="field-free-without-nil"></a>
@@ -9386,6 +9416,29 @@ Richtig:
 
 ```pascal
 S := mList[1];  // or add the third item first
+```
+
+<a id="index-equals-count"></a>
+### index-equals-count
+
+**Index gleich Count oder Length** · Bug · Fehler · Gruppe Fehler finden
+
+Ein Index, der genau X.Count, Length(X) oder eins davon plus eine Konstante K >= 0 ist, wobei X genau das Objekt ist, das indiziert wird: Bei nullbasierten Listen und Arrays liegt der Zugriff immer mindestens ein Element hinter dem Ende, ganz ohne Datenfluss (EListError, EStringListError, bei Arrays mit {$R+} ERangeError). Gemeldet werden X[...], X.Items[...], X.Strings[...], X.Objects[...], X.Names[...], X.ValueFromIndex[...] (Lesen und Schreiben) sowie die Methoden Delete, Exchange und Move von TStrings und TList. X muss ein einfacher Name oder eine Kette sein (kein Aufruf, kein Index), deren Typ sicher TStrings, TStringList, TList, TList<T>, TObjectList<T> oder eine verwandte Liste der RTL oder ein dynamisches Array (TArray<T>, array of T) ist; Strings nur mit {$ZEROBASEDSTRINGS ON} (sonst ist S[Length(S)] das letzte Zeichen). Still bei unbekanntem Typ, eigenen Klassen (auch mit eigener Standardeigenschaft), anderem Objekt im Index (A[B.Count]), Wörterbüchern, Length einer Liste, Count - 1 und Insert(Count, ...), das erlaubt ist. Konfidenz hoch. Korrektur (sicher, nur wenn der Index genau Count oder Length ist): - 1 ergänzen; bei dynamischen Arrays High(X).
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix index-equals-count`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+Mit Treffer:
+
+```pascal
+mLast := AList[AList.Count];
+mValue := AItems[Length(AItems)];
+```
+
+Richtig:
+
+```pascal
+mLast := AList[AList.Count - 1];
+mValue := AItems[High(AItems)];
 ```
 
 <a id="ignored-result"></a>

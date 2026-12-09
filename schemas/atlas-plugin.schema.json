@@ -5420,6 +5420,34 @@
       "x-control": "Zahl",
       "x-issue": "#2571"
     },
+    "ProblemsTypingHoldMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000,
+      "default": 2000,
+      "description": "Neue Hinweise und Warnungen in der gerade getippten Routine erst nach so vielen Millisekunden ohne Änderung zeigen (0 = aus, bis 30000). Sie erscheinen früher, wenn die Schreibmarke die Routine verlässt oder gespeichert wird, spätestens nach der doppelten Zeit; ein Befund, der sich in der Zeit erledigt, erscheint nie. Fehler und bestehende Befunde sind nie betroffen. Unterstreichung, Zeilenende-Hinweis, Übersichtsleiste, Fenster „Atlas-Prüfung“ und Statusleiste zeigen dieselbe Menge. Gilt nur mit problems.update live; die Prüfung selbst läuft wie bisher.",
+      "x-key": "problems.typingHoldMs",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Zahl",
+      "x-issue": "#2573"
+    },
+    "ProblemsTypingHoldSeverity": {
+      "type": "string",
+      "enum": [
+        "hints",
+        "hintsAndWarnings"
+      ],
+      "default": "hintsAndWarnings",
+      "description": "Was problems.typingHoldMs zurückhält: hints nur Hinweise, hintsAndWarnings Hinweise und Warnungen. Fehler kommen immer sofort.",
+      "x-key": "problems.typingHoldSeverity",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Auswahl „Nur Hinweise / Hinweise und Warnungen“",
+      "x-issue": "#2573"
+    },
     "ProblemsIdeErrors": {
       "type": "boolean",
       "default": false,

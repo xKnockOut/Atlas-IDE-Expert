@@ -514,6 +514,7 @@ Rules.Builtin.LineBreaks.Tests
 Rules.Builtin.Lists.Shared.Tests
 Rules.Builtin.Lists.Tests
 Rules.Builtin.Lists.BeyondKnownCount.Tests
+Rules.Builtin.Lists.EqualsCount.Tests
 Rules.Builtin.Texts.Concat.Tests
 Rules.Builtin.Texts.Shared.Tests
 Rules.Builtin.Components.Tests
@@ -547,6 +548,7 @@ Rules.Builtin.Flow.DerefBeforeNilCheck.Tests
 Rules.Builtin.Flow.DestructorNotNilSafe.Constructors.Tests
 Rules.Builtin.Flow.DestructorNotNilSafe.Tests
 Rules.Builtin.Flow.FieldFreeWithoutNil.Tests
+Rules.Builtin.Flow.NilResults.Tests
 Rules.Builtin.Flow.HandleLeak.Handles.Tests
 Rules.Builtin.Flow.HandleLeak.Tests
 Rules.Builtin.Flow.OutParamRead.Tests
@@ -570,6 +572,8 @@ Rules.Builtin.Inheritance.Constructors.Tests
 Rules.Builtin.Inheritance.OverrideTargets.Tests
 Rules.Builtin.Inheritance.Shadowing.Tests
 Rules.Builtin.InvalidDeclarations.Tests
+Rules.Builtin.MemberSources.Tests
+Rules.Builtin.RoutineScans.Tests
 Rules.Builtin.MethodDirectives.Tests
 Rules.Builtin.Migration.Unicode.Tests
 Rules.Builtin.Migration.Win64.Tests
@@ -765,6 +769,8 @@ Atlas.IDE.Editor.Structure.StickyPlan.Tests
 Atlas.IDE.Editor.Folds.Blocks.Tests
 Atlas.Plugin.Problems.Plan.Tests
 Atlas.Plugin.Problems.Flow.Tests
+Atlas.Plugin.Problems.TypingHold.Tests
+Atlas.Plugin.Outline.HoldRoutine.Tests
 Atlas.Plugin.Problems.Marks.Tests
 Atlas.Plugin.Editor.LineTracking.Tests
 Atlas.Plugin.Editor.CodeSnippet.Tests
@@ -1114,6 +1120,8 @@ Atlas.Plugin.Files.Entries.Tests
 Atlas.IDE.Editor.InlayHints.Plan.Tests
 Atlas.Plugin.Completion.PlaceholderPlan.Tests
 Atlas.Plugin.Editor.TextOffsets.Tests
+Atlas.Plugin.Editor.BufferText.Tests
+Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.Tests
 Atlas.IDE.Debugger.Debug.EvaluateRows.Tests
 Atlas.IDE.Debugger.Debug.EvalSlices.Tests
 Atlas.IDE.Debugger.Debug.DialogInput.Tests

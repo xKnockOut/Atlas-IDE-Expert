@@ -129,6 +129,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.FieldFreeWithoutNil.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.HandleLeak.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.HandleLeak.Handles.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.NilResults.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.OutParamRead.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.Paths.pas"/>
@@ -165,6 +166,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Jumps.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.LineBreaks.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Loops.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MemberSources.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MethodDirectives.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MethodWithoutSelf.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Metrics.pas"/>
@@ -217,6 +219,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Registration.Ownership.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Registration.Statements.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Registration.Types.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.RoutineScans.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.RtlPatterns.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Collections.pas"/>
@@ -250,6 +253,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.BeyondKnownCount.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.EqualsCount.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.Attributes.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.LeakMonitor.pas"/>
