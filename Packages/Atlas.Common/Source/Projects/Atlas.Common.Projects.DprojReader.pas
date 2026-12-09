@@ -199,6 +199,8 @@ type
     Units: TList<TProjectUnit>;
     Packages: TList<TProjectUnit>;
     Origins: TList<TPair<string, string>>;
+    /// <summary>Ebene der letzten Zuweisung je Eigenschaft (#525), Schlüssel in Großschreibung.</summary>
+    PropertyOrigins: TDictionary<string, TPair<string, string>>;
   end;
 
 procedure PresetProperties(const AState: TDprojState; const AFileName: string);
@@ -248,6 +250,8 @@ begin
     mBefore := Defines(AState);
   end;
   AState.Properties.SetValue(AItem.Name, AState.Properties.Expand(Trim(AItem.Text)));
+  AState.PropertyOrigins.AddOrSetValue(UpperCase(AItem.Name), TPair<string, string>.Create(AItem.Name,
+    LevelOf(AGroup.Attribute('Condition'), AState.Properties.Get('Config'))));
   if not mIsDefine then
   begin
     Exit;
@@ -344,6 +348,7 @@ begin
   Result.Platform := AState.Properties.Get('Platform');
   Result.Defines := Defines(AState);
   Result.DefineOrigins := AState.Origins.ToArray;
+  Result.PropertyOrigins := AState.PropertyOrigins.Values.ToArray;
   Result.SearchPaths := UniquePaths(AState.Directory,
     TProjectPaths.SplitList(AState.Properties.Get('DCC_UnitSearchPath')));
   Result.Namespaces := TProjectPaths.SplitList(AState.Properties.Get('DCC_Namespace'));
@@ -374,6 +379,7 @@ begin
   mState.Units := TList<TProjectUnit>.Create;
   mState.Packages := TList<TProjectUnit>.Create;
   mState.Origins := TList<TPair<string, string>>.Create;
+  mState.PropertyOrigins := TDictionary<string, TPair<string, string>>.Create;
   try
     if mRoot.Name <> 'Project' then
     begin
@@ -383,6 +389,7 @@ begin
     ReadGroups(mState, mRoot);
     Result := ProjectInfo(mState, AFileName, mRoot);
   finally
+    mState.PropertyOrigins.Free;
     mState.Origins.Free;
     mState.Packages.Free;
     mState.Units.Free;
