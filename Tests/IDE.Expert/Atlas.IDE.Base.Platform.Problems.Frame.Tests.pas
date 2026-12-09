@@ -590,25 +590,25 @@ begin
   mRule := '';
   mDialog := TAtlasRuleExplainDialog.CreateDialog(nil, LocatedExplanation);
   try
-    mDialog.OnFix :=
+    mDialog.Location.OnFix :=
       procedure
       begin
         mFixed := True;
       end;
-    mDialog.OnOpenRule :=
+    mDialog.Location.OnOpenRule :=
       procedure(ARule: string)
       begin
         mRule := ARule;
       end;
-    Assert.IsNotNull(mDialog.LikelyLabel);
-    Assert.IsNotNull(mDialog.SourceLabel);
-    Assert.IsTrue(mDialog.SourceLabel.Caption.Contains('U.pas:231'));
-    Assert.IsNotNull(mDialog.FixButton);
-    Assert.AreEqual(1, Integer(Length(mDialog.RuleButtons)));
-    mDialog.RuleButtons[0].Click;
+    Assert.IsNotNull(mDialog.Location.LikelyLabel);
+    Assert.IsNotNull(mDialog.Location.SourceLabel);
+    Assert.IsTrue(mDialog.Location.SourceLabel.Caption.Contains('U.pas:231'));
+    Assert.IsNotNull(mDialog.Location.FixButton);
+    Assert.AreEqual(1, Integer(Length(mDialog.Location.RuleButtons)));
+    mDialog.Location.RuleButtons[0].Click;
     Assert.AreEqual('signature-mismatch', mRule);
     // „Korrigieren …“ ruft die Korrektur und schließt die Erklärung.
-    mDialog.FixButton.Click;
+    mDialog.Location.FixButton.Click;
     Assert.IsTrue(mFixed);
     Assert.AreEqual(Ord(mrOk), Ord(mDialog.ModalResult));
   finally
@@ -619,10 +619,10 @@ begin
   mExplanation.Id := 'E2003';
   mDialog := TAtlasRuleExplainDialog.CreateDialog(nil, mExplanation);
   try
-    Assert.IsNull(mDialog.LikelyLabel);
-    Assert.IsNull(mDialog.SourceLabel);
-    Assert.IsNull(mDialog.FixButton);
-    Assert.AreEqual(0, Integer(Length(mDialog.RuleButtons)));
+    Assert.IsNull(mDialog.Location.LikelyLabel);
+    Assert.IsNull(mDialog.Location.SourceLabel);
+    Assert.IsNull(mDialog.Location.FixButton);
+    Assert.AreEqual(0, Integer(Length(mDialog.Location.RuleButtons)));
   finally
     mDialog.Free;
   end;

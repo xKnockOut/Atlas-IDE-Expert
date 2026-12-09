@@ -66,7 +66,8 @@ type
     Rules: TArray<string>;
     /// <summary>Hinweise zum Fallenkatalog des Projekts (Fehler in der Datei).</summary>
     Notes: TArray<string>;
-    /// <summary>Sichere Korrektur: Titel, vereinigter Diff und WorkspaceEdit als JSON-Text; '' ohne Korrektur.</summary>
+    /// <summary>Sichere Korrektur: Titel, vereinigter Diff und WorkspaceEdit als JSON-Text; '' ohne Korrektur.
+    /// </summary>
     FixTitle: string;
     FixDiff: string;
     FixEdit: string;
