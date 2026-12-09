@@ -407,6 +407,9 @@ type
     property ProblemsCompilerMerge: string read FRules.ProblemsCompilerMerge write FRules.ProblemsCompilerMerge;
     property ProblemsShowCompilerCode: Boolean read FRules.ProblemsShowCompilerCode
       write FRules.ProblemsShowCompilerCode;
+    property ProblemsFindingPath: Boolean read FRules.ProblemsFindingPath write FRules.ProblemsFindingPath;
+    property ProblemsUnitSummary: Boolean read FRules.ProblemsUnitSummary write FRules.ProblemsUnitSummary;
+    property ProblemsUnitSummaryMin: Integer read FRules.ProblemsUnitSummaryMin write FRules.ProblemsUnitSummaryMin;
     property ProblemsIdeErrors: Boolean read FRules.ProblemsIdeErrors write FRules.ProblemsIdeErrors;
     property ProblemsIdeErrorsSlowIn: string read FRules.ProblemsIdeErrorsSlowIn write FRules.ProblemsIdeErrorsSlowIn;
     property ProblemsWindowKey: Integer read FNavigationKeys.ProblemsWindowKey write FNavigationKeys.ProblemsWindowKey;

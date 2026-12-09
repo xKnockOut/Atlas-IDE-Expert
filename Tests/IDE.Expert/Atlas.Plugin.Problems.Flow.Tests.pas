@@ -33,6 +33,8 @@ type
     procedure Answer(ALine: Integer);
     /// <summary>Dateien der Aufträge mit Compilerersatz als „Datei+“, durch Komma getrennt; leert sie nicht.</summary>
     function PullText(const APulls: TAtlasProblemsPulls): string;
+    /// <summary>Den ersten wartenden Auftrag abholen.</summary>
+    function FirstPull: TAtlasProblemsPull;
   public
     [Setup]
     procedure Setup;
@@ -82,6 +84,18 @@ type
     procedure StoppedSessionStartsFresh;
     [Test]
     procedure CheckingWhilePullOpen;
+    [Test]
+    procedure PullsAskForFactsWithTheSetting;
+    [Test]
+    procedure PullsSkipFactsWithoutTheSetting;
+    [Test]
+    procedure UnitSummaryNeedsACompleteResult;
+    [Test]
+    procedure FactsArriveWithTheReport;
+    [Test]
+    procedure MissingFactsAreAskedOnceAfterSwitchingOn;
+    [Test]
+    procedure FactsOfAChangedReportAreDropped;
   end;
 
 implementation
@@ -89,7 +103,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Lsp.UnitSummary,
   Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Problems.UnitSummary,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Problems.Refresh,
   Atlas.Plugin.Problems.InlineHints;
@@ -165,6 +181,15 @@ begin
       Result := Result + '+';
     end;
   end;
+end;
+
+function TAtlasProblemsFlowTests.FirstPull: TAtlasProblemsPull;
+var
+  mPulls: TAtlasProblemsPulls;
+begin
+  mPulls := FFake.TakePulls;
+  Assert.IsTrue(Length(mPulls) > 0, 'kein Auftrag');
+  Result := mPulls[0];
 end;
 
 procedure TAtlasProblemsFlowTests.Setup;
@@ -554,6 +579,110 @@ begin
   Assert.IsTrue(FFlow.Checking);
   Answer(1);
   Assert.IsFalse(FFlow.Checking);
+end;
+
+procedure TAtlasProblemsFlowTests.PullsAskForFactsWithTheSetting;
+begin
+  FIde.ShowEditor(cFileA, cTextA, True);
+  TickAfter(0);
+  TickAfter(cDelayMs);
+  Assert.IsTrue(FirstPull.WantFacts, 'problems.unitSummary ist an: der Server zählt mit');
+end;
+
+procedure TAtlasProblemsFlowTests.PullsSkipFactsWithoutTheSetting;
+begin
+  FSettings.ProblemsUnitSummary := False;
+  FIde.ShowEditor(cFileA, cTextA, True);
+  TickAfter(0);
+  TickAfter(cDelayMs);
+  Assert.IsFalse(FirstPull.WantFacts, 'ohne die Leiste keine zweite Anfrage');
+end;
+
+procedure TAtlasProblemsFlowTests.UnitSummaryNeedsACompleteResult;
+var
+  mPull: TAtlasProblemsPull;
+  mView: TAtlasUnitSummaryView;
+begin
+  FIde.ShowEditor(cFileA, cTextA, True);
+  TickAfter(0);
+  TickAfter(cDelayMs);
+  mPull := FirstPull;
+  Assert.IsFalse(FFlow.Results.UnitSummary(cFileA, mView), 'noch keine Prüfung');
+  FFlow.Results.Document(FSettings, mPull, Report(cFileA, 1, 'r1' + TAtlasUnitSummaryPlan.cPartialSuffix));
+  Assert.IsFalse(FFlow.Results.UnitSummary(cFileA, mView), 'ein Teilergebnis zählt nicht');
+  FFlow.Results.Document(FSettings, mPull, Report(cFileA, 1, 'r1'));
+  Assert.IsTrue(FFlow.Results.UnitSummary(cFileA, mView), 'vollständig');
+  Assert.AreEqual(1, mView.Counts.Warnings);
+  Assert.IsFalse(mView.Facts.Known, 'der Server hat noch keine Zahlen geliefert');
+end;
+
+procedure TAtlasProblemsFlowTests.FactsArriveWithTheReport;
+var
+  mPull: TAtlasProblemsPull;
+  mView: TAtlasUnitSummaryView;
+begin
+  FIde.ShowEditor(cFileA, cTextA, True);
+  TickAfter(0);
+  TickAfter(cDelayMs);
+  mPull := FirstPull;
+  mPull.Facts := TAtlasUnitFacts.Create(9, 31);
+  FFlow.Results.Document(FSettings, mPull, Report(cFileA, 1, 'r1'));
+  Assert.IsTrue(FFlow.Results.UnitSummary(cFileA, mView));
+  Assert.IsTrue(mView.Facts.Known);
+  Assert.AreEqual(9, mView.Facts.Fixable);
+  Assert.AreEqual(31, mView.Facts.Baselined);
+  Assert.IsFalse(FFlow.Results.FactsDue(cFileA), 'die Zahlen sind da');
+end;
+
+procedure TAtlasProblemsFlowTests.MissingFactsAreAskedOnceAfterSwitchingOn;
+var
+  mPull: TAtlasProblemsPull;
+  mPulls: TAtlasProblemsPulls;
+  mReport: TLspDiagnosticReport;
+begin
+  FSettings.ProblemsUnitSummary := False;
+  FIde.ShowEditor(cFileA, cTextA, False);
+  TickAfter(0);
+  TickAfter(cDelayMs);
+  mPull := FirstPull;
+  FFlow.Results.Document(FSettings, mPull, Report(cFileA, 1, 'r1'));
+  Assert.IsTrue(FFlow.Results.FactsDue(cFileA), 'ohne die Einstellung gefragt hat niemand');
+  TickAfter(cDelayMs * 3);
+  Assert.IsTrue(FFake.Idle, 'solange sie aus ist, geht nichts hinaus');
+  FSettings.ProblemsUnitSummary := True;
+  TickAfter(0);
+  mPulls := FFake.TakePulls;
+  Assert.AreEqual(1, Integer(Length(mPulls)), 'eine Anfrage nur für die Zahlen');
+  Assert.AreEqual('r1', mPulls[0].PreviousId, 'ohne Änderung des Befundstands');
+  Assert.AreEqual(cTextA, mPulls[0].Text);
+  Assert.IsTrue(mPulls[0].WantFacts);
+  // Antwort „unverändert“, der Server hatte die Treffer noch nicht: nicht in jedem Takt neu fragen.
+  mReport := Report(cFileA, 1, 'r1');
+  mReport.Unchanged := True;
+  FFlow.Results.Document(FSettings, mPulls[0], mReport);
+  TickAfter(cDelayMs * 3);
+  Assert.IsTrue(FFake.Idle, 'einmal je Prüfung');
+  Assert.IsFalse(FFlow.Results.FactsDue(cFileA));
+end;
+
+procedure TAtlasProblemsFlowTests.FactsOfAChangedReportAreDropped;
+var
+  mPull: TAtlasProblemsPull;
+  mView: TAtlasUnitSummaryView;
+begin
+  FIde.ShowEditor(cFileA, cTextA, True);
+  TickAfter(0);
+  TickAfter(cDelayMs);
+  mPull := FirstPull;
+  mPull.Facts := TAtlasUnitFacts.Create(9, 31);
+  FFlow.Results.Document(FSettings, mPull, Report(cFileA, 1, 'r1'));
+  mPull := Default(TAtlasProblemsPull);
+  mPull.FileName := cFileA;
+  mPull.Text := cTextA + ' ';
+  mPull.WantFacts := True;
+  FFlow.Results.Document(FSettings, mPull, Report(cFileA, 1, 'r2'));
+  Assert.IsTrue(FFlow.Results.UnitSummary(cFileA, mView));
+  Assert.IsFalse(mView.Facts.Known, 'Zahlen einer älteren Prüfung stehen nicht mehr da');
 end;
 
 end.

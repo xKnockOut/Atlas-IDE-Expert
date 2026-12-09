@@ -22,6 +22,9 @@ type
     /// </summary>
     [Test]
     procedure ProblemsUpdateOptions;
+    /// <summary>#2571: problems.unitSummary an und problems.unitSummaryMin 1 mit Grenzen 1..9999, Rundweg.</summary>
+    [Test]
+    procedure ProblemsUnitSummaryOptions;
     /// <summary>#1108: offene Units zuerst, nicht geöffnete Units, aktive Unit ohne Befunde.</summary>
     [Test]
     procedure ProblemsWindowOpenFirstOptions;
@@ -383,6 +386,7 @@ begin
   Assert.IsFalse(ASettings.NestedRoutineBand, 'Band lokaler Routinen standardmäßig aus (#1788)');
   Assert.AreEqual('', ASettings.NestedRoutineColorDark, 'Farbe der Palette (#1788)');
   Assert.IsFalse(ASettings.ProblemsMessageList, 'Liste „Atlas-Probleme“ seit dem Prüffenster (#909) standardmäßig aus');
+  Assert.IsTrue(ASettings.ProblemsFindingPath, 'Weg eines Datenflussbefunds (#2574) standardmäßig an');
   Assert.IsTrue(ASettings.Favorites, 'Favoriten anheften standardmäßig an (#458)');
   Assert.IsTrue(ASettings.Notes, 'Notizen standardmäßig an (#545)');
   Assert.IsTrue(ASettings.BookmarksNamed, 'Benannte Lesezeichen standardmäßig an (#622)');
@@ -871,6 +875,7 @@ begin
   ASettings.ProblemsMessageList := True;
   ASettings.ProblemsCompilerMerge := 'both';
   ASettings.ProblemsShowCompilerCode := False;
+  ASettings.ProblemsFindingPath := False;
 end;
 /// <summary>Fenster „Atlas-Prüfung“ (#909): gespeicherte Werte gelesen.</summary>
 procedure AssertProblemsWindowLoaded(const ALoaded: TAtlasPluginSettings);
@@ -892,6 +897,7 @@ begin
   Assert.IsFalse(ALoaded.HoverProblemActions);
   Assert.AreEqual('both', ALoaded.ProblemsCompilerMerge);
   Assert.IsFalse(ALoaded.ProblemsShowCompilerCode);
+  Assert.IsFalse(ALoaded.ProblemsFindingPath, 'Weg des Befunds (#2574) ausgeschaltet gespeichert');
   Assert.IsTrue(ALoaded.ProblemsMessageList);
 end;
 
@@ -970,6 +976,30 @@ begin
   mLoaded.Load(mStore);
   AssertProblemsWindowLoaded(mLoaded);
 end;
+procedure TAtlasPluginSettingsTests.ProblemsUnitSummaryOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.ProblemsUnitSummary, 'Leiste standardmäßig an');
+  Assert.AreEqual(1, mSettings.ProblemsUnitSummaryMin, 'ab dem ersten Befund');
+  mSettings.ProblemsUnitSummary := False;
+  mSettings.ProblemsUnitSummaryMin := 12;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.ProblemsUnitSummary);
+  Assert.AreEqual(12, mLoaded.ProblemsUnitSummaryMin);
+  mSettings.ProblemsUnitSummaryMin := 0;
+  mSettings.Normalize;
+  Assert.AreEqual(1, mSettings.ProblemsUnitSummaryMin, 'nie unter 1');
+  mSettings.ProblemsUnitSummaryMin := 123456;
+  mSettings.Normalize;
+  Assert.AreEqual(9999, mSettings.ProblemsUnitSummaryMin);
+end;
+
 procedure TAtlasPluginSettingsTests.ProblemsUpdateOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;

@@ -361,6 +361,7 @@ begin
   ATexts.UsesRemoveAll := TAtlasHoverStrings.Text(TAtlasHoverTextId.UsesRemoveAll);
   ATexts.UsesMove := TAtlasHoverStrings.Text(TAtlasHoverTextId.UsesMove);
   ATexts.ShowGraph := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverShowGraph);
+  ATexts.ShowPath := TAtlasHoverStrings.ShowPathText;
   ATexts.KindError := TAtlasStrings.Text(TAtlasTextId.ProblemsKindError);
   ATexts.KindWarning := TAtlasStrings.Text(TAtlasTextId.ProblemsKindWarning);
   ATexts.KindInfo := TAtlasStrings.Text(TAtlasTextId.ProblemsKindInfo);

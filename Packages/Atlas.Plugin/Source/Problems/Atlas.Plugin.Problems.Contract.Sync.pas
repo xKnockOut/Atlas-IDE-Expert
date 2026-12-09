@@ -10,6 +10,7 @@ interface
 
 uses
   Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Lsp.Contract.UnitSummary,
   Atlas.Plugin.Problems.Contract;
 
 type
@@ -22,6 +23,10 @@ type
     ReplaceCompiler: Boolean;
     /// <summary>Dauer der Anfrage; setzt, wer sie stellt.</summary>
     DurationMs: Cardinal;
+    /// <summary>Nach der Prüfung auch die Zahlen des Servers holen (#2571, problems.unitSummary).</summary>
+    WantFacts: Boolean;
+    /// <summary>Die Zahlen dazu; setzt, wer die Anfrage stellt (Known = False ohne).</summary>
+    Facts: TAtlasUnitFacts;
   end;
 
   TAtlasProblemsPulls = TArray<TAtlasProblemsPull>;
