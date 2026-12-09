@@ -25,6 +25,9 @@
 // - Zeitlimit build.gateTimeoutMs für die ganze Prüfung: Jede Unit bekommt nur
 //   die verbleibende Zeit; reicht sie nicht, läuft der Compile ungehindert, und
 //   Atlas meldet das einmal je Sitzung.
+// - Stufe je Branch (#2634): Die Shell ermittelt die Stufe für den Branch der Arbeitskopie (build.gateByBranch,
+//   Atlas.Plugin.Build.GateBranches) und reicht sie in den Einstellungen mit (Level); Prüfung und Release-Wächter
+//   nutzen dieselbe. Der Bericht nennt den Branch.
 
 interface
 
@@ -34,6 +37,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.PipelineSettings,
+  Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
 
@@ -43,7 +47,11 @@ type
     Gate: TAtlasBuildGate;
     /// <summary>build.gateTimeoutMs: Zeitlimit der ganzen Prüfung.</summary>
     TimeoutMs: Integer;
+    /// <summary>Woher die Stufe kommt: build.gate oder die Zuordnung nach Branch (#2634).</summary>
+    Level: TAtlasGateLevel;
     class function Create(const AGate: string; ATimeoutMs: Integer): TAtlasGateSettings; static;
+    /// <summary>Dieselben Einstellungen mit der Stufe ALevel (Branch-Zuordnung); Zeitlimit bleibt.</summary>
+    function WithLevel(const ALevel: TAtlasGateLevel): TAtlasGateSettings;
   end;
 
   /// <summary>Units eines Projekts zum Zeitpunkt des Compiles; AOutputTime = Änderungszeit der Ausgabedatei, 0 ohne.
@@ -56,11 +64,13 @@ type
     out AProblems: TArray<TAtlasProblem>): Boolean;
 
   /// <summary>Meldet das Ergebnis im Meldungsfenster; liefert bei Blocked den Grund für den Abbruch.
-  /// ACheckedUnits = Zahl der geprüften Units, ANotifyTimeout = Zeitlimit zum ersten Mal in dieser Sitzung.</summary>
+  /// ACheckedUnits = Zahl der geprüften Units, ANotifyTimeout = Zeitlimit zum ersten Mal in dieser Sitzung,
+  /// ALevel = geltende Stufe und ihre Herkunft (Branch).</summary>
   TAtlasGateReportFunc = reference to function(const AProject: TAtlasCompileProject;
     const AFindings: TAtlasGateFindings; ACheckedUnits: Integer; AOutcome: TAtlasGateOutcome;
-    ANotifyTimeout: Boolean): string;
-  TAtlasGateSettingsFunc = reference to function: TAtlasGateSettings;
+    ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel): string;
+  /// <summary>Einstellungen für AProject: Die Stufe hängt vom Branch seiner Arbeitskopie ab (#2634).</summary>
+  TAtlasGateSettingsFunc = reference to function(const AProject: TAtlasCompileProject): TAtlasGateSettings;
 
   TAtlasBuildGateCheck = class
   public const
@@ -142,6 +152,14 @@ class function TAtlasGateSettings.Create(const AGate: string; ATimeoutMs: Intege
 begin
   Result.Gate := TAtlasBuildPipelineSettings.GateOf(AGate);
   Result.TimeoutMs := EnsureRange(ATimeoutMs, TAtlasBuildGateCheck.cMinTimeoutMs, TAtlasBuildGateCheck.cMaxTimeoutMs);
+  Result.Level := TAtlasGateBranches.Resolve(nil, '', Result.Gate);
+end;
+
+function TAtlasGateSettings.WithLevel(const ALevel: TAtlasGateLevel): TAtlasGateSettings;
+begin
+  Result := Self;
+  Result.Gate := ALevel.Gate;
+  Result.Level := ALevel;
 end;
 
 { TAtlasBuildGateCheck }
@@ -237,7 +255,7 @@ var
 begin
   AReason := '';
   Result := False;
-  mSettings := FSettings();
+  mSettings := FSettings(AProject);
   if not TAtlasBuildGateCheck.Applies(mSettings, AProject) or not FUnits(AProject, mUnits, mOutputTime) then
   begin
     Exit;
@@ -253,7 +271,7 @@ begin
   begin
     Exit;
   end;
-  mReason := FReport(AProject, mRun.Findings, mRun.Checked, mRun.Outcome, mRun.NotifyTimeout);
+  mReason := FReport(AProject, mRun.Findings, mRun.Checked, mRun.Outcome, mRun.NotifyTimeout, mSettings.Level);
   if mRun.Outcome = TAtlasGateOutcome.Blocked then
   begin
     AReason := mReason;
