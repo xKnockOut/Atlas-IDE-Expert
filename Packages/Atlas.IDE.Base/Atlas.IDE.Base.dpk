@@ -455,6 +455,7 @@ contains
   Atlas.Plugin.Completion.LiveTemplates in '..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.LiveTemplates.pas',
   Atlas.Plugin.Completion.SnippetCatalog in '..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.SnippetCatalog.pas',
   Atlas.Vcl.Documentation.View in '..\Atlas.Vcl\Source\Documentation\Atlas.Vcl.Documentation.View.pas',
+  Atlas.Plugin.Build.Steps in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Steps.pas',
   Atlas.Plugin.Build.Events in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Events.pas',
   Atlas.IDE.Base.Platform.Compile.Notifier in 'Source\Platform\Compile\Atlas.IDE.Base.Platform.Compile.Notifier.pas',
   Atlas.Plugin.Processes.LoadedModules in '..\Atlas.Plugin\Source\Processes\Atlas.Plugin.Processes.LoadedModules.pas',

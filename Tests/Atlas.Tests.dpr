@@ -1500,6 +1500,8 @@ uses
   Atlas.IDE.Base.Settings.Hosting.OptionsTree.Tests in 'IDE.Expert\Atlas.IDE.Base.Settings.Hosting.OptionsTree.Tests.pas',
   Atlas.IDE.Base.Settings.Hosting.Keys in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Keys.pas' {AtlasKeysPage: TFrame},
   Atlas.IDE.Base.Settings.Hosting.Keys.Tests in 'IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Keys.Tests.pas',
+  Atlas.Plugin.Build.Steps in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Steps.pas',
+  Atlas.Plugin.Build.Steps.Tests in 'IDE.Expert\Atlas.Plugin.Build.Steps.Tests.pas',
   Atlas.Plugin.Build.Events in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Events.pas',
   Atlas.Plugin.Build.Events.Tests in 'IDE.Expert\Atlas.Plugin.Build.Events.Tests.pas',
   Atlas.Plugin.Diagnostics.StartTimes in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StartTimes.pas',

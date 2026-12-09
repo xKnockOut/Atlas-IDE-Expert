@@ -19,6 +19,10 @@
 // - Remove meldet einen Teilnehmer ab und gibt ihn frei (Module, #1455:
 //   nach dem Abmelden erreicht ihn kein Ereignis mehr). Während einer
 //   Verteilung bekommt er keine weiteren Aufrufe und wird danach frei.
+// - Schritte (#2302): Nach seinem CancelCompile darf jeder Teilnehmer einen Schritt zurückmelden (StepReport);
+//   die Ereignisse messen dessen Dauer, fragen nach einem Abbruch die übrigen nach „nicht gelaufen“, ergänzen den
+//   Compile und merken den Ablauf je Projekt (StepsOf). atlas/compileFinished trägt ihn als steps; ein Abbruch vor
+//   dem Compile meldet sich ebenfalls als atlas/compileFinished mit cancelled und reason.
 
 interface
 
@@ -28,12 +32,19 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Plugin.Build.Contract;
+  Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Build.Steps;
 
 type
   TAtlasCompileKind = Atlas.Plugin.Build.Contract.TAtlasCompileKind;
 
   TAtlasCompileProject = Atlas.Plugin.Build.Contract.TAtlasCompileProject;
+
+  TAtlasBuildStep = Atlas.Plugin.Build.Steps.TAtlasBuildStep;
+
+  TAtlasBuildStepResult = Atlas.Plugin.Build.Steps.TAtlasBuildStepResult;
+
+  TAtlasBuildSteps = Atlas.Plugin.Build.Steps.TAtlasBuildSteps;
 
   /// <summary>Teilnehmer an den Compile-Ereignissen; alle Methoden sind optional.</summary>
   TAtlasCompileParticipant = class
@@ -46,6 +57,12 @@ type
     procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); virtual;
     procedure ProjectStarted(const AProject: TAtlasCompileProject); virtual;
     procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64); virtual;
+    /// <summary>Schritt dieses Teilnehmers im Ablauf des Builds von AProject (#2302): True mit AStep, wenn er einen
+    /// meldet. ARan = True kurz nach seinem CancelCompile (Ergebnis Passed oder Finding; die Dauer misst der Dienst,
+    /// wenn AStep.DurationMs kleiner null ist), False, wenn ein Teilnehmer davor abgebrochen hat und er nicht
+    /// lief (der Dienst setzt Skipped). Ohne Rückmeldung erscheint er nicht.</summary>
+    function StepReport(const AProject: TAtlasCompileProject; ARan: Boolean; out AStep: TAtlasBuildStep): Boolean;
+      virtual;
   end;
 
   TAtlasClockFunc = reference to function: Int64;
@@ -71,6 +88,10 @@ type
     FRetired: TObjectList<TAtlasCompileParticipant>;
     FDispatching: Integer;
     FRunning: TList<TRunning>;
+    /// <summary>Schritte vor dem Compile je Projekt (Großschreibung); gelten bis zu dessen Ende oder Abbruch.</summary>
+    FPending: TDictionary<string, TAtlasBuildSteps>;
+    /// <summary>Ablauf des letzten Builds je Projekt (Großschreibung).</summary>
+    FRuns: TDictionary<string, TAtlasBuildSteps>;
     FClock: TAtlasClockFunc;
     FOnNotify: TAtlasNotifyProc;
     FOnLog: TAtlasTextProc;
@@ -89,6 +110,20 @@ type
     function EnterDispatch: TArray<TAtlasCompileParticipant>;
     procedure LeaveDispatch;
     function IsLive(AParticipant: TAtlasCompileParticipant): Boolean;
+    /// <summary>Fragt AParticipant nach seinem Schritt und hängt ihn an ASteps; ACancelled: Er hat abgebrochen (auch
+    /// ohne Schritt erscheint dann eine Zeile mit AReason).</summary>
+    procedure CollectStep(AParticipant: TAtlasCompileParticipant; const AProject: TAtlasCompileProject;
+      ARan, ACancelled: Boolean; AElapsedMs: Int64; const AReason: string; var ASteps: TAtlasBuildSteps);
+    /// <summary>Fragt alle lebenden Teilnehmer; True = einer hat abgebrochen (AReason mit Projektname). ASteps ist
+    /// der Ablauf bis dahin, danach „nicht gelaufen“.</summary>
+    function AskParticipants(const AInfo: TAtlasCompileProject; out AReason: string;
+      out ASteps: TAtlasBuildSteps): Boolean;
+    /// <summary>Merkt den Ablauf eines Abbruchs (mit Compile als nicht gelaufen) und meldet ihn dem Server.</summary>
+    procedure RecordCancel(const AInfo: TAtlasCompileProject; const AReason: string; var ASteps: TAtlasBuildSteps);
+    class function KeyOf(const AFileName: string): string; static;
+    /// <summary>Ablauf eines beendeten Projekts: Schritte vor dem Compile (falls gefragt), dann der Compile; wird als
+    /// Ablauf des Projekts gemerkt.</summary>
+    function FinishedSteps(const AFileName: string; ASucceeded: Boolean; ADurationMs: Int64): TAtlasBuildSteps;
   public
     constructor Create(const AClock: TAtlasClockFunc); overload;
     /// <summary>Wie oben mit AClock = nil.</summary>
@@ -110,6 +145,11 @@ type
     /// <summary>Läuft gerade ein Projekt, das nicht Atlas' eigene Hintergrundprüfung ist (Build des Benutzers oder
     /// auf Auftrag)? Für Tests im Hintergrund (#1775).</summary>
     function Compiling: Boolean;
+    /// <summary>Ablauf des letzten Builds von AFileName (Schritte der Teilnehmer, dann der Compile); nil ohne.</summary>
+    function StepsOf(const AFileName: string): TAtlasBuildSteps;
+    /// <summary>Hängt AStep an den Ablauf des letzten Builds von AFileName (z. B. Tests nach dem Build); die
+    /// Meldung an den Server ist da schon gesendet.</summary>
+    procedure AddStep(const AFileName: string; const AStep: TAtlasBuildStep);
     property CodeInsightCount: Integer read FCodeInsightCount;
     property CodeInsightMs: Int64 read FCodeInsightMs;
     /// <summary>Solange True, sind beginnende Läufe Atlas-eigene Hintergrundprüfungen (#548).</summary>
@@ -204,6 +244,13 @@ procedure TAtlasCompileParticipant.ProjectFinished(const AProject: TAtlasCompile
 begin
 end;
 
+function TAtlasCompileParticipant.StepReport(const AProject: TAtlasCompileProject; ARan: Boolean;
+  out AStep: TAtlasBuildStep): Boolean;
+begin
+  AStep := Default(TAtlasBuildStep);
+  Result := False;
+end;
+
 { TAtlasClocks }
 
 class function TAtlasClocks.Millis(const AClock: TAtlasClockFunc): Int64;
@@ -226,6 +273,8 @@ begin
   FParticipants := TObjectList<TAtlasCompileParticipant>.Create(True);
   FRetired := TObjectList<TAtlasCompileParticipant>.Create(True);
   FRunning := TList<TRunning>.Create;
+  FPending := TDictionary<string, TAtlasBuildSteps>.Create;
+  FRuns := TDictionary<string, TAtlasBuildSteps>.Create;
   FClock := AClock;
 end;
 
@@ -236,6 +285,8 @@ end;
 
 destructor TAtlasCompileEvents.Destroy;
 begin
+  FRuns.Free;
+  FPending.Free;
   FRunning.Free;
   FParticipants.Free;
   FRetired.Free;
@@ -378,14 +429,134 @@ begin
     .AddPair('success', TJSONBool.Create(ASucceeded)).AddPair('durationMs', TJSONNumber.Create(mDuration)));
 end;
 
+function ProjectJson(const AProject: TAtlasCompileProject): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('project', AProject.FileName);
+  Result.AddPair('kind', TAtlasCompileEvents.KindText(AProject.Kind));
+  Result.AddPair('configuration', AProject.Configuration);
+  Result.AddPair('platform', AProject.Platform);
+  if AProject.OutputFile <> '' then
+  begin
+    Result.AddPair('output', AProject.OutputFile);
+  end;
+  if AProject.Background then
+  begin
+    Result.AddPair('background', TJSONBool.Create(True));
+  end;
+  if AProject.RequestedBy <> '' then
+  begin
+    Result.AddPair('requestedBy', AProject.RequestedBy);
+  end;
+end;
+
+class function TAtlasCompileEvents.KeyOf(const AFileName: string): string;
+begin
+  Result := UpperCase(AFileName);
+end;
+
+procedure TAtlasCompileEvents.CollectStep(AParticipant: TAtlasCompileParticipant;
+  const AProject: TAtlasCompileProject; ARan, ACancelled: Boolean; AElapsedMs: Int64; const AReason: string;
+  var ASteps: TAtlasBuildSteps);
+var
+  mStep: TAtlasBuildStep;
+  mReported: Boolean;
+begin
+  mStep := Default(TAtlasBuildStep);
+  mReported := False;
+  Guard(AParticipant.ClassName, procedure begin mReported := AParticipant.StepReport(AProject, ARan, mStep); end);
+  if not mReported then
+  begin
+    // Ein Teilnehmer ohne Schritt, der abbricht, soll im Ablauf nicht fehlen.
+    if not ACancelled then
+    begin
+      Exit;
+    end;
+    mStep := TAtlasBuildStep.Make('other', '', TAtlasBuildStepResult.Cancelled, AReason);
+  end;
+  if not ARan then
+  begin
+    mStep.Result := TAtlasBuildStepResult.Skipped;
+    mStep.DurationMs := -1;
+  end
+  else if ACancelled then
+  begin
+    mStep.Result := TAtlasBuildStepResult.Cancelled;
+  end;
+  if ARan and (mStep.DurationMs < 0) then
+  begin
+    mStep.DurationMs := AElapsedMs;
+  end;
+  ASteps := ASteps + [mStep];
+end;
+
+function TAtlasCompileEvents.AskParticipants(const AInfo: TAtlasCompileProject; out AReason: string;
+  out ASteps: TAtlasBuildSteps): Boolean;
+var
+  mParticipants: TArray<TAtlasCompileParticipant>;
+  mParticipant: TAtlasCompileParticipant;
+  mCancel: Boolean;
+  mReason: string;
+  mStarted: Int64;
+begin
+  AReason := '';
+  ASteps := nil;
+  Result := False;
+  mParticipants := EnterDispatch;
+  try
+    for mParticipant in mParticipants do
+    begin
+      if not IsLive(mParticipant) then
+      begin
+        Continue;
+      end;
+      if Result then
+      begin
+        // Nach einem Abbruch wird niemand mehr gefragt; er nennt nur, was nicht lief.
+        CollectStep(mParticipant, AInfo, False, False, 0, '', ASteps);
+        Continue;
+      end;
+      mCancel := False;
+      mReason := '';
+      mStarted := Now_;
+      Guard(mParticipant.ClassName, procedure begin mCancel := mParticipant.CancelCompile(AInfo, mReason); end);
+      CollectStep(mParticipant, AInfo, True, mCancel, Now_ - mStarted, mReason, ASteps);
+      if mCancel then
+      begin
+        AReason := Format('%s: %s', [ExtractFileName(AInfo.FileName), mReason]);
+        Result := True;
+      end;
+    end;
+  finally
+    LeaveDispatch;
+  end;
+end;
+
+procedure TAtlasCompileEvents.RecordCancel(const AInfo: TAtlasCompileProject; const AReason: string;
+  var ASteps: TAtlasBuildSteps);
+var
+  mParams: TJSONObject;
+begin
+  ASteps := ASteps + [TAtlasBuildStep.Make('compile', 'Compile', TAtlasBuildStepResult.Skipped, '')];
+  FPending.Remove(KeyOf(AInfo.FileName));
+  FRuns.AddOrSetValue(KeyOf(AInfo.FileName), ASteps);
+  mParams := ProjectJson(AInfo);
+  mParams.AddPair('success', TJSONBool.Create(False));
+  mParams.AddPair('cancelled', TJSONBool.Create(True));
+  mParams.AddPair('reason', AReason);
+  mParams.AddPair('durationMs', TJSONNumber.Create(0));
+  mParams.AddPair('steps', TAtlasBuildStepList.ToJson(ASteps));
+  Notify('atlas/compileFinished', mParams);
+end;
+
 function TAtlasCompileEvents.BeforeCompile(const AProject: TAtlasCompileProject; AIsCodeInsight: Boolean;
   out AReason: string): Boolean;
 var
   mParticipants: TArray<TAtlasCompileParticipant>;
   mParticipant: TAtlasCompileParticipant;
-  mCancel: Boolean;
-  mReason, mText: string;
+  mText: string;
   mInfo: TAtlasCompileProject;
+  mSteps: TAtlasBuildSteps;
 begin
   AReason := '';
   Result := False;
@@ -399,32 +570,14 @@ begin
   mInfo := AProject;
   mInfo.Background := FBackground;
   mInfo.RequestedBy := FRequestedBy;
-  mParticipants := EnterDispatch;
-  try
-    for mParticipant in mParticipants do
-    begin
-      if not IsLive(mParticipant) then
-      begin
-        Continue;
-      end;
-      mCancel := False;
-      mReason := '';
-      Guard(mParticipant.ClassName, procedure begin mCancel := mParticipant.CancelCompile(mInfo, mReason); end);
-      if mCancel then
-      begin
-        AReason := Format('%s: %s', [ExtractFileName(AProject.FileName), mReason]);
-        Result := True;
-        Break;
-      end;
-    end;
-  finally
-    LeaveDispatch;
-  end;
+  Result := AskParticipants(mInfo, AReason, mSteps);
   if not Result then
   begin
+    FPending.AddOrSetValue(KeyOf(AProject.FileName), mSteps);
     Exit;
   end;
   mText := AReason;
+  RecordCancel(mInfo, mText, mSteps);
   mParticipants := EnterDispatch;
   try
     for mParticipant in mParticipants do
@@ -469,25 +622,35 @@ begin
   end;
 end;
 
-function ProjectJson(const AProject: TAtlasCompileProject): TJSONObject;
+function TAtlasCompileEvents.FinishedSteps(const AFileName: string; ASucceeded: Boolean;
+  ADurationMs: Int64): TAtlasBuildSteps;
+var
+  mResult: TAtlasBuildStepResult;
 begin
-  Result := TJSONObject.Create;
-  Result.AddPair('project', AProject.FileName);
-  Result.AddPair('kind', TAtlasCompileEvents.KindText(AProject.Kind));
-  Result.AddPair('configuration', AProject.Configuration);
-  Result.AddPair('platform', AProject.Platform);
-  if AProject.OutputFile <> '' then
+  Result := nil;
+  FPending.TryGetValue(KeyOf(AFileName), Result);
+  FPending.Remove(KeyOf(AFileName));
+  mResult := TAtlasBuildStepResult.Passed;
+  if not ASucceeded then
   begin
-    Result.AddPair('output', AProject.OutputFile);
+    mResult := TAtlasBuildStepResult.Finding;
   end;
-  if AProject.Background then
-  begin
-    Result.AddPair('background', TJSONBool.Create(True));
-  end;
-  if AProject.RequestedBy <> '' then
-  begin
-    Result.AddPair('requestedBy', AProject.RequestedBy);
-  end;
+  Result := Result + [TAtlasBuildStep.Make('compile', 'Compile', mResult, '').Took(ADurationMs)];
+  FRuns.AddOrSetValue(KeyOf(AFileName), Result);
+end;
+
+function TAtlasCompileEvents.StepsOf(const AFileName: string): TAtlasBuildSteps;
+begin
+  Result := nil;
+  FRuns.TryGetValue(KeyOf(AFileName), Result);
+end;
+
+procedure TAtlasCompileEvents.AddStep(const AFileName: string; const AStep: TAtlasBuildStep);
+var
+  mSteps: TAtlasBuildSteps;
+begin
+  mSteps := StepsOf(AFileName);
+  FRuns.AddOrSetValue(KeyOf(AFileName), mSteps + [AStep]);
 end;
 
 procedure TAtlasCompileEvents.ProjectStarted(const AProject: TAtlasCompileProject);
@@ -528,6 +691,7 @@ var
   mRunning: TRunning;
   mDuration: Int64;
   mParams: TJSONObject;
+  mSteps: TAtlasBuildSteps;
 begin
   mIndex := RunningIndex(AFileName);
   if mIndex < 0 then
@@ -537,6 +701,7 @@ begin
   mRunning := FRunning[mIndex];
   FRunning.Delete(mIndex);
   mDuration := Now_ - mRunning.Started;
+  mSteps := FinishedSteps(mRunning.Project.FileName, ASucceeded, mDuration);
   mParticipants := EnterDispatch;
   try
     for mParticipant in mParticipants do
@@ -556,6 +721,7 @@ begin
   mParams := ProjectJson(mRunning.Project);
   mParams.AddPair('success', TJSONBool.Create(ASucceeded));
   mParams.AddPair('durationMs', TJSONNumber.Create(mDuration));
+  mParams.AddPair('steps', TAtlasBuildStepList.ToJson(mSteps));
   Notify('atlas/compileFinished', mParams);
 end;
 
