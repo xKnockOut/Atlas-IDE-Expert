@@ -12,6 +12,16 @@ Zurück zum [README](../../../README_DE.md)
 
 Einstellungen: `build.zeroHints`, `build.warningsAsErrors`
 
+### Vergleich mit dem letzten Build
+
+- unter der Meldung der Zusammenfassung stehen die neuen Warnungen und Hinweise seit dem letzten erfolgreichen Build („neu: W1001 Variable nie benutzt“; Doppelklick springt zur Fundstelle), bei mehr als zehn „… und 3 weitere neue Meldungen“, und die weggefallenen („weggefallen: 2 Hinweise“)
+- Dauer („Dauer 41 s (vorher 38 s)“) und Größe der Ausgabe („Kasse.exe 32,8 MB (+2,9 MB)“) stehen daneben; ab einer Zunahme um 50 % (Dauer) bzw. 10 % (Größe) beginnt die Zeile mit „!“ und nennt den Zuwachs in Prozent
+- verglichen wird mit dem letzten erfolgreichen Build derselben Konfiguration und Plattform: Meldungen nur build gegen build (make meldet nur die neu übersetzten Units), die Dauer gegen den letzten Build gleicher Art (make oder build), die Größe gegen die neueste Ausgabe gleichen Dateinamens
+- eine Meldung zählt über Art, Code, Dateiname und Text, nicht über die Zeile: wandert eine Warnung nur durch eine Änderung darüber, ist sie nicht neu
+- gemerkt wird der Stand in der Projekt-Zusammenfassung (Abschnitt `build`): bis zu 8 Stände je Konfiguration, Plattform und Art mit höchstens 200 Meldungen; ein Build, den `build.zeroHints` oder `build.warningsAsErrors` scheitern lassen, wird verglichen, aber nicht als neuer Stand gemerkt; beim ersten Build gibt es nichts zu vergleichen
+
+Einstellungen: `build.summary.compare`, `build.summary.sizePercent`, `build.summary.durationPercent`
+
 ### Ablauf des Builds
 
 - unter der Zusammenfassung eine Zeile je Schritt mit Zeichen (✓ bestanden, ! mit Befund weitergelaufen, ✗ abgebrochen, · nicht gelaufen), Name, Kurztext und Dauer: laufendes Programm beenden, Projektaufgaben vor dem Build, Prüfung vor dem Compile, Release-Wächter, Compile
@@ -39,6 +49,15 @@ Einstellung: `diagnostics.editionCheck` (aus = Verhalten wie vorher)
 - oder schaltet die Warnung in den Projektoptionen ab
 
 Einstellungen: `refactoring.disableWarning`
+
+### Compilermeldungen an der Stelle erklären
+
+- „Erklären“ im Hover einer Meldung (und in „Atlas-Prüfung“) liest die gemeldete Zeile und nennt unter „Wahrscheinlich hier“ die Falle, die dort wirklich zutrifft (etwa zwei gleich gebaute Methodenreferenztypen unter Delphi 12 oder `TMonitor`, das `Vcl.Forms` verdeckt); die übrigen Ursachen der Nummer stehen darunter.
+- Kennt Atlas eine sichere Korrektur, zeigt der Dialog „Korrigieren …“ mit Vorschau als Diff; nichts wird ohne Bestätigung geändert, ein Rückgängig-Schritt macht es ungeschehen.
+- Folgefehler (`E2250` nach `E2003`/`E2010`, `F2063`) sind markiert.
+- Eigene Fallen des Teams: `compiler.trapCatalog` nennt eine JSON-Datei (relativ zur `atlas.json`) mit Einträgen `{id, codes, names, line, lineAlso, lineNot, rule, title, reason, fix}`; sie gelten vor den eingebauten Fallen, in der IDE wie im MCP-Werkzeug `explain_compiler_message`. Ein Fehler in der Datei fällt als Hinweis in der Antwort auf, nie als Ausnahme.
+
+Einstellungen: `hover.explainMessages`, `hover.explainAtLocation`, `compiler.trapCatalog`
 
 ### Schnellkorrekturen für Compilermeldungen
 
@@ -122,6 +141,23 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
 - Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
 
+<a id="window-atlascompilermessages"></a>
+### Compilermeldungen gruppieren und vergleichen (#518)
+
+Bei vielen Warnungen ist die Meldungsansicht der IDE unübersichtlich. Das Fenster zeigt die Meldungen des letzten Builds gruppiert, gefiltert und im Vergleich zum Build davor.
+
+- Quelle sind die Meldungen jedes Builds, den du in der IDE auslöst (Projekt bauen, Make, Build); der Verlauf lebt bis zum Beenden der IDE und wird nicht gespeichert.
+- Gruppiert wird nach Unit, Nummer (`W1036`, `H2164`) oder Schweregrad; Fehler, Warnungen und Hinweise lassen sich einzeln ausblenden, die Suche wirkt auf Datei, Nummer, Text und Plattform.
+- Dieselbe Meldung aus mehreren Plattformen steht einmal, mit der Liste der Plattformen („Win32, Win64“); unterscheiden sich auch die Konfigurationen, steht sie dabei („Win32 Debug, Win32 Release“).
+- „neu“ markiert, was der Build davor desselben Ziels (Plattform und Konfiguration) nicht hatte; was jetzt fehlt, steht als „behoben“ in einer eigenen Gruppe am Ende. „Nur Änderungen“ zeigt nur diese beiden.
+  - Verglichen wird nach Datei, Nummer und Text, nicht nach der Zeile: Eine Warnung, die nur wandert, weil davor Zeilen dazukamen, ist weder neu noch behoben. Kommt dieselbe Meldung mehrfach in einer Datei vor, zählen die Vorkommen.
+  - Beim ersten Build eines Ziels gibt es keinen Vergleich; die Zusammenfassung unter der Liste sagt es.
+- „Zur Stelle“ (oder Doppelklick, Eingabetaste) schließt das Fenster und springt zur Meldung im Editor; Meldungen ohne Datei und behobene Meldungen haben keine Stelle.
+- Der Hover über einer Meldung nennt die Erklärung der Nummer (#54: Name und Ursache) und ob sie neu oder behoben ist.
+- Verlauf: je Build Zeit, Ziel, Dauer, Ergebnis und die Zahl der Fehler, Warnungen und Hinweise, die letzten 20 Builds je Projekt (bis zu 8 Projekte). Die Meldungen selbst behält Atlas nur für die letzten beiden Builds je Ziel.
+- Gruppierung und Vergleich rechnet das Plugin selbst; nur die Erklärung im Hover kommt aus dem Katalog des Servers.
+- Befehl `Atlas.CompilerMessages` (Atlas-Menü › Build › Compilermeldungen gruppieren und vergleichen …); er wirkt auf Abruf und hat keine dauerhafte Oberfläche, daher keinen eigenen Schalter.
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.
@@ -159,6 +195,16 @@ Einstellungen: `codeLens.coveredBy`, `tests.coveredBy.depth`, `tests.coveredBy.p
 - Ausblenden je Datei über das Menü „Ausblenden“.
 
 Einstellungen: `codeLens.untested`, `tests.untested.warnPercent`
+
+### Was läuft durch diesen Test? (#2627)
+
+- Befehl „Was läuft durch diesen Test?“ (Befehlspalette, `Atlas.ShowTestProfile`): Steht die Schreibmarke in einer Testmethode, zeigt Atlas in der Meldungsansicht, welche Units und Methoden sie bis zur Tiefe `tests.coveredBy.depth` erreicht. Das ist die umgekehrte Frage zu „Getestet von“: Der Server folgt den Aufrufen vom Rumpf des Tests vorwärts, Ebene für Ebene.
+- Je Unit eine Zeile mit der Zahl der berührten Methoden, darunter je Methode eine anklickbare Zeile, die zu ihrem Kopf springt. Methoden, die der Test nicht selbst aufruft, tragen ihre Ebene („Ebene 3“). Höchstens 25 Methoden je Unit stehen einzeln da, der Rest als „… und 12 weitere“.
+- Marke „breit“: Berührt der Test mindestens `tests.profile.wideUnits` Units (Vorgabe 8), meldet Atlas das: eher ein Integrationstest als ein schmaler Unit-Test, oft der Grund für einen langsamen oder wackelnden Test. Testunits, RTL und VCL (alles ohne Quelltext im Index) zählen nicht; Hilfsroutinen der Testunits werden durchlaufen, damit ein Test, der über einen Helfer in die Anwendung ruft, sie berührt.
+- Die Analyse ist statisch und braucht keinen Lauf: Über virtuelle Methoden und Interfaces zählt sie auch, was nicht läuft; die Ausgabe sagt es. Stößt der Server an die Höchstzahl der Methoden (2000) oder das Zeitlimit (10 s), steht ein Hinweis dabei.
+- Noch nicht dabei: die gemessene Fassung (DelphiCodeCoverage nur für diesen Test, Zeilen in der Rinne) und die Anzeige in den Details des Fensters „Atlas-Tests“.
+
+Einstellungen: `tests.run` (Befehl sichtbar), `tests.coveredBy.depth`, `tests.profile.wideUnits`
 
 ### Betroffene Tests beim Speichern (#1775)
 

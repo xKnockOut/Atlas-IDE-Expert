@@ -2427,6 +2427,21 @@
       "x-captionEn": "Time limit per mutant (seconds)",
       "x-issue": "#1460"
     },
+    "TestsProfileWideUnits": {
+      "description": "Steckbrief eines Tests („Was läuft durch diesen Test?“): Ab so vielen berührten Units (1 bis 200) gilt der Test als „breit“, also eher als Integrationstest denn als schmaler Unit-Test. Testunits, RTL und VCL zählen nicht.",
+      "type": "integer",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 200,
+      "x-key": "tests.profile.wideUnits",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Zahl",
+      "x-caption": "Test gilt als breit ab Units",
+      "x-captionEn": "Test counts as wide from units",
+      "x-issue": "#2627"
+    },
     "TestsMutationOperators": {
       "description": "Operatoren des Mutationslaufs, getrennt durch Komma: boundary, equality, logical, not, arithmetic, increment, boolean, number, statement, exit. Leer = alle.",
       "type": "string",
@@ -4063,6 +4078,39 @@
       "x-issue": "#530",
       "x-parent": "buildPipeline.enabled"
     },
+    "BuildSummaryCompare": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.summary.compare",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Mit dem letzten Build vergleichen",
+      "x-captionEn": "Compare with the last build",
+      "x-issue": "#2637",
+      "x-parent": "build.summary"
+    },
+    "BuildSummarySizePercent": {
+      "type": "integer",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 1000,
+      "x-key": "build.summary.sizePercent",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2637",
+      "x-parent": "build.summary.compare"
+    },
+    "BuildSummaryDurationPercent": {
+      "type": "integer",
+      "default": 50,
+      "minimum": 1,
+      "maximum": 1000,
+      "x-key": "build.summary.durationPercent",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2637",
+      "x-parent": "build.summary.compare"
+    },
     "BuildWarningsAsErrors": {
       "type": "string",
       "default": "",
@@ -5491,6 +5539,16 @@
       "x-page": "Hints",
       "x-parent": "editor.hoverTooltip",
       "x-issue": "#54"
+    },
+    "HoverExplainAtLocation": {
+      "type": "boolean",
+      "default": true,
+      "description": "Compilermeldungen an der Stelle erklären: „Erklären“ schaut den Code an der gemeldeten Zeile an und nennt unter „Wahrscheinlich hier“ die Falle, die dort zutrifft, mit der sicheren Korrektur („Korrigieren …“ mit Vorschau) und der Atlas-Regel, die das schon beim Tippen meldet. Weitere Ursachen stehen darunter. Zusätzliche Fallen des Projekts: compiler.trapCatalog in der atlas.json. Aus: nur die allgemeine Erklärung der Meldung.",
+      "x-key": "hover.explainAtLocation",
+      "x-area": "editor",
+      "x-page": "Hints",
+      "x-parent": "hover.explainMessages",
+      "x-issue": "#2618"
     },
     "HoverRuleExamples": {
       "type": "boolean",

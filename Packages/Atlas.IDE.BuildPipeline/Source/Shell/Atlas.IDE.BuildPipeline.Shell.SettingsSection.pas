@@ -84,6 +84,13 @@ begin
   Switch('build.zeroHints', TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildZeroHints));
   // Schranke für Hinweise und Warnungen (#530).
   Switch('build.summary', TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSummary));
+  // Vergleich mit dem letzten Build (#2637) und seine Schwellen.
+  Switch('build.summary.compare',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSummaryCompare));
+  Number('build.summary.sizePercent',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSummarySizePercent));
+  Number('build.summary.durationPercent',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSummaryDurationPercent));
   FWarningsAsErrors := Line(cWarningsAsErrorsKey,
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildWarningsAsErrors));
   // Prüfung vor dem Compile (#529); Reihenfolge wie TAtlasBuildGate: off, warn, block.

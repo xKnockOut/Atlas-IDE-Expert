@@ -36,6 +36,7 @@ uses
   Mcp.IndexTools,
   Mcp.Paths,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Compiler.TrapCatalog,
   Mcp.Tools.Ide,
   Mcp.Tools.Question,
   Atlas.Common.Localization.Texts;
@@ -238,6 +239,33 @@ begin
     end;
 end;
 
+/// <summary>Fallen des Projekts (compiler.trapCatalog, #2618) zu den Meldungen: Einstellung des Projekts der ersten
+/// Datei, Pfad relativ zum Ordner der atlas.json (sonst zum Arbeitsordner).</summary>
+function ProjectTrapsOf(const AContext: TMcpToolContext; const AMessages: TArray<TMcpCompilerMessage>):
+  TProjectTrapCatalog;
+var
+  mFile: string;
+  mMessage: TMcpCompilerMessage;
+  mFolder: string;
+begin
+  mFile := '';
+  for mMessage in AMessages do
+  begin
+    if mMessage.FileName <> '' then
+    begin
+      mFile := mMessage.FileName;
+      Break;
+    end;
+  end;
+  mFolder := ExtractFilePath(AContext.Workspace.SettingsFile);
+  if mFolder = '' then
+  begin
+    mFolder := AContext.Root;
+  end;
+  Result := TMcpCompilerMessageTools.ProjectTraps(AContext.Workspace.SettingsOf(mFile).Compiler.TrapCatalog,
+    mFolder, WorkspaceReader(AContext.Root));
+end;
+
 function ToolExplainCompilerMessage(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mRequest: TMcpExplainRequest;
@@ -253,6 +281,7 @@ begin
   mRequest.ReadText := WorkspaceReader(AContext.Root);
   mRequest.CompilerFixes := AContext.Adapters.CompilerFixes;
   mRequest.RuleDocs := AContext.Adapters.RuleDocs;
+  mRequest.ProjectTraps := ProjectTrapsOf(AContext, mRequest.Messages);
   Result := TMcpCompilerMessageTools.Explain(mRequest);
 end;
 

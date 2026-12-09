@@ -69,12 +69,18 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'BuildPipelineEnabled').Checked, 'Modulschalter');
     Assert.IsFalse(CheckOf(mPage, 'BuildZeroHints').Checked);
     Assert.IsTrue(CheckOf(mPage, 'BuildSummary').Checked);
+    Assert.IsTrue(CheckOf(mPage, 'BuildSummaryCompare').Checked, 'Vergleich mit dem letzten Build');
+    Assert.AreEqual('10', EditOf(mPage, 'BuildSummarySizePercent').Text);
+    Assert.AreEqual('50', EditOf(mPage, 'BuildSummaryDurationPercent').Text);
     Assert.AreEqual(0, ChoiceOf(mPage, 'BuildGate').Choice, 'build.gate off');
     Assert.AreEqual('300', EditOf(mPage, 'BuildGateTimeoutMs').Text);
     Assert.AreEqual('', EditOf(mPage, 'BuildWarningsAsErrors').Text);
     Assert.AreEqual('', EditOf(mPage, 'BuildGateByBranch').Text, 'ohne Zuordnung gilt build.gate');
     CheckOf(mPage, 'BuildZeroHints').Checked := True;
     CheckOf(mPage, 'BuildSummary').Checked := False;
+    CheckOf(mPage, 'BuildSummaryCompare').Checked := False;
+    EditOf(mPage, 'BuildSummarySizePercent').Text := '0';
+    EditOf(mPage, 'BuildSummaryDurationPercent').Text := '75';
     ChoiceOf(mPage, 'BuildGate').Choice := 2;
     EditOf(mPage, 'BuildGateTimeoutMs').Text := '20';
     EditOf(mPage, 'BuildWarningsAsErrors').Text := 'w1035 h2164';
@@ -83,6 +89,9 @@ begin
     mPage.SaveTo(mSaved);
     Assert.IsTrue(mSaved.BuildZeroHints);
     Assert.IsFalse(mSaved.BuildSummary);
+    Assert.IsFalse(mSaved.BuildSummaryCompare);
+    Assert.AreEqual(1, mSaved.BuildSummarySizePercent, 'auf die untere Grenze gehoben');
+    Assert.AreEqual(75, mSaved.BuildSummaryDurationPercent);
     Assert.AreEqual('block', mSaved.BuildGate);
     Assert.AreEqual(50, mSaved.BuildGateTimeoutMs, 'auf die untere Grenze gehoben');
     Assert.AreEqual('W1035, H2164', mSaved.BuildWarningsAsErrors);

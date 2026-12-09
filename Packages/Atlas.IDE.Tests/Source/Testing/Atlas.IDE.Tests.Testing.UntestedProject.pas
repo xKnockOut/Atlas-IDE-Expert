@@ -12,29 +12,15 @@ interface
 
 uses
   Atlas.IDE.Tests.Testing.Untested,
-  Atlas.IDE.Tests.Testing.Output,
-  Atlas.IDE.Tests.Testing.CoveredByMarks;
+  Atlas.IDE.Tests.Testing.OutputCommand;
 
 type
-  TAtlasIdeUntestedProject = class
-  private type
-    /// <summary>Lebt, solange der Befehl lebt; die Antwort prüft es. Busy: eine Anfrage läuft.</summary>
-    TState = class(TInterfacedObject)
-    public
-      Alive: Boolean;
-      Busy: Boolean;
-    end;
+  /// <summary>Unterbau (Ausgabe, Scope, Stand der späten Antwort) in TAtlasIdeOutputCommand.</summary>
+  TAtlasIdeUntestedProject = class(TAtlasIdeOutputCommand)
   private
-    FOutput: TAtlasIdeTestsOutput;
-    FScopeOf: TAtlasCoveredByScopeFunc;
-    FState: TState;
-    FStateRef: IInterface;
     procedure Answered(const AJson: string);
     procedure Report(const AProject: TAtlasUntestedProject);
   public
-    /// <summary>AOutput gehört dem Aufrufer und lebt länger; AScopeOf liefert den Scope des Moduls.</summary>
-    constructor Create(AOutput: TAtlasIdeTestsOutput; const AScopeOf: TAtlasCoveredByScopeFunc);
-    destructor Destroy; override;
     /// <summary>Befehl „Ungetestete Methoden des Projekts“.</summary>
     procedure Run;
   end;
@@ -70,42 +56,7 @@ begin
   end;
 end;
 
-/// <summary>Abbruch der Anfrage, wenn der Befehl geht; eigene Routine, damit die Referenz nur AState einfängt.
-/// </summary>
-function CancelledFor(const AState: IInterface): TFunc<Boolean>;
-var
-  mState: IInterface;
-begin
-  mState := AState;
-  Result :=
-    function: Boolean
-    begin
-      Result := not TAtlasIdeUntestedProject.TState(mState as TObject).Alive;
-    end;
-end;
-
 { TAtlasIdeUntestedProject }
-
-constructor TAtlasIdeUntestedProject.Create(AOutput: TAtlasIdeTestsOutput; const AScopeOf: TAtlasCoveredByScopeFunc);
-begin
-  inherited Create;
-  FOutput := AOutput;
-  FScopeOf := AScopeOf;
-  FState := TState.Create;
-  FState.Alive := True;
-  FStateRef := FState;
-end;
-
-destructor TAtlasIdeUntestedProject.Destroy;
-begin
-  if FState <> nil then
-  begin
-    FState.Alive := False;
-  end;
-  FStateRef := nil;
-  FScopeOf := nil;
-  inherited Destroy;
-end;
 
 procedure TAtlasIdeUntestedProject.Answered(const AJson: string);
 var
@@ -192,7 +143,7 @@ begin
     procedure(AJson: string)
     begin
       // Der Befehl kann vor der Antwort gehen (Tests ausführen aus): dann nichts mehr anfassen (Regel 3).
-      if TState(mState as TObject).Alive then
+      if IsAlive(mState) then
       begin
         mSelf.Answered(AJson);
       end;

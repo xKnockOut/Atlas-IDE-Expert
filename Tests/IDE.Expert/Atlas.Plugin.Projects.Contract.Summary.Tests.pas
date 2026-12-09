@@ -28,6 +28,12 @@ type
     procedure ReleaseRemembersNewestFirst;
     [Test]
     procedure CiMatchesJobAndKnowsBuild;
+    /// <summary>#2637: je Konfiguration, Plattform und Art ein Vergleichsstand, der neueste vorn.</summary>
+    [Test]
+    procedure BuildRemembersReferencePerConfigurationPlatformAndKind;
+    /// <summary>#2637: Zahl der Stände und der Schlüssel je Stand sind begrenzt.</summary>
+    [Test]
+    procedure BuildReferencesAreLimited;
   end;
 
 implementation
@@ -157,6 +163,61 @@ begin
   Assert.IsFalse(mCi.HasBuild);
   mCi.Build.Number := 482;
   Assert.IsTrue(mCi.HasBuild);
+end;
+
+function Reference(const AConfiguration, APlatform, AKind: string; ADurationMs: Integer): TAtlasProjectBuildReference;
+begin
+  Result := Default(TAtlasProjectBuildReference);
+  Result.Configuration := AConfiguration;
+  Result.Platform := APlatform;
+  Result.Kind := AKind;
+  Result.DurationMs := ADurationMs;
+end;
+
+procedure TAtlasProjectContractSummaryTests.BuildRemembersReferencePerConfigurationPlatformAndKind;
+var
+  mBuild: TAtlasProjectBuild;
+  mFound: TAtlasProjectBuildReference;
+begin
+  mBuild := TAtlasProjectBuild.Empty;
+  Assert.IsFalse(mBuild.ReferenceOf('Release', 'Win32', 'build', mFound), 'ohne Stand');
+  mBuild.Remember(Reference('Release', 'Win32', 'build', 41000));
+  mBuild.Remember(Reference('Release', 'Win32', 'make', 3000));
+  mBuild.Remember(Reference('Debug', 'Win32', 'build', 38000));
+  Assert.AreEqual(3, Integer(Length(mBuild.References)));
+  Assert.IsTrue(mBuild.ReferenceOf('release', 'WIN32', 'BUILD', mFound), 'Groß- und Kleinschreibung egal');
+  Assert.AreEqual(41000, mFound.DurationMs);
+  Assert.IsTrue(mBuild.ReferenceOf('Release', 'Win32', 'make', mFound));
+  Assert.AreEqual(3000, mFound.DurationMs, 'eigene Art');
+  Assert.IsFalse(mBuild.ReferenceOf('Release', 'Win64', 'build', mFound), 'andere Plattform');
+  mBuild.Remember(Reference('Release', 'Win32', 'build', 44000));
+  Assert.AreEqual(3, Integer(Length(mBuild.References)), 'ersetzt den alten Stand');
+  Assert.AreEqual(44000, mBuild.References[0].DurationMs, 'neuester vorn');
+  Assert.IsTrue(mBuild.ReferenceOf('Release', 'Win32', 'build', mFound));
+  Assert.AreEqual(44000, mFound.DurationMs);
+end;
+
+procedure TAtlasProjectContractSummaryTests.BuildReferencesAreLimited;
+var
+  mBuild: TAtlasProjectBuild;
+  mReference: TAtlasProjectBuildReference;
+  mIndex: Integer;
+begin
+  mBuild := TAtlasProjectBuild.Empty;
+  for mIndex := 1 to TAtlasProjectBuild.cMaxReferences + 3 do
+  begin
+    mBuild.Remember(Reference('Release', 'P' + IntToStr(mIndex), 'build', mIndex));
+  end;
+  Assert.AreEqual(TAtlasProjectBuild.cMaxReferences, Integer(Length(mBuild.References)));
+  Assert.AreEqual('P' + IntToStr(TAtlasProjectBuild.cMaxReferences + 3), mBuild.References[0].Platform);
+  mReference := Reference('Release', 'Win32', 'build', 1);
+  for mIndex := 1 to TAtlasProjectBuild.cMaxMessages + 5 do
+  begin
+    mReference.Messages := mReference.Messages + ['W1000|a.pas|Text ' + IntToStr(mIndex)];
+  end;
+  mBuild.Remember(mReference);
+  Assert.AreEqual(TAtlasProjectBuild.cMaxMessages, Integer(Length(mBuild.References[0].Messages)));
+  Assert.AreEqual('W1000|a.pas|Text 1', mBuild.References[0].Messages[0], 'die ersten bleiben');
 end;
 
 initialization
