@@ -42,8 +42,6 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Problems.Contract.TabMarks,
-  Atlas.Plugin.Problems.TabMarks,
   Atlas.IDE.Build.RunningProgram.Plan,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
@@ -354,8 +352,7 @@ begin
     TAtlasFeaturePart.When('TabMarkers',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and
-          (TAtlasTabMarks.ModeOf(TAtlasIdeSettings.Current.BuildTabMarkers) <> TAtlasTabMarkMode.Off);
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellTabMarkers.Wanted;
       end, TAtlasBuildShellTabMarkers.Started, StartTabMarkers, StopTabMarkers)];
 end;
 

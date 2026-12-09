@@ -1,6 +1,7 @@
 ﻿unit Atlas.IDE.Build.Shell.TabMarkers;
 
-// Marken an den Editor-Reitern (#563) in der IDE: setzt den Dienst (Atlas.IDE.Build.TabMarkers.Hosting.Service) mit
+// Marken an den Editor-Reitern (#563) in der IDE: setzt den Dienst (Atlas.IDE.Build.TabMarkers.Hosting.Service)
+// mit
 // allem zusammen, was nur die IDE und Base wissen:
 // - Steuerelement der Reiter des obersten Editorfensters (Atlas.ToolsApi.Editor.Tabs).
 // - Zählung je Reiter: Die offenen Dateien ordnet TAtlasEditorTabOrder den Beschriftungen zu (gleich benannte Dateien in
@@ -19,6 +20,8 @@ type
     /// <summary>Dienst beenden (die IDE zeichnet ihre Reiter wieder wie vorher) und die Dienste zurücknehmen.</summary>
     class procedure Stop; static;
     class function Started: Boolean; static;
+    /// <summary>Soll es Marken geben (build.tabMarkers nicht „Keine“)?</summary>
+    class function Wanted: Boolean; static;
     /// <summary>Einstellung build.tabMarkers geändert: sofort nachsehen.</summary>
     class procedure ApplySettings; static;
   end;
@@ -119,6 +122,11 @@ end;
 class procedure TAtlasBuildShellTabMarkers.Stop;
 begin
   TAtlasIdeTabMarkers.Release;
+end;
+
+class function TAtlasBuildShellTabMarkers.Wanted: Boolean;
+begin
+  Result := TAtlasTabMarks.ModeOf(TAtlasIdeSettings.Current.BuildTabMarkers) <> TAtlasTabMarkMode.Off;
 end;
 
 class function TAtlasBuildShellTabMarkers.Started: Boolean;

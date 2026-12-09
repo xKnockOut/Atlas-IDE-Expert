@@ -5,11 +5,11 @@
 //     mit Befunden: rot bei Fehlern, gelb bei Warnungen ohne Fehler. Die IDE zeichnet ihre Reiter unverändert; fällt
 //     der Haken weg, bleibt sie, wie sie war.
 //   - Zeigt die IDE einen Hinweis zum Reiter (CM_HINTSHOW), hängt der Haken die Zahlen an: „Fehler: 2, Warnungen: 3“.
-//   - Die Zahlen je Reiter merkt der Haken sich (Recount); neu zählt er, wenn sich der Stand der Befunde, die Einstellung
-//     oder die Reiter ändern (Sync und beim Zeichnen). Die Quelle der Zahlen reicht die Shell herein
+//   - Die Zahlen je Reiter merkt der Haken sich (Recount); neu zählt er, wenn sich der Stand der Befunde, die
+//     Einstellung oder die Reiter ändern (Sync und beim Zeichnen). Die Quelle der Zahlen reicht die Shell herein
 //     (TAtlasTabMarkerServices).
-//   - Scheitert das Zeichnen (ItemRect wirft mehrmals hintereinander), schaltet sich der Haken ab und schreibt das einmal
-//     ins Protokoll. Nach einem Fehler am Reiter-Steuerelement gibt es keine Marken, aber auch keinen Absturz.
+//   - Scheitert das Zeichnen (ItemRect wirft mehrmals hintereinander), schaltet sich der Haken ab und schreibt das
+//     einmal ins Protokoll. Nach einem Fehler am Reiter-Steuerelement gibt es keine Marken, aber auch keinen Absturz.
 // Der Haken hängt über TAtlasWndProcHook (Kettenprüfung beim Aushängen, #1976); gibt die IDE das Steuerelement frei,
 // meldet FreeNotification das (Gone), und der Dienst räumt den Haken ab. Nur im Hauptthread.
 
@@ -35,6 +35,9 @@ type
     cDesignPpi = 96;
     /// <summary>Fehlschläge von ItemRect hintereinander, ab denen der Haken aufgibt.</summary>
     cMaxFailures = 3;
+    /// <summary>Stand der Zählung vor dem ersten Zählen (unterscheidet sich von jedem echten Stand).</summary>
+    cNoVersion = -2;
+    cItemRectFailed = 'ItemRect failed, ';
     /// <summary>Rot (220, 50, 47) und Gelb (232, 160, 20), auf hellen wie dunklen Reitern gut zu sehen.</summary>
     cErrorColor = TColor($002F32DC);
     cWarningColor = TColor($0014A0E8);
@@ -94,7 +97,7 @@ begin
   inherited Create(nil);
   FStrip := AStrip;
   FServices := AServices;
-  FVersion := -2;
+  FVersion := cNoVersion;
 end;
 
 procedure TAtlasTabMarkerHook.Attach;
@@ -150,7 +153,8 @@ begin
   inherited Notification(AComponent, AOperation);
   if (AOperation = opRemove) and (FStrip <> nil) and (AComponent = FStrip.Control) then
   begin
-    // Das Steuerelement ist schon freigegeben: nur die Kette vergessen. Der Dienst räumt den Haken beim nächsten Takt ab.
+    // Das Steuerelement ist schon freigegeben: nur die Kette vergessen. Der Dienst räumt den Haken beim nächsten
+    // Takt ab.
     FGone := True;
     TAtlasWndProcHook.Forget(FHook);
   end;
@@ -274,7 +278,7 @@ begin
       mRect := FStrip.RectOf(mIndex);
       if FStrip.Failures >= cMaxFailures then
       begin
-        Fail('ItemRect failed, ' + FStrip.LastError);
+        Fail(cItemRectFailed + FStrip.LastError);
         Exit;
       end;
       if not mRect.IsEmpty and mRect.IntersectsWith(mClient) then

@@ -52,6 +52,10 @@ uses
 const
   cTabsProperty = 'Tabs';
   cItemRect = 'ItemRect';
+  // Gründe, warum ein Steuerelement keine Reiter sind (Protokoll).
+  cNotWindowControl = 'not a window control';
+  cNoTabsProperty = 'no published Tabs property';
+  cNoItemRect = 'no ItemRect(Integer): TRect';
 
 /// <summary>Reiter-Beschriftungen als TStrings aus der veröffentlichten Eigenschaft „Tabs“; nil ohne.</summary>
 function TabStrings(AComponent: TComponent): TStrings;
@@ -75,8 +79,14 @@ end;
 function FindItemRect(const AContext: TRttiContext; AClass: TClass): TRttiMethod;
 var
   mParams: TArray<TRttiParameter>;
+  mType: TRttiType;
 begin
-  Result := AContext.GetType(AClass).GetMethod(cItemRect);
+  Result := nil;
+  mType := AContext.GetType(AClass);
+  if mType <> nil then
+  begin
+    Result := mType.GetMethod(cItemRect);
+  end;
   if Result = nil then
   begin
     Exit;
@@ -107,19 +117,19 @@ begin
   AReason := '';
   if not (AControl is TWinControl) then
   begin
-    AReason := 'not a window control';
+    AReason := cNotWindowControl;
     Exit;
   end;
   if TabStrings(AControl) = nil then
   begin
-    AReason := 'no published Tabs property';
+    AReason := cNoTabsProperty;
     Exit;
   end;
   mContext := TRttiContext.Create;
   mMethod := FindItemRect(mContext, AControl.ClassType);
   if mMethod = nil then
   begin
-    AReason := 'no ItemRect(Integer): TRect';
+    AReason := cNoItemRect;
     Exit;
   end;
   Result := TAtlasTabStrip.Create(TWinControl(AControl), mMethod);
