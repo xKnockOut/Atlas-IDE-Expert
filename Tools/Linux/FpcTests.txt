@@ -1067,7 +1067,6 @@ Lsp.MeaningSearch.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
-Atlas.Common.Compiler.IdeBuild.Tests
 Mcp.BuildTools.Tests
 Mcp.CompilerMessageTools.Tests
 Mcp.IdeInbox.Tests
@@ -1853,13 +1852,11 @@ Atlas.IDE.Tests.Testing.Benchmark.Tests
 Atlas.IDE.Tests.Testing.SettingsFile.Tests
 Atlas.IDE.Tests.Testing.Traces.Tests
 Atlas.IDE.Tests.Testing.BenchmarkEval.Tests
-Atlas.IDE.Tests.Testing.Explorer.Tests
 Atlas.IDE.Tests.Testing.UnitScans.Tests
 Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.Hang.Tests
 Atlas.IDE.Tests.Testing.RestRun.Tests
 Atlas.IDE.Tests.Testing.ResultBook.Tests
-Atlas.IDE.Tests.Testing.Debug.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests
 Atlas.IDE.Tests.Testing.StatusField.Tests
 Atlas.IDE.Tests.Testing.CaseTable.Tests
@@ -1900,7 +1897,6 @@ Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests
 Atlas.IDE.Build.Tasks.Steps.Tests
-Atlas.IDE.Build.Tasks.PreBuild.Tests
 Atlas.IDE.Build.Tasks.Definitions.Tests
 Atlas.IDE.Build.Tasks.Masks.Tests
 Atlas.IDE.Build.Tasks.SaveTrigger.Tests
