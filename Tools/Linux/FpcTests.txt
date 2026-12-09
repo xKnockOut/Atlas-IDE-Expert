@@ -167,6 +167,7 @@ Atlas.Common.Semantics.GenericLists.Parts.Tests
 Editing.GitUser.Tests
 Atlas.Common.Pascal.GuardFree.Tests
 Atlas.Common.Pascal.TryFinally.Tests
+Atlas.Common.Pascal.InactiveSyntax.Tests
 Atlas.Common.Semantics.InlineAccessor.Tests
 Editing.Inlining.Method.Tests
 Editing.Inlining.Syntax.Tests
@@ -583,6 +584,7 @@ Rules.Builtin.ControlWithoutParent.Constructors.Tests
 Rules.Builtin.ForwardDeclarations.Tests
 Rules.Builtin.General.Tests
 Rules.Builtin.IgnoredResult.Tests
+Rules.Builtin.InactiveBranches.Tests
 Atlas.Common.Semantics.Ancestry.Tests
 Rules.Builtin.Inheritance.Ancestry.Tests
 Rules.Builtin.Inheritance.InheritedCalls.Tests

@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 101 |
+| [Fehler finden](#gruppe-find-bugs) | 102 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 7 |
@@ -112,6 +112,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`createprocess-readonly-commandline`](#createprocess-readonly-commandline) | CreateProcess mit unveränderlicher Befehlszeile | Bug | Fehler |
 | [`form-access-before-create`](#form-access-before-create) | Zugriff auf ein Formular, das noch nicht erzeugt ist | Bug | Warnung |
 | [`control-without-parent`](#control-without-parent) | Steuerelement vor dem Parent benutzt | Bug | Warnung |
+| [`inactive-branch-syntax`](#inactive-branch-syntax) | Syntaxfehler in einem inaktiven Zweig | Bug | Warnung |
 | [`destructor-not-nil-safe`](#destructor-not-nil-safe) | Destruktor benutzt Felder, die nil sein können | Bug | Warnung |
 | [`handle-leak`](#handle-leak) | Windows-Handle wird nicht geschlossen | Bug | Warnung |
 | [`component-interface-dangling`](#component-interface-dangling) | Komponente als Interface gespeichert und freigegeben | Bug | Warnung |
@@ -6438,6 +6439,45 @@ Result := TListBox.Create(AOwner);
 Result.Parent := APanel;
 Result.Style := lbVirtualOwnerDraw;
 Result.Items.Add('Erste Zeile');
+```
+
+<a id="inactive-branch-syntax"></a>
+### inactive-branch-syntax
+
+**Syntaxfehler in einem inaktiven Zweig** · Bug · Warnung · Gruppe Fehler finden
+
+Code in einem Zweig der bedingten Kompilierung, der für die aktive Konfiguration nicht gilt ({$IFDEF RELEASE} beim Arbeiten in Debug, {$IFDEF WIN32} unter Win64), sieht der Compiler nie; ein Syntaxfehler darin fällt erst auf, wenn jemand die andere Konfiguration baut. Die Regel liest die Datei noch einmal unter Symbolen, die einen solchen Zweig einschalten (je ein Lauf je Symbol, das die Bedingungen der inaktiven Zweige nennen, höchstens acht), und meldet den ersten Syntaxfehler je Zweig als Warnung mit dem Hinweis „nur aktiv in: Release“, „nur aktiv mit Symbol X“ oder „nur aktiv ohne Symbol X“. Über mehrere Zweige verteilte begin/end-Paare werden zusammen mit dem jeweils geltenden Gegenstück gelesen und lösen keinen Fehlalarm aus; Fehler, die es auch in der aktiven Konfiguration gibt, und Fehler außerhalb des Zweigs meldet die Regel nicht. Nicht geprüft werden Zweige, deren Bedingung ein ignoriertes Symbol nennt (Option ignoreSymbols, Vorgabe NEVER und FPC), und Zweige, die sich durch kein Symbol einschalten lassen ({$IF False}, {$IF CompilerVersion >= 30}). Die Regel findet nur Syntaxfehler, ohne Compiler; Typ- und Namensfehler in der anderen Konfiguration braucht weiterhin einen echten Bau.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `ignoreSymbols` | string-list | `["NEVER","FPC"]` | Symbole, deren Zweige nicht geprüft werden: Ein Zweig, dessen Bedingung eines davon nennt, wird übergangen. Ersetzt die Vorgabe; eine leere Liste prüft jeden Zweig. |
+
+Mit Treffer:
+
+```pascal
+procedure TLog.Write(const AText: string);
+begin
+{$IFDEF RELEASE}
+  FFile.Add(AText)
+  FFile.Flush;
+{$ELSE}
+  OutputDebugString(PChar(AText));
+{$ENDIF}
+end;
+```
+
+Richtig:
+
+```pascal
+procedure TLog.Write(const AText: string);
+begin
+{$IFDEF RELEASE}
+  FFile.Add(AText);
+  FFile.Flush;
+{$ELSE}
+  OutputDebugString(PChar(AText));
+{$ENDIF}
+end;
 ```
 
 <a id="except-handler-order"></a>

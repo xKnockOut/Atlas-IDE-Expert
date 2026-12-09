@@ -117,6 +117,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Deprecated.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DfmProperties.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Directives.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.InactiveBranches.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DllExports.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DuplicateBodies.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Events.pas"/>
