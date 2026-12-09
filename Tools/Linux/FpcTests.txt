@@ -632,6 +632,7 @@ Rules.Builtin.Style.MethodOrder.Tests
 Rules.Builtin.Style.Tokens.Tests
 Rules.Builtin.Testing.AreEqual.Tests
 Rules.Builtin.Testing.AssertPass.Tests
+Rules.Builtin.Testing.CategoryRequired.Tests
 Rules.Builtin.Testing.FixedSleep.Tests
 Rules.Builtin.Testing.WillRaise.Tests
 Rules.Builtin.PowerArguments.Tests
