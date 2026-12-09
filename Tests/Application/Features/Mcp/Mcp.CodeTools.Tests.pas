@@ -266,6 +266,7 @@ var
   mTools: TMcpCodeTools;
   mWin64: TPascalSourceFunc;
   mReadWin64: TReferenceReadText;
+  mAnswer: string;
 begin
   mWin64 :=
     function(const AFileName: string): TPascalSource
@@ -286,10 +287,12 @@ begin
       cZielFile, cWin64Unit, 0, 0),
       '[syntax]');
     mTools.CheckSource := mWin64;
-    Assert.Contains(mTools.CheckCode(TMcpRuleScope.Checking(TMcpComposition.TextChecks(nil, mWin64),
+    // Mit Win64 ist der {$ELSE}-Zweig inaktiv: kein Syntaxfehler, nur der Hinweis der Regel inactive-branch-syntax.
+    mAnswer := mTools.CheckCode(TMcpRuleScope.Checking(TMcpComposition.TextChecks(nil, mWin64),
       TServerSettings.Default, 'C:\P'),
-      cZielFile, cWin64Unit, 0, 0),
-      'Keine Befunde');
+      cZielFile, cWin64Unit, 0, 0);
+    Assert.DoesNotContain(mAnswer, '[syntax]');
+    Assert.Contains(mAnswer, '[inactive-branch-syntax]');
   finally
     mTools.Free;
   end;
@@ -297,8 +300,10 @@ begin
     TServerSettings.Default, 'C:\P'),
     [cZielFile],
     mReadWin64), '[syntax]');
-  Assert.Contains(TMcpCheckTools.Diagnostics(TMcpRuleScope.Checking(TMcpComposition.TextChecks(nil, mWin64),
-    TServerSettings.Default, 'C:\P'), [cZielFile], mReadWin64), '0 Befunde');
+  mAnswer := TMcpCheckTools.Diagnostics(TMcpRuleScope.Checking(TMcpComposition.TextChecks(nil, mWin64),
+    TServerSettings.Default, 'C:\P'), [cZielFile], mReadWin64);
+  Assert.DoesNotContain(mAnswer, '[syntax]');
+  Assert.Contains(mAnswer, '[inactive-branch-syntax]');
 end;
 
 initialization

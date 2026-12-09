@@ -126,6 +126,9 @@ Settings: `build.gate`, `build.gateByBranch`, `build.gateOverride`
 - Optimization (expected on), “Use debug DCUs” (expected off) and “Link with runtime packages” (expected as in Debug, can be set to off or on; message e.g. “Runtime packages are on, in Debug off”)
 - Units for development only in the `uses` of the `.dpr` without `{$IFDEF DEBUG}` (also `{$IFNDEF RELEASE}`): `TestInsight.*` by default, masks with `*` in `build.releaseDebugUnits`; `FastMM4` only when `FullDebugMode` is among the conditional symbols of the release configuration; the message jumps to the line in the `.dpr`
 - Every check can be switched off individually in the “Release build” area; with `build.gate` = block the new findings cancel the build like the others
+- `versionMatches`: the version of the project options against the version the program carries: a text constant (`build.releaseVersionSource = App.Version.cProduct`, text literals also with `+`) or the tag at HEAD (`tag`; Git: state of the last version control query, SVN: path `tags/2.2.1`); the parts both have are compared (`2.4.0` matches `2.4.0.17`). Without a source, or when it cannot be determined, Atlas checks nothing and says so once per session
+- `dpiAware`: the program carries a manifest that does not declare PerMonitorV2 (the IDE template with the DPI mode from the project options, or an own manifest); packages and programs without a manifest are not reported
+- `mapFile`: the map file is not detailed (target `publics`: not at least publics); crash reports and `resolve_address` cannot resolve addresses otherwise
 
 ### Build once on opening
 

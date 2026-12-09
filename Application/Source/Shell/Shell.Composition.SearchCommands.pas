@@ -2,8 +2,9 @@
 
 // Internals-Rolle Shell: Befehle der Atlas-Suche im Plugin, die Wissen des Servers brauchen: Werte in allen
 // Schreibweisen (#2607, atlas.server.findValue), Suche nach Bedeutung (#2294, atlas.server.searchMeaning) und Herkunft
-// einer Ausgabe (#2613, atlas.server.findOutputSource). Die Komposition reicht Index, Quelltext und die eigenen
-// Synonyme herein.
+// einer Ausgabe (#2613, atlas.server.findOutputSource); dazu der Textwert einer Konstanten aus dem Index (#2642,
+// atlas.server.constantValue, die Programmversion des Release-Wächters). Die Komposition reicht Index, Quelltext und
+// die eigenen Synonyme herein.
 
 interface
 
@@ -13,7 +14,8 @@ uses
   Lsp.Commands,
   Lsp.ValueSearch,
   Lsp.MeaningSearch,
-  Lsp.OutputSearch;
+  Lsp.OutputSearch,
+  Lsp.ConstantValue;
 
 type
   /// <summary>Was die Befehle der Suche von der Komposition brauchen.</summary>
@@ -29,6 +31,7 @@ type
     FValues: TLspValueSearch;
     FMeaning: TLspMeaningSearch;
     FOutput: TLspOutputSearch;
+    FConstant: TLspConstantValue;
   public
     constructor Create(const AServices: TShellSearchServices);
     destructor Destroy; override;
@@ -51,6 +54,7 @@ begin
   FValues := TLspValueSearch.Create(AServices.Index, AServices.ReadText);
   FMeaning := TLspMeaningSearch.Create(AServices.Index, AServices.ReadText, AServices.MeaningSynonyms);
   FOutput := TLspOutputSearch.Create(AServices.Index, AServices.ReadText);
+  FConstant := TLspConstantValue.Create(AServices.Index);
 end;
 
 destructor TShellSearchCommands.Destroy;
@@ -58,6 +62,7 @@ begin
   FreeAndNil(FValues);
   FreeAndNil(FMeaning);
   FreeAndNil(FOutput);
+  FreeAndNil(FConstant);
   inherited;
 end;
 
@@ -66,10 +71,12 @@ var
   mValues: TLspValueSearch;
   mMeaning: TLspMeaningSearch;
   mOutput: TLspOutputSearch;
+  mConstant: TLspConstantValue;
 begin
   mValues := FValues;
   mMeaning := FMeaning;
   mOutput := FOutput;
+  mConstant := FConstant;
   ACommands.RegisterConcurrent(TLspValueSearch.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
@@ -84,6 +91,11 @@ begin
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := mOutput.Execute(AArguments);
+    end);
+  ACommands.RegisterConcurrent(TLspConstantValue.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := mConstant.Execute(AArguments);
     end);
 end;
 

@@ -274,7 +274,7 @@ const
   // Bekannte Felder; alles andere übernimmt ToJson unverändert aus Raw.
   cTopKeys: array[0..16] of string = ('format', 'project', 'lastOpened', 'lastClosed', 'hidden', 'vcs', 'build',
     'check', 'rules', 'metrics', 'todos', 'baseline', 'trends', 'setup', 'tests', 'release', 'ci');
-  cVcsKeys: array[0..6] of string = ('at', 'kind', 'branch', 'revision', 'changed', 'ahead', 'behind');
+  cVcsKeys: array[0..7] of string = ('at', 'kind', 'branch', 'tags', 'revision', 'changed', 'ahead', 'behind');
   cBuildKeys: array[0..10] of string = ('at', 'kind', 'configuration', 'platform', 'succeeded', 'errors', 'warnings',
     'hints', 'durationMs', 'first', 'references');
   cCheckKeys: array[0..2] of string = ('at', 'errors', 'first');
@@ -567,6 +567,7 @@ begin
   Result.At := TAtlasProjectSummaries.TimeOf(TJsonRead.Text(ASection, 'at'));
   Result.Kind := LowerCase(TJsonRead.Text(ASection, 'kind'));
   Result.Branch := TJsonRead.Text(ASection, 'branch');
+  Result.Tags := TJsonRead.Text(ASection, 'tags');
   Result.Revision := TJsonRead.Text(ASection, 'revision');
   Result.Changed := TJsonRead.IntOr(ASection, 'changed', -1);
   Result.Ahead := TJsonRead.IntOr(ASection, 'ahead', -1);
@@ -650,6 +651,10 @@ begin
   if AVcs.Branch <> '' then
   begin
     Result.AddPair('branch', AVcs.Branch);
+  end;
+  if AVcs.Tags <> '' then
+  begin
+    Result.AddPair('tags', AVcs.Tags);
   end;
   if AVcs.Revision <> '' then
   begin
