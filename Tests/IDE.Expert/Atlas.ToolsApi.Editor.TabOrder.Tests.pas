@@ -17,6 +17,10 @@ type
     procedure WithoutCaptionsKeepsBufferOrder;
     [Test]
     procedure CaptionNameDropsMarks;
+    [Test]
+    procedure AssignGivesOneFilePerCaption;
+    [Test]
+    procedure AssignWithoutCaptionsIsEmpty;
   end;
 
 implementation
@@ -64,6 +68,25 @@ procedure TAtlasEditorTabOrderTests.CaptionNameDropsMarks;
 begin
   Assert.AreEqual('Kunde.pas', TAtlasEditorTabOrder.CaptionName(' *&Kunde.pas* '));
   Assert.AreEqual('', TAtlasEditorTabOrder.CaptionName('**'));
+end;
+
+procedure TAtlasEditorTabOrderTests.AssignGivesOneFilePerCaption;
+var
+  mAssigned: TArray<string>;
+begin
+  // Marken an den Reitern (#563): je Beschriftung die zugehörige Datei, '' für Reiter ohne Datei.
+  mAssigned := TAtlasEditorTabOrder.Assign(Files, ['Willkommensseite', 'C.pas', '*B.pas', 'Projekt', 'B.pas*']);
+  Assert.AreEqual(5, Integer(Length(mAssigned)));
+  Assert.AreEqual('', mAssigned[0], 'Reiter ohne Datei');
+  Assert.AreEqual(Path('C.pas'), mAssigned[1]);
+  Assert.AreEqual(Path('B.pas'), mAssigned[2]);
+  Assert.AreEqual(Path('Projekt.dpr'), mAssigned[3]);
+  Assert.AreEqual(Path('Sub\B.pas'), mAssigned[4], 'gleicher Name: der nächste noch freie');
+end;
+
+procedure TAtlasEditorTabOrderTests.AssignWithoutCaptionsIsEmpty;
+begin
+  Assert.AreEqual(0, Integer(Length(TAtlasEditorTabOrder.Assign(Files, nil))));
 end;
 
 end.
