@@ -90,6 +90,7 @@ uses
   Atlas.Plugin.Settings.Memory in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Memory.pas',
   Atlas.Plugin.Settings.OverviewKinds in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.OverviewKinds.pas',
   Atlas.Plugin.Settings.ProblemsBar in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsBar.pas',
+  Atlas.Plugin.Settings.ProblemsTypingHold in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsTypingHold.pas',
   Atlas.Plugin.Settings.ProblemsUpdate in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsUpdate.pas',
   Atlas.Plugin.Settings.Reassigned in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Reassigned.pas',
   Atlas.Plugin.Settings.StatusBarItems in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StatusBarItems.pas',
