@@ -47,6 +47,7 @@ Atlas.Text.HangReport.Package.Tests
 Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.Wildcards.Tests
+Atlas.Text.LibraryNames.Tests
 Atlas.Text.TestResults.Tests
 Atlas.Text.McpStatistics.Tests
 Atlas.Text.TestRunFile.Tests
@@ -368,6 +369,8 @@ Lsp.StatusHeartbeat.Tests
 Lsp.StringLiteralCommands.Tests
 Lsp.TestCases.Tests
 Editing.BoundaryCases.Protocol.Tests
+Editing.MutantCases.Tests
+Editing.MutantCases.Protocol.Tests
 Lsp.Mutants.Tests
 Lsp.Branches.Tests
 Lsp.TestProfile.Tests
@@ -376,6 +379,7 @@ Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
 Lsp.ValueSearch.Tests
 Lsp.ConstantValue.Tests
+Lsp.LoadedLibraries.Tests
 Lsp.MeaningSearch.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
@@ -904,9 +908,12 @@ Atlas.Plugin.Build.CheckOnSave.Tests
 Atlas.Plugin.Build.MessageReport.Tests
 Atlas.Plugin.Build.FollowUps.Tests
 Atlas.Plugin.Build.RoutineStarts.Tests
+Atlas.Plugin.Build.ErrorInsightCheck.Tests
 Atlas.IDE.Build.Messages.View.Tests
 Atlas.IDE.Build.Messages.Adapters.Listener.Tests
 Atlas.IDE.Build.Messages.Hosting.Texts.Tests
+Atlas.IDE.Build.ErrorInsight.Adapters.Listener.Tests
+Atlas.IDE.Build.ErrorInsight.Hosting.Texts.Tests
 Atlas.Plugin.Build.LastMessages.Tests
 Atlas.Plugin.Editor.GutterColumn.Tests
 Atlas.IDE.Editor.ExpressionType.Answer.Tests
@@ -1158,6 +1165,8 @@ Atlas.IDE.Tests.Testing.MutationResults.Tests
 Atlas.IDE.Tests.Testing.MutationPlan.Tests
 Atlas.IDE.Tests.Testing.MutationReach.Tests
 Atlas.IDE.Tests.Testing.MutationReachTexts.Tests
+Atlas.IDE.Tests.Testing.MutantSuggestTexts.Tests
+Atlas.IDE.Tests.Testing.MutantSuggest.Tests
 Atlas.IDE.Tests.Testing.MutationFlow.Tests
 Atlas.IDE.Tests.Testing.Approval.Tests
 Atlas.IDE.Tests.Testing.Durations.Tests
@@ -1269,12 +1278,18 @@ Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Compare.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare.Tests
 Atlas.Plugin.Build.GateBranches.Tests
+Atlas.Plugin.Build.SourceInfoProject.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests
+Atlas.IDE.BuildPipeline.Pipeline.SourceInfo.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests
 Atlas.Plugin.Projects.Version.Tests
 Atlas.Plugin.Settings.DataBreakClasses.Tests
 Atlas.IDE.Designer.Forms.Hosting.KeptComponents.Tests
@@ -1388,6 +1403,7 @@ Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
 Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter.Tests
 Atlas.IDE.Rules.FalseAlarm.Report.Tests
 Atlas.Plugin.Setup.Extensions.Tests
+Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
 Atlas.Common.Index.Gaps.Tests
 Atlas.Common.Index.Coverage.Tests

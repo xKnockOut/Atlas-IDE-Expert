@@ -24,6 +24,12 @@ type
     /// <summary>Befundarten des Release-Wächters: je Regel-ID eine.</summary>
     [Test]
     procedure KindsOfReleaseGroupByRule;
+    /// <summary>#2659: Befundarten der Prüfung von SDK und Bereitstellung, Quelle im Eintrag.</summary>
+    [Test]
+    procedure KindsAndEntryOfDelivery;
+    /// <summary>#2659: Derselbe Befund zweimal binnen 10 s lässt den zweiten Build laufen, einmal.</summary>
+    [Test]
+    procedure RepeatPassesOnlyTheSecondTimeWithinTheWindow;
     /// <summary>Der Eintrag trägt Zeit, Quelle, Branch, Commit, Befundarten und den bereinigten Grund.</summary>
     [Test]
     procedure EntryCarriesTheDecision;
@@ -50,6 +56,7 @@ uses
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.GateOverride;
 
@@ -117,6 +124,38 @@ begin
   Assert.AreEqual('release-debug-define', mKinds[0].Rule);
   Assert.AreEqual(2, mKinds[0].Count);
   Assert.AreEqual('release-assertions', mKinds[1].Rule);
+end;
+
+procedure TAtlasGateOverrideTests.KindsAndEntryOfDelivery;
+var
+  mFindings: TAtlasDeliveryFindings;
+  mKinds: TArray<TAtlasProjectGateKind>;
+  mEntry: TAtlasProjectGateOverride;
+begin
+  SetLength(mFindings, 3);
+  mFindings[0].Rule := 'delivery-files';
+  mFindings[1].Rule := 'delivery-sdk';
+  mFindings[2].Rule := 'delivery-files';
+  mKinds := TAtlasGateOverride.KindsOfDelivery(mFindings);
+  Assert.AreEqual(2, Integer(Length(mKinds)));
+  Assert.AreEqual('delivery-files', mKinds[0].Rule);
+  Assert.AreEqual(2, mKinds[0].Count);
+  Assert.AreEqual('delivery-sdk', mKinds[1].Rule);
+  mEntry := TAtlasGateOverride.Entry(TAtlasGateOverrideSource.Delivery, Now, 'main', 'a1b2c3d', mKinds, 'Notfall');
+  Assert.AreEqual('delivery', mEntry.Source);
+end;
+
+procedure TAtlasGateOverrideTests.RepeatPassesOnlyTheSecondTimeWithinTheWindow;
+var
+  mRepeat: TAtlasGateRepeat;
+begin
+  mRepeat := Default(TAtlasGateRepeat);
+  Assert.IsFalse(mRepeat.Passes('a', 1000), 'der erste Build mit dem Befund wird blockiert');
+  Assert.IsTrue(mRepeat.Passes('a', 1000 + TAtlasGateRepeat.cRepeatMs), 'der zweite binnen 10 s läuft');
+  Assert.IsFalse(mRepeat.Passes('a', 1000 + TAtlasGateRepeat.cRepeatMs), 'danach wird wieder geprüft');
+  Assert.IsFalse(mRepeat.Passes('b', 2000), 'ein anderer Befund');
+  Assert.IsFalse(mRepeat.Passes('a', 3000), 'der Befund davor ist vergessen');
+  Assert.IsFalse(mRepeat.Passes('a', 3000 + TAtlasGateRepeat.cRepeatMs + 1), 'nach Ablauf der Frist wird blockiert');
 end;
 
 procedure TAtlasGateOverrideTests.EntryCarriesTheDecision;

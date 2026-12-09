@@ -2483,6 +2483,18 @@
       "x-captionEn": "Time limit per mutant (seconds)",
       "x-issue": "#1460"
     },
+    "TestsMutationSuggest": {
+      "description": "Test für eine überlebende Mutante vorschlagen: Der Befehl „Test für überlebende Mutante vorschlagen“ (Rinne, Atlas-Menü, Befehlspalette) nimmt die Mutante der Zeile, bestimmt aus dem Vergleich die Werte, bei denen Original und Mutante verschieden entscheiden (bei < gegen <= der Grenzwert), und legt sie nach einer Vorschau als [TestCase] in der zugeordneten Testunit an (ein Rückgängig-Schritt). Danach speichert Atlas die Testunit und prüft die Routine gezielt erneut. Wo sich kein Wert bestimmen lässt (Anweisung entfernt, Konstante), gibt es nur ein Gerüst mit Hinweis.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.mutation.suggest",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.mutation",
+      "x-caption": "Tests zu überlebenden Mutanten vorschlagen",
+      "x-captionEn": "Suggest tests for surviving mutants",
+      "x-issue": "#2406"
+    },
     "TestsProfileWideUnits": {
       "description": "Steckbrief eines Tests („Was läuft durch diesen Test?“): Ab so vielen berührten Units (1 bis 200) gilt der Test als „breit“, also eher als Integrationstest denn als schmaler Unit-Test. Testunits, RTL und VCL zählen nicht.",
       "type": "integer",
@@ -4245,6 +4257,25 @@
       "x-caption": "Wahrscheinliche Folgefehler abschwächen (Fenster „Compilermeldungen“)",
       "x-captionEn": "Dim probable follow-up errors (window “Compiler messages”)",
       "x-issue": "#560"
+    },
+    "BuildErrorInsightCheck": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.errorInsightCheck",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Error Insight nach dem Bauen mit dem Compiler vergleichen (Statusfeld)",
+      "x-captionEn": "Compare Error Insight with the compiler after a build (status field)",
+      "x-issue": "#567"
+    },
+    "BuildErrorInsightOffered": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.errorInsightOffered",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-state": true,
+      "x-issue": "#567"
     },
     "WelcomePage": {
       "type": "boolean",
@@ -6726,6 +6757,72 @@
       "x-captionEn": "Offer to override a blocked build once, with a reason",
       "x-issue": "#2639",
       "x-parent": "buildPipeline.enabled"
+    },
+    "BuildSdkCheck": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "buildPipeline.sdkCheck",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "SDK der Zielplattform vor dem Bauen prüfen",
+      "x-captionEn": "Check the SDK of the target platform before building",
+      "x-issue": "#2659",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildDeploymentCheck": {
+      "type": "string",
+      "enum": [
+        "off",
+        "warn",
+        "block"
+      ],
+      "default": "warn",
+      "x-key": "buildPipeline.deploymentCheck",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2659",
+      "x-parent": "buildPipeline.enabled",
+      "x-offValue": "off"
+    },
+    "BuildSourceInfo": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.sourceInfo",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Vor dem Build Quelltextstand in eine Include-Datei schreiben",
+      "x-captionEn": "Write the source state to an include file before building",
+      "x-issue": "#2628",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildSourceInfoFile": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.sourceInfo.file",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2628",
+      "x-parent": "build.sourceInfo"
+    },
+    "BuildSourceInfoVersionKey": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.sourceInfo.versionKey",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2628",
+      "x-parent": "build.sourceInfo"
+    },
+    "BuildSourceInfoIncrement": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.sourceInfo.incrementBuild",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Build-Nummer der Versionsinformationen bei jedem Build erhöhen",
+      "x-captionEn": "Raise the build number of the version information with every build",
+      "x-issue": "#532",
+      "x-parent": "build.sourceInfo"
     },
     "ReleaseConfigs": {
       "type": "string",

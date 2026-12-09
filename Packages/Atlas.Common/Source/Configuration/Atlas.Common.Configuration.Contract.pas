@@ -830,6 +830,12 @@ type
     /// <summary>Lizenzen, die vor dem Ausliefern zu prüfen sind (sbom.licenses.review, #3615), Muster wie bei
     /// SbomLicenseDeny.</summary>
     SbomLicenseReview: TArray<string>;
+    /// <summary>Quelltextstand als Include-Datei (build.sourceInfo, #2628) als JSON-Objekt (Text), sonst ''. Auswerten
+    /// tut es das Plugin; der Server prüft nur die Datei.</summary>
+    BuildSourceInfo: string;
+    /// <summary>Pflichtdateien je Plattform (deployment.required, #2659) als JSON-Objekt (Text), sonst ''. Nutzen
+    /// tut sie die Bereitstellungsprüfung des Plugins über atlas.server.loadedLibraries.</summary>
+    DeploymentRequired: string;
     /// <summary>Persönliche Tracker-Verbindungen (issues.connections, #1260) als JSON-Liste (Text), sonst ''.
     /// Nutzen tut sie das Plugin; der Server prüft nur die Datei.</summary>
     IssueConnections: string;

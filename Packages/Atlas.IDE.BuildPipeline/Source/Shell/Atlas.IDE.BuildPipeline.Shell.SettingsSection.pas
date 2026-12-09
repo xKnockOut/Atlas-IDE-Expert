@@ -23,6 +23,10 @@ type
   private
     FWarningsAsErrors: TEdit;
     FGateByBranch: TEdit;
+    FSourceInfoFile: TEdit;
+    FSourceInfoKey: TEdit;
+    procedure DeliveryRows(const AGates: TArray<string>);
+    procedure SourceInfoRows;
   protected
     procedure BuildRows; override;
   public
@@ -80,6 +84,8 @@ const
   cReleaseChecksKey = 'build.releaseChecks';
   cReleaseDebugUnitsKey = 'build.releaseDebugUnits';
   cReleaseVersionSourceKey = 'build.releaseVersionSource';
+  cSourceInfoFileKey = 'build.sourceInfo.file';
+  cSourceInfoKeyKey = 'build.sourceInfo.versionKey';
 
 /// <summary>Einträge der Auswahl einer Prüfung mit Sollwert: nicht prüfen, [wie Debug,] aus, an.</summary>
 function TargetItems(ACheck: TAtlasReleaseCheck): TArray<string>;
@@ -141,6 +147,33 @@ begin
   // Blockierten Build einmal mit Grund übersteuern (#2639).
   Switch('build.gateOverride',
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateOverride));
+  DeliveryRows(mGates);
+end;
+
+/// <summary>Prüfung von SDK und Bereitstellung (#2659); AGates = Namen off, warn, block.</summary>
+procedure TAtlasBuildPipelineCompilerSection.DeliveryRows(const AGates: TArray<string>);
+begin
+  Switch('buildPipeline.sdkCheck',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSdkCheck));
+  Choice('buildPipeline.deploymentCheck',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildDeploymentCheck),
+    [TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsDeploymentOff),
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateWarn),
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateBlock)], AGates);
+  SourceInfoRows;
+end;
+
+/// <summary>Include-Datei mit dem Quelltextstand (#2628, #532).</summary>
+procedure TAtlasBuildPipelineCompilerSection.SourceInfoRows;
+begin
+  Switch('build.sourceInfo',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSourceInfo));
+  FSourceInfoFile := Line(cSourceInfoFileKey,
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSourceInfoFile));
+  FSourceInfoKey := Line(cSourceInfoKeyKey,
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSourceInfoKey));
+  Switch('build.sourceInfo.incrementBuild',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSourceInfoIncrement));
 end;
 
 function TAtlasBuildPipelineCompilerSection.OwnerId: string;
@@ -161,6 +194,8 @@ begin
   end;
   FWarningsAsErrors.Text := TAtlasBuildVerdicts.NormalizeCodes(AValues.ReadString(cWarningsAsErrorsKey));
   FGateByBranch.Text := TAtlasGateBranches.Normalized(AValues.ReadString(cGateByBranchKey));
+  FSourceInfoFile.Text := AValues.ReadString(cSourceInfoFileKey);
+  FSourceInfoKey.Text := AValues.ReadString(cSourceInfoKeyKey);
 end;
 
 procedure TAtlasBuildPipelineCompilerSection.Save(const AValues: IAtlasSettingsValues);
@@ -180,6 +215,8 @@ begin
   // Die Elemente gehören der Seite: nur den Verweis lösen.
   FWarningsAsErrors := nil;
   FGateByBranch := nil;
+  FSourceInfoFile := nil;
+  FSourceInfoKey := nil;
   inherited Close;
 end;
 
