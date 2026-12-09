@@ -389,9 +389,11 @@ Ohne Delphi laufen die plattformunabhängigen Tests (Atlas.Text, Atlas.Common, K
 
 ```bash
 Tools/Linux/Test-Fpc.sh      # Testunits aus Tools/Linux/FpcTests.txt
+Output/Linux64/FpcTests/Bin/AtlasFpcTests Atlas.Text.Json.Tests   # danach: nur die Tests einer Unit
 ```
 
-Die Liste enthält nur Testunits, die unter FPC vollständig grün sind. Eine neue Testunit ohne Windows- und VCL-Bezug gehört dazu. Ohne Delphi-Runner meldet `server.yml` den Delphi-Lauf als neutral; Pull Requests nach `main` oder `release/*` scheitern dann.
+Die Liste enthält nur Testunits, die unter FPC vollständig grün sind. Eine neue Testunit ohne Windows- und VCL-Bezug gehört dazu.
+Testunits ohne Windows- und VCL-Bezug, die unter FPC noch nicht laufen, stehen mit ihrem Grund in `Tools/Linux/FpcTestsOffen.txt`. Der nächtliche Job `coverage.yml` führt dasselbe Programm unter Callgrind aus (`Tools/Linux/Measure-Coverage.sh`, etwa zwei Stunden), schreibt die Zeilenabdeckung je Bereich und je Unit und scheitert, wenn ein Bereich unter seine Untergrenze in `Tools/Linux/CoverageBaseline.json` fällt (`Check-Coverage.py`); die Untergrenzen hebt `python3 Tools/Linux/Check-Coverage.py <coverage-units.tsv> Tools/Linux/CoverageBaseline.json --update` nach einer Messung an, sie sinken nie von selbst (#3140). Ohne Delphi-Runner meldet `server.yml` den Delphi-Lauf als neutral; Pull Requests nach `main` oder `release/*` scheitern dann.
 
 Prüfskripte (laufen auch als GitHub Action):
 

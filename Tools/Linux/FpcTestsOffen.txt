@@ -1,0 +1,83 @@
+﻿# Testunits ohne Windows-Bezug, die unter FPC noch nicht laufen (#3140, Schritt 3): Einheit, Grund, Einzelheit.
+# Stand 09.12.2026, je Testunit einzeln übersetzt und ausgeführt (Test-Fpc.sh mit dem Unit-Namen als Argument).
+# Eine Unit kommt nach FpcTests.txt, sobald sie unter FPC grün ist; diese Liste prüft kein Werkzeug.
+
+Adapters.Mcp.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
+Atlas.Common.Diagnostics.Tests	Fehlschläge	27 bestanden, 1 fehlgeschlagen
+Atlas.Common.Documents.FileEncoding.Tests	Fehlschläge	32 bestanden, 5 fehlgeschlagen
+Atlas.Common.Documents.Providers.DocumentStore.Tests	Fehlschläge	7 bestanden, 1 fehlgeschlagen
+Atlas.Common.Documents.Uris.Tests	übersetzt nicht	Zeile 108: Error: Incompatible type for arg no. 3: Got "Boolean", expected "UnicodeString"
+Atlas.Common.Index.Builder.Tests	übersetzt nicht	Zeile 689: Error: Incompatible type for arg no. 2: Got "TWaitResult", expected "TObject"
+Atlas.Common.Index.CacheHousekeeping.Tests	Fehlschläge	33 bestanden, 1 fehlgeschlagen
+Atlas.Common.JsonRpc.Connection.Tests	Fehlschläge	17 bestanden, 3 fehlgeschlagen
+Atlas.Common.JsonRpc.Dispatcher.Tests	Fehlschläge	19 bestanden, 10 fehlgeschlagen
+Atlas.Common.JsonRpc.ServerStatus.Tests	Fehlschläge	13 bestanden, 3 fehlgeschlagen
+Atlas.Common.JsonRpc.Watchdog.Tests	Fehlschläge	9 bestanden, 1 fehlgeschlagen
+Atlas.Common.Logging.RotatingFileStream.Tests	Fehlschläge	4 bestanden, 2 fehlgeschlagen
+Atlas.Common.Pascal.IncludeFiles.Tests	Fehlschläge	2 bestanden, 8 fehlgeschlagen
+Atlas.Common.Semantics.Hierarchies.Tests	Fehlschläge	7 bestanden, 1 fehlgeschlagen
+Atlas.Core.Completion.Declare.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
+Atlas.Core.Documentation.Tests	Fehlschläge	35 bestanden, 1 fehlgeschlagen
+Atlas.Core.Text.Agreement.Tests	übersetzt nicht	Zeile 86: Error: Identifier not found "TAtlasTextEncoding"
+Atlas.IDE.Base.Core.MetricsReport.Tests	Fehlschläge	1 bestanden, 1 fehlgeschlagen
+Atlas.IDE.Base.Core.VersionControl.Tests	übersetzt nicht	Zeile 85: Error: Incompatible type for arg no. 2: Got "TAtlasVcsOutcome", expected "LongInt"
+Atlas.IDE.Debugger.Debug.AccessViolation.Tests	übersetzt nicht	Zeile 278: Error: Range check error while evaluating constants (-9187201950435737472 must be between 0 and 18446744073709551615)
+Atlas.IDE.Debugger.Debug.IgnoreList.Tests	Fehlschläge	5 bestanden, 2 fehlgeschlagen
+Atlas.IDE.Editor.Completion.Controller.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
+Atlas.IDE.Editor.Structure.StickyBlocks.Tests	übersetzt nicht	Zeile 416: Error: Illegal expression
+Atlas.IDE.Tracker.Issues.Attach.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
+Atlas.IDE.Tracker.Issues.BlameLinks.Tests	übersetzt nicht	Zeile 310: Error: Identifier idents no member "Decode"
+Atlas.IDE.Tracker.Issues.Board.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
+Atlas.IDE.Tracker.Issues.Files.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
+Atlas.IDE.Tracker.Issues.FlowMap.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
+Atlas.IDE.Tracker.Issues.IssueCache.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
+Atlas.IDE.Tracker.Issues.Notify.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
+Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
+Atlas.IDE.Tracker.Issues.Providers.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
+Atlas.IDE.Tracker.Issues.TimeLog.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
+Atlas.IDE.Tracker.Issues.TimeStore.Tests	übersetzt nicht	Zeile 287: Error: Incompatible type for arg no. 1: Got "TARRAY$1$crcFA84C70B_crc39B5D60D", expected "TStringDynArray"
+Atlas.IDE.Welcome.Page.Hosting.QuickActionRows.Tests	übersetzt nicht	Zeile 86: Error: Can't determine which overloaded function to call
+Atlas.IDE.Welcome.Page.Providers.Rules.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
+Atlas.IDE.Welcome.Page.Saved.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
+Atlas.IDE.Welcome.Page.Search.Tests	Fehlschläge	19 bestanden, 3 fehlgeschlagen
+Atlas.Plugin.Build.Messages.Tests	Fehlschläge	3 bestanden, 1 fehlgeschlagen
+Atlas.Plugin.Completion.Favorites.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
+Atlas.Plugin.Completion.History.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
+Atlas.Plugin.Completion.Ranking.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
+Atlas.Plugin.Completion.SavedFavorites.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
+Atlas.Plugin.Completion.Sets.Tests	übersetzt nicht	Zeile 77: Error: Identifier not found "Sort"
+Atlas.Plugin.Diagnostics.Deadline.Tests	übersetzt nicht	Zeile 71: Error: Can't determine which overloaded function to call
+Atlas.Plugin.Diagnostics.ExitWatch.Tests	Fehlschläge	3 bestanden, 1 fehlgeschlagen
+Atlas.Plugin.Diagnostics.Guard.Tests	Fehlschläge	17 bestanden, 10 fehlgeschlagen
+Atlas.Plugin.Diagnostics.LogRedaction.Tests	Fehlschläge	6 bestanden, 2 fehlgeschlagen
+Atlas.Plugin.Editor.MethodToggle.Tests	ohne Tests	keine [Test]-Methode aufgerufen
+Atlas.Plugin.Editor.WorkspacePlan.Tests	übersetzt nicht	Zeile 42: Error: Identifier not found "TAtlasTextFileContent"
+Atlas.Plugin.Files.EncodingDefault.Tests	übersetzt nicht	Zeile 69: Error: Identifier idents no member "Load"
+Atlas.Plugin.Files.WatchedChanges.Tests	Fehlschläge	3 bestanden, 1 fehlgeschlagen
+Atlas.Plugin.Lsp.CrashCases.Tests	übersetzt nicht	Zeile 268: Error: Incompatible type for arg no. 2: Got "Boolean", expected "LongInt"
+Atlas.Plugin.Lsp.Session.Tests	übersetzt nicht	Zeile 130: Error: No default property available
+Atlas.Plugin.Settings.Layers.Tests	übersetzt nicht	Zeile 372: Error: Identifier not found "TAtlasTextFileContent"
+Atlas.Plugin.Settings.Transfer.Tests	Fehlschläge	33 bestanden, 1 fehlgeschlagen
+Atlas.Plugin.Setup.Checklist.Tests	Fehlschläge	25 bestanden, 4 fehlgeschlagen
+Atlas.Plugin.Undo.Journal.Tests	übersetzt nicht	Zeile 56: Error: Identifier not found "TAtlasTextFileContent"
+Atlas.Text.Lines.Tests	Fehlschläge	28 bestanden, 1 fehlgeschlagen
+Core.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
+Core.Linter.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
+Editing.DocumentLinks.Tests	Fehlschläge	5 bestanden, 6 fehlgeschlagen
+Editing.Formatting.Protocol.Tests	Fehlschläge	3 bestanden, 2 fehlgeschlagen
+Editing.TestUnits.Protocol.Tests	Fehlschläge	9 bestanden, 1 fehlgeschlagen
+Lsp.Completion.Tests	Fehlschläge	29 bestanden, 2 fehlgeschlagen
+Lsp.DocumentSymbols.Tests	Fehlschläge	10 bestanden, 1 fehlgeschlagen
+Lsp.LeakSetup.Tests	Fehlschläge	4 bestanden, 2 fehlgeschlagen
+Lsp.Lifecycle.Tests	Fehlschläge	6 bestanden, 3 fehlgeschlagen
+Lsp.SelectionRanges.Tests	Fehlschläge	5 bestanden, 1 fehlgeschlagen
+Lsp.SyntaxDiagnostics.Tests	Fehlschläge	23 bestanden, 1 fehlgeschlagen
+Lsp.UnitSearch.Tests	Fehlschläge	14 bestanden, 1 fehlgeschlagen
+Lsp.WatchedFiles.Tests	Fehlschläge	5 bestanden, 1 fehlgeschlagen
+Mcp.Contract.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
+Mcp.LastTests	ohne Tests	keine [Test]-Methode aufgerufen
+Mcp.Paths.Tests	Fehlschläge	1 bestanden, 4 fehlgeschlagen
+Rules.Builtin.Tests	Absturz	Exit-Code 139
+Shell.Composition.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
+Shell.Composition.Folders.Tests	Fehlschläge	7 bestanden, 1 fehlgeschlagen
+Shell.Mcp.Tests	Fehlschläge	3 bestanden, 1 fehlgeschlagen
