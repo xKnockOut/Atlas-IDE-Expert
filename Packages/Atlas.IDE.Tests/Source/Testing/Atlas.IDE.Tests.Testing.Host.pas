@@ -245,7 +245,7 @@ type
       const ALocation: string): Boolean;
     function LeakSetup(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;
       out AFileReport: Boolean): Boolean;
-    function Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
+    function Slowest(const AList: TAtlasTestSlowList): Integer;
     procedure Benchmark(const AView: TAtlasBenchmarkView);
     function Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
     function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
@@ -429,7 +429,7 @@ begin
   Result := False;
 end;
 
-function TAtlasTestsNoDialogs.Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
+function TAtlasTestsNoDialogs.Slowest(const AList: TAtlasTestSlowList): Integer;
 begin
   Result := -1;
 end;

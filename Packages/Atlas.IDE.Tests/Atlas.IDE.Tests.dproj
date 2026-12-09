@@ -140,6 +140,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.RunChanges.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Causes.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CauseView.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Slowdown.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerCauses.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hang.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.HangActions.pas"/>
@@ -254,6 +255,7 @@
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListKeys.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.TracesDialog.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Changes.pas"/>
+        <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Slowdown.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Explorer.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Marks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.GutterMarks.pas"/>

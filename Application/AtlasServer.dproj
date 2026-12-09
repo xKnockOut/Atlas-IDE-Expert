@@ -457,6 +457,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.Stdio.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.AffectedTests.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Sbom.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CoveredBy.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.ChangedLines.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DocBrowser.pas"/>
@@ -540,6 +541,7 @@
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.pas"/>
+        <DCCReference Include="Source\Core\Core.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.Libraries.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Check.pas"/>
@@ -568,6 +570,8 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CommitPrefix.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CurrentIssue.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.MinimalCase.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.RuntimeFiles.Environment.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Lsp.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.DocumentLinks.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.Protocol.pas"/>
@@ -1004,6 +1008,7 @@
         <DCCReference Include="Source\Core\Core.Commands.Index.pas"/>
         <DCCReference Include="Source\Core\Core.Compiler.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MinimalCase.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.MinimalCase.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Patterns.pas"/>
         <DCCReference Include="Source\Platform\Platform.Server.pas"/>

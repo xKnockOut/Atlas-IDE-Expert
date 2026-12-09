@@ -1,6 +1,7 @@
 ﻿unit Atlas.IDE.Tests.Testing.Contract.Durations;
 
-// Zeilen und Texte der Testdauern (#1772), die Ablauf und Fenster teilen.
+// Zeilen und Texte der Testdauern (#1772) und der Vergleich mit den Läufen davor (#2398), die Ablauf und Fenster
+// teilen.
 
 interface
 
@@ -25,7 +26,26 @@ type
     Slow: Boolean;
     /// <summary>Angezeigte Dauer: DurationText, bei langsamen Tests mit Marke („1,2 s · langsam“).</summary>
     Caption: string;
+    /// <summary>Median der Läufe davor („131 ms“, #2398); '' ohne Vergleich.</summary>
+    BeforeText: string;
+    /// <summary>Verlaufsreihe aus Balken („▃▃▃█“); '' ohne Vergleich.</summary>
+    Series: string;
+    /// <summary>Langsamer geworden (tests.slowdown) und die Marke dazu („3,1× langsamer“).</summary>
+    Slower: Boolean;
+    SlowerText: string;
   end;
+
+  /// <summary>Liste „Langsamste Tests“ mit den Grenzen im Hinweis: langsam ab SlowMs, langsamer geworden ab Factor und
+  /// MinMs (#2398).</summary>
+  TAtlasTestSlowList = record
+    Rows: TArray<TAtlasTestSlowRow>;
+    /// <summary>Zeilen mit Marke „langsamer geworden“.</summary>
+    SlowerCount: Integer;
+    SlowMs: Integer;
+    Factor: Integer;
+    MinMs: Integer;
+  end;
+
 
 implementation
 

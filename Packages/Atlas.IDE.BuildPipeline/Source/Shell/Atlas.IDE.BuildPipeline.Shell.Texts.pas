@@ -24,7 +24,8 @@ type
     SettingsBuildSdkCheck, SettingsBuildDeploymentCheck, SettingsDeploymentOff,
     SettingsBuildSourceInfo, SettingsBuildSourceInfoFile, SettingsBuildSourceInfoKey, SettingsBuildSourceInfoIncrement,
     CommandSourceInfo, SourceInfoCreated, SourceInfoFailed, SourceInfoNoProject, SettingsBuildDelivery,
-    SettingsBuildDeliveryChecks, CommandDelivery);
+    SettingsBuildDeliveryChecks, CommandDelivery, SettingsReleaseCheckSbom, SettingsReleaseSbom,
+    SettingsReleaseSbomAfter, SettingsReleaseSbomFormat);
 
   TAtlasBuildPipelineShellTexts = class
   public
@@ -97,7 +98,11 @@ const
      'Kein Projekt geöffnet.',
      'Befehl „Auslieferung prüfen“ anbieten (buildPipeline.delivery)',
      'Punkte der Auslieferungsseite: release, version, manifest, icon, resources, deployment; „-Name“ schaltet ab, leer = alle (buildPipeline.delivery.checks)',
-     'Auslieferung prüfen'),
+     'Auslieferung prüfen',
+     'Stückliste (SBOM): Bibliotheken ohne Version oder Lizenz und nicht erlaubte Lizenzen melden',
+     'Stückliste (SBOM) schreiben (build.sbom)',
+     'nach jedem erfolgreichen Release-Build',
+     'Format der Stückliste (build.sbomFormat)'),
     ('Check release build',
      'Count a build as successful only without warnings and hints (build.zeroHints)',
      'Release build guard: check the project options before make and build in a release configuration (build.releaseGuard)',
@@ -154,7 +159,11 @@ const
      'No project open.',
      'Offer the “Check delivery” command (buildPipeline.delivery)',
      'Points of the delivery page: release, version, manifest, icon, resources, deployment; “-name” switches one off, empty = all (buildPipeline.delivery.checks)',
-     'Check delivery'));
+     'Check delivery',
+     'Bill of materials (SBOM): report libraries without version or license and licenses that are not allowed',
+     'Write the bill of materials (SBOM) (build.sbom)',
+     'after every successful Release build',
+     'Format of the bill of materials (build.sbomFormat)'));
 
 { TAtlasBuildPipelineShellTexts }
 

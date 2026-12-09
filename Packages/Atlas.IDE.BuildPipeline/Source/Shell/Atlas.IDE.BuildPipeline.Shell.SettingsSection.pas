@@ -88,6 +88,9 @@ const
   cSourceInfoFileKey = 'build.sourceInfo.file';
   cSourceInfoKeyKey = 'build.sourceInfo.versionKey';
   cDeliveryChecksKey = 'buildPipeline.delivery.checks';
+  /// <summary>Namen der Formate der Stückliste (Eigennamen, nicht übersetzt).</summary>
+  cCycloneDxCaption = 'CycloneDX 1.6';
+  cSpdxCaption = 'SPDX 3.0.1';
 
 /// <summary>Einträge der Auswahl einer Prüfung mit Sollwert: nicht prüfen, [wie Debug,] aus, an.</summary>
 function TargetItems(ACheck: TAtlasReleaseCheck): TArray<string>;
@@ -248,7 +251,8 @@ const
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckVersionMatches,
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckOutputFolder,
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDpiAware,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckMapFile);
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckMapFile,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckSbom);
 var
   mCheck: TAtlasReleaseCheck;
   mCaption: string;
@@ -277,6 +281,14 @@ begin
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseDebugUnits));
   FVersionSource := Line(cReleaseVersionSourceKey,
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseVersionSource));
+  Choice('build.sbom', TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseSbom),
+    [TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsDeploymentOff),
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseSbomAfter)],
+    [TAtlasBuildPipelineSettings.cSbomOff, TAtlasBuildPipelineSettings.cSbomAfterRelease]);
+  Choice('build.sbomFormat',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseSbomFormat),
+    [cCycloneDxCaption, cSpdxCaption],
+    [TAtlasBuildPipelineSettings.cSbomCycloneDx, TAtlasBuildPipelineSettings.cSbomSpdx]);
 end;
 
 function TAtlasBuildPipelineReleaseSection.OwnerId: string;
