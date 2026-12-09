@@ -135,6 +135,7 @@ begin
       mDebouncer.Schedule('a', mRecorder.Action(IntToStr(mIndex)));
     end;
     Assert.IsTrue(mRecorder.WaitFor(2000));
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass kein zweiter Aufruf folgt
     Sleep(150);
     Assert.AreEqual('5', mRecorder.Text);
   finally
@@ -216,6 +217,7 @@ begin
       begin
         raise Exception.Create('kaputt');
       end);
+    // lsp-ignore: dunitx-fixed-sleep -- gibt dem ersten (werfenden) Aufruf Zeit zu laufen
     Sleep(100);
     mDebouncer.Schedule('a',
       procedure

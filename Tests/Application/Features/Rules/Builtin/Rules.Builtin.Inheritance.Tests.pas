@@ -27,6 +27,12 @@ type
     procedure HidesVirtualOffersTwoAlternatives;
     [Test]
     procedure HidesVirtualWithOtherSignatureIsMedium;
+    /// <summary>Die verdeckte Methode des Vorfahren ist die weitere Stelle des Befunds (#2569), auch in einer
+    /// anderen Unit.</summary>
+    [Test]
+    procedure HidesVirtualPointsToAncestorMethod;
+    [Test]
+    procedure HidesVirtualPointsIntoOtherUnit;
     [Test]
     procedure ReintroduceSilencesAllRules;
     /// <summary>Wie dcc (W1010): overload nur am Nachfahren verdeckt die virtuelle Methode des Vorfahren.</summary>
@@ -286,6 +292,35 @@ begin
   Assert.IsTrue(mFindings[0].Fixes[1].Alternative);
   Assert.AreEqual(' override;', mFindings[0].Fixes[0].Edits[0].NewText);
   Assert.AreEqual(' reintroduce;', mFindings[0].Fixes[1].Edits[0].NewText);
+end;
+
+procedure TInheritanceRulesTests.HidesVirtualPointsToAncestorMethod;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  // Zeile 5: procedure Lauf(A: Integer); virtual; in TBasis
+  mFindings := TRuleAssert.Findings(THidesVirtualRule.Create, ClassUnit('    procedure Lauf(A: Integer);'));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Related)));
+  Assert.AreEqual(5, mFindings[0].Related[0].Range.StartPos.Line);
+  Assert.AreEqual(14, mFindings[0].Related[0].Range.StartPos.Character);
+  Assert.AreEqual('verdeckte Methode in TBasis', mFindings[0].Related[0].Message);
+  mFindings := nil;
+end;
+
+procedure TInheritanceRulesTests.HidesVirtualPointsIntoOtherUnit;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Run(THidesVirtualRule.Create, ClassUnit('    procedure Lauf(A: Integer);', 'TFoo = class(TFremd)'),
+    IndexWith(['unit Fremd;'#10'interface'#10'type'#10'  TFremd = class'#10'  public'#10 +
+    '    procedure Lauf(A: Integer); virtual;'#10'  end;'#10'implementation'#10'end.']));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Related)));
+  Assert.AreEqual('C:\Quellen\Unit0.pas', mFindings[0].Related[0].FileName);
+  Assert.AreEqual(5, mFindings[0].Related[0].Range.StartPos.Line);
+  Assert.AreEqual('verdeckte Methode in TFremd', mFindings[0].Related[0].Message);
+  mFindings := nil;
 end;
 
 procedure TInheritanceRulesTests.HidesVirtualWithOtherSignatureIsMedium;

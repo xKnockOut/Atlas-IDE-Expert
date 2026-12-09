@@ -208,6 +208,7 @@ begin
   mLongFailure := '';
   mLong := TLongStarter.Create(False);
   try
+    // lsp-ignore: dunitx-fixed-sleep -- der lange Prozess soll laufen, während die kurzen starten
     Sleep(100);
     for mIndex := 1 to cShortRuns do
     begin
