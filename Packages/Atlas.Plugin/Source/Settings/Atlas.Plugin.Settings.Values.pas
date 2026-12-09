@@ -572,6 +572,7 @@ type
     property TestsBenchmarkRuns: Integer read FBuild.TestsBenchmarkRuns write FBuild.TestsBenchmarkRuns;
     property TestsMutation: Boolean read FBuild.TestsMutation write FBuild.TestsMutation;
     property TestsMutationMarks: Boolean read FBuild.TestsMutationMarks write FBuild.TestsMutationMarks;
+    property TestsMutationSuggest: Boolean read FBuild.TestsMutationSuggest write FBuild.TestsMutationSuggest;
     property TestsMutationTimeoutSec: Integer read FBuild.TestsMutationTimeoutSec
       write FBuild.TestsMutationTimeoutSec;
     property TestsMutationOperators: string read FBuild.TestsMutationOperators write FBuild.TestsMutationOperators;
@@ -604,6 +605,14 @@ type
     property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
+    property BuildSdkCheck: Boolean read FBuild.BuildSdkCheck write FBuild.BuildSdkCheck;
+    property BuildDeploymentCheck: string read FBuild.BuildDeploymentCheck write FBuild.BuildDeploymentCheck;
+    property BuildSourceInfo: Boolean read FBuild.BuildSourceInfo write FBuild.BuildSourceInfo;
+    property BuildSourceInfoFile: string read FBuild.BuildSourceInfoFile write FBuild.BuildSourceInfoFile;
+    property BuildSourceInfoVersionKey: string read FBuild.BuildSourceInfoVersionKey
+      write FBuild.BuildSourceInfoVersionKey;
+    property BuildSourceInfoIncrement: Boolean read FBuild.BuildSourceInfoIncrement
+      write FBuild.BuildSourceInfoIncrement;
     property ReleaseConfigs: string read FBuild.ReleaseConfigs write FBuild.ReleaseConfigs;
     property ReleaseChecks: string read FBuild.ReleaseChecks write FBuild.ReleaseChecks;
     property ReleaseDebugUnits: string read FBuild.ReleaseDebugUnits write FBuild.ReleaseDebugUnits;

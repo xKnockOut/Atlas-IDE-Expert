@@ -133,7 +133,7 @@
 // für die Schnellaktion „Öffnen und bauen“ #764).
 // "gate" sind die letzten Builds, die ein blockiertes Gate einmal mit Grund
 // übersteuert haben (#2639, höchstens TAtlasProjectGate.cMaxOverrides, der
-// neueste vorn): Zeit, "source" (gate oder release), Branch, Commit, die
+// neueste vorn): Zeit, "source" (gate, release oder delivery), Branch, Commit, die
 // Befundarten mit Zahl der Treffer und der Grund (eine Zeile, höchstens
 // TAtlasProjectGate.cMaxReasonLength Zeichen).
 // "ci" ist der letzte Abruf vom Build-Server (#763, Bereich Testergebnisse):

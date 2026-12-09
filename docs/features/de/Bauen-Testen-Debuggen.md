@@ -32,6 +32,18 @@ Einstellungen: `build.summary.compare`, `build.summary.sizePercent`, `build.summ
 
 Einstellung: `build.summary`
 
+### Quelltextstand als Include-Datei
+
+- mit `build.sourceInfo` schreibt Atlas vor `make` und `build` die Datei `<Projekt>.BuildInfo.inc` neben die `.dproj` (nicht für Hintergrundprüfungen, Syntaxprüfung und Aufträge von KI-Assistenten; Name in `build.sourceInfo.file`) (#2628)
+- Konstanten: `cBuildVcs`, `cBuildCommit` (kurzer Git-Commit bzw. SVN-Revision), `cBuildBranch`, `cBuildDirty` (geänderte Dateien), `cBuildDate` (UTC, ISO 8601), `cBuildConfig`, `cBuildPlatform`; das Programm bindet die Datei mit `{$I Projekt.BuildInfo.inc}` ein, etwa im Info-Dialog oder Absturzbericht
+- `make` schreibt nur bei geändertem Stand (allein wegen des Datums wird nichts neu übersetzt), `build` immer; ohne Versionsverwaltung sind die Texte leer und `cBuildDirty` ist False
+- `build.sourceInfo.versionKey` (z. B. `Comments`) trägt für den Build „Branch Commit“ in den Versionsinformationen der EXE und wird danach zurückgesetzt; `build.sourceInfo.incrementBuild` erhöht die Build-Nummer bei jedem Build (#532)
+- der Befehl *BuildInfo.inc anlegen* schreibt die Datei sofort und nennt die Zeile zum Einbinden
+- das Objekt `build.sourceInfo` in der `atlas.json` des Projekts (`enabled`, `file`, `versionKey`, `incrementBuild`) überdeckt die persönlichen Einstellungen für dieses Projekt
+- der Absturz- und Leckbericht des Debuggers (*Absturz- oder Leckbericht einfügen …*) nennt Commit, Branch, Datum, Konfiguration und Plattform aus der Datei des letzten Builds
+
+Einstellungen: `build.sourceInfo`, `build.sourceInfo.file`, `build.sourceInfo.versionKey`, `build.sourceInfo.incrementBuild`
+
 ### Ohne Kommandozeilen-Compiler (Starter, Community)
 
 - Beim Start sieht Atlas im Ordner der Installation nach, ob `dcc32.exe` oder `dcc64.exe` da sind (#1822); RAD Studio Starter und je nach Version Community haben keinen Kommandozeilen-Compiler
@@ -116,6 +128,12 @@ Einstellungen: `refactoring.missingUnit`
   - `versionMatches`: die Version der Projektoptionen gegen die Version, die das Programm führt: eine Textkonstante (`build.releaseVersionSource = App.Version.cProduct`, Textliterale auch mit `+`) oder der Tag am HEAD (`tag`; Git: Stand der letzten Abfrage der Versionsverwaltung, SVN: Pfad `tags/2.2.1`); verglichen werden die Stellen, die beide haben (`2.4.0` passt zu `2.4.0.17`). Ohne Quelle oder wenn sie sich nicht bestimmen lässt, prüft Atlas nichts und meldet das einmal je Sitzung
   - `dpiAware`: das Programm trägt ein Manifest, das nicht PerMonitorV2 erklärt (Vorlage der IDE mit dem DPI-Modus aus den Projektoptionen oder ein eigenes Manifest); Packages und Programme ohne Manifest nicht
   - `mapFile`: die Map-Datei ist nicht detailliert (Sollwert `publics`: nicht mindestens Publics), Absturzberichte und `resolve_address` können Adressen sonst nicht auflösen
+- **SDK und Bereitstellung prüfen** (`buildPipeline.sdkCheck`, `buildPipeline.deploymentCheck`): zwei Schritte vor dem Compile für Plattformen außer Win32 und Win64
+  - SDK: kein SDK für die Plattform eingerichtet, keines als Standard zugeordnet oder sein Ordner fehlt; weiß die IDE nichts (Starter-Edition), meldet Atlas nichts. Die Stufe ist die von `build.gate` (auch nach Branch, `build.gateByBranch`)
+  - Bereitstellung: Bibliotheken, die der Quelltext zur Laufzeit lädt (`external`-Deklarationen, `LoadLibrary` mit Literal, Treiber-Units von FireDAC), und die Dateien aus `deployment.required` der `atlas.json` gegen die Dateien des Deployment Managers in der `.dproj` (`sqlite3` passt auf `sqlite3.dll`, `libfoo.so.1` auf `libfoo.so`); die Prüfung braucht den laufenden Server und liest nur Namen, die als Literal im Quelltext stehen. Eigene Stufe `buildPipeline.deploymentCheck` (off, warn, block; Vorgabe warn)
+  - unter Windows nach dem Bauen: dieselben Dateien neben der EXE; es gibt nichts mehr abzubrechen, die Meldung genügt
+  - Meldung je Befund mit Regel-ID (`delivery-sdk`, `delivery-files`), Fundstelle im Quelltext zum Anspringen und Hinweis, wo es zu ändern ist; mit Stufe block bricht der Build ab, einmal übersteuern wie bei den übrigen Prüfungen
+  - die Dateien der Bereitstellung stammen aus der `.dproj` auf der Platte: Änderungen im Deployment Manager sieht die Prüfung erst nach dem Speichern
 - **Beim Öffnen einmal bauen**, sobald die IDE ruhig ist:
   - auf Wunsch immer mit derselben Konfiguration und Zielplattform (etwa Debug/Win64), egal was im Projekt eingestellt ist
   - danach steht das Projekt wieder wie vorher
@@ -306,8 +324,9 @@ Ein Mutationslauf prüft, ob die Tests Fehler im Code überhaupt bemerken: Atlas
 - **Je Mutant nur die erreichenden Tests** (#2399): Atlas fragt vor dem Lauf, welche Tests die mutierten Methoden erreichen („getestet von“, Tiefe mindestens 3, auch private Methoden), und startet die Test-EXE je Mutant nur mit diesen Tests (`--run`). Die Zeile je Mutant nennt die Zahl der gelaufenen Tests und ihrer Fixtures („14 Tests (2 Fixtures)“). Erreicht kein Test die Methode, wird der Mutant weder gebaut noch ausgeführt und gilt als **ohne Abdeckung**: Er zählt im Mutation-Score als nicht erkannt, die Rinne zeigt ihn rot, und „Mutationen geänderter Methoden prüfen“ nimmt solche Methoden später wieder vor, weil ein neuer Test sie erreichen kann. Ist kein Mutant einer Methode erreichbar, entfallen auch der Lauf ohne Mutation und das Schattenprojekt. Am Ende nennt eine Zeile die Dauer und die geschätzte gesparte Zeit.
 - Im Zweifel laufen alle Tests (lieber zu viele als zu wenige): Eine Routine, die die Antwort nicht kennt (lokale Routinen zählen zur äußeren Methode, Destruktoren fehlen), eine Antwort mit Grenze (Zeit, Zahl der Stellen), ein geladener Abdeckungsbericht, der Durchläufe in der Methode zeigt, obwohl die Zuordnung keinen Test fand, und zu viele Namen für eine Befehlszeile. Der Lauf ohne Mutation nimmt immer alle Tests. Mit `tests.mutation.tests` = `all` laufen immer alle Tests wie zuvor.
 - Die Rinne zeigt je Zeile mit Mutanten einen Punkt: grün alle erkannt, rot einer überlebt, grau nicht bewertbar; der Tooltip nennt Original, Ersatz und den erkennenden Test. Ergebnisse liegen in `.atlas-local\mutation\results.json` des Testprojekts und gelten, solange die Methode unverändert ist (Einrückung und Kommentare zählen nicht). Ausblenden je Datei oder überall über das Kontextmenü der Rinne.
+- **Test zu einer überlebenden Mutante vorschlagen** (#2406): „Test für überlebende Mutante vorschlagen …“ (Kontextmenü der Zeile, Befehlspalette) nimmt die überlebende Mutante der Zeile – gibt es keine, die ohne Abdeckung – und fragt den Server nach Werten, bei denen Original und Mutante verschieden entscheiden (`>=` durch `>`: Wert genau auf der Grenze; `=` durch `<>`: ein Treffer, ein Fehlschlag; `and` durch `or`: je eine Seite wahr und falsch; `not` entfernt: beide Seiten; `+` durch `-`: Operand ungleich 0; `Inc` durch `Dec`: Schritt ungleich 0). Das Fenster ist das der Grenzfälle (Vorschau, Name, Erwartet); angelegt wird ein `[TestCase]` in der Testunit. Lässt sich kein Wert bestimmen (Feld oder Konstante als Operand, Anweisung entfernt, Zahlenwert geändert), liefert Atlas ein Gerüst mit neutralen Werten und sagt im Fenster, warum. Nach dem Anlegen speichert Atlas die Testunit und prüft die Routine erneut; der Punkt in der Rinne wechselt, wenn ein Test den Mutanten jetzt erkennt. Der erwartete Wert bleibt offen oder kommt aus „Heutiges Ergebnis“.
 
-Einstellungen: `tests.mutation` (aus), `tests.mutation.timeoutSec` (60), `tests.mutation.operators` (leer = alle), `tests.mutation.tests` (`reaching` = nur die erreichenden Tests, `all` = alle)
+Einstellungen: `tests.mutation` (aus), `tests.mutation.timeoutSec` (60), `tests.mutation.operators` (leer = alle), `tests.mutation.tests` (`reaching` = nur die erreichenden Tests, `all` = alle), `tests.mutation.suggest` (an; der Befehl „Test für überlebende Mutante vorschlagen“)
 
 ### Vergleichsdateien für Tests (#1881)
 Für Exporte, Berichte, erzeugten Code oder JSON prüft ein Test das Ergebnis gegen eine gespeicherte Datei statt mit einem Assert je Zeile („Approval“). Die Hilfs-Unit `Atlas.Testing.Approval` liegt unter `Setup\Vorlagen` (MIT-Lizenz, nur RTL und DUnitX); ins Testprojekt kopieren oder ihren Ordner in den Suchpfad aufnehmen. Beispiel: [approval-tests.pas](../../Beispiele/approval-tests.pas).

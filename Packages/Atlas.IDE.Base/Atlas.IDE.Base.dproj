@@ -119,6 +119,7 @@
         <DCCReference Include="..\Atlas.Text\Source\FormatSpecifiers\Atlas.Text.FormatSpecifiers.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\IndexCache\Atlas.Text.IndexCache.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Names\Atlas.Text.Names.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\LibraryNames\Atlas.Text.LibraryNames.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Snippets\Atlas.Text.Snippets.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Numbers\Atlas.Text.Numbers.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Json\Atlas.Text.Json.pas"/>
@@ -881,6 +882,7 @@
         <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.VcsQueries.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.PipelineSettings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.GateBranches.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.SourceInfoProject.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.BuildPipeline.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Summaries.pas"/>

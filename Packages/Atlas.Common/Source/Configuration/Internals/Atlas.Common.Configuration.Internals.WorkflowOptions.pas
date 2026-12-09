@@ -37,7 +37,7 @@ type
     InThePatternAllowedRegex, EnvMustBeAnObject, TaskWithoutName, OnlyHttpsAddressesWithoutUser,
     ConnectionWithoutName, QueryWithoutName, UnknownEntry, CustomPatternWithoutRegex, TaskWithoutCommand,
     ConnectionWithoutProvider, ConnectionWithoutUrl, MappingWithoutConnection, QueryWithoutQuery,
-    PathsMustBeAList, GitHubStateTargetIs, AllowedAreManualAndSave, FilesMustBeAList);
+    PathsMustBeAList, GitHubStateTargetIs, AllowedAreManualAndSave, FilesMustBeAList, FileNamesMustBeAList);
 
 const
   cTexts: array[TWorkflowOptionsText] of TAtlasText = (
@@ -104,7 +104,8 @@ const
     (De: '"githubStateTarget" ist "project" oder "label"'; En: '"githubStateTarget" is "project" or "label"'),
     (De: 'Erlaubt sind "manual" und "save"'; En: 'Allowed are "manual" and "save"'),
     (De: '"files" muss eine Liste von Masken sein, z. B. ["Packages/**/*.pas", "!**/Tests/**"]';
-     En: '"files" must be a list of masks, e.g. ["Packages/**/*.pas", "!**/Tests/**"]'));
+     En: '"files" must be a list of masks, e.g. ["Packages/**/*.pas", "!**/Tests/**"]'),
+    (De: 'Erwartet wird eine Liste von Dateinamen'; En: 'Expected is a list of file names'));
 
 {$SCOPEDENUMS OFF}
 
@@ -897,8 +898,43 @@ begin
   end;
 end;
 
+/// <summary>build.sourceInfo (#2628): Objekt mit enabled, incrementBuild (Wahrheitswerte), file und versionKey
+/// (Texte); der Text geht an das Plugin, das die Schlüssel für das Projekt über seine persönlichen Einstellungen
+/// legt.</summary>
+procedure ReadSourceInfo(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mIndex: Integer;
+  mName: string;
+  mFlag: Boolean;
+  mText: string;
+begin
+  if not AReader.ExpectObject(AValue, 'build.' + AKey) then
+  begin
+    Exit;
+  end;
+  ASettings.BuildSourceInfo := AReader.NodeText(AValue);
+  for mIndex := 0 to AValue.Count - 1 do
+  begin
+    mName := AValue.Keys[mIndex];
+    if SameText(mName, 'enabled') or SameText(mName, 'incrementBuild') then
+    begin
+      AReader.ExpectBoolean(AValue[mIndex], 'build.sourceInfo.' + mName, mFlag);
+    end
+    else if SameText(mName, 'file') or SameText(mName, 'versionKey') then
+    begin
+      AReader.ExpectString(AValue[mIndex], 'build.sourceInfo.' + mName, mText);
+    end
+    else
+    begin
+      AReader.ReportUnknown(AValue, mIndex, 'build.sourceInfo');
+    end;
+  end;
+end;
+
 const
-  cBuildMembers: array[0..0] of TMemberOption = ((Key: 'gateByBranch'; Read: ReadGateByBranch));
+  cBuildMembers: array[0..1] of TMemberOption = ((Key: 'gateByBranch'; Read: ReadGateByBranch),
+    (Key: 'sourceInfo'; Read: ReadSourceInfo));
 
 procedure ReadBuild(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 begin
@@ -908,14 +944,51 @@ end;
 procedure TakeBuild(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
 begin
   ATarget.BuildGateByBranch := ASource.BuildGateByBranch;
+  ATarget.BuildSourceInfo := ASource.BuildSourceInfo;
+end;
+
+{ deployment }
+
+/// <summary>deployment.required (#2659): Objekt Plattform (oder "*") → Liste von Dateinamen; der Text geht an das
+/// Plugin, das die Pflichtdateien bei der Bereitstellungsprüfung nutzt.</summary>
+procedure ReadDeploymentRequired(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mIndex: Integer;
+  mFiles: TArray<string>;
+begin
+  if not AReader.ExpectObject(AValue, 'deployment.' + AKey) then
+  begin
+    Exit;
+  end;
+  ASettings.DeploymentRequired := AReader.NodeText(AValue);
+  for mIndex := 0 to AValue.Count - 1 do
+  begin
+    AReader.ExpectStrings(AValue[mIndex], AValue.Keys[mIndex], cTexts[TWorkflowOptionsText.FileNamesMustBeAList].Text,
+      mFiles);
+  end;
 end;
 
 const
-  cSections: array[0..3] of TConfigurationSection = (
+  cDeploymentMembers: array[0..0] of TMemberOption = ((Key: 'required'; Read: ReadDeploymentRequired));
+
+procedure ReadDeployment(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
+begin
+  AReader.ReadObject(ANode, 'deployment', [], cDeploymentMembers, ASettings);
+end;
+
+procedure TakeDeployment(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
+begin
+  ATarget.DeploymentRequired := ASource.DeploymentRequired;
+end;
+
+const
+  cSections: array[0..4] of TConfigurationSection = (
     (Section: 'tasks'; Read: ReadTasks; Take: TakeTasks),
     (Section: 'issues'; Read: ReadIssues; Take: TakeIssues),
     (Section: 'vcs'; Read: ReadVcs; Take: TakeVcs),
-    (Section: 'build'; Read: ReadBuild; Take: TakeBuild)
+    (Section: 'build'; Read: ReadBuild; Take: TakeBuild),
+    (Section: 'deployment'; Read: ReadDeployment; Take: TakeDeployment)
   );
 
 function WorkflowSections: TArray<TConfigurationSection>;

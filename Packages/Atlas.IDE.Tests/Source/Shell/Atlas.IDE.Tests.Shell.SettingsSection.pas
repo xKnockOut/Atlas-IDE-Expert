@@ -50,6 +50,7 @@ uses
   Atlas.IDE.Tests.Testing.BranchTexts,
   Atlas.IDE.Tests.Testing.TestProfileTexts,
   Atlas.IDE.Tests.Testing.MutationReachTexts,
+  Atlas.IDE.Tests.Testing.MutantSuggestTexts,
   Atlas.IDE.Tests.Shell.Texts;
 
 { TAtlasTestsCompilerSection }
@@ -95,6 +96,7 @@ begin
   Number('tests.benchmark.runs', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBenchmarkRuns));
   Switch('tests.mutation', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutation));
   Switch('tests.mutation.marks', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutationMarks));
+  Switch('tests.mutation.suggest', TAtlasMutantSuggestStrings.Text(TAtlasMutantSuggestTextId.SettingSuggest));
   Number('tests.mutation.timeoutSec', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutationTimeout));
   Line('tests.mutation.operators', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutationOperators));
   // Tests je Mutant (#2399); Reihenfolge wie die Werte (reaching, all).

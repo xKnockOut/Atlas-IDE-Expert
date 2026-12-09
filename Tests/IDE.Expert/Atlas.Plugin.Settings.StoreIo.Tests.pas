@@ -181,6 +181,7 @@ begin
   Assert.AreEqual(7, ASettings.TestsBenchmarkRuns, 'sieben Läufe je Benchmark-Messung (#2622)');
   Assert.IsFalse(ASettings.TestsMutation, 'Mutationslauf standardmäßig aus, experimentell (#1460)');
   Assert.IsTrue(ASettings.TestsMutationMarks, 'Symbole des Mutationslaufs standardmäßig an (#1460)');
+  Assert.IsTrue(ASettings.TestsMutationSuggest, 'Testvorschlag zu überlebenden Mutanten standardmäßig an (#2406)');
   Assert.AreEqual(60, ASettings.TestsMutationTimeoutSec, '60 s je Mutant (#1460)');
   Assert.AreEqual('', ASettings.TestsMutationOperators, 'alle Operatoren (#1460)');
   Assert.AreEqual('reaching', ASettings.TestsMutationTests, 'nur die erreichenden Tests je Mutant (#2399)');
@@ -439,6 +440,7 @@ begin
   ASettings.TestsBenchmarkRuns := 12;
   ASettings.TestsMutation := True;
   ASettings.TestsMutationMarks := False;
+  ASettings.TestsMutationSuggest := False;
   ASettings.TestsMutationTimeoutSec := 30;
   ASettings.TestsMutationOperators := 'boundary, not';
   ASettings.TestsMutationTests := 'all';
@@ -675,6 +677,7 @@ begin
   Assert.AreEqual(12, ALoaded.TestsBenchmarkRuns, 'tests.benchmark.runs (#2622)');
   Assert.IsTrue(ALoaded.TestsMutation, 'tests.mutation (#1460)');
   Assert.IsFalse(ALoaded.TestsMutationMarks, 'tests.mutation.marks (#1460)');
+  Assert.IsFalse(ALoaded.TestsMutationSuggest, 'tests.mutation.suggest (#2406)');
   Assert.AreEqual(30, ALoaded.TestsMutationTimeoutSec, 'tests.mutation.timeoutSec (#1460)');
   Assert.AreEqual('boundary, not', ALoaded.TestsMutationOperators, 'tests.mutation.operators (#1460)');
   Assert.AreEqual('all', ALoaded.TestsMutationTests, 'tests.mutation.tests (#2399)');
@@ -1254,6 +1257,39 @@ begin
 end;
 
 /// <summary>Normalize begrenzt die Zahlenwerte der Testeinstellungen auf ihre Bereiche.</summary>
+procedure CheckTestsLimitClamps(var ASettings: TAtlasPluginSettings);
+begin
+  // tests.untested.warnPercent (#1783): 0 bis 100.
+  ASettings.TestsUntestedWarnPercent := -5;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsUntestedWarnPercent, ASettings.TestsUntestedWarnPercent);
+  ASettings.TestsUntestedWarnPercent := 150;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsUntestedWarnPercent, ASettings.TestsUntestedWarnPercent);
+  // tests.onSave.max (#1775): 1 bis 1000.
+  ASettings.TestsOnSaveMax := 0;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsOnSaveMax, ASettings.TestsOnSaveMax);
+  ASettings.TestsOnSaveMax := 5000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsOnSaveMax, ASettings.TestsOnSaveMax);
+  // tests.slowMs (#1772): 50 bis 60000.
+  ASettings.TestsSlowMs := 10;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsSlowMs, ASettings.TestsSlowMs);
+  ASettings.TestsSlowMs := 100000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowMs, ASettings.TestsSlowMs);
+  // tests.testTimeoutSec (#2397): 0 (aus) bis 3600.
+  ASettings.TestsTestTimeoutSec := -5;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
+  Assert.AreEqual(0, TAtlasPluginSettings.cMinTestsTestTimeoutSec, '0 schaltet die Zeitgrenze ab');
+  ASettings.TestsTestTimeoutSec := 100000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
+end;
+
 procedure CheckTestsClamps(var ASettings: TAtlasPluginSettings);
 begin
   // tests.affectedDepth (#1353): 1 bis 5.
@@ -1297,35 +1333,7 @@ begin
   ASettings.ProblemsNewCodeDays := 5000;
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxNewCodeDays, ASettings.ProblemsNewCodeDays);
-  // tests.untested.warnPercent (#1783): 0 bis 100.
-  ASettings.TestsUntestedWarnPercent := -5;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsUntestedWarnPercent, ASettings.TestsUntestedWarnPercent);
-  ASettings.TestsUntestedWarnPercent := 150;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsUntestedWarnPercent, ASettings.TestsUntestedWarnPercent);
-  // tests.onSave.max (#1775): 1 bis 1000.
-  ASettings.TestsOnSaveMax := 0;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsOnSaveMax, ASettings.TestsOnSaveMax);
-  ASettings.TestsOnSaveMax := 5000;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsOnSaveMax, ASettings.TestsOnSaveMax);
-  // tests.slowMs (#1772): 50 bis 60000.
-  ASettings.TestsSlowMs := 10;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsSlowMs, ASettings.TestsSlowMs);
-  ASettings.TestsSlowMs := 100000;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowMs, ASettings.TestsSlowMs);
-  // tests.testTimeoutSec (#2397): 0 (aus) bis 3600.
-  ASettings.TestsTestTimeoutSec := -5;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
-  Assert.AreEqual(0, TAtlasPluginSettings.cMinTestsTestTimeoutSec, '0 schaltet die Zeitgrenze ab');
-  ASettings.TestsTestTimeoutSec := 100000;
-  ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
+  CheckTestsLimitClamps(ASettings);
   CheckTestsRunClamps(ASettings);
 end;
 

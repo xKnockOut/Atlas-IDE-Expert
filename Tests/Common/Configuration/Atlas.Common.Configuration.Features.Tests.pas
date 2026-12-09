@@ -91,12 +91,20 @@ type
     /// </summary>
     [Test]
     procedure IgnoresRemovedIdeBackend;
+    /// <summary>#2659: deployment.required (Plattform → Dateien) geht als Text ans Plugin; Fehler werden gemeldet.
+    /// </summary>
+    [Test]
+    procedure ReadsDeploymentRequired;
     [Test]
     procedure ReadsVcsProvider;
     /// <summary>build.gateByBranch (#2634): Objekt Branch-Muster → off, warn oder block; als Text an das Plugin.
     /// </summary>
     [Test]
     procedure ReadsBuildGateByBranch;
+    /// <summary>build.sourceInfo (#2628): Objekt mit enabled, file, versionKey, incrementBuild; als Text an das
+    /// Plugin.</summary>
+    [Test]
+    procedure ReadsBuildSourceInfo;
     /// <summary>#1285: vcs.git.path, vcs.svn.path und vcs.timeoutSeconds (1 bis 300).</summary>
     [Test]
     procedure ReadsVcsToolPathsAndTimeout;
@@ -1477,6 +1485,28 @@ begin
   Assert.AreEqual(Ord(TCompilerBackendSetting.Auto), Ord(mSettings.Compiler.Backend));
   mIssues := nil;
 end;
+procedure TConfigurationFeatureTests.ReadsDeploymentRequired;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{}', mIssues);
+  Assert.AreEqual('', mSettings.DeploymentRequired, 'Vorgabe: keine Pflichtdateien');
+  mSettings := Parse('{"deployment": {"required": {"Win64": ["sqlite3.dll"], "*": ["license.dat"]}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsTrue(mSettings.DeploymentRequired.Contains('"Win64"'), mSettings.DeploymentRequired);
+  Assert.IsTrue(mSettings.DeploymentRequired.Contains('license.dat'), mSettings.DeploymentRequired);
+  Parse('{"deployment": {"required": {"Win64": "sqlite3.dll"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'Dateien müssen eine Liste sein');
+  Parse('{"deployment": {"required": ["sqlite3.dll"]}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'required muss ein Objekt sein');
+  Parse('{"deployment": {"other": 1}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'unbekannter Schlüssel');
+  mSettings := TConfigurationParser.ParseLayered('{"deployment": {"required": {"*": ["editor.dat"]}}}',
+    '{"deployment": {"required": {"*": ["datei.dat"]}}}', mIssues);
+  Assert.IsTrue(mSettings.DeploymentRequired.Contains('datei.dat'), 'Datei vor Editor');
+  Assert.IsFalse(mSettings.DeploymentRequired.Contains('editor.dat'), 'Datei vor Editor');
+end;
 procedure TConfigurationFeatureTests.ReadsVcsProvider;
 var
   mSettings: TServerSettings;
@@ -1499,6 +1529,27 @@ begin
   mSettings := TConfigurationParser.ParseLayered('', '{"vcs": {"provider": "git"}}', mIssues);
   Assert.AreEqual('git', mSettings.VcsProvider);
 end;
+procedure TConfigurationFeatureTests.ReadsBuildSourceInfo;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{}', mIssues);
+  Assert.AreEqual('', mSettings.BuildSourceInfo, 'Vorgabe: nichts');
+  mSettings := Parse('{"build": {"sourceInfo": {"enabled": true, "file": "Info.inc", "versionKey": "Comments",' +
+    ' "incrementBuild": false}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsTrue(mSettings.BuildSourceInfo.Contains('"versionKey": "Comments"'), 'Text für das Plugin');
+  Parse('{"build": {"sourceInfo": {"enabled": "ja"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'enabled muss true oder false sein');
+  Parse('{"build": {"sourceInfo": {"file": true}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'file muss ein Text sein');
+  Parse('{"build": {"sourceInfo": {"datei": "x"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'unbekannter Schlüssel');
+  Parse('{"build": {"sourceInfo": true}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'muss ein Objekt sein');
+end;
+
 procedure TConfigurationFeatureTests.ReadsBuildGateByBranch;
 var
   mSettings: TServerSettings;
