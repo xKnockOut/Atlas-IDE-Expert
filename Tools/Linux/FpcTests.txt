@@ -1961,7 +1961,6 @@ Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.IDE.Rules.RulePreview.Hosting.Summary.Tests
 Atlas.IDE.Rules.RulePreview.Review.Tests
 Atlas.IDE.Rules.RulePreview.Run.Tests
-Atlas.IDE.Rules.RuleEditor.Table.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.StepOverview.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.Tests
