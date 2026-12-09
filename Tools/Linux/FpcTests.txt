@@ -38,6 +38,12 @@ Atlas.Text.PeImage.Tests
 Atlas.Text.LeakReport.Tests
 Atlas.Text.LeakReport.Contract.Tests
 Atlas.Text.CrashReport.Tests
+Atlas.Text.ZipRead.Tests
+Atlas.Text.HangReport.Log.Tests
+Atlas.Text.HangReport.Known.Tests
+Atlas.Text.HangReport.Analysis.Tests
+Atlas.Text.HangReport.Render.Tests
+Atlas.Text.HangReport.Package.Tests
 Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.Wildcards.Tests
