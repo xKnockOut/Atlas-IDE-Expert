@@ -143,15 +143,6 @@ type
       TArray<TTestProfileUnit>;
   end;
 
-function QualifiedName(const AItem: THierarchyItem): string;
-begin
-  Result := AItem.Name;
-  if AItem.Container <> '' then
-  begin
-    Result := AItem.Container + '.' + AItem.Name;
-  end;
-end;
-
 /// <summary>Units nach Namen, bei gleichem Namen nach Datei: eindeutig, auch wenn die Sortierung nicht stabil ist.
 /// </summary>
 function CompareUnits(const ALeft, ARight: TTestProfileUnit): Integer;
@@ -192,7 +183,7 @@ end;
 
 function TProfileWalk.KeyOf(const AItem: THierarchyItem): string;
 begin
-  Result := LowerCase(AItem.FileName) + '|' + QualifiedName(AItem) + '|' +
+  Result := LowerCase(AItem.FileName) + '|' + AItem.QualifiedName + '|' +
     IntToStr(AItem.SelectionRange.StartPos.Line);
 end;
 
@@ -212,7 +203,7 @@ var
   mMethod: TTestProfileMethod;
 begin
   mMethod := Default(TTestProfileMethod);
-  mMethod.Name := QualifiedName(AItem);
+  mMethod.Name := AItem.QualifiedName;
   mMethod.Line := AItem.SelectionRange.StartPos.Line;
   mMethod.Character := AItem.SelectionRange.StartPos.Character;
   mMethod.Level := ALevel;
@@ -325,7 +316,7 @@ begin
   begin
     Exit;
   end;
-  Result.TestName := mStart.UnitName + '.' + QualifiedName(mStart);
+  Result.TestName := mStart.UnitName + '.' + mStart.QualifiedName;
   mWalk := TProfileWalk.Create(AResolver, AIndex, ARequest, ACancellation);
   try
     Result.Units := mWalk.Run(mStart, Result.Depth, Result.Limits);
