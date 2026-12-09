@@ -964,6 +964,7 @@ uses
   Lsp.MinimalCase in 'Source\Features\Lsp\Lsp.MinimalCase.pas',
   Lsp.RuntimeFiles in 'Source\Features\Lsp\Lsp.RuntimeFiles.pas',
   Core.Linter.Patterns in 'Source\Core\Core.Linter.Patterns.pas',
+  Core.Linter.BaselineRun in 'Source\Core\Core.Linter.BaselineRun.pas',
   Platform.Server in 'Source\Platform\Platform.Server.pas',
   Rules.Providers.MinimalCase in 'Source\Features\Rules\Rules.Providers.MinimalCase.pas',
   Shell.Composition.Platform in 'Source\Shell\Shell.Composition.Platform.pas';

@@ -5726,6 +5726,18 @@
       "x-control": "Schalter „Muster in Unterdrückungen erkennen“",
       "x-issue": "#2614"
     },
+    "RuleChecksBaselineView": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fenster „Atlas-Baseline“ (Optionen › Prüfregeln › „Baseline-Ansicht öffnen“, Befehlspalette, Atlas-Menü): die Einträge der Baseline des Projekts nach Regel, Datei und Routine mit der Zahl der automatisch behebbaren, einem geschätzten Aufwand und dem Verlauf je Regel. „Alle automatischen beheben“ zeigt die Vorschau der Sammelkorrektur und verkleinert danach die Baseline; „Einträge ohne Treffer entfernen“ und „Baseline anlegen“ schreiben nur nach einem Klick. Aus = kein Fenster, kein Knopf, kein Befehl.",
+      "x-key": "ruleChecks.baselineView",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-node": "rules.window",
+      "x-control": "Schalter „Baseline-Ansicht“",
+      "x-issue": "#2606"
+    },
     "RulesFromExample": {
       "type": "boolean",
       "default": true,

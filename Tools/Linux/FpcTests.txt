@@ -2102,6 +2102,7 @@ Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
 Atlas.Common.Findings.SuppressionPatterns.Tests
+Atlas.Common.Findings.BaselineReport.Tests
 Lsp.ConfigurationProtocol.Tests
 Atlas.Plugin.Hover.DebugValue.Tests
 Atlas.IDE.Debugger.Debug.Visualizers.Tests
@@ -2144,6 +2145,8 @@ Atlas.IDE.Rules.FalseAlarm.Report.Tests
 Atlas.IDE.Rules.Patterns.Apply.Tests
 Atlas.IDE.Rules.Patterns.Runner.Tests
 Atlas.IDE.Rules.Patterns.Report.Tests
+Atlas.IDE.Rules.BaselineView.Report.Tests
+Atlas.IDE.Rules.BaselineView.Runner.Tests
 Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
@@ -2186,6 +2189,7 @@ Adapters.RuntimeFiles.Environment.Tests
 Shell.Composition.RuntimeFiles.Tests
 Atlas.IDE.SelfTest.Shell.AutoRun.Tests
 Core.Linter.Patterns.Tests
+Core.Linter.BaselineRun.Tests
 Atlas.IDE.Editor.Adapters.SelfTestSource.Tests
 Atlas.IDE.Editor.Completion.Hosting.ProbeValue.Tests
 Atlas.IDE.Editor.Hover.Hosting.ProbeValue.Tests

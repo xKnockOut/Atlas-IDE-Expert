@@ -63,6 +63,7 @@ uses
   Core.Bootstrap,
   Core.Linter.Output,
   Core.Linter.Patterns,
+  Core.Linter.BaselineRun,
   Atlas.Common.Localization.Texts;
 
 type
@@ -81,8 +82,10 @@ const
     (De: '--todos gibt es nur mit --format text (Markdown) oder json';
     En: '--todos only exists with --format text (Markdown) or json'),
     (De: '--todos und --metrics schließen sich aus'; En: '--todos and --metrics exclude each other'),
-    (De: '--update-baseline schreibt die Baseline immer für alle Dateien; --changed/--diff wird ignoriert';
-    En: '--update-baseline always writes the baseline for all files; --changed/--diff is ignored'));
+    (De: 'Die Baseline gilt immer für alle Dateien; --changed/--diff wird bei --update-baseline, --baseline-report ' +
+      'und --prune-baseline ignoriert';
+    En: 'The baseline always covers all files; --changed/--diff is ignored with --update-baseline, ' +
+      '--baseline-report and --prune-baseline'));
 
 { TLinterTarget }
 
@@ -286,6 +289,10 @@ begin
   begin
     Result := TLinterPatterns.OptionError(AOptions);
   end;
+  if Result = '' then
+  begin
+    Result := TLinterBaselineRun.OptionError(AOptions);
+  end;
 end;
 
 class function TLinterSettings.Validate(const AOptions: TCommandLineOptions): Boolean;
@@ -298,7 +305,8 @@ begin
   begin
     TLinterOutput.Error(mError);
   end
-  else if (AOptions.ChangedRef <> '') and AOptions.UpdateBaseline then
+  else if (AOptions.ChangedRef <> '') and
+    (AOptions.UpdateBaseline or AOptions.BaselineReport or AOptions.PruneBaseline) then
   begin
     TLinterOutput.Error(cTexts[TLinterSettingsText.BaselineAll].Text);
   end;

@@ -25,6 +25,9 @@ type
     procedure UnchangedAndUnreadableFilesAreLeftOut;
     [Test]
     procedure BaselineFindingsStay;
+    /// <summary>"ignoreBaseline" (#2606): Auch was die Baseline ausblendet, wird korrigiert.</summary>
+    [Test]
+    procedure IgnoreBaselineFixesHiddenFindings;
     [Test]
     procedure RefusesMissingRulesAndLowerConfidence;
     [Test]
@@ -331,6 +334,35 @@ begin
   Baseline := TRuleBaseline.FromJson(TRuleBaseline.Build(TArray<TBaselineSource>.Create(mSource)));
   try
     mAnswer := Execute('[{"rules": ["redundant-assigned-free"], "files": ["U.pas"]}]');
+    try
+      Assert.AreEqual(0, mAnswer.GetValue<TJSONArray>('files').Count);
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    Baseline := nil;
+  end;
+end;
+
+procedure TLspBulkFixTests.IgnoreBaselineFixesHiddenFindings;
+var
+  mSource: TBaselineSource;
+  mAnswer: TJSONObject;
+begin
+  mSource.Path := 'U.pas';
+  mSource.Text := cAssignedFree;
+  mSource.Findings := TFileChecker.CheckText(BuiltinRules, TServerSettings.Default, 'U.pas', cAssignedFree);
+  Baseline := TRuleBaseline.FromJson(TRuleBaseline.Build(TArray<TBaselineSource>.Create(mSource)));
+  try
+    mAnswer := Execute('[{"rules": ["redundant-assigned-free"], "files": ["U.pas"], "ignoreBaseline": true}]');
+    try
+      Assert.AreEqual(1, mAnswer.GetValue<TJSONArray>('files').Count);
+      Assert.AreEqual(1, (mAnswer.GetValue<TJSONArray>('files').Items[0] as TJSONObject).GetValue<Integer>('fixes'));
+    finally
+      mAnswer.Free;
+    end;
+    // Ausdrücklich abgeschaltet gilt die Baseline wie vorher.
+    mAnswer := Execute('[{"rules": ["redundant-assigned-free"], "files": ["U.pas"], "ignoreBaseline": false}]');
     try
       Assert.AreEqual(0, mAnswer.GetValue<TJSONArray>('files').Count);
     finally

@@ -6,11 +6,13 @@
 // Befehl atlas.server.fixFindings über workspace/executeCommand:
 //   Argumente [{"rules": ["unused-uses"] oder ["all"], "files": [Pfad oder
 //   URI, …], "minConfidence": "high" | "medium" (optional; nie unter
-//   fix.minConfidence der Datei)}].
+//   fix.minConfidence der Datei), "ignoreBaseline": true (optional, #2606)}].
 //   Korrigiert jede Datei wie AtlasServer --check --fix (TBulkFix: Konfidenz,
 //   Katalogfeld safeFix, bis zu drei Durchgänge, keine neuen Syntaxfehler, Kreise werden erkannt)
 //   mit dem Text des Editors (offene Dokumente vor der Platte) und schreibt
-//   nichts. Treffer der Baseline (#97) bleiben, wie im Editor ausgeblendet.
+//   nichts. Treffer der Baseline (#97) bleiben, wie im Editor ausgeblendet; mit
+//   "ignoreBaseline" werden auch sie korrigiert (Ansicht „Baseline“: alles
+//   automatisch Behebbare, danach schrumpft die Baseline um diese Einträge).
 //   Antwort {"summary": Text wie auf stderr des Linters, "files": [{"file":
 //   Pfad, "fixes": n, "rules": [{"rule", "count"}], "rejected": false,
 //   "cycle": "a ↔ b" (nur bei einem Kreis, #2612), "diff": vereinigter Diff,
@@ -182,7 +184,8 @@ begin
     mFiles := mFiles + [TDocumentUris.PathOrSelf(mName)];
   end;
   mRun := Default(TLspBulkFixRun);
-  if (FBulkFix <> nil) and not FBulkFix.Run(mFiles, mFixRules, mRequested, mRun, mError) then
+  if (FBulkFix <> nil) and not FBulkFix.Run(mFiles, mFixRules, mRequested,
+    TJsonRead.Flag(mArguments, 'ignoreBaseline'), mRun, mError) then
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, mError);
   end;

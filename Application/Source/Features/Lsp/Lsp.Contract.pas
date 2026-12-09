@@ -257,9 +257,10 @@ type
   ILspBulkFix = interface
     ['{F55A58A4-D3AF-41C2-8A74-75A9F7344D16}']
     /// <summary>Korrigiert AFileNames mit AFixRules ("all" = alle) ab AMinConfidence ('' = fix.minConfidence der
-    /// Datei); False mit Grund in AError. Nicht lesbare Dateien fehlen im Ergebnis.</summary>
+    /// Datei); False mit Grund in AError. Nicht lesbare Dateien fehlen im Ergebnis. AIgnoreBaseline (#2606): Auch die
+    /// Treffer, die die Baseline ausblendet, werden korrigiert.</summary>
     function Run(const AFileNames: TArray<string>; const AFixRules: TArray<string>; const AMinConfidence: string;
-      out ARun: TLspBulkFixRun; out AError: string): Boolean;
+      AIgnoreBaseline: Boolean; out ARun: TLspBulkFixRun; out AError: string): Boolean;
   end;
 
   /// <summary>Stelle eines Treffers im Probelauf einer Regel (atlas.server.rulePreview, #2602).</summary>
