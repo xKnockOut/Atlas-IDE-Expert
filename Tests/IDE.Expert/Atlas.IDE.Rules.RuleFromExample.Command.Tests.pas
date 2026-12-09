@@ -114,6 +114,9 @@ type
     constructor Create;
     destructor Destroy; override;
     function Services: TAtlasRuleFromExampleServices;
+    procedure AddServerServices(var AServices: TAtlasRuleFromExampleServices);
+    procedure AddFileServices(var AServices: TAtlasRuleFromExampleServices);
+    procedure AddDialogServices(var AServices: TAtlasRuleFromExampleServices);
   end;
 
 constructor TFake.Create;
@@ -161,13 +164,12 @@ begin
   end;
 end;
 
-function TFake.Services: TAtlasRuleFromExampleServices;
+procedure TFake.AddServerServices(var AServices: TAtlasRuleFromExampleServices);
 var
   mSelf: TFake;
 begin
   mSelf := Self;
-  Result := Default(TAtlasRuleFromExampleServices);
-  Result.Ask :=
+  AServices.Ask :=
     function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
     begin
       mSelf.Commands.Add(ACommand);
@@ -178,7 +180,7 @@ begin
         ADone(mSelf.Answer);
       end;
     end;
-  Result.Caret :=
+  AServices.Caret :=
     function(out AFileName: string; out ALine, ACharacter: Integer): Boolean
     begin
       AFileName := '/work/Demo/Demo.UI.Kunden.pas';
@@ -186,22 +188,29 @@ begin
       ACharacter := 14;
       Result := mSelf.HasEditor;
     end;
-  Result.ActiveNamespace :=
+  AServices.ActiveNamespace :=
     function: string
     begin
       Result := mSelf.Namespace;
     end;
-  Result.ProjectFile :=
+end;
+
+procedure TFake.AddFileServices(var AServices: TAtlasRuleFromExampleServices);
+var
+  mSelf: TFake;
+begin
+  mSelf := Self;
+  AServices.ProjectFile :=
     function: string
     begin
       Result := mSelf.ProjectFile;
     end;
-  Result.ProjectRules :=
+  AServices.ProjectRules :=
     function: string
     begin
       Result := RulesOf(mSelf.ProjectText);
     end;
-  Result.WriteProject :=
+  AServices.WriteProject :=
     function(const APath, AJson: string): Boolean
     begin
       Result := mSelf.WriteResult;
@@ -212,17 +221,17 @@ begin
         mSelf.WrittenTo.Add('project');
       end;
     end;
-  Result.GlobalFile :=
+  AServices.GlobalFile :=
     function: string
     begin
       Result := mSelf.GlobalFile;
     end;
-  Result.GlobalRules :=
+  AServices.GlobalRules :=
     function: string
     begin
       Result := RulesOf(mSelf.GlobalText);
     end;
-  Result.WriteGlobal :=
+  AServices.WriteGlobal :=
     function(const APath, AJson: string): Boolean
     begin
       Result := mSelf.WriteResult;
@@ -233,13 +242,20 @@ begin
         mSelf.WrittenTo.Add('global');
       end;
     end;
-  Result.NewRun :=
+end;
+
+procedure TFake.AddDialogServices(var AServices: TAtlasRuleFromExampleServices);
+var
+  mSelf: TFake;
+begin
+  mSelf := Self;
+  AServices.NewRun :=
     function(const ARule, AEntryJson: string): IAtlasRuleDraftRun
     begin
       Result := nil;
       mSelf.Probes.Add(ARule + ' ' + AEntryJson);
     end;
-  Result.Show :=
+  AServices.Show :=
     function(const AExample: TAtlasRuleExample; var ADraft: TAtlasRuleDraft; const ATarget: TAtlasRuleDraftTarget;
       const ANewRun: TAtlasRuleDraftNewRun): TAtlasRuleDraftChoice
     begin
@@ -255,16 +271,24 @@ begin
       end;
       Result := mSelf.Choice;
     end;
-  Result.ShowRule :=
+  AServices.ShowRule :=
     procedure(ARule: string)
     begin
       mSelf.ShownRule := ARule;
     end;
-  Result.Message :=
+  AServices.Message :=
     procedure(AText: string)
     begin
       mSelf.Messages.Add(AText);
     end;
+end;
+
+function TFake.Services: TAtlasRuleFromExampleServices;
+begin
+  Result := Default(TAtlasRuleFromExampleServices);
+  AddServerServices(Result);
+  AddFileServices(Result);
+  AddDialogServices(Result);
 end;
 
 procedure TAtlasRuleFromExampleCommandTests.Setup;
