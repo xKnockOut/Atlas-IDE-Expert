@@ -6,7 +6,8 @@
 //   Prüfung vor dem Compile (#529). Warnungen als Fehler bindet die Seite; der Abschnitt bringt sie beim Speichern
 //   in die einheitliche Form. Die Grenzen des Zeitlimits setzt TAtlasPluginSettings.Normalize.
 // - „Release-Build“: Release-Build-Wächter (#533) mit je Prüfung einem Haken (ohne Sollwert) bzw. einer Auswahl
-//   „nicht prüfen / Soll aus / Soll an“; alle Prüfungen stehen in build.releaseChecks.
+//   „nicht prüfen / Soll aus / Soll an“, bei den Laufzeit-Packages mit „Soll wie Debug“ vor Soll aus (#2301); alle
+//   Prüfungen stehen in build.releaseChecks, die Masken der Entwickler-Units in build.releaseDebugUnits.
 
 interface
 
@@ -37,6 +38,8 @@ type
   TAtlasBuildPipelineReleaseSection = class(TAtlasSettingsSection)
   private
     FConfigs: TEdit;
+    FDebugUnits: TEdit;
+    FVersionSource: TEdit;
     FCheckBoxes: array[TAtlasReleaseCheck] of TCheckBox;
     FCheckChoices: array[TAtlasReleaseCheck] of TAtlasChoiceBox;
     procedure LoadCheck(ACheck: TAtlasReleaseCheck; const AItem: TAtlasReleaseCheckSetting);
@@ -51,9 +54,13 @@ type
     procedure Close; override;
     /// <summary>Haken einer Prüfung ohne Sollwert; nil für Prüfungen mit Sollwert.</summary>
     function CheckBox(ACheck: TAtlasReleaseCheck): TCheckBox;
-    /// <summary>Auswahl einer Prüfung mit Sollwert (0 = nicht prüfen, 1 = Soll aus, 2 = Soll an); sonst nil.</summary>
+    /// <summary>Auswahl einer Prüfung mit Sollwert (0 = nicht prüfen, 1 = Soll aus, 2 = Soll an; bei den
+    /// Laufzeit-Packages 1 = Soll wie Debug, 2 = aus, 3 = an; bei der Map-Datei 1 = Publics, 2 = detailliert);
+    /// sonst nil.</summary>
     function CheckChoice(ACheck: TAtlasReleaseCheck): TAtlasChoiceBox;
     property ConfigsEdit: TEdit read FConfigs;
+    property DebugUnitsEdit: TEdit read FDebugUnits;
+    property VersionSourceEdit: TEdit read FVersionSource;
   end;
 
 const
@@ -71,6 +78,30 @@ const
   cReleaseConfigsKey = 'build.releaseConfigs';
   cGateByBranchKey = 'build.gateByBranch';
   cReleaseChecksKey = 'build.releaseChecks';
+  cReleaseDebugUnitsKey = 'build.releaseDebugUnits';
+  cReleaseVersionSourceKey = 'build.releaseVersionSource';
+
+/// <summary>Einträge der Auswahl einer Prüfung mit Sollwert: nicht prüfen, [wie Debug,] aus, an.</summary>
+function TargetItems(ACheck: TAtlasReleaseCheck): TArray<string>;
+begin
+  Result := TArray<string>.Create(
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseNotChecked));
+  if ACheck = TAtlasReleaseCheck.MapFile then
+  begin
+    // Map-Datei (#2642): Sollwert Publics oder detailliert.
+    Exit(Result + TArray<string>.Create(
+      TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectMapPublics),
+      TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectMapDetailed)));
+  end;
+  if TAtlasBuildPipelineSettings.cCanFollowDebug[ACheck] then
+  begin
+    Result := Result + TArray<string>.Create(
+      TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectAsDebug));
+  end;
+  Result := Result + TArray<string>.Create(
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectOff),
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectOn));
+end;
 
 { TAtlasBuildPipelineCompilerSection }
 
@@ -107,6 +138,9 @@ begin
   // Stufe je Branch (#2634): ein Textfeld „Muster=Stufe“; atlas.json des Projekts überdeckt es.
   FGateByBranch := Line(cGateByBranchKey,
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateByBranch));
+  // Blockierten Build einmal mit Grund übersteuern (#2639).
+  Switch('build.gateOverride',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateOverride));
 end;
 
 function TAtlasBuildPipelineCompilerSection.OwnerId: string;
@@ -160,9 +194,16 @@ const
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckAssertions,
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckRangeChecks,
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckOverflowChecks,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckOptimization,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDebugDcus,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckRuntimePackages,
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckMemoryLeaks,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDebugUnits,
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckVersionInfo,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckOutputFolder);
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckVersionMatches,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckOutputFolder,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDpiAware,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckMapFile);
 var
   mCheck: TAtlasReleaseCheck;
   mCaption: string;
@@ -178,10 +219,7 @@ begin
     // Alle Prüfungen teilen build.releaseChecks: Punkt nur an der Einstellung, nicht an jeder Zeile.
     if TAtlasBuildPipelineSettings.cHasTarget[mCheck] then
     begin
-      FCheckChoices[mCheck] := OwnChoice(mCaption,
-        [TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseNotChecked),
-        TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectOff),
-        TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectOn)], nil);
+      FCheckChoices[mCheck] := OwnChoice(mCaption, TargetItems(mCheck), nil);
       Host.ShareKeys(FCheckChoices[mCheck], [cReleaseChecksKey]);
     end
     else
@@ -190,6 +228,10 @@ begin
       Host.ShareKeys(FCheckBoxes[mCheck], [cReleaseChecksKey]);
     end;
   end;
+  FDebugUnits := Line(cReleaseDebugUnitsKey,
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseDebugUnits));
+  FVersionSource := Line(cReleaseVersionSourceKey,
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseVersionSource));
 end;
 
 function TAtlasBuildPipelineReleaseSection.OwnerId: string;
@@ -212,6 +254,9 @@ begin
     Exit;
   end;
   FConfigs.Text := TAtlasBuildPipelineSettings.NormalizedConfigurations(AValues.ReadString(cReleaseConfigsKey));
+  FDebugUnits.Text := TAtlasBuildPipelineSettings.NormalizedDebugUnits(AValues.ReadString(cReleaseDebugUnitsKey));
+  FVersionSource.Text := TAtlasBuildPipelineSettings.NormalizedVersionSource(
+    AValues.ReadString(cReleaseVersionSourceKey));
   mChecks := TAtlasReleaseChecks.Parse(AValues.ReadString(cReleaseChecksKey));
   for mCheck := Low(TAtlasReleaseCheck) to High(TAtlasReleaseCheck) do
   begin
@@ -230,6 +275,10 @@ begin
   end;
   AValues.WriteString(cReleaseConfigsKey,
     TAtlasBuildPipelineSettings.NormalizedConfigurations(AValues.ReadString(cReleaseConfigsKey)));
+  AValues.WriteString(cReleaseDebugUnitsKey,
+    TAtlasBuildPipelineSettings.NormalizedDebugUnits(AValues.ReadString(cReleaseDebugUnitsKey)));
+  AValues.WriteString(cReleaseVersionSourceKey,
+    TAtlasBuildPipelineSettings.NormalizedVersionSource(AValues.ReadString(cReleaseVersionSourceKey)));
   mChecks := TAtlasReleaseChecks.Parse(AValues.ReadString(cReleaseChecksKey));
   for mCheck := Low(TAtlasReleaseCheck) to High(TAtlasReleaseCheck) do
   begin
@@ -249,31 +298,40 @@ begin
     FCheckChoices[mCheck] := nil;
   end;
   FConfigs := nil;
+  FDebugUnits := nil;
+  FVersionSource := nil;
   inherited Close;
 end;
 
 procedure TAtlasBuildPipelineReleaseSection.LoadCheck(ACheck: TAtlasReleaseCheck;
   const AItem: TAtlasReleaseCheckSetting);
+var
+  mChoice: Integer;
 begin
   if FCheckBoxes[ACheck] <> nil then
   begin
     FCheckBoxes[ACheck].Checked := AItem.Enabled;
-  end
-  else if not AItem.Enabled then
+    Exit;
+  end;
+  // 0 = nicht prüfen; dann ab 1: [wie Debug,] aus, an.
+  if not AItem.Enabled then
   begin
-    FCheckChoices[ACheck].Choice := 0;
+    mChoice := 0;
   end
-  else if AItem.Expected then
+  else if AItem.FollowsDebug and TAtlasBuildPipelineSettings.cCanFollowDebug[ACheck] then
   begin
-    FCheckChoices[ACheck].Choice := 2;
+    mChoice := 1;
   end
   else
   begin
-    FCheckChoices[ACheck].Choice := 1;
+    mChoice := 1 + Ord(AItem.Expected) + Ord(TAtlasBuildPipelineSettings.cCanFollowDebug[ACheck]);
   end;
+  FCheckChoices[ACheck].Choice := mChoice;
 end;
 
 procedure TAtlasBuildPipelineReleaseSection.SaveCheck(ACheck: TAtlasReleaseCheck; var AItem: TAtlasReleaseCheckSetting);
+var
+  mChoice, mShift: Integer;
 begin
   if FCheckBoxes[ACheck] <> nil then
   begin
@@ -281,10 +339,17 @@ begin
   end
   else if FCheckChoices[ACheck].Choice >= 0 then
   begin
-    AItem.Enabled := FCheckChoices[ACheck].Choice > 0;
+    mChoice := FCheckChoices[ACheck].Choice;
+    AItem.Enabled := mChoice > 0;
+    // Mit „wie Debug“ (nur Laufzeit-Packages) rückt aus auf 2 und an auf 3.
+    mShift := Ord(TAtlasBuildPipelineSettings.cCanFollowDebug[ACheck]);
     if AItem.Enabled then
     begin
-      AItem.Expected := FCheckChoices[ACheck].Choice = 2;
+      AItem.FollowsDebug := (mShift = 1) and (mChoice = 1);
+      if not AItem.FollowsDebug then
+      begin
+        AItem.Expected := mChoice - mShift = 2;
+      end;
     end;
   end;
 end;

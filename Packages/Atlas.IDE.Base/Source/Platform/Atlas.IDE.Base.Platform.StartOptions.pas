@@ -22,6 +22,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Actions,
   ToolsAPI,
   Atlas.Plugin.StartProfiles.Store;
 
@@ -54,6 +55,11 @@ type
     /// geändert). False mit Grund.</summary>
     class function WriteOptions(const AProject: IOTAProject; const AOptions: TAtlasStartOptions;
       out AReason: string): Boolean; static;
+    /// <summary>Aktion „Start“ (ADebugger) bzw. „Ohne Debugger starten“ der IDE; nil, wenn die IDE sie nicht hat
+    /// (#2300: Das Modul Build hängt sich daran, um Aufgaben vor dem Start und nach dem Ende auszuführen).</summary>
+    class function FindAction(ADebugger: Boolean): TContainedAction; static;
+    /// <summary>Programmdatei, die AProject baut (IOTAProjectOptions.TargetName, mit Pfad); '' unbekannt.</summary>
+    class function TargetFile(const AProject: IOTAProject): string; static;
     /// <summary>„Start“ (ADebugger) bzw. „Ohne Debugger starten“ der IDE auslösen; False mit Grund.</summary>
     class function Execute(ADebugger: Boolean; out AReason: string): Boolean; static;
     /// <summary>Für „Test debuggen“ (#585): Parameter vorübergehend auf AParameters(bisherige Parameter) setzen
@@ -78,7 +84,6 @@ uses
   System.IOUtils,
   System.Variants,
   System.Classes,
-  System.Actions,
   Vcl.ActnList,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.FoundationTexts,
@@ -242,14 +247,13 @@ begin
   end;
 end;
 
-class function TAtlasIdeStartOptions.Execute(ADebugger: Boolean; out AReason: string): Boolean;
+class function TAtlasIdeStartOptions.FindAction(ADebugger: Boolean): TContainedAction;
 var
   mActions: INTAServices;
   mIndex: Integer;
   mName: string;
-  mAction: TContainedAction;
 begin
-  AReason := '';
+  Result := nil;
   if ADebugger then
   begin
     mName := cRunAction;
@@ -258,26 +262,53 @@ begin
   begin
     mName := cRunNoDebugAction;
   end;
-  if Supports(BorlandIDEServices, INTAServices, mActions) and (mActions.ActionList <> nil) then
+  if not Supports(BorlandIDEServices, INTAServices, mActions) or (mActions.ActionList = nil) then
   begin
-    for mIndex := 0 to mActions.ActionList.ActionCount - 1 do
+    Exit;
+  end;
+  for mIndex := 0 to mActions.ActionList.ActionCount - 1 do
+  begin
+    if SameText(mActions.ActionList.Actions[mIndex].Name, mName) then
     begin
-      mAction := mActions.ActionList.Actions[mIndex];
-      if not SameText(mAction.Name, mName) then
-      begin
-        Continue;
-      end;
-      mAction.Update;
-      if (mAction is TCustomAction) and not TCustomAction(mAction).Enabled then
-      begin
-        Break;
-      end;
-      mAction.Execute;
-      Exit(True);
+      Exit(mActions.ActionList.Actions[mIndex]);
     end;
   end;
+end;
+
+class function TAtlasIdeStartOptions.TargetFile(const AProject: IOTAProject): string;
+var
+  mOptions: IOTAProjectOptions;
+begin
+  Result := '';
+  if AProject = nil then
+  begin
+    Exit;
+  end;
+  mOptions := AProject.ProjectOptions;
+  if mOptions <> nil then
+  begin
+    Result := mOptions.TargetName;
+  end;
+end;
+
+class function TAtlasIdeStartOptions.Execute(ADebugger: Boolean; out AReason: string): Boolean;
+var
+  mAction: TContainedAction;
+begin
+  AReason := '';
+  mAction := FindAction(ADebugger);
+  Result := mAction <> nil;
+  if Result then
+  begin
+    mAction.Update;
+    Result := not (mAction is TCustomAction) or TCustomAction(mAction).Enabled;
+  end;
+  if Result then
+  begin
+    mAction.Execute;
+    Exit;
+  end;
   AReason := TAtlasStrings.Text(TAtlasTextId.StartProfilesNoRunAction);
-  Result := False;
 end;
 
 class function TAtlasIdeStartOptions.OpenProject(const AFileName: string): IOTAProject;

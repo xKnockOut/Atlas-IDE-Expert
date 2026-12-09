@@ -398,6 +398,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.UsesUsage.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Ancestry.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.ChangedFiles.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.ChangedLinesReport.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.DeclaredTypes.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ClassCompletion.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.Contract.pas"/>

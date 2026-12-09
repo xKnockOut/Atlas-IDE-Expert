@@ -111,6 +111,9 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.TestProfileCommand.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.TestProfileTexts.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.TestProfile.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.PatchCoverage.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.PatchTexts.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.PatchCommand.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Adapters.Profile.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Lens.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Untested.pas"/>
@@ -127,6 +130,8 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationShadow.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationResults.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationPlan.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationReach.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationReachTexts.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationFlow.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Approval.pas"/>

@@ -46,7 +46,7 @@ type
     function Name: string;
     procedure Write(const ALines: TArray<string>);
     function Build(const ADone: TAtlasMutationBuilt; out AReason: string): Boolean;
-    procedure Run(const AExecutable: string; const ADone: TAtlasMutationRan);
+    procedure Run(const AExecutable: string; const ATests: TArray<string>; const ADone: TAtlasMutationRan);
     procedure Close;
   end;
 
@@ -183,9 +183,11 @@ begin
     end;
 end;
 
-/// <summary>Test-EXE AExecutable mit Bericht in einer Temp-Datei ausführen (im Thread des Laufs).</summary>
-function RunTestExe(const AFactory: TAtlasTestsRunnerFactory; const AExecutable: string; ATimeoutMs: Cardinal;
-  const ACancelled: TFunc<Boolean>; out AXml: string): TAtlasVcsRunResult;
+/// <summary>Test-EXE AExecutable mit Bericht in einer Temp-Datei ausführen (im Thread des Laufs), nur mit den Tests
+/// ATests (nil = alle).</summary>
+function RunTestExe(const AFactory: TAtlasTestsRunnerFactory; const AExecutable: string;
+  const ATests: TArray<string>; ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>;
+  out AXml: string): TAtlasVcsRunResult;
 var
   mRunner: IAtlasVcsRunner;
   mResultFile: string;
@@ -195,7 +197,7 @@ begin
     TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '') + '.xml');
   try
     mRunner := AFactory(ACancelled);
-    Result := mRunner.Run(AExecutable, TDUnitXCommandLine.Arguments(mResultFile, nil), ExtractFileDir(AExecutable),
+    Result := mRunner.Run(AExecutable, TDUnitXCommandLine.Arguments(mResultFile, ATests), ExtractFileDir(AExecutable),
       ATimeoutMs);
     if FileExists(mResultFile) then
     begin
@@ -229,9 +231,10 @@ begin
     end;
 end;
 
-/// <summary>Thread, der AExecutable ausführt und ADone im Hauptthread ruft, solange AAlive lebt.</summary>
+/// <summary>Thread, der AExecutable mit den Tests ATests (nil = alle) ausführt und ADone im Hauptthread ruft, solange
+/// AAlive lebt.</summary>
 function RunThread(const ASetup: TAtlasIdeMutationShadowSetup; const AKeep: IInterface; const AExecutable: string;
-  const ADone: TAtlasMutationRan): TThread;
+  const ATests: TArray<string>; const ADone: TAtlasMutationRan): TThread;
 var
   mFactory: TAtlasTestsRunnerFactory;
   mCancelled: TFunc<Boolean>;
@@ -239,12 +242,14 @@ var
   mKeep: IInterface;
   mTimeoutMs: Cardinal;
   mExecutable: string;
+  mTests: TArray<string>;
   mDone: TAtlasMutationRan;
 begin
   mFactory := ASetup.NewRunner;
   mAlive := ASetup.Alive;
   mKeep := AKeep;
   mExecutable := AExecutable;
+  mTests := Copy(ATests);
   mDone := ADone;
   mCancelled := CancelledCheck(ASetup.Alive, AKeep);
   mTimeoutMs := Cardinal(TAtlasSettings.Current.TestsMutationTimeoutSec) * cMsPerSecond;
@@ -254,7 +259,7 @@ begin
       mResult: TAtlasVcsRunResult;
       mXml: string;
     begin
-      mResult := RunTestExe(mFactory, mExecutable, mTimeoutMs, mCancelled, mXml);
+      mResult := RunTestExe(mFactory, mExecutable, mTests, mTimeoutMs, mCancelled, mXml);
       TAtlasMainThread.Queue(TAtlasFeature.Build,
         procedure
         begin
@@ -355,11 +360,12 @@ begin
   Result := FSetup.Build(FShadowTarget, BuiltProc(FSetup.Alive, FAliveRef, FShadow.DprojFile, ADone), AReason);
 end;
 
-procedure TAtlasIdeMutationShadowProject.Run(const AExecutable: string; const ADone: TAtlasMutationRan);
+procedure TAtlasIdeMutationShadowProject.Run(const AExecutable: string; const ATests: TArray<string>;
+  const ADone: TAtlasMutationRan);
 begin
   // Ein Thread je Testlauf. Start gibt beendete Vorgänger frei; einer, der nach seinem Rückruf noch endet, bleibt bis
   // zum nächsten Mal im Slot, statt hier im Hauptthread auf ihn zu warten.
-  FSetup.Threads.Start(RunThread(FSetup, FAliveRef, AExecutable, ADone));
+  FSetup.Threads.Start(RunThread(FSetup, FAliveRef, AExecutable, ATests, ADone));
 end;
 
 procedure TAtlasIdeMutationShadowProject.Close;

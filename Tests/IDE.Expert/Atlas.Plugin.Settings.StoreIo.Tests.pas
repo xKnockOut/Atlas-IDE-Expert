@@ -182,6 +182,7 @@ begin
   Assert.IsTrue(ASettings.TestsMutationMarks, 'Symbole des Mutationslaufs standardmäßig an (#1460)');
   Assert.AreEqual(60, ASettings.TestsMutationTimeoutSec, '60 s je Mutant (#1460)');
   Assert.AreEqual('', ASettings.TestsMutationOperators, 'alle Operatoren (#1460)');
+  Assert.AreEqual('reaching', ASettings.TestsMutationTests, 'nur die erreichenden Tests je Mutant (#2399)');
 end;
 
 /// <summary>Vorgaben für Editor, Code Lens und Tests.</summary>
@@ -211,6 +212,8 @@ begin
   Assert.IsTrue(ASettings.CodeLensTests, 'Code Lens „Test ausführen“ standardmäßig an (#69)');
   Assert.IsTrue(ASettings.TestCoverage, 'Testabdeckung in der Rinne standardmäßig an (#275)');
   Assert.IsTrue(ASettings.TestCoverageBranches, 'Zweigabdeckung in der Rinne standardmäßig an (#2617)');
+  Assert.AreEqual('branch', ASettings.ProblemsNewCodeBase, 'neuer Code: Abzweig vom Hauptzweig (#2405)');
+  Assert.AreEqual(30, ASettings.ProblemsNewCodeDays, 'neuer Code: 30 Tage (#2405)');
   Assert.AreEqual(8, ASettings.TestsProfileWideUnits, 'breit ab 8 Units standardmäßig (#2627)');
   Assert.IsTrue(ASettings.TestRun, 'Tests ausführen standardmäßig da (#69)');
   Assert.IsFalse(ASettings.TestsAfterBuild, 'Tests nach dem Build standardmäßig aus (#69)');
@@ -436,6 +439,7 @@ begin
   ASettings.TestsMutationMarks := False;
   ASettings.TestsMutationTimeoutSec := 30;
   ASettings.TestsMutationOperators := 'boundary, not';
+  ASettings.TestsMutationTests := 'all';
 end;
 
 /// <summary>Rundreise: Editor, Code Lens, Tests und Build von der Vorgabe abweichend setzen.</summary>
@@ -467,6 +471,8 @@ begin
   ASettings.CodeLensTests := False;
   ASettings.TestCoverage := False;
   ASettings.TestCoverageBranches := False;
+  ASettings.ProblemsNewCodeBase := 'days';
+  ASettings.ProblemsNewCodeDays := 14;
   ASettings.TestsProfileWideUnits := 12;
   ASettings.TestRun := False;
   ASettings.TestsAfterBuild := True;
@@ -668,6 +674,7 @@ begin
   Assert.IsFalse(ALoaded.TestsMutationMarks, 'tests.mutation.marks (#1460)');
   Assert.AreEqual(30, ALoaded.TestsMutationTimeoutSec, 'tests.mutation.timeoutSec (#1460)');
   Assert.AreEqual('boundary, not', ALoaded.TestsMutationOperators, 'tests.mutation.operators (#1460)');
+  Assert.AreEqual('all', ALoaded.TestsMutationTests, 'tests.mutation.tests (#2399)');
 end;
 
 /// <summary>Rundreise: Editor, Code Lens, Tests und Build gelesen.</summary>
@@ -700,6 +707,8 @@ begin
   Assert.IsFalse(ALoaded.CodeLensTests);
   Assert.IsFalse(ALoaded.TestCoverage, 'tests.coverage (#275)');
   Assert.IsFalse(ALoaded.TestCoverageBranches, 'tests.coverage.branches (#2617)');
+  Assert.AreEqual('days', ALoaded.ProblemsNewCodeBase, 'problems.newCode.base (#2405)');
+  Assert.AreEqual(14, ALoaded.ProblemsNewCodeDays, 'problems.newCode.days (#2405)');
   Assert.AreEqual(12, ALoaded.TestsProfileWideUnits, 'tests.profile.wideUnits (#2627)');
   Assert.IsFalse(ALoaded.TestRun);
   Assert.IsTrue(ALoaded.TestsAfterBuild);
@@ -1272,6 +1281,19 @@ begin
   ASettings.TestsProfileWideUnits := 5000;
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsProfileWideUnits, ASettings.TestsProfileWideUnits);
+  // tests.mutation.tests (#2399): Unbekanntes ist reaching.
+  ASettings.TestsMutationTests := 'manche';
+  ASettings.Normalize;
+  Assert.AreEqual('reaching', ASettings.TestsMutationTests);
+  // problems.newCode.days (#2405): 1 bis 365; Unbekanntes bei problems.newCode.base ist der Abzweig.
+  ASettings.ProblemsNewCodeDays := 0;
+  ASettings.ProblemsNewCodeBase := 'gestern';
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinNewCodeDays, ASettings.ProblemsNewCodeDays);
+  Assert.AreEqual('branch', ASettings.ProblemsNewCodeBase);
+  ASettings.ProblemsNewCodeDays := 5000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxNewCodeDays, ASettings.ProblemsNewCodeDays);
   // tests.untested.warnPercent (#1783): 0 bis 100.
   ASettings.TestsUntestedWarnPercent := -5;
   ASettings.Normalize;
