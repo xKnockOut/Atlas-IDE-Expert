@@ -29,6 +29,10 @@ type
     /// <summary>Umfeld vom Anbieter; ohne Anbieter oder bei False die Vorgaben.</summary>
     [Test]
     procedure LookupGivesProviderContext;
+    /// <summary>Korrektur, die die .dproj mit ändert: Hat Delphi die .dproj seit dem Lauf umgeschrieben, rechnet
+    /// SharedFindings neu, und CachedFindings gibt nichts (Handtest 09.12.2026: kaputte ProjC.dproj).</summary>
+    [Test]
+    procedure StaleOtherFileIsComputedAgain;
   end;
 
 implementation
@@ -64,6 +68,57 @@ procedure TEchoRule.Check(const AContext: TRuleContext; const AReport: IRuleRepo
 begin
   AReport.Add(TTextRange.Create(0, 0, 0, 4), AContext.UnitName + '|' + AContext.FileName + '|' +
     BoolToStr(AContext.Live, True));
+end;
+
+var
+  /// <summary>Inhalt der .dproj „auf der Platte“ für TProjectRule.</summary>
+  ProjectOnDisk: string;
+
+type
+  /// <summary>Ein Treffer mit Korrektur in P.dproj; BaseText und Meldung nennen den gelesenen Text.</summary>
+  TProjectRule = class(TInterfacedObject, IRule)
+  public
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+  end;
+
+function TProjectRule.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create('projekt', TRuleSeverity.Warning, 'Projekt');
+end;
+
+procedure TProjectRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mBytes: TBytes;
+  mFix: TRuleFix;
+  mOther: TRuleFileEdits;
+begin
+  Assert.IsTrue(AContext.ReadFile('C:\P\P.dproj', mBytes));
+  mOther := Default(TRuleFileEdits);
+  mOther.FileName := 'C:\P\P.dproj';
+  mOther.Edits := [TTextEdit.Create(TTextRange.Create(0, 0, 0, 1), 'x')];
+  mOther.BaseText := TEncoding.UTF8.GetString(mBytes);
+  mFix := TRuleFix.Create('Korrektur', [TTextEdit.Create(TTextRange.Create(0, 0, 0, 1), 'u')]);
+  mFix.OtherFiles := [mOther];
+  AReport.Add(TTextRange.Create(0, 0, 0, 4), mOther.BaseText, [mFix]);
+end;
+
+function ProjectContext(const AMemo: IRuleFindingsMemo): TRuleCheckContext;
+var
+  mRule: IRule;
+begin
+  mRule := TProjectRule.Create;
+  Result := Default(TRuleCheckContext);
+  Result.Rules := [mRule];
+  Result.Settings := TServerSettings.Default;
+  Result.FileName := 'C:\P\P.dpr';
+  Result.Memo := AMemo;
+  Result.ReadFile :=
+    function(const AFileName: string; out AData: TBytes): Boolean
+    begin
+      AData := TEncoding.UTF8.GetBytes(ProjectOnDisk);
+      Result := True;
+    end;
 end;
 
 function Context(const AMemo: IRuleFindingsMemo): TRuleCheckContext;
@@ -201,6 +256,39 @@ begin
   Assert.AreEqual('', mContext.RelativePath);
   Assert.IsFalse(TRuleContexts.Lookup(nil, 'A.pas', mContext));
   Assert.AreEqual('', mContext.RelativePath);
+end;
+
+procedure TRuleCheckContextTests.StaleOtherFileIsComputedAgain;
+var
+  mMemo: IRuleFindingsMemo;
+  mContext: TRuleCheckContext;
+  mFindings: TArray<TRuleFinding>;
+  mTree: TSyntaxTree;
+  mFound: Boolean;
+begin
+  mMemo := TRuleFindingsMemo.Create;
+  mContext := ProjectContext(mMemo);
+  mTree := TSyntaxTreeCache.Parse(cText);
+  try
+    ProjectOnDisk := 'alt';
+    mFindings := mContext.SharedFindings(cText, mTree, nil);
+    Assert.AreEqual('alt', mFindings[0].Message);
+    Assert.IsTrue(mContext.CachedFindings(cText, mTree, nil, mFindings));
+    // Delphi schreibt die .dproj um: Die abgelegte Korrektur bezieht sich auf den alten Text.
+    ProjectOnDisk := 'neu';
+    mFound := mContext.CachedFindings(cText, mTree, nil, mFindings);
+    Assert.IsFalse(mFound);
+    Assert.AreEqual(0, Integer(Length(mFindings)));
+    mFindings := mContext.SharedFindings(cText, mTree, nil);
+    Assert.AreEqual('neu', mFindings[0].Message);
+    Assert.AreEqual('neu', mFindings[0].Fixes[0].OtherFiles[0].BaseText);
+    // Neu gerechnet liegt im Memo: Die Glühbirne bekommt die Korrektur wieder.
+    Assert.IsTrue(mContext.CachedFindings(cText, mTree, nil, mFindings));
+    Assert.AreEqual('neu', mFindings[0].Message);
+  finally
+    mTree.Free;
+    ProjectOnDisk := '';
+  end;
 end;
 
 initialization

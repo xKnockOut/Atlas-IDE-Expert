@@ -27,6 +27,10 @@ type
   TRuleFileEdits = record
     FileName: string;
     Edits: TArray<TTextEdit>;
+    /// <summary>Text der Datei, auf den sich Edits beziehen, wenn die Regel sie von der Platte gelesen hat (.dproj);
+    /// '' = ohne Prüfung. Ändert jemand die Datei danach (Delphi schreibt die .dproj neu), sind die Bereiche
+    /// verschoben: Dann gilt die Korrektur als veraltet und wird neu gerechnet.</summary>
+    BaseText: string;
   end;
 
   /// <summary>Code-Aktion zu einem Treffer.</summary>
@@ -50,6 +54,9 @@ type
     /// <summary>Edits in weiteren Dateien zusätzlich zu FileName, z. B. Verwendungen eines öffentlichen Felds in
     /// anderen Units (#1105); nil = keine. Solche Korrekturen sind nie Safe.</summary>
     OtherFiles: TArray<TRuleFileEdits>;
+    /// <summary>Wie TRuleFileEdits.BaseText für FileName (eine andere Datei als die geprüfte); '' = ohne Prüfung.
+    /// </summary>
+    FileBaseText: string;
     /// <summary>Aktion „Graph zeigen“ statt Änderung (#896): der Client öffnet die Unit-Beziehungen (#593) der
     /// geprüften Datei. Edits bleiben leer.</summary>
     ShowsUnitRelations: Boolean;
@@ -241,6 +248,7 @@ begin
   // Parameter-Hint (#1007) oder Edits fremder Dateien (#1105).
   OpensSignature := False;
   OtherFiles := nil;
+  FileBaseText := '';
   ShowsUnitRelations := False;
 end;
 

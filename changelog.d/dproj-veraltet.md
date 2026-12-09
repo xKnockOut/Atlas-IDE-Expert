@@ -1,0 +1,3 @@
+### Behoben
+- Formular-Kommentar korrigieren (`project-form-comment`, `project-files-out-of-sync`) beschädigte die .dproj, wenn Delphi sie seit der letzten Prüfung neu geschrieben hatte (etwa nach einer vorigen Korrektur): Die Änderung an der .dproj war noch gegen den alten Text gerechnet und landete an verschobenen Stellen („Das Endtag … stimmt nicht mit dem Starttag 'DCCReference' überein“). Der Server merkt sich jetzt den Text der .dproj zu jeder Korrektur und rechnet neu, wenn er sich geändert hat.
+- Editor-Suchleiste: Der Rahmen des Suchfelds wird ohne Treffer und bei ungültigem Ausdruck wieder rot (seit 2.4.1 blieb er im Stil der IDE).
