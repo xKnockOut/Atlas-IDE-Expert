@@ -185,7 +185,6 @@ type
     procedure SetLists(const ALists: TArray<TAtlasTestsListTab>; ACurrent: Integer);
     procedure SetListHeader(const AList: TAtlasTestList; AInList, ATotal: Integer);
     property Bar: TAtlasTestsExplorerBar read FBar;
-    property ListBar: TAtlasTestsListBar read FListBar;
     property Tree: TTreeView read FTree;
     property Details: TAtlasTestsExplorerDetails read FDetails;
   end;
