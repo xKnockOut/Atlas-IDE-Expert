@@ -28,7 +28,7 @@ type
     ErrorInsightCommand, SettingsBuildErrorInsightCheck,
     SettingsBuildTabMarkers, SettingsBuildTabMarkersAll, SettingsBuildTabMarkersCompiler,
     SettingsBuildTabMarkersOff, InternalErrorCommand,
-    SettingsBuildInternalErrorHelp);
+    SettingsBuildInternalErrorHelp, DeprecatedUsagesCommand);
 
   TAtlasBuildTexts = class
   public
@@ -102,7 +102,8 @@ const
      'nur Compiler',
      'aus',
      'Atlas: Hilfe bei internem Compilerfehler …',
-     'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)'),
+     'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)',
+     'Atlas: Veraltete Aufrufe ersetzen …'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -160,7 +161,8 @@ const
      'Compiler only',
      'off',
      'Atlas: Help with an internal compiler error…',
-     'Offer help for internal compiler errors (dialog with steps)'));
+     'Offer help for internal compiler errors (dialog with steps)',
+     'Atlas: Replace deprecated calls…'));
 
 { TAtlasBuildTexts }
 
