@@ -100,6 +100,7 @@ uses
   System.StrUtils,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Index.Processes,
+  Atlas.Common.Index.ProcessFiles,
   Atlas.Common.Index.ProjectFiles,
   Atlas.Common.Projects.UnitAliases,
   Atlas.Common.Diagnostics.ShutdownLeaks,
@@ -158,13 +159,14 @@ begin
     end;
 end;
 
-/// <summary>Rückruf für TIndexRequest.CacheBusy; fängt nur die Datei ein.</summary>
+/// <summary>Rückruf für TIndexRequest.CacheBusy; fängt nur die Datei ein. Wartet nur, solange die Sperre gehalten
+/// wird und die haltende Instanz den Index aufbaut; hält sie die Sperre nur, ist der Cache lesbar (#3788).</summary>
 function CacheBusyOf(const ACacheFile: string): TFunc<Boolean>;
 begin
   Result :=
     function: Boolean
     begin
-      Result := TIndexCacheDirectory.IsLocked(ACacheFile);
+      Result := TIndexCacheDirectory.IsLocked(ACacheFile) and TIndexProcesses.IsWriting(ACacheFile);
     end;
 end;
 
