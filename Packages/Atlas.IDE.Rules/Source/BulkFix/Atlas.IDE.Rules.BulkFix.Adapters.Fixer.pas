@@ -256,6 +256,7 @@ begin
   begin
     FServices.Message(TAtlasStrings.Text(TAtlasTextId.ProblemsNoServer));
   end;
+end;
 
 class function TAtlasIdeRulesBulkFix.FixBaseline(const AServices: TAtlasBulkFixServices; const ARules,
   AFiles: TArray<string>; const ADone: TAtlasBulkFixDone): Boolean;
