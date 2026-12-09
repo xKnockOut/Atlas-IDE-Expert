@@ -728,6 +728,7 @@
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.Filter.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Checker.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Prompt.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Rules.Related.Tests.pas"/>
         <DCCReference Include="Common\Formatting\Atlas.Common.Formatting.Outcome.Tests.pas"/>
         <DCCReference Include="Common\Formatting\Atlas.Common.Formatting.Output.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.Baseline.Tests.pas"/>
@@ -2966,6 +2967,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.InlineHints.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Findings.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsView.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.RelatedCells.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsCache.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\BulkFix\Atlas.IDE.Rules.BulkFix.Preview.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Tail.pas"/>
@@ -2981,6 +2983,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsUpdate.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.ProblemsUpdate.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.Findings.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.FindingsRelated.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.RelatedCells.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.IdeErrors.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.IdeErrors.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.ScopeProjects.pas"/>
@@ -3556,6 +3560,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Ownership.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Profiles.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Prompt.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Rules.Related.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.BulkFix.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.CatalogInfo.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.Conventions.pas"/>

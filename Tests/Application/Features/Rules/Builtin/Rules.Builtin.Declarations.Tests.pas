@@ -38,6 +38,9 @@ type
   public
     [Test]
     procedure MissingBodyReportsWithFix;
+    /// <summary>Die Einfügestelle des Rumpfs ist die weitere Stelle des Befunds (#2569).</summary>
+    [Test]
+    procedure MissingBodyPointsToInsertionPlace;
     [Test]
     procedure ImplementedMethodIsSilent;
     /// <summary>Auskommentierte Direktive (procedure Lauf; virtual; {abstract;}): Die Methode ist nicht abstrakt,
@@ -272,6 +275,21 @@ begin
 end;
 
 { TDeclarationRulesTests }
+
+procedure TDeclarationRulesTests.MissingBodyPointsToInsertionPlace;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TDeclaredNotImplementedRule.Create,
+    ClassUnit('    procedure Lauf(A: Integer);', ''));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Related)));
+  Assert.AreEqual('hier käme der Rumpf', mFindings[0].Related[0].Message);
+  // Die Einfügestelle ist die der Korrektur.
+  Assert.AreEqual(mFindings[0].Fixes[0].Edits[0].Range.StartPos.Line, mFindings[0].Related[0].Range.StartPos.Line);
+  Assert.IsTrue(mFindings[0].Related[0].Range.StartPos.Line > mFindings[0].Range.StartPos.Line);
+  mFindings := nil;
+end;
 
 procedure TDeclarationRulesTests.MissingBodyReportsWithFix;
 var
