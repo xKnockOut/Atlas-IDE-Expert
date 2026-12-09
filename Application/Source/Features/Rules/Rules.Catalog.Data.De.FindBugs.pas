@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..706] of string = (
+  cCatalogLinesDeFindBugs: array[0..717] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -836,6 +836,23 @@ const
     '          "description": "Mitglieder, die das Fenster eines Steuerelements ohne Parent brauchen, als Klasse.Mitglied oder Klasse.Mitglied:Art. Arten: write (Zuweisung oder verändernder Aufruf wie Add)' +
     ', virtual (Style := lbVirtual*), tab (TTabSheet.PageControl mit sichtbarem Reiter), ownerdata (Items.Count bei OwnerData); ohne Art zählt jeder Zugriff. Ersetzt die Vorgabe; eine leere Liste schaltet ' +
     'die Regel ab."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
+    '      "id": "inactive-branch-syntax",',
+    '      "name": "Syntaxfehler in einem inaktiven Zweig",',
+    '      "description": "Code in einem Zweig der bedingten Kompilierung, der für die aktive Konfiguration nicht gilt ({$IFDEF RELEASE} beim Arbeiten in Debug, {$IFDEF WIN32} unter Win64), sieht der Compi' +
+    'ler nie; ein Syntaxfehler darin fällt erst auf, wenn jemand die andere Konfiguration baut. Die Regel liest die Datei noch einmal unter Symbolen, die einen solchen Zweig einschalten (je ein Lauf je Sym' +
+    'bol, das die Bedingungen der inaktiven Zweige nennen, höchstens acht), und meldet den ersten Syntaxfehler je Zweig als Warnung mit dem Hinweis „nur aktiv in: Release“, „nur aktiv mit Symbol X“ oder „n' +
+    'ur aktiv ohne Symbol X“. Über mehrere Zweige verteilte begin/end-Paare werden zusammen mit dem jeweils geltenden Gegenstück gelesen und lösen keinen Fehlalarm aus; Fehler, die es auch in der aktiven K' +
+    'onfiguration gibt, und Fehler außerhalb des Zweigs meldet die Regel nicht. Nicht geprüft werden Zweige, deren Bedingung ein ignoriertes Symbol nennt (Option ignoreSymbols, Vorgabe NEVER und FPC), und ' +
+    'Zweige, die sich durch kein Symbol einschalten lassen ({$IF False}, {$IF CompilerVersion >= 30}). Die Regel findet nur Syntaxfehler, ohne Compiler; Typ- und Namensfehler in der anderen Konfiguration b' +
+    'raucht weiterhin einen echten Bau.",',
+    '      "options": [',
+    '        {',
+    '          "name": "ignoreSymbols",',
+    '          "description": "Symbole, deren Zweige nicht geprüft werden: Ein Zweig, dessen Bedingung eines davon nennt, wird übergangen. Ersetzt die Vorgabe; eine leere Liste prüft jeden Zweig."',
     '        }',
     '      ]',
     '    },',

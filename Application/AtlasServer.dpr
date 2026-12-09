@@ -71,6 +71,7 @@ uses
   Rules.Builtin.Deprecated in 'Source\Features\Rules\Builtin\Rules.Builtin.Deprecated.pas',
   Rules.Builtin.DfmProperties in 'Source\Features\Rules\Builtin\Rules.Builtin.DfmProperties.pas',
   Rules.Builtin.Directives in 'Source\Features\Rules\Builtin\Rules.Builtin.Directives.pas',
+  Rules.Builtin.InactiveBranches in 'Source\Features\Rules\Builtin\Rules.Builtin.InactiveBranches.pas',
   Rules.Builtin.DllExports in 'Source\Features\Rules\Builtin\Rules.Builtin.DllExports.pas',
   Rules.Builtin.DuplicateBodies in 'Source\Features\Rules\Builtin\Rules.Builtin.DuplicateBodies.pas',
   Rules.Builtin.Events in 'Source\Features\Rules\Builtin\Rules.Builtin.Events.pas',
