@@ -12,6 +12,16 @@ Back to the [README](../../../README.md)
 
 Settings: `build.zeroHints`, `build.warningsAsErrors`
 
+### Comparison with the last build
+
+- below the message of the summary stand the new warnings and hints since the last successful build ("new: W1001 Variable never used"; a double-click jumps to the place), with more than ten "… and 3 more new messages", and the ones that are gone ("gone: 2 hints")
+- duration ("Duration 41 s (before 38 s)") and size of the output ("Kasse.exe 32.8 MB (+2.9 MB)") stand beside them; from an increase of 50 % (duration) or 10 % (size) the line starts with "!" and names the increase in percent
+- the comparison is with the last successful build of the same configuration and platform: messages only build against build (make reports only the units it recompiled), the duration against the last build of the same kind (make or build), the size against the newest output with the same file name
+- a message counts by kind, code, file name and text, not by line: if a warning only moves because of a change above it, it is not new
+- the state is kept in the project summary (section `build`): up to 8 states per configuration, platform and kind with at most 200 messages; a build that `build.zeroHints` or `build.warningsAsErrors` fail is compared but not kept as the new state; the first build has nothing to compare with
+
+Settings: `build.summary.compare`, `build.summary.sizePercent`, `build.summary.durationPercent`
+
 ### Steps of a build
 
 - under the summary one line per step with a mark (✓ passed, ! carried on with a finding, ✗ cancelled, · not run), name, short result and time: stop the running program, project tasks before the build, check before compiling, release guard, compile
@@ -220,6 +230,16 @@ Settings: `codeLens.coveredBy`, `tests.coveredBy.depth`, `tests.coveredBy.privat
 - Hide per file via the “Hide” menu.
 
 Settings: `codeLens.untested`, `tests.untested.warnPercent`
+
+### What runs through this test? (#2627)
+
+- Command “What runs through this test?” (command palette, `Atlas.ShowTestProfile`): with the caret in a test method, Atlas shows in the message view which units and methods it reaches up to the depth `tests.coveredBy.depth`. It is the reverse of “Tested by”: the server follows the calls forward from the body of the test, level by level.
+- One line per unit with the number of methods touched, below it a clickable line per method that jumps to its header. Methods the test does not call itself carry their level (“level 3”). At most 25 methods per unit are listed, the rest as “… and 12 more”.
+- Mark “wide”: if the test touches at least `tests.profile.wideUnits` units (default 8), Atlas says so: more an integration test than a narrow unit test, often the reason for a slow or flaky test. Test units, RTL and VCL (everything without source in the index) do not count; helper routines of the test units are walked through so that a test that calls the application through a helper still touches it.
+- The analysis is static and needs no run: through virtual methods and interfaces it also counts what does not run; the output says so. If the server reaches the maximum number of methods (2000) or the time limit (10 s), a note is added.
+- Not included yet: the measured variant (DelphiCodeCoverage for just this test, lines in the gutter) and the display in the details of the “Atlas tests” window.
+
+Settings: `tests.run` (command visible), `tests.coveredBy.depth`, `tests.profile.wideUnits`
 
 ### Affected tests on save (#1775)
 

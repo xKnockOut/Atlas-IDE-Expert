@@ -3,17 +3,13 @@
     Prüft, dass jede Unit mit Logik eigene DUnitX-Tests hat und jede Testunit läuft (#415).
 
 .DESCRIPTION
-    1. Jede Unit unter Packages/Atlas.Text, Packages/Atlas.WinBase, Packages/Atlas.Common/Source,
-       Packages/Atlas.Windows/Source, Packages/Atlas.IDE.*/Source/Core und
-       Application/Source muss in einer Datei unter Tests/ vorkommen (in uses
-       oder als Name ihrer Testunit "<Unit>.Tests"). Ausnahmen stehen unten mit
-       Grund: dünne Adapter auf Betriebssystem, Netz oder Prozess, reine
-       Verträge und erzeugte Units, die Update-ConfigDoc prüft.
+    Schritt 1 (jede Unit mit Logik hat eine Testunit, Ausnahmen mit Grund) und Schritt 3 (überflüssige Ausnahme) prüft
+    die Regel unit-without-test (#2748, Quellen und Ausnahmen in atlas.json); sie meldet auch Testunits, die in keinem
+    Testprogramm stehen. Hier bleiben:
     2. Jede Testunit Tests/**/*.Tests.pas muss in ihrem Testprojekt stehen,
        sonst läuft sie nie: Tests/Atlas.Tests.dpr, die Units unter Tests/Plugin
        in Tests/Atlas.Plugin.Tests.dpr (#3536); in dem jeweils anderen Projekt
        darf sie nicht stehen.
-    3. Eine Ausnahme, die inzwischen Tests hat, ist zu streichen.
     4. Jede Unit des Repositorys, die ein Testprojekt erreicht (aus einer
        Testunit oder einer Unit in der dpr des Projekts, auch über weitere
        Units hinweg), muss in der dpr dieses Projekts stehen, sonst meldet Delphi
@@ -49,87 +45,13 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$SourceDirs = @(
-    'Packages/Atlas.Text',
-    'Packages/Atlas.WinBase',
-    'Packages/Atlas.Common/Source',
-    'Packages/Atlas.Windows/Source',
-    'Packages/Atlas.Plugin/Source',
-    'Application/Source'
-)
-# Alle Plugin-Packages (Base und Module, #1456): Packages/Atlas.IDE.*/Source.
-$PluginSources = @(Get-ChildItem -Path (Join-Path $Root 'Packages') -Directory -Filter 'Atlas.IDE.*' |
-    ForEach-Object { "Packages/$($_.Name)/Source" } | Where-Object { Test-Path (Join-Path $Root $_) })
-$SourceDirs += @($PluginSources | ForEach-Object { "$_/Core" })
-
-# Unit → Grund. Nur, was sich ohne Betriebssystem, Netz oder IDE nicht sinnvoll prüfen lässt.
-$Exempt = @{
-    'Atlas.Windows.Pascal.SystemColors'                = 'GetSysColor des laufenden Systems'
-    'Atlas.Windows.Diagnostics.Adapters.DebugOutputSink' = 'schreibt nur über OutputDebugString'
-    'Atlas.Windows.Diagnostics.ProcessInfo'             = 'liest Angaben des eigenen Prozesses vom System'
-    'Atlas.Windows.Diagnostics.DebugOutput'             = 'Hülle um OutputDebugString'
-    'Atlas.Windows.Process.ParentWatcher'               = 'wartet auf das Ende des Elternprozesses'
-    'Atlas.Windows.Console.StdStreams'                  = 'Handles der Konsole (stdin/stdout)'
-    'Atlas.Plugin.Files.Providers.FolderWatcher'          = 'Ordnerbeobachtung des Systems (ReadDirectoryChangesW)'
-    'Atlas.Plugin.Results.CallDiagramTemplate' = 'erzeugt; Update-ArchitectureMap.ps1 prüft sie gegen Aufrufdiagramm.html'
-    'Atlas.Plugin.Updates.Providers.HttpSource'         = 'HTTP-Zugriff; die Auswertung testet Atlas.Plugin.Updates.Check'
-    'Atlas.IDE.Tracker.Issues.Providers.CiHttp'                      = 'HTTP-Zugriff; die Anbieter testen Atlas.Core.Ci.Providers.*'
-    'Atlas.Plugin.Credentials.Providers.Windows'          = 'Anmeldeinformationsverwaltung von Windows'
-    'Atlas.IDE.Assistants.Ai.Providers.Http'             = 'HTTP-Zugriff; die Anbieter testen Atlas.Core.AiProviders.*'
-    'Atlas.IDE.Build.Tasks.Providers.Process'                 = 'Prozessstart mit Pipe und Job-Objekt; die Befehlszeile testet Atlas.IDE.Build.Tasks.Commands'
-    'Atlas.IDE.Tracker.Issues.Providers.Shell'                = 'ShellExecute; die Aufrufer prüfen Adressen und Dateien selbst'
-    'Shell.Application'                                 = 'Einstieg des Servers (Prozessstart, Konsole)'
-    'Atlas.Windows.Updates.Adapters.Registry'           = 'Registry des Benutzers; die Planung testet Atlas.Common.Updates.KnownPackages'
-    'Atlas.Windows.Updates.Adapters.Files'              = 'Dateisystem; Tausch und Rückfall testet Atlas.Common.Updates.FileSwap'
-    'Atlas.Windows.Updates.Adapters.Processes'          = 'Prozess- und Modulliste des Systems, Strg+C'
-    'Atlas.Windows.Updates.Adapters.Network'            = 'HTTP-Zugriff; die Auswertung testet Atlas.Common.Updates.Prepare'
-    'Atlas.Windows.Updates.Adapters.Archive'            = 'Hülle um System.Zip; sichere Einträge testet Atlas.Common.Updates.Archive'
-    'Atlas.Windows.Updates.Adapters.Builder'            = 'startet MSBuild der Delphi-Installation'
-    'Shell.Update'                                      = 'Einstieg von AtlasUpdate.exe (Befehlszeile, Konsole)'
-    'Shell.Update.System'                               = 'setzt nur die Windows-Adapter zusammen'
-    'Shell.Monitor'                                     = 'Einstieg von AtlasMonitor.exe (eine Instanz, Fenster); Logik testet Atlas.Common.Monitor.*'
-    'Monitor.Hosting.MainForm'                            = 'VCL-Fenster und Symbol im Infobereich; Regeln und Texte testet Atlas.Common.Monitor.*'
-    'Monitor.Hosting.CheckOptions'                        = 'VCL-Spalte Optionen des Reiters Prüfen; Befehle und Stand testet Atlas.Common.Monitor.*'
-    'Monitor.Hosting.CheckPage'                           = 'VCL-Reiter Prüfen; Aufrufe, Läufe und Ergebnisse testet Atlas.Common.Monitor.*'
-    'Monitor.Hosting.AssistantsPage'                      = 'VCL-Reiter KI-Assistenten; Sitzungen, Zeilen und Texte testet Atlas.Common.Monitor.Assistants'
-    'Monitor.Hosting.ReportPage'                          = 'VCL-Reiter Bericht mit eingebettetem Browser (WebView2), ohne eigene Logik'
-    'Atlas.Windows.Monitor.System'                      = 'Prozesse, Registry (Autostart) und ShellExecute des Systems'
-    'Atlas.Windows.Monitor.ChildProcess'                = 'Kindprozess mit CreateProcess und Job-Objekt des Systems'
-    'Update.Install'                              = 'Dialog auf der Konsole; Ablauf testet Atlas.Common.Updates.Apply'
-    'Atlas.Windows.Profiling.Adapters.Sampler'          = 'hält Threads eines fremden Prozesses an (SuspendThread, StackWalk64); Zusammenfassen und Auflösen testet Atlas.Common.Profiling.Sampling'
-}
-
 $testFiles = Get-ChildItem -Path (Join-Path $Root 'Tests') -Recurse -File -Filter '*.pas'
-$testText = ($testFiles | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n"
-# Alle vollständigen Bezeichner der Tests einmal einsammeln: Eine Unit gilt als genannt, wenn ein ganzer Bezeichner
-# (Folge aus Wortzeichen und Punkten) "<Unit>" oder "<Unit>.Tests" lautet. Ein Suchlauf je Unit über den ganzen Text
-# dauerte Minuten.
-$testNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-foreach ($match in [regex]::Matches($testText, '[\w.]+')) { [void]$testNames.Add($match.Value) }
 $dpr = [IO.File]::ReadAllText((Join-Path $Root 'Tests/Atlas.Tests.dpr'))
 $pluginDpr = [IO.File]::ReadAllText((Join-Path $Root 'Tests/Atlas.Plugin.Tests.dpr'))
 $problems = @()
 # Tests/Plugin gehört dem zweiten Testprojekt (#3536).
 $pluginTestDir = [IO.Path]::GetFullPath((Join-Path $Root 'Tests/Plugin')) + [IO.Path]::DirectorySeparatorChar
 function Test-IsPluginTest($File) { $File.FullName.StartsWith($pluginTestDir, [StringComparison]::OrdinalIgnoreCase) }
-
-foreach ($dir in $SourceDirs) {
-    $path = Join-Path $Root $dir
-    if (-not (Test-Path $path)) { continue }
-    foreach ($file in Get-ChildItem -Path $path -Recurse -File -Filter '*.pas') {
-        $unit = $file.BaseName
-        $tested = $testNames.Contains($unit) -or $testNames.Contains("$unit.Tests")
-        $relative = [IO.Path]::GetRelativePath($Root, $file.FullName)
-        # Regelkatalog je Sprache und seine Teile je Gruppe: Update-RuleCatalog.ps1 erzeugt und prüft sie, die Tests von
-        # Rules.Catalog lesen sie über Rules.Catalog.Data.
-        if ($unit -match '^Rules\.Catalog\.Data\.[\w.]+$') { continue }
-        if ($Exempt.ContainsKey($unit)) {
-            if ($tested) { $problems += "${relative}: hat jetzt Tests, Ausnahme streichen" }
-        } elseif (-not $tested) {
-            $problems += "${relative}: keine Testunit nennt $unit"
-        }
-    }
-}
 
 foreach ($file in $testFiles | Where-Object { $_.Name -like '*.Tests.pas' }) {
     $unit = $file.BaseName
@@ -247,5 +169,5 @@ if ($problems.Count -gt 0) {
     exit 1
 }
 
-Write-Host 'Jede Unit mit Logik hat Tests, jede Testunit läuft.' -ForegroundColor Green
+Write-Host 'Jede Testunit liegt im richtigen Testprojekt und die Testprojekte sind vollständig (Units mit Logik prüft unit-without-test).' -ForegroundColor Green
 exit 0
