@@ -772,6 +772,7 @@ Atlas.IDE.Welcome.Page.Contract.Tests
 Atlas.IDE.Welcome.Page.ContinueQueries.Tests
 Atlas.IDE.Welcome.Page.ContinueWork.Tests
 Atlas.Plugin.Projects.Summary.Json.Tests
+Atlas.Plugin.Projects.Summary.Sections.Tests
 Atlas.Plugin.Problems.IdeErrors.Tests
 Atlas.Plugin.Problems.AtCaret.Tests
 Atlas.IDE.Base.Outline.Hosting.CrumbPlan.Tests
@@ -1219,6 +1220,8 @@ Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.StepOverview.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Compare.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare.Tests
 Atlas.Plugin.Build.GateBranches.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
