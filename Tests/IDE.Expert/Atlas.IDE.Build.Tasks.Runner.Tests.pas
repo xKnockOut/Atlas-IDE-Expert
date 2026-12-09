@@ -12,6 +12,7 @@ uses
   Atlas.Plugin.Commands.Contract,
   Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.Runner,
+  Atlas.IDE.Build.Tasks.SaveTrigger,
   Atlas.Tests.TaskLauncherFake;
 
 type
@@ -28,11 +29,18 @@ type
     FSaid: TArray<string>;
     FCommands: TArray<TAtlasCommand>;
     FPick: TProc<string>;
+    /// <summary>Host.Blocked und Host.Clock für die Aufgaben nach dem Speichern (#2299).</summary>
+    FBlocked: Boolean;
+    FClockMs: UInt64;
     function NewRunner: TAtlasTaskRunner;
     function Host: TAtlasTaskRunnerHost;
     /// <summary>Das Projekt liegt in FFolder\Sub, die Gruppe in FFolder: Die atlas.json in FFolder gehört der
     /// Gruppe.</summary>
     procedure UseGroup;
+    /// <summary>atlas.json mit der Aufgabe runOn "save" und den Masken AFiles (JSON-Teil, '' = Vorgabe).</summary>
+    procedure UseSaveTask(const AFiles: string = '');
+    /// <summary>Datei AName im Projektordner gespeichert melden und den Takt der Zeit ANowMs laufen lassen.</summary>
+    procedure SaveAt(ARunner: TAtlasTaskRunner; const AName: string; ANowMs: UInt64);
   public
     [Setup]
     procedure Setup;
@@ -59,6 +67,24 @@ type
     /// <summary>Ohne geöffnete Gruppe zählt eine atlas.json im Ordner darüber nicht (#2297).</summary>
     [Test]
     procedure WithoutGroupTheFolderAboveDoesNotCount;
+    /// <summary>Speichern einer passenden Datei startet die Aufgabe erst nach dem Entprellen (#2299).</summary>
+    [Test]
+    procedure SaveStartsTaskAfterDebounce;
+    /// <summary>Eine Aufgabe ohne runOn "save" startet nach dem Speichern nie (#2299).</summary>
+    [Test]
+    procedure ManualTaskDoesNotStartOnSave;
+    /// <summary>Eine nicht passende Datei (Projektdatei, andere Masken) startet nichts (#2299).</summary>
+    [Test]
+    procedure NonMatchingFileDoesNotStart;
+    /// <summary>Während eines Builds oder Debuggers bleibt es vorgemerkt und läuft danach einmal (#2299).</summary>
+    [Test]
+    procedure BlockedKeepsPendingAndRunsOnce;
+    /// <summary>Läuft die Aufgabe schon, bricht das nächste Speichern sie ab und startet sie neu (#2299).</summary>
+    [Test]
+    procedure SaveWhileRunningCancelsAndRestarts;
+    /// <summary>„Alle Aufgaben abbrechen“ verwirft auch das nach dem Speichern Vorgemerkte (#2299).</summary>
+    [Test]
+    procedure CancelAllDiscardsPendingSaves;
   end;
 
 implementation
@@ -130,6 +156,8 @@ begin
   FCommands := nil;
   FPick := nil;
   FGroupFile := '';
+  FBlocked := False;
+  FClockMs := 1000;
 end;
 
 procedure TAtlasTaskRunnerTests.UseGroup;
@@ -138,6 +166,25 @@ begin
   FProject := TPath.Combine(TPath.Combine(FFolder, 'Sub'), 'App.dproj');
   FGroupFile := TPath.Combine(FFolder, 'Gruppe.groupproj');
   TFile.WriteAllText(FGroupFile, '<Project/>', TEncoding.UTF8);
+end;
+
+procedure TAtlasTaskRunnerTests.UseSaveTask(const AFiles: string);
+var
+  mFiles: string;
+begin
+  mFiles := '';
+  if AFiles <> '' then
+  begin
+    mFiles := ',"files":' + AFiles;
+  end;
+  TFile.WriteAllText(TPath.Combine(FFolder, 'atlas.json'), '{"tasks":[{"name":"' + cTask +
+    '","command":"lint.exe","group":"check","runOn":"save"' + mFiles + '}]}', TEncoding.UTF8);
+end;
+
+procedure TAtlasTaskRunnerTests.SaveAt(ARunner: TAtlasTaskRunner; const AName: string; ANowMs: UInt64);
+begin
+  FClockMs := ANowMs;
+  ARunner.FileSaved(TPath.Combine(FFolder, AName));
 end;
 
 procedure TAtlasTaskRunnerTests.TearDown;
@@ -204,6 +251,16 @@ begin
     begin
       ALines := nil;
       Result := False;
+    end;
+  Result.Blocked :=
+    function: Boolean
+    begin
+      Result := FBlocked;
+    end;
+  Result.Clock :=
+    function: UInt64
+    begin
+      Result := FClockMs;
     end;
 end;
 
@@ -335,6 +392,127 @@ begin
   mRunner := NewRunner;
   try
     Assert.AreEqual(-1, TAtlasTasks.IndexOf(mRunner.Definitions, cTask), 'nur Projekt und global');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.SaveStartsTaskAfterDebounce;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  UseSaveTask;
+  mRunner := NewRunner;
+  try
+    SaveAt(mRunner, 'Main.pas', 1000);
+    mRunner.PollSaves;
+    Assert.AreEqual('', FFake.CallText, 'noch entprellt');
+    FClockMs := 1000 + TAtlasTaskSaveTrigger.cDebounceMs;
+    mRunner.PollSaves;
+    Assert.IsTrue(FFake.CallText.Contains('launch:'), FFake.CallText);
+    Assert.IsTrue(FFake.CallText.Contains(cTask), FFake.CallText);
+    Assert.IsTrue(mRunner.Busy);
+    FFake.Calls.Clear;
+    mRunner.PollSaves;
+    Assert.AreEqual('', FFake.CallText, 'nur einmal');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.ManualTaskDoesNotStartOnSave;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  mRunner := NewRunner;
+  try
+    SaveAt(mRunner, 'Main.pas', 1000);
+    FClockMs := 60000;
+    mRunner.PollSaves;
+    Assert.AreEqual('', FFake.CallText);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.NonMatchingFileDoesNotStart;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  UseSaveTask('["Docs/**"]');
+  mRunner := NewRunner;
+  try
+    SaveAt(mRunner, 'Main.pas', 1000);
+    SaveAt(mRunner, 'App.dproj', 1100);
+    FClockMs := 60000;
+    mRunner.PollSaves;
+    Assert.AreEqual('', FFake.CallText);
+    SaveAt(mRunner, 'Docs\Readme.md', 61000);
+    FClockMs := 70000;
+    mRunner.PollSaves;
+    Assert.IsTrue(FFake.CallText.Contains('launch:'), FFake.CallText);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.BlockedKeepsPendingAndRunsOnce;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  UseSaveTask;
+  mRunner := NewRunner;
+  try
+    SaveAt(mRunner, 'Main.pas', 1000);
+    FBlocked := True;
+    FClockMs := 60000;
+    mRunner.PollSaves;
+    Assert.AreEqual('', FFake.CallText, 'während Build oder Debugger nichts');
+    FBlocked := False;
+    mRunner.PollSaves;
+    Assert.IsTrue(FFake.CallText.Contains('launch:'), 'danach läuft das Vorgemerkte');
+    FFake.Calls.Clear;
+    mRunner.PollSaves;
+    Assert.AreEqual('', FFake.CallText, 'und nur einmal');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.SaveWhileRunningCancelsAndRestarts;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  UseSaveTask;
+  mRunner := NewRunner;
+  try
+    SaveAt(mRunner, 'Main.pas', 1000);
+    FClockMs := 4000;
+    mRunner.PollSaves;
+    Assert.AreEqual(1, FFake.LastId, 'erster Lauf');
+    FFake.Calls.Clear;
+    SaveAt(mRunner, 'Main.pas', 5000);
+    FClockMs := 8000;
+    mRunner.PollSaves;
+    Assert.IsTrue(FFake.CallText.Contains('cancel:1'), 'laufender Lauf abgebrochen: ' + FFake.CallText);
+    Assert.IsFalse(FFake.CallText.Contains('launch:'), 'nicht gestapelt: ' + FFake.CallText);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.CancelAllDiscardsPendingSaves;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  UseSaveTask;
+  mRunner := NewRunner;
+  try
+    SaveAt(mRunner, 'Main.pas', 1000);
+    mRunner.CancelAll;
+    FClockMs := 60000;
+    mRunner.PollSaves;
+    Assert.AreEqual('', FFake.CallText);
   finally
     mRunner.Free;
   end;

@@ -64,6 +64,8 @@ const
 var
   GRunner: TAtlasTaskRunner;
   GTicker: TAtlasIdeTaskTicker;
+  /// <summary>Zweiter, schnellerer Takt für die Aufgaben nach dem Speichern (#2299).</summary>
+  GSaveTicker: TAtlasIdeTaskTicker;
   /// <summary>Teilnehmer der Projektaufgaben an den Compile-Ereignissen (#900, tasks.beforeBuild).</summary>
   GParticipant: TAtlasCompileParticipant;
 
@@ -233,6 +235,16 @@ begin
     end;
 end;
 
+/// <summary>Nach dem Speichern nichts starten (#2299): Debug-Sitzung, Build oder Compilerprüfung (die Compile-
+/// Ereignisse zählen beide) läuft.</summary>
+function SavesBlocked: Boolean;
+var
+  mEvents: TAtlasCompileEvents;
+begin
+  mEvents := TAtlasIdeHost.CompileEvents;
+  Result := TAtlasIdeStartOptions.Debugging or ((mEvents <> nil) and mEvents.Compiling);
+end;
+
 function RunnerHost: TAtlasTaskRunnerHost;
 var
   mProcess: IAtlasTaskProcess;
@@ -269,6 +281,7 @@ begin
     begin
       Result := TAtlasIdeFiles.ReadLines(AFileName, ALines);
     end;
+  Result.Blocked := SavesBlocked;
 end;
 
 { Andere Module }
@@ -351,6 +364,14 @@ begin
         GRunner.Tick;
       end;
     end);
+  GSaveTicker := TAtlasIdeTaskTicker.Create(
+    procedure
+    begin
+      if GRunner <> nil then
+      begin
+        GRunner.PollSaves;
+      end;
+    end, TAtlasIdeTaskTicker.cSaveMs);
   // Projektaufgaben vor dem Build (tasks.beforeBuild); beim Stoppen wieder abgemeldet.
   mEvents := TAtlasIdeHost.CompileEvents;
   if mEvents <> nil then
@@ -374,6 +395,7 @@ begin
     mEvents.Remove(GParticipant);
   end;
   GParticipant := nil;
+  FreeAndNil(GSaveTicker);
   FreeAndNil(GTicker);
   // Laufende Aufgaben enden mit dem Läufer; ihre Befunde verschwinden mit ihm. Schutznetz: Die Befunde
   // gehen auch dann weg, wenn der Abbau des Läufers scheitert.

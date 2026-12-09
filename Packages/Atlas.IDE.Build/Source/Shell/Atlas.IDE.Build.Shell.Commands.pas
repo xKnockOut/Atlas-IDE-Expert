@@ -337,6 +337,15 @@ begin
   Result := mOpened;
 end;
 
+/// <summary>Gespeicherte Datei an die Projektaufgaben (#2299, runOn "save").</summary>
+procedure FileSaved(AFileName: string);
+begin
+  if TasksVisible then
+  begin
+    TAtlasBuildShellTasks.Current.FileSaved(AFileName);
+  end;
+end;
+
 function Info: TAtlasModuleInfo;
 begin
   // Die Compiler-Schalter liefen schon im abgesicherten Start; die übrigen Teile verlangen den normalen Start.
@@ -369,6 +378,7 @@ begin
   Result.RunTask := RunTask;
   Result.TaskSetupOffered := TaskSetupOffered;
   Result.SetupTasks := SetupTasks;
+  Result.FileSaved := FileSaved;
 end;
 
 end.

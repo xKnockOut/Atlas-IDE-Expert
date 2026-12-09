@@ -65,6 +65,7 @@ contains
   Atlas.Text.Columns in '..\Atlas.Text\Source\Columns\Atlas.Text.Columns.pas',
   Atlas.Text.Diff in '..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas',
   Atlas.Text.Fuzzy in '..\Atlas.Text\Source\Fuzzy\Atlas.Text.Fuzzy.pas',
+  Atlas.Text.Glob in '..\Atlas.Text\Source\Glob\Atlas.Text.Glob.pas',
   Atlas.Text.Files in '..\Atlas.Text\Source\Files\Atlas.Text.Files.pas',
   Atlas.Text.Locked in '..\Atlas.Text\Source\Locked\Atlas.Text.Locked.pas',
   Atlas.Text.Reporting in '..\Atlas.Text\Source\Reporting\Atlas.Text.Reporting.pas',

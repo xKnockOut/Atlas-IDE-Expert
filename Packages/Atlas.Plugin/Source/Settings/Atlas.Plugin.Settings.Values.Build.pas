@@ -331,6 +331,9 @@ type
     /// vorhandenen Skripten anzulegen, wenn das Projekt Kandidaten, aber keine Aufgaben hat
     /// (taskRunner.suggestSetup, #2298).</summary>
     TasksSuggestSetup: Boolean;
+    /// <summary>Aufgaben mit runOn "save" starten nach dem Speichern einer passenden Datei, 2 s entprellt
+    /// (taskRunner.runOnSave, #2299). Hauptschalter; ohne ihn gelten nur die von Hand gestarteten.</summary>
+    TasksRunOnSave: Boolean;
     /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
     /// Compile ungeprüft.</summary>
     BuildGateTimeoutMs: Integer;
@@ -448,6 +451,7 @@ begin
   Result.TasksRunChecksParallel := False;
   Result.TasksOnlyFindings := False;
   Result.TasksSuggestSetup := True;
+  Result.TasksRunOnSave := True;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildGateByBranch := '';
   Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
@@ -554,6 +558,7 @@ begin
   AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
   AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
   AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
+  AIo.Flag('TasksRunOnSave', TasksRunOnSave);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
