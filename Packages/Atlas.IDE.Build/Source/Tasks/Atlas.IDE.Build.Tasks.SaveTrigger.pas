@@ -9,10 +9,13 @@
 //   weitere Speichern schiebt es hinaus). Ist ABlocked gesetzt (Build, Debugger, Compilerprüfung), bleibt alles
 //   vorgemerkt und läuft danach einmal.
 // - Der Takt (Uhr, Zeitgeber) gehört dem Aufrufer; hier zählen nur die Millisekunden, die er übergibt.
+// - TAtlasTaskSaveRuns verbindet das mit den Schaltern und dem Läufer: FileSaved (Speicherereignis von Base),
+//   Poll (Takt der Shell) und Discard; was die IDE und der Läufer können, reicht die Shell im Host-Record herein.
 
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Build.Tasks.Contract;
 
 type
@@ -25,6 +28,28 @@ type
   end;
 
   TAtlasTaskSaveStarts = TArray<TAtlasTaskSaveStart>;
+
+  /// <summary>Aufgaben des aktiven Projekts (nach dem Laden); AProject: dessen .dproj, AGroup: die geöffnete
+  /// .groupproj, die es enthält, sonst ''.</summary>
+  TAtlasTaskSaveTasksFunc = reference to function(out AProject, AGroup: string): TAtlasTaskDefinitions;
+  /// <summary>AStart starten (mit dem Auslöser „nach Speichern von …“); False mit Grund.</summary>
+  TAtlasTaskSaveRunFunc = reference to function(const AStart: TAtlasTaskSaveStart; out AReason: string): Boolean;
+
+  /// <summary>Was TAtlasTaskSaveRuns von der IDE und vom Läufer braucht; setzt die Shell.</summary>
+  TAtlasTaskSaveHost = record
+    /// <summary>Gelten Aufgaben nach dem Speichern (taskRunner.enabled und taskRunner.runOnSave)?</summary>
+    Enabled: TFunc<Boolean>;
+    /// <summary>Läuft ein Build, der Debugger oder eine Compilerprüfung? Fehlt die Funktion, gilt nichts als
+    /// laufend.</summary>
+    Blocked: TFunc<Boolean>;
+    /// <summary>Uhr in Millisekunden (die Shell setzt TThread.GetTickCount64, Tests eine eigene); ohne sie läuft
+    /// nichts an, weil nie Zeit vergeht.</summary>
+    Clock: TFunc<UInt64>;
+    Tasks: TAtlasTaskSaveTasksFunc;
+    Run: TAtlasTaskSaveRunFunc;
+    /// <summary>Grund, warum eine Aufgabe nicht startete, leise in die Meldungsansicht.</summary>
+    Say: TProc<string>;
+  end;
 
   TAtlasTaskSaveTrigger = class
   public const
@@ -51,10 +76,31 @@ type
     procedure Clear;
   end;
 
+  /// <summary>Aufgaben nach dem Speichern (#2299) im Zusammenspiel: merkt gespeicherte Dateien vor und startet die
+  /// fälligen Aufgaben. Nur im Hauptthread.</summary>
+  TAtlasTaskSaveRuns = class
+  private
+    FHost: TAtlasTaskSaveHost;
+    FTrigger: TAtlasTaskSaveTrigger;
+    function ClockMs: UInt64;
+  public
+    constructor Create(const AHost: TAtlasTaskSaveHost);
+    destructor Destroy; override;
+    /// <summary>AFileName wurde in der IDE gespeichert: Aufgaben mit runOn "save" des aktiven Projekts, deren Masken
+    /// passen, vormerken. Startet nichts selbst.</summary>
+    procedure FileSaved(const AFileName: string);
+    /// <summary>Takt der Shell (alle 500 ms): vorgemerkte Aufgaben starten, sobald das letzte Speichern
+    /// cDebounceMs zurückliegt und nichts blockiert. Ist der Schalter aus, wird das Vorgemerkte verworfen.</summary>
+    procedure Poll;
+    /// <summary>Vorgemerktes verwerfen („Alle Aufgaben abbrechen“).</summary>
+    procedure Discard;
+    /// <summary>Ist etwas vorgemerkt?</summary>
+    function Pending: Boolean;
+  end;
+
 implementation
 
 uses
-  System.SysUtils,
   Atlas.IDE.Build.Tasks.Masks;
 
 { TAtlasTaskSaveTrigger }
@@ -149,6 +195,80 @@ end;
 procedure TAtlasTaskSaveTrigger.Clear;
 begin
   FPending := nil;
+end;
+
+{ TAtlasTaskSaveRuns }
+
+constructor TAtlasTaskSaveRuns.Create(const AHost: TAtlasTaskSaveHost);
+begin
+  inherited Create;
+  FHost := AHost;
+  FTrigger := TAtlasTaskSaveTrigger.Create;
+end;
+
+destructor TAtlasTaskSaveRuns.Destroy;
+begin
+  FreeAndNil(FTrigger);
+  FHost := Default(TAtlasTaskSaveHost);
+  inherited Destroy;
+end;
+
+function TAtlasTaskSaveRuns.ClockMs: UInt64;
+begin
+  Result := 0;
+  if Assigned(FHost.Clock) then
+  begin
+    Result := FHost.Clock();
+  end;
+end;
+
+procedure TAtlasTaskSaveRuns.FileSaved(const AFileName: string);
+var
+  mProject, mGroup: string;
+  mTasks: TAtlasTaskDefinitions;
+begin
+  if not Assigned(FHost.Enabled) or not FHost.Enabled() or not Assigned(FHost.Tasks) then
+  begin
+    Exit;
+  end;
+  mTasks := FHost.Tasks(mProject, mGroup);
+  FTrigger.Saved(AFileName, mProject, mGroup, mTasks, ClockMs);
+end;
+
+procedure TAtlasTaskSaveRuns.Poll;
+var
+  mStart: TAtlasTaskSaveStart;
+  mReason: string;
+  mBlocked: Boolean;
+begin
+  if not FTrigger.Pending then
+  begin
+    Exit;
+  end;
+  if not Assigned(FHost.Enabled) or not FHost.Enabled() then
+  begin
+    FTrigger.Clear;
+    Exit;
+  end;
+  mBlocked := Assigned(FHost.Blocked) and FHost.Blocked();
+  for mStart in FTrigger.Take(ClockMs, mBlocked) do
+  begin
+    mReason := '';
+    if not FHost.Run(mStart, mReason) and (mReason <> '') and Assigned(FHost.Say) then
+    begin
+      FHost.Say(mReason);
+    end;
+  end;
+end;
+
+procedure TAtlasTaskSaveRuns.Discard;
+begin
+  FTrigger.Clear;
+end;
+
+function TAtlasTaskSaveRuns.Pending: Boolean;
+begin
+  Result := FTrigger.Pending;
 end;
 
 end.

@@ -25,13 +25,19 @@ type
     class function Current: TAtlasTaskRunner; static;
     /// <summary>Meldung in der Meldungsansicht (Gruppe Atlas); AShow bringt die Ansicht nach vorn (#2298).</summary>
     class procedure Announce(const AText: string; AShow: Boolean); static;
+    /// <summary>Datei gespeichert (IAtlasFollowsSaves von Base, #2299): Aufgaben mit runOn "save" vormerken.</summary>
+    class procedure FileSaved(const AFileName: string); static;
+    /// <summary>Das nach dem Speichern Vorgemerkte verwerfen („Alle Aufgaben abbrechen“).</summary>
+    class procedure DiscardSaves; static;
   end;
 
 implementation
 
 uses
+  System.Classes,
   ToolsAPI,
   Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Foundation.BuildPipeline,
   Atlas.IDE.Base.Foundation.BuildTools,
@@ -45,6 +51,7 @@ uses
   Atlas.IDE.Build.Tasks.Definitions,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Tasks.Projects,
+  Atlas.IDE.Build.Tasks.SaveTrigger,
   Atlas.IDE.Build.Tasks.Launcher,
   Atlas.IDE.Build.Tasks.Providers.Process,
   Atlas.IDE.Build.Tasks.Hosting.Output,
@@ -66,6 +73,8 @@ var
   GTicker: TAtlasIdeTaskTicker;
   /// <summary>Zweiter, schnellerer Takt für die Aufgaben nach dem Speichern (#2299).</summary>
   GSaveTicker: TAtlasIdeTaskTicker;
+  /// <summary>Aufgaben nach dem Speichern (#2299): Vormerken, Entprellen, Start; lebt mit dem Läufer.</summary>
+  GSaves: TAtlasTaskSaveRuns;
   /// <summary>Teilnehmer der Projektaufgaben an den Compile-Ereignissen (#900, tasks.beforeBuild).</summary>
   GParticipant: TAtlasCompileParticipant;
 
@@ -245,6 +254,48 @@ begin
   Result := TAtlasIdeStartOptions.Debugging or ((mEvents <> nil) and mEvents.Compiling);
 end;
 
+/// <summary>Was die Aufgaben nach dem Speichern von der IDE und vom Läufer brauchen (#2299).</summary>
+function SaveRunsHost: TAtlasTaskSaveHost;
+begin
+  Result := Default(TAtlasTaskSaveHost);
+  Result.Enabled :=
+    function: Boolean
+    begin
+      Result := TAtlasSettings.Current.TasksEnabled and TAtlasSettings.Current.TasksRunOnSave;
+    end;
+  Result.Blocked := SavesBlocked;
+  Result.Clock :=
+    function: UInt64
+    begin
+      Result := TThread.GetTickCount64;
+    end;
+  Result.Tasks :=
+    function(out AProject, AGroup: string): TAtlasTaskDefinitions
+    begin
+      Result := nil;
+      AProject := '';
+      AGroup := '';
+      if GRunner <> nil then
+      begin
+        Result := GRunner.Definitions;
+        AProject := TAtlasIdeFiles.ActiveProjectFile;
+        AGroup := TAtlasIdeFiles.GroupOfProject(AProject);
+      end;
+    end;
+  Result.Run :=
+    function(const AStart: TAtlasTaskSaveStart; out AReason: string): Boolean
+    begin
+      AReason := '';
+      Result := (GRunner <> nil) and GRunner.RunInProject(AStart.Project, AStart.Name,
+        TAtlasTaskTexts.SaveTrigger(AStart.Files), AReason);
+    end;
+  Result.Say :=
+    procedure(AText: string)
+    begin
+      Say(AText, False);
+    end;
+end;
+
 function RunnerHost: TAtlasTaskRunnerHost;
 var
   mProcess: IAtlasTaskProcess;
@@ -281,7 +332,6 @@ begin
     begin
       Result := TAtlasIdeFiles.ReadLines(AFileName, ALines);
     end;
-  Result.Blocked := SavesBlocked;
 end;
 
 { Andere Module }
@@ -364,12 +414,13 @@ begin
         GRunner.Tick;
       end;
     end);
+  GSaves := TAtlasTaskSaveRuns.Create(SaveRunsHost);
   GSaveTicker := TAtlasIdeTaskTicker.Create(
     procedure
     begin
-      if GRunner <> nil then
+      if GSaves <> nil then
       begin
-        GRunner.PollSaves;
+        GSaves.Poll;
       end;
     end, TAtlasIdeTaskTicker.cSaveMs);
   // Projektaufgaben vor dem Build (tasks.beforeBuild); beim Stoppen wieder abgemeldet.
@@ -396,6 +447,7 @@ begin
   end;
   GParticipant := nil;
   FreeAndNil(GSaveTicker);
+  FreeAndNil(GSaves);
   FreeAndNil(GTicker);
   // Laufende Aufgaben enden mit dem Läufer; ihre Befunde verschwinden mit ihm. Schutznetz: Die Befunde
   // gehen auch dann weg, wenn der Abbau des Läufers scheitert.
@@ -406,6 +458,22 @@ begin
     begin
       TAtlasProblemsController.Current.ClearTasks;
     end;
+  end;
+end;
+
+class procedure TAtlasBuildShellTasks.FileSaved(const AFileName: string);
+begin
+  if GSaves <> nil then
+  begin
+    GSaves.FileSaved(AFileName);
+  end;
+end;
+
+class procedure TAtlasBuildShellTasks.DiscardSaves;
+begin
+  if GSaves <> nil then
+  begin
+    GSaves.Discard;
   end;
 end;
 

@@ -127,6 +127,8 @@ end;
 
 procedure CancelTasks(ATasks: TAtlasTaskRunner);
 begin
+  // Auch das nach dem Speichern Vorgemerkte (#2299) startet dann nicht.
+  TAtlasBuildShellTasks.DiscardSaves;
   ATasks.CancelAll;
 end;
 
@@ -313,7 +315,7 @@ begin
     AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.WelcomeQuickReasonOff);
     Exit(False);
   end;
-  Result := TAtlasBuildShellTasks.Current.RunInProject(AProject, AName, AReason);
+  Result := TAtlasBuildShellTasks.Current.RunInProject(AProject, AName, '', AReason);
 end;
 
 function TaskSetupOffered(AProject: string): Boolean;
@@ -340,10 +342,7 @@ end;
 /// <summary>Gespeicherte Datei an die Projektaufgaben (#2299, runOn "save").</summary>
 procedure FileSaved(AFileName: string);
 begin
-  if TasksVisible then
-  begin
-    TAtlasBuildShellTasks.Current.FileSaved(AFileName);
-  end;
+  TAtlasBuildShellTasks.FileSaved(AFileName);
 end;
 
 function Info: TAtlasModuleInfo;

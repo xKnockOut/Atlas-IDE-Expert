@@ -31,11 +31,10 @@
 //   (die IDE bleibt bedienbar) und baut nach bestandenem Lauf über OnRebuild
 //   neu; ein Verstoß meldet „Name: n Fehler, Build abgebrochen“ in der Gruppe
 //   Atlas, wie der Release-Wächter (#529). Mit warn läuft der Build sofort.
-// - Nach dem Speichern (#2299, runOn "save"): FileSaved (IAtlasFollowsSaves von Base) merkt die Aufgaben vor, deren
-//   Masken auf die Datei passen; PollSaves (Takt der Shell, 500 ms) startet sie 2 s nach dem letzten Speichern, nie
-//   während eines Builds, des Debuggers oder einer Compilerprüfung (Host.Blocked), dann einmal je Aufgabe. Läuft
-//   die Aufgabe schon, wird sie abgebrochen und neu gestartet (TAtlasTaskFlow.RunTriggered). Hauptschalter
-//   taskRunner.runOnSave; tasks.saveBeforeRun greift hier nicht.
+// - Aufgaben nach dem Speichern (#2299, runOn "save"): Entscheidung und Entprellen in
+//   Atlas.IDE.Build.Tasks.SaveTrigger (TAtlasTaskSaveRuns, von der Shell geführt); der Läufer startet sie mit
+//   RunInProject und dem Auslöser. Läuft die Aufgabe schon, wird sie abgebrochen und neu gestartet
+//   (TAtlasTaskFlow.RunTriggered); tasks.saveBeforeRun greift dann nicht.
 // - Destroy bricht laufende Aufgaben ab und wartet auf ihre Threads; was sie
 //   danach noch einreihen, prüft den Merker TAlive und tut nichts.
 // Nur im Hauptthread.
@@ -54,7 +53,6 @@ uses
   Atlas.IDE.Build.Tasks.Runs,
   Atlas.IDE.Build.Tasks.RunFlow,
   Atlas.IDE.Build.Tasks.Projects,
-  Atlas.IDE.Build.Tasks.SaveTrigger,
   Atlas.IDE.Build.Tasks.Shortcuts;
 
 type
@@ -93,11 +91,6 @@ type
     /// sonst ''. Fehlt die Funktion, gibt es keine Gruppe.</summary>
     GroupFileOf: TAtlasTaskGroupFileOf;
     ReadLines: TAtlasTaskReadLines;
-    /// <summary>Läuft ein Build, der Debugger oder eine Compilerprüfung? Dann startet nichts nach dem Speichern
-    /// (#2299). Fehlt die Funktion, gilt nichts als laufend.</summary>
-    Blocked: TFunc<Boolean>;
-    /// <summary>Uhr in Millisekunden für das Entprellen (#2299); fehlt sie, gilt TThread.GetTickCount64.</summary>
-    Clock: TFunc<UInt64>;
   end;
 
   TAtlasTaskRunner = class
@@ -140,8 +133,6 @@ type
     FOutput: IAtlasTaskOutput;
     FHistory: THistory;
     FFlow: TAtlasTaskFlow;
-    /// <summary>Vorgemerkte Aufgaben nach dem Speichern (#2299).</summary>
-    FSaves: TAtlasTaskSaveTrigger;
     /// <summary>Starter der Läufe, auch für die Frage, ob eine Aufgabe hier laufen kann.</summary>
     FLauncher: IAtlasTaskLauncher;
     FShortcuts: TAtlasTaskShortcuts;
@@ -174,8 +165,10 @@ type
     procedure Choose;
     /// <summary>Aufgabe AName des aktiven Projekts; False mit Grund.</summary>
     function RunByName(const AName: string; out AReason: string): Boolean;
-    /// <summary>Aufgabe AName des Projekts AProject (Schnellaktion, auch nicht geöffnete Projekte).</summary>
-    function RunInProject(const AProject, AName: string; out AReason: string): Boolean;
+    /// <summary>Aufgabe AName des Projekts AProject (Schnellaktion, auch nicht geöffnete Projekte). ATrigger: Auslöser
+    /// für die Kopfzeile (z. B. „nach Speichern von A.pas“, #2299); mit Auslöser startet eine laufende Aufgabe neu,
+    /// statt zu scheitern, und die zuletzt gestartete Aufgabe bleibt, wie sie ist.</summary>
+    function RunInProject(const AProject, AName, ATrigger: string; out AReason: string): Boolean;
     procedure RunChecks;
     procedure RepeatLast;
     procedure CancelAll;
@@ -189,12 +182,6 @@ type
     /// <summary>Aufgabe AName aus dem Menü starten; ein Grund für „nicht gestartet“ erscheint in der
     /// Meldungsansicht.</summary>
     procedure RunFromMenu(const AName: string);
-    /// <summary>Datei AFileName wurde in der IDE gespeichert (#2299): Aufgaben mit runOn "save" des aktiven Projekts,
-    /// deren Masken passen, vormerken. Startet nichts selbst.</summary>
-    procedure FileSaved(const AFileName: string);
-    /// <summary>Takt der Shell (alle 500 ms): vorgemerkte Aufgaben starten, sobald das letzte Speichern 2 s
-    /// zurückliegt und nichts blockiert (#2299).</summary>
-    procedure PollSaves;
     /// <summary>Vor einem Compile (Compile-Ereignisse): True bricht ab, AReason für das Meldungsfenster.</summary>
     function BeforeCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
     /// <summary>Einstellungen übernehmen (tasks.onlyFindings, Tasten).</summary>
@@ -357,7 +344,6 @@ begin
   FHistory.Data := TAtlasTaskHistory.Create;
   FLauncher := AHost.NewLauncher(FOutput, EndedOf(Self), AliveCheck(FAlive));
   FFlow := TAtlasTaskFlow.Create(FLauncher, NotedOf(Self));
-  FSaves := TAtlasTaskSaveTrigger.Create;
   FShortcuts := TAtlasTaskShortcuts.Create(AHost.BindKey);
   FLoaded.Names := TAtlasTaskNames.Create;
   LoadHistory(FHistory);
@@ -369,7 +355,6 @@ begin
   FAlive.Flag.Alive := False;
   // Laufende Aufgaben beenden (Job-Objekt) und auf ihre Threads warten; der Starter gehört dem Ablauf.
   FreeAndNil(FFlow);
-  FreeAndNil(FSaves);
   FLauncher := nil;
   FreeAndNil(FShortcuts);
   FreeAndNil(FLoaded.Names);
@@ -522,22 +507,7 @@ end;
 function TAtlasTaskRunner.RunByName(const AName: string; out AReason: string): Boolean;
 begin
   Refresh(False);
-  Result := RunInProject(FLoaded.Project, AName, AReason);
-end;
-
-/// <summary>Aufgaben des Projekts AProject: die geladenen, wenn es das aktive ist, sonst frisch gelesen.</summary>
-function TasksOfProject(AOwner: TAtlasTaskRunner; const AProject: string): TAtlasTaskDefinitions;
-var
-  mIssues: TArray<string>;
-begin
-  if SameText(AProject, AOwner.FLoaded.Project) then
-  begin
-    Result := AOwner.Definitions;
-  end
-  else
-  begin
-    Result := TAtlasTaskProjects.DefinitionsOf(AProject, AOwner.GroupFileOf(AProject), mIssues);
-  end;
+  Result := RunInProject(FLoaded.Project, AName, '', AReason);
 end;
 
 /// <summary>tasks.saveBeforeRun: geänderte Dateien über ASave speichern.</summary>
@@ -549,9 +519,10 @@ begin
   end;
 end;
 
-function TAtlasTaskRunner.RunInProject(const AProject, AName: string; out AReason: string): Boolean;
+function TAtlasTaskRunner.RunInProject(const AProject, AName, ATrigger: string; out AReason: string): Boolean;
 var
   mTasks: TAtlasTaskDefinitions;
+  mIssues: TArray<string>;
   mIndex: Integer;
 begin
   AReason := '';
@@ -561,7 +532,14 @@ begin
     AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.WelcomeQuickReasonOff);
     Exit;
   end;
-  mTasks := TasksOfProject(Self, AProject);
+  if SameText(AProject, FLoaded.Project) then
+  begin
+    mTasks := Definitions;
+  end
+  else
+  begin
+    mTasks := TAtlasTaskProjects.DefinitionsOf(AProject, GroupFileOf(AProject), mIssues);
+  end;
   mIndex := TAtlasTasks.IndexOf(mTasks, AName);
   if mIndex < 0 then
   begin
@@ -571,6 +549,12 @@ begin
   if FLauncher.Refuses(mTasks[mIndex], AReason) then
   begin
     Exit;
+  end;
+  if ATrigger <> '' then
+  begin
+    // Nach dem Speichern (#2299): gerade gespeichert, also nicht noch einmal speichern; Neustart statt Stapeln.
+    FFlow.RunTriggered(TargetOf(AProject), mTasks[mIndex], ATrigger);
+    Exit(True);
   end;
   SaveBeforeRun(FHost.SaveModified);
   Result := FFlow.Run(TargetOf(AProject), mTasks[mIndex]);
@@ -607,7 +591,7 @@ begin
     FHost.Say(TAtlasTasksTexts.Text(TAtlasTasksTextId.NoLast), True);
     Exit;
   end;
-  if not RunInProject(FFlow.LastTarget.Project, FFlow.LastName, mReason) and (mReason <> '') then
+  if not RunInProject(FFlow.LastTarget.Project, FFlow.LastName, '', mReason) and (mReason <> '') then
   begin
     FHost.Say(mReason, True);
   end;
@@ -789,7 +773,6 @@ procedure TAtlasTaskRunner.CancelAll;
 var
   mCount: Integer;
 begin
-  FSaves.Clear;
   mCount := FFlow.CancelAll;
   if mCount = 0 then
   begin
@@ -801,97 +784,11 @@ begin
   end;
 end;
 
-/// <summary>Jetzt in Millisekunden (Host.Clock, sonst die Uhr des Systems).</summary>
-function ClockOf(const AHost: TAtlasTaskRunnerHost): UInt64;
-begin
-  if Assigned(AHost.Clock) then
-  begin
-    Result := AHost.Clock();
-  end
-  else
-  begin
-    Result := TThread.GetTickCount64;
-  end;
-end;
-
-/// <summary>Gelten die Aufgaben nach dem Speichern (#2299)? Hauptschalter tasks.enabled und taskRunner.runOnSave.
-/// </summary>
-function RunOnSaveOn: Boolean;
-begin
-  Result := TAtlasSettings.Current.TasksEnabled and TAtlasSettings.Current.TasksRunOnSave;
-end;
-
-/// <summary>Eine vorgemerkte Aufgabe starten (#2299): Läuft sie schon, bricht der Ablauf sie ab und startet sie
-/// neu. Was sie nicht starten lässt (Befehl fehlt), steht leise in der Meldungsansicht.</summary>
-procedure StartOnSave(AOwner: TAtlasTaskRunner; const AStart: TAtlasTaskSaveStart);
-var
-  mTasks: TAtlasTaskDefinitions;
-  mIndex: Integer;
-  mReason: string;
-begin
-  mTasks := TasksOfProject(AOwner, AStart.Project);
-  mIndex := TAtlasTasks.IndexOf(mTasks, AStart.Name);
-  if mIndex < 0 then
-  begin
-    Exit;
-  end;
-  if AOwner.FLauncher.Refuses(mTasks[mIndex], mReason) then
-  begin
-    AOwner.FHost.Say(mReason, False);
-    Exit;
-  end;
-  AOwner.FFlow.RunTriggered(TargetOf(AStart.Project), mTasks[mIndex], TAtlasTaskTexts.SaveTrigger(AStart.Files));
-end;
-
-/// <summary>Fällige Aufgaben nach dem Speichern starten; ist der Schalter aus, wird das Vorgemerkte verworfen.
-/// </summary>
-procedure StartDueSaves(AOwner: TAtlasTaskRunner);
-var
-  mStart: TAtlasTaskSaveStart;
-  mBlocked: Boolean;
-begin
-  if not AOwner.FSaves.Pending then
-  begin
-    Exit;
-  end;
-  if not RunOnSaveOn then
-  begin
-    AOwner.FSaves.Clear;
-    Exit;
-  end;
-  mBlocked := Assigned(AOwner.FHost.Blocked) and AOwner.FHost.Blocked();
-  for mStart in AOwner.FSaves.Take(ClockOf(AOwner.FHost), mBlocked) do
-  begin
-    StartOnSave(AOwner, mStart);
-  end;
-end;
-
-procedure TAtlasTaskRunner.FileSaved(const AFileName: string);
-var
-  mTasks: TAtlasTaskDefinitions;
-begin
-  if not RunOnSaveOn then
-  begin
-    Exit;
-  end;
-  // Erst laden (der Takt merkt Änderungen der atlas.json erst nach bis zu 2 s), dann das Projekt lesen.
-  mTasks := Definitions;
-  FSaves.Saved(AFileName, FLoaded.Project, GroupFileOf(FLoaded.Project), mTasks, ClockOf(FHost));
-end;
-
-procedure TAtlasTaskRunner.PollSaves;
-begin
-  TAtlasGuard.Run(TAtlasFeature.Tasks,
-    procedure
-    begin
-      StartDueSaves(Self);
-    end);
-end;
-
 function TAtlasTaskRunner.BeforeCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
 var
   mGlobal: TAtlasTaskBeforeBuild;
   mTasks: TAtlasTaskDefinitions;
+  mIssues: TArray<string>;
   mPlan: TAtlasTaskPreBuildPlan;
   mAction: TAtlasTaskPreBuildAction;
 begin
@@ -902,7 +799,15 @@ begin
     Exit;
   end;
   TAtlasTasks.TryBeforeBuild(TAtlasSettings.Current.TasksBeforeBuild, mGlobal);
-  mTasks := TAtlasTasks.BeforeBuild(TasksOfProject(Self, AProject.FileName), mGlobal);
+  if SameText(AProject.FileName, FLoaded.Project) then
+  begin
+    mTasks := TAtlasTasks.BeforeBuild(Definitions, mGlobal);
+  end
+  else
+  begin
+    mTasks := TAtlasTasks.BeforeBuild(TAtlasTaskProjects.DefinitionsOf(AProject.FileName,
+      GroupFileOf(AProject.FileName), mIssues), mGlobal);
+  end;
   mPlan := TAtlasTaskPlan.PreBuild(mTasks, mGlobal);
   mAction := FFlow.PreBuild.Decide(AProject, mPlan.HasBlock, mPlan.HasWarn, TThread.GetTickCount64);
   case mAction of
