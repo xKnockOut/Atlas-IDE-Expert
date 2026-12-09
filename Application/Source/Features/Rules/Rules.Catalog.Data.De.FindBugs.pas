@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..695] of string = (
+  cCatalogLinesDeFindBugs: array[0..706] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -1011,6 +1011,26 @@ const
     ' die Liste nicht nennt. Nur Abfragen (Count, ContainsKey, TryGetValue, IndexOf, Contains) und Lesezugriffe mit anderem Schlüssel oder Index lassen ihn bestehen. Schlüssel und Suchwert müssen auf beide' +
     'n Seiten derselbe Text und ohne Aufruf sein. Still bei TryAdd und AddOrSetValue, im richtigen Zweig und bei Typen, die nicht sicher Liste, Wörterbuch oder dynamisches Array sind. Konfidenz hoch, keine' +
     ' Korrektur; die Meldung nennt die Zeile der Prüfung."',
+    '    },',
+    '{',
+    '      "id": "indexof-result-unchecked",',
+    '      "name": "IndexOf-Ergebnis ungeprüft als Index",',
+    '      "description": "IndexOf liefert -1, wenn nichts gefunden wird. Wird das Ergebnis ohne Vergleich als Index benutzt, folgt EListError „List index out of bounds (-1)“, und zwar genau in dem seltene' +
+    'n Fall, in dem der Eintrag fehlt; Tests mit vorhandenem Eintrag bleiben grün. Quellen: IndexOf, IndexOfName, IndexOfObject und IndexOfItem auf TStrings, TList, TList<T> und Ableitungen (Option sources' +
+    '). Gemeldet wird nur innerhalb einer Routine: Das Ergebnis steht direkt als Index (X[...], X.Items[...], X.Strings[...], X.Objects[...], Delete, Exchange, Move einer Liste), oder es wird einer lokalen' +
+    ' Variablen zugewiesen (auch var X := ...), die als Nächstes als solcher Index dient; jede andere Verwendung der Variablen gilt als Prüfung (Vergleich, Assert, Übergabe, Rechnung, neue Zuweisung), und ' +
+    'je Suche kommt ein Befund. Felder und globale Variablen werden nicht verfolgt, weil ein Aufruf sie ändern kann. Still, wenn die Liste und der gesuchte Wert in einer Bedingung von if oder while um den ' +
+    'Zugriff, im linken Operand von and oder or oder in einer früheren Anweisung derselben Folge vorkommen (Prüfung, Add desselben Werts), wenn der Wert aus der Liste selbst stammt (X.IndexOf(X[I])), bei u' +
+    'nbekanntem Typ des Empfängers und bei Klassen mit eigenem IndexOf. Beweist eine Prüfung das Gegenteil (IndexOf < 0), meldet access-after-negative-check. Die Option sources ersetzt die Namen der Quelle' +
+    'n; Namen außerhalb der Vorgabe gelten für jedes Objekt. Konfidenz hoch. Korrektur (nicht sicher; nur eine einzeilige eigene Anweisung in einem begin-end): in if X >= 0 then einschließen, bei einem dir' +
+    'ekten Aufruf mit der Suche in der Bedingung.",',
+    '      "options": [',
+    '        {',
+    '          "name": "sources",',
+    '          "description": "Namen der Methoden, deren Ergebnis -1 ist, wenn nichts gefunden wird. Die Namen der Vorgabe brauchen eine Liste (TStrings, TList, TList<T>) als Empfänger; andere Namen, z. B.' +
+    ' ein eigenes FindIndex, gelten für jedes Objekt. Ersetzt die Vorgabe; eine leere Liste schaltet die Regel ab."',
+    '        }',
+    '      ]',
     '    },',
     '{',
     '      "id": "ignored-result",',

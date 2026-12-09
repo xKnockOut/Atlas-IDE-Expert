@@ -32,6 +32,10 @@ type
     function Path(const AName: string): string;
     function Run(const AArgs: TArray<string>): Integer;
     function OutputText: string;
+    /// <summary>Viele kleine Units mit Treffern, TODOs und Unterdrückungen im Ordner Many.</summary>
+    procedure WriteManyUnits;
+    /// <summary>Lauf mit 1 und mit 8 Threads: gleicher Exit-Code und gleiche Ausgabe; liefert die Ausgabe.</summary>
+    function SameWithThreads(const AArgs: TArray<string>): string;
   public
     [Setup]
     procedure Setup;
@@ -90,6 +94,17 @@ type
     procedure MutateFormatsAndExitCodes;
     [Test]
     procedure SuppressionStatsGiveZero;
+    /// <summary>#2952: --threads ändert nur die Dauer: SARIF, JSON, Text, --metrics, --todos und
+    /// --suppression-stats sind mit 1 und mit 8 Threads gleich, auch mit Syntaxfehler in einer Unit.</summary>
+    [Test]
+    procedure ThreadsGiveTheSameOutput;
+    /// <summary>#2952: --update-baseline schreibt mit 1 und mit 8 Threads dieselbe Datei; der Lauf mit dieser
+    /// Baseline ist mit beiden gleich und sauber.</summary>
+    [Test]
+    procedure ThreadsGiveTheSameBaseline;
+    /// <summary>#2952: Ein Lauf mit mehr Threads als Dateien und mit automatischer Zahl (0) geht ebenso.</summary>
+    [Test]
+    procedure ThreadsBeyondFileCountAndAutomatic;
     [Test]
     procedure UpdatedBaselineHidesFindings;
     [Test]
@@ -535,6 +550,101 @@ procedure TShellLinterTests.SuppressionStatsGiveZero;
 begin
   Assert.AreEqual(0, Run(['--check', Path('Src/Kaputt.pas'), '--suppression-stats', '--format', 'json']));
   Assert.AreNotEqual('', Trim(OutputText));
+end;
+
+procedure TShellLinterTests.WriteManyUnits;
+const
+  cManyUnit = 'unit Viel%0:d;'#13#10'interface'#13#10'implementation'#13#10'// TODO: Nr. %0:d'#13#10 +
+    'procedure Lauf;'#13#10'begin'#13#10'%1:s  with TObject.Create do'#13#10'    Free;'#13#10'end;'#13#10'end.'#13#10;
+var
+  mIndex: Integer;
+  mIgnore: string;
+begin
+  ForceDirectories(Path('Many'));
+  for mIndex := 1 to 40 do
+  begin
+    mIgnore := '';
+    if mIndex mod 5 = 0 then
+    begin
+      mIgnore := '  // lsp-ignore: with-statement'#13#10;
+    end;
+    TFile.WriteAllText(Path(Format('Many/Viel%d.pas', [mIndex])), Format(cManyUnit, [mIndex, mIgnore]));
+  end;
+  TFile.WriteAllText(Path('Many/Kaputt.pas'), cBrokenUnit);
+end;
+
+function TShellLinterTests.SameWithThreads(const AArgs: TArray<string>): string;
+var
+  mArgs: TArray<string>;
+  mCode: Integer;
+  mText: string;
+  mThreads: string;
+begin
+  Result := '';
+  mCode := -1;
+  for mThreads in TArray<string>.Create('1', '8') do
+  begin
+    mArgs := TArray<string>.Create('--check', Path('Many'), '--no-index', '--threads', mThreads);
+    mArgs := mArgs + AArgs;
+    if mThreads = '1' then
+    begin
+      mCode := Run(mArgs);
+      Result := OutputText;
+    end
+    else
+    begin
+      mText := string.Join(' ', AArgs);
+      Assert.AreEqual(mCode, Run(mArgs), 'Exit-Code ' + mText);
+      Assert.IsTrue(Result = OutputText, 'Ausgabe weicht mit 8 Threads ab: ' + mText);
+    end;
+  end;
+end;
+
+procedure TShellLinterTests.ThreadsGiveTheSameOutput;
+begin
+  WriteManyUnits;
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--format', 'sarif')), 'with-statement');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--format', 'json')), 'Kaputt.pas');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--format', 'text')), 'Viel40.pas');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--metrics')), 'Viel1');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--metrics', '--format', 'json')), 'Viel1');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--todos')), 'Nr. 7');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--todos', '--format', 'json')), 'Nr. 7');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--suppression-stats', '--format', 'json')),
+    'with-statement');
+end;
+
+procedure TShellLinterTests.ThreadsGiveTheSameBaseline;
+var
+  mFirst, mSecond: string;
+begin
+  WriteManyUnits;
+  Assert.AreEqual(0, Run(['--check', Path('Many'), '--no-index', '--threads', '1', '--update-baseline',
+    '--baseline=' + Path('b1.json')]));
+  Assert.AreEqual(0, Run(['--check', Path('Many'), '--no-index', '--threads', '8', '--update-baseline',
+    '--baseline=' + Path('b8.json')]));
+  mFirst := TFile.ReadAllText(Path('b1.json'));
+  mSecond := TFile.ReadAllText(Path('b8.json'));
+  Assert.IsTrue(mFirst <> '', 'Baseline geschrieben');
+  Assert.IsTrue(mFirst = mSecond, 'Baseline-Datei weicht mit 8 Threads ab');
+  // Mit der Baseline ist nichts neu: gleicher Exit-Code und gleiche Ausgabe.
+  SameWithThreads(TArray<string>.Create('--baseline', Path('b1.json'), '--format', 'sarif'));
+  SameWithThreads(TArray<string>.Create('--baseline', Path('b1.json'), '--format', 'json'));
+end;
+
+procedure TShellLinterTests.ThreadsBeyondFileCountAndAutomatic;
+var
+  mExpected: string;
+begin
+  mExpected := '';
+  Assert.AreEqual(1, Run(['--check', Path('Src'), '--no-index', '--format', 'json', '--threads', '1']));
+  mExpected := OutputText;
+  Assert.AreEqual(1, Run(['--check', Path('Src'), '--no-index', '--format', 'json', '--threads', '64']));
+  Assert.IsTrue(mExpected = OutputText, '64 Threads für zwei Dateien');
+  Assert.AreEqual(1, Run(['--check', Path('Src'), '--no-index', '--format', 'json', '--threads', '0']));
+  Assert.IsTrue(mExpected = OutputText, 'automatische Zahl');
+  Assert.AreEqual(1, Run(['--check', Path('Src/Kaputt.pas'), '--no-index', '--format', 'json', '--threads', '8']));
+  Assert.Contains(OutputText, 'Kaputt.pas');
 end;
 
 procedure TShellLinterTests.UpdatedBaselineHidesFindings;

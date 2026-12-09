@@ -12,6 +12,16 @@ Zurück zum [README](../../../README_DE.md)
 
 Einstellungen: `build.zeroHints`, `build.warningsAsErrors`
 
+### Ablauf des Builds
+
+- unter der Zusammenfassung eine Zeile je Schritt mit Zeichen (✓ bestanden, ! mit Befund weitergelaufen, ✗ abgebrochen, · nicht gelaufen), Name, Kurztext und Dauer: laufendes Programm beenden, Projektaufgaben vor dem Build, Prüfung vor dem Compile, Release-Wächter, Compile
+- bei Erfolg eingeklappt unter „Ablauf: 5 Schritte, 47,8 s“, bei Befund oder Abbruch offen; mit `build.summary` aus nur dann
+- bricht ein Schritt den Build ab, steht darunter die Meldung von Atlas mit dem Grund, danach die Schritte „nicht gelaufen“; Doppelklick auf eine Zeile mit Fundstelle springt dorthin
+- Teilnehmer ohne Rückmeldung (Aufgaben ohne `tasks.beforeBuild`, kein laufendes Programm) erscheinen nicht
+- für KI-Assistenten liefert `get_last_build` den Ablauf als `steps` samt `cancelled` und `reason`; so sehen sie, warum ein Build nicht lief
+
+Einstellung: `build.summary`
+
 ### Ohne Kommandozeilen-Compiler (Starter, Community)
 
 - Beim Start sieht Atlas im Ordner der Installation nach, ob `dcc32.exe` oder `dcc64.exe` da sind (#1822); RAD Studio Starter und je nach Version Community haben keinen Kommandozeilen-Compiler
@@ -29,6 +39,15 @@ Einstellung: `diagnostics.editionCheck` (aus = Verhalten wie vorher)
 - oder schaltet die Warnung in den Projektoptionen ab
 
 Einstellungen: `refactoring.disableWarning`
+
+### Compilermeldungen an der Stelle erklären
+
+- „Erklären“ im Hover einer Meldung (und in „Atlas-Prüfung“) liest die gemeldete Zeile und nennt unter „Wahrscheinlich hier“ die Falle, die dort wirklich zutrifft (etwa zwei gleich gebaute Methodenreferenztypen unter Delphi 12 oder `TMonitor`, das `Vcl.Forms` verdeckt); die übrigen Ursachen der Nummer stehen darunter.
+- Kennt Atlas eine sichere Korrektur, zeigt der Dialog „Korrigieren …“ mit Vorschau als Diff; nichts wird ohne Bestätigung geändert, ein Rückgängig-Schritt macht es ungeschehen.
+- Folgefehler (`E2250` nach `E2003`/`E2010`, `F2063`) sind markiert.
+- Eigene Fallen des Teams: `compiler.trapCatalog` nennt eine JSON-Datei (relativ zur `atlas.json`) mit Einträgen `{id, codes, names, line, lineAlso, lineNot, rule, title, reason, fix}`; sie gelten vor den eingebauten Fallen, in der IDE wie im MCP-Werkzeug `explain_compiler_message`. Ein Fehler in der Datei fällt als Hinweis in der Antwort auf, nie als Ausnahme.
+
+Einstellungen: `hover.explainMessages`, `hover.explainAtLocation`, `compiler.trapCatalog`
 
 ### Schnellkorrekturen für Compilermeldungen
 

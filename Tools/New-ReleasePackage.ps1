@@ -58,7 +58,8 @@ if (-not $OutFile) {
     $OutFile = Join-Path $Bin "atlas-ide-expert-$Version.zip"
 }
 
-# Check-Version und Check-Tips enden bei einem Fehler mit exit 1; das bricht nur das gerufene Skript ab.
+# Check-Version, Check-Tips und Check-KnownHangs enden bei einem Fehler mit exit 1; das bricht nur das gerufene
+# Skript ab.
 $global:LASTEXITCODE = 0
 & (Join-Path $PSScriptRoot 'Check-Version.ps1') -Expected $Version -Root $Root | Out-Null
 if ($global:LASTEXITCODE -ne 0) {
@@ -143,6 +144,14 @@ try {
     }
     Copy-Item (Join $Root, 'Setup', 'tips.json') $Dist
     Copy-Item (Join $Root, 'Setup', 'Tipps') (Join-Path $Dist 'Tipps') -Recurse
+    # Bekannte Ursachen von Hängern (#3636): Die Auswertung des Diagnosepakets liest known-hangs.json neben dem
+    # Server; eine kaputte Datei bricht den Release ab, statt Pakete ohne Urteile auszuliefern.
+    $global:LASTEXITCODE = 0
+    & (Join-Path $PSScriptRoot 'Check-KnownHangs.ps1') -Root $Root | Out-Null
+    if ($global:LASTEXITCODE -ne 0) {
+        throw 'Bekannte Hänger fehlerhaft (Check-KnownHangs.ps1)'
+    }
+    Copy-Item (Join $Root, 'Setup', 'known-hangs.json') $Dist
     # „Atlas-Doku“ der Willkommensseite (#766): Nutzer-Doku als HTML im Ordner Doku.
     if (-not $NoDocs) {
         & (Join-Path $PSScriptRoot 'Build-Docs.ps1') -Root $Root -OutDir (Join-Path $Dist 'Doku') | Out-Null
