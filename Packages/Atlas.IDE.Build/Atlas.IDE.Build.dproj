@@ -221,6 +221,13 @@
         <DCCReference Include="Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.pas"/>
         <DCCReference Include="Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.View.pas"/>
         <DCCReference Include="Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Contract.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectOptionSearch.pas"/>
+        <DCCReference Include="Source\ProjectOptionSearch\Hosting\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service.pas"/>
+        <DCCReference Include="Source\ProjectOptionSearch\Hosting\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\ProjectOptionSearch\Hosting\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\ProjectOptionSearch\Adapters\Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette.pas"/>
+        <DCCReference Include="Source\ProjectOptionSearch\Atlas.IDE.Build.ProjectOptionSearch.View.pas"/>
+        <DCCReference Include="Source\ProjectOptionSearch\Atlas.IDE.Build.ProjectOptionSearch.Contract.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Build.Shell.ProjectParts;
 
 // Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #790): Projektoptionen,
-// Projektänderungen und Versionsinfo. Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie
+// Projektänderungen, Optionssuche und Versionsinfo. Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie
 // ab der Stufe Safe (nicht Minimal), die Versionsinfo zusätzlich, solange dialogs.versionInfo an ist. Die Composition
 // fügt die Teile ihrer eigenen an.
 
@@ -25,6 +25,7 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.ProjectOptionSearch,
   Atlas.IDE.Build.Shell.VersionInfo;
 
 var
@@ -50,6 +51,16 @@ end;
 procedure StopProjectChanges;
 begin
   TAtlasBuildShellProjectChanges.Stop;
+end;
+
+procedure StartProjectOptionSearch;
+begin
+  TAtlasBuildShellProjectOptionSearch.Start(GScope);
+end;
+
+procedure StopProjectOptionSearch;
+begin
+  TAtlasBuildShellProjectOptionSearch.Stop;
 end;
 
 procedure StartVersionInfo;
@@ -84,6 +95,13 @@ begin
     // Projektänderungen (#561): der Teil hält nur beim Öffnen den Stand der Projekte fest.
     SafePart('ProjectChanges', nil, TAtlasBuildShellProjectChanges.Started, StartProjectChanges,
       StopProjectChanges),
+    // Optionssuche (#792): Befehl auf Abruf und Präfix „option:“ der Palette, solange dialogs.projectOptionsSearch an
+    // ist; kein Zeitgeber, nur die Dienste.
+    SafePart('ProjectOptionSearch',
+      function: Boolean
+      begin
+        Result := TAtlasIdeSettings.Current.DialogsProjectOptionsSearch;
+      end, TAtlasBuildShellProjectOptionSearch.Started, StartProjectOptionSearch, StopProjectOptionSearch),
     // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build, solange dialogs.versionInfo an ist.
     SafePart('VersionInfo',
       function: Boolean

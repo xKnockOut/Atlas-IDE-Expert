@@ -24,6 +24,8 @@ type
     [Test]
     procedure PrefixChoosesSource;
     [Test]
+    procedure PrefixIgnoresCase;
+    [Test]
     procedure ExecuteGoesToActiveSource;
     [Test]
     procedure CombineKeepsSingleSource;
@@ -51,6 +53,12 @@ type
   end;
 
   TFakePrefixSource = class(TFakeSource, IAtlasPalettePrefix)
+  public
+    function Prefix: string;
+  end;
+
+  /// <summary>Präfix aus Buchstaben („option:“, #792): Groß- und Kleinschreibung der Eingabe zählt nicht.</summary>
+  TFakeWordSource = class(TFakeSource, IAtlasPalettePrefix)
   public
     function Prefix: string;
   end;
@@ -86,6 +94,11 @@ end;
 function TFakePrefixSource.Prefix: string;
 begin
   Result := '?';
+end;
+
+function TFakeWordSource.Prefix: string;
+begin
+  Result := 'option:';
 end;
 
 { TAtlasModulePaletteSourcesTests }
@@ -133,6 +146,28 @@ begin
   mSources.Changed('?rabatt');
   Assert.AreEqual('meaning', FShown);
   Assert.AreEqual('issues:build;meaning:?rabatt;', FLog, 'nur die aktive Quelle fragt');
+  mSources.Closed;
+end;
+
+procedure TAtlasModulePaletteSourcesTests.PrefixIgnoresCase;
+var
+  mSources: IAtlasPaletteSource;
+  mSelf: TAtlasModulePaletteSourcesTests;
+begin
+  mSelf := Self;
+  mSources := TAtlasModulePaletteSources.Combine(TArray<IAtlasPaletteSource>.Create(
+    TFakeWordSource.Create('options', Log()), TFakeSource.Create('issues', Log())));
+  mSources.Opened(
+    procedure(AGroup: TAtlasPaletteGroup)
+    begin
+      mSelf.FShown := AGroup.Title;
+    end);
+  mSources.Changed('Option: range');
+  Assert.AreEqual('options', FShown, 'Großschreibung am Anfang');
+  mSources.Changed('OPTION:$R');
+  Assert.AreEqual('options', FShown, 'Großbuchstaben');
+  mSources.Changed('optional');
+  Assert.AreEqual('issues', FShown, 'ohne Doppelpunkt kein Präfix');
   mSources.Closed;
 end;
 

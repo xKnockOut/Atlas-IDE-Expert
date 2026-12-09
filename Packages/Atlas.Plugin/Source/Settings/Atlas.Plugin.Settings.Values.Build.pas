@@ -349,6 +349,10 @@ type
     /// mit Herkunft (Projektoption, Include-Datei, Direktive mit Zeile); Abweichungen von der .dproj hervorgehoben.
     /// Aus = kein Fenster, kein Befehl, keine Anfrage.</summary>
     BuildCompilerSwitches: Boolean;
+    /// <summary>Suchfenster für Projektoptionen (#792, dialogs.projectOptionsSearch, Befehl Atlas.ProjectOptionSearch
+    /// und Präfix „option:“ der Befehlspalette): Option nach Name, Compiler-Schalter oder Wert finden, mit Seite und
+    /// Wert je Konfiguration. Aus = kein Befehl, kein Präfix, keine Anfrage.</summary>
+    DialogsProjectOptionsSearch: Boolean;
     /// <summary>Feld in der Statusleiste mit den Schaltern, die an der Cursorposition von der .dproj abweichen („R−
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
@@ -562,6 +566,7 @@ begin
   Result.DefaultSummary;
   Result.BuildWarningsAsErrors := '';
   Result.DefaultCompilerMessages;
+  Result.DialogsProjectOptionsSearch := True;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
@@ -809,6 +814,18 @@ end;
 
 procedure TAtlasPluginBuildSettings.ExchangeRelease(const AIo: TAtlasSettingsExchange);
 begin
+  AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
+  AIo.Flag('DialogsProjectOptionsSearch', DialogsProjectOptionsSearch);
+  AIo.Flag('ReleaseGuard', ReleaseGuard);
+  AIo.Text('BuildGate', BuildGate);
+  AIo.Flag('TasksEnabled', TasksEnabled);
+  AIo.Flag('TasksProblemsFromOutput', TasksProblemsFromOutput);
+  AIo.Text('TasksBeforeBuild', TasksBeforeBuild);
+  AIo.Flag('TasksSaveBeforeRun', TasksSaveBeforeRun);
+  AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
+  AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
+  AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
+  AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Text('ReleaseDebugUnits', ReleaseDebugUnits);

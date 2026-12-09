@@ -88,6 +88,8 @@ contains
   Atlas.Common.Projects.UnitAliases in 'Source\Projects\Atlas.Common.Projects.UnitAliases.pas',
   Atlas.Common.Projects.UnitLookup in 'Source\Projects\Atlas.Common.Projects.UnitLookup.pas',
   Atlas.Common.Projects.Options in 'Source\Projects\Atlas.Common.Projects.Options.pas',
+  Atlas.Common.Projects.OptionCatalog in 'Source\Projects\Atlas.Common.Projects.OptionCatalog.pas',
+  Atlas.Common.Projects.OptionSearch in 'Source\Projects\Atlas.Common.Projects.OptionSearch.pas',
   Atlas.Common.Projects.Changes in 'Source\Projects\Atlas.Common.Projects.Changes.pas',
   Atlas.Common.CodeActions.Contract in 'Source\CodeActions\Atlas.Common.CodeActions.Contract.pas',
   Atlas.Common.CodeActions.Json in 'Source\CodeActions\Atlas.Common.CodeActions.Json.pas',

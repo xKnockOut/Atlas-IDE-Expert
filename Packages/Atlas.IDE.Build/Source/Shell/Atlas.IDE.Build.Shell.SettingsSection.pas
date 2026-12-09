@@ -75,6 +75,8 @@ begin
     [cBuildTabMarkerNames[0], cBuildTabMarkerNames[1], cBuildTabMarkerNames[2]]);
   // Hilfe bei internen Compilerfehlern (#566).
   Switch('build.internalErrorHelp', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildInternalErrorHelp));
+  // Suchfenster für Projektoptionen (#792).
+  Switch('dialogs.projectOptionsSearch', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsProjectOptionsSearch));
   // Startprofile (#575).
   Switch('startProfiles.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfiles));
   Switch('startProfiles.statusField', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfilesStatusField));
