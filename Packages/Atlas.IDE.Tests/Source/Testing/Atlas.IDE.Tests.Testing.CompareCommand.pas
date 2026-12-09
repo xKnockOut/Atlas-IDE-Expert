@@ -94,12 +94,10 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math,
   Atlas.Text.Lines,
   Atlas.Text.DUnitX,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Tests.Testing.Debugger,
+  Atlas.IDE.Tests.Testing.TestNavigation,
   Atlas.IDE.Tests.Testing.ApprovalFiles,
   Atlas.IDE.Tests.Testing.Compare,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -216,17 +214,12 @@ end;
 
 procedure TAtlasIdeTestCompare.GoToTest(const AKey: string; const ACase: TTestCaseResult);
 var
-  mProject, mFileName: string;
-  mLine: Integer;
+  mProject: string;
 begin
-  if not FProjects.TryGetValue(AKey, mProject) or
-    not TAtlasIdeTestDebugger.LocateByName(mProject, ACase.FullName, mFileName, mLine) then
+  if not FProjects.TryGetValue(AKey, mProject) or not TAtlasIdeTestNavigation.GoToTest(mProject, ACase.FullName) then
   begin
     FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsSlowestNotFound, [TAtlasTestRun.ShortName(ACase)]));
-    Exit;
   end;
-  // LocateByName zählt ab 1, der Editor ab 0.
-  TAtlasIdeNavigation.GoToLocation(mFileName, Max(mLine - 1, 0), 0);
 end;
 
 class function TAtlasIdeTestCompare.Comparable(const ACase: TTestCaseResult): Boolean;

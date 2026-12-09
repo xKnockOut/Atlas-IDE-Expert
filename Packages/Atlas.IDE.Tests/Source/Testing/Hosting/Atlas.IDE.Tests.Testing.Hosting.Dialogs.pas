@@ -13,6 +13,7 @@ uses
   Vcl.Menus,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.Traces,
+  Atlas.IDE.Tests.Testing.Contract.Bisect,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -41,6 +42,7 @@ type
     function Slowest(const AList: TAtlasTestSlowList): Integer;
     procedure Benchmark(const AView: TAtlasBenchmarkView);
     function Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
+    function Bisect(const AInfo: TAtlasBisectInfo; out ACulprit: Integer): TAtlasBisectChoice;
     function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
       out ACases: TArray<TAtlasBoundaryCase>): TAtlasBoundaryAnswer;
     function CaseTable(const ATable: TAtlasTestCaseTable;
@@ -61,8 +63,7 @@ uses
   ToolsAPI,
   Atlas.Vcl.Forms.Choice,
   Atlas.IDE.Tests.Testing.Hosting.Texts,
-  Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog,
-  Atlas.IDE.Tests.Testing.Hosting.TracesDialog,
+  Atlas.IDE.Tests.Testing.Hosting.ViewDialogs,
   Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog,
   Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog,
   Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
@@ -158,12 +159,17 @@ end;
 
 procedure TAtlasTestsDialogWindows.Benchmark(const AView: TAtlasBenchmarkView);
 begin
-  TAtlasTestsBenchmarkDialog.Execute(AView);
+  TAtlasTestsViewDialogs.Benchmark(AView);
 end;
 
 function TAtlasTestsDialogWindows.Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
 begin
-  Result := TAtlasTestsTracesDialog.Execute(AView, ARemove);
+  Result := TAtlasTestsViewDialogs.Traces(AView, ARemove);
+end;
+
+function TAtlasTestsDialogWindows.Bisect(const AInfo: TAtlasBisectInfo; out ACulprit: Integer): TAtlasBisectChoice;
+begin
+  Result := TAtlasTestsViewDialogs.Bisect(AInfo, ACulprit);
 end;
 
 function TAtlasTestsDialogWindows.BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion;

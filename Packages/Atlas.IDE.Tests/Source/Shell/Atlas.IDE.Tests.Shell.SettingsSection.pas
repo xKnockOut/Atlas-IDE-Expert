@@ -86,6 +86,8 @@ begin
   Switch('tests.slowdown', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsSlowdown));
   Number('tests.slowdown.factor', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsSlowdownFactor));
   Number('tests.slowdown.minMs', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsSlowdownMinMs));
+  Switch('tests.bisect', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBisect));
+  Number('tests.bisect.repeats', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBisectRepeats));
   // Testlisten im Fenster „Atlas-Tests“ (#2167).
   Switch('tests.lists', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsLists));
   Key('tests.lists.runKey', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsListsRunKey));

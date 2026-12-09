@@ -184,6 +184,8 @@ begin
   Assert.IsTrue(ASettings.TestsSlowdown, 'langsamer gewordene Tests standardmäßig an (#2398)');
   Assert.AreEqual(3, ASettings.TestsSlowdownFactor, 'Faktor 3 (#2398)');
   Assert.AreEqual(50, ASettings.TestsSlowdownMinMs, 'mindestens 50 ms länger (#2398)');
+  Assert.IsTrue(ASettings.TestsBisect, 'Verursacher suchen standardmäßig an (#2400)');
+  Assert.AreEqual(1, ASettings.TestsBisectRepeats, 'ein Lauf je Schritt (#2400)');
   Assert.IsFalse(ASettings.TestsMutation, 'Mutationslauf standardmäßig aus, experimentell (#1460)');
   Assert.IsTrue(ASettings.TestsMutationMarks, 'Symbole des Mutationslaufs standardmäßig an (#1460)');
   Assert.IsTrue(ASettings.TestsMutationSuggest, 'Testvorschlag zu überlebenden Mutanten standardmäßig an (#2406)');
@@ -453,6 +455,8 @@ begin
   ASettings.TestsSlowdown := False;
   ASettings.TestsSlowdownFactor := 5;
   ASettings.TestsSlowdownMinMs := 120;
+  ASettings.TestsBisect := False;
+  ASettings.TestsBisectRepeats := 2;
   ASettings.TestsMutation := True;
   ASettings.TestsMutationMarks := False;
   ASettings.TestsMutationSuggest := False;
@@ -699,6 +703,8 @@ begin
   Assert.IsFalse(ALoaded.TestsSlowdown, 'tests.slowdown (#2398)');
   Assert.AreEqual(5, ALoaded.TestsSlowdownFactor, 'tests.slowdown.factor (#2398)');
   Assert.AreEqual(120, ALoaded.TestsSlowdownMinMs, 'tests.slowdown.minMs (#2398)');
+  Assert.IsFalse(ALoaded.TestsBisect, 'tests.bisect (#2400)');
+  Assert.AreEqual(2, ALoaded.TestsBisectRepeats, 'tests.bisect.repeats (#2400)');
   Assert.IsTrue(ALoaded.TestsMutation, 'tests.mutation (#1460)');
   Assert.IsFalse(ALoaded.TestsMutationMarks, 'tests.mutation.marks (#1460)');
   Assert.IsFalse(ALoaded.TestsMutationSuggest, 'tests.mutation.suggest (#2406)');
@@ -1288,6 +1294,13 @@ begin
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowdownFactor, ASettings.TestsSlowdownFactor);
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowdownMinMs, ASettings.TestsSlowdownMinMs);
+  // tests.bisect.repeats (#2400): 1 bis 3.
+  ASettings.TestsBisectRepeats := 0;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsBisectRepeats, ASettings.TestsBisectRepeats);
+  ASettings.TestsBisectRepeats := 9;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsBisectRepeats, ASettings.TestsBisectRepeats);
   // tests.boundaryCases.maxCases (#2173): 1 bis 200.
   ASettings.TestsBoundaryMax := 0;
   ASettings.Normalize;

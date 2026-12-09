@@ -50,11 +50,9 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math,
   Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Tests.Testing.Debugger,
+  Atlas.IDE.Tests.Testing.TestNavigation,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts;
 
@@ -78,17 +76,8 @@ begin
 end;
 
 procedure TAtlasIdeTestSlowest.Open(const AFullName: string);
-var
-  mFileName: string;
-  mLine: Integer;
 begin
-  if not TAtlasIdeTestDebugger.LocateByName(FProject, AFullName, mFileName, mLine) then
-  begin
-    FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsSlowestNotFound, [AFullName]));
-    Exit;
-  end;
-  // LocateByName zählt ab 1, der Editor ab 0.
-  TAtlasIdeNavigation.GoToLocation(mFileName, Max(mLine - 1, 0), 0);
+  TAtlasIdeTestNavigation.Open(FTests, FProject, AFullName);
 end;
 
 function TAtlasIdeTestSlowest.TrendOfProject: TAtlasTestTrendOf;
