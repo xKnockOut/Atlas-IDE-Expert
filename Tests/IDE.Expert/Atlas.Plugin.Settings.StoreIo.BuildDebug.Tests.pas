@@ -38,6 +38,10 @@ type
     /// Grenzen, Speichern und Laden.</summary>
     [Test]
     procedure BuildSummaryCompareOptions;
+    /// <summary>Blockierten Build einmal mit Grund übersteuern (#2639): build.gateOverride mit Vorgabe an, Speichern
+    /// und Laden.</summary>
+    [Test]
+    procedure BuildGateOverrideOption;
     /// <summary>Stufe der Prüfung je Branch (#2634): build.gateByBranch mit Vorgabe (leer), Normalisieren, Speichern
     /// und Laden.</summary>
     [Test]
@@ -300,7 +304,9 @@ begin
   Assert.AreEqual('off', mSettings.BuildGate, 'build.gate standardmäßig off (#529)');
   Assert.AreEqual('Release', mSettings.ReleaseConfigs);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    'memoryLeaks,versionInfo,outputFolder', mSettings.ReleaseChecks, 'alle Prüfungen an, Sollwerte aus');
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,outputFolder',
+    mSettings.ReleaseChecks, 'alle Prüfungen an, Sollwerte aus (Optimierung an, Laufzeit-Packages wie Debug)');
+  Assert.AreEqual('TestInsight.*', mSettings.ReleaseDebugUnits, 'Entwickler-Units der .dpr (#2301)');
   // Leeres Speicher-Objekt: Vorgaben.
   mStore := TMemoryStore.Create;
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -310,11 +316,14 @@ begin
   mSettings.BuildGate := 'BLOCK';
   mSettings.ReleaseConfigs := 'Release; Ship,, ship';
   mSettings.ReleaseChecks := '-assertions, rangeChecks=on, quatsch';
+  mSettings.ReleaseDebugUnits := '["TestInsight.*", "FastMM4Debug",, testinsight.*]';
   mSettings.Normalize;
   Assert.AreEqual('block', mSettings.BuildGate);
   Assert.AreEqual('Release, Ship', mSettings.ReleaseConfigs);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,-assertions=off,rangeChecks=on,overflowChecks=off,' +
-    'memoryLeaks,versionInfo,outputFolder', mSettings.ReleaseChecks);
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,outputFolder',
+    mSettings.ReleaseChecks);
+  Assert.AreEqual('TestInsight.*, FastMM4Debug', mSettings.ReleaseDebugUnits);
   mSettings.BuildGate := 'streng';
   mSettings.Normalize;
   Assert.AreEqual('off', mSettings.BuildGate);
@@ -329,6 +338,7 @@ begin
   Assert.AreEqual('warn', mLoaded.BuildGate);
   Assert.AreEqual('Release, Ship', mLoaded.ReleaseConfigs);
   Assert.AreEqual(mSettings.ReleaseChecks, mLoaded.ReleaseChecks);
+  Assert.AreEqual('TestInsight.*, FastMM4Debug', mLoaded.ReleaseDebugUnits);
 end;
 
 procedure TAtlasBuildDebugSettingsTests.TasksOptions;
@@ -346,6 +356,7 @@ begin
   Assert.IsFalse(mSettings.TasksOnlyFindings);
   Assert.IsTrue(mSettings.TasksSuggestSetup, 'Einrichtung vorschlagen standardmäßig an (#2298)');
   Assert.IsTrue(mSettings.TasksRunOnSave, 'Aufgaben nach dem Speichern standardmäßig an (#2299)');
+  Assert.IsTrue(mSettings.TasksStartProfiles, 'Aufgaben der Startprofile standardmäßig an (#2300)');
   // Normalisieren: Groß-/Kleinschreibung egal, Unbekanntes = off.
   mSettings.TasksBeforeBuild := ' Block ';
   mSettings.Normalize;
@@ -369,6 +380,7 @@ begin
   mSettings.TasksOnlyFindings := True;
   mSettings.TasksSuggestSetup := False;
   mSettings.TasksRunOnSave := False;
+  mSettings.TasksStartProfiles := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -381,6 +393,7 @@ begin
   Assert.IsTrue(mLoaded.TasksOnlyFindings);
   Assert.IsFalse(mLoaded.TasksSuggestSetup);
   Assert.IsFalse(mLoaded.TasksRunOnSave);
+  Assert.IsFalse(mLoaded.TasksStartProfiles);
 end;
 
 procedure TAtlasBuildDebugSettingsTests.BuildGateTimeoutOption;
@@ -427,6 +440,21 @@ begin
   Assert.IsFalse(mLoaded.BuildSummaryCompare);
   Assert.AreEqual(25, mLoaded.BuildSummarySizePercent);
   Assert.AreEqual(80, mLoaded.BuildSummaryDurationPercent);
+end;
+
+procedure TAtlasBuildDebugSettingsTests.BuildGateOverrideOption;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.BuildGateOverride, 'Vorgabe an');
+  mSettings.BuildGateOverride := False;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.BuildGateOverride);
 end;
 
 procedure TAtlasBuildDebugSettingsTests.BuildGateByBranchOption;

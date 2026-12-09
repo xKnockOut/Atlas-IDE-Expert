@@ -60,6 +60,10 @@
 //                 "rules": ["release-debug-define", …],
 //                 "builds": [{"configuration": "Release", "platform": "Win64",
 //                             "version": "1.2.0.0", "at": "…"}, …]},
+//     "gate": {"overrides": [{"at": "…", "source": "gate", "branch": "main",
+//                             "commit": "a1b2c3d",
+//                             "kinds": [{"rule": "unused-uses", "count": 1}, …],
+//                             "reason": "Probe für den Absturz"}, …]},
 //     "ci": {"provider": "jenkins", "server": "https://ci.firma.de",
 //            "job": "team/kasse", "branch": "main", "attempt": "…",
 //            "error": "timeout", "at": "…", "number": 482,
@@ -127,6 +131,11 @@
 // Doppelte), "builds" je Konfiguration und Plattform die Version des letzten
 // erfolgreichen Release-Builds (Grundlage von „unveränderte Version“; auch
 // für die Schnellaktion „Öffnen und bauen“ #764).
+// "gate" sind die letzten Builds, die ein blockiertes Gate einmal mit Grund
+// übersteuert haben (#2639, höchstens TAtlasProjectGate.cMaxOverrides, der
+// neueste vorn): Zeit, "source" (gate oder release), Branch, Commit, die
+// Befundarten mit Zahl der Treffer und der Grund (eine Zeile, höchstens
+// TAtlasProjectGate.cMaxReasonLength Zeichen).
 // "ci" ist der letzte Abruf vom Build-Server (#763, Bereich Testergebnisse):
 // Anbieter, Server (nur Schema, Rechner und Port, nie Zugangsdaten), Job und
 // bei Multibranch der Branch, zu dem der Stand gehört; "attempt" der letzte
@@ -177,6 +186,9 @@ type
   TAtlasProjectTests = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectTests;
   TAtlasProjectRelease = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectRelease;
   TAtlasProjectCi = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectCi;
+  TAtlasProjectGateKind = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectGateKind;
+  TAtlasProjectGateOverride = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectGateOverride;
+  TAtlasProjectGate = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectGate;
 
   TAtlasProjectSummary = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectSummary;
 
@@ -792,6 +804,10 @@ begin
   begin
     ARoot.AddPair('release', TAtlasSummarySections.ReleaseJson(ASummary.Release, TJsonRead.Obj(AOriginal, 'release')));
   end;
+  if ASummary.Gate.Known then
+  begin
+    ARoot.AddPair('gate', TAtlasSummarySections.GateJson(ASummary.Gate, TJsonRead.Obj(AOriginal, 'gate')));
+  end;
   if ASummary.Ci.Known then
   begin
     ARoot.AddPair('ci', TAtlasSummarySections.CiJson(ASummary.Ci, TJsonRead.Obj(AOriginal, 'ci')));
@@ -939,6 +955,7 @@ begin
     ASummary.Setup := TAtlasSummarySections.SetupOf(TJsonRead.Obj(mRoot, 'setup'));
     ASummary.Tests := TAtlasSummarySections.TestsOf(TJsonRead.Obj(mRoot, 'tests'));
     ASummary.Release := TAtlasSummarySections.ReleaseOf(TJsonRead.Obj(mRoot, 'release'));
+    ASummary.Gate := TAtlasSummarySections.GateOf(TJsonRead.Obj(mRoot, 'gate'));
     ASummary.Ci := TAtlasSummarySections.CiOf(TJsonRead.Obj(mRoot, 'ci'));
     Result := True;
   finally

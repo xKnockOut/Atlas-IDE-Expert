@@ -89,6 +89,15 @@ type
       virtual; abstract;
     /// <summary>Name für Meldungen, z. B. "Git".</summary>
     function Name: string; virtual; abstract;
+    /// <summary>Stand, den das Projekt vor ADays Tagen (von ANow aus) hatte, als Basis für Load (#2405, „letzte N
+    /// Tage“): bei Git der letzte Commit davor, ohne einen solchen der leere Baum (dann ist alles neu), bei SVN die
+    /// Datumsrevision.</summary>
+    function RefBefore(ADays: Integer; ANow: TDateTime): string; virtual; abstract;
+    /// <summary>Name des letzten Stands, mit dem das Arbeitsverzeichnis verglichen wird: HEAD bei Git, BASE bei SVN.
+    /// </summary>
+    function HeadRef: string; virtual; abstract;
+    /// <summary>Gibt es einen Abzweig vom Hauptzweig (Merge-Base)? Git ja, SVN nicht.</summary>
+    function HasMergeBase: Boolean; virtual; abstract;
     property RepoRoot: string read FRepoRoot;
     /// <summary>Geänderte Dateien als vollständige Pfade.</summary>
     property Files: TArray<string> read FFiles;
@@ -99,11 +108,17 @@ type
   private
     FGit: string;
     function Git(const AArguments: TArray<string>): TArray<string>;
+  public const
+    /// <summary>Der leere Baum von Git: wer damit vergleicht, sieht jede Zeile als neu.</summary>
+    cEmptyTree = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
   public
     /// <summary>AGit: vollständiger Pfad von git; '' = git aus PATH.</summary>
     constructor Create(const AProcess: ICompilerProcess; const AWorkingDir, AGit: string);
     procedure Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean); override;
     function Name: string; override;
+    function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
+    function HeadRef: string; override;
+    function HasMergeBase: Boolean; override;
   end;
 
   TSvnChanges = class(TVcsChanges)
@@ -118,6 +133,9 @@ type
       const AWorkingCopy: TAtlasVcsWorkingCopy; const ASvn: string; ATimeoutMs: Cardinal);
     procedure Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean); override;
     function Name: string; override;
+    function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
+    function HeadRef: string; override;
+    function HasMergeBase: Boolean; override;
   end;
 
 implementation
@@ -349,6 +367,29 @@ begin
   Result := 'Git';
 end;
 
+function TGitChanges.HeadRef: string;
+begin
+  Result := 'HEAD';
+end;
+
+function TGitChanges.HasMergeBase: Boolean;
+begin
+  Result := True;
+end;
+
+function TGitChanges.RefBefore(ADays: Integer; ANow: TDateTime): string;
+var
+  mOutput: TArray<string>;
+begin
+  // Der letzte Commit, der vor dem Stichtag liegt; git liest die Zeit als Ortszeit.
+  mOutput := Git(['rev-list', '-1', '--before=' + FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', ANow - ADays), 'HEAD']);
+  Result := cEmptyTree;
+  if (Length(mOutput) > 0) and (Trim(mOutput[0]) <> '') then
+  begin
+    Result := Trim(mOutput[0]);
+  end;
+end;
+
 function TGitChanges.Git(const AArguments: TArray<string>): TArray<string>;
 var
   mExitCode: Integer;
@@ -382,6 +423,22 @@ end;
 function TSvnChanges.Name: string;
 begin
   Result := 'SVN';
+end;
+
+function TSvnChanges.HeadRef: string;
+begin
+  Result := 'BASE';
+end;
+
+function TSvnChanges.HasMergeBase: Boolean;
+begin
+  Result := False;
+end;
+
+function TSvnChanges.RefBefore(ADays: Integer; ANow: TDateTime): string;
+begin
+  // svn löst Datumsrevisionen selbst auf: {20261108T2130} ist der Stand zu dieser Zeit.
+  Result := '{' + FormatDateTime('yyyymmdd"T"hhnn', ANow - ADays) + '}';
 end;
 
 function TSvnChanges.Svn(const AArguments: TArray<string>): TArray<string>;

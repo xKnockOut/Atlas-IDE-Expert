@@ -55,6 +55,10 @@ const
   cMaxUndoDepth = 200;
   cMinUndoMaxSizeMb = 1;
   cMaxUndoMaxSizeMb = 1024;
+  /// <summary>problems.newCode.days (#2405): Tage für die Basis „letzte Tage“.</summary>
+  cMinNewCodeDays = 1;
+  cMaxNewCodeDays = 365;
+  cDefaultNewCodeDays = 30;
   /// <summary>search.history (#893): Vorgabe und Höchstwert.</summary>
   cDefaultSearchHistory = 20;
   cMaxSearchHistory = 100;
@@ -328,6 +332,11 @@ type
     /// <summary>Zweigabdeckung neben dem Zeilenbalken (#2617, tests.coverage.branches): aus dem Zeilenbericht
     /// abgeleitet, welche Seite von if, case und while nie lief; halb gefüllte bzw. hohle Marke.</summary>
     TestCoverageBranches: Boolean;
+    /// <summary>Was als neuer Code gilt (#2405, problems.newCode.base): branch (Abzweig vom Hauptzweig, Vorgabe),
+    /// uncommitted (nicht übertragen) oder days (letzte problems.newCode.days Tage). Gemeinsame Wahl für „Geänderter
+    /// Code ohne Test“ und, mit #2374, für „Nur neuer Code“ in der Atlas-Prüfung.</summary>
+    ProblemsNewCodeBase: string;
+    ProblemsNewCodeDays: Integer;
     /// <summary>Befehl „TODOs des Projekts“ (#68, Atlas.TodoList); aus = der Befehl verschwindet.</summary>
     TodoList: Boolean;
     /// <summary>Befehl „Baseline des Projekts aktualisieren“ (#97, Atlas.UpdateBaseline) in der Befehlspalette;
@@ -1216,6 +1225,8 @@ begin
   Result.CodeLensUntested := True;
   Result.TestCoverage := True;
   Result.TestCoverageBranches := True;
+  Result.ProblemsNewCodeBase := 'branch';
+  Result.ProblemsNewCodeDays := cDefaultNewCodeDays;
   Result.TodoList := True;
   Result.BaselineUpdate := True;
   Result.MetricsReport := True;
@@ -1242,6 +1253,8 @@ begin
   XmlDocMaxLines := EnsureRange(XmlDocMaxLines, 0, cMaxXmlDocLines);
   HoverMembersMaxLines := EnsureRange(HoverMembersMaxLines, 0, cMaxHoverMembersLines);
   XmlDocExpand := Choice(XmlDocExpand, ['last', 'collapsed', 'expanded']);
+  ProblemsNewCodeBase := Choice(ProblemsNewCodeBase, ['branch', 'uncommitted', 'days']);
+  ProblemsNewCodeDays := EnsureRange(ProblemsNewCodeDays, cMinNewCodeDays, cMaxNewCodeDays);
   UndoMultiFileDepth := EnsureRange(UndoMultiFileDepth, cMinUndoDepth, cMaxUndoDepth);
   UndoMultiFileMaxSizeMb := EnsureRange(UndoMultiFileMaxSizeMb, cMinUndoMaxSizeMb, cMaxUndoMaxSizeMb);
   if SameText(Trim(UndoMultiFileOnConflict), 'abort') then
@@ -1291,6 +1304,8 @@ begin
   AIo.Flag('CodeLensUntested', CodeLensUntested);
   AIo.Flag('TestCoverage', TestCoverage);
   AIo.Flag('TestCoverageBranches', TestCoverageBranches);
+  AIo.Text('ProblemsNewCodeBase', ProblemsNewCodeBase);
+  AIo.Number('ProblemsNewCodeDays', ProblemsNewCodeDays);
   AIo.Flag('TodoList', TodoList);
   AIo.Flag('BaselineUpdate', BaselineUpdate);
   AIo.Flag('MetricsReport', MetricsReport);
