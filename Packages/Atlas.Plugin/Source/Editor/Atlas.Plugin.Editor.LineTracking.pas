@@ -60,6 +60,11 @@ type
     function SourceAt(ACurrent: Integer; out ASource: Integer): Boolean;
     /// <summary>Aktuelle Zeile der Quellzeile ASource; False, wenn gelöscht. Unverfolgte Zeilen: unverändert.</summary>
     function CurrentOf(ASource: Integer; out ACurrent: Integer): Boolean;
+    /// <summary>Bereich der Quellzeilen AStart bis AEnd auf den aktuellen Stand abbilden (Code-Aktion an einem
+    /// Befund, dessen Marke mitgewandert ist). ALines = nil: unverändert. False, wenn die Startzeile gelöscht
+    /// wurde; eine gelöschte Endzeile endet in der Startzeile.</summary>
+    class function Remap(ALines: TAtlasTrackedLines; AStart, AEnd: Integer; out ANewStart, ANewEnd: Integer): Boolean;
+      static;
     /// <summary>Verfolgte Quellzeilen.</summary>
     function Lines: TArray<Integer>;
     /// <summary>Stand, mit dem Reset zuletzt lief.</summary>
@@ -253,6 +258,26 @@ begin
     ACurrent := ASource;
   end;
   Result := ACurrent >= 0;
+end;
+
+class function TAtlasTrackedLines.Remap(ALines: TAtlasTrackedLines; AStart, AEnd: Integer;
+  out ANewStart, ANewEnd: Integer): Boolean;
+begin
+  ANewStart := AStart;
+  ANewEnd := AEnd;
+  if ALines = nil then
+  begin
+    Exit(True);
+  end;
+  Result := ALines.CurrentOf(AStart, ANewStart);
+  if not Result then
+  begin
+    Exit;
+  end;
+  if not ALines.CurrentOf(AEnd, ANewEnd) or (ANewEnd < ANewStart) then
+  begin
+    ANewEnd := ANewStart;
+  end;
 end;
 
 function TAtlasTrackedLines.Lines: TArray<Integer>;
