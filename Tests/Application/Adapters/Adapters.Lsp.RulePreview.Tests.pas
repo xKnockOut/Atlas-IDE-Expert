@@ -29,8 +29,6 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Tests.LspRules,
   Lsp.Contract,
-  Rules.Builtin,
-  Rules.CheckContext,
   Rules.Contract.Api,
   Rules.Providers.RulePreview,
   Adapters.Lsp.RulePreview;
@@ -46,22 +44,11 @@ begin
   Result := True;
 end;
 
-function Contexts: TRuleContextProvider;
-var
-  mContext: TRuleCheckContext;
-begin
-  mContext := Default(TRuleCheckContext);
-  mContext.Rules := BuiltinRules;
-  mContext.Settings := TServerSettings.Default;
-  mContext.RelativePath := 'U.pas';
-  Result := TTestLspRules.Fixed(mContext);
-end;
-
 function Adapter: ILspRulePreview;
 var
   mRules: IRuleWorkspacePreview;
 begin
-  mRules := TRulePreviewProvider.Create(Contexts(), ReadText);
+  mRules := TRulePreviewProvider.Create(TTestLspRules.Builtin('U.pas'), ReadText);
   Result := TLspRulePreviewAdapter.Wrap(mRules);
 end;
 
