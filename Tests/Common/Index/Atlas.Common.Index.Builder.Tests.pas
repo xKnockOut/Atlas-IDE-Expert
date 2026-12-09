@@ -1043,6 +1043,7 @@ begin
       StartTwoProjects(mFirst, mSecond, Resolve);
       WaitWhileZero(mWaiting, 5000);
       // Der zweite Aufbau hat dann längst gelesen und wartet auf das Schreiben.
+      // lsp-ignore: dunitx-fixed-sleep -- der zweite Aufbau liest und wartet: kein Signal vorhanden
       TThread.Sleep(300);
       mGate.SetEvent;
       mFirst.WaitFor;

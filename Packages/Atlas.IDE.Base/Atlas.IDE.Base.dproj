@@ -235,6 +235,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Order.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Placement.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.OpenWatch.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.ProjectOptions.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.Service.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Gutter\Atlas.ToolsApi.Gutter.Columns.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Keys\Atlas.ToolsApi.Keys.Hook.pas"/>
@@ -589,6 +590,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Marks.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Findings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsView.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.RelatedCells.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.ScopeProjects.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsCache.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.IdeErrors.pas"/>

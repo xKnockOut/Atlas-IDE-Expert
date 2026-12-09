@@ -96,6 +96,22 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Nur lesend: Ändern bleibt in den Projektoptionen der IDE.
 - Befehl `Atlas.ProjectOptions` (Atlas-Menü › Build › Projektoptionen vergleichen …); die Tabelle berechnet der Server (`atlas.server.projectOptions`)
 
+<a id="window-atlasprojectchanges"></a>
+### Projektänderungen anzeigen
+
+„Wer hat die Bereichsprüfung ausgeschaltet?“ Das Fenster listet in Klartext, was sich an der Projektdatei (`.dproj`) geändert hat, statt eines Vergleichs des XML.
+
+- Verglichen wird mit dem letzten Commit der Projektdatei (Git oder SVN); ohne Versionsverwaltung mit dem Stand beim Öffnen des Projekts.
+  - Verglichen wird die Datei auf der Platte: Hat das Projekt in der IDE ungespeicherte Änderungen, steht das im Fenster, und sie erscheinen erst nach dem Speichern.
+- Eine Zeile je Änderung, mit dem Geltungsbereich in Klammern: „Bedingtes Symbol `TRACE` entfernt (Release, alle Plattformen)“, „Suchpfad `..\Common` ergänzt (Debug, Win64)“, „Versionsinfo Build: `41` → `42` (alle Konfigurationen und Plattformen)“, „Unit `Orders.pas` ins Projekt aufgenommen“, „Plattform `Win64` ergänzt (Debug, Release)“.
+  - Listen (bedingte Symbole, Suchpfade, Namespaces, Unit-Aliase, Laufzeit-Packages) zählen Eintrag für Eintrag; bei Werten (Ausgabeordner, Optimierung, Versionsinfo) stehen alter und neuer Wert.
+  - Dieselbe Änderung in mehreren Konfigurationen und Plattformen ist eine Zeile mit ihrem Geltungsbereich („Release, alle Plattformen“, „alle Konfigurationen, Win64“).
+- Was keinen wirksamen Wert ändert, bleibt weg und wird gezählt („3 Änderungen ohne Wirkung ausgeblendet“): umsortierte Unit-Verweise (die IDE sortiert beim Speichern um), Leerraum, Einstellungen, die dem Geerbten ohnehin entsprechen.
+- „Rückgängig“ nimmt eine Änderung in den Projektoptionen der IDE zurück, auf der Ebene, auf der die Option gesetzt ist (Projekt, Konfiguration oder Plattform); das Projekt ist geändert, aber nicht gespeichert, die Änderung lässt sich also noch prüfen. Findet sich nicht jede Ebene oder jeder Eintrag, sagt die Meldung „nur teilweise zurückgenommen“.
+  - Nicht angeboten bei Units, Packages, Konfigurationen und Plattformen: Sie bleiben beim Projektmanager.
+- Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
+- Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.
@@ -206,6 +222,8 @@ Einstellungen: `tests.mutation` (aus), `tests.mutation.timeoutSec` (60), `tests.
 Für Exporte, Berichte, erzeugten Code oder JSON prüft ein Test das Ergebnis gegen eine gespeicherte Datei statt mit einem Assert je Zeile („Approval“). Die Hilfs-Unit `Atlas.Testing.Approval` liegt unter `Setup\Vorlagen` (MIT-Lizenz, nur RTL und DUnitX); ins Testprojekt kopieren oder ihren Ordner in den Suchpfad aufnehmen. Beispiel: [approval-tests.pas](../../Beispiele/approval-tests.pas).
 - `TApproval.Verify(Ergebnis, 'TFixture.Methode')` vergleicht mit `TFixture.Methode.approved.txt`; eine eigene Endung (`'.json'`) und ein Normalisierer für Datum oder GUID sind möglich.
 - Zeilenenden (CRLF, LF, CR) zählen nicht als Abweichung; Dateien sind UTF-8.
+
+Statt eines festen `Sleep(300)` vor dem Assert wartet die Hilfs-Unit `Atlas.Testing.Wait` (ebenfalls unter `Setup\Vorlagen`) auf eine Bedingung: `TWait.ForCondition(Bedingung, 5000, 'Prüfung kommt zur Ruhe')` prüft in kurzen Abständen, lässt Aufrufe im Hauptthread laufen und meldet nach der Zeitgrenze, worauf gewartet wurde. Die Prüfregel `dunitx-fixed-sleep` meldet feste Wartezeiten in Testmethoden; Sleep in Schleifen und anonymen Methoden bleibt still, bewusstes Warten (Zeitgeber, Fristen) bekommt `// lsp-ignore: dunitx-fixed-sleep -- Begründung`.
 - Weicht das Ergebnis ab, liegt daneben `….received.txt` und der Test schlägt fehl mit „Approval: Abweichung ab Zeile 3, siehe …“; ohne approved-Datei mit „neu, bitte prüfen“.
 - Übernehmen heißt: received in approved umbenennen und die approved-Datei einchecken; `.received.*` gehört in die Ignorierliste.
 - Ordner: `tests.approvalFolder` der nächsten `atlas.json` über dem Testprogramm (Vorgabe `Tests\Erwartet`, relativ zu ihrem Ordner); ohne `atlas.json` neben der nächsten `.dproj`. `TApproval.Folder` setzt ihn im Code.
