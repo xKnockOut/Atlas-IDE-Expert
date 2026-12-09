@@ -332,6 +332,8 @@ begin
   finally
     mFixer.Free;
   end;
+end;
+
 procedure TAtlasBulkFixFixerTests.BaselineFixAsksForAllRulesAndIgnoresTheBaseline;
 var
   mRules, mFiles: TArray<string>;
