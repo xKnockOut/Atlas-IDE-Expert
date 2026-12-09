@@ -1,0 +1,104 @@
+﻿unit Atlas.IDE.Base.Platform.Diagnostics.PackageLoadService;
+
+// Ladezeit je Package (#516): hält die Messung beim Start der IDE zusammen. Start meldet die Benachrichtigung an
+// (nur mit diagnostics.packageLoadTimes), Finish wertet nach der freien Nachrichtenschleife aus, schreibt die Werte der
+// letzten fünf Starts in package-loads.txt neben die übrigen Daten von Atlas und meldet wieder ab; Latest liefert, was
+// das Fenster „Ladezeit der Packages“ zeigt. Die Datei enthält nur Dateinamen und Millisekunden; ist sie nicht zu
+// schreiben, fehlt der Vergleich beim nächsten Start, sonst nichts.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Diagnostics.PackageLoads;
+
+type
+  TAtlasPackageLoadService = class
+  public const
+    cFileName = 'package-loads.txt';
+  public
+    /// <summary>Ordner der Daten von Atlas (%LOCALAPPDATA%\Atlas).</summary>
+    class function DefaultFolder: string; static;
+    /// <summary>Anmelden, wenn AEnabled; sonst bleibt Latest leer.</summary>
+    class procedure Start(AEnabled: Boolean); static;
+    /// <summary>Auswerten zum Zeitpunkt AEndMs (TAtlasWatchdog.Timestamp) und abmelden. AFolder ist der Ordner der
+    /// Datei mit den früheren Starts; '' = DefaultFolder.</summary>
+    class procedure Finish(AEndMs: Int64; const AFolder: string = ''); static;
+    /// <summary>Abmelden, ohne auszuwerten (vor dem Entladen).</summary>
+    class procedure Stop; static;
+    /// <summary>Werte des letzten Starts; ohne Messung leer.</summary>
+    class function Latest: TAtlasPackageLoadResult; static;
+  end;
+
+implementation
+
+uses
+  System.IOUtils,
+  Atlas.Plugin.Files.DataFile,
+  Atlas.IDE.Base.Platform.Diagnostics.PackageLoadWatch;
+
+var
+  GLatest: TAtlasPackageLoadResult;
+
+{ TAtlasPackageLoadService }
+
+class function TAtlasPackageLoadService.DefaultFolder: string;
+begin
+  Result := TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas');
+end;
+
+class procedure TAtlasPackageLoadService.Start(AEnabled: Boolean);
+begin
+  GLatest := Default(TAtlasPackageLoadResult);
+  if AEnabled then
+  begin
+    TAtlasPackageLoadWatch.Start;
+  end;
+end;
+
+class procedure TAtlasPackageLoadService.Finish(AEndMs: Int64; const AFolder: string);
+var
+  mFile, mText: string;
+  mHistory: TAtlasPackageLoadHistory;
+begin
+  if not TAtlasPackageLoadWatch.Active then
+  begin
+    Exit;
+  end;
+  TAtlasPackageLoadWatch.Stop;
+  mFile := AFolder;
+  if mFile = '' then
+  begin
+    mFile := DefaultFolder;
+  end;
+  mFile := TPath.Combine(mFile, cFileName);
+  mHistory := Default(TAtlasPackageLoadHistory);
+  if TAtlasDataFile.TryRead(mFile, mText) then
+  begin
+    mHistory := TAtlasPackageLoadHistory.Parse(mText);
+  end;
+  GLatest := TAtlasPackageLoads.Build(TAtlasPackageLoadWatch.Events, AEndMs, TAtlasPackageLoadWatch.Earlier,
+    TAtlasPackageLoadWatch.BeforeMs, mHistory);
+  mHistory.Add(GLatest.Rows);
+  try
+    TAtlasDataFile.Write(mFile, mHistory.Text);
+  except
+    on Exception do
+    begin
+      // Ohne Datei fehlt nur der Vergleich beim nächsten Start.
+      Exit;
+    end;
+  end;
+end;
+
+class procedure TAtlasPackageLoadService.Stop;
+begin
+  TAtlasPackageLoadWatch.Stop;
+end;
+
+class function TAtlasPackageLoadService.Latest: TAtlasPackageLoadResult;
+begin
+  Result := GLatest;
+end;
+
+end.

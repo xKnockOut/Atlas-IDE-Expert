@@ -303,6 +303,7 @@ Atlas.Plugin.Commands.ShortcutTips.Tests
 Atlas.Plugin.Diagnostics.BugReport.Tests
 Atlas.Plugin.Diagnostics.Edition.Tests
 Atlas.Plugin.Diagnostics.Hangs.Tests
+Atlas.Plugin.Diagnostics.PackageLoads.Tests
 Atlas.Plugin.Diagnostics.PluginReport.Tests
 Atlas.Plugin.Diagnostics.PluginTimings.Tests
 Atlas.Plugin.Diagnostics.Processes.Tests
