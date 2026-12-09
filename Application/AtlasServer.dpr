@@ -947,6 +947,7 @@ uses
   Core.Commands.Index in 'Source\Core\Core.Commands.Index.pas',
   Core.Compiler in 'Source\Core\Core.Compiler.pas',
   Lsp.MinimalCase in 'Source\Features\Lsp\Lsp.MinimalCase.pas',
+  Core.Linter.Patterns in 'Source\Core\Core.Linter.Patterns.pas',
   Platform.Server in 'Source\Platform\Platform.Server.pas',
   Rules.Providers.MinimalCase in 'Source\Features\Rules\Rules.Providers.MinimalCase.pas',
   Shell.Composition.Platform in 'Source\Shell\Shell.Composition.Platform.pas';
