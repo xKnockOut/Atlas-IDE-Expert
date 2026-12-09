@@ -7,7 +7,8 @@
 // WriteError, BuildRefusal, CloseError; ThrowOn („open“, „build“ oder
 // „run“) lässt diesen Aufruf eine Ausnahme „<Aufruf> wirft“ auslösen.
 // Calls schreibt mit („open“,
-// „write“, „build“, „run:<EXE>“, „close“), Written jeden geschriebenen Text.
+// „write“, „build“, „run:<EXE>“, „close“), Written jeden geschriebenen Text,
+// RunTests je Testlauf die Namen für --run (durch Komma; '' = alle Tests, #2399).
 
 interface
 
@@ -20,6 +21,7 @@ type
   private
     FCalls: TStringList;
     FWritten: TStringList;
+    FRunTests: TStringList;
     FOpenProblem: string;
     FWriteError: string;
     FBuildRefusal: string;
@@ -36,7 +38,7 @@ type
     function Name: string;
     procedure Write(const ALines: TArray<string>);
     function Build(const ADone: TAtlasMutationBuilt; out AReason: string): Boolean;
-    procedure Run(const AExecutable: string; const ADone: TAtlasMutationRan);
+    procedure Run(const AExecutable: string; const ATests: TArray<string>; const ADone: TAtlasMutationRan);
     procedure Close;
     /// <summary>Ausstehenden Build beenden; False, wenn keiner aussteht.</summary>
     function FinishBuild(ASucceeded: Boolean; const AExecutable, AError: string): Boolean;
@@ -46,6 +48,7 @@ type
     function FinishTests(AGreen: Boolean): Boolean;
     property Calls: TStringList read FCalls;
     property Written: TStringList read FWritten;
+    property RunTests: TStringList read FRunTests;
     property OpenProblem: string read FOpenProblem write FOpenProblem;
     property WriteError: string read FWriteError write FWriteError;
     property BuildRefusal: string read FBuildRefusal write FBuildRefusal;
@@ -77,12 +80,14 @@ begin
   inherited Create;
   FCalls := TStringList.Create;
   FWritten := TStringList.Create;
+  FRunTests := TStringList.Create;
 end;
 
 destructor TAtlasMutationShadowFake.Destroy;
 begin
   FBuilt := nil;
   FRan := nil;
+  FRunTests.Free;
   FWritten.Free;
   FCalls.Free;
   inherited Destroy;
@@ -130,9 +135,11 @@ begin
   end;
 end;
 
-procedure TAtlasMutationShadowFake.Run(const AExecutable: string; const ADone: TAtlasMutationRan);
+procedure TAtlasMutationShadowFake.Run(const AExecutable: string; const ATests: TArray<string>;
+  const ADone: TAtlasMutationRan);
 begin
   Call('run:' + AExecutable);
+  FRunTests.Add(string.Join(',', ATests));
   FRan := ADone;
 end;
 
