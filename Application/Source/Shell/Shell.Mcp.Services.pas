@@ -73,6 +73,7 @@ uses
   Rules.Checker,
   Mcp.Contract.DeadCode,
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Coverage,
   Atlas.Common.Index.Processes,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Configuration.Contract,
@@ -118,6 +119,11 @@ end;
 function GitDirOf(AFolder: string): string;
 begin
   Result := TAtlasGitVersionControl.GitDir(AFolder);
+end;
+
+function IndexRulesOf: TArray<TIndexDependentRule>;
+begin
+  Result := TMcpComposition.IndexRules;
 end;
 
 function NewStore: IDocumentStore;
@@ -507,6 +513,7 @@ begin
   Result.FindingPrompts := TMcpComposition.FindingPrompts;
   Result.RuleDocs := TMcpComposition.RuleDocs;
   Result.BoundaryCases := TMcpComposition.BoundaryCases;
+  Result.IndexRules := IndexRulesOf;
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;

@@ -51,6 +51,9 @@ type
     procedure KeysConflictOnlyWhenLeftToOther;
     [Test]
     procedure ExtensionsOverlapIsAHintThatStaysGreen;
+    /// <summary>#2993: Lücken im Index sind nur ein Hinweis mit Erklärung; die Prüfliste bleibt grün.</summary>
+    [Test]
+    procedure IndexGapsAreAHintThatStaysGreen;
     [Test]
     procedure KeysCoverEditorCommands;
     [Test]
@@ -61,6 +64,9 @@ type
     procedure StartOpensOnlyWhileNotGreen;
     [Test]
     procedure StatusParsesWorkspaces;
+    /// <summary>#2993: „indexGaps“ aus atlas.server.status; ohne den Schlüssel sind die Lücken nicht erhoben.</summary>
+    [Test]
+    procedure StatusParsesIndexGaps;
     /// <summary>#2142: Token und laufender Aufbau je Arbeitsbereich, Prozent live über das Token.</summary>
     [Test]
     procedure StatusParsesIndexingPerWorkspace;
@@ -519,16 +525,58 @@ var
 begin
   mResults := TAtlasSetupChecklist.Evaluate(GoodInput);
   TAtlasSetupChecklist.Progress(mResults, mDone, mTotal);
-  Assert.AreEqual(7, mTotal);
-  Assert.AreEqual(7, mDone);
+  Assert.AreEqual(8, mTotal);
+  Assert.AreEqual(8, mDone);
   Assert.IsTrue(TAtlasSetupChecklist.Complete(mResults));
   mInput := GoodInput;
   mInput.ErrorInsight := True;
   mResults := TAtlasSetupChecklist.Evaluate(mInput);
   TAtlasSetupChecklist.Progress(mResults, mDone, mTotal);
-  Assert.AreEqual(6, mDone, '„Einrichtung: 6 von 7 erledigt“ (#754)');
+  Assert.AreEqual(7, mDone, '„Einrichtung: 7 von 8 erledigt“ (#754)');
   Assert.IsFalse(TAtlasSetupChecklist.Complete(mResults));
   Assert.IsFalse(TAtlasSetupChecklist.Complete(nil));
+end;
+
+procedure TAtlasSetupChecklistTests.IndexGapsAreAHintThatStaysGreen;
+var
+  mInput: TAtlasSetupInput;
+  mCheck: TAtlasSetupResult;
+  mResults: TArray<TAtlasSetupResult>;
+begin
+  // Ohne Angabe des Servers (älterer Server, index.coverage aus): nicht erhoben, kein Knopf.
+  mCheck := TAtlasSetupChecklist.CheckIndexGaps(GoodInput);
+  Assert.AreEqual(Ord(TAtlasSetupFinding.IndexGapsUnknown), Ord(mCheck.Finding));
+  Assert.AreEqual(Ord(TAtlasSetupFix.None), Ord(mCheck.Fix));
+  Assert.AreEqual(Ord(TAtlasStatusState.Green), Ord(mCheck.State));
+  // Gemeldet, keine fehlt.
+  mInput := GoodInput;
+  mInput.Status.GapsKnown := True;
+  mCheck := TAtlasSetupChecklist.CheckIndexGaps(mInput);
+  Assert.AreEqual(Ord(TAtlasSetupFinding.IndexGapsReady), Ord(mCheck.Finding));
+  Assert.AreEqual(Ord(TAtlasSetupFix.None), Ord(mCheck.Fix));
+  // Drei fehlen, zwei davon genannt: Zahl, dann je Lücke Unit, Grund, Nutzer.
+  mInput.Status.GapCount := 3;
+  mInput.Status.Gaps := [TAtlasSetupGap.Create('Vcl.Forms', 'notOnPaths', 12),
+    TAtlasSetupGap.Create('ToolsAPI', 'compiledOnly', 4)];
+  mCheck := TAtlasSetupChecklist.CheckIndexGaps(mInput);
+  Assert.AreEqual(Ord(TAtlasSetupFinding.IndexGapsSome), Ord(mCheck.Finding));
+  Assert.AreEqual(Ord(TAtlasStatusState.Green), Ord(mCheck.State), 'Nur ein Hinweis');
+  Assert.AreEqual(Ord(TAtlasSetupFix.Explain), Ord(mCheck.Fix));
+  Assert.AreEqual(7, Integer(Length(mCheck.Args)));
+  Assert.AreEqual('3', mCheck.Args[0]);
+  Assert.AreEqual('Vcl.Forms', mCheck.Args[1]);
+  Assert.AreEqual('notOnPaths', mCheck.Args[2]);
+  Assert.AreEqual('12', mCheck.Args[3]);
+  Assert.AreEqual('ToolsAPI', mCheck.Args[4]);
+  // Öffnet die Prüfliste beim Start nicht von selbst und zählt als erledigt.
+  mResults := TAtlasSetupChecklist.Evaluate(mInput);
+  Assert.AreEqual(Ord(TAtlasSetupCheck.IndexGaps), Ord(mResults[High(mResults)].Check), 'Letzte Prüfung');
+  Assert.IsTrue(TAtlasSetupChecklist.Complete(mResults));
+  Assert.AreEqual(Ord(TAtlasSetupStartAction.Skip), Ord(TAtlasSetupChecklist.StartAction(True, False, mResults, 0,
+    1000)));
+  // Ohne Antwort des Servers (Known = False) gilt das Feld nicht.
+  mInput.Status.Known := False;
+  Assert.AreEqual(Ord(TAtlasSetupFinding.IndexGapsUnknown), Ord(TAtlasSetupChecklist.CheckIndexGaps(mInput).Finding));
 end;
 
 procedure TAtlasSetupChecklistTests.StartOpensOnlyWhileNotGreen;
@@ -578,6 +626,33 @@ begin
   Assert.IsFalse(TAtlasSetupServerStatus.Parse('kein json').Known);
   Assert.AreEqual(-1, TAtlasSetupServerStatus.Parse('[]').Units);
   Assert.AreEqual('Kunden', TAtlasSetupChecklist.ProjectName('C:\Projekte\Kunden\Kunden.dproj'));
+end;
+
+procedure TAtlasSetupChecklistTests.StatusParsesIndexGaps;
+var
+  mStatus: TAtlasSetupServerStatus;
+begin
+  mStatus := TAtlasSetupServerStatus.Parse('{"units":42,"workspaces":[],"indexGaps":{"missing":3,"items":[' +
+    '{"unit":"Vcl.Forms","reason":"notOnPaths","users":12},{"unit":"ToolsAPI","reason":"compiledOnly","users":4}]}}');
+  Assert.IsTrue(mStatus.GapsKnown);
+  Assert.AreEqual(3, mStatus.GapCount);
+  Assert.AreEqual(2, Integer(Length(mStatus.Gaps)));
+  Assert.AreEqual('Vcl.Forms', mStatus.Gaps[0].UnitName);
+  Assert.AreEqual('notOnPaths', mStatus.Gaps[0].Reason);
+  Assert.AreEqual(12, mStatus.Gaps[0].Users);
+  Assert.AreEqual('compiledOnly', mStatus.Gaps[1].Reason);
+  // Gemeldet ohne Lücken.
+  mStatus := TAtlasSetupServerStatus.Parse('{"units":42,"indexGaps":{"missing":0,"items":[]}}');
+  Assert.IsTrue(mStatus.GapsKnown);
+  Assert.AreEqual(0, mStatus.GapCount);
+  // Älterer Server oder index.coverage aus: der Schlüssel fehlt.
+  mStatus := TAtlasSetupServerStatus.Parse('{"units":42,"workspaces":[]}');
+  Assert.IsTrue(mStatus.Known);
+  Assert.IsFalse(mStatus.GapsKnown);
+  // Bleibt beim Kopieren mit dem laufenden Fortschritt erhalten.
+  mStatus := TAtlasSetupServerStatus.Parse('{"indexGaps":{"missing":1,"items":[{"unit":"A","reason":"parseError",' +
+    '"users":1}]}}');
+  Assert.AreEqual(1, mStatus.WithLiveProgress(nil).GapCount);
 end;
 
 procedure TAtlasSetupChecklistTests.StatusParsesIndexingPerWorkspace;

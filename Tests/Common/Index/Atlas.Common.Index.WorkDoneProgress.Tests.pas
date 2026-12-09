@@ -118,6 +118,7 @@ begin
     mProgress.Report('A.pas', 10);
     Assert.AreEqual(2, Integer(mTransport.Messages.Count));
     Assert.AreEqual(10, mProgress.Percent);
+    // lsp-ignore: dunitx-fixed-sleep -- Drosselzeit des Prüflings läuft in Echtzeit
     Sleep(TWorkDoneProgress.cMinReportIntervalMs + 50);
     mProgress.Report('B.pas', 20);
     Assert.AreEqual(3, Integer(mTransport.Messages.Count));
@@ -145,6 +146,7 @@ begin
   try
     mProgress.Start('Titel');
     mProgress.Report('', 40);
+    // lsp-ignore: dunitx-fixed-sleep -- Drosselzeit des Prüflings läuft in Echtzeit
     Sleep(TWorkDoneProgress.cMinReportIntervalMs + 50);
     mProgress.Report('ohne Zahl', -1);
     Assert.AreEqual(3, Integer(mTransport.Messages.Count));
@@ -213,6 +215,7 @@ begin
     mEvent := mProgress.AsIndexProgress();
     mEvent(TIndexProgressKind.Started, 'Index', 0);
     Assert.IsTrue(mProgress.Active);
+    // lsp-ignore: dunitx-fixed-sleep -- Drosselzeit des Prüflings läuft in Echtzeit
     Sleep(TWorkDoneProgress.cMinReportIntervalMs + 50);
     mEvent(TIndexProgressKind.Report, 'C:\Projekt\Quellen\Haupt.pas', 25);
     Assert.AreEqual(3, Integer(mTransport.Messages.Count));

@@ -30,6 +30,7 @@ uses
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Coverage,
   Atlas.Common.Hotspots.Service,
   Atlas.Common.Index.Meaning.Service,
   Atlas.Common.Semantics.OutputSource,
@@ -84,6 +85,9 @@ type
     RuleDocs: IMcpRuleDocs;
     /// <summary>Grenzfälle einer Routine (suggest_test_cases).</summary>
     BoundaryCases: IMcpBoundaryCases;
+    /// <summary>Regeln, die bei fehlenden uses-Units schweigen oder nur teilweise prüfen (#2993,
+    /// get_index_coverage); nil = ohne Angabe der Folgen.</summary>
+    IndexRules: TFunc<TArray<TIndexDependentRule>>;
   end;
 
   /// <summary>Was die Werkzeuge des MCP-Modus brauchen; ToolNames füllt nur Server (die Werkzeuge greifen erst

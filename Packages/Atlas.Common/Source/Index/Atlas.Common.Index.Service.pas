@@ -57,6 +57,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Gaps,
   Atlas.Common.Index.Cache,
   Atlas.Common.Index.Builder,
   Atlas.Common.Index.Scheduler;
@@ -104,6 +105,9 @@ type
     /// <summary>Optional: läuft im Index-Thread, wenn der vorige Aufbau geendet hat, vor dem Lesen der Caches,
     /// z. B. um sie zu löschen (#874: Start wartet nicht mehr auf den alten Aufbau).</summary>
     Prepare: TProc;
+    /// <summary>Grund, warum eine Unit nicht gefunden wird (#2993, get_index_coverage); nil = nicht auf den Pfaden.
+    /// </summary>
+    GapProbe: TUnitGapProbe;
   end;
 
   /// <summary>Cache-Datei verworfen; AReason z. B. "Prüfsumme stimmt nicht" (#492).</summary>
@@ -1069,8 +1073,14 @@ var
   mWatch: TStopwatch;
   mResult: TIndexBuildResult;
   mTurn: IIndexTurn;
+  mGaps: IIndexGaps;
 begin
   mCaches := TIndexCacheWriter.Create(FIndex, FFileSystem, FCacheEvents, ARequest, ACancelled, APause);
+  // Solange der Aufbau läuft, kann eine fehlende Unit noch kommen (#2993).
+  if Supports(FIndex, IIndexGaps, mGaps) then
+  begin
+    mGaps.BeginBuild;
+  end;
   try
     try
       mWatch := TStopwatch.StartNew;
@@ -1109,6 +1119,10 @@ begin
     end;
   finally
     FStages.Clear;
+    if mGaps <> nil then
+    begin
+      mGaps.EndBuild;
+    end;
     // Gemeinsame Kopien freigeben (TSharedCacheHold), auch nach einer Ausnahme.
     mCaches.Free;
   end;
@@ -1123,6 +1137,7 @@ begin
     Result.LibraryRoots := ARequest.LibraryRoots;
     Result.LibraryDefines := ARequest.LibraryDefines;
     Result.Usages := ARequest.Usages;
+    Result.GapProbe := ARequest.GapProbe;
     if Assigned(ARequest.Prepare) then
     begin
       ARequest.Prepare();
