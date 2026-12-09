@@ -252,6 +252,17 @@ With many warnings the IDE message view is hard to read. The window shows the me
 - The plugin groups and compares itself; only the explanation in the hover comes from the server catalog
 - Command `Atlas.CompilerMessages` (Atlas menu › Build › Group and compare compiler messages…); it works on demand and has no permanent UI, so it has no switch of its own
 
+### Detect false Error Insight messages (#567)
+
+The built-in Error Insight of the IDE sometimes reports errors the compiler does not know (red squiggles under valid code, especially in large projects, with generics or include files). After a build Atlas compares them with the compiler and shows which errors of Error Insight are not confirmed.
+
+- When: If a compiler run ends without errors (a build by the user or the check in the background after saving, #548), Atlas reads the errors of Error Insight in the open files of the project and compares them with the messages of the compiler. An Error Insight error counts as confirmed if the compiler reports an error in the same file and line. Where the compiler has no error, the Error Insight error stands as unconfirmed
+- Where: The status bar shows "Error Insight: n unconfirmed"; a click (or the command `Atlas.ErrorInsightCheck`, Atlas menu › Build › Compare Error Insight with the compiler…) opens the list with file, line and message; double-click, Enter or "Go to place" jumps to the editor. Without unconfirmed errors the field stays away
+- If the run ends with errors, Atlas does not judge: the compiler has not seen all files then, an Error Insight error in an untouched file would be no proof
+- The one-time offer: on the first finding Atlas shows the dialog once by itself and offers to switch the built-in Error Insight off, with the reason that the compiler message is reliable and Atlas provides its own check of the source. The switch only changes the value of the IDE (value "Error Insight" of the IDE in the registry), takes effect at the next start of the IDE and can be reverted at any time in the same dialog (or through the command). After that Atlas does not ask by itself again (marker `build.errorInsightOffered`, not visible in the options)
+- Readability of Error Insight: Atlas reads it like the window "Atlas check" (source "IDE", Open Tools API `IOTAModuleErrors`). If the source is switched off (`problems.ideErrors`) or the IDE answers too slowly, Atlas shows no number; the command then explains that Atlas cannot read the messages and still offers the switch
+- Setting `build.errorInsightCheck` (options › Compiler, default on): off = no comparison, no status field, no offer, and the command disappears
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

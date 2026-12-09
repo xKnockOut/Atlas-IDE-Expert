@@ -575,6 +575,14 @@ begin
     'Übersprungen: 4 mit zu niedriger Konfidenz, 1 unsicher, 0 Konflikt, 0 ohne Korrektur', mText);
   Assert.StartsWith('3 Korrekturen in 1 Dateien geschrieben',
     TBulkFix.Summary(TArray<TBulkFixFile>.Create(mFile), False, '|'));
+  // Treffer ohne Korrektur mit Meldung, höchstens fünf (Handtest 08.12.2026).
+  mFile.Skipped[TBulkFixSkip.NoFix] := 7;
+  mFile.NoFixMessages := TArray<string>.Create('r: eins', 'r: zwei', 'r: drei', 'r: vier', 'r: fünf', 'r: sechs',
+    'r: sieben');
+  mText := TBulkFix.Summary(TArray<TBulkFixFile>.Create(mFile), True, '|');
+  Assert.EndsWith('7 ohne Korrektur|  Ohne Korrektur in U.pas: r: eins|  Ohne Korrektur in U.pas: r: zwei|' +
+    '  Ohne Korrektur in U.pas: r: drei|  Ohne Korrektur in U.pas: r: vier|  Ohne Korrektur in U.pas: r: fünf|' +
+    '  … und 2 weitere ohne Korrektur', mText);
 end;
 
 procedure TBulkFixTests.DiffHasHeadersAndHunk;

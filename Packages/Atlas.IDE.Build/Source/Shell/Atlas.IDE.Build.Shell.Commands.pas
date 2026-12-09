@@ -36,6 +36,7 @@ uses
   Atlas.IDE.Build.Shell.VersionInfo,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.IDE.Build.Shell.Messages,
+  Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
@@ -71,6 +72,11 @@ end;
 function MessagesVisible: Boolean;
 begin
   Result := TAtlasBuildShellMessages.Started;
+end;
+
+function ErrorInsightVisible: Boolean;
+begin
+  Result := TAtlasBuildShellErrorInsight.Started;
 end;
 
 function StartProfilesVisible: Boolean;
@@ -201,6 +207,9 @@ begin
     // Compilermeldungen gruppieren und vergleichen (#518): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.CompilerMessages', TAtlasBuildTextId.MessagesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellMessages.Show), MessagesVisible),
+    // Error Insight mit dem Compiler vergleichen (#567): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.ErrorInsightCheck', TAtlasBuildTextId.ErrorInsightCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellErrorInsight.Show), ErrorInsightVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -253,7 +262,7 @@ begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558), auch als Fenster unter Ansicht › Atlas.
   Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
     MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.CompilerMessages'),
-    MenuEntry('Atlas.VersionInfo')];
+    MenuEntry('Atlas.VersionInfo'), MenuEntry('Atlas.ErrorInsightCheck')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
@@ -298,6 +307,8 @@ begin
   end;
   // build.compilerSwitches, build.showSwitchesInStatusBar (#558).
   TAtlasIdeCompilerSwitches.ApplySettings;
+  // build.errorInsightCheck (#567).
+  TAtlasBuildShellErrorInsight.ApplySettings;
   // startProfiles.enabled aus: Zeitgeber und Feld weg (die Feature-Tabelle startet sie wieder);
   // startProfiles.statusField oder .atlas geändert: Feld neu melden (#575).
   if not TAtlasSettings.Current.StartProfiles then
