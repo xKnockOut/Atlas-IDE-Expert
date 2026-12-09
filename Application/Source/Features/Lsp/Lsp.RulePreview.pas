@@ -82,7 +82,6 @@ uses
   System.Math,
   System.Diagnostics,
   System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json;

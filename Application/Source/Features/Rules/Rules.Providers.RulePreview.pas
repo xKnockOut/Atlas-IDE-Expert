@@ -16,7 +16,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
   Rules.CheckContext,
-  Rules.Contract,
   Rules.Contract.Api;
 
 type
@@ -60,8 +59,8 @@ uses
   Atlas.Common.Configuration.RuleOverlay,
   Atlas.Common.Localization.Texts,
   Atlas.Text.DUnitX.UnitNames,
-  Rules.BulkFixRules,
-  Rules.Catalog;
+  Rules.Catalog,
+  Rules.Contract;
 
 {$SCOPEDENUMS ON}
 

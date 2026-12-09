@@ -673,7 +673,7 @@ type
     FPathEntries: TArray<Integer>;
     FLeft: TDictionary<Integer, Integer>;
     /// <summary>Routinen der Einträge, klein geschrieben.</summary>
-    FKnown: TList<string>;
+    FKnown: TDictionary<string, Boolean>;
   public
     constructor Create(AEntries: TList<TBaselineEntry>; const APathEntries: TArray<Integer>);
     destructor Destroy; override;
@@ -698,14 +698,14 @@ begin
   FEntries := AEntries;
   FPathEntries := APathEntries;
   FLeft := TDictionary<Integer, Integer>.Create;
-  FKnown := TList<string>.Create;
+  FKnown := TDictionary<string, Boolean>.Create;
   for mIndex in FPathEntries do
   begin
     FLeft.Add(mIndex, FEntries[mIndex].Count);
     mRoutine := LowerCase(FEntries[mIndex].Routine);
-    if (mRoutine <> '') and not FKnown.Contains(mRoutine) then
+    if mRoutine <> '' then
     begin
-      FKnown.Add(mRoutine);
+      FKnown.AddOrSetValue(mRoutine, True);
     end;
   end;
 end;
@@ -751,7 +751,7 @@ var
   mIndex: Integer;
 begin
   Result := False;
-  if FKnown.Contains(LowerCase(AMark.Routine)) then
+  if FKnown.ContainsKey(LowerCase(AMark.Routine)) then
   begin
     Exit;
   end;

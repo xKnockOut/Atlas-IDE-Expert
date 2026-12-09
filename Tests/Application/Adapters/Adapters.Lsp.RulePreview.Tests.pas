@@ -109,7 +109,7 @@ end;
 
 procedure TLspRulePreviewAdapterTests.WrapOfNilIsNil;
 begin
-  Assert.IsTrue(TLspRulePreviewAdapter.Wrap(nil) = nil);
+  Assert.IsNull(TLspRulePreviewAdapter.Wrap(nil));
 end;
 
 end.

@@ -134,7 +134,7 @@ var
 begin
   mSettings := SettingsOf('{"rules": {"empty-except": "error"}}');
   Assert.IsFalse(TRuleOverlay.Apply(mSettings, 'empty-except', '{"severity": ', mResult, mError), 'kein JSON');
-  Assert.IsTrue(mError <> '', 'Grund genannt');
+  Assert.AreNotEqual('', mError, 'Grund genannt');
   Assert.IsFalse(TRuleOverlay.Apply(mSettings, 'empty-except', '42', mResult, mError), 'Zahl statt Text oder Objekt');
   Assert.IsFalse(TRuleOverlay.Apply(mSettings, '', '"warning"', mResult, mError), 'ohne Regel');
 end;
@@ -145,7 +145,7 @@ var
   mError: string;
 begin
   Assert.IsFalse(TRuleOverlay.Apply(TServerSettings.Default, 'empty-except', '"furchtbar"', mResult, mError));
-  Assert.IsTrue(mError <> '');
+  Assert.AreNotEqual('', mError);
 end;
 
 end.
