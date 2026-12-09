@@ -751,7 +751,8 @@ begin
   end;
   FTreePending := True;
   CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Loading));
-  Ask(cAtlasDocTreeMethod, FServices.Protocol.TreeParams(CurrentVisibility), TreeAnswer(Self));
+  Ask(cAtlasDocTreeMethod, FServices.Protocol.TreeParams(CurrentVisibility, ExpectedProject),
+    TreeAnswer(Self));
 end;
 
 procedure TDocBrowserState.TreeLoaded(const AAnswer: string);
