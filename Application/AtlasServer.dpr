@@ -769,6 +769,7 @@ uses
   Lsp.InterfaceMethods in 'Source\Features\Lsp\Lsp.InterfaceMethods.pas',
   Lsp.Baseline in 'Source\Features\Lsp\Lsp.Baseline.pas',
   Lsp.BulkFix in 'Source\Features\Lsp\Lsp.BulkFix.pas',
+  Lsp.DeprecatedUsages in 'Source\Features\Lsp\Lsp.DeprecatedUsages.pas',
   Lsp.RulePreview in 'Source\Features\Lsp\Lsp.RulePreview.pas',
   Lsp.CompilerExplain in 'Source\Features\Lsp\Lsp.CompilerExplain.pas',
   Lsp.CompilerBulkFix in 'Source\Features\Lsp\Lsp.CompilerBulkFix.pas',

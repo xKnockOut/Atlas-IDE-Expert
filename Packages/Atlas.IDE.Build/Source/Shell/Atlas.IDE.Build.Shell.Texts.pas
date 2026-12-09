@@ -29,7 +29,7 @@ type
     SettingsBuildTabMarkers, SettingsBuildTabMarkersAll, SettingsBuildTabMarkersCompiler,
     SettingsBuildTabMarkersOff, InternalErrorCommand,
     SettingsBuildInternalErrorHelp,
-    RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease);
+    RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand);
 
   TAtlasBuildTexts = class
   public
@@ -105,7 +105,8 @@ const
      'Atlas: Hilfe bei internem Compilerfehler …',
      'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)',
      'Atlas: Laufzeitdateien ermitteln …',
-     'Nach einem erfolgreichen Release-Build fehlende Laufzeitdateien melden (eine Zeile in der Meldungsansicht)'),
+     'Nach einem erfolgreichen Release-Build fehlende Laufzeitdateien melden (eine Zeile in der Meldungsansicht)',
+     'Atlas: Veraltete Aufrufe ersetzen …'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -165,7 +166,8 @@ const
      'Atlas: Help with an internal compiler error…',
      'Offer help for internal compiler errors (dialog with steps)',
      'Atlas: Determine runtime files…',
-     'After a successful Release build, report missing runtime files (one line in the message view)'));
+     'After a successful Release build, report missing runtime files (one line in the message view)',
+     'Atlas: Replace deprecated calls…'));
 
 { TAtlasBuildTexts }
 

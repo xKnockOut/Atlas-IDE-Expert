@@ -192,6 +192,18 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
 - Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
 
+<a id="window-atlasdeprecatedusages"></a>
+### Veraltete Aufrufe ersetzen (#568)
+
+„Welche Aufrufe brechen beim nächsten Bibliotheks-Update?“ Das Fenster listet jede Verwendung eines als `deprecated` markierten Symbols im Projekt und ersetzt sie, wo der Ersatz klar ist, in einem Zug.
+
+- Eine Zeile je Symbol mit Anzahl der Verwendungen, Ersatz und Zustand; die zweite Liste zeigt die Stellen (Datei, Zeile, Quelle „Index“ oder „Build“).
+- Quellen: die Meldungen W1000/W1001/W1006 des letzten Builds des Projekts und die veralteten Verwendungen, die der Index auch ohne Build findet (Regel `deprecated-symbol`); dieselbe Stelle zählt einmal.
+- Der Ersatz stammt aus dem `deprecated '…'`-Text der Deklaration; angeboten wird nur ein eindeutiger (ein einzelner Bezeichner oder qualifizierter Name). Sonst steht „kein eindeutiger Ersatz“ in der Zeile und es gibt kein „Alle ersetzen“.
+- „Alle ersetzen …“ zeigt eine Vorschau (Datei, Zeile, vorher und nachher); nach der Bestätigung wird jede Datei in einem Schritt geändert, Strg+Z nimmt also nur diese Datei zurück. Im Editor geöffnete Dateien werden dort geändert, die übrigen nach der Einstellung für ungeöffnete Dateien.
+- „Zur Stelle“ springt zur gewählten Stelle; nach dem Ersetzen prüft das Fenster erneut.
+- Die Gruppen berechnet der Server (`atlas.server.deprecatedUsages`, Kern in `Lsp.DeprecatedUsages`); das Plugin schickt die Dateien des aktiven Projekts und die veralteten Meldungen des letzten Builds.
+- Befehl `Atlas.DeprecatedUsages` (Atlas-Menü › Build › Veraltete Aufrufe ersetzen …)
 <a id="window-atlasversioninfo"></a>
 ### Versionsinfo aller Konfigurationen
 

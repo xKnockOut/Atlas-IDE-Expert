@@ -814,6 +814,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.InterfaceMethods.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Baseline.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BulkFix.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.DeprecatedUsages.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.RulePreview.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerBulkFix.pas"/>
