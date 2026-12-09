@@ -52,6 +52,7 @@ uses
   Rules.Builtin.DataBinding in 'Source\Features\Rules\Builtin\Rules.Builtin.DataBinding.pas',
   Rules.Builtin.Database in 'Source\Features\Rules\Builtin\Rules.Builtin.Database.pas',
   Rules.Builtin.Database.Statements in 'Source\Features\Rules\Builtin\Rules.Builtin.Database.Statements.pas',
+  Rules.Builtin.Database.VariantNull in 'Source\Features\Rules\Builtin\Rules.Builtin.Database.VariantNull.pas',
   Rules.Builtin.DeadCode in 'Source\Features\Rules\Builtin\Rules.Builtin.DeadCode.pas',
   Rules.Builtin.DebugDisplay in 'Source\Features\Rules\Builtin\Rules.Builtin.DebugDisplay.pas',
   Rules.Builtin.Declarations in 'Source\Features\Rules\Builtin\Rules.Builtin.Declarations.pas',
