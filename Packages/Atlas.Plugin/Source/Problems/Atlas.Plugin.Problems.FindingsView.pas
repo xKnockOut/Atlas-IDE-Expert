@@ -78,7 +78,10 @@ type
     FSortColumn: TAtlasFindingColumn;
     FSortDescending: Boolean;
     FSortCustom: Boolean;
+    /// <summary>Weg eines Datenflussbefunds als Unterzeilen zeigen (problems.findingPath, #2574).</summary>
+    FShowPath: Boolean;
     procedure SetGrouping(AValue: TAtlasFindingGrouping);
+    procedure SetShowPath(AValue: Boolean);
     function GroupKeyOf(const AFinding: TAtlasFinding): string;
     function Compare(const A, B: TAtlasFinding): Integer;
     /// <summary>Reihenfolge zweier Gruppen nach ihrem ersten Befund; bei Gleichstand nach dem Schlüssel.</summary>
@@ -97,6 +100,7 @@ type
     property Grouping: TAtlasFindingGrouping read FGrouping write SetGrouping;
     property SortDescending: Boolean read FSortDescending;
     property SortCustom: Boolean read FSortCustom;
+    property ShowPath: Boolean read FShowPath write SetShowPath;
   end;
 
   TAtlasFindingsView = class(TAtlasFindingsSorted)
@@ -188,6 +192,7 @@ uses
   System.Generics.Defaults,
   Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Problems.Places,
   Atlas.Plugin.Problems.IdeErrors;
 
 { TAtlasFindingsSource }
@@ -385,6 +390,13 @@ constructor TAtlasFindingsSorted.Create;
 begin
   inherited Create;
   FGrouping := TAtlasFindingGrouping.ByFile;
+  FShowPath := True;
+end;
+
+procedure TAtlasFindingsSorted.SetShowPath(AValue: Boolean);
+begin
+  FShowPath := AValue;
+  Rebuild;
 end;
 
 procedure TAtlasFindingsSorted.SetGrouping(AValue: TAtlasFindingGrouping);
@@ -709,7 +721,7 @@ begin
     Result.Pinned := Result.Tier = TAtlasFindingTier.Active;
     Result.Dimmed := (Result.Tier = TAtlasFindingTier.Closed) and (FClosedUnits = TAtlasClosedUnits.Dimmed);
   end;
-  Result.RelatedCount := Length(FFindings[AIndex].Problem.Related);
+  Result.RelatedCount := Length(TAtlasFindingPlaces.ForFinding(FFindings[AIndex], ShowPath));
   Result.RelatedOpen := (Result.RelatedCount > 0) and FRelatedOpen.ContainsKey(FFindings[AIndex].Key);
 end;
 
@@ -1126,7 +1138,7 @@ var
   mKey: string;
 begin
   if (ARow < 0) or (ARow > High(FRows)) or FRows[ARow].IsGroup or FRows[ARow].IsSection or
-    (Length(FFindings[FRows[ARow].Finding].Problem.Related) = 0) then
+    (Length(TAtlasFindingPlaces.ForFinding(FFindings[FRows[ARow].Finding], ShowPath)) = 0) then
   begin
     Exit;
   end;
@@ -1160,7 +1172,7 @@ begin
     Exit(False);
   end;
   mParent := FFindings[ARow.Finding];
-  mRelated := mParent.Problem.Related[ARow.RelatedIndex];
+  mRelated := TAtlasFindingPlaces.ForFinding(mParent, ShowPath)[ARow.RelatedIndex];
   APlace := mParent;
   APlace.FileName := TLspUris.ToPath(mRelated.Uri);
   APlace.Problem.StartLine := mRelated.Line;

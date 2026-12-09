@@ -21,7 +21,6 @@ type
     FButtons: array[TAtlasTourButton] of TRect;
     FOnButton: TProc<TAtlasTourButton>;
     procedure Layout;
-    procedure PaintButton(AButton: TAtlasTourButton);
     procedure PaintText(ARight: Integer);
   protected
     function PartAt(AX, AY: Integer): Integer; override;
@@ -55,8 +54,6 @@ const
   cPad = 8;
   cGap = 6;
   cInset = 3;
-  /// <summary>Rundung der Knopfecken.</summary>
-  cRound = 4;
   cCaptions: array[TAtlasTourButton] of TAtlasMarksViewTextId = (TAtlasMarksViewTextId.TourBarPrevious,
     TAtlasMarksViewTextId.TourBarNext, TAtlasMarksViewTextId.TourBarEarlier, TAtlasMarksViewTextId.TourBarEdit,
     TAtlasMarksViewTextId.TourBarRemove, TAtlasMarksViewTextId.TourBarClose);
@@ -166,31 +163,6 @@ begin
   FOnButton(TAtlasTourButton(APart));
 end;
 
-procedure TAtlasTourBar.PaintButton(AButton: TAtlasTourButton);
-var
-  mRect: TRect;
-  mText: string;
-begin
-  mRect := FButtons[AButton];
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Pen.Color := TColor(Colors.Line);
-  Canvas.Brush.Color := TColor(Colors.Surface);
-  if (Hot = Ord(AButton)) and CanPress(FView, AButton) then
-  begin
-    Canvas.Brush.Color := TColor(Colors.AccentSoft);
-  end;
-  Canvas.RoundRect(mRect.Left, mRect.Top, mRect.Right, mRect.Bottom, Scale(cRound), Scale(cRound));
-  Canvas.Brush.Style := bsClear;
-  Canvas.Font.Color := TColor(Colors.Text);
-  if not CanPress(FView, AButton) then
-  begin
-    Canvas.Font.Color := TColor(Colors.Muted);
-  end;
-  mText := Caption(AButton);
-  Canvas.TextOut(mRect.Left + (mRect.Width - Canvas.TextWidth(mText)) div 2,
-    mRect.Top + (mRect.Height - Canvas.TextHeight(mText)) div 2, mText);
-end;
-
 procedure TAtlasTourBar.PaintText(ARight: Integer);
 var
   mRect: TRect;
@@ -240,7 +212,7 @@ begin
     begin
       mRight := FButtons[mButton].Left;
     end;
-    PaintButton(mButton);
+    PaintButtonFace(FButtons[mButton], Caption(mButton), Ord(mButton), CanPress(FView, mButton));
   end;
   PaintText(mRight);
 end;

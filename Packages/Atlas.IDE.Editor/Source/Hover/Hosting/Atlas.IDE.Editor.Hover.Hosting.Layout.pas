@@ -97,6 +97,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Problems.PathTrace,
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Problems.Colors,
   Atlas.IDE.Editor.Hover.Hosting.Layout.Painter,
@@ -158,6 +159,8 @@ type
     /// <summary>Weitere Stellen eines Problems als Links (#896), beim Unit-Zyklus als Pfad mit „Graph zeigen“.
     /// </summary>
     procedure RelatedLinks(const AProblem: TAtlasProblem; AIndex: Integer);
+    /// <summary>„Pfad zeigen“ unter einem Datenflussbefund mit Weg (#2574).</summary>
+    procedure PathLink(const AProblem: TAtlasProblem; AIndex: Integer);
     /// <summary>Pille mit der Art des Befunds (#909); setzt FLeft hinter die Pille für die Meldung.</summary>
     procedure SeverityPill(const AProblem: TAtlasProblem);
     procedure RuleActions(const AProblem: TAtlasProblem; AIndex: Integer);
@@ -316,6 +319,20 @@ begin
   end;
   FlowLink(ACaption, FColors.Accent, TAtlasHoverHitKind.ProblemAction,
     TAtlasHoverProblemActionCode.Encode(AProblem, AAction));
+end;
+
+procedure TBuilder.PathLink(const AProblem: TAtlasProblem; AIndex: Integer);
+var
+  mOldFont: TAtlasHoverFont;
+begin
+  // Weg zu einem Datenflussbefund (#2574): ab zwei Schritten, nur mit Text (problems.findingPath).
+  if not TAtlasPathTrace.HasPath(AProblem) or (FInput.Texts.ShowPath = '') then
+  begin
+    Exit;
+  end;
+  mOldFont := BeginLinkRow;
+  ProblemLink(FInput.Texts.ShowPath, AIndex, TAtlasHoverProblemAction.ShowPath);
+  EndLinkRow(mOldFont);
 end;
 
 procedure TBuilder.RelatedLinks(const AProblem: TAtlasProblem; AIndex: Integer);
@@ -649,6 +666,7 @@ begin
   ProblemDetails(mProblem, AIndex);
   // Weitere Stellen (#896), z. B. die Units eines Zyklus mit Sprung an ihren uses-Eintrag.
   RelatedLinks(mProblem, AIndex);
+  PathLink(mProblem, AIndex);
   if (mProblem.UsesState = TAtlasProblem.cUsesUnused) or (mProblem.UsesState = TAtlasProblem.cUsesImplementation) then
   begin
     UsesActions(mProblem, AIndex);

@@ -77,6 +77,9 @@ type
     procedure HotChanged; virtual;
     /// <summary>Fläche in Gutter, Trennlinie in Line oben (ALineAtTop) bzw. unten.</summary>
     procedure PaintChrome(ALineAtTop: Boolean);
+    /// <summary>Knopf mit abgerundeten Ecken und zentriertem Text in ARect (Client); APart ist das Element, das
+    /// bei Hot hervorgehoben wird (nur wenn AEnabled), ohne AEnabled steht der Text gedämpft.</summary>
+    procedure PaintButtonFace(const ARect: TRect; const AText: string; APart: Integer; AEnabled: Boolean);
     /// <summary>Hervorhebung von außen setzen (Inhalt geändert); zeichnet neu, wenn sie sich ändert.</summary>
     procedure SetHot(APart: Integer);
     procedure SetEnabled(Value: Boolean); override;
@@ -111,6 +114,8 @@ const
   /// <summary>Bildschirmauflösung, auf die sich alle Maße beziehen, und Höhe einer Leiste dort.</summary>
   cDefaultPpi = 96;
   cBaseHeight = 22;
+  /// <summary>Rundung der Knopfecken (PaintButtonFace).</summary>
+  cButtonRound = 4;
 
 { TAtlasEditorBar }
 
@@ -333,6 +338,27 @@ begin
   end;
   Canvas.MoveTo(0, mLine);
   Canvas.LineTo(ClientWidth, mLine);
+end;
+
+procedure TAtlasEditorBar.PaintButtonFace(const ARect: TRect; const AText: string; APart: Integer;
+  AEnabled: Boolean);
+begin
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Pen.Color := TColor(FColors.Line);
+  Canvas.Brush.Color := TColor(FColors.Surface);
+  if (FHot = APart) and AEnabled then
+  begin
+    Canvas.Brush.Color := TColor(FColors.AccentSoft);
+  end;
+  Canvas.RoundRect(ARect.Left, ARect.Top, ARect.Right, ARect.Bottom, Scale(cButtonRound), Scale(cButtonRound));
+  Canvas.Brush.Style := bsClear;
+  Canvas.Font.Color := TColor(FColors.Text);
+  if not AEnabled then
+  begin
+    Canvas.Font.Color := TColor(FColors.Muted);
+  end;
+  Canvas.TextOut(ARect.Left + (ARect.Width - Canvas.TextWidth(AText)) div 2,
+    ARect.Top + (ARect.Height - Canvas.TextHeight(AText)) div 2, AText);
 end;
 
 procedure TAtlasEditorBar.SetHot(APart: Integer);

@@ -82,6 +82,7 @@ uses
   Rules.Builtin.Flow.HandleLeak.Handles in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.HandleLeak.Handles.pas',
   Rules.Builtin.Flow.OutParamRead in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.OutParamRead.pas',
   Rules.Builtin.Flow.Shared in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.Shared.pas',
+  Rules.Builtin.Flow.Paths in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.Paths.pas',
   Rules.Builtin.Flow.Uninitialized in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.Uninitialized.pas',
   Rules.Builtin.Flow.UseAfterFree in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.UseAfterFree.pas',
   Rules.Builtin.ForbiddenSymbols in 'Source\Features\Rules\Builtin\Rules.Builtin.ForbiddenSymbols.pas',

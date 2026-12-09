@@ -46,6 +46,9 @@ type
     ProblemsCompilerMerge: string;
     /// <summary>Compilercode (E2035 …) in Meldung, Spalte „Compiler“ und Hover zeigen (#1024).</summary>
     ProblemsShowCompilerCode: Boolean;
+    /// <summary>Weg eines Datenflussbefunds zeigen (#2574, problems.findingPath): Marken ①②③ und Leiste im Editor,
+    /// Unterzeilen im Fenster, „Pfad zeigen“ im Hover.</summary>
+    ProblemsFindingPath: Boolean;
     /// <summary>Fehler der IDE (Error Insight) nach jeder Prüfung abfragen und im Fenster „Atlas-Prüfung“ neben die
     /// Atlas-Befunde stellen (#1819, problems.ideErrors); Vorgabe aus.</summary>
     ProblemsIdeErrors: Boolean;
@@ -103,6 +106,7 @@ begin
   Result.ProblemsWindowShowCleanActive := True;
   Result.ProblemsCompilerMerge := 'merge';
   Result.ProblemsShowCompilerCode := True;
+  Result.ProblemsFindingPath := True;
   Result.ProblemsIdeErrors := False;
   Result.ProblemsIdeErrorsSlowIn := '';
   Result.ProblemsUpdate := TAtlasProblemsUpdateSetting.Name(TAtlasProblemsUpdate.Live);
@@ -140,6 +144,7 @@ begin
   AIo.Flag('ProblemsWindowShowCleanActive', ProblemsWindowShowCleanActive);
   AIo.Text('ProblemsCompilerMerge', ProblemsCompilerMerge);
   AIo.Flag('ProblemsShowCompilerCode', ProblemsShowCompilerCode);
+  AIo.Flag('ProblemsFindingPath', ProblemsFindingPath);
   AIo.Flag('ProblemsIdeErrors', ProblemsIdeErrors);
   AIo.Text('ProblemsIdeErrorsSlowIn', ProblemsIdeErrorsSlowIn);
   // Vor problems.update: problems.live (#909) übernehmen, an = live, aus = beim Speichern.

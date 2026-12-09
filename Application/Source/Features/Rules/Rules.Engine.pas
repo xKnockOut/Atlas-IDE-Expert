@@ -201,6 +201,8 @@ type
       const AFixes: TArray<TRuleFix>);
     procedure AddRelated(const ARange: TTextRange; const AMessage, ADetails: string; ASeverity: TRuleSeverity;
       const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
+    procedure AddWithPath(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
+      const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>; const APath: TArray<TRuleStep>);
     procedure AddWithRelated(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
       const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
   end;
@@ -451,6 +453,12 @@ end;
 
 procedure TRuleReport.AddWithRelated(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
   const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>);
+begin
+  AddWithPath(ARange, AMessage, AConfidence, AFixes, ARelated, nil);
+end;
+
+procedure TRuleReport.AddWithPath(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
+  const AFixes: TArray<TRuleFix>; const ARelated: TArray<TRuleRelated>; const APath: TArray<TRuleStep>);
 var
   mFinding: TRuleFinding;
 begin
@@ -462,6 +470,7 @@ begin
   mFinding.Fixes := AFixes;
   mFinding.Details := '';
   mFinding.Related := ARelated;
+  mFinding.Path := APath;
   FFindings.Add(mFinding);
 end;
 

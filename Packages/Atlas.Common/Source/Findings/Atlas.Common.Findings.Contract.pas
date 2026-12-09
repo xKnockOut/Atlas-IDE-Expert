@@ -73,6 +73,21 @@ type
     Message: string;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Art eines Schritts auf dem Weg zu einem Datenflussbefund (#2574): Bedingung mit ihrem Wert,
+  /// Freigabe, Schleife mit ihrer Zahl an Durchläufen, Zuweisung (die fehlt oder übersprungen wird), Zugriff.</summary>
+  TRuleStepKind = (Condition, Freeing, Loop, Assignment, Access);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Ein Schritt auf dem Weg zu einem Datenflussbefund (#2574), beim Client als data.atlasPath bzw.
+  /// codeFlows: Ort, Art und kurze Beschriftung ("Bedingung falsch", "freigegeben in Zeile 22").</summary>
+  TRuleStep = record
+    FileName: string;
+    Range: TTextRange;
+    Kind: TRuleStepKind;
+    Message: string;
+  end;
+
   /// <summary>Ein Treffer einer Regel. Severity setzt die Engine.</summary>
   TRuleFinding = record
     RuleId: string;
@@ -85,6 +100,9 @@ type
     Details: string;
     /// <summary>Weitere Stellen (#896), z. B. die uses-Einträge eines Zyklus; nil ohne.</summary>
     Related: TArray<TRuleRelated>;
+    /// <summary>Weg zum Befund in der Reihenfolge des Ablaufs (#2574): kürzester Weg, der ihn auslöst; nil ohne.
+    /// </summary>
+    Path: TArray<TRuleStep>;
   end;
 
   /// <summary>Ein Befund für einen Auftrag an einen KI-Assistenten (#2570): Datei, wie sie im Text erscheint,
