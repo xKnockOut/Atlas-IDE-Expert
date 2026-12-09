@@ -14,6 +14,7 @@
 //   Build-Läufer oder vom Benutzer) läuft ohne zweiten Lauf durch.
 // - Laufen die Aufgaben noch, bricht ein weiterer Build mit block ab (Busy);
 //   mit nur warn läuft er ohne zweiten Lauf.
+// - Der Build mit Freischein meldet Passed (er läuft ohne zweiten Lauf durch); für die Schrittübersicht (#2302).
 
 interface
 
@@ -23,7 +24,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasTaskPreBuildAction = (None, StartWarn, StartAndCancel, Busy);
+  TAtlasTaskPreBuildAction = (None, StartWarn, StartAndCancel, Busy, Passed);
 {$SCOPEDENUMS OFF}
 
   TAtlasTaskPreBuild = class
@@ -37,8 +38,8 @@ type
     FPassUntil: Int64;
   public
     /// <summary>Was vor dem Compile von AProject geschieht; AHasBlock/AHasWarn: es gibt check-Aufgaben mit block
-    /// bzw. warn. Ein gültiger Freischein wird dabei verbraucht. Bei StartWarn und StartAndCancel gilt der Lauf als
-    /// begonnen.</summary>
+    /// bzw. warn. Ein gültiger Freischein wird dabei verbraucht (Passed). Bei StartWarn und StartAndCancel gilt der
+    /// Lauf als begonnen.</summary>
     function Decide(const AProject: TAtlasCompileProject; AHasBlock, AHasWarn: Boolean; ANowMs: Int64):
       TAtlasTaskPreBuildAction;
     /// <summary>Ende des Laufs; True = neu bauen (block-Lauf bestanden, Freischein gesetzt).</summary>
@@ -76,6 +77,7 @@ begin
   begin
     // Bestanden: Dieser Build läuft durch; die warn-Aufgaben liefen im selben Lauf.
     FPassFile := '';
+    Result := TAtlasTaskPreBuildAction.Passed;
     Exit;
   end;
   FRunning := True;
