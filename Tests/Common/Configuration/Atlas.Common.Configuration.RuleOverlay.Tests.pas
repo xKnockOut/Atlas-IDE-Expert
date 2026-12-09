@@ -35,17 +35,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Configuration.RuleOverlay;
-
-function SettingsOf(const AText: string): TServerSettings;
-var
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  Result := TConfigurationParser.Parse(AText, mIssues);
-  mIssues := nil;
-end;
+  Atlas.Common.Configuration.RuleOverlay,
+  Atlas.Common.Configuration.TestSupport;
 
 procedure TRuleOverlayTests.SeverityEntryTurnsRuleOn;
 var

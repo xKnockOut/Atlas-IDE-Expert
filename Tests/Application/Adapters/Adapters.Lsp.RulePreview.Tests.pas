@@ -27,6 +27,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Tests.LspRules,
   Lsp.Contract,
   Rules.Builtin,
   Rules.CheckContext,
@@ -46,16 +47,14 @@ begin
 end;
 
 function Contexts: TRuleContextProvider;
+var
+  mContext: TRuleCheckContext;
 begin
-  Result :=
-    function(const AUri: string; out AContext: TRuleCheckContext): Boolean
-    begin
-      AContext := Default(TRuleCheckContext);
-      AContext.Rules := BuiltinRules;
-      AContext.Settings := TServerSettings.Default;
-      AContext.RelativePath := 'U.pas';
-      Result := True;
-    end;
+  mContext := Default(TRuleCheckContext);
+  mContext.Rules := BuiltinRules;
+  mContext.Settings := TServerSettings.Default;
+  mContext.RelativePath := 'U.pas';
+  Result := TTestLspRules.Fixed(mContext);
 end;
 
 function Adapter: ILspRulePreview;

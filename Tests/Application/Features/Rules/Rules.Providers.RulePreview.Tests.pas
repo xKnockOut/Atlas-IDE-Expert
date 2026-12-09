@@ -49,7 +49,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Parser,
+  Atlas.Common.Configuration.TestSupport,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Findings.Contract,
@@ -71,14 +71,6 @@ var
   GBaseline: IRuleBaseline;
   GWithContext: Boolean;
   GLastFile: string;
-
-function SettingsOf(const AText: string): TServerSettings;
-var
-  mIssues: TArray<TConfigurationIssue>;
-begin
-  Result := TConfigurationParser.Parse(AText, mIssues);
-  mIssues := nil;
-end;
 
 /// <summary>Text der Dateien U.pas, L.pas, A.Tests.pas und B.pas; andere sind nicht lesbar.</summary>
 function ReadText(const AFileName: string; out AText: string): Boolean;
