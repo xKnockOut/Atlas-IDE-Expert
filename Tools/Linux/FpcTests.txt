@@ -755,6 +755,7 @@ Atlas.Plugin.Settings.NodeScope.Tests
 Atlas.Plugin.Settings.Values.Assistants.Tests
 Atlas.Plugin.Problems.Findings.Tests
 Atlas.Plugin.Problems.FindingsRelated.Tests
+Atlas.Plugin.Problems.RelatedCells.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
 Atlas.Plugin.Projects.VcsSettings.Tests
 Atlas.Plugin.Problems.Explanation.Tests

@@ -116,9 +116,6 @@ type
     function GetSelectedRow: Integer;
     /// <summary>Zeile für AFinding mit Stufe, Nadel und Grau.</summary>
     function FindingRow(AIndex: Integer; const AGroupKey: string): TAtlasFindingRow;
-    /// <summary>Unterzeile der weiteren Stelle ARelated des Befunds AIndex (#2569): Stufe, Nadel und Grau wie die
-    /// Zeile des Befunds.</summary>
-    function RelatedRow(const AParent: TAtlasFindingRow; ARelated: Integer): TAtlasFindingRow;
     /// <summary>Zeile des Befunds AIndex, bei aufgeklappten weiteren Stellen dahinter ihre Unterzeilen.</summary>
     procedure AddFindingRows(AIndex: Integer; const AGroupKey: string; ARows: TList<TAtlasFindingRow>);
     /// <summary>Trennzeile der Stufe ATier über die Befunde AMembers.</summary>
@@ -716,7 +713,9 @@ begin
   Result.RelatedOpen := (Result.RelatedCount > 0) and FRelatedOpen.ContainsKey(FFindings[AIndex].Key);
 end;
 
-function TAtlasFindingsView.RelatedRow(const AParent: TAtlasFindingRow; ARelated: Integer): TAtlasFindingRow;
+/// <summary>Unterzeile der weiteren Stelle ARelated des Befunds der Zeile AParent (#2569): Stufe, Nadel und Grau wie
+/// die Zeile des Befunds.</summary>
+function RelatedRow(const AParent: TAtlasFindingRow; ARelated: Integer): TAtlasFindingRow;
 begin
   Result := Default(TAtlasFindingRow);
   Result.GroupKey := AParent.GroupKey;
