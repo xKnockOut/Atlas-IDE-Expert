@@ -386,6 +386,10 @@ type
     /// und der größten Zunahme je Unit (#559, build.analyzeExeSize). Der Befehl „Größe der exe“ wirkt davon
     /// unabhängig. Braucht die detaillierte Map-Datei in den Projektoptionen.</summary>
     BuildAnalyzeExeSize: Boolean;
+    /// <summary>Beim Bauen eines installierten Design-Packages dieses vorher aus der IDE entladen (offene Formulare
+    /// mit Komponenten daraus nach Rückfrage schließen) und nach dem Build neu laden (#534,
+    /// build.reloadPackages). Aus = die IDE verhält sich wie bisher.</summary>
+    BuildReloadPackages: Boolean;
     /// <summary>Suchfenster für Projektoptionen (#792, dialogs.projectOptionsSearch, Befehl Atlas.ProjectOptionSearch
     /// und Präfix „option:“ der Befehlspalette): Option nach Name, Compiler-Schalter oder Wert finden, mit Seite und
     /// Wert je Konfiguration. Aus = kein Befehl, kein Präfix, keine Anfrage.</summary>
@@ -645,6 +649,7 @@ begin
   Result.DefaultCompilerMessages;
   Result.BuildRuntimeFilesAfterRelease := False;
   Result.BuildAnalyzeExeSize := True;
+  Result.BuildReloadPackages := False;
   Result.DialogsProjectOptionsSearch := True;
   Result.DialogsPathEditor := True;
   Result.BuildSearchPathDoctor := True;
@@ -777,6 +782,7 @@ begin
   ExchangeCompilerMessages(AIo);
   AIo.Flag('BuildRuntimeFilesAfterRelease', BuildRuntimeFilesAfterRelease);
   AIo.Flag('BuildAnalyzeExeSize', BuildAnalyzeExeSize);
+  AIo.Flag('BuildReloadPackages', BuildReloadPackages);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
   ExchangeTasks(AIo);

@@ -4387,6 +4387,17 @@
       "x-captionEn": "Report the exe size by unit after the build",
       "x-issue": "#559"
     },
+    "BuildReloadPackages": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.reloadPackages",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Installierte Design-Packages vor dem Bauen entladen und danach neu laden",
+      "x-captionEn": "Unload installed design packages before the build and reload them afterwards",
+      "x-issue": "#534"
+    },
     "BuildSwitchesInStatusBar": {
       "type": "boolean",
       "default": false,

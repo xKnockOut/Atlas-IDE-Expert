@@ -67,6 +67,8 @@ begin
   Switch('build.runtimeFilesAfterRelease', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsRuntimeFilesAfterRelease));
   // Größe der exe nach dem Build melden (#559).
   Switch('build.analyzeExeSize', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsAnalyzeExeSize));
+  // Installierte Design-Packages vor dem Bauen entladen, danach neu laden (#534).
+  Switch('build.reloadPackages', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsReloadPackages));
   // Folgefehler im Fenster „Compilermeldungen“ abschwächen (#560).
   Switch('build.dimFollowUpErrors', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildDimFollowUpErrors));
   // Error Insight nach dem Bauen mit dem Compiler vergleichen (#567).

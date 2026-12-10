@@ -615,6 +615,7 @@ type
     property BuildRuntimeFilesAfterRelease: Boolean read FBuild.BuildRuntimeFilesAfterRelease
       write FBuild.BuildRuntimeFilesAfterRelease;
     property BuildAnalyzeExeSize: Boolean read FBuild.BuildAnalyzeExeSize write FBuild.BuildAnalyzeExeSize;
+    property BuildReloadPackages: Boolean read FBuild.BuildReloadPackages write FBuild.BuildReloadPackages;
     property DialogsProjectOptionsSearch: Boolean read FBuild.DialogsProjectOptionsSearch
       write FBuild.DialogsProjectOptionsSearch;
     property DialogsPathEditor: Boolean read FBuild.DialogsPathEditor write FBuild.DialogsPathEditor;
