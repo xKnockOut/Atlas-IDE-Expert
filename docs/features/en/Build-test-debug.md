@@ -352,6 +352,17 @@ When the compiler stops with "F2084 Internal error" (also "interner Fehler" in D
 - Error report: "Prepare an error report …" creates a file `report.txt` (message, code, unit, Delphi version, project, configuration, platform; without source code and without folder paths, in English) and a copy of the project file (`.dproj`) under `%LOCALAPPDATA%\Atlas\reports\InternalError-<unit>-<time>` that can be given to the vendor, and opens the folder
 - Setting `build.internalErrorHelp` (Options › Compiler, default on): off = no detection, no dialog and no command
 
+### Cost of an interface change (#2636)
+
+When you save a unit Atlas shows in the status field what the change costs: “Recompile: 41 units (~38 s)”. A change in the interface part of a unit makes every unit that uses it (also indirectly) recompile; a change in the implementation part does not.
+
+- Comparison: Atlas builds a fingerprint of the interface part from the words of the unit, without comments and whitespace, and compares it with the state “last compiled”. Atlas cannot come closer than the first time it saw the file and the state after every successful build without reading the `.dcu` (an approximation). For `inline` routines and generic types every change of the bodies counts as an interface change, because the compiler inserts them into the callers
+- Set: the units of the uses graph that are recompiled; changes of several files since the last build are united (each unit once). The tooltip names the first ones. While the server is still building the graph the field says “calculating …”
+- Time: after every successful build Atlas keeps the duration and the recompiled units (the `.dcu` files created during the run; the last 20 builds in `%LOCALAPPDATA%\Atlas\change-cost.json`). From that Atlas estimates the time per line or per unit; if the measurements vary too much it names only the level low, medium or high instead of seconds. Before the first measured build there is no time
+- The field disappears after the next build. Not implemented: a column “estimated time per change” in the ranking of units and the change frequency from version control
+- Setting `build.interfaceChangeCost` (Options › Compiler, default on): off = no request to the server, no field
+- Server command `atlas.interfaceChange` (files with their fingerprint at the last build, measurements; answer: kind of change per file, set, estimate)
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition
@@ -705,6 +716,18 @@ A test is green on its own and red in the full run because a test before it leav
 - **Long lists:** Names with a comma and lists over 24,000 characters are given to the test EXE with `--runlist:<file>` (one name per line, a file next to the report that disappears after the run); otherwise the EXE would run all tests.
 
 Settings: `tests.bisect`, `tests.bisect.repeats`
+
+### Debug to the failure (#2403)
+
+*Debug test* stops at the first statement of the method. With a `[TestCase]` of twelve cases or a test with 30 asserts you step your way to a place Atlas already knows from the report. *Debug to failure* stops right there.
+
+- **Where:** On the test mark of a red test, next to *Debug*, there is the button *Debug to failure (line 20)*; in the context menu of the tree in the *Atlas tests* window the same entry for the chosen red test or case (one node only). With a `[TestCase]` method the first red case counts. Both follow *Debug test* (`tests.debug`).
+- **Target line:** For a failure it is the assert line (like the squiggle, #1771: stack trace of the report, otherwise the assert that matches “expected/actual”). If the test aborts with an exception it is the **topmost own stack line**, also in another unit of the test project (the breakpoint is then in that file; lines in DUnitX and the RTL do not count).
+- **Only this test:** Atlas starts only the red test or case (`--run` with its name) in the debugger and sets a one-time breakpoint on the target line. This breakpoint applies regardless of `debug.testBreakAtStart`; if the user already has one there, it is left alone. Atlas removes its breakpoint after the first stop, at the end of the run and on abort (terminate the program, unload the IDE).
+- **If the line runs several times** (a loop), the breakpoint stops the first time; Atlas sets no pass counter.
+- **Out of date:** If the test was changed since the run (#1770), the line is no longer right. The button then reads *Debug to failure* without a line, Atlas stops at the first statement and says so in the message view. The same applies if the report names no line and the body has several asserts. If the test is no longer in the unit or no longer red, Atlas says so and starts nothing.
+
+Settings: `tests.debug` (button and entry), `debug.testBreakAtStart` (does not apply here)
 
 ### Leaks per test (#1774)
 

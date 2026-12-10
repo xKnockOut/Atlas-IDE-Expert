@@ -1627,6 +1627,8 @@ Atlas.IDE.Build.Messages.View.Tests
 Atlas.IDE.Build.Messages.Adapters.Listener.Tests
 Atlas.IDE.Build.Messages.Hosting.Texts.Tests
 Atlas.IDE.Build.ErrorInsight.Hosting.Texts.Tests
+Atlas.IDE.Build.ChangeCost.Tracking.Tests
+Atlas.IDE.Build.ChangeCost.Hosting.Texts.Tests
 Atlas.IDE.Build.InternalErrors.Dependents.Tests
 Atlas.IDE.Build.InternalErrors.Hosting.Texts.Tests
 Atlas.IDE.Build.TabMarkers.Hosting.Texts.Tests
@@ -1907,6 +1909,7 @@ Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.Hang.Tests
 Atlas.IDE.Tests.Testing.RestRun.Tests
 Atlas.IDE.Tests.Testing.FailedFirst.Tests
+Atlas.IDE.Tests.Testing.FailureBreak.Tests
 Atlas.IDE.Tests.Testing.RunChanges.Tests
 Atlas.IDE.Tests.Testing.Causes.Tests
 Atlas.IDE.Tests.Testing.CauseView.Tests

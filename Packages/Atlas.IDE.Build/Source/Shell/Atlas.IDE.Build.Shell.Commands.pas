@@ -48,6 +48,7 @@ uses
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Shell.TaskSaves,
+  Atlas.IDE.Build.Shell.ChangeCost,
   Atlas.IDE.Build.Shell.TaskSetup,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Texts;
@@ -437,6 +438,8 @@ end;
 procedure FileSaved(AFileName: string);
 begin
   TAtlasBuildShellTaskSaves.FileSaved(AFileName);
+  // Kosten einer Änderung im interface (#2636).
+  TAtlasBuildShellChangeCost.FileSaved(AFileName);
 end;
 
 function Info: TAtlasModuleInfo;

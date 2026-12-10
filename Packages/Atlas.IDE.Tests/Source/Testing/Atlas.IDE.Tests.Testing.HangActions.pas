@@ -42,6 +42,9 @@ type
     procedure DebugHung;
     /// <summary>Hängt ein Test des gewählten Testprojekts?</summary>
     function HasHung: Boolean;
+    /// <summary>Der Stand des Fensters, den die Aktionen abfragen; auch für „Debuggen bis zum Fehlschlag“ (#2403).
+    /// </summary>
+    property Source: TAtlasTestHangSource read FSource;
   end;
 
 implementation
