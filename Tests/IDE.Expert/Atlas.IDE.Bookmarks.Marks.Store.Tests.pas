@@ -54,6 +54,12 @@ type
     [Test]
     procedure AddRenameAndRemove;
     [Test]
+    procedure GroupsAreFoundByIdAndNamed;
+    [Test]
+    procedure AddGroupedMarksEveryLine;
+    [Test]
+    procedure ViewsCountGroupProgress;
+    [Test]
     procedure MoveBeforeReorders;
     [Test]
     procedure FilterMatchesEveryWord;
@@ -93,6 +99,10 @@ type
     [Test]
     procedure KeepsUnknownFields;
     [Test]
+    procedure GroupsSurviveRoundTrip;
+    [Test]
+    procedure ParsesGroupsAndSkipsBrokenOnes;
+    [Test]
     procedure RejectsInvalidAndNewerFormat;
     /// <summary>Akzeptanzkriterium „überlebt einen IDE-Neustart“: Speichern und wieder Laden.</summary>
     [Test]
@@ -130,6 +140,7 @@ uses
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Commands.Palette,
+  Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.Store,
   Atlas.IDE.Bookmarks.Marks.Ids,
   Atlas.Text.Json,
@@ -143,6 +154,14 @@ const
 procedure WriteText(const AFileName, AText: string);
 begin
   TFile.WriteAllBytes(AFileName, TEncoding.UTF8.GetBytes(AText));
+end;
+
+function GroupOf(const AId, AName, ASearch: string): TAtlasBookmarkGroup;
+begin
+  Result := Default(TAtlasBookmarkGroup);
+  Result.Id := AId;
+  Result.Name := AName;
+  Result.Search := ASearch;
 end;
 
 function Join(const ALines: TArray<string>): string;
@@ -442,6 +461,61 @@ begin
   Assert.AreEqual(mOther, mList.Bookmarks[0].Id);
 end;
 
+procedure TAtlasBookmarkListTests.GroupsAreFoundByIdAndNamed;
+var
+  mList: TAtlasBookmarkList;
+begin
+  mList := TAtlasBookmarkList.Create(cKundeProject);
+  Assert.AreEqual(-1, mList.IndexOfGroup('g1'), 'ohne Gruppen');
+  Assert.AreEqual('', mList.GroupName('g1'));
+  mList.Groups := TArray<TAtlasBookmarkGroup>.Create(
+    GroupOf('g1', 'Treffer: Runde', 'Runde'), GroupOf('g2', 'Zwei', ''));
+  Assert.AreEqual(0, mList.IndexOfGroup('G1'), 'Groß- und Kleinschreibung zählt nicht');
+  Assert.AreEqual(1, mList.IndexOfGroup('g2'));
+  Assert.AreEqual(-1, mList.IndexOfGroup('g3'), 'unbekannt');
+  Assert.AreEqual('Treffer: Runde', mList.GroupName('g1'));
+  Assert.AreEqual('Zwei', mList.GroupName('G2'));
+  Assert.AreEqual('', mList.GroupName('g3'), 'unbekannt ohne Namen');
+end;
+
+procedure TAtlasBookmarkListTests.AddGroupedMarksEveryLine;
+var
+  mList: TAtlasBookmarkList;
+begin
+  mList := TAtlasBookmarkList.Create(cKundeProject);
+  Assert.AreEqual(0, mList.AddGrouped(cKundeFile, Join(Code), nil, 'g1', 0), 'ohne Zeilen nichts');
+  Assert.AreEqual(0, Integer(mList.Count));
+  Assert.AreEqual(2, mList.AddGrouped(cKundeFile, Join(Code), TArray<Integer>.Create(5, 18), 'g1',
+    EncodeDate(2026, 10, 15)));
+  Assert.AreEqual(2, Integer(mList.Count));
+  Assert.AreEqual('g1', mList.Bookmarks[0].Group);
+  Assert.AreEqual('g1', mList.Bookmarks[1].Group);
+  Assert.AreEqual(5, mList.Bookmarks[0].Line);
+  Assert.AreEqual(18, mList.Bookmarks[1].Line);
+  Assert.AreNotEqual(mList.Bookmarks[0].Id, mList.Bookmarks[1].Id, 'eigene Kennungen');
+  Assert.AreEqual<TDateTime>(EncodeDate(2026, 10, 15), mList.Bookmarks[0].Created);
+end;
+
+procedure TAtlasBookmarkListTests.ViewsCountGroupProgress;
+var
+  mList: TAtlasBookmarkList;
+  mViews: TArray<TAtlasBookmarkView>;
+begin
+  mList := TAtlasBookmarkList.Create(cKundeProject);
+  mList.Groups := TArray<TAtlasBookmarkGroup>.Create(GroupOf('g1', 'Treffer', 'Runde'));
+  mList.AddGrouped(cKundeFile, Join(Code), TArray<Integer>.Create(5, 18, 25), 'g1', 0);
+  mList.Add(cKundeFile, Join(Code), 7, 'Einzeln', 0);
+  mList.Bookmarks[1].Done := True;
+  mViews := mList.Views;
+  Assert.AreEqual(4, Integer(Length(mViews)));
+  Assert.AreEqual('Treffer', mViews[0].GroupName);
+  Assert.AreEqual(3, mViews[0].GroupTotal);
+  Assert.AreEqual(1, mViews[0].GroupDone);
+  Assert.AreEqual(3, mViews[2].GroupTotal);
+  Assert.AreEqual('', mViews[3].GroupName, 'ohne Gruppe');
+  Assert.AreEqual(0, mViews[3].GroupTotal);
+end;
+
 procedure TAtlasBookmarkListTests.MoveBeforeReorders;
 var
   mList: TAtlasBookmarkList;
@@ -692,6 +766,43 @@ begin
   // Das gelesene Lesezeichen findet sich im Code wieder.
   Assert.AreEqual(Ord(TAtlasLineMatch.Same), Ord(TAtlasBookmarks.Find(Join(Code), mList.Bookmarks[0], mLine)));
   Assert.AreEqual(18, mLine);
+end;
+
+procedure TAtlasBookmarkStorageTests.GroupsSurviveRoundTrip;
+var
+  mList, mBack: TAtlasBookmarkList;
+  mJson: string;
+begin
+  mList := TAtlasBookmarkList.Create(Project);
+  mList.Groups := TArray<TAtlasBookmarkGroup>.Create(GroupOf('g1', 'Treffer: Runde', 'Runde'),
+    GroupOf('g2', 'Ohne Suche', ''));
+  mList.AddGrouped(UnitFile, Join(Code), TArray<Integer>.Create(5, 18), 'g1', 0);
+  mJson := TAtlasBookmarks.ToJson(mList, IncludeTrailingPathDelimiter(FFolder));
+  Assert.IsTrue(TAtlasBookmarks.Parse(mJson, IncludeTrailingPathDelimiter(FFolder), mBack));
+  Assert.AreEqual(2, Integer(Length(mBack.Groups)));
+  Assert.AreEqual('g1', mBack.Groups[0].Id);
+  Assert.AreEqual('Treffer: Runde', mBack.Groups[0].Name);
+  Assert.AreEqual('Runde', mBack.Groups[0].Search);
+  Assert.AreEqual('', mBack.Groups[1].Search, 'ohne Suche bleibt leer');
+  Assert.IsFalse(mJson.Contains('"search": ""') or mJson.Contains('"search":""'),
+    'leere Suche wird nicht geschrieben');
+  Assert.AreEqual('g1', mBack.Bookmarks[0].Group, 'Lesezeichen behalten ihre Gruppe');
+  Assert.AreEqual(2, Integer(mBack.Count));
+end;
+
+procedure TAtlasBookmarkStorageTests.ParsesGroupsAndSkipsBrokenOnes;
+const
+  cJson = '{"format": 1, "project": "Demo.dproj", "bookmarks": [], "groups": [' +
+    '{"id": "a", "name": "Eins", "search": "x"}, 5, {"id": "", "name": "ohne Kennung"}, {"id": "b"}]}';
+var
+  mList: TAtlasBookmarkList;
+begin
+  Assert.IsTrue(TAtlasBookmarks.Parse(cJson, IncludeTrailingPathDelimiter(FFolder), mList));
+  Assert.AreEqual(2, Integer(Length(mList.Groups)), 'Einträge ohne Objekt oder Kennung fallen weg');
+  Assert.AreEqual('a', mList.Groups[0].Id);
+  Assert.AreEqual('x', mList.Groups[0].Search);
+  Assert.AreEqual('b', mList.Groups[1].Id);
+  Assert.AreEqual('', mList.Groups[1].Name);
 end;
 
 procedure TAtlasBookmarkStorageTests.KeepsUnknownFields;
