@@ -21,7 +21,6 @@ type
     class function Hooks(const AStopStartProfiles: TProc): TAtlasBuildModuleHooks; static;
     /// <summary>Teil „Kompilierreihenfolge der Projektgruppe“ (#557) für die Feature-Tabelle.</summary>
     class function GroupOrderPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart; static;
-    class function AffectedPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart; static;
     /// <summary>Teil „Veraltete und fremde .dcu“ (#552) für die Feature-Tabelle.</summary>
     class function DcuCheckPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart; static;
   end;
@@ -47,7 +46,6 @@ uses
   Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Shell.GroupOrder,
-  Atlas.IDE.Build.Shell.Affected,
   Atlas.IDE.Build.Shell.DcuCheck,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
@@ -124,7 +122,7 @@ end;
 
 function AffectedVisible: Boolean;
 begin
-  Result := TAtlasBuildShellAffected.Started;
+  Result := TAtlasBuildShellProjectParts.AffectedStarted;
 end;
 
 function ProjectOptionSearchVisible: Boolean;
@@ -309,7 +307,7 @@ begin
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellGroupOrder.Check), GroupOrderVisible),
     // Nur betroffene Projekte der Gruppe bauen (#565): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.BuildAffected', TAtlasBuildTextId.GroupAffectedCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellAffected.Run), AffectedVisible),
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.RunAffected), AffectedVisible),
     // Suche über alle Projektoptionen (#792): sichtbar, solange dialogs.projectOptionsSearch an ist (Teil läuft).
     Command('Atlas.ProjectOptionSearch', TAtlasBuildTextId.ProjectOptionSearchCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowSearch), ProjectOptionSearchVisible),
@@ -530,11 +528,6 @@ begin
 end;
 
 { TAtlasBuildShellCommands }
-
-class function TAtlasBuildShellCommands.AffectedPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
-begin
-  Result := TAtlasBuildShellAffected.Part(AScope);
-end;
 
 class function TAtlasBuildShellCommands.GroupOrderPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
 begin

@@ -26,6 +26,10 @@ type
     class function ChangesStarted: Boolean; static;
     /// <summary>Befehl „Projektänderungen anzeigen“.</summary>
     class procedure ShowChanges; static;
+    /// <summary>Läuft der Teil „Betroffene bauen“ (#565)?</summary>
+    class function AffectedStarted: Boolean; static;
+    /// <summary>Befehl „Betroffene Projekte der Gruppe bauen“.</summary>
+    class procedure RunAffected; static;
     /// <summary>Läuft der Teil Optionssuche (#792)?</summary>
     class function SearchStarted: Boolean; static;
     /// <summary>Befehl „Optionen suchen“.</summary>
@@ -65,6 +69,7 @@ uses
   Atlas.IDE.Build.Shell.PathEditor,
   Atlas.IDE.Build.Shell.UnitSources,
   Atlas.IDE.Build.Shell.ConditionalSymbols,
+  Atlas.IDE.Build.Shell.Affected,
   Atlas.IDE.Build.Shell.Rebuild,
   Atlas.IDE.Build.Shell.VersionInfo,
   Atlas.IDE.Build.Shell.ObsoleteBranches;
@@ -259,7 +264,9 @@ begin
       end, TAtlasBuildShellObsoleteBranches.Started, StartObsoleteBranches, StopObsoleteBranches),
     // Sauberer Neubau, wenn der Make nicht reicht (#569): Teilnehmer an den Compile-Ereignissen und ein Zeitgeber (alle
     // 5 s eine Frage an den Server), solange build.autoRebuild nicht never ist.
-    TAtlasBuildShellRebuild.Part(AScope)];
+    TAtlasBuildShellRebuild.Part(AScope),
+    // Nur betroffene Projekte der Gruppe bauen (#565): ein Befehl auf Abruf.
+    TAtlasBuildShellAffected.Part(AScope)];
 end;
 
 class function TAtlasBuildShellProjectParts.OptionsStarted: Boolean;
@@ -280,6 +287,16 @@ end;
 class procedure TAtlasBuildShellProjectParts.ShowChanges;
 begin
   TAtlasBuildShellProjectChanges.Show;
+end;
+
+class function TAtlasBuildShellProjectParts.AffectedStarted: Boolean;
+begin
+  Result := TAtlasBuildShellAffected.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.RunAffected;
+begin
+  TAtlasBuildShellAffected.Run;
 end;
 
 class function TAtlasBuildShellProjectParts.SearchStarted: Boolean;
