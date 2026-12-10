@@ -74,6 +74,8 @@ end;
 procedure StopExeSize;
 begin
   TAtlasBuildShellExeSize.Stop;
+end;
+
 procedure StartComponents;
 begin
   TAtlasBuildShellComponents.Start(GScope);
