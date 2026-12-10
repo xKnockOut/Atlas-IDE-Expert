@@ -1,9 +1,10 @@
 ﻿unit Atlas.IDE.Build.Matrix.Hosting.Service;
 
-// Ablauf von „Alle Kombinationen bauen“ (#553), ohne VCL und Open Tools API (alles über Atlas.IDE.Build.Matrix.Contract):
-// - Start wählt die Kombinationen (Einstellung build.matrix gegen das, was das Projekt kennt) und baut sie nacheinander;
-//   erst wenn ein Build fertig ist, beginnt der nächste. Kann eine Kombination nicht gebaut werden, steht sie als „nicht
-//   gebaut“ mit dem Grund da und der Lauf geht weiter.
+// Ablauf von „Alle Kombinationen bauen“ (#553), ohne VCL und Open Tools API (alles über
+// Atlas.IDE.Build.Matrix.Contract):
+// - Start wählt die Kombinationen (Einstellung build.matrix gegen das, was das Projekt kennt) und baut sie
+//   nacheinander; erst wenn ein Build fertig ist, beginnt der nächste. Kann eine Kombination nicht gebaut werden,
+//   steht sie als „nicht gebaut“ mit dem Grund da und der Lauf geht weiter.
 // - Cancel bricht nach dem laufenden Build ab (ein laufender Build der IDE lässt sich nicht anhalten); die übrigen
 //   Kombinationen stehen dann als „abgebrochen“ da. Konfiguration und Plattform stellt der Auftrag selbst wieder her
 //   (Builds auf Auftrag gelten nur für ihren Lauf), auch nach einem Abbruch.

@@ -17,6 +17,11 @@ type
   public
     /// <summary>Die fünf Teile; AScope wird erst beim Start eines Teils gerufen.</summary>
     class function PostBuild(const AScope: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>; static;
+    /// <summary>Eine Quelldatei wurde gespeichert (Kosten einer Änderung, #2636).</summary>
+    class procedure FileSaved(const AFileName: string); static;
+    /// <summary>Befehl „Alle Kombinationen bauen“ (#553) und ob er sichtbar ist.</summary>
+    class procedure RunMatrix; static;
+    class function MatrixVisible: Boolean; static;
   end;
 
 implementation
@@ -94,6 +99,21 @@ begin
 end;
 
 { TAtlasBuildShellParts }
+
+class procedure TAtlasBuildShellParts.FileSaved(const AFileName: string);
+begin
+  TAtlasBuildShellChangeCost.FileSaved(AFileName);
+end;
+
+class procedure TAtlasBuildShellParts.RunMatrix;
+begin
+  TAtlasBuildShellMatrix.Run;
+end;
+
+class function TAtlasBuildShellParts.MatrixVisible: Boolean;
+begin
+  Result := TAtlasBuildShellMatrix.Started;
+end;
 
 class function TAtlasBuildShellParts.PostBuild(const AScope: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;
 begin

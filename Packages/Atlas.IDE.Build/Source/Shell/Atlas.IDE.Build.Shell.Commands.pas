@@ -45,12 +45,11 @@ uses
   Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Shell.GroupOrder,
-  Atlas.IDE.Build.Shell.Matrix,
+  Atlas.IDE.Build.Shell.Parts,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Shell.TaskSaves,
-  Atlas.IDE.Build.Shell.ChangeCost,
   Atlas.IDE.Build.Shell.TaskSetup,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Texts;
@@ -121,7 +120,7 @@ end;
 
 function MatrixVisible: Boolean;
 begin
-  Result := TAtlasBuildShellMatrix.Started;
+  Result := TAtlasBuildShellParts.MatrixVisible;
 end;
 
 function StartProfilesVisible: Boolean;
@@ -276,7 +275,7 @@ begin
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellGroupOrder.Check), GroupOrderVisible),
     // Alle Konfigurationen und Plattformen bauen (#553): ein Befehl auf Abruf; während des Laufs bricht er ab.
     Command('Atlas.BuildMatrix', TAtlasBuildTextId.MatrixCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellMatrix.Run), MatrixVisible),
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunMatrix), MatrixVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -458,7 +457,7 @@ procedure FileSaved(AFileName: string);
 begin
   TAtlasBuildShellTaskSaves.FileSaved(AFileName);
   // Kosten einer Änderung im interface (#2636).
-  TAtlasBuildShellChangeCost.FileSaved(AFileName);
+  TAtlasBuildShellParts.FileSaved(AFileName);
 end;
 
 function Info: TAtlasModuleInfo;
