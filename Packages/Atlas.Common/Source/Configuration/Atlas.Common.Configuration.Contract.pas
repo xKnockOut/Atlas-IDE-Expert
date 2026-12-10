@@ -309,6 +309,9 @@ type
   public
     /// <summary>tests.affected: Befehl, MCP-Werkzeug und --affected-tests.</summary>
     Affected: Boolean;
+    /// <summary>tests.leakSetup (#1880): Plugin-Befehl „Leckprüfung einrichten …“. Der Server liest den Wert nur,
+    /// damit die globale Datei ihn kennt; der Befehl sitzt im Plugin.</summary>
+    LeakSetup: Boolean;
     /// <summary>tests.affectedDepth: Tiefe der Verfolgung (1–5).</summary>
     AffectedDepth: Integer;
     /// <summary>tests.approvalFolder (#1881): Ordner der Vergleichsdateien (*.approved.*, *.received.*) der
@@ -1350,6 +1353,7 @@ end;
 class function TTestsSettings.Default: TTestsSettings;
 begin
   Result.Affected := True;
+  Result.LeakSetup := True;
   Result.AffectedDepth := 3;
   Result.ApprovalFolder := cDefaultApprovalFolder;
 end;
