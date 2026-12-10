@@ -54,6 +54,10 @@ type
     /// Bereich und Ausschluss aus den Texten der Einstellungen und meldet den eigenen Lauf.</summary>
     [Test]
     procedure ServicePlansFromSettingTexts;
+    /// <summary>Der Dienst gibt Wartezeit, Build des Benutzers, Abbruch, Ziel und Zusammenfassung unverändert
+    /// weiter.</summary>
+    [Test]
+    procedure ServiceForwardsWaitingTargetAndSummary;
   end;
 
 implementation
@@ -388,6 +392,42 @@ begin
   Assert.IsTrue(mCore.Differs('Release', 'Debug'));
   mPlan := nil;
   mOutcome := Default(TAtlasOpenBuildResult);
+end;
+
+procedure TAtlasOpenBuildTests.ServiceForwardsWaitingTargetAndSummary;
+var
+  mCore: IAtlasOpenBuild;
+  mTarget: TAtlasOpenBuildTarget;
+  mOutcome: TAtlasOpenBuildResult;
+  mLines: TArray<TAtlasOpenBuildLine>;
+begin
+  mCore := TAtlasOpenBuildService.Create;
+  mCore.Opened('C:\P\App.dproj', 1000);
+  Assert.IsFalse(mCore.Due(3999, 3000, 10000, False), 'zu früh');
+  Assert.IsTrue(mCore.Due(4000, 3000, 10000, False));
+  mCore.BuildStarted;
+  Assert.IsFalse(mCore.Due(4000, 3000, 10000, False), 'Build des Benutzers läuft');
+  mCore.BuildFinished;
+  Assert.IsTrue(mCore.Due(4000, 3000, 10000, False));
+  mCore.Closed('C:\P\App.dproj');
+  mCore.RunStarted(TArray<string>.Create('C:\P\Lib.dproj', 'C:\P\Tests.dproj'), 0);
+  mCore.ProjectFinished('C:\P\Lib.dproj', False);
+  mCore.ProjectCancelled('C:\P\Tests.dproj', 'Wächter');
+  Assert.IsFalse(mCore.RunOverdue(0));
+  Assert.IsTrue(mCore.RunOverdue(TAtlasOpenBuild.cMaxRunMs + 1));
+  mOutcome := mCore.RunFinished;
+  Assert.IsTrue(mCore.SummaryNeeded(mOutcome, 0));
+  Assert.AreEqual(Ord(TAtlasNotificationSeverity.Error), Ord(mCore.SummarySeverity(mOutcome, False)));
+  mLines := mCore.SummaryLines(mOutcome);
+  Assert.AreEqual(3, Integer(Length(mLines)), 'fehlgeschlagen, nicht gebaut, Grund');
+  mTarget := mCore.ChooseTarget('release', 'win64', TArray<string>.Create('Debug', 'Release'),
+    TArray<string>.Create('Win32', 'Win64'));
+  Assert.AreEqual('Release', mTarget.Configuration);
+  Assert.IsTrue(mCore.Switches(mTarget, 'Debug', 'Win64'));
+  Assert.IsFalse(mCore.Switches(mTarget, 'Release', 'Win64'));
+  mLines := nil;
+  mOutcome := Default(TAtlasOpenBuildResult);
+  mTarget := Default(TAtlasOpenBuildTarget);
 end;
 
 initialization

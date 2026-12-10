@@ -74,6 +74,10 @@ type
     /// </summary>
     [Test]
     procedure OpenTeamFileOutcomeOpensTheTeamFile;
+    [Test]
+    procedure FailureTextsNameTheOutcome;
+    [Test]
+    procedure SummaryWithoutOptionsSaysSo;
   end;
 
 implementation
@@ -82,6 +86,7 @@ uses
   System.IOUtils,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Settings.TeamFile,
+  Atlas.IDE.Build.StartProfiles.Flow,
   Atlas.IDE.Build.StartProfiles.Picker,
   Atlas.Tests.TempFolder;
 
@@ -450,6 +455,39 @@ begin
   finally
     mCoordinator.Free;
   end;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.FailureTextsNameTheOutcome;
+var
+  mResult: TAtlasStartProfileResult;
+begin
+  mResult := TAtlasStartProfileResult.Make(TAtlasStartProfileOutcome.NotOpen, '');
+  Assert.IsTrue(TAtlasStartProfileCoordinator.Failure(mResult, cProject).Contains('App.dproj'), 'nennt das Projekt');
+  mResult := TAtlasStartProfileResult.Make(TAtlasStartProfileOutcome.Unknown, 'Gibtsnicht');
+  Assert.IsTrue(TAtlasStartProfileCoordinator.Failure(mResult, cProject).Contains('Gibtsnicht'), 'nennt das Profil');
+  mResult := TAtlasStartProfileResult.Make(TAtlasStartProfileOutcome.InvalidName, '');
+  Assert.AreNotEqual('', TAtlasStartProfileCoordinator.Failure(mResult, cProject));
+  mResult := TAtlasStartProfileResult.Make(TAtlasStartProfileOutcome.WriteFailed, '');
+  mResult.Reason := 'Platte voll';
+  Assert.IsTrue(TAtlasStartProfileCoordinator.Failure(mResult, cProject).Contains('Platte voll'), 'nennt den Grund');
+  mResult := TAtlasStartProfileResult.Make(TAtlasStartProfileOutcome.SaveFailed, '');
+  Assert.AreNotEqual('', TAtlasStartProfileCoordinator.Failure(mResult, cProject));
+  mResult := TAtlasStartProfileResult.Make(TAtlasStartProfileOutcome.Applied, 'X');
+  Assert.AreEqual('', TAtlasStartProfileCoordinator.Failure(mResult, cProject), 'Erfolg ist kein Fehler');
+  mResult := Default(TAtlasStartProfileResult);
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.SummaryWithoutOptionsSaysSo;
+var
+  mOptions: TAtlasStartOptions;
+  mWith: string;
+begin
+  mOptions := Default(TAtlasStartOptions);
+  Assert.AreNotEqual('', TAtlasStartProfileCoordinator.Summary(mOptions), 'ohne Angaben ein Hinweis');
+  mOptions.Host := 'Server1';
+  mWith := TAtlasStartProfileCoordinator.Summary(mOptions);
+  Assert.IsTrue(mWith.Contains('Server1'), 'nennt den Host');
+  mOptions := Default(TAtlasStartOptions);
 end;
 
 initialization
