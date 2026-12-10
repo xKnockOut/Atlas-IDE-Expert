@@ -7047,6 +7047,18 @@
       "description": "Vor jedem Gruppen-Build prüfen, ob jedes Package, das ein Projekt der Gruppe nutzt (requires, .dcp, Laufzeit-Package), davor gebaut wird oder als Abhängigkeit in der .groupproj steht; Zyklen werden mit ihrem Weg gemeldet, in der Gruppe Atlas des Meldungsfensters. Der Befehl „Projektgruppe prüfen“ prüft ohne Build und trägt die Abhängigkeit auf Wunsch ein. Aus = keine Prüfung vor dem Build",
       "x-issue": "#557"
     },
+    "BuildMatrix": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.matrix",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Kombinationen für „Alle Kombinationen bauen“",
+      "x-captionEn": "Combinations for “Build all combinations”",
+      "x-control": "Textfeld",
+      "description": "Welche Kombinationen der Befehl „Alle Kombinationen bauen“ baut: Konfiguration und Plattform, getrennt durch |, mehrere durch Komma, z. B. Debug|Win32, Release|Win64. Leer = alle Kombinationen, die das Projekt kennt. Kombinationen, die das Projekt nicht kennt, werden übersprungen",
+      "x-issue": "#553"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",

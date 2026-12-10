@@ -31,7 +31,7 @@ type
     SettingsBuildInternalErrorHelp,
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
-    GroupOrderCommand, SettingsCheckGroupOrder);
+    GroupOrderCommand, SettingsCheckGroupOrder, MatrixCommand, SettingsBuildMatrix);
 
   TAtlasBuildTexts = class
   public
@@ -114,7 +114,9 @@ const
        'Meldungsansicht; braucht die detaillierte Map-Datei)',
      'Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)',
      'Atlas: Projektgruppe prüfen …',
-     'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen'),
+     'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
+     'Atlas: Alle Kombinationen bauen …',
+     'Kombinationen für „Alle Kombinationen bauen“ (Konfiguration|Plattform, Komma; leer = alle)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -181,7 +183,9 @@ const
        'the detailed map file)',
      'Show the cost of an interface change after saving (units, time)',
      'Atlas: Check project group …',
-     'Check the compile order of the project group before every group build'));
+     'Check the compile order of the project group before every group build',
+     'Atlas: Build all combinations …',
+     'Combinations for “Build all combinations” (configuration|platform, comma; empty = all)'));
 
 { TAtlasBuildTexts }
 

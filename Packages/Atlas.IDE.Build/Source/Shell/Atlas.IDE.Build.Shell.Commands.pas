@@ -45,6 +45,7 @@ uses
   Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Shell.GroupOrder,
+  Atlas.IDE.Build.Shell.Matrix,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
@@ -111,6 +112,11 @@ end;
 function GroupOrderVisible: Boolean;
 begin
   Result := TAtlasBuildShellGroupOrder.Started;
+end;
+
+function MatrixVisible: Boolean;
+begin
+  Result := TAtlasBuildShellMatrix.Started;
 end;
 
 function StartProfilesVisible: Boolean;
@@ -260,6 +266,9 @@ begin
     // Kompilierreihenfolge der Projektgruppe prüfen (#557): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.CheckGroupOrder', TAtlasBuildTextId.GroupOrderCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellGroupOrder.Check), GroupOrderVisible),
+    // Alle Konfigurationen und Plattformen bauen (#553): ein Befehl auf Abruf; während des Laufs bricht er ab.
+    Command('Atlas.BuildMatrix', TAtlasBuildTextId.MatrixCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellMatrix.Run), MatrixVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -314,7 +323,7 @@ begin
     MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.CompilerMessages'),
     MenuEntry('Atlas.VersionInfo'), MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'),
     MenuEntry('Atlas.RuntimeFiles'), MenuEntry('Atlas.ExeSize'),
-    MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder')];
+    MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder'), MenuEntry('Atlas.BuildMatrix')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then

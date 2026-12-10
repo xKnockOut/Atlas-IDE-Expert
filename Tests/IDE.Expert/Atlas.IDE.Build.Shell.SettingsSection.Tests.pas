@@ -32,6 +32,9 @@ type
     procedure OpenBuildRoundTrip;
     [Test]
     procedure TasksRoundTrip;
+    /// <summary>build.matrix (#553): leer = alle Kombinationen, der Text wird getrimmt gespeichert.</summary>
+    [Test]
+    procedure MatrixRoundTrip;
   end;
 
 implementation
@@ -192,6 +195,26 @@ begin
     ChoiceOf(mPage, 'TasksBeforeBuild').Choice := 1;
     mPage.SaveTo(mSaved);
     Assert.AreEqual('warn', mSaved.TasksBeforeBuild);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TBuildSettingsSectionTests.MatrixRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    Assert.AreEqual('', EditOf(mPage, 'BuildMatrix').Text, 'standardmäßig alle Kombinationen');
+    EditOf(mPage, 'BuildMatrix').Text := ' Debug|Win32, Release|Win64 ';
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.AreEqual('Debug|Win32, Release|Win64', mSaved.BuildMatrix);
+    mPage.LoadFrom(mSaved);
+    Assert.AreEqual('Debug|Win32, Release|Win64', EditOf(mPage, 'BuildMatrix').Text);
   finally
     mPage.Free;
   end;

@@ -164,6 +164,7 @@
         <DCCReference Include="Source\GroupOrder\Hosting\Atlas.IDE.Build.GroupOrder.Hosting.Texts.pas"/>
         <DCCReference Include="Source\GroupOrder\Hosting\Atlas.IDE.Build.GroupOrder.Hosting.Service.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.GroupOrder.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Matrix.pas"/>
         <DCCReference Include="Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.pas"/>
         <DCCReference Include="Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Texts.pas"/>
         <DCCReference Include="Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Steps.pas"/>
@@ -224,6 +225,10 @@
         <DCCReference Include="Source\ChangeCost\Atlas.IDE.Build.ChangeCost.Contract.pas"/>
         <DCCReference Include="Source\ChangeCost\Atlas.IDE.Build.ChangeCost.Tracking.pas"/>
         <DCCReference Include="Source\ChangeCost\Hosting\Atlas.IDE.Build.ChangeCost.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Matrix\Atlas.IDE.Build.Matrix.Contract.pas"/>
+        <DCCReference Include="Source\Matrix\Hosting\Atlas.IDE.Build.Matrix.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Matrix\Hosting\Atlas.IDE.Build.Matrix.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Matrix\Hosting\Atlas.IDE.Build.Matrix.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ErrorInsight.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ChangeCost.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Parts.pas"/>

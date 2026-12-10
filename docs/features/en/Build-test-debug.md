@@ -347,6 +347,17 @@ When you save a unit Atlas shows in the status field what the change costs: “R
 - Setting `build.interfaceChangeCost` (Options › Compiler, default on): off = no request to the server, no field
 - Server command `atlas.interfaceChange` (files with their fingerprint at the last build, measurements; answer: kind of change per file, set, estimate)
 
+### Build all configurations and platforms (#553)
+
+The command “Build all combinations …” (Atlas menu › Build, also in the command palette) builds the active project one after another in every combination of configuration and platform the project knows (e.g. Debug|Win32, Release|Win64). An error in one combination does not stop the run.
+
+- Flow: Atlas builds with “Make” and waits for each build to finish. Atlas restores the IDE's configuration and platform after every build. If a build is already running the command does not start and says so
+- Selection: setting `build.matrix` (Options › Compiler), e.g. `Debug|Win32, Release|Win64`; empty = all. What the project does not know is shown as “not built” with the reason
+- Progress: status field “Build all: 2/6 Release|Win64”; a click (or the command again) cancels after the running build, the remaining combinations are then shown as “cancelled”. A running IDE build cannot be stopped midway
+- Result: a dialog with one row per combination (result, duration, number of errors, warnings and hints) and below it the messages of the chosen combination; a double click jumps to the place
+- “only here”: messages that occur in exactly one of the built combinations (same code, same file and line, same text) are marked. This shows `{$IFDEF}` branches that are compiled only in one configuration or platform. Hints do not count; with only one combination built there is no marking
+- Not implemented: the whole project group (only the active project), a setting per project instead of global, cancelling in the middle of a build
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

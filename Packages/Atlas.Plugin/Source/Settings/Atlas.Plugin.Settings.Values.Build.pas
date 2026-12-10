@@ -451,6 +451,9 @@ type
     /// <summary>Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen (build.checkGroupOrder, #557).
     /// </summary>
     BuildCheckGroupOrder: Boolean;
+    /// <summary>Kombinationen für „Alle Kombinationen bauen“ (build.matrix, #553): „Konfiguration|Plattform“ durch
+    /// Komma getrennt; leer = alle, die das Projekt kennt.</summary>
+    BuildMatrix: string;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -618,6 +621,7 @@ begin
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildNotifyAfterSeconds := TAtlasLongBuild.cDefaultSeconds;
   Result.BuildCheckGroupOrder := True;
+  Result.BuildMatrix := '';
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.DefaultDelivery;
@@ -736,6 +740,7 @@ begin
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Number('BuildNotifyAfterSeconds', BuildNotifyAfterSeconds);
   AIo.Flag('BuildCheckGroupOrder', BuildCheckGroupOrder);
+  AIo.Text('BuildMatrix', BuildMatrix);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   ExchangeDelivery(AIo);

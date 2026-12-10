@@ -1,0 +1,290 @@
+﻿unit Atlas.IDE.Build.Matrix.Hosting.Service;
+
+// Ablauf von „Alle Kombinationen bauen“ (#553), ohne VCL und Open Tools API (alles über Atlas.IDE.Build.Matrix.Contract):
+// - Start wählt die Kombinationen (Einstellung build.matrix gegen das, was das Projekt kennt) und baut sie nacheinander;
+//   erst wenn ein Build fertig ist, beginnt der nächste. Kann eine Kombination nicht gebaut werden, steht sie als „nicht
+//   gebaut“ mit dem Grund da und der Lauf geht weiter.
+// - Cancel bricht nach dem laufenden Build ab (ein laufender Build der IDE lässt sich nicht anhalten); die übrigen
+//   Kombinationen stehen dann als „abgebrochen“ da. Konfiguration und Plattform stellt der Auftrag selbst wieder her
+//   (Builds auf Auftrag gelten nur für ihren Lauf), auch nach einem Abbruch.
+// - Am Ende markiert Atlas die Meldungen, die nur in einer Kombination vorkommen, und meldet das Ergebnis.
+// - Wird der Dienst freigegeben, während ein Build läuft, wird dessen spätere Antwort verworfen.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Build.Matrix,
+  Atlas.Plugin.Build.Contract.Requests,
+  Atlas.IDE.Build.Matrix.Contract;
+
+type
+  /// <summary>Gemeinsame Marke: Der Dienst setzt sie beim Freigeben, eine späte Antwort sieht sie.</summary>
+  TAtlasMatrixAlive = class(TInterfacedObject)
+  private
+    FAlive: Boolean;
+  public
+    constructor Create;
+    property Alive: Boolean read FAlive write FAlive;
+  end;
+
+  TAtlasMatrixService = class
+  private
+    FServices: TAtlasMatrixServices;
+    FAlive: TAtlasMatrixAlive;
+    FAliveRef: IInterface;
+    FRows: TArray<TAtlasMatrixRow>;
+    FProject: string;
+    FRunning: Boolean;
+    FCancelled: Boolean;
+    function ProjectName: string;
+    function Refusal(out AProject: string; out ACombos: TArray<TAtlasMatrixCombo>): string;
+    function DoneProc(AIndex: Integer): TAtlasBuildDoneProc;
+    procedure Next(AIndex: Integer);
+    procedure BuildRow(AIndex: Integer);
+    procedure RowDone(AIndex: Integer; const AReport: TAtlasBuildReport; const AError: string);
+    procedure Finish;
+    procedure Say(const AText: string);
+    procedure ShowProgress(ADone: Integer; const AName: string);
+  public
+    constructor Create(const AServices: TAtlasMatrixServices);
+    destructor Destroy; override;
+    /// <summary>Lauf beginnen; False mit einer Meldung, wenn nichts zu bauen ist oder schon ein Build läuft.</summary>
+    function Start: Boolean;
+    /// <summary>Nach dem laufenden Build abbrechen (nichts, wenn nichts läuft).</summary>
+    procedure Cancel;
+    function Running: Boolean;
+    function Rows: TArray<TAtlasMatrixRow>;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Build.Matrix.Hosting.Texts;
+
+{ TAtlasMatrixAlive }
+
+constructor TAtlasMatrixAlive.Create;
+begin
+  inherited Create;
+  FAlive := True;
+end;
+
+{ TAtlasMatrixService }
+
+constructor TAtlasMatrixService.Create(const AServices: TAtlasMatrixServices);
+begin
+  inherited Create;
+  FServices := AServices;
+  FAlive := TAtlasMatrixAlive.Create;
+  FAliveRef := FAlive;
+end;
+
+destructor TAtlasMatrixService.Destroy;
+begin
+  FAlive.Alive := False;
+  FAliveRef := nil;
+  FAlive := nil;
+  inherited Destroy;
+end;
+
+function TAtlasMatrixService.Running: Boolean;
+begin
+  Result := FRunning;
+end;
+
+function TAtlasMatrixService.Rows: TArray<TAtlasMatrixRow>;
+begin
+  Result := Copy(FRows);
+end;
+
+procedure TAtlasMatrixService.Say(const AText: string);
+begin
+  if not Assigned(FServices.Message) then
+  begin
+    Exit;
+  end;
+  FServices.Message(AText);
+end;
+
+function TAtlasMatrixService.ProjectName: string;
+begin
+  Result := ChangeFileExt(ExtractFileName(FProject), '');
+end;
+
+procedure TAtlasMatrixService.ShowProgress(ADone: Integer; const AName: string);
+begin
+  if Assigned(FServices.Progress) then
+  begin
+    FServices.Progress(ADone, Length(FRows), AName);
+  end;
+end;
+
+function TAtlasMatrixService.Refusal(out AProject: string; out ACombos: TArray<TAtlasMatrixCombo>): string;
+begin
+  AProject := '';
+  ACombos := nil;
+  Result := '';
+  if FRunning then
+  begin
+    Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgRunning);
+    Exit;
+  end;
+  if Assigned(FServices.ActiveProject) then
+  begin
+    AProject := FServices.ActiveProject();
+  end;
+  if (AProject <> '') and Assigned(FServices.Available) then
+  begin
+    ACombos := TAtlasBuildMatrix.Select(FServices.Selection(), FServices.Available(AProject));
+  end;
+  if AProject = '' then
+  begin
+    Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgNoProject);
+  end
+  else if Length(ACombos) = 0 then
+  begin
+    Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgNothingSelected);
+  end
+  else if Assigned(FServices.Busy) and FServices.Busy() then
+  begin
+    Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgBusy);
+  end;
+end;
+
+function TAtlasMatrixService.Start: Boolean;
+var
+  mReason: string;
+  mCombos: TArray<TAtlasMatrixCombo>;
+  mIndex: Integer;
+begin
+  mReason := Refusal(FProject, mCombos);
+  Result := mReason = '';
+  if not Result then
+  begin
+    Say(mReason);
+    Exit;
+  end;
+  SetLength(FRows, Length(mCombos));
+  for mIndex := 0 to High(mCombos) do
+  begin
+    FRows[mIndex] := TAtlasBuildMatrix.NewRow(mCombos[mIndex]);
+  end;
+  FRunning := True;
+  FCancelled := False;
+  Say(TAtlasMatrixStrings.Fmt(TAtlasMatrixTextId.MsgStarted, [Length(FRows), ProjectName]));
+  Next(0);
+end;
+
+procedure TAtlasMatrixService.Cancel;
+begin
+  if FRunning and not FCancelled then
+  begin
+    FCancelled := True;
+    Say(TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgCancelRequested));
+  end;
+end;
+
+procedure TAtlasMatrixService.Next(AIndex: Integer);
+var
+  mIndex: Integer;
+begin
+  if FCancelled then
+  begin
+    for mIndex := AIndex to High(FRows) do
+    begin
+      FRows[mIndex].State := TAtlasMatrixState.Cancelled;
+    end;
+    Finish;
+    Exit;
+  end;
+  if AIndex > High(FRows) then
+  begin
+    Finish;
+    Exit;
+  end;
+  BuildRow(AIndex);
+end;
+
+function TAtlasMatrixService.DoneProc(AIndex: Integer): TAtlasBuildDoneProc;
+var
+  mAlive: TAtlasMatrixAlive;
+  mKeep: IInterface;
+begin
+  mAlive := FAlive;
+  mKeep := FAliveRef;
+  Result :=
+    procedure(const AReport: TAtlasBuildReport; const AError: string)
+    begin
+      // Der Dienst ist weg (Modul entladen): die späte Antwort gilt nichts mehr.
+      if (mKeep = nil) or not mAlive.Alive then
+      begin
+        Exit;
+      end;
+      RowDone(AIndex, AReport, AError);
+    end;
+end;
+
+procedure TAtlasMatrixService.BuildRow(AIndex: Integer);
+var
+  mReason: string;
+begin
+  FRows[AIndex].State := TAtlasMatrixState.Building;
+  ShowProgress(AIndex, TAtlasBuildMatrix.Name(FRows[AIndex].Combo));
+  mReason := '';
+  if not FServices.Build(FProject, FRows[AIndex].Combo, DoneProc(AIndex), mReason) then
+  begin
+    FRows[AIndex].State := TAtlasMatrixState.NotBuilt;
+    FRows[AIndex].Reason := mReason;
+    Next(AIndex + 1);
+  end;
+end;
+
+procedure TAtlasMatrixService.RowDone(AIndex: Integer; const AReport: TAtlasBuildReport; const AError: string);
+begin
+  if (AIndex > High(FRows)) or (FRows[AIndex].State <> TAtlasMatrixState.Building) then
+  begin
+    Exit;
+  end;
+  if AError <> '' then
+  begin
+    FRows[AIndex].State := TAtlasMatrixState.NotBuilt;
+    FRows[AIndex].Reason := AError;
+  end
+  else
+  begin
+    FRows[AIndex] := TAtlasBuildMatrix.Built(FRows[AIndex].Combo, AReport.Succeeded, AReport.DurationMs,
+      AReport.Messages);
+  end;
+  Next(AIndex + 1);
+end;
+
+procedure TAtlasMatrixService.Finish;
+var
+  mCancelled: Boolean;
+begin
+  FRunning := False;
+  mCancelled := FCancelled;
+  FCancelled := False;
+  TAtlasBuildMatrix.MarkOnlyHere(FRows);
+  if Assigned(FServices.Progress) then
+  begin
+    FServices.Progress(0, 0, '');
+  end;
+  if mCancelled then
+  begin
+    Say(TAtlasMatrixStrings.Fmt(TAtlasMatrixTextId.MsgDoneCancelled, [TAtlasBuildMatrix.BuiltCount(FRows),
+      Length(FRows), TAtlasBuildMatrix.SucceededCount(FRows), ProjectName]));
+  end
+  else
+  begin
+    Say(TAtlasMatrixStrings.Fmt(TAtlasMatrixTextId.MsgDone, [TAtlasBuildMatrix.SucceededCount(FRows), Length(FRows),
+      ProjectName]));
+  end;
+  if Assigned(FServices.Finished) then
+  begin
+    FServices.Finished(Copy(FRows), mCancelled);
+  end;
+end;
+
+end.
