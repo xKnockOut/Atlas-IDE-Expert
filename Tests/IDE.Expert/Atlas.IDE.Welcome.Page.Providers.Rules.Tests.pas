@@ -19,6 +19,22 @@ type
     procedure RulesForwardToTheFeature;
     [Test]
     procedure ReleaseClearsTheViews;
+    [Test]
+    procedure BoardRulesForwardLayoutCalls;
+    [Test]
+    procedure WorkRulesForwardAgeAndFilter;
+    [Test]
+    procedure HeaderRulesForwardHelpAndTipImage;
+    [Test]
+    procedure ProjectRulesForwardPillsAndPath;
+    [Test]
+    procedure QuickActionRulesForwardMovesAndKeys;
+    [Test]
+    procedure SearchRulesForwardFlatteningAndRows;
+    [Test]
+    procedure SetupRulesForwardCardCalls;
+    [Test]
+    procedure StatusRulesForwardTrendsAndNews;
   end;
 
 implementation
@@ -28,7 +44,22 @@ uses
   Atlas.IDE.Welcome.Page.Contract.Rules,
   Atlas.IDE.Welcome.Page.Providers.Rules,
   Atlas.IDE.Welcome.Page.Hosting.Rules,
+  Atlas.Plugin.Projects.Contract.Summary,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.IDE.Welcome.Page.Layout,
+  Atlas.IDE.Welcome.Page.Continue,
+  Atlas.IDE.Welcome.Page.Saved,
   Atlas.IDE.Welcome.Page.Greeting,
+  Atlas.IDE.Welcome.Page.Help,
+  Atlas.IDE.Welcome.Page.Discover,
+  Atlas.IDE.Welcome.Page.Projects,
+  Atlas.IDE.Welcome.Page.QuickActions,
+  Atlas.IDE.Welcome.Page.Search,
+  Atlas.IDE.Welcome.Page.Setup,
+  Atlas.IDE.Welcome.Page.State,
+  Atlas.IDE.Welcome.Page.Unsaved,
+  Atlas.IDE.Welcome.Page.WhatsNew,
   Atlas.IDE.Welcome.Page.Trends;
 
 { TAtlasWelcomeRuleProvidersTests }
@@ -74,6 +105,173 @@ begin
     // Die übrigen Tests der Ansichten erwarten die Regeln wie nach dem Anmelden.
     TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
   end;
+end;
+
+procedure TAtlasWelcomeRuleProvidersTests.BoardRulesForwardLayoutCalls;
+var
+  mBoard: IAtlasWelcomeBoardRules;
+  mAtlas, mMoved, mOther: TAtlasWelcomeLayout;
+  mId: string;
+begin
+  mBoard := TAtlasWelcomeRuleProviders.All.Board;
+  mAtlas := TAtlasWelcomeLayout.Atlas;
+  Assert.IsTrue(TAtlasWelcomeLayout.Same(mAtlas, mBoard.Atlas), 'Standardanordnung');
+  Assert.IsTrue(TAtlasWelcomeLayout.Same(mAtlas.WithColumns(3), mBoard.WithColumns(mAtlas, 3)), 'Spalten');
+  Assert.IsFalse(mBoard.Same(mAtlas.WithColumns(1), mAtlas.WithColumns(3)), 'verschiedene Spaltenzahl');
+  mId := mAtlas.Slots[0].Id;
+  mOther := mAtlas.WithWidth(mId, 2);
+  Assert.IsTrue(TAtlasWelcomeLayout.Same(mOther, mBoard.WithWidth(mAtlas, mId, 2)), 'Breite setzen');
+  Assert.AreEqual(mOther.WidthOf(mId), mBoard.WidthOf(mOther, mId), 'Breite lesen');
+  mMoved := mAtlas.MovedTo(mId, 1, '');
+  Assert.IsTrue(TAtlasWelcomeLayout.Same(mMoved, mBoard.MovedTo(mAtlas, mId, 1, '')), 'verschieben');
+  Assert.AreEqual(Integer(Length(mAtlas.Cells(nil, 2))), Integer(Length(mBoard.Cells(mAtlas, nil, 2))), 'Zellen');
+  Assert.AreEqual(mAtlas.MovedBy(mId, TAtlasWelcomeMove.Down, nil, mOther),
+    mBoard.MovedBy(mAtlas, mId, TAtlasWelcomeMove.Down, nil, mMoved), 'verschieben um einen Schritt');
+end;
+
+procedure TAtlasWelcomeRuleProvidersTests.WorkRulesForwardAgeAndFilter;
+var
+  mWork: IAtlasWelcomeContinueRules;
+  mNow: TDateTime;
+  mValue, mExpected: Integer;
+  mItem: TAtlasSavedItem;
+begin
+  mWork := TAtlasWelcomeRuleProviders.All.Work;
+  mNow := EncodeDate(2026, 12, 10) + EncodeTime(12, 0, 0, 0);
+  Assert.IsTrue(TAtlasWelcomeContinue.Age(mNow - 5 / 24, mNow, mExpected) = mWork.Age(mNow - 5 / 24, mNow, mValue),
+    'Alter in Stunden');
+  Assert.AreEqual(mExpected, mValue, 'Wert');
+  Assert.IsTrue(TAtlasWelcomeContinue.Age(mNow - 3, mNow, mExpected) = mWork.Age(mNow - 3, mNow, mValue),
+    'Alter in Tagen');
+  mItem := Default(TAtlasSavedItem);
+  Assert.AreEqual(mItem.Place, mWork.Place(mItem), 'Ort');
+  Assert.AreEqual(Integer(Length(TAtlasWelcomeSaved.Filter(nil, 'x'))), Integer(Length(mWork.Filter(nil, 'x'))),
+    'Filter ohne Einträge');
+end;
+
+procedure TAtlasWelcomeRuleProvidersTests.HeaderRulesForwardHelpAndTipImage;
+var
+  mHeader: IAtlasWelcomeHeaderRules;
+  mButton: TAtlasHelpButton;
+begin
+  mHeader := TAtlasWelcomeRuleProviders.All.Header;
+  for mButton := Low(TAtlasHelpButton) to High(TAtlasHelpButton) do
+  begin
+    Assert.AreEqual(TAtlasHelp.Enabled(mButton, True), mHeader.HelpEnabled(mButton, True), 'mit Tasten');
+    Assert.AreEqual(TAtlasHelp.Enabled(mButton, False), mHeader.HelpEnabled(mButton, False), 'ohne Tasten');
+  end;
+  Assert.AreEqual(TAtlasDiscover.ImageFor('tip.png', 321), mHeader.TipImage('tip.png', 321));
+  Assert.AreEqual(Integer(TAtlasDiscover.cImageWidth), mHeader.TipImageWidth);
+  Assert.AreEqual(Integer(TAtlasDiscover.cImageHeight), mHeader.TipImageHeight);
+end;
+
+procedure TAtlasWelcomeRuleProvidersTests.ProjectRulesForwardPillsAndPath;
+var
+  mProjects: IAtlasWelcomeProjectRules;
+  mEntry: TAtlasProjectEntry;
+  mPills: TArray<TAtlasProjectPill>;
+const
+  cPath = 'C:\Projekte\Kunden\Verwaltung\Quellen\Kunde.dproj';
+begin
+  mProjects := TAtlasWelcomeRuleProviders.All.Projects;
+  mEntry := Default(TAtlasProjectEntry);
+  mPills := TAtlasWelcomeProjects.Pills(mEntry);
+  Assert.AreEqual(Integer(Length(mPills)), Integer(Length(mProjects.Pills(mEntry))), 'Marken');
+  Assert.IsTrue(TAtlasWelcomeProjects.Level(mPills) = mProjects.Level(mPills), 'Stufe');
+  Assert.AreEqual(TAtlasWelcomeProjects.ShortPath(cPath, 24), mProjects.ShortPath(cPath, 24), 'Pfad gekürzt');
+  Assert.AreEqual(TAtlasWelcomeProjects.ShortPath(cPath, 200), mProjects.ShortPath(cPath, 200), 'Pfad kurz genug');
+end;
+
+procedure TAtlasWelcomeRuleProvidersTests.QuickActionRulesForwardMovesAndKeys;
+var
+  mRules: IAtlasWelcomeQuickActionRules;
+  mButtons: TAtlasQuickActionButtons;
+  mAction, mExpected: TAtlasQuickAction;
+begin
+  mRules := TAtlasWelcomeRuleProviders.All.QuickActions;
+  SetLength(mButtons, 3);
+  mButtons[0] := Default(TAtlasQuickActionButton);
+  mButtons[0].Action := TAtlasQuickAction.Build;
+  mButtons[0].Enabled := True;
+  mButtons[1] := Default(TAtlasQuickActionButton);
+  mButtons[1].Action := TAtlasQuickAction.Run;
+  mButtons[1].Enabled := False;
+  mButtons[2] := Default(TAtlasQuickActionButton);
+  mButtons[2].Action := TAtlasQuickAction.Folder;
+  mButtons[2].Enabled := True;
+  Assert.AreEqual(TAtlasWelcomeQuickActions.IndexOf(mButtons, TAtlasQuickAction.Folder),
+    mRules.IndexOf(mButtons, TAtlasQuickAction.Folder), 'Index');
+  Assert.AreEqual(TAtlasWelcomeQuickActions.MoveButton(mButtons, 0, 1), mRules.MoveButton(mButtons, 0, 1),
+    'Knopf nach rechts');
+  Assert.AreEqual(TAtlasWelcomeQuickActions.MoveButton(mButtons, 2, -1), mRules.MoveButton(mButtons, 2, -1),
+    'Knopf nach links');
+  Assert.AreEqual(TAtlasWelcomeQuickActions.MoveRow(1, 1, 3), mRules.MoveRow(1, 1, 3), 'Zeile');
+  Assert.AreEqual(TAtlasWelcomeQuickActions.MoveRow(0, -1, 3), mRules.MoveRow(0, -1, 3), 'Zeile am Rand');
+  Assert.AreEqual(TAtlasWelcomeQuickActions.NormalizedConsole('  cmd.exe '), mRules.NormalizedConsole('  cmd.exe '),
+    'Konsole');
+  Assert.AreEqual(TAtlasWelcomeQuickActions.ActionForKey(0, 0, 0, [], mExpected),
+    mRules.ActionForKey(0, 0, 0, [], mAction), 'ohne Taste');
+end;
+
+procedure TAtlasWelcomeRuleProvidersTests.SearchRulesForwardFlatteningAndRows;
+var
+  mSearch: IAtlasWelcomeSearchRules;
+begin
+  mSearch := TAtlasWelcomeRuleProviders.All.Search;
+  Assert.AreEqual(Integer(Length(TAtlasWelcomeSearch.Flatten(nil))), Integer(Length(mSearch.Flatten(nil))), 'flach');
+  Assert.AreEqual(Integer(Length(TAtlasWelcomeSearch.Rows(nil))), Integer(Length(mSearch.Rows(nil))), 'Zeilen');
+end;
+
+procedure TAtlasWelcomeRuleProvidersTests.SetupRulesForwardCardCalls;
+var
+  mSetup: IAtlasWelcomeSetupRules;
+  mProject: TAtlasProjectSetup;
+  mCard: TAtlasSetupCard;
+  mMore, mExpectedMore: Integer;
+  mStep: TAtlasSetupStep;
+begin
+  mSetup := TAtlasWelcomeRuleProviders.All.Setup;
+  Assert.AreEqual(TAtlasWelcomeSetup.Elapsed(1000, 5000), mSetup.Elapsed(1000, 5000), 'verstrichene Zeit');
+  Assert.AreEqual(TAtlasWelcomeSetup.MacroList(TArray<string>.Create('$(A)', '$(B)')),
+    mSetup.MacroList(TArray<string>.Create('$(A)', '$(B)')), 'Makros');
+  mProject := Default(TAtlasProjectSetup);
+  Assert.AreEqual(Integer(Length(TAtlasWelcomeSetup.Lines(mProject, 3, mExpectedMore))),
+    Integer(Length(mSetup.Lines(mProject, 3, mMore))), 'Zeilen');
+  Assert.AreEqual(mExpectedMore, mMore, 'weitere');
+  mCard := TAtlasSetupCard.Empty;
+  for mStep := Low(TAtlasSetupStep) to High(TAtlasSetupStep) do
+  begin
+    Assert.AreEqual(mCard.StepDone(mStep), mSetup.StepDone(mCard, mStep), 'Schritt ' + IntToStr(Ord(mStep)));
+  end;
+end;
+
+procedure TAtlasWelcomeRuleProvidersTests.StatusRulesForwardTrendsAndNews;
+var
+  mStatus: IAtlasWelcomeStatusRules;
+  mSeries: TAtlasTrendSeries;
+  mValue, mExpected: Integer;
+  mUnit, mExpectedUnit: TAtlasUnsavedAgeUnit;
+  mNow: TDateTime;
+  mItem: TAtlasWhatsNewItem;
+begin
+  mStatus := TAtlasWelcomeRuleProviders.All.Status;
+  Assert.AreEqual(Integer(Length(TAtlasWelcomeState.Buttons(nil))), Integer(Length(mStatus.StateButtons(nil))),
+    'Knöpfe');
+  Assert.AreEqual(TAtlasWelcomeTrends.NearestPoint(55, 7, 10, 200), mStatus.NearestPoint(55, 7, 10, 200), 'nächster');
+  Assert.AreEqual(TAtlasWelcomeTrends.PointX(3, 7, 10, 200), mStatus.PointX(3, 7, 10, 200), 'X');
+  Assert.AreEqual(TAtlasWelcomeTrends.PointY(40, 10, 90, 5, 100), mStatus.PointY(40, 10, 90, 5, 100), 'Y');
+  mSeries := Low(TAtlasTrendSeries);
+  Assert.AreEqual(TAtlasWelcomeTrends.ValueText(mSeries, 1234, ','), mStatus.ValueText(mSeries, 1234, ','), 'Wert');
+  mNow := EncodeDate(2026, 12, 10) + EncodeTime(12, 0, 0, 0);
+  TAtlasWelcomeUnsaved.Age(mNow - 3 / 24, mNow, mExpected, mExpectedUnit);
+  mStatus.UnsavedAge(mNow - 3 / 24, mNow, mValue, mUnit);
+  Assert.AreEqual(mExpected, mValue, 'Alter');
+  Assert.IsTrue(mExpectedUnit = mUnit, 'Einheit');
+  mItem := Default(TAtlasWhatsNewItem);
+  Assert.AreEqual(Integer(Length(TAtlasWhatsNew.Ordered(nil))), Integer(Length(mStatus.NewsOrdered(nil))),
+    'Neuigkeiten');
+  Assert.AreEqual(mItem.TitleFor(True), mStatus.NewsTitle(mItem, True), 'Titel englisch');
+  Assert.AreEqual(mItem.TextFor(False), mStatus.NewsText(mItem, False), 'Text deutsch');
 end;
 
 initialization
