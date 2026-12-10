@@ -37,6 +37,7 @@ uses
   Rules.Builtin.ProjectFormComment,
   Rules.Builtin.ProjectStartup,
   Rules.Builtin.ProjectDefineScope,
+  Rules.Builtin.UndefinedConditional,
   Rules.Builtin.ProjectBuildConfig,
   Rules.Builtin.PackageKind,
   Rules.Builtin.OpenTools,
@@ -81,6 +82,7 @@ begin
   RegisterProjectFormCommentRules(ARegistry);
   RegisterProjectStartupRules(ARegistry);
   RegisterProjectDefineScopeRules(ARegistry);
+  RegisterUndefinedConditionalRules(ARegistry);
   RegisterProjectBuildConfigRules(ARegistry);
   RegisterPackageKindRules(ARegistry);
   RegisterOpenToolsRules(ARegistry);

@@ -374,6 +374,44 @@ Speichert man eine Unit, zeigt Atlas im Statusfeld, was die Änderung kostet: �
 
 Einstellung: `dialogs.pathEditor`
 
+<a id="window-atlasunitsources"></a>
+### Suchpfad-Doktor
+
+„Welche Fassung der Unit übersetzt der Compiler eigentlich?“ Liegt eine Unit oder ihre `.dcu` zweimal auf den Pfaden, nimmt Delphi die Fassung, die es zuerst findet. Das ist nicht immer die, die man bearbeitet: eine alte Kopie unter `$(BDS)\source`, eine `.dcu` aus einem früheren Ausgabeordner, eine zweite Fassung in einem anderen Projektordner. Der Suchpfad-Doktor legt offen, wer gewinnt.
+
+- Befehl *Atlas › Build › Suchpfad-Doktor …* (und in der Befehlspalette) für das aktive Projekt; der Server sucht wie der Compiler: Ordner der verwendenden Datei, Projektordner, Suchpfade des Projekts, DCU-Ausgabe, Bibliothekspfade, dazu Namespaces und Unit-Aliase; `in 'Pfad'` und Units des Projekts sind eindeutig und gelten nie als Mehrfachfund
+- Geprüft werden nur Units, die das Projekt tatsächlich verwendet (aus dem Index); „Auch Units ohne Auffälligkeit“ zeigt alle
+- Je Unit eine Zeile pro Fundort in der Reihenfolge des Compilers (der erste, fett, gewinnt): Rolle, Ordner, `.pas` und `.dcu` mit Änderungszeit (UTC) und Größe
+  - Auffälligkeiten (Spalte „Hinweis“): mehrfach auf den Pfaden gefunden; `.dcu` ohne `.pas` im Pfad, obwohl die Unit zum Projekt oder zur Projektgruppe gehört (Reste nach Umbenennen oder Verschieben); `.dcu` älter als eine später gefundene `.pas` (Änderungen kommen nicht an)
+  - Units der Installation ohne Quelltext (nur `.dcu` im Bibliothekspfad) zählen nicht als Auffälligkeit
+  - Ordner mit offenem Makro (`$(Unbekannt)\Src`) werden nicht gelesen; der Bericht sagt dann „unsicher“ statt falscher Funde
+- Aktionen für die gewählte Zeile: *Ordner öffnen*; *Aus dem Suchpfad nehmen* (mit Rückfrage), *Nach vorn* und *Nach hinten* schieben den Eintrag in jeder Ebene des Projekts (Basis, Konfigurationen), in der er steht; geschrieben wird in die Projektoptionen der IDE (rückgängig machbar, das Projekt ist danach nicht gespeichert); *.dcu löschen …* nach Rückfrage; *Aktualisieren* liest den Bericht neu
+  - Fundorte im Bibliothekspfad der IDE lassen sich hier nicht ändern; dafür gibt es *Bibliothekspfad bearbeiten …*
+- Dieselben Daten liefert das MCP-Werkzeug `get_unit_sources` (eine Unit oder das ganze Projekt), damit ein KI-Assistent bei rätselhaften Build-Fehlern nachsehen kann
+- Offen: Gewollte Verdeckung (eine eigene, gepatchte Fassung einer RTL-Unit vor der Installation) lässt sich noch nicht als „gewollt“ markieren; der Ort dafür (`atlas.json` des Projekts) ist noch zu klären
+
+Einstellung: `build.searchPathDoctor`
+
+<a id="window-atlasconditionalsymbols"></a>
+### Bedingte Symbole
+
+„Warum ist dieser Zweig nie aktiv?“ `{$IFDEF DEBGU}` ist für den Compiler kein Fehler: Das Symbol ist nirgends gesetzt, der Zweig läuft einfach nie. Das Fenster zeigt alle Symbole eines Projekts mit ihren Abfragen und Definitionen und findet solche Tippfehler, bevor sie auffallen.
+
+- Befehl *Atlas › Build › Bedingte Symbole …* (und in der Befehlspalette) für das aktive Projekt; gelesen werden die Projektdatei, die Quelldateien des Projekts und ihre Include-Dateien
+- Je Symbol eine Zeile: *Symbol*, *Befund*, *Abfragen* (Zahl der `{$IFDEF}`, `{$IFNDEF}` und `Defined(…)` in `{$IF}`/`{$ELSEIF}`) und *Gesetzt durch*
+  - Befund *unbekannt*: Das Symbol wird abgefragt, aber nirgends gesetzt (in der eigenen Datei und ihren Include-Dateien weder per `{$DEFINE}` noch in den Projektoptionen noch von außen); das Fenster zeigt dazu die Stelle der ersten Abfrage
+  - Befund *nie abgefragt*: Das Symbol ist gesetzt (Projektoption oder `{$DEFINE}`), aber keine Abfrage im Projekt fragt es ab (Rest nach einem Umbau; ein Symbol aus `conditionals.external` zählt nicht)
+  - *Gesetzt durch*: Compiler (Vorgaben wie `MSWINDOWS` oder `VER370`), Projektoptionen (alle Konfigurationen oder „n von m“, zum Beispiel nur Release), `{$DEFINE}` mit Zahl der Stellen oder `conditionals.external`
+  - „Auch Symbole ohne Befund“ zeigt alle; Compiler-Symbole stehen nur, wenn sie abgefragt werden
+- Doppelklick bzw. *Zur ersten Abfrage* öffnet die Stelle im Editor, *Zur Definition* die erste `{$DEFINE}`; ein Symbol nur aus den Projektoptionen hat keine Stelle im Quelltext und sagt das
+- Kann eine Include-Datei nicht gelesen werden, steht eine Warnung („Unsicher“) im Fenster: Symbole darin sind unbekannt und werden dort nicht gemeldet
+- Die Regel `undefined-conditional` (Fehler finden, Warnung) meldet dieselben unbekannten Abfragen schon im Editor und schlägt das ähnlichste bekannte Symbol vor („meinten Sie DEBUG?“); die Quick-Fix-Aktion ersetzt das Symbol. Ein Symbol, das nur in Release gesetzt ist, gilt beim Prüfen von Debug auch als bekannt; ein `{$DEFINE}` in einer anderen Unit zählt nicht, denn Delphi reicht Definitionen nicht von Unit zu Unit weiter
+- Symbole, die der Build von außen setzt (etwa auf der Kommandozeile oder einem Build-Server), trägt man unter Einstellungen › Prüfregeln als `conditionals.external` ein (ohne Groß-/Kleinschreibung, in `atlas.json` des Projekts); sie gelten als bekannt und erscheinen als „gesetzt durch conditionals.external“
+- Das MCP-Werkzeug `get_conditional_symbols` liefert einem KI-Assistenten dieselben Daten, der Serverbefehl heißt `atlas.server.conditionalSymbols`
+- Grenzen: Die Projektoptionen liest der Server aus der gespeicherten `.dproj`; was in der IDE noch ungespeichert geändert ist, sieht er erst nach dem Speichern. Definitionen gelten je Datei (Include-Dateien eingeschlossen), nicht von Unit zu Unit
+
+Einstellung: `build.conditionalSymbols`
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.

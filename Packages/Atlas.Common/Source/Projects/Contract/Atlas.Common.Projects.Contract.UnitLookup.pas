@@ -54,6 +54,9 @@ type
 
   /// <summary>Liest eine Textdatei; False, wenn sie fehlt.</summary>
   TUnitLookupReadText = TDocumentReadText;
+  /// <summary>Änderungszeit und Größe einer Datei (#2624); False, wenn sie fehlt oder nicht lesbar ist.</summary>
+  TUnitLookupFileStat = reference to function(const AFileName: string; out AStamp: TDateTime;
+    out ASize: Int64): Boolean;
 
   /// <summary>Anderes Projekt der Gruppe: Ordner, in den es übersetzt, und seine Units.</summary>
   TUnitLookupGroupOutput = record
@@ -81,6 +84,9 @@ type
     /// <summary>Unterordner eines Ordners (vollständige Pfade); nil = keine Suche außerhalb der Suchpfade.</summary>
     ListFolders: TFunc<string, TArray<string>>;
     FileExists: TFunc<string, Boolean>;
+    /// <summary>Änderungszeit und Größe einer Datei für den Suchpfad-Doktor (#2624); nil = ohne Datum und Größe.
+    /// </summary>
+    FileStat: TUnitLookupFileStat;
     /// <summary>Text einer Datei (.dproj); nil = keine Korrektur am Suchpfad.</summary>
     ReadText: TUnitLookupReadText;
     /// <summary>Liefert Package APackage die Unit? nil = keine requires-Prüfung.</summary>

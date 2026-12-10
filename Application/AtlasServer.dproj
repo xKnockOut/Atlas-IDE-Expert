@@ -208,6 +208,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PackageKind.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectDefineScope.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.UndefinedConditional.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectStartup.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectFormComment.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PaletteIcons.pas"/>
@@ -887,6 +888,8 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.SbomDetails.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Contract.Sbom.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ProjectOptionSearch.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.UnitSources.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ConditionalOverview.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DocumentSymbols.pas"/>
@@ -999,6 +1002,8 @@
         <DCCReference Include="Source\Shell\Shell.Mcp.RefactorSources.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Project.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IndexCoverage.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.UnitSources.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.ConditionalSymbols.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Change.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Sbom.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas"/>

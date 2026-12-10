@@ -216,6 +216,18 @@ contains
   Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service in 'Source\ProjectOptionSearch\Hosting\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service.pas',
   Atlas.IDE.Build.Shell.ProjectOptionSearch in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectOptionSearch.pas',
   Atlas.IDE.Build.Shell.PathEditor in 'Source\Shell\Atlas.IDE.Build.Shell.PathEditor.pas',
+  Atlas.IDE.Build.UnitSources.Contract in 'Source\UnitSources\Atlas.IDE.Build.UnitSources.Contract.pas',
+  Atlas.IDE.Build.UnitSources.View in 'Source\UnitSources\Atlas.IDE.Build.UnitSources.View.pas',
+  Atlas.IDE.Build.UnitSources.Hosting.Texts in 'Source\UnitSources\Hosting\Atlas.IDE.Build.UnitSources.Hosting.Texts.pas',
+  Atlas.IDE.Build.UnitSources.Hosting.Dialog in 'Source\UnitSources\Hosting\Atlas.IDE.Build.UnitSources.Hosting.Dialog.pas',
+  Atlas.IDE.Build.UnitSources.Hosting.Service in 'Source\UnitSources\Hosting\Atlas.IDE.Build.UnitSources.Hosting.Service.pas',
+  Atlas.IDE.Build.Shell.UnitSources in 'Source\Shell\Atlas.IDE.Build.Shell.UnitSources.pas',
+  Atlas.IDE.Build.ConditionalSymbols.Contract in 'Source\ConditionalSymbols\Atlas.IDE.Build.ConditionalSymbols.Contract.pas',
+  Atlas.IDE.Build.ConditionalSymbols.View in 'Source\ConditionalSymbols\Atlas.IDE.Build.ConditionalSymbols.View.pas',
+  Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts in 'Source\ConditionalSymbols\Hosting\Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts.pas',
+  Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog in 'Source\ConditionalSymbols\Hosting\Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog.pas',
+  Atlas.IDE.Build.ConditionalSymbols.Hosting.Service in 'Source\ConditionalSymbols\Hosting\Atlas.IDE.Build.ConditionalSymbols.Hosting.Service.pas',
+  Atlas.IDE.Build.Shell.ConditionalSymbols in 'Source\Shell\Atlas.IDE.Build.Shell.ConditionalSymbols.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Prompt in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Prompt.pas';
 
 end.

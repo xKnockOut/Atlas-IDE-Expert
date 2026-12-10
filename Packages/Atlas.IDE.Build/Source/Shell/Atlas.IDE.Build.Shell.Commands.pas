@@ -133,6 +133,16 @@ begin
   Result := TAtlasBuildShellDcuCheck.Started;
 end;
 
+function UnitSourcesVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.UnitSourcesStarted;
+end;
+
+function ConditionalSymbolsVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.ConditionalSymbolsStarted;
+end;
+
 function StartProfilesVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.StartProfiles and TAtlasBuildShellStartProfiles.Started;
@@ -291,6 +301,13 @@ begin
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowPathSearch), PathEditorVisible),
     Command('Atlas.PathEditorLibrary', TAtlasBuildTextId.PathEditorLibraryCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowPathLibrary), PathEditorVisible),
+    // Suchpfad-Doktor (#2624): sichtbar, solange build.searchPathDoctor an ist (Teil läuft).
+    Command('Atlas.UnitSources', TAtlasBuildTextId.UnitSourcesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowUnitSources), UnitSourcesVisible),
+    // Bedingte Symbole (#572): sichtbar, solange build.conditionalSymbols an ist (Teil läuft).
+    Command('Atlas.ConditionalSymbols', TAtlasBuildTextId.ConditionalSymbolsCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowConditionalSymbols),
+      ConditionalSymbolsVisible),
     // Veraltete und fremde .dcu im Suchpfad finden (#552): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.CheckDcus', TAtlasBuildTextId.DcuCheckCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellDcuCheck.Check), DcuCheckVisible),
@@ -351,6 +368,8 @@ begin
     MenuEntry('Atlas.ExeSize'), MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder'),
     MenuEntry('Atlas.ProjectOptionSearch'),
     MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary'),
+    MenuEntry('Atlas.UnitSources'),
+    MenuEntry('Atlas.ConditionalSymbols'),
     MenuEntry('Atlas.CheckDcus')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.

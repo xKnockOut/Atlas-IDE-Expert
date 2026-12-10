@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 16 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 35 |
+| [Packages und Tests](#gruppe-packages) | 36 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -486,6 +486,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`memory-manager-not-first`](#memory-manager-not-first) | Speichermanager nicht als erste Unit der .dpr | Bug | Warnung |
 | [`application-startup-order`](#application-startup-order) | Anweisung an falscher Stelle beim Programmstart | Bug | Warnung |
 | [`project-define-scope`](#project-define-scope) | {$DEFINE} in der .dpr gilt nicht für die Units | Bug | Warnung |
+| [`undefined-conditional`](#undefined-conditional) | Unbekanntes bedingtes Symbol | Bug | Warnung |
 | [`project-output-shared`](#project-output-shared) | Plattformen teilen sich den Ausgabeordner | Code Smell | Warnung |
 | [`release-config-debug`](#release-config-debug) | Release-Konfiguration mit Debug-Einstellungen | Code Smell | Hinweis |
 | [`package-kind-mismatch`](#package-kind-mismatch) | Laufzeit- und Entwurfszeit-Package vertauscht | Bug | Warnung |
@@ -3893,6 +3894,29 @@ Richtig:
 ```pascal
 // Kasse.dproj, base configuration:
 <DCC_Define>KASSE_DEMO;$(DCC_Define)</DCC_Define>
+```
+
+<a id="undefined-conditional"></a>
+### undefined-conditional
+
+**Unbekanntes bedingtes Symbol** · Bug · Warnung · Gruppe Packages und Tests
+
+Eine bedingte Direktive fragt ein Symbol ab, das nirgends gesetzt wird: {$IFDEF DEBGU} ist für den Compiler kein Fehler, der Zweig ist einfach nie aktiv ({$IFNDEF DEBGU} immer). Gemeldet werden {$IFDEF}, {$IFNDEF} und Defined(…) in {$IF} und {$ELSEIF}, deren Symbol in keiner Quelle vorkommt, aus der der Compiler es nimmt: Vorgaben des Compilers für irgendeine Plattform oder Version (MSWINDOWS, WIN64, VER370 …), DCC_Define der .dproj in irgendeiner Konfiguration oder Plattform (ein Symbol, das nur in Release gesetzt ist, gilt beim Prüfen von Debug auch als bekannt), {$DEFINE} in der Datei selbst oder ihren Include-Dateien und die Symbole aus conditionals.external (vom Build von außen gesetzt, etwa auf der Kommandozeile oder einem Build-Server). Die Meldung schlägt das ähnlichste bekannte Symbol vor („meinten Sie DEBUG?“); Korrektur: das Symbol ersetzen. Ein {$DEFINE} in einer anderen Unit zählt nicht, denn Delphi reicht Definitionen nicht von Unit zu Unit weiter. Still ohne Projekt (Projektgruppe unbekannt, keine lesbare .dproj) und in Dateien mit {$I}-Dateien, die sich nicht lesen lassen, weil unbekannt ist, was sie definieren. Die Übersicht über alle Symbole eines Projekts (Abfragen, Definitionen, Konfigurationen, nie definierte und nie abgefragte Symbole) liefert der Befehl atlas.server.conditionalSymbols und das MCP-Werkzeug get_conditional_symbols.
+
+Mit Treffer:
+
+```pascal
+{$IFDEF DEBGU}
+  Protokoll.Ausfuehrlich := True;
+{$ENDIF}
+```
+
+Richtig:
+
+```pascal
+{$IFDEF DEBUG}
+  Protokoll.Ausfuehrlich := True;
+{$ENDIF}
 ```
 
 <a id="project-output-shared"></a>

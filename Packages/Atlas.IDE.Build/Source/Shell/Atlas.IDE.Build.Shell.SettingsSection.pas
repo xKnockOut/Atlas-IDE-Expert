@@ -85,6 +85,10 @@ begin
   Switch('dialogs.projectOptionsSearch', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsProjectOptionsSearch));
   // Pfad-Editor für Such- und Bibliothekspfade (#781).
   Switch('dialogs.pathEditor', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsPathEditor));
+  // Suchpfad-Doktor (#2624).
+  Switch('build.searchPathDoctor', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsSearchPathDoctor));
+  // Bedingte Symbole (#572).
+  Switch('build.conditionalSymbols', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsConditionalSymbols));
   // Startprofile (#575).
   Switch('startProfiles.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfiles));
   Switch('startProfiles.statusField', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfilesStatusField));
