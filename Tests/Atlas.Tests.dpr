@@ -103,6 +103,7 @@ uses
   Atlas.Common.Documents.AtomicFile.Tests in 'Common\Documents\Atlas.Common.Documents.AtomicFile.Tests.pas',
   Atlas.Common.Projects.Tests in 'Common\Projects\Atlas.Common.Projects.Tests.pas',
   Atlas.Common.Projects.GroupOrder.Tests in 'Common\Projects\Atlas.Common.Projects.GroupOrder.Tests.pas',
+  Atlas.Common.Projects.OutputDirs.Tests in 'Common\Projects\Atlas.Common.Projects.OutputDirs.Tests.pas',
   Atlas.Common.Projects.PackageReader.Tests in 'Common\Projects\Atlas.Common.Projects.PackageReader.Tests.pas',
   Atlas.Common.Projects.ProjectFileEdits.Tests in 'Common\Projects\Atlas.Common.Projects.ProjectFileEdits.Tests.pas',
   Atlas.Common.Projects.PackageLocator.Tests in 'Common\Projects\Atlas.Common.Projects.PackageLocator.Tests.pas',

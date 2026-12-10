@@ -3,10 +3,14 @@
 // Befehl atlas.server.groupOrder (#557): prüft die Kompilierreihenfolge einer Projektgruppe und trägt auf Wunsch
 // Abhängigkeiten in den Text der .groupproj ein. Das Plugin liest die Dateien nicht selbst und schreibt die Gruppe
 // nur nach Rückfrage. Argument: [{"groupFile": Pfad oder URI, "apply": [{"project": Include, "dependency":
-// Include}, …]}]; project und dependency sind Einträge Include der .groupproj. Antwort:
+// Include}, …], "outputDirs": true}]; project und dependency sind Einträge Include der .groupproj. Antwort:
 //   { group, members: [{ include, file, name }],
 //     findings: [{ kind: "wrongOrder" | "cycle", project, package, projectName, packageName, projectInclude,
 //                  packageInclude, cycle: [Name] }],
+//     outputDirs (nur mit "outputDirs": true, #562): [{ kind: "sharedDcu" | "sharedFile", target,
+//                  a: { project, projectName, config, platform }, b: { … },
+//                  differences: [{ kind: "defines" | "platform" | "switch", name, valueA, valueB,
+//                                  onlyA: [Symbol], onlyB: [Symbol] }] }],
 //     applied: Zahl der eingetragenen Abhängigkeiten, fixedText: neuer Text der .groupproj (nur bei applied > 0) }
 // Die Logik liegt in Atlas.Common.Projects.GroupOrder.
 
@@ -34,6 +38,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Contract,
+  Atlas.Common.Projects.OutputDirs,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Localization.Texts;
 
@@ -52,6 +57,8 @@ const
 
 const
   cKindNames: array[TGroupOrderKind] of string = ('wrongOrder', 'cycle');
+  cOutputKindNames: array[TOutputDirKind] of string = ('sharedDcu', 'sharedFile');
+  cDifferenceNames: array[TOutputDirDifferenceKind] of string = ('defines', 'platform', 'switch');
 
 function MemberOf(const AMembers: TArray<TGroupMember>; const AFileName: string): TGroupMember;
 var
@@ -102,6 +109,51 @@ begin
     mNames := mNames + [TProjectPaths.BaseName(mFile)];
   end;
   Result.AddPair('cycle', TJsonBuild.Strings(mNames));
+end;
+
+function SideJson(const ASide: TOutputDirSide): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('project', ASide.Project);
+  Result.AddPair('projectName', TProjectPaths.BaseName(ASide.Project));
+  Result.AddPair('config', ASide.Config);
+  Result.AddPair('platform', ASide.Platform);
+end;
+
+function DifferenceJson(const ADifference: TOutputDirDifference): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('kind', cDifferenceNames[ADifference.Kind]);
+  Result.AddPair('name', ADifference.Name);
+  Result.AddPair('valueA', ADifference.ValueA);
+  Result.AddPair('valueB', ADifference.ValueB);
+  Result.AddPair('onlyA', TJsonBuild.Strings(ADifference.OnlyA));
+  Result.AddPair('onlyB', TJsonBuild.Strings(ADifference.OnlyB));
+end;
+
+function OutputDirsJson(const AMembers: TArray<TGroupMember>; const AReadText: TGroupReadText): TJSONArray;
+var
+  mFinding: TOutputDirFinding;
+  mItem: TJSONObject;
+  mDifferences: TJSONArray;
+  mDifference: TOutputDirDifference;
+begin
+  Result := TJSONArray.Create;
+  for mFinding in TOutputDirs.Check(AMembers, AReadText) do
+  begin
+    mItem := TJSONObject.Create;
+    mItem.AddPair('kind', cOutputKindNames[mFinding.Kind]);
+    mItem.AddPair('target', mFinding.Target);
+    mItem.AddPair('a', SideJson(mFinding.A));
+    mItem.AddPair('b', SideJson(mFinding.B));
+    mDifferences := TJSONArray.Create;
+    for mDifference in mFinding.Differences do
+    begin
+      mDifferences.AddElement(DifferenceJson(mDifference));
+    end;
+    mItem.AddPair('differences', mDifferences);
+    Result.AddElement(mItem);
+  end;
 end;
 
 /// <summary>Trägt die Abhängigkeiten aus apply in AText ein; Ergebnis = Zahl der eingetragenen.</summary>
@@ -166,6 +218,10 @@ begin
   if mApplied > 0 then
   begin
     Result.AddPair('fixedText', mText);
+  end;
+  if TJsonRead.Flag(mOptions, 'outputDirs') then
+  begin
+    Result.AddPair('outputDirs', OutputDirsJson(mMembers, AReadText));
   end;
 end;
 
