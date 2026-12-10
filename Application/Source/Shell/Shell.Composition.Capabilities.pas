@@ -51,19 +51,6 @@ uses
   Core.CrashCases,
   Shell.Composition.ServerCommands;
 
-/// <summary>Befehle zu Projektoptionen, Gruppe, DCUs und Quellen.</summary>
-procedure AddProjectCommands(const ACommands: TJSONArray);
-begin
-  ACommands.Add(TLspProjectOptions.cCommand);
-  ACommands.Add(TLspProjectChanges.cCommand);
-  ACommands.Add(TLspGroupOrder.cCommand);
-  ACommands.Add(TLspDcuCheck.cCommand);
-  ACommands.Add(TLspUnitSummary.cCommand);
-  ACommands.Add(TLspProjectOptionSearch.cCommand);
-  ACommands.Add(TLspUnitSources.cCommand);
-  ACommands.Add(TLspConditionalOverview.cCommand);
-end;
-
 { TShellCapabilities }
 
 /// <summary>Befehle rund um das Projekt (Optionen, Suchpfade, Symbole, Zweige) in ACommands.</summary>
@@ -72,6 +59,7 @@ begin
   ACommands.Add(TLspProjectOptions.cCommand);
   ACommands.Add(TLspProjectChanges.cCommand);
   ACommands.Add(TLspGroupOrder.cCommand);
+  ACommands.Add(TLspDcuCheck.cCommand);
   ACommands.Add(TLspUnitSummary.cCommand);
   ACommands.Add(TLspProjectOptionSearch.cCommand);
   ACommands.Add(TLspUnitSources.cCommand);
