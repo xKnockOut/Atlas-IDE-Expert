@@ -7092,6 +7092,7 @@
       "x-control": "Kontrollkästchen",
       "description": "Mit der Prüfung der Kompilierreihenfolge melden, wenn zwei Projekte, Konfigurationen oder Plattformen ihre .dcu in denselben Ordner schreiben, obwohl sie sich in bedingten Symbolen, der Plattform oder codewirksamen Schaltern unterscheiden, und wenn zwei Projekte dieselbe Ausgabedatei (exe, bpl, dcp) schreiben; die Pfade werden nach dem Auflösen von $(Platform) und $(Config) verglichen, die Meldung steht in der Gruppe Atlas des Meldungsfensters. Aus = die Ausgabeordner werden nicht geprüft",
       "x-issue": "#562"
+    },
     "BuildCheckDcus": {
       "type": "boolean",
       "default": true,
