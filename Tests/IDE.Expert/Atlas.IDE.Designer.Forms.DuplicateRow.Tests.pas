@@ -46,14 +46,51 @@ type
     procedure GapScaledLikeMulDiv;
     [Test]
     procedure ShiftEntryAndPreview;
+    [Test]
+    procedure PlaceInMovesCopyIntoParentOfOriginal;
+    [Test]
+    procedure PlaceInKeepsCopyAlreadyInParent;
+    [Test]
+    procedure PlaceInIgnoresMissingParentAndComponent;
+    [Test]
+    procedure PlaceInLeavesComponentWithoutParentAlone;
   end;
 
 implementation
 
 uses
+  System.Classes,
+  System.SysUtils,
   System.Types,
   Atlas.IDE.Designer.Forms.DuplicateRow,
   Atlas.IDE.Designer.Forms.Contract.DuplicateRow;
+
+type
+  /// <summary>Komponente mit Elternelement, ohne VCL (wie ein Steuerelement für GetParentComponent).</summary>
+  TAtlasPlaceChild = class(TComponent)
+  private
+    FParent: TComponent;
+  protected
+    procedure SetParentComponent(AParent: TComponent); override;
+  public
+    function GetParentComponent: TComponent; override;
+    function HasParent: Boolean; override;
+  end;
+
+procedure TAtlasPlaceChild.SetParentComponent(AParent: TComponent);
+begin
+  FParent := AParent;
+end;
+
+function TAtlasPlaceChild.GetParentComponent: TComponent;
+begin
+  Result := FParent;
+end;
+
+function TAtlasPlaceChild.HasParent: Boolean;
+begin
+  Result := True;
+end;
 
 function Request(const AGroup, AClient: TRect; const AOthers: TArray<TRect>; ADirection: TAtlasDuplicateDirection;
   ACount: Integer): TAtlasDuplicateRequest;
@@ -253,6 +290,74 @@ begin
     TArray<TArray<string>>.Create(TArray<string>.Create('lblFax', 'edtFax'),
     TArray<string>.Create('lblMobil', 'edtMobil'))));
   Assert.AreEqual('', TAtlasDuplicateRow.PreviewText(nil));
+end;
+
+procedure TAtlasDuplicateRowTests.PlaceInMovesCopyIntoParentOfOriginal;
+var
+  mRoot: TComponent;
+  mPanel, mCopy: TAtlasPlaceChild;
+begin
+  // Regressionstest: Der Designer legte die Kopie auf dem Formular statt im Panel des Originals an.
+  mRoot := TComponent.Create(nil);
+  try
+    mPanel := TAtlasPlaceChild.Create(mRoot);
+    mCopy := TAtlasPlaceChild.Create(mRoot);
+    mCopy.SetParentComponent(mRoot);
+    TAtlasDuplicateRow.PlaceIn(mCopy, mPanel);
+    Assert.AreSame(mPanel, mCopy.GetParentComponent);
+  finally
+    mRoot.Free;
+  end;
+end;
+
+procedure TAtlasDuplicateRowTests.PlaceInKeepsCopyAlreadyInParent;
+var
+  mRoot: TComponent;
+  mPanel, mCopy: TAtlasPlaceChild;
+begin
+  mRoot := TComponent.Create(nil);
+  try
+    mPanel := TAtlasPlaceChild.Create(mRoot);
+    mCopy := TAtlasPlaceChild.Create(mRoot);
+    mCopy.SetParentComponent(mPanel);
+    TAtlasDuplicateRow.PlaceIn(mCopy, mPanel);
+    Assert.AreSame(mPanel, mCopy.GetParentComponent);
+  finally
+    mRoot.Free;
+  end;
+end;
+
+procedure TAtlasDuplicateRowTests.PlaceInIgnoresMissingParentAndComponent;
+var
+  mRoot: TComponent;
+  mCopy: TAtlasPlaceChild;
+begin
+  mRoot := TComponent.Create(nil);
+  try
+    mCopy := TAtlasPlaceChild.Create(mRoot);
+    mCopy.SetParentComponent(mRoot);
+    TAtlasDuplicateRow.PlaceIn(mCopy, nil);
+    TAtlasDuplicateRow.PlaceIn(nil, mRoot);
+    Assert.AreSame(mRoot, mCopy.GetParentComponent);
+  finally
+    mRoot.Free;
+  end;
+end;
+
+procedure TAtlasDuplicateRowTests.PlaceInLeavesComponentWithoutParentAlone;
+var
+  mRoot, mPlain: TComponent;
+  mPanel: TAtlasPlaceChild;
+begin
+  mRoot := TComponent.Create(nil);
+  try
+    mPanel := TAtlasPlaceChild.Create(mRoot);
+    mPlain := TComponent.Create(mRoot);
+    TAtlasDuplicateRow.PlaceIn(mPlain, mPanel);
+    Assert.IsFalse(mPlain.HasParent, 'nichtvisuelle Komponenten haben kein Elternelement');
+  finally
+    mRoot.Free;
+  end;
 end;
 
 end.

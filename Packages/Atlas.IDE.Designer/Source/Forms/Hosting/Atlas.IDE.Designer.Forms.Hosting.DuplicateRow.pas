@@ -288,6 +288,8 @@ var
   mTaken: TArray<string>;
 begin
   Result := TControl(ARun.Surface.CreateComponent(TComponentClass(AControl.ClassType), AParent));
+  // Der Designer legt Steuerelemente nicht immer im verlangten Elternelement an (Kopien landeten auf dem Formular).
+  TAtlasToolLogic.DuplicateRow.PlaceIn(Result, AParent);
   Result.BoundsRect := ABounds;
   // Erst der Name, dann die Eigenschaften: SetName setzt sonst eine Caption gleich dem alten Namen mit um.
   Result.Name := AName;
