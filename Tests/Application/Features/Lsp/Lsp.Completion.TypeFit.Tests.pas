@@ -62,6 +62,13 @@ type
     /// <summary>#3233: Klasse implementiert ein vom erwarteten abgeleitetes Interface.</summary>
     [Test]
     procedure DerivedInterfaceFits;
+    /// <summary>Alias eines eingebauten Typs (TCaption = type string) passt wie string und genau, nicht lose: Text
+    /// vor TextHint, wenn beide zu einer string-Zuweisung passen.</summary>
+    [Test]
+    procedure AliasOfBuiltInTypeFitsExactly;
+    /// <summary>Erwarteter Typ ist ein Alias (TCaption): string-Werte passen genau.</summary>
+    [Test]
+    procedure ExpectedAliasAcceptsBaseType;
     /// <summary>#3233: Mehr Typen als Passungsprüfungen: keine Ausnahme, Liste vollständig.</summary>
     [Test]
     procedure ManyTypesStayComplete;
@@ -740,6 +747,39 @@ begin
 end;
 
 { TLspCompletionTypeFitTests }
+
+procedure TLspCompletionTypeFitTests.AliasOfBuiltInTypeFitsExactly;
+const
+  cText =
+    'unit Haupt;'#13#10'interface'#13#10'type'#13#10'  TCaption = type string;'#13#10'  TBox = class'#13#10 +
+    '    Text: TCaption;'#13#10'    TextHint: string;'#13#10'    TextCount: Integer;'#13#10'  end;'#13#10 +
+    'implementation'#13#10'procedure Teste;'#13#10'var'#13#10'  S: string;'#13#10'  B: TBox;'#13#10'begin'#13#10 +
+    '  S := B.Tex'#13#10'  S := '''';'#13#10'end;'#13#10'end.';
+var
+  mItems: TCompletionItems;
+begin
+  mItems := ItemsAt(cText, '  S := B.Tex', TCompletionMatching.Fuzzy);
+  Assert.IsTrue(ItemNamed(mItems, 'Text').Fits, 'Alias passt');
+  Assert.IsFalse(ItemNamed(mItems, 'Text').FitsLoosely, 'Alias passt genau');
+  Assert.IsTrue(ItemNamed(mItems, 'TextHint').Fits, 'string passt');
+  Assert.IsFalse(ItemNamed(mItems, 'TextCount').Fits, 'Integer passt nicht');
+end;
+
+procedure TLspCompletionTypeFitTests.ExpectedAliasAcceptsBaseType;
+const
+  cText =
+    'unit Haupt;'#13#10'interface'#13#10'type'#13#10'  TCaption = type string;'#13#10'  TBox = class'#13#10 +
+    '    Text: string;'#13#10'    Zahl: Integer;'#13#10'  end;'#13#10 +
+    'implementation'#13#10'procedure Teste;'#13#10'var'#13#10'  C: TCaption;'#13#10'  B: TBox;'#13#10'begin'#13#10 +
+    '  C := B.'#13#10'  C := '''';'#13#10'end;'#13#10'end.';
+var
+  mItems: TCompletionItems;
+begin
+  mItems := ItemsAt(cText, '  C := B.', TCompletionMatching.Fuzzy);
+  Assert.IsTrue(ItemNamed(mItems, 'Text').Fits, 'string zu Alias');
+  Assert.IsFalse(ItemNamed(mItems, 'Text').FitsLoosely, 'genau');
+  Assert.IsFalse(ItemNamed(mItems, 'Zahl').Fits, 'Integer passt nicht');
+end;
 
 procedure TLspCompletionTypeFitTests.Setup;
 begin
