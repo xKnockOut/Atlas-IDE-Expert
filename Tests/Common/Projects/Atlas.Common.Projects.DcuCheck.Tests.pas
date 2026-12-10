@@ -36,6 +36,8 @@ type
     [Test]
     procedure UnitOnlyInInstallFolderIsNotReported;
     [Test]
+    procedure DuplicateWithinInstallFoldersIsNotReported;
+    [Test]
     procedure DcuOlderThanSourceIsStale;
     [Test]
     procedure DcuNewerThanSourceIsNotStale;
@@ -70,6 +72,7 @@ implementation
 const
   cInstall = 'C:\Delphi\37.0';
   cRtl = 'C:\Delphi\37.0\lib\win32\release';
+  cRtlDebug = 'C:\Delphi\37.0\lib\win32\debug';
   cOut = 'C:\Work\App\Win32\Debug';
   cLibA = 'C:\Libs\A';
   cLibB = 'C:\Libs\B';
@@ -219,6 +222,14 @@ begin
   Put(cRtl, 'System.dcu', cOld, nil);
   Put(cRtl, 'System.pas', cNew, nil);
   Assert.AreEqual(0, Integer(Length(Run.Findings)));
+end;
+
+procedure TDcuCheckTests.DuplicateWithinInstallFoldersIsNotReported;
+begin
+  FInput.LibraryFolders := [cRtl, cRtlDebug];
+  Put(cRtl, 'System.Foo.dcu', cOld, nil);
+  Put(cRtlDebug, 'System.Foo.dcu', cNew, nil);
+  Assert.AreEqual(0, Integer(Length(OfKind(Run, TDcuFindingKind.Duplicate))));
 end;
 
 procedure TDcuCheckTests.DcuOlderThanSourceIsStale;

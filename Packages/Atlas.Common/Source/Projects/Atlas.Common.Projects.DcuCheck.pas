@@ -445,6 +445,17 @@ begin
   end;
 end;
 
+function HasRemovable(const AFinding: TDcuFinding): Boolean;
+var
+  mFile: TDcuFile;
+begin
+  Result := False;
+  for mFile in AFinding.Files do
+  begin
+    Result := Result or mFile.Removable;
+  end;
+end;
+
 procedure CheckUnit(const AName: string; const AFiles, ASources: TScanFiles; AForeign: Boolean;
   const AReference: TBytes; const AReadHeader: TDcuReadHeader; var AFindings: TArray<TDcuFinding>);
 var
@@ -455,7 +466,12 @@ var
 begin
   if Length(AFiles) > 1 then
   begin
-    AFindings := AFindings + [DuplicateOf(AName, AFiles)];
+    mFinding := DuplicateOf(AName, AFiles);
+    // Kopien nur im Installationsordner (z. B. Release und Debug) sind keine Fundstelle: nichts davon wird angeboten.
+    if HasRemovable(mFinding) then
+    begin
+      AFindings := AFindings + [mFinding];
+    end;
   end;
   for mFile in AFiles do
   begin
