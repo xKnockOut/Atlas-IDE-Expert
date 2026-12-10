@@ -30,6 +30,8 @@ type
     class function AffectedStarted: Boolean; static;
     /// <summary>Befehl „Betroffene Projekte der Gruppe bauen“.</summary>
     class procedure RunAffected; static;
+    class function SnapshotsStarted: Boolean; static;
+    class procedure RunSnapshots; static;
     /// <summary>Läuft der Teil Optionssuche (#792)?</summary>
     class function SearchStarted: Boolean; static;
     /// <summary>Befehl „Optionen suchen“.</summary>
@@ -71,6 +73,7 @@ uses
   Atlas.IDE.Build.Shell.UnitSources,
   Atlas.IDE.Build.Shell.ConditionalSymbols,
   Atlas.IDE.Build.Shell.Affected,
+  Atlas.IDE.Build.Shell.Snapshots,
   Atlas.IDE.Build.Shell.Rebuild,
   Atlas.IDE.Build.Shell.VersionInfo,
   Atlas.IDE.Build.Shell.ObsoleteBranches;
@@ -280,7 +283,9 @@ begin
     // 5 s eine Frage an den Server), solange build.autoRebuild nicht never ist.
     TAtlasBuildShellRebuild.Part(AScope),
     // Nur betroffene Projekte der Gruppe bauen (#565): ein Befehl auf Abruf.
-    TAtlasBuildShellAffected.Part(AScope)];
+    TAtlasBuildShellAffected.Part(AScope),
+    // Was hat den Build kaputt gemacht? (#555): Schnappschüsse nach erfolgreichen Builds, Befehl auf Abruf.
+    TAtlasBuildShellSnapshots.Part(AScope)];
 end;
 
 class function TAtlasBuildShellProjectParts.OptionsStarted: Boolean;
@@ -311,6 +316,16 @@ end;
 class procedure TAtlasBuildShellProjectParts.RunAffected;
 begin
   TAtlasBuildShellAffected.Run;
+end;
+
+class function TAtlasBuildShellProjectParts.SnapshotsStarted: Boolean;
+begin
+  Result := TAtlasBuildShellSnapshots.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.RunSnapshots;
+begin
+  TAtlasBuildShellSnapshots.Show;
 end;
 
 class function TAtlasBuildShellProjectParts.SearchStarted: Boolean;

@@ -994,6 +994,7 @@ Lsp.ProjectChanges.Tests
 Lsp.GroupOrder.Tests
 Lsp.BuildFingerprint.Tests
 Lsp.GroupAffected.Tests
+Lsp.BuildSnapshots.Tests
 Lsp.DcuCheck.Tests
 Lsp.DeprecatedUsages.Tests
 Lsp.UnitSummary.Tests
@@ -1227,6 +1228,7 @@ Atlas.Common.Projects.GroupAffected.Tests
 Atlas.Common.Projects.GroupOrder.Tests
 Atlas.Common.Projects.OutputDirs.Tests
 Atlas.Common.Projects.BuildFingerprint.Tests
+Atlas.Common.Projects.BuildSnapshots.Tests
 Atlas.Common.Projects.DcuCheck.Tests
 Atlas.Common.Projects.DprojEditor.Tests
 Atlas.Common.Projects.MissingUnit.Tests
@@ -1650,6 +1652,8 @@ Atlas.IDE.Build.GroupOrder.Hosting.Texts.Tests
 Atlas.IDE.Build.GroupOrder.Hosting.Service.Tests
 Atlas.IDE.Build.Affected.Hosting.Texts.Tests
 Atlas.IDE.Build.Affected.Hosting.Service.Tests
+Atlas.IDE.Build.Snapshots.Hosting.Texts.Tests
+Atlas.IDE.Build.Snapshots.Hosting.Service.Tests
 Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests
 Atlas.IDE.Build.Rebuild.Hosting.Service.Tests
 Atlas.IDE.Build.DcuCheck.Hosting.Texts.Tests

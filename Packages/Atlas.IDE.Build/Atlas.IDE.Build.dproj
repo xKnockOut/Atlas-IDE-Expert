@@ -169,6 +169,11 @@
         <DCCReference Include="Source\Affected\Hosting\Atlas.IDE.Build.Affected.Hosting.Service.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Affected.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.AffectedDialog.pas"/>
+        <DCCReference Include="Source\Snapshots\Atlas.IDE.Build.Snapshots.Contract.pas"/>
+        <DCCReference Include="Source\Snapshots\Hosting\Atlas.IDE.Build.Snapshots.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Snapshots\Hosting\Atlas.IDE.Build.Snapshots.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Snapshots.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.SnapshotsDialog.pas"/>
         <DCCReference Include="Source\Rebuild\Atlas.IDE.Build.Rebuild.Contract.pas"/>
         <DCCReference Include="Source\Rebuild\Hosting\Atlas.IDE.Build.Rebuild.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Rebuild\Hosting\Atlas.IDE.Build.Rebuild.Hosting.Service.pas"/>

@@ -1,0 +1,354 @@
+﻿unit Lsp.BuildSnapshots;
+
+// Befehl atlas.server.buildSnapshots (#555): Schnappschüsse erfolgreicher Builds. Der Server hält je Projekt,
+// Konfiguration und Plattform die Inhalte der Units und Include-Dateien des letzten erfolgreichen Builds (nur Dateien
+// mit neuem Inhalt, unter dem Hash abgelegt) und die Verzeichnisse der letzten "keep" Builds. Argument:
+// [{"project": .dproj (Pfad oder URI), "config", "platform", "mode": "store" | "changes" | "file", "keep": Zahl
+// (store, Vorgabe 5), "file": Pfad (file)}].
+//   store:   speichert den heutigen Stand als neuen Schnappschuss und räumt die älteren auf.
+//   changes: vergleicht den heutigen Stand mit dem letzten Schnappschuss.
+//   file:    liefert den Text der Datei im letzten Schnappschuss.
+// Antwort: { project, mode, pending (Uses-Graph noch nicht fertig, dann nichts getan), known (es gibt einen
+//   Schnappschuss), number, time, changes: [{kind: "changed" | "added" | "removed", file}] (changes),
+//   text, found (file), stored: Zahl gespeicherter Dateien, kept: Zahl der Schnappschüsse (store) }.
+// Die Rechnung liegt in Atlas.Common.Projects.BuildSnapshots, der Speicher in <Cache>\Snapshots\<Hash>\
+// (m-<Nummer>.json je Schnappschuss, <Hash>.txt je Inhalt). Die Inhalte liegen unkomprimiert.
+
+interface
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Atlas.Common.Projects.BuildSnapshots;
+
+type
+  /// <summary>Dateien des Projekts mit Inhalts-Hash (wie TLspBuildFingerprint.CurrentFiles).</summary>
+  TLspSnapshotFiles = reference to function(const AProject, AConfig, APlatform: string;
+    out AFiles: TArray<TSnapshotFile>; out APending: Boolean): Boolean;
+
+  TLspBuildSnapshots = class
+  public const
+    cCommand = 'atlas.server.buildSnapshots';
+    cDefaultKeep = 5;
+  private
+    FFiles: TLspSnapshotFiles;
+    FRoot: string;
+    function Folder(const AProject, AConfig, APlatform: string): string;
+    function Latest(const AFolder: string; out ASnapshot: TBuildSnapshot): Boolean;
+    function ReadAll(const AFolder: string): TArray<TBuildSnapshot>;
+    procedure Store(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AKeep: Integer; AAnswer: TJSONObject);
+    procedure Compare(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AAnswer: TJSONObject);
+    procedure Content(const AFolder, AFile: string; AAnswer: TJSONObject);
+  public
+    /// <summary>ARoot ist die Wurzel des Caches ('' = die des Benutzers).</summary>
+    constructor Create(const AFiles: TLspSnapshotFiles; const ARoot: string);
+    /// <summary>Antwort wie im Kopf beschrieben; EJsonRpcError bei fehlendem oder unlesbarem Projekt.</summary>
+    function Execute(const AArguments: TJSONArray): TJSONObject;
+  end;
+
+implementation
+
+uses
+  System.IOUtils,
+  System.DateUtils,
+  Atlas.Text.Json,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Documents.Uris,
+  Atlas.Common.Index.CacheDirectory,
+  Atlas.Common.Projects.Paths,
+  Atlas.Common.Localization.Texts;
+
+{$SCOPEDENUMS ON}
+
+type
+  TLspSnapshotsText = (NoProject, NotReadable);
+
+const
+  cTexts: array[TLspSnapshotsText] of TAtlasText = (
+    (De: 'Es wurde kein Projekt angegeben.'; En: 'No project was given.'),
+    (De: 'Das Projekt %s ist nicht lesbar.'; En: 'The project %s cannot be read.'));
+
+{$SCOPEDENUMS OFF}
+
+const
+  cManifestPrefix = 'm-';
+  cManifestPattern = 'm-*.json';
+  cBlobExtension = '.txt';
+  cNumberWidth = 12;
+  cKindNames: array[TSnapshotChangeKind] of string = ('changed', 'added', 'removed');
+
+function ManifestFile(const AFolder: string; ANumber: Int64): string;
+begin
+  Result := TPath.Combine(AFolder, cManifestPrefix + Format('%.*d', [cNumberWidth, ANumber]) + '.json');
+end;
+
+function BlobFile(const AFolder, AHash: string): string;
+begin
+  Result := TPath.Combine(AFolder, AHash + cBlobExtension);
+end;
+
+/// <summary>Inhalt der Datei als Bytes; False, wenn sie fehlt oder nicht lesbar ist.</summary>
+function ReadBytes(const AFileName: string; out ABytes: TBytes): Boolean;
+begin
+  ABytes := nil;
+  Result := False;
+  try
+    if TFile.Exists(AFileName) then
+    begin
+      ABytes := TFile.ReadAllBytes(AFileName);
+      Result := True;
+    end;
+  except
+    on EInOutError do
+    begin
+      Result := False;
+    end;
+  end;
+end;
+
+function SafeWrite(const AFileName: string; const ABytes: TBytes): Boolean;
+var
+  mTemp: string;
+begin
+  mTemp := AFileName + '.tmp';
+  Result := True;
+  try
+    TDirectory.CreateDirectory(ExtractFilePath(AFileName));
+    TFile.WriteAllBytes(mTemp, ABytes);
+    if TFile.Exists(AFileName) then
+    begin
+      TFile.Delete(AFileName);
+    end;
+    TFile.Move(mTemp, AFileName);
+  except
+    on EInOutError do
+    begin
+      Result := False;
+    end;
+  end;
+end;
+
+{ TLspBuildSnapshots }
+
+constructor TLspBuildSnapshots.Create(const AFiles: TLspSnapshotFiles; const ARoot: string);
+begin
+  inherited Create;
+  FFiles := AFiles;
+  FRoot := ARoot;
+  if FRoot = '' then
+  begin
+    FRoot := TIndexCacheDirectory.DefaultRoot;
+  end;
+end;
+
+function TLspBuildSnapshots.Folder(const AProject, AConfig, APlatform: string): string;
+begin
+  Result := TIndexCacheDirectory.SnapshotsFolderFor(FRoot, LowerCase(AProject) + '|' + LowerCase(AConfig) + '|' +
+    LowerCase(APlatform));
+end;
+
+function TLspBuildSnapshots.ReadAll(const AFolder: string): TArray<TBuildSnapshot>;
+var
+  mFile: string;
+  mSnapshot: TBuildSnapshot;
+begin
+  Result := nil;
+  if not TDirectory.Exists(AFolder) then
+  begin
+    Exit;
+  end;
+  for mFile in TDirectory.GetFiles(AFolder, cManifestPattern) do
+  begin
+    try
+      if TBuildSnapshots.FromJson(TFile.ReadAllText(mFile, TEncoding.UTF8), mSnapshot) then
+      begin
+        Result := Result + [mSnapshot];
+      end;
+    except
+      on EInOutError do
+      begin
+        // Nicht lesbar: dieser Schnappschuss zählt nicht.
+      end;
+    end;
+  end;
+end;
+
+function TLspBuildSnapshots.Latest(const AFolder: string; out ASnapshot: TBuildSnapshot): Boolean;
+var
+  mSnapshot: TBuildSnapshot;
+begin
+  ASnapshot := Default(TBuildSnapshot);
+  Result := False;
+  for mSnapshot in ReadAll(AFolder) do
+  begin
+    if (not Result) or (mSnapshot.Number > ASnapshot.Number) then
+    begin
+      ASnapshot := mSnapshot;
+      Result := True;
+    end;
+  end;
+end;
+
+procedure TLspBuildSnapshots.Store(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AKeep: Integer;
+  AAnswer: TJSONObject);
+var
+  mSnapshot, mOld: TBuildSnapshot;
+  mFile: TSnapshotFile;
+  mBytes: TBytes;
+  mStored, mKept: Integer;
+  mAll: TArray<TBuildSnapshot>;
+  mNumbers: TArray<Int64>;
+  mNumber: Int64;
+  mContents: TArray<string>;
+  mPath: string;
+begin
+  mSnapshot := Default(TBuildSnapshot);
+  mStored := 0;
+  for mFile in AFiles do
+  begin
+    // Nur Dateien mit neuem Inhalt: ein Inhalt mit demselben Hash liegt schon da.
+    if (not TFile.Exists(BlobFile(AFolder, mFile.Hash))) and ReadBytes(mFile.Path, mBytes) and
+      SafeWrite(BlobFile(AFolder, mFile.Hash), mBytes) then
+    begin
+      Inc(mStored);
+    end;
+    if TFile.Exists(BlobFile(AFolder, mFile.Hash)) then
+    begin
+      mSnapshot.Files := mSnapshot.Files + [mFile];
+    end;
+  end;
+  mSnapshot.Number := 1;
+  if Latest(AFolder, mOld) then
+  begin
+    mSnapshot.Number := mOld.Number + 1;
+  end;
+  mSnapshot.Time := DateToISO8601(Now, False);
+  SafeWrite(ManifestFile(AFolder, mSnapshot.Number), TEncoding.UTF8.GetBytes(TBuildSnapshots.ToJson(mSnapshot)));
+  mAll := ReadAll(AFolder);
+  mNumbers := nil;
+  for mOld in mAll do
+  begin
+    mNumbers := mNumbers + [mOld.Number];
+  end;
+  for mNumber in TBuildSnapshots.Expired(mNumbers, AKeep) do
+  begin
+    TFile.Delete(ManifestFile(AFolder, mNumber));
+  end;
+  mAll := ReadAll(AFolder);
+  mKept := Length(mAll);
+  mContents := nil;
+  for mPath in TDirectory.GetFiles(AFolder, '*' + cBlobExtension) do
+  begin
+    mContents := mContents + [ChangeFileExt(ExtractFileName(mPath), '')];
+  end;
+  for mPath in TBuildSnapshots.Unreferenced(mAll, mContents) do
+  begin
+    TFile.Delete(BlobFile(AFolder, mPath));
+  end;
+  AAnswer.AddPair('number', TJSONNumber.Create(mSnapshot.Number));
+  AAnswer.AddPair('stored', TJSONNumber.Create(mStored));
+  AAnswer.AddPair('kept', TJSONNumber.Create(mKept));
+end;
+
+procedure TLspBuildSnapshots.Compare(const AFolder: string; const AFiles: TArray<TSnapshotFile>;
+  AAnswer: TJSONObject);
+var
+  mSnapshot: TBuildSnapshot;
+  mChange: TSnapshotChange;
+  mList: TJSONArray;
+  mItem: TJSONObject;
+begin
+  mList := TJSONArray.Create;
+  AAnswer.AddPair('changes', mList);
+  AAnswer.AddPair('known', TJSONBool.Create(Latest(AFolder, mSnapshot)));
+  if Length(mSnapshot.Files) = 0 then
+  begin
+    Exit;
+  end;
+  AAnswer.AddPair('number', TJSONNumber.Create(mSnapshot.Number));
+  AAnswer.AddPair('time', mSnapshot.Time);
+  for mChange in TBuildSnapshots.Changes(mSnapshot, AFiles) do
+  begin
+    mItem := TJSONObject.Create;
+    mItem.AddPair('kind', cKindNames[mChange.Kind]);
+    mItem.AddPair('file', mChange.Path);
+    mList.AddElement(mItem);
+  end;
+end;
+
+procedure TLspBuildSnapshots.Content(const AFolder, AFile: string; AAnswer: TJSONObject);
+var
+  mSnapshot: TBuildSnapshot;
+  mFile: TSnapshotFile;
+  mFound: Boolean;
+begin
+  mFound := False;
+  if Latest(AFolder, mSnapshot) then
+  begin
+    for mFile in mSnapshot.Files do
+    begin
+      if SameText(TProjectPaths.Normalize(mFile.Path), TProjectPaths.Normalize(AFile)) and
+        TFile.Exists(BlobFile(AFolder, mFile.Hash)) then
+      begin
+        AAnswer.AddPair('text', TFileEncoding.LoadText(BlobFile(AFolder, mFile.Hash)));
+        mFound := True;
+      end;
+    end;
+  end;
+  AAnswer.AddPair('found', TJSONBool.Create(mFound));
+end;
+
+function TLspBuildSnapshots.Execute(const AArguments: TJSONArray): TJSONObject;
+var
+  mOptions: TJSONObject;
+  mProject, mConfig, mPlatform, mMode, mFolder: string;
+  mFiles: TArray<TSnapshotFile>;
+  mPending: Boolean;
+begin
+  mOptions := nil;
+  if (AArguments <> nil) and (AArguments.Count > 0) then
+  begin
+    mOptions := TJsonRead.AsObject(AArguments.Items[0]);
+  end;
+  mProject := TDocumentUris.PathOrSelf(Trim(TJsonRead.Text(mOptions, 'project')));
+  if mProject = '' then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TLspSnapshotsText.NoProject].Text);
+  end;
+  mConfig := TJsonRead.Text(mOptions, 'config');
+  mPlatform := TJsonRead.Text(mOptions, 'platform');
+  mMode := LowerCase(TJsonRead.Text(mOptions, 'mode'));
+  mFolder := Folder(mProject, mConfig, mPlatform);
+  Result := TJSONObject.Create;
+  Result.AddPair('project', mProject);
+  Result.AddPair('mode', mMode);
+  if mMode = 'file' then
+  begin
+    Content(mFolder, TJsonRead.Text(mOptions, 'file'), Result);
+    Exit;
+  end;
+  if not FFiles(mProject, mConfig, mPlatform, mFiles, mPending) then
+  begin
+    Result.Free;
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TLspSnapshotsText.NotReadable].Fmt([mProject]));
+  end;
+  Result.AddPair('pending', TJSONBool.Create(mPending));
+  if mPending then
+  begin
+    Exit;
+  end;
+  if mMode = 'store' then
+  begin
+    Store(mFolder, mFiles, TJsonRead.IntOr(mOptions, 'keep', cDefaultKeep), Result);
+  end
+  else
+  begin
+    Compare(mFolder, mFiles, Result);
+  end;
+end;
+
+initialization
+  TAtlasTextTables.Add('Lsp.BuildSnapshots', cTexts);
+
+end.
