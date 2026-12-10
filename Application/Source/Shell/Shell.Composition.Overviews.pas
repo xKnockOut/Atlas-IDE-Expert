@@ -28,6 +28,9 @@ uses
   Lsp.InterfaceChange,
   Lsp.BuildFingerprint,
   Lsp.GroupAffected,
+  Lsp.BuildSnapshots,
+  Atlas.Common.Projects.BuildSnapshots,
+  Atlas.Common.Projects.BuildFingerprint,
   Lsp.SymbolPath,
   Lsp.DebugDisplay,
   Lsp.EventHandlers,
@@ -78,6 +81,7 @@ type
     /// <summary>Fingerabdruck eines Builds (#569): Vergleich des Stands mit dem des letzten erfolgreichen Builds.</summary>
     FBuildFingerprint: TLspBuildFingerprint;
     FGroupAffected: TLspGroupAffected;
+    FBuildSnapshots: TLspBuildSnapshots;
     FSymbolPath: TLspSymbolPath;
     /// <summary>Eigene Wertdarstellungen beim Debuggen (#854): Befehl atlas.server.debugDisplayRules.</summary>
     FDebugDisplay: TLspDebugDisplay;
@@ -90,6 +94,8 @@ type
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
     procedure RegisterGroupAffected(ACommands: TLspCommands);
+    function SnapshotFilesOf(const AProject, AConfig, APlatform: string; out AFiles: TArray<TSnapshotFile>;
+      out APending: Boolean): Boolean;
     function FingerprintOf(const AProject, AConfig, APlatform, ACompiler: string): TJSONObject;
     procedure CreateArchitecture;
     procedure CreateUnitViews;
@@ -138,6 +144,7 @@ begin
   FreeAndNil(FHotspotService);
   FreeAndNil(FBuildFingerprint);
   FreeAndNil(FGroupAffected);
+  FreeAndNil(FBuildSnapshots);
   FreeAndNil(FInterfaceChange);
   FreeAndNil(FUnitRelations);
   FreeAndNil(FUnitRelationsGraph);
@@ -151,11 +158,33 @@ end;
 
 procedure TShellOverviews.RegisterGroupAffected(ACommands: TLspCommands);
 begin
+  ACommands.RegisterConcurrent(TLspBuildSnapshots.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := FBuildSnapshots.Execute(AArguments);
+    end);
   ACommands.RegisterConcurrent(TLspGroupAffected.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := FGroupAffected.Execute(AArguments);
     end);
+end;
+
+function TShellOverviews.SnapshotFilesOf(const AProject, AConfig, APlatform: string;
+  out AFiles: TArray<TSnapshotFile>; out APending: Boolean): Boolean;
+var
+  mFiles: TArray<TFingerprintFile>;
+  mFile: TFingerprintFile;
+  mItem: TSnapshotFile;
+begin
+  AFiles := nil;
+  Result := FBuildFingerprint.CurrentFiles(AProject, AConfig, APlatform, mFiles, APending);
+  for mFile in mFiles do
+  begin
+    mItem.Path := mFile.Path;
+    mItem.Hash := mFile.Hash;
+    AFiles := AFiles + [mItem];
+  end;
 end;
 
 function TShellOverviews.FingerprintOf(const AProject, AConfig, APlatform, ACompiler: string): TJSONObject;
@@ -212,6 +241,8 @@ begin
     FServices.UnitRelationsOptionsFor, '', nil);
   // Betroffene Projekte der Gruppe (#565): ein Fingerabdruck je Projekt, derselbe Dienst.
   FGroupAffected := TLspGroupAffected.Create(FingerprintOf, ReadText);
+  // Schnappschüsse erfolgreicher Builds (#555): die Dateien des Projekts liefert derselbe Dienst.
+  FBuildSnapshots := TLspBuildSnapshots.Create(SnapshotFilesOf, '');
   // Weg zwischen Symbolen (#1117): eigener Uses-Graph samt Bibliotheks-Units, Fundstellen wie oben.
   FSymbolPath := TLspSymbolPath.Create(FServices.Index, ReadText, FServices.DefinesOf, FServices.EnsureUnit,
     FServices.SymbolPathSourceFor);

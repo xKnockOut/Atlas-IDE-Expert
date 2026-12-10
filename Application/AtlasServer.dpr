@@ -757,6 +757,7 @@ uses
   Lsp.GroupOrder in 'Source\Features\Lsp\Lsp.GroupOrder.pas',
   Lsp.BuildFingerprint in 'Source\Features\Lsp\Lsp.BuildFingerprint.pas',
   Lsp.GroupAffected in 'Source\Features\Lsp\Lsp.GroupAffected.pas',
+  Lsp.BuildSnapshots in 'Source\Features\Lsp\Lsp.BuildSnapshots.pas',
   Lsp.DcuCheck in 'Source\Features\Lsp\Lsp.DcuCheck.pas',
   Adapters.Lsp.DcuFiles in 'Source\Adapters\Adapters.Lsp.DcuFiles.pas',
   Lsp.InterfaceChange in 'Source\Features\Lsp\Lsp.InterfaceChange.pas',

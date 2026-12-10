@@ -141,6 +141,7 @@
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.GroupOrder.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.OutputDirs.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.BuildFingerprint.Tests.pas"/>
+        <DCCReference Include="Common\Projects\Atlas.Common.Projects.BuildSnapshots.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.DcuCheck.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.PackageReader.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.ProjectFileEdits.Tests.pas"/>
@@ -467,6 +468,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.GroupOrder.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BuildFingerprint.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.GroupAffected.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.BuildSnapshots.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.DcuCheck.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.InterfaceChange.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SymbolPath.Search.Tests.pas"/>
@@ -4278,6 +4280,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.GroupOrder.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.BuildFingerprint.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.GroupAffected.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.BuildSnapshots.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.DcuCheck.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.InterfaceChange.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SymbolPath.pas"/>
