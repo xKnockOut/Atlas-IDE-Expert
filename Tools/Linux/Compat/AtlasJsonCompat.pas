@@ -11,6 +11,8 @@ unit AtlasJsonCompat;
 // Convert-ForFpc.py leitet alle Aufrufe von TJSONObject.ParseJSONValue und
 // TJSONValue.ParseJSONValue hierher um; mit RaiseExc kommt der Fehler als
 // Ausnahme und wird zu nil.
+// Boolesche Werte liefert der Parser aus vcl-compat nur mit UseBool als TJSONTrue/TJSONFalse; ohne die Option
+// entsteht ein TJSONBool, und "is TJSONTrue" (so liest der Quelltext sie, wie in Delphi) ist nie wahr.
 
 interface
 
@@ -25,7 +27,7 @@ implementation
 function ParseJSONValueOrNil(const AData: UnicodeString): TJSONValue;
 begin
   try
-    Result := TJSONObject.ParseJSONValue(AData, False, True);
+    Result := TJSONObject.ParseJSONValue(AData, True, True);
   except
     on Exception do
       Result := nil;
@@ -36,7 +38,7 @@ function ParseJSONValueOrNil(const AData: TBytes; AOffset: Integer; AIsUTF8: Boo
 var
   mOptions: TJSONValue.TJSONParseOptions;
 begin
-  mOptions := [TJSONValue.TJSONParseOption.RaiseExc];
+  mOptions := [TJSONValue.TJSONParseOption.RaiseExc, TJSONValue.TJSONParseOption.UseBool];
   if AIsUTF8 then
     Include(mOptions, TJSONValue.TJSONParseOption.IsUTF8);
   try

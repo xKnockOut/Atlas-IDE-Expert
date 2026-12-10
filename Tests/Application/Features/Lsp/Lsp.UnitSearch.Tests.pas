@@ -429,7 +429,7 @@ end;
 procedure TUnitSearchTests.FormCaptionReadsRootOnly;
 begin
   Assert.AreEqual('Kunden', TUnitSearch.FormCaption(cFormText));
-  Assert.AreEqual('Kunden'#$E4'nderung', TUnitSearch.FormCaption(
+  Assert.AreEqual('Kunden' + Char($E4) + 'nderung', TUnitSearch.FormCaption(
     'inherited Pflege: TPflege'#13#10'  Caption = ''Kunden''#228''nderung'''#13#10'end'));
   // Lange Werte in Folgezeilen.
   Assert.AreEqual('Stammdaten der Kunden', TUnitSearch.FormCaption(

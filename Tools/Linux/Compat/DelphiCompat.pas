@@ -70,6 +70,18 @@ function AnsiPos(const ASubstr, AText: UnicodeString): Integer;
 /// </summary>
 function FileCreateSymLink(const ALink, ATarget: UnicodeString): Boolean;
 
+type
+  /// <summary>Rückruf beim Entladen eines Packages (System in Delphi).</summary>
+  TModuleUnloadProc = procedure(AInstance: NativeInt);
+
+/// <summary>Wie System.AddModuleUnloadProc: Unter Linux gibt es keine Packages, die entladen werden; der Rückruf
+/// käme nie. Die Fassung tut nichts.</summary>
+procedure AddModuleUnloadProc(AProc: TModuleUnloadProc);
+/// <summary>Wie System.RemoveModuleUnloadProc: tut nichts (siehe AddModuleUnloadProc).</summary>
+procedure RemoveModuleUnloadProc(AProc: TModuleUnloadProc);
+/// <summary>Wie System.FindHInstance: Das Programm ist das einzige Modul, jede Adresse gehört zu ihm.</summary>
+function FindHInstance(AAddress: Pointer): NativeUInt;
+
 implementation
 
 uses
@@ -102,6 +114,19 @@ end;
 function FileCreateSymLink(const ALink, ATarget: UnicodeString): Boolean;
 begin
   Result := fpSymlink(PAnsiChar(UTF8Encode(ATarget)), PAnsiChar(UTF8Encode(ALink))) = 0;
+end;
+
+procedure AddModuleUnloadProc(AProc: TModuleUnloadProc);
+begin
+end;
+
+procedure RemoveModuleUnloadProc(AProc: TModuleUnloadProc);
+begin
+end;
+
+function FindHInstance(AAddress: Pointer): NativeUInt;
+begin
+  Result := 1;
 end;
 
 function TUTF8NoBomEncoding.GetPreamble: TBytes;
