@@ -116,7 +116,6 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Cache,
   Atlas.Common.JsonRpc.Contract,
