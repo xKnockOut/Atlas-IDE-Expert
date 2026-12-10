@@ -39,6 +39,8 @@ type
     /// <summary>„Prozesse am Projekt…“ (#62); ACommand führt den Serverbefehl im Hintergrund aus (nil ohne Server).
     /// </summary>
     class procedure ShowProcesses(const ACommand: TProc<string, TProc<TJSONValue>>); static;
+    /// <summary>„Ladezeit der Packages…“ (#516): die Werte des letzten Starts.</summary>
+    class procedure ShowPackageLoads; static;
   end;
 
 implementation
@@ -50,6 +52,9 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.IDE.Base.Platform.Diagnostics.ProcessesDialog,
+  Atlas.IDE.Base.Platform.Diagnostics.PackageLoadsDialog,
+  Atlas.IDE.Base.Platform.Diagnostics.PackageLoadService,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Base.Platform.Results.Impact,
@@ -160,6 +165,16 @@ begin
     procedure
     begin
       TAtlasProcessesDialog.Execute(ProcessesActions(ACommand));
+    end);
+end;
+
+class procedure TAtlasMenuActions.ShowPackageLoads;
+begin
+  TAtlasGuard.Run(TAtlasFeature.Menu,
+    procedure
+    begin
+      TAtlasPackageLoadsDialog.Execute(TAtlasPackageLoadService.Latest,
+        TAtlasIdeSettings.Current.DiagnosticsPackageLoadTimes);
     end);
 end;
 

@@ -622,6 +622,8 @@ type
       write FBuild.BuildErrorInsightOffered;
     property BuildTabMarkers: string read FBuild.BuildTabMarkers write FBuild.BuildTabMarkers;
     property BuildInternalErrorHelp: Boolean read FBuild.BuildInternalErrorHelp write FBuild.BuildInternalErrorHelp;
+    property BuildInterfaceChangeCost: Boolean read FBuild.BuildInterfaceChangeCost
+      write FBuild.BuildInterfaceChangeCost;
     property ReleaseGuard: Boolean read FBuild.ReleaseGuard write FBuild.ReleaseGuard;
     property BuildGate: string read FBuild.BuildGate write FBuild.BuildGate;
     property TasksEnabled: Boolean read FBuild.TasksEnabled write FBuild.TasksEnabled;
@@ -858,6 +860,8 @@ type
       write FGeneralServer.DiagnosticsProcesses;
     property DiagnosticsHangAnalysis: Boolean read FGeneralServer.DiagnosticsHangAnalysis
       write FGeneralServer.DiagnosticsHangAnalysis;
+    property DiagnosticsPackageLoadTimes: Boolean read FGeneralServer.DiagnosticsPackageLoadTimes
+      write FGeneralServer.DiagnosticsPackageLoadTimes;
     property ServerStatusWindow: Boolean read FGeneralServer.ServerStatusWindow write FGeneralServer.ServerStatusWindow;
     property ArchitectureEnabled: Boolean read FGeneralServer.ArchitectureEnabled
       write FGeneralServer.ArchitectureEnabled;

@@ -437,6 +437,15 @@
       "x-page": "Allgemein",
       "x-issue": "#3636"
     },
+    "DiagnosticsPackageLoadTimes": {
+      "type": "boolean",
+      "default": true,
+      "description": "Ladezeit der Packages beim Start der IDE messen: Atlas merkt sich ab dem Laden, wann die IDE welches Package geladen hat, und zeigt sie unter Atlas › Hilfe und Diagnose › Ladezeit der Packages, teuerste zuerst, mit den Werten der letzten fünf Starts; Packages, die vor Atlas geladen wurden, sind geschätzt. Atlas ändert keine Package-Einstellungen der IDE; aus = keine Messung, kein Menüeintrag.",
+      "x-key": "diagnostics.packageLoadTimes",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-issue": "#516"
+    },
     "ServerStatusWindow": {
       "type": "boolean",
       "default": true,
@@ -4448,6 +4457,18 @@
       "x-caption": "Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)",
       "x-captionEn": "Offer help for internal compiler errors (dialog with steps)",
       "x-issue": "#566"
+    },
+    "BuildInterfaceChangeCost": {
+      "type": "boolean",
+      "default": true,
+      "description": "Speichert man eine Unit, vergleicht Atlas den interface-Teil mit dem Stand beim letzten Build und zeigt im Statusfeld, wie viele Units eine Änderung im interface neu übersetzen lässt (aus dem Uses-Graphen des Servers, vereinigt über alle noch nicht gebauten Änderungen) und, nach gemessenen Builds, wie lange das etwa dauert (bei stark streuenden Messungen nur als Stufe niedrig, mittel, hoch). Eine Änderung nur im implementation-Teil zeigt nichts. Aus = keine Anfrage an den Server, kein Feld.",
+      "x-key": "build.interfaceChangeCost",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)",
+      "x-captionEn": "Show the cost of an interface change after saving (units, time)",
+      "x-issue": "#2636"
     },
     "WelcomePage": {
       "type": "boolean",

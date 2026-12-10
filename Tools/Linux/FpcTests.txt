@@ -303,6 +303,7 @@ Atlas.Plugin.Commands.ShortcutTips.Tests
 Atlas.Plugin.Diagnostics.BugReport.Tests
 Atlas.Plugin.Diagnostics.Edition.Tests
 Atlas.Plugin.Diagnostics.Hangs.Tests
+Atlas.Plugin.Diagnostics.PackageLoads.Tests
 Atlas.Plugin.Diagnostics.PluginReport.Tests
 Atlas.Plugin.Diagnostics.PluginTimings.Tests
 Atlas.Plugin.Diagnostics.Processes.Tests
@@ -1629,6 +1630,8 @@ Atlas.IDE.Build.Messages.View.Tests
 Atlas.IDE.Build.Messages.Adapters.Listener.Tests
 Atlas.IDE.Build.Messages.Hosting.Texts.Tests
 Atlas.IDE.Build.ErrorInsight.Hosting.Texts.Tests
+Atlas.IDE.Build.ChangeCost.Tracking.Tests
+Atlas.IDE.Build.ChangeCost.Hosting.Texts.Tests
 Atlas.IDE.Build.InternalErrors.Dependents.Tests
 Atlas.IDE.Build.InternalErrors.Hosting.Texts.Tests
 Atlas.IDE.Build.TabMarkers.Hosting.Texts.Tests
@@ -1907,6 +1910,7 @@ Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.Hang.Tests
 Atlas.IDE.Tests.Testing.RestRun.Tests
 Atlas.IDE.Tests.Testing.FailedFirst.Tests
+Atlas.IDE.Tests.Testing.FailureBreak.Tests
 Atlas.IDE.Tests.Testing.RunChanges.Tests
 Atlas.IDE.Tests.Testing.Causes.Tests
 Atlas.IDE.Tests.Testing.CauseView.Tests

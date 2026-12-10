@@ -100,6 +100,7 @@ type
     FKeyMapItem: TMenuItem;
     /// <summary>„Prozesse am Projekt…“ (#62), sichtbar nach diagnostics.processes.</summary>
     FProcessesItem: TMenuItem;
+    FPackageLoadsItem: TMenuItem;
     /// <summary>„Atlas-Server: Speicher und Laufzeiten“ (#1356), sichtbar nach server.statusWindow.</summary>
     FServerStatusItem: TMenuItem;
     FCallDiagramItem: TMenuItem;
@@ -190,6 +191,7 @@ type
     procedure IndexRebuildClick(Sender: TObject);
     procedure DiagnosticExportClick(Sender: TObject);
     procedure ProcessesClick(Sender: TObject);
+    procedure PackageLoadsClick(Sender: TObject);
     procedure BugReportClick(Sender: TObject);
     procedure ServerStatusClick(Sender: TObject);
     procedure CounterpartClick(Sender: TObject);
@@ -336,6 +338,8 @@ begin
   ShowItem(FKeyMapItem, TAtlasIdeSettings.Current.KeyOverview);
   // Prozesse am Projekt (#62) nach diagnostics.processes.
   ShowItem(FProcessesItem, TAtlasIdeSettings.Current.DiagnosticsProcesses);
+  // Ladezeit der Packages (#516) nach diagnostics.packageLoadTimes.
+  ShowItem(FPackageLoadsItem, TAtlasIdeSettings.Current.DiagnosticsPackageLoadTimes);
   // Fenster „Atlas-Server“ (#1356) nach server.statusWindow.
   ShowItem(FServerStatusItem, TAtlasIdeSettings.Current.ServerStatusWindow and Assigned(FOnServerStatus));
   // Aufrufdiagramm (#1122) nach callHierarchy.diagram.
@@ -521,6 +525,7 @@ begin
   AddItem(TAtlasTextId.SetupMenu, 0, SetupClick);
   AddItem(TAtlasTextId.DiagExportMenu, 0, DiagnosticExportClick);
   FProcessesItem := AddItem(TAtlasTextId.ProcessesMenu, 0, ProcessesClick);
+  FPackageLoadsItem := AddItem(TAtlasTextId.PackageLoadsMenu, 0, PackageLoadsClick);
   FServerStatusItem := AddItem(TAtlasTextId.ServerWindowCommand, 0, ServerStatusClick);
   AddItem(TAtlasTextId.BugReportMenu, 0, BugReportClick);
 end;
@@ -766,6 +771,11 @@ end;
 procedure TAtlasMainMenu.ProcessesClick(Sender: TObject);
 begin
   TAtlasMenuActions.ShowProcesses(FCommand);
+end;
+
+procedure TAtlasMainMenu.PackageLoadsClick(Sender: TObject);
+begin
+  TAtlasMenuActions.ShowPackageLoads;
 end;
 
 procedure TAtlasMainMenu.BugReportClick(Sender: TObject);

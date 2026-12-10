@@ -307,6 +307,17 @@ Bricht der Compiler mit „F2084 Internal error“ (auch „interner Fehler“ i
 - Fehlerbericht: „Fehlerbericht vorbereiten …“ legt unter `%LOCALAPPDATA%\Atlas\reports\InternalError-<Unit>-<Zeitpunkt>` eine Datei `report.txt` (Meldung, Code, Unit, Delphi-Version, Projekt, Konfiguration, Plattform; ohne Quelltext und ohne Ordnerpfade, auf Englisch) und eine Kopie der Projektdatei (`.dproj`) an, die man dem Hersteller geben kann, und öffnet den Ordner.
 - Einstellung `build.internalErrorHelp` (Optionen › Compiler, Vorgabe an): Aus = keine Erkennung, kein Dialog und kein Befehl.
 
+### Kosten einer Änderung im interface (#2636)
+
+Speichert man eine Unit, zeigt Atlas im Statusfeld, was die Änderung kostet: „Neu übersetzen: 41 Units (~38 s)“. Eine Änderung im interface-Teil einer Unit lässt alle Units neu übersetzen, die sie (auch über Umwege) verwenden; eine Änderung im implementation-Teil nicht.
+
+- Vergleich: Atlas bildet vom interface-Teil einen Fingerabdruck aus den Wörtern der Unit, ohne Kommentare und Leerraum, und vergleicht ihn mit dem Stand „zuletzt übersetzt“. Näher als beim ersten Sehen der Datei und nach jedem erfolgreichen Build kommt Atlas ohne Zugriff auf die `.dcu` nicht heran (Näherung). Bei `inline`-Routinen und generischen Typen zählt jede Änderung der Rümpfe als Änderung im interface, weil der Compiler sie in die Aufrufer einsetzt
+- Menge: die Units des Uses-Graphen, die neu übersetzt werden; Änderungen mehrerer Dateien seit dem letzten Build werden vereinigt (jede Unit einmal). Der Tooltip nennt die ersten Namen. Baut der Server den Graphen noch auf, steht „wird berechnet …“
+- Zeit: Nach jedem erfolgreichen Build merkt sich Atlas Dauer und neu übersetzte Units (die `.dcu`-Dateien, die während des Laufs entstanden; die letzten 20 Builds in `%LOCALAPPDATA%\Atlas\change-cost.json`). Daraus schätzt Atlas die Zeit je Zeile oder je Unit; streuen die Messwerte zu stark, nennt es statt der Sekunden nur die Stufe niedrig, mittel oder hoch. Vor dem ersten gemessenen Build gibt es keine Zeit
+- Das Feld verschwindet nach dem nächsten Build. Nicht umgesetzt: eine Spalte „geschätzte Zeit je Änderung“ in der Rangliste der Units und die Änderungshäufigkeit aus der Versionsverwaltung
+- Einstellung `build.interfaceChangeCost` (Optionen › Compiler, Standard an): aus = keine Anfrage an den Server, kein Feld
+- Serverbefehl `atlas.interfaceChange` (Dateien mit Fingerabdruck beim letzten Build, Messungen; Antwort: Art der Änderung je Datei, Menge, Schätzung)
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.
@@ -657,6 +668,18 @@ Ein Test ist allein grün und im Gesamtlauf rot, weil ein Test davor Zustand hin
 - **Lange Listen:** Namen mit Komma und Listen über 24 000 Zeichen gibt Atlas der Test-EXE über `--runlist:<Datei>` (ein Name je Zeile, eine Datei neben dem Bericht, die nach dem Lauf verschwindet); sonst liefe die EXE mit allen Tests.
 
 Einstellungen: `tests.bisect`, `tests.bisect.repeats`
+
+### Debuggen bis zum Fehlschlag (#2403)
+
+*Test debuggen* hält an der ersten Anweisung der Methode. Bei einem `[TestCase]` mit zwölf Fällen oder einem Test mit 30 Asserts steppt man sich bis zu einer Stelle, die Atlas aus dem Bericht schon kennt. *Debuggen bis zum Fehlschlag* hält gleich dort.
+
+- **Wo:** An der Testmarke eines roten Tests steht neben *Debuggen* der Knopf *Debuggen bis zum Fehlschlag (Zeile 20)*, im Kontextmenü des Baums im Fenster *Atlas-Tests* der gleiche Eintrag für den gewählten roten Test bzw. Fall (nur ein Knoten). Bei einer Methode mit `[TestCase]` gilt der erste rote Fall. Beides folgt *Test debuggen* (`tests.debug`).
+- **Zielzeile:** Bei einem Fehlschlag die Assert-Zeile (wie die Wellenlinie, #1771: Stacktrace des Berichts, sonst der Assert, der zu „erwartet/erhalten“ passt). Bricht der Test mit einer Ausnahme ab, ist es die **oberste eigene Stapelzeile**, auch in einer anderen Unit des Testprojekts (der Haltepunkt liegt dann in deren Datei; Zeilen in DUnitX und RTL zählen nicht).
+- **Nur dieser Test:** Atlas startet nur den roten Test bzw. Fall (`--run` mit seinem Namen) im Debugger und setzt einen einmaligen Haltepunkt auf die Zielzeile. Dieser Haltepunkt gilt unabhängig von `debug.testBreakAtStart`, steht dort schon einer des Benutzers, bleibt der unberührt. Atlas entfernt seinen Haltepunkt nach dem ersten Halt, am Ende des Laufs und beim Abbruch (Programm beenden, IDE entladen).
+- **Läuft die Zeile mehrmals** (Schleife), hält der Haltepunkt beim ersten Mal; einen Durchlaufzähler setzt Atlas nicht.
+- **Veraltet:** Wurde der Test seit dem Lauf geändert (#1770), stimmt die Zeile nicht mehr. Der Knopf heißt dann ohne Zeile *Debuggen bis zum Fehlschlag*, Atlas hält an der ersten Anweisung und sagt es in der Meldungsansicht. Dasselbe gilt, wenn der Bericht keine Zeile nennt und der Rumpf mehrere Asserts hat. Steht der Test nicht mehr in der Unit oder ist nicht mehr rot, sagt Atlas es und startet nichts.
+
+Einstellungen: `tests.debug` (Knopf und Eintrag), `debug.testBreakAtStart` (gilt hierfür nicht)
 
 ### Lecks je Test (#1774)
 
