@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Build.Shell.ProjectParts;
 
-// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790):
-// Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe, Stückliste (Components) und Versionsinfo.
+// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790, #792):
+// Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe,
+// Stückliste (Components), Optionssuche und Versionsinfo.
 // Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal),
 // die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw. build.componentsWindow an ist. Die
 // Composition fügt die Teile ihrer eigenen an.
@@ -9,6 +10,7 @@
 interface
 
 uses
+  Atlas.Plugin.Commands.Contract,
   Atlas.IDE.Base.Foundation.Modules;
 
 type
@@ -16,6 +18,20 @@ type
   public
     /// <summary>Die Teile; AScope bindet die Antworten des Servers an das Modul.</summary>
     class function Parts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>; static;
+    /// <summary>Läuft der Teil Projektoptionen (#525)?</summary>
+    class function OptionsStarted: Boolean; static;
+    /// <summary>Befehl „Projektoptionen vergleichen“.</summary>
+    class procedure ShowOptions; static;
+    /// <summary>Läuft der Teil Projektänderungen (#561)?</summary>
+    class function ChangesStarted: Boolean; static;
+    /// <summary>Befehl „Projektänderungen anzeigen“.</summary>
+    class procedure ShowChanges; static;
+    /// <summary>Läuft der Teil Optionssuche (#792)?</summary>
+    class function SearchStarted: Boolean; static;
+    /// <summary>Befehl „Optionen suchen“.</summary>
+    class procedure ShowSearch; static;
+    /// <summary>Palettenquelle „option:“ (#792); nil, solange der Teil nicht läuft.</summary>
+    class function SearchPaletteSource: IAtlasPaletteSource; static;
   end;
 
 implementation
@@ -29,6 +45,7 @@ uses
   Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Shell.Components,
+  Atlas.IDE.Build.Shell.ProjectOptionSearch,
   Atlas.IDE.Build.Shell.VersionInfo;
 
 var
@@ -86,6 +103,16 @@ begin
   TAtlasBuildShellComponents.Stop;
 end;
 
+procedure StartProjectOptionSearch;
+begin
+  TAtlasBuildShellProjectOptionSearch.Start(GScope);
+end;
+
+procedure StopProjectOptionSearch;
+begin
+  TAtlasBuildShellProjectOptionSearch.Stop;
+end;
+
 procedure StartVersionInfo;
 begin
   TAtlasBuildShellVersionInfo.Start;
@@ -130,12 +157,54 @@ begin
       begin
         Result := TAtlasIdeSettings.Current.BuildComponentsWindow;
       end, TAtlasBuildShellComponents.Started, StartComponents, StopComponents),
+    // Optionssuche (#792): Befehl auf Abruf und Präfix „option:“ der Palette, solange dialogs.projectOptionsSearch an
+    // ist; kein Zeitgeber, nur die Dienste.
+    SafePart('ProjectOptionSearch',
+      function: Boolean
+      begin
+        Result := TAtlasIdeSettings.Current.DialogsProjectOptionsSearch;
+      end, TAtlasBuildShellProjectOptionSearch.Started, StartProjectOptionSearch, StopProjectOptionSearch),
     // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build, solange dialogs.versionInfo an ist.
     SafePart('VersionInfo',
       function: Boolean
       begin
         Result := TAtlasIdeSettings.Current.DialogsVersionInfo;
       end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo)];
+end;
+
+class function TAtlasBuildShellProjectParts.OptionsStarted: Boolean;
+begin
+  Result := TAtlasBuildShellProjectOptions.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowOptions;
+begin
+  TAtlasBuildShellProjectOptions.Show;
+end;
+
+class function TAtlasBuildShellProjectParts.ChangesStarted: Boolean;
+begin
+  Result := TAtlasBuildShellProjectChanges.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowChanges;
+begin
+  TAtlasBuildShellProjectChanges.Show;
+end;
+
+class function TAtlasBuildShellProjectParts.SearchStarted: Boolean;
+begin
+  Result := TAtlasBuildShellProjectOptionSearch.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowSearch;
+begin
+  TAtlasBuildShellProjectOptionSearch.Show;
+end;
+
+class function TAtlasBuildShellProjectParts.SearchPaletteSource: IAtlasPaletteSource;
+begin
+  Result := TAtlasBuildShellProjectOptionSearch.PaletteSource;
 end;
 
 end.

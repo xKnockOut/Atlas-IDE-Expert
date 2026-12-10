@@ -4470,6 +4470,22 @@
       "x-captionEn": "Show the cost of an interface change after saving (units, time)",
       "x-issue": "#2636"
     },
+    "DialogsProjectOptionsSearch": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "dialogs.projectOptionsSearch",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)",
+      "x-captionEn": "Project options search window (command \"Search options…\", palette \"option:\")",
+      "x-issue": "#792",
+      "x-keywords": [
+        "Projektoptionen suchen",
+        "Search project options"
+      ]
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,
