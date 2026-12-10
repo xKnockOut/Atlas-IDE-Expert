@@ -3440,6 +3440,8 @@ uses
   Atlas.IDE.Build.Affected.Hosting.Texts.Tests in 'IDE.Expert\Atlas.IDE.Build.Affected.Hosting.Texts.Tests.pas',
   Atlas.IDE.Build.Affected.Hosting.Service in '..\Packages\Atlas.IDE.Build\Source\Affected\Hosting\Atlas.IDE.Build.Affected.Hosting.Service.pas',
   Atlas.IDE.Build.Affected.Hosting.Service.Tests in 'IDE.Expert\Atlas.IDE.Build.Affected.Hosting.Service.Tests.pas',
+  Atlas.IDE.Build.Shell.AffectedDialog in '..\Packages\Atlas.IDE.Build\Source\Shell\Atlas.IDE.Build.Shell.AffectedDialog.pas',
+  Atlas.IDE.Build.Shell.AffectedDialog.Tests in 'IDE.Expert\Atlas.IDE.Build.Shell.AffectedDialog.Tests.pas',
   Atlas.IDE.Build.Rebuild.Contract in '..\Packages\Atlas.IDE.Build\Source\Rebuild\Atlas.IDE.Build.Rebuild.Contract.pas',
   Atlas.IDE.Build.Rebuild.Hosting.Texts in '..\Packages\Atlas.IDE.Build\Source\Rebuild\Hosting\Atlas.IDE.Build.Rebuild.Hosting.Texts.pas',
   Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests in 'IDE.Expert\Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests.pas',

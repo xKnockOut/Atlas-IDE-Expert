@@ -3679,6 +3679,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Affected.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Affected\Hosting\Atlas.IDE.Build.Affected.Hosting.Service.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Affected.Hosting.Service.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Shell\Atlas.IDE.Build.Shell.AffectedDialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Shell.AffectedDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Rebuild\Atlas.IDE.Build.Rebuild.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Rebuild\Hosting\Atlas.IDE.Build.Rebuild.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests.pas"/>
