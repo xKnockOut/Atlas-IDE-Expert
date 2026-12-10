@@ -1722,6 +1722,13 @@ The finding is created in the background: Atlas asks the server every 5 s for th
 
 Switch: `build.autoRebuild`.
 
+## Build only the affected projects of the group (#565)
+
+"Update all" runs through every project of the group, even when only one unit of one project changed. The command "Atlas: Build affected projects of the group …" (Atlas menu) builds only what has to be built: projects with a unit or include file changed since their last successful build (fingerprint from #569), with changed options or without a stored state ("never built"), and every project that uses an affected package (`requires`, `DCCReference` to the `.dcp`, runtime package in `DCC_UsePackage` or a dependency in the `.groupproj`), over several levels.
+
+The server (`atlas.server.groupAffected`) reads the `.groupproj` and its packages, asks the fingerprint of every project (configuration and platform as the IDE has set them) and returns the affected projects in build order: a package comes before the projects that use it, otherwise the order of the group applies. Atlas shows the list with the reason per project ("`Core.Utils` changed", "depends on `Core`"); single projects can be unchecked. Then Atlas builds the chosen ones in that order (Make) through the compile services of the IDE; the result appears as in any group build. If nothing is affected, "Nothing to do" appears in the Messages view and no build starts.
+
+Limits: The fingerprint is only created while `build.autoRebuild` is not `never` (the part that stores it after every successful build does not run then); without a state a project counts as "never built". If the index of a project is not ready yet, it is not judged and named in the Messages view; the command never waits. Library units outside the projects are not covered. There is no switch of its own; the command is an on-demand command.
 ## Find outdated and foreign DCUs (#552)
 
 F2051 ("unit was compiled with a different version") and puzzling F2063 often come from old or duplicate `.dcu` files in the search path. After a failed compile with F2051, F2063 or F2084 and on command ("Atlas: Check DCUs …"), the server (`atlas.server.dcuCheck`) looks at the output folder of the project, its search path and the library paths of the IDE:

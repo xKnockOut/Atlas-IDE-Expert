@@ -81,6 +81,7 @@ contains
   Atlas.Common.Projects.Internals.MSBuild in 'Source\Projects\Internals\Atlas.Common.Projects.Internals.MSBuild.pas',
   Atlas.Common.Projects.DprojReader in 'Source\Projects\Atlas.Common.Projects.DprojReader.pas',
   Atlas.Common.Projects.GroupReader in 'Source\Projects\Atlas.Common.Projects.GroupReader.pas',
+  Atlas.Common.Projects.GroupAffected in 'Source\Projects\Atlas.Common.Projects.GroupAffected.pas',
   Atlas.Common.Projects.GroupOrder in 'Source\Projects\Atlas.Common.Projects.GroupOrder.pas',
   Atlas.Common.Projects.BuildFingerprint in 'Source\Projects\Atlas.Common.Projects.BuildFingerprint.pas',
   Atlas.Common.Projects.OutputDirs in 'Source\Projects\Atlas.Common.Projects.OutputDirs.pas',

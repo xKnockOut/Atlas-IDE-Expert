@@ -20,6 +20,8 @@ type
     /// <summary>Alles abmelden.</summary>
     class procedure Stop; static;
     class function Started: Boolean; static;
+    /// <summary>Compilerversion der IDE (für Fingerabdrücke und „Betroffene bauen“).</summary>
+    class function CompilerVersion: string; static;
     /// <summary>Der Teil der Feature-Tabelle: mit den Compile-Ereignissen; build.autoRebuild = never schaltet ab.
     /// </summary>
     class function Part(const AScope: IAtlasModuleScope): IAtlasFeaturePart; static;
@@ -95,11 +97,6 @@ begin
   Result := ModeOf(TAtlasSettings.Current.BuildAutoRebuild);
 end;
 
-function CompilerVersion: string;
-begin
-  Result := TAtlasIdeErrorSource.IdeVersion;
-end;
-
 function ServerRun(const AArguments: string; const ADone: TProc<string>): Boolean;
 begin
   Result := (GScope <> nil) and TAtlasIdeHost.RunServerCommandAsync(GScope, TAtlasFeature.Build, cCommand,
@@ -130,7 +127,7 @@ function Services: TAtlasRebuildServices;
 begin
   Result := Default(TAtlasRebuildServices);
   Result.Mode := Mode;
-  Result.Compiler := CompilerVersion;
+  Result.Compiler := TAtlasBuildShellRebuild.CompilerVersion;
   Result.Run := ServerRun;
   Result.ListDcus := ListDcus;
   Result.DeleteFile := TAtlasBuildShellInternalActions.RemoveFile;
@@ -253,6 +250,11 @@ begin
   GParticipant := nil;
   FreeAndNil(GService);
   GScope := nil;
+end;
+
+class function TAtlasBuildShellRebuild.CompilerVersion: string;
+begin
+  Result := TAtlasIdeErrorSource.IdeVersion;
 end;
 
 class function TAtlasBuildShellRebuild.Started: Boolean;
