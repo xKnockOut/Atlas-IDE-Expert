@@ -1,0 +1,2 @@
+### Neu
+- Testabdeckung (#3140, Stufe 4): Neue Tests für den Ablauf der Code-Rundgänge (`TAtlasIdeTours`): Aufnahme ohne Editor, ohne Projekt, mit abgebrochener oder leerer Eingabe, Fortsetzen eines bestehenden Rundgangs, Abspielen ohne Rundgänge, Zurück, Früher am ersten Schritt, Bearbeiten, Entfernen des letzten Schritts, Löschen eines laufenden Rundgangs und die Leiste beim Hinzufügen während des Abspielens. Keine Änderung am Verhalten.
