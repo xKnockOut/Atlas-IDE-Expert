@@ -28,6 +28,9 @@ type
     FDiffOld: string;
     FDiffCurrent: string;
     FDiffs: Integer;
+    FStoredCount: Integer;
+    FStoredKnown: Boolean;
+    FStoredChanges: TArray<TAtlasSnapshotChange>;
     function Services: TAtlasSnapshotServices;
     function Project(AKind: TAtlasCompileKind): TAtlasCompileProject;
     function Failure(const AFile: string): TArray<TAtlasCompilerMessage>;
@@ -38,6 +41,10 @@ type
     procedure TearDown;
     [Test]
     procedure SuccessfulBuildStoresTheState;
+    [Test]
+    procedure StoreReportsWhatChangedSinceThePreviousState;
+    [Test]
+    procedure UnreachableServerReportsUnknownState;
     [Test]
     procedure BackgroundAndAssistantBuildsAreIgnored;
     [Test]
@@ -89,6 +96,8 @@ begin
   FServer := True;
   FChoose := '';
   FDiffs := 0;
+  FStoredCount := 0;
+  FStoredKnown := False;
   TAtlasStrings.Language := TAtlasLanguage.German;
 end;
 
@@ -98,6 +107,7 @@ begin
   FreeAndNil(FRequests);
   FreeAndNil(FAnswers);
   FOffered := nil;
+  FStoredChanges := nil;
   FChoose := '';
   FDiffFile := '';
   FDiffOld := '';
@@ -155,6 +165,14 @@ begin
       FDiffCurrent := ACurrent;
       Inc(FDiffs);
     end;
+  Result.Stored :=
+    procedure(const ATarget: TAtlasSnapshotTarget; ATime: TDateTime; AKnown: Boolean;
+      const AChanges: TArray<TAtlasSnapshotChange>)
+    begin
+      Inc(FStoredCount);
+      FStoredKnown := AKnown;
+      FStoredChanges := AChanges;
+    end;
   Result.CurrentText :=
     function(AFile: string): string
     begin
@@ -206,6 +224,39 @@ begin
     Assert.IsTrue(Pos('"keep":5', FRequests[0]) > 0);
     Assert.IsTrue(Pos('"config":"Debug"', FRequests[0]) > 0);
     Assert.AreEqual(0, Integer(FMessages.Count));
+  finally
+    mService.Free;
+  end;
+end;
+
+procedure TAtlasSnapshotServiceTests.StoreReportsWhatChangedSinceThePreviousState;
+var
+  mService: TAtlasSnapshotService;
+begin
+  FAnswers.AddOrSetValue('store', cTwo);
+  mService := TAtlasSnapshotService.Create(Services);
+  try
+    mService.CompileFinished(nil, Project(TAtlasCompileKind.Make), True);
+    Assert.AreEqual(1, FStoredCount);
+    Assert.IsTrue(FStoredKnown);
+    Assert.AreEqual(2, Integer(Length(FStoredChanges)));
+    Assert.AreEqual('C:\P\Core.pas', FStoredChanges[0].FileName);
+  finally
+    mService.Free;
+  end;
+end;
+
+procedure TAtlasSnapshotServiceTests.UnreachableServerReportsUnknownState;
+var
+  mService: TAtlasSnapshotService;
+begin
+  FServer := False;
+  mService := TAtlasSnapshotService.Create(Services);
+  try
+    mService.CompileFinished(nil, Project(TAtlasCompileKind.Make), True);
+    Assert.AreEqual(1, FStoredCount);
+    Assert.IsFalse(FStoredKnown);
+    Assert.AreEqual(0, Integer(Length(FStoredChanges)));
   finally
     mService.Free;
   end;

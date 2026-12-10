@@ -41,6 +41,7 @@ uses
   Atlas.Vcl.Forms.DiffView,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
+  Atlas.IDE.Build.Shell.SlowBuild,
   Atlas.IDE.Build.Shell.SnapshotsDialog,
   Atlas.IDE.Build.Snapshots.Contract,
   Atlas.IDE.Build.Snapshots.Hosting.Service,
@@ -109,6 +110,7 @@ begin
   Result.Run := ServerRun;
   Result.Choose := TAtlasSnapshotsDialog.Choose;
   Result.ShowDiff := ShowDiff;
+  Result.Stored := TAtlasBuildShellSlowBuild.Stored;
   Result.CurrentText := CurrentText;
   Result.Message :=
     procedure(AText: string)

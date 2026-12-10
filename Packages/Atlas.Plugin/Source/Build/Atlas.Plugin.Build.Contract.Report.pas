@@ -23,12 +23,28 @@ type
   TAtlasSeverities = set of TAtlasCompilerSeverity;
 
   /// <summary>Ein Build eines Projekts für ein Ziel.</summary>
+  /// <summary>Urteil über die Dauer eines Builds (#570, Rechnung: Atlas.Plugin.Build.SlowBuild).</summary>
+  TAtlasSlowBuildVerdict = record
+    Slow: Boolean;
+    /// <summary>Median der Vergleichsbuilds in ms; 0 ohne Urteil.</summary>
+    MedianMs: Int64;
+    /// <summary>Zahl der Vergleichsbuilds.</summary>
+    Samples: Integer;
+    /// <summary>Dauer des neuen Builds im Verhältnis zum Median in Prozent (250 = 2,5-fach); 0 ohne Urteil.</summary>
+    Percent: Integer;
+  end;
+
   TAtlasBuildRecord = record
     Time: TDateTime;
     Project: string;
     Platform: string;
     Configuration: string;
     DurationMs: Int64;
+    /// <summary>Art des Builds (Make, Build, …); nur gleiche Arten sind vergleichbar (#570).</summary>
+    Kind: TAtlasCompileKind;
+    /// <summary>Wer den Build anstieß: '' = Benutzer, sonst Auftraggeber (z. B. "internal-fix" bei einem Neubau von
+    /// Atlas, #570).</summary>
+    RequestedBy: string;
     Succeeded: Boolean;
     /// <summary>Fehler einschließlich fataler.</summary>
     Errors: Integer;
@@ -143,6 +159,8 @@ begin
   Result.Platform := AProject.Platform;
   Result.Configuration := AProject.Configuration;
   Result.DurationMs := AProject.DurationMs;
+  Result.Kind := AProject.Kind;
+  Result.RequestedBy := AProject.RequestedBy;
   Result.Succeeded := ASucceeded;
   Result.Messages := Copy(AMessages);
   for mMessage in AMessages do

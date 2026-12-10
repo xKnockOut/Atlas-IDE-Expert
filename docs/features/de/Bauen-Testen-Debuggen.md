@@ -1700,6 +1700,16 @@ Grenzen: Die Inhalte liegen unkomprimiert im Cache. Der Vergleich nutzt die eige
 
 Schalter: `build.snapshots` (Zahl, 0 bis 50).
 
+## Build-Dauer im Blick behalten (#570)
+
+Dauert ein Build auffällig lange, sagt Atlas es: Jeder Build merkt sich seine Dauer im Verlauf der Builds (#518, die letzten 20 je Projekt, nur im Speicher). Braucht ein erfolgreicher Build mehr als `build.slowBuildPercent` Prozent (Vorgabe 200, also das Doppelte) des Medians der letzten 20 vergleichbaren Builds, steht eine Zeile in der Gruppe Atlas des Meldungsfensters: „Der Build von … dauerte …, der Median der letzten n vergleichbaren Builds liegt bei … (250 %). Seit dem letzten Build: 12 Unit(s) geändert (…)“. Vergleichbar sind erfolgreiche Builds desselben Projekts, derselben Konfiguration und Plattform und derselben Art (Make gegen Make, Build gegen Build): Ein Neubau nach mehreren Make-Läufen löst deshalb keinen Hinweis aus. Mit weniger als fünf Vergleichswerten gibt es kein Urteil.
+
+Die Ursache stammt aus dem Vergleich mit dem letzten gespeicherten Stand (#555): geänderte, neue und entfernte Units, ein Neubau durch Atlas (#569) oder „keine Quelltextänderung; Optionen, Packages, Suchpfade oder die Umgebung prüfen“. Änderungen an Optionen und Packages erkennt Atlas nicht selbst.
+
+Das Fenster „Compilermeldungen“ zeigt rechts neben dem Verlauf ein Balkendiagramm der Dauern (ältester Build links, Linie beim Median; der Hinweis nennt den Wert).
+
+Schalter: `build.slowBuildPercent` (Prozent, 0 = aus, bis 1000).
+
 ## Veraltete und fremde DCUs erkennen (#552)
 
 F2051 („Unit wurde mit einer anderen Version kompiliert“) und rätselhafte F2063 entstehen oft durch alte oder doppelte `.dcu`-Dateien im Suchpfad. Nach einem Compile mit F2051, F2063 oder F2084 und auf Befehl („Atlas: DCUs prüfen …“) sieht der Server (`atlas.server.dcuCheck`) den Ausgabeordner des Projekts, seinen Suchpfad und die Bibliothekspfade der IDE durch:

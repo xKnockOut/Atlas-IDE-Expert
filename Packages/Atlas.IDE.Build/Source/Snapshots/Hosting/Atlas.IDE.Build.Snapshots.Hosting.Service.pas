@@ -24,6 +24,9 @@ type
     FErrorProject: string;
     function Arguments(const ATarget: TAtlasSnapshotTarget; const AMode: string; const AFile: string): string;
     procedure Store(const ATarget: TAtlasSnapshotTarget);
+    procedure StoreAnswered(const ATarget: TAtlasSnapshotTarget; ATime: TDateTime; const AAnswer: string);
+    procedure NotifyStored(const ATarget: TAtlasSnapshotTarget; ATime: TDateTime; AKnown: Boolean;
+      const AChanges: TArray<TAtlasSnapshotChange>);
     procedure Query(const ATarget: TAtlasSnapshotTarget; AInteractive: Boolean);
     procedure QueryAnswered(const ATarget: TAtlasSnapshotTarget; AInteractive: Boolean; const AAnswer: string);
     procedure Report(const AChanges: TArray<TAtlasSnapshotChange>; AInteractive: Boolean;
@@ -201,13 +204,51 @@ begin
   end;
 end;
 
-procedure TAtlasSnapshotService.Store(const ATarget: TAtlasSnapshotTarget);
+procedure TAtlasSnapshotService.NotifyStored(const ATarget: TAtlasSnapshotTarget; ATime: TDateTime;
+  AKnown: Boolean; const AChanges: TArray<TAtlasSnapshotChange>);
 begin
-  // Die Antwort (wie viel gespeichert wurde) braucht niemand; ein Fehler zeigt sich beim nächsten Vergleich.
-  FServices.Run(Arguments(ATarget, 'store', ''),
+  if Assigned(FServices.Stored) then
+  begin
+    FServices.Stored(ATarget, ATime, AKnown, AChanges);
+  end;
+end;
+
+procedure TAtlasSnapshotService.StoreAnswered(const ATarget: TAtlasSnapshotTarget; ATime: TDateTime;
+  const AAnswer: string);
+var
+  mRoot: TJSONObject;
+  mKnown: Boolean;
+  mChanges: TArray<TAtlasSnapshotChange>;
+begin
+  mRoot := TJsonRead.ParseObject(AAnswer);
+  if mRoot = nil then
+  begin
+    NotifyStored(ATarget, ATime, False, nil);
+    Exit;
+  end;
+  try
+    mKnown := TJsonRead.Flag(mRoot, 'known');
+    mChanges := ReadChanges(mRoot, nil);
+  finally
+    mRoot.Free;
+  end;
+  NotifyStored(ATarget, ATime, mKnown, mChanges);
+end;
+
+procedure TAtlasSnapshotService.Store(const ATarget: TAtlasSnapshotTarget);
+var
+  mTime: TDateTime;
+begin
+  mTime := Now;
+  // Ein Fehler beim Merken zeigt sich beim nächsten Vergleich; wer auf die Änderungen wartet, erfährt „unbekannt“.
+  if not FServices.Run(Arguments(ATarget, 'store', ''),
     procedure(AAnswer: string)
     begin
-    end);
+      StoreAnswered(ATarget, mTime, AAnswer);
+    end) then
+  begin
+    NotifyStored(ATarget, mTime, False, nil);
+  end;
 end;
 
 procedure TAtlasSnapshotService.CompileFinished(const AMessages: TArray<TAtlasCompilerMessage>;

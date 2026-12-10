@@ -2603,6 +2603,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Report.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.MessageReport.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.MessageReport.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.SlowBuild.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.SlowBuild.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.FollowUps.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.FollowUps.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.RoutineStarts.pas"/>
@@ -2633,6 +2635,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Messages.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.FilterDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Chart.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Dialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Messages.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ErrorInsight\Atlas.IDE.Build.ErrorInsight.Contract.pas"/>
@@ -3705,6 +3708,13 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Snapshots.Hosting.Service.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Shell\Atlas.IDE.Build.Shell.SnapshotsDialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Shell.SnapshotsDialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Service.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Messages.Hosting.Service.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\SlowBuild\Atlas.IDE.Build.SlowBuild.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\SlowBuild\Hosting\Atlas.IDE.Build.SlowBuild.Hosting.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.SlowBuild.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\SlowBuild\Hosting\Atlas.IDE.Build.SlowBuild.Hosting.Service.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.SlowBuild.Hosting.Service.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Rebuild\Atlas.IDE.Build.Rebuild.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Rebuild\Hosting\Atlas.IDE.Build.Rebuild.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests.pas"/>

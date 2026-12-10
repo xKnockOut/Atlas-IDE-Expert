@@ -138,6 +138,10 @@ type
   TAtlasBuildMessagesSink = reference to procedure(const AMessages: TArray<TAtlasCompilerMessage>;
     const AProject: TAtlasCompileProject; const AVerdict: TAtlasBuildVerdict);
 
+  /// <summary>Ein Build war langsamer als der Median seiner Vergleichsbuilds (#570).</summary>
+  TAtlasSlowBuildHint = reference to procedure(const ABuild: TAtlasBuildRecord;
+    const AVerdict: TAtlasSlowBuildVerdict);
+
   /// <summary>Was nur die IDE kann bzw. der Kern rechnet; die Shell reicht es herein.</summary>
   TAtlasBuildMessagesServices = record
     Logic: TAtlasMessagesLogic;
@@ -152,6 +156,11 @@ type
     DimFollowUps: TFunc<Boolean>;
     /// <summary>Meldung in der Meldungsansicht der IDE.</summary>
     Message: TProc<string>;
+    /// <summary>Schwelle build.slowBuildPercent (#570): Prozent des Medians, ab dem ein Build als langsam gilt; 0 =
+    /// aus. nil = aus.</summary>
+    SlowPercent: TFunc<Integer>;
+    /// <summary>Meldet einen langsamen Build; nil = niemand.</summary>
+    SlowHint: TAtlasSlowBuildHint;
   end;
 
 implementation

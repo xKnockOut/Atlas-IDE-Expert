@@ -343,6 +343,7 @@ begin
   try
     TAtlasDialogSmoke.Realize(mDialog);
     Assert.AreEqual(3, mDialog.HistoryCount);
+    Assert.AreEqual(3, mDialog.ChartBars);
   finally
     mDialog.Free;
   end;

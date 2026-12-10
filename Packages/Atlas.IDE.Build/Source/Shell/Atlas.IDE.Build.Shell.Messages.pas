@@ -41,7 +41,8 @@ uses
   Atlas.IDE.Build.Messages.View,
   Atlas.IDE.Build.Messages.Adapters.Listener,
   Atlas.IDE.Build.Messages.Hosting.Service,
-  Atlas.IDE.Build.Shell.DeprecatedUsages;
+  Atlas.IDE.Build.Shell.DeprecatedUsages,
+  Atlas.IDE.Build.Shell.SlowBuild;
 
 var
   GRegistration: IAtlasRegistration;
@@ -102,11 +103,14 @@ begin
     end;
   mServices.Message := HostMessage;
   mServices.FileText := TextOfFile;
+  mServices.SlowPercent := TAtlasBuildShellSlowBuild.Percent;
+  mServices.SlowHint := TAtlasBuildShellSlowBuild.Hint;
   mServices.DimFollowUps :=
     function: Boolean
     begin
       Result := TAtlasIdeSettings.Current.BuildDimFollowUpErrors;
     end;
+  TAtlasBuildShellSlowBuild.Start;
   TAtlasIdeBuildMessages.Install(mServices);
   // Erst in Variablen: direkt als Argument übergeben würde das Objekt nie freigegeben.
   mSink := TAtlasIdeBuildMessages.Remember;
@@ -125,6 +129,7 @@ begin
   end;
   GRegistration := nil;
   TAtlasIdeBuildMessages.Uninstall;
+  TAtlasBuildShellSlowBuild.Stop;
 end;
 
 class function TAtlasBuildShellMessages.Started: Boolean;

@@ -21,6 +21,7 @@ uses
   Vcl.StdCtrls,
   Atlas.Plugin.Build.Contract.Report,
   Atlas.Plugin.Build.MessageReport,
+  Atlas.IDE.Build.Messages.Hosting.Chart,
   Atlas.IDE.Build.Messages.Contract,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog,
@@ -37,12 +38,14 @@ type
     FHoverRow: Integer;
     FList: TAtlasListView;
     FHistoryList: TAtlasListView;
+    FChart: TAtlasBuildDurationChart;
     FNote: TAtlasNoteLabel;
     FJump: TButton;
     procedure BuildLists(AMessages, AHistory: TWinControl);
     procedure FillColumns;
     procedure FillMessages;
     procedure FillHistory;
+    procedure FillChart(const ABuilds: TArray<TAtlasBuildRecord>);
     procedure ShowSummary;
     procedure UpdateJump;
     function SelectedRow: Integer;
@@ -68,6 +71,8 @@ type
     function HoverText(AIndex: Integer): string;
     /// <summary>Zahl der Zeilen im Verlauf der Builds.</summary>
     function HistoryCount: Integer;
+    /// <summary>Zahl der Balken im Diagramm der Build-Dauern (#570).</summary>
+    function ChartBars: Integer;
     /// <summary>Zeile der Meldung, zu der der Benutzer springen will; -1 sonst.</summary>
     property JumpRow: Integer read FJumpRow;
     property Report: TAtlasMessageReport read FReport;
@@ -82,6 +87,7 @@ uses
   Vcl.Forms,
   Vcl.ExtCtrls,
   Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Build.SlowBuild,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Build.Messages.Hosting.Texts;
@@ -93,6 +99,7 @@ const
   cListHeight = 320;
   cHistoryLabelHeight = 20;
   cHistoryHeight = 130;
+  cChartWidth = 220;
   cNoteHeight = 20;
   cMessageColumnWidth = 470;
   cCodeColumnWidth = 70;
@@ -165,6 +172,10 @@ begin
   FHistoryList.HideSelection := False;
   FHistoryList.Align := alClient;
   FHistoryList.Parent := AHistory;
+  FChart := TAtlasBuildDurationChart.Create(Self);
+  FChart.Width := FChart.ScaleValue(cChartWidth);
+  FChart.Align := alRight;
+  FChart.Parent := AHistory;
 end;
 
 procedure TAtlasMessagesDialog.FillColumns;
@@ -236,11 +247,14 @@ end;
 
 procedure TAtlasMessagesDialog.FillHistory;
 var
+  mBuilds: TArray<TAtlasBuildRecord>;
   mRows: TArray<TAtlasHistoryRow>;
   mRow: TAtlasHistoryRow;
   mItem: TListItem;
 begin
-  mRows := Services.Logic.HistoryRows(FHistory.Builds(CurrentProject), FLabels, TAtlasMessagesStrings.Decimal);
+  mBuilds := FHistory.Builds(CurrentProject);
+  mRows := Services.Logic.HistoryRows(mBuilds, FLabels, TAtlasMessagesStrings.Decimal);
+  FillChart(mBuilds);
   FHistoryList.HandleNeeded;
   FHistoryList.Items.BeginUpdate;
   try
@@ -259,6 +273,33 @@ begin
   finally
     FHistoryList.Items.EndUpdate;
   end;
+end;
+
+procedure TAtlasMessagesDialog.FillChart(const ABuilds: TArray<TAtlasBuildRecord>);
+var
+  mSamples, mOldestFirst: TArray<Int64>;
+  mMedian: Int64;
+  mIndex: Integer;
+begin
+  // Verglichen wird mit der Art des jüngsten Builds; der Median ist der der Vergleichsbuilds davor (#570).
+  mOldestFirst := nil;
+  mMedian := 0;
+  if Length(ABuilds) > 0 then
+  begin
+    mSamples := TAtlasSlowBuild.Durations(Copy(ABuilds, 1, Length(ABuilds) - 1), ABuilds[0]);
+    mMedian := TAtlasSlowBuild.Median(mSamples);
+    for mIndex := High(ABuilds) downto 0 do
+    begin
+      if ABuilds[mIndex].Succeeded and TAtlasSlowBuild.Comparable(ABuilds[mIndex], ABuilds[0]) then
+      begin
+        mOldestFirst := mOldestFirst + [ABuilds[mIndex].DurationMs];
+      end;
+    end;
+  end;
+  FChart.SetDurations(mOldestFirst, mMedian);
+  FChart.Hint := TAtlasMessagesStrings.Fmt(TAtlasMessagesTextId.ChartHint,
+    [Format('%d%s%d', [mMedian div 1000, TAtlasMessagesStrings.Decimal, (mMedian mod 1000) div 100])]);
+  FChart.ShowHint := mMedian > 0;
 end;
 
 procedure TAtlasMessagesDialog.ShowSummary;
@@ -333,6 +374,11 @@ end;
 function TAtlasMessagesDialog.HistoryCount: Integer;
 begin
   Result := FHistoryList.Items.Count;
+end;
+
+function TAtlasMessagesDialog.ChartBars: Integer;
+begin
+  Result := FChart.BarCount;
 end;
 
 function TAtlasMessagesDialog.HoverText(AIndex: Integer): string;

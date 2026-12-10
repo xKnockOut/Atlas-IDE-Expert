@@ -42,7 +42,7 @@ type
     DcuCheckCommand, SettingsCheckDcus,
     GroupAffectedCommand,
     MatrixCommand, SettingsBuildMatrix,
-    SnapshotsCommand, SettingsSnapshots);
+    SnapshotsCommand, SettingsSnapshots, SettingsSlowBuild);
 
   TAtlasBuildTexts = class
   public
@@ -153,7 +153,8 @@ const
      'Atlas: Alle Kombinationen bauen …',
      'Kombinationen für „Alle Kombinationen bauen“ (Konfiguration|Plattform, Komma; leer = alle)',
      'Atlas: Was hat den Build kaputt gemacht? …',
-     'Schnappschüsse für „Was hat den Build kaputt gemacht?“ (`build.snapshots`): so viele erfolgreiche Builds merkt sich Atlas (0 = aus)'),
+     'Schnappschüsse für „Was hat den Build kaputt gemacht?“ (`build.snapshots`): so viele erfolgreiche Builds merkt sich Atlas (0 = aus)',
+     'Hinweis auf langsame Builds ab … Prozent des Medians (`build.slowBuildPercent`, 200 = doppelt so lange, 0 = aus)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -248,7 +249,8 @@ const
      'Atlas: Build all combinations …',
      'Combinations for “Build all combinations” (configuration|platform, comma; empty = all)',
      'Atlas: What broke the build? …',
-     'Snapshots for "What broke the build?" (`build.snapshots`): the number of successful builds Atlas remembers (0 = off)'));
+     'Snapshots for "What broke the build?" (`build.snapshots`): the number of successful builds Atlas remembers (0 = off)',
+     'Hint for slow builds from … percent of the median (`build.slowBuildPercent`, 200 = twice as long, 0 = off)'));
 
 { TAtlasBuildTexts }
 

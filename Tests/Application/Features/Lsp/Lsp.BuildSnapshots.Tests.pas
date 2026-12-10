@@ -30,6 +30,8 @@ type
     [Test]
     procedure ChangedFileIsReportedAfterTheSnapshot;
     [Test]
+    procedure StoreAnswersWhatChangedSinceThePreviousState;
+    [Test]
     procedure OnlyNewContentIsStored;
     [Test]
     procedure ContentOfTheSnapshotComesBack;
@@ -191,6 +193,24 @@ begin
     Assert.AreEqual(PathOf('B.pas'), TJsonRead.Text(mChange, 'file'));
   finally
     mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildSnapshotsTests.StoreAnswersWhatChangedSinceThePreviousState;
+var
+  mFirst, mSecond: TJSONObject;
+begin
+  mFirst := Obj(Run('store'));
+  Write('B.pas', 'unit B; // langsamer');
+  mSecond := Obj(Run('store'));
+  try
+    Assert.IsFalse(TJsonRead.Flag(mFirst, 'known'));
+    Assert.IsTrue(TJsonRead.Flag(mSecond, 'known'));
+    Assert.AreEqual(1, Integer(TJsonRead.Items(mSecond, 'changes').Count));
+    Assert.AreEqual(PathOf('B.pas'), TJsonRead.Text(TJsonRead.Objects(mSecond, 'changes')[0], 'file'));
+  finally
+    mFirst.Free;
+    mSecond.Free;
   end;
 end;
 

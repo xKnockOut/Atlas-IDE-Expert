@@ -37,6 +37,9 @@ type
     function Latest(const AFolder: string; out ASnapshot: TBuildSnapshot): Boolean;
     function ReadAll(const AFolder: string): TArray<TBuildSnapshot>;
     procedure Store(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AKeep: Integer; AAnswer: TJSONObject);
+    /// <summary>known und changes: der Stand AFiles gegen den jüngsten Schnappschuss; ASnapshot ist dieser.</summary>
+    procedure AddDelta(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AAnswer: TJSONObject;
+      out ASnapshot: TBuildSnapshot);
     procedure Compare(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AAnswer: TJSONObject);
     procedure Content(const AFolder, AFile: string; AAnswer: TJSONObject);
   public
@@ -205,6 +208,8 @@ var
 begin
   mSnapshot := Default(TBuildSnapshot);
   mStored := 0;
+  // Was sich seit dem vorigen Stand geändert hat (#570: Ursache einer langsamen Compile-Zeit), vor dem Schreiben.
+  AddDelta(AFolder, AFiles, AAnswer, mOld);
   for mFile in AFiles do
   begin
     // Nur Dateien mit neuem Inhalt: ein Inhalt mit demselben Hash liegt schon da.
@@ -251,29 +256,39 @@ begin
   AAnswer.AddPair('kept', TJSONNumber.Create(mKept));
 end;
 
-procedure TLspBuildSnapshots.Compare(const AFolder: string; const AFiles: TArray<TSnapshotFile>;
-  AAnswer: TJSONObject);
+procedure TLspBuildSnapshots.AddDelta(const AFolder: string; const AFiles: TArray<TSnapshotFile>;
+  AAnswer: TJSONObject; out ASnapshot: TBuildSnapshot);
 var
-  mSnapshot: TBuildSnapshot;
   mChange: TSnapshotChange;
   mList: TJSONArray;
   mItem: TJSONObject;
 begin
   mList := TJSONArray.Create;
   AAnswer.AddPair('changes', mList);
-  AAnswer.AddPair('known', TJSONBool.Create(Latest(AFolder, mSnapshot)));
-  if Length(mSnapshot.Files) = 0 then
+  AAnswer.AddPair('known', TJSONBool.Create(Latest(AFolder, ASnapshot)));
+  if Length(ASnapshot.Files) = 0 then
   begin
     Exit;
   end;
-  AAnswer.AddPair('number', TJSONNumber.Create(mSnapshot.Number));
-  AAnswer.AddPair('time', mSnapshot.Time);
-  for mChange in TBuildSnapshots.Changes(mSnapshot, AFiles) do
+  for mChange in TBuildSnapshots.Changes(ASnapshot, AFiles) do
   begin
     mItem := TJSONObject.Create;
     mItem.AddPair('kind', cKindNames[mChange.Kind]);
     mItem.AddPair('file', mChange.Path);
     mList.AddElement(mItem);
+  end;
+end;
+
+procedure TLspBuildSnapshots.Compare(const AFolder: string; const AFiles: TArray<TSnapshotFile>;
+  AAnswer: TJSONObject);
+var
+  mSnapshot: TBuildSnapshot;
+begin
+  AddDelta(AFolder, AFiles, AAnswer, mSnapshot);
+  if Length(mSnapshot.Files) > 0 then
+  begin
+    AAnswer.AddPair('number', TJSONNumber.Create(mSnapshot.Number));
+    AAnswer.AddPair('time', mSnapshot.Time);
   end;
 end;
 

@@ -30,6 +30,7 @@ type
     FBusy: Boolean;
     /// <summary>Abgemeldet, solange der Dialog offen war: Der Verlauf fällt nach dem Schließen weg.</summary>
     FDropAfterClose: Boolean;
+    class procedure NoteSlow(const ABuild: TAtlasBuildRecord); static;
   public
     class procedure Install(const AServices: TAtlasBuildMessagesServices); static;
     class procedure Uninstall; static;
@@ -47,6 +48,7 @@ implementation
 
 uses
   Atlas.Plugin.Build.RoutineStarts,
+  Atlas.Plugin.Build.SlowBuild,
   Atlas.IDE.Build.Messages.Hosting.Dialog,
   Atlas.IDE.Build.Messages.Hosting.Texts;
 
@@ -107,12 +109,32 @@ end;
 
 class procedure TAtlasIdeBuildMessages.Remember(const AMessages: TArray<TAtlasCompilerMessage>;
   const AProject: TAtlasCompileProject; const AVerdict: TAtlasBuildVerdict);
+var
+  mRecord: TAtlasBuildRecord;
 begin
   if not FInstalled or (FHistory = nil) or (AProject.FileName = '') then
   begin
     Exit;
   end;
-  FHistory.Add(TAtlasBuildRecord.Create(AMessages, AProject, AVerdict.Effective, Now));
+  mRecord := TAtlasBuildRecord.Create(AMessages, AProject, AVerdict.Effective, Now);
+  NoteSlow(mRecord);
+  FHistory.Add(mRecord);
+end;
+
+class procedure TAtlasIdeBuildMessages.NoteSlow(const ABuild: TAtlasBuildRecord);
+var
+  mVerdict: TAtlasSlowBuildVerdict;
+begin
+  if not Assigned(FServices.SlowPercent) or not Assigned(FServices.SlowHint) then
+  begin
+    Exit;
+  end;
+  // Gegen den Verlauf vor diesem Build (#570).
+  mVerdict := TAtlasSlowBuild.Assess(FHistory.Builds(ABuild.Project), ABuild, FServices.SlowPercent());
+  if mVerdict.Slow then
+  begin
+    FServices.SlowHint(ABuild, mVerdict);
+  end;
 end;
 
 class procedure TAtlasIdeBuildMessages.Execute;

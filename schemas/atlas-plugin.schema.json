@@ -7219,6 +7219,20 @@
       "description": "Nach jedem erfolgreichen Build des Benutzers speichert Atlas die Quelltexte der Units, die zu diesem Projekt gehören, im Cache (nur die geänderten, ein Inhalt nur einmal) und behält die letzten so vielen Stände; 0 = aus. Schlägt ein Build fehl, zeigt der Befehl „Was hat den Build kaputt gemacht?“ die seit dem letzten erfolgreichen Build geänderten Dateien (Dateien mit Fehlern zuerst) und vergleicht eine Datei mit ihrem damaligen Stand. Die Schnappschüsse bleiben beim Schließen des Projekts erhalten",
       "x-issue": "#555"
     },
+    "BuildSlowBuildPercent": {
+      "type": "integer",
+      "default": 200,
+      "minimum": 0,
+      "maximum": 1000,
+      "x-key": "build.slowBuildPercent",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Hinweis auf langsame Builds ab … % des Medians",
+      "x-captionEn": "Hint for slow builds from … % of the median",
+      "x-control": "Zahl",
+      "description": "Dauert ein erfolgreicher Build mehr als so viel Prozent des Medians der letzten 20 vergleichbaren Builds (gleiches Projekt, gleiche Konfiguration und Plattform, gleiche Art: Make oder Build; mindestens fünf Vergleichswerte), meldet Atlas das in der Gruppe Atlas des Meldungsfensters und nennt, was sich seit dem letzten Build geändert hat (geänderte, neue und entfernte Units, Neubau durch Atlas). 200 = doppelt so lange; 0 = aus. Der Verlauf der Dauer steht im Fenster „Compilermeldungen“",
+      "x-issue": "#570"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",
