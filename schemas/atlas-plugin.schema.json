@@ -437,6 +437,15 @@
       "x-page": "Allgemein",
       "x-issue": "#3636"
     },
+    "DiagnosticsPackageLoadTimes": {
+      "type": "boolean",
+      "default": true,
+      "description": "Ladezeit der Packages beim Start der IDE messen: Atlas merkt sich ab dem Laden, wann die IDE welches Package geladen hat, und zeigt sie unter Atlas › Hilfe und Diagnose › Ladezeit der Packages, teuerste zuerst, mit den Werten der letzten fünf Starts; Packages, die vor Atlas geladen wurden, sind geschätzt. Atlas ändert keine Package-Einstellungen der IDE; aus = keine Messung, kein Menüeintrag.",
+      "x-key": "diagnostics.packageLoadTimes",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-issue": "#516"
+    },
     "ServerStatusWindow": {
       "type": "boolean",
       "default": true,

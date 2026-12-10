@@ -860,6 +860,8 @@ type
       write FGeneralServer.DiagnosticsProcesses;
     property DiagnosticsHangAnalysis: Boolean read FGeneralServer.DiagnosticsHangAnalysis
       write FGeneralServer.DiagnosticsHangAnalysis;
+    property DiagnosticsPackageLoadTimes: Boolean read FGeneralServer.DiagnosticsPackageLoadTimes
+      write FGeneralServer.DiagnosticsPackageLoadTimes;
     property ServerStatusWindow: Boolean read FGeneralServer.ServerStatusWindow write FGeneralServer.ServerStatusWindow;
     property ArchitectureEnabled: Boolean read FGeneralServer.ArchitectureEnabled
       write FGeneralServer.ArchitectureEnabled;
