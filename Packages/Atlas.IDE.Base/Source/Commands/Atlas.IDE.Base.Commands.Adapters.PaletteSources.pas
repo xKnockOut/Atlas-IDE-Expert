@@ -2,8 +2,9 @@
 
 // Zusatzquellen der Befehlspalette aus mehreren Modulen (#2294), ohne VCL und Open Tools API. Die Palette kennt
 // nur eine Zusatzquelle; TAtlasModulePaletteSources verteilt die Eingabe:
-// - Beginnt sie mit dem Präfix einer Quelle (IAtlasPalettePrefix, etwa „?“ für die Suche nach Bedeutung), bekommt
-//   nur diese Quelle die Eingabe, und die Palette zeigt ihre Gruppe.
+// - Beginnt sie mit dem Präfix einer Quelle (IAtlasPalettePrefix, etwa „?“ für die Suche nach Bedeutung oder
+//   „option:“ für die Optionssuche, ohne Rücksicht auf Groß- und Kleinschreibung), bekommt nur diese Quelle die
+//   Eingabe, und die Palette zeigt ihre Gruppe.
 // - Sonst gilt die erste Quelle ohne Präfix (etwa „Meine Issues“, #1270); Quellen mit Präfix fragen dann nicht.
 // Ausgeführt wird bei der Quelle, deren Gruppe gerade steht. Alle Aufrufe im Hauptthread.
 
@@ -97,7 +98,7 @@ var
 begin
   for mIndex := 0 to High(FSources) do
   begin
-    if (FPrefixes[mIndex] <> '') and APattern.StartsWith(FPrefixes[mIndex]) then
+    if (FPrefixes[mIndex] <> '') and APattern.StartsWith(FPrefixes[mIndex], True) then
     begin
       Exit(mIndex);
     end;

@@ -32,7 +32,9 @@ type
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
     GroupOrderCommand, SettingsCheckGroupOrder,
-    ComponentsCommand, SettingsBuildComponentsWindow, MatrixCommand, SettingsBuildMatrix);
+    ComponentsCommand, SettingsBuildComponentsWindow,
+    ProjectOptionSearchCommand, SettingsProjectOptionsSearch, SettingsCheckOutputDirs, MatrixCommand,
+    SettingsBuildMatrix);
 
   TAtlasBuildTexts = class
   public
@@ -118,6 +120,9 @@ const
      'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
      'Atlas: Komponenten (Stückliste) …',
      'Fenster „Atlas Components“ (Stückliste) anbieten',
+     'Atlas: Optionen suchen …',
+     'Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)',
+     'Ausgabeordner der Projektgruppe mitprüfen (gemeinsamer DCU-Ordner, dieselbe Ausgabedatei)',
      'Atlas: Alle Kombinationen bauen …',
      'Kombinationen für „Alle Kombinationen bauen“ (Konfiguration|Plattform, Komma; leer = alle)'),
     ('Start profile: …',
@@ -189,6 +194,9 @@ const
      'Check the compile order of the project group before every group build',
      'Atlas: Components (bill of materials) …',
      'Offer the “Atlas Components” window (bill of materials)',
+     'Atlas: Search options…',
+     'Project options search window (command "Search options…", palette "option:")',
+     'Also check the output folders of the project group (shared DCU folder, same output file)',
      'Atlas: Build all combinations …',
      'Combinations for “Build all combinations” (configuration|platform, comma; empty = all)'));
 

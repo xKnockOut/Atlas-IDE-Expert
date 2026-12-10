@@ -69,6 +69,7 @@ begin
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     Assert.IsTrue(CheckOf(mPage, 'BuildToolsEnabled').Checked, 'Modulschalter');
     Assert.IsTrue(CheckOf(mPage, 'BuildCompilerSwitches').Checked);
+    Assert.IsTrue(CheckOf(mPage, 'DialogsProjectOptionsSearch').Checked, 'Optionssuche standardmäßig an (#792)');
     Assert.IsFalse(CheckOf(mPage, 'BuildSwitchesInStatusBar').Checked);
     Assert.IsTrue(CheckOf(mPage, 'BuildDimFollowUpErrors').Checked, 'Folgefehler abschwächen standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'BuildErrorInsightCheck').Checked, 'Error-Insight-Vergleich standardmäßig an');
@@ -77,6 +78,7 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'StartProfiles').Checked, 'Startprofile standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'StartProfilesStatusField').Checked, 'Statusfeld standardmäßig an');
     CheckOf(mPage, 'BuildCompilerSwitches').Checked := False;
+    CheckOf(mPage, 'DialogsProjectOptionsSearch').Checked := False;
     CheckOf(mPage, 'BuildSwitchesInStatusBar').Checked := True;
     CheckOf(mPage, 'BuildDimFollowUpErrors').Checked := False;
     CheckOf(mPage, 'BuildErrorInsightCheck').Checked := False;
@@ -87,6 +89,7 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.BuildCompilerSwitches);
+    Assert.IsFalse(mSaved.DialogsProjectOptionsSearch);
     Assert.IsTrue(mSaved.BuildSwitchesInStatusBar);
     Assert.IsFalse(mSaved.BuildDimFollowUpErrors);
     Assert.IsFalse(mSaved.BuildErrorInsightCheck);

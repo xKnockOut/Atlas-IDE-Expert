@@ -322,6 +322,24 @@ Bricht der Compiler mit „F2084 Internal error“ (auch „interner Fehler“ i
 - Nach einem Schritt von Atlas öffnet sich nicht gleich wieder der Dialog, sondern eine Meldung („Der interne Compilerfehler besteht weiter“); der Befehl „Hilfe bei internem Compilerfehler …“ (Menü Atlas, nur sichtbar, solange ein interner Fehler vorliegt) öffnet ihn jederzeit. Es zählen nur Builds des Benutzers und die eigenen Neubauten von Atlas; Hintergrundprüfungen (#548), „Bereinigen“, „Linken“ und Aufträge anderer (Bauen beim Öffnen, Claude Code) zählen nicht.
 - Fehlerbericht: „Fehlerbericht vorbereiten …“ legt unter `%LOCALAPPDATA%\Atlas\reports\InternalError-<Unit>-<Zeitpunkt>` eine Datei `report.txt` (Meldung, Code, Unit, Delphi-Version, Projekt, Konfiguration, Plattform; ohne Quelltext und ohne Ordnerpfade, auf Englisch) und eine Kopie der Projektdatei (`.dproj`) an, die man dem Hersteller geben kann, und öffnet den Ordner.
 - Einstellung `build.internalErrorHelp` (Optionen › Compiler, Vorgabe an): Aus = keine Erkennung, kein Dialog und kein Befehl.
+<a id="window-atlasprojectoptionsearch"></a>
+### Projektoptionen suchen
+
+„Wo schalte ich die Bereichsprüfung ein?“ Das Fenster findet eine Option nach Name, Compiler-Schalter oder Wert, zeigt ihre Seite in den Projektoptionen und den wirksamen Wert je Konfiguration und öffnet die Seite.
+
+- Gesucht wird nach Anzeigename (deutsch oder englisch), Compiler-Schalter (`$R`, `-$Q`, `{$R+}` oder der lange Name `$RANGECHECKS`) oder Wert; jedes Wort der Eingabe muss treffen
+  - Beim Tippen startet die Suche nach einer kurzen Pause; ein leeres Feld listet die Optionen, die das Projekt setzt
+  - Ein Compiler-Schalter findet genau diese Option; sonst stehen Treffer nach der Güte des Namens vorn (genau, Anfang, Wortanfang, mittendrin), danach Treffer im Namen der Seite, danach Treffer im Wert
+- Ein Treffer zeigt die Option, ihre Seite in den Projektoptionen („Erstellen › Delphi-Compiler › Kompilieren“) und den wirksamen Wert; die untere Liste hat eine Zeile je Konfiguration und Plattform mit dem Wert und der Stelle, an der er gesetzt wird (Projekt, Konfiguration)
+  - Die Werte kommen aus der `.dproj` mit Vererbung (Basis › Konfiguration › Plattform) wie bei „Projektoptionen vergleichen“; abweichende Werte stehen fett in der Warnfarbe
+  - Eine Option, die keine Konfiguration setzt, steht als „nicht gesetzt (Vorgabe des Compilers)“
+- `Enter` schließt das Fenster und öffnet die Projektoptionen auf der Seite des Treffers; `Strg+C` kopiert Name, Seite, Schalter und den Wert je Spalte; die Pfeiltasten wechseln den Treffer
+- Die Seitenwahl ist inoffiziell: Die Open Tools API öffnet die Projektoptionen ohne Seitenwahl, deshalb sucht Atlas im offenen Dialog den Seitenbaum und wählt den Knoten. Greift das in einer IDE-Version nicht, öffnet der Dialog auf der zuletzt benutzten Seite, und eine Meldung nennt die Seite
+- Der Katalog der Optionen liegt in Atlas (`Atlas.Common.Projects.OptionCatalog`): Name in der `.dproj`, Anzeigename in beiden Sprachen, Seite, Art, Compiler-Schalter und die Delphi-Versionen, die die Option anbieten (etwa DPI-Modus ab 10.4); Optionen, die die installierte IDE nicht kennt, bleiben weg, außer das Projekt setzt sie. Optionen, die Atlas nicht kennt, findet die Suche nach Name und Wert, ohne Seite
+- In der Befehlspalette: `option: range` listet die Treffer als Zeilen (Seite, Wert, Schalter); `Enter` öffnet die Seite, `Strg+C` kopiert
+- Befehl `Atlas.ProjectOptionSearch` (Atlas-Menü › Build › Optionen suchen …); die Treffer berechnet der Server (`atlas.server.projectOptionSearch`)
+
+Einstellung: `dialogs.projectOptionsSearch`
 
 ### Kosten einer Änderung im interface (#2636)
 
@@ -1557,3 +1575,9 @@ Schalter: `build.notifyAfterSeconds`.
 Atlas prüft vor jedem Gruppen-Build (Make und Build) und auf Befehl (Befehl „Atlas: Projektgruppe prüfen …“), ob jedes Package, das ein Projekt der Gruppe benötigt, vor ihm gebaut wird oder in der `.groupproj` als Abhängigkeit eingetragen ist. Den Befund (falsche Reihenfolge, Zyklus mit Weg) liefert der Server (`atlas.server.groupOrder`) aus der gespeicherten Gruppe; er steht als Zeile in der Gruppe Atlas des Meldungsfensters. Der Befehl bietet je falscher Reihenfolge an, die Abhängigkeit in die `.groupproj` einzutragen; geschrieben wird erst nach „Ja“. Ohne Befund schweigt die Prüfung vor dem Build.
 
 Schalter: `build.checkGroupOrder`.
+
+## Ausgabeordner der Projektgruppe prüfen (#562)
+
+Schreiben zwei Projekte der Gruppe ihre `.dcu` in denselben Ordner, aber mit anderen bedingten Symbolen, einer anderen Plattform oder anderen codewirksamen Schaltern (`DCC_Optimize`, `DCC_RangeChecking`, `DCC_IntegerOverflowCheck`, `DCC_GenerateStackFrames`, `DCC_Assertions`, `DCC_DebugInformation`), überschreiben sie sich gegenseitig die Units, und Fehler treten scheinbar zufällig auf. Die Prüfung der Kompilierreihenfolge (vor jedem Gruppen-Build und mit dem Befehl „Atlas: Projektgruppe prüfen …“) vergleicht dafür alle Projekte, Konfigurationen und Plattformen der Gruppe: `DCC_DcuOutput` nach dem Einsetzen von `$(Platform)` und `$(Config)`, außerdem die Ausgabedateien (`DCC_ExeOutput`, `DCC_BplOutput`, `DCC_DcpOutput`). Die Meldung in der Gruppe Atlas des Meldungsfensters nennt beide Projekte mit Konfiguration und Plattform, den gemeinsamen Ordner und den Unterschied, z. B. „Tests definiert zusätzlich TESTING“, und schlägt getrennte Ordner mit `$(MSBuildProjectName)` im Pfad vor. Je Projektpaar und Ordner gibt es eine Meldung. Der Server liefert die Befunde (`atlas.server.groupOrder` mit `"outputDirs": true`); nicht lesbare Projekte bleiben außen vor.
+
+Schalter: `build.checkOutputDirs`.

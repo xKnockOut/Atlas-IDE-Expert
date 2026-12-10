@@ -91,19 +91,24 @@ end;
 
 procedure TAtlasUsage.Evict;
 var
-  mPairs: TArray<TPair<string, TEntry>>;
+  mKeys: TArray<string>;
   mIndex: Integer;
 begin
   // Älteste zuerst entfernen, bis wieder Platz ist (ein Zehntel Luft, damit nicht bei jeder Übernahme sortiert wird).
-  mPairs := FEntries.ToArray;
-  TArray.Sort<TPair<string, TEntry>>(mPairs, TComparer<TPair<string, TEntry>>.Construct(
-    function(const A, B: TPair<string, TEntry>): Integer
+  // Nach Schlüsseln sortiert statt nach Paaren: kein verschachteltes Generikum über den privaten Typ TEntry.
+  mKeys := FEntries.Keys.ToArray;
+  TArray.Sort<string>(mKeys, TComparer<string>.Construct(
+    function(const A, B: string): Integer
     begin
-      Result := CompareValue(A.Value.Last, B.Value.Last);
+      Result := CompareValue(FEntries[A].Last, FEntries[B].Last);
+      if Result = 0 then
+      begin
+        Result := CompareStr(A, B);
+      end;
     end));
-  for mIndex := 0 to Length(mPairs) - cMaxEntries + cMaxEntries div 10 - 1 do
+  for mIndex := 0 to Length(mKeys) - cMaxEntries + cMaxEntries div 10 - 1 do
   begin
-    FEntries.Remove(mPairs[mIndex].Key);
+    FEntries.Remove(mKeys[mIndex]);
   end;
 end;
 

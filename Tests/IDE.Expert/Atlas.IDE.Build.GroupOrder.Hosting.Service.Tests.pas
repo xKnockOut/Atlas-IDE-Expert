@@ -8,7 +8,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.IDE.Build.GroupOrder.Contract;
 
 type
   [TestFixture]
@@ -23,6 +24,8 @@ type
     FAsked: Integer;
     FGroup: string;
     FServer: Boolean;
+    FOutputDirs: Boolean;
+    function Services: TAtlasGroupOrderServices;
     function Check(AInteractive: Boolean): Integer;
   public
     [Setup]
@@ -51,12 +54,19 @@ type
     procedure MissingServerReturnsMinusOne;
     [Test]
     procedure FailedWriteIsReported;
+    [Test]
+    procedure OutputDirsAreRequestedOnlyWhenEnabled;
+    [Test]
+    procedure SharedDcuFolderIsReportedWithDifference;
+    [Test]
+    procedure SharedFileIsReported;
+    [Test]
+    procedure OutputDirsCountAsFindings;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Build.GroupOrder.Contract,
   Atlas.IDE.Build.GroupOrder.Hosting.Service;
 
 const
@@ -65,6 +75,13 @@ const
   cWrong = '{"findings":[{"kind":"wrongOrder","projectName":"Windows","packageName":"Common",' +
     '"projectInclude":"Windows.dproj","packageInclude":"Common.dproj","cycle":[]}]}';
   cCycle = '{"findings":[{"kind":"cycle","projectName":"A","packageName":"B","cycle":["A","B","A"]}]}';
+  cDcu = '{"findings":[],"outputDirs":[{"kind":"sharedDcu","target":"C:\\Work\\Output\\Dcu",' +
+    '"a":{"projectName":"Server","config":"Debug","platform":"Win32"},' +
+    '"b":{"projectName":"Tests","config":"Debug","platform":"Win32"},' +
+    '"differences":[{"kind":"defines","onlyA":[],"onlyB":["TESTING"]}]}]}';
+  cFile = '{"findings":[],"outputDirs":[{"kind":"sharedFile","target":"C:\\Bin\\App.exe",' +
+    '"a":{"projectName":"App","config":"Debug","platform":"Win32"},' +
+    '"b":{"projectName":"App2","config":"Debug","platform":"Win32"},"differences":[]}]}';
   cFixed = '{"findings":[],"applied":1,"fixedText":"<Project>fixed</Project>"}';
 
 procedure TAtlasGroupOrderServiceTests.SetUp;
@@ -77,6 +94,7 @@ begin
   FAsked := 0;
   FGroup := cGroupFile;
   FServer := True;
+  FOutputDirs := False;
 end;
 
 procedure TAtlasGroupOrderServiceTests.TearDown;
@@ -88,21 +106,18 @@ begin
   FGroup := '';
 end;
 
-function TAtlasGroupOrderServiceTests.Check(AInteractive: Boolean): Integer;
+function TAtlasGroupOrderServiceTests.Services: TAtlasGroupOrderServices;
 var
-  mServices: TAtlasGroupOrderServices;
   mTest: TAtlasGroupOrderServiceTests;
-  mService: TAtlasGroupOrderService;
-  mResult: Integer;
 begin
   mTest := Self;
-  mServices := Default(TAtlasGroupOrderServices);
-  mServices.GroupFile :=
+  Result := Default(TAtlasGroupOrderServices);
+  Result.GroupFile :=
     function: string
     begin
       Result := mTest.FGroup;
     end;
-  mServices.Run :=
+  Result.Run :=
     function(const AArguments: string; const ADone: TProc<string>): Boolean
     begin
       Result := mTest.FServer;
@@ -112,30 +127,42 @@ begin
         ADone(mTest.FAnswers[mTest.FRequests.Count - 1]);
       end;
     end;
-  mServices.WriteText :=
+  Result.OutputDirs :=
+    function: Boolean
+    begin
+      Result := mTest.FOutputDirs;
+    end;
+  Result.WriteText :=
     function(AFileName, AText: string): Boolean
     begin
       mTest.FWritten := AText;
       Result := AText <> '';
     end;
-  mServices.Message :=
+  Result.Message :=
     procedure(AText: string)
     begin
       mTest.FMessages.Add(AText);
     end;
-  mServices.Confirm :=
+  Result.Confirm :=
     function(AQuestion: string): Boolean
     begin
       Inc(mTest.FAsked);
       Result := mTest.FConfirm;
     end;
-  mServices.Defer :=
+  Result.Defer :=
     procedure(AAction: TProc)
     begin
       AAction();
     end;
+end;
+
+function TAtlasGroupOrderServiceTests.Check(AInteractive: Boolean): Integer;
+var
+  mService: TAtlasGroupOrderService;
+  mResult: Integer;
+begin
   mResult := -99;
-  mService := TAtlasGroupOrderService.Create(mServices);
+  mService := TAtlasGroupOrderService.Create(Services);
   try
     mService.Check(AInteractive,
       procedure(ACount: Integer)
@@ -243,6 +270,50 @@ begin
   Check(True);
   Assert.AreEqual('', FWritten);
   Assert.AreEqual(2, Integer(FMessages.Count));
+end;
+
+procedure TAtlasGroupOrderServiceTests.OutputDirsAreRequestedOnlyWhenEnabled;
+begin
+  FAnswers.Add(cClean);
+  Check(False);
+  Assert.IsTrue(Pos('outputDirs', FRequests[0]) = 0);
+  FRequests.Clear;
+  FAnswers.Clear;
+  FAnswers.Add(cClean);
+  FOutputDirs := True;
+  Check(False);
+  Assert.IsTrue(Pos('"outputDirs":true', FRequests[0]) > 0);
+end;
+
+procedure TAtlasGroupOrderServiceTests.SharedDcuFolderIsReportedWithDifference;
+begin
+  FAnswers.Add(cDcu);
+  FOutputDirs := True;
+  Assert.AreEqual(1, Check(False));
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.IsTrue(Pos('Server', FMessages[0]) > 0);
+  Assert.IsTrue(Pos('Tests', FMessages[0]) > 0);
+  Assert.IsTrue(Pos('Output\Dcu', FMessages[0]) > 0);
+  Assert.IsTrue(Pos('TESTING', FMessages[0]) > 0);
+  Assert.IsTrue(Pos('Debug, Win32', FMessages[0]) > 0);
+end;
+
+procedure TAtlasGroupOrderServiceTests.SharedFileIsReported;
+begin
+  FAnswers.Add(cFile);
+  FOutputDirs := True;
+  Assert.AreEqual(1, Check(False));
+  Assert.IsTrue(Pos('App.exe', FMessages[0]) > 0);
+end;
+
+procedure TAtlasGroupOrderServiceTests.OutputDirsCountAsFindings;
+begin
+  // Eine saubere Reihenfolge, aber ein Ausgabefund: Der Befehl meldet kein „in Ordnung“.
+  FAnswers.Add(cDcu);
+  FOutputDirs := True;
+  Assert.AreEqual(1, Check(True));
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.AreEqual(0, FAsked);
 end;
 
 end.
