@@ -32,6 +32,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.Json;
+
 const
   cLocationNames: array[TAtlasRuntimeLocation] of string = ('notFound', 'programFolder', 'systemFolder',
     'searchPath', 'installation');
@@ -114,27 +117,8 @@ begin
 end;
 
 class function TAtlasRuntimeFilesReader.Arguments(const AProject, AConfig, APlatform: string): string;
-var
-  mArguments: TJSONArray;
-  mObject: TJSONObject;
 begin
-  mObject := TJSONObject.Create;
-  mObject.AddPair('project', AProject);
-  if AConfig <> '' then
-  begin
-    mObject.AddPair('config', AConfig);
-  end;
-  if APlatform <> '' then
-  begin
-    mObject.AddPair('platform', APlatform);
-  end;
-  mArguments := TJSONArray.Create;
-  try
-    mArguments.AddElement(mObject);
-    Result := mArguments.ToJSON([]);
-  finally
-    mArguments.Free;
-  end;
+  Result := TJsonBuild.BuildTarget(AProject, AConfig, APlatform);
 end;
 
 class function TAtlasRuntimeFilesReader.Copies(const AReport: TAtlasRuntimeReport;

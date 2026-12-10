@@ -988,6 +988,7 @@ Lsp.CompilerBulkFix.Tests
 Lsp.CompilerSwitches.Tests
 Lsp.ProjectOptions.Tests
 Lsp.ProjectChanges.Tests
+Lsp.DeprecatedUsages.Tests
 Lsp.UnitSummary.Tests
 Lsp.ProjectSbom.Tests
 Lsp.SbomComponents.Tests
@@ -1743,8 +1744,12 @@ Atlas.IDE.Build.VersionInfo.View.Tests
 Atlas.IDE.Build.VersionInfo.Keys.Tests
 Atlas.IDE.Build.ProjectChanges.View.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
+Atlas.IDE.Build.DeprecatedUsages.View.Tests
+Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts.Tests
 Atlas.IDE.Build.RuntimeFiles.View.Tests
 Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.Tests
+Atlas.IDE.Build.ExeSize.View.Tests
+Atlas.IDE.Build.ExeSize.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Steps.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
@@ -2192,6 +2197,11 @@ Lsp.RuntimeFiles.Tests
 Adapters.Lsp.RuntimeFiles.Tests
 Adapters.RuntimeFiles.Environment.Tests
 Shell.Composition.RuntimeFiles.Tests
+Atlas.Common.ExeSize.Tests
+Core.ExeSize.Tests
+Lsp.ExeSize.Tests
+Adapters.Lsp.ExeSize.Tests
+Shell.Composition.ExeSize.Tests
 Atlas.IDE.SelfTest.Shell.AutoRun.Tests
 Core.Linter.Patterns.Tests
 Core.Linter.BaselineRun.Tests

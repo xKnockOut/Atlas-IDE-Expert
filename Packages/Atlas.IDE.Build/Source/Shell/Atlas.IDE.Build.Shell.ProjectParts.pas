@@ -1,9 +1,9 @@
 ﻿unit Atlas.IDE.Build.Shell.ProjectParts;
 
-// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #790):
-// Projektoptionen, Projektänderungen, Laufzeitdateien und Versionsinfo. Keiner hat einen Zeitgeber, jeder meldet
-// nur seine Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal), die Versionsinfo zusätzlich, solange
-// dialogs.versionInfo an ist. Die Composition fügt die Teile ihrer eigenen an.
+// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790):
+// Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe und Versionsinfo. Keiner hat einen Zeitgeber,
+// jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal), die Versionsinfo zusätzlich,
+// solange dialogs.versionInfo an ist. Die Composition fügt die Teile ihrer eigenen an.
 
 interface
 
@@ -26,6 +26,7 @@ uses
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Shell.RuntimeFiles,
+  Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Shell.VersionInfo;
 
 var
@@ -63,6 +64,16 @@ begin
   TAtlasBuildShellRuntimeFiles.Stop;
 end;
 
+procedure StartExeSize;
+begin
+  TAtlasBuildShellExeSize.Start(GScope);
+end;
+
+procedure StopExeSize;
+begin
+  TAtlasBuildShellExeSize.Stop;
+end;
+
 procedure StartVersionInfo;
 begin
   TAtlasBuildShellVersionInfo.Start;
@@ -98,6 +109,9 @@ begin
     // Laufzeitdateien (#573): Befehl auf Abruf; der Teilnehmer an den Compile-Ereignissen prüft die Einstellung
     // build.runtimeFilesAfterRelease bei jedem Build.
     SafePart('RuntimeFiles', nil, TAtlasBuildShellRuntimeFiles.Started, StartRuntimeFiles, StopRuntimeFiles),
+    // Größe der exe nach Units (#559): Befehl auf Abruf; der Teilnehmer an den Compile-Ereignissen prüft die
+    // Einstellung build.analyzeExeSize bei jedem Build.
+    SafePart('ExeSize', nil, TAtlasBuildShellExeSize.Started, StartExeSize, StopExeSize),
     // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build, solange dialogs.versionInfo an ist.
     SafePart('VersionInfo',
       function: Boolean

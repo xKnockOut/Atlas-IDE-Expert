@@ -176,6 +176,31 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Nur lesend: Ändern bleibt in den Projektoptionen der IDE.
 - Befehl `Atlas.ProjectOptions` (Atlas-Menü › Build › Projektoptionen vergleichen …); die Tabelle berechnet der Server (`atlas.server.projectOptions`)
 
+<a id="window-atlasruntimefiles"></a>
+### Laufzeitdateien ermitteln
+
+„Läuft das Programm auch beim Kunden?“ Das Fenster zeigt, welche Dateien das gebaute Programm zur Laufzeit braucht und wo sie auf diesem Rechner liegen.
+
+- Quellen: Runtime-Packages der Projektdatei (mit ihren eigenen Abhängigkeiten) und DLLs, die Units später nachladen (`midas.dll`, außer bei `MidasLib`, OpenSSL, FireDAC-Treiber, WebView2, Skia); eigene Einträge stehen in `atlas-runtimefiles.json` im Projektordner (`{"companions":[{"unit":"…","files":["…"],"unless":"…","platform":"Win32","reason":"…"}]}`).
+- Je Datei der Ort: beim Programm, im System, im Suchpfad, nur in der Delphi-Installation oder nicht gefunden. „Nur in der Installation“ heißt: Auf einem Rechner ohne Delphi fehlt die Datei.
+- „Liste kopieren“ legt die Zeilen in die Zwischenablage. „Neben die exe kopieren“ fragt vorher nach und kopiert, was beim Programm noch fehlt; vorhandene Dateien bleiben unberührt, Systemdateien werden nie kopiert.
+- Mit `build.runtimeFilesAfterRelease` (aus) meldet ein erfolgreicher Release-Build des Benutzers in einer Zeile der Meldungsansicht, wie viele Dateien fehlen oder nur in der Installation liegen.
+- Den Serverbefehl `atlas.server.runtimeFiles` rechnet der Server (Kern in `Atlas.Common.RuntimeFiles` und `Core.RuntimeFiles`).
+- Befehl `Atlas.RuntimeFiles` (Atlas-Menü › Build › Laufzeitdateien ermitteln …)
+
+<a id="window-atlasexesize"></a>
+### Größe der exe nach Units
+
+„Warum ist die exe so groß?“ Das Fenster zeigt, wie viel jede Unit zur Größe beiträgt, groß vor klein.
+
+- Quelle ist die detaillierte Map-Datei des letzten Builds (*Projektoptionen › Linker › Map-Datei: detailliert*). Fehlt sie oder ist sie nicht detailliert, nennt das Fenster genau diesen Weg.
+- Je Unit Code, Daten, BSS und TLS als Summe, dazu die Herkunft: Projekt, Bibliothek (nach der Stückliste) oder Installation. Oben stehen die Summen je Herkunft. Eingebundene Objektdateien (`.obj`) laufen unter einem eigenen Eintrag.
+- Kleine Units (unter 64 Byte, einstellbar) sind markiert, mit dem Zusatz „wohl nur wegen initialization“, wenn die Unit einen initialization-Abschnitt hat: Dann hängt sie oft nur deshalb im Programm.
+- Der Vergleich mit dem letzten Build der Sitzung steht in der Spalte „Änderung“; die größte Zunahme steht oben in der Meldungszeile. Der Stand liegt nur im Speicher der IDE-Sitzung.
+- Mit `build.analyzeExeSize` (an) meldet ein erfolgreicher Build des Benutzers in einer Zeile der Meldungsansicht die Größe und die größte Zunahme; ohne detaillierte Map-Datei kommt der Hinweis je Projekt und Sitzung einmal.
+- Den Serverbefehl `atlas.server.exeSize` rechnet der Server (Kern in `Atlas.Common.ExeSize` und `Core.ExeSize`, Herkunft aus der Stückliste von #3613).
+- Befehl `Atlas.ExeSize` (Atlas-Menü › Build › Größe der exe nach Units …)
+
 <a id="window-atlasprojectchanges"></a>
 ### Projektänderungen anzeigen
 
@@ -192,6 +217,18 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
 - Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
 
+<a id="window-atlasdeprecatedusages"></a>
+### Veraltete Aufrufe ersetzen (#568)
+
+„Welche Aufrufe brechen beim nächsten Bibliotheks-Update?“ Das Fenster listet jede Verwendung eines als `deprecated` markierten Symbols im Projekt und ersetzt sie, wo der Ersatz klar ist, in einem Zug.
+
+- Eine Zeile je Symbol mit Anzahl der Verwendungen, Ersatz und Zustand; die zweite Liste zeigt die Stellen (Datei, Zeile, Quelle „Index“ oder „Build“).
+- Quellen: die Meldungen W1000/W1001/W1006 des letzten Builds des Projekts und die veralteten Verwendungen, die der Index auch ohne Build findet (Regel `deprecated-symbol`); dieselbe Stelle zählt einmal.
+- Der Ersatz stammt aus dem `deprecated '…'`-Text der Deklaration; angeboten wird nur ein eindeutiger (ein einzelner Bezeichner oder qualifizierter Name). Sonst steht „kein eindeutiger Ersatz“ in der Zeile und es gibt kein „Alle ersetzen“.
+- „Alle ersetzen …“ zeigt eine Vorschau (Datei, Zeile, vorher und nachher); nach der Bestätigung wird jede Datei in einem Schritt geändert, Strg+Z nimmt also nur diese Datei zurück. Im Editor geöffnete Dateien werden dort geändert, die übrigen nach der Einstellung für ungeöffnete Dateien.
+- „Zur Stelle“ springt zur gewählten Stelle; nach dem Ersetzen prüft das Fenster erneut.
+- Die Gruppen berechnet der Server (`atlas.server.deprecatedUsages`, Kern in `Lsp.DeprecatedUsages`); das Plugin schickt die Dateien des aktiven Projekts und die veralteten Meldungen des letzten Builds.
+- Befehl `Atlas.DeprecatedUsages` (Atlas-Menü › Build › Veraltete Aufrufe ersetzen …)
 <a id="window-atlasversioninfo"></a>
 ### Versionsinfo aller Konfigurationen
 

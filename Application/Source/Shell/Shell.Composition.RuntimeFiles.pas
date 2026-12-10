@@ -8,6 +8,7 @@
 interface
 
 uses
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Contract,
   Core.RuntimeFiles,
   Lsp.Commands,
@@ -17,6 +18,9 @@ type
   TShellRuntimeFiles = class
   public
     class function Host: TCoreRuntimeFilesHost; static;
+    /// <summary>Einstellungen des Arbeitsbereichs zu AProject; ohne Arbeitsbereich die Vorgaben.</summary>
+    class function SettingsOf(AWorkspaces: TShellWorkspaceRegistry; const AProject: string): TServerSettings;
+      static;
     /// <summary>Meldet den Befehl an; ins Log nur Zahlen, keine Pfade.</summary>
     class procedure Attach(ACommands: TLspCommands; AWorkspaces: TShellWorkspaceRegistry; const ALogger: ILogger);
       static;
@@ -28,7 +32,6 @@ uses
   System.SysUtils,
   System.JSON,
   System.Diagnostics,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,
   Atlas.Common.RuntimeFiles.Contract,
@@ -59,8 +62,10 @@ begin
     end;
 end;
 
-/// <summary>Einstellungen des Arbeitsbereichs zu AProject; ohne Arbeitsbereich die Vorgaben.</summary>
-function SettingsOf(AWorkspaces: TShellWorkspaceRegistry; const AProject: string): TServerSettings;
+{ TShellRuntimeFiles }
+
+class function TShellRuntimeFiles.SettingsOf(AWorkspaces: TShellWorkspaceRegistry;
+  const AProject: string): TServerSettings;
 var
   mWorkspace: TCoreWorkspace;
 begin
@@ -84,15 +89,13 @@ begin
   Result := TLspRuntimeFilesAdapter.New(
     function(const AProject: string): TServerSettings
     begin
-      Result := SettingsOf(AWorkspaces, AProject);
+      Result := TShellRuntimeFiles.SettingsOf(AWorkspaces, AProject);
     end,
     function: TCoreRuntimeFilesHost
     begin
       Result := TShellRuntimeFiles.Host;
     end);
 end;
-
-{ TShellRuntimeFiles }
 
 class function TShellRuntimeFiles.Host: TCoreRuntimeFilesHost;
 begin
