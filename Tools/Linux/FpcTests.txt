@@ -993,6 +993,7 @@ Lsp.ProjectOptions.Tests
 Lsp.ProjectChanges.Tests
 Lsp.GroupOrder.Tests
 Lsp.BuildFingerprint.Tests
+Lsp.DcuCheck.Tests
 Lsp.DeprecatedUsages.Tests
 Lsp.UnitSummary.Tests
 Lsp.ProjectSbom.Tests
@@ -1224,6 +1225,7 @@ Atlas.Common.Projects.GroupProjects.Tests
 Atlas.Common.Projects.GroupOrder.Tests
 Atlas.Common.Projects.OutputDirs.Tests
 Atlas.Common.Projects.BuildFingerprint.Tests
+Atlas.Common.Projects.DcuCheck.Tests
 Atlas.Common.Projects.DprojEditor.Tests
 Atlas.Common.Projects.MissingUnit.Tests
 Atlas.Common.Projects.PackageReader.Tests
@@ -1646,6 +1648,8 @@ Atlas.IDE.Build.GroupOrder.Hosting.Texts.Tests
 Atlas.IDE.Build.GroupOrder.Hosting.Service.Tests
 Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests
 Atlas.IDE.Build.Rebuild.Hosting.Service.Tests
+Atlas.IDE.Build.DcuCheck.Hosting.Texts.Tests
+Atlas.IDE.Build.DcuCheck.Hosting.Service.Tests
 Atlas.Plugin.Build.Events.Tests
 Atlas.Plugin.Build.CheckOnSave.Tests
 Atlas.Plugin.Build.MessageReport.Tests
@@ -2131,6 +2135,7 @@ Editing.Providers.ClassCompletion.Tests
 Editing.Providers.MethodOrder.Tests
 Editing.Providers.SlashCommands.Tests
 Adapters.Lsp.InheritanceDepths.Tests
+Adapters.Lsp.DcuFiles.Tests
 Adapters.Lsp.OwnershipReport.Tests
 Adapters.Lsp.RuleDiagnostics.Tests
 Adapters.Lsp.RuleActions.Tests

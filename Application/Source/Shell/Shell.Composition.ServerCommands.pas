@@ -80,6 +80,7 @@ type
     function RunProjectOptions(const AArguments: TJSONArray): TJSONValue;
     function RunProjectChanges(const AArguments: TJSONArray): TJSONValue;
     function RunGroupOrder(const AArguments: TJSONArray): TJSONValue;
+    function RunDcuCheck(const AArguments: TJSONArray): TJSONValue;
     function RunProjectSbom(const AArguments: TJSONArray): TJSONValue;
     function RunSbomComponents(const AArguments: TJSONArray): TJSONValue;
     function RunSbomDetails(const AArguments: TJSONArray): TJSONValue;
@@ -122,11 +123,14 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.GroupOrder,
   Atlas.Common.Projects.Paths,
+  Atlas.Common.Projects.DcuCheck,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.SettingsCommands,
   Lsp.ProjectChanges,
   Lsp.GroupOrder,
+  Lsp.DcuCheck,
+  Adapters.Lsp.DcuFiles,
   Lsp.ProjectSbom,
   Lsp.SbomComponents,
   Lsp.SbomDetails,
@@ -580,6 +584,26 @@ begin
   Result := TLspConditionalOverview.Run(AArguments, mSources);
 end;
 
+function TShellServerCommands.RunDcuCheck(const AArguments: TJSONArray): TJSONValue;
+var
+  mList: TDcuListFolder;
+  mHeader: TDcuReadHeader;
+begin
+  // Veraltete, doppelte und fremde .dcu im Suchpfad (#552); gelesen wird von der Platte. Anonyme Methoden darum:
+  // FPC stürzt ab, wenn eine Methode direkt an eine Methodenreferenz übergeben wird.
+  mList :=
+    function(const AFolder: string): TArray<TDcuListing>
+    begin
+      Result := TLspDcuFiles.ListFolder(AFolder);
+    end;
+  mHeader :=
+    function(const AFileName: string; ACount: Integer): TBytes
+    begin
+      Result := TLspDcuFiles.ReadHeader(AFileName, ACount);
+    end;
+  Result := TLspDcuCheck.Run(AArguments, mList, mHeader);
+end;
+
 function TShellServerCommands.ProjectWorkspaces: TArray<TCoreWorkspace>;
 var
   mWorkspace: TCoreWorkspace;
@@ -637,6 +661,8 @@ begin
   ACommands.RegisterConcurrent(TLspProjectChanges.cCommand, RunProjectChanges);
   // Kompilierreihenfolge der Projektgruppe prüfen und Abhängigkeiten eintragen (#557).
   ACommands.RegisterConcurrent(TLspGroupOrder.cCommand, RunGroupOrder);
+  // Veraltete und fremde .dcu im Suchpfad eines Projekts finden (#552).
+  ACommands.RegisterConcurrent(TLspDcuCheck.cCommand, RunDcuCheck);
   // Stückliste eines Projekts für den Release-Build, Befunde an den Bibliotheken (#3617).
   ACommands.RegisterConcurrent(TLspProjectSbom.cCommand, RunProjectSbom);
   // Fenster „Atlas Components“: Komponenten lesen und Angaben ergänzen (#3618).
