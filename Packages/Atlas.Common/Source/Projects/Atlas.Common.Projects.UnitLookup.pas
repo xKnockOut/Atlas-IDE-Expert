@@ -32,32 +32,36 @@
 // kein requires-Package unbekannt ist; sonst Unknown, die Regel schweigt.
 // Dateizugriffe kommen von außen (Tests ohne Platte, im Server geteilte
 // Ordnerlisten). Die Klasse ist threadsicher.
+//
+// Die Suchreihenfolge (Ordner, Namespaces, Aliase) liegt in Atlas.Common.Projects.UnitSearchOrder; dieselbe
+// Schleife liefert dem Suchpfad-Doktor (#2624, IUnitHits) alle Fundorte einer Unit, der erste ist der, den Find findet.
 
 interface
 
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Atlas.Common.Projects.UnitAliases;
+  Atlas.Common.Projects.Contract.UnitSources,
+  Atlas.Common.Projects.UnitListings,
+  Atlas.Common.Projects.UnitSearchOrder;
 
 type
-  TUnitLookup = class(TInterfacedObject, IUnitLookup)
+  TUnitLookup = class(TInterfacedObject, IUnitLookup, IUnitHits)
   private const
     /// <summary>So tief sucht FolderOutsidePaths unter dem Projektordner.</summary>
     cMaxFolderDepth = 4;
   private
     FSetup: TUnitLookupSetup;
-    // Unit-Aliase des Projekts samt Vorgaben von Delphi; nach dem Konstruktor nur gelesen.
-    FAliases: TArray<TUnitAlias>;
-    FProjectFolders: TArray<string>;
+    // Ordnerlisten und Suchreihenfolge; nach dem Konstruktor nur gelesen.
+    FListings: TUnitFolderListings;
+    FOrder: TUnitSearchOrder;
     FUncertain: Boolean;
-    // Ordner für FindFile (#1379): FProjectFolders samt Include- und Ressourcenpfaden; nach dem Konstruktor nur
+    // Ordner für FindFile (#1379): die Suchordner samt Include- und Ressourcenpfaden; nach dem Konstruktor nur
     // gelesen.
     FFileFolders: TArray<string>;
     FLock: TObject;
-    // Ordner (klein) -> Unit-Namen (klein) -> Schreibweise. Unter FLock.
-    FListings: TObjectDictionary<string, TDictionary<string, string>>;
     // Namen der Projekt-Units (klein); nach dem Konstruktor nur gelesen.
     FProjectUnits: TDictionary<string, Boolean>;
     // Unit-Name (klein) -> in einem der Projektordner gefunden. Unter FLock.
@@ -68,9 +72,6 @@ type
     FLateOutputs: TArray<TUnitLookupGroupOutput>;
     FLateUnits: TDictionary<string, Boolean>;
     function InProjectFolders(const AUnitName: string; const ANames: TArray<string>): Boolean;
-    function Listing(const AFolder: string): TDictionary<string, string>;
-    function InFolder(const AFolder, AName: string): Boolean;
-    function Candidates(const AUnitName: string): TArray<string>;
     function FindInProject(const AUnitName, AFromFile: string; out AUnsure: Boolean): Boolean;
     function FindInAtlas(const AUnitName: string): Boolean;
     function BuiltByGroup(const ANames: TArray<string>): Boolean;
@@ -88,14 +89,15 @@ type
     function KnownUnits(ASources: TUnitSources): TArray<string>;
     function FolderOutsidePaths(const AUnitName: string): string;
     function ReadProject(out AFileName, AText: string): Boolean;
-    /// <summary>Ordner, die der Compiler durchsucht (ohne den der verwendenden Datei).</summary>
-    property ProjectFolders: TArray<string> read FProjectFolders;
+    function Hits(const AUnitName: string): TUnitHits;
+    function IsOwnUnit(const AUnitName: string): Boolean;
+    function OpenFolders: TArray<string>;
+    function Project: TProjectInfo;
   end;
 
 implementation
 
 uses
-  Atlas.Common.Projects.Contract,
   System.StrUtils,
   Atlas.Common.Projects.Paths,
   Atlas.Text.Arrays,
@@ -106,11 +108,6 @@ uses
 function SameFolder(const A, B: string): Boolean;
 begin
   Result := TTextNames.FolderKey(A) = TTextNames.FolderKey(B);
-end;
-
-function HasMacro(const APath: string): Boolean;
-begin
-  Result := Pos('$(', APath) > 0;
 end;
 
 /// <summary>Ordner aus DCC_IncludePath und DCC_ResourcePath, absolut (#1379).</summary>
@@ -126,7 +123,7 @@ begin
     begin
       for mPath in TProjectPaths.SplitList(mPair.Value) do
       begin
-        if (AProject.FileName <> '') and not TProjectPaths.IsAbsolute(mPath) and not HasMacro(mPath) then
+        if (AProject.FileName <> '') and not TProjectPaths.IsAbsolute(mPath) and not HasOpenMacro(mPath) then
         begin
           Result := Result + [TProjectPaths.Combine(TProjectPaths.DirectoryOf(AProject.FileName), mPath)];
         end
@@ -139,28 +136,6 @@ begin
   end;
 end;
 
-{ TUnitLookup }
-
-/// <summary>Ordner, die der Compiler durchsucht: Projektordner, Suchpfade, DCU-Ausgabe und Bibliothekspfade.
-/// </summary>
-function CompilerFolders(const ASetup: TUnitLookupSetup): TArray<string>;
-var
-  mFolder: string;
-begin
-  Result := nil;
-  if ASetup.Project.FileName <> '' then
-  begin
-    Result := Result + [TProjectPaths.DirectoryOf(ASetup.Project.FileName)];
-  end;
-  Result := Result + ASetup.Project.SearchPaths;
-  mFolder := TProjectPaths.DcuOutputOf(ASetup.Project);
-  if mFolder <> '' then
-  begin
-    Result := Result + [mFolder];
-  end;
-  Result := Result + ASetup.LibraryPaths;
-end;
-
 function AnyMacro(const AFolders: TArray<string>): Boolean;
 var
   mFolder: string;
@@ -168,7 +143,7 @@ begin
   Result := False;
   for mFolder in AFolders do
   begin
-    if HasMacro(mFolder) then
+    if HasOpenMacro(mFolder) then
     begin
       Exit(True);
     end;
@@ -219,9 +194,9 @@ var
 begin
   inherited Create;
   FSetup := ASetup;
-  FAliases := TUnitAliases.OfProject(ASetup.Project);
   FLock := TObject.Create;
-  FListings := TObjectDictionary<string, TDictionary<string, string>>.Create([doOwnsValues]);
+  FListings := TUnitFolderListings.Create(ASetup.ListFiles);
+  FOrder := TUnitSearchOrder.Create(ASetup, FListings);
   // Einmal je Projekt statt je uses-Eintrag und Namespace über alle Units (#1342).
   FProjectUnits := TDictionary<string, Boolean>.Create;
   FFolderAnswers := TDictionary<string, Boolean>.Create;
@@ -231,13 +206,12 @@ begin
   begin
     FProjectUnits.AddOrSetValue(LowerCase(mUnit.Name), True);
   end;
-  FProjectFolders := CompilerFolders(ASetup);
-  AddGroupUnits(FGroupUnits, ASetup.GroupOutputs, FProjectFolders);
+  AddGroupUnits(FGroupUnits, ASetup.GroupOutputs, FOrder.Folders);
   // dcc sucht Include- und Ressourcendateien zusätzlich in -I und -R (#1379).
   mFileFolders := FileSearchPaths(ASetup.Project);
-  FFileFolders := FProjectFolders + mFileFolders;
+  FFileFolders := FOrder.Folders + mFileFolders;
   // Ein Ordner mit offenem Makro kann jede Unit enthalten.
-  FUncertain := AnyMacro(FProjectFolders) or AnyMacro(mFileFolders);
+  FUncertain := AnyMacro(FOrder.Folders) or AnyMacro(mFileFolders);
 end;
 
 destructor TUnitLookup.Destroy;
@@ -246,6 +220,7 @@ begin
   FGroupUnits.Free;
   FFolderAnswers.Free;
   FProjectUnits.Free;
+  FOrder.Free;
   FListings.Free;
   FLock.Free;
   inherited;
@@ -253,7 +228,7 @@ end;
 
 function TUnitLookup.InProjectFolders(const AUnitName: string; const ANames: TArray<string>): Boolean;
 var
-  mKey, mFolder, mName: string;
+  mKey: string;
 begin
   // Die Ordnerlisten ändern sich nach dem ersten Lesen nicht: die Antwort je Unit merken statt sie für jeden
   // uses-Eintrag über alle Ordner und Namespaces neu zu suchen (#1342).
@@ -267,89 +242,12 @@ begin
   finally
     TMonitor.Exit(FLock);
   end;
-  Result := False;
-  for mFolder in FProjectFolders do
-  begin
-    for mName in ANames do
-    begin
-      if InFolder(mFolder, mName) then
-      begin
-        Result := True;
-        Break;
-      end;
-    end;
-    if Result then
-    begin
-      Break;
-    end;
-  end;
+  Result := FOrder.InFolders(ANames);
   TMonitor.Enter(FLock);
   try
     FFolderAnswers.AddOrSetValue(mKey, Result);
   finally
     TMonitor.Exit(FLock);
-  end;
-end;
-
-function TUnitLookup.Listing(const AFolder: string): TDictionary<string, string>;
-var
-  mKey, mFileName, mExtension: string;
-begin
-  mKey := TTextNames.FolderKey(AFolder);
-  TMonitor.Enter(FLock);
-  try
-    if FListings.TryGetValue(mKey, Result) then
-    begin
-      Exit;
-    end;
-    Result := TDictionary<string, string>.Create;
-    FListings.Add(mKey, Result);
-    if Assigned(FSetup.ListFiles) and not HasMacro(AFolder) then
-    begin
-      for mFileName in FSetup.ListFiles(AFolder) do
-      begin
-        mExtension := LowerCase(TProjectPaths.Extension(mFileName));
-        if (mExtension = '.pas') or (mExtension = '.dcu') then
-        begin
-          Result.AddOrSetValue(LowerCase(TProjectPaths.BaseName(mFileName)), TProjectPaths.BaseName(mFileName));
-        end;
-      end;
-    end;
-  finally
-    TMonitor.Exit(FLock);
-  end;
-end;
-
-function TUnitLookup.InFolder(const AFolder, AName: string): Boolean;
-var
-  mNames: TDictionary<string, string>;
-begin
-  mNames := Listing(AFolder);
-  TMonitor.Enter(FLock);
-  try
-    Result := mNames.ContainsKey(LowerCase(AName));
-  finally
-    TMonitor.Exit(FLock);
-  end;
-end;
-
-function TUnitLookup.Candidates(const AUnitName: string): TArray<string>;
-var
-  mNamespace, mTarget: string;
-begin
-  Result := [AUnitName];
-  for mNamespace in FSetup.Project.Namespaces do
-  begin
-    Result := Result + [mNamespace + '.' + AUnitName];
-  end;
-  // dcc ersetzt einen Alias durch seine Unit und sucht diese wie jede andere (WinTypes → Winapi.Windows).
-  if TUnitAliases.Target(FAliases, AUnitName, mTarget) then
-  begin
-    Result := Result + [mTarget];
-    for mNamespace in FSetup.Project.Namespaces do
-    begin
-      Result := Result + [mNamespace + '.' + mTarget];
-    end;
   end;
 end;
 
@@ -428,7 +326,7 @@ var
   mNames: TArray<string>;
 begin
   AUnsure := False;
-  mNames := Candidates(AUnitName);
+  mNames := FOrder.Candidates(AUnitName);
   // Packages: Units der requires-Packages, auch ohne .dcu im Pfad, und die der Packages, die diese verlangen.
   Result := ContainsAnyName(FProjectUnits, mNames) or
     ((AFromFile <> '') and InFolderAny(TProjectPaths.DirectoryOf(AFromFile), mNames)) or
@@ -445,7 +343,7 @@ var
   mName, mFolder: string;
 begin
   Result := True;
-  for mName in Candidates(AUnitName) do
+  for mName in FOrder.Candidates(AUnitName) do
   begin
     if Assigned(FSetup.IndexKnows) and FSetup.IndexKnows(mName) then
     begin
@@ -453,7 +351,7 @@ begin
     end;
     for mFolder in FSetup.BrowsingPaths do
     begin
-      if InFolder(mFolder, mName) then
+      if FListings.Contains(mFolder, mName) then
       begin
         Exit;
       end;
@@ -478,7 +376,7 @@ begin
     begin
       FLateOutputs := mOutputs;
       FLateUnits.Clear;
-      AddGroupUnits(FLateUnits, mOutputs, FProjectFolders);
+      AddGroupUnits(FLateUnits, mOutputs, FOrder.Folders);
     end;
     Result := ContainsAnyName(FLateUnits, ANames);
   finally
@@ -486,17 +384,22 @@ begin
   end;
 end;
 
+/// <summary>Alle anderen Projekte der Gruppe: die beim Aufbau bekannten und die, die die IDE inzwischen gemeldet hat.
+/// </summary>
+function AllGroupOutputs(const ASetup: TUnitLookupSetup): TArray<TUnitLookupGroupOutput>;
+begin
+  Result := ASetup.GroupOutputs;
+  if Assigned(ASetup.GroupOutputsOf) then
+  begin
+    Result := Result + ASetup.GroupOutputsOf();
+  end;
+end;
+
 function TUnitLookup.PackageInGroup(const APackage: string): Boolean;
 var
-  mOutputs: TArray<TUnitLookupGroupOutput>;
   mOutput: TUnitLookupGroupOutput;
 begin
-  mOutputs := FSetup.GroupOutputs;
-  if Assigned(FSetup.GroupOutputsOf) then
-  begin
-    mOutputs := mOutputs + FSetup.GroupOutputsOf();
-  end;
-  for mOutput in mOutputs do
+  for mOutput in AllGroupOutputs(FSetup) do
   begin
     if (mOutput.ProjectName <> '') and SameText(mOutput.ProjectName, APackage) then
     begin
@@ -540,7 +443,7 @@ begin
   Result := False;
   for mName in ANames do
   begin
-    if InFolder(AFolder, mName) then
+    if FListings.Contains(AFolder, mName) then
     begin
       Exit(True);
     end;
@@ -559,7 +462,7 @@ begin
     begin
       Break;
     end;
-    Result := not HasMacro(mFolder) and
+    Result := not HasOpenMacro(mFolder) and
       FSetup.FileExists(TProjectPaths.Normalize(TProjectPaths.Combine(mFolder, AFileName)));
   end;
 end;
@@ -653,7 +556,7 @@ begin
       begin
         TTextArrays.AddUniqueText(Result, mSeen, mProjectUnit.Name);
       end;
-      mFolders := FProjectFolders;
+      mFolders := FOrder.Folders;
     end;
     if TUnitSource.Atlas in ASources then
     begin
@@ -668,7 +571,7 @@ begin
     end;
     for mFolder in mFolders do
     begin
-      for mName in Listing(mFolder).Values do
+      for mName in FListings.Names(mFolder) do
       begin
         TTextArrays.AddUniqueText(Result, mSeen, mName);
       end;
@@ -725,8 +628,8 @@ begin
     begin
       mItem := mQueue[mPosition];
       Inc(mPosition);
-      if (mItem.Depth > 0) and not ContainsFolder(FProjectFolders, mItem.Folder) and
-        InFolder(mItem.Folder, AUnitName) then
+      if (mItem.Depth > 0) and not ContainsFolder(FOrder.Folders, mItem.Folder) and
+        FListings.Contains(mItem.Folder, AUnitName) then
       begin
         // Relativ zur .dproj, mit dem Trenner der Pfade.
         Exit(RelativeFolder(mRoot, mItem.Folder));
@@ -750,6 +653,55 @@ begin
   AFileName := FSetup.Project.FileName;
   AText := '';
   Result := (AFileName <> '') and Assigned(FSetup.ReadText) and FSetup.ReadText(AFileName, AText);
+end;
+
+function TUnitLookup.Hits(const AUnitName: string): TUnitHits;
+begin
+  Result := FOrder.Hits(AUnitName);
+end;
+
+/// <summary>Steht eine der Units ANames in der Liste der Units des Projekts AOutput?</summary>
+function OutputHasUnit(const AOutput: TUnitLookupGroupOutput; const ANames: TArray<string>): Boolean;
+var
+  mUnit, mName: string;
+begin
+  Result := False;
+  for mUnit in AOutput.Units do
+  begin
+    for mName in ANames do
+    begin
+      if SameText(mUnit, mName) then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+end;
+
+function TUnitLookup.IsOwnUnit(const AUnitName: string): Boolean;
+var
+  mNames: TArray<string>;
+  mOutput: TUnitLookupGroupOutput;
+begin
+  mNames := FOrder.Candidates(AUnitName);
+  Result := ContainsAnyName(FProjectUnits, mNames);
+  for mOutput in AllGroupOutputs(FSetup) do
+  begin
+    if not Result and OutputHasUnit(mOutput, mNames) then
+    begin
+      Result := True;
+    end;
+  end;
+end;
+
+function TUnitLookup.OpenFolders: TArray<string>;
+begin
+  Result := FOrder.OpenFolders;
+end;
+
+function TUnitLookup.Project: TProjectInfo;
+begin
+  Result := FSetup.Project;
 end;
 
 end.

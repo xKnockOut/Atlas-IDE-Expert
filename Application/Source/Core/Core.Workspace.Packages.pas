@@ -413,6 +413,7 @@ begin
   mSetup.ListFiles := TSharedUnitListings.ListUnitFilesFunc();
   mSetup.ListFolders := TCoreFileAccess.FoldersFunc();
   mSetup.FileExists := TCoreFileAccess.ExistsFunc();
+  mSetup.FileStat := TCoreFileAccess.StatFunc();
   mSetup.ReadText := TCoreFileAccess.ReadTextFunc();
   if ASource.Packages <> nil then
   begin

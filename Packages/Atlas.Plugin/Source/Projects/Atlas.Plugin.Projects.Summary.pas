@@ -261,7 +261,9 @@ type
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
   Winapi.Windows,
+{$ENDIF}
   System.Generics.Collections,
   System.Classes,
   System.IOUtils,

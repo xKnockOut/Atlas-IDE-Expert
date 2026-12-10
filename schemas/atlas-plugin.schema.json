@@ -4486,6 +4486,63 @@
         "Search project options"
       ]
     },
+    "DialogsPathEditor": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "dialogs.pathEditor",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Pfad-Editor für Such- und Bibliothekspfade (Befehle „Suchpfad bearbeiten“ und „Bibliothekspfad bearbeiten“)",
+      "x-captionEn": "Path editor for search and library paths (commands \"Edit search path\" and \"Edit library path\")",
+      "x-issue": "#781",
+      "x-keywords": [
+        "Suchpfad",
+        "Bibliothekspfad",
+        "Search path",
+        "Library path"
+      ]
+    },
+    "BuildSearchPathDoctor": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.searchPathDoctor",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Suchpfad-Doktor (Befehl „Suchpfad-Doktor“: mehrfach gefundene Units und veraltete .dcu des aktiven Projekts)",
+      "x-captionEn": "Search path doctor (command \"Search path doctor\": units found more than once and outdated .dcu of the active project)",
+      "x-issue": "#2624",
+      "x-keywords": [
+        "Suchpfad",
+        "Unit mehrfach",
+        "dcu veraltet",
+        "Search path",
+        "Unit found twice",
+        "Stale dcu"
+      ]
+    },
+    "BuildConditionalSymbols": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.conditionalSymbols",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Bedingte Symbole (Befehl „Bedingte Symbole“: Abfragen ohne Definition und nie abgefragte Symbole des aktiven Projekts)",
+      "x-captionEn": "Conditional symbols (command \"Conditional symbols\": tests without a definition and symbols never tested in the active project)",
+      "x-issue": "#572",
+      "x-keywords": [
+        "Bedingte Symbole",
+        "IFDEF",
+        "DEFINE",
+        "Conditional symbols",
+        "Unknown symbol"
+      ]
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,

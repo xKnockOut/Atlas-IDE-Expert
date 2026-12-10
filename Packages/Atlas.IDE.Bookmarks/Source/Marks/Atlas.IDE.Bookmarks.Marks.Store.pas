@@ -238,7 +238,9 @@ implementation
 uses
   Atlas.Plugin.Editor.MethodAnchor,
   System.Generics.Collections,
+{$IFDEF MSWINDOWS}
   Winapi.Windows,
+{$ENDIF}
   System.Classes,
   System.IOUtils,
   System.JSON,

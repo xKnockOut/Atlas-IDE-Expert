@@ -65,6 +65,8 @@ type
     /// <summary>Breite der füllenden Spalte neu setzen (nach Größenwechsel, neuen Zeilen oder Bildlaufleiste).
     /// </summary>
     procedure FitColumns;
+    /// <summary>Zeile AIndex wählen und fokussieren; außerhalb der Zeilen bleibt die Auswahl, wie sie ist.</summary>
+    procedure SelectRow(AIndex: Integer);
     /// <summary>Spalte mit Überschrift ACaption und Breite AWidth96 in logischen Pixeln anfügen; negative
     /// Breiten (LVSCW_AUTOSIZE, LVSCW_AUTOSIZE_USEHEADER) bleiben unverändert.</summary>
     function AddColumn(const ACaption: string; AWidth96: Integer; AAlignment: TAlignment): TListColumn; overload;
@@ -171,6 +173,15 @@ begin
   FFillColumn := AIndex;
   FFillMinWidth96 := AMinWidth96;
   FitColumns;
+end;
+
+procedure TAtlasListView.SelectRow(AIndex: Integer);
+begin
+  if (AIndex >= 0) and (AIndex < Items.Count) then
+  begin
+    Selected := Items[AIndex];
+    ItemFocused := Items[AIndex];
+  end;
 end;
 
 procedure TAtlasListView.FitColumns;

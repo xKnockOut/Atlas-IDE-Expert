@@ -381,6 +381,66 @@ When you save a unit Atlas shows in the status field what the change costs: “R
 - Setting `build.interfaceChangeCost` (Options › Compiler, default on): off = no request to the server, no field
 - Server command `atlas.interfaceChange` (files with their fingerprint at the last build, measurements; answer: kind of change per file, set, estimate)
 
+<a id="window-atlaspatheditor"></a>
+### Edit the search and library path
+
+"Why can the compiler not find the unit?" The window shows every entry of the path list with its resolved path and state and edits the list without touching the long line in the project options by hand.
+
+- Two commands: *Atlas › Build › Edit search path …* (search path of the active project, option `DCC_UnitSearchPath`) and *Edit library path …* (library path of the IDE per platform)
+- One tab per level: for the search path the base, every configuration (Debug, Release …) and each platform; for the library path the platforms of the IDE. The active configuration and platform opens first
+  - Each level shows its own list as it stands in the `.dproj`; the entry `$(DCC_UnitSearchPath)` stands for the list of the level above, it is kept and counts as "inherited"
+- The table shows per entry: number, text as stored, resolved path (macros such as `$(Platform)` and `$(BDS)` substituted, relative to the project folder), number of `.pas` and `.dcu`/`.dcp` files in the folder, state and "Present in"
+  - States: present, missing (error colour), only `.dcu`/`.dcp`, empty (no units), macro unknown, inherited and duplicate (same path as no. n, also when spelled differently like `..\Common` and `..\common\`; warning colour)
+  - "Present in" tells whether the entry is in all counterparts of the level (Debug and Release, the platforms of the library path), only here (bold) or in x of y
+- Editing: `Add …` (folder picker; the entry goes before the reference to the level above), `Edit` (`F2`, double click), `Remove` (`Del`), `Alt+↑/↓` or drag to reorder, `Make relative` (relative to the project folder, also with `..`; not for macros, already relative paths and another drive)
+  - `Ctrl+V` inserts a list from the clipboard as single entries (`a;b;c` or one path per line), `Ctrl+C` copies the selected entries, all without a selection, separated by `;`
+  - "Apply to all configurations" (for the library path "Apply to all platforms") brings an entry that exists only in Debug into Release with one click; "Remove from all …" takes it out everywhere
+- The footer sums up before and after ("2 added, 1 removed"). `Apply` writes all changed levels in one step, `Cancel` and `Esc` discard everything
+  - Search path: the own value of every changed level goes into the project options of the IDE; the project counts as modified afterwards (`Ctrl+S` saves the `.dproj`)
+  - Library path: it lives per platform in the IDE registry; Atlas writes there and also sets the value in the IDE options when they still hold it in memory
+  - A message names what changed
+- Every folder is checked once when the window opens and after each change; opening can take a moment with slow network folders
+
+Setting: `dialogs.pathEditor`
+
+<a id="window-atlasunitsources"></a>
+### Search path doctor
+
+"Which version of the unit does the compiler actually build?" If a unit or its `.dcu` lies twice on the paths, Delphi takes the version it finds first. That is not always the one you edit: an old copy under `$(BDS)\source`, a `.dcu` from an earlier output folder, a second version in another project folder. The search path doctor shows who wins.
+
+- Command *Atlas › Build › Search path doctor …* (and in the command palette) for the active project; the server searches like the compiler: folder of the using file, project folder, search paths of the project, DCU output, library paths, plus namespaces and unit aliases; `in 'path'` and units of the project are unambiguous and never count as found twice
+- Only units the project really uses (from the index) are checked; "Also units without findings" shows all of them
+- Per unit one row per find in the order of the compiler (the first, bold, wins): role, folder, `.pas` and `.dcu` with modification time (UTC) and size
+  - Findings (column "Note"): found more than once on the paths; `.dcu` without `.pas` on the path although the unit belongs to the project or the project group (leftovers after renaming or moving); `.dcu` older than a `.pas` found later (changes do not arrive)
+  - Units of the installation without source (only `.dcu` on the library path) do not count as a finding
+  - Folders with an open macro (`$(Unknown)\Src`) are not read; the report then says "uncertain" instead of showing wrong finds
+- Actions for the selected row: *Open folder*; *Remove from search path* (with a confirmation), *Move to front* and *Move to back* move the entry in every level of the project (base, configurations) where it stands; the change goes into the project options of the IDE (undoable, the project is not saved afterwards); *Delete .dcu …* after a confirmation; *Refresh* reads the report again
+  - Finds on the library path of the IDE cannot be changed here; use *Edit library path …* for that
+- The MCP tool `get_unit_sources` (one unit or the whole project) gives an AI assistant the same data to look things up with mysterious build errors
+- Open: an intended shadowing (an own, patched version of an RTL unit before the installation) cannot be marked as "intended" yet; where to store that (`atlas.json` of the project) is still to be decided
+
+Setting: `build.searchPathDoctor`
+
+<a id="window-atlasconditionalsymbols"></a>
+### Conditional symbols
+
+"Why is this branch never active?" `{$IFDEF DEBGU}` is no error for the compiler: the symbol is set nowhere, the branch simply never runs. The window shows all symbols of a project with their tests and definitions and finds such typos before anyone notices.
+
+- Command *Atlas › Build › Conditional symbols …* (and in the command palette) for the active project; it reads the project file, the source files of the project and their include files
+- One row per symbol: *Symbol*, *Finding*, *Tests* (number of `{$IFDEF}`, `{$IFNDEF}` and `Defined(…)` in `{$IF}`/`{$ELSEIF}`) and *Set by*
+  - Finding *unknown*: the symbol is tested but set nowhere (in its own file and its include files neither by `{$DEFINE}` nor in the project options nor from outside); the window shows the place of the first test
+  - Finding *never tested*: the symbol is set (project option or `{$DEFINE}`) but no test in the project asks for it (a leftover after a refactoring; a symbol from `conditionals.external` does not count)
+  - *Set by*: compiler (defaults such as `MSWINDOWS` or `VER370`), project options (all configurations or "n of m", for example Release only), `{$DEFINE}` with the number of places, or `conditionals.external`
+  - "Also symbols without a finding" shows all of them; compiler symbols appear only when they are tested
+- A double click or *Go to first test* opens the place in the editor, *Go to definition* the first `{$DEFINE}`; a symbol that only comes from the project options has no place in the source code and says so
+- If an include file cannot be read, the window shows a warning ("Uncertain"): symbols in it are unknown and are not reported there
+- The rule `undefined-conditional` (find bugs, warning) reports the same unknown tests right in the editor and suggests the most similar known symbol ("did you mean DEBUG?"); the quick fix replaces the symbol. A symbol that is set only in Release also counts as known when checking Debug; a `{$DEFINE}` in another unit does not count, because Delphi does not pass definitions from unit to unit
+- Symbols the build sets from outside (for example on the command line or a build server) go into Settings › Check rules as `conditionals.external` (case-insensitive, in the `atlas.json` of the project); they count as known and appear as "set by conditionals.external"
+- The MCP tool `get_conditional_symbols` gives an AI assistant the same data; the server command is `atlas.server.conditionalSymbols`
+- Limits: the server reads the project options from the saved `.dproj`; what is changed in the IDE but not saved yet it sees only after saving. Definitions count per file (include files included), not from unit to unit
+
+Setting: `build.conditionalSymbols`
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

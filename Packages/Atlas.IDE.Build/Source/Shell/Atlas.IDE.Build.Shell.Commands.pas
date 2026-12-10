@@ -122,6 +122,21 @@ begin
   Result := TAtlasBuildShellProjectParts.SearchStarted;
 end;
 
+function PathEditorVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.PathEditorStarted;
+end;
+
+function UnitSourcesVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.UnitSourcesStarted;
+end;
+
+function ConditionalSymbolsVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.ConditionalSymbolsStarted;
+end;
+
 function StartProfilesVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.StartProfiles and TAtlasBuildShellStartProfiles.Started;
@@ -275,6 +290,18 @@ begin
     // Suche über alle Projektoptionen (#792): sichtbar, solange dialogs.projectOptionsSearch an ist (Teil läuft).
     Command('Atlas.ProjectOptionSearch', TAtlasBuildTextId.ProjectOptionSearchCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowSearch), ProjectOptionSearchVisible),
+    // Pfad-Editor (#781): sichtbar, solange dialogs.pathEditor an ist (Teil läuft).
+    Command('Atlas.PathEditorSearch', TAtlasBuildTextId.PathEditorSearchCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowPathSearch), PathEditorVisible),
+    Command('Atlas.PathEditorLibrary', TAtlasBuildTextId.PathEditorLibraryCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowPathLibrary), PathEditorVisible),
+    // Suchpfad-Doktor (#2624): sichtbar, solange build.searchPathDoctor an ist (Teil läuft).
+    Command('Atlas.UnitSources', TAtlasBuildTextId.UnitSourcesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowUnitSources), UnitSourcesVisible),
+    // Bedingte Symbole (#572): sichtbar, solange build.conditionalSymbols an ist (Teil läuft).
+    Command('Atlas.ConditionalSymbols', TAtlasBuildTextId.ConditionalSymbolsCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowConditionalSymbols),
+      ConditionalSymbolsVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -330,7 +357,10 @@ begin
     ViewEntry('Atlas.Components'), MenuEntry('Atlas.CompilerMessages'), MenuEntry('Atlas.VersionInfo'),
     MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'), MenuEntry('Atlas.RuntimeFiles'),
     MenuEntry('Atlas.ExeSize'), MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder'),
-    MenuEntry('Atlas.ProjectOptionSearch')];
+    MenuEntry('Atlas.ProjectOptionSearch'),
+    MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary'),
+    MenuEntry('Atlas.UnitSources'),
+    MenuEntry('Atlas.ConditionalSymbols')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then

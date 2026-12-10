@@ -912,6 +912,9 @@ type
     /// unused-public-member und unused-declaration.</summary>
     DeadCodeKeepAttributes: TArray<string>;
     DeadCodeKeepPatterns: TArray<string>;
+    /// <summary>Bedingte Symbole, die der Build von außen setzt (Kommandozeile, Build-Server, #572,
+    /// conditionals.external); undefined-conditional meldet sie nicht.</summary>
+    ConditionalsExternal: TArray<string>;
     /// <summary>Klartext als String-Literal (#312).</summary>
     StringLiteral: TStringLiteralSettings;
     /// <summary>Klassenmitglieder ordnen (#89).</summary>
@@ -1596,6 +1599,7 @@ begin
   ASettings.UsesKeep := nil;
   ASettings.DeadCodeKeepAttributes := nil;
   ASettings.DeadCodeKeepPatterns := nil;
+  ASettings.ConditionalsExternal := nil;
   ASettings.StringLiteral := TStringLiteralSettings.Default;
   ASettings.MemberOrder := TMemberOrderSettings.Default;
   ASettings.TestUnits := TTestUnitSettings.Default;

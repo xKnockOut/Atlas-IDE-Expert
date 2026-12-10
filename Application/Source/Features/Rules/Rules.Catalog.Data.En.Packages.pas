@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..713] of string = (
+  cCatalogLinesEnPackages: array[0..724] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -302,6 +302,23 @@ const
     '          "description": "Checked cases: define, switches."',
     '        }',
     '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "undefined-conditional",',
+    '      "name": "Unknown conditional symbol",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "packages",',
+    '      "description": "A conditional directive tests a symbol that nothing sets: {$IFDEF DEBGU} is no error for the compiler, the branch is simply never active ({$IFNDEF DEBGU} is always active). Repor' +
+    'ted are {$IFDEF}, {$IFNDEF} and Defined(…) in {$IF} and {$ELSEIF} whose symbol is in none of the sources the compiler takes it from: compiler defaults for any platform or version (MSWINDOWS, WIN64, VE' +
+    'R370 …), DCC_Define of the .dproj in any configuration or platform (a symbol set only in Release counts as known when Debug is checked, too), {$DEFINE} in the file itself or in its include files, and ' +
+    'the symbols of conditionals.external (set from outside by the build, e.g. on the command line or a build server). The message suggests the closest known symbol (\"did you mean DEBUG?\"); quick fix: re' +
+    'place the symbol. A {$DEFINE} in another unit does not count, because Delphi does not pass definitions from unit to unit. Silent without a project (project group unknown, no readable .dproj) and in fi' +
+    'les with {$I} files that cannot be read, because what they define is unknown. The overview of all symbols of a project (queries, definitions, configurations, symbols never defined or never queried) is' +
+    ' the command atlas.server.conditionalSymbols and the MCP tool get_conditional_symbols.",',
+    '      "bad": "{$IFDEF DEBGU}\n  Protokoll.Ausfuehrlich := True;\n{$ENDIF}",',
+    '      "good": "{$IFDEF DEBUG}\n  Protokoll.Ausfuehrlich := True;\n{$ENDIF}",',
     '      "safeFix": false',
     '    },',
     '{',

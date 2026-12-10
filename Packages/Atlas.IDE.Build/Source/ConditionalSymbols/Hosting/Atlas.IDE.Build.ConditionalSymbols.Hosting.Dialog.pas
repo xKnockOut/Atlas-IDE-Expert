@@ -1,0 +1,370 @@
+﻿unit Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog;
+
+// Modaler Dialog „Bedingte Symbole“ (#572), reine VCL, im Code gebaut:
+// - Oben die Zusammenfassung (Zahl der Auffälligkeiten, Hinweis „unsicher“), darunter je Symbol eine Zeile: Symbol,
+//   Befund (in Ordnung, unbekannt, nie abgefragt), Zahl der Abfragen und woher das Symbol kommt (Compiler,
+//   Projektoptionen, {$DEFINE}, conditionals.external). Vorgabe: nur Symbole mit Befund; „Auch Symbole ohne Befund“
+//   zeigt alle.
+// - Aktionen für die gewählte Zeile: zur ersten Abfrage springen (auch per Doppelklick), zur Definition springen,
+//   Aktualisieren.
+// Den Bericht holt der Server (atlas.server.conditionalSymbols); der Dialog liest nichts selbst, er ruft die Haken
+// des Dienstes.
+
+interface
+
+uses
+  System.SysUtils,
+  System.Classes,
+  Vcl.Controls,
+  Vcl.ComCtrls,
+  Vcl.StdCtrls,
+  Atlas.IDE.Build.ConditionalSymbols.Contract,
+  Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Forms.Dialog;
+
+type
+  /// <summary>Bericht neu holen; die Antwort setzt SetReport.</summary>
+  TAtlasConditionalReload = reference to procedure;
+
+  /// <summary>Was der Dialog tun lässt; setzt der Dienst.</summary>
+  TAtlasConditionalDialogHooks = record
+    Open: TAtlasConditionalOpen;
+    Reload: TAtlasConditionalReload;
+  end;
+
+  TAtlasConditionalDialog = class(TAtlasDialog)
+  private
+    FReport: TAtlasConditionalReport;
+    FRows: TArray<Integer>;
+    FHooks: TAtlasConditionalDialogHooks;
+    FSummary: TAtlasNoteLabel;
+    FList: TAtlasListView;
+    FNote: TAtlasNoteLabel;
+    FAll: TCheckBox;
+    FQuery: TButton;
+    FDefinition: TButton;
+    FRefresh: TButton;
+    procedure BuildControls;
+    procedure FillColumns;
+    procedure FillRows;
+    procedure ShowSummary;
+    procedure UpdateButtons;
+    function SelectedSymbol(out ASymbol: TAtlasConditionalSymbol): Boolean;
+    procedure Jump(const APlaces: TArray<TAtlasConditionalPlace>);
+    procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    procedure JumpClick(Sender: TObject);
+    procedure DefinitionClick(Sender: TObject);
+    procedure RefreshClick(Sender: TObject);
+    procedure AllClick(Sender: TObject);
+  public
+    constructor CreateDialog(AOwner: TComponent; const AProject: string; const AReport: TAtlasConditionalReport;
+      const AHooks: TAtlasConditionalDialogHooks);
+    /// <summary>Zeigt einen neuen Bericht (nach „Aktualisieren“); die Auswahl geht verloren.</summary>
+    procedure SetReport(const AReport: TAtlasConditionalReport);
+    /// <summary>Zeile AIndex wählen.</summary>
+    procedure SelectRow(AIndex: Integer);
+    /// <summary>Zur ersten Abfrage der gewählten Zeile springen, sonst zur ersten Definition (Doppelklick).</summary>
+    procedure JumpToSelected;
+    /// <summary>Zur ersten Definition der gewählten Zeile springen.</summary>
+    procedure JumpToDefinition;
+    /// <summary>Befund der Zeile als Text.</summary>
+    function StatusText(AIndex: Integer): string;
+    /// <summary>Woher das Symbol der Zeile kommt, als Text.</summary>
+    function SetByText(AIndex: Integer): string;
+    property Report: TAtlasConditionalReport read FReport;
+    /// <summary>Indizes der gezeigten Symbole in Report.Symbols.</summary>
+    property Rows: TArray<Integer> read FRows;
+  end;
+
+implementation
+
+uses
+  System.UITypes,
+  Atlas.Plugin.Style.Signal,
+  Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts;
+
+const
+  // Logische Pixel bei 96 dpi.
+  cDialogWidth = 900;
+  cListHeight = 360;
+  cNoteHeight = 20;
+  cCheckHeight = 24;
+  cSymbolColumnWidth = 260;
+  cStatusColumnWidth = 110;
+  cQueriesColumnWidth = 80;
+  cSetByColumnWidth = 400;
+  cSetBySeparator = '; ';
+  cStatusTexts: array[TAtlasConditionalStatus] of TAtlasConditionalTextId = (TAtlasConditionalTextId.StatusOk,
+    TAtlasConditionalTextId.StatusUnknown, TAtlasConditionalTextId.StatusUnused);
+
+{ TAtlasConditionalDialog }
+
+constructor TAtlasConditionalDialog.CreateDialog(AOwner: TComponent; const AProject: string;
+  const AReport: TAtlasConditionalReport; const AHooks: TAtlasConditionalDialogHooks);
+begin
+  FReport := AReport;
+  FHooks := AHooks;
+  FRows := TAtlasConditionalRows.Build(FReport, False);
+  inherited CreateDialog(AOwner, TAtlasConditionalStrings.Fmt(TAtlasConditionalTextId.Title,
+    [ExtractFileName(AProject)]), cDialogWidth);
+  BuildControls;
+  FillColumns;
+  FillRows;
+  ShowSummary;
+  UpdateButtons;
+  ActiveControl := FList;
+end;
+
+procedure TAtlasConditionalDialog.BuildControls;
+var
+  mList, mCheck: TPanel;
+  mButtons: TAtlasButtonRow;
+begin
+  FSummary := AddNote(cNoteHeight);
+  FSummary.ShowAccelChar := False;
+  mList := AddRow(cListHeight);
+  FList := TAtlasListView.Create(Self);
+  FList.ViewStyle := vsReport;
+  FList.ReadOnly := True;
+  FList.RowSelect := True;
+  FList.HideSelection := False;
+  FList.Align := alClient;
+  FList.Parent := mList;
+  FList.OnSelectItem := SelectionChanged;
+  FList.OnDblClick := JumpClick;
+  FNote := AddNote(cNoteHeight);
+  FNote.ShowAccelChar := False;
+  mCheck := AddRow(cCheckHeight);
+  FAll := TCheckBox.Create(Self);
+  FAll.Align := alClient;
+  FAll.Caption := TAtlasConditionalStrings.Text(TAtlasConditionalTextId.ShowAll);
+  FAll.Parent := mCheck;
+  FAll.OnClick := AllClick;
+  mButtons := AddButtonRow;
+  FQuery := mButtons.AddButton(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.JumpQuery));
+  FDefinition := mButtons.AddButton(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.JumpDefinition));
+  FRefresh := mButtons.AddButton(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.Refresh));
+  mButtons.AddButton(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.Close), TAtlasButtonKind.Cancel);
+  FQuery.OnClick := JumpClick;
+  FDefinition.OnClick := DefinitionClick;
+  FRefresh.OnClick := RefreshClick;
+  FitHeight;
+  // Größer ziehen: Die Liste nimmt die Höhe auf.
+  AllowResize(mList);
+end;
+
+procedure TAtlasConditionalDialog.FillColumns;
+begin
+  FList.HandleNeeded;
+  FList.Columns.BeginUpdate;
+  try
+    FList.Columns.Clear;
+    FList.AddColumn(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.ColumnSymbol), cSymbolColumnWidth);
+    FList.AddColumn(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.ColumnStatus), cStatusColumnWidth);
+    FList.AddColumn(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.ColumnQueries), cQueriesColumnWidth);
+    FList.AddColumn(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.ColumnSetBy), cSetByColumnWidth);
+  finally
+    FList.Columns.EndUpdate;
+  end;
+end;
+
+function TAtlasConditionalDialog.StatusText(AIndex: Integer): string;
+begin
+  Result := '';
+  if (AIndex >= 0) and (AIndex <= High(FRows)) then
+  begin
+    Result := TAtlasConditionalStrings.Text(cStatusTexts[FReport.Symbols[FRows[AIndex]].Status]);
+  end;
+end;
+
+function TAtlasConditionalDialog.SetByText(AIndex: Integer): string;
+var
+  mSymbol: TAtlasConditionalSymbol;
+  mParts: TArray<string>;
+begin
+  Result := '';
+  if (AIndex < 0) or (AIndex > High(FRows)) then
+  begin
+    Exit;
+  end;
+  mSymbol := FReport.Symbols[FRows[AIndex]];
+  mParts := nil;
+  if mSymbol.Compiler then
+  begin
+    mParts := mParts + [TAtlasConditionalStrings.Text(TAtlasConditionalTextId.SetByCompiler)];
+  end;
+  if Length(mSymbol.ProjectColumns) > 0 then
+  begin
+    if TAtlasConditionalRows.InAllColumns(FReport, mSymbol) then
+    begin
+      mParts := mParts + [TAtlasConditionalStrings.Text(TAtlasConditionalTextId.SetByOptionsAll)];
+    end
+    else
+    begin
+      mParts := mParts + [TAtlasConditionalStrings.Fmt(TAtlasConditionalTextId.SetByOptionsSome,
+        [Length(mSymbol.ProjectColumns), Length(FReport.Columns)])];
+    end;
+  end;
+  if mSymbol.Definitions > 0 then
+  begin
+    mParts := mParts + [TAtlasConditionalStrings.Fmt(TAtlasConditionalTextId.SetByDefine, [mSymbol.Definitions])];
+  end;
+  if mSymbol.External then
+  begin
+    mParts := mParts + [TAtlasConditionalStrings.Text(TAtlasConditionalTextId.SetByExternal)];
+  end;
+  Result := string.Join(cSetBySeparator, mParts);
+  if Result = '' then
+  begin
+    Result := TAtlasConditionalStrings.Text(TAtlasConditionalTextId.SetByNothing);
+  end;
+end;
+
+procedure TAtlasConditionalDialog.FillRows;
+var
+  mIndex: Integer;
+  mItem: TListItem;
+begin
+  FList.Items.BeginUpdate;
+  try
+    FList.Items.Clear;
+    for mIndex := 0 to High(FRows) do
+    begin
+      mItem := FList.Items.Add;
+      mItem.Caption := FReport.Symbols[FRows[mIndex]].Name;
+      mItem.SubItems.Add(StatusText(mIndex));
+      mItem.SubItems.Add(IntToStr(FReport.Symbols[FRows[mIndex]].Queries));
+      mItem.SubItems.Add(SetByText(mIndex));
+    end;
+  finally
+    FList.Items.EndUpdate;
+  end;
+end;
+
+procedure TAtlasConditionalDialog.ShowSummary;
+begin
+  if FReport.IssueCount = 0 then
+  begin
+    FSummary.ShowNote(TAtlasConditionalStrings.Fmt(TAtlasConditionalTextId.SummaryNone, [FReport.Files]),
+      TAtlasSignalKind.Ok);
+  end
+  else
+  begin
+    FSummary.ShowNote(TAtlasConditionalStrings.Fmt(TAtlasConditionalTextId.Summary,
+      [FReport.IssueCount, FReport.Files]), TAtlasSignalKind.Warn);
+  end;
+  if FReport.Uncertain then
+  begin
+    FNote.ShowNote(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.Uncertain), TAtlasSignalKind.Warn);
+  end;
+end;
+
+function TAtlasConditionalDialog.SelectedSymbol(out ASymbol: TAtlasConditionalSymbol): Boolean;
+begin
+  ASymbol := Default(TAtlasConditionalSymbol);
+  Result := (FList.Selected <> nil) and (FList.Selected.Index >= 0) and (FList.Selected.Index <= High(FRows));
+  if Result then
+  begin
+    ASymbol := FReport.Symbols[FRows[FList.Selected.Index]];
+  end;
+end;
+
+procedure TAtlasConditionalDialog.UpdateButtons;
+var
+  mSymbol: TAtlasConditionalSymbol;
+  mPlace: TAtlasConditionalPlace;
+begin
+  FQuery.Enabled := Assigned(FHooks.Open) and SelectedSymbol(mSymbol) and
+    TAtlasConditionalRows.JumpTarget(mSymbol, mPlace);
+  FDefinition.Enabled := Assigned(FHooks.Open) and SelectedSymbol(mSymbol) and (Length(mSymbol.DefinitionPlaces) > 0);
+  FRefresh.Enabled := Assigned(FHooks.Reload);
+end;
+
+procedure TAtlasConditionalDialog.SetReport(const AReport: TAtlasConditionalReport);
+begin
+  FReport := AReport;
+  FRows := TAtlasConditionalRows.Build(FReport, FAll.Checked);
+  FillRows;
+  FNote.ShowNote('', TAtlasSignalKind.Info);
+  ShowSummary;
+  UpdateButtons;
+end;
+
+procedure TAtlasConditionalDialog.SelectRow(AIndex: Integer);
+begin
+  FList.SelectRow(AIndex);
+  UpdateButtons;
+end;
+
+procedure TAtlasConditionalDialog.SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+begin
+  UpdateButtons;
+end;
+
+procedure TAtlasConditionalDialog.Jump(const APlaces: TArray<TAtlasConditionalPlace>);
+begin
+  if (Length(APlaces) > 0) and Assigned(FHooks.Open) then
+  begin
+    FHooks.Open(APlaces[0]);
+  end
+  else
+  begin
+    FNote.ShowNote(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.NoPlace), TAtlasSignalKind.Warn);
+  end;
+end;
+
+procedure TAtlasConditionalDialog.JumpToSelected;
+var
+  mSymbol: TAtlasConditionalSymbol;
+  mPlace: TAtlasConditionalPlace;
+begin
+  if not SelectedSymbol(mSymbol) then
+  begin
+    Exit;
+  end;
+  if TAtlasConditionalRows.JumpTarget(mSymbol, mPlace) then
+  begin
+    Jump([mPlace]);
+  end
+  else
+  begin
+    Jump(nil);
+  end;
+end;
+
+procedure TAtlasConditionalDialog.JumpToDefinition;
+var
+  mSymbol: TAtlasConditionalSymbol;
+begin
+  if SelectedSymbol(mSymbol) then
+  begin
+    Jump(mSymbol.DefinitionPlaces);
+  end;
+end;
+
+procedure TAtlasConditionalDialog.JumpClick(Sender: TObject);
+begin
+  JumpToSelected;
+end;
+
+procedure TAtlasConditionalDialog.DefinitionClick(Sender: TObject);
+begin
+  JumpToDefinition;
+end;
+
+procedure TAtlasConditionalDialog.RefreshClick(Sender: TObject);
+begin
+  if Assigned(FHooks.Reload) then
+  begin
+    FNote.ShowNote(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.Reading), TAtlasSignalKind.Info);
+    FHooks.Reload();
+  end;
+end;
+
+procedure TAtlasConditionalDialog.AllClick(Sender: TObject);
+begin
+  // Der Bericht enthält schon alle Symbole; nur die Auswahl der Zeilen ändert sich.
+  SetReport(FReport);
+end;
+
+end.
