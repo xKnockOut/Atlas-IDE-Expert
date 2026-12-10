@@ -992,6 +992,7 @@ Lsp.ProjectOptions.Tests
 Lsp.ProjectChanges.Tests
 Lsp.GroupOrder.Tests
 Lsp.BuildFingerprint.Tests
+Lsp.GroupAffected.Tests
 Lsp.DeprecatedUsages.Tests
 Lsp.UnitSummary.Tests
 Lsp.ProjectSbom.Tests
@@ -1220,6 +1221,7 @@ Atlas.Common.Product.Version.Tests
 Atlas.Common.Projects.DelphiVersions.Tests
 Atlas.Common.Projects.Facts.Tests
 Atlas.Common.Projects.GroupProjects.Tests
+Atlas.Common.Projects.GroupAffected.Tests
 Atlas.Common.Projects.GroupOrder.Tests
 Atlas.Common.Projects.OutputDirs.Tests
 Atlas.Common.Projects.BuildFingerprint.Tests
@@ -1639,6 +1641,8 @@ Atlas.Plugin.Build.Steps.Tests
 Atlas.Plugin.Build.LongBuild.Tests
 Atlas.IDE.Build.GroupOrder.Hosting.Texts.Tests
 Atlas.IDE.Build.GroupOrder.Hosting.Service.Tests
+Atlas.IDE.Build.Affected.Hosting.Texts.Tests
+Atlas.IDE.Build.Affected.Hosting.Service.Tests
 Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests
 Atlas.IDE.Build.Rebuild.Hosting.Service.Tests
 Atlas.Plugin.Build.Events.Tests

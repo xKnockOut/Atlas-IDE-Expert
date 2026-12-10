@@ -37,7 +37,8 @@ type
     PathEditorSearchCommand, PathEditorLibraryCommand, SettingsPathEditor,
     UnitSourcesCommand, SettingsSearchPathDoctor,
     ConditionalSymbolsCommand, SettingsConditionalSymbols,
-    SettingsAutoRebuild, SettingsAutoRebuildAsk, SettingsAutoRebuildAlways, SettingsAutoRebuildNever);
+    SettingsAutoRebuild, SettingsAutoRebuildAsk, SettingsAutoRebuildAlways, SettingsAutoRebuildNever,
+    GroupAffectedCommand);
 
   TAtlasBuildTexts = class
   public
@@ -136,7 +137,8 @@ const
      'Sauber neu bauen, wenn der Make der IDE nicht reicht',
      'Einmal fragen und den Grund nennen',
      'Ohne Rückfrage neu bauen (Hinweis im Meldungsfenster)',
-     'Nie eingreifen'),
+     'Nie eingreifen',
+     'Atlas: Betroffene Projekte der Gruppe bauen …'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -219,7 +221,8 @@ const
      'Rebuild cleanly when the IDE''s Make is not enough',
      'Ask once and name the reason',
      'Rebuild without asking (note in the Messages view)',
-     'Never step in'));
+     'Never step in',
+     'Atlas: Build affected projects of the group …'));
 
 { TAtlasBuildTexts }
 

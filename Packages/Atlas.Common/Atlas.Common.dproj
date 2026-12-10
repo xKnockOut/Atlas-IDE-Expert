@@ -119,6 +119,7 @@
         <DCCReference Include="Source\Projects\Internals\Atlas.Common.Projects.Internals.MSBuild.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.DprojReader.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.GroupReader.pas"/>
+        <DCCReference Include="Source\Projects\Atlas.Common.Projects.GroupAffected.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.GroupOrder.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.BuildFingerprint.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.OutputDirs.pas"/>

@@ -754,6 +754,7 @@ uses
   Lsp.UnitRelations in 'Source\Features\Lsp\Lsp.UnitRelations.pas',
   Lsp.GroupOrder in 'Source\Features\Lsp\Lsp.GroupOrder.pas',
   Lsp.BuildFingerprint in 'Source\Features\Lsp\Lsp.BuildFingerprint.pas',
+  Lsp.GroupAffected in 'Source\Features\Lsp\Lsp.GroupAffected.pas',
   Lsp.InterfaceChange in 'Source\Features\Lsp\Lsp.InterfaceChange.pas',
   Lsp.SymbolPath in 'Source\Features\Lsp\Lsp.SymbolPath.pas',
   Lsp.Todos in 'Source\Features\Lsp\Lsp.Todos.pas',
