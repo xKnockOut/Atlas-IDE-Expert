@@ -39,6 +39,7 @@ type
     ConditionalSymbolsCommand, SettingsConditionalSymbols,
     SettingsAutoRebuild, SettingsAutoRebuildAsk, SettingsAutoRebuildAlways, SettingsAutoRebuildNever,
     ObsoleteBranchesCommand, SettingsObsoleteBranches,
+    DcuCheckCommand, SettingsCheckDcus,
     GroupAffectedCommand);
 
   TAtlasBuildTexts = class
@@ -141,6 +142,9 @@ const
      'Nie eingreifen',
      'Atlas: Veraltete Versionszweige auflösen …',
      'Veraltete Versionszweige (Befehl „Veraltete Versionszweige auflösen“: Zweige, die für alle unterstützten Delphi-Versionen gleich ausfallen, im ganzen Projekt auflösen)',
+     'Atlas: DCUs prüfen …',
+     'Nach den Fehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und fremde prüfen und ' +
+       'melden',
      'Atlas: Betroffene Projekte der Gruppe bauen …'),
     ('Start profile: …',
      'Run task …',
@@ -227,6 +231,9 @@ const
      'Never step in',
      'Atlas: Resolve obsolete version branches…',
      'Obsolete version branches (command "Resolve obsolete version branches": resolve branches that have the same result for all supported Delphi versions in the whole project)',
+     'Atlas: Check DCUs …',
+     'After the errors F2051, F2063 and F2084 check the .dcu in the search path for outdated, duplicate and ' +
+       'foreign ones and report them',
      'Atlas: Build affected projects of the group …'));
 
 { TAtlasBuildTexts }

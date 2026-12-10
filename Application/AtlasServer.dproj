@@ -802,6 +802,8 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.GroupOrder.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BuildFingerprint.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.GroupAffected.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.DcuCheck.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Lsp.DcuFiles.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.InterfaceChange.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.SymbolPath.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Todos.pas"/>

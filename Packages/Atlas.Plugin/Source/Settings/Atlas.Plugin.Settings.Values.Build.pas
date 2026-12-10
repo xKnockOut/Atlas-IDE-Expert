@@ -477,6 +477,9 @@ type
     BuildCheckGroupOrder: Boolean;
     /// <summary>Ausgabeordner der Gruppe mitprüfen (build.checkOutputDirs, #562).</summary>
     BuildCheckOutputDirs: Boolean;
+    /// <summary>Nach den Compilerfehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und
+    /// fremde prüfen und melden (build.checkDcus, #552).</summary>
+    BuildCheckDcus: Boolean;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -654,6 +657,7 @@ begin
   Result.BuildNotifyAfterSeconds := TAtlasLongBuild.cDefaultSeconds;
   Result.BuildCheckGroupOrder := True;
   Result.BuildCheckOutputDirs := True;
+  Result.BuildCheckDcus := True;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.DefaultDelivery;
@@ -780,6 +784,7 @@ begin
   AIo.Number('BuildNotifyAfterSeconds', BuildNotifyAfterSeconds);
   AIo.Flag('BuildCheckGroupOrder', BuildCheckGroupOrder);
   AIo.Flag('BuildCheckOutputDirs', BuildCheckOutputDirs);
+  AIo.Flag('BuildCheckDcus', BuildCheckDcus);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   ExchangeDelivery(AIo);

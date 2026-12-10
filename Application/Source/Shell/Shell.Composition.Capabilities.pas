@@ -39,6 +39,7 @@ uses
   Lsp.ProjectOptions,
   Lsp.ProjectChanges,
   Lsp.GroupOrder,
+  Lsp.DcuCheck,
   Lsp.UnitSummary,
   Lsp.ProjectOptionSearch,
   Lsp.UnitSources,
@@ -58,6 +59,7 @@ begin
   ACommands.Add(TLspProjectOptions.cCommand);
   ACommands.Add(TLspProjectChanges.cCommand);
   ACommands.Add(TLspGroupOrder.cCommand);
+  ACommands.Add(TLspDcuCheck.cCommand);
   ACommands.Add(TLspUnitSummary.cCommand);
   ACommands.Add(TLspProjectOptionSearch.cCommand);
   ACommands.Add(TLspUnitSources.cCommand);

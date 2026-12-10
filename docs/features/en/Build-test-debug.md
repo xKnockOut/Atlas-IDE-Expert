@@ -1729,3 +1729,14 @@ Switch: `build.autoRebuild`.
 The server (`atlas.server.groupAffected`) reads the `.groupproj` and its packages, asks the fingerprint of every project (configuration and platform as the IDE has set them) and returns the affected projects in build order: a package comes before the projects that use it, otherwise the order of the group applies. Atlas shows the list with the reason per project ("`Core.Utils` changed", "depends on `Core`"); single projects can be unchecked. Then Atlas builds the chosen ones in that order (Make) through the compile services of the IDE; the result appears as in any group build. If nothing is affected, "Nothing to do" appears in the Messages view and no build starts.
 
 Limits: The fingerprint is only created while `build.autoRebuild` is not `never` (the part that stores it after every successful build does not run then); without a state a project counts as "never built". If the index of a project is not ready yet, it is not judged and named in the Messages view; the command never waits. Library units outside the projects are not covered. There is no switch of its own; the command is an on-demand command.
+## Find outdated and foreign DCUs (#552)
+
+F2051 ("unit was compiled with a different version") and puzzling F2063 often come from old or duplicate `.dcu` files in the search path. After a failed compile with F2051, F2063 or F2084 and on command ("Atlas: Check DCUs …"), the server (`atlas.server.dcuCheck`) looks at the output folder of the project, its search path and the library paths of the IDE:
+
+- **Duplicate:** the same unit as `.dcu` in several folders. The copy in the output folder stays, otherwise the one under the RAD Studio folder, otherwise the newest; the others are offered.
+- **Outdated:** a `.dcu` outside the output folder is older than the `.pas` of the same unit (a two-second tolerance covers FAT).
+- **Foreign version:** the first four bytes of the `.dcu` differ from those of the `.dcu` files under the RAD Studio folder, i.e. from the installed Delphi version. The check only runs if at least three `.dcu` files there agree on this header; otherwise the Messages view says that the origin was not checked.
+
+Each finding is a line in the Atlas group of the Messages view with the files and their dates. After a compile error that is all Atlas does. The command asks whether to move the offered `.dcu` to the recycle bin and rebuilds the project (Make). Files under the RAD Studio installation folder are never offered; the recycle step also refuses everything that is not a `.dcu`.
+
+Switch: `build.checkDcus` (the command works either way).

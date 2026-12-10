@@ -1667,3 +1667,14 @@ Schalter: `build.autoRebuild`.
 Der Server (`atlas.server.groupAffected`) liest die `.groupproj` samt Packages, fragt den Fingerabdruck je Projekt (Konfiguration und Plattform, wie die IDE sie eingestellt hat) und liefert die betroffenen Projekte in Bau-Reihenfolge: Ein Package steht vor den Projekten, die es nutzen, sonst gilt die Reihenfolge der Gruppe. Atlas zeigt die Liste mit dem Grund je Projekt („`Core.Utils` geändert“, „hängt von `Core` ab“); einzelne Projekte lassen sich abwählen. Dann baut Atlas die gewählten in dieser Reihenfolge (Make) über die Compile-Dienste der IDE; das Ergebnis erscheint wie bei jedem Gruppen-Build. Ist nichts betroffen, steht „Nichts zu tun“ im Meldungsfenster, es startet kein Build.
 
 Grenzen: Der Fingerabdruck entsteht nur, solange `build.autoRebuild` nicht `never` ist (der Teil, der ihn nach jedem erfolgreichen Build speichert, läuft dann nicht); ohne Stand gilt ein Projekt als „noch nie gebaut“. Ist der Index eines Projekts noch nicht fertig, wird es nicht bewertet und im Meldungsfenster genannt; der Befehl wartet nie. Bibliotheks-Units außerhalb der Projekte sind nicht erfasst. Es gibt keinen eigenen Schalter; der Befehl ist ein Befehl auf Abruf.
+## Veraltete und fremde DCUs erkennen (#552)
+
+F2051 („Unit wurde mit einer anderen Version kompiliert“) und rätselhafte F2063 entstehen oft durch alte oder doppelte `.dcu`-Dateien im Suchpfad. Nach einem Compile mit F2051, F2063 oder F2084 und auf Befehl („Atlas: DCUs prüfen …“) sieht der Server (`atlas.server.dcuCheck`) den Ausgabeordner des Projekts, seinen Suchpfad und die Bibliothekspfade der IDE durch:
+
+- **Doppelt:** dieselbe Unit als `.dcu` in mehreren Ordnern. Die Kopie im Ausgabeordner bleibt, sonst die unter dem RAD-Studio-Ordner, sonst die neueste; die übrigen werden angeboten.
+- **Veraltet:** Eine `.dcu` außerhalb des Ausgabeordners ist älter als die `.pas` derselben Unit (zwei Sekunden Toleranz für FAT).
+- **Fremde Version:** Die ersten vier Bytes der `.dcu` weichen von denen der `.dcu` unter dem RAD-Studio-Ordner ab, also von der installierten Delphi-Version. Die Prüfung läuft nur, wenn mindestens drei `.dcu` dort denselben Kopf haben; sonst sagt das Meldungsfenster, dass die Herkunft nicht geprüft wurde.
+
+Jeder Befund ist eine Zeile in der Gruppe Atlas des Meldungsfensters mit den Dateien und ihren Daten. Nach einem Compilerfehler tut Atlas nur das. Der Befehl fragt, ob die angebotenen `.dcu` in den Papierkorb verschoben werden sollen, und baut das Projekt neu (Make). Dateien unter dem Installationsordner von RAD Studio werden nie angeboten; der Papierkorb-Schritt lehnt außerdem alles ab, was keine `.dcu` ist.
+
+Schalter: `build.checkDcus` (der Befehl geht auch ohne).
