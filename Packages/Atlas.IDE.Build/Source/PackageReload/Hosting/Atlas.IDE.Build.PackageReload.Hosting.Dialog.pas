@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Build.PackageReload.Hosting.Dialog;
 
 // Rückfrage „Package austauschen“ (#534), reine VCL, im Code gebaut: Offene Formulare nutzen Komponenten aus dem
-// Package, das gebaut wird. Der Benutzer entscheidet, ob Atlas die Formulare schließt und das Package austauscht oder ohne
-// Austausch gebaut wird. Atlas schließt nichts ohne diese Antwort.
+// Package, das gebaut wird. Der Benutzer entscheidet, ob Atlas die Formulare schließt und das Package austauscht
+// oder ohne Austausch gebaut wird. Atlas schließt nichts ohne diese Antwort.
 
 interface
 
