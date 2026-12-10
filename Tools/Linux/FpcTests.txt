@@ -2328,3 +2328,4 @@ Atlas.IDE.Welcome.Page.Unsaved.Tests
 Atlas.IDE.Welcome.Page.Projects.Tests
 Atlas.IDE.Tracker.Issues.Views.Tests
 Atlas.IDE.Welcome.Page.Hosting.Rules.Tests
+Atlas.IDE.Editor.Completion.Hosting.PopupTexts.Tests

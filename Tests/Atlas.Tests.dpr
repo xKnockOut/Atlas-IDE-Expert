@@ -2639,6 +2639,7 @@ uses
   Atlas.IDE.Welcome.Shell.Texts.Tests in 'IDE.Expert\Atlas.IDE.Welcome.Shell.Texts.Tests.pas',
   Atlas.IDE.Welcome.Page.Providers.Rules.Tests in 'IDE.Expert\Atlas.IDE.Welcome.Page.Providers.Rules.Tests.pas',
   Atlas.IDE.Welcome.Page.Hosting.Rules.Tests in 'IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.Rules.Tests.pas',
+  Atlas.IDE.Editor.Completion.Hosting.PopupTexts.Tests in 'IDE.Expert\Atlas.IDE.Editor.Completion.Hosting.PopupTexts.Tests.pas',
   Atlas.IDE.Base.Platform.Status.Window in '..\Packages\Atlas.IDE.Base\Source\Platform\Status\Atlas.IDE.Base.Platform.Status.Window.pas',
   Atlas.Vcl.Commands.Palette in '..\Packages\Atlas.Vcl\Source\Commands\Atlas.Vcl.Commands.Palette.pas',
   Atlas.Vcl.Commands.Palette.Tests in 'IDE.Expert\Atlas.Vcl.Commands.Palette.Tests.pas',
