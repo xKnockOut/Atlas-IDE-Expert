@@ -59,6 +59,7 @@ uses
   Lsp.Processes,
   Lsp.SettingsCommands,
   Lsp.ProjectOptions,
+  Lsp.ProjectOptionSearch,
   Lsp.PullDiagnostics,
   Lsp.FormFiles,
   Core.CrashCases;
@@ -211,7 +212,8 @@ begin
       TLspSettingsCommands.cCatalogCommand, TShellServerCommands.cCompileCommand,
       TShellServerCommands.cRebuildIndexCommand, cClearIndexCommand, TCoreCrashCases.cRetryCommand,
       TLspPullDiagnostics.cRecheckCommand, TShellServerCommands.cSelectBuildCommand,
-      TShellServerCommands.cSelectProjectCommand, TLspFormFiles.cConvertCommand, TLspProjectOptions.cCommand) do
+      TShellServerCommands.cSelectProjectCommand, TLspFormFiles.cConvertCommand, TLspProjectOptions.cCommand,
+      TLspProjectOptionSearch.cCommand) do
     begin
       Assert.IsTrue(Pos('"' + mName + '"', mText) > 0, mName);
     end;

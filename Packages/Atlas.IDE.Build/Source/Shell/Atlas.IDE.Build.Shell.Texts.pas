@@ -32,7 +32,8 @@ type
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
     GroupOrderCommand, SettingsCheckGroupOrder,
-    ComponentsCommand, SettingsBuildComponentsWindow);
+    ComponentsCommand, SettingsBuildComponentsWindow,
+    ProjectOptionSearchCommand, SettingsProjectOptionsSearch);
 
   TAtlasBuildTexts = class
   public
@@ -117,7 +118,9 @@ const
      'Atlas: Projektgruppe prüfen …',
      'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
      'Atlas: Komponenten (Stückliste) …',
-     'Fenster „Atlas Components“ (Stückliste) anbieten'),
+     'Fenster „Atlas Components“ (Stückliste) anbieten',
+     'Atlas: Optionen suchen …',
+     'Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -186,7 +189,9 @@ const
      'Atlas: Check project group …',
      'Check the compile order of the project group before every group build',
      'Atlas: Components (bill of materials) …',
-     'Offer the “Atlas Components” window (bill of materials)'));
+     'Offer the “Atlas Components” window (bill of materials)',
+     'Atlas: Search options…',
+     'Project options search window (command "Search options…", palette "option:")'));
 
 { TAtlasBuildTexts }
 

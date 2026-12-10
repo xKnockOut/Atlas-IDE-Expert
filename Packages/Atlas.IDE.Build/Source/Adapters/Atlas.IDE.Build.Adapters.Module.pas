@@ -3,13 +3,15 @@
 // Modulklasse der Build-Werkzeuge (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
 // (Atlas.IDE.Build.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle (Palette), Einträge im
 // Atlas-Menü, Einstellungen und Thema und für andere Module Startprofile und Projektaufgaben
-// (IAtlasBuildToolsSource). Was dahinter steht, reicht die Shell als TAtlasBuildModuleHooks herein
+// (IAtlasBuildToolsSource) und die Zusatzquelle „option:“ der Befehlspalette (#792). Was dahinter steht, reicht die
+// Shell als TAtlasBuildModuleHooks herein
 // (Atlas.IDE.Build.Shell.Commands); die Modulklasse kennt nur die Verträge von Base.
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Commands.Contract,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.BuildTools;
 
@@ -36,10 +38,13 @@ type
     SetupTasks: TAtlasBuildSetupFunc;
     /// <summary>Datei gespeichert (#2299): Aufgaben mit runOn "save" vormerken.</summary>
     FileSaved: TProc<string>;
+    /// <summary>Zusatzquelle der Befehlspalette (Optionssuche, #792); nil, solange sie nicht läuft.</summary>
+    PaletteSource: TFunc<IAtlasPaletteSource>;
   end;
 
   TAtlasBuildModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
-    IAtlasAppliesSettings, IAtlasFollowsTheme, IAtlasFollowsSaves, IAtlasBuildToolsSource)
+    IAtlasAppliesSettings, IAtlasFollowsTheme, IAtlasFollowsSaves, IAtlasBuildToolsSource,
+    IAtlasPaletteSourceProvider)
   public const
     cModuleId = 'atlas.build';
     cSwitch = 'buildTools';
@@ -63,6 +68,7 @@ type
     function RunTask(const AProject, AName: string; out AReason: string): Boolean;
     function TaskSetupOffered(const AProject: string): Boolean;
     function SetupTasks(const AProject: string; out AReason: string): Boolean;
+    function PaletteSource: IAtlasPaletteSource;
   end;
 
 implementation
@@ -151,6 +157,15 @@ end;
 function TAtlasBuildModule.SetupTasks(const AProject: string; out AReason: string): Boolean;
 begin
   Result := FHooks.SetupTasks(AProject, AReason);
+end;
+
+function TAtlasBuildModule.PaletteSource: IAtlasPaletteSource;
+begin
+  Result := nil;
+  if FActive and Assigned(FHooks.PaletteSource) then
+  begin
+    Result := FHooks.PaletteSource();
+  end;
 end;
 
 end.

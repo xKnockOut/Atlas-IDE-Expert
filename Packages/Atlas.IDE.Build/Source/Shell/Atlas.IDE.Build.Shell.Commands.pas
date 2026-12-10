@@ -33,8 +33,7 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
-  Atlas.IDE.Build.Shell.ProjectOptions,
-  Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.ProjectParts,
   Atlas.IDE.Build.Shell.DeprecatedUsages,
   Atlas.IDE.Build.Shell.Components,
   Atlas.IDE.Build.Shell.VersionInfo,
@@ -65,7 +64,7 @@ end;
 
 function ProjectOptionsVisible: Boolean;
 begin
-  Result := TAtlasBuildShellProjectOptions.Started;
+  Result := TAtlasBuildShellProjectParts.OptionsStarted;
 end;
 
 function ComponentsVisible: Boolean;
@@ -75,7 +74,7 @@ end;
 
 function ProjectChangesVisible: Boolean;
 begin
-  Result := TAtlasBuildShellProjectChanges.Started;
+  Result := TAtlasBuildShellProjectParts.ChangesStarted;
 end;
 
 function DeprecatedUsagesVisible: Boolean;
@@ -116,6 +115,11 @@ end;
 function GroupOrderVisible: Boolean;
 begin
   Result := TAtlasBuildShellGroupOrder.Started;
+end;
+
+function ProjectOptionSearchVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.SearchStarted;
 end;
 
 function StartProfilesVisible: Boolean;
@@ -236,10 +240,10 @@ begin
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasIdeCompilerSwitches.ShowWindow), CompilerSwitchesVisible),
     // Projektoptionen nebeneinander (#525): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.ProjectOptions', TAtlasBuildTextId.ProjectOptionsCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectOptions.Show), ProjectOptionsVisible),
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowOptions), ProjectOptionsVisible),
     // Änderungen der Projektdatei in Klartext (#561): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.ProjectChanges', TAtlasBuildTextId.ProjectChangesCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectChanges.Show), ProjectChangesVisible),
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowChanges), ProjectChangesVisible),
     // Fenster „Atlas Components“ (#3618); nur sichtbar, solange build.componentsWindow an ist.
     Command('Atlas.Components', TAtlasBuildTextId.ComponentsCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellComponents.Show), ComponentsVisible),
@@ -268,6 +272,9 @@ begin
     // Kompilierreihenfolge der Projektgruppe prüfen (#557): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.CheckGroupOrder', TAtlasBuildTextId.GroupOrderCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellGroupOrder.Check), GroupOrderVisible),
+    // Suche über alle Projektoptionen (#792): sichtbar, solange dialogs.projectOptionsSearch an ist (Teil läuft).
+    Command('Atlas.ProjectOptionSearch', TAtlasBuildTextId.ProjectOptionSearchCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowSearch), ProjectOptionSearchVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -322,7 +329,8 @@ begin
     MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.Components'),
     ViewEntry('Atlas.Components'), MenuEntry('Atlas.CompilerMessages'), MenuEntry('Atlas.VersionInfo'),
     MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'), MenuEntry('Atlas.RuntimeFiles'),
-    MenuEntry('Atlas.ExeSize'), MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder')];
+    MenuEntry('Atlas.ExeSize'), MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder'),
+    MenuEntry('Atlas.ProjectOptionSearch')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
@@ -490,6 +498,7 @@ begin
   Result.TaskSetupOffered := TaskSetupOffered;
   Result.SetupTasks := SetupTasks;
   Result.FileSaved := FileSaved;
+  Result.PaletteSource := TAtlasBuildShellProjectParts.SearchPaletteSource;
 end;
 
 end.
