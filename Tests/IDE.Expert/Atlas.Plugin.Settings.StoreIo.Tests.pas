@@ -1907,18 +1907,22 @@ begin
   mLoaded.Load(mStore);
   Assert.AreEqual('expanded', mLoaded.XmlDocExpand);
   Assert.IsFalse(mRouted.Migrate, 'nur einmal');
+  // Jedes Objekt braucht eine Interface-Referenz, sonst wird es nie freigegeben.
   // false = collapsed.
   mRouted := TAtlasRoutedSettingsStore.Create(TMemoryStore.Create, '{"hints": {"xmlDocFull": false}}');
+  mStore := mRouted;
   Assert.IsTrue(mRouted.Migrate);
   Assert.Contains(mRouted.Text, '"xmlDocExpand": "collapsed"');
   // Beide Schlüssel: der neue gilt, der frühere wird nur entfernt.
   mRouted := TAtlasRoutedSettingsStore.Create(TMemoryStore.Create,
     '{"hints": {"xmlDocExpand": "last", "xmlDocFull": false}}');
+  mStore := mRouted;
   Assert.IsTrue(mRouted.Migrate);
   Assert.Contains(mRouted.Text, '"xmlDocExpand": "last"');
   Assert.IsFalse(mRouted.Text.Contains('xmlDocFull'), mRouted.Text);
   // Kaputte Datei bleibt unangetastet.
   mRouted := TAtlasRoutedSettingsStore.Create(TMemoryStore.Create, '{"hints": {"xmlDocFull": ');
+  mStore := mRouted;
   Assert.IsFalse(mRouted.Migrate);
   // Der Dialog der globalen Einstellungen räumt den Text vor dem Anzeigen auf.
   Assert.IsFalse(TAtlasRoutedSettingsStore.FormerKeysMigrated('{"hints": {"xmlDocFull": true}}').Contains(
