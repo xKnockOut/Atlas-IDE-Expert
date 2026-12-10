@@ -33,6 +33,7 @@ uses
   Winapi.Windows,
   Winapi.ShellAPI,
   System.SysUtils,
+  System.Classes,
   System.Variants,
   System.UITypes,
   Vcl.Dialogs,
@@ -208,12 +209,15 @@ begin
 end;
 
 procedure Defer(AAction: TProc);
+var
+  mQueued: TThreadProcedure;
 begin
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
+  mQueued :=
     procedure
     begin
       AAction();
-    end);
+    end;
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Build, mQueued);
 end;
 
 function IsEnabled: Boolean;

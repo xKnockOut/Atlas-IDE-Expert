@@ -50,6 +50,19 @@ uses
   Core.CrashCases,
   Shell.Composition.ServerCommands;
 
+/// <summary>Befehle zu Projektoptionen, Gruppe, DCUs und Quellen.</summary>
+procedure AddProjectCommands(const ACommands: TJSONArray);
+begin
+  ACommands.Add(TLspProjectOptions.cCommand);
+  ACommands.Add(TLspProjectChanges.cCommand);
+  ACommands.Add(TLspGroupOrder.cCommand);
+  ACommands.Add(TLspDcuCheck.cCommand);
+  ACommands.Add(TLspUnitSummary.cCommand);
+  ACommands.Add(TLspProjectOptionSearch.cCommand);
+  ACommands.Add(TLspUnitSources.cCommand);
+  ACommands.Add(TLspConditionalOverview.cCommand);
+end;
+
 { TShellCapabilities }
 
 class function TShellCapabilities.Build: TJSONObject;
@@ -95,14 +108,7 @@ begin
   mCommands.Add(TShellServerCommands.cSelectBuildCommand);
   mCommands.Add(TShellServerCommands.cSelectProjectCommand);
   mCommands.Add(TShellServerCommands.cRebuildIndexCommand);
-  mCommands.Add(TLspProjectOptions.cCommand);
-  mCommands.Add(TLspProjectChanges.cCommand);
-  mCommands.Add(TLspGroupOrder.cCommand);
-  mCommands.Add(TLspDcuCheck.cCommand);
-  mCommands.Add(TLspUnitSummary.cCommand);
-  mCommands.Add(TLspProjectOptionSearch.cCommand);
-  mCommands.Add(TLspUnitSources.cCommand);
-  mCommands.Add(TLspConditionalOverview.cCommand);
+  AddProjectCommands(mCommands);
   mCommands.Add(cClearIndexCommand);
   mCommands.Add(TLspPullDiagnostics.cRecheckCommand);
   mCommands.Add(TBugReport.cCommand);

@@ -128,6 +128,8 @@ end;
 function PathEditorVisible: Boolean;
 begin
   Result := TAtlasBuildShellProjectParts.PathEditorStarted;
+end;
+
 function DcuCheckVisible: Boolean;
 begin
   Result := TAtlasBuildShellDcuCheck.Started;

@@ -25,7 +25,7 @@ type
   TAtlasDcuCheckService = class
   private
     FServices: TAtlasDcuServices;
-    function Arguments(const AContext: TAtlasDcuContext; const AUnits: TArray<string>): string;
+    class function Arguments(const AContext: TAtlasDcuContext; const AUnits: TArray<string>): string; static;
     procedure Report(const AFinding: TAtlasDcuFinding);
     procedure Answered(AInteractive: Boolean; const AContext: TAtlasDcuContext; const AAnswer: string;
       const ADone: TProc<Integer>);
@@ -119,10 +119,11 @@ end;
 
 procedure Finish(const ADone: TProc<Integer>; ACount: Integer);
 begin
-  if Assigned(ADone) then
+  if not Assigned(ADone) then
   begin
-    ADone(ACount);
+    Exit;
   end;
+  ADone(ACount);
 end;
 
 function FilesText(const AFiles: TArray<TAtlasDcuFile>): string;
@@ -271,7 +272,7 @@ begin
   end;
 end;
 
-function TAtlasDcuCheckService.Arguments(const AContext: TAtlasDcuContext; const AUnits: TArray<string>): string;
+class function TAtlasDcuCheckService.Arguments(const AContext: TAtlasDcuContext; const AUnits: TArray<string>): string;
 begin
   Result := '[{"outputFolder":' + TJsonText.Quote(AContext.OutputFolder) + ',"searchPaths":' +
     TJsonText.List(AContext.SearchFolders) + ',"libraryPaths":' + TJsonText.List(AContext.LibraryFolders) +
@@ -349,15 +350,11 @@ end;
 procedure TAtlasDcuCheckService.Offer(const AContext: TAtlasDcuContext; const AFiles: TArray<string>);
 var
   mList: string;
-  mIndex: Integer;
 begin
   mList := '';
-  for mIndex := 0 to High(AFiles) do
+  if Length(AFiles) > 0 then
   begin
-    if mIndex < cListed then
-    begin
-      mList := mList + AFiles[mIndex] + #13#10;
-    end;
+    mList := string.Join(#13#10, Copy(AFiles, 0, cListed)) + #13#10;
   end;
   if Length(AFiles) > cListed then
   begin
