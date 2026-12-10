@@ -10,8 +10,8 @@
 //   - Zweig: if True = then, False = else (oder keiner); while False = keiner;
 //     case: Wert des Selektors gegen die Werte der Marken (Bereiche nur bei
 //     Zahlen), ohne Treffer else (oder keiner). Offen = keine Vorhersage.
-//   - Text am Ende der Kopfzeile: „⟨= False · FOnline⟩“ (der entscheidende
-//     Teil einer and/or-Verknüpfung), bei case „⟨→ smManual⟩“.
+//   - Text am Ende der Kopfzeile: „‹= False · FOnline›“ (der entscheidende
+//     Teil einer and/or-Verknüpfung), bei case „‹→ smManual›“.
 //   - Blass: Zeilen der Zweige, die nicht drankommen, außer der Kopfzeile und
 //     Zeilen, die auch zum gewählten Zweig gehören.
 
@@ -91,8 +91,8 @@ uses
   Atlas.Text.Json;
 
 const
-  cOpen = '⟨';
-  cClose = '⟩';
+  cOpen = '‹';
+  cClose = '›';
   cDot = ' · ';
   cArrow = '→ ';
   cIsTrue = '= True';
