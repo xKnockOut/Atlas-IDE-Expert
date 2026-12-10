@@ -9,6 +9,7 @@
 interface
 
 uses
+  System.SysUtils,
   System.Classes,
   System.TypInfo,
   ToolsAPI,
@@ -20,11 +21,14 @@ type
   private
     FDesigner: IDesigner;
     FEditor: IOTAFormEditor;
+    FPlaceIn: TProc<TComponent, TComponent>;
     /// <summary>Formular-Editor zum Formular dieses Designers; nil, wenn er nicht im aktiven Fenster steht.</summary>
     function Editor: IOTAFormEditor;
   public
-    /// <summary>AEditor darf nil sein: Dann sucht Delete den Editor im aktiven Fenster.</summary>
-    constructor Create(const ADesigner: IDesigner; const AEditor: IOTAFormEditor);
+    /// <summary>AEditor darf nil sein: Dann sucht Delete den Editor im aktiven Fenster. APlaceIn hängt eine
+    /// neue Komponente in das verlangte Elternelement.</summary>
+    constructor Create(const ADesigner: IDesigner; const AEditor: IOTAFormEditor;
+      const APlaceIn: TProc<TComponent, TComponent>);
     function Root: TComponent;
     procedure Modified;
     function DeleteComponent(const AKey: string): Boolean;
@@ -37,16 +41,17 @@ type
 implementation
 
 uses
-  Atlas.ToolsApi.Designer.View,
-  Atlas.IDE.Designer.Forms.DuplicateRow;
+  Atlas.ToolsApi.Designer.View;
 
 { TAtlasIdeDesignSurface }
 
-constructor TAtlasIdeDesignSurface.Create(const ADesigner: IDesigner; const AEditor: IOTAFormEditor);
+constructor TAtlasIdeDesignSurface.Create(const ADesigner: IDesigner; const AEditor: IOTAFormEditor;
+  const APlaceIn: TProc<TComponent, TComponent>);
 begin
   inherited Create;
   FDesigner := ADesigner;
   FEditor := AEditor;
+  FPlaceIn := APlaceIn;
 end;
 
 function TAtlasIdeDesignSurface.Editor: IOTAFormEditor;
@@ -91,7 +96,7 @@ begin
   Result := FDesigner.CreateComponent(AClass, AParent, 0, 0, 0, 0);
   // Der Designer legt Steuerelemente nicht immer im verlangten Elternelement an, sondern z. B. auf dem Formular; das
   // gilt für jedes Werkzeug (In Reihe duplizieren, Einpacken, Beschriftungen, Rückgängig).
-  TAtlasDuplicateRow.PlaceIn(Result, AParent);
+  FPlaceIn(Result, AParent);
 end;
 
 function TAtlasIdeDesignSurface.MethodExists(const AName: string): Boolean;
