@@ -22,6 +22,8 @@ type
     [Test]
     procedure StoreGivesFindingsWithLineTextWithoutInactiveUsesAndTests;
     [Test]
+    procedure ListHintsShowsDimmedUsesHintsInTheList;
+    [Test]
     procedure ReadLineFillsTextOfUnopenedFiles;
     [Test]
     procedure KeysDoNotDependOnTheLine;
@@ -259,6 +261,43 @@ begin
     mInactive := Problem(0, '', 'Test', TAtlasProblemSeverity.Error);
     mInactive.Source := TAtlasProblemStore.cTestSource;
     Assert.IsFalse(TAtlasFindings.IsFinding(mInactive));
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TAtlasFindingsTests.ListHintsShowsDimmedUsesHintsInTheList;
+var
+  mStore: TAtlasProblemStore;
+  mInactive, mUnused, mMovable, mKept: TAtlasProblem;
+  mStamp: Integer;
+  mItems: TArray<TAtlasFinding>;
+begin
+  mStore := TAtlasProblemStore.Create;
+  try
+    mInactive := Problem(0, '', 'inaktiv', TAtlasProblemSeverity.Hint);
+    mInactive.Unnecessary := True;
+    mUnused := Problem(0, 'unused-uses', 'ungenutzt', TAtlasProblemSeverity.Hint);
+    mUnused.Unnecessary := True;
+    mUnused.UsesUnit := 'System.Math';
+    mUnused.UsesState := TAtlasProblem.cUsesUnused;
+    mMovable := Problem(0, 'uses-only-in-implementation', 'verschiebbar', TAtlasProblemSeverity.Hint);
+    mMovable.UsesUnit := 'System.Types';
+    mMovable.UsesState := TAtlasProblem.cUsesImplementation;
+    mKept := Problem(0, 'unused-uses', 'behalten', TAtlasProblemSeverity.Hint);
+    mKept.UsesUnit := 'System.Classes';
+    mKept.UsesState := TAtlasProblem.cUsesInitialization;
+    mStore.Update('C:\P\A.pas', 'unit A;' + #10 + '    x := 1;   ' + #10, True,
+      [Problem(1, 'r', 'Treffer', TAtlasProblemSeverity.Warning), mInactive, mUnused, mMovable, mKept], '', True);
+    Assert.AreEqual(1, Integer(Length(TAtlasFindings.FromStore(mStore, nil, nil))), 'Vorgabe des Speichers: ohne');
+    mStamp := mStore.Stamp('C:\P\A.pas');
+    mStore.ListHints := True;
+    Assert.AreNotEqual(mStamp, mStore.Stamp('C:\P\A.pas'), 'Wechsel baut die Datei neu');
+    mItems := TAtlasFindings.FromStore(mStore, nil, nil);
+    Assert.AreEqual(3, Integer(Length(mItems)), 'Treffer, ungenutzt, verschiebbar; nicht inaktiv, nicht behalten');
+    Assert.AreEqual(1, Integer(Length(mStore.ForFile('C:\P\A.pas'))), 'ForFile bleibt ohne Hinweise');
+    mStore.ListHints := False;
+    Assert.AreEqual(1, Integer(Length(TAtlasFindings.FromStore(mStore, nil, nil))));
   finally
     mStore.Free;
   end;

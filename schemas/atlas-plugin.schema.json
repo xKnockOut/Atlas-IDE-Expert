@@ -5159,6 +5159,14 @@
       "x-parent": "problems.window.openFirst",
       "x-issue": "#1108"
     },
+    "ProblemsWindowHints": {
+      "type": "boolean",
+      "default": true,
+      "description": "Hinweise der Regeln, die im Editor nur abgeblendet erscheinen (ungenutzte uses-Einträge, uses-Einträge, die nur die implementation braucht), auch im Fenster „Atlas-Prüfung“ auflisten, mit ihrer Korrektur. Zähler und Statusleiste zählen sie nicht mit; aus = nur im Editor.",
+      "x-key": "problems.window.hints",
+      "x-area": "rules",
+      "x-page": "Prüfregeln"
+    },
     "ProblemsCompilerMerge": {
       "type": "string",
       "enum": [

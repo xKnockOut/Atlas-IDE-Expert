@@ -130,8 +130,10 @@ type
   private
     FCompilerMerge: Boolean;
     FDropDeletedLines: Boolean;
+    FListHints: Boolean;
     FHiddenTasks: TArray<string>;
     procedure SetCompilerMerge(AValue: Boolean);
+    procedure SetListHints(AValue: Boolean);
     /// <summary>Spalten der Bereiche AProblems in der Zeile (wie InactiveSpans).</summary>
     function SpansOf(const AFileName: string; const AProblems: TArray<TAtlasProblem>;
       ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
@@ -183,6 +185,11 @@ type
     function InactiveAt(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>;
     /// <summary>Ungenutzte uses-Einträge der Datei (#621).</summary>
     function UnusedUses(const AFileName: string): TArray<TAtlasProblem>;
+    /// <summary>uses-Einträge, die nur die implementation braucht (#2465), wie UnusedUses.</summary>
+    function MovableUses(const AFileName: string): TArray<TAtlasProblem>;
+    /// <summary>Hinweise der Datei, die der Editor nur abblendet (ungenutzte und verschiebbare uses-Einträge), für
+    /// die Liste des Fensters; leer ohne ListHints.</summary>
+    function ListedHints(const AFileName: string): TArray<TAtlasProblem>;
     /// <summary>Spalten ungenutzter uses-Einträge in der Zeile (0-basiert), wie InactiveSpans.</summary>
     function UsesSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
     /// <summary>Spalten der uses-Einträge im interface, die nur die implementation braucht (#2465), in der Zeile
@@ -211,6 +218,10 @@ type
     property CompilerMerge: Boolean read FCompilerMerge write SetCompilerMerge;
     /// <summary>Meldungen in gelöschten Zeilen bei Edit entfernen statt blass weiterzuführen (#1818).</summary>
     property DropDeletedLines: Boolean read FDropDeletedLines write FDropDeletedLines;
+    /// <summary>Abgeblendete uses-Hinweise auch in der Liste des Fensters (problems.window.hints; Vorgabe des
+    /// Speichers aus, die Einstellung an); ändert nur den Stand der Dateien, nicht ForFile (keine Wellenlinien).
+    /// </summary>
+    property ListHints: Boolean read FListHints write SetListHints;
   end;
 
 implementation
@@ -236,6 +247,22 @@ constructor TAtlasProblemStore.Create;
 begin
   inherited Create;
   FCompilerMerge := True;
+end;
+
+procedure TAtlasProblemStore.SetListHints(AValue: Boolean);
+var
+  mEntry: TEntry;
+begin
+  if FListHints = AValue then
+  begin
+    Exit;
+  end;
+  FListHints := AValue;
+  for mEntry in FEntries.Values do
+  begin
+    Touch(mEntry);
+  end;
+  Inc(FVersion);
 end;
 
 procedure TAtlasProblemStore.SetCompilerMerge(AValue: Boolean);
@@ -991,6 +1018,28 @@ begin
   begin
     CacheUses(mEntry);
     Result := mEntry.FUsesList;
+  end;
+end;
+
+function TAtlasProblemStore.MovableUses(const AFileName: string): TArray<TAtlasProblem>;
+var
+  mEntry: TEntry;
+begin
+  Result := nil;
+  mEntry := Find(AFileName);
+  if mEntry <> nil then
+  begin
+    CacheUses(mEntry);
+    Result := mEntry.FMovableList;
+  end;
+end;
+
+function TAtlasProblemStore.ListedHints(const AFileName: string): TArray<TAtlasProblem>;
+begin
+  Result := nil;
+  if FListHints then
+  begin
+    Result := UnusedUses(AFileName) + MovableUses(AFileName);
   end;
 end;
 

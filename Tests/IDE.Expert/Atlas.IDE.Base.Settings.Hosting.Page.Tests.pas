@@ -613,6 +613,7 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'ProblemsWindowOpenFirst').Checked);
     Assert.AreEqual(0, mPage.Part<TAtlasSettingsRulesPart>.ProblemsWindowClosedUnitsChoice.Choice);
     Assert.IsTrue(CheckOf(mPage, 'ProblemsWindowShowCleanActive').Checked);
+    Assert.IsTrue(CheckOf(mPage, 'ProblemsWindowHints').Checked, 'uses-Hinweise in der Liste: Vorgabe an');
     Assert.AreSame(mPage.NodeSheet('rules.window'), SheetOf(CheckOf(mPage, 'ProblemsWindowOpenFirst')));
     Assert.AreSame(mPage.NodeSheet('rules.window'),
       SheetOf(mPage.Part<TAtlasSettingsRulesPart>.ProblemsWindowClosedUnitsChoice));
@@ -623,11 +624,13 @@ begin
     Assert.IsFalse(CheckOf(mPage, 'ProblemsWindowShowCleanActive').Enabled, 'Schalter gesperrt');
     mPage.Part<TAtlasSettingsRulesPart>.ProblemsWindowClosedUnitsChoice.Choice := 2;
     CheckOf(mPage, 'ProblemsWindowShowCleanActive').Checked := False;
+    CheckOf(mPage, 'ProblemsWindowHints').Checked := False;
     mSettings := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSettings);
     Assert.IsFalse(mSettings.ProblemsWindowOpenFirst);
     Assert.AreEqual('hidden', mSettings.ProblemsWindowClosedUnits);
     Assert.IsFalse(mSettings.ProblemsWindowShowCleanActive);
+    Assert.IsFalse(mSettings.ProblemsWindowHints);
     CheckOf(mPage, 'ProblemsWindowOpenFirst').Checked := True;
     Assert.IsTrue(mPage.Part<TAtlasSettingsRulesPart>.ProblemsWindowClosedUnitsChoice.Enabled, 'wieder frei');
   finally

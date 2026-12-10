@@ -339,6 +339,8 @@ procedure TAtlasProblemsResults.Apply(const ASettings: TAtlasPluginSettings);
 begin
   // Bestätigte Compilermeldungen zusammenführen (problems.compilerMerge, #1024); ändert nur bei Wechsel.
   FStore.CompilerMerge := TAtlasProblemsPlan.CompilerMerge(ASettings);
+  // Abgeblendete uses-Hinweise auch in der Liste (problems.window.hints); ändert nur bei Wechsel.
+  FStore.ListHints := ASettings.ProblemsWindowHints;
   // Meldungen gelöschter Zeilen fallen weg statt blass auf die Folgezeile zu rutschen (#1818, editor.trackLines).
   FStore.DropDeletedLines := TAtlasProblemsPlan.DropDeletedLines(ASettings);
   ApplyIdeErrors;

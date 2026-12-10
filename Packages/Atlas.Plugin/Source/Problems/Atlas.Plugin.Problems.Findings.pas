@@ -202,7 +202,13 @@ type
     class function Concat(const AParts: TArray<TArray<TAtlasFinding>>): TArray<TAtlasFinding>; static;
     /// <summary>Aus einer Liste je Datei; vergibt die Schlüssel.</summary>
     class function FromProblems(const AFileName: string; const AProblems: TArray<TAtlasProblem>;
-      const ALines: TArray<string>): TArray<TAtlasFinding>; static;
+      const ALines: TArray<string>): TArray<TAtlasFinding>; overload; static;
+    /// <summary>Wie FromProblems; mit AListHints stehen auch die abgeblendeten uses-Hinweise (ungenutzt,
+    /// verschiebbar) in der Liste, übrige Hinweise (inaktive Zweige) nie.</summary>
+    class function FromProblems(const AFileName: string; const AProblems: TArray<TAtlasProblem>;
+      const ALines: TArray<string>; AListHints: Boolean): TArray<TAtlasFinding>; overload; static;
+    /// <summary>uses-Hinweis, den ListedHints des Speichers liefert (ungenutzt oder verschiebbar)?</summary>
+    class function IsListedHint(const AProblem: TAtlasProblem): Boolean; static;
     /// <summary>Ohne führenden und folgenden Leerraum, gekürzt auf AMax Zeichen mit „…“.</summary>
     class function Shorten(const AText: string; AMax: Integer): string; static;
     /// <summary>Wie viele von AProjectFiles hat der Server schon geliefert (Statuszeile „214 von 214 Units
@@ -523,7 +529,7 @@ var
   mProblem: TAtlasProblem;
   mDisk: TDiskLines;
 begin
-  mProblems := AStore.WithIde(AFileName);
+  mProblems := AStore.WithIde(AFileName) + AStore.ListedHints(AFileName);
   Result := nil;
   if mProblems = nil then
   begin
@@ -549,7 +555,7 @@ begin
       mLines[mProblem.StartLine] := mDisk.Line(mProblem.StartLine);
     end;
   end;
-  Result := FromProblems(AFileName, mProblems, mLines);
+  Result := FromProblems(AFileName, mProblems, mLines, AStore.ListHints);
 end;
 
 class function TAtlasFindings.Concat(const AParts: TArray<TArray<TAtlasFinding>>): TArray<TAtlasFinding>;
@@ -574,8 +580,20 @@ begin
   end;
 end;
 
+class function TAtlasFindings.IsListedHint(const AProblem: TAtlasProblem): Boolean;
+begin
+  Result := (AProblem.UsesState = TAtlasProblem.cUsesUnused) or
+    (AProblem.UsesState = TAtlasProblem.cUsesImplementation);
+end;
+
 class function TAtlasFindings.FromProblems(const AFileName: string; const AProblems: TArray<TAtlasProblem>;
   const ALines: TArray<string>): TArray<TAtlasFinding>;
+begin
+  Result := FromProblems(AFileName, AProblems, ALines, False);
+end;
+
+class function TAtlasFindings.FromProblems(const AFileName: string; const AProblems: TArray<TAtlasProblem>;
+  const ALines: TArray<string>; AListHints: Boolean): TArray<TAtlasFinding>;
 var
   mProblem: TAtlasProblem;
   mFinding: TAtlasFinding;
@@ -589,7 +607,7 @@ begin
   try
     for mProblem in AProblems do
     begin
-      if not IsFinding(mProblem) then
+      if not IsFinding(mProblem) and not (AListHints and IsListedHint(mProblem)) then
       begin
         Continue;
       end;
