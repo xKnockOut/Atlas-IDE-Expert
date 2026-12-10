@@ -8,7 +8,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.IDE.Build.GroupOrder.Contract;
 
 type
   [TestFixture]
@@ -24,6 +25,7 @@ type
     FGroup: string;
     FServer: Boolean;
     FOutputDirs: Boolean;
+    function Services: TAtlasGroupOrderServices;
     function Check(AInteractive: Boolean): Integer;
   public
     [Setup]
@@ -65,7 +67,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Build.GroupOrder.Contract,
   Atlas.IDE.Build.GroupOrder.Hosting.Service;
 
 const
@@ -105,21 +106,18 @@ begin
   FGroup := '';
 end;
 
-function TAtlasGroupOrderServiceTests.Check(AInteractive: Boolean): Integer;
+function TAtlasGroupOrderServiceTests.Services: TAtlasGroupOrderServices;
 var
-  mServices: TAtlasGroupOrderServices;
   mTest: TAtlasGroupOrderServiceTests;
-  mService: TAtlasGroupOrderService;
-  mResult: Integer;
 begin
   mTest := Self;
-  mServices := Default(TAtlasGroupOrderServices);
-  mServices.GroupFile :=
+  Result := Default(TAtlasGroupOrderServices);
+  Result.GroupFile :=
     function: string
     begin
       Result := mTest.FGroup;
     end;
-  mServices.Run :=
+  Result.Run :=
     function(const AArguments: string; const ADone: TProc<string>): Boolean
     begin
       Result := mTest.FServer;
@@ -129,35 +127,42 @@ begin
         ADone(mTest.FAnswers[mTest.FRequests.Count - 1]);
       end;
     end;
-  mServices.OutputDirs :=
+  Result.OutputDirs :=
     function: Boolean
     begin
       Result := mTest.FOutputDirs;
     end;
-  mServices.WriteText :=
+  Result.WriteText :=
     function(AFileName, AText: string): Boolean
     begin
       mTest.FWritten := AText;
       Result := AText <> '';
     end;
-  mServices.Message :=
+  Result.Message :=
     procedure(AText: string)
     begin
       mTest.FMessages.Add(AText);
     end;
-  mServices.Confirm :=
+  Result.Confirm :=
     function(AQuestion: string): Boolean
     begin
       Inc(mTest.FAsked);
       Result := mTest.FConfirm;
     end;
-  mServices.Defer :=
+  Result.Defer :=
     procedure(AAction: TProc)
     begin
       AAction();
     end;
+end;
+
+function TAtlasGroupOrderServiceTests.Check(AInteractive: Boolean): Integer;
+var
+  mService: TAtlasGroupOrderService;
+  mResult: Integer;
+begin
   mResult := -99;
-  mService := TAtlasGroupOrderService.Create(mServices);
+  mService := TAtlasGroupOrderService.Create(Services);
   try
     mService.Check(AInteractive,
       procedure(ACount: Integer)
