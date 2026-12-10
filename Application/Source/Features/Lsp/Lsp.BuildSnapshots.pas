@@ -53,6 +53,7 @@ uses
   System.DateUtils,
   Atlas.Text.Json,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Paths,
@@ -290,7 +291,7 @@ begin
       if SameText(TProjectPaths.Normalize(mFile.Path), TProjectPaths.Normalize(AFile)) and
         TFile.Exists(BlobFile(AFolder, mFile.Hash)) then
       begin
-        AAnswer.AddPair('text', TFile.ReadAllText(BlobFile(AFolder, mFile.Hash)));
+        AAnswer.AddPair('text', TFileEncoding.LoadText(BlobFile(AFolder, mFile.Hash)));
         mFound := True;
       end;
     end;

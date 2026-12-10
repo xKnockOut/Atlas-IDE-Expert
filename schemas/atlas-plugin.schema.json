@@ -7182,6 +7182,20 @@
       "description": "Nach einem Compile mit F2051 (Unit mit anderer Version kompiliert), F2063 oder F2084 die .dcu im Suchpfad des Projekts prüfen: dieselbe Unit in mehreren Ordnern, eine .dcu älter als ihre .pas außerhalb des Ausgabeordners, eine .dcu aus einer anderen Delphi-Version. Die Fundstellen mit Datum stehen in der Gruppe Atlas des Meldungsfensters; der Befehl „DCUs prüfen“ verschiebt sie nach Rückfrage in den Papierkorb und baut neu. Dateien unter dem RAD-Studio-Ordner werden nie angeboten. Aus = keine Prüfung nach Fehlern (der Befehl geht weiter)",
       "x-issue": "#552"
     },
+    "BuildSnapshots": {
+      "type": "integer",
+      "default": 5,
+      "minimum": 0,
+      "maximum": 50,
+      "x-key": "build.snapshots",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Schnappschüsse für „Was hat den Build kaputt gemacht?“",
+      "x-captionEn": "Snapshots for “What broke the build?”",
+      "x-control": "Zahl",
+      "description": "Nach jedem erfolgreichen Build des Benutzers speichert Atlas die Quelltexte der Units, die zu diesem Projekt gehören, im Cache (nur die geänderten, ein Inhalt nur einmal) und behält die letzten so vielen Stände; 0 = aus. Schlägt ein Build fehl, zeigt der Befehl „Was hat den Build kaputt gemacht?“ die seit dem letzten erfolgreichen Build geänderten Dateien (Dateien mit Fehlern zuerst) und vergleicht eine Datei mit ihrem damaligen Stand. Die Schnappschüsse bleiben beim Schließen des Projekts erhalten",
+      "x-issue": "#555"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",

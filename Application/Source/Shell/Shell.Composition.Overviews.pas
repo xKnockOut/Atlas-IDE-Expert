@@ -30,7 +30,6 @@ uses
   Lsp.GroupAffected,
   Lsp.BuildSnapshots,
   Atlas.Common.Projects.BuildSnapshots,
-  Atlas.Common.Projects.BuildFingerprint,
   Lsp.SymbolPath,
   Lsp.DebugDisplay,
   Lsp.EventHandlers,
@@ -121,7 +120,8 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
-  Atlas.Common.Architecture.UsesGraph;
+  Atlas.Common.Architecture.UsesGraph,
+  Atlas.Common.Projects.BuildFingerprint;
 
 { TShellOverviews }
 

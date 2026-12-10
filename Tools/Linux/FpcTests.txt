@@ -1652,6 +1652,8 @@ Atlas.IDE.Build.GroupOrder.Hosting.Texts.Tests
 Atlas.IDE.Build.GroupOrder.Hosting.Service.Tests
 Atlas.IDE.Build.Affected.Hosting.Texts.Tests
 Atlas.IDE.Build.Affected.Hosting.Service.Tests
+Atlas.IDE.Build.Snapshots.Hosting.Texts.Tests
+Atlas.IDE.Build.Snapshots.Hosting.Service.Tests
 Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests
 Atlas.IDE.Build.Rebuild.Hosting.Service.Tests
 Atlas.IDE.Build.DcuCheck.Hosting.Texts.Tests

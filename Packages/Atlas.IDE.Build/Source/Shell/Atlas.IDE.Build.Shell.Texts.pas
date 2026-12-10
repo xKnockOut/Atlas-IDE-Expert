@@ -40,7 +40,8 @@ type
     SettingsAutoRebuild, SettingsAutoRebuildAsk, SettingsAutoRebuildAlways, SettingsAutoRebuildNever,
     ObsoleteBranchesCommand, SettingsObsoleteBranches,
     DcuCheckCommand, SettingsCheckDcus,
-    GroupAffectedCommand);
+    GroupAffectedCommand,
+    SnapshotsCommand, SettingsSnapshots);
 
   TAtlasBuildTexts = class
   public
@@ -145,7 +146,9 @@ const
      'Atlas: DCUs prüfen …',
      'Nach den Fehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und fremde prüfen und ' +
        'melden',
-     'Atlas: Betroffene Projekte der Gruppe bauen …'),
+     'Atlas: Betroffene Projekte der Gruppe bauen …',
+     'Atlas: Was hat den Build kaputt gemacht? …',
+     'Schnappschüsse für „Was hat den Build kaputt gemacht?“ (`build.snapshots`): so viele erfolgreiche Builds merkt sich Atlas (0 = aus)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -234,7 +237,9 @@ const
      'Atlas: Check DCUs …',
      'After the errors F2051, F2063 and F2084 check the .dcu in the search path for outdated, duplicate and ' +
        'foreign ones and report them',
-     'Atlas: Build affected projects of the group …'));
+     'Atlas: Build affected projects of the group …',
+     'Atlas: What broke the build? …',
+     'Snapshots for "What broke the build?" (`build.snapshots`): the number of successful builds Atlas remembers (0 = off)'));
 
 { TAtlasBuildTexts }
 

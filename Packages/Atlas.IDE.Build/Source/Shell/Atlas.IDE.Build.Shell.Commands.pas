@@ -125,6 +125,11 @@ begin
   Result := TAtlasBuildShellProjectParts.AffectedStarted;
 end;
 
+function SnapshotsVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.SnapshotsStarted;
+end;
+
 function ProjectOptionSearchVisible: Boolean;
 begin
   Result := TAtlasBuildShellProjectParts.SearchStarted;
@@ -308,6 +313,9 @@ begin
     // Nur betroffene Projekte der Gruppe bauen (#565): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.BuildAffected', TAtlasBuildTextId.GroupAffectedCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.RunAffected), AffectedVisible),
+    // Was hat den Build kaputt gemacht? (#555): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.BuildSnapshots', TAtlasBuildTextId.SnapshotsCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.RunSnapshots), SnapshotsVisible),
     // Suche über alle Projektoptionen (#792): sichtbar, solange dialogs.projectOptionsSearch an ist (Teil läuft).
     Command('Atlas.ProjectOptionSearch', TAtlasBuildTextId.ProjectOptionSearchCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowSearch), ProjectOptionSearchVisible),
@@ -385,7 +393,7 @@ begin
     ViewEntry('Atlas.Components'), MenuEntry('Atlas.CompilerMessages'), MenuEntry('Atlas.VersionInfo'),
     MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'), MenuEntry('Atlas.RuntimeFiles'),
     MenuEntry('Atlas.ExeSize'), MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder'),
-    MenuEntry('Atlas.BuildAffected'),
+    MenuEntry('Atlas.BuildAffected'), MenuEntry('Atlas.BuildSnapshots'),
     MenuEntry('Atlas.ProjectOptionSearch'),
     MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary'),
     MenuEntry('Atlas.UnitSources'),

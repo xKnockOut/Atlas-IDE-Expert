@@ -11,6 +11,9 @@ uses
   Atlas.Plugin.Settings.Exchange;
 
 const
+  /// <summary>build.snapshots (#555): Vorgabe und Obergrenze der gemerkten Builds.</summary>
+  cDefaultSnapshots = 5;
+  cMaxSnapshots = 50;
   cMinCheckDelay = 500;
   cMaxCheckDelay = 10000;
   cMinCheckMax = 200;
@@ -480,6 +483,9 @@ type
     /// <summary>Nach den Compilerfehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und
     /// fremde prüfen und melden (build.checkDcus, #552).</summary>
     BuildCheckDcus: Boolean;
+    /// <summary>So viele erfolgreiche Builds merkt sich Atlas für „Was hat den Build kaputt gemacht?“
+    /// (build.snapshots, #555); 0 = aus.</summary>
+    BuildSnapshots: Integer;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -658,6 +664,7 @@ begin
   Result.BuildCheckGroupOrder := True;
   Result.BuildCheckOutputDirs := True;
   Result.BuildCheckDcus := True;
+  Result.BuildSnapshots := cDefaultSnapshots;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.DefaultDelivery;
@@ -706,6 +713,7 @@ begin
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
   DialogsVersionInfoAutoIncrement := NormalizedName(DialogsVersionInfoAutoIncrement, cVersionAutoIncrementNames);
+  BuildSnapshots := EnsureRange(BuildSnapshots, 0, cMaxSnapshots);
   BuildNotifyAfterSeconds := EnsureRange(BuildNotifyAfterSeconds, 0, TAtlasLongBuild.cMaxSeconds);
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
     BuildDeploymentCheck)];
@@ -785,6 +793,7 @@ begin
   AIo.Flag('BuildCheckGroupOrder', BuildCheckGroupOrder);
   AIo.Flag('BuildCheckOutputDirs', BuildCheckOutputDirs);
   AIo.Flag('BuildCheckDcus', BuildCheckDcus);
+  AIo.Number('BuildSnapshots', BuildSnapshots);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   ExchangeDelivery(AIo);
