@@ -20,6 +20,14 @@ type
     /// gültiges XML ist. Ohne AFileExists und AReadText (nil) gilt das Dateisystem.</summary>
     class function Collect(const AProjectFile: string; const AExternal: TArray<string>;
       const AFileExists: TIncludeFileExists; const AReadText: TIncludeReadText): TConditionalOverview; static;
+    /// <summary>Text der Projektdatei AProjectFile. Sind AFileExists und AReadText nil, setzt die Routine das
+    /// Dateisystem ein. EProjectError, wenn die Datei nicht lesbar ist.</summary>
+    class function ReadProject(const AProjectFile: string; var AFileExists: TIncludeFileExists;
+      var AReadText: TIncludeReadText): string; static;
+    /// <summary>Quelldateien des Projekts (.dproj-Text AText): Hauptdatei und Units mit Pfad, ohne Doppelte;
+    /// AFileExists entscheidet über Einträge ohne Endung.</summary>
+    class function SourceFiles(const AProjectFile, AText: string; const AFileExists: TIncludeFileExists):
+      TArray<string>; static;
   end;
 
 implementation
@@ -58,8 +66,10 @@ begin
   end;
 end;
 
-/// <summary>Quelldateien des Projekts: Hauptdatei und Units mit Pfad, ohne Doppelte.</summary>
-function SourceFiles(const AProjectFile, AText: string; const AFileExists: TIncludeFileExists): TArray<string>;
+{ TConditionalCollector }
+
+class function TConditionalCollector.SourceFiles(const AProjectFile, AText: string;
+  const AFileExists: TIncludeFileExists): TArray<string>;
 var
   mOptions: TDprojOptions;
   mInfo: TProjectInfo;
@@ -89,7 +99,22 @@ begin
   end;
 end;
 
-{ TConditionalCollector }
+class function TConditionalCollector.ReadProject(const AProjectFile: string; var AFileExists: TIncludeFileExists;
+  var AReadText: TIncludeReadText): string;
+begin
+  if not Assigned(AFileExists) then
+  begin
+    AFileExists := TIncludeFiles.DiskExists();
+  end;
+  if not Assigned(AReadText) then
+  begin
+    AReadText := TIncludeFiles.DiskReadText();
+  end;
+  if not AReadText(AProjectFile, Result) then
+  begin
+    raise EProjectError.Create(cTexts[TConditionalOverviewText.NotReadable].Fmt([AProjectFile]));
+  end;
+end;
 
 class function TConditionalCollector.Collect(const AProjectFile: string; const AExternal: TArray<string>;
   const AFileExists: TIncludeFileExists; const AReadText: TIncludeReadText): TConditionalOverview;
@@ -103,19 +128,8 @@ var
   mRead: TIncludeReadText;
 begin
   mExists := AFileExists;
-  if not Assigned(mExists) then
-  begin
-    mExists := TIncludeFiles.DiskExists();
-  end;
   mRead := AReadText;
-  if not Assigned(mRead) then
-  begin
-    mRead := TIncludeFiles.DiskReadText();
-  end;
-  if not mRead(AProjectFile, mText) then
-  begin
-    raise EProjectError.Create(cTexts[TConditionalOverviewText.NotReadable].Fmt([AProjectFile]));
-  end;
+  mText := ReadProject(AProjectFile, mExists, mRead);
   mSymbols := TProjectConditionals.Read(AProjectFile, mText);
   mResolve := TIncludeFiles.Resolver(mSymbols.SearchPaths, mExists, mRead);
   mFiles := nil;

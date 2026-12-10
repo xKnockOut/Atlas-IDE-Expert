@@ -815,6 +815,7 @@ Editing.CodeActions.Tests
 Editing.ChangeSignature.Protocol.Tests
 Atlas.Common.Semantics.UsesActions.Tests
 Editing.MethodWithoutSelf.Protocol.Tests
+Editing.ObsoleteBranches.Protocol.Tests
 Editing.OutToResult.Tests
 Editing.OutToResult.Protocol.Tests
 Editing.ExtractClass.Tests
@@ -1233,8 +1234,11 @@ Atlas.Common.Projects.OptionSearch.Tests
 Atlas.Common.Projects.Changes.Tests
 Atlas.Common.Projects.ConditionalSymbols.Tests
 Atlas.Common.Projects.ConditionalOverview.Tests
+Atlas.Common.Projects.ObsoleteBranches.Tests
 Atlas.Common.Projects.ConditionalReport.Tests
 Atlas.Common.Pascal.ConditionalScanner.Tests
+Atlas.Common.DelphiVersions.Supported.Tests
+Atlas.Common.Pascal.VersionBranches.Tests
 Atlas.Common.Projects.UnitSources.Tests
 Atlas.Common.Index.UnitSources.Tests
 Atlas.Common.Projects.UnitListings.Tests
@@ -1359,6 +1363,7 @@ Rules.Builtin.PackageKind.Tests
 Rules.Builtin.ProjectBuildConfig.Tests
 Rules.Builtin.ProjectDefineScope.Tests
 Rules.Builtin.UndefinedConditional.Tests
+Rules.Builtin.ObsoleteVersionBranch.Tests
 Rules.Builtin.ProjectStartup.Tests
 Rules.Builtin.ProjectFormComment.Tests
 Rules.Builtin.Performance.DynamicArrays.Tests

@@ -137,6 +137,11 @@ begin
   Result := TAtlasBuildShellProjectParts.ConditionalSymbolsStarted;
 end;
 
+function ObsoleteBranchesVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.ObsoleteBranchesStarted;
+end;
+
 function StartProfilesVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.StartProfiles and TAtlasBuildShellStartProfiles.Started;
@@ -302,6 +307,10 @@ begin
     Command('Atlas.ConditionalSymbols', TAtlasBuildTextId.ConditionalSymbolsCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowConditionalSymbols),
       ConditionalSymbolsVisible),
+    // Veraltete Versionszweige (#574): sichtbar, solange build.obsoleteBranches an ist (Teil läuft).
+    Command('Atlas.ObsoleteBranches', TAtlasBuildTextId.ObsoleteBranchesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowObsoleteBranches),
+      ObsoleteBranchesVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),

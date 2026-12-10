@@ -37,7 +37,8 @@ type
     PathEditorSearchCommand, PathEditorLibraryCommand, SettingsPathEditor,
     UnitSourcesCommand, SettingsSearchPathDoctor,
     ConditionalSymbolsCommand, SettingsConditionalSymbols,
-    SettingsAutoRebuild, SettingsAutoRebuildAsk, SettingsAutoRebuildAlways, SettingsAutoRebuildNever);
+    SettingsAutoRebuild, SettingsAutoRebuildAsk, SettingsAutoRebuildAlways, SettingsAutoRebuildNever,
+    ObsoleteBranchesCommand, SettingsObsoleteBranches);
 
   TAtlasBuildTexts = class
   public
@@ -136,7 +137,9 @@ const
      'Sauber neu bauen, wenn der Make der IDE nicht reicht',
      'Einmal fragen und den Grund nennen',
      'Ohne Rückfrage neu bauen (Hinweis im Meldungsfenster)',
-     'Nie eingreifen'),
+     'Nie eingreifen',
+     'Atlas: Veraltete Versionszweige auflösen …',
+     'Veraltete Versionszweige (Befehl „Veraltete Versionszweige auflösen“: Zweige, die für alle unterstützten Delphi-Versionen gleich ausfallen, im ganzen Projekt auflösen)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -219,7 +222,9 @@ const
      'Rebuild cleanly when the IDE''s Make is not enough',
      'Ask once and name the reason',
      'Rebuild without asking (note in the Messages view)',
-     'Never step in'));
+     'Never step in',
+     'Atlas: Resolve obsolete version branches…',
+     'Obsolete version branches (command "Resolve obsolete version branches": resolve branches that have the same result for all supported Delphi versions in the whole project)'));
 
 { TAtlasBuildTexts }
 
