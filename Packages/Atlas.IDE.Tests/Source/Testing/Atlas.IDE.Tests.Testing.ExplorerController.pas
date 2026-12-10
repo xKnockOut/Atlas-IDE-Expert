@@ -688,7 +688,8 @@ begin
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
   mResults := TAtlasTestExplorer.ResultsOf(FNodes[ANode], FUnits, StatusInput(FProject).Cases);
   mFrame.SetDetails(TAtlasIdeExplorerChanges.DetailLines(FNodes[ANode], FUnits) + FlakyDetails(FNodes[ANode], FUnits) +
-    TAtlasTestExplorer.DetailLines(mResults, FRefs, mTexts));
+    TAtlasTestExplorer.DetailLines(mResults, FRefs, mTexts) +
+    FLogs.PhaseLines(FProject, mName, FNodes[ANode].Kind = TAtlasTestNodeKind.Fixture));
   // Neuer verkleinerter Fall einer Eigenschaftsprüfung (#2629): Knopf „Als [TestCase] übernehmen“.
   mFrame.SetPinCase(FPins.Offer(FNodes[ANode], mResults));
 end;

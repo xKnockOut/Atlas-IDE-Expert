@@ -1932,6 +1932,7 @@ Atlas.IDE.Tests.Testing.Lists.Tests
 Atlas.IDE.Tests.Testing.Hosting.ListText.Tests
 Atlas.IDE.Tests.Testing.ListFile.Tests
 Atlas.IDE.Tests.Testing.Log.Tests
+Atlas.IDE.Tests.Testing.Phases.Tests
 Atlas.IDE.Editor.InlayHints.Store.Tests
 Atlas.Plugin.Files.Entries.Tests
 Atlas.IDE.Editor.InlayHints.Plan.Tests
