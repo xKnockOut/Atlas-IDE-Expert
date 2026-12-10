@@ -160,7 +160,9 @@ type
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
   Winapi.Windows,
+{$ENDIF}
   System.Classes,
   System.IOUtils,
   System.JSON,
