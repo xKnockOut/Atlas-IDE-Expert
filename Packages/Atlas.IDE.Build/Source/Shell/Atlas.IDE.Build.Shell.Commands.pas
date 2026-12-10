@@ -275,6 +275,22 @@ begin
   Result.Visible := VersionInfoVisible;
 end;
 
+/// <summary>Die Befehle, die mehrere Builds auslösen oder auswerten: betroffene Projekte (#565), Schnappschüsse
+/// (#555) und alle Kombinationen (#553).</summary>
+function BuildFlowCommands: TArray<TAtlasModuleCommand>;
+begin
+  Result := [
+    // Nur betroffene Projekte der Gruppe bauen (#565): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.BuildAffected', TAtlasBuildTextId.GroupAffectedCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.RunAffected), AffectedVisible),
+    // Was hat den Build kaputt gemacht? (#555): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.BuildSnapshots', TAtlasBuildTextId.SnapshotsCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.RunSnapshots), SnapshotsVisible),
+    // Alle Konfigurationen und Plattformen bauen (#553): ein Befehl auf Abruf; während des Laufs bricht er ab.
+    Command('Atlas.BuildMatrix', TAtlasBuildTextId.MatrixCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunMatrix), MatrixVisible)];
+end;
+
 function Commands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
@@ -315,12 +331,6 @@ begin
     // Kompilierreihenfolge der Projektgruppe prüfen (#557): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.CheckGroupOrder', TAtlasBuildTextId.GroupOrderCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellGroupOrder.Check), GroupOrderVisible),
-    // Nur betroffene Projekte der Gruppe bauen (#565): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
-    Command('Atlas.BuildAffected', TAtlasBuildTextId.GroupAffectedCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.RunAffected), AffectedVisible),
-    // Was hat den Build kaputt gemacht? (#555): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
-    Command('Atlas.BuildSnapshots', TAtlasBuildTextId.SnapshotsCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.RunSnapshots), SnapshotsVisible),
     // Suche über alle Projektoptionen (#792): sichtbar, solange dialogs.projectOptionsSearch an ist (Teil läuft).
     Command('Atlas.ProjectOptionSearch', TAtlasBuildTextId.ProjectOptionSearchCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowSearch), ProjectOptionSearchVisible),
@@ -343,9 +353,6 @@ begin
     // Veraltete und fremde .dcu im Suchpfad finden (#552): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.CheckDcus', TAtlasBuildTextId.DcuCheckCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellDcuCheck.Check), DcuCheckVisible),
-    // Alle Konfigurationen und Plattformen bauen (#553): ein Befehl auf Abruf; während des Laufs bricht er ab.
-    Command('Atlas.BuildMatrix', TAtlasBuildTextId.MatrixCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunMatrix), MatrixVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -360,6 +367,7 @@ begin
     // Startprofile (#575): Auswahl für das aktive Projekt; sichtbar, solange StartProfiles an ist.
     Command('Atlas.StartProfile', TAtlasBuildTextId.StartProfilesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, ShowStartProfilePicker), StartProfilesVisible)];
+  Result := Result + BuildFlowCommands;
 end;
 
 { Menü }
