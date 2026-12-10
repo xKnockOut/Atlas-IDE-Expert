@@ -101,7 +101,8 @@ end;
 
 procedure TAtlasMatrixService.Say(const AText: string);
 begin
-  if not Assigned(FServices.Message) then
+  // Leere Zeilen bleiben aus dem Meldungsfenster weg.
+  if (AText = '') or not Assigned(FServices.Message) then
   begin
     Exit;
   end;
