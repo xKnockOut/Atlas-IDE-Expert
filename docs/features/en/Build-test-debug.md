@@ -381,6 +381,28 @@ When you save a unit Atlas shows in the status field what the change costs: “R
 - Setting `build.interfaceChangeCost` (Options › Compiler, default on): off = no request to the server, no field
 - Server command `atlas.interfaceChange` (files with their fingerprint at the last build, measurements; answer: kind of change per file, set, estimate)
 
+<a id="window-atlaspatheditor"></a>
+### Edit the search and library path
+
+"Why can the compiler not find the unit?" The window shows every entry of the path list with its resolved path and state and edits the list without touching the long line in the project options by hand.
+
+- Two commands: *Atlas › Build › Edit search path …* (search path of the active project, option `DCC_UnitSearchPath`) and *Edit library path …* (library path of the IDE per platform)
+- One tab per level: for the search path the base, every configuration (Debug, Release …) and each platform; for the library path the platforms of the IDE. The active configuration and platform opens first
+  - Each level shows its own list as it stands in the `.dproj`; the entry `$(DCC_UnitSearchPath)` stands for the list of the level above, it is kept and counts as "inherited"
+- The table shows per entry: number, text as stored, resolved path (macros such as `$(Platform)` and `$(BDS)` substituted, relative to the project folder), number of `.pas` and `.dcu`/`.dcp` files in the folder, state and "Present in"
+  - States: present, missing (error colour), only `.dcu`/`.dcp`, empty (no units), macro unknown, inherited and duplicate (same path as no. n, also when spelled differently like `..\Common` and `..\common\`; warning colour)
+  - "Present in" tells whether the entry is in all counterparts of the level (Debug and Release, the platforms of the library path), only here (bold) or in x of y
+- Editing: `Add …` (folder picker; the entry goes before the reference to the level above), `Edit` (`F2`, double click), `Remove` (`Del`), `Alt+↑/↓` or drag to reorder, `Make relative` (relative to the project folder, also with `..`; not for macros, already relative paths and another drive)
+  - `Ctrl+V` inserts a list from the clipboard as single entries (`a;b;c` or one path per line), `Ctrl+C` copies the selected entries, all without a selection, separated by `;`
+  - "Apply to all configurations" (for the library path "Apply to all platforms") brings an entry that exists only in Debug into Release with one click; "Remove from all …" takes it out everywhere
+- The footer sums up before and after ("2 added, 1 removed"). `Apply` writes all changed levels in one step, `Cancel` and `Esc` discard everything
+  - Search path: the own value of every changed level goes into the project options of the IDE; the project counts as modified afterwards (`Ctrl+S` saves the `.dproj`)
+  - Library path: it lives per platform in the IDE registry; Atlas writes there and also sets the value in the IDE options when they still hold it in memory
+  - A message names what changed
+- Every folder is checked once when the window opens and after each change; opening can take a moment with slow network folders
+
+Setting: `dialogs.pathEditor`
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

@@ -33,7 +33,8 @@ type
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
     GroupOrderCommand, SettingsCheckGroupOrder,
     ComponentsCommand, SettingsBuildComponentsWindow,
-    ProjectOptionSearchCommand, SettingsProjectOptionsSearch, SettingsCheckOutputDirs);
+    ProjectOptionSearchCommand, SettingsProjectOptionsSearch, SettingsCheckOutputDirs,
+    PathEditorSearchCommand, PathEditorLibraryCommand, SettingsPathEditor);
 
   TAtlasBuildTexts = class
   public
@@ -121,7 +122,10 @@ const
      'Fenster „Atlas Components“ (Stückliste) anbieten',
      'Atlas: Optionen suchen …',
      'Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)',
-     'Ausgabeordner der Projektgruppe mitprüfen (gemeinsamer DCU-Ordner, dieselbe Ausgabedatei)'),
+     'Ausgabeordner der Projektgruppe mitprüfen (gemeinsamer DCU-Ordner, dieselbe Ausgabedatei)',
+     'Atlas: Suchpfad bearbeiten …',
+     'Atlas: Bibliothekspfad bearbeiten …',
+     'Pfad-Editor für Such- und Bibliothekspfade (Befehle „Suchpfad bearbeiten“ und „Bibliothekspfad bearbeiten“)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -193,7 +197,10 @@ const
      'Offer the “Atlas Components” window (bill of materials)',
      'Atlas: Search options…',
      'Project options search window (command "Search options…", palette "option:")',
-     'Also check the output folders of the project group (shared DCU folder, same output file)'));
+     'Also check the output folders of the project group (shared DCU folder, same output file)',
+     'Atlas: Edit search path…',
+     'Atlas: Edit library path…',
+     'Path editor for search and library paths (commands "Edit search path" and "Edit library path")'));
 
 { TAtlasBuildTexts }
 

@@ -616,6 +616,7 @@ type
     property BuildAnalyzeExeSize: Boolean read FBuild.BuildAnalyzeExeSize write FBuild.BuildAnalyzeExeSize;
     property DialogsProjectOptionsSearch: Boolean read FBuild.DialogsProjectOptionsSearch
       write FBuild.DialogsProjectOptionsSearch;
+    property DialogsPathEditor: Boolean read FBuild.DialogsPathEditor write FBuild.DialogsPathEditor;
     property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
       write FBuild.BuildSwitchesInStatusBar;
     property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;

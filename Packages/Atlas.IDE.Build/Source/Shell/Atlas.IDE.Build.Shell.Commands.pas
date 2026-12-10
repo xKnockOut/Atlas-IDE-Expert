@@ -122,6 +122,11 @@ begin
   Result := TAtlasBuildShellProjectParts.SearchStarted;
 end;
 
+function PathEditorVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.PathEditorStarted;
+end;
+
 function StartProfilesVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.StartProfiles and TAtlasBuildShellStartProfiles.Started;
@@ -275,6 +280,11 @@ begin
     // Suche über alle Projektoptionen (#792): sichtbar, solange dialogs.projectOptionsSearch an ist (Teil läuft).
     Command('Atlas.ProjectOptionSearch', TAtlasBuildTextId.ProjectOptionSearchCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowSearch), ProjectOptionSearchVisible),
+    // Pfad-Editor (#781): sichtbar, solange dialogs.pathEditor an ist (Teil läuft).
+    Command('Atlas.PathEditorSearch', TAtlasBuildTextId.PathEditorSearchCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowPathSearch), PathEditorVisible),
+    Command('Atlas.PathEditorLibrary', TAtlasBuildTextId.PathEditorLibraryCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowPathLibrary), PathEditorVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -330,7 +340,8 @@ begin
     ViewEntry('Atlas.Components'), MenuEntry('Atlas.CompilerMessages'), MenuEntry('Atlas.VersionInfo'),
     MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'), MenuEntry('Atlas.RuntimeFiles'),
     MenuEntry('Atlas.ExeSize'), MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder'),
-    MenuEntry('Atlas.ProjectOptionSearch')];
+    MenuEntry('Atlas.ProjectOptionSearch'),
+    MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
