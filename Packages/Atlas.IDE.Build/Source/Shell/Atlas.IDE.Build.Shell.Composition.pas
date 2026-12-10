@@ -246,18 +246,6 @@ begin
   Result := ALevel <> TAtlasSafeLevel.Minimal;
 end;
 
-{ Pfad-Editor (#781) }
-
-procedure StartPathEditor;
-begin
-  TAtlasBuildShellPathEditor.Start;
-end;
-
-procedure StopPathEditor;
-begin
-  TAtlasBuildShellPathEditor.Stop;
-end;
-
 function Parts: TArray<IAtlasFeaturePart>;
 begin
   Result := [
