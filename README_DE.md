@@ -12,7 +12,7 @@ Funktionsumfang und Ausbaustufen stehen in den [Issues](https://github.com/xKnoc
 
 ## Schnellstart
 
-Voraussetzung ist RAD Studio bzw. Delphi ab Version 12. Fertige Pakete stehen unter [Releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases); die Releases 1.0.0 bis 1.2.0 enthalten das Plugin nur für Delphi 13. Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md), kurze zweisprachige Fassungen stehen in [docs/Release-Notizen](docs/Release-Notizen/), die jüngste zu [2.4.1](docs/Release-Notizen/2.4.1.md).
+Voraussetzung ist RAD Studio bzw. Delphi ab Version 12. Fertige Pakete stehen unter [Releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases); die Releases 1.0.0 bis 1.2.0 enthalten das Plugin nur für Delphi 13. Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md), kurze zweisprachige Fassungen stehen in [docs/Release-Notizen](docs/Release-Notizen/), die jüngste zu [2.4.2](docs/Release-Notizen/2.4.2.md).
 
 **Weg A – Release-Paket von Hand einbinden:**
 

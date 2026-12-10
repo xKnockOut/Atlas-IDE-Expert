@@ -6,6 +6,23 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.4.2] - 2026-12-10
+
+### Neu
+- Fenster „Atlas-Prüfung“: Ungenutzte uses-Einträge (`unused-uses`) und uses-Einträge, die nur die implementation braucht (`uses-only-in-implementation`), erscheinen jetzt auch in der Befundliste, mit ihrer Korrektur, bisher nur abgeblendet im Editor. Zähler und Statusleiste zählen sie nicht mit. Abschaltbar mit `problems.window.hints` (Seite „Prüfregeln“, Vorgabe an).
+
+### Geändert
+- Schnellbefehl `/helper`: Die Vorlage trägt statt des Kommentars „Nur ein Helper je Typ ist wirksam“ XMLDoc für den Helper und seine Methoden (Enum-, Mengen- und einfacher Helper).
+
+### Behoben
+- Aktivitätsleisten: Ein Fenster, bei dem im Fenstermenü „Andockbar“ abgewählt ist, wird beim Klick auf seinen Eintrag nicht mehr in der IDE angedockt, sondern nur gezeigt.
+- Globale Einstellungen: Das Speichern fragt nicht mehr bei jedem Mal „Hinweise zu den Einstellungen. Trotzdem speichern?“. `tests.leakSetup` kennt jetzt auch der Server (Fehlalarm „Unbekannte Einstellung“), und das veraltete `hints.xmlDocFull` wird beim Laden, Speichern und im Dialog auf `hints.xmlDocExpand` übernommen und aus `settings.json` entfernt.
+- Designer: „In Reihe duplizieren“ legt die Kopien im selben Elternelement an wie die Originale (z. B. im Panel) statt auf dem Formular. Legt der Designer eine Kopie anderswo ab, hängt Atlas sie in das Elternelement des Originals.
+- Index: Der Server wartet nicht mehr bis zu 120 s auf eine andere Instanz (z. B. einen MCP-Server), die die Cache-Sperre nur hält, ohne zu schreiben; er liest den vorhandenen Cache sofort (#3788).
+- Rinne: Nach dem Anfordern oder Abgeben einer Rinnenspalte (z. B. beim Debuggen) zeichnet Atlas den Editor vollständig neu; eine zweite, tote Faltmarke neben der echten blieb sonst bis zum nächsten Bildlauf stehen.
+- Vervollständigung: Eigenschaften mit einem Alias eines eingebauten Typs (z. B. `Text: TCaption`) passen jetzt zu einer string-Zuweisung und stehen unter „Passt zu String“ statt unter „Weitere“; vorher kam `TextHint` vor `Text`. Dasselbe gilt für einen erwarteten Alias-Typ.
+- Bedingungen vorausschauen: Der Hinweis hinter `if`, `while` und `case` (`‹= False · FOnline›`) erschien mit Kästchen statt der Klammern, weil die Winkelklammern (U+27E8/U+27E9) in den Editorschriften fehlen. Er nutzt jetzt `‹` und `›`.
+
 ## [2.4.1] - 2026-12-09
 
 ### Neu

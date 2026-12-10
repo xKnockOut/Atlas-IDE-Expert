@@ -12,7 +12,7 @@ Features and roadmap are tracked in the [issues](https://github.com/xKnockOut/At
 
 ## Quick start
 
-You need RAD Studio or Delphi 12 or later. Ready-made downloads are on the [releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases) page; releases 1.0.0 to 1.2.0 contain the plugin for Delphi 13 only. What is new in each version is listed in the [changelog](CHANGELOG.md) (German); short bilingual summaries are in [docs/Release-Notizen](docs/Release-Notizen/), the latest for [2.4.1](docs/Release-Notizen/2.4.1.md).
+You need RAD Studio or Delphi 12 or later. Ready-made downloads are on the [releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases) page; releases 1.0.0 to 1.2.0 contain the plugin for Delphi 13 only. What is new in each version is listed in the [changelog](CHANGELOG.md) (German); short bilingual summaries are in [docs/Release-Notizen](docs/Release-Notizen/), the latest for [2.4.2](docs/Release-Notizen/2.4.2.md).
 
 **Option A – add the release package by hand:**
 
