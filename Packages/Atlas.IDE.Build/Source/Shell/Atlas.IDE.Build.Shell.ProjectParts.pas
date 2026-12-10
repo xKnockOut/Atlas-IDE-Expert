@@ -122,7 +122,7 @@ end;
 
 procedure StartPackageReload;
 begin
-  TAtlasBuildShellPackageReload.Start(GScope);
+  TAtlasBuildShellPackageReload.Start;
 end;
 
 procedure StopPackageReload;

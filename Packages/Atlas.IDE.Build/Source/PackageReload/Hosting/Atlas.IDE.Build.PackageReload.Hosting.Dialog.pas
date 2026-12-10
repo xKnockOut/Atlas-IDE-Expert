@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Build.PackageReload.Hosting.Dialog;
 
-// Rückfrage „Package austauschen“ (#534), reine VCL, im Code gebaut: Offene Formulare nutzen Komponenten aus dem Package,
-// das gebaut wird. Der Benutzer entscheidet, ob Atlas die Formulare schließt und das Package austauscht oder ohne
+// Rückfrage „Package austauschen“ (#534), reine VCL, im Code gebaut: Offene Formulare nutzen Komponenten aus dem
+// Package, das gebaut wird. Der Benutzer entscheidet, ob Atlas die Formulare schließt und das Package austauscht oder ohne
 // Austausch gebaut wird. Atlas schließt nichts ohne diese Antwort.
 
 interface
@@ -41,23 +41,19 @@ constructor TAtlasPackageReloadDialog.CreateDialog(AOwner: TComponent; const APa
   const AForms: TArray<string>);
 var
   mButtons: TAtlasButtonRow;
-  mForms: string;
-  mForm: string;
+  mForms: TArray<string>;
+  mIndex: Integer;
 begin
   inherited CreateDialog(AOwner, TAtlasPackageReloadStrings.Text(TAtlasPackageReloadTextId.AskTitle), cDialogWidth);
-  mForms := '';
-  for mForm in AForms do
+  SetLength(mForms, Length(AForms));
+  for mIndex := 0 to High(AForms) do
   begin
-    if mForms <> '' then
-    begin
-      mForms := mForms + ', ';
-    end;
-    mForms := mForms + ExtractFileName(mForm);
+    mForms[mIndex] := ExtractFileName(AForms[mIndex]);
   end;
   FNote := AddNote(cNoteHeight);
   FNote.ShowAccelChar := False;
-  FNote.ShowNote(TAtlasPackageReloadStrings.Fmt(TAtlasPackageReloadTextId.AskText, [APackage, mForms]),
-    TAtlasSignalKind.Warn);
+  FNote.ShowNote(TAtlasPackageReloadStrings.Fmt(TAtlasPackageReloadTextId.AskText,
+    [APackage, string.Join(', ', mForms)]), TAtlasSignalKind.Warn);
   mButtons := AddButtonRow;
   mButtons.AddButton(TAtlasPackageReloadStrings.Text(TAtlasPackageReloadTextId.AskClose),
     TAtlasButtonKind.Default).ModalResult := mrOk;

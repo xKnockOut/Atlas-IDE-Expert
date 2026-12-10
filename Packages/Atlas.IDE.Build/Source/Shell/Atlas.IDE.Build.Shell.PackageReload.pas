@@ -3,19 +3,16 @@
 // Design-Packages nach dem Build neu laden (#534) in der IDE: setzt die Dienste von
 // Atlas.IDE.Build.PackageReload.Hosting.Service mit allem zusammen, was nur die IDE kann (installierte Packages und
 // offene Formulare über die Open Tools API, die Rückfrage, die Meldungsansicht), und trägt einen Teilnehmer an den
-// Compile-Ereignissen ein: Vor dem Build eines installierten Packages entlädt er es (build.reloadPackages), nach dem Ende
-// oder einem Abbruch lädt er es wieder. Nur im Hauptthread.
+// Compile-Ereignissen ein: Vor dem Build eines installierten Packages entlädt er es (build.reloadPackages), nach
+// dem Ende oder einem Abbruch lädt er es wieder. Nur im Hauptthread.
 
 interface
-
-uses
-  Atlas.IDE.Base.Foundation.Modules;
 
 type
   TAtlasBuildShellPackageReload = class
   public
     /// <summary>Dienste anmelden und den Teilnehmer an den Compile-Ereignissen eintragen.</summary>
-    class procedure Start(const AScope: IAtlasModuleScope); static;
+    class procedure Start; static;
     /// <summary>Teilnehmer zurücknehmen und entladene Packages wieder laden.</summary>
     class procedure Stop; static;
     class function Started: Boolean; static;
@@ -113,7 +110,7 @@ end;
 
 { TAtlasBuildShellPackageReload }
 
-class procedure TAtlasBuildShellPackageReload.Start(const AScope: IAtlasModuleScope);
+class procedure TAtlasBuildShellPackageReload.Start;
 var
   mServices: TAtlasPackageReloadServices;
   mEvents: TAtlasCompileEvents;

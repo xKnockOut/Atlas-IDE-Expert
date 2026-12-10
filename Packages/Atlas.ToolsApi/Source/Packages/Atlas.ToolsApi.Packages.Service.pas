@@ -4,7 +4,8 @@
 // Reihenfolge der IDE, Zustand und Palette je Package, Entladen und Laden (IOTAPackageInfo.Loaded) sowie die offenen
 // Formulare mit den Klassennamen ihrer Komponenten und das Schließen eines Formulars. Nur im Hauptthread. Was zu
 // tun ist, entscheidet Atlas.IDE.Build.PackageReload.
-// - Das Package bleibt beim Entladen in der Liste der IDE (SetLoaded(False) laut ToolsAPI), ein Neustart lädt es wieder.
+// - Das Package bleibt beim Entladen in der Liste der IDE (SetLoaded(False) laut ToolsAPI), ein Neustart lädt es
+//   wieder.
 // - Eine Komponente wird über INTAComponent mit dem Klassennamen gelesen, sonst mit GetComponentType.
 
 interface
