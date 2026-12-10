@@ -1,0 +1,2 @@
+### Neu
+- Sauber neu bauen, wenn der Make der IDE nicht reicht (#569): Atlas speichert bei jedem erfolgreichen Build einen Fingerabdruck (Inhalt aller Units und Include-Dateien, Symbole, codewirksame Schalter, Suchpfade, Ausgabeordner, Compilerversion) und vergleicht vor dem nächsten Build. Nach Branch-Wechsel, Zurücksetzen, geänderten Projektoptionen oder Delphi-Update löscht Atlas die betroffenen `.dcu` (bei geänderten Optionen alle) und baut neu (`build.autoRebuild`: fragen, immer, nie). Neuer Serverbefehl `atlas.server.buildFingerprint`.

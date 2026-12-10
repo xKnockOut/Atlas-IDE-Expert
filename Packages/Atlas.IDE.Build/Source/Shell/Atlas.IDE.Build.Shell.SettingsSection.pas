@@ -98,6 +98,12 @@ begin
     TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStopRunningProgramAlways),
     TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStopRunningProgramNever)],
     [cStopRunningProgramNames[0], cStopRunningProgramNames[1], cStopRunningProgramNames[2]]);
+  // Sauber neu bauen, wenn der Make nicht reicht (#569); Reihenfolge wie cAutoRebuildNames.
+  Choice('build.autoRebuild', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsAutoRebuild),
+    [TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsAutoRebuildAsk),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsAutoRebuildAlways),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsAutoRebuildNever)],
+    [cAutoRebuildNames[0], cAutoRebuildNames[1], cAutoRebuildNames[2]]);
   // Kompilierreihenfolge der Projektgruppe (#557).
   Switch('build.checkGroupOrder', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckGroupOrder));
   // Ausgabeordner der Projektgruppe (#562).

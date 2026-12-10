@@ -1631,6 +1631,20 @@ Schreiben zwei Projekte der Gruppe ihre `.dcu` in denselben Ordner, aber mit and
 
 Schalter: `build.checkOutputDirs`.
 
+## Sauber neu bauen, wenn der Make der IDE nicht reicht (#569)
+
+Der Make der IDE übersetzt nur Units, deren Quelltext neuer ist als die `.dcu`. In mehreren Lagen reicht das nicht: nach einem Branch-Wechsel, Merge, Pull, `svn update`/`svn switch`, Stash, Zurücksetzen oder dem Kopieren aus einer Sicherung (viele Dateien auf einmal, auch mit älterem Zeitstempel als die `.dcu`), nach geänderten bedingten Symbolen oder Schaltern in den Projektoptionen, geänderten Include-Dateien, Suchpfaden oder Ausgabeordnern und nach einem Delphi-Update (andere Compilerversion). Der Build liefert dann irreführende Fehler (F2051, F2063, interne Fehler) oder ein Programm mit altem Code.
+
+Atlas speichert bei jedem erfolgreichen Build je Projekt, Konfiguration und Plattform einen Fingerabdruck im Cache (`%LOCALAPPDATA%\Atlas\Fingerprint`): den Inhalt (SHA-256) aller Units und Include-Dateien, die das Projekt erreicht, die bedingten Symbole, die codewirksamen Schalter (`DCC_Optimize`, `DCC_RangeChecking`, `DCC_IntegerOverflowCheck`, `DCC_GenerateStackFrames`, `DCC_Assertions`, `DCC_DebugInformation`, `DCC_Alignment`, `DCC_MinimumEnumSize`, `DCC_WriteableConstants`, `DCC_ImportedDataReferences`), die Namensräume, die Suchpfade, den DCU-Ausgabeordner und die Compilerversion. Der Vergleich beruht auf dem Inhalt, nicht auf Zeitstempeln; er geht mit Git, SVN und ohne Versionsverwaltung. Der Server (`atlas.server.buildFingerprint`) hält die Hashes je Zeitstempel und Größe fest, ein Vergleich liest also nur die Dateien, die sich verändert haben, und wartet nie auf den Aufbau des Uses-Graphen.
+
+Daraus folgt, was neu zu übersetzen ist: Änderte sich ein Symbol, ein Schalter, ein Suchpfad, der Ausgabeordner oder der Compiler, das ganze Projekt (alle `.dcu` in den Ausgabeordnern des Projekts); sonst die geänderten Units, die Units, die eine geänderte Include-Datei einbinden, und alle Units, die von ihnen abhängen (Uses-Graph). Atlas löscht dafür nur `.dcu`-Dateien; den Neubau macht der Make der IDE.
+
+Einstellung `build.autoRebuild`: `ask` (Vorgabe) bricht den Build ab, nennt den Grund im Meldungsfenster und fragt einmal („Seit dem letzten erfolgreichen Build hat sich einiges geändert: … Das ganze Projekt jetzt neu bauen?“); nach „Ja“ löscht Atlas die `.dcu` und startet einen Build, nach „Nein“ läuft der nächste Build wie sonst und Atlas fragt für denselben Befund nicht noch einmal. `always` löscht ohne Rückfrage vor dem Compile und meldet es im Meldungsfenster. `never` greift nicht ein. Nur Builds des Benutzers zählen, nicht die Hintergrundprüfung und nicht Aufträge anderer (MCP).
+
+Der Befund entsteht im Hintergrund: Atlas fragt den Server alle 5 s für das aktive Projekt und vor jedem Build; liegt er beim Build noch nicht vor (der erste Build nach einer externen Änderung innerhalb weniger Sekunden), greift Atlas erst beim nächsten Build ein. Ohne gespeicherten Fingerabdruck (erster Build nach der Einführung, anderer Rechner) greift Atlas nie ein; der erste erfolgreiche Build legt ihn an. Bibliotheks-Units außerhalb des Projekts (Suchpfade) zählen nicht, ihre Änderung fängt nur die geänderte Compilerversion ab.
+
+Schalter: `build.autoRebuild`.
+
 ## Veraltete und fremde DCUs erkennen (#552)
 
 F2051 („Unit wurde mit einer anderen Version kompiliert“) und rätselhafte F2063 entstehen oft durch alte oder doppelte `.dcu`-Dateien im Suchpfad. Nach einem Compile mit F2051, F2063 oder F2084 und auf Befehl („Atlas: DCUs prüfen …“) sieht der Server (`atlas.server.dcuCheck`) den Ausgabeordner des Projekts, seinen Suchpfad und die Bibliothekspfade der IDE durch:

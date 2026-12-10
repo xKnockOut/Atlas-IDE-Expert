@@ -798,6 +798,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.Metrics.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitRelations.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.GroupOrder.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.BuildFingerprint.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DcuCheck.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.DcuFiles.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.InterfaceChange.pas"/>
