@@ -15,8 +15,13 @@ uses
 type
   TAtlasBuildShellParts = class
   public
-    /// <summary>Die vier Teile; AScope wird erst beim Start eines Teils gerufen.</summary>
+    /// <summary>Die fünf Teile; AScope wird erst beim Start eines Teils gerufen.</summary>
     class function PostBuild(const AScope: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>; static;
+    /// <summary>Eine Quelldatei wurde gespeichert (Kosten einer Änderung, #2636).</summary>
+    class procedure FileSaved(const AFileName: string); static;
+    /// <summary>Befehl „Alle Kombinationen bauen“ (#553) und ob er sichtbar ist.</summary>
+    class procedure RunMatrix; static;
+    class function MatrixVisible: Boolean; static;
   end;
 
 implementation
@@ -27,7 +32,8 @@ uses
   Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.InternalErrors,
   Atlas.IDE.Build.Shell.TabMarkers,
-  Atlas.IDE.Build.Shell.ChangeCost;
+  Atlas.IDE.Build.Shell.ChangeCost,
+  Atlas.IDE.Build.Shell.Matrix;
 
 var
   GScopeOf: TFunc<IAtlasModuleScope>;
@@ -80,7 +86,34 @@ begin
   TAtlasBuildShellChangeCost.Stop;
 end;
 
+{ Alle Kombinationen bauen (#553) }
+
+procedure StartMatrix;
+begin
+  TAtlasBuildShellMatrix.Start;
+end;
+
+procedure StopMatrix;
+begin
+  TAtlasBuildShellMatrix.Stop;
+end;
+
 { TAtlasBuildShellParts }
+
+class procedure TAtlasBuildShellParts.FileSaved(const AFileName: string);
+begin
+  TAtlasBuildShellChangeCost.FileSaved(AFileName);
+end;
+
+class procedure TAtlasBuildShellParts.RunMatrix;
+begin
+  TAtlasBuildShellMatrix.Run;
+end;
+
+class function TAtlasBuildShellParts.MatrixVisible: Boolean;
+begin
+  Result := TAtlasBuildShellMatrix.Started;
+end;
 
 class function TAtlasBuildShellParts.PostBuild(const AScope: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;
 begin
@@ -113,7 +146,13 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellTabMarkers.Wanted;
-      end, TAtlasBuildShellTabMarkers.Started, StartTabMarkers, StopTabMarkers)];
+      end, TAtlasBuildShellTabMarkers.Started, StartTabMarkers, StopTabMarkers),
+    // Alle Kombinationen bauen (#553): nur ein Befehl auf Abruf; der Teil gibt ihn frei und räumt beim Abmelden auf.
+    TAtlasFeaturePart.When('Matrix',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := ALevel <> TAtlasSafeLevel.Minimal;
+      end, TAtlasBuildShellMatrix.Started, StartMatrix, StopMatrix)];
 end;
 
 end.

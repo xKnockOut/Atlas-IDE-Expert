@@ -114,6 +114,8 @@ begin
   Switch('build.checkOutputDirs', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckOutputDirs));
   // Veraltete und fremde .dcu nach F2051, F2063 und F2084 (#552).
   Switch('build.checkDcus', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckDcus));
+  // Alle Kombinationen bauen (#553).
+  Line('build.matrix', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildMatrix));
   // Versionsinfo aller Konfigurationen (#790); Reihenfolge wie cVersionAutoIncrementNames.
   Switch('dialogs.versionInfo', TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.SettingsWindow));
   Choice('dialogs.versionInfo.autoIncrement',

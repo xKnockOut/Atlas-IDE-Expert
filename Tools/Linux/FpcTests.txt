@@ -1660,6 +1660,7 @@ Atlas.Plugin.Build.MessageReport.Tests
 Atlas.Plugin.Build.FollowUps.Tests
 Atlas.Plugin.Build.RoutineStarts.Tests
 Atlas.Plugin.Build.ErrorInsightCheck.Tests
+Atlas.Plugin.Build.Matrix.Tests
 Atlas.Plugin.Build.InternalError.Tests
 Atlas.Plugin.Build.InternalFixMemory.Tests
 Atlas.Plugin.Build.FinishedListener.Tests
@@ -1670,6 +1671,8 @@ Atlas.IDE.Build.Messages.Hosting.Texts.Tests
 Atlas.IDE.Build.ErrorInsight.Hosting.Texts.Tests
 Atlas.IDE.Build.ChangeCost.Tracking.Tests
 Atlas.IDE.Build.ChangeCost.Hosting.Texts.Tests
+Atlas.IDE.Build.Matrix.Hosting.Texts.Tests
+Atlas.IDE.Build.Matrix.Hosting.Service.Tests
 Atlas.IDE.Build.InternalErrors.Dependents.Tests
 Atlas.IDE.Build.InternalErrors.Hosting.Texts.Tests
 Atlas.IDE.Build.TabMarkers.Hosting.Texts.Tests

@@ -40,7 +40,8 @@ type
     SettingsAutoRebuild, SettingsAutoRebuildAsk, SettingsAutoRebuildAlways, SettingsAutoRebuildNever,
     ObsoleteBranchesCommand, SettingsObsoleteBranches,
     DcuCheckCommand, SettingsCheckDcus,
-    GroupAffectedCommand);
+    GroupAffectedCommand,
+    MatrixCommand, SettingsBuildMatrix);
 
   TAtlasBuildTexts = class
   public
@@ -147,7 +148,9 @@ const
      'Atlas: DCUs prüfen …',
      'Nach den Fehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und fremde prüfen und ' +
        'melden',
-     'Atlas: Betroffene Projekte der Gruppe bauen …'),
+     'Atlas: Betroffene Projekte der Gruppe bauen …',
+     'Atlas: Alle Kombinationen bauen …',
+     'Kombinationen für „Alle Kombinationen bauen“ (Konfiguration|Plattform, Komma; leer = alle)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -238,7 +241,9 @@ const
      'Atlas: Check DCUs …',
      'After the errors F2051, F2063 and F2084 check the .dcu in the search path for outdated, duplicate and ' +
        'foreign ones and report them',
-     'Atlas: Build affected projects of the group …'));
+     'Atlas: Build affected projects of the group …',
+     'Atlas: Build all combinations …',
+     'Combinations for “Build all combinations” (configuration|platform, comma; empty = all)'));
 
 { TAtlasBuildTexts }
 

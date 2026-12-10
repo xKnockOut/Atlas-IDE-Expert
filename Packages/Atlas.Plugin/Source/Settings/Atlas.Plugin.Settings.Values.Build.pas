@@ -484,6 +484,9 @@ type
     /// <summary>Nach den Compilerfehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und
     /// fremde prüfen und melden (build.checkDcus, #552).</summary>
     BuildCheckDcus: Boolean;
+    /// <summary>Kombinationen für „Alle Kombinationen bauen“ (build.matrix, #553): „Konfiguration|Plattform“ durch
+    /// Komma getrennt; leer = alle, die das Projekt kennt.</summary>
+    BuildMatrix: string;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -663,6 +666,7 @@ begin
   Result.BuildCheckGroupOrder := True;
   Result.BuildCheckOutputDirs := True;
   Result.BuildCheckDcus := True;
+  Result.BuildMatrix := '';
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.DefaultDelivery;
@@ -791,6 +795,7 @@ begin
   AIo.Flag('BuildCheckGroupOrder', BuildCheckGroupOrder);
   AIo.Flag('BuildCheckOutputDirs', BuildCheckOutputDirs);
   AIo.Flag('BuildCheckDcus', BuildCheckDcus);
+  AIo.Text('BuildMatrix', BuildMatrix);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   ExchangeDelivery(AIo);

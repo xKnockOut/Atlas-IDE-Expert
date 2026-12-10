@@ -47,11 +47,11 @@ uses
   Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Shell.GroupOrder,
   Atlas.IDE.Build.Shell.DcuCheck,
+  Atlas.IDE.Build.Shell.Parts,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Shell.TaskSaves,
-  Atlas.IDE.Build.Shell.ChangeCost,
   Atlas.IDE.Build.Shell.TaskSetup,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Texts;
@@ -118,6 +118,11 @@ end;
 function GroupOrderVisible: Boolean;
 begin
   Result := TAtlasBuildShellGroupOrder.Started;
+end;
+
+function MatrixVisible: Boolean;
+begin
+  Result := TAtlasBuildShellParts.MatrixVisible;
 end;
 
 function AffectedVisible: Boolean;
@@ -330,6 +335,9 @@ begin
     // Veraltete und fremde .dcu im Suchpfad finden (#552): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.CheckDcus', TAtlasBuildTextId.DcuCheckCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellDcuCheck.Check), DcuCheckVisible),
+    // Alle Konfigurationen und Plattformen bauen (#553): ein Befehl auf Abruf; während des Laufs bricht er ab.
+    Command('Atlas.BuildMatrix', TAtlasBuildTextId.MatrixCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunMatrix), MatrixVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -390,7 +398,7 @@ begin
     MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary'),
     MenuEntry('Atlas.UnitSources'),
     MenuEntry('Atlas.ConditionalSymbols'),
-    MenuEntry('Atlas.CheckDcus')];
+    MenuEntry('Atlas.CheckDcus'), MenuEntry('Atlas.BuildMatrix')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
@@ -516,7 +524,7 @@ procedure FileSaved(AFileName: string);
 begin
   TAtlasBuildShellTaskSaves.FileSaved(AFileName);
   // Kosten einer Änderung im interface (#2636).
-  TAtlasBuildShellChangeCost.FileSaved(AFileName);
+  TAtlasBuildShellParts.FileSaved(AFileName);
 end;
 
 function Info: TAtlasModuleInfo;
