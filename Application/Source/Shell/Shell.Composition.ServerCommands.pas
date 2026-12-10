@@ -71,6 +71,7 @@ type
     function RunSelectProject(const AArguments: TJSONArray): TJSONValue;
     function RunProjectOptions(const AArguments: TJSONArray): TJSONValue;
     function RunProjectChanges(const AArguments: TJSONArray): TJSONValue;
+    function RunGroupOrder(const AArguments: TJSONArray): TJSONValue;
     function RunProjectSbom(const AArguments: TJSONArray): TJSONValue;
     function RunSbomComponents(const AArguments: TJSONArray): TJSONValue;
     function RunSbomDetails(const AArguments: TJSONArray): TJSONValue;
@@ -105,11 +106,13 @@ uses
   Atlas.Common.Index.Cache,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Projects.Contract,
+  Atlas.Common.Projects.GroupOrder,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.SettingsCommands,
   Lsp.ProjectOptions,
   Lsp.ProjectChanges,
+  Lsp.GroupOrder,
   Lsp.ProjectSbom,
   Lsp.SbomComponents,
   Lsp.SbomDetails,
@@ -433,6 +436,19 @@ begin
   Result := TLspSbomDetails.Run(AArguments);
 end;
 
+function TShellServerCommands.RunGroupOrder(const AArguments: TJSONArray): TJSONValue;
+var
+  mReader: TGroupReadText;
+begin
+  // Kompilierreihenfolge einer Projektgruppe (#557); gelesen wird von der Platte, geschrieben vom Plugin.
+  mReader :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TLinterFiles.ReadText(AFileName, AText);
+    end;
+  Result := TLspGroupOrder.Run(AArguments, mReader);
+end;
+
 function TShellServerCommands.ProjectWorkspaces: TArray<TCoreWorkspace>;
 var
   mWorkspace: TCoreWorkspace;
@@ -488,6 +504,8 @@ begin
   ACommands.RegisterConcurrent(TLspProjectOptions.cCommand, RunProjectOptions);
   // Änderungen einer Projektdatei zwischen zwei Ständen (#561).
   ACommands.RegisterConcurrent(TLspProjectChanges.cCommand, RunProjectChanges);
+  // Kompilierreihenfolge der Projektgruppe prüfen und Abhängigkeiten eintragen (#557).
+  ACommands.RegisterConcurrent(TLspGroupOrder.cCommand, RunGroupOrder);
   // Stückliste eines Projekts für den Release-Build, Befunde an den Bibliotheken (#3617).
   ACommands.RegisterConcurrent(TLspProjectSbom.cCommand, RunProjectSbom);
   // Fenster „Atlas Components“: Komponenten lesen und Angaben ergänzen (#3618).

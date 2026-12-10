@@ -24,6 +24,8 @@ type
     [Test]
     procedure OpenSetupOfFixtureIsRunning;
     [Test]
+    procedure OpenTearDownOfFixtureOfFormat3IsRunning;
+    [Test]
     procedure OnlyStartedFixtureIsRunning;
     [Test]
     procedure ClosedFixtureIsNotRunning;
@@ -148,6 +150,21 @@ begin
   Assert.AreEqual<TAtlasTestRunningKind>(TAtlasTestRunningKind.FixtureSetup, mRunning.Kind);
   Assert.AreEqual(cFixture, mRunning.Name, 'die Fixture, nicht ein Test');
   Assert.AreEqual<Int64>(2, mRunning.StartedMs);
+end;
+
+procedure TAtlasTestHangTests.OpenTearDownOfFixtureOfFormat3IsRunning;
+var
+  mRunning: TAtlasTestRunning;
+begin
+  // Ab Format 3 hat TearDownFixture eigene Marken (G): Ein Hänger dort ist wie einer im Setup der Fixture.
+  mRunning := TAtlasTestHangs.Running(Head('3') + Line(1, 'F+', cFixture) + Line(2, 'S+', '') + Line(3, 'S-', '') +
+    Line(4, 'T+', cFirst) + Line(5, 'T-', '') + Line(6, 'G+', ''));
+  Assert.AreEqual<TAtlasTestRunningKind>(TAtlasTestRunningKind.FixtureSetup, mRunning.Kind);
+  Assert.AreEqual(cFixture, mRunning.Name);
+  Assert.AreEqual<Int64>(6, mRunning.StartedMs);
+  Assert.AreEqual<TAtlasTestRunningKind>(TAtlasTestRunningKind.None,
+    TAtlasTestHangs.Running(Head('3') + Line(1, 'F+', cFixture) + Line(2, 'G+', '') + Line(3, 'G-', '') +
+    Line(4, 'F-', '')).Kind, 'ein beendetes TearDown hängt nicht');
 end;
 
 procedure TAtlasTestHangTests.OnlyStartedFixtureIsRunning;

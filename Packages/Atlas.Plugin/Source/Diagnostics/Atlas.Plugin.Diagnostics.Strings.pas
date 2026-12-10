@@ -38,7 +38,10 @@ type
     DiagColTotal, DiagColMean, DiagColMax, DiagColSlow, DiagColShare, DiagColTime, DiagColAction, DiagColDuration,
     DiagColRequest, DiagColCount, DiagColWaitedCount, DiagColWaited, DiagColTimedOut, DiagColCancelled, DiagColFailed,
     DiagColSource, DiagColTooSlow, DiagColWithAtlas, HangEvalButton, HangEvalHint, HangEvalRunning, HangEvalTitle,
-    HangEvalNothing, HangEvalIssues, HangEvalCopy);
+    HangEvalNothing, HangEvalIssues, HangEvalCopy, PackageLoadsTitle, PackageLoadsColumnPackage, PackageLoadsColumnMs,
+    PackageLoadsColumnTypical, PackageLoadsColumnNote, PackageLoadsEstimated, PackageLoadsOutlier, PackageLoadsSummary,
+    PackageLoadsMethod, PackageLoadsHowTo, PackageLoadsNone, PackageLoadsOff, PackageLoadsCopy, PackageLoadsClose,
+    PackageLoadsReportHeading);
 
   TAtlasDiagnosticsStrings = class
   public
@@ -237,7 +240,23 @@ const
      'Hänger auswerten',
      'Nichts auszuwerten: %s',
      'Issues:',
-     'Kopieren'),
+     'Kopieren',
+     'Ladezeit der Packages',
+     'Package',
+     'Zeit (ms)',
+     'Üblich (ms)',
+     'Hinweis',
+     'geschätzt',
+     'langsamer als sonst',
+     '%d Packages, zusammen %d ms, %d frühere Starts im Vergleich',
+     'Gemessen ab dem Laden von Atlas: Ein Package kostet die Zeit bis zum Laden des nächsten (Laden, ' +
+       'Initialisierung und Register). Was vor Atlas geladen wurde, ist nach der Dateigröße geschätzt.',
+     'Ein Package schaltet man unter Komponente › Packages installieren ab; Atlas ändert dort nichts.',
+     'Noch keine Werte: Atlas misst beim Start der IDE.',
+     'Die Messung ist aus (Einstellung diagnostics.packageLoadTimes).',
+     'Kopieren',
+     'Schließen',
+     'Ladezeit der Packages'),
     ('No command-line compiler',
      'RAD Studio without a command-line compiler detected (Starter or Community). Builds for AI assistants run ' +
        'through the IDE; project tasks using dcc or MSBuild do not run here.',
@@ -420,7 +439,23 @@ const
      'Hang analysis',
      'Nothing to analyze: %s',
      'Issues:',
-     'Copy'));
+     'Copy',
+     'Package load times',
+     'Package',
+     'Time (ms)',
+     'Usual (ms)',
+     'Note',
+     'estimated',
+     'slower than usual',
+     '%d packages, %d ms in total, compared with %d earlier starts',
+     'Measured from the moment Atlas loads: a package costs the time until the next one is loaded (load, ' +
+       'initialization and Register). What was loaded before Atlas is estimated from the file size.',
+     'Turn a package off under Component › Install Packages; Atlas changes nothing there.',
+     'No values yet: Atlas measures while the IDE starts.',
+     'Measuring is off (setting diagnostics.packageLoadTimes).',
+     'Copy',
+     'Close',
+     'Package load times'));
 
 { TAtlasDiagnosticsStrings }
 

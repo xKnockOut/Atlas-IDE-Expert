@@ -144,17 +144,7 @@ type
     function ReadScope(const AKind: string; AMs: Int64; const AText: string): Boolean;
     /// <summary>Ergebnis, Meldung und Stack des offenen Tests (Format 2).</summary>
     procedure ReadDetail(const AKind, AText: string);
-    function Innermost: string;
   end;
-
-function TSideScan.Innermost: string;
-begin
-  Result := '';
-  if Length(Fixtures) > 0 then
-  begin
-    Result := Fixtures[High(Fixtures)];
-  end;
-end;
 
 /// <summary>Teil hinter dem letzten Punkt: die Klasse einer Fixture.</summary>
 function ShortName(const AFullName: string): string;
@@ -225,7 +215,7 @@ procedure TSideScan.BeginTest(AMs: Int64; const AText: string);
 begin
   InTest := True;
   TestName := AText;
-  TestFixture := Innermost;
+  TestFixture := TAtlasTestLog.InnermostOf(Fixtures);
   TestMs := AMs;
   Code := '';
   Failure := '';
@@ -250,13 +240,13 @@ begin
     end;
     FixtureOnly := False;
   end
-  else if AKind = TAtlasTestLog.cKindSetupBegin then
+  else if (AKind = TAtlasTestLog.cKindSetupBegin) or (AKind = TAtlasTestLog.cKindTearDownFixtureBegin) then
   begin
     InSetup := True;
     SetupMs := AMs;
     FixtureOnly := False;
   end
-  else if AKind = TAtlasTestLog.cKindSetupEnd then
+  else if (AKind = TAtlasTestLog.cKindSetupEnd) or (AKind = TAtlasTestLog.cKindTearDownFixtureEnd) then
   begin
     InSetup := False;
     FixtureOnly := False;
@@ -370,13 +360,13 @@ begin
   else if mScan.InSetup and (Length(mScan.Fixtures) > 0) then
   begin
     Result.Kind := TAtlasTestRunningKind.FixtureSetup;
-    Result.Name := mScan.Innermost;
+    Result.Name := TAtlasTestLog.InnermostOf(mScan.Fixtures);
     Result.StartedMs := mScan.SetupMs;
   end
   else if mScan.FixtureOnly and (Length(mScan.Fixtures) > 0) then
   begin
     Result.Kind := TAtlasTestRunningKind.Fixture;
-    Result.Name := mScan.Innermost;
+    Result.Name := TAtlasTestLog.InnermostOf(mScan.Fixtures);
     Result.StartedMs := mScan.FixtureMs;
   end;
 end;

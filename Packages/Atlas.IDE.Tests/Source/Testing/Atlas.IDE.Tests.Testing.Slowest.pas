@@ -8,7 +8,9 @@
 // - Der Befehl zeigt das Fenster TAtlasTestsHost.Dialogs.Slowest mit allen Tests mit
 //   Dauer, der langsamste zuerst; die gewählte Zeile öffnet den Methodenkopf
 //   des Tests im Editor. Mit tests.slowdown (#2398) stehen dazu der Median der Läufe davor, die Verlaufsreihe und die
-//   Marke „langsamer geworden“ in der Liste; den Vergleich liefert der Verlauf der Läufe (ATrendOf).
+//   Marke „langsamer geworden“ in der Liste; den Vergleich liefert der Verlauf der Läufe (ATrendOf). Schreibt der
+//   Logger des Testprojekts Setup und TearDown getrennt (Format 3, #2619), zeigt die Liste dazu die Spalten Setup,
+//   Ausführung und TearDown je Test; ohne sie bleibt es bei der Dauer.
 // - Ohne Ergebnisse mit Dauer eine Zeile in der Meldungsansicht.
 
 interface
@@ -17,6 +19,7 @@ uses
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Durations,
+  Atlas.IDE.Tests.Testing.Phases,
   Atlas.IDE.Tests.Testing.Runner;
 
 type
@@ -28,6 +31,8 @@ type
     /// <summary>Testprojekt der gemerkten Ergebnisse; '' ohne.</summary>
     FProject: string;
     FCases: TArray<TTestCaseResult>;
+    /// <summary>Zeiten von Setup, Test und TearDown der gemerkten Läufe (#2619).</summary>
+    FPhases: TAtlasTestPhaseRun;
     /// <summary>Methodenkopf des Tests AFullName öffnen; sonst eine Meldung.</summary>
     procedure Open(const AFullName: string);
     /// <summary>Vergleich mit den Läufen davor für das Testprojekt der gemerkten Ergebnisse; nil ohne ATrendOf.
@@ -72,6 +77,7 @@ begin
   FNext := nil;
   FTrendOf := nil;
   FCases := nil;
+  FPhases := Default(TAtlasTestPhaseRun);
   inherited;
 end;
 
@@ -99,9 +105,11 @@ begin
   if not SameText(ATarget.Project, FProject) then
   begin
     FCases := nil;
+    FPhases := Default(TAtlasTestPhaseRun);
   end;
   FProject := ATarget.Project;
   FCases := TAtlasTestRun.Merged(FCases, ARun.Cases);
+  FPhases := TAtlasTestPhases.Merged(FPhases, TAtlasTestPhases.Parse(ARun.LogFile));
   if Assigned(FNext) then
   begin
     FNext(ATarget, ARun);
@@ -135,6 +143,7 @@ begin
     end;
   end;
   mList := Default(TAtlasTestSlowList);
+  mList.HasPhases := TAtlasTestPhases.AddTo(mRows, FPhases, FormatSettings.DecimalSeparator);
   mList.Rows := mRows;
   mList.SlowerCount := TAtlasTestDurations.SlowerCount(mRows);
   mList.SlowMs := mSlowMs;

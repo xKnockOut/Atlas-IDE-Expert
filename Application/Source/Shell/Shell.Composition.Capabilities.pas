@@ -38,6 +38,7 @@ uses
   Lsp.Baseline,
   Lsp.ProjectOptions,
   Lsp.ProjectChanges,
+  Lsp.GroupOrder,
   Lsp.UnitSummary,
   Lsp.WorkspaceFolders,
   Atlas.Common.Diagnostics.BugReport,
@@ -92,6 +93,7 @@ begin
   mCommands.Add(TShellServerCommands.cRebuildIndexCommand);
   mCommands.Add(TLspProjectOptions.cCommand);
   mCommands.Add(TLspProjectChanges.cCommand);
+  mCommands.Add(TLspGroupOrder.cCommand);
   mCommands.Add(TLspUnitSummary.cCommand);
   mCommands.Add(cClearIndexCommand);
   mCommands.Add(TLspPullDiagnostics.cRecheckCommand);

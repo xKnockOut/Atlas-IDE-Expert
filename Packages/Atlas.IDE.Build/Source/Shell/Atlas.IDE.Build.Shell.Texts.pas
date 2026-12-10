@@ -31,6 +31,7 @@ type
     SettingsBuildInternalErrorHelp,
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
+    GroupOrderCommand, SettingsCheckGroupOrder,
     ComponentsCommand, SettingsBuildComponentsWindow);
 
   TAtlasBuildTexts = class
@@ -113,6 +114,8 @@ const
      'Nach einem erfolgreichen Build die Größe der exe und die größte Zunahme melden (eine Zeile in der ' +
        'Meldungsansicht; braucht die detaillierte Map-Datei)',
      'Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)',
+     'Atlas: Projektgruppe prüfen …',
+     'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
      'Atlas: Komponenten (Stückliste) …',
      'Fenster „Atlas Components“ (Stückliste) anbieten'),
     ('Start profile: …',
@@ -180,6 +183,8 @@ const
      'After a successful build, report the exe size and the biggest growth (one line in the message view; needs ' +
        'the detailed map file)',
      'Show the cost of an interface change after saving (units, time)',
+     'Atlas: Check project group …',
+     'Check the compile order of the project group before every group build',
      'Atlas: Components (bill of materials) …',
      'Offer the “Atlas Components” window (bill of materials)'));
 

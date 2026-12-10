@@ -316,6 +316,8 @@ var
   mLimit: Integer;
   mLine: string;
 begin
+  // Ladezeit der Packages (#516): Die Benachrichtigung endet mit der freien Nachrichtenschleife.
+  FinishPackageLoads(ALoadMs);
   if SafeMode <> nil then
   begin
     SafeMode.Loaded(ALoadMs);

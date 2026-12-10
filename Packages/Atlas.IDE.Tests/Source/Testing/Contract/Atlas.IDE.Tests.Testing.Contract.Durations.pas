@@ -33,6 +33,11 @@ type
     /// <summary>Langsamer geworden (tests.slowdown) und die Marke dazu („3,1× langsamer“).</summary>
     Slower: Boolean;
     SlowerText: string;
+    /// <summary>Zeit von Setup, Test und TearDown dieses Tests („300 ms“, #2619); '' ohne Aufteilung (Seitendatei
+    /// des Loggers vor Format 3 oder ohne).</summary>
+    SetupText: string;
+    TestText: string;
+    TearDownText: string;
   end;
 
   /// <summary>Liste „Langsamste Tests“ mit den Grenzen im Hinweis: langsam ab SlowMs, langsamer geworden ab Factor und
@@ -44,6 +49,8 @@ type
     SlowMs: Integer;
     Factor: Integer;
     MinMs: Integer;
+    /// <summary>Die Zeilen tragen Setup, Test und TearDown getrennt (#2619): Die Liste zeigt dafür Spalten.</summary>
+    HasPhases: Boolean;
   end;
 
 
