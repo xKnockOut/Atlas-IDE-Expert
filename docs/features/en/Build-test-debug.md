@@ -1592,3 +1592,15 @@ Switch: `build.notifyAfterSeconds`.
 Before every group build (Make and Build) and on command (command "Atlas: Check project group …"), Atlas checks that each package a project of the group needs is built before it or listed as a dependency in the `.groupproj`. The server (`atlas.server.groupOrder`) finds the problem (wrong order, cycle with its path) in the saved group; it appears as a line in the Atlas group of the Messages view. The command offers, for each wrong order, to enter the dependency in the `.groupproj`; the file is written only after "Yes". Without a finding the check before the build stays silent.
 
 Switch: `build.checkGroupOrder`.
+
+## Find outdated and foreign DCUs (#552)
+
+F2051 ("unit was compiled with a different version") and puzzling F2063 often come from old or duplicate `.dcu` files in the search path. After a failed compile with F2051, F2063 or F2084 and on command ("Atlas: Check DCUs …"), the server (`atlas.server.dcuCheck`) looks at the output folder of the project, its search path and the library paths of the IDE:
+
+- **Duplicate:** the same unit as `.dcu` in several folders. The copy in the output folder stays, otherwise the one under the RAD Studio folder, otherwise the newest; the others are offered.
+- **Outdated:** a `.dcu` outside the output folder is older than the `.pas` of the same unit (a two-second tolerance covers FAT).
+- **Foreign version:** the first four bytes of the `.dcu` differ from those of the `.dcu` files under the RAD Studio folder, i.e. from the installed Delphi version. The check only runs if at least three `.dcu` files there agree on this header; otherwise the Messages view says that the origin was not checked.
+
+Each finding is a line in the Atlas group of the Messages view with the files and their dates. After a compile error that is all Atlas does. The command asks whether to move the offered `.dcu` to the recycle bin and rebuilds the project (Make). Files under the RAD Studio installation folder are never offered; the recycle step also refuses everything that is not a `.dcu`.
+
+Switch: `build.checkDcus` (the command works either way).

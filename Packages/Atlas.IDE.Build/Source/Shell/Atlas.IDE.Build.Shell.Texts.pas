@@ -31,7 +31,7 @@ type
     SettingsBuildInternalErrorHelp,
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
-    GroupOrderCommand, SettingsCheckGroupOrder);
+    GroupOrderCommand, SettingsCheckGroupOrder, DcuCheckCommand, SettingsCheckDcus);
 
   TAtlasBuildTexts = class
   public
@@ -114,7 +114,10 @@ const
        'Meldungsansicht; braucht die detaillierte Map-Datei)',
      'Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)',
      'Atlas: Projektgruppe prüfen …',
-     'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen'),
+     'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
+     'Atlas: DCUs prüfen …',
+     'Nach den Fehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und fremde prüfen und ' +
+       'melden'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -181,7 +184,10 @@ const
        'the detailed map file)',
      'Show the cost of an interface change after saving (units, time)',
      'Atlas: Check project group …',
-     'Check the compile order of the project group before every group build'));
+     'Check the compile order of the project group before every group build',
+     'Atlas: Check DCUs …',
+     'After the errors F2051, F2063 and F2084 check the .dcu in the search path for outdated, duplicate and ' +
+       'foreign ones and report them'));
 
 { TAtlasBuildTexts }
 

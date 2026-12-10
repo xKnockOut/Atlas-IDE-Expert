@@ -751,6 +751,8 @@ uses
   Lsp.Metrics in 'Source\Features\Lsp\Lsp.Metrics.pas',
   Lsp.UnitRelations in 'Source\Features\Lsp\Lsp.UnitRelations.pas',
   Lsp.GroupOrder in 'Source\Features\Lsp\Lsp.GroupOrder.pas',
+  Lsp.DcuCheck in 'Source\Features\Lsp\Lsp.DcuCheck.pas',
+  Adapters.Lsp.DcuFiles in 'Source\Adapters\Adapters.Lsp.DcuFiles.pas',
   Lsp.InterfaceChange in 'Source\Features\Lsp\Lsp.InterfaceChange.pas',
   Lsp.SymbolPath in 'Source\Features\Lsp\Lsp.SymbolPath.pas',
   Lsp.Todos in 'Source\Features\Lsp\Lsp.Todos.pas',

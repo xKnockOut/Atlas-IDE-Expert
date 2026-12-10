@@ -7047,6 +7047,18 @@
       "description": "Vor jedem Gruppen-Build prüfen, ob jedes Package, das ein Projekt der Gruppe nutzt (requires, .dcp, Laufzeit-Package), davor gebaut wird oder als Abhängigkeit in der .groupproj steht; Zyklen werden mit ihrem Weg gemeldet, in der Gruppe Atlas des Meldungsfensters. Der Befehl „Projektgruppe prüfen“ prüft ohne Build und trägt die Abhängigkeit auf Wunsch ein. Aus = keine Prüfung vor dem Build",
       "x-issue": "#557"
     },
+    "BuildCheckDcus": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.checkDcus",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Veraltete und fremde .dcu nach Compilerfehlern prüfen",
+      "x-captionEn": "Check for outdated and foreign .dcu after compiler errors",
+      "x-control": "Kontrollkästchen",
+      "description": "Nach einem Compile mit F2051 (Unit mit anderer Version kompiliert), F2063 oder F2084 die .dcu im Suchpfad des Projekts prüfen: dieselbe Unit in mehreren Ordnern, eine .dcu älter als ihre .pas außerhalb des Ausgabeordners, eine .dcu aus einer anderen Delphi-Version. Die Fundstellen mit Datum stehen in der Gruppe Atlas des Meldungsfensters; der Befehl „DCUs prüfen“ verschiebt sie nach Rückfrage in den Papierkorb und baut neu. Dateien unter dem RAD-Studio-Ordner werden nie angeboten. Aus = keine Prüfung nach Fehlern (der Befehl geht weiter)",
+      "x-issue": "#552"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",

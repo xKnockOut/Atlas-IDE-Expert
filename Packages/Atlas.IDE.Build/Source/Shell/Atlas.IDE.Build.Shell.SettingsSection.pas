@@ -92,6 +92,8 @@ begin
     [cStopRunningProgramNames[0], cStopRunningProgramNames[1], cStopRunningProgramNames[2]]);
   // Kompilierreihenfolge der Projektgruppe (#557).
   Switch('build.checkGroupOrder', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckGroupOrder));
+  // Veraltete und fremde .dcu nach F2051, F2063 und F2084 (#552).
+  Switch('build.checkDcus', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckDcus));
   // Versionsinfo aller Konfigurationen (#790); Reihenfolge wie cVersionAutoIncrementNames.
   Switch('dialogs.versionInfo', TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.SettingsWindow));
   Choice('dialogs.versionInfo.autoIncrement',

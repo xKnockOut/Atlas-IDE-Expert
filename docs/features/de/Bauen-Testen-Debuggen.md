@@ -1530,3 +1530,15 @@ Schalter: `build.notifyAfterSeconds`.
 Atlas prüft vor jedem Gruppen-Build (Make und Build) und auf Befehl (Befehl „Atlas: Projektgruppe prüfen …“), ob jedes Package, das ein Projekt der Gruppe benötigt, vor ihm gebaut wird oder in der `.groupproj` als Abhängigkeit eingetragen ist. Den Befund (falsche Reihenfolge, Zyklus mit Weg) liefert der Server (`atlas.server.groupOrder`) aus der gespeicherten Gruppe; er steht als Zeile in der Gruppe Atlas des Meldungsfensters. Der Befehl bietet je falscher Reihenfolge an, die Abhängigkeit in die `.groupproj` einzutragen; geschrieben wird erst nach „Ja“. Ohne Befund schweigt die Prüfung vor dem Build.
 
 Schalter: `build.checkGroupOrder`.
+
+## Veraltete und fremde DCUs erkennen (#552)
+
+F2051 („Unit wurde mit einer anderen Version kompiliert“) und rätselhafte F2063 entstehen oft durch alte oder doppelte `.dcu`-Dateien im Suchpfad. Nach einem Compile mit F2051, F2063 oder F2084 und auf Befehl („Atlas: DCUs prüfen …“) sieht der Server (`atlas.server.dcuCheck`) den Ausgabeordner des Projekts, seinen Suchpfad und die Bibliothekspfade der IDE durch:
+
+- **Doppelt:** dieselbe Unit als `.dcu` in mehreren Ordnern. Die Kopie im Ausgabeordner bleibt, sonst die unter dem RAD-Studio-Ordner, sonst die neueste; die übrigen werden angeboten.
+- **Veraltet:** Eine `.dcu` außerhalb des Ausgabeordners ist älter als die `.pas` derselben Unit (zwei Sekunden Toleranz für FAT).
+- **Fremde Version:** Die ersten vier Bytes der `.dcu` weichen von denen der `.dcu` unter dem RAD-Studio-Ordner ab, also von der installierten Delphi-Version. Die Prüfung läuft nur, wenn mindestens drei `.dcu` dort denselben Kopf haben; sonst sagt das Meldungsfenster, dass die Herkunft nicht geprüft wurde.
+
+Jeder Befund ist eine Zeile in der Gruppe Atlas des Meldungsfensters mit den Dateien und ihren Daten. Nach einem Compilerfehler tut Atlas nur das. Der Befehl fragt, ob die angebotenen `.dcu` in den Papierkorb verschoben werden sollen, und baut das Projekt neu (Make). Dateien unter dem Installationsordner von RAD Studio werden nie angeboten; der Papierkorb-Schritt lehnt außerdem alles ab, was keine `.dcu` ist.
+
+Schalter: `build.checkDcus` (der Befehl geht auch ohne).

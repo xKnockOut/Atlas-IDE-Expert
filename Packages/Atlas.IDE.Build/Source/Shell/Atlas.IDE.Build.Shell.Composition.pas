@@ -293,6 +293,8 @@ begin
     end);
   // Kompilierreihenfolge der Projektgruppe (#557).
   Result := Result + [TAtlasBuildShellCommands.GroupOrderPart(GScope)];
+  // Veraltete und fremde .dcu (#552).
+  Result := Result + [TAtlasBuildShellCommands.DcuCheckPart(GScope)];
   Result := Result + TAtlasBuildShellProjectParts.Parts(GScope);
 end;
 
