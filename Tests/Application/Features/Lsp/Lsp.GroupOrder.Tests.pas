@@ -20,6 +20,10 @@ type
     [Test]
     procedure ApplyOfUnknownProjectChangesNothing;
     [Test]
+    procedure OutputDirsAreOnlyAnsweredOnRequest;
+    [Test]
+    procedure SharedDcuFolderIsAnswered;
+    [Test]
     procedure NoGroupIsInvalidParams;
     [Test]
     procedure MissingGroupFileIsInvalidParams;
@@ -166,6 +170,80 @@ begin
     try
       Assert.AreEqual(0, mAnswer.GetValue<Integer>('applied'));
       Assert.IsNull(mAnswer.GetValue('fixedText'));
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mArgs.Free;
+  end;
+end;
+
+/// <summary>Beide Projekte schreiben ihre .dcu nach Dcu; Common definiert zusätzlich SHARED.</summary>
+function ReaderWithSharedDcu: TGroupReadText;
+begin
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := True;
+      if SameText(AFileName, cGroupFile) then
+      begin
+        AText := GroupText('Common', 'Windows');
+      end
+      else if SameText(AFileName, 'C:\Work\Grp\Windows.dproj') then
+      begin
+        AText := StringReplace(Project('Windows.dpk'), '</PropertyGroup>',
+          '<DCC_DcuOutput>Dcu</DCC_DcuOutput></PropertyGroup>', []);
+      end
+      else if SameText(AFileName, 'C:\Work\Grp\Common.dproj') then
+      begin
+        AText := StringReplace(Project('Common.dpk'), '</PropertyGroup>',
+          '<DCC_DcuOutput>Dcu</DCC_DcuOutput><DCC_Define>SHARED</DCC_Define></PropertyGroup>', []);
+      end
+      else
+      begin
+        Result := False;
+      end;
+    end;
+end;
+
+procedure TLspGroupOrderTests.OutputDirsAreOnlyAnsweredOnRequest;
+var
+  mArgs: TJSONArray;
+  mAnswer: TJSONObject;
+begin
+  mArgs := Args('{"groupFile":"C:\\Work\\Grp\\Grp.groupproj"}');
+  try
+    mAnswer := TLspGroupOrder.Run(mArgs, ReaderWithSharedDcu);
+    try
+      Assert.IsNull(mAnswer.GetValue('outputDirs'));
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mArgs.Free;
+  end;
+end;
+
+procedure TLspGroupOrderTests.SharedDcuFolderIsAnswered;
+var
+  mArgs: TJSONArray;
+  mAnswer: TJSONObject;
+  mItems: TJSONArray;
+  mItem: TJSONObject;
+  mDifference: TJSONObject;
+begin
+  mArgs := Args('{"groupFile":"C:\\Work\\Grp\\Grp.groupproj","outputDirs":true}');
+  try
+    mAnswer := TLspGroupOrder.Run(mArgs, ReaderWithSharedDcu);
+    try
+      mItems := mAnswer.GetValue('outputDirs') as TJSONArray;
+      Assert.AreEqual(1, Integer(mItems.Count));
+      mItem := mItems.Items[0] as TJSONObject;
+      Assert.AreEqual('sharedDcu', mItem.GetValue<string>('kind'));
+      Assert.AreEqual('C:\Work\Grp\Dcu', mItem.GetValue<string>('target'));
+      Assert.AreEqual('Common', (mItem.GetValue('a') as TJSONObject).GetValue<string>('projectName'));
+      mDifference := (mItem.GetValue('differences') as TJSONArray).Items[0] as TJSONObject;
+      Assert.AreEqual('defines', mDifference.GetValue<string>('kind'));
     finally
       mAnswer.Free;
     end;

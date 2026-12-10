@@ -1626,3 +1626,9 @@ Switch: `build.notifyAfterSeconds`.
 Before every group build (Make and Build) and on command (command "Atlas: Check project group …"), Atlas checks that each package a project of the group needs is built before it or listed as a dependency in the `.groupproj`. The server (`atlas.server.groupOrder`) finds the problem (wrong order, cycle with its path) in the saved group; it appears as a line in the Atlas group of the Messages view. The command offers, for each wrong order, to enter the dependency in the `.groupproj`; the file is written only after "Yes". Without a finding the check before the build stays silent.
 
 Switch: `build.checkGroupOrder`.
+
+## Check output folders of the project group (#562)
+
+If two projects of the group write their `.dcu` to the same folder but with different conditional symbols, a different platform or different code-affecting switches (`DCC_Optimize`, `DCC_RangeChecking`, `DCC_IntegerOverflowCheck`, `DCC_GenerateStackFrames`, `DCC_Assertions`, `DCC_DebugInformation`), they overwrite each other's units and errors appear at random. The compile order check (before every group build and with the command “Atlas: Check project group …”) compares all projects, configurations and platforms of the group: `DCC_DcuOutput` after `$(Platform)` and `$(Config)` are resolved, and the output files (`DCC_ExeOutput`, `DCC_BplOutput`, `DCC_DcpOutput`). The line in the Atlas group of the Messages view names both projects with configuration and platform, the shared folder and the difference, e.g. “Tests additionally defines TESTING”, and suggests separate folders with `$(MSBuildProjectName)` in the path. There is one line per project pair and folder. The server finds the problems (`atlas.server.groupOrder` with `"outputDirs": true`); unreadable projects are skipped.
+
+Switch: `build.checkOutputDirs`.

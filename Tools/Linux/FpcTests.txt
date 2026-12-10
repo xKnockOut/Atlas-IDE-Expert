@@ -1218,6 +1218,7 @@ Atlas.Common.Projects.DelphiVersions.Tests
 Atlas.Common.Projects.Facts.Tests
 Atlas.Common.Projects.GroupProjects.Tests
 Atlas.Common.Projects.GroupOrder.Tests
+Atlas.Common.Projects.OutputDirs.Tests
 Atlas.Common.Projects.DprojEditor.Tests
 Atlas.Common.Projects.MissingUnit.Tests
 Atlas.Common.Projects.PackageReader.Tests
