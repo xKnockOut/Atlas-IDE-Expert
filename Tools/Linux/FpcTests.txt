@@ -2322,3 +2322,4 @@ Atlas.IDE.Welcome.Page.Trends.Tests
 Atlas.Plugin.Projects.Trends.Tests
 Atlas.IDE.Welcome.Page.Unsaved.Tests
 Atlas.IDE.Welcome.Page.Projects.Tests
+Atlas.IDE.Tracker.Issues.Views.Tests

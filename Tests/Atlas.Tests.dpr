@@ -1916,6 +1916,7 @@ uses
   Atlas.IDE.Tracker.Issues.FlowMap in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.FlowMap.pas',
   Atlas.IDE.Tracker.Issues.Texts in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Texts.pas',
   Atlas.IDE.Tracker.Issues.Views in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Views.pas',
+  Atlas.IDE.Tracker.Issues.Views.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Views.Tests.pas',
   Atlas.IDE.Tracker.Issues.Vcs in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Vcs.pas',
   Atlas.IDE.Tracker.Issues.YouTrackFlow in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackFlow.pas',
   Atlas.IDE.Tracker.Issues.FlowMap.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.FlowMap.Tests.pas',
