@@ -3699,6 +3699,12 @@
           "description": "Betroffene Tests ermitteln; aus: Plugin-Befehl und MCP-Werkzeug fehlen, --affected-tests endet mit Exitcode 3.",
           "x-description-en": "Determine affected tests; off: plugin command and MCP tool are missing, --affected-tests ends with exit code 3."
         },
+        "leakSetup": {
+          "type": "boolean",
+          "default": true,
+          "description": "Befehl „Leckprüfung einrichten …“ im Kontextmenü der Projektverwaltung und in der Befehlspalette (#1880): erkennt FastMM4/FastMM5 und die DLL für FullDebugMode und richtet ReportMemoryLeaksOnShutdown bzw. FastMM nur für Debug ein. Aus = Befehl fehlt.",
+          "x-description-en": "Command “Set up leak check …” in the context menu of the Project Manager and in the command palette (#1880): detects FastMM4/FastMM5 and the DLL for FullDebugMode and sets up ReportMemoryLeaksOnShutdown or FastMM for Debug only. Off = the command is missing."
+        },
         "affectedDepth": {
           "type": "integer",
           "default": 3,
