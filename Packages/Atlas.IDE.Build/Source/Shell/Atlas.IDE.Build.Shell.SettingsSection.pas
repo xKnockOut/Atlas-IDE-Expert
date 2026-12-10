@@ -79,6 +79,8 @@ begin
     [cBuildTabMarkerNames[0], cBuildTabMarkerNames[1], cBuildTabMarkerNames[2]]);
   // Hilfe bei internen Compilerfehlern (#566).
   Switch('build.internalErrorHelp', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildInternalErrorHelp));
+  // Kosten einer Änderung im interface (#2636).
+  Switch('build.interfaceChangeCost', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildInterfaceChangeCost));
   // Startprofile (#575).
   Switch('startProfiles.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfiles));
   Switch('startProfiles.statusField', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfilesStatusField));
