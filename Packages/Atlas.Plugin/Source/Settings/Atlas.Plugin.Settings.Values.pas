@@ -620,6 +620,7 @@ type
     property BuildSearchPathDoctor: Boolean read FBuild.BuildSearchPathDoctor write FBuild.BuildSearchPathDoctor;
     property BuildConditionalSymbols: Boolean read FBuild.BuildConditionalSymbols
       write FBuild.BuildConditionalSymbols;
+    property BuildObsoleteBranches: Boolean read FBuild.BuildObsoleteBranches write FBuild.BuildObsoleteBranches;
     property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
       write FBuild.BuildSwitchesInStatusBar;
     property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;

@@ -399,6 +399,11 @@ type
     /// Symbolen, die nirgends gesetzt sind, und Symbole, die nie abgefragt werden, im aktiven Projekt. Aus = kein
     /// Befehl, kein Fenster, keine Anfrage. Die Regel undefined-conditional schaltet sich je Regel ab.</summary>
     BuildConditionalSymbols: Boolean;
+    /// <summary>Veraltete Versionszweige (#574, build.obsoleteBranches, Befehl Atlas.ObsoleteBranches): löst die
+    /// Zweige, die für alle unterstützten Delphi-Versionen gleich ausfallen, im ganzen Projekt auf (Vorschau, ein
+    /// Rückgängig-Schritt je Datei). Aus = kein Befehl, keine Anfrage. Die Regel obsolete-version-branch schaltet sich
+    /// je Regel ab.</summary>
+    BuildObsoleteBranches: Boolean;
     /// <summary>Feld in der Statusleiste mit den Schaltern, die an der Cursorposition von der .dproj abweichen („R−
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
@@ -637,6 +642,7 @@ begin
   Result.DialogsPathEditor := True;
   Result.BuildSearchPathDoctor := True;
   Result.BuildConditionalSymbols := True;
+  Result.BuildObsoleteBranches := True;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
@@ -752,6 +758,7 @@ begin
   AIo.Flag('DialogsPathEditor', DialogsPathEditor);
   AIo.Flag('BuildSearchPathDoctor', BuildSearchPathDoctor);
   AIo.Flag('BuildConditionalSymbols', BuildConditionalSymbols);
+  AIo.Flag('BuildObsoleteBranches', BuildObsoleteBranches);
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);

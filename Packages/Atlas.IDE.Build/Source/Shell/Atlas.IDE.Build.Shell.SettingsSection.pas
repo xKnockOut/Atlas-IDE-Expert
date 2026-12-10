@@ -89,6 +89,8 @@ begin
   Switch('build.searchPathDoctor', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsSearchPathDoctor));
   // Bedingte Symbole (#572).
   Switch('build.conditionalSymbols', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsConditionalSymbols));
+  // Veraltete Versionszweige (#574).
+  Switch('build.obsoleteBranches', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsObsoleteBranches));
   // Startprofile (#575).
   Switch('startProfiles.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfiles));
   Switch('startProfiles.statusField', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfilesStatusField));

@@ -209,6 +209,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectDefineScope.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.UndefinedConditional.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ObsoleteVersionBranch.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectStartup.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectFormComment.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PaletteIcons.pas"/>
@@ -589,6 +590,7 @@
         <DCCReference Include="Source\Features\Editing\Editing.ChangeSignature.Collector.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MoveClass.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.SplitUnit.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.ObsoleteBranches.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.UnitRename.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.SmartPaste.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.AssignmentSwap.pas"/>

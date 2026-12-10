@@ -339,6 +339,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.RoutineParts.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.AnonymousMethods.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.AnonymousMethods.Protocol.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.ObsoleteBranches.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.MethodWithoutSelf.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.MethodWithoutSelf.Lookup.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.MethodWithoutSelf.Analysis.Tests.pas"/>
@@ -602,6 +603,7 @@
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.Options.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.ConditionalSymbols.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.ConditionalOverview.Tests.pas"/>
+        <DCCReference Include="Common\Projects\Atlas.Common.Projects.ObsoleteBranches.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.ConditionalReport.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.OptionCatalog.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.OptionSearch.Tests.pas"/>
@@ -622,6 +624,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectDefineScope.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.UndefinedConditional.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ObsoleteVersionBranch.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectStartup.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectFormComment.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.Tests.pas"/>
@@ -716,6 +719,8 @@
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.ObjectUses.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.IncludeFiles.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.ConditionalScanner.Tests.pas"/>
+        <DCCReference Include="Common\DelphiVersions\Atlas.Common.DelphiVersions.Supported.Tests.pas"/>
+        <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.VersionBranches.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Internals.Debouncer.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Feature.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Namespaces.Tests.pas"/>
@@ -778,6 +783,7 @@
         <DCCReference Include="Support\Atlas.Tests.DUnitXProject.pas"/>
         <DCCReference Include="Support\Atlas.Tests.RuleAssert.pas"/>
         <DCCReference Include="Support\Atlas.Tests.ConditionalProject.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.ObsoleteProject.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LspRules.pas"/>
         <DCCReference Include="Support\Atlas.Tests.RtlStubs.pas"/>
         <DCCReference Include="Support\Atlas.Tests.SmallStack.pas"/>
@@ -3835,6 +3841,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectDefineScope.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.UndefinedConditional.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ObsoleteVersionBranch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectStartup.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectFormComment.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.PaletteIcons.pas"/>
@@ -4032,6 +4039,7 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ChangeSignature.Collector.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MoveClass.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SplitUnit.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.ObsoleteBranches.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.UnitRename.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SmartPaste.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.AssignmentSwap.pas"/>
@@ -5236,8 +5244,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ConditionalSymbols\Atlas.IDE.Build.ConditionalSymbols.View.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ConditionalSymbols\Hosting\Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ConditionalSymbols\Hosting\Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ObsoleteBranches\Hosting\Atlas.IDE.Build.ObsoleteBranches.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ConditionalSymbols.View.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ObsoleteBranches.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Frame.pas">
             <Form>AtlasBuildSwitchesFrame</Form>

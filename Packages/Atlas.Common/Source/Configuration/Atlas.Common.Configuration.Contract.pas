@@ -915,6 +915,10 @@ type
     /// <summary>Bedingte Symbole, die der Build von außen setzt (Kommandozeile, Build-Server, #572,
     /// conditionals.external); undefined-conditional meldet sie nicht.</summary>
     ConditionalsExternal: TArray<string>;
+    /// <summary>Älteste unterstützte Delphi-Version des Projekts (versions.minimum, #574) wie sie dasteht (Produktname
+    /// oder BDS-Version); '' = minDelphiVersion, sonst Delphi 12. obsolete-version-branch meldet Zweige, die für alle
+    /// Versionen ab ihr gleich ausfallen.</summary>
+    VersionsMinimum: string;
     /// <summary>Klartext als String-Literal (#312).</summary>
     StringLiteral: TStringLiteralSettings;
     /// <summary>Klassenmitglieder ordnen (#89).</summary>
@@ -1038,6 +1042,9 @@ type
     function IsIndexExcluded(const AFileName: string): Boolean;
     /// <summary>Vorgaben, wenn keine Konfigurationsdatei existiert.</summary>
     class function Default: TServerSettings; static;
+    /// <summary>Älteste unterstützte Version für obsolete-version-branch: versions.minimum, sonst MinDelphiVersion,
+    /// sonst '' (die Vorgabe Delphi 12 gilt dann in TSupportedVersions).</summary>
+    function SupportedMinimum: string;
     /// <summary>Schweregrad aus der Konfiguration oder ADefault.</summary>
     function RuleSeverity(const ARuleId: string; ADefault: TRuleSeverity): TRuleSeverity;
     /// <summary>True, wenn der Pfad (relativ zum Ordner der Konfiguration, "/" oder "\") ausgeschlossen ist.</summary>
@@ -1600,6 +1607,7 @@ begin
   ASettings.DeadCodeKeepAttributes := nil;
   ASettings.DeadCodeKeepPatterns := nil;
   ASettings.ConditionalsExternal := nil;
+  ASettings.VersionsMinimum := '';
   ASettings.StringLiteral := TStringLiteralSettings.Default;
   ASettings.MemberOrder := TMemberOrderSettings.Default;
   ASettings.TestUnits := TTestUnitSettings.Default;
@@ -1732,6 +1740,15 @@ begin
     end;
   end;
   Result := False;
+end;
+
+function TServerSettings.SupportedMinimum: string;
+begin
+  Result := VersionsMinimum;
+  if Result = '' then
+  begin
+    Result := MinDelphiVersion;
+  end;
 end;
 
 function TServerSettings.IsKnownProfile(const AName: string): Boolean;
