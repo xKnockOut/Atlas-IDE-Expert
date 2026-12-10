@@ -31,7 +31,7 @@ type
     SettingsBuildInternalErrorHelp,
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
-    GroupOrderCommand, SettingsCheckGroupOrder);
+    GroupOrderCommand, SettingsCheckGroupOrder, SettingsCheckOutputDirs);
 
   TAtlasBuildTexts = class
   public
@@ -114,7 +114,8 @@ const
        'Meldungsansicht; braucht die detaillierte Map-Datei)',
      'Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)',
      'Atlas: Projektgruppe prüfen …',
-     'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen'),
+     'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
+     'Ausgabeordner der Projektgruppe mitprüfen (gemeinsamer DCU-Ordner, dieselbe Ausgabedatei)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -181,7 +182,8 @@ const
        'the detailed map file)',
      'Show the cost of an interface change after saving (units, time)',
      'Atlas: Check project group …',
-     'Check the compile order of the project group before every group build'));
+     'Check the compile order of the project group before every group build',
+     'Also check the output folders of the project group (shared DCU folder, same output file)'));
 
 { TAtlasBuildTexts }
 
