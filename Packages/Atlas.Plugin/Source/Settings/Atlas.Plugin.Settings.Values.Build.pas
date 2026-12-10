@@ -723,6 +723,7 @@ begin
   AIo.Text('BuildStopRunningProgram', BuildStopRunningProgram);
   AIo.Flag('DialogsVersionInfo', DialogsVersionInfo);
   AIo.Text('DialogsVersionInfoAutoIncrement', DialogsVersionInfoAutoIncrement);
+  AIo.Flag('DialogsProjectOptionsSearch', DialogsProjectOptionsSearch);
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);
@@ -875,18 +876,6 @@ end;
 
 procedure TAtlasPluginBuildSettings.ExchangeRelease(const AIo: TAtlasSettingsExchange);
 begin
-  AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
-  AIo.Flag('DialogsProjectOptionsSearch', DialogsProjectOptionsSearch);
-  AIo.Flag('ReleaseGuard', ReleaseGuard);
-  AIo.Text('BuildGate', BuildGate);
-  AIo.Flag('TasksEnabled', TasksEnabled);
-  AIo.Flag('TasksProblemsFromOutput', TasksProblemsFromOutput);
-  AIo.Text('TasksBeforeBuild', TasksBeforeBuild);
-  AIo.Flag('TasksSaveBeforeRun', TasksSaveBeforeRun);
-  AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
-  AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
-  AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
-  AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Text('ReleaseDebugUnits', ReleaseDebugUnits);
