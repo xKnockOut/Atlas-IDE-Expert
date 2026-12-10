@@ -69,6 +69,11 @@ type
     /// <summary>Hinweis, dass sich die Version aus build.releaseVersionSource (ASource) aus dem Grund AReason nicht
     /// bestimmen lässt und versionMatches deshalb nichts prüft (#2642).</summary>
     class procedure NotifyVersionSource(const ASource, AReason: string); static;
+    /// <summary>Hinweise zur Stückliste nach dem Release-Build (#3617): geschrieben nach AFile mit ACount
+    /// Komponenten im Format AFormat, nicht geschrieben aus dem Grund AReason, und Prüfung sbom ohne Server.</summary>
+    class procedure NotifySbomWritten(const AFile: string; ACount: Integer; const AFormat: string); static;
+    class procedure NotifySbomFailed(const AReason: string); static;
+    class procedure NotifySbomNoServer; static;
   end;
 
 implementation
@@ -295,6 +300,25 @@ begin
   end;
 end;
 
+/// <summary>Text eines Befunds der Stückliste (#3617): je nach Art mit Bibliothek, Lizenz und Muster.</summary>
+function SbomText(const AOptions: TAtlasReleaseOptions; const AFinding: TAtlasReleaseFinding): string;
+const
+  cIds: array[TAtlasReleaseSbomKind] of TAtlasBuildPipelineTextId = (
+    TAtlasBuildPipelineTextId.ReleaseIssueSbomVersion, TAtlasBuildPipelineTextId.ReleaseIssueSbomLicense,
+    TAtlasBuildPipelineTextId.ReleaseIssueSbomDenied, TAtlasBuildPipelineTextId.ReleaseIssueSbomReview);
+begin
+  if AFinding.SbomKind in [TAtlasReleaseSbomKind.VersionMissing, TAtlasReleaseSbomKind.LicenseMissing] then
+  begin
+    Result := TAtlasBuildPipelineTexts.Fmt(cIds[AFinding.SbomKind], [AFinding.Value, AOptions.Configuration,
+      AOptions.Platform]);
+  end
+  else
+  begin
+    Result := TAtlasBuildPipelineTexts.Fmt(cIds[AFinding.SbomKind], [AFinding.Value, AFinding.Origin,
+      AFinding.Detail, AOptions.Configuration, AOptions.Platform]);
+  end;
+end;
+
 class function TAtlasIdeReleaseGuard.FindingText(const AOptions: TAtlasReleaseOptions;
   const AFinding: TAtlasReleaseFinding): string;
 const
@@ -307,7 +331,8 @@ const
     TAtlasBuildPipelineTextId.ReleaseIssueMemoryLeaks, TAtlasBuildPipelineTextId.ReleaseIssueDebugUnit,
     TAtlasBuildPipelineTextId.ReleaseIssueVersionMissing, TAtlasBuildPipelineTextId.ReleaseIssueVersionUnchanged,
     TAtlasBuildPipelineTextId.ReleaseIssueVersionMismatch, TAtlasBuildPipelineTextId.ReleaseIssueOutputFolder,
-    TAtlasBuildPipelineTextId.ReleaseIssueDpiUnaware, TAtlasBuildPipelineTextId.ReleaseIssueMapFile);
+    TAtlasBuildPipelineTextId.ReleaseIssueDpiUnaware, TAtlasBuildPipelineTextId.ReleaseIssueMapFile,
+    TAtlasBuildPipelineTextId.ReleaseIssueSbomVersion);
   cStates: array[Boolean] of TAtlasBuildPipelineTextId = (TAtlasBuildPipelineTextId.ReleaseOff,
     TAtlasBuildPipelineTextId.ReleaseOn);
 var
@@ -335,6 +360,8 @@ begin
       mText := TAtlasBuildPipelineTexts.Fmt(mId, [AFinding.Value, mConfiguration, mPlatform]);
     TAtlasReleaseIssue.VersionMismatch, TAtlasReleaseIssue.DpiUnaware, TAtlasReleaseIssue.MapFile:
       mText := DeliveryText(AOptions, AFinding, mId);
+    TAtlasReleaseIssue.Sbom:
+      mText := SbomText(AOptions, AFinding);
   else
     mText := TAtlasBuildPipelineTexts.Fmt(mId, [mConfiguration, mPlatform]);
   end;
@@ -415,6 +442,22 @@ end;
 class procedure TAtlasIdeReleaseGuard.NotifyVersionSource(const ASource, AReason: string);
 begin
   Say(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.ReleaseVersionSourceUnresolved, [ASource, AReason]));
+end;
+
+class procedure TAtlasIdeReleaseGuard.NotifySbomWritten(const AFile: string; ACount: Integer;
+  const AFormat: string);
+begin
+  Say(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.ReleaseSbomWritten, [AFile, ACount, AFormat]));
+end;
+
+class procedure TAtlasIdeReleaseGuard.NotifySbomFailed(const AReason: string);
+begin
+  Say(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.ReleaseSbomFailed, [AReason]));
+end;
+
+class procedure TAtlasIdeReleaseGuard.NotifySbomNoServer;
+begin
+  Say(TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.ReleaseSbomNoServer));
 end;
 
 end.

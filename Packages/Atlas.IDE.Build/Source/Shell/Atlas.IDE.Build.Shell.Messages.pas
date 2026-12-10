@@ -40,7 +40,8 @@ uses
   Atlas.IDE.Build.Messages.Contract,
   Atlas.IDE.Build.Messages.View,
   Atlas.IDE.Build.Messages.Adapters.Listener,
-  Atlas.IDE.Build.Messages.Hosting.Service;
+  Atlas.IDE.Build.Messages.Hosting.Service,
+  Atlas.IDE.Build.Shell.DeprecatedUsages;
 
 var
   GRegistration: IAtlasRegistration;
@@ -111,10 +112,13 @@ begin
   mSink := TAtlasIdeBuildMessages.Remember;
   mListener := TAtlasBuildMessagesListener.Create(mSink);
   GRegistration := AScope.Provide(IAtlasBuildVerdictListener, mListener);
+  // Veraltete Aufrufe (#568) merken sich die Meldungen desselben Builds: gleicher Teil, eigener Hörer.
+  TAtlasBuildShellDeprecatedUsages.Start(AScope);
 end;
 
 class procedure TAtlasBuildShellMessages.Stop;
 begin
+  TAtlasBuildShellDeprecatedUsages.Stop;
   if GRegistration <> nil then
   begin
     GRegistration.Revoke;

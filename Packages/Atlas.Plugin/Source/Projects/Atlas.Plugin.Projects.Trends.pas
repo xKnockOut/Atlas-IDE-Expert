@@ -22,6 +22,8 @@
 //   Todos         offene TODOs ("todos")
 //   Duration      Dauer des Compiles in s ("build.durationMs")
 //   MethodLength  mittlere Methodenlänge in Zeilen ("metrics", nur mit Methoden)
+// Dazu die Größe der Baseline (#2606): Treffer insgesamt und je Regel, wenn eine gültige Baseline im Projektordner
+// liegt; ohne sie eine Lücke. Ältere Punkte kennen nur die Gesamtzahl oder nichts.
 
 interface
 
@@ -95,6 +97,22 @@ begin
   end;
 end;
 
+/// <summary>Größe der Baseline (#2606): mit gültiger Baseline Gesamtzahl und je Regel, ohne sie eine Lücke.</summary>
+procedure MeasureBaselineSize(const ASummary: TAtlasProjectSummary; AAtUtc: TDateTime; var APoint: TAtlasTrendPoint);
+begin
+  if not (ASummary.Baseline.Known and TAtlasProjectTrendLog.SameStamp(ASummary.Baseline.At, AAtUtc)) then
+  begin
+    Exit;
+  end;
+  APoint.ClearBaseline;
+  if ASummary.Baseline.Exists and ASummary.Baseline.Valid then
+  begin
+    APoint.HasBaseline := True;
+    APoint.BaselineTotal := ASummary.Baseline.Hits;
+    APoint.BaselineRules := ASummary.Baseline.Rules;
+  end;
+end;
+
 { TAtlasProjectTrendLog }
 
 class function TAtlasProjectTrendLog.SameStamp(AUtc1, AUtc2: TDateTime): Boolean;
@@ -108,6 +126,7 @@ class procedure TAtlasProjectTrendLog.Measure(const ASummary: TAtlasProjectSumma
 begin
   MeasureBuild(ASummary, AAtUtc, APoint);
   MeasureRuleHits(ASummary, AAtUtc, APoint);
+  MeasureBaselineSize(ASummary, AAtUtc, APoint);
   if ASummary.Todos.Known and SameStamp(ASummary.Todos.At, AAtUtc) then
   begin
     APoint.SetValue(TAtlasTrendSeries.Todos, ASummary.Todos.Open * 10);

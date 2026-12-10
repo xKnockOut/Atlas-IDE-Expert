@@ -83,7 +83,8 @@ const
   cCiFailureKeys: array[0..1] of string = ('test', 'message');
   cReferenceKeys: array[0..7] of string = ('configuration', 'platform', 'kind', 'at', 'durationMs', 'output',
     'outputBytes', 'messages');
-  cReleaseBuildKeys: array[0..3] of string = ('configuration', 'platform', 'version', 'at');
+  cReleaseBuildKeys: array[0..6] of string = ('configuration', 'platform', 'version', 'at', 'sbomFile',
+    'sbomFormat', 'sbomComponents');
   cPathsKeys: array[0..10] of string = ('at', 'files', 'unreadable', 'missingUnits', 'undefinedDefines', 'units',
     'defines', 'uncertainUnits', 'uncertainDefines', 'skippedMacros', 'hints');
 
@@ -451,6 +452,9 @@ begin
     mBuild.Platform := TJsonRead.Text(TJSONObject(mItem), 'platform');
     mBuild.Version := TJsonRead.Text(TJSONObject(mItem), 'version');
     mBuild.At := SummaryTimeOf(TJsonRead.Text(TJSONObject(mItem), 'at'));
+    mBuild.SbomFile := TJsonRead.Text(TJSONObject(mItem), 'sbomFile');
+    mBuild.SbomFormat := TJsonRead.Text(TJSONObject(mItem), 'sbomFormat');
+    mBuild.SbomComponents := TJsonRead.IntOr(TJSONObject(mItem), 'sbomComponents', 0);
     if mBuild.Configuration <> '' then
     begin
       Result.Builds := Result.Builds + [mBuild];
@@ -517,6 +521,12 @@ begin
     mItem.AddPair('platform', mBuild.Platform);
     mItem.AddPair('version', mBuild.Version);
     AddTime(mItem, 'at', mBuild.At);
+    if mBuild.SbomFile <> '' then
+    begin
+      mItem.AddPair('sbomFile', mBuild.SbomFile);
+      mItem.AddPair('sbomFormat', mBuild.SbomFormat);
+      mItem.AddPair('sbomComponents', TJSONNumber.Create(mBuild.SbomComponents));
+    end;
     KeepUnknown(mItem, OriginalReleaseBuild(AOriginal, mBuild.Configuration, mBuild.Platform), cReleaseBuildKeys);
   end;
   KeepUnknown(Result, AOriginal, cReleaseKeys);

@@ -223,6 +223,11 @@ type
     /// ASources.</summary>
     class function ReplaceRule(const AOld: IRuleBaseline; const ARuleId: string;
       const ASources: TArray<TBaselineSource>): TBaselineUpdate; static;
+    /// <summary>Baseline ohne die Treffer in ARemove (#2606): Pfad, Regel, Routine, Zeilen- und Kontext-Fingerabdruck
+    /// und Zahl der Treffer, wie sie Classify bzw. AbsentOf als Absent melden. Alle übrigen Einträge bleiben
+    /// unverändert, auch die von Dateien, die nicht geprüft wurden; Added bleibt 0, Removed zählt die entfernten
+    /// Treffer.</summary>
+    class function Prune(const AOld: IRuleBaseline; const ARemove: TArray<TBaselineEntry>): TBaselineUpdate; static;
     /// <summary>Ist ARuleId der Code einer Compilermeldung (Buchstabe E, W, H oder F und vier Ziffern)?</summary>
     class function IsCompilerCode(const ARuleId: string): Boolean; static;
     /// <summary>Treffer mit Fingerabdrücken, ohne Baseline (State None).</summary>
@@ -244,6 +249,7 @@ implementation
 
 uses
   System.JSON,
+  System.Math,
   System.Generics.Defaults,
   Atlas.Text.Json,
   Atlas.Text.Lines,
@@ -1392,6 +1398,103 @@ begin
   Result.Unchanged := mMatched;
   Result.Added := mFindings - mMatched;
   Result.Removed := mBefore - mMatched;
+end;
+
+/// <summary>Wie viele Treffer je Eintrag (BuildKey) aus AOld herausfallen.</summary>
+function RemovalCounts(const ARemove: TArray<TBaselineEntry>): TDictionary<string, Integer>;
+var
+  mEntry: TBaselineEntry;
+  mKey: string;
+  mCount: Integer;
+begin
+  Result := TDictionary<string, Integer>.Create;
+  for mEntry in ARemove do
+  begin
+    mKey := BuildKey(mEntry);
+    mCount := 0;
+    Result.TryGetValue(mKey, mCount);
+    Result.AddOrSetValue(mKey, mCount + mEntry.Count);
+  end;
+end;
+
+/// <summary>Die Einträge von AOld ohne die Treffer aus AWanted in AKept; AUpdate zählt entfernte (Removed), bleibende
+/// (Total) und Compilermeldungen (Compiler).</summary>
+procedure KeepEntries(const AOld: IRuleBaseline; AWanted: TDictionary<string, Integer>; AKept: TList<TBaselineEntry>;
+  var AUpdate: TBaselineUpdate);
+var
+  mItem, mEntry: TBaselineEntry;
+  mKey: string;
+  mDrop: Integer;
+begin
+  if AOld = nil then
+  begin
+    Exit;
+  end;
+  for mItem in AOld.Entries do
+  begin
+    mEntry := mItem;
+    mKey := BuildKey(mEntry);
+    mDrop := 0;
+    AWanted.TryGetValue(mKey, mDrop);
+    mDrop := Min(mDrop, mEntry.Count);
+    if mDrop > 0 then
+    begin
+      AWanted.AddOrSetValue(mKey, AWanted[mKey] - mDrop);
+    end;
+    Dec(mEntry.Count, mDrop);
+    Inc(AUpdate.Removed, mDrop);
+    if mEntry.Count = 0 then
+    begin
+      Continue;
+    end;
+    AKept.Add(mEntry);
+    if TRuleBaseline.IsCompilerCode(mEntry.RuleId) then
+    begin
+      Inc(AUpdate.Compiler, mEntry.Count);
+    end
+    else
+    begin
+      Inc(AUpdate.Total, mEntry.Count);
+    end;
+  end;
+end;
+
+/// <summary>Zahl der Dateien mit Einträgen in AEntries.</summary>
+function PathCount(AEntries: TList<TBaselineEntry>): Integer;
+var
+  mEntry: TBaselineEntry;
+  mPaths: TDictionary<string, Boolean>;
+begin
+  mPaths := TDictionary<string, Boolean>.Create;
+  try
+    for mEntry in AEntries do
+    begin
+      mPaths.AddOrSetValue(TRuleBaseline.PathKey(mEntry.Path), True);
+    end;
+    Result := mPaths.Count;
+  finally
+    mPaths.Free;
+  end;
+end;
+
+class function TRuleBaseline.Prune(const AOld: IRuleBaseline; const ARemove: TArray<TBaselineEntry>): TBaselineUpdate;
+var
+  mWanted: TDictionary<string, Integer>;
+  mKept: TList<TBaselineEntry>;
+begin
+  Result := Default(TBaselineUpdate);
+  Result.Orphans := nil;
+  mWanted := RemovalCounts(ARemove);
+  mKept := TList<TBaselineEntry>.Create;
+  try
+    KeepEntries(AOld, mWanted, mKept, Result);
+    Result.Unchanged := Result.Total;
+    Result.Files := PathCount(mKept);
+    Result.Json := BuildJson(nil, nil, mKept.ToArray);
+  finally
+    mKept.Free;
+    mWanted.Free;
+  end;
 end;
 
 initialization

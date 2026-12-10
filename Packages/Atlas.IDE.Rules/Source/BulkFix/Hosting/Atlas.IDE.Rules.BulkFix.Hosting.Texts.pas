@@ -10,7 +10,7 @@ interface
 
 type
   TAtlasRulesFixPreviewTextId = (
-    FixPreviewTitle, FixPreviewRejected, FixPreviewSelection, FixPreviewApply, FixPreviewCancel);
+    FixPreviewTitle, FixPreviewRejected, FixPreviewCycle, FixPreviewSelection, FixPreviewApply, FixPreviewCancel);
 
   TAtlasRulesFixPreviewStrings = class
   public
@@ -29,11 +29,13 @@ const
   cTexts: array[TAtlasLanguage, TAtlasRulesFixPreviewTextId] of string = (
     ('Sichere Korrekturen: %s',
      '%s: verworfen, die Korrektur ergäbe neue Syntaxfehler',
+     '%s: Kreis %s, nicht korrigiert',
      '%d Korrekturen in %d Dateien gewählt',
      'Korrigieren',
      'Abbrechen'),
     ('Safe fixes: %s',
      '%s: rejected, the fix would cause new syntax errors',
+     '%s: cycle %s, not fixed',
      '%d fixes in %d files selected',
      'Fix',
      'Cancel'));

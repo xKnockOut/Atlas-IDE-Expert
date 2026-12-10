@@ -194,6 +194,11 @@ begin
     Result := TAtlasRulesFixPreviewStrings.Fmt(TAtlasRulesFixPreviewTextId.FixPreviewRejected,
       [ExtractFileName(mFile.FileName)]);
   end
+  else if mFile.Cycle <> '' then
+  begin
+    Result := TAtlasRulesFixPreviewStrings.Fmt(TAtlasRulesFixPreviewTextId.FixPreviewCycle,
+      [ExtractFileName(mFile.FileName), mFile.Cycle]);
+  end
   else
   begin
     Result := Format('%s (%d)', [ExtractFileName(mFile.FileName), mFile.Fixes]);

@@ -116,6 +116,9 @@ type
     Executable: string;
     /// <summary>Namen für --run; leer = alle.</summary>
     Tests: TArray<string>;
+    /// <summary>Lauf ohne Spuren (Suche nach dem Verursacher, #2400): Der Bericht geht nur an den Aufrufer (Ende im
+    /// Hintergrund), nicht in Ergebnisse, Verlauf, Probleme und Meldungsansicht.</summary>
+    Silent: Boolean;
   end;
 
   /// <summary>Fehlgeschlagener Test mit Fundstelle.</summary>

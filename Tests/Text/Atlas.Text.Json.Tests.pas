@@ -51,6 +51,8 @@ type
     procedure AddNumberLeavesOutZero;
     [Test]
     procedure UriLineIsArrayOfUriAndLine;
+    [Test]
+    procedure BuildTargetLeavesOutWhatIsEmpty;
   end;
 
   [TestFixture]
@@ -250,6 +252,14 @@ begin
   finally
     mObject.Free;
   end;
+end;
+
+procedure TJsonBuildTests.BuildTargetLeavesOutWhatIsEmpty;
+begin
+  Assert.AreEqual('[{"project":"App.dproj","config":"Release","platform":"Win32"}]',
+    TJsonBuild.BuildTarget('App.dproj', 'Release', 'Win32'));
+  Assert.AreEqual('[{"project":"App.dproj"}]', TJsonBuild.BuildTarget('App.dproj', '', ''));
+  Assert.AreEqual('[{"project":"App.dproj","platform":"Win64"}]', TJsonBuild.BuildTarget('App.dproj', '', 'Win64'));
 end;
 
 procedure TJsonBuildTests.UriLineIsArrayOfUriAndLine;

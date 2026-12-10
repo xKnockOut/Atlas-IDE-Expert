@@ -4,7 +4,7 @@
 // Treffer, gleichnamige eigene Methode bleibt stumm, Muster mit *, units,
 // replacement als Schnellkorrektur, leere Liste, Argumentfilter (Queue(nil),
 // Writeln(ErrOutput)), nicht auflösbarer linker Teil, Schweregrad je Eintrag,
-// Markierungen ERWARTET-OPTION im Referenzprojekt.
+// Markierungen ERWARTET-OPTION im Referenzprojekt, Vorschlag eines Eintrags zu einer Stelle im Code (#2609).
 
 interface
 
@@ -41,6 +41,22 @@ type
     procedure ParseSymbols;
     [Test]
     procedure ReferenceProjectMatchesMarkers;
+    [Test]
+    procedure SuggestsEachKindOfSymbol;
+    [Test]
+    procedure SuggestsMethodOfVariable;
+    [Test]
+    procedure SuggestsFirstArgumentOfLiteralsAndNil;
+    [Test]
+    procedure SuggestionFromArgumentOrBracketNamesTheCall;
+    [Test]
+    procedure SuggestionCountsOverloads;
+    [Test]
+    procedure SuggestsWrittenNameWhenQualifierIsUnknown;
+    [Test]
+    procedure SuggestsNothingOnLocalsAndBlanks;
+    [Test]
+    procedure SuggestedEntryHitsTheMarkedPlace;
   end;
 
 implementation
@@ -52,9 +68,13 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
   Rules.Builtin.ForbiddenSymbols,
+  Rules.Contract,
+  Rules.Trees,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.TreeCache,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Tests.Files,
@@ -101,6 +121,49 @@ begin
   mLines := AText.Split([#10]);
   Result := Copy(mLines[ARange.StartPos.Line], ARange.StartPos.Character + 1,
     ARange.EndPos.Character - ARange.StartPos.Character);
+end;
+
+/// <summary>Index mit Werkzeug, System.Classes.TThread und den Überladungen von Zeigen.</summary>
+function SuggestIndex: ISymbolIndex;
+begin
+  Result := TSymbolIndex.Create;
+  Result.AddUnit(TIndexExtractor.ExtractText(cWerkzeug, 'C:\Projekt\Werkzeug.pas', nil));
+  Result.AddUnit(TIndexExtractor.ExtractText('unit System.Classes;'#10'interface'#10'type'#10 +
+    '  TThread = class'#10'  public'#10'    class procedure Queue(AThread: TThread; AProc: Pointer);'#10 +
+    '  end;'#10'implementation'#10'end.', 'C:\BDS\source\System.Classes.pas', nil));
+  Result.AddUnit(TIndexExtractor.ExtractText('unit Anzeige;'#10'interface'#10 +
+    'procedure Zeigen(AWert: Integer); overload;'#10'procedure Zeigen(const AText: string); overload;'#10 +
+    'implementation'#10'procedure Zeigen(AWert: Integer);'#10'begin'#10'end;'#10 +
+    'procedure Zeigen(const AText: string);'#10'begin'#10'end;'#10'end.', 'C:\Projekt\Anzeige.pas', nil));
+end;
+
+/// <summary>Vorschlag für die Stelle '|' in ABody (Anweisungen der Routine Pruefen); False ohne Vorschlag.
+/// </summary>
+function Suggested(const ABody: string; out ASuggestion: TForbiddenSuggestion): Boolean;
+var
+  mTemplate, mSource, mBefore: string;
+  mTree: TSyntaxTree;
+  mContext: TRuleContext;
+  mPosition: TTextPosition;
+  mAt: Integer;
+begin
+  mTemplate := StringReplace(Source('', '  mName: string;'#10'  mFarbe: TFarbe;'#10, ABody), 'uses Werkzeug;',
+    'uses Werkzeug, System.Classes, Anzeige;', []);
+  mAt := Pos('|', mTemplate);
+  mSource := StringReplace(mTemplate, '|', '', []);
+  mBefore := Copy(mTemplate, 1, mAt - 1);
+  mPosition := TTextPosition.Create(Length(mBefore.Split([#10])) - 1,
+    Length(mBefore) - LastDelimiter(#10, mBefore));
+  mTree := TSyntaxTreeCache.Parse(mSource);
+  try
+    mContext := TRuleAssert.EmptyContext;
+    mContext.Text := mSource;
+    mContext.Tree := mTree;
+    mContext.Index := SuggestIndex;
+    Result := TForbiddenSymbolRule.Suggest(mContext, mPosition, ASuggestion);
+  finally
+    mTree.Free;
+  end;
 end;
 
 { TForbiddenSymbolTests }
@@ -412,6 +475,128 @@ begin
   mFiles := nil;
   mTexts := nil;
   mLines := nil;
+end;
+
+procedure TForbiddenSymbolTests.SuggestsEachKindOfSymbol;
+var
+  mSuggestion: TForbiddenSuggestion;
+
+  procedure Expect(const ABody, AName: string; AKind: TForbiddenKind);
+  begin
+    Assert.IsTrue(Suggested(ABody, mSuggestion), ABody);
+    Assert.AreEqual(AName, mSuggestion.Name, ABody);
+    Assert.AreEqual(Ord(AKind), Ord(mSuggestion.Kind), ABody);
+    Assert.AreEqual(1, mSuggestion.Overloads, ABody);
+  end;
+
+begin
+  Expect('  if DateiD|a(''x'') then Exit;'#10, 'Werkzeug.DateiDa', TForbiddenKind.Routine);
+  Expect('  mFarbe: TFarbe;'#10'  mFarbe := TFa|rbe(0);'#10, 'Werkzeug.TFarbe', TForbiddenKind.Type_);
+  Expect('  if cGren|ze = 10 then Exit;'#10, 'Werkzeug.cGrenze', TForbiddenKind.Constant);
+  Expect('  ADaten.FWe|rt := 1;'#10, 'Werkzeug.TDaten.FWert', TForbiddenKind.Field);
+  Expect('  mFarbe := ADaten.We|rt;'#10, 'Werkzeug.TDaten.Wert', TForbiddenKind.Property_);
+  Expect('  mFarbe := fbGr|uen;'#10, 'Werkzeug.TFarbe.fbGruen', TForbiddenKind.EnumValue);
+  Assert.AreEqual('Werkzeug', mSuggestion.DeclaringUnit);
+  Assert.AreEqual('fbGruen', mSuggestion.Written);
+  Assert.AreEqual('enumValue', mSuggestion.KindName);
+end;
+
+procedure TForbiddenSymbolTests.SuggestsMethodOfVariable;
+var
+  mSuggestion: TForbiddenSuggestion;
+begin
+  // Die Regel vergleicht den Namen der Deklaration, nicht den der Variablen.
+  Assert.IsTrue(Suggested('  ADaten.Lad|en;'#10, mSuggestion));
+  Assert.AreEqual('Werkzeug.TDaten.Laden', mSuggestion.Name);
+  Assert.AreEqual('ADaten.Laden', mSuggestion.Written);
+  Assert.AreEqual('routine', mSuggestion.KindName);
+  Assert.AreEqual('Werkzeug', mSuggestion.DeclaringUnit);
+  // Das Ende des Namens zählt auch, wenn der Cursor direkt dahinter steht.
+  Assert.IsTrue(Suggested('  ADaten.Laden|;'#10, mSuggestion));
+  Assert.AreEqual('Werkzeug.TDaten.Laden', mSuggestion.Name);
+end;
+
+procedure TForbiddenSymbolTests.SuggestsFirstArgumentOfLiteralsAndNil;
+var
+  mSuggestion: TForbiddenSuggestion;
+begin
+  Assert.IsTrue(Suggested('  TThread.Que|ue(nil, nil);'#10, mSuggestion));
+  Assert.AreEqual('System.Classes.TThread.Queue', mSuggestion.Name);
+  Assert.AreEqual('nil', mSuggestion.FirstArgument);
+  Assert.IsTrue(Suggested('  DateiD|a(''x.txt'');'#10, mSuggestion));
+  Assert.AreEqual('''x.txt''', mSuggestion.FirstArgument);
+  Assert.IsTrue(Suggested('  DateiD|a(mName);'#10, mSuggestion));
+  Assert.AreEqual('', mSuggestion.FirstArgument);
+  Assert.IsTrue(Suggested('  DateiD|a;'#10, mSuggestion));
+  Assert.AreEqual('', mSuggestion.FirstArgument);
+end;
+
+procedure TForbiddenSymbolTests.SuggestionFromArgumentOrBracketNamesTheCall;
+var
+  mSuggestion: TForbiddenSuggestion;
+begin
+  // Auf dem Argument (lokale Variable) und auf einem Literal: der aufgerufene Name.
+  Assert.IsTrue(Suggested('  DateiDa(m|Name);'#10, mSuggestion));
+  Assert.AreEqual('Werkzeug.DateiDa', mSuggestion.Name);
+  Assert.IsTrue(Suggested('  DateiDa(''ab|c'');'#10, mSuggestion));
+  Assert.AreEqual('Werkzeug.DateiDa', mSuggestion.Name);
+  Assert.IsTrue(Suggested('  DateiDa|(mName);'#10, mSuggestion));
+  Assert.AreEqual('Werkzeug.DateiDa', mSuggestion.Name);
+end;
+
+procedure TForbiddenSymbolTests.SuggestionCountsOverloads;
+var
+  mSuggestion: TForbiddenSuggestion;
+begin
+  Assert.IsTrue(Suggested('  Zei|gen(5);'#10, mSuggestion));
+  Assert.AreEqual('Anzeige.Zeigen', mSuggestion.Name);
+  Assert.AreEqual(2, mSuggestion.Overloads);
+  Assert.AreEqual('5', mSuggestion.FirstArgument);
+end;
+
+procedure TForbiddenSymbolTests.SuggestsWrittenNameWhenQualifierIsUnknown;
+var
+  mSuggestion: TForbiddenSuggestion;
+begin
+  Assert.IsTrue(Suggested('  Unbekannt.Que|ue(nil);'#10, mSuggestion));
+  Assert.AreEqual('Unbekannt.Queue', mSuggestion.Name);
+  Assert.AreEqual('Unbekannt.Queue', mSuggestion.Written);
+  Assert.AreEqual('', mSuggestion.DeclaringUnit);
+  Assert.AreEqual(Ord(TForbiddenKind.Any), Ord(mSuggestion.Kind));
+  Assert.AreEqual('nil', mSuggestion.FirstArgument);
+end;
+
+procedure TForbiddenSymbolTests.SuggestsNothingOnLocalsAndBlanks;
+var
+  mSuggestion: TForbiddenSuggestion;
+begin
+  Assert.IsFalse(Suggested('  m|Name := '''';'#10, mSuggestion), 'lokale Variable');
+  Assert.IsFalse(Suggested('  mName := ''''; |'#10, mSuggestion), 'Leerraum');
+  Assert.IsFalse(Suggested('  if mName = '''' then'#10'  |  mName := ''x'';'#10, mSuggestion), 'Einrückung');
+  // Aufruf in einer anonymen Methode: nicht der Aufruf darum.
+  Assert.IsFalse(Suggested('  TThread.Queue(nil, procedure'#10'    begin'#10'      | '#10'    end);'#10, mSuggestion));
+end;
+
+procedure TForbiddenSymbolTests.SuggestedEntryHitsTheMarkedPlace;
+const
+  cBodies: array[0..5] of string = ('  DateiD|a(''x'');'#10, '  ADaten.FWe|rt := 1;'#10, '  ADaten.Lad|en;'#10,
+    '  Zei|gen(5);'#10, '  TThread.Que|ue(nil, nil);'#10, '  mFarbe := fbGr|uen;'#10);
+var
+  mSuggestion: TForbiddenSuggestion;
+  mBody, mEntry, mSource: string;
+  mFound: TArray<TRuleFinding>;
+begin
+  // Abnahme: Der Eintrag aus dem Vorschlag trifft genau die Stelle, auf der der Cursor stand.
+  for mBody in cBodies do
+  begin
+    Assert.IsTrue(Suggested(mBody, mSuggestion), mBody);
+    mEntry := '{"name": "' + mSuggestion.Name + '", "kind": "' + mSuggestion.KindName + '"}';
+    mSource := StringReplace(StringReplace(Source('', '  mName: string;'#10'  mFarbe: TFarbe;'#10, mBody), '|', '',
+      []), 'uses Werkzeug;', 'uses Werkzeug, System.Classes, Anzeige;', []);
+    mFound := TRuleAssert.IndexFindings(TForbiddenSymbolRule.Create, mSource, SuggestIndex,
+      Config('[' + mEntry + ']'), 'Formular.pas');
+    Assert.AreEqual(1, Integer(Length(mFound)), mEntry);
+  end;
 end;
 
 initialization

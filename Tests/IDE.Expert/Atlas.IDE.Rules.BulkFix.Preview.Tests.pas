@@ -20,9 +20,15 @@ type
     [Test]
     procedure ArgumentsNameRuleAndFiles;
     [Test]
+    procedure ArgumentsNameSeveralRulesAndIgnoreTheBaseline;
+    [Test]
+    procedure ArgumentsOfOneRuleKeepTheBaseline;
+    [Test]
     procedure ReadsAnswer;
     [Test]
     procedure RejectedFileCannotBeChecked;
+    [Test]
+    procedure CycleFileShowsItsRulesAndCannotBeChecked;
     [Test]
     procedure SelectedEditJoinsCheckedFiles;
     [Test]
@@ -109,6 +115,39 @@ begin
   end;
 end;
 
+procedure TAtlasBulkFixPreviewTests.ArgumentsNameSeveralRulesAndIgnoreTheBaseline;
+var
+  mArguments: TJSONValue;
+  mOptions: TJSONObject;
+begin
+  mArguments := TJSONObject.ParseJSONValue(TAtlasBulkFixPreview.ArgumentsJson(
+    TArray<string>.Create('unused-uses', 'redundant-cast'), TArray<string>.Create('C:\P\A.pas'), True));
+  try
+    mOptions := TJSONArray(mArguments).Items[0] as TJSONObject;
+    Assert.AreEqual(2, mOptions.GetValue<TJSONArray>('rules').Count);
+    Assert.AreEqual('redundant-cast', mOptions.GetValue<TJSONArray>('rules').Items[1].Value);
+    Assert.IsTrue(mOptions.GetValue<Boolean>('ignoreBaseline'), 'Treffer der Baseline mitkorrigieren');
+    Assert.AreEqual(1, mOptions.GetValue<TJSONArray>('files').Count);
+  finally
+    mArguments.Free;
+  end;
+end;
+
+procedure TAtlasBulkFixPreviewTests.ArgumentsOfOneRuleKeepTheBaseline;
+var
+  mArguments: TJSONValue;
+  mOptions: TJSONObject;
+begin
+  mArguments := TJSONObject.ParseJSONValue(TAtlasBulkFixPreview.ArgumentsJson('unused-uses',
+    TArray<string>.Create('C:\P\A.pas')));
+  try
+    mOptions := TJSONArray(mArguments).Items[0] as TJSONObject;
+    Assert.IsNull(mOptions.GetValue('ignoreBaseline'), 'Das Fenster Atlas-Prüfung zeigt nur Neues');
+  finally
+    mArguments.Free;
+  end;
+end;
+
 procedure TAtlasBulkFixPreviewTests.ReadsAnswer;
 var
   mPreview: TAtlasBulkFixPreview;
@@ -126,6 +165,32 @@ begin
     Assert.IsFalse(mPreview.Files[2].Checked);
     Assert.AreEqual(2, mPreview.SelectedCount);
     Assert.AreEqual(3, mPreview.SelectedFixes);
+  finally
+    mPreview.Free;
+  end;
+end;
+
+procedure TAtlasBulkFixPreviewTests.CycleFileShowsItsRulesAndCannotBeChecked;
+var
+  mAnswer: TJSONValue;
+  mPreview: TAtlasBulkFixPreview;
+begin
+  mAnswer := TJSONObject.ParseJSONValue('{"summary": "Kreis in 1 Datei: a-rule ' + #$2194 + ' b-rule (U.pas), nicht ' +
+    'korrigiert", "files": [{"file": "C:\\P\\U.pas", "fixes": 0, "rejected": false, "cycle": "a-rule ' + #$2194 +
+    ' b-rule", "rules": []}]}');
+  try
+    mPreview := TAtlasBulkFixPreview.Create('a-rule', mAnswer);
+  finally
+    mAnswer.Free;
+  end;
+  try
+    Assert.AreEqual(1, mPreview.Count);
+    Assert.AreEqual('a-rule ' + #$2194 + ' b-rule', mPreview.Files[0].Cycle);
+    Assert.IsFalse(mPreview.Files[0].Rejected);
+    Assert.IsFalse(mPreview.Files[0].Checked);
+    mPreview.SetChecked(0, True);
+    Assert.IsFalse(mPreview.Files[0].Checked);
+    Assert.AreEqual(0, mPreview.SelectedCount);
   finally
     mPreview.Free;
   end;

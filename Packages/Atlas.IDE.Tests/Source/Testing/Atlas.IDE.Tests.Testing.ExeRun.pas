@@ -3,8 +3,10 @@
 // Die Test-EXE eines Testprojekts ausführen und einsammeln, was sie hinterlässt (#69), aus
 // Atlas.IDE.Tests.Testing.Runner gelöst; läuft im Thread des Laufs:
 // - Mit --exitbehavior:Continue --xmlfile:<temp> [--run:…] über den Prozessläufer der Versionsverwaltung (Zeitlimit des
-//   Laufs, Abbruch beim Entladen). Danach liest der Lauf den Bericht, die letzten Zeilen der Ausgabe und den
-//   Leckbericht am Programmende (FastMM, Datei neben der EXE, bzw. die Ausgabe) und löscht die Temp-Dateien.
+//   Laufs, Abbruch beim Entladen); passen die Namen nicht in --run (zu lang, ein Komma im Namen, #2400), stehen sie in
+//   einer Datei neben dem Bericht (--runlist, ein Name je Zeile). Danach liest der Lauf den Bericht, die letzten
+//   Zeilen der Ausgabe und den Leckbericht am Programmende (FastMM, Datei neben der EXE, bzw. die Ausgabe) und löscht
+//   die Temp-Dateien.
 // - Protokoll je Test (tests.log, #2168): Die leere Seitendatei neben dem Bericht legt der Lauf vor dem Start an
 //   (Atlas.IDE.Tests.Testing.Log); ist der Atlas-Logger im Testprojekt eingetragen, schreibt er hinein.
 // - Zeitgrenze je Test (tests.testTimeoutSec, #2397): Während die EXE läuft, fragt eine Wache die Seitendatei im Takt
@@ -82,6 +84,25 @@ begin
   begin
     Result := TFile.ReadAllText(ALogFile, TEncoding.ANSI);
   end;
+end;
+
+/// <summary>Argumente der Test-EXE für den Bericht AResultFile und die Namen ATests: Passen die Namen nicht in --run,
+/// schreibt die Routine sie in die Datei AListFile neben dem Bericht (--runlist); sonst bleibt AListFile leer. Löst
+/// eine Ausnahme aus, wenn die Datei nicht zu schreiben ist (ein Lauf mit allen Tests wäre das falsche Ergebnis).
+/// </summary>
+function RunArguments(const AResultFile: string; const ATests: TArray<string>;
+  out AListFile: string): TArray<string>;
+begin
+  AListFile := '';
+  if not TDUnitXCommandLine.NeedsRunList(ATests) then
+  begin
+    Result := TDUnitXCommandLine.Arguments(AResultFile, ATests);
+    Exit;
+  end;
+  AListFile := ChangeFileExt(AResultFile, '.run.txt');
+  // UTF-8 ohne Präambel: Der erste Name soll nicht mit einem BOM beginnen.
+  TFile.WriteAllBytes(AListFile, TEncoding.UTF8.GetBytes(TDUnitXCommandLine.RunListText(ATests)));
+  Result := TDUnitXCommandLine.ArgumentsWithList(AResultFile, AListFile, ATests);
 end;
 
 /// <summary>Leere Seitendatei des Protokolls je Test anlegen (#2168); '' wenn das nicht geht.</summary>
@@ -191,12 +212,13 @@ class function TAtlasTestExeRun.Run(const AFactory: TAtlasTestsRunnerFactory; co
   ALog: Boolean; ALimitMs: Int64; const ACancel: TFunc<Boolean>; out AExe: TAtlasTestsExeOutput): TAtlasVcsRunResult;
 var
   mRunner: IAtlasVcsRunner;
-  mResultFile, mLeakFile, mSideFile: string;
+  mResultFile, mLeakFile, mSideFile, mListFile: string;
   mLeakBefore: TDateTime;
   mWatch: TSideWatch;
 begin
   AExe := Default(TAtlasTestsExeOutput);
   mSideFile := '';
+  mListFile := '';
   mLeakFile := TAtlasTestLeaks.LogFileOf(ATarget.Executable);
   mLeakBefore := WrittenAt(mLeakFile);
   mResultFile := TPath.Combine(TPath.GetTempPath, 'atlas-tests-' +
@@ -218,7 +240,7 @@ begin
           Result := TAtlasShutdown.Signalled or ((mWatch <> nil) and mWatch.Poll) or
             (Assigned(ACancel) and ACancel());
         end);
-      Result := mRunner.Run(ATarget.Executable, TDUnitXCommandLine.Arguments(mResultFile, ATarget.Tests),
+      Result := mRunner.Run(ATarget.Executable, RunArguments(mResultFile, ATarget.Tests, mListFile),
         ExtractFileDir(ATarget.Executable), TAtlasTestRun.cTimeoutMs);
       AExe := ReadExeOutput(Result, mResultFile, mSideFile, mLeakFile, mLeakBefore);
       // Beendet, weil ein Test hing (nicht weil das Plugin entladen wird, nicht weil der Lauf fertig war).
@@ -239,6 +261,7 @@ begin
     mWatch.Free;
   end;
   TTextFiles.DeleteQuietly(mResultFile);
+  TTextFiles.DeleteQuietly(mListFile);
   if mSideFile <> '' then
   begin
     TTextFiles.DeleteQuietly(mSideFile);

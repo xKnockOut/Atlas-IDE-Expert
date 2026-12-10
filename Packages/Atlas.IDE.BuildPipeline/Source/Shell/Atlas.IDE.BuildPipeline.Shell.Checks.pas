@@ -38,14 +38,12 @@ implementation
 
 uses
   System.SysUtils,
-  System.DateUtils,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
-  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Base.Platform.Projects.Context,
@@ -62,7 +60,9 @@ uses
   Atlas.IDE.BuildPipeline.Shell.Delivery,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.GateOverride,
-  Atlas.IDE.BuildPipeline.Shell.ReleaseVersion;
+  Atlas.IDE.BuildPipeline.Shell.ReleaseSummary,
+  Atlas.IDE.BuildPipeline.Shell.ReleaseVersion,
+  Atlas.IDE.BuildPipeline.Shell.Sbom;
 
 var
   /// <summary>Teilnehmer an den Compile-Ereignissen (#533, #529, #2302); beim Stoppen abgemeldet.</summary>
@@ -214,11 +214,6 @@ begin
     end;
 end;
 
-function NowUtc: TDateTime;
-begin
-  Result := TTimeZone.Local.ToUniversalTime(Now);
-end;
-
 /// <summary>Projektoptionen aus der laufenden IDE (#396).</summary>
 function ProjectAccess: TAtlasReleaseProjectAccess;
 begin
@@ -235,18 +230,6 @@ begin
     end;
 end;
 
-/// <summary>Version des letzten erfolgreichen Release-Builds aus der Projekt-Zusammenfassung; '' = keiner.</summary>
-function LastVersion(const AFolder, AProject, AConfiguration, APlatform: string): string;
-var
-  mSummary: TAtlasProjectSummary;
-begin
-  Result := '';
-  if (AFolder <> '') and TAtlasProjectSummaries.Load(AFolder, AProject, mSummary) then
-  begin
-    Result := mSummary.Release.VersionOf(AConfiguration, APlatform);
-  end;
-end;
-
 /// <summary>Optionen von AProject samt Version des letzten Release-Builds; False, wenn nicht lesbar.</summary>
 function ReadRelease(const AFolder: string; const AProject: IOTAProject; const AConfiguration, APlatform: string;
   out AOptions: TAtlasReleaseOptions): Boolean;
@@ -254,8 +237,10 @@ begin
   Result := TAtlasIdeReleaseGuard.ReadOptions(AProject, AConfiguration, APlatform, ProjectAccess, AOptions);
   if Result then
   begin
-    AOptions.LastVersion := LastVersion(AFolder, AOptions.Project, AConfiguration, APlatform);
+    AOptions.LastVersion := TAtlasPipelineReleaseSummary.LastVersion(AFolder, AOptions.Project, AConfiguration,
+      APlatform);
     TAtlasPipelineReleaseVersion.Apply(AProject.FileName, AOptions);
+    TAtlasPipelineSbom.Apply(AOptions);
   end;
 end;
 
@@ -273,32 +258,6 @@ begin
   Result := TAtlasBuildPipelinePlan.UniqueRules(mRules);
 end;
 
-/// <summary>Projekt-Zusammenfassung (#592): letzte Prüfung, auch ohne Befund.</summary>
-procedure RecordSummary(const AFolder: string; const AOptions: TAtlasReleaseOptions; ACount: Integer;
-  ABlocked: Boolean; const ARules: TArray<string>);
-var
-  mOptions: TAtlasReleaseOptions;
-  mStamp: TDateTime;
-begin
-  mOptions := AOptions;
-  mStamp := NowUtc;
-  TAtlasGuard.Run(TAtlasFeature.Build,
-    procedure
-    begin
-      TAtlasProjectSummaries.Update(AFolder, mOptions.Project,
-        procedure(var ASummary: TAtlasProjectSummary)
-        begin
-          ASummary.Release.Known := True;
-          ASummary.Release.CheckedAt := mStamp;
-          ASummary.Release.Configuration := mOptions.Configuration;
-          ASummary.Release.Platform := mOptions.Platform;
-          ASummary.Release.Findings := ACount;
-          ASummary.Release.Blocked := ABlocked;
-          ASummary.Release.Rules := ARules;
-        end);
-    end);
-end;
-
 /// <summary>Meldungsfenster und Projekt-Zusammenfassung; liefert bei Blocked den Grund für den Abbruch.</summary>
 function ReportRelease(const AFolder: string; const AOptions: TAtlasReleaseOptions;
   const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel;
@@ -309,34 +268,10 @@ begin
   mRules := RulesOf(AFindings);
   if AFolder <> '' then
   begin
-    RecordSummary(AFolder, AOptions, Length(AFindings), AOutcome = TAtlasReleaseOutcome.Blocked, mRules);
+    TAtlasPipelineReleaseSummary.Checked(AFolder, AOptions, Length(AFindings),
+      AOutcome = TAtlasReleaseOutcome.Blocked, mRules);
   end;
   Result := TAtlasIdeReleaseGuard.Report(AOptions, AFindings, AOutcome, mRules, ALevel, AAsking);
-end;
-
-/// <summary>Version eines erfolgreichen Release-Builds in der Projekt-Zusammenfassung merken.</summary>
-procedure RememberRelease(const AFolder: string; const AOptions: TAtlasReleaseOptions; const AVersion: string);
-var
-  mOptions: TAtlasReleaseOptions;
-  mVersion: string;
-  mStamp: TDateTime;
-begin
-  if (AFolder = '') or (AVersion = '') then
-  begin
-    Exit;
-  end;
-  mOptions := AOptions;
-  mVersion := AVersion;
-  mStamp := NowUtc;
-  TAtlasGuard.Run(TAtlasFeature.Build,
-    procedure
-    begin
-      TAtlasProjectSummaries.Update(AFolder, mOptions.Project,
-        procedure(var ASummary: TAtlasProjectSummary)
-        begin
-          ASummary.Release.Remember(mOptions.Configuration, mOptions.Platform, mVersion, mStamp);
-        end);
-    end);
 end;
 
 function ReleaseRead(const AFolder: string): TAtlasReleaseReadFunc;
@@ -385,7 +320,9 @@ begin
   Result :=
     procedure(const AOptions: TAtlasReleaseOptions; const AVersion: string)
     begin
-      RememberRelease(mFolder, AOptions, AVersion);
+      // Die Stückliste (#3617) hängt nicht an der Version.
+      TAtlasPipelineSbom.AfterRelease(mFolder, AOptions);
+      TAtlasPipelineReleaseSummary.Remember(mFolder, AOptions, AVersion);
     end;
 end;
 

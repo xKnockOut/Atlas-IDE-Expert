@@ -59,6 +59,11 @@ type
     /// <summary>Ende eines Laufs, in dem ein Test die Zeitgrenze je Test überschritt (#2397): Hänger merken und
     /// melden, die Ergebnisse vor dem Hänger wie einen Bericht übernehmen.</summary>
     procedure ReportHung(const ATarget: TAtlasTestTarget; const AExe: TAtlasTestsExeOutput);
+    /// <summary>Ende eines Laufs ohne Spuren (ATarget.Silent, #2400): Der gelesene Bericht geht nur an das Ende im
+    /// Hintergrund; Ergebnisse, Verlauf, Probleme, Zusammenfassung und Fenster bleiben unberührt. Ohne Bericht
+    /// (Abbruch, Zeitgrenze, Hänger, keiner gelesen) endet der Lauf mit dem Grund als letzter Zeile.</summary>
+    procedure FinishSilent(const ATarget: TAtlasTestTarget; AOutcome: TAtlasVcsOutcome; AExitCode: Integer;
+      const AExe: TAtlasTestsExeOutput);
     /// <summary>Meldet ATarget (gültiger Bericht ARun, bei AFinish Hung der Teilbericht): Probleme, Meldungsansicht,
     /// Zusammenfassung; ALeakText wie bei Finish. True, wenn der erste Teil einer Aufteilung (#2401) gemeldet ist und
     /// der Rest zu starten ist.</summary>
@@ -278,6 +283,11 @@ var
   mLine: string;
 begin
   Result := False;
+  if ATarget.Silent then
+  begin
+    FinishSilent(ATarget, AOutcome, AExitCode, AExe);
+    Exit;
+  end;
   if AExe.Hung then
   begin
     ReportHung(ATarget, AExe);
@@ -324,6 +334,33 @@ begin
     mRun.LogFile := AExe.LogFile;
     Result := Reported(ATarget, mRun, AExe.LeakText, TAtlasTestFinish.Report);
   end;
+end;
+
+procedure TAtlasIdeTestReport.FinishSilent(const ATarget: TAtlasTestTarget; AOutcome: TAtlasVcsOutcome;
+  AExitCode: Integer; const AExe: TAtlasTestsExeOutput);
+var
+  mRun: TTestRunResult;
+begin
+  mRun := Default(TTestRunResult);
+  if not AExe.Hung and (AOutcome <> TAtlasVcsOutcome.Cancelled) and (AOutcome <> TAtlasVcsOutcome.TimedOut) then
+  begin
+    mRun := TTestResults.Parse(AExe.Xml);
+  end;
+  if AExe.Hung then
+  begin
+    FOutput.Tell(HungText(ATarget.Project, AExe.HungTest));
+  end
+  else if AOutcome = TAtlasVcsOutcome.TimedOut then
+  begin
+    FOutput.Tell(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsTimedOut, [ProjectName(ATarget.Project),
+      TAtlasTestRun.cTimeoutMs div 1000]));
+  end
+  else if (AOutcome <> TAtlasVcsOutcome.Cancelled) and not mRun.Valid then
+  begin
+    FOutput.Tell(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsNoReport, [ProjectName(ATarget.Project), AExitCode]));
+  end;
+  // Nur ein gültiger Bericht zählt; Abbruch, Zeitgrenze und Hänger geben keinen weiter (der Lauf ist unvollständig).
+  FOutput.EndQuiet(mRun.Valid and not AExe.Hung, mRun);
 end;
 
 procedure TAtlasIdeTestReport.Refuse(const AText: string);

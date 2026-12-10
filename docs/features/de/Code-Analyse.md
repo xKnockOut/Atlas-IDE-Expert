@@ -121,6 +121,33 @@ Einstellungen: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools �
 - Einstellung `rules.preview` (*Tools › Optionen › Atlas › Prüfregeln*, Vorgabe an); aus, verschwindet der Knopf.
 - Server-Befehle dazu: [Kommandozeile](Kommandozeile.md#regel-vorschau-2602).
 
+### „Regel daraus …“ im Editor (#2609)
+
+Vom markierten Code zum fertigen Eintrag: Cursor auf einen Aufruf, einen Typ, eine Konstante oder in die `uses`-Klausel, dann **„Regel daraus …“** im Kontextmenü des Editors oder in der Befehlspalette.
+
+- Atlas löst das Symbol unter dem Cursor über den Index auf und schlägt vor:
+  - **Symbol:** einen Eintrag für `forbidden-symbol` mit dem qualifizierten Namen (so, wie die Regel ihn vergleicht), der Art (`routine`, `type`, `constant`, `field`, `property`, `enumValue`) und, wenn das erste Argument des Aufrufs ein Literal oder `nil` ist, `firstArgument`
+  - **Unit der `uses`-Klausel:** eine Schicht für `forbidden-uses` (`layers`: `from` ist der Namensraum der Unit im Editor, `deny` die markierte Unit)
+- Der Dialog „Regel aus Beispiel“ zeigt den Entwurf zum Ändern: Symbol, Art, „Nur mit erstem Argument“, Units (Muster mit `;` getrennt, `!` schließt aus, etwa `Demo.UI.*; !Demo.Core.MainThread`), Meldung, Ersatz und Schweregrad.
+- Während Sie Muster, Units oder Ausnahmen ändern, zählt Atlas nach einer kurzen Pause die Treffer des Entwurfs im Projekt (Probelauf nur dieser Regel, derselbe wie bei „Folgen prüfen …“) und zeigt die ersten Stellen; ein Doppelklick springt hin. Die Zahl gehört dem Entwurf allein: Nach dem Eintragen meldet `AtlasServer --check` sie zusammen mit den schon vorhandenen Einträgen der Regel, abzüglich der Baseline.
+- Hat der markierte Name mehrere Überladungen, sagt der Dialog es: `forbidden-symbol` trifft alle Überladungen eines Namens, nicht nur die markierte.
+- **„In atlas.json eintragen“** hängt den Eintrag an `rules` der Projektdatei: Kommentare, andere Schlüssel und vorhandene Einträge bleiben, eine abgeschaltete Regel wird eingeschaltet. Ist kein Projekt geöffnet, geht der Eintrag mit einem Hinweis in die globale Datei `settings.json` und gilt für alle Projekte. Auf Wunsch öffnet sich danach der Regeleditor bei der Regel.
+- Einstellung `rules.fromExample` (*Tools › Optionen › Atlas › Prüfregeln*, Vorgabe an); aus, verschwinden Menüeintrag und Befehl.
+- Server-Befehl dazu: [Kommandozeile](Kommandozeile.md#regel-aus-beispiel-2609).
+
+### Widersprüche und kreisende Korrekturen (#2612)
+
+Zwei Dinge können einander widersprechen, ohne dass es auffällt: eine Regeloption und eine Einstellung des Plugins, und zwei Regeln, deren Korrekturen einander aufheben. Atlas nennt beides, statt still zu kreisen.
+
+- **Regeloption gegen Einstellung** (Regeleditor): Richtet eine Funktion von Atlas Code nach einer Einstellung aus und meldet die Regel genau das Gegenteil, steht unter der Beschreibung der Regel ein Hinweis mit dem Wert der Regel, der Einstellung und der Folge. Der erste bekannte Fall: `method-order` mit der Option `placement` und *Tools › Optionen › Atlas › Editor › Methodenrümpfe ordnen* (`editor.methodPlacement`). Die Klassenvervollständigung legt neue Rümpfe nach der Einstellung an, die Regel meldet sie, „Rümpfe ordnen“ stellt sie nach der Regel um, die nächste Vervollständigung wieder zurück.
+  - **„placement = alphabetical setzen“** (die Beschriftung nennt Option und Wert der Einstellung) gleicht die Option an; entspricht der Wert der Vorgabe der Regel, entfällt die Option aus der Datei.
+  - **„Ignorieren“** blendet den Hinweis aus und merkt es sich je Einstellungsdatei, lokal unter `%LOCALAPPDATA%\Atlas\ruleconflicts` und nicht im Repository.
+  - Kein Hinweis, wenn die Regel aus ist oder die Option oder die Einstellung `off` ist.
+  - Weitere bekannte Paare kommen als Eintrag in die Tabelle `Atlas.IDE.Rules.RuleEditor.Conflicts`.
+- **Kreisende Korrekturen** (Sammelkorrektur: „Alle sicheren Treffer von … korrigieren …“, `AtlasServer --check --fix`, MCP `fix_findings`): Die Durchgänge laufen, bis nichts Sicheres mehr übrig ist (höchstens drei), auch Treffer, die erst eine Korrektur erzeugt, bekommen also einen Durchgang. Ist der Text nach einem Durchgang wieder ein früherer, heben zwei Korrekturen einander auf: Die Datei bleibt unverändert und die Zusammenfassung nennt den Kreis (`Kreis in 1 Datei: A ↔ B (Datei), nicht korrigiert`), im Fenster der Vorschau steht er bei der Datei.
+- Ein Wächtertest (`Rules.BulkFixGuard.Tests`) lässt für jede Regel mit `safeFix` das Katalogbeispiel „Mit Treffer“ mit allen sicheren Korrekturen korrigieren und schlägt an, wenn sie kreisen: Ein neues Paar fällt beim Hinzufügen einer Regel auf, nicht beim Benutzer.
+- Server-Befehl dazu: `atlas.server.fixFindings` (Antwort je Datei mit `cycle`), siehe [Kommandozeile](Kommandozeile.md).
+
 ## Prüfregeln
 
 **406 Prüfregeln** in vier Kategorien: 266 Fehler, 129 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
@@ -558,6 +585,22 @@ Absichtlich Ungenutztes per `deadCode.keepAttributes` (z. B. `[Schnittstelle]`) 
   - „Übernehmen“ schreibt die Zahlen oder Muster in `rules` von `atlas.json` des Projekts (Kommentare und andere Schlüssel bleiben), aber nur, wo die Regel die Option schon hat; sonst bleibt „Als Issue-Text kopieren“ (Merkmale und Vorschlag, ohne Pfade und Namen des Projekts).
   - „Muster als Fehlalarm melden …“ öffnet den Dialog aus [Fehlalarm melden](#fehlalarm-melden-mit-minimalfall-2604) ohne Fall, mit den Merkmalen als Begründung; es gibt den Knopf nur mit `problems.reportFalseAlarm`.
   - Vor einem Klick wird nichts geändert und nichts gesendet. Einstellung: `ruleChecks.suppressionPatterns` (Vorgabe an; aus = kein Knopf).
+
+<a id="window-atlasbaseline"></a>
+## Ansicht „Baseline“ mit Abbauplan und Verlauf (#2606)
+
+Ein Fenster zeigt, wie die Baseline abzubauen ist.
+
+- Aufruf: Optionsseite „Prüfregeln“ („Baseline-Ansicht öffnen …“), Befehlspalette („Baseline-Ansicht öffnen“), Atlas-Menü › Prüfregeln und Ansicht › Atlas › „Atlas-Baseline“; das Fenster dockt wie die anderen Atlas-Fenster. Bei einer Projektgruppe wählt eine Liste das Projekt, sonst gilt das aktive.
+- Die Tabelle gruppiert die Einträge der Baseline nach Regel und klappt je Regel nach Datei und Routine auf; Spalten: Einträge, automatisch behebbar, Dateien und geschätzter Aufwand. „Automatisch behebbar“ sind die Treffer, die `--fix <Regel>` ohne Baseline beheben würde.
+- Der Aufwand ist eine Schätzung nach dem, was die Korrektur täte: sichere Korrektur, Korrektur mit Auswahl oder keine Korrektur; sie ist kein Versprechen.
+- Ein Doppelklick auf eine Datei oder Routine springt zum Befund; unter der Tabelle stehen die Einzelheiten der Zeile.
+- „Alle automatischen beheben“ (für die gewählten Regeln) zeigt die Vorschau der Sammelkorrektur (`fix.bulk` muss an sein) und schreibt danach die Baseline kleiner: Die behobenen Treffer verschwinden, ebenso alle Einträge ohne Treffer.
+- „Einträge ohne Treffer entfernen“ nimmt die Einträge heraus, zu denen der Code keinen Treffer mehr liefert (Code geändert, Regel abgeschaltet, Datei gelöscht). Hat das Projekt keine Baseline, bietet die Ansicht „Baseline anlegen“ an.
+- Der Reiter „Verlauf“ zeigt die Größe der Baseline je Regel über die Messpunkte des Projektverlaufs (jeder Build); ältere Messpunkte kennen nur die Gesamtzahl.
+- „Als Aufgaben aufteilen“ legt je Regel und Package einen Text für die Zwischenablage an (Aufgabenliste, ein Eintrag je Regel und Package).
+- Auch ohne IDE: `AtlasServer --check . --baseline-report` (siehe [Kommandozeile](Kommandozeile.md)) und `--prune-baseline`.
+- Vor einem Klick wird nichts geändert. Einstellung: `ruleChecks.baselineView` (Vorgabe an; aus = kein Fenster, kein Knopf, kein Befehl).
 
 ## Weitere Prüfungen
 

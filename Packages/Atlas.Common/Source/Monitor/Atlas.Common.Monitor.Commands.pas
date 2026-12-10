@@ -375,7 +375,8 @@ begin
   // get_index_coverage).
   Result := TArray<string>.Create('--log', '--log-level', '--log-names', '--trace', '--mcp', '--root', '--restricted',
     '--clientprocessid', '--stdio', '--clear-cache', '--index-cache', '--source-root', '--suppression-stats',
-    '--suppression-patterns', '--min-pattern-size', '--fail-on-match', '--mutate', '--routine', '--operators',
+    '--suppression-patterns', '--baseline-report', '--prune-baseline', '--min-pattern-size', '--fail-on-match',
+    '--mutate', '--routine', '--operators',
     '--check-duplicates', '--write-instructions', '--check-instructions', '--doc-coverage', '--doc-serve', '--doc-port',
     '--sbom', '--sbom-format', '--config', '--platform', '--map', '--index-coverage');
 end;

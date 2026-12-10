@@ -45,6 +45,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.BuildPipeline.Shell.Texts,
   Atlas.IDE.BuildPipeline.Shell.Checks,
+  Atlas.IDE.BuildPipeline.Shell.Sbom,
   Atlas.IDE.BuildPipeline.Shell.DeliveryPage,
   Atlas.IDE.BuildPipeline.Shell.SourceInfo,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
@@ -68,6 +69,7 @@ begin
   end;
   // Include-Datei mit dem Quelltextstand (#2628): vor allen Prüfungen, sie bricht nie ab.
   TAtlasPipelineSourceInfo.Start(mEvents);
+  TAtlasPipelineSbom.Start(GScope);
   TAtlasPipelineChecks.Start(mEvents);
   TAtlasPipelineBuilds.Start(mEvents);
   TAtlasPipelineGateLevel.Start;
@@ -79,6 +81,7 @@ begin
   // Der Eingang hält den Läufer: zuerst gehen.
   TAtlasPipelineBuilds.Stop;
   TAtlasPipelineChecks.Stop(TAtlasIdeHost.CompileEvents);
+  TAtlasPipelineSbom.Stop;
   TAtlasPipelineSourceInfo.Stop(TAtlasIdeHost.CompileEvents);
 end;
 

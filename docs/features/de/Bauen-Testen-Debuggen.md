@@ -134,7 +134,9 @@ Einstellungen: `refactoring.missingUnit`
   - jede Prüfung einzeln abschaltbar im Bereich „Release-Build“; mit `build.gate` = block brechen die neuen Befunde den Build ab wie die übrigen
   - `versionMatches`: die Version der Projektoptionen gegen die Version, die das Programm führt: eine Textkonstante (`build.releaseVersionSource = App.Version.cProduct`, Textliterale auch mit `+`) oder der Tag am HEAD (`tag`; Git: Stand der letzten Abfrage der Versionsverwaltung, SVN: Pfad `tags/2.2.1`); verglichen werden die Stellen, die beide haben (`2.4.0` passt zu `2.4.0.17`). Ohne Quelle oder wenn sie sich nicht bestimmen lässt, prüft Atlas nichts und meldet das einmal je Sitzung
   - `dpiAware`: das Programm trägt ein Manifest, das nicht PerMonitorV2 erklärt (Vorlage der IDE mit dem DPI-Modus aus den Projektoptionen oder ein eigenes Manifest); Packages und Programme ohne Manifest nicht
+  - `sbom` (Regel `release-sbom`, wirkt nur mit `build.sbom = afterRelease`): Bibliotheken der Stückliste ohne Version oder Lizenz und Lizenzen nach `sbom.licenses.deny` (nicht erlaubt) bzw. `sbom.licenses.review` (vor dem Ausliefern prüfen); die Meldung steht am `uses`-Eintrag der `.dpr`, der die Bibliothek zuerst erreicht (Doppelklick springt hin), und nennt die Korrektur in `sbom.components`. Ohne laufenden Server entfällt die Prüfung mit einem Hinweis je Sitzung
   - `mapFile`: die Map-Datei ist nicht detailliert (Sollwert `publics`: nicht mindestens Publics), Absturzberichte und `resolve_address` können Adressen sonst nicht auflösen
+- **Stückliste nach dem Release-Build** (`build.sbom = afterRelease`, #3617): nach jedem erfolgreichen Release-Build schreibt der Server die Stückliste im Hintergrund neben die exe (`<Programm>.cdx.json`, Format `build.sbomFormat`: `cyclonedx` = CycloneDX 1.6 oder `spdx` = SPDX 3.0.1); die Meldungsgruppe „Atlas“ nennt Datei und Zahl der Komponenten, die Projekt-Zusammenfassung (Abschnitt `release`) merkt Datei, Format und Zahl je Konfiguration und Plattform. Der Wächter braucht dafür `build.releaseGuard`; bricht der Build ab oder scheitert das Schreiben, steht das in der Meldungsgruppe. Standard `off`
 - **SDK und Bereitstellung prüfen** (`buildPipeline.sdkCheck`, `buildPipeline.deploymentCheck`): zwei Schritte vor dem Compile für Plattformen außer Win32 und Win64
   - SDK: kein SDK für die Plattform eingerichtet, keines als Standard zugeordnet oder sein Ordner fehlt; weiß die IDE nichts (Starter-Edition), meldet Atlas nichts. Die Stufe ist die von `build.gate` (auch nach Branch, `build.gateByBranch`)
   - Bereitstellung: Bibliotheken, die der Quelltext zur Laufzeit lädt (`external`-Deklarationen, `LoadLibrary` mit Literal, Treiber-Units von FireDAC), und die Dateien aus `deployment.required` der `atlas.json` gegen die Dateien des Deployment Managers in der `.dproj` (`sqlite3` passt auf `sqlite3.dll`, `libfoo.so.1` auf `libfoo.so`); die Prüfung braucht den laufenden Server und liest nur Namen, die als Literal im Quelltext stehen. Eigene Stufe `buildPipeline.deploymentCheck` (off, warn, block; Vorgabe warn)
@@ -174,6 +176,31 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Nur lesend: Ändern bleibt in den Projektoptionen der IDE.
 - Befehl `Atlas.ProjectOptions` (Atlas-Menü › Build › Projektoptionen vergleichen …); die Tabelle berechnet der Server (`atlas.server.projectOptions`)
 
+<a id="window-atlasruntimefiles"></a>
+### Laufzeitdateien ermitteln
+
+„Läuft das Programm auch beim Kunden?“ Das Fenster zeigt, welche Dateien das gebaute Programm zur Laufzeit braucht und wo sie auf diesem Rechner liegen.
+
+- Quellen: Runtime-Packages der Projektdatei (mit ihren eigenen Abhängigkeiten) und DLLs, die Units später nachladen (`midas.dll`, außer bei `MidasLib`, OpenSSL, FireDAC-Treiber, WebView2, Skia); eigene Einträge stehen in `atlas-runtimefiles.json` im Projektordner (`{"companions":[{"unit":"…","files":["…"],"unless":"…","platform":"Win32","reason":"…"}]}`).
+- Je Datei der Ort: beim Programm, im System, im Suchpfad, nur in der Delphi-Installation oder nicht gefunden. „Nur in der Installation“ heißt: Auf einem Rechner ohne Delphi fehlt die Datei.
+- „Liste kopieren“ legt die Zeilen in die Zwischenablage. „Neben die exe kopieren“ fragt vorher nach und kopiert, was beim Programm noch fehlt; vorhandene Dateien bleiben unberührt, Systemdateien werden nie kopiert.
+- Mit `build.runtimeFilesAfterRelease` (aus) meldet ein erfolgreicher Release-Build des Benutzers in einer Zeile der Meldungsansicht, wie viele Dateien fehlen oder nur in der Installation liegen.
+- Den Serverbefehl `atlas.server.runtimeFiles` rechnet der Server (Kern in `Atlas.Common.RuntimeFiles` und `Core.RuntimeFiles`).
+- Befehl `Atlas.RuntimeFiles` (Atlas-Menü › Build › Laufzeitdateien ermitteln …)
+
+<a id="window-atlasexesize"></a>
+### Größe der exe nach Units
+
+„Warum ist die exe so groß?“ Das Fenster zeigt, wie viel jede Unit zur Größe beiträgt, groß vor klein.
+
+- Quelle ist die detaillierte Map-Datei des letzten Builds (*Projektoptionen › Linker › Map-Datei: detailliert*). Fehlt sie oder ist sie nicht detailliert, nennt das Fenster genau diesen Weg.
+- Je Unit Code, Daten, BSS und TLS als Summe, dazu die Herkunft: Projekt, Bibliothek (nach der Stückliste) oder Installation. Oben stehen die Summen je Herkunft. Eingebundene Objektdateien (`.obj`) laufen unter einem eigenen Eintrag.
+- Kleine Units (unter 64 Byte, einstellbar) sind markiert, mit dem Zusatz „wohl nur wegen initialization“, wenn die Unit einen initialization-Abschnitt hat: Dann hängt sie oft nur deshalb im Programm.
+- Der Vergleich mit dem letzten Build der Sitzung steht in der Spalte „Änderung“; die größte Zunahme steht oben in der Meldungszeile. Der Stand liegt nur im Speicher der IDE-Sitzung.
+- Mit `build.analyzeExeSize` (an) meldet ein erfolgreicher Build des Benutzers in einer Zeile der Meldungsansicht die Größe und die größte Zunahme; ohne detaillierte Map-Datei kommt der Hinweis je Projekt und Sitzung einmal.
+- Den Serverbefehl `atlas.server.exeSize` rechnet der Server (Kern in `Atlas.Common.ExeSize` und `Core.ExeSize`, Herkunft aus der Stückliste von #3613).
+- Befehl `Atlas.ExeSize` (Atlas-Menü › Build › Größe der exe nach Units …)
+
 <a id="window-atlasprojectchanges"></a>
 ### Projektänderungen anzeigen
 
@@ -189,6 +216,38 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
   - Nicht angeboten bei Units, Packages, Konfigurationen und Plattformen: Sie bleiben beim Projektmanager.
 - Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
 - Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
+
+<a id="window-atlasdeprecatedusages"></a>
+### Veraltete Aufrufe ersetzen (#568)
+
+„Welche Aufrufe brechen beim nächsten Bibliotheks-Update?“ Das Fenster listet jede Verwendung eines als `deprecated` markierten Symbols im Projekt und ersetzt sie, wo der Ersatz klar ist, in einem Zug.
+
+- Eine Zeile je Symbol mit Anzahl der Verwendungen, Ersatz und Zustand; die zweite Liste zeigt die Stellen (Datei, Zeile, Quelle „Index“ oder „Build“).
+- Quellen: die Meldungen W1000/W1001/W1006 des letzten Builds des Projekts und die veralteten Verwendungen, die der Index auch ohne Build findet (Regel `deprecated-symbol`); dieselbe Stelle zählt einmal.
+- Der Ersatz stammt aus dem `deprecated '…'`-Text der Deklaration; angeboten wird nur ein eindeutiger (ein einzelner Bezeichner oder qualifizierter Name). Sonst steht „kein eindeutiger Ersatz“ in der Zeile und es gibt kein „Alle ersetzen“.
+- „Alle ersetzen …“ zeigt eine Vorschau (Datei, Zeile, vorher und nachher); nach der Bestätigung wird jede Datei in einem Schritt geändert, Strg+Z nimmt also nur diese Datei zurück. Im Editor geöffnete Dateien werden dort geändert, die übrigen nach der Einstellung für ungeöffnete Dateien.
+- „Zur Stelle“ springt zur gewählten Stelle; nach dem Ersetzen prüft das Fenster erneut.
+- Die Gruppen berechnet der Server (`atlas.server.deprecatedUsages`, Kern in `Lsp.DeprecatedUsages`); das Plugin schickt die Dateien des aktiven Projekts und die veralteten Meldungen des letzten Builds.
+- Befehl `Atlas.DeprecatedUsages` (Atlas-Menü › Build › Veraltete Aufrufe ersetzen …)
+<a id="window-atlasversioninfo"></a>
+### Versionsinfo aller Konfigurationen
+
+„Hat Release Win32 noch die alte Versionsnummer oder einen leeren Firmennamen?“ Das Fenster zeigt die Versionsinfo des ganzen Projekts in einer Tabelle, statt für jede Konfiguration und Plattform durch die Projektoptionen zu klicken.
+
+- Zeilen: Version (Haupt, Neben, Release, Build), „Versionsinfo einbinden“, „Build automatisch erhöhen (IDE)“, Sprache und jeder Eintrag von `VerInfo_Keys` (CompanyName, FileDescription, FileVersion, InternalName, LegalCopyright, LegalTrademarks, OriginalFilename, ProductName, ProductVersion, Comments und alle weiteren, die das Projekt kennt)
+- Spalten: die Basis und jede Konfiguration mit ihren Plattformen (eine Konfiguration ohne Plattformen steht allein)
+  - Geerbte Werte stehen grau, die Zelle einer Konfiguration, die von der Basis abweicht, fett in der Warnfarbe; über einer Zelle nennt der Text den Eintrag, die Spalte und woher der Wert kommt
+- Bearbeiten in der Zelle: Doppelklick, `F2` oder `Enter` öffnet das Feld über der Zelle, `Enter` übernimmt, `Esc` verwirft; die Pfeiltasten wechseln die Zelle
+  - Zahlen müssen ganze Zahlen sein, Schalter `true` oder `false`; die Meldung sagt, was fehlt, das Feld bleibt offen
+  - Ein Wert, der dem Geerbten gleicht, wird nicht geschrieben (kein unnötiger eigener Wert); ein leerer Wert bei Zahl oder Schalter heißt „Abweichung entfernen“; bei Einträgen von `VerInfo_Keys` ist leer ein gültiger Wert
+  - Ein Eintrag von `VerInfo_Keys` wird als ganze Liste der Ebene geschrieben (die IDE speichert die Liste als eine Option); eine Liste, die der geerbten gleicht, wird wieder entfernt
+- „Für alle setzen“ schreibt den Wert der gewählten Zelle in die Basis und entfernt die Abweichungen der Zeile in allen Konfigurationen und Plattformen; „Abweichung entfernen“ macht die gewählte Zelle wieder geerbt (bei der Basis nicht möglich)
+- Das Fenster ändert die Projektoptionen der IDE (erst mit dem Speichern des Projekts gesichert) und zeigt auch ungespeicherte Änderungen; die `.dproj`-Datei fasst es nie direkt an
+- Buildnummer: `dialogs.versionInfo.autoIncrement` ist `off` (Vorgabe), `release` (nach einem gelungenen Build einer Konfiguration, deren Name „release“ enthält) oder `always` (nach jedem gelungenen Build); Atlas erhöht `VerInfo_Build` in den Projektoptionen auf der Ebene, die den Wert trägt (ohne Konfiguration mit Wert die Basis), und meldet „Buildnummer von App.dproj auf 42 erhöht“
+  - Nicht bei Atlas' eigenen Hintergrundprüfungen, bei Code Insight und beim „Bauen beim Öffnen“
+  - Zählt die IDE selbst (`VerInfo_AutoGenVersion`), erhöht Atlas nicht zusätzlich und sagt das einmal je Projekt
+- Befehl `Atlas.VersionInfo` (Atlas-Menü › Build › Versionsinfo (Atlas) …); ist `dialogs.versionInfo` aus, sind Fenster und Erhöhung abgeschaltet; die IDE-Seite in den Projektoptionen bleibt unverändert
+- Kern ohne VCL und IDE: `Atlas.IDE.Build.VersionInfo.View` (Tabelle, Vererbung, Pläne für Bearbeiten, Für alle setzen, Entfernen, Erhöhen) und `Atlas.IDE.Build.VersionInfo.Keys` (`VerInfo_Keys` zerlegen und zusammensetzen)
 
 <a id="window-atlascompilermessages"></a>
 ### Compilermeldungen gruppieren und vergleichen (#518)
@@ -575,6 +634,40 @@ Nach einem Lauf zählt zuerst, was sich geändert hat: Welche Tests sind neu rot
 - Die Einteilung gilt je Testprojekt für die laufende IDE-Sitzung; Läufe, die nur einen Teil der Tests enthalten, ergänzen sie je Test. Grundlage ist der Verlauf der Läufe je Test (`tests.flaky.runs`, #1773), den Atlas auch mit `tests.flaky` aus führt, solange `tests.runChanges` an ist.
 - `tests.runChanges` aus: keine Kopfzeile, keine Marken, kein Zusatz in Einzelheiten, Testmarke und Statusleiste.
 Einstellung: `tests.runChanges`
+
+### Fehlschläge nach Ursache gruppieren (#2402)
+Bricht eine gemeinsame Hilfsroutine, werden 40 Tests in zwölf Fixtures rot, und im Baum nach Unit stehen 40 einzelne rote Zeilen. Mit `tests.groupByCause` (Vorgabe aus) zeigt das Fenster *Atlas-Tests* die Fehlschläge stattdessen je Ursache: eine Kopfzeile „38 Tests · EAccessViolation in TSymbolIndex.Lookup (Atlas.Common.Index.pas:413)“, darunter die Tests dieser Ursache als „Fixture.Methode“.
+- Ursache: Ausnahmeklasse (aus dem Anfang der Meldung) und oberste eigene Stapelzeile, also die erste Zeile des Stacktraces in einer Unit des Testprojekts. Was erwartet und erhalten wurde, fließt nicht ein: Assert-Fehlschläge an verschiedenen Zeilen bleiben getrennt, an derselben Zeile (gemeinsame Hilfsroutine) gehören sie zusammen.
+- Ohne eigene Stapelzeile (kein Stack-Anbieter im Testprojekt) gilt die Meldung, bereinigt um Zahlen, Adressen, Pfade und Namen in Anführungszeichen: „Erwartet 3, erhalten 4“ und „Erwartet 5, erhalten 6“ sind eine Ursache. Die Kopfzeile nennt dann nur die Meldung ohne Stelle.
+- Die Ursachen stehen mit den meisten Tests zuerst. Filter und Suche gelten für die Tests; eine Ursache ohne sichtbaren Test hat keine Kopfzeile. Auswahl, Einzelheiten und Ausführen wirken wie sonst: Eine Kopfzeile gewählt führt alle Tests der Ursache aus, die Einzelheiten zeigen den ersten, Doppelklick springt an die Stelle der Kopfzeile (ohne Stapelzeile an den ersten Test).
+- Ohne Lauf, ohne Fehlschlag oder mit `tests.groupByCause` aus zeigt das Fenster wie bisher den Baum nach Unit. Im Kontextmenü des Baums schaltet der Eintrag *Nach Ursache gruppieren* (mit Häkchen) dieselbe Einstellung um; sie bleibt erhalten.
+Einstellung: `tests.groupByCause`
+
+### Langsamer gewordene Tests (#2398)
+Die Laufzeitanzeige (#1772) kennt nur die feste Schwelle `tests.slowMs`. Ein Test, der von 40 ms auf 400 ms springt, bleibt darunter und fällt niemandem auf, obwohl das oft der erste Hinweis auf eine versehentlich quadratische Schleife oder einen fehlenden Cache ist. Mit `tests.slowdown` (Vorgabe an) vergleicht Atlas die Dauer jedes Tests mit seiner eigenen Vorgeschichte.
+- Der Verlauf der Läufe je Test (`tests.flaky.runs`, #1773) hält jetzt auch die Dauer in Millisekunden (bei einem Test mit `[TestCase]` alle Fälle zusammen) und die Konfiguration des Laufs („Debug|Win32“). Die Verlaufsdatei hat damit das Format 2; ältere Dateien (Format 1) werden weiter gelesen, ihre Dauer ist unbekannt.
+- Verglichen wird der letzte Lauf mit dem **Median** der Läufe davor, die dieselbe Prüfsumme des Rumpfs (wie „veraltet“, #1770) und dieselbe Konfiguration haben, bestanden und mit bekannter Dauer sind. Ein geänderter Rumpf oder ein Wechsel zwischen Debug und Release beginnt von vorn; rote Läufe zählen nicht, ebenso wenig ein roter letzter Lauf.
+- „Langsamer geworden“ gilt erst ab drei Läufen mit gleicher Prüfsumme und Konfiguration (der letzte eingeschlossen), wenn die Dauer den Median um mindestens `tests.slowdown.factor` (Vorgabe 3) übersteigt **und** um mindestens `tests.slowdown.minMs` (Vorgabe 50 ms) länger ist. Der Mindestabstand verhindert Meldungen bei sehr kurzen Tests.
+- Die Marke „3,1× langsamer“ steht an der Testmarke im Editor („Test ausführen · bestanden · 412 ms · 3,1× langsamer“), im Testbaum hinter dem Test („Teilt · 412 ms · 3,1× langsamer“) und in der Liste *Langsamste Tests zeigen*.
+- Die Liste *Langsamste Tests* hat dafür die Spalten *vorher (Median)* und *Verlauf* (kleine Balkenreihe der letzten Läufe, der letzte rechts, dahinter die Marke) und das Kontrollkästchen *Nur langsamer gewordene (n)*. Die Spalten gelten je Test; die Fälle eines `[TestCase]` stehen ohne Vergleich, weil der Verlauf je Methode geführt wird.
+- „Langsamer“ ist kein Fehlschlag: Stand, Zähler, Farbe und Filter bleiben, wie sie sind.
+- Der Verlauf wird mit `tests.slowdown` auch dann geschrieben, wenn `tests.flaky` und `tests.runChanges` aus sind. Mit `tests.slowdown` aus gibt es keine Marke und keine Spalten.
+Einstellungen: `tests.slowdown`, `tests.slowdown.factor`, `tests.slowdown.minMs`
+
+### Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400)
+
+Ein Test ist allein grün und im Gesamtlauf rot, weil ein Test davor Zustand hinterlässt (eine Unit-Variable, ein Singleton, eine Datei). Von Hand heißt das: Tests ausschließen, neu starten, wieder ausschließen. Atlas halbiert die Vorgänger selbst.
+
+- **Aufruf:** *Verursacher des Fehlschlags suchen …* in der Befehlspalette (für den Test bzw. die Fixture am Cursor), im Atlas-Untermenü des Editors und im Kontextmenü des Baums im Fenster *Atlas-Tests* (für die gewählten Tests). Zieltest ist der erste der Tests, der in einem der letzten fünf Läufe dieser Sitzung rot war; seine Vorgänger sind die Tests vor ihm in dem Lauf, in dem die meisten vor ihm liefen (bei Gleichstand der jüngste). Mit `tests.failedFirst` (#2401) zählen die zwei Teile eines Gesamtlaufs als zwei Läufe; für die Suche taugt der mit den meisten Vorgängern, am besten ein Lauf aller Tests in der Reihenfolge der IDE. Ohne gemerkten roten Lauf sagt Atlas, dass erst die Tests laufen müssen.
+- **Die Reihenfolge muss nicht erzwungen werden:** DUnitX führt jede Teilmenge in derselben festen Reihenfolge aus (Fixtures nach Namen, Tests in der Reihenfolge der Deklaration). Jeder Lauf nennt darum nur eine Menge von Vorgängern und den Zieltest; nur dessen Ergebnis zählt.
+- **Vorprüfung:** Der Zieltest allein muss grün sein (sonst hängt der Fehlschlag nicht von der Reihenfolge ab: „auch allein rot“) und mit allen Vorgängern rot („bleibt grün“ heißt: Der Fehlschlag hängt von Dateien, der Uhrzeit oder dem Zufall ab). Ist die Reihenfolge im Bericht nicht die des Laufs (DUnitX schreibt ihn fixtureweise), nimmt Atlas einmal die Tests nach dem Zieltest dazu und sagt es.
+- **Halbieren:** Ist die erste Hälfte der Kandidaten mit dem Zieltest rot, bleibt sie, sonst gilt die zweite als Hälfte des einen Verursachers, ohne sie zu laufen. Das sind etwa log₂ N Läufe (bei 2 000 Vorgängern 11) und eine Gegenprobe, die den einen übrigen Test bestätigt. Fällt sie grün aus, wirken mehrere Tests zusammen: Atlas sucht dann die **kleinste Gruppe** (Teilmengen und ihre Ergänzungen, immer feiner, mit allen bisherigen Ergebnissen; das braucht mehr Läufe) und bestätigt sie mit einem weiteren Lauf. Besteht die Gruppe die Gegenprobe nicht, gilt die Suche als nicht stabil.
+- **Wiederholung:** `tests.bisect.repeats` (1 bis 3, Vorgabe 1) führt jeden Schritt bis zu so oft aus; ein Schritt ist rot, sobald ein Lauf rot war. So findet die Suche auch einen Verursacher, der nur manchmal wirkt.
+- **Im Hintergrund und ohne Spuren:** Die Läufe gehen über den Prozessläufer, nur der erste baut. Sie ändern weder Ergebnisse, Verlauf, Vergleich, Probleme noch Meldungen; ein Lauf mit Teilmenge der Tests soll diese Stände nicht verfälschen. Je Lauf steht eine Zeile in der Meldungsansicht („Lauf 4 von etwa 13: 128 Tests davor und der Zieltest …“). *Testserie oder Rest abbrechen* (Palette, Kontextmenü des Fensters) beendet die Suche sofort; sie hinterlässt nichts außer einer Zeile. Endet ein Lauf ohne Bericht (Build abgelehnt, Zeitgrenze, hängender Test), endet auch die Suche mit dem Grund.
+- **Ergebnis:** Eine Zeile („Verursacher gefunden: … wird rot, wenn … vorher läuft (11 Läufe, 3:40 min)“) und ein Fenster mit den Verursachern: *Zum Verursacher* springt zum Methodenkopf des gewählten, *Beide Tests im Debugger* startet den Zieltest und die Verursacher in einem Lauf (Haltepunkt am Anfang des Zieltests, wie bei *Test im Debugger*; Testnamen mit Komma gehen dort nicht).
+- **Lange Listen:** Namen mit Komma und Listen über 24 000 Zeichen gibt Atlas der Test-EXE über `--runlist:<Datei>` (ein Name je Zeile, eine Datei neben dem Bericht, die nach dem Lauf verschwindet); sonst liefe die EXE mit allen Tests.
+
+Einstellungen: `tests.bisect`, `tests.bisect.repeats`
 
 ### Lecks je Test (#1774)
 

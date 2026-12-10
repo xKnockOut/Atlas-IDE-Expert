@@ -43,6 +43,19 @@ type
     /// <summary>„Name · 3/4 · 12 ms“.</summary>
     Text: string;
     State: TAtlasTestNodeState;
+    /// <summary>Kopfzeile einer Ursache in der Ansicht „Nach Ursache“ (#2402): Auswahl steht für ihre Tests.</summary>
+    Group: Boolean;
+  end;
+
+  /// <summary>Knotenkennungen der Kopfzeilen der Ansicht „Nach Ursache“ (#2402): negativ ab -2 (-1 heißt „kein
+  /// Knoten“), damit sie nicht mit Knoten des Modells nach Unit verwechselt werden.</summary>
+  TAtlasTestCauseNode = record
+    /// <summary>Kennung der Ursache AIndex.</summary>
+    class function ForCause(AIndex: Integer): Integer; static;
+    /// <summary>Ist ANode die Kennung einer Ursache?</summary>
+    class function IsCause(ANode: Integer): Boolean; static;
+    /// <summary>Index der Ursache zu ANode; -1, wenn ANode keine Ursache ist.</summary>
+    class function IndexOf(ANode: Integer): Integer; static;
   end;
 
   /// <summary>Ereignisse des Fensters; nil = keins.</summary>
@@ -94,6 +107,15 @@ type
     FailedFirst: TFunc<Boolean>;
     /// <summary>„Zuletzt rote zuerst“ umschalten (#2401).</summary>
     OnFailedFirst: TProc;
+    /// <summary>Ist „Nach Ursache gruppieren“ (#2402, tests.groupByCause) an? Der Eintrag zeigt dann ein Häkchen.
+    /// </summary>
+    ByCause: TFunc<Boolean>;
+    /// <summary>„Nach Ursache gruppieren“ umschalten und den Baum neu zeigen (#2402).</summary>
+    OnByCause: TProc;
+    /// <summary>Verursacher des gewählten roten Tests suchen (#2400).</summary>
+    OnBisect: TProc;
+    /// <summary>Ist die Suche nach dem Verursacher (tests.bisect) an? Sonst fehlt der Eintrag.</summary>
+    Bisect: TFunc<Boolean>;
   end;
 
   /// <summary>Ein Reiter einer Liste.</summary>
@@ -200,6 +222,10 @@ implementation
 uses
   System.Math;
 
+const
+  /// <summary>Kennung der ersten Ursache (TAtlasTestCauseNode); -1 heißt „kein Knoten“.</summary>
+  cFirstCauseNode = -2;
+
 { TAtlasTestFilterChange }
 
 class function TAtlasTestFilterChange.Change(AFilter: TAtlasTestFilter; out AChange: TAtlasTestChange): Boolean;
@@ -219,6 +245,27 @@ begin
       AChange := TAtlasTestChange.Changed;
   else
     Result := False;
+  end;
+end;
+
+{ TAtlasTestCauseNode }
+
+class function TAtlasTestCauseNode.ForCause(AIndex: Integer): Integer;
+begin
+  Result := cFirstCauseNode - AIndex;
+end;
+
+class function TAtlasTestCauseNode.IsCause(ANode: Integer): Boolean;
+begin
+  Result := ANode <= cFirstCauseNode;
+end;
+
+class function TAtlasTestCauseNode.IndexOf(ANode: Integer): Integer;
+begin
+  Result := -1;
+  if IsCause(ANode) then
+  begin
+    Result := cFirstCauseNode - ANode;
   end;
 end;
 

@@ -61,6 +61,8 @@ type
     Entries: Integer;
     /// <summary>Summe von "count" (ohne "count" 1 je Eintrag).</summary>
     Hits: Integer;
+    /// <summary>Treffer je Regel (klein, nach Name; #2606).</summary>
+    Rules: TArray<TAtlasRuleCount>;
     /// <summary>Je Pfad zusammengefasst, in der Reihenfolge der Datei.</summary>
     Orphans: TArray<TAtlasBaselineOrphan>;
     /// <summary>Treffer in Orphans.</summary>
@@ -129,6 +131,7 @@ implementation
 uses
   System.IOUtils,
   System.Generics.Collections,
+  System.Generics.Defaults,
   System.JSON,
   Atlas.Text.Json,
   Atlas.Text.Files;
@@ -283,16 +286,45 @@ begin
   end;
 end;
 
-/// <summary>Anzahl (Vorgabe 1) und Pfad eines Eintrags aus findings.</summary>
-procedure ReadBaselineEntry(AItem: TJSONValue; out ACount: Integer; out APath: string);
+/// <summary>Bisherige Zahl der Treffer von ARule in ACounts; 0 ohne.</summary>
+function CountOf(ACounts: TDictionary<string, Integer>; const ARule: string): Integer;
+begin
+  Result := 0;
+  ACounts.TryGetValue(ARule, Result);
+end;
+
+/// <summary>Anzahl (Vorgabe 1), Pfad und Regel (klein) eines Eintrags aus findings.</summary>
+procedure ReadBaselineEntry(AItem: TJSONValue; out ACount: Integer; out APath, ARule: string);
 begin
   ACount := 1;
   APath := '';
+  ARule := '';
   if AItem is TJSONObject then
   begin
     ACount := TJsonRead.IntOr(TJSONObject(AItem), 'count', 1);
     APath := TJsonRead.Text(TJSONObject(AItem), 'path');
+    ARule := LowerCase(TJsonRead.Text(TJSONObject(AItem), 'rule'));
   end;
+end;
+
+/// <summary>Die Zähler je Regel als Liste nach Name.</summary>
+function RuleCountsOf(ACounts: TDictionary<string, Integer>): TArray<TAtlasRuleCount>;
+var
+  mPair: TPair<string, Integer>;
+  mCount: TAtlasRuleCount;
+begin
+  Result := nil;
+  for mPair in ACounts do
+  begin
+    mCount.Rule := mPair.Key;
+    mCount.Count := mPair.Value;
+    Result := Result + [mCount];
+  end;
+  TArray.Sort<TAtlasRuleCount>(Result, TComparer<TAtlasRuleCount>.Construct(
+    function(const ALeft, ARight: TAtlasRuleCount): Integer
+    begin
+      Result := CompareStr(ALeft.Rule, ARight.Rule);
+    end));
 end;
 
 class function TAtlasProjectBaselines.StateOfText(const AFolder, AText: string;
@@ -300,15 +332,17 @@ class function TAtlasProjectBaselines.StateOfText(const AFolder, AText: string;
 var
   mRoot: TJSONObject;
   mFindings, mItem: TJSONValue;
-  mPath: string;
+  mPath, mRule: string;
   mCount: Integer;
   mCheck: TBaselineFileCheck;
+  mRules: TDictionary<string, Integer>;
 begin
   Result := Default(TAtlasBaselineState);
   Result.Orphans := nil;
   Result.Exists := True;
   mRoot := TJsonRead.ParseObject(AText);
   mCheck := TBaselineFileCheck.Create(AFolder, AExists);
+  mRules := TDictionary<string, Integer>.Create;
   try
     if mRoot = nil then
     begin
@@ -323,14 +357,17 @@ begin
     for mItem in TJSONArray(mFindings) do
     begin
       Inc(Result.Entries);
-      ReadBaselineEntry(mItem, mCount, mPath);
+      ReadBaselineEntry(mItem, mCount, mPath, mRule);
       Inc(Result.Hits, mCount);
+      mRules.AddOrSetValue(mRule, mCount + CountOf(mRules, mRule));
       if mCheck.Gone(mPath) then
       begin
         AddOrphan(Result.Orphans, mPath, mCount);
       end;
     end;
+    Result.Rules := RuleCountsOf(mRules);
   finally
+    mRules.Free;
     mCheck.Free;
     mRoot.Free;
   end;
@@ -451,6 +488,7 @@ begin
   ASection.Valid := AState.Valid;
   ASection.Entries := AState.Entries;
   ASection.Hits := AState.Hits;
+  ASection.Rules := AState.Rules;
   ASection.Orphaned := AState.OrphanCount;
 end;
 

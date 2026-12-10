@@ -62,7 +62,14 @@ type
     ExplorerChangeNewRed, ExplorerChangeFixed, ExplorerChangeStillRed, ExplorerChangeStillGreen,
     ExplorerChangeChanged,
     // Eigenschaftstests (#2629).
-    ExplorerPinCase);
+    ExplorerPinCase,
+    // Nach Ursache gruppieren (#2402).
+    ExplorerByCause, ExplorerByCauseHint,
+    // Langsamer gewordene Tests in „Langsamste Tests“ (#2398).
+    TestsSlowestBefore, TestsSlowestSeries, TestsSlowestOnlySlower, TestsSlowestCompareHint,
+    // Suche nach dem Verursacher (#2400): Befehl, Fenster (Titel), Knöpfe; die Aussage im Fenster bereitet der Ablauf
+    // vor (Atlas.IDE.Tests.Testing.Texts).
+    BisectCommand, BisectTitle, BisectJump, BisectDebug);
 
   TAtlasTestsHostingTexts = class
   public
@@ -268,7 +275,17 @@ const
      '%s unverändert grün',
      '%s geändert',
      // Eigenschaftstests (#2629).
-     'Als [TestCase] übernehmen'),
+     'Als [TestCase] übernehmen',
+     'Nach Ursache gruppieren',
+     'Zeigt die Fehlschläge je Ursache (Ausnahmeklasse und Stelle bzw. Meldung) statt je Unit (tests.groupByCause).',
+     'vorher (Median)',
+     'Verlauf',
+     'Nur langsamer gewordene (%d)',
+     'Vergleich mit den Läufen davor · langsamer ab %d× und +%d ms',
+     'Verursacher des Fehlschlags suchen …',
+     'Verursacher suchen',
+     'Zum Verursacher',
+     'Beide Tests im Debugger'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -457,7 +474,17 @@ const
      '%s unchanged green',
      '%s changed',
      // Property tests (#2629).
-     'Keep as [TestCase]'));
+     'Keep as [TestCase]',
+     'Group by cause',
+     'Shows the failures per cause (exception class and place, or message) instead of per unit (tests.groupByCause).',
+     'before (median)',
+     'History',
+     'Only tests that became slower (%d)',
+     'Compared with the earlier runs · slower from %dx and +%d ms',
+     'Find the cause of the failure …',
+     'Find the cause',
+     'Go to the cause',
+     'Both tests in the debugger'));
 
 { TAtlasTestsHostingTexts }
 
