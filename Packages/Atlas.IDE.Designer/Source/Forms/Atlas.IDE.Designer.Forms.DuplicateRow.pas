@@ -108,7 +108,6 @@ type
     function ShiftOf(const AGroup: TRect; const ALayout: TAtlasDuplicateLayout; ACopy: Integer): TPoint;
     function EntryOf(const AEntries: TArray<string>; AIndex: Integer): string;
     function PreviewText(const ANames: TArray<TArray<string>>): string;
-    procedure PlaceIn(AComponent, AParent: TComponent);
   end;
 
 implementation
@@ -712,11 +711,6 @@ end;
 function TAtlasDuplicateRowService.PreviewText(const ANames: TArray<TArray<string>>): string;
 begin
   Result := TAtlasDuplicateRow.PreviewText(ANames);
-end;
-
-procedure TAtlasDuplicateRowService.PlaceIn(AComponent, AParent: TComponent);
-begin
-  TAtlasDuplicateRow.PlaceIn(AComponent, AParent);
 end;
 
 end.

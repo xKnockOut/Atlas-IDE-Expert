@@ -77,7 +77,8 @@ type
     CreateATThreadDescendantWith, OnlyAppliesAtUnitLevel, AlreadyExistsIn, MustBeDeclaredAloneOn,
     ShowResultsInTheMain, CreateARecordOrClass, CreateAnExceptionClass, EnumTColorRedGreenBlue, EnumTColorRedGreen,
     HelperTColor, ExceptionEImportError, EnumHelperSummary, SetHelperSummary, PlainHelperSummary, ToStringSummary,
-    FromStringSummary, ContainsSummary, ToTextSummary, ToggleSummary, AllSummary);
+    FromStringSummary, ContainsSummary, ToTextSummary, ToggleSummary, AllSummary,
+    NamesSummary);
 
 const
   cTexts: array[TTypeCommandsText] of TAtlasText = (
@@ -134,7 +135,9 @@ const
      En: '  /// <summary>The elements of the set as text, such as [Red, Blue].</summary>'),
     (De: '  /// <summary>Nimmt AValue aus der Menge, wenn er enthalten ist, sonst hinein.</summary>';
      En: '  /// <summary>Removes AValue from the set if it is in it, otherwise adds it.</summary>'),
-    (De: '  /// <summary>Menge mit allen Elementen.</summary>'; En: '  /// <summary>Set with all elements.</summary>'));
+    (De: '  /// <summary>Menge mit allen Elementen.</summary>'; En: '  /// <summary>Set with all elements.</summary>'),
+    (De: '  /// <summary>Namen der Werte von %s.</summary>';
+     En: '  /// <summary>Names of the values of %s.</summary>'));
 
 {$SCOPEDENUMS OFF}
 
@@ -460,7 +463,7 @@ begin
   Result := False;
 end;
 
-/// <summary>Namenstabelle cNames; lange Listen umbrechen nach Kommas.</summary>
+/// <summary>Namenstabelle cNames mit XMLDoc; lange Listen umbrechen nach Kommas.</summary>
 function NamesConstant(const ATypeName: string; const AValues: TArray<string>): TArray<string>;
 const
   cMaxWidth = 100;
@@ -468,7 +471,7 @@ var
   mLine: string;
   mIndex: Integer;
 begin
-  Result := nil;
+  Result := [cTexts[TTypeCommandsText.NamesSummary].Fmt([ATypeName])];
   mLine := Format('  cNames: array[%s] of string = (', [ATypeName]);
   for mIndex := 0 to High(AValues) do
   begin

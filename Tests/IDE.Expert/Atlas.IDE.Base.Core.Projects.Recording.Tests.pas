@@ -304,18 +304,22 @@ end;
 procedure TAtlasProjectRecordingTests.CountsRuleHitsBelowProjectFolder;
 var
   mStore: TAtlasProblemStore;
+  mUses: TAtlasProblem;
   mHits: Integer;
 begin
   mStore := TAtlasProblemStore.Create;
   try
-    // Regeltreffer zählen; Compilermeldungen, Syntaxfehler (ohne Code) und inaktive Zweige nicht.
+    // Regeltreffer zählen; Compilermeldungen, Syntaxfehler (ohne Code), inaktive Zweige und uses-Hinweise nicht.
+    mUses := Problem('uses-only-in-implementation', 'Atlas', False);
+    mUses.UsesUnit := 'System.Types';
+    mUses.UsesState := TAtlasProblem.cUsesImplementation;
     mStore.Update('C:\Repo\App\Main.pas', '', False, [Problem('with-statement', 'Atlas', False),
       Problem('E2003', TAtlasProblem.cCompilerSource, False), Problem('', 'Atlas', False),
       Problem('unused-variable', 'Atlas', False)], '', True);
     mStore.Update('C:\Repo\App\Sub\Daten.pas', '', False, [Problem('empty-except', 'Atlas', False),
       Problem('inactive', 'Atlas', True)], '', True);
     mStore.Update('C:\Repo\App\Sauber.pas', '', False, [], '', True);
-    mStore.Update('C:\Repo\Lib\Util.pas', '', False, [Problem('with-statement', 'Atlas', False)], '', True);
+    mStore.Update('C:\Repo\Lib\Util.pas', '', False, [Problem('with-statement', 'Atlas', False), mUses], '', True);
     Assert.IsTrue(TAtlasProjectRecording.CountRuleHits(mStore, 'C:\Repo\App', mHits));
     Assert.AreEqual(3, mHits);
     Assert.IsTrue(TAtlasProjectRecording.CountRuleHits(mStore, 'C:\Repo\Lib', mHits));

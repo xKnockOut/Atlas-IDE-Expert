@@ -903,6 +903,9 @@ begin
       Assert.AreEqual(4, mItems.Items[0].GetValue<Integer>('severity'));
       Assert.AreEqual('Vcl.Grids', mItems.Items[0].GetValue<string>('data.uses.unit'));
       Assert.AreEqual('unused', mItems.Items[0].GetValue<string>('data.uses.state'));
+      // Fenster „Atlas-Prüfung“: unter der Regel und mit Korrektur statt unter „Keine Regel“.
+      Assert.AreEqual('unused-uses', mItems.Items[0].GetValue<string>('code'));
+      Assert.AreEqual('Eintrag entfernen', mItems.Items[0].GetValue<string>('data.fix'));
       Assert.AreEqual(3, mItems.Items[0].GetValue<Integer>('range.start.line'));
       Assert.AreEqual(2, mItems.Items[0].GetValue<Integer>('range.start.character'));
       Assert.AreEqual(11, mItems.Items[0].GetValue<Integer>('range.end.character'));
@@ -910,6 +913,8 @@ begin
         mItems.Items[1].GetValue<string>('message'));
       Assert.IsNull(TJSONObject(mItems.Items[1]).GetValue('tags'));
       Assert.AreEqual('initialization', mItems.Items[1].GetValue<string>('data.uses.state'));
+      Assert.IsNull(TJSONObject(mItems.Items[1]).GetValue('code'), 'behaltener Eintrag ist kein Treffer');
+      Assert.IsNull(TJSONObject(mItems.Items[1]).FindValue('data.fix'));
     finally
       mParams.Free;
     end;

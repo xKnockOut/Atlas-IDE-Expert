@@ -295,6 +295,10 @@ begin
     Assert.AreNotEqual(mStamp, mStore.Stamp('C:\P\A.pas'), 'Wechsel baut die Datei neu');
     mItems := TAtlasFindings.FromStore(mStore, nil, nil);
     Assert.AreEqual(3, Integer(Length(mItems)), 'Treffer, ungenutzt, verschiebbar; nicht inaktiv, nicht behalten');
+    // „Beheben“ im Fenster: am uses-Eintrag dessen eigene Aktion, sonst die Korrektur der Regel.
+    Assert.AreEqual('uses.remove', mUnused.FixTag);
+    Assert.AreEqual('uses.move', mMovable.FixTag);
+    Assert.AreEqual('rule.fix', mInactive.FixTag);
     Assert.AreEqual(1, Integer(Length(mStore.ForFile('C:\P\A.pas'))), 'ForFile bleibt ohne Hinweise');
     mStore.ListHints := False;
     Assert.AreEqual(1, Integer(Length(TAtlasFindings.FromStore(mStore, nil, nil))));

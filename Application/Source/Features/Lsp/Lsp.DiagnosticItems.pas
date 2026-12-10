@@ -59,9 +59,11 @@ type
     /// <summary>Auffällige uses-Einträge von AText als Diagnosen in AItems (#621); AInactive zählt nicht.
     /// Ungenutzte Einträge, die ein lsp-ignore für unused-uses aus ASuppressions abdeckt, fehlen (#1135), ebenso
     /// nur in der implementation gebrauchte unter lsp-ignore für uses-only-in-implementation (#1136);
-    /// ASuppressions nil = keine. Nur Einträge mit einem Zustand aus AShown.</summary>
+    /// ASuppressions nil = keine. Nur Einträge mit einem Zustand aus AShown. Einträge mit Regel (UsesRuleOf) tragen
+    /// sie als code, dazu Kategorie und Gruppe aus ACatalog (nil = ohne) und den Titel ihrer Korrektur.</summary>
     class procedure AddUses(AItems: TJSONArray; const AText: string; const AInactive: TArray<TTextRange>;
-      const AContext: TUsesContext; ASuppressions: TSuppressions; const AShown: TUsesEntryStates); static;
+      const AContext: TUsesContext; ASuppressions: TSuppressions; const AShown: TUsesEntryStates;
+      const ACatalog: ILspRuleCatalog); static;
     /// <summary>Regel, deren lsp-ignore einen Eintrag im Zustand AState verbirgt: unused-uses für ungenutzte,
     /// uses-only-in-implementation für OnlyImplementation, sonst leer.</summary>
     class function UsesRuleOf(AState: TUsesEntryState): string; static;
@@ -92,7 +94,8 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TDiagnosticItemsText = (InactiveRegionConditionalCompilation, InactiveConditionNotMet, TargetPlatform,
-    NothingFromIsUsed, IsNotShownAsUnused, IsInUsesKeepAndIs, IsOnlyNeededInThe);
+    NothingFromIsUsed, IsNotShownAsUnused, IsInUsesKeepAndIs, IsOnlyNeededInThe,
+    RemoveEntry, MoveToImplementation);
 
 const
   cTexts: array[TDiagnosticItemsText] of TAtlasText = (
@@ -104,7 +107,9 @@ const
      En: '%s is not shown as unused because of initialization'),
     (De: '%s steht in usesKeep und wird nicht als ungenutzt gezeigt';
      En: '%s is in usesKeep and is not shown as unused'),
-    (De: '%s wird nur in der implementation gebraucht'; En: '%s is only needed in the implementation'));
+    (De: '%s wird nur in der implementation gebraucht'; En: '%s is only needed in the implementation'),
+    (De: 'Eintrag entfernen'; En: 'Remove entry'),
+    (De: 'In implementation-uses verschieben'; En: 'Move to the implementation uses'));
 
 {$SCOPEDENUMS OFF}
 
@@ -301,6 +306,31 @@ begin
   end;
 end;
 
+/// <summary>data eines uses-Hinweises: Eintrag und Zustand, mit Regel ARuleId auch Kategorie, Gruppe und der Titel
+/// der Korrektur, damit das Fenster „Atlas-Prüfung“ ihn wie einen Treffer der Regel zeigt.</summary>
+function UsesData(const AEntry: TUsesEntry; const ARuleId: string; const ACatalog: ILspRuleCatalog): TJSONObject;
+var
+  mUses: TJSONObject;
+begin
+  mUses := TJSONObject.Create;
+  mUses.AddPair('unit', AEntry.Name);
+  mUses.AddPair('state', TLspDiagnosticItems.UsesStateName(AEntry.State));
+  Result := TJSONObject.Create(TJSONPair.Create('uses', mUses));
+  if ARuleId = '' then
+  begin
+    Exit;
+  end;
+  AddCatalogData(Result, ARuleId, ACatalog);
+  if AEntry.State = TUsesEntryState.Unused then
+  begin
+    Result.AddPair('fix', cTexts[TDiagnosticItemsText.RemoveEntry].Text);
+  end
+  else
+  begin
+    Result.AddPair('fix', cTexts[TDiagnosticItemsText.MoveToImplementation].Text);
+  end;
+end;
+
 { TLspDiagnosticItems }
 
 class function TLspDiagnosticItems.FindingToJson(const AFinding: TRuleFinding;
@@ -413,10 +443,10 @@ end;
 
 class procedure TLspDiagnosticItems.AddUses(AItems: TJSONArray; const AText: string;
   const AInactive: TArray<TTextRange>; const AContext: TUsesContext; ASuppressions: TSuppressions;
-  const AShown: TUsesEntryStates);
+  const AShown: TUsesEntryStates; const ACatalog: ILspRuleCatalog);
 var
   mEntry: TUsesEntry;
-  mItem, mData: TJSONObject;
+  mItem: TJSONObject;
   mRuleId: string;
 begin
   if AShown = [] then
@@ -435,6 +465,10 @@ begin
     mItem := TJSONObject.Create;
     mItem.AddPair('range', TLspPositions.RangeToJson(mEntry.Range));
     mItem.AddPair('severity', TJSONNumber.Create(TLspDiagnosticSeverity.cHint));
+    if mRuleId <> '' then
+    begin
+      mItem.AddPair('code', mRuleId);
+    end;
     mItem.AddPair('source', cSource);
     mItem.AddPair('message', Format(UsesMessage(mEntry.State), [mEntry.Name]));
     // Nur ungenutzte blendet der Editor ab.
@@ -442,10 +476,7 @@ begin
     begin
       mItem.AddPair('tags', TagsOf(cTagUnnecessary));
     end;
-    mData := TJSONObject.Create;
-    mData.AddPair('unit', mEntry.Name);
-    mData.AddPair('state', UsesStateName(mEntry.State));
-    mItem.AddPair('data', TJSONObject.Create(TJSONPair.Create('uses', mData)));
+    mItem.AddPair('data', UsesData(mEntry, mRuleId, ACatalog));
     AItems.AddElement(mItem);
   end;
 end;

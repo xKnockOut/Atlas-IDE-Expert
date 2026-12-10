@@ -37,7 +37,8 @@ type
 implementation
 
 uses
-  Atlas.ToolsApi.Designer.View;
+  Atlas.ToolsApi.Designer.View,
+  Atlas.IDE.Designer.Forms.DuplicateRow;
 
 { TAtlasIdeDesignSurface }
 
@@ -88,6 +89,9 @@ end;
 function TAtlasIdeDesignSurface.CreateComponent(AClass: TComponentClass; AParent: TComponent): TComponent;
 begin
   Result := FDesigner.CreateComponent(AClass, AParent, 0, 0, 0, 0);
+  // Der Designer legt Steuerelemente nicht immer im verlangten Elternelement an, sondern z. B. auf dem Formular; das
+  // gilt für jedes Werkzeug (In Reihe duplizieren, Einfassen, Beschriftungen, Rückgängig).
+  TAtlasDuplicateRow.PlaceIn(Result, AParent);
 end;
 
 function TAtlasIdeDesignSurface.MethodExists(const AName: string): Boolean;

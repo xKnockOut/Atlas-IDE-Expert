@@ -189,6 +189,7 @@ begin
   // Der Helper trägt XMLDoc für den Typ und seine Methoden.
   Assert.IsTrue(Pos('  /// <summary>Helper für TFarbe: Werte als Namen schreiben und Namen in Werte zurückwandeln.' +
     '</summary>'#10'  TFarbeHelper = record helper for TFarbe'#10'  private const'#10 +
+    '    /// <summary>Namen der Werte von TFarbe.</summary>'#10 +
     '    cNames: array[TFarbe] of string = (''Rot'', ''Gruen'', ''Blau'');'#10'  public'#10 +
     '    /// <summary>Name des Werts.</summary>'#10'    function ToString: string;'#10 +
     '    /// <summary>Wert zum Namen AValue; ohne Treffer wird EArgumentException ausgelöst.</summary>'#10 +
@@ -232,6 +233,7 @@ begin
   mText := TSlashTest.Expand(Format(cSetUnit, ['/helper TFarben']), 5);
   Assert.IsTrue(Pos('  /// <summary>Helper für TFarben: Elemente prüfen, umschalten und als Text ausgeben.</summary>'#10 +
     '  TFarbenHelper = record helper for TFarben'#10'  private const'#10 +
+    '    /// <summary>Namen der Werte von TFarbe.</summary>'#10 +
     '    cNames: array[TFarbe] of string = (''Rot'', ''Gruen'', ''Blau'');'#10'  public'#10 +
     '    /// <summary>Ist AValue in der Menge enthalten?</summary>'#10'    function Contains(AValue: TFarbe): Boolean;'#10 +
     '    /// <summary>Die Elemente der Menge als Text, etwa [Rot, Blau].</summary>'#10'    function ToText: string;'#10 +

@@ -178,9 +178,6 @@ end;
 
 const
   cTickMs = 250;
-  /// <summary>Kennung der Code-Aktion (RuleFixTag in Editing.CodeActions; das Plugin hängt nicht von
-  /// Atlas.Common ab).</summary>
-  cFixTag = 'rule.fix';
 
 type
   TState = class
@@ -652,7 +649,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.Problems,
         procedure
         begin
-          ApplyTag(AFinding, cFixTag);
+          ApplyTag(AFinding, AFinding.Problem.FixTag);
         end);
     end;
   AFrame.OnFixAll :=

@@ -586,6 +586,7 @@ var
   mTree: ISharedSyntaxTree;
   mSuppressions: TSuppressions;
   mShown: TUsesEntryStates;
+  mCatalog: ILspRuleCatalog;
 begin
   // Das Abblenden ist die Darstellung von unused-uses im Editor (#1135), der Hinweis „nur in der implementation
   // gebraucht“ die von uses-only-in-implementation (#1136): Mit der Regel aus, für ausgeschlossene Dateien und
@@ -612,10 +613,15 @@ begin
   begin
     Exit;
   end;
+  mCatalog := nil;
+  if AInput.Rules <> nil then
+  begin
+    mCatalog := AInput.Rules.Catalog;
+  end;
   mSuppressions := TSuppressions.Create(mTree.Tree.Tokens);
   try
     TLspDiagnosticItems.AddUses(AItems, ADocument.Text, TInactiveRegions.RangesOf(AInput.Inactive), mUses,
-      mSuppressions, mShown);
+      mSuppressions, mShown, mCatalog);
   finally
     mSuppressions.Free;
   end;
