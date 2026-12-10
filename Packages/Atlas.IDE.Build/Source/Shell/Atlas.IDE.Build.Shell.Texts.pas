@@ -103,7 +103,7 @@ const
      'nur Compiler',
      'aus',
      'Atlas: Hilfe bei internem Compilerfehler …',
-     'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)'),
+     'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)',
      'Atlas: Optionen suchen …',
      'Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)'),
     ('Start profile: …',
@@ -163,7 +163,7 @@ const
      'Compiler only',
      'off',
      'Atlas: Help with an internal compiler error…',
-     'Offer help for internal compiler errors (dialog with steps)'),
+     'Offer help for internal compiler errors (dialog with steps)',
      'Atlas: Search options…',
      'Project options search window (command "Search options…", palette "option:")'));
 
