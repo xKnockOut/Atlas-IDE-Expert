@@ -22,6 +22,8 @@ type
     class function Started: Boolean; static;
     /// <summary>Befehl „Atlas: Komponenten (Stückliste) …“.</summary>
     class procedure Show; static;
+    /// <summary>Farben nach einem Themenwechsel neu setzen.</summary>
+    class procedure ThemeChanged; static;
   end;
 
 implementation
@@ -195,6 +197,11 @@ end;
 class procedure TAtlasBuildShellComponents.Show;
 begin
   TAtlasIdeComponents.ShowWindow;
+end;
+
+class procedure TAtlasBuildShellComponents.ThemeChanged;
+begin
+  TAtlasIdeComponents.ThemeChanged;
 end;
 
 end.

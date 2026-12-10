@@ -35,7 +35,6 @@ uses
   Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Shell.DeprecatedUsages,
   Atlas.IDE.Build.Shell.Components,
-  Atlas.IDE.Build.Components.Hosting.Service,
   Atlas.IDE.Build.Shell.VersionInfo,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.IDE.Build.Shell.Messages,
@@ -467,7 +466,7 @@ begin
     procedure
     begin
       TAtlasIdeCompilerSwitches.ThemeChanged;
-      TAtlasIdeComponents.ThemeChanged;
+      TAtlasBuildShellComponents.ThemeChanged;
     end;
   Result.StartProfiles := StartProfileNames;
   Result.RunStartProfile := RunStartProfile;
