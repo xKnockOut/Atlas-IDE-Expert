@@ -22,6 +22,8 @@ type
     [Test]
     procedure FixtureSetupAndTearDownOwnEntry;
     [Test]
+    procedure TearDownFixtureOfFormat3OwnEntry;
+    [Test]
     procedure NestedFixturesKeepOuterFixture;
     [Test]
     procedure TestCasesShownUnderTheirMethod;
@@ -159,6 +161,22 @@ begin
   Assert.IsTrue(Pos('Datenbank auf', mText) > 0, mText);
   Assert.IsTrue(Pos('Datenbank zu', mText) > 0, 'TearDown der Fixture gehört nicht zum letzten Test');
   Assert.AreEqual(0, Pos('im Test', mText));
+  Assert.AreEqual(1, TAtlasTestLog.CountOf(mRun, cFirst));
+end;
+
+procedure TAtlasTestLogTests.TearDownFixtureOfFormat3OwnEntry;
+var
+  mRun: TAtlasTestLogRun;
+  mText: string;
+begin
+  // Ab Format 3 steht TearDownFixture unter eigener Marke (G): Die Meldung gehört zur Fixture, nicht zum letzten Test.
+  mRun := TAtlasTestLog.Parse(Line(0, 'A', '3') + Line(0, 'F+', cFixture) + Line(1, 'S+', '') +
+    Line(2, 'I', 'Datenbank auf') + Line(3, 'S-', '') + Line(10, 'T+', cFirst) + Line(11, 'I', 'im Test') +
+    Line(12, 'T-', '') + Line(20, 'G+', '') + Line(21, 'I', 'Datenbank zu') + Line(22, 'G-', '') +
+    Line(23, 'F-', ''), '', 2000);
+  mText := TextsOf(TAtlasTestLog.Rows(mRun, cFixture, Units, Texts));
+  Assert.IsTrue(Pos('Datenbank zu', mText) > 0, mText);
+  Assert.AreEqual(0, Pos('nach Testende', mText), 'nicht als Zeile nach dem Testende des letzten Tests');
   Assert.AreEqual(1, TAtlasTestLog.CountOf(mRun, cFirst));
 end;
 

@@ -2065,6 +2065,8 @@ uses
   Atlas.IDE.Tests.Testing.Log in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Log.pas',
   Atlas.IDE.Tests.Testing.LastRun in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.LastRun.pas',
   Atlas.IDE.Tests.Testing.Log.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.Log.Tests.pas',
+  Atlas.IDE.Tests.Testing.Phases in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Phases.pas',
+  Atlas.IDE.Tests.Testing.Phases.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.Phases.Tests.pas',
   Atlas.IDE.Tests.Testing.CaseTable in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.CaseTable.pas',
   Atlas.IDE.Tests.Testing.CaseTable.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.CaseTable.Tests.pas',
   Atlas.IDE.Tests.Testing.BoundaryCases in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.BoundaryCases.pas',

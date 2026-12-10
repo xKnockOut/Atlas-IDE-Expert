@@ -106,6 +106,7 @@ contains
   Atlas.IDE.Tests.Testing.FailedFirst in 'Source\Testing\Atlas.IDE.Tests.Testing.FailedFirst.pas',
   Atlas.IDE.Tests.Testing.FailureBreak in 'Source\Testing\Atlas.IDE.Tests.Testing.FailureBreak.pas',
   Atlas.IDE.Tests.Testing.FailureDebug in 'Source\Testing\Atlas.IDE.Tests.Testing.FailureDebug.pas',
+  Atlas.IDE.Tests.Testing.Phases in 'Source\Testing\Atlas.IDE.Tests.Testing.Phases.pas',
   Atlas.IDE.Tests.Testing.ExeRun in 'Source\Testing\Atlas.IDE.Tests.Testing.ExeRun.pas',
   Atlas.IDE.Tests.Testing.Report in 'Source\Testing\Atlas.IDE.Tests.Testing.Report.pas',
   Atlas.IDE.Tests.Testing.RestRun in 'Source\Testing\Atlas.IDE.Tests.Testing.RestRun.pas',

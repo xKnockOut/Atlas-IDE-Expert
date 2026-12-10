@@ -69,7 +69,9 @@ type
     TestsSlowestBefore, TestsSlowestSeries, TestsSlowestOnlySlower, TestsSlowestCompareHint,
     // Suche nach dem Verursacher (#2400): Befehl, Fenster (Titel), Knöpfe; die Aussage im Fenster bereitet der Ablauf
     // vor (Atlas.IDE.Tests.Testing.Texts).
-    BisectCommand, BisectTitle, BisectJump, BisectDebug);
+    BisectCommand, BisectTitle, BisectJump, BisectDebug,
+    // Spalten von „Langsamste Tests“ für Setup, Ausführung und TearDown (#2619).
+    TestsSlowestSetup, TestsSlowestRun, TestsSlowestTearDown);
 
   TAtlasTestsHostingTexts = class
   public
@@ -285,7 +287,10 @@ const
      'Verursacher des Fehlschlags suchen …',
      'Verursacher suchen',
      'Zum Verursacher',
-     'Beide Tests im Debugger'),
+     'Beide Tests im Debugger',
+     'Setup',
+     'Ausführung',
+     'TearDown'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -484,7 +489,10 @@ const
      'Find the cause of the failure …',
      'Find the cause',
      'Go to the cause',
-     'Both tests in the debugger'));
+     'Both tests in the debugger',
+     'Setup',
+     'Run',
+     'TearDown'));
 
 { TAtlasTestsHostingTexts }
 
