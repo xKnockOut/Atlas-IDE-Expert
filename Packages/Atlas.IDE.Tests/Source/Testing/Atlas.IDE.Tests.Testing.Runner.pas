@@ -83,6 +83,11 @@ type
     FReport: TAtlasIdeTestReport;
     procedure SetDebugging(AValue: Boolean);
     procedure Start(const AProject: string; const ATests: TArray<string>; ABuildFirst: Boolean);
+    /// <summary>Start; mit ASilent ohne Spuren (TAtlasTestTarget.Silent, #2400).</summary>
+    procedure StartRun(const AProject: string; const ATests: TArray<string>; ABuildFirst, ASilent: Boolean);
+    /// <summary>Lauf im Hintergrund von RunQuiet bzw. RunSilent.</summary>
+    function RunBackground(const AFileName: string; const ATests: TArray<string>; out AReason: string;
+      ABuildFirst, ASilent: Boolean): Boolean;
     /// <summary>Alle Tests von AProject: mit tests.failedFirst erst die zuletzt roten, danach der Rest (#2401).
     /// </summary>
     procedure StartAll(const AProject: string; ABuildFirst: Boolean);
@@ -117,6 +122,11 @@ type
     /// Tests bauen“ (mit ABuildFirst; ohne läuft die vorhandene EXE, Folgeläufe einer Serie #1782). Das Ende meldet
     /// die Ausgabe (OnQuietEnded). False mit AReason, wenn nichts startet.</summary>
     function RunQuiet(const AFileName: string; const ATests: TArray<string>; out AReason: string;
+      ABuildFirst: Boolean): Boolean;
+    /// <summary>Wie RunQuiet, aber ohne Spuren (#2400, Suche nach dem Verursacher): Der Bericht geht nur an das Ende
+    /// im Hintergrund (Run), nicht in Ergebnisse, Verlauf, Probleme, Zusammenfassung und Fenster. Ein Lauf mit
+    /// Teilmenge der Tests soll diese Stände nicht verfälschen.</summary>
+    function RunSilent(const AFileName: string; const ATests: TArray<string>; out AReason: string;
       ABuildFirst: Boolean): Boolean;
     /// <summary>Ein Build ist fertig und bewertet (#530): mit „Tests nach dem Build“ laufen die Tests, wenn er als
     /// erfolgreich gilt (ASucceeded = TAtlasBuildVerdict.Effective).</summary>
@@ -264,6 +274,11 @@ begin
 end;
 
 procedure TAtlasIdeTests.Start(const AProject: string; const ATests: TArray<string>; ABuildFirst: Boolean);
+begin
+  StartRun(AProject, ATests, ABuildFirst, False);
+end;
+
+procedure TAtlasIdeTests.StartRun(const AProject: string; const ATests: TArray<string>; ABuildFirst, ASilent: Boolean);
 var
   mTarget: TAtlasTestTarget;
   mReason: string;
@@ -277,6 +292,7 @@ begin
     Exit;
   end;
   mTarget := TargetOf(AProject, ATests);
+  mTarget.Silent := ASilent;
   if not TAtlasTestRun.CanRun(mTarget.Platform) then
   begin
     FReport.Refuse(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsPlatform, [ProjectName(mTarget.Project),
@@ -450,6 +466,18 @@ end;
 
 function TAtlasIdeTests.RunQuiet(const AFileName: string; const ATests: TArray<string>; out AReason: string;
   ABuildFirst: Boolean): Boolean;
+begin
+  Result := RunBackground(AFileName, ATests, AReason, ABuildFirst, False);
+end;
+
+function TAtlasIdeTests.RunSilent(const AFileName: string; const ATests: TArray<string>; out AReason: string;
+  ABuildFirst: Boolean): Boolean;
+begin
+  Result := RunBackground(AFileName, ATests, AReason, ABuildFirst, True);
+end;
+
+function TAtlasIdeTests.RunBackground(const AFileName: string; const ATests: TArray<string>; out AReason: string;
+  ABuildFirst, ASilent: Boolean): Boolean;
 var
   mProject: string;
 begin
@@ -468,7 +496,7 @@ begin
   begin
     // Das Ende meldet die Ausgabe, auch wenn Start sofort abbricht (Plattform, Build abgelehnt).
     FOutput.BeginQuiet;
-    Start(mProject, ATests, ABuildFirst and TAtlasSettings.Current.TestsBuildFirst);
+    StartRun(mProject, ATests, ABuildFirst and TAtlasSettings.Current.TestsBuildFirst, ASilent);
     Result := True;
   end;
 end;

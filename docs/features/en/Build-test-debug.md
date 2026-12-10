@@ -147,7 +147,12 @@ Settings: `build.gate`, `build.gateByBranch`, `build.gateOverride`
 - Every check can be switched off individually in the “Release build” area; with `build.gate` = block the new findings cancel the build like the others
 - `versionMatches`: the version of the project options against the version the program carries: a text constant (`build.releaseVersionSource = App.Version.cProduct`, text literals also with `+`) or the tag at HEAD (`tag`; Git: state of the last version control query, SVN: path `tags/2.2.1`); the parts both have are compared (`2.4.0` matches `2.4.0.17`). Without a source, or when it cannot be determined, Atlas checks nothing and says so once per session
 - `dpiAware`: the program carries a manifest that does not declare PerMonitorV2 (the IDE template with the DPI mode from the project options, or an own manifest); packages and programs without a manifest are not reported
+- `sbom` (rule `release-sbom`, only effective with `build.sbom = afterRelease`): libraries of the bill of materials without a version or license, and licenses matching `sbom.licenses.deny` (not allowed) or `sbom.licenses.review` (review before delivery); the message points at the `uses` entry of the `.dpr` that reaches the library first (double-click jumps there) and names the fix in `sbom.components`. Without a running server the check is skipped with one notice per session
 - `mapFile`: the map file is not detailed (target `publics`: not at least publics); crash reports and `resolve_address` cannot resolve addresses otherwise
+
+### Bill of materials after the release build
+
+With `build.sbom = afterRelease` (#3617) the server writes the bill of materials next to the exe in the background after every successful release build (`<program>.cdx.json`; format `build.sbomFormat`: `cyclonedx` = CycloneDX 1.6 or `spdx` = SPDX 3.0.1). The “Atlas” message group names the file and the number of components; the project summary (section `release`) remembers file, format and count per configuration and platform. This needs `build.releaseGuard`; if the build fails or writing fails, the message group says so. Default `off`.
 
 ### SDK and deployment before the build
 
@@ -200,6 +205,31 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Read only: changing stays in the IDE project options
 - Command `Atlas.ProjectOptions` (Atlas menu › Build › Compare project options…); the server computes the table (`atlas.server.projectOptions`)
 
+<a id="window-atlasruntimefiles"></a>
+### Determine runtime files
+
+“Does the program also run on the customer's machine?” The window lists which files the built program needs at run time and where they are on this machine.
+
+- Sources: runtime packages of the project file (with their own dependencies) and DLLs that units load later (`midas.dll` unless `MidasLib`, OpenSSL, FireDAC drivers, WebView2, Skia); own entries go in `atlas-runtimefiles.json` in the project folder (`{"companions":[{"unit":"…","files":["…"],"unless":"…","platform":"Win32","reason":"…"}]}`).
+- Per file the place: next to the program, in the system, on the search path, only in the Delphi installation, or not found. “Only in the installation” means the file is missing on a machine without Delphi.
+- “Copy list” puts the rows on the clipboard. “Copy next to the exe” asks first and copies what is still missing next to the program; existing files stay untouched, system files are never copied.
+- With `build.runtimeFilesAfterRelease` (off) a successful Release build by the user reports in one line of the message view how many files are missing or only in the installation.
+- The server computes the list (`atlas.server.runtimeFiles`, core in `Atlas.Common.RuntimeFiles` and `Core.RuntimeFiles`).
+- Command `Atlas.RuntimeFiles` (Atlas menu › Build › Determine runtime files…)
+
+<a id="window-atlasexesize"></a>
+### Exe size by unit
+
+“Why is the exe so big?” The window shows how much each unit adds to the size, big before small.
+
+- The source is the detailed map file of the last build (*Project Options › Linker › Map file: Detailed*). If it is missing or not detailed, the window names exactly that way.
+- Per unit code, data, BSS and TLS as one sum, plus the origin: project, library (by the bill of materials) or installation. The sums per origin are on top. Linked object files (`.obj`) show up under one entry of their own.
+- Small units (under 64 bytes, adjustable) are marked, with the addition “probably only for its initialization” when the unit has an initialization section: such a unit is often in the program only for that.
+- The comparison with the previous build of the session is in the “Change” column; the biggest growth is on top in the message line. The state lives only in the memory of the IDE session.
+- With `build.analyzeExeSize` (on) a successful build by the user reports the size and the biggest growth in one line of the message view; without a detailed map file the hint comes once per project and session.
+- The server computes it (`atlas.server.exeSize`, core in `Atlas.Common.ExeSize` and `Core.ExeSize`, origin from the bill of materials of #3613).
+- Command `Atlas.ExeSize` (Atlas menu › Build › Exe size by unit…)
+
 <a id="window-atlasprojectchanges"></a>
 ### Show project changes
 
@@ -216,6 +246,18 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Atlas.Common.Projects.Changes`)
 - Command `Atlas.ProjectChanges` (Atlas menu › Build › Show project changes…)
 
+<a id="window-atlasdeprecatedusages"></a>
+### Replace deprecated calls (#568)
+
+"Which calls will break with the next library update?" The window lists every use of a `deprecated` symbol in the project and replaces them in one go where the replacement is clear.
+
+- One row per symbol with the number of uses, the replacement and its state; the second list shows the places (file, line, source "index" or "build")
+- Sources: the W1000/W1001/W1006 messages of the last build of the project, plus the deprecated uses the index finds without any build (rule `deprecated-symbol`); the same place counts once
+- The replacement comes from the `deprecated '…'` text of the declaration; only an unambiguous one (a single identifier or qualified name) is offered. Otherwise the row says "no unambiguous replacement" and has no "Replace all"
+- "Replace all …" shows a preview (file, line, before and after); after confirming, each file is changed in one step, so Ctrl+Z undoes only that file. Files open in the editor are changed there, others by the policy of the setting for unopened files
+- "Go to" jumps to the selected place; after replacing, the window checks again
+- The server computes the groups (`atlas.server.deprecatedUsages`, core in `Lsp.DeprecatedUsages`); the plugin sends the files of the active project and the deprecated messages of the last build
+- Command `Atlas.DeprecatedUsages` (Atlas menu › Build › Replace deprecated calls…)
 <a id="window-atlasversioninfo"></a>
 ### Version info of all configurations
 
@@ -639,6 +681,32 @@ When a shared helper routine breaks, 40 tests in twelve fixtures turn red, and t
 - The causes come with the most tests first. Filters and search apply to the tests; a cause without a visible test has no header row. Selection, details and running work as usual: with a header row selected, run executes all tests of the cause, the details show the first one, a double click jumps to the place of the header row (without a stack line to the first test).
 - Without a run, without a failure or with `tests.groupByCause` off the window shows the tree by unit as before. In the tree's context menu the entry *Group by cause* (with a check mark) switches the same setting; it is kept.
 Setting: `tests.groupByCause`
+
+### Tests that became slower (#2398)
+The duration display (#1772) knows only the fixed limit `tests.slowMs`. A test that jumps from 40 ms to 400 ms stays below it and nobody notices, although that is often the first hint of an accidentally quadratic loop or a missing cache. With `tests.slowdown` (default on) Atlas compares the duration of every test with its own history.
+- The history of the runs per test (`tests.flaky.runs`, #1773) now also keeps the duration in milliseconds (all cases together for a test with `[TestCase]`) and the configuration of the run (“Debug|Win32”). The history file thus has format 2; older files (format 1) are still read, their duration is unknown.
+- The last run is compared with the **median** of the runs before it that have the same body checksum (as for “stale”, #1770) and the same configuration, passed and have a known duration. A changed body or a switch between Debug and Release starts over; red runs do not count, nor does a red last run.
+- “Became slower” applies from three runs with the same checksum and configuration (the last one included) when the duration exceeds the median by at least `tests.slowdown.factor` (default 3) **and** is at least `tests.slowdown.minMs` (default 50 ms) longer. The minimum difference prevents reports for very short tests.
+- The mark “3.1× slower” appears on the test mark in the editor (“Run test · passed · 412 ms · 3.1× slower”), behind the test in the test tree (“Teilt · 412 ms · 3.1× slower”) and in the *Show slowest tests* list.
+- The *Slowest tests* list has the columns *before (median)* and *History* (a small row of bars for the last runs, the last one on the right, followed by the mark) and the check box *Only tests that became slower (n)*. The columns apply per test; the cases of a `[TestCase]` stand without a comparison because the history is kept per method.
+- “Slower” is not a failure: state, counters, color and filters stay as they are.
+- With `tests.slowdown` the history is also written when `tests.flaky` and `tests.runChanges` are off. With `tests.slowdown` off there is no mark and there are no columns.
+Settings: `tests.slowdown`, `tests.slowdown.factor`, `tests.slowdown.minMs`
+
+### Find the cause of an order-dependent failure (#2400)
+
+A test is green on its own and red in the full run because a test before it leaves state behind (a unit variable, a singleton, a file). By hand that means excluding tests, restarting, excluding again. Atlas halves the predecessors itself.
+
+- **Start:** *Find the cause of the failure …* in the command palette (for the test or fixture at the cursor), in the Atlas submenu of the editor and in the context menu of the tree in the *Atlas tests* window (for the chosen tests). The target is the first of the tests that was red in one of the last five runs of this session; its predecessors are the tests before it in the run in which the most of them ran before it (the newest on a tie). With `tests.failedFirst` (#2401) the two parts of a full run count as two runs; the one with the most predecessors is useful for the search, best a run of all tests in the order of the IDE. Without a remembered red run Atlas says the tests must run first.
+- **The order need not be forced:** DUnitX runs every subset in the same fixed order (fixtures by name, tests in declaration order). So each run names only a set of predecessors and the target; only the target's result counts.
+- **Pre-checks:** The target alone must be green (otherwise the failure does not depend on the order: “also red alone”) and red with all predecessors (“stays green” means the failure depends on files, the time or chance). If the order in the report is not the one of the run (DUnitX writes it fixture by fixture), Atlas adds the tests after the target once and says so.
+- **Halving:** If the first half of the candidates with the target is red, it stays; otherwise the second half counts as the half of the single cause, without running it. That is about log₂ N runs (11 for 2,000 predecessors) and a check run that confirms the one remaining test. If it comes back green, several tests work together: Atlas then searches the **smallest group** (subsets and their complements, ever finer, with all results so far; this takes more runs) and confirms it with one more run. If the group fails the check, the search counts as not stable.
+- **Repeats:** `tests.bisect.repeats` (1 to 3, default 1) runs every step up to that many times; a step is red as soon as one run was red. So the search also finds a cause that only works sometimes.
+- **In the background and without traces:** The runs go through the process runner, only the first one builds. They change neither results, history, comparison, problems nor messages; a run with a subset of the tests must not distort those states. Each run writes a line to the message view (“Run 4 of about 13: 128 tests before and the target …”). *Cancel test series or rest* (palette, context menu of the window) ends the search at once; it leaves nothing behind but a line. If a run ends without a report (build refused, time limit, hanging test), the search ends too, with the reason.
+- **Result:** A line (“Cause found: … turns red when … runs before it (11 runs, 3:40 min)”) and a window with the causes: *Go to the cause* jumps to the method head of the chosen one, *Both tests in the debugger* starts the target and the causes in one run (breakpoint at the start of the target, as with *Test in the debugger*; test names with a comma do not work there).
+- **Long lists:** Names with a comma and lists over 24,000 characters are given to the test EXE with `--runlist:<file>` (one name per line, a file next to the report that disappears after the run); otherwise the EXE would run all tests.
+
+Settings: `tests.bisect`, `tests.bisect.repeats`
 
 ### Leaks per test (#1774)
 

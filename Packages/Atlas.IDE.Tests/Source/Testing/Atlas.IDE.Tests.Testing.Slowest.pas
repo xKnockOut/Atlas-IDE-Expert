@@ -7,7 +7,8 @@
 //   Den Lauf reicht es danach an ANext weiter.
 // - Der Befehl zeigt das Fenster TAtlasTestsHost.Dialogs.Slowest mit allen Tests mit
 //   Dauer, der langsamste zuerst; die gewählte Zeile öffnet den Methodenkopf
-//   des Tests im Editor.
+//   des Tests im Editor. Mit tests.slowdown (#2398) stehen dazu der Median der Läufe davor, die Verlaufsreihe und die
+//   Marke „langsamer geworden“ in der Liste; den Vergleich liefert der Verlauf der Läufe (ATrendOf).
 // - Ohne Ergebnisse mit Dauer eine Zeile in der Meldungsansicht.
 
 interface
@@ -15,6 +16,7 @@ interface
 uses
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
+  Atlas.IDE.Tests.Testing.Durations,
   Atlas.IDE.Tests.Testing.Runner;
 
 type
@@ -22,15 +24,20 @@ type
   private
     FTests: TAtlasIdeTests;
     FNext: TAtlasTestsReportedProc;
+    FTrendOf: TAtlasTestProjectTrendOf;
     /// <summary>Testprojekt der gemerkten Ergebnisse; '' ohne.</summary>
     FProject: string;
     FCases: TArray<TTestCaseResult>;
     /// <summary>Methodenkopf des Tests AFullName öffnen; sonst eine Meldung.</summary>
     procedure Open(const AFullName: string);
-  public
-    /// <summary>ATests gehört dem Aufrufer und lebt länger; ANext bekommt jeden Lauf danach (nil = keiner).
+    /// <summary>Vergleich mit den Läufen davor für das Testprojekt der gemerkten Ergebnisse; nil ohne ATrendOf.
     /// </summary>
-    constructor Create(ATests: TAtlasIdeTests; const ANext: TAtlasTestsReportedProc);
+    function TrendOfProject: TAtlasTestTrendOf;
+  public
+    /// <summary>ATests gehört dem Aufrufer und lebt länger; ANext bekommt jeden Lauf danach (nil = keiner); ATrendOf
+    /// fragt den Verlauf der Läufe nach dem Vergleich mit den Läufen davor (nil = keiner, #2398).</summary>
+    constructor Create(ATests: TAtlasIdeTests; const ANext: TAtlasTestsReportedProc;
+      const ATrendOf: TAtlasTestProjectTrendOf);
     destructor Destroy; override;
     /// <summary>Ergebnisse aus ARun merken (Haken OnReported).</summary>
     procedure Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
@@ -43,43 +50,48 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math,
-  Atlas.IDE.Tests.Testing.Durations,
+  Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Tests.Testing.Debugger,
+  Atlas.IDE.Tests.Testing.TestNavigation,
   Atlas.IDE.Tests.Testing.Host,
-  Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Tests.Testing.Contract.Durations;
+  Atlas.IDE.Tests.Testing.Texts;
 
 { TAtlasIdeTestSlowest }
 
-constructor TAtlasIdeTestSlowest.Create(ATests: TAtlasIdeTests; const ANext: TAtlasTestsReportedProc);
+constructor TAtlasIdeTestSlowest.Create(ATests: TAtlasIdeTests; const ANext: TAtlasTestsReportedProc;
+  const ATrendOf: TAtlasTestProjectTrendOf);
 begin
   inherited Create;
   FTests := ATests;
   FNext := ANext;
+  FTrendOf := ATrendOf;
 end;
 
 destructor TAtlasIdeTestSlowest.Destroy;
 begin
   FNext := nil;
+  FTrendOf := nil;
   FCases := nil;
   inherited;
 end;
 
 procedure TAtlasIdeTestSlowest.Open(const AFullName: string);
-var
-  mFileName: string;
-  mLine: Integer;
 begin
-  if not TAtlasIdeTestDebugger.LocateByName(FProject, AFullName, mFileName, mLine) then
+  TAtlasIdeTestNavigation.Open(FTests, FProject, AFullName);
+end;
+
+function TAtlasIdeTestSlowest.TrendOfProject: TAtlasTestTrendOf;
+begin
+  Result := nil;
+  if not Assigned(FTrendOf) then
   begin
-    FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsSlowestNotFound, [AFullName]));
     Exit;
   end;
-  // LocateByName zählt ab 1, der Editor ab 0.
-  TAtlasIdeNavigation.GoToLocation(mFileName, Max(mLine - 1, 0), 0);
+  Result :=
+    function(const ACase: TTestCaseResult; out ATrend: TAtlasTestTrend): Boolean
+    begin
+      Result := FTrendOf(FProject, ACase, ATrend);
+    end;
 end;
 
 procedure TAtlasIdeTestSlowest.Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
@@ -98,6 +110,7 @@ end;
 
 procedure TAtlasIdeTestSlowest.Run;
 var
+  mList: TAtlasTestSlowList;
   mRows: TArray<TAtlasTestSlowRow>;
   mSlowMs, mChosen, mIndex: Integer;
 begin
@@ -106,7 +119,8 @@ begin
     Exit;
   end;
   mSlowMs := TAtlasSettings.Current.TestsSlowMs;
-  mRows := TAtlasTestDurations.Rows(FCases, mSlowMs, FormatSettings.DecimalSeparator);
+  mRows := TAtlasTestDurations.Rows(FCases, mSlowMs, FormatSettings.DecimalSeparator, TrendOfProject(),
+    TAtlasTestsStrings.Text(TAtlasTestsTextId.SlowerLabel));
   if Length(mRows) = 0 then
   begin
     FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsSlowestNone));
@@ -120,7 +134,13 @@ begin
       mRows[mIndex].Caption := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsLensSlow, [mRows[mIndex].DurationText]);
     end;
   end;
-  mChosen := TAtlasTestsHost.Dialogs.Slowest(mRows, mSlowMs);
+  mList := Default(TAtlasTestSlowList);
+  mList.Rows := mRows;
+  mList.SlowerCount := TAtlasTestDurations.SlowerCount(mRows);
+  mList.SlowMs := mSlowMs;
+  mList.Factor := TAtlasSettings.Current.TestsSlowdownFactor;
+  mList.MinMs := TAtlasSettings.Current.TestsSlowdownMinMs;
+  mChosen := TAtlasTestsHost.Dialogs.Slowest(mList);
   if (mChosen >= 0) and (mChosen <= High(mRows)) then
   begin
     Open(mRows[mChosen].Test);

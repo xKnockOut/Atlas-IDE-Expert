@@ -119,12 +119,12 @@ type
       'release-stack-frames', 'release-assertions', 'release-range-checks', 'release-overflow-checks',
       'release-optimization', 'release-debug-dcus', 'release-runtime-packages', 'release-memory-leaks',
       'release-debug-units', 'release-version-info', 'release-version-matches', 'release-output-folder',
-      'release-dpi-aware', 'release-map-file');
+      'release-dpi-aware', 'release-map-file', 'release-sbom');
     /// <summary>Name der Option in den Projektoptionen je Verstoß (für Meldung und Protokoll).</summary>
     cOptionNames: array[TAtlasReleaseIssue] of string = ('DCC_Define', 'DCC_DebugInformation', 'DCC_DebugInfoInExe',
       'DCC_GenerateStackFrames', 'DCC_AssertionsAtRuntime', 'DCC_RangeChecking', 'DCC_IntegerOverflowCheck',
       'DCC_Optimize', 'DCC_DebugDCUs', 'UsePackages', 'ReportMemoryLeaksOnShutdown', 'uses', 'VerInfo_IncludeVerInfo',
-      'VerInfo_Keys', 'VerInfo_Keys', 'DCC_ExeOutput', 'AppDPIAwarenessMode', 'DCC_MapFile');
+      'VerInfo_Keys', 'VerInfo_Keys', 'DCC_ExeOutput', 'AppDPIAwarenessMode', 'DCC_MapFile', 'build.sbom');
     /// <summary>DPI-Modus, der als bewusst gilt, und der Name der Vorlage der IDE für das Manifest (#2642).</summary>
     cPerMonitorV2 = 'PerMonitorV2';
     cDefaultManifest = 'default_app.manifest';
@@ -455,6 +455,7 @@ type
     procedure CheckOutput;
     procedure CheckDpi;
     procedure CheckMapFile;
+    procedure CheckSbom;
     /// <summary>DPI-Modus des Programms; False, wenn es nichts zu prüfen gibt (kein Manifest, Package, eigenes
     /// Manifest nicht lesbar).</summary>
     function DpiMode(out AMode: string): Boolean;
@@ -732,6 +733,27 @@ begin
   end;
 end;
 
+procedure TReleaseEvaluation.CheckSbom;
+var
+  mProblem: TAtlasReleaseSbomProblem;
+  mItem: TAtlasReleaseFinding;
+begin
+  if not Enabled(TAtlasReleaseCheck.Sbom) then
+  begin
+    Exit;
+  end;
+  for mProblem in FOptions.SbomProblems do
+  begin
+    mItem := Finding(TAtlasReleaseIssue.Sbom, TAtlasReleaseCheck.Sbom, mProblem.Component, False);
+    mItem.SbomKind := mProblem.Kind;
+    mItem.Origin := mProblem.License;
+    mItem.Detail := mProblem.Pattern;
+    mItem.FileName := mProblem.FileName;
+    mItem.Line := mProblem.Line;
+    Add(mItem);
+  end;
+end;
+
 procedure TReleaseEvaluation.CheckOutput;
 var
   mOutput: string;
@@ -773,6 +795,7 @@ begin
   mRun.CheckOutput;
   mRun.CheckDpi;
   mRun.CheckMapFile;
+  mRun.CheckSbom;
   Result := mRun.FFindings;
 end;
 

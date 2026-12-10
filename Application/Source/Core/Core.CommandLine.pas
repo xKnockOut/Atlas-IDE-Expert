@@ -25,6 +25,9 @@
 //   --diff <Ref>          nur Dateien, die sich gegenüber <Ref> geändert haben
 //   --include-uncommitted mit --changed/--diff auch Index und Arbeitsverzeichnis
 //   --changed-lines       nur Treffer in geänderten Zeilen
+//   --baseline-report    statt der Treffer die Baseline (#2606): Einträge je Regel und Datei, davon automatisch
+//                         behebbar (wie --fix) und ohne Treffer; --format text oder json
+//   --prune-baseline      entfernt die Einträge der Baseline ohne Treffer, alles andere bleibt (#2606)
 //   --metrics             statt der Treffer die Code-Metriken (#66): Markdown-Bericht
 //                         (--format text) oder Metrikdaten (--format json)
 //   --todos               statt der Treffer die offenen TODO-Einträge (#68): Markdown-Übersicht
@@ -189,6 +192,10 @@ type
     SuppressionStats: Boolean;
     /// <summary>Statt der Treffer die Muster in Unterdrückungen und Baseline ausgeben (#2614).</summary>
     SuppressionPatterns: Boolean;
+    /// <summary>Statt der Treffer den Bericht über die Baseline ausgeben (#2606).</summary>
+    BaselineReport: Boolean;
+    /// <summary>Statt der Treffer die Einträge der Baseline ohne Treffer entfernen (#2606).</summary>
+    PruneBaseline: Boolean;
     /// <summary>--min-pattern-size: kleinste Gruppe des Musterberichts wie angegeben; '' = Vorgabe (10).</summary>
     MinPatternSizeText: string;
     /// <summary>Statt der Treffer die Code-Metriken ausgeben (#66).</summary>
@@ -653,7 +660,9 @@ begin
     FlagOption('--include-uncommitted', @AOptions.IncludeUncommitted),
     FlagOption('--changed-lines', @AOptions.ChangedLines), FlagOption('--update-baseline', @AOptions.UpdateBaseline),
     FlagOption('--suppression-stats', @AOptions.SuppressionStats),
-    FlagOption('--suppression-patterns', @AOptions.SuppressionPatterns), FlagOption('--metrics', @AOptions.Metrics),
+    FlagOption('--suppression-patterns', @AOptions.SuppressionPatterns),
+    FlagOption('--baseline-report', @AOptions.BaselineReport), FlagOption('--prune-baseline', @AOptions.PruneBaseline),
+    FlagOption('--metrics', @AOptions.Metrics),
     FlagOption('--todos', @AOptions.Todos), FlagOption('--no-index', @AOptions.NoIndex),
     FlagOption('--fix-dry-run', @AOptions.FixDryRun), FlagOption('--fail-on-match', @AOptions.FailOnMatch),
     FlagOption('--format-check', @AOptions.FormatCheck), FlagOption('--format-write', @AOptions.FormatWrite),

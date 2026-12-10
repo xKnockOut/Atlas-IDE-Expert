@@ -35,6 +35,15 @@ type
     procedure RuleHitsWithBaseline;
     [Test]
     procedure MissingBaselineClearsRuleHits;
+    /// <summary>Größe der Baseline je Regel (#2606): im Punkt des Builds, ohne Baseline eine Lücke.</summary>
+    [Test]
+    procedure BaselineSizeIsMeasuredPerRule;
+    [Test]
+    procedure BaselineSizeWithoutBaselineIsAGap;
+    [Test]
+    procedure BaselineSizeSurvivesTheJsonRoundTrip;
+    [Test]
+    procedure OlderPointsKeepOnlyTheTotal;
     [Test]
     procedure FillOnlyTouchesMatchingPoint;
     [Test]
@@ -258,6 +267,80 @@ begin
   Build(mSummary, Stamp(1), 0, 0, 30);
   Assert.IsTrue(mSummary.Trends.Points[1].Has[TAtlasTrendSeries.RuleHits]);
   Assert.AreEqual(0, mSummary.Trends.Points[1].Values[TAtlasTrendSeries.RuleHits]);
+end;
+
+procedure TAtlasProjectTrendLogTests.BaselineSizeIsMeasuredPerRule;
+var
+  mSummary: TAtlasProjectSummary;
+  mPoint: TAtlasTrendPoint;
+begin
+  mSummary := TAtlasProjectSummary.Create(cProject);
+  Build(mSummary, Stamp(0), 0, 0, 30);
+  UsableBaseline(mSummary, Stamp(0));
+  mSummary.Baseline.Hits := 12;
+  SetLength(mSummary.Baseline.Rules, 2);
+  mSummary.Baseline.Rules[0].Rule := 'a';
+  mSummary.Baseline.Rules[0].Count := 5;
+  mSummary.Baseline.Rules[1].Rule := 'b';
+  mSummary.Baseline.Rules[1].Count := 7;
+  Assert.IsTrue(TAtlasProjectTrendLog.Fill(mSummary, Stamp(0)));
+  mPoint := mSummary.Trends.Points[0];
+  Assert.IsTrue(mPoint.HasBaseline);
+  Assert.AreEqual(12, mPoint.BaselineTotal);
+  Assert.AreEqual(2, Integer(Length(mPoint.BaselineRules)));
+  Assert.AreEqual('b', mPoint.BaselineRules[1].Rule);
+  Assert.AreEqual(7, mPoint.BaselineRules[1].Count);
+end;
+
+procedure TAtlasProjectTrendLogTests.BaselineSizeWithoutBaselineIsAGap;
+var
+  mSummary: TAtlasProjectSummary;
+begin
+  mSummary := TAtlasProjectSummary.Create(cProject);
+  Build(mSummary, Stamp(0), 0, 0, 30);
+  mSummary.Baseline := TAtlasProjectBaseline.Empty;
+  mSummary.Baseline.Known := True;
+  mSummary.Baseline.At := Stamp(0);
+  Assert.IsTrue(TAtlasProjectTrendLog.Fill(mSummary, Stamp(0)));
+  Assert.IsFalse(mSummary.Trends.Points[0].HasBaseline);
+  Assert.AreEqual(0, mSummary.Trends.Points[0].BaselineTotal);
+end;
+
+procedure TAtlasProjectTrendLogTests.BaselineSizeSurvivesTheJsonRoundTrip;
+var
+  mSummary, mLoaded: TAtlasProjectSummary;
+  mJson: string;
+begin
+  mSummary := TAtlasProjectSummary.Create(cProject);
+  Build(mSummary, Stamp(0), 0, 0, 30);
+  UsableBaseline(mSummary, Stamp(0));
+  mSummary.Baseline.Hits := 9;
+  SetLength(mSummary.Baseline.Rules, 1);
+  mSummary.Baseline.Rules[0].Rule := 'magic-number';
+  mSummary.Baseline.Rules[0].Count := 9;
+  Assert.IsTrue(TAtlasProjectTrendLog.Fill(mSummary, Stamp(0)));
+  mJson := TAtlasProjectSummaries.ToJson(mSummary);
+  Assert.IsTrue(mJson.Contains('baselineRules'), mJson);
+  Assert.IsTrue(TAtlasProjectSummaries.Parse(mJson, mLoaded));
+  Assert.IsTrue(mLoaded.Trends.Points[0].HasBaseline);
+  Assert.AreEqual(9, mLoaded.Trends.Points[0].BaselineTotal);
+  Assert.AreEqual('magic-number', mLoaded.Trends.Points[0].BaselineRules[0].Rule);
+  Assert.AreEqual(9, mLoaded.Trends.Points[0].BaselineRules[0].Count);
+end;
+
+procedure TAtlasProjectTrendLogTests.OlderPointsKeepOnlyTheTotal;
+var
+  mLoaded: TAtlasProjectSummary;
+  mPoint: TAtlasTrendPoint;
+begin
+  Assert.IsTrue(TAtlasProjectSummaries.Parse('{"format": 1, "project": "' + cProject.Replace('\', '\\') +
+    '", "trends": {"builds": 2, "points": [{"at": "2026-10-14T12:00:00Z", "build": 1, "baselineTotal": 40}, ' +
+    '{"at": "2026-10-14T12:01:00Z", "build": 2}]}}', mLoaded));
+  mPoint := mLoaded.Trends.Points[0];
+  Assert.IsTrue(mPoint.HasBaseline);
+  Assert.AreEqual(40, mPoint.BaselineTotal);
+  Assert.AreEqual(0, Integer(Length(mPoint.BaselineRules)));
+  Assert.IsFalse(mLoaded.Trends.Points[1].HasBaseline);
 end;
 
 procedure TAtlasProjectTrendLogTests.MissingBaselineClearsRuleHits;

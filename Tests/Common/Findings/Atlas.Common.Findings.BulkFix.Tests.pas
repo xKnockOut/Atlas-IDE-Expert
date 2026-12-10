@@ -85,7 +85,8 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.BulkFix;
+  Atlas.Common.Findings.BulkFix,
+  Atlas.Common.Findings.BulkFix.TestSupport;
 
 const
   cRule = 'x-rule';
@@ -107,15 +108,6 @@ begin
   Result.Confidence := AConfidence;
   Result.Fixes := TArray<TRuleFix>.Create(TRuleFix.Create('Ersetzen',
     TArray<TTextEdit>.Create(TTextEdit.Create(Result.Range, ANewText)), ASafe));
-end;
-
-function NoErrors: TBulkFixSyntaxErrors;
-begin
-  Result :=
-    function(const AText: string): Integer
-    begin
-      Result := 0;
-    end;
 end;
 
 /// <summary>Jedes "XX" im Text wird zu "X" (Treffer überlappen sich bei "XXX").</summary>
@@ -150,12 +142,32 @@ begin
     end;
 end;
 
-function FixedCheck(const AFindings: TArray<TRuleFinding>): TBulkFixCheck;
+/// <summary>Dieselben Treffer in jedem Durchgang (Positionen des Ausgangstexts).</summary>
+function RepeatedCheck(const AFindings: TArray<TRuleFinding>): TBulkFixCheck;
 begin
   Result :=
     function(const AText: string; const ALines: TBulkFixLineMap): TArray<TRuleFinding>
     begin
       Result := AFindings;
+    end;
+end;
+
+/// <summary>Treffer nur im ersten Prüflauf: Der korrigierte Text hat keine mehr (wie bei einer echten Regel).
+/// </summary>
+function FixedCheck(const AFindings: TArray<TRuleFinding>): TBulkFixCheck;
+var
+  mChecked: TArray<Boolean>;
+begin
+  SetLength(mChecked, 1);
+  Result :=
+    function(const AText: string; const ALines: TBulkFixLineMap): TArray<TRuleFinding>
+    begin
+      Result := nil;
+      if not mChecked[0] then
+      begin
+        mChecked[0] := True;
+        Result := AFindings;
+      end;
     end;
 end;
 
@@ -347,7 +359,7 @@ var
   mResult: TBulkFixFile;
 begin
   // Dieselben überlappenden Treffer in jedem Durchgang: einer wird genommen, einer wartet bis zum Ende.
-  mResult := TBulkFix.Run('U.pas', 'abcd', Options(TRuleConfidence.High), FixedCheck(
+  mResult := TBulkFix.Run('U.pas', 'abcd', Options(TRuleConfidence.High), RepeatedCheck(
     TArray<TRuleFinding>.Create(Finding(0, 0, 2, 'ab', TRuleConfidence.High, True),
     Finding(0, 1, 3, 'bc', TRuleConfidence.High, True))), NoErrors());
   Assert.AreEqual(TBulkFix.cMaxPasses, mResult.Passes);

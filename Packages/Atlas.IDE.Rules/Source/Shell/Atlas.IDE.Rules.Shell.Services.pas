@@ -14,19 +14,26 @@ uses
   Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions,
   Atlas.IDE.Rules.Patterns.Apply,
-  Atlas.IDE.Rules.CustomRule.Command;
+  Atlas.IDE.Rules.CustomRule.Command,
+  Atlas.IDE.Rules.RuleFromExample.Contract;
 
 type
   TAtlasRulesServices = class
   public
     /// <summary>Baseline und Unterdrückungen auf der Seite Prüfregeln (#97, #147).</summary>
     class function Maintenance: TAtlasBaselineMaintenanceServices; static;
+    /// <summary>Dienste der Wartung beim Anmelden einsetzen und beim Abmelden wieder lösen.</summary>
+    class procedure UseMaintenance; static;
+    class procedure ReleaseMaintenance; static;
     /// <summary>Regel einstellen, unterdrücken und abschalten am Befund (#1755).</summary>
     class function RuleActions: TAtlasRuleActionServices; static;
     /// <summary>„Übernehmen“ im Dialog „Muster in Unterdrückungen“ (#2614).</summary>
     class function PatternApply: TAtlasPatternApplyServices; static;
     /// <summary>Assistent „Eigene Prüfregel“ (#1821).</summary>
     class function CustomRule: TAtlasCustomRuleServices; static;
+    /// <summary>„Regel daraus …“ (#2609) ohne die Teile mit Befehlen an den Server (Ask, NewRun, Show), die
+    /// Atlas.IDE.Rules.Shell.ServerServices ergänzt.</summary>
+    class function RuleFromExample: TAtlasRuleFromExampleServices; static;
     /// <summary>Änderungen am Code von Base; nil, solange Base sie nicht anbietet.</summary>
     class function CodeEdits: IAtlasCodeEdits; static;
     /// <summary>Regel-Vorschau „Folgen prüfen“ (#2602) für den Regel-Editor bereitstellen; Befehle über AScope.
@@ -34,6 +41,10 @@ type
     class procedure InstallRulePreview(const AScope: IAtlasModuleScope); static;
     /// <summary>Regel-Vorschau zurücknehmen (beim Abmelden des Moduls).</summary>
     class procedure UninstallRulePreview; static;
+    /// <summary>„Regel daraus …“ (#2609) für Kontextmenü und Palette bereitstellen; Befehle über AScope.</summary>
+    class procedure InstallRuleFromExample(const AScope: IAtlasModuleScope); static;
+    /// <summary>„Regel daraus …“ zurücknehmen (beim Abmelden des Moduls).</summary>
+    class procedure UninstallRuleFromExample; static;
     /// <summary>„Fehlalarm melden …“ (#2604) für Base, mit den Diensten dieses Moduls (Befehle über AScope).</summary>
     class function FalseAlarmReporter(const AScope: IAtlasModuleScope): IAtlasFalseAlarmReporter; static;
   end;
@@ -43,6 +54,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.JsonText,
   Atlas.IDE.Base.Foundation.Problems,
@@ -57,7 +69,8 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter,
   Atlas.IDE.Rules.Shell.RulePreviewServices,
-  Atlas.IDE.Rules.Shell.ServerServices;
+  Atlas.IDE.Rules.Shell.ServerServices,
+  Atlas.IDE.Rules.CustomRule.Layer;
 
 /// <summary>Wert von "rules" aus ARoot als JSON-Text; '' ohne.</summary>
 function RulesJsonOf(ARoot: TJSONObject): string;
@@ -173,6 +186,37 @@ begin
   Result := TAtlasEditorBuffer.ActiveUnitName;
 end;
 
+/// <summary>Muster für den Namensraum der Unit im Editor (Demo.UI.Kunden → Demo.UI.*; '*' ohne Unit).</summary>
+function ActiveNamespace: string;
+begin
+  Result := TAtlasCustomLayer.LayerFrom(ActiveUnit);
+end;
+
+/// <summary>Stelle des Cursors im aktiven Editor; False ohne Editor.</summary>
+function ActiveCaret(out AFileName: string; out ALine, ACharacter: Integer): Boolean;
+var
+  mEditor: IAtlasActiveEditor;
+  mCaret: TAtlasActiveEditorPos;
+begin
+  AFileName := '';
+  ALine := 0;
+  ACharacter := 0;
+  mEditor := TAtlasIdeHost.ActiveEditor;
+  Result := mEditor <> nil;
+  if not Result then
+  begin
+    Exit;
+  end;
+  mCaret := mEditor.Caret;
+  Result := mCaret.Present;
+  if Result then
+  begin
+    AFileName := mCaret.FileName;
+    ALine := mCaret.Line;
+    ACharacter := mCaret.Character;
+  end;
+end;
+
 { Wartung der Baseline }
 
 function RunTool(const AArguments: string; out AOutput: string): string;
@@ -188,6 +232,16 @@ begin
   Result.SettingsFile := ProjectFile;
   Result.CurrentProject := CurrentProject;
   Result.RunTool := RunTool;
+end;
+
+class procedure TAtlasRulesServices.UseMaintenance;
+begin
+  TAtlasIdeRulesMaintenance.Use(Maintenance);
+end;
+
+class procedure TAtlasRulesServices.ReleaseMaintenance;
+begin
+  TAtlasIdeRulesMaintenance.Use(Default(TAtlasBaselineMaintenanceServices));
 end;
 
 class function TAtlasRulesServices.RuleActions: TAtlasRuleActionServices;
@@ -223,6 +277,21 @@ begin
   Result.Message := HostMessage;
 end;
 
+class function TAtlasRulesServices.RuleFromExample: TAtlasRuleFromExampleServices;
+begin
+  Result := Default(TAtlasRuleFromExampleServices);
+  Result.Caret := ActiveCaret;
+  Result.ActiveNamespace := ActiveNamespace;
+  Result.ProjectFile := ProjectFile;
+  Result.ProjectRules := ProjectRules;
+  Result.WriteProject := WriteProject;
+  Result.GlobalFile := GlobalFile;
+  Result.GlobalRules := GlobalRules;
+  Result.WriteGlobal := WriteGlobal;
+  Result.ShowRule := ShowRule;
+  Result.Message := HostMessage;
+end;
+
 class function TAtlasRulesServices.CodeEdits: IAtlasCodeEdits;
 var
   mEdits: IAtlasCodeEdits;
@@ -243,6 +312,16 @@ end;
 class procedure TAtlasRulesServices.UninstallRulePreview;
 begin
   TAtlasRulePreviewWiring.Uninstall;
+end;
+
+class procedure TAtlasRulesServices.InstallRuleFromExample(const AScope: IAtlasModuleScope);
+begin
+  TAtlasRuleExampleWiring.Install(AScope, RuleFromExample);
+end;
+
+class procedure TAtlasRulesServices.UninstallRuleFromExample;
+begin
+  TAtlasRuleExampleWiring.Uninstall;
 end;
 
 class function TAtlasRulesServices.FalseAlarmReporter(const AScope: IAtlasModuleScope): IAtlasFalseAlarmReporter;

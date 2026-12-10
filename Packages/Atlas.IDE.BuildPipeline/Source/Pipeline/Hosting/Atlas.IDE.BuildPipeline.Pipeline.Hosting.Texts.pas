@@ -38,7 +38,9 @@ type
     DeliveryIssueSdkPath, DeliveryIssueNotDeployed, DeliveryIssueNotInOutput, DeliveryOriginExternal,
     DeliveryOriginLoad, DeliveryOriginDriver, DeliveryOriginRequired, DeliveryBlocked, DeliveryBlockedByBranch,
     DeliveryBlockedShort, DeliveryBlockedShortByBranch, DeliveryOverridden, DeliveryBlockReason,
-    OverrideTitleDelivery, OverrideSourceDelivery, StepSdk, StepFiles, StepSdkPassed, StepFilesPassed);
+    OverrideTitleDelivery, OverrideSourceDelivery, StepSdk, StepFiles, StepSdkPassed, StepFilesPassed,
+    ReleaseIssueSbomVersion, ReleaseIssueSbomLicense, ReleaseIssueSbomDenied, ReleaseIssueSbomReview,
+    ReleaseSbomWritten, ReleaseSbomFailed, ReleaseSbomNoServer);
 
   TAtlasBuildPipelineTexts = class
   public
@@ -187,7 +189,14 @@ const
      'SDK %s',
      'Bereitstellung %s',
      'SDK vorhanden',
-     'alle Dateien vorhanden'),
+     'alle Dateien vorhanden',
+     'Stückliste: Die Bibliothek %s hat keine Version. Ergänzen: sbom.components in der atlas.json (%s, %s).',
+     'Stückliste: Die Bibliothek %s hat keine Lizenz. Ergänzen: sbom.components in der atlas.json (%s, %s).',
+     'Stückliste: Die Lizenz %1:s von %0:s ist nicht erlaubt (sbom.licenses.deny: %2:s) (%3:s, %4:s).',
+     'Stückliste: Die Lizenz %1:s von %0:s ist vor dem Ausliefern zu prüfen (sbom.licenses.review: %2:s) (%3:s, %4:s).',
+     'Stückliste geschrieben: %s (%d Komponenten, %s).',
+     'Stückliste nicht geschrieben: %s',
+     'Stückliste: Kein Atlas-Server, die Prüfung sbom entfällt.'),
     ('Check release build: No project is open.',
      'Check release build: %s has no release configuration (“Release” or build.releaseConfigs).',
      'Release guard: The options of %s cannot be read in the IDE.',
@@ -316,7 +325,14 @@ const
      'SDK %s',
      'Deployment %s',
      'SDK present',
-     'all files present'));
+     'all files present',
+     'Bill of materials: The library %s has no version. Add it: sbom.components in atlas.json (%s, %s).',
+     'Bill of materials: The library %s has no license. Add it: sbom.components in atlas.json (%s, %s).',
+     'Bill of materials: The license %1:s of %0:s is not allowed (sbom.licenses.deny: %2:s) (%3:s, %4:s).',
+     'Bill of materials: The license %1:s of %0:s needs review before delivery (sbom.licenses.review: %2:s) (%3:s, %4:s).',
+     'Bill of materials written: %s (%d components, %s).',
+     'Bill of materials not written: %s',
+     'Bill of materials: No Atlas server, the check sbom is skipped.'));
 
 { TAtlasBuildPipelineTexts }
 

@@ -79,6 +79,30 @@ type
     function Matches(const AText: string): Boolean;
   end;
 
+  /// <summary>Widerspruch einer Option mit einer Einstellung (#2612), z. B. method-order.placement mit
+  /// editor.methodPlacement: Die Regel meldet, was die Einstellung selbst erzeugt.</summary>
+  TAtlasRuleConflict = record
+    /// <summary>Schlüssel des Eintrags der Tabelle ("method-order.placement"); '' = kein Widerspruch.</summary>
+    Id: string;
+    RuleId: string;
+    Option: string;
+    /// <summary>Wert der Option (Text, nicht JSON).</summary>
+    RuleValue: string;
+    /// <summary>Beschriftung der Einstellung und ihr Wert, wie die Oberfläche sie nennt.</summary>
+    SettingCaption: string;
+    SettingValue: string;
+    /// <summary>Was der Widerspruch bewirkt (ein Satz).</summary>
+    Consequence: string;
+    /// <summary>Wert, den „setzen“ der Option gibt (JSON-Text).</summary>
+    SuggestedJson: string;
+    /// <summary>Der Wert zum Anzeigen in „Option = Wert setzen“.</summary>
+    SuggestedText: string;
+    function Present: Boolean;
+  end;
+
+  /// <summary>Widerspruch der Regel ARuleId mit einer Einstellung; ohne Widerspruch ist Present False.</summary>
+  TAtlasRuleConflictFinder = reference to function(const ARuleId: string): TAtlasRuleConflict;
+
   /// <summary>Logik der Regeltabelle (Atlas.IDE.Rules.RuleEditor.Table) für die Oberfläche; Werte von "rules" als
   /// JSON-Text.</summary>
   IAtlasRuleTable = interface
@@ -110,6 +134,13 @@ type
   end;
 
 implementation
+
+{ TAtlasRuleConflict }
+
+function TAtlasRuleConflict.Present: Boolean;
+begin
+  Result := Id <> '';
+end;
 
 { TAtlasRuleRow }
 

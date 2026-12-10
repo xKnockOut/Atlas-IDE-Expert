@@ -41,7 +41,11 @@ type
     /// <summary>Dateien der Befunde von ARule in AFindings, jede einmal, in der Reihenfolge der Befunde.</summary>
     class function FilesOf(const AFindings: TArray<TAtlasFinding>; const ARule: string): TArray<string>; static;
     /// <summary>Argumente für atlas.server.fixFindings als JSON-Text.</summary>
-    class function ArgumentsJson(const ARule: string; const AFiles: TArray<string>): string; static;
+    class function ArgumentsJson(const ARule: string; const AFiles: TArray<string>): string; overload; static;
+    /// <summary>Wie ArgumentsJson für mehrere Regeln; mit AIgnoreBaseline korrigiert der Server auch die Treffer, die
+    /// die Baseline ausblendet (Ansicht „Baseline“, #2606).</summary>
+    class function ArgumentsJson(const ARules, AFiles: TArray<string>; AIgnoreBaseline: Boolean): string; overload;
+      static;
     function Count: Integer;
     /// <summary>Datei wählen bzw. abwählen; verworfene bleiben abgewählt.</summary>
     procedure SetChecked(AIndex: Integer; AChecked: Boolean);
@@ -97,6 +101,7 @@ begin
     mFile.FileName := mItem.GetValue<string>('file', '');
     mFile.Fixes := mItem.GetValue<Integer>('fixes', 0);
     mFile.Rejected := mItem.GetValue<Boolean>('rejected', False);
+    mFile.Cycle := mItem.GetValue<string>('cycle', '');
     mFile.Diff := mItem.GetValue<string>('diff', '');
     mEdit := TLspWorkspaceEditReader.FromJson(mItem.GetValue('edit'));
     // Ohne lesbares Edit lässt sich die Datei nicht anwenden: wie verworfen nicht wählbar.
@@ -148,6 +153,12 @@ begin
 end;
 
 class function TAtlasBulkFixPreview.ArgumentsJson(const ARule: string; const AFiles: TArray<string>): string;
+begin
+  Result := ArgumentsJson(TArray<string>.Create(ARule), AFiles, False);
+end;
+
+class function TAtlasBulkFixPreview.ArgumentsJson(const ARules, AFiles: TArray<string>;
+  AIgnoreBaseline: Boolean): string;
 var
   mArguments: TJSONArray;
   mOptions: TJSONObject;
@@ -159,8 +170,15 @@ begin
     mOptions := TJSONObject.Create;
     mArguments.AddElement(mOptions);
     mRules := TJSONArray.Create;
-    mRules.Add(ARule);
+    for mName in ARules do
+    begin
+      mRules.Add(mName);
+    end;
     mOptions.AddPair('rules', mRules);
+    if AIgnoreBaseline then
+    begin
+      mOptions.AddPair('ignoreBaseline', TJSONBool.Create(True));
+    end;
     mFiles := TJSONArray.Create;
     for mName in AFiles do
     begin

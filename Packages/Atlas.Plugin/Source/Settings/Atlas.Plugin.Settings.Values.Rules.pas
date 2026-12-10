@@ -84,6 +84,10 @@ type
     /// <summary>Glühbirne und sichere Korrekturen für Compilermeldungen im Fenster Atlas-Prüfung (#2631,
     /// fix.compilerBulk).</summary>
     FixCompilerBulk: Boolean;
+    /// <summary>Fenster „Atlas-Baseline“ mit Abbauplan und Verlauf (#2606, ruleChecks.baselineView).</summary>
+    RuleChecksBaselineView: Boolean;
+    /// <summary>„Regel daraus …“ im Kontextmenü des Editors und in der Palette (#2609, rules.fromExample).</summary>
+    RulesFromExample: Boolean;
     /// <summary>Probleme zusätzlich im Meldungsfenster auflisten (Gruppe „Atlas-Probleme“); nur mit Problems. Seit
     /// Fenster „Atlas-Prüfung“ (#909) Vorgabe aus. Registry-Name ProblemsMessageList: Der frühere Name ProblemsList
     /// trug bei fast allen Installationen die alte Vorgabe „an“, weil Save alle Werte schreibt; er gilt bewusst nicht
@@ -149,6 +153,8 @@ begin
   Result.ProblemsReportFalseAlarm := True;
   Result.RuleChecksSuppressionPatterns := True;
   Result.FixCompilerBulk := True;
+  Result.RuleChecksBaselineView := True;
+  Result.RulesFromExample := True;
   Result.ProblemsMessageList := False;
   Result.RuleChecksEnabled := True;
 end;
@@ -206,6 +212,8 @@ begin
   AIo.Flag('ProblemsReportFalseAlarm', ProblemsReportFalseAlarm);
   AIo.Flag('RuleChecksSuppressionPatterns', RuleChecksSuppressionPatterns);
   AIo.Flag('FixCompilerBulk', FixCompilerBulk);
+  AIo.Flag('RuleChecksBaselineView', RuleChecksBaselineView);
+  AIo.Flag('RulesFromExample', RulesFromExample);
   AIo.Flag('ProblemsMessageList', ProblemsMessageList);
   AIo.Flag('RuleChecksEnabled', RuleChecksEnabled);
 end;

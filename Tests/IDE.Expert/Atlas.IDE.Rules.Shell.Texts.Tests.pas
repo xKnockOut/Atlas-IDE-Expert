@@ -36,6 +36,9 @@ uses
   Atlas.IDE.Rules.Ownership.Hosting.Texts,
   Atlas.IDE.Rules.RulePreview.Texts,
   Atlas.IDE.Rules.RulePreview.Hosting.Texts,
+  Atlas.IDE.Rules.RuleFromExample.Texts,
+  Atlas.IDE.Rules.RuleFromExample.Hosting.Texts,
+  Atlas.IDE.Rules.RuleEditor.Texts,
   Atlas.IDE.Rules.RuleEditor.Hosting.Texts;
 
 /// <summary>Texttabellen von Shell, Baseline, Sammelkorrektur und Vorschau.</summary>
@@ -101,10 +104,37 @@ begin
     end);
 end;
 
+/// <summary>Texttabellen von „Regel daraus …“ (#2609).</summary>
+function FromExampleTables: TArray<TAtlasTextTable>;
+begin
+  SetLength(Result, 2);
+  Result[0] := TextTable('RuleFromExample', Ord(High(TAtlasRuleFromExampleTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRuleFromExampleStrings.Text(TAtlasRuleFromExampleTextId(AIndex));
+    end);
+  Result[1] := TextTable('RuleFromExampleDialog', Ord(High(TAtlasRuleFromExampleDialogTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRuleFromExampleDialogStrings.Text(TAtlasRuleFromExampleDialogTextId(AIndex));
+    end);
+end;
+
+/// <summary>Texttabelle der Widersprüche von Regeloptionen mit Einstellungen (#2612).</summary>
+function ConflictTables: TArray<TAtlasTextTable>;
+begin
+  SetLength(Result, 1);
+  Result[0] := TextTable('RuleConflict', Ord(High(TAtlasRuleConflictTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRuleConflictStrings.Text(TAtlasRuleConflictTextId(AIndex));
+    end);
+end;
+
 /// <summary>Die Texttabellen aller Features des Moduls.</summary>
 function Tables: TArray<TAtlasTextTable>;
 begin
-  Result := FirstTables + MoreTables;
+  Result := FirstTables + MoreTables + FromExampleTables + ConflictTables;
 end;
 
 { TAtlasRulesTextsTests }

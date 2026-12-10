@@ -5,19 +5,23 @@
 // - Verlauf: Je Test (Schlüssel Unit.Fixture.Methode klein, wie
 //   TAtlasTestStamps.KeyOf) merkt sich das Modul die letzten
 //   tests.flaky.runs Ergebnisse (bestanden oder fehlgeschlagen) mit der
-//   Prüfsumme des Methodenrumpfs (#1770) und der ersten Fehlermeldung. Ein
+//   Prüfsumme des Methodenrumpfs (#1770), der Dauer und Konfiguration des Laufs (#2398) und der ersten
+//   Fehlermeldung. Ein
 //   Test mit [TestCase] gilt in einem Lauf als fehlgeschlagen, wenn einer
 //   seiner Fälle fehlschlug; nur übersprungen zählt nicht.
 // - Wackelt: Unter den Ergebnissen mit der Prüfsumme des Rumpfs von jetzt
 //   gibt es grün, danach rot, danach wieder grün (Wobbles). Ein Test, der rot
 //   war und nach einer Änderung am Rumpf grün ist, wackelt also nicht.
-// - Ablage: je Testprojekt eine JSON-Datei (Format 1, UTF-8 ohne BOM, Zeiten
+// - Ablage: je Testprojekt eine JSON-Datei (Format 2, UTF-8 ohne BOM, Zeiten
 //   in UTC wie die Projekt-Zusammenfassung):
-//     {"format": 1, "project": "C:\\Projekte\\Demo.Tests.dproj",
+//     {"format": 2, "project": "C:\\Projekte\\Demo.Tests.dproj",
 //      "tests": [{"test": "demo.tests.trechner.summe",
 //                 "runs": [{"at": "…", "body": "…", "passed": false,
+//                           "ms": 12, "config": "Debug|Win32",
 //                           "message": "…"}, …]}, …]}
-//   Die Runden stehen älteste zuerst; die Meldung nur bei rot.
+//   Die Runden stehen älteste zuerst; die Meldung nur bei rot. Seit Format 2 (#2398) gehören die Dauer in
+//   Millisekunden (ms) und die Konfiguration (config, Debug|Win32) dazu; Format 1 wird weiter gelesen, die Dauer ist
+//   dann unbekannt (-1).
 
 interface
 
@@ -26,7 +30,8 @@ uses
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Stale,
-  Atlas.IDE.Tests.Testing.Contract.Changes;
+  Atlas.IDE.Tests.Testing.Contract.Changes,
+  Atlas.IDE.Tests.Testing.Contract.Slowdown;
 
 type
   /// <summary>Ergebnis eines Tests in einem Lauf.</summary>
@@ -37,6 +42,12 @@ type
     Passed: Boolean;
     /// <summary>Erste Fehlermeldung eines roten Laufs; '' bei grün.</summary>
     Message: string;
+    /// <summary>Dauer des Tests (alle Fälle zusammen) in Millisekunden (#2398); -1 unbekannt (Verlauf im Format 1).
+    /// </summary>
+    DurationMs: Int64;
+    /// <summary>Konfiguration und Plattform des Laufs („Debug|Win32“), damit Debug- und Release-Läufe nicht vermischt
+    /// werden (#2398); '' unbekannt.</summary>
+    Config: string;
   end;
 
   /// <summary>Ein Test und seine Ergebnisse mit der Prüfsumme von jetzt.</summary>
@@ -62,17 +73,26 @@ type
   /// <summary>Einteilungen der Tests der Unit AUnit nach dem letzten Lauf (#2404).</summary>
   TAtlasTestChangesFunc = reference to function(const AUnit: TDUnitXUnit): TArray<TAtlasTestChangeEntry>;
 
+  /// <summary>Langsamer gewordene Tests der Unit AUnit mit den Rümpfen aus ALines (#2398).</summary>
+  TAtlasTestSlowdownsFunc = reference to function(const AUnit: TDUnitXUnit;
+    const ALines: TArray<string>): TArray<TAtlasTestTrend>;
+
   /// <summary>Stand der Tests einer Unit für Testlinse und Fenster: Schlüssel der Tests mit veraltetem Ergebnis
-  /// (#1770), wackelnde Tests (#1773) und die Einteilung nach dem letzten Lauf (#2404).</summary>
+  /// (#1770), wackelnde Tests (#1773), die Einteilung nach dem letzten Lauf (#2404) und langsamer gewordene Tests
+  /// (#2398).</summary>
   TAtlasTestUnitState = record
     StaleKeys: TArray<string>;
     Flaky: TArray<TAtlasFlakyTest>;
     Changes: TArray<TAtlasTestChangeEntry>;
+    Slowdowns: TArray<TAtlasTestTrend>;
     /// <summary>Wackelnde Tests einer Marke: Test AMethod der Fixture AFixture, bei AMethod '' alle Tests der
     /// Fixture. Bei einem Test stehen seine roten und alle Läufe in AFailed und ARuns.</summary>
     function FlakyCount(const AUnitName, AFixture, AMethod: string; out AFailed, ARuns: Integer): Integer;
     /// <summary>Einteilung des Tests AMethod der Fixture AFixture; False ohne.</summary>
     function ChangeOf(const AUnitName, AFixture, AMethod: string; out AEntry: TAtlasTestChangeEntry): Boolean;
+    /// <summary>Vergleich des Tests AMethod der Fixture AFixture, wenn er langsamer geworden ist (#2398); False
+    /// sonst.</summary>
+    function SlowdownOf(const AUnitName, AFixture, AMethod: string; out ATrend: TAtlasTestTrend): Boolean;
   end;
 
   /// <summary>Abfragen des Stands; nil = keine.</summary>
@@ -80,13 +100,16 @@ type
     StaleKeys: TAtlasTestStaleKeys;
     Flaky: TAtlasTestFlakyFunc;
     Changes: TAtlasTestChangesFunc;
+    Slowdowns: TAtlasTestSlowdownsFunc;
     /// <summary>Stand der Unit AUnit mit dem Text ALines.</summary>
     function StateOf(const AUnit: TDUnitXUnit; const ALines: TArray<string>): TAtlasTestUnitState;
   end;
 
   TAtlasTestHistory = class
   public const
-    cFormat = 1;
+    /// <summary>Format der Datei (2 seit #2398: Dauer und Konfiguration); cOldestFormat wird weiter gelesen.</summary>
+    cFormat = 2;
+    cOldestFormat = 1;
     /// <summary>Grenzen und Vorgabe wie tests.flaky.runs (Atlas.Plugin.Settings.Values.Build).</summary>
     cMinRuns = 3;
     cMaxRuns = 50;
@@ -106,14 +129,16 @@ type
     /// </summary>
     class function OutcomeOf(const ACases: TArray<TTestCaseResult>; const AKey: string; out APassed: Boolean;
       out AMessage: string): Boolean; static;
+    /// <summary>Dauer des Tests AKey in ACases in Millisekunden: die Summe seiner Fälle (#2398).</summary>
+    class function DurationOf(const ACases: TArray<TTestCaseResult>; const AKey: string): Int64; static;
     /// <summary>Ergebnisse als Punktreihe, älteste zuerst: APassed je grünem, AFailed je rotem Lauf.</summary>
     class function Dots(const AResults: TArray<Boolean>; APassed, AFailed: Char): string; static;
     /// <summary>Ein Ergebnis anhängen; ältere über MaxRuns fallen weg.</summary>
     procedure Add(const AKey: string; const AMark: TAtlasTestRunMark);
-    /// <summary>Ergebnisse des Laufs ACases zu den Tests der Unit AUnit (Text ALines) merken; liefert die
-    /// Schlüssel der gemerkten Tests.</summary>
+    /// <summary>Ergebnisse des Laufs ACases zu den Tests der Unit AUnit (Text ALines) merken, mit der Konfiguration
+    /// AConfig des Laufs („Debug|Win32“, #2398); liefert die Schlüssel der gemerkten Tests.</summary>
     function Remember(const AUnit: TDUnitXUnit; const ALines: TArray<string>; const ACases: TArray<TTestCaseResult>;
-      AAtUtc: TDateTime): TArray<string>;
+      AAtUtc: TDateTime; const AConfig: string): TArray<string>;
     /// <summary>Ergebnisse von AKey mit der Prüfsumme ABody; False ohne.</summary>
     function Check(const AKey, ABody: string; out ATest: TAtlasFlakyTest): Boolean;
     /// <summary>Wackelt AKey mit der Prüfsumme ABody?</summary>
@@ -200,6 +225,29 @@ begin
   end;
 end;
 
+function TAtlasTestUnitState.SlowdownOf(const AUnitName, AFixture, AMethod: string;
+  out ATrend: TAtlasTestTrend): Boolean;
+var
+  mKey: string;
+  mTrend: TAtlasTestTrend;
+begin
+  mKey := TAtlasTestStamps.KeyOf(AUnitName, AFixture, AMethod);
+  ATrend := Default(TAtlasTestTrend);
+  Result := False;
+  if AMethod = '' then
+  begin
+    Exit;
+  end;
+  for mTrend in Slowdowns do
+  begin
+    if mTrend.Key = mKey then
+    begin
+      ATrend := mTrend;
+      Result := True;
+    end;
+  end;
+end;
+
 { TAtlasTestStateQueries }
 
 function TAtlasTestStateQueries.StateOf(const AUnit: TDUnitXUnit; const ALines: TArray<string>): TAtlasTestUnitState;
@@ -216,6 +264,10 @@ begin
   if Assigned(Changes) then
   begin
     Result.Changes := Changes(AUnit);
+  end;
+  if Assigned(Slowdowns) then
+  begin
+    Result.Slowdowns := Slowdowns(AUnit, ALines);
   end;
 end;
 
@@ -243,6 +295,20 @@ begin
   end;
   APassed := mPassed and not mFailed;
   Result := mPassed or mFailed;
+end;
+
+class function TAtlasTestHistory.DurationOf(const ACases: TArray<TTestCaseResult>; const AKey: string): Int64;
+var
+  mCase: TTestCaseResult;
+begin
+  Result := 0;
+  for mCase in ACases do
+  begin
+    if TAtlasTestStamps.KeyOf(mCase.UnitName, mCase.Fixture, mCase.Method) = AKey then
+    begin
+      Inc(Result, mCase.DurationMs);
+    end;
+  end;
 end;
 
 { TAtlasTestHistory }
@@ -336,7 +402,7 @@ begin
 end;
 
 function TAtlasTestHistory.Remember(const AUnit: TDUnitXUnit; const ALines: TArray<string>;
-  const ACases: TArray<TTestCaseResult>; AAtUtc: TDateTime): TArray<string>;
+  const ACases: TArray<TTestCaseResult>; AAtUtc: TDateTime; const AConfig: string): TArray<string>;
 var
   mFixture, mTest: Integer;
   mKey: string;
@@ -355,6 +421,8 @@ begin
         Continue;
       end;
       mMark.AtUtc := AAtUtc;
+      mMark.DurationMs := DurationOf(ACases, mKey);
+      mMark.Config := AConfig;
       mMark.Body := TAtlasTestStamps.BodyOf(AUnit, ALines, mFixture, mTest);
       Add(mKey, mMark);
       Result := Result + [mKey];
@@ -470,6 +538,14 @@ begin
   AddTime(Result, 'at', AMark.AtUtc);
   Result.AddPair('body', AMark.Body);
   Result.AddPair('passed', TJSONBool.Create(AMark.Passed));
+  if AMark.DurationMs >= 0 then
+  begin
+    Result.AddPair('ms', TJSONNumber.Create(AMark.DurationMs));
+  end;
+  if AMark.Config <> '' then
+  begin
+    Result.AddPair('config', AMark.Config);
+  end;
   if AMark.Message <> '' then
   begin
     Result.AddPair('message', AMark.Message);
@@ -535,6 +611,8 @@ begin
     mMark.Body := TJsonRead.Text(mRun, 'body');
     mMark.Passed := TJsonRead.Flag(mRun, 'passed');
     mMark.Message := TJsonRead.Text(mRun, 'message');
+    mMark.DurationMs := TJsonRead.Int64Or(mRun, 'ms', -1);
+    mMark.Config := TJsonRead.Text(mRun, 'config');
     Result := Result + [mMark];
   end;
 end;
@@ -546,6 +624,7 @@ var
   mItem: TJSONValue;
   mKey: string;
   mMarks: TArray<TAtlasTestRunMark>;
+  mFormat: Integer;
 begin
   FMarks.Clear;
   mRoot := TJsonRead.ParseObject(AJson);
@@ -554,7 +633,8 @@ begin
     Exit(False);
   end;
   try
-    if TJsonRead.IntOr(mRoot, 'format', 0) <> cFormat then
+    mFormat := TJsonRead.IntOr(mRoot, 'format', 0);
+    if (mFormat < cOldestFormat) or (mFormat > cFormat) then
     begin
       Exit(False);
     end;

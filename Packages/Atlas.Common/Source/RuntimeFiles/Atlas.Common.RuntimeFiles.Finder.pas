@@ -27,6 +27,13 @@ type
     class function Find(const AFiles: IRuntimeFileSystem; const AExeFolder: string;
       const ADeclared: TArray<TDeclaredLibrary>; const APackages, APackageFolders: TArray<string>):
       TArray<TRuntimeFile>; static;
+    /// <summary>Setzt Fundort, Version, Hersteller und SHA-256 von AFileName in AFile (#573: Dateien, die der
+    /// Suchpfad statt des Ausgabeordners liefert).</summary>
+    class procedure Describe(const AFiles: IRuntimeFileSystem; const AFileName: string; var AFile: TRuntimeFile);
+      static;
+    /// <summary>Datei des Packages APackage in AFolder: Name mit Ziffern vor ".bpl" (vcl290.bpl), sonst der Name
+    /// selbst (MyPackage.bpl); '' ohne.</summary>
+    class function PackageFile(const AFiles: IRuntimeFileSystem; const AFolder, APackage: string): string; static;
   end;
 
 implementation
@@ -50,8 +57,7 @@ begin
   Result := Copy(APath, LastDelimiter('\/', APath) + 1, MaxInt);
 end;
 
-/// <summary>Setzt Fundort, Version, Hersteller und SHA-256 von AFileName in AFile.</summary>
-procedure Describe(const AFiles: IRuntimeFileSystem; const AFileName: string; var AFile: TRuntimeFile);
+procedure DescribeFile(const AFiles: IRuntimeFileSystem; const AFileName: string; var AFile: TRuntimeFile);
 var
   mBytes: TBytes;
   mVersion: TRuntimeVersion;
@@ -82,8 +88,6 @@ begin
   end;
 end;
 
-/// <summary>Datei des Packages APackage in AFolder: Name mit Ziffern vor ".bpl" (vcl290.bpl), sonst der Name
-/// selbst (MyPackage.bpl); '' ohne.</summary>
 function PackageIn(const AFiles: IRuntimeFileSystem; const AFolder, APackage: string): string;
 var
   mFile, mRest: string;
@@ -125,7 +129,7 @@ begin
     end;
     if (mPath <> '') and AFiles.FileExists(mPath) then
     begin
-      Describe(AFiles, mPath, mFile);
+      DescribeFile(AFiles, mPath, mFile);
     end;
     AResult.Add(mFile);
   end;
@@ -144,7 +148,7 @@ begin
     ASeen.Add(LowerCase(mFile.Name), True);
     mFile.Kind := TRuntimeFileKind.Library_;
     mFile.Reason := cNextToExe;
-    Describe(AFiles, mPath, mFile);
+    DescribeFile(AFiles, mPath, mFile);
     AResult.Add(mFile);
   end;
 end;
@@ -184,7 +188,7 @@ begin
       if mPath <> '' then
       begin
         mFile.Name := NameOf(mPath);
-        Describe(AFiles, mPath, mFile);
+        DescribeFile(AFiles, mPath, mFile);
       end;
       AResult.Add(mFile);
     end;
@@ -194,6 +198,18 @@ begin
 end;
 
 { TRuntimeFileFinder }
+
+class procedure TRuntimeFileFinder.Describe(const AFiles: IRuntimeFileSystem; const AFileName: string;
+  var AFile: TRuntimeFile);
+begin
+  DescribeFile(AFiles, AFileName, AFile);
+end;
+
+class function TRuntimeFileFinder.PackageFile(const AFiles: IRuntimeFileSystem; const AFolder, APackage: string):
+  string;
+begin
+  Result := PackageIn(AFiles, AFolder, APackage);
+end;
 
 class function TRuntimeFileFinder.Find(const AFiles: IRuntimeFileSystem; const AExeFolder: string;
   const ADeclared: TArray<TDeclaredLibrary>; const APackages, APackageFolders: TArray<string>):

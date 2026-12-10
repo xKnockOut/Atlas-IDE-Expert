@@ -34,6 +34,8 @@ type
     procedure Traces;
     [Test]
     procedure ListKeysChooseOnReturn;
+    [Test]
+    procedure Bisect;
   end;
 
 implementation
@@ -60,6 +62,7 @@ uses
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
   Atlas.IDE.Tests.Testing.Hosting.TracesDialog,
   Atlas.IDE.Tests.Testing.Contract.Traces,
+  Atlas.IDE.Tests.Testing.Hosting.BisectDialog,
   Atlas.Tests.DialogSmoke,
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.IDE.Tests.Testing.Contract.Durations,
@@ -197,6 +200,7 @@ end;
 procedure TAtlasTestsDialogSmokeTests.Slowest;
 var
   mRow: TAtlasTestSlowRow;
+  mList: TAtlasTestSlowList;
   mDialog: TAtlasTestsSlowestDialog;
 begin
   mRow := Default(TAtlasTestSlowRow);
@@ -205,10 +209,24 @@ begin
   mRow.DurationText := '1,2 s';
   mRow.Slow := True;
   mRow.Caption := '1,2 s · langsam';
-  mDialog := TAtlasTestsSlowestDialog.CreateDialog(nil, TArray<TAtlasTestSlowRow>.Create(mRow), 500);
+  mRow.BeforeText := '388 ms';
+  mRow.Series := #$2583#$2583#$2583#$2588;
+  mRow.Slower := True;
+  mRow.SlowerText := '3,1× langsamer';
+  mList := Default(TAtlasTestSlowList);
+  mList.Rows := TArray<TAtlasTestSlowRow>.Create(mRow, Default(TAtlasTestSlowRow));
+  mList.SlowerCount := 1;
+  mList.SlowMs := 500;
+  mList.Factor := 3;
+  mList.MinMs := 50;
+  mDialog := TAtlasTestsSlowestDialog.CreateDialog(nil, mList);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(1, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    Assert.AreEqual(2, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    Assert.IsTrue(mDialog.OnlySlower.Enabled, 'ein Test ist langsamer geworden');
+    mDialog.OnlySlower.Checked := True;
+    Assert.AreEqual(1, mDialog.List.Items.Count, 'Filter „Nur langsamer gewordene“');
+    Assert.AreEqual('388 ms', mDialog.List.Items[0].SubItems[0], 'Spalte „vorher (Median)“');
   finally
     mDialog.Free;
   end;
@@ -305,6 +323,28 @@ begin
   TAtlasTestsListKeys.ChooseOnReturn(mKey, mChoose);
   Assert.AreEqual(1, mChosen, 'andere Tasten wählen nicht');
   Assert.AreEqual(Integer(vkEscape), Integer(mKey), 'Taste bleibt');
+end;
+
+procedure TAtlasTestsDialogSmokeTests.Bisect;
+var
+  mInfo: TAtlasBisectInfo;
+  mDialog: TAtlasTestsBisectDialog;
+begin
+  mInfo := Default(TAtlasBisectInfo);
+  mInfo.Summary := 'Rechner.Tests.TRechnerTests.Teile wird rot, wenn diese 2 Tests vorher laufen:';
+  mInfo.Culprits := TArray<string>.Create('Rechner.Tests.TStateTests.Set', 'Rechner.Tests.TStateTests.Reset');
+  mInfo.Stats := '11 Läufe in 3:40 min.';
+  mDialog := TAtlasTestsBisectDialog.CreateDialog(nil, mInfo);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.AreEqual(2, mDialog.List.Items.Count, 'Verursacher nach DoShow');
+    Assert.AreEqual(0, mDialog.ChosenIndex, 'erste Zeile gewählt');
+    Assert.IsTrue(TAtlasTestsBisectDialog.ChoiceOf(mrYes) = TAtlasBisectChoice.GoToCulprit);
+    Assert.IsTrue(TAtlasTestsBisectDialog.ChoiceOf(mrRetry) = TAtlasBisectChoice.DebugBoth);
+    Assert.IsTrue(TAtlasTestsBisectDialog.ChoiceOf(mrCancel) = TAtlasBisectChoice.Close);
+  finally
+    mDialog.Free;
+  end;
 end;
 
 initialization

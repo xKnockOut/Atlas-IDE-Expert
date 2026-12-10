@@ -17,7 +17,8 @@ type
     RulesGroupRobustness, RulesGroupSecurity, RulesGroupStyle, RulesGroupThreads, RulesLoading, RulesNoCatalog,
     RulesNoSelection, RulesOptionInvalid, RulesOptions, RulesOverriddenBy, RulesSearchHint, RulesSeverity,
     RulesSeverityDefault, RulesSeverityError, RulesSeverityHint, RulesSeverityInfo, RulesSeverityOff,
-    RulesSeverityWarning, RulesTypeLevel, RulesPreview, RulesPreviewHint);
+    RulesSeverityWarning, RulesTypeLevel, RulesPreview, RulesPreviewHint, RulesConflictTitle, RulesConflictRule,
+    RulesConflictSetting, RulesConflictSet, RulesConflictIgnore);
 
   TAtlasRulesEditorStrings = class
   public
@@ -76,7 +77,12 @@ const
      'Warnung',
      'Regeln der Stufe T prüfen (brauchen Ausdruckstypen; aus: nur die sicheren Stufen A und B)',
      'Folgen prüfen …',
-     'Prüft das Projekt mit dieser Einstellung und zeigt, wie viele Treffer die Regel hätte.'),
+     'Prüft das Projekt mit dieser Einstellung und zeigt, wie viele Treffer die Regel hätte.',
+     'Widerspruch mit einer Einstellung',
+     'Regel: %s = %s',
+     '%s: %s',
+     '%s = %s setzen',
+     'Ignorieren'),
     ('Rule %s disabled in %s.',
      'All groups',
      'Exclusions',
@@ -119,7 +125,12 @@ const
      'Warning',
      'Check level T rules (need expression types; off: only the certain levels A and B)',
      'Check consequences …',
-     'Checks the project with this setting and shows how many findings the rule would have.'));
+     'Checks the project with this setting and shows how many findings the rule would have.',
+     'Conflict with a setting',
+     'Rule: %s = %s',
+     '%s: %s',
+     'Set %s = %s',
+     'Ignore'));
 
 { TAtlasRulesEditorStrings }
 

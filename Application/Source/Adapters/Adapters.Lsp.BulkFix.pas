@@ -17,7 +17,7 @@ type
   public
     constructor Create(const ABulkFix: IRuleWorkspaceBulkFix);
     function Run(const AFileNames: TArray<string>; const AFixRules: TArray<string>; const AMinConfidence: string;
-      out ARun: TLspBulkFixRun; out AError: string): Boolean;
+      AIgnoreBaseline: Boolean; out ARun: TLspBulkFixRun; out AError: string): Boolean;
     /// <summary>Adapter über ABulkFix; nil ohne.</summary>
     class function Wrap(const ABulkFix: IRuleWorkspaceBulkFix): ILspBulkFix; static;
   end;
@@ -35,6 +35,7 @@ begin
   Result.NewText := AOutput.NewText;
   Result.Changed := AOutput.Changed;
   Result.Rejected := AOutput.Rejected;
+  Result.Cycle := AOutput.Cycle;
   Result.FixCount := AOutput.FixCount;
   SetLength(Result.Applied, Length(AOutput.Applied));
   for mIndex := 0 to High(AOutput.Applied) do
@@ -59,13 +60,13 @@ begin
 end;
 
 function TLspBulkFixAdapter.Run(const AFileNames: TArray<string>; const AFixRules: TArray<string>;
-  const AMinConfidence: string; out ARun: TLspBulkFixRun; out AError: string): Boolean;
+  const AMinConfidence: string; AIgnoreBaseline: Boolean; out ARun: TLspBulkFixRun; out AError: string): Boolean;
 var
   mRun: TRuleBulkFixRun;
   mIndex: Integer;
 begin
   ARun := Default(TLspBulkFixRun);
-  Result := FBulkFix.Run(AFileNames, AFixRules, AMinConfidence, mRun, AError);
+  Result := FBulkFix.Run(AFileNames, AFixRules, AMinConfidence, AIgnoreBaseline, mRun, AError);
   if not Result then
   begin
     Exit;

@@ -54,6 +54,9 @@ type
     class function TextAndFree(AValue: TJSONValue): string; static;
     /// <summary>Argumente eines Serverbefehls an einer Stelle: JSON-Array [AUri, ALine].</summary>
     class function UriLine(const AUri: string; ALine: Integer): string; static;
+    /// <summary>Argumente eines Serverbefehls zu einem gebauten Programm: JSON-Array mit einem Objekt, Projektdatei
+    /// immer, Konfiguration und Plattform nur, wenn sie nicht leer sind.</summary>
+    class function BuildTarget(const AProject, AConfig, APlatform: string): string; static;
   end;
 
   /// <summary>Nachsichtiges Lesen aus TJSONObject: nil, fehlender Wert, null und falscher Typ geben die
@@ -280,6 +283,20 @@ begin
   mItems := TJSONArray.Create;
   mItems.Add(AUri);
   mItems.Add(ALine);
+  Result := TextAndFree(mItems);
+end;
+
+class function TJsonBuild.BuildTarget(const AProject, AConfig, APlatform: string): string;
+var
+  mItems: TJSONArray;
+  mTarget: TJSONObject;
+begin
+  mTarget := TJSONObject.Create;
+  mTarget.AddPair('project', AProject);
+  AddText(mTarget, 'config', AConfig);
+  AddText(mTarget, 'platform', APlatform);
+  mItems := TJSONArray.Create;
+  mItems.AddElement(mTarget);
   Result := TextAndFree(mItems);
 end;
 

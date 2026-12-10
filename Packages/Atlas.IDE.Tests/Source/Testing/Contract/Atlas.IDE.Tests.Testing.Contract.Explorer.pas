@@ -112,6 +112,10 @@ type
     ByCause: TFunc<Boolean>;
     /// <summary>„Nach Ursache gruppieren“ umschalten und den Baum neu zeigen (#2402).</summary>
     OnByCause: TProc;
+    /// <summary>Verursacher des gewählten roten Tests suchen (#2400).</summary>
+    OnBisect: TProc;
+    /// <summary>Ist die Suche nach dem Verursacher (tests.bisect) an? Sonst fehlt der Eintrag.</summary>
+    Bisect: TFunc<Boolean>;
   end;
 
   /// <summary>Ein Reiter einer Liste.</summary>

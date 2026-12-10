@@ -376,6 +376,7 @@
         <DCCReference Include="Source\Features\Rules\Rules.Related.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.RulePreview.pas"/>
+        <DCCReference Include="Source\Features\Rules\Rules.Providers.RuleExample.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.CatalogInfo.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.Conventions.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.DeadCode.pas"/>
@@ -456,6 +457,8 @@
         <DCCReference Include="Source\Shell\Shell.Composition.Stdio.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.AffectedTests.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Sbom.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.RuntimeFiles.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.ExeSize.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CoveredBy.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.ChangedLines.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DocBrowser.pas"/>
@@ -490,6 +493,7 @@
         <DCCReference Include="Source\Adapters\Adapters.Lsp.FindingsPrompt.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.BulkFix.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.RulePreview.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Lsp.RuleExample.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.FeatureWiring.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CommandWiring.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.ClientStart.pas"/>
@@ -538,7 +542,9 @@
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.pas"/>
+        <DCCReference Include="Source\Core\Core.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.Libraries.pas"/>
+        <DCCReference Include="Source\Core\Core.ExeSize.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Check.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Reports.pas"/>
@@ -566,6 +572,9 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CommitPrefix.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CurrentIssue.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.MinimalCase.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.RuntimeFiles.Environment.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Lsp.RuntimeFiles.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Lsp.ExeSize.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.DocumentLinks.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.Protocol.pas"/>
@@ -808,9 +817,11 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.InterfaceMethods.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Baseline.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BulkFix.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.DeprecatedUsages.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.RulePreview.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerBulkFix.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.RuleExample.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.FindingsPrompt.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerBaseline.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MissingUnit.pas"/>
@@ -1002,8 +1013,11 @@
         <DCCReference Include="Source\Core\Core.Commands.Index.pas"/>
         <DCCReference Include="Source\Core\Core.Compiler.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MinimalCase.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.RuntimeFiles.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ExeSize.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.MinimalCase.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Patterns.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.BaselineRun.pas"/>
         <DCCReference Include="Source\Platform\Platform.Server.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Platform.pas"/>
         <BuildConfiguration Include="Base">

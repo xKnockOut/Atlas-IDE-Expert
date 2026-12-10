@@ -46,6 +46,10 @@ type
     class procedure ReportOrphans(const AUpdate: TBaselineUpdate); static;
     /// <summary>Zähler nach --update-baseline auf stderr.</summary>
     class procedure ReportUpdate(const AUpdate: TBaselineUpdate; const APath: string); static;
+    /// <summary>Zähler nach --prune-baseline auf stderr.</summary>
+    class procedure ReportPrune(const AUpdate: TBaselineUpdate; const APath: string); static;
+    /// <summary>Voller Pfad eines Eintrags (mit "/") unter ARoot.</summary>
+    class function EntryFile(const ARoot, APath: string): string; static;
   end;
 
 implementation
@@ -60,7 +64,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TLinterBaselineText = (Unreadable, NotFound, Orphans, Written, Completed);
+  TLinterBaselineText = (Unreadable, NotFound, Orphans, Written, Completed, Pruned);
 {$SCOPEDENUMS OFF}
 
 const
@@ -72,7 +76,9 @@ const
     (De: 'Baseline geschrieben: %s (%d Treffer, %d Dateien geprüft; %d neu, %d entfernt, %d unverändert)';
     En: 'Baseline written: %s (%d findings, %d files checked; %d new, %d removed, %d unchanged)'),
     (De: '%d Einträge der älteren Baseline um die Routine ergänzt';
-    En: '%d entries of the older baseline completed with the routine'));
+    En: '%d entries of the older baseline completed with the routine'),
+    (De: 'Baseline gekürzt: %s (%d Einträge ohne Treffer entfernt, %d in %d Dateien bleiben)';
+    En: 'Baseline pruned: %s (%d entries without a finding removed, %d remain in %d files)'));
 
 { TLinterBaseline }
 
@@ -237,6 +243,17 @@ begin
   begin
     TLinterOutput.Error(cTexts[TLinterBaselineText.Completed].Fmt([AUpdate.Completed]));
   end;
+end;
+
+class procedure TLinterBaseline.ReportPrune(const AUpdate: TBaselineUpdate; const APath: string);
+begin
+  TLinterOutput.Error(cTexts[TLinterBaselineText.Pruned].Fmt([APath, AUpdate.Removed, AUpdate.Total + AUpdate.Compiler,
+    AUpdate.Files]));
+end;
+
+class function TLinterBaseline.EntryFile(const ARoot, APath: string): string;
+begin
+  Result := TPath.Combine(ARoot, StringReplace(APath, '/', PathDelim, [rfReplaceAll]));
 end;
 
 initialization

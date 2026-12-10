@@ -114,8 +114,10 @@ const
     (De: 'Sammelkorrektur: %s (Konfidenz ab %s)'; En: 'Bulk fix: %s (confidence from %s)'),
     (De: 'Betroffene Dateien: %s'; En: 'Affected files: %s'),
     (De: 'Geänderte Dateien: %s'; En: 'Changed files: %s'),
-    (De: '--fix verträgt sich nicht mit --metrics, --todos, --suppression-stats und --update-baseline';
-    En: '--fix does not go with --metrics, --todos, --suppression-stats and --update-baseline'));
+    (De: '--fix verträgt sich nicht mit --metrics, --todos, --suppression-stats, --suppression-patterns, ' +
+      '--baseline-report, --prune-baseline und --update-baseline';
+    En: '--fix does not go with --metrics, --todos, --suppression-stats, --suppression-patterns, ' +
+      '--baseline-report, --prune-baseline and --update-baseline'));
 
 /// <summary>Nur die Treffer aus AFindings, deren Zeile im Ausgangstext laut ALines geändert ist.</summary>
 function InChangedLines(const ACheck: TLinterFixCheck; const AFindings: TArray<TRuleFinding>;
@@ -370,7 +372,8 @@ var
   mFix: TLinterFix;
 begin
   TLinterOutput.Warnings(AOptions);
-  if AOptions.Metrics or AOptions.Todos or AOptions.SuppressionStats or AOptions.UpdateBaseline then
+  if AOptions.Metrics or AOptions.Todos or AOptions.SuppressionStats or AOptions.SuppressionPatterns or
+    AOptions.BaselineReport or AOptions.PruneBaseline or AOptions.UpdateBaseline then
   begin
     TLinterOutput.Error(cTexts[TLinterFixText.Conflicts].Text);
     Exit(TFindingsOutput.cExitFailure);
