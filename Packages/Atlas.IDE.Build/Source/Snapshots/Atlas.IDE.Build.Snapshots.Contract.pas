@@ -41,6 +41,11 @@ type
   /// </summary>
   TAtlasSnapshotShowDiff = reference to procedure(const AFileName, AOld, ACurrent: string);
 
+  /// <summary>Der Stand wurde gemerkt (oder nicht, dann AKnown False): was sich seit dem vorigen Stand geändert hat
+  /// (#570: Ursache eines langsamen Builds); ATime ist, wann das Merken angestoßen wurde.</summary>
+  TAtlasSnapshotStored = reference to procedure(const ATarget: TAtlasSnapshotTarget; ATime: TDateTime;
+    AKnown: Boolean; const AChanges: TArray<TAtlasSnapshotChange>);
+
   TAtlasSnapshotServices = record
     /// <summary>build.snapshots: wie viele erfolgreiche Builds gemerkt werden; 0 = aus.</summary>
     Keep: TFunc<Integer>;
@@ -49,6 +54,8 @@ type
     Run: TAtlasSnapshotRun;
     Choose: TAtlasSnapshotChoose;
     ShowDiff: TAtlasSnapshotShowDiff;
+    /// <summary>Hört auf das Merken des Stands; nil = niemand.</summary>
+    Stored: TAtlasSnapshotStored;
     /// <summary>Jetziger Text der Datei (Editorpuffer, sonst Platte); '' ohne.</summary>
     CurrentText: TFunc<string, string>;
     /// <summary>Zeile in die Gruppe Atlas des Meldungsfensters.</summary>

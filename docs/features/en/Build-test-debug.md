@@ -1762,6 +1762,16 @@ Limits: The contents are stored uncompressed in the cache. The comparison uses A
 
 Switch: `build.snapshots` (number, 0 to 50).
 
+## Keep an eye on the build duration (#570)
+
+If a build takes noticeably long, Atlas says so: every build records its duration in the build history (#518, the last 20 per project, in memory only). If a successful build takes more than `build.slowBuildPercent` percent (default 200, i.e. twice) of the median of the last 20 comparable builds, the Atlas group of the Messages view gets a line: "The build of … took …, the median of the last n comparable builds is … (250 %). Since the last build: 12 unit(s) changed (…)". Comparable builds are successful builds of the same project, the same configuration and platform and the same kind (Make against Make, Build against Build): a full build after several Make runs therefore raises no hint. With fewer than five comparison values there is no verdict.
+
+The cause comes from the comparison with the last stored state (#555): changed, new and removed units, a rebuild by Atlas (#569) or "no source change; check options, packages, search paths or the environment". Atlas does not detect changes of options and packages by itself.
+
+The "Compiler messages" window shows a bar chart of the durations to the right of the history (oldest build on the left, a line at the median; the tooltip names the value).
+
+Switch: `build.slowBuildPercent` (percent, 0 = off, up to 1000).
+
 ## Find outdated and foreign DCUs (#552)
 
 F2051 ("unit was compiled with a different version") and puzzling F2063 often come from old or duplicate `.dcu` files in the search path. After a failed compile with F2051, F2063 or F2084 and on command ("Atlas: Check DCUs …"), the server (`atlas.server.dcuCheck`) looks at the output folder of the project, its search path and the library paths of the IDE:

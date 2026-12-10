@@ -1654,6 +1654,8 @@ Atlas.IDE.Build.Affected.Hosting.Texts.Tests
 Atlas.IDE.Build.Affected.Hosting.Service.Tests
 Atlas.IDE.Build.Snapshots.Hosting.Texts.Tests
 Atlas.IDE.Build.Snapshots.Hosting.Service.Tests
+Atlas.IDE.Build.SlowBuild.Hosting.Texts.Tests
+Atlas.IDE.Build.SlowBuild.Hosting.Service.Tests
 Atlas.IDE.Build.Rebuild.Hosting.Texts.Tests
 Atlas.IDE.Build.Rebuild.Hosting.Service.Tests
 Atlas.IDE.Build.DcuCheck.Hosting.Texts.Tests
@@ -1661,6 +1663,7 @@ Atlas.IDE.Build.DcuCheck.Hosting.Service.Tests
 Atlas.Plugin.Build.Events.Tests
 Atlas.Plugin.Build.CheckOnSave.Tests
 Atlas.Plugin.Build.MessageReport.Tests
+Atlas.Plugin.Build.SlowBuild.Tests
 Atlas.Plugin.Build.FollowUps.Tests
 Atlas.Plugin.Build.RoutineStarts.Tests
 Atlas.Plugin.Build.ErrorInsightCheck.Tests

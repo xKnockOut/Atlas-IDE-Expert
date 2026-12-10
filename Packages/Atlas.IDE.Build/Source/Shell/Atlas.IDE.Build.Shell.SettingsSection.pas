@@ -228,6 +228,8 @@ procedure TAtlasBuildSettingsSection.BuildSnapshots;
 begin
   // Schnappschüsse für „Was hat den Build kaputt gemacht?“ (#555).
   Number('build.snapshots', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsSnapshots));
+  // Hinweis auf langsame Builds (#570).
+  Number('build.slowBuildPercent', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsSlowBuild));
 end;
 
 procedure TAtlasBuildSettingsSection.BuildTasks;

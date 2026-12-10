@@ -493,6 +493,9 @@ type
     /// <summary>So viele erfolgreiche Builds merkt sich Atlas für „Was hat den Build kaputt gemacht?“
     /// (build.snapshots, #555); 0 = aus.</summary>
     BuildSnapshots: Integer;
+    /// <summary>Ab wie viel Prozent des Medians der letzten 20 vergleichbaren Builds ein Build als langsam gemeldet
+    /// wird (build.slowBuildPercent, #570); 0 = aus.</summary>
+    BuildSlowBuildPercent: Integer;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -611,6 +614,7 @@ uses
   Atlas.Plugin.Build.LongBuild,
   Atlas.Plugin.Build.OpenBuildSettings,
   Atlas.Plugin.Build.PipelineSettings,
+  Atlas.Plugin.Build.SlowBuild,
   Atlas.Plugin.Build.Verdict;
 
 /// <summary>Bekannter Wert aus ANames klein (tasks.beforeBuild, build.stopRunningProgram, build.tabMarkers), sonst
@@ -674,6 +678,7 @@ begin
   Result.BuildCheckDcus := True;
   Result.BuildMatrix := '';
   Result.BuildSnapshots := cDefaultSnapshots;
+  Result.BuildSlowBuildPercent := TAtlasSlowBuild.cDefaultPercent;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.DefaultDelivery;
@@ -723,6 +728,7 @@ begin
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
   DialogsVersionInfoAutoIncrement := NormalizedName(DialogsVersionInfoAutoIncrement, cVersionAutoIncrementNames);
   BuildSnapshots := EnsureRange(BuildSnapshots, 0, cMaxSnapshots);
+  BuildSlowBuildPercent := EnsureRange(BuildSlowBuildPercent, 0, TAtlasSlowBuild.cMaxPercent);
   BuildNotifyAfterSeconds := EnsureRange(BuildNotifyAfterSeconds, 0, TAtlasLongBuild.cMaxSeconds);
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
     BuildDeploymentCheck)];
@@ -805,6 +811,7 @@ begin
   AIo.Flag('BuildCheckDcus', BuildCheckDcus);
   AIo.Text('BuildMatrix', BuildMatrix);
   AIo.Number('BuildSnapshots', BuildSnapshots);
+  AIo.Number('BuildSlowBuildPercent', BuildSlowBuildPercent);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   ExchangeDelivery(AIo);
