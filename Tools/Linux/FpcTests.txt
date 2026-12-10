@@ -2329,3 +2329,7 @@ Atlas.IDE.Welcome.Page.Projects.Tests
 Atlas.IDE.Tracker.Issues.Views.Tests
 Atlas.IDE.Welcome.Page.Hosting.Rules.Tests
 Atlas.IDE.Editor.Completion.Hosting.PopupTexts.Tests
+Atlas.Plugin.Completion.SnippetFormat.Tests
+Atlas.IDE.Build.ObsoleteBranches.Hosting.Texts.Tests
+Atlas.IDE.Tests.Testing.Run.Tests
+Atlas.IDE.Welcome.Page.QuickActions.Tests

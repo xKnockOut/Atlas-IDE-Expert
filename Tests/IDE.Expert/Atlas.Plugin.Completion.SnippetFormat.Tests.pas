@@ -902,7 +902,7 @@ begin
   mDirectory := ExtractFileDir(ParamStr(0));
   while mDirectory <> '' do
   begin
-    mCandidate := TPath.Combine(mDirectory, 'Tests\Data\LiveTemplates\Delphi12');
+    mCandidate := TPath.Combine(mDirectory, 'Tests\Data\LiveTemplates\Delphi12'.Replace('\', PathDelim));
     if TDirectory.Exists(mCandidate) then
     begin
       Exit(mCandidate);
