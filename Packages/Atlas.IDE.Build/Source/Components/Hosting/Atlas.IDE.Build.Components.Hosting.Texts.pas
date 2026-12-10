@@ -1,0 +1,166 @@
+﻿unit Atlas.IDE.Build.Components.Hosting.Texts;
+
+// Oberflächentexte des Fensters „Atlas Components“ (#3618) auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
+// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung.
+// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+
+interface
+
+{$SCOPEDENUMS ON}
+
+type
+  TAtlasComponentsTextId = (
+    Caption, Command, Refresh, SaveSbom, Complete, OriginAll, OriginInstallation, OriginLibrary,
+    OriginProjectGroup, OriginRuntime, OnlyMissing, SearchHint, ColName, ColVersion, ColLicense, ColSupplier,
+    ColUsedBy, GroupHeader, Missing, StatusCounts, StatusShown, StatusTarget, StatusMap, StatusMapStale,
+    StatusMapMissing, Keys, Empty, Loading, NoServer, NoAnswer, NoMatch, DetailsNone, DetailsLine1,
+    DetailsLine2, DetailsUsedBy, DetailsFolder, DetailsNoVersion, DetailsNoLicense, SbomWritten, SbomFailed,
+    DialogTitle, DialogFolder, DialogName, DialogVersion, DialogLicense, DialogSupplier, DialogPurl,
+    DialogSaveIn, DialogProject, DialogGlobal, DialogSave, DialogCancel, DialogInvalidLicense, DialogInvalid,
+    DialogSaved, DialogNoFile, DialogWriteFailed, Reloaded);
+
+  TAtlasComponentsStrings = class
+  public
+    class function Text(AId: TAtlasComponentsTextId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasComponentsTextId; const AArgs: array of const): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Localization.Strings;
+
+const
+  cTexts: array[TAtlasLanguage, TAtlasComponentsTextId] of string = (
+    (
+     'Atlas Components',
+     'Atlas: Komponenten (Stückliste) …',
+     'Aktualisieren',
+     'Stückliste speichern …',
+     'Angaben ergänzen …',
+     'Alle Herkunftsarten',
+     'Embarcadero',
+     'Bibliotheken',
+     'Projektgruppe',
+     'Laufzeitdateien',
+     'Nur fehlende Angaben',
+     'Name, Version oder Lizenz suchen',
+     'Name',
+     'Version',
+     'Lizenz',
+     'Lieferant',
+     'Genutzt von',
+     '%s · %d',
+     'fehlt',
+     '%d Komponenten · %d Angaben fehlen',
+     '%d von %d gezeigt',
+     '%s (%s, %s)',
+     'abgeglichen mit %s %s',
+     '%s ist älter als die Quelltexte',
+     'Map-Datei nicht gefunden',
+     'Enter Ordner öffnen · F2 Angaben ergänzen · Strg+S Stückliste speichern',
+     'Kein Projekt geöffnet.',
+     'Stückliste wird gelesen …',
+     'Der Atlas-Server läuft nicht.',
+     'Keine Antwort vom Server (Projekt nicht lesbar?).',
+     'Keine Komponente passt zum Filter.',
+     'Keine Komponente gewählt.',
+     '%s %s · %s',
+     'Lieferant %s',
+     'von %d Units genutzt',
+     'Ordner: %s',
+     'ohne Version',
+     'ohne Lizenz',
+     'Stückliste geschrieben: %s (%d Komponenten).',
+     'Stückliste nicht geschrieben (kein Projekt oder keine Antwort).',
+     'Angaben ergänzen',
+     'Ordner',
+     'Name',
+     'Version',
+     'Lizenz (SPDX)',
+     'Lieferant',
+     'Package-URL',
+     'Speichern in',
+     'Projekt',
+     'Alle Projekte',
+     'Speichern',
+     'Abbrechen',
+     '%s Meinten Sie %s?',
+     '%s',
+     'Angaben gespeichert in %s.',
+     'Die Einstellungsdatei ist nicht bekannt.',
+     '%s lässt sich nicht schreiben.',
+     'Angaben von %s gespeichert; die Liste wird neu gelesen.'),
+    (
+     'Atlas Components',
+     'Atlas: Components (bill of materials) …',
+     'Refresh',
+     'Save SBOM …',
+     'Complete details …',
+     'All origins',
+     'Embarcadero',
+     'Libraries',
+     'Project group',
+     'Runtime files',
+     'Only missing details',
+     'Search name, version or license',
+     'Name',
+     'Version',
+     'License',
+     'Supplier',
+     'Used by',
+     '%s · %d',
+     'missing',
+     '%d components · %d details missing',
+     '%d of %d shown',
+     '%s (%s, %s)',
+     'checked with %s %s',
+     '%s is older than the source',
+     'map file not found',
+     'Enter open folder · F2 complete details · Ctrl+S save SBOM',
+     'No project is open.',
+     'Reading the bill of materials …',
+     'The Atlas server is not running.',
+     'No answer from the server (project not readable?).',
+     'No component matches the filter.',
+     'No component selected.',
+     '%s %s · %s',
+     'Supplier %s',
+     'used by %d units',
+     'Folder: %s',
+     'no version',
+     'no license',
+     'Bill of materials written: %s (%d components).',
+     'Bill of materials not written (no project or no answer).',
+     'Complete details',
+     'Folder',
+     'Name',
+     'Version',
+     'License (SPDX)',
+     'Supplier',
+     'Package URL',
+     'Save in',
+     'Project',
+     'All projects',
+     'Save',
+     'Cancel',
+     '%s Did you mean %s?',
+     '%s',
+     'Details saved in %s.',
+     'The settings file is not known.',
+     '%s cannot be written.',
+     'Details of %s saved; reloading the list.'));
+
+class function TAtlasComponentsStrings.Text(AId: TAtlasComponentsTextId): string;
+begin
+  Result := cTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasComponentsStrings.Fmt(AId: TAtlasComponentsTextId; const AArgs: array of const): string;
+begin
+  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+end.

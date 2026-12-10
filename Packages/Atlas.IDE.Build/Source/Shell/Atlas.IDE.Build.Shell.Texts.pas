@@ -31,7 +31,8 @@ type
     SettingsBuildInternalErrorHelp,
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
-    GroupOrderCommand, SettingsCheckGroupOrder, SettingsCheckOutputDirs);
+    GroupOrderCommand, SettingsCheckGroupOrder,
+    ComponentsCommand, SettingsBuildComponentsWindow, SettingsCheckOutputDirs);
 
   TAtlasBuildTexts = class
   public
@@ -115,6 +116,8 @@ const
      'Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)',
      'Atlas: Projektgruppe prüfen …',
      'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
+     'Atlas: Komponenten (Stückliste) …',
+     'Fenster „Atlas Components“ (Stückliste) anbieten',
      'Ausgabeordner der Projektgruppe mitprüfen (gemeinsamer DCU-Ordner, dieselbe Ausgabedatei)'),
     ('Start profile: …',
      'Run task …',
@@ -183,6 +186,8 @@ const
      'Show the cost of an interface change after saving (units, time)',
      'Atlas: Check project group …',
      'Check the compile order of the project group before every group build',
+     'Atlas: Components (bill of materials) …',
+     'Offer the “Atlas Components” window (bill of materials)',
      'Also check the output folders of the project group (shared DCU folder, same output file)'));
 
 { TAtlasBuildTexts }

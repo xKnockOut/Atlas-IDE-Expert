@@ -181,6 +181,7 @@
         <DCCReference Include="Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Prompt.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectOptions.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectChanges.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Components.pas"/>
         <DCCReference Include="Source\DeprecatedUsages\Atlas.IDE.Build.DeprecatedUsages.Contract.pas"/>
         <DCCReference Include="Source\DeprecatedUsages\Atlas.IDE.Build.DeprecatedUsages.View.pas"/>
         <DCCReference Include="Source\DeprecatedUsages\Hosting\Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts.pas"/>
@@ -245,6 +246,18 @@
         <DCCReference Include="Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.pas"/>
         <DCCReference Include="Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.View.pas"/>
         <DCCReference Include="Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.Contract.pas"/>
+        <DCCReference Include="Source\Components\Atlas.IDE.Build.Components.Contract.pas"/>
+        <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.View.pas"/>
+        <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Format.pas"/>
+        <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Frame.pas">
+            <Form>AtlasComponentsFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Window.pas"/>
+        <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Service.pas"/>
         <DCCReference Include="Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas"/>
         <DCCReference Include="Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.pas"/>
