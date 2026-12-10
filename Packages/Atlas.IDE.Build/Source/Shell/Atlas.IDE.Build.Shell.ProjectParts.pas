@@ -1,11 +1,11 @@
 ﻿unit Atlas.IDE.Build.Shell.ProjectParts;
 
-// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790, #792,
-// #781, #2624, #572, #574): Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe, Stückliste (Components),
-// Optionssuche, Pfad-Editor, Suchpfad-Doktor, Bedingte Symbole, Versionsinfo und veraltete Versionszweige.
-// Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal),
-// die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw. build.componentsWindow an ist. Die
-// Composition fügt die Teile ihrer eigenen an.
+// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790,
+// #792, #781, #2624, #572, #574): Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe,
+// Stückliste (Components), Optionssuche, Pfad-Editor, Suchpfad-Doktor, Bedingte Symbole, Versionsinfo und veraltete
+// Versionszweige. Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe
+// (nicht Minimal), die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw.
+// build.componentsWindow an ist. Die Composition fügt die Teile ihrer eigenen an.
 
 interface
 
