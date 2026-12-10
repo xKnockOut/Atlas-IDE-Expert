@@ -8,6 +8,7 @@
 interface
 
 uses
+  Atlas.Plugin.Commands.Contract,
   Atlas.IDE.Base.Foundation.Modules;
 
 type
@@ -15,6 +16,20 @@ type
   public
     /// <summary>Die Teile; AScope bindet die Antworten des Servers an das Modul.</summary>
     class function Parts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>; static;
+    /// <summary>Läuft der Teil Projektoptionen (#525)?</summary>
+    class function OptionsStarted: Boolean; static;
+    /// <summary>Befehl „Projektoptionen vergleichen“.</summary>
+    class procedure ShowOptions; static;
+    /// <summary>Läuft der Teil Projektänderungen (#561)?</summary>
+    class function ChangesStarted: Boolean; static;
+    /// <summary>Befehl „Projektänderungen anzeigen“.</summary>
+    class procedure ShowChanges; static;
+    /// <summary>Läuft der Teil Optionssuche (#792)?</summary>
+    class function SearchStarted: Boolean; static;
+    /// <summary>Befehl „Optionen suchen“.</summary>
+    class procedure ShowSearch; static;
+    /// <summary>Palettenquelle „option:“ (#792); nil, solange der Teil nicht läuft.</summary>
+    class function SearchPaletteSource: IAtlasPaletteSource; static;
   end;
 
 implementation
@@ -136,6 +151,41 @@ begin
       begin
         Result := TAtlasIdeSettings.Current.DialogsVersionInfo;
       end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo)];
+end;
+
+class function TAtlasBuildShellProjectParts.OptionsStarted: Boolean;
+begin
+  Result := TAtlasBuildShellProjectOptions.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowOptions;
+begin
+  TAtlasBuildShellProjectOptions.Show;
+end;
+
+class function TAtlasBuildShellProjectParts.ChangesStarted: Boolean;
+begin
+  Result := TAtlasBuildShellProjectChanges.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowChanges;
+begin
+  TAtlasBuildShellProjectChanges.Show;
+end;
+
+class function TAtlasBuildShellProjectParts.SearchStarted: Boolean;
+begin
+  Result := TAtlasBuildShellProjectOptionSearch.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowSearch;
+begin
+  TAtlasBuildShellProjectOptionSearch.Show;
+end;
+
+class function TAtlasBuildShellProjectParts.SearchPaletteSource: IAtlasPaletteSource;
+begin
+  Result := TAtlasBuildShellProjectOptionSearch.PaletteSource;
 end;
 
 end.
