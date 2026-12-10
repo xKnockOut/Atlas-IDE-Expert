@@ -426,6 +426,16 @@ Einstellung: `build.conditionalSymbols`
 - Grenzen: Include-Dateien durchsucht der Befehl nicht; die Projektoptionen der IDE, die noch nicht gespeichert sind, kennt er nicht
 
 Einstellungen: `build.obsoleteBranches` (Befehl), `versions.minimum` (älteste unterstützte Version, Einstellungen › Prüfregeln)
+### Alle Konfigurationen und Plattformen bauen (#553)
+
+Der Befehl „Alle Kombinationen bauen …“ (Menü Atlas › Build, auch in der Befehlspalette) baut das aktive Projekt nacheinander in jeder Kombination aus Konfiguration und Plattform, die das Projekt kennt (z. B. Debug|Win32, Release|Win64). Ein Fehler in einer Kombination hält den Lauf nicht an.
+
+- Ablauf: Atlas baut mit „Erzeugen (Make)“ und wartet jeweils, bis der Build fertig ist. Konfiguration und Plattform der IDE stellt Atlas nach jedem Build wieder her. Läuft schon ein Build, startet der Befehl nicht und sagt es
+- Auswahl: Einstellung `build.matrix` (Optionen › Compiler), z. B. `Debug|Win32, Release|Win64`; leer = alle. Was das Projekt nicht kennt, wird als „nicht gebaut“ mit Grund gezeigt
+- Fortschritt: Statusfeld „Alle bauen: 2/6 Release|Win64“; ein Klick (oder der Befehl noch einmal) bricht nach dem laufenden Build ab, die übrigen Kombinationen stehen dann als „abgebrochen“ da. Ein laufender Build der IDE lässt sich nicht mittendrin anhalten
+- Ergebnis: ein Dialog mit einer Zeile je Kombination (Ergebnis, Dauer, Zahl der Fehler, Warnungen und Hinweise) und darunter den Meldungen der gewählten Kombination; Doppelklick springt zur Stelle
+- „nur hier“: Meldungen, die in genau einer der gebauten Kombinationen vorkommen (gleicher Code, gleiche Datei und Zeile, gleicher Text), sind markiert. Das zeigt `{$IFDEF}`-Zweige, die nur in einer Konfiguration oder Plattform übersetzt werden. Hinweise zählen dabei nicht; bei nur einer gebauten Kombination gibt es keine Markierung
+- Nicht umgesetzt: die ganze Projektgruppe (nur das aktive Projekt), eine Einstellung je Projekt statt global, Abbruch mitten im Build
 
 ### Bauen-Werkzeug für Claude Code
 

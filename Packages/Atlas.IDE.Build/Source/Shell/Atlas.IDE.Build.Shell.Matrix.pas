@@ -1,0 +1,203 @@
+﻿unit Atlas.IDE.Build.Shell.Matrix;
+
+// „Alle Kombinationen bauen“ (#553) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Matrix.Hosting.Service) mit allem
+// zusammen, was nur die IDE kann: das aktive Projekt, seine Konfigurationen und Plattformen (Open Tools API), Builds
+// auf Auftrag (IAtlasBuildRequests aus dem Modul Build-Pipeline), das Statusfeld, die Meldungsansicht und den Dialog
+// mit dem Ergebnis. Der Befehl baut nur auf Abruf; es gibt keinen Teil, der dauernd läuft. Nur im Hauptthread.
+
+interface
+
+type
+  TAtlasBuildShellMatrix = class
+  public
+    /// <summary>Befehl „Alle Kombinationen bauen“: startet den Lauf; läuft schon einer, bricht er nach dem laufenden
+    /// Build ab.</summary>
+    class procedure Run; static;
+    /// <summary>Befehl freigeben (Teil der Feature-Tabelle).</summary>
+    class procedure Start; static;
+    /// <summary>Beim Abmelden des Moduls: Lauf und Statusfeld weg.</summary>
+    class procedure Stop; static;
+    class function Started: Boolean; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.Math,
+  System.Types,
+  Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Build.Contract.Requests,
+  Atlas.Plugin.Build.Matrix,
+  Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Editor.Navigation,
+  Atlas.ToolsApi.Files.ProjectOptions,
+  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Foundation.BuildPipeline,
+  Atlas.IDE.Base.Foundation.BuildRequests,
+  Atlas.IDE.Build.Matrix.Contract,
+  Atlas.IDE.Build.Matrix.Hosting.Dialog,
+  Atlas.IDE.Build.Matrix.Hosting.Service,
+  Atlas.IDE.Build.Matrix.Hosting.Texts;
+
+const
+  cStatusId = 'atlas.buildMatrix';
+  /// <summary>Auftraggeber der Builds: Hörer auf beendete Läufe zeigen dafür keine eigenen Dialoge.</summary>
+  cRequestedBy = 'matrix';
+
+var
+  GService: TAtlasMatrixService;
+  GStarted: Boolean;
+
+{ Dienste der IDE }
+
+function Available(const AProject: string): TArray<TAtlasMatrixCombo>;
+var
+  mSite: TAtlasIdeOptionSite;
+  mCombo: TAtlasMatrixCombo;
+begin
+  Result := nil;
+  for mSite in TAtlasIdeOptionLevels.Sites(AProject) do
+  begin
+    if (not mSite.IsBase) and (mSite.Config <> '') and (mSite.Platform <> '') then
+    begin
+      mCombo := Default(TAtlasMatrixCombo);
+      mCombo.Config := mSite.Config;
+      mCombo.Platform := mSite.Platform;
+      Result := Result + [mCombo];
+    end;
+  end;
+end;
+
+function Selection: string;
+begin
+  Result := TAtlasSettings.Current.BuildMatrix;
+end;
+
+function Busy: Boolean;
+var
+  mJobs: IAtlasBuildJobs;
+  mRequests: IAtlasBuildRequests;
+begin
+  Result := (TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasBuildJobs, mJobs) and mJobs.Busy) or
+    (TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasBuildRequests, mRequests) and mRequests.Busy);
+end;
+
+function Build(const AProject: string; const ACombo: TAtlasMatrixCombo; const ADone: TAtlasBuildDoneProc;
+  out AReason: string): Boolean;
+var
+  mRequests: IAtlasBuildRequests;
+  mRequest: TAtlasBuildRequest;
+begin
+  AReason := '';
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasBuildRequests, mRequests) then
+  begin
+    AReason := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgNoBuildRunner);
+    Result := False;
+    Exit;
+  end;
+  mRequest := Default(TAtlasBuildRequest);
+  mRequest.Id := cRequestedBy + ':' + TAtlasBuildMatrix.Name(ACombo);
+  mRequest.Project := AProject;
+  mRequest.Kind := TAtlasCompileKind.Make;
+  mRequest.Configuration := ACombo.Config;
+  mRequest.Platform := ACombo.Platform;
+  Result := mRequests.Start(mRequest, cRequestedBy, ADone, AReason);
+end;
+
+procedure Progress(ADone, ATotal: Integer; const AName: string);
+begin
+  if ATotal = 0 then
+  begin
+    TAtlasIdeHost.SetStatusExtra(cStatusId, '');
+    Exit;
+  end;
+  TAtlasIdeHost.SetStatusField(cStatusId,
+    TAtlasMatrixStrings.Fmt(TAtlasMatrixTextId.StatusProgress, [ADone, ATotal, AName]),
+    TAtlasMatrixStrings.Fmt(TAtlasMatrixTextId.StatusTooltip, [ADone, ATotal, AName]),
+    procedure(APoint: TPoint)
+    begin
+      TAtlasBuildShellMatrix.Run;
+    end);
+end;
+
+procedure Finished(const ARows: TArray<TAtlasMatrixRow>; ACancelled: Boolean);
+var
+  mDialog: TAtlasMatrixDialog;
+  mTarget: TAtlasCompilerMessage;
+  mJump: Boolean;
+begin
+  mDialog := TAtlasMatrixDialog.CreateDialog(nil, ARows);
+  try
+    mDialog.ShowModal;
+    mJump := mDialog.HasJump;
+    if mJump then
+    begin
+      mTarget := mDialog.JumpTarget;
+    end;
+  finally
+    mDialog.Free;
+  end;
+  if mJump then
+  begin
+    TAtlasIdeNavigation.GoToLocation(mTarget.FileName, Max(0, mTarget.Line - 1), Max(0, mTarget.Column - 1));
+  end;
+end;
+
+procedure HostMessage(AText: string);
+begin
+  TAtlasIdeHost.Message(AText);
+end;
+
+function Services: TAtlasMatrixServices;
+begin
+  Result := Default(TAtlasMatrixServices);
+  Result.ActiveProject := TAtlasIdeFiles.ActiveProjectFile;
+  Result.Available := Available;
+  Result.Selection := Selection;
+  Result.Busy := Busy;
+  Result.Build := Build;
+  Result.Progress := Progress;
+  Result.Finished := Finished;
+  Result.Message := HostMessage;
+end;
+
+{ TAtlasBuildShellMatrix }
+
+class procedure TAtlasBuildShellMatrix.Run;
+begin
+  if GService = nil then
+  begin
+    GService := TAtlasMatrixService.Create(Services);
+  end;
+  if GService.Running then
+  begin
+    GService.Cancel;
+  end
+  else
+  begin
+    GService.Start;
+  end;
+end;
+
+class procedure TAtlasBuildShellMatrix.Start;
+begin
+  GStarted := True;
+end;
+
+class function TAtlasBuildShellMatrix.Started: Boolean;
+begin
+  Result := GStarted;
+end;
+
+class procedure TAtlasBuildShellMatrix.Stop;
+begin
+  GStarted := False;
+  FreeAndNil(GService);
+  TAtlasIdeHost.SetStatusExtra(cStatusId, '');
+end;
+
+end.

@@ -7182,6 +7182,18 @@
       "description": "Nach einem Compile mit F2051 (Unit mit anderer Version kompiliert), F2063 oder F2084 die .dcu im Suchpfad des Projekts prüfen: dieselbe Unit in mehreren Ordnern, eine .dcu älter als ihre .pas außerhalb des Ausgabeordners, eine .dcu aus einer anderen Delphi-Version. Die Fundstellen mit Datum stehen in der Gruppe Atlas des Meldungsfensters; der Befehl „DCUs prüfen“ verschiebt sie nach Rückfrage in den Papierkorb und baut neu. Dateien unter dem RAD-Studio-Ordner werden nie angeboten. Aus = keine Prüfung nach Fehlern (der Befehl geht weiter)",
       "x-issue": "#552"
     },
+    "BuildMatrix": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.matrix",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Kombinationen für „Alle Kombinationen bauen“",
+      "x-captionEn": "Combinations for “Build all combinations”",
+      "x-control": "Textfeld",
+      "description": "Welche Kombinationen der Befehl „Alle Kombinationen bauen“ baut: Konfiguration und Plattform, getrennt durch |, mehrere durch Komma, z. B. Debug|Win32, Release|Win64. Leer = alle Kombinationen, die das Projekt kennt. Kombinationen, die das Projekt nicht kennt, werden übersprungen",
+      "x-issue": "#553"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",
