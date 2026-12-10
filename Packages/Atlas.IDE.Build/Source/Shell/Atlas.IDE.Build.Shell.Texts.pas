@@ -33,7 +33,8 @@ type
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
     GroupOrderCommand, SettingsCheckGroupOrder,
     ComponentsCommand, SettingsBuildComponentsWindow,
-    ProjectOptionSearchCommand, SettingsProjectOptionsSearch, SettingsCheckOutputDirs);
+    ProjectOptionSearchCommand, SettingsProjectOptionsSearch, SettingsCheckOutputDirs,
+    SettingsAutoRebuild, SettingsAutoRebuildAsk, SettingsAutoRebuildAlways, SettingsAutoRebuildNever);
 
   TAtlasBuildTexts = class
   public
@@ -121,7 +122,11 @@ const
      'Fenster „Atlas Components“ (Stückliste) anbieten',
      'Atlas: Optionen suchen …',
      'Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)',
-     'Ausgabeordner der Projektgruppe mitprüfen (gemeinsamer DCU-Ordner, dieselbe Ausgabedatei)'),
+     'Ausgabeordner der Projektgruppe mitprüfen (gemeinsamer DCU-Ordner, dieselbe Ausgabedatei)',
+     'Sauber neu bauen, wenn der Make der IDE nicht reicht',
+     'Einmal fragen und den Grund nennen',
+     'Ohne Rückfrage neu bauen (Hinweis im Meldungsfenster)',
+     'Nie eingreifen'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -193,7 +198,11 @@ const
      'Offer the “Atlas Components” window (bill of materials)',
      'Atlas: Search options…',
      'Project options search window (command "Search options…", palette "option:")',
-     'Also check the output folders of the project group (shared DCU folder, same output file)'));
+     'Also check the output folders of the project group (shared DCU folder, same output file)',
+     'Rebuild cleanly when the IDE''s Make is not enough',
+     'Ask once and name the reason',
+     'Rebuild without asking (note in the Messages view)',
+     'Never step in'));
 
 { TAtlasBuildTexts }
 
