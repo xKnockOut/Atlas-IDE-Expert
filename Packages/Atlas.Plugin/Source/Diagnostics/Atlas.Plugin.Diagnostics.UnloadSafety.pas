@@ -24,28 +24,27 @@ type
   TAtlasUnloadSafety = class
   private class var
     FLock: TCriticalSection;
-    FUnsafe: TArray<HMODULE>;
+    FUnsafe: TArray<NativeUInt>;
     FReasons: TArray<string>;
-    FPin: TProc<HMODULE>;
-    class procedure PinInMemory(AModule: HMODULE); static;
+    FPin: TProc<NativeUInt>;
+    class procedure PinInMemory(AModule: NativeUInt); static;
   public
     class constructor Create;
     class destructor Destroy;
     /// <summary>Package AModule darf nicht mehr aus dem Speicher: festhalten, protokollieren und um einen Neustart
     /// bitten. AReason nennt den Grund (Protokoll und Diagnose). AModule = 0 wird ignoriert.</summary>
-    class procedure MarkUnsafe(AModule: HMODULE; const AReason: string); static;
+    class procedure MarkUnsafe(AModule: NativeUInt; const AReason: string); static;
     /// <summary>Wurde AModule nie als unsicher gekennzeichnet?</summary>
-    class function IsSafe(AModule: HMODULE): Boolean; static;
+    class function IsSafe(AModule: NativeUInt): Boolean; static;
     /// <summary>Alle Gründe in der Reihenfolge des Kennzeichnens.</summary>
     class function Reasons: TArray<string>; static;
     /// <summary>Nur für Tests: Festhalten ersetzen (nil = GetModuleHandleEx) und Kennzeichen vergessen.</summary>
-    class procedure ResetForTests(const APin: TProc<HMODULE>); static;
+    class procedure ResetForTests(const APin: TProc<NativeUInt>); static;
   end;
 
 implementation
 
 uses
-  Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Language,
   Atlas.Text.Reporting;
@@ -67,8 +66,10 @@ const
   cGetModuleHandleExFlagPin = $00000001;
   cGetModuleHandleExFlagFromAddress = $00000004;
 
-function AtlasGetModuleHandleEx(AFlags: DWORD; AModuleName: Pointer; var AModule: HMODULE): BOOL; stdcall;
-  external kernel32 name 'GetModuleHandleExW';
+{$IFDEF MSWINDOWS}
+function AtlasGetModuleHandleEx(AFlags: Cardinal; AModuleName: Pointer; var AModule: NativeUInt): LongBool; stdcall;
+  external 'kernel32.dll' name 'GetModuleHandleExW';
+{$ENDIF}
 
 /// <summary>Text AId in der Sprache der Oberfläche.</summary>
 function UiText(AId: TUnloadSafetyText): string;
@@ -91,9 +92,10 @@ begin
   FreeAndNil(FLock);
 end;
 
-class procedure TAtlasUnloadSafety.PinInMemory(AModule: HMODULE);
+class procedure TAtlasUnloadSafety.PinInMemory(AModule: NativeUInt);
+{$IFDEF MSWINDOWS}
 var
-  mHandle: HMODULE;
+  mHandle: NativeUInt;
 begin
   mHandle := 0;
   if not AtlasGetModuleHandleEx(cGetModuleHandleExFlagPin or cGetModuleHandleExFlagFromAddress, Pointer(AModule),
@@ -101,12 +103,17 @@ begin
   begin
     TAtlasGuard.Log(Format('Atlas: could not pin package $%x in memory (error %d)', [AModule, GetLastError]));
   end;
+{$ELSE}
+begin
+  // Nur Windows entlädt Packages (FreeLibrary): Anderswo gibt es nichts festzuhalten.
+  TAtlasGuard.Log(Format('Atlas: package $%x cannot be pinned on this platform', [AModule]));
+{$ENDIF}
 end;
 
-class procedure TAtlasUnloadSafety.MarkUnsafe(AModule: HMODULE; const AReason: string);
+class procedure TAtlasUnloadSafety.MarkUnsafe(AModule: NativeUInt; const AReason: string);
 var
   mKnown: Boolean;
-  mPin: TProc<HMODULE>;
+  mPin: TProc<NativeUInt>;
   mName: string;
   mText: string;
   mWarn: TAtlasGuardMessage;
@@ -155,9 +162,9 @@ begin
   end;
 end;
 
-class function TAtlasUnloadSafety.IsSafe(AModule: HMODULE): Boolean;
+class function TAtlasUnloadSafety.IsSafe(AModule: NativeUInt): Boolean;
 var
-  mModule: HMODULE;
+  mModule: NativeUInt;
 begin
   Result := True;
   if FLock = nil then
@@ -193,7 +200,7 @@ begin
   end;
 end;
 
-class procedure TAtlasUnloadSafety.ResetForTests(const APin: TProc<HMODULE>);
+class procedure TAtlasUnloadSafety.ResetForTests(const APin: TProc<NativeUInt>);
 begin
   FLock.Enter;
   try
