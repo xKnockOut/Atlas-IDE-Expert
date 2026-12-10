@@ -116,6 +116,11 @@ type
     OnBisect: TProc;
     /// <summary>Ist die Suche nach dem Verursacher (tests.bisect) an? Sonst fehlt der Eintrag.</summary>
     Bisect: TFunc<Boolean>;
+    /// <summary>Den gewählten roten Test bis zum Fehlschlag debuggen (#2403).</summary>
+    OnDebugFailure: TProc;
+    /// <summary>Beschriftung des Eintrags „Debuggen bis zum Fehlschlag“ für die Auswahl; '' = der Eintrag fehlt
+    /// (kein einzelner roter Test, Test debuggen aus).</summary>
+    FailureCaption: TFunc<string>;
   end;
 
   /// <summary>Ein Reiter einer Liste.</summary>

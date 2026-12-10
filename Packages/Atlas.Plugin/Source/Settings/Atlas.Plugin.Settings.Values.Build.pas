@@ -402,6 +402,9 @@ type
     /// <summary>Bei einem internen Compilerfehler (F2084, „Out of memory“ des Compilers) einen Dialog mit den
     /// Schritten zeigen, die meist helfen (#566, build.internalErrorHelp).</summary>
     BuildInternalErrorHelp: Boolean;
+    /// <summary>Nach dem Speichern einer Unit im Statusfeld zeigen, wie viele Units eine Änderung im interface neu
+    /// übersetzen lässt und wie lange das etwa dauert (#2636, build.interfaceChangeCost).</summary>
+    BuildInterfaceChangeCost: Boolean;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
@@ -445,6 +448,9 @@ type
     /// <summary>Ein Build des Benutzers, der länger dauert (Sekunden), meldet sein Ende außerhalb der IDE, wenn sie
     /// nicht im Vordergrund ist (build.notifyAfterSeconds, #535); 0 = aus.</summary>
     BuildNotifyAfterSeconds: Integer;
+    /// <summary>Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen (build.checkGroupOrder, #557).
+    /// </summary>
+    BuildCheckGroupOrder: Boolean;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -611,6 +617,7 @@ begin
   Result.DefaultTasks;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildNotifyAfterSeconds := TAtlasLongBuild.cDefaultSeconds;
+  Result.BuildCheckGroupOrder := True;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.DefaultDelivery;
@@ -728,6 +735,7 @@ begin
   ExchangeTasks(AIo);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Number('BuildNotifyAfterSeconds', BuildNotifyAfterSeconds);
+  AIo.Flag('BuildCheckGroupOrder', BuildCheckGroupOrder);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   ExchangeDelivery(AIo);
@@ -884,6 +892,7 @@ begin
   BuildErrorInsightOffered := False;
   BuildTabMarkers := cBuildTabMarkerNames[0];
   BuildInternalErrorHelp := True;
+  BuildInterfaceChangeCost := True;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeCompilerMessages(const AIo: TAtlasSettingsExchange);
@@ -895,6 +904,7 @@ begin
   AIo.Flag('BuildErrorInsightOffered', BuildErrorInsightOffered);
   AIo.Text('BuildTabMarkers', BuildTabMarkers);
   AIo.Flag('BuildInternalErrorHelp', BuildInternalErrorHelp);
+  AIo.Flag('BuildInterfaceChangeCost', BuildInterfaceChangeCost);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;

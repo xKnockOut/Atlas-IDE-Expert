@@ -106,6 +106,9 @@ type
     /// <summary>Knopf „Auswerten“ für die Hänger des Diagnosepakets (#3636, diagnostics.hangAnalysis): im Dialog
     /// „Problem melden“ und im Fenster „Atlas-Diagnose“; Vorgabe an.</summary>
     DiagnosticsHangAnalysis: Boolean;
+    /// <summary>Ladezeit je Package beim Start der IDE messen (#516, diagnostics.packageLoadTimes); die Ansicht
+    /// „Ladezeit der Packages…“ bleibt auf Abruf; Vorgabe an.</summary>
+    DiagnosticsPackageLoadTimes: Boolean;
     /// <summary>Fenster „Atlas-Server“ (#1356, server.statusWindow): Speicher, langsamste Units, Regeln und
     /// Anfragen, Diagnosepaket; Befehl Atlas.ServerStatus und Klick in Statusfenster und Statusleiste; Vorgabe an.
     /// </summary>
@@ -309,6 +312,7 @@ begin
   Result.DiagnosticSlowMs := cDefaultDiagnosticSlowMs;
   Result.DiagnosticsProcesses := True;
   Result.DiagnosticsHangAnalysis := True;
+  Result.DiagnosticsPackageLoadTimes := True;
   Result.ServerStatusWindow := True;
   // Wie die Vorgaben im Schema (atlas.schema.json, architecture).
   Result.ArchitectureEnabled := True;
@@ -369,6 +373,7 @@ begin
   AIo.Number('DiagnosticSlowMs', DiagnosticSlowMs);
   AIo.Flag('DiagnosticsProcesses', DiagnosticsProcesses);
   AIo.Flag('DiagnosticsHangAnalysis', DiagnosticsHangAnalysis);
+  AIo.Flag('DiagnosticsPackageLoadTimes', DiagnosticsPackageLoadTimes);
   AIo.Flag('ServerStatusWindow', ServerStatusWindow);
   AIo.Flag('ArchitectureEnabled', ArchitectureEnabled);
   AIo.Flag('QueryEnabled', QueryEnabled);

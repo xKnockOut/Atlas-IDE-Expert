@@ -154,6 +154,7 @@ uses
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tests.Testing.Debug,
+  Atlas.IDE.Tests.Testing.FailureDebug,
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
@@ -230,6 +231,7 @@ constructor TAtlasIdeTestExplorer.Create(ATests: TAtlasIdeTests; ADebugger: TAtl
   const ANext: TAtlasTestsReportedProc);
 var
   mView: IAtlasTestsExplorerView;
+  mWindow: TAtlasTestHangSource;
 begin
   inherited Create;
   FTests := ATests;
@@ -242,13 +244,15 @@ begin
   FScans := TAtlasTestUnitScans.Create(TAtlasIdeFiles.LineReader(), nil);
   FLogs := TAtlasIdeTestLogs.Create;
   FTicker := TAtlasIdeTestExplorerTicker.Create(FTests, Reload, ShowBusy);
-  FHang := TAtlasIdeTestHangActions.Create(FTests, FDebugger,
+  // Stand des Fensters für die Aktionen zum hängenden Test und für „Debuggen bis zum Fehlschlag“ (#2403).
+  mWindow :=
     function: TAtlasTestHangView
     begin
       Result.Project := FProject;
       Result.Units := FUnits;
       Result.Nodes := FNodes;
-    end);
+    end;
+  FHang := TAtlasIdeTestHangActions.Create(FTests, FDebugger, mWindow);
   // Testlisten (#2167): Stand für Palette, Taste und Reiter; ohne gezeigtes Fenster liest es neu, das Fenster
   // zieht beim nächsten Takt nach.
   if Lists <> nil then
@@ -342,6 +346,7 @@ begin
   mSeries := FMeasuring.Handlers(Selection);
   mSeries.OnRunRest := FHang.RunRest;
   mSeries.OnDebugHung := FHang.DebugHung;
+  TAtlasIdeTestFailureDebug.Wire(mSeries, FTests, FDebugger, FHang.Source);
   mSeries.OnByCause :=
     procedure
     begin
@@ -435,6 +440,7 @@ begin
     mInput := Default(TAtlasTestUnitInput);
     mInput.FileName := mFileName;
     mInput.Found := mScanned.Found;
+    mInput.Lines := mScanned.Lines;
     mState := FQueries.StateOf(mScanned.Found, mScanned.Lines);
     mInput.StaleKeys := mState.StaleKeys;
     mInput.Flaky := mState.Flaky;
@@ -682,7 +688,8 @@ begin
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
   mResults := TAtlasTestExplorer.ResultsOf(FNodes[ANode], FUnits, StatusInput(FProject).Cases);
   mFrame.SetDetails(TAtlasIdeExplorerChanges.DetailLines(FNodes[ANode], FUnits) + FlakyDetails(FNodes[ANode], FUnits) +
-    TAtlasTestExplorer.DetailLines(mResults, FRefs, mTexts));
+    TAtlasTestExplorer.DetailLines(mResults, FRefs, mTexts) +
+    FLogs.PhaseLines(FProject, mName, FNodes[ANode].Kind = TAtlasTestNodeKind.Fixture));
   // Neuer verkleinerter Fall einer Eigenschaftsprüfung (#2629): Knopf „Als [TestCase] übernehmen“.
   mFrame.SetPinCase(FPins.Offer(FNodes[ANode], mResults));
 end;

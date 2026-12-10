@@ -307,6 +307,17 @@ Bricht der Compiler mit „F2084 Internal error“ (auch „interner Fehler“ i
 - Fehlerbericht: „Fehlerbericht vorbereiten …“ legt unter `%LOCALAPPDATA%\Atlas\reports\InternalError-<Unit>-<Zeitpunkt>` eine Datei `report.txt` (Meldung, Code, Unit, Delphi-Version, Projekt, Konfiguration, Plattform; ohne Quelltext und ohne Ordnerpfade, auf Englisch) und eine Kopie der Projektdatei (`.dproj`) an, die man dem Hersteller geben kann, und öffnet den Ordner.
 - Einstellung `build.internalErrorHelp` (Optionen › Compiler, Vorgabe an): Aus = keine Erkennung, kein Dialog und kein Befehl.
 
+### Kosten einer Änderung im interface (#2636)
+
+Speichert man eine Unit, zeigt Atlas im Statusfeld, was die Änderung kostet: „Neu übersetzen: 41 Units (~38 s)“. Eine Änderung im interface-Teil einer Unit lässt alle Units neu übersetzen, die sie (auch über Umwege) verwenden; eine Änderung im implementation-Teil nicht.
+
+- Vergleich: Atlas bildet vom interface-Teil einen Fingerabdruck aus den Wörtern der Unit, ohne Kommentare und Leerraum, und vergleicht ihn mit dem Stand „zuletzt übersetzt“. Näher als beim ersten Sehen der Datei und nach jedem erfolgreichen Build kommt Atlas ohne Zugriff auf die `.dcu` nicht heran (Näherung). Bei `inline`-Routinen und generischen Typen zählt jede Änderung der Rümpfe als Änderung im interface, weil der Compiler sie in die Aufrufer einsetzt
+- Menge: die Units des Uses-Graphen, die neu übersetzt werden; Änderungen mehrerer Dateien seit dem letzten Build werden vereinigt (jede Unit einmal). Der Tooltip nennt die ersten Namen. Baut der Server den Graphen noch auf, steht „wird berechnet …“
+- Zeit: Nach jedem erfolgreichen Build merkt sich Atlas Dauer und neu übersetzte Units (die `.dcu`-Dateien, die während des Laufs entstanden; die letzten 20 Builds in `%LOCALAPPDATA%\Atlas\change-cost.json`). Daraus schätzt Atlas die Zeit je Zeile oder je Unit; streuen die Messwerte zu stark, nennt es statt der Sekunden nur die Stufe niedrig, mittel oder hoch. Vor dem ersten gemessenen Build gibt es keine Zeit
+- Das Feld verschwindet nach dem nächsten Build. Nicht umgesetzt: eine Spalte „geschätzte Zeit je Änderung“ in der Rangliste der Units und die Änderungshäufigkeit aus der Versionsverwaltung
+- Einstellung `build.interfaceChangeCost` (Optionen › Compiler, Standard an): aus = keine Anfrage an den Server, kein Feld
+- Serverbefehl `atlas.interfaceChange` (Dateien mit Fingerabdruck beim letzten Build, Messungen; Antwort: Art der Änderung je Datei, Menge, Schätzung)
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.
@@ -597,7 +608,7 @@ Was ein Test unterwegs ausgibt (`Log`/`Status` von DUnitX, `WriteLn` in der Test
 Einstellungen: `tests.log`, `tests.log.maxLines`
 ### Zeitgrenze je Test (#2397)
 DUnitX kennt keine Zeitgrenze je Test, und die Test-EXE schreibt ihren Bericht erst am Ende: Ein Test, der hängt (Endlosschleife, Warten auf ein Ereignis, Deadlock), hielt bisher den ganzen Lauf bis zur Grenze von zehn Minuten fest und nahm alle Ergebnisse mit. Atlas liest dafür die Seitendatei des Atlas-Loggers (`tests.log`, siehe „Protokoll je Test“), während der Lauf geht.
-- Voraussetzung ist der Atlas-Logger im Testprojekt in der aktuellen Fassung (`Setup\Vorlagen\Atlas.Testing.Log.pas` erneuern, Protokollformat 2): Er schreibt Marken um jeden Test, um Setup und TearDown der Fixture und die Ergebnisse jedes beendeten Tests sofort in die Seitendatei. Ohne Logger oder mit altem Format bleibt es bei der Grenze des ganzen Laufs; Atlas weist darauf hin, wenn Ergebnisse dadurch verloren gehen.
+- Voraussetzung ist der Atlas-Logger im Testprojekt in der aktuellen Fassung (`Setup\Vorlagen\Atlas.Testing.Log.pas` erneuern, Protokollformat 2 oder neuer): Er schreibt Marken um jeden Test, um Setup und TearDown der Fixture und die Ergebnisse jedes beendeten Tests sofort in die Seitendatei. Ohne Logger oder mit altem Format bleibt es bei der Grenze des ganzen Laufs; Atlas weist darauf hin, wenn Ergebnisse dadurch verloren gehen.
 - Ist derselbe Test länger offen als `tests.testTimeoutSec` (Vorgabe 60 Sekunden, 0 = aus), beendet Atlas die Testanwendung. Die Ergebnisse aller Tests, die vorher fertig waren, bleiben erhalten (Teilbericht aus der Seitendatei); die Meldungsansicht nennt den Test und die Sekunden („Tests: Rechnung.Tests.TRechnungTests.Summe hängt seit 61 s (Zeitgrenze je Test), Testanwendung beendet.“). Hängt das Setup bzw. TearDown einer Fixture, steht die Fixture da, und hängt es, bevor ein Test begann, ebenfalls.
 - Das Fenster *Atlas-Tests* zeigt den Test (bzw. die Fixture) mit violettem Punkt und „· hängt seit 61 s“, kein rotes „fehlgeschlagen“: Er hat kein Ergebnis, die Anwendung wurde beendet. In der Statuszeile steht der erste Hänger („… · TRechnungTests.Summe hängt seit 61 s, abgebrochen“); der Filter *Fehlgeschlagen* zeigt ihn mit. Ein Lauf mit Hänger gilt als schiefgegangen: Serien halten an, das Fenster öffnet sich bei `tests.window.openOnFailure`, „Tests beim Speichern“ meldet ihn wie jeden Fehler.
 - Im Kontextmenü des Baums: *Rest ohne den hängenden Test ausführen* führt alle anderen Tests aus, ohne den hängenden (auch bei mehreren Hängern und bei Tausenden Fixtures, die Namensliste passt immer in die Befehlszeile; steht ein Hänger in keiner Testunit des Projekts, startet Atlas nicht, weil er sonst mitliefe). Hängt dabei ein weiterer Test, kommt er zur Liste dazu. *Hängenden Test mit Debugger erneut ausführen und anhalten* startet den gewählten Hänger (sonst den ersten) im Debugger und hält die Anwendung nach der Zeitgrenze an: Der Stapel zeigt, worauf er wartet. Atlas hält nur einmal an und nur, solange der Test läuft; ein Halt (Haltepunkt, Benutzer) beginnt die Zeit neu.
@@ -643,6 +654,14 @@ Die Laufzeitanzeige (#1772) kennt nur die feste Schwelle `tests.slowMs`. Ein Tes
 - Der Verlauf wird mit `tests.slowdown` auch dann geschrieben, wenn `tests.flaky` und `tests.runChanges` aus sind. Mit `tests.slowdown` aus gibt es keine Marke und keine Spalten.
 Einstellungen: `tests.slowdown`, `tests.slowdown.factor`, `tests.slowdown.minMs`
 
+### Zeit für Setup, Test und TearDown getrennt (#2619)
+Die Dauer, die DUnitX je Test meldet, verbirgt, wo die Zeit bleibt: Oft ist nicht der Test langsam, sondern `[Setup]`, das vor jedem Test der Fixture wieder läuft (Index aufbauen, Dateien anlegen), oder `[SetupFixture]`, das einmal läuft und in keiner Testdauer auftaucht. Atlas weist die Zeit deshalb getrennt aus.
+- Voraussetzung ist der Atlas-Logger im Testprojekt mit **Protokollformat 3** (`Setup\Vorlagen\Atlas.Testing.Log.pas` erneuern, siehe „Protokoll je Test“, `tests.log` an): Er schreibt eigene Marken für das Setup und das TearDown jedes Tests (mit dem Namen des Tests, auch bei einem Test in einem eigenen Thread) und trennt SetupFixture und TearDownFixture, die sich im Format 2 eine Marke teilten. Die Seitendatei wird dadurch um zwei Zeilenpaare je Test länger.
+- **Fenster „Atlas-Tests“, Einzelheiten:** Bei einer Fixture stehen SetupFixture, Setup, Test, TearDown und TearDownFixture (Setup, Test und TearDown als Summe aller Tests, dazu die Zahl der Tests); bei einem Test (bei `[TestCase]` die Summe seiner Fälle) „Zeiten: Setup 12 ms · Test 3 ms · TearDown 1 ms“. „Test“ ist die Zeit des Tests ohne sein Setup und TearDown, soweit DUnitX sie innerhalb des Tests aufruft; liegen sie davor oder dahinter, zieht Atlas nichts ab.
+- **Hinweis:** Macht Setup oder TearDown mehr als die Hälfte der Zeit einer Fixture mit mehreren Tests aus, steht dahinter „Hinweis: Setup ist 92 % der Zeit dieser Fixture. Läuft dasselbe für jeden Test, gehört es nach [SetupFixture].“ (bzw. TearDown und `[TearDownFixture]`). Ab 100 ms Fixture-Zeit; darunter ist „Setup ist der größte Teil“ bei null Millisekunden je Test kein Befund. Genau die Hälfte reicht nicht.
+- **Liste *Langsamste Tests zeigen*:** Mit Format 3 hat sie zusätzlich die Spalten *Setup*, *Ausführung* und *TearDown* je Test (aus den Läufen dieser Sitzung). „Langsam“ (`tests.slowMs`) bleibt an der gemeldeten Dauer des Tests.
+- Ohne Seitendatei (`tests.log` aus) bleibt es bei der Gesamtzeit wie bisher. Mit einer älteren Vorlage (Format 1 oder 2) steht in den Einzelheiten der Hinweis, die Vorlage zu erneuern; Atlas rechnet dann nichts auseinander.
+
 ### Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400)
 
 Ein Test ist allein grün und im Gesamtlauf rot, weil ein Test davor Zustand hinterlässt (eine Unit-Variable, ein Singleton, eine Datei). Von Hand heißt das: Tests ausschließen, neu starten, wieder ausschließen. Atlas halbiert die Vorgänger selbst.
@@ -657,6 +676,18 @@ Ein Test ist allein grün und im Gesamtlauf rot, weil ein Test davor Zustand hin
 - **Lange Listen:** Namen mit Komma und Listen über 24 000 Zeichen gibt Atlas der Test-EXE über `--runlist:<Datei>` (ein Name je Zeile, eine Datei neben dem Bericht, die nach dem Lauf verschwindet); sonst liefe die EXE mit allen Tests.
 
 Einstellungen: `tests.bisect`, `tests.bisect.repeats`
+
+### Debuggen bis zum Fehlschlag (#2403)
+
+*Test debuggen* hält an der ersten Anweisung der Methode. Bei einem `[TestCase]` mit zwölf Fällen oder einem Test mit 30 Asserts steppt man sich bis zu einer Stelle, die Atlas aus dem Bericht schon kennt. *Debuggen bis zum Fehlschlag* hält gleich dort.
+
+- **Wo:** An der Testmarke eines roten Tests steht neben *Debuggen* der Knopf *Debuggen bis zum Fehlschlag (Zeile 20)*, im Kontextmenü des Baums im Fenster *Atlas-Tests* der gleiche Eintrag für den gewählten roten Test bzw. Fall (nur ein Knoten). Bei einer Methode mit `[TestCase]` gilt der erste rote Fall. Beides folgt *Test debuggen* (`tests.debug`).
+- **Zielzeile:** Bei einem Fehlschlag die Assert-Zeile (wie die Wellenlinie, #1771: Stacktrace des Berichts, sonst der Assert, der zu „erwartet/erhalten“ passt). Bricht der Test mit einer Ausnahme ab, ist es die **oberste eigene Stapelzeile**, auch in einer anderen Unit des Testprojekts (der Haltepunkt liegt dann in deren Datei; Zeilen in DUnitX und RTL zählen nicht).
+- **Nur dieser Test:** Atlas startet nur den roten Test bzw. Fall (`--run` mit seinem Namen) im Debugger und setzt einen einmaligen Haltepunkt auf die Zielzeile. Dieser Haltepunkt gilt unabhängig von `debug.testBreakAtStart`, steht dort schon einer des Benutzers, bleibt der unberührt. Atlas entfernt seinen Haltepunkt nach dem ersten Halt, am Ende des Laufs und beim Abbruch (Programm beenden, IDE entladen).
+- **Läuft die Zeile mehrmals** (Schleife), hält der Haltepunkt beim ersten Mal; einen Durchlaufzähler setzt Atlas nicht.
+- **Veraltet:** Wurde der Test seit dem Lauf geändert (#1770), stimmt die Zeile nicht mehr. Der Knopf heißt dann ohne Zeile *Debuggen bis zum Fehlschlag*, Atlas hält an der ersten Anweisung und sagt es in der Meldungsansicht. Dasselbe gilt, wenn der Bericht keine Zeile nennt und der Rumpf mehrere Asserts hat. Steht der Test nicht mehr in der Unit oder ist nicht mehr rot, sagt Atlas es und startet nichts.
+
+Einstellungen: `tests.debug` (Knopf und Eintrag), `debug.testBreakAtStart` (gilt hierfür nicht)
 
 ### Lecks je Test (#1774)
 
@@ -1493,3 +1524,9 @@ Schalter: `debug.asyncOrigin`, `debug.asyncOrigin.maxPerSite`.
 Dauert ein Build des Benutzers länger als `build.notifyAfterSeconds` Sekunden (Vorgabe 20, 0 schaltet ab) und steht die IDE beim Ende nicht im Vordergrund, blinkt ihr Taskleistenknopf bis zur Rückkehr, und Windows zeigt eine Benachrichtigung mit Ergebnis, Dauer und Zahl der Fehler, Warnungen und Hinweise. Ein Klick holt die IDE nach vorn und springt zur ersten Fehlermeldung. Atlas-Prüfungen im Hintergrund melden nie. Der Eintrag „Build fertig“ in der Benachrichtigungszentrale (`notifications.enabled`) bleibt unverändert; die Meldung außerhalb der IDE setzt die Zentrale voraus.
 
 Schalter: `build.notifyAfterSeconds`.
+
+## Kompilierreihenfolge der Projektgruppe prüfen (#557)
+
+Atlas prüft vor jedem Gruppen-Build (Make und Build) und auf Befehl (Befehl „Atlas: Projektgruppe prüfen …“), ob jedes Package, das ein Projekt der Gruppe benötigt, vor ihm gebaut wird oder in der `.groupproj` als Abhängigkeit eingetragen ist. Den Befund (falsche Reihenfolge, Zyklus mit Weg) liefert der Server (`atlas.server.groupOrder`) aus der gespeicherten Gruppe; er steht als Zeile in der Gruppe Atlas des Meldungsfensters. Der Befehl bietet je falscher Reihenfolge an, die Abhängigkeit in die `.groupproj` einzutragen; geschrieben wird erst nach „Ja“. Ohne Befund schweigt die Prüfung vor dem Build.
+
+Schalter: `build.checkGroupOrder`.

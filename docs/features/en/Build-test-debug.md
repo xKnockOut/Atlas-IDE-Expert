@@ -336,6 +336,17 @@ When the compiler stops with "F2084 Internal error" (also "interner Fehler" in D
 - Error report: "Prepare an error report …" creates a file `report.txt` (message, code, unit, Delphi version, project, configuration, platform; without source code and without folder paths, in English) and a copy of the project file (`.dproj`) under `%LOCALAPPDATA%\Atlas\reports\InternalError-<unit>-<time>` that can be given to the vendor, and opens the folder
 - Setting `build.internalErrorHelp` (Options › Compiler, default on): off = no detection, no dialog and no command
 
+### Cost of an interface change (#2636)
+
+When you save a unit Atlas shows in the status field what the change costs: “Recompile: 41 units (~38 s)”. A change in the interface part of a unit makes every unit that uses it (also indirectly) recompile; a change in the implementation part does not.
+
+- Comparison: Atlas builds a fingerprint of the interface part from the words of the unit, without comments and whitespace, and compares it with the state “last compiled”. Atlas cannot come closer than the first time it saw the file and the state after every successful build without reading the `.dcu` (an approximation). For `inline` routines and generic types every change of the bodies counts as an interface change, because the compiler inserts them into the callers
+- Set: the units of the uses graph that are recompiled; changes of several files since the last build are united (each unit once). The tooltip names the first ones. While the server is still building the graph the field says “calculating …”
+- Time: after every successful build Atlas keeps the duration and the recompiled units (the `.dcu` files created during the run; the last 20 builds in `%LOCALAPPDATA%\Atlas\change-cost.json`). From that Atlas estimates the time per line or per unit; if the measurements vary too much it names only the level low, medium or high instead of seconds. Before the first measured build there is no time
+- The field disappears after the next build. Not implemented: a column “estimated time per change” in the ranking of units and the change frequency from version control
+- Setting `build.interfaceChangeCost` (Options › Compiler, default on): off = no request to the server, no field
+- Server command `atlas.interfaceChange` (files with their fingerprint at the last build, measurements; answer: kind of change per file, set, estimate)
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition
@@ -629,7 +640,7 @@ What a test writes while it runs (DUnitX `Log`/`Status`, `WriteLn` in the test c
 Settings: `tests.log`, `tests.log.maxLines`
 ### Time limit per test (#2397)
 DUnitX has no time limit per test, and the test EXE writes its report only at the end: a test that hangs (endless loop, waiting for an event, deadlock) used to hold the whole run until the limit of ten minutes and took all results with it. While the run goes on, Atlas reads the side file of the Atlas logger (`tests.log`, see "Log per test").
-- This needs the Atlas logger in the test project in the current version (renew `Setup\Vorlagen\Atlas.Testing.Log.pas`, log format 2): it writes marks around every test, around the setup and teardown of the fixture and the result of every finished test into the side file at once. Without the logger or with the old format the limit of the whole run applies; Atlas says so when results are lost because of it.
+- This needs the Atlas logger in the test project in the current version (renew `Setup\Vorlagen\Atlas.Testing.Log.pas`, log format 2 or newer): it writes marks around every test, around the setup and teardown of the fixture and the result of every finished test into the side file at once. Without the logger or with the old format the limit of the whole run applies; Atlas says so when results are lost because of it.
 - If the same test stays open longer than `tests.testTimeoutSec` (default 60 seconds, 0 = off), Atlas ends the test application. The results of all tests that had finished before are kept (partial report from the side file); the message view names the test and the seconds ("Tests: Rechnung.Tests.TRechnungTests.Summe hangs for 61 s (time limit per test), test application ended."). If the setup or teardown of a fixture hangs, the fixture is named; the same if it hangs before a test began.
 - The *Atlas Tests* window shows the test (or fixture) with a violet dot and "· hangs for 61 s", not a red "failed": it has no result, the application was ended. The status line names the first one ("… · TRechnungTests.Summe hangs for 61 s, ended"); the *Failed* filter shows it too. A run with a hung test counts as gone wrong: series stop, the window opens with `tests.window.openOnFailure`, tests on save report it like any failure.
 - In the context menu of the tree: *Run the rest without the hanging test* runs all other tests without the hanging one (also with several hung tests and with thousands of fixtures, the name list always fits the command line; if a hung test is in no test unit of the project, Atlas does not start, because it would run along). If another test hangs then, it joins the list. *Run the hanging test again in the debugger and pause* starts the selected hung test (otherwise the first) in the debugger and pauses the application after the time limit: the stack shows what it waits for. Atlas pauses only once and only while the test runs; a stop (breakpoint, user) restarts the time.
@@ -675,6 +686,14 @@ The duration display (#1772) knows only the fixed limit `tests.slowMs`. A test t
 - With `tests.slowdown` the history is also written when `tests.flaky` and `tests.runChanges` are off. With `tests.slowdown` off there is no mark and there are no columns.
 Settings: `tests.slowdown`, `tests.slowdown.factor`, `tests.slowdown.minMs`
 
+### Time for setup, test and teardown shown separately (#2619)
+The duration DUnitX reports per test hides where the time goes: often it is not the test that is slow but `[Setup]`, which runs again before every test of the fixture (building an index, creating files), or `[SetupFixture]`, which runs once and shows up in no test duration. Atlas therefore shows the time separately.
+- This needs the Atlas logger in the test project with **log format 3** (renew `Setup\Vorlagen\Atlas.Testing.Log.pas`, see “Log per test”, `tests.log` on): it writes its own marks for the setup and the teardown of every test (with the name of the test, also for a test in a thread of its own) and separates SetupFixture and TearDownFixture, which shared one mark in format 2. The side file grows by two pairs of lines per test.
+- **“Atlas Tests” window, details:** for a fixture, SetupFixture, Setup, Test, TearDown and TearDownFixture are listed (Setup, Test and TearDown as the sum of all tests, with the number of tests); for a test (the sum of its cases for `[TestCase]`) “Times: Setup 12 ms · Test 3 ms · TearDown 1 ms”. “Test” is the time of the test without its setup and teardown as far as DUnitX calls them inside the test; if they come before or after it, Atlas subtracts nothing.
+- **Note:** if setup or teardown is more than half of the time of a fixture with several tests, “Note: Setup is 92 % of the time of this fixture. If the same runs for every test, it belongs in [SetupFixture].” follows (or TearDown and `[TearDownFixture]`). From 100 ms of fixture time; below that, “setup is the biggest part” at zero milliseconds per test is no finding. Exactly half is not enough.
+- **The *Show slowest tests* list:** with format 3 it has the extra columns *Setup*, *Run* and *TearDown* per test (from the runs of this session). “Slow” (`tests.slowMs`) stays tied to the duration DUnitX reports for the test.
+- Without a side file (`tests.log` off) it stays at the total time as before. With an older template (format 1 or 2) the details tell you to renew the template; Atlas does not split anything then.
+
 ### Find the cause of an order-dependent failure (#2400)
 
 A test is green on its own and red in the full run because a test before it leaves state behind (a unit variable, a singleton, a file). By hand that means excluding tests, restarting, excluding again. Atlas halves the predecessors itself.
@@ -689,6 +708,18 @@ A test is green on its own and red in the full run because a test before it leav
 - **Long lists:** Names with a comma and lists over 24,000 characters are given to the test EXE with `--runlist:<file>` (one name per line, a file next to the report that disappears after the run); otherwise the EXE would run all tests.
 
 Settings: `tests.bisect`, `tests.bisect.repeats`
+
+### Debug to the failure (#2403)
+
+*Debug test* stops at the first statement of the method. With a `[TestCase]` of twelve cases or a test with 30 asserts you step your way to a place Atlas already knows from the report. *Debug to failure* stops right there.
+
+- **Where:** On the test mark of a red test, next to *Debug*, there is the button *Debug to failure (line 20)*; in the context menu of the tree in the *Atlas tests* window the same entry for the chosen red test or case (one node only). With a `[TestCase]` method the first red case counts. Both follow *Debug test* (`tests.debug`).
+- **Target line:** For a failure it is the assert line (like the squiggle, #1771: stack trace of the report, otherwise the assert that matches “expected/actual”). If the test aborts with an exception it is the **topmost own stack line**, also in another unit of the test project (the breakpoint is then in that file; lines in DUnitX and the RTL do not count).
+- **Only this test:** Atlas starts only the red test or case (`--run` with its name) in the debugger and sets a one-time breakpoint on the target line. This breakpoint applies regardless of `debug.testBreakAtStart`; if the user already has one there, it is left alone. Atlas removes its breakpoint after the first stop, at the end of the run and on abort (terminate the program, unload the IDE).
+- **If the line runs several times** (a loop), the breakpoint stops the first time; Atlas sets no pass counter.
+- **Out of date:** If the test was changed since the run (#1770), the line is no longer right. The button then reads *Debug to failure* without a line, Atlas stops at the first statement and says so in the message view. The same applies if the report names no line and the body has several asserts. If the test is no longer in the unit or no longer red, Atlas says so and starts nothing.
+
+Settings: `tests.debug` (button and entry), `debug.testBreakAtStart` (does not apply here)
 
 ### Leaks per test (#1774)
 
@@ -1555,3 +1586,9 @@ Settings: `debug.asyncOrigin`, `debug.asyncOrigin.maxPerSite`
 If a build of the user takes longer than `build.notifyAfterSeconds` seconds (default 20, 0 switches off) and the IDE is not in the foreground at the end, its taskbar button flashes until you return and Windows shows a notification with the result, duration and the number of errors, warnings and hints. A click brings the IDE to the front and jumps to the first error message. Atlas background checks never report. The “Build finished” entry in the notification center (`notifications.enabled`) stays as it is; the notification outside the IDE needs the center.
 
 Switch: `build.notifyAfterSeconds`.
+
+## Check compile order of the project group (#557)
+
+Before every group build (Make and Build) and on command (command "Atlas: Check project group …"), Atlas checks that each package a project of the group needs is built before it or listed as a dependency in the `.groupproj`. The server (`atlas.server.groupOrder`) finds the problem (wrong order, cycle with its path) in the saved group; it appears as a line in the Atlas group of the Messages view. The command offers, for each wrong order, to enter the dependency in the `.groupproj`; the file is written only after "Yes". Without a finding the check before the build stays silent.
+
+Switch: `build.checkGroupOrder`.

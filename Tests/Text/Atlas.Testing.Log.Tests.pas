@@ -29,6 +29,8 @@ type
     procedure ResultCodesMatchAtlas;
     [Test]
     procedure WrittenResultsReadBackAsPartialReport;
+    [Test]
+    procedure PhaseMarksMatchAtlas;
   end;
 
 implementation
@@ -114,6 +116,19 @@ begin
   Assert.AreEqual(TAtlasTestLog.cResultError, TAtlasTestLogger.cResultError);
   Assert.AreEqual(TAtlasTestLog.cResultIgnored, TAtlasTestLogger.cResultIgnored);
   Assert.AreEqual(TAtlasTestLog.cResultLeak, TAtlasTestLogger.cResultLeak);
+end;
+
+procedure TAtlasTestingLogTests.PhaseMarksMatchAtlas;
+begin
+  // Ab Format 3 (#2619): Setup und TearDown getrennt, je Test und je Fixture.
+  Assert.AreEqual(TAtlasTestLog.cKindSetupBegin, TAtlasTestLogger.cKindSetupFixtureBegin);
+  Assert.AreEqual(TAtlasTestLog.cKindSetupEnd, TAtlasTestLogger.cKindSetupFixtureEnd);
+  Assert.AreEqual(TAtlasTestLog.cKindTearDownFixtureBegin, TAtlasTestLogger.cKindTearDownFixtureBegin);
+  Assert.AreEqual(TAtlasTestLog.cKindTearDownFixtureEnd, TAtlasTestLogger.cKindTearDownFixtureEnd);
+  Assert.AreEqual(TAtlasTestLog.cKindTestSetupBegin, TAtlasTestLogger.cKindTestSetupBegin);
+  Assert.AreEqual(TAtlasTestLog.cKindTestSetupEnd, TAtlasTestLogger.cKindTestSetupEnd);
+  Assert.AreEqual(TAtlasTestLog.cKindTestTearDownBegin, TAtlasTestLogger.cKindTestTearDownBegin);
+  Assert.AreEqual(TAtlasTestLog.cKindTestTearDownEnd, TAtlasTestLogger.cKindTestTearDownEnd);
 end;
 
 procedure TAtlasTestingLogTests.WrittenResultsReadBackAsPartialReport;

@@ -352,7 +352,9 @@ function Invoke-IdeBuild([string] $Dproj) {
     if ($start -ge 0) {
         try {
             $result = $output.Substring($start) | ConvertFrom-Json
-            if ($result.PSObject.Properties['success']) { $ok = [bool] $result.success }
+            # Build-Ide.ps1 meldet das Ergebnis als ok (Delphi 13); success gilt für ältere Fassungen
+            if ($result.PSObject.Properties['ok']) { $ok = [bool] $result.ok }
+            elseif ($result.PSObject.Properties['success']) { $ok = [bool] $result.success }
         } catch {
             $ok = $false
         }

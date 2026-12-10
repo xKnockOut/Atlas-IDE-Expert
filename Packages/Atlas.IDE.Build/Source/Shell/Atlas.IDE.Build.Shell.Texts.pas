@@ -30,7 +30,8 @@ type
     SettingsBuildTabMarkersOff, InternalErrorCommand,
     SettingsBuildInternalErrorHelp,
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
-    SettingsAnalyzeExeSize);
+    SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
+    GroupOrderCommand, SettingsCheckGroupOrder);
 
   TAtlasBuildTexts = class
   public
@@ -110,7 +111,10 @@ const
      'Atlas: Veraltete Aufrufe ersetzen …',
      'Atlas: Größe der exe nach Units …',
      'Nach einem erfolgreichen Build die Größe der exe und die größte Zunahme melden (eine Zeile in der ' +
-       'Meldungsansicht; braucht die detaillierte Map-Datei)'),
+       'Meldungsansicht; braucht die detaillierte Map-Datei)',
+     'Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)',
+     'Atlas: Projektgruppe prüfen …',
+     'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -174,7 +178,10 @@ const
      'Atlas: Replace deprecated calls…',
      'Atlas: Exe size by unit…',
      'After a successful build, report the exe size and the biggest growth (one line in the message view; needs ' +
-       'the detailed map file)'));
+       'the detailed map file)',
+     'Show the cost of an interface change after saving (units, time)',
+     'Atlas: Check project group …',
+     'Check the compile order of the project group before every group build'));
 
 { TAtlasBuildTexts }
 

@@ -116,6 +116,9 @@ type
     function Render: string;
     procedure FinishTimings(AElapsedMs: Int64);
     procedure WriteIndexCoverage;
+    /// <summary>--index-verify (#2996): Exit-Code nach dem Vergleich des Index mit der XML-Ausgabe von dcc: 3 ohne
+    /// Index oder Ordner, 1 bei Abweichungen, sonst AResult.</summary>
+    function ApplyIndexVerify(AResult: Integer): Integer;
   public
     constructor Create(const AOptions: TCommandLineOptions; const AConfigRoot: string; const AHost: TCoreLinterHost);
     destructor Destroy; override;
@@ -140,6 +143,7 @@ uses
   Core.Linter.Changes,
   Core.Linter.Index,
   Core.Linter.IndexCoverage,
+  Core.Linter.IndexVerify,
   Core.Linter.Reports,
   Atlas.Common.Checks.Contract;
 
@@ -546,6 +550,34 @@ begin
   TLinterIndexCoverage.Write(FOptions, FGroup.Index, FGroup.Main.State.Namespaces, FSettings, FHost);
 end;
 
+function TLinterCheck.ApplyIndexVerify(AResult: Integer): Integer;
+var
+  mDeviations: Integer;
+begin
+  Result := AResult;
+  if FOptions.IndexVerifyFolder = '' then
+  begin
+    Exit;
+  end;
+  mDeviations := -1;
+  if FGroup <> nil then
+  begin
+    mDeviations := TLinterIndexVerify.Write(FOptions, FGroup.Index);
+  end
+  else
+  begin
+    TLinterIndexVerify.Write(FOptions, nil);
+  end;
+  if mDeviations < 0 then
+  begin
+    Result := TFindingsOutput.cExitFailure;
+  end
+  else if (mDeviations > 0) and (AResult = TFindingsOutput.cExitClean) then
+  begin
+    Result := TFindingsOutput.cExitFindings;
+  end;
+end;
+
 function TLinterCheck.Execute: Integer;
 var
   mOutput: string;
@@ -592,6 +624,7 @@ begin
   begin
     Result := TFindingsOutput.ExitCode(FFiles, FOptions.FailOn);
   end;
+  Result := ApplyIndexVerify(Result);
 end;
 
 class function TLinterCheck.Run(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost): Integer;

@@ -118,6 +118,9 @@ type
     /// Sitzung; AStale nennt Tests mit veraltetem Ergebnis (#1770), nil = keine.</summary>
     function TallyOf(const AUnitName, AFixture: string; const AKeys: TArray<TAtlasTestKey>;
       const AStale: TAtlasTestStaleFunc): TAtlasTestTally;
+    /// <summary>Ergebnisse je Test (voller Name) aller Läufe dieser Sitzung (#2403: Ziel von „Debuggen bis zum
+    /// Fehlschlag“).</summary>
+    function Cases: TArray<TTestCaseResult>;
     property OnProblems: TAtlasTestsProblemsProc read FOnProblems write FOnProblems;
     property OnFinished: TAtlasTestsFinishedProc read FOnFinished write FOnFinished;
     property OnLastFailed: TFunc<string, TArray<string>> read FOnLastFailed write FOnLastFailed;
@@ -274,6 +277,11 @@ function TAtlasIdeTestReport.TallyOf(const AUnitName, AFixture: string; const AK
   const AStale: TAtlasTestStaleFunc): TAtlasTestTally;
 begin
   Result := FBook.TallyOf(AUnitName, AFixture, AKeys, AStale);
+end;
+
+function TAtlasIdeTestReport.Cases: TArray<TTestCaseResult>;
+begin
+  Result := FBook.Cases;
 end;
 
 function TAtlasIdeTestReport.Finish(const ATarget: TAtlasTestTarget; AOutcome: TAtlasVcsOutcome;

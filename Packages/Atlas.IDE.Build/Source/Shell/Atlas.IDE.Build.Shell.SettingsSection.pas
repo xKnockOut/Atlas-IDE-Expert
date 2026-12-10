@@ -79,6 +79,8 @@ begin
     [cBuildTabMarkerNames[0], cBuildTabMarkerNames[1], cBuildTabMarkerNames[2]]);
   // Hilfe bei internen Compilerfehlern (#566).
   Switch('build.internalErrorHelp', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildInternalErrorHelp));
+  // Kosten einer Änderung im interface (#2636).
+  Switch('build.interfaceChangeCost', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildInterfaceChangeCost));
   // Startprofile (#575).
   Switch('startProfiles.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfiles));
   Switch('startProfiles.statusField', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfilesStatusField));
@@ -88,6 +90,8 @@ begin
     TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStopRunningProgramAlways),
     TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStopRunningProgramNever)],
     [cStopRunningProgramNames[0], cStopRunningProgramNames[1], cStopRunningProgramNames[2]]);
+  // Kompilierreihenfolge der Projektgruppe (#557).
+  Switch('build.checkGroupOrder', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckGroupOrder));
   // Versionsinfo aller Konfigurationen (#790); Reihenfolge wie cVersionAutoIncrementNames.
   Switch('dialogs.versionInfo', TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.SettingsWindow));
   Choice('dialogs.versionInfo.autoIncrement',

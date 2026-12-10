@@ -437,6 +437,15 @@
       "x-page": "Allgemein",
       "x-issue": "#3636"
     },
+    "DiagnosticsPackageLoadTimes": {
+      "type": "boolean",
+      "default": true,
+      "description": "Ladezeit der Packages beim Start der IDE messen: Atlas merkt sich ab dem Laden, wann die IDE welches Package geladen hat, und zeigt sie unter Atlas › Hilfe und Diagnose › Ladezeit der Packages, teuerste zuerst, mit den Werten der letzten fünf Starts; Packages, die vor Atlas geladen wurden, sind geschätzt. Atlas ändert keine Package-Einstellungen der IDE; aus = keine Messung, kein Menüeintrag.",
+      "x-key": "diagnostics.packageLoadTimes",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-issue": "#516"
+    },
     "ServerStatusWindow": {
       "type": "boolean",
       "default": true,
@@ -4449,6 +4458,18 @@
       "x-captionEn": "Offer help for internal compiler errors (dialog with steps)",
       "x-issue": "#566"
     },
+    "BuildInterfaceChangeCost": {
+      "type": "boolean",
+      "default": true,
+      "description": "Speichert man eine Unit, vergleicht Atlas den interface-Teil mit dem Stand beim letzten Build und zeigt im Statusfeld, wie viele Units eine Änderung im interface neu übersetzen lässt (aus dem Uses-Graphen des Servers, vereinigt über alle noch nicht gebauten Änderungen) und, nach gemessenen Builds, wie lange das etwa dauert (bei stark streuenden Messungen nur als Stufe niedrig, mittel, hoch). Eine Änderung nur im implementation-Teil zeigt nichts. Aus = keine Anfrage an den Server, kein Feld.",
+      "x-key": "build.interfaceChangeCost",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)",
+      "x-captionEn": "Show the cost of an interface change after saving (units, time)",
+      "x-issue": "#2636"
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,
@@ -7013,6 +7034,18 @@
       "x-control": "Zahl (0–3600)",
       "description": "Dauert ein Build des Benutzers länger als diese Zahl Sekunden und ist die IDE beim Ende nicht im Vordergrund, blinkt die Taskleiste und Windows zeigt eine Benachrichtigung mit Ergebnis, Dauer und Zahl der Fehler, Warnungen und Hinweise; ein Klick holt die IDE nach vorn und springt zur ersten Fehlermeldung. 0 = aus. Atlas-Prüfungen im Hintergrund melden nie",
       "x-issue": "#535"
+    },
+    "BuildCheckGroupOrder": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.checkGroupOrder",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Kompilierreihenfolge der Projektgruppe prüfen",
+      "x-captionEn": "Check the compile order of the project group",
+      "x-control": "Kontrollkästchen",
+      "description": "Vor jedem Gruppen-Build prüfen, ob jedes Package, das ein Projekt der Gruppe nutzt (requires, .dcp, Laufzeit-Package), davor gebaut wird oder als Abhängigkeit in der .groupproj steht; Zyklen werden mit ihrem Weg gemeldet, in der Gruppe Atlas des Meldungsfensters. Der Befehl „Projektgruppe prüfen“ prüft ohne Build und trägt die Abhängigkeit auf Wunsch ein. Aus = keine Prüfung vor dem Build",
+      "x-issue": "#557"
     },
     "BuildGateByBranch": {
       "type": "string",

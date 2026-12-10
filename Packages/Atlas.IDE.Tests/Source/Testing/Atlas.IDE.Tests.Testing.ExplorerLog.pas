@@ -6,7 +6,9 @@
 // neuer Lauf ersetzt die Einträge der Tests, die er enthält) und liefert die
 // Zeilen zum gewählten Knoten mit Sprungzielen. Ein Verweis „Unit.Klasse.
 // Methode“ ohne Zeile springt an den Methodenkopf (Puffer der IDE, sonst
-// Platte). Nur im Hauptthread.
+// Platte). Aus derselben Seitendatei kommen die Zeiten von Setup, Test und TearDown (#2619,
+// Atlas.IDE.Tests.Testing.Phases): PhaseLines liefert die Zeilen der Einzelheiten zu einer Fixture bzw. einem Test.
+// Nur im Hauptthread.
 
 interface
 
@@ -15,6 +17,7 @@ uses
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Explorer,
   Atlas.IDE.Tests.Testing.Log,
+  Atlas.IDE.Tests.Testing.Phases,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
@@ -22,6 +25,8 @@ type
   private
     /// <summary>Protokoll je Testprojekt (Schlüssel klein).</summary>
     FRuns: TDictionary<string, TAtlasTestLogRun>;
+    /// <summary>Zeiten von Setup, Test und TearDown je Testprojekt (Schlüssel klein, #2619).</summary>
+    FPhases: TDictionary<string, TAtlasTestPhaseRun>;
   public
     constructor Create;
     destructor Destroy; override;
@@ -32,8 +37,13 @@ type
     /// für den Reiter. Ohne Lauf mit Protokoll leer.</summary>
     function Lines(const AProject, AName: string; const AUnits: TArray<TAtlasTestUnitRef>;
       out ACount: Integer): TArray<TAtlasTestStackLine>;
+    /// <summary>Zeilen der Einzelheiten mit den Zeiten von Setup, Test und TearDown zur Fixture (AIsFixture) bzw. zum
+    /// Test AName im Testprojekt AProject (#2619); leer ohne Seitendatei oder Zeiten.</summary>
+    function PhaseLines(const AProject, AName: string; AIsFixture: Boolean): TArray<TAtlasTestStackLine>;
     /// <summary>Texte der Anzeige in der Sprache der IDE.</summary>
     class function Texts: TAtlasTestLogTexts; static;
+    /// <summary>Texte der Zeiten in der Sprache der IDE.</summary>
+    class function PhaseTexts: TAtlasTestPhaseTexts; static;
   end;
 
 implementation
@@ -55,10 +65,12 @@ constructor TAtlasIdeTestLogs.Create;
 begin
   inherited Create;
   FRuns := TDictionary<string, TAtlasTestLogRun>.Create;
+  FPhases := TDictionary<string, TAtlasTestPhaseRun>.Create;
 end;
 
 destructor TAtlasIdeTestLogs.Destroy;
 begin
+  FPhases.Free;
   FRuns.Free;
   inherited;
 end;
@@ -66,6 +78,7 @@ end;
 procedure TAtlasIdeTestLogs.Remember(const AProject: string; const ARun: TTestRunResult);
 var
   mOld, mNew: TAtlasTestLogRun;
+  mOldPhases, mNewPhases: TAtlasTestPhaseRun;
 begin
   if (ARun.Output = '') and (ARun.LogFile = '') then
   begin
@@ -77,6 +90,49 @@ begin
     mNew := TAtlasTestLog.Merged(mOld, mNew);
   end;
   FRuns.AddOrSetValue(KeyOf(AProject), mNew);
+  mNewPhases := TAtlasTestPhases.Parse(ARun.LogFile);
+  if FPhases.TryGetValue(KeyOf(AProject), mOldPhases) then
+  begin
+    mNewPhases := TAtlasTestPhases.Merged(mOldPhases, mNewPhases);
+  end;
+  FPhases.AddOrSetValue(KeyOf(AProject), mNewPhases);
+end;
+
+class function TAtlasIdeTestLogs.PhaseTexts: TAtlasTestPhaseTexts;
+begin
+  Result.FixtureHeader := TAtlasTestsStrings.Text(TAtlasTestsTextId.PhaseFixtureHeader);
+  Result.SetupFixture := TAtlasTestsStrings.Text(TAtlasTestsTextId.PhaseSetupFixture);
+  Result.Setup := TAtlasTestsStrings.Text(TAtlasTestsTextId.PhaseSetup);
+  Result.Test := TAtlasTestsStrings.Text(TAtlasTestsTextId.PhaseTest);
+  Result.TearDown := TAtlasTestsStrings.Text(TAtlasTestsTextId.PhaseTearDown);
+  Result.TearDownFixture := TAtlasTestsStrings.Text(TAtlasTestsTextId.PhaseTearDownFixture);
+  Result.TestLine := TAtlasTestsStrings.Text(TAtlasTestsTextId.PhaseTestLine);
+  Result.SetupHint := TAtlasTestsStrings.Text(TAtlasTestsTextId.PhaseSetupHint);
+  Result.TearDownHint := TAtlasTestsStrings.Text(TAtlasTestsTextId.PhaseTearDownHint);
+  Result.OldFormat := TAtlasTestsStrings.Text(TAtlasTestsTextId.PhaseOldFormat);
+  Result.DecimalSeparator := FormatSettings.DecimalSeparator;
+end;
+
+function TAtlasIdeTestLogs.PhaseLines(const AProject, AName: string;
+  AIsFixture: Boolean): TArray<TAtlasTestStackLine>;
+var
+  mRun: TAtlasTestPhaseRun;
+  mLines: TArray<string>;
+  mIndex: Integer;
+begin
+  Result := nil;
+  if (AName = '') or not FPhases.TryGetValue(KeyOf(AProject), mRun) then
+  begin
+    Exit;
+  end;
+  mLines := TAtlasTestPhases.Lines(mRun, AName, AIsFixture, PhaseTexts);
+  SetLength(Result, Length(mLines));
+  for mIndex := 0 to High(mLines) do
+  begin
+    Result[mIndex] := Default(TAtlasTestStackLine);
+    Result[mIndex].Text := mLines[mIndex];
+    Result[mIndex].Line := -1;
+  end;
 end;
 
 class function TAtlasIdeTestLogs.Texts: TAtlasTestLogTexts;
