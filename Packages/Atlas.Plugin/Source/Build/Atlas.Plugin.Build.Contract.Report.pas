@@ -22,7 +22,6 @@ type
 
   TAtlasSeverities = set of TAtlasCompilerSeverity;
 
-  /// <summary>Ein Build eines Projekts für ein Ziel.</summary>
   /// <summary>Urteil über die Dauer eines Builds (#570, Rechnung: Atlas.Plugin.Build.SlowBuild).</summary>
   TAtlasSlowBuildVerdict = record
     Slow: Boolean;
@@ -34,6 +33,7 @@ type
     Percent: Integer;
   end;
 
+  /// <summary>Ein Build eines Projekts für ein Ziel.</summary>
   TAtlasBuildRecord = record
     Time: TDateTime;
     Project: string;
