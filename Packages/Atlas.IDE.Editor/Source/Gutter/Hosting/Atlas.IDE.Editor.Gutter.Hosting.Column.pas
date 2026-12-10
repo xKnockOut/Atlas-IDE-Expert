@@ -369,7 +369,7 @@ begin
   FColumn := mEditors.RequestGutterColumn(FIndex, FWantedWidth, gclAfterLineNumbers);
   FWidth := FWantedWidth;
   FRows.Clear;
-  TAtlasIdeEditorRefresh.InvalidateTop(mEditors);
+  TAtlasIdeEditorRefresh.InvalidateLayout(mEditors);
 end;
 
 procedure TAtlasIdeGutterColumn.DropColumn;
