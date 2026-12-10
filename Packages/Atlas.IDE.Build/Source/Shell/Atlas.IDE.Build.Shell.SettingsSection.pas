@@ -100,6 +100,8 @@ begin
     TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.AutoRelease),
     TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.AutoAlways)],
     [cVersionAutoIncrementNames[0], cVersionAutoIncrementNames[1], cVersionAutoIncrementNames[2]]);
+  // Fenster „Atlas Components“ (#3618).
+  Switch('build.componentsWindow', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildComponentsWindow));
   BuildOpenBuild;
   BuildTasks;
 end;

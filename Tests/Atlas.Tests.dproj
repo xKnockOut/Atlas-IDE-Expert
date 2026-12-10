@@ -5143,6 +5143,20 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.View.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.View.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Atlas.IDE.Build.Components.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.View.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Format.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Frame.pas">
+            <Form>AtlasComponentsFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Dialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.View.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Format.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Dialog.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\RuntimeFiles\Atlas.IDE.Build.RuntimeFiles.Contract.pas"/>

@@ -1,0 +1,235 @@
+﻿unit Atlas.IDE.Build.Components.Hosting.Dialog;
+
+// Modaler Dialog „Angaben ergänzen“ (#3618), reine VCL, im Code gebaut:
+// - Ordner (nur lesbar), Name, Version, Lizenz (SPDX), Lieferant, Package-URL und „Speichern in“ (Projekt oder alle
+//   Projekte).
+// - „Speichern“ reicht die Eingaben über OnSave an die IDE-Schicht; der Server prüft die Lizenz (SPDX), die IDE-Schicht
+//   schreibt die atlas.json. Bei einem Fehler bleibt der Dialog offen und zeigt die Meldung, bei einer Lizenz mit
+//   Vorschlag („Meinten Sie MIT?“); bei Erfolg schließt er.
+// - Während des Speicherns sind die Eingaben und das Schließen gesperrt, damit die Antwort nie ins Leere läuft.
+
+interface
+
+uses
+  System.SysUtils,
+  System.Classes,
+  Vcl.Controls,
+  Vcl.StdCtrls,
+  Atlas.IDE.Build.Components.Contract,
+  Atlas.Vcl.Forms.Dialog;
+
+type
+  TAtlasComponentDetailsDialog = class(TAtlasDialog)
+  private type
+    TFields = record
+      Folder: TEdit;
+      Name: TEdit;
+      Version: TEdit;
+      License: TEdit;
+      Supplier: TEdit;
+      Purl: TEdit;
+      SaveIn: TComboBox;
+    end;
+  private
+    FFields: TFields;
+    FNote: TAtlasNoteLabel;
+    FSave: TButton;
+    FCancel: TButton;
+    FBusy: Boolean;
+    FOnSave: TAtlasComponentsSaveRequest;
+    function AddField(const ACaption: string; AControl: TWinControl): TWinControl;
+    function AddEdit(const ACaption, AText: string; AReadOnly: Boolean): TEdit;
+    procedure BuildFields(const ADetails: TAtlasComponentDetails; AHasProject: Boolean);
+    procedure SetBusy(AValue: Boolean);
+    procedure SaveClick(Sender: TObject);
+    procedure SaveDone(const AOutcome: TAtlasComponentsSaveOutcome);
+    procedure ShowFailure(const AOutcome: TAtlasComponentsSaveOutcome);
+    procedure CloseQuery(Sender: TObject; var ACanClose: Boolean);
+  public
+    constructor CreateDialog(AOwner: TComponent; const ADetails: TAtlasComponentDetails; AHasProject: Boolean);
+    /// <summary>Die Eingaben als Angaben (InProject nach „Speichern in“).</summary>
+    function Details: TAtlasComponentDetails;
+    /// <summary>Speichern wie durch den Knopf.</summary>
+    procedure Save;
+    /// <summary>Eingaben setzen (Tests, Wiederholung).</summary>
+    procedure SetInput(const AName, AVersion, ALicense, ASupplier, APurl: string);
+    /// <summary>Meldung unter den Feldern.</summary>
+    function NoteText: string;
+    property Busy: Boolean read FBusy;
+    property OnSave: TAtlasComponentsSaveRequest read FOnSave write FOnSave;
+  end;
+
+implementation
+
+uses
+  Vcl.ExtCtrls,
+  Atlas.Plugin.Style.Signal,
+  Atlas.IDE.Build.Components.Hosting.Texts;
+
+const
+  // Logische Pixel bei 96 dpi.
+  cDialogWidth = 440;
+  cFieldHeight = 26;
+  cLabelWidth = 110;
+  cNoteHeight = 34;
+  cSaveInProject = 0;
+
+{ TAtlasComponentDetailsDialog }
+
+constructor TAtlasComponentDetailsDialog.CreateDialog(AOwner: TComponent; const ADetails: TAtlasComponentDetails;
+  AHasProject: Boolean);
+var
+  mButtons: TAtlasButtonRow;
+begin
+  inherited CreateDialog(AOwner, TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogTitle), cDialogWidth);
+  BuildFields(ADetails, AHasProject);
+  FNote := AddNote(cNoteHeight);
+  FNote.ShowAccelChar := False;
+  mButtons := AddButtonRow;
+  FSave := mButtons.AddButton(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogSave),
+    TAtlasButtonKind.Default);
+  FCancel := mButtons.AddButton(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogCancel),
+    TAtlasButtonKind.Cancel);
+  FSave.OnClick := SaveClick;
+  OnCloseQuery := CloseQuery;
+  FitHeight;
+  ActiveControl := FFields.License;
+end;
+
+function TAtlasComponentDetailsDialog.AddField(const ACaption: string; AControl: TWinControl): TWinControl;
+var
+  mRow: TPanel;
+begin
+  mRow := AddRow(cFieldHeight);
+  AddLabel(mRow, ACaption).FocusControl := AControl;
+  AControl.Parent := mRow;
+  AControl.Left := ScaleValue(cLabelWidth);
+  AControl.Top := 0;
+  FitRight(AControl);
+  Result := AControl;
+end;
+
+function TAtlasComponentDetailsDialog.AddEdit(const ACaption, AText: string; AReadOnly: Boolean): TEdit;
+begin
+  Result := TEdit.Create(Self);
+  Result.Text := AText;
+  Result.ReadOnly := AReadOnly;
+  Result.TabStop := not AReadOnly;
+  AddField(ACaption, Result);
+end;
+
+procedure TAtlasComponentDetailsDialog.BuildFields(const ADetails: TAtlasComponentDetails; AHasProject: Boolean);
+begin
+  FFields.Folder := AddEdit(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogFolder), ADetails.Folder, True);
+  FFields.Name := AddEdit(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogName), ADetails.Name, False);
+  FFields.Version := AddEdit(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogVersion), ADetails.Version,
+    False);
+  FFields.License := AddEdit(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogLicense), ADetails.License,
+    False);
+  FFields.Supplier := AddEdit(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogSupplier),
+    ADetails.Supplier, False);
+  FFields.Purl := AddEdit(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogPurl), ADetails.Purl, False);
+  FFields.SaveIn := TComboBox.Create(Self);
+  FFields.SaveIn.Style := csDropDownList;
+  FFields.SaveIn.Items.Add(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogProject));
+  FFields.SaveIn.Items.Add(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogGlobal));
+  AddField(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogSaveIn), FFields.SaveIn);
+  if ADetails.InProject and AHasProject then
+  begin
+    FFields.SaveIn.ItemIndex := cSaveInProject;
+  end
+  else
+  begin
+    FFields.SaveIn.ItemIndex := 1;
+  end;
+  FFields.SaveIn.Enabled := AHasProject;
+end;
+
+function TAtlasComponentDetailsDialog.Details: TAtlasComponentDetails;
+begin
+  Result := Default(TAtlasComponentDetails);
+  Result.Folder := FFields.Folder.Text;
+  Result.Name := Trim(FFields.Name.Text);
+  Result.Version := Trim(FFields.Version.Text);
+  Result.License := Trim(FFields.License.Text);
+  Result.Supplier := Trim(FFields.Supplier.Text);
+  Result.Purl := Trim(FFields.Purl.Text);
+  Result.InProject := FFields.SaveIn.ItemIndex = cSaveInProject;
+end;
+
+procedure TAtlasComponentDetailsDialog.SetInput(const AName, AVersion, ALicense, ASupplier, APurl: string);
+begin
+  FFields.Name.Text := AName;
+  FFields.Version.Text := AVersion;
+  FFields.License.Text := ALicense;
+  FFields.Supplier.Text := ASupplier;
+  FFields.Purl.Text := APurl;
+end;
+
+function TAtlasComponentDetailsDialog.NoteText: string;
+begin
+  Result := FNote.Caption;
+end;
+
+procedure TAtlasComponentDetailsDialog.SetBusy(AValue: Boolean);
+begin
+  FBusy := AValue;
+  FSave.Enabled := not AValue;
+  FCancel.Enabled := not AValue;
+  FFields.Name.Enabled := not AValue;
+  FFields.Version.Enabled := not AValue;
+  FFields.License.Enabled := not AValue;
+  FFields.Supplier.Enabled := not AValue;
+  FFields.Purl.Enabled := not AValue;
+end;
+
+procedure TAtlasComponentDetailsDialog.SaveClick(Sender: TObject);
+begin
+  Save;
+end;
+
+procedure TAtlasComponentDetailsDialog.Save;
+begin
+  if FBusy or not Assigned(FOnSave) then
+  begin
+    Exit;
+  end;
+  SetBusy(True);
+  FNote.ShowNote('', TAtlasSignalKind.Info);
+  FOnSave(Details, SaveDone);
+end;
+
+procedure TAtlasComponentDetailsDialog.SaveDone(const AOutcome: TAtlasComponentsSaveOutcome);
+begin
+  SetBusy(False);
+  if AOutcome.Ok then
+  begin
+    ModalResult := mrOk;
+    Exit;
+  end;
+  ShowFailure(AOutcome);
+end;
+
+procedure TAtlasComponentDetailsDialog.ShowFailure(const AOutcome: TAtlasComponentsSaveOutcome);
+var
+  mText: string;
+begin
+  mText := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.DialogInvalid, [AOutcome.Message]);
+  if AOutcome.Suggestion <> '' then
+  begin
+    mText := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.DialogInvalidLicense,
+      [AOutcome.Message, AOutcome.Suggestion]);
+  end;
+  FNote.ShowNote(mText, TAtlasSignalKind.Warn);
+  if (AOutcome.Field = 'license') and FFields.License.CanFocus then
+  begin
+    FFields.License.SetFocus;
+  end;
+end;
+
+procedure TAtlasComponentDetailsDialog.CloseQuery(Sender: TObject; var ACanClose: Boolean);
+begin
+  ACanClose := not FBusy;
+end;
+
+end.
