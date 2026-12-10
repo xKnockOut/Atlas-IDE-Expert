@@ -62,6 +62,10 @@ type
     /// build.onOpenExclude mit Vorgaben, Normalisieren, Speichern und Laden.</summary>
     [Test]
     procedure BuildOnOpenOptions;
+    /// <summary>Sauber neu bauen (#569): build.autoRebuild mit Vorgabe ask, Unbekanntes wird ask, gespeichert und
+    /// geladen.</summary>
+    [Test]
+    procedure AutoRebuildOption;
     /// <summary>Laufendes Programm vor dem Build beenden (#551): build.stopRunningProgram mit Vorgabe ask,
     /// Normalisieren, Speichern und Laden.</summary>
     [Test]
@@ -612,6 +616,27 @@ begin
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.AreEqual('never', mLoaded.BuildStopRunningProgram);
+end;
+
+procedure TAtlasBuildDebugSettingsTests.AutoRebuildOption;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('ask', mSettings.BuildAutoRebuild, 'standardmäßig Rückfrage');
+  mSettings.BuildAutoRebuild := ' Always ';
+  mSettings.Normalize;
+  Assert.AreEqual('always', mSettings.BuildAutoRebuild);
+  mSettings.BuildAutoRebuild := 'immer';
+  mSettings.Normalize;
+  Assert.AreEqual('ask', mSettings.BuildAutoRebuild, 'Unbekanntes = ask');
+  mSettings.BuildAutoRebuild := 'never';
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.AreEqual('never', mLoaded.BuildAutoRebuild);
 end;
 
 procedure TAtlasBuildDebugSettingsTests.VersionInfoOptions;

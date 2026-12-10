@@ -37,6 +37,7 @@ type
     PathEditorSearchCommand, PathEditorLibraryCommand, SettingsPathEditor,
     UnitSourcesCommand, SettingsSearchPathDoctor,
     ConditionalSymbolsCommand, SettingsConditionalSymbols,
+    SettingsAutoRebuild, SettingsAutoRebuildAsk, SettingsAutoRebuildAlways, SettingsAutoRebuildNever,
     ObsoleteBranchesCommand, SettingsObsoleteBranches);
 
   TAtlasBuildTexts = class
@@ -133,6 +134,10 @@ const
      'Suchpfad-Doktor (Befehl „Suchpfad-Doktor“: mehrfach gefundene Units und veraltete .dcu des aktiven Projekts)',
      'Atlas: Bedingte Symbole …',
      'Bedingte Symbole (Befehl „Bedingte Symbole“: Abfragen ohne Definition und nie abgefragte Symbole des aktiven Projekts)',
+     'Sauber neu bauen, wenn der Make der IDE nicht reicht',
+     'Einmal fragen und den Grund nennen',
+     'Ohne Rückfrage neu bauen (Hinweis im Meldungsfenster)',
+     'Nie eingreifen',
      'Atlas: Veraltete Versionszweige auflösen …',
      'Veraltete Versionszweige (Befehl „Veraltete Versionszweige auflösen“: Zweige, die für alle unterstützten Delphi-Versionen gleich ausfallen, im ganzen Projekt auflösen)'),
     ('Start profile: …',
@@ -214,6 +219,10 @@ const
      'Search path doctor (command "Search path doctor": units found more than once and outdated .dcu of the active project)',
      'Atlas: Conditional symbols…',
      'Conditional symbols (command "Conditional symbols": tests without a definition and symbols never tested in the active project)',
+     'Rebuild cleanly when the IDE''s Make is not enough',
+     'Ask once and name the reason',
+     'Rebuild without asking (note in the Messages view)',
+     'Never step in',
      'Atlas: Resolve obsolete version branches…',
      'Obsolete version branches (command "Resolve obsolete version branches": resolve branches that have the same result for all supported Delphi versions in the whole project)'));
 

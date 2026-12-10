@@ -25,6 +25,7 @@ uses
   Lsp.Hotspots,
   Lsp.UnitRelations,
   Lsp.InterfaceChange,
+  Lsp.BuildFingerprint,
   Lsp.SymbolPath,
   Lsp.DebugDisplay,
   Lsp.EventHandlers,
@@ -72,6 +73,8 @@ type
     FUnitRelationsGraph: TUsesGraphService;
     FUnitRelations: TLspUnitRelations;
     FInterfaceChange: TLspInterfaceChange;
+    /// <summary>Fingerabdruck eines Builds (#569): Vergleich des Stands mit dem des letzten erfolgreichen Builds.</summary>
+    FBuildFingerprint: TLspBuildFingerprint;
     FSymbolPath: TLspSymbolPath;
     /// <summary>Eigene Wertdarstellungen beim Debuggen (#854): Befehl atlas.server.debugDisplayRules.</summary>
     FDebugDisplay: TLspDebugDisplay;
@@ -129,6 +132,7 @@ begin
   FQueries := nil;
   FreeAndNil(FHotspots);
   FreeAndNil(FHotspotService);
+  FreeAndNil(FBuildFingerprint);
   FreeAndNil(FInterfaceChange);
   FreeAndNil(FUnitRelations);
   FreeAndNil(FUnitRelationsGraph);
@@ -169,6 +173,9 @@ begin
     FServices.UsesContextFor, FServices.UnitRelationsOptionsFor);
   // Kosten der tatsächlichen Änderung beim Speichern (#2636): derselbe Graph je Projekt.
   FInterfaceChange := TLspInterfaceChange.Create(FUnitRelationsGraph, ReadText, FServices.UnitRelationsOptionsFor);
+  // Fingerabdruck eines Builds (#569): derselbe Graph je Projekt, die Include-Dateien aus dem Index.
+  FBuildFingerprint := TLspBuildFingerprint.Create(FUnitRelationsGraph, FServices.Index, ReadText,
+    FServices.UnitRelationsOptionsFor, '', nil);
   // Weg zwischen Symbolen (#1117): eigener Uses-Graph samt Bibliotheks-Units, Fundstellen wie oben.
   FSymbolPath := TLspSymbolPath.Create(FServices.Index, ReadText, FServices.DefinesOf, FServices.EnsureUnit,
     FServices.SymbolPathSourceFor);
@@ -250,6 +257,11 @@ begin
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := FUnitRelations.Cost(AArguments);
+    end);
+  ACommands.RegisterConcurrent(TLspBuildFingerprint.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := FBuildFingerprint.Execute(AArguments);
     end);
   ACommands.RegisterConcurrent(TLspInterfaceChange.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
