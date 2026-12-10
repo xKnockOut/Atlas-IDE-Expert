@@ -21,6 +21,8 @@ type
     class function Hooks(const AStopStartProfiles: TProc): TAtlasBuildModuleHooks; static;
     /// <summary>Teil „Kompilierreihenfolge der Projektgruppe“ (#557) für die Feature-Tabelle.</summary>
     class function GroupOrderPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart; static;
+    /// <summary>Teil „Veraltete und fremde .dcu“ (#552) für die Feature-Tabelle.</summary>
+    class function DcuCheckPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart; static;
   end;
 
 implementation
@@ -44,6 +46,7 @@ uses
   Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Shell.GroupOrder,
+  Atlas.IDE.Build.Shell.DcuCheck,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
@@ -125,6 +128,11 @@ end;
 function PathEditorVisible: Boolean;
 begin
   Result := TAtlasBuildShellProjectParts.PathEditorStarted;
+end;
+
+function DcuCheckVisible: Boolean;
+begin
+  Result := TAtlasBuildShellDcuCheck.Started;
 end;
 
 function UnitSourcesVisible: Boolean;
@@ -311,6 +319,9 @@ begin
     Command('Atlas.ObsoleteBranches', TAtlasBuildTextId.ObsoleteBranchesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowObsoleteBranches),
       ObsoleteBranchesVisible),
+    // Veraltete und fremde .dcu im Suchpfad finden (#552): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.CheckDcus', TAtlasBuildTextId.DcuCheckCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellDcuCheck.Check), DcuCheckVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -369,7 +380,8 @@ begin
     MenuEntry('Atlas.ProjectOptionSearch'),
     MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary'),
     MenuEntry('Atlas.UnitSources'),
-    MenuEntry('Atlas.ConditionalSymbols')];
+    MenuEntry('Atlas.ConditionalSymbols'),
+    MenuEntry('Atlas.CheckDcus')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
@@ -511,6 +523,11 @@ end;
 class function TAtlasBuildShellCommands.GroupOrderPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
 begin
   Result := TAtlasBuildShellGroupOrder.Part(AScope);
+end;
+
+class function TAtlasBuildShellCommands.DcuCheckPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
+begin
+  Result := TAtlasBuildShellDcuCheck.Part(AScope);
 end;
 
 class function TAtlasBuildShellCommands.Hooks(const AStopStartProfiles: TProc): TAtlasBuildModuleHooks;

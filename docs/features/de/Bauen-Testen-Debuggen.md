@@ -1659,3 +1659,15 @@ Einstellung `build.autoRebuild`: `ask` (Vorgabe) bricht den Build ab, nennt den 
 Der Befund entsteht im Hintergrund: Atlas fragt den Server alle 5 s für das aktive Projekt und vor jedem Build; liegt er beim Build noch nicht vor (der erste Build nach einer externen Änderung innerhalb weniger Sekunden), greift Atlas erst beim nächsten Build ein. Ohne gespeicherten Fingerabdruck (erster Build nach der Einführung, anderer Rechner) greift Atlas nie ein; der erste erfolgreiche Build legt ihn an. Bibliotheks-Units außerhalb des Projekts (Suchpfade) zählen nicht, ihre Änderung fängt nur die geänderte Compilerversion ab.
 
 Schalter: `build.autoRebuild`.
+
+## Veraltete und fremde DCUs erkennen (#552)
+
+F2051 („Unit wurde mit einer anderen Version kompiliert“) und rätselhafte F2063 entstehen oft durch alte oder doppelte `.dcu`-Dateien im Suchpfad. Nach einem Compile mit F2051, F2063 oder F2084 und auf Befehl („Atlas: DCUs prüfen …“) sieht der Server (`atlas.server.dcuCheck`) den Ausgabeordner des Projekts, seinen Suchpfad und die Bibliothekspfade der IDE durch:
+
+- **Doppelt:** dieselbe Unit als `.dcu` in mehreren Ordnern. Die Kopie im Ausgabeordner bleibt, sonst die unter dem RAD-Studio-Ordner, sonst die neueste; die übrigen werden angeboten.
+- **Veraltet:** Eine `.dcu` außerhalb des Ausgabeordners ist älter als die `.pas` derselben Unit (zwei Sekunden Toleranz für FAT).
+- **Fremde Version:** Die ersten vier Bytes der `.dcu` weichen von denen der `.dcu` unter dem RAD-Studio-Ordner ab, also von der installierten Delphi-Version. Die Prüfung läuft nur, wenn mindestens drei `.dcu` dort denselben Kopf haben; sonst sagt das Meldungsfenster, dass die Herkunft nicht geprüft wurde.
+
+Jeder Befund ist eine Zeile in der Gruppe Atlas des Meldungsfensters mit den Dateien und ihren Daten. Nach einem Compilerfehler tut Atlas nur das. Der Befehl fragt, ob die angebotenen `.dcu` in den Papierkorb verschoben werden sollen, und baut das Projekt neu (Make). Dateien unter dem Installationsordner von RAD Studio werden nie angeboten; der Papierkorb-Schritt lehnt außerdem alles ab, was keine `.dcu` ist.
+
+Schalter: `build.checkDcus` (der Befehl geht auch ohne).
