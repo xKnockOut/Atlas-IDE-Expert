@@ -519,7 +519,6 @@ begin
   ASettings.BuildZeroHints := True;
   ASettings.ShowInterfaceCost := False;
   ASettings.BuildCompilerSwitches := False;
-  ASettings.DialogsProjectOptionsSearch := False;
   ASettings.BuildSwitchesInStatusBar := True;
   ASettings.BuildDimFollowUpErrors := False;
   ASettings.BuildErrorInsightCheck := False;
@@ -532,6 +531,7 @@ end;
 /// <summary>Setzt Befehle, Vorlagen und Tasten außerhalb des Debuggers für den Rundlauf.</summary>
 procedure SetRoundTripCommands(var ASettings: TAtlasPluginSettings);
 begin
+  ASettings.DialogsProjectOptionsSearch := False;
   ASettings.TodoList := False;
   ASettings.MetricsReport := False;
   ASettings.TeamFile := False;
@@ -770,7 +770,6 @@ begin
   Assert.IsTrue(ALoaded.BuildZeroHints);
   Assert.IsFalse(ALoaded.ShowInterfaceCost, 'build.showInterfaceCost (#554)');
   Assert.IsFalse(ALoaded.BuildCompilerSwitches);
-  Assert.IsFalse(ALoaded.DialogsProjectOptionsSearch, 'dialogs.projectOptionsSearch (#792)');
   Assert.IsTrue(ALoaded.BuildSwitchesInStatusBar);
   Assert.IsFalse(ALoaded.BuildDimFollowUpErrors, 'build.dimFollowUpErrors (#560)');
   Assert.IsFalse(ALoaded.BuildErrorInsightCheck, 'build.errorInsightCheck (#567)');
@@ -782,6 +781,7 @@ end;
 /// <summary>Prüft die von SetRoundTripCommands gesetzten Werte nach dem Rundlauf.</summary>
 procedure AssertRoundTripCommands(const ALoaded: TAtlasPluginSettings);
 begin
+  Assert.IsFalse(ALoaded.DialogsProjectOptionsSearch, 'dialogs.projectOptionsSearch (#792)');
   Assert.IsFalse(ALoaded.BuildInterfaceChangeCost, 'build.interfaceChangeCost (#2636)');
   Assert.IsFalse(ALoaded.TodoList);
   Assert.IsFalse(ALoaded.MetricsReport);
