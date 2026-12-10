@@ -99,11 +99,17 @@ begin
     AArguments, cTimeoutMs, ADone);
 end;
 
+function OutputDirsOn: Boolean;
+begin
+  Result := TAtlasSettings.Current.BuildCheckOutputDirs;
+end;
+
 function Services: TAtlasGroupOrderServices;
 begin
   Result := Default(TAtlasGroupOrderServices);
   Result.GroupFile := TAtlasIdeFiles.GroupFile;
   Result.Run := ServerRun;
+  Result.OutputDirs := OutputDirsOn;
   Result.WriteText := WriteText;
   Result.Message := HostMessage;
   Result.Confirm := Ask;

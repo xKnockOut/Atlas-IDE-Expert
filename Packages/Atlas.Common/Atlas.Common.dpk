@@ -81,6 +81,7 @@ contains
   Atlas.Common.Projects.DprojReader in 'Source\Projects\Atlas.Common.Projects.DprojReader.pas',
   Atlas.Common.Projects.GroupReader in 'Source\Projects\Atlas.Common.Projects.GroupReader.pas',
   Atlas.Common.Projects.GroupOrder in 'Source\Projects\Atlas.Common.Projects.GroupOrder.pas',
+  Atlas.Common.Projects.OutputDirs in 'Source\Projects\Atlas.Common.Projects.OutputDirs.pas',
   Atlas.Common.Projects.PackageReader in 'Source\Projects\Atlas.Common.Projects.PackageReader.pas',
   Atlas.Common.Projects.ProjectFileEdits in 'Source\Projects\Atlas.Common.Projects.ProjectFileEdits.pas',
   Atlas.Common.Projects.PackageLocator in 'Source\Projects\Atlas.Common.Projects.PackageLocator.pas',

@@ -83,6 +83,8 @@ begin
   Switch('build.interfaceChangeCost', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildInterfaceChangeCost));
   // Suchfenster für Projektoptionen (#792).
   Switch('dialogs.projectOptionsSearch', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsProjectOptionsSearch));
+  // Pfad-Editor für Such- und Bibliothekspfade (#781).
+  Switch('dialogs.pathEditor', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsPathEditor));
   // Startprofile (#575).
   Switch('startProfiles.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfiles));
   Switch('startProfiles.statusField', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfilesStatusField));
@@ -94,6 +96,8 @@ begin
     [cStopRunningProgramNames[0], cStopRunningProgramNames[1], cStopRunningProgramNames[2]]);
   // Kompilierreihenfolge der Projektgruppe (#557).
   Switch('build.checkGroupOrder', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckGroupOrder));
+  // Ausgabeordner der Projektgruppe (#562).
+  Switch('build.checkOutputDirs', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckOutputDirs));
   // Versionsinfo aller Konfigurationen (#790); Reihenfolge wie cVersionAutoIncrementNames.
   Switch('dialogs.versionInfo', TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.SettingsWindow));
   Choice('dialogs.versionInfo.autoIncrement',

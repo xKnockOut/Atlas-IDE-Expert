@@ -1218,6 +1218,7 @@ Atlas.Common.Projects.DelphiVersions.Tests
 Atlas.Common.Projects.Facts.Tests
 Atlas.Common.Projects.GroupProjects.Tests
 Atlas.Common.Projects.GroupOrder.Tests
+Atlas.Common.Projects.OutputDirs.Tests
 Atlas.Common.Projects.DprojEditor.Tests
 Atlas.Common.Projects.MissingUnit.Tests
 Atlas.Common.Projects.PackageReader.Tests
@@ -1557,6 +1558,8 @@ Atlas.Plugin.Problems.Places.Tests
 Atlas.Plugin.Problems.PathTrace.Tests
 Atlas.Plugin.Problems.UnitSummary.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
+Atlas.Plugin.Projects.PathList.Tests
+Atlas.Plugin.Projects.PathEditor.Tests
 Atlas.Plugin.Projects.VcsSettings.Tests
 Atlas.Plugin.Problems.CompilerFixes.Tests
 Atlas.Plugin.Problems.Explanation.Tests
@@ -1767,6 +1770,7 @@ Atlas.IDE.Build.ExeSize.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptionSearch.View.Tests
 Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette.Tests
+Atlas.IDE.Build.PathEditor.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Steps.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
