@@ -9,6 +9,7 @@ interface
 uses
   System.SysUtils,
   DUnitX.TestFramework,
+  Atlas.Plugin.Build.Events,
   Atlas.Plugin.Commands.Contract,
   Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.Runner,
@@ -29,6 +30,9 @@ type
     FCommands: TArray<TAtlasCommand>;
     FPick: TProc<string>;
     function NewRunner: TAtlasTaskRunner;
+    /// <summary>atlas.json des Projekts mit einer Aufgabe cTask in der Gruppe AGroup und beforeBuild ABefore.</summary>
+    procedure WriteTask(const AGroup, ABefore: string);
+    function CompileOf(AKind: TAtlasCompileKind): TAtlasCompileProject;
     function Host: TAtlasTaskRunnerHost;
     /// <summary>Das Projekt liegt in FFolder\Sub, die Gruppe in FFolder: Die atlas.json in FFolder gehört der
     /// Gruppe.</summary>
@@ -63,6 +67,40 @@ type
     /// stapelt nichts.</summary>
     [Test]
     procedure TriggeredRunRestartsInsteadOfStacking;
+    /// <summary>„Alle Prüfungen“ startet die Aufgaben der Gruppe check; ohne sie kommt eine Meldung.</summary>
+    [Test]
+    procedure RunChecksStartsCheckGroup;
+    [Test]
+    procedure RunChecksWithoutChecksSays;
+    /// <summary>Ausgeschaltete Aufgaben (tasks.enabled): nichts läuft, der Grund kommt zurück.</summary>
+    [Test]
+    procedure DisabledTasksDoNotRun;
+    /// <summary>Letzte Aufgabe wiederholen: ohne Lauf eine Meldung, bei laufender Aufgabe „läuft schon“.</summary>
+    [Test]
+    procedure RepeatLastSaysWithoutRunAndWhileRunning;
+    [Test]
+    procedure CancelAllReportsCount;
+    [Test]
+    procedure ToggleOutputSaysBothModes;
+    [Test]
+    procedure ChooseFindingsListsTasks;
+    [Test]
+    procedure ChooseFindingsWithoutTasksSays;
+    [Test]
+    procedure ApplySettingsReloadsTasks;
+    [Test]
+    procedure TaskNamesOfListsProjectTasks;
+    /// <summary>Vor dem Build (#527): block bricht ab und startet, ein zweiter Build meldet „beschäftigt“.</summary>
+    [Test]
+    procedure BeforeCompileWithBlockCancelsAndStarts;
+    [Test]
+    procedure BeforeCompileWithWarnLetsBuildRun;
+    [Test]
+    procedure BeforeCompileIgnoresBackgroundBuilds;
+    [Test]
+    procedure ParticipantWithoutRunnerDoesNothing;
+    [Test]
+    procedure ParticipantAsksRunner;
   end;
 
 implementation
@@ -71,7 +109,9 @@ uses
   System.IOUtils,
   Atlas.IDE.Build.Tasks.Definitions,
   Atlas.IDE.Build.Tasks.Texts,
-  Atlas.Plugin.Problems.Store;
+  Atlas.Plugin.Problems.Store,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.Values;
 
 const
   cTask = 'AtlasRunnerLint';
@@ -361,6 +401,343 @@ begin
     FFake.Calls.Clear;
     Assert.IsFalse(mRunner.RunInProject(FProject, cTask, '', mReason), 'von Hand: läuft schon');
     Assert.AreNotEqual('', mReason);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.WriteTask(const AGroup, ABefore: string);
+var
+  mText: string;
+begin
+  mText := '{"tasks":[{"name":"' + cTask + '","command":"lint.exe","group":"' + AGroup + '"';
+  if ABefore <> '' then
+  begin
+    mText := mText + ',"beforeBuild":"' + ABefore + '"';
+  end;
+  TFile.WriteAllText(TPath.Combine(FFolder, 'atlas.json'), mText + '}]}', TEncoding.UTF8);
+end;
+
+function TAtlasTaskRunnerTests.CompileOf(AKind: TAtlasCompileKind): TAtlasCompileProject;
+begin
+  Result := Default(TAtlasCompileProject);
+  Result.FileName := FProject;
+  Result.Kind := AKind;
+end;
+
+procedure TAtlasTaskRunnerTests.RunChecksStartsCheckGroup;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  mRunner := NewRunner;
+  try
+    mRunner.RunChecks;
+    Assert.IsTrue(FFake.CallText.Contains(':' + cTask + ':'), FFake.CallText);
+    Assert.IsTrue(mRunner.Busy, 'die Reihe läuft');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.RunChecksWithoutChecksSays;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  WriteTask('build', '');
+  mRunner := NewRunner;
+  try
+    mRunner.RunChecks;
+    // Die globale Datei des Rechners kann Prüfungen haben: dann laufen diese ohne Meldung.
+    if FFake.CallText = '' then
+    begin
+      Assert.AreEqual(1, Integer(Length(FSaid)), 'Meldung statt Lauf');
+      Assert.AreEqual(TAtlasTasksTexts.Text(TAtlasTasksTextId.NoChecks), FSaid[0]);
+    end
+    else
+    begin
+      Assert.AreEqual(0, Integer(Length(FSaid)), 'Lauf ohne Meldung');
+    end;
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.DisabledTasksDoNotRun;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+  mSource: TAtlasSettingsSource;
+  mPrevious: TAtlasSettingsSource;
+  mStep: TAtlasBuildStep;
+begin
+  mPrevious := TAtlasSettings.Source;
+  mSource := Default(TAtlasSettingsSource);
+  mSource.Current :=
+    function: TAtlasPluginSettings
+    begin
+      Result := TAtlasPluginSettings.Defaults;
+      Result.TasksEnabled := False;
+    end;
+  TAtlasSettings.Use(mSource);
+  try
+    mRunner := NewRunner;
+    try
+      Assert.IsFalse(mRunner.RunByName(cTask, mReason));
+      Assert.AreEqual(TAtlasTasksTexts.Text(TAtlasTasksTextId.WelcomeQuickReasonOff), mReason);
+      mRunner.RunChecks;
+      Assert.IsFalse(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep));
+      Assert.AreEqual('', FFake.CallText, 'nichts gestartet');
+    finally
+      mRunner.Free;
+    end;
+  finally
+    TAtlasSettings.Use(mPrevious);
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.RepeatLastSaysWithoutRunAndWhileRunning;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+begin
+  mRunner := NewRunner;
+  try
+    mRunner.RepeatLast;
+    Assert.AreEqual(1, Integer(Length(FSaid)));
+    Assert.AreEqual(TAtlasTasksTexts.Text(TAtlasTasksTextId.NoLast), FSaid[0], 'noch nichts gelaufen');
+    Assert.IsTrue(mRunner.RunByName(cTask, mReason), mReason);
+    mRunner.RepeatLast;
+    Assert.AreEqual(2, Integer(Length(FSaid)));
+    Assert.AreEqual(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.AlreadyRunning, [cTask]), FSaid[1], 'läuft schon');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.CancelAllReportsCount;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+begin
+  mRunner := NewRunner;
+  try
+    mRunner.CancelAll;
+    Assert.AreEqual(TAtlasTasksTexts.Text(TAtlasTasksTextId.NothingRunning), FSaid[0], 'nichts läuft');
+    Assert.IsTrue(mRunner.RunByName(cTask, mReason), mReason);
+    FFake.Calls.Clear;
+    mRunner.CancelAll;
+    Assert.IsTrue(FFake.CallText.Contains('cancel:'), 'abgebrochen: ' + FFake.CallText);
+    Assert.AreEqual(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.CancelledAll, [1]), FSaid[1]);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.ToggleOutputSaysBothModes;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  mRunner := NewRunner;
+  try
+    mRunner.ToggleOutput;
+    mRunner.ToggleOutput;
+    Assert.AreEqual(2, Integer(Length(FSaid)));
+    Assert.AreNotEqual(FSaid[0], FSaid[1], 'zwei Umschaltungen, zwei Zustände');
+    Assert.IsTrue((FSaid[0] = TAtlasTasksTexts.Text(TAtlasTasksTextId.OutputOnlyFindings)) or
+      (FSaid[0] = TAtlasTasksTexts.Text(TAtlasTasksTextId.OutputAll)), 'bekannter Text');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.ChooseFindingsListsTasks;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  mRunner := NewRunner;
+  try
+    mRunner.ChooseFindings;
+    Assert.IsTrue(Length(FCommands) >= 1, 'Palette gezeigt');
+    Assert.AreEqual(cTask, FCommands[0].Id);
+    Assert.AreEqual(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.FindingsShown, [cTask]), FCommands[0].Caption,
+      'Befunde sichtbar');
+    Assert.AreNotEqual('', FCommands[0].Path, 'Gruppe als Pfad');
+    Assert.IsTrue(Assigned(FPick), 'Wahl gesetzt');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.ChooseFindingsWithoutTasksSays;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  TDirectory.Delete(FFolder, True);
+  mRunner := NewRunner;
+  try
+    mRunner.ChooseFindings;
+    // Die globale Datei des Rechners kann Aufgaben haben: dann zeigt die Palette diese ohne Meldung.
+    if Length(FCommands) = 0 then
+    begin
+      Assert.AreEqual(1, Integer(Length(FSaid)), 'Meldung statt Palette');
+      Assert.AreEqual(TAtlasTasksTexts.Text(TAtlasTasksTextId.None), FSaid[0]);
+    end
+    else
+    begin
+      Assert.AreEqual(0, Integer(Length(FSaid)), 'Palette ohne Meldung');
+    end;
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.ApplySettingsReloadsTasks;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  mRunner := NewRunner;
+  try
+    Assert.IsTrue(TAtlasTasks.IndexOf(mRunner.Definitions, cTask) >= 0, 'Aufgabe da');
+    TFile.WriteAllText(TPath.Combine(FFolder, 'atlas.json'), '{"tasks":[]}', TEncoding.UTF8);
+    mRunner.ApplySettings;
+    Assert.AreEqual(-1, TAtlasTasks.IndexOf(mRunner.Definitions, cTask), 'nach dem Neuladen weg');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.TaskNamesOfListsProjectTasks;
+var
+  mRunner: TAtlasTaskRunner;
+  mNames: TArray<string>;
+  mName: string;
+  mFound: Boolean;
+begin
+  mRunner := NewRunner;
+  try
+    mNames := mRunner.TaskNamesOf(FProject);
+    mFound := False;
+    for mName in mNames do
+    begin
+      mFound := mFound or (mName = cTask);
+    end;
+    Assert.IsTrue(mFound, 'Name der Aufgabe in der Liste des Projekts');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.BeforeCompileWithBlockCancelsAndStarts;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+  mStep: TAtlasBuildStep;
+begin
+  WriteTask('check', 'block');
+  mRunner := NewRunner;
+  try
+    Assert.IsTrue(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep),
+      'der Build wird abgebrochen');
+    Assert.AreEqual(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.GateRunning, [cTask]), mReason);
+    Assert.IsTrue(FFake.CallText.Contains(':' + cTask + ':'), 'Prüfung läuft im Hintergrund: ' + FFake.CallText);
+    Assert.AreNotEqual('', mStep.Id, 'Schritt für die Übersicht');
+    Assert.IsTrue(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep),
+      'zweiter Build bricht ebenfalls ab');
+    Assert.AreEqual(TAtlasTasksTexts.Text(TAtlasTasksTextId.GateBusy), mReason, 'beschäftigt');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.BeforeCompileWithWarnLetsBuildRun;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+  mStep: TAtlasBuildStep;
+begin
+  WriteTask('check', 'warn');
+  mRunner := NewRunner;
+  try
+    Assert.IsFalse(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Build), True, mReason, mStep),
+      'warn bricht nicht ab');
+    Assert.AreEqual('', mReason);
+    Assert.IsTrue(FFake.CallText.Contains(':' + cTask + ':'), 'Prüfung läuft trotzdem: ' + FFake.CallText);
+    // Ohne Entscheidung (ADecide = False) nur der Schritt, nichts wird gestartet.
+    FFake.Calls.Clear;
+    mRunner.CancelAll;
+    FFake.Calls.Clear;
+    Assert.IsFalse(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), False, mReason, mStep));
+    Assert.AreNotEqual('', mStep.Id, 'Schritt „nicht gelaufen“');
+    Assert.AreEqual('', FFake.CallText, 'nichts gestartet');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.BeforeCompileIgnoresBackgroundBuilds;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+  mStep: TAtlasBuildStep;
+  mProject: TAtlasCompileProject;
+begin
+  WriteTask('check', 'block');
+  mRunner := NewRunner;
+  try
+    mProject := CompileOf(TAtlasCompileKind.Make);
+    mProject.Background := True;
+    Assert.IsFalse(mRunner.BeforeCompile(mProject, True, mReason, mStep), 'Hintergrundprüfung von Atlas');
+    mProject := CompileOf(TAtlasCompileKind.Make);
+    mProject.FileName := '';
+    Assert.IsFalse(mRunner.BeforeCompile(mProject, True, mReason, mStep), 'ohne Projekt');
+    Assert.AreEqual('', FFake.CallText, 'nichts gestartet');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.ParticipantWithoutRunnerDoesNothing;
+var
+  mParticipant: TAtlasCompileParticipant;
+  mReason: string;
+  mStep: TAtlasBuildStep;
+begin
+  mParticipant := TAtlasTaskRunner.CreateParticipant(
+    function: TAtlasTaskRunner
+    begin
+      Result := nil;
+    end);
+  try
+    Assert.IsFalse(mParticipant.CancelCompile(CompileOf(TAtlasCompileKind.Make), mReason));
+    Assert.IsFalse(mParticipant.StepReport(CompileOf(TAtlasCompileKind.Make), False, mStep));
+  finally
+    mParticipant.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.ParticipantAsksRunner;
+var
+  mRunner: TAtlasTaskRunner;
+  mParticipant: TAtlasCompileParticipant;
+  mReason: string;
+  mStep: TAtlasBuildStep;
+begin
+  WriteTask('check', 'block');
+  mRunner := NewRunner;
+  try
+    mParticipant := TAtlasTaskRunner.CreateParticipant(
+      function: TAtlasTaskRunner
+      begin
+        Result := mRunner;
+      end);
+    try
+      Assert.IsTrue(mParticipant.CancelCompile(CompileOf(TAtlasCompileKind.Make), mReason), 'bricht ab');
+      Assert.AreNotEqual('', mReason);
+      Assert.IsTrue(mParticipant.StepReport(CompileOf(TAtlasCompileKind.Make), True, mStep), 'Schritt gemeldet');
+      Assert.AreNotEqual('', mStep.Id);
+    finally
+      mParticipant.Free;
+    end;
   finally
     mRunner.Free;
   end;
