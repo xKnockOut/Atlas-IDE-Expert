@@ -59,6 +59,9 @@ type
     /// <summary>Fingerabdruck des letzten erfolgreichen Builds je Projekt, Konfiguration und Plattform (#569):
     /// &lt;Wurzel&gt;\Fingerprint\&lt;Hash&gt;.json.</summary>
     cFingerprintFolder = 'Fingerprint';
+    /// <summary>Schnappschüsse erfolgreicher Builds je Projekt, Konfiguration und Plattform (#555):
+    /// &lt;Wurzel&gt;\Snapshots\&lt;Hash&gt;\.</summary>
+    cSnapshotsFolder = 'Snapshots';
     /// <summary>Marke der letzten Benutzung neben jedem Cache.</summary>
     cUseMarkerFileName = 'benutzt.stamp';
   public
@@ -88,6 +91,8 @@ type
     class function ArchitectureFileFor(const ARoot, AScopeKey: string): string; static;
     /// <summary>Datei des Fingerabdrucks für AKey (Projekt|Konfiguration|Plattform, #569).</summary>
     class function FingerprintFileFor(const ARoot, AKey: string): string; static;
+    /// <summary>Ordner der Schnappschüsse für AKey (Projekt|Konfiguration|Plattform, #555).</summary>
+    class function SnapshotsFolderFor(const ARoot, AKey: string): string; static;
     /// <summary>Sperrt ACacheFile; nil, wenn eine andere Instanz sie hält. Freigeben hebt die Sperre auf.
     /// Hält dieser Prozess die Sperre schon (anderes Projekt der Gruppe), gleich nil, ohne die Datei zu öffnen.
     /// </summary>
@@ -229,6 +234,11 @@ end;
 class function TIndexCacheDirectory.FingerprintFileFor(const ARoot, AKey: string): string;
 begin
   Result := TPath.Combine(TPath.Combine(ARoot, cFingerprintFolder), KeyHash(AKey) + '.json');
+end;
+
+class function TIndexCacheDirectory.SnapshotsFolderFor(const ARoot, AKey: string): string;
+begin
+  Result := TPath.Combine(TPath.Combine(ARoot, cSnapshotsFolder), KeyHash(AKey));
 end;
 
 class function TIndexCacheDirectory.ArchitectureFileFor(const ARoot, AScopeKey: string): string;

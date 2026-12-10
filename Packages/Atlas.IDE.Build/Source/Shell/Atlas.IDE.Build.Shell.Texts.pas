@@ -41,7 +41,8 @@ type
     ObsoleteBranchesCommand, SettingsObsoleteBranches,
     DcuCheckCommand, SettingsCheckDcus,
     GroupAffectedCommand,
-    MatrixCommand, SettingsBuildMatrix);
+    MatrixCommand, SettingsBuildMatrix,
+    SnapshotsCommand, SettingsSnapshots);
 
   TAtlasBuildTexts = class
   public
@@ -150,7 +151,9 @@ const
        'melden',
      'Atlas: Betroffene Projekte der Gruppe bauen …',
      'Atlas: Alle Kombinationen bauen …',
-     'Kombinationen für „Alle Kombinationen bauen“ (Konfiguration|Plattform, Komma; leer = alle)'),
+     'Kombinationen für „Alle Kombinationen bauen“ (Konfiguration|Plattform, Komma; leer = alle)',
+     'Atlas: Was hat den Build kaputt gemacht? …',
+     'Schnappschüsse für „Was hat den Build kaputt gemacht?“ (`build.snapshots`): so viele erfolgreiche Builds merkt sich Atlas (0 = aus)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -243,7 +246,9 @@ const
        'foreign ones and report them',
      'Atlas: Build affected projects of the group …',
      'Atlas: Build all combinations …',
-     'Combinations for “Build all combinations” (configuration|platform, comma; empty = all)'));
+     'Combinations for “Build all combinations” (configuration|platform, comma; empty = all)',
+     'Atlas: What broke the build? …',
+     'Snapshots for "What broke the build?" (`build.snapshots`): the number of successful builds Atlas remembers (0 = off)'));
 
 { TAtlasBuildTexts }
 

@@ -90,6 +90,11 @@ type
       const AOptionsFor: TLspUnitRelationsOptionsFunc; const ARoot: string; const AHashOf: TLspFingerprintHash);
     destructor Destroy; override;
     function Execute(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Dateien (Units und Include-Dateien) des Projekts mit ihrem Inhalts-Hash für AConfig und APlatform
+    /// ('' = die erste Kombination); False, wenn das Projekt nicht lesbar ist oder der Uses-Graph noch nicht
+    /// steht (APending). Wartet nie auf den Aufbau (#555).</summary>
+    function CurrentFiles(const AProject, AConfig, APlatform: string; out AFiles: TArray<TFingerprintFile>;
+      out APending: Boolean): Boolean;
   end;
 
 implementation
@@ -533,6 +538,38 @@ begin
   if Result.Project = '' then
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TLspFingerprintText.NoProject].Text);
+  end;
+end;
+
+function TLspBuildFingerprint.CurrentFiles(const AProject, AConfig, APlatform: string;
+  out AFiles: TArray<TFingerprintFile>; out APending: Boolean): Boolean;
+var
+  mInfo: TProjectInfo;
+  mFiles: TArray<TFingerprintFile>;
+  mMain: string;
+  mDone: Boolean;
+begin
+  AFiles := nil;
+  APending := False;
+  Result := InfoOf(AProject, AConfig, APlatform, mInfo);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mMain := mInfo.MainSource;
+  mDone := False;
+  mFiles := nil;
+  FGraph.TryRead(FOptionsFor(mMain),
+    procedure(const AUses: TUsesGraph)
+    begin
+      mFiles := Collect(AUses, mMain);
+      mDone := True;
+    end);
+  APending := not mDone;
+  if mDone then
+  begin
+    FillHashes(mFiles);
+    AFiles := mFiles;
   end;
 end;
 

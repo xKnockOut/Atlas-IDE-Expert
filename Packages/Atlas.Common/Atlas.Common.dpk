@@ -84,6 +84,7 @@ contains
   Atlas.Common.Projects.GroupAffected in 'Source\Projects\Atlas.Common.Projects.GroupAffected.pas',
   Atlas.Common.Projects.GroupOrder in 'Source\Projects\Atlas.Common.Projects.GroupOrder.pas',
   Atlas.Common.Projects.BuildFingerprint in 'Source\Projects\Atlas.Common.Projects.BuildFingerprint.pas',
+  Atlas.Common.Projects.BuildSnapshots in 'Source\Projects\Atlas.Common.Projects.BuildSnapshots.pas',
   Atlas.Common.Projects.OutputDirs in 'Source\Projects\Atlas.Common.Projects.OutputDirs.pas',
   Atlas.Common.Projects.DcuCheck in 'Source\Projects\Atlas.Common.Projects.DcuCheck.pas',
   Atlas.Common.Projects.PackageReader in 'Source\Projects\Atlas.Common.Projects.PackageReader.pas',
