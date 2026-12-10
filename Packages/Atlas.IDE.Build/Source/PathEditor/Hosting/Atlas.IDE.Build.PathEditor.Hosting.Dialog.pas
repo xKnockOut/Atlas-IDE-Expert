@@ -220,10 +220,13 @@ end;
 
 function TAtlasPathEditorDialog.Selected: Integer;
 begin
-  Result := cNoSelection;
-  if FList.Selected <> nil then
+  if Assigned(FList.Selected) then
   begin
     Result := FList.Selected.Index;
+  end
+  else
+  begin
+    Result := cNoSelection;
   end;
 end;
 
