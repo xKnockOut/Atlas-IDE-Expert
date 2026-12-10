@@ -24,6 +24,9 @@ function StartTimes: TAtlasStartTimes;
 procedure StartStartTimes;
 /// <summary>Startanteile freigeben (TAtlasActivity und Feature-Tabelle zählen dann schon nicht mehr mit).</summary>
 procedure FreeStartTimes;
+/// <summary>Ladezeit der Packages (#516) auswerten, wenn die Nachrichtenschleife frei ist (ALoadMs nach dem Laden).
+/// </summary>
+procedure FinishPackageLoads(ALoadMs: Int64);
 /// <summary>Zeitpunkt des Ladens (TAtlasWatchdog.Timestamp) für Ladezeit und Startanteile.</summary>
 function LoadedAt: Int64;
 /// <summary>Sprache der Oberfläche nach der IDE (#446); sie geht auch als locale an den Server (#1458). Die Zeile
@@ -128,7 +131,13 @@ end;
 
 procedure FreeStartTimes;
 begin
+  TAtlasPackageLoadService.Stop;
   FreeAndNil(StartTimesInstance);
+end;
+
+procedure FinishPackageLoads(ALoadMs: Int64);
+begin
+  TAtlasPackageLoadService.Finish(LoadedAtStamp + ALoadMs);
 end;
 
 function LoadedAt: Int64;
