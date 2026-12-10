@@ -2220,6 +2220,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.ResultBook.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.FailedFirst.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.FailedFirst.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.FailureBreak.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.FailureBreak.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.LastRun.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Explorer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.StatusField.pas"/>
@@ -2595,6 +2597,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ErrorInsight.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ErrorInsight\Hosting\Atlas.IDE.Build.ErrorInsight.Hosting.Service.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ErrorInsight.Hosting.Service.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ChangeCost\Atlas.IDE.Build.ChangeCost.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ChangeCost\Atlas.IDE.Build.ChangeCost.Tracking.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ChangeCost.Tracking.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ChangeCost\Hosting\Atlas.IDE.Build.ChangeCost.Hosting.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ChangeCost.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\InternalErrors\Atlas.IDE.Build.InternalErrors.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\InternalErrors\Atlas.IDE.Build.InternalErrors.Dependents.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.InternalErrors.Dependents.Tests.pas"/>

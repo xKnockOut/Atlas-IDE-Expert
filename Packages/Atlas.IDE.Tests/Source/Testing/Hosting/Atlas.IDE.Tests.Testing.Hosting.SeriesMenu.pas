@@ -13,7 +13,8 @@
 //   Und der Schalter „Zuletzt rote zuerst“ (#2401, tests.failedFirst; mit Häkchen, wenn an), der „Alle ausführen“
 //   in zwei Läufe teilt; „Testserie oder Rest abbrechen“ beendet auch den Rest.
 //   „Verursacher des Fehlschlags suchen …“ (#2400, tests.bisect) zum gewählten roten Test; gesperrt, solange etwas
-//   läuft.
+//   läuft. „Debuggen bis zum Fehlschlag (Zeile N)“ (#2403) beim gewählten roten Test, mit der Beschriftung, die das
+//   Ereignis nennt; ohne sie fehlt der Eintrag.
 // - Hat der Baum schon ein Kontextmenü (Testlisten, #2167, setzen und
 //   nehmen es je nach Einstellung), hängen die Einträge unter einem Strich
 //   daran; sonst ist dieses Menü das Kontextmenü. Das entscheidet sich bei
@@ -42,6 +43,7 @@ type
     FCancel: TMenuItem;
     FRunRest: TMenuItem;
     FDebugHung: TMenuItem;
+    FDebugFailure: TMenuItem;
     FBisect: TMenuItem;
     FFailedFirst: TMenuItem;
     FByCause: TMenuItem;
@@ -124,6 +126,10 @@ begin
   begin
     TAtlasCalls.Call(FHandlers.OnDebugHung);
   end
+  else if Sender = FDebugFailure then
+  begin
+    TAtlasCalls.Call(FHandlers.OnDebugFailure);
+  end
   else if Sender = FBisect then
   begin
     TAtlasCalls.Call(FHandlers.OnBisect);
@@ -144,6 +150,7 @@ var
   mTarget: TMenuItem;
   mItem: TMenuItem;
   mRunning: Boolean;
+  mCaption: string;
 begin
   mTree := Sender as TTreeView;
   if mTree.PopupMenu = nil then
@@ -152,7 +159,7 @@ begin
   end;
   mTarget := mTree.PopupMenu.Items;
   for mItem in TArray<TMenuItem>.Create(FLine, FRepeat, FShuffle, FAgain, FBenchmark, FTraces, FTracesRun,
-    FCancel, FRunRest, FDebugHung, FBisect, FFailedFirst, FByCause) do
+    FCancel, FRunRest, FDebugHung, FDebugFailure, FBisect, FFailedFirst, FByCause) do
   begin
     if mItem.Parent <> mTarget then
     begin
@@ -174,6 +181,14 @@ begin
   FCancel.Enabled := mRunning;
   FRunRest.Enabled := not mRunning and Answer(FHandlers.HasHung);
   FDebugHung.Enabled := FRunRest.Enabled;
+  mCaption := '';
+  if Assigned(FHandlers.FailureCaption) then
+  begin
+    mCaption := FHandlers.FailureCaption();
+  end;
+  FDebugFailure.Caption := mCaption;
+  FDebugFailure.Visible := mCaption <> '';
+  FDebugFailure.Enabled := not mRunning;
   FBisect.Visible := Answer(FHandlers.Bisect);
   FBisect.Enabled := not mRunning;
   FFailedFirst.Checked := Answer(FHandlers.FailedFirst);
@@ -196,6 +211,7 @@ begin
   mMenu.FCancel := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesCancelCommand));
   mMenu.FRunRest := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuRunRest));
   mMenu.FDebugHung := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuDebug));
+  mMenu.FDebugFailure := mMenu.NewItem('');
   mMenu.FBisect := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.BisectCommand));
   mMenu.FFailedFirst := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFailedFirst));
   mMenu.FFailedFirst.Hint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFailedFirstHint);

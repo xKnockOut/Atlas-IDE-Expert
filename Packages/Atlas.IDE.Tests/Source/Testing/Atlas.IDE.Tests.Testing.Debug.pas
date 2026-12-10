@@ -35,6 +35,11 @@ type
     Names: TArray<string>;
     /// <summary>Zeile der ersten Anweisung der Methode (0-basiert); -1 ohne (Fixture, Rumpf unbekannt).</summary>
     BreakLine: Integer;
+    /// <summary>Datei des Haltepunkts, wenn nicht die Testunit (#2403: Ausnahme in einer anderen Unit); '' = die
+    /// Testunit.</summary>
+    BreakFile: string;
+    /// <summary>Haltepunkt unabhängig von debug.testBreakAtStart („Debuggen bis zum Fehlschlag“, #2403).</summary>
+    BreakForced: Boolean;
     /// <summary>Für Meldungen: Fixture.Methode[.Fall] bzw. Fixture.</summary>
     function Caption: string;
   end;
@@ -119,7 +124,8 @@ type
     class function LensWanted(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Marke „Debuggen“ neben „Test ausführen“: LensWanted und DebugWanted.</summary>
     class function LensDebugWanted(const ASettings: TAtlasPluginSettings): Boolean; static;
-    /// <summary>Einmaligen Haltepunkt setzen: debug.testBreakAtStart an und die Zeile bekannt.</summary>
+    /// <summary>Einmaligen Haltepunkt setzen: debug.testBreakAtStart an (oder BreakForced, #2403) und die Zeile
+    /// bekannt.</summary>
     class function BreakWanted(const ASettings: TAtlasPluginSettings; const ASelection: TAtlasTestSelection): Boolean;
       static;
     /// <summary>Schritt nach dem Build: mit AError abgelehnt, sonst nach ASucceeded weiter oder fehlgeschlagen.
@@ -410,7 +416,8 @@ end;
 class function TAtlasTestDebug.BreakWanted(const ASettings: TAtlasPluginSettings;
   const ASelection: TAtlasTestSelection): Boolean;
 begin
-  Result := ASettings.TestBreakAtStart and (ASelection.Method <> '') and (ASelection.BreakLine >= 0);
+  Result := (ASettings.TestBreakAtStart or ASelection.BreakForced) and (ASelection.Method <> '') and
+    (ASelection.BreakLine >= 0);
 end;
 
 class function TAtlasTestDebug.BuildStep(ASucceeded: Boolean; const AError: string): TAtlasTestBuildStep;

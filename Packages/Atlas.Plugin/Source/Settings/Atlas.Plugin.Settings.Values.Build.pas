@@ -406,6 +406,9 @@ type
     /// <summary>Bei einem internen Compilerfehler (F2084, „Out of memory“ des Compilers) einen Dialog mit den
     /// Schritten zeigen, die meist helfen (#566, build.internalErrorHelp).</summary>
     BuildInternalErrorHelp: Boolean;
+    /// <summary>Nach dem Speichern einer Unit im Statusfeld zeigen, wie viele Units eine Änderung im interface neu
+    /// übersetzen lässt und wie lange das etwa dauert (#2636, build.interfaceChangeCost).</summary>
+    BuildInterfaceChangeCost: Boolean;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
@@ -901,6 +904,7 @@ begin
   BuildErrorInsightOffered := False;
   BuildTabMarkers := cBuildTabMarkerNames[0];
   BuildInternalErrorHelp := True;
+  BuildInterfaceChangeCost := True;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeCompilerMessages(const AIo: TAtlasSettingsExchange);
@@ -912,6 +916,7 @@ begin
   AIo.Flag('BuildErrorInsightOffered', BuildErrorInsightOffered);
   AIo.Text('BuildTabMarkers', BuildTabMarkers);
   AIo.Flag('BuildInternalErrorHelp', BuildInternalErrorHelp);
+  AIo.Flag('BuildInterfaceChangeCost', BuildInterfaceChangeCost);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;

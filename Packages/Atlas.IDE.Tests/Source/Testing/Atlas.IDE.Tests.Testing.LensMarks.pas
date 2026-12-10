@@ -31,7 +31,9 @@
 //   Hat eine [TestCase]-Methode je Fall eine
 //   eigene Zeile, steht an jedem [TestCase] „Fall ausführen“ und die Marke
 //   der Methode (alle Fälle) an der Deklaration. Mit „Test debuggen“
-//   (TestDebug, #585) folgt je Marke ein zweiter Knopf: „Debuggen“. Ist der Test
+//   (TestDebug, #585) folgt je Marke ein zweiter Knopf: „Debuggen“. An einer roten Marke folgt
+//   „Debuggen bis zum Fehlschlag (Zeile N)“ (#2403): Haltepunkt an der Zeile des Fehlschlags statt an der ersten
+//   Anweisung (bei veraltetem Ergebnis ohne Zeile). Ist der Test
 //   mit erwartetem und erhaltenem Wert fehlgeschlagen (tests.compare, #1779),
 //   folgt „Vergleichen“. An einem Test oder einer Fixture mit der Kategorie aus tests.benchmark.category
 //   (#2622, Atlas.IDE.Tests.Testing.BenchmarkRun) folgt „Benchmark messen“; nach der Messung steht an der Marke
@@ -39,7 +41,8 @@
 // - Klick: „Test ausführen“ startet den Test, den Fall bzw. alle
 //   Tests der Fixture im Testprojekt der Unit (--run mit den Namen aus
 //   Atlas.Text.DUnitX, [TestCase] je Fall); „Debuggen“ startet ihn im
-//   Debugger (Atlas.IDE.Tests.Testing.Debugger); „Vergleichen“ zeigt erwartet und
+//   Debugger (Atlas.IDE.Tests.Testing.Debugger); „Debuggen bis zum Fehlschlag“ startet nur diesen Test bzw. Fall
+//   (Atlas.IDE.Tests.Testing.FailureDebug); „Vergleichen“ zeigt erwartet und
 //   erhalten (Atlas.IDE.Tests.Testing.CompareCommand über TAtlasTestCompareHooks), bei
 //   Vergleichsdateien als „Abweichung · Vergleich“ (#1881). Strg+Klick tut nichts.
 // - Ändert sich der Stand der Läufe (TAtlasIdeTests.Version), lässt der
@@ -60,6 +63,7 @@ uses
   Atlas.Text.DUnitX,
   Atlas.IDE.Tests.Testing.Contract.Lens,
   Atlas.IDE.Tests.Testing.Debug,
+  Atlas.IDE.Tests.Testing.FailureBreak,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Lens,
   Atlas.IDE.Tests.Testing.Flaky,
@@ -103,6 +107,9 @@ type
     /// <summary>Je Marke: Gehört ein Benchmark dazu (#2622)? Gilt für den gelesenen Stand; leer ohne Haken Measure.
     /// </summary>
     FBenchmarks: TArray<Boolean>;
+    /// <summary>Plan für „Debuggen bis zum Fehlschlag“ (#2403) je Marke; Selection.Method leer = kein roter Test.
+    /// </summary>
+    FPlans: TArray<TAtlasFailureBreak>;
     FVersion: Integer;
     FShowing: Boolean;
     procedure Scan;
@@ -111,15 +118,16 @@ type
     /// <summary>FBenchmarks für die Marken FMarks bestimmen (Kategorie der atlas.json aus tests.benchmark.category).
     /// </summary>
     procedure FindBenchmarks(const AFound: TDUnitXUnit);
+    /// <summary>Plan je Marke (FPlans) aus den Ergebnissen der Läufe; ALines: Zeilen der Unit.</summary>
+    procedure UpdatePlans(const ALines: TArray<string>);
     procedure Clear;
     /// <summary>Beschriftung der Marke und Stand ihrer Tests (Farbe); AWarn: gelb (langsam oder Leck).</summary>
     function Caption(const AMark: TAtlasTestLensMark; out AStatus: TAtlasTestStatus; out AStale,
       AWarn: Boolean): string;
-    /// <summary>„Debuggen“ (#585), an einer fehlgeschlagenen Marke (AFailed) „Vergleichen“ (#1779), an einer
-    /// Methode mit [TestCase] „Tabelle“ (#1879) und an einer Marke mit Benchmarks (ABenchmark) „Benchmark messen“
-    /// (#2622).</summary>
-    procedure AddButtons(const AMark: TAtlasTestLensMark; AFailed, ABenchmark: Boolean;
-      var AItem: TAtlasTestLensItem);
+    /// <summary>„Debuggen“ (#585), an einer roten Marke „Debuggen bis zum Fehlschlag“ (#2403), an einer
+    /// fehlgeschlagenen Marke (AFailed) „Vergleichen“ (#1779), an einer Methode mit [TestCase] „Tabelle“ (#1879) und
+    /// an einer Marke mit Benchmarks (ABenchmark) „Benchmark messen“ (#2622).</summary>
+    procedure AddButtons(AIndex: Integer; AFailed, ABenchmark: Boolean; var AItem: TAtlasTestLensItem);
   public
     /// <summary>ATests und ADebugger gehören dem Aufrufer und leben länger als dieser Ablauf; AQueries nennt die
     /// Tests mit veraltetem Ergebnis (#1770) und die wackelnden (#1773, je nil = keine), ACompare den Knopf
@@ -154,7 +162,9 @@ uses
   Atlas.IDE.Tests.Testing.Contract.Slowdown,
   Atlas.IDE.Tests.Testing.Slowdown,
   Atlas.IDE.Tests.Testing.RunChanges,
+  Atlas.IDE.Tests.Testing.Explorer,
   Atlas.IDE.Tests.Testing.ExplorerChanges,
+  Atlas.IDE.Tests.Testing.FailureDebug,
   Atlas.IDE.Tests.Testing.Texts;
 
 { TAtlasTestsLensMarks }
@@ -219,12 +229,35 @@ begin
 end;
 
 procedure TAtlasTestsLensMarks.UpdateStale;
+var
+  mLines: TArray<string>;
 begin
   FState := Default(TAtlasTestUnitState);
+  FPlans := nil;
   if (Length(FMarks) > 0) and not FTests.Busy then
   begin
-    FState := FQueries.StateOf(FFound, TTextLines.SplitLines(FScannedText));
+    mLines := TTextLines.SplitLines(FScannedText);
+    FState := FQueries.StateOf(FFound, mLines);
+    UpdatePlans(mLines);
   end;
+end;
+
+procedure TAtlasTestsLensMarks.UpdatePlans(const ALines: TArray<string>);
+var
+  mUnit: TAtlasTestUnitInput;
+begin
+  // Nur, wo der Knopf zu sehen ist.
+  if not TAtlasTestDebug.LensDebugWanted(TAtlasSettings.Current) then
+  begin
+    Exit;
+  end;
+  mUnit := Default(TAtlasTestUnitInput);
+  mUnit.FileName := FScannedFile;
+  mUnit.Found := FFound;
+  mUnit.Lines := ALines;
+  mUnit.StaleKeys := FState.StaleKeys;
+  FPlans := TAtlasTestFailureBreak.ForMarks(FTests.Report.Cases, FMarks, mUnit,
+    TAtlasIdeTestFailureDebug.OwnUnits(FScannedFile));
 end;
 
 procedure TAtlasTestsLensMarks.Clear;
@@ -234,6 +267,7 @@ begin
   FFound := Default(TDUnitXUnit);
   FState := Default(TAtlasTestUnitState);
   FBenchmarks := nil;
+  FPlans := nil;
   FScannedFile := '';
   FScannedText := '';
   if FShowing then
@@ -516,28 +550,36 @@ begin
   end;
 end;
 
-procedure TAtlasTestsLensMarks.AddButtons(const AMark: TAtlasTestLensMark; AFailed, ABenchmark: Boolean;
+procedure TAtlasTestsLensMarks.AddButtons(AIndex: Integer; AFailed, ABenchmark: Boolean;
   var AItem: TAtlasTestLensItem);
+var
+  mMark: TAtlasTestLensMark;
 begin
   // Nicht während eines Laufs.
   if FTests.Busy then
   begin
     Exit;
   end;
+  mMark := FMarks[AIndex];
   if TAtlasTestDebug.LensDebugWanted(TAtlasSettings.Current) then
   begin
     AItem.Pills[TAtlasTestLensButton.Debug].Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensDebug);
+    // Rot (#2403): bis zur Zeile des Fehlschlags, bei veraltetem Ergebnis an die erste Anweisung.
+    if (AIndex <= High(FPlans)) and (FPlans[AIndex].Selection.Method <> '') then
+    begin
+      AItem.Pills[TAtlasTestLensButton.DebugFailure].Caption := TAtlasTestFailureBreak.Caption(FPlans[AIndex]);
+    end;
   end;
   // „Vergleichen“ nur, wenn der Test der Marke erwartet und erhalten hat.
-  if AFailed and Assigned(FCompare.CanCompare) and FCompare.CanCompare(AMark.Selection) then
+  if AFailed and Assigned(FCompare.CanCompare) and FCompare.CanCompare(mMark.Selection) then
   begin
-    AItem.Pills[TAtlasTestLensButton.Compare].Caption := CompareCaption(FCompare, AMark.Selection);
+    AItem.Pills[TAtlasTestLensButton.Compare].Caption := CompareCaption(FCompare, mMark.Selection);
   end;
   // „Tabelle“ (#1879) an einer Methode mit [TestCase].
   if Assigned(FOnTable) and TAtlasSettings.Current.TestsCaseTable then
   begin
-    AItem.Pills[TAtlasTestLensButton.Table].Caption := CasesCaption(FTests, FUnitName, AMark.Selection,
-      AMark.Expected);
+    AItem.Pills[TAtlasTestLensButton.Table].Caption := CasesCaption(FTests, FUnitName, mMark.Selection,
+      mMark.Expected);
   end;
   // „Benchmark messen“ (#2622) an Test oder Fixture mit der Kategorie aus tests.benchmark.category.
   if ABenchmark then
@@ -570,7 +612,7 @@ begin
   // Veraltet (#1770): alter Stand grau und kursiv.
   Result.Italic := mStale;
   // „Debuggen“ (#585) und „Vergleichen“ (#1779, nur fehlgeschlagen und nicht veraltet) rechts daneben.
-  AddButtons(FMarks[AIndex], TAtlasTestLens.Comparable(mStatus, mStale), (AIndex <= High(FBenchmarks)) and
+  AddButtons(AIndex, TAtlasTestLens.Comparable(mStatus, mStale), (AIndex <= High(FBenchmarks)) and
     FBenchmarks[AIndex], Result);
 end;
 
@@ -648,6 +690,27 @@ begin
   end;
 end;
 
+/// <summary>Handlung des Knopfs „Debuggen bis zum Fehlschlag“ (#2403): APlan in der Testunit AFileName starten.
+/// Nur Kopien einfangen, keine Parameter.</summary>
+function FailureAction(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; const AFileName: string;
+  const APlan: TAtlasFailureBreak): TProc;
+var
+  mTests: TAtlasIdeTests;
+  mDebugger: TAtlasIdeTestDebugger;
+  mFileName: string;
+  mPlan: TAtlasFailureBreak;
+begin
+  mTests := ATests;
+  mDebugger := ADebugger;
+  mFileName := AFileName;
+  mPlan := APlan;
+  Result :=
+    procedure
+    begin
+      TAtlasIdeTestFailureDebug.Start(mTests, mDebugger, mFileName, mPlan);
+    end;
+end;
+
 /// <summary>AAction nach dem Mausereignis, solange AAlive lebt; eigene Routine, damit die Referenz nur ihre
 /// Parameter einfängt.</summary>
 procedure QueueAction(const AAlive: IInterface; const AAction: TProc);
@@ -677,6 +740,14 @@ begin
   end;
   // Erst nach dem Mausereignis: der Editor setzt sonst den Cursor danach; die Tabelle ist modal. Der Ablauf lebt
   // kürzer als Läufer, Debugger-Teil, Vergleich und Tabelle: Lebt er noch, leben auch sie.
+  if AButton = TAtlasTestLensButton.DebugFailure then
+  begin
+    if (AIndex <= High(FPlans)) and (FPlans[AIndex].Selection.Method <> '') then
+    begin
+      QueueAction(FAliveRef, FailureAction(FTests, FDebugger, FScannedFile, FPlans[AIndex]));
+    end;
+    Exit;
+  end;
   QueueAction(FAliveRef, ClickAction(AButton, FDebugger, FCompare, FOnTable, FScannedFile, FMarks[AIndex]));
 end;
 

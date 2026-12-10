@@ -30,7 +30,7 @@ type
     SettingsBuildTabMarkersOff, InternalErrorCommand,
     SettingsBuildInternalErrorHelp,
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
-    SettingsAnalyzeExeSize,
+    SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
     ProjectOptionSearchCommand, SettingsProjectOptionsSearch);
 
   TAtlasBuildTexts = class
@@ -112,6 +112,7 @@ const
      'Atlas: Größe der exe nach Units …',
      'Nach einem erfolgreichen Build die Größe der exe und die größte Zunahme melden (eine Zeile in der ' +
        'Meldungsansicht; braucht die detaillierte Map-Datei)',
+     'Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)',
      'Atlas: Optionen suchen …',
      'Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)'),
     ('Start profile: …',
@@ -178,6 +179,7 @@ const
      'Atlas: Exe size by unit…',
      'After a successful build, report the exe size and the biggest growth (one line in the message view; needs ' +
        'the detailed map file)',
+     'Show the cost of an interface change after saving (units, time)',
      'Atlas: Search options…',
      'Project options search window (command "Search options…", palette "option:")'));
 
