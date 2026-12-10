@@ -1018,6 +1018,7 @@ begin
   Assert.IsTrue(mSettings.ProblemsWindowOpenFirst);
   Assert.AreEqual('dimmed', mSettings.ProblemsWindowClosedUnits);
   Assert.IsTrue(mSettings.ProblemsWindowShowCleanActive);
+  Assert.IsTrue(mSettings.ProblemsWindowHints, 'uses-Hinweise in der Liste: Vorgabe an');
   mSettings.ProblemsWindowClosedUnits := 'HIDDEN';
   mSettings.Normalize;
   Assert.AreEqual('hidden', mSettings.ProblemsWindowClosedUnits);
@@ -1027,6 +1028,7 @@ begin
   mSettings.ProblemsWindowOpenFirst := False;
   mSettings.ProblemsWindowClosedUnits := 'normal';
   mSettings.ProblemsWindowShowCleanActive := False;
+  mSettings.ProblemsWindowHints := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -1034,6 +1036,7 @@ begin
   Assert.IsFalse(mLoaded.ProblemsWindowOpenFirst);
   Assert.AreEqual('normal', mLoaded.ProblemsWindowClosedUnits);
   Assert.IsFalse(mLoaded.ProblemsWindowShowCleanActive);
+  Assert.IsFalse(mLoaded.ProblemsWindowHints);
 end;
 
 procedure TAtlasPluginSettingsTests.SaveAndLoadRoundTrip;
