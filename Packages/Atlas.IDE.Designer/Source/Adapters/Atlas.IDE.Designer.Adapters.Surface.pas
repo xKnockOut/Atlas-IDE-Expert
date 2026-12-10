@@ -90,7 +90,7 @@ function TAtlasIdeDesignSurface.CreateComponent(AClass: TComponentClass; AParent
 begin
   Result := FDesigner.CreateComponent(AClass, AParent, 0, 0, 0, 0);
   // Der Designer legt Steuerelemente nicht immer im verlangten Elternelement an, sondern z. B. auf dem Formular; das
-  // gilt für jedes Werkzeug (In Reihe duplizieren, Einfassen, Beschriftungen, Rückgängig).
+  // gilt für jedes Werkzeug (In Reihe duplizieren, Einpacken, Beschriftungen, Rückgängig).
   TAtlasDuplicateRow.PlaceIn(Result, AParent);
 end;
 
