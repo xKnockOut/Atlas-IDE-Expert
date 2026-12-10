@@ -32,6 +32,7 @@ type
     FStoredKnown: Boolean;
     FStoredChanges: TArray<TAtlasSnapshotChange>;
     function Services: TAtlasSnapshotServices;
+    procedure FillListeners(var AServices: TAtlasSnapshotServices);
     function Project(AKind: TAtlasCompileKind): TAtlasCompileProject;
     function Failure(const AFile: string): TArray<TAtlasCompilerMessage>;
   public
@@ -165,7 +166,12 @@ begin
       FDiffCurrent := ACurrent;
       Inc(FDiffs);
     end;
-  Result.Stored :=
+  FillListeners(Result);
+end;
+
+procedure TAtlasSnapshotServiceTests.FillListeners(var AServices: TAtlasSnapshotServices);
+begin
+  AServices.Stored :=
     procedure(const ATarget: TAtlasSnapshotTarget; ATime: TDateTime; AKnown: Boolean;
       const AChanges: TArray<TAtlasSnapshotChange>)
     begin
@@ -173,17 +179,17 @@ begin
       FStoredKnown := AKnown;
       FStoredChanges := AChanges;
     end;
-  Result.CurrentText :=
+  AServices.CurrentText :=
     function(AFile: string): string
     begin
       Result := 'neu:' + ExtractFileName(AFile);
     end;
-  Result.Message :=
+  AServices.Message :=
     procedure(AText: string)
     begin
       FMessages.Add(AText);
     end;
-  Result.Defer :=
+  AServices.Defer :=
     procedure(AAction: TProc)
     begin
       AAction();

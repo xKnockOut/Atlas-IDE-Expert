@@ -9,9 +9,7 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Report,
-  Atlas.Plugin.Build.SlowBuild,
-  Atlas.IDE.Build.Messages.Contract;
+  Atlas.Plugin.Build.Contract.Report;
 
 type
   [TestFixture]
@@ -41,6 +39,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Build.Messages.Contract,
   Atlas.IDE.Build.Messages.Hosting.Service;
 
 procedure TAtlasBuildMessagesSlowTests.SetUp;
