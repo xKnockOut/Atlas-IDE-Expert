@@ -8,6 +8,7 @@
 interface
 
 uses
+  System.Classes,
   System.Types;
 
 type
@@ -62,6 +63,7 @@ type
     function ShiftOf(const AGroup: TRect; const ALayout: TAtlasDuplicateLayout; ACopy: Integer): TPoint;
     function EntryOf(const AEntries: TArray<string>; AIndex: Integer): string;
     function PreviewText(const ANames: TArray<TArray<string>>): string;
+    procedure PlaceIn(AComponent, AParent: TComponent);
   end;
 
 implementation
