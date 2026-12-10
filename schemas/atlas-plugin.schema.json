@@ -4543,6 +4543,25 @@
         "Unknown symbol"
       ]
     },
+    "BuildObsoleteBranches": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.obsoleteBranches",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Veraltete Versionszweige (Befehl „Veraltete Versionszweige auflösen“: Zweige, die für alle unterstützten Delphi-Versionen gleich ausfallen, im ganzen Projekt auflösen)",
+      "x-captionEn": "Obsolete version branches (command \"Resolve obsolete version branches\": resolve branches that have the same result for all supported Delphi versions in the whole project)",
+      "x-issue": "#574",
+      "x-keywords": [
+        "Versionszweige",
+        "CompilerVersion",
+        "IFDEF",
+        "Obsolete version branches",
+        "Old Delphi versions"
+      ]
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,

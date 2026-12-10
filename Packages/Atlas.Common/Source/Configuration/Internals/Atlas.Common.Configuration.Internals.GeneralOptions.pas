@@ -22,7 +22,8 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Internals.JsonTree,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.DelphiVersions.Supported;
 
 {$SCOPEDENUMS ON}
 
@@ -32,7 +33,7 @@ type
     UnknownEncodingExpectedUtf8, MemoryBudgetMbMustBeAWhole, RequestTimeoutMsMustBeAWhole, AllowedAreDebugInfoWarning,
     DiagnosticsLogDaysMustBeA, AllowedAreTrueFalseAlphabetic, UsesKeepMustBeAList, DeadCodeMustBeAList,
     SlashCommandsDisabledMustBeA, AllowedAreCommentsLines, AllowedAreOriginAlphabetic, CheckThreadsMustBeAWhole,
-    ConditionalsMustBeAList);
+    ConditionalsMustBeAList, UnknownVersionExpectedExample);
 
 const
   cTexts: array[TGeneralOptionsText] of TAtlasText = (
@@ -62,7 +63,9 @@ const
     (De: '"checkThreads" muss eine ganze Zahl von 0 (automatisch) bis 64 sein';
      En: '"checkThreads" must be a whole number from 0 (automatic) to 64'),
     (De: '"conditionals.external" muss eine Liste von Symbolen sein';
-     En: '"conditionals.external" must be a list of symbols'));
+     En: '"conditionals.external" must be a list of symbols'),
+    (De: 'Unbekannte Delphi-Version in "versions.minimum"; erwartet z. B. "12", "10.4", "XE7" oder "23.0" für Delphi 12';
+     En: 'Unknown Delphi version in "versions.minimum"; expected e.g. "12", "10.4", "XE7" or "23.0" for Delphi 12'));
 
 {$SCOPEDENUMS OFF}
 
@@ -518,6 +521,41 @@ begin
   ATarget.ConditionalsExternal := ASource.ConditionalsExternal;
 end;
 
+{ versions }
+
+procedure ReadVersionsMinimum(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mText: string;
+  mVersion: Double;
+begin
+  if AReader.ExpectString(AValue, 'versions.' + AKey, mText) then
+  begin
+    mText := Trim(mText);
+    if TSupportedVersions.TryParse(mText, mVersion) then
+    begin
+      ASettings.VersionsMinimum := mText;
+    end
+    else
+    begin
+      AReader.ReportNode(AValue, cTexts[TGeneralOptionsText.UnknownVersionExpectedExample].Text);
+    end;
+  end;
+end;
+
+const
+  cVersionsMembers: array[0..0] of TMemberOption = ((Key: 'minimum'; Read: ReadVersionsMinimum));
+
+procedure ReadVersions(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
+begin
+  AReader.ReadObject(ANode, 'versions', [], cVersionsMembers, ASettings);
+end;
+
+procedure TakeVersions(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
+begin
+  ATarget.VersionsMinimum := ASource.VersionsMinimum;
+end;
+
 { slashCommands }
 
 procedure ReadSlashDisabled(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
@@ -613,7 +651,7 @@ begin
 end;
 
 const
-  cSections: array[0..24] of TConfigurationSection = (
+  cSections: array[0..25] of TConfigurationSection = (
     (Section: 'delphiVersion'; Read: ReadDelphiVersion; Take: TakeDelphiVersion),
     (Section: 'minDelphiVersion'; Read: ReadMinDelphiVersion; Take: TakeMinDelphiVersion),
     (Section: 'language'; Read: ReadLanguage; Take: TakeLanguage),
@@ -637,6 +675,7 @@ const
     (Section: 'usesKeep'; Read: ReadUsesKeep; Take: TakeUsesKeep),
     (Section: 'deadCode'; Read: ReadDeadCode; Take: TakeDeadCode),
     (Section: 'conditionals'; Read: ReadConditionals; Take: TakeConditionals),
+    (Section: 'versions'; Read: ReadVersions; Take: TakeVersions),
     (Section: 'slashCommands'; Read: ReadSlashCommands; Take: TakeSlashCommands),
     (Section: '$schema'; Read: nil; Take: nil)
   );

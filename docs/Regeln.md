@@ -14,7 +14,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Datenbank](#gruppe-database) | 7 |
 | [Compiler vorab](#gruppe-compiler) | 101 |
 | [Robustheit und Muster](#gruppe-robustness) | 15 |
-| [Migration](#gruppe-migration) | 6 |
+| [Migration](#gruppe-migration) | 7 |
 | [Performance](#gruppe-performance) | 7 |
 | [Sicherheit](#gruppe-security) | 12 |
 | [Komponenten](#gruppe-components) | 9 |
@@ -317,6 +317,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Regel | Name | Kategorie | Schweregrad |
 |---|---|---|---|
+| [`obsolete-version-branch`](#obsolete-version-branch) | Veralteter Versionszweig | Code Smell | Information |
 | [`pointer-integer-cast`](#pointer-integer-cast) | Zeiger in einer 32-Bit-Zahl | Bug | Warnung |
 | [`handle-as-integer`](#handle-as-integer) | Handle oder Nachrichtenparameter in einer 32-Bit-Zahl | Bug | Warnung |
 | [`window-long-ptr`](#window-long-ptr) | …LongPtr statt …Long für Zeiger und Handles | Bug | Warnung |
@@ -3917,6 +3918,30 @@ Richtig:
 {$IFDEF DEBUG}
   Protokoll.Ausfuehrlich := True;
 {$ENDIF}
+```
+
+<a id="obsolete-version-branch"></a>
+### obsolete-version-branch
+
+**Veralteter Versionszweig** · Code Smell · Information · Gruppe Migration
+
+Ein bedingter Zweig, dessen Bedingung für alle unterstützten Delphi-Versionen denselben Wert hat: {$IF CompilerVersion < 20} ist nie wahr, {$IFDEF UNICODE} immer, {$IFDEF VER150} nie. Unterstützt ist alles ab versions.minimum in atlas.json („12“, „10.4“, „XE7“, „2009“ oder wie in der Registry „23.0“ für Delphi 12), sonst ab minDelphiVersion, sonst ab Delphi 12. Die Regel spielt jeden Zweig durch alle Compilerversionen ab dieser und durch eine ferne künftige durch; {$IF CompilerVersion < 40} gilt also nicht als immer wahr, nur weil Atlas keine neuere Version kennt. Symbole, die vom Compiler abhängen (VER…, UNICODE, CONDITIONALEXPRESSIONS), wertet sie je Version aus; jedes andere Symbol (MSWINDOWS, DEBUG, eigene) kann jedes Projekt anders setzen und wird mit beiden Werten durchgespielt: {$IF (CompilerVersion < 20) or Defined(MYLIB)} bleibt stehen, {$IF (CompilerVersion < 20) and Defined(MYLIB)} ist nie wahr. Was der Auswerter nicht kennt (Konstanten des Codes, Declared, {$IFOPT}), lässt den Zweig in Ruhe, ebenso Zweige mit mehr als vier unbekannten Symbolen. Ein Zweig in einem anderen veralteten Zweig wird nicht einzeln gemeldet. Nur ein Hinweis: Der Zweig übersetzt weiter, er ist nur Ballast, sobald die alten Versionen entfallen. Schnellkorrektur: löst den Zweig auf; die Direktiven und der nie gewählte Teil verschwinden, der gewählte Teil bleibt ohne Direktive stehen (eine Direktive allein in ihrer Zeile nimmt die Zeile mit), verschachtelte veraltete Zweige werden mit aufgelöst. Das ganze Projekt auf einmal, mit Vorschau je Datei und einem Rückgängig-Schritt je Datei, ist der Befehl „Veraltete Versionszweige auflösen“ (Einstellung build.obsoleteBranches).
+
+Mit Treffer:
+
+```pascal
+// versions.minimum "12"
+{$IF CompilerVersion < 20}
+  Result := OldWay(A);
+{$ELSE}
+  Result := NewWay(A);
+{$IFEND}
+```
+
+Richtig:
+
+```pascal
+Result := NewWay(A);
 ```
 
 <a id="project-output-shared"></a>

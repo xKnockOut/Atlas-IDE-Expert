@@ -265,6 +265,7 @@ begin
       Result := mCore.Configuration.GlobalSettingsFile;
     end;
   Result.ProjectSourceFiles := ProjectFiles;
+  Result.ReadText := ReadText;
   Result.Workspaces := CommandWorkspaces;
   Result.IsSelectedProject :=
     function(AWorkspace: TCoreWorkspace): Boolean

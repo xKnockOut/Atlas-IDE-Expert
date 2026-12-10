@@ -38,6 +38,7 @@ type
     UnitSourcesCommand, SettingsSearchPathDoctor,
     ConditionalSymbolsCommand, SettingsConditionalSymbols,
     SettingsAutoRebuild, SettingsAutoRebuildAsk, SettingsAutoRebuildAlways, SettingsAutoRebuildNever,
+    ObsoleteBranchesCommand, SettingsObsoleteBranches,
     GroupAffectedCommand);
 
   TAtlasBuildTexts = class
@@ -138,6 +139,8 @@ const
      'Einmal fragen und den Grund nennen',
      'Ohne Rückfrage neu bauen (Hinweis im Meldungsfenster)',
      'Nie eingreifen',
+     'Atlas: Veraltete Versionszweige auflösen …',
+     'Veraltete Versionszweige (Befehl „Veraltete Versionszweige auflösen“: Zweige, die für alle unterstützten Delphi-Versionen gleich ausfallen, im ganzen Projekt auflösen)',
      'Atlas: Betroffene Projekte der Gruppe bauen …'),
     ('Start profile: …',
      'Run task …',
@@ -222,6 +225,8 @@ const
      'Ask once and name the reason',
      'Rebuild without asking (note in the Messages view)',
      'Never step in',
+     'Atlas: Resolve obsolete version branches…',
+     'Obsolete version branches (command "Resolve obsolete version branches": resolve branches that have the same result for all supported Delphi versions in the whole project)',
      'Atlas: Build affected projects of the group …'));
 
 { TAtlasBuildTexts }
