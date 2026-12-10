@@ -389,6 +389,10 @@ type
     /// und der größten Zunahme je Unit (#559, build.analyzeExeSize). Der Befehl „Größe der exe“ wirkt davon
     /// unabhängig. Braucht die detaillierte Map-Datei in den Projektoptionen.</summary>
     BuildAnalyzeExeSize: Boolean;
+    /// <summary>Beim Bauen eines installierten Design-Packages dieses vorher aus der IDE entladen (offene Formulare
+    /// mit Komponenten daraus nach Rückfrage schließen) und nach dem Build neu laden (#534,
+    /// build.reloadPackages). Aus = die IDE verhält sich wie bisher.</summary>
+    BuildReloadPackages: Boolean;
     /// <summary>Suchfenster für Projektoptionen (#792, dialogs.projectOptionsSearch, Befehl Atlas.ProjectOptionSearch
     /// und Präfix „option:“ der Befehlspalette): Option nach Name, Compiler-Schalter oder Wert finden, mit Seite und
     /// Wert je Konfiguration. Aus = kein Befehl, kein Präfix, keine Anfrage.</summary>
@@ -483,6 +487,9 @@ type
     /// <summary>Nach den Compilerfehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und
     /// fremde prüfen und melden (build.checkDcus, #552).</summary>
     BuildCheckDcus: Boolean;
+    /// <summary>Kombinationen für „Alle Kombinationen bauen“ (build.matrix, #553): „Konfiguration|Plattform“ durch
+    /// Komma getrennt; leer = alle, die das Projekt kennt.</summary>
+    BuildMatrix: string;
     /// <summary>So viele erfolgreiche Builds merkt sich Atlas für „Was hat den Build kaputt gemacht?“
     /// (build.snapshots, #555); 0 = aus.</summary>
     BuildSnapshots: Integer;
@@ -651,6 +658,7 @@ begin
   Result.DefaultCompilerMessages;
   Result.BuildRuntimeFilesAfterRelease := False;
   Result.BuildAnalyzeExeSize := True;
+  Result.BuildReloadPackages := False;
   Result.DialogsProjectOptionsSearch := True;
   Result.DialogsPathEditor := True;
   Result.BuildSearchPathDoctor := True;
@@ -664,6 +672,7 @@ begin
   Result.BuildCheckGroupOrder := True;
   Result.BuildCheckOutputDirs := True;
   Result.BuildCheckDcus := True;
+  Result.BuildMatrix := '';
   Result.BuildSnapshots := cDefaultSnapshots;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
@@ -785,6 +794,7 @@ begin
   ExchangeCompilerMessages(AIo);
   AIo.Flag('BuildRuntimeFilesAfterRelease', BuildRuntimeFilesAfterRelease);
   AIo.Flag('BuildAnalyzeExeSize', BuildAnalyzeExeSize);
+  AIo.Flag('BuildReloadPackages', BuildReloadPackages);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
   ExchangeTasks(AIo);
@@ -793,6 +803,7 @@ begin
   AIo.Flag('BuildCheckGroupOrder', BuildCheckGroupOrder);
   AIo.Flag('BuildCheckOutputDirs', BuildCheckOutputDirs);
   AIo.Flag('BuildCheckDcus', BuildCheckDcus);
+  AIo.Text('BuildMatrix', BuildMatrix);
   AIo.Number('BuildSnapshots', BuildSnapshots);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);

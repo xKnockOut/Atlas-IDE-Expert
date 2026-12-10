@@ -230,6 +230,17 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - The server computes it (`atlas.server.exeSize`, core in `Atlas.Common.ExeSize` and `Core.ExeSize`, origin from the bill of materials of #3613).
 - Command `Atlas.ExeSize` (Atlas menu › Build › Exe size by unit…)
 
+<a id="setting-buildreloadpackages"></a>
+### Reload design packages when building
+
+Building an installed design package otherwise means restarting the IDE to get the new components. With `build.reloadPackages` (off by default) Atlas does the unloading and loading.
+
+- Before the build Atlas unloads the package from memory (it stays in the list of installed packages) and loads the same package again afterwards, even if the build fails (then the old version, with a note).
+- This is for builds whose output is a `.bpl` that is installed as a package. IDE packages and Atlas itself are left out; after a successful build of Atlas a note says once that the new version is active after the IDE restarts.
+- If open forms use components from the package, Atlas asks whether to close them. With “Build without replacing”, in builds for the assistant (never a question) or when a form stays open, the build runs as before.
+- If unloading or loading fails, the reason is in the message view; the IDE loads the package at the next start.
+- Atlas only reloads packages it unloaded itself and never changes the package list.
+
 <a id="window-atlasprojectchanges"></a>
 ### Show project changes
 
@@ -455,6 +466,16 @@ Setting: `build.conditionalSymbols`
 - Limits: the command does not search include files; project options of the IDE that are not saved yet are not known to it
 
 Settings: `build.obsoleteBranches` (command), `versions.minimum` (oldest supported version, Settings › Rules)
+### Build all configurations and platforms (#553)
+
+The command “Build all combinations …” (Atlas menu › Build, also in the command palette) builds the active project one after another in every combination of configuration and platform the project knows (e.g. Debug|Win32, Release|Win64). An error in one combination does not stop the run.
+
+- Flow: Atlas builds with “Make” and waits for each build to finish. Atlas restores the IDE's configuration and platform after every build. If a build is already running the command does not start and says so
+- Selection: setting `build.matrix` (Options › Compiler), e.g. `Debug|Win32, Release|Win64`; empty = all. What the project does not know is shown as “not built” with the reason
+- Progress: status field “Build all: 2/6 Release|Win64”; a click (or the command again) cancels after the running build, the remaining combinations are then shown as “cancelled”. A running IDE build cannot be stopped midway
+- Result: a dialog with one row per combination (result, duration, number of errors, warnings and hints) and below it the messages of the chosen combination; a double click jumps to the place
+- “only here”: messages that occur in exactly one of the built combinations (same code, same file and line, same text) are marked. This shows `{$IFDEF}` branches that are compiled only in one configuration or platform. Hints do not count; with only one combination built there is no marking
+- Not implemented: the whole project group (only the active project), a setting per project instead of global, cancelling in the middle of a build
 
 ### Build tool for Claude Code
 

@@ -30,7 +30,7 @@ type
     SettingsBuildTabMarkersOff, InternalErrorCommand,
     SettingsBuildInternalErrorHelp,
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
-    SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
+    SettingsAnalyzeExeSize, SettingsReloadPackages, SettingsBuildInterfaceChangeCost,
     GroupOrderCommand, SettingsCheckGroupOrder,
     ComponentsCommand, SettingsBuildComponentsWindow,
     ProjectOptionSearchCommand, SettingsProjectOptionsSearch, SettingsCheckOutputDirs,
@@ -41,6 +41,7 @@ type
     ObsoleteBranchesCommand, SettingsObsoleteBranches,
     DcuCheckCommand, SettingsCheckDcus,
     GroupAffectedCommand,
+    MatrixCommand, SettingsBuildMatrix,
     SnapshotsCommand, SettingsSnapshots);
 
   TAtlasBuildTexts = class
@@ -122,6 +123,8 @@ const
      'Atlas: Größe der exe nach Units …',
      'Nach einem erfolgreichen Build die Größe der exe und die größte Zunahme melden (eine Zeile in der ' +
        'Meldungsansicht; braucht die detaillierte Map-Datei)',
+     'Installierte Design-Packages vor dem Bauen entladen und danach neu laden (offene Formulare mit ihren ' +
+       'Komponenten werden nach Rückfrage geschlossen)',
      'Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)',
      'Atlas: Projektgruppe prüfen …',
      'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
@@ -147,6 +150,8 @@ const
      'Nach den Fehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und fremde prüfen und ' +
        'melden',
      'Atlas: Betroffene Projekte der Gruppe bauen …',
+     'Atlas: Alle Kombinationen bauen …',
+     'Kombinationen für „Alle Kombinationen bauen“ (Konfiguration|Plattform, Komma; leer = alle)',
      'Atlas: Was hat den Build kaputt gemacht? …',
      'Schnappschüsse für „Was hat den Build kaputt gemacht?“ (`build.snapshots`): so viele erfolgreiche Builds merkt sich Atlas (0 = aus)'),
     ('Start profile: …',
@@ -213,6 +218,8 @@ const
      'Atlas: Exe size by unit…',
      'After a successful build, report the exe size and the biggest growth (one line in the message view; needs ' +
        'the detailed map file)',
+     'Unload installed design packages before the build and reload them afterwards (open forms using their ' +
+       'components are closed after asking)',
      'Show the cost of an interface change after saving (units, time)',
      'Atlas: Check project group …',
      'Check the compile order of the project group before every group build',
@@ -238,6 +245,8 @@ const
      'After the errors F2051, F2063 and F2084 check the .dcu in the search path for outdated, duplicate and ' +
        'foreign ones and report them',
      'Atlas: Build affected projects of the group …',
+     'Atlas: Build all combinations …',
+     'Combinations for “Build all combinations” (configuration|platform, comma; empty = all)',
      'Atlas: What broke the build? …',
      'Snapshots for "What broke the build?" (`build.snapshots`): the number of successful builds Atlas remembers (0 = off)'));
 

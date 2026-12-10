@@ -615,6 +615,7 @@ type
     property BuildRuntimeFilesAfterRelease: Boolean read FBuild.BuildRuntimeFilesAfterRelease
       write FBuild.BuildRuntimeFilesAfterRelease;
     property BuildAnalyzeExeSize: Boolean read FBuild.BuildAnalyzeExeSize write FBuild.BuildAnalyzeExeSize;
+    property BuildReloadPackages: Boolean read FBuild.BuildReloadPackages write FBuild.BuildReloadPackages;
     property DialogsProjectOptionsSearch: Boolean read FBuild.DialogsProjectOptionsSearch
       write FBuild.DialogsProjectOptionsSearch;
     property DialogsPathEditor: Boolean read FBuild.DialogsPathEditor write FBuild.DialogsPathEditor;
@@ -649,6 +650,7 @@ type
     property BuildCheckGroupOrder: Boolean read FBuild.BuildCheckGroupOrder write FBuild.BuildCheckGroupOrder;
     property BuildCheckOutputDirs: Boolean read FBuild.BuildCheckOutputDirs write FBuild.BuildCheckOutputDirs;
     property BuildCheckDcus: Boolean read FBuild.BuildCheckDcus write FBuild.BuildCheckDcus;
+    property BuildMatrix: string read FBuild.BuildMatrix write FBuild.BuildMatrix;
     property BuildSnapshots: Integer read FBuild.BuildSnapshots write FBuild.BuildSnapshots;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;

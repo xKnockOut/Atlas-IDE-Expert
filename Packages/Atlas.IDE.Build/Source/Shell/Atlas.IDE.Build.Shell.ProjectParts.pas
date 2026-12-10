@@ -66,6 +66,7 @@ uses
   Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.ExeSize,
+  Atlas.IDE.Build.Shell.PackageReload,
   Atlas.IDE.Build.Shell.Components,
   Atlas.IDE.Build.Shell.ProjectOptionSearch,
   Atlas.IDE.Build.Shell.PathEditor,
@@ -120,6 +121,16 @@ end;
 procedure StopExeSize;
 begin
   TAtlasBuildShellExeSize.Stop;
+end;
+
+procedure StartPackageReload;
+begin
+  TAtlasBuildShellPackageReload.Start;
+end;
+
+procedure StopPackageReload;
+begin
+  TAtlasBuildShellPackageReload.Stop;
 end;
 
 procedure StartComponents;
@@ -220,6 +231,9 @@ begin
     // Größe der exe nach Units (#559): Befehl auf Abruf; der Teilnehmer an den Compile-Ereignissen prüft die
     // Einstellung build.analyzeExeSize bei jedem Build.
     SafePart('ExeSize', nil, TAtlasBuildShellExeSize.Started, StartExeSize, StopExeSize),
+    // Design-Packages beim Bauen neu laden (#534): der Teilnehmer prüft die Einstellung build.reloadPackages bei
+    // jedem Build.
+    SafePart('PackageReload', nil, TAtlasBuildShellPackageReload.Started, StartPackageReload, StopPackageReload),
     // Fenster „Atlas Components“ (#3618): Stückliste des aktiven Projekts, solange build.componentsWindow an ist.
     SafePart('Components',
       function: Boolean

@@ -68,6 +68,8 @@ begin
   Switch('build.runtimeFilesAfterRelease', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsRuntimeFilesAfterRelease));
   // Größe der exe nach dem Build melden (#559).
   Switch('build.analyzeExeSize', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsAnalyzeExeSize));
+  // Installierte Design-Packages vor dem Bauen entladen, danach neu laden (#534).
+  Switch('build.reloadPackages', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsReloadPackages));
   // Folgefehler im Fenster „Compilermeldungen“ abschwächen (#560).
   Switch('build.dimFollowUpErrors', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildDimFollowUpErrors));
   // Error Insight nach dem Bauen mit dem Compiler vergleichen (#567).
@@ -113,6 +115,8 @@ begin
   Switch('build.checkOutputDirs', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckOutputDirs));
   // Veraltete und fremde .dcu nach F2051, F2063 und F2084 (#552).
   Switch('build.checkDcus', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckDcus));
+  // Alle Kombinationen bauen (#553).
+  Line('build.matrix', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildMatrix));
   // Versionsinfo aller Konfigurationen (#790); Reihenfolge wie cVersionAutoIncrementNames.
   Switch('dialogs.versionInfo', TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.SettingsWindow));
   Choice('dialogs.versionInfo.autoIncrement',

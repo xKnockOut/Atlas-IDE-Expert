@@ -201,6 +201,17 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Den Serverbefehl `atlas.server.exeSize` rechnet der Server (Kern in `Atlas.Common.ExeSize` und `Core.ExeSize`, Herkunft aus der Stückliste von #3613).
 - Befehl `Atlas.ExeSize` (Atlas-Menü › Build › Größe der exe nach Units …)
 
+<a id="setting-buildreloadpackages"></a>
+### Design-Packages beim Bauen neu laden
+
+Wer ein installiertes Design-Package baut, muss die IDE sonst neu starten, damit die neuen Komponenten da sind. Mit `build.reloadPackages` (standardmäßig aus) übernimmt Atlas das Entladen und Laden.
+
+- Vor dem Build entlädt Atlas das Package aus dem Speicher (es bleibt in der Liste der installierten Packages), danach lädt es dasselbe wieder, auch wenn der Build scheitert (dann die alte Fassung, mit einem Hinweis).
+- Gemeint sind Builds, deren Ausgabe eine `.bpl` ist, die als Package installiert ist. Packages der IDE und Atlas selbst bleiben außen vor; nach einem erfolgreichen Build von Atlas sagt ein Hinweis einmal, dass der neue Stand nach dem Neustart der IDE gilt.
+- Nutzen offene Formulare Komponenten aus dem Package, fragt Atlas, ob sie geschlossen werden sollen. Bei „Ohne Austausch bauen“, bei Builds im Auftrag des Assistenten (nie eine Frage) oder wenn ein Formular offen bleibt, läuft der Build wie bisher.
+- Schlägt das Entladen oder Laden fehl, steht der Grund in der Meldungsansicht; die IDE lädt das Package beim nächsten Start.
+- Beim Entladen der Palette ändern sich nur Packages, die Atlas selbst entladen hat; Atlas verändert keine Package-Liste.
+
 <a id="window-atlasprojectchanges"></a>
 ### Projektänderungen anzeigen
 
@@ -426,6 +437,16 @@ Einstellung: `build.conditionalSymbols`
 - Grenzen: Include-Dateien durchsucht der Befehl nicht; die Projektoptionen der IDE, die noch nicht gespeichert sind, kennt er nicht
 
 Einstellungen: `build.obsoleteBranches` (Befehl), `versions.minimum` (älteste unterstützte Version, Einstellungen › Prüfregeln)
+### Alle Konfigurationen und Plattformen bauen (#553)
+
+Der Befehl „Alle Kombinationen bauen …“ (Menü Atlas › Build, auch in der Befehlspalette) baut das aktive Projekt nacheinander in jeder Kombination aus Konfiguration und Plattform, die das Projekt kennt (z. B. Debug|Win32, Release|Win64). Ein Fehler in einer Kombination hält den Lauf nicht an.
+
+- Ablauf: Atlas baut mit „Erzeugen (Make)“ und wartet jeweils, bis der Build fertig ist. Konfiguration und Plattform der IDE stellt Atlas nach jedem Build wieder her. Läuft schon ein Build, startet der Befehl nicht und sagt es
+- Auswahl: Einstellung `build.matrix` (Optionen › Compiler), z. B. `Debug|Win32, Release|Win64`; leer = alle. Was das Projekt nicht kennt, wird als „nicht gebaut“ mit Grund gezeigt
+- Fortschritt: Statusfeld „Alle bauen: 2/6 Release|Win64“; ein Klick (oder der Befehl noch einmal) bricht nach dem laufenden Build ab, die übrigen Kombinationen stehen dann als „abgebrochen“ da. Ein laufender Build der IDE lässt sich nicht mittendrin anhalten
+- Ergebnis: ein Dialog mit einer Zeile je Kombination (Ergebnis, Dauer, Zahl der Fehler, Warnungen und Hinweise) und darunter den Meldungen der gewählten Kombination; Doppelklick springt zur Stelle
+- „nur hier“: Meldungen, die in genau einer der gebauten Kombinationen vorkommen (gleicher Code, gleiche Datei und Zeile, gleicher Text), sind markiert. Das zeigt `{$IFDEF}`-Zweige, die nur in einer Konfiguration oder Plattform übersetzt werden. Hinweise zählen dabei nicht; bei nur einer gebauten Kombination gibt es keine Markierung
+- Nicht umgesetzt: die ganze Projektgruppe (nur das aktive Projekt), eine Einstellung je Projekt statt global, Abbruch mitten im Build
 
 ### Bauen-Werkzeug für Claude Code
 
