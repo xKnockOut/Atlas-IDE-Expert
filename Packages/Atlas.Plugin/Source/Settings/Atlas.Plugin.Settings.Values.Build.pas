@@ -188,6 +188,9 @@ type
     /// <summary>Laufendes Programm vor dem Build beenden (build.stopRunningProgram, #551): ask (Rückfrage), always
     /// (ohne Rückfrage beenden) oder never (nichts tun). Programme im Debugger der IDE bleiben unberührt.</summary>
     BuildStopRunningProgram: string;
+    /// <summary>Neu bauen, wenn der Make der IDE nicht reicht (build.autoRebuild, #569): ask (einmal fragen, Grund
+    /// nennen), always (ohne Rückfrage, Hinweis im Meldungsfenster) oder never.</summary>
+    BuildAutoRebuild: string;
     /// <summary>Befehle „Tests ausführen“ und „Fehlgeschlagene Tests erneut ausführen“ (#69, Atlas.RunTests,
     /// Atlas.RunFailedTests); aus = Befehle, Code Lens und Lauf nach dem Build verschwinden.</summary>
     TestRun: Boolean;
@@ -387,6 +390,23 @@ type
     /// und Präfix „option:“ der Befehlspalette): Option nach Name, Compiler-Schalter oder Wert finden, mit Seite und
     /// Wert je Konfiguration. Aus = kein Befehl, kein Präfix, keine Anfrage.</summary>
     DialogsProjectOptionsSearch: Boolean;
+    /// <summary>Pfad-Editor für Such- und Bibliothekspfade (#781, dialogs.pathEditor, Befehle Atlas.PathEditorSearch
+    /// und Atlas.PathEditorLibrary): Liste mit aufgelöstem Pfad, Zustand je Eintrag, Abgleich der Konfigurationen und
+    /// Einfügen einer ;-Liste. Aus = keine Befehle, kein Fenster. Der IDE-Dialog bleibt unverändert.</summary>
+    DialogsPathEditor: Boolean;
+    /// <summary>Suchpfad-Doktor (#2624, build.searchPathDoctor, Befehl Atlas.UnitSources): Units, die mehrfach auf den
+    /// Such- und Bibliothekspfaden liegen, und veraltete .dcu des aktiven Projekts mit Aktionen. Aus = kein Befehl,
+    /// kein Fenster, keine Anfrage.</summary>
+    BuildSearchPathDoctor: Boolean;
+    /// <summary>Bedingte Symbole (#572, build.conditionalSymbols, Befehl Atlas.ConditionalSymbols): Abfragen von
+    /// Symbolen, die nirgends gesetzt sind, und Symbole, die nie abgefragt werden, im aktiven Projekt. Aus = kein
+    /// Befehl, kein Fenster, keine Anfrage. Die Regel undefined-conditional schaltet sich je Regel ab.</summary>
+    BuildConditionalSymbols: Boolean;
+    /// <summary>Veraltete Versionszweige (#574, build.obsoleteBranches, Befehl Atlas.ObsoleteBranches): löst die
+    /// Zweige, die für alle unterstützten Delphi-Versionen gleich ausfallen, im ganzen Projekt auf (Vorschau, ein
+    /// Rückgängig-Schritt je Datei). Aus = kein Befehl, keine Anfrage. Die Regel obsolete-version-branch schaltet sich
+    /// je Regel ab.</summary>
+    BuildObsoleteBranches: Boolean;
     /// <summary>Feld in der Statusleiste mit den Schaltern, die an der Cursorposition von der .dproj abweichen („R−
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
@@ -457,6 +477,9 @@ type
     BuildCheckGroupOrder: Boolean;
     /// <summary>Ausgabeordner der Gruppe mitprüfen (build.checkOutputDirs, #562).</summary>
     BuildCheckOutputDirs: Boolean;
+    /// <summary>Nach den Compilerfehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und
+    /// fremde prüfen und melden (build.checkDcus, #552).</summary>
+    BuildCheckDcus: Boolean;
     /// <summary>Kombinationen für „Alle Kombinationen bauen“ (build.matrix, #553): „Konfiguration|Plattform“ durch
     /// Komma getrennt; leer = alle, die das Projekt kennt.</summary>
     BuildMatrix: string;
@@ -614,6 +637,7 @@ begin
   Result.BuildOnOpenConfig := '';
   Result.BuildOnOpenPlatform := '';
   Result.BuildStopRunningProgram := cStopRunningProgramNames[0];
+  Result.BuildAutoRebuild := cAutoRebuildNames[0];
   Result.DefaultTests;
   Result.BuildZeroHints := False;
   Result.ShowInterfaceCost := True;
@@ -625,6 +649,10 @@ begin
   Result.BuildRuntimeFilesAfterRelease := False;
   Result.BuildAnalyzeExeSize := True;
   Result.DialogsProjectOptionsSearch := True;
+  Result.DialogsPathEditor := True;
+  Result.BuildSearchPathDoctor := True;
+  Result.BuildConditionalSymbols := True;
+  Result.BuildObsoleteBranches := True;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
@@ -632,6 +660,7 @@ begin
   Result.BuildNotifyAfterSeconds := TAtlasLongBuild.cDefaultSeconds;
   Result.BuildCheckGroupOrder := True;
   Result.BuildCheckOutputDirs := True;
+  Result.BuildCheckDcus := True;
   Result.BuildMatrix := '';
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
@@ -668,6 +697,7 @@ begin
   CheckOnSaveMaxMs := EnsureRange(CheckOnSaveMaxMs, cMinCheckMax, cMaxCheckMax);
   NormalizeOnOpen;
   BuildStopRunningProgram := NormalizedName(BuildStopRunningProgram, cStopRunningProgramNames);
+  BuildAutoRebuild := NormalizedName(BuildAutoRebuild, cAutoRebuildNames);
   BuildTabMarkers := NormalizedName(BuildTabMarkers, cBuildTabMarkerNames);
   // Nach dem Speichern genau eins von beiden: Die Syntaxprüfung der IDE gewinnt.
   if CheckOnSave then
@@ -735,9 +765,14 @@ begin
   AIo.Text('BuildOnOpenConfig', BuildOnOpenConfig);
   AIo.Text('BuildOnOpenPlatform', BuildOnOpenPlatform);
   AIo.Text('BuildStopRunningProgram', BuildStopRunningProgram);
+  AIo.Text('BuildAutoRebuild', BuildAutoRebuild);
   AIo.Flag('DialogsVersionInfo', DialogsVersionInfo);
   AIo.Text('DialogsVersionInfoAutoIncrement', DialogsVersionInfoAutoIncrement);
   AIo.Flag('DialogsProjectOptionsSearch', DialogsProjectOptionsSearch);
+  AIo.Flag('DialogsPathEditor', DialogsPathEditor);
+  AIo.Flag('BuildSearchPathDoctor', BuildSearchPathDoctor);
+  AIo.Flag('BuildConditionalSymbols', BuildConditionalSymbols);
+  AIo.Flag('BuildObsoleteBranches', BuildObsoleteBranches);
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);
@@ -753,6 +788,7 @@ begin
   AIo.Number('BuildNotifyAfterSeconds', BuildNotifyAfterSeconds);
   AIo.Flag('BuildCheckGroupOrder', BuildCheckGroupOrder);
   AIo.Flag('BuildCheckOutputDirs', BuildCheckOutputDirs);
+  AIo.Flag('BuildCheckDcus', BuildCheckDcus);
   AIo.Text('BuildMatrix', BuildMatrix);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);

@@ -10,6 +10,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Query.Contract;
 
 type
@@ -39,6 +40,9 @@ type
     function Session: string;
     /// <summary>Symbolindex aller Projekte der Gruppe.</summary>
     function Index: ISymbolIndex;
+    /// <summary>Unit-Suche des Hauptprojekts in der Reihenfolge des Compilers (#2624); nil, solange das Projekt noch
+    /// nicht geladen ist.</summary>
+    function UnitLookup: IUnitLookup;
     /// <summary>Lädt AUnitName über die Suchpfade des ersten Projekts nach, das sie findet.</summary>
     function EnsureUnit(const AUnitName: string): Boolean;
     /// <summary>EnsureUnit als Methodenreferenz für Dienste, die nachladen.</summary>

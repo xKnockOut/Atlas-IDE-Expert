@@ -10,8 +10,11 @@ interface
 uses
   System.Generics.Collections,
   System.JSON,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Compiler.Backend,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Lsp.Commands,
   Lsp.Processes,
   Adapters.Lsp.Sbom,
@@ -29,6 +32,7 @@ type
   TShellServerSetProjectProc = reference to procedure(const AScope, AProject: string);
   TShellServerRetryFunc = reference to function(const AUri: string): Integer;
   TShellServerRecheckProc = reference to procedure;
+  TShellServerReadTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
 
   /// <summary>Was die Befehle am Server von der Komposition brauchen.</summary>
   TShellServerCommandServices = record
@@ -52,6 +56,8 @@ type
     RetryCrashCase: TShellServerRetryFunc;
     /// <summary>Neue Generation der Diagnosen: alle Ergebnis-Ids veralten.</summary>
     Recheck: TShellServerRecheckProc;
+    /// <summary>Quelltext einer Datei: offener Puffer des Servers, sonst die Platte.</summary>
+    ReadText: TShellServerReadTextFunc;
   end;
 
   /// <summary>Befehle am Server selbst.</summary>
@@ -74,12 +80,19 @@ type
     function RunProjectOptions(const AArguments: TJSONArray): TJSONValue;
     function RunProjectChanges(const AArguments: TJSONArray): TJSONValue;
     function RunGroupOrder(const AArguments: TJSONArray): TJSONValue;
+    function RunDcuCheck(const AArguments: TJSONArray): TJSONValue;
     function RunProjectSbom(const AArguments: TJSONArray): TJSONValue;
     function RunSbomComponents(const AArguments: TJSONArray): TJSONValue;
     function RunSbomDetails(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Einstellungen des geladenen Projekts für die Stückliste (#3617).</summary>
     function SbomSettings: TLspSbomSettingsFunc;
     function RunProjectOptionSearch(const AArguments: TJSONArray): TJSONValue;
+    function RunUnitSources(const AArguments: TJSONArray): TJSONValue;
+    function RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
+    function RunObsoleteBranches(const AArguments: TJSONArray): TJSONValue;
+    function ExternalConditionalsOf(const AProject: string): TArray<string>;
+    function SettingsOf(const AProject: string): TServerSettings;
+    function UnitSourcesOf(const AProject: string; out ALookup: IUnitLookup; out AIndex: ISymbolIndex): Boolean;
     function ProjectWorkspaces: TArray<TCoreWorkspace>;
     /// <summary>Arbeitsbereiche mit Index-Cache und den Prozessen daran (#62).</summary>
     function CollectProcesses: TArray<TLspProcessWorkspace>;
@@ -104,22 +117,28 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Cache,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.GroupOrder,
+  Atlas.Common.Projects.Paths,
+  Atlas.Common.Projects.DcuCheck,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.SettingsCommands,
   Lsp.ProjectChanges,
   Lsp.GroupOrder,
+  Lsp.DcuCheck,
+  Adapters.Lsp.DcuFiles,
   Lsp.ProjectSbom,
   Lsp.SbomComponents,
   Lsp.SbomDetails,
   Shell.Composition.Sbom,
   Lsp.ProjectOptionSearch,
+  Lsp.UnitSources,
+  Lsp.ConditionalOverview,
+  Editing.ObsoleteBranches.Protocol,
   Core.Linter.Files,
   Rules.SettingsCatalog,
   Lsp.PullDiagnostics,
@@ -454,6 +473,137 @@ begin
   Result := TLspGroupOrder.Run(AArguments, mReader);
 end;
 
+function TShellServerCommands.UnitSourcesOf(const AProject: string; out ALookup: IUnitLookup;
+  out AIndex: ISymbolIndex): Boolean;
+var
+  mProject: string;
+  mWorkspace: TCoreWorkspace;
+begin
+  Result := False;
+  ALookup := nil;
+  AIndex := nil;
+  mProject := AProject;
+  if mProject = '' then
+  begin
+    mProject := FServices.ActiveProject();
+  end;
+  for mWorkspace in ProjectWorkspaces do
+  begin
+    if (mProject = '') or SameText(TProjectPaths.Normalize(mWorkspace.State.ProjectFileName),
+      TProjectPaths.Normalize(mProject)) then
+    begin
+      ALookup := mWorkspace.State.UnitLookup;
+      AIndex := mWorkspace.Index;
+      Exit(ALookup <> nil);
+    end;
+  end;
+end;
+
+function TShellServerCommands.RunUnitSources(const AArguments: TJSONArray): TJSONValue;
+var
+  mFind: TLspUnitSourcesFind;
+begin
+  // Suchpfad-Doktor (#2624): alle Fundorte der Units, die das Projekt verwendet.
+  mFind :=
+    function(const AProject: string; out ALookup: IUnitLookup; out AIndex: ISymbolIndex): Boolean
+    begin
+      Result := UnitSourcesOf(AProject, ALookup, AIndex);
+    end;
+  Result := TLspUnitSources.Run(AArguments, mFind);
+end;
+
+function TShellServerCommands.SettingsOf(const AProject: string): TServerSettings;
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  // Die Einstellungen des Arbeitsbereichs, der das Projekt geladen hat; sonst die Vorgaben.
+  Result := TServerSettings.Default;
+  for mWorkspace in ProjectWorkspaces do
+  begin
+    if SameText(TProjectPaths.Normalize(mWorkspace.State.ProjectFileName), TProjectPaths.Normalize(AProject)) then
+    begin
+      Result := mWorkspace.Configuration.Settings;
+      Exit;
+    end;
+  end;
+end;
+
+function TShellServerCommands.ExternalConditionalsOf(const AProject: string): TArray<string>;
+begin
+  // Ohne geladenes Projekt gibt es keine Symbole von außen.
+  Result := SettingsOf(AProject).ConditionalsExternal;
+end;
+
+function TShellServerCommands.RunObsoleteBranches(const AArguments: TJSONArray): TJSONValue;
+var
+  mSources: TObsoleteBranchesSources;
+begin
+  // Veraltete Versionszweige des Projekts (#574): gelesen wird über die offenen Puffer, sonst von der Platte.
+  mSources := Default(TObsoleteBranchesSources);
+  mSources.DefaultProject := FServices.ActiveProject();
+  mSources.Minimum :=
+    function(const AProject: string): string
+    begin
+      Result := SettingsOf(AProject).SupportedMinimum;
+    end;
+  mSources.FileExists :=
+    function(const AFileName: string): Boolean
+    begin
+      Result := TFile.Exists(AFileName);
+    end;
+  mSources.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := FServices.ReadText(AFileName, AText);
+    end;
+  Result := TObsoleteBranchesProtocol.Run(AArguments, mSources);
+end;
+
+function TShellServerCommands.RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
+var
+  mSources: TLspConditionalSources;
+begin
+  // Bedingte Symbole des Projekts (#572): gelesen wird von der Platte, ein Projekt muss nicht geladen sein.
+  mSources := Default(TLspConditionalSources);
+  mSources.DefaultProject := FServices.ActiveProject();
+  mSources.External :=
+    function(const AProject: string): TArray<string>
+    begin
+      Result := ExternalConditionalsOf(AProject);
+    end;
+  mSources.FileExists :=
+    function(const AFileName: string): Boolean
+    begin
+      Result := TFile.Exists(AFileName);
+    end;
+  mSources.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TLinterFiles.ReadText(AFileName, AText);
+    end;
+  Result := TLspConditionalOverview.Run(AArguments, mSources);
+end;
+
+function TShellServerCommands.RunDcuCheck(const AArguments: TJSONArray): TJSONValue;
+var
+  mList: TDcuListFolder;
+  mHeader: TDcuReadHeader;
+begin
+  // Veraltete, doppelte und fremde .dcu im Suchpfad (#552); gelesen wird von der Platte. Anonyme Methoden darum:
+  // FPC stürzt ab, wenn eine Methode direkt an eine Methodenreferenz übergeben wird.
+  mList :=
+    function(const AFolder: string): TArray<TDcuListing>
+    begin
+      Result := TLspDcuFiles.ListFolder(AFolder);
+    end;
+  mHeader :=
+    function(const AFileName: string; ACount: Integer): TBytes
+    begin
+      Result := TLspDcuFiles.ReadHeader(AFileName, ACount);
+    end;
+  Result := TLspDcuCheck.Run(AArguments, mList, mHeader);
+end;
+
 function TShellServerCommands.ProjectWorkspaces: TArray<TCoreWorkspace>;
 var
   mWorkspace: TCoreWorkspace;
@@ -511,6 +661,8 @@ begin
   ACommands.RegisterConcurrent(TLspProjectChanges.cCommand, RunProjectChanges);
   // Kompilierreihenfolge der Projektgruppe prüfen und Abhängigkeiten eintragen (#557).
   ACommands.RegisterConcurrent(TLspGroupOrder.cCommand, RunGroupOrder);
+  // Veraltete und fremde .dcu im Suchpfad eines Projekts finden (#552).
+  ACommands.RegisterConcurrent(TLspDcuCheck.cCommand, RunDcuCheck);
   // Stückliste eines Projekts für den Release-Build, Befunde an den Bibliotheken (#3617).
   ACommands.RegisterConcurrent(TLspProjectSbom.cCommand, RunProjectSbom);
   // Fenster „Atlas Components“: Komponenten lesen und Angaben ergänzen (#3618).
@@ -518,6 +670,12 @@ begin
   ACommands.RegisterConcurrent(TLspSbomDetails.cCommand, RunSbomDetails);
   // Suche über alle Projektoptionen (#792).
   ACommands.RegisterConcurrent(TLspProjectOptionSearch.cCommand, RunProjectOptionSearch);
+  // Suchpfad-Doktor (#2624).
+  ACommands.RegisterConcurrent(TLspUnitSources.cCommand, RunUnitSources);
+  // Bedingte Symbole des Projekts (#572).
+  ACommands.RegisterConcurrent(TLspConditionalOverview.cCommand, RunConditionalSymbols);
+  // Veraltete Versionszweige des Projekts (#574).
+  ACommands.RegisterConcurrent(TObsoleteBranchesProtocol.cCommand, RunObsoleteBranches);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);

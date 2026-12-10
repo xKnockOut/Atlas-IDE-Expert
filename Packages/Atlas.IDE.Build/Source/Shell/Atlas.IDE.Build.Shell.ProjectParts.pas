@@ -1,11 +1,11 @@
 ﻿unit Atlas.IDE.Build.Shell.ProjectParts;
 
-// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790, #792):
-// Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe,
-// Stückliste (Components), Optionssuche und Versionsinfo.
-// Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal),
-// die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw. build.componentsWindow an ist. Die
-// Composition fügt die Teile ihrer eigenen an.
+// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790,
+// #792, #781, #2624, #572, #574): Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe,
+// Stückliste (Components), Optionssuche, Pfad-Editor, Suchpfad-Doktor, Bedingte Symbole, Versionsinfo und veraltete
+// Versionszweige. Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe
+// (nicht Minimal), die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw.
+// build.componentsWindow an ist. Die Composition fügt die Teile ihrer eigenen an.
 
 interface
 
@@ -26,10 +26,30 @@ type
     class function ChangesStarted: Boolean; static;
     /// <summary>Befehl „Projektänderungen anzeigen“.</summary>
     class procedure ShowChanges; static;
+    /// <summary>Läuft der Teil „Betroffene bauen“ (#565)?</summary>
+    class function AffectedStarted: Boolean; static;
+    /// <summary>Befehl „Betroffene Projekte der Gruppe bauen“.</summary>
+    class procedure RunAffected; static;
     /// <summary>Läuft der Teil Optionssuche (#792)?</summary>
     class function SearchStarted: Boolean; static;
     /// <summary>Befehl „Optionen suchen“.</summary>
     class procedure ShowSearch; static;
+    /// <summary>Läuft der Teil Bedingte Symbole (#572)?</summary>
+    class function ConditionalSymbolsStarted: Boolean; static;
+    /// <summary>Befehl „Bedingte Symbole“.</summary>
+    class procedure ShowConditionalSymbols; static;
+    class function ObsoleteBranchesStarted: Boolean; static;
+    class procedure ShowObsoleteBranches; static;
+    /// <summary>Läuft der Teil Suchpfad-Doktor (#2624)?</summary>
+    class function UnitSourcesStarted: Boolean; static;
+    /// <summary>Befehl „Fundorte der Units“.</summary>
+    class procedure ShowUnitSources; static;
+    /// <summary>Läuft der Teil Pfad-Editor (#781)?</summary>
+    class function PathEditorStarted: Boolean; static;
+    /// <summary>Befehl „Suchpfad bearbeiten“.</summary>
+    class procedure ShowPathSearch; static;
+    /// <summary>Befehl „Bibliothekspfad bearbeiten“.</summary>
+    class procedure ShowPathLibrary; static;
     /// <summary>Palettenquelle „option:“ (#792); nil, solange der Teil nicht läuft.</summary>
     class function SearchPaletteSource: IAtlasPaletteSource; static;
   end;
@@ -46,7 +66,13 @@ uses
   Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Shell.Components,
   Atlas.IDE.Build.Shell.ProjectOptionSearch,
-  Atlas.IDE.Build.Shell.VersionInfo;
+  Atlas.IDE.Build.Shell.PathEditor,
+  Atlas.IDE.Build.Shell.UnitSources,
+  Atlas.IDE.Build.Shell.ConditionalSymbols,
+  Atlas.IDE.Build.Shell.Affected,
+  Atlas.IDE.Build.Shell.Rebuild,
+  Atlas.IDE.Build.Shell.VersionInfo,
+  Atlas.IDE.Build.Shell.ObsoleteBranches;
 
 var
   GScope: IAtlasModuleScope;
@@ -113,6 +139,36 @@ begin
   TAtlasBuildShellProjectOptionSearch.Stop;
 end;
 
+procedure StartPathEditor;
+begin
+  TAtlasBuildShellPathEditor.Start;
+end;
+
+procedure StopPathEditor;
+begin
+  TAtlasBuildShellPathEditor.Stop;
+end;
+
+procedure StartUnitSources;
+begin
+  TAtlasBuildShellUnitSources.Start(GScope);
+end;
+
+procedure StopUnitSources;
+begin
+  TAtlasBuildShellUnitSources.Stop;
+end;
+
+procedure StartConditionalSymbols;
+begin
+  TAtlasBuildShellConditionalSymbols.Start(GScope);
+end;
+
+procedure StopConditionalSymbols;
+begin
+  TAtlasBuildShellConditionalSymbols.Stop;
+end;
+
 procedure StartVersionInfo;
 begin
   TAtlasBuildShellVersionInfo.Start;
@@ -121,6 +177,16 @@ end;
 procedure StopVersionInfo;
 begin
   TAtlasBuildShellVersionInfo.Stop;
+end;
+
+procedure StartObsoleteBranches;
+begin
+  TAtlasBuildShellObsoleteBranches.Start(GScope);
+end;
+
+procedure StopObsoleteBranches;
+begin
+  TAtlasBuildShellObsoleteBranches.Stop;
 end;
 
 /// <summary>Teil ab Stufe Safe; AEnabled = nil: immer, sonst solange der Schalter an ist.</summary>
@@ -164,12 +230,43 @@ begin
       begin
         Result := TAtlasIdeSettings.Current.DialogsProjectOptionsSearch;
       end, TAtlasBuildShellProjectOptionSearch.Started, StartProjectOptionSearch, StopProjectOptionSearch),
+    // Pfad-Editor (#781): zwei Befehle auf Abruf, solange dialogs.pathEditor an ist; kein Zeitgeber, nur die Dienste.
+    SafePart('PathEditor',
+      function: Boolean
+      begin
+        Result := TAtlasIdeSettings.Current.DialogsPathEditor;
+      end, TAtlasBuildShellPathEditor.Started, StartPathEditor, StopPathEditor),
+    // Suchpfad-Doktor (#2624): Befehl auf Abruf, solange build.searchPathDoctor an ist; kein Zeitgeber, nur die
+    // Dienste.
+    SafePart('UnitSources',
+      function: Boolean
+      begin
+        Result := TAtlasIdeSettings.Current.BuildSearchPathDoctor;
+      end, TAtlasBuildShellUnitSources.Started, StartUnitSources, StopUnitSources),
+    // Bedingte Symbole (#572): Befehl auf Abruf, solange build.conditionalSymbols an ist; kein Zeitgeber, nur die
+    // Dienste.
+    SafePart('ConditionalSymbols',
+      function: Boolean
+      begin
+        Result := TAtlasIdeSettings.Current.BuildConditionalSymbols;
+      end, TAtlasBuildShellConditionalSymbols.Started, StartConditionalSymbols, StopConditionalSymbols),
     // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build, solange dialogs.versionInfo an ist.
     SafePart('VersionInfo',
       function: Boolean
       begin
         Result := TAtlasIdeSettings.Current.DialogsVersionInfo;
-      end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo)];
+      end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo),
+    // Veraltete Versionszweige (#574): Befehl, solange build.obsoleteBranches an ist.
+    SafePart('ObsoleteBranches',
+      function: Boolean
+      begin
+        Result := TAtlasIdeSettings.Current.BuildObsoleteBranches;
+      end, TAtlasBuildShellObsoleteBranches.Started, StartObsoleteBranches, StopObsoleteBranches),
+    // Sauberer Neubau, wenn der Make nicht reicht (#569): Teilnehmer an den Compile-Ereignissen und ein Zeitgeber (alle
+    // 5 s eine Frage an den Server), solange build.autoRebuild nicht never ist.
+    TAtlasBuildShellRebuild.Part(AScope),
+    // Nur betroffene Projekte der Gruppe bauen (#565): ein Befehl auf Abruf.
+    TAtlasBuildShellAffected.Part(AScope)];
 end;
 
 class function TAtlasBuildShellProjectParts.OptionsStarted: Boolean;
@@ -192,6 +289,16 @@ begin
   TAtlasBuildShellProjectChanges.Show;
 end;
 
+class function TAtlasBuildShellProjectParts.AffectedStarted: Boolean;
+begin
+  Result := TAtlasBuildShellAffected.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.RunAffected;
+begin
+  TAtlasBuildShellAffected.Run;
+end;
+
 class function TAtlasBuildShellProjectParts.SearchStarted: Boolean;
 begin
   Result := TAtlasBuildShellProjectOptionSearch.Started;
@@ -202,9 +309,54 @@ begin
   TAtlasBuildShellProjectOptionSearch.Show;
 end;
 
+class function TAtlasBuildShellProjectParts.ConditionalSymbolsStarted: Boolean;
+begin
+  Result := TAtlasBuildShellConditionalSymbols.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowConditionalSymbols;
+begin
+  TAtlasBuildShellConditionalSymbols.Show;
+end;
+
+class function TAtlasBuildShellProjectParts.UnitSourcesStarted: Boolean;
+begin
+  Result := TAtlasBuildShellUnitSources.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowUnitSources;
+begin
+  TAtlasBuildShellUnitSources.Show;
+end;
+
+class function TAtlasBuildShellProjectParts.PathEditorStarted: Boolean;
+begin
+  Result := TAtlasBuildShellPathEditor.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowPathSearch;
+begin
+  TAtlasBuildShellPathEditor.ShowSearch;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowPathLibrary;
+begin
+  TAtlasBuildShellPathEditor.ShowLibrary;
+end;
+
 class function TAtlasBuildShellProjectParts.SearchPaletteSource: IAtlasPaletteSource;
 begin
   Result := TAtlasBuildShellProjectOptionSearch.PaletteSource;
+end;
+
+class function TAtlasBuildShellProjectParts.ObsoleteBranchesStarted: Boolean;
+begin
+  Result := TAtlasBuildShellObsoleteBranches.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowObsoleteBranches;
+begin
+  TAtlasBuildShellObsoleteBranches.Show;
 end;
 
 end.

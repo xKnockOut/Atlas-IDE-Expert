@@ -478,6 +478,7 @@ function ExpressionSettings(const AOptions: TPreprocessorOptions;
 begin
   Result.CompilerVersion := AOptions.CompilerVersion;
   Result.RTLVersion := AOptions.RTLVersion;
+  Result.AnyUpdate := False;
   Result.Constants := AOptions.Constants;
   Result.Declared := AOptions.Declared;
   if not Assigned(Result.Declared) then

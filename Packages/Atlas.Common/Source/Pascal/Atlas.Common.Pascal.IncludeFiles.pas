@@ -32,6 +32,10 @@ type
       const AReadText: TIncludeReadText): TIncludeResolver; overload; static;
     /// <summary>Wie oben über das Dateisystem (AFileExists = nil, AReadText = nil).</summary>
     class function Resolver(const ASearchPaths: TArray<string>): TIncludeResolver; overload; static;
+    /// <summary>Dateiprüfung über das Dateisystem (TFile.Exists).</summary>
+    class function DiskExists: TIncludeFileExists; static;
+    /// <summary>Lesen über das Dateisystem (ReadFile).</summary>
+    class function DiskReadText: TIncludeReadText; static;
     /// <summary>Liest eine Datei über TFileEncoding; False, wenn sie fehlt oder nicht lesbar ist.</summary>
     class function ReadFile(const AFileName: string; out AText: string): Boolean; static;
   end;
@@ -116,7 +120,7 @@ end;
 
 // Die Vorgaben stehen in eigenen Routinen: Im selben Rahmen wie der Resolver hielte
 // dieser sich über die eingefangenen Variablen selbst fest (Referenzzyklus, Leck).
-function DiskExists: TIncludeFileExists;
+class function TIncludeFiles.DiskExists: TIncludeFileExists;
 begin
   Result :=
     function(const AFileName: string): Boolean
@@ -125,7 +129,7 @@ begin
     end;
 end;
 
-function DiskReadText: TIncludeReadText;
+class function TIncludeFiles.DiskReadText: TIncludeReadText;
 begin
   Result :=
     function(const AFileName: string; out AText: string): Boolean

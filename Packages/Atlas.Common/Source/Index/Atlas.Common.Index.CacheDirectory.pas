@@ -56,6 +56,9 @@ type
     /// </summary>
     cArchitectureFolder = 'Architektur';
     cArchitectureFileName = 'architecture-last.json';
+    /// <summary>Fingerabdruck des letzten erfolgreichen Builds je Projekt, Konfiguration und Plattform (#569):
+    /// &lt;Wurzel&gt;\Fingerprint\&lt;Hash&gt;.json.</summary>
+    cFingerprintFolder = 'Fingerprint';
     /// <summary>Marke der letzten Benutzung neben jedem Cache.</summary>
     cUseMarkerFileName = 'benutzt.stamp';
   public
@@ -83,6 +86,8 @@ type
     /// TArchitectureRequest.ScopeKey), gleich für LSP- und MCP-Prozess; außerhalb von Index, damit das Aufräumen
     /// der Index-Caches ihn nicht erfasst.</summary>
     class function ArchitectureFileFor(const ARoot, AScopeKey: string): string; static;
+    /// <summary>Datei des Fingerabdrucks für AKey (Projekt|Konfiguration|Plattform, #569).</summary>
+    class function FingerprintFileFor(const ARoot, AKey: string): string; static;
     /// <summary>Sperrt ACacheFile; nil, wenn eine andere Instanz sie hält. Freigeben hebt die Sperre auf.
     /// Hält dieser Prozess die Sperre schon (anderes Projekt der Gruppe), gleich nil, ohne die Datei zu öffnen.
     /// </summary>
@@ -219,6 +224,11 @@ var
 begin
   mKey := AnsiUpperCase(ExcludeTrailingPathDelimiter(AWorkspace.Replace('/', '\')));
   Result := TPath.Combine(ARoot, Format('build-%.8x.json', [Cardinal(mKey.GetHashCode)]));
+end;
+
+class function TIndexCacheDirectory.FingerprintFileFor(const ARoot, AKey: string): string;
+begin
+  Result := TPath.Combine(TPath.Combine(ARoot, cFingerprintFolder), KeyHash(AKey) + '.json');
 end;
 
 class function TIndexCacheDirectory.ArchitectureFileFor(const ARoot, AScopeKey: string): string;

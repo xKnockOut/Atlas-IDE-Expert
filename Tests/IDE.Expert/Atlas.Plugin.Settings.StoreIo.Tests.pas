@@ -535,6 +535,9 @@ end;
 procedure SetRoundTripCommands(var ASettings: TAtlasPluginSettings);
 begin
   ASettings.DialogsProjectOptionsSearch := False;
+  ASettings.BuildSearchPathDoctor := False;
+  ASettings.BuildConditionalSymbols := False;
+  ASettings.BuildObsoleteBranches := False;
   ASettings.BuildMatrix := 'Debug|Win32, Release|Win64';
   ASettings.TodoList := False;
   ASettings.MetricsReport := False;
@@ -787,6 +790,9 @@ end;
 procedure AssertRoundTripCommands(const ALoaded: TAtlasPluginSettings);
 begin
   Assert.IsFalse(ALoaded.DialogsProjectOptionsSearch, 'dialogs.projectOptionsSearch (#792)');
+  Assert.IsFalse(ALoaded.BuildSearchPathDoctor, 'build.searchPathDoctor (#2624)');
+  Assert.IsFalse(ALoaded.BuildConditionalSymbols, 'build.conditionalSymbols (#572)');
+  Assert.IsFalse(ALoaded.BuildObsoleteBranches, 'build.obsoleteBranches (#574)');
   Assert.IsFalse(ALoaded.BuildInterfaceChangeCost, 'build.interfaceChangeCost (#2636)');
   Assert.AreEqual('Debug|Win32, Release|Win64', ALoaded.BuildMatrix, 'build.matrix (#553)');
   Assert.IsFalse(ALoaded.TodoList);

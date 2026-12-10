@@ -1,4 +1,4 @@
-{
+﻿{
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Atlas-Konfiguration",
   "description": "Einstellungen für Atlas. Jeder Schlüssel hat genau einen Ort (x-scope): \"project\" in atlas.json im Projektordner (Atlas › Projekt-Einstellungen), \"global\" in %APPDATA%\\Atlas\\settings.json für alle Projekte (Tools › Optionen › Atlas). \"both\" an beiden Orten: Die globale Datei gilt für alle Projekte, atlas.json übersteuert je Glied (rules: je Regel). Ein Schlüssel am falschen Ort wird ignoriert und gemeldet.",
@@ -2689,6 +2689,49 @@
       "x-page": "Prüfregeln",
       "x-control": "Liste mit Hinzufügen/Entfernen",
       "x-issue": "#64"
+    },
+    "conditionals": {
+      "type": "object",
+      "description": "Bedingte Symbole (#572): Symbole, die der Build von außen setzt (Kommandozeile, Build-Server) und die in keiner .dproj und keinem {$DEFINE} stehen. Die Regel undefined-conditional meldet sie nicht als unbekannt.",
+      "x-description-en": "Conditional symbols (#572): symbols the build sets from outside (command line, build server) that appear in no .dproj and no {$DEFINE}. The rule undefined-conditional does not report them as unknown.",
+      "additionalProperties": false,
+      "properties": {
+        "external": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Symbole ohne Groß-/Kleinschreibung, z. B. \"CI_BUILD\": Abfragen dieser Symbole gelten als bekannt.",
+          "x-description-en": "Symbols, case-insensitive, e.g. \"CI_BUILD\": queries of these symbols count as known."
+        }
+      },
+      "x-scope": "project",
+      "x-page": "Prüfregeln",
+      "x-control": "Liste mit Hinzufügen/Entfernen",
+      "x-issue": "#572"
+    },
+    "versions": {
+      "type": "object",
+      "description": "Unterstützte Delphi-Versionen des Projekts (#574). Die Regel obsolete-version-branch meldet bedingte Zweige, deren Bedingung für alle Versionen ab minimum denselben Wert hat ({$IF CompilerVersion < 20} immer falsch, {$IFDEF UNICODE} immer wahr), und die Code-Aktion „Veralteten Versionszweig auflösen“ räumt sie auf.",
+      "x-description-en": "Supported Delphi versions of the project (#574). The rule obsolete-version-branch reports conditional branches whose condition has the same value for all versions from minimum on ({$IF CompilerVersion < 20} always false, {$IFDEF UNICODE} always true), and the code action \"Resolve obsolete version branch\" cleans them up.",
+      "additionalProperties": false,
+      "properties": {
+        "minimum": {
+          "type": "string",
+          "default": "",
+          "description": "Älteste unterstützte Delphi-Version, als Produktnummer (\"12\", \"10.4\"), mit Namen (\"XE7\", \"2009\") oder als BDS-Version der Registry (\"23.0\" für Delphi 12). Leer: minDelphiVersion, sonst Delphi 12 (Compilerversion 36.0). Atlas löst nur Zweige auf, die für alle Versionen ab dieser gleich ausfallen.",
+          "x-description-en": "Oldest supported Delphi version, as product number (\"12\", \"10.4\"), with a name (\"XE7\", \"2009\") or as BDS version of the registry (\"23.0\" for Delphi 12). Empty: minDelphiVersion, otherwise Delphi 12 (compiler version 36.0). Atlas resolves only branches that turn out the same for all versions from this one on.",
+          "examples": [
+            "12",
+            "10.4"
+          ]
+        }
+      },
+      "x-scope": "project",
+      "x-page": "Prüfregeln",
+      "x-control": "Auswahl aller bekannten Delphi-Versionen",
+      "x-issue": "#574"
     },
     "dfmPropertyRules": {
       "type": "array",

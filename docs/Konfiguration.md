@@ -39,6 +39,8 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | `usesGroupStyle` | Projekt (atlas.json) | string | `"comments"` | `"comments"`, `"lines"` | Darstellung, wenn /sortuses oder "uses aufräumen" nach Herkunft gliedert: "comments" schreibt über jede Gruppe einen Kommentar wie { System }, "lines" beginnt jede Gruppe nur in einer neuen Zeile. Bei nur einer Gruppe entfällt der Kommentar. |
 | `usesKeep` | Projekt (atlas.json) | array<string> | `[]` |  | Units, die "ungenutzte uses entfernen" nie entfernt, zusätzlich zu allen Units mit initialization-Abschnitt. |
 | `deadCode` | Projekt (atlas.json) | object | – |  | Toter Code: Elemente, die als verwendet gelten, obwohl ihr Name im Code nicht vorkommt (RTTI, Serialisierung, Plugins). Gilt für unused-private-member, unused-public-member und unused-declaration, zusätzlich zu den Optionen keepAttributes und keepPatterns der Regeln. |
+| `conditionals` | Projekt (atlas.json) | object | – |  | Bedingte Symbole (#572): Symbole, die der Build von außen setzt (Kommandozeile, Build-Server) und die in keiner .dproj und keinem {$DEFINE} stehen. Die Regel undefined-conditional meldet sie nicht als unbekannt. |
+| `versions` | Projekt (atlas.json) | object | – |  | Unterstützte Delphi-Versionen des Projekts (#574). Die Regel obsolete-version-branch meldet bedingte Zweige, deren Bedingung für alle Versionen ab minimum denselben Wert hat ({$IF CompilerVersion < 20} immer falsch, {$IFDEF UNICODE} immer wahr), und die Code-Aktion „Veralteten Versionszweig auflösen“ räumt sie auf. |
 | `dfmPropertyRules` | Projekt (atlas.json) | array<object> | `[]` |  | Eigenschaftsregeln für Formulardateien: Vorgaben für Komponenten-Properties, gemeldet als dfm-property am Feld der Komponente in der Unit. Nicht gespeicherte Properties gelten mit ihrem default-Wert. |
 | `memoryBudgetMb` | global (settings.json) | integer | `768` | 0… | Obergrenze für den Symbolindex im Arbeitsspeicher in MB. Darüber werden zuerst Bibliotheks-Units (RTL, VCL) kompakt gehalten (nur interface-Symbole), dann die Verwendungen der Projekt-Units ausgelagert (sie bleiben im Cache auf der Platte) und zuletzt Projekt-Units kompakt gehalten. 0: unbegrenzt. |
 | `checkThreads` | global (settings.json) | integer | `1` | 0…64 | Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952): AtlasServer --check und die Projektprüfung in der IDE verteilen die Dateien auf so viele Threads. 1 = ein Thread wie bisher, 0 = automatisch (Kerne minus 1), höchstens 64. Das Ergebnis ist unabhängig von der Zahl gleich; mehr Threads brauchen mehr Arbeitsspeicher und Kerne. --threads <N> übersteuert die Einstellung. |
@@ -250,6 +252,18 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 |---|---|---|---|---|---|
 | `deadCode.keepAttributes` | Projekt (atlas.json) | array<string> | `[]` |  | Attributnamen ohne "Attribute", z. B. "JsonName": Alle Mitglieder eines Typs mit diesem Attribut gelten als verwendet. |
 | `deadCode.keepPatterns` | Projekt (atlas.json) | array<string> | `[]` |  | Namensmuster mit * und ?, auch als Typ.Name, z. B. "*Handler" oder "TPlugin.*": Passende Elemente gelten als verwendet. |
+
+## conditionals
+
+| Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
+|---|---|---|---|---|---|
+| `conditionals.external` | Projekt (atlas.json) | array<string> | `[]` |  | Symbole ohne Groß-/Kleinschreibung, z. B. "CI_BUILD": Abfragen dieser Symbole gelten als bekannt. |
+
+## versions
+
+| Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
+|---|---|---|---|---|---|
+| `versions.minimum` | Projekt (atlas.json) | string | `""` | z. B. `"12"`, `"10.4"` | Älteste unterstützte Delphi-Version, als Produktnummer ("12", "10.4"), mit Namen ("XE7", "2009") oder als BDS-Version der Registry ("23.0" für Delphi 12). Leer: minDelphiVersion, sonst Delphi 12 (Compilerversion 36.0). Atlas löst nur Zweige auf, die für alle Versionen ab dieser gleich ausfallen. |
 
 ## index
 

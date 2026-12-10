@@ -1,0 +1,295 @@
+﻿unit Lsp.BuildFingerprint.Tests;
+
+// Fingerabdruck eines Builds im LSP-Server (#569): Befehl atlas.server.buildFingerprint mit Speichern und Vergleich,
+// geänderte Unit samt Abhängigen, geänderte Include-Datei, geänderte Projektoption und der Hinweis, dass der Graph
+// noch fehlt; Hashes aus einer Tabelle, der Cache in einem Wegwerfordner.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  System.Generics.Collections,
+  System.JSON,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Architecture.UsesService,
+  Lsp.BuildFingerprint;
+
+type
+  [TestFixture]
+  TLspBuildFingerprintTests = class
+  private
+    FTexts: TDictionary<string, string>;
+    FHashes: TDictionary<string, string>;
+    FIndex: ISymbolIndex;
+    FGraph: TUsesGraphService;
+    FCommand: TLspBuildFingerprint;
+    FRoot: string;
+    function Run(const AMode: string): TJSONObject;
+    function Contains(AAnswer: TJSONObject; const AName: string): Boolean;
+    procedure AddUnit(const AName: string; const AInterface, AImplementation, AIncludes: TArray<string>);
+    procedure SetProject(const AProps: string);
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure WithoutStoredStateNothingIsPlanned;
+    [Test]
+    procedure UnchangedStateAfterStoreChangesNothing;
+    [Test]
+    procedure ChangedUnitPullsInItsDependents;
+    [Test]
+    procedure ChangedIncludePullsInTheUnitsThatIncludeIt;
+    [Test]
+    procedure ChangedDefineRebuildsEverything;
+    [Test]
+    procedure MissingGraphIsPending;
+    [Test]
+    procedure ProjectIsRequired;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.IOUtils,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Architecture.UsesGraph,
+  Atlas.Common.Architecture.UsesGraph.Tests,
+  Atlas.Text.Json;
+
+const
+  cProject = 'C:\Projekt\P.dproj';
+
+function FileOf(const AName: string): string;
+begin
+  Result := UsesUnit(AName, nil, nil).FileName;
+end;
+
+function ProjectText(const AProps: string): string;
+begin
+  Result := '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup>' +
+    '<MainSource>P.dpr</MainSource><Config Condition="''$(Config)''==''''">Debug</Config>' +
+    '<Platform Condition="''$(Platform)''==''''">Win32</Platform>' + AProps + '</PropertyGroup></Project>';
+end;
+
+{ TLspBuildFingerprintTests }
+
+procedure TLspBuildFingerprintTests.AddUnit(const AName: string; const AInterface, AImplementation,
+  AIncludes: TArray<string>);
+var
+  mUnit: TUnitIndex;
+begin
+  mUnit := UsesUnit(AName, AInterface, AImplementation);
+  mUnit.Includes := AIncludes;
+  FIndex.AddUnit(mUnit);
+  FHashes.AddOrSetValue(mUnit.FileName, 'h-' + AName);
+end;
+
+procedure TLspBuildFingerprintTests.SetProject(const AProps: string);
+begin
+  FTexts.AddOrSetValue(cProject, ProjectText(AProps));
+end;
+
+procedure TLspBuildFingerprintTests.Setup;
+begin
+  FTexts := TDictionary<string, string>.Create;
+  FHashes := TDictionary<string, string>.Create;
+  FIndex := TSymbolIndex.Create;
+  FRoot := TPath.Combine(TPath.GetTempPath, 'atlas-fp-' + TGUID.NewGuid.ToString);
+  SetProject('');
+  // C ← A (implementation), B ← A (interface), D ← B (implementation); A bindet Defs.inc ein.
+  AddUnit('C', nil, nil, nil);
+  AddUnit('B', nil, nil, nil);
+  AddUnit('A', ['B'], ['C'], ['C:\Projekt\Defs.inc']);
+  AddUnit('D', nil, ['A'], nil);
+  FHashes.AddOrSetValue('C:\Projekt\Defs.inc', 'h-inc');
+  FGraph := TUsesGraphService.Create(FIndex, TUsesGraphOptions.Default, TUsesGraphService.cProjectCapacity);
+  FCommand := TLspBuildFingerprint.Create(FGraph, FIndex,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := FTexts.TryGetValue(AFileName, AText);
+    end,
+    function(const AFileName: string): TUsesGraphOptions
+    begin
+      Result := TUsesGraphOptions.Default;
+    end, FRoot,
+    function(const AFileName: string): string
+    begin
+      if not FHashes.TryGetValue(AFileName, Result) then
+      begin
+        Result := '';
+      end;
+    end);
+end;
+
+procedure TLspBuildFingerprintTests.TearDown;
+begin
+  FCommand.Free;
+  FCommand := nil;
+  FGraph.Free;
+  FGraph := nil;
+  FIndex := nil;
+  FHashes.Free;
+  FHashes := nil;
+  FTexts.Free;
+  FTexts := nil;
+  if TDirectory.Exists(FRoot) then
+  begin
+    TDirectory.Delete(FRoot, True);
+  end;
+end;
+
+function TLspBuildFingerprintTests.Run(const AMode: string): TJSONObject;
+var
+  mArgs: TJSONArray;
+  mObject: TJSONObject;
+begin
+  mObject := TJSONObject.Create;
+  mObject.AddPair('project', cProject);
+  mObject.AddPair('compiler', '37.0');
+  mObject.AddPair('mode', AMode);
+  mArgs := TJSONArray.Create;
+  try
+    mArgs.AddElement(mObject);
+    Result := FCommand.Execute(mArgs) as TJSONObject;
+  finally
+    mArgs.Free;
+  end;
+end;
+
+function TLspBuildFingerprintTests.Contains(AAnswer: TJSONObject; const AName: string): Boolean;
+var
+  mItem: TJSONValue;
+begin
+  Result := False;
+  for mItem in AAnswer.GetValue<TJSONArray>('units') do
+  begin
+    Result := Result or SameText(mItem.Value, AName);
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.WithoutStoredStateNothingIsPlanned;
+var
+  mAnswer: TJSONObject;
+begin
+  Run('check').Free;
+  // Erste Antwort: Der Graph entsteht im Hintergrund; danach liegt er vor.
+  FGraph.WaitIdle;
+  mAnswer := Run('check');
+  try
+    Assert.IsFalse(mAnswer.GetValue<Boolean>('pending'));
+    Assert.IsFalse(mAnswer.GetValue<Boolean>('known'));
+    Assert.AreEqual('none', mAnswer.GetValue<string>('scope'));
+    Assert.AreEqual(5, mAnswer.GetValue<Integer>('files'), 'vier Units und eine Include-Datei');
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.UnchangedStateAfterStoreChangesNothing;
+var
+  mAnswer: TJSONObject;
+begin
+  Run('store').Free;
+  FGraph.WaitIdle;
+  Run('store').Free;
+  mAnswer := Run('check');
+  try
+    Assert.IsTrue(mAnswer.GetValue<Boolean>('known'));
+    Assert.AreEqual('none', mAnswer.GetValue<string>('scope'));
+    Assert.AreEqual(0, mAnswer.GetValue<Integer>('changeCount'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.ChangedUnitPullsInItsDependents;
+var
+  mAnswer: TJSONObject;
+begin
+  Run('store').Free;
+  FGraph.WaitIdle;
+  Run('store').Free;
+  // C bekommt einen anderen Inhalt (auch mit älterem Zeitstempel): A (implementation) und D (über A) kommen mit.
+  FHashes.AddOrSetValue(FileOf('C'), 'h-C-alt');
+  mAnswer := Run('check');
+  try
+    Assert.AreEqual('units', mAnswer.GetValue<string>('scope'));
+    Assert.IsTrue(Contains(mAnswer, 'C'));
+    Assert.IsTrue(Contains(mAnswer, 'A'));
+    Assert.IsFalse(Contains(mAnswer, 'B'), 'B verwendet C nicht');
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.ChangedIncludePullsInTheUnitsThatIncludeIt;
+var
+  mAnswer: TJSONObject;
+begin
+  Run('store').Free;
+  FGraph.WaitIdle;
+  Run('store').Free;
+  FHashes.AddOrSetValue('C:\Projekt\Defs.inc', 'h-inc-neu');
+  mAnswer := Run('check');
+  try
+    Assert.AreEqual('units', mAnswer.GetValue<string>('scope'));
+    Assert.IsTrue(Contains(mAnswer, 'A'));
+    Assert.IsTrue(Contains(mAnswer, 'D'));
+    Assert.AreEqual('fileChanged', mAnswer.GetValue<TJSONArray>('changes').Items[0].GetValue<string>('kind'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.ChangedDefineRebuildsEverything;
+var
+  mAnswer: TJSONObject;
+begin
+  Run('store').Free;
+  FGraph.WaitIdle;
+  Run('store').Free;
+  SetProject('<DCC_Define>NEU</DCC_Define>');
+  mAnswer := Run('check');
+  try
+    Assert.AreEqual('all', mAnswer.GetValue<string>('scope'));
+    Assert.AreEqual('defines', mAnswer.GetValue<TJSONArray>('changes').Items[0].GetValue<string>('kind'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.MissingGraphIsPending;
+var
+  mAnswer: TJSONObject;
+begin
+  mAnswer := Run('check');
+  try
+    Assert.IsTrue(mAnswer.GetValue<Boolean>('pending'), 'der Befehl wartet nie auf den Aufbau');
+    Assert.AreEqual('none', mAnswer.GetValue<string>('scope'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.ProjectIsRequired;
+var
+  mArgs: TJSONArray;
+begin
+  mArgs := TJSONArray.Create;
+  try
+    mArgs.AddElement(TJSONObject.Create);
+    Assert.WillRaise(
+      procedure
+      begin
+        FCommand.Execute(mArgs).Free;
+      end, EJsonRpcError);
+  finally
+    mArgs.Free;
+  end;
+end;
+
+end.

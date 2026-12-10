@@ -21,6 +21,8 @@ type
     class function Hooks(const AStopStartProfiles: TProc): TAtlasBuildModuleHooks; static;
     /// <summary>Teil „Kompilierreihenfolge der Projektgruppe“ (#557) für die Feature-Tabelle.</summary>
     class function GroupOrderPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart; static;
+    /// <summary>Teil „Veraltete und fremde .dcu“ (#552) für die Feature-Tabelle.</summary>
+    class function DcuCheckPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart; static;
   end;
 
 implementation
@@ -44,6 +46,7 @@ uses
   Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Shell.GroupOrder,
+  Atlas.IDE.Build.Shell.DcuCheck,
   Atlas.IDE.Build.Shell.Parts,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
@@ -122,9 +125,39 @@ begin
   Result := TAtlasBuildShellParts.MatrixVisible;
 end;
 
+function AffectedVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.AffectedStarted;
+end;
+
 function ProjectOptionSearchVisible: Boolean;
 begin
   Result := TAtlasBuildShellProjectParts.SearchStarted;
+end;
+
+function PathEditorVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.PathEditorStarted;
+end;
+
+function DcuCheckVisible: Boolean;
+begin
+  Result := TAtlasBuildShellDcuCheck.Started;
+end;
+
+function UnitSourcesVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.UnitSourcesStarted;
+end;
+
+function ConditionalSymbolsVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.ConditionalSymbolsStarted;
+end;
+
+function ObsoleteBranchesVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.ObsoleteBranchesStarted;
 end;
 
 function StartProfilesVisible: Boolean;
@@ -277,9 +310,31 @@ begin
     // Kompilierreihenfolge der Projektgruppe prüfen (#557): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.CheckGroupOrder', TAtlasBuildTextId.GroupOrderCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellGroupOrder.Check), GroupOrderVisible),
+    // Nur betroffene Projekte der Gruppe bauen (#565): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.BuildAffected', TAtlasBuildTextId.GroupAffectedCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.RunAffected), AffectedVisible),
     // Suche über alle Projektoptionen (#792): sichtbar, solange dialogs.projectOptionsSearch an ist (Teil läuft).
     Command('Atlas.ProjectOptionSearch', TAtlasBuildTextId.ProjectOptionSearchCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowSearch), ProjectOptionSearchVisible),
+    // Pfad-Editor (#781): sichtbar, solange dialogs.pathEditor an ist (Teil läuft).
+    Command('Atlas.PathEditorSearch', TAtlasBuildTextId.PathEditorSearchCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowPathSearch), PathEditorVisible),
+    Command('Atlas.PathEditorLibrary', TAtlasBuildTextId.PathEditorLibraryCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowPathLibrary), PathEditorVisible),
+    // Suchpfad-Doktor (#2624): sichtbar, solange build.searchPathDoctor an ist (Teil läuft).
+    Command('Atlas.UnitSources', TAtlasBuildTextId.UnitSourcesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowUnitSources), UnitSourcesVisible),
+    // Bedingte Symbole (#572): sichtbar, solange build.conditionalSymbols an ist (Teil läuft).
+    Command('Atlas.ConditionalSymbols', TAtlasBuildTextId.ConditionalSymbolsCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowConditionalSymbols),
+      ConditionalSymbolsVisible),
+    // Veraltete Versionszweige (#574): sichtbar, solange build.obsoleteBranches an ist (Teil läuft).
+    Command('Atlas.ObsoleteBranches', TAtlasBuildTextId.ObsoleteBranchesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowObsoleteBranches),
+      ObsoleteBranchesVisible),
+    // Veraltete und fremde .dcu im Suchpfad finden (#552): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.CheckDcus', TAtlasBuildTextId.DcuCheckCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellDcuCheck.Check), DcuCheckVisible),
     // Alle Konfigurationen und Plattformen bauen (#553): ein Befehl auf Abruf; während des Laufs bricht er ab.
     Command('Atlas.BuildMatrix', TAtlasBuildTextId.MatrixCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunMatrix), MatrixVisible),
@@ -338,7 +393,12 @@ begin
     ViewEntry('Atlas.Components'), MenuEntry('Atlas.CompilerMessages'), MenuEntry('Atlas.VersionInfo'),
     MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'), MenuEntry('Atlas.RuntimeFiles'),
     MenuEntry('Atlas.ExeSize'), MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder'),
-    MenuEntry('Atlas.ProjectOptionSearch'), MenuEntry('Atlas.BuildMatrix')];
+    MenuEntry('Atlas.BuildAffected'),
+    MenuEntry('Atlas.ProjectOptionSearch'),
+    MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary'),
+    MenuEntry('Atlas.UnitSources'),
+    MenuEntry('Atlas.ConditionalSymbols'),
+    MenuEntry('Atlas.CheckDcus'), MenuEntry('Atlas.BuildMatrix')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
@@ -480,6 +540,11 @@ end;
 class function TAtlasBuildShellCommands.GroupOrderPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
 begin
   Result := TAtlasBuildShellGroupOrder.Part(AScope);
+end;
+
+class function TAtlasBuildShellCommands.DcuCheckPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
+begin
+  Result := TAtlasBuildShellDcuCheck.Part(AScope);
 end;
 
 class function TAtlasBuildShellCommands.Hooks(const AStopStartProfiles: TProc): TAtlasBuildModuleHooks;

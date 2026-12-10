@@ -9,6 +9,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Query.Contract,
   Mcp.Contract.Workspace;
 
@@ -35,6 +36,7 @@ type
     function UnitLoader: TEnsureUnitFunc;
     function CheckSource(const AFileName: string): TPascalSource;
     function Queries: ICodeQueries;
+    function UnitLookup: IUnitLookup;
   end;
 
 implementation
@@ -123,6 +125,11 @@ begin
 end;
 
 function TFakeMcpWorkspace.Queries: ICodeQueries;
+begin
+  Result := nil;
+end;
+
+function TFakeMcpWorkspace.UnitLookup: IUnitLookup;
 begin
   Result := nil;
 end;

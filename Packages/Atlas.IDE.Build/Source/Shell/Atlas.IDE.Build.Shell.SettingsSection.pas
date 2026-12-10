@@ -83,6 +83,14 @@ begin
   Switch('build.interfaceChangeCost', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildInterfaceChangeCost));
   // Suchfenster für Projektoptionen (#792).
   Switch('dialogs.projectOptionsSearch', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsProjectOptionsSearch));
+  // Pfad-Editor für Such- und Bibliothekspfade (#781).
+  Switch('dialogs.pathEditor', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsPathEditor));
+  // Suchpfad-Doktor (#2624).
+  Switch('build.searchPathDoctor', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsSearchPathDoctor));
+  // Bedingte Symbole (#572).
+  Switch('build.conditionalSymbols', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsConditionalSymbols));
+  // Veraltete Versionszweige (#574).
+  Switch('build.obsoleteBranches', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsObsoleteBranches));
   // Startprofile (#575).
   Switch('startProfiles.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfiles));
   Switch('startProfiles.statusField', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfilesStatusField));
@@ -92,10 +100,18 @@ begin
     TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStopRunningProgramAlways),
     TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStopRunningProgramNever)],
     [cStopRunningProgramNames[0], cStopRunningProgramNames[1], cStopRunningProgramNames[2]]);
+  // Sauber neu bauen, wenn der Make nicht reicht (#569); Reihenfolge wie cAutoRebuildNames.
+  Choice('build.autoRebuild', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsAutoRebuild),
+    [TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsAutoRebuildAsk),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsAutoRebuildAlways),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsAutoRebuildNever)],
+    [cAutoRebuildNames[0], cAutoRebuildNames[1], cAutoRebuildNames[2]]);
   // Kompilierreihenfolge der Projektgruppe (#557).
   Switch('build.checkGroupOrder', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckGroupOrder));
   // Ausgabeordner der Projektgruppe (#562).
   Switch('build.checkOutputDirs', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckOutputDirs));
+  // Veraltete und fremde .dcu nach F2051, F2063 und F2084 (#552).
+  Switch('build.checkDcus', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckDcus));
   // Alle Kombinationen bauen (#553).
   Line('build.matrix', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildMatrix));
   // Versionsinfo aller Konfigurationen (#790); Reihenfolge wie cVersionAutoIncrementNames.

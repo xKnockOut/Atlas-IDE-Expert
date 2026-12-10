@@ -100,6 +100,11 @@ begin
   Assert.IsTrue(TTextDefines.IsCompilerSymbol('VER150'));
   Assert.IsTrue(TTextDefines.IsCompilerSymbol('VER370'));
   Assert.IsTrue(TTextDefines.IsCompilerSymbol(' CONSOLE '));
+  // Die IDE baut Packages implizit damit (steht im Kopf jeder .dpk).
+  Assert.IsTrue(TTextDefines.IsCompilerSymbol('IMPLICITBUILDING'));
+  // Code für Delphi und Free Pascal fragt FPC und UNIX ab.
+  Assert.IsTrue(TTextDefines.IsCompilerSymbol('FPC'));
+  Assert.IsTrue(TTextDefines.IsCompilerSymbol('unix'));
 end;
 
 procedure TTextDefinesTests.RejectsProjectSymbols;

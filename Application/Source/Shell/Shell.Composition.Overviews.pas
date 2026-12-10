@@ -8,6 +8,7 @@
 interface
 
 uses
+  System.JSON,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Index.Contract,
   Atlas.Common.Metrics.Collector,
@@ -25,6 +26,8 @@ uses
   Lsp.Hotspots,
   Lsp.UnitRelations,
   Lsp.InterfaceChange,
+  Lsp.BuildFingerprint,
+  Lsp.GroupAffected,
   Lsp.SymbolPath,
   Lsp.DebugDisplay,
   Lsp.EventHandlers,
@@ -72,6 +75,9 @@ type
     FUnitRelationsGraph: TUsesGraphService;
     FUnitRelations: TLspUnitRelations;
     FInterfaceChange: TLspInterfaceChange;
+    /// <summary>Fingerabdruck eines Builds (#569): Vergleich des Stands mit dem des letzten erfolgreichen Builds.</summary>
+    FBuildFingerprint: TLspBuildFingerprint;
+    FGroupAffected: TLspGroupAffected;
     FSymbolPath: TLspSymbolPath;
     /// <summary>Eigene Wertdarstellungen beim Debuggen (#854): Befehl atlas.server.debugDisplayRules.</summary>
     FDebugDisplay: TLspDebugDisplay;
@@ -83,6 +89,8 @@ type
     FInheritedMembers: TLspInheritedMembers;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    procedure RegisterGroupAffected(ACommands: TLspCommands);
+    function FingerprintOf(const AProject, AConfig, APlatform, ACompiler: string): TJSONObject;
     procedure CreateArchitecture;
     procedure CreateUnitViews;
     /// <summary>Befehle zum Code der Unit: Rekursion, Aufrufe und geerbte Mitglieder (Gliederung).</summary>
@@ -107,7 +115,6 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
-  System.JSON,
   Atlas.Common.Architecture.UsesGraph;
 
 { TShellOverviews }
@@ -129,6 +136,8 @@ begin
   FQueries := nil;
   FreeAndNil(FHotspots);
   FreeAndNil(FHotspotService);
+  FreeAndNil(FBuildFingerprint);
+  FreeAndNil(FGroupAffected);
   FreeAndNil(FInterfaceChange);
   FreeAndNil(FUnitRelations);
   FreeAndNil(FUnitRelationsGraph);
@@ -138,6 +147,35 @@ begin
   FreeAndNil(FRecursion);
   FreeAndNil(FInheritedMembers);
   inherited Destroy;
+end;
+
+procedure TShellOverviews.RegisterGroupAffected(ACommands: TLspCommands);
+begin
+  ACommands.RegisterConcurrent(TLspGroupAffected.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := FGroupAffected.Execute(AArguments);
+    end);
+end;
+
+function TShellOverviews.FingerprintOf(const AProject, AConfig, APlatform, ACompiler: string): TJSONObject;
+var
+  mArguments: TJSONArray;
+  mAnswer: TJSONValue;
+begin
+  // Der Fingerabdruck eines Projekts als Objekt (mode check); der Aufrufer übernimmt es.
+  mArguments := TJSONArray.Create;
+  try
+    mArguments.AddElement(TJSONObject.Create
+      .AddPair('project', AProject)
+      .AddPair('config', AConfig)
+      .AddPair('platform', APlatform)
+      .AddPair('compiler', ACompiler));
+    mAnswer := FBuildFingerprint.Execute(mArguments);
+  finally
+    mArguments.Free;
+  end;
+  Result := mAnswer as TJSONObject;
 end;
 
 function TShellOverviews.ReadText(const AFileName: string; out AText: string): Boolean;
@@ -169,6 +207,11 @@ begin
     FServices.UsesContextFor, FServices.UnitRelationsOptionsFor);
   // Kosten der tatsächlichen Änderung beim Speichern (#2636): derselbe Graph je Projekt.
   FInterfaceChange := TLspInterfaceChange.Create(FUnitRelationsGraph, ReadText, FServices.UnitRelationsOptionsFor);
+  // Fingerabdruck eines Builds (#569): derselbe Graph je Projekt, die Include-Dateien aus dem Index.
+  FBuildFingerprint := TLspBuildFingerprint.Create(FUnitRelationsGraph, FServices.Index, ReadText,
+    FServices.UnitRelationsOptionsFor, '', nil);
+  // Betroffene Projekte der Gruppe (#565): ein Fingerabdruck je Projekt, derselbe Dienst.
+  FGroupAffected := TLspGroupAffected.Create(FingerprintOf, ReadText);
   // Weg zwischen Symbolen (#1117): eigener Uses-Graph samt Bibliotheks-Units, Fundstellen wie oben.
   FSymbolPath := TLspSymbolPath.Create(FServices.Index, ReadText, FServices.DefinesOf, FServices.EnsureUnit,
     FServices.SymbolPathSourceFor);
@@ -251,6 +294,12 @@ begin
     begin
       Result := FUnitRelations.Cost(AArguments);
     end);
+  ACommands.RegisterConcurrent(TLspBuildFingerprint.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := FBuildFingerprint.Execute(AArguments);
+    end);
+  RegisterGroupAffected(ACommands);
   ACommands.RegisterConcurrent(TLspInterfaceChange.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin

@@ -185,7 +185,9 @@ implementation
 
 uses
   System.Generics.Collections,
+{$IFDEF MSWINDOWS}
   Winapi.Windows,
+{$ENDIF}
   System.Classes,
   System.JSON,
   Atlas.Text.Json,

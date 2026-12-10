@@ -41,6 +41,8 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `usesGroupStyle` | project (atlas.json) | string | `"comments"` | `"comments"`, `"lines"` | Layout when /sortuses or "Organize uses" groups by origin: "comments" writes a comment such as { System } above each group, "lines" only starts each group on a new line. With a single group there is no comment. |
 | `usesKeep` | project (atlas.json) | array<string> | `[]` |  | Units that "Remove unused uses" never removes, in addition to all units with an initialization section. |
 | `deadCode` | project (atlas.json) | object | – |  | Dead code: elements that count as used although their name does not appear in the code (RTTI, serialization, plugins). Applies to unused-private-member, unused-public-member and unused-declaration, in addition to the options keepAttributes and keepPatterns of the rules. |
+| `conditionals` | project (atlas.json) | object | – |  | Conditional symbols (#572): symbols the build sets from outside (command line, build server) that appear in no .dproj and no {$DEFINE}. The rule undefined-conditional does not report them as unknown. |
+| `versions` | project (atlas.json) | object | – |  | Supported Delphi versions of the project (#574). The rule obsolete-version-branch reports conditional branches whose condition has the same value for all versions from minimum on ({$IF CompilerVersion < 20} always false, {$IFDEF UNICODE} always true), and the code action "Resolve obsolete version branch" cleans them up. |
 | `dfmPropertyRules` | project (atlas.json) | array<object> | `[]` |  | Property rules for form files: requirements for component properties, reported as dfm-property on the field of the component in the unit. Properties not stored count with their default value. |
 | `memoryBudgetMb` | global (settings.json) | integer | `768` | 0… | Upper limit for the symbol index in memory in MB. Above it first library units (RTL, VCL) are kept compact (interface symbols only), then the usages of project units are swapped out (they stay in the cache on disk) and finally project units are kept compact. 0: unlimited. |
 | `checkThreads` | global (settings.json) | integer | `1` | 0…64 | Worker threads for check runs over several files (#2952): AtlasServer --check and the project check in the IDE spread the files over this many threads. 1 = one thread as before, 0 = automatic (cores minus 1), at most 64. The result is the same regardless of the number; more threads need more memory and cores. --threads <N> overrides the setting. |
@@ -252,6 +254,18 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 |---|---|---|---|---|---|
 | `deadCode.keepAttributes` | project (atlas.json) | array<string> | `[]` |  | Attribute names without "Attribute", e.g. "JsonName": all members of a type with this attribute count as used. |
 | `deadCode.keepPatterns` | project (atlas.json) | array<string> | `[]` |  | Name patterns with * and ?, also as Type.Name, e.g. "*Handler" or "TPlugin.*": matching elements count as used. |
+
+## conditionals
+
+| Key | Place | Type | Default | Values | Meaning |
+|---|---|---|---|---|---|
+| `conditionals.external` | project (atlas.json) | array<string> | `[]` |  | Symbols, case-insensitive, e.g. "CI_BUILD": queries of these symbols count as known. |
+
+## versions
+
+| Key | Place | Type | Default | Values | Meaning |
+|---|---|---|---|---|---|
+| `versions.minimum` | project (atlas.json) | string | `""` | e.g. `"12"`, `"10.4"` | Oldest supported Delphi version, as product number ("12", "10.4"), with a name ("XE7", "2009") or as BDS version of the registry ("23.0" for Delphi 12). Empty: minDelphiVersion, otherwise Delphi 12 (compiler version 36.0). Atlas resolves only branches that turn out the same for all versions from this one on. |
 
 ## index
 

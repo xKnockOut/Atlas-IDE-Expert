@@ -4486,6 +4486,82 @@
         "Search project options"
       ]
     },
+    "DialogsPathEditor": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "dialogs.pathEditor",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Pfad-Editor für Such- und Bibliothekspfade (Befehle „Suchpfad bearbeiten“ und „Bibliothekspfad bearbeiten“)",
+      "x-captionEn": "Path editor for search and library paths (commands \"Edit search path\" and \"Edit library path\")",
+      "x-issue": "#781",
+      "x-keywords": [
+        "Suchpfad",
+        "Bibliothekspfad",
+        "Search path",
+        "Library path"
+      ]
+    },
+    "BuildSearchPathDoctor": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.searchPathDoctor",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Suchpfad-Doktor (Befehl „Suchpfad-Doktor“: mehrfach gefundene Units und veraltete .dcu des aktiven Projekts)",
+      "x-captionEn": "Search path doctor (command \"Search path doctor\": units found more than once and outdated .dcu of the active project)",
+      "x-issue": "#2624",
+      "x-keywords": [
+        "Suchpfad",
+        "Unit mehrfach",
+        "dcu veraltet",
+        "Search path",
+        "Unit found twice",
+        "Stale dcu"
+      ]
+    },
+    "BuildConditionalSymbols": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.conditionalSymbols",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Bedingte Symbole (Befehl „Bedingte Symbole“: Abfragen ohne Definition und nie abgefragte Symbole des aktiven Projekts)",
+      "x-captionEn": "Conditional symbols (command \"Conditional symbols\": tests without a definition and symbols never tested in the active project)",
+      "x-issue": "#572",
+      "x-keywords": [
+        "Bedingte Symbole",
+        "IFDEF",
+        "DEFINE",
+        "Conditional symbols",
+        "Unknown symbol"
+      ]
+    },
+    "BuildObsoleteBranches": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.obsoleteBranches",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Veraltete Versionszweige (Befehl „Veraltete Versionszweige auflösen“: Zweige, die für alle unterstützten Delphi-Versionen gleich ausfallen, im ganzen Projekt auflösen)",
+      "x-captionEn": "Obsolete version branches (command \"Resolve obsolete version branches\": resolve branches that have the same result for all supported Delphi versions in the whole project)",
+      "x-issue": "#574",
+      "x-keywords": [
+        "Versionszweige",
+        "CompilerVersion",
+        "IFDEF",
+        "Obsolete version branches",
+        "Old Delphi versions"
+      ]
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,
@@ -6102,6 +6178,25 @@
       "x-issue": "#551",
       "x-offValue": "never"
     },
+    "BuildAutoRebuild": {
+      "type": "string",
+      "enum": [
+        "ask",
+        "always",
+        "never"
+      ],
+      "default": "ask",
+      "description": "Der Make der IDE übersetzt nur Units, deren Quelltext neuer ist als die .dcu. Nach einem Branch-Wechsel, Merge, Zurücksetzen, svn update oder dem Kopieren aus einer Sicherung (auch mit älterem Zeitstempel), nach geänderten bedingten Symbolen, Schaltern, Suchpfaden oder Ausgabeordnern in den Projektoptionen und nach einem Delphi-Update liefert er irreführende Fehler oder ein Programm mit altem Code. Atlas merkt sich bei jedem erfolgreichen Build den Inhalt (Hash) aller Units und Include-Dateien samt Optionen und Compilerversion je Projekt, Konfiguration und Plattform im Cache und vergleicht vor dem nächsten Build; das geht mit jeder Versionsverwaltung und ohne. Änderte sich eine Option, der Suchpfad oder der Compiler, wird das ganze Projekt neu übersetzt, sonst die geänderten Units und alle, die von ihnen abhängen (die .dcu werden gelöscht, der Make übersetzt sie neu). ask bricht den Build ab, nennt den Grund, fragt einmal und startet nach Ja einen Build; always löscht ohne Rückfrage und nennt es im Meldungsfenster; never greift nicht ein. Der Befund entsteht im Hintergrund (alle 5 s fragt Atlas den Server für das aktive Projekt); liegt er beim Build noch nicht vor, greift Atlas erst beim nächsten Build ein. Bibliotheks-Units außerhalb des Projekts zählen nicht.",
+      "x-key": "build.autoRebuild",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-control": "Auswahl",
+      "x-caption": "Sauber neu bauen, wenn der Make der IDE nicht reicht",
+      "x-captionEn": "Rebuild cleanly when the IDE's Make is not enough",
+      "x-issue": "#569",
+      "x-offValue": "never"
+    },
     "DialogsVersionInfo": {
       "type": "boolean",
       "default": true,
@@ -7074,6 +7169,18 @@
       "x-control": "Kontrollkästchen",
       "description": "Mit der Prüfung der Kompilierreihenfolge melden, wenn zwei Projekte, Konfigurationen oder Plattformen ihre .dcu in denselben Ordner schreiben, obwohl sie sich in bedingten Symbolen, der Plattform oder codewirksamen Schaltern unterscheiden, und wenn zwei Projekte dieselbe Ausgabedatei (exe, bpl, dcp) schreiben; die Pfade werden nach dem Auflösen von $(Platform) und $(Config) verglichen, die Meldung steht in der Gruppe Atlas des Meldungsfensters. Aus = die Ausgabeordner werden nicht geprüft",
       "x-issue": "#562"
+    },
+    "BuildCheckDcus": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.checkDcus",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Veraltete und fremde .dcu nach Compilerfehlern prüfen",
+      "x-captionEn": "Check for outdated and foreign .dcu after compiler errors",
+      "x-control": "Kontrollkästchen",
+      "description": "Nach einem Compile mit F2051 (Unit mit anderer Version kompiliert), F2063 oder F2084 die .dcu im Suchpfad des Projekts prüfen: dieselbe Unit in mehreren Ordnern, eine .dcu älter als ihre .pas außerhalb des Ausgabeordners, eine .dcu aus einer anderen Delphi-Version. Die Fundstellen mit Datum stehen in der Gruppe Atlas des Meldungsfensters; der Befehl „DCUs prüfen“ verschiebt sie nach Rückfrage in den Papierkorb und baut neu. Dateien unter dem RAD-Studio-Ordner werden nie angeboten. Aus = keine Prüfung nach Fehlern (der Befehl geht weiter)",
+      "x-issue": "#552"
     },
     "BuildMatrix": {
       "type": "string",

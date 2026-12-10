@@ -865,6 +865,8 @@ begin
   Result.ClassCompletion := FSettings.ClassCompletion;
   Result.KeepAttributes := FSettings.DeadCodeKeepAttributes;
   Result.KeepPatterns := FSettings.DeadCodeKeepPatterns;
+  Result.ExternalConditionals := FSettings.ConditionalsExternal;
+  Result.SupportedMinimum := FSettings.SupportedMinimum;
   Result.NoUsesCycleLive := not FSettings.DiagnosticsUsesCycleLive;
   Result.UsesCycleImplementation := FSettings.DiagnosticsUsesCycleImplementation;
   Result.SortUses := FSettings.SortUses;

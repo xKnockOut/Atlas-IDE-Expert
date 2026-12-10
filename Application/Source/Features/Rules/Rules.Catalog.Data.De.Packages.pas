@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..326] of string = (
+  cCatalogLinesDePackages: array[0..331] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -171,6 +171,17 @@ const
     '          "description": "Geprüfte Fälle: define, switches."',
     '        }',
     '      ]',
+    '    },',
+    '{',
+    '      "id": "undefined-conditional",',
+    '      "name": "Unbekanntes bedingtes Symbol",',
+    '      "description": "Eine bedingte Direktive fragt ein Symbol ab, das nirgends gesetzt wird: {$IFDEF DEBGU} ist für den Compiler kein Fehler, der Zweig ist einfach nie aktiv ({$IFNDEF DEBGU} immer). ' +
+    'Gemeldet werden {$IFDEF}, {$IFNDEF} und Defined(…) in {$IF} und {$ELSEIF}, deren Symbol in keiner Quelle vorkommt, aus der der Compiler es nimmt: Vorgaben des Compilers für irgendeine Plattform oder V' +
+    'ersion (MSWINDOWS, WIN64, VER370 …), DCC_Define der .dproj in irgendeiner Konfiguration oder Plattform (ein Symbol, das nur in Release gesetzt ist, gilt beim Prüfen von Debug auch als bekannt), {$DEFI' +
+    'NE} in der Datei selbst oder ihren Include-Dateien und die Symbole aus conditionals.external (vom Build von außen gesetzt, etwa auf der Kommandozeile oder einem Build-Server). Die Meldung schlägt das ' +
+    'ähnlichste bekannte Symbol vor („meinten Sie DEBUG?“); Korrektur: das Symbol ersetzen. Ein {$DEFINE} in einer anderen Unit zählt nicht, denn Delphi reicht Definitionen nicht von Unit zu Unit weiter. S' +
+    'till ohne Projekt (Projektgruppe unbekannt, keine lesbare .dproj) und in Dateien mit {$I}-Dateien, die sich nicht lesen lassen, weil unbekannt ist, was sie definieren. Die Übersicht über alle Symbole ' +
+    'eines Projekts (Abfragen, Definitionen, Konfigurationen, nie definierte und nie abgefragte Symbole) liefert der Befehl atlas.server.conditionalSymbols und das MCP-Werkzeug get_conditional_symbols."',
     '    },',
     '{',
     '      "id": "project-output-shared",',

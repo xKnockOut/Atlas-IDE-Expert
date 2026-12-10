@@ -508,6 +508,7 @@ type
     property BuildOnOpenKind: string read FBuild.BuildOnOpenKind write FBuild.BuildOnOpenKind;
     property BuildStopRunningProgram: string read FBuild.BuildStopRunningProgram
       write FBuild.BuildStopRunningProgram;
+    property BuildAutoRebuild: string read FBuild.BuildAutoRebuild write FBuild.BuildAutoRebuild;
     property DialogsVersionInfo: Boolean read FBuild.DialogsVersionInfo write FBuild.DialogsVersionInfo;
     property DialogsVersionInfoAutoIncrement: string read FBuild.DialogsVersionInfoAutoIncrement
       write FBuild.DialogsVersionInfoAutoIncrement;
@@ -616,6 +617,11 @@ type
     property BuildAnalyzeExeSize: Boolean read FBuild.BuildAnalyzeExeSize write FBuild.BuildAnalyzeExeSize;
     property DialogsProjectOptionsSearch: Boolean read FBuild.DialogsProjectOptionsSearch
       write FBuild.DialogsProjectOptionsSearch;
+    property DialogsPathEditor: Boolean read FBuild.DialogsPathEditor write FBuild.DialogsPathEditor;
+    property BuildSearchPathDoctor: Boolean read FBuild.BuildSearchPathDoctor write FBuild.BuildSearchPathDoctor;
+    property BuildConditionalSymbols: Boolean read FBuild.BuildConditionalSymbols
+      write FBuild.BuildConditionalSymbols;
+    property BuildObsoleteBranches: Boolean read FBuild.BuildObsoleteBranches write FBuild.BuildObsoleteBranches;
     property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
       write FBuild.BuildSwitchesInStatusBar;
     property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;
@@ -642,6 +648,7 @@ type
       write FBuild.BuildNotifyAfterSeconds;
     property BuildCheckGroupOrder: Boolean read FBuild.BuildCheckGroupOrder write FBuild.BuildCheckGroupOrder;
     property BuildCheckOutputDirs: Boolean read FBuild.BuildCheckOutputDirs write FBuild.BuildCheckOutputDirs;
+    property BuildCheckDcus: Boolean read FBuild.BuildCheckDcus write FBuild.BuildCheckDcus;
     property BuildMatrix: string read FBuild.BuildMatrix write FBuild.BuildMatrix;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;

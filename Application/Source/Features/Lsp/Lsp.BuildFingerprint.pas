@@ -1,0 +1,578 @@
+﻿unit Lsp.BuildFingerprint;
+
+// Befehl atlas.server.buildFingerprint (#569): Fingerabdruck eines Builds im LSP-Server. Der Server liest die Dateien
+// selbst (Inhalt als Hash, mit Zwischenspeicher je Zeitstempel und Größe), das Plugin schickt nur Projekt,
+// Konfiguration, Plattform und Compilerversion. Argument: [{"project": .dproj (Pfad oder URI), "config",
+// "platform", "compiler": "37.0", "mode": "check" (Vorgabe) | "store"}].
+//   check: vergleicht den heutigen Stand mit dem gespeicherten und sagt, was neu zu übersetzen ist.
+//   store: speichert den heutigen Stand (nach einem erfolgreichen Build).
+// Antwort: { project, config, platform, mode, pending, known, scope: "none" | "units" | "all", units: [Name],
+//   changeCount, changes: [{ kind, name, before, after }] (die ersten cMaxChanges), files: Zahl der Dateien, ms }.
+//   pending: Der Uses-Graph steht noch nicht; das Plugin fragt später noch einmal (der Befehl wartet nie auf den
+//   Aufbau). known = False: noch kein gespeicherter Stand, dann scope none.
+// Dateien des Builds: die Units des Projekts (Knoten des Uses-Graphen, die die Hauptdatei erreicht, ohne
+// Bibliotheks-Units) und ihre Include-Dateien aus dem Index. Der Stand liegt unter <Cache>\Fingerprint\<Hash>.json.
+// Die Logik liegt in Atlas.Common.Projects.BuildFingerprint.
+
+interface
+
+uses
+  System.SysUtils,
+  System.JSON,
+  System.Generics.Collections,
+  System.Generics.Defaults,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Architecture.UsesGraph,
+  Atlas.Common.Architecture.UsesLocator,
+  Atlas.Common.Architecture.UsesService,
+  Atlas.Common.Projects.Contract,
+  Atlas.Common.Projects.BuildFingerprint,
+  Lsp.UnitRelations;
+
+type
+  /// <summary>Hash des Inhalts einer Datei; '' = fehlt oder nicht lesbar.</summary>
+  TLspFingerprintHash = reference to function(const AFileName: string): string;
+
+  TLspFingerprintRequest = record
+    Project: string;
+    Config: string;
+    Platform: string;
+    Compiler: string;
+    Store: Boolean;
+  end;
+
+  /// <summary>Ergebnis einer Auswertung: der heutige Stand, der Plan und ob es einen gespeicherten Stand gab.
+  /// </summary>
+  TLspFingerprintAnswer = record
+    Done: Boolean;
+    Known: Boolean;
+    State: TBuildFingerprint;
+    Plan: TFingerprintPlan;
+  end;
+
+  TLspBuildFingerprint = class
+  public const
+    cCommand = 'atlas.server.buildFingerprint';
+    cMaxChanges = 20;
+  private type
+    TStamped = record
+      Stamp: Int64;
+      Size: Int64;
+      Hash: string;
+    end;
+  private
+    FGraph: TUsesGraphService;
+    FIndex: ISymbolIndex;
+    FReader: TUsesTextReader;
+    FOptionsFor: TLspUnitRelationsOptionsFunc;
+    FRoot: string;
+    FHashOf: TLspFingerprintHash;
+    FLock: TObject;
+    FHashes: TDictionary<string, TStamped>;
+    function DiskHash(const AFileName: string): string;
+    function HashOf(const AFileName: string): string;
+    function InfoOf(const AProject, AConfig, APlatform: string; out AInfo: TProjectInfo): Boolean;
+    function Collect(AUses: TUsesGraph; const AMain: string): TArray<TFingerprintFile>;
+    procedure FillHashes(var AFiles: TArray<TFingerprintFile>);
+    function DependentsTable(const AOptions: TUsesGraphOptions; const ANames: TArray<string>;
+      ATable: TDictionary<string, TArray<string>>): Boolean;
+    function PlanOf(const AOptions: TUsesGraphOptions; const AStored, AState: TBuildFingerprint): TFingerprintPlan;
+    function Evaluate(const AInfo: TProjectInfo; const ARequest: TLspFingerprintRequest;
+      out AAnswer: TLspFingerprintAnswer): TUsesGraphRead;
+    function RequestOf(const AArguments: TJSONArray): TLspFingerprintRequest;
+    function ReadState(const AKey: string; out AState: TBuildFingerprint): Boolean;
+    procedure WriteState(const AKey: string; const AState: TBuildFingerprint);
+    procedure Describe(const APlan: TFingerprintPlan; AAnswer: TJSONObject);
+  public
+    /// <summary>AGraph gehört dem Aufrufer. ARoot ist die Wurzel des Caches ('' = die des Benutzers); AHashOf = nil
+    /// liest die Dateien von der Platte.</summary>
+    constructor Create(AGraph: TUsesGraphService; const AIndex: ISymbolIndex; const AReader: TUsesTextReader;
+      const AOptionsFor: TLspUnitRelationsOptionsFunc; const ARoot: string; const AHashOf: TLspFingerprintHash);
+    destructor Destroy; override;
+    function Execute(const AArguments: TJSONArray): TJSONValue;
+  end;
+
+implementation
+
+uses
+  System.Diagnostics,
+  System.IOUtils,
+  Atlas.Text.Json,
+  Atlas.Text.Locked,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Documents.Uris,
+  Atlas.Common.Index.CacheDirectory,
+  Atlas.Common.Projects.Options,
+  Atlas.Common.RuntimeFiles.Hashes,
+  Atlas.Common.Localization.Texts;
+
+{$SCOPEDENUMS ON}
+
+type
+  TLspFingerprintText = (NoProject, NotReadable);
+
+const
+  cTexts: array[TLspFingerprintText] of TAtlasText = (
+    (De: 'Es wurde kein Projekt angegeben.'; En: 'No project was given.'),
+    (De: 'Das Projekt %s ist nicht lesbar.'; En: 'The project %s cannot be read.'));
+
+{$SCOPEDENUMS OFF}
+
+const
+  cScopeNames: array[TFingerprintScope] of string = ('none', 'units', 'all');
+  cKindNames: array[TFingerprintChangeKind] of string = ('compiler', 'defines', 'searchPaths', 'setting',
+    'fileChanged', 'fileAdded', 'fileRemoved');
+  cAllSections: TUsesSections = [TUsesSection.Interface_, TUsesSection.Implementation_];
+
+function StampOf(const AFileName: string; out AStamp, ASize: Int64): Boolean;
+var
+  mFind: TSearchRec;
+begin
+  Result := FindFirst(AFileName, faAnyFile, mFind) = 0;
+  if Result then
+  begin
+    AStamp := mFind.Time;
+    ASize := mFind.Size;
+    FindClose(mFind);
+  end;
+end;
+
+function KeyOf(const AInfo: TProjectInfo): string;
+begin
+  Result := LowerCase(AInfo.FileName) + '|' + LowerCase(AInfo.Config) + '|' + LowerCase(AInfo.Platform);
+end;
+
+procedure AddFile(AFiles: TList<TFingerprintFile>; AKnown: TDictionary<string, Integer>;
+  const AFile: TFingerprintFile);
+var
+  mIndex: Integer;
+  mFile: TFingerprintFile;
+  mUser: string;
+begin
+  if not AKnown.TryGetValue(LowerCase(AFile.Path), mIndex) then
+  begin
+    AKnown.Add(LowerCase(AFile.Path), AFiles.Count);
+    AFiles.Add(AFile);
+    Exit;
+  end;
+  mFile := AFiles[mIndex];
+  for mUser in AFile.UsedBy do
+  begin
+    mFile.UsedBy := mFile.UsedBy + [mUser];
+  end;
+  AFiles[mIndex] := mFile;
+end;
+
+function ProjectNodes(AGraph: TUsesGraph; const AMain: string): TArray<Integer>;
+var
+  mRoot, mNode: Integer;
+begin
+  Result := nil;
+  mRoot := AGraph.IndexOfFile(AMain);
+  if mRoot < 0 then
+  begin
+    for mNode in AGraph.SortedNodes do
+    begin
+      Result := Result + [mNode];
+    end;
+    Exit;
+  end;
+  Result := [mRoot] + AGraph.Dependencies(mRoot, cAllSections);
+end;
+
+{ TLspBuildFingerprint }
+
+constructor TLspBuildFingerprint.Create(AGraph: TUsesGraphService; const AIndex: ISymbolIndex;
+  const AReader: TUsesTextReader; const AOptionsFor: TLspUnitRelationsOptionsFunc; const ARoot: string;
+  const AHashOf: TLspFingerprintHash);
+begin
+  inherited Create;
+  FGraph := AGraph;
+  FIndex := AIndex;
+  FReader := AReader;
+  FOptionsFor := AOptionsFor;
+  FRoot := ARoot;
+  if FRoot = '' then
+  begin
+    FRoot := TIndexCacheDirectory.DefaultRoot;
+  end;
+  FHashOf := AHashOf;
+  FLock := TAtlasSharedLock.New;
+  FHashes := TDictionary<string, TStamped>.Create(4096);
+end;
+
+destructor TLspBuildFingerprint.Destroy;
+begin
+  FHashes.Free;
+  FLock.Free;
+  inherited Destroy;
+end;
+
+function TLspBuildFingerprint.DiskHash(const AFileName: string): string;
+var
+  mStamp, mSize: Int64;
+  mEntry: TStamped;
+begin
+  Result := '';
+  if not StampOf(AFileName, mStamp, mSize) then
+  begin
+    Exit;
+  end;
+  System.TMonitor.Enter(FLock);
+  try
+    if FHashes.TryGetValue(LowerCase(AFileName), mEntry) and (mEntry.Stamp = mStamp) and (mEntry.Size = mSize) then
+    begin
+      Exit(mEntry.Hash);
+    end;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+  Result := TRuntimeHashes.Sha256OfFile(AFileName);
+  mEntry.Stamp := mStamp;
+  mEntry.Size := mSize;
+  mEntry.Hash := Result;
+  System.TMonitor.Enter(FLock);
+  try
+    FHashes.AddOrSetValue(LowerCase(AFileName), mEntry);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+function TLspBuildFingerprint.HashOf(const AFileName: string): string;
+begin
+  if Assigned(FHashOf) then
+  begin
+    Result := FHashOf(AFileName);
+  end
+  else
+  begin
+    Result := DiskHash(AFileName);
+  end;
+end;
+
+function TLspBuildFingerprint.InfoOf(const AProject, AConfig, APlatform: string; out AInfo: TProjectInfo): Boolean;
+var
+  mText: string;
+  mInfos: TArray<TProjectInfo>;
+  mInfo: TProjectInfo;
+begin
+  Result := False;
+  AInfo := Default(TProjectInfo);
+  if not (Assigned(FReader) and FReader(AProject, mText)) then
+  begin
+    Exit;
+  end;
+  try
+    mInfos := TProjectOptions.ReadAll(AProject, mText, False);
+  except
+    on EProjectError do
+    begin
+      Exit;
+    end;
+  end;
+  for mInfo in mInfos do
+  begin
+    if ((AConfig = '') or SameText(mInfo.Config, AConfig)) and
+      ((APlatform = '') or SameText(mInfo.Platform, APlatform)) then
+    begin
+      AInfo := mInfo;
+      Exit(True);
+    end;
+  end;
+end;
+
+function FileLess(const A, B: TFingerprintFile): Integer;
+begin
+  Result := CompareText(A.Path, B.Path);
+end;
+
+function NewFile(const APath, AHash, AUnit: string; const AUsedBy: TArray<string>): TFingerprintFile;
+begin
+  Result := Default(TFingerprintFile);
+  Result.Path := APath;
+  Result.Hash := AHash;
+  Result.UnitName := AUnit;
+  Result.UsedBy := AUsedBy;
+end;
+
+function TLspBuildFingerprint.Collect(AUses: TUsesGraph; const AMain: string): TArray<TFingerprintFile>;
+var
+  mFiles: TList<TFingerprintFile>;
+  mKnown: TDictionary<string, Integer>;
+  mNode: Integer;
+  mUnit: TUnitIndex;
+  mPath, mName, mInclude: string;
+begin
+  mFiles := TList<TFingerprintFile>.Create;
+  mKnown := TDictionary<string, Integer>.Create;
+  try
+    for mNode in ProjectNodes(AUses, AMain) do
+    begin
+      if AUses.Node(mNode).Library_ or not AUses.Node(mNode).Active then
+      begin
+        Continue;
+      end;
+      mPath := AUses.Node(mNode).FileName;
+      mName := AUses.Node(mNode).UnitName;
+      AddFile(mFiles, mKnown, NewFile(mPath, '', mName, nil));
+      if (FIndex <> nil) and FIndex.FindFile(mPath, mUnit) then
+      begin
+        for mInclude in mUnit.Includes do
+        begin
+          AddFile(mFiles, mKnown, NewFile(mInclude, '', '', [mName]));
+        end;
+      end;
+    end;
+    mFiles.Sort(TComparer<TFingerprintFile>.Construct(FileLess));
+    Result := mFiles.ToArray;
+  finally
+    mKnown.Free;
+    mFiles.Free;
+  end;
+end;
+
+/// <summary>Alle Dateien ohne Hash; die Hashes liest FillHashes außerhalb der Sperre des Graphen.</summary>
+procedure TLspBuildFingerprint.FillHashes(var AFiles: TArray<TFingerprintFile>);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(AFiles) do
+  begin
+    AFiles[mIndex].Hash := HashOf(AFiles[mIndex].Path);
+  end;
+end;
+
+/// <summary>Abhängige (alle Ebenen) der Units ANames, aus dem Graphen gelesen; False, wenn er noch nicht steht.
+/// </summary>
+function TLspBuildFingerprint.DependentsTable(const AOptions: TUsesGraphOptions; const ANames: TArray<string>;
+  ATable: TDictionary<string, TArray<string>>): Boolean;
+var
+  mDone: Boolean;
+begin
+  mDone := False;
+  FGraph.TryRead(AOptions,
+    procedure(const AUses: TUsesGraph)
+    var
+      mName: string;
+      mNode, mDependent: Integer;
+      mNames: TArray<string>;
+    begin
+      for mName in ANames do
+      begin
+        mNames := nil;
+        mNode := AUses.IndexOf(mName);
+        if mNode >= 0 then
+        begin
+          for mDependent in AUses.Dependents(mNode, cAllSections) do
+          begin
+            mNames := mNames + [AUses.Node(mDependent).UnitName];
+          end;
+        end;
+        ATable.AddOrSetValue(LowerCase(mName), mNames);
+      end;
+      mDone := True;
+    end);
+  Result := mDone;
+end;
+
+/// <summary>Plan mit den Abhängigen der geänderten Units; ohne Graphen nur die Units selbst.</summary>
+function TLspBuildFingerprint.PlanOf(const AOptions: TUsesGraphOptions; const AStored,
+  AState: TBuildFingerprint): TFingerprintPlan;
+var
+  mTable: TDictionary<string, TArray<string>>;
+begin
+  Result := TBuildFingerprints.Plan(AStored, AState, nil);
+  if Result.Scope <> TFingerprintScope.Units then
+  begin
+    Exit;
+  end;
+  mTable := TDictionary<string, TArray<string>>.Create;
+  try
+    if DependentsTable(AOptions, Result.Units, mTable) then
+    begin
+      Result := TBuildFingerprints.Plan(AStored, AState,
+        function(const AUnit: string): TArray<string>
+        begin
+          if not mTable.TryGetValue(LowerCase(AUnit), Result) then
+          begin
+            Result := nil;
+          end;
+        end);
+    end;
+  finally
+    mTable.Free;
+  end;
+end;
+
+function TLspBuildFingerprint.Evaluate(const AInfo: TProjectInfo; const ARequest: TLspFingerprintRequest;
+  out AAnswer: TLspFingerprintAnswer): TUsesGraphRead;
+var
+  mAnswer: TLspFingerprintAnswer;
+  mMain, mKey: string;
+  mStored: TBuildFingerprint;
+  mOptions: TUsesGraphOptions;
+begin
+  mAnswer := Default(TLspFingerprintAnswer);
+  mAnswer.State := TBuildFingerprints.Header(AInfo, ARequest.Compiler);
+  mMain := AInfo.MainSource;
+  mKey := KeyOf(AInfo);
+  mOptions := FOptionsFor(mMain);
+  Result := FGraph.TryRead(mOptions,
+    procedure(const AUses: TUsesGraph)
+    begin
+      mAnswer.State.Files := Collect(AUses, mMain);
+      mAnswer.Done := True;
+    end);
+  if mAnswer.Done then
+  begin
+    FillHashes(mAnswer.State.Files);
+    if ARequest.Store then
+    begin
+      WriteState(mKey, mAnswer.State);
+      mAnswer.Known := True;
+    end
+    else
+    begin
+      mAnswer.Known := ReadState(mKey, mStored);
+      mAnswer.Plan := PlanOf(mOptions, mStored, mAnswer.State);
+    end;
+  end;
+  AAnswer := mAnswer;
+end;
+
+function TLspBuildFingerprint.ReadState(const AKey: string; out AState: TBuildFingerprint): Boolean;
+var
+  mFile: string;
+begin
+  AState := Default(TBuildFingerprint);
+  mFile := TIndexCacheDirectory.FingerprintFileFor(FRoot, AKey);
+  Result := False;
+  try
+    if TFile.Exists(mFile) then
+    begin
+      Result := TBuildFingerprints.FromJson(TFile.ReadAllText(mFile, TEncoding.UTF8), AState);
+    end;
+  except
+    on EInOutError do
+    begin
+      Result := False;
+    end;
+  end;
+end;
+
+procedure TLspBuildFingerprint.WriteState(const AKey: string; const AState: TBuildFingerprint);
+var
+  mFile, mTemp: string;
+begin
+  mFile := TIndexCacheDirectory.FingerprintFileFor(FRoot, AKey);
+  mTemp := mFile + '.tmp';
+  try
+    TDirectory.CreateDirectory(ExtractFilePath(mFile));
+    TFile.WriteAllText(mTemp, TBuildFingerprints.ToJson(AState), TEncoding.UTF8);
+    if TFile.Exists(mFile) then
+    begin
+      TFile.Delete(mFile);
+    end;
+    TFile.Move(mTemp, mFile);
+  except
+    on EInOutError do
+    begin
+      // Nicht schreibbar: Der nächste Vergleich kennt keinen Stand und greift nicht ein.
+    end;
+  end;
+end;
+
+procedure TLspBuildFingerprint.Describe(const APlan: TFingerprintPlan; AAnswer: TJSONObject);
+var
+  mUnits, mChanges: TJSONArray;
+  mItem: TJSONObject;
+  mName: string;
+  mIndex: Integer;
+begin
+  AAnswer.AddPair('scope', cScopeNames[APlan.Scope]);
+  mUnits := TJSONArray.Create;
+  for mName in APlan.Units do
+  begin
+    mUnits.Add(mName);
+  end;
+  AAnswer.AddPair('units', mUnits);
+  AAnswer.AddPair('changeCount', TJSONNumber.Create(Length(APlan.Changes)));
+  mChanges := TJSONArray.Create;
+  for mIndex := 0 to High(APlan.Changes) do
+  begin
+    if mIndex >= cMaxChanges then
+    begin
+      Break;
+    end;
+    mItem := TJSONObject.Create;
+    mItem.AddPair('kind', cKindNames[APlan.Changes[mIndex].Kind]);
+    mItem.AddPair('name', APlan.Changes[mIndex].Name);
+    mItem.AddPair('before', APlan.Changes[mIndex].Before);
+    mItem.AddPair('after', APlan.Changes[mIndex].After);
+    mChanges.AddElement(mItem);
+  end;
+  AAnswer.AddPair('changes', mChanges);
+end;
+
+function TLspBuildFingerprint.RequestOf(const AArguments: TJSONArray): TLspFingerprintRequest;
+var
+  mArgs: TJSONObject;
+begin
+  mArgs := nil;
+  if (AArguments <> nil) and (AArguments.Count > 0) then
+  begin
+    mArgs := TJsonRead.AsObject(AArguments.Items[0]);
+  end;
+  Result := Default(TLspFingerprintRequest);
+  Result.Project := TDocumentUris.PathOrSelf(Trim(TJsonRead.Text(mArgs, 'project')));
+  Result.Config := TJsonRead.Text(mArgs, 'config');
+  Result.Platform := TJsonRead.Text(mArgs, 'platform');
+  Result.Compiler := TJsonRead.Text(mArgs, 'compiler');
+  Result.Store := SameText(TJsonRead.Text(mArgs, 'mode'), 'store');
+  if Result.Project = '' then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TLspFingerprintText.NoProject].Text);
+  end;
+end;
+
+function TLspBuildFingerprint.Execute(const AArguments: TJSONArray): TJSONValue;
+var
+  mRequest: TLspFingerprintRequest;
+  mInfo: TProjectInfo;
+  mAnswer: TLspFingerprintAnswer;
+  mObject: TJSONObject;
+  mWatch: TStopwatch;
+begin
+  mWatch := TStopwatch.StartNew;
+  mRequest := RequestOf(AArguments);
+  if not InfoOf(mRequest.Project, mRequest.Config, mRequest.Platform, mInfo) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
+      cTexts[TLspFingerprintText.NotReadable].Fmt([mRequest.Project]));
+  end;
+  Evaluate(mInfo, mRequest, mAnswer);
+  mObject := TJSONObject.Create;
+  mObject.AddPair('project', mInfo.FileName);
+  mObject.AddPair('config', mInfo.Config);
+  mObject.AddPair('platform', mInfo.Platform);
+  if mRequest.Store then
+  begin
+    mObject.AddPair('mode', 'store');
+  end
+  else
+  begin
+    mObject.AddPair('mode', 'check');
+  end;
+  mObject.AddPair('pending', TJSONBool.Create(not mAnswer.Done));
+  mObject.AddPair('known', TJSONBool.Create(mAnswer.Known));
+  Describe(mAnswer.Plan, mObject);
+  mObject.AddPair('files', TJSONNumber.Create(Length(mAnswer.State.Files)));
+  mObject.AddPair('ms', TJSONNumber.Create(mWatch.ElapsedMilliseconds));
+  Result := mObject;
+end;
+
+initialization
+  TAtlasTextTables.Add('Lsp.BuildFingerprint', cTexts);
+
+end.

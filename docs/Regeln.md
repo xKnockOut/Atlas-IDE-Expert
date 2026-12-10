@@ -14,14 +14,14 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Datenbank](#gruppe-database) | 7 |
 | [Compiler vorab](#gruppe-compiler) | 101 |
 | [Robustheit und Muster](#gruppe-robustness) | 15 |
-| [Migration](#gruppe-migration) | 6 |
+| [Migration](#gruppe-migration) | 7 |
 | [Performance](#gruppe-performance) | 7 |
 | [Sicherheit](#gruppe-security) | 12 |
 | [Komponenten](#gruppe-components) | 9 |
 | [Formulare und Daten](#gruppe-forms) | 16 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 35 |
+| [Packages und Tests](#gruppe-packages) | 36 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -317,6 +317,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Regel | Name | Kategorie | Schweregrad |
 |---|---|---|---|
+| [`obsolete-version-branch`](#obsolete-version-branch) | Veralteter Versionszweig | Code Smell | Information |
 | [`pointer-integer-cast`](#pointer-integer-cast) | Zeiger in einer 32-Bit-Zahl | Bug | Warnung |
 | [`handle-as-integer`](#handle-as-integer) | Handle oder Nachrichtenparameter in einer 32-Bit-Zahl | Bug | Warnung |
 | [`window-long-ptr`](#window-long-ptr) | …LongPtr statt …Long für Zeiger und Handles | Bug | Warnung |
@@ -486,6 +487,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`memory-manager-not-first`](#memory-manager-not-first) | Speichermanager nicht als erste Unit der .dpr | Bug | Warnung |
 | [`application-startup-order`](#application-startup-order) | Anweisung an falscher Stelle beim Programmstart | Bug | Warnung |
 | [`project-define-scope`](#project-define-scope) | {$DEFINE} in der .dpr gilt nicht für die Units | Bug | Warnung |
+| [`undefined-conditional`](#undefined-conditional) | Unbekanntes bedingtes Symbol | Bug | Warnung |
 | [`project-output-shared`](#project-output-shared) | Plattformen teilen sich den Ausgabeordner | Code Smell | Warnung |
 | [`release-config-debug`](#release-config-debug) | Release-Konfiguration mit Debug-Einstellungen | Code Smell | Hinweis |
 | [`package-kind-mismatch`](#package-kind-mismatch) | Laufzeit- und Entwurfszeit-Package vertauscht | Bug | Warnung |
@@ -3893,6 +3895,53 @@ Richtig:
 ```pascal
 // Kasse.dproj, base configuration:
 <DCC_Define>KASSE_DEMO;$(DCC_Define)</DCC_Define>
+```
+
+<a id="undefined-conditional"></a>
+### undefined-conditional
+
+**Unbekanntes bedingtes Symbol** · Bug · Warnung · Gruppe Packages und Tests
+
+Eine bedingte Direktive fragt ein Symbol ab, das nirgends gesetzt wird: {$IFDEF DEBGU} ist für den Compiler kein Fehler, der Zweig ist einfach nie aktiv ({$IFNDEF DEBGU} immer). Gemeldet werden {$IFDEF}, {$IFNDEF} und Defined(…) in {$IF} und {$ELSEIF}, deren Symbol in keiner Quelle vorkommt, aus der der Compiler es nimmt: Vorgaben des Compilers für irgendeine Plattform oder Version (MSWINDOWS, WIN64, VER370 …), DCC_Define der .dproj in irgendeiner Konfiguration oder Plattform (ein Symbol, das nur in Release gesetzt ist, gilt beim Prüfen von Debug auch als bekannt), {$DEFINE} in der Datei selbst oder ihren Include-Dateien und die Symbole aus conditionals.external (vom Build von außen gesetzt, etwa auf der Kommandozeile oder einem Build-Server). Die Meldung schlägt das ähnlichste bekannte Symbol vor („meinten Sie DEBUG?“); Korrektur: das Symbol ersetzen. Ein {$DEFINE} in einer anderen Unit zählt nicht, denn Delphi reicht Definitionen nicht von Unit zu Unit weiter. Still ohne Projekt (Projektgruppe unbekannt, keine lesbare .dproj) und in Dateien mit {$I}-Dateien, die sich nicht lesen lassen, weil unbekannt ist, was sie definieren. Die Übersicht über alle Symbole eines Projekts (Abfragen, Definitionen, Konfigurationen, nie definierte und nie abgefragte Symbole) liefert der Befehl atlas.server.conditionalSymbols und das MCP-Werkzeug get_conditional_symbols.
+
+Mit Treffer:
+
+```pascal
+{$IFDEF DEBGU}
+  Protokoll.Ausfuehrlich := True;
+{$ENDIF}
+```
+
+Richtig:
+
+```pascal
+{$IFDEF DEBUG}
+  Protokoll.Ausfuehrlich := True;
+{$ENDIF}
+```
+
+<a id="obsolete-version-branch"></a>
+### obsolete-version-branch
+
+**Veralteter Versionszweig** · Code Smell · Information · Gruppe Migration
+
+Ein bedingter Zweig, dessen Bedingung für alle unterstützten Delphi-Versionen denselben Wert hat: {$IF CompilerVersion < 20} ist nie wahr, {$IFDEF UNICODE} immer, {$IFDEF VER150} nie. Unterstützt ist alles ab versions.minimum in atlas.json („12“, „10.4“, „XE7“, „2009“ oder wie in der Registry „23.0“ für Delphi 12), sonst ab minDelphiVersion, sonst ab Delphi 12. Die Regel spielt jeden Zweig durch alle Compilerversionen ab dieser und durch eine ferne künftige durch; {$IF CompilerVersion < 40} gilt also nicht als immer wahr, nur weil Atlas keine neuere Version kennt. Symbole, die vom Compiler abhängen (VER…, UNICODE, CONDITIONALEXPRESSIONS), wertet sie je Version aus; jedes andere Symbol (MSWINDOWS, DEBUG, eigene) kann jedes Projekt anders setzen und wird mit beiden Werten durchgespielt: {$IF (CompilerVersion < 20) or Defined(MYLIB)} bleibt stehen, {$IF (CompilerVersion < 20) and Defined(MYLIB)} ist nie wahr. Was der Auswerter nicht kennt (Konstanten des Codes, Declared, {$IFOPT}), lässt den Zweig in Ruhe, ebenso Zweige mit mehr als vier unbekannten Symbolen. Ein Zweig in einem anderen veralteten Zweig wird nicht einzeln gemeldet. Nur ein Hinweis: Der Zweig übersetzt weiter, er ist nur Ballast, sobald die alten Versionen entfallen. Schnellkorrektur: löst den Zweig auf; die Direktiven und der nie gewählte Teil verschwinden, der gewählte Teil bleibt ohne Direktive stehen (eine Direktive allein in ihrer Zeile nimmt die Zeile mit), verschachtelte veraltete Zweige werden mit aufgelöst. Das ganze Projekt auf einmal, mit Vorschau je Datei und einem Rückgängig-Schritt je Datei, ist der Befehl „Veraltete Versionszweige auflösen“ (Einstellung build.obsoleteBranches).
+
+Mit Treffer:
+
+```pascal
+// versions.minimum "12"
+{$IF CompilerVersion < 20}
+  Result := OldWay(A);
+{$ELSE}
+  Result := NewWay(A);
+{$IFEND}
+```
+
+Richtig:
+
+```pascal
+Result := NewWay(A);
 ```
 
 <a id="project-output-shared"></a>

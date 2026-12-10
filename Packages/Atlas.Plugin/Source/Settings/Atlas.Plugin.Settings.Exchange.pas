@@ -30,6 +30,9 @@ const
   /// <summary>Werte von build.tabMarkers (#563) wie TAtlasTabMarks.cModeNames, in der Reihenfolge der Auswahl im
   /// Optionsdialog; der erste ist die Vorgabe und gilt für Unbekanntes. Der Test hält beide gleich.</summary>
   cBuildTabMarkerNames: array[0..2] of string = ('all', 'compiler', 'off');
+  /// <summary>Werte von build.autoRebuild (#569) wie TAtlasRebuildMode (Modul Build), in der Reihenfolge der Auswahl im
+  /// Optionsdialog; der erste ist die Vorgabe und gilt für Unbekanntes. Der Test hält beide gleich.</summary>
+  cAutoRebuildNames: array[0..2] of string = ('ask', 'always', 'never');
 
 type
   TAtlasSettingsReadInteger = reference to function(const AName: string; ADefault: Integer): Integer;

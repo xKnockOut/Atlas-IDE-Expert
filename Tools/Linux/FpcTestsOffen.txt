@@ -33,7 +33,6 @@ Atlas.Plugin.Files.WatchedChanges.Tests	Fehlschläge	3 bestanden, 1 fehlgeschlag
 Atlas.Plugin.Lsp.CrashCases.Tests	übersetzt nicht	Zeile 268: Error: Incompatible type for arg no. 2: Got "Boolean", expected "LongInt"
 Atlas.Plugin.Lsp.Session.Tests	übersetzt nicht	Zeile 130: Error: No default property available
 Atlas.Plugin.Settings.Layers.Tests	übersetzt nicht	Zeile 372: Error: Identifier not found "TAtlasTextFileContent"
-Atlas.Plugin.Settings.Transfer.Tests	Fehlschläge	33 bestanden, 1 fehlgeschlagen
 Atlas.Plugin.Setup.Checklist.Tests	Fehlschläge	25 bestanden, 4 fehlgeschlagen
 Atlas.Plugin.Undo.Journal.Tests	übersetzt nicht	Zeile 56: Error: Identifier not found "TAtlasTextFileContent"
 Atlas.Text.Lines.Tests	Fehlschläge	28 bestanden, 1 fehlgeschlagen

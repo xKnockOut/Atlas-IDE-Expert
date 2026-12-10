@@ -41,6 +41,9 @@ type
     CompilerVersion: Double;
     /// <summary>0 = unbekannt.</summary>
     RTLVersion: Double;
+    /// <summary>True: Jedes Update der Hauptversion ist möglich, RTLVersion122 bleibt für Delphi 12 unbekannt (die
+    /// Prüfung auf veraltete Versionszweige, #574); False: das jüngste Update gilt als installiert.</summary>
+    AnyUpdate: Boolean;
     /// <summary>Weitere Konstanten als Name=Wert.</summary>
     Constants: TArray<TPair<string, Double>>;
     /// <summary>Beantwortet Declared(X); nil = alles Unbekannte bleibt unbekannt.</summary>
@@ -982,7 +985,8 @@ begin
   mMajor := mNumber div 10;
   mMinor := mNumber mod 10;
   Result := (mMajor >= 11) and (mMinor <> 0);
-  if Result and (FSettings.CompilerVersion > 0) then
+  if Result and (FSettings.CompilerVersion > 0) and
+    not (FSettings.AnyUpdate and (FSettings.CompilerVersion = mMajor + 24)) then
   begin
     AValue := TEvalValue.Make(cBooleanValue[FSettings.CompilerVersion >= mMajor + 24]);
   end;
