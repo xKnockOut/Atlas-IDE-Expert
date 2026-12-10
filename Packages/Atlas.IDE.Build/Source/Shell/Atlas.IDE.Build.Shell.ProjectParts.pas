@@ -64,6 +64,7 @@ uses
   Atlas.IDE.Build.Shell.PathEditor,
   Atlas.IDE.Build.Shell.UnitSources,
   Atlas.IDE.Build.Shell.ConditionalSymbols,
+  Atlas.IDE.Build.Shell.Rebuild,
   Atlas.IDE.Build.Shell.VersionInfo;
 
 var
@@ -237,7 +238,10 @@ begin
       function: Boolean
       begin
         Result := TAtlasIdeSettings.Current.DialogsVersionInfo;
-      end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo)];
+      end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo),
+    // Sauberer Neubau, wenn der Make nicht reicht (#569): Teilnehmer an den Compile-Ereignissen und ein Zeitgeber (alle
+    // 5 s eine Frage an den Server), solange build.autoRebuild nicht never ist.
+    TAtlasBuildShellRebuild.Part(AScope)];
 end;
 
 class function TAtlasBuildShellProjectParts.OptionsStarted: Boolean;
