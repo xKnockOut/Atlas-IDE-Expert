@@ -24,6 +24,7 @@ uses
   Mcp.Tools.Editing,
   Mcp.Tools.Project,
   Mcp.Tools.IndexCoverage,
+  Mcp.Tools.UnitSources,
   Mcp.Tools.Change,
   Mcp.Tools.Sbom,
   Mcp.Tools.History,
@@ -48,6 +49,7 @@ begin
   RegisterDeadCodeTools(mContext);
   RegisterDocCoverageTools(mContext);
   RegisterIndexCoverageTools(mContext);
+  RegisterUnitSourcesTools(mContext);
   RegisterAffectedTestsTool(mContext);
   RegisterSbomTool(mContext);
   RegisterQueryTools(mContext);

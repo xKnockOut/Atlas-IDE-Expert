@@ -12,6 +12,8 @@ uses
   System.JSON,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Compiler.Backend,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Lsp.Commands,
   Lsp.Processes,
   Adapters.Lsp.Sbom,
@@ -80,6 +82,8 @@ type
     /// <summary>Einstellungen des geladenen Projekts für die Stückliste (#3617).</summary>
     function SbomSettings: TLspSbomSettingsFunc;
     function RunProjectOptionSearch(const AArguments: TJSONArray): TJSONValue;
+    function RunUnitSources(const AArguments: TJSONArray): TJSONValue;
+    function UnitSourcesOf(const AProject: string; out ALookup: IUnitLookup; out AIndex: ISymbolIndex): Boolean;
     function ProjectWorkspaces: TArray<TCoreWorkspace>;
     /// <summary>Arbeitsbereiche mit Index-Cache und den Prozessen daran (#62).</summary>
     function CollectProcesses: TArray<TLspProcessWorkspace>;
@@ -110,6 +114,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.GroupOrder,
+  Atlas.Common.Projects.Paths,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.SettingsCommands,
@@ -120,6 +125,7 @@ uses
   Lsp.SbomDetails,
   Shell.Composition.Sbom,
   Lsp.ProjectOptionSearch,
+  Lsp.UnitSources,
   Core.Linter.Files,
   Rules.SettingsCatalog,
   Lsp.PullDiagnostics,
@@ -454,6 +460,45 @@ begin
   Result := TLspGroupOrder.Run(AArguments, mReader);
 end;
 
+function TShellServerCommands.UnitSourcesOf(const AProject: string; out ALookup: IUnitLookup;
+  out AIndex: ISymbolIndex): Boolean;
+var
+  mProject: string;
+  mWorkspace: TCoreWorkspace;
+begin
+  Result := False;
+  ALookup := nil;
+  AIndex := nil;
+  mProject := AProject;
+  if mProject = '' then
+  begin
+    mProject := FServices.ActiveProject();
+  end;
+  for mWorkspace in ProjectWorkspaces do
+  begin
+    if (mProject = '') or SameText(TProjectPaths.Normalize(mWorkspace.State.ProjectFileName),
+      TProjectPaths.Normalize(mProject)) then
+    begin
+      ALookup := mWorkspace.State.UnitLookup;
+      AIndex := mWorkspace.Index;
+      Exit(ALookup <> nil);
+    end;
+  end;
+end;
+
+function TShellServerCommands.RunUnitSources(const AArguments: TJSONArray): TJSONValue;
+var
+  mFind: TLspUnitSourcesFind;
+begin
+  // Suchpfad-Doktor (#2624): alle Fundorte der Units, die das Projekt verwendet.
+  mFind :=
+    function(const AProject: string; out ALookup: IUnitLookup; out AIndex: ISymbolIndex): Boolean
+    begin
+      Result := UnitSourcesOf(AProject, ALookup, AIndex);
+    end;
+  Result := TLspUnitSources.Run(AArguments, mFind);
+end;
+
 function TShellServerCommands.ProjectWorkspaces: TArray<TCoreWorkspace>;
 var
   mWorkspace: TCoreWorkspace;
@@ -518,6 +563,8 @@ begin
   ACommands.RegisterConcurrent(TLspSbomDetails.cCommand, RunSbomDetails);
   // Suche über alle Projektoptionen (#792).
   ACommands.RegisterConcurrent(TLspProjectOptionSearch.cCommand, RunProjectOptionSearch);
+  // Suchpfad-Doktor (#2624).
+  ACommands.RegisterConcurrent(TLspUnitSources.cCommand, RunUnitSources);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);

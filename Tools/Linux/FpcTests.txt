@@ -997,6 +997,7 @@ Lsp.ProjectSbom.Tests
 Lsp.SbomComponents.Tests
 Lsp.SbomDetails.Tests
 Lsp.ProjectOptionSearch.Tests
+Lsp.UnitSources.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests
@@ -1227,6 +1228,10 @@ Atlas.Common.Projects.Options.Tests
 Atlas.Common.Projects.OptionCatalog.Tests
 Atlas.Common.Projects.OptionSearch.Tests
 Atlas.Common.Projects.Changes.Tests
+Atlas.Common.Projects.UnitSources.Tests
+Atlas.Common.Index.UnitSources.Tests
+Atlas.Common.Projects.UnitListings.Tests
+Atlas.Common.Projects.UnitSearchOrder.Tests
 Atlas.Common.Query.Engine.Tests
 Atlas.Common.Query.Language.Tests
 Atlas.Common.Rationale.References.Tests
@@ -1771,6 +1776,8 @@ Atlas.IDE.Build.ProjectOptionSearch.View.Tests
 Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette.Tests
 Atlas.IDE.Build.PathEditor.Hosting.Texts.Tests
+Atlas.IDE.Build.UnitSources.View.Tests
+Atlas.IDE.Build.UnitSources.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Steps.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests

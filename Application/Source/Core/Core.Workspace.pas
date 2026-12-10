@@ -83,6 +83,8 @@ type
       out AError: string): Boolean;
     /// <summary>Fortschritt des laufenden Indexaufbaus in Prozent; -1, wenn keiner läuft (#647).</summary>
     function IndexLoading: Integer;
+    /// <summary>Symbolindex, in dem auch dieser Arbeitsbereich steht (der gemeinsame der Gruppe, #2624).</summary>
+    function Index: ISymbolIndex;
     /// <summary>Letzter Indexlauf für den Status-Befehl (#28). Threadsicher.</summary>
     function IndexStatus: TWorkspaceStatus;
     /// <summary>Projekt aus der Gruppe, das mit index.projectGroup = false noch wartet: jetzt indizieren.</summary>
@@ -385,6 +387,11 @@ end;
 function TCoreWorkspace.IndexLoading: Integer;
 begin
   Result := FIndexing.Loading;
+end;
+
+function TCoreWorkspace.Index: ISymbolIndex;
+begin
+  Result := FIndexing.Index;
 end;
 
 function TCoreWorkspace.IndexStatus: TWorkspaceStatus;

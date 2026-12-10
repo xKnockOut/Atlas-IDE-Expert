@@ -51,6 +51,10 @@ type
     /// den Hinweis nur an, wenn der geprüften Unit etwas fehlt.</summary>
     [Test]
     procedure GetIndexCoverageNamesMissingUnits;
+    /// <summary>#2624: get_unit_sources nennt zwei Kopien einer Unit auf den Suchpfaden in der Reihenfolge des
+    /// Compilers, als JSON und als Text; falsches Format und falsche Zahl sind Fehler.</summary>
+    [Test]
+    procedure GetUnitSourcesNamesDoubleFinds;
   end;
 
 implementation
@@ -88,6 +92,7 @@ uses
   Mcp.Tools.Editing,
   Mcp.Tools.Project,
   Mcp.Tools.IndexCoverage,
+  Mcp.Tools.UnitSources,
   Mcp.Tools.Change,
   Mcp.Tools.Changes,
   Core.Workspace.Listings;
@@ -126,7 +131,7 @@ end;
 const
   cNavigationTools = 14;
   cCheckTools = 8;
-  cContextTools = 63;
+  cContextTools = 64;
 
 /// <summary>Deutsche Spuren in einem englischen Text: Umlaute oder häufige deutsche Wörter.</summary>
 function LooksGerman(const AText: string): Boolean;
@@ -233,6 +238,7 @@ begin
   Assert.AreEqual(' find_unused_code get_unit_dependencies ', Joined(NamesOf(RegisterDeadCodeTools)));
   Assert.AreEqual(' get_doc_coverage ', Joined(NamesOf(RegisterDocCoverageTools)));
   Assert.AreEqual(' get_index_coverage ', Joined(NamesOf(RegisterIndexCoverageTools)));
+  Assert.AreEqual(' get_unit_sources ', Joined(NamesOf(RegisterUnitSourcesTools)));
   Assert.AreEqual(' get_server_status ', Joined(NamesOf(RegisterStatusTools)));
   Assert.AreEqual(' get_affected_tests ', Joined(NamesOf(RegisterAffectedTestsTool)));
   Assert.AreEqual(' get_hotspots ', Joined(NamesOf(RegisterHotspotTools)));
@@ -684,6 +690,79 @@ begin
       AssertCoverageArguments(mServer);
       Assert.Contains(DiagnosticsText(mServer, 'Wahl.pas'), 'get_index_coverage', 'Hinweis bei fehlender Unit');
       Assert.DoesNotContain(DiagnosticsText(mServer, 'Farben.pas'), 'get_index_coverage', 'nichts fehlt: kein Hinweis');
+      mServices.Group.Stop;
+    finally
+      mServices.Free;
+    end;
+  finally
+    mServer.Free;
+    TSharedUnitListings.Clear;
+    TDirectory.Delete(mFolder, True);
+  end;
+end;
+
+/// <summary>Antwort von get_unit_sources als JSON: Farben liegt in Alt und Neu, Alt gewinnt (#2624).</summary>
+procedure AssertUnitSourcesJson(const AText: string);
+var
+  mJson, mEntry: TJSONObject;
+begin
+  mJson := TJSONObject.ParseJSONValue(AText) as TJSONObject;
+  try
+    Assert.IsNotNull(mJson);
+    Assert.AreEqual(1, Integer(mJson.GetValue<TJSONArray>('units').Count));
+    mEntry := mJson.GetValue<TJSONArray>('units').Items[0] as TJSONObject;
+    Assert.AreEqual('Farben', mEntry.GetValue<string>('unit'));
+    Assert.AreEqual(2, Integer(mEntry.GetValue<TJSONArray>('hits').Count));
+    Assert.AreEqual('multiple', mEntry.GetValue<TJSONArray>('issues').Items[0].Value);
+    Assert.IsTrue(mEntry.GetValue<TJSONArray>('hits').Items[0].GetValue<string>('folder').EndsWith('Alt'),
+      'der erste Fund gewinnt');
+  finally
+    mJson.Free;
+  end;
+end;
+
+procedure TMcpToolsTests.GetUnitSourcesNamesDoubleFinds;
+const
+  cDproj = '<?xml version="1.0" encoding="utf-8"?>'#13#10 +
+    '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">'#13#10 +
+    '  <PropertyGroup>'#13#10'    <MainSource>Lauf.dpr</MainSource>'#13#10'    <Base>true</Base>'#13#10 +
+    '    <DCC_UnitSearchPath>Alt;Neu;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>'#13#10 +
+    '    <Config Condition="''$(Config)''==''''">Debug</Config>'#13#10 +
+    '    <Platform Condition="''$(Platform)''==''''">Win32</Platform>'#13#10'  </PropertyGroup>'#13#10 +
+    '  <ItemGroup>'#13#10 +
+    '    <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>'#13#10 +
+    '  </ItemGroup>'#13#10'</Project>'#13#10;
+  cProgramm = 'program Lauf;'#13#10'uses'#13#10'  Farben;'#13#10'begin'#13#10'end.'#13#10;
+  cFarben = 'unit Farben;'#13#10'interface'#13#10'implementation'#13#10'end.'#13#10;
+var
+  mFolder: string;
+  mServices: TMcpServices;
+  mServer: TMcpServer;
+  mLogger: ILogger;
+  mIsError: Boolean;
+begin
+  mLogger := TLogger.Create;
+  mFolder := NewFolder;
+  mServer := TMcpServer.Create('Atlas', '0');
+  try
+    TDirectory.CreateDirectory(TPath.Combine(mFolder, 'Alt'));
+    TDirectory.CreateDirectory(TPath.Combine(mFolder, 'Neu'));
+    TFile.WriteAllText(TPath.Combine(mFolder, 'Lauf.dproj'), cDproj);
+    TFile.WriteAllText(TPath.Combine(mFolder, 'Lauf.dpr'), cProgramm);
+    TFile.WriteAllText(TPath.Combine(TPath.Combine(mFolder, 'Alt'), 'Farben.pas'), cFarben);
+    TFile.WriteAllText(TPath.Combine(TPath.Combine(mFolder, 'Neu'), 'Farben.pas'), cFarben);
+    mServices := TMcpServices.Create(mFolder, mLogger);
+    try
+      mServices.Group.CacheRoot := TPath.Combine(mFolder, 'Cache');
+      RegisterUnitSourcesTools(mServices.ToolContext(mServer));
+      mServices.Group.Load('');
+      Assert.IsTrue(mServices.Group.WaitForIndex(60000), 'Index fertig');
+      AssertUnitSourcesJson(CallText(mServer, 'get_unit_sources', '{"unit": "Farben", "format": "json"}'));
+      Assert.Contains(CallText(mServer, 'get_unit_sources', '{"unit": "Farben"}'), 'Farben');
+      ToolAnswer(mServer, 'get_unit_sources', '{"format": "xml"}', mIsError);
+      Assert.IsTrue(mIsError, 'unbekanntes Format');
+      ToolAnswer(mServer, 'get_unit_sources', '{"limit": -1}', mIsError);
+      Assert.IsTrue(mIsError, 'Zahl unter 1');
       mServices.Group.Stop;
     finally
       mServices.Free;

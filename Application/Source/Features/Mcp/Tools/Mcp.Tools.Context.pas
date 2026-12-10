@@ -130,6 +130,9 @@ type
 function ContextTool(const AContext: TMcpToolContext; ATool: TMcpContextTool): TMcpToolHandler;
 /// <summary>dryRun-Argument; Vorgabe true (#61).</summary>
 function DryRunOf(const AArguments: TJSONObject): Boolean;
+/// <summary>Argument format in Kleinschrift: '' (nicht angegeben), text, markdown oder json; jeder andere Wert ist ein
+/// Werkzeugfehler mit den erlaubten Werten.</summary>
+function TextFormatOf(const AArguments: TJSONObject): string;
 /// <summary>Eingabeschema ASchema mit den Beschreibungen in der Sprache der Texte (#1458): Jedes %s in ASchema steht
 /// für eine Beschreibung und wird der Reihe nach durch ADescriptions als JSON-Text ersetzt, so bleibt der Aufbau
 /// des Schemas für beide Sprachen derselbe. Weniger Beschreibungen als Platzhalter lassen den Rest stehen
@@ -156,6 +159,7 @@ uses
   Atlas.Common.Configuration.Contract,
   System.IOUtils,
   System.StrUtils,
+  Atlas.Common.Localization.RequestTexts,
   Atlas.Common.Projects.DprojReader,
   Atlas.Text.Lines,
   Atlas.Text.DUnitX,
@@ -169,6 +173,15 @@ begin
   if (AArguments = nil) or not AArguments.TryGetValue<Boolean>('dryRun', Result) then
   begin
     Result := True;
+  end;
+end;
+
+function TextFormatOf(const AArguments: TJSONObject): string;
+begin
+  Result := LowerCase(Trim(TMcpArgs.OptionalString(AArguments, 'format')));
+  if (Result <> '') and (Result <> 'text') and (Result <> 'markdown') and (Result <> 'json') then
+  begin
+    raise EMcpToolError.Create(TRequestTexts.Choice('format', ['text', 'markdown', 'json']));
   end;
 end;
 

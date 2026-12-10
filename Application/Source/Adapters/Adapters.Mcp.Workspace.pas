@@ -10,6 +10,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Query.Contract,
   Mcp.Contract.Workspace,
   Core.WorkspaceGroup;
@@ -34,6 +35,7 @@ type
     function Client: string;
     function Session: string;
     function Index: ISymbolIndex;
+    function UnitLookup: IUnitLookup;
     function EnsureUnit(const AUnitName: string): Boolean;
     function UnitLoader: TEnsureUnitFunc;
     function CheckSource(const AFileName: string): TPascalSource;
@@ -111,6 +113,11 @@ end;
 function TMcpWorkspaceAdapter.Index: ISymbolIndex;
 begin
   Result := FGroup.Index;
+end;
+
+function TMcpWorkspaceAdapter.UnitLookup: IUnitLookup;
+begin
+  Result := FGroup.Main.State.UnitLookup;
 end;
 
 function TMcpWorkspaceAdapter.EnsureUnit(const AUnitName: string): Boolean;

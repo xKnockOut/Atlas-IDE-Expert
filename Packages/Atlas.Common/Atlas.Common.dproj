@@ -111,6 +111,7 @@
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Facts.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.GroupProjects.pas"/>
         <DCCReference Include="Source\Projects\Contract\Atlas.Common.Projects.Contract.UnitLookup.pas"/>
+        <DCCReference Include="Source\Projects\Contract\Atlas.Common.Projects.Contract.UnitSources.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Paths.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.DelphiVersions.pas"/>
         <DCCReference Include="Source\Projects\Internals\Atlas.Common.Projects.Internals.Xml.pas"/>
@@ -128,6 +129,10 @@
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitResolver.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitAliases.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitLookup.pas"/>
+        <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitListings.pas"/>
+        <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitSearchOrder.pas"/>
+        <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitSources.pas"/>
+        <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitSources.Report.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Options.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.OptionCatalog.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.OptionSearch.pas"/>
@@ -192,6 +197,7 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.Meaning.Report.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Builder.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.ProjectFiles.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.UnitSources.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Scheduler.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Service.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Contract.pas"/>
