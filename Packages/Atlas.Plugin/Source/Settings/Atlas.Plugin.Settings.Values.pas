@@ -640,6 +640,7 @@ type
     property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
     property BuildNotifyAfterSeconds: Integer read FBuild.BuildNotifyAfterSeconds
       write FBuild.BuildNotifyAfterSeconds;
+    property BuildCheckGroupOrder: Boolean read FBuild.BuildCheckGroupOrder write FBuild.BuildCheckGroupOrder;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
     property BuildSdkCheck: Boolean read FBuild.BuildSdkCheck write FBuild.BuildSdkCheck;
@@ -862,6 +863,8 @@ type
       write FGeneralServer.DiagnosticsProcesses;
     property DiagnosticsHangAnalysis: Boolean read FGeneralServer.DiagnosticsHangAnalysis
       write FGeneralServer.DiagnosticsHangAnalysis;
+    property DiagnosticsPackageLoadTimes: Boolean read FGeneralServer.DiagnosticsPackageLoadTimes
+      write FGeneralServer.DiagnosticsPackageLoadTimes;
     property ServerStatusWindow: Boolean read FGeneralServer.ServerStatusWindow write FGeneralServer.ServerStatusWindow;
     property ArchitectureEnabled: Boolean read FGeneralServer.ArchitectureEnabled
       write FGeneralServer.ArchitectureEnabled;

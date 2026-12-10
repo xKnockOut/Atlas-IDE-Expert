@@ -137,6 +137,7 @@
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.FileEncoding.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.AtomicFile.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.Tests.pas"/>
+        <DCCReference Include="Common\Projects\Atlas.Common.Projects.GroupOrder.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.PackageReader.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.ProjectFileEdits.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.PackageLocator.Tests.pas"/>
@@ -456,6 +457,7 @@
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Writer.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Clients.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.UnitRelations.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.GroupOrder.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.InterfaceChange.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SymbolPath.Search.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SymbolPath.Request.Tests.pas"/>
@@ -1393,6 +1395,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.ProcessesDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.FormatText.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.ProcessesDialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PackageLoadsDialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.PackageLoadsDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Progress.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Crashes.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.CrashCases.pas"/>
@@ -1798,6 +1802,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.Events.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StartTimes.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.StartTimes.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PackageLoads.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.PackageLoads.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Hangs.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.Hangs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StackRing.pas"/>
@@ -3632,6 +3638,11 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.IdleGate.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.LongBuild.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.LongBuild.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\GroupOrder\Atlas.IDE.Build.GroupOrder.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\GroupOrder\Hosting\Atlas.IDE.Build.GroupOrder.Hosting.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.GroupOrder.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\GroupOrder\Hosting\Atlas.IDE.Build.GroupOrder.Hosting.Service.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.GroupOrder.Hosting.Service.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.BuildTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.CompilerMessageTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.DocsIndex.Tests.pas"/>
@@ -4208,6 +4219,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CodeLens.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Metrics.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.UnitRelations.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.GroupOrder.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.InterfaceChange.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SymbolPath.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Todos.pas"/>

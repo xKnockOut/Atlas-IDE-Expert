@@ -1596,3 +1596,9 @@ Settings: `debug.asyncOrigin`, `debug.asyncOrigin.maxPerSite`
 If a build of the user takes longer than `build.notifyAfterSeconds` seconds (default 20, 0 switches off) and the IDE is not in the foreground at the end, its taskbar button flashes until you return and Windows shows a notification with the result, duration and the number of errors, warnings and hints. A click brings the IDE to the front and jumps to the first error message. Atlas background checks never report. The “Build finished” entry in the notification center (`notifications.enabled`) stays as it is; the notification outside the IDE needs the center.
 
 Switch: `build.notifyAfterSeconds`.
+
+## Check compile order of the project group (#557)
+
+Before every group build (Make and Build) and on command (command "Atlas: Check project group …"), Atlas checks that each package a project of the group needs is built before it or listed as a dependency in the `.groupproj`. The server (`atlas.server.groupOrder`) finds the problem (wrong order, cycle with its path) in the saved group; it appears as a line in the Atlas group of the Messages view. The command offers, for each wrong order, to enter the dependency in the `.groupproj`; the file is written only after "Yes". Without a finding the check before the build stays silent.
+
+Switch: `build.checkGroupOrder`.

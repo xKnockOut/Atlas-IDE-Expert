@@ -367,6 +367,8 @@ begin
   Assert.IsFalse(ASettings.DiagnosticModeKeyPriority);
   // Prozesse am Projekt (#62).
   Assert.IsTrue(ASettings.DiagnosticsProcesses);
+  // Ladezeit je Package (#516).
+  Assert.IsTrue(ASettings.DiagnosticsPackageLoadTimes);
   // Knopf „Auswerten“ für die Hänger des Diagnosepakets (#3636).
   Assert.IsTrue(ASettings.DiagnosticsHangAnalysis);
   Assert.IsTrue(ASettings.ServerStatusWindow, 'Fenster „Atlas-Server“ (#1356) an');
@@ -633,6 +635,7 @@ begin
   ASettings.DiagnosticModeKeyPriority := True;
   ASettings.DiagnosticsProcesses := False;
   ASettings.DiagnosticsHangAnalysis := False;
+  ASettings.DiagnosticsPackageLoadTimes := False;
   ASettings.ServerStatusWindow := False;
   ASettings.SetupChecklist := False;
   ASettings.SetupChecklistSeen := True;
@@ -895,6 +898,7 @@ begin
   Assert.IsTrue(ALoaded.DiagnosticModeKeyPriority);
   Assert.IsFalse(ALoaded.DiagnosticsProcesses);
   Assert.IsFalse(ALoaded.DiagnosticsHangAnalysis);
+  Assert.IsFalse(ALoaded.DiagnosticsPackageLoadTimes);
   Assert.IsFalse(ALoaded.ServerStatusWindow);
   Assert.IsFalse(ALoaded.SetupChecklist);
   Assert.IsTrue(ALoaded.SetupChecklistSeen);

@@ -38,6 +38,7 @@ uses
   Lsp.Baseline,
   Lsp.ProjectOptions,
   Lsp.ProjectChanges,
+  Lsp.GroupOrder,
   Lsp.UnitSummary,
   Lsp.ProjectOptionSearch,
   Lsp.WorkspaceFolders,
@@ -93,6 +94,7 @@ begin
   mCommands.Add(TShellServerCommands.cRebuildIndexCommand);
   mCommands.Add(TLspProjectOptions.cCommand);
   mCommands.Add(TLspProjectChanges.cCommand);
+  mCommands.Add(TLspGroupOrder.cCommand);
   mCommands.Add(TLspUnitSummary.cCommand);
   mCommands.Add(TLspProjectOptionSearch.cCommand);
   mCommands.Add(cClearIndexCommand);

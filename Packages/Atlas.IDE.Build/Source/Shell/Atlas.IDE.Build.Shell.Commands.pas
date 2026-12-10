@@ -10,6 +10,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Build.Adapters.Module;
 
 type
@@ -18,6 +19,8 @@ type
     /// <summary>Was die Modulklasse braucht; AStopStartProfiles hält die Startprofile an (startProfiles.enabled
     /// aus).</summary>
     class function Hooks(const AStopStartProfiles: TProc): TAtlasBuildModuleHooks; static;
+    /// <summary>Teil „Kompilierreihenfolge der Projektgruppe“ (#557) für die Feature-Tabelle.</summary>
+    class function GroupOrderPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart; static;
   end;
 
 implementation
@@ -27,7 +30,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.StartProfiles.Store,
-  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
@@ -42,6 +44,7 @@ uses
   Atlas.IDE.Build.Shell.TabMarkers,
   Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.ExeSize,
+  Atlas.IDE.Build.Shell.GroupOrder,
   Atlas.IDE.Build.Shell.ProjectOptionSearch,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
@@ -104,6 +107,11 @@ end;
 function RuntimeFilesVisible: Boolean;
 begin
   Result := TAtlasBuildShellRuntimeFiles.Started;
+end;
+
+function GroupOrderVisible: Boolean;
+begin
+  Result := TAtlasBuildShellGroupOrder.Started;
 end;
 
 function ProjectOptionSearchVisible: Boolean;
@@ -255,6 +263,9 @@ begin
     // Größe der exe nach Units (#559): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.ExeSize', TAtlasBuildTextId.ExeSizeCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellExeSize.Show), ExeSizeVisible),
+    // Kompilierreihenfolge der Projektgruppe prüfen (#557): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.CheckGroupOrder', TAtlasBuildTextId.GroupOrderCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellGroupOrder.Check), GroupOrderVisible),
     // Suche über alle Projektoptionen (#792): sichtbar, solange dialogs.projectOptionsSearch an ist (Teil läuft).
     Command('Atlas.ProjectOptionSearch', TAtlasBuildTextId.ProjectOptionSearchCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectOptionSearch.Show), ProjectOptionSearchVisible),
@@ -312,7 +323,8 @@ begin
     MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.CompilerMessages'),
     MenuEntry('Atlas.VersionInfo'), MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'),
     MenuEntry('Atlas.RuntimeFiles'), MenuEntry('Atlas.ExeSize'),
-    MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.ProjectOptionSearch')];
+    MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder'),
+    MenuEntry('Atlas.ProjectOptionSearch')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
@@ -450,6 +462,11 @@ begin
 end;
 
 { TAtlasBuildShellCommands }
+
+class function TAtlasBuildShellCommands.GroupOrderPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
+begin
+  Result := TAtlasBuildShellGroupOrder.Part(AScope);
+end;
 
 class function TAtlasBuildShellCommands.Hooks(const AStopStartProfiles: TProc): TAtlasBuildModuleHooks;
 begin

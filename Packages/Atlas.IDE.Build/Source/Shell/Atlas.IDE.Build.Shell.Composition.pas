@@ -291,6 +291,8 @@ begin
     begin
       Result := GScope;
     end);
+  // Kompilierreihenfolge der Projektgruppe (#557).
+  Result := Result + [TAtlasBuildShellCommands.GroupOrderPart(GScope)];
   Result := Result + TAtlasBuildShellProjectParts.Parts(GScope);
 end;
 
