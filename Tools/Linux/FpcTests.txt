@@ -940,6 +940,7 @@ Atlas.Common.Index.UsageCounts.Tests
 Atlas.Common.Checks.Memory.Tests
 Atlas.Common.Checks.OrderedRun.Tests
 Atlas.Common.Index.UnitFrameworks.Tests
+Atlas.Common.Index.Verification.Tests
 Atlas.Common.Index.Accesses.Tests
 Atlas.Common.JsonRpc.CurrentRequest.Tests
 Atlas.Common.JsonRpc.CustomCancellation.Tests
@@ -1145,6 +1146,7 @@ Core.Sbom.Tests
 Core.Sbom.Libraries.Tests
 Core.Linter.Sbom.Tests
 Core.Linter.IndexCoverage.Tests
+Core.Linter.IndexVerify.Tests
 Core.IndexGapStatus.Tests
 Core.Linter.ProjectIndex.Tests
 Core.Linter.DocServe.Tests
@@ -1753,6 +1755,8 @@ Atlas.IDE.Build.VersionInfo.Hosting.Texts.Tests
 Atlas.IDE.Build.VersionInfo.View.Tests
 Atlas.IDE.Build.VersionInfo.Keys.Tests
 Atlas.IDE.Build.ProjectChanges.View.Tests
+Atlas.IDE.Build.Components.Hosting.View.Tests
+Atlas.IDE.Build.Components.Hosting.Format.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
 Atlas.IDE.Build.DeprecatedUsages.View.Tests
 Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts.Tests
@@ -1935,6 +1939,7 @@ Atlas.IDE.Tests.Testing.Lists.Tests
 Atlas.IDE.Tests.Testing.Hosting.ListText.Tests
 Atlas.IDE.Tests.Testing.ListFile.Tests
 Atlas.IDE.Tests.Testing.Log.Tests
+Atlas.IDE.Tests.Testing.Phases.Tests
 Atlas.IDE.Editor.InlayHints.Store.Tests
 Atlas.Plugin.Files.Entries.Tests
 Atlas.IDE.Editor.InlayHints.Plan.Tests

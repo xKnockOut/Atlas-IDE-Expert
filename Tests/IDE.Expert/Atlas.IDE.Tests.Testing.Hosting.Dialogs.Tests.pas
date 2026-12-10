@@ -35,6 +35,8 @@ type
     [Test]
     procedure ListKeysChooseOnReturn;
     [Test]
+    procedure SlowestWithPhases;
+    [Test]
     procedure Bisect;
   end;
 
@@ -342,6 +344,36 @@ begin
     Assert.IsTrue(TAtlasTestsBisectDialog.ChoiceOf(mrYes) = TAtlasBisectChoice.GoToCulprit);
     Assert.IsTrue(TAtlasTestsBisectDialog.ChoiceOf(mrRetry) = TAtlasBisectChoice.DebugBoth);
     Assert.IsTrue(TAtlasTestsBisectDialog.ChoiceOf(mrCancel) = TAtlasBisectChoice.Close);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.SlowestWithPhases;
+var
+  mRow: TAtlasTestSlowRow;
+  mList: TAtlasTestSlowList;
+  mDialog: TAtlasTestsSlowestDialog;
+begin
+  mRow := Default(TAtlasTestSlowRow);
+  mRow.Test := 'Rechner.Tests.TRechnerTests.Teile';
+  mRow.DurationText := '1,2 s';
+  mRow.Caption := '1,2 s';
+  mRow.SetupText := '900 ms';
+  mRow.TestText := '200 ms';
+  mRow.TearDownText := '90 ms';
+  mList := Default(TAtlasTestSlowList);
+  mList.Rows := TArray<TAtlasTestSlowRow>.Create(mRow);
+  mList.HasPhases := True;
+  mDialog := TAtlasTestsSlowestDialog.CreateDialog(nil, mList);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.AreEqual(1, mDialog.List.Items.Count);
+    // Dauer | vorher | Verlauf | Setup | Ausführung | TearDown | Test: Die Zeiten stehen vor dem Namen des Tests.
+    Assert.AreEqual('900 ms', mDialog.List.Items[0].SubItems[2], 'Spalte „Setup“');
+    Assert.AreEqual('200 ms', mDialog.List.Items[0].SubItems[3], 'Spalte „Ausführung“');
+    Assert.AreEqual('90 ms', mDialog.List.Items[0].SubItems[4], 'Spalte „TearDown“');
+    Assert.AreEqual('Rechner.Tests.TRechnerTests.Teile', mDialog.List.Items[0].SubItems[5]);
   finally
     mDialog.Free;
   end;

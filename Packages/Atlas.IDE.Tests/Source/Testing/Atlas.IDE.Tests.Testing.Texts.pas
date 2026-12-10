@@ -111,7 +111,12 @@ type
     // Debuggen bis zum Fehlschlag (#2403): Marke und Menüeintrag mit der Zeile (%d) bzw. ohne, Haltepunkt in einer
     // anderen Datei (%s Datei, %d Zeile), Hinweise bei veraltetem Ergebnis und ohne Zeile (%s Test), der gewählte
     // Test ist nicht rot oder steht nicht mehr in der Unit.
-    FailureDebug, FailureDebugNoLine, FailureBreakIn, FailureStale, FailureNoLine, FailureGone);
+    FailureDebug, FailureDebugNoLine, FailureBreakIn, FailureStale, FailureNoLine, FailureGone,
+    // Zeit für Setup, Test und TearDown getrennt (#2619), Einzelheiten einer Fixture: Überschrift (%d Tests), die fünf
+    // Zeiten (%s Zeit), Zeile eines Tests (%s Setup, %s Test, %s TearDown), Hinweise (%d Prozent) und der Hinweis auf
+    // die Vorlage des Loggers.
+    PhaseFixtureHeader, PhaseSetupFixture, PhaseSetup, PhaseTest, PhaseTearDown, PhaseTearDownFixture, PhaseTestLine,
+    PhaseSetupHint, PhaseTearDownHint, PhaseOldFormat);
 
   TAtlasTestsStrings = class
   public
@@ -514,7 +519,20 @@ const
      'Tests: %s wurde seit dem Lauf geändert, die Zeile des Fehlschlags stimmt nicht mehr: Atlas hält an der ' +
        'ersten Anweisung.',
      'Tests: Der Bericht zu %s nennt keine Zeile des Fehlschlags: Atlas hält an der ersten Anweisung.',
-     'Tests: Der gewählte Test ist nicht rot oder steht nicht mehr in der Unit: nichts zu debuggen.'),
+     'Tests: Der gewählte Test ist nicht rot oder steht nicht mehr in der Unit: nichts zu debuggen.',
+     'Zeiten dieser Fixture (%d Tests):',
+     '  SetupFixture (einmal): %s',
+     '  Setup (alle Tests): %s',
+     '  Test (alle Tests): %s',
+     '  TearDown (alle Tests): %s',
+     '  TearDownFixture (einmal): %s',
+     'Zeiten: Setup %s · Test %s · TearDown %s',
+     'Hinweis: Setup ist %d %% der Zeit dieser Fixture. Läuft dasselbe für jeden Test, gehört es nach ' +
+       '[SetupFixture].',
+     'Hinweis: TearDown ist %d %% der Zeit dieser Fixture. Läuft dasselbe für jeden Test, gehört es nach ' +
+       '[TearDownFixture].',
+     'Setup und TearDown getrennt zeigt Atlas, sobald das Testprojekt die aktuelle Vorlage Atlas.Testing.Log.pas ' +
+       '(Format 3) nutzt.'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -900,7 +918,20 @@ const
      'Tests: %s was changed since the run, so the line of the failure is out of date: Atlas stops at the first ' +
        'statement.',
      'Tests: The report for %s names no line for the failure: Atlas stops at the first statement.',
-     'Tests: The selected test is not red or no longer in the unit: nothing to debug.'));
+     'Tests: The selected test is not red or no longer in the unit: nothing to debug.',
+     'Times of this fixture (%d tests):',
+     '  SetupFixture (once): %s',
+     '  Setup (all tests): %s',
+     '  Test (all tests): %s',
+     '  TearDown (all tests): %s',
+     '  TearDownFixture (once): %s',
+     'Times: Setup %s · Test %s · TearDown %s',
+     'Note: Setup is %d %% of the time of this fixture. If the same runs for every test, it belongs in ' +
+       '[SetupFixture].',
+     'Note: TearDown is %d %% of the time of this fixture. If the same runs for every test, it belongs in ' +
+       '[TearDownFixture].',
+     'Atlas shows Setup and TearDown separately once the test project uses the current template ' +
+       'Atlas.Testing.Log.pas (format 3).'));
 
 { TAtlasTestsStrings }
 

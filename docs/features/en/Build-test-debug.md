@@ -246,6 +246,22 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Atlas.Common.Projects.Changes`)
 - Command `Atlas.ProjectChanges` (Atlas menu › Build › Show project changes…)
 
+<a id="window-atlascomponents"></a>
+### Atlas Components (bill of materials)
+
+“What is inside my program?” The window shows the bill of materials (SBOM) of the active project; the server writes the same data as CycloneDX or SPDX (`atlas.server.sbomComponents`, `atlas.server.sbom`).
+
+- Groups: Embarcadero (Delphi installation), libraries, project group, runtime files; each row has version, license, supplier and the number of units of the project that include the component.
+  - What is missing reads “missing”; “Only missing details” shows only components without version or license, the search finds name, version, license and supplier, the origin narrows to one group.
+- Below the list the selected component (supplier, users, folder; scrolls when space is short, gives way before the list), then the status line (“11 components · 3 details missing · Kasse (Release, Win64) · checked with Kasse.map 21:40”) and the keys.
+- “Save SBOM …” (Ctrl+S) lets the server write the file next to the exe and reports it in the messages window; the format is `build.sbomFormat`.
+- “Complete details …” (F2) for libraries with a folder: name, version, license (SPDX identifier; for a typo the dialog suggests the spelling of the SPDX list), supplier and package URL; “Save in” project (`atlas.json`) or all projects (global file) writes the entry under `sbom.components` with the folder as mask, then the window reloads.
+  - The server delivers the new text of the `atlas.json` (`atlas.server.sbomDetails`, checks the license), the IDE writes the file; the plugin does not include `Atlas.Common`.
+- Enter and double click open the folder of the component in Explorer, F5 reloads.
+- States: no project, “Reading the bill of materials …”, server not reachable or no answer, “No component matches the filter”.
+- Setting `build.componentsWindow` (default on; off = neither window nor command); command `Atlas.Components` (Atlas menu › Build › Atlas: Components (bill of materials) …, View › Atlas).
+- Limits: entries cannot be removed here (edit the `atlas.json` for that); the server detects the version from Git (`git describe`), never guessed, for GetIt components only by assumption.
+
 <a id="window-atlasdeprecatedusages"></a>
 ### Replace deprecated calls (#568)
 
@@ -651,7 +667,7 @@ What a test writes while it runs (DUnitX `Log`/`Status`, `WriteLn` in the test c
 Settings: `tests.log`, `tests.log.maxLines`
 ### Time limit per test (#2397)
 DUnitX has no time limit per test, and the test EXE writes its report only at the end: a test that hangs (endless loop, waiting for an event, deadlock) used to hold the whole run until the limit of ten minutes and took all results with it. While the run goes on, Atlas reads the side file of the Atlas logger (`tests.log`, see "Log per test").
-- This needs the Atlas logger in the test project in the current version (renew `Setup\Vorlagen\Atlas.Testing.Log.pas`, log format 2): it writes marks around every test, around the setup and teardown of the fixture and the result of every finished test into the side file at once. Without the logger or with the old format the limit of the whole run applies; Atlas says so when results are lost because of it.
+- This needs the Atlas logger in the test project in the current version (renew `Setup\Vorlagen\Atlas.Testing.Log.pas`, log format 2 or newer): it writes marks around every test, around the setup and teardown of the fixture and the result of every finished test into the side file at once. Without the logger or with the old format the limit of the whole run applies; Atlas says so when results are lost because of it.
 - If the same test stays open longer than `tests.testTimeoutSec` (default 60 seconds, 0 = off), Atlas ends the test application. The results of all tests that had finished before are kept (partial report from the side file); the message view names the test and the seconds ("Tests: Rechnung.Tests.TRechnungTests.Summe hangs for 61 s (time limit per test), test application ended."). If the setup or teardown of a fixture hangs, the fixture is named; the same if it hangs before a test began.
 - The *Atlas Tests* window shows the test (or fixture) with a violet dot and "· hangs for 61 s", not a red "failed": it has no result, the application was ended. The status line names the first one ("… · TRechnungTests.Summe hangs for 61 s, ended"); the *Failed* filter shows it too. A run with a hung test counts as gone wrong: series stop, the window opens with `tests.window.openOnFailure`, tests on save report it like any failure.
 - In the context menu of the tree: *Run the rest without the hanging test* runs all other tests without the hanging one (also with several hung tests and with thousands of fixtures, the name list always fits the command line; if a hung test is in no test unit of the project, Atlas does not start, because it would run along). If another test hangs then, it joins the list. *Run the hanging test again in the debugger and pause* starts the selected hung test (otherwise the first) in the debugger and pauses the application after the time limit: the stack shows what it waits for. Atlas pauses only once and only while the test runs; a stop (breakpoint, user) restarts the time.
@@ -696,6 +712,14 @@ The duration display (#1772) knows only the fixed limit `tests.slowMs`. A test t
 - “Slower” is not a failure: state, counters, color and filters stay as they are.
 - With `tests.slowdown` the history is also written when `tests.flaky` and `tests.runChanges` are off. With `tests.slowdown` off there is no mark and there are no columns.
 Settings: `tests.slowdown`, `tests.slowdown.factor`, `tests.slowdown.minMs`
+
+### Time for setup, test and teardown shown separately (#2619)
+The duration DUnitX reports per test hides where the time goes: often it is not the test that is slow but `[Setup]`, which runs again before every test of the fixture (building an index, creating files), or `[SetupFixture]`, which runs once and shows up in no test duration. Atlas therefore shows the time separately.
+- This needs the Atlas logger in the test project with **log format 3** (renew `Setup\Vorlagen\Atlas.Testing.Log.pas`, see “Log per test”, `tests.log` on): it writes its own marks for the setup and the teardown of every test (with the name of the test, also for a test in a thread of its own) and separates SetupFixture and TearDownFixture, which shared one mark in format 2. The side file grows by two pairs of lines per test.
+- **“Atlas Tests” window, details:** for a fixture, SetupFixture, Setup, Test, TearDown and TearDownFixture are listed (Setup, Test and TearDown as the sum of all tests, with the number of tests); for a test (the sum of its cases for `[TestCase]`) “Times: Setup 12 ms · Test 3 ms · TearDown 1 ms”. “Test” is the time of the test without its setup and teardown as far as DUnitX calls them inside the test; if they come before or after it, Atlas subtracts nothing.
+- **Note:** if setup or teardown is more than half of the time of a fixture with several tests, “Note: Setup is 92 % of the time of this fixture. If the same runs for every test, it belongs in [SetupFixture].” follows (or TearDown and `[TearDownFixture]`). From 100 ms of fixture time; below that, “setup is the biggest part” at zero milliseconds per test is no finding. Exactly half is not enough.
+- **The *Show slowest tests* list:** with format 3 it has the extra columns *Setup*, *Run* and *TearDown* per test (from the runs of this session). “Slow” (`tests.slowMs`) stays tied to the duration DUnitX reports for the test.
+- Without a side file (`tests.log` off) it stays at the total time as before. With an older template (format 1 or 2) the details tell you to renew the template; Atlas does not split anything then.
 
 ### Find the cause of an order-dependent failure (#2400)
 

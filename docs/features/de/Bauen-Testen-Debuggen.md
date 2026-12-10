@@ -217,6 +217,22 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
 - Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
 
+<a id="window-atlascomponents"></a>
+### Atlas Components (Stückliste)
+
+„Was steckt in meinem Programm?“ Das Fenster zeigt die Stückliste (SBOM) des aktiven Projekts; dieselben Daten schreibt der Server als CycloneDX oder SPDX (`atlas.server.sbomComponents`, `atlas.server.sbom`).
+
+- Gruppen: Embarcadero (Delphi-Installation), Bibliotheken, Projektgruppe, Laufzeitdateien; je Zeile Version, Lizenz, Lieferant und die Zahl der Units des Projekts, die die Komponente einbinden.
+  - Was fehlt, steht als „fehlt“; „Nur fehlende Angaben“ zeigt nur Komponenten ohne Version oder Lizenz, die Suche findet Name, Version, Lizenz und Lieferant, die Herkunft grenzt auf eine Gruppe ein.
+- Unter der Liste die gewählte Komponente (Lieferant, Nutzer, Ordner; scrollt bei wenig Platz, gibt vor der Liste nach), danach die Statuszeile („11 Komponenten · 3 Angaben fehlen · Kasse (Release, Win64) · abgeglichen mit Kasse.map 21:40“) und die Tasten.
+- „Stückliste speichern …“ (Strg+S) lässt den Server die Datei neben die exe schreiben und meldet sie im Meldungsfenster; das Format steht in `build.sbomFormat`.
+- „Angaben ergänzen …“ (F2) für Bibliotheken mit Ordner: Name, Version, Lizenz (SPDX-Kennung; bei einem Tippfehler schlägt der Dialog die Schreibweise der SPDX-Liste vor), Lieferant und Package-URL; „Speichern in“ Projekt (`atlas.json`) oder alle Projekte (globale Datei) schreibt den Eintrag unter `sbom.components` mit dem Ordner als Maske, danach liest das Fenster neu.
+  - Den neuen Text der `atlas.json` liefert der Server (`atlas.server.sbomDetails`, prüft die Lizenz), die IDE schreibt die Datei; das Plugin bindet `Atlas.Common` nicht ein.
+- Enter und Doppelklick öffnen den Ordner der Komponente im Explorer, F5 liest neu.
+- Zustände: kein Projekt, „Stückliste wird gelesen …“, Server nicht erreichbar oder keine Antwort, „Keine Komponente passt zum Filter“.
+- Einstellung `build.componentsWindow` (Vorgabe an; aus = weder Fenster noch Befehl); Befehl `Atlas.Components` (Atlas-Menü › Build › Atlas: Komponenten (Stückliste) …, Ansicht › Atlas).
+- Grenzen: Einträge lassen sich hier nicht entfernen (dafür die `atlas.json` bearbeiten); die Version erkennt der Server aus Git (`git describe`), nie geraten, bei GetIt-Komponenten nur nach Annahme.
+
 <a id="window-atlasdeprecatedusages"></a>
 ### Veraltete Aufrufe ersetzen (#568)
 
@@ -619,7 +635,7 @@ Was ein Test unterwegs ausgibt (`Log`/`Status` von DUnitX, `WriteLn` in der Test
 Einstellungen: `tests.log`, `tests.log.maxLines`
 ### Zeitgrenze je Test (#2397)
 DUnitX kennt keine Zeitgrenze je Test, und die Test-EXE schreibt ihren Bericht erst am Ende: Ein Test, der hängt (Endlosschleife, Warten auf ein Ereignis, Deadlock), hielt bisher den ganzen Lauf bis zur Grenze von zehn Minuten fest und nahm alle Ergebnisse mit. Atlas liest dafür die Seitendatei des Atlas-Loggers (`tests.log`, siehe „Protokoll je Test“), während der Lauf geht.
-- Voraussetzung ist der Atlas-Logger im Testprojekt in der aktuellen Fassung (`Setup\Vorlagen\Atlas.Testing.Log.pas` erneuern, Protokollformat 2): Er schreibt Marken um jeden Test, um Setup und TearDown der Fixture und die Ergebnisse jedes beendeten Tests sofort in die Seitendatei. Ohne Logger oder mit altem Format bleibt es bei der Grenze des ganzen Laufs; Atlas weist darauf hin, wenn Ergebnisse dadurch verloren gehen.
+- Voraussetzung ist der Atlas-Logger im Testprojekt in der aktuellen Fassung (`Setup\Vorlagen\Atlas.Testing.Log.pas` erneuern, Protokollformat 2 oder neuer): Er schreibt Marken um jeden Test, um Setup und TearDown der Fixture und die Ergebnisse jedes beendeten Tests sofort in die Seitendatei. Ohne Logger oder mit altem Format bleibt es bei der Grenze des ganzen Laufs; Atlas weist darauf hin, wenn Ergebnisse dadurch verloren gehen.
 - Ist derselbe Test länger offen als `tests.testTimeoutSec` (Vorgabe 60 Sekunden, 0 = aus), beendet Atlas die Testanwendung. Die Ergebnisse aller Tests, die vorher fertig waren, bleiben erhalten (Teilbericht aus der Seitendatei); die Meldungsansicht nennt den Test und die Sekunden („Tests: Rechnung.Tests.TRechnungTests.Summe hängt seit 61 s (Zeitgrenze je Test), Testanwendung beendet.“). Hängt das Setup bzw. TearDown einer Fixture, steht die Fixture da, und hängt es, bevor ein Test begann, ebenfalls.
 - Das Fenster *Atlas-Tests* zeigt den Test (bzw. die Fixture) mit violettem Punkt und „· hängt seit 61 s“, kein rotes „fehlgeschlagen“: Er hat kein Ergebnis, die Anwendung wurde beendet. In der Statuszeile steht der erste Hänger („… · TRechnungTests.Summe hängt seit 61 s, abgebrochen“); der Filter *Fehlgeschlagen* zeigt ihn mit. Ein Lauf mit Hänger gilt als schiefgegangen: Serien halten an, das Fenster öffnet sich bei `tests.window.openOnFailure`, „Tests beim Speichern“ meldet ihn wie jeden Fehler.
 - Im Kontextmenü des Baums: *Rest ohne den hängenden Test ausführen* führt alle anderen Tests aus, ohne den hängenden (auch bei mehreren Hängern und bei Tausenden Fixtures, die Namensliste passt immer in die Befehlszeile; steht ein Hänger in keiner Testunit des Projekts, startet Atlas nicht, weil er sonst mitliefe). Hängt dabei ein weiterer Test, kommt er zur Liste dazu. *Hängenden Test mit Debugger erneut ausführen und anhalten* startet den gewählten Hänger (sonst den ersten) im Debugger und hält die Anwendung nach der Zeitgrenze an: Der Stapel zeigt, worauf er wartet. Atlas hält nur einmal an und nur, solange der Test läuft; ein Halt (Haltepunkt, Benutzer) beginnt die Zeit neu.
@@ -664,6 +680,14 @@ Die Laufzeitanzeige (#1772) kennt nur die feste Schwelle `tests.slowMs`. Ein Tes
 - „Langsamer“ ist kein Fehlschlag: Stand, Zähler, Farbe und Filter bleiben, wie sie sind.
 - Der Verlauf wird mit `tests.slowdown` auch dann geschrieben, wenn `tests.flaky` und `tests.runChanges` aus sind. Mit `tests.slowdown` aus gibt es keine Marke und keine Spalten.
 Einstellungen: `tests.slowdown`, `tests.slowdown.factor`, `tests.slowdown.minMs`
+
+### Zeit für Setup, Test und TearDown getrennt (#2619)
+Die Dauer, die DUnitX je Test meldet, verbirgt, wo die Zeit bleibt: Oft ist nicht der Test langsam, sondern `[Setup]`, das vor jedem Test der Fixture wieder läuft (Index aufbauen, Dateien anlegen), oder `[SetupFixture]`, das einmal läuft und in keiner Testdauer auftaucht. Atlas weist die Zeit deshalb getrennt aus.
+- Voraussetzung ist der Atlas-Logger im Testprojekt mit **Protokollformat 3** (`Setup\Vorlagen\Atlas.Testing.Log.pas` erneuern, siehe „Protokoll je Test“, `tests.log` an): Er schreibt eigene Marken für das Setup und das TearDown jedes Tests (mit dem Namen des Tests, auch bei einem Test in einem eigenen Thread) und trennt SetupFixture und TearDownFixture, die sich im Format 2 eine Marke teilten. Die Seitendatei wird dadurch um zwei Zeilenpaare je Test länger.
+- **Fenster „Atlas-Tests“, Einzelheiten:** Bei einer Fixture stehen SetupFixture, Setup, Test, TearDown und TearDownFixture (Setup, Test und TearDown als Summe aller Tests, dazu die Zahl der Tests); bei einem Test (bei `[TestCase]` die Summe seiner Fälle) „Zeiten: Setup 12 ms · Test 3 ms · TearDown 1 ms“. „Test“ ist die Zeit des Tests ohne sein Setup und TearDown, soweit DUnitX sie innerhalb des Tests aufruft; liegen sie davor oder dahinter, zieht Atlas nichts ab.
+- **Hinweis:** Macht Setup oder TearDown mehr als die Hälfte der Zeit einer Fixture mit mehreren Tests aus, steht dahinter „Hinweis: Setup ist 92 % der Zeit dieser Fixture. Läuft dasselbe für jeden Test, gehört es nach [SetupFixture].“ (bzw. TearDown und `[TearDownFixture]`). Ab 100 ms Fixture-Zeit; darunter ist „Setup ist der größte Teil“ bei null Millisekunden je Test kein Befund. Genau die Hälfte reicht nicht.
+- **Liste *Langsamste Tests zeigen*:** Mit Format 3 hat sie zusätzlich die Spalten *Setup*, *Ausführung* und *TearDown* je Test (aus den Läufen dieser Sitzung). „Langsam“ (`tests.slowMs`) bleibt an der gemeldeten Dauer des Tests.
+- Ohne Seitendatei (`tests.log` aus) bleibt es bei der Gesamtzeit wie bisher. Mit einer älteren Vorlage (Format 1 oder 2) steht in den Einzelheiten der Hinweis, die Vorlage zu erneuern; Atlas rechnet dann nichts auseinander.
 
 ### Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400)
 

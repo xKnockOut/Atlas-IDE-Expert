@@ -6,8 +6,11 @@
 // - Atlas legt vor dem Lauf die leere Seitendatei neben dem XML-Bericht an
 //   (SideFileOf). Nur dann schreibt der Logger hinein, je Zeile
 //   „Millisekunden<Tab>Art<Tab>Text“: A (Kopf, Formatversion), F+/F- (Fixture
-//   beginnt bzw. endet, voller Name), S+/S- (Setup bzw. TearDown der Fixture),
-//   T+/T- (Test beginnt bzw. endet, voller Name wie im Bericht), I/W/E
+//   beginnt bzw. endet, voller Name), S+/S- (Setup bzw. TearDown der Fixture;
+//   ab Format 3 nur SetupFixture, TearDownFixture steht unter G+/G-),
+//   T+/T- (Test beginnt bzw. endet, voller Name wie im Bericht), ab Format 3 U+/U-
+//   (Setup) und D+/D- (TearDown) je Test mit dem Namen des Tests (#2619; die Zeiten
+//   wertet Atlas.IDE.Tests.Testing.Phases aus), I/W/E
 //   (Log-Meldung mit Stufe). Mehrzeilige Meldungen stehen als mehrere Zeilen.
 // - In die Konsole schreibt der Logger dann Marken: cConsoleBegin + Name und
 //   cConsoleEnd um jeden Test, cConsoleLog bei jeder Log-Meldung. Konsolenzeilen
@@ -107,14 +110,23 @@ type
     /// <summary>Endung der Seitendatei neben dem XML-Bericht.</summary>
     cSideExtension = '.atlas-log';
     /// <summary>Formatversion im Kopf der Seitendatei: 2 trägt zusätzlich je Test das Ergebnis (R, RM, RS vor T-,
-    /// #2397); Atlas liest auch Format 1.</summary>
-    cFormat = '2';
+    /// #2397), 3 die Zeiten von Setup und TearDown getrennt (U, D, G, #2619); Atlas liest auch Format 1 und 2.
+    /// </summary>
+    cFormat = '3';
     /// <summary>Marken der Seitendatei (Spalte „Art“).</summary>
     cKindHead = 'A';
     cKindFixtureBegin = 'F+';
     cKindFixtureEnd = 'F-';
     cKindSetupBegin = 'S+';
     cKindSetupEnd = 'S-';
+    /// <summary>TearDown der Fixture (ab Format 3; davor teilte sich S+/S- Setup und TearDown).</summary>
+    cKindTearDownFixtureBegin = 'G+';
+    cKindTearDownFixtureEnd = 'G-';
+    /// <summary>Setup bzw. TearDown je Test (ab Format 3), Text: voller Name des Tests.</summary>
+    cKindTestSetupBegin = 'U+';
+    cKindTestSetupEnd = 'U-';
+    cKindTestTearDownBegin = 'D+';
+    cKindTestTearDownEnd = 'D-';
     cKindTestBegin = 'T+';
     cKindTestEnd = 'T-';
     cKindInfo = 'I';
@@ -139,6 +151,8 @@ type
   public
     /// <summary>Seitendatei zum XML-Bericht AReportFile.</summary>
     class function SideFileOf(const AReportFile: string): string; static;
+    /// <summary>Die innerste der offenen Fixtures AFixtures (die letzte); '' ohne.</summary>
+    class function InnermostOf(const AFixtures: TArray<string>): string; static;
     /// <summary>Protokoll aus der Seitendatei ASide ('' = kein Logger) und der Konsolenausgabe AConsole; je
     /// Eintrag höchstens AMaxLines Zeilen.</summary>
     class function Parse(const ASide, AConsole: string; AMaxLines: Integer): TAtlasTestLogRun; static;
@@ -233,6 +247,19 @@ type
     procedure Message(AMs: Int64; ALevel: TAtlasTestLogLevel; const AText: string);
     procedure Read(const ALine: string);
   end;
+
+/// <summary>Ist AKind eine Marke von SetupFixture oder TearDownFixture (S+, S-, G+, G-)?</summary>
+function IsFixtureScope(const AKind: string): Boolean;
+begin
+  Result := (AKind = TAtlasTestLog.cKindSetupBegin) or (AKind = TAtlasTestLog.cKindSetupEnd) or
+    (AKind = TAtlasTestLog.cKindTearDownFixtureBegin) or (AKind = TAtlasTestLog.cKindTearDownFixtureEnd);
+end;
+
+/// <summary>Beginnt AKind SetupFixture oder TearDownFixture (S+, G+)?</summary>
+function OpensFixtureScope(const AKind: string): Boolean;
+begin
+  Result := (AKind = TAtlasTestLog.cKindSetupBegin) or (AKind = TAtlasTestLog.cKindTearDownFixtureBegin);
+end;
 
 function NewLine(AMs: Int64; AOrigin: TAtlasTestLogOrigin; const AText: string): TAtlasTestLogLine;
 begin
@@ -338,9 +365,9 @@ begin
     SetLength(FixtureStarts, Length(FixtureStarts) - 1);
     Last := -1;
   end
-  else if (mKind = TAtlasTestLog.cKindSetupBegin) or (mKind = TAtlasTestLog.cKindSetupEnd) then
+  else if IsFixtureScope(mKind) then
   begin
-    InSetup := mKind = TAtlasTestLog.cKindSetupBegin;
+    InSetup := OpensFixtureScope(mKind);
   end
   else if mKind = TAtlasTestLog.cKindInfo then
   begin
@@ -464,6 +491,15 @@ end;
 class function TAtlasTestLog.SideFileOf(const AReportFile: string): string;
 begin
   Result := ChangeFileExt(AReportFile, cSideExtension);
+end;
+
+class function TAtlasTestLog.InnermostOf(const AFixtures: TArray<string>): string;
+begin
+  Result := '';
+  if Length(AFixtures) > 0 then
+  begin
+    Result := AFixtures[High(AFixtures)];
+  end;
 end;
 
 class function TAtlasTestLog.Parse(const ASide, AConsole: string; AMaxLines: Integer): TAtlasTestLogRun;

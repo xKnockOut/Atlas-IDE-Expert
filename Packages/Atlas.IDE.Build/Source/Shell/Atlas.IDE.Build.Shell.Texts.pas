@@ -31,7 +31,8 @@ type
     SettingsBuildInternalErrorHelp,
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
-    GroupOrderCommand, SettingsCheckGroupOrder, MatrixCommand, SettingsBuildMatrix);
+    GroupOrderCommand, SettingsCheckGroupOrder,
+    ComponentsCommand, SettingsBuildComponentsWindow, MatrixCommand, SettingsBuildMatrix);
 
   TAtlasBuildTexts = class
   public
@@ -115,6 +116,8 @@ const
      'Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)',
      'Atlas: Projektgruppe prüfen …',
      'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
+     'Atlas: Komponenten (Stückliste) …',
+     'Fenster „Atlas Components“ (Stückliste) anbieten',
      'Atlas: Alle Kombinationen bauen …',
      'Kombinationen für „Alle Kombinationen bauen“ (Konfiguration|Plattform, Komma; leer = alle)'),
     ('Start profile: …',
@@ -184,6 +187,8 @@ const
      'Show the cost of an interface change after saving (units, time)',
      'Atlas: Check project group …',
      'Check the compile order of the project group before every group build',
+     'Atlas: Components (bill of materials) …',
+     'Offer the “Atlas Components” window (bill of materials)',
      'Atlas: Build all combinations …',
      'Combinations for “Build all combinations” (configuration|platform, comma; empty = all)'));
 
