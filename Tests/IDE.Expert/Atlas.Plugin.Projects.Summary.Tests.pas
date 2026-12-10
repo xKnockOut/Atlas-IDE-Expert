@@ -77,6 +77,9 @@ type
     /// <summary>#533: Release-Wächter, letzte Prüfung und Versionen je Konfiguration und Plattform.</summary>
     [Test]
     procedure ReleaseRoundTripAndRemember;
+    /// <summary>#3617: geschriebene Stückliste je Konfiguration und Plattform; ohne Datei kein Feld.</summary>
+    [Test]
+    procedure ReleaseRemembersSbom;
     /// <summary>#763: letzter Abruf vom Build-Server samt Testbericht; unbekannte Felder bleiben.</summary>
     [Test]
     procedure CiRoundTripAndMatches;
@@ -894,6 +897,30 @@ begin
   mJson := TAtlasProjectSummaries.ToJson(mRead);
   Assert.Contains(mJson, '"gate":"block"');
   Assert.Contains(mJson, '"version":"2.0.0.0","signed":true}');
+end;
+
+procedure TAtlasProjectSummaryTests.ReleaseRemembersSbom;
+var
+  mSummary, mRead: TAtlasProjectSummary;
+  mJson: string;
+begin
+  mSummary := TAtlasProjectSummary.Create(cProject);
+  mSummary.Release.Remember('Release', 'Win64', '1.1.0.0', At(2026, 10, 2, 8, 0, 0));
+  Assert.DoesNotContain(TAtlasProjectSummaries.ToJson(mSummary), 'sbom', 'ohne Stückliste kein Feld');
+  mSummary.Release.RememberSbom('Release', 'Win64', 'C:\P\Kasse.cdx.json', 'CycloneDX 1.6', 11,
+    At(2026, 10, 2, 8, 5, 0));
+  Assert.AreEqual(1, Integer(Length(mSummary.Release.Builds)), 'derselbe Eintrag');
+  Assert.AreEqual('1.1.0.0', mSummary.Release.VersionOf('Release', 'Win64'), 'Version bleibt');
+  mJson := TAtlasProjectSummaries.ToJson(mSummary);
+  Assert.IsTrue(TAtlasProjectSummaries.Parse(mJson, mRead));
+  Assert.AreEqual('C:\P\Kasse.cdx.json', mRead.Release.Builds[0].SbomFile);
+  Assert.AreEqual('CycloneDX 1.6', mRead.Release.Builds[0].SbomFormat);
+  Assert.AreEqual(11, mRead.Release.Builds[0].SbomComponents);
+  // Ohne Eintrag für die Konfiguration entsteht einer ohne Version.
+  mSummary.Release.RememberSbom('Release', 'Win32', 'C:\P\Kasse32.cdx.json', 'SPDX 3.0.1', 9, 0);
+  Assert.AreEqual(2, Integer(Length(mSummary.Release.Builds)));
+  Assert.AreEqual('', mSummary.Release.VersionOf('Release', 'Win32'));
+  Assert.AreEqual('Win32', mSummary.Release.Builds[0].Platform, 'neuester zuerst');
 end;
 
 procedure TAtlasProjectSummaryTests.CiRoundTripAndMatches;

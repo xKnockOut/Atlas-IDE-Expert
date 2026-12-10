@@ -25,8 +25,8 @@
 //   dafür nur das Recht am Ordner zählt.
 // - Weitere Namen (Hardlinks, Keeper meldet Linked): Umbenennen trennte die Namen, die anderen zeigten weiter auf
 //   den alten Inhalt. Hier wird an Ort und Stelle geschrieben, also nicht in einem Schritt. Die Nachbardatei ist
-//   vorher fertig: Platz und Rechte reichen, und bricht das Schreiben mittendrin ab, bleibt sie als vollständige
-//   neue Fassung liegen.
+//   vorher fertig: Platz und Rechte reichen. Sie wird vor dem Schreiben auf *.atlas-recover umbenannt, damit das
+//   Aufräumen sie nicht anfasst; bricht das Schreiben mittendrin ab, bleibt sie als vollständige neue Fassung liegen.
 //
 // Reste: Wird der Prozess zwischen Schreiben und Ersetzen beendet, bleibt die Nachbardatei liegen. Das nächste
 // Schreiben in denselben Ordner räumt solche Reste weg, wenn sie älter als cLeftoverMinutes sind (jüngere
@@ -115,8 +115,8 @@ const
     (De: 'Ziel nicht ersetzt'; En: 'Target not replaced'),
     (De: 'Datei nicht geschrieben, die alte Fassung bleibt (%s)'; En: 'File not written, the old version stays (%s)'),
     (De: 'Ziel ist schreibgeschützt'; En: 'Target is read-only'),
-    (De: 'Schreiben abgebrochen, die Datei ist unvollständig; die neue Fassung liegt als *.atlas-tmp daneben (%s)';
-     En: 'Writing interrupted, the file is incomplete; the new version lies next to it as *.atlas-tmp (%s)'));
+    (De: 'Schreiben abgebrochen, die Datei ist unvollständig; die neue Fassung liegt als *.atlas-recover daneben (%s)';
+     En: 'Writing interrupted, the file is incomplete; the new version lies next to it as *.atlas-recover (%s)'));
 
 {$SCOPEDENUMS OFF}
 
@@ -202,6 +202,34 @@ begin
   end;
 end;
 
+/// <summary>KindOf für TTextFiles.WriteReplacing; eigene Routine, damit die Methodenreferenz nur das Nötige
+/// einfängt.</summary>
+function KindFunction: TTextTargetKindOf;
+begin
+  Result :=
+    function(const ATemporary, ATarget: string): TTextTargetKind
+    begin
+      case KindOf(ATemporary, ATarget) of
+        TAtomicTargetKind.Linked:
+          Result := TTextTargetKind.Linked;
+        TAtomicTargetKind.ReadOnly:
+          Result := TTextTargetKind.ReadOnly;
+      else
+        Result := TTextTargetKind.Replaceable;
+      end;
+    end;
+end;
+
+/// <summary>Replace für TTextFiles.WriteReplacing.</summary>
+function ReplaceFunction: TTextReplace;
+begin
+  Result :=
+    function(const ATemporary, ATarget: string): Boolean
+    begin
+      Result := TAtomicFile.Replace(ATemporary, ATarget);
+    end;
+end;
+
 class function TAtomicFile.TryWriteBytes(const AFileName: string; const ABytes: TBytes;
   out AError: string): Boolean;
 var
@@ -216,40 +244,26 @@ begin
   // Name je Thread: Auch zwei Schreiber derselben Datei überschreiben keine fremde Nachbardatei.
   mTemporary := Format('%s.%d%s', [mTarget, TThread.CurrentThread.ThreadID, cTemporaryExtension]);
   try
-    try
-      TFile.WriteAllBytes(mTemporary, ABytes);
-      case KindOf(mTemporary, mTarget) of
-        TAtomicTargetKind.Replaceable:
-          Result := Replace(mTemporary, mTarget);
-        TAtomicTargetKind.Linked:
-          begin
-            TTextFiles.WriteInPlace(mTarget, ABytes, mInPlace);
-            mInPlace := False;
-            Result := True;
-          end;
-        TAtomicTargetKind.ReadOnly:
-          AError := cTexts[TAtomicFileText.TargetReadOnly].Text;
-      end;
-    except
-      // Gemeldet, nicht verschluckt: Der Aufrufer meldet oder protokolliert den Grund.
-      on E: Exception do
-        AError := ErrorReason(E);
+    case TTextFiles.WriteReplacing(mTarget, mTemporary, ABytes, KindFunction(), ReplaceFunction(), mInPlace) of
+      TTextWriteOutcome.Replaced, TTextWriteOutcome.WrittenInPlace:
+        Result := True;
+      TTextWriteOutcome.ReadOnly:
+        AError := cTexts[TAtomicFileText.TargetReadOnly].Text;
+      TTextWriteOutcome.NotReplaced:
+        AError := cTexts[TAtomicFileText.TargetNotReplaced].Text;
     end;
-    if not Result and mInPlace then
-    begin
-      AError := cTexts[TAtomicFileText.InPlaceInterrupted].Fmt([AError]);
-    end
-    else if not Result and (AError = '') then
-    begin
-      AError := cTexts[TAtomicFileText.TargetNotReplaced].Text;
-    end;
-  finally
-    // Keine Reste, weder bei Erfolg noch bei Fehler. Nur wenn das Schreiben an Ort und Stelle mittendrin
-    // abbrach, ist die Nachbardatei die einzige vollständige Fassung und bleibt.
-    if not mInPlace then
-    begin
-      TTextFiles.DeleteQuietly(mTemporary);
-    end;
+  except
+    // Gemeldet, nicht verschluckt: Der Aufrufer meldet oder protokolliert den Grund.
+    on E: Exception do
+      AError := ErrorReason(E);
+  end;
+  if not Result and mInPlace then
+  begin
+    AError := cTexts[TAtomicFileText.InPlaceInterrupted].Fmt([AError]);
+  end
+  else if not Result and (AError = '') then
+  begin
+    AError := cTexts[TAtomicFileText.TargetNotReplaced].Text;
   end;
   if Result then
   begin

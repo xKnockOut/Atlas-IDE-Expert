@@ -1,7 +1,7 @@
 ﻿unit Mcp.EditFindings.Tests;
 
 // Tests für die Befunde nach schreibenden MCP-Werkzeugen (#2603): Zeilenversatz, Vergleich (neu, behoben,
-// verschoben, geänderte Zeile), Antwort mit Grenze und mehreren Dateien, Auswertung samt delphi://edits/last und die
+// verschoben, geänderte Zeile), Antwort mit Grenze und mehreren Dateien, Auswertung samt atlas://edits/last und die
 // Einbindung in TMcpEditTools (nur ohne dryRun, auch fix_findings).
 
 interface

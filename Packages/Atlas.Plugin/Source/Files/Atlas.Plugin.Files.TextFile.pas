@@ -356,40 +356,49 @@ begin
   Replace(AFileName, Encode(AContent));
 end;
 
+/// <summary>KindOf für TTextFiles.WriteReplacing: was die Plattform zum vorhandenen Ziel meldet.</summary>
+function KindFunction: TTextTargetKindOf;
+begin
+  Result :=
+    function(const ATemporary, ATarget: string): TTextTargetKind
+    begin
+      case TAtlasAtomicReplace.Keep(ATemporary, ATarget) of
+        TAtlasReplaceTarget.Linked:
+          // Weitere Namen (Hardlinks): Umbenennen trennte sie.
+          Result := TTextTargetKind.Linked;
+        TAtlasReplaceTarget.ReadOnly:
+          Result := TTextTargetKind.ReadOnly;
+      else
+        Result := TTextTargetKind.Replaceable;
+      end;
+    end;
+end;
+
+/// <summary>Replace für TTextFiles.WriteReplacing; ein gesperrtes Ziel meldet ReplaceWith als Ausnahme.</summary>
+function ReplaceFunction: TTextReplace;
+begin
+  Result :=
+    function(const ATemporary, ATarget: string): Boolean
+    begin
+      ReplaceWith(ATemporary, ATarget);
+      Result := True;
+    end;
+end;
+
 class procedure TAtlasTextFile.Replace(const AFileName: string; const ABytes: TBytes);
 var
-  mTarget, mTemporary: string;
+  mTarget: string;
   mInPlace: Boolean;
 begin
   // Verknüpfung: ihr Ziel schreiben, sonst träte eine gewöhnliche Datei an ihre Stelle.
   mTarget := TTextFiles.FinalTarget(AFileName);
   // Erst vollständig daneben schreiben: Ein Abbruch hinterlässt nie eine halbe Datei.
-  mTemporary := mTarget + cTemporaryExtension;
   mInPlace := False;
-  TFile.WriteAllBytes(mTemporary, ABytes);
-  try
-    case TAtlasAtomicReplace.Keep(mTemporary, mTarget) of
-      TAtlasReplaceTarget.Replaceable:
-        ReplaceWith(mTemporary, mTarget);
-      TAtlasReplaceTarget.Linked:
-        begin
-          // Weitere Namen (Hardlinks): Umbenennen trennte sie.
-          TTextFiles.WriteInPlace(mTarget, ABytes, mInPlace);
-          mInPlace := False;
-          TTextFiles.DeleteQuietly(mTemporary);
-        end;
-      TAtlasReplaceTarget.ReadOnly:
-        // Ohne Dateinamen: Die Meldung kann im Protokoll landen.
-        raise EAtlasTextFileError.Create(UiText(TTextFileText.FileIsReadOnly));
-    end;
-  except
-    // Brach das Schreiben an Ort und Stelle mittendrin ab, ist die Nachbardatei die einzige vollständige Fassung
-    // und bleibt.
-    if not mInPlace then
-    begin
-      TTextFiles.DeleteQuietly(mTemporary);
-    end;
-    raise;
+  if TTextFiles.WriteReplacing(mTarget, mTarget + cTemporaryExtension, ABytes, KindFunction(), ReplaceFunction(),
+    mInPlace) = TTextWriteOutcome.ReadOnly then
+  begin
+    // Ohne Dateinamen: Die Meldung kann im Protokoll landen.
+    raise EAtlasTextFileError.Create(UiText(TTextFileText.FileIsReadOnly));
   end;
   TTextFiles.TidyLeftovers(mTarget, [cTemporaryExtension], cLeftoverMinutes);
 end;

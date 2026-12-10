@@ -56,6 +56,8 @@ type
     /// <summary>Zieldatei (auch bei DryRun: wohin sie käme).</summary>
     FileName: string;
     Written: Boolean;
+    /// <summary>Wurzel der Delphi-Installation, mit der das Projekt ausgewertet wurde; '' ohne (#573).</summary>
+    BdsRoot: string;
   end;
 
   TCoreSbom = class
@@ -486,6 +488,7 @@ begin
       Exit(False);
     end;
   end;
+  AEntry.BdsRoot := mInputs.BdsRoot;
   AEntry.Document := TSbom.Build(mInputs);
   AEntry.Content := TSbom.Render(AEntry.Document, FRequest.Format);
   AEntry.FileName := TargetFor(mInputs.Project, AEntry.Document);

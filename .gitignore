@@ -31,9 +31,10 @@ __recovery/
 *.~*
 ModelSupport_*/
 
-# Reste eines abgebrochenen Schreibens (Atlas räumt sie nach einer Stunde selbst weg)
+# Reste eines abgebrochenen Schreibens (Atlas räumt sie nach einer Stunde selbst weg; *.atlas-recover bleibt als einzige vollständige Fassung liegen)
 *.atlas-tmp
 *.atlas-bak
+*.atlas-recover
 
 # Testergebnisse
 dunitx-ergebnisse.xml

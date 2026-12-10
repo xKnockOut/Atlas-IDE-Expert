@@ -179,6 +179,13 @@ begin
   Assert.IsTrue(ASettings.TestsFlaky, 'wackelnde Tests standardmäßig an (#1773)');
   Assert.AreEqual(10, ASettings.TestsFlakyRuns, 'zehn Läufe je Test (#1773)');
   Assert.AreEqual(7, ASettings.TestsBenchmarkRuns, 'sieben Läufe je Benchmark-Messung (#2622)');
+  Assert.IsTrue(ASettings.TestsRunChanges, 'Vergleich zum letzten Lauf standardmäßig an (#2404)');
+  Assert.IsFalse(ASettings.TestsGroupByCause, 'Gruppieren nach Ursache standardmäßig aus (#2402)');
+  Assert.IsTrue(ASettings.TestsSlowdown, 'langsamer gewordene Tests standardmäßig an (#2398)');
+  Assert.AreEqual(3, ASettings.TestsSlowdownFactor, 'Faktor 3 (#2398)');
+  Assert.AreEqual(50, ASettings.TestsSlowdownMinMs, 'mindestens 50 ms länger (#2398)');
+  Assert.IsTrue(ASettings.TestsBisect, 'Verursacher suchen standardmäßig an (#2400)');
+  Assert.AreEqual(1, ASettings.TestsBisectRepeats, 'ein Lauf je Schritt (#2400)');
   Assert.IsFalse(ASettings.TestsMutation, 'Mutationslauf standardmäßig aus, experimentell (#1460)');
   Assert.IsTrue(ASettings.TestsMutationMarks, 'Symbole des Mutationslaufs standardmäßig an (#1460)');
   Assert.IsTrue(ASettings.TestsMutationSuggest, 'Testvorschlag zu überlebenden Mutanten standardmäßig an (#2406)');
@@ -443,6 +450,13 @@ begin
   ASettings.TestsFlaky := False;
   ASettings.TestsFlakyRuns := 20;
   ASettings.TestsBenchmarkRuns := 12;
+  ASettings.TestsRunChanges := False;
+  ASettings.TestsGroupByCause := True;
+  ASettings.TestsSlowdown := False;
+  ASettings.TestsSlowdownFactor := 5;
+  ASettings.TestsSlowdownMinMs := 120;
+  ASettings.TestsBisect := False;
+  ASettings.TestsBisectRepeats := 2;
   ASettings.TestsMutation := True;
   ASettings.TestsMutationMarks := False;
   ASettings.TestsMutationSuggest := False;
@@ -684,6 +698,13 @@ begin
   Assert.IsFalse(ALoaded.TestsFlaky, 'tests.flaky (#1773)');
   Assert.AreEqual(20, ALoaded.TestsFlakyRuns, 'tests.flaky.runs (#1773)');
   Assert.AreEqual(12, ALoaded.TestsBenchmarkRuns, 'tests.benchmark.runs (#2622)');
+  Assert.IsFalse(ALoaded.TestsRunChanges, 'tests.runChanges (#2404)');
+  Assert.IsTrue(ALoaded.TestsGroupByCause, 'tests.groupByCause (#2402)');
+  Assert.IsFalse(ALoaded.TestsSlowdown, 'tests.slowdown (#2398)');
+  Assert.AreEqual(5, ALoaded.TestsSlowdownFactor, 'tests.slowdown.factor (#2398)');
+  Assert.AreEqual(120, ALoaded.TestsSlowdownMinMs, 'tests.slowdown.minMs (#2398)');
+  Assert.IsFalse(ALoaded.TestsBisect, 'tests.bisect (#2400)');
+  Assert.AreEqual(2, ALoaded.TestsBisectRepeats, 'tests.bisect.repeats (#2400)');
   Assert.IsTrue(ALoaded.TestsMutation, 'tests.mutation (#1460)');
   Assert.IsFalse(ALoaded.TestsMutationMarks, 'tests.mutation.marks (#1460)');
   Assert.IsFalse(ALoaded.TestsMutationSuggest, 'tests.mutation.suggest (#2406)');
@@ -920,9 +941,12 @@ begin
   ASettings.ProblemsUpdate := 'save';
   ASettings.ProblemsLiveDelayMs := 900;
   ASettings.FixBulk := False;
+  ASettings.RulesPreview := False;
   ASettings.ProblemsReportFalseAlarm := False;
   ASettings.RuleChecksSuppressionPatterns := False;
   ASettings.FixCompilerBulk := False;
+  ASettings.RuleChecksBaselineView := False;
+  ASettings.RulesFromExample := False;
   ASettings.HoverProblemActions := False;
   ASettings.ProblemsMessageList := True;
   ASettings.ProblemsCompilerMerge := 'both';
@@ -946,9 +970,12 @@ begin
   Assert.AreEqual('save', ALoaded.ProblemsUpdate);
   Assert.AreEqual(900, ALoaded.ProblemsLiveDelayMs);
   Assert.IsFalse(ALoaded.FixBulk);
+  Assert.IsFalse(ALoaded.RulesPreview);
   Assert.IsFalse(ALoaded.ProblemsReportFalseAlarm);
   Assert.IsFalse(ALoaded.RuleChecksSuppressionPatterns);
   Assert.IsFalse(ALoaded.FixCompilerBulk);
+  Assert.IsFalse(ALoaded.RuleChecksBaselineView);
+  Assert.IsFalse(ALoaded.RulesFromExample);
   Assert.IsFalse(ALoaded.HoverProblemActions);
   Assert.AreEqual('both', ALoaded.ProblemsCompilerMerge);
   Assert.IsFalse(ALoaded.ProblemsShowCompilerCode);
@@ -1004,9 +1031,12 @@ begin
   Assert.IsTrue(mSettings.ProblemsWindowFollowCursor);
   Assert.AreEqual($C050, mSettings.ProblemsWindowKey, 'Strg+Alt+P');
   Assert.IsTrue(mSettings.FixBulk, 'Sammelkorrektur (#1352) an');
+  Assert.IsTrue(mSettings.RulesPreview, 'Folgen prüfen im Regel-Editor (#2602) an');
   Assert.IsTrue(mSettings.ProblemsReportFalseAlarm, 'Fehlalarm melden (#2604) an');
   Assert.IsTrue(mSettings.RuleChecksSuppressionPatterns, 'Muster erkennen (#2614) an');
   Assert.IsTrue(mSettings.FixCompilerBulk, 'Compilerkorrekturen (#2631) an');
+  Assert.IsTrue(mSettings.RuleChecksBaselineView, 'Baseline-Ansicht (#2606) an');
+  Assert.IsTrue(mSettings.RulesFromExample, 'Regel daraus … im Editor (#2609) an');
   Assert.IsTrue(mSettings.HoverProblemActions);
   Assert.IsFalse(mSettings.ProblemsMessageList, 'Meldungsfenster-Gruppe seit dem Prüffenster aus');
   // Gruppe „Compiler vorab“ (#1024).
@@ -1256,6 +1286,24 @@ begin
   ASettings.TestsBenchmarkRuns := 500;
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsBenchmarkRuns, ASettings.TestsBenchmarkRuns);
+  // tests.slowdown.factor (#2398): 2 bis 20, tests.slowdown.minMs: 10 bis 60000.
+  ASettings.TestsSlowdownFactor := 1;
+  ASettings.TestsSlowdownMinMs := 1;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsSlowdownFactor, ASettings.TestsSlowdownFactor);
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsSlowdownMinMs, ASettings.TestsSlowdownMinMs);
+  ASettings.TestsSlowdownFactor := 100;
+  ASettings.TestsSlowdownMinMs := 1000000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowdownFactor, ASettings.TestsSlowdownFactor);
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowdownMinMs, ASettings.TestsSlowdownMinMs);
+  // tests.bisect.repeats (#2400): 1 bis 3.
+  ASettings.TestsBisectRepeats := 0;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsBisectRepeats, ASettings.TestsBisectRepeats);
+  ASettings.TestsBisectRepeats := 9;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsBisectRepeats, ASettings.TestsBisectRepeats);
   // tests.boundaryCases.maxCases (#2173): 1 bis 200.
   ASettings.TestsBoundaryMax := 0;
   ASettings.Normalize;

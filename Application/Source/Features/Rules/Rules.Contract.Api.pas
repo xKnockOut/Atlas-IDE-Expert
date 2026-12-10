@@ -176,6 +176,9 @@ type
     Changed: Boolean;
     /// <summary>Verworfen, weil neue Syntaxfehler entstanden wären; NewText = OldText.</summary>
     Rejected: Boolean;
+    /// <summary>Regeln, deren Korrekturen einander aufheben ("a ↔ b", #2612); '' ohne Kreis. Die Datei bleibt dann
+    /// unverändert.</summary>
+    Cycle: string;
     /// <summary>Anzahl der angewendeten Korrekturen.</summary>
     FixCount: Integer;
     /// <summary>Korrekturen je Regel in der Reihenfolge des ersten Auftretens.</summary>
@@ -214,9 +217,106 @@ type
   IRuleWorkspaceBulkFix = interface
     ['{252AD7D1-91BB-4E13-A999-2902E620923A}']
     /// <summary>Korrigiert AFileNames wie IRuleBulkFix.Run; Untergrenze je Datei aus deren fix.minConfidence.
-    /// Dateien ohne Text oder ohne Umfeld fehlen im Ergebnis.</summary>
+    /// Dateien ohne Text oder ohne Umfeld fehlen im Ergebnis. Mit AIgnoreBaseline (#2606) gilt die Baseline nicht:
+    /// Auch ausgeblendete Treffer werden korrigiert.</summary>
     function Run(const AFileNames: TArray<string>; const AFixRules: TArray<string>; const AMinConfidence: string;
-      out ARun: TRuleBulkFixRun; out AError: string): Boolean;
+      AIgnoreBaseline: Boolean; out ARun: TRuleBulkFixRun; out AError: string): Boolean;
+  end;
+
+  /// <summary>Stelle eines Treffers im Probelauf einer Regel (#2602), Sprungziel im Plugin.</summary>
+  TRulePreviewSample = record
+    FileName: string;
+    /// <summary>Pfad relativ zum Ordner der Konfiguration wie bei der Prüfung.</summary>
+    RelativePath: string;
+    Range: TTextRange;
+    Message: string;
+  end;
+
+  /// <summary>Probelauf einer Regel über eine Datei (#2602): Treffer unter den bisherigen Einstellungen und unter
+  /// den Einstellungen mit dem überlagerten Eintrag der Regel.</summary>
+  TRulePreviewFile = record
+  public const
+    /// <summary>Höchstzahl der Stellen in Samples.</summary>
+    cMaxSamples = 3;
+  public
+    /// <summary>Text gelesen und Umfeld vorhanden; sonst bleiben alle Zähler 0.</summary>
+    Checked: Boolean;
+    /// <summary>Treffer der Regel unter den bisherigen Einstellungen (ohne Baseline abzuziehen).</summary>
+    Before: Integer;
+    /// <summary>Treffer unter den überlagerten Einstellungen (ohne Baseline abzuziehen).</summary>
+    After: Integer;
+    /// <summary>Davon mit einer sicheren Korrektur ab fix.minConfidence der Datei (wie die Sammelkorrektur).
+    /// </summary>
+    Fixable: Integer;
+    /// <summary>Davon in einer Testunit (Name nach testUnits.pattern).</summary>
+    InTests: Integer;
+    /// <summary>Davon in der Baseline (#97); die Prüfung meldet sie nicht.</summary>
+    InBaseline: Integer;
+    /// <summary>Die ersten Treffer unter den überlagerten Einstellungen, höchstens cMaxSamples.</summary>
+    Samples: TArray<TRulePreviewSample>;
+  end;
+
+  /// <summary>Treffer einer Regel unter überlagerten Einstellungen samt Text, für die Baseline einer einzelnen
+  /// Regel (#2602).</summary>
+  TRuleOverlayFindings = record
+    Checked: Boolean;
+    RelativePath: string;
+    Text: string;
+    /// <summary>Treffer der Regel ohne die Baseline abzuziehen.</summary>
+    Findings: TArray<TRuleFinding>;
+  end;
+
+  /// <summary>Probelauf einer Regel über Dateien des Arbeitsbereichs (#2602, atlas.server.rulePreview): Text, Regeln,
+  /// Einstellungen, Projekt und Baseline je Datei wie bei der Prüfung; nichts wird geschrieben und die Einstellungen
+  /// des Servers bleiben, wie sie sind.</summary>
+  IRuleWorkspacePreview = interface
+    ['{3F0B6C54-8E1D-4D52-A7C9-5B2E91D40A37}']
+    /// <summary>Probelauf der Regel ARuleId über AFileName mit dem Eintrag AEntryJson (Schweregrad als Text oder
+    /// Objekt wie unter "rules" der Konfiguration; '' = Eintrag der Regel entfernt). False mit Grund in AError bei
+    /// unbekannter Regel oder unbrauchbarem Eintrag. Eine Datei ohne Text oder Umfeld ist True mit Checked = False.
+    /// </summary>
+    function Preview(const AFileName, ARuleId, AEntryJson: string; out AFile: TRulePreviewFile;
+      out AError: string): Boolean;
+    /// <summary>Treffer der Regel in AFileName unter dem Eintrag AEntryJson, mit Text und relativem Pfad für die
+    /// Baseline; Fehler wie bei Preview.</summary>
+    function Findings(const AFileName, ARuleId, AEntryJson: string; out AResult: TRuleOverlayFindings;
+      out AError: string): Boolean;
+  end;
+
+  /// <summary>Was an einer Stelle im Code für eine Regel taugt (#2609, „Regel daraus …“): ein Symbol für
+  /// forbidden-symbol, ein Eintrag der uses-Klausel für forbidden-uses oder nichts.</summary>
+{$SCOPEDENUMS ON}
+  TRuleExampleKind = (None, Symbol, UsedUnit);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Vorschlag für eine Regel aus dem Code an einer Stelle (#2609).</summary>
+  TRuleExampleSuggestion = record
+    Kind: TRuleExampleKind;
+    /// <summary>Symbol: voll qualifizierter Name der Deklaration (System.Classes.TThread.Queue). UsedUnit: Name der
+    /// Unit im uses-Eintrag.</summary>
+    Name: string;
+    /// <summary>Name, wie er im Code steht (TThread.Queue).</summary>
+    Written: string;
+    /// <summary>Art für den Eintrag: routine, type, constant, field, property, enumValue; '' = jede Art.</summary>
+    SymbolKind: string;
+    /// <summary>Beim Aufruf mit Literal oder nil als erstem Argument dessen Text; sonst ''.</summary>
+    FirstArgument: string;
+    /// <summary>Zahl der Deklarationen gleichen Namens, die die Regel mittrifft (Überladungen derselben Datei);
+    /// 1 bei einer eindeutigen Deklaration.</summary>
+    Overloads: Integer;
+    /// <summary>Unit der Deklaration (Symbol); '' bei UsedUnit.</summary>
+    DeclaringUnit: string;
+  end;
+
+  /// <summary>Vorschlag einer Regel aus dem Code (#2609, atlas.server.ruleExample): löst das Symbol an einer Stelle
+  /// über Namensauflösung und Index auf; so benennt der Vorschlag es genauso, wie forbidden-symbol es vergleicht.
+  /// </summary>
+  IRuleWorkspaceExample = interface
+    ['{6D1B8E27-4C93-4A50-B2F6-0E75A3C98D14}']
+    /// <summary>Vorschlag für die Stelle ALine/ACharacter (ab 0) in AFileName. False (Kind None) ohne Symbol an der
+    /// Stelle, ohne Text oder Umfeld der Datei.</summary>
+    function Suggest(const AFileName: string; ALine, ACharacter: Integer;
+      out ASuggestion: TRuleExampleSuggestion): Boolean;
   end;
 
   /// <summary>Regeln für ungenutzten Code (#64, find_unused_code) über die Dateien eines Laufs; Regeln, Index,

@@ -17,7 +17,7 @@
 The plugin brings:
 
 - **LSP** (`.lsp.json`): diagnostics and navigation for `.pas`, `.dpr`, `.dpk`, `.inc`, `.dfm` and `.fmx`
-- **MCP** (`.mcp.json`): the tools from [docs/en/MCP.md](../../docs/en/MCP.md), the resource `delphi://conventions`, resource templates (`@delphi:delphi://unit/UI.Auftrag`) and the prompts `unit_review`, `explain_form`, `write_tests`, `fix_finding`, `prepare_commit` as slash commands (#1357; with `claude mcp add delphi …` they are called `/mcp__delphi__unit_review`, via the plugin the plugin name comes first; typing `/unit_review` finds them)
+- **MCP** (`.mcp.json`): the tools from [docs/en/MCP.md](../../docs/en/MCP.md), the resource `atlas://conventions`, resource templates (`@atlas:atlas://unit/UI.Auftrag`) and the prompts `unit_review`, `explain_form`, `write_tests`, `fix_finding`, `prepare_commit` as slash commands (#1357; with `claude mcp add atlas …` they are called `/mcp__atlas__unit_review`, via the plugin the plugin name comes first; typing `/unit_review` finds them)
 - **Skill** `delphi-mit-atlas`: which tool helps when (e.g. `find_symbol` instead of text search, `rename_symbol` instead of search and replace)
 - **Hook** (`hooks/hooks.json`): after every Edit/Write the MCP tool `hook_check` checks the changed Pascal file with the project's check rules and returns warnings and errors to Claude immediately; it skips other files. With `"minDelphiVersion": "12"` in atlas.json it also reports language features that Delphi 12 does not know (if expression, `is not`, `not in`; rule `language-feature`). Switch off: `"mcp": {"disabledTools": ["hook_check"]}` Before every Edit/Write `hook_check` (mode `pre`) refuses changes to files protected by `assistants.protected` in atlas.json (generated units, `CHANGELOG.md`) and names the reason and the right way.
 - **Command** `/atlas:bauen [make|build|check] [Projekt] [--ohne-tests]`: builds (the project's own `Tools/Build-Test.ps1` or `build_project` in the running IDE), runs the tests and summarises the result against 0 errors, 0 warnings, 0 hints
@@ -44,12 +44,12 @@ exit 0
 ```
 
 
-Check: `claude mcp list` shows `plugin:atlas:delphi` as connected.
+Check: `claude mcp list` shows `plugin:atlas:atlas` as connected.
 
 ### MCP tools only (one command)
 
 ```
-claude mcp add delphi -- AtlasServer.exe --mcp --root C:\Projekte\App
+claude mcp add atlas -- AtlasServer.exe --mcp --root C:\Projekte\App
 ```
 
 Alternatively copy `atlas/.mcp.json` into the project (without `--root` the working directory applies). Writing tools can be switched off with `mcp.disabledTools` in `atlas.json` or `--restricted`.

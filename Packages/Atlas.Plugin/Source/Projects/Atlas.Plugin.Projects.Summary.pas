@@ -173,6 +173,7 @@ type
   TAtlasProjectTodos = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectTodos;
   TAtlasProjectRules = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectRules;
   TAtlasProjectBaseline = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectBaseline;
+  TAtlasRuleCount = Atlas.Plugin.Projects.Contract.Summary.TAtlasRuleCount;
   TAtlasTrendSeries = Atlas.Plugin.Projects.Contract.Summary.TAtlasTrendSeries;
   TAtlasTrendNumbers = Atlas.Plugin.Projects.Contract.Summary.TAtlasTrendNumbers;
   TAtlasTrendFlags = Atlas.Plugin.Projects.Contract.Summary.TAtlasTrendFlags;
@@ -284,8 +285,8 @@ const
   cBaselineKeys: array[0..8] of string = ('at', 'exists', 'valid', 'entries', 'hits', 'orphaned', 'updated', 'added',
     'removed');
   cTrendsKeys: array[0..1] of string = ('builds', 'points');
-  cTrendPointKeys: array[0..8] of string = ('at', 'build', 'branch', 'commit', 'warnings', 'ruleHits', 'todos',
-    'duration', 'methodLength');
+  cTrendPointKeys: array[0..10] of string = ('at', 'build', 'branch', 'commit', 'warnings', 'ruleHits', 'todos',
+    'duration', 'methodLength', 'baselineTotal', 'baselineRules');
 
 { JSON-Helfer }
 
@@ -418,6 +419,39 @@ begin
   end;
 end;
 
+/// <summary>Treffer je Regel aus dem Objekt AValue ("regel": Zahl), nach Name.</summary>
+function RuleCountsOf(AValue: TJSONValue): TArray<TAtlasRuleCount>;
+var
+  mPair: TJSONPair;
+  mCount: TAtlasRuleCount;
+begin
+  Result := nil;
+  if not (AValue is TJSONObject) then
+  begin
+    Exit;
+  end;
+  for mPair in TJSONObject(AValue) do
+  begin
+    if mPair.JsonValue is TJSONNumber then
+    begin
+      mCount.Rule := mPair.JsonString.Value;
+      mCount.Count := TJSONNumber(mPair.JsonValue).AsInt;
+      Result := Result + [mCount];
+    end;
+  end;
+end;
+
+/// <summary>Größe der Baseline des Punkts (#2606): Gesamtzahl und, bei neueren Punkten, je Regel.</summary>
+procedure ReadBaselineOfPoint(AItem: TJSONObject; var APoint: TAtlasTrendPoint);
+begin
+  if AItem.GetValue('baselineTotal') is TJSONNumber then
+  begin
+    APoint.HasBaseline := True;
+    APoint.BaselineTotal := TJSONNumber(AItem.GetValue('baselineTotal')).AsInt;
+    APoint.BaselineRules := RuleCountsOf(AItem.GetValue('baselineRules'));
+  end;
+end;
+
 /// <summary>Messpunkt aus AItem; Werte in Zehnteln, fehlende bleiben Lücken.</summary>
 function TrendPointOf(AItem: TJSONObject): TAtlasTrendPoint;
 var
@@ -435,6 +469,7 @@ begin
       Result.SetValue(mSeries, Round(TJSONNumber(mValue).AsDouble * 10));
     end;
   end;
+  ReadBaselineOfPoint(AItem, Result);
 end;
 
 /// <summary>Abschnitt "trends"; leer ohne Abschnitt. Punkte ohne gültige Nummer bekommen eine nach der letzten.
@@ -509,6 +544,28 @@ begin
   end;
 end;
 
+/// <summary>Größe der Baseline des Punkts als Felder von AItem; bei Lücke nichts.</summary>
+procedure AddBaselineOfPoint(AItem: TJSONObject; const APoint: TAtlasTrendPoint);
+var
+  mRules: TJSONObject;
+  mCount: TAtlasRuleCount;
+begin
+  if not APoint.HasBaseline then
+  begin
+    Exit;
+  end;
+  AItem.AddPair('baselineTotal', TJSONNumber.Create(APoint.BaselineTotal));
+  if APoint.BaselineRules <> nil then
+  begin
+    mRules := TJSONObject.Create;
+    AItem.AddPair('baselineRules', mRules);
+    for mCount in APoint.BaselineRules do
+    begin
+      mRules.AddPair(mCount.Rule, TJSONNumber.Create(mCount.Count));
+    end;
+  end;
+end;
+
 function TrendsJson(const ATrends: TAtlasProjectTrends; AOriginal: TJSONObject): TJSONObject;
 var
   mPoints: TJSONArray;
@@ -550,6 +607,7 @@ begin
         mItem.AddPair(TAtlasProjectSummaries.cTrendKeys[mSeries], TJSONNumber.Create(mPoint.Values[mSeries] div 10));
       end;
     end;
+    AddBaselineOfPoint(mItem, mPoint);
     KeepUnknown(mItem, OriginalPoint(AOriginal, mPoint.Build), cTrendPointKeys);
   end;
   KeepUnknown(Result, AOriginal, cTrendsKeys);

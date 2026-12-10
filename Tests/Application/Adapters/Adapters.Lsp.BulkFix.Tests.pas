@@ -70,7 +70,7 @@ var
   mRun: TLspBulkFixRun;
   mError: string;
 begin
-  Assert.IsTrue(Adapter.Run(['C:\P\U.pas'], ['redundant-assigned-free'], '', mRun, mError), mError);
+  Assert.IsTrue(Adapter.Run(['C:\P\U.pas'], ['redundant-assigned-free'], '', False, mRun, mError), mError);
   Assert.AreEqual(1, Integer(Length(mRun.Files)));
   Assert.AreEqual('C:\P\U.pas', mRun.Files[0].FileName);
   Assert.IsTrue(mRun.Files[0].Changed);
@@ -88,7 +88,7 @@ var
   mRun: TLspBulkFixRun;
   mError: string;
 begin
-  Assert.IsFalse(Adapter.Run(['C:\P\U.pas'], ['redundant-assigned-free'], 'medium', mRun, mError));
+  Assert.IsFalse(Adapter.Run(['C:\P\U.pas'], ['redundant-assigned-free'], 'medium', False, mRun, mError));
   Assert.Contains(mError, 'fix.minConfidence');
   Assert.AreEqual(0, Integer(Length(mRun.Files)));
 end;

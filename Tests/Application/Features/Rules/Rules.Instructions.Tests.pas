@@ -85,7 +85,7 @@ begin
   Assert.Contains(mText, '### Geschützte Dateien (nicht ändern)');
   Assert.Contains(mText, '- `CHANGELOG.md`: Aus Fragmenten erzeugt; stattdessen: changelog.d');
   Assert.Contains(mText, '`check_code`');
-  Assert.Contains(mText, '`delphi://conventions`');
+  Assert.Contains(mText, '`atlas://conventions`');
 end;
 
 procedure TRuleInstructionsTests.SectionInEnglish;

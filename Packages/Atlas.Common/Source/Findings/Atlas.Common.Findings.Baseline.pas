@@ -216,6 +216,18 @@ type
     /// Removed für die Dateien aus ASources.</summary>
     class function ReplaceCompiler(const AOld: IRuleBaseline; const ASources: TArray<TBaselineSource>):
       TBaselineUpdate; static;
+    /// <summary>Neue Baseline für eine einzelne Regel (#2602): Deren bisherige Einträge werden durch die Treffer
+    /// der Regel aus ASources ersetzt (Treffer anderer Regeln in ASources zählen nicht); alle übrigen Einträge von
+    /// AOld (andere Regeln, Compilermeldungen) bleiben unverändert. Zähler: Total = Einträge in der neuen Datei,
+    /// Added, Removed und Unchanged für die Regel, Compiler = übernommene Compilermeldungen, Files = Dateien in
+    /// ASources.</summary>
+    class function ReplaceRule(const AOld: IRuleBaseline; const ARuleId: string;
+      const ASources: TArray<TBaselineSource>): TBaselineUpdate; static;
+    /// <summary>Baseline ohne die Treffer in ARemove (#2606): Pfad, Regel, Routine, Zeilen- und Kontext-Fingerabdruck
+    /// und Zahl der Treffer, wie sie Classify bzw. AbsentOf als Absent melden. Alle übrigen Einträge bleiben
+    /// unverändert, auch die von Dateien, die nicht geprüft wurden; Added bleibt 0, Removed zählt die entfernten
+    /// Treffer.</summary>
+    class function Prune(const AOld: IRuleBaseline; const ARemove: TArray<TBaselineEntry>): TBaselineUpdate; static;
     /// <summary>Ist ARuleId der Code einer Compilermeldung (Buchstabe E, W, H oder F und vier Ziffern)?</summary>
     class function IsCompilerCode(const ARuleId: string): Boolean; static;
     /// <summary>Treffer mit Fingerabdrücken, ohne Baseline (State None).</summary>
@@ -237,6 +249,7 @@ implementation
 
 uses
   System.JSON,
+  System.Math,
   System.Generics.Defaults,
   Atlas.Text.Json,
   Atlas.Text.Lines,
@@ -666,7 +679,7 @@ type
     FPathEntries: TArray<Integer>;
     FLeft: TDictionary<Integer, Integer>;
     /// <summary>Routinen der Einträge, klein geschrieben.</summary>
-    FKnown: TList<string>;
+    FKnown: TDictionary<string, Boolean>;
   public
     constructor Create(AEntries: TList<TBaselineEntry>; const APathEntries: TArray<Integer>);
     destructor Destroy; override;
@@ -691,14 +704,14 @@ begin
   FEntries := AEntries;
   FPathEntries := APathEntries;
   FLeft := TDictionary<Integer, Integer>.Create;
-  FKnown := TList<string>.Create;
+  FKnown := TDictionary<string, Boolean>.Create;
   for mIndex in FPathEntries do
   begin
     FLeft.Add(mIndex, FEntries[mIndex].Count);
     mRoutine := LowerCase(FEntries[mIndex].Routine);
-    if (mRoutine <> '') and not FKnown.Contains(mRoutine) then
+    if mRoutine <> '' then
     begin
-      FKnown.Add(mRoutine);
+      FKnown.AddOrSetValue(mRoutine, True);
     end;
   end;
 end;
@@ -744,7 +757,7 @@ var
   mIndex: Integer;
 begin
   Result := False;
-  if FKnown.Contains(LowerCase(AMark.Routine)) then
+  if FKnown.ContainsKey(LowerCase(AMark.Routine)) then
   begin
     Exit;
   end;
@@ -1310,6 +1323,178 @@ begin
   Result.Unchanged := mMatched;
   Result.Added := mFindings - mMatched;
   Result.Removed := mBefore - mMatched;
+end;
+
+/// <summary>ASources mit nur den Treffern der Regel ARuleId.</summary>
+function SourcesOfRule(const ASources: TArray<TBaselineSource>; const ARuleId: string): TArray<TBaselineSource>;
+var
+  mIndex: Integer;
+  mFinding: TRuleFinding;
+begin
+  SetLength(Result, Length(ASources));
+  for mIndex := 0 to High(ASources) do
+  begin
+    Result[mIndex] := ASources[mIndex];
+    Result[mIndex].Findings := nil;
+    for mFinding in ASources[mIndex].Findings do
+    begin
+      if SameText(mFinding.RuleId, ARuleId) then
+      begin
+        Result[mIndex].Findings := Result[mIndex].Findings + [mFinding];
+      end;
+    end;
+  end;
+end;
+
+/// <summary>Einträge von AOld ohne die der Regel ARuleId; ABefore zählt deren Treffer, AKept die der übrigen,
+/// ACompiler davon die Compilermeldungen.</summary>
+function KeptBesideRule(const AOld: IRuleBaseline; const ARuleId: string; var ABefore, AKept,
+  ACompiler: Integer): TArray<TBaselineEntry>;
+var
+  mEntry: TBaselineEntry;
+begin
+  Result := nil;
+  for mEntry in AOld.Entries do
+  begin
+    if SameText(mEntry.RuleId, ARuleId) then
+    begin
+      Inc(ABefore, mEntry.Count);
+      Continue;
+    end;
+    Result := Result + [mEntry];
+    Inc(AKept, mEntry.Count);
+    if TRuleBaseline.IsCompilerCode(mEntry.RuleId) then
+    begin
+      Inc(ACompiler, mEntry.Count);
+    end;
+  end;
+end;
+
+class function TRuleBaseline.ReplaceRule(const AOld: IRuleBaseline; const ARuleId: string;
+  const ASources: TArray<TBaselineSource>): TBaselineUpdate;
+var
+  mOwn: TArray<TBaselineSource>;
+  mScopes: TArray<TFindingScopes>;
+  mKept: TArray<TBaselineEntry>;
+  mFindings, mBefore, mOther, mMatched: Integer;
+begin
+  Result := Default(TBaselineUpdate);
+  Result.Orphans := nil;
+  Result.Files := Length(ASources);
+  mOwn := SourcesOfRule(ASources, ARuleId);
+  mScopes := ScopesOf(mOwn);
+  mFindings := FindingCount(mOwn);
+  mKept := nil;
+  mBefore := 0;
+  mOther := 0;
+  mMatched := 0;
+  if AOld <> nil then
+  begin
+    mKept := KeptBesideRule(AOld, ARuleId, mBefore, mOther, Result.Compiler);
+    mMatched := MatchedCount(AOld, mOwn, mScopes);
+  end;
+  Result.Json := BuildJson(mOwn, mScopes, mKept);
+  Result.Total := mFindings + mOther;
+  Result.Unchanged := mMatched;
+  Result.Added := mFindings - mMatched;
+  Result.Removed := mBefore - mMatched;
+end;
+
+/// <summary>Wie viele Treffer je Eintrag (BuildKey) aus AOld herausfallen.</summary>
+function RemovalCounts(const ARemove: TArray<TBaselineEntry>): TDictionary<string, Integer>;
+var
+  mEntry: TBaselineEntry;
+  mKey: string;
+  mCount: Integer;
+begin
+  Result := TDictionary<string, Integer>.Create;
+  for mEntry in ARemove do
+  begin
+    mKey := BuildKey(mEntry);
+    mCount := 0;
+    Result.TryGetValue(mKey, mCount);
+    Result.AddOrSetValue(mKey, mCount + mEntry.Count);
+  end;
+end;
+
+/// <summary>Die Einträge von AOld ohne die Treffer aus AWanted in AKept; AUpdate zählt entfernte (Removed), bleibende
+/// (Total) und Compilermeldungen (Compiler).</summary>
+procedure KeepEntries(const AOld: IRuleBaseline; AWanted: TDictionary<string, Integer>; AKept: TList<TBaselineEntry>;
+  var AUpdate: TBaselineUpdate);
+var
+  mItem, mEntry: TBaselineEntry;
+  mKey: string;
+  mDrop: Integer;
+begin
+  if AOld = nil then
+  begin
+    Exit;
+  end;
+  for mItem in AOld.Entries do
+  begin
+    mEntry := mItem;
+    mKey := BuildKey(mEntry);
+    mDrop := 0;
+    AWanted.TryGetValue(mKey, mDrop);
+    mDrop := Min(mDrop, mEntry.Count);
+    if mDrop > 0 then
+    begin
+      AWanted.AddOrSetValue(mKey, AWanted[mKey] - mDrop);
+    end;
+    Dec(mEntry.Count, mDrop);
+    Inc(AUpdate.Removed, mDrop);
+    if mEntry.Count = 0 then
+    begin
+      Continue;
+    end;
+    AKept.Add(mEntry);
+    if TRuleBaseline.IsCompilerCode(mEntry.RuleId) then
+    begin
+      Inc(AUpdate.Compiler, mEntry.Count);
+    end
+    else
+    begin
+      Inc(AUpdate.Total, mEntry.Count);
+    end;
+  end;
+end;
+
+/// <summary>Zahl der Dateien mit Einträgen in AEntries.</summary>
+function PathCount(AEntries: TList<TBaselineEntry>): Integer;
+var
+  mEntry: TBaselineEntry;
+  mPaths: TDictionary<string, Boolean>;
+begin
+  mPaths := TDictionary<string, Boolean>.Create;
+  try
+    for mEntry in AEntries do
+    begin
+      mPaths.AddOrSetValue(TRuleBaseline.PathKey(mEntry.Path), True);
+    end;
+    Result := mPaths.Count;
+  finally
+    mPaths.Free;
+  end;
+end;
+
+class function TRuleBaseline.Prune(const AOld: IRuleBaseline; const ARemove: TArray<TBaselineEntry>): TBaselineUpdate;
+var
+  mWanted: TDictionary<string, Integer>;
+  mKept: TList<TBaselineEntry>;
+begin
+  Result := Default(TBaselineUpdate);
+  Result.Orphans := nil;
+  mWanted := RemovalCounts(ARemove);
+  mKept := TList<TBaselineEntry>.Create;
+  try
+    KeepEntries(AOld, mWanted, mKept, Result);
+    Result.Unchanged := Result.Total;
+    Result.Files := PathCount(mKept);
+    Result.Json := BuildJson(nil, nil, mKept.ToArray);
+  finally
+    mKept.Free;
+    mWanted.Free;
+  end;
 end;
 
 initialization

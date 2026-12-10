@@ -12,6 +12,9 @@ type
     Fixes: Integer;
     /// <summary>Verworfen: Die Korrekturen ergäben neue Syntaxfehler; ohne Diff und Edit.</summary>
     Rejected: Boolean;
+    /// <summary>Regeln, deren Korrekturen einander aufheben ("a ↔ b", #2612); '' ohne Kreis. Die Datei bleibt dann
+    /// unverändert, ohne Diff und Edit.</summary>
+    Cycle: string;
     Diff: string;
     /// <summary>Mit lesbarem WorkspaceEdit; ohne lässt sich die Datei nicht wählen.</summary>
     Editable: Boolean;

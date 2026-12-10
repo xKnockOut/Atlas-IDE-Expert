@@ -119,6 +119,12 @@ type
     procedure DeliveryChecksCanBeSwitchedOff;
     [Test]
     procedure VersionSourceSettingText;
+    [Test]
+    procedure SbomChecksOnlyWithProblems;
+    [Test]
+    procedure SbomProblemsBecomeFindings;
+    [Test]
+    procedure SbomSettingValues;
   end;
 
 implementation
@@ -137,7 +143,7 @@ uses
 
 const
   cDefaultChecks = 'debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed';
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom';
   /// <summary>Text von build.releaseChecks vor #2301: ohne die vier neuen Prüfungen.</summary>
   cOldChecks = 'debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
     'memoryLeaks,versionInfo,outputFolder';
@@ -216,7 +222,7 @@ begin
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.MemoryLeaks].Enabled);
   Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.VersionInfo].Enabled, 'fehlende Namen mit Vorgabe');
   Assert.AreEqual('debugDefine,debugInfo=on,stackFrames=off,-assertions=off,rangeChecks=on,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=asDebug,-memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed',
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,-memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom',
     mChecks.ToText);
   // Sollwert bleibt auch bei einer abgeschalteten Prüfung erhalten.
   Assert.AreEqual(mChecks.ToText, TAtlasReleaseChecks.Normalized(mChecks.ToText));
@@ -244,7 +250,7 @@ begin
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].Expected);
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DebugUnits].Enabled);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    '-optimization=off,debugDcus=on,runtimePackages=off,memoryLeaks,-debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed',
+    '-optimization=off,debugDcus=on,runtimePackages=off,memoryLeaks,-debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom',
     mChecks.ToText);
   Assert.AreEqual(mChecks.ToText, TAtlasReleaseChecks.Normalized(mChecks.ToText));
   Assert.IsTrue(TAtlasReleaseChecks.Parse('runtimePackages=on').Items[TAtlasReleaseCheck.RuntimePackages].Expected);
@@ -253,7 +259,7 @@ begin
   Assert.IsFalse(TAtlasReleaseChecks.Parse('runtimePackages=on').Items[TAtlasReleaseCheck.RuntimePackages]
     .FollowsDebug);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=on,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed',
+    'optimization=on,debugDcus=off,runtimePackages=on,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom',
     TAtlasReleaseChecks.Normalized('runtimePackages=on'));
 end;
 
@@ -1135,7 +1141,7 @@ begin
   Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.MapFile].Enabled);
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DpiAware].Enabled);
   Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.VersionMatches].Enabled);
-  Assert.IsTrue(mChecks.ToText.EndsWith('versionInfo,versionMatches,outputFolder,-dpiAware,mapFile=publics'),
+  Assert.IsTrue(mChecks.ToText.EndsWith('versionInfo,versionMatches,outputFolder,-dpiAware,mapFile=publics,sbom'),
     mChecks.ToText);
   Assert.IsTrue(TAtlasReleaseChecks.Parse('mapFile=DETAILED').Items[TAtlasReleaseCheck.MapFile].Expected);
   Assert.IsTrue(TAtlasReleaseChecks.Parse('mapFile=on').Items[TAtlasReleaseCheck.MapFile].Expected);
@@ -1212,6 +1218,72 @@ begin
   mOptions.MapFile := 'xyz';
   Assert.AreEqual('DCC_MapFile', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)),
     'Unbekannter Wert gilt als aus');
+end;
+
+/// <summary>Befunde der Stückliste, wie der Server sie liefert (#3617).</summary>
+function SbomProblem(AKind: TAtlasReleaseSbomKind; const AComponent, ALicense, APattern: string;
+  ALine: Integer): TAtlasReleaseSbomProblem;
+begin
+  Result := Default(TAtlasReleaseSbomProblem);
+  Result.Kind := AKind;
+  Result.Component := AComponent;
+  Result.License := ALicense;
+  Result.Pattern := APattern;
+  if ALine > 0 then
+  begin
+    Result.FileName := 'C:\P\Kasse.dpr';
+    Result.Line := ALine;
+  end;
+end;
+
+procedure TAtlasReleaseDeliveryTests.SbomChecksOnlyWithProblems;
+var
+  mOptions: TAtlasReleaseOptions;
+begin
+  Assert.IsTrue(TAtlasReleaseChecks.Defaults.Items[TAtlasReleaseCheck.Sbom].Enabled, 'wirkt erst mit build.sbom');
+  mOptions := GoodOptions;
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)),
+    'ohne Befunde der Stückliste nichts');
+  mOptions.SbomProblems := [SbomProblem(TAtlasReleaseSbomKind.VersionMissing, 'Spring4D', '', '', 12)];
+  Assert.AreEqual('build.sbom', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions)));
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks + ',-sbom'), mOptions)),
+    'abschaltbar');
+end;
+
+procedure TAtlasReleaseDeliveryTests.SbomProblemsBecomeFindings;
+var
+  mOptions: TAtlasReleaseOptions;
+  mFindings: TAtlasReleaseFindings;
+  mChecks: string;
+begin
+  mChecks := cDefaultChecks;
+  mOptions := GoodOptions;
+  mOptions.SbomProblems := [SbomProblem(TAtlasReleaseSbomKind.VersionMissing, 'Spring4D', '', '', 12),
+    SbomProblem(TAtlasReleaseSbomKind.LicenseDenied, 'Abc', 'GPL-3.0-only', 'GPL-*', 0)];
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('block', mChecks), mOptions);
+  Assert.AreEqual('build.sbom,build.sbom', Issues(mFindings));
+  Assert.AreEqual<TAtlasReleaseIssue>(TAtlasReleaseIssue.Sbom, mFindings[0].Issue);
+  Assert.AreEqual('release-sbom', mFindings[0].Rule);
+  Assert.AreEqual('Spring4D', mFindings[0].Value);
+  Assert.AreEqual(12, mFindings[0].Line, 'Fundstelle im uses der .dpr');
+  Assert.AreEqual('C:\P\Kasse.dpr', mFindings[0].FileName);
+  Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.LicenseDenied, mFindings[1].SbomKind);
+  Assert.AreEqual('GPL-3.0-only', mFindings[1].Origin);
+  Assert.AreEqual('GPL-*', mFindings[1].Detail);
+  mOptions.SbomProblems := nil;
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', mChecks), mOptions)));
+end;
+
+procedure TAtlasReleaseDeliveryTests.SbomSettingValues;
+begin
+  Assert.AreEqual('off', TAtlasBuildPipelineSettings.NormalizedSbom(''));
+  Assert.AreEqual('off', TAtlasBuildPipelineSettings.NormalizedSbom('quatsch'));
+  Assert.AreEqual('afterRelease', TAtlasBuildPipelineSettings.NormalizedSbom(' AFTERRELEASE '));
+  Assert.IsTrue(TAtlasBuildPipelineSettings.SbomIsOn('afterrelease'));
+  Assert.IsFalse(TAtlasBuildPipelineSettings.SbomIsOn('off'));
+  Assert.AreEqual('cyclonedx', TAtlasBuildPipelineSettings.NormalizedSbomFormat(''));
+  Assert.AreEqual('spdx', TAtlasBuildPipelineSettings.NormalizedSbomFormat(' SPDX '));
+  Assert.AreEqual('cyclonedx', TAtlasBuildPipelineSettings.NormalizedSbomFormat('xml'));
 end;
 
 procedure TAtlasReleaseDeliveryTests.DpiModeOfTheDefaultManifest;

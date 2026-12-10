@@ -166,7 +166,7 @@ Fenster *Atlas-Doku*, *Ansicht › Atlas › Atlas-Doku*, `help.docBrowser`.
 - Suchfeld über dem Baum (mit dem Teiler verschiebbar) sucht in Namen und Doku und zeigt die Treffer flach; ✕ oder Esc leert es und bringt den Baum zurück. Filter *Nur undokumentiert*, Sichtbarkeit nach `help.docBrowser.visibility`
 - rechts die Seite wie im Hover: Signatur, Beschreibung, Abschnitte, Vorfahren, Interfaces, Nachfahren, Mitglieder und Überladungen; Namen sind Verweise
 - Verlauf mit Alt+←/→ und den Maustasten 4/5
-- *Zur Quelle* springt in den Editor, *Doku anlegen* fügt ein ///-Gerüst ein, *Im Browser öffnen* zeigt die Seite der Doku-Webseite
+- *Zur Quelle* springt in den Editor, *Doku anlegen* fügt ein ///-Gerüst ein, *Im Browser öffnen* zeigt die Seite der Doku-Webseite (links wie im Fenster der Baum nach Projekten gruppiert, das Suchfeld mit ✕ darüber; bei einem Projekt flach)
 - *Mit Editor verknüpfen* (`help.docBrowser.linkWithEditor`) folgt dem Cursor; *In Atlas-Doku zeigen* im Kontextmenü des Editors öffnet die Seite zur Stelle
 
 <a id="window-atlasunitrelations"></a>

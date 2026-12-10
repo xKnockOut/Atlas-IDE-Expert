@@ -103,6 +103,12 @@ type
     cMaxTestsFlakyRuns = Atlas.Plugin.Settings.Values.Build.cMaxTestsFlakyRuns;
     cMinTestsBenchmarkRuns = Atlas.Plugin.Settings.Values.Build.cMinTestsBenchmarkRuns;
     cMaxTestsBenchmarkRuns = Atlas.Plugin.Settings.Values.Build.cMaxTestsBenchmarkRuns;
+    cMinTestsSlowdownFactor = Atlas.Plugin.Settings.Values.Build.cMinTestsSlowdownFactor;
+    cMaxTestsSlowdownFactor = Atlas.Plugin.Settings.Values.Build.cMaxTestsSlowdownFactor;
+    cMinTestsSlowdownMinMs = Atlas.Plugin.Settings.Values.Build.cMinTestsSlowdownMinMs;
+    cMaxTestsSlowdownMinMs = Atlas.Plugin.Settings.Values.Build.cMaxTestsSlowdownMinMs;
+    cMinTestsBisectRepeats = Atlas.Plugin.Settings.Values.Build.cMinTestsBisectRepeats;
+    cMaxTestsBisectRepeats = Atlas.Plugin.Settings.Values.Build.cMaxTestsBisectRepeats;
     cMinTestsMutationTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMinTestsMutationTimeoutSec;
     cMaxTestsMutationTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMaxTestsMutationTimeoutSec;
     cMinTestsProfileWideUnits = Atlas.Plugin.Settings.Values.Build.cMinTestsProfileWideUnits;
@@ -434,11 +440,15 @@ type
     property ProblemsUpdate: string read FRules.ProblemsUpdate write FRules.ProblemsUpdate;
     property ProblemsLiveDelayMs: Integer read FRules.ProblemsLiveDelayMs write FRules.ProblemsLiveDelayMs;
     property FixBulk: Boolean read FRules.FixBulk write FRules.FixBulk;
+    property RulesPreview: Boolean read FRules.RulesPreview write FRules.RulesPreview;
     property ProblemsReportFalseAlarm: Boolean read FRules.ProblemsReportFalseAlarm
       write FRules.ProblemsReportFalseAlarm;
     property RuleChecksSuppressionPatterns: Boolean read FRules.RuleChecksSuppressionPatterns
       write FRules.RuleChecksSuppressionPatterns;
     property FixCompilerBulk: Boolean read FRules.FixCompilerBulk write FRules.FixCompilerBulk;
+    property RuleChecksBaselineView: Boolean read FRules.RuleChecksBaselineView
+      write FRules.RuleChecksBaselineView;
+    property RulesFromExample: Boolean read FRules.RulesFromExample write FRules.RulesFromExample;
     property HoverProblemActions: Boolean read FEditorInsight.HoverProblemActions
       write FEditorInsight.HoverProblemActions;
     property HoverExplainMessages: Boolean read FEditorInsight.HoverExplainMessages
@@ -498,6 +508,9 @@ type
     property BuildOnOpenKind: string read FBuild.BuildOnOpenKind write FBuild.BuildOnOpenKind;
     property BuildStopRunningProgram: string read FBuild.BuildStopRunningProgram
       write FBuild.BuildStopRunningProgram;
+    property DialogsVersionInfo: Boolean read FBuild.DialogsVersionInfo write FBuild.DialogsVersionInfo;
+    property DialogsVersionInfoAutoIncrement: string read FBuild.DialogsVersionInfoAutoIncrement
+      write FBuild.DialogsVersionInfoAutoIncrement;
     property BuildOnOpenScope: string read FBuild.BuildOnOpenScope write FBuild.BuildOnOpenScope;
     property BuildOnOpenDelayMs: Integer read FBuild.BuildOnOpenDelayMs write FBuild.BuildOnOpenDelayMs;
     property BuildOnOpenExclude: string read FBuild.BuildOnOpenExclude write FBuild.BuildOnOpenExclude;
@@ -573,6 +586,13 @@ type
     property TestsFlaky: Boolean read FBuild.TestsFlaky write FBuild.TestsFlaky;
     property TestsFlakyRuns: Integer read FBuild.TestsFlakyRuns write FBuild.TestsFlakyRuns;
     property TestsBenchmarkRuns: Integer read FBuild.TestsBenchmarkRuns write FBuild.TestsBenchmarkRuns;
+    property TestsRunChanges: Boolean read FBuild.TestsRunChanges write FBuild.TestsRunChanges;
+    property TestsGroupByCause: Boolean read FBuild.TestsGroupByCause write FBuild.TestsGroupByCause;
+    property TestsSlowdown: Boolean read FBuild.TestsSlowdown write FBuild.TestsSlowdown;
+    property TestsSlowdownFactor: Integer read FBuild.TestsSlowdownFactor write FBuild.TestsSlowdownFactor;
+    property TestsSlowdownMinMs: Integer read FBuild.TestsSlowdownMinMs write FBuild.TestsSlowdownMinMs;
+    property TestsBisect: Boolean read FBuild.TestsBisect write FBuild.TestsBisect;
+    property TestsBisectRepeats: Integer read FBuild.TestsBisectRepeats write FBuild.TestsBisectRepeats;
     property TestsMutation: Boolean read FBuild.TestsMutation write FBuild.TestsMutation;
     property TestsMutationMarks: Boolean read FBuild.TestsMutationMarks write FBuild.TestsMutationMarks;
     property TestsMutationSuggest: Boolean read FBuild.TestsMutationSuggest write FBuild.TestsMutationSuggest;
@@ -591,6 +611,9 @@ type
       write FBuild.BuildSummaryDurationPercent;
     property BuildWarningsAsErrors: string read FBuild.BuildWarningsAsErrors write FBuild.BuildWarningsAsErrors;
     property BuildCompilerSwitches: Boolean read FBuild.BuildCompilerSwitches write FBuild.BuildCompilerSwitches;
+    property BuildRuntimeFilesAfterRelease: Boolean read FBuild.BuildRuntimeFilesAfterRelease
+      write FBuild.BuildRuntimeFilesAfterRelease;
+    property BuildAnalyzeExeSize: Boolean read FBuild.BuildAnalyzeExeSize write FBuild.BuildAnalyzeExeSize;
     property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
       write FBuild.BuildSwitchesInStatusBar;
     property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;
@@ -630,6 +653,8 @@ type
     property ReleaseChecks: string read FBuild.ReleaseChecks write FBuild.ReleaseChecks;
     property ReleaseDebugUnits: string read FBuild.ReleaseDebugUnits write FBuild.ReleaseDebugUnits;
     property ReleaseVersionSource: string read FBuild.ReleaseVersionSource write FBuild.ReleaseVersionSource;
+    property ReleaseSbom: string read FBuild.ReleaseSbom write FBuild.ReleaseSbom;
+    property ReleaseSbomFormat: string read FBuild.ReleaseSbomFormat write FBuild.ReleaseSbomFormat;
     property TestDebug: Boolean read FDebug.TestDebug write FDebug.TestDebug;
     property TestBreakAtStart: Boolean read FDebug.TestBreakAtStart write FDebug.TestBreakAtStart;
     property DebugHoverValues: Boolean read FDebug.DebugHoverValues write FDebug.DebugHoverValues;

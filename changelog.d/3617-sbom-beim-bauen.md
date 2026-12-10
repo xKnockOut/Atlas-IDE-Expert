@@ -1,0 +1,2 @@
+### Neu
+- Stückliste beim Release-Build (#3617), Serverteil: Der neue Serverbefehl `atlas.server.sbom` baut die Stückliste (CycloneDX 1.6 oder SPDX 3.0.1) für Projekt, Konfiguration und Plattform eines Builds, schreibt sie auf Wunsch neben die Exe (`<Exe>.cdx.json`) und nennt die Bibliotheken, denen Version oder Lizenz fehlt oder deren Lizenz unter `sbom.licenses.deny` bzw. `review` fällt, mit Datei und Zeile ihres ersten uses-Eintrags im Projekt.

@@ -51,7 +51,15 @@ type
     // Spuren der Tests außerhalb des Testordners (#2625).
     TracesCommand,
     // Zuletzt rote Tests zuerst (#2401).
-    SettingsTestsFailedFirst);
+    SettingsTestsFailedFirst,
+    // Vergleich zum letzten Lauf (#2404).
+    SettingsTestsRunChanges,
+    // Gruppieren nach Ursache (#2402).
+    SettingsTestsGroupByCause,
+    // Langsamer gewordene Tests (#2398).
+    SettingsTestsSlowdown, SettingsTestsSlowdownFactor, SettingsTestsSlowdownMinMs,
+    // Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400).
+    SettingsTestsBisect, SettingsTestsBisectRepeats);
 
   TAtlasTestsShellTexts = class
   public
@@ -155,7 +163,14 @@ const
      'Benchmark messen',
      'Läufe je Benchmark-Messung (nach dem Aufwärmlauf)',
      'Tests mit Spurensuche ausführen',
-     'Zuletzt rote Tests zuerst ausführen'),
+     'Zuletzt rote Tests zuerst ausführen',
+     'Vergleich zum letzten Lauf zeigen',
+     'Fehlschläge nach Ursache gruppieren',
+     'Langsamer gewordene Tests erkennen',
+     'Faktor gegen den Median',
+     'Mindestens länger um (ms)',
+     'Verursacher eines reihenfolgeabhängigen Fehlschlags suchen',
+     'Läufe je Schritt'),
     ('Run tests',
      'Re-run failed tests',
      'Debug test at cursor',
@@ -243,7 +258,14 @@ const
      'Measure benchmark',
      'Runs per benchmark measurement (after the warm-up run)',
      'Run tests and look for traces',
-     'Run the tests that failed last time first'));
+     'Run the tests that failed last time first',
+     'Show the comparison with the last run',
+     'Group failures by cause',
+     'Detect tests that became slower',
+     'Factor against the median',
+     'At least longer by (ms)',
+     'Find the cause of an order-dependent failure',
+     'Runs per step'));
 
 { TAtlasTestsShellTexts }
 

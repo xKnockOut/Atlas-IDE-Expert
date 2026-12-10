@@ -74,7 +74,7 @@ var
   mUri, mMimeType: string;
 begin
   Assert.AreEqual('Projektkonventionen', ResourceName(TTextLanguage.German, mUri, mMimeType));
-  Assert.AreEqual('delphi://conventions', mUri);
+  Assert.AreEqual('atlas://conventions', mUri);
   Assert.AreEqual('text/markdown', mMimeType);
   Assert.AreEqual('Project conventions', ResourceName(TTextLanguage.English, mUri, mMimeType));
 end;

@@ -17,7 +17,11 @@ type
   private
     FLanguage: TAtlasLanguage;
     FChanges: Integer;
+    FPreviewRule: string;
+    FPreviewEntry: string;
+    FPreviews: Integer;
     procedure EditorChanged(Sender: TObject);
+    procedure PreviewAsked(Sender: TObject; const ARuleId, AEntryJson: string);
   public
     [Setup]
     procedure Setup;
@@ -45,6 +49,22 @@ type
     /// nicht am Ende des Detailbereichs.</summary>
     [Test]
     procedure DetailsKeepOrderWhenShown;
+    /// <summary>#2602: „Folgen prüfen …“ zeigt der Editor nur, wenn der Besitzer PreviewButton.OnPreview setzt.</summary>
+    [Test]
+    procedure PreviewButtonOnlyWithHandler;
+    /// <summary>#2602: Eine eingeschaltete Regel meldet ihren Eintrag, wie er ist.</summary>
+    [Test]
+    procedure PreviewReportsEntryOfEnabledRule;
+    /// <summary>#2602: Eine ausgeschaltete Regel meldet den Eintrag, den das Einschalten schreibt.</summary>
+    [Test]
+    procedure PreviewReportsEnablingEntryOfDisabledRule;
+    /// <summary>#2602: Der Knopf ist gesperrt, solange keine Regel markiert ist.</summary>
+    [Test]
+    procedure PreviewButtonNeedsSelectedRule;
+    /// <summary>#2602: Einschalten wie der Haken in der Tabelle; eine eingeschaltete Regel bleibt, wie sie ist.
+    /// </summary>
+    [Test]
+    procedure EnableRuleSwitchesRuleOn;
   end;
 
 implementation
@@ -62,6 +82,10 @@ uses
   Atlas.IDE.Rules.RuleEditor.Hosting.Editor;
 
 const
+  /// <summary>Regel, die von Haus aus aus ist: Einschalten schreibt „warning“ (#2602).</summary>
+  cOffCatalogText =
+    '{"rules": [{"id": "quiet-rule", "name": "Stille Regel", "category": "code-smell", "severity": "off",' +
+    ' "group": "style", "description": "Von Haus aus aus", "options": []}]}';
   cCatalogText =
     '{"rules": [' +
     '{"id": "magic-number", "name": "Magische Zahl", "category": "code-smell", "severity": "hint",' +
@@ -90,6 +114,13 @@ begin
   Inc(FChanges);
 end;
 
+procedure TAtlasRulesEditorTests.PreviewAsked(Sender: TObject; const ARuleId, AEntryJson: string);
+begin
+  Inc(FPreviews);
+  FPreviewRule := ARuleId;
+  FPreviewEntry := AEntryJson;
+end;
+
 procedure TAtlasRulesEditorTests.Setup;
 begin
   FLanguage := TAtlasStrings.Language;
@@ -99,6 +130,121 @@ end;
 procedure TAtlasRulesEditorTests.TearDown;
 begin
   TAtlasStrings.Language := FLanguage;
+end;
+
+procedure TAtlasRulesEditorTests.PreviewButtonOnlyWithHandler;
+var
+  mHost: TForm;
+  mCatalog: TJSONValue;
+  mEditor: TAtlasRulesEditor;
+begin
+  mCatalog := TJSONObject.ParseJSONValue(cCatalogText);
+  mHost := TForm.CreateNew(nil);
+  try
+    mEditor := NewEditor(mHost, 'threads', mCatalog, '', '');
+    Assert.IsFalse(mEditor.PreviewButton.Visible, 'ohne Besitzer, der ihn bedient, kein Knopf');
+    mEditor.PreviewButton.OnPreview := PreviewAsked;
+    Assert.IsTrue(mEditor.PreviewButton.Visible);
+    Assert.AreEqual('Folgen prüfen …', mEditor.PreviewButton.Caption);
+    mEditor.PreviewButton.OnPreview := nil;
+    Assert.IsFalse(mEditor.PreviewButton.Visible);
+  finally
+    mHost.Free;
+    mCatalog.Free;
+  end;
+end;
+
+procedure TAtlasRulesEditorTests.PreviewReportsEntryOfEnabledRule;
+var
+  mHost: TForm;
+  mCatalog: TJSONValue;
+  mEditor: TAtlasRulesEditor;
+begin
+  mCatalog := TJSONObject.ParseJSONValue(cCatalogText);
+  mHost := TForm.CreateNew(nil);
+  try
+    FPreviews := 0;
+    mEditor := NewEditor(mHost, 'threads', mCatalog, '{"lock-without-finally":"error"}', '');
+    mEditor.PreviewButton.OnPreview := PreviewAsked;
+    Assert.IsTrue(mEditor.SelectRule('lock-without-finally'));
+    mEditor.PreviewButton.Click;
+    Assert.AreEqual(1, FPreviews);
+    Assert.AreEqual('lock-without-finally', FPreviewRule);
+    Assert.AreEqual('"error"', FPreviewEntry);
+    Assert.AreEqual('{"lock-without-finally":"error"}', mEditor.RulesJson, 'die Vorschau ändert nichts');
+  finally
+    mHost.Free;
+    mCatalog.Free;
+  end;
+end;
+
+procedure TAtlasRulesEditorTests.PreviewReportsEnablingEntryOfDisabledRule;
+var
+  mHost: TForm;
+  mCatalog: TJSONValue;
+  mEditor: TAtlasRulesEditor;
+begin
+  mCatalog := TJSONObject.ParseJSONValue(cOffCatalogText);
+  mHost := TForm.CreateNew(nil);
+  try
+    FPreviews := 0;
+    mEditor := NewEditor(mHost, 'style', mCatalog, '', '');
+    mEditor.PreviewButton.OnPreview := PreviewAsked;
+    Assert.IsTrue(mEditor.SelectRule('quiet-rule'));
+    mEditor.PreviewButton.Click;
+    Assert.AreEqual('quiet-rule', FPreviewRule);
+    Assert.AreEqual('"warning"', FPreviewEntry, 'Einschalten einer Regel, die von Haus aus aus ist, schreibt warning');
+    Assert.AreEqual('', mEditor.RulesJson, 'die Vorschau schreibt noch nichts');
+  finally
+    mHost.Free;
+    mCatalog.Free;
+  end;
+end;
+
+procedure TAtlasRulesEditorTests.PreviewButtonNeedsSelectedRule;
+var
+  mHost: TForm;
+  mCatalog: TJSONValue;
+  mEditor: TAtlasRulesEditor;
+begin
+  mCatalog := TJSONObject.ParseJSONValue(cCatalogText);
+  mHost := TForm.CreateNew(nil);
+  try
+    mEditor := NewEditor(mHost, 'threads', mCatalog, '', '');
+    mEditor.PreviewButton.OnPreview := PreviewAsked;
+    Assert.IsFalse(mEditor.PreviewButton.Enabled, 'keine Regel markiert');
+    Assert.IsTrue(mEditor.SelectRule('lock-without-finally'));
+    Assert.IsTrue(mEditor.PreviewButton.Enabled);
+    mEditor.Master.Checked := False;
+    Assert.IsFalse(mEditor.PreviewButton.Enabled, 'Hauptschalter aus sperrt den Knopf mit allen Feldern');
+  finally
+    mHost.Free;
+    mCatalog.Free;
+  end;
+end;
+
+procedure TAtlasRulesEditorTests.EnableRuleSwitchesRuleOn;
+var
+  mHost: TForm;
+  mCatalog: TJSONValue;
+  mEditor: TAtlasRulesEditor;
+begin
+  mCatalog := TJSONObject.ParseJSONValue(cCatalogText);
+  mHost := TForm.CreateNew(nil);
+  try
+    mEditor := NewEditor(mHost, 'threads', mCatalog, '{"lock-without-finally":"off"}', '');
+    Assert.IsFalse(mEditor.List.Items[0].Checked);
+    Assert.IsTrue(mEditor.EnableRule('lock-without-finally'));
+    Assert.AreEqual('', mEditor.RulesJson, 'an = Vorgabe, der Eintrag entfällt');
+    Assert.IsTrue(mEditor.List.Items[0].Checked);
+    Assert.IsTrue(mEditor.SetRuleSeverity('lock-without-finally', 'error'));
+    Assert.IsTrue(mEditor.EnableRule('lock-without-finally'));
+    Assert.AreEqual('{"lock-without-finally":"error"}', mEditor.RulesJson, 'eine eingeschaltete Regel bleibt');
+    Assert.IsFalse(mEditor.EnableRule('unbekannt'));
+  finally
+    mHost.Free;
+    mCatalog.Free;
+  end;
 end;
 
 procedure TAtlasRulesEditorTests.GroupMasterLocksTable;
@@ -231,7 +377,7 @@ begin
     Assert.IsFalse(mEditor.RulesJson.Contains('maxDigits'), mEditor.RulesJson);
     Assert.IsTrue(FChanges >= 5);
     // Vorgabe: Schweregrad weg, Ausnahmen und Optionen bleiben.
-    mEditor.SetSeverity('');
+    mEditor.SetRuleSeverity('magic-number', '');
     Assert.IsFalse(mEditor.RulesJson.Contains('severity'), mEditor.RulesJson);
     Assert.IsTrue(mEditor.RulesJson.Contains('exclude'), mEditor.RulesJson);
   finally

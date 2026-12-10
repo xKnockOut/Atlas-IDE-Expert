@@ -10,7 +10,12 @@
 //   fertiger Lauf kommt von Runner.OnFinished (TaskFinished) und wird erst im nächsten Durchgang des Hauptthreads
 //   bearbeitet, damit der Start nicht mitten in der Meldung des Läufers beginnt.
 // - Poll kommt vom Takt der Shell (Atlas.IDE.Build.Tasks.Hosting.Ticker, alle 500 ms) und tut nur etwas, solange ein
-//   Programm beobachtet wird; erst dann fragt es die Prozessliste. So wird auch ein kurz laufendes Programm erkannt.
+//   Programm beobachtet wird; erst dann fragt es die Prozessliste.
+// - Ende des Programms: Bei „Start“ (mit Debugger) melden die Prozesse des Debuggers Anfang und Ende
+//   (Atlas.ToolsApi.Debugger.ProcessEvents), auch bei einem Programm, das nur Millisekunden läuft. Bei „Ohne Debugger
+//   starten“ gibt es kein Ereignis: Von dort an, bis das Programm erscheint (nach dem Übersetzen höchstens 5 s),
+//   fragt ein schneller Takt (Atlas.IDE.Build.StartProfiles.Hosting.FastTimer, alle 25 ms) die Prozessliste; ist das
+//   Programm da, genügt der Grundtakt.
 // Nur im Hauptthread.
 
 interface
@@ -49,11 +54,15 @@ uses
   Atlas.IDE.Build.RunningProgram.Processes,
   Atlas.IDE.Build.StartProfiles.Launch,
   Atlas.IDE.Build.StartProfiles.Hosting.Hook,
-  Atlas.IDE.Build.Shell.StartProfiles;
+  Atlas.IDE.Build.StartProfiles.Hosting.FastTimer,
+  Atlas.IDE.Build.Shell.StartProfiles,
+  Atlas.ToolsApi.Debugger.ProcessEvents;
 
 var
   GLaunch: TAtlasStartLaunch;
   GHooks: TAtlasIdeStartHooks;
+  GFastTimer: TAtlasIdeStartFastTimer;
+  GProcessEvents: TAtlasIdeDebugProcessEvents;
 
 /// <summary>Der Lauf des Läufers, wie der Start ihn braucht.</summary>
 function RunEndOf(const ARun: TAtlasTaskRun): TAtlasStartRunEnd;
@@ -161,6 +170,26 @@ begin
   Result := (mEvents <> nil) and mEvents.Compiling;
 end;
 
+/// <summary>Takt des schnellen Zeitgebers: Programmende prüfen; True, solange der schnelle Takt nötig ist.</summary>
+function FastTick: Boolean;
+begin
+  Result := False;
+  if GLaunch <> nil then
+  begin
+    GLaunch.Poll;
+    Result := (GLaunch <> nil) and GLaunch.FastWatching;
+  end;
+end;
+
+/// <summary>Schnellen Takt einschalten, wenn der Wächter ein Programm ohne Debugger erwartet.</summary>
+procedure StartFastWatch;
+begin
+  if (GFastTimer <> nil) and (GLaunch <> nil) and GLaunch.FastWatching then
+  begin
+    GFastTimer.Start;
+  end;
+end;
+
 function WatchHost: TAtlasStartAfterHost;
 begin
   Result := Default(TAtlasStartAfterHost);
@@ -195,6 +224,8 @@ begin
   Result.Proceed :=
     procedure(ADebugger: Boolean)
     begin
+      // Der schnelle Takt läuft schon vor der Aktion, denn das Übersetzen und der Start laufen innerhalb von ihr.
+      StartFastWatch;
       if GHooks <> nil then
       begin
         GHooks.Proceed(ADebugger);
@@ -210,6 +241,22 @@ class procedure TAtlasBuildShellStartTasks.Start(const AGetRunner: TFunc<TAtlasT
   const ASay: TProc<string>);
 begin
   GLaunch := TAtlasStartLaunch.Create(LaunchHost(AGetRunner, ASay));
+  GFastTimer := TAtlasIdeStartFastTimer.Create(FastTick);
+  GProcessEvents := TAtlasIdeDebugProcessEvents.Create(
+    procedure(APid: Cardinal)
+    begin
+      if GLaunch <> nil then
+      begin
+        GLaunch.DebugProcessCreated(APid);
+      end;
+    end,
+    procedure(APid: Cardinal)
+    begin
+      if GLaunch <> nil then
+      begin
+        GLaunch.DebugProcessDestroyed(APid);
+      end;
+    end);
   GHooks := TAtlasIdeStartHooks.Create(
     TAtlasIdeStartOptions.FindAction(True), TAtlasIdeStartOptions.FindAction(False),
     procedure(ADebugger: Boolean)
@@ -220,6 +267,8 @@ end;
 
 class procedure TAtlasBuildShellStartTasks.Stop;
 begin
+  FreeAndNil(GProcessEvents);
+  FreeAndNil(GFastTimer);
   FreeAndNil(GHooks);
   FreeAndNil(GLaunch);
 end;

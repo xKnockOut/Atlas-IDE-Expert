@@ -49,6 +49,8 @@ type
     procedure RuleSeverityKeepsOptions;
     [Test]
     procedure SeverityChangeTouchesOnlyThatRule;
+    [Test]
+    procedure EntryJsonIsTheEntryOfTheRule;
   end;
 
 implementation
@@ -306,6 +308,19 @@ begin
   finally
     mValue.Free;
   end;
+end;
+
+procedure TAtlasRuleTableTests.EntryJsonIsTheEntryOfTheRule;
+begin
+  // Text und Objekt mit Optionen kommen als JSON, wie sie unter "rules" stehen (Probelauf „Folgen prüfen“, #2602).
+  Assert.AreEqual('"warning"', TAtlasRuleTable.EntryJson('{"a": "warning", "b": {"severity": "error", "max": 5}}', 'a'));
+  Assert.AreEqual('{"severity":"error","max":5}',
+    TAtlasRuleTable.EntryJson('{"a": "warning", "b": {"severity": "error", "max": 5}}', 'b'));
+  Assert.AreEqual('', TAtlasRuleTable.EntryJson('{"a": "warning"}', 'c'));
+  Assert.AreEqual('', TAtlasRuleTable.EntryJson('', 'a'));
+  // Nach dem Einschalten einer ausgeschalteten Regel steht der Schweregrad im Eintrag.
+  Assert.AreEqual('"warning"', TAtlasRuleTable.EntryJson(TAtlasRuleTable.WithSeverity('{"a": "off"}', 'a', 'warning'),
+    'a'));
 end;
 
 procedure TAtlasRuleTableTests.ChangesListOnlyChangedRules;

@@ -6,7 +6,8 @@
 // Eigenschaftsregeln anwenden (#309, Atlas.IDE.Rules.DfmRules.Hosting.Apply) und
 // die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer) und
 // „Fehlalarm melden …“ (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter) und
-// „Muster erkennen …“ auf der Seite Prüfregeln (#2614, Atlas.IDE.Rules.Patterns.Runner).
+// „Muster erkennen …“ auf der Seite Prüfregeln (#2614, Atlas.IDE.Rules.Patterns.Runner) und
+// die Ansicht „Baseline“ (#2606, Atlas.IDE.Rules.Shell.BaselineViewServices).
 // Modulklasse und Menüeintrag stehen in Atlas.IDE.Rules.Adapters.Module, die
 // Befehle in Atlas.IDE.Rules.Shell.Commands, die Dienste von Base für die
 // Features in Atlas.IDE.Rules.Shell.Services.
@@ -16,13 +17,18 @@
 // - Befehle (Palette),
 // - die Sammelkorrektur (IAtlasBulkFixer) für das Fenster „Atlas-Prüfung“ und die sichere Korrektur einer
 //   Compilermeldung (IAtlasCompilerFixer, #2618) für den Dialog „Erklären“,
+// - „Folgen prüfen …“ im Regel-Editor der Einstellungsdateien (#2602): Dienste ab der Anmeldung, zurückgenommen beim
+//   Abmelden (TAtlasRulesServices),
+// - „Regel daraus …“ im Kontextmenü des Editors und in der Palette (#2609): ebenso (TAtlasRulesServices,
+//   Atlas.IDE.Rules.Shell.RuleFromExample),
 // - Regel einstellen, unterdrücken und abschalten am Befund
 //   (IAtlasRuleActions, #1755) für Fenster, Befund-Hover und Serverfenster,
 // - „Fehlalarm melden …“ (IAtlasFalseAlarmReporter, #2604) an derselben Stelle,
 // - den Dialog der Einstellungsdateien mit Regel-Editor
 //   (IAtlasSettingsDialogProvider, #1755),
 // - die Abschnitte „Prüfregeln“ (mit Wegen zu den Regeln, Baseline,
-//   Unterdrückungen und „Muster erkennen …“) und „Editor“ im Optionsdialog,
+//   Unterdrückungen, „Muster erkennen …“ und der Baseline-Ansicht) und „Editor“ im Optionsdialog,
+// - das Fenster „Atlas-Baseline“ (#2606): Befehl, Atlas-Menü, Ansicht und das IDE-Thema,
 // - das Aktualisieren der Baseline (IAtlasBaselineSource) für die
 //   Einrichtung der Willkommensseite (#759),
 // - die Fehler der IDE aus Error Insight (IAtlasIdeErrors, #1819,
@@ -60,7 +66,6 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Rules.UnitProfile.Adapters.Section,
-  Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
   Atlas.IDE.Rules.RuleEditor.Contract,
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
@@ -70,6 +75,7 @@ uses
   Atlas.IDE.Rules.Ownership.Providers.Logic,
   Atlas.IDE.Rules.Ownership.Hosting.Hints,
   Atlas.IDE.Rules.Shell.BaselineUpdate,
+  Atlas.IDE.Rules.Shell.BaselineViewServices,
   Atlas.IDE.Rules.Shell.Commands,
   Atlas.IDE.Rules.Shell.ServerServices,
   Atlas.IDE.Rules.Shell.Services,
@@ -110,10 +116,28 @@ begin
   end;
 end;
 
+/// <summary>Ansicht „Baseline“ (#2606) für das aktive Projekt öffnen.</summary>
+procedure OpenBaselineView;
+begin
+  TAtlasRulesBaselineViewServices.Open(GScope);
+end;
+
+/// <summary>Neues IDE-Thema an das Fenster „Atlas-Baseline“.</summary>
+procedure ApplyBaselineViewTheme;
+begin
+  TAtlasRulesBaselineViewServices.ThemeChanged;
+end;
+
 /// <summary>Befehle des Moduls in der Sprache der IDE.</summary>
 function RulesCommands: TArray<TAtlasModuleCommand>;
 begin
-  Result := TAtlasRulesCommands.All;
+  Result := TAtlasRulesCommands.All(OpenBaselineView);
+end;
+
+/// <summary>Einträge im Atlas-Menü und unter Ansicht.</summary>
+function RulesMenu: TArray<TAtlasMenuEntry>;
+begin
+  Result := TAtlasRulesCommands.MenuEntries;
 end;
 
 /// <summary>Baseline von AProject aktualisieren (IAtlasBaselineSource, #759).</summary>
@@ -127,7 +151,8 @@ end;
 procedure ProvideSettingsSections;
 begin
   GScope.Provide(IAtlasSettingsSectionProvider,
-    TAtlasIdeRulesSettings.Create(TAtlasRulesServerServices.FalseAlarm(GScope)) as IAtlasSettingsSectionProvider);
+    TAtlasIdeRulesSettings.Create(TAtlasRulesServerServices.FalseAlarm(GScope), OpenBaselineView)
+    as IAtlasSettingsSectionProvider);
   TAtlasRulesEditorSection.ProvideIn(GScope);
 end;
 
@@ -174,15 +199,20 @@ begin
     Exit;
   end;
   mModule := TAtlasRulesModule.Create(TAtlasRulesCommands.ModuleName,
-    RulesCommands, StartBaselineUpdate, ApplyOwnershipSettings);
+    RulesCommands, RulesMenu, StartBaselineUpdate, ApplyOwnershipSettings, ApplyBaselineViewTheme);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   TAtlasIdeRulesBaseline.Install(GScope);
-  TAtlasIdeRulesMaintenance.Use(TAtlasRulesServices.Maintenance);
+  TAtlasRulesServices.UseMaintenance;
+  TAtlasRulesServices.InstallRulePreview(GScope);
+  TAtlasRulesServices.InstallRuleFromExample(GScope);
   GScope.Provide(IAtlasCommandSource, mRef);
   GScope.Provide(IAtlasMenuSource, mRef);
   GScope.Provide(IAtlasBaselineSource, mRef);
   GScope.Provide(IAtlasAppliesSettings, mRef);
+  GScope.Provide(IAtlasFollowsTheme, mRef);
+  // Das Fenster früh bei der IDE anmelden, damit der Desktop es speichert und wiederherstellt (#879).
+  TAtlasRulesBaselineViewServices.Prepare;
   // Teil der Feature-Tabelle: Base startet die Marke mit dem Modul und stoppt sie davor (Regel 1, 5).
   GScope.Provide(IAtlasFeaturePart, TAtlasFeaturePart.AtLevel('OwnershipHints', TAtlasSafeLevel.Safe,
     OwnershipHintsStarted, StartOwnershipHints, StopOwnershipHints));
@@ -204,7 +234,10 @@ end;
 procedure ReleaseModule;
 begin
   StopOwnershipHints;
-  TAtlasIdeRulesMaintenance.Use(Default(TAtlasBaselineMaintenanceServices));
+  TAtlasRulesBaselineViewServices.Release;
+  TAtlasRulesServices.ReleaseMaintenance;
+  TAtlasRulesServices.UninstallRuleFromExample;
+  TAtlasRulesServices.UninstallRulePreview;
   TAtlasIdeRulesBaseline.Uninstall;
 end;
 

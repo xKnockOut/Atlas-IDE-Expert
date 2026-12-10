@@ -24,6 +24,11 @@ type
     [Test]
     procedure StateCountsEntriesAndHits;
     /// <summary>Abnahme: Einträge ohne Datei mit Pfaden, bevor das Aktualisieren sie entfernt.</summary>
+    /// <summary>Treffer je Regel (#2606): Summe von "count", Regelnamen klein, nach Name.</summary>
+    [Test]
+    procedure StateCountsHitsPerRule;
+    [Test]
+    procedure MeasuredSectionCarriesTheRules;
     [Test]
     procedure StateListsOrphansOncePerPath;
     [Test]
@@ -139,6 +144,37 @@ begin
   Assert.AreEqual(11, mState.Hits);
   Assert.AreEqual(0, Integer(Length(mState.Orphans)));
   Assert.AreEqual(0, mState.OrphanCount);
+end;
+
+procedure TAtlasProjectBaselinesTests.StateCountsHitsPerRule;
+var
+  mState: TAtlasBaselineState;
+begin
+  mState := TAtlasProjectBaselines.StateOfText(cFolder, cBaseline, nil);
+  Assert.AreEqual(3, Integer(Length(mState.Rules)));
+  Assert.AreEqual('a', mState.Rules[0].Rule);
+  Assert.AreEqual(5, mState.Rules[0].Count);
+  Assert.AreEqual('b', mState.Rules[1].Rule);
+  Assert.AreEqual(2, mState.Rules[1].Count);
+  Assert.AreEqual('c', mState.Rules[2].Rule);
+  Assert.AreEqual(4, mState.Rules[2].Count);
+  mState := TAtlasProjectBaselines.StateOfText(cFolder,
+    '{"version": 1, "findings": [{"path": "U.pas", "rule": "Magic-Number", "count": 2}, ' +
+    '{"path": "V.pas", "rule": "magic-number", "count": 1}]}', nil);
+  Assert.AreEqual(1, Integer(Length(mState.Rules)));
+  Assert.AreEqual('magic-number', mState.Rules[0].Rule);
+  Assert.AreEqual(3, mState.Rules[0].Count);
+  Assert.AreEqual(0, Integer(Length(TAtlasProjectBaselines.StateOfText(cFolder, 'kein JSON', nil).Rules)));
+end;
+
+procedure TAtlasProjectBaselinesTests.MeasuredSectionCarriesTheRules;
+var
+  mSection: TAtlasProjectBaseline;
+begin
+  mSection := TAtlasProjectBaseline.Empty;
+  TAtlasProjectBaselines.Measured(mSection, TAtlasProjectBaselines.StateOfText(cFolder, cBaseline, nil), Now);
+  Assert.AreEqual(3, Integer(Length(mSection.Rules)));
+  Assert.AreEqual(11, mSection.Hits);
 end;
 
 procedure TAtlasProjectBaselinesTests.StateListsOrphansOncePerPath;

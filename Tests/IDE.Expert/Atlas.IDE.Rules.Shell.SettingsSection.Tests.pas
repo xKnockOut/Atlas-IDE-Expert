@@ -29,6 +29,8 @@ type
     procedure TearDown;
     [Test]
     procedure RulesRoundTrip;
+    [Test]
+    procedure WindowSwitchesRoundTrip;
     /// <summary>Sammelkorrektur beim Prüffenster von Base, Basislinie und DFM-Regeln bei Code Lens.</summary>
     [Test]
     procedure RowsOnTheirNodes;
@@ -118,17 +120,19 @@ begin
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     Assert.IsTrue(CheckOf(mPage, 'RuleChecksEnabled').Checked, 'Modulschalter');
     Assert.IsTrue(CheckOf(mPage, 'FixBulk').Checked, 'Sammelkorrektur standardmäßig an');
+    Assert.IsTrue(CheckOf(mPage, 'RulesPreview').Checked, 'Folgen prüfen standardmäßig an (#2602)');
     Assert.IsTrue(CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked, 'Fehlalarm melden standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked, 'Muster erkennen standardmäßig an');
-    Assert.IsTrue(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen standardmäßig an (#2631)');
+    Assert.IsTrue(CheckOf(mPage, 'RulesFromExample').Checked, 'Regel daraus … standardmäßig an (#2609)');
     Assert.IsTrue(CheckOf(mPage, 'BaselineUpdate').Checked);
     Assert.IsTrue(CheckOf(mPage, 'DfmPropertyRules').Checked);
     Assert.IsFalse(CheckOf(mPage, 'OwnershipHints').Checked, '„Wer gibt das frei?“ standardmäßig aus (#1877)');
     Assert.IsFalse(CheckOf(mPage, 'OwnershipHintsOnlyProblems').Checked);
     CheckOf(mPage, 'FixBulk').Checked := False;
+    CheckOf(mPage, 'RulesPreview').Checked := False;
     CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked := False;
     CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked := False;
-    CheckOf(mPage, 'FixCompilerBulk').Checked := False;
+    CheckOf(mPage, 'RulesFromExample').Checked := False;
     CheckOf(mPage, 'OwnershipHints').Checked := True;
     CheckOf(mPage, 'OwnershipHintsOnlyProblems').Checked := True;
     CheckOf(mPage, 'BaselineUpdate').Checked := False;
@@ -136,24 +140,52 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.FixBulk, 'Sammelkorrektur gespeichert');
+    Assert.IsFalse(mSaved.RulesPreview, 'Folgen prüfen gespeichert');
     Assert.IsFalse(mSaved.ProblemsReportFalseAlarm, 'Fehlalarm melden gespeichert');
     Assert.IsFalse(mSaved.RuleChecksSuppressionPatterns, 'Muster erkennen gespeichert');
-    Assert.IsFalse(mSaved.FixCompilerBulk, 'Compilerkorrekturen gespeichert');
+    Assert.IsFalse(mSaved.RulesFromExample, 'Regel daraus … gespeichert');
     Assert.IsFalse(mSaved.BaselineUpdate);
     Assert.IsFalse(mSaved.DfmPropertyRules);
     Assert.IsTrue(mSaved.OwnershipHints, 'editor.ownershipHints gespeichert');
     Assert.IsTrue(mSaved.OwnershipHintsOnlyProblems, 'editor.ownershipHints.onlyProblems gespeichert');
     mSaved.DfmPropertyRules := True;
+    mSaved.RulesPreview := True;
+    mSaved.RulesFromExample := True;
     mSaved.OwnershipHintsOnlyProblems := False;
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'FixBulk').Checked, 'Sammelkorrektur geladen');
+    Assert.IsTrue(CheckOf(mPage, 'RulesPreview').Checked, 'Folgen prüfen geladen');
     Assert.IsFalse(CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked, 'Fehlalarm melden geladen');
     Assert.IsFalse(CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked, 'Muster erkennen geladen');
-    Assert.IsFalse(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen geladen');
+    Assert.IsTrue(CheckOf(mPage, 'RulesFromExample').Checked, 'Regel daraus … geladen');
     Assert.IsFalse(CheckOf(mPage, 'BaselineUpdate').Checked);
     Assert.IsTrue(CheckOf(mPage, 'DfmPropertyRules').Checked);
     Assert.IsTrue(CheckOf(mPage, 'OwnershipHints').Checked, 'editor.ownershipHints geladen');
     Assert.IsFalse(CheckOf(mPage, 'OwnershipHintsOnlyProblems').Checked);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TRulesSettingsSectionTests.WindowSwitchesRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    Assert.IsTrue(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen standardmäßig an (#2631)');
+    Assert.IsTrue(CheckOf(mPage, 'RuleChecksBaselineView').Checked, 'Baseline-Ansicht standardmäßig an');
+    CheckOf(mPage, 'FixCompilerBulk').Checked := False;
+    CheckOf(mPage, 'RuleChecksBaselineView').Checked := False;
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.IsFalse(mSaved.FixCompilerBulk, 'Compilerkorrekturen gespeichert');
+    Assert.IsFalse(mSaved.RuleChecksBaselineView, 'Baseline-Ansicht gespeichert');
+    mPage.LoadFrom(mSaved);
+    Assert.IsFalse(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen geladen');
+    Assert.IsFalse(CheckOf(mPage, 'RuleChecksBaselineView').Checked, 'Baseline-Ansicht geladen');
   finally
     mPage.Free;
   end;
@@ -172,6 +204,7 @@ begin
     Assert.AreSame(mPage.NodeSheet('rules.window'), SheetOf(CheckOf(mPage, 'FixBulk')));
     Assert.AreSame(mPage.NodeSheet('rules.window'), SheetOf(CheckOf(mPage, 'ProblemsReportFalseAlarm')));
     Assert.AreSame(mPage.NodeSheet('rules.window'), SheetOf(CheckOf(mPage, 'RuleChecksSuppressionPatterns')));
+    Assert.AreSame(mPage.NodeSheet('rules.window'), SheetOf(CheckOf(mPage, 'RuleChecksBaselineView')));
     Assert.AreSame(mPage.NodeSheet('editor.codeLens'), SheetOf(CheckOf(mPage, 'BaselineUpdate')));
     Assert.AreSame(mPage.NodeSheet('editor.codeLens'), SheetOf(CheckOf(mPage, 'DfmPropertyRules')));
     Assert.AreSame(mPage.NodeSheet('editor.ownershipHints'), SheetOf(CheckOf(mPage, 'OwnershipHints')));

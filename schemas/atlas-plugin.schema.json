@@ -2322,6 +2322,90 @@
       "x-captionEn": "Runs per benchmark measurement",
       "x-issue": "#2622"
     },
+    "TestsRunChanges": {
+      "description": "Nach jedem Lauf im Fenster „Atlas-Tests“ die Einteilung gegenüber dem Lauf davor, in dem der Test lief (auch ein Teillauf): „neu rot“, „wieder grün“, „weiter rot“ und „unverändert grün“ mit Zahlen als Filter in einer Kopfzeile, die Marke „neu rot“ (mit „war grün um 11:02“) am Test im Baum, an der Testmarke und in der Statuszeile. Ändert sich der Rumpf des Tests, heißt er „geändert“, ein Test ohne früheren Lauf „neu“, ein wackelnder Test „wackelig“ (er meldet nicht ständig „neu rot“). Der Vergleich liest den Verlauf der Läufe je Test (tests.flaky.runs). Aus: keine Kopfzeile und keine Marken.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.runChanges",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Vergleich zum letzten Lauf zeigen",
+      "x-captionEn": "Show the comparison with the last run",
+      "x-issue": "#2404"
+    },
+    "TestsSlowdown": {
+      "description": "Langsamer gewordene Tests erkennen: Atlas merkt sich die Dauer je Test im Verlauf der Läufe (zusammen mit der Prüfsumme des Rumpfs und der Konfiguration, Debug und Release werden nicht vermischt). Übersteigt die Dauer im letzten Lauf den Median der Läufe davor um den Faktor aus tests.slowdown.factor und um mindestens tests.slowdown.minMs, steht an der Marke der Testlinse und im Baum „3,1× langsamer“, und die Liste „Langsamste Tests“ zeigt die Spalte „vorher (Median)“, eine kleine Verlaufsreihe und den Filter „Langsamer geworden“. Erst ab drei Läufen mit gleicher Prüfsumme; rote Läufe zählen nicht. „Langsamer“ ist kein Fehlschlag und ändert den Stand nicht.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.slowdown",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Langsamer gewordene Tests erkennen",
+      "x-captionEn": "Detect tests that became slower",
+      "x-issue": "#2398"
+    },
+    "TestsSlowdownFactor": {
+      "description": "Ein Test gilt als langsamer geworden, wenn seine Dauer mindestens so viel mal den Median seiner Läufe davor beträgt (2 bis 20).",
+      "type": "integer",
+      "default": 3,
+      "minimum": 2,
+      "maximum": 20,
+      "x-key": "tests.slowdown.factor",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.slowdown",
+      "x-control": "Zahl",
+      "x-caption": "Faktor gegen den Median",
+      "x-captionEn": "Factor against the median",
+      "x-issue": "#2398"
+    },
+    "TestsSlowdownMinMs": {
+      "description": "... und die Dauer liegt mindestens so viele Millisekunden über dem Median (10 bis 60000); verhindert Meldungen bei sehr kurzen Tests.",
+      "type": "integer",
+      "default": 50,
+      "minimum": 10,
+      "maximum": 60000,
+      "x-key": "tests.slowdown.minMs",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.slowdown",
+      "x-control": "Zahl",
+      "x-caption": "Mindestens länger um (ms)",
+      "x-captionEn": "At least longer by (ms)",
+      "x-issue": "#2398"
+    },
+    "TestsBisect": {
+      "description": "Verursacher eines reihenfolgeabhängigen Fehlschlags suchen: Ein Test ist allein grün, im Gesamtlauf rot, weil ein Test davor Zustand hinterlässt. Der Befehl „Verursacher des Fehlschlags suchen …“ (Kontextmenü des Fensters „Atlas-Tests“, Befehlspalette, Atlas-Untermenü des Editors) nimmt die Tests, die im roten Lauf vor dem Test liefen, und halbiert sie: abwechselnd eine Hälfte der Vorgänger mit dem Zieltest ausführen, bis ein einzelner Verursacher oder die kleinste Gruppe übrig bleibt; die Läufe geschehen im Hintergrund und ändern weder Baum noch Verlauf. Danach: Sprung zum Verursacher und beide Tests im Debugger.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.bisect",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Verursacher eines reihenfolgeabhängigen Fehlschlags suchen",
+      "x-captionEn": "Find the cause of an order-dependent failure",
+      "x-issue": "#2400"
+    },
+    "TestsBisectRepeats": {
+      "description": "Läufe je Schritt der Suche (1 bis 3): Ein Schritt gilt als rot, sobald ein Lauf rot war. Mehr als 1 hilft, wenn der Verursacher nur manchmal wirkt; jeder Schritt dauert entsprechend länger.",
+      "type": "integer",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 3,
+      "x-key": "tests.bisect.repeats",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.bisect",
+      "x-control": "Zahl",
+      "x-caption": "Läufe je Schritt",
+      "x-captionEn": "Runs per step",
+      "x-issue": "#2400"
+    },
     "TestsWindow": {
       "description": "Andockbares Fenster „Atlas-Tests“ (Ansicht › Atlas, Atlas-Menü, Befehlspalette) mit allen Tests des Testprojekts: Baum Testunit › Fixture › Test › Fall mit Stand (grün, rot, gelb, grau für nicht gelaufen bzw. veraltet), Zählern und Dauer, Filtern, Suche und Mehrfachauswahl zum Ausführen oder Debuggen; unten Meldung, erwartet, erhalten und Stacktrace mit anklickbaren Zeilen. Aus: kein Menüeintrag, das Fenster wird nicht wiederhergestellt.",
       "type": "boolean",
@@ -2360,6 +2444,19 @@
       "x-caption": "Zuletzt rote Tests zuerst ausführen",
       "x-captionEn": "Run the tests that failed last time first",
       "x-issue": "#2401"
+    },
+    "TestsGroupByCause": {
+      "description": "Fenster „Atlas-Tests“: Fehlschläge nach Ursache gruppieren statt nach Unit. Je Ursache eine Kopfzeile mit der Zahl der Tests („38 Tests · EAccessViolation in TSymbolIndex.Lookup (Atlas.Common.Index.pas:413)“), darunter die Tests; Ursache ist die Ausnahmeklasse zusammen mit der obersten eigenen Stapelzeile, ohne Stapel die um Zahlen, Adressen, Pfade und Namen in Anführungszeichen bereinigte Meldung. Doppelklick auf die Kopfzeile springt zur Stelle; Ausführen und Debuggen der Kopfzeile gelten für ihre Tests. Umschalten im Kontextmenü des Baums, die Wahl bleibt erhalten.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "tests.groupByCause",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.window",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Fehlschläge nach Ursache gruppieren",
+      "x-captionEn": "Group failures by cause",
+      "x-issue": "#2402"
     },
     "TestsLists": {
       "description": "Testlisten im Fenster „Atlas-Tests“: Reiter neben „Alle“ mit festen Listen (Tests, Fixtures oder Units über „Zu Liste hinzufügen“) und dynamischen (Regeln mit „und“: Kategorie, Muster für Unit bzw. Fixture, Stand), „Liste ausführen“ im Reiter, in der Befehlspalette und mit Taste. Ablage je Liste in atlas.json (testLists, für das Team) oder nur für mich. Aus: keine Reiter, kein Eintrag in der Palette, testLists wird nicht gelesen.",
@@ -4259,6 +4356,28 @@
       "x-issue": "#558",
       "x-parent": "buildTools.enabled"
     },
+    "BuildRuntimeFilesAfterRelease": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.runtimeFilesAfterRelease",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Nach dem Release-Build fehlende Laufzeitdateien melden",
+      "x-captionEn": "Report missing runtime files after the Release build",
+      "x-issue": "#573"
+    },
+    "BuildAnalyzeExeSize": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.analyzeExeSize",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Nach dem Build die Größe der exe nach Units melden",
+      "x-captionEn": "Report the exe size by unit after the build",
+      "x-issue": "#559"
+    },
     "BuildSwitchesInStatusBar": {
       "type": "boolean",
       "default": false,
@@ -5611,6 +5730,17 @@
       "x-control": "Schalter „Sammelkorrektur im Fenster Atlas-Prüfung“",
       "x-issue": "#1352"
     },
+    "RulesPreview": {
+      "type": "boolean",
+      "default": true,
+      "description": "Knopf „Folgen prüfen …“ im Regel-Editor der Prüfregeln: prüft das Projekt einmal mit der bisherigen Einstellung der Regel und einmal mit der neuen und zeigt vor dem Einschalten, wie viele Treffer sie hätte (in wie vielen Dateien, wie viele sicher korrigierbar, in Testunits, in der Baseline) samt den ersten Stellen; von dort lässt sich die Regel einschalten, auf Wunsch mit einer Baseline nur für diese Regel; aus = kein Knopf.",
+      "x-key": "rules.preview",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-control": "Schalter „Folgen prüfen im Regel-Editor“",
+      "x-issue": "#2602"
+    },
     "ProblemsReportFalseAlarm": {
       "type": "boolean",
       "default": true,
@@ -5634,6 +5764,29 @@
       "x-node": "rules.window",
       "x-control": "Schalter „Muster in Unterdrückungen erkennen“",
       "x-issue": "#2614"
+    },
+    "RuleChecksBaselineView": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fenster „Atlas-Baseline“ (Optionen › Prüfregeln › „Baseline-Ansicht öffnen“, Befehlspalette, Atlas-Menü): die Einträge der Baseline des Projekts nach Regel, Datei und Routine mit der Zahl der automatisch behebbaren, einem geschätzten Aufwand und dem Verlauf je Regel. „Alle automatischen beheben“ zeigt die Vorschau der Sammelkorrektur und verkleinert danach die Baseline; „Einträge ohne Treffer entfernen“ und „Baseline anlegen“ schreiben nur nach einem Klick. Aus = kein Fenster, kein Knopf, kein Befehl.",
+      "x-key": "ruleChecks.baselineView",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-node": "rules.window",
+      "x-control": "Schalter „Baseline-Ansicht“",
+      "x-issue": "#2606"
+    },
+    "RulesFromExample": {
+      "type": "boolean",
+      "default": true,
+      "description": "„Regel daraus …“ im Kontextmenü des Editors und in der Befehlspalette: macht aus dem Symbol oder der uses-Klausel unter dem Cursor einen Eintrag für forbidden-symbol bzw. forbidden-uses in atlas.json; der Dialog zeigt vorher laufend, wie viele Treffer der Entwurf im Projekt hätte (mit den ersten Stellen); aus = kein Menüeintrag und kein Befehl.",
+      "x-key": "rules.fromExample",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-control": "Schalter „Regel daraus … im Editor“",
+      "x-issue": "#2609"
     },
     "ProblemsMessageList": {
       "type": "boolean",
@@ -5911,6 +6064,50 @@
       "x-captionEn": "Stop the running program before the build",
       "x-issue": "#551",
       "x-offValue": "never"
+    },
+    "DialogsVersionInfo": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fenster „Versionsinfo“ (Befehl „Versionsinfo (Atlas)“): Alle Versionsoptionen des Projekts stehen je Konfiguration und Plattform in einer Tabelle (Version, Build, Versionsinfo einbinden, Sprache und alle Einträge von VerInfo_Keys wie CompanyName). Geerbte Werte sind grau, abweichende fett markiert; ein Wert lässt sich in der Zelle bearbeiten, „Für alle setzen“ schreibt ihn in die Basis und entfernt die Abweichungen, „Abweichung entfernen“ lässt die Zelle wieder erben. Die Werte stammen live aus den Projektoptionen der IDE, auch ungespeicherte; die Seite der IDE bleibt unverändert. Aus = der Befehl verschwindet und Atlas zählt die Buildnummer nicht.",
+      "x-key": "dialogs.versionInfo",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Fenster „Versionsinfo“",
+      "x-captionEn": "Version info window",
+      "x-keywords": [
+        "Version",
+        "Build",
+        "VerInfo",
+        "CompanyName",
+        "Versionsinformation"
+      ],
+      "x-issue": "#790"
+    },
+    "DialogsVersionInfoAutoIncrement": {
+      "type": "string",
+      "enum": [
+        "off",
+        "release",
+        "always"
+      ],
+      "default": "off",
+      "description": "Buildnummer durch Atlas erhöhen: off tut nichts, release erhöht VerInfo_Build um 1, nachdem ein Release-Build gelungen ist (Konfiguration mit „release“ im Namen), always nach jedem gelungenen Build. Geschrieben wird dort, wo der Wert steht (sonst in der Basis); das Projekt gilt danach als geändert und wird mit dem Speichern gesichert. Nur für Projekte, die die Versionsinfo einbinden. Zählt die IDE selbst (Projektoptionen › Versionsinfo › „Buildnummer automatisch erzeugen“, VerInfo_AutoGenVersion), erhöht Atlas nicht zusätzlich und weist darauf hin.",
+      "x-key": "dialogs.versionInfo.autoIncrement",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "dialogs.versionInfo",
+      "x-control": "Auswahl",
+      "x-caption": "Buildnummer erhöhen",
+      "x-captionEn": "Increment build number",
+      "x-keywords": [
+        "Buildnummer",
+        "Build",
+        "erhöhen",
+        "AutoGenVersion"
+      ],
+      "x-issue": "#790",
+      "x-offValue": "off"
     },
     "CompileOnSave": {
       "type": "boolean",
@@ -6945,7 +7142,7 @@
     },
     "ReleaseChecks": {
       "type": "string",
-      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed",
+      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom",
       "x-key": "build.releaseChecks",
       "x-area": "build",
       "x-page": "Release-Build",
@@ -6969,6 +7166,31 @@
       "x-page": "Release-Build",
       "x-issue": "#2642",
       "x-parent": "build.releaseGuard"
+    },
+    "ReleaseSbom": {
+      "type": "string",
+      "enum": [
+        "off",
+        "afterRelease"
+      ],
+      "default": "off",
+      "x-key": "build.sbom",
+      "x-area": "build",
+      "x-page": "Release-Build",
+      "x-issue": "#3617",
+      "x-offValue": "off"
+    },
+    "ReleaseSbomFormat": {
+      "type": "string",
+      "enum": [
+        "cyclonedx",
+        "spdx"
+      ],
+      "default": "cyclonedx",
+      "x-key": "build.sbomFormat",
+      "x-area": "build",
+      "x-page": "Release-Build",
+      "x-issue": "#3617"
     },
     "EditorKeysPriority": {
       "type": "boolean",

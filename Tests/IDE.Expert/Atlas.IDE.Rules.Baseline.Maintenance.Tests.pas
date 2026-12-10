@@ -43,6 +43,26 @@ type
     procedure SuppressionsReadTheFileOfTheTool;
     [Test]
     procedure SuppressionsPassOnTheErrorOfTheTool;
+    [Test]
+    procedure BaselineFileOfTheActiveProjectLiesNextToItsSettings;
+    [Test]
+    procedure BaselineFileOfAnotherProjectLiesInItsFolder;
+    [Test]
+    procedure BaselineFileOfAnotherProjectKeepsTheOldNameWhenOnlyItExists;
+    [Test]
+    procedure BaselineFileWithoutProjectIsEmpty;
+    [Test]
+    procedure BaselineReportRunsTheToolForTheGivenProject;
+    [Test]
+    procedure BaselineReportPassesOnTheError;
+    [Test]
+    procedure BaselineReportWithoutProjectSaysNoProject;
+    [Test]
+    procedure PruneBaselineRunsThePruneOption;
+    [Test]
+    procedure CreateBaselineRunsTheUpdateOption;
+    [Test]
+    procedure ChangesWithoutProjectSayNoProject;
   end;
 
 implementation
@@ -177,6 +197,95 @@ begin
   mRows := TAtlasIdeRulesMaintenance.Suppressions;
   Assert.AreEqual(1, Integer(Length(mRows)));
   Assert.AreEqual('Zeitüberschreitung', mRows[0]);
+end;
+
+procedure TAtlasBaselineMaintenanceTests.BaselineFileOfTheActiveProjectLiesNextToItsSettings;
+begin
+  UseTool('', '');
+  Assert.AreEqual(TPath.Combine(FFolder, TAtlasBaselineInfo.cFileName),
+    TAtlasIdeRulesMaintenance.BaselineFileOf('C:\Demo\Demo.dproj'));
+end;
+
+procedure TAtlasBaselineMaintenanceTests.BaselineFileOfAnotherProjectLiesInItsFolder;
+var
+  mOther: string;
+begin
+  UseTool('', '');
+  mOther := TPath.Combine(TPath.Combine(FFolder, 'Other'), 'Other.dproj');
+  Assert.AreEqual(TPath.Combine(TPath.Combine(FFolder, 'Other'), TAtlasBaselineInfo.cFileName),
+    TAtlasIdeRulesMaintenance.BaselineFileOf(mOther));
+end;
+
+procedure TAtlasBaselineMaintenanceTests.BaselineFileOfAnotherProjectKeepsTheOldNameWhenOnlyItExists;
+var
+  mFolder, mOther: string;
+begin
+  UseTool('', '');
+  mFolder := TPath.Combine(FFolder, 'Old');
+  TDirectory.CreateDirectory(mFolder);
+  TFile.WriteAllText(TPath.Combine(mFolder, TAtlasBaselineInfo.cLegacyFileName), '{}', TEncoding.UTF8);
+  mOther := TPath.Combine(mFolder, 'Old.dproj');
+  Assert.AreEqual(TPath.Combine(mFolder, TAtlasBaselineInfo.cLegacyFileName),
+    TAtlasIdeRulesMaintenance.BaselineFileOf(mOther));
+end;
+
+procedure TAtlasBaselineMaintenanceTests.BaselineFileWithoutProjectIsEmpty;
+begin
+  Assert.AreEqual('', TAtlasIdeRulesMaintenance.BaselineFileOf(''));
+end;
+
+procedure TAtlasBaselineMaintenanceTests.BaselineReportRunsTheToolForTheGivenProject;
+var
+  mAnswer: string;
+begin
+  UseTool('{"entries":4}', '');
+  Assert.AreEqual('', TAtlasIdeRulesMaintenance.BaselineReport('C:\Other\Other.dproj', mAnswer));
+  Assert.AreEqual('{"entries":4}', mAnswer);
+  Assert.IsTrue(FArguments.StartsWith('--check "C:\Other\Other.dproj" --baseline-report --format json'), FArguments);
+  Assert.IsFalse(FileExists(FOutputFile), 'Die Ausgabedatei wird gelöscht.');
+end;
+
+procedure TAtlasBaselineMaintenanceTests.BaselineReportPassesOnTheError;
+var
+  mAnswer: string;
+begin
+  UseTool('nicht gelesen', 'Server nicht gefunden');
+  Assert.AreEqual('Server nicht gefunden', TAtlasIdeRulesMaintenance.BaselineReport('C:\Demo\Demo.dproj', mAnswer));
+  Assert.AreEqual('', mAnswer);
+end;
+
+procedure TAtlasBaselineMaintenanceTests.BaselineReportWithoutProjectSaysNoProject;
+var
+  mAnswer: string;
+begin
+  UseTool('{}', '');
+  Assert.AreEqual(TAtlasStrings.Text(TAtlasTextId.ProjectSettingsNoProject),
+    TAtlasIdeRulesMaintenance.BaselineReport('', mAnswer));
+  Assert.AreEqual('', FArguments, 'Ohne Projekt läuft das Werkzeug nicht.');
+end;
+
+procedure TAtlasBaselineMaintenanceTests.PruneBaselineRunsThePruneOption;
+begin
+  UseTool('', '');
+  Assert.AreEqual('', TAtlasIdeRulesMaintenance.PruneBaseline('C:\Other\Other.dproj'));
+  Assert.AreEqual('--check "C:\Other\Other.dproj" --prune-baseline', FArguments);
+end;
+
+procedure TAtlasBaselineMaintenanceTests.CreateBaselineRunsTheUpdateOption;
+begin
+  UseTool('', '');
+  Assert.AreEqual('', TAtlasIdeRulesMaintenance.CreateBaseline('C:\Other\Other.dproj'));
+  Assert.IsTrue(FArguments.StartsWith('--check "C:\Other\Other.dproj" --update-baseline'), FArguments);
+end;
+
+procedure TAtlasBaselineMaintenanceTests.ChangesWithoutProjectSayNoProject;
+begin
+  UseTool('', '');
+  Assert.AreEqual(TAtlasStrings.Text(TAtlasTextId.ProjectSettingsNoProject),
+    TAtlasIdeRulesMaintenance.PruneBaseline(''));
+  Assert.AreEqual(TAtlasStrings.Text(TAtlasTextId.ProjectSettingsNoProject),
+    TAtlasIdeRulesMaintenance.CreateBaseline(''));
+  Assert.AreEqual('', FArguments);
 end;
 
 procedure TAtlasBaselineMaintenanceTests.WithoutProjectNoFile;

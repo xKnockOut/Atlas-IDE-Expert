@@ -231,6 +231,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Scaling.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Service.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Commands\Atlas.ToolsApi.Commands.ActionHook.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Debugger\Atlas.ToolsApi.Debugger.ProcessEvents.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Debugger\Atlas.ToolsApi.Debugger.Services.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Designer\Atlas.ToolsApi.Designer.View.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Buffer.pas"/>
@@ -655,6 +656,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Modules.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ModuleContributions.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ModuleContributions.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestProblems.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHost.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Registry.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.FeatureParts.pas"/>
@@ -1077,6 +1079,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Results.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.ResultsItems.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.Workbench.pas"/>
+        <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.SelfTest.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.HostServices.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.HostServices.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.RecentFiles.pas"/>

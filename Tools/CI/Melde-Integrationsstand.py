@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Meldet, wenn eine Prüfung auf main-merging rot wird, und schließt die Meldung, sobald sie wieder grün ist.
+"""Meldet, wenn eine Prüfung auf main-merging oder Prepare/** rot wird, und schließt die Meldung, sobald sie wieder grün ist.
 
 Aufruf am Ende eines Workflows (Job „melden“ in package-dependencies.yml und linux-server.yml), nur bei Pushes auf
-main-merging:
+main-merging und Prepare/** (Branch aus GITHUB_REF_NAME):
 
     python3 Tools/CI/Melde-Integrationsstand.py --workflow "<Name>" --ergebnis success|failure|cancelled
 
-Rot: Je Workflow ein offenes Issue mit Label „main-merging rot“ (neu oder mit weiterem Kommentar) und ein Kommentar
+Rot: Je Workflow und Branch ein offenes Issue mit Label „<Branch> rot“ (neu oder mit weiterem Kommentar) und ein Kommentar
 am Pull Request, dessen Merge den Stand erzeugt hat. Nach docs/Zusammenfuehren.md behebt ihn dieser Pull Request.
 Grün: Liegt der rote Stand vor dem grünen, wird das Issue mit Verweis auf den grünen Lauf geschlossen.
 
-Umgebung: GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_SERVER_URL, GITHUB_RUN_ID.
+Umgebung: GH_TOKEN, GITHUB_REPOSITORY, GITHUB_REF_NAME, GITHUB_SHA, GITHUB_SERVER_URL, GITHUB_RUN_ID.
 """
 
 import argparse
@@ -19,8 +19,10 @@ import os
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 
-LABEL = 'main-merging rot'
+BRANCH = os.environ.get('GITHUB_REF_NAME', 'main-merging')
+LABEL = f'{BRANCH} rot'
 
 
 def gh(*args, eingabe=None, check=True):
@@ -37,14 +39,16 @@ def api(pfad, *args, check=True):
 
 
 def marke(workflow, sha):
-    return f'<!-- integrationsstand workflow="{workflow}" sha="{sha}" -->'
+    return f'<!-- integrationsstand workflow="{workflow}" branch="{BRANCH}" sha="{sha}" -->'
 
 
 def offenes_issue(repo, workflow):
-    for issue in api(f'repos/{repo}/issues?state=open&per_page=100&labels={LABEL.replace(" ", "%20")}') or []:
-        treffer = re.search(r'<!-- integrationsstand workflow="([^"]*)" sha="([0-9a-f]+)" -->', issue.get('body') or '')
-        if treffer and treffer.group(1) == workflow:
-            return issue, treffer.group(2)
+    for issue in api(f'repos/{repo}/issues?state=open&per_page=100&labels={quote(LABEL)}') or []:
+        # Marken ohne branch stammen aus der Zeit vor Prepare/** und gehören zu main-merging.
+        treffer = re.search(r'<!-- integrationsstand workflow="([^"]*)"(?: branch="([^"]*)")? sha="([0-9a-f]+)" -->',
+                            issue.get('body') or '')
+        if treffer and treffer.group(1) == workflow and (treffer.group(2) or 'main-merging') == BRANCH:
+            return issue, treffer.group(3)
     return None, None
 
 
@@ -90,22 +94,22 @@ def main():
         kommentieren(repo, issue['number'], f'Weiterhin rot mit {kurz}, zuletzt gemergt: {herkunft}. Lauf: {lauf}')
     else:
         gh('api', f'repos/{repo}/labels', '-f', f'name={LABEL}', '-f', 'color=b60205',
-           '-f', 'description=Prüfung auf main-merging gescheitert', check=False)
+           '-f', f'description=Prüfung auf {BRANCH} gescheitert', check=False)
         text = '\n'.join([
             marke(args.workflow, sha),
-            f'„{args.workflow}“ scheitert auf `main-merging` mit {kurz}.', '',
+            f'„{args.workflow}“ scheitert auf `{BRANCH}` mit {kurz}.', '',
             f'- Zuletzt gemergt: {herkunft}',
             f'- Lauf: {lauf}', '',
-            'Solange `main-merging` rot ist, scheitert dieselbe Prüfung in jedem Pull Request, der den Fehler erbt. '
-            'Nach docs/Zusammenfuehren.md behebt das der zuletzt gemergte Pull Request (Folge-PR nach main-merging). '
-            'Das Issue schließt sich, sobald der Workflow auf main-merging wieder grün ist.'])
-        gh('api', f'repos/{repo}/issues', '-f', f'title=main-merging rot: {args.workflow}', '-f', f'labels[]={LABEL}',
+            f'Solange `{BRANCH}` rot ist, scheitert dieselbe Prüfung in jedem Pull Request, der den Fehler erbt. '
+            f'Nach docs/Zusammenfuehren.md behebt das der zuletzt gemergte Pull Request (Folge-PR nach {BRANCH}). '
+            f'Das Issue schließt sich, sobald der Workflow auf {BRANCH} wieder grün ist.'])
+        gh('api', f'repos/{repo}/issues', '-f', f'title={BRANCH} rot: {args.workflow}', '-f', f'labels[]={LABEL}',
            '-F', 'body=@-', eingabe=text)
     if pr and not issue:
         # Nur der Pull Request, mit dem es rot wurde; spätere erben den Fehler nur.
         kommentieren(repo, pr['number'],
-                     f'Nach dem Merge dieses Pull Requests scheitert „{args.workflow}“ auf `main-merging`: {lauf}\n\n'
-                     'Bitte mit einem Folge-PR nach main-merging beheben (docs/Zusammenfuehren.md); bis dahin '
+                     f'Nach dem Merge dieses Pull Requests scheitert „{args.workflow}“ auf `{BRANCH}`: {lauf}\n\n'
+                     f'Bitte mit einem Folge-PR nach {BRANCH} beheben (docs/Zusammenfuehren.md); bis dahin '
                      'scheitert die Prüfung auch in anderen Pull Requests.')
     return 0
 

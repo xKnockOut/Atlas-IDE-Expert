@@ -7,7 +7,7 @@ Model Context Protocol an (stdio, eine JSON-Nachricht je Zeile). Ein KI-Assisten
 kann damit Fragen zum Projekt beantworten, ohne Quelldateien vollständig zu lesen.
 
 ```
-claude mcp add delphi -- AtlasServer.exe --mcp --root C:\Projekte\App
+claude mcp add atlas -- AtlasServer.exe --mcp --root C:\Projekte\App
 ```
 
 `--root` ist der Ordner mit `atlas.json` bzw. der .dproj; ohne Angabe das
@@ -71,7 +71,7 @@ ergibt einen Werkzeugfehler mit Begründung. Geschrieben wird nur im Arbeitsordn
   Nach dem Schreiben zählt der Text, der wirklich in der Datei bzw. im Editorpuffer steht. Lehnt das IDE-Plugin
   die Änderung ab, scheitert der Aufruf wie bisher ohne Abschnitt. Projektweite Regeln sehen dabei den Index vor
   dem Nachladen. Abschalten: `"mcp": { "reportFindingsAfterEdit": false }`. Die letzte Auswertung liefert
-  `delphi://edits/last`.
+  `atlas://edits/last`.
 - Rückfragen vor dem Schreiben (#2620): Findet `rename_symbol` mit `dryRun: false` erschlossene Stellen, fragt
   Atlas, ob auch sie umbenannt werden sollen („Alle umbenennen“ / „Nur sichere Stellen“); `fix_findings` fragt
   vor dem Schreiben in 5 oder mehr Dateien („Schreiben“ / „Nur Vorschau“). Hat der Client bei `initialize`
@@ -94,35 +94,35 @@ ergibt einen Werkzeugfehler mit Begründung. Geschrieben wird nur im Arbeitsordn
   betroffenen geschützten Dateien mit Grund und Weg; `dryRun: true` nennt sie schon in der Vorschau.
   `hook_check` meldet die Bearbeitung einer geschützten Datei mit den eigenen Werkzeugen des Assistenten als
   Fehler (`"decision":"block"`) und lehnt sie mit `mode: "pre"` als PreToolUse-Hook vorher ab
-  (`"permissionDecision":"deny"`); das Plugin `atlas` hat beide Einträge. `delphi://conventions` listet die
+  (`"permissionDecision":"deny"`); das Plugin `atlas` hat beide Einträge. `atlas://conventions` listet die
   Dateien. Änderungen, die ein Assistent ohne Atlas und ohne Hooks macht, erreicht der Schutz nicht.
 
 ## Ressourcen
 
 | URI | Inhalt |
 |---|---|
-| `delphi://conventions` | Projektkonventionen als Markdown (#272): Regelprofil, Formatstil, Benennungsregeln und jede aktive Prüfregel mit Schweregrad und Kurztext aus dem Regelkatalog, dazu die geschützten Dateien aus `assistants.protected` (#2608). Vor dem Schreiben lesen, danach mit `check_code` prüfen |
-| `delphi://build/last` | Ergebnis und Compilermeldungen des letzten Builds in der IDE wie `get_last_build` (#1357, mit `mcp.prompts`) |
-| `delphi://stats` | Aufrufstatistik dieser Sitzung (#2611): je Werkzeug, Ressource und Prompt Aufrufe, Fehler, Dauer (Median, längste) und Antwortgröße (Median, größte), auffällige Fehlerquoten mit dem letzten fehlgeschlagenen Aufruf und der Verlauf der letzten 30 Tage (nie aufgerufene, häufig fehlgeschlagene Werkzeuge). Siehe [Aufrufstatistik](#aufrufstatistik-2611) |
-| `delphi://edits/last` | Befunde nach der letzten Änderung eines schreibenden Werkzeugs dieses MCP-Prozesses (#2603): Werkzeug, Uhrzeit, Dateien und derselbe Abschnitt wie in der Antwort; vor der ersten Änderung ein Hinweis |
+| `atlas://conventions` | Projektkonventionen als Markdown (#272): Regelprofil, Formatstil, Benennungsregeln und jede aktive Prüfregel mit Schweregrad und Kurztext aus dem Regelkatalog, dazu die geschützten Dateien aus `assistants.protected` (#2608). Vor dem Schreiben lesen, danach mit `check_code` prüfen |
+| `atlas://build/last` | Ergebnis und Compilermeldungen des letzten Builds in der IDE wie `get_last_build` (#1357, mit `mcp.prompts`) |
+| `atlas://stats` | Aufrufstatistik dieser Sitzung (#2611): je Werkzeug, Ressource und Prompt Aufrufe, Fehler, Dauer (Median, längste) und Antwortgröße (Median, größte), auffällige Fehlerquoten mit dem letzten fehlgeschlagenen Aufruf und der Verlauf der letzten 30 Tage (nie aufgerufene, häufig fehlgeschlagene Werkzeuge). Siehe [Aufrufstatistik](#aufrufstatistik-2611) |
+| `atlas://edits/last` | Befunde nach der letzten Änderung eines schreibenden Werkzeugs dieses MCP-Prozesses (#2603): Werkzeug, Uhrzeit, Dateien und derselbe Abschnitt wie in der Antwort; vor der ersten Änderung ein Hinweis |
 
-Ressourcen mit Vorlage (#1357, `resources/templates/list`) hängt man in Claude Code mit `@` an eine Frage, z. B. `@delphi:delphi://unit/UI.Auftrag`. Der Wert in `{…}` darf %-kodiert sein (`Source%2FA.pas`). Units und Pfade gelten wie Pfadparameter (#99): außerhalb des Arbeitsordners und seiner Such- und Bibliothekspfade ergibt das Lesen einen Fehler mit Begründung. Der Inhalt ist Markdown, höchstens 64 KB; darüber gekürzt mit Hinweis auf das Werkzeug für alles.
+Ressourcen mit Vorlage (#1357, `resources/templates/list`) hängt man in Claude Code mit `@` an eine Frage, z. B. `@atlas:atlas://unit/UI.Auftrag`. Der Wert in `{…}` darf %-kodiert sein (`Source%2FA.pas`). Units und Pfade gelten wie Pfadparameter (#99): außerhalb des Arbeitsordners und seiner Such- und Bibliothekspfade ergibt das Lesen einen Fehler mit Begründung. Der Inhalt ist Markdown, höchstens 64 KB; darüber gekürzt mit Hinweis auf das Werkzeug für alles.
 
 | Vorlage | Inhalt |
 |---|---|
-| `delphi://unit/{name}` | Gliederung (`get_unit_outline`) und interface-Teil einer Unit; `name` ist ein Unit-Name oder ein Pfad |
-| `delphi://form/{file}` | Komponentenbaum eines Formulars (`get_dfm_info`); `file` ist die .dfm/.fmx oder die .pas dazu |
-| `delphi://findings/{file}` | Syntaxfehler und Befunde der Prüfregeln einer Datei (`get_diagnostics`) |
+| `atlas://unit/{name}` | Gliederung (`get_unit_outline`) und interface-Teil einer Unit; `name` ist ein Unit-Name oder ein Pfad |
+| `atlas://form/{file}` | Komponentenbaum eines Formulars (`get_dfm_info`); `file` ist die .dfm/.fmx oder die .pas dazu |
+| `atlas://findings/{file}` | Syntaxfehler und Befunde der Prüfregeln einer Datei (`get_diagnostics`) |
 
 Dieselben Regeln als Kurzfassung für die Anweisungsdatei, die ein KI-Assistent beim Start liest, schreibt `AtlasServer --write-instructions` (#2615, [Anweisungen für KI-Assistenten](features/de/Claude-Code.md#anweisungen-für-ki-assistenten-2615)).
 
 ## Prompts
 
-Prompts (#1357) sind fertige Arbeitsabläufe. Claude Code zeigt sie nach `/` als Befehle `/mcp__delphi__<name>` mit Beschreibung und Argumenten. `prompts/get` liefert eine Nachricht mit Anleitung und den Ergebnissen der nötigen Werkzeuge; Claude muss nicht erst einzeln nachfragen, und jeder Ablauf ist jedes Mal gleich gründlich. Die Werkzeuge laufen dabei mit denselben Regeln wie `tools/call`: Abgeschaltete (`mcp.disabledTools`) fehlen im Text mit Begründung, mit `--restricted` bieten die Anleitungen keine schreibenden Schritte an (keine Korrekturen, kein `run_tests`, kein Commit; Vorschläge als Diff).
+Prompts (#1357) sind fertige Arbeitsabläufe. Claude Code zeigt sie nach `/` als Befehle `/mcp__atlas__<name>` mit Beschreibung und Argumenten. `prompts/get` liefert eine Nachricht mit Anleitung und den Ergebnissen der nötigen Werkzeuge; Claude muss nicht erst einzeln nachfragen, und jeder Ablauf ist jedes Mal gleich gründlich. Die Werkzeuge laufen dabei mit denselben Regeln wie `tools/call`: Abgeschaltete (`mcp.disabledTools`) fehlen im Text mit Begründung, mit `--restricted` bieten die Anleitungen keine schreibenden Schritte an (keine Korrekturen, kein `run_tests`, kein Commit; Vorschläge als Diff).
 
 | Prompt | Argumente | Was die Nachricht enthält |
 |---|---|---|
-| `unit_review` | `unit` | Gliederung, Befunde (`get_diagnostics`), Metriken über Grenzwert (`get_metrics`), ungenutzter Code (`find_unused_code`), `delphi://conventions`; Anleitung für ein Review nach Schweregrad mit Vorschlägen und `check_code` vor jeder Änderung |
+| `unit_review` | `unit` | Gliederung, Befunde (`get_diagnostics`), Metriken über Grenzwert (`get_metrics`), ungenutzter Code (`find_unused_code`), `atlas://conventions`; Anleitung für ein Review nach Schweregrad mit Vorschlägen und `check_code` vor jeder Änderung |
 | `explain_form` | `file` | Komponentenbaum (`get_dfm_info`), Ereignis-Handler mit Rümpfen aus der Unit (gemeinsame Handler einmal mit allen Komponenten), Datenbindungen (`DataSource`, `DataField`, `Connection`, LiveBindings …); Anleitung für eine Erklärung des Formulars |
 | `write_tests` | `name` | Deklaration (`get_declaration`), Aufrufer (`get_call_hierarchy`), Auswirkungen mit den vorhandenen Tests (`get_impact`), DUnitX-Konventionen des Projekts (`testUnits.pattern`, `.folder`, `.project`); Anleitung für neue Testmethoden in der passenden Testunit und Lauf mit `run_tests` |
 | `fix_finding` | `file`, `line`, optional `rule` | Erklärung (`explain_finding`), Codeausschnitt ±8 Zeilen mit markierter Zeile, verfügbare Korrekturen (`apply_code_action` ohne `title`); Anleitung: erst die Ursache, dann die Korrektur, dann `check_code` |
@@ -131,15 +131,15 @@ Prompts (#1357) sind fertige Arbeitsabläufe. Claude Code zeigt sie nach `/` als
 Beispiele in Claude Code:
 
 ```
-/mcp__delphi__unit_review UI.Auftrag
-/mcp__delphi__explain_form Source\UI.Auftrag.dfm
-/mcp__delphi__write_tests TAuftrag.Speichern
-/mcp__delphi__fix_finding Source\UI.Auftrag.pas 42 empty-except
-/mcp__delphi__prepare_commit main
-@delphi:delphi://unit/UI.Auftrag Wo wird hier die Mehrwertsteuer berechnet?
+/mcp__atlas__unit_review UI.Auftrag
+/mcp__atlas__explain_form Source\UI.Auftrag.dfm
+/mcp__atlas__write_tests TAuftrag.Speichern
+/mcp__atlas__fix_finding Source\UI.Auftrag.pas 42 empty-except
+/mcp__atlas__prepare_commit main
+@atlas:atlas://unit/UI.Auftrag Wo wird hier die Mehrwertsteuer berechnet?
 ```
 
-Die Anleitungen sind deutsch, mit `"mcp": { "promptLanguage": "en" }` englisch. `"mcp": { "prompts": false }` schaltet Prompts und Vorlagen ab: `prompts/list` und `resources/templates/list` sind dann leer, `delphi://build/last` fehlt; die Werkzeuge bleiben. Beide Schlüssel stehen in der globalen `settings.json` (Seite *MCP*).
+Die Anleitungen sind deutsch, mit `"mcp": { "promptLanguage": "en" }` englisch. `"mcp": { "prompts": false }` schaltet Prompts und Vorlagen ab: `prompts/list` und `resources/templates/list` sind dann leer, `atlas://build/last` fehlt; die Werkzeuge bleiben. Beide Schlüssel stehen in der globalen `settings.json` (Seite *MCP*).
 
 Eigene Prompts des Projekts stehen in `atlas.json` unter `mcp.customPrompts`. Platzhalter `{argument}` im Text werden ersetzt (unbekannte bleiben stehen), `include` hängt Ergebnisse an: `outline`, `diagnostics`, `metrics`, `unused`, `todos`, `form`, `impact`, `dependencies`, `conventions`, `lastBuild`. Die Inhalte nehmen das Argument `file`, `unit` oder (bei `impact`) `name`; eine Unit wird für Datei-Inhalte wie bei `unit_review` aufgelöst. Die Namen der eingebauten Prompts sind vergeben: Ein eigener mit gleichem Namen fehlt in der Liste.
 
@@ -202,6 +202,7 @@ Prompts gegenüber den Befehlen des Claude-Code-Plugins (`/atlas:bauen`): Die Pl
 | `get_last_build` | `project` (optional) | Letzter Build, den der Benutzer in der IDE gestartet hat (über das IDE-Plugin, #556): Ergebnis, Art, Zeitpunkt, Dauer, Projekt, Konfiguration, Plattform, Zahl der Fehler/Warnungen/Hinweise und alle Meldungen mit Datei, Zeile, Spalte (1-basiert), Code und Text; Meldungen außerhalb von `--root` bleiben weg. `steps` nennt den Ablauf des Builds (Programm beenden, Aufgaben, Prüfung vor dem Compile, Release-Wächter, Compile) mit Ergebnis (`passed`, `finding`, `cancelled`, `skipped`), Kurztext und Dauer je Schritt (#2302); `result: cancelled` mit `reason` heißt, dass ein Schritt den Build vor dem Compile abgebrochen hat. Ohne Build: „Noch kein Build …“. Austausch über `%LOCALAPPDATA%\Atlas\build-*.json`, die der LSP-Server schreibt |
 | `get_current_issue` | `section` (`summary`, `checklist`, `body`, `comments`, `all`; Vorgabe `summary`), `format` (`text` oder `json`; Vorgabe `text`) | Lesend (#2051): das begonnene Tracker-Issue der Arbeitskopie, wie es das IDE-Plugin nach „Beginnen“ in `<gitdir>/atlas-current-issue.json` ablegt (neben `atlas-commit-prefix`, bei Worktrees im Ordner des Worktrees). `summary`: Kennung, Titel, Tracker und Projekt, Zustand, Meilenstein, Branch, begonnen und Stand der Abfrage, Checkliste mit Erledigt-Stand, Codeverweise aus der Beschreibung (Datei, Zeile, Symbol) und nur die Länge der Beschreibung; `body` die Beschreibung als Markdown, `comments` die letzten fünf Kommentare. Die Datei folgt dem Zwischenspeicher der Issue-Vorschau: Hakt jemand im Tracker etwas ab, steht es nach der nächsten Auffrischung der IDE hier. Ohne begonnenes Issue oder mit `issues.shareWithAssistants` aus fehlt die Datei, das Werkzeug sagt warum. Nie ein Token oder Anhangsadressen; abhaken und kommentieren geht nicht |
 | `get_last_tests` | `project`, `only` (`failed` (Vorgabe), `flaky`, `slow`, `leaks`, `stale`, `all`), `max` (Vorgabe 20, höchstens 500), `format` (`text`, `json`) (alle optional) | Lesend (#2409): Ergebnis des letzten Testlaufs in der IDE ohne neuen Lauf. Testprojekt, Plattform, Konfiguration, Zeitpunkt, Dauer und Zahlen; je Test Meldung, Datei und Zeile (an der fehlgeschlagenen Anweisung, wenn bekannt), erwartet und erhalten, Auszug aus dem Protokoll je Test und die Marken neu rot und wieder grün (gegenüber dem Lauf davor), wackelig (rote von den gemerkten Läufen), Leck und veraltet (Testunit seit dem Lauf gespeichert oder in der IDE ungespeichert geändert). Ohne `project` der neueste Lauf, bevorzugt eines Testprojekts unter `--root`; ohne laufende IDE die zuletzt abgelegte Fassung mit Zeitstempel. Über `max` hinaus nur die Zahl. Ablage: `%LOCALAPPDATA%\Atlas\last-tests\<Projekt>.json`, die das Plugin nach jedem Lauf schreibt (auch Teilläufe und Serien; abschaltbar mit `tests.lastRun`). Danach gezielt `run_tests` mit `tests` |
+| `get_last_selftest` | `set`, `only` (`failed` (Vorgabe), `passed`, `manual`, `notRun`, `all`), `max` (Vorgabe 20, höchstens 500), `format` (`text`, `json`) (alle optional) | Lesend (#3638): Ergebnis des letzten Selbsttests der IDE ohne neuen Lauf. Satz, Atlas-Version, Zeitpunkt, Dauer und Zählung (bestanden, fehlgeschlagen, ungültig, von Hand, nicht gelaufen); je Szenario Stand, Datei und Zeile, gescheiterter Schritt, Prüfpunkt mit erwartetem und erhaltenem Wert (und Zeit, wenn er zu langsam war) und der Auszug aus `atlas.log`, wenn dort eine Ausnahme stand. Ohne `set` der neueste Bericht, mit `set` der neueste dieses Satzes; „fehlgeschlagen“ schließt ungültige Szenarien ein. Über `max` hinaus nur die Zahl. Ablage: `%LOCALAPPDATA%\Atlas\selftest\<Zeitstempel>.json`, die das Modul Selbsttest schreibt (Lauf ohne Bedienung mit `Tools/Invoke-IdeSelfTest.ps1` oder „Bericht speichern“ im Fenster „Atlas-Selbsttest“, siehe [docs/Selbsttest.md](Selbsttest.md)); gelesen werden die 30 neuesten. Danach die Szenariodatei an der genannten Zeile lesen und gezielt neu abspielen |
 | `get_ide_context` | `include` (Liste aus `editor`, `selection`, `project`, `build`, `tabs`; Vorgabe alle), `ide` (Prozess-ID, wenn mehrere IDEs laufen; Vorgabe jüngster Stand), `format` (`text`, `json`) (alle optional) | Lesend (#2050): wo der Entwickler in der IDE gerade ist. Das Modul KI-Assistenten legt den Zustand unter `%LOCALAPPDATA%\Atlas\ide-context-<pid>.json` ab, geschrieben verzögert (500 ms Ruhe) nur nach einem Wechsel von Reiter, Methode am Cursor, Auswahl, aktivem Projekt oder Build, nicht beim Tippen in derselben Methode. Inhalt: offene Datei mit Zeile und Spalte (ab 1), ungespeichert ja/nein, Methode aus der Gliederung; Auswahl mit Bereich und Text (gekürzt auf `assistants.context.selectionMax`, ohne Text mit `assistants.context.selection` aus); aktive `.dproj` mit Konfiguration, Plattform und Projektgruppe; letzter Build mit Art, Zahlen und Fehlern/Warnungen; Reiter in ihrer Reihenfolge; Zeitpunkt und Alter des Stands. Ohne IDE „Keine IDE mit Atlas-Plugin gefunden“; läuft eine IDE ohne Modul oder mit `assistants.context` aus, nennt das Werkzeug den Grund. Code lesen und prüfen bleibt bei den übrigen Werkzeugen |
 | `ask_user` | `question`, `options` (höchstens 10; optional), `allowText` (Vorgabe `false`), `timeoutSeconds` (10–3600, Vorgabe 300) | Wartet auf den Menschen (#2620): Die Frage erscheint in der laufenden IDE als Fenster „KI-Assistent fragt“ mit den Antworten zur Auswahl, einem Feld für eine eigene Antwort (mit `allowText` oder ohne `options`) und „Antworten“, „Später“, „Abbrechen“. „Später“ schließt das Fenster, die Frage bleibt im Atlas-Statusfeld („KI: 1 Frage offen“) und kommt mit einem Klick zurück; weitere Fragen warten der Reihe nach. Ergebnis: die Antwort, abgelehnt (Abbrechen, Pause für KI, IDE beendet) oder Zeit abgelaufen. Nimmt binnen 3 s keine IDE die Frage an (keine IDE mit Atlas, Modul KI-Assistenten nicht geladen oder `assistants.questionsInIde` aus), sagt das Werkzeug, dass der Assistent im Client fragen soll. Austausch über `%LOCALAPPDATA%\Atlas\ide-questions\<pid>\` |
 | `build_project` | `project`, `mode` (`make`, `build`, `check`; Vorgabe `make`), `configuration`, `platform` (alle optional) | Startet einen Prozess (#261): baut ein Projekt in der laufenden RAD-Studio-IDE über das Atlas-Plugin (IOTAProjectBuilder), auch ohne Kommandozeilen-Compiler (Starter Edition), und liefert das Ergebnis wie `get_last_build`. Das gebaute Projekt wird das aktive der Projektgruppe (#2895); ist es in keiner IDE mit Atlas-Plugin offen, liegt aber unter `--root`, öffnet die IDE mit dem aktiven Projekt unter `--root` es nach `mcp.openProjects` (Vorgabe `ask`: Rückfrage über den Client oder im Fenster „KI-Assistent fragt“; `always`, `never`); ohne `project` das aktive Projekt, wenn es unter `--root` liegt. Konfiguration und Plattform gelten nur für diesen Build. Austausch über `%LOCALAPPDATA%\Atlas\ide-builds\<pid>\`; nimmt das Plugin den Auftrag nicht binnen 5 s an (abgeschaltet über „Builds für Claude Code“, Debugger oder anderer Build aktiv), meldet das Werkzeug den Grund |
@@ -236,18 +237,18 @@ Ob ein KI-Assistent die Atlas-Werkzeuge nutzt und wie gut sie ihm helfen, zählt
 - Aufrufe und Fehler: `isError` (fachlicher Fehler, abgeschaltetes Werkzeug) und Ausnahmen (unbekannte Ressource, fehlendes Argument eines Prompts).
 - Dauer und Antwortgröße (Bytes der JSON-Antwort), jeweils Median über die letzten 1000 Aufrufe und Höchstwert.
 - Der letzte fehlgeschlagene Aufruf je Name mit seinen Argumenten (je Argument höchstens 500 Zeichen), damit man ihn im MCP Inspector nachstellen kann. Pfade und Text sind wie im Protokoll gekennzeichnet; das anonyme Diagnosepaket ersetzt sie.
-- Ressourcenvorlagen zählen unter ihrem Muster (`delphi://unit/{name}`), nicht je Unit. Angebotene Werkzeuge stehen auch ohne Aufruf in der Liste.
+- Ressourcenvorlagen zählen unter ihrem Muster (`atlas://unit/{name}`), nicht je Unit. Angebotene Werkzeuge stehen auch ohne Aufruf in der Liste.
 - Auffällig ist eine Fehlerquote über 20 % bei mindestens 5 Aufrufen.
 
 Wo die Zahlen stehen:
 
 | Ort | Inhalt |
 |---|---|
-| `delphi://stats` | Tabellen der Sitzung, auffällige Werkzeuge, Verlauf |
+| `atlas://stats` | Tabellen der Sitzung, auffällige Werkzeuge, Verlauf |
 | `get_server_status` | Abschnitt der Sitzung (Markdown) bzw. Schlüssel `mcp` (JSON) |
 | `%LOCALAPPDATA%\Atlas\Status\server-<pid>.json` | Abschnitt `mcp` der Statusdatei des MCP-Prozesses, alle 5 s neu (für AtlasMonitor und das Fenster „Atlas-Server“) |
 | `%LOCALAPPDATA%\Atlas\Status\mcp-stats.jsonl` | Verlauf: beim Beenden eine Zeile je Werkzeug (auch ohne Aufruf) und je aufgerufener Ressource bzw. aufgerufenem Prompt mit Zeitpunkt, Client, Projektordner und Zahlen, ohne Argumente; Zeilen älter als 30 Tage fallen beim nächsten Anhängen weg |
-| AtlasMonitor, Reiter „KI-Assistenten“ | Alle laufenden MCP-Prozesse: oben je Sitzung Client, Prozess, Beginn, Projekt, Aufrufe und Fehler, darunter eine Tabelle aller Werkzeuge, Ressourcen und Prompts mit denselben Spalten wie `delphi://stats` und dem letzten fehlgeschlagenen Aufruf; auffällige Fehlerquoten rot, rechts die Einzelheiten der gewählten Zeile mit Argumenten und Meldung im Klartext. Neu alle 2 s |
+| AtlasMonitor, Reiter „KI-Assistenten“ | Alle laufenden MCP-Prozesse: oben je Sitzung Client, Prozess, Beginn, Projekt, Aufrufe und Fehler, darunter eine Tabelle aller Werkzeuge, Ressourcen und Prompts mit denselben Spalten wie `atlas://stats` und dem letzten fehlgeschlagenen Aufruf; auffällige Fehlerquoten rot, rechts die Einzelheiten der gewählten Zeile mit Argumenten und Meldung im Klartext. Neu alle 2 s |
 | IDE-Fenster „Atlas-Server“, Reiter „KI-Assistenten“ | Dieselbe Tabelle in der IDE (abschaltbar mit `server.statusWindow`), neu alle 5 s, solange das Fenster zu sehen ist; unten der letzte fehlgeschlagene Aufruf der gewählten Zeile ganz. Gelesen werden nur die Statusdateien, der IDE-Server muss dafür nicht laufen |
 | Diagnosepaket des Servers | `server/mcp-<n>.json` je MCP-Prozess am selben Ordner; anonym ohne Pfade, Namen und Argumente |
 
@@ -276,9 +277,9 @@ pwsh Tools/Start-McpInspector.ps1 -Tui
 # Kommandozeile, ein Aufruf, Ergebnis als JSON
 pwsh Tools/Start-McpInspector.ps1 -Method tools/list -Strict
 pwsh Tools/Start-McpInspector.ps1 -Method tools/call -Tool qualified_name -Arguments @{ file = 'Application/AtlasServer.dpr'; line = 1; column = 9; withParameters = $true }
-pwsh Tools/Start-McpInspector.ps1 -Method resources/read -Uri delphi://conventions -Output konventionen.json
+pwsh Tools/Start-McpInspector.ps1 -Method resources/read -Uri atlas://conventions -Output konventionen.json
 pwsh Tools/Start-McpInspector.ps1 -Method prompts/get -Prompt unit_review -Arguments @{ unit = 'Shell.Mcp' }
-pwsh Tools/Start-McpInspector.ps1 -Method resources/read -Uri delphi://unit/Shell.Mcp
+pwsh Tools/Start-McpInspector.ps1 -Method resources/read -Uri atlas://unit/Shell.Mcp
 
 # Aus bash oder cmd: Argumente als JSON (eine Hashtable kommt dort nicht an)
 pwsh Tools/Start-McpInspector.ps1 -ProjectRoot Tests/Referenzprojekt -Method tools/call -Tool get_impact -ArgumentsJson '{"name":"TKundenSuche.Suchen","depth":2}'

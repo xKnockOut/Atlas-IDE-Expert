@@ -236,6 +236,8 @@ type
     Changed: Boolean;
     /// <summary>Verworfen, weil neue Syntaxfehler entstanden wären.</summary>
     Rejected: Boolean;
+    /// <summary>Regeln, deren Korrekturen einander aufheben (#2612); '' ohne Kreis.</summary>
+    Cycle: string;
     FixCount: Integer;
     Applied: TArray<TLspBulkFixCount>;
     /// <summary>Vereinigter Diff, danach die anderen Dateien; leer ohne Änderung.</summary>
@@ -255,9 +257,78 @@ type
   ILspBulkFix = interface
     ['{F55A58A4-D3AF-41C2-8A74-75A9F7344D16}']
     /// <summary>Korrigiert AFileNames mit AFixRules ("all" = alle) ab AMinConfidence ('' = fix.minConfidence der
-    /// Datei); False mit Grund in AError. Nicht lesbare Dateien fehlen im Ergebnis.</summary>
+    /// Datei); False mit Grund in AError. Nicht lesbare Dateien fehlen im Ergebnis. AIgnoreBaseline (#2606): Auch die
+    /// Treffer, die die Baseline ausblendet, werden korrigiert.</summary>
     function Run(const AFileNames: TArray<string>; const AFixRules: TArray<string>; const AMinConfidence: string;
-      out ARun: TLspBulkFixRun; out AError: string): Boolean;
+      AIgnoreBaseline: Boolean; out ARun: TLspBulkFixRun; out AError: string): Boolean;
+  end;
+
+  /// <summary>Stelle eines Treffers im Probelauf einer Regel (atlas.server.rulePreview, #2602).</summary>
+  TLspRulePreviewSample = record
+    FileName: string;
+    Range: TTextRange;
+    Message: string;
+  end;
+
+  /// <summary>Probelauf einer Regel über eine Datei: Treffer unter den bisherigen und den überlagerten
+  /// Einstellungen, die Zähler dazu und die ersten Stellen.</summary>
+  TLspRulePreviewFile = record
+    /// <summary>Text gelesen und Umfeld vorhanden; sonst alle Zähler 0.</summary>
+    Checked: Boolean;
+    Before: Integer;
+    After: Integer;
+    Fixable: Integer;
+    InTests: Integer;
+    InBaseline: Integer;
+    Samples: TArray<TLspRulePreviewSample>;
+  end;
+
+  /// <summary>Treffer einer Regel unter überlagerten Einstellungen mit Text und relativem Pfad (atlas.baselineRule).
+  /// </summary>
+  TLspRuleOverlayFindings = record
+    Checked: Boolean;
+    RelativePath: string;
+    Text: string;
+    Findings: TArray<TRuleFinding>;
+  end;
+
+  /// <summary>Probelauf einer Regel für atlas.server.rulePreview und atlas.baselineRule (#2602); der Host fragt die
+  /// Prüfregeln. Schreibt nichts und ändert die Einstellungen des Servers nicht.</summary>
+  ILspRulePreview = interface
+    ['{A4D3E2F1-6B57-4C08-9E1A-2D7F0B8C5E64}']
+    /// <summary>Probelauf von ARuleId über AFileName mit dem Eintrag AEntryJson (Schweregrad oder Objekt wie unter
+    /// "rules"; '' = Eintrag entfernt). False mit Grund in AError bei unbekannter Regel oder unbrauchbarem Eintrag.
+    /// </summary>
+    function Preview(const AFileName, ARuleId, AEntryJson: string; out AFile: TLspRulePreviewFile;
+      out AError: string): Boolean;
+    /// <summary>Treffer der Regel in AFileName unter dem Eintrag, für die Baseline einer einzelnen Regel.</summary>
+    function Findings(const AFileName, ARuleId, AEntryJson: string; out AResult: TLspRuleOverlayFindings;
+      out AError: string): Boolean;
+  end;
+
+  /// <summary>Vorschlag für eine Regel aus dem Code an einer Stelle (#2609, atlas.server.ruleExample). Kind: none,
+  /// symbol (forbidden-symbol) oder uses (forbidden-uses).</summary>
+  TLspRuleExampleSuggestion = record
+    Kind: string;
+    /// <summary>Symbol: voll qualifizierter Name; uses: Name der Unit.</summary>
+    Name: string;
+    /// <summary>Name wie im Code geschrieben.</summary>
+    Written: string;
+    /// <summary>routine, type, constant, field, property, enumValue; '' = jede Art.</summary>
+    SymbolKind: string;
+    /// <summary>Literal oder nil als erstes Argument des Aufrufs; '' ohne.</summary>
+    FirstArgument: string;
+    Overloads: Integer;
+    DeclaringUnit: string;
+  end;
+
+  /// <summary>Vorschlag einer Regel aus dem Code für atlas.server.ruleExample (#2609); der Host fragt die Prüfregeln.
+  /// </summary>
+  ILspRuleExample = interface
+    ['{B7E4A190-5D2C-4F83-A16B-83C0D9E52F71}']
+    /// <summary>Vorschlag für Zeile und Zeichen (ab 0) in AFileName; False (Kind none) ohne.</summary>
+    function Suggest(const AFileName: string; ALine, ACharacter: Integer;
+      out ASuggestion: TLspRuleExampleSuggestion): Boolean;
   end;
 
   /// <summary>Text von atlas.server.findingsPrompt (#2570); der Host fragt die Prüfregeln.</summary>
@@ -299,6 +370,43 @@ type
     /// <summary>Baut den Fall; False mit Grund in AError.</summary>
     function Build(const ARequest: TLspMinimalCaseRequest; out AAnswer: TLspMinimalCaseAnswer;
       out AError: string): Boolean;
+  end;
+
+  /// <summary>Anfrage an atlas.server.runtimeFiles (#573).</summary>
+  TLspRuntimeFilesRequest = record
+    /// <summary>.dproj, .groupproj oder Ordner.</summary>
+    Project: string;
+    /// <summary>'' = Release.</summary>
+    Config: string;
+    /// <summary>'' = Win32.</summary>
+    Platform: string;
+  end;
+
+  /// <summary>Anfrage an atlas.server.exeSize (#559).</summary>
+  TLspExeSizeRequest = record
+    /// <summary>.dproj, .groupproj oder Ordner.</summary>
+    Project: string;
+    /// <summary>'' = Release.</summary>
+    Config: string;
+    /// <summary>'' = Win32.</summary>
+    Platform: string;
+    /// <summary>Schwelle in Bytes für kleine Units; unter 0 die Vorgabe.</summary>
+    Threshold: Int64;
+  end;
+
+  /// <summary>Größe der exe nach Units aus der Map-Datei (#559); der Host wertet das Projekt aus.</summary>
+  ILspExeSize = interface
+    ['{5E0A9C71-3B42-4D68-A1F7-C92D40E8B635}']
+    /// <summary>Wertet die Map-Datei aus; AJson ist die Antwort des Befehls. False mit Grund in AError.</summary>
+    function Run(const ARequest: TLspExeSizeRequest; out AJson, AError: string): Boolean;
+  end;
+
+  /// <summary>Laufzeitdateien eines Projekts mit Fundort auf diesem Rechner (#573); der Host wertet das Projekt aus.
+  /// </summary>
+  ILspRuntimeFiles = interface
+    ['{2997644F-787E-41D5-B182-BF35EEAC39B6}']
+    /// <summary>Ermittelt die Dateien; AJson ist die Antwort des Befehls. False mit Grund in AError.</summary>
+    function Run(const ARequest: TLspRuntimeFilesRequest; out AJson, AError: string): Boolean;
   end;
 
   /// <summary>Typen der laufenden IDE (atlas/ideTypes); threadsicher. Ohne Plugin leer.</summary>

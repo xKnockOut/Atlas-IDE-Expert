@@ -15,6 +15,7 @@ Atlas.Common.Architecture.Report.Tests
 Atlas.Common.Architecture.Service.Tests
 # Atlas.Common.Compiler
 Atlas.Common.Compiler.Backend.Tests
+Atlas.Common.Compiler.TwinPlan.Tests
 Atlas.Common.Compiler.IdeBuild.Tests
 Atlas.Common.Compiler.Tests
 # Atlas.Common.Completion
@@ -552,6 +553,7 @@ Lsp.StepFilter.Tests
 Lsp.StepTargets.Tests
 Lsp.SymbolPath.Tests
 Lsp.UnitRelations.Tests
+Lsp.InterfaceChange.Tests
 Lsp.WorkspaceCheck.Tests
 # Mcp
 Mcp.CheckTools.Tests
@@ -757,6 +759,7 @@ Atlas.Common.Architecture.Overview.Splitting.Tests
 Atlas.Common.Architecture.Overview.Tests
 Atlas.Common.Architecture.Snapshot.Tests
 Atlas.Common.Architecture.UnitRelations.Tests
+Atlas.Common.Architecture.InterfaceChange.Tests
 Atlas.Common.Architecture.UnitSplit.Tests
 Atlas.Common.Architecture.UnitSplit.Report.Tests
 Atlas.Common.Architecture.UnitSplit.Writer.Tests
@@ -961,6 +964,8 @@ Lsp.Adapters.LogMessageSink.Tests
 Atlas.Common.Testing.AffectedTests.Report.Tests
 Atlas.Common.JsonRpc.ApplyEdit.Tests
 Lsp.Baseline.Tests
+Lsp.RulePreview.Tests
+Lsp.RuleExample.Tests
 Rules.InstructionFiles.Tests
 Rules.Instructions.Tests
 Lsp.FindingsPrompt.Tests
@@ -984,7 +989,11 @@ Lsp.CompilerSwitches.Tests
 Lsp.ProjectOptions.Tests
 Lsp.ProjectChanges.Tests
 Lsp.GroupOrder.Tests
+Lsp.DeprecatedUsages.Tests
 Lsp.UnitSummary.Tests
+Lsp.ProjectSbom.Tests
+Lsp.SbomComponents.Tests
+Lsp.SbomDetails.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests
@@ -1106,6 +1115,7 @@ Adapters.Mcp.AffectedTests.Tests
 Adapters.Sbom.Files.Tests
 Adapters.Sbom.Repository.Tests
 Adapters.Mcp.Sbom.Tests
+Adapters.Lsp.Sbom.Tests
 Adapters.Mcp.DeadCode.Tests
 Adapters.Mcp.Conventions.Tests
 Atlas.Common.Compiler.MessageTexts.Tests
@@ -1144,6 +1154,7 @@ Core.DocBrowser.Projects.Tests
 Mcp.TestTools.Tests
 Mcp.ProfileTools.Tests
 Mcp.LastTests.Tests
+Mcp.LastSelfTest.Tests
 Mcp.IdeContext.Tests
 Mcp.ReportTools.Tests
 Atlas.Common.Diagnostics.RuntimeReport.Tests
@@ -1215,6 +1226,8 @@ Atlas.Common.Rationale.References.Tests
 Atlas.Common.Rationale.Scanner.Tests
 Atlas.Common.Findings.Baseline.Tests
 Atlas.Common.Findings.BulkFix.Tests
+Atlas.Common.Findings.BulkFix.Cycle.Tests
+Rules.BulkFixGuard.Tests
 Rules.Builtin.Architecture.Tests
 Rules.Builtin.FeatureCycles.Tests
 Rules.Builtin.Assembler.Tests
@@ -1383,6 +1396,8 @@ Rules.Trees.Tests
 Rules.Engine.Tests
 Rules.Providers.InheritanceDepths.Tests
 Rules.Providers.BulkFix.Tests
+Rules.Providers.RulePreview.Tests
+Rules.Providers.RuleExample.Tests
 Rules.Providers.TextChecks.Tests
 Rules.Providers.RuleDocs.Tests
 Rules.Providers.DeadCode.Tests
@@ -1405,6 +1420,7 @@ Atlas.Common.Compiler.TrapCatalog.Tests
 Atlas.Common.Compiler.Explain.Tests
 Atlas.Common.Compiler.BulkFix.Tests
 Atlas.Common.Configuration.RuleOptions.Tests
+Atlas.Common.Configuration.RuleOverlay.Tests
 Atlas.Common.Findings.Output.Tests
 Atlas.Common.Findings.Filter.Tests
 Rules.Checker.Tests
@@ -1447,6 +1463,8 @@ Atlas.Common.RuntimeFiles.Tests
 Atlas.Common.Sbom.Tests
 Atlas.Common.Sbom.Format.Tests
 Atlas.Common.Sbom.Details.Tests
+Atlas.Common.Sbom.Problems.Tests
+Atlas.Common.Sbom.Usage.Tests
 Atlas.Common.Licenses.Tests
 Atlas.Common.Licenses.Policy.Tests
 Atlas.Common.Todos.Scanner.Tests
@@ -1725,8 +1743,17 @@ Atlas.IDE.Build.OpenBuild.Hosting.Texts.Tests
 Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptions.View.Tests
 Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests
+Atlas.IDE.Build.VersionInfo.Hosting.Texts.Tests
+Atlas.IDE.Build.VersionInfo.View.Tests
+Atlas.IDE.Build.VersionInfo.Keys.Tests
 Atlas.IDE.Build.ProjectChanges.View.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
+Atlas.IDE.Build.DeprecatedUsages.View.Tests
+Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts.Tests
+Atlas.IDE.Build.RuntimeFiles.View.Tests
+Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.Tests
+Atlas.IDE.Build.ExeSize.View.Tests
+Atlas.IDE.Build.ExeSize.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Steps.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
@@ -1882,6 +1909,14 @@ Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.Hang.Tests
 Atlas.IDE.Tests.Testing.RestRun.Tests
 Atlas.IDE.Tests.Testing.FailedFirst.Tests
+Atlas.IDE.Tests.Testing.RunChanges.Tests
+Atlas.IDE.Tests.Testing.Causes.Tests
+Atlas.IDE.Tests.Testing.CauseView.Tests
+Atlas.IDE.Tests.Testing.Slowdown.Tests
+Atlas.IDE.Tests.Testing.Bisect.Tests
+Atlas.IDE.Tests.Testing.BisectGroup.Tests
+Atlas.IDE.Tests.Testing.BisectRuns.Tests
+Atlas.IDE.Tests.Testing.BisectTexts.Tests
 Atlas.IDE.Tests.Testing.ResultBook.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests
 Atlas.IDE.Tests.Testing.StatusField.Tests
@@ -1936,6 +1971,7 @@ Atlas.IDE.Build.Tasks.Setup.Model.Tests
 Atlas.IDE.Build.StartProfiles.Picker.Tests
 Atlas.IDE.Build.StartProfiles.Launch.Tests
 Atlas.IDE.Build.StartProfiles.AfterWatch.Tests
+Atlas.IDE.Build.StartProfiles.Edit.Texts.Tests
 Atlas.IDE.Build.OpenBuild.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Plan.Tests
 Atlas.IDE.VersionControl.Repository.Plan.Tests
@@ -1973,6 +2009,15 @@ Atlas.IDE.Search.Find.KeptLists.Tests
 Atlas.IDE.Search.Find.BookmarkPlaces.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
+Atlas.IDE.Rules.RuleEditor.Conflicts.Tests
+Atlas.IDE.Rules.RuleEditor.Ignored.Tests
+Atlas.IDE.Rules.Shell.RuleDraftRun.Tests
+Atlas.IDE.Rules.RuleFromExample.Hosting.Summary.Tests
+Atlas.IDE.Rules.RuleFromExample.Command.Tests
+Atlas.IDE.Rules.RuleFromExample.Draft.Tests
+Atlas.IDE.Rules.RulePreview.Hosting.Summary.Tests
+Atlas.IDE.Rules.RulePreview.Review.Tests
+Atlas.IDE.Rules.RulePreview.Run.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.StepOverview.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.Tests
@@ -1986,6 +2031,7 @@ Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests
 Atlas.IDE.BuildPipeline.Pipeline.SourceInfo.Tests
 Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage.Tests
@@ -2049,7 +2095,9 @@ Adapters.Lsp.SourceActions.Tests
 Adapters.Lsp.RuleCatalog.Tests
 Adapters.Lsp.FindingsPrompt.Tests
 Adapters.Lsp.BulkFix.Tests
+Adapters.Lsp.RulePreview.Tests
 Adapters.Lsp.MinimalCase.Tests
+Adapters.Lsp.RuleExample.Tests
 Mcp.Tools.Issue.Tests
 Mcp.Tools.IssueText.Tests
 Atlas.IDE.Designer.Forms.Names.Tests
@@ -2067,6 +2115,7 @@ Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
 Atlas.Common.Findings.SuppressionPatterns.Tests
+Atlas.Common.Findings.BaselineReport.Tests
 Lsp.ConfigurationProtocol.Tests
 Atlas.Plugin.Hover.DebugValue.Tests
 Atlas.IDE.Debugger.Debug.Visualizers.Tests
@@ -2109,6 +2158,8 @@ Atlas.IDE.Rules.FalseAlarm.Report.Tests
 Atlas.IDE.Rules.Patterns.Apply.Tests
 Atlas.IDE.Rules.Patterns.Runner.Tests
 Atlas.IDE.Rules.Patterns.Report.Tests
+Atlas.IDE.Rules.BaselineView.Report.Tests
+Atlas.IDE.Rules.BaselineView.Runner.Tests
 Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
@@ -2121,6 +2172,7 @@ Atlas.IDE.SelfTest.Scenarios.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Reader.Tests
 Atlas.IDE.SelfTest.Shell.Texts.Tests
 Atlas.IDE.SelfTest.Scenarios.Schema.Tests
+Atlas.IDE.SelfTest.Scenarios.Smoke.Tests
 Atlas.IDE.SelfTest.Scenarios.Runner.Tests
 Atlas.IDE.SelfTest.Scenarios.Paths.Tests
 Atlas.IDE.SelfTest.Scenarios.Failures.Tests
@@ -2142,4 +2194,22 @@ Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests
+Atlas.Common.RuntimeFiles.Locations.Tests
+Core.RuntimeFiles.Tests
+Lsp.RuntimeFiles.Tests
+Adapters.Lsp.RuntimeFiles.Tests
+Adapters.RuntimeFiles.Environment.Tests
+Shell.Composition.RuntimeFiles.Tests
+Atlas.Common.ExeSize.Tests
+Core.ExeSize.Tests
+Lsp.ExeSize.Tests
+Adapters.Lsp.ExeSize.Tests
+Shell.Composition.ExeSize.Tests
+Atlas.IDE.SelfTest.Shell.AutoRun.Tests
 Core.Linter.Patterns.Tests
+Core.Linter.BaselineRun.Tests
+Atlas.IDE.Editor.Adapters.SelfTestSource.Tests
+Atlas.IDE.Editor.Completion.Hosting.ProbeValue.Tests
+Atlas.IDE.Editor.Hover.Hosting.ProbeValue.Tests
+Atlas.IDE.Editor.Signature.Hosting.ProbeView.Tests
+Atlas.IDE.Base.Adapters.SelfTestProblems.Tests
