@@ -77,6 +77,28 @@ type
     procedure WithoutProjectSaysSo;
     [Test]
     procedure BarViewMarksLostSteps;
+    [Test]
+    procedure WithoutEditorSaysSo;
+    [Test]
+    procedure CancelledOrBlankInputRecordsNothing;
+    [Test]
+    procedure RecordWithoutProjectSaysSo;
+    [Test]
+    procedure RecordTourAnnouncesNameAndContinuesExisting;
+    [Test]
+    procedure PlayWithoutToursSaysSo;
+    [Test]
+    procedure PreviousGoesBackAndEarlierStopsAtFirst;
+    [Test]
+    procedure EditRenamesStepInFile;
+    [Test]
+    procedure RemovingLastStepEndsTheTour;
+    [Test]
+    procedure DeleteTourRemovesFileAndHidesBar;
+    [Test]
+    procedure AddStepWhilePlayingUpdatesBar;
+    [Test]
+    procedure PressWithoutPlayingHidesBar;
   end;
 
 implementation
@@ -85,7 +107,8 @@ uses
   System.IOUtils,
   Atlas.Tests.TempFolder,
   Atlas.IDE.Bookmarks.Marks.Tours,
-  Atlas.IDE.Bookmarks.Marks.TourService;
+  Atlas.IDE.Bookmarks.Marks.TourService,
+  Atlas.IDE.Bookmarks.Marks.Texts;
 
 const
   cText = 'unit Kunde;'#13#10'interface'#13#10'implementation'#13#10'procedure Laden;'#13#10'begin'#13#10 +
@@ -353,6 +376,150 @@ begin
   Assert.IsTrue(mView.Lost);
   Assert.AreEqual('nicht gefunden · Prüfung', mView.Text);
   Assert.AreEqual('', TAtlasIdeTours.BarView(TAtlasTours.New(FProject, 'Leer'), 0).Title, 'ohne Schritte');
+end;
+
+procedure TAtlasTourServiceTests.WithoutEditorSaysSo;
+var
+  mTour: TAtlasTour;
+begin
+  StartWith(FProject);
+  FFake.FileName := '';
+  TAtlasIdeTours.AddStep;
+  Assert.IsTrue(FMessages.Contains(TAtlasMarksTexts.Text(TAtlasMarksTextId.TourNoEditor)), FMessages);
+  Assert.IsFalse(TAtlasTours.LoadTour(FProject, TAtlasTours.FileFor(FProject, 'Einstieg'), mTour),
+    'nichts aufgenommen');
+end;
+
+procedure TAtlasTourServiceTests.CancelledOrBlankInputRecordsNothing;
+var
+  mTour: TAtlasTour;
+begin
+  StartWith(FProject);
+  FFake.Line := 5;
+  // Name abgebrochen: keine Aufnahme.
+  TAtlasIdeTours.AddStep;
+  Assert.IsFalse(TAtlasTours.LoadTour(FProject, TAtlasTours.FileFor(FProject, 'Einstieg'), mTour), 'ohne Name');
+  // Name ohne gültige Zeichen: keine Aufnahme.
+  FFake.Answers := TArray<string>.Create('   ');
+  TAtlasIdeTours.AddStep;
+  Assert.AreEqual('', FMessages, 'keine Meldung');
+  // Name da, Schritttext leer: der Rundgang beginnt, aber ohne Schritt.
+  FFake.Answers := TArray<string>.Create('Einstieg', '  ');
+  TAtlasIdeTours.AddStep;
+  Assert.IsFalse(FMessages.Contains(TAtlasMarksTexts.Fmt(TAtlasMarksTextId.TourStepAdded, [1, 'Einstieg'])),
+    'kein Schritt hinzugefügt: ' + FMessages);
+end;
+
+procedure TAtlasTourServiceTests.RecordWithoutProjectSaysSo;
+begin
+  StartWith('');
+  FFake.Answers := TArray<string>.Create('Einstieg');
+  FFake.Line := 5;
+  TAtlasIdeTours.RecordTour;
+  Assert.IsTrue(FMessages.Contains(TAtlasMarksTexts.Text(TAtlasMarksTextId.TourNoProject)), FMessages);
+end;
+
+procedure TAtlasTourServiceTests.RecordTourAnnouncesNameAndContinuesExisting;
+var
+  mPlaying: TAtlasTour;
+begin
+  StartWith(FProject);
+  RecordTwoSteps;
+  FMessages := '';
+  FFake.Answers := TArray<string>.Create('Einstieg');
+  TAtlasIdeTours.RecordTour;
+  Assert.IsTrue(FMessages.Contains(TAtlasMarksTexts.Fmt(TAtlasMarksTextId.TourRecording, ['Einstieg'])), FMessages);
+  // Der bestehende Rundgang wird geladen: der nächste Schritt ist der dritte.
+  FFake.Answers := TArray<string>.Create('Noch ein Schritt');
+  FFake.Line := 7;
+  TAtlasIdeTours.AddStep;
+  Assert.IsTrue(FMessages.Contains(TAtlasMarksTexts.Fmt(TAtlasMarksTextId.TourStepAdded, [3, 'Einstieg'])), FMessages);
+  Assert.AreEqual(-1, TAtlasIdeTours.Playing(mPlaying), 'nichts läuft');
+end;
+
+procedure TAtlasTourServiceTests.PlayWithoutToursSaysSo;
+begin
+  StartWith(FProject);
+  TAtlasIdeTours.PlayTour;
+  Assert.IsFalse(FFake.BarShown);
+  Assert.IsTrue(FMessages.Contains(TAtlasMarksTexts.Fmt(TAtlasMarksTextId.TourNone, ['Demo.dproj'])), FMessages);
+end;
+
+procedure TAtlasTourServiceTests.PreviousGoesBackAndEarlierStopsAtFirst;
+var
+  mTour: TAtlasTour;
+begin
+  StartWith(FProject);
+  RecordTwoSteps;
+  TAtlasIdeTours.PlayTour;
+  TAtlasIdeTours.Press(TAtlasTourButton.Next);
+  TAtlasIdeTours.Press(TAtlasTourButton.Previous);
+  Assert.AreEqual('Rundgang „Einstieg“ · Schritt 1 von 2', FFake.Bar.Title);
+  Assert.AreEqual(0, TAtlasIdeTours.Playing(mTour), 'Schritt 0');
+  TAtlasIdeTours.Press(TAtlasTourButton.Earlier);
+  TAtlasTours.LoadTour(FProject, TAtlasTours.FileFor(FProject, 'Einstieg'), mTour);
+  Assert.AreEqual('Hier wird geprüft', mTour.Steps.Bookmarks[0].Name, 'der erste Schritt bleibt vorn');
+end;
+
+procedure TAtlasTourServiceTests.EditRenamesStepInFile;
+var
+  mTour: TAtlasTour;
+begin
+  StartWith(FProject);
+  RecordTwoSteps;
+  TAtlasIdeTours.PlayTour;
+  FFake.Answers := TArray<string>.Create('Neu formuliert');
+  TAtlasIdeTours.Press(TAtlasTourButton.Edit);
+  Assert.AreEqual('Neu formuliert', FFake.Bar.Text, 'die Leiste zeigt den neuen Text');
+  TAtlasTours.LoadTour(FProject, TAtlasTours.FileFor(FProject, 'Einstieg'), mTour);
+  Assert.AreEqual('Neu formuliert', mTour.Steps.Bookmarks[0].Name, 'in der Datei');
+end;
+
+procedure TAtlasTourServiceTests.RemovingLastStepEndsTheTour;
+begin
+  StartWith(FProject);
+  FFake.Answers := TArray<string>.Create('Einstieg', 'Einziger Schritt');
+  FFake.Line := 5;
+  TAtlasIdeTours.AddStep;
+  TAtlasIdeTours.PlayTour;
+  Assert.IsTrue(FFake.BarShown);
+  TAtlasIdeTours.Press(TAtlasTourButton.Remove);
+  Assert.IsFalse(FFake.BarShown, 'Leiste weg');
+  Assert.IsTrue(FMessages.Contains(TAtlasMarksTexts.Fmt(TAtlasMarksTextId.TourEmpty, ['Einstieg'])), FMessages);
+end;
+
+procedure TAtlasTourServiceTests.DeleteTourRemovesFileAndHidesBar;
+var
+  mTour: TAtlasTour;
+begin
+  StartWith(FProject);
+  RecordTwoSteps;
+  TAtlasIdeTours.PlayTour;
+  Assert.IsTrue(FFake.BarShown);
+  TAtlasIdeTours.DeleteTour;
+  Assert.IsFalse(FFake.BarShown, 'der laufende Rundgang ist weg');
+  Assert.IsFalse(TAtlasTours.LoadTour(FProject, TAtlasTours.FileFor(FProject, 'Einstieg'), mTour), 'Datei gelöscht');
+  Assert.AreEqual(-1, TAtlasIdeTours.Playing(mTour));
+end;
+
+procedure TAtlasTourServiceTests.AddStepWhilePlayingUpdatesBar;
+begin
+  StartWith(FProject);
+  RecordTwoSteps;
+  TAtlasIdeTours.PlayTour;
+  FFake.Answers := TArray<string>.Create('Dritter Schritt');
+  FFake.Line := 7;
+  TAtlasIdeTours.AddStep;
+  Assert.AreEqual('Rundgang „Einstieg“ · Schritt 1 von 3', FFake.Bar.Title, 'die Leiste kennt den neuen Schritt');
+  Assert.IsTrue(FFake.Bar.CanNext);
+end;
+
+procedure TAtlasTourServiceTests.PressWithoutPlayingHidesBar;
+begin
+  StartWith(FProject);
+  FFake.BarShown := True;
+  TAtlasIdeTours.Press(TAtlasTourButton.Next);
+  Assert.IsFalse(FFake.BarShown, 'ohne laufenden Rundgang geht die Leiste weg');
 end;
 
 initialization
