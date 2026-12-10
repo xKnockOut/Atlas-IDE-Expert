@@ -819,8 +819,16 @@ end;
 function TAtlasSettingsCatalog.IsProjectPath(const APath: string): Boolean;
 var
   mPath: string;
+  mIndex: Integer;
 begin
   Result := False;
+  // Eine globale Einstellung unterhalb eines Projektobjekts (tests.benchmark.runs unter tests.benchmark, #2622)
+  // ist kein Projektpfad: Nur Schlüssel ohne eigenen Katalogeintrag oder mit Projektpfad gleich Schlüssel zählen.
+  mIndex := IndexOfKey(APath);
+  if (mIndex >= 0) and not SameText(FEntries[mIndex].ProjectPath, APath) then
+  begin
+    Exit;
+  end;
   for mPath in FProjectPaths do
   begin
     if SameText(mPath, APath) or SameText(mPath + '.', Copy(APath, 1, Length(mPath) + 1)) then

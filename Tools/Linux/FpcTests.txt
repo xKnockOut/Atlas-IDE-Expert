@@ -2194,6 +2194,7 @@ Atlas.IDE.Debugger.Debug.DisplayRules.Tests
 Atlas.Plugin.Settings.VisualizerKinds.Tests
 Atlas.Text.DebugDisplay.Contract.Tests
 Atlas.Plugin.Settings.Contract.VisualizerKinds.Tests
+Atlas.Plugin.Settings.Transfer.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardCards.Tests
 Atlas.IDE.Tracker.Issues.Vcs.Tests
 Atlas.IDE.Tracker.Issues.IssueViewRules.Tests
