@@ -38,7 +38,6 @@ uses
   Atlas.IDE.Build.Shell.DeprecatedUsages,
   Atlas.IDE.Build.Shell.Components,
   Atlas.IDE.Build.Shell.VersionInfo,
-  Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.InternalErrors,
@@ -224,7 +223,7 @@ function VersionInfoCommand: TAtlasModuleCommand;
 begin
   Result := Default(TAtlasModuleCommand);
   Result.Id := 'Atlas.VersionInfo';
-  Result.Caption := TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.Command);
+  Result.Caption := TAtlasBuildShellVersionInfo.Caption;
   Result.Run := TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellVersionInfo.Show);
   Result.Visible := VersionInfoVisible;
 end;
