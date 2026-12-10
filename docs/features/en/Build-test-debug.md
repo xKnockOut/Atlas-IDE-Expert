@@ -421,6 +421,26 @@ Setting: `dialogs.pathEditor`
 
 Setting: `build.searchPathDoctor`
 
+<a id="window-atlasconditionalsymbols"></a>
+### Conditional symbols
+
+"Why is this branch never active?" `{$IFDEF DEBGU}` is no error for the compiler: the symbol is set nowhere, the branch simply never runs. The window shows all symbols of a project with their tests and definitions and finds such typos before anyone notices.
+
+- Command *Atlas › Build › Conditional symbols …* (and in the command palette) for the active project; it reads the project file, the source files of the project and their include files
+- One row per symbol: *Symbol*, *Finding*, *Tests* (number of `{$IFDEF}`, `{$IFNDEF}` and `Defined(…)` in `{$IF}`/`{$ELSEIF}`) and *Set by*
+  - Finding *unknown*: the symbol is tested but set nowhere (in its own file and its include files neither by `{$DEFINE}` nor in the project options nor from outside); the window shows the place of the first test
+  - Finding *never tested*: the symbol is set (project option or `{$DEFINE}`) but no test in the project asks for it (a leftover after a refactoring; a symbol from `conditionals.external` does not count)
+  - *Set by*: compiler (defaults such as `MSWINDOWS` or `VER370`), project options (all configurations or "n of m", for example Release only), `{$DEFINE}` with the number of places, or `conditionals.external`
+  - "Also symbols without a finding" shows all of them; compiler symbols appear only when they are tested
+- A double click or *Go to first test* opens the place in the editor, *Go to definition* the first `{$DEFINE}`; a symbol that only comes from the project options has no place in the source code and says so
+- If an include file cannot be read, the window shows a warning ("Uncertain"): symbols in it are unknown and are not reported there
+- The rule `undefined-conditional` (find bugs, warning) reports the same unknown tests right in the editor and suggests the most similar known symbol ("did you mean DEBUG?"); the quick fix replaces the symbol. A symbol that is set only in Release also counts as known when checking Debug; a `{$DEFINE}` in another unit does not count, because Delphi does not pass definitions from unit to unit
+- Symbols the build sets from outside (for example on the command line or a build server) go into Settings › Check rules as `conditionals.external` (case-insensitive, in the `atlas.json` of the project); they count as known and appear as "set by conditionals.external"
+- The MCP tool `get_conditional_symbols` gives an AI assistant the same data; the server command is `atlas.server.conditionalSymbols`
+- Limits: the server reads the project options from the saved `.dproj`; what is changed in the IDE but not saved yet it sees only after saving. Definitions count per file (include files included), not from unit to unit
+
+Setting: `build.conditionalSymbols`
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

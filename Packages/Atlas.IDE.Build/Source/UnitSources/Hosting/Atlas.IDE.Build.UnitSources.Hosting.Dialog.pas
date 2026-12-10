@@ -340,11 +340,7 @@ end;
 
 procedure TAtlasUnitSourcesDialog.SelectRow(AIndex: Integer);
 begin
-  if (AIndex >= 0) and (AIndex < FList.Items.Count) then
-  begin
-    FList.Selected := FList.Items[AIndex];
-    FList.ItemFocused := FList.Items[AIndex];
-  end;
+  FList.SelectRow(AIndex);
   UpdateButtons;
 end;
 

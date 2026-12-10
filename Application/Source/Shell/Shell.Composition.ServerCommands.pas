@@ -83,6 +83,8 @@ type
     function SbomSettings: TLspSbomSettingsFunc;
     function RunProjectOptionSearch(const AArguments: TJSONArray): TJSONValue;
     function RunUnitSources(const AArguments: TJSONArray): TJSONValue;
+    function RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
+    function ExternalConditionalsOf(const AProject: string): TArray<string>;
     function UnitSourcesOf(const AProject: string; out ALookup: IUnitLookup; out AIndex: ISymbolIndex): Boolean;
     function ProjectWorkspaces: TArray<TCoreWorkspace>;
     /// <summary>Arbeitsbereiche mit Index-Cache und den Prozessen daran (#62).</summary>
@@ -126,6 +128,7 @@ uses
   Shell.Composition.Sbom,
   Lsp.ProjectOptionSearch,
   Lsp.UnitSources,
+  Lsp.ConditionalOverview,
   Core.Linter.Files,
   Rules.SettingsCatalog,
   Lsp.PullDiagnostics,
@@ -499,6 +502,46 @@ begin
   Result := TLspUnitSources.Run(AArguments, mFind);
 end;
 
+function TShellServerCommands.ExternalConditionalsOf(const AProject: string): TArray<string>;
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  // Die Einstellungen des Arbeitsbereichs, der das Projekt geladen hat; sonst gibt es keine Symbole von außen.
+  Result := nil;
+  for mWorkspace in ProjectWorkspaces do
+  begin
+    if SameText(TProjectPaths.Normalize(mWorkspace.State.ProjectFileName), TProjectPaths.Normalize(AProject)) then
+    begin
+      Exit(mWorkspace.Configuration.Settings.ConditionalsExternal);
+    end;
+  end;
+end;
+
+function TShellServerCommands.RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
+var
+  mSources: TLspConditionalSources;
+begin
+  // Bedingte Symbole des Projekts (#572): gelesen wird von der Platte, ein Projekt muss nicht geladen sein.
+  mSources := Default(TLspConditionalSources);
+  mSources.DefaultProject := FServices.ActiveProject();
+  mSources.External :=
+    function(const AProject: string): TArray<string>
+    begin
+      Result := ExternalConditionalsOf(AProject);
+    end;
+  mSources.FileExists :=
+    function(const AFileName: string): Boolean
+    begin
+      Result := TFile.Exists(AFileName);
+    end;
+  mSources.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TLinterFiles.ReadText(AFileName, AText);
+    end;
+  Result := TLspConditionalOverview.Run(AArguments, mSources);
+end;
+
 function TShellServerCommands.ProjectWorkspaces: TArray<TCoreWorkspace>;
 var
   mWorkspace: TCoreWorkspace;
@@ -565,6 +608,8 @@ begin
   ACommands.RegisterConcurrent(TLspProjectOptionSearch.cCommand, RunProjectOptionSearch);
   // Suchpfad-Doktor (#2624).
   ACommands.RegisterConcurrent(TLspUnitSources.cCommand, RunUnitSources);
+  // Bedingte Symbole des Projekts (#572).
+  ACommands.RegisterConcurrent(TLspConditionalOverview.cCommand, RunConditionalSymbols);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);

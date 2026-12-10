@@ -998,6 +998,7 @@ Lsp.SbomComponents.Tests
 Lsp.SbomDetails.Tests
 Lsp.ProjectOptionSearch.Tests
 Lsp.UnitSources.Tests
+Lsp.ConditionalOverview.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests
@@ -1228,8 +1229,13 @@ Atlas.Common.Projects.Options.Tests
 Atlas.Common.Projects.OptionCatalog.Tests
 Atlas.Common.Projects.OptionSearch.Tests
 Atlas.Common.Projects.Changes.Tests
+Atlas.Common.Projects.ConditionalSymbols.Tests
+Atlas.Common.Projects.ConditionalOverview.Tests
+Atlas.Common.Projects.ConditionalReport.Tests
+Atlas.Common.Pascal.ConditionalScanner.Tests
 Atlas.Common.Projects.UnitSources.Tests
 Atlas.Common.Index.UnitSources.Tests
+Atlas.Common.Projects.UnitLookup.Tests
 Atlas.Common.Projects.UnitListings.Tests
 Atlas.Common.Projects.UnitSearchOrder.Tests
 Atlas.Common.Query.Engine.Tests
@@ -1351,6 +1357,7 @@ Rules.Builtin.ProjectSourceLayout.Tests
 Rules.Builtin.PackageKind.Tests
 Rules.Builtin.ProjectBuildConfig.Tests
 Rules.Builtin.ProjectDefineScope.Tests
+Rules.Builtin.UndefinedConditional.Tests
 Rules.Builtin.ProjectStartup.Tests
 Rules.Builtin.ProjectFormComment.Tests
 Rules.Builtin.Performance.DynamicArrays.Tests
@@ -1778,6 +1785,8 @@ Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette.Tests
 Atlas.IDE.Build.PathEditor.Hosting.Texts.Tests
 Atlas.IDE.Build.UnitSources.View.Tests
 Atlas.IDE.Build.UnitSources.Hosting.Texts.Tests
+Atlas.IDE.Build.ConditionalSymbols.View.Tests
+Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Steps.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests

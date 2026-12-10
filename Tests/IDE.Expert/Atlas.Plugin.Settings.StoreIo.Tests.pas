@@ -535,6 +535,7 @@ procedure SetRoundTripCommands(var ASettings: TAtlasPluginSettings);
 begin
   ASettings.DialogsProjectOptionsSearch := False;
   ASettings.BuildSearchPathDoctor := False;
+  ASettings.BuildConditionalSymbols := False;
   ASettings.TodoList := False;
   ASettings.MetricsReport := False;
   ASettings.TeamFile := False;
@@ -787,6 +788,7 @@ procedure AssertRoundTripCommands(const ALoaded: TAtlasPluginSettings);
 begin
   Assert.IsFalse(ALoaded.DialogsProjectOptionsSearch, 'dialogs.projectOptionsSearch (#792)');
   Assert.IsFalse(ALoaded.BuildSearchPathDoctor, 'build.searchPathDoctor (#2624)');
+  Assert.IsFalse(ALoaded.BuildConditionalSymbols, 'build.conditionalSymbols (#572)');
   Assert.IsFalse(ALoaded.BuildInterfaceChangeCost, 'build.interfaceChangeCost (#2636)');
   Assert.IsFalse(ALoaded.TodoList);
   Assert.IsFalse(ALoaded.MetricsReport);

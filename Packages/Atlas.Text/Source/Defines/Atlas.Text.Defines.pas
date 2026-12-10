@@ -21,6 +21,9 @@ type
     /// <summary>Setzt der Compiler ASymbol auf einer Plattform oder in einer Version selbst (MSWINDOWS, ANDROID,
     /// CPUX64, VER360, CONSOLE, DEBUG …)? Groß-/Kleinschreibung egal.</summary>
     class function IsCompilerSymbol(const ASymbol: string): Boolean; static;
+    /// <summary>Die Symbole, die der Compiler je nach Plattform, Projektart oder Option selbst setzt, ohne die
+    /// VERnnn je Version (Großschreibung).</summary>
+    class function CompilerSymbols: TArray<string>; static;
   end;
 
 implementation
@@ -29,13 +32,16 @@ uses
   System.SysUtils;
 
 const
-  /// <summary>Symbole, die der Compiler je nach Plattform, Projektart oder Option selbst setzt.</summary>
-  cCompilerSymbols: array[0..45] of string = ('CONDITIONALEXPRESSIONS', 'UNICODE', 'NATIVECODE', 'ASSEMBLER',
+  /// <summary>Symbole, die der Compiler je nach Plattform, Projektart oder Option selbst setzt, dazu
+  /// IMPLICITBUILDING (Kopf jeder .dpk) und die verbreiteten des Free Pascal (FPC, UNIX …), die Code für beide
+  /// Compiler abfragt.</summary>
+  cCompilerSymbols: array[0..56] of string = ('CONDITIONALEXPRESSIONS', 'UNICODE', 'NATIVECODE', 'ASSEMBLER',
     'MSWINDOWS', 'WIN32', 'WIN64', 'LINUX', 'LINUX32', 'LINUX64', 'MACOS', 'MACOS32', 'MACOS64', 'IOS', 'IOS32',
     'IOS64', 'IOSSIMULATOR', 'ANDROID', 'ANDROID32', 'ANDROID64', 'POSIX', 'POSIX32', 'POSIX64', 'CPU386', 'CPUX86',
     'CPUX64', 'CPUARM', 'CPUARM32', 'CPUARM64', 'CPU32BITS', 'CPU64BITS', 'LLVM', 'EXTERNALLINKER', 'CONSOLE',
     'BCB', 'DCC', 'ELF', 'PC_MAPPED_EXCEPTIONS', 'PIC', 'UNDERSCOREIMPORTNAME', 'WEAKREF', 'WEAKINSTREF',
-    'WEAKINTFREF', 'AUTOREFCOUNT', 'NEXTGEN', 'ALIGN_STACK');
+    'WEAKINTFREF', 'AUTOREFCOUNT', 'NEXTGEN', 'ALIGN_STACK', 'IMPLICITBUILDING', 'FPC', 'UNIX', 'DARWIN', 'BSD',
+    'WINDOWS', 'CPUX86_64', 'CPUI386', 'CPUAARCH64', 'ENDIAN_LITTLE', 'ENDIAN_BIG');
 
 type
   /// <summary>Symbole, die der Compiler für eine Plattform setzt (durch Leerzeichen getrennt).</summary>
@@ -116,6 +122,17 @@ begin
   else
   begin
     Result := 0;
+  end;
+end;
+
+class function TTextDefines.CompilerSymbols: TArray<string>;
+var
+  mIndex: Integer;
+begin
+  SetLength(Result, Length(cCompilerSymbols));
+  for mIndex := 0 to High(cCompilerSymbols) do
+  begin
+    Result[mIndex] := cCompilerSymbols[mIndex];
   end;
 end;
 

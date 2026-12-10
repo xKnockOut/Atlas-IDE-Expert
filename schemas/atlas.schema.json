@@ -2690,6 +2690,27 @@
       "x-control": "Liste mit Hinzufügen/Entfernen",
       "x-issue": "#64"
     },
+    "conditionals": {
+      "type": "object",
+      "description": "Bedingte Symbole (#572): Symbole, die der Build von außen setzt (Kommandozeile, Build-Server) und die in keiner .dproj und keinem {$DEFINE} stehen. Die Regel undefined-conditional meldet sie nicht als unbekannt.",
+      "x-description-en": "Conditional symbols (#572): symbols the build sets from outside (command line, build server) that appear in no .dproj and no {$DEFINE}. The rule undefined-conditional does not report them as unknown.",
+      "additionalProperties": false,
+      "properties": {
+        "external": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Symbole ohne Groß-/Kleinschreibung, z. B. \"CI_BUILD\": Abfragen dieser Symbole gelten als bekannt.",
+          "x-description-en": "Symbols, case-insensitive, e.g. \"CI_BUILD\": queries of these symbols count as known."
+        }
+      },
+      "x-scope": "project",
+      "x-page": "Prüfregeln",
+      "x-control": "Liste mit Hinzufügen/Entfernen",
+      "x-issue": "#572"
+    },
     "dfmPropertyRules": {
       "type": "array",
       "default": [],

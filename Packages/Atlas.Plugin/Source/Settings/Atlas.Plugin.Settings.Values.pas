@@ -618,6 +618,8 @@ type
       write FBuild.DialogsProjectOptionsSearch;
     property DialogsPathEditor: Boolean read FBuild.DialogsPathEditor write FBuild.DialogsPathEditor;
     property BuildSearchPathDoctor: Boolean read FBuild.BuildSearchPathDoctor write FBuild.BuildSearchPathDoctor;
+    property BuildConditionalSymbols: Boolean read FBuild.BuildConditionalSymbols
+      write FBuild.BuildConditionalSymbols;
     property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
       write FBuild.BuildSwitchesInStatusBar;
     property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;

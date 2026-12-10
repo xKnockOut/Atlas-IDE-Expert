@@ -3,7 +3,7 @@
 // Allgemeine Abschnitte von atlas.json: Delphi-Version, Sprache, Kodierung,
 // Projekt, Konfiguration, Plattform, Speicher und Zeitlimit, Protokoll,
 // server, diagnostics, experimental sowie die Editorbefehle completeBlocks,
-// slashCommands, usesCommand, sortUses, usesKeep und deadCode.
+// slashCommands, usesCommand, sortUses, usesKeep, deadCode und conditionals.
 
 interface
 
@@ -31,7 +31,8 @@ type
   TGeneralOptionsText = (UnknownDelphiVersionExpectedE, UnknownDelphiVersionExpectedE2, AllowedAreDeEnAnd,
     UnknownEncodingExpectedUtf8, MemoryBudgetMbMustBeAWhole, RequestTimeoutMsMustBeAWhole, AllowedAreDebugInfoWarning,
     DiagnosticsLogDaysMustBeA, AllowedAreTrueFalseAlphabetic, UsesKeepMustBeAList, DeadCodeMustBeAList,
-    SlashCommandsDisabledMustBeA, AllowedAreCommentsLines, AllowedAreOriginAlphabetic, CheckThreadsMustBeAWhole);
+    SlashCommandsDisabledMustBeA, AllowedAreCommentsLines, AllowedAreOriginAlphabetic, CheckThreadsMustBeAWhole,
+    ConditionalsMustBeAList);
 
 const
   cTexts: array[TGeneralOptionsText] of TAtlasText = (
@@ -59,7 +60,9 @@ const
     (De: 'Erlaubt sind "origin", "alphabetic" und "namespace"';
      En: 'Allowed are "origin", "alphabetic" and "namespace"'),
     (De: '"checkThreads" muss eine ganze Zahl von 0 (automatisch) bis 64 sein';
-     En: '"checkThreads" must be a whole number from 0 (automatic) to 64'));
+     En: '"checkThreads" must be a whole number from 0 (automatic) to 64'),
+    (De: '"conditionals.external" muss eine Liste von Symbolen sein';
+     En: '"conditionals.external" must be a list of symbols'));
 
 {$SCOPEDENUMS OFF}
 
@@ -488,6 +491,33 @@ begin
   ATarget.DeadCodeKeepPatterns := ASource.DeadCodeKeepPatterns;
 end;
 
+{ conditionals }
+
+procedure ReadExternalConditionals(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mItems: TArray<string>;
+begin
+  if AReader.ExpectStrings(AValue, 'conditionals.' + AKey, cTexts[TGeneralOptionsText.ConditionalsMustBeAList].Text,
+    mItems) then
+  begin
+    ASettings.ConditionalsExternal := mItems;
+  end;
+end;
+
+const
+  cConditionalsMembers: array[0..0] of TMemberOption = ((Key: 'external'; Read: ReadExternalConditionals));
+
+procedure ReadConditionals(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
+begin
+  AReader.ReadObject(ANode, 'conditionals', [], cConditionalsMembers, ASettings);
+end;
+
+procedure TakeConditionals(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
+begin
+  ATarget.ConditionalsExternal := ASource.ConditionalsExternal;
+end;
+
 { slashCommands }
 
 procedure ReadSlashDisabled(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
@@ -583,7 +613,7 @@ begin
 end;
 
 const
-  cSections: array[0..23] of TConfigurationSection = (
+  cSections: array[0..24] of TConfigurationSection = (
     (Section: 'delphiVersion'; Read: ReadDelphiVersion; Take: TakeDelphiVersion),
     (Section: 'minDelphiVersion'; Read: ReadMinDelphiVersion; Take: TakeMinDelphiVersion),
     (Section: 'language'; Read: ReadLanguage; Take: TakeLanguage),
@@ -606,6 +636,7 @@ const
     (Section: 'usesGroupStyle'; Read: ReadUsesGroupStyle; Take: TakeUsesGroupStyle),
     (Section: 'usesKeep'; Read: ReadUsesKeep; Take: TakeUsesKeep),
     (Section: 'deadCode'; Read: ReadDeadCode; Take: TakeDeadCode),
+    (Section: 'conditionals'; Read: ReadConditionals; Take: TakeConditionals),
     (Section: 'slashCommands'; Read: ReadSlashCommands; Take: TakeSlashCommands),
     (Section: '$schema'; Read: nil; Take: nil)
   );
