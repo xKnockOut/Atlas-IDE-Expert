@@ -349,7 +349,8 @@ begin
     MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'), MenuEntry('Atlas.RuntimeFiles'),
     MenuEntry('Atlas.ExeSize'), MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder'),
     MenuEntry('Atlas.ProjectOptionSearch'),
-    MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary')];
+    MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary'),
+    MenuEntry('Atlas.UnitSources')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
