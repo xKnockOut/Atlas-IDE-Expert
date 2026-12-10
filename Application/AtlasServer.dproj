@@ -523,6 +523,7 @@
         <DCCReference Include="Source\Core\Core.Linter.Changes.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Index.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.IndexCoverage.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.IndexVerify.pas"/>
         <DCCReference Include="Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Architecture.pas"/>

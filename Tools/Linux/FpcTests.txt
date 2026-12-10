@@ -939,6 +939,7 @@ Atlas.Common.Index.UsageCounts.Tests
 Atlas.Common.Checks.Memory.Tests
 Atlas.Common.Checks.OrderedRun.Tests
 Atlas.Common.Index.UnitFrameworks.Tests
+Atlas.Common.Index.Verification.Tests
 Atlas.Common.Index.Accesses.Tests
 Atlas.Common.JsonRpc.CurrentRequest.Tests
 Atlas.Common.JsonRpc.CustomCancellation.Tests
@@ -1143,6 +1144,7 @@ Core.Sbom.Tests
 Core.Sbom.Libraries.Tests
 Core.Linter.Sbom.Tests
 Core.Linter.IndexCoverage.Tests
+Core.Linter.IndexVerify.Tests
 Core.IndexGapStatus.Tests
 Core.Linter.ProjectIndex.Tests
 Core.Linter.DocServe.Tests

@@ -114,6 +114,7 @@
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Paths.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.DelphiVersions.pas"/>
         <DCCReference Include="Source\Projects\Internals\Atlas.Common.Projects.Internals.Xml.pas"/>
+        <DCCReference Include="Source\Projects\Atlas.Common.Projects.Xml.pas"/>
         <DCCReference Include="Source\Projects\Internals\Atlas.Common.Projects.Internals.MSBuild.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.DprojReader.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.GroupReader.pas"/>
@@ -171,6 +172,9 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.SymbolIndex.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.UsageCounts.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.UnitFrameworks.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Verification.Doc.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Verification.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Verification.Report.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.NameIndex.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.NameFacts.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.LibraryUnits.pas"/>
