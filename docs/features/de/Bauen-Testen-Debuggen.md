@@ -1516,3 +1516,9 @@ Schalter: `debug.asyncOrigin`, `debug.asyncOrigin.maxPerSite`.
 Dauert ein Build des Benutzers länger als `build.notifyAfterSeconds` Sekunden (Vorgabe 20, 0 schaltet ab) und steht die IDE beim Ende nicht im Vordergrund, blinkt ihr Taskleistenknopf bis zur Rückkehr, und Windows zeigt eine Benachrichtigung mit Ergebnis, Dauer und Zahl der Fehler, Warnungen und Hinweise. Ein Klick holt die IDE nach vorn und springt zur ersten Fehlermeldung. Atlas-Prüfungen im Hintergrund melden nie. Der Eintrag „Build fertig“ in der Benachrichtigungszentrale (`notifications.enabled`) bleibt unverändert; die Meldung außerhalb der IDE setzt die Zentrale voraus.
 
 Schalter: `build.notifyAfterSeconds`.
+
+## Kompilierreihenfolge der Projektgruppe prüfen (#557)
+
+Atlas prüft vor jedem Gruppen-Build (Make und Build) und auf Befehl (Befehl „Atlas: Projektgruppe prüfen …“), ob jedes Package, das ein Projekt der Gruppe benötigt, vor ihm gebaut wird oder in der `.groupproj` als Abhängigkeit eingetragen ist. Den Befund (falsche Reihenfolge, Zyklus mit Weg) liefert der Server (`atlas.server.groupOrder`) aus der gespeicherten Gruppe; er steht als Zeile in der Gruppe Atlas des Meldungsfensters. Der Befehl bietet je falscher Reihenfolge an, die Abhängigkeit in die `.groupproj` einzutragen; geschrieben wird erst nach „Ja“. Ohne Befund schweigt die Prüfung vor dem Build.
+
+Schalter: `build.checkGroupOrder`.

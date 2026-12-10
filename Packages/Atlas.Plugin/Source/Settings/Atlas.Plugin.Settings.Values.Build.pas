@@ -448,6 +448,9 @@ type
     /// <summary>Ein Build des Benutzers, der länger dauert (Sekunden), meldet sein Ende außerhalb der IDE, wenn sie
     /// nicht im Vordergrund ist (build.notifyAfterSeconds, #535); 0 = aus.</summary>
     BuildNotifyAfterSeconds: Integer;
+    /// <summary>Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen (build.checkGroupOrder, #557).
+    /// </summary>
+    BuildCheckGroupOrder: Boolean;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -614,6 +617,7 @@ begin
   Result.DefaultTasks;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildNotifyAfterSeconds := TAtlasLongBuild.cDefaultSeconds;
+  Result.BuildCheckGroupOrder := True;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.DefaultDelivery;
@@ -731,6 +735,7 @@ begin
   ExchangeTasks(AIo);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Number('BuildNotifyAfterSeconds', BuildNotifyAfterSeconds);
+  AIo.Flag('BuildCheckGroupOrder', BuildCheckGroupOrder);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   ExchangeDelivery(AIo);
