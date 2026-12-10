@@ -40,6 +40,7 @@ uses
   Lsp.ProjectChanges,
   Lsp.GroupOrder,
   Lsp.UnitSummary,
+  Lsp.ProjectOptionSearch,
   Lsp.WorkspaceFolders,
   Atlas.Common.Diagnostics.BugReport,
   Atlas.Common.Diagnostics.ServerPackage,
@@ -95,6 +96,7 @@ begin
   mCommands.Add(TLspProjectChanges.cCommand);
   mCommands.Add(TLspGroupOrder.cCommand);
   mCommands.Add(TLspUnitSummary.cCommand);
+  mCommands.Add(TLspProjectOptionSearch.cCommand);
   mCommands.Add(cClearIndexCommand);
   mCommands.Add(TLspPullDiagnostics.cRecheckCommand);
   mCommands.Add(TBugReport.cCommand);

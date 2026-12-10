@@ -249,6 +249,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Placement.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.OpenWatch.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.ProjectOptions.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.ProjectOptionsPage.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.Service.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Gutter\Atlas.ToolsApi.Gutter.Columns.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Keys\Atlas.ToolsApi.Keys.Hook.pas"/>

@@ -200,6 +200,13 @@ contains
   Atlas.IDE.Build.TabMarkers.Hosting.Hook in 'Source\TabMarkers\Hosting\Atlas.IDE.Build.TabMarkers.Hosting.Hook.pas',
   Atlas.IDE.Build.TabMarkers.Hosting.Service in 'Source\TabMarkers\Hosting\Atlas.IDE.Build.TabMarkers.Hosting.Service.pas',
   Atlas.IDE.Build.Shell.TabMarkers in 'Source\Shell\Atlas.IDE.Build.Shell.TabMarkers.pas',
+  Atlas.IDE.Build.ProjectOptionSearch.Contract in 'Source\ProjectOptionSearch\Atlas.IDE.Build.ProjectOptionSearch.Contract.pas',
+  Atlas.IDE.Build.ProjectOptionSearch.View in 'Source\ProjectOptionSearch\Atlas.IDE.Build.ProjectOptionSearch.View.pas',
+  Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette in 'Source\ProjectOptionSearch\Adapters\Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette.pas',
+  Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts in 'Source\ProjectOptionSearch\Hosting\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts.pas',
+  Atlas.IDE.Build.ProjectOptionSearch.Hosting.Dialog in 'Source\ProjectOptionSearch\Hosting\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Dialog.pas',
+  Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service in 'Source\ProjectOptionSearch\Hosting\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service.pas',
+  Atlas.IDE.Build.Shell.ProjectOptionSearch in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectOptionSearch.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Prompt in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Prompt.pas';
 
 end.
