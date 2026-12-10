@@ -4449,6 +4449,18 @@
       "x-captionEn": "Offer help for internal compiler errors (dialog with steps)",
       "x-issue": "#566"
     },
+    "BuildInterfaceChangeCost": {
+      "type": "boolean",
+      "default": true,
+      "description": "Speichert man eine Unit, vergleicht Atlas den interface-Teil mit dem Stand beim letzten Build und zeigt im Statusfeld, wie viele Units eine Änderung im interface neu übersetzen lässt (aus dem Uses-Graphen des Servers, vereinigt über alle noch nicht gebauten Änderungen) und, nach gemessenen Builds, wie lange das etwa dauert (bei stark streuenden Messungen nur als Stufe niedrig, mittel, hoch). Eine Änderung nur im implementation-Teil zeigt nichts. Aus = keine Anfrage an den Server, kein Feld.",
+      "x-key": "build.interfaceChangeCost",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)",
+      "x-captionEn": "Show the cost of an interface change after saving (units, time)",
+      "x-issue": "#2636"
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,

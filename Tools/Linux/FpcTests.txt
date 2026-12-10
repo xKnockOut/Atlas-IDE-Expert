@@ -1627,6 +1627,8 @@ Atlas.IDE.Build.Messages.View.Tests
 Atlas.IDE.Build.Messages.Adapters.Listener.Tests
 Atlas.IDE.Build.Messages.Hosting.Texts.Tests
 Atlas.IDE.Build.ErrorInsight.Hosting.Texts.Tests
+Atlas.IDE.Build.ChangeCost.Tracking.Tests
+Atlas.IDE.Build.ChangeCost.Hosting.Texts.Tests
 Atlas.IDE.Build.InternalErrors.Dependents.Tests
 Atlas.IDE.Build.InternalErrors.Hosting.Texts.Tests
 Atlas.IDE.Build.TabMarkers.Hosting.Texts.Tests

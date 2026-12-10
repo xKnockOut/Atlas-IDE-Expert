@@ -336,6 +336,17 @@ When the compiler stops with "F2084 Internal error" (also "interner Fehler" in D
 - Error report: "Prepare an error report …" creates a file `report.txt` (message, code, unit, Delphi version, project, configuration, platform; without source code and without folder paths, in English) and a copy of the project file (`.dproj`) under `%LOCALAPPDATA%\Atlas\reports\InternalError-<unit>-<time>` that can be given to the vendor, and opens the folder
 - Setting `build.internalErrorHelp` (Options › Compiler, default on): off = no detection, no dialog and no command
 
+### Cost of an interface change (#2636)
+
+When you save a unit Atlas shows in the status field what the change costs: “Recompile: 41 units (~38 s)”. A change in the interface part of a unit makes every unit that uses it (also indirectly) recompile; a change in the implementation part does not.
+
+- Comparison: Atlas builds a fingerprint of the interface part from the words of the unit, without comments and whitespace, and compares it with the state “last compiled”. Atlas cannot come closer than the first time it saw the file and the state after every successful build without reading the `.dcu` (an approximation). For `inline` routines and generic types every change of the bodies counts as an interface change, because the compiler inserts them into the callers
+- Set: the units of the uses graph that are recompiled; changes of several files since the last build are united (each unit once). The tooltip names the first ones. While the server is still building the graph the field says “calculating …”
+- Time: after every successful build Atlas keeps the duration and the recompiled units (the `.dcu` files created during the run; the last 20 builds in `%LOCALAPPDATA%\Atlas\change-cost.json`). From that Atlas estimates the time per line or per unit; if the measurements vary too much it names only the level low, medium or high instead of seconds. Before the first measured build there is no time
+- The field disappears after the next build. Not implemented: a column “estimated time per change” in the ranking of units and the change frequency from version control
+- Setting `build.interfaceChangeCost` (Options › Compiler, default on): off = no request to the server, no field
+- Server command `atlas.interfaceChange` (files with their fingerprint at the last build, measurements; answer: kind of change per file, set, estimate)
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

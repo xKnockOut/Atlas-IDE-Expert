@@ -70,6 +70,7 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'BuildDimFollowUpErrors').Checked, 'Folgefehler abschwächen standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'BuildErrorInsightCheck').Checked, 'Error-Insight-Vergleich standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'BuildInternalErrorHelp').Checked, 'Hilfe bei internen Fehlern standardmäßig an');
+    Assert.IsTrue(CheckOf(mPage, 'BuildInterfaceChangeCost').Checked, 'Kosten einer Änderung standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'StartProfiles').Checked, 'Startprofile standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'StartProfilesStatusField').Checked, 'Statusfeld standardmäßig an');
     CheckOf(mPage, 'BuildCompilerSwitches').Checked := False;
@@ -77,6 +78,7 @@ begin
     CheckOf(mPage, 'BuildDimFollowUpErrors').Checked := False;
     CheckOf(mPage, 'BuildErrorInsightCheck').Checked := False;
     CheckOf(mPage, 'BuildInternalErrorHelp').Checked := False;
+    CheckOf(mPage, 'BuildInterfaceChangeCost').Checked := False;
     CheckOf(mPage, 'StartProfiles').Checked := False;
     CheckOf(mPage, 'StartProfilesStatusField').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
@@ -86,6 +88,7 @@ begin
     Assert.IsFalse(mSaved.BuildDimFollowUpErrors);
     Assert.IsFalse(mSaved.BuildErrorInsightCheck);
     Assert.IsFalse(mSaved.BuildInternalErrorHelp);
+    Assert.IsFalse(mSaved.BuildInterfaceChangeCost);
     Assert.IsFalse(mSaved.StartProfiles);
     Assert.IsFalse(mSaved.StartProfilesStatusField);
     mSaved.StartProfilesStatusField := True;
