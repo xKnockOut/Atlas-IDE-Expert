@@ -68,7 +68,7 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TTypeCommandsText = (OnlyAppliesInAUnit, ExpectedIsEnumTTypeValue1, OnlyOneHelperPerType,
+  TTypeCommandsText = (OnlyAppliesInAUnit, ExpectedIsEnumTTypeValue1,
     RaiseEArgumentExceptionCreateFmtUnknownValue, ExpectedIsHelperTType, OnlyAppliesInAClass,
     SingletonConstructorStaysUnchangedAnd, SingletonOnlyAppliesInA, NoFieldIn, IsAlreadyPrivate,
     ExpectedIsEncapsulateFName, EncapsulateOnlyAppliesInA, AssignOnlyAppliesInA, ExpectedIsExceptionENameEBase,
@@ -82,8 +82,6 @@ const
   cTexts: array[TTypeCommandsText] of TAtlasText = (
     (De: '/%s gilt nur in einer Unit'; En: '/%s only applies in a unit'),
     (De: 'Erwartet wird /enum TTyp wert1, wert2 [names]'; En: 'Expected is /enum TType value1, value2 [names]'),
-    (De: '// Nur ein Helper je Typ ist wirksam: der zuletzt sichtbare.';
-     En: '// Only one helper per type takes effect: the last visible one.'),
     (De: '  raise EArgumentException.CreateFmt(''Unbekannter Wert "%%s" für %s'', [AValue]);';
      En: '  raise EArgumentException.CreateFmt(''Unknown value "%%s" for %s'', [AValue]);'),
     (De: 'Erwartet wird /helper TTyp'; En: 'Expected is /helper TType'),
@@ -583,8 +581,7 @@ function SetHelper(ASource: TCommandSource; const AContext: TSlashContext; AInTy
 var
   mValues, mLines, mToText, mBody: TArray<string>;
 begin
-  mLines := [cTexts[TTypeCommandsText.OnlyOneHelperPerType].Text,
-    Format('%s = record helper for %s', [AHelperName, ATypeName])];
+  mLines := [Format('%s = record helper for %s', [AHelperName, ATypeName])];
   // Mit bekannten Werten eine Namenstabelle, sonst die Namen aus der RTTI.
   if EnumMembers(ASource, AContext.Index, AElement, mValues) then
   begin
@@ -638,8 +635,7 @@ function EnumHelper(ASource: TCommandSource; AInTypeSection: Boolean; const ATyp
 var
   mLines: TArray<string>;
 begin
-  mLines := [cTexts[TTypeCommandsText.OnlyOneHelperPerType].Text,
-    Format('%s = record helper for %s', [AHelperName, ATypeName]), 'private const'];
+  mLines := [Format('%s = record helper for %s', [AHelperName, ATypeName]), 'private const'];
   mLines := mLines + NamesConstant(ATypeName, AValues);
   mLines := mLines + ['public', '  function ToString: string;',
     Format('  class function FromString(const AValue: string): %s; static;', [ATypeName]), 'end;'];
@@ -658,7 +654,6 @@ function PlainHelper(ASource: TCommandSource; AInTypeSection: Boolean; const ATy
   AKind: string): TTextEdit;
 begin
   Result := TypeDeclaration(ASource, AInTypeSection, [
-    cTexts[TTypeCommandsText.OnlyOneHelperPerType].Text,
     Format('%s = %s helper for %s', [AHelperName, AKind, ATypeName]),
     'public', 'end;']);
 end;
