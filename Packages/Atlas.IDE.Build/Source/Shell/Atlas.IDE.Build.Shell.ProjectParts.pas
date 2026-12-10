@@ -1,12 +1,11 @@
 ﻿unit Atlas.IDE.Build.Shell.ProjectParts;
 
-// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790, #792):
-// Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe,
-// Stückliste (Components), Optionssuche, Pfad-Editor,
-// Suchpfad-Doktor, Bedingte Symbole und Versionsinfo.
-// Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal),
-// die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw. build.componentsWindow an ist. Die
-// Composition fügt die Teile ihrer eigenen an.
+// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790,
+// #792, #781, #2624, #572, #574): Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe,
+// Stückliste (Components), Optionssuche, Pfad-Editor, Suchpfad-Doktor, Bedingte Symbole, Versionsinfo und veraltete
+// Versionszweige. Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe
+// (nicht Minimal), die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw.
+// build.componentsWindow an ist. Die Composition fügt die Teile ihrer eigenen an.
 
 interface
 
@@ -35,6 +34,8 @@ type
     class function ConditionalSymbolsStarted: Boolean; static;
     /// <summary>Befehl „Bedingte Symbole“.</summary>
     class procedure ShowConditionalSymbols; static;
+    class function ObsoleteBranchesStarted: Boolean; static;
+    class procedure ShowObsoleteBranches; static;
     /// <summary>Läuft der Teil Suchpfad-Doktor (#2624)?</summary>
     class function UnitSourcesStarted: Boolean; static;
     /// <summary>Befehl „Fundorte der Units“.</summary>
@@ -65,7 +66,8 @@ uses
   Atlas.IDE.Build.Shell.UnitSources,
   Atlas.IDE.Build.Shell.ConditionalSymbols,
   Atlas.IDE.Build.Shell.Rebuild,
-  Atlas.IDE.Build.Shell.VersionInfo;
+  Atlas.IDE.Build.Shell.VersionInfo,
+  Atlas.IDE.Build.Shell.ObsoleteBranches;
 
 var
   GScope: IAtlasModuleScope;
@@ -172,6 +174,16 @@ begin
   TAtlasBuildShellVersionInfo.Stop;
 end;
 
+procedure StartObsoleteBranches;
+begin
+  TAtlasBuildShellObsoleteBranches.Start(GScope);
+end;
+
+procedure StopObsoleteBranches;
+begin
+  TAtlasBuildShellObsoleteBranches.Stop;
+end;
+
 /// <summary>Teil ab Stufe Safe; AEnabled = nil: immer, sonst solange der Schalter an ist.</summary>
 function SafePart(const AName: string; const AEnabled: TFunc<Boolean>; const AStarted: TFunc<Boolean>;
   const AStart, AStop: TProc): IAtlasFeaturePart;
@@ -239,6 +251,12 @@ begin
       begin
         Result := TAtlasIdeSettings.Current.DialogsVersionInfo;
       end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo),
+    // Veraltete Versionszweige (#574): Befehl, solange build.obsoleteBranches an ist.
+    SafePart('ObsoleteBranches',
+      function: Boolean
+      begin
+        Result := TAtlasIdeSettings.Current.BuildObsoleteBranches;
+      end, TAtlasBuildShellObsoleteBranches.Started, StartObsoleteBranches, StopObsoleteBranches),
     // Sauberer Neubau, wenn der Make nicht reicht (#569): Teilnehmer an den Compile-Ereignissen und ein Zeitgeber (alle
     // 5 s eine Frage an den Server), solange build.autoRebuild nicht never ist.
     TAtlasBuildShellRebuild.Part(AScope)];
@@ -312,6 +330,16 @@ end;
 class function TAtlasBuildShellProjectParts.SearchPaletteSource: IAtlasPaletteSource;
 begin
   Result := TAtlasBuildShellProjectOptionSearch.PaletteSource;
+end;
+
+class function TAtlasBuildShellProjectParts.ObsoleteBranchesStarted: Boolean;
+begin
+  Result := TAtlasBuildShellObsoleteBranches.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowObsoleteBranches;
+begin
+  TAtlasBuildShellObsoleteBranches.Show;
 end;
 
 end.

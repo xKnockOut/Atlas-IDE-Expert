@@ -6,7 +6,26 @@
 interface
 
 const
-  cCatalogLinesEnMigration: array[0..65] of string = (
+  cCatalogLinesEnMigration: array[0..76] of string = (
+    '{',
+    '      "id": "obsolete-version-branch",',
+    '      "name": "Obsolete version branch",',
+    '      "category": "code-smell",',
+    '      "severity": "information",',
+    '      "group": "migration",',
+    '      "description": "A conditional branch whose condition has the same value for every supported Delphi version: {$IF CompilerVersion < 20} is never true, {$IFDEF UNICODE} is always true, {$IFDEF VER' +
+    '150} never. Supported is everything from versions.minimum in atlas.json (\"12\", \"10.4\", \"XE7\", \"2009\", or as in the registry \"23.0\" for Delphi 12), otherwise minDelphiVersion, otherwise Delph' +
+    'i 12. The rule runs every branch through the compiler versions from that one on, and through a version far in the future, so {$IF CompilerVersion < 40} is not reported as always true only because Atla' +
+    's knows no newer version. Symbols that depend on the compiler (VER…, UNICODE, CONDITIONALEXPRESSIONS) are evaluated per version; every other symbol (MSWINDOWS, DEBUG, your own) may be set differently ' +
+    'by each project and is tried with both values: {$IF (CompilerVersion < 20) or Defined(MYLIB)} stays, {$IF (CompilerVersion < 20) and Defined(MYLIB)} is never true. Whatever the evaluator does not know' +
+    ' (constants of the code, Declared, {$IFOPT}) leaves the branch alone; so do branches with more than four unknown symbols. A branch inside another obsolete branch is not reported on its own. Informatio' +
+    'n only: the branch still compiles, it is just dead weight once the old versions are gone. Quick fix: resolves the branch; the directives and the part that is never chosen disappear, the chosen part st' +
+    'ays without directive (a directive alone on its line takes the line with it), nested obsolete branches are resolved with it. The whole project at once, with a preview per file and one undo step per fi' +
+    'le, is the command \"Resolve obsolete version branches\" (setting build.obsoleteBranches).",',
+    '      "bad": "// versions.minimum \"12\"\n{$IF CompilerVersion < 20}\n  Result := OldWay(A);\n{$ELSE}\n  Result := NewWay(A);\n{$IFEND}",',
+    '      "good": "Result := NewWay(A);",',
+    '      "safeFix": false',
+    '    },',
     '{',
     '      "id": "pointer-integer-cast",',
     '      "name": "Pointer in a 32-bit integer",',

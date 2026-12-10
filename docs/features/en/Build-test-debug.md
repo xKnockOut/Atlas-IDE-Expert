@@ -441,6 +441,21 @@ Setting: `build.searchPathDoctor`
 
 Setting: `build.conditionalSymbols`
 
+<a id="window-atlasobsoletebranches"></a>
+### Obsolete version branches
+
+"Does this still run on Delphi 7?" If the file says `{$IF CompilerVersion < 20}` and the project only supports Delphi 12 and newer, the branch is dead weight. Atlas finds such branches and resolves them.
+
+- The rule `obsolete-version-branch` (information) reports every branch (`{$IF}`, `{$IFDEF}`, `{$IFNDEF}` up to `{$IFEND}` or `{$ENDIF}`, with `{$ELSEIF}` and `{$ELSE}`) whose condition has the same value for every supported Delphi version: `{$IF CompilerVersion < 20}` is never true, `{$IFDEF UNICODE}` always, `{$IFDEF VER150}` never
+- Supported is everything from `versions.minimum` in `atlas.json` (`"12"`, `"10.4"`, `"XE7"`, `"2009"` or, as in the registry, `"23.0"` for Delphi 12), otherwise from `minDelphiVersion`, otherwise from Delphi 12. A far future version is added: `{$IF CompilerVersion < 40}` does not count as always true only because Atlas knows no newer version
+- Symbols that depend on the compiler (`VER…`, `UNICODE`, `CONDITIONALEXPRESSIONS`) are evaluated per version. Every other symbol (`MSWINDOWS`, `DEBUG`, your own) may be set differently by each project and is tried with both values: `{$IF (CompilerVersion < 20) or Defined(MYLIB)}` stays, `{$IF (CompilerVersion < 20) and Defined(MYLIB)}` is never true. Whatever the rule does not know (constants of the code, `Declared`, `{$IFOPT}`) leaves the branch alone
+- Quick fix *Resolve obsolete version branch*: the directives and the part that is never chosen disappear, the chosen part stays without a directive (a directive alone on its line takes the line with it); nested obsolete branches are resolved with it
+- Command *Atlas › Build › Resolve obsolete version branches …* (and in the command palette) for the active project: the server searches all source files of the project and shows the changes in the same preview as renaming (per file line, before and after); *Resolve* applies them, each file with its own undo step (Ctrl+Z in one file undoes only its changes)
+- The server command is `atlas.server.obsoleteBranches`; open files are computed with the state in the editor
+- Limits: the command does not search include files; project options of the IDE that are not saved yet are not known to it
+
+Settings: `build.obsoleteBranches` (command), `versions.minimum` (oldest supported version, Settings › Rules)
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

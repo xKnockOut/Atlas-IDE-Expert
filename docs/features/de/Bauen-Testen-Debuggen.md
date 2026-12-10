@@ -412,6 +412,21 @@ Einstellung: `build.searchPathDoctor`
 
 Einstellung: `build.conditionalSymbols`
 
+<a id="window-atlasobsoletebranches"></a>
+### Veraltete Versionszweige
+
+„Läuft das überhaupt noch auf Delphi 7?“ Steht in der Datei `{$IF CompilerVersion < 20}` und unterstützt das Projekt nur Delphi 12 und neuer, ist der Zweig toter Ballast. Atlas findet solche Zweige und löst sie auf.
+
+- Die Regel `obsolete-version-branch` (Hinweis) meldet jeden Zweig (`{$IF}`, `{$IFDEF}`, `{$IFNDEF}` bis `{$IFEND}` oder `{$ENDIF}`, mit `{$ELSEIF}` und `{$ELSE}`), dessen Bedingung für alle unterstützten Delphi-Versionen denselben Wert hat: `{$IF CompilerVersion < 20}` ist nie wahr, `{$IFDEF UNICODE}` immer, `{$IFDEF VER150}` nie
+- Unterstützt ist alles ab `versions.minimum` in `atlas.json` (`"12"`, `"10.4"`, `"XE7"`, `"2009"` oder wie in der Registry `"23.0"` für Delphi 12), sonst ab `minDelphiVersion`, sonst ab Delphi 12. Dazu kommt eine ferne künftige Version: `{$IF CompilerVersion < 40}` gilt nicht als immer wahr, nur weil Atlas keine neuere Version kennt
+- Symbole, die vom Compiler abhängen (`VER…`, `UNICODE`, `CONDITIONALEXPRESSIONS`), wertet die Regel je Version aus. Jedes andere Symbol (`MSWINDOWS`, `DEBUG`, eigene) kann jedes Projekt anders setzen und wird mit beiden Werten durchgespielt: `{$IF (CompilerVersion < 20) or Defined(MYLIB)}` bleibt stehen, `{$IF (CompilerVersion < 20) and Defined(MYLIB)}` ist nie wahr. Was die Regel nicht kennt (Konstanten des Codes, `Declared`, `{$IFOPT}`), lässt den Zweig in Ruhe
+- Schnellkorrektur *Veralteten Versionszweig auflösen*: Die Direktiven und der nie gewählte Teil verschwinden, der gewählte Teil bleibt ohne Direktive stehen (steht eine Direktive allein in ihrer Zeile, geht die Zeile mit); verschachtelte veraltete Zweige werden mit aufgelöst
+- Befehl *Atlas › Build › Veraltete Versionszweige auflösen …* (und in der Befehlspalette) für das aktive Projekt: Der Server sucht in allen Quelldateien des Projekts und zeigt die Änderungen in derselben Vorschau wie beim Umbenennen (je Datei Zeile, vorher und nachher); mit *Auflösen* übernimmt die IDE sie, jede Datei mit einem eigenen Rückgängig-Schritt (Strg+Z in einer Datei macht nur deren Änderungen rückgängig)
+- Der Serverbefehl heißt `atlas.server.obsoleteBranches`; offene Dateien rechnet er mit dem Stand im Editor
+- Grenzen: Include-Dateien durchsucht der Befehl nicht; die Projektoptionen der IDE, die noch nicht gespeichert sind, kennt er nicht
+
+Einstellungen: `build.obsoleteBranches` (Befehl), `versions.minimum` (älteste unterstützte Version, Einstellungen › Prüfregeln)
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.

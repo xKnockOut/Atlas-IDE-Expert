@@ -10,6 +10,7 @@ interface
 uses
   System.Generics.Collections,
   System.JSON,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Compiler.Backend,
   Atlas.Common.Index.Contract,
@@ -31,6 +32,7 @@ type
   TShellServerSetProjectProc = reference to procedure(const AScope, AProject: string);
   TShellServerRetryFunc = reference to function(const AUri: string): Integer;
   TShellServerRecheckProc = reference to procedure;
+  TShellServerReadTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
 
   /// <summary>Was die Befehle am Server von der Komposition brauchen.</summary>
   TShellServerCommandServices = record
@@ -54,6 +56,8 @@ type
     RetryCrashCase: TShellServerRetryFunc;
     /// <summary>Neue Generation der Diagnosen: alle Ergebnis-Ids veralten.</summary>
     Recheck: TShellServerRecheckProc;
+    /// <summary>Quelltext einer Datei: offener Puffer des Servers, sonst die Platte.</summary>
+    ReadText: TShellServerReadTextFunc;
   end;
 
   /// <summary>Befehle am Server selbst.</summary>
@@ -85,7 +89,9 @@ type
     function RunProjectOptionSearch(const AArguments: TJSONArray): TJSONValue;
     function RunUnitSources(const AArguments: TJSONArray): TJSONValue;
     function RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
+    function RunObsoleteBranches(const AArguments: TJSONArray): TJSONValue;
     function ExternalConditionalsOf(const AProject: string): TArray<string>;
+    function SettingsOf(const AProject: string): TServerSettings;
     function UnitSourcesOf(const AProject: string; out ALookup: IUnitLookup; out AIndex: ISymbolIndex): Boolean;
     function ProjectWorkspaces: TArray<TCoreWorkspace>;
     /// <summary>Arbeitsbereiche mit Index-Cache und den Prozessen daran (#62).</summary>
@@ -111,7 +117,6 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Cache,
   Atlas.Common.JsonRpc.Contract,
@@ -133,6 +138,7 @@ uses
   Lsp.ProjectOptionSearch,
   Lsp.UnitSources,
   Lsp.ConditionalOverview,
+  Editing.ObsoleteBranches.Protocol,
   Core.Linter.Files,
   Rules.SettingsCatalog,
   Lsp.PullDiagnostics,
@@ -506,19 +512,51 @@ begin
   Result := TLspUnitSources.Run(AArguments, mFind);
 end;
 
-function TShellServerCommands.ExternalConditionalsOf(const AProject: string): TArray<string>;
+function TShellServerCommands.SettingsOf(const AProject: string): TServerSettings;
 var
   mWorkspace: TCoreWorkspace;
 begin
-  // Die Einstellungen des Arbeitsbereichs, der das Projekt geladen hat; sonst gibt es keine Symbole von außen.
-  Result := nil;
+  // Die Einstellungen des Arbeitsbereichs, der das Projekt geladen hat; sonst die Vorgaben.
+  Result := TServerSettings.Default;
   for mWorkspace in ProjectWorkspaces do
   begin
     if SameText(TProjectPaths.Normalize(mWorkspace.State.ProjectFileName), TProjectPaths.Normalize(AProject)) then
     begin
-      Exit(mWorkspace.Configuration.Settings.ConditionalsExternal);
+      Result := mWorkspace.Configuration.Settings;
+      Exit;
     end;
   end;
+end;
+
+function TShellServerCommands.ExternalConditionalsOf(const AProject: string): TArray<string>;
+begin
+  // Ohne geladenes Projekt gibt es keine Symbole von außen.
+  Result := SettingsOf(AProject).ConditionalsExternal;
+end;
+
+function TShellServerCommands.RunObsoleteBranches(const AArguments: TJSONArray): TJSONValue;
+var
+  mSources: TObsoleteBranchesSources;
+begin
+  // Veraltete Versionszweige des Projekts (#574): gelesen wird über die offenen Puffer, sonst von der Platte.
+  mSources := Default(TObsoleteBranchesSources);
+  mSources.DefaultProject := FServices.ActiveProject();
+  mSources.Minimum :=
+    function(const AProject: string): string
+    begin
+      Result := SettingsOf(AProject).SupportedMinimum;
+    end;
+  mSources.FileExists :=
+    function(const AFileName: string): Boolean
+    begin
+      Result := TFile.Exists(AFileName);
+    end;
+  mSources.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := FServices.ReadText(AFileName, AText);
+    end;
+  Result := TObsoleteBranchesProtocol.Run(AArguments, mSources);
 end;
 
 function TShellServerCommands.RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
@@ -636,6 +674,8 @@ begin
   ACommands.RegisterConcurrent(TLspUnitSources.cCommand, RunUnitSources);
   // Bedingte Symbole des Projekts (#572).
   ACommands.RegisterConcurrent(TLspConditionalOverview.cCommand, RunConditionalSymbols);
+  // Veraltete Versionszweige des Projekts (#574).
+  ACommands.RegisterConcurrent(TObsoleteBranchesProtocol.cCommand, RunObsoleteBranches);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);

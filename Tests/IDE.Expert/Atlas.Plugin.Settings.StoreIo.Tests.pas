@@ -536,6 +536,7 @@ begin
   ASettings.DialogsProjectOptionsSearch := False;
   ASettings.BuildSearchPathDoctor := False;
   ASettings.BuildConditionalSymbols := False;
+  ASettings.BuildObsoleteBranches := False;
   ASettings.TodoList := False;
   ASettings.MetricsReport := False;
   ASettings.TeamFile := False;
@@ -789,6 +790,7 @@ begin
   Assert.IsFalse(ALoaded.DialogsProjectOptionsSearch, 'dialogs.projectOptionsSearch (#792)');
   Assert.IsFalse(ALoaded.BuildSearchPathDoctor, 'build.searchPathDoctor (#2624)');
   Assert.IsFalse(ALoaded.BuildConditionalSymbols, 'build.conditionalSymbols (#572)');
+  Assert.IsFalse(ALoaded.BuildObsoleteBranches, 'build.obsoleteBranches (#574)');
   Assert.IsFalse(ALoaded.BuildInterfaceChangeCost, 'build.interfaceChangeCost (#2636)');
   Assert.IsFalse(ALoaded.TodoList);
   Assert.IsFalse(ALoaded.MetricsReport);

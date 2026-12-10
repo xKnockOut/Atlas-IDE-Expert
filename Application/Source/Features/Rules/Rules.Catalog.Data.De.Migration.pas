@@ -6,7 +6,20 @@
 interface
 
 const
-  cCatalogLinesDeMigration: array[0..29] of string = (
+  cCatalogLinesDeMigration: array[0..34] of string = (
+    '{',
+    '      "id": "obsolete-version-branch",',
+    '      "name": "Veralteter Versionszweig",',
+    '      "description": "Ein bedingter Zweig, dessen Bedingung für alle unterstützten Delphi-Versionen denselben Wert hat: {$IF CompilerVersion < 20} ist nie wahr, {$IFDEF UNICODE} immer, {$IFDEF VER150}' +
+    ' nie. Unterstützt ist alles ab versions.minimum in atlas.json („12“, „10.4“, „XE7“, „2009“ oder wie in der Registry „23.0“ für Delphi 12), sonst ab minDelphiVersion, sonst ab Delphi 12. Die Regel spie' +
+    'lt jeden Zweig durch alle Compilerversionen ab dieser und durch eine ferne künftige durch; {$IF CompilerVersion < 40} gilt also nicht als immer wahr, nur weil Atlas keine neuere Version kennt. Symbole' +
+    ', die vom Compiler abhängen (VER…, UNICODE, CONDITIONALEXPRESSIONS), wertet sie je Version aus; jedes andere Symbol (MSWINDOWS, DEBUG, eigene) kann jedes Projekt anders setzen und wird mit beiden Wert' +
+    'en durchgespielt: {$IF (CompilerVersion < 20) or Defined(MYLIB)} bleibt stehen, {$IF (CompilerVersion < 20) and Defined(MYLIB)} ist nie wahr. Was der Auswerter nicht kennt (Konstanten des Codes, Decla' +
+    'red, {$IFOPT}), lässt den Zweig in Ruhe, ebenso Zweige mit mehr als vier unbekannten Symbolen. Ein Zweig in einem anderen veralteten Zweig wird nicht einzeln gemeldet. Nur ein Hinweis: Der Zweig übers' +
+    'etzt weiter, er ist nur Ballast, sobald die alten Versionen entfallen. Schnellkorrektur: löst den Zweig auf; die Direktiven und der nie gewählte Teil verschwinden, der gewählte Teil bleibt ohne Direkt' +
+    'ive stehen (eine Direktive allein in ihrer Zeile nimmt die Zeile mit), verschachtelte veraltete Zweige werden mit aufgelöst. Das ganze Projekt auf einmal, mit Vorschau je Datei und einem Rückgängig-Sc' +
+    'hritt je Datei, ist der Befehl „Veraltete Versionszweige auflösen“ (Einstellung build.obsoleteBranches)."',
+    '    },',
     '{',
     '      "id": "pointer-integer-cast",',
     '      "name": "Zeiger in einer 32-Bit-Zahl",',

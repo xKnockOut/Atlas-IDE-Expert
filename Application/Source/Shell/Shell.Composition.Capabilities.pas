@@ -44,6 +44,7 @@ uses
   Lsp.ProjectOptionSearch,
   Lsp.UnitSources,
   Lsp.ConditionalOverview,
+  Editing.ObsoleteBranches.Protocol,
   Lsp.WorkspaceFolders,
   Atlas.Common.Diagnostics.BugReport,
   Atlas.Common.Diagnostics.ServerPackage,
@@ -64,6 +65,19 @@ begin
 end;
 
 { TShellCapabilities }
+
+/// <summary>Befehle rund um das Projekt (Optionen, Suchpfade, Symbole, Zweige) in ACommands.</summary>
+procedure AddProjectCommands(ACommands: TJSONArray);
+begin
+  ACommands.Add(TLspProjectOptions.cCommand);
+  ACommands.Add(TLspProjectChanges.cCommand);
+  ACommands.Add(TLspGroupOrder.cCommand);
+  ACommands.Add(TLspUnitSummary.cCommand);
+  ACommands.Add(TLspProjectOptionSearch.cCommand);
+  ACommands.Add(TLspUnitSources.cCommand);
+  ACommands.Add(TLspConditionalOverview.cCommand);
+  ACommands.Add(TObsoleteBranchesProtocol.cCommand);
+end;
 
 class function TShellCapabilities.Build: TJSONObject;
 var

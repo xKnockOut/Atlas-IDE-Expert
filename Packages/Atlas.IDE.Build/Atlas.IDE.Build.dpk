@@ -231,7 +231,11 @@ contains
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts in 'Source\ConditionalSymbols\Hosting\Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts.pas',
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog in 'Source\ConditionalSymbols\Hosting\Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog.pas',
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Service in 'Source\ConditionalSymbols\Hosting\Atlas.IDE.Build.ConditionalSymbols.Hosting.Service.pas',
+  Atlas.IDE.Build.ObsoleteBranches.Contract in 'Source\ObsoleteBranches\Atlas.IDE.Build.ObsoleteBranches.Contract.pas',
+  Atlas.IDE.Build.ObsoleteBranches.Hosting.Texts in 'Source\ObsoleteBranches\Hosting\Atlas.IDE.Build.ObsoleteBranches.Hosting.Texts.pas',
+  Atlas.IDE.Build.ObsoleteBranches.Hosting.Service in 'Source\ObsoleteBranches\Hosting\Atlas.IDE.Build.ObsoleteBranches.Hosting.Service.pas',
   Atlas.IDE.Build.Shell.ConditionalSymbols in 'Source\Shell\Atlas.IDE.Build.Shell.ConditionalSymbols.pas',
+  Atlas.IDE.Build.Shell.ObsoleteBranches in 'Source\Shell\Atlas.IDE.Build.Shell.ObsoleteBranches.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Prompt in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Prompt.pas';
 
 end.

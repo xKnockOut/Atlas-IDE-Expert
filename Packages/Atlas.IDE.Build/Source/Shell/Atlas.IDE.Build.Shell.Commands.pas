@@ -145,6 +145,11 @@ begin
   Result := TAtlasBuildShellProjectParts.ConditionalSymbolsStarted;
 end;
 
+function ObsoleteBranchesVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.ObsoleteBranchesStarted;
+end;
+
 function StartProfilesVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.StartProfiles and TAtlasBuildShellStartProfiles.Started;
@@ -310,6 +315,10 @@ begin
     Command('Atlas.ConditionalSymbols', TAtlasBuildTextId.ConditionalSymbolsCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowConditionalSymbols),
       ConditionalSymbolsVisible),
+    // Veraltete Versionszweige (#574): sichtbar, solange build.obsoleteBranches an ist (Teil läuft).
+    Command('Atlas.ObsoleteBranches', TAtlasBuildTextId.ObsoleteBranchesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowObsoleteBranches),
+      ObsoleteBranchesVisible),
     // Veraltete und fremde .dcu im Suchpfad finden (#552): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.CheckDcus', TAtlasBuildTextId.DcuCheckCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellDcuCheck.Check), DcuCheckVisible),
