@@ -7229,6 +7229,18 @@
       "x-page": "Release-Build",
       "x-issue": "#3617"
     },
+    "BuildComponentsWindow": {
+      "type": "boolean",
+      "default": true,
+      "description": "Zeigt das Fenster „Atlas Components“ mit der Stückliste (SBOM) des aktiven Projekts: Embarcadero-Komponenten, Bibliotheken, Projektgruppe und Laufzeitdateien mit Version, Lizenz und Lieferant. Aus = weder Fenster noch Befehl „Atlas: Komponenten (Stückliste) …“.",
+      "x-key": "build.componentsWindow",
+      "x-area": "build",
+      "x-page": "Release-Build",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Fenster „Atlas Components“ (Stückliste) anbieten",
+      "x-captionEn": "Offer the “Atlas Components” window (bill of materials)",
+      "x-issue": "#3618"
+    },
     "EditorKeysPriority": {
       "type": "boolean",
       "default": false,

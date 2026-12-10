@@ -50,6 +50,12 @@
 //                         fehlen, aus welchem Grund, wer sie einbindet und welche Regeln deshalb schweigen;
 //                         als Markdown, mit Endung .json als JSON; ohne Datei auf stderr. Treffer und
 //                         Exit-Code bleiben unverändert.
+//   --index-verify <Ordner> nach der Prüfung den Symbolindex gegen die XML-Ausgabe von dcc vergleichen (#2996):
+//                         je .xml-Datei im Ordner (Delphi mit --doc bzw. DCC_OutputXMLDocumentation, siehe
+//                         Tools/Probe-CompilerXml.ps1) die Unit gleichen Namens im Index: fehlende, überzählige
+//                         Symbole, andere Art, Sichtbarkeit, Parameter, Hinweise (deprecated, platform,
+//                         experimental). Exit-Code 1 bei Abweichungen
+//   --index-verify-report <Datei> Bericht dazu; Endung .json = JSON, sonst Markdown, ohne Datei auf stderr
 //
 // Formatieren ohne IDE (#1358), Ziel wie bei --check:
 //   --format-check        prüft, ob die Dateien den Formatregeln (format.*, .editorconfig) entsprechen;
@@ -217,6 +223,10 @@ type
     /// Folgen für die Regeln); IndexCoverageFile '' = auf stderr, Endung .json = JSON.</summary>
     IndexCoverage: Boolean;
     IndexCoverageFile: string;
+    /// <summary>--index-verify (#2996): Ordner mit der XML-Ausgabe von dcc (--doc); nach der Prüfung vergleicht der
+    /// Lauf den Index damit; '' = nicht. IndexVerifyFile '' = Bericht auf stderr, Endung .json = JSON.</summary>
+    IndexVerifyFolder: string;
+    IndexVerifyFile: string;
     /// <summary>--architecture: Zieldatei des Architekturberichts (#1118, .md oder .html); '' = keiner.</summary>
     ArchitectureFile: string;
     /// <summary>--hotspots: Zieldatei des Hotspot-Berichts (#1354, .md, .html oder .json); '' = keiner.</summary>
@@ -644,6 +654,8 @@ begin
     StringOption('--source-root', @AOptions.SourceRoot), StringOption('--profile', @AOptions.Profile),
     StringOption('--baseline', @AOptions.BaselineFile), StringOption('--root', @AOptions.McpRoot),
     StringOption('--index-cache', @AOptions.IndexCacheFolder),
+    StringOption('--index-verify', @AOptions.IndexVerifyFolder),
+    StringOption('--index-verify-report', @AOptions.IndexVerifyFile),
     StringOption('--architecture', @AOptions.ArchitectureFile), StringOption('--compare', @AOptions.CompareFile),
     StringOption('--replay', @AOptions.ReplayFile), StringOption('--hotspots', @AOptions.HotspotsFile),
     StringOption('--query', @AOptions.QueryText), StringOption('--locale', @AOptions.Locale),

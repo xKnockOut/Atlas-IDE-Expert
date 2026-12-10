@@ -1,9 +1,11 @@
 ﻿unit Atlas.IDE.Build.Shell.ProjectParts;
 
 // Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790, #792):
-// Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe, Optionssuche und Versionsinfo.
+// Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe,
+// Stückliste (Components), Optionssuche und Versionsinfo.
 // Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal),
-// die Versionsinfo zusätzlich, solange dialogs.versionInfo an ist. Die Composition fügt die Teile ihrer eigenen an.
+// die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw. build.componentsWindow an ist. Die
+// Composition fügt die Teile ihrer eigenen an.
 
 interface
 
@@ -42,6 +44,7 @@ uses
   Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.ExeSize,
+  Atlas.IDE.Build.Shell.Components,
   Atlas.IDE.Build.Shell.ProjectOptionSearch,
   Atlas.IDE.Build.Shell.VersionInfo;
 
@@ -88,6 +91,16 @@ end;
 procedure StopExeSize;
 begin
   TAtlasBuildShellExeSize.Stop;
+end;
+
+procedure StartComponents;
+begin
+  TAtlasBuildShellComponents.Start(GScope);
+end;
+
+procedure StopComponents;
+begin
+  TAtlasBuildShellComponents.Stop;
 end;
 
 procedure StartProjectOptionSearch;
@@ -138,6 +151,12 @@ begin
     // Größe der exe nach Units (#559): Befehl auf Abruf; der Teilnehmer an den Compile-Ereignissen prüft die
     // Einstellung build.analyzeExeSize bei jedem Build.
     SafePart('ExeSize', nil, TAtlasBuildShellExeSize.Started, StartExeSize, StopExeSize),
+    // Fenster „Atlas Components“ (#3618): Stückliste des aktiven Projekts, solange build.componentsWindow an ist.
+    SafePart('Components',
+      function: Boolean
+      begin
+        Result := TAtlasIdeSettings.Current.BuildComponentsWindow;
+      end, TAtlasBuildShellComponents.Started, StartComponents, StopComponents),
     // Optionssuche (#792): Befehl auf Abruf und Präfix „option:“ der Palette, solange dialogs.projectOptionsSearch an
     // ist; kein Zeitgeber, nur die Dienste.
     SafePart('ProjectOptionSearch',

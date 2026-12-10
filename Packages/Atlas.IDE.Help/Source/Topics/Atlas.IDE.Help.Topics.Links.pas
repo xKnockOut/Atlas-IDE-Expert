@@ -104,6 +104,7 @@ type
     Profiler,
     Breakpoints,
     CompilerSwitches,
+    Components,
     Structure,
     EventMap,
     AssistantsLog,
@@ -146,6 +147,7 @@ const
     (Id: 'AtlasProfiler'; German: 'Bauen-Testen-Debuggen'; English: 'Build-test-debug'), // german-ok Dateiname
     (Id: 'AtlasBreakpoints'; German: 'Bauen-Testen-Debuggen'; English: 'Build-test-debug'), // german-ok Dateiname
     (Id: 'AtlasCompilerSwitches'; German: 'Bauen-Testen-Debuggen'; English: 'Build-test-debug'), // german-ok Dateiname
+    (Id: 'AtlasComponents'; German: 'Bauen-Testen-Debuggen'; English: 'Build-test-debug'), // german-ok Dateiname
     (Id: 'AtlasStructure'; German: 'Formulare'; English: 'Forms'), // german-ok Dateiname
     (Id: 'AtlasEventMap'; German: 'Formulare'; English: 'Forms'), // german-ok Dateiname
     (Id: 'AtlasAssistantsLog'; German: 'Claude-Code'; English: 'Claude-Code'),

@@ -19,11 +19,14 @@ type
     class function Started: Boolean; static;
     /// <summary>Befehl „Versionsinfo (Atlas) …“.</summary>
     class procedure Show; static;
+    /// <summary>Beschriftung des Befehls (gehört dem Fenster).</summary>
+    class function Caption: string; static;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   System.SysUtils,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Core.Host,
@@ -236,6 +239,11 @@ end;
 class procedure TAtlasBuildShellVersionInfo.Show;
 begin
   TAtlasIdeVersionInfo.Execute;
+end;
+
+class function TAtlasBuildShellVersionInfo.Caption: string;
+begin
+  Result := TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.Command);
 end;
 
 end.

@@ -246,6 +246,22 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Atlas.Common.Projects.Changes`)
 - Command `Atlas.ProjectChanges` (Atlas menu › Build › Show project changes…)
 
+<a id="window-atlascomponents"></a>
+### Atlas Components (bill of materials)
+
+“What is inside my program?” The window shows the bill of materials (SBOM) of the active project; the server writes the same data as CycloneDX or SPDX (`atlas.server.sbomComponents`, `atlas.server.sbom`).
+
+- Groups: Embarcadero (Delphi installation), libraries, project group, runtime files; each row has version, license, supplier and the number of units of the project that include the component.
+  - What is missing reads “missing”; “Only missing details” shows only components without version or license, the search finds name, version, license and supplier, the origin narrows to one group.
+- Below the list the selected component (supplier, users, folder; scrolls when space is short, gives way before the list), then the status line (“11 components · 3 details missing · Kasse (Release, Win64) · checked with Kasse.map 21:40”) and the keys.
+- “Save SBOM …” (Ctrl+S) lets the server write the file next to the exe and reports it in the messages window; the format is `build.sbomFormat`.
+- “Complete details …” (F2) for libraries with a folder: name, version, license (SPDX identifier; for a typo the dialog suggests the spelling of the SPDX list), supplier and package URL; “Save in” project (`atlas.json`) or all projects (global file) writes the entry under `sbom.components` with the folder as mask, then the window reloads.
+  - The server delivers the new text of the `atlas.json` (`atlas.server.sbomDetails`, checks the license), the IDE writes the file; the plugin does not include `Atlas.Common`.
+- Enter and double click open the folder of the component in Explorer, F5 reloads.
+- States: no project, “Reading the bill of materials …”, server not reachable or no answer, “No component matches the filter”.
+- Setting `build.componentsWindow` (default on; off = neither window nor command); command `Atlas.Components` (Atlas menu › Build › Atlas: Components (bill of materials) …, View › Atlas).
+- Limits: entries cannot be removed here (edit the `atlas.json` for that); the server detects the version from Git (`git describe`), never guessed, for GetIt components only by assumption.
+
 <a id="window-atlasdeprecatedusages"></a>
 ### Replace deprecated calls (#568)
 

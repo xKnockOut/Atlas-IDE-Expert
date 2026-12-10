@@ -478,6 +478,7 @@ uses
   Core.Linter.Changes in 'Source\Core\Core.Linter.Changes.pas',
   Core.Linter.Index in 'Source\Core\Core.Linter.Index.pas',
   Core.Linter.IndexCoverage in 'Source\Core\Core.Linter.IndexCoverage.pas',
+  Core.Linter.IndexVerify in 'Source\Core\Core.Linter.IndexVerify.pas',
   Core.IndexGapStatus in 'Source\Core\Core.IndexGapStatus.pas',
   Core.Linter.Baseline in 'Source\Core\Core.Linter.Baseline.pas',
   Core.Linter.Architecture in 'Source\Core\Core.Linter.Architecture.pas',

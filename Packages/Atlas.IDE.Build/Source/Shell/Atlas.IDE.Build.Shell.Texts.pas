@@ -32,6 +32,7 @@ type
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
     GroupOrderCommand, SettingsCheckGroupOrder,
+    ComponentsCommand, SettingsBuildComponentsWindow,
     ProjectOptionSearchCommand, SettingsProjectOptionsSearch);
 
   TAtlasBuildTexts = class
@@ -116,6 +117,8 @@ const
      'Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)',
      'Atlas: Projektgruppe prüfen …',
      'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
+     'Atlas: Komponenten (Stückliste) …',
+     'Fenster „Atlas Components“ (Stückliste) anbieten',
      'Atlas: Optionen suchen …',
      'Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)'),
     ('Start profile: …',
@@ -185,6 +188,8 @@ const
      'Show the cost of an interface change after saving (units, time)',
      'Atlas: Check project group …',
      'Check the compile order of the project group before every group build',
+     'Atlas: Components (bill of materials) …',
+     'Offer the “Atlas Components” window (bill of materials)',
      'Atlas: Search options…',
      'Project options search window (command "Search options…", palette "option:")'));
 
