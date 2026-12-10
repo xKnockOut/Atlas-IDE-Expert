@@ -3,7 +3,7 @@
 // Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790, #792):
 // Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe,
 // Stückliste (Components), Optionssuche, Pfad-Editor,
-// Suchpfad-Doktor und Versionsinfo.
+// Suchpfad-Doktor, Bedingte Symbole und Versionsinfo.
 // Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal),
 // die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw. build.componentsWindow an ist. Die
 // Composition fügt die Teile ihrer eigenen an.
@@ -31,6 +31,10 @@ type
     class function SearchStarted: Boolean; static;
     /// <summary>Befehl „Optionen suchen“.</summary>
     class procedure ShowSearch; static;
+    /// <summary>Läuft der Teil Bedingte Symbole (#572)?</summary>
+    class function ConditionalSymbolsStarted: Boolean; static;
+    /// <summary>Befehl „Bedingte Symbole“.</summary>
+    class procedure ShowConditionalSymbols; static;
     /// <summary>Läuft der Teil Suchpfad-Doktor (#2624)?</summary>
     class function UnitSourcesStarted: Boolean; static;
     /// <summary>Befehl „Fundorte der Units“.</summary>
@@ -59,6 +63,7 @@ uses
   Atlas.IDE.Build.Shell.ProjectOptionSearch,
   Atlas.IDE.Build.Shell.PathEditor,
   Atlas.IDE.Build.Shell.UnitSources,
+  Atlas.IDE.Build.Shell.ConditionalSymbols,
   Atlas.IDE.Build.Shell.VersionInfo;
 
 var
@@ -146,6 +151,16 @@ begin
   TAtlasBuildShellUnitSources.Stop;
 end;
 
+procedure StartConditionalSymbols;
+begin
+  TAtlasBuildShellConditionalSymbols.Start(GScope);
+end;
+
+procedure StopConditionalSymbols;
+begin
+  TAtlasBuildShellConditionalSymbols.Stop;
+end;
+
 procedure StartVersionInfo;
 begin
   TAtlasBuildShellVersionInfo.Start;
@@ -210,6 +225,13 @@ begin
       begin
         Result := TAtlasIdeSettings.Current.BuildSearchPathDoctor;
       end, TAtlasBuildShellUnitSources.Started, StartUnitSources, StopUnitSources),
+    // Bedingte Symbole (#572): Befehl auf Abruf, solange build.conditionalSymbols an ist; kein Zeitgeber, nur die
+    // Dienste.
+    SafePart('ConditionalSymbols',
+      function: Boolean
+      begin
+        Result := TAtlasIdeSettings.Current.BuildConditionalSymbols;
+      end, TAtlasBuildShellConditionalSymbols.Started, StartConditionalSymbols, StopConditionalSymbols),
     // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build, solange dialogs.versionInfo an ist.
     SafePart('VersionInfo',
       function: Boolean
@@ -246,6 +268,16 @@ end;
 class procedure TAtlasBuildShellProjectParts.ShowSearch;
 begin
   TAtlasBuildShellProjectOptionSearch.Show;
+end;
+
+class function TAtlasBuildShellProjectParts.ConditionalSymbolsStarted: Boolean;
+begin
+  Result := TAtlasBuildShellConditionalSymbols.Started;
+end;
+
+class procedure TAtlasBuildShellProjectParts.ShowConditionalSymbols;
+begin
+  TAtlasBuildShellConditionalSymbols.Show;
 end;
 
 class function TAtlasBuildShellProjectParts.UnitSourcesStarted: Boolean;

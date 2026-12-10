@@ -35,7 +35,8 @@ type
     ComponentsCommand, SettingsBuildComponentsWindow,
     ProjectOptionSearchCommand, SettingsProjectOptionsSearch, SettingsCheckOutputDirs,
     PathEditorSearchCommand, PathEditorLibraryCommand, SettingsPathEditor,
-    UnitSourcesCommand, SettingsSearchPathDoctor);
+    UnitSourcesCommand, SettingsSearchPathDoctor,
+    ConditionalSymbolsCommand, SettingsConditionalSymbols);
 
   TAtlasBuildTexts = class
   public
@@ -128,7 +129,9 @@ const
      'Atlas: Bibliothekspfad bearbeiten …',
      'Pfad-Editor für Such- und Bibliothekspfade (Befehle „Suchpfad bearbeiten“ und „Bibliothekspfad bearbeiten“)',
      'Atlas: Suchpfad-Doktor …',
-     'Suchpfad-Doktor (Befehl „Suchpfad-Doktor“: mehrfach gefundene Units und veraltete .dcu des aktiven Projekts)'),
+     'Suchpfad-Doktor (Befehl „Suchpfad-Doktor“: mehrfach gefundene Units und veraltete .dcu des aktiven Projekts)',
+     'Atlas: Bedingte Symbole …',
+     'Bedingte Symbole (Befehl „Bedingte Symbole“: Abfragen ohne Definition und nie abgefragte Symbole des aktiven Projekts)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -205,7 +208,9 @@ const
      'Atlas: Edit library path…',
      'Path editor for search and library paths (commands "Edit search path" and "Edit library path")',
      'Atlas: Search path doctor…',
-     'Search path doctor (command "Search path doctor": units found more than once and outdated .dcu of the active project)'));
+     'Search path doctor (command "Search path doctor": units found more than once and outdated .dcu of the active project)',
+     'Atlas: Conditional symbols…',
+     'Conditional symbols (command "Conditional symbols": tests without a definition and symbols never tested in the active project)'));
 
 { TAtlasBuildTexts }
 

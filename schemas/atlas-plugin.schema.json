@@ -4524,6 +4524,25 @@
         "Stale dcu"
       ]
     },
+    "BuildConditionalSymbols": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.conditionalSymbols",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Bedingte Symbole (Befehl „Bedingte Symbole“: Abfragen ohne Definition und nie abgefragte Symbole des aktiven Projekts)",
+      "x-captionEn": "Conditional symbols (command \"Conditional symbols\": tests without a definition and symbols never tested in the active project)",
+      "x-issue": "#572",
+      "x-keywords": [
+        "Bedingte Symbole",
+        "IFDEF",
+        "DEFINE",
+        "Conditional symbols",
+        "Unknown symbol"
+      ]
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,

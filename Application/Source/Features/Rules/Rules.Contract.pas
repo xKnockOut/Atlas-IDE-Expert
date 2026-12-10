@@ -179,6 +179,9 @@ type
     /// eigenen Optionen dazu.</summary>
     KeepAttributes: TArray<string>;
     KeepPatterns: TArray<string>;
+    /// <summary>Bedingte Symbole, die der Build von außen setzt (conditionals.external, #572); undefined-conditional
+    /// meldet sie nicht. Setzt TRuleEngine.Run.</summary>
+    ExternalConditionals: TArray<string>;
     /// <summary>Prüfung für den Editor (#896): Diagnosen, Code-Aktionen und Baseline des Servers. Projektweite
     /// Läufe (--check, find_unused_code) lassen es aus. Setzt der Aufrufer.</summary>
     Live: Boolean;

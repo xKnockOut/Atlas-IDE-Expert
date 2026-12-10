@@ -53,6 +53,8 @@ type
     procedure RowsTextJoinsCellsWithTab;
     [Test]
     procedure DoubleBufferSurvivesStyleChanges;
+    [Test]
+    procedure SelectRowSelectsAndFocusesInsideTheRows;
   end;
 
 implementation
@@ -87,6 +89,20 @@ begin
   FForm.Free;
   FForm := nil;
   FList := nil;
+end;
+
+procedure TAtlasListViewTests.SelectRowSelectsAndFocusesInsideTheRows;
+begin
+  FList.AddColumn('Name', 100);
+  AddRow(['eins'], 0);
+  AddRow(['zwei'], 1);
+  FList.SelectRow(1);
+  Assert.AreEqual('zwei', FList.Selected.Caption, 'gewählt');
+  Assert.AreEqual('zwei', FList.ItemFocused.Caption, 'fokussiert');
+  // Außerhalb der Zeilen bleibt die Auswahl.
+  FList.SelectRow(5);
+  FList.SelectRow(-1);
+  Assert.AreEqual('zwei', FList.Selected.Caption, 'unverändert');
 end;
 
 procedure TAtlasListViewTests.DoubleBufferSurvivesStyleChanges;

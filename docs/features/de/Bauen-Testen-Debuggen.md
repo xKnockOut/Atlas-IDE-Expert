@@ -392,6 +392,26 @@ Einstellung: `dialogs.pathEditor`
 
 Einstellung: `build.searchPathDoctor`
 
+<a id="window-atlasconditionalsymbols"></a>
+### Bedingte Symbole
+
+„Warum ist dieser Zweig nie aktiv?“ `{$IFDEF DEBGU}` ist für den Compiler kein Fehler: Das Symbol ist nirgends gesetzt, der Zweig läuft einfach nie. Das Fenster zeigt alle Symbole eines Projekts mit ihren Abfragen und Definitionen und findet solche Tippfehler, bevor sie auffallen.
+
+- Befehl *Atlas › Build › Bedingte Symbole …* (und in der Befehlspalette) für das aktive Projekt; gelesen werden die Projektdatei, die Quelldateien des Projekts und ihre Include-Dateien
+- Je Symbol eine Zeile: *Symbol*, *Befund*, *Abfragen* (Zahl der `{$IFDEF}`, `{$IFNDEF}` und `Defined(…)` in `{$IF}`/`{$ELSEIF}`) und *Gesetzt durch*
+  - Befund *unbekannt*: Das Symbol wird abgefragt, aber nirgends gesetzt (in der eigenen Datei und ihren Include-Dateien weder per `{$DEFINE}` noch in den Projektoptionen noch von außen); das Fenster zeigt dazu die Stelle der ersten Abfrage
+  - Befund *nie abgefragt*: Das Symbol ist gesetzt (Projektoption oder `{$DEFINE}`), aber keine Abfrage im Projekt fragt es ab (Rest nach einem Umbau; ein Symbol aus `conditionals.external` zählt nicht)
+  - *Gesetzt durch*: Compiler (Vorgaben wie `MSWINDOWS` oder `VER370`), Projektoptionen (alle Konfigurationen oder „n von m“, zum Beispiel nur Release), `{$DEFINE}` mit Zahl der Stellen oder `conditionals.external`
+  - „Auch Symbole ohne Befund“ zeigt alle; Compiler-Symbole stehen nur, wenn sie abgefragt werden
+- Doppelklick bzw. *Zur ersten Abfrage* öffnet die Stelle im Editor, *Zur Definition* die erste `{$DEFINE}`; ein Symbol nur aus den Projektoptionen hat keine Stelle im Quelltext und sagt das
+- Kann eine Include-Datei nicht gelesen werden, steht eine Warnung („Unsicher“) im Fenster: Symbole darin sind unbekannt und werden dort nicht gemeldet
+- Die Regel `undefined-conditional` (Fehler finden, Warnung) meldet dieselben unbekannten Abfragen schon im Editor und schlägt das ähnlichste bekannte Symbol vor („meinten Sie DEBUG?“); die Quick-Fix-Aktion ersetzt das Symbol. Ein Symbol, das nur in Release gesetzt ist, gilt beim Prüfen von Debug auch als bekannt; ein `{$DEFINE}` in einer anderen Unit zählt nicht, denn Delphi reicht Definitionen nicht von Unit zu Unit weiter
+- Symbole, die der Build von außen setzt (etwa auf der Kommandozeile oder einem Build-Server), trägt man unter Einstellungen › Prüfregeln als `conditionals.external` ein (ohne Groß-/Kleinschreibung, in `atlas.json` des Projekts); sie gelten als bekannt und erscheinen als „gesetzt durch conditionals.external“
+- Das MCP-Werkzeug `get_conditional_symbols` liefert einem KI-Assistenten dieselben Daten, der Serverbefehl heißt `atlas.server.conditionalSymbols`
+- Grenzen: Die Projektoptionen liest der Server aus der gespeicherten `.dproj`; was in der IDE noch ungespeichert geändert ist, sieht er erst nach dem Speichern. Definitionen gelten je Datei (Include-Dateien eingeschlossen), nicht von Unit zu Unit
+
+Einstellung: `build.conditionalSymbols`
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.

@@ -102,10 +102,10 @@ uses
   System.StrUtils,
   Atlas.Text.Defines,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.ConditionalScanner,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Localization.Texts,
-  Atlas.Text.Chars;
+  Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
 
@@ -250,110 +250,6 @@ begin
   Result := False;
 end;
 
-/// <summary>Inhalt nach "{$" bzw. "(*$" ohne schließende Klammer; AOffset = Index des Inhalts im Token.</summary>
-function DirectiveBody(const AText: string; out AOffset: Integer): string;
-begin
-  AOffset := 3;
-  if StartsStr('(*$', AText) then
-  begin
-    AOffset := 4;
-  end;
-  Result := Copy(AText, AOffset, MaxInt);
-  if EndsStr('*)', Result) then
-  begin
-    SetLength(Result, Length(Result) - 2);
-  end
-  else if EndsStr('}', Result) then
-  begin
-    SetLength(Result, Length(Result) - 1);
-  end;
-end;
-
-/// <summary>Name in "Defined(Name)" zum Wort Defined bei AKeyword: Anfang AStart, Ende AEnd (dahinter). AEnd
-/// bleibt AKeyword, wenn keine Klammer folgt; False ohne Namen.</summary>
-function DefinedArgument(const AText: string; AKeyword: Integer; out AStart, AEnd: Integer): Boolean;
-var
-  mOpen: Integer;
-begin
-  AStart := 0;
-  AEnd := AKeyword;
-  mOpen := TTextChars.RunEnd(AText, AKeyword + Length('DEFINED'), [' ']);
-  if (mOpen > Length(AText)) or (AText[mOpen] <> '(') or ((AKeyword > 1) and IsNameChar(AText[AKeyword - 1])) then
-  begin
-    Exit(False);
-  end;
-  AStart := TTextChars.RunEnd(AText, mOpen + 1, [' ']);
-  AEnd := AStart;
-  while (AEnd <= Length(AText)) and IsNameChar(AText[AEnd]) do
-  begin
-    Inc(AEnd);
-  end;
-  Result := AEnd > AStart;
-end;
-
-/// <summary>Namen in Defined(…) im Ausdruck AText: Anfang (1-basiert) und Name.</summary>
-function DefinedNames(const AText: string): TArray<TPair<Integer, string>>;
-var
-  mUpper: string;
-  mIndex, mStart, mEnd: Integer;
-begin
-  Result := nil;
-  mUpper := UpperCase(AText);
-  mIndex := Pos('DEFINED', mUpper);
-  while mIndex > 0 do
-  begin
-    if DefinedArgument(AText, mIndex, mStart, mEnd) then
-    begin
-      Result := Result + [TPair<Integer, string>.Create(mStart, Copy(AText, mStart, mEnd - mStart))];
-    end;
-    mIndex := PosEx('DEFINED', mUpper, mEnd + 1);
-  end;
-end;
-
-/// <summary>Name der Direktive und Symbole darin; AStarts sind 1-basiert im Token.</summary>
-procedure SplitSymbols(const AToken: string; out ADirective: string; out ANames: TArray<string>;
-  out AStarts: TArray<Integer>);
-var
-  mBody: string;
-  mOffset, mIndex, mStart: Integer;
-  mFound: TPair<Integer, string>;
-begin
-  ANames := nil;
-  AStarts := nil;
-  mBody := DirectiveBody(AToken, mOffset);
-  mIndex := 1;
-  while (mIndex <= Length(mBody)) and IsNameChar(mBody[mIndex]) do
-  begin
-    Inc(mIndex);
-  end;
-  ADirective := UpperCase(Copy(mBody, 1, mIndex - 1));
-  if MatchStr(ADirective, ['IFDEF', 'IFNDEF', 'DEFINE', 'UNDEF']) then
-  begin
-    while (mIndex <= Length(mBody)) and (mBody[mIndex] = ' ') do
-    begin
-      Inc(mIndex);
-    end;
-    mStart := mIndex;
-    while (mIndex <= Length(mBody)) and IsNameChar(mBody[mIndex]) do
-    begin
-      Inc(mIndex);
-    end;
-    if mIndex > mStart then
-    begin
-      ANames := [Copy(mBody, mStart, mIndex - mStart)];
-      AStarts := [mStart + mOffset - 1];
-    end;
-  end
-  else if MatchStr(ADirective, ['IF', 'ELSEIF']) then
-  begin
-    for mFound in DefinedNames(Copy(mBody, mIndex, MaxInt)) do
-    begin
-      ANames := ANames + [mFound.Value];
-      AStarts := AStarts + [mFound.Key + mIndex - 1 + mOffset - 1];
-    end;
-  end;
-end;
-
 class function TConditionalSymbols.SymbolAt(const AText: string; const APosition: TTextPosition;
   out AName, ADirective: string; out AStart: TTextPosition): Boolean;
 var
@@ -370,7 +266,7 @@ begin
     Exit(False);
   end;
   AStart := mToken.StartPos;
-  SplitSymbols(mToken.Text, ADirective, mNames, mStarts);
+  TConditionalScanner.Split(mToken.Text, ADirective, mNames, mStarts);
   if mNames = nil then
   begin
     Exit(False);
@@ -574,7 +470,7 @@ var
   mBody: string;
   mOffset, mIndex: Integer;
 begin
-  mBody := DirectiveBody(AToken, mOffset);
+  mBody := TConditionalScanner.Body(AToken, mOffset);
   mIndex := 1;
   while (mIndex <= Length(mBody)) and IsNameChar(mBody[mIndex]) do
   begin
@@ -848,7 +744,7 @@ begin
   begin
     Exit(False);
   end;
-  mBody := DirectiveBody(Copy(ALineBefore, mOpen, MaxInt), mOffset);
+  mBody := TConditionalScanner.Body(Copy(ALineBefore, mOpen, MaxInt), mOffset);
   // Getippten Teil des Namens abtrennen.
   mIndex := Length(mBody);
   while (mIndex > 0) and IsNameChar(mBody[mIndex]) do
@@ -921,7 +817,7 @@ begin
     begin
       if mToken.Kind = TPascalTokenKind.Directive then
       begin
-        SplitSymbols(mToken.Text, mDirective, mNames, mStarts);
+        TConditionalScanner.Split(mToken.Text, mDirective, mNames, mStarts);
         for mName in mNames do
         begin
           Add(mName, cTexts[TConditionalSymbolsText.UsedInTheFileLine].Fmt([mToken.StartPos.Line + 1]),

@@ -132,6 +132,11 @@ begin
   Result := TAtlasBuildShellProjectParts.UnitSourcesStarted;
 end;
 
+function ConditionalSymbolsVisible: Boolean;
+begin
+  Result := TAtlasBuildShellProjectParts.ConditionalSymbolsStarted;
+end;
+
 function StartProfilesVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.StartProfiles and TAtlasBuildShellStartProfiles.Started;
@@ -293,6 +298,10 @@ begin
     // Suchpfad-Doktor (#2624): sichtbar, solange build.searchPathDoctor an ist (Teil läuft).
     Command('Atlas.UnitSources', TAtlasBuildTextId.UnitSourcesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowUnitSources), UnitSourcesVisible),
+    // Bedingte Symbole (#572): sichtbar, solange build.conditionalSymbols an ist (Teil läuft).
+    Command('Atlas.ConditionalSymbols', TAtlasBuildTextId.ConditionalSymbolsCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowConditionalSymbols),
+      ConditionalSymbolsVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -350,7 +359,8 @@ begin
     MenuEntry('Atlas.ExeSize'), MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder'),
     MenuEntry('Atlas.ProjectOptionSearch'),
     MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary'),
-    MenuEntry('Atlas.UnitSources')];
+    MenuEntry('Atlas.UnitSources'),
+    MenuEntry('Atlas.ConditionalSymbols')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then

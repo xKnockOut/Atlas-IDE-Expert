@@ -134,6 +134,9 @@
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitSources.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitSources.Report.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Options.pas"/>
+        <DCCReference Include="Source\Projects\Atlas.Common.Projects.ConditionalSymbols.pas"/>
+        <DCCReference Include="Source\Projects\Atlas.Common.Projects.ConditionalOverview.pas"/>
+        <DCCReference Include="Source\Projects\Atlas.Common.Projects.ConditionalReport.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.OptionCatalog.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.OptionSearch.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Changes.pas"/>
@@ -587,6 +590,7 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Parser.Types.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.TreeCache.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.IncludeFiles.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ConditionalScanner.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.LanguageFeatures.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Preprocessor.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Preprocessor.Expressions.pas"/>
