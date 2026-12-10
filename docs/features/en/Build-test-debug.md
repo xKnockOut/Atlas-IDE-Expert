@@ -690,6 +690,18 @@ A test is green on its own and red in the full run because a test before it leav
 
 Settings: `tests.bisect`, `tests.bisect.repeats`
 
+### Debug to the failure (#2403)
+
+*Debug test* stops at the first statement of the method. With a `[TestCase]` of twelve cases or a test with 30 asserts you step your way to a place Atlas already knows from the report. *Debug to failure* stops right there.
+
+- **Where:** On the test mark of a red test, next to *Debug*, there is the button *Debug to failure (line 20)*; in the context menu of the tree in the *Atlas tests* window the same entry for the chosen red test or case (one node only). With a `[TestCase]` method the first red case counts. Both follow *Debug test* (`tests.debug`).
+- **Target line:** For a failure it is the assert line (like the squiggle, #1771: stack trace of the report, otherwise the assert that matches “expected/actual”). If the test aborts with an exception it is the **topmost own stack line**, also in another unit of the test project (the breakpoint is then in that file; lines in DUnitX and the RTL do not count).
+- **Only this test:** Atlas starts only the red test or case (`--run` with its name) in the debugger and sets a one-time breakpoint on the target line. This breakpoint applies regardless of `debug.testBreakAtStart`; if the user already has one there, it is left alone. Atlas removes its breakpoint after the first stop, at the end of the run and on abort (terminate the program, unload the IDE).
+- **If the line runs several times** (a loop), the breakpoint stops the first time; Atlas sets no pass counter.
+- **Out of date:** If the test was changed since the run (#1770), the line is no longer right. The button then reads *Debug to failure* without a line, Atlas stops at the first statement and says so in the message view. The same applies if the report names no line and the body has several asserts. If the test is no longer in the unit or no longer red, Atlas says so and starts nothing.
+
+Settings: `tests.debug` (button and entry), `debug.testBreakAtStart` (does not apply here)
+
 ### Leaks per test (#1774)
 
 - With a leak monitor in the test project (`DUnitX.MemoryLeakMonitor.FastMM4` or `FastMM5`), DUnitX reports a test that does not free memory as a failure (“40 bytes were leaked in the test method”). Atlas shows it as passed with a leak: the mark turns yellow, “Run test · passed · leak: 40 bytes”.

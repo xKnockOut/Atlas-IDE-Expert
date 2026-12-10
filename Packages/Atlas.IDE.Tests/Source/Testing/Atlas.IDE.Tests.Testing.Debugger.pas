@@ -427,17 +427,32 @@ end;
 procedure TAtlasIdeTestDebugger.SetBreakpoint;
 var
   mLine: Integer;
+  mFile: string;
 begin
   FBreakpoint := nil;
-  if (FUnitFile = '') or (FSelection.BreakLine < 0) then
+  // Die Zeile einer Ausnahme (#2403) kann in einer anderen Unit als der Test liegen.
+  mFile := FSelection.BreakFile;
+  if mFile = '' then
+  begin
+    mFile := FUnitFile;
+  end;
+  if (mFile = '') or (FSelection.BreakLine < 0) then
   begin
     Exit;
   end;
   mLine := FSelection.BreakLine + 1;
-  FBreakpoint := TAtlasTestsHost.Ide.AddBreakpoint(FUnitFile, mLine);
-  if FBreakpoint <> nil then
+  FBreakpoint := TAtlasTestsHost.Ide.AddBreakpoint(mFile, mLine);
+  if FBreakpoint = nil then
+  begin
+    Exit;
+  end;
+  if FSelection.BreakFile = '' then
   begin
     Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsDebugBreak, [mLine]));
+  end
+  else
+  begin
+    Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.FailureBreakIn, [ExtractFileName(mFile), mLine]));
   end;
 end;
 

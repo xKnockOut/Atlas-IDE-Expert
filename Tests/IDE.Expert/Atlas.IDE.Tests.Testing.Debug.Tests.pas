@@ -30,6 +30,8 @@ type
     [Test]
     procedure SwitchesFollowSettings;
     [Test]
+    procedure ForcedBreakIgnoresStartSetting;
+    [Test]
     procedure BuildStepRefusedFailedGo;
     [Test]
     procedure WaitStepAfterStart;
@@ -230,6 +232,28 @@ begin
   Assert.IsFalse(TAtlasTestDebug.BreakWanted(mSettings, mSelection), 'ganze Fixture');
   mSelection.Method := 'Addiert';
   mSettings.TestBreakAtStart := False;
+  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mSettings, mSelection));
+end;
+
+procedure TAtlasTestDebugTests.ForcedBreakIgnoresStartSetting;
+var
+  mSettings: TAtlasPluginSettings;
+  mSelection: TAtlasTestSelection;
+begin
+  // „Debuggen bis zum Fehlschlag“ (#2403) hält auch ohne debug.testBreakAtStart: der Benutzer hat es gewählt.
+  mSettings := TAtlasPluginSettings.Defaults;
+  mSettings.TestBreakAtStart := False;
+  mSelection := Default(TAtlasTestSelection);
+  mSelection.Method := 'Addiert';
+  mSelection.BreakLine := 19;
+  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mSettings, mSelection));
+  mSelection.BreakForced := True;
+  Assert.IsTrue(TAtlasTestDebug.BreakWanted(mSettings, mSelection));
+  // Ohne bekannte Zeile oder Methode gibt es nichts zu setzen.
+  mSelection.BreakLine := -1;
+  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mSettings, mSelection));
+  mSelection.BreakLine := 19;
+  mSelection.Method := '';
   Assert.IsFalse(TAtlasTestDebug.BreakWanted(mSettings, mSelection));
 end;
 

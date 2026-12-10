@@ -48,6 +48,8 @@ type
   TAtlasTestUnitInput = record
     FileName: string;
     Found: TDUnitXUnit;
+    /// <summary>Zeilen der Datei, aus denen Found gelesen ist (#2403: Zielzeile des Fehlschlags).</summary>
+    Lines: TArray<string>;
     StaleKeys: TArray<string>;
     Flaky: TArray<TAtlasFlakyTest>;
     /// <summary>Einteilung ihrer Tests nach dem letzten Lauf (#2404).</summary>
