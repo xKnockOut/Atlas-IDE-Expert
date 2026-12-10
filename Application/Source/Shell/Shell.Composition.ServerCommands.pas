@@ -15,6 +15,7 @@ uses
   Lsp.Commands,
   Lsp.Processes,
   Adapters.Lsp.Sbom,
+  Lsp.ProjectOptions,
   Core.Workspace;
 
 type
@@ -69,6 +70,7 @@ type
     function RunRecheck(const AArguments: TJSONArray): TJSONValue;
     function RunSelectBuild(const AArguments: TJSONArray): TJSONValue;
     function RunSelectProject(const AArguments: TJSONArray): TJSONValue;
+    function DiskReader: TLspProjectTextReader;
     function RunProjectOptions(const AArguments: TJSONArray): TJSONValue;
     function RunProjectChanges(const AArguments: TJSONArray): TJSONValue;
     function RunGroupOrder(const AArguments: TJSONArray): TJSONValue;
@@ -78,6 +80,7 @@ type
     function RunSbomDetails(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Einstellungen des geladenen Projekts für die Stückliste (#3617).</summary>
     function SbomSettings: TLspSbomSettingsFunc;
+    function RunProjectOptionSearch(const AArguments: TJSONArray): TJSONValue;
     function ProjectWorkspaces: TArray<TCoreWorkspace>;
     /// <summary>Arbeitsbereiche mit Index-Cache und den Prozessen daran (#62).</summary>
     function CollectProcesses: TArray<TLspProcessWorkspace>;
@@ -112,7 +115,6 @@ uses
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.SettingsCommands,
-  Lsp.ProjectOptions,
   Lsp.ProjectChanges,
   Lsp.GroupOrder,
   Lsp.DcuCheck,
@@ -121,6 +123,7 @@ uses
   Lsp.SbomComponents,
   Lsp.SbomDetails,
   Shell.Composition.Sbom,
+  Lsp.ProjectOptionSearch,
   Core.Linter.Files,
   Rules.SettingsCatalog,
   Lsp.PullDiagnostics,
@@ -363,30 +366,32 @@ begin
   Result := TBuildCommands.ProjectChoices(mItems);
 end;
 
-function TShellServerCommands.RunProjectOptions(const AArguments: TJSONArray): TJSONValue;
-var
-  mReader: TLspProjectTextReader;
+function TShellServerCommands.DiskReader: TLspProjectTextReader;
 begin
-  // Optionstabelle der Projektdateien (#525); gelesen wird von der Platte, ein Projekt muss nicht geladen sein.
-  mReader :=
+  // Die Befehle zu den Projektdateien (#525, #561, #792) lesen von der Platte; ein Projekt muss nicht geladen sein.
+  Result :=
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := TLinterFiles.ReadText(AFileName, AText);
     end;
-  Result := TLspProjectOptions.Run(AArguments, mReader);
+end;
+
+function TShellServerCommands.RunProjectOptions(const AArguments: TJSONArray): TJSONValue;
+begin
+  // Optionstabelle der Projektdateien (#525).
+  Result := TLspProjectOptions.Run(AArguments, DiskReader());
 end;
 
 function TShellServerCommands.RunProjectChanges(const AArguments: TJSONArray): TJSONValue;
-var
-  mReader: TLspProjectTextReader;
 begin
   // Änderungen der Projektdatei in Klartext (#561); der neue Stand kommt vom Plugin oder von der Platte.
-  mReader :=
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := TLinterFiles.ReadText(AFileName, AText);
-    end;
-  Result := TLspProjectChanges.Run(AArguments, mReader);
+  Result := TLspProjectChanges.Run(AArguments, DiskReader());
+end;
+
+function TShellServerCommands.RunProjectOptionSearch(const AArguments: TJSONArray): TJSONValue;
+begin
+  // Suche über alle Projektoptionen (#792).
+  Result := TLspProjectOptionSearch.Run(AArguments, DiskReader());
 end;
 
 function SbomHost: TCoreSbomHost;
@@ -537,6 +542,8 @@ begin
   // Fenster „Atlas Components“: Komponenten lesen und Angaben ergänzen (#3618).
   ACommands.RegisterConcurrent(TLspSbomComponents.cCommand, RunSbomComponents);
   ACommands.RegisterConcurrent(TLspSbomDetails.cCommand, RunSbomDetails);
+  // Suche über alle Projektoptionen (#792).
+  ACommands.RegisterConcurrent(TLspProjectOptionSearch.cCommand, RunProjectOptionSearch);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);

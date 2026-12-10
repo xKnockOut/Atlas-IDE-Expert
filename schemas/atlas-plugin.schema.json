@@ -4470,6 +4470,40 @@
       "x-captionEn": "Show the cost of an interface change after saving (units, time)",
       "x-issue": "#2636"
     },
+    "DialogsProjectOptionsSearch": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "dialogs.projectOptionsSearch",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)",
+      "x-captionEn": "Project options search window (command \"Search options…\", palette \"option:\")",
+      "x-issue": "#792",
+      "x-keywords": [
+        "Projektoptionen suchen",
+        "Search project options"
+      ]
+    },
+    "DialogsPathEditor": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "dialogs.pathEditor",
+      "x-area": "build",
+      "x-feature": "Build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Pfad-Editor für Such- und Bibliothekspfade (Befehle „Suchpfad bearbeiten“ und „Bibliothekspfad bearbeiten“)",
+      "x-captionEn": "Path editor for search and library paths (commands \"Edit search path\" and \"Edit library path\")",
+      "x-issue": "#781",
+      "x-keywords": [
+        "Suchpfad",
+        "Bibliothekspfad",
+        "Search path",
+        "Library path"
+      ]
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,
@@ -7047,6 +7081,17 @@
       "description": "Vor jedem Gruppen-Build prüfen, ob jedes Package, das ein Projekt der Gruppe nutzt (requires, .dcp, Laufzeit-Package), davor gebaut wird oder als Abhängigkeit in der .groupproj steht; Zyklen werden mit ihrem Weg gemeldet, in der Gruppe Atlas des Meldungsfensters. Der Befehl „Projektgruppe prüfen“ prüft ohne Build und trägt die Abhängigkeit auf Wunsch ein. Aus = keine Prüfung vor dem Build",
       "x-issue": "#557"
     },
+    "BuildCheckOutputDirs": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.checkOutputDirs",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Ausgabeordner der Projektgruppe prüfen",
+      "x-captionEn": "Check the output folders of the project group",
+      "x-control": "Kontrollkästchen",
+      "description": "Mit der Prüfung der Kompilierreihenfolge melden, wenn zwei Projekte, Konfigurationen oder Plattformen ihre .dcu in denselben Ordner schreiben, obwohl sie sich in bedingten Symbolen, der Plattform oder codewirksamen Schaltern unterscheiden, und wenn zwei Projekte dieselbe Ausgabedatei (exe, bpl, dcp) schreiben; die Pfade werden nach dem Auflösen von $(Platform) und $(Config) verglichen, die Meldung steht in der Gruppe Atlas des Meldungsfensters. Aus = die Ausgabeordner werden nicht geprüft",
+      "x-issue": "#562"
     "BuildCheckDcus": {
       "type": "boolean",
       "default": true,

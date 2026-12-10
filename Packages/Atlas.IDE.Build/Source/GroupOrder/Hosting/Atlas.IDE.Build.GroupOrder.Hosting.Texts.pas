@@ -10,7 +10,8 @@ interface
 
 type
   TAtlasGroupOrderTextId = (
-    Clean, NoGroup, WrongOrder, Cycle, AskFix, Fixed, FixFailed, Unreadable);
+    Clean, NoGroup, WrongOrder, Cycle, AskFix, Fixed, FixFailed, Unreadable, OutputDcu, OutputFile,
+    DiffDefines, DiffPlatform, DiffSwitch);
 
   TAtlasGroupOrderTexts = class
   public
@@ -34,7 +35,12 @@ const
      '%s nutzt %s, das in %s erst danach steht. Soll %s als Abhängigkeit von %s eingetragen werden?',
      'In %s eingetragen: %s hängt von %s ab',
      'Die Datei %s ließ sich nicht schreiben',
-     'Die Antwort des Servers zur Projektgruppe %s ließ sich nicht lesen'),
+     'Die Antwort des Servers zur Projektgruppe %s ließ sich nicht lesen',
+     '%s (%s) und %s (%s) schreiben nach %s; %s. Vorschlag: getrennte Ordner mit $(MSBuildProjectName) im Pfad',
+     '%s (%s) und %s (%s) schreiben dieselbe Datei %s',
+     '%s definiert zusätzlich %s',
+     'die Plattformen unterscheiden sich (%s und %s)',
+     '%s ist verschieden (%s gegen %s)'),
     ('Project group %s: compile order is fine',
      'No project group with a saved .groupproj is open',
      '%s uses %s, which the group only builds afterwards: add the dependency "%s" (or move %s before %s)',
@@ -42,7 +48,12 @@ const
      '%s uses %s, which comes later in %s. Add %s as a dependency of %s?',
      'Entered in %s: %s depends on %s',
      'The file %s could not be written',
-     'The server answer for the project group %s could not be read'));
+     'The server answer for the project group %s could not be read',
+     '%s (%s) and %s (%s) write to %s; %s. Suggestion: separate folders with $(MSBuildProjectName) in the path',
+     '%s (%s) and %s (%s) write the same file %s',
+     '%s additionally defines %s',
+     'the platforms differ (%s and %s)',
+     '%s differs (%s against %s)'));
 
 { TAtlasGroupOrderTexts }
 

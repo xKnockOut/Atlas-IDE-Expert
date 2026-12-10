@@ -15,6 +15,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Options;
 
 type
@@ -32,6 +33,17 @@ type
     class function ToJson(const ATable: TProjectOptionsTable): TJSONObject; static;
     /// <summary>Kennung der Gruppe im JSON.</summary>
     class function GroupName(AGroup: TProjectOptionGroup): string; static;
+    /// <summary>Die Spalten als JSON-Array; der Aufrufer übernimmt das Objekt.</summary>
+    class function ColumnsJson(const AColumns: TArray<TProjectOptionColumn>): TJSONArray; static;
+    /// <summary>Eine Zelle als JSON; der Aufrufer übernimmt das Objekt.</summary>
+    class function CellJson(const ACell: TProjectOptionCell): TJSONObject; static;
+    /// <summary>Die Projekte aus dem ersten Argument ("projects"); AOptions ist dieses Objekt (nil ohne). EJsonRpcError
+    /// ohne Projekt. Gemeinsam mit der Suche in den Optionen (#792).</summary>
+    class function ProjectsOf(const AArguments: TJSONArray; out AOptions: TJSONObject): TArray<string>; static;
+    /// <summary>Infos aller Projektdateien in AProjects (mit AWithBase je Projekt die Basisebene dazu); EJsonRpcError,
+    /// wenn eine fehlt oder nicht lesbar ist. Gemeinsam mit der Suche in den Optionen (#792).</summary>
+    class function Infos(const AProjects: TArray<string>; AWithBase: Boolean;
+      const AReadText: TLspProjectTextReader): TArray<TProjectInfo>; static;
   end;
 
 implementation
@@ -40,7 +52,6 @@ uses
   Atlas.Text.Json,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Projects.Contract,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -70,16 +81,6 @@ begin
   Result.AddPair('base', TJSONBool.Create(AColumn.IsBase));
 end;
 
-function CellJson(const ACell: TProjectOptionCell): TJSONObject;
-begin
-  Result := TJSONObject.Create;
-  Result.AddPair('present', TJSONBool.Create(ACell.Present));
-  Result.AddPair('value', ACell.Value);
-  Result.AddPair('origin', ACell.Origin);
-  Result.AddPair('differs', TJSONBool.Create(ACell.Differs));
-  Result.AddPair('onlyHere', TJsonBuild.Strings(ACell.OnlyHere));
-end;
-
 function RowJson(const ARow: TProjectOptionRow): TJSONObject;
 var
   mCells: TJSONArray;
@@ -88,7 +89,7 @@ begin
   mCells := TJSONArray.Create;
   for mCell in ARow.Cells do
   begin
-    mCells.AddElement(CellJson(mCell));
+    mCells.AddElement(TLspProjectOptions.CellJson(mCell));
   end;
   Result := TJSONObject.Create;
   Result.AddPair('name', ARow.Name);
@@ -98,8 +99,9 @@ begin
   Result.AddPair('cells', mCells);
 end;
 
-/// <summary>Infos aller Projektdateien in AProjects; EJsonRpcError, wenn eine fehlt oder nicht lesbar ist.</summary>
-function ReadInfos(const AProjects: TArray<string>; AWithBase: Boolean;
+{ TLspProjectOptions }
+
+class function TLspProjectOptions.Infos(const AProjects: TArray<string>; AWithBase: Boolean;
   const AReadText: TLspProjectTextReader): TArray<TProjectInfo>;
 var
   mProject, mFileName, mText: string;
@@ -124,32 +126,59 @@ begin
   end;
 end;
 
-{ TLspProjectOptions }
-
 class function TLspProjectOptions.GroupName(AGroup: TProjectOptionGroup): string;
 begin
   Result := cGroupNames[AGroup];
 end;
 
+class function TLspProjectOptions.ColumnsJson(const AColumns: TArray<TProjectOptionColumn>): TJSONArray;
+var
+  mColumn: TProjectOptionColumn;
+begin
+  Result := TJSONArray.Create;
+  for mColumn in AColumns do
+  begin
+    Result.AddElement(ColumnJson(mColumn));
+  end;
+end;
+
+class function TLspProjectOptions.CellJson(const ACell: TProjectOptionCell): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('present', TJSONBool.Create(ACell.Present));
+  Result.AddPair('value', ACell.Value);
+  Result.AddPair('origin', ACell.Origin);
+  Result.AddPair('differs', TJSONBool.Create(ACell.Differs));
+  Result.AddPair('onlyHere', TJsonBuild.Strings(ACell.OnlyHere));
+end;
+
 class function TLspProjectOptions.ToJson(const ATable: TProjectOptionsTable): TJSONObject;
 var
-  mColumns, mRows: TJSONArray;
-  mColumn: TProjectOptionColumn;
+  mRows: TJSONArray;
   mRow: TProjectOptionRow;
 begin
-  mColumns := TJSONArray.Create;
-  for mColumn in ATable.Columns do
-  begin
-    mColumns.AddElement(ColumnJson(mColumn));
-  end;
   mRows := TJSONArray.Create;
   for mRow in ATable.Rows do
   begin
     mRows.AddElement(RowJson(mRow));
   end;
   Result := TJSONObject.Create;
-  Result.AddPair('columns', mColumns);
+  Result.AddPair('columns', ColumnsJson(ATable.Columns));
   Result.AddPair('rows', mRows);
+end;
+
+class function TLspProjectOptions.ProjectsOf(const AArguments: TJSONArray; out AOptions: TJSONObject): TArray<string>;
+begin
+  AOptions := nil;
+  if (AArguments <> nil) and (AArguments.Count > 0) then
+  begin
+    AOptions := TJsonRead.AsObject(AArguments.Items[0]);
+  end;
+  Result := TJsonRead.Strings(AOptions, 'projects');
+  if Length(Result) = 0 then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TLspProjectOptionsText.NoProject].Text);
+  end;
 end;
 
 class function TLspProjectOptions.Run(const AArguments: TJSONArray;
@@ -158,17 +187,8 @@ var
   mOptions: TJSONObject;
   mProjects: TArray<string>;
 begin
-  mOptions := nil;
-  if (AArguments <> nil) and (AArguments.Count > 0) then
-  begin
-    mOptions := TJsonRead.AsObject(AArguments.Items[0]);
-  end;
-  mProjects := TJsonRead.Strings(mOptions, 'projects');
-  if Length(mProjects) = 0 then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TLspProjectOptionsText.NoProject].Text);
-  end;
-  Result := ToJson(TProjectOptions.Table(ReadInfos(mProjects, TJsonRead.Flag(mOptions, 'withBase'), AReadText)));
+  mProjects := ProjectsOf(AArguments, mOptions);
+  Result := ToJson(TProjectOptions.Table(Infos(mProjects, TJsonRead.Flag(mOptions, 'withBase'), AReadText)));
 end;
 
 initialization

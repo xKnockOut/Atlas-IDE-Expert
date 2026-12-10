@@ -336,6 +336,7 @@ begin
   // Vertrag zwischen Modulen: Startprofile und Projektaufgaben für die Schnellaktionen der Willkommensseite (#764).
   GScope.Provide(IAtlasBuildToolsSource, mRef);
   TAtlasBuildShellStartProfiles.UseTaskNames(ProjectTaskNames);
+  GScope.Provide(IAtlasPaletteSourceProvider, mRef);
   ProvideSettingsSections;
   Result := True;
 end;

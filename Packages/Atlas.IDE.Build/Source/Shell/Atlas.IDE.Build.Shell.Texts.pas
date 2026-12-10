@@ -32,7 +32,10 @@ type
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
     SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
     GroupOrderCommand, SettingsCheckGroupOrder,
-    ComponentsCommand, SettingsBuildComponentsWindow, DcuCheckCommand, SettingsCheckDcus);
+    ComponentsCommand, SettingsBuildComponentsWindow,
+    ProjectOptionSearchCommand, SettingsProjectOptionsSearch, SettingsCheckOutputDirs,
+    PathEditorSearchCommand, PathEditorLibraryCommand, SettingsPathEditor,
+    DcuCheckCommand, SettingsCheckDcus);
 
   TAtlasBuildTexts = class
   public
@@ -118,6 +121,12 @@ const
      'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
      'Atlas: Komponenten (Stückliste) …',
      'Fenster „Atlas Components“ (Stückliste) anbieten',
+     'Atlas: Optionen suchen …',
+     'Suchfenster für Projektoptionen (Befehl „Optionen suchen …“, Palette „option:“)',
+     'Ausgabeordner der Projektgruppe mitprüfen (gemeinsamer DCU-Ordner, dieselbe Ausgabedatei)',
+     'Atlas: Suchpfad bearbeiten …',
+     'Atlas: Bibliothekspfad bearbeiten …',
+     'Pfad-Editor für Such- und Bibliothekspfade (Befehle „Suchpfad bearbeiten“ und „Bibliothekspfad bearbeiten“)',
      'Atlas: DCUs prüfen …',
      'Nach den Fehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und fremde prüfen und ' +
        'melden'),
@@ -190,6 +199,12 @@ const
      'Check the compile order of the project group before every group build',
      'Atlas: Components (bill of materials) …',
      'Offer the “Atlas Components” window (bill of materials)',
+     'Atlas: Search options…',
+     'Project options search window (command "Search options…", palette "option:")',
+     'Also check the output folders of the project group (shared DCU folder, same output file)',
+     'Atlas: Edit search path…',
+     'Atlas: Edit library path…',
+     'Path editor for search and library paths (commands "Edit search path" and "Edit library path")',
      'Atlas: Check DCUs …',
      'After the errors F2051, F2063 and F2084 check the .dcu in the search path for outdated, duplicate and ' +
        'foreign ones and report them'));

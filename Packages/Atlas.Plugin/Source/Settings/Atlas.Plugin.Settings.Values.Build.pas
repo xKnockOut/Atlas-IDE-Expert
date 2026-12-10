@@ -383,6 +383,14 @@ type
     /// und der größten Zunahme je Unit (#559, build.analyzeExeSize). Der Befehl „Größe der exe“ wirkt davon
     /// unabhängig. Braucht die detaillierte Map-Datei in den Projektoptionen.</summary>
     BuildAnalyzeExeSize: Boolean;
+    /// <summary>Suchfenster für Projektoptionen (#792, dialogs.projectOptionsSearch, Befehl Atlas.ProjectOptionSearch
+    /// und Präfix „option:“ der Befehlspalette): Option nach Name, Compiler-Schalter oder Wert finden, mit Seite und
+    /// Wert je Konfiguration. Aus = kein Befehl, kein Präfix, keine Anfrage.</summary>
+    DialogsProjectOptionsSearch: Boolean;
+    /// <summary>Pfad-Editor für Such- und Bibliothekspfade (#781, dialogs.pathEditor, Befehle Atlas.PathEditorSearch
+    /// und Atlas.PathEditorLibrary): Liste mit aufgelöstem Pfad, Zustand je Eintrag, Abgleich der Konfigurationen und
+    /// Einfügen einer ;-Liste. Aus = keine Befehle, kein Fenster. Der IDE-Dialog bleibt unverändert.</summary>
+    DialogsPathEditor: Boolean;
     /// <summary>Feld in der Statusleiste mit den Schaltern, die an der Cursorposition von der .dproj abweichen („R−
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
@@ -451,6 +459,8 @@ type
     /// <summary>Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen (build.checkGroupOrder, #557).
     /// </summary>
     BuildCheckGroupOrder: Boolean;
+    /// <summary>Ausgabeordner der Gruppe mitprüfen (build.checkOutputDirs, #562).</summary>
+    BuildCheckOutputDirs: Boolean;
     /// <summary>Nach den Compilerfehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und
     /// fremde prüfen und melden (build.checkDcus, #552).</summary>
     BuildCheckDcus: Boolean;
@@ -618,12 +628,15 @@ begin
   Result.DefaultCompilerMessages;
   Result.BuildRuntimeFilesAfterRelease := False;
   Result.BuildAnalyzeExeSize := True;
+  Result.DialogsProjectOptionsSearch := True;
+  Result.DialogsPathEditor := True;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildNotifyAfterSeconds := TAtlasLongBuild.cDefaultSeconds;
   Result.BuildCheckGroupOrder := True;
+  Result.BuildCheckOutputDirs := True;
   Result.BuildCheckDcus := True;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
@@ -729,6 +742,8 @@ begin
   AIo.Text('BuildStopRunningProgram', BuildStopRunningProgram);
   AIo.Flag('DialogsVersionInfo', DialogsVersionInfo);
   AIo.Text('DialogsVersionInfoAutoIncrement', DialogsVersionInfoAutoIncrement);
+  AIo.Flag('DialogsProjectOptionsSearch', DialogsProjectOptionsSearch);
+  AIo.Flag('DialogsPathEditor', DialogsPathEditor);
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);
@@ -743,6 +758,7 @@ begin
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Number('BuildNotifyAfterSeconds', BuildNotifyAfterSeconds);
   AIo.Flag('BuildCheckGroupOrder', BuildCheckGroupOrder);
+  AIo.Flag('BuildCheckOutputDirs', BuildCheckOutputDirs);
   AIo.Flag('BuildCheckDcus', BuildCheckDcus);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);

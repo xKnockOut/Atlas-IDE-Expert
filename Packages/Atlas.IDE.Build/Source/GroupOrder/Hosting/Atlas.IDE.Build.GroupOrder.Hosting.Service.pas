@@ -19,6 +19,7 @@ type
     FGroup: string;
     function Arguments(const AApply: string): string;
     procedure Report(const AFinding: TAtlasGroupOrderFinding);
+    function ReportOutputDirs(const AAnswer: string): Integer;
     procedure Answered(AInteractive: Boolean; const AAnswer: string; const ADone: TProc<Integer>);
     procedure OfferFixes(const AFindings: TArray<TAtlasGroupOrderFinding>);
     procedure Fixed(const AFixes: TArray<TAtlasGroupOrderFinding>; const AAnswer: string);
@@ -33,6 +34,8 @@ type
     /// <summary>Liest die Findings aus der Antwort des Servers; False, wenn sie keine Antwort der Prüfung ist.
     /// </summary>
     class function ReadAnswer(const AAnswer: string; out AFindings: TArray<TAtlasGroupOrderFinding>): Boolean; static;
+    /// <summary>Liest die Befunde der Ausgabeordner (#562) aus der Antwort; leer ohne.</summary>
+    class function ReadOutputDirs(const AAnswer: string): TArray<TAtlasOutputDirFinding>; static;
   end;
 
 implementation
@@ -44,6 +47,12 @@ uses
 
 const
   cArrow = ' → ';
+  cListSeparator = ', ';
+  cDifferenceSeparator = '; ';
+  cConfigSeparator = ', ';
+  cSharedFileKind = 'sharedFile';
+  cDefinesKind = 'defines';
+  cPlatformKind = 'platform';
   cDone = -1;
 
 { Hilfen }
@@ -60,6 +69,87 @@ begin
   Result.ProjectInclude := TJsonRead.Text(AItem, 'projectInclude');
   Result.PackageInclude := TJsonRead.Text(AItem, 'packageInclude');
   Result.Cycle := TJsonRead.Strings(AItem, 'cycle');
+end;
+
+function ReadDifference(AItem: TJSONObject): TAtlasOutputDirDifference;
+begin
+  Result := Default(TAtlasOutputDirDifference);
+  Result.Kind := TJsonRead.Text(AItem, 'kind');
+  Result.Name := TJsonRead.Text(AItem, 'name');
+  Result.ValueA := TJsonRead.Text(AItem, 'valueA');
+  Result.ValueB := TJsonRead.Text(AItem, 'valueB');
+  Result.OnlyA := TJsonRead.Strings(AItem, 'onlyA');
+  Result.OnlyB := TJsonRead.Strings(AItem, 'onlyB');
+end;
+
+function ReadOutputDir(AItem: TJSONObject): TAtlasOutputDirFinding;
+var
+  mSide: TJSONObject;
+  mDifference: TJSONObject;
+begin
+  Result := Default(TAtlasOutputDirFinding);
+  Result.SharedFile := TJsonRead.Text(AItem, 'kind') = cSharedFileKind;
+  Result.Target := TJsonRead.Text(AItem, 'target');
+  mSide := TJsonRead.Obj(AItem, 'a');
+  Result.NameA := TJsonRead.Text(mSide, 'projectName');
+  Result.TargetsA := TJsonRead.Text(mSide, 'config') + cConfigSeparator + TJsonRead.Text(mSide, 'platform');
+  mSide := TJsonRead.Obj(AItem, 'b');
+  Result.NameB := TJsonRead.Text(mSide, 'projectName');
+  Result.TargetsB := TJsonRead.Text(mSide, 'config') + cConfigSeparator + TJsonRead.Text(mSide, 'platform');
+  for mDifference in TJsonRead.Objects(AItem, 'differences') do
+  begin
+    Result.Differences := Result.Differences + [ReadDifference(mDifference)];
+  end;
+end;
+
+/// <summary>Die Sätze zu einem Unterschied (bei Symbolen je Seite einer).</summary>
+function DifferenceTexts(const AFinding: TAtlasOutputDirFinding; const ADifference: TAtlasOutputDirDifference):
+  TArray<string>;
+begin
+  Result := nil;
+  if ADifference.Kind = cDefinesKind then
+  begin
+    if Length(ADifference.OnlyA) > 0 then
+    begin
+      Result := Result + [TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.DiffDefines, [AFinding.NameA,
+        string.Join(cListSeparator, ADifference.OnlyA)])];
+    end;
+    if Length(ADifference.OnlyB) > 0 then
+    begin
+      Result := Result + [TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.DiffDefines, [AFinding.NameB,
+        string.Join(cListSeparator, ADifference.OnlyB)])];
+    end;
+  end
+  else if ADifference.Kind = cPlatformKind then
+  begin
+    Result := [TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.DiffPlatform, [ADifference.ValueA,
+      ADifference.ValueB])];
+  end
+  else
+  begin
+    Result := [TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.DiffSwitch, [ADifference.Name,
+      ADifference.ValueA, ADifference.ValueB])];
+  end;
+end;
+
+function OutputDirText(const AFinding: TAtlasOutputDirFinding): string;
+var
+  mDifference: TAtlasOutputDirDifference;
+  mTexts: TArray<string>;
+begin
+  if AFinding.SharedFile then
+  begin
+    Result := TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.OutputFile, [AFinding.NameA, AFinding.TargetsA,
+      AFinding.NameB, AFinding.TargetsB, AFinding.Target]);
+    Exit;
+  end;
+  mTexts := nil;
+  for mDifference in AFinding.Differences do
+  begin
+    mTexts := mTexts + DifferenceTexts(AFinding, mDifference);
+  end;
+  Result := TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.OutputDcu, [AFinding.NameA, AFinding.TargetsA,
+    AFinding.NameB, AFinding.TargetsB, AFinding.Target, string.Join(cDifferenceSeparator, mTexts)]);
 end;
 
 procedure Finish(const ADone: TProc<Integer>; ACount: Integer);
@@ -101,9 +191,46 @@ begin
   end;
 end;
 
+class function TAtlasGroupOrderService.ReadOutputDirs(const AAnswer: string): TArray<TAtlasOutputDirFinding>;
+var
+  mRoot: TJSONObject;
+  mItem: TJSONObject;
+begin
+  Result := nil;
+  mRoot := TJsonRead.ParseObject(AAnswer);
+  if mRoot <> nil then
+  begin
+    try
+      for mItem in TJsonRead.Objects(mRoot, 'outputDirs') do
+      begin
+        Result := Result + [ReadOutputDir(mItem)];
+      end;
+    finally
+      mRoot.Free;
+    end;
+  end;
+end;
+
+function TAtlasGroupOrderService.ReportOutputDirs(const AAnswer: string): Integer;
+var
+  mFinding: TAtlasOutputDirFinding;
+  mFindings: TArray<TAtlasOutputDirFinding>;
+begin
+  mFindings := ReadOutputDirs(AAnswer);
+  for mFinding in mFindings do
+  begin
+    FServices.Message(OutputDirText(mFinding));
+  end;
+  Result := Length(mFindings);
+end;
+
 function TAtlasGroupOrderService.Arguments(const AApply: string): string;
 begin
   Result := '[{"groupFile":' + TJsonText.Quote(FGroup);
+  if (AApply = '') and Assigned(FServices.OutputDirs) and FServices.OutputDirs() then
+  begin
+    Result := Result + ',"outputDirs":true';
+  end;
   if AApply <> '' then
   begin
     Result := Result + ',"apply":[' + AApply + ']';
@@ -130,6 +257,7 @@ procedure TAtlasGroupOrderService.Answered(AInteractive: Boolean; const AAnswer:
 var
   mFindings: TArray<TAtlasGroupOrderFinding>;
   mFinding: TAtlasGroupOrderFinding;
+  mOutput: Integer;
 begin
   if not ReadAnswer(AAnswer, mFindings) then
   begin
@@ -141,7 +269,8 @@ begin
   begin
     Report(mFinding);
   end;
-  if AInteractive and (Length(mFindings) = 0) then
+  mOutput := ReportOutputDirs(AAnswer);
+  if AInteractive and (Length(mFindings) + mOutput = 0) then
   begin
     FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.Clean, [ExtractFileName(FGroup)]));
   end;
@@ -153,7 +282,7 @@ begin
         OfferFixes(mFindings);
       end);
   end;
-  Finish(ADone, Length(mFindings));
+  Finish(ADone, Length(mFindings) + mOutput);
 end;
 
 procedure TAtlasGroupOrderService.OfferFixes(const AFindings: TArray<TAtlasGroupOrderFinding>);

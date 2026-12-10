@@ -1,0 +1,2 @@
+### Neu
+- Ausgabeordner der Projektgruppe (#562): Die Prüfung der Kompilierreihenfolge meldet auch, wenn zwei Kombinationen aus Projekt, Konfiguration und Plattform in denselben DCU-Ordner schreiben und sich in bedingten Symbolen, Plattform oder codewirksamen Schaltern unterscheiden, und wenn zwei Projekte dieselbe Ausgabedatei (exe, bpl, dcp) schreiben (Schalter `build.checkOutputDirs`). Der Serverbefehl `atlas.server.groupOrder` nimmt dafür `"outputDirs": true`.

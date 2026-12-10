@@ -26,6 +26,30 @@ type
     Cycle: TArray<string>;
   end;
 
+  /// <summary>Unterschied zweier Kombinationen im selben DCU-Ordner (#562).</summary>
+  TAtlasOutputDirDifference = record
+    /// <summary>defines, platform oder switch.</summary>
+    Kind: string;
+    Name: string;
+    ValueA: string;
+    ValueB: string;
+    OnlyA: TArray<string>;
+    OnlyB: TArray<string>;
+  end;
+
+  /// <summary>Zwei Kombinationen aus Projekt, Konfiguration und Plattform, die in dasselbe Ziel schreiben.</summary>
+  TAtlasOutputDirFinding = record
+    /// <summary>True: dieselbe Ausgabedatei (exe, bpl, dcp); sonst derselbe DCU-Ordner.</summary>
+    SharedFile: Boolean;
+    Target: string;
+    NameA: string;
+    NameB: string;
+    /// <summary>"Debug, Win32".</summary>
+    TargetsA: string;
+    TargetsB: string;
+    Differences: TArray<TAtlasOutputDirDifference>;
+  end;
+
   /// <summary>Befehl atlas.server.groupOrder mit Argumenten (JSON-Array) im Hintergrund; die Antwort kommt im
   /// Hauptthread. False, wenn kein Server erreichbar ist.</summary>
   TAtlasGroupOrderRun = reference to function(const AArgumentsJson: string; const ADone: TProc<string>): Boolean;
@@ -34,6 +58,8 @@ type
     /// <summary>Gespeicherte .groupproj der geöffneten Projektgruppe; '' ohne.</summary>
     GroupFile: TFunc<string>;
     Run: TAtlasGroupOrderRun;
+    /// <summary>build.checkOutputDirs: Ausgabeordner mitprüfen (#562).</summary>
+    OutputDirs: TFunc<Boolean>;
     /// <summary>Schreibt den Text der .groupproj; False bei einem Fehler.</summary>
     WriteText: TFunc<string, string, Boolean>;
     /// <summary>Zeile in die Gruppe Atlas des Meldungsfensters.</summary>

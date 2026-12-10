@@ -351,6 +351,24 @@ When the compiler stops with "F2084 Internal error" (also "interner Fehler" in D
 - After a step by Atlas the dialog does not open again at once; a message appears instead ("The internal compiler error persists"); the command "Help with an internal compiler error…" (Atlas menu, visible only while an internal error exists) opens it at any time. Only builds of the user and Atlas's own rebuilds count; background checks (#548), "Clean", "Link" and requests of others (build on open, Claude Code) do not count
 - Error report: "Prepare an error report …" creates a file `report.txt` (message, code, unit, Delphi version, project, configuration, platform; without source code and without folder paths, in English) and a copy of the project file (`.dproj`) under `%LOCALAPPDATA%\Atlas\reports\InternalError-<unit>-<time>` that can be given to the vendor, and opens the folder
 - Setting `build.internalErrorHelp` (Options › Compiler, default on): off = no detection, no dialog and no command
+<a id="window-atlasprojectoptionsearch"></a>
+### Search project options
+
+"Where do I switch on range checking?" The window finds an option by name, compiler switch or value, shows its page in the project options and its effective value per configuration, and opens that page.
+
+- Search by display name (English or German), compiler switch (`$R`, `-$Q`, `{$R+}` or the long name `$RANGECHECKS`) or value; every word of the input must match
+  - Typing starts the search after a short pause; an empty field lists the options the project sets
+  - A compiler switch shows exactly that option; otherwise hits are ranked by how well the name fits (exact, beginning, word start, inside), then matches in the page name, then matches in the value
+- A hit shows the option, its page in the project options ("Building › Delphi Compiler › Compiling") and the effective value; the lower list has one line per configuration and platform with the value and where it is set (project, configuration)
+  - The values come from the `.dproj` with inheritance (base › configuration › platform), as in "Compare project options"; differing values are bold in the warning colour
+  - An option no configuration sets reads "not set (compiler default)"
+- `Enter` closes the window and opens the project options on the page of the hit; `Ctrl+C` copies name, page, switch and the value per column; the arrow keys move between hits
+- Page selection is unofficial: the Open Tools API opens the project options without choosing a page, so Atlas looks for the page tree in the open dialog and selects the node. If that fails in an IDE version, the dialog opens on the page used last and a message names the page
+- The option catalog sits in Atlas (`Atlas.Common.Projects.OptionCatalog`): name in the `.dproj`, display name in both languages, page, kind, compiler switch and the Delphi versions that offer the option (e.g. DPI awareness since 10.4); options the installed IDE does not have stay out unless the project sets them. Options Atlas does not know are found by name and value, without page
+- In the command palette: `option: range` lists the hits as rows (page, value, switch); `Enter` opens the page, `Ctrl+C` copies
+- Command `Atlas.ProjectOptionSearch` (Atlas menu › Build › Search options…); the server computes the hits (`atlas.server.projectOptionSearch`)
+
+Setting: `dialogs.projectOptionsSearch`
 
 ### Cost of an interface change (#2636)
 
@@ -362,6 +380,28 @@ When you save a unit Atlas shows in the status field what the change costs: “R
 - The field disappears after the next build. Not implemented: a column “estimated time per change” in the ranking of units and the change frequency from version control
 - Setting `build.interfaceChangeCost` (Options › Compiler, default on): off = no request to the server, no field
 - Server command `atlas.interfaceChange` (files with their fingerprint at the last build, measurements; answer: kind of change per file, set, estimate)
+
+<a id="window-atlaspatheditor"></a>
+### Edit the search and library path
+
+"Why can the compiler not find the unit?" The window shows every entry of the path list with its resolved path and state and edits the list without touching the long line in the project options by hand.
+
+- Two commands: *Atlas › Build › Edit search path …* (search path of the active project, option `DCC_UnitSearchPath`) and *Edit library path …* (library path of the IDE per platform)
+- One tab per level: for the search path the base, every configuration (Debug, Release …) and each platform; for the library path the platforms of the IDE. The active configuration and platform opens first
+  - Each level shows its own list as it stands in the `.dproj`; the entry `$(DCC_UnitSearchPath)` stands for the list of the level above, it is kept and counts as "inherited"
+- The table shows per entry: number, text as stored, resolved path (macros such as `$(Platform)` and `$(BDS)` substituted, relative to the project folder), number of `.pas` and `.dcu`/`.dcp` files in the folder, state and "Present in"
+  - States: present, missing (error colour), only `.dcu`/`.dcp`, empty (no units), macro unknown, inherited and duplicate (same path as no. n, also when spelled differently like `..\Common` and `..\common\`; warning colour)
+  - "Present in" tells whether the entry is in all counterparts of the level (Debug and Release, the platforms of the library path), only here (bold) or in x of y
+- Editing: `Add …` (folder picker; the entry goes before the reference to the level above), `Edit` (`F2`, double click), `Remove` (`Del`), `Alt+↑/↓` or drag to reorder, `Make relative` (relative to the project folder, also with `..`; not for macros, already relative paths and another drive)
+  - `Ctrl+V` inserts a list from the clipboard as single entries (`a;b;c` or one path per line), `Ctrl+C` copies the selected entries, all without a selection, separated by `;`
+  - "Apply to all configurations" (for the library path "Apply to all platforms") brings an entry that exists only in Debug into Release with one click; "Remove from all …" takes it out everywhere
+- The footer sums up before and after ("2 added, 1 removed"). `Apply` writes all changed levels in one step, `Cancel` and `Esc` discard everything
+  - Search path: the own value of every changed level goes into the project options of the IDE; the project counts as modified afterwards (`Ctrl+S` saves the `.dproj`)
+  - Library path: it lives per platform in the IDE registry; Atlas writes there and also sets the value in the IDE options when they still hold it in memory
+  - A message names what changed
+- Every folder is checked once when the window opens and after each change; opening can take a moment with slow network folders
+
+Setting: `dialogs.pathEditor`
 
 ### Build tool for Claude Code
 
@@ -1608,6 +1648,12 @@ Switch: `build.notifyAfterSeconds`.
 Before every group build (Make and Build) and on command (command "Atlas: Check project group …"), Atlas checks that each package a project of the group needs is built before it or listed as a dependency in the `.groupproj`. The server (`atlas.server.groupOrder`) finds the problem (wrong order, cycle with its path) in the saved group; it appears as a line in the Atlas group of the Messages view. The command offers, for each wrong order, to enter the dependency in the `.groupproj`; the file is written only after "Yes". Without a finding the check before the build stays silent.
 
 Switch: `build.checkGroupOrder`.
+
+## Check output folders of the project group (#562)
+
+If two projects of the group write their `.dcu` to the same folder but with different conditional symbols, a different platform or different code-affecting switches (`DCC_Optimize`, `DCC_RangeChecking`, `DCC_IntegerOverflowCheck`, `DCC_GenerateStackFrames`, `DCC_Assertions`, `DCC_DebugInformation`), they overwrite each other's units and errors appear at random. The compile order check (before every group build and with the command “Atlas: Check project group …”) compares all projects, configurations and platforms of the group: `DCC_DcuOutput` after `$(Platform)` and `$(Config)` are resolved, and the output files (`DCC_ExeOutput`, `DCC_BplOutput`, `DCC_DcpOutput`). The line in the Atlas group of the Messages view names both projects with configuration and platform, the shared folder and the difference, e.g. “Tests additionally defines TESTING”, and suggests separate folders with `$(MSBuildProjectName)` in the path. There is one line per project pair and folder. The server finds the problems (`atlas.server.groupOrder` with `"outputDirs": true`); unreadable projects are skipped.
+
+Switch: `build.checkOutputDirs`.
 
 ## Find outdated and foreign DCUs (#552)
 

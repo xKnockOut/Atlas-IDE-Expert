@@ -249,6 +249,8 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Placement.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.OpenWatch.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.ProjectOptions.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.ProjectOptionsPage.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.ProjectPaths.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.Service.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Gutter\Atlas.ToolsApi.Gutter.Columns.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Keys\Atlas.ToolsApi.Keys.Hook.pas"/>
@@ -320,6 +322,9 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Trends.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.Scan.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathList.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathList.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathEditor.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Setup.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Generate\Atlas.Plugin.Generate.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\GenerateMenu\Atlas.Plugin.GenerateMenu.Entries.pas"/>
