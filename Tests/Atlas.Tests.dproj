@@ -2829,6 +2829,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.Flow.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Shell.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Providers.Rules.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Hosting.Rules.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Status\Atlas.IDE.Base.Platform.Status.Window.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Commands\Atlas.Vcl.Commands.Palette.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Commands.Palette.Tests.pas"/>
