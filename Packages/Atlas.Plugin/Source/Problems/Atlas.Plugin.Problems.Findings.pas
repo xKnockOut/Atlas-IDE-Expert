@@ -529,7 +529,11 @@ var
   mProblem: TAtlasProblem;
   mDisk: TDiskLines;
 begin
-  mProblems := AStore.WithIde(AFileName) + AStore.ListedHints(AFileName);
+  mProblems := AStore.WithIde(AFileName);
+  if AStore.ListHints then
+  begin
+    mProblems := mProblems + AStore.UnusedUses(AFileName) + AStore.MovableUses(AFileName);
+  end;
   Result := nil;
   if mProblems = nil then
   begin
