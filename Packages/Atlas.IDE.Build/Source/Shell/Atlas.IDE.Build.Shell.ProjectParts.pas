@@ -1,9 +1,10 @@
 ﻿unit Atlas.IDE.Build.Shell.ProjectParts;
 
-// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #790): Projektoptionen,
-// Projektänderungen, Stückliste (Components) und Versionsinfo. Keiner hat einen Zeitgeber, jeder meldet nur seine
-// Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal), die Versionsinfo und die Stückliste zusätzlich,
-// solange dialogs.versionInfo bzw. build.componentsWindow an ist. Die Composition fügt die Teile ihrer eigenen an.
+// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790):
+// Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe, Stückliste (Components) und Versionsinfo.
+// Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal),
+// die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw. build.componentsWindow an ist. Die
+// Composition fügt die Teile ihrer eigenen an.
 
 interface
 
@@ -25,6 +26,8 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.RuntimeFiles,
+  Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Shell.Components,
   Atlas.IDE.Build.Shell.VersionInfo;
 
@@ -53,6 +56,24 @@ begin
   TAtlasBuildShellProjectChanges.Stop;
 end;
 
+procedure StartRuntimeFiles;
+begin
+  TAtlasBuildShellRuntimeFiles.Start(GScope);
+end;
+
+procedure StopRuntimeFiles;
+begin
+  TAtlasBuildShellRuntimeFiles.Stop;
+end;
+
+procedure StartExeSize;
+begin
+  TAtlasBuildShellExeSize.Start(GScope);
+end;
+
+procedure StopExeSize;
+begin
+  TAtlasBuildShellExeSize.Stop;
 procedure StartComponents;
 begin
   TAtlasBuildShellComponents.Start(GScope);
@@ -95,6 +116,12 @@ begin
     // Projektänderungen (#561): der Teil hält nur beim Öffnen den Stand der Projekte fest.
     SafePart('ProjectChanges', nil, TAtlasBuildShellProjectChanges.Started, StartProjectChanges,
       StopProjectChanges),
+    // Laufzeitdateien (#573): Befehl auf Abruf; der Teilnehmer an den Compile-Ereignissen prüft die Einstellung
+    // build.runtimeFilesAfterRelease bei jedem Build.
+    SafePart('RuntimeFiles', nil, TAtlasBuildShellRuntimeFiles.Started, StartRuntimeFiles, StopRuntimeFiles),
+    // Größe der exe nach Units (#559): Befehl auf Abruf; der Teilnehmer an den Compile-Ereignissen prüft die
+    // Einstellung build.analyzeExeSize bei jedem Build.
+    SafePart('ExeSize', nil, TAtlasBuildShellExeSize.Started, StartExeSize, StopExeSize),
     // Fenster „Atlas Components“ (#3618): Stückliste des aktiven Projekts, solange build.componentsWindow an ist.
     SafePart('Components',
       function: Boolean

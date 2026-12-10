@@ -83,6 +83,22 @@ type
     procedure ReplaceRuleWithoutBaselineStartsOne;
     [Test]
     procedure ReplaceRuleKeepsCompilerEntries;
+    /// <summary>Baseline kürzen (#2606): Nur die Treffer ohne Gegenstück fallen heraus, der Rest bleibt unverändert.
+    /// </summary>
+    [Test]
+    procedure PruneRemovesOnlyAbsentEntries;
+    [Test]
+    procedure PruneKeepsEntriesOfOtherFiles;
+    [Test]
+    procedure PruneRemovesOneOfTwoIdenticalEntries;
+    [Test]
+    procedure PruneKeepsCompilerEntries;
+    [Test]
+    procedure PruneWithNothingToRemoveKeepsTheFile;
+    [Test]
+    procedure PruneIgnoresCaseAndSeparatorOfThePath;
+    [Test]
+    procedure PruneWithoutBaselineWritesAnEmptyOne;
     /// <summary>Abnahme (#147): Unterdrückung für einen Treffer aus der Baseline ist keine unused-suppression.
     /// </summary>
     [Test]
@@ -162,6 +178,29 @@ begin
 end;
 
 { TRuleBaselineTests }
+
+/// <summary>Die als Absent gemeldeten Treffer von APath als Einträge zum Kürzen.</summary>
+function AbsentEntries(const APath: string; const AMarks: TArray<TBaselineMark>): TArray<TBaselineEntry>;
+var
+  mMark: TBaselineMark;
+  mEntry: TBaselineEntry;
+begin
+  Result := nil;
+  for mMark in AMarks do
+  begin
+    if mMark.State = TBaselineState.Absent then
+    begin
+      mEntry := Default(TBaselineEntry);
+      mEntry.Path := APath;
+      mEntry.RuleId := mMark.Finding.RuleId;
+      mEntry.Routine := mMark.Routine;
+      mEntry.Fingerprint := mMark.Fingerprint;
+      mEntry.Context := mMark.Context;
+      mEntry.Count := 1;
+      Result := Result + [mEntry];
+    end;
+  end;
+end;
 
 procedure TRuleBaselineTests.HidesKnownFindings;
 var
@@ -653,6 +692,108 @@ begin
   // Der übrige Treffer steht in der Baseline (Zeile 6 hat ihren Fingerabdruck behalten).
   mFindings := mBaseline.Filter('U.pas', cText, mFindings);
   Assert.AreEqual<NativeInt>(0, Length(mFindings));
+end;
+
+procedure TRuleBaselineTests.PruneRemovesOnlyAbsentEntries;
+var
+  mOld, mNew: IRuleBaseline;
+  mMarks: TArray<TBaselineMark>;
+  mOutcome: TBaselineUpdate;
+begin
+  mOld := BaselineOf([Source('U.pas', cTwoRoutines, [Finding('a', 5), Finding('b', 9)])]);
+  mMarks := mOld.Classify('U.pas', cTwoRoutines, TFindingScopes.FromText(cTwoRoutines), [Finding('a', 5)]);
+  mOutcome := TRuleBaseline.Prune(mOld, AbsentEntries('U.pas', mMarks));
+  Assert.AreEqual(1, mOutcome.Removed);
+  Assert.AreEqual(1, mOutcome.Total);
+  Assert.AreEqual(1, mOutcome.Unchanged);
+  Assert.AreEqual(0, mOutcome.Added);
+  Assert.AreEqual(1, mOutcome.Files);
+  mNew := TRuleBaseline.FromJson(mOutcome.Json);
+  Assert.AreEqual(1, Integer(mNew.Count));
+  // Der Eintrag zu a bleibt unverändert, einen zu b gibt es nicht mehr.
+  mMarks := mNew.Classify('U.pas', cTwoRoutines, TFindingScopes.FromText(cTwoRoutines),
+    [Finding('a', 5), Finding('b', 9)]);
+  Assert.AreEqual<TBaselineState>(TBaselineState.Unchanged, mMarks[0].State);
+  Assert.AreEqual<TBaselineState>(TBaselineState.New, mMarks[1].State);
+  Assert.AreEqual<NativeInt>(2, Length(mMarks));
+end;
+
+procedure TRuleBaselineTests.PruneKeepsEntriesOfOtherFiles;
+var
+  mOld: IRuleBaseline;
+  mOutcome: TBaselineUpdate;
+begin
+  mOld := BaselineOf([Source('U.pas', cTwoRoutines, [Finding('a', 5)]),
+    Source('V.pas', cTwoRoutines, [Finding('a', 5), Finding('b', 9)])]);
+  // V.pas wurde nicht geprüft: Nur die Einträge von U.pas fallen heraus.
+  mOutcome := TRuleBaseline.Prune(mOld, AbsentEntries('U.pas', mOld.AbsentOf('U.pas')));
+  Assert.AreEqual(1, mOutcome.Removed);
+  Assert.AreEqual(2, mOutcome.Total);
+  Assert.AreEqual(1, mOutcome.Files);
+  Assert.AreEqual(0, Integer(TRuleBaseline.FromJson(mOutcome.Json).CountOf('U.pas')));
+  Assert.AreEqual(2, Integer(TRuleBaseline.FromJson(mOutcome.Json).CountOf('V.pas')));
+end;
+
+procedure TRuleBaselineTests.PruneRemovesOneOfTwoIdenticalEntries;
+var
+  mOld: IRuleBaseline;
+  mMarks: TArray<TBaselineMark>;
+  mOutcome: TBaselineUpdate;
+begin
+  mOld := BaselineOf([Source('U.pas', cTwoRoutines, [Finding('a', 5), Finding('a', 5)])]);
+  Assert.AreEqual(2, Integer(mOld.Count));
+  mMarks := mOld.Classify('U.pas', cTwoRoutines, TFindingScopes.FromText(cTwoRoutines), [Finding('a', 5)]);
+  mOutcome := TRuleBaseline.Prune(mOld, AbsentEntries('U.pas', mMarks));
+  Assert.AreEqual(1, mOutcome.Removed);
+  Assert.AreEqual(1, mOutcome.Total);
+  Assert.AreEqual(1, Integer(TRuleBaseline.FromJson(mOutcome.Json).Count));
+end;
+
+procedure TRuleBaselineTests.PruneKeepsCompilerEntries;
+var
+  mOld: IRuleBaseline;
+  mOutcome: TBaselineUpdate;
+begin
+  mOld := TRuleBaseline.FromJson(TRuleBaseline.ReplaceCompiler(nil,
+    [Source('U.pas', cTwoRoutines, [Finding('w1035', 5)])]).Json);
+  mOutcome := TRuleBaseline.Prune(mOld, nil);
+  Assert.AreEqual(0, mOutcome.Removed);
+  Assert.AreEqual(0, mOutcome.Total);
+  Assert.AreEqual(1, mOutcome.Compiler);
+  Assert.AreEqual(1, Integer(TRuleBaseline.FromJson(mOutcome.Json).Count));
+end;
+
+procedure TRuleBaselineTests.PruneWithNothingToRemoveKeepsTheFile;
+var
+  mSources: TArray<TBaselineSource>;
+  mOutcome: TBaselineUpdate;
+begin
+  mSources := [Source('U.pas', cTwoRoutines, [Finding('a', 5), Finding('b', 9)])];
+  mOutcome := TRuleBaseline.Prune(BaselineOf(mSources), nil);
+  Assert.AreEqual(0, mOutcome.Removed);
+  Assert.AreEqual(2, mOutcome.Total);
+  Assert.AreEqual(TRuleBaseline.Build(mSources), mOutcome.Json);
+end;
+
+procedure TRuleBaselineTests.PruneIgnoresCaseAndSeparatorOfThePath;
+var
+  mOld: IRuleBaseline;
+  mOutcome: TBaselineUpdate;
+begin
+  mOld := BaselineOf([Source('Src\U.pas', cTwoRoutines, [Finding('a', 5)])]);
+  mOutcome := TRuleBaseline.Prune(mOld, AbsentEntries('src/u.PAS', mOld.AbsentOf('Src/U.pas')));
+  Assert.AreEqual(1, mOutcome.Removed);
+  Assert.AreEqual(0, mOutcome.Total);
+  Assert.AreEqual(0, mOutcome.Files);
+end;
+
+procedure TRuleBaselineTests.PruneWithoutBaselineWritesAnEmptyOne;
+var
+  mOutcome: TBaselineUpdate;
+begin
+  mOutcome := TRuleBaseline.Prune(nil, nil);
+  Assert.AreEqual(0, mOutcome.Total);
+  Assert.AreEqual(0, Integer(TRuleBaseline.FromJson(mOutcome.Json).Count));
 end;
 
 initialization

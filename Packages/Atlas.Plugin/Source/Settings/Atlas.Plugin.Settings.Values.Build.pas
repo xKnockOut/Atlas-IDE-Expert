@@ -60,6 +60,10 @@ const
   cMinTestsSlowdownMinMs = 10;
   cMaxTestsSlowdownMinMs = 60000;
   cDefaultTestsSlowdownMinMs = 50;
+  /// <summary>Grenzen und Vorgabe für tests.bisect.repeats (#2400).</summary>
+  cMinTestsBisectRepeats = 1;
+  cMaxTestsBisectRepeats = 3;
+  cDefaultTestsBisectRepeats = 1;
   /// <summary>Grenzen und Vorgabe für tests.mutation.timeoutSec (#1460).</summary>
   cMinTestsMutationTimeoutSec = 5;
   cMaxTestsMutationTimeoutSec = 3600;
@@ -307,6 +311,12 @@ type
     /// <summary>... und mindestens so viele Millisekunden länger (#2398, tests.slowdown.minMs), cMinTestsSlowdownMinMs
     /// bis cMaxTestsSlowdownMinMs.</summary>
     TestsSlowdownMinMs: Integer;
+    /// <summary>Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400, tests.bisect): Halbierung der Tests
+    /// vor dem roten Test im Hintergrund.</summary>
+    TestsBisect: Boolean;
+    /// <summary>Läufe je Schritt der Suche (#2400, tests.bisect.repeats), cMinTestsBisectRepeats bis
+    /// cMaxTestsBisectRepeats.</summary>
+    TestsBisectRepeats: Integer;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>
@@ -365,6 +375,14 @@ type
     /// mit Herkunft (Projektoption, Include-Datei, Direktive mit Zeile); Abweichungen von der .dproj hervorgehoben.
     /// Aus = kein Fenster, kein Befehl, keine Anfrage.</summary>
     BuildCompilerSwitches: Boolean;
+    /// <summary>Nach einem erfolgreichen Release-Build des Benutzers eine Zeile in der Meldungsansicht, welche
+    /// Laufzeitdateien fehlen oder nur in der Delphi-Installation liegen (#573, build.runtimeFilesAfterRelease). Der
+    /// Befehl „Laufzeitdateien ermitteln“ wirkt davon unabhängig.</summary>
+    BuildRuntimeFilesAfterRelease: Boolean;
+    /// <summary>Nach einem erfolgreichen Build des Benutzers eine Zeile in der Meldungsansicht mit der Größe der exe
+    /// und der größten Zunahme je Unit (#559, build.analyzeExeSize). Der Befehl „Größe der exe“ wirkt davon
+    /// unabhängig. Braucht die detaillierte Map-Datei in den Projektoptionen.</summary>
+    BuildAnalyzeExeSize: Boolean;
     /// <summary>Feld in der Statusleiste mit den Schaltern, die an der Cursorposition von der .dproj abweichen („R−
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
@@ -589,6 +607,8 @@ begin
   Result.DefaultSummary;
   Result.BuildWarningsAsErrors := '';
   Result.DefaultCompilerMessages;
+  Result.BuildRuntimeFilesAfterRelease := False;
+  Result.BuildAnalyzeExeSize := True;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
@@ -667,6 +687,7 @@ begin
   TestsBenchmarkRuns := EnsureRange(TestsBenchmarkRuns, cMinTestsBenchmarkRuns, cMaxTestsBenchmarkRuns);
   TestsSlowdownFactor := EnsureRange(TestsSlowdownFactor, cMinTestsSlowdownFactor, cMaxTestsSlowdownFactor);
   TestsSlowdownMinMs := EnsureRange(TestsSlowdownMinMs, cMinTestsSlowdownMinMs, cMaxTestsSlowdownMinMs);
+  TestsBisectRepeats := EnsureRange(TestsBisectRepeats, cMinTestsBisectRepeats, cMaxTestsBisectRepeats);
   TestsMutationTimeoutSec := EnsureRange(TestsMutationTimeoutSec, cMinTestsMutationTimeoutSec,
     cMaxTestsMutationTimeoutSec);
   TestsProfileWideUnits := EnsureRange(TestsProfileWideUnits, cMinTestsProfileWideUnits, cMaxTestsProfileWideUnits);
@@ -703,6 +724,8 @@ begin
   ExchangeSummary(AIo);
   AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
   ExchangeCompilerMessages(AIo);
+  AIo.Flag('BuildRuntimeFilesAfterRelease', BuildRuntimeFilesAfterRelease);
+  AIo.Flag('BuildAnalyzeExeSize', BuildAnalyzeExeSize);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
   ExchangeTasks(AIo);
@@ -924,6 +947,8 @@ begin
   TestsSlowdown := True;
   TestsSlowdownFactor := cDefaultTestsSlowdownFactor;
   TestsSlowdownMinMs := cDefaultTestsSlowdownMinMs;
+  TestsBisect := True;
+  TestsBisectRepeats := cDefaultTestsBisectRepeats;
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationSuggest := True;
@@ -978,6 +1003,8 @@ begin
   AIo.Flag('TestsSlowdown', TestsSlowdown);
   AIo.Number('TestsSlowdownFactor', TestsSlowdownFactor);
   AIo.Number('TestsSlowdownMinMs', TestsSlowdownMinMs);
+  AIo.Flag('TestsBisect', TestsBisect);
+  AIo.Number('TestsBisectRepeats', TestsBisectRepeats);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Flag('TestsMutationSuggest', TestsMutationSuggest);

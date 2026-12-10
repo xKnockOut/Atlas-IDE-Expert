@@ -360,6 +360,12 @@ type
     class function Empty: TAtlasProjectRules; static;
   end;
 
+  /// <summary>Einträge einer Regel in der Baseline (#2606).</summary>
+  TAtlasRuleCount = record
+    Rule: string;
+    Count: Integer;
+  end;
+
   /// <summary>Baseline des Projekts (#97); Grundlage für Projektverlauf (#758) und Einrichtung (#759).</summary>
   TAtlasProjectBaseline = record
     Known: Boolean;
@@ -378,6 +384,9 @@ type
     Updated: TDateTime;
     Added: Integer;
     Removed: Integer;
+    /// <summary>Treffer je Regel (klein, nach Name) beim Lesen der Datei (#2606); wird nicht gespeichert, sondern
+    /// geht in den Messpunkt des Builds.</summary>
+    Rules: TArray<TAtlasRuleCount>;
     class function Empty: TAtlasProjectBaseline; static;
   end;
 
@@ -404,9 +413,17 @@ type
     Values: TAtlasTrendNumbers;
     /// <summary>Wert bekannt; sonst Lücke.</summary>
     Has: TAtlasTrendFlags;
+    /// <summary>Größe der Baseline bekannt (#2606); gilt für BaselineTotal und BaselineRules.</summary>
+    HasBaseline: Boolean;
+    /// <summary>Treffer in der Baseline zum Zeitpunkt des Builds.</summary>
+    BaselineTotal: Integer;
+    /// <summary>Treffer je Regel, nach Name; leer bei älteren Punkten, die nur die Gesamtzahl kennen.</summary>
+    BaselineRules: TArray<TAtlasRuleCount>;
     class function Create(AAtUtc: TDateTime; ABuild: Integer): TAtlasTrendPoint; static;
     procedure SetValue(ASeries: TAtlasTrendSeries; ATenths: Integer);
     procedure Clear(ASeries: TAtlasTrendSeries);
+    /// <summary>Größe der Baseline als Lücke.</summary>
+    procedure ClearBaseline;
   end;
 
   /// <summary>Projektverlauf (#758): Ringpuffer der Messpunkte, älteste zuerst.</summary>
@@ -812,6 +829,13 @@ procedure TAtlasTrendPoint.Clear(ASeries: TAtlasTrendSeries);
 begin
   Values[ASeries] := 0;
   Has[ASeries] := False;
+end;
+
+procedure TAtlasTrendPoint.ClearBaseline;
+begin
+  HasBaseline := False;
+  BaselineTotal := 0;
+  BaselineRules := nil;
 end;
 
 { TAtlasProjectTrends }

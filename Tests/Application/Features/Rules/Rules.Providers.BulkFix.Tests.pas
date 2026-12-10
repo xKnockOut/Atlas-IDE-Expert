@@ -23,6 +23,9 @@ type
     procedure WorkspaceFixesWithContextOfFile;
     [Test]
     procedure WorkspaceKeepsBaselineFindings;
+    /// <summary>Mit AIgnoreBaseline (#2606) werden auch die Treffer der Baseline korrigiert.</summary>
+    [Test]
+    procedure WorkspaceCanIgnoreTheBaseline;
     [Test]
     procedure WorkspaceRefusesLowerConfidence;
   end;
@@ -151,8 +154,8 @@ var
   mError: string;
 begin
   Baseline := nil;
-  Assert.IsTrue(Workspace.Run(['C:\P\Src\U.pas', 'C:\P\Fehlt.pas'], ['redundant-assigned-free'], '', mRun,
-    mError), mError);
+  Assert.IsTrue(Workspace.Run(['C:\P\Src\U.pas', 'C:\P\Fehlt.pas'], ['redundant-assigned-free'], '', False,
+    mRun, mError), mError);
   Assert.AreEqual(1, Integer(Length(mRun.Files)));
   Assert.IsTrue(mRun.Files[0].Changed);
   Assert.IsFalse(mRun.Files[0].Rejected);
@@ -174,9 +177,29 @@ begin
   mSource.Findings := TFileChecker.CheckText(BuiltinRules, TServerSettings.Default, 'Src\U.pas', cAssignedFree);
   Baseline := TRuleBaseline.FromJson(TRuleBaseline.Build(TArray<TBaselineSource>.Create(mSource)));
   try
-    Assert.IsTrue(Workspace.Run(['C:\P\Src\U.pas'], ['redundant-assigned-free'], '', mRun, mError), mError);
+    Assert.IsTrue(Workspace.Run(['C:\P\Src\U.pas'], ['redundant-assigned-free'], '', False, mRun, mError), mError);
     Assert.AreEqual(1, Integer(Length(mRun.Files)));
     Assert.IsFalse(mRun.Files[0].Changed);
+  finally
+    Baseline := nil;
+  end;
+end;
+
+procedure TRuleBulkFixProviderTests.WorkspaceCanIgnoreTheBaseline;
+var
+  mSource: TBaselineSource;
+  mRun: TRuleBulkFixRun;
+  mError: string;
+begin
+  mSource.Path := 'Src\U.pas';
+  mSource.Text := cAssignedFree;
+  mSource.Findings := TFileChecker.CheckText(BuiltinRules, TServerSettings.Default, 'Src\U.pas', cAssignedFree);
+  Baseline := TRuleBaseline.FromJson(TRuleBaseline.Build(TArray<TBaselineSource>.Create(mSource)));
+  try
+    Assert.IsTrue(Workspace.Run(['C:\P\Src\U.pas'], ['redundant-assigned-free'], '', True, mRun, mError), mError);
+    Assert.AreEqual(1, Integer(Length(mRun.Files)));
+    Assert.IsTrue(mRun.Files[0].Changed);
+    Assert.AreEqual(1, mRun.Files[0].FixCount);
   finally
     Baseline := nil;
   end;
@@ -188,7 +211,7 @@ var
   mError: string;
 begin
   Baseline := nil;
-  Assert.IsFalse(Workspace.Run(['C:\P\Src\U.pas'], ['redundant-assigned-free'], 'medium', mRun, mError));
+  Assert.IsFalse(Workspace.Run(['C:\P\Src\U.pas'], ['redundant-assigned-free'], 'medium', False, mRun, mError));
   Assert.Contains(mError, 'fix.minConfidence');
   Assert.AreEqual(0, Integer(Length(mRun.Files)));
 end;

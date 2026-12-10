@@ -17,7 +17,9 @@ interface
 uses
   System.Classes,
   Vcl.ComCtrls,
+  Atlas.Plugin.Settings.Layers,
   Atlas.IDE.Base.Settings.Hosting.ProjectDialog,
+  Atlas.IDE.Rules.RuleEditor.Contract,
   Atlas.IDE.Rules.RuleEditor.Hosting.Editor;
 
 type
@@ -29,6 +31,9 @@ type
     /// <summary>Im Projektmodus: "rules" der globalen Einstellungen, für die Anzeige „(global: …)“.</summary>
     FGlobalRulesJson: string;
     FRuleEditor: TAtlasRulesEditor;
+    /// <summary>Die bearbeitete Einstellungsdatei: Der Hinweis auf Widersprüche merkt sich je Datei, was ignoriert
+    /// ist (#2612).</summary>
+    FConfigFile: string;
     /// <summary>Höhe des Regel-Editors, mit der die Felder darunter stehen (#1296).</summary>
     FRuleHeight: Integer;
     function HasRule(const AId: string): Boolean;
@@ -39,6 +44,11 @@ type
     /// <summary>„Folgen prüfen …“ (#2602): Probelauf der Regel, bei Wahl „Einschalten“ schaltet der Editor sie ein.
     /// </summary>
     procedure RulePreviewRequested(Sender: TObject; const ARuleId, AEntryJson: string);
+    /// <summary>Hinweis „Widerspruch mit einer Einstellung“ (#2612): Widerspruch der Regel ARuleId mit einer
+    /// Einstellung, „setzen“ gleicht die Option an, „Ignorieren“ merkt sich es je Datei.</summary>
+    function RuleConflict(const ARuleId: string): TAtlasRuleConflict;
+    procedure RuleConflictSetValue(Sender: TObject; const AConflict: TAtlasRuleConflict);
+    procedure RuleConflictIgnore(Sender: TObject; const AConflict: TAtlasRuleConflict);
     function GetRuleList: TListView;
   protected
     function RuleGroups: TArray<string>; override;
@@ -50,6 +60,7 @@ type
     function HasRuleEditor: Boolean; override;
     function AddRuleTable(ATop: Integer; const AGroup: string): Integer; override;
   public
+    constructor CreateDialog(AOwner: TComponent; AModel: TAtlasSettingsModel; const AFileName: string); override;
     /// <summary>Schweregrad einer Regel wie über die Tabelle setzen ('' = Vorgabe); False ohne die Regel.</summary>
     function SetRuleSeverity(const AId, ASeverity: string): Boolean;
     function SelectRule(const AId: string): Boolean; override;
@@ -66,9 +77,9 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.Graphics,
-  Atlas.IDE.Rules.RuleEditor.Contract,
   Atlas.IDE.Rules.RuleEditor.Table,
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
+  Atlas.IDE.Rules.Shell.RuleConflicts,
   Atlas.IDE.Rules.Shell.RulePreview,
   Atlas.Vcl.Theme.Scaling;
 
@@ -82,6 +93,14 @@ const
   cRightRoom = 5 * cGap;
 
 { TAtlasRulesSettingsDialog }
+
+constructor TAtlasRulesSettingsDialog.CreateDialog(AOwner: TComponent; AModel: TAtlasSettingsModel;
+  const AFileName: string);
+begin
+  // Vor dem Aufbau der Seiten: Der Regel-Editor fragt den Hinweis beim ersten Markieren.
+  FConfigFile := AFileName;
+  inherited CreateDialog(AOwner, AModel, AFileName);
+end;
 
 function TAtlasRulesSettingsDialog.GetRuleList: TListView;
 begin
@@ -168,6 +187,9 @@ begin
   FRuleEditor.FixedGroup := AGroup;
   FRuleEditor.SetRules(FCatalog, FRulesJson, FGlobalRulesJson);
   FRuleEditor.OnChange := RuleEditorChange;
+  FRuleEditor.ConflictBar.Finder := RuleConflict;
+  FRuleEditor.ConflictBar.OnSetValue := RuleConflictSetValue;
+  FRuleEditor.ConflictBar.OnIgnore := RuleConflictIgnore;
   if TAtlasRulePreviewHost.Available then
   begin
     FRuleEditor.PreviewButton.OnPreview := RulePreviewRequested;
@@ -259,6 +281,37 @@ begin
         FRuleEditor.EnableRule(mRule);
       end;
     end);
+end;
+
+function TAtlasRulesSettingsDialog.RuleConflict(const ARuleId: string): TAtlasRuleConflict;
+var
+  mRow: TAtlasRuleRow;
+begin
+  Result := Default(TAtlasRuleConflict);
+  if FRuleEditor = nil then
+  begin
+    Exit;
+  end;
+  for mRow in FRuleEditor.Rows do
+  begin
+    if SameText(mRow.Id, ARuleId) then
+    begin
+      Result := TAtlasRuleConflictHost.Find(mRow, FConfigFile);
+    end;
+  end;
+end;
+
+procedure TAtlasRulesSettingsDialog.RuleConflictSetValue(Sender: TObject; const AConflict: TAtlasRuleConflict);
+begin
+  if FRuleEditor <> nil then
+  begin
+    FRuleEditor.SetRuleOption(AConflict.RuleId, AConflict.Option, AConflict.SuggestedJson);
+  end;
+end;
+
+procedure TAtlasRulesSettingsDialog.RuleConflictIgnore(Sender: TObject; const AConflict: TAtlasRuleConflict);
+begin
+  TAtlasRuleConflictHost.Ignore(AConflict, FConfigFile);
 end;
 
 procedure TAtlasRulesSettingsDialog.RuleEditorResize(Sender: TObject);

@@ -108,6 +108,7 @@ type
     Structure,
     EventMap,
     AssistantsLog,
+    BaselineView,
     Options);
 {$SCOPEDENUMS OFF}
 
@@ -150,6 +151,7 @@ const
     (Id: 'AtlasStructure'; German: 'Formulare'; English: 'Forms'), // german-ok Dateiname
     (Id: 'AtlasEventMap'; German: 'Formulare'; English: 'Forms'), // german-ok Dateiname
     (Id: 'AtlasAssistantsLog'; German: 'Claude-Code'; English: 'Claude-Code'),
+    (Id: 'AtlasBaseline'; German: 'Code-Analyse'; English: 'Code-analysis'), // german-ok Dateiname
     (Id: TAtlasHelpLinks.cOptionsWindow; German: 'Einstellungen'; English: 'Settings')); // german-ok Dateiname
 
 function Target(const APath, AAnchor: string): TAtlasHelpTarget;

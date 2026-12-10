@@ -198,6 +198,7 @@
         <DCCReference Include="Source\Formatting\Atlas.Common.Formatting.Outcome.pas"/>
         <DCCReference Include="Source\Formatting\Atlas.Common.Formatting.Output.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Baseline.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.BaselineReport.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Scopes.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.RuleOptions.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.SuppressionStats.pas"/>
@@ -267,12 +268,18 @@
         <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Declarations.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.PeVersion.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Finder.pas"/>
+        <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Companions.pas"/>
+        <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Locator.pas"/>
+        <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Report.pas"/>
         <DCCReference Include="Source\Licenses\Atlas.Common.Licenses.SpdxIds.pas"/>
         <DCCReference Include="Source\Licenses\Atlas.Common.Licenses.SpdxExpression.pas"/>
         <DCCReference Include="Source\Licenses\Atlas.Common.Licenses.TextSamples.pas"/>
         <DCCReference Include="Source\Licenses\Atlas.Common.Licenses.TextMatch.pas"/>
         <DCCReference Include="Source\Licenses\Atlas.Common.Licenses.Contract.pas"/>
         <DCCReference Include="Source\Licenses\Atlas.Common.Licenses.Policy.pas"/>
+        <DCCReference Include="Source\ExeSize\Atlas.Common.ExeSize.Contract.pas"/>
+        <DCCReference Include="Source\ExeSize\Atlas.Common.ExeSize.Map.pas"/>
+        <DCCReference Include="Source\ExeSize\Atlas.Common.ExeSize.Report.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Contract.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Groups.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Details.pas"/>

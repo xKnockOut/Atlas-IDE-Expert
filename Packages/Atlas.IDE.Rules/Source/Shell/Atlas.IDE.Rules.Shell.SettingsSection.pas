@@ -35,6 +35,8 @@ type
     Suppressions: TFunc<TArray<string>>;
     /// <summary>„Muster erkennen …“ (#2614): Auswertung und Dialog; nicht gesetzt = Knopf gesperrt.</summary>
     Patterns: TProc;
+    /// <summary>Ansicht „Baseline“ (#2606) öffnen; nicht gesetzt = Knopf gesperrt.</summary>
+    BaselineView: TProc;
     /// <summary>Rückfrage vor dem Löschen; nil = Dialog mit Ja/Nein.</summary>
     Confirm: TFunc<string, Boolean>;
   end;
@@ -54,6 +56,7 @@ type
     FSuppressions: TListBox;
     FSuppressionsRefresh: TButton;
     FPatterns: TButton;
+    FBaselineView: TButton;
     /// <summary>Zeile ohne eigenen Schlüssel im Rahmen des Modulschalters.</summary>
     function AddRow(AHeight: Integer): TWinControl;
     /// <summary>Knopf in ARow an ALeft (logische Pixel, 96 dpi).</summary>
@@ -65,6 +68,7 @@ type
     procedure BaselineClick(Sender: TObject);
     procedure SuppressionsClick(Sender: TObject);
     procedure PatternsClick(Sender: TObject);
+    procedure BaselineViewClick(Sender: TObject);
   protected
     procedure BuildRows; override;
   public
@@ -81,6 +85,7 @@ type
     property SuppressionsList: TListBox read FSuppressions;
     property SuppressionsRefreshButton: TButton read FSuppressionsRefresh;
     property PatternsButton: TButton read FPatterns;
+    property BaselineViewButton: TButton read FBaselineView;
   end;
 
   TAtlasRulesEditorSection = class(TAtlasSettingsSection)
@@ -144,6 +149,7 @@ begin
   Switch('ruleChecks.suppressionPatterns',
     TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsSuppressionPatterns));
   Switch('fix.compilerBulk', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsFixCompilerBulk));
+  Switch('ruleChecks.baselineView', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsBaselineView));
 end;
 
 function TAtlasRulesChecksSection.OwnerId: string;
@@ -169,6 +175,7 @@ begin
   FSuppressions := nil;
   FSuppressionsRefresh := nil;
   FPatterns := nil;
+  FBaselineView := nil;
   FreeAndNil(FControls);
   FHooks := Default(TAtlasRulesChecksHooks);
   inherited Close;
@@ -240,6 +247,11 @@ begin
     BaselineClick);
   FBaselineUpdate.Enabled := Assigned(FHooks.BaselineUpdate);
   FBaselineDelete.Enabled := Assigned(FHooks.BaselineDelete);
+  // Ansicht „Baseline“ (#2606): Abbauplan und Verlauf der Baseline in einem Fenster.
+  mRow := AddRow(cRowHeight);
+  FBaselineView := AddButton(mRow, TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageBaselineView), 0,
+    BaselineViewClick);
+  FBaselineView.Enabled := Assigned(FHooks.BaselineView);
 end;
 
 procedure TAtlasRulesChecksSection.AddSuppressions;
@@ -321,6 +333,14 @@ begin
   if Assigned(FHooks.Patterns) then
   begin
     FHooks.Patterns();
+  end;
+end;
+
+procedure TAtlasRulesChecksSection.BaselineViewClick(Sender: TObject);
+begin
+  if Assigned(FHooks.BaselineView) then
+  begin
+    FHooks.BaselineView();
   end;
 end;
 

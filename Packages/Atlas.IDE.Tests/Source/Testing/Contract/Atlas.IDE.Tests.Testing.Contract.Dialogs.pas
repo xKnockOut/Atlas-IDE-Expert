@@ -10,6 +10,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
+  Atlas.IDE.Tests.Testing.Contract.Bisect,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -53,6 +54,9 @@ type
     /// liefert die Sicht nach der Rückfrage). Index der Zeile, zu deren Fixture gesprungen werden soll, sonst -1;
     /// er gilt für die zuletzt gezeigte Sicht.</summary>
     function Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
+    /// <summary>Ergebnis der Suche nach dem Verursacher (#2400); die Wahl, bei „Zum Verursacher“ mit dem Index des
+    /// gewählten Verursachers in AInfo.Culprits (ACulprit). Ohne Fenster: Close.</summary>
+    function Bisect(const AInfo: TAtlasBisectInfo; out ACulprit: Integer): TAtlasBisectChoice;
     /// <summary>Grenzfälle wählen; ATodayLocked sperrt „Heutiges Ergebnis“ (kein Testprojekt). Die gewählten
     /// Fälle in ACases.</summary>
     function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;

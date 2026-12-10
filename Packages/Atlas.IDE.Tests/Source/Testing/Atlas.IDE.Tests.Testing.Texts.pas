@@ -98,7 +98,16 @@ type
     ExplorerCauseOne, ExplorerCauseMany, ExplorerCauseHeader, ExplorerCausePlace,
     // Langsamer gewordene Tests (#2398): Marke im Baum und an der Testmarke (%s Zeilentext, %s Faktor wie „3,1“),
     // Beschriftung in der Liste „Langsamste Tests“ (%s Faktor).
-    SlowerMark, SlowerLabel);
+    SlowerMark, SlowerLabel,
+    // Suche nach dem Verursacher (#2400): Beginn (%s Zieltest, %d Tests davor, %d erwartete Läufe), Schritt (%d Lauf,
+    // %d erwartete Läufe, bei BisectRunSet %d Tests davor), Verbreiterung, Ausgänge (%s Verursacher bzw. Gruppe, %s
+    // Zieltest, %d Läufe, %s Zeit), Zeit (%d Minuten, %d Sekunden).
+    BisectStarted, BisectRunAlone, BisectRunSet, BisectWidened, BisectCulprit, BisectGroup, BisectFailsAlone,
+    BisectNotReproducible, BisectNoPredecessors, BisectUnstable, BisectCancelled, BisectNoRun, BisectStopped,
+    BisectTargetMissing, BisectTime,
+    // Fenster mit dem Ergebnis (#2400): Aussage zu einem Verursacher (%s Zieltest, %s Verursacher) bzw. einer Gruppe
+    // (%s Zieltest, %d Tests), Zeile mit %d Läufen und %s Zeit.
+    BisectCulpritText, BisectGroupText, BisectStats);
 
   TAtlasTestsStrings = class
   public
@@ -471,7 +480,30 @@ const
      '%s · %s%s',
      ' (%s:%d)',
      '%s · %s× langsamer',
-     '%s× langsamer'),
+     '%s× langsamer',
+     'Tests: Verursacher suchen für %s: %d Tests liefen im roten Lauf davor, etwa %d Läufe im Hintergrund … ' +
+       '(Abbrechen: „Testserie oder Rest abbrechen“ im Kontextmenü des Fensters „Atlas-Tests“ oder in der ' +
+       'Befehlspalette.)',
+     'Tests: Verursacher suchen: Lauf %d von etwa %d: der Zieltest allein …',
+     'Tests: Verursacher suchen: Lauf %d von etwa %d: %d Tests davor und der Zieltest …',
+     'Tests: Mit allen Tests davor bleibt %s grün: Atlas nimmt auch die Tests dazu, die im Bericht nach ihm standen ' +
+       '(die Reihenfolge im Bericht ist nicht verbürgt).',
+     'Tests: Verursacher gefunden: %s wird rot, wenn %s vorher läuft (%d Läufe, %s).',
+     'Tests: %s wird rot, wenn diese %d Tests vorher laufen: %s (kleinste gefundene Gruppe, %d Läufe, %s).',
+     'Tests: %s ist auch allein rot: Der Fehlschlag hängt nicht von der Reihenfolge ab.',
+     'Tests: %s bleibt grün, auch mit allen %d Tests davor: Der Fehlschlag lässt sich so nicht nachstellen (hängt er ' +
+       'von Dateien, der Uhrzeit oder dem Zufall ab?).',
+     'Tests: Vor %s lief im roten Lauf kein anderer Test: nichts zu suchen.',
+     'Tests: Die Suche ist nicht stabil: Die gefundene Gruppe (%s) macht %s bei der Gegenprobe nicht mehr rot. ' +
+       'Läufe je Schritt erhöhen (tests.bisect.repeats).',
+     'Tests: Suche nach dem Verursacher abgebrochen (nach %d Läufen); der Stand der Tests ist unverändert.',
+     'Tests: %s war in keinem gemerkten Lauf rot: erst die Tests ausführen, in denen er fehlschlägt.',
+     'Tests: Suche nach dem Verursacher beendet nach %d Läufen: %s',
+     'Tests: %s fehlt im Bericht des Laufs: Die Suche endet.',
+     '%d:%.2d min',
+     '%s wird rot, wenn %s vorher läuft.',
+     '%s wird rot, wenn diese %d Tests vorher laufen:',
+     '%d Läufe in %s.'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -827,7 +859,30 @@ const
      '%s · %s%s',
      ' (%s:%d)',
      '%s · %s× slower',
-     '%s× slower'));
+     '%s× slower',
+     'Tests: Finding the cause for %s: %d tests ran before it in the red run, about %d runs in the background … ' +
+       '(To cancel: “Cancel test series or rest” in the context menu of the “Atlas Tests” window or in the ' +
+       'command palette.)',
+     'Tests: Finding the cause: run %d of about %d: the target test alone …',
+     'Tests: Finding the cause: run %d of about %d: %d tests before it and the target test …',
+     'Tests: %s stays green with all the tests before it: Atlas adds the tests that stood after it in the report ' +
+       '(the order in the report is not guaranteed).',
+     'Tests: Cause found: %s turns red when %s runs before it (%d runs, %s).',
+     'Tests: %s turns red when these %d tests run before it: %s (smallest group found, %d runs, %s).',
+     'Tests: %s is also red on its own: the failure does not depend on the order.',
+     'Tests: %s stays green even with all %d tests before it: the failure cannot be reproduced this way (does it ' +
+       'depend on files, the time of day or chance?).',
+     'Tests: No other test ran before %s in the red run: nothing to search.',
+     'Tests: The search is not stable: the group found (%s) no longer makes %s red in the check run. Raise the ' +
+       'runs per step (tests.bisect.repeats).',
+     'Tests: Search for the cause cancelled (after %d runs); the state of the tests is unchanged.',
+     'Tests: %s was not red in any remembered run: run the tests in which it fails first.',
+     'Tests: Search for the cause ended after %d runs: %s',
+     'Tests: %s is missing in the report of the run: the search ends.',
+     '%d:%.2d min',
+     '%s turns red when %s runs before it.',
+     '%s turns red when these %d tests run before it:',
+     '%d runs in %s.'));
 
 { TAtlasTestsStrings }
 

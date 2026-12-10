@@ -8,7 +8,9 @@
 // - „Mit Spurensuche ausführen“ (#2625, Atlas.IDE.Tests.Testing.TracesRun): je Fixture ein Lauf bzw. ein Lauf für
 //   die ganze Auswahl,
 // - „Zuletzt rote zuerst“ (#2401, tests.failedFirst) und das Abbrechen des Rests eines geteilten Laufs im Eintrag
-//   „Testserie oder Rest abbrechen“ (Atlas.IDE.Tests.Testing.Report).
+//   „Testserie oder Rest abbrechen“ (Atlas.IDE.Tests.Testing.Report),
+// - „Verursacher suchen“ (#2400, Atlas.IDE.Tests.Testing.BisectRun, tests.bisect); Abbrechen beendet zuerst den
+//   Rest, dann die Suche, sonst die Serie.
 // Die Auswahl im Baum liefert das Fenster über TAtlasTestSelectionSource; Serien, Benchmark und Spuren gehören dem
 // Aufrufer (Atlas.IDE.Tests.Shell.Measuring) und leben länger als die Einträge.
 // Nur im Hauptthread.
@@ -22,6 +24,7 @@ uses
   Atlas.IDE.Tests.Testing.SeriesRun,
   Atlas.IDE.Tests.Testing.BenchmarkRun,
   Atlas.IDE.Tests.Testing.TracesRun,
+  Atlas.IDE.Tests.Testing.BisectRun,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
@@ -42,10 +45,11 @@ type
     FSeries: TAtlasIdeTestSeries;
     FBenchmark: TAtlasIdeTestBenchmark;
     FTraces: TAtlasIdeTestTraces;
+    FBisect: TAtlasIdeTestBisect;
   public
-    /// <summary>ATests, ASeries, ABenchmark und ATraces gehören dem Aufrufer und leben länger.</summary>
+    /// <summary>ATests, ASeries, ABenchmark, ATraces und ABisect gehören dem Aufrufer und leben länger.</summary>
     constructor Create(ATests: TAtlasIdeTests; ASeries: TAtlasIdeTestSeries; ABenchmark: TAtlasIdeTestBenchmark;
-      ATraces: TAtlasIdeTestTraces);
+      ATraces: TAtlasIdeTestTraces; ABisect: TAtlasIdeTestBisect);
     /// <summary>Einträge des Kontextmenüs mit der Auswahl aus ASource.</summary>
     function Handlers(const ASource: TAtlasTestSelectionSource): TAtlasTestsSeriesHandlers;
   end;
@@ -215,14 +219,16 @@ begin
 end;
 
 /// <summary>Abbrechen und Laufzustand im Menü: Zuerst endet der Rest eines geteilten Laufs (ATests.Report, #2401),
-/// sonst die Serie ASeries.</summary>
+/// dann die Suche ABisect (#2400), sonst die Serie ASeries.</summary>
 procedure CancelHandlers(var AHandlers: TAtlasTestsSeriesHandlers; ASeries: TAtlasIdeTestSeries;
-  ATests: TAtlasIdeTests);
+  ABisect: TAtlasIdeTestBisect; ATests: TAtlasIdeTests);
 var
   mSeries: TAtlasIdeTestSeries;
+  mBisect: TAtlasIdeTestBisect;
   mTests: TAtlasIdeTests;
 begin
   mSeries := ASeries;
+  mBisect := ABisect;
   mTests := ATests;
   AHandlers.OnCancel :=
     procedure
@@ -230,6 +236,10 @@ begin
       if mTests.Report.RestPending then
       begin
         mTests.Report.CancelRest;
+      end
+      else if mBisect.Running then
+      begin
+        mBisect.Cancel;
       end
       else
       begin
@@ -239,13 +249,43 @@ begin
   AHandlers.Running :=
     function: Boolean
     begin
-      Result := mSeries.Running or mTests.Report.RestPending;
+      Result := mSeries.Running or mBisect.Running or mTests.Report.RestPending;
+    end;
+end;
+
+/// <summary>Eintrag „Verursacher suchen“ (#2400) über ABisect mit den gewählten Namen aus AChoice und der Schalter
+/// tests.bisect.</summary>
+procedure BisectHandlers(var AHandlers: TAtlasTestsSeriesHandlers; ABisect: TAtlasIdeTestBisect;
+  AChoice: TAtlasTestSeriesChoice);
+var
+  mBisect: TAtlasIdeTestBisect;
+  mChoice: TAtlasTestSeriesChoice;
+begin
+  mBisect := ABisect;
+  mChoice := AChoice;
+  AHandlers.OnBisect :=
+    procedure
+    var
+      mFileName: string;
+      mSubject: TAtlasTestSeriesSubject;
+      mNames: TArray<string>;
+    begin
+      if mChoice(TAtlasTestSeriesKind.Repeated, mFileName, mSubject, mNames) then
+      begin
+        mBisect.StartNames(mFileName, mNames);
+      end;
+    end;
+  AHandlers.Bisect :=
+    function: Boolean
+    begin
+      Result := TAtlasSettings.Current.TestsBisect;
     end;
 end;
 
 /// <summary>Einträge für Serien (#1782) über ASeries: Wiederholen, Mischen, erneut, abbrechen (auch den Rest eines
-/// Laufs von ATests) und der Schalter „Zuletzt rote zuerst“ (#2401).</summary>
-function SeriesHandlers(ASeries: TAtlasIdeTestSeries; ATests: TAtlasIdeTests;
+/// Laufs von ATests und die Suche ABisect), „Verursacher suchen“ (#2400) und der Schalter „Zuletzt rote zuerst“
+/// (#2401).</summary>
+function SeriesHandlers(ASeries: TAtlasIdeTestSeries; ABisect: TAtlasIdeTestBisect; ATests: TAtlasIdeTests;
   AChoice: TAtlasTestSeriesChoice): TAtlasTestsSeriesHandlers;
 var
   mSeries: TAtlasIdeTestSeries;
@@ -255,7 +295,8 @@ begin
   Result.OnRepeat := SeriesAction(TAtlasTestSeriesKind.Repeated, AChoice, mSeries.RepeatNames);
   Result.OnShuffle := SeriesAction(TAtlasTestSeriesKind.Shuffled, AChoice, mSeries.ShuffleNames);
   Result.OnShuffleAgain := mSeries.ShuffleAgain;
-  CancelHandlers(Result, mSeries, ATests);
+  CancelHandlers(Result, mSeries, ABisect, ATests);
+  BisectHandlers(Result, ABisect, AChoice);
   Result.CanShuffleAgain :=
     function: Boolean
     begin
@@ -272,13 +313,14 @@ end;
 { TAtlasIdeExplorerSeries }
 
 constructor TAtlasIdeExplorerSeries.Create(ATests: TAtlasIdeTests; ASeries: TAtlasIdeTestSeries;
-  ABenchmark: TAtlasIdeTestBenchmark; ATraces: TAtlasIdeTestTraces);
+  ABenchmark: TAtlasIdeTestBenchmark; ATraces: TAtlasIdeTestTraces; ABisect: TAtlasIdeTestBisect);
 begin
   inherited Create;
   FTests := ATests;
   FSeries := ASeries;
   FBenchmark := ABenchmark;
   FTraces := ATraces;
+  FBisect := ABisect;
 end;
 
 function TAtlasIdeExplorerSeries.Handlers(const ASource: TAtlasTestSelectionSource): TAtlasTestsSeriesHandlers;
@@ -286,7 +328,7 @@ var
   mChoice: TAtlasTestSeriesChoice;
 begin
   mChoice := ChoiceOf(ASource);
-  Result := SeriesHandlers(FSeries, FTests, mChoice);
+  Result := SeriesHandlers(FSeries, FBisect, FTests, mChoice);
   // Benchmark messen (#2622) und Spurensuche (#2625) im selben Menü.
   Result.OnBenchmark := SeriesAction(TAtlasTestSeriesKind.Benchmark, mChoice, FBenchmark.MeasureNames);
   Result.CanBenchmark := BenchmarkCheck(ASource);

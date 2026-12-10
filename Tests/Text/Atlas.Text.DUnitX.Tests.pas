@@ -67,6 +67,12 @@ type
     procedure CategoriesOfFixtureAndTest;
     [Test]
     procedure OptionsGoBesideRun;
+    [Test]
+    procedure RunListIsNeededForLongListsAndCommas;
+    [Test]
+    procedure RunListTextHasOneNamePerLine;
+    [Test]
+    procedure ArgumentsWithListPointToTheFile;
   end;
 
 implementation
@@ -710,6 +716,38 @@ begin
   mArguments := TDUnitXCommandLine.Arguments('r.xml', ['--include:Netz']);
   Assert.AreEqual(3, Integer(Length(mArguments)), 'nur Option: alle Tests der Kategorie, kein --run');
   Assert.AreEqual('--include:Netz', mArguments[2]);
+end;
+
+procedure TDUnitXSourceTests.RunListIsNeededForLongListsAndCommas;
+begin
+  Assert.IsFalse(TDUnitXCommandLine.NeedsRunList(nil));
+  Assert.IsFalse(TDUnitXCommandLine.NeedsRunList(['A.T.X', 'A.T.Y']));
+  Assert.IsFalse(TDUnitXCommandLine.NeedsRunList(['--exclude:Benchmark', 'A.T.X']), 'Optionen zählen nicht');
+  Assert.IsTrue(TDUnitXCommandLine.NeedsRunList([StringOfChar('x', TDUnitXCommandLine.cMaxRunLength + 1)]),
+    'zu lang für die Befehlszeile');
+  Assert.IsTrue(TDUnitXCommandLine.NeedsRunList(['A.T.Summe(1, 2)']), 'ein Komma trennt Namen in --run');
+end;
+
+procedure TDUnitXSourceTests.RunListTextHasOneNamePerLine;
+begin
+  Assert.AreEqual('A.T.X'#13#10'A.T.Summe(1, 2)'#13#10,
+    TDUnitXCommandLine.RunListText(['A.T.X', '', 'A.T.Summe(1, 2)']));
+  Assert.AreEqual('', TDUnitXCommandLine.RunListText(['--exclude:Benchmark']), 'Optionen gehören nicht in die Datei');
+  Assert.AreEqual('', TDUnitXCommandLine.RunListText(nil));
+end;
+
+procedure TDUnitXSourceTests.ArgumentsWithListPointToTheFile;
+var
+  mArguments: TArray<string>;
+begin
+  mArguments := TDUnitXCommandLine.ArgumentsWithList('r.xml', 'C:\Temp\r.run.txt', ['--exclude:Benchmark', 'A.T']);
+  Assert.AreEqual(4, Integer(Length(mArguments)));
+  Assert.AreEqual('--exitbehavior:Continue', mArguments[0]);
+  Assert.AreEqual('--xmlfile:r.xml', mArguments[1]);
+  Assert.AreEqual('--exclude:Benchmark', mArguments[2]);
+  Assert.AreEqual('--runlist:C:\Temp\r.run.txt', mArguments[3]);
+  mArguments := TDUnitXCommandLine.ArgumentsWithList('r.xml', 'l.txt', ['--include:Netz']);
+  Assert.AreEqual(3, Integer(Length(mArguments)), 'ohne Namen keine Liste');
 end;
 
 initialization

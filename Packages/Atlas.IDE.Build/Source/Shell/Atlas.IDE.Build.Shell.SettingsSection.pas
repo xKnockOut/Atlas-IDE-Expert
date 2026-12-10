@@ -63,6 +63,10 @@ begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558).
   Switch('build.compilerSwitches', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildCompilerSwitches));
   Switch('build.showSwitchesInStatusBar', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildSwitchesInStatusBar));
+  // Laufzeitdateien nach dem Release-Build melden (#573).
+  Switch('build.runtimeFilesAfterRelease', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsRuntimeFilesAfterRelease));
+  // Größe der exe nach dem Build melden (#559).
+  Switch('build.analyzeExeSize', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsAnalyzeExeSize));
   // Folgefehler im Fenster „Compilermeldungen“ abschwächen (#560).
   Switch('build.dimFollowUpErrors', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildDimFollowUpErrors));
   // Error Insight nach dem Bauen mit dem Compiler vergleichen (#567).
