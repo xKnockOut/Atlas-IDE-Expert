@@ -42,13 +42,11 @@ uses
   Adapters.Lsp.DcuFiles;
 
 function Bytes(const AValues: array of Byte): TBytes;
-var
-  mIndex: Integer;
 begin
   SetLength(Result, Length(AValues));
-  for mIndex := 0 to High(AValues) do
+  if Length(AValues) > 0 then
   begin
-    Result[mIndex] := AValues[mIndex];
+    Move(AValues[0], Result[0], Length(AValues));
   end;
 end;
 
@@ -60,7 +58,7 @@ end;
 
 procedure TLspDcuFilesTests.TearDown;
 begin
-  if TDirectory.Exists(FFolder) then
+  if (FFolder <> '') and TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);
   end;
