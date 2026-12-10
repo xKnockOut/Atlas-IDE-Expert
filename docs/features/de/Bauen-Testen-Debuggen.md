@@ -201,6 +201,17 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Den Serverbefehl `atlas.server.exeSize` rechnet der Server (Kern in `Atlas.Common.ExeSize` und `Core.ExeSize`, Herkunft aus der Stückliste von #3613).
 - Befehl `Atlas.ExeSize` (Atlas-Menü › Build › Größe der exe nach Units …)
 
+<a id="setting-buildreloadpackages"></a>
+### Design-Packages beim Bauen neu laden
+
+Wer ein installiertes Design-Package baut, muss die IDE sonst neu starten, damit die neuen Komponenten da sind. Mit `build.reloadPackages` (standardmäßig aus) übernimmt Atlas das Entladen und Laden.
+
+- Vor dem Build entlädt Atlas das Package aus dem Speicher (es bleibt in der Liste der installierten Packages), danach lädt es dasselbe wieder, auch wenn der Build scheitert (dann die alte Fassung, mit einem Hinweis).
+- Gemeint sind Builds, deren Ausgabe eine `.bpl` ist, die als Package installiert ist. Packages der IDE und Atlas selbst bleiben außen vor; nach einem erfolgreichen Build von Atlas sagt ein Hinweis einmal, dass der neue Stand nach dem Neustart der IDE gilt.
+- Nutzen offene Formulare Komponenten aus dem Package, fragt Atlas, ob sie geschlossen werden sollen. Bei „Ohne Austausch bauen“, bei Builds im Auftrag des Assistenten (nie eine Frage) oder wenn ein Formular offen bleibt, läuft der Build wie bisher.
+- Schlägt das Entladen oder Laden fehl, steht der Grund in der Meldungsansicht; die IDE lädt das Package beim nächsten Start.
+- Beim Entladen der Palette ändern sich nur Packages, die Atlas selbst entladen hat; Atlas verändert keine Package-Liste.
+
 <a id="window-atlasprojectchanges"></a>
 ### Projektänderungen anzeigen
 

@@ -230,6 +230,17 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - The server computes it (`atlas.server.exeSize`, core in `Atlas.Common.ExeSize` and `Core.ExeSize`, origin from the bill of materials of #3613).
 - Command `Atlas.ExeSize` (Atlas menu › Build › Exe size by unit…)
 
+<a id="setting-buildreloadpackages"></a>
+### Reload design packages when building
+
+Building an installed design package otherwise means restarting the IDE to get the new components. With `build.reloadPackages` (off by default) Atlas does the unloading and loading.
+
+- Before the build Atlas unloads the package from memory (it stays in the list of installed packages) and loads the same package again afterwards, even if the build fails (then the old version, with a note).
+- This is for builds whose output is a `.bpl` that is installed as a package. IDE packages and Atlas itself are left out; after a successful build of Atlas a note says once that the new version is active after the IDE restarts.
+- If open forms use components from the package, Atlas asks whether to close them. With “Build without replacing”, in builds for the assistant (never a question) or when a form stays open, the build runs as before.
+- If unloading or loading fails, the reason is in the message view; the IDE loads the package at the next start.
+- Atlas only reloads packages it unloaded itself and never changes the package list.
+
 <a id="window-atlasprojectchanges"></a>
 ### Show project changes
 

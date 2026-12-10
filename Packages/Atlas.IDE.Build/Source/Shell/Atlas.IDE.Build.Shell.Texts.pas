@@ -30,7 +30,7 @@ type
     SettingsBuildTabMarkersOff, InternalErrorCommand,
     SettingsBuildInternalErrorHelp,
     RuntimeFilesCommand, SettingsRuntimeFilesAfterRelease, DeprecatedUsagesCommand, ExeSizeCommand,
-    SettingsAnalyzeExeSize, SettingsBuildInterfaceChangeCost,
+    SettingsAnalyzeExeSize, SettingsReloadPackages, SettingsBuildInterfaceChangeCost,
     GroupOrderCommand, SettingsCheckGroupOrder,
     ComponentsCommand, SettingsBuildComponentsWindow,
     ProjectOptionSearchCommand, SettingsProjectOptionsSearch, SettingsCheckOutputDirs,
@@ -122,6 +122,8 @@ const
      'Atlas: Größe der exe nach Units …',
      'Nach einem erfolgreichen Build die Größe der exe und die größte Zunahme melden (eine Zeile in der ' +
        'Meldungsansicht; braucht die detaillierte Map-Datei)',
+     'Installierte Design-Packages vor dem Bauen entladen und danach neu laden (offene Formulare mit ihren ' +
+       'Komponenten werden nach Rückfrage geschlossen)',
      'Nach dem Speichern die Kosten einer Änderung im interface zeigen (Units, Zeit)',
      'Atlas: Projektgruppe prüfen …',
      'Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen',
@@ -213,6 +215,8 @@ const
      'Atlas: Exe size by unit…',
      'After a successful build, report the exe size and the biggest growth (one line in the message view; needs ' +
        'the detailed map file)',
+     'Unload installed design packages before the build and reload them afterwards (open forms using their ' +
+       'components are closed after asking)',
      'Show the cost of an interface change after saving (units, time)',
      'Atlas: Check project group …',
      'Check the compile order of the project group before every group build',

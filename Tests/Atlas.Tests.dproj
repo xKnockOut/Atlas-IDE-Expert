@@ -5249,6 +5249,15 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ExeSize.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Dialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ExeSize.Hosting.Dialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\PackageReload\Atlas.IDE.Build.PackageReload.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\PackageReload\Atlas.IDE.Build.PackageReload.View.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\PackageReload\Hosting\Atlas.IDE.Build.PackageReload.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\PackageReload\Hosting\Atlas.IDE.Build.PackageReload.Hosting.Service.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\PackageReload\Hosting\Atlas.IDE.Build.PackageReload.Hosting.Dialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.PackageReload.View.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.PackageReload.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.PackageReload.Hosting.Service.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.PackageReload.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Dialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\DeprecatedUsages\Atlas.IDE.Build.DeprecatedUsages.Contract.pas"/>
