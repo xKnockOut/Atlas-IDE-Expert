@@ -453,6 +453,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | Key | Place | Type | Default | Values | Meaning |
 |---|---|---|---|---|---|
 | `tests.affected` | global (settings.json) | boolean | `true` |  | Determine affected tests; off: plugin command and MCP tool are missing, --affected-tests ends with exit code 3. |
+| `tests.leakSetup` | global (settings.json) | boolean | `true` |  | Command “Set up leak check …” in the context menu of the Project Manager and in the command palette (#1880): detects FastMM4/FastMM5 and the DLL for FullDebugMode and sets up ReportMemoryLeaksOnShutdown or FastMM for Debug only. Off = the command is missing. |
 | `tests.affectedDepth` | global (settings.json) | integer | `3` | 1…5 | Levels of the impact analysis from the change to the test: 1 = only tests that use the changed symbol directly. |
 | `tests.approvalFolder` | project (atlas.json) | string | `"Tests\Erwartet"` |  | Folder of the approval files (*.approved.*, *.received.*) of the helper unit Atlas.Testing.Approval (#1881), relative to the folder of atlas.json or absolute. The helper unit looks for the nearest atlas.json above the test program; the plugin cleans up leftover .received files here. |
 | `tests.benchmark` | project (atlas.json) | object | – |  | Benchmarks with repetitions, median and spread (#2622): the command “Measure benchmark” appears at tests and fixtures with the category from category. Runs per measurement are a plugin setting (tests.benchmark.runs). |
