@@ -97,6 +97,10 @@ type
     /// <summary>--doc-coverage (#2428): Doku-Abdeckung des Ziels als Markdown oder JSON; Exit-Code 0, 1 unter der
     /// Untergrenze aus --fail-on, 3 bei Aufruffehlern.</summary>
     class function DocCoverage(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>--leak-gaps (#3840): Leckbericht eines Testlaufs den Create-Stellen im Quelltext des Ziels aus --check
+    /// zuordnen und die Stellen ohne Befund einer Prüfregel nennen (Text oder JSON). Exit-Code 0; 1 mit
+    /// --fail-on-match, wenn es Stellen ohne Befund gibt; 3 bei Aufruffehlern.</summary>
+    class function LeakGaps(const AOptions: TCommandLineOptions): Integer; static;
     /// <summary>--sbom (#3613): Stückliste des Projekts bzw. je Projekt einer Gruppe als CycloneDX oder SPDX in die
     /// Zieldatei; Zusammenfassung auf stdout. Exit-Code 0; 3 bei Aufruffehlern, unlesbarem Projekt und nicht
     /// schreibbarem Ziel.</summary>
@@ -142,6 +146,7 @@ uses
   Core.Linter.DocCoverage,
   Core.Linter.DocServe,
   Core.Linter.Sbom,
+  Core.Linter.LeakGaps,
   Core.Linter.Hotspots,
   Core.Linter.Mutation,
   Core.Linter.Formatting,
@@ -302,6 +307,11 @@ end;
 class function TLinterShell.DocCoverage(const AOptions: TCommandLineOptions): Integer;
 begin
   Result := TLinterDocCoverage.Run(AOptions, Host);
+end;
+
+class function TLinterShell.LeakGaps(const AOptions: TCommandLineOptions): Integer;
+begin
+  Result := TLinterLeakGaps.Run(AOptions, Host);
 end;
 
 class function TLinterShell.Sbom(const AOptions: TCommandLineOptions): Integer;

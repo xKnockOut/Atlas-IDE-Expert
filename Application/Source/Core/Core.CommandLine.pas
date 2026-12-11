@@ -103,6 +103,11 @@
 //                         gesamt, je Ordner bzw. Unit und die wichtigsten Lücken nach Verwendungen;
 //                         --format text (Markdown, Standard) oder json, --output
 //   --fail-on <Prozent>   mit --doc-coverage Untergrenze (z. B. 80): darunter Exit-Code 1
+// Leck-Rückspiel (#3840):
+//   --leak-gaps <Bericht> Leckbericht eines Testlaufs (ATLAS_LEAK_TRACE=1): ordnet die Stapel den Create-Stellen im
+//                         Quelltext des Ziels aus --check zu und nennt die Stellen, an denen keine Prüfregel meldet;
+//                         --map <Datei> löst Rahmen ohne aufgelöste Stelle über die Map-Datei auf; --format text
+//                         (Standard) oder json, --output; Exit-Code 0, 1 bei Stellen ohne Befund mit --fail-on-match
 // Doku-Server (#2429):
 //   --doc-serve <Pfad>    Doku des Ziels (Package, Ordner oder Unit wie bei --check) als Webseiten unter
 //                         http://127.0.0.1:<Port>/ bis Strg+C; nach dem Speichern neu aufgebaut
@@ -239,6 +244,8 @@ type
     QueryText: string;
     /// <summary>--doc-coverage: Ziel der Doku-Abdeckung (#2428); '' = keine.</summary>
     DocCoverageTarget: string;
+    /// <summary>--leak-gaps: Leckbericht des Leck-Rückspiels (#3840); '' = keiner.</summary>
+    LeakGapsFile: string;
     /// <summary>--doc-serve: Ziel des Doku-Servers (#2429); '' = keiner.</summary>
     DocServeTarget: string;
     /// <summary>--doc-port: Port des Doku-Servers wie angegeben; '' = frei gewählt.</summary>
@@ -659,7 +666,7 @@ begin
     StringOption('--architecture', @AOptions.ArchitectureFile), StringOption('--compare', @AOptions.CompareFile),
     StringOption('--replay', @AOptions.ReplayFile), StringOption('--hotspots', @AOptions.HotspotsFile),
     StringOption('--query', @AOptions.QueryText), StringOption('--locale', @AOptions.Locale),
-    StringOption('--doc-coverage', @AOptions.DocCoverageTarget),
+    StringOption('--doc-coverage', @AOptions.DocCoverageTarget), StringOption('--leak-gaps', @AOptions.LeakGapsFile),
     StringOption('--sbom', @AOptions.SbomTarget), StringOption('--sbom-format', @AOptions.SbomFormatText),
     StringOption('--config', @AOptions.SbomConfig), StringOption('--platform', @AOptions.SbomPlatform),
     StringOption('--map', @AOptions.SbomMap),
@@ -902,6 +909,10 @@ begin
   else if DocCoverageTarget <> '' then
   begin
     Result := 'doc-coverage';
+  end
+  else if LeakGapsFile <> '' then
+  begin
+    Result := 'leak-gaps';
   end
   else if SbomTarget <> '' then
   begin

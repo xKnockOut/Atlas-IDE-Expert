@@ -378,6 +378,7 @@ begin
     '--suppression-patterns', '--baseline-report', '--prune-baseline', '--min-pattern-size', '--fail-on-match',
     '--mutate', '--routine', '--operators',
     '--check-duplicates', '--write-instructions', '--check-instructions', '--doc-coverage', '--doc-serve', '--doc-port',
+    '--leak-gaps',
     '--sbom', '--sbom-format', '--config', '--platform', '--map', '--index-coverage',
     '--index-verify', '--index-verify-report');
 end;

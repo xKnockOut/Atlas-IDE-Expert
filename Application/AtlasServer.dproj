@@ -550,6 +550,7 @@
         <DCCReference Include="Source\Core\Core.Linter.Instructions.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.LeakGaps.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.Libraries.pas"/>
