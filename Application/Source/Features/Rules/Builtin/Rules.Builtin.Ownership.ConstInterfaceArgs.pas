@@ -91,7 +91,6 @@ type
     function ParamAt(const ACandidate: TResolvedSymbol; AIndex, AArgCount: Integer;
       out AParam: TSignatureParameter): Boolean;
     function TargetOf(ACall: TSyntaxNode; AIndex: Integer; out ATarget: TConstInterfaceTarget): Boolean;
-    function VisibleHere(const ATypeName: string): Boolean;
     function FreeName(ARoutine: TSyntaxNode; const ATypeName: string): string;
     function FixFor(ACall, AArgument: TSyntaxNode; const ATarget: TConstInterfaceTarget): TArray<TRuleFix>;
   protected
@@ -248,15 +247,6 @@ begin
   Result := mFound;
 end;
 
-/// <summary>Steht der Interface-Typ ATypeName unter diesem Namen auch in dieser Unit zur Verfügung?</summary>
-function TConstInterfaceCheck.VisibleHere(const ATypeName: string): Boolean;
-var
-  mType: TResolvedSymbol;
-begin
-  Result := FScope.Resolver.ResolveTypeTextFrom(TRuleDerived.UnitIndex(FDerived, FContext), ATypeName, mType) and
-    (mType.SymbolKind = TIndexSymbolKind.InterfaceType);
-end;
-
 /// <summary>Name für die neue Variable: m und der Typname ohne I (ICheckToken: mCheckToken), nicht in der Routine
 /// ARoutine vorhanden.</summary>
 function TConstInterfaceCheck.FreeName(ARoutine: TSyntaxNode; const ATypeName: string): string;
@@ -300,7 +290,8 @@ begin
     mStatement := mStatement.Parent;
   end;
   if not (mStatement.Kind in [TSyntaxKind.CallStatement, TSyntaxKind.AssignStatement]) or
-    (mStatement.Parent = nil) or (mStatement.Parent.Kind <> TSyntaxKind.Block) or not VisibleHere(ATarget.TypeName) then
+    (mStatement.Parent = nil) or (mStatement.Parent.Kind <> TSyntaxKind.Block) or
+    not FScope.InterfaceVisible(ATarget.TypeName) then
   begin
     Exit;
   end;

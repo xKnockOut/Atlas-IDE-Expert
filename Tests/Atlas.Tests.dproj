@@ -683,6 +683,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.MethodReferences.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.Interfaces.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.ConstInterfaceArgs.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.CreateResult.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.StreamWrappers.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.TryFinally.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.TokenScan.Tests.pas"/>
@@ -3919,6 +3920,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Ownership.CreateOrder.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Ownership.Interfaces.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Ownership.ConstInterfaceArgs.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Ownership.CreateResult.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Ownership.StreamWrappers.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Ownership.LocalObjects.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Ownership.MethodReferences.pas"/>

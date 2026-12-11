@@ -27,6 +27,7 @@ uses
   Rules.Builtin.Ownership.MethodReferences,
   Rules.Builtin.Ownership.Interfaces,
   Rules.Builtin.Ownership.ConstInterfaceArgs,
+  Rules.Builtin.Ownership.CreateResult,
   Rules.Builtin.Ownership.StreamWrappers;
 
 procedure RegisterBuiltinOwnershipRules(const ARegistry: TRuleRegistry);
@@ -41,6 +42,7 @@ begin
   RegisterOwnershipMethodReferenceRules(ARegistry);
   RegisterOwnershipInterfaceRules(ARegistry);
   RegisterOwnershipConstInterfaceRules(ARegistry);
+  RegisterOwnershipCreateResultRules(ARegistry);
   RegisterOwnershipStreamWrapperRules(ARegistry);
 end;
 
