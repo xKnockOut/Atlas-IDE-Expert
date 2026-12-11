@@ -91,6 +91,10 @@ type
     /// <summary>InvalidateTopEditor, aber nur bei offenem Editorfenster.</summary>
     class procedure InvalidateTop(const AServices: INTACodeEditorServices); overload; static;
     class procedure InvalidateTop(const AServices: INTACodeEditorServices280); overload; static;
+    /// <summary>Nach Anfordern oder Abgeben einer Rinnenspalte: InvalidateTop und zusätzlich alle Editorflächen
+    /// vollständig neu zeichnen. InvalidateTopEditor zeichnet nur die Zeilen neu; die Faltmarken der IDE vom
+    /// alten Rinnenrand blieben stehen, bis ein Bildlauf alles neu malte (Doppelmarke beim Debuggen).</summary>
+    class procedure InvalidateLayout(const AServices: INTACodeEditorServices280); static;
     /// <summary>Wie InvalidateTop, holt INTACodeEditorServices selbst; ohne Dienst nichts.</summary>
     class procedure RepaintTop; static;
     /// <summary>InvalidateTopEditorLogicalLine, aber nur bei offenem Editorfenster.</summary>
@@ -104,12 +108,38 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  Vcl.Controls,
   Vcl.Forms,
   ToolsAPI,
   Atlas.Plugin.EditorLines.CodeClip;
 
 const
   cEditWindowClass = 'TEditWindow';
+  cEditControlClass = 'TEditControl';
+
+/// <summary>Zeichnet jedes TEditControl unterhalb von AParent vollständig neu (Rinne, Rand und Text).</summary>
+procedure RedrawEditControls(AParent: TWinControl);
+var
+  mIndex: Integer;
+  mChild: TControl;
+begin
+  for mIndex := 0 to AParent.ControlCount - 1 do
+  begin
+    mChild := AParent.Controls[mIndex];
+    if not (mChild is TWinControl) then
+    begin
+      Continue;
+    end;
+    if mChild.ClassNameIs(cEditControlClass) and TWinControl(mChild).HandleAllocated then
+    begin
+      RedrawWindow(TWinControl(mChild).Handle, nil, 0, RDW_INVALIDATE or RDW_ALLCHILDREN or RDW_FRAME);
+    end
+    else
+    begin
+      RedrawEditControls(TWinControl(mChild));
+    end;
+  end;
+end;
 
 { TAtlasIdeEditorCover }
 
@@ -211,6 +241,26 @@ begin
   if (AServices <> nil) and EditorOpen then
   begin
     AServices.InvalidateTopEditor;
+  end;
+end;
+
+class procedure TAtlasIdeEditorRefresh.InvalidateLayout(const AServices: INTACodeEditorServices280);
+var
+  mIndex: Integer;
+  mForm: TCustomForm;
+begin
+  InvalidateTop(AServices);
+  if not EditorOpen then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to Screen.CustomFormCount - 1 do
+  begin
+    mForm := Screen.CustomForms[mIndex];
+    if SameText(mForm.ClassName, cEditWindowClass) and not (csDestroying in mForm.ComponentState) then
+    begin
+      RedrawEditControls(mForm);
+    end;
   end;
 end;
 

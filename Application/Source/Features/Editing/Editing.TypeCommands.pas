@@ -68,7 +68,7 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TTypeCommandsText = (OnlyAppliesInAUnit, ExpectedIsEnumTTypeValue1, OnlyOneHelperPerType,
+  TTypeCommandsText = (OnlyAppliesInAUnit, ExpectedIsEnumTTypeValue1,
     RaiseEArgumentExceptionCreateFmtUnknownValue, ExpectedIsHelperTType, OnlyAppliesInAClass,
     SingletonConstructorStaysUnchangedAnd, SingletonOnlyAppliesInA, NoFieldIn, IsAlreadyPrivate,
     ExpectedIsEncapsulateFName, EncapsulateOnlyAppliesInA, AssignOnlyAppliesInA, ExpectedIsExceptionENameEBase,
@@ -76,14 +76,14 @@ type
     MakeTheClassASingleton, ConvertAFieldIntoA, CreateAssignForAllFields, CreateToJsonAndFromJson,
     CreateATThreadDescendantWith, OnlyAppliesAtUnitLevel, AlreadyExistsIn, MustBeDeclaredAloneOn,
     ShowResultsInTheMain, CreateARecordOrClass, CreateAnExceptionClass, EnumTColorRedGreenBlue, EnumTColorRedGreen,
-    HelperTColor, ExceptionEImportError);
+    HelperTColor, ExceptionEImportError, EnumHelperSummary, SetHelperSummary, PlainHelperSummary, ToStringSummary,
+    FromStringSummary, ContainsSummary, ToTextSummary, ToggleSummary, AllSummary,
+    NamesSummary);
 
 const
   cTexts: array[TTypeCommandsText] of TAtlasText = (
     (De: '/%s gilt nur in einer Unit'; En: '/%s only applies in a unit'),
     (De: 'Erwartet wird /enum TTyp wert1, wert2 [names]'; En: 'Expected is /enum TType value1, value2 [names]'),
-    (De: '// Nur ein Helper je Typ ist wirksam: der zuletzt sichtbare.';
-     En: '// Only one helper per type takes effect: the last visible one.'),
     (De: '  raise EArgumentException.CreateFmt(''Unbekannter Wert "%%s" für %s'', [AValue]);';
      En: '  raise EArgumentException.CreateFmt(''Unknown value "%%s" for %s'', [AValue]);'),
     (De: 'Erwartet wird /helper TTyp'; En: 'Expected is /helper TType'),
@@ -121,7 +121,23 @@ const
     (De: '/enum TFarbe rot, gruen, blau names'; En: '/enum TColor red, green, blue names'),
     (De: '/enum! TFarbe rot, gruen'; En: '/enum! TColor red, green'),
     (De: '/helper TFarbe'; En: '/helper TColor'),
-    (De: '/exception EImportFehler'; En: '/exception EImportError'));
+    (De: '/exception EImportFehler'; En: '/exception EImportError'),
+    (De: '/// <summary>Helper für %s: Werte als Namen schreiben und Namen in Werte zurückwandeln.</summary>';
+     En: '/// <summary>Helper for %s: writes values as names and converts names back to values.</summary>'),
+    (De: '/// <summary>Helper für %s: Elemente prüfen, umschalten und als Text ausgeben.</summary>';
+     En: '/// <summary>Helper for %s: checks and toggles elements and writes them as text.</summary>'),
+    (De: '/// <summary>Helper für %s.</summary>'; En: '/// <summary>Helper for %s.</summary>'),
+    (De: '  /// <summary>Name des Werts.</summary>'; En: '  /// <summary>Name of the value.</summary>'),
+    (De: '  /// <summary>Wert zum Namen AValue; ohne Treffer wird EArgumentException ausgelöst.</summary>';
+     En: '  /// <summary>Value for the name AValue; raises EArgumentException if there is none.</summary>'),
+    (De: '  /// <summary>Ist AValue in der Menge enthalten?</summary>'; En: '  /// <summary>Is AValue in the set?</summary>'),
+    (De: '  /// <summary>Die Elemente der Menge als Text, etwa [Rot, Blau].</summary>';
+     En: '  /// <summary>The elements of the set as text, such as [Red, Blue].</summary>'),
+    (De: '  /// <summary>Nimmt AValue aus der Menge, wenn er enthalten ist, sonst hinein.</summary>';
+     En: '  /// <summary>Removes AValue from the set if it is in it, otherwise adds it.</summary>'),
+    (De: '  /// <summary>Menge mit allen Elementen.</summary>'; En: '  /// <summary>Set with all elements.</summary>'),
+    (De: '  /// <summary>Namen der Werte von %s.</summary>';
+     En: '  /// <summary>Names of the values of %s.</summary>'));
 
 {$SCOPEDENUMS OFF}
 
@@ -447,7 +463,7 @@ begin
   Result := False;
 end;
 
-/// <summary>Namenstabelle cNames; lange Listen umbrechen nach Kommas.</summary>
+/// <summary>Namenstabelle cNames mit XMLDoc; lange Listen umbrechen nach Kommas.</summary>
 function NamesConstant(const ATypeName: string; const AValues: TArray<string>): TArray<string>;
 const
   cMaxWidth = 100;
@@ -455,7 +471,7 @@ var
   mLine: string;
   mIndex: Integer;
 begin
-  Result := nil;
+  Result := [cTexts[TTypeCommandsText.NamesSummary].Fmt([ATypeName])];
   mLine := Format('  cNames: array[%s] of string = (', [ATypeName]);
   for mIndex := 0 to High(AValues) do
   begin
@@ -583,7 +599,7 @@ function SetHelper(ASource: TCommandSource; const AContext: TSlashContext; AInTy
 var
   mValues, mLines, mToText, mBody: TArray<string>;
 begin
-  mLines := [cTexts[TTypeCommandsText.OnlyOneHelperPerType].Text,
+  mLines := [cTexts[TTypeCommandsText.SetHelperSummary].Fmt([ATypeName]),
     Format('%s = record helper for %s', [AHelperName, ATypeName])];
   // Mit bekannten Werten eine Namenstabelle, sonst die Namen aus der RTTI.
   if EnumMembers(ASource, AContext.Index, AElement, mValues) then
@@ -595,8 +611,10 @@ begin
   begin
     mToText := ['    Result := Result + GetEnumName(TypeInfo(' + AElement + '), Ord(Value));'];
   end;
-  mLines := mLines + ['public', Format('  function Contains(AValue: %s): Boolean;', [AElement]),
-    '  function ToText: string;', Format('  procedure Toggle(AValue: %s);', [AElement]),
+  mLines := mLines + ['public', cTexts[TTypeCommandsText.ContainsSummary].Text,
+    Format('  function Contains(AValue: %s): Boolean;', [AElement]), cTexts[TTypeCommandsText.ToTextSummary].Text,
+    '  function ToText: string;', cTexts[TTypeCommandsText.ToggleSummary].Text,
+    Format('  procedure Toggle(AValue: %s);', [AElement]), cTexts[TTypeCommandsText.AllSummary].Text,
     Format('  class function All: %s; static;', [ATypeName]), 'end;'];
   mBody := [Format('function %s.Contains(AValue: %s): Boolean;', [AHelperName, AElement]), 'begin',
     '  Result := AValue in Self;', 'end;', '',
@@ -638,10 +656,11 @@ function EnumHelper(ASource: TCommandSource; AInTypeSection: Boolean; const ATyp
 var
   mLines: TArray<string>;
 begin
-  mLines := [cTexts[TTypeCommandsText.OnlyOneHelperPerType].Text,
+  mLines := [cTexts[TTypeCommandsText.EnumHelperSummary].Fmt([ATypeName]),
     Format('%s = record helper for %s', [AHelperName, ATypeName]), 'private const'];
   mLines := mLines + NamesConstant(ATypeName, AValues);
-  mLines := mLines + ['public', '  function ToString: string;',
+  mLines := mLines + ['public', cTexts[TTypeCommandsText.ToStringSummary].Text, '  function ToString: string;',
+    cTexts[TTypeCommandsText.FromStringSummary].Text,
     Format('  class function FromString(const AValue: string): %s; static;', [ATypeName]), 'end;'];
   Result := [TypeDeclaration(ASource, AInTypeSection, mLines),
     ASource.AddBody(AHelperName, Join(ASource, [
@@ -658,7 +677,7 @@ function PlainHelper(ASource: TCommandSource; AInTypeSection: Boolean; const ATy
   AKind: string): TTextEdit;
 begin
   Result := TypeDeclaration(ASource, AInTypeSection, [
-    cTexts[TTypeCommandsText.OnlyOneHelperPerType].Text,
+    cTexts[TTypeCommandsText.PlainHelperSummary].Fmt([ATypeName]),
     Format('%s = %s helper for %s', [AHelperName, AKind, ATypeName]),
     'public', 'end;']);
 end;

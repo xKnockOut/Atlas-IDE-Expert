@@ -95,6 +95,8 @@ type
   protected
     FEntries: TAtlasFileEntries<TEntry>;
     FVersion: Integer;
+    FListHints: Boolean;
+    procedure SetListHints(AValue: Boolean);
     // Über alle Speicher hinweg fortlaufend: Ein neuer Speicher (Neustart des Servers) wiederholt keinen Stand.
     class var FLastStamp: Integer;
     /// <summary>Einträge ohne Server, Tests und Aufgaben entfernen.</summary>
@@ -120,6 +122,12 @@ type
     procedure ClearIdeErrors;
     /// <summary>Fehler der IDE der Datei, wie zuletzt gesetzt und mitgeführt.</summary>
     function IdeErrors(const AFileName: string): TArray<TAtlasProblem>;
+    /// <summary>uses-Einträge, die nur die implementation braucht (#2465), wie TAtlasProblemStore.UnusedUses.</summary>
+    function MovableUses(const AFileName: string): TArray<TAtlasProblem>;
+    /// <summary>Abgeblendete uses-Hinweise auch in der Liste des Fensters (problems.window.hints; Vorgabe des
+    /// Speichers aus, die Einstellung an); ändert nur den Stand der Dateien, nicht ForFile (keine Wellenlinien).
+    /// </summary>
+    property ListHints: Boolean read FListHints write SetListHints;
     property Version: Integer read FVersion;
   end;
 
@@ -979,6 +987,35 @@ begin
       Result := Result + [mProblem];
     end;
   end;
+end;
+
+function TAtlasProblemEntries.MovableUses(const AFileName: string): TArray<TAtlasProblem>;
+var
+  mEntry: TEntry;
+begin
+  Result := nil;
+  mEntry := Find(AFileName);
+  if mEntry <> nil then
+  begin
+    CacheUses(mEntry);
+    Result := mEntry.FMovableList;
+  end;
+end;
+
+procedure TAtlasProblemEntries.SetListHints(AValue: Boolean);
+var
+  mEntry: TEntry;
+begin
+  if FListHints = AValue then
+  begin
+    Exit;
+  end;
+  FListHints := AValue;
+  for mEntry in FEntries.Values do
+  begin
+    Touch(mEntry);
+  end;
+  Inc(FVersion);
 end;
 
 function TAtlasProblemStore.UnusedUses(const AFileName: string): TArray<TAtlasProblem>;

@@ -27,6 +27,10 @@ type
   public
     [Test]
     procedure MissingUnitIsReported;
+    /// <summary>Im Package meldet dcc H2443 nur für Routinen aus Units desselben Packages; kommt die Routine aus einem
+    /// Package in requires oder aus der Bibliothek, schweigt es (gemessen mit Delphi 13).</summary>
+    [Test]
+    procedure RequiredPackageIsSilent;
     [Test]
     procedure CorrectedUsesAreSilent;
     [Test]
@@ -113,6 +117,8 @@ uses
   Rules.Builtin,
   Rules.Builtin.Inlining,
   Atlas.Common.Semantics.InlineCallees,
+  Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;
 
@@ -396,7 +402,48 @@ begin
   Result := Findings(ASource, '');
 end;
 
+/// <summary>Zahl der Treffer für Haupt in einem Projekt der Art AKind; AAnswer: Enthält dessen Package Werk.Json?
+/// ALibrary: Werk.Json kommt aus der Bibliothek.</summary>
+function ProjectCount(AKind: TApplicationKind; AAnswer: TPackageAnswer; ALibrary: Boolean): Integer;
+var
+  mContext: TRuleContext;
+  mUnit: TUnitIndex;
+begin
+  mContext := Default(TRuleContext);
+  mContext.RelativePath := 'Haupt.pas';
+  mContext.Text := Haupt('Werk.Json', '  X := F.Anzahl;'#10);
+  mContext.Index := NewIndex;
+  if ALibrary then
+  begin
+    mUnit := TIndexExtractor.ExtractText(cUnitJson, 'C:\P\Werk.Json.pas', nil);
+    mUnit.Library_ := True;
+    mContext.Index.AddUnit(mUnit);
+  end;
+  mContext.Application := AKind;
+  mContext.ProjectName := 'Werk';
+  mContext.PackageProvides :=
+    function(const APackage, AUnitName: string): TPackageAnswer
+    begin
+      Result := TPackageAnswer.Unknown;
+      if SameText(APackage, 'Werk') and SameText(AUnitName, 'Werk.Json') then
+      begin
+        Result := AAnswer;
+      end;
+    end;
+  Result := Length(TRuleAssert.ContextFindings(TInlineNotExpandedRule.Create, mContext, ''));
+end;
+
 { TInliningRulesTests }
+
+procedure TInliningRulesTests.RequiredPackageIsSilent;
+begin
+  Assert.AreEqual(0, ProjectCount(TApplicationKind.Package, TPackageAnswer.No, False), 'Unit aus requires');
+  Assert.AreEqual(0, ProjectCount(TApplicationKind.Package, TPackageAnswer.Unknown, True), 'Bibliothek');
+  Assert.AreEqual(1, ProjectCount(TApplicationKind.Package, TPackageAnswer.Yes, False), 'dasselbe Package');
+  Assert.AreEqual(1, ProjectCount(TApplicationKind.Package, TPackageAnswer.Unknown, False), 'Herkunft unbekannt');
+  // In einem Programm meldet dcc den Hinweis auch für die Bibliothek.
+  Assert.AreEqual(1, ProjectCount(TApplicationKind.Console, TPackageAnswer.No, True), 'Programm');
+end;
 
 procedure TInliningRulesTests.MissingUnitIsReported;
 var

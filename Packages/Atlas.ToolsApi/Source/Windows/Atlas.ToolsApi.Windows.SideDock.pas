@@ -6,7 +6,8 @@
 // das Fenster als weiterer Reiter dazu (wie TAtlasIdeDockWindow.PresentBesideProjectManager); sonst unter das erste
 // Fenster des Bereichs bzw. allein hinein. Danach gilt der Desktop der IDE: Wohin der Nutzer das Fenster zieht, dort
 // bleibt es. Gilt für Fenster der IDE (Objektinspektor, Projekte …) wie für Atlas-Fenster. Fehler beim Andocken
-// landen im Protokoll; das Fenster bleibt dann, wo es war. Nur im Hauptthread.
+// landen im Protokoll; das Fenster bleibt dann, wo es war. Ein Fenster, das der Nutzer als nicht andockbar
+// eingestellt hat (Fenstermenü „Andockbar“), wird nie angedockt. Nur im Hauptthread.
 
 interface
 
@@ -24,6 +25,10 @@ type
     class function FindChild(AParent: TWinControl; const AName: string; ADepth: Integer): TWinControl; static;
     /// <summary>Lage von AForm; None ohne Form.</summary>
     class function PlaceOf(AForm: TCustomForm): TAtlasActivityDockPlace; static;
+    /// <summary>Ob der Nutzer das Fenster andocken lassen will (Eintrag „Andockbar“ im Fenstermenü, Eigenschaft
+    /// Dockable von TDockableForm, per RTTI gelesen: die Unit DockForm ist nicht im Quelltext der IDE); True, wenn
+    /// die Form die Eigenschaft nicht hat.</summary>
+    class function IsDockable(AForm: TCustomForm): Boolean; static;
     /// <summary>Dockbereich der Seite ASide im Hauptfenster; nil ohne angedockten Editor.</summary>
     class function Panel(ASide: TAtlasActivitySide): TWinControl; static;
     /// <summary>AForm auf der Seite ASide andocken, wenn sie nicht schon dort liegt; True, wenn angedockt.</summary>
@@ -34,6 +39,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.TypInfo,
   Vcl.ComCtrls,
   Atlas.Plugin.Diagnostics.Guard;
 
@@ -114,6 +120,22 @@ begin
   Result := TAtlasActivityDocking.PlaceOf(mNames);
 end;
 
+class function TAtlasIdeSideDock.IsDockable(AForm: TCustomForm): Boolean;
+var
+  mInfo: PPropInfo;
+begin
+  Result := True;
+  if AForm = nil then
+  begin
+    Exit;
+  end;
+  mInfo := GetPropInfo(AForm, 'Dockable');
+  if mInfo <> nil then
+  begin
+    Result := GetOrdProp(AForm, mInfo) <> 0;
+  end;
+end;
+
 class function TAtlasIdeSideDock.Panel(ASide: TAtlasActivitySide): TWinControl;
 begin
   Result := FindChild(FindChild(Application.MainForm, TAtlasActivityDocking.cEditWindow, cEditWindowDepth),
@@ -125,7 +147,7 @@ var
   mPanel, mTabs: TWinControl;
 begin
   Result := False;
-  if not TAtlasActivityDocking.NeedsDock(PlaceOf(AForm), ASide) then
+  if not TAtlasActivityDocking.NeedsDock(PlaceOf(AForm), ASide, IsDockable(AForm)) then
   begin
     Exit;
   end;

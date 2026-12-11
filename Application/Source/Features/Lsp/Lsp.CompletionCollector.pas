@@ -274,9 +274,13 @@ begin
   inherited;
 end;
 
+function BaseTypeOf(ACollector: TCompletionCollector; const AType: string): string; forward;
+
+function KnownBaseType(const AText: string): Boolean; forward;
+
 function TCompletionCollector.MemberFits(const AMember: TResolvedSymbol; out AExact: Boolean): Boolean;
 var
-  mTypeText: string;
+  mTypeText, mActualBase, mExpectedBase: string;
   mCheckDescent: Boolean;
 begin
   AExact := False;
@@ -299,6 +303,18 @@ begin
   Result := TypeFits(mTypeText, FExpected, mCheckDescent);
   // Genau der erwartete Typ; Familie (Integer zu Int64) und Nachfahren passen nur lose.
   AExact := Result and (PlainType(mTypeText) = PlainType(FExpected));
+  if not Result then
+  begin
+    // Alias eines eingebauten Typs (TCaption = type string, Text zu string): wie der Grundtyp, genau passend, wenn
+    // beide denselben Grundtyp haben. Nur bei erwartetem eingebauten Typ; Klassen löst das nicht auf.
+    mExpectedBase := BaseTypeOf(Self, FExpected);
+    if KnownBaseType(mExpectedBase) then
+    begin
+      mActualBase := BaseTypeOf(Self, mTypeText);
+      Result := TypeFits(mActualBase, mExpectedBase, mCheckDescent);
+      AExact := Result and (PlainType(mActualBase) = PlainType(mExpectedBase));
+    end;
+  end;
   if Result or not mCheckDescent then
   begin
     Exit;

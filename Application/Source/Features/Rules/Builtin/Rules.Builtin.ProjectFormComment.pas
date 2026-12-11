@@ -325,6 +325,7 @@ begin
       mFile := Default(TRuleFileEdits);
       mFile.FileName := FProjectFile;
       mFile.Edits := [mProjectEdit];
+      mFile.BaseText := FProjectText;
       Result.Title := cTexts[TFormCommentText.AlsoProject].Fmt([ATitle, ExtractFileName(FProjectFile)]);
       Result.OtherFiles := [mFile];
       Exit;

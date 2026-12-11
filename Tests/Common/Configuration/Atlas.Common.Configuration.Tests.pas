@@ -726,6 +726,11 @@ begin
   Assert.AreEqual(0, Integer(Length(mIssues)));
   Assert.IsFalse(mSettings.Tests.Affected);
   Assert.AreEqual(5, mSettings.Tests.AffectedDepth);
+  // Leckprüfung einrichten (#1880): Das Plugin schreibt tests.leakSetup in settings.json, der Server kennt es.
+  Assert.IsTrue(mSettings.Tests.LeakSetup);
+  mSettings := Parse('{"tests": {"leakSetup": false}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsFalse(mSettings.Tests.LeakSetup);
   // Außerhalb von 1 bis 5 bleibt die Vorgabe; unbekannte Schlüssel sind Warnungen.
   mSettings := Parse('{"tests": {"affectedDepth": 0, "x": 1}}', mIssues);
   Assert.AreEqual(3, mSettings.Tests.AffectedDepth);

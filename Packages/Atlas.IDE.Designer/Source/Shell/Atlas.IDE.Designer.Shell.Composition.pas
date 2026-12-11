@@ -34,6 +34,7 @@ uses
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Designer.Forms.Contract,
+  Atlas.IDE.Designer.Forms.DuplicateRow,
   Atlas.IDE.Designer.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
@@ -310,7 +311,7 @@ end;
 /// <summary>Surface des Formular-Designers für die Werkzeuge (TAtlasIdeDesignSurfaces).</summary>
 function NewSurface(const ADesigner: IDesigner; const AEditor: IOTAFormEditor): IAtlasDesignSurface;
 begin
-  Result := TAtlasIdeDesignSurface.Create(ADesigner, AEditor);
+  Result := TAtlasIdeDesignSurface.Create(ADesigner, AEditor, TAtlasDuplicateRow.PlaceIn);
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion

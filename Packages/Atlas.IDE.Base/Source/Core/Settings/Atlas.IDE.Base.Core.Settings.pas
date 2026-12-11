@@ -426,6 +426,8 @@ begin
   mRouted := TAtlasRoutedSettingsStore.Create(Store(True), mContent.Text);
   mStore := mRouted;
   GState.Stored.Save(mStore);
+  // Frühere Schlüssel (hints.xmlDocFull) räumt das Speichern gleich mit ab, sonst meldet der Server sie weiter.
+  mRouted.MigrateFormerKeys;
   if mReadable then
   begin
     SaveGlobal(mContent, mRouted.Text);

@@ -41,6 +41,9 @@ type
     ProblemsWindowClosedUnits: string;
     /// <summary>Aktive Unit auch ohne Befunde oben zeigen („Keine Befunde“ bzw. „wird geprüft …“).</summary>
     ProblemsWindowShowCleanActive: Boolean;
+    /// <summary>Hinweise, die der Editor nur abblendet (ungenutzte uses, uses nur für die implementation), auch im
+    /// Fenster „Atlas-Prüfung“ auflisten (problems.window.hints); Vorgabe an.</summary>
+    ProblemsWindowHints: Boolean;
     /// <summary>Bestätigt der Build einen Atlas-Befund (gleiche Zeile, gleicher Code, #1024): 'merge' (Vorgabe)
     /// zeigt nur den Atlas-Befund mit Marke „Atlas + dcc“, 'both' beide Meldungen.</summary>
     ProblemsCompilerMerge: string;
@@ -137,6 +140,7 @@ begin
   Result.ProblemsWindowOpenFirst := True;
   Result.ProblemsWindowClosedUnits := 'dimmed';
   Result.ProblemsWindowShowCleanActive := True;
+  Result.ProblemsWindowHints := True;
   Result.ProblemsCompilerMerge := 'merge';
   Result.ProblemsShowCompilerCode := True;
   Result.ProblemsFindingPath := True;
@@ -188,6 +192,7 @@ begin
   AIo.Flag('ProblemsWindowOpenFirst', ProblemsWindowOpenFirst);
   AIo.Text('ProblemsWindowClosedUnits', ProblemsWindowClosedUnits);
   AIo.Flag('ProblemsWindowShowCleanActive', ProblemsWindowShowCleanActive);
+  AIo.Flag('ProblemsWindowHints', ProblemsWindowHints);
   AIo.Text('ProblemsCompilerMerge', ProblemsCompilerMerge);
   AIo.Flag('ProblemsShowCompilerCode', ProblemsShowCompilerCode);
   AIo.Flag('ProblemsFindingPath', ProblemsFindingPath);

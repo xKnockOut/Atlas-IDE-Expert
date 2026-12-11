@@ -558,6 +558,11 @@ begin
     FDprojText := LoadContent(FProject).Text;
   end;
   FCatalog := LoadCatalog;
+  if FGlobal then
+  begin
+    // Frühere Schlüssel (hints.xmlDocFull) stehen nicht mehr in der Datei, sonst fragt jedes Speichern danach.
+    FContent.Text := TAtlasRoutedSettingsStore.FormerKeysMigrated(FContent.Text);
+  end;
   FModel := TAtlasSettingsModel.Create(Fields, FContent.Text, '', FGlobal);
   if ShowDialog and FModel.Modified then
   begin

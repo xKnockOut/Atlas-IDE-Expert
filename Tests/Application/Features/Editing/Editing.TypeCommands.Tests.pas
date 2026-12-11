@@ -162,7 +162,8 @@ var
   mText: string;
 begin
   mText := TSlashTest.Expand(Format(cTypeUnit, ['/helper TA']), 4);
-  Assert.IsTrue(Pos('  TAHelper = record helper for TA'#10'  public'#10'  end;'#10, mText) > 0, mText);
+  Assert.IsTrue(Pos('  /// <summary>Helper für TA.</summary>'#10'  TAHelper = record helper for TA'#10'  public'#10'  end;'#10,
+    mText) > 0, mText);
   mText := TSlashTest.Expand(Format(cTypeUnit, ['/helper TStrings']), 4);
   Assert.IsTrue(Pos('  TStringsHelper = class helper for TStrings'#10, mText) > 0, mText);
 end;
@@ -185,10 +186,14 @@ var
 begin
   // #875: Namenstabelle, ToString und FromString; System.SysUtils kommt ins uses.
   mText := TSlashTest.Expand(Format(cEnumUnit, ['/helper TFarbe']), 4);
-  Assert.IsTrue(Pos('  TFarbeHelper = record helper for TFarbe'#10'  private const'#10 +
+  // Der Helper trägt XMLDoc für den Typ und seine Methoden.
+  Assert.IsTrue(Pos('  /// <summary>Helper für TFarbe: Werte als Namen schreiben und Namen in Werte zurückwandeln.' +
+    '</summary>'#10'  TFarbeHelper = record helper for TFarbe'#10'  private const'#10 +
+    '    /// <summary>Namen der Werte von TFarbe.</summary>'#10 +
     '    cNames: array[TFarbe] of string = (''Rot'', ''Gruen'', ''Blau'');'#10'  public'#10 +
-    '    function ToString: string;'#10'    class function FromString(const AValue: string): TFarbe; static;'#10 +
-    '  end;', mText) > 0, mText);
+    '    /// <summary>Name des Werts.</summary>'#10'    function ToString: string;'#10 +
+    '    /// <summary>Wert zum Namen AValue; ohne Treffer wird EArgumentException ausgelöst.</summary>'#10 +
+    '    class function FromString(const AValue: string): TFarbe; static;'#10'  end;', mText) > 0, mText);
   Assert.IsTrue(Pos('function TFarbeHelper.ToString: string;'#10'begin'#10'  Result := cNames[Self];'#10'end;',
     mText) > 0, mText);
   Assert.IsTrue(Pos('class function TFarbeHelper.FromString(const AValue: string): TFarbe;'#10'var'#10 +
@@ -226,10 +231,15 @@ var
   mText: string;
 begin
   mText := TSlashTest.Expand(Format(cSetUnit, ['/helper TFarben']), 5);
-  Assert.IsTrue(Pos('  TFarbenHelper = record helper for TFarben'#10'  private const'#10 +
+  Assert.IsTrue(Pos('  /// <summary>Helper für TFarben: Elemente prüfen, umschalten und als Text ausgeben.</summary>'#10 +
+    '  TFarbenHelper = record helper for TFarben'#10'  private const'#10 +
+    '    /// <summary>Namen der Werte von TFarbe.</summary>'#10 +
     '    cNames: array[TFarbe] of string = (''Rot'', ''Gruen'', ''Blau'');'#10'  public'#10 +
-    '    function Contains(AValue: TFarbe): Boolean;'#10'    function ToText: string;'#10 +
-    '    procedure Toggle(AValue: TFarbe);'#10'    class function All: TFarben; static;'#10'  end;', mText) > 0, mText);
+    '    /// <summary>Ist AValue in der Menge enthalten?</summary>'#10'    function Contains(AValue: TFarbe): Boolean;'#10 +
+    '    /// <summary>Die Elemente der Menge als Text, etwa [Rot, Blau].</summary>'#10'    function ToText: string;'#10 +
+    '    /// <summary>Nimmt AValue aus der Menge, wenn er enthalten ist, sonst hinein.</summary>'#10 +
+    '    procedure Toggle(AValue: TFarbe);'#10'    /// <summary>Menge mit allen Elementen.</summary>'#10 +
+    '    class function All: TFarben; static;'#10'  end;', mText) > 0, mText);
   Assert.IsTrue(Pos('function TFarbenHelper.Contains(AValue: TFarbe): Boolean;'#10'begin'#10 +
     '  Result := AValue in Self;'#10'end;', mText) > 0, mText);
   Assert.IsTrue(Pos('  for Value in Self do'#10'  begin'#10'    if Result <> '''' then'#10 +

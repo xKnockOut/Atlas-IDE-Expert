@@ -681,7 +681,7 @@ begin
   TAtlasGuard.Log(Format('Schnelle Lesezeichen: Spalte angefordert (Spalte %d, Breite %d)',
     [FSlot.Column, FSlot.Width]));
   FArea.Rows.Clear;
-  TAtlasIdeEditorRefresh.InvalidateTop(mEditors);
+  TAtlasIdeEditorRefresh.InvalidateLayout(mEditors);
 end;
 
 procedure TAtlasIdeQuickColumn.DropColumn;

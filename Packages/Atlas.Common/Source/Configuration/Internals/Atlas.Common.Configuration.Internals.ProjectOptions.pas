@@ -378,8 +378,8 @@ const
 
 procedure ReadTests(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 begin
-  AReader.ReadObject(ANode, 'tests', [TFlagOption.Create('affected', ASettings.Tests.Affected)], cTestsMembers,
-    ASettings);
+  AReader.ReadObject(ANode, 'tests', [TFlagOption.Create('affected', ASettings.Tests.Affected),
+    TFlagOption.Create('leakSetup', ASettings.Tests.LeakSetup)], cTestsMembers, ASettings);
 end;
 
 procedure TakeTests(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);

@@ -37,9 +37,14 @@ type
     /// <summary>Liste oder Objekt als JSON-Text (ReadString/WriteString), z. B. "IssuesConnections" (#1260).
     /// </summary>
     Json: Boolean;
-    /// <summary>Früherer Schlüssel: nur noch gelesen (Übernahme in den neuen), nie geschrieben oder migriert.
-    /// </summary>
+    /// <summary>Früherer Schlüssel: nie geschrieben. Migrate übernimmt seinen Wert einmal in Successor und
+    /// entfernt ihn aus der Datei, damit der Server ihn nicht bei jedem Speichern als veraltet meldet.</summary>
     Legacy: Boolean;
+    /// <summary>Name der Einstellung, die den früheren Schlüssel ersetzt (nur mit Legacy).</summary>
+    Successor: string;
+    /// <summary>Wert des Nachfolgers für false bzw. true des früheren Wahrheitswerts (nur mit Legacy).</summary>
+    OffValue: string;
+    OnValue: string;
   end;
 
   TAtlasSettingsScopes = class
@@ -64,6 +69,7 @@ type
     function Writable: Boolean;
     procedure WriteJson(const APath, AValue: string);
     procedure MigrateOne(const ARouted: TAtlasRoutedSetting);
+    procedure MigrateFormer(const ARouted: TAtlasRoutedSetting);
   public
     constructor Create(const AInner: IAtlasSettingsStore; const AGlobalText: string);
     function ReadInteger(const AName: string; ADefault: Integer): Integer;
@@ -72,6 +78,11 @@ type
     procedure WriteString(const AName, AValue: string);
     /// <summary>Werte aus AInner übernehmen, die settings.json noch nicht hat; True, wenn sich Text ändert.</summary>
     function Migrate: Boolean;
+    /// <summary>Frühere Schlüssel (Legacy) in settings.json auf ihren Nachfolger übernehmen und entfernen;
+    /// True, wenn sich Text ändert. Ohne lesbare Datei geschieht nichts.</summary>
+    function MigrateFormerKeys: Boolean;
+    /// <summary>AText von settings.json nach MigrateFormerKeys; unverändert bei kaputter Datei.</summary>
+    class function FormerKeysMigrated(const AText: string): string; static;
     property Text: string read FText;
   end;
 
@@ -103,10 +114,13 @@ begin
   Result.Json := True;
 end;
 
-function LegacySetting(const AName, APath: string; AFlag: Boolean): TAtlasRoutedSetting;
+function LegacySetting(const AName, APath, ASuccessor, AOffValue, AOnValue: string): TAtlasRoutedSetting;
 begin
-  Result := Setting(AName, APath, AFlag);
+  Result := Setting(AName, APath, True);
   Result.Legacy := True;
+  Result.Successor := ASuccessor;
+  Result.OffValue := AOffValue;
+  Result.OnValue := AOnValue;
 end;
 
 { TAtlasSettingsScopes }
@@ -122,7 +136,7 @@ begin
     Setting('CheckThreads', 'checkThreads', False),
     TextSetting('XmlDocExpand', 'hints.xmlDocExpand'),
     // Vor #770: XmlDocFull liest TAtlasPluginSettings.Load nur noch, um XmlDocExpand zu übernehmen.
-    LegacySetting('XmlDocFull', 'hints.xmlDocFull', True),
+    LegacySetting('XmlDocFull', 'hints.xmlDocFull', 'XmlDocExpand', 'collapsed', 'expanded'),
     Setting('XmlDocMaxLines', 'hints.xmlDocMaxLines', False),
     Setting('SlashCommands', 'slashCommands.enabled', True),
     // Das Plugin zeigt nur Parameternamen; die übrigen Inlay-Hints betreffen es nicht.
@@ -319,6 +333,31 @@ begin
   end;
 end;
 
+procedure TAtlasRoutedSettingsStore.MigrateFormer(const ARouted: TAtlasRoutedSetting);
+var
+  mValue: string;
+  mNext: TAtlasRoutedSetting;
+begin
+  mValue := JsonValue(ARouted.Path);
+  if mValue = '' then
+  begin
+    Exit;
+  end;
+  // Der Nachfolger gewinnt, wenn er schon in der Datei steht; sonst bekommt er den umgerechneten Wert.
+  if TAtlasSettingsScopes.TryRouted(ARouted.Successor, mNext) and (JsonValue(mNext.Path) = '') then
+  begin
+    if mValue = 'true' then
+    begin
+      FText := TAtlasJsonText.SetValue(FText, mNext.Path, TJsonText.Quote(ARouted.OnValue));
+    end
+    else if mValue = 'false' then
+    begin
+      FText := TAtlasJsonText.SetValue(FText, mNext.Path, TJsonText.Quote(ARouted.OffValue));
+    end;
+  end;
+  FText := TAtlasJsonText.Remove(FText, ARouted.Path);
+end;
+
 function TAtlasRoutedSettingsStore.ReadInteger(const AName: string; ADefault: Integer): Integer;
 var
   mRouted: TAtlasRoutedSetting;
@@ -431,6 +470,36 @@ begin
   end;
 end;
 
+class function TAtlasRoutedSettingsStore.FormerKeysMigrated(const AText: string): string;
+var
+  mRouted: TAtlasRoutedSettingsStore;
+  mStore: IAtlasSettingsStore;
+begin
+  mRouted := TAtlasRoutedSettingsStore.Create(nil, AText);
+  mStore := mRouted;
+  mRouted.MigrateFormerKeys;
+  Result := mRouted.Text;
+end;
+
+function TAtlasRoutedSettingsStore.MigrateFormerKeys: Boolean;
+var
+  mRouted: TAtlasRoutedSetting;
+  mBefore: string;
+begin
+  mBefore := FText;
+  if Writable then
+  begin
+    for mRouted in TAtlasSettingsScopes.Routed do
+    begin
+      if mRouted.Legacy then
+      begin
+        MigrateFormer(mRouted);
+      end;
+    end;
+  end;
+  Result := FText <> mBefore;
+end;
+
 function TAtlasRoutedSettingsStore.Migrate: Boolean;
 var
   mRouted: TAtlasRoutedSetting;
@@ -447,6 +516,7 @@ begin
         MigrateOne(mRouted);
       end;
     end;
+    MigrateFormerKeys;
   end;
   Result := FText <> mBefore;
 end;

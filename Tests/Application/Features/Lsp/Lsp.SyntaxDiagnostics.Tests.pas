@@ -97,6 +97,10 @@ type
     procedure UnusedUsesFollowRule;
     [Test]
     procedure OnlyImplementationFollowsRule;
+    /// <summary>„Beheben“ nur, wenn das Verschieben angeboten wird: Winapi.Windows hinter Vcl.Graphics verdeckte
+    /// danach TBitmap (#3447).</summary>
+    [Test]
+    procedure MoveFixOnlyWithoutNameConflict;
   end;
 
 implementation
@@ -951,6 +955,9 @@ begin
       Assert.AreEqual(4, mItems.Items[0].GetValue<Integer>('severity'));
       Assert.AreEqual('Vcl.Grids', mItems.Items[0].GetValue<string>('data.uses.unit'));
       Assert.AreEqual('unused', mItems.Items[0].GetValue<string>('data.uses.state'));
+      // Fenster „Atlas-Prüfung“: unter der Regel und mit Korrektur statt unter „Keine Regel“.
+      Assert.AreEqual('unused-uses', mItems.Items[0].GetValue<string>('code'));
+      Assert.AreEqual('Eintrag entfernen', mItems.Items[0].GetValue<string>('data.fix'));
       Assert.AreEqual(3, mItems.Items[0].GetValue<Integer>('range.start.line'));
       Assert.AreEqual(2, mItems.Items[0].GetValue<Integer>('range.start.character'));
       Assert.AreEqual(11, mItems.Items[0].GetValue<Integer>('range.end.character'));
@@ -958,6 +965,8 @@ begin
         mItems.Items[1].GetValue<string>('message'));
       Assert.IsNull(TJSONObject(mItems.Items[1]).GetValue('tags'));
       Assert.AreEqual('initialization', mItems.Items[1].GetValue<string>('data.uses.state'));
+      Assert.IsNull(TJSONObject(mItems.Items[1]).GetValue('code'), 'behaltener Eintrag ist kein Treffer');
+      Assert.IsNull(TJSONObject(mItems.Items[1]).FindValue('data.fix'));
     finally
       mParams.Free;
     end;
@@ -1053,7 +1062,8 @@ const
   cIgnored = 'unit A;'#10'interface'#10'uses'#10'  // lsp-ignore: unused-uses'#10'  Vcl.Grids;'#10 +
     'implementation'#10'end.';
 begin
-  Assert.AreEqual('Aus Vcl.Grids wird nichts verwendet|', UsesDiagnostics(FStore, FTransport, cCode, '{}'));
+  Assert.AreEqual('Aus Vcl.Grids wird nichts verwendet|unused-uses|', UsesDiagnostics(FStore, FTransport, cCode,
+    '{}'));
   Assert.AreEqual('', UsesDiagnostics(FStore, FTransport, cCode, '{"rules": {"unused-uses": "off"}}'));
   Assert.AreEqual('', UsesDiagnostics(FStore, FTransport, cCode, '{"rules": {"group:style": "off"}}'));
   Assert.AreEqual('', UsesDiagnostics(FStore, FTransport, cCode,
@@ -1064,22 +1074,81 @@ end;
 
 procedure TLspSyntaxDiagnosticsTests.OnlyImplementationFollowsRule;
 const
+  cHint = 'Vcl.Grids wird nur in der implementation gebraucht|uses-only-in-implementation|';
   cCode = 'unit A;'#10'interface'#10'uses'#10'  Vcl.Grids;'#10'implementation'#10'var'#10'  G: TStringGrid;'#10'end.';
   cIgnored = 'unit A;'#10'interface'#10'uses'#10'  // lsp-ignore: uses-only-in-implementation'#10'  Vcl.Grids;'#10 +
     'implementation'#10'var'#10'  G: TStringGrid;'#10'end.';
 begin
   // Der Hinweis ist die Darstellung von uses-only-in-implementation (#1136), unabhängig von unused-uses.
-  Assert.AreEqual('Vcl.Grids wird nur in der implementation gebraucht|', UsesDiagnostics(FStore, FTransport, cCode,
+  Assert.AreEqual(cHint, UsesDiagnostics(FStore, FTransport, cCode,
     '{}'));
-  Assert.AreEqual('Vcl.Grids wird nur in der implementation gebraucht|', UsesDiagnostics(FStore, FTransport, cCode,
+  Assert.AreEqual(cHint, UsesDiagnostics(FStore, FTransport, cCode,
     '{"rules": {"unused-uses": "off"}}'));
   Assert.AreEqual('', UsesDiagnostics(FStore, FTransport, cCode, '{"rules": {"uses-only-in-implementation": "off"}}'));
   Assert.AreEqual('', UsesDiagnostics(FStore, FTransport, cCode,
     '{"rules": {"uses-only-in-implementation": {"severity": "hint", "exclude": ["A"]}}}'));
   Assert.AreEqual('', UsesDiagnostics(FStore, FTransport, cIgnored, '{}'));
   // Das lsp-ignore der einen Regel verbirgt nicht den Hinweis der anderen.
-  Assert.AreEqual('Vcl.Grids wird nur in der implementation gebraucht|', UsesDiagnostics(FStore, FTransport,
+  Assert.AreEqual(cHint, UsesDiagnostics(FStore, FTransport,
     cIgnored.Replace('uses-only-in-implementation', 'unused-uses'), '{}'));
+end;
+
+/// <summary>Titel der Korrektur am Hinweis zu Winapi.Windows in ACode; '-' ohne Korrektur, '' ohne Hinweis.</summary>
+function WindowsFix(const AStore: IDocumentStore; const ATransport: IJsonRpcTransport; const ACode: string): string;
+var
+  mProviders: TSyntaxDiagnosticsProviders;
+  mDiagnostics: TLspSyntaxDiagnostics;
+  mParams: TJSONObject;
+  mItem: TJSONValue;
+begin
+  Result := '';
+  mProviders := PlainProviders;
+  mProviders.Rules := TTestLspRules.From(EditorRules('{}'));
+  mProviders.UsesContext :=
+    function(const AUri: string; out AContext: TUsesContext): Boolean
+    begin
+      AContext := Default(TUsesContext);
+      AContext.Info :=
+        function(const AUnitName: string): TUsesUnitInfo
+        begin
+          Result := Default(TUsesUnitInfo);
+          Result.Known := True;
+          Result.Names := TArray<string>.Create('TBitmap', 'TCanvas');
+          if SameText(AUnitName, 'Winapi.Windows') then
+          begin
+            Result.Names := TArray<string>.Create('TBitmap', 'HDC');
+          end;
+          Result.TopNames := Result.Names;
+        end;
+      Result := True;
+    end;
+  mDiagnostics := TLspSyntaxDiagnostics.Create(AStore, ATransport, mProviders, 0);
+  try
+    mParams := mDiagnostics.Compute(AStore.Open(cUri, 'objectpascal', 1, ACode));
+    try
+      for mItem in mParams.GetValue('diagnostics') as TJSONArray do
+      begin
+        if mItem.GetValue<string>('data.uses.unit', '') = 'Winapi.Windows' then
+        begin
+          Result := mItem.GetValue<string>('data.fix', '-');
+        end;
+      end;
+    finally
+      mParams.Free;
+    end;
+    AStore.Close(cUri);
+  finally
+    mDiagnostics.Free;
+  end;
+end;
+
+procedure TLspSyntaxDiagnosticsTests.MoveFixOnlyWithoutNameConflict;
+const
+  cCode = 'unit A;'#10'interface'#10'uses'#10'  Winapi.Windows,'#10'  Vcl.Graphics;'#10'var'#10'  C: TCanvas;'#10 +
+    'implementation'#10'var'#10'  D: HDC;'#10'%s'#10'end.';
+begin
+  Assert.AreEqual('In implementation-uses verschieben', WindowsFix(FStore, FTransport, Format(cCode, [''])));
+  Assert.AreEqual('-', WindowsFix(FStore, FTransport, Format(cCode, ['  B: TBitmap;'])));
 end;
 
 initialization
