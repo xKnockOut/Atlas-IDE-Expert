@@ -451,7 +451,6 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
 |---|---|---|---|---|---|
 | `tests.affected` | global (settings.json) | boolean | `true` |  | Betroffene Tests ermitteln; aus: Plugin-Befehl und MCP-Werkzeug fehlen, --affected-tests endet mit Exitcode 3. |
-| `tests.leakSetup` | global (settings.json) | boolean | `true` |  | Befehl „Leckprüfung einrichten …“ im Kontextmenü der Projektverwaltung und in der Befehlspalette (#1880): erkennt FastMM4/FastMM5 und die DLL für FullDebugMode und richtet ReportMemoryLeaksOnShutdown bzw. FastMM nur für Debug ein. Aus = Befehl fehlt. |
 | `tests.affectedDepth` | global (settings.json) | integer | `3` | 1…5 | Ebenen der Auswirkungsanalyse von der Änderung bis zum Test: 1 = nur Tests, die das geänderte Symbol direkt verwenden. |
 | `tests.approvalFolder` | Projekt (atlas.json) | string | `"Tests\Erwartet"` |  | Ordner der Vergleichsdateien (*.approved.*, *.received.*) der Hilfs-Unit Atlas.Testing.Approval (#1881), relativ zum Ordner der atlas.json oder absolut. Die Hilfs-Unit sucht die nächste atlas.json über dem Testprogramm; das Plugin räumt hier liegengebliebene .received-Dateien auf. |
 | `tests.benchmark` | Projekt (atlas.json) | object | – |  | Benchmarks mit Wiederholungen, Median und Streuung (#2622): Der Befehl „Benchmark messen“ erscheint an Tests und Fixtures mit der Kategorie aus category. Läufe je Messung stehen beim Plugin (tests.benchmark.runs). |

@@ -660,8 +660,7 @@ const
     'H2456) or through other units (like H2457; only if the body refers to more than built-in types, intrinsics and System). Calls, properties with an inline getter or setter (also the default property beh' +
     'ind List[0]) and for-in loops (GetEnumerator, MoveNext, Current) are checked. The index records what each inline body refers to; the rule only reports what it resolves for sure (unknown references and' +
     ' members inherited from other units stay silent; an alias of a System declaration such as tkRecord in System.TypInfo does not need its unit). Access to private or strict private members is not reporte' +
-    'd: Delphi 13 expands such calls. If the file belongs to a package, missing units are only reported for routines from units of the same package: for routines from the packages in requires (rtl, vcl …) ' +
-    'Delphi stays silent, too. Silent with {$INLINE OFF} in the file. Quick fix: add the missing units to the uses clause of the section.",',
+    'd: Delphi 13 expands such calls. Silent with {$INLINE OFF} in the file. Quick fix: add the missing units to the uses clause of the section.",',
     '      "bad": "uses\n  System.JSON;\n...\nfor Wert in Feld as TJSONArray do",',
     '      "good": "uses\n  System.JSON, System.Generics.Collections;\n...\nfor Wert in Feld as TJSONArray do",',
     '      "compilerCodes": [',
