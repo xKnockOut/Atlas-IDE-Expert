@@ -13,6 +13,8 @@ type
   [TestFixture]
   TRulePreviewProviderTests = class
   public
+    [Setup]
+    procedure Setup;
     [TearDown]
     procedure TearDown;
     /// <summary>Abnahme: Eine niedrigere Grenze (metric-method-length) zeigt die zusätzlichen Treffer.</summary>
@@ -128,9 +130,14 @@ begin
   Assert.IsTrue(Provider.Preview(AFile, ARule, AEntry, Result, mError), mError);
 end;
 
-procedure TRulePreviewProviderTests.TearDown;
+procedure TRulePreviewProviderTests.Setup;
 begin
   GContextSettings := TServerSettings.Default;
+end;
+
+procedure TRulePreviewProviderTests.TearDown;
+begin
+  GContextSettings := Default(TServerSettings);
   GBaseline := nil;
   GWithContext := True;
   GLastFile := '';

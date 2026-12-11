@@ -351,6 +351,8 @@ class function TPinned<T>.Take(out AValue: T): Boolean;
 begin
   Result := FHas;
   AValue := FValue;
+  // Den festgehaltenen Wert loslassen (Zeichenketten und Verweise), sonst bleibt er bis zum Programmende liegen.
+  FValue := Default(T);
   FHas := False;
 end;
 

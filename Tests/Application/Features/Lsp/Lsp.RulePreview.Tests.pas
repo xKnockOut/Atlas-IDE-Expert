@@ -648,13 +648,15 @@ var
   mCommand: TLspRulePreview;
   mBaseline: TLspBaseline;
   mRaised: Boolean;
+  mToken: IJsonRpcCancellationToken;
 begin
   Reset;
+  mToken := TFakeToken.Create(1);
   mCommand := MakeCommand(mBaseline);
   try
     mRaised := False;
     try
-      Preview(mCommand, PreviewArguments('a', '"hint"', -1, 100000), TFakeToken.Create(1)).Free;
+      Preview(mCommand, PreviewArguments('a', '"hint"', -1, 100000), mToken).Free;
     except
       on EJsonRpcRequestCancelled do
         mRaised := True;

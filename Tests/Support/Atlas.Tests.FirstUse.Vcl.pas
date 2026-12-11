@@ -29,6 +29,7 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,
   Atlas.Vcl.Controls.VirtualTree.Tests,
+  Atlas.IDE.Build.TabMarkers.Hosting.Strip.Tests,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Settings.Hosting.Page,
@@ -417,21 +418,34 @@ end;
 /// <summary>RTTI der Steuerelemente (System.Rtti): Methoden und Eigenschaften von TCustomControl und seinen Vorfahren
 /// liest der gemeinsame RTTI-Pool beim ersten GetMethods/GetProperties ein (z. B. TAtlasVirtualTree.Open, rund
 /// 70 KB) und hält sie, solange irgendein TRttiContext lebt, bis zur Finalisierung von System.Rtti. Dazu die Nachbauten
-/// des Virtual Tree aus Atlas.Vcl.Controls.VirtualTree.Tests (eigene Methoden, rund 6 KB).</summary>
+/// des Virtual Tree aus Atlas.Vcl.Controls.VirtualTree.Tests (eigene Methoden, rund 6 KB) und die Reiter-Nachbauten
+/// aus Atlas.IDE.Build.TabMarkers.Hosting.Strip.Tests samt Parametern von ItemRect (die Leiste liest sie über
+/// GetMethod).</summary>
 procedure WarmUpControlRtti;
 var
   mContext: TRttiContext;
   mClass: TClass;
   mType: TRttiType;
+  mMethod: TRttiMethod;
 begin
   mContext := TRttiContext.Create;
   try
-    for mClass in TArray<TClass>.Create(TCustomControl, TFakeStringTree, TFakeItem) do
+    for mClass in TArray<TClass>.Create(TCustomControl, TFakeStringTree, TFakeItem, TFakeTabControl,
+      TFakeTabControlWithoutRect) do
     begin
       mType := mContext.GetType(mClass);
       mType.GetMethods;
       mType.GetProperties;
       mType.GetIndexedProperties;
+      mMethod := mType.GetMethod('ItemRect');
+      if mMethod <> nil then
+      begin
+        mMethod.GetParameters;
+        if mMethod.ReturnType <> nil then
+        begin
+          mMethod.ReturnType.ToString;
+        end;
+      end;
     end;
   finally
     mContext.Free;

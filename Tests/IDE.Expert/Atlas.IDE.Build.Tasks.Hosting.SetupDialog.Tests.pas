@@ -57,6 +57,7 @@ procedure TAtlasTaskSetupDialogTests.TearDown;
 begin
   TAtlasStrings.Language := FLanguage;
   FreeAndNil(FFake);
+  FRoot := '';
 end;
 
 procedure TAtlasTaskSetupDialogTests.BuildsWithAllControls;

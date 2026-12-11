@@ -47,6 +47,8 @@ type
     FSources: string;
     function Run(const AArguments: string; AWithRequired: Boolean): string;
   public
+    [TearDown]
+    procedure TearDown;
     [Test]
     procedure AnswersLibrariesWithFileAndLine;
     [Test]
@@ -190,6 +192,11 @@ begin
 end;
 
 { TLspLoadedLibrariesCommandTests }
+
+procedure TLspLoadedLibrariesCommandTests.TearDown;
+begin
+  FSources := '';
+end;
 
 function TLspLoadedLibrariesCommandTests.Run(const AArguments: string; AWithRequired: Boolean): string;
 var

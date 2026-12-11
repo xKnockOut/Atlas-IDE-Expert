@@ -84,6 +84,7 @@ begin
   begin
     TDirectory.Delete(FFolder, True);
   end;
+  FFolder := '';
   TAtlasLocale.Use(FOldLanguage);
 end;
 

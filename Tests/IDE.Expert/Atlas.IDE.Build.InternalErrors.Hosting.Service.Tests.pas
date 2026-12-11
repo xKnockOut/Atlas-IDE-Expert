@@ -139,6 +139,7 @@ begin
   FMemory := '';
   FReportFolder := '';
   FReportText := '';
+  FReportProject := '';
   FChooserSteps := nil;
   FDcuFiles := nil;
   FDeleted := nil;

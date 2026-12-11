@@ -90,6 +90,10 @@ end;
 
 procedure TAtlasFalseAlarmDialogTests.TearDown;
 begin
+  FCopied := '';
+  FOpened := '';
+  FSavedName := '';
+  FSavedText := '';
   FSavePath := '';
   FReportUrl := '';
   FRebuildDone := nil;

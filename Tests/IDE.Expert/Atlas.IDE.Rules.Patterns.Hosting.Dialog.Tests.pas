@@ -79,6 +79,9 @@ end;
 
 procedure TAtlasPatternDialogTests.TearDown;
 begin
+  FApplied := '';
+  FCopied := '';
+  FReported := '';
   TAtlasStrings.Language := FLanguage;
 end;
 

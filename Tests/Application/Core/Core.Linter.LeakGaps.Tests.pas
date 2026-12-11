@@ -46,6 +46,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,

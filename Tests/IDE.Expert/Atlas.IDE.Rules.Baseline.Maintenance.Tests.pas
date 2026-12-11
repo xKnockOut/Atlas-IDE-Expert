@@ -137,10 +137,14 @@ begin
     begin
       FArguments := AArguments;
       AOutput := '';
-      // Die Ausgabedatei steht in Anführungszeichen hinter --output.
-      mStart := Pos('--output "', AArguments) + Length('--output "');
-      FOutputFile := Copy(AArguments, mStart, Pos('"', Copy(AArguments, mStart, MaxInt)) - 1);
-      TFile.WriteAllText(FOutputFile, FToolText, TEncoding.UTF8);
+      // Die Ausgabedatei steht in Anführungszeichen hinter --output; Änderungen der Baseline haben keine.
+      mStart := Pos('--output "', AArguments);
+      if mStart > 0 then
+      begin
+        Inc(mStart, Length('--output "'));
+        FOutputFile := Copy(AArguments, mStart, Pos('"', Copy(AArguments, mStart, MaxInt)) - 1);
+        TFile.WriteAllText(FOutputFile, FToolText, TEncoding.UTF8);
+      end;
       Result := FToolError;
     end;
   TAtlasIdeRulesMaintenance.Use(mServices);

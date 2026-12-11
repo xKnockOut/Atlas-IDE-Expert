@@ -91,6 +91,7 @@ end;
 procedure TAtlasTaskCandidatesTests.TearDown;
 begin
   FreeAndNil(FFake);
+  FRoot := '';
 end;
 
 procedure TAtlasTaskCandidatesTests.Script(const ARelative, AText: string);

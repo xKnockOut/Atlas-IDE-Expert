@@ -356,6 +356,7 @@ end;
 procedure TAtlasTaskSaveRunsTests.TearDown;
 begin
   FRuns.Free;
+  FRefusal := '';
   FTasks := nil;
   FStarted := nil;
   FSaid := nil;

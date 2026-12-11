@@ -47,6 +47,7 @@ end;
 procedure TLspExeSizeAdapterTests.TearDown;
 begin
   FreeAndNil(FProject);
+  FAsked := '';
 end;
 
 function TLspExeSizeAdapterTests.Asked: TProc<string>;

@@ -82,6 +82,8 @@ end;
 procedure TAtlasSelfTestLogTailTests.TearDown;
 begin
   TTestTempFolder.Remove(FFolder);
+  FFolder := '';
+  FFile := '';
 end;
 
 procedure TAtlasSelfTestLogTailTests.MissingFileHasNoMarkAndNoLines;

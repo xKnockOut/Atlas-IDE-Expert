@@ -69,6 +69,9 @@ end;
 procedure TAtlasPatternRunnerTests.TearDown;
 begin
   FSession := Default(TAtlasPatternSession);
+  FAnswer := '';
+  FError := '';
+  FMessages := '';
   TAtlasStrings.Language := FLanguage;
 end;
 

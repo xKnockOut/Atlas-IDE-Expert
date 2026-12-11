@@ -12,6 +12,8 @@ type
   [TestFixture]
   TCreatedObjectsTests = class
   public
+    [TearDown]
+    procedure TearDown;
     [Test]
     procedure CreateAccessNeedsTypeName;
     [Test]
@@ -24,6 +26,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Rules.Builtin.Ownership.CreatedObjects;
@@ -48,13 +51,30 @@ begin
   end;
 end;
 
+var
+  GTrees: TObjectList<TSyntaxTree>;
+
+/// <summary>Wurzel des Beispiels; der Baum gehört der Liste und wird im TearDown freigegeben.</summary>
 function Tree(const ABody: string): TSyntaxNode;
+var
+  mTree: TSyntaxTree;
 begin
-  Result := TPascalParser.Parse('unit U;'#10'interface'#10'implementation'#10'procedure P;'#10'var'#10 +
-    '  Liste: TList;'#10'begin'#10 + ABody + 'end;'#10'end.').Root;
+  mTree := TPascalParser.Parse('unit U;'#10'interface'#10'implementation'#10'procedure P;'#10'var'#10 +
+    '  Liste: TList;'#10'begin'#10 + ABody + 'end;'#10'end.');
+  if GTrees = nil then
+  begin
+    GTrees := TObjectList<TSyntaxTree>.Create(True);
+  end;
+  GTrees.Add(mTree);
+  Result := mTree.Root;
 end;
 
 { TCreatedObjectsTests }
+
+procedure TCreatedObjectsTests.TearDown;
+begin
+  FreeAndNil(GTrees);
+end;
 
 procedure TCreatedObjectsTests.CreateAccessNeedsTypeName;
 var

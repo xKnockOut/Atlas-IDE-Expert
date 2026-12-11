@@ -13,6 +13,8 @@ type
   [TestFixture]
   TLspSbomComponentsTests = class
   public
+    [TearDown]
+    procedure TearDown;
     /// <summary>Die Antwort nennt Konfiguration, Plattform, Programm, Zahl der Units und die Map-Datei.</summary>
     [Test]
     procedure AnswersConfigPlatformAndMap;
@@ -190,6 +192,12 @@ begin
 end;
 
 { TLspSbomComponentsTests }
+
+procedure TLspSbomComponentsTests.TearDown;
+begin
+  GRequest := Default(TLspSbomRequest);
+  GHostError := '';
+end;
 
 procedure TLspSbomComponentsTests.AnswersConfigPlatformAndMap;
 var

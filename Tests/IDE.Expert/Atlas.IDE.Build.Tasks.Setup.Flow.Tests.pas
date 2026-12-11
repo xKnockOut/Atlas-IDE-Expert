@@ -78,6 +78,8 @@ end;
 procedure TAtlasTaskSetupFlowTests.TearDown;
 begin
   FreeAndNil(FFake);
+  FRoot := '';
+  FProject := '';
 end;
 
 procedure TAtlasTaskSetupFlowTests.Script(const ARelative, AText: string);

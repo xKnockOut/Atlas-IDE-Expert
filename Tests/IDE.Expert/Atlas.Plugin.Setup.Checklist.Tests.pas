@@ -947,7 +947,9 @@ begin
   try
     mController.Refresh;
     mController.Progress(mDone, mTotal);
-    Assert.AreEqual(3, mDone, 'Server nicht gestartet, Index und Cache unbekannt, Error Insight doppelt');
+    // Grün sind Delphi, Tasten und die beiden Hinweise (Erweiterungen, Indexlücken); offen Server, Index, Cache und
+    // Error Insight (doppelt).
+    Assert.AreEqual(4, mDone, 'Server nicht gestartet, Index und Cache unbekannt, Error Insight doppelt');
     Assert.IsTrue(mController.Apply(TAtlasSetupFix.StartServer));
     Assert.AreEqual(1, mFake.Starts);
     Assert.IsTrue(mController.Apply(TAtlasSetupFix.DisableErrorInsight));
