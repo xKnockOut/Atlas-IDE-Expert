@@ -34,13 +34,23 @@ uses
   System.JSON,
   Atlas.Plugin.Lsp.Framing;
 
-/// <summary>Liest die JSON-Nachricht aus gerahmten Bytes.</summary>
-function Unframe(const ABytes: TBytes): TJSONObject;
+/// <summary>Die Anfrage aus den gerahmten Bytes, gelesen mit dem Leser des Clients.</summary>
+function RequestOf(const ABytes: TBytes): TJSONObject;
 var
+  mReader: TLspFrameReader;
   mText: string;
 begin
-  mText := TEncoding.UTF8.GetString(ABytes);
-  Result := TJSONObject.ParseJSONValue(mText.Substring(mText.IndexOf(#13#10#13#10) + 4)) as TJSONObject;
+  Result := nil;
+  mReader := TLspFrameReader.Create;
+  try
+    mReader.Append(ABytes, Length(ABytes));
+    if mReader.TakeMessage(mText) then
+    begin
+      Result := TJSONObject.ParseJSONValue(mText) as TJSONObject;
+    end;
+  finally
+    mReader.Free;
+  end;
 end;
 
 constructor TAtlasLspSessionFake.Create(const AReply: string);
@@ -52,7 +62,7 @@ begin
       mRequest: TJSONObject;
       mReply: TBytes;
     begin
-      mRequest := Unframe(ABytes);
+      mRequest := RequestOf(ABytes);
       try
         FSent := mRequest.ToJSON;
         mReply := TLspFrameReader.Frame(Format('{"jsonrpc":"2.0","id":%d,%s}', [mRequest.GetValue<Integer>('id'),
