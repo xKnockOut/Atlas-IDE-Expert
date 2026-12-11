@@ -1699,6 +1699,28 @@ Schalter: `build.autoRebuild`.
 Der Server (`atlas.server.groupAffected`) liest die `.groupproj` samt Packages, fragt den Fingerabdruck je Projekt (Konfiguration und Plattform, wie die IDE sie eingestellt hat) und liefert die betroffenen Projekte in Bau-Reihenfolge: Ein Package steht vor den Projekten, die es nutzen, sonst gilt die Reihenfolge der Gruppe. Atlas zeigt die Liste mit dem Grund je Projekt („`Core.Utils` geändert“, „hängt von `Core` ab“); einzelne Projekte lassen sich abwählen. Dann baut Atlas die gewählten in dieser Reihenfolge (Make) über die Compile-Dienste der IDE; das Ergebnis erscheint wie bei jedem Gruppen-Build. Ist nichts betroffen, steht „Nichts zu tun“ im Meldungsfenster, es startet kein Build.
 
 Grenzen: Der Fingerabdruck entsteht nur, solange `build.autoRebuild` nicht `never` ist (der Teil, der ihn nach jedem erfolgreichen Build speichert, läuft dann nicht); ohne Stand gilt ein Projekt als „noch nie gebaut“. Ist der Index eines Projekts noch nicht fertig, wird es nicht bewertet und im Meldungsfenster genannt; der Befehl wartet nie. Bibliotheks-Units außerhalb der Projekte sind nicht erfasst. Es gibt keinen eigenen Schalter; der Befehl ist ein Befehl auf Abruf.
+## Was hat den Build kaputt gemacht? (#555)
+
+Nach einem fehlgeschlagenen Build ist oft unklar, welche Änderung schuld ist. Atlas merkt sich nach jedem erfolgreichen Build, den Sie selbst angestoßen haben (Make oder Build, keine Hintergrundprüfung und kein Build auf Anfrage eines Assistenten), den Stand der Quelltexte des Projekts: nur die Units, die zum Projekt gehören, und nur Inhalte, die sich geändert haben (ein Inhalt liegt nur einmal im Cache, unter `Snapshots` im Atlas-Cache, ein Ordner je Projekt, Konfiguration und Plattform). Behalten werden die letzten `build.snapshots` Stände (Vorgabe 5, 0 = aus); die Stände bleiben beim Schließen des Projekts erhalten.
+
+Scheitert ein Build, steht in der Gruppe Atlas des Meldungsfensters eine Zeile „Seit dem letzten erfolgreichen Build geändert (n): …“; Dateien mit Fehlern stehen vorn und tragen den Zusatz „Fehler“. Der Befehl „Atlas: Was hat den Build kaputt gemacht? …“ (Atlas-Menü) zeigt dieselben Dateien als Liste (geändert, neu, entfernt; die mit Fehlern oben). Doppelklick oder „Vergleichen“ öffnet den Unterschied der Datei zu ihrem Stand beim letzten erfolgreichen Build; die Datei wird mit dem Editorpuffer verglichen, nicht mit der Platte.
+
+Der Server (`atlas.server.buildSnapshots`, Betriebsarten `store`, `changes`, `file`) nutzt den Fingerabdruck aus #569 (gleiche Dateimenge, gleiche Prüfsummen) und wartet nie auf den Index: Ist er noch nicht fertig, wird nichts gespeichert und nichts gemeldet; der Befehl sagt es dann.
+
+Grenzen: Die Inhalte liegen unkomprimiert im Cache. Der Vergleich nutzt die eigene Diff-Ansicht von Atlas, nicht die der IDE. Hinweise auf bereits eingecheckte Änderungen aus der Versionsverwaltung (#571) gibt es noch nicht.
+
+Schalter: `build.snapshots` (Zahl, 0 bis 50).
+
+## Build-Dauer im Blick behalten (#570)
+
+Dauert ein Build auffällig lange, sagt Atlas es: Jeder Build merkt sich seine Dauer im Verlauf der Builds (#518, die letzten 20 je Projekt, nur im Speicher). Braucht ein erfolgreicher Build mehr als `build.slowBuildPercent` Prozent (Vorgabe 200, also das Doppelte) des Medians der letzten 20 vergleichbaren Builds, steht eine Zeile in der Gruppe Atlas des Meldungsfensters: „Der Build von … dauerte …, der Median der letzten n vergleichbaren Builds liegt bei … (250 %). Seit dem letzten Build: 12 Unit(s) geändert (…)“. Vergleichbar sind erfolgreiche Builds desselben Projekts, derselben Konfiguration und Plattform und derselben Art (Make gegen Make, Build gegen Build): Ein Neubau nach mehreren Make-Läufen löst deshalb keinen Hinweis aus. Mit weniger als fünf Vergleichswerten gibt es kein Urteil.
+
+Die Ursache stammt aus dem Vergleich mit dem letzten gespeicherten Stand (#555): geänderte, neue und entfernte Units, ein Neubau durch Atlas (#569) oder „keine Quelltextänderung; Optionen, Packages, Suchpfade oder die Umgebung prüfen“. Änderungen an Optionen und Packages erkennt Atlas nicht selbst.
+
+Das Fenster „Compilermeldungen“ zeigt rechts neben dem Verlauf ein Balkendiagramm der Dauern (ältester Build links, Linie beim Median; der Hinweis nennt den Wert).
+
+Schalter: `build.slowBuildPercent` (Prozent, 0 = aus, bis 1000).
+
 ## Veraltete und fremde DCUs erkennen (#552)
 
 F2051 („Unit wurde mit einer anderen Version kompiliert“) und rätselhafte F2063 entstehen oft durch alte oder doppelte `.dcu`-Dateien im Suchpfad. Nach einem Compile mit F2051, F2063 oder F2084 und auf Befehl („Atlas: DCUs prüfen …“) sieht der Server (`atlas.server.dcuCheck`) den Ausgabeordner des Projekts, seinen Suchpfad und die Bibliothekspfade der IDE durch:

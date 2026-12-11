@@ -23,6 +23,8 @@ type
     procedure ErrorOrGarbageIsNoAnswer;
     [Test]
     procedure NoServerNoCheck;
+    [Test]
+    procedure CheckAsksTheServer;
   end;
 
 implementation
@@ -31,6 +33,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Tests.LspSessionFake,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom;
 
@@ -124,6 +127,28 @@ var
 begin
   Assert.IsFalse(TAtlasIdeSbom.Check(nil, Target, mAnswer));
   Assert.AreEqual(0, Integer(Length(mAnswer.Problems)));
+end;
+
+procedure TAtlasIdeSbomTests.CheckAsksTheServer;
+var
+  mFake: TAtlasLspSessionFake;
+  mAnswer: TAtlasSbomAnswer;
+begin
+  mFake := TAtlasLspSessionFake.Create('"result":' + cAnswer);
+  try
+    Assert.IsTrue(TAtlasIdeSbom.Check(mFake.Session, Target, mAnswer));
+    Assert.AreEqual(2, Integer(Length(mAnswer.Problems)));
+    Assert.IsTrue(mFake.Sent.Contains('Kasse.dproj'), 'Projekt als Argument');
+    Assert.IsFalse(mFake.Sent.Contains('"write"'), 'Prüfung schreibt keine Datei');
+  finally
+    mFake.Free;
+  end;
+  mFake := TAtlasLspSessionFake.Create('"error":{"code":-32603,"message":"kaputt"}');
+  try
+    Assert.IsFalse(TAtlasIdeSbom.Check(mFake.Session, Target, mAnswer));
+  finally
+    mFake.Free;
+  end;
 end;
 
 initialization

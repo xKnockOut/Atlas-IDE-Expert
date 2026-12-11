@@ -11,6 +11,9 @@ uses
   Atlas.Plugin.Settings.Exchange;
 
 const
+  /// <summary>build.snapshots (#555): Vorgabe und Obergrenze der gemerkten Builds.</summary>
+  cDefaultSnapshots = 5;
+  cMaxSnapshots = 50;
   cMinCheckDelay = 500;
   cMaxCheckDelay = 10000;
   cMinCheckMax = 200;
@@ -487,6 +490,12 @@ type
     /// <summary>Kombinationen für „Alle Kombinationen bauen“ (build.matrix, #553): „Konfiguration|Plattform“ durch
     /// Komma getrennt; leer = alle, die das Projekt kennt.</summary>
     BuildMatrix: string;
+    /// <summary>So viele erfolgreiche Builds merkt sich Atlas für „Was hat den Build kaputt gemacht?“
+    /// (build.snapshots, #555); 0 = aus.</summary>
+    BuildSnapshots: Integer;
+    /// <summary>Ab wie viel Prozent des Medians der letzten 20 vergleichbaren Builds ein Build als langsam gemeldet
+    /// wird (build.slowBuildPercent, #570); 0 = aus.</summary>
+    BuildSlowBuildPercent: Integer;
     /// <summary>Bau-Zwilling anbieten (build.twin.enabled, #2303).</summary>
     BuildTwinEnabled: Boolean;
     /// <summary>Pfad von Tools\Build-Ide.ps1 (build.twin.script); leer = im Projektordner oder darüber
@@ -613,6 +622,7 @@ uses
   Atlas.Plugin.Build.LongBuild,
   Atlas.Plugin.Build.OpenBuildSettings,
   Atlas.Plugin.Build.PipelineSettings,
+  Atlas.Plugin.Build.SlowBuild,
   Atlas.Plugin.Build.Verdict;
 
 /// <summary>Bekannter Wert aus ANames klein (tasks.beforeBuild, build.stopRunningProgram, build.tabMarkers), sonst
@@ -675,6 +685,8 @@ begin
   Result.BuildCheckOutputDirs := True;
   Result.BuildCheckDcus := True;
   Result.BuildMatrix := '';
+  Result.BuildSnapshots := cDefaultSnapshots;
+  Result.BuildSlowBuildPercent := TAtlasSlowBuild.cDefaultPercent;
   Result.BuildTwinEnabled := True;
   Result.BuildTwinScript := '';
   Result.BuildTwinTargets := '';
@@ -726,6 +738,8 @@ begin
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
   DialogsVersionInfoAutoIncrement := NormalizedName(DialogsVersionInfoAutoIncrement, cVersionAutoIncrementNames);
+  BuildSnapshots := EnsureRange(BuildSnapshots, 0, cMaxSnapshots);
+  BuildSlowBuildPercent := EnsureRange(BuildSlowBuildPercent, 0, TAtlasSlowBuild.cMaxPercent);
   BuildNotifyAfterSeconds := EnsureRange(BuildNotifyAfterSeconds, 0, TAtlasLongBuild.cMaxSeconds);
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
     BuildDeploymentCheck)];
@@ -807,6 +821,8 @@ begin
   AIo.Flag('BuildCheckOutputDirs', BuildCheckOutputDirs);
   AIo.Flag('BuildCheckDcus', BuildCheckDcus);
   AIo.Text('BuildMatrix', BuildMatrix);
+  AIo.Number('BuildSnapshots', BuildSnapshots);
+  AIo.Number('BuildSlowBuildPercent', BuildSlowBuildPercent);
   AIo.Flag('BuildTwinEnabled', BuildTwinEnabled);
   AIo.Text('BuildTwinScript', BuildTwinScript);
   AIo.Text('BuildTwinTargets', BuildTwinTargets);

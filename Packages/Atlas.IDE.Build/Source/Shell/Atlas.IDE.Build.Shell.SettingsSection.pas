@@ -24,6 +24,7 @@ type
     FOpenBuildExclude: TEdit;
     procedure BuildOpenBuild;
     procedure BuildTasks;
+    procedure BuildSnapshots;
   protected
     procedure BuildRows; override;
   public
@@ -132,6 +133,7 @@ begin
   Switch('build.componentsWindow', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildComponentsWindow));
   BuildOpenBuild;
   BuildTasks;
+  BuildSnapshots;
 end;
 
 function TAtlasBuildSettingsSection.OwnerId: string;
@@ -224,6 +226,14 @@ begin
   end;
   Choice('build.onOpenPlatform', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsOpenBuildPlatform), mPlatforms,
     mPlatforms);
+end;
+
+procedure TAtlasBuildSettingsSection.BuildSnapshots;
+begin
+  // Schnappschüsse für „Was hat den Build kaputt gemacht?“ (#555).
+  Number('build.snapshots', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsSnapshots));
+  // Hinweis auf langsame Builds (#570).
+  Number('build.slowBuildPercent', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsSlowBuild));
 end;
 
 procedure TAtlasBuildSettingsSection.BuildTasks;

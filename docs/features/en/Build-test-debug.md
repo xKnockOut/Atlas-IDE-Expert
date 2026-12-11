@@ -1761,6 +1761,28 @@ Switch: `build.autoRebuild`.
 The server (`atlas.server.groupAffected`) reads the `.groupproj` and its packages, asks the fingerprint of every project (configuration and platform as the IDE has set them) and returns the affected projects in build order: a package comes before the projects that use it, otherwise the order of the group applies. Atlas shows the list with the reason per project ("`Core.Utils` changed", "depends on `Core`"); single projects can be unchecked. Then Atlas builds the chosen ones in that order (Make) through the compile services of the IDE; the result appears as in any group build. If nothing is affected, "Nothing to do" appears in the Messages view and no build starts.
 
 Limits: The fingerprint is only created while `build.autoRebuild` is not `never` (the part that stores it after every successful build does not run then); without a state a project counts as "never built". If the index of a project is not ready yet, it is not judged and named in the Messages view; the command never waits. Library units outside the projects are not covered. There is no switch of its own; the command is an on-demand command.
+## What broke the build? (#555)
+
+After a failed build it is often unclear which change is to blame. After every successful build that you started yourself (Make or Build, no background check and no build requested by an assistant) Atlas remembers the state of the project's sources: only the units that belong to the project, and only contents that changed (a content is stored once in the cache, under `Snapshots` in the Atlas cache, one folder per project, configuration and platform). The last `build.snapshots` states are kept (default 5, 0 = off); the states survive closing the project.
+
+When a build fails, the Atlas group of the Messages view gets a line "Changed since the last successful build (n): …"; files with errors come first and carry the note "error". The command "Atlas: What broke the build? …" (Atlas menu) shows the same files as a list (changed, new, removed; those with errors on top). Double-click or "Compare" opens the difference between the file and its state at the last successful build; the file is compared as the editor buffer, not as the disk file.
+
+The server (`atlas.server.buildSnapshots`, modes `store`, `changes`, `file`) uses the fingerprint of #569 (same set of files, same checksums) and never waits for the index: if it is not ready yet nothing is stored and nothing is reported; the command says so.
+
+Limits: The contents are stored uncompressed in the cache. The comparison uses Atlas' own diff view, not the one of the IDE. Hints about changes that are already committed from the version control (#571) do not exist yet.
+
+Switch: `build.snapshots` (number, 0 to 50).
+
+## Keep an eye on the build duration (#570)
+
+If a build takes noticeably long, Atlas says so: every build records its duration in the build history (#518, the last 20 per project, in memory only). If a successful build takes more than `build.slowBuildPercent` percent (default 200, i.e. twice) of the median of the last 20 comparable builds, the Atlas group of the Messages view gets a line: "The build of … took …, the median of the last n comparable builds is … (250 %). Since the last build: 12 unit(s) changed (…)". Comparable builds are successful builds of the same project, the same configuration and platform and the same kind (Make against Make, Build against Build): a full build after several Make runs therefore raises no hint. With fewer than five comparison values there is no verdict.
+
+The cause comes from the comparison with the last stored state (#555): changed, new and removed units, a rebuild by Atlas (#569) or "no source change; check options, packages, search paths or the environment". Atlas does not detect changes of options and packages by itself.
+
+The "Compiler messages" window shows a bar chart of the durations to the right of the history (oldest build on the left, a line at the median; the tooltip names the value).
+
+Switch: `build.slowBuildPercent` (percent, 0 = off, up to 1000).
+
 ## Find outdated and foreign DCUs (#552)
 
 F2051 ("unit was compiled with a different version") and puzzling F2063 often come from old or duplicate `.dcu` files in the search path. After a failed compile with F2051, F2063 or F2084 and on command ("Atlas: Check DCUs …"), the server (`atlas.server.dcuCheck`) looks at the output folder of the project, its search path and the library paths of the IDE:

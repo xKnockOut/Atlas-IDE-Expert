@@ -17,7 +17,7 @@ type
     HistoryLabel, ColumnTime, ColumnTarget, ColumnDuration, ColumnResult, ColumnErrors, ColumnWarnings, ColumnHints,
     Jump, Close, NoBuild, NoUnit, NoCode, SeverityFatal, SeverityError, SeverityWarning, SeverityHint, FixedGroup,
     GroupCaption, StateNew, StateFixed, ResultOk, ResultFailed, SummaryFirst, SummaryCompared, Place, HoverFixed,
-    HoverNew, DimFollowUps, StateFollowUp, HoverFollowUp, HoverFollowUpIn, SummaryFollowUps, DecimalMark);
+    HoverNew, DimFollowUps, StateFollowUp, HoverFollowUp, HoverFollowUpIn, SummaryFollowUps, DecimalMark, ChartHint);
 
   TAtlasMessagesStrings = class
   public
@@ -87,7 +87,8 @@ const
      'Wahrscheinlich Folgefehler von Zeile %d (%s).',
      'Wahrscheinlich Folgefehler von %s, Zeile %d (%s).',
      'Davon %d wahrscheinliche Folgefehler.',
-     ','),
+     ',',
+     'Dauer der Builds, der älteste links (Linie: Median %s s)'),
     ('Compiler messages: %s',
      'Project',
      'Group by',
@@ -137,7 +138,8 @@ const
      'Probably a follow-up error of line %d (%s).',
      'Probably a follow-up error of %s, line %d (%s).',
      '%d of them probable follow-up errors.',
-     '.'));
+     '.',
+     'Build durations, oldest on the left (line: median %s s)'));
 
 class function TAtlasMessagesStrings.Text(AId: TAtlasMessagesTextId): string;
 begin

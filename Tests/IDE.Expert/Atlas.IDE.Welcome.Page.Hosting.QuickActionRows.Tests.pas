@@ -30,6 +30,8 @@ type
     procedure HitButtonFindsMenuPart;
     [Test]
     procedure RefreshUpdatesRunning;
+    [Test]
+    procedure RowAccessorsAnswerInsideAndOutside;
   end;
 
 implementation
@@ -134,6 +136,26 @@ begin
     TAtlasQuickActionState.Started(TAtlasQuickAction.Build, 100)), 200);
   Assert.IsTrue(FRows.Running, 'Zeile B baut');
   Assert.AreEqual(UInt64(200), FRows.NowMs);
+end;
+
+procedure TAtlasQuickActionRowsTests.RowAccessorsAnswerInsideAndOutside;
+var
+  mProjects: TArray<string>;
+begin
+  FRows.Load(TArray<string>.Create('A', 'B'), TArray<TAtlasQuickActionButtons>.Create(TwoButtons, nil), nil, 0);
+  mProjects := FRows.Projects;
+  mProjects[0] := 'geändert';
+  Assert.AreEqual('A', FRows.Project(0), 'Projects liefert eine Kopie');
+  Assert.AreEqual(2, Integer(Length(FRows.Buttons(0))));
+  Assert.AreEqual(0, Integer(Length(FRows.Buttons(1))), 'Zeile ohne Knöpfe');
+  Assert.AreEqual(0, Integer(Length(FRows.Buttons(5))), 'außerhalb leer');
+  Assert.IsFalse(FRows.IsRow(-1));
+  Assert.IsFalse(FRows.IsRow(2));
+  Assert.IsFalse(FRows.State(5).Running, 'außerhalb Idle');
+  FRows.SetRects(1, TArray<TRect>.Create(Rect(0, 0, 5, 5)));
+  FRows.SetRects(7, TArray<TRect>.Create(Rect(0, 0, 5, 5)));
+  Assert.AreEqual(1, Integer(Length(FRows.Rects(1))));
+  Assert.AreEqual(0, Integer(Length(FRows.Rects(7))), 'außerhalb ohne Rechtecke');
 end;
 
 end.
