@@ -38,6 +38,8 @@ type
     procedure DeletedFileIsShownAndRemoved;
     [Test]
     procedure KindsAndExpectedArguments;
+    [Test]
+    procedure SplitUnitAppliesTheGivenGroups;
   end;
 
 implementation
@@ -65,7 +67,7 @@ const
   /// <summary>Aufruf der zweiten Ausführung: Vorbereitung und Ausführung des ersten Laufs, dann Vorbereitung.</summary>
   cSecondExecute = 3;
   /// <summary>Umbauten mit Befehl, die refactor kennt.</summary>
-  cCommandKinds = 20;
+  cCommandKinds = 21;
 
 type
   /// <summary>Ersatz des Servers: feste Code-Aktionen, Antworten je Befehl, Mitschnitt der Aufrufe.</summary>
@@ -599,9 +601,39 @@ begin
   Assert.AreNotEqual(-1, IndexStr('outToResult', mKinds));
   Assert.AreNotEqual(-1, IndexStr('extractClass', mKinds));
   Assert.AreNotEqual(-1, IndexStr('changeType', mKinds));
+  Assert.AreEqual('groups: [{unit, members: [name, …]}, …]', TMcpRefactorTools.ExpectedArguments('splitUnit'));
   Assert.AreEqual('', TMcpRefactorTools.ExpectedArguments('disableWarning'));
   Assert.Contains(TMcpRefactorTools.ExpectedArguments('changeSignature'),
     'parameters: [{origin?, name, type, modifier?, value?}, …]');
+end;
+
+procedure TMcpRefactorToolsTests.SplitUnitAppliesTheGivenGroups;
+var
+  mServer: TFakeRefactorServer;
+  mFiles: TRefactorFiles;
+  mText: string;
+begin
+  mServer := NewServer;
+  mFiles := NewFiles;
+  try
+    mServer.Actions := Filled('[{"title":"Unit aufteilen","kind":"refactor.move","command":{"title":"Unit aufteilen",' +
+      '"command":"atlas.splitUnit","arguments":["$A"]}}]');
+    mServer.Answers.Add('atlas.server.splitUnit.apply', Filled('{"edit":{"documentChanges":[' +
+      '{"kind":"create","uri":"$N"},{"textDocument":{"uri":"$N","version":null},"edits":[{"range":{"start":' +
+      '{"line":0,"character":0},"end":{"line":0,"character":0}},"newText":"unit N;"}]}]},"warnings":["Hinweis"]}'));
+    mText := RunRefactor(mServer, mFiles, Request('splitUnit', '{"groups":[{"unit":"A","members":["TX"]}]}', True));
+    Assert.AreEqual(1, Integer(mServer.Calls.Count));
+    Assert.AreEqual('atlas.server.splitUnit.apply ["' + Uri('A.pas') + '",{"groups":[{"unit":"A","members":["TX"]}]}]',
+      mServer.Calls[0]);
+    Assert.Contains(mText, 'unit N;');
+    Assert.Contains(mText, 'Hinweis');
+    Assert.AreEqual(0, Integer(mFiles.Created.Count), 'Vorschau legt nichts an');
+    RunRefactor(mServer, mFiles, Request('splitUnit', '{"groups":[{"unit":"A","members":["TX"]}]}', False));
+    Assert.AreEqual(1, Integer(mFiles.Created.Count));
+  finally
+    mFiles.Free;
+    mServer.Free;
+  end;
 end;
 
 initialization
