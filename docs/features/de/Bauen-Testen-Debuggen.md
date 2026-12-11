@@ -448,6 +448,17 @@ Der Befehl „Alle Kombinationen bauen …“ (Menü Atlas › Build, auch in de
 - „nur hier“: Meldungen, die in genau einer der gebauten Kombinationen vorkommen (gleicher Code, gleiche Datei und Zeile, gleicher Text), sind markiert. Das zeigt `{$IFDEF}`-Zweige, die nur in einer Konfiguration oder Plattform übersetzt werden. Hinweise zählen dabei nicht; bei nur einer gebauten Kombination gibt es keine Markierung
 - Nicht umgesetzt: die ganze Projektgruppe (nur das aktive Projekt), eine Einstellung je Projekt statt global, Abbruch mitten im Build
 
+### Bau-Zwilling (#2303)
+
+Der Befehl „Bau-Zwilling starten …“ (Menü Atlas › Build) baut die Projektgruppe im Hintergrund in einer zweiten IDE, während man in der eigenen weiterarbeitet. Das gilt auch für Community und Starter ohne Kommandozeilen-Compiler.
+
+- Motor: das Skript `Tools/Build-Ide.ps1` (#1904): eine eigene IDE im Registry-Profil `AtlasBuild` mit fester Kopie des Plugins, die die Gruppe Projekt für Projekt baut; die eigene IDE wird nie angesprochen. Atlas startet es mit pwsh (sonst Windows PowerShell), je Ziel einmal, und liest sein JSON. Das Skript sucht Atlas in `build.twin.script` oder in `Tools\Build-Ide.ps1` im Projektordner und darüber. Einmal einrichten: `pwsh Tools/Build-Ide.ps1 -Setup <Bpl-Ordner>`
+- Ziele: `build.twin.targets`, z. B. `Win64/Debug, Win32/Debug`; leer = Plattform und Konfiguration der Bau-IDE
+- Ablauf: Läuft in der eigenen IDE ein Build, startet der Zwilling nicht (nie zwei Bauten gleichzeitig). Statusfeld „Zwilling: 1/2 Win64“; ein Klick (oder der Befehl noch einmal) bricht ab und beendet nur den Prozessbaum des Skripts samt Bau-IDE
+- Ergebnis: Statusfeld „Zwilling ✓“ bzw. „Zwilling ✗ n“ und ein Fenster mit einer Zeile je Projekt und Plattform (Ergebnis, Dauer, Fehler, Warnungen, Hinweise) und den Meldungen darunter; Doppelklick springt zur Stelle; ein Klick auf das Statusfeld öffnet das Fenster erneut
+- Nicht umgesetzt (Stufe 1): Schnappschuss des Arbeitsstands (gebaut wird der Stand auf der Platte, ungespeicherte Puffer fehlen), Tests nach dem Bau, Auslöser `commit` und `idle`, der Weg mit Kommandozeilen-Compiler, die Steuerung der zweiten IDE im Server statt im Skript
+- Einstellungen `build.twin.enabled` (Standard an), `build.twin.script`, `build.twin.targets` (Optionen › Compiler)
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.

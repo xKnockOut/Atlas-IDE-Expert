@@ -653,6 +653,9 @@ type
     property BuildMatrix: string read FBuild.BuildMatrix write FBuild.BuildMatrix;
     property BuildSnapshots: Integer read FBuild.BuildSnapshots write FBuild.BuildSnapshots;
     property BuildSlowBuildPercent: Integer read FBuild.BuildSlowBuildPercent write FBuild.BuildSlowBuildPercent;
+    property BuildTwinEnabled: Boolean read FBuild.BuildTwinEnabled write FBuild.BuildTwinEnabled;
+    property BuildTwinScript: string read FBuild.BuildTwinScript write FBuild.BuildTwinScript;
+    property BuildTwinTargets: string read FBuild.BuildTwinTargets write FBuild.BuildTwinTargets;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
     property BuildSdkCheck: Boolean read FBuild.BuildSdkCheck write FBuild.BuildSdkCheck;

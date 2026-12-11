@@ -18,6 +18,8 @@ type
     /// <summary>Beim Abmelden des Moduls: Lauf und Statusfeld weg.</summary>
     class procedure Stop; static;
     class function Started: Boolean; static;
+    /// <summary>Läuft in der eigenen IDE gerade ein Build (oder Auftrag)? Auch für andere Hintergrundläufe.</summary>
+    class function OwnBuildRunning: Boolean; static;
   end;
 
 implementation
@@ -186,6 +188,11 @@ end;
 class procedure TAtlasBuildShellMatrix.Start;
 begin
   GStarted := True;
+end;
+
+class function TAtlasBuildShellMatrix.OwnBuildRunning: Boolean;
+begin
+  Result := Busy;
 end;
 
 class function TAtlasBuildShellMatrix.Started: Boolean;

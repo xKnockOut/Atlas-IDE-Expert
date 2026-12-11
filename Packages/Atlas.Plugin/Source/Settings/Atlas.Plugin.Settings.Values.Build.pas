@@ -496,6 +496,14 @@ type
     /// <summary>Ab wie viel Prozent des Medians der letzten 20 vergleichbaren Builds ein Build als langsam gemeldet
     /// wird (build.slowBuildPercent, #570); 0 = aus.</summary>
     BuildSlowBuildPercent: Integer;
+    /// <summary>Bau-Zwilling anbieten (build.twin.enabled, #2303).</summary>
+    BuildTwinEnabled: Boolean;
+    /// <summary>Pfad von Tools\Build-Ide.ps1 (build.twin.script); leer = im Projektordner oder darüber
+    /// suchen.</summary>
+    BuildTwinScript: string;
+    /// <summary>Ziele des Zwillings (build.twin.targets): „Plattform/Konfiguration“ durch Komma getrennt; leer = wie in
+    /// der Bau-IDE.</summary>
+    BuildTwinTargets: string;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -679,6 +687,9 @@ begin
   Result.BuildMatrix := '';
   Result.BuildSnapshots := cDefaultSnapshots;
   Result.BuildSlowBuildPercent := TAtlasSlowBuild.cDefaultPercent;
+  Result.BuildTwinEnabled := True;
+  Result.BuildTwinScript := '';
+  Result.BuildTwinTargets := '';
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.DefaultDelivery;
@@ -812,6 +823,9 @@ begin
   AIo.Text('BuildMatrix', BuildMatrix);
   AIo.Number('BuildSnapshots', BuildSnapshots);
   AIo.Number('BuildSlowBuildPercent', BuildSlowBuildPercent);
+  AIo.Flag('BuildTwinEnabled', BuildTwinEnabled);
+  AIo.Text('BuildTwinScript', BuildTwinScript);
+  AIo.Text('BuildTwinTargets', BuildTwinTargets);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   ExchangeDelivery(AIo);
