@@ -918,6 +918,20 @@ begin
   end;
 end;
 
+/// <summary>Die Diagnosen von ADocument enthalten Fehler, aber keinen uses-Hinweis.</summary>
+procedure AssertOnlySyntaxError(ADiagnostics: TLspSyntaxDiagnostics; const ADocument: ITextDocument);
+var
+  mParams: TJSONObject;
+begin
+  mParams := ADiagnostics.Compute(ADocument);
+  try
+    Assert.IsTrue(mParams.GetValue<TJSONArray>('diagnostics').Count > 0);
+    Assert.AreEqual(0, Pos('uses', mParams.ToJSON), mParams.ToJSON);
+  finally
+    mParams.Free;
+  end;
+end;
+
 procedure TLspSyntaxDiagnosticsTests.ReportsUnusedUsesUnlessSyntaxErrors;
 const
   cCode = 'unit U;'#10'interface'#10'uses'#10'  Vcl.Grids, Units.Reg;'#10'implementation'#10'end.';
@@ -972,14 +986,7 @@ begin
     end;
     // Syntaxfehler: keine uses-Hinweise, nur der Fehler.
     mDocument := FStore.Change(cUri, 2, [TTextChange.Full(cCode.Replace('implementation', 'implementation'#10'procedure'))]);
-    mParams := mDiagnostics.Compute(mDocument);
-    try
-      mItems := mParams.GetValue<TJSONArray>('diagnostics');
-      Assert.IsTrue(mItems.Count > 0);
-      Assert.AreEqual(0, Pos('uses', mParams.ToJSON), mParams.ToJSON);
-    finally
-      mParams.Free;
-    end;
+    AssertOnlySyntaxError(mDiagnostics, mDocument);
   finally
     mDiagnostics.Free;
   end;
