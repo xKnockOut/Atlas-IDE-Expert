@@ -94,6 +94,10 @@ type
     procedure UnusedUsesFollowRule;
     [Test]
     procedure OnlyImplementationFollowsRule;
+    /// <summary>„Beheben“ nur, wenn das Verschieben angeboten wird: Winapi.Windows hinter Vcl.Graphics verdeckte
+    /// danach TBitmap (#3447).</summary>
+    [Test]
+    procedure MoveFixOnlyWithoutNameConflict;
   end;
 
 implementation
@@ -1039,6 +1043,64 @@ begin
   // Das lsp-ignore der einen Regel verbirgt nicht den Hinweis der anderen.
   Assert.AreEqual(cHint, UsesDiagnostics(FStore, FTransport,
     cIgnored.Replace('uses-only-in-implementation', 'unused-uses'), '{}'));
+end;
+
+/// <summary>Titel der Korrektur am Hinweis zu Winapi.Windows in ACode; '-' ohne Korrektur, '' ohne Hinweis.</summary>
+function WindowsFix(const AStore: IDocumentStore; const ATransport: IJsonRpcTransport; const ACode: string): string;
+var
+  mProviders: TSyntaxDiagnosticsProviders;
+  mDiagnostics: TLspSyntaxDiagnostics;
+  mParams: TJSONObject;
+  mItem: TJSONValue;
+begin
+  Result := '';
+  mProviders := PlainProviders;
+  mProviders.Rules := TTestLspRules.From(EditorRules('{}'));
+  mProviders.UsesContext :=
+    function(const AUri: string; out AContext: TUsesContext): Boolean
+    begin
+      AContext := Default(TUsesContext);
+      AContext.Info :=
+        function(const AUnitName: string): TUsesUnitInfo
+        begin
+          Result := Default(TUsesUnitInfo);
+          Result.Known := True;
+          Result.Names := TArray<string>.Create('TBitmap', 'TCanvas');
+          if SameText(AUnitName, 'Winapi.Windows') then
+          begin
+            Result.Names := TArray<string>.Create('TBitmap', 'HDC');
+          end;
+          Result.TopNames := Result.Names;
+        end;
+      Result := True;
+    end;
+  mDiagnostics := TLspSyntaxDiagnostics.Create(AStore, ATransport, mProviders, 0);
+  try
+    mParams := mDiagnostics.Compute(AStore.Open(cUri, 'objectpascal', 1, ACode));
+    try
+      for mItem in mParams.GetValue('diagnostics') as TJSONArray do
+      begin
+        if mItem.GetValue<string>('data.uses.unit', '') = 'Winapi.Windows' then
+        begin
+          Result := mItem.GetValue<string>('data.fix', '-');
+        end;
+      end;
+    finally
+      mParams.Free;
+    end;
+    AStore.Close(cUri);
+  finally
+    mDiagnostics.Free;
+  end;
+end;
+
+procedure TLspSyntaxDiagnosticsTests.MoveFixOnlyWithoutNameConflict;
+const
+  cCode = 'unit A;'#10'interface'#10'uses'#10'  Winapi.Windows,'#10'  Vcl.Graphics;'#10'var'#10'  C: TCanvas;'#10 +
+    'implementation'#10'var'#10'  D: HDC;'#10'%s'#10'end.';
+begin
+  Assert.AreEqual('In implementation-uses verschieben', WindowsFix(FStore, FTransport, Format(cCode, [''])));
+  Assert.AreEqual('-', WindowsFix(FStore, FTransport, Format(cCode, ['  B: TBitmap;'])));
 end;
 
 initialization

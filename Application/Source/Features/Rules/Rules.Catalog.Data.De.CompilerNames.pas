@@ -281,8 +281,8 @@ const
     't diese Unit direkt (wie H2456) bzw. über andere Units (wie H2457; nur, wenn der Rumpf auf mehr als eingebaute Typen, Intrinsics und System verweist). Geprüft werden Aufrufe, Properties mit inline-Get' +
     'ter bzw. -Setter (auch die default-Property hinter Liste[0]) und for-in (GetEnumerator, MoveNext, Current). Der Index merkt sich, worauf jeder inline-Rumpf verweist; die Regel meldet nur, was sie sich' +
     'er auflöst (unbekannte Verweise und geerbte Mitglieder aus anderen Units bleiben stumm; ein Alias einer Deklaration aus System wie tkRecord in System.TypInfo braucht dessen Unit nicht). Zugriffe auf p' +
-    'rivate- oder strict private-Mitglieder meldet sie nicht: Delphi 13 bettet solche Aufrufe ein. Mit {$INLINE OFF} in der Datei schweigt sie. Korrektur: die fehlenden Units in das uses des Abschnitts auf' +
-    'nehmen."',
+    'rivate- oder strict private-Mitglieder meldet sie nicht: Delphi 13 bettet solche Aufrufe ein. Gehört die Datei zu einem Package, meldet die Regel fehlende Units nur bei Routinen aus Units desselben Pa' +
+    'ckages: Zu Routinen aus den Packages in requires (rtl, vcl …) schweigt auch Delphi. Mit {$INLINE OFF} in der Datei schweigt sie. Korrektur: die fehlenden Units in das uses des Abschnitts aufnehmen."',
     '    },',
     '{',
     '      "id": "compiler-hints",',

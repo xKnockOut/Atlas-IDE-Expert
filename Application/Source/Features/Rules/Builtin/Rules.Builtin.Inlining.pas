@@ -15,6 +15,11 @@
 //          verweist: Sonst schweigt Delphi 13 je nach Reihenfolge der
 //          Übersetzung (Cm.H2456, Cm.H2457; #1381, #1383).
 //
+// Gehört die Datei zu einem Package, meldet dcc H2443 nur für Routinen aus
+// Units desselben Packages. Kommt die Routine aus einem Package in requires
+// (rtl, vcl, ein eigenes), bleibt es still (gemessen mit Delphi 13, Win32 und
+// Win64): Dann schweigt auch die Regel zu fehlenden Units.
+//
 // Was der Rumpf braucht, merkt sich der Index je inline-Routine
 // (TIndexSymbol.InlineRefs); die Regel löst die Verweise im Bereich der
 // deklarierenden Unit auf (TInlineCallees, geteilt mit unused-uses: Eine Unit,
@@ -73,6 +78,8 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.NameResolver,
@@ -150,6 +157,9 @@ type
     function EnclosingRoutines(AOffset: Integer): TArray<TSyntaxNode>;
     function CallerIsInline(const ARoutines: TArray<TSyntaxNode>): Boolean;
     function OnlyInImplementationUses(const AUnitName: string): Boolean;
+    /// <summary>Gehört die Datei zu einem Package und AUnit nicht? Dann kommt AUnit aus einem Package in requires,
+    /// und dcc meldet kein H2443. False, wenn die Herkunft unbekannt ist.</summary>
+    function FromRequiredPackage(const AUnit: TUnitIndex): Boolean;
     /// <summary>Meldung zu ACallee an ARange, wenn der Compiler ihn nicht einbettet; True bei Treffer.</summary>
     function Report(const ACallee: TInlineCallee; const ARange: TTextRange; AOffset: Integer): Boolean;
     /// <summary>Meldet, warum ACallee nicht eingebettet wird; False, wenn nichts dagegen spricht.</summary>
@@ -406,6 +416,13 @@ begin
     not TPascalUses.IsUsed(FOwn.InterfaceUses, AUnitName, FContext.Namespaces);
 end;
 
+function TInlineCheck.FromRequiredPackage(const AUnit: TUnitIndex): Boolean;
+begin
+  Result := (FContext.Application = TApplicationKind.Package) and (AUnit.Library_ or
+    (Assigned(FContext.PackageProvides) and
+    (FContext.PackageProvides(FContext.ProjectName, AUnit.UnitName) = TPackageAnswer.No)));
+end;
+
 function TInlineCheck.Report(const ACallee: TInlineCallee; const ARange: TTextRange; AOffset: Integer): Boolean;
 begin
   Result := False;
@@ -458,7 +475,7 @@ begin
       mMissings := mMissings + [mUnitName];
     end;
   end;
-  if Length(mMissings) = 0 then
+  if (Length(mMissings) = 0) or FromRequiredPackage(ACallee.OwnerUnit) then
   begin
     Exit;
   end;

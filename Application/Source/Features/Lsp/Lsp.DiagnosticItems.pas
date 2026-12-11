@@ -60,7 +60,8 @@ type
     /// Ungenutzte Einträge, die ein lsp-ignore für unused-uses aus ASuppressions abdeckt, fehlen (#1135), ebenso
     /// nur in der implementation gebrauchte unter lsp-ignore für uses-only-in-implementation (#1136);
     /// ASuppressions nil = keine. Nur Einträge mit einem Zustand aus AShown. Einträge mit Regel (UsesRuleOf) tragen
-    /// sie als code, dazu Kategorie und Gruppe aus ACatalog (nil = ohne) und den Titel ihrer Korrektur.</summary>
+    /// sie als code, dazu Kategorie und Gruppe aus ACatalog (nil = ohne) und den Titel ihrer Korrektur, sofern die
+    /// Code-Aktionen sie anbieten (Verschieben nur ohne Namenskonflikt, #3447).</summary>
     class procedure AddUses(AItems: TJSONArray; const AText: string; const AInactive: TArray<TTextRange>;
       const AContext: TUsesContext; ASuppressions: TSuppressions; const AShown: TUsesEntryStates;
       const ACatalog: ILspRuleCatalog); static;
@@ -86,6 +87,7 @@ uses
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Dfm.FormModel,
   Lsp.FormFiles,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Localization.Texts;
 
@@ -308,7 +310,8 @@ end;
 
 /// <summary>data eines uses-Hinweises: Eintrag und Zustand, mit Regel ARuleId auch Kategorie, Gruppe und der Titel
 /// der Korrektur, damit das Fenster „Atlas-Prüfung“ ihn wie einen Treffer der Regel zeigt.</summary>
-function UsesData(const AEntry: TUsesEntry; const ARuleId: string; const ACatalog: ILspRuleCatalog): TJSONObject;
+function UsesData(const AEntry: TUsesEntry; const ARuleId: string; const ACatalog: ILspRuleCatalog;
+  AMovable: Boolean): TJSONObject;
 var
   mUses: TJSONObject;
 begin
@@ -325,7 +328,7 @@ begin
   begin
     Result.AddPair('fix', cTexts[TDiagnosticItemsText.RemoveEntry].Text);
   end
-  else
+  else if AMovable then
   begin
     Result.AddPair('fix', cTexts[TDiagnosticItemsText.MoveToImplementation].Text);
   end;
@@ -441,6 +444,20 @@ begin
   Result.AddPair('message', AIssue.Message);
 end;
 
+/// <summary>Bietet die Code-Aktion das Verschieben von AUnitName ins implementation-uses an (TUsesActionList)? Nicht,
+/// wenn danach ein gleichnamiger Bezeichner aus dieser Unit käme (TBitmap aus Winapi.Windows, #3447) oder die
+/// uses-Listen es nicht zulassen.</summary>
+function IsMovable(const ATokens: TArray<TPascalToken>; const AText, AUnitName: string;
+  const AContext: TUsesContext): Boolean;
+var
+  mName, mFrom: string;
+  mEdits: TArray<TTextEdit>;
+begin
+  Result := not TUsesActions.MoveChangesResolution(ATokens, TArray<string>.Create(AUnitName), False,
+    TUsesActions.DeclaredNames(AContext.Info, AContext.Namespaces), mName, mFrom) and
+    TUsesActions.MoveUnits(ATokens, AText, TArray<string>.Create(AUnitName), sLineBreak, mEdits);
+end;
+
 class procedure TLspDiagnosticItems.AddUses(AItems: TJSONArray; const AText: string;
   const AInactive: TArray<TTextRange>; const AContext: TUsesContext; ASuppressions: TSuppressions;
   const AShown: TUsesEntryStates; const ACatalog: ILspRuleCatalog);
@@ -448,12 +465,14 @@ var
   mEntry: TUsesEntry;
   mItem: TJSONObject;
   mRuleId: string;
+  mTokens: TArray<TPascalToken>;
 begin
   if AShown = [] then
   begin
     Exit;
   end;
-  for mEntry in TUsesActions.Entries(TPascalLexer.Tokenize(AText), AInactive, AContext.Info, AContext.Keep,
+  mTokens := TPascalLexer.Tokenize(AText);
+  for mEntry in TUsesActions.Entries(mTokens, AInactive, AContext.Info, AContext.Keep,
     AContext.Resolution(AText, AInactive)) do
   begin
     mRuleId := UsesRuleOf(mEntry.State);
@@ -476,7 +495,8 @@ begin
     begin
       mItem.AddPair('tags', TagsOf(cTagUnnecessary));
     end;
-    mItem.AddPair('data', UsesData(mEntry, mRuleId, ACatalog));
+    mItem.AddPair('data', UsesData(mEntry, mRuleId, ACatalog,
+      (mEntry.State = TUsesEntryState.OnlyImplementation) and IsMovable(mTokens, AText, mEntry.Name, AContext)));
     AItems.AddElement(mItem);
   end;
 end;
