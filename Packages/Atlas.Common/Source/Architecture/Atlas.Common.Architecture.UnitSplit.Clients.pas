@@ -20,6 +20,10 @@ type
     class function Edits(const ATokens: TArray<TPascalToken>; const AUnitName: string;
       const AFiles: TArray<TUnitSplitFile>; const ALineBreak: string; out AEdits: TArray<TTextEdit>): Boolean;
       static;
+    /// <summary>Wie Edits, aber mit allen neuen Units, die die Unit noch nicht einbindet, auch ohne dass sie einen
+    /// ihrer Namen verwendet (Testunits der Ausgangsunit: die Regel unit-without-test prüft die uses).</summary>
+    class function EditsAll(const ATokens: TArray<TPascalToken>; const AUnitName: string;
+      const AFiles: TArray<TUnitSplitFile>; const ALineBreak: string; out AEdits: TArray<TTextEdit>): Boolean; static;
   end;
 
 implementation
@@ -66,8 +70,9 @@ end;
 
 { TUnitSplitClients }
 
-class function TUnitSplitClients.Edits(const ATokens: TArray<TPascalToken>; const AUnitName: string;
-  const AFiles: TArray<TUnitSplitFile>; const ALineBreak: string; out AEdits: TArray<TTextEdit>): Boolean;
+function CollectEdits(const ATokens: TArray<TPascalToken>; const AUnitName: string;
+  const AFiles: TArray<TUnitSplitFile>; const ALineBreak: string; AOnlyUsed: Boolean;
+  out AEdits: TArray<TTextEdit>): Boolean;
 var
   mClauses: TArray<TUsesClauseInfo>;
   mClause, mOther: Integer;
@@ -85,7 +90,8 @@ begin
   try
     for mFile in AFiles do
     begin
-      if mFile.Keeps or Includes(mClauses, mFile.UnitName, mOther) or not UsesAny(mNames, mFile.Declared) then
+      if mFile.Keeps or Includes(mClauses, mFile.UnitName, mOther) or
+        (AOnlyUsed and not UsesAny(mNames, mFile.Declared)) then
       begin
         Continue;
       end;
@@ -108,6 +114,18 @@ begin
     mNames.Free;
   end;
   Result := Length(AEdits) > 0;
+end;
+
+class function TUnitSplitClients.Edits(const ATokens: TArray<TPascalToken>; const AUnitName: string;
+  const AFiles: TArray<TUnitSplitFile>; const ALineBreak: string; out AEdits: TArray<TTextEdit>): Boolean;
+begin
+  Result := CollectEdits(ATokens, AUnitName, AFiles, ALineBreak, True, AEdits);
+end;
+
+class function TUnitSplitClients.EditsAll(const ATokens: TArray<TPascalToken>; const AUnitName: string;
+  const AFiles: TArray<TUnitSplitFile>; const ALineBreak: string; out AEdits: TArray<TTextEdit>): Boolean;
+begin
+  Result := CollectEdits(ATokens, AUnitName, AFiles, ALineBreak, False, AEdits);
 end;
 
 end.

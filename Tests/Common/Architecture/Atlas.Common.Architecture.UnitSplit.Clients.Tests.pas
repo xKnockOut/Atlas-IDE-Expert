@@ -31,6 +31,10 @@ type
     procedure SkipsUnitAlreadyIncluded;
     [Test]
     procedure IgnoresQualifiedNames;
+    [Test]
+    procedure TestUnitGetsEveryNewUnitWithoutUsingTheirNames;
+    [Test]
+    procedure TestUnitSkipsUnitsItAlreadyIncludes;
   end;
 
 implementation
@@ -124,6 +128,26 @@ var
   mText: string;
 begin
   Assert.IsFalse(Apply(ClientText('  Probe', '  Other.MakeBeta;'), mText));
+end;
+
+procedure TUnitSplitClientsTests.TestUnitGetsEveryNewUnitWithoutUsingTheirNames;
+var
+  mText: string;
+  mEdits: TArray<TTextEdit>;
+begin
+  mText := ClientText('  Probe', '  TAlpha.Create;');
+  Assert.IsTrue(TUnitSplitClients.EditsAll(TPascalLexer.Tokenize(mText), 'Probe', FFiles, cBreak, mEdits));
+  Assert.IsTrue(Pos('uses' + cBreak + '  Probe, Probe.Beta, Probe.Gamma;', TTextChanges.Apply(mText, mEdits)) > 0,
+    TTextChanges.Apply(mText, mEdits));
+end;
+
+procedure TUnitSplitClientsTests.TestUnitSkipsUnitsItAlreadyIncludes;
+var
+  mText: string;
+  mEdits: TArray<TTextEdit>;
+begin
+  mText := ClientText('  Probe, Probe.Beta, Probe.Gamma', '  TAlpha.Create;');
+  Assert.IsFalse(TUnitSplitClients.EditsAll(TPascalLexer.Tokenize(mText), 'Probe', FFiles, cBreak, mEdits));
 end;
 
 initialization

@@ -25,6 +25,8 @@ type
     procedure RefusesExistingUnit;
     [Test]
     procedure FollowsCompanionFiles;
+    [Test]
+    procedure TestUnitNamesTheNewUnits;
   end;
 
 implementation
@@ -49,6 +51,9 @@ const
   cProjectFile = 'C:\P\Projekt.dproj';
   cTestProgramFile = 'C:\P\Tests\Tests.dpr';
   cDocFile = 'C:\P\Doku.md';
+  cTestUnitFile = 'C:\P\Lager.Tests.pas';
+  cTextTestUnit =
+    'unit Lager.Tests;'#10'interface'#10'implementation'#10'uses'#10'  Lager;'#10'end.'#10;
   cTextTestProgram =
     'program Tests;'#10'uses'#10'  Lager in ''..\Lager.pas'';'#10'begin'#10'end.'#10;
   cTextDoc = '| Lager | Lager nimmt Waren auf |'#10;
@@ -114,6 +119,10 @@ begin
   else if SameText(AFileName, cDocFile) then
   begin
     Result := cTextDoc;
+  end
+  else if SameText(AFileName, cTestUnitFile) then
+  begin
+    Result := cTextTestUnit;
   end;
 end;
 
@@ -302,6 +311,41 @@ begin
       mWarnings := (mAnswer.GetValue('warnings') as TJSONArray).ToJSON;
       Assert.Contains(mWarnings, 'Doku.md');
       Assert.AreEqual(0, Pos('Projekt.dpr', mWarnings), 'Das Hauptprogramm des Projekts trägt RegisterUnit ein');
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TSplitUnitProtocolTests.TestUnitNamesTheNewUnits;
+var
+  mTree: TSyntaxTree;
+  mAnswer, mDocument: TJSONObject;
+  mItem: TJSONValue;
+  mContext: TSplitUnitContext;
+  mFound: Boolean;
+begin
+  mTree := TSyntaxTreeCache.Parse(cUnitLager);
+  try
+    mContext := Context;
+    mContext.TestUnit := cTestUnitFile;
+    mAnswer := TSplitUnitProtocol.Execute(mTree, cLagerFile, cUnitLager, 10, Groups('Lager.Shelf'), mContext);
+    try
+      mFound := False;
+      for mItem in (mAnswer.GetValue('edit') as TJSONObject).GetValue('documentChanges') as TJSONArray do
+      begin
+        mDocument := TJSONObject(mItem);
+        if (mDocument.GetValue('textDocument') <> nil) and
+          ((mDocument.GetValue('textDocument') as TJSONObject).GetValue('uri').Value =
+          TDocumentUris.FromPath(cTestUnitFile)) then
+        begin
+          mFound := True;
+          Assert.Contains(ApplyDocument(cTextTestUnit, mDocument), '  Lager, Lager.Shelf;');
+        end;
+      end;
+      Assert.IsTrue(mFound, 'Testunit ohne Änderung');
     finally
       mAnswer.Free;
     end;

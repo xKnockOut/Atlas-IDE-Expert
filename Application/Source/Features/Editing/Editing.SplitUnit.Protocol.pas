@@ -40,6 +40,9 @@ type
     /// <summary>Weitere Dateien, die die Ausgangsunit nennen können (andere Projektdateien, Listen, Doku). Projekt-
     /// und Listendateien bekommen Zeilen für die neuen Units, bei den übrigen steht ein Hinweis (#3851).</summary>
     Companions: TArray<string>;
+    /// <summary>Datei der Testunit der Ausgangsunit (Name.Tests); '' ohne. Sie nennt danach alle neuen Units in
+    /// uses, damit die Regel unit-without-test hält (#3851).</summary>
+    TestUnit: string;
     ReadText: TReferenceReadText;
     Exists: TSplitUnitExists;
   end;
@@ -302,6 +305,24 @@ begin
   end;
 end;
 
+/// <summary>Die Testunit der Ausgangsunit bindet alle neuen Units ein.</summary>
+procedure AddTestUnitEdits(AChanges: TWorkspaceChanges; const AContext: TSplitUnitContext; const AUnitName: string;
+  const AFiles: TArray<TUnitSplitFile>);
+var
+  mText: string;
+  mEdits: TArray<TTextEdit>;
+begin
+  if (AContext.TestUnit = '') or not Assigned(AContext.ReadText) or not AContext.ReadText(AContext.TestUnit, mText) then
+  begin
+    Exit;
+  end;
+  if TUnitSplitClients.EditsAll(TPascalLexer.Tokenize(mText), AUnitName, AFiles, TTextLines.LineBreakOf(mText),
+    mEdits) then
+  begin
+    AChanges.Add(AContext.TestUnit, mEdits);
+  end;
+end;
+
 /// <summary>Zeilen der neuen Units in anderen Projektdateien und Listen; ein Hinweis bei den übrigen Dateien, die
 /// die Ausgangsunit nennen. Die Hauptdatei und die Projektdatei des Projekts trägt RegisterUnit ein.</summary>
 procedure AddCompanionEdits(AChanges: TWorkspaceChanges; const AContext: TSplitUnitContext; const AUnitName: string;
@@ -380,6 +401,7 @@ begin
       end;
     end;
     AddClientEdits(mChanges, AContext, AFileName, mProposal.UnitName, mFiles);
+    AddTestUnitEdits(mChanges, AContext, mProposal.UnitName, mFiles);
     AddCompanionEdits(mChanges, AContext, mProposal.UnitName, mFiles);
     for mFile in mFiles do
     begin
