@@ -30,6 +30,10 @@ type
     /// <summary>.dproj des aktiven Projekts; '' ohne.</summary>
     ActiveProject: TFunc<string>;
     Available: TAtlasMatrixAvailable;
+    /// <summary>.dproj aller Projekte der Projektgruppe (in Gruppenreihenfolge); leer ohne Gruppe.</summary>
+    GroupProjects: TFunc<TArray<string>>;
+    /// <summary>Die .groupproj; '' ohne.</summary>
+    GroupFile: TFunc<string>;
     /// <summary>Einstellung build.matrix.</summary>
     Selection: TFunc<string>;
     /// <summary>Läuft schon ein Build (oder Auftrag)?</summary>

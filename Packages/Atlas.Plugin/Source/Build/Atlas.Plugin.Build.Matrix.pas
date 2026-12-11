@@ -27,6 +27,8 @@ type
   public
     /// <summary>Kombination als Text „Config|Plattform“.</summary>
     class function Name(const ACombo: TAtlasMatrixCombo): string; static;
+    /// <summary>Anzeigename: mit dem Projekt davor, wenn die Kombination zu einem Projekt der Gruppe gehört.</summary>
+    class function Caption(const ACombo: TAtlasMatrixCombo): string; static;
     /// <summary>Text der Einstellung (Trenner Komma, Semikolon oder Zeilenumbruch) in Kombinationen; Einträge ohne
     /// „|“ oder mit leerer Hälfte fallen weg, doppelte auch.</summary>
     class function Parse(const AText: string): TArray<TAtlasMatrixCombo>; static;
@@ -54,6 +56,7 @@ implementation
 
 const
   cSeparator = '|';
+  cProjectSeparator = ': ';
 
 function SameCombo(const ALeft, ARight: TAtlasMatrixCombo): Boolean;
 begin
@@ -65,10 +68,12 @@ begin
   Result := AMessage.Severity <> TAtlasCompilerSeverity.Info;
 end;
 
-function MessageKey(const AMessage: TAtlasCompilerMessage): string;
+/// <summary>Meldungen gelten nur innerhalb ihres Projekts als „nur hier“: der Schlüssel trägt das Projekt.</summary>
+function MessageKey(const AProject: string; const AMessage: TAtlasCompilerMessage): string;
 begin
-  Result := AMessage.Code + cSeparator + AnsiLowerCase(ExtractFileName(AMessage.FileName.Replace('/', PathDelim))) +
-    cSeparator + IntToStr(AMessage.Line) + cSeparator + AMessage.Text;
+  Result := AnsiLowerCase(AProject) + cSeparator + AMessage.Code + cSeparator +
+    AnsiLowerCase(ExtractFileName(AMessage.FileName.Replace('/', PathDelim))) + cSeparator +
+    IntToStr(AMessage.Line) + cSeparator + AMessage.Text;
 end;
 
 { TAtlasBuildMatrix }
@@ -76,6 +81,15 @@ end;
 class function TAtlasBuildMatrix.Name(const ACombo: TAtlasMatrixCombo): string;
 begin
   Result := ACombo.Config + cSeparator + ACombo.Platform;
+end;
+
+class function TAtlasBuildMatrix.Caption(const ACombo: TAtlasMatrixCombo): string;
+begin
+  Result := Name(ACombo);
+  if ACombo.Project <> '' then
+  begin
+    Result := ChangeFileExt(ExtractFileName(ACombo.Project), '') + cProjectSeparator + Result;
+  end;
 end;
 
 class function TAtlasBuildMatrix.Parse(const AText: string): TArray<TAtlasMatrixCombo>;
@@ -210,7 +224,7 @@ begin
       mSeen.Clear;
       for mIndex := 0 to High(ARows[mRow].Messages) do
       begin
-        mKey := MessageKey(ARows[mRow].Messages[mIndex]);
+        mKey := MessageKey(ARows[mRow].Combo.Project, ARows[mRow].Messages[mIndex]);
         if IsCounted(ARows[mRow].Messages[mIndex]) and not mSeen.ContainsKey(mKey) then
         begin
           mSeen.Add(mKey, True);
@@ -222,6 +236,22 @@ begin
     end;
   finally
     mSeen.Free;
+  end;
+end;
+
+/// <summary>Zeilen eines Projekts, die gebaut wurden: „nur hier“ gibt es erst ab zwei.</summary>
+function BuiltInProject(const ARows: TArray<TAtlasMatrixRow>; const AProject: string): Integer;
+var
+  mRow: TAtlasMatrixRow;
+begin
+  Result := 0;
+  for mRow in ARows do
+  begin
+    if SameText(mRow.Combo.Project, AProject) and
+      (mRow.State in [TAtlasMatrixState.Succeeded, TAtlasMatrixState.Failed]) then
+    begin
+      Inc(Result);
+    end;
   end;
 end;
 
@@ -243,7 +273,8 @@ begin
   try
     for mRow := 0 to High(ARows) do
     begin
-      if not (ARows[mRow].State in [TAtlasMatrixState.Succeeded, TAtlasMatrixState.Failed]) then
+      if not (ARows[mRow].State in [TAtlasMatrixState.Succeeded, TAtlasMatrixState.Failed]) or
+        (BuiltInProject(ARows, ARows[mRow].Combo.Project) < 2) then
       begin
         Continue;
       end;
@@ -251,7 +282,8 @@ begin
       begin
         mOwners := 0;
         if IsCounted(ARows[mRow].Messages[mIndex]) and
-          mCounts.TryGetValue(MessageKey(ARows[mRow].Messages[mIndex]), mOwners) and (mOwners = 1) then
+          mCounts.TryGetValue(MessageKey(ARows[mRow].Combo.Project, ARows[mRow].Messages[mIndex]), mOwners) and
+          (mOwners = 1) then
         begin
           ARows[mRow].OnlyHere[mIndex] := True;
           Inc(ARows[mRow].OnlyHereCount);

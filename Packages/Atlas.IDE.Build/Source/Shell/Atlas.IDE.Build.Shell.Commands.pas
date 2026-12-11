@@ -294,6 +294,9 @@ begin
     // Alle Konfigurationen und Plattformen bauen (#553): ein Befehl auf Abruf; während des Laufs bricht er ab.
     Command('Atlas.BuildMatrix', TAtlasBuildTextId.MatrixCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunMatrix), MatrixVisible),
+    // Alle Kombinationen aller Projekte der Gruppe bauen (#553).
+    Command('Atlas.BuildMatrixGroup', TAtlasBuildTextId.MatrixGroupCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunMatrixGroup), MatrixVisible),
     // Bau-Zwilling (#2303): ein Befehl auf Abruf; während des Laufs bricht er ab.
     Command('Atlas.BuildTwin', TAtlasBuildTextId.TwinCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunTwin), TwinVisible)];
@@ -422,7 +425,7 @@ begin
     MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary'),
     MenuEntry('Atlas.UnitSources'),
     MenuEntry('Atlas.ConditionalSymbols'),
-    MenuEntry('Atlas.CheckDcus'), MenuEntry('Atlas.BuildMatrix'), MenuEntry('Atlas.BuildTwin')];
+    MenuEntry('Atlas.CheckDcus'), MenuEntry('Atlas.BuildMatrix'), MenuEntry('Atlas.BuildMatrixGroup'), MenuEntry('Atlas.BuildTwin')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then
