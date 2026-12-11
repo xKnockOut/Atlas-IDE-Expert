@@ -583,7 +583,8 @@ begin
   end;
 end;
 
-function TAtlasIdeTestExplorer.Selection(AWithMessage: Boolean): Atlas.IDE.Tests.Testing.ExplorerSeries.TAtlasTestSelection;
+function TAtlasIdeTestExplorer.Selection(AWithMessage: Boolean):
+  Atlas.IDE.Tests.Testing.ExplorerSeries.TAtlasTestSelection;
 begin
   Result := Default(Atlas.IDE.Tests.Testing.ExplorerSeries.TAtlasTestSelection);
   if AWithMessage then
