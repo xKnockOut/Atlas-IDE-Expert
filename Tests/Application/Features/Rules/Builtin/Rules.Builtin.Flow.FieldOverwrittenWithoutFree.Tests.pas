@@ -134,6 +134,9 @@ begin
     '  end;'#10));
   TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create,
     ReloadUnit('  if FRest <> nil then'#10'  begin'#10'    Exit;'#10'  end;'#10'  FZeilen := TStringList.Create;'#10));
+  // Auch ein Interface-Feld als Merker.
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create,
+    ReloadUnit('  if FSchnitt <> nil then'#10'  begin'#10'    Exit;'#10'  end;'#10'  FZeilen := TStringList.Create;'#10));
 end;
 
 procedure TFieldOverwrittenWithoutFreeTests.FreeBeforeIsSilent;

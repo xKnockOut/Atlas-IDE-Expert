@@ -283,7 +283,6 @@ begin
   begin
     Exit;
   end;
-  FreeAndNil(FLine);
   FLine := TAtlasStatusLine.Create(FRegistry, cStatusId, cStatusOrder,
     procedure
     begin

@@ -6,13 +6,14 @@
 // (dann bleibt field-not-freed stumm). Still bleibt die Regel, wenn davor in der Methode
 //   - FFeld.Free, FreeAndNil(FFeld) oder Destroy steht,
 //   - ein Feld der Klasse auf nil geprüft wird (Assigned, = nil, <> nil; auch im Kopf eines umschließenden if;
-//     auch ein anderes Feld: Lazy-Aufbau mit if FTypes = nil),
+//     auch ein anderes, auch ein Interface-Feld: Lazy-Aufbau mit if FTypes = nil),
 //   - FFeld schon zugewiesen wurde (auch nil) oder weitergegeben wird (rechte Seite, Argument),
 // bei Komponenten mit Owner, Feldern vom Typ Interface oder Record, lokalen Variablen sowie in Methoden, die nur
 // einmal laufen: Init, Initialize, AfterConstruction, Loaded, SetUp (DUnit), Methoden von DUnitX-Testklassen
 // (Attribute [Setup], [TearDown], [Test]), OnCreate-Behandlungen (FormCreate(Sender: TObject)) und Methoden,
-// die nur aus Konstruktoren der Klasse aufgerufen werden. Die Freigabe in einer Hilfsmethode davor wird nicht verfolgt. Korrektur: FreeAndNil(FFeld) vor die Zuweisung,
-// wenn sie als eigene Anweisung in einem begin-Block steht.
+// die nur aus Konstruktoren der Klasse aufgerufen werden. Die Freigabe in einer Hilfsmethode davor wird nicht
+// verfolgt. Korrektur: FreeAndNil(FFeld) vor die Zuweisung, wenn sie als eigene Anweisung in einem begin-Block
+// steht.
 
 interface
 
@@ -227,8 +228,9 @@ begin
   Result := mFound;
 end;
 
-/// <summary>Prüft ANode ein Feld der Klasse auf nil? Eine Methode, die so vor dem Erzeugen fragt (auch ein anderes
-/// Feld, if FTypes = nil then …), baut nur beim ersten Aufruf auf (Lazy-Getter, Prepare).</summary>
+/// <summary>Prüft ANode ein Feld der Klasse auf nil (auch ein Interface-Feld)? Eine Methode, die so vor dem Erzeugen
+/// fragt (auch ein anderes Feld, if FLineRef <> nil then Exit), baut nur beim ersten Aufruf auf (Lazy-Getter).
+/// </summary>
 function TOverwriteCheck.ChecksAnyField(ANode: TSyntaxNode; const AFields: TArray<string>): Boolean;
 var
   mChecked: string;
@@ -339,7 +341,7 @@ end;
 
 procedure TOverwriteCheck.ReportCreations(ARoutine: TSyntaxNode);
 var
-  mFields: TArray<string>;
+  mFields, mAllFields: TArray<string>;
   mAssign: TSyntaxNode;
   mPath: string;
 begin
@@ -348,10 +350,11 @@ begin
   begin
     Exit;
   end;
+  mAllFields := ClassFields(FindClassType(FContext.Tree.Root, DeclaredClassName(ClassOf(ARoutine))));
   for mAssign in Creations(ARoutine, mFields, LocalNames(ARoutine)) do
   begin
     mPath := FreedPath(mAssign[0]);
-    if not Guarded(ARoutine, mAssign, mPath, mFields) and not RunsOnce(ARoutine) then
+    if not Guarded(ARoutine, mAssign, mPath, mAllFields) and not RunsOnce(ARoutine) then
     begin
       FReport.Add(NodeRange(mAssign), cTexts[TFieldOverwrittenText.Overwritten].Fmt([mPath, MethodOf(ARoutine)]),
         TRuleConfidence.Medium, InsertFix(mAssign, mPath));
