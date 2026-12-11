@@ -13,11 +13,14 @@ interface
 
 uses
   SysUtils,
-  Classes;
+  Classes,
+  Atlas.Plugin.Files.Contract;
 
 type
-  /// <summary>Wie in Atlas.Plugin.Files.Contract; dort Teil der echten Unit, hier eigenständig.</summary>
-  EAtlasTextFileError = class(Exception);
+  /// <summary>Aliase wie in der echten Unit; die Deklarationen stehen in Atlas.Plugin.Files.Contract.</summary>
+  TAtlasTextEncoding = Atlas.Plugin.Files.Contract.TAtlasTextEncoding;
+  TAtlasTextFileContent = Atlas.Plugin.Files.Contract.TAtlasTextFileContent;
+  EAtlasTextFileError = Atlas.Plugin.Files.Contract.EAtlasTextFileError;
 
   TAtlasTextFile = class
   public

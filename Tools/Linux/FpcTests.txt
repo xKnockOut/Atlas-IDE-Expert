@@ -2349,3 +2349,13 @@ Atlas.Plugin.Completion.SnippetFormat.Tests
 Atlas.IDE.Build.ObsoleteBranches.Hosting.Texts.Tests
 Atlas.IDE.Tests.Testing.Run.Tests
 Atlas.IDE.Welcome.Page.QuickActions.Tests
+Atlas.IDE.Editor.Adapters.CodeEdits.Tests
+Atlas.IDE.Editor.Adapters.EditorElements.Tests
+Atlas.IDE.Editor.Adapters.EditorContributions.Tests
+Atlas.IDE.Editor.Adapters.Sources.Tests
+Atlas.IDE.Editor.Adapters.StickyHeader.Tests
+Atlas.IDE.Editor.Adapters.ProblemFixes.Tests
+Atlas.IDE.Editor.Adapters.EditorMenu.Tests
+Atlas.IDE.Editor.Adapters.EditorCommands.Tests
+Atlas.IDE.Editor.Adapters.ElementHiding.Tests
+Atlas.IDE.Editor.Adapters.EditorKeys.Tests

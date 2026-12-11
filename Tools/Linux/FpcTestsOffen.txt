@@ -27,14 +27,14 @@ Atlas.Plugin.Diagnostics.ExitWatch.Tests	Fehlschläge	3 bestanden, 1 fehlgeschla
 Atlas.Plugin.Diagnostics.Guard.Tests	Fehlschläge	17 bestanden, 10 fehlgeschlagen
 Atlas.Plugin.Diagnostics.LogRedaction.Tests	Fehlschläge	6 bestanden, 2 fehlgeschlagen
 Atlas.Plugin.Editor.MethodToggle.Tests	ohne Tests	keine [Test]-Methode aufgerufen
-Atlas.Plugin.Editor.WorkspacePlan.Tests	übersetzt nicht	Zeile 42: Error: Identifier not found "TAtlasTextFileContent"
+Atlas.Plugin.Editor.WorkspacePlan.Tests	übersetzt nicht	Zeile 69: Error: Identifier idents no member "Load" (Atlas.Plugin.Files.EncodingDefault braucht TAtlasTextFile.Load, das der Ersatz nicht hat)
 Atlas.Plugin.Files.EncodingDefault.Tests	übersetzt nicht	Zeile 69: Error: Identifier idents no member "Load"
 Atlas.Plugin.Files.WatchedChanges.Tests	Fehlschläge	3 bestanden, 1 fehlgeschlagen
 Atlas.Plugin.Lsp.CrashCases.Tests	übersetzt nicht	Zeile 268: Error: Incompatible type for arg no. 2: Got "Boolean", expected "LongInt"
 Atlas.Plugin.Lsp.Session.Tests	übersetzt nicht	Zeile 130: Error: No default property available
-Atlas.Plugin.Settings.Layers.Tests	übersetzt nicht	Zeile 372: Error: Identifier not found "TAtlasTextFileContent"
+Atlas.Plugin.Settings.Layers.Tests	übersetzt nicht	Zeile 386: Error: Identifier idents no member "Decode" (der Ersatz von Atlas.Plugin.Files.TextFile hat nur Lesen und Ersetzen)
 Atlas.Plugin.Setup.Checklist.Tests	Fehlschläge	25 bestanden, 4 fehlgeschlagen
-Atlas.Plugin.Undo.Journal.Tests	übersetzt nicht	Zeile 56: Error: Identifier not found "TAtlasTextFileContent"
+Atlas.Plugin.Undo.Journal.Tests	übersetzt nicht	Zeile 69: Error: Identifier idents no member "Load" (Atlas.Plugin.Files.EncodingDefault braucht TAtlasTextFile.Load, das der Ersatz nicht hat)
 Atlas.Text.Lines.Tests	Fehlschläge	28 bestanden, 1 fehlgeschlagen
 Core.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
 Core.Linter.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
