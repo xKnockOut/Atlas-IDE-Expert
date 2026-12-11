@@ -599,6 +599,8 @@ Rules.Builtin.MemberHiding.Tests
 Rules.Builtin.MethodWithoutSelf.Tests
 Rules.Builtin.Metrics.Tests
 Rules.Builtin.Ownership.Tests
+Rules.Builtin.Ownership.ContainerItems.Tests
+Rules.Builtin.Ownership.CreatedObjects.Tests
 Rules.Builtin.Packages.Tests
 Rules.Builtin.Platform.Tests
 Rules.Builtin.Properties.Tests
