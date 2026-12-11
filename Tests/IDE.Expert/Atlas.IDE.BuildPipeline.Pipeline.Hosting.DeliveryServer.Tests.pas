@@ -28,6 +28,10 @@ type
     /// <summary>Ohne Sitzung wird nichts gefragt.</summary>
     [Test]
     procedure NoSessionNoQuery;
+    /// <summary>Mit Sitzung: der Befehl bekommt die Argumente, die Antwort liefert die Dateien; eine Fehlerantwort
+    /// des Servers ist keine Prüfung.</summary>
+    [Test]
+    procedure QueryAsksTheServer;
   end;
 
 implementation
@@ -35,6 +39,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Tests.LspSessionFake,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer;
 
@@ -123,6 +128,29 @@ var
 begin
   Assert.IsFalse(TAtlasIdeDeliveryServer.Query(nil, 'K.dproj', 'Win64', nil, nil, mFiles));
   Assert.AreEqual(0, Integer(Length(mFiles)));
+end;
+
+procedure TAtlasIdeDeliveryServerTests.QueryAsksTheServer;
+var
+  mFake: TAtlasLspSessionFake;
+  mFiles: TAtlasDeliveryFiles;
+begin
+  mFake := TAtlasLspSessionFake.Create('"result":{"libraries":[{"name":"a.dll","kind":"load"}],"required":["b.ini"]}');
+  try
+    Assert.IsTrue(TAtlasIdeDeliveryServer.Query(mFake.Session, 'K.dproj', 'Win64', nil, nil, mFiles));
+    Assert.AreEqual(2, Integer(Length(mFiles)));
+    Assert.IsTrue(mFake.Sent.Contains(TAtlasIdeDeliveryServer.cCommand), 'Befehl');
+    Assert.IsTrue(mFake.Sent.Contains('K.dproj'), 'Projekt als Argument');
+  finally
+    mFake.Free;
+  end;
+  mFake := TAtlasLspSessionFake.Create('"error":{"code":-32603,"message":"kaputt"}');
+  try
+    Assert.IsFalse(TAtlasIdeDeliveryServer.Query(mFake.Session, 'K.dproj', 'Win64', nil, nil, mFiles));
+    Assert.AreEqual(0, Integer(Length(mFiles)));
+  finally
+    mFake.Free;
+  end;
 end;
 
 initialization
