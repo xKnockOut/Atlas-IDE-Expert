@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 103 |
+| [Fehler finden](#gruppe-find-bugs) | 104 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 7 |
@@ -102,6 +102,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`event-handler-not-unhooked`](#event-handler-not-unhooked) | Ereignis eines fremden Objekts nicht zurückgesetzt | Bug | Hinweis |
 | [`interface-object-mixed`](#interface-object-mixed) | Objekt mit Referenzzählung als Objekt und als Interface benutzt | Bug | Warnung |
 | [`create-to-const-interface-param`](#create-to-const-interface-param) | Neues Objekt direkt an einen const-Interface-Parameter | Bug | Warnung |
+| [`create-result-discarded`](#create-result-discarded) | Zugriff auf ein neues Objekt, das nirgends gespeichert wird | Bug | Warnung |
 | [`interface-cycle-without-weak`](#interface-cycle-without-weak) | Interfaces halten sich gegenseitig ohne [weak] | Bug | Hinweis |
 | [`stringlist-objects-leak`](#stringlist-objects-leak) | Objekte in einer TStringList ohne Besitz | Bug | Warnung |
 | [`message-handler-without-inherited`](#message-handler-without-inherited) | Message-Handler ohne inherited | Bug | Warnung |
@@ -6300,6 +6301,33 @@ Richtig:
 ```pascal
 var mToken: ICheckToken := TCheckToken.Create;
 CheckFile(mFile, mToken);
+```
+
+<a id="create-result-discarded"></a>
+### create-result-discarded
+
+**Zugriff auf ein neues Objekt, das nirgends gespeichert wird** · Bug · Warnung · Gruppe Fehler finden
+
+T.Create(...).Name (Zugriff auf Methode, Eigenschaft oder Feld) einer Klasse ohne Owner: Das Objekt wird nur für diesen einen Zugriff angelegt und nirgends gespeichert, also nie freigegeben. Bei einer Klasse mit Referenzzählung (Nachfahre von TInterfacedObject) hängt es an keiner Interface-Referenz, der Zähler bleibt bei 0, und der Zugriff läuft über die Klasse, nicht über ein Interface. Gemeldet wird nur, wenn der Zugriff das Objekt sicher nicht selbst zurückgibt: eine Prozedur oder ein Mitglied mit Werttyp (string, Zahl, Boolean, Record, Aufzählung), aufgelöst über den Symbolindex. Still, wenn das Mitglied eine Klasse oder ein Interface liefert (Builder- und fluente Aufrufe wie TStringBuilder.Create.Append(...) liefern oft Self), wenn es überladen ist oder nicht gefunden wird, bei Free, Destroy, DisposeOf und Release, bei Komponenten mit Owner, Threads, Records und Klassen, deren Vorfahren nicht bis TObject bekannt sind. Abgegrenzt von create-without-assignment (T.Create als eigene Anweisung) und create-to-const-interface-param (das Objekt ist Argument eines const-Interface-Parameters): Hier endet die Anweisung mit dem Zugriff, das Objekt ist der Empfänger. Konfidenz mittel. Sichere Schnellkorrektur bei einer Klasse mit Referenzzählung: (T.Create as IX).Name, wenn die Klasse genau ein Interface hat, das den Namen deklariert; sonst keine Schnellkorrektur, denn eine lokale Variable mit try ... finally ändert den Ablauf.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix create-result-discarded`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+Mit Treffer:
+
+```pascal
+function RuleName: string;
+begin
+  Result := TRule.Create.Descriptor.Name;
+end;
+```
+
+Richtig:
+
+```pascal
+function RuleName: string;
+begin
+  Result := (TRule.Create as IRule).Descriptor.Name;
+end;
 ```
 
 <a id="interface-cycle-without-weak"></a>
