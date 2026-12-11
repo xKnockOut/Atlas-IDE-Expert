@@ -588,7 +588,12 @@
         <DCCReference Include="Source\Adapters\Adapters.Lsp.ExeSize.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.DocumentLinks.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.Arrangement.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.Blocks.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.Headers.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.Placement.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.Review.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.ReorderMember.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.ReorderMember.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.pas"/>

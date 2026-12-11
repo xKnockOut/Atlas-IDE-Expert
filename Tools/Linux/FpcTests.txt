@@ -466,6 +466,7 @@ Editing.InvertBoolean.Protocol.Tests
 Editing.LearnedSuggestions.Protocol.Tests
 Editing.LearnedSuggestions.Tests
 Editing.MaintenanceCommands.Tests
+Editing.MethodOrder.Parts.Tests
 Editing.MethodOrder.Protocol.Tests
 Editing.MoveClass.Protocol.Tests
 Editing.MoveMember.Protocol.Tests
