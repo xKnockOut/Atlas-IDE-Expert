@@ -4050,6 +4050,8 @@ uses
   Rules.Builtin.TypeDeclarations.Texts in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.TypeDeclarations.Texts.pas',
   Rules.Builtin.TypeKinds in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.TypeKinds.pas',
   Rules.Builtin.TypeMismatch in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.TypeMismatch.pas',
+  Rules.Builtin.TypeMismatch.Check in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.TypeMismatch.Check.pas',
+  Rules.Builtin.TypeMismatch.Texts in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.TypeMismatch.Texts.pas',
   Rules.Builtin.TypeMismatch.ProcShapes in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.TypeMismatch.ProcShapes.pas',
   Rules.Builtin.TypeRestrictions in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.TypeRestrictions.pas',
   Rules.Builtin.TypeRestrictions.Attributes in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.TypeRestrictions.Attributes.pas',

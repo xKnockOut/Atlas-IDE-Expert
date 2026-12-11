@@ -290,6 +290,8 @@ uses
   Rules.Builtin.TypeDeclarations.Texts in 'Source\Features\Rules\Builtin\Rules.Builtin.TypeDeclarations.Texts.pas',
   Rules.Builtin.TypeKinds in 'Source\Features\Rules\Builtin\Rules.Builtin.TypeKinds.pas',
   Rules.Builtin.TypeMismatch in 'Source\Features\Rules\Builtin\Rules.Builtin.TypeMismatch.pas',
+  Rules.Builtin.TypeMismatch.Check in 'Source\Features\Rules\Builtin\Rules.Builtin.TypeMismatch.Check.pas',
+  Rules.Builtin.TypeMismatch.Texts in 'Source\Features\Rules\Builtin\Rules.Builtin.TypeMismatch.Texts.pas',
   Rules.Builtin.TypeMismatch.ProcShapes in 'Source\Features\Rules\Builtin\Rules.Builtin.TypeMismatch.ProcShapes.pas',
   Rules.Builtin.TypeRestrictions in 'Source\Features\Rules\Builtin\Rules.Builtin.TypeRestrictions.pas',
   Rules.Builtin.TypeRestrictions.Attributes in 'Source\Features\Rules\Builtin\Rules.Builtin.TypeRestrictions.Attributes.pas',
