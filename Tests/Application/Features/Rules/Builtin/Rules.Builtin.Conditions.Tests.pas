@@ -119,6 +119,11 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Rules.Builtin.Conditions,
+  Rules.Builtin.Conditions.RedundantJump,
+  Rules.Builtin.Conditions.LoopRunsAtMostOnce,
+  Rules.Builtin.Conditions.LoopConditionUnchanged,
+  Rules.Builtin.Conditions.InfiniteLoop,
+  Rules.Builtin.Conditions.ConstantCondition,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;

@@ -45,6 +45,7 @@ uses
   Rules.Contract,
   Rules.Builtin,
   Rules.Builtin.Ownership,
+  Rules.Builtin.Ownership.CreateWithoutAssignment,
   Rules.Builtin.Ownership.ConstInterfaceArgs,
   Rules.Builtin.Ownership.CreateResult,
   Atlas.Common.Documents.TextChanges,

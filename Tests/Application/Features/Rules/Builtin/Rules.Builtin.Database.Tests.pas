@@ -62,6 +62,8 @@ uses
   Rules.Contract,
   Rules.Builtin,
   Rules.Builtin.Database,
+  Rules.Builtin.Database.SqlWriteWithoutWhere,
+  Rules.Builtin.Database.SqlSelectStar,
   Atlas.Tests.RuleAssert,
   Rules.Profiles,
   Atlas.Common.Findings.Contract;

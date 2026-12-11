@@ -69,6 +69,7 @@ uses
   Rules.Engine,
   Rules.Builtin.FreeFields,
   Rules.Builtin.Ownership,
+  Rules.Builtin.Ownership.CreateWithoutAssignment,
   Rules.Builtin.Ownership.LocalObjects,
   Rules.Internals.OwnershipTree,
   Atlas.Tests.SymbolIndex,
