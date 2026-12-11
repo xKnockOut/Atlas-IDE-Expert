@@ -340,6 +340,7 @@ uses
   Atlas.Common.Architecture.UnitSplit.Report.Tests in 'Common\Architecture\Atlas.Common.Architecture.UnitSplit.Report.Tests.pas',
   Atlas.Common.Architecture.UnitSplit.Writer.Tests in 'Common\Architecture\Atlas.Common.Architecture.UnitSplit.Writer.Tests.pas',
   Atlas.Common.Architecture.UnitSplit.Clients.Tests in 'Common\Architecture\Atlas.Common.Architecture.UnitSplit.Clients.Tests.pas',
+  Atlas.Common.Architecture.UnitSplit.Companions.Tests in 'Common\Architecture\Atlas.Common.Architecture.UnitSplit.Companions.Tests.pas',
   Lsp.UnitRelations.Tests in 'Application\Features\Lsp\Lsp.UnitRelations.Tests.pas',
   Lsp.GroupOrder.Tests in 'Application\Features\Lsp\Lsp.GroupOrder.Tests.pas',
   Lsp.BuildFingerprint.Tests in 'Application\Features\Lsp\Lsp.BuildFingerprint.Tests.pas',
