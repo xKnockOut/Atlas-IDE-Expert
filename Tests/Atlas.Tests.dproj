@@ -672,6 +672,10 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.DelphiSemantics.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.IgnoredResult.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Events.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Ownership.ContainerItems.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Ownership.CreatedObjects.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.ContainerItems.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.CreatedObjects.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.LocalObjects.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Ownership.CreateOrder.Tests.pas"/>

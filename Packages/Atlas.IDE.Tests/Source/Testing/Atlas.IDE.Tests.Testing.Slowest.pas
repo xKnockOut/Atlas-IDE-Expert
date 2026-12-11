@@ -56,6 +56,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tests.Testing.Contract.Durations,
+  Atlas.IDE.Tests.Testing.Contract.Slowdown,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.TestNavigation,
   Atlas.IDE.Tests.Testing.Host,

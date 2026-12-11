@@ -87,6 +87,8 @@ procedure TAtlasPatternApplyTests.TearDown;
 begin
   FWrites.Free;
   FWrites := nil;
+  FFile := '';
+  FRules := '';
   TAtlasStrings.Language := FLanguage;
 end;
 

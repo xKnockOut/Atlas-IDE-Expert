@@ -26,8 +26,10 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Diagnostics.Contract,
   System.SysUtils,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Files.Service,
@@ -60,17 +62,10 @@ begin
       Result := TAtlasIdeFiles.ActiveProjectFile;
     end;
   // Änderungen am Code, die ein Modul bei der Registry anmeldet (Editor); nil ohne.
-  mServices.CodeEdits :=
-    function: IAtlasCodeEdits
-    var
-      mItem: IInterface;
-    begin
-      Result := nil;
-      for mItem in AtlasModuleRegistry.FindAll(IAtlasCodeEdits) do
-      begin
-        Result := mItem as IAtlasCodeEdits;
-      end;
-    end;
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasCodeEdits, mServices.CodeEdits) then
+  begin
+    mServices.CodeEdits := nil;
+  end;
   mServices.Message :=
     procedure(AText: string)
     begin

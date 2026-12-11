@@ -21,7 +21,7 @@ type
   private
     FLanguage: TAtlasLanguage;
     function Parsed(const AJson: string): TAtlasBaselineReport;
-    function Model(const AJson: string): TAtlasBaselineViewModel;
+    function Model(const AJson: string): IAtlasBaselineView;
   public
     [Setup]
     procedure Setup;
@@ -135,7 +135,7 @@ begin
   Assert.IsTrue(TAtlasBaselineReports.ParseAnswer(AJson, Result), 'Antwort lesbar');
 end;
 
-function TAtlasBaselineReportTests.Model(const AJson: string): TAtlasBaselineViewModel;
+function TAtlasBaselineReportTests.Model(const AJson: string): IAtlasBaselineView;
 begin
   Result := TAtlasBaselineViewModel.Create(Parsed(AJson), nil);
 end;

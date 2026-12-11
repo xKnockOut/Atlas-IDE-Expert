@@ -129,6 +129,7 @@
         <DCCReference Include="Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Contract.pas"/>
         <DCCReference Include="Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Report.pas"/>
         <DCCReference Include="Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Texts.pas"/>
+        <DCCReference Include="Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Actions.pas"/>
         <DCCReference Include="Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Texts.pas"/>
         <DCCReference Include="Source\IdeErrors\Atlas.IDE.Rules.IdeErrors.Hosting.Reader.pas"/>

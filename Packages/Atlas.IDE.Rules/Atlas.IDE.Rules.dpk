@@ -68,6 +68,7 @@ contains
   Atlas.IDE.Rules.DfmRules.Hosting.Texts in 'Source\DfmRules\Hosting\Atlas.IDE.Rules.DfmRules.Hosting.Texts.pas',
   Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter in 'Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter.pas',
   Atlas.IDE.Rules.FalseAlarm.Contract in 'Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Contract.pas',
+  Atlas.IDE.Rules.FalseAlarm.Hosting.Actions in 'Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Actions.pas',
   Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog in 'Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog.pas',
   Atlas.IDE.Rules.FalseAlarm.Hosting.Texts in 'Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Texts.pas',
   Atlas.IDE.Rules.FalseAlarm.Report in 'Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Report.pas',

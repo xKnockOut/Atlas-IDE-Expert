@@ -19,6 +19,7 @@ uses
   Rules.Builtin.Ownership,
   Rules.Builtin.Ownership.RawMemory,
   Rules.Builtin.Ownership.StringListObjects,
+  Rules.Builtin.Ownership.ContainerItems,
   Rules.Builtin.Ownership.ComponentInterface,
   Rules.Builtin.Ownership.LocalObjects,
   Rules.Builtin.Ownership.CreateOrder,
@@ -32,6 +33,7 @@ begin
   RegisterOwnershipRules(ARegistry);
   RegisterOwnershipRawMemoryRules(ARegistry);
   RegisterOwnershipStringListObjectsRules(ARegistry);
+  RegisterOwnershipContainerItemsRules(ARegistry);
   RegisterOwnershipComponentInterfaceRules(ARegistry);
   RegisterOwnershipLocalObjectRules(ARegistry);
   RegisterOwnershipCreateOrderRules(ARegistry);

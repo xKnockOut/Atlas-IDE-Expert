@@ -133,6 +133,12 @@ end;
 procedure TAtlasInternalErrorsServiceTests.TearDown;
 begin
   TAtlasIdeInternalErrors.Uninstall;
+  FChoice := Default(TAtlasInternalChoice);
+  FChooserError := Default(TAtlasInternalError);
+  FMemoryAtRestart := '';
+  FMemory := '';
+  FReportFolder := '';
+  FReportText := '';
   FChooserSteps := nil;
   FDcuFiles := nil;
   FDeleted := nil;

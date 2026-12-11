@@ -36,6 +36,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Types,
   System.Math,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Contract.Insight,
