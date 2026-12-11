@@ -44,7 +44,7 @@ type
     procedure SaveClick(Sender: TObject);
     procedure SaveDone(const AOutcome: TAtlasComponentsSaveOutcome);
     procedure ShowFailure(const AOutcome: TAtlasComponentsSaveOutcome);
-    procedure CloseQuery(Sender: TObject; var ACanClose: Boolean);
+    procedure HandleCloseQuery(Sender: TObject; var ACanClose: Boolean);
   public
     constructor CreateDialog(AOwner: TComponent; const ADetails: TAtlasComponentDetails; AHasProject: Boolean);
     /// <summary>Die Eingaben als Angaben (InProject nach „Speichern in“).</summary>
@@ -91,7 +91,7 @@ begin
   FCancel := mButtons.AddButton(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogCancel),
     TAtlasButtonKind.Cancel);
   FSave.OnClick := SaveClick;
-  OnCloseQuery := CloseQuery;
+  OnCloseQuery := HandleCloseQuery;
   FitHeight;
   ActiveControl := FFields.License;
 end;
@@ -227,7 +227,7 @@ begin
   end;
 end;
 
-procedure TAtlasComponentDetailsDialog.CloseQuery(Sender: TObject; var ACanClose: Boolean);
+procedure TAtlasComponentDetailsDialog.HandleCloseQuery(Sender: TObject; var ACanClose: Boolean);
 begin
   ACanClose := not FBusy;
 end;

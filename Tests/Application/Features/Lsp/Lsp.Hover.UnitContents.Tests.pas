@@ -218,13 +218,13 @@ begin
   try
     mContents.AddSections(mSections);
     // Benutzt: Klassen; weiter: Klassen, Interfaces, Records, Aufzählungen, Sonstige.
-    Assert.AreEqual(6, mSections.Count);
+    Assert.AreEqual(6, Integer(mSections.Count));
     mSection := mSections.Items[0] as TJSONObject;
     Assert.AreEqual('unitContents', mSection.GetValue<string>('kind'));
     Assert.AreEqual('IN DIESER DATEI BENUTZT (2)', mSection.GetValue<string>('heading'));
     Assert.AreEqual('Klassen', mSection.GetValue<string>('name'));
     mRuns := mSection.GetValue<TJSONArray>('runs');
-    Assert.AreEqual(3, mRuns.Count);
+    Assert.AreEqual(3, Integer(mRuns.Count));
     Assert.AreEqual('ref', mRuns.Items[0].GetValue<string>('kind'));
     Assert.AreEqual('TKunde', mRuns.Items[0].GetValue<string>('text'));
     Assert.AreEqual(cWerkFile, mRuns.Items[0].GetValue<string>('file'));

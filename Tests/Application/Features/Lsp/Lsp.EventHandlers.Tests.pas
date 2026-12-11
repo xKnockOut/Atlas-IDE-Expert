@@ -216,7 +216,7 @@ begin
     Assert.AreEqual(1, (mJson as TJSONObject).GetValue<Integer>('format'));
     Assert.AreEqual(1, (mJson as TJSONObject).GetValue<Integer>('unresolved'));
     mHandlers := (mJson as TJSONObject).GetValue<TJSONArray>('handlers');
-    Assert.AreEqual(3, mHandlers.Count);
+    Assert.AreEqual(3, Integer(mHandlers.Count));
     mItem := mHandlers.Items[0] as TJSONObject;
     Assert.AreEqual('TfrmKunde', mItem.GetValue<string>('form'));
     Assert.AreEqual('btnSpeichern', mItem.GetValue<string>('component'));

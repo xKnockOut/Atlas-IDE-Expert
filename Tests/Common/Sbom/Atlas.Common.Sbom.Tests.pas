@@ -703,7 +703,7 @@ begin
     Assert.IsTrue(FindComponent(mDocument, TSbomComponentKind.RuntimeLibrary, 'libeay32.dll', mComponent));
     Assert.AreEqual('1.0.2.21', mComponent.Version);
     Assert.AreEqual('OpenSSL Project', mComponent.Supplier);
-    Assert.AreEqual(64, Length(mComponent.Sha256));
+    Assert.AreEqual(64, Integer(Length(mComponent.Sha256)));
     Assert.AreEqual('MainForm (LoadLibrary)', mComponent.Reason);
     Assert.IsFalse(FindComponent(mDocument, TSbomComponentKind.RuntimeLibrary, 'kernel32.dll', mComponent));
   finally
@@ -742,7 +742,7 @@ begin
   try
     mDocument := TSbom.Build(mFixture.Inputs);
     Assert.AreEqual('3.2.0.0', mDocument.Root.Version);
-    Assert.AreEqual(64, Length(mDocument.Root.Sha256));
+    Assert.AreEqual(64, Integer(Length(mDocument.Root.Sha256)));
     Assert.AreEqual('app-kasse', mDocument.Root.Ref);
   finally
     mFixture.Free;

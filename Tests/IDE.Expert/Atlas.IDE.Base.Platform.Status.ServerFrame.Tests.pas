@@ -107,7 +107,7 @@ begin
     mFrame.SetSnapshot(Sample, False, 0);
     Assert.AreEqual(TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowNoServer), mFrame.Header.Caption);
     Assert.IsFalse(mFrame.Buttons.RebuildButton.Enabled, 'ohne Server kein Neuaufbau');
-    Assert.AreEqual(0, mFrame.Tables.Units.Items.Count, 'ohne Server leer');
+    Assert.AreEqual(0, Integer(mFrame.Tables.Units.Items.Count), 'ohne Server leer');
     mFrame.SetSnapshot(Default(TAtlasServerSnapshot), True, 0);
     Assert.AreEqual(TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowWaiting), mFrame.Header.Caption);
     mSnapshot := Sample;
@@ -138,9 +138,9 @@ begin
     mFrame := TAtlasServerFrame.Create(mHost);
     mFrame.Parent := mHost;
     mFrame.SetSnapshot(Sample, True, 0);
-    Assert.AreEqual(1, mFrame.Tables.Units.Items.Count);
-    Assert.AreEqual(1, mFrame.Tables.Rules.Items.Count);
-    Assert.AreEqual(2, mFrame.Tables.Requests.Items.Count);
+    Assert.AreEqual(1, Integer(mFrame.Tables.Units.Items.Count));
+    Assert.AreEqual(1, Integer(mFrame.Tables.Rules.Items.Count));
+    Assert.AreEqual(2, Integer(mFrame.Tables.Requests.Items.Count));
     Assert.AreEqual('Haupt', mFrame.Tables.Units.Items[0].Caption);
     Assert.AreEqual('unused-uses', mFrame.Tables.Rules.Items[0].Caption);
     Assert.AreEqual('3', mFrame.Tables.Rules.Items[0].SubItems[1]);
@@ -239,9 +239,9 @@ begin
     mFrame.SetAssistants(nil);
     Assert.IsTrue(string(mFrame.Assistants.Summary.Caption).StartsWith('Kein KI-Assistent'),
       mFrame.Assistants.Summary.Caption);
-    Assert.AreEqual(0, mFrame.Assistants.List.Items.Count);
+    Assert.AreEqual(0, Integer(mFrame.Assistants.List.Items.Count));
     mFrame.SetAssistants(TArray<TMcpAssistantSession>.Create(AssistantSession));
-    Assert.AreEqual(2, mFrame.Assistants.List.Items.Count);
+    Assert.AreEqual(2, Integer(mFrame.Assistants.List.Items.Count));
     mCells := mFrame.Assistants.Cells(0);
     Assert.AreEqual('Assistent A (4711)', mCells[0]);
     Assert.AreEqual('check_code', mCells[1]);

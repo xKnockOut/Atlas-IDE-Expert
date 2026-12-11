@@ -47,6 +47,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Problems.Plan,
   Atlas.ToolsApi.Editor.Buffer,

@@ -7,6 +7,7 @@
 interface
 
 uses
+  System.SysUtils,
   DUnitX.TestFramework;
 
 type
@@ -61,7 +62,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.Classes,
   System.IOUtils,
   Atlas.Text.Lines,

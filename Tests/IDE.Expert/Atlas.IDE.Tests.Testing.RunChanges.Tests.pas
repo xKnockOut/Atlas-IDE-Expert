@@ -281,7 +281,7 @@ begin
     mBook.Apply([mEntry]);
     mEntry.Change := TAtlasTestChange.StillRed;
     mBook.Apply([mEntry]);
-    Assert.AreEqual(1, mBook.Count, 'ein Eintrag je Test');
+    Assert.AreEqual(1, Integer(mBook.Count), 'ein Eintrag je Test');
     Assert.IsTrue(mBook.Find(cBucht, mEntry) and (mEntry.Change = TAtlasTestChange.StillRed), 'der neueste gilt');
   finally
     mBook.Free;
@@ -314,7 +314,7 @@ begin
     FHistory.Add(cBucht, Mark(0, True, BodyOfTest(0)));
     mBook.Apply(Compare(FHistory, [CaseOf('Bucht', TTestOutcome.Failed)]));
     mBook.Clear;
-    Assert.AreEqual(0, mBook.Count);
+    Assert.AreEqual(0, Integer(mBook.Count));
   finally
     mBook.Free;
   end;

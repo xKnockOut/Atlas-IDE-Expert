@@ -235,7 +235,7 @@ begin
     Assert.AreEqual(TTypeAliasProtocol.cIntroduceKind, mActions[0].GetValue<string>('kind'));
     Assert.AreEqual(TTypeAliasProtocol.cClientCommand, mActions[0].GetValue<string>('command.command'));
     mArguments := mActions[0].GetValue<TJSONArray>('command.arguments');
-    Assert.AreEqual(4, mArguments.Count);
+    Assert.AreEqual(4, Integer(mArguments.Count));
     Assert.AreEqual(TDocumentUris.FromPath(cKundenFile), mArguments.Items[0].Value);
     Assert.AreEqual(11, mArguments.Items[1].GetValue<Integer>('line'));
     Assert.AreEqual(13, mArguments.Items[1].GetValue<Integer>('character'));
@@ -273,7 +273,7 @@ begin
     Assert.AreEqual(TTypeAliasProtocol.cInlineKind, mActions[0].GetValue<string>('kind'));
     Assert.AreEqual(TTypeAliasProtocol.cInlineClientCommand, mActions[0].GetValue<string>('command.command'));
     mArguments := mActions[0].GetValue<TJSONArray>('command.arguments');
-    Assert.AreEqual(2, mArguments.Count);
+    Assert.AreEqual(2, Integer(mArguments.Count));
     Assert.AreEqual(6, mArguments.Items[1].GetValue<Integer>('line'));
     Assert.AreEqual(2, mArguments.Items[1].GetValue<Integer>('character'));
   finally

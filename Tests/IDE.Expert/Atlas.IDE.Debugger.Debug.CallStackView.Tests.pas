@@ -257,7 +257,7 @@ begin
   mStack := QueuedStack;
   mStack.InsertOrigin(0, 'Eingereiht mit TThread.Queue von Thread 4120', EnqueueFrames);
   // Überschrift und der eigene Rahmen der Einreihung; ThreadProc und Kernel darunter fallen weg.
-  Assert.AreEqual(6, mStack.Count);
+  Assert.AreEqual(6, Integer(mStack.Count));
   Assert.AreEqual('Eingereiht mit TThread.Queue von Thread 4120', mStack.Entries[1].Text);
   Assert.AreEqual('', mStack.Entries[1].UnitName);
   Assert.AreEqual('', mStack.Entries[1].Location);
@@ -272,7 +272,7 @@ begin
   Assert.AreEqual(3, mRows[3].First);
   // Außerhalb des Stapels nichts.
   mStack.InsertOrigin(9, 'X', EnqueueFrames);
-  Assert.AreEqual(6, mStack.Count);
+  Assert.AreEqual(6, Integer(mStack.Count));
 end;
 
 procedure TAtlasDebugStackViewTests.CompareIgnoresOrigin;
@@ -299,8 +299,8 @@ begin
   try
     mHistory.Remember(mStack);
     Assert.IsTrue(mHistory.Previous(mStack.Key, mPrevious));
-    Assert.AreEqual(4, mPrevious.Count);
-    Assert.AreEqual(4, mStack.WithoutOrigin.Count);
+    Assert.AreEqual(4, Integer(mPrevious.Count));
+    Assert.AreEqual(4, Integer(mStack.WithoutOrigin.Count));
   finally
     mHistory.Free;
   end;

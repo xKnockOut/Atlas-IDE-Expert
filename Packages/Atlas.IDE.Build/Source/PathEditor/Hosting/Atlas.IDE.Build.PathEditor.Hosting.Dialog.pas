@@ -91,6 +91,7 @@ uses
   System.UITypes,
   Winapi.Windows,
   Vcl.Graphics,
+  Vcl.ExtCtrls,
   Vcl.Dialogs,
   Atlas.Plugin.Projects.PathList,
   Atlas.Plugin.Style.Signal,

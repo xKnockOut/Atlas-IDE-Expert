@@ -102,6 +102,7 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Coverage.Report;
@@ -504,21 +505,21 @@ begin
     Assert.AreEqual(3, mRoot.GetValue<Integer>('gapCount'));
     Assert.IsFalse(mRoot.GetValue<Boolean>('building'));
     mRules := mRoot.GetValue<TJSONArray>('rules');
-    Assert.AreEqual(2, mRules.Count);
+    Assert.AreEqual(2, Integer(mRules.Count));
     Assert.AreEqual('inherited-call', TJSONObject(mRules.Items[1]).GetValue<string>('id'));
     Assert.IsTrue(TJSONObject(mRules.Items[1]).GetValue<Boolean>('partial'));
     mHints := mRoot.GetValue<TJSONArray>('hints');
-    Assert.AreEqual(1, mHints.Count);
+    Assert.AreEqual(1, Integer(mHints.Count));
     Assert.AreEqual('noRuntimeSources', mHints.Items[0].Value);
     mGaps := mRoot.GetValue<TJSONArray>('gaps');
-    Assert.AreEqual(3, mGaps.Count);
+    Assert.AreEqual(3, Integer(mGaps.Count));
     mGap := TJSONObject(mGaps.Items[0]);
     Assert.AreEqual('Vcl.Foo', mGap.GetValue<string>('unit'));
     Assert.AreEqual('notOnPaths', mGap.GetValue<string>('reason'));
     Assert.AreEqual(14, mGap.GetValue<Integer>('users'));
     Assert.AreEqual(3, mGap.GetValue<Integer>('projectUsers'));
     mExamples := mGap.GetValue<TJSONArray>('examples');
-    Assert.AreEqual(2, mExamples.Count);
+    Assert.AreEqual(2, Integer(mExamples.Count));
     Assert.AreEqual('implementation', TJSONObject(mExamples.Items[1]).GetValue<string>('section'));
     Assert.AreEqual('.dcu', TJSONObject(mGaps.Items[1]).GetValue<string>('detail'));
     Assert.AreEqual('inactiveBranch', TJSONObject(mGaps.Items[2]).GetValue<string>('reason'));

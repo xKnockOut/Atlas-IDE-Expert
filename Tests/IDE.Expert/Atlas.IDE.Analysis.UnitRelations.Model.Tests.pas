@@ -178,7 +178,7 @@ begin
     Assert.IsFalse(mCache.TryGet('C:\P\B.pas', False, mJson));
     mCache.Put('', False, 'x');
     mCache.Put('C:\P\B.pas', False, '');
-    Assert.AreEqual(2, mCache.Count, 'leere Werte nicht merken');
+    Assert.AreEqual(2, Integer(mCache.Count), 'leere Werte nicht merken');
     // A (direkt) wieder anfassen, dann bis über die Grenze füllen: A bleibt, A (alle) fällt heraus.
     mCache.Put('C:\P\A.pas', False, 'neu');
     for mIndex := 1 to TAtlasUnitRelationsCache.cCapacity - 1 do
@@ -190,7 +190,7 @@ begin
     Assert.IsTrue(mCache.TryGet('C:\P\A.pas', False, mJson));
     Assert.AreEqual('neu', mJson);
     mCache.Clear;
-    Assert.AreEqual(0, mCache.Count);
+    Assert.AreEqual(0, Integer(mCache.Count));
   finally
     mCache.Free;
   end;

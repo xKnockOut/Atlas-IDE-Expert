@@ -101,7 +101,7 @@ class function TShellRuntimeFiles.Host: TCoreRuntimeFilesHost;
 begin
   Result := Default(TCoreRuntimeFilesHost);
   Result.Sbom := TShellSbom.Host;
-  Result.Search := SearchFunc;
+  Result.Search := SearchFunc();
 end;
 
 class procedure TShellRuntimeFiles.Attach(ACommands: TLspCommands; AWorkspaces: TShellWorkspaceRegistry;

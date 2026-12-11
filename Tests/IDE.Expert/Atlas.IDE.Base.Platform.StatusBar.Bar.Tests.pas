@@ -291,7 +291,7 @@ begin
   Assert.AreEqual('Leiste anpassen …', FBar.HintAt(P.X, P.Y));
   // Vier Elemente, Trennstrich, Ausblenden; das Menü gehört der Leiste.
   mMenu := FBar.BuildMenu;
-  Assert.AreEqual(6, mMenu.Items.Count);
+  Assert.AreEqual(6, Integer(mMenu.Items.Count));
   Assert.IsTrue(mMenu.Items[0].Checked, 'status');
   Assert.IsFalse(mMenu.Items[1].Checked, 'findings');
   Assert.IsFalse(mMenu.Items[2].Checked, 'liveCheck');

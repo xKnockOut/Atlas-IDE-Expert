@@ -301,7 +301,7 @@ begin
   Assert.AreEqual('IdSSLOpenSSLHeaders (LoadLibrary)', mFound[1].Reason);
   Assert.AreEqual('1.0.2.21', mFound[1].Version);
   Assert.AreEqual('OpenSSL', mFound[1].Supplier);
-  Assert.AreEqual(64, Length(mFound[1].Sha256));
+  Assert.AreEqual(64, Integer(Length(mFound[1].Sha256)));
 end;
 
 procedure TRuntimeFileFinderTests.MissingDeclaredLibraryStaysListed;

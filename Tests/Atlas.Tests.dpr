@@ -760,6 +760,7 @@ uses
   Atlas.Tests.AllocationTrace in 'Support\Atlas.Tests.AllocationTrace.pas',
   Atlas.Tests.FirstUse in 'Support\Atlas.Tests.FirstUse.pas',
   Atlas.Tests.FirstUse.Vcl in 'Support\Atlas.Tests.FirstUse.Vcl.pas',
+  Atlas.Tests.FixedSettings in 'Support\Atlas.Tests.FixedSettings.pas',
   Atlas.Tests.HangSamples in 'Support\Atlas.Tests.HangSamples.pas',
   Atlas.Tests.MenuItems in 'Support\Atlas.Tests.MenuItems.pas',
   Atlas.Tests.LeakMonitor in 'Support\Atlas.Tests.LeakMonitor.pas',

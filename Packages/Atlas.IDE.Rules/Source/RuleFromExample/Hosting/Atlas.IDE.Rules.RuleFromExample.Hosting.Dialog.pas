@@ -114,7 +114,7 @@ const
   cSamplesTitleHeight = 22;
   cSamplesHeight = 66;
 
-function Text(AId: TAtlasRuleFromExampleDialogTextId): string;
+function DialogText(AId: TAtlasRuleFromExampleDialogTextId): string;
 begin
   Result := TAtlasRuleFromExampleDialogStrings.Text(AId);
 end;
@@ -170,7 +170,7 @@ end;
 constructor TAtlasRuleFromExampleDialog.CreateDialog(AOwner: TComponent; const AExample: TAtlasRuleExample;
   const ATarget: TAtlasRuleDraftTarget; const ANewRun: TAtlasRuleDraftNewRun);
 begin
-  inherited CreateDialog(AOwner, Text(TAtlasRuleFromExampleDialogTextId.Title), cDialogWidth);
+  inherited CreateDialog(AOwner, DialogText(TAtlasRuleFromExampleDialogTextId.Title), cDialogWidth);
   FExample := AExample;
   FTarget := ATarget;
   FChoice := TAtlasRuleDraftChoice.Cancel;
@@ -219,7 +219,7 @@ begin
   FFields.OnlyWithArgument.Parent := mRow;
   FFields.OnlyWithArgument.SetBounds(ScaleValue(cLabelColumn), ScaleValue(cFieldTop),
     ScaleValue(cArgumentCheckWidth), FFields.OnlyWithArgument.Height);
-  FFields.OnlyWithArgument.Caption := Text(TAtlasRuleFromExampleDialogTextId.OnlyWithArgument);
+  FFields.OnlyWithArgument.Caption := DialogText(TAtlasRuleFromExampleDialogTextId.OnlyWithArgument);
   FFields.OnlyWithArgument.OnClick := ArgumentClick;
   FFields.FirstArgument := NewEdit;
   FFields.FirstArgument.Parent := mRow;
@@ -236,28 +236,28 @@ begin
   FFields.Units := NewEdit;
   if mSymbol then
   begin
-    InputRow(Text(TAtlasRuleFromExampleDialogTextId.SymbolLabel), FFields.Name);
+    InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.SymbolLabel), FFields.Name);
     FFields.Kind := NewCombo;
-    InputRow(Text(TAtlasRuleFromExampleDialogTextId.KindLabel), FFields.Kind);
+    InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.KindLabel), FFields.Kind);
     FillCombo(FFields.Kind, KindCaptions);
     CreateArgumentRow;
-    InputRow(Text(TAtlasRuleFromExampleDialogTextId.UnitsLabel), FFields.Units);
+    InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.UnitsLabel), FFields.Units);
   end
   else
   begin
-    InputRow(Text(TAtlasRuleFromExampleDialogTextId.UsesDenyLabel), FFields.Name);
-    InputRow(Text(TAtlasRuleFromExampleDialogTextId.UsesFromLabel), FFields.Units);
+    InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.UsesDenyLabel), FFields.Name);
+    InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.UsesFromLabel), FFields.Units);
   end;
-  AddNote(cNoteTwoLinesHeight).ShowNote(Text(TAtlasRuleFromExampleDialogTextId.UnitsHint), TAtlasSignalKind.Info);
+  AddNote(cNoteTwoLinesHeight).ShowNote(DialogText(TAtlasRuleFromExampleDialogTextId.UnitsHint), TAtlasSignalKind.Info);
   FFields.Message := NewEdit;
-  InputRow(Text(TAtlasRuleFromExampleDialogTextId.MessageLabel), FFields.Message);
+  InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.MessageLabel), FFields.Message);
   if mSymbol then
   begin
     FFields.Replacement := NewEdit;
-    InputRow(Text(TAtlasRuleFromExampleDialogTextId.ReplacementLabel), FFields.Replacement);
+    InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.ReplacementLabel), FFields.Replacement);
   end;
   FFields.Severity := NewCombo;
-  InputRow(Text(TAtlasRuleFromExampleDialogTextId.SeverityLabel), FFields.Severity);
+  InputRow(DialogText(TAtlasRuleFromExampleDialogTextId.SeverityLabel), FFields.Severity);
   FillCombo(FFields.Severity, SeverityCaptions);
 end;
 
@@ -269,7 +269,7 @@ var
 begin
   FParts.Hits := AddNote(cHitsHeight);
   FParts.SamplesRow := AddRow(cSamplesTitleHeight);
-  mTitle := AddLabel(FParts.SamplesRow, Text(TAtlasRuleFromExampleDialogTextId.SamplesTitle));
+  mTitle := AddLabel(FParts.SamplesRow, DialogText(TAtlasRuleFromExampleDialogTextId.SamplesTitle));
   mTitle.Left := ScaleValue(cGap);
   FParts.Samples := AddList(cSamplesHeight, 0);
   FParts.Samples.OnDblClick := SamplesDblClick;
@@ -278,11 +278,11 @@ begin
   FParts.OpenAfter.Parent := mRow;
   FParts.OpenAfter.SetBounds(0, ScaleValue(cFieldTop), ScaleValue(cDialogWidth - 2 * cGap),
     FParts.OpenAfter.Height);
-  FParts.OpenAfter.Caption := Text(TAtlasRuleFromExampleDialogTextId.OpenAfter);
+  FParts.OpenAfter.Caption := DialogText(TAtlasRuleFromExampleDialogTextId.OpenAfter);
   mButtons := AddButtonRow;
-  FParts.Write := mButtons.AddButton(Text(TAtlasRuleFromExampleDialogTextId.Write), TAtlasButtonKind.Default);
+  FParts.Write := mButtons.AddButton(DialogText(TAtlasRuleFromExampleDialogTextId.Write), TAtlasButtonKind.Default);
   FParts.Write.OnClick := WriteClick;
-  FParts.Cancel := mButtons.AddButton(Text(TAtlasRuleFromExampleDialogTextId.Cancel), TAtlasButtonKind.Cancel);
+  FParts.Cancel := mButtons.AddButton(DialogText(TAtlasRuleFromExampleDialogTextId.Cancel), TAtlasButtonKind.Cancel);
 end;
 
 procedure TAtlasRuleFromExampleDialog.CreateParts;

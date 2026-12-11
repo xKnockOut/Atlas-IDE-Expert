@@ -116,12 +116,12 @@ begin
   mRow := Row('Zeos', '', 'MPL-2.0');
   mText := TAtlasComponentsFormat.Details(mRow);
   Assert.AreEqual('Zeos no version · MPL-2.0', mText);
-  Assert.AreEqual(1, Length(mText.Split([sLineBreak])), 'ohne Lieferant, Nutzer und Ordner nur eine Zeile');
+  Assert.AreEqual(1, Integer(Length(mText.Split([sLineBreak]))), 'ohne Lieferant, Nutzer und Ordner nur eine Zeile');
   mRow.Supplier := 'Zeos Team';
   mRow.UsedBy := 4;
   mRow.Folder := 'C:\Lib\Zeos';
   mText := TAtlasComponentsFormat.Details(mRow);
-  Assert.AreEqual(3, Length(mText.Split([sLineBreak])));
+  Assert.AreEqual(3, Integer(Length(mText.Split([sLineBreak]))));
   Assert.IsTrue(mText.Contains('Supplier Zeos Team'), mText);
   Assert.IsTrue(mText.Contains('used by 4 units'), mText);
   Assert.IsTrue(mText.Contains('Folder: C:\Lib\Zeos'), mText);

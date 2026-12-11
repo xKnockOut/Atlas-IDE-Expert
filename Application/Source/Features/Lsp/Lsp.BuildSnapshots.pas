@@ -52,6 +52,7 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   System.IOUtils,
   System.DateUtils,
   Atlas.Text.Json,

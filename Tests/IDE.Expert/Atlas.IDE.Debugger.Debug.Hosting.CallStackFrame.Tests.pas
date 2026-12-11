@@ -116,7 +116,7 @@ begin
   try
     mFrame := NewFrame(mHost);
     mFrame.SetStack(ClickStack('Meier'), Default(TAtlasDebugStackView), False);
-    Assert.AreEqual(3, mFrame.List.Items.Count);
+    Assert.AreEqual(3, Integer(mFrame.List.Items.Count));
     Assert.AreEqual('Kunden.TImport.Lies(''Meier'')', mFrame.List.Items[0].Caption);
     Assert.AreEqual('Kunden.pas:42', mFrame.List.Items[0].SubItems[0]);
     Assert.AreEqual('▸ 2 Aufrufe in VCL', mFrame.List.Items[1].Caption);
@@ -153,7 +153,7 @@ begin
     mFrame.SetStack(ClickStack('Meier'), Default(TAtlasDebugStackView), False);
     mFrame.OpenRow(1);
     Assert.IsTrue(mExpanded);
-    Assert.AreEqual(4, mFrame.List.Items.Count);
+    Assert.AreEqual(4, Integer(mFrame.List.Items.Count));
     mFrame.List.Items[3].Selected := True;
     mKey := VK_RETURN;
     mFrame.List.OnKeyDown(mFrame.List, mKey, []);
@@ -215,7 +215,7 @@ begin
     mFrame.Bar.CompareCheck.Checked := True;
     Assert.AreEqual('≠ Kunden.TImport.Lies(''Müller'')', mFrame.List.Items[0].Caption);
     Assert.AreEqual('Projekt.Projekt', mFrame.List.Items[2].Caption);
-    Assert.AreEqual(4, mFrame.PreviousList.Items.Count);
+    Assert.AreEqual(4, Integer(mFrame.PreviousList.Items.Count));
     Assert.AreEqual('≠ Kunden.TImport.Lies(''Meier'')', mFrame.PreviousList.Items[0].Caption);
   finally
     mHost.Free;
@@ -232,7 +232,7 @@ begin
     mFrame := NewFrame(mHost);
     mFrame.SetStack(ClickStack('Meier'), Default(TAtlasDebugStackView), False);
     mFrame.ShowStatus('läuft');
-    Assert.AreEqual(0, mFrame.List.Items.Count);
+    Assert.AreEqual(0, Integer(mFrame.List.Items.Count));
     Assert.AreEqual('läuft', mFrame.Bar.StatusLabel.Caption);
   finally
     mHost.Free;

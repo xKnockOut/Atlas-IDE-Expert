@@ -66,6 +66,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Text.Uris,
   Atlas.IDE.Rules.FalseAlarm.Hosting.Texts,
@@ -251,7 +252,7 @@ begin
   mDraft := Draft;
   mDraft.Reason := 'Prüfung ändern';
   mUrl := TAtlasFalseAlarmReport.IssueUrl(cBase, mDraft);
-  Assert.AreEqual(cBase + '?title=', Copy(mUrl, 1, Length(cBase) + 7));
+  Assert.AreEqual(cBase + '?title=', Copy(mUrl, 1, Integer(Length(cBase)) + 7));
   Assert.IsTrue(Pos('&body=', mUrl) > 0);
   Assert.IsTrue(Pos(TTextUris.PercentEncode(TAtlasFalseAlarmReport.Title('empty-block')), mUrl) > 0);
   Assert.IsTrue(Pos('%0A', mUrl) > 0, 'Zeilenumbruch kodiert');
@@ -266,7 +267,7 @@ var
   mUrl: string;
 begin
   mUrl := TAtlasFalseAlarmReport.IssueUrl(cBase + '?labels=false-alarm', Draft);
-  Assert.AreEqual(cBase + '?labels=false-alarm&title=', Copy(mUrl, 1, Length(cBase) + 26));
+  Assert.AreEqual(cBase + '?labels=false-alarm&title=', Copy(mUrl, 1, Integer(Length(cBase)) + 26));
 end;
 
 procedure TAtlasFalseAlarmReportTests.LongUrlFallsBackToShortBody;
@@ -326,8 +327,8 @@ begin
     begin
       Assert.AreNotEqual(mGerman, mEnglish, 'übersetzt ' + IntToStr(Ord(mId)));
     end;
-    Assert.AreEqual(Length(mGerman) - Length(StringReplace(mGerman, '%', '', [rfReplaceAll])),
-      Length(mEnglish) - Length(StringReplace(mEnglish, '%', '', [rfReplaceAll])),
+    Assert.AreEqual(Integer(Length(mGerman) - Length(StringReplace(mGerman, '%', '', [rfReplaceAll]))),
+      Integer(Length(mEnglish) - Length(StringReplace(mEnglish, '%', '', [rfReplaceAll]))),
       'gleiche Platzhalter ' + IntToStr(Ord(mId)));
     Inc(mCount);
   end;
@@ -350,8 +351,8 @@ begin
     Assert.AreNotEqual('', mGerman, 'deutsch ' + IntToStr(Ord(mId)));
     Assert.AreNotEqual('', mEnglish, 'englisch ' + IntToStr(Ord(mId)));
     Assert.AreNotEqual(mGerman, mEnglish, 'übersetzt ' + IntToStr(Ord(mId)));
-    Assert.AreEqual(Length(mGerman) - Length(StringReplace(mGerman, '%', '', [rfReplaceAll])),
-      Length(mEnglish) - Length(StringReplace(mEnglish, '%', '', [rfReplaceAll])),
+    Assert.AreEqual(Integer(Length(mGerman) - Length(StringReplace(mGerman, '%', '', [rfReplaceAll]))),
+      Integer(Length(mEnglish) - Length(StringReplace(mEnglish, '%', '', [rfReplaceAll]))),
       'gleiche Platzhalter ' + IntToStr(Ord(mId)));
     Inc(mCount);
   end;

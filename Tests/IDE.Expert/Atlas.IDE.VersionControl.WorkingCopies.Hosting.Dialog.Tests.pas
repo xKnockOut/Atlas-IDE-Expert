@@ -168,10 +168,10 @@ begin
     Assert.IsFalse(mDialog.Buttons.UpdateAllButton.Enabled, 'ohne Liste');
     mDialog.HandleNeeded;
     mDialog.View.HandleNeeded;
-    Assert.AreEqual(1, mDialog.View.Items.Count, 'wird ermittelt …');
+    Assert.AreEqual(1, Integer(mDialog.View.Items.Count), 'wird ermittelt …');
     mList := SvnList;
     mDialog.SetList(mList);
-    Assert.AreEqual(3, mDialog.View.Items.Count);
+    Assert.AreEqual(3, Integer(mDialog.View.Items.Count));
     Assert.AreEqual('wird ermittelt …', mDialog.View.Items[1].SubItems[1]);
     Assert.IsTrue(mDialog.Buttons.UpdateAllButton.Enabled);
     Assert.AreEqual('Nur Kasse aktualisieren', mDialog.Buttons.UpdateOnlyButton.Caption);

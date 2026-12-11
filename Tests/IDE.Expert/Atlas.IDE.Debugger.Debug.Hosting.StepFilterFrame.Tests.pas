@@ -161,36 +161,36 @@ begin
     mFrame.HandleNeeded;
     mFrame.SetOptions(True, [TStepFilterKind.Getters], TArray<string>.Create('*.Log*'));
     mFrame.Hooks.Change := Watch(mLog);
-    Assert.AreEqual(1, mFrame.Patterns.List.Items.Count);
+    Assert.AreEqual(1, Integer(mFrame.Patterns.List.Items.Count));
 
     mFrame.Patterns.Edit.Text := '  TBasisForm.*  ';
     Assert.IsTrue(mFrame.Patterns.AddButtonControl.Enabled);
     Assert.IsTrue(mFrame.Patterns.AddPattern);
-    Assert.AreEqual(1, mLog.Count);
+    Assert.AreEqual(1, Integer(mLog.Count));
     Assert.AreEqual('*.Log*;TBasisForm.*', TStepFilterNames.PatternsText(mLog.Patterns));
     Assert.AreEqual('', mFrame.Patterns.Edit.Text, 'Feld leer für das nächste');
-    Assert.AreEqual(2, mFrame.Patterns.List.Items.Count);
+    Assert.AreEqual(2, Integer(mFrame.Patterns.List.Items.Count));
 
     mFrame.Patterns.Edit.Text := '*.log*';
     Assert.IsFalse(mFrame.Patterns.AddButtonControl.Enabled, 'doppelt ohne Groß-/Kleinschreibung');
     Assert.IsFalse(mFrame.Patterns.AddPattern);
     mFrame.Patterns.Edit.Text := 'a b';
     Assert.IsFalse(mFrame.Patterns.AddPattern, 'Leerraum ist ungültig');
-    Assert.AreEqual(1, mLog.Count);
+    Assert.AreEqual(1, Integer(mLog.Count));
 
     Assert.IsFalse(mFrame.Patterns.ReplacePattern(1, '*.Log*'), 'würde doppelt');
     Assert.IsFalse(mFrame.Patterns.ReplacePattern(1, '*.'), 'nur Platzhalter');
     Assert.IsTrue(mFrame.Patterns.ReplacePattern(1, ' Fremd.* '));
-    Assert.AreEqual(2, mLog.Count);
+    Assert.AreEqual(2, Integer(mLog.Count));
     Assert.AreEqual('*.Log*;Fremd.*', TStepFilterNames.PatternsText(mLog.Patterns));
 
     Assert.IsFalse(mFrame.Patterns.RemoveSelected, 'ohne Auswahl');
     mFrame.Patterns.List.Items[0].Selected := True;
     Assert.IsTrue(mFrame.Patterns.RemoveButtonControl.Enabled);
     Assert.IsTrue(mFrame.Patterns.RemoveSelected);
-    Assert.AreEqual(3, mLog.Count);
+    Assert.AreEqual(3, Integer(mLog.Count));
     Assert.AreEqual('Fremd.*', TStepFilterNames.PatternsText(mLog.Patterns));
-    Assert.AreEqual(1, mFrame.Patterns.List.Items.Count);
+    Assert.AreEqual(1, Integer(mFrame.Patterns.List.Items.Count));
     Assert.IsTrue(mFrame.Patterns.List.Items[0].Selected, 'Auswahl bleibt an der Stelle');
     Assert.IsTrue(mLog.Enabled);
     Assert.AreEqual<TStepFilterKinds>([TStepFilterKind.Getters], mLog.Kinds);
@@ -215,9 +215,9 @@ begin
     mFrame.HandleNeeded;
     mFrame.Hooks.Change := Watch(mLog);
     mFrame.SetOptions(False, [TStepFilterKind.Trivial], TArray<string>.Create('*.Log*'));
-    Assert.AreEqual(0, mLog.Count, 'SetOptions meldet nichts');
+    Assert.AreEqual(0, Integer(mLog.Count), 'SetOptions meldet nichts');
     mFrame.EnabledCheck.Checked := True;
-    Assert.AreEqual(1, mLog.Count);
+    Assert.AreEqual(1, Integer(mLog.Count));
     Assert.IsTrue(mLog.Enabled);
     Assert.AreEqual<TStepFilterKinds>([TStepFilterKind.Trivial], mLog.Kinds);
     Assert.AreEqual('*.Log*', TStepFilterNames.PatternsText(mLog.Patterns));
@@ -246,7 +246,7 @@ begin
     Assert.AreEqual('3', mFrame.Patterns.List.Items[0].SubItems[0]);
     Assert.AreEqual(TAtlasStepCountsState.Ready, mFrame.CountsState);
     mFrame.SetOptions(False, [], TArray<string>.Create('C.*'));
-    Assert.AreEqual(1, mFrame.Patterns.List.Items.Count);
+    Assert.AreEqual(1, Integer(mFrame.Patterns.List.Items.Count));
     Assert.AreEqual('C.*', mFrame.Patterns.List.Items[0].Caption);
     mFrame.SetNoCounts;
     Assert.AreEqual('', mFrame.Patterns.List.Items[0].SubItems[0]);

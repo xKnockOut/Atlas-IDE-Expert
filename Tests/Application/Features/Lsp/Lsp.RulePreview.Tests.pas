@@ -723,7 +723,7 @@ begin
       mAnswer.Free;
     end;
     mWritten := TRuleBaseline.FromJson(Disk[FullPath(cBaselineFileName)]);
-    Assert.AreEqual(3, mWritten.Count);
+    Assert.AreEqual(3, Integer(mWritten.Count));
     Assert.AreEqual<NativeInt>(0, Length(mWritten.Filter('A.pas', cText, [mFinding])), 'b bleibt');
     Assert.AreEqual('hint', LastEntry.Replace('"', ''));
   finally

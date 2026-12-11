@@ -58,6 +58,7 @@ uses
   System.Variants,
   System.Win.Registry,
   Winapi.Windows,
+  PlatformAPI,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Environment.Registry,

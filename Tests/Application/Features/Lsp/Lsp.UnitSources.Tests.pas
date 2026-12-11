@@ -42,6 +42,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Localization.Texts,
@@ -107,7 +108,7 @@ var
 begin
   mArguments := TJSONArray.Create;
   try
-    mAnswer := TLspUnitSources.Run(mArguments, Find);
+    mAnswer := TLspUnitSources.Run(mArguments, Find());
     try
       Assert.AreEqual(Int64(2), mAnswer.GetValue<Int64>('examined'));
       Assert.AreEqual(Int64(1), mAnswer.GetValue<Int64>('issueCount'));
@@ -128,7 +129,7 @@ begin
   mArguments := TJSONArray.Create;
   try
     mArguments.AddElement(TJSONObject.ParseJSONValue('{"units": ["Zwei"], "all": true}'));
-    mAnswer := TLspUnitSources.Run(mArguments, Find);
+    mAnswer := TLspUnitSources.Run(mArguments, Find());
     try
       Assert.AreEqual(Int64(1), mAnswer.GetValue<Int64>('examined'));
       Assert.AreEqual(Int64(0), mAnswer.GetValue<Int64>('issueCount'));
@@ -149,7 +150,7 @@ begin
   mArguments := TJSONArray.Create;
   try
     mArguments.AddElement(TJSONObject.ParseJSONValue('{"all": true}'));
-    mAnswer := TLspUnitSources.Run(mArguments, Find);
+    mAnswer := TLspUnitSources.Run(mArguments, Find());
     try
       Assert.AreEqual(Integer(2), Integer((mAnswer.GetValue('units') as TJSONArray).Count));
     finally
@@ -167,7 +168,7 @@ begin
   mArguments := TJSONArray.Create;
   try
     mArguments.AddElement(TJSONObject.ParseJSONValue('{"project": "file:///C%3A/P/App.dproj"}'));
-    TLspUnitSources.Run(mArguments, Find).Free;
+    TLspUnitSources.Run(mArguments, Find()).Free;
   finally
     mArguments.Free;
   end;
@@ -186,7 +187,7 @@ begin
   try
     mArguments.AddElement(TJSONObject.ParseJSONValue('{"project": "C:\\P\\Anders.dproj"}'));
     try
-      TLspUnitSources.Run(mArguments, Find).Free;
+      TLspUnitSources.Run(mArguments, Find()).Free;
     except
       on E: EJsonRpcError do
       begin
@@ -202,7 +203,7 @@ end;
 
 procedure TLspUnitSourcesTests.NoArgumentsAskForTheActiveProject;
 begin
-  TLspUnitSources.Run(nil, Find).Free;
+  TLspUnitSources.Run(nil, Find()).Free;
   Assert.AreEqual('', FAsked, 'leer = aktives Projekt');
 end;
 

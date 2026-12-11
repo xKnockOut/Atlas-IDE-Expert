@@ -43,6 +43,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Localization.Texts,
@@ -140,7 +141,7 @@ begin
     Assert.AreEqual('$RANGECHECKS', TextOf(mHit, 'longSwitch'));
     Assert.IsTrue((mHit.GetValue('differs') as TJSONBool).AsBoolean);
     mCellList := mHit.GetValue('cells') as TJSONArray;
-    Assert.AreEqual(4, mCellList.Count);
+    Assert.AreEqual(4, Integer(mCellList.Count));
     // Spalten: Debug Win32, Debug Win64, Release Win32, Release Win64.
     mCells := Item(mCellList, 0);
     Assert.AreEqual('true', TextOf(mCells, 'value'));

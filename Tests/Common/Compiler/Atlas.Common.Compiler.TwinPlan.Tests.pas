@@ -161,7 +161,7 @@ var
 begin
   mPlan := Plan(nil);
   try
-    Assert.AreEqual(9, mPlan.Count, '2 Ziele × 4 Projekte + Tests');
+    Assert.AreEqual(9, Integer(mPlan.Count), '2 Ziele × 4 Projekte + Tests');
     Assert.AreEqual('Common', mPlan.Step(0).Project);
     Assert.AreEqual('Win64/Debug', mPlan.Step(0).Target.Text);
     Assert.AreEqual('Win32/Debug', mPlan.Step(4).Target.Text);

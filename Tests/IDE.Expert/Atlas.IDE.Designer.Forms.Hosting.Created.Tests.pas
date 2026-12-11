@@ -301,7 +301,7 @@ begin
   Assert.AreEqual('AtlasCreatedWidget3,AtlasCreatedWidget2', FLog.Keys.CommaText, 'rückwärts bis zum Fehler');
   Assert.IsNull(Find('AtlasCreatedWidget3'));
   Assert.IsNotNull(Find('AtlasCreatedWidget1'));
-  Assert.AreEqual(0, FCreated.Count, 'ein zweites Rückgängig scheiterte an derselben Stelle');
+  Assert.AreEqual(0, Integer(FCreated.Count), 'ein zweites Rückgängig scheiterte an derselben Stelle');
   Assert.IsFalse(FCreated.Holds(FSurface));
 end;
 

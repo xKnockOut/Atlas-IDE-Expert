@@ -364,8 +364,8 @@ begin
   try
     mFake.HasEditor := False;
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
-    Assert.AreEqual(0, mFake.Commands.Count, 'ohne Editor keine Anfrage');
-    Assert.AreEqual(1, mFake.Messages.Count);
+    Assert.AreEqual(0, Integer(mFake.Commands.Count), 'ohne Editor keine Anfrage');
+    Assert.AreEqual(1, Integer(mFake.Messages.Count));
     Assert.IsTrue(mFake.Messages[0].Contains('Editor'));
   finally
     mFake.Free;
@@ -379,7 +379,7 @@ begin
   mFake := TFake.Create;
   try
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
-    Assert.AreEqual(1, mFake.Commands.Count);
+    Assert.AreEqual(1, Integer(mFake.Commands.Count));
     Assert.AreEqual('atlas.server.ruleExample', mFake.Commands[0]);
     Assert.IsTrue(mFake.Arguments[0].Contains('"line":211'));
     Assert.IsTrue(mFake.Arguments[0].Contains('"character":14'));
@@ -398,7 +398,7 @@ begin
     mFake.Accepts := False;
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
     Assert.AreEqual(0, mFake.Shown);
-    Assert.AreEqual(1, mFake.Messages.Count);
+    Assert.AreEqual(1, Integer(mFake.Messages.Count));
     Assert.IsTrue(mFake.Messages[0].Contains('Server'));
   finally
     mFake.Free;
@@ -414,7 +414,7 @@ begin
     mFake.Answer := '';
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
     Assert.AreEqual(0, mFake.Shown);
-    Assert.AreEqual(1, mFake.Messages.Count);
+    Assert.AreEqual(1, Integer(mFake.Messages.Count));
     Assert.IsTrue(mFake.Messages[0].Contains('Server'));
   finally
     mFake.Free;
@@ -430,7 +430,7 @@ begin
     mFake.Answer := '{"kind":"none"}';
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
     Assert.AreEqual(0, mFake.Shown, 'Ohne Vorschlag kein Dialog');
-    Assert.AreEqual(1, mFake.Messages.Count);
+    Assert.AreEqual(1, Integer(mFake.Messages.Count));
     Assert.IsTrue(mFake.Messages[0].Contains('kein Symbol'));
   finally
     mFake.Free;
@@ -464,8 +464,8 @@ begin
     mFake.Choice := TAtlasRuleDraftChoice.Cancel;
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
     Assert.AreEqual(1, mFake.Shown);
-    Assert.AreEqual(0, mFake.Written.Count);
-    Assert.AreEqual(0, mFake.Messages.Count);
+    Assert.AreEqual(0, Integer(mFake.Written.Count));
+    Assert.AreEqual(0, Integer(mFake.Messages.Count));
     Assert.AreEqual('{}', mFake.ProjectText);
   finally
     mFake.Free;
@@ -479,13 +479,13 @@ begin
   mFake := TFake.Create;
   try
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
-    Assert.AreEqual(1, mFake.Written.Count);
+    Assert.AreEqual(1, Integer(mFake.Written.Count));
     Assert.AreEqual('rules.forbidden-symbol', mFake.Written[0]);
     Assert.AreEqual('project', mFake.WrittenTo[0]);
     Assert.IsTrue(mFake.ProjectText.Contains('"System.Classes.TThread.Queue"'));
     Assert.IsTrue(mFake.ProjectText.Contains('Hauptthread-Dienst verwenden'), 'Der Eintrag ist der aus dem Dialog');
     Assert.IsTrue(mFake.ProjectText.Contains('!Demo.Core.MainThread'));
-    Assert.AreEqual(1, mFake.Messages.Count);
+    Assert.AreEqual(1, Integer(mFake.Messages.Count));
     Assert.IsTrue(mFake.Messages[0].Contains('atlas.json'));
     Assert.AreEqual('', mFake.ShownRule, 'Der Regel-Editor öffnet sich nur auf Wunsch');
   finally
@@ -501,7 +501,7 @@ begin
   try
     mFake.Choice := TAtlasRuleDraftChoice.WriteAndOpen;
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
-    Assert.AreEqual(1, mFake.Written.Count);
+    Assert.AreEqual(1, Integer(mFake.Written.Count));
     Assert.AreEqual('forbidden-symbol', mFake.ShownRule);
   finally
     mFake.Free;
@@ -537,7 +537,7 @@ begin
     mFake.GlobalFile := '';
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
     Assert.AreEqual(0, mFake.Shown);
-    Assert.AreEqual(1, mFake.Messages.Count);
+    Assert.AreEqual(1, Integer(mFake.Messages.Count));
     Assert.IsTrue(mFake.Messages[0].Contains('Einstellungsdatei'));
   finally
     mFake.Free;
@@ -553,7 +553,7 @@ begin
     mFake.WriteResult := False;
     mFake.Choice := TAtlasRuleDraftChoice.WriteAndOpen;
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
-    Assert.AreEqual(1, mFake.Messages.Count);
+    Assert.AreEqual(1, Integer(mFake.Messages.Count));
     Assert.IsTrue(mFake.Messages[0].Contains('nicht geschrieben'));
     Assert.IsTrue(mFake.Messages[0].Contains('atlas.json'));
     Assert.AreEqual('', mFake.ShownRule, 'Ohne Eintrag gibt es nichts zu öffnen');
@@ -577,7 +577,7 @@ begin
       '  }' + #10 +
       '}';
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
-    Assert.AreEqual(1, mFake.Written.Count);
+    Assert.AreEqual(1, Integer(mFake.Written.Count));
     Assert.IsTrue(mFake.ProjectText.Contains('"profile": "strict"'), 'andere Schlüssel bleiben');
     Assert.IsTrue(mFake.ProjectText.Contains('"unit-length": "warning"'), 'andere Regeln bleiben');
     Assert.IsTrue(mFake.ProjectText.Contains('System.SysUtils.Sleep'), 'der vorhandene Eintrag bleibt');
@@ -634,7 +634,7 @@ begin
     TAtlasRuleFromExampleCommand.Run(mFake.Services);
     mDraft := mFake.ShownDraft;
     Assert.IsNull(mFake.ShownNewRun(mDraft), 'Der Dienst der Shell liefert hier keinen Lauf');
-    Assert.AreEqual(1, mFake.Probes.Count, 'Der Dialog fragt über den Dienst der Shell');
+    Assert.AreEqual(1, Integer(mFake.Probes.Count), 'Der Dialog fragt über den Dienst der Shell');
     Assert.IsTrue(mFake.Probes[0].StartsWith('forbidden-symbol {'), 'die Regel und ihr Eintrag');
     Assert.IsTrue(mFake.Probes[0].Contains('"symbols":[{'), 'nur der Entwurf, keine vorhandenen Einträge');
     Assert.IsTrue(mFake.Probes[0].Contains('"System.Classes.TThread.Queue"'));
@@ -654,7 +654,7 @@ begin
     mDraft := mFake.ShownDraft;
     mDraft.Name := '';
     Assert.IsNull(mFake.ShownNewRun(mDraft));
-    Assert.AreEqual(0, mFake.Probes.Count, 'Für einen unbrauchbaren Entwurf wird nichts gezählt');
+    Assert.AreEqual(0, Integer(mFake.Probes.Count), 'Für einen unbrauchbaren Entwurf wird nichts gezählt');
   finally
     mFake.Free;
   end;

@@ -7,6 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Findings.Contract,
   Lsp.Baseline;

@@ -6,6 +6,7 @@
 interface
 
 uses
+  System.SysUtils,
   DUnitX.TestFramework,
   Atlas.Tests.SbomDiskProject;
 
@@ -30,7 +31,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Sbom.Contract,
   Adapters.Lsp.ExeSize,
@@ -88,7 +88,7 @@ begin
   mRequest := Default(TLspExeSizeRequest);
   mRequest.Project := FProject.ProjectFile;
   mRequest.Threshold := -1;
-  Assert.IsTrue(AdapterOf(Asked).Run(mRequest, mJson, mError), mError);
+  Assert.IsTrue(AdapterOf(Asked()).Run(mRequest, mJson, mError), mError);
   Assert.Contains(mJson, '"entries"');
   Assert.Contains(mJson, '"state":"noMap"');
   Assert.AreEqual(FProject.ProjectFile, FAsked);
@@ -101,7 +101,7 @@ var
 begin
   mRequest := Default(TLspExeSizeRequest);
   mRequest.Project := FProject.Path('Gibt' + PathDelim + 'Es.dproj');
-  Assert.IsFalse(AdapterOf(Asked).Run(mRequest, mJson, mError));
+  Assert.IsFalse(AdapterOf(Asked()).Run(mRequest, mJson, mError));
   Assert.AreNotEqual('', mError);
 end;
 

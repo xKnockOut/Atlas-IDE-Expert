@@ -192,7 +192,7 @@ begin
   for mIndex := 0 to ADialog.ComponentCount - 1 do
   begin
     if (ADialog.Components[mIndex] is TAtlasNoteLabel) and
-      TAtlasNoteLabel(ADialog.Components[mIndex]).Caption.Contains(AText) then
+      (Pos(AText, TAtlasNoteLabel(ADialog.Components[mIndex]).Caption) > 0) then
     begin
       Inc(Result);
     end;
@@ -205,7 +205,7 @@ var
   mDialog: TAtlasRuleFromExampleDialog;
 begin
   mFactory := TFactory.Create;
-  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun);
+  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun());
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1, 'baut mit Fenstern');
     Assert.IsNotNull(mDialog.Fields.Name);
@@ -216,8 +216,8 @@ begin
     Assert.IsNotNull(mDialog.Fields.Message);
     Assert.IsNotNull(mDialog.Fields.Replacement);
     Assert.IsNotNull(mDialog.Fields.Severity);
-    Assert.AreEqual(7, mDialog.Fields.Kind.Items.Count, 'jede Art und sechs Arten');
-    Assert.AreEqual(3, mDialog.Fields.Severity.Items.Count);
+    Assert.AreEqual(7, Integer(mDialog.Fields.Kind.Items.Count), 'jede Art und sechs Arten');
+    Assert.AreEqual(3, Integer(mDialog.Fields.Severity.Items.Count));
     Assert.IsTrue(mDialog.Parts.Write.Default, 'Eingabetaste trägt ein');
     Assert.IsTrue(mDialog.Parts.Cancel.Cancel, 'Esc bricht ab');
     Assert.AreEqual(1, NotesContaining(mDialog, 'TThread.Queue (System.Classes)'), 'was markiert war');
@@ -234,7 +234,7 @@ var
   mDialog: TAtlasRuleFromExampleDialog;
 begin
   mFactory := TFactory.Create;
-  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, UsesExample, Target, mFactory.NewRun);
+  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, UsesExample, Target, mFactory.NewRun());
   try
     TAtlasDialogSmoke.Realize(mDialog);
     Assert.IsNotNull(mDialog.Fields.Name, 'verbotene Unit');
@@ -258,7 +258,7 @@ var
   mDraft: TAtlasRuleDraft;
 begin
   mFactory := TFactory.Create;
-  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun);
+  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun());
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.Draft := SymbolDraft;
@@ -290,7 +290,7 @@ var
   mDialog: TAtlasRuleFromExampleDialog;
 begin
   mFactory := TFactory.Create;
-  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun);
+  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun());
   try
     mDialog.Draft := SymbolDraft;
     Assert.AreEqual(0, Integer(Length(mFactory.Runs)), 'vor dem Zeigen kein Lauf, auch nicht durch das Füllen');
@@ -299,7 +299,7 @@ begin
     Assert.AreEqual(1, Integer(Length(mFactory.Runs)));
     Assert.AreEqual(1, mFactory.Runs[0].Started, 'Start beim Zeigen');
     Assert.AreEqual('System.Classes.TThread.Queue', mFactory.Drafts[0].Name);
-    Assert.IsTrue(Assigned(mFactory.Runs[0].GetOnChanged), 'hört auf den Lauf');
+    Assert.IsTrue(Assigned(mFactory.Runs[0].GetOnChanged()), 'hört auf den Lauf');
   finally
     mDialog.Free;
     mFactory.Free;
@@ -312,7 +312,7 @@ var
   mDialog: TAtlasRuleFromExampleDialog;
 begin
   mFactory := TFactory.Create;
-  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun);
+  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun());
   try
     mDialog.Draft := SymbolDraft;
     TAtlasDialogSmoke.Realize(mDialog);
@@ -323,7 +323,7 @@ begin
     Assert.IsFalse(mDialog.Probe.Pending);
     Assert.AreEqual(2, Integer(Length(mFactory.Runs)));
     Assert.AreEqual(1, mFactory.Runs[0].Cancelled, 'Der alte Lauf wird abgebrochen');
-    Assert.IsFalse(Assigned(mFactory.Runs[0].GetOnChanged), 'und hat den Dialog losgelassen');
+    Assert.IsFalse(Assigned(mFactory.Runs[0].GetOnChanged()), 'und hat den Dialog losgelassen');
     Assert.AreEqual('Demo.IDE.*', mFactory.Drafts[1].Units, 'Der neue Lauf zählt den geänderten Entwurf');
     Assert.AreEqual(1, mFactory.Runs[1].Started);
   finally
@@ -338,7 +338,7 @@ var
   mDialog: TAtlasRuleFromExampleDialog;
 begin
   mFactory := TFactory.Create;
-  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun);
+  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun());
   try
     mDialog.Draft := SymbolDraft;
     TAtlasDialogSmoke.Realize(mDialog);
@@ -363,14 +363,14 @@ var
   mDialog: TAtlasRuleFromExampleDialog;
 begin
   mFactory := TFactory.Create;
-  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun);
+  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun());
   try
     mDialog.Draft := SymbolDraft;
     TAtlasDialogSmoke.Realize(mDialog);
     Assert.IsFalse(mDialog.Parts.Samples.Visible, 'ohne Ergebnis keine Stellen');
     mFactory.Runs[0].SetOutcome(DoneHits);
-    Assert.IsTrue(mDialog.Parts.Hits.Caption.Contains('3 in 2'), 'Zahl der Treffer');
-    Assert.AreEqual(2, mDialog.Parts.Samples.Items.Count);
+    Assert.IsTrue(Pos('3 in 2', mDialog.Parts.Hits.Caption) > 0, 'Zahl der Treffer');
+    Assert.AreEqual(2, Integer(mDialog.Parts.Samples.Items.Count));
     Assert.IsTrue(mDialog.Parts.Samples.Visible);
     mFactory.Runs[0].SetOutcome(Default(TAtlasRuleDraftHits));
     Assert.IsFalse(mDialog.Parts.Samples.Visible, 'Beim neuen Zählen verschwinden die Stellen');
@@ -386,7 +386,7 @@ var
   mDialog: TAtlasRuleFromExampleDialog;
 begin
   mFactory := TFactory.Create;
-  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun);
+  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun());
   try
     mDialog.Draft := SymbolDraft;
     TAtlasDialogSmoke.Realize(mDialog);
@@ -408,7 +408,7 @@ var
   mDialog: TAtlasRuleFromExampleDialog;
 begin
   mFactory := TFactory.Create;
-  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun);
+  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun());
   try
     mDialog.Draft := SymbolDraft;
     TAtlasDialogSmoke.Realize(mDialog);
@@ -433,14 +433,14 @@ var
 begin
   mFactory := TFactory.Create;
   mExample := SymbolExample;
-  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, mExample, Target, mFactory.NewRun);
+  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, mExample, Target, mFactory.NewRun());
   try
     Assert.AreEqual(0, NotesContaining(mDialog, 'Überladungen'), 'eine Überladung: kein Hinweis');
   finally
     mDialog.Free;
   end;
   mExample.Overloads := 3;
-  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, mExample, Target, mFactory.NewRun);
+  mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, mExample, Target, mFactory.NewRun());
   try
     Assert.AreEqual(1, NotesContaining(mDialog, '3 Überladungen'));
   finally
@@ -456,12 +456,12 @@ var
 begin
   mFactory := TFactory.Create;
   try
-    mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun);
+    mDialog := TAtlasRuleFromExampleDialog.CreateDialog(nil, SymbolExample, Target, mFactory.NewRun());
     mDialog.Draft := SymbolDraft;
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.Free;
     Assert.AreEqual(1, mFactory.Runs[0].Cancelled, 'Der Lauf wird abgebrochen');
-    Assert.IsFalse(Assigned(mFactory.Runs[0].GetOnChanged), 'eine späte Antwort erreicht den Dialog nicht mehr');
+    Assert.IsFalse(Assigned(mFactory.Runs[0].GetOnChanged()), 'eine späte Antwort erreicht den Dialog nicht mehr');
   finally
     mFactory.Free;
   end;

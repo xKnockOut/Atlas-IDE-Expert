@@ -42,6 +42,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Problems.Explanation;

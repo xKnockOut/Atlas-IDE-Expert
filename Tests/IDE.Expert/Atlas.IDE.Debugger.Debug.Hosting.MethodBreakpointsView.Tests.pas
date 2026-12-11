@@ -145,7 +145,7 @@ begin
     mDialog.RunSearch;
     Assert.AreEqual(1, FQueries);
     Assert.AreEqual('*.Validiere', FLastQuery.Pattern);
-    Assert.AreEqual(3, mDialog.HitList.Items.Count);
+    Assert.AreEqual(3, Integer(mDialog.HitList.Items.Count));
     Assert.IsTrue(mDialog.HitList.Checked[0]);
     Assert.IsTrue(mDialog.HitList.Checked[1]);
     // Ohne Quelltext: grau und nicht gewählt.
@@ -236,7 +236,7 @@ begin
     mDialog.HitList.HandleNeeded;
     mDialog.RunSearch;
     Assert.AreEqual('Ungültiges Muster: a..b', mDialog.Note.Caption);
-    Assert.AreEqual(0, mDialog.HitList.Items.Count);
+    Assert.AreEqual(0, Integer(mDialog.HitList.Items.Count));
     Assert.IsFalse(mDialog.SetButton.Enabled);
   finally
     mDialog.Free;
@@ -279,13 +279,13 @@ begin
     mDialog.HandleNeeded;
     mDialog.GroupList.HandleNeeded;
     mDialog.Refill;
-    Assert.AreEqual(2, mDialog.GroupList.Items.Count);
+    Assert.AreEqual(2, Integer(mDialog.GroupList.Items.Count));
     mDialog.GroupList.ItemIndex := 1;
     mDialog.ToggleButton.Click;
     Assert.AreEqual('*.Validiere*', mToggled);
     mDialog.RemoveButton.Click;
     // Ohne Gruppen: ein Hinweis, die Knöpfe sind aus.
-    Assert.AreEqual(1, mDialog.GroupList.Items.Count);
+    Assert.AreEqual(1, Integer(mDialog.GroupList.Items.Count));
     Assert.IsFalse(mDialog.RemoveButton.Enabled);
   finally
     mDialog.Free;

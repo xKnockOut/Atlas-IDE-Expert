@@ -436,7 +436,7 @@ begin
     Assert.AreEqual(1, mClicks.Next('b', 'mainform'));
     Assert.AreEqual(0, mClicks.Next('c', 'pnlTop'));
     Assert.AreEqual(2, mClicks.Next('d', 'MainForm'));
-    Assert.AreEqual(4, mClicks.Count);
+    Assert.AreEqual(4, Integer(mClicks.Count));
     mClicks.Reset;
     Assert.IsFalse(mClicks.Active);
     Assert.AreEqual(0, mClicks.Next('a', 'MainForm'));

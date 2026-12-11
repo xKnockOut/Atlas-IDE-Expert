@@ -236,7 +236,7 @@ begin
     mBody := mBody + '  X.BeginUpdate;'#10'  try'#10'  finally'#10'    X.EndUpdate;'#10'  end;'#10;
   end;
   mPattern := Find(PatternsOf(UnitWith(mBody)), '$S.BeginUpdate', 'try'#10'>$|'#10'finally'#10'>$S.EndUpdate;'#10'end;');
-  Assert.AreEqual(5, mPattern.Count);
+  Assert.AreEqual(5, Integer(mPattern.Count));
   Assert.AreEqual(3, Integer(Length(mPattern.Lines)));
 end;
 
@@ -260,7 +260,7 @@ begin
   // X.BeginUpdate mit Folge, X.EndUpdate im finally als Auslöser ohne Folge.
   Assert.AreEqual(2, Integer(Length(mRead[0].Patterns)));
   mPattern := Find(mRead[0].Patterns, '$S.BeginUpdate', mUnit.Patterns[0].Follow);
-  Assert.AreEqual(1, mPattern.Count);
+  Assert.AreEqual(1, Integer(mPattern.Count));
   Assert.AreEqual(5, mPattern.Lines[0]);
   Assert.AreEqual(1, Find(mRead[0].Patterns, '$S.EndUpdate', '').Count);
 end;

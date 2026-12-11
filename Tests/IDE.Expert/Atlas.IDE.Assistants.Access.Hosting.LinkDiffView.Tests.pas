@@ -33,7 +33,7 @@ begin
   mView := TAtlasLinkDiffView.CreateView(nil, 1, 'Demo.pas', TArray<string>.Create('-alt', '+neu'));
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mView) > 1);
-    Assert.AreEqual(2, mView.Lines.Lines.Count);
+    Assert.AreEqual(2, Integer(mView.Lines.Lines.Count));
     Assert.IsFalse(mView.Decided);
   finally
     mView.Free;

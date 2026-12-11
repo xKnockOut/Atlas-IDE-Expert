@@ -93,7 +93,7 @@ var
   mEdit: TTextEdit;
 begin
   mChanges := (AAnswer as TJSONObject).GetValue<TJSONObject>('edit.changes');
-  Assert.AreEqual(1, mChanges.Count, 'eine Datei');
+  Assert.AreEqual(1, Integer(mChanges.Count), 'eine Datei');
   mEdits := nil;
   for mItem in mChanges.Pairs[0].JsonValue as TJSONArray do
   begin
@@ -203,7 +203,7 @@ begin
       Assert.IsTrue(FOptionsAsked > 0, 'Optionen je Datei');
       Assert.AreEqual(1, Integer(Length(FGraph.CachedRoots)), 'ein Graph für die Optionen der Datei');
       mUses_ := mAnswer.GetValue<TJSONArray>('uses');
-      Assert.AreEqual(2, mUses_.Count);
+      Assert.AreEqual(2, Integer(mUses_.Count));
       Assert.IsTrue(mUses_.Items[0].GetValue<Boolean>('cycle'), 'A ↔ B');
       Assert.IsTrue(mUses_.Items[1].GetValue<Boolean>('unused'), 'C liefert nichts');
       Assert.AreEqual(2, mAnswer.GetValue<TJSONArray>('usedBy').Count);
@@ -545,7 +545,7 @@ begin
       Assert.AreEqual('C', mAnswer.GetValue<TJSONArray>('inUses').Items[1].Value);
       // B verwendet A im interface (Kreis, den der Compiler ablehnt), D nur im implementation.
       mCycles := mAnswer.GetValue<TJSONArray>('cycles');
-      Assert.AreEqual(2, mCycles.Count);
+      Assert.AreEqual(2, Integer(mCycles.Count));
       Assert.AreEqual('B', (mCycles.Items[0] as TJSONObject).GetValue<string>('name'));
       Assert.AreEqual('A → B → A', (mCycles.Items[0] as TJSONObject).GetValue('interfacePath').Value);
       Assert.AreEqual('D', (mCycles.Items[1] as TJSONObject).GetValue<string>('name'));
@@ -565,7 +565,7 @@ begin
       Assert.AreEqual(0, mAnswer.GetValue<TJSONArray>('inUses').Count);
       // A, B und D erreichen C nur über das implementation-uses von A: überall nur ein Hinweis.
       mCycles := mAnswer.GetValue<TJSONArray>('cycles');
-      Assert.AreEqual(3, mCycles.Count);
+      Assert.AreEqual(3, Integer(mCycles.Count));
       Assert.AreEqual('C → B → A → C', (mCycles.Items[1] as TJSONObject).GetValue('path').Value);
       Assert.IsNull((mCycles.Items[1] as TJSONObject).GetValue('interfacePath'));
     finally

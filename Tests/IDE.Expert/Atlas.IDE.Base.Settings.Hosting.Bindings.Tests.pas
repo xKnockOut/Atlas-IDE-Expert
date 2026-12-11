@@ -172,11 +172,11 @@ begin
   mCheck := TCheckBox.Create(nil);
   try
     mBindings.Add('Peek', mCheck, sbkCheck, nil);
-    Assert.AreEqual(1, mBindings.Count);
+    Assert.AreEqual(1, Integer(mBindings.Count));
     Assert.AreEqual('Peek', mBindings.Item(0).Name);
     Assert.AreSame(mCheck, mBindings.Item(0).Control);
     mBindings.Clear;
-    Assert.AreEqual(0, mBindings.Count);
+    Assert.AreEqual(0, Integer(mBindings.Count));
   finally
     mCheck.Free;
     mBindings.Free;

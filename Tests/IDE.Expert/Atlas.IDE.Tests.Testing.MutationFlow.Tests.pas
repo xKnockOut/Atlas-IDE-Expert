@@ -641,7 +641,7 @@ begin
   Assert.AreEqual('close', FFake.Calls[FFake.Calls.Count - 1]);
   mCalls := FFake.Calls.Count;
   Assert.IsTrue(FFake.FinishBuild(True, cExe, ''));
-  Assert.AreEqual(mCalls, FFake.Calls.Count, 'keine Test-EXE nach dem Ende');
+  Assert.AreEqual(mCalls, Integer(FFake.Calls.Count), 'keine Test-EXE nach dem Ende');
   Assert.AreEqual('', FEnds, 'Abandon meldet kein Ende');
 end;
 

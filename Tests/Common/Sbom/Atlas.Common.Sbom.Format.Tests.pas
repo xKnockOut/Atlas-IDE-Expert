@@ -402,7 +402,7 @@ begin
     Assert.AreEqual('file', mComponent.GetValue<string>('type'));
     Assert.AreEqual('1.0.2.21', mComponent.GetValue<string>('version'));
     Assert.AreEqual('SHA-256', FirstOf(mComponent, 'hashes').GetValue<string>('alg'));
-    Assert.AreEqual(64, Length(FirstOf(mComponent, 'hashes').GetValue<string>('content')));
+    Assert.AreEqual(64, Integer(Length(FirstOf(mComponent, 'hashes').GetValue<string>('content'))));
     Assert.AreEqual('OpenSSL Project', TJSONObject(Member(mComponent, 'supplier')).GetValue<string>('name'));
     Assert.AreEqual('MainForm (LoadLibrary)', PropertyOf(mComponent, 'atlas:reason'));
     mComponent := ComponentNamed(mComponents, 'Delphi VCL');
@@ -749,8 +749,8 @@ begin
       Assert.AreEqual('none', TJSONObject(Member(mDocument, 'map')).GetValue<string>('state'));
       Assert.AreEqual('Kasse.cdx.json', mDocument.GetValue<string>('output'));
       Assert.IsTrue(mDocument.GetValue<Boolean>('written'));
-      Assert.AreEqual(Length(mSbom.Components), mDocument.GetValue<Integer>('components'));
-      Assert.AreEqual(Length(mSbom.Components), TJSONArray(Member(mDocument, 'items')).Count);
+      Assert.AreEqual(Integer(Length(mSbom.Components)), mDocument.GetValue<Integer>('components'));
+      Assert.AreEqual(Integer(Length(mSbom.Components)), TJSONArray(Member(mDocument, 'items')).Count);
       Assert.IsNotNull(ComponentNamed(TJSONArray(Member(mDocument, 'items')), 'Jedi'));
       Assert.AreEqual('Missing.Thing', TJSONArray(Member(mDocument, 'unresolvedUnits')).Items[0].Value);
     finally

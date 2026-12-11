@@ -40,7 +40,7 @@ begin
     Assert.AreEqual(0, mSessions.IndexOf(TAtlasAssistantOrigin.Make('Assistent A', '3f2a')));
     Assert.AreEqual(1, mSessions.IndexOf(TAtlasAssistantOrigin.Make('Assistent B', 'a91b')));
     Assert.AreEqual(0, mSessions.IndexOf(TAtlasAssistantOrigin.Make('Assistent A', '3f2a')));
-    Assert.AreEqual(2, mSessions.Count);
+    Assert.AreEqual(2, Integer(mSessions.Count));
     Assert.AreEqual('Assistent B', mSessions.Origins[1].Client);
   finally
     mSessions.Free;
@@ -71,7 +71,7 @@ begin
   mSessions := TAtlasAssistantSessions.Create;
   try
     Assert.AreEqual(-1, mSessions.IndexOf(Default(TAtlasAssistantOrigin)));
-    Assert.AreEqual(0, mSessions.Count);
+    Assert.AreEqual(0, Integer(mSessions.Count));
   finally
     mSessions.Free;
   end;
@@ -84,7 +84,7 @@ begin
   mSessions := TAtlasAssistantSessions.Create;
   try
     Assert.AreEqual(-1, mSessions.Known(TAtlasAssistantOrigin.Make('Assistent A', '3f2a')));
-    Assert.AreEqual(0, mSessions.Count);
+    Assert.AreEqual(0, Integer(mSessions.Count));
     mSessions.IndexOf(TAtlasAssistantOrigin.Make('Assistent A', '3f2a'));
     Assert.AreEqual(0, mSessions.Known(TAtlasAssistantOrigin.Make('Assistent A', '3f2a')));
   finally

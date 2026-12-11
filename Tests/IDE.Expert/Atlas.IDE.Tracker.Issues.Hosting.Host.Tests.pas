@@ -161,7 +161,7 @@ begin
   Assert.IsNull(FHostObject.Menu, 'vor dem ersten Aufruf kein Menü');
   FHost.PopupMenu(mNone, Point(0, 0));
   Assert.IsNotNull(FHostObject.Menu);
-  Assert.AreEqual(0, FHostObject.Menu.Items.Count);
+  Assert.AreEqual(0, Integer(FHostObject.Menu.Items.Count));
 end;
 
 procedure THostTests.EditCommitMessageWithoutCommitDialogChangesNothing;

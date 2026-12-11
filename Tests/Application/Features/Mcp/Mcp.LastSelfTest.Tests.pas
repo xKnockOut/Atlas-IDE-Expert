@@ -239,7 +239,7 @@ begin
     Assert.AreEqual('failed', mRoot.GetValue<string>('only'));
     Assert.AreEqual(2, mRoot.GetValue<Integer>('omitted'), 'drei Fehler, einer gezeigt');
     mScenarios := mRoot.GetValue<TJSONArray>('scenarios');
-    Assert.AreEqual(1, mScenarios.Count);
+    Assert.AreEqual(1, Integer(mScenarios.Count));
     mFirst := mScenarios.Items[0] as TJSONObject;
     Assert.AreEqual('completion.create', mFirst.GetValue<string>('id'));
     Assert.AreEqual(14, mFirst.GetValue<Integer>('line'));

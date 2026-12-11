@@ -163,7 +163,7 @@ begin
     Assert.IsTrue(mActions[0].GetValue<string>('title').StartsWith(TPromoteVariable.ToFieldTitle + ' (LTotal'));
     Assert.AreEqual(TPromoteVariableProtocol.cClientCommand, mActions[0].GetValue<string>('command.command'));
     mArguments := mActions[0].GetValue<TJSONArray>('command.arguments');
-    Assert.AreEqual(3, mArguments.Count);
+    Assert.AreEqual(3, Integer(mArguments.Count));
     Assert.AreEqual(TDocumentUris.FromPath(cFileName), mArguments.Items[0].Value);
     Assert.AreEqual(16, mArguments.Items[1].GetValue<Integer>('line'));
     Assert.AreEqual('FTotal', mArguments.Items[2].Value);
@@ -186,7 +186,7 @@ begin
   mAnswer := ExecuteAt(FIndex, 16, 3, 'FSumme');
   try
     mChanges := mAnswer.GetValue<TJSONObject>('edit').GetValue('changes') as TJSONObject;
-    Assert.AreEqual(1, mChanges.Count);
+    Assert.AreEqual(1, Integer(mChanges.Count));
     Assert.AreEqual(TDocumentUris.FromPath(cFileName), mChanges.Pairs[0].JsonString.Value);
     mEdits := mChanges.Pairs[0].JsonValue as TJSONArray;
     Assert.IsTrue(mEdits.Count >= 4, mAnswer.ToJSON);

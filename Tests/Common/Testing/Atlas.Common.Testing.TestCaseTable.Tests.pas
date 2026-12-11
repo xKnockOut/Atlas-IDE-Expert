@@ -131,7 +131,7 @@ begin
   Assert.AreEqual<TDUnitXValueKind>(TDUnitXValueKind.Integer_, mTable.Columns[1].Kind);
   Assert.AreEqual<TDUnitXValueKind>(TDUnitXValueKind.Enum, mTable.Columns[2].Kind);
   Assert.AreEqual('Rot,Gruen', mTable.Columns[2].EnumNames);
-  Assert.AreEqual(2, mTable.Count);
+  Assert.AreEqual(2, Integer(mTable.Count));
   Assert.AreEqual('Zwei', mTable.Rows[1].Name);
   Assert.AreEqual('3|x|Gruen', Joined(mTable.Rows[1].Values));
   Assert.AreEqual(12, mTable.Rows[1].Line);
@@ -227,7 +227,7 @@ begin
   mText := TestUnit('    [TestCase(''Lang'','#10'      ''1,2'')]'#10'    [TestCase(''Kurz'', ''3,4'')]'#10,
     '(A, B: Integer)');
   mTable := TableOf(mText);
-  Assert.AreEqual(2, mTable.Count);
+  Assert.AreEqual(2, Integer(mTable.Count));
   Assert.AreEqual('1|2', Joined(mTable.Rows[0].Values));
   Assert.AreEqual(TestUnit('    [TestCase(''Lang'', ''1,2'')]'#10'    [TestCase(''Kurz'', ''3,4'')]'#10,
     '(A, B: Integer)'), Written(mText, mTable, mTable.Rows));
@@ -259,7 +259,7 @@ begin
   Assert.AreEqual(mTable.Reason, mReason);
   mTable := TableOf(TestUnit('    [TestCase(''A'', cWerte)]'#10, '(A: Integer)'));
   Assert.IsFalse(mTable.Editable, 'Werte als Konstante');
-  Assert.AreEqual(1, mTable.Count);
+  Assert.AreEqual(1, Integer(mTable.Count));
   mTable := TableOf(TestUnit('    [TestCase(cName, ''1'')]'#10, '(A: Integer)'));
   Assert.IsFalse(mTable.Editable, 'Name als Konstante');
   mTable := TableOf(TestUnit('    [TestCase(''A'', ''1'')]'#10'    // Kommentar'#10'    [TestCase(''B'', ''2'')]'#10,
@@ -276,7 +276,7 @@ begin
   mTable := TableOf(TestUnit('    [TestCase(''A'', ''1'')]'#10'    {$IFDEF NIE_DEFINIERT}'#10 +
     '    [TestCase(''X'', ''9'')]'#10'    {$ENDIF}'#10'    [TestCase(''B'', ''2'')]'#10, '(A: Integer)'));
   Assert.IsTrue(mTable.Editable, mTable.Reason);
-  Assert.AreEqual(3, mTable.Count);
+  Assert.AreEqual(3, Integer(mTable.Count));
 end;
 
 procedure TTestCaseTableTests.CellAndRowProblems;

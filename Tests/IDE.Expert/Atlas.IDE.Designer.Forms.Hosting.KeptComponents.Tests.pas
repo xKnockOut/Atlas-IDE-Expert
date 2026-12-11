@@ -87,7 +87,7 @@ begin
   mKept := TAtlasKeptComponents.Take(FRoot);
   mKept.Add(FFirst);
   mKept.Add(FSecond);
-  Assert.AreEqual(2, mKept.Count);
+  Assert.AreEqual(2, Integer(mKept.Count));
   Assert.IsTrue(mKept.Alive(FRoot));
 end;
 
@@ -144,7 +144,7 @@ begin
   mKept.Add(FNested);
   mKept.Add(FRoot);
   mKept.Add(nil);
-  Assert.AreEqual(2, mKept.Count);
+  Assert.AreEqual(2, Integer(mKept.Count));
   Assert.IsTrue(mKept.Alive(FRoot));
 end;
 
@@ -153,7 +153,7 @@ var
   mKept: TAtlasKeptComponents;
 begin
   mKept := TAtlasKeptComponents.Take(FRoot);
-  Assert.AreEqual(0, mKept.Count);
+  Assert.AreEqual(0, Integer(mKept.Count));
   Assert.IsTrue(mKept.Alive(FRoot));
   FRoot.Name := 'Form2';
   Assert.IsFalse(mKept.Alive(FRoot));
@@ -230,7 +230,7 @@ begin
     Assert.IsTrue(mKept.Alive(mForm));
     Assert.IsTrue(mKept.SameAs(mOther));
     mWatch.Stop;
-    Assert.AreEqual(cCount, mKept.Count);
+    Assert.AreEqual(cCount, Integer(mKept.Count));
     Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('%d ms', [mWatch.ElapsedMilliseconds]));
     mForm.Components[cCount - 1].Name := 'Umbenannt';
     Assert.IsFalse(mKept.Alive(mForm), 'umbenannt');
@@ -251,8 +251,8 @@ begin
   mCopy := mKept;
   mCopy.Add(FSecond);
   mKept.Add(FNested);
-  Assert.AreEqual(2, mKept.Count);
-  Assert.AreEqual(2, mCopy.Count);
+  Assert.AreEqual(2, Integer(mKept.Count));
+  Assert.AreEqual(2, Integer(mCopy.Count));
   Assert.IsFalse(mKept.SameAs(mCopy));
   FNested.Free;
   FNested := nil;

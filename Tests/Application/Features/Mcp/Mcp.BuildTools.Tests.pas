@@ -146,7 +146,7 @@ begin
     Assert.AreEqual('cancelled', mReport.GetValue<string>('result'));
     Assert.AreEqual('App.dproj: 1 Fehler', mReport.GetValue<string>('reason'));
     mSteps := mReport.GetValue<TJSONArray>('steps');
-    Assert.AreEqual(2, mSteps.Count);
+    Assert.AreEqual(2, Integer(mSteps.Count));
     mGate := mSteps.Items[0] as TJSONObject;
     Assert.AreEqual('gate', mGate.GetValue<string>('id'));
     Assert.AreEqual('cancelled', mGate.GetValue<string>('result'));

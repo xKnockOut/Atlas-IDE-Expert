@@ -51,7 +51,7 @@ var
   mValue: string;
 begin
   mList := TAtlasVersionKeyList.Parse(cText);
-  Assert.AreEqual(4, mList.Count);
+  Assert.AreEqual(4, Integer(mList.Count));
   Assert.AreEqual('CompanyName', mList.Names[0]);
   Assert.AreEqual('ACME', mList.Values[0]);
   Assert.IsTrue(mList.TryGet('FileDescription', mValue));
@@ -72,7 +72,7 @@ var
   mList: TAtlasVersionKeyList;
 begin
   mList := TAtlasVersionKeyList.Parse(';;CompanyName=ACME;; ;ProductName=App;');
-  Assert.AreEqual(2, mList.Count);
+  Assert.AreEqual(2, Integer(mList.Count));
   Assert.AreEqual('CompanyName=ACME;ProductName=App', mList.Compose);
 end;
 
@@ -147,7 +147,7 @@ var
   mList: TAtlasVersionKeyList;
 begin
   mList := TAtlasVersionKeyList.Parse('');
-  Assert.AreEqual(0, mList.Count);
+  Assert.AreEqual(0, Integer(mList.Count));
   Assert.AreEqual('', mList.Compose);
 end;
 

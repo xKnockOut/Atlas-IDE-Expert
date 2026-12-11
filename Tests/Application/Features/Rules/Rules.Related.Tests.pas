@@ -183,7 +183,7 @@ begin
   mIntf := mReport;
   TRuleRelatedPlaces.Add(mIntf, OneRange, 'Treffer', TRuleConfidence.High, nil,
     [TRuleRelatedPlaces.Place('U.pas', OneRange, 'x')]);
-  Assert.AreEqual(1, mReport.Count);
+  Assert.AreEqual(1, Integer(mReport.Count));
   Assert.AreEqual('Treffer', mReport.LastMessage);
 end;
 

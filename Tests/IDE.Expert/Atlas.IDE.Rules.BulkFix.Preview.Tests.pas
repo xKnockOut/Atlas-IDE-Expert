@@ -156,7 +156,7 @@ begin
   try
     Assert.AreEqual('unused-uses', mPreview.Rule);
     Assert.StartsWith('Vorschau: 3 Korrekturen', mPreview.Summary);
-    Assert.AreEqual(3, mPreview.Count);
+    Assert.AreEqual(3, Integer(mPreview.Count));
     Assert.AreEqual('C:\P\A.pas', mPreview.Files[0].FileName);
     Assert.AreEqual(2, mPreview.Files[0].Fixes);
     Assert.AreEqual('--- a/A.pas', mPreview.Files[0].Diff);
@@ -184,7 +184,7 @@ begin
     mAnswer.Free;
   end;
   try
-    Assert.AreEqual(1, mPreview.Count);
+    Assert.AreEqual(1, Integer(mPreview.Count));
     Assert.AreEqual('a-rule ' + #$2194 + ' b-rule', mPreview.Files[0].Cycle);
     Assert.IsFalse(mPreview.Files[0].Rejected);
     Assert.IsFalse(mPreview.Files[0].Checked);
@@ -241,7 +241,7 @@ var
 begin
   mPreview := TAtlasBulkFixPreview.Create('x', nil);
   try
-    Assert.AreEqual(0, mPreview.Count);
+    Assert.AreEqual(0, Integer(mPreview.Count));
     Assert.AreEqual('', mPreview.Summary);
     Assert.IsTrue(mPreview.SelectedEdit.IsEmpty);
   finally

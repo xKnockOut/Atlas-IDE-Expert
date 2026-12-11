@@ -115,7 +115,7 @@ begin
   Assert.IsTrue(mAnswer.Answered);
   Assert.AreEqual('15790320 ($F0F0F0)', mAnswer.Display);
   Assert.AreEqual(1, mAnswer.Hits[1].Line);
-  Assert.AreEqual(Length(cLines[1]) - 7, mAnswer.Hits[1].Length);
+  Assert.AreEqual(Integer(Length(cLines[1])) - 7, mAnswer.Hits[1].Length);
 end;
 
 procedure TAtlasValueHitsTests.KeepsOnlyHitsInArea;

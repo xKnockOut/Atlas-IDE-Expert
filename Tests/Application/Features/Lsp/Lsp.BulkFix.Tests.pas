@@ -204,7 +204,7 @@ begin
     Assert.IsTrue(Pos('+++ b/Kasse.dproj', mDiff) > 0, mDiff);
     Assert.IsTrue(Pos('<Form>frmKunden</Form>', mDiff) > 0, mDiff);
     mChanges := mFile.GetValue<TJSONObject>('edit').GetValue<TJSONObject>('changes');
-    Assert.AreEqual(2, mChanges.Count);
+    Assert.AreEqual(2, Integer(mChanges.Count));
     Assert.IsNotNull(mChanges.GetValue(TDocumentUris.FromPath(mDpr)));
     Assert.IsNotNull(mChanges.GetValue(TDocumentUris.FromPath(mDproj)));
   finally
@@ -274,7 +274,7 @@ begin
     Assert.StartsWith('--- a/U.pas', mFile.GetValue<string>('diff'));
     Assert.IsTrue(Pos('-  if Assigned(AList) then', mFile.GetValue<string>('diff')) > 0);
     mChanges := mFile.GetValue<TJSONObject>('edit').GetValue<TJSONObject>('changes');
-    Assert.AreEqual(1, mChanges.Count);
+    Assert.AreEqual(1, Integer(mChanges.Count));
   finally
     mAnswer.Free;
   end;

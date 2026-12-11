@@ -71,7 +71,7 @@ begin
   Assert.AreEqual('style', ARule.GetValue<string>('group'));
   Assert.IsNull(ARule.FindValue('experimental'));
   mOptions := ARule.GetValue<TJSONArray>('options');
-  Assert.AreEqual(1, mOptions.Count);
+  Assert.AreEqual(1, Integer(mOptions.Count));
   mOption := mOptions.Items[0];
   Assert.AreEqual('max', mOption.GetValue<string>('name'));
   Assert.AreEqual('integer', mOption.GetValue<string>('type'));

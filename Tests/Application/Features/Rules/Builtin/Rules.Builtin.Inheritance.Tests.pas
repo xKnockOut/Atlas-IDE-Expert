@@ -515,7 +515,7 @@ begin
   end;
   Assert.AreEqual('', mFailure, 'kein Stapelüberlauf');
   // destroy-without-override und virtual-instead-of-override.
-  Assert.AreEqual(2, mCounter.Count);
+  Assert.AreEqual(2, Integer(mCounter.Count));
   mRules := nil;
 end;
 

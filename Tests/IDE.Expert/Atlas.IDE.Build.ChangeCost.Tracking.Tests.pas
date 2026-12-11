@@ -54,6 +54,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON;
 
 const
@@ -99,7 +100,7 @@ begin
   mRoot := TJSONObject.ParseJSONValue(FTracker.Request(cFile)) as TJSONObject;
   try
     mFiles := mRoot.GetValue('files') as TJSONArray;
-    Assert.AreEqual(2, mFiles.Count, 'gespeicherte Datei und die offene');
+    Assert.AreEqual(2, Integer(mFiles.Count), 'gespeicherte Datei und die offene');
     Assert.AreEqual(cFile, (mFiles.Items[0] as TJSONObject).GetValue('uri').Value);
     Assert.AreEqual('', (mFiles.Items[0] as TJSONObject).GetValue('baseline').Value, 'noch nie gesehen');
     Assert.AreEqual('x.0.y', (mFiles.Items[1] as TJSONObject).GetValue('baseline').Value);

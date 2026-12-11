@@ -122,7 +122,7 @@ end;
 function NewRun(ALog: TAskLog; const AFile: string = 'C:\P\P.dproj'): IAtlasRulePreviewRun;
 begin
   Result := TAtlasRulePreviewRun.Create('metric-method-length', AFile, '{"severity":"warning","max":30}',
-    ALog.Ask, nil);
+    ALog.Ask(), nil);
 end;
 
 /// <summary>Antwort einer Scheibe wie im Server (Lsp.RulePreview).</summary>
@@ -219,7 +219,7 @@ begin
     Assert.AreEqual(Ord(TAtlasRulePreviewState.Waiting), Ord(mRun.Outcome.State));
     mRun.Start;
     Assert.AreEqual(Ord(TAtlasRulePreviewState.Running), Ord(mRun.Outcome.State));
-    Assert.AreEqual(1, mLog.Commands.Count);
+    Assert.AreEqual(1, Integer(mLog.Commands.Count));
     Assert.AreEqual(TAtlasRulePreviewRun.cCommand, mLog.Commands[0]);
     Assert.AreEqual(TAtlasRulePreviewRun.ArgumentsJson('metric-method-length', 'C:\P\P.dproj',
       '{"severity":"warning","max":30}', 0, TAtlasRulePreviewRun.cBudgetMs), mLog.Arguments[0]);
@@ -241,12 +241,12 @@ begin
     mRun.Start;
     mLog.Answer(Slice(0, 2, 5, 2, 3, 1, 4, 2, 1, 0, 1, Sample('A.pas', 1) + ',' + Sample('B.pas', 2)));
     // Die zweite Scheibe beginnt bei der nächsten Datei des Servers.
-    Assert.AreEqual(2, mLog.Commands.Count);
+    Assert.AreEqual(2, Integer(mLog.Commands.Count));
     Assert.AreEqual(TAtlasRulePreviewRun.ArgumentsJson('metric-method-length', 'C:\P\P.dproj',
       '{"severity":"warning","max":30}', 2, TAtlasRulePreviewRun.cBudgetMs), mLog.Arguments[1]);
     mLog.Answer(Slice(2, 4, 5, 2, 2, 1, 3, 1, 2, 1, 0,
       Sample('C.pas', 3) + ',' + Sample('D.pas', 4) + ',' + Sample('E.pas', 5)));
-    Assert.AreEqual(3, mLog.Commands.Count);
+    Assert.AreEqual(3, Integer(mLog.Commands.Count));
     mLog.Answer(Slice(4, 5, 5, 1, 0, 0, 1, 1, 0, 0, 0, Sample('F.pas', 6)));
     mOutcome := mRun.Outcome;
     Assert.AreEqual(Ord(TAtlasRulePreviewState.Done), Ord(mOutcome.State));
@@ -265,7 +265,7 @@ begin
     Assert.AreEqual(4, mOutcome.Samples[0].Character);
     Assert.AreEqual('zu lang', mOutcome.Samples[0].Message);
     Assert.AreEqual('C.pas', mOutcome.Samples[2].FileName, 'die ersten Stellen bleiben, spätere kommen nicht hinzu');
-    Assert.AreEqual(0, mLog.Pending.Count);
+    Assert.AreEqual(0, Integer(mLog.Pending.Count));
   finally
     mRun := nil;
     mLog.Free;
@@ -313,7 +313,7 @@ begin
     mRun.Cancel;
     Assert.AreEqual(Ord(TAtlasRulePreviewState.Cancelled), Ord(mRun.Outcome.State));
     mLog.Answer(Slice(0, 2, 5, 2, 3, 1, 4, 2, 0, 0, 0, ''));
-    Assert.AreEqual(1, mLog.Commands.Count, 'keine weitere Scheibe nach dem Abbruch');
+    Assert.AreEqual(1, Integer(mLog.Commands.Count), 'keine weitere Scheibe nach dem Abbruch');
     Assert.AreEqual(Ord(TAtlasRulePreviewState.Cancelled), Ord(mRun.Outcome.State));
   finally
     mRun := nil;
@@ -417,7 +417,7 @@ begin
       '"files": 0}, "after": {"findings": 0, "files": 0}}');
     Assert.AreEqual(Ord(TAtlasRulePreviewState.Failed), Ord(mRun.Outcome.State));
     Assert.AreEqual(TAtlasRulesPreviewStrings.Fmt(TAtlasRulesPreviewTextId.NoProgress, [0]), mRun.Outcome.Error);
-    Assert.AreEqual(1, mLog.Commands.Count);
+    Assert.AreEqual(1, Integer(mLog.Commands.Count));
   finally
     mRun := nil;
     mLog.Free;
@@ -434,7 +434,7 @@ begin
     mRun := NewRun(mLog, '');
     mRun.Start;
     Assert.AreEqual(Ord(TAtlasRulePreviewState.NoProject), Ord(mRun.Outcome.State));
-    Assert.AreEqual(0, mLog.Commands.Count);
+    Assert.AreEqual(0, Integer(mLog.Commands.Count));
   finally
     mRun := nil;
     mLog.Free;
@@ -451,7 +451,7 @@ begin
     mRun := NewRun(mLog);
     mRun.Start;
     mRun.Start;
-    Assert.AreEqual(1, mLog.Commands.Count);
+    Assert.AreEqual(1, Integer(mLog.Commands.Count));
   finally
     mRun := nil;
     mLog.Free;
@@ -468,7 +468,7 @@ begin
   mLog := TAskLog.Create;
   try
     mOpened := Default(TAtlasRulePreviewSample);
-    mRun := TAtlasRulePreviewRun.Create('r', 'P.dproj', '', mLog.Ask,
+    mRun := TAtlasRulePreviewRun.Create('r', 'P.dproj', '', mLog.Ask(),
       procedure(const ASample: TAtlasRulePreviewSample)
       begin
         mOpened := ASample;

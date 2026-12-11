@@ -103,8 +103,8 @@ procedure TIdeOpenWatchTests.HandlesGrow;
 var
   mFirst, mSecond: Integer;
 begin
-  mFirst := Track(TAtlasIdeOpenWatch.Register(Listener));
-  mSecond := Track(TAtlasIdeOpenWatch.Register(Listener));
+  mFirst := Track(TAtlasIdeOpenWatch.Register(Listener()));
+  mSecond := Track(TAtlasIdeOpenWatch.Register(Listener()));
   Assert.IsTrue(mFirst > 0, 'positiv');
   Assert.IsTrue(mSecond > mFirst, 'jeder Zuhörer ein eigener Handle');
 end;
@@ -113,21 +113,21 @@ procedure TIdeOpenWatchTests.ProjectsListenersGetHandlesToo;
 var
   mOpen, mProjects: Integer;
 begin
-  mOpen := Track(TAtlasIdeOpenWatch.Register(Listener));
-  mProjects := Track(TAtlasIdeOpenWatch.RegisterProjects(Listener));
+  mOpen := Track(TAtlasIdeOpenWatch.Register(Listener()));
+  mProjects := Track(TAtlasIdeOpenWatch.RegisterProjects(Listener()));
   Assert.IsTrue(mProjects > mOpen);
 end;
 
 procedure TIdeOpenWatchTests.RegisteringCallsNobody;
 begin
-  Track(TAtlasIdeOpenWatch.Register(Listener));
-  Track(TAtlasIdeOpenWatch.RegisterProjects(Listener));
+  Track(TAtlasIdeOpenWatch.Register(Listener()));
+  Track(TAtlasIdeOpenWatch.RegisterProjects(Listener()));
   Assert.AreEqual(0, FCalls);
 end;
 
 procedure TIdeOpenWatchTests.StateIsStillClosedWithListeners;
 begin
-  Track(TAtlasIdeOpenWatch.Register(Listener));
+  Track(TAtlasIdeOpenWatch.Register(Listener()));
   Assert.IsFalse(TAtlasIdeOpenWatch.EditorOpen);
   Assert.IsFalse(TAtlasIdeOpenWatch.ProjectOpen);
   Assert.AreEqual('', TAtlasIdeOpenWatch.ProjectsKey);
@@ -137,21 +137,21 @@ procedure TIdeOpenWatchTests.UnregisterOfAnUnknownHandleIsHarmless;
 var
   mHandle: Integer;
 begin
-  mHandle := Track(TAtlasIdeOpenWatch.Register(Listener));
+  mHandle := Track(TAtlasIdeOpenWatch.Register(Listener()));
   Assert.WillNotRaise(
     procedure
     begin
       TAtlasIdeOpenWatch.Unregister(mHandle + 1000);
     end);
   // Der Zuhörer ist noch da: Eine zweite Anmeldung zählt weiter.
-  Assert.IsTrue(Track(TAtlasIdeOpenWatch.Register(Listener)) > mHandle);
+  Assert.IsTrue(Track(TAtlasIdeOpenWatch.Register(Listener())) > mHandle);
 end;
 
 procedure TIdeOpenWatchTests.UnregisterTwiceIsHarmless;
 var
   mHandle: Integer;
 begin
-  mHandle := TAtlasIdeOpenWatch.Register(Listener);
+  mHandle := TAtlasIdeOpenWatch.Register(Listener());
   Assert.WillNotRaise(
     procedure
     begin
@@ -175,9 +175,9 @@ procedure TIdeOpenWatchTests.RegisterAfterTheLastUnregisterStartsAgain;
 var
   mHandle: Integer;
 begin
-  mHandle := TAtlasIdeOpenWatch.Register(Listener);
+  mHandle := TAtlasIdeOpenWatch.Register(Listener());
   TAtlasIdeOpenWatch.Unregister(mHandle);
-  Track(TAtlasIdeOpenWatch.Register(Listener));
+  Track(TAtlasIdeOpenWatch.Register(Listener()));
   Assert.IsFalse(TAtlasIdeOpenWatch.EditorOpen);
   Assert.AreEqual(0, FCalls);
 end;
@@ -187,9 +187,9 @@ var
   mOld, mNew: Integer;
 begin
   // Ein alter Handle darf nie einen neuen Zuhörer abmelden.
-  mOld := TAtlasIdeOpenWatch.Register(Listener);
+  mOld := TAtlasIdeOpenWatch.Register(Listener());
   TAtlasIdeOpenWatch.Unregister(mOld);
-  mNew := Track(TAtlasIdeOpenWatch.Register(Listener));
+  mNew := Track(TAtlasIdeOpenWatch.Register(Listener()));
   Assert.IsTrue(mNew > mOld);
 end;
 

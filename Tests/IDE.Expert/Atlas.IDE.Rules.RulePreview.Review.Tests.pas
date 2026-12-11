@@ -139,8 +139,8 @@ begin
     mFake.Choice := TAtlasRulePreviewChoice.Cancel;
     mFake.Review;
     Assert.AreEqual(0, mFake.Enabled);
-    Assert.AreEqual(0, mFake.Commands.Count);
-    Assert.AreEqual(0, mFake.Messages.Count);
+    Assert.AreEqual(0, Integer(mFake.Commands.Count));
+    Assert.AreEqual(0, Integer(mFake.Messages.Count));
   finally
     mFake.Free;
   end;
@@ -155,7 +155,7 @@ begin
     mFake.Choice := TAtlasRulePreviewChoice.Enable;
     mFake.Review;
     Assert.AreEqual(1, mFake.Enabled);
-    Assert.AreEqual(0, mFake.Commands.Count, 'keine Baseline');
+    Assert.AreEqual(0, Integer(mFake.Commands.Count), 'keine Baseline');
   finally
     mFake.Free;
   end;
@@ -170,7 +170,7 @@ begin
     mFake.Choice := TAtlasRulePreviewChoice.EnableWithBaseline;
     mFake.Review;
     Assert.AreEqual(1, mFake.Enabled);
-    Assert.AreEqual(1, mFake.Commands.Count);
+    Assert.AreEqual(1, Integer(mFake.Commands.Count));
     Assert.AreEqual(TAtlasRulePreviewRun.cBaselineCommand, mFake.Commands[0]);
     Assert.AreEqual(TAtlasRulePreviewRun.BaselineArgumentsJson('metric-method-length', 'C:\P\P.dproj',
       '{"severity":"warning","max":30}'), mFake.Arguments[0]);
@@ -189,7 +189,7 @@ begin
     mFake.Review;
     mFake.Pending[0]('{"format": 2, "file": "atlas-baseline.json", "rule": "metric-method-length", "skipped": 0, ' +
       '"total": 12, "files": 3, "added": 4, "removed": 0, "unchanged": 3}');
-    Assert.AreEqual(1, mFake.Messages.Count);
+    Assert.AreEqual(1, Integer(mFake.Messages.Count));
     Assert.AreEqual(TAtlasRulesPreviewStrings.Fmt(TAtlasRulesPreviewTextId.BaselineDone,
       ['metric-method-length', 7, 12]), mFake.Messages[0]);
   finally
@@ -206,7 +206,7 @@ begin
     mFake.Choice := TAtlasRulePreviewChoice.EnableWithBaseline;
     mFake.Review;
     mFake.Pending[0]('');
-    Assert.AreEqual(1, mFake.Messages.Count);
+    Assert.AreEqual(1, Integer(mFake.Messages.Count));
     Assert.AreEqual(TAtlasRulesPreviewStrings.Fmt(TAtlasRulesPreviewTextId.BaselineFailed,
       ['metric-method-length', TAtlasStrings.Text(TAtlasTextId.ProblemsNoServer)]), mFake.Messages[0]);
   finally
@@ -224,7 +224,7 @@ begin
     mFake.Accepts := False;
     mFake.Review;
     Assert.AreEqual(1, mFake.Enabled, 'die Regel ist trotzdem eingeschaltet');
-    Assert.AreEqual(1, mFake.Messages.Count);
+    Assert.AreEqual(1, Integer(mFake.Messages.Count));
     Assert.AreEqual(TAtlasRulesPreviewStrings.Fmt(TAtlasRulesPreviewTextId.BaselineFailed,
       ['metric-method-length', TAtlasStrings.Text(TAtlasTextId.ProblemsNoServer)]), mFake.Messages[0]);
   finally
@@ -242,7 +242,7 @@ begin
     mFake.Choice := TAtlasRulePreviewChoice.EnableWithBaseline;
     mFake.Review;
     Assert.AreEqual(1, mFake.Enabled);
-    Assert.AreEqual(0, mFake.Commands.Count, 'ohne Projekt gibt es keine Baseline');
+    Assert.AreEqual(0, Integer(mFake.Commands.Count), 'ohne Projekt gibt es keine Baseline');
   finally
     mFake.Free;
   end;
@@ -257,7 +257,7 @@ begin
     mFake.Choice := TAtlasRulePreviewChoice.Cancel;
     mFake.Review;
     Assert.AreEqual('metric-method-length', mFake.ShownRule);
-    Assert.AreEqual(0, mFake.Commands.Count, 'der Dialog startet den Lauf selbst, hier gab es keinen');
+    Assert.AreEqual(0, Integer(mFake.Commands.Count), 'der Dialog startet den Lauf selbst, hier gab es keinen');
   finally
     mFake.Free;
   end;

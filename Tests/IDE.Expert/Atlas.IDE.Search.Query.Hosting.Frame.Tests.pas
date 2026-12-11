@@ -137,8 +137,8 @@ begin
   Assert.AreEqual('TA | U | 4 | 10 | U.pas:4 · ' + TAtlasQueryStrings.Text(TAtlasQueryTextId.QueryInferred),
     mRows[1]);
   // Spalten je Feld und „Datei“.
-  Assert.AreEqual(5, FFrame.ResultList.Columns.Count);
-  Assert.AreEqual(3, FFrame.ResultList.Items.Count);
+  Assert.AreEqual(5, Integer(FFrame.ResultList.Columns.Count));
+  Assert.AreEqual(3, Integer(FFrame.ResultList.Items.Count));
   Assert.AreEqual(TAtlasQueryStrings.Fmt(TAtlasQueryTextId.QueryStatusTruncated, [3, 3, 12]) +
     TAtlasQueryStrings.Fmt(TAtlasQueryTextId.QueryStatusInferred, [1]), FFrame.StatusLabel.Caption);
   Assert.IsTrue(FFrame.Toolbar.CopyCsvButton.Enabled);
@@ -244,7 +244,7 @@ end;
 procedure TAtlasCodeQueryFrameTests.SavedQueryRuns;
 begin
   // Hinweis vorn, dann die gespeicherten Abfragen.
-  Assert.AreEqual(2, FFrame.Toolbar.SavedCombo.Items.Count);
+  Assert.AreEqual(2, Integer(FFrame.Toolbar.SavedCombo.Items.Count));
   Assert.IsTrue(FFrame.Toolbar.SavedCombo.Enabled);
   FFrame.Toolbar.SavedCombo.ItemIndex := 1;
   FFrame.Toolbar.SavedCombo.OnChange(FFrame.Toolbar.SavedCombo);
@@ -258,7 +258,7 @@ begin
   FFrame.SetMessage(TAtlasQueryStrings.Text(TAtlasQueryTextId.QueryNoServer), False);
   Assert.IsFalse(FFrame.ResultList.HasAnswer);
   Assert.AreEqual(0, Integer(Length(FFrame.ResultList.RowText)));
-  Assert.AreEqual(0, FFrame.ResultList.Items.Count);
+  Assert.AreEqual(0, Integer(FFrame.ResultList.Items.Count));
   Assert.IsFalse(FFrame.Toolbar.CopyCsvButton.Enabled);
   Assert.AreEqual(TAtlasQueryStrings.Text(TAtlasQueryTextId.QueryNoServer), FFrame.StatusLabel.Caption);
   Assert.AreEqual('', FFrame.ResultList.CsvText);

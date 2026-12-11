@@ -42,6 +42,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.ExeSize.Contract,

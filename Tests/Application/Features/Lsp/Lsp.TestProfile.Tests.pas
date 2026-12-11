@@ -413,14 +413,14 @@ begin
     Assert.AreEqual(1, (mJson.GetValue('depth') as TJSONNumber).AsInt);
     Assert.AreEqual(1, (mJson.GetValue('methods') as TJSONNumber).AsInt);
     mUnits := mJson.GetValue('units') as TJSONArray;
-    Assert.AreEqual(1, mUnits.Count);
+    Assert.AreEqual(1, Integer(mUnits.Count));
     Assert.AreEqual('Basis', (mUnits.Items[0] as TJSONObject).GetValue('unit').Value);
     Assert.IsTrue((mUnits.Items[0] as TJSONObject).GetValue('uri').Value.StartsWith('file:///'));
     mMethods := (mUnits.Items[0] as TJSONObject).GetValue('methods') as TJSONArray;
     Assert.AreEqual('TBaseline.Create', (mMethods.Items[0] as TJSONObject).GetValue('name').Value);
     Assert.AreEqual(1, ((mMethods.Items[0] as TJSONObject).GetValue('level') as TJSONNumber).AsInt);
     mLimits := mJson.GetValue('limits') as TJSONArray;
-    Assert.AreEqual(1, mLimits.Count, 'MaxMethods = 1 ist erreicht');
+    Assert.AreEqual(1, Integer(mLimits.Count), 'MaxMethods = 1 ist erreicht');
     Assert.AreEqual('count', mLimits.Items[0].Value);
   finally
     mJson.Free;

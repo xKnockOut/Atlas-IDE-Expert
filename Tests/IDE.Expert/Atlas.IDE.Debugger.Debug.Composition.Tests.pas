@@ -303,7 +303,7 @@ begin
   Assert.IsTrue(TAtlasDebugVisualizersSlot.Get.IsStructured('(Name:''Meier''; Ort:''Bonn'')'));
   Assert.AreEqual(2, TAtlasDebugVisualizersSlot.Get.HexLineCount(20));
   mRules := TAtlasDebugVisualizersSlot.Get.NewDisplayRules();
-  Assert.AreEqual(0, mRules.Count);
+  Assert.AreEqual(0, Integer(mRules.Count));
 end;
 
 procedure TAtlasDebugCompositionTests.UseSetsEditValueLogic;
@@ -316,7 +316,7 @@ begin
   Assert.IsTrue(TAtlasDebugEditValueSlot.Get.Toggled('True', mNew));
   Assert.AreEqual('False', mNew);
   mChanges := TAtlasDebugEditValueSlot.Get.NewChanges();
-  Assert.AreEqual(0, mChanges.Count);
+  Assert.AreEqual(0, Integer(mChanges.Count));
 end;
 
 procedure TAtlasDebugCompositionTests.UseSetsInlineValuesLogic;
@@ -341,7 +341,7 @@ begin
   Assert.IsTrue(TAtlasDebugPinsSlot.Get.ReportLimit(False, cAtlasDebugPinLimit));
   mPins := TAtlasDebugPinsSlot.Get.NewPins();
   Assert.IsTrue(mPins.Add(TAtlasDebugPin.Create('P', 'A.pas', 3, 'Count')));
-  Assert.AreEqual(1, mPins.Count);
+  Assert.AreEqual(1, Integer(mPins.Count));
 end;
 
 procedure TAtlasDebugCompositionTests.UseSetsValueSeriesLogic;
@@ -356,7 +356,7 @@ begin
   Assert.AreEqual(Double(48), mPoint.Value, 1E-9);
   mSet := TAtlasDebugValueSeriesSlot.Get.NewSeriesSet();
   mSet.Ensure('A.pas:1', 'Offen', 100).Add(mPoint);
-  Assert.AreEqual(1, mSet.Count);
+  Assert.AreEqual(1, Integer(mSet.Count));
 end;
 
 procedure TAtlasDebugCompositionTests.UseSetsObjectMarksLogic;

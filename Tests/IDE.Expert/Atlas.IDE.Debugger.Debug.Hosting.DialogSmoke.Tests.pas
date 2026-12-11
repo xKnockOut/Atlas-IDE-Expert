@@ -143,7 +143,7 @@ begin
     TArray<TAtlasReattachProcess>.Create(TAtlasReattachProcess.Create(42, 'C:\Kunden\Kunden.exe', 'Kunden.exe')));
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(1, mDialog.List.Items.Count, 'Prozesse nach DoShow');
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count), 'Prozesse nach DoShow');
   finally
     mDialog.Free;
   end;

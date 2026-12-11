@@ -33,6 +33,9 @@ type
 
 implementation
 
+uses
+  System.Generics.Collections;
+
 /// <summary>Uri aus dem ersten Argument: Text oder Objekt mit "uri"; '' ohne.</summary>
 function UriOf(const AArguments: TJSONArray): string;
 var

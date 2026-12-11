@@ -75,7 +75,7 @@ begin
       end);
     Assert.AreEqual(0, Integer(Length(FListeners.Notify)));
     Assert.AreEqual('ab', FCalls);
-    Assert.AreEqual(2, FListeners.Count);
+    Assert.AreEqual(2, Integer(FListeners.Count));
   finally
     mB.Free;
     mA.Free;
@@ -100,7 +100,7 @@ begin
       end);
     FListeners.Notify;
     Assert.AreEqual('neu', FCalls);
-    Assert.AreEqual(1, FListeners.Count);
+    Assert.AreEqual(1, Integer(FListeners.Count));
   finally
     mA.Free;
   end;
@@ -222,7 +222,7 @@ begin
         FCalls := FCalls + 'x';
       end);
     FListeners.Add(mA, nil);
-    Assert.AreEqual(0, FListeners.Count);
+    Assert.AreEqual(0, Integer(FListeners.Count));
     FListeners.Notify;
     Assert.AreEqual('', FCalls);
   finally

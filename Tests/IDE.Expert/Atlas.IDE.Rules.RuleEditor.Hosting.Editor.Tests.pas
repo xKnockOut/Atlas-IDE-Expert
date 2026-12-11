@@ -257,7 +257,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mEditor := NewEditor(mHost, 'threads', mCatalog, '', '');
-    Assert.AreEqual(1, mEditor.List.Items.Count);
+    Assert.AreEqual(1, Integer(mEditor.List.Items.Count));
     Assert.AreEqual('lock-without-finally', mEditor.List.Items[0].Caption);
     Assert.IsFalse(mEditor.Search.Parent.Parent.Visible, 'feste Gruppe: keine Suche');
     Assert.IsTrue(mEditor.Master.Visible);
@@ -316,17 +316,17 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mEditor := NewEditor(mHost, '', mCatalog, '', '');
-    Assert.AreEqual(2, mEditor.List.Items.Count);
+    Assert.AreEqual(2, Integer(mEditor.List.Items.Count));
     Assert.IsFalse(mEditor.Master.Visible, 'alle Gruppen: kein Hauptschalter');
     // Suche über die Kategorie.
     mEditor.Search.Text := 'code-smell';
-    Assert.AreEqual(1, mEditor.List.Items.Count);
+    Assert.AreEqual(1, Integer(mEditor.List.Items.Count));
     Assert.AreEqual('magic-number', mEditor.List.Items[0].Caption);
     mEditor.Search.Text := '';
     // Gruppe „Threads“ (Eintrag 0 = alle Gruppen) mit eigenem Hauptschalter.
     mEditor.GroupChoice.ItemIndex := 3;
     mEditor.GroupChoice.OnChange(mEditor.GroupChoice);
-    Assert.AreEqual(1, mEditor.List.Items.Count);
+    Assert.AreEqual(1, Integer(mEditor.List.Items.Count));
     Assert.AreEqual('lock-without-finally', mEditor.List.Items[0].Caption);
     Assert.IsTrue(mEditor.Master.Visible);
     // Eine verborgene Regel markieren setzt Gruppe und Suche zurück.
@@ -437,7 +437,7 @@ begin
     mEditor.FixedGroup := '';
     mEditor.SetRules(nil, '{"magic-number": "off"}', '');
     Assert.IsTrue(mEditor.Status.Visible);
-    Assert.AreEqual(1, mEditor.List.Items.Count);
+    Assert.AreEqual(1, Integer(mEditor.List.Items.Count));
   finally
     mHost.Free;
     mCatalog.Free;

@@ -199,7 +199,7 @@ begin
     mView := TAtlasIssueDevelopmentView.Create(mHost);
     mView.Parent := mHost;
     mView.ShowDevelopment(Sample, '');
-    Assert.AreEqual(2, mView.Parts.Branches.Items.Count);
+    Assert.AreEqual(2, Integer(mView.Parts.Branches.Items.Count));
     Assert.AreEqual('feature/753-atlas-bereiche', mView.Parts.Branches.Items[0].Caption);
     Assert.AreEqual(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevLocalRemote),
       mView.Parts.Branches.Items[0].SubItems[0]);
@@ -209,11 +209,11 @@ begin
     Assert.AreEqual(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevRemote),
       mView.Parts.Branches.Items[1].SubItems[0]);
     Assert.AreEqual('', mView.Parts.Branches.Items[1].SubItems[1], 'ohne Vergleich kein Stand');
-    Assert.AreEqual(2, mView.Parts.Commits.Items.Count);
+    Assert.AreEqual(2, Integer(mView.Parts.Commits.Items.Count));
     Assert.AreEqual('28358fe', mView.Parts.Commits.Items[0].Caption);
     Assert.AreEqual('#753 Bereiche', mView.Parts.Commits.Items[0].SubItems[0]);
     Assert.AreEqual('Marco', mView.Parts.Commits.Items[0].SubItems[1]);
-    Assert.AreEqual(1, mView.Parts.Pulls.Items.Count);
+    Assert.AreEqual(1, Integer(mView.Parts.Pulls.Items.Count));
     Assert.AreEqual('#760', mView.Parts.Pulls.Items[0].Caption);
     Assert.AreEqual(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullMerged),
       mView.Parts.Pulls.Items[0].SubItems[1]);
@@ -424,7 +424,7 @@ begin
     mChange.Author := 'Marco B.';
     mDevelopment.Tracker.Changes := [mChange];
     mView.ShowDevelopment(mDevelopment, '');
-    Assert.AreEqual(1, mView.Parts.Changes.Items.Count);
+    Assert.AreEqual(1, Integer(mView.Parts.Changes.Items.Count));
     Assert.AreEqual('4c1d2e3f4a', mView.Parts.Changes.Items[0].Caption, 'gekürzt');
     Assert.AreEqual('ATL-123 Tracker angebunden', mView.Parts.Changes.Items[0].SubItems[0]);
     Assert.IsNull(mView.Parts.Pulls, 'YouTrack ohne Pull Requests');

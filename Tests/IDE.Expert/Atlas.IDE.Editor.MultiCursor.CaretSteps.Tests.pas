@@ -106,7 +106,7 @@ begin
   FSteps.Add('ab', 'abc', Carets(0, 2), Carets(0, 3));
   FSteps.Recall('ab', mCarets);
   FSteps.Add('ab', 'abX', Carets(0, 2), Carets(0, 3));
-  Assert.AreEqual(2, FSteps.Count);
+  Assert.AreEqual(2, Integer(FSteps.Count));
   Assert.IsFalse(FSteps.Recall('abc', mCarets), 'der verworfene Schritt kommt nicht wieder');
 end;
 

@@ -339,7 +339,7 @@ begin
     Assert.AreEqual(63, mJson.GetValue<Integer>('line'));
     Assert.AreEqual(64, mJson.GetValue<Integer>('followLine'));
     mCalls := mJson.GetValue<TJSONArray>('calls');
-    Assert.AreEqual(1, mCalls.Count);
+    Assert.AreEqual(1, Integer(mCalls.Count));
     mCall := mCalls.Items[0] as TJSONObject;
     Assert.AreEqual('Speichere', mCall.GetValue<string>('name'));
     Assert.AreEqual('TKunde', mCall.GetValue<string>('container'));

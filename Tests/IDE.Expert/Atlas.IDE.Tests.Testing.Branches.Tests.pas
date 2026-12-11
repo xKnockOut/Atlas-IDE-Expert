@@ -146,7 +146,7 @@ begin
   mArguments := TJSONObject.ParseJSONValue(TAtlasBranches.Arguments('file:///c%3A/p/U.pas')) as TJSONArray;
   try
     Assert.IsNotNull(mArguments);
-    Assert.AreEqual(1, mArguments.Count);
+    Assert.AreEqual(1, Integer(mArguments.Count));
     Assert.AreEqual('file:///c%3A/p/U.pas', mArguments.Items[0].Value);
   finally
     mArguments.Free;
@@ -211,7 +211,7 @@ begin
   SetHits([3, 0, 3, 3]);
   mGaps := TAtlasBranches.Evaluate(
     [Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 1),
-      Target(TAtlasBranchSide.ElsePart, 3)])], Hits);
+      Target(TAtlasBranchSide.ElsePart, 3)])], Hits());
   Assert.AreEqual(1, Integer(Length(mGaps)));
   Assert.AreEqual(0, mGaps[0].Line);
   Assert.IsTrue(mGaps[0].Side = TAtlasBranchSide.ThenPart);
@@ -225,7 +225,7 @@ begin
   SetHits([2, 2, -1, 0]);
   mGaps := TAtlasBranches.Evaluate(
     [Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 1),
-      Target(TAtlasBranchSide.ElsePart, 3)])], Hits);
+      Target(TAtlasBranchSide.ElsePart, 3)])], Hits());
   Assert.AreEqual(1, Integer(Length(mGaps)));
   Assert.AreEqual(0, mGaps[0].Line);
   Assert.IsTrue(mGaps[0].Side = TAtlasBranchSide.ElsePart);
@@ -236,7 +236,7 @@ begin
   SetHits([2, 1, -1, 1]);
   Assert.AreEqual(0, Integer(Length(TAtlasBranches.Evaluate(
     [Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 1),
-      Target(TAtlasBranchSide.ElsePart, 3)])], Hits))));
+      Target(TAtlasBranchSide.ElsePart, 3)])], Hits()))));
 end;
 
 procedure TAtlasBranchesTests.SameLineTargetsGiveNoGap;
@@ -244,7 +244,7 @@ begin
   // if X then Exit; in einer Zeile: Ziel nicht exklusiv, also keine Aussage, auch wenn die Zeile Treffer hat.
   SetHits([0, 5]);
   Assert.AreEqual(0, Integer(Length(TAtlasBranches.Evaluate(
-    [Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 0, False)])], Hits))));
+    [Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 0, False)])], Hits()))));
 end;
 
 procedure TAtlasBranchesTests.ConditionNeverRunGivesNoGap;
@@ -252,7 +252,7 @@ begin
   // Die ganze Verzweigung lief nie: die rote Zeile sagt es schon.
   SetHits([0, 0, 0]);
   Assert.AreEqual(0, Integer(Length(TAtlasBranches.Evaluate(
-    [Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 1)])], Hits))));
+    [Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 1)])], Hits()))));
 end;
 
 procedure TAtlasBranchesTests.ImplicitElseKeepsItsFlag;
@@ -263,7 +263,7 @@ begin
   SetHits([4, 4, 4, 0]);
   mGaps := TAtlasBranches.Evaluate(
     [Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 1),
-      Target(TAtlasBranchSide.ElsePart, 3, True, True)])], Hits);
+      Target(TAtlasBranchSide.ElsePart, 3, True, True)])], Hits());
   Assert.AreEqual(1, Integer(Length(mGaps)));
   Assert.IsTrue(mGaps[0].Side = TAtlasBranchSide.ElsePart);
   Assert.IsTrue(mGaps[0].Implicit);
@@ -277,7 +277,7 @@ begin
   SetHits([1, 1, 0, -1, 0]);
   mGaps := TAtlasBranches.Evaluate(
     [Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 1, False)]),
-     Point(TAtlasBranchKind.IfStatement, 1, [Target(TAtlasBranchSide.ThenPart, 2)])], Hits);
+     Point(TAtlasBranchKind.IfStatement, 1, [Target(TAtlasBranchSide.ThenPart, 2)])], Hits());
   Assert.AreEqual(1, Integer(Length(mGaps)));
   Assert.AreEqual(1, mGaps[0].Line);
 end;
@@ -289,7 +289,7 @@ begin
   SetHits([3, 2, 0, 1]);
   mGaps := TAtlasBranches.Evaluate(
     [Point(TAtlasBranchKind.CaseStatement, 0, [Target(TAtlasBranchSide.CasePart, 1),
-      Target(TAtlasBranchSide.CasePart, 2), Target(TAtlasBranchSide.CasePart, 3)])], Hits);
+      Target(TAtlasBranchSide.CasePart, 2), Target(TAtlasBranchSide.CasePart, 3)])], Hits());
   Assert.AreEqual(1, Integer(Length(mGaps)));
   Assert.AreEqual(2, mGaps[0].Line);
   Assert.IsTrue(mGaps[0].Glyph = TAtlasTestBranchGlyph.Hollow);
@@ -303,7 +303,7 @@ begin
   SetHits([3, 3, 0]);
   mGaps := TAtlasBranches.Evaluate(
     [Point(TAtlasBranchKind.CaseStatement, 0, [Target(TAtlasBranchSide.CasePart, 1),
-      Target(TAtlasBranchSide.CaseElsePart, 2)])], Hits);
+      Target(TAtlasBranchSide.CaseElsePart, 2)])], Hits());
   Assert.AreEqual(1, Integer(Length(mGaps)));
   Assert.IsTrue(mGaps[0].Side = TAtlasBranchSide.CaseElsePart);
   Assert.AreEqual(2, mGaps[0].Line);
@@ -315,7 +315,7 @@ begin
   SetHits([3, 3, 3]);
   Assert.AreEqual(0, Integer(Length(TAtlasBranches.Evaluate(
     [Point(TAtlasBranchKind.CaseStatement, 0, [Target(TAtlasBranchSide.CasePart, 1),
-      Target(TAtlasBranchSide.CasePart, 2)])], Hits))));
+      Target(TAtlasBranchSide.CasePart, 2)])], Hits()))));
 end;
 
 procedure TAtlasBranchesTests.WhileBodyNeverReached;
@@ -324,7 +324,7 @@ var
 begin
   SetHits([5, 0, 0]);
   mGaps := TAtlasBranches.Evaluate(
-    [Point(TAtlasBranchKind.WhileLoop, 0, [Target(TAtlasBranchSide.BodyPart, 1)])], Hits);
+    [Point(TAtlasBranchKind.WhileLoop, 0, [Target(TAtlasBranchSide.BodyPart, 1)])], Hits());
   Assert.AreEqual(1, Integer(Length(mGaps)));
   Assert.AreEqual(0, mGaps[0].Line);
   Assert.IsTrue(mGaps[0].Side = TAtlasBranchSide.BodyPart);
@@ -335,7 +335,7 @@ procedure TAtlasBranchesTests.RepeatBodyRunsAtLeastOnce;
 begin
   SetHits([2, 2, 2]);
   Assert.AreEqual(0, Integer(Length(TAtlasBranches.Evaluate(
-    [Point(TAtlasBranchKind.RepeatLoop, 2, [Target(TAtlasBranchSide.BodyPart, 1)])], Hits))));
+    [Point(TAtlasBranchKind.RepeatLoop, 2, [Target(TAtlasBranchSide.BodyPart, 1)])], Hits()))));
 end;
 
 procedure TAtlasBranchesTests.LinesWithoutCodeAreNoGap;
@@ -344,7 +344,7 @@ begin
   SetHits([2, -1]);
   Assert.AreEqual(0, Integer(Length(TAtlasBranches.Evaluate(
     [Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 1),
-      Target(TAtlasBranchSide.ElsePart, 7)])], Hits))));
+      Target(TAtlasBranchSide.ElsePart, 7)])], Hits()))));
 end;
 
 procedure TAtlasBranchesTests.GapsAreSortedByLine;
@@ -355,7 +355,7 @@ begin
   mGaps := TAtlasBranches.Evaluate(
     [Point(TAtlasBranchKind.IfStatement, 2, [Target(TAtlasBranchSide.ThenPart, 3)]),
      Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 1)]),
-     Point(TAtlasBranchKind.WhileLoop, 4, [Target(TAtlasBranchSide.BodyPart, 5)])], Hits);
+     Point(TAtlasBranchKind.WhileLoop, 4, [Target(TAtlasBranchSide.BodyPart, 5)])], Hits());
   Assert.AreEqual(3, Integer(Length(mGaps)));
   Assert.AreEqual(0, mGaps[0].Line);
   Assert.AreEqual(2, mGaps[1].Line);
@@ -371,7 +371,7 @@ begin
   mGaps := TAtlasBranches.Evaluate(
     [Point(TAtlasBranchKind.IfStatement, 0, [Target(TAtlasBranchSide.ThenPart, 1),
       Target(TAtlasBranchSide.ElsePart, 3)]),
-     Point(TAtlasBranchKind.IfStatement, 4, [Target(TAtlasBranchSide.ThenPart, 5)])], Hits);
+     Point(TAtlasBranchKind.IfStatement, 4, [Target(TAtlasBranchSide.ThenPart, 5)])], Hits());
   Assert.AreEqual(3, Integer(Length(mGaps)));
   Assert.AreEqual(0, TAtlasBranches.FirstAt(mGaps, 0));
   Assert.AreEqual(2, TAtlasBranches.FirstAt(mGaps, 4));

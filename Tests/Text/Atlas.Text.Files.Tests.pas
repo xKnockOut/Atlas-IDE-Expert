@@ -480,7 +480,7 @@ begin
   Assert.AreEqual(0, mCalls, 'nicht ersetzt');
   Assert.AreEqual('neu', TFile.ReadAllText(PathOf('a.txt'), TEncoding.ASCII));
   Assert.IsFalse(mInPlace);
-  Assert.AreEqual(1, Length(TDirectory.GetFiles(FDir)), 'weder Nachbardatei noch *.atlas-recover');
+  Assert.AreEqual(1, Integer(Length(TDirectory.GetFiles(FDir))), 'weder Nachbardatei noch *.atlas-recover');
 end;
 
 procedure TTextFilesTests.WriteReplacingLeavesReadOnlyTarget;
@@ -495,7 +495,7 @@ begin
     mInPlace)));
   Assert.AreEqual(0, mCalls);
   Assert.AreEqual('alt', TFile.ReadAllText(PathOf('a.txt'), TEncoding.ASCII));
-  Assert.AreEqual(1, Length(TDirectory.GetFiles(FDir)), 'keine Nachbardatei');
+  Assert.AreEqual(1, Integer(Length(TDirectory.GetFiles(FDir))), 'keine Nachbardatei');
 end;
 
 initialization

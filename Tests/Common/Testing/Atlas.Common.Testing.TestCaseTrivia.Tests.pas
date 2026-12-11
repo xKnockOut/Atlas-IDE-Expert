@@ -137,7 +137,7 @@ begin
   Assert.AreEqual('{ vor B }', mBinding.Items[1].Prefix);
   Assert.AreEqual('(* hinter B *)', mBinding.Items[1].Trailing);
   Assert.AreEqual(5, mBinding.Range.EndPos.Line);
-  Assert.AreEqual(Length('    { vor B } [B] (* hinter B *)'), mBinding.Range.EndPos.Character);
+  Assert.AreEqual(Integer(Length('    { vor B } [B] (* hinter B *)')), mBinding.Range.EndPos.Character);
 end;
 
 procedure TTestCaseTriviaTests.CommentsAboveFirstAndBehindLastAreIncluded;

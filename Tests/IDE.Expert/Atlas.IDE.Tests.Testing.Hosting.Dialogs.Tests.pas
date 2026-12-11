@@ -65,6 +65,7 @@ uses
   Atlas.IDE.Tests.Testing.Hosting.TracesDialog,
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Hosting.BisectDialog,
+  Atlas.IDE.Tests.Testing.Contract.Bisect,
   Atlas.Tests.DialogSmoke,
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.IDE.Tests.Testing.Contract.Durations,
@@ -97,7 +98,7 @@ begin
   mDialog := TAtlasTestFromDebugDialog.CreateDialog(nil, mDescription, Default(TAtlasStopChoice), 'Rechner.pas:12');
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(1, mDialog.ValueList.Items.Count, 'Werte nach DoShow');
+    Assert.AreEqual(1, Integer(mDialog.ValueList.Items.Count), 'Werte nach DoShow');
   finally
     mDialog.Free;
   end;
@@ -224,10 +225,10 @@ begin
   mDialog := TAtlasTestsSlowestDialog.CreateDialog(nil, mList);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(2, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    Assert.AreEqual(2, Integer(mDialog.List.Items.Count), 'Zeilen nach DoShow');
     Assert.IsTrue(mDialog.OnlySlower.Enabled, 'ein Test ist langsamer geworden');
     mDialog.OnlySlower.Checked := True;
-    Assert.AreEqual(1, mDialog.List.Items.Count, 'Filter „Nur langsamer gewordene“');
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count), 'Filter „Nur langsamer gewordene“');
     Assert.AreEqual('388 ms', mDialog.List.Items[0].SubItems[0], 'Spalte „vorher (Median)“');
   finally
     mDialog.Free;
@@ -258,7 +259,7 @@ begin
   mDialog := TAtlasTestsBenchmarkDialog.CreateDialog(nil, mView);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(2, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    Assert.AreEqual(2, Integer(mDialog.List.Items.Count), 'Zeilen nach DoShow');
     Assert.AreEqual(TAtlasTestsBenchmarkDialog.cBeforeIndent + 'letzter Commit 3fa81c2',
       mDialog.List.Items[1].Caption, 'Zeile des früheren Stands eingerückt');
   finally
@@ -297,9 +298,9 @@ begin
   mDialog := TAtlasTestsTracesDialog.CreateDialog(nil, mView, mRemove);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(2, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    Assert.AreEqual(2, Integer(mDialog.List.Items.Count), 'Zeilen nach DoShow');
     mDialog.RemoveTraces;
-    Assert.AreEqual(1, mDialog.List.Items.Count, 'Zeilen nach „Spuren entfernen“');
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count), 'Zeilen nach „Spuren entfernen“');
   finally
     mDialog.Free;
   end;
@@ -339,7 +340,7 @@ begin
   mDialog := TAtlasTestsBisectDialog.CreateDialog(nil, mInfo);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(2, mDialog.List.Items.Count, 'Verursacher nach DoShow');
+    Assert.AreEqual(2, Integer(mDialog.List.Items.Count), 'Verursacher nach DoShow');
     Assert.AreEqual(0, mDialog.ChosenIndex, 'erste Zeile gewählt');
     Assert.IsTrue(TAtlasTestsBisectDialog.ChoiceOf(mrYes) = TAtlasBisectChoice.GoToCulprit);
     Assert.IsTrue(TAtlasTestsBisectDialog.ChoiceOf(mrRetry) = TAtlasBisectChoice.DebugBoth);
@@ -368,7 +369,7 @@ begin
   mDialog := TAtlasTestsSlowestDialog.CreateDialog(nil, mList);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(1, mDialog.List.Items.Count);
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count));
     // Dauer | vorher | Verlauf | Setup | Ausführung | TearDown | Test: Die Zeiten stehen vor dem Namen des Tests.
     Assert.AreEqual('900 ms', mDialog.List.Items[0].SubItems[2], 'Spalte „Setup“');
     Assert.AreEqual('200 ms', mDialog.List.Items[0].SubItems[3], 'Spalte „Ausführung“');

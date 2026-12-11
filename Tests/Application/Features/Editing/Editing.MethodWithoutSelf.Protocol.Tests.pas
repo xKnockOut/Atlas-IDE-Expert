@@ -202,7 +202,7 @@ begin
     Assert.AreEqual(TMethodWithoutSelfProtocol.cKind, mActions[0].GetValue<string>('kind'));
     Assert.AreEqual(TMethodWithoutSelfProtocol.cClientCommand, mActions[2].GetValue<string>('command.command'));
     mArguments := mActions[2].GetValue<TJSONArray>('command.arguments');
-    Assert.AreEqual(3, mArguments.Count);
+    Assert.AreEqual(3, Integer(mArguments.Count));
     Assert.AreEqual(TDocumentUris.FromPath(cKundenFile), mArguments.Items[0].Value);
     Assert.AreEqual(18, mArguments.Items[1].GetValue<Integer>('line'));
     Assert.AreEqual('routine', mArguments.Items[2].Value);

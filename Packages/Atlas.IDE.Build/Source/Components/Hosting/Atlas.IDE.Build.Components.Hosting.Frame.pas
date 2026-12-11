@@ -111,6 +111,10 @@ uses
 
 {$R *.dfm}
 
+type
+  /// <summary>Zugriff auf das geschützte AutoSize von TControl (Knöpfe und Kontrollkästchen zeigen es nicht).</summary>
+  TAutoSizeAccess = class(TControl);
+
 const
   // Logische Pixel bei 96 dpi.
   cOriginWidth = 160;
@@ -141,7 +145,7 @@ function AddButton(AFrame: TAtlasComponentsFrame; AParent: TWinControl; const AC
   AClick: TNotifyEvent): TButton;
 begin
   Result := TButton.Create(AFrame);
-  Result.AutoSize := True;
+  TAutoSizeAccess(Result).AutoSize := True;
   Result.Caption := ACaption;
   Result.OnClick := AClick;
   Result.Parent := AParent;
@@ -160,7 +164,7 @@ begin
   Result.ShowCaption := False;
   Result.ParentBackground := True;
   Result.AutoWrap := True;
-  Result.AutoSize := True;
+  TAutoSizeAccess(Result).AutoSize := True;
 end;
 
 /// <summary>Befehlszeile, Filterzeile und Suche (von oben nach unten).</summary>
@@ -180,7 +184,7 @@ begin
   AFrame.FParts.Origin.OnChange := AFrame.FilterChanged;
   AFrame.FParts.Origin.Parent := AFrame.FParts.Filters;
   AFrame.FParts.OnlyMissing := TCheckBox.Create(AFrame);
-  AFrame.FParts.OnlyMissing.AutoSize := True;
+  TAutoSizeAccess(AFrame.FParts.OnlyMissing).AutoSize := True;
   AFrame.FParts.OnlyMissing.Caption := TAtlasComponentsStrings.Text(TAtlasComponentsTextId.OnlyMissing);
   AFrame.FParts.OnlyMissing.OnClick := AFrame.FilterChanged;
   AFrame.FParts.OnlyMissing.Parent := AFrame.FParts.Filters;

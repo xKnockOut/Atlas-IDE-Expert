@@ -102,7 +102,7 @@ begin
   Assert.AreEqual(1, Integer(Length(mReport.Stacks)));
   mStack := mReport.Stacks[0];
   Assert.AreEqual('TStringList', mStack.Name);
-  Assert.AreEqual(2, mStack.Count);
+  Assert.AreEqual(2, Integer(mStack.Count));
   Assert.AreEqual<Int64>(40, mStack.Size);
   // Kunden.Hilfe steht weiter oben, gehört aber nicht zum Projekt.
   Assert.AreEqual(3, mStack.Site);

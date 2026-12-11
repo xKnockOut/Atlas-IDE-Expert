@@ -47,6 +47,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.RuntimeFiles.Contract,
@@ -238,7 +239,7 @@ begin
     Assert.AreEqual('library', mFile.GetValue<string>('kind'));
     Assert.AreEqual('searchPath', mFile.GetValue<string>('location'));
     Assert.IsTrue(mFile.GetValue<Boolean>('canCopy'));
-    Assert.AreEqual(64, Length(mFile.GetValue<string>('sha256')));
+    Assert.AreEqual(64, Integer(Length(mFile.GetValue<string>('sha256'))));
     Assert.Contains(mFile.GetValue<string>('reason'), 'DBClient');
   finally
     mRoot.Free;

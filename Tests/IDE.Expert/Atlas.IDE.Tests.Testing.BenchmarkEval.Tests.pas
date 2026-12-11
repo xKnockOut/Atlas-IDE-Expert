@@ -224,7 +224,7 @@ begin
     Assert.AreEqual(1, Integer(Length(mItems)));
     Assert.AreEqual(1, mItems[0].Failed);
     Assert.IsFalse(mAdded, 'ein roter Lauf misst etwas anderes');
-    Assert.AreEqual(0, mStore.Count);
+    Assert.AreEqual(0, Integer(mStore.Count));
   finally
     mStore.Free;
   end;

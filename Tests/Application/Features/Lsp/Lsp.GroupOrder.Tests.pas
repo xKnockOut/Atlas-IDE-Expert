@@ -35,6 +35,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Projects.GroupOrder,
@@ -213,7 +214,7 @@ var
 begin
   mArgs := Args('{"groupFile":"C:\\Work\\Grp\\Grp.groupproj"}');
   try
-    mAnswer := TLspGroupOrder.Run(mArgs, ReaderWithSharedDcu);
+    mAnswer := TLspGroupOrder.Run(mArgs, ReaderWithSharedDcu());
     try
       Assert.IsNull(mAnswer.GetValue('outputDirs'));
     finally
@@ -234,7 +235,7 @@ var
 begin
   mArgs := Args('{"groupFile":"C:\\Work\\Grp\\Grp.groupproj","outputDirs":true}');
   try
-    mAnswer := TLspGroupOrder.Run(mArgs, ReaderWithSharedDcu);
+    mAnswer := TLspGroupOrder.Run(mArgs, ReaderWithSharedDcu());
     try
       mItems := mAnswer.GetValue('outputDirs') as TJSONArray;
       Assert.AreEqual(1, Integer(mItems.Count));

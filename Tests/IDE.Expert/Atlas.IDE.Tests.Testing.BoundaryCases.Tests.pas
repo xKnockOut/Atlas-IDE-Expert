@@ -105,7 +105,7 @@ begin
     mOptions));
   try
     mArray := mValue as TJSONArray;
-    Assert.AreEqual(5, mArray.Count);
+    Assert.AreEqual(5, Integer(mArray.Count));
     Assert.AreEqual(6, (mArray.Items[1] as TJSONNumber).AsInt);
     Assert.AreEqual(1, (mArray.Items[2] as TJSONArray).Count);
     mCase := (mArray.Items[2] as TJSONArray).Items[0] as TJSONObject;

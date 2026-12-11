@@ -57,7 +57,6 @@ type
     FDone: TArray<Boolean>;
     FFailures: TArray<TObject>;
     constructor Create(ACount, AWindow: Integer; const AWork: TOrderedWork);
-    destructor Destroy; override;
     /// <summary>Nimmt den nächsten Eintrag; wartet, solange die Arbeitsthreads zu weit vorn liegen. False, wenn
     /// nichts mehr zu tun ist oder der Lauf anhält.</summary>
     function Take(out AIndex: Integer): Boolean;
@@ -68,6 +67,7 @@ type
     procedure Stop;
     procedure Parallel(AThreads: Integer; const ADeliver: TOrderedDeliver);
   public
+    destructor Destroy; override;
     /// <summary>Arbeitsthreads für AConfigured (0 = automatisch: Kerne - 1, mindestens 1; über cMaxThreads
     /// gekappt) bei ACount Einträgen; nie mehr als Einträge, nie weniger als 1.</summary>
     class function ThreadsFor(AConfigured, ACount: Integer): Integer; static;

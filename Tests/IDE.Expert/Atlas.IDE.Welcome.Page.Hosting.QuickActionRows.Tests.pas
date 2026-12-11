@@ -80,7 +80,7 @@ begin
   Assert.AreEqual(-1, FRows.Selection.KeyButton, 'Zeile ohne Knöpfe');
   Assert.AreEqual(-1, FRows.Selection.HoverRow, 'Maus außerhalb');
   Assert.AreEqual(-1, FRows.Selection.HoverButton);
-  Assert.AreEqual(2, FRows.Count);
+  Assert.AreEqual(2, Integer(FRows.Count));
   Assert.AreEqual('B', FRows.Project(1));
   Assert.AreEqual('', FRows.Project(2), 'außerhalb leer');
   Assert.IsFalse(FRows.State(0).Running, 'ohne Stand Idle');

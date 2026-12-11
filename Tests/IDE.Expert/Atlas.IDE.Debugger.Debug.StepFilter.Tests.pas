@@ -270,9 +270,9 @@ begin
     Assert.AreEqual('Kunden.TKunde.GetName', mRoutine.Name);
     Assert.IsFalse(mCache.TryGet('C:\P\Kunden.pas', 32, mRoutine));
     mCache.Add('C:\P\Kunden.pas', 31, Routine('Kunden.TKunde.Neu', ''));
-    Assert.AreEqual(1, mCache.Count);
+    Assert.AreEqual(1, Integer(mCache.Count));
     mCache.Clear;
-    Assert.AreEqual(0, mCache.Count);
+    Assert.AreEqual(0, Integer(mCache.Count));
   finally
     mCache.Free;
   end;

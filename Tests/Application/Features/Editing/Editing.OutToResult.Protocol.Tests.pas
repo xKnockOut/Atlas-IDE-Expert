@@ -241,7 +241,7 @@ begin
     Assert.AreEqual(TOutToResultProtocol.cKind, mActions[0].GetValue<string>('kind'));
     Assert.AreEqual(TOutToResultProtocol.cClientCommand, mActions[0].GetValue<string>('command.command'));
     mArguments := mActions[0].GetValue<TJSONArray>('command.arguments');
-    Assert.AreEqual(2, mArguments.Count);
+    Assert.AreEqual(2, Integer(mArguments.Count));
     Assert.AreEqual(TDocumentUris.FromPath(cKundenFile), mArguments.Items[0].Value);
     Assert.AreEqual(5, mArguments.Items[1].GetValue<Integer>('line'));
   finally

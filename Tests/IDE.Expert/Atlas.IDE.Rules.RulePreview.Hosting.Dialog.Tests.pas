@@ -139,7 +139,7 @@ begin
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(1, mRun.Started, 'Start beim Zeigen');
     Assert.IsTrue(mDialog.CancelButton.Cancel, 'Esc bricht ab');
-    Assert.IsTrue(Assigned(mRun.GetOnChanged), 'hört auf den Lauf');
+    Assert.IsTrue(Assigned(mRun.GetOnChanged()), 'hört auf den Lauf');
   finally
     mDialog.Free;
   end;
@@ -178,8 +178,8 @@ begin
     mRun.SetOutcome(DoneOutcome);
     Assert.IsTrue(mDialog.EnableButton.Enabled);
     Assert.IsTrue(mDialog.BaselineButton.Enabled);
-    Assert.AreEqual(2, mDialog.SamplesList.Items.Count);
-    Assert.IsTrue(mDialog.InfoLabel.Caption.Contains('5'), 'Zahl der Treffer');
+    Assert.AreEqual(2, Integer(mDialog.SamplesList.Items.Count));
+    Assert.IsTrue(Pos('5', mDialog.InfoLabel.Caption) > 0, 'Zahl der Treffer');
   finally
     mDialog.Free;
   end;
@@ -263,7 +263,7 @@ begin
   mDialog := TAtlasRulePreviewDialog.CreateDialog(nil, mIntf);
   TAtlasDialogSmoke.Realize(mDialog);
   mDialog.Free;
-  Assert.IsFalse(Assigned(mRun.GetOnChanged), 'eine späte Antwort erreicht den Dialog nicht mehr');
+  Assert.IsFalse(Assigned(mRun.GetOnChanged()), 'eine späte Antwort erreicht den Dialog nicht mehr');
 end;
 
 initialization

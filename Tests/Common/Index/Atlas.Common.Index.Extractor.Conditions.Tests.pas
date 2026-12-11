@@ -77,7 +77,7 @@ var
 begin
   mText := Join(['unit U;', '{$IFDEF NIE}', 'weg', '{$ENDIF}', 'end.']);
   mBlanked := TIndexConditions.BlankInactive(mText, 'U.pas', nil, nil, mIncludes, mConditionals);
-  Assert.AreEqual(Length(mText), Length(mBlanked));
+  Assert.AreEqual(Integer(Length(mText)), Integer(Length(mBlanked)));
   Assert.IsFalse(mBlanked.Contains('weg'));
   Assert.AreEqual(5, Integer(Length(mBlanked.Split([#10]))));
   Assert.AreEqual(1, Integer(Length(mConditionals)));

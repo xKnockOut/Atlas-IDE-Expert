@@ -399,7 +399,7 @@ begin
     Assert.AreEqual(LineOf(cUnitBasis, 'function TBaseline.Match'), mMethod.GetValue<Integer>('line'));
     Assert.AreEqual('public', mMethod.GetValue<string>('visibility'));
     mTests := mMethod.GetValue<TJSONArray>('tests');
-    Assert.AreEqual(2, mTests.Count);
+    Assert.AreEqual(2, Integer(mTests.Count));
     Assert.AreEqual('Basis.Tests.TBaselineTests.LeerFindetNicht',
       (mTests.Items[0] as TJSONObject).GetValue<string>('name'));
     Assert.AreEqual(1, (mTests.Items[0] as TJSONObject).GetValue<TJSONArray>('run').Count);

@@ -125,13 +125,13 @@ begin
     Assert.IsTrue(mDiagram.BeginLoad(0, mTicket));
     Assert.IsFalse(mDiagram.BeginLoad(0, mOld), 'läuft schon');
     Assert.IsTrue(mDiagram.FinishLoad(mTicket, 0, [Item('Laden', 'C:\P\A.pas', 10)]));
-    Assert.AreEqual(2, mDiagram.Count);
+    Assert.AreEqual(2, Integer(mDiagram.Count));
     Assert.IsFalse(mDiagram.BeginLoad(0, mOld), 'schon geladen');
     // Neue Wurzeln: Die Antwort für die alten verfällt.
     Assert.IsTrue(mDiagram.BeginLoad(1, mOld));
     mDiagram.Reset(TAtlasHierarchyDirection.Outgoing, [Item('Neu', 'C:\P\B.pas', 1)]);
     Assert.IsFalse(mDiagram.FinishLoad(mOld, 1, [Item('Lesen', 'C:\P\C.pas', 5)]));
-    Assert.AreEqual(1, mDiagram.Count);
+    Assert.AreEqual(1, Integer(mDiagram.Count));
     Assert.IsTrue(mDiagram.NeedsLoad(0));
     Assert.IsTrue(mDiagram.BeginLoad(0, mTicket), 'nach Reset wieder frei');
   finally
@@ -329,7 +329,7 @@ begin
     mDiagram.Reset(TAtlasHierarchyDirection.Incoming, [Item('Ziel', 'C:\P\A.pas', 1)]);
     mDiagram.SetChildren(0, [Item('Aufrufer', 'C:\P\A.pas', 7), mInferred]);
     Assert.AreEqual(1, Integer(Length(mDiagram[0].Children)));
-    Assert.AreEqual(2, mDiagram.Count);
+    Assert.AreEqual(2, Integer(mDiagram.Count));
   finally
     mDiagram.Free;
   end;
@@ -411,7 +411,7 @@ begin
       Assert.IsTrue(mData.GetValue<Boolean>('projectOnly'));
       Assert.AreEqual(8, mData.GetValue<Integer>('maxChildren'));
       mNodes := mData.GetValue<TJSONArray>('nodes');
-      Assert.AreEqual(4, mNodes.Count);
+      Assert.AreEqual(4, Integer(mNodes.Count));
       Assert.AreEqual(-1.0, mNodes.Items[0].GetValue<Double>('parent'), 0.001);
       Assert.IsTrue(mNodes.Items[0].GetValue<Boolean>('expanded'));
       Assert.AreEqual('interface', mNodes.Items[1].GetValue<string>('dispatch'));

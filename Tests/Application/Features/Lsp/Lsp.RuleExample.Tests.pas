@@ -29,6 +29,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Lsp.Contract,
@@ -125,7 +126,6 @@ begin
     mCommand.Free;
   end;
   mFake.Suggestion := Default(TLspRuleExampleSuggestion);
-  mFake := nil;
 end;
 
 procedure TLspRuleExampleTests.AnswersNoneWithoutSuggestion;
@@ -154,7 +154,6 @@ begin
     mArguments.Free;
     mCommand.Free;
   end;
-  mFake := nil;
 end;
 
 procedure TLspRuleExampleTests.PassesFileAndPosition;
@@ -175,7 +174,6 @@ begin
     mArguments.Free;
     mCommand.Free;
   end;
-  mFake := nil;
 end;
 
 procedure TLspRuleExampleTests.RefusesMissingOrWrongArguments;

@@ -97,7 +97,7 @@ var
   mRow: TAtlasStartEditRow;
 begin
   Open(Sample);
-  Assert.AreEqual(3, FModel.Count);
+  Assert.AreEqual(3, Integer(FModel.Count));
   Assert.IsTrue(FModel.Row(0).Team);
   Assert.IsFalse(FModel.Row(1).Team);
   mRow := FModel.Row(1);
@@ -121,7 +121,7 @@ begin
   Assert.AreEqual('Kasse mit Testdaten', FModel.Row(0).Name);
   Assert.AreEqual('Testdatenbank zurücksetzen', FModel.Row(0).Before);
   Assert.AreEqual(0, FModel.Remove(0), 'gemeinsames Profil bleibt');
-  Assert.AreEqual(3, FModel.Count);
+  Assert.AreEqual(3, Integer(FModel.Count));
   Assert.IsFalse(FModel.Changed, 'nichts geändert');
   Assert.AreEqual(2, Integer(Length(FModel.Personal)), 'gemeinsame Profile gehören nicht in die lokale Datei');
 end;
@@ -234,14 +234,14 @@ begin
   Assert.AreEqual(1, FModel.Remove(1), 'die nächste rückt nach');
   Assert.AreEqual('Ohne Drucker', FModel.Row(1).Name);
   Assert.AreEqual(0, FModel.Remove(1), 'war die letzte: die davor');
-  Assert.AreEqual(1, FModel.Count);
+  Assert.AreEqual(1, Integer(FModel.Count));
   Assert.IsTrue(FModel.Changed);
   Assert.AreEqual(0, Integer(Length(FModel.Personal)));
   FHold := nil;
   FModel := nil;
   Open(TArray<TAtlasStartProfileEntry>.Create(TAtlasStartProfileEntries.Make('Einziges', False, '', '')));
   Assert.AreEqual(-1, FModel.Remove(0), 'ohne Zeilen keine Auswahl');
-  Assert.AreEqual(0, FModel.Count);
+  Assert.AreEqual(0, Integer(FModel.Count));
 end;
 
 procedure TAtlasStartEditModelTests.PersonalDecodesTheEnvironment;
