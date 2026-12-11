@@ -230,6 +230,7 @@
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.TypeComments.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ClassBodies.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.BodySpacing.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.MethodOrder.Parts.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.MethodOrder.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.ReorderMember.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.ReorderMember.Protocol.Tests.pas"/>
@@ -4130,7 +4131,12 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.WarnSwitches.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Mcp.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.DocumentLinks.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Arrangement.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Blocks.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Headers.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Placement.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Review.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ReorderMember.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ReorderMember.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.pas"/>
