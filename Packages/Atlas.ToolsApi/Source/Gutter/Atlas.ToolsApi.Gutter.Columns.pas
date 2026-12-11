@@ -196,7 +196,7 @@ begin
   if mEditors <> nil then
   begin
     mEditors.RemoveGutterColumn(AColumn);
-    TAtlasIdeEditorRefresh.InvalidateTop(mEditors);
+    TAtlasIdeEditorRefresh.InvalidateLayout(mEditors);
   end;
   AColumn := -1;
 end;

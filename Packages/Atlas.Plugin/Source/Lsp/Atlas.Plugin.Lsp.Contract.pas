@@ -91,6 +91,11 @@ type
     cUsesInitialization = 'initialization';
     cUsesAllowlist = 'allowlist';
     cUsesImplementation = 'implementation';
+    /// <summary>Kennungen der Code-Aktionen aus data.tag (Atlas.Common.CodeActions.Contract; das Plugin hängt nicht
+    /// von Atlas.Common ab).</summary>
+    cRuleFixTag = 'rule.fix';
+    cUsesRemoveTag = 'uses.remove';
+    cUsesMoveTag = 'uses.move';
   public
     StartLine: Integer;
     StartCharacter: Integer;
@@ -157,6 +162,9 @@ type
     class function WithoutCompilerCode(const AMessage: string): string; static;
     /// <summary>Hinweis zu einem uses-Eintrag (#621), kein Problem für Liste und Wellenlinie.</summary>
     function IsUses: Boolean;
+    /// <summary>Kennung der Code-Aktion, die FixTitle ausführt: bei uses-Hinweisen die Aktion am Eintrag, sonst die
+    /// Korrektur der Regel.</summary>
+    function FixTag: string;
     /// <summary>Liegt die Stelle (0-basiert) im Bereich? Leere Bereiche zählen als ein Zeichen.</summary>
     function Contains(ALine, ACharacter: Integer): Boolean;
     /// <summary>"Meldung (Code)" bzw. nur die Meldung.</summary>
@@ -697,6 +705,22 @@ begin
       end;
       mStart := mStop + mIndex;
     end;
+  end;
+end;
+
+function TAtlasProblem.FixTag: string;
+begin
+  if UsesState = cUsesUnused then
+  begin
+    Result := cUsesRemoveTag;
+  end
+  else if UsesState = cUsesImplementation then
+  begin
+    Result := cUsesMoveTag;
+  end
+  else
+  begin
+    Result := cRuleFixTag;
   end;
 end;
 

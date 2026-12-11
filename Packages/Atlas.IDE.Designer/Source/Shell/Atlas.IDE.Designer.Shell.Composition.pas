@@ -29,11 +29,8 @@ implementation
 
 uses
   System.SysUtils,
-  ToolsAPI,
-  DesignIntf,
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Designer.Forms.Contract,
   Atlas.IDE.Designer.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
@@ -50,12 +47,11 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.EventMap,
   Atlas.IDE.Designer.Forms.Hosting.Bar,
   Atlas.IDE.Designer.Forms.Hosting.DesktopLayout,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.FormHits,
   Atlas.IDE.Designer.Shell.Services,
+  Atlas.IDE.Designer.Shell.Surfaces,
   Atlas.IDE.Designer.Shell.Activity,
   Atlas.IDE.Designer.Shell.Texts,
-  Atlas.IDE.Designer.Adapters.Surface,
   Atlas.IDE.Designer.Adapters.FormLocate,
   Atlas.IDE.Designer.Adapters.Module;
 
@@ -307,12 +303,6 @@ begin
   Result.EventMap := CommandHooks(EventMapCaption, ShowEventMap, EventMapVisible);
 end;
 
-/// <summary>Surface des Formular-Designers für die Werkzeuge (TAtlasIdeDesignSurfaces).</summary>
-function NewSurface(const ADesigner: IDesigner; const AEditor: IOTAFormEditor): IAtlasDesignSurface;
-begin
-  Result := TAtlasIdeDesignSurface.Create(ADesigner, AEditor);
-end;
-
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
 /// nicht passt.</summary>
 function RegisterModule: Boolean;
@@ -334,7 +324,7 @@ begin
   mModule := TAtlasDesignerModule.Create(ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
-  TAtlasIdeDesignSurfaces.Use(NewSurface);
+  TAtlasDesignerShellSurfaces.Provide;
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);

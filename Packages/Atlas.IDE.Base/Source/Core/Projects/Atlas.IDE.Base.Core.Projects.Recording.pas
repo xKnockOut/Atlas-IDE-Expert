@@ -246,9 +246,9 @@ end;
 
 class function TAtlasProjectRecording.IsRuleHit(const AProblem: TAtlasProblem): Boolean;
 begin
-  // Fehlgeschlagene Tests (#69) sind keine Regeltreffer.
+  // Fehlgeschlagene Tests (#69) und uses-Hinweise (#621) sind keine Regeltreffer.
   Result := (AProblem.Code <> '') and not AProblem.IsCompiler and not AProblem.Unnecessary and
-    not SameText(AProblem.Source, TAtlasProblemStore.cTestSource);
+    not AProblem.IsUses and     not SameText(AProblem.Source, TAtlasProblemStore.cTestSource);
 end;
 
 class function TAtlasProjectRecording.CountRuleHits(AStore: TAtlasProblemStore; const AFolder: string;

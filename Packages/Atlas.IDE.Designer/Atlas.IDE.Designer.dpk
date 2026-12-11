@@ -259,6 +259,7 @@ contains
   Atlas.IDE.Designer.Adapters.Module in 'Source\Adapters\Atlas.IDE.Designer.Adapters.Module.pas',
   Atlas.IDE.Designer.Shell.Composition in 'Source\Shell\Atlas.IDE.Designer.Shell.Composition.pas',
   Atlas.IDE.Designer.Shell.Services in 'Source\Shell\Atlas.IDE.Designer.Shell.Services.pas',
+  Atlas.IDE.Designer.Shell.Surfaces in 'Source\Shell\Atlas.IDE.Designer.Shell.Surfaces.pas',
   Atlas.IDE.Designer.Shell.Activity in 'Source\Shell\Atlas.IDE.Designer.Shell.Activity.pas',
   Atlas.IDE.Designer.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Designer.Shell.SettingsSection.pas',
   Atlas.IDE.Designer.Shell.Texts in 'Source\Shell\Atlas.IDE.Designer.Shell.Texts.pas';

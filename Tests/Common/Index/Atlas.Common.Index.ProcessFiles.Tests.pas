@@ -26,6 +26,10 @@ type
     procedure FreeRemovesEntry;
     [Test]
     procedure OrphanFileIsRemoved;
+    [Test]
+    procedure IsWritingOnlyWhileBuilding;
+    [Test]
+    procedure IsWritingIgnoresReader;
   end;
 
 implementation
@@ -126,6 +130,35 @@ begin
   TFile.WriteAllText(mFileName, mJson);
   Assert.AreEqual(0, Integer(Length(TIndexProcesses.List(FCacheFile))));
   Assert.IsFalse(TFile.Exists(mFileName));
+end;
+
+procedure TIndexProcessesTests.IsWritingOnlyWhileBuilding;
+var
+  mWriter: TIndexProcessEntry;
+begin
+  Assert.IsFalse(TIndexProcesses.IsWriting(FCacheFile), 'ohne Anmeldung schreibt niemand');
+  mWriter := TIndexProcessEntry.Create(FCacheFile, Info(4711, TIndexProcessInfo.cKindMcp));
+  try
+    mWriter.Update(TIndexProcessInfo.cStateBuilding, True, 'baut');
+    Assert.IsTrue(TIndexProcesses.IsWriting(FCacheFile), 'Sperre und Aufbau: schreibt');
+    mWriter.Update(TIndexProcessInfo.cStateReady, True, 'gespeichert');
+    Assert.IsFalse(TIndexProcesses.IsWriting(FCacheFile), 'Sperre ohne Aufbau: untätig (#3788)');
+  finally
+    mWriter.Free;
+  end;
+end;
+
+procedure TIndexProcessesTests.IsWritingIgnoresReader;
+var
+  mReader: TIndexProcessEntry;
+begin
+  mReader := TIndexProcessEntry.Create(FCacheFile, Info(4712, TIndexProcessInfo.cKindLsp));
+  try
+    mReader.Update(TIndexProcessInfo.cStateBuilding, False, 'baut ohne Sperre');
+    Assert.IsFalse(TIndexProcesses.IsWriting(FCacheFile), 'ohne Sperre kein Schreiber');
+  finally
+    mReader.Free;
+  end;
 end;
 
 initialization

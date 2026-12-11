@@ -47,6 +47,10 @@ type
     procedure ReplaceKeysCallTheEvents;
     [Test]
     procedure ErrorAndPreviewShowInTheInfoRow;
+    /// <summary>Ohne Treffer wird der Rahmen des Suchfelds rot; dabei legt die VCL weder Rahmen noch Feld neu an,
+    /// sonst ginge der Fokus verloren und das Feld nähme keine Eingabe mehr an.</summary>
+    [Test]
+    procedure NoHitsKeepsTheSearchFieldAndItsFocus;
     [Test]
     procedure ArrowKeysWalkTheHistory;
     /// <summary>#1243: Bearbeitungstasten bleiben im Suchfeld, Enter/F3/Esc nicht.</summary>
@@ -510,6 +514,35 @@ begin
   end;
 end;
 
+procedure TAtlasSearchBarTests.NoHitsKeepsTheSearchFieldAndItsFocus;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mFrame: HWND;
+  mField: HWND;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Prepare(SampleQuery, nil, False);
+    mFrame := mBar.Parts.TextFrame.Handle;
+    mField := mBar.Parts.TextEdit.Handle;
+    // Malt der Stil den Rahmen, kommt die Farbe nie an (Handtest 2.4.1: nicht mehr rot).
+    Assert.IsFalse(seClient in mBar.Parts.TextFrame.StyleElements, 'Rahmen ohne Stil');
+    Assert.IsFalse(mBar.Parts.TextFrame.ParentBackground, 'Rahmen mit eigener Farbe');
+    Assert.IsFalse(seClient in mBar.Parts.MaskFrame.StyleElements, 'Maskenrahmen ohne Stil');
+    mBar.SetCounter('0 von 0', True);
+    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color), 'Rahmen rot');
+    Assert.AreEqual(NativeUInt(mFrame), NativeUInt(mBar.Parts.TextFrame.Handle), 'Rahmen nicht neu angelegt');
+    Assert.AreEqual(NativeUInt(mField), NativeUInt(mBar.Parts.TextEdit.Handle), 'Suchfeld nicht neu angelegt');
+    mBar.SetCounter('1 von 2', False);
+    Assert.AreNotEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color), 'wieder normal');
+    Assert.AreEqual(NativeUInt(mField), NativeUInt(mBar.Parts.TextEdit.Handle), 'Suchfeld weiter dasselbe Fenster');
+  finally
+    mHost.Free;
+  end;
+end;
+
 procedure TAtlasSearchBarTests.ArrowKeysWalkTheHistory;
 var
   mHost: TForm;
@@ -627,7 +660,8 @@ begin
     Assert.AreEqual('Ungültige Dateimaske „a<b“: unzulässiges Zeichen (< > " |)', mBar.InfoText);
     Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.MaskFrame.Color),
       'Rahmen des Maskenfelds rot');
-    Assert.IsTrue(mBar.Parts.TextFrame.ParentColor, 'der Rahmen des Suchfelds bleibt');
+    Assert.AreNotEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color),
+      'der Rahmen des Suchfelds bleibt');
     mBar.SetMaskError(TAtlasFileMaskError.EmptyExclude, '');
     Assert.AreEqual('Ungültige Dateimaske: „!“ ohne Maske', mBar.InfoText);
     mBar.SetMaskError(TAtlasFileMaskError.InvalidPattern, '[a');
@@ -636,14 +670,15 @@ begin
     mBar.SetError('', False);
     Assert.IsFalse(mBar.HasError);
     Assert.AreEqual('', mBar.InfoText);
-    Assert.IsTrue(mBar.Parts.MaskFrame.ParentColor);
+    Assert.AreNotEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.MaskFrame.Color));
     // Ungültiger Ausdruck färbt dagegen das Suchfeld.
     mBar.SetError('missing )', False);
-    Assert.IsFalse(mBar.Parts.TextFrame.ParentColor);
-    Assert.IsTrue(mBar.Parts.MaskFrame.ParentColor);
+    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color));
+    Assert.AreNotEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.MaskFrame.Color));
     mBar.SetMaskError(TAtlasFileMaskError.InvalidChar, 'x|');
-    Assert.IsTrue(mBar.Parts.TextFrame.ParentColor, 'ein Fehler zur Zeit');
-    Assert.IsFalse(mBar.Parts.MaskFrame.ParentColor);
+    Assert.AreNotEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color),
+      'ein Fehler zur Zeit');
+    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.MaskFrame.Color));
   finally
     mHost.Free;
   end;
@@ -1044,14 +1079,15 @@ begin
     mBar := NewBar(mHost);
     mBar.SetCounter(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchHitPosition, [0, 0]), True);
     Assert.AreEqual('0 von 0', mBar.Parts.CounterLabel.Caption);
-    Assert.IsFalse(mBar.Parts.TextFrame.ParentColor, 'rot umrandet');
-    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color));
+    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color), 'rot umrandet');
     Assert.IsFalse(mBar.HasError, 'kein Fehlertext in der Hinweiszeile');
     mBar.SetCounter('1 von 2', False);
-    Assert.IsTrue(mBar.Parts.TextFrame.ParentColor, 'mit Treffern wieder normal');
+    Assert.AreNotEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color),
+      'mit Treffern wieder normal');
     mBar.SetCounter('0 von 0', True);
     mBar.SetError('', False);
-    Assert.IsFalse(mBar.Parts.TextFrame.ParentColor, 'Fehler weg, ohne Treffer bleibt rot');
+    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color),
+      'Fehler weg, ohne Treffer bleibt rot');
   finally
     mHost.Free;
   end;

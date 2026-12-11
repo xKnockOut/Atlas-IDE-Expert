@@ -278,7 +278,18 @@ type
 implementation
 
 uses
-  Vcl.Forms;
+  Vcl.Forms,
+  Vcl.Themes;
+
+/// <summary>Rahmen eines Felds einmal beim Aufbau einrichten, damit MarkFrame (…Hosting.BarArrange) ihn rot färben
+/// kann: Er malt seine Farbe selbst und folgt dem Stil nicht. ParentBackground und StyleElements erst beim Umfärben
+/// zu ändern, ließ das Suchfeld darin den Fokus verlieren (#3755).</summary>
+procedure PrepareFrame(AFrame: TPanel);
+begin
+  AFrame.ParentBackground := False;
+  AFrame.StyleElements := AFrame.StyleElements - [seClient];
+  AFrame.Color := StyleServices(AFrame).GetStyleColor(scPanel);
+end;
 
 const
   cGap = TAtlasSearchBarBuilder.cGap;
@@ -706,7 +717,9 @@ begin
   FParts.TextFrame := AddPanel(mGroup, cTextBoxWidth + 2);
   FParts.TextFrame.Padding.SetBounds(1, 1, 1, 1);
   FParts.TextFrame.Margins.SetBounds(FScale(cGap), FScale(2), 0, FScale(2));
-  FParts.TextEdit := AddCombo(FParts.TextFrame, csDropDown);
+  // Eigene Farbe statt Stil, damit der Rahmen rot werden kann (#3755: fehlte, der Rahmen blieb im Stil).
+  PrepareFrame(FParts.TextFrame);
+  FParts.TextEdit :=AddCombo(FParts.TextFrame, csDropDown);
   FParts.TextEdit.Align := alClient;
   FParts.TextEdit.TextHint := TAtlasFindStrings.Text(TAtlasFindTextId.SearchTextHint);
   FParts.TextEdit.OnChange := FHandlers.OnChanged;
@@ -727,6 +740,7 @@ begin
   FParts.MaskFrame.Padding.SetBounds(1, 1, 1, 1);
   FParts.MaskFrame.Margins.SetBounds(FScale(cGap), FScale(2), 0, FScale(2));
   FParts.MaskFrame.Visible := False;
+  PrepareFrame(FParts.MaskFrame);
   FParts.MaskEdit := AddCombo(FParts.MaskFrame, csDropDown);
   FParts.MaskEdit.Align := alClient;
   FParts.MaskEdit.TextHint := TAtlasFindStrings.Text(TAtlasFindTextId.SearchMasksHint);

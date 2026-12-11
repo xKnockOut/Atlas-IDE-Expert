@@ -52,6 +52,9 @@ type
     /// <summary>Angemeldete Prozesse am Cache, nach Start sortiert; Dateien beendeter Prozesse werden gelöscht.
     /// </summary>
     class function List(const ACacheFile: string): TArray<TIndexProcessInfo>; static;
+    /// <summary>True, wenn eine angemeldete Instanz die Sperre hält und gerade den Index aufbaut. Hält sie die
+    /// Sperre nur (bereit, untätig), ist der Cache lesbar (#3788).</summary>
+    class function IsWriting(const ACacheFile: string): Boolean; static;
   end;
 
 implementation
@@ -301,6 +304,20 @@ begin
         Result := Integer(ALeft.Pid > ARight.Pid) - Integer(ALeft.Pid < ARight.Pid);
       end;
     end));
+end;
+
+class function TIndexProcesses.IsWriting(const ACacheFile: string): Boolean;
+var
+  mInfo: TIndexProcessInfo;
+begin
+  Result := False;
+  for mInfo in List(ACacheFile) do
+  begin
+    if mInfo.Writer and (mInfo.State = TIndexProcessInfo.cStateBuilding) then
+    begin
+      Exit(True);
+    end;
+  end;
 end;
 
 end.

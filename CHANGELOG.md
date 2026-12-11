@@ -6,6 +6,42 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.4.2] - 2026-12-10
+
+### Neu
+- Fenster „Atlas-Prüfung“: Ungenutzte uses-Einträge (`unused-uses`) und uses-Einträge, die nur die implementation braucht (`uses-only-in-implementation`), erscheinen jetzt auch in der Befundliste, unter ihrer Regel und mit ihrer Korrektur, bisher nur abgeblendet im Editor. Zähler und Statusleiste zählen sie nicht mit. Abschaltbar mit `problems.window.hints` (Seite „Prüfregeln“, Vorgabe an).
+
+### Geändert
+- Schnellbefehl `/helper`: Die Vorlage trägt statt des Kommentars „Nur ein Helper je Typ ist wirksam“ XMLDoc für den Helper, die Namenstabelle `cNames` und seine Methoden (Enum-, Mengen- und einfacher Helper).
+
+### Behoben
+- Aktivitätsleisten: Ein Fenster, bei dem im Fenstermenü „Andockbar“ abgewählt ist, wird beim Klick auf seinen Eintrag nicht mehr in der IDE angedockt, sondern nur gezeigt.
+- Globale Einstellungen: Das Speichern fragt nicht mehr bei jedem Mal „Hinweise zu den Einstellungen. Trotzdem speichern?“. `tests.leakSetup` kennt jetzt auch der Server (Fehlalarm „Unbekannte Einstellung“), und das veraltete `hints.xmlDocFull` wird beim Laden, Speichern und im Dialog auf `hints.xmlDocExpand` übernommen und aus `settings.json` entfernt.
+- Designer: „In Reihe duplizieren“ legt die Kopien im selben Elternelement an wie die Originale (z. B. im Panel) statt auf dem Formular. Legt der Designer eine Kopie anderswo ab, hängt Atlas sie in das Elternelement des Originals.
+- Regel `inline-not-expanded`: In Packages meldet sie fehlende Units (H2443) nur noch, wenn die inline-Routine aus einer Unit desselben Packages kommt. Für Routinen aus den Packages in `requires` (z. B. `TBrush.Color`, `TFont.Style`, `FileClose` aus `vcl` und `rtl`) gibt auch Delphi keinen Hinweis.
+- Designer: Auch „Einpacken in“, die Beschriftungen zu Eingabefeldern und das Rückgängigmachen im Designer legen neue Steuerelemente im verlangten Elternelement an statt auf dem Formular.
+- Index: Der Server wartet nicht mehr bis zu 120 s auf eine andere Instanz (z. B. einen MCP-Server), die die Cache-Sperre nur hält, ohne zu schreiben; er liest den vorhandenen Cache sofort (#3788).
+- Rinne: Nach dem Anfordern oder Abgeben einer Rinnenspalte (z. B. beim Debuggen) zeichnet Atlas den Editor vollständig neu; eine zweite, tote Faltmarke neben der echten blieb sonst bis zum nächsten Bildlauf stehen.
+- Vervollständigung: Eigenschaften mit einem Alias eines eingebauten Typs (z. B. `Text: TCaption`) passen jetzt zu einer string-Zuweisung und stehen unter „Passt zu String“ statt unter „Weitere“; vorher kam `TextHint` vor `Text`. Dasselbe gilt für einen erwarteten Alias-Typ.
+- Bedingungen vorausschauen: Der Hinweis hinter `if`, `while` und `case` (`‹= False · FOnline›`) erschien mit Kästchen statt der Klammern, weil die Winkelklammern (U+27E8/U+27E9) in den Editorschriften fehlen. Er nutzt jetzt `‹` und `›`.
+
+## [2.4.1] - 2026-12-09
+
+### Neu
+- XMLDoc zeigt PasDoc-Reste (#3706): Zeilen wie `// @author(Name)`, `// @param(AName Text)`, `// @returns(…)`, `// @raises(EKlasse Text)` und `// @seealso(…)` zwischen der `///`-Doku und der Deklaration erscheinen in Hover, Parameter-Hint, Vervollständigung und Doku-Fenster wie die gleichnamigen XML-Abschnitte; `@author`, `@version`, `@created`, `@lastmod` und `@since` als Anmerkung.
+
+### Geändert
+- Browser-Doku wie das Fenster „Atlas-Doku“ (#3701): Links steht der Baum nach Projekten gruppiert (Projekte mit Abdeckung oben, die Units unter dem geöffneten Projekt, eine gemeinsame Unit unter jedem Projekt; bei einem Projekt flach) und das Suchfeld mit ✕ direkt über dem Baum. Die Übersicht nennt die Projekte mit Abdeckung; `?p=<Projekt>` öffnet eines. Nur die Units des geöffneten Projekts stehen im HTML, damit große Gruppen schnell bleiben.
+- Der MCP-Server heißt jetzt `atlas` statt `delphi`: `.mcp.json` und `.lsp.json` des Claude-Code-Plugins, die Hooks (`plugin:atlas:atlas`), der Befehl `claude mcp add atlas -- AtlasServer.exe --mcp`, die Prompts (`/mcp__atlas__unit_review`) und die Ressourcen (`atlas://conventions`, `atlas://unit/{name}` usw.). Werkzeuge heißen im Plugin `mcp__plugin_atlas_atlas__<Werkzeug>`, bei manueller Einrichtung `mcp__atlas__<Werkzeug>`. Der Server liest die alten URIs `delphi://…` weiter. Wer den Server von Hand als `delphi` eingetragen hat, darf den Namen behalten; er sollte ihn auf `atlas` ändern, damit Befehle und Hooks passen.
+
+### Behoben
+- Korrektur an einem Befund (#3745) (Alt+Enter, Hover-Link, Fenster „Atlas-Prüfung“) nach dem Tippen: Der Bereich des Befunds folgt jetzt der mitgewanderten Marke (`editor.trackLines`). Zuvor ging die Zeile des letzten Prüfstands an die Code-Aktion, und nach eingefügten oder gelöschten Zeilen darüber kam „Für diesen Befund liegt gerade keine Korrektur vor“.
+- Atlas-Doku: Das Fenster friert in großen Projektgruppen nicht mehr ein. Beim Laden einer Seite, Aufklappen eines Knotens oder Löschen der Suche baute es jedes Mal den ganzen Baum neu auf (bei Tausenden Knoten Sekunden im Hauptthread); jetzt werden nur die Kinder des betroffenen Knotens ersetzt.
+- Der Hover auf eine VCL-Klasse (z. B. TButton) kommt schneller: Der erste Hover parst von jeder Vorfahr-Unit nur noch die Klassendeklaration statt der ganzen Unit, und jede Datei wird je Hover nur einmal gelesen. In einem Nachbau mit einer Kette aus großen Units sank der erste Hover von 5,6 s auf 0,7 s, jeder weitere von 0,21 s auf 0,10 s.
+- Editor-Suchleiste: Wurde das Suchfeld rot (keine Treffer, „0 von 0“), nahm es keine Eingabe mehr an. Der Rahmen änderte beim Umfärben `ParentBackground` und `StyleElements`, wodurch das Suchfeld seinen Fokus verlor; jetzt wechselt nur noch die Farbe.
+- Formular-Kommentar korrigieren (`project-form-comment`, `project-files-out-of-sync`) beschädigte die .dproj, wenn Delphi sie seit der letzten Prüfung neu geschrieben hatte (etwa nach einer vorigen Korrektur): Die Änderung an der .dproj war noch gegen den alten Text gerechnet und landete an verschobenen Stellen („Das Endtag … stimmt nicht mit dem Starttag 'DCCReference' überein“). Der Server merkt sich jetzt den Text der .dproj zu jeder Korrektur und rechnet neu, wenn er sich geändert hat.
+- Editor-Suchleiste: Der Rahmen des Suchfelds wird ohne Treffer und bei ungültigem Ausdruck wieder rot (seit 2.4.1 blieb er im Stil der IDE).
+
 ## [2.4.0] - 2026-12-08
 
 ### Neu

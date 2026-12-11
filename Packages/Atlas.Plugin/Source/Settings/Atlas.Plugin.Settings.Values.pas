@@ -420,6 +420,7 @@ type
       write FRules.ProblemsWindowClosedUnits;
     property ProblemsWindowShowCleanActive: Boolean read FRules.ProblemsWindowShowCleanActive
       write FRules.ProblemsWindowShowCleanActive;
+    property ProblemsWindowHints: Boolean read FRules.ProblemsWindowHints write FRules.ProblemsWindowHints;
     property ProblemsCompilerMerge: string read FRules.ProblemsCompilerMerge write FRules.ProblemsCompilerMerge;
     property ProblemsShowCompilerCode: Boolean read FRules.ProblemsShowCompilerCode
       write FRules.ProblemsShowCompilerCode;

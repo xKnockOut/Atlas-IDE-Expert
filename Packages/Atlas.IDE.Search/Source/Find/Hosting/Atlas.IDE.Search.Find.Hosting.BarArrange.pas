@@ -57,6 +57,7 @@ implementation
 uses
   Vcl.Controls,
   Vcl.StdCtrls,
+  Vcl.Themes,
   Atlas.Vcl.Controls.ToggleButton,
   Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Hosting.Services;
@@ -218,18 +219,21 @@ begin
 end;
 
 class procedure TAtlasSearchBarArrange.MarkFrame(AFrame: TPanel; ABad: Boolean);
+var
+  mColor: TColor;
 begin
+  // Nur die Farbe: kein Eigenschaftswechsel, der das Fenster neu anlegt, und nichts bei gleichem Zustand.
   if ABad then
   begin
-    AFrame.ParentBackground := False;
-    AFrame.StyleElements := AFrame.StyleElements - [seClient];
-    AFrame.Color := TAtlasSearchInfoLine.cErrorColor;
+    mColor := TAtlasSearchInfoLine.cErrorColor;
   end
   else
   begin
-    AFrame.StyleElements := AFrame.StyleElements + [seClient];
-    AFrame.ParentColor := True;
-    AFrame.ParentBackground := True;
+    mColor := StyleServices(AFrame).GetStyleColor(scPanel);
+  end;
+  if AFrame.Color <> mColor then
+  begin
+    AFrame.Color := mColor;
   end;
 end;
 

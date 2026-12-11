@@ -152,6 +152,9 @@ begin
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProblemsClosedHidden)]);
   BindCheck('ProblemsWindowShowCleanActive', AddCheck(
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsWindowShowCleanActive)));
+  // Abgeblendete uses-Hinweise des Editors auch in der Liste.
+  BindCheck('ProblemsWindowHints',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsWindowHints)));
   // Wann die offene Datei geprüft wird, und die Verzögerung der Live-Prüfung.
   FProblemsUpdate := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsUpdate),
     [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProblemsUpdateLive),

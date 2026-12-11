@@ -134,6 +134,14 @@ type
     /// </summary>
     [Test]
     procedure SchemaDescriptionsInBothLanguages;
+    /// <summary>Jede in settings.json umgeleitete Plugin-Einstellung kennt auch der Server: Beim Speichern der
+    /// globalen Einstellungen meldet er sonst „Unbekannte Einstellung“ (tests.leakSetup, #1880).</summary>
+    [Test]
+    procedure RoutedSettingsAreKnownToTheServer;
+    /// <summary>Frühere Schlüssel (hints.xmlDocFull) werden einmal auf den neuen übernommen und aus der Datei
+    /// entfernt, damit der Server sie nicht bei jedem Speichern als veraltet meldet.</summary>
+    [Test]
+    procedure MigratesFormerKeysOnce;
   end;
 
 implementation
@@ -141,6 +149,8 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.Parser,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Completion.Ranking,
   Atlas.Plugin.Settings.StoreIo,
@@ -1196,6 +1206,7 @@ begin
   Assert.IsTrue(mSettings.ProblemsWindowOpenFirst);
   Assert.AreEqual('dimmed', mSettings.ProblemsWindowClosedUnits);
   Assert.IsTrue(mSettings.ProblemsWindowShowCleanActive);
+  Assert.IsTrue(mSettings.ProblemsWindowHints, 'uses-Hinweise in der Liste: Vorgabe an');
   mSettings.ProblemsWindowClosedUnits := 'HIDDEN';
   mSettings.Normalize;
   Assert.AreEqual('hidden', mSettings.ProblemsWindowClosedUnits);
@@ -1205,6 +1216,7 @@ begin
   mSettings.ProblemsWindowOpenFirst := False;
   mSettings.ProblemsWindowClosedUnits := 'normal';
   mSettings.ProblemsWindowShowCleanActive := False;
+  mSettings.ProblemsWindowHints := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -1212,6 +1224,7 @@ begin
   Assert.IsFalse(mLoaded.ProblemsWindowOpenFirst);
   Assert.AreEqual('normal', mLoaded.ProblemsWindowClosedUnits);
   Assert.IsFalse(mLoaded.ProblemsWindowShowCleanActive);
+  Assert.IsFalse(mLoaded.ProblemsWindowHints);
 end;
 
 procedure TAtlasPluginSettingsTests.SaveAndLoadRoundTrip;
@@ -2120,6 +2133,68 @@ begin
   Assert.AreEqual('{"index": ', mRouted.Text);
   Assert.AreEqual(0, mStore.ReadInteger('IndexUsages', 1));
 end;
+procedure TAtlasSettingsScopesTests.RoutedSettingsAreKnownToTheServer;
+var
+  mRouted: TAtlasRoutedSettingsStore;
+  mStore: IAtlasSettingsStore;
+  mSettings: TAtlasPluginSettings;
+  mIssues: TArray<TConfigurationIssue>;
+  mIssue: TConfigurationIssue;
+  mMessages: string;
+begin
+  mRouted := TAtlasRoutedSettingsStore.Create(TMemoryStore.Create, '{}');
+  mStore := mRouted;
+  mSettings := TAtlasPluginSettings.Defaults;
+  mSettings.Save(mStore);
+  TConfigurationParser.Parse(mRouted.Text, mIssues);
+  mMessages := '';
+  for mIssue in mIssues do
+  begin
+    mMessages := mMessages + mIssue.Message + '; ';
+  end;
+  Assert.AreEqual('', mMessages, 'Server meldet Einstellungen, die das Plugin selbst schreibt');
+end;
+
+procedure TAtlasSettingsScopesTests.MigratesFormerKeysOnce;
+var
+  mRouted: TAtlasRoutedSettingsStore;
+  mStore: IAtlasSettingsStore;
+  mLoaded: TAtlasPluginSettings;
+begin
+  mLoaded := Default(TAtlasPluginSettings);
+  // Nur der frühere Schlüssel: Wert übernehmen (true = expanded), früheren entfernen.
+  mRouted := TAtlasRoutedSettingsStore.Create(TMemoryStore.Create, '{"hints": {"xmlDocFull": true}}');
+  mStore := mRouted;
+  Assert.IsTrue(mRouted.Migrate);
+  Assert.Contains(mRouted.Text, '"xmlDocExpand": "expanded"');
+  Assert.IsFalse(mRouted.Text.Contains('xmlDocFull'), mRouted.Text);
+  mLoaded.Load(mStore);
+  Assert.AreEqual('expanded', mLoaded.XmlDocExpand);
+  Assert.IsFalse(mRouted.Migrate, 'nur einmal');
+  // Jedes Objekt braucht eine Interface-Referenz, sonst wird es nie freigegeben.
+  // false = collapsed.
+  mRouted := TAtlasRoutedSettingsStore.Create(TMemoryStore.Create, '{"hints": {"xmlDocFull": false}}');
+  mStore := mRouted;
+  Assert.IsTrue(mRouted.Migrate);
+  Assert.Contains(mRouted.Text, '"xmlDocExpand": "collapsed"');
+  // Beide Schlüssel: der neue gilt, der frühere wird nur entfernt.
+  mRouted := TAtlasRoutedSettingsStore.Create(TMemoryStore.Create,
+    '{"hints": {"xmlDocExpand": "last", "xmlDocFull": false}}');
+  mStore := mRouted;
+  Assert.IsTrue(mRouted.Migrate);
+  Assert.Contains(mRouted.Text, '"xmlDocExpand": "last"');
+  Assert.IsFalse(mRouted.Text.Contains('xmlDocFull'), mRouted.Text);
+  // Kaputte Datei bleibt unangetastet.
+  mRouted := TAtlasRoutedSettingsStore.Create(TMemoryStore.Create, '{"hints": {"xmlDocFull": ');
+  mStore := mRouted;
+  Assert.IsFalse(mRouted.Migrate);
+  // Der Dialog der globalen Einstellungen räumt den Text vor dem Anzeigen auf.
+  Assert.IsFalse(TAtlasRoutedSettingsStore.FormerKeysMigrated('{"hints": {"xmlDocFull": true}}').Contains(
+    'xmlDocFull'));
+  Assert.AreEqual('{"hints": {"xmlDocFull": ', TAtlasRoutedSettingsStore.FormerKeysMigrated(
+    '{"hints": {"xmlDocFull": '));
+end;
+
 procedure TAtlasSettingsScopesTests.SplitsSchemaByScope;
 var
   mFields, mProject, mGlobal: TArray<TAtlasSettingField>;

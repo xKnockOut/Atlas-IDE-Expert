@@ -25,6 +25,7 @@
 interface
 
 uses
+  System.Classes,
   System.Types,
   Atlas.IDE.Designer.Forms.Contract.DuplicateRow;
 
@@ -80,6 +81,9 @@ type
     class function EntryOf(const AEntries: TArray<string>; AIndex: Integer): string; static;
     /// <summary>Text der Vorschau: „lblFax, edtFax; lblMobil, edtMobil“.</summary>
     class function PreviewText(const ANames: TArray<TArray<string>>): string; static;
+    /// <summary>Hängt AComponent in AParent, wenn der Designer sie anderswo (z. B. auf dem Formular) angelegt hat.
+    /// Nur Komponenten mit Elternelement (Steuerelemente); AParent = nil und nil bleiben unberührt.</summary>
+    class procedure PlaceIn(AComponent, AParent: TComponent); static;
   end;
 
   /// <summary>IAtlasDuplicateRow über die Klassenmethoden von TAtlasDuplicateRow (für das Hosting).</summary>
@@ -112,6 +116,10 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.IDE.Designer.Forms.Names;
+
+type
+  /// <summary>Zugriff auf das geschützte SetParentComponent (E2362).</summary>
+  TComponentAccess = class(TComponent);
 
 const
   cDefaultPpi = 96;
@@ -602,6 +610,15 @@ begin
       Result := Result + '; ';
     end;
     Result := Result + string.Join(', ', mCopy);
+  end;
+end;
+
+class procedure TAtlasDuplicateRow.PlaceIn(AComponent, AParent: TComponent);
+begin
+  if (AComponent <> nil) and (AParent <> nil) and AComponent.HasParent and
+    (AComponent.GetParentComponent <> AParent) then
+  begin
+    TComponentAccess(AComponent).SetParentComponent(AParent);
   end;
 end;
 

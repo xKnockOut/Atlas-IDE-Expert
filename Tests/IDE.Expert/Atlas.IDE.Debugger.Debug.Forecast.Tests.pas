@@ -33,6 +33,8 @@ type
     [Test]
     procedure AcceptanceIfAndCase;
     [Test]
+    procedure TextUsesOnlyCharsOfEditorFonts;
+    [Test]
     procedure CallIsNeverEvaluated;
     [Test]
     procedure TrueTakesThenBranch;
@@ -208,12 +210,34 @@ procedure TAtlasForecastTests.AcceptanceIfAndCase;
 begin
   Load(cAcceptance);
   EvaluateAll('mOffen > 0=True;mOffen=3;0=0;FOnline=False;FMode=smManual;smAuto=smAuto;smManual=smManual');
-  Assert.AreEqual('⟨= False · FOnline⟩', FForecast.LineText(cFile, 1, FTexts));
-  Assert.AreEqual('⟨→ smManual⟩', FForecast.LineText(cFile, 5, FTexts));
+  Assert.AreEqual('‹= False · FOnline›', FForecast.LineText(cFile, 1, FTexts));
+  Assert.AreEqual('‹→ smManual›', FForecast.LineText(cFile, 5, FTexts));
   Assert.AreEqual(1, FForecast.Taken(0), 'else');
   Assert.AreEqual(1, FForecast.Taken(1), 'smManual');
   // then-Zweig (2) und smAuto (6) blass, else (4) und smManual (7) normal.
   Assert.AreEqual('2 6', DimmedLines(8));
+end;
+
+procedure TAtlasForecastTests.TextUsesOnlyCharsOfEditorFonts;
+var
+  mLine, mChar, mCode: Integer;
+  mText: string;
+begin
+  // Der Hinweis wird mit GDI ohne Schriftersatz gezeichnet: Zeichen, die Consolas, Courier New und Cascadia fehlen
+  // (z. B. die mathematischen Winkelklammern U+27E8/U+27E9), erscheinen als Kästchen.
+  Load(cAcceptance);
+  EvaluateAll('mOffen > 0=True;mOffen=3;0=0;FOnline=False;FMode=smManual;smAuto=smAuto;smManual=smManual');
+  for mLine in [1, 5] do
+  begin
+    mText := FForecast.LineText(cFile, mLine, FTexts);
+    Assert.IsTrue(mText <> '', 'Text Zeile ' + IntToStr(mLine));
+    for mChar := 1 to Length(mText) do
+    begin
+      mCode := Ord(mText[mChar]);
+      Assert.IsTrue((mCode <= 126) or (mCode = $B7) or (mCode = $2039) or (mCode = $203A) or (mCode = $2192),
+        'Zeichen U+' + IntToHex(mCode, 4) + ' fehlt Editorschriften');
+    end;
+  end;
 end;
 
 procedure TAtlasForecastTests.CallIsNeverEvaluated;
@@ -230,7 +254,7 @@ begin
   // Bereit = False entscheidet ohne den Aufruf (Kurzschluss).
   Load(cWithCall);
   EvaluateAll('Bereit=False');
-  Assert.AreEqual('⟨= False · Bereit⟩', FForecast.LineText(cFile, 1, FTexts));
+  Assert.AreEqual('‹= False · Bereit›', FForecast.LineText(cFile, 1, FTexts));
   Assert.AreEqual('2 3', DimmedLines(6));
 end;
 
@@ -238,7 +262,7 @@ procedure TAtlasForecastTests.TrueTakesThenBranch;
 begin
   Load(cIfWhile);
   EvaluateAll('Fertig=True;Laeuft=True');
-  Assert.AreEqual('⟨= True⟩', FForecast.LineText(cFile, 1, FTexts));
+  Assert.AreEqual('‹= True›', FForecast.LineText(cFile, 1, FTexts));
   Assert.AreEqual(0, FForecast.Taken(0));
   Assert.AreEqual(0, FForecast.Taken(1));
   Assert.AreEqual('', DimmedLines(10));
@@ -249,7 +273,7 @@ begin
   Load(cIfWhile);
   EvaluateAll('Fertig=False;Laeuft=True');
   Assert.AreEqual(TAtlasForecast.cNone, FForecast.Taken(0));
-  Assert.AreEqual('⟨= False⟩', FForecast.LineText(cFile, 1, FTexts));
+  Assert.AreEqual('‹= False›', FForecast.LineText(cFile, 1, FTexts));
   Assert.AreEqual('2 3 4', DimmedLines(10));
 end;
 
@@ -258,7 +282,7 @@ begin
   Load(cIfWhile);
   EvaluateAll('Fertig=True;Laeuft=False');
   Assert.AreEqual(TAtlasForecast.cNone, FForecast.Taken(1));
-  Assert.AreEqual('⟨= False⟩', FForecast.LineText(cFile, 6, FTexts));
+  Assert.AreEqual('‹= False›', FForecast.LineText(cFile, 6, FTexts));
   Assert.AreEqual('7 8 9', DimmedLines(10));
 end;
 
@@ -267,7 +291,7 @@ begin
   Load(cCaseRange);
   EvaluateAll('N=9;1=1;2=2;5=5');
   Assert.AreEqual(2, FForecast.Taken(0));
-  Assert.AreEqual('⟨→ else-Zweig⟩', FForecast.LineText(cFile, 1, FTexts));
+  Assert.AreEqual('‹→ else-Zweig›', FForecast.LineText(cFile, 1, FTexts));
   Assert.AreEqual('2 3', DimmedLines(6));
 end;
 
@@ -276,7 +300,7 @@ begin
   Load(cCaseNoElse);
   EvaluateAll('N=9;1=1');
   Assert.AreEqual(TAtlasForecast.cNone, FForecast.Taken(0));
-  Assert.AreEqual('⟨→ kein Zweig⟩', FForecast.LineText(cFile, 1, FTexts));
+  Assert.AreEqual('‹→ kein Zweig›', FForecast.LineText(cFile, 1, FTexts));
   Assert.AreEqual('2', DimmedLines(4));
 end;
 
@@ -285,7 +309,7 @@ begin
   Load(cCaseRange);
   EvaluateAll('N=4;1=1;2=2;5=5');
   Assert.AreEqual(1, FForecast.Taken(0));
-  Assert.AreEqual('⟨→ 2..5⟩', FForecast.LineText(cFile, 1, FTexts));
+  Assert.AreEqual('‹→ 2..5›', FForecast.LineText(cFile, 1, FTexts));
   Assert.AreEqual('2 5', DimmedLines(6));
 end;
 
@@ -305,7 +329,7 @@ begin
   EvaluateAll('mOffen > 0=False;mOffen=0;0=0;FOnline=True;FMode=smAuto;smAuto=smAuto;smManual=smManual');
   Assert.AreEqual('', FForecast.LineText('C:\Src\Andere.pas', 1, FTexts));
   Assert.IsFalse(FForecast.Dimmed('C:\Src\Andere.pas', 2));
-  Assert.AreEqual('⟨= False · mOffen > 0⟩', FForecast.LineText(cFile, 1, FTexts));
+  Assert.AreEqual('‹= False · mOffen > 0›', FForecast.LineText(cFile, 1, FTexts));
   FForecast.Clear;
   Assert.IsFalse(FForecast.Active);
   Assert.AreEqual('', FForecast.LineText(cFile, 1, FTexts));

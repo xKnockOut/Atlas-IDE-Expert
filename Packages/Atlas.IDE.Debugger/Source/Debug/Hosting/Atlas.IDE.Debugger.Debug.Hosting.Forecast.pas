@@ -3,7 +3,7 @@
 // Bedingungen vorausschauen (#2169) in der IDE, Teil von „Warum bin ich hier?“
 // (Atlas.IDE.Debugger.Debug.Hosting.WhyHere, das Halt, Anfrage und Auswertung übernimmt):
 //   - Anfrage atlas.server.upcomingConditions mit debug.predictConditions.lines.
-//   - Hinweis je Kopfzeile („⟨= False · FOnline⟩“, „⟨→ smManual⟩“) und blasse
+//   - Hinweis je Kopfzeile („‹= False · FOnline›“, „‹→ smManual›“) und blasse
 //     Zeilen der übersprungenen Zweige (debug.predictConditions.dimSkipped):
 //     Hintergrundfarbe halb durchsichtig über die Zeile, der Text bleibt lesbar.
 //   - Klick auf einen Hinweis: Menü „Vorhersage für diese Sitzung aus“; bis zum

@@ -35,6 +35,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract;
 
 type
@@ -74,6 +75,11 @@ type
     cMaxDepth = 32;
     /// <summary>Signatur, wenn der Ereignistyp nicht im Index steht.</summary>
     cNotifyTail = '(Sender: TObject)';
+    /// <summary>Nur die Klassendeklaration aus AText (Bereich ARange des Index-Symbols), mit "type" davor, damit sie
+    /// sich allein parsen lässt; '' bei einem Bereich außerhalb des Textes. Die Deklaration einer VCL-Klasse liegt in
+    /// einer Unit von mehreren hundert KB: sie ganz zu parsen kostete bei jedem ersten Hover auf TButton Sekunden.
+    /// </summary>
+    class function ClassSource(const AText: string; const ARange: TTextRange): string; static;
     /// <summary>Alle published-Mitglieder, abgeleitete Klassen zuerst.</summary>
     class function Collect(const AIndex: ISymbolIndex; const AClassName: string;
       const AReadText: TMemberReadText): TArray<TPublishedMember>; static;
@@ -143,6 +149,50 @@ const
     'Word', 'LongWord', 'UInt64', 'NativeInt', 'NativeUInt', 'Int8', 'Int16', 'Int32', 'UInt32');
   /// <summary>Höchstens so viele Aliase folgt die Ereigniserkennung.</summary>
   cMaxAliases = 8;
+
+{ Klassentext aus dem Bereich des Index-Symbols }
+
+/// <summary>Index (ab 1) des ersten Zeichens der Zeile ALine (ab 0) in AText; 0 hinter dem Text.</summary>
+function LineStart(const AText: string; ALine: Integer): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := 1;
+  mIndex := 1;
+  while (ALine > 0) and (mIndex <= Length(AText)) do
+  begin
+    if AText[mIndex] = #10 then
+    begin
+      Dec(ALine);
+      Result := mIndex + 1;
+    end;
+    Inc(mIndex);
+  end;
+  if ALine > 0 then
+  begin
+    Result := 0;
+  end;
+end;
+
+class function TPublishedMembers.ClassSource(const AText: string; const ARange: TTextRange): string;
+var
+  mFrom, mTo: Integer;
+begin
+  Result := '';
+  mFrom := LineStart(AText, ARange.StartPos.Line);
+  mTo := LineStart(AText, ARange.EndPos.Line);
+  if (mFrom = 0) or (mTo = 0) then
+  begin
+    Exit;
+  end;
+  mFrom := mFrom + ARange.StartPos.Character;
+  mTo := mTo + ARange.EndPos.Character;
+  if (ARange.StartPos.Character < 0) or (mTo > Length(AText) + 1) or (mTo <= mFrom) then
+  begin
+    Exit;
+  end;
+  Result := 'type'#10 + Copy(AText, mFrom, mTo - mFrom);
+end;
 
 function FindClass(const AIndex: ISymbolIndex; const AName: string; out ALocation: TSymbolLocation): Boolean;
 var
@@ -574,7 +624,8 @@ type
     FPositions: TDictionary<string, Integer>;
     FNames: TList<string>;
     FInfos: TDictionary<string, TPropertyInfo>;
-    function ReadClass(const AClassName, AText: string): Boolean;
+    function ReadClass(const AClassName, AText: string; const ARange: TTextRange): Boolean;
+    function ReadClassFrom(const AClassName, AText: string): Boolean;
     procedure AddClassMembers(const AClassName: string);
     procedure AddImplicit(var AMember: TPublishedMember);
     procedure Complete;
@@ -606,7 +657,23 @@ begin
   inherited;
 end;
 
-function TMemberCollect.ReadClass(const AClassName, AText: string): Boolean;
+function TMemberCollect.ReadClass(const AClassName, AText: string; const ARange: TTextRange): Boolean;
+var
+  mSource: string;
+begin
+  FNames.Clear;
+  FInfos.Clear;
+  // Nur die Klassendeklaration parsen, nicht die ganze Unit; ohne Treffer (bedingte Übersetzung, Bereich passt nicht)
+  // wie bisher die ganze Unit.
+  mSource := TPublishedMembers.ClassSource(AText, ARange);
+  Result := (mSource <> '') and ReadClassFrom(AClassName, mSource);
+  if not Result then
+  begin
+    Result := ReadClassFrom(AClassName, AText);
+  end;
+end;
+
+function TMemberCollect.ReadClassFrom(const AClassName, AText: string): Boolean;
 var
   mTree: TSyntaxTree;
   mDecl: TSyntaxNode;
@@ -708,7 +775,7 @@ begin
   begin
     Inc(mDepth);
     mClassName := mLocation.Symbol.Name;
-    if not ReadClass(mClassName, mText) then
+    if not ReadClass(mClassName, mText, mLocation.Symbol.Range) then
     begin
       Break;
     end;
@@ -762,14 +829,47 @@ begin
   Result := Trim(Copy(Result, 1, mStop - 1));
 end;
 
+/// <summary>Properties (auch Array-Properties) der Klasse am Index-Symbol ALocation aus AText; zuerst nur aus ihrer
+/// Deklaration, sonst aus der ganzen Unit. False, wenn die Klasse nicht zu finden ist.</summary>
+function ReadArrayProperties(const ALocation: TSymbolLocation; const AText: string; ANames: TList<string>;
+  AInfos: TDictionary<string, TPropertyInfo>; ADeclarations: TDictionary<string, string>): Boolean;
+var
+  mSource: string;
+  mTree: TSyntaxTree;
+  mDecl: TSyntaxNode;
+begin
+  mSource := TPublishedMembers.ClassSource(AText, ALocation.Symbol.Range);
+  if mSource = '' then
+  begin
+    mSource := AText;
+  end;
+  mTree := TSyntaxTreeCache.ParseFile(ALocation.FileName, mSource);
+  try
+    mDecl := FindTypeDecl(mTree.Root, ALocation.Symbol.Name);
+    if (mDecl = nil) and (mSource <> AText) then
+    begin
+      // Deklaration nicht im Ausschnitt gefunden: wie bisher die ganze Unit.
+      mTree.Free;
+      mSource := AText;
+      mTree := TSyntaxTreeCache.ParseFile(ALocation.FileName, mSource);
+      mDecl := FindTypeDecl(mTree.Root, ALocation.Symbol.Name);
+    end;
+    Result := mDecl <> nil;
+    if Result then
+    begin
+      ReadProperties(mDecl.FindChild(TSyntaxKind.ClassType), mSource, True, ANames, AInfos, ADeclarations);
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
 function DefaultPropertyUncached(const AIndex: ISymbolIndex; const AClassName: string;
   const AReadText: TMemberReadText): string;
 var
   mLocation: TSymbolLocation;
   mClassName, mText, mName: string;
   mDepth: Integer;
-  mTree: TSyntaxTree;
-  mDecl: TSyntaxNode;
   mNames: TList<string>;
   mInfos: TDictionary<string, TPropertyInfo>;
   mDeclarations: TDictionary<string, string>;
@@ -786,19 +886,12 @@ begin
       Assigned(AReadText) and AReadText(mLocation.FileName, mText) do
     begin
       Inc(mDepth);
-      mTree := TSyntaxTreeCache.ParseFile(mLocation.FileName, mText);
-      try
-        mDecl := FindTypeDecl(mTree.Root, mLocation.Symbol.Name);
-        if mDecl = nil then
-        begin
-          Break;
-        end;
-        mNames.Clear;
-        mInfos.Clear;
-        mDeclarations.Clear;
-        ReadProperties(mDecl.FindChild(TSyntaxKind.ClassType), mText, True, mNames, mInfos, mDeclarations);
-      finally
-        mTree.Free;
+      mNames.Clear;
+      mInfos.Clear;
+      mDeclarations.Clear;
+      if not ReadArrayProperties(mLocation, mText, mNames, mInfos, mDeclarations) then
+      begin
+        Break;
       end;
       for mName in mNames do
       begin

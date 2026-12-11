@@ -210,6 +210,28 @@ begin
   Result := IfThen(mMatching <> '', mMatching, mAll);
 end;
 
+/// <summary>Leser, der jede Datei in diesem Hover-Lauf nur einmal liest. Die Zwischenspeicher für Mitglieder,
+/// Standard-Property und Nachrichten prüfen bei jedem Hover, ob die Texte ihrer Dateien (bei TButton mehrere
+/// hundert KB je Vorfahr-Unit) noch dieselben sind, und lasen sie dafür jeweils neu von der Platte. Eigene Routine,
+/// damit die anonyme Methode nur diese Kopien einfängt.</summary>
+function MemoReader(const AInner: TDocumentReadText; ACache: TDictionary<string, string>): TDocumentReadText;
+begin
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := ACache.TryGetValue(UpperCase(AFileName), AText);
+      if not Result then
+      begin
+        AText := '';
+        Result := Assigned(AInner) and AInner(AFileName, AText);
+        if Result then
+        begin
+          ACache.AddOrSetValue(UpperCase(AFileName), AText);
+        end;
+      end;
+    end;
+end;
+
 /// <summary>Leser für TPublishedMembers: die eigene Datei kommt aus dem Editor, nicht von der Platte. Eigene
 /// Routine, damit die anonyme Methode nur diese Kopien einfängt.</summary>
 function MemberReader(const AFileName, ATreeText: string; const AReadText: TDocumentReadText): TMemberReadText;
@@ -252,6 +274,7 @@ type
   THoverLookupRun = class
   private
     FSource: THoverSource;
+    FReads: TDictionary<string, string>;
     FTree: TSyntaxTree;
     FTreeText: string;
     FFileName: string;
@@ -310,6 +333,8 @@ constructor THoverLookupRun.Create(const ASource: THoverSource; ATree: TSyntaxTr
 begin
   inherited Create;
   FSource := ASource;
+  FReads := TDictionary<string, string>.Create;
+  FSource.ReadText := MemoReader(ASource.ReadText, FReads);
   FTree := ATree;
   FTreeText := ATreeText;
   FFileName := AFileName;
@@ -320,6 +345,8 @@ end;
 destructor THoverLookupRun.Destroy;
 begin
   FDocLines.Free;
+  FSource.ReadText := nil;
+  FReads.Free;
   inherited Destroy;
 end;
 
