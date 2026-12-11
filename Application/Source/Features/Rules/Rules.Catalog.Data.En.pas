@@ -13,7 +13,6 @@ implementation
 uses
   System.SysUtils,
   Rules.Catalog.Data.En.FindBugs,
-  Rules.Catalog.Data.En.Ownership,
   Rules.Catalog.Data.En.Exceptions,
   Rules.Catalog.Data.En.Threads,
   Rules.Catalog.Data.En.Database,
@@ -41,7 +40,6 @@ function RuleCatalogEnJson: string;
 begin
   Result := '{' + #10 + '  "rules": [' + #10 +
     Joined(cCatalogLinesEnFindBugs) + ',' + #10 +
-    Joined(cCatalogLinesEnOwnership) + ',' + #10 +
     Joined(cCatalogLinesEnExceptions) + ',' + #10 +
     Joined(cCatalogLinesEnThreads) + ',' + #10 +
     Joined(cCatalogLinesEnDatabase) + ',' + #10 +
