@@ -77,7 +77,7 @@ begin
   mLine := TAtlasSignatureFormats.Line(Sample, 1);
   Assert.AreEqual(Ord(TAtlasFormatLineKind.Placeholder), Ord(mLine.Kind));
   Assert.AreEqual(1, mLine.Placeholder);
-  Assert.AreEqual(2, mLine.Count);
+  Assert.AreEqual(2, Integer(mLine.Count));
   Assert.AreEqual('d', mLine.TypeChar);
   Assert.IsFalse(mLine.IsError);
   // Außerhalb der Liste und ohne Formatroutine: nichts.

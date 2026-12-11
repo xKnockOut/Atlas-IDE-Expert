@@ -93,7 +93,7 @@ begin
   mView := TAtlasStepOverview.View(TAtlasBuildSteps.Create(Step('a', TAtlasBuildStepResult.Passed).Took(600),
     Step('b', TAtlasBuildStepResult.Passed).Took(3100)), True, mVerdict);
   Assert.AreEqual(2, Integer(Length(mView.Rows)));
-  Assert.AreEqual(2, mView.Count);
+  Assert.AreEqual(2, Integer(mView.Count));
   Assert.AreEqual(3700, Integer(mView.TotalMs));
   Assert.IsTrue(mView.Shown, 'build.summary an');
   Assert.IsFalse(mView.Open, 'bei Erfolg eingeklappt');

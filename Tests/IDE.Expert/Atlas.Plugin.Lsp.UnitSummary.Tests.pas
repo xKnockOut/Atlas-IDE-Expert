@@ -47,7 +47,7 @@ var
 begin
   mArguments := TAtlasUnitFactsJson.Arguments('file:///c%3A/P/A.pas');
   try
-    Assert.AreEqual(1, mArguments.Count);
+    Assert.AreEqual(1, Integer(mArguments.Count));
     Assert.AreEqual('file:///c%3A/P/A.pas', (mArguments.Items[0] as TJSONString).Value);
   finally
     mArguments.Free;

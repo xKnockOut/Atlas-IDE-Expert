@@ -53,7 +53,7 @@ begin
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     mDialog.Fill;
-    Assert.AreEqual(2, mDialog.List.Items.Count);
+    Assert.AreEqual(2, Integer(mDialog.List.Items.Count));
     Assert.AreEqual(2, Integer(Length(mDialog.Chosen)));
   finally
     mDialog.Free;
@@ -111,7 +111,7 @@ begin
     TArray<string>.Create('Alle Regeln'));
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(1, mDialog.List.Items.Count, 'Profile nach DoShow');
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count), 'Profile nach DoShow');
   finally
     mDialog.Free;
   end;

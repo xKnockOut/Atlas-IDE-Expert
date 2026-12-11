@@ -143,12 +143,12 @@ begin
   mTarget := YouTrackTarget('assignee: meine #Ungelöst');
   mResult := Evaluate(mProvider, mTarget, 200, TTestData.Fixture('YouTrack', 'issues.json'));
   Assert.AreEqual(Ord(TAtlasTrackerQueryOutcome.Found), Ord(mResult.Outcome));
-  Assert.AreEqual(2, mResult.Count);
+  Assert.AreEqual(2, Integer(mResult.Count));
   Assert.IsFalse(mResult.More);
   Assert.AreEqual('ATL-123, ATL-7', string.Join(', ', mResult.Keys));
   mResult := Evaluate(mProvider, mTarget, 200, TTestData.Fixture('YouTrack', 'issues-empty.json'));
   Assert.AreEqual(Ord(TAtlasTrackerQueryOutcome.Empty), Ord(mResult.Outcome));
-  Assert.AreEqual(0, mResult.Count);
+  Assert.AreEqual(0, Integer(mResult.Count));
   mResult := Evaluate(mProvider, mTarget, 400, TTestData.Fixture('YouTrack', 'query-400.json'));
   Assert.AreEqual(Ord(TAtlasTrackerQueryOutcome.QueryRejected), Ord(mResult.Outcome));
   Assert.AreEqual('Die Abfrage enthält einen Fehler: Unbekannter Wert „mee“ für das Feld assignee.',
@@ -184,7 +184,7 @@ begin
   mTarget := TAtlasTrackerTarget.Create('github', '', 'xKnockOut/Atlas', '');
   mResult := Evaluate(mProvider, mTarget, 200, TTestData.Fixture('GitHub', 'search-issues.json'));
   Assert.AreEqual(Ord(TAtlasTrackerQueryOutcome.Found), Ord(mResult.Outcome));
-  Assert.AreEqual(3, mResult.Count, 'der Pull Request zählt nicht');
+  Assert.AreEqual(3, Integer(mResult.Count), 'der Pull Request zählt nicht');
   Assert.AreEqual('#753, #612', Copy(string.Join(', ', mResult.Keys), 1, 10));
   Assert.AreEqual(3, Integer(Length(mResult.Keys)));
   mResult := Evaluate(mProvider, mTarget, 200, TTestData.Fixture('GitHub', 'search-empty.json'));
@@ -263,7 +263,7 @@ begin
   Assert.AreEqual('assignee: meine #Ungelöst', mResult.SuggestedQuery, 'Tipp auf die deutsche Vorlage');
   mResult := TAtlasTrackerQueryTest.Run(mProvider, mGerman, mKeep);
   Assert.AreEqual(Ord(TAtlasTrackerQueryOutcome.Found), Ord(mResult.Outcome));
-  Assert.AreEqual(2, mResult.Count);
+  Assert.AreEqual(2, Integer(mResult.Count));
   Assert.AreEqual('', mResult.SuggestedQuery);
   // Leer mit der deutschen Vorlage: kein Tipp (es passt einfach nichts).
   mTransport := TFakeTransport.Create;

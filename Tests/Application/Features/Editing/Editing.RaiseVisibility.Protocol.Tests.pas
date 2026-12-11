@@ -113,14 +113,14 @@ var
 begin
   mAnswer := TRaiseVisibilityProtocol.Execute(cUri, cSource, TTextPosition.Create(7, 4), 'Run');
   try
-    Assert.AreEqual(0, mAnswer.Count, 'public');
+    Assert.AreEqual(0, Integer(mAnswer.Count), 'public');
   finally
     mAnswer.Free;
   end;
   mAnswer := TRaiseVisibilityProtocol.Execute(cUri, 'unit Leer;'#10'interface'#10'implementation'#10'end.'#10,
     TTextPosition.Create(1, 0), 'FEintraege');
   try
-    Assert.AreEqual(0, mAnswer.Count, 'keine Klasse');
+    Assert.AreEqual(0, Integer(mAnswer.Count), 'keine Klasse');
   finally
     mAnswer.Free;
   end;

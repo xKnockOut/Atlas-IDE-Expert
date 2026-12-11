@@ -150,7 +150,7 @@ begin
   if (Length(FUnconfirmed) > 0) and Assigned(FServices.Offered) and not FServices.Offered() then
   begin
     // Das Angebot kommt einmal; erst merken, dann zeigen (ein Absturz im Dialog wiederholt es sonst bei jedem Build).
-    FServices.MarkOffered;
+    FServices.MarkOffered();
     OpenDialog(TAtlasInsightMode.Offer);
   end;
 end;

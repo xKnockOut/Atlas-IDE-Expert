@@ -177,7 +177,7 @@ begin
     Assert.AreEqual('Tabellen von TOrderState nachziehen', mActions[2].GetValue<string>('title'));
     Assert.AreEqual(TLspEnumTables.cClientCommand, mActions[0].GetValue<string>('command.command'));
     mArguments := mActions[0].GetValue<TJSONArray>('command.arguments');
-    Assert.AreEqual(4, mArguments.Count);
+    Assert.AreEqual(4, Integer(mArguments.Count));
     Assert.AreEqual('COrderStateNames', mArguments.Items[2].Value);
     Assert.AreEqual('afterType', mArguments.Items[3].Value);
     Assert.AreEqual('implementation', mActions[1].GetValue<TJSONArray>('command.arguments').Items[3].Value);

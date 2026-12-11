@@ -60,9 +60,9 @@ var
   mHits: IAtlasInlayPillHits;
 begin
   mHits := Rules.NewHits;
-  Assert.AreEqual(0, mHits.Count);
+  Assert.AreEqual(0, Integer(mHits.Count));
   mHits.Clear;
-  Assert.AreEqual(0, mHits.Count);
+  Assert.AreEqual(0, Integer(mHits.Count));
 end;
 
 initialization

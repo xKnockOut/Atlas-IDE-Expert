@@ -463,7 +463,7 @@ procedure TAtlasDiscoverTests.AgeTextsFollowCalendarDays;
   begin
     mAge := TAtlasDiscover.AgeOf(ALastUsed, ANow);
     Assert.AreEqual<TAtlasDiscoverAgeKind>(AKind, mAge.Kind, AMessage);
-    Assert.AreEqual(ACount, mAge.Count, AMessage);
+    Assert.AreEqual(ACount, Integer(mAge.Count), AMessage);
   end;
 
 var

@@ -378,7 +378,7 @@ begin
       end;
     end;
   Assert.AreEqual(Ord(TAtlasEvalSliceStep.Done), Ord(Slice(mChanged)), 'die Scheibe läuft weiter');
-  Assert.AreEqual(3, FFake.Calls.Count);
+  Assert.AreEqual(3, Integer(FFake.Calls.Count));
   Assert.AreEqual(Ord(TAtlasEvalState.Error), Ord(Row(1).State));
   Assert.AreEqual('Thread nicht angehalten', Row(1).Value);
   Assert.AreEqual('3', Row(2).Value);

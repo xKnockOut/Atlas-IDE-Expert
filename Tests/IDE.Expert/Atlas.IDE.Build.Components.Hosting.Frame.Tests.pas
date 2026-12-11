@@ -19,6 +19,8 @@ type
     FFrame: TAtlasComponentsFrame;
     FRefreshed: Integer;
     FCompleted: Integer;
+    procedure DoComplete(ASender: TObject);
+    procedure DoRefresh(ASender: TObject);
   public
     [Setup]
     procedure SetUp;
@@ -72,6 +74,16 @@ end;
 
 { TAtlasComponentsFrameTests }
 
+procedure TAtlasComponentsFrameTests.DoComplete(ASender: TObject);
+begin
+  Inc(FCompleted);
+end;
+
+procedure TAtlasComponentsFrameTests.DoRefresh(ASender: TObject);
+begin
+  Inc(FRefreshed);
+end;
+
 procedure TAtlasComponentsFrameTests.SetUp;
 begin
   FForm := TForm.CreateNew(nil);
@@ -84,16 +96,8 @@ begin
   FFrame.HandleNeeded;
   FRefreshed := 0;
   FCompleted := 0;
-  FFrame.OnComplete :=
-    procedure(Sender: TObject)
-    begin
-      Inc(FCompleted);
-    end;
-  FFrame.OnRefresh :=
-    procedure(Sender: TObject)
-    begin
-      Inc(FRefreshed);
-    end;
+  FFrame.OnComplete := DoComplete;
+  FFrame.OnRefresh := DoRefresh;
   FFrame.SetData(Sample);
 end;
 
@@ -106,8 +110,8 @@ end;
 
 procedure TAtlasComponentsFrameTests.ListsRowsInGroups;
 begin
-  Assert.AreEqual(3, FFrame.List.Items.Count);
-  Assert.AreEqual(2, FFrame.List.Groups.Count);
+  Assert.AreEqual(3, Integer(FFrame.List.Items.Count));
+  Assert.AreEqual(2, Integer(FFrame.List.Groups.Count));
   // Installation vor den Bibliotheken.
   Assert.AreEqual('Vcl', FFrame.List.Items[0].Caption);
   Assert.AreEqual('Spring4D', FFrame.List.Items[1].Caption);
@@ -117,19 +121,19 @@ end;
 procedure TAtlasComponentsFrameTests.OnlyMissingNarrowsTheList;
 begin
   FFrame.MissingBox.Checked := True;
-  Assert.AreEqual(1, FFrame.List.Items.Count);
+  Assert.AreEqual(1, Integer(FFrame.List.Items.Count));
   Assert.AreEqual('Zeos', FFrame.List.Items[0].Caption);
   FFrame.MissingBox.Checked := False;
-  Assert.AreEqual(3, FFrame.List.Items.Count);
+  Assert.AreEqual(3, Integer(FFrame.List.Items.Count));
 end;
 
 procedure TAtlasComponentsFrameTests.SearchNarrowsTheList;
 begin
-  FFrame.Search.Text := 'apache';
-  Assert.AreEqual(1, FFrame.List.Items.Count);
+  FFrame.Search.Edit.Text := 'apache';
+  Assert.AreEqual(1, Integer(FFrame.List.Items.Count));
   Assert.AreEqual('Spring4D', FFrame.List.Items[0].Caption);
-  FFrame.Search.Text := 'nichts davon';
-  Assert.AreEqual(0, FFrame.List.Items.Count);
+  FFrame.Search.Edit.Text := 'nichts davon';
+  Assert.AreEqual(0, Integer(FFrame.List.Items.Count));
 end;
 
 procedure TAtlasComponentsFrameTests.SelectionShowsDetailsAndEnablesComplete;
@@ -140,7 +144,7 @@ begin
   FFrame.List.Selected := FFrame.List.Items[2];
   Assert.IsTrue(FFrame.SelectedRow(mRow));
   Assert.AreEqual('Zeos', mRow.Name);
-  Assert.IsTrue(FFrame.DetailsText.Caption.Contains('Zeos'), FFrame.DetailsText.Caption);
+  Assert.IsTrue(Pos('Zeos', FFrame.DetailsText.Caption) > 0, FFrame.DetailsText.Caption);
   Assert.IsTrue(FFrame.CompleteButton.Enabled);
 end;
 
@@ -159,7 +163,7 @@ end;
 procedure TAtlasComponentsFrameTests.EmptyAndFailedStatesShowTheirMessage;
 begin
   FFrame.ShowState(TAtlasComponentsState.Empty, 'Kein Projekt geöffnet.');
-  Assert.AreEqual(0, FFrame.List.Items.Count);
+  Assert.AreEqual(0, Integer(FFrame.List.Items.Count));
   Assert.AreEqual(Ord(TAtlasComponentsState.Empty), Ord(FFrame.State));
   Assert.IsFalse(FFrame.SaveButton.Enabled);
   FFrame.ShowState(TAtlasComponentsState.Failed, 'Keine Antwort.');

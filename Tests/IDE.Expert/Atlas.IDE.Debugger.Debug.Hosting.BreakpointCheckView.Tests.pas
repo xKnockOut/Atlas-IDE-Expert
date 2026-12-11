@@ -145,7 +145,7 @@ begin
     mDialog.HandleNeeded;
     mDialog.Fill;
     mDialog.Fill;
-    Assert.AreEqual(3, mDialog.ProblemList.Items.Count, 'einmal gefüllt');
+    Assert.AreEqual(3, Integer(mDialog.ProblemList.Items.Count), 'einmal gefüllt');
     Assert.AreEqual(0, mDialog.ProblemList.ItemIndex);
     Assert.AreEqual('Kunden.pas:88  Inaktiver Zweig der bedingten Kompilierung (RELEASE)',
       mDialog.ProblemList.Items[1]);

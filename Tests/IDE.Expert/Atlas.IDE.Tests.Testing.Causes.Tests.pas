@@ -131,7 +131,7 @@ end;
 procedure TAtlasTestCausesTests.CleanKeepsFirstLineOnlyAndShortens;
 begin
   Assert.AreEqual('first', TAtlasTestCauses.Clean('first' + #13#10 + 'second'));
-  Assert.AreEqual(80 + 1, Length(TAtlasTestCauses.Clean(StringOfChar('a', 200))));
+  Assert.AreEqual(80 + 1, Integer(Length(TAtlasTestCauses.Clean(StringOfChar('a', 200)))));
   Assert.IsTrue(TAtlasTestCauses.Clean(StringOfChar('a', 200)).EndsWith('…'));
 end;
 

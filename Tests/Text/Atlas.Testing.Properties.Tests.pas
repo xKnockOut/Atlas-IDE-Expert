@@ -131,7 +131,7 @@ begin
       Result := Length(AValue) < 10;
     end, cSeed);
   Assert.IsFalse(mOutcome.Passed);
-  Assert.AreEqual(10, Length(mOutcome.Smallest));
+  Assert.AreEqual(10, Integer(Length(mOutcome.Smallest)));
   Assert.AreEqual('aaaaaaaaaa', mOutcome.Smallest);
   Assert.IsTrue(mOutcome.Shrinks > 0, 'verkleinert');
   Assert.IsTrue(Length(mOutcome.Original) >= Length(mOutcome.Smallest));
@@ -189,7 +189,7 @@ begin
   mOutcome := TProperty.Run<string>(Gen.Unicode(60), 300, mWithPair, cSeed);
   Assert.IsFalse(mOutcome.Passed, 'Zeichen außerhalb der BMP kommen vor');
   Assert.IsFalse(mBroken, 'ein Ersatzpaar wurde zerrissen');
-  Assert.AreEqual(2, Length(mOutcome.Smallest), 'ein einziges Paar');
+  Assert.AreEqual(2, Integer(Length(mOutcome.Smallest)), 'ein einziges Paar');
   mIndex := Ord(mOutcome.Smallest[1]);
   Assert.AreEqual($D83D, mIndex);
 end;
@@ -210,7 +210,7 @@ begin
       end;
     end, cSeed);
   Assert.IsFalse(mOutcome.Passed);
-  Assert.AreEqual(1, Length(mOutcome.Smallest), 'ein Steuerzeichen');
+  Assert.AreEqual(1, Integer(Length(mOutcome.Smallest)), 'ein Steuerzeichen');
   Assert.IsTrue((Ord(mOutcome.Smallest[1]) < 32) or (Ord(mOutcome.Smallest[1]) = 127));
 end;
 
@@ -231,7 +231,7 @@ begin
       Result := mSum < 100;
     end, cSeed);
   Assert.IsFalse(mOutcome.Passed);
-  Assert.AreEqual(1, Length(mOutcome.Smallest), 'ein Element genügt');
+  Assert.AreEqual(1, Integer(Length(mOutcome.Smallest)), 'ein Element genügt');
   Assert.AreEqual(100, mOutcome.Smallest[0]);
   Assert.AreEqual('TArray<Integer>.Create(100)', Gen.ArrayOf<Integer>(Gen.Int).Show(mOutcome.Smallest));
   Assert.AreEqual('nil', Gen.ArrayOf<Integer>(Gen.Int).Show(nil));
@@ -439,7 +439,7 @@ begin
       Result := Length(AValue) < 4;
     end, cSeed);
   Assert.IsFalse(mOutcome.Passed);
-  Assert.AreEqual(4, Length(mOutcome.Smallest));
+  Assert.AreEqual(4, Integer(Length(mOutcome.Smallest)));
   Assert.IsTrue(TPropertyPascal.IsIdent(mOutcome.Smallest), 'auch der verkleinerte Name ist gültig');
 end;
 

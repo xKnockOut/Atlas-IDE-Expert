@@ -204,9 +204,9 @@ begin
     Assert.IsTrue(mWalk.Changed('btnOk'));
     mWalk.KeyDown(VK_DOWN);
     Assert.IsTrue(mWalk.Changed('btnAbbrechen'));
-    Assert.AreEqual(0, mSelected.Count, 'nichts beim Wandern');
+    Assert.AreEqual(0, Integer(mSelected.Count), 'nichts beim Wandern');
     mWalk.KeyUp(VK_DOWN);
-    Assert.AreEqual(1, mSelected.Count);
+    Assert.AreEqual(1, Integer(mSelected.Count));
     Assert.AreEqual('btnAbbrechen', mSelected[0]);
     Assert.IsFalse(mWalk.Changed('btnHilfe'), 'nach dem Loslassen wieder sofort');
   finally
@@ -227,7 +227,7 @@ begin
     mWalk.KeyDown(VK_F2);
     Assert.IsFalse(mWalk.Changed('btnOk'), 'F2 wandert nicht');
     mWalk.KeyUp(VK_DOWN);
-    Assert.AreEqual(0, mSelected.Count, 'Loslassen ohne Zurückgehaltenes meldet nichts');
+    Assert.AreEqual(0, Integer(mSelected.Count), 'Loslassen ohne Zurückgehaltenes meldet nichts');
   finally
     mWalk.Free;
     mSelected.Free;
@@ -245,7 +245,7 @@ begin
     mWalk.KeyDown(VK_NEXT);
     mWalk.Changed('pnlFuss');
     mWalk.Flush;
-    Assert.AreEqual(1, mSelected.Count);
+    Assert.AreEqual(1, Integer(mSelected.Count));
     Assert.AreEqual('pnlFuss', mSelected[0]);
     Assert.IsFalse(mWalk.Changed('btnOk'));
   finally

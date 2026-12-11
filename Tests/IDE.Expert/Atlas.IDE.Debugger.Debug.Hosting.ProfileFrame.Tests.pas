@@ -68,13 +68,13 @@ var
 begin
   mFrame := TAtlasDebugProfileFrame.Create(nil);
   try
-    Assert.AreEqual(5, mFrame.List.Columns.Count, 'Methode, Unit, Eigen, Gesamt, Zeile');
+    Assert.AreEqual(5, Integer(mFrame.List.Columns.Count), 'Methode, Unit, Eigen, Gesamt, Zeile');
     Assert.AreEqual('Eigen', mFrame.List.Columns[2].Caption);
     mFrame.ShowRows(nil, True);
-    Assert.AreEqual(4, mFrame.List.Columns.Count, 'Methode, Vorher, Nachher, Änderung');
+    Assert.AreEqual(4, Integer(mFrame.List.Columns.Count), 'Methode, Vorher, Nachher, Änderung');
     Assert.AreEqual('Änderung', mFrame.List.Columns[3].Caption);
     mFrame.ShowRows(nil, False);
-    Assert.AreEqual(5, mFrame.List.Columns.Count);
+    Assert.AreEqual(5, Integer(mFrame.List.Columns.Count));
   finally
     mFrame.Free;
   end;

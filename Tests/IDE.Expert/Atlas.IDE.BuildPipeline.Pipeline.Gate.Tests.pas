@@ -835,7 +835,7 @@ begin
         'kein stilles Übergehen binnen 10 s');
       Assert.AreEqual('blocked[main]:Main.pas/syntax,Main.pas/unused-uses,Main.pas/unused-uses, ' +
         'blocked[main]:Main.pas/syntax,Main.pas/unused-uses,Main.pas/unused-uses, ', mRun.Reported);
-      Assert.AreEqual(2, Length(mRun.Asked.Split(['|'])) - 1, 'jedes Mal gefragt');
+      Assert.AreEqual(2, Integer(Length(mRun.Asked.Split(['|']))) - 1, 'jedes Mal gefragt');
       Assert.AreEqual('YY', mRun.ReportAsking, 'die Meldung weiß, dass Atlas fragt');
     finally
       mEvents.Free;
@@ -888,7 +888,7 @@ begin
       mRun.Reported := '';
       Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'einmal trotzdem');
       Assert.AreEqual('overridden:Main.pas/syntax, ', mRun.Reported, 'der Befund wird trotzdem gemeldet');
-      Assert.AreEqual(1, Length(mRun.Asked.Split(['|'])) - 1, 'der übersteuerte Build fragt nicht noch einmal');
+      Assert.AreEqual(1, Integer(Length(mRun.Asked.Split(['|']))) - 1, 'der übersteuerte Build fragt nicht noch einmal');
       mEvents.ProjectStarted(Project(TAtlasCompileKind.Make));
       mEvents.ProjectFinished(cProjectFile, True);
       Assert.IsFalse(mRun.Grants.Active(cProjectFile), 'nach dem Build erloschen');

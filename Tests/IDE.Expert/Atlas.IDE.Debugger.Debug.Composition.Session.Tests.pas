@@ -82,7 +82,7 @@ var
 begin
   mElapsed := TAtlasDebugElapsedSlot.Get.NewElapsed();
   Assert.IsTrue(mElapsed.Add(5000, 'C:\P\Unit1.pas', 3, False));
-  Assert.AreEqual(1, mElapsed.Count);
+  Assert.AreEqual(1, Integer(mElapsed.Count));
   Assert.AreNotEqual('', mElapsed.LineText('C:\P\Unit1.pas', 3));
   Assert.AreNotEqual('', TAtlasDebugElapsedSlot.Get.ElapsedHistoryLine(mElapsed.Entries[0]));
 end;
@@ -110,7 +110,7 @@ begin
   Assert.IsTrue(mFiles.Active);
   Assert.IsTrue(mFiles.Opened('C:\P\Unit1.pas', True, 100));
   Assert.IsTrue(mFiles.IsOpenedByDebugger('C:\P\Unit1.pas'));
-  Assert.AreEqual(1, mFiles.Count);
+  Assert.AreEqual(1, Integer(mFiles.Count));
 end;
 
 procedure TAtlasDebugCompositionSessionTests.EventLogFactoryKeepsEntries;
@@ -119,10 +119,10 @@ var
 begin
   mLog := TAtlasDebugEventLogSlot.Get.NewEventLog();
   mLog.Add(TAtlasEventEntry.Create(12, TAtlasEventKind.Output, '', 'Hallo'));
-  Assert.AreEqual(1, mLog.Count);
+  Assert.AreEqual(1, Integer(mLog.Count));
   Assert.AreEqual('Hallo', mLog[0].Text);
   mLog.Clear;
-  Assert.AreEqual(0, mLog.Count);
+  Assert.AreEqual(0, Integer(mLog.Count));
 end;
 
 procedure TAtlasDebugCompositionSessionTests.NoteLogicGivesEmptyData;

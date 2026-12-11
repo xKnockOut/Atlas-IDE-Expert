@@ -180,7 +180,7 @@ begin
     Assert.AreEqual('C:\G\A\A.dproj', mProject.ProjectFile);
     Assert.IsFalse(mProject.Derived);
     mPending.RemoveOrigin('GRUPPE');
-    Assert.AreEqual(1, mPending.Count);
+    Assert.AreEqual(1, Integer(mPending.Count));
     Assert.IsTrue(mPending.TakeNext(mProject));
     Assert.AreEqual('B', mProject.Name);
     Assert.IsTrue(mProject.Derived);
@@ -231,7 +231,7 @@ begin
   mFolder := TWorkspaceFolder.Create(FTempDir, 'Gruppe');
   FFolders.Pending.Add(Pending(FTempDir, TPath.Combine(FTempDir, 'Teil.dproj'), mFolder.Key));
   FFolders.Remove(mFolder);
-  Assert.AreEqual(0, FFolders.Pending.Count);
+  Assert.AreEqual(0, Integer(FFolders.Pending.Count));
 end;
 
 initialization

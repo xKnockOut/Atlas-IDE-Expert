@@ -65,7 +65,7 @@ var
   mList: TAtlasScopeList;
 begin
   mList := TAtlasScopeList.Create(nil, True);
-  Assert.AreEqual(3, mList.Count);
+  Assert.AreEqual(3, Integer(mList.Count));
   Assert.AreEqual(-1, mList.SeparatorIndex);
   Assert.IsFalse(mList.IsSeparator(-1));
   Assert.AreEqual<TAtlasFindingScope>(TAtlasFindingScope.CurrentFile, mList.ChoiceAt(0).Scope);
@@ -80,7 +80,7 @@ var
   mProject: TAtlasScopeProject;
 begin
   mList := TAtlasScopeList.Create(Group(1), True);
-  Assert.AreEqual(7, mList.Count, 'drei feste, Trennstrich, drei Projekte');
+  Assert.AreEqual(7, Integer(mList.Count), 'drei feste, Trennstrich, drei Projekte');
   Assert.AreEqual(3, mList.SeparatorIndex);
   Assert.IsTrue(mList.IsSeparator(3));
   Assert.IsFalse(mList.ProjectAt(3, mProject), 'Trennstrich ist kein Projekt');
@@ -100,10 +100,10 @@ var
   mList: TAtlasScopeList;
 begin
   mList := TAtlasScopeList.Create(Copy(Group(0), 0, 1), True);
-  Assert.AreEqual(3, mList.Count, 'ein Projekt: keine Einzelprojekte');
+  Assert.AreEqual(3, Integer(mList.Count), 'ein Projekt: keine Einzelprojekte');
   Assert.AreEqual('Atlas.Common', mList.ActiveName);
   mList := TAtlasScopeList.Create(Group(0), False);
-  Assert.AreEqual(3, mList.Count, 'Schalter aus');
+  Assert.AreEqual(3, Integer(mList.Count), 'Schalter aus');
   Assert.AreEqual(-1, mList.SeparatorIndex);
   Assert.AreEqual('Atlas.Common', mList.ActiveName, 'das aktive kennt die Liste trotzdem');
 end;

@@ -54,6 +54,7 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Vcl.Controls,
   Atlas.Plugin.Lsp.UnitSummary,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.InlineHints,

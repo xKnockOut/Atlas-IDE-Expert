@@ -65,8 +65,8 @@ begin
   mForm := NewForm;
   try
     mForm.ShowHeader('Query1', 'Query1 · dsBrowse · record 2 of 2');
-    Assert.AreEqual(3, mForm.Parts.List.Columns.Count, 'Nummer und zwei Felder');
-    Assert.AreEqual(2, mForm.Parts.List.Items.Count);
+    Assert.AreEqual(3, Integer(mForm.Parts.List.Columns.Count), 'Nummer und zwei Felder');
+    Assert.AreEqual(2, Integer(mForm.Parts.List.Items.Count));
     Assert.AreEqual(2, Integer(Length(mForm.Rows)));
     Assert.IsTrue(mForm.Parts.LoadMoreButton.Enabled, 'weitere Zeilen');
     Assert.IsFalse(mForm.Parts.GoToButton.Enabled, 'ohne Markierung');

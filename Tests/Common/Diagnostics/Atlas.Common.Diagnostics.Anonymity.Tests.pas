@@ -159,7 +159,7 @@ begin
     mLogger.AddSink(TMemorySink.Create(mPlain), TLogLevel.Debug);
     mLoggerRef.Error(MarkedLine);
     mLoggerRef := nil;
-    Assert.AreEqual(1, mLines.Count);
+    Assert.AreEqual(1, Integer(mLines.Count));
     AssertNoMarkers(mLines.Text, '--log');
     Assert.IsTrue(mPlain.Text.Contains(cMarkerProject), 'Ausgabefenster im Klartext');
     Assert.IsFalse(TLogMarks.HasMarks(mPlain.Text), 'Ausgabefenster ohne Kennzeichen');

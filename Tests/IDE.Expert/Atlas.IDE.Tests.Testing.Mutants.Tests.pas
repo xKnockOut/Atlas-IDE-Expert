@@ -103,7 +103,7 @@ var
 begin
   Assert.IsTrue(TAtlasMutants.Parse(cAnswer, mList));
   Assert.IsTrue(TAtlasMutants.Apply(SampleLines, mList.Mutants[0], mMutated));
-  Assert.AreEqual(Length(SampleLines), Length(mMutated));
+  Assert.AreEqual(Integer(Length(SampleLines)), Integer(Length(mMutated)));
   Assert.AreEqual('  if AMenge > 100 then', mMutated[5]);
   Assert.AreEqual('    Result := 10', mMutated[6]);
   Assert.IsTrue(TAtlasMutants.Apply(SampleLines, mList.Mutants[2], mMutated));
@@ -131,7 +131,7 @@ var
   mMutated: TArray<string>;
 begin
   Assert.IsTrue(TAtlasMutants.Apply(SampleLines, Mutant(13, 1, 13, 19, '  Result := A + A;', ''), mMutated));
-  Assert.AreEqual(Length(SampleLines), Length(mMutated));
+  Assert.AreEqual(Integer(Length(SampleLines)), Integer(Length(mMutated)));
   Assert.AreEqual('', mMutated[12]);
   Assert.AreEqual('end;', mMutated[13]);
 end;

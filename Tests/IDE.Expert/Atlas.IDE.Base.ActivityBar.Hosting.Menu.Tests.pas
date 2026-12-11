@@ -71,10 +71,10 @@ begin
     mMenu.AddLine;
     mSub := mMenu.AddSub('Mehr');
     mMenu.Add(mSub, 'Drei', Mark(mProbe, 'drei'));
-    Assert.AreEqual(4, mMenu.Menu.Items.Count);
+    Assert.AreEqual(4, Integer(mMenu.Menu.Items.Count));
     Assert.IsFalse(mMenu.Menu.Items[1].Enabled, 'gesperrt');
     Assert.IsTrue(mMenu.Menu.Items[1].Checked, 'Häkchen');
-    Assert.AreEqual(1, mSub.Count);
+    Assert.AreEqual(1, Integer(mSub.Count));
     mMenu.Menu.Items[0].Click;
     Assert.AreEqual('eins', mProbe.FLast);
     mSub.Items[0].Click;
@@ -98,7 +98,7 @@ begin
   try
     mMenu.Add(nil, 'Eins', Mark(mProbe, 'eins'));
     mMenu.Start;
-    Assert.AreEqual(0, mMenu.Menu.Items.Count);
+    Assert.AreEqual(0, Integer(mMenu.Menu.Items.Count));
     mMenu.Add(nil, 'Zwei', Mark(mProbe, 'zwei'));
     mMenu.Menu.Items[0].Click;
     Assert.AreEqual('zwei', mProbe.FLast, 'neue Zählung ab 0');

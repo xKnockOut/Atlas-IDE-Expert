@@ -115,7 +115,7 @@ begin
   TAtlasSearchSelectAll.Spans(mHits, TAtlasSearchPos.Create(0, 0), cAtlasSearchSelectAllLimit, mSpans);
   Assert.AreEqual(3, Integer(Length(mSpans)));
   Assert.AreEqual(3, mSpans[0].AnchorLine);
-  Assert.AreEqual(Length('  FPreviewTimer.Enabled'), mSpans[0].Character);
+  Assert.AreEqual(Integer(Length('  FPreviewTimer.Enabled')), mSpans[0].Character);
 end;
 
 end.

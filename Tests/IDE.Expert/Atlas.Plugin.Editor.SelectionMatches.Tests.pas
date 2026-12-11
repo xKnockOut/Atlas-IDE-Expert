@@ -167,7 +167,7 @@ begin
   mLimited.MaxMatches := 3;
   mList := TAtlasSelectionMatches.Find(FLines, 'Kunde', mLimited);
   Assert.AreEqual('0:0 0:10 1:3 +', Describe(mList));
-  Assert.AreEqual(3, mList.Count);
+  Assert.AreEqual(3, Integer(mList.Count));
   mLimited.MaxMatches := 7;
   Assert.IsFalse(TAtlasSelectionMatches.Find(FLines, 'Kunde', mLimited).Truncated, 'genau sieben');
 end;

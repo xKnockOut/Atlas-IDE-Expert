@@ -229,7 +229,7 @@ begin
       Assert.IsTrue(mAnswer is TJSONObject);
       Assert.AreEqual(1, TJSONObject(mAnswer).GetValue<Integer>('format'));
       mRules := TJSONObject(mAnswer).GetValue('rules') as TJSONArray;
-      Assert.AreEqual(2, mRules.Count);
+      Assert.AreEqual(2, Integer(mRules.Count));
       mRule := mRules.Items[0] as TJSONObject;
       Assert.AreEqual('Kunden.TKunde', mRule.GetValue<string>('type'));
       Assert.AreEqual('TKunde', mRule.GetValue<string>('name'));
@@ -240,7 +240,7 @@ begin
       Assert.AreEqual('attribute', (mRules.Items[1] as TJSONObject).GetValue<string>('origin'));
       Assert.IsNull((mRules.Items[1] as TJSONObject).GetValue('children'));
       mInherits := TJSONObject(mAnswer).GetValue('inherits') as TJSONArray;
-      Assert.AreEqual(3, mInherits.Count);
+      Assert.AreEqual(3, Integer(mInherits.Count));
     finally
       mAnswer.Free;
     end;

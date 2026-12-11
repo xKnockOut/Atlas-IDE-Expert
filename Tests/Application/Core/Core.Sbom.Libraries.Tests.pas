@@ -99,11 +99,14 @@ end;
 /// <summary>Die Bibliothek Spring der Liste; die übrigen (der Testaufbau legt noch eine Bibliothek neben das
 /// Projekt) interessieren hier nicht.</summary>
 function SpringOf(const ALibraries: TArray<TCheckLibrary>; out ALibrary: TCheckLibrary): Boolean;
+var
+  mLibrary: TCheckLibrary;
 begin
-  for ALibrary in ALibraries do
+  for mLibrary in ALibraries do
   begin
-    if ALibrary.Name = 'Spring' then
+    if mLibrary.Name = 'Spring' then
     begin
+      ALibrary := mLibrary;
       Exit(True);
     end;
   end;

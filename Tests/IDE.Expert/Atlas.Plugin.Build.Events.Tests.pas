@@ -430,12 +430,12 @@ begin
     mEvents.Add(mSilent);
     mEvents.Add(mThird);
     Assert.IsFalse(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
-    Assert.AreEqual(0, Length(mEvents.StepsOf('C:\P\App.dproj')), 'vor dem Ende noch kein Ablauf');
+    Assert.AreEqual(0, Integer(Length(mEvents.StepsOf('C:\P\App.dproj'))), 'vor dem Ende noch kein Ablauf');
     mEvents.ProjectStarted(Project('C:\P\App.dproj'));
     Clock := Clock + 41200;
     mEvents.ProjectFinished('C:\P\App.dproj', True);
     mSteps := mEvents.StepsOf('c:\p\app.dproj');
-    Assert.AreEqual(3, Length(mSteps), 'ohne Rückmeldung fehlt der Teilnehmer');
+    Assert.AreEqual(3, Integer(Length(mSteps)), 'ohne Rückmeldung fehlt der Teilnehmer');
     Assert.AreEqual('first', mSteps[0].Id);
     Assert.AreEqual(Int64(600), mSteps[0].DurationMs, 'gemessen');
     Assert.AreEqual('third', mSteps[1].Id);
@@ -471,7 +471,7 @@ begin
     mEvents.Add(mLater);
     Assert.IsTrue(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
     mSteps := mEvents.StepsOf('C:\P\App.dproj');
-    Assert.AreEqual(4, Length(mSteps));
+    Assert.AreEqual(4, Integer(Length(mSteps)));
     Assert.AreEqual(Ord(TAtlasBuildStepResult.Passed), Ord(mSteps[0].Result));
     Assert.AreEqual(Ord(TAtlasBuildStepResult.Cancelled), Ord(mSteps[1].Result), 'der abbrechende Schritt');
     Assert.AreEqual(Int64(400), mSteps[1].DurationMs);
@@ -502,7 +502,7 @@ begin
     mEvents.Add(mRecorder);
     Assert.IsTrue(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
     mSteps := mEvents.StepsOf('C:\P\App.dproj');
-    Assert.AreEqual(2, Length(mSteps));
+    Assert.AreEqual(2, Integer(Length(mSteps)));
     Assert.AreEqual('other', mSteps[0].Id);
     Assert.AreEqual(Ord(TAtlasBuildStepResult.Cancelled), Ord(mSteps[0].Result));
     Assert.AreEqual('Hinweise vorhanden', mSteps[0].Text);
@@ -526,16 +526,16 @@ begin
     Assert.IsFalse(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
     mEvents.ProjectStarted(Project('C:\P\App.dproj'));
     mEvents.ProjectFinished('C:\P\App.dproj', True);
-    Assert.AreEqual(2, Length(mEvents.StepsOf('C:\P\App.dproj')));
+    Assert.AreEqual(2, Integer(Length(mEvents.StepsOf('C:\P\App.dproj'))));
     mEvents.AddStep('C:\P\App.dproj', TAtlasBuildStep.Make('tests', 'Tests', TAtlasBuildStepResult.Passed, '3/3'));
-    Assert.AreEqual(3, Length(mEvents.StepsOf('C:\P\App.dproj')));
+    Assert.AreEqual(3, Integer(Length(mEvents.StepsOf('C:\P\App.dproj'))));
     Assert.AreEqual('tests', mEvents.StepsOf('C:\P\App.dproj')[2].Id);
     // Neuer Lauf ohne Rückmeldung des Teilnehmers: nur noch der Compile.
     mRecorder.StepId := '';
     Assert.IsFalse(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
     mEvents.ProjectStarted(Project('C:\P\App.dproj'));
     mEvents.ProjectFinished('C:\P\App.dproj', True);
-    Assert.AreEqual(1, Length(mEvents.StepsOf('C:\P\App.dproj')));
+    Assert.AreEqual(1, Integer(Length(mEvents.StepsOf('C:\P\App.dproj'))));
   finally
     mEvents.Free;
     Sent := '';

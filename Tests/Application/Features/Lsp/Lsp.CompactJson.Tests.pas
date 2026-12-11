@@ -61,7 +61,7 @@ begin
     mItems.AddElement(Diagnostic(7, 'Leerer Block'));
     mBack := TCompactJson.UnpackArray(TCompactJson.Pack(mItems));
     Assert.AreEqual(mItems.ToJSON, mBack.ToJSON);
-    Assert.AreEqual(2, mBack.Count);
+    Assert.AreEqual(2, Integer(mBack.Count));
     Assert.AreEqual(7, (mBack.Items[1] as TJSONObject).GetValue<Integer>('range.start.line'));
   finally
     mBack.Free;
@@ -94,19 +94,19 @@ begin
   Assert.AreEqual(0, Integer(Length(TCompactJson.Pack(nil))));
   mBack := TCompactJson.UnpackArray(nil);
   try
-    Assert.AreEqual(0, mBack.Count);
+    Assert.AreEqual(0, Integer(mBack.Count));
   finally
     mBack.Free;
   end;
   mBack := TCompactJson.UnpackArray(TEncoding.UTF8.GetBytes('{"kein":"Array"}'));
   try
-    Assert.AreEqual(0, mBack.Count);
+    Assert.AreEqual(0, Integer(mBack.Count));
   finally
     mBack.Free;
   end;
   mBack := TCompactJson.UnpackArray(TEncoding.UTF8.GetBytes('[{'));
   try
-    Assert.AreEqual(0, mBack.Count);
+    Assert.AreEqual(0, Integer(mBack.Count));
   finally
     mBack.Free;
   end;

@@ -80,7 +80,7 @@ begin
     mFrame.HandleNeeded;
     mStacks := Stacks;
     mFrame.SetTree(mStacks, Tree(mStacks), '');
-    Assert.AreEqual(3, mFrame.Tree.Items.Count);
+    Assert.AreEqual(3, Integer(mFrame.Tree.Items.Count));
     Assert.AreEqual('Unit2.TWorker.Execute (Unit2.pas:30) · 2 Threads', mFrame.Tree.Items[0].Text);
     Assert.AreEqual(2, mFrame.Tree.Items[0].Count);
     Assert.AreEqual('2 Threads, 1 wartend', mFrame.StatusLabel.Caption);
@@ -144,7 +144,7 @@ begin
     mStacks := Stacks;
     mFrame.SetTree(mStacks, Tree(mStacks), '');
     mFrame.ShowStatus('läuft');
-    Assert.AreEqual(0, mFrame.Tree.Items.Count);
+    Assert.AreEqual(0, Integer(mFrame.Tree.Items.Count));
     Assert.AreEqual('läuft', mFrame.StatusLabel.Caption);
   finally
     mHost.Free;

@@ -102,7 +102,7 @@ begin
     Assert.AreEqual(2, mData.GetValue<Integer>('format'));
     Assert.AreEqual('atlas.architecture', mData.GetValue<string>('kind'));
     mUnits := mData.GetValue<TJSONArray>('units');
-    Assert.AreEqual(12, mUnits.Count);
+    Assert.AreEqual(12, Integer(mUnits.Count));
     for mIndex := 1 to mUnits.Count - 1 do
     begin
       Assert.IsTrue(CompareText((mUnits.Items[mIndex - 1] as TJSONObject).GetValue<string>('name'),

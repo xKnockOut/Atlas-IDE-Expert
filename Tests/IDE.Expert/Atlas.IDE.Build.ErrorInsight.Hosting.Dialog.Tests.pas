@@ -107,7 +107,7 @@ begin
   mDialog := TAtlasInsightDialog.CreateDialog(nil, Errors, mServices, TAtlasInsightMode.List);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(2, mDialog.Count);
+    Assert.AreEqual(2, Integer(mDialog.Count));
     Assert.IsFalse(mDialog.HasJump, 'ohne Wahl kein Sprung');
   finally
     mDialog.Free;
@@ -123,7 +123,7 @@ begin
   mDialog := TAtlasInsightDialog.CreateDialog(nil, nil, mServices, TAtlasInsightMode.Unreadable);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(0, mDialog.Count);
+    Assert.AreEqual(0, Integer(mDialog.Count));
     // Ohne Dienst bleibt der Schalter ohne Wirkung und der Dialog heil.
     mDialog.PressSwitch;
     Assert.AreEqual(TAtlasInsightStrings.Text(TAtlasInsightTextId.SwitchOff), mDialog.SwitchCaption);

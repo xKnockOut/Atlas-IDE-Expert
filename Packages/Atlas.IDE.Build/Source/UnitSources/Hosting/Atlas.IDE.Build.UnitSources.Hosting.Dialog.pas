@@ -90,6 +90,7 @@ type
 implementation
 
 uses
+  Vcl.Graphics,
   System.UITypes,
   Vcl.ExtCtrls,
   Atlas.Plugin.Style.Signal,

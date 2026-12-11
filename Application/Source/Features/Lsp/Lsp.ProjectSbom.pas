@@ -41,6 +41,7 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   System.Classes,
   Atlas.Text.Json,
   Atlas.Common.Documents.Uris,

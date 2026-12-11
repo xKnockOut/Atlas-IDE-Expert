@@ -106,7 +106,7 @@ begin
   Assert.IsTrue(FileExists(mTour.FileName));
   Assert.IsTrue(TAtlasTours.LoadTour(Project, mTour.FileName, mBack));
   Assert.AreEqual('Einstieg', mBack.Name);
-  Assert.AreEqual(2, mBack.Count);
+  Assert.AreEqual(2, Integer(mBack.Count));
   Assert.AreEqual('Hier wird geprüft', mBack.Steps.Bookmarks[0].Name, 'Reihenfolge bleibt');
   Assert.AreEqual(UnitFile, mBack.Steps.Bookmarks[0].FileName);
   Assert.AreEqual(5, mBack.Steps.Bookmarks[0].Line);

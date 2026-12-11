@@ -320,20 +320,20 @@ begin
     mHistory.MoveTo(0, 'a');
     Assert.IsTrue(mHistory.CanRedo);
     Assert.IsTrue(mHistory.Add('d', 'zu d'), 'neue Änderung nach dem Zurückgehen');
-    Assert.AreEqual(2, mHistory.Count, 'b und c fallen weg');
+    Assert.AreEqual(2, Integer(mHistory.Count), 'b und c fallen weg');
     Assert.IsFalse(mHistory.CanRedo);
     for mIndex := 1 to 10 do
     begin
       mHistory.Add('n' + IntToStr(mIndex), 'zu n' + IntToStr(mIndex));
     end;
-    Assert.AreEqual(6, mHistory.Count, 'Ausgangsstand und fünf Schritte');
+    Assert.AreEqual(6, Integer(mHistory.Count), 'Ausgangsstand und fünf Schritte');
     Assert.AreEqual(5, mHistory.Index);
     Assert.AreEqual('n5', mHistory.State(0).Text, 'älteste fallen weg');
     Assert.AreEqual('', mHistory.State(0).Caption, 'neuer Ausgangsstand');
     mHistory.MaxSteps := 500;
     Assert.AreEqual(Integer(TAtlasFormUndoHistory.cMaxSteps), mHistory.MaxSteps, 'Obergrenze');
     mHistory.Clear;
-    Assert.AreEqual(0, mHistory.Count);
+    Assert.AreEqual(0, Integer(mHistory.Count));
     Assert.IsFalse(mHistory.CanUndo);
   finally
     mHistory.Free;

@@ -286,7 +286,7 @@ begin
   mReplaced := Hit('a.PAS', 2, False);
   mReplaced.TargetLine := 7;
   mHits.Remember(mReplaced);
-  Assert.AreEqual(2, mHits.Count);
+  Assert.AreEqual(2, Integer(mHits.Count));
   Assert.IsTrue(mHits.Find('A.pas', 1, Point(20, 25),
     function(const AHit: TAtlasInlayPillHit): Boolean
     begin
@@ -294,7 +294,7 @@ begin
     end, mFound));
   Assert.AreEqual(7, mFound.TargetLine);
   mHits.Clear;
-  Assert.AreEqual(0, mHits.Count);
+  Assert.AreEqual(0, Integer(mHits.Count));
 end;
 
 procedure TInlayPillHitsTests.RememberForgetsAllWhenFull;
@@ -309,7 +309,7 @@ begin
   end;
   Assert.AreEqual(TAtlasInlayPillHits.cMaxHits, mHits.Count);
   mHits.Remember(Hit('A.pas', 0, False));
-  Assert.AreEqual(1, mHits.Count);
+  Assert.AreEqual(1, Integer(mHits.Count));
   mHits.Clear;
 end;
 

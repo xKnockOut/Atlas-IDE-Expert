@@ -135,7 +135,7 @@ begin
     Assert.IsTrue(mInstance.CanUndo);
     Assert.AreEqual('Left', mInstance.State(mInstance.Index).Caption);
     mInstance := nil;
-    Assert.AreEqual(2, mHistory.Count);
+    Assert.AreEqual(2, Integer(mHistory.Count));
   finally
     mHistory.Free;
   end;

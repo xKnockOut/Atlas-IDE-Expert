@@ -203,7 +203,7 @@ begin
   mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, Built(0), ReviewRules, 'ok');
   try
     mDialog.SetStates(TArray<string>.Create('Verifiziert', 'Offen'), Rules);
-    Assert.AreEqual(3, mDialog.Parts.Choice.Items.Count);
+    Assert.AreEqual(3, Integer(mDialog.Parts.Choice.Items.Count));
     Assert.AreEqual(0, mDialog.Parts.Choice.ItemIndex, 'Vorgabe: Zustand nicht ändern');
     mDialog.Parts.Choice.ItemIndex := 1;
     mChange := mDialog.Change;

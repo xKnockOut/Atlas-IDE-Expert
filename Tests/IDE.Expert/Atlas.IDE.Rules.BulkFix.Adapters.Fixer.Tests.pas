@@ -6,6 +6,7 @@
 interface
 
 uses
+  System.SysUtils,
   DUnitX.TestFramework,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Values,
@@ -62,7 +63,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.CompilerFixes,
   Atlas.IDE.Rules.BulkFix.Preview;

@@ -376,9 +376,9 @@ begin
   try
     mSource := TRaiseSource.Create(FResolver, FIndex, ReadSource, nil, mCache, TRaiseAnalysis.cDefaultDepth);
     Assert.AreEqual('EConvertError EKonfig EDatei', Classes(RaisesOf('Laden', mSource)));
-    Assert.AreEqual(3, mCache.Count);
+    Assert.AreEqual(3, Integer(mCache.Count));
     Assert.AreEqual('EConvertError EKonfig EDatei', Classes(RaisesOf('Laden', mSource)));
-    Assert.AreEqual(3, mCache.Count);
+    Assert.AreEqual(3, Integer(mCache.Count));
   finally
     mCache.Free;
   end;

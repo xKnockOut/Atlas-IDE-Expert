@@ -198,10 +198,10 @@ begin
     mSkip.Active := True;
     Assert.IsTrue(mSkips.Apply(mSkip));
     Assert.IsTrue(mSkips.Apply(mSkip), 'erneuter Beginn ersetzt');
-    Assert.AreEqual(1, mSkips.Count);
+    Assert.AreEqual(1, Integer(mSkips.Count));
     mSkip.Active := False;
     Assert.IsTrue(mSkips.Apply(mSkip));
-    Assert.AreEqual(0, mSkips.Count);
+    Assert.AreEqual(0, Integer(mSkips.Count));
     Assert.IsFalse(mSkips.Apply(mSkip), 'Ende ohne Beginn');
   finally
     mSkips.Free;

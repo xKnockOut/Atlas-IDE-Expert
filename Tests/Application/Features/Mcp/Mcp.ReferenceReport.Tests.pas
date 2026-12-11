@@ -185,7 +185,7 @@ begin
     Assert.AreEqual(1, mRoot.GetValue<Integer>('counts.address'));
     Assert.AreEqual('Hinweis', mRoot.GetValue<string>('hint'));
     mItems := mRoot.GetValue<TJSONArray>('references');
-    Assert.AreEqual(2, mItems.Count);
+    Assert.AreEqual(2, Integer(mItems.Count));
     // Adresse steht vor lesend.
     mItem := mItems.Items[0] as TJSONObject;
     Assert.AreEqual('address', mItem.GetValue<string>('access'));

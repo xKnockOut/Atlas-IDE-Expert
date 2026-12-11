@@ -108,7 +108,7 @@ begin
     Pump(mRun, mFake, mFinished);
     mRun.CopyResults(mResults);
     Assert.IsTrue(mFinished);
-    Assert.AreEqual(2, mRun.Count);
+    Assert.AreEqual(2, Integer(mRun.Count));
     Assert.AreEqual(Ord(TAtlasScenarioOutcome.Passed), Ord(mResults[2].Outcome));
     Assert.AreEqual(Ord(TAtlasScenarioOutcome.Passed), Ord(mResults[0].Outcome));
     Assert.AreEqual(Ord(TAtlasScenarioOutcome.NotRun), Ord(mResults[1].Outcome), 'nicht gewählt, nicht gelaufen');
@@ -126,7 +126,7 @@ begin
   mHost := TAtlasScenarioTestHost.Create;
   mRun := TAtlasSelfTestRun.Create(mHost, ThreeScenarios, TArray<Integer>.Create(-1, 1, 3, 7));
   try
-    Assert.AreEqual(1, mRun.Count);
+    Assert.AreEqual(1, Integer(mRun.Count));
     Assert.AreEqual('a.1', mRun.Current.Id);
   finally
     mRun.Free;
@@ -273,7 +273,7 @@ begin
       end;
     mRun.Start;
     mRun.Advance;
-    Assert.AreEqual(0, mRun.Count);
+    Assert.AreEqual(0, Integer(mRun.Count));
     Assert.IsTrue(mFinished);
     Assert.AreEqual('', mRun.Current.Id);
   finally

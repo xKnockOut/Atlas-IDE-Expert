@@ -154,7 +154,7 @@ begin
   Assert.IsTrue(TAtlasMultiCursorKeys.Compose(mHigh, 'a', mText));
   Assert.AreEqual('a', mText);
   Assert.IsTrue(TAtlasMultiCursorKeys.Compose(mHigh, #$DE00, mText), 'tiefes ohne hohes kommt allein');
-  Assert.AreEqual(1, Length(mText));
+  Assert.AreEqual(1, Integer(Length(mText)));
 end;
 
 procedure TAtlasMultiCursorKeysTests.ControlCharsInsertNothing;

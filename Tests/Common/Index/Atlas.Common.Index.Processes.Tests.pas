@@ -141,7 +141,7 @@ var
 begin
   mStarted := EncodeDateTime(2026, 11, 27, 9, 41, 12, 345);
   mSession := TIndexProcessInfo.SessionOf(4711, mStarted);
-  Assert.AreEqual(4, Length(mSession));
+  Assert.AreEqual(4, Integer(Length(mSession)));
   Assert.AreEqual(LowerCase(mSession), mSession);
   // Gleiche Werte, gleiche Kennung; anderer Prozess oder andere Startzeit, andere Kennung.
   Assert.AreEqual(mSession, TIndexProcessInfo.SessionOf(4711, mStarted));

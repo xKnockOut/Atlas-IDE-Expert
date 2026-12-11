@@ -85,7 +85,7 @@ begin
   begin
     Inc(mTail);
   end;
-  Assert.AreEqual(Length(AText), mHead + mTail, 'nur eine zusammenhängende Einfügung');
+  Assert.AreEqual(Integer(Length(AText)), mHead + mTail, 'nur eine zusammenhängende Einfügung');
   Assert.AreEqual(0, TJsoncScanner.SyntaxError(Result), 'Ergebnis ist JSON');
 end;
 

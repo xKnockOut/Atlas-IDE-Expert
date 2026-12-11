@@ -186,11 +186,11 @@ begin
     mOrigins.Add(0, Cardinal(mIndex), 0, Frames('Step' + IntToStr(mIndex)));
   end;
   mOrigins.Add(1, 99, 0, Frames('Other'));
-  Assert.AreEqual(4, mOrigins.Count);
+  Assert.AreEqual(4, Integer(mOrigins.Count));
   Assert.IsTrue(mOrigins.Take(0, 0, mEntry));
   Assert.AreEqual(Cardinal(3), mEntry.ThreadId, 'die beiden ältesten sind herausgefallen');
   mOrigins.Clear;
-  Assert.AreEqual(0, mOrigins.Count);
+  Assert.AreEqual(0, Integer(mOrigins.Count));
   mEntry := Default(TAtlasAsyncEntry);
 end;
 

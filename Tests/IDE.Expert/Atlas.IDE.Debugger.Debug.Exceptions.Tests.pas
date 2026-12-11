@@ -92,7 +92,7 @@ begin
   mEntry.ThreadId := 99;
   mEntry.Frames := TArray<TAtlasDebugFrame>.Create(TAtlasDebugFrame.Create('Unit1.Laden', 'C:\P\Unit1.pas', 42));
   Assert.AreEqual(0, FHistory.Add(mEntry));
-  Assert.AreEqual(1, FHistory.Count, 'gleiche Klasse am gleichen Ort ohne Groß/klein');
+  Assert.AreEqual(1, Integer(FHistory.Count), 'gleiche Klasse am gleichen Ort ohne Groß/klein');
   Assert.AreEqual(2, FHistory[0].Count);
   Assert.AreEqual('zwei', FHistory[0].Message, 'Meldung des letzten Auftretens');
   Assert.AreEqual(99, Integer(FHistory[0].ThreadId));
@@ -107,7 +107,7 @@ begin
   FHistory.Add(Sample(1, 'EConvertError', '', 'C:\P\Unit1.pas', 42));
   FHistory.Add(Sample(2, 'EConvertError', '', 'C:\P\Unit1.pas', 43));
   FHistory.Add(Sample(3, 'EAccessViolation', '', 'C:\P\Unit1.pas', 42));
-  Assert.AreEqual(3, FHistory.Count);
+  Assert.AreEqual(3, Integer(FHistory.Count));
 end;
 
 procedure TAtlasDebugExceptionsTests.WithoutFileRoutineSeparates;
@@ -118,7 +118,7 @@ begin
   mSecond := TAtlasDebugException.Create(2, 'EOSError', '', 1, '').At('', 0, 'Vcl.Forms.TApplication.Run');
   FHistory.Add(mFirst);
   FHistory.Add(mSecond);
-  Assert.AreEqual(2, FHistory.Count, 'ohne Datei unterscheidet die Routine');
+  Assert.AreEqual(2, Integer(FHistory.Count), 'ohne Datei unterscheidet die Routine');
   Assert.IsTrue(FHistory.TryFind(mFirst.Key, mFound));
   Assert.AreEqual('System.SysUtils.RaiseLastOSError', mFound.Routine);
   Assert.IsFalse(FHistory.TryFind('gibt|es|nicht', mFound));
@@ -131,7 +131,7 @@ begin
   FHistory.Add(Sample(1, 'EConvertError', '', 'Unit1.pas', 1));
   mSession := FHistory.Session;
   FHistory.StartSession;
-  Assert.AreEqual(0, FHistory.Count);
+  Assert.AreEqual(0, Integer(FHistory.Count));
   Assert.AreEqual(mSession + 1, FHistory.Session);
   Assert.AreEqual(0, FHistory.Total);
 end;
@@ -147,7 +147,7 @@ begin
     // EA erneut: zuletzt gesehen; verdrängt wird EB.
     mHistory.Add(Sample(3, 'EA', '', 'Unit1.pas', 1));
     mHistory.Add(Sample(4, 'EC', '', 'Unit1.pas', 3));
-    Assert.AreEqual(2, mHistory.Count);
+    Assert.AreEqual(2, Integer(mHistory.Count));
     Assert.AreEqual('EA', mHistory[0].ExceptionClass);
     Assert.AreEqual('EC', mHistory[1].ExceptionClass);
   finally

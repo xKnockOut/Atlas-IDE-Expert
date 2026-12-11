@@ -11,6 +11,7 @@
 interface
 
 uses
+  Vcl.ExtCtrls,
   System.Classes,
   System.Generics.Collections,
   Vcl.Controls,

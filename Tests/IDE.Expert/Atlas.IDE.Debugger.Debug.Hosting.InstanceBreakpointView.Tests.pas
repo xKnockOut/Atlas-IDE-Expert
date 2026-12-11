@@ -63,7 +63,7 @@ begin
     mDialog.HandleNeeded;
     mDialog.Fill;
     mDialog.Fill;
-    Assert.AreEqual(2, mDialog.ItemList.Items.Count, 'einmal gefüllt');
+    Assert.AreEqual(2, Integer(mDialog.ItemList.Items.Count), 'einmal gefüllt');
     Assert.AreEqual(0, mDialog.ItemList.ItemIndex);
     Assert.AreEqual('FName = ''Meier''', mDialog.ItemList.Items[1]);
     mDialog.Buttons[1].Click;

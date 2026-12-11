@@ -85,7 +85,7 @@ begin
     Assert.AreEqual('Speichern', mDialog.OkButton.Caption);
     mDialog.HandleNeeded;
     mDialog.Fill;
-    Assert.AreEqual(2, mDialog.NameBox.Items.Count);
+    Assert.AreEqual(2, Integer(mDialog.NameBox.Items.Count));
     Assert.AreEqual('Import', mDialog.ChosenName);
     Assert.IsTrue(mDialog.CoupleCheck.Checked, 'Satz ist schon an diesen Branch gekoppelt');
     Assert.AreEqual('feature/import', mDialog.ChosenBranch);
@@ -120,7 +120,7 @@ begin
     Assert.AreEqual('Haltepunkt-Satz löschen', mDialog.Caption);
     mDialog.HandleNeeded;
     mDialog.Fill;
-    Assert.AreEqual(2, mDialog.SetList.Items.Count);
+    Assert.AreEqual(2, Integer(mDialog.SetList.Items.Count));
     Assert.AreEqual(1, mDialog.SetList.ItemIndex);
     Assert.AreEqual('Speichern', mDialog.ChosenName);
   finally

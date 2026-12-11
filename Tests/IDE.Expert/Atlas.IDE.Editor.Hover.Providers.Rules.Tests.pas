@@ -66,16 +66,16 @@ var
   mData: TAtlasHoverData;
 begin
   mHistory := Rules.NewHistory;
-  Assert.AreEqual(0, mHistory.Count);
+  Assert.AreEqual(0, Integer(mHistory.Count));
   Assert.IsFalse(mHistory.CanGoBack);
   mData := Default(TAtlasHoverData);
   mData.Declaration := 'procedure Foo;';
   mHistory.Start(mData);
-  Assert.AreEqual(1, mHistory.Count);
+  Assert.AreEqual(1, Integer(mHistory.Count));
   mHistory.Pinned := True;
   Assert.IsTrue(mHistory.Pinned);
   mHistory.Clear;
-  Assert.AreEqual(0, mHistory.Count);
+  Assert.AreEqual(0, Integer(mHistory.Count));
 end;
 
 procedure TAtlasHoverRulesTests.KnowsHelpInsightWindow;

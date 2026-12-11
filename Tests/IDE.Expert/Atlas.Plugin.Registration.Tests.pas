@@ -61,7 +61,7 @@ begin
   mRef.Revoke;
   mRef.Revoke;
   Assert.IsTrue(mRef.IsRevoked);
-  Assert.AreEqual(1, mItem.Count);
+  Assert.AreEqual(1, Integer(mItem.Count));
 end;
 
 procedure TRegistrationTests.DetachSkipsOwner;
@@ -74,7 +74,7 @@ begin
   mItem.Detach;
   Assert.IsTrue(mRef.IsRevoked);
   mRef.Revoke;
-  Assert.AreEqual(0, mItem.Count);
+  Assert.AreEqual(0, Integer(mItem.Count));
 end;
 
 procedure TRegistrationTests.RevokeAfterFailureStaysRevoked;
@@ -96,7 +96,7 @@ begin
   Assert.IsTrue(mRaised);
   Assert.IsTrue(mRef.IsRevoked);
   mRef.Revoke;
-  Assert.AreEqual(1, mItem.Count);
+  Assert.AreEqual(1, Integer(mItem.Count));
 end;
 
 initialization

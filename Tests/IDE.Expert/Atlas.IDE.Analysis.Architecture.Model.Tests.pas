@@ -537,7 +537,7 @@ begin
   Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAnswer, mModel, mEnabled));
   Assert.IsFalse(mModel.Comparison.Present);
   Assert.AreEqual('', mModel.Comparison.Error);
-  Assert.AreEqual(0, mModel.Comparison.Count);
+  Assert.AreEqual(0, Integer(mModel.Comparison.Count));
   // Unlesbarer Stand: die Übersicht kommt trotzdem, dazu die Meldung.
   mAnswer := SampleAnswer;
   mAnswer := Copy(mAnswer, 1, Length(mAnswer) - 1) + ',"comparisonError":"Architekturstand ist beschädigt"}';

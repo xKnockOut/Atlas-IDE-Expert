@@ -31,6 +31,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Text.Json,
   Atlas.Tests.LspSessionFake,

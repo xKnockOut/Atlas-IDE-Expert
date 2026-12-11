@@ -450,7 +450,7 @@ begin
   try
     FEditOutcome := TAtlasStartEditOutcome.OpenTeamFile;
     mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cEditId);
-    Assert.AreEqual(1, FOpenedTeam + Length(FSaid), 'geöffnet, oder gemeldet, dass die Projektdatei aus ist');
+    Assert.AreEqual(1, FOpenedTeam + Integer(Length(FSaid)), 'geöffnet, oder gemeldet, dass die Projektdatei aus ist');
     Assert.AreEqual(1, Integer(Length(mCoordinator.Profiles(cProject))), 'nichts gespeichert');
   finally
     mCoordinator.Free;

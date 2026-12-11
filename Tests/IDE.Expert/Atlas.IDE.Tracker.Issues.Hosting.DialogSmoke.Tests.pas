@@ -45,7 +45,7 @@ begin
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     mDialog.Fill(TArray<TAtlasTrackerPathSuggestion>.Create(TAtlasTrackerPathSuggestions.Suggestion('C:\Projekt', 'git',
       TAtlasTrackerPathReason.Project, 'Projekt.groupproj')));
-    Assert.AreEqual(1, mDialog.List.Items.Count);
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count));
     Assert.IsTrue(mDialog.ApplyButton.Enabled);
   finally
     mDialog.Free;
@@ -63,7 +63,7 @@ begin
   mDialog := TAtlasTrackerTimeListDialog.CreateDialog(nil, TArray<TAtlasTimeOpen>.Create(mItem));
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(1, mDialog.List.Items.Count, 'Zeiten nach DoShow');
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count), 'Zeiten nach DoShow');
   finally
     mDialog.Free;
   end;

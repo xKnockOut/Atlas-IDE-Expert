@@ -188,7 +188,7 @@ begin
     Assert.AreEqual('In Methode umwandeln (ProcessItem)', mActions[0].GetValue<string>('title'));
     Assert.AreEqual(TAnonymousMethodsProtocol.cClientCommand, mActions[0].GetValue<string>('command.command'));
     mArguments := mActions[0].GetValue<TJSONArray>('command.arguments');
-    Assert.AreEqual(3, mArguments.Count);
+    Assert.AreEqual(3, Integer(mArguments.Count));
     Assert.AreEqual(TDocumentUris.FromPath(cFileName), mArguments.Items[0].Value);
     Assert.AreEqual(25, mArguments.Items[1].GetValue<Integer>('line'));
     Assert.AreEqual('ProcessItem', mArguments.Items[2].Value);

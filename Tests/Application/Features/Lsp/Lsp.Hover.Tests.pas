@@ -757,11 +757,11 @@ begin
   mAtlas := TLspHover.AtlasJson(mInfo);
   try
     mSections := mAtlas.GetValue<TJSONArray>('documentation.sections');
-    Assert.AreEqual(1, mSections.Count);
+    Assert.AreEqual(1, Integer(mSections.Count));
     Assert.AreEqual('rationale', mSections.Items[0].GetValue<string>('kind'));
     Assert.AreEqual('WHY', mSections.Items[0].GetValue<string>('name'));
     mRuns := mSections.Items[0].GetValue<TJSONArray>('runs');
-    Assert.AreEqual(5, mRuns.Count);
+    Assert.AreEqual(5, Integer(mRuns.Count));
     Assert.AreEqual('Siehe ', mRuns.Items[0].GetValue<string>('text'));
     Assert.AreEqual('ref', mRuns.Items[1].GetValue<string>('kind'));
     Assert.AreEqual('C:\P\docs\adr\0007-ganzzahlen.md', mRuns.Items[1].GetValue<string>('file'));

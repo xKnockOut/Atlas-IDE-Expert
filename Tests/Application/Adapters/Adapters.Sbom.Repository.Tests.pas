@@ -157,7 +157,7 @@ begin
   FRunner.Say('rev-parse HEAD', cCommit);
   Assert.IsFalse(Repository('git').StateOf('C:\Work\Kasse\ThirdParty\Zeos', mState));
   Assert.AreEqual('', mState.Commit, 'der Stand des Projekts ist nicht der der Bibliothek');
-  Assert.AreEqual(1, FRunner.Calls.Count, 'nach der Wurzel fragt es nichts mehr');
+  Assert.AreEqual(1, Integer(FRunner.Calls.Count), 'nach der Wurzel fragt es nichts mehr');
 end;
 
 procedure TSbomGitRepositoryTests.RootIsComparedWithoutRegardToSlashesAndCase;
@@ -183,7 +183,7 @@ var
 begin
   FRunner.Say('rev-parse --show-toplevel', 'C:/Komponenten/Zeos');
   Assert.IsFalse(Repository('').StateOf(cFolder, mState));
-  Assert.AreEqual(0, FRunner.Calls.Count);
+  Assert.AreEqual(0, Integer(FRunner.Calls.Count));
 end;
 
 procedure TSbomGitRepositoryTests.TimeoutIsPassedInMilliseconds;

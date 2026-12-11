@@ -76,6 +76,7 @@ type
 implementation
 
 uses
+  Vcl.Graphics,
   System.SysUtils;
 
 function Props(const AValues: array of string): TArray<TAtlasBarProp>;
@@ -105,7 +106,7 @@ begin
   mValue := TAtlasSelectionBar.Combine(Props(['9', '9', '9']));
   Assert.AreEqual<TAtlasBarState>(TAtlasBarState.On, mValue.State);
   Assert.AreEqual('9', mValue.Value);
-  Assert.AreEqual(3, mValue.Count);
+  Assert.AreEqual(3, Integer(mValue.Count));
   Assert.IsFalse(mValue.Partial);
 end;
 
@@ -125,7 +126,7 @@ begin
   // Zwei Labels, ein Edit, eine ComboBox: Alignment haben nur zwei.
   mValue := TAtlasSelectionBar.Combine(Props(['taLeftJustify', 'taLeftJustify', '-', '-']));
   Assert.AreEqual<TAtlasBarState>(TAtlasBarState.On, mValue.State);
-  Assert.AreEqual(2, mValue.Count);
+  Assert.AreEqual(2, Integer(mValue.Count));
   Assert.AreEqual(4, mValue.Total);
   Assert.IsTrue(mValue.Partial);
 end;
@@ -136,7 +137,7 @@ var
 begin
   mValue := TAtlasSelectionBar.Combine(Props(['-', '-']));
   Assert.AreEqual<TAtlasBarState>(TAtlasBarState.None, mValue.State);
-  Assert.AreEqual(0, mValue.Count);
+  Assert.AreEqual(0, Integer(mValue.Count));
   Assert.IsFalse(mValue.Partial);
 end;
 

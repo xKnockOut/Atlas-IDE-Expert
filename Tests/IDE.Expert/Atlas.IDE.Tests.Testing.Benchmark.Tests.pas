@@ -493,7 +493,7 @@ begin
     Assert.IsTrue(Pos('"format":1', mJson) > 0, mJson);
     Assert.IsTrue(Pos('demo.tests.tbench.eins', mJson) < Pos('demo.tests.tbench.zwei', mJson), 'nach Schlüssel');
     Assert.IsTrue(mLoaded.LoadJson(mJson));
-    Assert.AreEqual(2, mLoaded.Count);
+    Assert.AreEqual(2, Integer(mLoaded.Count));
     mEntries := mLoaded.EntriesOf('demo.tests.tbench.eins');
     Assert.AreEqual(2, Integer(Length(mEntries)));
     Assert.AreEqual('', mEntries[0].Commit);
@@ -519,10 +519,10 @@ begin
     Assert.IsFalse(mStore.LoadJson(''), 'leer');
     Assert.IsFalse(mStore.LoadJson('kein json'));
     Assert.IsFalse(mStore.LoadJson('{"format": 2, "tests": []}'), 'anderes Format');
-    Assert.AreEqual(0, mStore.Count);
+    Assert.AreEqual(0, Integer(mStore.Count));
     Assert.IsTrue(mStore.LoadJson('{"format": 1, "tests": [{"test": "A", "entries": [{"runs": []}, ' +
       '{"commit": "x", "runs": [5, -3, 7]}]}, {"test": "", "entries": [{"runs": [1]}]}, {"entries": [{"runs": [1]}]}]}'));
-    Assert.AreEqual(1, mStore.Count, 'ohne Namen oder Läufe fällt der Eintrag weg');
+    Assert.AreEqual(1, Integer(mStore.Count), 'ohne Namen oder Läufe fällt der Eintrag weg');
     Assert.AreEqual(2, Integer(Length(mStore.EntriesOf('a')[0].Runs)), 'negative Dauern fallen weg');
   finally
     mStore.Free;

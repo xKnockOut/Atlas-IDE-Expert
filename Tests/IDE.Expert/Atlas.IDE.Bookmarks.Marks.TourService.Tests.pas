@@ -299,7 +299,7 @@ begin
   StartWith(FProject);
   RecordTwoSteps;
   Assert.IsTrue(TAtlasTours.LoadTour(FProject, TAtlasTours.FileFor(FProject, 'Einstieg'), mTour), FMessages);
-  Assert.AreEqual(2, mTour.Count);
+  Assert.AreEqual(2, Integer(mTour.Count));
   Assert.AreEqual('Hier wird geprüft', mTour.Steps.Bookmarks[0].Name);
   Assert.AreEqual(5, mTour.Steps.Bookmarks[0].Line);
   Assert.AreEqual(6, mTour.Steps.Bookmarks[1].Line);
@@ -339,7 +339,7 @@ begin
   Assert.AreEqual('Dann gespeichert', mTour.Steps.Bookmarks[0].Name);
   TAtlasIdeTours.Press(TAtlasTourButton.Remove);
   TAtlasTours.LoadTour(FProject, TAtlasTours.FileFor(FProject, 'Einstieg'), mTour);
-  Assert.AreEqual(1, mTour.Count);
+  Assert.AreEqual(1, Integer(mTour.Count));
   Assert.AreEqual('Hier wird geprüft', mTour.Steps.Bookmarks[0].Name);
   Assert.AreEqual('Rundgang „Einstieg“ · Schritt 1 von 1', FFake.Bar.Title);
 end;

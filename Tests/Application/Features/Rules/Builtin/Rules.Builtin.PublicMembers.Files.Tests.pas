@@ -161,7 +161,7 @@ begin
     mFirst := mTrees.Get(Files[0], UnitText('Eins', ''));
     Assert.IsNotNull(mFirst);
     Assert.AreSame(mFirst, mTrees.Get('c:\p\eins.pas', UnitText('Eins', '')), 'neu geparst');
-    Assert.AreEqual(1, mTrees.Count);
+    Assert.AreEqual(1, Integer(mTrees.Count));
   finally
     mTrees.Free;
   end;

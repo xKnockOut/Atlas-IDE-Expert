@@ -153,14 +153,14 @@ begin
   Assert.IsTrue(mExpansion.HasPlaceholders);
   Assert.AreEqual(4, Integer(Length(mExpansion.Stops)));
   Assert.AreEqual(1, mExpansion.Stops[0].Number);
-  Assert.AreEqual(Length('  /// <summary>'), mExpansion.Stops[0].Start);
+  Assert.AreEqual(Integer(Length('  /// <summary>')), mExpansion.Stops[0].Start);
   Assert.AreEqual(0, mExpansion.Stops[0].Length);
   Assert.AreEqual(2, mExpansion.Stops[1].Number);
   Assert.AreEqual(Pos('"></param>', cText) + 1, mExpansion.Stops[1].Start);
   Assert.AreEqual(3, mExpansion.Stops[2].Number);
   // Ende ohne den abschließenden Zeilenumbruch.
   Assert.AreEqual(0, mExpansion.Stops[3].Number);
-  Assert.AreEqual(Length(cText) - 2, mExpansion.Stops[3].Start);
+  Assert.AreEqual(Integer(Length(cText)) - 2, mExpansion.Stops[3].Start);
   // Ohne leere Beschreibung keine Platzhalter.
   Assert.IsFalse(TAtlasSlashTrigger.DocCommentExpansion('/// <summary>X</summary>').HasPlaceholders);
 end;

@@ -152,7 +152,7 @@ var
   mMessage: string;
 begin
   mMessage := TAtlasIdePatternApply.Apply(Services, OptionGroup);
-  Assert.AreEqual(1, FWrites.Count);
+  Assert.AreEqual(1, Integer(FWrites.Count));
   Assert.AreEqual('rules.' + cRule, FWrites[0].Key);
   Assert.IsTrue(FWrites[0].Value.Contains('"allowed":[1,0,3]'), FWrites[0].Value);
   Assert.IsTrue(FWrites[0].Value.Contains('"severity":"warning"'), 'andere Schlüssel bleiben: ' + FWrites[0].Value);
@@ -163,7 +163,7 @@ procedure TAtlasPatternApplyTests.OptionStartsFromTheDefault;
 begin
   FRules := '{"' + cRule + '":"warning"}';
   TAtlasIdePatternApply.Apply(Services, OptionGroup);
-  Assert.AreEqual(1, FWrites.Count);
+  Assert.AreEqual(1, Integer(FWrites.Count));
   Assert.IsTrue(FWrites[0].Value.Contains('"allowed":[9,0,3]'), FWrites[0].Value);
 end;
 
@@ -183,7 +183,7 @@ var
 begin
   FRules := '{"' + cRule + '":{"exclude":["Tests/**"]}}';
   mMessage := TAtlasIdePatternApply.Apply(Services, ExcludeGroup);
-  Assert.AreEqual(1, FWrites.Count);
+  Assert.AreEqual(1, Integer(FWrites.Count));
   Assert.IsTrue(FWrites[0].Value.Contains('"exclude":["Tests/**","Legacy/**"]'), FWrites[0].Value);
   Assert.AreEqual('Übernommen: exclude der Regel ' + cRule + ' in atlas.json.', mMessage);
 end;
@@ -197,7 +197,7 @@ begin
   Assert.AreEqual('Dieser Vorschlag lässt sich nicht übernehmen: Die Regel hat die Option nicht. ' +
     'Der Issue-Text beschreibt ihn.',
     TAtlasIdePatternApply.Apply(Services, mGroup));
-  Assert.AreEqual(0, FWrites.Count);
+  Assert.AreEqual(0, Integer(FWrites.Count));
 end;
 
 procedure TAtlasPatternApplyTests.SuggestionsWithoutValuesAreNotApplied;
@@ -212,7 +212,7 @@ begin
     mGroup.Suggestion := mKind;
     TAtlasIdePatternApply.Apply(Services, mGroup);
   end;
-  Assert.AreEqual(0, FWrites.Count, 'auch mit Applicable wird nur eine Option oder eine Ausnahme geschrieben');
+  Assert.AreEqual(0, Integer(FWrites.Count), 'auch mit Applicable wird nur eine Option oder eine Ausnahme geschrieben');
 end;
 
 procedure TAtlasPatternApplyTests.WithoutProjectNothingIsWritten;
@@ -220,7 +220,7 @@ begin
   FFile := '';
   Assert.AreEqual('Kein Projekt geöffnet: atlas.json lässt sich nicht ändern.',
     TAtlasIdePatternApply.Apply(Services, OptionGroup));
-  Assert.AreEqual(0, FWrites.Count);
+  Assert.AreEqual(0, Integer(FWrites.Count));
   Assert.AreEqual('Kein Projekt geöffnet: atlas.json lässt sich nicht ändern.',
     TAtlasIdePatternApply.Apply(Default(TAtlasPatternApplyServices), OptionGroup), 'ohne Dienste');
 end;
@@ -238,7 +238,7 @@ var
 begin
   mAction := TAtlasIdePatternApply.Action(Services);
   Assert.AreEqual('Übernommen: allowed der Regel ' + cRule + ' in atlas.json.', mAction(OptionGroup));
-  Assert.AreEqual(1, FWrites.Count);
+  Assert.AreEqual(1, Integer(FWrites.Count));
 end;
 
 initialization

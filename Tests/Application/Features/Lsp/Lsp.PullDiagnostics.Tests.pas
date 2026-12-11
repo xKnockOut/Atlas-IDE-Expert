@@ -564,7 +564,7 @@ begin
       mReport := mFixture.Pull.DocumentReport(mUri, mPartialId, Token);
       try
         Assert.AreEqual('full', mReport.GetValue<string>('kind'));
-        Assert.AreEqual(Copy(mPartialId, 1, Length(mPartialId) - Length(TLspPullDiagnostics.cPartialSuffix)),
+        Assert.AreEqual(Copy(mPartialId, 1, Integer(Length(mPartialId)) - Integer(Length(TLspPullDiagnostics.cPartialSuffix))),
           mReport.GetValue<string>('resultId'));
       finally
         mReport.Free;

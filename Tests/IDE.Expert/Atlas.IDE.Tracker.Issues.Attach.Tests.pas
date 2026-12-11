@@ -227,8 +227,8 @@ begin
     #13#10'Content-Type: image/png'#13#10#13#10);
   Assert.AreEqual(Integer(Length(mHeader) + 5 + 2 + Length('--B--'#13#10)), Integer(Length(mBytes)));
   Assert.AreEqual(0, Integer(mBytes[Length(mHeader)]));
-  Assert.AreEqual(255, Integer(mBytes[Length(mHeader) + 1]));
-  Assert.AreEqual(0, Integer(mBytes[Length(mHeader) + 4]));
+  Assert.AreEqual(255, Integer(mBytes[Integer(Length(mHeader)) + 1]));
+  Assert.AreEqual(0, Integer(mBytes[Integer(Length(mHeader)) + 4]));
   Assert.AreEqual(Int64(5), mFile.Size);
   Assert.IsTrue(mFile.IsImage);
 end;

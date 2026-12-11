@@ -293,7 +293,7 @@ begin
     '{"name": "gross", "query": "alt"}]', mQuery, 'error', '{name} hat {methods} Methoden'));
   try
     mList := mValue as TJSONArray;
-    Assert.AreEqual(2, mList.Count);
+    Assert.AreEqual(2, Integer(mList.Count));
     Assert.AreEqual('a', (mList.Items[0] as TJSONObject).GetValue<string>('name'));
     Assert.AreEqual('classes where methods > 50', (mList.Items[1] as TJSONObject).GetValue<string>('query'));
     Assert.IsTrue((mList.Items[1] as TJSONObject).GetValue<Boolean>('failIfAny'));

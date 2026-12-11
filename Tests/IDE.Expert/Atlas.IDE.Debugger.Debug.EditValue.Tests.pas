@@ -196,7 +196,7 @@ begin
     mChange.OldValue := '150';
     mChange.NewValue := '175';
     mChanges.Add(mChange);
-    Assert.AreEqual(1, mChanges.Count);
+    Assert.AreEqual(1, Integer(mChanges.Count));
     Assert.AreEqual('175', mChanges.Items[0].NewValue);
     Assert.IsTrue(mChanges.Find('c:\A.pas', 'betrag', mChange));
     Assert.AreEqual('125', mChange.OldValue);
@@ -205,7 +205,7 @@ begin
     Assert.IsFalse(mChanges.Find('C:\a.pas', 'Betrag', mChange));
     mChanges.Add(mChange);
     mChanges.Clear;
-    Assert.AreEqual(0, mChanges.Count);
+    Assert.AreEqual(0, Integer(mChanges.Count));
   finally
     mChanges := nil;
   end;

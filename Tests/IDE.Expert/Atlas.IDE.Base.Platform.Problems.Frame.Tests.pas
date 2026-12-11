@@ -97,6 +97,7 @@ uses
   Vcl.Buttons,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.CompilerFixes,
+  Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Problems.Findings,
   Atlas.Plugin.Problems.ScopeProjects,
   Atlas.Plugin.Settings.ProblemsUpdate,
@@ -675,7 +676,7 @@ begin
       end;
     Assert.IsNotNull(mDialog.Location.LikelyLabel);
     Assert.IsNotNull(mDialog.Location.SourceLabel);
-    Assert.IsTrue(mDialog.Location.SourceLabel.Caption.Contains('U.pas:231'));
+    Assert.IsTrue(Pos('U.pas:231', mDialog.Location.SourceLabel.Caption) > 0);
     Assert.IsNotNull(mDialog.Location.FixButton);
     Assert.AreEqual(1, Integer(Length(mDialog.Location.RuleButtons)));
     mDialog.Location.RuleButtons[0].Click;

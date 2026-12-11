@@ -187,7 +187,7 @@ begin
     Assert.AreEqual('Probe', mTotal.GetValue('routine').Value);
     Assert.AreEqual('[8,10]', mTotal.GetValue('writeLines').ToJSON);
     mUses_ := mTotal.GetValue('uses') as TJSONArray;
-    Assert.AreEqual(5, mUses_.Count);
+    Assert.AreEqual(5, Integer(mUses_.Count));
     mUse := mUses_.Items[0] as TJSONObject;
     Assert.AreEqual('6', mUse.GetValue('line').Value);
     Assert.AreEqual('2', mUse.GetValue('character').Value);

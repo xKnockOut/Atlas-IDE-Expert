@@ -82,10 +82,11 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.Verification.Report,
-  Atlas.Common.Projects.Xml;
+  Atlas.Common.Projects.Internals.Xml;
 
 const
   cSource =
@@ -232,7 +233,7 @@ begin
   end;
   // einmal als element, einmal als const des Aufzählungstyps; beide mit Umgebung TProbeKind (gleicher Schlüssel)
   Assert.AreEqual(2, mCount);
-  Assert.AreEqual(0, Length(Compare(cSource, cXml).Deviations));
+  Assert.AreEqual(0, Integer(Length(Compare(cSource, cXml).Deviations)));
 end;
 
 procedure TIndexVerificationTests.InheritedMembersAreIgnored;
@@ -263,7 +264,7 @@ var
 begin
   mUnit := TCompilerDoc.Parse('<symbols><uses name="System"/></symbols>');
   Assert.AreEqual('', mUnit.UnitName);
-  Assert.AreEqual(0, Length(mUnit.Symbols));
+  Assert.AreEqual(0, Integer(Length(mUnit.Symbols)));
 end;
 
 procedure TIndexVerificationTests.MatchingUnitHasNoDeviations;
@@ -271,7 +272,7 @@ var
   mResult: TIndexVerificationResult;
 begin
   mResult := Compare(cSource, cXml);
-  Assert.AreEqual(0, Length(mResult.Deviations), 'Abweichungen: ' + IntToStr(Length(mResult.Deviations)));
+  Assert.AreEqual(0, Integer(Length(mResult.Deviations)), 'Abweichungen: ' + IntToStr(Length(mResult.Deviations)));
   Assert.AreEqual('ProbeSamples', mResult.UnitName);
   Assert.IsTrue(mResult.Compared >= 10);
 end;
@@ -387,7 +388,7 @@ var
   mResult: TIndexVerificationResult;
 begin
   mResult := Compare(StringReplace(cSource, 'TProbeBox<T>', 'tprobebox<T>', []), cXml);
-  Assert.AreEqual(0, Length(mResult.Deviations));
+  Assert.AreEqual(0, Integer(Length(mResult.Deviations)));
 end;
 
 procedure TIndexVerificationTests.VariablesAndAliasesAreNotCompared;
@@ -398,7 +399,7 @@ begin
   Assert.IsTrue(Pos('GProbe', cSource) > 0);
   mResult := Compare(StringReplace(cSource, 'var GProbe: Integer;', 'type TAlias = Integer; var GProbe: Integer;',
     []), cXml);
-  Assert.AreEqual(0, Length(mResult.Deviations));
+  Assert.AreEqual(0, Integer(Length(mResult.Deviations)));
 end;
 
 procedure TIndexVerificationTests.ReportsListCountsAndExamples;
@@ -431,7 +432,7 @@ begin
     Assert.AreEqual(1, mRoot.GetValue<Integer>('deviationCount'));
     Assert.AreEqual(1, mRoot.GetValue<Integer>('counts.hintDiffers'));
     mItems := mRoot.GetValue<TJSONArray>('deviations');
-    Assert.AreEqual(1, mItems.Count);
+    Assert.AreEqual(1, Integer(mItems.Count));
     Assert.AreEqual('hintDiffers', (mItems.Items[0] as TJSONObject).GetValue<string>('kind'));
     Assert.AreEqual('Foo', mRoot.GetValue<TJSONArray>('notInIndex').Items[0].Value);
   finally
