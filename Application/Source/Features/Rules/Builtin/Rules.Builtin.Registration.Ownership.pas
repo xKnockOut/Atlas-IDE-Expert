@@ -24,7 +24,8 @@ uses
   Rules.Builtin.Ownership.CreateOrder,
   Rules.Builtin.Ownership.MethodReferences,
   Rules.Builtin.Ownership.Interfaces,
-  Rules.Builtin.Ownership.ConstInterfaceArgs;
+  Rules.Builtin.Ownership.ConstInterfaceArgs,
+  Rules.Builtin.Ownership.CreateResult;
 
 procedure RegisterBuiltinOwnershipRules(const ARegistry: TRuleRegistry);
 begin
@@ -37,6 +38,7 @@ begin
   RegisterOwnershipMethodReferenceRules(ARegistry);
   RegisterOwnershipInterfaceRules(ARegistry);
   RegisterOwnershipConstInterfaceRules(ARegistry);
+  RegisterOwnershipCreateResultRules(ARegistry);
 end;
 
 end.

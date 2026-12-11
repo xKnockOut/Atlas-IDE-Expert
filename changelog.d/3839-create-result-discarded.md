@@ -1,0 +1,2 @@
+### Neu
+- Prüfregel `create-result-discarded` (#3839, Warnung): `T.Create(…).Name` (Methode, Eigenschaft oder Feld) einer Klasse ohne Owner legt ein Objekt nur für diesen Zugriff an und gibt es nie frei; bei Klassen mit Referenzzählung steht der Zähler dabei auf 0. Gemeldet wird nur, wenn der Zugriff das Objekt sicher nicht selbst zurückgibt (Prozedur oder Werttyp); Builder-Ketten, überladene oder unbekannte Mitglieder und `Free` bleiben still. Sichere Korrektur: `(T.Create as IX).Name`, wenn die Klasse genau ein passendes Interface hat.
