@@ -275,6 +275,26 @@ begin
   Result.Visible := VersionInfoVisible;
 end;
 
+/// <summary>Befehle der Projektaufgaben (#900) und der Startprofile (#575).</summary>
+function TaskCommands: TArray<TAtlasModuleCommand>;
+begin
+  Result := [
+    // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
+    Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
+    Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
+    Command('Atlas.RepeatTask', TAtlasBuildTextId.TasksRepeatCommand, TasksCommand(RepeatTask), TasksVisible),
+    Command('Atlas.CancelTasks', TAtlasBuildTextId.TasksCancelCommand, TasksCommand(CancelTasks), TasksVisible),
+    Command('Atlas.TasksOutput', TAtlasBuildTextId.TasksOutputCommand, TasksCommand(ToggleTasksOutput),
+      TasksVisible),
+    Command('Atlas.TasksFindings', TAtlasBuildTextId.TasksFindingsCommand, TasksCommand(ChooseTaskFindings),
+      TasksVisible),
+    Command('Atlas.SetupTasks', TAtlasBuildTextId.TasksSetupCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Tasks, SetupTasksOfActiveProject), TasksVisible),
+    // Startprofile (#575): Auswahl für das aktive Projekt; sichtbar, solange StartProfiles an ist.
+    Command('Atlas.StartProfile', TAtlasBuildTextId.StartProfilesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, ShowStartProfilePicker), StartProfilesVisible)];
+end;
+
 function Commands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
@@ -345,21 +365,8 @@ begin
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunMatrix), MatrixVisible),
     // Bau-Zwilling (#2303): ein Befehl auf Abruf; während des Laufs bricht er ab.
     Command('Atlas.BuildTwin', TAtlasBuildTextId.TwinCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunTwin), TwinVisible),
-    // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
-    Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
-    Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
-    Command('Atlas.RepeatTask', TAtlasBuildTextId.TasksRepeatCommand, TasksCommand(RepeatTask), TasksVisible),
-    Command('Atlas.CancelTasks', TAtlasBuildTextId.TasksCancelCommand, TasksCommand(CancelTasks), TasksVisible),
-    Command('Atlas.TasksOutput', TAtlasBuildTextId.TasksOutputCommand, TasksCommand(ToggleTasksOutput),
-      TasksVisible),
-    Command('Atlas.TasksFindings', TAtlasBuildTextId.TasksFindingsCommand, TasksCommand(ChooseTaskFindings),
-      TasksVisible),
-    Command('Atlas.SetupTasks', TAtlasBuildTextId.TasksSetupCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Tasks, SetupTasksOfActiveProject), TasksVisible),
-    // Startprofile (#575): Auswahl für das aktive Projekt; sichtbar, solange StartProfiles an ist.
-    Command('Atlas.StartProfile', TAtlasBuildTextId.StartProfilesCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, ShowStartProfilePicker), StartProfilesVisible)];
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunTwin), TwinVisible)];
+  Result := Result + TaskCommands;
 end;
 
 { Menü }

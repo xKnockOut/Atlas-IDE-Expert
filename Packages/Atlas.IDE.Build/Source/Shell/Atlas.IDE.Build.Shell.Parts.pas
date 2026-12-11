@@ -106,7 +106,7 @@ end;
 
 procedure StartTwin;
 begin
-  TAtlasBuildShellTwin.Start(GScopeOf());
+  TAtlasBuildShellTwin.Start;
 end;
 
 procedure StopTwin;

@@ -16,7 +16,7 @@ type
     /// <summary>Befehl „Bau-Zwilling starten“: startet den Lauf; läuft schon einer, bricht er ihn ab.</summary>
     class procedure Run; static;
     /// <summary>Befehl und Zeitgeber freigeben (Teil der Feature-Tabelle).</summary>
-    class procedure Start(const AScope: IAtlasModuleScope); static;
+    class procedure Start; static;
     /// <summary>Lauf, Prozess, Zeitgeber und Statusfeld weg.</summary>
     class procedure Stop; static;
     class function Started: Boolean; static;
@@ -31,7 +31,6 @@ uses
   System.Math,
   System.Types,
   Vcl.ExtCtrls,
-  Atlas.Text.CommandLine,
   Atlas.WinBase.Process,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Contract.Matrix,
@@ -134,7 +133,7 @@ begin
   begin
     CloseHandle(GProcess.NulHandle);
   end;
-  if GProcess.OutputName <> '' then
+  if (GProcess.OutputName <> '') and FileExists(GProcess.OutputName) then
   begin
     TFile.Delete(GProcess.OutputName);
   end;
@@ -354,7 +353,7 @@ begin
   end;
 end;
 
-class procedure TAtlasBuildShellTwin.Start(const AScope: IAtlasModuleScope);
+class procedure TAtlasBuildShellTwin.Start;
 begin
   GService := TAtlasTwinService.Create(Services);
   GTimer := TTwinTimer.Create(nil);

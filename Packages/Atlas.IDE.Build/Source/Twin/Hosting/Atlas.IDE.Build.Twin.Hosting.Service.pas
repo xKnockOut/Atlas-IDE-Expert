@@ -40,7 +40,7 @@ type
     function DoneProc(AIndex: Integer): TAtlasTwinDone;
     procedure Next(AIndex: Integer);
     procedure RunTarget(AIndex: Integer);
-    procedure TargetDone(AIndex: Integer; const AOutput: string; AExitCode: Integer; const AError: string);
+    procedure TargetDone(AIndex: Integer; const AOutput, AError: string);
     procedure Finish;
     procedure Say(const AText: string);
     function ProjectName: string;
@@ -98,11 +98,10 @@ end;
 
 procedure TAtlasTwinService.Say(const AText: string);
 begin
-  if (AText = '') or not Assigned(FServices.Message) then
+  if Assigned(FServices.Message) and (AText <> '') then
   begin
-    Exit;
+    FServices.Message(AText);
   end;
-  FServices.Message(AText);
 end;
 
 function TAtlasTwinService.ProjectName: string;
@@ -204,7 +203,7 @@ begin
       begin
         Exit;
       end;
-      TargetDone(AIndex, AOutput, AExitCode, AError);
+      TargetDone(AIndex, AOutput, AError);
     end;
 end;
 
@@ -226,8 +225,7 @@ begin
   end;
 end;
 
-procedure TAtlasTwinService.TargetDone(AIndex: Integer; const AOutput: string; AExitCode: Integer;
-  const AError: string);
+procedure TAtlasTwinService.TargetDone(AIndex: Integer; const AOutput, AError: string);
 var
   mRows: TArray<TAtlasMatrixRow>;
   mError: string;
