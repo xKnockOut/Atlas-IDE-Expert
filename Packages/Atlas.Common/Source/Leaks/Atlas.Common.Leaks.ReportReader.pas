@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Leaks.Internals.ReportReader;
+﻿unit Atlas.Common.Leaks.ReportReader;
 
 // Liest den Leckbericht eines Testlaufs (ATLAS_LEAK_TRACE=1, TAllocationTrace.Report) für das Leck-Rückspiel
 // (#3840). Der Bericht ist Text: je Stapel eine Kopfzeile "96 Bytes in 2 Blöcken angelegt bei:" (bzw. "vergrößert

@@ -451,7 +451,7 @@
         <DCCReference Include="Source\Leaks\Atlas.Common.Leaks.Contract.pas"/>
         <DCCReference Include="Source\Leaks\Internals\Atlas.Common.Leaks.Internals.CreateScan.pas"/>
         <DCCReference Include="Source\Leaks\Atlas.Common.Leaks.Candidates.pas"/>
-        <DCCReference Include="Source\Leaks\Internals\Atlas.Common.Leaks.Internals.ReportReader.pas"/>
+        <DCCReference Include="Source\Leaks\Atlas.Common.Leaks.ReportReader.pas"/>
         <DCCReference Include="Source\Leaks\Atlas.Common.Leaks.Gaps.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ControlFlow.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.FlowSignatures.pas"/>

@@ -48,7 +48,7 @@ uses
   Atlas.Text.MapFile,
   Atlas.Common.Leaks.Contract,
   Atlas.Common.Leaks.Gaps,
-  Atlas.Common.Leaks.Internals.ReportReader;
+  Atlas.Common.Leaks.ReportReader;
 
 const
   cReport =
