@@ -938,7 +938,6 @@ Atlas.Common.Index.Extractor.LocalRoutines.Tests
 Lsp.WorkspaceSymbols.Tests
 Atlas.Common.Index.Extractor.Tokens.Tests
 Atlas.Common.Index.Extractor.TypeText.Tests
-Atlas.Common.Index.PublishedMembers.Tests
 Atlas.Common.Index.Processes.Tests
 Atlas.Common.Index.UsageCounts.Tests
 Atlas.Common.Checks.Memory.Tests
