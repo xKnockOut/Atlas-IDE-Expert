@@ -59,14 +59,14 @@ begin
   mPublish := TLspConfigurationProtocol.Publisher(mTransport);
   mPublish('file:///c%3A/P/atlas.json', 3, [IssueOf(True, 'kaputt'), IssueOf(False, 'falscher Ort')]);
   mPublish('file:///c%3A/P/atlas.json', -1, nil);
-  Assert.AreEqual(2, mCapture.Count);
+  Assert.AreEqual(2, Integer(mCapture.Count));
   mMessage := mCapture.MessageAt(0);
   try
     Assert.AreEqual('textDocument/publishDiagnostics', mMessage.GetValue<string>('method'));
     Assert.AreEqual('file:///c%3A/P/atlas.json', mMessage.GetValue<string>('params.uri'));
     Assert.AreEqual(3, mMessage.GetValue<Integer>('params.version'));
     mDiagnostics := mMessage.GetValue<TJSONArray>('params.diagnostics');
-    Assert.AreEqual(2, mDiagnostics.Count);
+    Assert.AreEqual(2, Integer(mDiagnostics.Count));
     mFirst := mDiagnostics.Items[0] as TJSONObject;
     Assert.AreEqual(1, mFirst.GetValue<Integer>('severity'));
     Assert.AreEqual(2, (mDiagnostics.Items[1] as TJSONObject).GetValue<Integer>('severity'));

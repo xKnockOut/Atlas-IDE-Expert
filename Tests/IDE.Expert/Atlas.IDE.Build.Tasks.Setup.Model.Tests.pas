@@ -87,7 +87,7 @@ var
 begin
   mModel := NewModel(nil) as TAtlasTaskSetupModel;
   try
-    Assert.AreEqual(4, mModel.Count);
+    Assert.AreEqual(4, Integer(mModel.Count));
     Assert.IsTrue(mModel.Checked(0), 'Check-A');
     Assert.IsFalse(mModel.Checked(1), 'Check-B hat Pflichtparameter');
     Assert.IsTrue(mModel.Checked(2), 'Test-C');
@@ -194,7 +194,7 @@ var
 begin
   mModel := TAtlasTaskSetupModel.Create(TAtlasTaskSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil,
     FFake.Files));
-  Assert.AreEqual(4, mModel.Count);
+  Assert.AreEqual(4, Integer(mModel.Count));
   Assert.AreEqual(2, mModel.SelectedCount);
   Assert.AreEqual(0, mModel.Target);
   mModel.Target := 3;

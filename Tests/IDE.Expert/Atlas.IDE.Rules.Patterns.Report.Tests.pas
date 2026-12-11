@@ -132,7 +132,7 @@ begin
   Assert.AreEqual('catch-all-without-raise', mGroup.Rule);
   Assert.AreEqual('shape=result|access=file-read', mGroup.Key);
   Assert.AreEqual('Handler mit Vorgabewert beim Lesen nach Kräften', mGroup.Title);
-  Assert.AreEqual(33, mGroup.Count);
+  Assert.AreEqual(33, Integer(mGroup.Count));
   Assert.AreEqual(24, mGroup.Suppressions);
   Assert.AreEqual(9, mGroup.Baselined);
   Assert.AreEqual(2, Integer(Length(mGroup.Examples)));

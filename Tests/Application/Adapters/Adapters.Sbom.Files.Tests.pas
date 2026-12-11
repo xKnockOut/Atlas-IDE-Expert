@@ -175,7 +175,7 @@ begin
   Assert.AreEqual('unit Größe;', mText);
   Write('ansi.pas', TBytes.Create(Ord('u'), Ord(' '), $E4));
   Assert.IsTrue(FFiles.ReadText(Path('ansi.pas'), mText));
-  Assert.AreEqual(3, Length(mText));
+  Assert.AreEqual(3, Integer(Length(mText)));
   Assert.IsFalse(FFiles.ReadText(Path('fehlt.pas'), mText));
   Assert.AreEqual('', mText);
 end;
@@ -203,7 +203,7 @@ begin
   Write('lang.txt', TEncoding.ASCII.GetBytes(mLong + #10 + 'kurz'));
   mLines := Lines('lang.txt');
   Assert.AreEqual(2, Integer(Length(mLines)));
-  Assert.AreEqual(200000, Length(mLines[0]));
+  Assert.AreEqual(200000, Integer(Length(mLines[0])));
   Assert.AreEqual('kurz', mLines[1]);
   mLines := nil;
   mLong := '';

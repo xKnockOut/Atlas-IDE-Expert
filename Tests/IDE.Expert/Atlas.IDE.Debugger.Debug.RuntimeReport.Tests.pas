@@ -61,7 +61,7 @@ begin
   try
     Assert.IsTrue(mValue is TJSONArray);
     mArguments := TJSONArray(mValue);
-    Assert.AreEqual(2, mArguments.Count);
+    Assert.AreEqual(2, Integer(mArguments.Count));
     Assert.IsTrue(mArguments.Items[0].Value.EndsWith('Kunden.dproj'), mArguments.Items[0].Value);
     Assert.AreEqual('Bericht', (mArguments.Items[1] as TJSONObject).GetValue<string>('text'));
   finally

@@ -79,6 +79,7 @@ type
 implementation
 
 uses
+  Vcl.ExtCtrls,
   System.UITypes,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts;

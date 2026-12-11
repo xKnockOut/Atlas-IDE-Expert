@@ -136,7 +136,7 @@ begin
       Assert.AreEqual('C:\P', mAnswer.GetValue<string>('root'));
       Assert.AreEqual('json', mAnswer.GetValue<string>('format'));
       mRows := mAnswer.GetValue<TJSONArray>('data.rows');
-      Assert.AreEqual(1, mRows.Count);
+      Assert.AreEqual(1, Integer(mRows.Count));
       Assert.AreEqual('TBasis', (mRows.Items[0] as TJSONObject).GetValue<string>('name'));
       Assert.IsTrue(mAnswer.GetValue<Integer>('data.total') > 1);
       Assert.IsTrue(mAnswer.GetValue<Boolean>('data.truncated'));
@@ -237,11 +237,11 @@ begin
     try
       mCatalog := (mValue as TJSONObject).GetValue<TJSONObject>('catalog');
       mEntities := mCatalog.GetValue<TJSONArray>('entities');
-      Assert.AreEqual(9, mEntities.Count);
+      Assert.AreEqual(9, Integer(mEntities.Count));
       Assert.AreEqual('units', (mEntities.Items[0] as TJSONObject).GetValue<string>('name'));
       Assert.IsTrue((mEntities.Items[0] as TJSONObject).GetValue<TJSONArray>('fields').Count > 3);
       mQueries := mCatalog.GetValue<TJSONArray>('queries');
-      Assert.AreEqual(1, mQueries.Count);
+      Assert.AreEqual(1, Integer(mQueries.Count));
       Assert.AreEqual('Große Klassen', (mQueries.Items[0] as TJSONObject).GetValue<string>('description'));
       Assert.IsTrue(mCatalog.GetValue<TJSONArray>('keywords').Count > 5);
     finally

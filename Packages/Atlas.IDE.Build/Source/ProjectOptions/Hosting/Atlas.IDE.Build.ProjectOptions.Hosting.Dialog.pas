@@ -80,6 +80,7 @@ implementation
 
 uses
   System.Math,
+  System.Types,
   System.UITypes,
   Winapi.Windows,
   Winapi.CommCtrl,

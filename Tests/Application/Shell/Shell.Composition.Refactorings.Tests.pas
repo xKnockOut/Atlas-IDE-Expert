@@ -246,7 +246,7 @@ begin
   mAnswer := TJSONObject.ParseJSONValue(Run(TLspMethodBreakpoints.cCommand, '[{"pattern": "Kunden.*"}]')) as TJSONObject;
   try
     mHits := mAnswer.GetValue('hits') as TJSONArray;
-    Assert.AreEqual(1, mHits.Count);
+    Assert.AreEqual(1, Integer(mHits.Count));
     Assert.AreEqual('Laden', (mHits.Items[0] as TJSONObject).GetValue('name').Value);
     // Leerer Rumpf: Zeile des end.
     Assert.AreEqual(5, ((mHits.Items[0] as TJSONObject).GetValue('line') as TJSONNumber).AsInt);

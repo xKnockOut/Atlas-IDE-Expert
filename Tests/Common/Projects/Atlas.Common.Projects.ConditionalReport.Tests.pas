@@ -39,6 +39,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Projects.ConditionalOverview,
   Atlas.Common.Projects.ConditionalReport,

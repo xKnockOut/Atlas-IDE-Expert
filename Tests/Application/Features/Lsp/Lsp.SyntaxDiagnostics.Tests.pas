@@ -744,7 +744,7 @@ begin
   mItem := TLspDiagnosticItems.FindingToJson(mFinding, TTestLspRules.Catalog);
   try
     mItems := mItem.GetValue('relatedInformation') as TJSONArray;
-    Assert.AreEqual(1, mItems.Count);
+    Assert.AreEqual(1, Integer(mItems.Count));
     Assert.AreEqual('C', (mItems.Items[0] as TJSONObject).GetValue('message').Value);
     Assert.AreEqual(3, (mItems.Items[0] as TJSONObject).GetValue<Integer>('location.range.start.line'));
     Assert.AreEqual(2, (mItems.Items[0] as TJSONObject).GetValue<Integer>('location.range.start.character'));
@@ -786,7 +786,7 @@ begin
   mItem := TLspDiagnosticItems.FindingToJson(mFinding, TTestLspRules.Catalog);
   try
     mSteps := mItem.GetValue<TJSONArray>('data.atlasPath');
-    Assert.AreEqual(2, mSteps.Count);
+    Assert.AreEqual(2, Integer(mSteps.Count));
     Assert.AreEqual('freeing', (mSteps.Items[0] as TJSONObject).GetValue<string>('kind'));
     Assert.AreEqual('L freigegeben', (mSteps.Items[0] as TJSONObject).GetValue<string>('message'));
     Assert.AreEqual(1, (mSteps.Items[0] as TJSONObject).GetValue<Integer>('range.start.line'));

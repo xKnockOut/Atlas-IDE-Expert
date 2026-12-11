@@ -52,6 +52,7 @@ type
 implementation
 
 uses
+  System.UITypes,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Build.InternalErrors.Hosting.Texts;
 

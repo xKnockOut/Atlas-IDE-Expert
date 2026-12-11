@@ -166,13 +166,13 @@ begin
   Assert.IsTrue(mFrozen.Toggle(7));
   mFrozen.Add(7);
   mFrozen.Add(9);
-  Assert.AreEqual(2, mFrozen.Count);
+  Assert.AreEqual(2, Integer(mFrozen.Count));
   Assert.IsFalse(mFrozen.Toggle(7));
   Assert.IsFalse(mFrozen.Contains(7));
   Assert.IsTrue(mFrozen.Contains(9));
   Assert.AreEqual(Cardinal(9), mFrozen.Ids[0]);
   mFrozen.Clear;
-  Assert.AreEqual(0, mFrozen.Count);
+  Assert.AreEqual(0, Integer(mFrozen.Count));
 end;
 
 end.

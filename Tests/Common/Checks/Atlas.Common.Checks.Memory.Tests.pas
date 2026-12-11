@@ -84,7 +84,7 @@ begin
   mMemory := TCheckMemory.Create;
   mHold := mMemory;
   mHold.Keep('rule:A.PAS', '', Note('eins'));
-  Assert.AreEqual(0, mMemory.Count);
+  Assert.AreEqual(0, Integer(mMemory.Count));
   Assert.AreEqual('', TextOf(mHold.Take('rule:A.PAS', '')));
 end;
 
@@ -100,7 +100,7 @@ begin
   // a wird wieder benutzt: Danach ist b der älteste.
   mHold.Keep('a', 'f', mHold.Take('a', 'f'));
   mHold.Keep('c', 'f', Note('c'));
-  Assert.AreEqual(2, mMemory.Count);
+  Assert.AreEqual(2, Integer(mMemory.Count));
   Assert.AreEqual('', TextOf(mHold.Take('b', 'f')));
   Assert.AreEqual('a', TextOf(mHold.Take('a', 'f')));
   Assert.AreEqual('c', TextOf(mHold.Take('c', 'f')));
@@ -115,7 +115,7 @@ begin
   mHold := mMemory;
   mHold.Keep('a', 'f1', Note('alt'));
   mHold.Keep('a', 'f2', Note('neu'));
-  Assert.AreEqual(1, mMemory.Count);
+  Assert.AreEqual(1, Integer(mMemory.Count));
   Assert.AreEqual('neu', TextOf(mHold.Take('a', 'f2')));
 end;
 

@@ -31,6 +31,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Text.Json,
   Atlas.Common.JsonRpc.Contract,
@@ -132,7 +133,7 @@ begin
       Assert.AreEqual(1, Integer(Length(mFound)));
       Assert.AreEqual('Bar', mFound[0].GetValue<string>('unit'));
       mFiles := mFound[0].GetValue('files') as TJSONArray;
-      Assert.AreEqual(2, mFiles.Count);
+      Assert.AreEqual(2, Integer(mFiles.Count));
       Assert.AreEqual('search', (mFiles.Items[0] as TJSONObject).GetValue<string>('role'));
       Assert.AreEqual('Bar.dcu', (mFiles.Items[0] as TJSONObject).GetValue<string>('name'));
       Assert.IsTrue((mFiles.Items[0] as TJSONObject).GetValue<Boolean>('removable'), 'ältere Kopie');

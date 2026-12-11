@@ -115,7 +115,7 @@ begin
     Assert.AreEqual(TOverloads.CopyTitle, mActions[1].GetValue<string>('title'));
     Assert.AreEqual(TOverloadsProtocol.cClientCommand, mActions[0].GetValue<string>('command.command'));
     mArguments := mActions[0].GetValue<TJSONArray>('command.arguments');
-    Assert.AreEqual(3, mArguments.Count);
+    Assert.AreEqual(3, Integer(mArguments.Count));
     Assert.AreEqual(TDocumentUris.FromPath(cLogFile), mArguments.Items[0].Value);
     Assert.AreEqual(TOverloadsProtocol.cForwardName, mArguments.Items[2].Value);
     Assert.AreEqual(TOverloadsProtocol.cCopyName, mActions[1].GetValue<TJSONArray>('command.arguments').Items[2].Value);
@@ -161,7 +161,7 @@ begin
         (mAnswer.GetValue<TJSONArray>('edit.documentChanges').Items[0] as TJSONObject).GetValue<string>(
         'textDocument.uri'));
       mPlaceholders := mAnswer.GetValue<TJSONArray>('placeholders');
-      Assert.AreEqual(4, mPlaceholders.Count);
+      Assert.AreEqual(4, Integer(mPlaceholders.Count));
       Assert.AreEqual(1, mPlaceholders.Items[0].GetValue<Integer>('number'));
       Assert.AreEqual(8, mPlaceholders.Items[0].GetValue<Integer>('range.start.line'));
       Assert.AreEqual(0, mPlaceholders.Items[3].GetValue<Integer>('number'));

@@ -163,6 +163,8 @@ uses
   Atlas.IDE.Tests.Testing.Lists;
 
 const
+  /// <summary>FILE_ATTRIBUTE_REPARSE_POINT: Verknüpfung (Junction, Symlink) unter Windows.</summary>
+  cReparsePoint = $400;
   cEnvOpen = '%';
   cTestsKey = 'tests';
   cTracesKey = 'traces';
@@ -485,7 +487,7 @@ begin
       if (mRec.Attr and faDirectory) <> 0 then
       begin
         // Verknüpfungen (Junctions im Benutzerprofil) führen im Kreis.
-        if (mRec.Attr and faSymLink) = 0 then
+        if (mRec.Attr and cReparsePoint) = 0 then
         begin
           APending.Push(mPath);
         end;
@@ -494,7 +496,7 @@ begin
       begin
         mEntry.Kind := TAtlasTraceKind.Files;
         mEntry.Path := mPath;
-        mEntry.Stamp := IntToStr(mRec.Size) + cStampSeparator + IntToStr(mRec.Time);
+        mEntry.Stamp := IntToStr(mRec.Size) + cStampSeparator + IntToStr(Round(mRec.TimeStamp * MSecsPerDay));
         Result := ACollector.Add(mEntry);
       end;
     until not Result or (FindNext(mRec) <> 0);

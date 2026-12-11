@@ -84,6 +84,7 @@ implementation
 uses
   System.UITypes,
   Winapi.Windows,
+  Vcl.Graphics,
   Vcl.Forms,
   Vcl.ExtCtrls,
   Atlas.Plugin.Build.Contract,

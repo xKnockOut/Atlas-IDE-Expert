@@ -100,9 +100,9 @@ begin
   try
     FRelease.SetEvent;
     mSlot.Start(NewWorker);
-    Assert.AreEqual(1, mSlot.Count);
+    Assert.AreEqual(1, Integer(mSlot.Count));
     Assert.IsTrue(mSlot.Stop(2000));
-    Assert.AreEqual(0, mSlot.Count);
+    Assert.AreEqual(0, Integer(mSlot.Count));
     Assert.IsFalse(mSlot.Busy);
   finally
     mSlot.Free;
@@ -133,7 +133,7 @@ begin
   try
     mSlot.Start(NewWorker);
     Assert.IsFalse(mSlot.Stop(50));
-    Assert.AreEqual(0, mSlot.Count);
+    Assert.AreEqual(0, Integer(mSlot.Count));
     Assert.AreEqual(1, TAtlasOverdueThreads.Pending(cModule));
     FRelease.SetEvent;
     Assert.IsTrue(TAtlasOverdueThreads.Settle(cModule, 2000));

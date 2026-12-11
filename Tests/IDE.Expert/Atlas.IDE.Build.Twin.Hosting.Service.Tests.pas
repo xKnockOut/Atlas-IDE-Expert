@@ -132,15 +132,15 @@ procedure TAtlasTwinServiceTests.RefusesWithoutProject;
 begin
   FProject := '';
   Assert.IsFalse(FService.Start);
-  Assert.AreEqual(1, FMessages.Count);
-  Assert.AreEqual(0, FCalls.Count);
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.AreEqual(0, Integer(FCalls.Count));
 end;
 
 procedure TAtlasTwinServiceTests.RefusesWithoutScript;
 begin
   FScript := '';
   Assert.IsFalse(FService.Start);
-  Assert.AreEqual(0, FCalls.Count);
+  Assert.AreEqual(0, Integer(FCalls.Count));
   Assert.IsFalse(FService.Running);
 end;
 
@@ -148,16 +148,16 @@ procedure TAtlasTwinServiceTests.RefusesWhileOwnIdeBuilds;
 begin
   FBusy := True;
   Assert.IsFalse(FService.Start);
-  Assert.AreEqual(0, FCalls.Count);
+  Assert.AreEqual(0, Integer(FCalls.Count));
 end;
 
 procedure TAtlasTwinServiceTests.RunsTargetsOneAfterAnother;
 begin
   Assert.IsTrue(FService.Start);
-  Assert.AreEqual(1, FCalls.Count, 'erst das erste Ziel');
+  Assert.AreEqual(1, Integer(FCalls.Count), 'erst das erste Ziel');
   Assert.IsTrue(FCalls[0].Contains('-Platform Win64'), FCalls[0]);
   FDones[0](cOk, 0, '');
-  Assert.AreEqual(2, FCalls.Count);
+  Assert.AreEqual(2, Integer(FCalls.Count));
   Assert.IsTrue(FCalls[1].Contains('-Platform Win32'), FCalls[1]);
   Assert.IsTrue(FService.Running);
   FDones[1](cOk, 0, '');
@@ -174,7 +174,7 @@ begin
   Assert.IsTrue(FService.Start);
   Assert.IsFalse(FCalls[0].Contains('-Platform'), FCalls[0]);
   FDones[0](cOk, 0, '');
-  Assert.AreEqual(1, FCalls.Count);
+  Assert.AreEqual(1, Integer(FCalls.Count));
   Assert.AreEqual(1, FFinishedCount);
 end;
 
@@ -182,7 +182,7 @@ procedure TAtlasTwinServiceTests.BadResultIsReportedAndRunContinues;
 begin
   Assert.IsTrue(FService.Start);
   FDones[0]('Fehler: Project fehlt', 1, '');
-  Assert.AreEqual(2, FCalls.Count, 'das nächste Ziel läuft trotzdem');
+  Assert.AreEqual(2, Integer(FCalls.Count), 'das nächste Ziel läuft trotzdem');
   FDones[1](cOk, 0, '');
   Assert.AreEqual(1, Integer(Length(FFinishedRows)));
   Assert.IsTrue(FMessages.Count >= 2);
@@ -197,7 +197,7 @@ begin
   FDones[1]('', 1, 'abgebrochen');
   Assert.IsFalse(FService.Running);
   Assert.IsTrue(FFinishedCancelled);
-  Assert.AreEqual(2, FCalls.Count, 'kein drittes Ziel');
+  Assert.AreEqual(2, Integer(FCalls.Count), 'kein drittes Ziel');
 end;
 
 procedure TAtlasTwinServiceTests.StartFailureEndsTheRun;
@@ -205,7 +205,7 @@ begin
   FStartRefusal := 'pwsh fehlt';
   Assert.IsTrue(FService.Start);
   Assert.IsFalse(FService.Running);
-  Assert.AreEqual(0, FCalls.Count);
+  Assert.AreEqual(0, Integer(FCalls.Count));
   Assert.AreEqual(0, FFinishedCount, 'ohne Zeilen kein Fenster');
 end;
 
@@ -219,7 +219,7 @@ begin
   Assert.AreEqual(1, FStopped, 'der Prozess wird beim Freigeben beendet');
   mDone(cOk, 0, '');
   Assert.AreEqual(0, FFinishedCount);
-  Assert.AreEqual(1, FCalls.Count);
+  Assert.AreEqual(1, Integer(FCalls.Count));
   Make;
 end;
 
@@ -227,7 +227,7 @@ procedure TAtlasTwinServiceTests.SecondStartWhileRunningIsRefused;
 begin
   Assert.IsTrue(FService.Start);
   Assert.IsFalse(FService.Start);
-  Assert.AreEqual(1, FCalls.Count);
+  Assert.AreEqual(1, Integer(FCalls.Count));
 end;
 
 initialization

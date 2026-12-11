@@ -145,7 +145,7 @@ begin
   try
     Assert.IsTrue(mValue is TJSONArray);
     mList := TJSONArray(mValue);
-    Assert.AreEqual(3, mList.Count);
+    Assert.AreEqual(3, Integer(mList.Count));
     Assert.AreEqual('file:///C:/P/A.pas', mList.Items[0].Value);
     Assert.AreEqual('9', ((mList.Items[1] as TJSONObject).GetValue('end') as TJSONObject).GetValue('character').Value);
     mOptions := mList.Items[2] as TJSONObject;

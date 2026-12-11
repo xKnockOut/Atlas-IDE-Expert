@@ -206,7 +206,7 @@ begin
   mInput.Release := [FindingOf(TAtlasReleaseIssue.DebugInfo), FindingOf(TAtlasReleaseIssue.Assertions)];
   mRow := RowOf(TAtlasDeliveryPage.Evaluate(mInput), TAtlasDeliveryPoint.Release);
   Assert.AreEqual(Ord(TAtlasDeliveryLight.Red), Ord(mRow.Light));
-  Assert.AreEqual(2, mRow.Count);
+  Assert.AreEqual(2, Integer(mRow.Count));
 end;
 
 procedure TAtlasDeliveryPageTests.VersionFindingsStayInTheVersionRow;
@@ -252,7 +252,7 @@ begin
   mInput.IconBytes := IcoOf([16, 32]);
   mRow := RowOf(TAtlasDeliveryPage.Evaluate(mInput), TAtlasDeliveryPoint.Icon);
   Assert.AreEqual(Ord(TAtlasDeliveryLight.Yellow), Ord(mRow.Light));
-  Assert.AreEqual(2, mRow.Count);
+  Assert.AreEqual(2, Integer(mRow.Count));
   mInput.IconBytes := TBytes.Create(1, 2, 3);
   Assert.AreEqual(Ord(TAtlasDeliveryLight.Red),
     Ord(RowOf(TAtlasDeliveryPage.Evaluate(mInput), TAtlasDeliveryPoint.Icon).Light));
@@ -269,7 +269,7 @@ begin
   mInput.Resources[0].Text := 'A ICON "a.ico"' + sLineBreak + 'A ICON "b.ico"';
   mRow := RowOf(TAtlasDeliveryPage.Evaluate(mInput), TAtlasDeliveryPoint.Resources);
   Assert.AreEqual(Ord(TAtlasDeliveryLight.Red), Ord(mRow.Light));
-  Assert.AreEqual(1, mRow.Count);
+  Assert.AreEqual(1, Integer(mRow.Count));
   Assert.AreEqual('App.rc: ICON A', mRow.Detail);
 end;
 

@@ -189,14 +189,14 @@ begin
   Assert.IsTrue(mItem.HasTextEdit);
   Assert.AreEqual('System.Classes', mItem.TextEdit.NewText);
   Assert.AreEqual(2, mItem.TextEdit.Range.StartPos.Line);
-  Assert.AreEqual(Length('uses System.SysUtils, '), mItem.TextEdit.Range.StartPos.Character);
-  Assert.AreEqual(Length('uses System.SysUtils, Classes'), mItem.TextEdit.Range.EndPos.Character);
+  Assert.AreEqual(Integer(Length('uses System.SysUtils, ')), mItem.TextEdit.Range.StartPos.Character);
+  Assert.AreEqual(Integer(Length('uses System.SysUtils, Classes')), mItem.TextEdit.Range.EndPos.Character);
   Assert.AreEqual('Classes', mItem.UsesFilter);
   // Mit Namespace getippt: ersetzt wird ab "System.".
   mText := StringReplace(cUnitHaupt, 'Gener', 'System.Cla', []);
   mItems := ItemsAt(mText, 'System.Cla');
   Assert.IsTrue(FindItem(mItems, 'System.Classes', mItem));
-  Assert.AreEqual(Length('uses System.SysUtils, '), mItem.TextEdit.Range.StartPos.Character);
+  Assert.AreEqual(Integer(Length('uses System.SysUtils, ')), mItem.TextEdit.Range.StartPos.Character);
   Assert.AreEqual('Classes', mItem.UsesFilter);
 end;
 

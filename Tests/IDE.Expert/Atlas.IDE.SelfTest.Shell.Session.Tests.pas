@@ -392,12 +392,12 @@ begin
     mSession.Reload;
     mSession.AttachView(mViewRef);
     mSession.SaveReport;
-    Assert.AreEqual(0, mEnv.Written.Count, 'nichts gelaufen, nichts zu speichern');
+    Assert.AreEqual(0, Integer(mEnv.Written.Count), 'nichts gelaufen, nichts zu speichern');
     Assert.AreEqual('There is no result to save yet.', mView.Status);
     mSession.RunAll;
     Pump(mSession, mHost, 500);
     mSession.SaveReport;
-    Assert.AreEqual(1, mEnv.Written.Count);
+    Assert.AreEqual(1, Integer(mEnv.Written.Count));
     Assert.IsTrue(mEnv.Written.TryGetValue('C:\Reports\r.json', mText));
     Assert.IsTrue(TSelfTestFiles.Parse(mText, mReport));
     Assert.AreEqual('smoke', mReport.SetId);
@@ -411,7 +411,7 @@ begin
     mEnv.ReportFile := '';
     mEnv.Written.Clear;
     mSession.SaveReport;
-    Assert.AreEqual(0, mEnv.Written.Count, 'Abbruch im Dialog schreibt nichts');
+    Assert.AreEqual(0, Integer(mEnv.Written.Count), 'Abbruch im Dialog schreibt nichts');
   finally
     mSession.DetachView(mViewRef);
     mViewRef := nil;
@@ -435,7 +435,7 @@ begin
     mSession.OpenLocation(1);
     mSession.OpenFile(1);
     mSession.OpenLocation(9);
-    Assert.AreEqual(2, mEnv.Opened.Count, 'ein ungültiger Index öffnet nichts');
+    Assert.AreEqual(2, Integer(mEnv.Opened.Count), 'ein ungültiger Index öffnet nichts');
     Assert.AreEqual(TPath.Combine(FFolder, 'Main.pas') + '|0', mEnv.Opened[0], 'Datei des Szenarios');
     Assert.AreEqual(TPath.Combine(FFolder, 'smoke.json') + '|1', mEnv.Opened[1],
       'Szenariodatei an der Zeile der Kennung');

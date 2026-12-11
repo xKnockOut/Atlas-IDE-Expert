@@ -90,7 +90,7 @@ begin
     Assert.AreEqual(6, mCase.GetValue<Integer>('line'));
     Assert.IsTrue(mCase.GetValue<Boolean>('testCase'));
     mValues := mCase.GetValue('values') as TJSONArray;
-    Assert.AreEqual(2, mValues.Count);
+    Assert.AreEqual(2, Integer(mValues.Count));
     Assert.AreEqual('99', mValues.Items[0].Value);
     mCase := Entry(mObject, 'cases', 3);
     Assert.AreEqual(1, mCase.GetValue<Integer>('parameter'));

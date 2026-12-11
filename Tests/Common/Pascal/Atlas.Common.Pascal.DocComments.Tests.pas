@@ -232,7 +232,7 @@ begin
   Assert.AreEqual(7, mFound[0].Edits[0].Range.StartPos.Line);
   Assert.AreEqual(8, mFound[0].Edits[0].Range.StartPos.Character);
   Assert.AreEqual(7, mFound[0].Edits[0].Range.EndPos.Line);
-  Assert.AreEqual(Length('    /// <param name="Alt">a -- b</param>'), mFound[0].Edits[0].Range.EndPos.Character);
+  Assert.AreEqual(Integer(Length('    /// <param name="Alt">a -- b</param>')), mFound[0].Edits[0].Range.EndPos.Character);
   // Markierte Zeilen zählen nicht mehr als Parameter: danach passt alles.
   mText := StringReplace(mText, '<param name="Alt">a -- b</param>', '<!-- entfernt: Alt: a – b -->', []);
   Assert.AreEqual(0, Integer(Length(ActionsAt(mText, 8))));

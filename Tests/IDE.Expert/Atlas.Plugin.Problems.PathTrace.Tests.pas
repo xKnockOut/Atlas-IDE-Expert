@@ -175,7 +175,7 @@ procedure TAtlasPathTraceTests.NoMarksWithoutAWay;
 begin
   Assert.AreEqual(0, Integer(Length(FTrace.Marks(cFile))));
   Assert.IsFalse(FTrace.Active);
-  Assert.AreEqual(0, FTrace.Count);
+  Assert.AreEqual(0, Integer(FTrace.Count));
   Assert.IsFalse(FTrace.Next);
   Assert.IsFalse(FTrace.Previous);
   FTrace.Start(cFile, FindingWithPath, False);
@@ -186,7 +186,7 @@ end;
 procedure TAtlasPathTraceTests.BarStepsThroughTheWayAndStopsAtTheEnds;
 begin
   FTrace.Start(cFile, FindingWithPath, False);
-  Assert.AreEqual(4, FTrace.Count);
+  Assert.AreEqual(4, Integer(FTrace.Count));
   Assert.AreEqual(0, FTrace.Step);
   Assert.IsFalse(FTrace.CanPrevious, 'am Anfang kein Zurück');
   Assert.IsTrue(FTrace.CanNext);
@@ -245,7 +245,7 @@ begin
   Assert.AreEqual<TAtlasPathFollow>(TAtlasPathFollow.Started, FTrace.Follow(cFile, 14, [FindingWithPath], True));
   Assert.IsTrue(FTrace.Active);
   Assert.IsFalse(FTrace.Pinned);
-  Assert.AreEqual(4, FTrace.Count);
+  Assert.AreEqual(4, Integer(FTrace.Count));
   Assert.AreEqual(4, Integer(Length(FTrace.Marks(cFile))));
 end;
 

@@ -520,7 +520,7 @@ begin
   Assert.AreEqual(2, mOutcome.Total);
   Assert.AreEqual(2, mOutcome.Added);
   mOld := TRuleBaseline.FromJson(mOutcome.Json);
-  Assert.AreEqual(3, mOld.Count, 'Regeltreffer bleibt');
+  Assert.AreEqual(3, Integer(mOld.Count), 'Regeltreffer bleibt');
   // Neuer Build von U.pas: W1035 ist weg, H2164 neu; V.pas wurde nicht übersetzt und bleibt.
   mOutcome := TRuleBaseline.ReplaceCompiler(mOld, [Source('U.pas', cTwoRoutines, [Finding('h2164', 9)])]);
   Assert.AreEqual(2, mOutcome.Total, 'U: H2164, V: H2164');
@@ -528,7 +528,7 @@ begin
   Assert.AreEqual(1, mOutcome.Removed);
   Assert.AreEqual(0, mOutcome.Unchanged);
   mNext := TRuleBaseline.FromJson(mOutcome.Json);
-  Assert.AreEqual(3, mNext.Count);
+  Assert.AreEqual(3, Integer(mNext.Count));
   Assert.AreEqual<NativeInt>(0, Length(mNext.Filter('U.pas', cTwoRoutines, [Finding('a', 5), Finding('h2164', 9)])),
     'Regel und Compilermeldung bekannt');
   Assert.AreEqual<NativeInt>(1, Length(mNext.Filter('U.pas', cTwoRoutines, [Finding('w1035', 5)])), 'W1035 wieder neu');
@@ -554,7 +554,7 @@ begin
   Assert.AreEqual(1, mOutcome.Removed);
   Assert.AreEqual(1, mOutcome.Unchanged);
   mNext := TRuleBaseline.FromJson(mOutcome.Json);
-  Assert.AreEqual(3, mNext.Count);
+  Assert.AreEqual(3, Integer(mNext.Count));
   Assert.AreEqual<NativeInt>(0, Length(mNext.Filter('U.pas', cTwoRoutines, [Finding('a', 5), Finding('b', 9)])),
     'a und b in U bekannt');
   Assert.AreEqual<NativeInt>(0, Length(mNext.Filter('W.pas', cTwoRoutines, [Finding('a', 9)])), 'a in W bekannt');
@@ -634,7 +634,7 @@ begin
   Assert.AreEqual(1, mOutcome.Removed, 'nur die Meldung der verschwundenen Datei');
   Assert.AreEqual(1, mOutcome.OrphanCount);
   mOld := TRuleBaseline.FromJson(mOutcome.Json);
-  Assert.AreEqual(2, mOld.Count);
+  Assert.AreEqual(2, Integer(mOld.Count));
   Assert.AreEqual<NativeInt>(0, Length(mOld.Filter('U.pas', cTwoRoutines, [Finding('w1035', 5)])));
 end;
 

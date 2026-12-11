@@ -11,6 +11,7 @@ interface
 uses
   DUnitX.TestFramework,
   System.Classes,
+  System.Types,
   Atlas.Plugin.Problems.Contract.TabMarks,
   Atlas.IDE.Build.TabMarkers.Contract,
   Atlas.IDE.Build.TabMarkers.Hosting.Strip.Tests;
@@ -59,7 +60,7 @@ implementation
 
 uses
   System.SysUtils,
-  System.Types,
+  Winapi.Windows,
   Winapi.Messages,
   Vcl.Controls,
   Vcl.Graphics,

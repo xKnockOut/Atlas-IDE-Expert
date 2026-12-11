@@ -29,6 +29,7 @@ type
 implementation
 
 uses
+  System.Classes,
   System.SysUtils,
   Atlas.Plugin.Diagnostics.PackageLoads,
   Atlas.Plugin.Diagnostics.Strings,
@@ -66,11 +67,11 @@ begin
   mDialog := TAtlasPackageLoadsDialog.CreateDialog(nil, Sample, True);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(2, mDialog.List.Items.Count);
+    Assert.AreEqual(2, Integer(mDialog.List.Items.Count));
     Assert.AreEqual('test.bpl', mDialog.List.Items[0].Caption);
     Assert.AreEqual('520', mDialog.List.Items[0].SubItems[0]);
     Assert.AreEqual('', mDialog.List.Items[1].SubItems[1]);
-    Assert.AreEqual(4, mDialog.List.Columns.Count);
+    Assert.AreEqual(4, Integer(mDialog.List.Columns.Count));
   finally
     mDialog.Free;
   end;
@@ -83,7 +84,7 @@ begin
   mDialog := TAtlasPackageLoadsDialog.CreateDialog(nil, Default(TAtlasPackageLoadResult), True);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(0, mDialog.List.Items.Count);
+    Assert.AreEqual(0, Integer(mDialog.List.Items.Count));
   finally
     mDialog.Free;
   end;

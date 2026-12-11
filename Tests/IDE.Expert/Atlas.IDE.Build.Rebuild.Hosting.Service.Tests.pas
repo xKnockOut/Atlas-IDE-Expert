@@ -273,8 +273,8 @@ begin
   FMode := TAtlasRebuildMode.Never;
   Assert.IsFalse(FService.CancelCompile(Project, mReason));
   FService.Finished(Project, True);
-  Assert.AreEqual(0, FRequests.Count);
-  Assert.AreEqual(0, FDeleted.Count);
+  Assert.AreEqual(0, Integer(FRequests.Count));
+  Assert.AreEqual(0, Integer(FDeleted.Count));
 end;
 
 procedure TAtlasRebuildServiceTests.AlwaysDeletesBeforeTheCompile;
@@ -287,9 +287,9 @@ begin
   // Nach dem Löschen fragt der Dienst den Server für das nächste Mal: jetzt ohne Befund.
   FAnswer := cNone;
   Assert.IsFalse(FService.CancelCompile(Project, mReason), 'kein Abbruch, kein Dialog');
-  Assert.AreEqual(2, FDeleted.Count, 'A.dcu und B.dcu');
+  Assert.AreEqual(2, Integer(FDeleted.Count), 'A.dcu und B.dcu');
   Assert.AreEqual(0, FAsked);
-  Assert.AreEqual(1, FMessages.Count);
+  Assert.AreEqual(1, Integer(FMessages.Count));
   Assert.IsFalse(FService.HasAdvice(Project));
 end;
 
@@ -305,7 +305,7 @@ begin
   Assert.AreEqual(0, FAsked, 'die Frage kommt erst nach dem Ereignis');
   RunDeferred;
   Assert.AreEqual(1, FAsked);
-  Assert.AreEqual(3, FDeleted.Count, 'alle drei .dcu, nicht die .txt');
+  Assert.AreEqual(3, Integer(FDeleted.Count), 'alle drei .dcu, nicht die .txt');
   Assert.AreEqual(1, FStarted, 'danach startet ein Make');
 end;
 
@@ -319,7 +319,7 @@ begin
   FService.CompileCancelled(Project);
   RunDeferred;
   Assert.AreEqual(1, FAsked);
-  Assert.AreEqual(0, FDeleted.Count);
+  Assert.AreEqual(0, Integer(FDeleted.Count));
   Assert.AreEqual(0, FStarted);
   // Derselbe Befund: Der Build läuft jetzt wie sonst.
   Assert.IsFalse(FService.CancelCompile(Project, mReason));
@@ -340,14 +340,14 @@ begin
   mProject := Project;
   mProject.Kind := TAtlasCompileKind.Check;
   Assert.IsFalse(FService.CancelCompile(mProject, mReason));
-  Assert.AreEqual(0, FDeleted.Count);
+  Assert.AreEqual(0, Integer(FDeleted.Count));
 end;
 
 procedure TAtlasRebuildServiceTests.SuccessfulBuildStoresTheState;
 begin
   Prepare(cAll);
   FService.Finished(Project, True);
-  Assert.AreEqual(1, FRequests.Count);
+  Assert.AreEqual(1, Integer(FRequests.Count));
   Assert.IsTrue(FRequests[0].Contains('"mode":"store"'));
   Assert.IsFalse(FService.HasAdvice(Project), 'der Befund gehört zum alten Stand');
 end;
@@ -356,7 +356,7 @@ procedure TAtlasRebuildServiceTests.FailedBuildStoresNothing;
 begin
   Prepare(cAll);
   FService.Finished(Project, False);
-  Assert.AreEqual(0, FRequests.Count);
+  Assert.AreEqual(0, Integer(FRequests.Count));
 end;
 
 procedure TAtlasRebuildServiceTests.NoAdviceAsksTheServerForNextTime;
@@ -365,7 +365,7 @@ var
 begin
   FAnswer := cNone;
   Assert.IsFalse(FService.CancelCompile(Project, mReason));
-  Assert.AreEqual(1, FRequests.Count);
+  Assert.AreEqual(1, Integer(FRequests.Count));
   Assert.IsTrue(FRequests[0].Contains('"mode":"check"'));
   Assert.IsFalse(FService.HasAdvice(Project));
 end;

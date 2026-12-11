@@ -183,7 +183,7 @@ begin
     [TAtlasProjectGateKind.Create('release-debug-define', 3)]);
   Assert.AreEqual<TAtlasGateOverrideSource>(TAtlasGateOverrideSource.Release, mAsk.Source);
   Assert.AreEqual(cProjectFile, mAsk.Project.FileName);
-  Assert.AreEqual(3, mAsk.Count);
+  Assert.AreEqual(3, Integer(mAsk.Count));
   Assert.AreEqual('release-debug-define', mAsk.Kinds[0].Rule);
 end;
 

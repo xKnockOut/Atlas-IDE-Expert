@@ -209,7 +209,7 @@ begin
   begin
     Inc(mTotal, Length(mGroups[mIndex].Notes));
   end;
-  Assert.AreEqual(mBook.Count, mTotal, 'alle Notizen des Projekts');
+  Assert.AreEqual(Integer(mBook.Count), mTotal, 'alle Notizen des Projekts');
 end;
 
 procedure TAtlasNoteStoreTests.TitleIsFirstLine;

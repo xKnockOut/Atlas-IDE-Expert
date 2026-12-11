@@ -443,7 +443,7 @@ begin
     RowNames(Query('methods')));
   // Werte ohne Wert (Interface-Methode ohne Rumpf) stehen auch absteigend am Ende.
   mFirst := RowNames(Query('methods order by complexity desc'));
-  Assert.AreEqual('IKunde.Speichern', Copy(mFirst, Length(mFirst) - Length('IKunde.Speichern') + 1, MaxInt));
+  Assert.AreEqual('IKunde.Speichern', Copy(mFirst, Integer(Length(mFirst)) - Length('IKunde.Speichern') + 1, MaxInt));
 end;
 
 procedure TQueryEngineTests.LimitKeepsTotal;

@@ -141,7 +141,7 @@ begin
     mMode := TJSONObject(mJson).GetValue<string>('mode');
     Assert.AreEqual('check', mMode);
     mFiles := TJSONObject(mJson).GetValue<TJSONArray>('files');
-    Assert.AreEqual(2, mFiles.Count);
+    Assert.AreEqual(2, Integer(mFiles.Count));
     AssertDeviatingFile(mFiles.Items[0] as TJSONObject);
     AssertBrokenFile(mFiles.Items[1] as TJSONObject);
     AssertSummary(TJSONObject(mJson));

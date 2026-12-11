@@ -67,6 +67,7 @@ implementation
 
 uses
   System.UITypes,
+  Vcl.Graphics,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Rules.RuleEditor.Hosting.Texts;
 

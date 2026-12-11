@@ -30,6 +30,7 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   Atlas.Text.Json,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.SbomEdits,

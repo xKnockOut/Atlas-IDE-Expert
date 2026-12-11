@@ -139,7 +139,7 @@ begin
   try
     TRationaleSelection.AddSections(mSections, [TRationaleEntry.Create('WHY', 'Siehe ADR 9', 0)], ['C:\adr\0007-a.md']);
     mRuns := mSections.Items[0].GetValue<TJSONArray>('runs');
-    Assert.AreEqual(2, mRuns.Count);
+    Assert.AreEqual(2, Integer(mRuns.Count));
     Assert.AreEqual('text', mRuns.Items[1].GetValue<string>('kind'));
     Assert.AreEqual('ADR 9', mRuns.Items[1].GetValue<string>('text'));
   finally
@@ -156,7 +156,7 @@ begin
   try
     TRationaleSelection.AddSections(mSections, [TRationaleEntry.Create('HACK', 'https://example.org/qc/1', 0)], nil);
     mRuns := mSections.Items[0].GetValue<TJSONArray>('runs');
-    Assert.AreEqual(1, mRuns.Count);
+    Assert.AreEqual(1, Integer(mRuns.Count));
     Assert.AreEqual('link', mRuns.Items[0].GetValue<string>('kind'));
     Assert.AreEqual('https://example.org/qc/1', mRuns.Items[0].GetValue<string>('target'));
   finally

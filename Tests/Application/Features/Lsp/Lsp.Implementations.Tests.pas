@@ -24,6 +24,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,

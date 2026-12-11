@@ -104,7 +104,7 @@ begin
   Assert.AreEqual(0, TAtlasIdeTabMarkers.HookCount, 'vor dem ersten Takt');
   TAtlasIdeTabMarkers.Poll;
   Assert.AreEqual(1, TAtlasIdeTabMarkers.HookCount);
-  Assert.AreEqual(0, FLog.Count);
+  Assert.AreEqual(0, Integer(FLog.Count));
 end;
 
 procedure TAtlasTabMarkersServiceTests.TickHooksEachControlOnlyOnce;
@@ -143,11 +143,11 @@ begin
     TAtlasIdeTabMarkers.Poll;
     TAtlasIdeTabMarkers.Poll;
     Assert.AreEqual(0, TAtlasIdeTabMarkers.HookCount);
-    Assert.AreEqual(1, FLog.Count, 'jeder Takt allein sagt es nicht noch einmal');
+    Assert.AreEqual(1, Integer(FLog.Count), 'jeder Takt allein sagt es nicht noch einmal');
     Assert.IsTrue(Pos('ItemRect', FLog[0]) > 0, 'Grund im Protokoll: ' + FLog[0]);
     // Eine geänderte Einstellung gibt der Bauart eine neue Chance (etwa nach einem Update der IDE).
     TAtlasIdeTabMarkers.SettingsChanged;
-    Assert.AreEqual(2, FLog.Count);
+    Assert.AreEqual(2, Integer(FLog.Count));
   finally
     TAtlasIdeTabMarkers.Release;
     FControl := nil;
@@ -165,7 +165,7 @@ begin
     TAtlasIdeTabMarkers.Start(Services);
     TAtlasIdeTabMarkers.Poll;
     Assert.AreEqual(0, TAtlasIdeTabMarkers.HookCount);
-    Assert.AreEqual(0, FLog.Count);
+    Assert.AreEqual(0, Integer(FLog.Count));
   finally
     FControl := mControl;
   end;

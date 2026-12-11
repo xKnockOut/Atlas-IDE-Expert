@@ -1421,7 +1421,7 @@ begin
     mOneMs := mWatch.ElapsedMilliseconds;
     Assert.IsTrue(mChanged);
     Assert.AreEqual(cFiles * cPerFile - 1, Integer(Length(mItems)));
-    Assert.AreEqual(cFiles + 1, mCounter.Count);
+    Assert.AreEqual(cFiles + 1, Integer(mCounter.Count));
     // Viertelsekunden-Takt des Fensters: Ein Takt muss deutlich darunter bleiben.
     Assert.IsTrue(mOneMs < 100, Format('erster Aufbau %d ms, unverändert %d ms, eine Datei neu %d ms',
       [mFirstMs, mSameMs, mOneMs]));
@@ -1451,16 +1451,16 @@ begin
     mStore.Update('C:\P\A.pas', '', False, ManyProblems(3), '', True);
     mStore.Update('C:\P\B.pas', '', False, ManyProblems(2), '', True);
     mCache.Build(mStore, nil, mCounter.Reader(), mChanged);
-    Assert.AreEqual(2, mCounter.Count);
+    Assert.AreEqual(2, Integer(mCounter.Count));
     // Zeilen von B sind angekommen: nur B neu, und der Build meldet eine Änderung, obwohl der Speicher gleich ist.
     mCache.Forget(['c:\p\b.pas']);
     mItems := mCache.Build(mStore, nil, mCounter.Reader(), mChanged);
     Assert.IsTrue(mChanged);
     Assert.AreEqual(5, Integer(Length(mItems)));
-    Assert.AreEqual(3, mCounter.Count);
+    Assert.AreEqual(3, Integer(mCounter.Count));
     mItems := mCache.Build(mStore, nil, mCounter.Reader(), mChanged);
     Assert.IsFalse(mChanged);
-    Assert.AreEqual(3, mCounter.Count);
+    Assert.AreEqual(3, Integer(mCounter.Count));
   finally
     mItems := nil;
     mCounter.Free;

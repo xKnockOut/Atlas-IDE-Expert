@@ -133,7 +133,7 @@ begin
   Assert.IsTrue(mUses_.Expanded);
   Assert.IsTrue(mUsedBy.Expanded);
   // Verwendet nach dem eigenen Abschnitt, beide Gruppen offen.
-  Assert.AreEqual(2, mUses_.Count, 'Interface, Implementation');
+  Assert.AreEqual(2, Integer(mUses_.Count), 'Interface, Implementation');
   mInterface := mUses_.Item[0];
   mImplementation := mUses_.Item[1];
   Assert.IsTrue(FFrame.IsSectionGroup(mInterface));
@@ -145,7 +145,7 @@ begin
   Assert.IsTrue(mInterface.Expanded);
   Assert.IsTrue(mImplementation.Expanded);
   // Projekt-Units zuerst, die Bibliothek als eingeklappte Gruppe dahinter; ohne intf/impl hinter dem Namen.
-  Assert.AreEqual(2, mInterface.Count, 'B, Bibliothek');
+  Assert.AreEqual(2, Integer(mInterface.Count), 'B, Bibliothek');
   Assert.AreEqual('B  ' + TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsCycle),
     mInterface.Item[0].Text);
   mLibrary_ := mInterface.Item[1];
@@ -154,10 +154,10 @@ begin
   Assert.IsFalse(mLibrary_.Expanded, 'Bibliothek eingeklappt');
   Assert.AreEqual('System  ' + TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsUnused),
     mLibrary_.Item[0].Text);
-  Assert.AreEqual(1, mImplementation.Count, 'C ohne Bibliothek');
+  Assert.AreEqual(1, Integer(mImplementation.Count), 'C ohne Bibliothek');
   Assert.AreEqual('C', mImplementation.Item[0].Text);
   // Verwender nach Abschnitt (#554), beide Gruppen offen.
-  Assert.AreEqual(2, mUsedBy.Count);
+  Assert.AreEqual(2, Integer(mUsedBy.Count));
   Assert.IsTrue(FFrame.IsSectionGroup(mUsedBy.Item[0]));
   Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUsedByInterface, [1]),
     mUsedBy.Item[0].Text);
@@ -194,10 +194,10 @@ begin
   Assert.IsFalse(mEntry.Expanded);
   mBefore := FFrame.Tree.Items.Count;
   mEntry.Expand(False);
-  Assert.AreEqual(mBefore + 1, FFrame.Tree.Items.Count, 'Daten unter C');
+  Assert.AreEqual(mBefore + 1, Integer(FFrame.Tree.Items.Count), 'Daten unter C');
   mEntry.Collapse(False);
   mEntry.Expand(False);
-  Assert.AreEqual(mBefore + 1, FFrame.Tree.Items.Count, 'nicht doppelt');
+  Assert.AreEqual(mBefore + 1, Integer(FFrame.Tree.Items.Count), 'nicht doppelt');
   Assert.AreEqual('Daten  ' + TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsInterface),
     mEntry.Item[0].Text);
 end;
@@ -221,7 +221,7 @@ begin
   Assert.AreEqual('C:\P\C.pas', FFrame.HintOf(FFrame.FindEntry('C', True)), 'sonst die Datei');
   Assert.AreEqual('', FFrame.HintOf(FFrame.Tree.Items.GetFirstNode), 'Abschnitt ohne Hinweis');
   FFrame.SetMessage('keine Datei');
-  Assert.AreEqual(0, FFrame.Tree.Items.Count);
+  Assert.AreEqual(0, Integer(FFrame.Tree.Items.Count));
   Assert.AreEqual('keine Datei', FFrame.Info.Caption);
   Assert.IsFalse(FFrame.HasRelations);
 end;
@@ -234,7 +234,7 @@ begin
   FFrame.Filter.Text := 'dat';
   mUses_ := FFrame.Tree.Items.GetFirstNode;
   Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUses, [1]), mUses_.Text);
-  Assert.AreEqual(1, mUses_.Count, 'nur Implementation');
+  Assert.AreEqual(1, Integer(mUses_.Count), 'nur Implementation');
   Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUsesImplementation, [1]),
     mUses_.Item[0].Text);
   Assert.AreEqual('C', mUses_.Item[0].Item[0].Text);
@@ -359,7 +359,7 @@ begin
   Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsOnlyImplementationHint, ['B']),
     FFrame.HintOf(B));
   Assert.AreEqual('C', FFrame.FindEntry('C', True).Text);
-  Assert.AreEqual(1, FFrame.Tree.Items.GetFirstNode.Count, 'nur Interface');
+  Assert.AreEqual(1, Integer(FFrame.Tree.Items.GetFirstNode.Count), 'nur Interface');
   FFrame.Tree.Selected := B;
   FFrame.UpdateMenu;
   Assert.IsTrue(FFrame.MoveImplementationItem.Visible, 'ins implementation-uses verschieben');
@@ -367,7 +367,7 @@ begin
   Assert.AreEqual('B>False', FMoved);
   // Nur Verwender über implementation-uses: eine Gruppe.
   mUsedBy := FFrame.Tree.Items.GetFirstNode.GetNextSibling;
-  Assert.AreEqual(1, mUsedBy.Count);
+  Assert.AreEqual(1, Integer(mUsedBy.Count));
   Assert.AreEqual(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUsedByImplementation, [1]),
     mUsedBy.Item[0].Text);
 end;

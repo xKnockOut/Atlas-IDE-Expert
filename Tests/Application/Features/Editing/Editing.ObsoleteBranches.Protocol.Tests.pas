@@ -103,7 +103,7 @@ begin
     Assert.AreEqual('Delphi 12', mAnswer.GetValue<string>('minimum'));
     Assert.AreEqual(3, mAnswer.GetValue<Integer>('branches'));
     mFiles := mAnswer.GetValue<TJSONArray>('files');
-    Assert.AreEqual(2, mFiles.Count);
+    Assert.AreEqual(2, Integer(mFiles.Count));
     Assert.AreEqual(cMainFile, (mFiles.Items[0] as TJSONObject).GetValue<string>('file'));
     Assert.AreEqual(2, (mFiles.Items[0] as TJSONObject).GetValue<Integer>('branches'));
     Assert.AreEqual(1, (mFiles.Items[1] as TJSONObject).GetValue<Integer>('branches'));
@@ -121,12 +121,12 @@ begin
   mAnswer := Ask('[{"project":"C:\\P\\App.dproj"}]', Sources);
   try
     mEdits := EditsOf(mAnswer, 'Main.pas');
-    Assert.AreEqual(2, mEdits.Count);
+    Assert.AreEqual(2, Integer(mEdits.Count));
     Assert.AreEqual('', (mEdits.Items[0] as TJSONObject).GetValue<string>('newText'), 'nie wahr, kein {$ELSE}');
     Assert.AreEqual('procedure Modern;'#13#10'begin'#13#10'end;'#13#10,
       (mEdits.Items[1] as TJSONObject).GetValue<string>('newText'), 'der Zweig darin ist mit aufgelöst');
     mEdits := EditsOf(mAnswer, 'Alt.pas');
-    Assert.AreEqual(1, mEdits.Count);
+    Assert.AreEqual(1, Integer(mEdits.Count));
     Assert.AreEqual('string', (mEdits.Items[0] as TJSONObject).GetValue<string>('newText'));
   finally
     mAnswer.Free;

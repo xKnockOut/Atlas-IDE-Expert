@@ -76,7 +76,7 @@ begin
   Assert.AreEqual(2, mExpansion.Stops[2].Number);
   Assert.AreEqual('Go;', Copy(cDocument, mExpansion.Stops[2].Start + 1, mExpansion.Stops[2].Length));
   Assert.AreEqual(0, mExpansion.Stops[3].Number);
-  Assert.AreEqual(Length(cDocument), mExpansion.Stops[3].Start);
+  Assert.AreEqual(Integer(Length(cDocument)), mExpansion.Stops[3].Start);
   Assert.IsTrue(mExpansion.HasPlaceholders);
 end;
 
@@ -101,11 +101,11 @@ begin
   try
     Assert.AreEqual(1, mSession.CurrentNumber);
     Assert.AreEqual(12, mSession.Current.Start);
-    Assert.AreEqual(2, mSession.Count);
+    Assert.AreEqual(2, Integer(mSession.Count));
     Assert.IsTrue(mSession.Next);
     Assert.AreEqual(2, mSession.CurrentNumber);
     Assert.IsFalse(mSession.Next);
-    Assert.AreEqual(Length(cDocument), mSession.FinalOffset);
+    Assert.AreEqual(Integer(Length(cDocument)), mSession.FinalOffset);
   finally
     mSession.Free;
   end;

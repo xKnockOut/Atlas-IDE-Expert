@@ -41,7 +41,7 @@ begin
     mDialog := TAtlasBulkFixDialog.CreateDialog(nil, mModel);
     try
       Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-      Assert.AreEqual(0, mDialog.FileList.Items.Count);
+      Assert.AreEqual(0, Integer(mDialog.FileList.Items.Count));
     finally
       mDialog.Free;
     end;

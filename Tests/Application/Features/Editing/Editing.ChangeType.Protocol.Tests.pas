@@ -162,7 +162,7 @@ begin
     Assert.AreEqual('field', mAnswer.GetValue<string>('kind'));
     Assert.AreEqual('Integer', mAnswer.GetValue<string>('oldType'));
     mCandidates := mAnswer.GetValue<TJSONArray>('candidates');
-    Assert.AreEqual(3, mCandidates.Count, mAnswer.ToJSON);
+    Assert.AreEqual(3, Integer(mCandidates.Count), mAnswer.ToJSON);
     Assert.AreEqual(0, mCandidates.Items[0].GetValue<Integer>('id'));
     Assert.AreEqual('AMenge', mCandidates.Items[1].GetValue<string>('name'));
     Assert.AreEqual('parameter', mCandidates.Items[1].GetValue<string>('kind'));

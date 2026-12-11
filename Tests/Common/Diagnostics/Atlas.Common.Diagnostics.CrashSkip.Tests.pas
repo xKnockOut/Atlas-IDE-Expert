@@ -107,7 +107,7 @@ begin
   FSkips.Crashed(cHover, cUri, 'A', 'f', 'E');
   Assert.IsFalse(FSkips.Skip(cHover, cUri, 'B', mEntry, mChanged));
   Assert.IsTrue(mChanged);
-  Assert.AreEqual(0, FSkips.Count);
+  Assert.AreEqual(0, Integer(FSkips.Count));
   FSkips.Crashed(cHover, cUri, 'A', 'f', 'E');
   FSkips.Crashed(cHover, cUri, 'A', 'f', 'E');
   mEnded := FSkips.Changed(cUri, 'C');
@@ -116,7 +116,7 @@ begin
   // Gleicher Inhalt: bleibt.
   FSkips.Crashed(cHover, cUri, 'A', 'f', 'E');
   Assert.AreEqual(0, Integer(Length(FSkips.Changed(cUri, 'A'))));
-  Assert.AreEqual(1, FSkips.Count);
+  Assert.AreEqual(1, Integer(FSkips.Count));
 end;
 
 procedure TCrashSkipTests.RetryEndsSkippingForUri;
@@ -139,7 +139,7 @@ begin
   FSkips.Crashed(cHover, cUri, 'A', 'f', 'E');
   FSkips.Crashed(cHover, 'file:///b.pas', 'A', 'f', 'E');
   Assert.AreEqual(1, Integer(Length(FSkips.Retry(''))));
-  Assert.AreEqual(0, FSkips.Count);
+  Assert.AreEqual(0, Integer(FSkips.Count));
 end;
 
 procedure TCrashSkipTests.OtherMethodIsNotSkipped;
@@ -176,7 +176,7 @@ procedure TCrashSkipTests.UnreadableJsonGivesNoEntries;
 begin
   FSkips.Crashed(cHover, cUri, 'A', 'f', 'E');
   FSkips.Load('kein JSON');
-  Assert.AreEqual(0, FSkips.Count);
+  Assert.AreEqual(0, Integer(FSkips.Count));
 end;
 
 initialization

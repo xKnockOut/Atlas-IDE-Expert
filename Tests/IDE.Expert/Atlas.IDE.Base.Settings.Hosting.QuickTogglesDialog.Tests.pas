@@ -75,7 +75,7 @@ begin
   try
     mWindow.SetItems(SampleItems, False);
     // Editor (Überschrift), Klammerfarben, Blocklinien, Hints (Überschrift), Hover.
-    Assert.AreEqual(5, mWindow.Rows.Count);
+    Assert.AreEqual(5, Integer(mWindow.Rows.Count));
     Assert.AreEqual('Editor', mWindow.Rows.Text(0));
     Assert.AreEqual(-1, mWindow.Rows.Item(0));
     Assert.AreEqual('Klammerfarben', mWindow.Rows.Text(1));
@@ -136,7 +136,7 @@ begin
     mWindow.ClickRow(0);
     Assert.AreEqual(0, mCount, 'Überschrift schaltet nichts');
     // Editor eingeklappt: Editor, Hints, Hover.
-    Assert.AreEqual(3, mWindow.Rows.Count);
+    Assert.AreEqual(3, Integer(mWindow.Rows.Count));
     Assert.AreEqual('Editor', mWindow.Rows.Text(0));
     Assert.AreEqual('Hints', mWindow.Rows.Text(1));
     Assert.AreEqual(0, mWindow.HotRow, 'Auswahl bleibt auf der Überschrift');
@@ -144,10 +144,10 @@ begin
     mWindow.Free;
     mWindow := TAtlasQuickToggleWindow.CreateToggles(nil, TAtlasColors.Light);
     mWindow.SetItems(SampleItems, False);
-    Assert.AreEqual(3, mWindow.Rows.Count);
+    Assert.AreEqual(3, Integer(mWindow.Rows.Count));
     mWindow.ClickRow(0);
     // Akkordeon: Editor wieder offen, dafür Hints zu (Editor, Klammerfarben, Blocklinien, Hints).
-    Assert.AreEqual(4, mWindow.Rows.Count, 'wieder ausgeklappt');
+    Assert.AreEqual(4, Integer(mWindow.Rows.Count), 'wieder ausgeklappt');
     Assert.AreEqual('Klammerfarben', mWindow.Rows.Text(1));
     Assert.AreEqual('Hints', mWindow.Rows.Text(3));
   finally
@@ -165,11 +165,11 @@ begin
   try
     mWindow.SetItems(SampleItems, False);
     // Erstes Öffnen: nur die erste Seite offen (Editor, Klammerfarben, Blocklinien, Hints).
-    Assert.AreEqual(4, mWindow.Rows.Count);
+    Assert.AreEqual(4, Integer(mWindow.Rows.Count));
     Assert.AreEqual('Hints', mWindow.Rows.Text(3));
     // Hints aufklappen schließt Editor: Editor, Hints, Hover.
     mWindow.ClickRow(3);
-    Assert.AreEqual(3, mWindow.Rows.Count);
+    Assert.AreEqual(3, Integer(mWindow.Rows.Count));
     Assert.AreEqual('Hover', mWindow.Rows.Text(2));
   finally
     mWindow.Free;

@@ -20,6 +20,7 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   System.JSON,
   Lsp.Contract,
   Rules.Contract.Api,

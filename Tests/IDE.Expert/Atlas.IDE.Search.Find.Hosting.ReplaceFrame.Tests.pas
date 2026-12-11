@@ -87,7 +87,7 @@ begin
     mFrame.SetModel(mList);
     // A mit zwei Treffern, B mit einem: je Datei eine Kopfzeile.
     Assert.AreEqual(5, Integer(Length(mFrame.Rows)));
-    Assert.AreEqual(5, mFrame.List.Items.Count);
+    Assert.AreEqual(5, Integer(mFrame.List.Items.Count));
     Assert.AreEqual('„foo“ → „bar“: 3 von 3 Treffern in 2 Dateien ausgewählt', mFrame.Title.Caption);
     Assert.IsTrue(mFrame.ReplaceButton.Enabled);
     // Datei A abhaken: beide Treffer folgen.

@@ -123,7 +123,7 @@ begin
   mRules := TAtlasDisplayRules.Create;
   try
     Assert.IsTrue(mRules.LoadJson(cServerJson));
-    Assert.AreEqual(2, mRules.Count);
+    Assert.AreEqual(2, Integer(mRules.Count));
     Assert.IsTrue(mRules.Find('Kunden.TKunde', mFound));
     Assert.AreEqual('{Name}, {Ort} (Nr {Nr})', mFound.Template);
     Assert.AreEqual('Name|Ort', string.Join('|', mFound.Children));
@@ -146,7 +146,7 @@ begin
     Assert.IsFalse(mRules.LoadJson('{"format":2,"rules":[]}'));
     Assert.IsFalse(mRules.LoadJson('kein JSON'));
     Assert.IsFalse(mRules.LoadJson('[]'));
-    Assert.AreEqual(0, mRules.Count);
+    Assert.AreEqual(0, Integer(mRules.Count));
   finally
     mRules := nil;
   end;
@@ -217,7 +217,7 @@ begin
     Assert.AreEqual('TKunde', string.Join('|', mRules.ProjectNames));
     // Leere Regel (weder Vorlage noch Unterelemente) zählt nicht.
     mRules.Add(Rule(''));
-    Assert.AreEqual(3, mRules.Count);
+    Assert.AreEqual(3, Integer(mRules.Count));
   finally
     mRules := nil;
   end;

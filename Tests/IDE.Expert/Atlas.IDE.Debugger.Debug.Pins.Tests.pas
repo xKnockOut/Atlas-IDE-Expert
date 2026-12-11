@@ -81,7 +81,7 @@ begin
   Assert.IsTrue(FPins.Add(Pin('Kasse.pas', 13, 'Summe')), 'andere Zeile');
   Assert.IsFalse(FPins.Add(Pin('Kasse.pas', 14, '  ')), 'leerer Ausdruck');
   Assert.IsFalse(FPins.Add(Pin('Kasse.pas', 0, 'Summe')), 'keine Zeile');
-  Assert.AreEqual(2, FPins.Count);
+  Assert.AreEqual(2, Integer(FPins.Count));
 end;
 
 procedure TDebugPinsTests.SameFileIgnoresCase;
@@ -127,7 +127,7 @@ begin
   Assert.IsTrue(FPins.Remove(Pin('Kasse.pas', 12, 'Summe')));
   Assert.IsFalse(FPins.Remove(Pin('Kasse.pas', 12, 'Summe')));
   Assert.IsFalse(FPins.Evaluated(Pin('Kasse.pas', 12, 'Summe')));
-  Assert.AreEqual(0, FPins.Count);
+  Assert.AreEqual(0, Integer(FPins.Count));
 end;
 
 procedure TDebugPinsTests.RoundTripThroughText;
@@ -154,7 +154,7 @@ procedure TDebugPinsTests.BrokenTextLeavesListEmpty;
 begin
   FPins.Add(Pin('Kasse.pas', 12, 'Summe'));
   Assert.IsFalse(FPins.LoadFromText('{kaputt'));
-  Assert.AreEqual(0, FPins.Count);
+  Assert.AreEqual(0, Integer(FPins.Count));
   Assert.IsFalse(FPins.LoadFromText('{"format":99,"pins":[]}'), 'unbekanntes Format');
 end;
 
@@ -206,7 +206,7 @@ begin
   FPins.Add(mPin);
   FPins.Put(mPin, '1', True);
   FPins.EndSession;
-  Assert.AreEqual(1, FPins.Count);
+  Assert.AreEqual(1, Integer(FPins.Count));
   Assert.IsFalse(FPins.Evaluated(mPin));
   FPins.Put(mPin, '2', True);
   Assert.IsFalse(FPins.ValueOf(mPin).Changed, 'nach Sitzungsende kein Vergleich');

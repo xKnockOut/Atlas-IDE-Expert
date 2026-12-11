@@ -256,11 +256,11 @@ begin
     Assert.AreEqual('TChild', mAnswer.GetValue('className').Value);
     Assert.AreEqual('Fill', mAnswer.GetValue('member').Value);
     mTargets := mAnswer.GetValue('targets') as TJSONArray;
-    Assert.AreEqual(1, mTargets.Count);
+    Assert.AreEqual(1, Integer(mTargets.Count));
     Assert.AreEqual('TBase', (mTargets.Items[0] as TJSONObject).GetValue('name').Value);
     Assert.AreEqual('Basis', (mTargets.Items[0] as TJSONObject).GetValue('unit').Value);
     mCandidates := mAnswer.GetValue('candidates') as TJSONArray;
-    Assert.AreEqual(3, mCandidates.Count);
+    Assert.AreEqual(3, Integer(mCandidates.Count));
     Assert.IsTrue(((mCandidates.Items[2] as TJSONObject).GetValue('checked') as TJSONBool).AsBoolean);
     Assert.IsFalse(((mCandidates.Items[0] as TJSONObject).GetValue('checked') as TJSONBool).AsBoolean);
     Assert.AreEqual('overrideSiblings', ((mAnswer.GetValue('option') as TJSONObject).GetValue('kind')).Value);

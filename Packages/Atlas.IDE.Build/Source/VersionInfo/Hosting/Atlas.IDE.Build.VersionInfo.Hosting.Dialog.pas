@@ -123,6 +123,7 @@ type
 implementation
 
 uses
+  System.Types,
   Winapi.Windows,
   Winapi.CommCtrl,
   Vcl.Graphics,

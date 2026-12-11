@@ -87,7 +87,7 @@ var
 begin
   mClicks := TAtlasDesignerToolLogics.New.TabClickStates.New;
   Assert.IsFalse(mClicks.Active);
-  Assert.AreEqual(0, mClicks.Count);
+  Assert.AreEqual(0, Integer(mClicks.Count));
 end;
 
 end.

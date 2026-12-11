@@ -79,7 +79,6 @@ begin
   Assert.AreEqual(4, mFake.LastLine);
   Assert.AreEqual(7, mFake.LastCharacter);
   mFake.Suggestion := Default(TRuleExampleSuggestion);
-  mFake := nil;
 end;
 
 procedure TLspRuleExampleAdapterTests.UsedUnitSuggestionIsTranslated;
@@ -97,7 +96,6 @@ begin
   Assert.AreEqual('uses', mSuggestion.Kind);
   Assert.AreEqual('Alt.Werkzeug', mSuggestion.Name);
   mFake.Suggestion := Default(TRuleExampleSuggestion);
-  mFake := nil;
 end;
 
 procedure TLspRuleExampleAdapterTests.NoSuggestionIsNone;
@@ -111,7 +109,6 @@ begin
   Assert.IsFalse(TLspRuleExampleAdapter.Wrap(mRules).Suggest('C:\P\U.pas', 0, 0, mSuggestion));
   Assert.AreEqual('none', mSuggestion.Kind);
   Assert.AreEqual('', mSuggestion.Name);
-  mFake := nil;
 end;
 
 procedure TLspRuleExampleAdapterTests.WrapOfNilIsNil;

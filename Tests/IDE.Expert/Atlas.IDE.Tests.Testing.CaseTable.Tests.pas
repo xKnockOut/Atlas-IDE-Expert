@@ -96,7 +96,7 @@ begin
   mValue := TJSONObject.ParseJSONValue(TAtlasTestCaseTables.ProposalJson('file:///C:/P/T.pas', 8, mRows));
   try
     mArguments := mValue as TJSONArray;
-    Assert.AreEqual(3, mArguments.Count);
+    Assert.AreEqual(3, Integer(mArguments.Count));
     mSent := mArguments.Items[2] as TJSONArray;
     mFirst := mSent.Items[0] as TJSONObject;
     Assert.AreEqual(1, mFirst.GetValue<Integer>('from'));

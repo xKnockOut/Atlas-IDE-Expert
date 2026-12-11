@@ -236,7 +236,7 @@ begin
   Assert.IsTrue(FService.Start);
   for mIndex := 0 to 3 do
   begin
-    Assert.AreEqual(mIndex + 1, FStarted.Count);
+    Assert.AreEqual(mIndex + 1, Integer(FStarted.Count));
     Answer(mIndex, True, nil);
   end;
   Assert.AreEqual('Debug|Win32,Debug|Win64,Release|Win32,Release|Win64', string.Join(',', FStarted.ToArray));
@@ -250,12 +250,12 @@ end;
 procedure TAtlasMatrixServiceTests.NextBuildStartsOnlyAfterTheAnswer;
 begin
   Assert.IsTrue(FService.Start);
-  Assert.AreEqual(1, FStarted.Count, 'nur die erste');
+  Assert.AreEqual(1, Integer(FStarted.Count), 'nur die erste');
   Assert.IsTrue(FService.Running);
   Assert.AreEqual(Ord(TAtlasMatrixState.Building), Ord(FService.Rows[0].State));
   Assert.AreEqual(Ord(TAtlasMatrixState.Pending), Ord(FService.Rows[1].State));
   Answer(0, True, nil);
-  Assert.AreEqual(2, FStarted.Count);
+  Assert.AreEqual(2, Integer(FStarted.Count));
 end;
 
 procedure TAtlasMatrixServiceTests.SettingNarrowsTheSelection;
@@ -272,8 +272,8 @@ procedure TAtlasMatrixServiceTests.WithoutProjectNothingIsBuilt;
 begin
   FProject := '';
   Assert.IsFalse(FService.Start);
-  Assert.AreEqual(0, FStarted.Count);
-  Assert.AreEqual(1, FMessages.Count);
+  Assert.AreEqual(0, Integer(FStarted.Count));
+  Assert.AreEqual(1, Integer(FMessages.Count));
   Assert.AreEqual(0, FFinished);
 end;
 
@@ -281,15 +281,15 @@ procedure TAtlasMatrixServiceTests.NothingSelectedNothingIsBuilt;
 begin
   FSetting := 'Debug|Linux64';
   Assert.IsFalse(FService.Start);
-  Assert.AreEqual(0, FStarted.Count);
-  Assert.AreEqual(1, FMessages.Count);
+  Assert.AreEqual(0, Integer(FStarted.Count));
+  Assert.AreEqual(1, Integer(FMessages.Count));
 end;
 
 procedure TAtlasMatrixServiceTests.RunningBuildRefusesTheStart;
 begin
   FBusy := True;
   Assert.IsFalse(FService.Start);
-  Assert.AreEqual(0, FStarted.Count);
+  Assert.AreEqual(0, Integer(FStarted.Count));
   Assert.IsFalse(FService.Running);
 end;
 
@@ -299,7 +299,7 @@ begin
   Assert.IsTrue(FService.Start);
   Answer(0, True, nil);
   // Debug|Win64 wird abgelehnt: sofort weiter mit Release|Win32.
-  Assert.AreEqual(2, FStarted.Count);
+  Assert.AreEqual(2, Integer(FStarted.Count));
   Answer(1, True, nil);
   Answer(2, True, nil);
   Assert.AreEqual(1, FFinished);
@@ -326,9 +326,9 @@ begin
   Assert.IsTrue(FService.Start);
   Answer(0, True, nil);
   FService.Cancel;
-  Assert.AreEqual(2, FStarted.Count, 'der laufende Build wird nicht angehalten');
+  Assert.AreEqual(2, Integer(FStarted.Count), 'der laufende Build wird nicht angehalten');
   Answer(1, False, nil);
-  Assert.AreEqual(2, FStarted.Count, 'kein dritter Build');
+  Assert.AreEqual(2, Integer(FStarted.Count), 'kein dritter Build');
   Assert.AreEqual(1, FFinished);
   Assert.IsTrue(FFinishedCancelled);
   Assert.AreEqual(Ord(TAtlasMatrixState.Succeeded), Ord(FFinishedRows[0].State));
@@ -341,7 +341,7 @@ end;
 procedure TAtlasMatrixServiceTests.CancelWithoutRunDoesNothing;
 begin
   FService.Cancel;
-  Assert.AreEqual(0, FMessages.Count);
+  Assert.AreEqual(0, Integer(FMessages.Count));
   Assert.AreEqual(0, FFinished);
 end;
 
@@ -362,7 +362,7 @@ procedure TAtlasMatrixServiceTests.SecondStartWhileRunningIsRefused;
 begin
   Assert.IsTrue(FService.Start);
   Assert.IsFalse(FService.Start);
-  Assert.AreEqual(1, FStarted.Count);
+  Assert.AreEqual(1, Integer(FStarted.Count));
 end;
 
 procedure TAtlasMatrixServiceTests.LateAnswerAfterFreeingIsIgnored;
@@ -370,7 +370,7 @@ begin
   Assert.IsTrue(FService.Start);
   FreeAndNil(FService);
   Answer(0, True, nil);
-  Assert.AreEqual(1, FStarted.Count, 'kein weiterer Build');
+  Assert.AreEqual(1, Integer(FStarted.Count), 'kein weiterer Build');
   Assert.AreEqual(0, FFinished);
 end;
 
@@ -427,8 +427,8 @@ procedure TAtlasMatrixServiceTests.GroupWithoutProjectsIsRefused;
 begin
   FGroup := nil;
   Assert.IsFalse(FService.Start(True));
-  Assert.AreEqual(0, FStarted.Count);
-  Assert.AreEqual(1, FMessages.Count);
+  Assert.AreEqual(0, Integer(FStarted.Count));
+  Assert.AreEqual(1, Integer(FMessages.Count));
 end;
 
 procedure TAtlasMatrixServiceTests.GroupMessagesAreOnlyHereWithinTheirProject;

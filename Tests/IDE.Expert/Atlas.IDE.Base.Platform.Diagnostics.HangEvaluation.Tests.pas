@@ -113,7 +113,7 @@ var
 begin
   mLog := TEvaluationLog.Create;
   try
-    mEvaluation := TAtlasHangEvaluation.Create(mLog.Setup(''), mLog.BusyChanged);
+    mEvaluation := TAtlasHangEvaluation.Create(mLog.Setup(''), mLog.BusyChanged());
     try
       Assert.IsFalse(mEvaluation.Busy);
       Assert.IsTrue(mEvaluation.Start(SampleFiles));
@@ -152,7 +152,7 @@ begin
     mInput.PluginLog := TPath.Combine(mFolder, 'atlas.log');
     mInput.SettingsJson := '{}';
     mInput.Created := EncodeDate(2026, 12, 7);
-    mEvaluation := TAtlasHangEvaluation.Create(mLog.Setup(''), mLog.BusyChanged);
+    mEvaluation := TAtlasHangEvaluation.Create(mLog.Setup(''), mLog.BusyChanged());
     try
       Assert.IsTrue(mEvaluation.StartPackage(mInput, [TAtlasPackagePart.Logs, TAtlasPackagePart.Versions]));
       Assert.AreEqual(1, Integer(Length(mLog.Shown)));
@@ -209,7 +209,7 @@ begin
   TAtlasHangEvaluation.Synchronous := False;
   mLog := TEvaluationLog.Create;
   try
-    mEvaluation := TAtlasHangEvaluation.Create(mLog.Setup(''), mLog.BusyChanged);
+    mEvaluation := TAtlasHangEvaluation.Create(mLog.Setup(''), mLog.BusyChanged());
     try
       Assert.IsTrue(mEvaluation.Start(SampleFiles));
       Assert.IsTrue(mEvaluation.Busy or (Length(mLog.Shown) = 1), 'läuft oder ist schon da');
@@ -238,7 +238,7 @@ begin
   TAtlasHangEvaluation.Synchronous := False;
   mLog := TEvaluationLog.Create;
   try
-    mEvaluation := TAtlasHangEvaluation.Create(mLog.Setup(''), mLog.BusyChanged);
+    mEvaluation := TAtlasHangEvaluation.Create(mLog.Setup(''), mLog.BusyChanged());
     Assert.IsTrue(mEvaluation.Start(SampleFiles));
     mEvaluation.Free;
     // Was danach noch zugestellt würde, erreicht den Besitzer nicht mehr.

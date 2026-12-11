@@ -104,7 +104,7 @@ begin
   mDialog := TAtlasDuplicateDialog.CreateDialog(nil, mOptions);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(2, mDialog.Options.Count);
+    Assert.AreEqual(2, Integer(mDialog.Options.Count));
   finally
     mDialog.Free;
   end;
@@ -155,8 +155,8 @@ begin
     TArray<TAtlasColorRow>.Create(mColor), nil);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(1, mDialog.Fonts.Items.Count);
-    Assert.AreEqual(1, mDialog.Colors.Items.Count);
+    Assert.AreEqual(1, Integer(mDialog.Fonts.Items.Count));
+    Assert.AreEqual(1, Integer(mDialog.Colors.Items.Count));
   finally
     mDialog.Free;
   end;
@@ -275,7 +275,7 @@ begin
     TAtlasTextEntry.Create('Button1', 'TButton', 'Caption', '&Speichern', 'Panel1')), nil, nil);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(1, mDialog.List.Items.Count);
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count));
   finally
     mDialog.Free;
   end;

@@ -32,6 +32,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.CompilerFixes;
@@ -88,7 +89,7 @@ begin
     Assert.IsTrue((mOptions.GetValue('scan') as TJSONBool).AsBoolean);
     Assert.AreEqual('en', mOptions.GetValue('language').Value);
     mMessages := mOptions.GetValue('messages') as TJSONArray;
-    Assert.AreEqual(3, mMessages.Count);
+    Assert.AreEqual(3, Integer(mMessages.Count));
     mMessage := mMessages.Items[0] as TJSONObject;
     Assert.AreEqual('H2443', mMessage.GetValue('code').Value);
     Assert.AreEqual('C:\Src\Alt.pas', mMessage.GetValue('file').Value);

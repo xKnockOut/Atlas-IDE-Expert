@@ -147,7 +147,7 @@ begin
   Assert.AreEqual('  try|    |  finally|    Y.Free;|  end;', string.Join('|', mSuggestion.Lines));
   Assert.AreEqual(1, mSuggestion.CursorLine);
   Assert.AreEqual(4, mSuggestion.CursorCharacter);
-  Assert.AreEqual(5, mSuggestion.Pattern.Count);
+  Assert.AreEqual(5, Integer(mSuggestion.Pattern.Count));
   Assert.AreEqual(5, mSuggestion.Pattern.Total);
   Assert.AreEqual(100, mSuggestion.Pattern.Share);
   Assert.AreEqual(3, Integer(Length(mSuggestion.Pattern.Evidence)));

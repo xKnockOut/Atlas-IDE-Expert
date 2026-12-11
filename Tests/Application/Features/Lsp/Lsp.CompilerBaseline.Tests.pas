@@ -212,7 +212,7 @@ begin
     mCommand.Free;
   end;
   mBaseline := TRuleBaseline.FromJson(Disk[IncludeTrailingPathDelimiter(cRoot) + cBaselineFileName]);
-  Assert.AreEqual(3, mBaseline.Count, 'zwei Regeltreffer und eine Compilermeldung');
+  Assert.AreEqual(3, Integer(mBaseline.Count), 'zwei Regeltreffer und eine Compilermeldung');
 end;
 
 procedure TLspCompilerBaselineTests.SkipsErrorsAndForeignFiles;

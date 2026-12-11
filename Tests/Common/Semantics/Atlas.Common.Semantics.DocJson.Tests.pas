@@ -23,6 +23,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Semantics.DocJson;

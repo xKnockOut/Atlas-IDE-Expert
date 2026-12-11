@@ -38,6 +38,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Tests.LspSessionFake,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,

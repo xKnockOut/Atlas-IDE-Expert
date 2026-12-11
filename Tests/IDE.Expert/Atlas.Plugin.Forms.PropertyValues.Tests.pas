@@ -201,7 +201,7 @@ begin
   Assert.AreEqual('', WriteTo(FControl, Change('Button1', 'Kinds', '[First,Third]')));
   Assert.AreEqual('', WriteTo(FControl, Change('Button1', 'Ratio', '1.5')));
   Assert.AreEqual('Hallo', FControl.Caption);
-  Assert.AreEqual(42, FControl.Count);
+  Assert.AreEqual(42, Integer(FControl.Count));
   Assert.AreEqual(Int64(5000000000), FControl.Big);
   Assert.AreEqual(Ord(TSampleKind.Third), Ord(FControl.Kind));
   Assert.IsTrue(TSampleKind.First in FControl.Kinds);
@@ -229,7 +229,7 @@ begin
   // Ereignisse gehen über die Ereignis-Zuordnungen, nicht als Eigenschaft.
   Assert.Contains(WriteTo(FControl, Change('Button1', 'OnChange', 'Button1Change')), 'OnChange');
   Assert.AreEqual('', FControl.Caption);
-  Assert.AreEqual(3, FControl.Count);
+  Assert.AreEqual(3, Integer(FControl.Count));
 end;
 
 procedure TAtlasFormPropertyValuesTests.SetElementsAreCheckedBeforeWriting;
@@ -260,7 +260,7 @@ begin
   Assert.AreEqual('', WriteTo(FControl, Removal('Button1', 'Count')));
   Assert.AreEqual('', WriteTo(FControl, Removal('Button1', 'Kind')));
   Assert.AreEqual('', FControl.Caption);
-  Assert.AreEqual(3, FControl.Count);
+  Assert.AreEqual(3, Integer(FControl.Count));
   Assert.AreEqual(Ord(TSampleKind.Second), Ord(FControl.Kind));
   // Ohne default-Angabe kein Vorgabewert.
   Assert.Contains(WriteTo(FControl, Removal('Button1', 'Ratio')), 'Ratio');
@@ -279,9 +279,9 @@ begin
   Assert.AreEqual(2, Integer(Length(mTargets)));
   Assert.AreSame(TObject(FControl.Font), mTargets[1]);
   // Nur geprüft.
-  Assert.AreEqual(3, FControl.Count);
+  Assert.AreEqual(3, Integer(FControl.Count));
   TAtlasFormPropertyValues.Apply(mTargets, mProps, mChanges);
-  Assert.AreEqual(7, FControl.Count);
+  Assert.AreEqual(7, Integer(FControl.Count));
   Assert.AreEqual('Arial', FControl.Font.Name);
   Assert.AreSame(FRoot, TAtlasFormPropertyValues.ComponentOf(FRoot, ''));
   Assert.AreSame(TComponent(FControl), TAtlasFormPropertyValues.ComponentOf(FRoot, 'Button1'));
@@ -297,7 +297,7 @@ begin
   Assert.StartsWith('Button1: ', TAtlasFormPropertyValues.Check(FRoot,
     TArray<TAtlasFormPropertyChange>.Create(Change('Button1', 'Count', '7'), Change('Button1', 'Count', 'x')),
     mTargets, mProps));
-  Assert.AreEqual(3, FControl.Count);
+  Assert.AreEqual(3, Integer(FControl.Count));
   Assert.Contains(TAtlasFormPropertyValues.Check(FRoot,
     TArray<TAtlasFormPropertyChange>.Create(Change('Button2', 'Count', '7')), mTargets, mProps), 'Button2');
   Assert.AreEqual(0, Integer(Length(mTargets)));

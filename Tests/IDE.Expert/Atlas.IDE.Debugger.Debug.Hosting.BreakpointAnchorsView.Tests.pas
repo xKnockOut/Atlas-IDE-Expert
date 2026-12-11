@@ -82,12 +82,12 @@ begin
   try
     mDialog.HandleNeeded;
     mDialog.Fill;
-    Assert.AreEqual(2, mDialog.OrphanList.Items.Count);
+    Assert.AreEqual(2, Integer(mDialog.OrphanList.Items.Count));
     mDialog.Act(False);
-    Assert.AreEqual(2, mDialog.OrphanList.Items.Count, 'Fehlgeschlagen: Eintrag bleibt');
+    Assert.AreEqual(2, Integer(mDialog.OrphanList.Items.Count), 'Fehlgeschlagen: Eintrag bleibt');
     mSucceed := True;
     mDialog.Act(True);
-    Assert.AreEqual(1, mDialog.OrphanList.Items.Count);
+    Assert.AreEqual(1, Integer(mDialog.OrphanList.Items.Count));
     Assert.AreEqual(1, Integer(Length(mDialog.Orphans)));
     Assert.AreEqual(7, mDialog.Orphans[0].Item.Line);
     Assert.AreEqual('41:False;41:True;', mCalls);

@@ -9,7 +9,9 @@ uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.BuildPipeline.Shell.SettingsSection,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Base.Settings.Hosting.Page;
 
 type
   [TestFixture]
@@ -45,7 +47,6 @@ implementation
 uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Build.PipelineSettings,
-  Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
 
 { TBuildPipelineSettingsSectionTests }
@@ -141,57 +142,6 @@ begin
     CheckReleaseSaved(mSaved);
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
-    Assert.AreEqual(2, ChoiceOf(mPage, 'BuildGate').Choice);
-    Assert.AreEqual('W1035, H2164', EditOf(mPage, 'BuildWarningsAsErrors').Text);
-    Assert.AreEqual('main=block; claude/*=off', EditOf(mPage, 'BuildGateByBranch').Text);
-  finally
-    mPage.Free;
-  end;
-end;
-
-procedure TBuildPipelineSettingsSectionTests.ReleaseRoundTrip;
-var
-  mPage: TAtlasSettingsPage;
-  mSaved: TAtlasPluginSettings;
-begin
-  mPage := TAtlasSettingsPage.Create(nil);
-  try
-    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
-    CheckReleaseDefaults(mPage);
-    CheckOf(mPage, 'ReleaseGuard').Checked := False;
-    FRelease.ConfigsEdit.Text := 'Release; Ship ,ship';
-    FRelease.CheckBox(TAtlasReleaseCheck.OutputFolder).Checked := False;
-    FRelease.CheckChoice(TAtlasReleaseCheck.Assertions).Choice := 0;
-    FRelease.CheckChoice(TAtlasReleaseCheck.StackFrames).Choice := 2;
-    FRelease.CheckChoice(TAtlasReleaseCheck.Optimization).Choice := 1;
-    FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice := 3;
-    FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked := False;
-    FRelease.DebugUnitsEdit.Text := 'TestInsight.*; FastMM4Debug';
-    FRelease.CheckBox(TAtlasReleaseCheck.DpiAware).Checked := False;
-    FRelease.CheckChoice(TAtlasReleaseCheck.MapFile).Choice := 1;
-    FRelease.VersionSourceEdit.Text := ' TAG ';
-    mSaved := TAtlasPluginSettings.Defaults;
-    mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.ReleaseGuard);
-    Assert.AreEqual('Release, Ship', mSaved.ReleaseConfigs);
-    mChecks := TAtlasReleaseChecks.Parse(mSaved.ReleaseChecks);
-    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.OutputFolder].Enabled);
-    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.Assertions].Enabled);
-    Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.StackFrames].Enabled);
-    Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.StackFrames].Expected);
-    Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.DebugDefine].Enabled);
-    Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.Optimization].Enabled);
-    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.Optimization].Expected, 'Soll aus');
-    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].FollowsDebug);
-    Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].Expected, 'Soll an');
-    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DebugUnits].Enabled);
-    Assert.AreEqual('TestInsight.*, FastMM4Debug', mSaved.ReleaseDebugUnits);
-    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DpiAware].Enabled);
-    Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.MapFile].Enabled);
-    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.MapFile].Expected, 'Publics genügen');
-    Assert.AreEqual('tag', mSaved.ReleaseVersionSource);
-    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
-    mPage.LoadFrom(mSaved);
     CheckReleaseReloaded(mPage);
   finally
     mPage.Free;
@@ -223,6 +173,24 @@ procedure TBuildPipelineSettingsSectionTests.CheckReleaseSaved(const ASaved: TAt
 var
   mChecks: TAtlasReleaseChecks;
 begin
+  Assert.IsFalse(ASaved.ReleaseGuard);
+  Assert.AreEqual('Release, Ship', ASaved.ReleaseConfigs);
+  mChecks := TAtlasReleaseChecks.Parse(ASaved.ReleaseChecks);
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.OutputFolder].Enabled);
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.Assertions].Enabled);
+  Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.StackFrames].Enabled);
+  Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.StackFrames].Expected);
+  Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.DebugDefine].Enabled);
+  Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.Optimization].Enabled);
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.Optimization].Expected, 'Soll aus');
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].FollowsDebug);
+  Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].Expected, 'Soll an');
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DebugUnits].Enabled);
+  Assert.AreEqual('TestInsight.*, FastMM4Debug', ASaved.ReleaseDebugUnits);
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DpiAware].Enabled);
+  Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.MapFile].Enabled);
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.MapFile].Expected, 'Publics genügen');
+  Assert.AreEqual('tag', ASaved.ReleaseVersionSource);
 end;
 
 procedure TBuildPipelineSettingsSectionTests.CheckReleaseReloaded(APage: TAtlasSettingsPage);

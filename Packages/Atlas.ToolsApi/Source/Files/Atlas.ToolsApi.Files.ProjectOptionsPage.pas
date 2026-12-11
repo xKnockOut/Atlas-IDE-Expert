@@ -67,7 +67,8 @@ type
   end;
 
 type
-  PWindowList = ^TArray<HWND>;
+  TWindowArray = TArray<HWND>;
+  PWindowList = ^TWindowArray;
 
 /// <summary>Sammelt jedes Fenster der Klasse SysTreeView32 unter dem Dialog in der Liste, auf die ALParam zeigt.
 /// </summary>

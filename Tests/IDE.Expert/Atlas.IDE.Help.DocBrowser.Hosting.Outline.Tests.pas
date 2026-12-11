@@ -176,7 +176,7 @@ begin
     mHistory.GoBack(mAddress);
     mHistory.Visit(Address('Basis', 'C'));
     Assert.IsFalse(mHistory.CanGoForward, 'B ist weg');
-    Assert.AreEqual(2, mHistory.Count);
+    Assert.AreEqual(2, Integer(mHistory.Count));
     Assert.IsTrue(mHistory.GoBack(mAddress));
     Assert.AreEqual('A', mAddress.Path);
   finally
@@ -193,7 +193,7 @@ begin
     mHistory.Visit(Address('Basis', 'TBasis'));
     mHistory.Visit(Address('basis', 'tbasis'));
     mHistory.Visit(Default(TAtlasDocAddress));
-    Assert.AreEqual(1, mHistory.Count);
+    Assert.AreEqual(1, Integer(mHistory.Count));
   finally
     mHistory.Free;
   end;

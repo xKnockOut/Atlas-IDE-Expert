@@ -141,6 +141,10 @@ uses
 
 {$R *.dfm}
 
+type
+  /// <summary>Zugriff auf das geschützte AutoSize von TControl (Knöpfe und Kontrollkästchen zeigen es nicht).</summary>
+  TAutoSizeAccess = class(TControl);
+
 const
   /// <summary>Spaltenbreiten der Tabelle bei 96 dpi; die erste Spalte nimmt den Rest, mindestens cNameWidth.</summary>
   cNameWidth = 260;
@@ -197,7 +201,7 @@ begin
   Result.Parent := AFrame.FParts.Top;
   Result.AlignWithMargins := True;
   Result.Caption := TAtlasBaselineWindowStrings.Text(AText);
-  Result.AutoSize := True;
+  TAutoSizeAccess(Result).AutoSize := True;
   Result.OnClick := AOnClick;
 end;
 

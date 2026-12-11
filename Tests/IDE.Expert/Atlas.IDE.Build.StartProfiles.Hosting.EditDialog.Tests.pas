@@ -133,7 +133,7 @@ begin
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.List.Items[1].Selected := True;
     Assert.AreEqual('Alte Aufgabe (nicht gefunden)', mDialog.Fields.AfterCombo.Text, 'die fehlende Aufgabe bleibt sichtbar');
-    Assert.AreEqual(5, mDialog.Fields.AfterCombo.Items.Count, 'keine, drei Aufgaben und die fehlende');
+    Assert.AreEqual(5, Integer(mDialog.Fields.AfterCombo.Items.Count), 'keine, drei Aufgaben und die fehlende');
     Assert.AreEqual<TAtlasSignalKind>(TAtlasSignalKind.Warn, mDialog.NoteLabel.Kind);
     Assert.IsTrue(Pos('Alte Aufgabe', mDialog.NoteLabel.Caption) > 0);
     Assert.IsTrue(mDialog.SaveButton.Enabled, 'eine fehlende Aufgabe verhindert Speichern nicht');
@@ -194,7 +194,7 @@ begin
     mDialog.DeleteButton.Click;
     Assert.AreEqual(4, Integer(mDialog.List.Items.Count));
     Assert.AreEqual(3, mDialog.List.Selected.Index, 'die davor ist gewählt');
-    Assert.AreEqual(4, FModel.Count);
+    Assert.AreEqual(4, Integer(FModel.Count));
     Assert.IsTrue(FModel.Changed);
   finally
     mDialog.Free;

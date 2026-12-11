@@ -136,7 +136,7 @@ begin
   Result := FindFirst(AFileName, faAnyFile, mFind) = 0;
   if Result then
   begin
-    AStamp := mFind.Time;
+    AStamp := Round(mFind.TimeStamp * MSecsPerDay);
     ASize := mFind.Size;
     FindClose(mFind);
   end;

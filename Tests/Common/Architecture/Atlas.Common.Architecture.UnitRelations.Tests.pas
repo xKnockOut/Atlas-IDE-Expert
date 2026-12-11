@@ -528,7 +528,7 @@ begin
     Assert.AreEqual('Unten', mJson.GetValue<string>('unit'));
     Assert.AreEqual(FileOf('Unten'), mJson.GetValue<string>('file'));
     mCycles := mJson.GetValue<TJSONArray>('cycles');
-    Assert.AreEqual(2, mCycles.Count);
+    Assert.AreEqual(2, Integer(mCycles.Count));
     Assert.AreEqual('Mitte', (mCycles.Items[0] as TJSONObject).GetValue<string>('name'));
     Assert.AreEqual(FileOf('Mitte'), (mCycles.Items[0] as TJSONObject).GetValue<string>('file'));
     Assert.AreEqual('Unten → Mitte → Unten', (mCycles.Items[0] as TJSONObject).GetValue('interfacePath').Value);

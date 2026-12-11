@@ -517,7 +517,7 @@ begin
       mPatterns.AddBaselined(Format('Packages/Atlas.Common/Source/Old%d.pas', [I]), ReadFallback(''), mMarks);
     end;
     mGroup := mPatterns.Report(NoOption)[0].Groups[0];
-    Assert.AreEqual(12, mGroup.Count);
+    Assert.AreEqual(12, Integer(mGroup.Count));
     Assert.AreEqual(6, mGroup.Suppressions);
     Assert.AreEqual(6, mGroup.Baselined);
   finally

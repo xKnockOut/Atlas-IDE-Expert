@@ -33,6 +33,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Text.Json,
   Atlas.Common.JsonRpc.Contract,
@@ -113,7 +114,7 @@ var
   mCommand: TLspGroupAffected;
 begin
   mArgs := TJSONObject.ParseJSONValue('[' + AOptions + ']') as TJSONArray;
-  mCommand := TLspGroupAffected.Create(ACheck, Reader);
+  mCommand := TLspGroupAffected.Create(ACheck, Reader());
   try
     Result := mCommand.Execute(mArgs);
   finally

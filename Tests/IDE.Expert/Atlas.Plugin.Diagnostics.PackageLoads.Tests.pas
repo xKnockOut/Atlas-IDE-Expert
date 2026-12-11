@@ -217,7 +217,7 @@ begin
   begin
     mHistory.Add(TArray<TAtlasPackageLoad>.Create(Row('a.bpl', mIndex * 10)));
   end;
-  Assert.AreEqual(5, mHistory.Count);
+  Assert.AreEqual(5, Integer(mHistory.Count));
   // 30, 40, 50, 60, 70 bleiben.
   Assert.AreEqual(Int64(50), mHistory.Typical('a.bpl'));
 end;
@@ -230,7 +230,7 @@ begin
   mHistory.Add(TArray<TAtlasPackageLoad>.Create(Row('a.bpl', 10), Row('b.bpl', 20)));
   mHistory.Add(TArray<TAtlasPackageLoad>.Create(Row('a.bpl', 30)));
   mBack := TAtlasPackageLoadHistory.Parse(mHistory.Text);
-  Assert.AreEqual(2, mBack.Count);
+  Assert.AreEqual(2, Integer(mBack.Count));
   Assert.AreEqual(Int64(20), mBack.Typical('a.bpl'));
   Assert.AreEqual(Int64(20), mBack.Typical('b.bpl'));
 end;
@@ -241,7 +241,7 @@ var
 begin
   mHistory := TAtlasPackageLoadHistory.Parse('murks' + sLineBreak + 'a.bpl=x' + sLineBreak + 'a.bpl=-3' +
     sLineBreak + sLineBreak + 'a.bpl=12;b.bpl' + sLineBreak);
-  Assert.AreEqual(1, mHistory.Count);
+  Assert.AreEqual(1, Integer(mHistory.Count));
   Assert.AreEqual(Int64(12), mHistory.Typical('a.bpl'));
   Assert.AreEqual(Int64(-1), mHistory.Typical('b.bpl'));
 end;
@@ -255,7 +255,7 @@ begin
   mEstimated := Row('rtl.bpl', 90);
   mEstimated.Estimated := True;
   mHistory.Add(TArray<TAtlasPackageLoad>.Create(mEstimated));
-  Assert.AreEqual(0, mHistory.Count);
+  Assert.AreEqual(0, Integer(mHistory.Count));
   mHistory.Add(TArray<TAtlasPackageLoad>.Create(mEstimated, Row('a.bpl', 5)));
   Assert.AreEqual(Int64(-1), mHistory.Typical('rtl.bpl'));
   Assert.AreEqual(Int64(5), mHistory.Typical('a.bpl'));

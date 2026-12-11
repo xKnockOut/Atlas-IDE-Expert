@@ -357,18 +357,17 @@ begin
   Assert.IsTrue(mItems[0].Location = TRuntimeLocation.SearchPath);
   Assert.AreEqual(cPathA + '\midas.dll', mItems[0].Info.FileName);
   Assert.AreEqual('1.2.3.4', mItems[0].Info.Version);
-  Assert.AreEqual(64, Length(mItems[0].Info.Sha256));
+  Assert.AreEqual(64, Integer(Length(mItems[0].Info.Sha256)));
   Assert.AreEqual('DBClient', mItems[0].Info.Reason);
   Assert.IsTrue(mItems[0].CanCopy);
 end;
 
 procedure TRuntimeFilesReportTests.KeepsFoundPathAndClassifiesIt;
 var
-  mFiles: TFakeSbomFiles;
   mSystem: IRuntimeFileSystem;
   mItems: TArray<TRuntimeReportItem>;
 begin
-  mFiles := Fake(mSystem);
+  Fake(mSystem);
   mItems := TRuntimeReport.Build(mSystem, [Known('a.dll', 'x', cProgramFolder + '\a.dll', TRuntimeFileKind.Library_),
     Known('b.dll', 'x', 'C:\Zoo\b.dll', TRuntimeFileKind.Library_)], SearchSpec);
   Assert.IsTrue(mItems[0].Location = TRuntimeLocation.ProgramFolder);

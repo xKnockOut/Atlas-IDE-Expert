@@ -207,8 +207,8 @@ end;
 
 procedure TControlWithoutParentTests.OwnerDataCount;
 begin
-  Assert.AreEqual(1, Length(Findings(VclUnit('  mX: TListView;'#10, '  mX := TListView.Create(AOwner);'#10 +
-    '  mX.OwnerData := True;'#10'  mX.Items.Count := 5;'#10))));
+  Assert.AreEqual(1, Integer(Length(Findings(VclUnit('  mX: TListView;'#10, '  mX := TListView.Create(AOwner);'#10 +
+    '  mX.OwnerData := True;'#10'  mX.Items.Count := 5;'#10)))));
   // Ohne OwnerData ist Items.Count kein Zugriff, der ein Fenster braucht.
   Assert.AreEqual(0, CountFor('TListView', 'mX.Items.Count := 5;', ''));
 end;
