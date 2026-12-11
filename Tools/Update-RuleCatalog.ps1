@@ -266,6 +266,8 @@ foreach ($Language in $Overlays.Keys) {
 $PartLimit = 1900
 $PartPrefix = 'Rules.Catalog.Data.'
 $CompilerLevelParts = [ordered]@{ 'A' = 'CompilerSyntax'; 'B' = 'CompilerNames'; 'T' = 'CompilerTypes' }
+# Kennungen der Regeln, die find-bugs im Teil Ownership abgibt (Wortteile der Kennung, getrennt durch -).
+$OwnershipPattern = '(^|-)(free|freed|leak|leaked|owned|owner|destroy|destructor|dangling)(-|$)'
 
 function ConvertTo-DelphiLine([string] $Line) {
     $Chunks = for ($I = 0; $I -lt [Math]::Max(1, $Line.Length); $I += 200) {
@@ -312,13 +314,21 @@ function Get-PartName($Rule) {
     if ($Rule.group -eq 'compiler') {
         return $CompilerLevelParts[[string]$Rule.level]
     }
+    # find-bugs füllt eine Unit bis zur Grenze: Regeln zu Freigabe und Besitz von Objekten (Leck-Regeln) stehen im
+    # Teil Ownership.
+    if ($Rule.group -eq 'find-bugs' -and ([string]$Rule.id) -match $OwnershipPattern) {
+        return 'Ownership'
+    }
     (@(([string]$Rule.group) -split '-') | ForEach-Object { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) }) -join ''
 }
 
 # Reihenfolge der Teile: Gruppen wie auf der Einstellungsseite, compiler als seine drei Stufen.
 $PartOrder = foreach ($Group in $GroupNames.Keys) {
     if ($Group -eq 'compiler') { $CompilerLevelParts.Values }
-    else { Get-PartName ([pscustomobject]@{ group = $Group }) }
+    else {
+        Get-PartName ([pscustomobject]@{ group = $Group; id = '' })
+        if ($Group -eq 'find-bugs') { 'Ownership' }
+    }
 }
 $PartOfRule = @{}
 foreach ($Rule in $Base.rules) {
