@@ -1,0 +1,2 @@
+### Neu
+- Prüfregel `stream-wrapper-owns-nothing` (#3836, Warnung): `TStreamReader`, `TStreamWriter`, `TBinaryReader` und `TBinaryWriter` geben den übergebenen Strom nur frei, wenn der Besitz ausdrücklich verlangt wird. Ein neuer Strom oder eine lokale Stromvariable, die an so einen Wrapper geht und nirgends freigegeben wird, leckt den Strom und hält die Datei offen. Option `wrapperClasses` für weitere Klassen; sichere Korrektur: `OwnStream` hinter dem `Create` bzw. `AOwnsStream = True`.

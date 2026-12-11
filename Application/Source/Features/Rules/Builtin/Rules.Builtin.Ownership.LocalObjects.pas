@@ -76,6 +76,9 @@ function ConstructorCall(AValue: TSyntaxNode; out ACall: TConstructorCall): Bool
 /// <summary>Typ einer Variablendeklaration (VarDecl oder InlineVar); '' ohne Typangabe.</summary>
 function DeclaredType(ADecl: TSyntaxNode): string;
 
+/// <summary>Anfangswert einer Inline-Variablen; nil ohne.</summary>
+function InlineValue(ADecl: TSyntaxNode): TSyntaxNode;
+
 /// <summary>Registriert local-object-not-freed und created-result-not-freed.</summary>
 procedure RegisterOwnershipLocalObjectRules(const ARegistry: TRuleRegistry);
 

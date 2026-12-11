@@ -149,6 +149,7 @@ uses
   Rules.Builtin.Ownership.CreateOrder in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.CreateOrder.pas',
   Rules.Builtin.Ownership.Interfaces in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.Interfaces.pas',
   Rules.Builtin.Ownership.ConstInterfaceArgs in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.ConstInterfaceArgs.pas',
+  Rules.Builtin.Ownership.StreamWrappers in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.StreamWrappers.pas',
   Rules.Builtin.Ownership.LocalObjects in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.LocalObjects.pas',
   Rules.Builtin.Ownership.MethodReferences in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.MethodReferences.pas',
   Rules.Builtin.Ownership.RawMemory in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.RawMemory.pas',
