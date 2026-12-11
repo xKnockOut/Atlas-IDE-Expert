@@ -768,6 +768,7 @@ Atlas.Common.Architecture.UnitSplit.Tests
 Atlas.Common.Architecture.UnitSplit.Report.Tests
 Atlas.Common.Architecture.UnitSplit.Writer.Tests
 Atlas.Common.Architecture.UnitSplit.Clients.Tests
+Atlas.Common.Architecture.UnitSplit.Companions.Tests
 Atlas.Common.Architecture.UsesGraph.Tests
 Atlas.Common.Architecture.UsesLocator.Tests
 Atlas.Common.Architecture.UsesService.Tests
@@ -2163,6 +2164,7 @@ Editing.Providers.MethodOrder.Tests
 Editing.Providers.SlashCommands.Tests
 Adapters.Lsp.InheritanceDepths.Tests
 Adapters.Lsp.DcuFiles.Tests
+Adapters.Lsp.CompanionFiles.Tests
 Adapters.Lsp.OwnershipReport.Tests
 Adapters.Lsp.RuleDiagnostics.Tests
 Adapters.Lsp.RuleActions.Tests

@@ -23,6 +23,10 @@ type
     procedure SplitsOverTheProject;
     [Test]
     procedure RefusesExistingUnit;
+    [Test]
+    procedure FollowsCompanionFiles;
+    [Test]
+    procedure TestUnitNamesTheNewUnits;
   end;
 
 implementation
@@ -45,6 +49,14 @@ const
   cKasseFile = 'C:\P\Kasse.pas';
   cProgramFile = 'C:\P\Projekt.dpr';
   cProjectFile = 'C:\P\Projekt.dproj';
+  cTestProgramFile = 'C:\P\Tests\Tests.dpr';
+  cDocFile = 'C:\P\Doku.md';
+  cTestUnitFile = 'C:\P\Lager.Tests.pas';
+  cTextTestUnit =
+    'unit Lager.Tests;'#10'interface'#10'implementation'#10'uses'#10'  Lager;'#10'end.'#10;
+  cTextTestProgram =
+    'program Tests;'#10'uses'#10'  Lager in ''..\Lager.pas'';'#10'begin'#10'end.'#10;
+  cTextDoc = '| Lager | Lager nimmt Waren auf |'#10;
 
   cUnitLager =
     'unit Lager;'#10 +
@@ -99,6 +111,18 @@ begin
   else if SameText(AFileName, cProjectFile) then
   begin
     Result := cTextProject;
+  end
+  else if SameText(AFileName, cTestProgramFile) then
+  begin
+    Result := cTextTestProgram;
+  end
+  else if SameText(AFileName, cDocFile) then
+  begin
+    Result := cTextDoc;
+  end
+  else if SameText(AFileName, cTestUnitFile) then
+  begin
+    Result := cTextTestUnit;
   end;
 end;
 
@@ -133,6 +157,25 @@ begin
   finally
     mOptions.Free;
   end;
+end;
+
+/// <summary>documentChanges der Antwort; prüft, dass sie vorhanden sind.</summary>
+function ChangesOf(AAnswer: TJSONObject): TJSONArray;
+var
+  mEdit: TJSONObject;
+begin
+  Result := nil;
+  Assert.IsTrue(AAnswer.TryGetValue<TJSONObject>('edit', mEdit), 'edit fehlt');
+  Assert.IsTrue(mEdit.TryGetValue<TJSONArray>('documentChanges', Result), 'documentChanges fehlen');
+end;
+
+/// <summary>Hinweise der Antwort als JSON-Text.</summary>
+function WarningsOf(AAnswer: TJSONObject): string;
+var
+  mWarnings: TJSONArray;
+begin
+  Assert.IsTrue(AAnswer.TryGetValue<TJSONArray>('warnings', mWarnings), 'warnings fehlen');
+  Result := mWarnings.ToJSON;
 end;
 
 { TSplitUnitProtocolTests }
@@ -250,6 +293,81 @@ begin
       begin
         TSplitUnitProtocol.Execute(mTree, cLagerFile, cUnitLager, 10, Groups('Kasse'), Context).Free;
       end, EJsonRpcError);
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TSplitUnitProtocolTests.FollowsCompanionFiles;
+var
+  mTree: TSyntaxTree;
+  mAnswer, mDocument: TJSONObject;
+  mItem: TJSONValue;
+  mContext: TSplitUnitContext;
+  mWarnings: string;
+  mFound: Boolean;
+begin
+  mTree := TSyntaxTreeCache.Parse(cUnitLager);
+  try
+    mContext := Context;
+    mContext.Companions := [cTestProgramFile, cDocFile, cProgramFile];
+    mAnswer := TSplitUnitProtocol.Execute(mTree, cLagerFile, cUnitLager, 10, Groups('Lager.Shelf'), mContext);
+    try
+      mFound := False;
+      for mItem in ChangesOf(mAnswer) do
+      begin
+        mDocument := TJSONObject(mItem);
+        if (mDocument.GetValue('textDocument') <> nil) and
+          ((mDocument.GetValue('textDocument') as TJSONObject).GetValue('uri').Value =
+          TDocumentUris.FromPath(cTestProgramFile)) then
+        begin
+          mFound := True;
+          Assert.AreEqual('program Tests;'#10'uses'#10'  Lager in ''..\Lager.pas'','#10 +
+            '  Lager.Shelf in ''..\Lager.Shelf.pas'';'#10'begin'#10'end.'#10, ApplyDocument(cTextTestProgram, mDocument));
+        end;
+      end;
+      Assert.IsTrue(mFound, 'Tests.dpr ohne Änderung');
+      mWarnings := WarningsOf(mAnswer);
+      Assert.Contains(mWarnings, 'Doku.md');
+      Assert.AreEqual(0, Pos('Projekt.dpr', mWarnings), 'Das Hauptprogramm des Projekts trägt RegisterUnit ein');
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TSplitUnitProtocolTests.TestUnitNamesTheNewUnits;
+var
+  mTree: TSyntaxTree;
+  mAnswer, mDocument: TJSONObject;
+  mItem: TJSONValue;
+  mContext: TSplitUnitContext;
+  mFound: Boolean;
+begin
+  mTree := TSyntaxTreeCache.Parse(cUnitLager);
+  try
+    mContext := Context;
+    mContext.TestUnit := cTestUnitFile;
+    mAnswer := TSplitUnitProtocol.Execute(mTree, cLagerFile, cUnitLager, 10, Groups('Lager.Shelf'), mContext);
+    try
+      mFound := False;
+      for mItem in ChangesOf(mAnswer) do
+      begin
+        mDocument := TJSONObject(mItem);
+        if (mDocument.GetValue('textDocument') <> nil) and
+          ((mDocument.GetValue('textDocument') as TJSONObject).GetValue('uri').Value =
+          TDocumentUris.FromPath(cTestUnitFile)) then
+        begin
+          mFound := True;
+          Assert.Contains(ApplyDocument(cTextTestUnit, mDocument), '  Lager, Lager.Shelf;');
+        end;
+      end;
+      Assert.IsTrue(mFound, 'Testunit ohne Änderung');
+    finally
+      mAnswer.Free;
+    end;
   finally
     mTree.Free;
   end;

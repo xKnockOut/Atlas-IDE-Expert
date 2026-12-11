@@ -16,6 +16,8 @@ type
   private
     /// <summary>Die Datei liegt auf der Platte oder ist im Editor geöffnet.</summary>
     function Exists(const AFileName: string): Boolean;
+    /// <summary>Datei der Testunit &lt;Name&gt;.Tests aus dem Index; '' ohne.</summary>
+    function TestUnitOf(const AUnitName: string): string;
     function Analyze(const AArguments: TJSONArray): TJSONValue;
     function Apply(const AArguments: TJSONArray): TJSONValue;
   public
@@ -29,6 +31,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Index.Contract,
+  Atlas.Text.Names,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Architecture.UnitSplit,
@@ -55,6 +59,17 @@ end;
 function TShellSplitUnitRefactorings.Exists(const AFileName: string): Boolean;
 begin
   Result := SourceExists(AFileName);
+end;
+
+function TShellSplitUnitRefactorings.TestUnitOf(const AUnitName: string): string;
+var
+  mUnit: TUnitIndex;
+begin
+  Result := '';
+  if (Index <> nil) and Index.FindUnit(AUnitName + '.Tests', mUnit) and not mUnit.Library_ then
+  begin
+    Result := mUnit.FileName;
+  end;
 end;
 
 function TShellSplitUnitRefactorings.Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
@@ -113,6 +128,8 @@ begin
   mContext := Default(TSplitUnitContext);
   mContext.Index := Index;
   mContext.Files := ProjectFiles;
+  mContext.Companions := CompanionFiles(mFileName);
+  mContext.TestUnit := TestUnitOf(TTextNames.UnitNameOf(mFileName));
   mContext.ReadText := Reader;
   mContext.Exists := Exists;
   mContext.HasProject := Project(mFileName, mContext.Project);

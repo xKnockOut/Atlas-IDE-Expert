@@ -110,12 +110,14 @@ const
   cClientPrefix = 'atlas.';
   cServerPrefix = 'atlas.server.';
   cPrepareSuffix = '.prepare';
+  cApplySuffix = '.apply';
   cChoicesArgument = 'choices';
 
 type
   /// <summary>Wie die Argumente zum Befehl kommen: Slots ersetzen Argumente des Plugin-Befehls (Vorgabe ist dessen
-  /// Wert), Prepared baut ein Anfrageobjekt aus der Vorbereitung und args.</summary>
-  TRefactorShape = (Slots, Prepared);
+  /// Wert), Prepared baut ein Anfrageobjekt aus der Vorbereitung und args, Applied führt atlas.server.&lt;Art&gt;.apply
+  /// mit [uri, {Name: Wert}] aus (Unit aufteilen, #3851).</summary>
+  TRefactorShape = (Slots, Prepared, Applied);
 
   /// <summary>Umbau mit Befehl. Params: "Name:Typ@Stelle" bzw. bei Prepared "Name:Typ", durch ";" getrennt. Typen:
   /// string, boolean, ids (Nummern oder Namen der Mitglieder), names, parameters. Slot: Stelle der Anfrage im
@@ -128,7 +130,7 @@ type
   end;
 
 const
-  cKinds: array[0..19] of TRefactorKindSpec = (
+  cKinds: array[0..20] of TRefactorKindSpec = (
     (Key: 'promoteVariable'; Shape: TRefactorShape.Slots; Params: 'name:string@2'; Slot: 0),
     (Key: 'invertBoolean'; Shape: TRefactorShape.Slots; Params: 'name:string@2'; Slot: 0),
     (Key: 'anonymousMethod'; Shape: TRefactorShape.Slots; Params: 'name:string@2'; Slot: 0),
@@ -153,7 +155,8 @@ const
       Params: 'name:string;field:string;unit:string;members:ids;rewriteCallers:boolean;accessor:string'; Slot: 2),
     (Key: 'changeType'; Shape: TRefactorShape.Prepared; Params: 'newType:string;members:ids'; Slot: 2),
     (Key: 'moveMember'; Shape: TRefactorShape.Prepared; Params: 'members:ids;abstract:ids;targets:names;option:boolean';
-      Slot: 3));
+      Slot: 3),
+    (Key: 'splitUnit'; Shape: TRefactorShape.Applied; Params: 'groups:groups@1'; Slot: 0));
 
 type
   /// <summary>Ein Argument eines Umbaus.</summary>
@@ -223,9 +226,9 @@ end;
 /// <summary>Schreibweise eines Argumenttyps; Listen mit ihrem Aufbau.</summary>
 function TypeShape(const ATypeName: string): string;
 const
-  cTypeNames: array[0..3] of string = ('ids', 'names', 'numbers', 'parameters');
-  cShapes: array[0..3] of string = ('[id | name, …]', '[name, …]', '[number, …]',
-    '[{origin?, name, type, modifier?, value?}, …]');
+  cTypeNames: array[0..4] of string = ('ids', 'names', 'numbers', 'parameters', 'groups');
+  cShapes: array[0..4] of string = ('[id | name, …]', '[name, …]', '[number, …]',
+    '[{origin?, name, type, modifier?, value?}, …]', '[{unit, members: [name, …]}, …]');
 var
   mIndex: Integer;
 begin
@@ -1188,9 +1191,29 @@ begin
   Result.Preview := TJsonRead.Text(mAnswer, 'preview');
 end;
 
+/// <summary>Bei Applied steht der Wert der Stelle 1 in {Name: Wert}: [uri, {"groups": …}] statt [uri, […]]. Der
+/// Aufrufer übernimmt das Ergebnis, AArguments geht darin auf.</summary>
+function WrappedOptions(AArguments: TJSONArray; const AParams: TArray<TRefactorParam>): TJSONArray;
+var
+  mParam: TRefactorParam;
+  mOptions: TJSONObject;
+begin
+  Result := AArguments;
+  for mParam in AParams do
+  begin
+    if (mParam.Slot >= 0) and (mParam.Slot < Result.Count) and not (Result.Items[mParam.Slot] is TJSONNull) then
+    begin
+      mOptions := TJSONObject.Create;
+      mOptions.AddPair(mParam.Name, Result.Remove(mParam.Slot));
+      Result.AddElement(mOptions);
+    end;
+  end;
+end;
+
 function CommandOutcome(const ASource: TMcpRefactorSource; const AOffer: TRefactorOffer; AArgs: TJSONObject;
   out AInfo: string): TRefactorOutcome;
 var
+  mCommand: string;
   mParams: TArray<TRefactorParam>;
   mArguments: TJSONArray;
   mAnswer: TJSONValue;
@@ -1206,8 +1229,14 @@ begin
   begin
     mArguments := CommandArguments(AOffer, mParams, AArgs, SlotCount(AOffer, mParams));
   end;
+  mCommand := cServerPrefix + cKinds[AOffer.Spec].Key;
+  if cKinds[AOffer.Spec].Shape = TRefactorShape.Applied then
+  begin
+    mCommand := mCommand + cApplySuffix;
+    mArguments := WrappedOptions(mArguments, mParams);
+  end;
   try
-    mAnswer := RunCommand(ASource, cServerPrefix + cKinds[AOffer.Spec].Key, mArguments, AOffer.Title, mParams);
+    mAnswer := RunCommand(ASource, mCommand, mArguments, AOffer.Title, mParams);
   finally
     mArguments.Free;
   end;

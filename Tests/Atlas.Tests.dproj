@@ -466,6 +466,7 @@
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Report.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Writer.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Clients.Tests.pas"/>
+        <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Companions.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.UnitRelations.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.GroupOrder.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BuildFingerprint.Tests.pas"/>
@@ -4821,7 +4822,9 @@
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.InheritanceDepths.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Lsp.InheritanceDepths.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.DcuFiles.pas"/>
+        <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.CompanionFiles.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Lsp.DcuFiles.Tests.pas"/>
+        <DCCReference Include="Application\Adapters\Adapters.Lsp.CompanionFiles.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.OwnershipReport.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Lsp.OwnershipReport.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.RuleDiagnostics.pas"/>

@@ -113,6 +113,8 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 - On the left the tree of groups with their declarations and lines, on the right the uses between the groups and the warnings: cycle in the interface, widely used declarations, private or protected members, declarations that move into the interface.
 - Drag declarations into another group, F2 renames a group, "New group" adds an empty one; the server recalculates after every change. One group keeps the name of the original unit.
 - "Preview…" shows all files: the new units next to the old one, the reduced original unit, the uses of the units that use it and the entries in .dpr or .dpk and .dproj. One undo step; setting `refactoring.splitUnit` (on by default). Over MCP, `split_unit` returns the same proposal without changing anything.
+- Companion files (#3851): other project files (.dpr, .dpk, .dproj, e.g. of test projects and servers) and lists (.txt, .tsv) in the repository that list the original unit line by line get the same line for every new unit; each line appears in the preview. Files that only mention the unit in text (docs) stay unchanged; a note names them. The test unit `<Unit>.Tests` includes the new units in `uses` so that `unit-without-test` holds.
+- Over MCP, `split_unit` returns the same proposal without changes; run it with `refactor` (`kind: splitUnit`, `args: {"groups": [{"unit", "members"}]}`, preview with `dryRun`).
 
 ### Change type along the data flow
 

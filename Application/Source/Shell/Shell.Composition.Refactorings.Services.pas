@@ -7,6 +7,7 @@
 interface
 
 uses
+  System.SysUtils,
   System.JSON,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
@@ -49,6 +50,8 @@ type
     EnsureUnit: TEnsureUnitFunc;
     Namespaces: TShellNamesFunc;
     ProjectFiles: TShellNamesFunc;
+    /// <summary>Begleitdateien zu einer Datei für „Unit aufteilen“; nil = keine.</summary>
+    CompanionFilesFor: TFunc<string, TArray<string>>;
     ReadText: TReferenceReadText;
     SettingsFor: TShellRefactoringSettingsFunc;
     FormatStyleFor: TShellFormatStyleFunc;
@@ -101,6 +104,8 @@ type
     /// <summary>Die Datei liegt auf der Platte oder ist im Editor geöffnet.</summary>
     function SourceExists(const AFileName: string): Boolean;
     function ProjectFiles: TArray<string>;
+    /// <summary>Begleitdateien zu AFileName (siehe TShellRefactoringServices.CompanionFilesFor); leer ohne.</summary>
+    function CompanionFiles(const AFileName: string): TArray<string>;
     function FormatStyle(const AUri: string): TFormatStyle;
     function LanguageLevel(const AUri: string): string;
     function DelphiVersion(const AUri: string): string;
@@ -146,7 +151,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.StrUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
@@ -248,6 +252,15 @@ end;
 function TShellRefactoringPart.ProjectFiles: TArray<string>;
 begin
   Result := FServices.ProjectFiles();
+end;
+
+function TShellRefactoringPart.CompanionFiles(const AFileName: string): TArray<string>;
+begin
+  Result := nil;
+  if Assigned(FServices.CompanionFilesFor) then
+  begin
+    Result := FServices.CompanionFilesFor(AFileName);
+  end;
 end;
 
 function TShellRefactoringPart.FormatStyle(const AUri: string): TFormatStyle;

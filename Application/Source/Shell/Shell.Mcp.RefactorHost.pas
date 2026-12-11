@@ -74,6 +74,7 @@ implementation
 
 uses
   System.JSON,
+  Adapters.Lsp.CompanionFiles,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
@@ -158,6 +159,7 @@ begin
   Result.EnsureUnit := FServices.EnsureUnit;
   Result.Namespaces := FServices.Namespaces;
   Result.ProjectFiles := FServices.ProjectFiles;
+  Result.CompanionFilesFor := TLspCompanionFiles.Provider();
   Result.ReadText := ReadText;
   Result.SettingsFor :=
     function(const AUri: string): TRefactoringSettings
