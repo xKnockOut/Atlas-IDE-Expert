@@ -101,7 +101,6 @@ type
     function FindMember(const ATypeName, AMember: string; out ASymbol: TIndexSymbol): Boolean;
     function IsLost(const ACall: TConstructorCall): Boolean;
     function ResultOf(const AClassName, AMember: string): TMemberResult;
-    function VisibleHere(const ATypeName: string): Boolean;
     function InterfaceFor(const AClassName, AMember: string): string;
     function FixFor(AReceiver: TSyntaxNode; const AClassName, AMember: string): TArray<TRuleFix>;
     procedure CheckAccess(AAccess: TSyntaxNode);
@@ -218,15 +217,6 @@ begin
   end;
 end;
 
-/// <summary>Steht der Interface-Typ ATypeName unter diesem Namen auch in dieser Unit zur Verfügung?</summary>
-function TCreateResultCheck.VisibleHere(const ATypeName: string): Boolean;
-var
-  mType: TResolvedSymbol;
-begin
-  Result := FScope.Resolver.ResolveTypeTextFrom(TRuleDerived.UnitIndex(FDerived, FContext), ATypeName, mType) and
-    (mType.SymbolKind = TIndexSymbolKind.InterfaceType);
-end;
-
 /// <summary>Das einzige Interface der Klasse, das AMember deklariert; '' bei keinem oder mehreren.</summary>
 function TCreateResultCheck.InterfaceFor(const AClassName, AMember: string): string;
 var
@@ -252,7 +242,7 @@ begin
       Inc(mCount);
     end;
   end;
-  if (mCount <> 1) or not VisibleHere(Result) then
+  if (mCount <> 1) or not FScope.InterfaceVisible(Result) then
   begin
     Result := '';
   end;

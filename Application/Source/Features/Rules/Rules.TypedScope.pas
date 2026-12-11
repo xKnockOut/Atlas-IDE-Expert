@@ -44,6 +44,8 @@ type
     /// <summary>Deklaration und Typ von ANode wie TNameResolver.NodeType, aber nur bei sicher bekanntem Typ und
     /// einer Deklaration, die immer mit ANode übersetzt wird.</summary>
     function SureType(ANode: TSyntaxNode; out ASymbol, AType: TResolvedSymbol): Boolean;
+    /// <summary>Steht der Interface-Typ ATypeName unter diesem Namen auch in dieser Unit zur Verfügung?</summary>
+    function InterfaceVisible(const ATypeName: string): Boolean;
     property Resolver: TNameResolver read FResolver;
     property Values: TConstantValues read FValues;
     property FileName: string read FFileName;
@@ -85,6 +87,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.TokenCursor,
@@ -195,6 +198,14 @@ begin
   mUse := TokenFrom(FTokens, ANode.StartOffset);
   Result := TConditionalBranches.Implies(TConditionalBranches.PathAt(FPaths, mUse),
     TConditionalBranches.PathAt(FPaths, TokenAtPosition(ASymbol.Range.StartPos)));
+end;
+
+function TTypedScope.InterfaceVisible(const ATypeName: string): Boolean;
+var
+  mType: TResolvedSymbol;
+begin
+  Result := FResolver.ResolveTypeTextFrom(TRuleDerived.UnitIndex(FCache, FContext), ATypeName, mType) and
+    (mType.SymbolKind = TIndexSymbolKind.InterfaceType);
 end;
 
 function TTypedScope.SureType(ANode: TSyntaxNode; out ASymbol, AType: TResolvedSymbol): Boolean;
