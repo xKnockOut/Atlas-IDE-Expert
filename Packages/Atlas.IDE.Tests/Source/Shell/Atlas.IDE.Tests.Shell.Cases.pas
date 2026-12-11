@@ -12,6 +12,7 @@
 interface
 
 uses
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tests.Testing.Output,
   Atlas.IDE.Tests.Testing.Runner,

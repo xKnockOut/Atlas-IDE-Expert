@@ -26,6 +26,7 @@ type
 implementation
 
 uses
+  Atlas.ToolsApi.Editor.Buffer,
   Winapi.Windows,
   Winapi.ShellAPI,
   System.SysUtils,

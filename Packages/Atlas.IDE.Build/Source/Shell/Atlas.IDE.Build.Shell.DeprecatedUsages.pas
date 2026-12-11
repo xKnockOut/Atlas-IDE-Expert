@@ -27,6 +27,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Diagnostics.Contract,
   System.SysUtils,
   System.JSON,
   System.Math,

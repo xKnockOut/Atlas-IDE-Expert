@@ -79,10 +79,12 @@ end;
 procedure ProvideGutterMarks(const AScope: IAtlasModuleScope; const AScopeOf: TAtlasBranchScopeFunc);
 var
   mCoverage, mBranches, mMutation: IAtlasTestsMarks;
+  mBranchMarks: IAtlasTestsBranchMarks;
 begin
   // Erst in Variablen: ein Objekt direkt am const-Parameter würde nie freigegeben.
   mCoverage := TAtlasTestsCoverageMarks.Create;
-  mBranches := TAtlasTestsBranchMarks.Create(AScopeOf);
+  mBranchMarks := TAtlasTestsBranchMarks.Create(AScopeOf);
+  mBranches := mBranchMarks;
   mMutation := TAtlasTestsMutationMarks.Create;
   TAtlasTestsGutterLayer.ProvideIn(AScope, mCoverage, TAtlasDrawnElement.TestCoverage, TAtlasTestsMarkShape.Bar);
   // Die Zweigmarke teilt das Element der Testabdeckung: Ausblenden am Element gilt für beide.
