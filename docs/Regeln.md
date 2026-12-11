@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 105 |
+| [Fehler finden](#gruppe-find-bugs) | 106 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 7 |
@@ -103,6 +103,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`interface-object-mixed`](#interface-object-mixed) | Objekt mit Referenzzählung als Objekt und als Interface benutzt | Bug | Warnung |
 | [`create-to-const-interface-param`](#create-to-const-interface-param) | Neues Objekt direkt an einen const-Interface-Parameter | Bug | Warnung |
 | [`create-result-discarded`](#create-result-discarded) | Zugriff auf ein neues Objekt, das nirgends gespeichert wird | Bug | Warnung |
+| [`stream-wrapper-owns-nothing`](#stream-wrapper-owns-nothing) | Leser oder Schreiber gibt den Strom nicht frei | Bug | Warnung |
 | [`interface-cycle-without-weak`](#interface-cycle-without-weak) | Interfaces halten sich gegenseitig ohne [weak] | Bug | Hinweis |
 | [`stringlist-objects-leak`](#stringlist-objects-leak) | Objekte in einer TStringList ohne Besitz | Bug | Warnung |
 | [`container-items-not-freed`](#container-items-not-freed) | Objekte in einer Sammlung ohne Besitz | Bug | Warnung |
@@ -6329,6 +6330,32 @@ function RuleName: string;
 begin
   Result := (TRule.Create as IRule).Descriptor.Name;
 end;
+```
+
+<a id="stream-wrapper-owns-nothing"></a>
+### stream-wrapper-owns-nothing
+
+**Leser oder Schreiber gibt den Strom nicht frei** · Bug · Warnung · Gruppe Fehler finden
+
+TStreamReader, TStreamWriter, TBinaryReader und TBinaryWriter (und die Klassen der Option wrapperClasses) geben den übergebenen Strom nur frei, wenn der Besitz ausdrücklich verlangt wird: OwnStream direkt nach dem Create bei TStreamReader und TStreamWriter, AOwnsStream = True bei TBinaryReader und TBinaryWriter. TStreamReader.Create(TFileStream.Create(AName, fmOpenRead)) leckt den Strom und hält die Datei offen; weder local-object-not-freed (nur Variablen) noch create-without-assignment (nur eigene Anweisung) sehen ein Create, das als Argument durchgereicht wird. Gemeldet wird ein Strom, der an so einen Wrapper geht und nirgends freigegeben wird: ein neuer Strom als Argument (T.Create von TFileStream, TMemoryStream, TStringStream, TBytesStream, TResourceStream oder einem Nachfahren von TStream) oder eine lokale Stromvariable, die nur neue Ströme erhält, nur an Wrapper geht und nie freigegeben wird (Free, FreeAndNil, ein freigebender Aufruf). Still bei Besitzangabe (OwnStream auf der Variablen, die den Wrapper erhält, AOwnsStream nicht False), bei einem Dateinamen statt eines Stroms, bei Strömen aus Parametern, Feldern und Rückgabewerten und wenn der Wrapper nicht in einer lokalen Variablen oder Result landet (dann ist nicht zu sehen, wer den Besitz setzt). Konfidenz mittel. Sichere Korrektur: OwnStream als Anweisung hinter der, die den Wrapper anlegt, bzw. AOwnsStream = True als Argument (nil als Kodierung, falls keine steht); keine Korrektur für Klassen der Option.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix stream-wrapper-owns-nothing`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `wrapperClasses` | string-list | `[]` | Weitere Klassen, deren Create einen Strom als erstes Argument nimmt und ihn nur auf Wunsch freigibt (wie TStreamReader), als Klassenname. Gemeldet ohne Korrektur. |
+
+Mit Treffer:
+
+```pascal
+mReader := TStreamReader.Create(TFileStream.Create(AName, fmOpenRead));
+```
+
+Richtig:
+
+```pascal
+mReader := TStreamReader.Create(TFileStream.Create(AName, fmOpenRead));
+mReader.OwnStream;
 ```
 
 <a id="interface-cycle-without-weak"></a>

@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..621] of string = (
+  cCatalogLinesDeFindBugs: array[0..632] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -638,6 +638,24 @@ const
     '(T.Create als eigene Anweisung) und create-to-const-interface-param (das Objekt ist Argument eines const-Interface-Parameters): Hier endet die Anweisung mit dem Zugriff, das Objekt ist der Empfänger. ' +
     'Konfidenz mittel. Sichere Schnellkorrektur bei einer Klasse mit Referenzzählung: (T.Create as IX).Name, wenn die Klasse genau ein Interface hat, das den Namen deklariert; sonst keine Schnellkorrektur,' +
     ' denn eine lokale Variable mit try ... finally ändert den Ablauf."',
+    '    },',
+    '{',
+    '      "id": "stream-wrapper-owns-nothing",',
+    '      "name": "Leser oder Schreiber gibt den Strom nicht frei",',
+    '      "description": "TStreamReader, TStreamWriter, TBinaryReader und TBinaryWriter (und die Klassen der Option wrapperClasses) geben den übergebenen Strom nur frei, wenn der Besitz ausdrücklich verla' +
+    'ngt wird: OwnStream direkt nach dem Create bei TStreamReader und TStreamWriter, AOwnsStream = True bei TBinaryReader und TBinaryWriter. TStreamReader.Create(TFileStream.Create(AName, fmOpenRead)) leck' +
+    't den Strom und hält die Datei offen; weder local-object-not-freed (nur Variablen) noch create-without-assignment (nur eigene Anweisung) sehen ein Create, das als Argument durchgereicht wird. Gemeldet' +
+    ' wird ein Strom, der an so einen Wrapper geht und nirgends freigegeben wird: ein neuer Strom als Argument (T.Create von TFileStream, TMemoryStream, TStringStream, TBytesStream, TResourceStream oder ei' +
+    'nem Nachfahren von TStream) oder eine lokale Stromvariable, die nur neue Ströme erhält, nur an Wrapper geht und nie freigegeben wird (Free, FreeAndNil, ein freigebender Aufruf). Still bei Besitzangabe' +
+    ' (OwnStream auf der Variablen, die den Wrapper erhält, AOwnsStream nicht False), bei einem Dateinamen statt eines Stroms, bei Strömen aus Parametern, Feldern und Rückgabewerten und wenn der Wrapper ni' +
+    'cht in einer lokalen Variablen oder Result landet (dann ist nicht zu sehen, wer den Besitz setzt). Konfidenz mittel. Sichere Korrektur: OwnStream als Anweisung hinter der, die den Wrapper anlegt, bzw.' +
+    ' AOwnsStream = True als Argument (nil als Kodierung, falls keine steht); keine Korrektur für Klassen der Option.",',
+    '      "options": [',
+    '        {',
+    '          "name": "wrapperClasses",',
+    '          "description": "Weitere Klassen, deren Create einen Strom als erstes Argument nimmt und ihn nur auf Wunsch freigibt (wie TStreamReader), als Klassenname. Gemeldet ohne Korrektur."',
+    '        }',
+    '      ]',
     '    },',
     '{',
     '      "id": "interface-cycle-without-weak",',

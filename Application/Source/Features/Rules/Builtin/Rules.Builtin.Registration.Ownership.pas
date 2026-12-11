@@ -2,8 +2,9 @@
 
 // Anmeldung der eingebauten Prüfregeln für Besitz, Freigabe und Lecks (Felder, rohe Speicherblöcke, Objekte in
 // Stringlisten, Komponenten hinter Interfaces, lokale Objekte und Fabrikergebnisse, mehrere Objekte an einem try,
-// Methodenreferenzen und Ereignisse, Referenzzählung von Interfaces). Rules.Builtin ruft die Registration-Units nacheinander
-// auf; nach Themen aufgeteilt, damit keine Unit zu viele Units einbindet (metric-uses-count).
+// Methodenreferenzen und Ereignisse, Referenzzählung von Interfaces, Leser und Schreiber ohne Besitz am Strom).
+// Rules.Builtin ruft die Registration-Units nacheinander auf; nach Themen aufgeteilt, damit keine Unit zu viele
+// Units einbindet (metric-uses-count).
 
 interface
 
@@ -26,7 +27,8 @@ uses
   Rules.Builtin.Ownership.MethodReferences,
   Rules.Builtin.Ownership.Interfaces,
   Rules.Builtin.Ownership.ConstInterfaceArgs,
-  Rules.Builtin.Ownership.CreateResult;
+  Rules.Builtin.Ownership.CreateResult,
+  Rules.Builtin.Ownership.StreamWrappers;
 
 procedure RegisterBuiltinOwnershipRules(const ARegistry: TRuleRegistry);
 begin
@@ -41,6 +43,7 @@ begin
   RegisterOwnershipInterfaceRules(ARegistry);
   RegisterOwnershipConstInterfaceRules(ARegistry);
   RegisterOwnershipCreateResultRules(ARegistry);
+  RegisterOwnershipStreamWrapperRules(ARegistry);
 end;
 
 end.
