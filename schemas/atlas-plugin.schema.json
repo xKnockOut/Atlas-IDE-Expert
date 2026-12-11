@@ -7205,6 +7205,36 @@
       "description": "Welche Kombinationen der Befehl „Alle Kombinationen bauen“ baut: Konfiguration und Plattform, getrennt durch |, mehrere durch Komma, z. B. Debug|Win32, Release|Win64. Leer = alle Kombinationen, die das Projekt kennt. Kombinationen, die das Projekt nicht kennt, werden übersprungen",
       "x-issue": "#553"
     },
+    "BuildTwinEnabled": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.twin.enabled",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Bau-Zwilling anbieten",
+      "x-captionEn": "Offer the build twin",
+      "x-control": "Kontrollkästchen",
+      "description": "Den Befehl „Bau-Zwilling starten“ anbieten: Atlas baut die Projektgruppe in einer zweiten IDE im eigenen Registry-Profil (Skript Tools/Build-Ide.ps1), während man weiterarbeitet, und zeigt das Ergebnis im Statusfeld und in einem Fenster. Aus = kein Befehl, kein Statusfeld",
+      "x-issue": "#2303"
+    },
+    "BuildTwinScript": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.twin.script",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
+    },
+    "BuildTwinTargets": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.twin.targets",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",

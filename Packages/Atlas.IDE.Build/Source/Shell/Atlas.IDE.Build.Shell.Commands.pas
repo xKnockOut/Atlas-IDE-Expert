@@ -160,6 +160,11 @@ begin
   Result := TAtlasBuildShellProjectParts.ObsoleteBranchesStarted;
 end;
 
+function TwinVisible: Boolean;
+begin
+  Result := TAtlasBuildShellParts.TwinVisible;
+end;
+
 function StartProfilesVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.StartProfiles and TAtlasBuildShellStartProfiles.Started;
@@ -338,6 +343,9 @@ begin
     // Alle Konfigurationen und Plattformen bauen (#553): ein Befehl auf Abruf; während des Laufs bricht er ab.
     Command('Atlas.BuildMatrix', TAtlasBuildTextId.MatrixCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunMatrix), MatrixVisible),
+    // Bau-Zwilling (#2303): ein Befehl auf Abruf; während des Laufs bricht er ab.
+    Command('Atlas.BuildTwin', TAtlasBuildTextId.TwinCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunTwin), TwinVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -398,7 +406,7 @@ begin
     MenuEntry('Atlas.PathEditorSearch'), MenuEntry('Atlas.PathEditorLibrary'),
     MenuEntry('Atlas.UnitSources'),
     MenuEntry('Atlas.ConditionalSymbols'),
-    MenuEntry('Atlas.CheckDcus'), MenuEntry('Atlas.BuildMatrix')];
+    MenuEntry('Atlas.CheckDcus'), MenuEntry('Atlas.BuildMatrix'), MenuEntry('Atlas.BuildTwin')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then

@@ -41,7 +41,8 @@ type
     ObsoleteBranchesCommand, SettingsObsoleteBranches,
     DcuCheckCommand, SettingsCheckDcus,
     GroupAffectedCommand,
-    MatrixCommand, SettingsBuildMatrix);
+    MatrixCommand, SettingsBuildMatrix,
+    TwinCommand, SettingsTwinEnabled, SettingsTwinScript, SettingsTwinTargets);
 
   TAtlasBuildTexts = class
   public
@@ -150,7 +151,11 @@ const
        'melden',
      'Atlas: Betroffene Projekte der Gruppe bauen …',
      'Atlas: Alle Kombinationen bauen …',
-     'Kombinationen für „Alle Kombinationen bauen“ (Konfiguration|Plattform, Komma; leer = alle)'),
+     'Kombinationen für „Alle Kombinationen bauen“ (Konfiguration|Plattform, Komma; leer = alle)',
+     'Atlas: Bau-Zwilling starten …',
+     'Bau-Zwilling anbieten (Gruppe in einer zweiten IDE im Hintergrund bauen)',
+     'Bau-Zwilling: Pfad von Build-Ide.ps1 (leer = Tools\Build-Ide.ps1 im Projektordner oder darüber)',
+     'Bau-Zwilling: Ziele (Plattform/Konfiguration, Komma; leer = wie in der Bau-IDE)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -243,7 +248,11 @@ const
        'foreign ones and report them',
      'Atlas: Build affected projects of the group …',
      'Atlas: Build all combinations …',
-     'Combinations for “Build all combinations” (configuration|platform, comma; empty = all)'));
+     'Combinations for “Build all combinations” (configuration|platform, comma; empty = all)',
+     'Atlas: Start build twin …',
+     'Offer the build twin (build the group in a second IDE in the background)',
+     'Build twin: path of Build-Ide.ps1 (empty = Tools\Build-Ide.ps1 in the project folder or above)',
+     'Build twin: targets (platform/configuration, comma; empty = as in the build IDE)'));
 
 { TAtlasBuildTexts }
 

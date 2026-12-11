@@ -15,13 +15,16 @@ uses
 type
   TAtlasBuildShellParts = class
   public
-    /// <summary>Die fünf Teile; AScope wird erst beim Start eines Teils gerufen.</summary>
+    /// <summary>Die sechs Teile; AScope wird erst beim Start eines Teils gerufen.</summary>
     class function PostBuild(const AScope: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>; static;
     /// <summary>Eine Quelldatei wurde gespeichert (Kosten einer Änderung, #2636).</summary>
     class procedure FileSaved(const AFileName: string); static;
     /// <summary>Befehl „Alle Kombinationen bauen“ (#553) und ob er sichtbar ist.</summary>
     class procedure RunMatrix; static;
     class function MatrixVisible: Boolean; static;
+    /// <summary>Befehl „Bau-Zwilling“ (#2303) und ob er sichtbar ist.</summary>
+    class procedure RunTwin; static;
+    class function TwinVisible: Boolean; static;
   end;
 
 implementation
@@ -33,7 +36,8 @@ uses
   Atlas.IDE.Build.Shell.InternalErrors,
   Atlas.IDE.Build.Shell.TabMarkers,
   Atlas.IDE.Build.Shell.ChangeCost,
-  Atlas.IDE.Build.Shell.Matrix;
+  Atlas.IDE.Build.Shell.Matrix,
+  Atlas.IDE.Build.Shell.Twin;
 
 var
   GScopeOf: TFunc<IAtlasModuleScope>;
@@ -98,6 +102,18 @@ begin
   TAtlasBuildShellMatrix.Stop;
 end;
 
+{ Bau-Zwilling (#2303) }
+
+procedure StartTwin;
+begin
+  TAtlasBuildShellTwin.Start(GScopeOf());
+end;
+
+procedure StopTwin;
+begin
+  TAtlasBuildShellTwin.Stop;
+end;
+
 { TAtlasBuildShellParts }
 
 class procedure TAtlasBuildShellParts.FileSaved(const AFileName: string);
@@ -108,6 +124,16 @@ end;
 class procedure TAtlasBuildShellParts.RunMatrix;
 begin
   TAtlasBuildShellMatrix.Run;
+end;
+
+class procedure TAtlasBuildShellParts.RunTwin;
+begin
+  TAtlasBuildShellTwin.Run;
+end;
+
+class function TAtlasBuildShellParts.TwinVisible: Boolean;
+begin
+  Result := TAtlasBuildShellTwin.Started;
 end;
 
 class function TAtlasBuildShellParts.MatrixVisible: Boolean;
@@ -152,7 +178,13 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := ALevel <> TAtlasSafeLevel.Minimal;
-      end, TAtlasBuildShellMatrix.Started, StartMatrix, StopMatrix)];
+      end, TAtlasBuildShellMatrix.Started, StartMatrix, StopMatrix),
+    // Bau-Zwilling (#2303): ein Befehl auf Abruf, ein Zeitgeber nur während eines Laufs; build.twin.enabled schaltet ab.
+    TAtlasFeaturePart.When('Twin',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.BuildTwinEnabled;
+      end, TAtlasBuildShellTwin.Started, StartTwin, StopTwin)];
 end;
 
 end.
