@@ -4050,6 +4050,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.De.Database.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.De.Exceptions.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.De.FindBugs.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.De.Ownership.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.De.Forms.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.De.Internal.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.De.Migration.pas"/>
@@ -4068,6 +4069,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.En.Database.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.En.Exceptions.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.En.FindBugs.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.En.Ownership.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.En.Forms.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.En.Internal.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Catalog.Data.En.Migration.pas"/>
