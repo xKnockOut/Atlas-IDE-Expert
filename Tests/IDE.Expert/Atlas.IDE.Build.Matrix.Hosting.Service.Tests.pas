@@ -133,6 +133,8 @@ end;
 procedure TAtlasMatrixServiceTests.TearDown;
 begin
   FProject := '';
+  FSetting := '';
+  FRefuse := '';
   FreeAndNil(FService);
   FreeAndNil(FStarted);
   FreeAndNil(FProjects);

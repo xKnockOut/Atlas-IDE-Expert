@@ -93,6 +93,8 @@ begin
   begin
     TDirectory.Delete(FRoot, True);
   end;
+  FRoot := '';
+  FSource := '';
 end;
 
 function TLspBuildSnapshotsTests.PathOf(const AName: string): string;

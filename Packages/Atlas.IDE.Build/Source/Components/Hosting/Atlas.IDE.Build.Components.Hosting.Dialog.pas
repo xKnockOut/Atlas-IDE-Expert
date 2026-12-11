@@ -130,10 +130,11 @@ begin
     ADetails.Supplier, False);
   FFields.Purl := AddEdit(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogPurl), ADetails.Purl, False);
   FFields.SaveIn := TComboBox.Create(Self);
+  // Die Auswahlliste braucht ein Fenster: erst mit Parent (AddField) die Einträge füllen.
+  AddField(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogSaveIn), FFields.SaveIn);
   FFields.SaveIn.Style := csDropDownList;
   FFields.SaveIn.Items.Add(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogProject));
   FFields.SaveIn.Items.Add(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogGlobal));
-  AddField(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogSaveIn), FFields.SaveIn);
   if ADetails.InProject and AHasProject then
   begin
     FFields.SaveIn.ItemIndex := cSaveInProject;
@@ -221,7 +222,8 @@ begin
       [AOutcome.Message, AOutcome.Suggestion]);
   end;
   FNote.ShowNote(mText, TAtlasSignalKind.Warn);
-  if (AOutcome.Field = 'license') and FFields.License.CanFocus then
+  // CanFocus prüft das Formular selbst nicht: ein noch nicht gezeigtes Fenster nimmt den Fokus nicht.
+  if (AOutcome.Field = 'license') and Showing and FFields.License.CanFocus then
   begin
     FFields.License.SetFocus;
   end;

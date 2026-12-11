@@ -59,6 +59,7 @@ end;
 procedure TLspRuntimeFilesAdapterTests.TearDown;
 begin
   FreeAndNil(FProject);
+  FAsked := '';
 end;
 
 function Request(const AProject: string): TLspRuntimeFilesRequest;

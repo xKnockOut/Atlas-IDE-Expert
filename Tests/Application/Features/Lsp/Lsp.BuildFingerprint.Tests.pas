@@ -140,6 +140,7 @@ begin
   begin
     TDirectory.Delete(FRoot, True);
   end;
+  FRoot := '';
 end;
 
 function TLspBuildFingerprintTests.Run(const AMode: string): TJSONObject;

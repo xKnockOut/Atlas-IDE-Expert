@@ -73,6 +73,7 @@ procedure TAtlasTaskSetupModelTests.TearDown;
 begin
   TAtlasStrings.Language := FLanguage;
   FreeAndNil(FFake);
+  FRoot := '';
 end;
 
 function TAtlasTaskSetupModelTests.NewModel(const AExisting: TArray<string>): TObject;

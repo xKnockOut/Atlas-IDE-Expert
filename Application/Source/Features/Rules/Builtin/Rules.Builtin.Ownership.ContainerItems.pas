@@ -440,7 +440,6 @@ var
   mHost, mIndex: Integer;
   mRoutine: TSyntaxNode;
 begin
-  mRoutine := nil;
   if (ANode.Kind = TSyntaxKind.MemberAccess) and (ANode.ChildCount >= 1) then
   begin
     mRoutine := RoutineOf(ANode);

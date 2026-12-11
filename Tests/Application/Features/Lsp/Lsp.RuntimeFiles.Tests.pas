@@ -55,6 +55,17 @@ begin
   Result := Error = '';
 end;
 
+/// <summary>Neuer Host als Interface: ein Objekt direkt an einen const-Interface-Parameter gegeben würde nie
+/// freigegeben.</summary>
+function NewHost(const AError: string = ''): ILspRuntimeFiles;
+var
+  mFake: TFakeRuntimeFiles;
+begin
+  mFake := TFakeRuntimeFiles.Create;
+  mFake.Error := AError;
+  Result := mFake;
+end;
+
 function Execute(const AFake: ILspRuntimeFiles; const AArguments: string): TJSONObject;
 var
   mArguments: TJSONArray;
@@ -115,7 +126,7 @@ procedure TLspRuntimeFilesTests.AnswerComesFromHost;
 var
   mAnswer: TJSONObject;
 begin
-  mAnswer := Execute(TFakeRuntimeFiles.Create, '[{"project": "C:\\P\\Kasse.dproj"}]');
+  mAnswer := Execute(NewHost, '[{"project": "C:\\P\\Kasse.dproj"}]');
   try
     Assert.AreEqual(1, Integer((mAnswer.GetValue('entries') as TJSONArray).Count));
   finally
@@ -124,24 +135,20 @@ begin
 end;
 
 procedure TLspRuntimeFilesTests.HostErrorBecomesInvalidParams;
-var
-  mFake: TFakeRuntimeFiles;
 begin
-  mFake := TFakeRuntimeFiles.Create;
-  mFake.Error := 'Ziel nicht gefunden';
   Assert.AreEqual(Integer(TJsonRpcErrorCode.cInvalidParams),
-    ErrorCodeOf(mFake, '[{"project": "C:\\P\\Kasse.dproj"}]'));
+    ErrorCodeOf(NewHost('Ziel nicht gefunden'), '[{"project": "C:\\P\\Kasse.dproj"}]'));
 end;
 
 procedure TLspRuntimeFilesTests.RefusesMissingArguments;
 begin
-  Assert.AreEqual(Integer(TJsonRpcErrorCode.cInvalidParams), ErrorCodeOf(TFakeRuntimeFiles.Create, '[]'));
-  Assert.AreEqual(Integer(TJsonRpcErrorCode.cInvalidParams), ErrorCodeOf(TFakeRuntimeFiles.Create, '[1]'));
+  Assert.AreEqual(Integer(TJsonRpcErrorCode.cInvalidParams), ErrorCodeOf(NewHost, '[]'));
+  Assert.AreEqual(Integer(TJsonRpcErrorCode.cInvalidParams), ErrorCodeOf(NewHost, '[1]'));
 end;
 
 procedure TLspRuntimeFilesTests.RefusesMissingProject;
 begin
-  Assert.AreEqual(Integer(TJsonRpcErrorCode.cInvalidParams), ErrorCodeOf(TFakeRuntimeFiles.Create,
+  Assert.AreEqual(Integer(TJsonRpcErrorCode.cInvalidParams), ErrorCodeOf(NewHost,
     '[{"config": "Release"}]'));
 end;
 

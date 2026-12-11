@@ -85,6 +85,7 @@ end;
 
 procedure TLspUnitSourcesTests.TearDown;
 begin
+  FAsked := '';
   FLookup := nil;
   FIndex := nil;
 end;

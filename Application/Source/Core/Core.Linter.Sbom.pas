@@ -130,14 +130,18 @@ begin
     TFileEncodingDefaults.SetFolder(mTarget.ConfigRoot, TLinterSettings.Load(mTarget.ConfigRoot).DefaultEncoding);
     if not TCoreSbom.Run(mRequest, TLinterSettings.Load(mTarget.ConfigRoot), AHost, mEntries, mError) then
     begin
+      TFileEncodingDefaults.RemoveFolder(mTarget.ConfigRoot);
       TLinterOutput.Error(mError);
       Exit(TFindingsOutput.cExitFailure);
     end;
     Report(AOptions, mEntries, mRequest, mJson);
     Result := TFindingsOutput.cExitClean;
+    // Die Vorgabe gilt nur für diesen Lauf; ein Lauf nach dem anderen im selben Prozess lässt keine Einträge liegen.
+    TFileEncodingDefaults.RemoveFolder(mTarget.ConfigRoot);
   except
     on E: Exception do
     begin
+      TFileEncodingDefaults.RemoveFolder(mTarget.ConfigRoot);
       TLinterOutput.Error(E.Message);
       Result := TFindingsOutput.cExitFailure;
     end;

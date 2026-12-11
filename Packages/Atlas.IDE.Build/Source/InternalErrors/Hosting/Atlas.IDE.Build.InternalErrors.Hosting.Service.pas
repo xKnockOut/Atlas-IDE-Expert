@@ -82,6 +82,9 @@ begin
   FInstalled := False;
   FServices := Default(TAtlasInternalErrorServices);
   FHasError := False;
+  // Der zuletzt gemerkte Fehler und sein Projekt halten Zeichenketten fest.
+  FError := Default(TAtlasInternalError);
+  FProject := Default(TAtlasCompileProject);
   FreeAndNil(FMemory);
 end;
 

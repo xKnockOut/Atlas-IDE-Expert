@@ -129,6 +129,8 @@ end;
 
 procedure TAtlasRulesEditorTests.TearDown;
 begin
+  FPreviewRule := '';
+  FPreviewEntry := '';
   TAtlasStrings.Language := FLanguage;
 end;
 

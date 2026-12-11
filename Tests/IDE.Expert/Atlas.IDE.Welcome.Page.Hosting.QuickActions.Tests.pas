@@ -811,8 +811,9 @@ begin
     // Mit Aufgaben stehen nur sie im Menü.
     mFake.FTaskNames := TArray<string>.Create('Prüfung');
     Assert.IsTrue(mHost.Bar.Menus.FillChoices(mItems, 0, 1));
-    Assert.AreEqual(2, Integer(mItems.Count));
-    Assert.AreEqual('Prüfung', StripHotkey(mItems[1].Caption));
+    // Überschrift, Trennstrich, Aufgabe.
+    Assert.AreEqual(3, Integer(mItems.Count));
+    Assert.AreEqual('Prüfung', StripHotkey(mItems[2].Caption));
     // Weder Aufgaben noch Vorschläge: keine Auswahl.
     mFake.FTaskNames := nil;
     mFake.FSetupOffered := False;

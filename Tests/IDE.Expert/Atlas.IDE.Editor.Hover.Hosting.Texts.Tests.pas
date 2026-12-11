@@ -12,6 +12,8 @@ type
   [Category('Atlas.IDE.Editor')]
   TAtlasHoverStringsTests = class
   public
+    [TearDown]
+    procedure TearDown;
     [Test]
     procedure EveryTextExistsInBothLanguages;
     [Test]
@@ -27,12 +29,19 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Editor.Settings,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Editor.Hover.Hosting.Texts;
 
 { TAtlasHoverStringsTests }
+
+procedure TAtlasHoverStringsTests.TearDown;
+begin
+  // Die Kopie der Einstellungen (Standardwerte mit ihren Zeichenketten) verwerfen, die ein Test beim Lesen anlegt.
+  TAtlasSettings.Use(TAtlasSettings.Source);
+end;
 
 procedure TAtlasHoverStringsTests.EveryTextExistsInBothLanguages;
 var

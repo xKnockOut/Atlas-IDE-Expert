@@ -123,15 +123,23 @@ begin
   end;
 end;
 
+/// <summary>Dateiname ohne Ordner, auch bei Pfaden mit dem jeweils anderen Trenner: ExtractFileName trennt unter
+/// Windows nur an "\" und "/" bliebe im Namen.</summary>
+function NameOnly(const APath: string): string;
+begin
+  Result := ExtractFileName(StringReplace(StringReplace(APath, '\', PathDelim, [rfReplaceAll]), '/', PathDelim,
+    [rfReplaceAll]));
+end;
+
 function Description(const AOverview: TConditionalOverview): string;
 begin
-  Result := ExtractFileName(StringReplace(AOverview.Project, '\', '/', [rfReplaceAll]));
+  Result := NameOnly(AOverview.Project);
 end;
 
 /// <summary>Datei und Zeile einer Stelle für den Text: "Main.pas:12".</summary>
 function PlaceText(const APlace: TConditionalPlace): string;
 begin
-  Result := ExtractFileName(StringReplace(APlace.FileName, '\', '/', [rfReplaceAll])) + ':' +
+  Result := NameOnly(APlace.FileName) + ':' +
     IntToStr(APlace.Range.StartPos.Line + 1);
 end;
 

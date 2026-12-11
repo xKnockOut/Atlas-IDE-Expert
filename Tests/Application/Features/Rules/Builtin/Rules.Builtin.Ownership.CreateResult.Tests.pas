@@ -236,12 +236,15 @@ begin
   // create-without-assignment: T.Create als eigene Anweisung; hier endet die Anweisung mit dem Zugriff.
   mSource := Fall('', '  TPlain.Create;'#10);
   Assert.AreEqual(0, Count(mSource));
-  Assert.AreEqual(1, Length(TRuleAssert.Findings(TCreateWithoutAssignmentRule.Create, mSource, '', 'Fall.pas')));
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TCreateWithoutAssignmentRule.Create,
+    mSource, '', 'Fall.pas'))));
   mSource := Fall('', '  TPlain.Create.Run;'#10);
   Assert.AreEqual(1, Count(mSource));
-  Assert.AreEqual(0, Length(TRuleAssert.Findings(TCreateWithoutAssignmentRule.Create, mSource, '', 'Fall.pas')));
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TCreateWithoutAssignmentRule.Create,
+    mSource, '', 'Fall.pas'))));
   // create-to-const-interface-param: das Objekt ist Argument, nicht Empfänger.
-  Assert.AreEqual(0, Length(TRuleAssert.Findings(TCreateToConstInterfaceParamRule.Create, mSource, '', 'Fall.pas')));
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TCreateToConstInterfaceParamRule.Create,
+    mSource, '', 'Fall.pas'))));
 end;
 
 procedure TCreateResultDiscardedTests.RuleIsRegistered;

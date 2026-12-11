@@ -86,6 +86,8 @@ end;
 procedure TAtlasFalseAlarmReporterTests.TearDown;
 begin
   FTopFile := '';
+  FCommand := '';
+  FArguments := '';
   FDone := nil;
   FMessages := nil;
   FSession := Default(TAtlasFalseAlarmSession);

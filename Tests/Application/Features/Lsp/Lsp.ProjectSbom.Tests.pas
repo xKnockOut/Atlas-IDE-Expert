@@ -13,6 +13,8 @@ type
   [TestFixture]
   TLspProjectSbomTests = class
   public
+    [TearDown]
+    procedure TearDown;
     /// <summary>Die Antwort nennt Format, Zahl der Komponenten, Zieldatei, Schreibstand und die Befunde.</summary>
     [Test]
     procedure AnswersFormatCountFileAndProblems;
@@ -162,6 +164,14 @@ begin
 end;
 
 { TLspProjectSbomTests }
+
+procedure TLspProjectSbomTests.TearDown;
+begin
+  GRequest := Default(TLspSbomRequest);
+  GHostError := '';
+  GProgramFile := '';
+  GProblemFolder := '';
+end;
 
 procedure TLspProjectSbomTests.AnswersFormatCountFileAndProblems;
 var

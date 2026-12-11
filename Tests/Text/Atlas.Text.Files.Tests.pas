@@ -442,7 +442,8 @@ begin
     function(const ATemporary, ATarget: string): Boolean
     begin
       Inc(mCalls^);
-      Result := ASucceeds and RenameFile(ATemporary, ATarget);
+      // RenameFile überschreibt unter Windows kein vorhandenes Ziel (unter Linux schon): das Ziel erst entfernen.
+      Result := ASucceeds and (not FileExists(ATarget) or DeleteFile(ATarget)) and RenameFile(ATemporary, ATarget);
     end;
 end;
 

@@ -129,10 +129,13 @@ end;
 
 procedure TAtlasComponentsFrameTests.SearchNarrowsTheList;
 begin
+  // Die Leiste filtert verzögert; FilterNow wartet nicht auf den Zeitgeber.
   FFrame.Search.Edit.Text := 'apache';
+  FFrame.Search.FilterNow;
   Assert.AreEqual(1, Integer(FFrame.List.Items.Count));
   Assert.AreEqual('Spring4D', FFrame.List.Items[0].Caption);
   FFrame.Search.Edit.Text := 'nichts davon';
+  FFrame.Search.FilterNow;
   Assert.AreEqual(0, Integer(FFrame.List.Items.Count));
 end;
 

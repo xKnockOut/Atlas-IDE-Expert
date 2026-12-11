@@ -209,13 +209,18 @@ end;
 procedure TInterfaceChangeTests.EstimateNeedsMeasure;
 var
   mEstimate: TRecompileEstimate;
+  mJson: TJSONValue;
 begin
   mEstimate := TInterfaceChanges.Estimate(nil, 10, 0);
   Assert.IsFalse(mEstimate.Known, 'ohne Messung keine Zeit');
   mEstimate := TInterfaceChanges.Estimate([Default(TRecompileMeasure)], 10, 0);
   Assert.IsFalse(mEstimate.Known, 'leere Messung zählt nicht');
-  mEstimate := TInterfaceChanges.Estimate(TInterfaceChanges.MeasuresFromJson(TJSONObject.ParseJSONValue(
-    '[{"durationMs": 1000, "units": 10}]')), 0, 0);
+  mJson := TJSONObject.ParseJSONValue('[{"durationMs": 1000, "units": 10}]');
+  try
+    mEstimate := TInterfaceChanges.Estimate(TInterfaceChanges.MeasuresFromJson(mJson), 0, 0);
+  finally
+    mJson.Free;
+  end;
   Assert.IsFalse(mEstimate.Known, 'keine Units: nichts zu schätzen');
 end;
 
