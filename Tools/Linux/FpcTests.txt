@@ -1357,6 +1357,7 @@ Rules.Builtin.Ownership.CreateOrder.Tests
 Rules.Builtin.Ownership.MethodReferences.Tests
 Rules.Builtin.Ownership.Interfaces.Tests
 Rules.Builtin.Ownership.ConstInterfaceArgs.Tests
+Rules.Builtin.Ownership.StreamWrappers.Tests
 Rules.Builtin.Ownership.TryFinally.Tests
 Rules.Builtin.Ownership.TokenScan.Tests
 Rules.Builtin.PaletteIcons.Tests

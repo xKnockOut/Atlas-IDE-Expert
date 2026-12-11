@@ -428,6 +428,15 @@
                 "description": "Nur created-result-not-freed: weitere Funktionen, die immer ein neues Objekt liefern, das dem Aufrufer gehört, als Name, Klasse.Name, Objekt.Name oder Unit.Name (#1876).",
                 "x-description-en": "Only created-result-not-freed: further functions that always return a new object owned by the caller, as Name, Class.Name, Object.Name or Unit.Name (#1876)."
               },
+              "wrapperClasses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": [],
+                "description": "Nur stream-wrapper-owns-nothing: weitere Klassen, deren Create einen Strom als erstes Argument nimmt und ihn nur auf Wunsch freigibt (wie TStreamReader), als Klassenname. Gemeldet ohne Korrektur (#3836).",
+                "x-description-en": "Only stream-wrapper-owns-nothing: further classes whose Create takes a stream as the first argument and releases it only on request (as TStreamReader), as a class name. Reported without a quick fix (#3836)."
+              },
               "allowCommented": {
                 "type": "boolean",
                 "default": true,
