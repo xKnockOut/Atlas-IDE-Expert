@@ -2164,6 +2164,7 @@ Editing.Providers.MethodOrder.Tests
 Editing.Providers.SlashCommands.Tests
 Adapters.Lsp.InheritanceDepths.Tests
 Adapters.Lsp.DcuFiles.Tests
+Adapters.Lsp.CompanionFiles.Tests
 Adapters.Lsp.OwnershipReport.Tests
 Adapters.Lsp.RuleDiagnostics.Tests
 Adapters.Lsp.RuleActions.Tests

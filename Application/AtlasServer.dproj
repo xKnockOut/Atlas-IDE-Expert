@@ -818,6 +818,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.BuildSnapshots.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DcuCheck.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.DcuFiles.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Lsp.CompanionFiles.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.InterfaceChange.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.SymbolPath.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Todos.pas"/>

@@ -773,6 +773,7 @@ uses
   Lsp.BuildSnapshots in 'Source\Features\Lsp\Lsp.BuildSnapshots.pas',
   Lsp.DcuCheck in 'Source\Features\Lsp\Lsp.DcuCheck.pas',
   Adapters.Lsp.DcuFiles in 'Source\Adapters\Adapters.Lsp.DcuFiles.pas',
+  Adapters.Lsp.CompanionFiles in 'Source\Adapters\Adapters.Lsp.CompanionFiles.pas',
   Lsp.InterfaceChange in 'Source\Features\Lsp\Lsp.InterfaceChange.pas',
   Lsp.SymbolPath in 'Source\Features\Lsp\Lsp.SymbolPath.pas',
   Lsp.Todos in 'Source\Features\Lsp\Lsp.Todos.pas',

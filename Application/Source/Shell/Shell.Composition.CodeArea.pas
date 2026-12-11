@@ -123,6 +123,7 @@ implementation
 
 uses
   System.SysUtils,
+  Adapters.Lsp.CompanionFiles,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -315,6 +316,7 @@ begin
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
   Result.Namespaces := Namespaces;
   Result.ProjectFiles := ProjectFiles;
+  Result.CompanionFilesFor := TLspCompanionFiles.Provider;
   Result.ReadText := ReadText;
   Result.SettingsFor :=
     function(const AUri: string): TRefactoringSettings

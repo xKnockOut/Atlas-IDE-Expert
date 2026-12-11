@@ -113,6 +113,7 @@ begin
   mContext := Default(TSplitUnitContext);
   mContext.Index := Index;
   mContext.Files := ProjectFiles;
+  mContext.Companions := CompanionFiles(mFileName);
   mContext.ReadText := Reader;
   mContext.Exists := Exists;
   mContext.HasProject := Project(mFileName, mContext.Project);

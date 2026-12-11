@@ -10,7 +10,8 @@
 //   - Befehl atlas.server.splitUnit.apply [uri, {"groups"}]: {"edit": WorkspaceEdit, "files": [URI der neuen
 //     Units], "warnings"}. Die Ausgangsunit wird umgeschrieben, die neuen Units entstehen neben ihr und kommen in
 //     .dpr bzw. .dpk und .dproj; Units des Projekts, die die Ausgangsunit einbinden und einen gewanderten Namen
-//     verwenden, binden die neuen Units ein.
+//     verwenden, binden die neuen Units ein. Companions (#3851): andere Projektdateien und Listen führen die neuen
+//     Units nach der Zeile der Ausgangsunit, bei anderen Dateien, die sie nennen, steht ein Hinweis.
 // Die Logik liegt in Atlas.Common.Architecture.UnitSplit (Gruppen), .Writer (Texte) und .Clients (uses).
 
 interface
@@ -36,6 +37,9 @@ type
     Project: TProjectInfo;
     /// <summary>Dateien des Projekts, deren uses nachgezogen werden.</summary>
     Files: TArray<string>;
+    /// <summary>Weitere Dateien, die die Ausgangsunit nennen können (andere Projektdateien, Listen, Doku). Projekt-
+    /// und Listendateien bekommen Zeilen für die neuen Units, bei den übrigen steht ein Hinweis (#3851).</summary>
+    Companions: TArray<string>;
     ReadText: TReferenceReadText;
     Exists: TSplitUnitExists;
   end;
@@ -81,13 +85,15 @@ uses
   Atlas.Common.Architecture.UnitSplit.Report,
   Atlas.Common.Architecture.UnitSplit.Writer,
   Atlas.Common.Architecture.UnitSplit.Clients,
+  Atlas.Common.Architecture.UnitSplit.Companions,
   Editing.WorkspaceChanges,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
 
 type
-  TSplitUnitProtocolText = (SplitUnit, SplitUnitAction, AlreadyExists, IsAlreadyInTheProject, MemberVisibility);
+  TSplitUnitProtocolText = (SplitUnit, SplitUnitAction, AlreadyExists, IsAlreadyInTheProject, MemberVisibility,
+    CompanionMention);
 
 const
   cTexts: array[TSplitUnitProtocolText] of TAtlasText = (
@@ -98,7 +104,9 @@ const
     (De: 'Eine andere Gruppe greift auf private oder geschützte Mitglieder zu (%s): Sie müssen danach öffentlich ' +
     'werden, sonst übersetzt die Unit nicht.';
     En: 'Another group accesses private or protected members (%s): they have to become public afterwards, ' +
-    'otherwise the unit does not compile.'));
+    'otherwise the unit does not compile.'),
+    (De: '%s nennt %s %d-mal: von Hand prüfen, ob die neuen Units dort auch stehen sollen.';
+    En: '%s mentions %s %d times: check by hand whether the new units belong there too.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -294,6 +302,49 @@ begin
   end;
 end;
 
+/// <summary>Zeilen der neuen Units in anderen Projektdateien und Listen; ein Hinweis bei den übrigen Dateien, die
+/// die Ausgangsunit nennen. Die Hauptdatei und die Projektdatei des Projekts trägt RegisterUnit ein.</summary>
+procedure AddCompanionEdits(AChanges: TWorkspaceChanges; const AContext: TSplitUnitContext; const AUnitName: string;
+  const AFiles: TArray<TUnitSplitFile>);
+var
+  mFile, mText: string;
+  mNewUnits: TArray<string>;
+  mItem: TUnitSplitFile;
+  mEdits: TArray<TTextEdit>;
+  mCount: Integer;
+begin
+  mNewUnits := nil;
+  for mItem in AFiles do
+  begin
+    if not mItem.Keeps then
+    begin
+      mNewUnits := mNewUnits + [mItem.UnitName];
+    end;
+  end;
+  if not Assigned(AContext.ReadText) or (Length(mNewUnits) = 0) then
+  begin
+    Exit;
+  end;
+  for mFile in AContext.Companions do
+  begin
+    if (AContext.HasProject and (SameText(mFile, AContext.Project.FileName) or
+      SameText(mFile, AContext.Project.MainSource))) or not AContext.ReadText(mFile, mText) then
+    begin
+      Continue;
+    end;
+    if TUnitSplitCompanions.Edits(mFile, mText, AUnitName, mNewUnits, mEdits) then
+    begin
+      AChanges.Add(mFile, mEdits);
+      Continue;
+    end;
+    mCount := TUnitSplitCompanions.Mentions(mText, AUnitName);
+    if (mCount > 0) and not TUnitSplitCompanions.IsEditable(mFile) then
+    begin
+      AChanges.Warn(cTexts[TSplitUnitProtocolText.CompanionMention].Fmt([ExtractFileName(mFile), AUnitName, mCount]));
+    end;
+  end;
+end;
+
 class function TSplitUnitProtocol.Execute(ATree: TSyntaxTree; const AFileName, AText: string; AMaxLines: Integer;
   const AGroups: TArray<TUnitSplitPlanGroup>; const AContext: TSplitUnitContext): TJSONObject;
 var
@@ -329,6 +380,7 @@ begin
       end;
     end;
     AddClientEdits(mChanges, AContext, AFileName, mProposal.UnitName, mFiles);
+    AddCompanionEdits(mChanges, AContext, mProposal.UnitName, mFiles);
     for mFile in mFiles do
     begin
       if not mFile.Keeps then
