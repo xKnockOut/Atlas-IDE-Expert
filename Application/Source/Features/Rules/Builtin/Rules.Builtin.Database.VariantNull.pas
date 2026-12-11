@@ -48,6 +48,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Builtin.Expressions,
+  Rules.Builtin.Expressions.NullCompare,
   Rules.Builtin.MemberSources,
   Rules.Builtin.RoutineScans,
   Rules.TypedScope,

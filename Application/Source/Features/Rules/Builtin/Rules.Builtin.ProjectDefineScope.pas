@@ -50,7 +50,8 @@ uses
   Atlas.Common.Projects.PackageReader,
   Rules.Trees,
   Rules.Builtin.ProjectFiles,
-  Rules.Builtin.Unresolved;
+  Rules.Builtin.Unresolved,
+  Rules.Builtin.Unresolved.UsesUnitNotFound;
 
 {$SCOPEDENUMS ON}
 

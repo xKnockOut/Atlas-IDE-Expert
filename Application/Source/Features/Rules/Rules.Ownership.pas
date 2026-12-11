@@ -88,6 +88,7 @@ uses
   Atlas.Common.Semantics.OwnedFields,
   Atlas.Common.Semantics.OwnedFields.Types,
   Rules.Builtin.Ownership,
+  Rules.Builtin.Ownership.OwnedItemFreed,
   Rules.Internals.OwnershipTree,
   Rules.CallOwnership,
   Atlas.Text.Names,

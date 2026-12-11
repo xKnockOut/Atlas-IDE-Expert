@@ -56,6 +56,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.Ancestry,
   Rules.Builtin.Ownership,
+  Rules.Builtin.Ownership.SelfAsInterfaceInConstructor,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,

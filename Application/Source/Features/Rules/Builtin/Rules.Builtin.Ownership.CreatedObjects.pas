@@ -48,7 +48,8 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.SyntaxNodes,
-  Rules.Builtin.Ownership;
+  Rules.Builtin.Ownership,
+  Rules.Builtin.Ownership.CreateWithoutAssignment;
 
 const
   cFreeWords: array[0..3] of string = ('Free', 'FreeAndNil', 'DisposeOf', 'Destroy');

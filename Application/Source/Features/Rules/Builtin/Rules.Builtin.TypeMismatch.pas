@@ -98,6 +98,7 @@ uses
   Atlas.Common.Pascal.Signatures,
   Atlas.Common.Localization.Texts,
   Rules.Builtin.Conversions,
+  Rules.Builtin.Conversions.StringLengthLimit,
   Rules.Builtin.TypeMismatch.ProcShapes,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,

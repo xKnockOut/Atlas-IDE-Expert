@@ -162,6 +162,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.DirectiveNames,
   Rules.Builtin.Unresolved,
+  Rules.Builtin.Unresolved.UsesUnitNotFound,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,

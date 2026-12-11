@@ -54,7 +54,9 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Rules.Builtin.TypedExpressions,
+  Rules.Builtin.TypedExpressions.SuspiciousStringPointerCast,
   Rules.Builtin.Conversions,
+  Rules.Builtin.Conversions.StringLengthLimit,
 
   Rules.TypedScope,
   Atlas.Common.Localization.Texts,
