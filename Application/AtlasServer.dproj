@@ -190,6 +190,8 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.Register.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.ComponentInterface.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.ContainerItems.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.CreatedObjects.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.CreateOrder.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.Interfaces.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.ConstInterfaceArgs.pas"/>

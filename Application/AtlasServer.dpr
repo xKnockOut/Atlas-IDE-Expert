@@ -144,6 +144,8 @@ uses
   Rules.Builtin.OpenTools.Register in 'Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.Register.pas',
   Rules.Builtin.Ownership in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.pas',
   Rules.Builtin.Ownership.ComponentInterface in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.ComponentInterface.pas',
+  Rules.Builtin.Ownership.ContainerItems in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.ContainerItems.pas',
+  Rules.Builtin.Ownership.CreatedObjects in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.CreatedObjects.pas',
   Rules.Builtin.Ownership.CreateOrder in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.CreateOrder.pas',
   Rules.Builtin.Ownership.Interfaces in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.Interfaces.pas',
   Rules.Builtin.Ownership.ConstInterfaceArgs in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.ConstInterfaceArgs.pas',
