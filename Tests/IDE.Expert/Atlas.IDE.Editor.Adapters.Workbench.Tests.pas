@@ -43,6 +43,14 @@ type
     procedure WithoutMenuStateAllShown;
     [Test]
     procedure MenuStateGoesToSource;
+    [Test]
+    procedure ResultsProxyForwardsEverything;
+    [Test]
+    procedure ProblemsProxyForwardsEverything;
+    [Test]
+    procedure DebugValuesProxyAsksTheLookupAnew;
+    [Test]
+    procedure LineChangesProxyFollowsTheSource;
   end;
 
 implementation
@@ -770,6 +778,93 @@ begin
   Assert.IsFalse(TAtlasEditorMenuState.GroupShown('tools'));
   Assert.AreEqual(4, TAtlasEditorMenuState.ProblemCount);
   Assert.AreEqual('refresh;invoked Atlas.X;generate;applies;', mFake.Calls);
+end;
+
+procedure TAtlasWorkbenchAccessTests.ResultsProxyForwardsEverything;
+var
+  mFake: TFakeWorkbench;
+  mSource: IAtlasResultsCommands;
+  mProxy: IAtlasResultsCommands;
+  mCount: Integer;
+begin
+  mFake := TFakeWorkbench.Create;
+  mSource := mFake;
+  TAtlasResultsCommands.Use(mSource);
+  mProxy := TAtlasResultsCommands.Proxy;
+  mCount := 0;
+  mProxy.FindReferences;
+  mProxy.FindImplementations;
+  mProxy.ShowCallDiagram;
+  mProxy.ShowImpact;
+  mProxy.ShowReferences('a.pas', 1, 2, 'Name',
+    procedure(ACount: Integer)
+    begin
+      mCount := ACount;
+    end);
+  Assert.AreEqual('refs;impls;diagram;impact;show a.pas 1 2 Name;', mFake.Calls);
+  Assert.AreEqual(3, mCount);
+  Assert.IsTrue(mProxy.CallDiagramAllowed);
+  Assert.IsTrue(mProxy.ImpactAllowed);
+  TAtlasResultsCommands.Use(nil);
+  Assert.IsFalse(mProxy.CallDiagramAllowed);
+  Assert.IsFalse(mProxy.ImpactAllowed);
+end;
+
+procedure TAtlasWorkbenchAccessTests.ProblemsProxyForwardsEverything;
+var
+  mSource: IAtlasProblemStore;
+  mProxy: IAtlasProblemStore;
+  mText: string;
+begin
+  mSource := TFakeWorkbench.Create;
+  TAtlasEditorProblems.Use(mSource);
+  mProxy := TAtlasEditorProblems.Proxy;
+  Assert.IsTrue(mProxy.Available);
+  Assert.AreEqual(7, mProxy.Version);
+  Assert.AreEqual(5, mProxy.Stamp('a.pas'));
+  Assert.AreEqual('a.pas all', mProxy.ForFile('a.pas')[0].Message);
+  Assert.AreEqual('a.pas inactive', mProxy.Inactive('a.pas')[0].Message);
+  Assert.AreEqual('a.pas uses', mProxy.UnusedUses('a.pas')[0].Message);
+  Assert.IsTrue(mProxy.LineText('a.pas', 3, mText));
+  Assert.AreEqual('a.pas:3', mText);
+  Assert.AreEqual(1, mProxy.InactiveSpans('a.pas', 1, 4)[0].First);
+  Assert.AreEqual(2, mProxy.UsesSpans('a.pas', 1, 4)[0].First);
+  Assert.AreEqual(3, mProxy.MovableSpans('a.pas', 1, 4)[0].First);
+  TAtlasEditorProblems.Use(nil);
+  Assert.IsFalse(mProxy.Available);
+end;
+
+procedure TAtlasWorkbenchAccessTests.DebugValuesProxyAsksTheLookupAnew;
+var
+  mFake: TFakeNavigation;
+  mLookup: IAtlasDebugValueLookup;
+  mProxy: IAtlasDebugValueLookup;
+  mDetails: IAtlasDebugValueDetails;
+begin
+  mFake := TFakeNavigation.Create;
+  mLookup := mFake;
+  TAtlasDebugValues.Use(mLookup);
+  mProxy := TAtlasDebugValues.Proxy;
+  Assert.IsTrue(mProxy.Source <> nil);
+  Assert.IsTrue(mProxy.Details(mDetails));
+  Assert.IsTrue(mDetails.SideEffectsAllowed);
+  mDetails := nil;
+  TAtlasDebugValues.Use(nil);
+  Assert.IsTrue(mProxy.Source = nil);
+  Assert.IsFalse(mProxy.Details(mDetails));
+end;
+
+procedure TAtlasWorkbenchAccessTests.LineChangesProxyFollowsTheSource;
+var
+  mSource: IAtlasLineChangesLookup;
+  mProxy: IAtlasLineChangesLookup;
+begin
+  mProxy := TAtlasEditorLineChanges.Proxy;
+  Assert.IsTrue(mProxy.Current = nil);
+  mSource := TFakeWindows.Create;
+  TAtlasEditorLineChanges.Use(mSource);
+  Assert.IsTrue(mProxy.Current <> nil);
+  Assert.IsTrue(mProxy.Current.Enabled);
 end;
 
 initialization
