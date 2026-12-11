@@ -71,8 +71,8 @@ end;
 /// <summary>Meldungen gelten nur innerhalb ihres Projekts als „nur hier“: der Schlüssel trägt das Projekt.</summary>
 function MessageKey(const AProject: string; const AMessage: TAtlasCompilerMessage): string;
 begin
-  Result := AnsiLowerCase(AProject) + cSeparator + AMessage.Code + cSeparator + AnsiLowerCase(ExtractFileName(AMessage.FileName.Replace('/', PathDelim))) +
-    cSeparator + IntToStr(AMessage.Line) + cSeparator + AMessage.Text;
+  Result := AnsiLowerCase(AProject) + cSeparator + AMessage.Code + cSeparator +
+    AnsiLowerCase(ExtractFileName(AMessage.FileName.Replace('/', PathDelim))) + cSeparator + IntToStr(AMessage.Line) + cSeparator + AMessage.Text;
 end;
 
 { TAtlasBuildMatrix }
@@ -281,7 +281,8 @@ begin
       begin
         mOwners := 0;
         if IsCounted(ARows[mRow].Messages[mIndex]) and
-          mCounts.TryGetValue(MessageKey(ARows[mRow].Combo.Project, ARows[mRow].Messages[mIndex]), mOwners) and (mOwners = 1) then
+          mCounts.TryGetValue(MessageKey(ARows[mRow].Combo.Project, ARows[mRow].Messages[mIndex]), mOwners) and
+          (mOwners = 1) then
         begin
           ARows[mRow].OnlyHere[mIndex] := True;
           Inc(ARows[mRow].OnlyHereCount);

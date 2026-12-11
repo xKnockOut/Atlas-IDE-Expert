@@ -179,7 +179,8 @@ end;
 
 { TAtlasBuildShellMatrix }
 
-/// <summary>Startet einen Lauf (AGroup: alle Projekte der Gruppe); läuft schon einer, bricht der Aufruf ihn ab.</summary>
+/// <summary>Startet einen Lauf (AGroup: alle Projekte der Gruppe); läuft schon einer, bricht der Aufruf ihn
+/// ab.</summary>
 procedure StartOrCancel(AGroup: Boolean);
 begin
   if GService = nil then

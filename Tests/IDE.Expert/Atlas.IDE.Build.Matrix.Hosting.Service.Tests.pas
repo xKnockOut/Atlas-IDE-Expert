@@ -35,6 +35,7 @@ type
     FFinishedRows: TArray<TAtlasMatrixRow>;
     FFinishedCancelled: Boolean;
     function Combo(const AConfig, APlatform: string): TAtlasMatrixCombo;
+    procedure FillSettings(var AServices: TAtlasMatrixServices);
     function Services: TAtlasMatrixServices;
     procedure Answer(AIndex: Integer; ASucceeded: Boolean; const AMessages: TArray<TAtlasCompilerMessage>);
     function Warning(const ACode: string; ALine: Integer): TAtlasCompilerMessage;
@@ -142,6 +143,30 @@ begin
   FFinishedRows := nil;
 end;
 
+procedure TAtlasMatrixServiceTests.FillSettings(var AServices: TAtlasMatrixServices);
+begin
+  AServices.GroupProjects :=
+    function: TArray<string>
+    begin
+      Result := FGroup;
+    end;
+  AServices.GroupFile :=
+    function: string
+    begin
+      Result := 'C:\P\Suite.groupproj';
+    end;
+  AServices.Selection :=
+    function: string
+    begin
+      Result := FSetting;
+    end;
+  AServices.Busy :=
+    function: Boolean
+    begin
+      Result := FBusy;
+    end;
+end;
+
 function TAtlasMatrixServiceTests.Services: TAtlasMatrixServices;
 begin
   Result := Default(TAtlasMatrixServices);
@@ -156,26 +181,7 @@ begin
       Result := TArray<TAtlasMatrixCombo>.Create(Combo('Debug', 'Win32'), Combo('Debug', 'Win64'),
         Combo('Release', 'Win32'), Combo('Release', 'Win64'));
     end;
-  Result.GroupProjects :=
-    function: TArray<string>
-    begin
-      Result := FGroup;
-    end;
-  Result.GroupFile :=
-    function: string
-    begin
-      Result := 'C:\P\Suite.groupproj';
-    end;
-  Result.Selection :=
-    function: string
-    begin
-      Result := FSetting;
-    end;
-  Result.Busy :=
-    function: Boolean
-    begin
-      Result := FBusy;
-    end;
+  FillSettings(Result);
   Result.Build :=
     function(const AProject: string; const ACombo: TAtlasMatrixCombo; const ADone: TAtlasBuildDoneProc;
       out AReason: string): Boolean

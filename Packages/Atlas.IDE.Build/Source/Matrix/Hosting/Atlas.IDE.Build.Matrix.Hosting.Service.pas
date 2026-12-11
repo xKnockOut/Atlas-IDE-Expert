@@ -54,7 +54,8 @@ type
     destructor Destroy; override;
     /// <summary>Lauf beginnen; False mit einer Meldung, wenn nichts zu bauen ist oder schon ein Build läuft.
     /// AGroup: alle Projekte der Projektgruppe statt nur des aktiven.</summary>
-    function Start(AGroup: Boolean = False): Boolean;
+    function Start(AGroup: Boolean): Boolean; overload;
+    function Start: Boolean; overload;
     /// <summary>Nach dem laufenden Build abbrechen (nichts, wenn nichts läuft).</summary>
     procedure Cancel;
     function Running: Boolean;
@@ -125,7 +126,8 @@ begin
   end;
 end;
 
-/// <summary>Die Kombinationen aller Projekte der Gruppe (je Projekt nach build.matrix gewählt); AName = Gruppe.</summary>
+/// <summary>Die Kombinationen aller Projekte der Gruppe (je Projekt nach build.matrix gewählt); AName = die
+/// Gruppe.</summary>
 function TAtlasMatrixService.GroupCombos(out AName: string): TArray<TAtlasMatrixCombo>;
 var
   mProject: string;
@@ -197,6 +199,11 @@ begin
   begin
     Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgBusy);
   end;
+end;
+
+function TAtlasMatrixService.Start: Boolean;
+begin
+  Result := Start(False);
 end;
 
 function TAtlasMatrixService.Start(AGroup: Boolean): Boolean;
