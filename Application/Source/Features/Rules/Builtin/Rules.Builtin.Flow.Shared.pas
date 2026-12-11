@@ -101,6 +101,12 @@ function CallsMethod(ARoutine: TSyntaxNode; const AName: string): Boolean;
 /// <summary>Pfade, die ANode selbst auf nil prüft: Assigned(X), X = nil, nil &lt;&gt; X und ähnliche Vergleiche.
 /// </summary>
 function NilCheckedPaths(ANode: TSyntaxNode): TArray<string>;
+/// <summary>Methoden der Klassendeklaration AClass mit einem der Attribute ANames (DUnitX: [TearDown], [Setup]).
+/// </summary>
+function AttributedMethods(AClass: TSyntaxNode; const ANames: array of string): TArray<string>;
+/// <summary>Ereignisbehandlung eines Formulars, Frames oder Datenmoduls wie von der IDE angelegt:
+/// Form&lt;ASuffix&gt;(Sender: TObject), etwa FormDestroy oder FormCreate. AText ist der Text der Routine.</summary>
+function IsSenderHandler(const AName, AText, ASuffix: string): Boolean;
 
 implementation
 
@@ -666,6 +672,53 @@ begin
       Result := Result + [FreedPath(ANode[mIndex])];
     end;
   end;
+end;
+
+function AttributedMethods(AClass: TSyntaxNode; const ANames: array of string): TArray<string>;
+
+  procedure Visit(AE: TSyntaxNode);
+  var
+    mIndex: Integer;
+    mPending: Boolean;
+  begin
+    mPending := False;
+    for mIndex := 0 to AE.ChildCount - 1 do
+    begin
+      if AE[mIndex].Kind = TSyntaxKind.Attribute then
+      begin
+        mPending := mPending or MatchText(AE[mIndex].Name, ANames);
+      end
+      else
+      begin
+        if mPending and (AE[mIndex].Name <> '') then
+        begin
+          Result := Result + [AE[mIndex].Name];
+        end;
+        mPending := False;
+        if AE[mIndex].Kind = TSyntaxKind.Visibility then
+        begin
+          Visit(AE[mIndex]);
+        end;
+      end;
+    end;
+  end;
+
+begin
+  Result := nil;
+  if AClass <> nil then
+  begin
+    Visit(AClass);
+  end;
+end;
+
+function IsSenderHandler(const AName, AText, ASuffix: string): Boolean;
+var
+  mHead: string;
+begin
+  mHead := LowerCase(Copy(AText, 1, Pos(')', AText))).Replace(' ', '').Replace(#9, '').Replace(#13, '')
+    .Replace(#10, '');
+  Result := EndsText(ASuffix, AName) and (Length(AName) > Length(ASuffix)) and
+    mHead.EndsWith('(sender:tobject)');
 end;
 
 end.

@@ -1316,6 +1316,7 @@ Rules.Builtin.Flow.DerefBeforeNilCheck.Tests
 Rules.Builtin.Flow.DestructorNotNilSafe.Constructors.Tests
 Rules.Builtin.Flow.DestructorNotNilSafe.Tests
 Rules.Builtin.Flow.FieldFreeWithoutNil.Tests
+Rules.Builtin.Flow.FieldOverwrittenWithoutFree.Tests
 Rules.Builtin.Flow.NilResults.Tests
 Rules.Builtin.Flow.HandleLeak.Handles.Tests
 Rules.Builtin.Flow.HandleLeak.Tests

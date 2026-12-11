@@ -326,8 +326,11 @@ var
   mBinding: TAtlasSettingsBinding;
   mParent: TControl;
 begin
+  FreeAndNil(FWithin);
   FWithin := TDictionary<TControl, TArray<string>>.Create;
+  FreeAndNil(FInside);
   FInside := TDictionary<TControl, TArray<string>>.Create;
+  FreeAndNil(FFirstChild);
   FFirstChild := TDictionary<TControl, Integer>.Create;
   for mIndex := 0 to FBindings.Count - 1 do
   begin

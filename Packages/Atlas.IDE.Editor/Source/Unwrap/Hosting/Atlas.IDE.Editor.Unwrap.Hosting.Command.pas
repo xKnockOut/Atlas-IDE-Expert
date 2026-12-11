@@ -269,6 +269,7 @@ end;
 
 procedure TAtlasIdeUnwrap.CreateWindow;
 begin
+  FreeAndNil(FWindow);
   FWindow := TAtlasUnwrapWindow.Create(nil);
   FWindow.Answers := FAnswers;
   FHooks.Popup := FWindow;

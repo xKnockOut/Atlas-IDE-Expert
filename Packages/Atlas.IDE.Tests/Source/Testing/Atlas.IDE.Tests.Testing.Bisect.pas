@@ -305,6 +305,7 @@ begin
     Exit;
   end;
   // Der Test allein genügt nicht: mehrere Tests wirken zusammen.
+  FreeAndNil(FGroup);
   FGroup := TAtlasBisectGroup.Create(FResults, FAll);
   ContinueSearch;
 end;

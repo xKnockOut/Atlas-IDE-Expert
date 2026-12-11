@@ -222,6 +222,7 @@ begin
   begin
     CloseOpen(FThread);
   end;
+  FreeAndNil(FReader);
   FReader := TReader.Create(Self);
 end;
 

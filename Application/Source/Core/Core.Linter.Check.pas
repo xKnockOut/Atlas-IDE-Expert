@@ -192,6 +192,7 @@ begin
   FRuleInfos := FHost.Rules.Infos(FSettings, not FOptions.NoIndex);
   if FOptions.SuppressionPatterns then
   begin
+    FreeAndNil(FPatterns);
     FPatterns := TLinterPatterns.Create(FOptions, FRuleInfos);
   end;
   FBaselinePath := TLinterBaseline.PathOf(FOptions, FConfigRoot);
@@ -622,6 +623,7 @@ begin
   end;
   if FOptions.Timings then
   begin
+    FreeAndNil(FProfiler);
     FProfiler := TCheckProfiler.Create;
     FProfiler.BeginRun(Now);
   end;

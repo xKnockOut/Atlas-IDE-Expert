@@ -249,6 +249,7 @@ end;
 
 procedure TAtlasAssistantsSettingsSection.BuildRows;
 begin
+  FreeAndNil(FControls);
   FControls := TComponent.Create(nil);
   FLink := TSectionLink.Create(Self);
   ModuleSwitch('assistants.enabled');

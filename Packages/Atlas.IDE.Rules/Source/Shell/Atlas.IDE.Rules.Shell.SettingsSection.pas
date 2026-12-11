@@ -137,6 +137,7 @@ begin
   // Erst der Modulschalter und die Zeilen in seinem Rahmen (Hauptknoten, auch „Folgen prüfen“), dann die
   // Sammelkorrektur (Unterpunkt „Prüffenster“): Zeilen ohne Schlüssel stehen sonst auf dem Unterpunkt der Zeile
   // davor.
+  FreeAndNil(FControls);
   FControls := TComponent.Create(nil);
   FSwitch := ModuleSwitch('ruleChecks.enabled');
   Switch('rules.preview', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsRulesPreview));

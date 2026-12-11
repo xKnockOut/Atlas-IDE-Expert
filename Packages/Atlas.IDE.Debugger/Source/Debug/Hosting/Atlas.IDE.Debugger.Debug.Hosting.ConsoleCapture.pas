@@ -270,6 +270,7 @@ begin
     mNote := TAtlasConsoleTextId.NoteStartedDebug;
   end;
   FBuffer.AddNote(TAtlasConsoleStrings.Fmt(mNote, [FName, mStart.Arguments]));
+  FreeAndNil(FProcess);
   FProcess := TAtlasIdeConsoleProcess.Create(Integer(GetACP));
   Result := FProcess.Start(mStart, mError);
   if not Result then

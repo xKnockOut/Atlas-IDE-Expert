@@ -322,6 +322,7 @@ begin
   AddTitle(TAtlasVcsShellTextId.SettingsVcsProjects);
   mPanel := AddPanel(cVcsProjectListHeight, [cProjectsKey]);
   // Die Zeilen erst mit Fenster (RefreshVcsProjects, auch aus CreateWnd).
+  FreeAndNil(FVcsProjectList);
   FVcsProjectList := TAtlasListView.Create(FPage);
   FVcsProjectList.Parent := mPanel;
   FVcsProjectList.Align := alClient;
@@ -778,6 +779,7 @@ begin
   FVcsServerSelected := -1;
   AddTitle(TAtlasVcsShellTextId.SettingsVcsServers);
   mPanel := AddPanel(cVcsServerListHeight);
+  FreeAndNil(FVcsServerList);
   FVcsServerList := TAtlasListView.Create(FPage);
   FVcsServerList.Parent := mPanel;
   FVcsServerList.Align := alClient;

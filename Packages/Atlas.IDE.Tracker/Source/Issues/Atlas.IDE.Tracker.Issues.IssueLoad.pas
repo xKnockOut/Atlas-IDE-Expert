@@ -300,6 +300,7 @@ begin
   mProvider := AProvider;
   mTransport := ATransport;
   mComments := TAtlasSettings.Current.IssuesPreviewComments;
+  FreeAndNil(FThread);
   FThread := TThread.CreateAnonymousThread(
     procedure
     var

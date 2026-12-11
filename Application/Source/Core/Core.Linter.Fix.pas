@@ -357,6 +357,7 @@ begin
     Exit(TFindingsOutput.cExitFailure);
   end;
   mFiles := Candidates(AConfigRoot, mSources);
+  FreeAndNil(FOthers);
   FOthers := TBulkFixOtherReader.Create(mFiles);
   for mFileName in mFiles do
   begin

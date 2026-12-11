@@ -308,6 +308,7 @@ procedure TLspCompletionTestCase.Prepare;
 begin
   FIndex := TSymbolIndex.Create;
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitWerkzeug, 'C:\P\Werkzeug.pas', nil));
+  FreeAndNil(FResolver);
   FResolver := TNameResolver.Create(FIndex);
 end;
 

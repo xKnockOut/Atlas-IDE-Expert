@@ -606,9 +606,11 @@ begin
   begin
     Exit;
   end;
+  FreeAndNil(FBoard);
   FBoard := TBoard.Create;
   FBoard.FOwner := Self;
   FBoardRef := FBoard;
+  FreeAndNil(FProjects);
   FProjects := TProjects.Create;
   FProjects.FAccess := AProjects;
   FProjectsRef := FProjects;

@@ -1045,29 +1045,38 @@ var
 begin
   mLink := TAtlasIssuesLink.Create(Self);
   mFolder := TAtlasIdeIssuesTargets.IssuesFolder;
+  FreeAndNil(FComments);
   FComments := TAtlasIdeCommentService.Create(CommentHooks(mLink), mFolder);
   KeepRef(FRefs, FComments);
   FTracking.Start(TrackingHooks(mLink));
   // Anhängen vor der Vorschau: deren Knopf „Anhängen …“ ruft es.
+  FreeAndNil(FAttach);
   FAttach := TAtlasIdeIssueAttach.Create(AttachHooks(mLink));
   KeepRef(FRefs, FAttach);
   FAttach.Start;
+  FreeAndNil(FPreview);
   FPreview := TAtlasIdeIssuePreview.Create(PreviewHooks(mLink), mFolder);
   KeepRef(FRefs, FPreview);
   FPreview.Start;
+  FreeAndNil(FBoard);
   FBoard := TAtlasIdeBoard.Create(BoardHooks(mLink), mFolder);
   KeepRef(FRefs, FBoard);
   FBoard.Start;
+  FreeAndNil(FFlowMap);
   FFlowMap := TAtlasIdeFlowMap.Create(FlowMapHooks(mLink), mFolder);
   KeepRef(FRefs, FFlowMap);
   FFlowMap.Start;
+  FreeAndNil(FSprint);
   FSprint := TAtlasIdeSprint.Create(SprintHooks(mLink), mFolder);
   KeepRef(FRefs, FSprint);
   FSprint.Start;
+  FreeAndNil(FSearch);
   FSearch := TAtlasIdeIssueSearch.Create(StateSearchHooks(mLink, SearchHooks(mLink)));
   FSearchRef := FSearch;
   // Vor den Meldungen: deren Hook fragt die Erkennung.
+  FreeAndNil(FReopened);
   FReopened := TAtlasIdeIssueReopened.Create(FContext, ReopenedHooks(mLink));
+  FreeAndNil(FNotify);
   FNotify := TAtlasIdeIssueNotify.Create(NotifyHooks(mLink), mFolder);
   KeepRef(FRefs, FNotify);
   FNotify.Start;

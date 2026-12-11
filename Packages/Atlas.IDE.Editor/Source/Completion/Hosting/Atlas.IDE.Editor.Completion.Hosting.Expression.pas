@@ -123,6 +123,7 @@ begin
       begin
         Result := History;
       end, ARequest.HistoryCaption);
+    FreeAndNil(FPopup);
     FPopup := TAtlasCompletionPopup.Create(nil);
     FController := FNewController(FProvider, TAtlasCompletionViews.ViewOf(FPopup));
     FController.OnCommit :=
