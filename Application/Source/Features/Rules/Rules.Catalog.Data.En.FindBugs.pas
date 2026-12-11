@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1312] of string = (
+  cCatalogLinesEnFindBugs: array[0..1331] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1107,6 +1107,32 @@ const
     'call or an assignment that is a statement of its own in a begin-end block; the object then lives until the end of the block.",',
     '      "bad": "procedure CheckFile(const AFile: string; const AToken: ICheckToken);\n...\nCheckFile(mFile, TCheckToken.Create);",',
     '      "good": "var mToken: ICheckToken := TCheckToken.Create;\nCheckFile(mFile, mToken);",',
+    '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "stream-wrapper-owns-nothing",',
+    '      "name": "Reader or writer does not release the stream",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "TStreamReader, TStreamWriter, TBinaryReader and TBinaryWriter (and the classes of the option wrapperClasses) release the stream they are given only when ownership is asked for ex' +
+    'plicitly: OwnStream right after the Create for TStreamReader and TStreamWriter, AOwnsStream = True for TBinaryReader and TBinaryWriter. TStreamReader.Create(TFileStream.Create(AName, fmOpenRead)) leak' +
+    's the stream and keeps the file open; neither local-object-not-freed (variables only) nor create-without-assignment (a statement of its own) sees a Create that is passed as an argument. Reported is a ' +
+    'stream that goes to such a wrapper and is never released: a new stream as the argument (T.Create of TFileStream, TMemoryStream, TStringStream, TBytesStream, TResourceStream or a descendant of TStream)' +
+    ' or a local stream variable that only receives new streams, only goes to wrappers and is never released (Free, FreeAndNil, a call that releases). Silent when ownership is set (OwnStream on the variabl' +
+    'e that receives the wrapper, AOwnsStream not False), for a file name instead of a stream, for streams that come from parameters, fields or return values, and when the wrapper does not end up in a loca' +
+    'l variable or Result (then nobody can be seen to set ownership). Medium confidence. Safe quick fix: OwnStream as the statement after the one that creates the wrapper, or AOwnsStream = True as the argu' +
+    'ment (nil as the encoding if there is none); no fix for classes from the option.",',
+    '      "bad": "mReader := TStreamReader.Create(TFileStream.Create(AName, fmOpenRead));",',
+    '      "good": "mReader := TStreamReader.Create(TFileStream.Create(AName, fmOpenRead));\nmReader.OwnStream;",',
+    '      "options": [',
+    '        {',
+    '          "name": "wrapperClasses",',
+    '          "type": "string-list",',
+    '          "default": [],',
+    '          "description": "Further classes whose Create takes a stream as the first argument and releases it only on request (as TStreamReader), as a class name. Reported without a quick fix."',
+    '        }',
+    '      ],',
     '      "safeFix": true',
     '    },',
     '{',
