@@ -412,6 +412,8 @@ contains
   Atlas.Common.Leaks.Contract in 'Source\Leaks\Atlas.Common.Leaks.Contract.pas',
   Atlas.Common.Leaks.Internals.CreateScan in 'Source\Leaks\Internals\Atlas.Common.Leaks.Internals.CreateScan.pas',
   Atlas.Common.Leaks.Candidates in 'Source\Leaks\Atlas.Common.Leaks.Candidates.pas',
+  Atlas.Common.Leaks.Internals.ReportReader in 'Source\Leaks\Internals\Atlas.Common.Leaks.Internals.ReportReader.pas',
+  Atlas.Common.Leaks.Gaps in 'Source\Leaks\Atlas.Common.Leaks.Gaps.pas',
   Atlas.Common.Semantics.ControlFlow in 'Source\Semantics\Atlas.Common.Semantics.ControlFlow.pas',
   Atlas.Common.Pascal.FlowSignatures in 'Source\Pascal\Atlas.Common.Pascal.FlowSignatures.pas',
   Atlas.Common.Semantics.ControlFlow.Statements in 'Source\Semantics\Atlas.Common.Semantics.ControlFlow.Statements.pas',

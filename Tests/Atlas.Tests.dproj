@@ -319,6 +319,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.PropertyCases.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Setup.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Candidates.Tests.pas"/>
+        <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Gaps.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Ownership.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.CallOwnership.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Ownership.Tests.pas"/>

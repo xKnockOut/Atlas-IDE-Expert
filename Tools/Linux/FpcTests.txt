@@ -953,6 +953,7 @@ Atlas.Common.JsonRpc.TracingTransport.Tests
 Atlas.Common.JsonRpc.WorkerPool.Tests
 Atlas.Common.Leaks.Setup.Tests
 Atlas.Common.Leaks.Candidates.Tests
+Atlas.Common.Leaks.Gaps.Tests
 Lsp.LeakCandidates.Tests
 Rules.Ownership.Tests
 Rules.CallOwnership.Tests

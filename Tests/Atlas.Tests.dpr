@@ -602,6 +602,7 @@ uses
   Editing.PropertyCases.Tests in 'Application\Features\Editing\Editing.PropertyCases.Tests.pas',
   Atlas.Common.Leaks.Setup.Tests in 'Common\Leaks\Atlas.Common.Leaks.Setup.Tests.pas',
   Atlas.Common.Leaks.Candidates.Tests in 'Common\Leaks\Atlas.Common.Leaks.Candidates.Tests.pas',
+  Atlas.Common.Leaks.Gaps.Tests in 'Common\Leaks\Atlas.Common.Leaks.Gaps.Tests.pas',
   Rules.Ownership.Tests in 'Application\Features\Rules\Rules.Ownership.Tests.pas',
   Rules.CallOwnership.Tests in 'Application\Features\Rules\Rules.CallOwnership.Tests.pas',
   Lsp.Ownership.Tests in 'Application\Features\Lsp\Lsp.Ownership.Tests.pas',
