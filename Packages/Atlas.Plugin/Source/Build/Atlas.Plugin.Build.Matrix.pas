@@ -72,7 +72,8 @@ end;
 function MessageKey(const AProject: string; const AMessage: TAtlasCompilerMessage): string;
 begin
   Result := AnsiLowerCase(AProject) + cSeparator + AMessage.Code + cSeparator +
-    AnsiLowerCase(ExtractFileName(AMessage.FileName.Replace('/', PathDelim))) + cSeparator + IntToStr(AMessage.Line) + cSeparator + AMessage.Text;
+    AnsiLowerCase(ExtractFileName(AMessage.FileName.Replace('/', PathDelim))) + cSeparator +
+    IntToStr(AMessage.Line) + cSeparator + AMessage.Text;
 end;
 
 { TAtlasBuildMatrix }
