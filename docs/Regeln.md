@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 103 |
+| [Fehler finden](#gruppe-find-bugs) | 104 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 7 |
@@ -104,6 +104,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`create-to-const-interface-param`](#create-to-const-interface-param) | Neues Objekt direkt an einen const-Interface-Parameter | Bug | Warnung |
 | [`interface-cycle-without-weak`](#interface-cycle-without-weak) | Interfaces halten sich gegenseitig ohne [weak] | Bug | Hinweis |
 | [`stringlist-objects-leak`](#stringlist-objects-leak) | Objekte in einer TStringList ohne Besitz | Bug | Warnung |
+| [`container-items-not-freed`](#container-items-not-freed) | Objekte in einer Sammlung ohne Besitz | Bug | Warnung |
 | [`message-handler-without-inherited`](#message-handler-without-inherited) | Message-Handler ohne inherited | Bug | Warnung |
 | [`string-index-base`](#string-index-base) | String-Index ab 0 oder Pos-Ergebnis mit -1 verglichen | Bug | Warnung |
 | [`delimited-text-without-strict`](#delimited-text-without-strict) | DelimitedText ohne StrictDelimiter | Bug | Warnung |
@@ -6352,6 +6353,33 @@ Richtig:
 FKunden := TStringList.Create(True);
 …
 FKunden.AddObject(K.Name, TKunde.Create(K));
+```
+
+<a id="container-items-not-freed"></a>
+### container-items-not-freed
+
+**Objekte in einer Sammlung ohne Besitz** · Bug · Warnung · Gruppe Fehler finden
+
+Add, Insert, AddOrSetValue, Enqueue oder Push legt ein neu erzeugtes Objekt (T.Create(…) direkt oder eine so erzeugte lokale Variable, die sonst nur gelesen wird) in eine TList<T>, TQueue<T>, TStack<T> oder TDictionary<K,V> (Werte), die die Unit erzeugt, oder in eine TObjectList<T>, TObjectQueue<T>, TObjectStack<T> mit Create(False) bzw. ein TObjectDictionary<K,V> ohne doOwnsValues, wenn T laut Index eine Klasse ist; niemand gibt diese Objekte frei, wenn die Sammlung zerstört wird. Gegenstück zu stringlist-objects-leak (nur TStringList.AddObject) und zu owned-item-freed (doppelte Freigabe in besitzenden Sammlungen). Still bleiben Fälle, in denen eine Routine ein Element liest (Items, Values, Indexer, for-in, Pop, Dequeue, Extract, First, Last, Peek, ToArray, TryGetValue, Remove, Delete) und etwas freigibt, Elemente oder die Sammlung weitergegeben werden (Argument, Zuweisung, @), die Besitzart erst zur Laufzeit feststeht (Variable als Argument von Create, OwnsObjects zugewiesen), die Sammlung nicht in der Unit erzeugt wird, T ein Record, Interface oder unbekannter Typ ist und das Objekt einen Owner hat (Self, Owner, AOwner, Application oder eine TComponent-Ableitung mit Argument). Freigaben in anderen Units sieht die Regel nicht: solche Felder ausnehmen oder die Regel dafür abschalten. Mittlere Konfidenz. Korrektur (Variante A): Typ der Variablen und Create wechseln auf TObjectList<T>, TObjectQueue<T>, TObjectStack<T> bzw. TObjectDictionary<K,V> mit [doOwnsValues], aus Create(False) wird Create(True); nur bei einer Erzeugung, einer Variablen je Deklaration, Create ohne Argumente und wenn die Unit nie Extract, ExtractPair, Remove oder Delete auf der Sammlung aufruft (eine besitzende Sammlung würde diese Elemente freigeben).
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix container-items-not-freed`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+Mit Treffer:
+
+```pascal
+FAuftraege: TList<TAuftrag>;
+…
+FAuftraege := TList<TAuftrag>.Create;
+FAuftraege.Add(TAuftrag.Create(ANummer));
+```
+
+Richtig:
+
+```pascal
+FAuftraege: TObjectList<TAuftrag>;
+…
+FAuftraege := TObjectList<TAuftrag>.Create;
+FAuftraege.Add(TAuftrag.Create(ANummer));
 ```
 
 <a id="message-handler-without-inherited"></a>
