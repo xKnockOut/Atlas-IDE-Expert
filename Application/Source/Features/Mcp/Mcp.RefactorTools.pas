@@ -115,7 +115,7 @@ const
 
 type
   /// <summary>Wie die Argumente zum Befehl kommen: Slots ersetzen Argumente des Plugin-Befehls (Vorgabe ist dessen
-  /// Wert), Prepared baut ein Anfrageobjekt aus der Vorbereitung und args, Applied führt atlas.server.<Art>.apply
+  /// Wert), Prepared baut ein Anfrageobjekt aus der Vorbereitung und args, Applied führt atlas.server.&lt;Art&gt;.apply
   /// mit [uri, {Name: Wert}] aus (Unit aufteilen, #3851).</summary>
   TRefactorShape = (Slots, Prepared, Applied);
 

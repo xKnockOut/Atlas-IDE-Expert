@@ -159,6 +159,25 @@ begin
   end;
 end;
 
+/// <summary>documentChanges der Antwort; prüft, dass sie vorhanden sind.</summary>
+function ChangesOf(AAnswer: TJSONObject): TJSONArray;
+var
+  mEdit: TJSONObject;
+begin
+  Result := nil;
+  Assert.IsTrue(AAnswer.TryGetValue<TJSONObject>('edit', mEdit), 'edit fehlt');
+  Assert.IsTrue(mEdit.TryGetValue<TJSONArray>('documentChanges', Result), 'documentChanges fehlen');
+end;
+
+/// <summary>Hinweise der Antwort als JSON-Text.</summary>
+function WarningsOf(AAnswer: TJSONObject): string;
+var
+  mWarnings: TJSONArray;
+begin
+  Assert.IsTrue(AAnswer.TryGetValue<TJSONArray>('warnings', mWarnings), 'warnings fehlen');
+  Result := mWarnings.ToJSON;
+end;
+
 { TSplitUnitProtocolTests }
 
 procedure TSplitUnitProtocolTests.ReadsGroupsFromOptions;
@@ -295,7 +314,7 @@ begin
     mAnswer := TSplitUnitProtocol.Execute(mTree, cLagerFile, cUnitLager, 10, Groups('Lager.Shelf'), mContext);
     try
       mFound := False;
-      for mItem in (mAnswer.GetValue('edit') as TJSONObject).GetValue('documentChanges') as TJSONArray do
+      for mItem in ChangesOf(mAnswer) do
       begin
         mDocument := TJSONObject(mItem);
         if (mDocument.GetValue('textDocument') <> nil) and
@@ -308,7 +327,7 @@ begin
         end;
       end;
       Assert.IsTrue(mFound, 'Tests.dpr ohne Änderung');
-      mWarnings := (mAnswer.GetValue('warnings') as TJSONArray).ToJSON;
+      mWarnings := WarningsOf(mAnswer);
       Assert.Contains(mWarnings, 'Doku.md');
       Assert.AreEqual(0, Pos('Projekt.dpr', mWarnings), 'Das Hauptprogramm des Projekts trägt RegisterUnit ein');
     finally
@@ -334,7 +353,7 @@ begin
     mAnswer := TSplitUnitProtocol.Execute(mTree, cLagerFile, cUnitLager, 10, Groups('Lager.Shelf'), mContext);
     try
       mFound := False;
-      for mItem in (mAnswer.GetValue('edit') as TJSONObject).GetValue('documentChanges') as TJSONArray do
+      for mItem in ChangesOf(mAnswer) do
       begin
         mDocument := TJSONObject(mItem);
         if (mDocument.GetValue('textDocument') <> nil) and

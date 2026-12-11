@@ -166,13 +166,37 @@ begin
   end;
 end;
 
+/// <summary>Edit, der hinter der Zeile ALine (Nummer ALineNo) die Kopien für ANewUnits einfügt.</summary>
+function LineEdit(const ALine: string; ALineNo: Integer; const AUnitName, ABreak: string;
+  const ANewUnits: TArray<string>): TTextEdit;
+var
+  mCopies: string;
+  mIndex, mKept: Integer;
+  mSemicolon: Boolean;
+begin
+  mSemicolon := ALine.TrimRight.EndsWith(';');
+  mCopies := '';
+  for mIndex := 0 to High(ANewUnits) do
+  begin
+    mCopies := mCopies + ABreak + CopyOf(ALine, AUnitName, ANewUnits[mIndex], mSemicolon, mIndex = High(ANewUnits));
+  end;
+  if mSemicolon then
+  begin
+    // Die Vorlage gibt das ";" an die letzte Kopie ab und endet selbst auf ",".
+    mKept := Length(ALine.TrimRight);
+    Result := TTextEdit.Create(TTextRange.Create(ALineNo, mKept - 1, ALineNo, mKept), ',' + mCopies);
+  end
+  else
+  begin
+    Result := TTextEdit.Create(TTextRange.Create(ALineNo, Length(ALine), ALineNo, Length(ALine)), mCopies);
+  end;
+end;
+
 class function TUnitSplitCompanions.Edits(const AFileName, AText, AUnitName: string;
   const ANewUnits: TArray<string>; out AEdits: TArray<TTextEdit>): Boolean;
 var
-  mBreak, mLine, mCopies, mNew: string;
-  mStart, mEnd, mLineNo, mIndex, mLength, mKept: Integer;
-  mSemicolon: Boolean;
-  mRange: TTextRange;
+  mBreak, mLine, mNew: string;
+  mStart, mEnd, mLineNo, mLength: Integer;
 begin
   AEdits := nil;
   Result := False;
@@ -205,25 +229,7 @@ begin
     mLine := Copy(AText, mStart, mLength);
     if IsEntry(AFileName, mLine, AUnitName) then
     begin
-      mSemicolon := mLine.TrimRight.EndsWith(';');
-      mCopies := '';
-      for mIndex := 0 to High(ANewUnits) do
-      begin
-        mCopies := mCopies + mBreak + CopyOf(mLine, AUnitName, ANewUnits[mIndex], mSemicolon,
-          mIndex = High(ANewUnits));
-      end;
-      if mSemicolon then
-      begin
-        // Die Vorlage gibt das ";" an die letzte Kopie ab und endet selbst auf ",".
-        mKept := Length(mLine.TrimRight);
-        mRange := TTextRange.Create(mLineNo, mKept - 1, mLineNo, mKept);
-        AEdits := AEdits + [TTextEdit.Create(mRange, ',' + mCopies)];
-      end
-      else
-      begin
-        mRange := TTextRange.Create(mLineNo, Length(mLine), mLineNo, Length(mLine));
-        AEdits := AEdits + [TTextEdit.Create(mRange, mCopies)];
-      end;
+      AEdits := AEdits + [LineEdit(mLine, mLineNo, AUnitName, mBreak, ANewUnits)];
     end;
     Inc(mLineNo);
     mStart := mEnd + 1;

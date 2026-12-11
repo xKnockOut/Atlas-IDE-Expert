@@ -316,7 +316,7 @@ begin
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
   Result.Namespaces := Namespaces;
   Result.ProjectFiles := ProjectFiles;
-  Result.CompanionFilesFor := TLspCompanionFiles.Provider;
+  Result.CompanionFilesFor := TLspCompanionFiles.Provider();
   Result.ReadText := ReadText;
   Result.SettingsFor :=
     function(const AUri: string): TRefactoringSettings
