@@ -26,6 +26,8 @@ type
     FBusy: Boolean;
     FRefuse: string;
     FStarted: TList<string>;
+    FProjects: TList<string>;
+    FGroup: TArray<string>;
     FWaiting: TList<TAtlasBuildDoneProc>;
     FMessages: TList<string>;
     FProgress: TList<string>;
@@ -74,6 +76,12 @@ type
     procedure RunCanBeRepeated;
     [Test]
     procedure SummaryNamesTheResult;
+    [Test]
+    procedure GroupBuildsEveryCombinationOfEveryProject;
+    [Test]
+    procedure GroupWithoutProjectsIsRefused;
+    [Test]
+    procedure GroupMessagesAreOnlyHereWithinTheirProject;
   end;
 
 implementation
@@ -106,6 +114,8 @@ end;
 procedure TAtlasMatrixServiceTests.SetUp;
 begin
   FStarted := TList<string>.Create;
+  FProjects := TList<string>.Create;
+  FGroup := nil;
   FWaiting := TList<TAtlasBuildDoneProc>.Create;
   FMessages := TList<string>.Create;
   FProgress := TList<string>.Create;
@@ -124,6 +134,8 @@ begin
   FProject := '';
   FreeAndNil(FService);
   FreeAndNil(FStarted);
+  FreeAndNil(FProjects);
+  FGroup := nil;
   FreeAndNil(FWaiting);
   FreeAndNil(FMessages);
   FreeAndNil(FProgress);
@@ -143,6 +155,16 @@ begin
     begin
       Result := TArray<TAtlasMatrixCombo>.Create(Combo('Debug', 'Win32'), Combo('Debug', 'Win64'),
         Combo('Release', 'Win32'), Combo('Release', 'Win64'));
+    end;
+  Result.GroupProjects :=
+    function: TArray<string>
+    begin
+      Result := FGroup;
+    end;
+  Result.GroupFile :=
+    function: string
+    begin
+      Result := 'C:\P\Suite.groupproj';
     end;
   Result.Selection :=
     function: string
@@ -167,6 +189,7 @@ begin
       end;
       AReason := '';
       FStarted.Add(TAtlasBuildMatrix.Name(ACombo));
+      FProjects.Add(AProject);
       FWaiting.Add(ADone);
     end;
   Result.Progress :=
@@ -376,6 +399,47 @@ begin
   Answer(1, False, nil);
   Assert.IsTrue(FMessages[FMessages.Count - 1].Contains('1'), FMessages[FMessages.Count - 1]);
   Assert.IsTrue(FMessages[FMessages.Count - 1].Contains('App'), FMessages[FMessages.Count - 1]);
+end;
+
+procedure TAtlasMatrixServiceTests.GroupBuildsEveryCombinationOfEveryProject;
+begin
+  FGroup := TArray<string>.Create('C:\P\A.dproj', 'C:\P\B.dproj');
+  FSetting := 'Debug|Win32, Release|Win64';
+  Assert.IsTrue(FService.Start(True));
+  Answer(0, True, nil);
+  Answer(1, True, nil);
+  Answer(2, True, nil);
+  Answer(3, True, nil);
+  Assert.AreEqual('Debug|Win32,Release|Win64,Debug|Win32,Release|Win64', string.Join(',', FStarted.ToArray));
+  Assert.AreEqual('C:\P\A.dproj,C:\P\A.dproj,C:\P\B.dproj,C:\P\B.dproj', string.Join(',', FProjects.ToArray));
+  Assert.AreEqual(4, Integer(Length(FFinishedRows)));
+  Assert.AreEqual('B: Debug|Win32', TAtlasBuildMatrix.Caption(FFinishedRows[2].Combo));
+  Assert.IsTrue(FMessages[0].Contains('Suite'), 'Name der Gruppe in der Meldung');
+end;
+
+procedure TAtlasMatrixServiceTests.GroupWithoutProjectsIsRefused;
+begin
+  FGroup := nil;
+  Assert.IsFalse(FService.Start(True));
+  Assert.AreEqual(0, FStarted.Count);
+  Assert.AreEqual(1, FMessages.Count);
+end;
+
+procedure TAtlasMatrixServiceTests.GroupMessagesAreOnlyHereWithinTheirProject;
+var
+  mWarning: TArray<TAtlasCompilerMessage>;
+begin
+  FGroup := TArray<string>.Create('C:\P\A.dproj', 'C:\P\B.dproj');
+  FSetting := 'Debug|Win32, Debug|Win64';
+  mWarning := TArray<TAtlasCompilerMessage>.Create(Warning('W1', 5));
+  Assert.IsTrue(FService.Start(True));
+  Answer(0, True, mWarning);
+  Answer(1, True, nil);
+  Answer(2, True, mWarning);
+  Answer(3, True, mWarning);
+  Assert.AreEqual(1, FFinishedRows[0].OnlyHereCount, 'in A nur unter Win32');
+  Assert.AreEqual(0, FFinishedRows[2].OnlyHereCount, 'in B unter beiden');
+  Assert.AreEqual(0, FFinishedRows[3].OnlyHereCount);
 end;
 
 initialization

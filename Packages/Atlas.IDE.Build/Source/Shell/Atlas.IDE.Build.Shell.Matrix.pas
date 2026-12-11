@@ -13,6 +13,9 @@ type
     /// <summary>Befehl „Alle Kombinationen bauen“: startet den Lauf; läuft schon einer, bricht er nach dem laufenden
     /// Build ab.</summary>
     class procedure Run; static;
+    /// <summary>Befehl „Alle Kombinationen der Projektgruppe bauen“ (#553): jedes Projekt der Gruppe mit allen
+    /// Kombinationen; läuft schon ein Lauf, bricht er ihn ab.</summary>
+    class procedure RunGroup; static;
     /// <summary>Befehl freigeben (Teil der Feature-Tabelle).</summary>
     class procedure Start; static;
     /// <summary>Beim Abmelden des Moduls: Lauf und Statusfeld weg.</summary>
@@ -74,6 +77,11 @@ begin
   end;
 end;
 
+function GroupProjects: TArray<string>;
+begin
+  Result := TAtlasIdeFiles.GroupProjectFiles;
+end;
+
 function Selection: string;
 begin
   Result := TAtlasSettings.Current.BuildMatrix;
@@ -102,7 +110,7 @@ begin
     Exit;
   end;
   mRequest := Default(TAtlasBuildRequest);
-  mRequest.Id := cRequestedBy + ':' + TAtlasBuildMatrix.Name(ACombo);
+  mRequest.Id := cRequestedBy + ':' + TAtlasBuildMatrix.Caption(ACombo);
   mRequest.Project := AProject;
   mRequest.Kind := TAtlasCompileKind.Make;
   mRequest.Configuration := ACombo.Config;
@@ -159,6 +167,8 @@ begin
   Result := Default(TAtlasMatrixServices);
   Result.ActiveProject := TAtlasIdeFiles.ActiveProjectFile;
   Result.Available := Available;
+  Result.GroupProjects := GroupProjects;
+  Result.GroupFile := TAtlasIdeFiles.GroupFile;
   Result.Selection := Selection;
   Result.Busy := Busy;
   Result.Build := Build;
@@ -169,7 +179,8 @@ end;
 
 { TAtlasBuildShellMatrix }
 
-class procedure TAtlasBuildShellMatrix.Run;
+/// <summary>Startet einen Lauf (AGroup: alle Projekte der Gruppe); läuft schon einer, bricht der Aufruf ihn ab.</summary>
+procedure StartOrCancel(AGroup: Boolean);
 begin
   if GService = nil then
   begin
@@ -181,8 +192,18 @@ begin
   end
   else
   begin
-    GService.Start;
+    GService.Start(AGroup);
   end;
+end;
+
+class procedure TAtlasBuildShellMatrix.Run;
+begin
+  StartOrCancel(False);
+end;
+
+class procedure TAtlasBuildShellMatrix.RunGroup;
+begin
+  StartOrCancel(True);
 end;
 
 class procedure TAtlasBuildShellMatrix.Start;

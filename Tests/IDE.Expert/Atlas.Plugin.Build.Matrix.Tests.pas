@@ -44,6 +44,8 @@ type
     [Test]
     procedure SameMessageInBothIsNotMarked;
     [Test]
+    procedure CaptionNamesTheProjectOfAGroupCombination;
+    [Test]
     procedure FilePathsAndCaseDoNotMakeMessagesDiffer;
     [Test]
     procedure RepeatedMessageInOneRowCountsOnce;
@@ -178,6 +180,17 @@ begin
   Assert.AreEqual(1, mRows[1].OnlyHereCount);
   Assert.IsFalse(mRows[1].OnlyHere[0], 'gemeinsame Warnung');
   Assert.IsTrue(mRows[1].OnlyHere[1], 'nur unter Win64');
+end;
+
+procedure TAtlasBuildMatrixTests.CaptionNamesTheProjectOfAGroupCombination;
+var
+  mCombo: TAtlasMatrixCombo;
+begin
+  mCombo := Combo('Debug', 'Win32');
+  Assert.AreEqual('Debug|Win32', TAtlasBuildMatrix.Caption(mCombo));
+  mCombo.Project := 'C:\P\App.dproj';
+  Assert.AreEqual('App: Debug|Win32', TAtlasBuildMatrix.Caption(mCombo));
+  Assert.AreEqual('Debug|Win32', TAtlasBuildMatrix.Name(mCombo), 'der Name bleibt für die Einstellung gleich');
 end;
 
 procedure TAtlasBuildMatrixTests.SameMessageInBothIsNotMarked;

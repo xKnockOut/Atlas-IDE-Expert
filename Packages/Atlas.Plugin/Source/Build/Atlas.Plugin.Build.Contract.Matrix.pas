@@ -17,6 +17,8 @@ type
   TAtlasMatrixCombo = record
     Config: string;
     Platform: string;
+    /// <summary>.dproj, wenn die Kombination zu einem Projekt der Gruppe gehört; '' = das aktive Projekt.</summary>
+    Project: string;
   end;
 
   TAtlasMatrixRow = record

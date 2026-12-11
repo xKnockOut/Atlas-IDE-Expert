@@ -475,7 +475,8 @@ The command “Build all combinations …” (Atlas menu › Build, also in the 
 - Progress: status field “Build all: 2/6 Release|Win64”; a click (or the command again) cancels after the running build, the remaining combinations are then shown as “cancelled”. A running IDE build cannot be stopped midway
 - Result: a dialog with one row per combination (result, duration, number of errors, warnings and hints) and below it the messages of the chosen combination; a double click jumps to the place
 - “only here”: messages that occur in exactly one of the built combinations (same code, same file and line, same text) are marked. This shows `{$IFDEF}` branches that are compiled only in one configuration or platform. Hints do not count; with only one combination built there is no marking
-- Not implemented: the whole project group (only the active project), a setting per project instead of global, cancelling in the middle of a build
+- Project group: the command “Build all combinations of the project group …” builds every project of the group (in group order) in all combinations from `build.matrix` that the respective project knows. The table names the project before the combination (“App: Debug|Win32”); “only here” applies within one project and only once that project has been built in at least two combinations
+- Not implemented: a setting per project instead of global, cancelling in the middle of a build
 
 ### Build twin (#2303)
 

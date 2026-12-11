@@ -446,7 +446,8 @@ Der Befehl „Alle Kombinationen bauen …“ (Menü Atlas › Build, auch in de
 - Fortschritt: Statusfeld „Alle bauen: 2/6 Release|Win64“; ein Klick (oder der Befehl noch einmal) bricht nach dem laufenden Build ab, die übrigen Kombinationen stehen dann als „abgebrochen“ da. Ein laufender Build der IDE lässt sich nicht mittendrin anhalten
 - Ergebnis: ein Dialog mit einer Zeile je Kombination (Ergebnis, Dauer, Zahl der Fehler, Warnungen und Hinweise) und darunter den Meldungen der gewählten Kombination; Doppelklick springt zur Stelle
 - „nur hier“: Meldungen, die in genau einer der gebauten Kombinationen vorkommen (gleicher Code, gleiche Datei und Zeile, gleicher Text), sind markiert. Das zeigt `{$IFDEF}`-Zweige, die nur in einer Konfiguration oder Plattform übersetzt werden. Hinweise zählen dabei nicht; bei nur einer gebauten Kombination gibt es keine Markierung
-- Nicht umgesetzt: die ganze Projektgruppe (nur das aktive Projekt), eine Einstellung je Projekt statt global, Abbruch mitten im Build
+- Projektgruppe: der Befehl „Alle Kombinationen der Projektgruppe bauen …“ baut jedes Projekt der Gruppe (in Gruppenreihenfolge) in allen Kombinationen aus `build.matrix`, die das jeweilige Projekt kennt. Die Tabelle nennt das Projekt vor der Kombination („App: Debug|Win32“); „nur hier“ gilt innerhalb eines Projekts und erst, wenn dieses Projekt in mindestens zwei Kombinationen gebaut wurde
+- Nicht umgesetzt: eine Einstellung je Projekt statt global, Abbruch mitten im Build
 
 ### Bau-Zwilling (#2303)
 

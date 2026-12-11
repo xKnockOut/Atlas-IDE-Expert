@@ -21,6 +21,7 @@ type
     class procedure FileSaved(const AFileName: string); static;
     /// <summary>Befehl „Alle Kombinationen bauen“ (#553) und ob er sichtbar ist.</summary>
     class procedure RunMatrix; static;
+    class procedure RunMatrixGroup; static;
     class function MatrixVisible: Boolean; static;
     /// <summary>Befehl „Bau-Zwilling“ (#2303) und ob er sichtbar ist.</summary>
     class procedure RunTwin; static;
@@ -124,6 +125,11 @@ end;
 class procedure TAtlasBuildShellParts.RunMatrix;
 begin
   TAtlasBuildShellMatrix.Run;
+end;
+
+class procedure TAtlasBuildShellParts.RunMatrixGroup;
+begin
+  TAtlasBuildShellMatrix.RunGroup;
 end;
 
 class procedure TAtlasBuildShellParts.RunTwin;

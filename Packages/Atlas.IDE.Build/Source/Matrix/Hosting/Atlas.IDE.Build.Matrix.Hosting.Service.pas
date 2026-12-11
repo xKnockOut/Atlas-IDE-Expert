@@ -39,7 +39,9 @@ type
     FRunning: Boolean;
     FCancelled: Boolean;
     function ProjectName: string;
-    function Refusal(out AProject: string; out ACombos: TArray<TAtlasMatrixCombo>): string;
+    function GroupCombos(out AName: string): TArray<TAtlasMatrixCombo>;
+    function Choose(AGroup: Boolean; out AProject: string; out ACombos: TArray<TAtlasMatrixCombo>): Boolean;
+    function Refusal(AGroup: Boolean; out AProject: string; out ACombos: TArray<TAtlasMatrixCombo>): string;
     function DoneProc(AIndex: Integer): TAtlasBuildDoneProc;
     procedure Next(AIndex: Integer);
     procedure BuildRow(AIndex: Integer);
@@ -50,8 +52,9 @@ type
   public
     constructor Create(const AServices: TAtlasMatrixServices);
     destructor Destroy; override;
-    /// <summary>Lauf beginnen; False mit einer Meldung, wenn nichts zu bauen ist oder schon ein Build läuft.</summary>
-    function Start: Boolean;
+    /// <summary>Lauf beginnen; False mit einer Meldung, wenn nichts zu bauen ist oder schon ein Build läuft.
+    /// AGroup: alle Projekte der Projektgruppe statt nur des aktiven.</summary>
+    function Start(AGroup: Boolean = False): Boolean;
     /// <summary>Nach dem laufenden Build abbrechen (nichts, wenn nichts läuft).</summary>
     procedure Cancel;
     function Running: Boolean;
@@ -122,14 +125,42 @@ begin
   end;
 end;
 
-function TAtlasMatrixService.Refusal(out AProject: string; out ACombos: TArray<TAtlasMatrixCombo>): string;
+/// <summary>Die Kombinationen aller Projekte der Gruppe (je Projekt nach build.matrix gewählt); AName = Gruppe.</summary>
+function TAtlasMatrixService.GroupCombos(out AName: string): TArray<TAtlasMatrixCombo>;
+var
+  mProject: string;
+  mCombo: TAtlasMatrixCombo;
+begin
+  Result := nil;
+  AName := '';
+  if not (Assigned(FServices.GroupProjects) and Assigned(FServices.Available)) then
+  begin
+    Exit;
+  end;
+  if Assigned(FServices.GroupFile) then
+  begin
+    AName := ChangeFileExt(ExtractFileName(FServices.GroupFile()), '');
+  end;
+  for mProject in FServices.GroupProjects() do
+  begin
+    for mCombo in TAtlasBuildMatrix.Select(FServices.Selection(), FServices.Available(mProject)) do
+    begin
+      Result := Result + [mCombo];
+      Result[High(Result)].Project := mProject;
+    end;
+  end;
+end;
+
+/// <summary>Wählt Projekt und Kombinationen: die Gruppe (AProject = Name der Gruppe) oder das aktive Projekt.</summary>
+function TAtlasMatrixService.Choose(AGroup: Boolean; out AProject: string;
+  out ACombos: TArray<TAtlasMatrixCombo>): Boolean;
 begin
   AProject := '';
   ACombos := nil;
-  Result := '';
-  if FRunning then
+  if AGroup then
   begin
-    Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgRunning);
+    ACombos := GroupCombos(AProject);
+    Result := Length(ACombos) > 0;
     Exit;
   end;
   if Assigned(FServices.ActiveProject) then
@@ -140,7 +171,21 @@ begin
   begin
     ACombos := TAtlasBuildMatrix.Select(FServices.Selection(), FServices.Available(AProject));
   end;
-  if AProject = '' then
+  Result := AProject <> '';
+end;
+
+function TAtlasMatrixService.Refusal(AGroup: Boolean; out AProject: string;
+  out ACombos: TArray<TAtlasMatrixCombo>): string;
+begin
+  Result := '';
+  if FRunning then
+  begin
+    AProject := '';
+    ACombos := nil;
+    Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgRunning);
+    Exit;
+  end;
+  if not Choose(AGroup, AProject, ACombos) then
   begin
     Result := TAtlasMatrixStrings.Text(TAtlasMatrixTextId.MsgNoProject);
   end
@@ -154,13 +199,13 @@ begin
   end;
 end;
 
-function TAtlasMatrixService.Start: Boolean;
+function TAtlasMatrixService.Start(AGroup: Boolean): Boolean;
 var
   mReason: string;
   mCombos: TArray<TAtlasMatrixCombo>;
   mIndex: Integer;
 begin
-  mReason := Refusal(FProject, mCombos);
+  mReason := Refusal(AGroup, FProject, mCombos);
   Result := mReason = '';
   if not Result then
   begin
@@ -229,12 +274,17 @@ end;
 
 procedure TAtlasMatrixService.BuildRow(AIndex: Integer);
 var
-  mReason: string;
+  mReason, mProject: string;
 begin
   FRows[AIndex].State := TAtlasMatrixState.Building;
-  ShowProgress(AIndex, TAtlasBuildMatrix.Name(FRows[AIndex].Combo));
+  ShowProgress(AIndex, TAtlasBuildMatrix.Caption(FRows[AIndex].Combo));
   mReason := '';
-  if not FServices.Build(FProject, FRows[AIndex].Combo, DoneProc(AIndex), mReason) then
+  mProject := FRows[AIndex].Combo.Project;
+  if mProject = '' then
+  begin
+    mProject := FProject;
+  end;
+  if not FServices.Build(mProject, FRows[AIndex].Combo, DoneProc(AIndex), mReason) then
   begin
     FRows[AIndex].State := TAtlasMatrixState.NotBuilt;
     FRows[AIndex].Reason := mReason;

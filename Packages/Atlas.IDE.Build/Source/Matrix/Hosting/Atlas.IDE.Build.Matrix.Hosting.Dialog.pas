@@ -189,7 +189,7 @@ begin
     for mIndex := 0 to High(FRows) do
     begin
       mItem := FResults.Items.Add;
-      mItem.Caption := TAtlasBuildMatrix.Name(FRows[mIndex].Combo);
+      mItem.Caption := TAtlasBuildMatrix.Caption(FRows[mIndex].Combo);
       mItem.SubItems.Add(TAtlasMatrixStrings.StateText(FRows[mIndex].State));
       mItem.SubItems.Add(TAtlasMatrixStrings.DurationText(FRows[mIndex].DurationMs));
       mItem.SubItems.Add(IntToStr(FRows[mIndex].Errors));
