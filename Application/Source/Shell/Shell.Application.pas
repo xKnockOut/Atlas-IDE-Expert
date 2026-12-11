@@ -45,20 +45,12 @@ begin
   end;
 end;
 
-// Führt den Modus aus AOptions aus; ohne Modus läuft der Server über stdio.
-function RunMode(const AOptions: TCommandLineOptions): Integer;
+/// <summary>Modi mit eigenem Ziel (Berichte, Prüfung, MCP) und sonst der Server über stdio; ClearCache und Replay
+/// entscheidet RunMode vorher.</summary>
+function RunTargetMode(const AOptions: TCommandLineOptions): Integer;
 begin
-  if AOptions.ClearCache then
-  begin
-    Result := TLinterShell.ClearCache;
-  end
-  // Absturzfall nachstellen (#1355): eigener Server im Prozess, Ergebnis auf stderr.
-  else if AOptions.ReplayFile <> '' then
-  begin
-    Result := TShellReplayServer.Main(AOptions.ReplayFile);
-  end
   // Vor --check: Das Ziel aus --check ist hier nur das Projekt des Berichts.
-  else if AOptions.ArchitectureFile <> '' then
+  if AOptions.ArchitectureFile <> '' then
   begin
     Result := TLinterShell.Architecture(AOptions);
   end
@@ -76,6 +68,11 @@ begin
   else if AOptions.DocCoverageTarget <> '' then
   begin
     Result := TLinterShell.DocCoverage(AOptions);
+  end
+  // Leck-Rückspiel (#3840): das Ziel aus --check ist hier das Projekt der Stellen.
+  else if AOptions.LeakGapsFile <> '' then
+  begin
+    Result := TLinterShell.LeakGaps(AOptions);
   end
   // Stückliste (#3613): eigenes Ziel.
   else if AOptions.SbomTarget <> '' then
@@ -112,6 +109,24 @@ begin
   else
   begin
     Result := RunServer(AOptions);
+  end;
+end;
+
+// Führt den Modus aus AOptions aus; ohne Modus läuft der Server über stdio.
+function RunMode(const AOptions: TCommandLineOptions): Integer;
+begin
+  if AOptions.ClearCache then
+  begin
+    Result := TLinterShell.ClearCache;
+  end
+  // Absturzfall nachstellen (#1355): eigener Server im Prozess, Ergebnis auf stderr.
+  else if AOptions.ReplayFile <> '' then
+  begin
+    Result := TShellReplayServer.Main(AOptions.ReplayFile);
+  end
+  else
+  begin
+    Result := RunTargetMode(AOptions);
   end;
 end;
 

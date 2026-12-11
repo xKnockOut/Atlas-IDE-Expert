@@ -499,6 +499,7 @@ uses
   Core.Linter.Instructions in 'Source\Core\Core.Linter.Instructions.pas',
   Core.Linter.AffectedTests in 'Source\Core\Core.Linter.AffectedTests.pas',
   Core.Linter.Sbom in 'Source\Core\Core.Linter.Sbom.pas',
+  Core.Linter.LeakGaps in 'Source\Core\Core.Linter.LeakGaps.pas',
   Core.Sbom in 'Source\Core\Core.Sbom.pas',
   Core.RuntimeFiles in 'Source\Core\Core.RuntimeFiles.pas',
   Core.Sbom.Libraries in 'Source\Core\Core.Sbom.Libraries.pas',

@@ -122,6 +122,9 @@ type
   public
     constructor Create(const AOptions: TCommandLineOptions; const AConfigRoot: string; const AHost: TCoreLinterHost);
     destructor Destroy; override;
+    /// <summary>Prüft das Ziel ohne Ausgabe (--leak-gaps, #3840): AChecked sind die Dateien mit ihren Befunden,
+    /// AFiles alle Dateien des Ziels; False, wenn die Vorbereitung scheitert (Meldung auf stderr).</summary>
+    function Collect(out AChecked: TArray<TCheckedFile>; out AFiles: TArray<string>): Boolean;
     /// <summary>Prüft das Ziel und schreibt das Ergebnis; Exit-Code.</summary>
     function Execute: Integer;
     /// <summary>--check; Fehler in der Befehlszeile und unerwartete Fehler geben 3.</summary>
@@ -576,6 +579,26 @@ begin
   begin
     Result := TFindingsOutput.cExitFindings;
   end;
+end;
+
+function TLinterCheck.Collect(out AChecked: TArray<TCheckedFile>; out AFiles: TArray<string>): Boolean;
+var
+  mSources: TPascalSourceFunc;
+begin
+  AChecked := nil;
+  AFiles := nil;
+  Result := Prepare;
+  if not Result then
+  begin
+    Exit;
+  end;
+  if NeedsIndex then
+  begin
+    FGroup := TLinterIndex.Load(FOptions, FConfigRoot, FTimings, FMemory, FHost);
+  end;
+  AFiles := Candidates(mSources);
+  CheckFiles(AFiles, mSources);
+  AChecked := FFiles;
 end;
 
 function TLinterCheck.Execute: Integer;
