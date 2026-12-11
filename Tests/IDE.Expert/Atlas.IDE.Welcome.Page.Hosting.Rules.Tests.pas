@@ -33,7 +33,9 @@ uses
 
 procedure TAtlasWelcomeRulesTests.TearDown;
 begin
-  TAtlasWelcomeRules.Release;
+  // Die übrigen Willkommens-Tests setzen die Regeln einmal beim Start (TestSupport): wieder herstellen, sonst
+  // lesen sie je nach Reihenfolge nil.
+  TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
 end;
 
 procedure TAtlasWelcomeRulesTests.UseHandsOutEveryRule;

@@ -86,12 +86,36 @@ begin
   Result.Units[3].GroupProject := 'Core';
 end;
 
+type
+  /// <summary>Hält das Wörterbuch der Quelltexte, solange die Methodenreferenz lebt; gibt es danach frei.</summary>
+  TTextStore = class(TInterfacedObject)
+  public
+    Texts: TDictionary<string, string>;
+    constructor Create;
+    destructor Destroy; override;
+  end;
+
+constructor TTextStore.Create;
+begin
+  inherited Create;
+  Texts := TDictionary<string, string>.Create;
+end;
+
+destructor TTextStore.Destroy;
+begin
+  Texts.Free;
+  inherited Destroy;
+end;
+
 function Files(const AEntries: TArray<string>): TSbomTextReader;
 var
+  mStore: IInterface;
   mTexts: TDictionary<string, string>;
   mIndex: Integer;
 begin
-  mTexts := TDictionary<string, string>.Create;
+  // Das Wörterbuch gehört der Schnittstelle mStore, die die Methodenreferenz mitträgt: Mit ihr verschwindet es.
+  mStore := TTextStore.Create;
+  mTexts := TTextStore(mStore as TObject).Texts;
   mIndex := 0;
   while mIndex < Length(AEntries) do
   begin
@@ -101,7 +125,7 @@ begin
   Result :=
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := mTexts.TryGetValue(AFileName, AText);
+      Result := (mStore <> nil) and mTexts.TryGetValue(AFileName, AText);
     end;
 end;
 

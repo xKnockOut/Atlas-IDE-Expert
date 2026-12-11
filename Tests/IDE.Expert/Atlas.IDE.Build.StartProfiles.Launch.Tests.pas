@@ -197,6 +197,8 @@ end;
 procedure TAtlasStartLaunchTests.TearDown;
 begin
   FreeAndNil(FLaunch);
+  FPlan := Default(TAtlasStartPlan);
+  FRefuse := '';
   FKnown := nil;
   FStarted := nil;
   FProceeded := nil;

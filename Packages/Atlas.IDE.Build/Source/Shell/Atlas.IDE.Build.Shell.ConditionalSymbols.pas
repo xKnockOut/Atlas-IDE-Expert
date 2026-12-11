@@ -25,6 +25,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Diagnostics.Contract,
   System.SysUtils,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Editor.Navigation,

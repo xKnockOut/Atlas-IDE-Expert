@@ -174,7 +174,6 @@ end;
 { TAtlasIdeComponentsWindow }
 
 class function TAtlasIdeComponentsWindow.Show: TAtlasComponentsFrame;
-var
 begin
   // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
   EnsureHost;

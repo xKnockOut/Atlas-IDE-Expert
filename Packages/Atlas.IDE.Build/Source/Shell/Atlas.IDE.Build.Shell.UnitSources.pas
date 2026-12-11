@@ -30,6 +30,7 @@ uses
   Winapi.Windows,
   Winapi.ShellAPI,
   ToolsAPI,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Projects.PathList,

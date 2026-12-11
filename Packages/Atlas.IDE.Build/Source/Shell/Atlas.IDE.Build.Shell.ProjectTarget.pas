@@ -17,6 +17,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Build.Target,
   Atlas.ToolsApi.Build.Target,
   Atlas.ToolsApi.Files.Service;
 

@@ -77,6 +77,7 @@ type
     /// <summary>Code-Aktionen, Dokumentlinks und Farben.</summary>
     FCodeActions: TShellCodeActions;
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    function TrapCatalogOf(const AFileName: string): TProjectTrapCatalog;
     function ProjectFiles: TArray<string>;
     function Namespaces: TArray<string>;
     function PickWorkspace(const AFileName: string): TCoreWorkspace;
@@ -213,6 +214,11 @@ begin
   Result := FCore.ReadText(AFileName, AText);
 end;
 
+function TShellCodeArea.TrapCatalogOf(const AFileName: string): TProjectTrapCatalog;
+begin
+  Result := FCore.Settings.TrapCatalogOf(AFileName, ReadText);
+end;
+
 function TShellCodeArea.ProjectFiles: TArray<string>;
 begin
   Result := FCore.ProjectFiles;
@@ -287,16 +293,13 @@ begin
 end;
 
 function TShellCodeArea.TrapCatalogFunc: TLspTrapCatalogFunc;
-var
-  mCore: TShellCore;
-  mReader: TDocumentReadText;
 begin
-  mCore := FCore;
-  mReader := ReadText;
+  // Die Methode wird erst im Aufruf zur Methodenreferenz (in TrapCatalogOf): Eine davor in einer Variablen gehaltene
+  // und miterfasste Referenz ließ den Rahmen der anonymen Methode nach dem Freigeben der Dienste stehen (Leck).
   Result :=
     function(const AFileName: string): TProjectTrapCatalog
     begin
-      Result := mCore.Settings.TrapCatalogOf(AFileName, mReader);
+      Result := TrapCatalogOf(AFileName);
     end;
 end;
 

@@ -52,6 +52,8 @@ uses
   Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Build.RunningProgram.Plan,
   Atlas.IDE.Build.RunningProgram.Processes,
+  Atlas.IDE.Build.StartProfiles.AfterWatch,
+  Atlas.IDE.Build.StartProfiles.Coordinator,
   Atlas.IDE.Build.StartProfiles.Launch,
   Atlas.IDE.Build.StartProfiles.Hosting.Hook,
   Atlas.IDE.Build.StartProfiles.Hosting.FastTimer,

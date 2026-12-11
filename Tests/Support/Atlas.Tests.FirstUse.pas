@@ -46,6 +46,7 @@ uses
   Rules.Catalog,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Files.DataFile,
+  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Transfer,
@@ -340,6 +341,14 @@ begin
   TDuplicateBodyCatalog.Shared.Clear;
 end;
 
+/// <summary>Zwischenkopie der wirksamen Einstellungen (TAtlasSettings.CurrentRef): Beim ersten Zugriff entstehen die
+/// Standardwerte samt ihren Zeichenketten und bleiben in der Klassenvariable bis zur Finalisierung; der erste Test,
+/// der sie liest, sähe sie sonst als Leck.</summary>
+procedure WarmUpCurrentSettings;
+begin
+  TAtlasSettings.CurrentRef;
+end;
+
 /// <summary>Liste der überfälligen Arbeiter-Threads (TAtlasOverdueThreads, freigegeben im Klassendestruktor):
 /// Ihre Kapazität wächst beim ersten übernommenen Thread. Ein beendeter Thread wird übernommen und gleich wieder
 /// freigegeben.</summary>
@@ -571,6 +580,7 @@ begin
   WarmUpRuleCatalogs;
   WarmUpTimeZoneAndJsonPath;
   WarmUpSettingsTransfer;
+  WarmUpCurrentSettings;
   WarmUpFileErrors;
   WarmUpWriteError;
   WarmUpOsErrorText;

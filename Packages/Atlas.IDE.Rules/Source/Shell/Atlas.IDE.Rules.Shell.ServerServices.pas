@@ -26,13 +26,10 @@ type
 implementation
 
 uses
+  Atlas.ToolsApi.Editor.Buffer,
   Winapi.Windows,
-  Winapi.ShellAPI,
   System.SysUtils,
   System.Types,
-  System.IOUtils,
-  Vcl.Clipbrd,
-  Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Package,
   Atlas.Plugin.Product.Version,
@@ -51,6 +48,7 @@ uses
   Atlas.IDE.Rules.BulkFix.Providers.Preview,
   Atlas.IDE.Rules.BulkFix.Hosting.Dialog,
   Atlas.IDE.Rules.FalseAlarm.Contract,
+  Atlas.IDE.Rules.FalseAlarm.Hosting.Actions,
   Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog;
 
 procedure HostMessage(AText: string);
@@ -166,51 +164,12 @@ begin
   end;
 end;
 
-procedure FalseAlarmCopy(AText: string);
-begin
-  Clipboard.AsText := AText;
-end;
-
-procedure FalseAlarmOpen(AUrl: string);
-begin
-  // Nur Webadressen; der Dialog hat sie schon geprüft.
-  if TAtlasDiagnosticPackage.IsWebUrl(AUrl) then
-  begin
-    ShellExecute(0, 'open', PChar(AUrl), nil, nil, SW_SHOWNORMAL);
-  end;
-end;
-
-/// <summary>Text in eine Datei nach Wahl des Nutzers (UTF-8 ohne BOM); der Pfad, '' ohne Wahl.</summary>
-function FalseAlarmSave(AName, AText: string): string;
-var
-  mDialog: TSaveDialog;
-begin
-  Result := '';
-  mDialog := TSaveDialog.Create(nil);
-  try
-    mDialog.FileName := AName;
-    mDialog.DefaultExt := 'md';
-    mDialog.Filter := 'Markdown|*.md';
-    mDialog.Options := [ofOverwritePrompt, ofPathMustExist, ofHideReadOnly];
-    if mDialog.Execute then
-    begin
-      TFile.WriteAllBytes(mDialog.FileName, TEncoding.UTF8.GetBytes(AText));
-      Result := mDialog.FileName;
-    end;
-  finally
-    mDialog.Free;
-  end;
-end;
-
 /// <summary>Dialog mit Zwischenablage, Datei und Browser dieses Rechners.</summary>
 procedure FalseAlarmShow(const ASession: TAtlasFalseAlarmSession);
 var
   mActions: TAtlasFalseAlarmActions;
 begin
-  mActions := Default(TAtlasFalseAlarmActions);
-  mActions.CopyText := FalseAlarmCopy;
-  mActions.SaveText := FalseAlarmSave;
-  mActions.OpenUrl := FalseAlarmOpen;
+  mActions := TAtlasFalseAlarmHostActions.Machine;
   TAtlasFalseAlarmDialog.Execute(ASession, mActions);
 end;
 

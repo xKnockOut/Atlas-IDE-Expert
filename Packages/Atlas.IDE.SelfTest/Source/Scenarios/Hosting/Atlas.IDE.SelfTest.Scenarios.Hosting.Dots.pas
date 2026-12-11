@@ -53,7 +53,7 @@ begin
   FImages := TImageList.Create(Self);
 end;
 
-function TAtlasSelfTestDots.DotColor(AOutcome: TAtlasScenarioOutcome): Integer;
+function TAtlasSelfTestDots.DotColor(AOutcome: TAtlasScenarioOutcome): TColor;
 begin
   case AOutcome of
     TAtlasScenarioOutcome.Passed:

@@ -36,6 +36,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Layers,
   Atlas.Plugin.Files.TextFile,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Build.SourceInfoProject,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.ToolsApi.Windows.Messages,
