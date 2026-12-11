@@ -319,6 +319,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.PropertyCases.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Setup.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Candidates.Tests.pas"/>
+        <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Gaps.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Ownership.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.CallOwnership.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Ownership.Tests.pas"/>
@@ -4863,6 +4864,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Query.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.DocCoverage.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Sbom.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.LeakGaps.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.ProjectIndex.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.DocServe.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.DocServe.Pages.pas"/>
@@ -4881,6 +4883,7 @@
         <DCCReference Include="Application\Core\Core.Linter.Parts.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.DocCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Sbom.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.LeakGaps.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.RuntimeFiles.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.ExeSize.Tests.pas"/>
