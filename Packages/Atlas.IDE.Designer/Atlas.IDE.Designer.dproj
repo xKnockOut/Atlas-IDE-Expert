@@ -269,6 +269,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Designer.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.Services.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.Surfaces.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.Activity.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Measure.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Views.pas"/>

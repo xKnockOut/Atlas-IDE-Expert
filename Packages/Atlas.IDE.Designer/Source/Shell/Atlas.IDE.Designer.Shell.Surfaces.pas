@@ -1,0 +1,39 @@
+﻿unit Atlas.IDE.Designer.Shell.Surfaces;
+
+// Modul Designer, Teil der Komposition: die Surface des Formular-Designers für die Werkzeuge. Hier läuft zusammen,
+// was die Adapter nicht voneinander wissen dürfen: der Adapter zur IDE (TAtlasIdeDesignSurface) und das Platzieren
+// neuer Komponenten aus dem Hosting (TAtlasDuplicateRow.PlaceIn). Atlas.IDE.Designer.Shell.Composition ruft
+// nur Provide auf.
+
+interface
+
+type
+  /// <summary>Meldet die Surface des Formular-Designers bei Base an.</summary>
+  TAtlasDesignerShellSurfaces = class
+  public
+    /// <summary>Stellt TAtlasIdeDesignSurfaces die Fabrik der Surface zur Verfügung.</summary>
+    class procedure Provide; static;
+  end;
+
+implementation
+
+uses
+  ToolsAPI,
+  DesignIntf,
+  Atlas.IDE.Designer.Forms.Contract,
+  Atlas.IDE.Designer.Forms.DuplicateRow,
+  Atlas.IDE.Designer.Forms.Hosting.Surface,
+  Atlas.IDE.Designer.Adapters.Surface;
+
+/// <summary>Surface des Formular-Designers für die Werkzeuge (TAtlasIdeDesignSurfaces).</summary>
+function NewSurface(const ADesigner: IDesigner; const AEditor: IOTAFormEditor): IAtlasDesignSurface;
+begin
+  Result := TAtlasIdeDesignSurface.Create(ADesigner, AEditor, TAtlasDuplicateRow.PlaceIn);
+end;
+
+class procedure TAtlasDesignerShellSurfaces.Provide;
+begin
+  TAtlasIdeDesignSurfaces.Use(NewSurface);
+end;
+
+end.
