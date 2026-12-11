@@ -289,14 +289,14 @@ end;
 function TShellCodeArea.TrapCatalogFunc: TLspTrapCatalogFunc;
 var
   mCore: TShellCore;
-  mReader: TDocumentReadText;
 begin
   mCore := FCore;
-  mReader := ReadText;
+  // Die Methode wird erst im Aufruf zur Methodenreferenz: Eine davor in einer Variablen gehaltene und miterfasste
+  // Referenz ließ den Rahmen der anonymen Methode nach dem Freigeben der Dienste stehen (Leck).
   Result :=
     function(const AFileName: string): TProjectTrapCatalog
     begin
-      Result := mCore.Settings.TrapCatalogOf(AFileName, mReader);
+      Result := mCore.Settings.TrapCatalogOf(AFileName, ReadText);
     end;
 end;
 

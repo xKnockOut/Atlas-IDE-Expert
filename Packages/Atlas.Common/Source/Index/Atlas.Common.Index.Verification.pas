@@ -128,7 +128,13 @@ function LastSegment(const AName: string): string;
 var
   mParts: TArray<string>;
 begin
+  // Delphi liefert für '' ein leeres Array (FPC '' als ein Element).
   mParts := AName.Split(['.']);
+  if Length(mParts) = 0 then
+  begin
+    Result := '';
+    Exit;
+  end;
   Result := mParts[High(mParts)];
 end;
 
