@@ -62,6 +62,7 @@ const
   cScriptRelative = 'Tools\Build-Ide.ps1';
   cShells: array[0..1] of string = ('pwsh.exe', 'powershell.exe');
   cPollMs = 1000;
+  cKillCommand = 'taskkill.exe /T /F /PID ';
   cMaxFolderLevels = 8;
 
 var
@@ -203,7 +204,7 @@ begin
     Exit;
   end;
   if TAtlasProcessLauncher.Launch(TAtlasProcessLaunch.Create('',
-    'taskkill.exe /T /F /PID ' + IntToStr(GProcess.Pid), '', 0, 0, 0), mInfo) then
+    cKillCommand + IntToStr(GProcess.Pid), '', 0, 0, 0), mInfo) then
   begin
     CloseHandle(mInfo.hThread);
     CloseHandle(mInfo.hProcess);

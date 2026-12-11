@@ -179,7 +179,8 @@ begin
       begin
         Result := ALevel <> TAtlasSafeLevel.Minimal;
       end, TAtlasBuildShellMatrix.Started, StartMatrix, StopMatrix),
-    // Bau-Zwilling (#2303): ein Befehl auf Abruf, ein Zeitgeber nur während eines Laufs; build.twin.enabled schaltet ab.
+    // Bau-Zwilling (#2303): ein Befehl auf Abruf, ein Zeitgeber nur während eines Laufs; build.twin.enabled
+  // schaltet ab.
     TAtlasFeaturePart.When('Twin',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin

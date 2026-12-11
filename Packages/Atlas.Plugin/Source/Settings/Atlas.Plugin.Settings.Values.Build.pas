@@ -489,7 +489,8 @@ type
     BuildMatrix: string;
     /// <summary>Bau-Zwilling anbieten (build.twin.enabled, #2303).</summary>
     BuildTwinEnabled: Boolean;
-    /// <summary>Pfad von Tools\Build-Ide.ps1 (build.twin.script); leer = im Projektordner oder darüber suchen.</summary>
+    /// <summary>Pfad von Tools\Build-Ide.ps1 (build.twin.script); leer = im Projektordner oder darüber
+    /// suchen.</summary>
     BuildTwinScript: string;
     /// <summary>Ziele des Zwillings (build.twin.targets): „Plattform/Konfiguration“ durch Komma getrennt; leer = wie in
     /// der Bau-IDE.</summary>

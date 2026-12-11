@@ -49,6 +49,12 @@ uses
 
 const
   cSeparator = '/';
+  cArgsHead = '-NoProfile -ExecutionPolicy Bypass -File ';
+  cArgProject = ' -Project ';
+  cArgPlatform = ' -Platform ';
+  cArgConfig = ' -Configuration ';
+  cArgTail = ' -ContinueOnError -Json';
+  cArgMode = ' -Mode ';
   cMsPerSecond = 1000;
 
 function SeverityOf(const AText: string): TAtlasCompilerSeverity;
@@ -133,7 +139,8 @@ begin
     mDuplicate := mTarget.Platform = '';
     for mKnown in Result do
     begin
-      mDuplicate := mDuplicate or (SameText(mKnown.Platform, mTarget.Platform) and SameText(mKnown.Config, mTarget.Config));
+      mDuplicate := mDuplicate or (SameText(mKnown.Platform, mTarget.Platform) and
+        SameText(mKnown.Config, mTarget.Config));
     end;
     if not mDuplicate then
     begin
@@ -154,17 +161,17 @@ end;
 class function TAtlasBuildTwin.Arguments(const AScript, AProject: string; const ATarget: TAtlasTwinTarget;
   const AMode: string): string;
 begin
-  Result := '-NoProfile -ExecutionPolicy Bypass -File ' + TTextCommandLine.Quote(AScript) + ' -Project ' +
+  Result := cArgsHead + TTextCommandLine.Quote(AScript) + cArgProject +
     TTextCommandLine.Quote(AProject);
   if ATarget.Platform <> '' then
   begin
-    Result := Result + ' -Platform ' + TTextCommandLine.Quote(ATarget.Platform);
+    Result := Result + cArgPlatform + TTextCommandLine.Quote(ATarget.Platform);
   end;
   if ATarget.Config <> '' then
   begin
-    Result := Result + ' -Configuration ' + TTextCommandLine.Quote(ATarget.Config);
+    Result := Result + cArgConfig + TTextCommandLine.Quote(ATarget.Config);
   end;
-  Result := Result + ' -Mode ' + TTextCommandLine.Quote(AMode) + ' -ContinueOnError -Json';
+  Result := Result + cArgMode + TTextCommandLine.Quote(AMode) + cArgTail;
 end;
 
 class function TAtlasBuildTwin.ParseResult(const AJson: string; const ATarget: TAtlasTwinTarget;

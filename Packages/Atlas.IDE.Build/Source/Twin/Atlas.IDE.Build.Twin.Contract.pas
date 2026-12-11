@@ -14,7 +14,8 @@ type
   /// oder abgebrochen (Grund).</summary>
   TAtlasTwinDone = reference to procedure(const AOutput: string; AExitCode: Integer; const AError: string);
 
-  /// <summary>Startet pwsh mit AArguments; False mit Grund, wenn nichts startet; sonst kommt das Ende über ADone.</summary>
+  /// <summary>Startet pwsh mit AArguments; False mit Grund, wenn nichts startet; sonst kommt das Ende über
+    /// ADone.</summary>
   TAtlasTwinRun = reference to function(const AArguments: string; const ADone: TAtlasTwinDone;
     out AReason: string): Boolean;
 

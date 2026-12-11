@@ -97,10 +97,13 @@ begin
 end;
 
 procedure TAtlasTwinService.Say(const AText: string);
+var
+  mSink: TProc<string>;
 begin
-  if Assigned(FServices.Message) then
+  mSink := FServices.Message;
+  if Assigned(mSink) then
   begin
-    FServices.Message(AText);
+    mSink(AText);
   end;
 end;
 
