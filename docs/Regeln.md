@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 106 |
+| [Fehler finden](#gruppe-find-bugs) | 107 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 7 |
@@ -73,6 +73,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`deref-before-nil-check`](#deref-before-nil-check) | Erst benutzt, dann auf nil geprüft | Bug | Warnung |
 | [`nil-result-dereferenced`](#nil-result-dereferenced) | Ergebnis, das nil sein kann, ohne Prüfung benutzt | Bug | Warnung |
 | [`field-free-without-nil`](#field-free-without-nil) | Feld freigegeben, Verweis bleibt stehen | Bug | Warnung |
+| [`field-overwritten-without-free`](#field-overwritten-without-free) | Feld neu erzeugt, ohne das bisherige Objekt freizugeben | Bug | Hinweis |
 | [`missing-inherited`](#missing-inherited) | Konstruktor oder Destruktor ohne inherited | Bug | Warnung |
 | [`inherited-order`](#inherited-order) | inherited an der falschen Stelle | Bug | Warnung |
 | [`inherited-wrong-method`](#inherited-wrong-method) | inherited ruft eine andere Methode | Bug | Warnung |
@@ -4355,6 +4356,36 @@ Richtig:
 procedure TImport.Zuruecksetzen;
 begin
   FreeAndNil(FCache);
+end;
+```
+
+<a id="field-overwritten-without-free"></a>
+### field-overwritten-without-free
+
+**Feld neu erzeugt, ohne das bisherige Objekt freizugeben** · Bug · Hinweis · Gruppe Fehler finden
+
+FFeld := TKlasse.Create(…) in einer Methode außer Konstruktor und Destruktor, und davor gibt nichts in der Methode das alte Objekt frei oder prüft das Feld. Jeder weitere Aufruf der Methode leckt das vorige Objekt, auch wenn der Destruktor das Feld freigibt (field-not-freed bleibt dann stumm). Still bleibt die Regel, wenn die Methode das Feld vor der Zuweisung freigibt (Free, FreeAndNil, Destroy), oder ein anderes Feld der Klasse auf nil prüft (Assigned, = nil, <> nil, auch im Kopf eines umschließenden if, auch ein Interface-Feld), schon zuweist (auch nil) oder weitergibt (rechte Seite, Argument); bei Komponenten mit Owner, Feldern vom Typ Interface oder Record, gleichnamigen lokalen Variablen und in Methoden, die nur einmal laufen: Init, Initialize, AfterConstruction, Loaded, SetUp (DUnit), Methoden von DUnitX-Testklassen (Attribute [Setup], [TearDown], [Test]), OnCreate-Behandlungen (FormCreate(Sender: TObject)) und Methoden, die nur aus Konstruktoren der Klasse aufgerufen werden. Die Freigabe in einer Hilfsmethode davor wird nicht verfolgt. Konfidenz mittel, weil sich die Aufrufhäufigkeit statisch nur schätzen lässt. Schnellkorrektur: FreeAndNil(FFeld); vor die Zuweisung, wenn sie als eigene Anweisung in einem begin-Block steht.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix field-overwritten-without-free`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+Mit Treffer:
+
+```pascal
+procedure TBericht.Neuladen;
+begin
+  FZeilen := TStringList.Create;
+  FZeilen.LoadFromFile(FName);
+end;
+```
+
+Richtig:
+
+```pascal
+procedure TBericht.Neuladen;
+begin
+  FreeAndNil(FZeilen);
+  FZeilen := TStringList.Create;
+  FZeilen.LoadFromFile(FName);
 end;
 ```
 

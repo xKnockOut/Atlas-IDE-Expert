@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeOwnership: array[0..110] of string = (
+  cCatalogLinesDeOwnership: array[0..115] of string = (
     '{',
     '      "id": "destroy-without-override",',
     '      "name": "Destroy ohne override",',
@@ -56,6 +56,17 @@ const
     '          "description": "Methoden, in denen Free ohne nil erlaubt ist."',
     '        }',
     '      ]',
+    '    },',
+    '{',
+    '      "id": "field-overwritten-without-free",',
+    '      "name": "Feld neu erzeugt, ohne das bisherige Objekt freizugeben",',
+    '      "description": "FFeld := TKlasse.Create(…) in einer Methode außer Konstruktor und Destruktor, und davor gibt nichts in der Methode das alte Objekt frei oder prüft das Feld. Jeder weitere Aufruf ' +
+    'der Methode leckt das vorige Objekt, auch wenn der Destruktor das Feld freigibt (field-not-freed bleibt dann stumm). Still bleibt die Regel, wenn die Methode das Feld vor der Zuweisung freigibt (Free,' +
+    ' FreeAndNil, Destroy), oder ein anderes Feld der Klasse auf nil prüft (Assigned, = nil, <> nil, auch im Kopf eines umschließenden if, auch ein Interface-Feld), schon zuweist (auch nil) oder weitergibt' +
+    ' (rechte Seite, Argument); bei Komponenten mit Owner, Feldern vom Typ Interface oder Record, gleichnamigen lokalen Variablen und in Methoden, die nur einmal laufen: Init, Initialize, AfterConstruction' +
+    ', Loaded, SetUp (DUnit), Methoden von DUnitX-Testklassen (Attribute [Setup], [TearDown], [Test]), OnCreate-Behandlungen (FormCreate(Sender: TObject)) und Methoden, die nur aus Konstruktoren der Klasse' +
+    ' aufgerufen werden. Die Freigabe in einer Hilfsmethode davor wird nicht verfolgt. Konfidenz mittel, weil sich die Aufrufhäufigkeit statisch nur schätzen lässt. Schnellkorrektur: FreeAndNil(FFeld); vor' +
+    ' die Zuweisung, wenn sie als eigene Anweisung in einem begin-Block steht."',
     '    },',
     '{',
     '      "id": "destroy-called-directly",',
