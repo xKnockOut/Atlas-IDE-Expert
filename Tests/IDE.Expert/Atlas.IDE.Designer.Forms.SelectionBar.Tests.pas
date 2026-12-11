@@ -76,7 +76,9 @@ type
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
   Vcl.Graphics,
+{$ENDIF}
   System.SysUtils;
 
 function Props(const AValues: array of string): TArray<TAtlasBarProp>;

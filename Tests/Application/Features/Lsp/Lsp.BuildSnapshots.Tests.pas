@@ -48,7 +48,9 @@ type
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
   Winapi.Windows,
+{$ENDIF}
   System.SysUtils,
   System.IOUtils,
   System.JSON,
