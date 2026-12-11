@@ -98,7 +98,7 @@ end;
 
 procedure TAtlasTwinService.Say(const AText: string);
 begin
-  if Assigned(FServices.Message) and (AText <> '') then
+  if Assigned(FServices.Message) then
   begin
     FServices.Message(AText);
   end;

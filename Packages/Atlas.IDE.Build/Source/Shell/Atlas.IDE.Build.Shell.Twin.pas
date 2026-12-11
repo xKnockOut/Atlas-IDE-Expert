@@ -7,9 +7,6 @@
 
 interface
 
-uses
-  Atlas.IDE.Base.Foundation.Modules;
-
 type
   TAtlasBuildShellTwin = class
   public
