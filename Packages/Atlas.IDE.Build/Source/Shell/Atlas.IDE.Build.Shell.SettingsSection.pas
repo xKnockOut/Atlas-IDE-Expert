@@ -117,6 +117,10 @@ begin
   Switch('build.checkDcus', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckDcus));
   // Alle Kombinationen bauen (#553).
   Line('build.matrix', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildMatrix));
+  // Bau-Zwilling (#2303).
+  Switch('build.twin.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinEnabled));
+  Line('build.twin.script', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinScript));
+  Line('build.twin.targets', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTargets));
   // Versionsinfo aller Konfigurationen (#790); Reihenfolge wie cVersionAutoIncrementNames.
   Switch('dialogs.versionInfo', TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.SettingsWindow));
   Choice('dialogs.versionInfo.autoIncrement',

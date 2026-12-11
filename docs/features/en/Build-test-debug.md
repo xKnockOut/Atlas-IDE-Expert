@@ -477,6 +477,17 @@ The command “Build all combinations …” (Atlas menu › Build, also in the 
 - “only here”: messages that occur in exactly one of the built combinations (same code, same file and line, same text) are marked. This shows `{$IFDEF}` branches that are compiled only in one configuration or platform. Hints do not count; with only one combination built there is no marking
 - Not implemented: the whole project group (only the active project), a setting per project instead of global, cancelling in the middle of a build
 
+### Build twin (#2303)
+
+The command “Start build twin …” (Atlas menu › Build) builds the project group in the background in a second IDE while you keep working in your own. This also works for Community and Starter without a command line compiler.
+
+- Engine: the script `Tools/Build-Ide.ps1` (#1904): an IDE of its own with the registry profile `AtlasBuild` and a fixed copy of the plugin that builds the group project by project; your own IDE is never touched. Atlas starts it with pwsh (else Windows PowerShell), once per target, and reads its JSON. Atlas looks for the script in `build.twin.script` or in `Tools\Build-Ide.ps1` in the project folder and above. Set up once: `pwsh Tools/Build-Ide.ps1 -Setup <Bpl folder>`
+- Targets: `build.twin.targets`, e.g. `Win64/Debug, Win32/Debug`; empty = platform and configuration of the build IDE
+- Flow: while a build runs in your own IDE the twin does not start (never two builds at once). Status field “Twin: 1/2 Win64”; a click (or the command again) cancels and ends only the process tree of the script together with the build IDE
+- Result: status field “Twin ✓” or “Twin ✗ n” and a window with one row per project and platform (result, duration, errors, warnings, hints) and the messages below; a double click jumps to the place; a click on the status field opens the window again
+- Not implemented (stage 1): snapshot of the working state (the state on disk is built, unsaved buffers are missing), tests after the build, triggers `commit` and `idle`, the way with a command line compiler, driving the second IDE from the server instead of the script
+- Settings `build.twin.enabled` (default on), `build.twin.script`, `build.twin.targets` (Options › Compiler)
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

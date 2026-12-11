@@ -7233,6 +7233,36 @@
       "description": "Dauert ein erfolgreicher Build mehr als so viel Prozent des Medians der letzten 20 vergleichbaren Builds (gleiches Projekt, gleiche Konfiguration und Plattform, gleiche Art: Make oder Build; mindestens fünf Vergleichswerte), meldet Atlas das in der Gruppe Atlas des Meldungsfensters und nennt, was sich seit dem letzten Build geändert hat (geänderte, neue und entfernte Units, Neubau durch Atlas). 200 = doppelt so lange; 0 = aus. Der Verlauf der Dauer steht im Fenster „Compilermeldungen“",
       "x-issue": "#570"
     },
+    "BuildTwinEnabled": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.twin.enabled",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Bau-Zwilling anbieten",
+      "x-captionEn": "Offer the build twin",
+      "x-control": "Kontrollkästchen",
+      "description": "Den Befehl „Bau-Zwilling starten“ anbieten: Atlas baut die Projektgruppe in einer zweiten IDE im eigenen Registry-Profil (Skript Tools/Build-Ide.ps1), während man weiterarbeitet, und zeigt das Ergebnis im Statusfeld und in einem Fenster. Aus = kein Befehl, kein Statusfeld",
+      "x-issue": "#2303"
+    },
+    "BuildTwinScript": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.twin.script",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
+    },
+    "BuildTwinTargets": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.twin.targets",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",

@@ -35,6 +35,9 @@ type
     /// <summary>build.matrix (#553): leer = alle Kombinationen, der Text wird getrimmt gespeichert.</summary>
     [Test]
     procedure MatrixRoundTrip;
+    /// <summary>build.twin.* (#2303): Schalter, Skript und Ziele werden getrimmt gespeichert.</summary>
+    [Test]
+    procedure TwinRoundTrip;
   end;
 
 implementation
@@ -218,6 +221,29 @@ begin
     Assert.AreEqual('Debug|Win32, Release|Win64', mSaved.BuildMatrix);
     mPage.LoadFrom(mSaved);
     Assert.AreEqual('Debug|Win32, Release|Win64', EditOf(mPage, 'BuildMatrix').Text);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TBuildSettingsSectionTests.TwinRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    Assert.IsTrue(CheckOf(mPage, 'BuildTwinEnabled').Checked, 'standardmäßig an');
+    Assert.AreEqual('', EditOf(mPage, 'BuildTwinTargets').Text);
+    CheckOf(mPage, 'BuildTwinEnabled').Checked := False;
+    EditOf(mPage, 'BuildTwinScript').Text := ' C:\T\Build-Ide.ps1 ';
+    EditOf(mPage, 'BuildTwinTargets').Text := ' Win64/Debug ';
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.IsFalse(mSaved.BuildTwinEnabled);
+    Assert.AreEqual('C:\T\Build-Ide.ps1', mSaved.BuildTwinScript);
+    Assert.AreEqual('Win64/Debug', mSaved.BuildTwinTargets);
   finally
     mPage.Free;
   end;

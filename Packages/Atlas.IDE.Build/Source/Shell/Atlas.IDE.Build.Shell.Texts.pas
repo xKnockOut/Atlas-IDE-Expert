@@ -42,7 +42,8 @@ type
     DcuCheckCommand, SettingsCheckDcus,
     GroupAffectedCommand,
     MatrixCommand, SettingsBuildMatrix,
-    SnapshotsCommand, SettingsSnapshots, SettingsSlowBuild);
+    SnapshotsCommand, SettingsSnapshots, SettingsSlowBuild,
+    TwinCommand, SettingsTwinEnabled, SettingsTwinScript, SettingsTwinTargets);
 
   TAtlasBuildTexts = class
   public
@@ -154,7 +155,11 @@ const
      'Kombinationen für „Alle Kombinationen bauen“ (Konfiguration|Plattform, Komma; leer = alle)',
      'Atlas: Was hat den Build kaputt gemacht? …',
      'Schnappschüsse für „Was hat den Build kaputt gemacht?“ (`build.snapshots`): so viele erfolgreiche Builds merkt sich Atlas (0 = aus)',
-     'Hinweis auf langsame Builds ab … Prozent des Medians (`build.slowBuildPercent`, 200 = doppelt so lange, 0 = aus)'),
+     'Hinweis auf langsame Builds ab … Prozent des Medians (`build.slowBuildPercent`, 200 = doppelt so lange, 0 = aus)',
+     'Atlas: Bau-Zwilling starten …',
+     'Bau-Zwilling anbieten (Gruppe in einer zweiten IDE im Hintergrund bauen)',
+     'Bau-Zwilling: Pfad von Build-Ide.ps1 (leer = Tools\Build-Ide.ps1 im Projektordner oder darüber)',
+     'Bau-Zwilling: Ziele (Plattform/Konfiguration, Komma; leer = wie in der Bau-IDE)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -250,7 +255,11 @@ const
      'Combinations for “Build all combinations” (configuration|platform, comma; empty = all)',
      'Atlas: What broke the build? …',
      'Snapshots for "What broke the build?" (`build.snapshots`): the number of successful builds Atlas remembers (0 = off)',
-     'Hint for slow builds from … percent of the median (`build.slowBuildPercent`, 200 = twice as long, 0 = off)'));
+     'Hint for slow builds from … percent of the median (`build.slowBuildPercent`, 200 = twice as long, 0 = off)',
+     'Atlas: Start build twin …',
+     'Offer the build twin (build the group in a second IDE in the background)',
+     'Build twin: path of Build-Ide.ps1 (empty = Tools\Build-Ide.ps1 in the project folder or above)',
+     'Build twin: targets (platform/configuration, comma; empty = as in the build IDE)'));
 
 { TAtlasBuildTexts }
 
