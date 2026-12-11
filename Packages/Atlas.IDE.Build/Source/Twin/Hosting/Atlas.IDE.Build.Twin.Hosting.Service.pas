@@ -101,10 +101,11 @@ var
   mSink: TProc<string>;
 begin
   mSink := FServices.Message;
-  if Assigned(mSink) then
+  if (AText = '') or not Assigned(mSink) then
   begin
-    mSink(AText);
+    Exit;
   end;
+  mSink(AText);
 end;
 
 function TAtlasTwinService.ProjectName: string;
