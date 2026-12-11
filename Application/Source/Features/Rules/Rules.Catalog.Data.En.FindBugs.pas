@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1331] of string = (
+  cCatalogLinesEnFindBugs: array[0..1342] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1107,6 +1107,24 @@ const
     'call or an assignment that is a statement of its own in a begin-end block; the object then lives until the end of the block.",',
     '      "bad": "procedure CheckFile(const AFile: string; const AToken: ICheckToken);\n...\nCheckFile(mFile, TCheckToken.Create);",',
     '      "good": "var mToken: ICheckToken := TCheckToken.Create;\nCheckFile(mFile, mToken);",',
+    '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "create-result-discarded",',
+    '      "name": "Access to a new object that is never stored",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "T.Create(...).Name (method, property or field access) of a class without owner: the object is created only for this one access and stored nowhere, so it is never released. For a ' +
+    'class with reference counting (descendant of TInterfacedObject) the object is held by no interface reference, the counter stays at 0 and the access is one through the class, not through an interface. ' +
+    'Reported only when the access certainly does not return the object itself: a procedure or a member of a value type (string, number, Boolean, record, enumeration), resolved through the symbol index. Si' +
+    'lent when the member returns a class or an interface (builder and fluent calls such as TStringBuilder.Create.Append(...) often return Self), when the member is overloaded or not found, for Free, Destr' +
+    'oy, DisposeOf and Release, for components with an owner, threads, records and classes whose ancestors are not known up to TObject. Distinct from create-without-assignment (T.Create as a statement of i' +
+    'ts own) and create-to-const-interface-param (the object is an argument of a const interface parameter): the statement here ends with the access, the object is the receiver. Medium confidence. Safe qui' +
+    'ck fix for a class with reference counting: (T.Create as IX).Name, when the class has exactly one interface that declares the member; no quick fix otherwise, because a local variable with try ... fina' +
+    'lly changes the flow.",',
+    '      "bad": "function RuleName: string;\nbegin\n  Result := TRule.Create.Descriptor.Name;\nend;",',
+    '      "good": "function RuleName: string;\nbegin\n  Result := (TRule.Create as IRule).Descriptor.Name;\nend;",',
     '      "safeFix": true',
     '    },',
     '{',

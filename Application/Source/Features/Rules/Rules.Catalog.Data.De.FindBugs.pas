@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..627] of string = (
+  cCatalogLinesDeFindBugs: array[0..632] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -626,6 +626,18 @@ const
     'e so viele Argumente nehmen können, an dieser Stelle einen solchen Parameter haben. Still bei Parametern ohne const oder mit var bzw. out, bei (T.Create as IFoo), bei Klassen ohne Referenzzählung (Kom' +
     'ponenten, eigenes _AddRef) und wenn die Routine nicht sicher aufgelöst ist. Konfidenz mittel. Sichere Schnellkorrektur: eine Interface-Variable vor der Anweisung (var mFoo: IFoo := T.Create;) und das ' +
     'Argument durch sie ersetzt, angeboten für einen Aufruf oder eine Zuweisung als eigene Anweisung in einem begin-end-Block; das Objekt lebt dann bis zum Ende des Blocks."',
+    '    },',
+    '{',
+    '      "id": "create-result-discarded",',
+    '      "name": "Zugriff auf ein neues Objekt, das nirgends gespeichert wird",',
+    '      "description": "T.Create(...).Name (Zugriff auf Methode, Eigenschaft oder Feld) einer Klasse ohne Owner: Das Objekt wird nur für diesen einen Zugriff angelegt und nirgends gespeichert, also nie ' +
+    'freigegeben. Bei einer Klasse mit Referenzzählung (Nachfahre von TInterfacedObject) hängt es an keiner Interface-Referenz, der Zähler bleibt bei 0, und der Zugriff läuft über die Klasse, nicht über ei' +
+    'n Interface. Gemeldet wird nur, wenn der Zugriff das Objekt sicher nicht selbst zurückgibt: eine Prozedur oder ein Mitglied mit Werttyp (string, Zahl, Boolean, Record, Aufzählung), aufgelöst über den ' +
+    'Symbolindex. Still, wenn das Mitglied eine Klasse oder ein Interface liefert (Builder- und fluente Aufrufe wie TStringBuilder.Create.Append(...) liefern oft Self), wenn es überladen ist oder nicht gef' +
+    'unden wird, bei Free, Destroy, DisposeOf und Release, bei Komponenten mit Owner, Threads, Records und Klassen, deren Vorfahren nicht bis TObject bekannt sind. Abgegrenzt von create-without-assignment ' +
+    '(T.Create als eigene Anweisung) und create-to-const-interface-param (das Objekt ist Argument eines const-Interface-Parameters): Hier endet die Anweisung mit dem Zugriff, das Objekt ist der Empfänger. ' +
+    'Konfidenz mittel. Sichere Schnellkorrektur bei einer Klasse mit Referenzzählung: (T.Create as IX).Name, wenn die Klasse genau ein Interface hat, das den Namen deklariert; sonst keine Schnellkorrektur,' +
+    ' denn eine lokale Variable mit try ... finally ändert den Ablauf."',
     '    },',
     '{',
     '      "id": "stream-wrapper-owns-nothing",',
