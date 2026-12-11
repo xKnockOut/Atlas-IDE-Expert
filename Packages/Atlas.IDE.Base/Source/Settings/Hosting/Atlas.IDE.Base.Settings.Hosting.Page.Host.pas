@@ -219,6 +219,7 @@ var
   mParent: TControl;
   mOwners: TArray<string>;
 begin
+  FreeAndNil(FPlaces);
   FPlaces := TDictionary<TControl, TArray<string>>.Create;
   for mPair in FOwners do
   begin

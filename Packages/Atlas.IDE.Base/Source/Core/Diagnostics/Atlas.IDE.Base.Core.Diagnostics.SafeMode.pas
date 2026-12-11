@@ -302,6 +302,7 @@ begin
     begin
       ShowNotice;
     end;
+  FreeAndNil(FLine);
   FLine := TAtlasStatusLine.Create(FRegistry, cStatusId, cStatusOrder, mAction);
   FLineRef := FLine;
   FLine.Update(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.SafeStatusLine), TAtlasStatusState.Yellow,

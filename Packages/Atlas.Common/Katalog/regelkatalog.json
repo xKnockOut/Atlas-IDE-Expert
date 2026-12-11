@@ -2422,6 +2422,17 @@
       "safeFix": false
     },
     {
+      "id": "field-overwritten-without-free",
+      "name": "Field created again without freeing the previous object",
+      "category": "bug",
+      "severity": "hint",
+      "group": "find-bugs",
+      "description": "FField := TClass.Create(…) in a method other than a constructor or destructor, and nothing before it in the method frees the old object or checks the field. Every further call of the method leaks the previous object, even if the destructor frees the field (field-not-freed is then silent). Silent if before the assignment the method frees the field (Free, FreeAndNil, Destroy), checks it against nil (Assigned, = nil, <> nil, also in the head of an enclosing if), already assigns it (also nil) or hands it on (right-hand side, argument); for components with an owner, fields of an interface or record type, local variables of the same name, and for methods that run only once: Init, Initialize, AfterConstruction, Loaded, SetUp (DUnit), methods of DUnitX test classes (attributes [Setup], [TearDown], [Test]), OnCreate handlers (FormCreate(Sender: TObject)) and methods called only from constructors of the class. A release in a helper method before the assignment is not followed. Medium confidence, because the call frequency can only be estimated statically. Quick fix: FreeAndNil(FField); before the assignment, if it is a statement of its own in a begin block.",
+      "bad": "procedure TBericht.Neuladen;\nbegin\n  FZeilen := TStringList.Create;\n  FZeilen.LoadFromFile(FName);\nend;",
+      "good": "procedure TBericht.Neuladen;\nbegin\n  FreeAndNil(FZeilen);\n  FZeilen := TStringList.Create;\n  FZeilen.LoadFromFile(FName);\nend;",
+      "safeFix": true
+    },
+    {
       "id": "missing-inherited",
       "name": "Constructor or destructor without inherited",
       "category": "bug",

@@ -84,6 +84,7 @@ var
   mOwner: TAtlasIdeIssuesTracking;
 begin
   mOwner := Self;
+  FreeAndNil(FTime);
   FTime := TAtlasIdeTrackerTime.Create(FSync, AHooks.Provider, AHooks.Report, TAtlasTimeFile.DefaultPath);
   FTimeRef := FTime;
   // Die Zeit zeigt das Feld des Zustands (#2124) mit an.
@@ -126,10 +127,13 @@ end;
 
 procedure TAtlasIdeIssuesTracking.Start(const AHooks: TAtlasIdeIssueStateHooks);
 begin
+  FreeAndNil(FSync);
   FSync := TAtlasIdeTrackerSync.Create(AHooks.Transport, AHooks.Report);
   FSync.CommentAssist := AHooks.Assist;
+  FreeAndNil(FIssueState);
   FIssueState := TAtlasIdeIssueState.Create(FSync, AHooks);
   CreateTime(AHooks);
+  FreeAndNil(FReview);
   FReview := TAtlasIdeIssueReview.Create(FContext, FSync);
   FReviewRef := FReview;
   FTime.Start;

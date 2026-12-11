@@ -849,6 +849,7 @@ procedure TAtlasBranchGitPart.Build(const AOptions: TAtlasVcsGitBranchOptions; c
 begin
   FOptions := AOptions;
   FKey := AKey;
+  FreeAndNil(FBox);
   FBox := TGroupBox.Create(FDialog);
   FBox.Parent := FDialog;
   Stack(FBox);
@@ -1233,6 +1234,7 @@ var
   mIndex, mWidth: Integer;
 begin
   mFacts := FDialog.FFacts;
+  FreeAndNil(FBox);
   FBox := TGroupBox.Create(FDialog);
   FBox.Parent := FDialog;
   Stack(FBox);

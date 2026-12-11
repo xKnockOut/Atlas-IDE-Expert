@@ -384,6 +384,7 @@ end;
 
 procedure TAtlasEditorCompletionSection.BuildRows;
 begin
+  FreeAndNil(FOwner);
   FOwner := TComponent.Create(nil);
   BuildList;
   BuildSuggestions;

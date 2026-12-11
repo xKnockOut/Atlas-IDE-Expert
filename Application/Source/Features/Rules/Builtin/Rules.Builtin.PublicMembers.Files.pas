@@ -81,6 +81,7 @@ var
   mUnit: TUnitIndex;
   mKey: string;
 begin
+  FreeAndNil(FByKey);
   FByKey := TDictionary<string, Integer>.Create(Length(FFiles));
   FUncertain := nil;
   for mPlace := 0 to High(FFiles) do

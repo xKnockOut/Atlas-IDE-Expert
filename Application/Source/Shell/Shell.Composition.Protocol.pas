@@ -174,6 +174,7 @@ end;
 procedure TShellProtocol.CreateCrashCases(const ADocuments: IDocumentStore;
   const ASettingsFiles: TCoreCrashSettingsFunc; const ANotify: TCoreCrashNotify);
 begin
+  FreeAndNil(FCrashCases);
   FCrashCases := TCoreCrashCases.Create('', FServices.Logger, ADocuments, FRecent);
   FCrashCases.AtlasVersion := TProductVersion.cVersion;
   FCrashCases.ServerPath := ParamStr(0);

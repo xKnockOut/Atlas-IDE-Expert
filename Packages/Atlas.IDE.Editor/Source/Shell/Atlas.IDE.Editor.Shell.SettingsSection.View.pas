@@ -263,6 +263,7 @@ end;
 
 procedure TAtlasEditorViewSection.BuildRows;
 begin
+  FreeAndNil(FOwner);
   FOwner := TComponent.Create(nil);
   BuildHover;
   BuildPairs;

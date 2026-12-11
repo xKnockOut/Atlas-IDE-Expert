@@ -86,6 +86,7 @@ uses
   Rules.Builtin.Flow.DestructorNotNilSafe in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.DestructorNotNilSafe.pas',
   Rules.Builtin.Flow.DestructorNotNilSafe.Constructors in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.DestructorNotNilSafe.Constructors.pas',
   Rules.Builtin.Flow.FieldFreeWithoutNil in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.FieldFreeWithoutNil.pas',
+  Rules.Builtin.Flow.FieldOverwrittenWithoutFree in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.FieldOverwrittenWithoutFree.pas',
   Rules.Builtin.Flow.HandleLeak in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.HandleLeak.pas',
   Rules.Builtin.Flow.HandleLeak.Handles in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.HandleLeak.Handles.pas',
   Rules.Builtin.Flow.NilResults in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.NilResults.pas',

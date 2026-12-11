@@ -28,6 +28,7 @@ uses
   Rules.Builtin.DfmProperties,
   Rules.Builtin.SlashCommands,
   Rules.Builtin.FreeFields,
+  Rules.Builtin.Flow.FieldOverwrittenWithoutFree,
   Rules.Builtin.Packages,
   Rules.Builtin.ProjectFiles,
   Rules.Builtin.ProjectUnits,
@@ -74,6 +75,7 @@ begin
   RegisterDfmPropertyRules(ARegistry);
   RegisterSlashCommandRules(ARegistry);
   RegisterFreeFieldRules(ARegistry);
+  RegisterFieldOverwrittenRules(ARegistry);
   RegisterPackageRules(ARegistry);
   RegisterProjectFileRules(ARegistry);
   RegisterProjectUnitRules(ARegistry);

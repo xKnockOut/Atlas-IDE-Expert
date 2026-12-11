@@ -528,6 +528,7 @@ begin
       end;
       if mListener <> nil then
       begin
+        FreeAndNil(FSite);
         FSite := TDocServeSite.Create(Source);
         FServer := THttpServer.Create(mListener, FSite.Handler(), ErrorReport(FLogger));
       end;

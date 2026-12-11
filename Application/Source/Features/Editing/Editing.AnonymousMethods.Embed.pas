@@ -556,6 +556,7 @@ begin
   end;
   if AReason = '' then
   begin
+    FreeAndNil(FCache);
     FCache := TLocalsCache.Create(FInput.Text, FInput.Tree);
     AReason := ReferenceReason;
   end;

@@ -54,44 +54,6 @@ const
 
 {$SCOPEDENUMS OFF}
 
-/// <summary>Methoden der Klassendeklaration AClass mit [TearDown] oder [TearDownFixture] (DUnitX).</summary>
-function TearDownMethods(AClass: TSyntaxNode): TArray<string>;
-
-  procedure Visit(AE: TSyntaxNode);
-  var
-    mIndex: Integer;
-    mPending: Boolean;
-  begin
-    mPending := False;
-    for mIndex := 0 to AE.ChildCount - 1 do
-    begin
-      if AE[mIndex].Kind = TSyntaxKind.Attribute then
-      begin
-        mPending := mPending or MatchText(AE[mIndex].Name, ['TearDown', 'TearDownFixture']);
-      end
-      else
-      begin
-        if mPending and (AE[mIndex].Name <> '') then
-        begin
-          Result := Result + [AE[mIndex].Name];
-        end;
-        mPending := False;
-        if AE[mIndex].Kind = TSyntaxKind.Visibility then
-        begin
-          Visit(AE[mIndex]);
-        end;
-      end;
-    end;
-  end;
-
-begin
-  Result := nil;
-  if AClass <> nil then
-  begin
-    Visit(AClass);
-  end;
-end;
-
 /// <summary>X.Free bzw. X.Free(); liefert X, sonst nil.</summary>
 function FreeTarget(AStatement: TSyntaxNode): TSyntaxNode;
 var
@@ -238,18 +200,6 @@ begin
   Result := SourceText(FContext.Text, ANode);
 end;
 
-/// <summary>Ereignisbehandlung OnDestroy eines Formulars, Frames oder Datenmoduls: FormDestroy(Sender: TObject)
-/// wie von der IDE angelegt.</summary>
-function IsDestroyHandler(const AName, AText: string): Boolean;
-var
-  mHead: string;
-begin
-  mHead := LowerCase(Copy(AText, 1, Pos(')', AText))).Replace(' ', '').Replace(#9, '').Replace(#13, '')
-    .Replace(#10, '');
-  Result := EndsText('Destroy', AName) and (Length(AName) > Length('Destroy')) and
-    mHead.EndsWith('(sender:tobject)');
-end;
-
 /// <summary>Destruktor, Methode aus ignoreMethods, mit [TearDown], TearDown aus DUnit (override) oder
 /// OnDestroy-Behandlung.</summary>
 function TFieldFreeCheck.Releasing(ARoutine: TSyntaxNode): Boolean;
@@ -259,7 +209,7 @@ begin
   mText := Trim(Text(ARoutine));
   Result := MatchText(MethodOf(ARoutine), FIgnore) or StartsText('destructor', mText) or
     MatchText(MethodOf(ARoutine), FTearDowns) or SameText(MethodOf(ARoutine), 'TearDown') or
-    IsDestroyHandler(MethodOf(ARoutine), mText);
+    IsSenderHandler(MethodOf(ARoutine), mText, 'Destroy');
 end;
 
 /// <summary>Wird die Methode nur aus freigebenden Methoden der Klasse aufgerufen (FreeFeatures aus Destroy)?
@@ -415,7 +365,7 @@ begin
   Result := FFields <> nil;
   if Result then
   begin
-    FTearDowns := TearDownMethods(mClassType);
+    FTearDowns := AttributedMethods(mClassType, ['TearDown', 'TearDownFixture']);
     Result := not Releasing(ARoutine) and not OnlyCalledWhileReleasing(ARoutine);
   end;
 end;

@@ -462,6 +462,7 @@ begin
   begin
     if Bind(TAtlasLinkLock.PortOf(ARandom())) then
     begin
+      FreeAndNil(FListener);
       FListener := TListener.Create(Self);
       Result := True;
       Exit;

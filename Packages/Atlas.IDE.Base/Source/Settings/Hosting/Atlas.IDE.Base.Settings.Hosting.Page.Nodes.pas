@@ -479,6 +479,7 @@ var
   mFrame: TAtlasSettingsGroup;
   mPart: TAtlasSettingsPagePart;
 begin
+  FreeAndNil(FGroups);
   FGroups := TAtlasSettingsGroups.Create(Catalog);
   for mArea := 0 to High(FSheets) do
   begin

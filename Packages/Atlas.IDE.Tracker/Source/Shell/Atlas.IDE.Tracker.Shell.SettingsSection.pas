@@ -132,13 +132,20 @@ end;
 
 procedure TAtlasTrackerSettingsSection.BuildRows;
 begin
+  FreeAndNil(FRows);
   FRows := TAtlasTrackerSettingsRows.Create(Host);
   FEnabled := ModuleSwitch(cEnabledKey);
+  FreeAndNil(FConnections);
   FConnections := TAtlasTrackerConnectionsPart.Create(FRows, FHooks, FTables, ConnectionsChanged);
+  FreeAndNil(FProjects);
   FProjects := TAtlasTrackerProjectsPart.Create(FRows, FHooks, FTables, ProjectsChanged);
+  FreeAndNil(FQueries);
   FQueries := TAtlasTrackerQueriesPart.Create(FRows, FHooks, FTables);
+  FreeAndNil(FGeneral);
   FGeneral := TAtlasTrackerGeneralPart.Create(FRows);
+  FreeAndNil(FWorkflow);
   FWorkflow := TAtlasTrackerWorkflowPart.Create(FRows, FHooks, FTables);
+  FreeAndNil(FSnippets);
   FSnippets := TAtlasTrackerSnippetsPart.Create(FRows, FTables);
   // Reihenfolge der Seite: Tabellen (Verbindungen, Projekte, Abfragen), Allgemein, Zustand, Zeit, Textbausteine, Rest.
   FConnections.Build;

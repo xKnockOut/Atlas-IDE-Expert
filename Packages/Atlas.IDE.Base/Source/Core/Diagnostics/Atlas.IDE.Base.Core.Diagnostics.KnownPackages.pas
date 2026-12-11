@@ -391,6 +391,7 @@ begin
   begin
     Notify;
   end;
+  FreeAndNil(FWatcher);
   FWatcher := TWatcher.Create(KnownKey(FRegistryKey), mInput.Known);
 end;
 

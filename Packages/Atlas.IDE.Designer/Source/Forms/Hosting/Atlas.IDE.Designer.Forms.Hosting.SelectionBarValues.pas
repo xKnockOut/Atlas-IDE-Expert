@@ -189,6 +189,7 @@ begin
     Exit;
   end;
   mActivity := TAtlasActivity.Scope(cActivity);
+  FreeAndNil(FProps);
   FProps := TDictionary<string, TArray<TAtlasBarProp>>.Create;
   try
     FButtons := nil;

@@ -154,6 +154,7 @@ begin
     FGlobalSettingsFile := TCoreBootstrap.GlobalSettingsFile;
   end;
   LoadGlobalSettings;
+  FreeAndNil(FFileWatcher);
   FFileWatcher := TFileWatcher.Create(FServices.FilesChanged, FServices.Logger);
 end;
 

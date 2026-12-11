@@ -132,6 +132,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.DestructorNotNilSafe.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.DestructorNotNilSafe.Constructors.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.FieldFreeWithoutNil.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.FieldOverwrittenWithoutFree.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.HandleLeak.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.HandleLeak.Handles.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Flow.NilResults.pas"/>

@@ -562,6 +562,7 @@ var
   mScope: TDictionary<string, Boolean>;
   mEndpoint: Integer;
 begin
+  FreeAndNil(FRefs);
   FRefs := TObjectDictionary<string, TRefList>.Create([doOwnsValues]);
   // Bibliotheks-Units nur als Durchgang mit ThroughLibrary; Start und Ziel immer.
   mScope := TDictionary<string, Boolean>.Create;

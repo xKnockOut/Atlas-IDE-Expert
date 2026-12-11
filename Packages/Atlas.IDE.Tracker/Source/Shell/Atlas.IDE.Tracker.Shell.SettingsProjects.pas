@@ -162,6 +162,7 @@ begin
   FRows.Attach(FRows.AddLabelled(TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectProject),
     FView.Project, TRows.cFieldWidth), FAnchor);
   // Arbeitskopien (#1926).
+  FreeAndNil(FPaths);
   FPaths := TAtlasTrackerPathsPart.Create(FRows, FHooks, FAnchor,
     function(out APath: string): Boolean
     begin

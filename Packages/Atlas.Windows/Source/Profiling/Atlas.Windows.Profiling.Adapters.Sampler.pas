@@ -499,6 +499,7 @@ begin
   FFailure := '';
   FLastRefresh := 0;
   FWatch := TStopwatch.StartNew;
+  FreeAndNil(FWorker);
   FWorker := TWorker.Create(Self);
   Result := True;
 end;
