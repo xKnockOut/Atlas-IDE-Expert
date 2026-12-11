@@ -37,6 +37,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Exchange,

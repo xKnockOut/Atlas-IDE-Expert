@@ -44,6 +44,9 @@ type
     procedure ReadsEveryUsesClauseAndDropsDuplicates;
     [Test]
     procedure NothingWithoutUses;
+    /// <summary>Ein einzelnes & (Operator) darf den Lauf nicht anhalten; maskierte Namen behalten das &.</summary>
+    [Test]
+    procedure AmpersandMakesProgress;
   end;
 
   [TestFixture]
@@ -262,6 +265,16 @@ begin
   Assert.AreEqual(0, Integer(Length(TIndexInactiveUses.Collect('unit U;'#10'interface'#10'implementation'#10'end.',
     []))));
   Assert.AreEqual(0, Integer(Length(TIndexInactiveUses.Collect('', []))));
+end;
+
+procedure TIndexInactiveUsesTests.AmpersandMakesProgress;
+var
+  mNames: TArray<string>;
+begin
+  mNames := TIndexInactiveUses.Collect('unit U;'#10'interface'#10'uses &Begin, B;'#10'const C = 1 & 2;'#10'end.', []);
+  Assert.AreEqual(2, Integer(Length(mNames)));
+  Assert.AreEqual('&Begin', mNames[0]);
+  Assert.AreEqual('B', mNames[1]);
 end;
 
 { TIndexGapExtractorTests }

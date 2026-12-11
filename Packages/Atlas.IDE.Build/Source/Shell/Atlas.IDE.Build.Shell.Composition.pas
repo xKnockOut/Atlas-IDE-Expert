@@ -32,6 +32,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Commands.Contract,
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Build.Shell.SettingsSection,
   System.Types,

@@ -163,7 +163,6 @@ var
   mInfo: TProcessInformation;
   mShell: string;
 begin
-  Result := False;
   AReason := '';
   for mShell in cShells do
   begin
@@ -178,6 +177,7 @@ begin
     end;
     AReason := SysErrorMessage(GetLastError);
   end;
+  Result := False;
 end;
 
 function Run(const AArguments: string; const ADone: TAtlasTwinDone; out AReason: string): Boolean;

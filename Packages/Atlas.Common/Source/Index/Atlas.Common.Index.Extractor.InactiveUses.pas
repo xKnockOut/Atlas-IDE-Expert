@@ -137,6 +137,12 @@ var
   mStart: Integer;
 begin
   mStart := FPos;
+  // Das & gehört zum Namen, ist aber selbst kein Namenszeichen: ohne diesen Schritt bliebe die Schleife an einem
+  // einzelnen & (Operator, maskierter Bezeichner) ohne Fortschritt stehen.
+  if Peek(0) = '&' then
+  begin
+    Inc(FPos);
+  end;
   while IsNamePart(Peek(0)) or ((Peek(0) = '.') and IsNameStart(Peek(1))) do
   begin
     Inc(FPos);

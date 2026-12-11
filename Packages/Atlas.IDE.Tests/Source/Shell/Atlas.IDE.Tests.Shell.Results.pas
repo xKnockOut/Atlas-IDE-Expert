@@ -64,6 +64,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
+  Atlas.Text.TestResults,
+  Atlas.IDE.Tests.Testing.BisectRuns,
   Atlas.IDE.Tests.Testing.StaleTracker,
   Atlas.IDE.Tests.Testing.LastRunStore,
   Atlas.IDE.Tests.Testing.Slowest,

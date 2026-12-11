@@ -148,6 +148,17 @@ procedure TAtlasBaselineRunnerTests.TearDown;
 begin
   FSession := Default(TAtlasBaselineSession);
   FFixApplied := nil;
+  FProject := '';
+  FAnswer := '';
+  FAnswerAfter := '';
+  FError := '';
+  FFetched := '';
+  FFixRules := '';
+  FFixFiles := '';
+  FSaved := '';
+  FMessages := '';
+  FOpened := '';
+  FCopied := '';
   TAtlasStrings.Language := FLanguage;
 end;
 
@@ -443,7 +454,7 @@ begin
   FHasBaseline := True;
   FSession.Actions.CreateBaseline();
   Assert.AreEqual(1, FMade);
-  Assert.IsTrue(FMessages.Contains('Baseline angelegt: App.dproj'), FMessages);
+  Assert.IsTrue(FMessages.Contains('Baseline angelegt: ' + ExtractFileName(cApp)), FMessages);
   Assert.IsTrue(FSession.View <> nil, 'danach zeigt das Fenster die Auswertung');
 end;
 

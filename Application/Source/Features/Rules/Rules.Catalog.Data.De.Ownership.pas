@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeOwnership: array[0..105] of string = (
+  cCatalogLinesDeOwnership: array[0..110] of string = (
     '{',
     '      "id": "destroy-without-override",',
     '      "name": "Destroy ohne override",',
@@ -116,6 +116,19 @@ const
     ' ist eine Liste mit TStringList.Create(True) oder OwnsObjects := True. Still, wenn eine Routine der Unit Liste.Objects[…] liest und etwas freigibt, wenn die Liste weitergegeben wird (ObjekteFreigeben(' +
     'Liste), anderswo zugewiesen), wenn das Objekt einen Owner hat (Self, Owner, AOwner, Application oder ein Nachfahr von TComponent mit Argument) und bei Listen, die nicht in der Unit erzeugt werden. Kon' +
     'fidenz mittel. Schnellkorrektur: TStringList.Create(True) (auch statt Create(False)), bei anderen Konstruktoren OwnsObjects := True nach der Erzeugung; für Items von Steuerelementen keine."',
+    '    },',
+    '{',
+    '      "id": "container-items-not-freed",',
+    '      "name": "Objekte in einer Sammlung ohne Besitz",',
+    '      "description": "Add, Insert, AddOrSetValue, Enqueue oder Push legt ein neu erzeugtes Objekt (T.Create(…) direkt oder eine so erzeugte lokale Variable, die sonst nur gelesen wird) in eine TList<T' +
+    '>, TQueue<T>, TStack<T> oder TDictionary<K,V> (Werte), die die Unit erzeugt, oder in eine TObjectList<T>, TObjectQueue<T>, TObjectStack<T> mit Create(False) bzw. ein TObjectDictionary<K,V> ohne doOwns' +
+    'Values, wenn T laut Index eine Klasse ist; niemand gibt diese Objekte frei, wenn die Sammlung zerstört wird. Gegenstück zu stringlist-objects-leak (nur TStringList.AddObject) und zu owned-item-freed (' +
+    'doppelte Freigabe in besitzenden Sammlungen). Still bleiben Fälle, in denen eine Routine ein Element liest (Items, Values, Indexer, for-in, Pop, Dequeue, Extract, First, Last, Peek, ToArray, TryGetVal' +
+    'ue, Remove, Delete) und etwas freigibt, Elemente oder die Sammlung weitergegeben werden (Argument, Zuweisung, @), die Besitzart erst zur Laufzeit feststeht (Variable als Argument von Create, OwnsObjec' +
+    'ts zugewiesen), die Sammlung nicht in der Unit erzeugt wird, T ein Record, Interface oder unbekannter Typ ist und das Objekt einen Owner hat (Self, Owner, AOwner, Application oder eine TComponent-Able' +
+    'itung mit Argument). Freigaben in anderen Units sieht die Regel nicht: solche Felder ausnehmen oder die Regel dafür abschalten. Mittlere Konfidenz. Korrektur (Variante A): Typ der Variablen und Create' +
+    ' wechseln auf TObjectList<T>, TObjectQueue<T>, TObjectStack<T> bzw. TObjectDictionary<K,V> mit [doOwnsValues], aus Create(False) wird Create(True); nur bei einer Erzeugung, einer Variablen je Deklarat' +
+    'ion, Create ohne Argumente und wenn die Unit nie Extract, ExtractPair, Remove oder Delete auf der Sammlung aufruft (eine besitzende Sammlung würde diese Elemente freigeben)."',
     '    },',
     '{',
     '      "id": "destructor-not-nil-safe",',

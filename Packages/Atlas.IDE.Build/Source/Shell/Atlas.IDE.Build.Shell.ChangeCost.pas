@@ -160,8 +160,6 @@ begin
   begin
     Exit;
   end;
-  mDuration := 0;
-  mUnits := 0;
   if ASucceeded then
   begin
     mDuration := RunLength(AProject);

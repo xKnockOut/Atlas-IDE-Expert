@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnOwnership: array[0..206] of string = (
+  cCatalogLinesEnOwnership: array[0..217] of string = (
     '{',
     '      "id": "destroy-without-override",',
     '      "name": "Destroy without override",',
@@ -191,6 +191,25 @@ const
     '      "bad": "FKunden := TStringList.Create;\n…\nFKunden.AddObject(K.Name, TKunde.Create(K));",',
     '      "good": "FKunden := TStringList.Create(True);\n…\nFKunden.AddObject(K.Name, TKunde.Create(K));",',
     '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "container-items-not-freed",',
+    '      "name": "Objects in a collection without ownership",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "Add, Insert, AddOrSetValue, Enqueue or Push puts a newly created object (T.Create(…) directly, or a local variable created that way and otherwise only read) into a TList<T>, TQue' +
+    'ue<T>, TStack<T> or TDictionary<K,V> (values) that the unit creates, or into a TObjectList<T>, TObjectQueue<T>, TObjectStack<T> created with Create(False) or a TObjectDictionary<K,V> created without d' +
+    'oOwnsValues, when T is a class according to the index; nobody frees these objects when the collection is destroyed. Counterpart of stringlist-objects-leak (TStringList.AddObject only) and of owned-ite' +
+    'm-freed (double release in owning collections). Silent when a routine reads an item (Items, Values, indexer, for-in, Pop, Dequeue, Extract, First, Last, Peek, ToArray, TryGetValue, Remove, Delete) and' +
+    ' frees something, when items or the collection are passed on (argument, assignment, @), when the ownership is only known at run time (a variable as argument of Create, OwnsObjects assigned), when the ' +
+    'collection is not created in the unit, when T is a record, interface or unknown type, and when the object has an owner (Self, Owner, AOwner, Application or a TComponent descendant with an argument). I' +
+    'tems freed in another unit are not seen: exclude such fields or switch the rule off for them. Medium confidence. Quick fix (variant A): the type of the variable and Create switch to TObjectList<T>, TO' +
+    'bjectQueue<T>, TObjectStack<T> or TObjectDictionary<K,V> with [doOwnsValues], or Create(False) becomes Create(True); only with one creation, one variable per declaration, Create without arguments and ' +
+    'when the unit never calls Extract, ExtractPair, Remove or Delete on the collection (an owning collection would free those items).",',
+    '      "bad": "FAuftraege: TList<TAuftrag>;\n…\nFAuftraege := TList<TAuftrag>.Create;\nFAuftraege.Add(TAuftrag.Create(ANummer));",',
+    '      "good": "FAuftraege: TObjectList<TAuftrag>;\n…\nFAuftraege := TObjectList<TAuftrag>.Create;\nFAuftraege.Add(TAuftrag.Create(ANummer));",',
+    '      "safeFix": true',
     '    },',
     '{',
     '      "id": "destructor-not-nil-safe",',

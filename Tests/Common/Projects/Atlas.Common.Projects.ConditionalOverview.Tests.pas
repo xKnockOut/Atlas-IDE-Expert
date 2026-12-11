@@ -107,7 +107,8 @@ var
 begin
   mFlag := TConditionalProject.Entry(Collect, 'FLAG_B');
   Assert.AreEqual(1, Integer(Length(mFlag.Queries)));
-  Assert.AreEqual('Flags.inc', ExtractFileName(StringReplace(mFlag.Queries[0].FileName, '\', '/', [rfReplaceAll])));
+  Assert.AreEqual('Flags.inc', ExtractFileName(StringReplace(StringReplace(mFlag.Queries[0].FileName, '\', PathDelim, [rfReplaceAll]), '/',
+    PathDelim, [rfReplaceAll])));
   Assert.AreEqual(1, mFlag.Queries[0].Range.StartPos.Line, 'zweite Zeile der Include-Datei');
   Assert.AreEqual(Ord(TConditionalStatus.Ok), Ord(TConditionalProject.Entry(Collect, 'FLAG_A').Status));
 end;
