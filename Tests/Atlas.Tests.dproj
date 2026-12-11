@@ -1941,6 +1941,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Preview.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.PreviewLoad.pas"/>
         <DCCReference Include="Support\Atlas.Tests.IssueLoaderFake.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.LspSessionFake.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.PreviewLoad.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueWork.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.IssueWork.Tests.pas"/>

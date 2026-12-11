@@ -18,6 +18,10 @@ type
     [Test]
     procedure NoServerNoLookup;
     [Test]
+    procedure LookupAsksTheServerForTheConstant;
+    [Test]
+    procedure LookupReportsErrorsAndMissingAnswers;
+    [Test]
     procedure OriginNamesConstantOrTag;
     [Test]
     procedure ProblemTextsNameTheReason;
@@ -29,6 +33,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Localization.Strings,
+  Atlas.Tests.LspSessionFake,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion;
 
@@ -72,6 +77,52 @@ end;
 procedure TAtlasIdeReleaseVersionTests.NoServerNoLookup;
 begin
   Assert.IsFalse(Assigned(TAtlasIdeReleaseVersion.ConstantLookup(nil)));
+end;
+
+procedure TAtlasIdeReleaseVersionTests.LookupAsksTheServerForTheConstant;
+var
+  mFake: TAtlasLspSessionFake;
+  mLookup: TAtlasVersionConstantFunc;
+  mValue, mError: string;
+begin
+  mFake := TAtlasLspSessionFake.Create('"result":{"found":true,"value":"1.2.3"}');
+  try
+    mLookup := TAtlasIdeReleaseVersion.ConstantLookup(mFake.Session);
+    Assert.IsTrue(mLookup('App.cVersion', mValue, mError));
+    Assert.AreEqual('1.2.3', mValue);
+    Assert.IsTrue(mFake.Sent.Contains(TAtlasIdeReleaseVersion.cConstantCommand), 'Befehl');
+    Assert.IsTrue(mFake.Sent.Contains('App.cVersion'), 'Argument ist der Pfad der Konstanten');
+  finally
+    mLookup := nil;
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasIdeReleaseVersionTests.LookupReportsErrorsAndMissingAnswers;
+var
+  mFake: TAtlasLspSessionFake;
+  mLookup: TAtlasVersionConstantFunc;
+  mValue, mError: string;
+begin
+  mFake := TAtlasLspSessionFake.Create('"result":{"found":false,"error":"nicht im Index"}');
+  try
+    mLookup := TAtlasIdeReleaseVersion.ConstantLookup(mFake.Session);
+    Assert.IsFalse(mLookup('App.cX', mValue, mError));
+    Assert.AreEqual('nicht im Index', mError);
+    Assert.AreEqual('', mValue);
+  finally
+    mLookup := nil;
+    mFake.Free;
+  end;
+  mFake := TAtlasLspSessionFake.Create('"error":{"code":-32603,"message":"kaputt"}');
+  try
+    mLookup := TAtlasIdeReleaseVersion.ConstantLookup(mFake.Session);
+    Assert.IsFalse(mLookup('App.cX', mValue, mError), 'Fehlerantwort: keine Version, der Build läuft weiter');
+    Assert.AreEqual('', mValue);
+  finally
+    mLookup := nil;
+    mFake.Free;
+  end;
 end;
 
 procedure TAtlasIdeReleaseVersionTests.OriginNamesConstantOrTag;

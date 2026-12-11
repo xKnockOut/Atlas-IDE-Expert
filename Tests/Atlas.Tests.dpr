@@ -1774,6 +1774,7 @@ uses
   Atlas.IDE.Tracker.Issues.Preview.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Preview.Tests.pas',
   Atlas.IDE.Tracker.Issues.PreviewLoad in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.PreviewLoad.pas',
   Atlas.Tests.IssueLoaderFake in 'Support\Atlas.Tests.IssueLoaderFake.pas',
+  Atlas.Tests.LspSessionFake in 'Support\Atlas.Tests.LspSessionFake.pas',
   Atlas.IDE.Tracker.Issues.PreviewLoad.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.PreviewLoad.Tests.pas',
   Atlas.IDE.Tracker.Issues.IssueWork in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueWork.pas',
   Atlas.IDE.Tracker.Issues.IssueWork.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.IssueWork.Tests.pas',
