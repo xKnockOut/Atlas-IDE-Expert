@@ -113,7 +113,7 @@ type
     /// <summary>Einträge der uses-Listen (ohne requires) aus dem Quelltext, wie die Hülle sie gelesen hat (aktive
     /// Zweige); gilt nur mit UsesKnown (#3618: Atlas.Common.Sbom.Usage liest die Datei dann nicht noch einmal).
     /// </summary>
-    Uses: TArray<string>;
+    UsedUnits: TArray<string>;
     UsesKnown: Boolean;
   end;
 

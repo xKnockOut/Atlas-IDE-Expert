@@ -311,7 +311,7 @@ begin
       Stamp(mPath);
     end;
     // ReadSource reiht nur ein; die Reihenfolge der Units bleibt die des Findens.
-    mUnit.UsesKnown := ReadSource(mPath, mName, mUnit.Origin <> TSbomUnitOrigin.Installation, False, mUnit.Uses);
+    mUnit.UsesKnown := ReadSource(mPath, mName, mUnit.Origin <> TSbomUnitOrigin.Installation, False, mUnit.UsedUnits);
   end;
   FUnits.Add(mUnit);
 end;

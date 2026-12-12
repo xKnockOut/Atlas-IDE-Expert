@@ -181,7 +181,7 @@ begin
       end;
       if ADocument.Units[mIndex].UsesKnown then
       begin
-        NoteUses(ADocument, mUnitIndex, ADocument.Units[mIndex].Name, ADocument.Units[mIndex].Uses, mMap);
+        NoteUses(ADocument, mUnitIndex, ADocument.Units[mIndex].Name, ADocument.Units[mIndex].UsedUnits, mMap);
       end
       else if AReadText(ADocument.Units[mIndex].FileName, mText) then
       begin

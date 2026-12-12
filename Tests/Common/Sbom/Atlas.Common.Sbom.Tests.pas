@@ -463,7 +463,7 @@ begin
     Assert.IsTrue(FindUnit(mHull.Units, 'MainForm', mUnit));
     Assert.IsTrue(mUnit.UsesKnown);
     Assert.AreEqual('System.SysUtils,Vcl.Forms,WinOnly,Jedi.Strings,FireDAC.Comp.Client,Vendor.Grid,Missing.Thing',
-      string.Join(',', mUnit.Uses));
+      string.Join(',', mUnit.UsedUnits));
     mFixture.Inputs.Defines := TArray<string>.Create('LINUX', 'POSIX');
     mHull := BuildHull(mFixture.Inputs);
     Assert.IsFalse(FindUnit(mHull.Units, 'WinOnly', mUnit));

@@ -236,9 +236,9 @@ begin
     'C:\P\Kasse.dpr', 'program Kasse; uses Vcl.Forms, MainForm in ''MainForm.pas''; begin end.',
     'C:\P\MainForm.pas', 'unit MainForm; interface uses Orders, Spring.Base; implementation uses Common.Util; end.',
     'C:\P\Orders.pas', 'unit Orders; interface uses Vcl.Forms, SPRING.Collections; implementation end.'))));
-  mDocument.Units[4].Uses := TArray<string>.Create('Orders', 'Spring.Base', 'Common.Util');
+  mDocument.Units[4].UsedUnits := TArray<string>.Create('Orders', 'Spring.Base', 'Common.Util');
   mDocument.Units[4].UsesKnown := True;
-  mDocument.Units[5].Uses := TArray<string>.Create('Vcl.Forms', 'SPRING.Collections');
+  mDocument.Units[5].UsedUnits := TArray<string>.Create('Vcl.Forms', 'SPRING.Collections');
   mDocument.Units[5].UsesKnown := True;
   mReads := 0;
   mProgramOnly :=
