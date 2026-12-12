@@ -32,6 +32,14 @@ type
     [Test]
     procedure IgnoresQualifiedNames;
     [Test]
+    procedure RewritesQualifierOfMovedName;
+    [Test]
+    procedure KeepsQualifierOfKeptName;
+    [Test]
+    procedure RewritesDottedQualifierAndAddsTheUnit;
+    [Test]
+    procedure RewritesOnlyTheQualifierNotTheName;
+    [Test]
     procedure TestUnitGetsEveryNewUnitWithoutUsingTheirNames;
     [Test]
     procedure TestUnitSkipsUnitsItAlreadyIncludes;
@@ -128,6 +136,45 @@ var
   mText: string;
 begin
   Assert.IsFalse(Apply(ClientText('  Probe', '  Other.MakeBeta;'), mText));
+end;
+
+procedure TUnitSplitClientsTests.RewritesQualifierOfMovedName;
+var
+  mText: string;
+begin
+  Assert.IsTrue(Apply(ClientText('  Probe', '  Probe.MakeBeta;' + cBreak + '  Probe.TGamma.Create;'), mText));
+  Assert.IsTrue(Pos('  Probe.Beta.MakeBeta;', mText) > 0, mText);
+  Assert.IsTrue(Pos('  Probe.Gamma.TGamma.Create;', mText) > 0, mText);
+  Assert.IsTrue(Pos('uses' + cBreak + '  Probe, Probe.Beta, Probe.Gamma;', mText) > 0, mText);
+end;
+
+procedure TUnitSplitClientsTests.KeepsQualifierOfKeptName;
+var
+  mText: string;
+begin
+  Assert.IsFalse(Apply(ClientText('  Probe', '  Probe.TAlpha.Create;'), mText));
+end;
+
+procedure TUnitSplitClientsTests.RewritesDottedQualifierAndAddsTheUnit;
+var
+  mText: string;
+  mEdits: TArray<TTextEdit>;
+  mFiles: TArray<TUnitSplitFile>;
+begin
+  mFiles := [SplitFile('Atlas.Probe', True, ['TAlpha']), SplitFile('Atlas.Probe.Beta', False, ['MakeBeta'])];
+  mText := ClientText('  Atlas.Probe', '  Atlas.Probe.MakeBeta;');
+  Assert.IsTrue(TUnitSplitClients.Edits(TPascalLexer.Tokenize(mText), 'Atlas.Probe', mFiles, cBreak, mEdits));
+  mText := TTextChanges.Apply(mText, mEdits);
+  Assert.IsTrue(Pos('  Atlas.Probe.Beta.MakeBeta;', mText) > 0, mText);
+  Assert.IsTrue(Pos('  Atlas.Probe, Atlas.Probe.Beta;', mText) > 0, mText);
+end;
+
+procedure TUnitSplitClientsTests.RewritesOnlyTheQualifierNotTheName;
+var
+  mText: string;
+begin
+  // Other.Probe.MakeBeta nennt eine fremde Unit; Probe-Variable.MakeBeta hat ein anderes Muster.
+  Assert.IsFalse(Apply(ClientText('  Probe', '  Other.Probe.MakeBeta;'), mText));
 end;
 
 procedure TUnitSplitClientsTests.TestUnitGetsEveryNewUnitWithoutUsingTheirNames;
