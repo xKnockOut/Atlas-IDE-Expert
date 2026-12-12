@@ -71,6 +71,7 @@ uses
   System.JSON,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
+  Atlas.Common.Projects.ConditionalSymbols,
   Mcp.Server,
   Mcp.Prompts,
   Atlas.Common.Localization.Texts,
@@ -847,6 +848,8 @@ begin
   finally
     mServer.Free;
     TSharedUnitListings.Clear;
+    // Die gemerkten .dproj gehören dem Prozess; wie die übrigen Tests der bedingten Symbole leeren.
+    TProjectConditionals.Forget;
     TDirectory.Delete(mFolder, True);
   end;
 end;

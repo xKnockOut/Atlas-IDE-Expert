@@ -440,7 +440,8 @@ end;
 
 initialization
   TProjectCache.FLock := TAtlasSharedLock.New;
-  TProjectCache.FFiles := TDictionary<string, TProjectEntry>.Create;
+  // Anfangsgröße statt Wachsen beim ersten Projekt: Die Tabelle lebt so lange wie der Prozess.
+  TProjectCache.FFiles := TDictionary<string, TProjectEntry>.Create(cMaxProjects);
 
 finalization
   FreeAndNil(TProjectCache.FFiles);

@@ -38,6 +38,17 @@ const
     'win32', 'win64', 'linux64', 'osx64', 'debug', 'release', 'changelog.d', 'changelog');
   cMaxLevels = 12;
 
+/// <summary>AFolder ohne abschließenden Trenner, ein Laufwerk aber mit (C:\): „C:“ allein meint unter Windows das
+/// aktuelle Verzeichnis des Laufwerks, C: + .git wäre C:.git im Arbeitsordner des Prozesses.</summary>
+function FolderPath(const AFolder: string): string;
+begin
+  Result := AFolder;
+  if (Result <> '') and (Result[Length(Result)] = ':') then
+  begin
+    Result := Result + PathDelim;
+  end;
+end;
+
 /// <summary>Nächster Ordner von ADirectory aufwärts mit .git; sonst ADirectory.</summary>
 function RootOf(const ADirectory: string): string;
 var
@@ -47,9 +58,10 @@ begin
   mFolder := ExcludeTrailingPathDelimiter(ADirectory);
   for mLevel := 1 to cMaxLevels do
   begin
-    if TDirectory.Exists(TPath.Combine(mFolder, '.git')) or TFile.Exists(TPath.Combine(mFolder, '.git')) then
+    if TDirectory.Exists(TPath.Combine(FolderPath(mFolder), '.git')) or
+      TFile.Exists(TPath.Combine(FolderPath(mFolder), '.git')) then
     begin
-      Exit(mFolder);
+      Exit(FolderPath(mFolder));
     end;
     mParent := ExcludeTrailingPathDelimiter(ExtractFilePath(mFolder));
     if (mParent = '') or SameText(mParent, mFolder) then

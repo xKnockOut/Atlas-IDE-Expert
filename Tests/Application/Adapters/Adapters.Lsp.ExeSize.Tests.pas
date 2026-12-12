@@ -59,16 +59,23 @@ begin
     end;
 end;
 
-function AdapterOf(const AOnAsked: TProc<string>): ILspExeSize;
-var
-  mHost: TCoreSbomHost;
+/// <summary>Host mit den Dateien auf der Platte. Eigene Routine: Fängt eine zweite anonyme Methode derselben Routine
+/// die Variable mit der ersten ein, hält sich ihr gemeinsamer Rahmen selbst fest (Leck).</summary>
+function DiskHost: TCoreSbomHost;
 begin
-  mHost := Default(TCoreSbomHost);
-  mHost.Files :=
+  Result := Default(TCoreSbomHost);
+  Result.Files :=
     function: ISbomFiles
     begin
       Result := TSbomDiskFiles.New;
     end;
+end;
+
+function AdapterOf(const AOnAsked: TProc<string>): ILspExeSize;
+var
+  mHost: TCoreSbomHost;
+begin
+  mHost := DiskHost;
   Result := TLspExeSizeAdapter.New(
     function(const AProject: string): TServerSettings
     begin

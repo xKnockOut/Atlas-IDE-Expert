@@ -153,6 +153,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Projects.ConditionalSymbols,
   {$IFDEF MSWINDOWS}
   Winapi.Windows,
   {$ENDIF}
@@ -232,6 +233,8 @@ begin
   TFileEncodingDefaults.Clear;
   // Ebenso die Ordnerlisten der .pas-/.dcu-Dateien: je Testordner ein Eintrag (IndexKnowsTypesOfOtherUnits).
   TSharedUnitListings.Clear;
+  // Ebenso die gemerkten .dproj der bedingten Symbole (DeclaredInIfAsksIndex).
+  TProjectConditionals.Forget;
   FFolder := '';
   FOutput := '';
 end;

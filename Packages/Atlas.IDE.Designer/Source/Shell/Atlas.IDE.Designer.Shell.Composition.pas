@@ -346,7 +346,7 @@ procedure UnregisterModule;
 begin
   TAtlasModuleHost.Unregister(GScope, TAtlasDesignerModule.cModuleId, HInstance, nil);
   TAtlasDesignerSettingsSection.LayoutNames := nil;
-  TAtlasIdeDesignSurfaces.Use(nil);
+  TAtlasDesignerShellSurfaces.Revoke;
   // Regel 3: nach dem Abmelden erreicht nichts mehr Logik und Dienste des Moduls.
   TAtlasDesignerShellServices.Revoke;
 end;

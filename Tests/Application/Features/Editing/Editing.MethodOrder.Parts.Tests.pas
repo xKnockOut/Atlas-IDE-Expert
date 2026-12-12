@@ -205,7 +205,6 @@ procedure TMethodOrderPartsTests.ReviewReportsMisplacedBodies;
 var
   mText: string;
   mLines: TArray<string>;
-  mHeaders: THeaders;
   mReview: TOrderReview;
   mResult: TMethodTypeReview;
   mTree: TSyntaxTree;

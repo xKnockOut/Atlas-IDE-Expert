@@ -3,7 +3,7 @@
 // Modul Designer, Teil der Komposition: die Surface des Formular-Designers für die Werkzeuge. Hier läuft zusammen,
 // was die Adapter nicht voneinander wissen dürfen: der Adapter zur IDE (TAtlasIdeDesignSurface) und das Platzieren
 // neuer Komponenten aus dem Hosting (TAtlasDuplicateRow.PlaceIn). Atlas.IDE.Designer.Shell.Composition ruft
-// nur Provide auf.
+// nur Provide und beim Abmelden Revoke auf.
 
 interface
 
@@ -13,6 +13,8 @@ type
   public
     /// <summary>Stellt TAtlasIdeDesignSurfaces die Fabrik der Surface zur Verfügung.</summary>
     class procedure Provide; static;
+    /// <summary>Nimmt die Fabrik beim Abmelden zurück (Regel 3: danach erreicht nichts mehr das Modul).</summary>
+    class procedure Revoke; static;
   end;
 
 implementation
@@ -34,6 +36,11 @@ end;
 class procedure TAtlasDesignerShellSurfaces.Provide;
 begin
   TAtlasIdeDesignSurfaces.Use(NewSurface);
+end;
+
+class procedure TAtlasDesignerShellSurfaces.Revoke;
+begin
+  TAtlasIdeDesignSurfaces.Use(nil);
 end;
 
 end.
