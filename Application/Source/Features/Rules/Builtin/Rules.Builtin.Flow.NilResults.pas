@@ -43,6 +43,7 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
@@ -416,6 +417,7 @@ function TNilResultCheck.NeverNil(ANode: TSyntaxNode): Boolean;
 var
   mArgument: TSyntaxNode;
   mType: string;
+  mSymbol: TResolvedSymbol;
 begin
   Result := (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount = 2) and SameText(ANode[0].Name, 'GetType');
   if not Result then
@@ -440,7 +442,18 @@ begin
     Result := SameText(mType, 'TClass') or (EndsText('Class', mType) and not SameText(mType, 'PTypeInfo'));
     Exit;
   end;
-  // Ohne Variable dieses Namens: ein Typname (TStringList) als Klassenbezeichner.
+  // Ohne Variable dieses Namens entscheidet der Resolver (#3870): still nur bei einem Klassentyp (TStringList) oder
+  // einer Klassenreferenz (TFooClass = class of TFoo); Konstanten, Felder und Funktionen mit PTypeInfo melden.
+  mSymbol := FScope.Resolver.ResolveChain(FContext.Tree, FScope.FileName, [mArgument.Name], mArgument.StartOffset);
+  if mSymbol.Found then
+  begin
+    // Lokale Namen (Konstanten, Variablen der Routine) sind nie ein Klassentyp der Unit-Ebene.
+    Result := (mSymbol.Kind = TResolvedKind.Symbol) and ((mSymbol.SymbolKind = TIndexSymbolKind.ClassType) or
+      ((mSymbol.SymbolKind = TIndexSymbolKind.TypeAlias) and ContainsText(mSymbol.Signature, 'class of')));
+    Exit;
+  end;
+  // Rückfall ohne Index-Eintrag (Bibliothek nicht im Suchpfad, Testläufe ohne RTL): Namensheuristik T+Großbuchstabe
+  // als Typname. Bewusst beibehalten, sonst meldete jedes GetType(TKlasse) ohne Index.
   Result := (Length(mArgument.Name) > 1) and (mArgument.Name[1] = 'T') and
     CharInSet(mArgument.Name[2], ['A'..'Z']);
 end;
