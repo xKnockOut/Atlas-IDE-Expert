@@ -55,6 +55,8 @@ type
     procedure DoubleBufferSurvivesStyleChanges;
     [Test]
     procedure SelectRowSelectsAndFocusesInsideTheRows;
+    [Test]
+    procedure FillColumnWithoutWindowCreatesNone;
   end;
 
 implementation
@@ -89,6 +91,22 @@ begin
   FForm.Free;
   FForm := nil;
   FList := nil;
+end;
+
+procedure TAtlasListViewTests.FillColumnWithoutWindowCreatesNone;
+var
+  mFixed: Integer;
+begin
+  // Baseline-Ansicht: FillColumn im Konstruktor legte über ClientWidth das Fenster samt Eltern an,
+  // deren CreateWnd griff auf noch fehlende Teile zu (Zugriffsverletzung).
+  FList.AddColumn('Name', 100);
+  FList.AddColumn('Rest', 50);
+  FList.FillColumn(1, 40);
+  Assert.IsFalse(FList.HandleAllocated, 'kein Fenster angelegt');
+  Assert.IsFalse(FForm.HandleAllocated, 'kein Elternfenster angelegt');
+  FList.HandleNeeded;
+  mFixed := FList.Columns[0].Width;
+  Assert.AreEqual(FList.ClientWidth - mFixed, Integer(FList.Columns[1].Width), 'mit Fenster angepasst');
 end;
 
 procedure TAtlasListViewTests.SelectRowSelectsAndFocusesInsideTheRows;
