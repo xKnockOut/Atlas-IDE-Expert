@@ -258,6 +258,7 @@ type
     function ReportTarget: Boolean;
     function ReportStatic: Boolean;
     function FindBest(out ABest: TBestCandidate): Boolean;
+    function PlatformDependentOverload: Boolean;
     function ReportOtherHead: Boolean;
     function TypoNames(out AVirtuals: TArray<TOverrideCandidate>): TArray<string>;
     function TypoFixes(const AVirtuals: TArray<TOverrideCandidate>; const ATypo: string): TArray<TRuleFix>;
@@ -588,6 +589,31 @@ begin
   end;
 end;
 
+/// <summary>Die Methode steht in einem Zweig, der von Zielplattform oder RTL-Version abhängt ({$IF SizeOf(Longint) <>
+/// SizeOf(NativeInt)}, RTLVersion), und der Vorfahr hat eine gleichnamige virtuelle Methode: Die Überladung kann im
+/// Index der RTL fehlen, weil dort die Bedingung für eine andere Plattform oder Version gewertet wurde (TStream.Write
+/// mit NativeInt). Dann ist ein Fehlen kein sicherer Befund.</summary>
+function TOverrideTargetCheck.PlatformDependentOverload: Boolean;
+var
+  mCondition: string;
+  mCandidate: TOverrideCandidate;
+begin
+  Result := False;
+  mCondition := FMethod.Symbol.Condition;
+  if not (ContainsText(mCondition, 'SizeOf') or ContainsText(mCondition, 'RTLVersion') or
+    ContainsText(mCondition, 'CompilerVersion')) then
+  begin
+    Exit;
+  end;
+  for mCandidate in FFound do
+  begin
+    if mCandidate.Symbol.IsVirtual then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
 /// <summary>Meldet E2137 mit dem Kopf der ähnlichsten virtuellen Methode gleichen Namens.</summary>
 function TOverrideTargetCheck.ReportOtherHead: Boolean;
 var
@@ -691,7 +717,8 @@ var
 begin
   Prepare(AMethod);
   mDone := ReportTarget or (FObjectMissing and MatchText(AMethod.Symbol.Name, cObjectVirtualNames));
-  mDone := mDone or not FComplete or ReportStatic or ReportOtherHead;
+  mDone := mDone or not FComplete or ReportStatic or PlatformDependentOverload or
+    ReportOtherHead;
   if not mDone then
   begin
     ReportTypo;
