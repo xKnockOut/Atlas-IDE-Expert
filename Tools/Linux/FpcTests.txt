@@ -769,6 +769,7 @@ Atlas.Common.Architecture.UnitSplit.Report.Tests
 Atlas.Common.Architecture.UnitSplit.Writer.Tests
 Atlas.Common.Architecture.UnitSplit.Clients.Tests
 Atlas.Common.Architecture.UnitSplit.Companions.Tests
+Atlas.Common.Architecture.UnitSplit.Roles.Tests
 Atlas.Common.Architecture.UsesGraph.Tests
 Atlas.Common.Architecture.UsesLocator.Tests
 Atlas.Common.Architecture.UsesService.Tests

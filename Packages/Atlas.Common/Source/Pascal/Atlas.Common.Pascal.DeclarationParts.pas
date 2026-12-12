@@ -19,6 +19,8 @@ uses
 type
 {$SCOPEDENUMS ON}
   TDeclarationPartKind = (TypeDecl, Routine, Constant, Variable, Section);
+  /// <summary>Art der Typdeklaration (Other: Alias, Zeiger, Methodentyp, Array usw.).</summary>
+  TDeclarationShape = (Other, ClassType, InterfaceType, RecordType, EnumType);
 {$SCOPEDENUMS OFF}
 
   TDeclarationPart = record
@@ -30,6 +32,8 @@ type
     /// <summary>Deklarierte Namen (Bezeichner, über die andere Teile diesen verwenden).</summary>
     Names: TArray<string>;
     Kind: TDeclarationPartKind;
+    /// <summary>Bei Typdeklarationen die Art des Typs, sonst Other.</summary>
+    Shape: TDeclarationShape;
     /// <summary>Steht im interface-Abschnitt.</summary>
     InInterface: Boolean;
     /// <summary>Routine mit Rumpf im implementation-Teil.</summary>
@@ -203,6 +207,20 @@ begin
   Inc(FCount);
 end;
 
+function ShapeOf(AKind: TSyntaxKind): TDeclarationShape;
+begin
+  case AKind of
+    TSyntaxKind.ClassType:
+      Result := TDeclarationShape.ClassType;
+    TSyntaxKind.InterfaceType:
+      Result := TDeclarationShape.InterfaceType;
+    TSyntaxKind.RecordType:
+      Result := TDeclarationShape.RecordType;
+  else
+    Result := TDeclarationShape.Other;
+  end;
+end;
+
 procedure TPartCollector.AddTypeDecl(ANode: TSyntaxNode; AInInterface: Boolean);
 var
   mAt, mIndex: Integer;
@@ -219,6 +237,7 @@ begin
     TSyntaxKind.ClassType, TSyntaxKind.InterfaceType, TSyntaxKind.ObjectType, TSyntaxKind.HelperType,
     TSyntaxKind.RecordType:
       begin
+        FParts[mAt].Shape := ShapeOf(mType.Kind);
         for mIndex := 0 to mType.ChildCount - 1 do
         begin
           if mType[mIndex].Kind = TSyntaxKind.TypeReference then
@@ -229,11 +248,14 @@ begin
         CollectMembers(mType, FParts[mAt]);
       end;
     TSyntaxKind.EnumType:
-      for mIndex := 0 to mType.ChildCount - 1 do
       begin
-        if mType[mIndex].Name <> '' then
+        FParts[mAt].Shape := TDeclarationShape.EnumType;
+        for mIndex := 0 to mType.ChildCount - 1 do
         begin
-          FParts[mAt].Names := FParts[mAt].Names + [mType[mIndex].Name];
+          if mType[mIndex].Name <> '' then
+          begin
+            FParts[mAt].Names := FParts[mAt].Names + [mType[mIndex].Name];
+          end;
         end;
       end;
   end;

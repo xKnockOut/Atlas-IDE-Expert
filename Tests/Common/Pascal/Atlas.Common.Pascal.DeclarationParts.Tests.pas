@@ -39,6 +39,8 @@ type
     procedure PartAtFindsContainingPart;
     [Test]
     procedure OwnerOfDropsTypeParameters;
+    [Test]
+    procedure TypesCarryTheirShape;
   end;
 
 implementation
@@ -239,6 +241,19 @@ begin
   Assert.AreEqual('TFoo', TDeclarationParts.OwnerOf('TFoo<T>.Bar<U, V>'));
   Assert.AreEqual('TFoo', TDeclarationParts.OwnerOf('TFoo<TList<T>>.Bar'));
   Assert.AreEqual('Bar', TDeclarationParts.OwnerOf('Bar'), 'freie Routine');
+end;
+
+procedure TDeclarationPartsTests.TypesCarryTheirShape;
+begin
+  Collect('unit Probe;' + sLineBreak + 'interface' + sLineBreak + 'type' + sLineBreak +
+    '  TState = (stIdle, stBusy);' + sLineBreak + '  TPoint = record X: Integer; end;' + sLineBreak +
+    '  IRun = interface procedure Run; end;' + sLineBreak + '  TBase = class procedure Run; end;' + sLineBreak +
+    '  TName = string;' + sLineBreak + 'implementation' + sLineBreak + 'end.' + sLineBreak);
+  Assert.AreEqual(Ord(TDeclarationShape.EnumType), Ord(PartNamed('TState').Shape));
+  Assert.AreEqual(Ord(TDeclarationShape.RecordType), Ord(PartNamed('TPoint').Shape));
+  Assert.AreEqual(Ord(TDeclarationShape.InterfaceType), Ord(PartNamed('IRun').Shape));
+  Assert.AreEqual(Ord(TDeclarationShape.ClassType), Ord(PartNamed('TBase').Shape));
+  Assert.AreEqual(Ord(TDeclarationShape.Other), Ord(PartNamed('TName').Shape));
 end;
 
 initialization
