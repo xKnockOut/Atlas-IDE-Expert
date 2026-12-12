@@ -170,7 +170,8 @@ end;
 
 function CanFill(AControl: TWinControl): Boolean;
 begin
-  Result := AControl.HandleAllocated or (GetParentForm(AControl) <> nil);
+  // nil: CreateWnd kam, bevor der Konstruktor das Steuerelement angelegt hat.
+  Result := (AControl <> nil) and (AControl.HandleAllocated or (GetParentForm(AControl) <> nil));
 end;
 
 function RowCountOf(AFrame: TBaselineFrame): Integer;
@@ -845,8 +846,12 @@ begin
   begin
     FParts.Pages.ActivePage := FParts.Sheets[0];
   end;
-  // Liste und Auswahl halten ihre Einträge im Fenster: erst jetzt füllen.
-  FillAll(Self, nil);
+  // Liste und Auswahl halten ihre Einträge im Fenster: erst jetzt füllen. Kommt CreateWnd noch im
+  // Konstruktor (Fenster früh angelegt), fehlen die Teile; dann füllt ShowSession.
+  if (FParts.List <> nil) and (FParts.Status <> nil) then
+  begin
+    FillAll(Self, nil);
+  end;
 end;
 
 procedure TAtlasBaselineFrame.ShowSession(const ASession: TAtlasBaselineSession);

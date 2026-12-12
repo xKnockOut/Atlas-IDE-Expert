@@ -155,6 +155,7 @@ procedure TAtlasListView.CreateWnd;
 begin
   inherited CreateWnd;
   ListView_SetExtendedListViewStyleEx(Handle, LVS_EX_DOUBLEBUFFER, LVS_EX_DOUBLEBUFFER);
+  FitColumns;
 end;
 
 procedure TAtlasListView.WndProc(var Message: TMessage);
@@ -188,7 +189,10 @@ procedure TAtlasListView.FitColumns;
 var
   mRest, mMin, mIndex: Integer;
 begin
-  if (FFillColumn < 0) or (FFillColumn >= Columns.Count) then
+  // Ohne Fenster nicht messen: ClientWidth legt das Fenster samt aller Eltern an und löst deren
+  // CreateWnd aus, bevor der Aufrufer fertig ist (Baseline-Ansicht im Konstruktor, #3558).
+  // CreateWnd und Resize holen das Anpassen nach.
+  if (FFillColumn < 0) or (FFillColumn >= Columns.Count) or not HandleAllocated then
   begin
     Exit;
   end;
