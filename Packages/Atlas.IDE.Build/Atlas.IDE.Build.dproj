@@ -298,6 +298,7 @@
         <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Service.pas"/>
         <DCCReference Include="Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas"/>
         <DCCReference Include="Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor.pas"/>
         <DCCReference Include="Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.pas"/>
         <DCCReference Include="Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.View.pas"/>
         <DCCReference Include="Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Contract.pas"/>

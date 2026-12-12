@@ -150,6 +150,7 @@ contains
   Atlas.IDE.Build.ProjectOptions.Values in 'Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Values.pas',
   Atlas.IDE.Build.ProjectOptions.Actions in 'Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Actions.pas',
   Atlas.IDE.Build.ProjectOptions.Hosting.Texts in 'Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.pas',
+  Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor in 'Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor.pas',
   Atlas.IDE.Build.ProjectOptions.Hosting.Dialog in 'Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas',
   Atlas.IDE.Build.ProjectOptions.Hosting.Service in 'Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas',
   Atlas.IDE.Build.ProjectChanges.Contract in 'Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.Contract.pas',

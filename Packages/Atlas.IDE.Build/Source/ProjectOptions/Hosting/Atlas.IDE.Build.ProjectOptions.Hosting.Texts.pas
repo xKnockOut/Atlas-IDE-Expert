@@ -12,7 +12,9 @@ type
     Command, Title, ColumnGroup, ColumnOption, OnlyDifferences, WithBase, SearchLabel, ProjectLabel, CompareWith,
     CompareNone, Close, Summary, Reading, NoProject, NoServer, NoAnswer, ReadOnlyHint, HoverCell, HoverOrigin,
     HoverOnlyHere, HoverNotSet, GroupCompiler, GroupLinker, GroupSearchPaths, GroupDefines, GroupOutput,
-    GroupVersionInfo, GroupOther);
+    GroupVersionInfo, GroupOther, MenuEdit, MenuMoveToBase, MenuCopyToAll, MenuReset, MenuTakeFromOther, Save,
+    Discard, PendingNote, PendingNoValue, MissingSite, WriteFailed, SaveFailed, DiscardFailed, InvalidValue,
+    EditorTitle, Ok, Cancel, ChooseFolder, ListHint);
 
   TAtlasProjectOptionsStrings = class
   public
@@ -56,7 +58,26 @@ const
      'Definitionen',
      'Ausgabe',
      'Versionsinformation',
-     'Sonstige'),
+     'Sonstige',
+     'Bearbeiten …',
+     'Auf Basis übernehmen',
+     'In alle Spalten übernehmen',
+     'Zurücksetzen auf geerbten Wert',
+     'Wert aus dem anderen Projekt übernehmen',
+     'Speichern',
+     'Verwerfen',
+     'geändert, nicht gespeichert',
+     '(geändert)',
+     'Die Ebene %s gibt es im Projekt %s nicht.',
+     'Projektoptionen: %s ließ sich nicht schreiben.',
+     'Projektoptionen: Nicht alle Projekte ließen sich speichern.',
+     'Projektoptionen: Nicht alle Änderungen ließen sich verwerfen.',
+     '„%s“ ist hier nicht erlaubt. Erlaubt: %s',
+     '%s bearbeiten',
+     'OK',
+     'Abbrechen',
+     'Ordner wählen …',
+     'Ein Eintrag je Zeile.'),
     ('Compare project options…',
      'Project options: %s',
      'Group',
@@ -84,7 +105,26 @@ const
      'Defines',
      'Output',
      'Version info',
-     'Other'));
+     'Other',
+     'Edit…',
+     'Move to base',
+     'Copy to all columns',
+     'Reset to inherited value',
+     'Take value from the other project',
+     'Save',
+     'Discard',
+     'changed, not saved',
+     '(changed)',
+     'The level %s does not exist in project %s.',
+     'Project options: could not write %s.',
+     'Project options: not all projects could be saved.',
+     'Project options: not all changes could be discarded.',
+     '"%s" is not allowed here. Allowed: %s',
+     'Edit %s',
+     'OK',
+     'Cancel',
+     'Choose folder…',
+     'One entry per line.'));
 
 class function TAtlasProjectOptionsStrings.Text(AId: TAtlasProjectOptionsTextId): string;
 begin

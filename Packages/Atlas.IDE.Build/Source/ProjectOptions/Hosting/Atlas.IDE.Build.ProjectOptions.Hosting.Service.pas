@@ -8,13 +8,16 @@
 //   neueren Anfrage fällt weg, ebenso jede Antwort nach dem Schließen.
 // - Dienste (Befehl im Hintergrund, Projekte der Gruppe, Meldungen) reicht die Shell als
 //   TAtlasProjectOptionsServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+// - Bearbeiten (#3875): Mit Schreibvertrag legt ShowDialog eine Sitzung an und gibt sie beim Schließen frei. Uninstall
+//   nimmt sie dem offenen Dialog weg und gibt sie frei; danach erreicht nichts mehr die Projekte der IDE.
 // Nur im Hauptthread.
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Build.ProjectOptions.Contract;
+  Atlas.IDE.Build.ProjectOptions.Contract,
+  Atlas.IDE.Build.ProjectOptions.Edit;
 
 type
   TAtlasIdeProjectOptions = class
@@ -27,6 +30,8 @@ type
     FBusy: Boolean;
     /// <summary>Der offene Dialog oder nil.</summary>
     FDialog: TObject;
+    /// <summary>Bearbeitungssitzung des offenen Dialogs oder nil (ohne Schreibvertrag).</summary>
+    FSession: TAtlasProjectOptionsSession;
   private
     class procedure Message(const AText: string); static;
     class function Run(const AProjects: TArray<string>; AWithBase: Boolean; const ADone: TProc<string>): Boolean;
@@ -72,6 +77,12 @@ begin
   FServices := Default(TAtlasProjectOptionsServices);
   // Spätere Antworten gehören keinem Aufruf mehr.
   Inc(FRequest);
+  // Der offene Dialog bleibt bis zum Schließen stehen, schreibt aber nicht mehr (Regel 3).
+  if FDialog <> nil then
+  begin
+    TAtlasProjectOptionsDialog(FDialog).DetachSession;
+  end;
+  FreeAndNil(FSession);
   FDialog := nil;
   FBusy := False;
 end;
@@ -165,7 +176,13 @@ var
   mDialog: TAtlasProjectOptionsDialog;
   mLoad: TAtlasProjectOptionsLoad;
 begin
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, AProjects, AView);
+  FreeAndNil(FSession);
+  // Ohne Schreibvertrag bleibt das Fenster nur lesend.
+  if FServices.Store.Assigned then
+  begin
+    FSession := TAtlasProjectOptionsSession.Create(FServices.Store);
+  end;
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, AProjects, AView, FSession);
   try
     mLoad := Load;
     mDialog.OnLoad := mLoad;
@@ -179,6 +196,8 @@ begin
     end;
   finally
     mDialog.Free;
+    // Ungespeicherte Änderungen bleiben in der IDE (Projekt geändert); nur das Journal fällt weg.
+    FreeAndNil(FSession);
     FBusy := False;
   end;
 end;
