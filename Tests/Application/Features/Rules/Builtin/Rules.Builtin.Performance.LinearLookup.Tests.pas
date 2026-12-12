@@ -37,6 +37,12 @@ type
     [Test]
     procedure GrowingListStillReported;
     [Test]
+    procedure LoopIndexBoundedByConstantNotReported;
+    [Test]
+    procedure ReassignInRareBranchStillReported;
+    [Test]
+    procedure ReassignEachRoundNotReported;
+    [Test]
     procedure RuleIsRegistered;
   end;
 
@@ -194,6 +200,66 @@ begin
   Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mErzwingen: Boolean;'#10,
     '  for mUnit in AUnits do'#10'    if (mSeen.Count < 5) or mErzwingen then'#10 +
     '      if not mSeen.Contains(mUnit) then'#10'        mSeen.Add(mUnit);'#10)))));
+end;
+
+procedure TLinearLookupTests.LoopIndexBoundedByConstantNotReported;
+const
+  // Muster aus TAtlasMetricsProfile.TopMethods (#3869): Laufvariable gegen eine benannte Konstante, ein Add je Runde.
+  cUnit = 'unit Fall;'#10'interface'#10'implementation'#10'uses'#10'  System.Generics.Collections;'#10'const'#10 +
+    '  cTopCount = 5;'#10'procedure Sammle(const AOrder: TArray<Integer>);'#10'var'#10 +
+    '  mList: TList<Integer>;'#10'  mIndex: Integer;'#10'begin'#10'  for mIndex := 0 to High(AOrder) do'#10 +
+    '  begin'#10'    if mIndex < cTopCount then'#10'    begin'#10'      mList.Add(AOrder[mIndex]);'#10'    end;'#10 +
+    '  end;'#10'  for mIndex := 0 to High(AOrder) do'#10'  begin'#10 +
+    '    if (mIndex < cTopCount) and not mList.Contains(AOrder[mIndex]) then'#10'    begin'#10 +
+    '      mList.Add(AOrder[mIndex]);'#10'    end;'#10'  end;'#10'end;'#10'end.';
+begin
+  Assert.AreEqual('', Messages(Findings(cUnit)));
+  // Kleines Literal als Grenze der Laufvariablen, Grenze im umschließenden if.
+  Assert.AreEqual('', Messages(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mZahl: Integer;'#10,
+    '  for mZahl := 0 to High(AUnits) do'#10'    if mZahl < 10 then'#10 +
+    '      if not mSeen.Contains(AUnits[mZahl]) then'#10'        mSeen.Add(AUnits[mZahl]);'#10))));
+  // Zwei Adds je Runde: Die Laufvariable begrenzt die Größe nicht.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mZahl: Integer;'#10,
+    '  for mZahl := 0 to High(AUnits) do'#10'    if (mZahl < 10) and not mSeen.Contains(AUnits[mZahl]) then'#10 +
+    '    begin'#10'      mSeen.Add(AUnits[mZahl]);'#10'      mSeen.Add(mUnit);'#10'    end;'#10)))));
+  // Benannte Konstante mit großem Wert begrenzt nichts.
+  Assert.AreEqual(1, Integer(Length(Findings(StringReplace(cUnit, 'cTopCount = 5', 'cTopCount = 1000000', [])))));
+  // Grenze nur in einem or-Glied: begrenzt nichts.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mZahl: Integer;'#10 +
+    '  mAlle: Boolean;'#10,
+    '  for mZahl := 0 to High(AUnits) do'#10'    if (mZahl < 10) or mAlle then'#10 +
+    '      if not mSeen.Contains(AUnits[mZahl]) then'#10'        mSeen.Add(AUnits[mZahl]);'#10)))));
+end;
+
+procedure TLinearLookupTests.ReassignInRareBranchStillReported;
+begin
+  // Die Neuzuweisung läuft nur im seltenen Zweig; in den übrigen Runden wächst dieselbe Liste (#3869).
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mAndere: TList<string>;'#10 +
+    '  mReset: Boolean;'#10,
+    '  for mUnit in AUnits do'#10'  begin'#10'    if mReset then'#10'      mSeen := mAndere;'#10 +
+    '    if not mSeen.Contains(mUnit) then'#10'      mSeen.Add(mUnit);'#10'  end;'#10)))));
+  // Neuzuweisung in einer inneren Anweisung (while) zählt ebenfalls nicht als je Runde.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mAndere: TList<string>;'#10 +
+    '  mReset: Boolean;'#10,
+    '  for mUnit in AUnits do'#10'  begin'#10'    while mReset do'#10'      mSeen := mAndere;'#10 +
+    '    if not mSeen.Contains(mUnit) then'#10'      mSeen.Add(mUnit);'#10'  end;'#10)))));
+  // Rumpf ohne begin/end: Die Zuweisung im then-Teil ist ein Zweig, nicht je Runde.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mAndere: TList<string>;'#10 +
+    '  mReset: Boolean;'#10,
+    '  for mUnit in AUnits do'#10'    if mReset then'#10'      mSeen := mAndere'#10'    else'#10 +
+    '      if not mSeen.Contains(mUnit) then'#10'        mSeen.Add(mUnit);'#10)))));
+  // Neuzuweisung erst nach der Suche: Die Suche läuft vorher auf der gewachsenen Liste.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mAndere: TList<string>;'#10,
+    '  for mUnit in AUnits do'#10'  begin'#10'    if not mSeen.Contains(mUnit) then'#10'      mSeen.Add(mUnit);'#10 +
+    '    mSeen := mAndere;'#10'  end;'#10)))));
+end;
+
+procedure TLinearLookupTests.ReassignEachRoundNotReported;
+begin
+  // Zuweisung auf oberster Ebene des Rumpfs vor der Suche: jede Runde eine andere Liste.
+  Assert.AreEqual('', Messages(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mAndere: TList<string>;'#10,
+    '  for mUnit in AUnits do'#10'  begin'#10'    mSeen := mAndere;'#10 +
+    '    if not mSeen.Contains(mUnit) then'#10'      mSeen.Add(mUnit);'#10'  end;'#10))));
 end;
 
 procedure TLinearLookupTests.RuleIsRegistered;

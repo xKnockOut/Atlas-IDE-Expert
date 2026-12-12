@@ -47,13 +47,14 @@ type
     procedure FormComponentClassKeepsUnit;
     [Test]
     procedure MemberNameDoesNotKeepUnit;
-    /// <summary>for-in über TJSONArray (Variable und Typumwandlung) bettet inline-Rümpfe ein, die
-    /// System.Generics.Collections brauchen (H2443).</summary>
+    /// <summary>for-in über TJSONArray (Variable und Typumwandlung) braucht kein System.Generics.Collections
+    /// (dcc-Probe Delphi 13 (#3872), Delphi 12 nicht geprüft).</summary>
     [Test]
-    procedure JsonEnumerationKeepsGenericsCollections;
-    /// <summary>TJSONObject(...).Count: inline-Getter, der System.Generics.Collections braucht (H2443).</summary>
+    procedure JsonEnumerationLeavesGenericsCollectionsUnused;
+    /// <summary>TJSONObject(...).Count braucht kein System.Generics.Collections (dcc-Probe Delphi 13 (#3872),
+    /// Delphi 12 nicht geprüft).</summary>
     [Test]
-    procedure JsonCountKeepsGenericsCollections;
+    procedure JsonCountLeavesGenericsCollectionsUnused;
     /// <summary>System.Classes.Point liefert System.Types.TPoint: ohne System.Types H2443.</summary>
     [Test]
     procedure PointKeepsSystemTypes;
@@ -416,24 +417,24 @@ begin
     TTestSource.Lines(['end;', 'end.']);
 end;
 
-procedure TUnusedUsesTests.JsonEnumerationKeepsGenericsCollections;
+procedure TUnusedUsesTests.JsonEnumerationLeavesGenericsCollectionsUnused;
 begin
   // Lsp.ExpressionCompletion: for-in über eine Variable vom Typ TJSONArray.
-  Assert.AreEqual('', Names(Check(RtlUnit('System.Generics.Collections, System.JSON',
+  Assert.AreEqual('Aus System.Generics.Collections wird nichts verwendet;', Names(Check(RtlUnit('System.Generics.Collections, System.JSON',
     ['  mListe: TJSONArray;', '  mWert: TJSONValue;'],
     ['  mListe := nil;', '  for mWert in mListe do', '  begin', '  end;']),
     TServerSettings.Default, RtlIndex, 'Bericht.pas')));
   // UnitRelations.InterfaceCost: for-in über eine Typumwandlung.
-  Assert.AreEqual('', Names(Check(RtlUnit('System.Generics.Collections, System.JSON',
+  Assert.AreEqual('Aus System.Generics.Collections wird nichts verwendet;', Names(Check(RtlUnit('System.Generics.Collections, System.JSON',
     ['  mRoh: TJSONValue;', '  mWert: TJSONValue;'],
     ['  mRoh := nil;', '  for mWert in TJSONArray(mRoh) do', '  begin', '  end;']),
     TServerSettings.Default, RtlIndex, 'Bericht.pas')));
 end;
 
-procedure TUnusedUsesTests.JsonCountKeepsGenericsCollections;
+procedure TUnusedUsesTests.JsonCountLeavesGenericsCollectionsUnused;
 begin
   // Atlas.Plugin.Settings.RuleChecksNotice: TJSONObject(mValue).Count.
-  Assert.AreEqual('', Names(Check(RtlUnit('System.Generics.Collections, System.JSON',
+  Assert.AreEqual('Aus System.Generics.Collections wird nichts verwendet;', Names(Check(RtlUnit('System.Generics.Collections, System.JSON',
     ['  mWert: TJSONValue;', '  mAnzahl: Integer;'],
     ['  mWert := nil;', '  mAnzahl := TJSONObject(mWert).Count;', '  if mAnzahl > 0 then', '    Exit;']),
     TServerSettings.Default, RtlIndex, 'Bericht.pas')));

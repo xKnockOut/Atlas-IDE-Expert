@@ -28,6 +28,8 @@ type
     [Test]
     procedure RttiGetTypeOfClassNotReported;
     [Test]
+    procedure GetTypeOfTypeInfoConstantReported;
+    [Test]
     procedure FindComponentStillReported;
     [Test]
     procedure VariableGuardsAreSilent;
@@ -284,6 +286,25 @@ begin
   Expect(0, '  mName := mContext.GetType(mClass).Name;'#10, cVars + '  mClass: TClass;'#10);
   // Eine PTypeInfo-Variable kann nil sein und bleibt gemeldet.
   Expect(1, '  mName := mContext.GetType(mInfo).Name;'#10, cVars + '  mInfo: PTypeInfo;'#10);
+end;
+
+procedure TNilResultDereferencedTests.GetTypeOfTypeInfoConstantReported;
+const
+  cVars = '  mName: string;'#10'  mContext: TRttiContext;'#10;
+  cBody = '  mName := mContext.GetType(TInfo).Name;'#10;
+var
+  mSource: string;
+  mFound: TArray<TRuleFinding>;
+begin
+  // #3870: Ein T…-Bezeichner, den der Resolver als Konstante bzw. Funktion kennt, ist kein Klassenname.
+  Expect(1, cBody, cVars + 'const'#10'  TInfo = nil;'#10);
+  mSource := StringReplace(Fall(cVars, cBody), 'implementation'#10,
+    'function TInfo: PTypeInfo;'#10'implementation'#10'function TInfo: PTypeInfo;'#10'begin'#10 +
+    '  Result := nil;'#10'end;'#10, []);
+  mFound := Findings(mSource);
+  Assert.AreEqual(1, Integer(Length(mFound)), Messages(mFound));
+  // Positivprobe: ein Klassentyp aus dem Index bleibt still.
+  Expect(0, '  mName := mContext.GetType(TButton).Name;'#10, cVars);
 end;
 
 procedure TNilResultDereferencedTests.FindComponentStillReported;

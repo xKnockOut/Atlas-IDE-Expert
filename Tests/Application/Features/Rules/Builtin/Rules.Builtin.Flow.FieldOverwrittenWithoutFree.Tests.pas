@@ -72,6 +72,20 @@ type
     [Test]
     procedure UnguardedCallerInSubclassReported;
     [Test]
+    procedure LazyInitOfOtherFieldAtCallerReported;
+    [Test]
+    procedure LazyGuardOfCallStaysQuiet;
+    [Test]
+    procedure ExitGuardBeforeCallStaysQuiet;
+    [Test]
+    procedure ObjectPerRunFreedAtEndOfRunNotReported;
+    [Test]
+    procedure StartStopPairNotReported;
+    [Test]
+    procedure GuardInAncestorOfOtherUnitReported;
+    [Test]
+    procedure ReloadWithoutFreeStillReported;
+    [Test]
     [Category('Benchmark')]
     procedure LargeUnitStaysFast;
   end;
@@ -491,6 +505,182 @@ begin
   // Ohne den Aufruf der Unterklasse ruft nur der Konstruktor.
   TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, cHead +
     'procedure TDerived.Refresh;'#10'begin'#10'  Sleep(1);'#10'end;'#10'end.');
+end;
+
+/// <summary>Unit mit TView (Felder FCache, FRefs, FRows, FHost; Rebuild legt FRows an) und dem Rumpf ABody von
+/// TView.Update.</summary>
+function ViewUnit(const ABody: string): string;
+begin
+  Result := 'unit U;'#10'interface'#10'type'#10'  TView = class'#10'  private'#10'    FCache: TCache;'#10 +
+    '    FRefs: TObject;'#10'    FRows: TList<TRow>;'#10'    FHost: TObject;'#10'    procedure Rebuild;'#10 +
+    '  public'#10'    procedure Update(AHost: TObject);'#10'  end;'#10'implementation'#10 +
+    'procedure TView.Update(AHost: TObject);'#10'begin'#10 + ABody + 'end;'#10 +
+    'procedure TView.Rebuild;'#10'begin'#10'  FRows := TList<TRow>.Create;'#10'end;'#10'end.';
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.LazyInitOfOtherFieldAtCallerReported;
+begin
+  // Der Lazy-Aufbau von FCache vor dem Aufruf macht Rebuild nicht einmalig (#3868).
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  if FCache = nil then'#10'    FCache := TCache.Create;'#10'  Rebuild;'#10), 1);
+  // else-Zweig und or-Verknüpfung sind kein Lazy-Wächter.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  if FCache = nil then'#10'    FCache := TCache.Create'#10'  else'#10'    Rebuild;'#10), 1);
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  FCache := nil;'#10'  if (FCache = nil) or (AHost <> nil) then'#10'    Rebuild;'#10), 1);
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.LazyGuardOfCallStaysQuiet;
+const
+  cRebuildSetsRefs = 'unit U;'#10'interface'#10'type'#10'  TView = class'#10'  private'#10'    FRefs: TObject;'#10 +
+    '    FRows: TList<TRow>;'#10'    procedure BuildRefs;'#10'  public'#10'    procedure Update;'#10'  end;'#10 +
+    'implementation'#10'procedure TView.Update;'#10'begin'#10'  if FRefs = nil then'#10'    BuildRefs;'#10'end;'#10 +
+    'procedure TView.BuildRefs;'#10'begin'#10'  FRefs := TObject.Create;'#10'  FRows := TList<TRow>.Create;'#10 +
+    'end;'#10'end.';
+begin
+  // BuildRefs setzt FRefs: Der Aufruf im then-Zweig von if FRefs = nil läuft nur einmal.
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, cRebuildSetsRefs);
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.ExitGuardBeforeCallStaysQuiet;
+begin
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  if FHost <> nil then'#10'    Exit;'#10'  FHost := AHost;'#10'  Rebuild;'#10));
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  if Assigned(FHost) then'#10'    Exit;'#10'  FHost := AHost;'#10'  Rebuild;'#10));
+  // Das Exit hängt nicht am Feld (and-Verknüpfung): weiter gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  if (FHost <> nil) and (AHost = nil) then'#10'    Exit;'#10'  FHost := AHost;'#10'  Rebuild;'#10), 1);
+end;
+
+/// <summary>Unit mit TLauf (Felder FProfil: TObject, FRest: TObject; Methoden Execute, Finish, Other) und dem
+/// Implementierungsteil AImplementation.</summary>
+function RunUnit(const AImplementation: string): string;
+begin
+  Result := 'unit U;'#10'interface'#10'type'#10'  TLauf = class'#10'  private'#10'    FProfil: TObject;'#10 +
+    '    FRest: TObject;'#10'    procedure Finish;'#10'    procedure Other;'#10'  public'#10 +
+    '    procedure Execute;'#10'  end;'#10'implementation'#10 + AImplementation + 'end.';
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.ObjectPerRunFreedAtEndOfRunNotReported;
+const
+  cFinish = 'procedure TLauf.Finish;'#10'begin'#10'  FreeAndNil(FProfil);'#10'end;'#10;
+  cNilOnly = 'procedure TLauf.Finish;'#10'begin'#10'  FProfil := nil;'#10'end;'#10;
+begin
+  // Execute legt das Objekt je Lauf an (hier bedingt) und ruft danach auf oberster Ebene Finish, das es in jedem
+  // Fall freigibt (#3873).
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(cFinish +
+    'procedure TLauf.Execute;'#10'begin'#10'  if Assigned(Self) then'#10'    FProfil := TObject.Create;'#10 +
+    '  Other;'#10'  Finish;'#10'end;'#10));
+  // Freigabe im finally eines umschließenden try (direkt und über Finish).
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(
+    'procedure TLauf.Execute;'#10'begin'#10'  try'#10'    Other;'#10'    FProfil := TObject.Create;'#10 +
+    '    Other;'#10'  finally'#10'    FreeAndNil(FProfil);'#10'  end;'#10'end;'#10));
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(cFinish +
+    'procedure TLauf.Execute;'#10'begin'#10'  try'#10'    Other;'#10'    FProfil := TObject.Create;'#10 +
+    '  finally'#10'    Finish;'#10'  end;'#10'end;'#10));
+  // Finish nur in einem Zweig: weiter gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(cFinish +
+    'procedure TLauf.Execute;'#10'begin'#10'  FProfil := TObject.Create;'#10'  if Assigned(Self) then'#10 +
+    '    Finish;'#10'end;'#10), 1);
+  // Finish setzt nur auf nil: weiter gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(cNilOnly +
+    'procedure TLauf.Execute;'#10'begin'#10'  FProfil := TObject.Create;'#10'  Finish;'#10'end;'#10), 1);
+  // Finish gibt ein anderes Feld frei: weiter gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(
+    'procedure TLauf.Finish;'#10'begin'#10'  FreeAndNil(FRest);'#10'end;'#10 +
+    'procedure TLauf.Execute;'#10'begin'#10'  FProfil := TObject.Create;'#10'  Finish;'#10'end;'#10), 1);
+  // Zuweisung in einer Schleife (auch im try-Teil mit freigebendem finally) oder zweimal vor Finish: leckt im Lauf.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(cFinish +
+    'procedure TLauf.Execute;'#10'begin'#10'  while Assigned(Self) do'#10'    FProfil := TObject.Create;'#10 +
+    '  Finish;'#10'end;'#10), 1);
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(cFinish +
+    'procedure TLauf.Execute;'#10'begin'#10'  FProfil := TObject.Create;'#10'  Other;'#10 +
+    '  FProfil := TObject.Create;'#10'  Finish;'#10'end;'#10), 1);
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(
+    'procedure TLauf.Execute;'#10'begin'#10'  try'#10'    for I := 1 to 3 do'#10 +
+    '      FProfil := TObject.Create;'#10'  finally'#10'    FreeAndNil(FProfil);'#10'  end;'#10'end;'#10), 1);
+  // Finish gibt nur in einem Zweig frei: weiter gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(
+    'procedure TLauf.Finish;'#10'begin'#10'  if Assigned(Self) then'#10'    FreeAndNil(FProfil);'#10'end;'#10 +
+    'procedure TLauf.Execute;'#10'begin'#10'  FProfil := TObject.Create;'#10'  Finish;'#10'end;'#10), 1);
+  // Die Zuweisung steht im finally, nicht im try-Teil: weiter gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(
+    'procedure TLauf.Execute;'#10'begin'#10'  try'#10'    Other;'#10'  finally'#10 +
+    '    FProfil := TObject.Create;'#10'  end;'#10'end;'#10), 1);
+end;
+
+/// <summary>Unit mit TModul (Feld FWatcher: TObject; Methoden Start, Stop, Reload) und dem Implementierungsteil
+/// AImplementation.</summary>
+function ModuleUnit(const AImplementation: string): string;
+begin
+  Result := 'unit U;'#10'interface'#10'type'#10'  TModul = class'#10'  private'#10'    FWatcher: TObject;'#10 +
+    '    procedure Reload;'#10'  public'#10'    procedure Start;'#10'    procedure Stop;'#10'  end;'#10 +
+    'implementation'#10'procedure TModul.Start;'#10'begin'#10'  FWatcher := TObject.Create;'#10'end;'#10 +
+    AImplementation + 'end.';
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.StartStopPairNotReported;
+const
+  cStop = 'procedure TModul.Stop;'#10'begin'#10'  FreeAndNil(FWatcher);'#10'end;'#10;
+begin
+  // Start erzeugt, Stop gibt frei, der Modul-Host ruft beide im Wechsel (SafeMode, KnownPackages, #3873).
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, ModuleUnit(cStop));
+  // Stop setzt nur auf nil: weiter gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ModuleUnit(
+    'procedure TModul.Stop;'#10'begin'#10'  FWatcher := nil;'#10'end;'#10), 1);
+  // Start ist nicht der einzige Erzeuger: beide gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ModuleUnit(cStop +
+    'procedure TModul.Reload;'#10'begin'#10'  FWatcher := TObject.Create;'#10'end;'#10), 2);
+  // Die Unit ruft Start selbst ungeschützt: weiter gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ModuleUnit(cStop +
+    'procedure TModul.Reload;'#10'begin'#10'  Start;'#10'end;'#10), 1);
+  // Start als Methodenreferenz bzw. Adresse: weiterer Aufrufer, gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ModuleUnit(cStop +
+    'procedure TModul.Reload;'#10'begin'#10'  OnTimer := Start;'#10'end;'#10), 1);
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ModuleUnit(cStop +
+    'procedure TModul.Reload;'#10'begin'#10'  Hook(@Start);'#10'end;'#10), 1);
+  // Aufruf aus einer Unterklasse derselben Unit: gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create,
+    'unit U;'#10'interface'#10'type'#10'  TModul = class'#10'  private'#10'    FWatcher: TObject;'#10 +
+    '  public'#10'    procedure Start;'#10'    procedure Stop;'#10'  end;'#10'  TUnter = class(TModul)'#10 +
+    '  public'#10'    procedure Run;'#10'  end;'#10'implementation'#10'procedure TModul.Start;'#10'begin'#10 +
+    '  FWatcher := TObject.Create;'#10'end;'#10 + cStop + 'procedure TUnter.Run;'#10'begin'#10'  Start;'#10 +
+    'end;'#10'end.', 1);
+  // Start legt das Feld zweimal an: gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create,
+    'unit U;'#10'interface'#10'type'#10'  TModul = class'#10'  private'#10'    FWatcher: TObject;'#10 +
+    '  public'#10'    procedure Start;'#10'    procedure Stop;'#10'  end;'#10'implementation'#10 +
+    'procedure TModul.Start;'#10'begin'#10'  FWatcher := TObject.Create;'#10'  Use(FWatcher);'#10 +
+    '  FWatcher := TObject.Create;'#10'end;'#10 + cStop + 'end.', 1);
+  // Nur Start/Stop: Open/Close bleibt gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create,
+    'unit U;'#10'interface'#10'type'#10'  TModul = class'#10'  private'#10'    FWatcher: TObject;'#10 +
+    '  public'#10'    procedure Open;'#10'    procedure Close;'#10'  end;'#10'implementation'#10 +
+    'procedure TModul.Open;'#10'begin'#10'  FWatcher := TObject.Create;'#10'end;'#10 +
+    'procedure TModul.Close;'#10'begin'#10'  FreeAndNil(FWatcher);'#10'end;'#10'end.', 1);
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.GuardInAncestorOfOtherUnitReported;
+const
+  cSection = 'unit U;'#10'interface'#10'type'#10'  TAbschnitt = class(TBasisAbschnitt)'#10'  private'#10 +
+    '    FControls: TObject;'#10'  protected'#10'    procedure BuildRows; override;'#10'  end;'#10 +
+    'implementation'#10'procedure TAbschnitt.BuildRows;'#10'begin'#10'  FControls := TObject.Create;'#10'end;'#10 +
+    'end.';
+begin
+  // Grenze (#3873): Die Basisklasse liegt in einer anderen Unit, ihr Wächter vor BuildRows steht im Rumpf, den der
+  // Index nicht kennt. Der Befund bleibt bewusst.
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TFieldOverwrittenWithoutFreeRule.Create, cSection,
+    ForeignIndex('TBasisAbschnitt', TIndexSymbolKind.ClassType, ''), '', 'U.pas'))));
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.ReloadWithoutFreeStillReported;
+begin
+  // Neuladen von mehreren Stellen ohne Wächter und ohne Freigabe leckt.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ReportUnit(
+    'procedure TBericht.Neuladen;'#10'begin'#10'  FZeilen := TStringList.Create;'#10'end;'#10 +
+    'procedure TBericht.Rest;'#10'begin'#10'  Neuladen;'#10'end;'#10 +
+    'procedure TBericht.Destroy;'#10'begin'#10'  Neuladen;'#10'end;'#10), 1);
 end;
 
 procedure TFieldOverwrittenWithoutFreeTests.LargeUnitStaysFast;

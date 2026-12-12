@@ -43,12 +43,22 @@ type
     /// ist ungenutzt (unused-uses), nicht nur im implementation-Teil gebraucht.</summary>
     [Test]
     procedure TArrayOfSystemIsUnusedNotOnlyImplementation;
+    /// <summary>Eine lokale Variable namens TBitmap im implementation-Teil lenkt beim Verschieben nichts um:
+    /// Winapi.Windows wird weiter gemeldet (#3871).</summary>
+    [Test]
+    procedure LocalRedeclarationDoesNotBlockMove;
+    /// <summary>50 interface-uses-Einträge mit je großer, gemeinsamer Namensmenge: TopNames je Unit nur einmal
+    /// aufbereitet, der Lauf bleibt unter 5 s (#3871).</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyCandidatesStayFast;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Index.Contract,
@@ -292,6 +302,89 @@ begin
     mIds := mIds + mFinding.RuleId + ';';
   end;
   Assert.AreEqual(cUnusedUsesRuleId + ';', mIds);
+end;
+
+procedure TUsesOnlyInImplementationTests.LocalRedeclarationDoesNotBlockMove;
+const
+  cWindows = 'unit Winapi.Windows;'#13#10'interface'#13#10'type'#13#10'  TBitmap = record'#13#10 +
+    '    bmWidth: Integer;'#13#10'  end;'#13#10'procedure Beep;'#13#10'implementation'#13#10'procedure Beep;'#13#10 +
+    'begin'#13#10'end;'#13#10'end.'#13#10;
+  cGraphics = 'unit Vcl.Graphics;'#13#10'interface'#13#10'type'#13#10'  TBitmap = class'#13#10'  end;'#13#10 +
+    'implementation'#13#10'end.'#13#10;
+  cBericht = 'unit Bericht;'#13#10'interface'#13#10'uses'#13#10'  Winapi.Windows, Vcl.Graphics;'#13#10'type'#13#10 +
+    '  TBild = class'#13#10'    FBild: TBitmap;'#13#10'  end;'#13#10'procedure X;'#13#10'implementation'#13#10 +
+    'procedure X;'#13#10'var'#13#10'  TBitmap: Integer;'#13#10'begin'#13#10'  Beep;'#13#10'  TBitmap := 0;'#13#10 +
+    '  if TBitmap = 0 then'#13#10'    Exit;'#13#10'end;'#13#10'end.'#13#10;
+var
+  mIndex: ISymbolIndex;
+begin
+  mIndex := Index;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cWindows, 'Winapi.Windows.pas', nil, nil, True));
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cGraphics, 'Vcl.Graphics.pas', nil, nil, True));
+  // TBitmap meint im implementation-Teil nur die lokale Variable: Verschieben lenkt nichts um.
+  Assert.AreEqual('Winapi.Windows wird nur im implementation-Teil gebraucht;',
+    Names(Check(cBericht, TServerSettings.Default, mIndex, 'Bericht.pas')));
+  // Positivprobe: Neben der lokalen Variablen nutzt eine zweite Routine das echte TBitmap (Typ und Create):
+  // Diese Verwendung würde umgelenkt, der Eintrag bleibt still.
+  Assert.AreEqual('', Names(Check(StringReplace(cBericht, 'procedure X;'#13#10'var',
+    'procedure Y;'#13#10'var'#13#10'  mBild: TBitmap;'#13#10'begin'#13#10'  mBild := TBitmap.Create;'#13#10 +
+    '  mBild.Free;'#13#10'end;'#13#10'procedure X;'#13#10'var', []), TServerSettings.Default, mIndex,
+    'Bericht.pas')));
+end;
+
+/// <summary>Unit Ux mit Routine PxRoutine und den gemeinsamen Typen TGemeinsam0..TGemeinsam(ACount-1).</summary>
+function LargeUnit(AIndex, ACount: Integer): string;
+var
+  mBuilder: TStringBuilder;
+  mType: Integer;
+begin
+  mBuilder := TStringBuilder.Create;
+  try
+    mBuilder.Append('unit U').Append(AIndex).Append(';'#13#10'interface'#13#10'type'#13#10);
+    for mType := 0 to ACount - 1 do
+    begin
+      mBuilder.Append('  TGemeinsam').Append(mType).Append(' = record'#13#10'  end;'#13#10);
+    end;
+    mBuilder.Append('procedure P').Append(AIndex).Append('Routine;'#13#10'implementation'#13#10'procedure P')
+      .Append(AIndex).Append('Routine;'#13#10'begin'#13#10'end;'#13#10'end.'#13#10);
+    Result := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+procedure TUsesOnlyInImplementationTests.ManyCandidatesStayFast;
+const
+  cUnits = 50;
+  cTypes = 1000;
+var
+  mIndex: ISymbolIndex;
+  mUnit: Integer;
+  mUses, mCalls, mText: string;
+  mWatch: TStopwatch;
+  mFindings: TArray<TRuleFinding>;
+begin
+  mIndex := Index;
+  mUses := '';
+  mCalls := '';
+  for mUnit := 0 to cUnits - 1 do
+  begin
+    mIndex.AddUnit(TIndexExtractor.ExtractText(LargeUnit(mUnit, cTypes), Format('U%d.pas', [mUnit]), nil, nil, True));
+    if mUnit > 0 then
+    begin
+      mUses := mUses + ', ';
+    end;
+    mUses := mUses + Format('U%d', [mUnit]);
+    mCalls := mCalls + Format('  P%dRoutine;'#13#10, [mUnit]);
+  end;
+  mText := 'unit Bericht;'#13#10'interface'#13#10'uses'#13#10'  ' + mUses + ';'#13#10'procedure X;'#13#10 +
+    'implementation'#13#10'procedure X;'#13#10'begin'#13#10 + mCalls + 'end;'#13#10'end.'#13#10;
+  mWatch := TStopwatch.StartNew;
+  mFindings := Check(mText, TServerSettings.Default, mIndex, 'Bericht.pas');
+  mWatch.Stop;
+  Assert.IsTrue(Pos('U0 wird nur im implementation-Teil gebraucht;', Names(mFindings)) > 0, Names(mFindings));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 5000, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+  mFindings := nil;
 end;
 
 initialization

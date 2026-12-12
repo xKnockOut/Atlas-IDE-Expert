@@ -6,10 +6,12 @@
 //   Listen: TList<T>, TObjectList<T>, TList, TObjectList und TStringList; der Typ des Empfängers muss sicher
 //   bekannt sein. Still bei TStringList, deren Sorted irgendwo in der Unit gesetzt wird (Suche dann binär), bei
 //   for-Schleifen mit fester Grenze (Konstanten, Low/High eines Aufzählungstyps), bei Dictionary und HashSet und
-//   wenn die Liste in der Schleife nicht wächst oder je Runde neu zugewiesen wird (jede Runde eine andere Liste) und
-//   wenn die Größe der Liste selbst begrenzt ist (<Liste>.Count < Konstante in der Bedingung des umschließenden if
-//   oder while, die Suche im Bedingungs- oder then-Teil; Konstanten der Unit oder der Klasse). Andere Zähler
-//   (Schleifenindex < Konstante) begrenzen die Zahl der Adds nicht sicher und bleiben gemeldet. Keine automatische Korrektur: Groß-/Kleinschreibung und
+//   wenn die Liste in der Schleife nicht wächst oder je Runde neu zugewiesen wird (Zuweisung auf oberster Ebene des
+//   Rumpfs vor der Suche; in einem Zweig zählt sie nicht, #3869) und wenn die Größe der Liste selbst begrenzt ist
+//   (<Liste>.Count < Konstante in der Bedingung des umschließenden if oder while, die Suche im Bedingungs- oder
+//   then-Teil; Konstanten der Unit oder der Klasse). Die Laufvariable der wachsenden for-Schleife begrenzt ebenso,
+//   wenn die Schleife höchstens ein Add je Runde macht und die Grenze eine benannte Konstante oder ein Literal bis
+//   1000 ist (#3869); andere Zähler bleiben gemeldet. Keine automatische Korrektur: Groß-/Kleinschreibung und
 //   Reihenfolge entscheidet der Mensch. Angemeldet mit den übrigen Performance-Regeln.
 
 interface
@@ -69,6 +71,8 @@ const
   cGrowMethods: array[0..3] of string = ('Add', 'Insert', 'AddRange', 'AddObject');
   cListTypes: array[0..5] of string = ('TList', 'TObjectList', 'TStringList', 'TList<', 'TObjectList<', 'TStrings');
   cUnitPrefixes: array[0..2] of string = ('System.Generics.Collections.', 'System.Classes.', 'System.');
+  /// <summary>Größtes Literal, das als Grenze der Laufvariablen zählt (#3869).</summary>
+  cSmallIndexBound = 1000;
 
 type
   /// <summary>Eine Prüfung einer Datei.</summary>
@@ -78,14 +82,20 @@ type
     /// <summary>Hat die for-Schleife ALoop eine feste Grenze (Konstanten, Low/High eines Aufzählungstyps)?</summary>
     function FixedBounds(ALoop: TSyntaxNode): Boolean;
     function FixedBound(ANode: TSyntaxNode): Boolean;
-    /// <summary>Ruft die Schleife ALoop irgendwo ein Wachstums-Add an der Liste AReceiver?</summary>
-    function GrowsIn(ALoop: TSyntaxNode; const AReceiver: string): Boolean;
+    /// <summary>Zahl der Wachstums-Adds an der Liste AReceiver in ALoop; eins in einer inneren Schleife zählt
+    /// 2.</summary>
+    function GrowCount(ALoop: TSyntaxNode; const AReceiver: string): Integer;
+    /// <summary>Wächst die Liste AReceiver in ALoop, ohne vor der Suche ACall je Runde neu zugewiesen zu
+    /// werden?</summary>
+    function GrowsIn(ALoop, ACall: TSyntaxNode; const AReceiver: string): Boolean;
     /// <summary>Begrenzt eine Bedingung zwischen ACall und ALoop die Größe der Liste AReceiver gegen eine Konstante
-    /// (AReceiver.Count < cMax)?</summary>
+    /// (AReceiver.Count < cMax, Laufvariable < cTopCount)?</summary>
     function BoundedByConstant(ACall, ALoop: TSyntaxNode; const AReceiver: string): Boolean;
-    function HasConstantBound(ACondition: TSyntaxNode; const AReceiver: string): Boolean;
+    function HasConstantBound(ACondition: TSyntaxNode; const AReceiver, ALoopVar: string): Boolean;
     /// <summary>Ist ANode eine Konstante (Wert auswertbar oder benannte Konstante der Unit oder Klasse)?</summary>
     function IsConstant(ANode: TSyntaxNode): Boolean;
+    /// <summary>Ist ANode eine benannte Konstante oder ein Wert bis cSmallIndexBound?</summary>
+    function IsSmallConstant(ANode: TSyntaxNode): Boolean;
     /// <summary>Schleife um ANode in derselben Routine, in der die Liste AReceiver wächst; nil ohne.</summary>
     function GrowingLoop(ANode: TSyntaxNode; const AReceiver: string): TSyntaxNode;
   protected
@@ -150,13 +160,24 @@ begin
     FixedBound(ALoop[ALoop.ChildCount - 3]) and FixedBound(ALoop[ALoop.ChildCount - 2]);
 end;
 
-function TLinearLookupCheck.GrowsIn(ALoop: TSyntaxNode; const AReceiver: string): Boolean;
+/// <summary>Liegt zwischen ANode und ALoop eine weitere Schleife?</summary>
+function InNestedLoop(ANode, ALoop: TSyntaxNode): Boolean;
+begin
+  Result := False;
+  ANode := ANode.Parent;
+  while (ANode <> nil) and (ANode <> ALoop) and not Result do
+  begin
+    Result := IsLoop(ANode);
+    ANode := ANode.Parent;
+  end;
+end;
+
+function TLinearLookupCheck.GrowCount(ALoop: TSyntaxNode; const AReceiver: string): Integer;
 var
-  mFound, mAssigned: Boolean;
+  mCount: Integer;
   mReceiverText: string;
 begin
-  mFound := False;
-  mAssigned := False;
+  mCount := 0;
   mReceiverText := AReceiver;
   ALoop.Walk(
     function(ANode: TSyntaxNode): Boolean
@@ -166,16 +187,59 @@ begin
       Result := True;
       if IsMethodCall(ANode, cGrowMethods, mReceiver) and SameText(FScope.Text(mReceiver), mReceiverText) then
       begin
-        mFound := True;
-      end;
-      // Wird die Liste in der Schleife neu zugewiesen, durchsucht jede Runde eine andere Liste.
-      if (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount > 0) and
-        SameText(FScope.Text(ANode[0]), mReceiverText) then
-      begin
-        mAssigned := True;
+        // Ein Add in einer inneren Schleife kann je Runde beliebig oft laufen: zählt wie mehrere.
+        if InNestedLoop(ANode, ALoop) then
+        begin
+          Inc(mCount, 2);
+        end
+        else
+        begin
+          Inc(mCount);
+        end;
       end;
     end);
-  Result := mFound and not mAssigned;
+  Result := mCount;
+end;
+
+function TLinearLookupCheck.GrowsIn(ALoop, ACall: TSyntaxNode; const AReceiver: string): Boolean;
+var
+  mBody, mStatement: TSyntaxNode;
+  mIndex: Integer;
+begin
+  Result := GrowCount(ALoop, AReceiver) > 0;
+  if not Result or (ALoop.ChildCount = 0) then
+  begin
+    Exit;
+  end;
+  // Wird die Liste je Runde neu zugewiesen, durchsucht jede Runde eine andere Liste. Das gilt nur für eine
+  // Zuweisung auf oberster Ebene des Schleifenrumpfs vor der Suche (#3869); eine Zuweisung in einem Zweig läuft
+  // nicht in jeder Runde, in den übrigen bleibt die Suche quadratisch.
+  if ALoop.Kind = TSyntaxKind.RepeatStatement then
+  begin
+    mBody := ALoop;
+  end
+  else
+  begin
+    mBody := ALoop[ALoop.ChildCount - 1];
+  end;
+  // Ohne begin/end ist der Rumpf eine einzelne Anweisung: je Runde nur, wenn sie selbst die Zuweisung ist; die
+  // Kinder eines if oder while sind Zweige.
+  if (mBody.Kind <> TSyntaxKind.Block) and (mBody <> ALoop) then
+  begin
+    Result := not ((mBody.Kind = TSyntaxKind.AssignStatement) and (mBody.ChildCount > 0) and
+      SameText(FScope.Text(mBody[0]), AReceiver));
+    Exit;
+  end;
+  for mIndex := 0 to mBody.ChildCount - 1 do
+  begin
+    mStatement := mBody[mIndex];
+    if (mStatement.Kind = TSyntaxKind.AssignStatement) and (mStatement.ChildCount > 0) and
+      (mStatement.StartOffset < ACall.StartOffset) and SameText(FScope.Text(mStatement[0]), AReceiver) then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
 end;
 
 function TLinearLookupCheck.IsConstant(ANode: TSyntaxNode): Boolean;
@@ -192,9 +256,41 @@ begin
   end;
 end;
 
+// Grenze für den Schleifenindex (#3869): Eine Konstante, die mindestens so groß ist wie die Zahl der Runden,
+// begrenzt nichts (mZahl < 1000000). Die Zahl der Runden ist unbekannt; als Begrenzung zählen daher nur benannte
+// Konstanten (cTopCount, ausdrücklich als Obergrenze gedacht) und Literale bis cSmallIndexBound.
+function TLinearLookupCheck.IsSmallConstant(ANode: TSyntaxNode): Boolean;
+var
+  mValue: Int64;
+  mPos: TTextPosition;
+  mSymbol: TResolvedSymbol;
+begin
+  // Mit bekanntem Wert gilt die Schranke auch für benannte Konstanten (cRiesig = 1000000 begrenzt nichts).
+  if FScope.Values.EvaluateNode(ANode, mValue) then
+  begin
+    Result := mValue <= cSmallIndexBound;
+    Exit;
+  end;
+  // Ohne Wert (Klassenkonstante ohne Auswertung): großzügig, wenn die Namensauflösung eine Konstante findet; bei
+  // TFoo.cMax am letzten Zeichen des Mitgliedsnamens.
+  Result := False;
+  if ANode.Kind = TSyntaxKind.Identifier then
+  begin
+    Result := IsConstant(ANode);
+  end
+  else if (ANode.Kind = TSyntaxKind.MemberAccess) and (ANode.EndPos.Character > 0) then
+  begin
+    mPos := ANode.EndPos;
+    Dec(mPos.Character);
+    mSymbol := FScope.Resolver.Resolve(FContext.Tree, FScope.FileName, mPos);
+    Result := mSymbol.Found and (mSymbol.SymbolKind = TIndexSymbolKind.Constant);
+  end;
+end;
+
 // Nur die Bedingung selbst oder ein Glied einer and-Kette zählt: In "(L.Count < cMax) or AForce" begrenzt die
-// Konstante nichts, weil AForce allein genügt.
-function TLinearLookupCheck.HasConstantBound(ACondition: TSyntaxNode; const AReceiver: string): Boolean;
+// Konstante nichts, weil AForce allein genügt. ALoopVar ist die Laufvariable der wachsenden for-Schleife, wenn die
+// Schleife höchstens ein Add je Runde macht, sonst leer: dann begrenzt auch "ALoopVar < Konstante" die Adds.
+function TLinearLookupCheck.HasConstantBound(ACondition: TSyntaxNode; const AReceiver, ALoopVar: string): Boolean;
 var
   mNode: TSyntaxNode;
   mCount: string;
@@ -212,24 +308,35 @@ begin
   mCount := AReceiver + '.Count';
   if SameText(mNode.Name, 'and') then
   begin
-    Result := HasConstantBound(mNode[0], AReceiver) or HasConstantBound(mNode[1], AReceiver);
+    Result := HasConstantBound(mNode[0], AReceiver, ALoopVar) or HasConstantBound(mNode[1], AReceiver, ALoopVar);
   end
-  // Liste.Count < Konstante, Liste.Count <= Konstante, Konstante > Liste.Count, Konstante >= Liste.Count.
+  // Liste.Count < Konstante, Liste.Count <= Konstante, Konstante > Liste.Count, Konstante >= Liste.Count; ebenso
+  // mit der Laufvariablen und einer kleinen Konstanten.
   else if MatchText(mNode.Name, ['<', '<=']) then
   begin
-    Result := SameText(FScope.Text(mNode[0]), mCount) and IsConstant(mNode[1]);
+    Result := (SameText(FScope.Text(mNode[0]), mCount) and IsConstant(mNode[1])) or
+      ((ALoopVar <> '') and SameText(FScope.Text(mNode[0]), ALoopVar) and IsSmallConstant(mNode[1]));
   end
   else if MatchText(mNode.Name, ['>', '>=']) then
   begin
-    Result := SameText(FScope.Text(mNode[1]), mCount) and IsConstant(mNode[0]);
+    Result := (SameText(FScope.Text(mNode[1]), mCount) and IsConstant(mNode[0])) or
+      ((ALoopVar <> '') and SameText(FScope.Text(mNode[1]), ALoopVar) and IsSmallConstant(mNode[0]));
   end;
 end;
 
 function TLinearLookupCheck.BoundedByConstant(ACall, ALoop: TSyntaxNode; const AReceiver: string): Boolean;
 var
   mNode, mChild: TSyntaxNode;
+  mLoopVar: string;
 begin
   Result := False;
+  // Die Laufvariable einer for-Schleife zählt jede Runde eins weiter; mit höchstens einem Add je Runde begrenzt
+  // "Laufvariable < Konstante" die Größe der Liste.
+  mLoopVar := '';
+  if (ALoop.Kind = TSyntaxKind.ForStatement) and (GrowCount(ALoop, AReceiver) <= 1) then
+  begin
+    mLoopVar := ALoop.Name;
+  end;
   mChild := ACall;
   mNode := ACall.Parent;
   while (mNode <> nil) and not Result do
@@ -238,7 +345,7 @@ begin
     if (mNode.Kind in [TSyntaxKind.IfStatement, TSyntaxKind.WhileStatement]) and (mNode.ChildCount > 0) and
       not ((mNode.Kind = TSyntaxKind.IfStatement) and (mNode.ChildCount > 2) and (mNode[2] = mChild)) then
     begin
-      Result := HasConstantBound(mNode[0], AReceiver);
+      Result := HasConstantBound(mNode[0], AReceiver, mLoopVar);
     end;
     if mNode = ALoop then
     begin
@@ -250,8 +357,11 @@ begin
 end;
 
 function TLinearLookupCheck.GrowingLoop(ANode: TSyntaxNode; const AReceiver: string): TSyntaxNode;
+var
+  mCall: TSyntaxNode;
 begin
   Result := nil;
+  mCall := ANode;
   ANode := ANode.Parent;
   while (ANode <> nil) and (Result = nil) do
   begin
@@ -259,7 +369,7 @@ begin
     begin
       Exit;
     end;
-    if IsLoop(ANode) and not FixedBounds(ANode) and GrowsIn(ANode, AReceiver) then
+    if IsLoop(ANode) and not FixedBounds(ANode) and GrowsIn(ANode, mCall, AReceiver) then
     begin
       Result := ANode;
     end;
