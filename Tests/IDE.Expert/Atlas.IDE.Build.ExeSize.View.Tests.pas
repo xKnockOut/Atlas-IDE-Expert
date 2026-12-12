@@ -30,6 +30,16 @@ type
     procedure DeltaTextHasSign;
     [Test]
     procedure ListTextHasOneLinePerUnit;
+    [Test]
+    procedure SortDefaultIsUnitAscending;
+    [Test]
+    procedure SortBySizeIsNumeric;
+    [Test]
+    procedure SortDescendingReverses;
+    [Test]
+    procedure SortTieFallsBackToUnit;
+    [Test]
+    procedure SortTextColumnsIgnoreCase;
   end;
 
 implementation
