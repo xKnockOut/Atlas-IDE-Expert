@@ -261,6 +261,10 @@ begin
   Assert.AreEqual('Winapi.Windows wird nur im implementation-Teil gebraucht;', Names(Check(
     StringReplace(cBericht, '  mBild: TBitmap;', '  mBild: TObject;', []), TServerSettings.Default, mIndex,
     'Bericht.pas')));
+  // TBitmap nur in einem inaktiven Zweig: zählt nicht, Winapi.Windows wird weiter gemeldet.
+  Assert.AreEqual('Winapi.Windows wird nur im implementation-Teil gebraucht;', Names(Check(
+    StringReplace(cBericht, '  mBild: TBitmap;', '  mBild: TObject;'#13#10'{$IFDEF NIE_DEFINIERT}'#13#10 +
+    '  mAlt: TBitmap;'#13#10'{$ENDIF}', []), TServerSettings.Default, mIndex, 'Bericht.pas')));
 end;
 
 procedure TUsesOnlyInImplementationTests.TArrayOfSystemIsUnusedNotOnlyImplementation;

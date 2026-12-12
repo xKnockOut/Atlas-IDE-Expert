@@ -1313,8 +1313,13 @@ var
 begin
   Result := TDictionary<string, Boolean>.Create;
   mFound := False;
-  mInfo := AInfo(AUnitName);
-  mOwn := NameSet(mInfo.TopNames);
+  try
+    mInfo := AInfo(AUnitName);
+    mOwn := NameSet(mInfo.TopNames);
+  except
+    Result.Free;
+    raise;
+  end;
   try
     for mReference in TPascalUses.References(AContext.Tree.Tokens) do
     begin
@@ -1338,9 +1343,12 @@ begin
         end;
       end;
     end;
-  finally
+  except
     mOwn.Free;
+    Result.Free;
+    raise;
   end;
+  mOwn.Free;
 end;
 
 /// <summary>Würde das Verschieben von AUnitName ins implementation-uses einen Namen des implementation-Teils
@@ -1351,8 +1359,9 @@ function MoveChangesNames(const AContext: TRuleContext; const AInfo: TUsesUnitIn
 var
   mShared: TDictionary<string, Boolean>;
   mTokens: TArray<TPascalToken>;
-  mIndex, mPrevious: Integer;
+  mIndex, mPrevious, mClauseIndex: Integer;
   mInImplementation: Boolean;
+  mClauses: TArray<TUsesClauseInfo>;
 begin
   Result := False;
   mShared := SharedWithLater(AContext, AInfo, AUnitName);
@@ -1361,13 +1370,25 @@ begin
     begin
       Exit;
     end;
-    mTokens := AContext.Tree.Tokens;
+    // Inaktive Zweige zählen nicht, ebenso die uses-Listen selbst. Grenze: Ein lokal neu deklarierter Name (Feld,
+    // Parameter, Variable namens TBitmap) zählt mit; dann bleibt der Eintrag lieber stehen.
+    mTokens := TPascalUses.ActiveTokens(AContext.Tree.Tokens, AContext.InactiveRanges);
+    mClauses := TPascalUses.Clauses(mTokens);
+    mClauseIndex := 0;
     mInImplementation := False;
     mPrevious := -1;
-    for mIndex := 0 to High(mTokens) do
+    mIndex := 0;
+    while mIndex <= High(mTokens) do
     begin
+      if (mClauseIndex <= High(mClauses)) and (mIndex = mClauses[mClauseIndex].UsesIndex) then
+      begin
+        mIndex := mClauses[mClauseIndex].Semicolon + 1;
+        Inc(mClauseIndex);
+        Continue;
+      end;
       if mTokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive] then
       begin
+        Inc(mIndex);
         Continue;
       end;
       if mTokens[mIndex].IsKeyword('implementation') then
@@ -1381,6 +1402,7 @@ begin
         Exit(True);
       end;
       mPrevious := mIndex;
+      Inc(mIndex);
     end;
   finally
     mShared.Free;

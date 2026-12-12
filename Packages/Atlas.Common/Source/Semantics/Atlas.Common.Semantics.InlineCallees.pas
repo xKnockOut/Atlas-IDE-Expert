@@ -176,7 +176,8 @@ const
   // inline-Rümpfe, die über eine Kette von Feldern (FArray.FElements.Count) bzw. ein Feld eines generischen Typs
   // (FMembers.Count) einen Typ aus System.Generics.Collections lesen: dcc meldet H2443 für
   // System.Generics.Collections bei for-in über TJSONArray/TJSONObject und bei TJSONObject.Count. Der Index
-  // verfolgt nur das erste Glied der Kette. "Unit|Container.Name".
+  // verfolgt nur das erste Glied der Kette. "Unit|Container.Name". Entspricht den Rümpfen der RTL von Delphi 13
+  // (System.JSON, gegen den Quelltext geprüft) und soll Delphi 12 abdecken; bei geänderter RTL nachziehen.
   cKnownChains: array[0..5] of string = (
     'System.JSON|TJSONObject.GetCount',
     'System.JSON|TJSONArray.GetCount',
