@@ -15,8 +15,9 @@
 // AfterConstruction, Loaded, SetUp (DUnit), Methoden von DUnitX-Testklassen (Attribute [Setup], [TearDown],
 // [Test]), OnCreate-Behandlungen (FormCreate(Sender: TObject)) und Methoden, deren Aufrufe in der Klasse, einer
 // Vorfahr- oder Unterklasse derselben Unit alle aus Konstruktoren kommen oder davor abgesichert sind: Freigabe,
-// freigebende Methode (ReleaseThreads vor StartLoad) oder nil-Prüfung von FFeld bzw. eines Feldes, das der
-// Aufrufer oder die Methode selbst setzt (if FFeld = nil then Aufbauen; if FHost <> nil then Exit; FHost := …).
+// freigebende Methode (ReleaseThreads vor StartLoad) oder nil-Prüfung von FFeld; ein Feld, das der Aufrufer oder
+// die Methode selbst setzt, nur als Wächter des Aufrufs (if FRefs = nil then Aufbauen; if FHost <> nil then Exit;
+// FHost := …), nicht als Lazy-Aufbau davor (if FCache = nil then FCache := …; Rebuild, #3868).
 // Records und Komponenten aus anderen Units erkennt die Regel nur über den Index. Korrektur: FreeAndNil(FFeld)
 // vor die Zuweisung, wenn sie als eigene Anweisung in einem begin-Block steht.
 // Grenze des try … finally direkt nach der Zuweisung: Die Regel nimmt an, dass FFeld beim Eintritt leer ist (wie
@@ -562,21 +563,134 @@ begin
   Result := mFound;
 end;
 
+/// <summary>Ist ACondition eine nil-Prüfung eines Feldes aus AFields: AWantNil = True für "F = nil" bzw.
+/// "not Assigned(F)", False für "F &lt;&gt; nil" bzw. "Assigned(F)"? AJunction ('and' bzw. 'or'): Verknüpfung, über
+/// die ein Teil reicht (Lazy-Zweig: and, Exit-Wächter: or); die andere Verknüpfung sichert nichts ab.</summary>
+function IsFieldNilTest(ACondition: TSyntaxNode; const AFields: TArray<string>; AWantNil: Boolean;
+  const AJunction: string): Boolean;
+var
+  mNode: TSyntaxNode;
+  mIndex: Integer;
+begin
+  Result := False;
+  mNode := ACondition;
+  while (mNode.Kind = TSyntaxKind.ParenExpr) and (mNode.ChildCount = 1) do
+  begin
+    mNode := mNode[0];
+  end;
+  if (mNode.Kind = TSyntaxKind.UnaryExpr) and SameText(mNode.Name, 'not') and (mNode.ChildCount = 1) then
+  begin
+    // Nur eine einfache Prüfung verneinen (not Assigned(F)); keine verneinte Verknüpfung.
+    mNode := mNode[0];
+    while (mNode.Kind = TSyntaxKind.ParenExpr) and (mNode.ChildCount = 1) do
+    begin
+      mNode := mNode[0];
+    end;
+    Result := (mNode.Kind = TSyntaxKind.Call) and IsFieldNilTest(mNode, AFields, not AWantNil, '');
+    Exit;
+  end;
+  if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount = 2) and IsName(mNode[0], 'Assigned') then
+  begin
+    Result := not AWantNil and MatchText(FreedPath(mNode[1]), AFields);
+    Exit;
+  end;
+  if (mNode.Kind <> TSyntaxKind.BinaryExpr) or (mNode.ChildCount <> 2) then
+  begin
+    Exit;
+  end;
+  if (AJunction <> '') and SameText(mNode.Name, AJunction) then
+  begin
+    Result := IsFieldNilTest(mNode[0], AFields, AWantNil, AJunction) or
+      IsFieldNilTest(mNode[1], AFields, AWantNil, AJunction);
+    Exit;
+  end;
+  if (AWantNil and (mNode.Name = '=')) or (not AWantNil and (mNode.Name = '<>')) then
+  begin
+    for mIndex := 0 to 1 do
+    begin
+      if (mNode[1 - mIndex].Kind = TSyntaxKind.Literal) and SameText(mNode[1 - mIndex].Name, 'nil') and
+        (FreedPath(mNode[mIndex]) <> '') and MatchText(FreedPath(mNode[mIndex]), AFields) then
+      begin
+        Result := True;
+      end;
+    end;
+  end;
+end;
+
+/// <summary>Ist AStatement (auch als begin Exit; end) ein bloßes Exit?</summary>
+function IsBareExit(AStatement: TSyntaxNode): Boolean;
+var
+  mNode: TSyntaxNode;
+begin
+  mNode := AStatement;
+  while (mNode.Kind in [TSyntaxKind.Block, TSyntaxKind.CallStatement]) and (mNode.ChildCount = 1) do
+  begin
+    mNode := mNode[0];
+  end;
+  if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount > 0) then
+  begin
+    mNode := mNode[0];
+  end;
+  Result := (mNode.Kind = TSyntaxKind.Identifier) and SameText(mNode.Name, 'Exit');
+end;
+
+/// <summary>Sichert ein fremdes Feld aus AFields den Aufruf ACall in ARoutine ab (#3868)? Nur, wenn ACall im
+/// then-Zweig von "if F = nil" steht (Lazy-Aufbau: if FRefs = nil then BuildRefs) oder davor auf oberster Ebene
+/// "if F &lt;&gt; nil then Exit" (Schablonenmethode: if FHost &lt;&gt; nil then Exit; FHost := AHost; BuildRows).
+/// Eine Prüfung, nach der der Aufruf in jedem Fall läuft (if FCache = nil then FCache := …; Rebuild), zählt nicht.
+/// </summary>
+function ForeignFieldGuards(ARoutine, ACall: TSyntaxNode; const AFields: TArray<string>): Boolean;
+var
+  mChild, mParent, mBlock, mStatement: TSyntaxNode;
+  mIndex: Integer;
+begin
+  Result := False;
+  if AFields = nil then
+  begin
+    Exit;
+  end;
+  mChild := ACall;
+  mParent := ACall.Parent;
+  while (mParent <> nil) and (mChild <> ARoutine) and not Result do
+  begin
+    Result := (mParent.Kind = TSyntaxKind.IfStatement) and (mParent.ChildCount >= 2) and (mParent[1] = mChild) and
+      IsFieldNilTest(mParent[0], AFields, True, 'and');
+    mChild := mParent;
+    mParent := mParent.Parent;
+  end;
+  mBlock := ARoutine.FindChild(TSyntaxKind.Block);
+  if Result or (mBlock = nil) then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to mBlock.ChildCount - 1 do
+  begin
+    mStatement := mBlock[mIndex];
+    if not Result and (mStatement.EndOffset <= ACall.StartOffset) and
+      (mStatement.Kind = TSyntaxKind.IfStatement) and (mStatement.ChildCount = 2) and IsBareExit(mStatement[1]) then
+    begin
+      Result := IsFieldNilTest(mStatement[0], AFields, False, 'or');
+    end;
+  end;
+end;
+
 /// <summary>Wird die Methode in der Klasse, einer Vorfahr- oder einer Unterklasse der Unit aufgerufen, und kommt
 /// jeder Aufruf aus einem Konstruktor oder steht hinter einer Absicherung für APath (Freigabe, Methode, die APath
-/// freigibt, nil-Prüfung von APath oder eines Feldes, das der Aufrufer oder die Methode selbst danach setzt)?
-/// Lazy-Aufbau (if FRefs = nil then BuildRefs) und Schablonenmethoden der Basisklasse (if FHost <> nil then Exit;
-/// FHost := AHost; BuildRows). Eine nil-Prüfung eines anderen Feldes, das niemand setzt (if FOwner = nil then
-/// Exit), sichert nichts ab.</summary>
+/// freigibt, nil-Prüfung von APath)? Ein Feld, das der Aufrufer oder die Methode selbst setzt, zählt nur als
+/// Lazy- oder Exit-Wächter des Aufrufs (ForeignFieldGuards, #3868): if FRefs = nil then BuildRefs bzw.
+/// if FHost <> nil then Exit; FHost := AHost; BuildRows. Der Lazy-Aufbau eines anderen Feldes vor dem Aufruf
+/// (if FCache = nil then FCache := …; Rebuild) und die nil-Prüfung eines Feldes, das niemand setzt
+/// (if FOwner = nil then Exit), sichern nichts ab.</summary>
 function TOverwriteCheck.CallersGuard(ARoutine: TSyntaxNode; const APath: string): Boolean;
 var
   mOther, mCall: TSyntaxNode;
   mFound, mConstructor: Boolean;
   mClass, mCallerClass: string;
   mCalls: TArray<TSyntaxNode>;
-  mOwnAssigned, mChecked: TArray<string>;
+  mOwnAssigned, mForeign, mOwnPath: TArray<string>;
 begin
   mClass := DeclaredClassName(ClassOf(ARoutine));
+  mOwnPath := TArray<string>.Create(APath);
   mOwnAssigned := AssignedFields(ARoutine, FieldsOfClass(mClass));
   mFound := False;
   Result := True;
@@ -589,12 +703,12 @@ begin
       if mCalls <> nil then
       begin
         mConstructor := StartsWithWord(FContext.Text, mOther, 'constructor');
-        mChecked := TArray<string>.Create(APath) + mOwnAssigned +
-          AssignedFields(mOther, FieldsOfClass(mCallerClass) + FieldsOfClass(mClass));
+        mForeign := mOwnAssigned + AssignedFields(mOther, FieldsOfClass(mCallerClass) + FieldsOfClass(mClass));
         for mCall in mCalls do
         begin
           mFound := True;
-          Result := Result and (mConstructor or Guarded(mOther, mCall, APath, mChecked));
+          Result := Result and (mConstructor or Guarded(mOther, mCall, APath, mOwnPath) or
+            ForeignFieldGuards(mOther, mCall, mForeign));
         end;
       end;
     end;

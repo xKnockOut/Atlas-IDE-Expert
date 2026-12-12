@@ -212,11 +212,11 @@ begin
 end;
 
 /// <summary>Der Zweig nach {$ELSE} einer SizeOf-Bedingung ist kein SizeOf-Zweig: Befund bleibt. Die Bedingung ist
-/// sicher falsch, damit der else-Zweig aktiv ist und im Baum steht.</summary>
+/// sicher falsch (ein nie definiertes Symbol), damit der else-Zweig aktiv ist und im Baum steht.</summary>
 procedure TInheritanceOverrideTargetsTests.ElseBranchIsNoSizeOfBranch;
 const
   cSource = 'unit Nutzer;'#10'interface'#10'uses'#10'  System.Classes;'#10'type'#10'  TZ = class(TStream)'#10 +
-    '  public'#10'{$IF False and (SizeOf(Longint) <> SizeOf(NativeInt))}'#10'    procedure Flush; override;'#10 +
+    '  public'#10'{$IF Defined(ATLAS_NIE_DEFINIERT) and (SizeOf(Longint) <> SizeOf(NativeInt))}'#10'    procedure Flush; override;'#10 +
     '{$ELSE}'#10 +
     '    function Write(const ABuffer; ACount: NativeInt): NativeInt; overload; override;'#10 +
     '{$IFEND}'#10'  end;'#10'implementation'#10'end.'#10;

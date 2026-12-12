@@ -72,6 +72,12 @@ type
     [Test]
     procedure UnguardedCallerInSubclassReported;
     [Test]
+    procedure LazyInitOfOtherFieldAtCallerReported;
+    [Test]
+    procedure LazyGuardOfCallStaysQuiet;
+    [Test]
+    procedure ExitGuardBeforeCallStaysQuiet;
+    [Test]
     [Category('Benchmark')]
     procedure LargeUnitStaysFast;
   end;
@@ -491,6 +497,52 @@ begin
   // Ohne den Aufruf der Unterklasse ruft nur der Konstruktor.
   TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, cHead +
     'procedure TDerived.Refresh;'#10'begin'#10'  Sleep(1);'#10'end;'#10'end.');
+end;
+
+/// <summary>Unit mit TView (Felder FCache, FRefs, FRows, FHost; Rebuild legt FRows an) und dem Rumpf ABody von
+/// TView.Update.</summary>
+function ViewUnit(const ABody: string): string;
+begin
+  Result := 'unit U;'#10'interface'#10'type'#10'  TView = class'#10'  private'#10'    FCache: TCache;'#10 +
+    '    FRefs: TObject;'#10'    FRows: TList<TRow>;'#10'    FHost: TObject;'#10'    procedure Rebuild;'#10 +
+    '  public'#10'    procedure Update(AHost: TObject);'#10'  end;'#10'implementation'#10 +
+    'procedure TView.Update(AHost: TObject);'#10'begin'#10 + ABody + 'end;'#10 +
+    'procedure TView.Rebuild;'#10'begin'#10'  FRows := TList<TRow>.Create;'#10'end;'#10'end.';
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.LazyInitOfOtherFieldAtCallerReported;
+begin
+  // Der Lazy-Aufbau von FCache vor dem Aufruf macht Rebuild nicht einmalig (#3868).
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  if FCache = nil then'#10'    FCache := TCache.Create;'#10'  Rebuild;'#10), 1);
+  // else-Zweig und or-Verknüpfung sind kein Lazy-Wächter.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  if FCache = nil then'#10'    FCache := TCache.Create'#10'  else'#10'    Rebuild;'#10), 1);
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  FCache := nil;'#10'  if (FCache = nil) or (AHost <> nil) then'#10'    Rebuild;'#10), 1);
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.LazyGuardOfCallStaysQuiet;
+const
+  cRebuildSetsRefs = 'unit U;'#10'interface'#10'type'#10'  TView = class'#10'  private'#10'    FRefs: TObject;'#10 +
+    '    FRows: TList<TRow>;'#10'    procedure BuildRefs;'#10'  public'#10'    procedure Update;'#10'  end;'#10 +
+    'implementation'#10'procedure TView.Update;'#10'begin'#10'  if FRefs = nil then'#10'    BuildRefs;'#10'end;'#10 +
+    'procedure TView.BuildRefs;'#10'begin'#10'  FRefs := TObject.Create;'#10'  FRows := TList<TRow>.Create;'#10 +
+    'end;'#10'end.';
+begin
+  // BuildRefs setzt FRefs: Der Aufruf im then-Zweig von if FRefs = nil läuft nur einmal.
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, cRebuildSetsRefs);
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.ExitGuardBeforeCallStaysQuiet;
+begin
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  if FHost <> nil then'#10'    Exit;'#10'  FHost := AHost;'#10'  Rebuild;'#10));
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  if Assigned(FHost) then'#10'    Exit;'#10'  FHost := AHost;'#10'  Rebuild;'#10));
+  // Das Exit hängt nicht am Feld (and-Verknüpfung): weiter gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ViewUnit(
+    '  if (FHost <> nil) and (AHost = nil) then'#10'    Exit;'#10'  FHost := AHost;'#10'  Rebuild;'#10), 1);
 end;
 
 procedure TFieldOverwrittenWithoutFreeTests.LargeUnitStaysFast;
