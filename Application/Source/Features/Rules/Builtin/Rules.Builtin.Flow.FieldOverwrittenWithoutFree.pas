@@ -8,7 +8,7 @@
 //   - ein Feld der Klasse auf nil geprüft wird (Assigned, = nil, <> nil; auch im Kopf eines umschließenden if;
 //     auch ein anderes, auch ein Interface-Feld: Lazy-Aufbau mit if FTypes = nil),
 //   - FFeld schon zugewiesen wurde (auch nil) oder weitergegeben wird (rechte Seite, Argument),
-//   - eine Methode der Klasse aufgerufen wird, die FFeld freigibt, auf nil setzt oder weitergibt (Cancel,
+//   - eine Methode der Klasse aufgerufen wird, die FFeld freigibt oder auf nil setzt (Cancel,
 //     ReleaseThreads; eine Aufrufebene tief verfolgt),
 // wenn direkt nach der Zuweisung ein try … finally FFeld freigibt, bei Komponenten mit Owner, Feldern vom Typ
 // Interface oder Record, lokalen Variablen sowie in Methoden, die nur einmal laufen: Init, Initialize,
@@ -125,30 +125,22 @@ begin
   Result := FreedPath(mCallee);
 end;
 
-/// <summary>Gibt ANode APath frei, setzt es auf nil oder gibt es als Argument weiter?</summary>
-function ReleasesPath(ANode: TSyntaxNode; const APath: string): Boolean;
+/// <summary>Gibt ANode APath frei (Free, Destroy, FreeAndNil)?</summary>
+function FreesPath(ANode: TSyntaxNode; const APath: string): Boolean;
 var
   mFreed: string;
   mToNil: Boolean;
-  mIndex: Integer;
 begin
   Result := FreedBy(ANode, mFreed, mToNil) and SameText(mFreed, APath);
-  if Result then
-  begin
-    Exit;
-  end;
-  if (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount >= 2) then
-  begin
-    Result := SameText(FreedPath(ANode[0]), APath) and (ANode[1].Kind = TSyntaxKind.Literal) and
-      SameText(ANode[1].Name, 'nil');
-  end
-  else if ANode.Kind = TSyntaxKind.Call then
-  begin
-    for mIndex := 1 to ANode.ChildCount - 1 do
-    begin
-      Result := Result or SameText(FreedPath(ANode[mIndex]), APath);
-    end;
-  end;
+end;
+
+/// <summary>Gibt ANode APath frei oder setzt es auf nil (Release-Methode, die das Objekt abgibt)? Die bloße
+/// Weitergabe als Argument zählt nicht.</summary>
+function FreesOrNils(ANode: TSyntaxNode; const APath: string): Boolean;
+begin
+  Result := FreesPath(ANode, APath) or ((ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount >= 2) and
+    SameText(FreedPath(ANode[0]), APath) and (ANode[1].Kind = TSyntaxKind.Literal) and
+    SameText(ANode[1].Name, 'nil'));
 end;
 
 /// <summary>Aufrufe der Methode AName (ohne Empfänger oder über Self) in ARoutine.</summary>
@@ -334,7 +326,7 @@ begin
         function(ANode: TSyntaxNode): TSyntaxSearchStep
         begin
           Result := TSyntaxSearchStep.Descend;
-          if ReleasesPath(ANode, mPath) or ((mDepth > 0) and (CalledName(ANode) <> '') and
+          if FreesOrNils(ANode, mPath) or ((mDepth > 0) and (CalledName(ANode) <> '') and
             MethodReleases(mClass, CalledName(ANode), mPath, mDepth - 1)) then
           begin
             Result := TSyntaxSearchStep.Found;
@@ -423,7 +415,7 @@ begin
         function(ANode: TSyntaxNode): TSyntaxSearchStep
         begin
           Result := TSyntaxSearchStep.Descend;
-          if ReleasesPath(ANode, mPath) then
+          if FreesPath(ANode, mPath) then
           begin
             Result := TSyntaxSearchStep.Found;
           end;

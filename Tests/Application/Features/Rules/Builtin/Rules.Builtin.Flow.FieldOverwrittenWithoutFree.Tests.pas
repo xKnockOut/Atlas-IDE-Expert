@@ -340,6 +340,13 @@ begin
   TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create,
     ReloadUnit('  FZeilen := TStringList.Create;'#10'  try'#10'    FZeilen.Add(''x'');'#10'  finally'#10 +
     '    FreeAndNil(FRest);'#10'  end;'#10), 1);
+  // Nur auf nil setzen oder weitergeben ist keine Freigabe.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create,
+    ReloadUnit('  FZeilen := TStringList.Create;'#10'  try'#10'    FZeilen.Add(''x'');'#10'  finally'#10 +
+    '    FZeilen := nil;'#10'  end;'#10), 1);
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create,
+    ReloadUnit('  FZeilen := TStringList.Create;'#10'  try'#10'    FZeilen.Add(''x'');'#10'  finally'#10 +
+    '    Log(FZeilen);'#10'  end;'#10), 1);
 end;
 
 procedure TFieldOverwrittenWithoutFreeTests.NilGuardAtEveryCallerNotReported;
@@ -393,10 +400,14 @@ const
   cStartLoad = 'procedure TLader.StartLoad;'#10'begin'#10'  FThread := TThread.Create(True);'#10'end;'#10;
   cRelease = 'procedure TLader.ReleaseThreads;'#10'begin'#10'  FThread := nil;'#10'end;'#10;
 begin
-  // Dieselbe Methode ruft vorher eine Methode, die das Feld weitergibt (IdeValues: Cancel -> Release(FDeferred)).
+  // Dieselbe Methode ruft vorher eine Methode, die das Feld abgibt und auf nil setzt (IssueLoad.ReleaseThreads).
   TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, LoaderUnit(
-    'procedure TLader.Cancel;'#10'begin'#10'  if FThread <> nil then'#10'    Retire(FThread);'#10'end;'#10 +
+    'procedure TLader.Cancel;'#10'begin'#10'  Retire(FThread);'#10'  FThread := nil;'#10'end;'#10 +
     'procedure TLader.StartFor;'#10'begin'#10'  Cancel;'#10'  FThread := TThread.Create(True);'#10'end;'#10));
+  // Die bloße Weitergabe als Argument gibt nicht frei: weiter gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, LoaderUnit(
+    'procedure TLader.Cancel;'#10'begin'#10'  Show(FThread);'#10'end;'#10 +
+    'procedure TLader.StartFor;'#10'begin'#10'  Cancel;'#10'  FThread := TThread.Create(True);'#10'end;'#10), 1);
   // Eine Ebene tiefer: Cancel ruft ReleaseThreads, das das Feld auf nil setzt.
   TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, LoaderUnit(cRelease +
     'procedure TLader.Cancel;'#10'begin'#10'  ReleaseThreads;'#10'end;'#10 +
