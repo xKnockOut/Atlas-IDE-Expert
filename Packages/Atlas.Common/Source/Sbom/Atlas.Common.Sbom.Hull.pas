@@ -76,7 +76,8 @@ type
     function ClassifyFile(const AFileName, AName: string): TSbomUnit;
     function ClassifyName(const AName: string): TSbomUnit;
     procedure Enqueue(const AName, AFromDir: string);
-    procedure ReadSource(const AFileName, AUnitName: string; AScan, AMain: Boolean);
+    function ReadSource(const AFileName, AUnitName: string; AScan, AMain: Boolean; out AUses: TArray<string>):
+      Boolean;
     procedure Visit(const AItem: TQueued);
     procedure Stamp(const AFileName: string);
   public
@@ -229,7 +230,10 @@ begin
   end;
 end;
 
-procedure TSbomHullBuilder.ReadSource(const AFileName, AUnitName: string; AScan, AMain: Boolean);
+/// <summary>Liest AFileName, reiht die eingebundenen Units ein und liefert die Einträge der uses-Listen in AUses;
+/// False, wenn sich die Datei nicht lesen lässt.</summary>
+function TSbomHullBuilder.ReadSource(const AFileName, AUnitName: string; AScan, AMain: Boolean;
+  out AUses: TArray<string>): Boolean;
 var
   mText: string;
   mTokens: TArray<TPascalToken>;
@@ -238,7 +242,9 @@ var
   mDefines: TArray<string>;
   mDirectory: string;
 begin
-  if not FInputs.Files.ReadText(AFileName, mText) then
+  AUses := nil;
+  Result := FInputs.Files.ReadText(AFileName, mText);
+  if not Result then
   begin
     Exit;
   end;
@@ -260,6 +266,7 @@ begin
     end
     else
     begin
+      AUses := AUses + [mReference.Name];
       Enqueue(mReference.Name, mDirectory);
     end;
   end;
@@ -296,28 +303,29 @@ begin
   mName := TProjectPaths.BaseName(mPath);
   FSeenNames.AddOrSetValue(LowerCase(mName), True);
   mUnit := ClassifyFile(mPath, mName);
-  FUnits.Add(mUnit);
   // Ohne Quelltext keine uses-Klauseln und kein Stand der Quellen.
-  if TSbomCompiledUnits.IsCompiled(mPath) then
+  if not TSbomCompiledUnits.IsCompiled(mPath) then
   begin
-    Exit;
+    if mUnit.Origin <> TSbomUnitOrigin.Installation then
+    begin
+      Stamp(mPath);
+    end;
+    // ReadSource reiht nur ein; die Reihenfolge der Units bleibt die des Findens.
+    mUnit.UsesKnown := ReadSource(mPath, mName, mUnit.Origin <> TSbomUnitOrigin.Installation, False, mUnit.UsedUnits);
   end;
-  if mUnit.Origin <> TSbomUnitOrigin.Installation then
-  begin
-    Stamp(mPath);
-  end;
-  ReadSource(mPath, mName, mUnit.Origin <> TSbomUnitOrigin.Installation, False);
+  FUnits.Add(mUnit);
 end;
 
 function TSbomHullBuilder.Run: TSbomHullResult;
 var
   mMain: string;
+  mUses: TArray<string>;
 begin
   mMain := FInputs.Project.MainSource;
   if mMain <> '' then
   begin
     Stamp(mMain);
-    ReadSource(mMain, TProjectPaths.BaseName(mMain), True, True);
+    ReadSource(mMain, TProjectPaths.BaseName(mMain), True, True, mUses);
   end;
   // System und SysInit bindet der Compiler in jedes Programm ein, ohne dass sie in einer uses-Klausel stehen.
   Enqueue('System', TProjectPaths.DirectoryOf(mMain));

@@ -2,7 +2,9 @@
 
 // Fenster „Atlas Components“ (#3618) in der IDE:
 // - ShowWindow zeigt das Fenster (Befehl der Palette und Eintrag im Untermenü „Build“) und liest die Stückliste des
-//   aktiven Projekts über atlas.server.sbomComponents im Hintergrund; die Antwort füllt die Liste (SetData).
+//   aktiven Projekts über atlas.server.sbomComponents im Hintergrund; die Antwort füllt die Liste (SetData). Ermittelt
+//   der Server noch ("pending"), zeigt das Fenster „wird ermittelt …“ und fragt nach cPollMs wieder; bleibt die
+//   Antwort aus, nennt es die Zeitüberschreitung statt eines Lesefehlers.
 // - „Aktualisieren“ liest neu; eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg.
 // - „Stückliste speichern …“ lässt den Server über atlas.server.sbom schreiben und meldet die Datei im
 //   Meldungsfenster.
@@ -39,7 +41,9 @@ type
 implementation
 
 uses
+  System.Classes,
   Vcl.Controls,
+  Vcl.ExtCtrls,
   Atlas.IDE.Build.Components.Hosting.View,
   Atlas.IDE.Build.Components.Hosting.Dialog,
   Atlas.IDE.Build.Components.Hosting.Frame,
@@ -61,6 +65,14 @@ type
     FRequest: Integer;
     FActive: Boolean;
     FDialogOpen: Boolean;
+    /// <summary>Nachfrage, solange der Server ermittelt.</summary>
+    FPoll: TTimer;
+    /// <summary>Start der laufenden Anfrage (TThread.GetTickCount64).</summary>
+    FStarted: UInt64;
+    /// <summary>Nachfrage, solange der Server die Stückliste zum Speichern bildet.</summary>
+    FSavePoll: TTimer;
+    procedure PollTimer(Sender: TObject);
+    procedure SavePollTimer(Sender: TObject);
     function ProjectFile: string;
     procedure Wire(AFrame: TAtlasComponentsFrame);
     procedure ComponentsArrived(ARequest: Integer; const AAnswer: string);
@@ -101,6 +113,14 @@ begin
       end;
   end;
   FActive := True;
+  FPoll := TTimer.Create(nil);
+  FPoll.Enabled := False;
+  FPoll.Interval := TAtlasComponentsView.cPollMs;
+  FPoll.OnTimer := PollTimer;
+  FSavePoll := TTimer.Create(nil);
+  FSavePoll.Enabled := False;
+  FSavePoll.Interval := TAtlasComponentsView.cPollMs;
+  FSavePoll.OnTimer := SavePollTimer;
   TAtlasIdeComponentsWindow.Prepare;
   TAtlasIdeComponentsWindow.OnFrame :=
     procedure(AFrame: TAtlasComponentsFrame)
@@ -117,6 +137,8 @@ begin
   FActive := False;
   // Spätere Antworten gehören keinem Aufruf mehr.
   Inc(FRequest);
+  FPoll.Free;
+  FSavePoll.Free;
   TAtlasIdeComponentsWindow.OnFrame := nil;
   mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
   if mFrame <> nil then
@@ -159,6 +181,24 @@ begin
   Refresh;
 end;
 
+procedure TComponentsState.PollTimer(Sender: TObject);
+begin
+  FPoll.Enabled := False;
+  if FActive then
+  begin
+    Refresh;
+  end;
+end;
+
+procedure TComponentsState.SavePollTimer(Sender: TObject);
+begin
+  FSavePoll.Enabled := False;
+  if FActive then
+  begin
+    SaveClick(nil);
+  end;
+end;
+
 procedure TComponentsState.Refresh;
 var
   mFrame: TAtlasComponentsFrame;
@@ -166,6 +206,7 @@ var
   mRequest: Integer;
   mStarted: Boolean;
 begin
+  FPoll.Enabled := False;
   mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
   if mFrame = nil then
   begin
@@ -173,6 +214,7 @@ begin
   end;
   Inc(FRequest);
   mRequest := FRequest;
+  FStarted := TThread.GetTickCount64;
   mProject := ProjectFile;
   if mProject = '' then
   begin
@@ -203,13 +245,20 @@ begin
   begin
     Exit;
   end;
-  if TAtlasComponentsView.ParseSetText(AAnswer, mSet) then
+  if TAtlasComponentsView.IsPending(AAnswer) then
+  begin
+    // Der Server ermittelt noch im Hintergrund: später nachfragen.
+    mFrame.ShowState(TAtlasComponentsState.Loading, TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Loading));
+    FPoll.Enabled := True;
+  end
+  else if TAtlasComponentsView.ParseSetText(AAnswer, mSet) then
   begin
     mFrame.SetData(mSet);
   end
   else
   begin
-    mFrame.ShowState(TAtlasComponentsState.Failed, TAtlasComponentsStrings.Text(TAtlasComponentsTextId.NoAnswer));
+    mFrame.ShowState(TAtlasComponentsState.Failed, TAtlasComponentsStrings.Text(
+      TAtlasComponentsView.FailureText(TThread.GetTickCount64 - FStarted)));
   end;
 end;
 
@@ -223,6 +272,7 @@ var
   mProject: string;
   mStarted: Boolean;
 begin
+  FSavePoll.Enabled := False;
   mProject := ProjectFile;
   mStarted := (mProject <> '') and Assigned(FServices.Run) and FServices.Run(TAtlasComponentsView.cSbomCommand,
     TAtlasComponentsView.SbomArguments(mProject, FServices.Configuration(), FServices.Platform(),
@@ -247,7 +297,12 @@ begin
   begin
     Exit;
   end;
-  if TAtlasComponentsView.ParseSbom(AAnswer, mFile, mCount) and (mFile <> '') then
+  if TAtlasComponentsView.IsPending(AAnswer) then
+  begin
+    // Der Server bildet die Stückliste noch im Hintergrund: später nachfragen.
+    FSavePoll.Enabled := True;
+  end
+  else if TAtlasComponentsView.ParseSbom(AAnswer, mFile, mCount) and (mFile <> '') then
   begin
     FServices.Message(TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.SbomWritten, [mFile, mCount]));
   end

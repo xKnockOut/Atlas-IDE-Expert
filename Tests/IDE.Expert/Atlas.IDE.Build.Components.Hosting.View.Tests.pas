@@ -48,6 +48,13 @@ type
     procedure ShortNameKeepsFileOnly;
     [Test]
     procedure FailureCarriesFieldMessageAndSuggestion;
+    /// <summary>"pending" heißt: Der Server ermittelt noch; eine fertige Antwort und Unlesbares nicht.</summary>
+    [Test]
+    procedure PendingAnswerIsRecognized;
+    /// <summary>Eine leere Antwort nach langer Wartezeit ist eine Zeitüberschreitung, sonst ein Fehler (#3618).
+    /// </summary>
+    [Test]
+    procedure LateEmptyAnswerIsTimeout;
   end;
 
 implementation
@@ -55,7 +62,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Build.Components.Contract,
-  Atlas.IDE.Build.Components.Hosting.View;
+  Atlas.IDE.Build.Components.Hosting.View,
+  Atlas.IDE.Build.Components.Hosting.Texts;
 
 const
   cAnswer =
@@ -215,6 +223,7 @@ var
 begin
   mText := TAtlasComponentsView.SbomArguments('C:\P\Kasse.dproj', 'Release', 'Win64', 'spdx');
   Assert.IsTrue(Pos('"write":true', mText) > 0);
+  Assert.IsTrue(Pos('"background":true', mText) > 0, 'im Hintergrund des Servers (#3618)');
   Assert.IsTrue(Pos('"format":"spdx"', mText) > 0);
   Assert.AreEqual(0, Pos('"format"', TAtlasComponentsView.SbomArguments('C:\P\Kasse.dproj', '', '', '')));
 end;
@@ -291,6 +300,24 @@ begin
   Assert.AreEqual('license', mOutcome.Field);
   Assert.AreEqual('Unknown.', mOutcome.Message);
   Assert.AreEqual('MIT', mOutcome.Suggestion);
+end;
+
+procedure TAtlasComponentsViewTests.PendingAnswerIsRecognized;
+begin
+  Assert.IsTrue(TAtlasComponentsView.IsPending('{"project":"C:\\P\\Kasse.dproj","pending":true}'));
+  Assert.IsFalse(TAtlasComponentsView.IsPending('{"project":"C:\\P\\Kasse.dproj","components":[]}'));
+  Assert.IsFalse(TAtlasComponentsView.IsPending(''));
+  Assert.IsFalse(TAtlasComponentsView.IsPending('[true]'));
+end;
+
+procedure TAtlasComponentsViewTests.LateEmptyAnswerIsTimeout;
+begin
+  Assert.IsTrue(TAtlasComponentsView.FailureText(200) = TAtlasComponentsTextId.Failed, 'schnell: Fehler');
+  Assert.IsTrue(
+    TAtlasComponentsView.FailureText(TAtlasComponentsView.cTimeoutAfterMs) = TAtlasComponentsTextId.Timeout,
+    'nach dem Zeitlimit: Zeitüberschreitung');
+  Assert.AreNotEqual(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Failed),
+    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Timeout));
 end;
 
 initialization

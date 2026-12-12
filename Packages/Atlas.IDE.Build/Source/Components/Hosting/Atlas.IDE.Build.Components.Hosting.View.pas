@@ -10,7 +10,8 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Build.Components.Contract;
+  Atlas.IDE.Build.Components.Contract,
+  Atlas.IDE.Build.Components.Hosting.Texts;
 
 type
   TAtlasComponentsView = class
@@ -25,7 +26,17 @@ type
     cComponentsCommand = 'atlas.server.sbomComponents';
     cDetailsCommand = 'atlas.server.sbomDetails';
     cSbomCommand = 'atlas.server.sbom';
+    /// <summary>Abstand der Nachfragen, solange der Server die Komponenten im Hintergrund ermittelt.</summary>
+    cPollMs = 1500;
+    /// <summary>Bleibt die Antwort so lange aus und kommt dann leer, war es eine Zeitüberschreitung (Watchdog des
+    /// Servers nach requestTimeoutMs, Vorgabe 10 s, bzw. Grenze der Verbindung), kein Fehler beim Lesen.</summary>
+    cTimeoutAfterMs = 9000;
   public
+    /// <summary>Antwort "pending" von sbomComponents: Der Server ermittelt die Komponenten noch.</summary>
+    class function IsPending(const AText: string): Boolean; static;
+    /// <summary>Text für eine leere Antwort (Fehler oder Zeitlimit) nach AElapsedMs: Timeout ab cTimeoutAfterMs,
+    /// sonst Failed.</summary>
+    class function FailureText(AElapsedMs: UInt64): TAtlasComponentsTextId; static;
     /// <summary>Antwort von sbomComponents lesen; False bei unlesbarer Antwort oder "error".</summary>
     class function ParseSet(const AAnswer: TJSONValue; out ASet: TAtlasComponentsSet): Boolean; static;
     class function ParseSetText(const AText: string; out ASet: TAtlasComponentsSet): Boolean; static;
@@ -151,6 +162,27 @@ begin
   end;
 end;
 
+class function TAtlasComponentsView.IsPending(const AText: string): Boolean;
+var
+  mValue: TJSONValue;
+begin
+  mValue := TJsonRead.Parse(AText);
+  try
+    Result := (mValue is TJSONObject) and TJsonRead.Flag(TJSONObject(mValue), 'pending');
+  finally
+    mValue.Free;
+  end;
+end;
+
+class function TAtlasComponentsView.FailureText(AElapsedMs: UInt64): TAtlasComponentsTextId;
+begin
+  Result := TAtlasComponentsTextId.Failed;
+  if AElapsedMs >= cTimeoutAfterMs then
+  begin
+    Result := TAtlasComponentsTextId.Timeout;
+  end;
+end;
+
 class function TAtlasComponentsView.ParseSetText(const AText: string; out ASet: TAtlasComponentsSet): Boolean;
 var
   mValue: TJSONValue;
@@ -252,6 +284,8 @@ begin
     TJsonBuild.AddText(mObject, 'format', AFormat);
   end;
   TJsonBuild.AddFlag(mObject, 'write', True);
+  // Im Hintergrund des Servers ("pending", das Fenster fragt nach): sonst scheitert ein großes Projekt am Zeitlimit.
+  TJsonBuild.AddFlag(mObject, 'background', True);
   Result := ArgumentsOf(mObject);
 end;
 

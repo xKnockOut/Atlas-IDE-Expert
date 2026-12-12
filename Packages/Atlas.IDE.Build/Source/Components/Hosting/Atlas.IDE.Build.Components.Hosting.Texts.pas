@@ -17,7 +17,7 @@ type
     DetailsLine2, DetailsUsedBy, DetailsFolder, DetailsNoVersion, DetailsNoLicense, SbomWritten, SbomFailed,
     DialogTitle, DialogFolder, DialogName, DialogVersion, DialogLicense, DialogSupplier, DialogPurl,
     DialogSaveIn, DialogProject, DialogGlobal, DialogSave, DialogCancel, DialogInvalidLicense, DialogInvalid,
-    DialogSaved, DialogNoFile, DialogWriteFailed, Reloaded);
+    DialogSaved, DialogNoFile, DialogWriteFailed, Reloaded, Failed, Timeout);
 
   TAtlasComponentsStrings = class
   public
@@ -62,7 +62,7 @@ const
      'Map-Datei nicht gefunden',
      'Enter Ordner öffnen · F2 Angaben ergänzen · Strg+S Stückliste speichern',
      'Kein Projekt geöffnet.',
-     'Stückliste wird gelesen …',
+     'Stückliste wird ermittelt …',
      'Der Atlas-Server läuft nicht.',
      'Keine Antwort vom Server (Projekt nicht lesbar?).',
      'Keine Komponente passt zum Filter.',
@@ -92,7 +92,9 @@ const
      'Angaben gespeichert in %s.',
      'Die Einstellungsdatei ist nicht bekannt.',
      '%s lässt sich nicht schreiben.',
-     'Angaben von %s gespeichert; die Liste wird neu gelesen.'),
+     'Angaben von %s gespeichert; die Liste wird neu gelesen.',
+     'Der Server konnte die Stückliste nicht ermitteln (Projekt nicht geladen?).',
+     'Zeitüberschreitung: Der Server hat die Stückliste nicht rechtzeitig geliefert. Später „Aktualisieren“.'),
     (
      'Atlas Components',
      'Atlas: Components (bill of materials) …',
@@ -121,7 +123,7 @@ const
      'map file not found',
      'Enter open folder · F2 complete details · Ctrl+S save SBOM',
      'No project is open.',
-     'Reading the bill of materials …',
+     'Determining the bill of materials …',
      'The Atlas server is not running.',
      'No answer from the server (project not readable?).',
      'No component matches the filter.',
@@ -151,7 +153,9 @@ const
      'Details saved in %s.',
      'The settings file is not known.',
      '%s cannot be written.',
-     'Details of %s saved; reloading the list.'));
+     'Details of %s saved; reloading the list.',
+     'The server could not determine the bill of materials (project not loaded?).',
+     'Timeout: the server did not deliver the bill of materials in time. Try “Refresh” later.'));
 
 class function TAtlasComponentsStrings.Text(AId: TAtlasComponentsTextId): string;
 begin
