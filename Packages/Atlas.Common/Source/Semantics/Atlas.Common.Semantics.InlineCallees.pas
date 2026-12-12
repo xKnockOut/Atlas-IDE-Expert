@@ -674,8 +674,12 @@ var
   mName: string;
 begin
   Result := nil;
+  // Verschachtelter Enumerator (TJSONArray.GetEnumerator: TEnumerator meint TJSONArray.TEnumerator) geht vor; die
+  // Unit-Ebene kennt ihn nicht.
   if (AEnumerator.Symbol.TypeName = '') or
-    not FCallee.ResolveTypeTextFrom(AEnumerator.OwnerUnit, AEnumerator.Symbol.TypeName, mEnumType) then
+    not (FCallee.MemberNestedType(TResolvedSymbol.FromIndex(AEnumerator.OwnerUnit, AEnumerator.Symbol),
+    AEnumerator.Symbol.TypeName, mEnumType) or
+    FCallee.ResolveTypeTextFrom(AEnumerator.OwnerUnit, AEnumerator.Symbol.TypeName, mEnumType)) then
   begin
     Exit;
   end;

@@ -207,7 +207,8 @@ const
     '  mName := FindControl(0).Caption;'#10,
     '  mName := GetParentForm(Self).Caption;'#10,
     '  mName := Screen.ActiveForm.Caption + GetClass(''TButton'').ClassName;'#10);
-  cCounts: array[0..11] of Integer = (1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 2);
+  // GetType(TClass) liefert nie nil (de8c4c264e), nur GetProperty zählt.
+  cCounts: array[0..11] of Integer = (1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 2);
 var
   mIndex: Integer;
 begin

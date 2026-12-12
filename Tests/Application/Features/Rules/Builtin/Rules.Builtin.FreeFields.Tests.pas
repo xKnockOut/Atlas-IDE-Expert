@@ -507,12 +507,15 @@ begin
     'U.pas'))));
   Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TOwnedFieldFreeUnclearRule.Create, mSource, mIndex, '',
     'U.pas'))));
-  // Dieselbe Probe mit einer Klasse im Index wird gemeldet.
+  // Dieselbe Probe mit einer Klasse im Index wird gemeldet: Der Setter weist ohne Create zu, deshalb als unklarer
+  // Besitz (owned-field-free-unclear), nicht als field-not-freed.
   mSymbol.Kind := TIndexSymbolKind.ClassType;
   mFaces.Symbols := [mSymbol];
   mIndex := TSymbolIndex.Create;
   mIndex.AddUnit(mFaces);
-  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TOwnedFieldNotFreedRule.Create, mSource, mIndex, '',
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TOwnedFieldNotFreedRule.Create, mSource, mIndex, '',
+    'U.pas'))));
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TOwnedFieldFreeUnclearRule.Create, mSource, mIndex, '',
     'U.pas'))));
 end;
 
