@@ -7,8 +7,9 @@
 //   bekannt sein. Still bei TStringList, deren Sorted irgendwo in der Unit gesetzt wird (Suche dann binär), bei
 //   for-Schleifen mit fester Grenze (Konstanten, Low/High eines Aufzählungstyps), bei Dictionary und HashSet und
 //   wenn die Liste in der Schleife nicht wächst oder je Runde neu zugewiesen wird (jede Runde eine andere Liste) und
-//   wenn ein Ausdruck im umschließenden if oder in der while-Bedingung die Größe begrenzt (Zähler < Konstante, etwa
-//   mSeen.Count < cMax; die Liste kann dann nicht beliebig wachsen). Keine automatische Korrektur: Groß-/Kleinschreibung und
+//   wenn die Größe der Liste selbst begrenzt ist (<Liste>.Count < Konstante in der Bedingung des umschließenden if
+//   oder while, die Suche im Bedingungs- oder then-Teil; Konstanten der Unit oder der Klasse). Andere Zähler
+//   (Schleifenindex < Konstante) begrenzen die Zahl der Adds nicht sicher und bleiben gemeldet. Keine automatische Korrektur: Groß-/Kleinschreibung und
 //   Reihenfolge entscheidet der Mensch. Angemeldet mit den übrigen Performance-Regeln.
 
 interface
@@ -79,9 +80,12 @@ type
     function FixedBound(ANode: TSyntaxNode): Boolean;
     /// <summary>Ruft die Schleife ALoop irgendwo ein Wachstums-Add an der Liste AReceiver?</summary>
     function GrowsIn(ALoop: TSyntaxNode; const AReceiver: string): Boolean;
-    /// <summary>Begrenzt eine Bedingung zwischen ACall und ALoop einen Zähler gegen eine Konstante (X < cMax)?</summary>
-    function BoundedByConstant(ACall, ALoop: TSyntaxNode): Boolean;
-    function HasConstantBound(ACondition: TSyntaxNode): Boolean;
+    /// <summary>Begrenzt eine Bedingung zwischen ACall und ALoop die Größe der Liste AReceiver gegen eine Konstante
+    /// (AReceiver.Count < cMax)?</summary>
+    function BoundedByConstant(ACall, ALoop: TSyntaxNode; const AReceiver: string): Boolean;
+    function HasConstantBound(ACondition: TSyntaxNode; const AReceiver: string): Boolean;
+    /// <summary>Ist ANode eine Konstante (Wert auswertbar oder benannte Konstante der Unit oder Klasse)?</summary>
+    function IsConstant(ANode: TSyntaxNode): Boolean;
     /// <summary>Schleife um ANode in derselben Routine, in der die Liste AReceiver wächst; nil ohne.</summary>
     function GrowingLoop(ANode: TSyntaxNode; const AReceiver: string): TSyntaxNode;
   protected
@@ -174,66 +178,68 @@ begin
   Result := mFound and not mAssigned;
 end;
 
-function TLinearLookupCheck.HasConstantBound(ACondition: TSyntaxNode): Boolean;
+function TLinearLookupCheck.IsConstant(ANode: TSyntaxNode): Boolean;
+var
+  mValue: Int64;
+  mSymbol: TResolvedSymbol;
+begin
+  Result := FScope.Values.EvaluateNode(ANode, mValue);
+  if not Result and (ANode.Kind = TSyntaxKind.Identifier) then
+  begin
+    // Klassenkonstanten kennt die Auswertung nicht immer: die Namensauflösung sagt, dass es eine Konstante ist.
+    mSymbol := FScope.Resolver.Resolve(FContext.Tree, FScope.FileName, ANode.StartPos);
+    Result := mSymbol.Found and (mSymbol.SymbolKind = TIndexSymbolKind.Constant);
+  end;
+end;
+
+function TLinearLookupCheck.HasConstantBound(ACondition: TSyntaxNode; const AReceiver: string): Boolean;
 var
   mFound: Boolean;
+  mCount: string;
 begin
   mFound := False;
+  mCount := AReceiver + '.Count';
   ACondition.Walk(
     function(ANode: TSyntaxNode): Boolean
     begin
       Result := not mFound;
       if Result and (ANode.Kind = TSyntaxKind.BinaryExpr) and (ANode.ChildCount = 2) then
       begin
-        // Zähler < Konstante, Zähler <= Konstante, Konstante > Zähler, Konstante >= Zähler.
+        // Liste.Count < Konstante, Liste.Count <= Konstante, Konstante > Liste.Count, Konstante >= Liste.Count.
         if MatchText(ANode.Name, ['<', '<=']) then
         begin
-          mFound := FixedBound(ANode[1]) and not FixedBound(ANode[0]);
+          mFound := SameText(FScope.Text(ANode[0]), mCount) and IsConstant(ANode[1]);
         end
         else if MatchText(ANode.Name, ['>', '>=']) then
         begin
-          mFound := FixedBound(ANode[0]) and not FixedBound(ANode[1]);
+          mFound := SameText(FScope.Text(ANode[1]), mCount) and IsConstant(ANode[0]);
         end;
       end;
     end);
   Result := mFound;
 end;
 
-function TLinearLookupCheck.BoundedByConstant(ACall, ALoop: TSyntaxNode): Boolean;
+function TLinearLookupCheck.BoundedByConstant(ACall, ALoop: TSyntaxNode; const AReceiver: string): Boolean;
 var
-  mNode: TSyntaxNode;
+  mNode, mChild: TSyntaxNode;
 begin
   Result := False;
+  mChild := ACall;
   mNode := ACall.Parent;
   while (mNode <> nil) and not Result do
   begin
-    if (mNode.Kind in [TSyntaxKind.IfStatement, TSyntaxKind.WhileStatement]) and (mNode.ChildCount > 0) then
+    // Bedingung und then-Teil zählen, der else-Teil nicht.
+    if (mNode.Kind in [TSyntaxKind.IfStatement, TSyntaxKind.WhileStatement]) and (mNode.ChildCount > 0) and
+      not ((mNode.Kind = TSyntaxKind.IfStatement) and (mNode.ChildCount > 2) and (mNode[2] = mChild)) then
     begin
-      Result := HasConstantBound(mNode[0]);
+      Result := HasConstantBound(mNode[0], AReceiver);
     end;
     if mNode = ALoop then
     begin
       Break;
     end;
+    mChild := mNode;
     mNode := mNode.Parent;
-  end;
-end;
-
-function TLinearLookupCheck.GrowingLoop(ANode: TSyntaxNode; const AReceiver: string): TSyntaxNode;
-begin
-  Result := nil;
-  ANode := ANode.Parent;
-  while (ANode <> nil) and (Result = nil) do
-  begin
-    if ANode.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod] then
-    begin
-      Exit;
-    end;
-    if IsLoop(ANode) and not FixedBounds(ANode) and GrowsIn(ANode, AReceiver) then
-    begin
-      Result := ANode;
-    end;
-    ANode := ANode.Parent;
   end;
 end;
 
@@ -255,7 +261,7 @@ begin
   end;
   mLoop := GrowingLoop(ACall, mText);
   // Eine durch eine Konstante begrenzte Größe (mSeen.Count < cMax) wächst nicht beliebig.
-  if (mLoop = nil) or BoundedByConstant(ACall, mLoop) then
+  if (mLoop = nil) or BoundedByConstant(ACall, mLoop, mText) then
   begin
     Exit;
   end;
