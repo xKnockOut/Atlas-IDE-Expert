@@ -26,10 +26,9 @@
 // - die Unit hinter einem Alias als Ergebnistyp (TFont.GetStyle: TFontStyles =
 //   System.UITypes.TFontStyles verlangt System.UITypes), ebenso die Unit des
 //   Record-Ergebnisses der belegten Routinen aus cKnownRecordResults
-//   (System.Classes.Point: System.Types.TPoint);
-// - System.Generics.Collections bei den Rümpfen aus cKnownChains (TJSONArray
-//   und TJSONObject: Count, for-in), deren Kette von Feldern der Index nicht
-//   verfolgt;
+//   (System.Classes.Point: System.Types.TPoint; dcc-Probe Delphi 13 (#3872),
+//   Delphi 12 nicht geprüft). Count und for-in über TJSONArray/TJSONObject
+//   brauchen dort kein System.Generics.Collections (dieselbe Probe);
 // - bei einem Feld eines instanziierten generischen Typs (FItems:
 //   TList<TCollectionItem>) nicht die Unit des generischen Typs: Die
 //   Instanz gehört der Unit der Routine. Erst ein inline-Mitglied der Instanz
@@ -110,9 +109,6 @@ type
     /// <summary>Unit hinter dem Alias des Ergebnistyps von ACallee (TFontStyles = System.UITypes.TFontStyles);
     /// '' ohne.</summary>
     function ResultAliasUnit(const ACallee: TInlineCallee): string;
-    /// <summary>Unit, die ein Rumpf über eine Kette von Feldern braucht, die der Index nicht verfolgt
-    /// (cKnownChains); '' sonst.</summary>
-    class function KnownChainUnit(const ACallee: TInlineCallee): string; static;
     /// <summary>Ziel des einfachen Typalias AResolved (TTextPosition = Atlas.Text.Lines.TTextPosition); False bei
     /// anderen Typen.</summary>
     function SimpleAliasTarget(const AResolved: TResolvedSymbol; out ATarget: TResolvedSymbol): Boolean;
@@ -174,21 +170,8 @@ uses
 const
   cImplicitUnits: array[0..1] of string = ('System', 'SysInit');
   cEnumeratorMembers: array[0..1] of string = ('MoveNext', 'Current');
-  // inline-Rümpfe, die über eine Kette von Feldern (FArray.FElements.Count) bzw. ein Feld eines generischen Typs
-  // (FMembers.Count) einen Typ aus System.Generics.Collections lesen: dcc meldet H2443 für
-  // System.Generics.Collections bei for-in über TJSONArray/TJSONObject und bei TJSONObject.Count. Der Index
-  // verfolgt nur das erste Glied der Kette. "Unit|Container.Name". Entspricht den Rümpfen der RTL von Delphi 13
-  // (System.JSON, gegen den Quelltext geprüft) und soll Delphi 12 abdecken; bei geänderter RTL nachziehen.
-  cKnownChains: array[0..5] of string = (
-    'System.JSON|TJSONObject.GetCount',
-    'System.JSON|TJSONArray.GetCount',
-    'System.JSON|TJSONObject.TEnumerator.GetCurrent',
-    'System.JSON|TJSONObject.TEnumerator.MoveNext',
-    'System.JSON|TJSONArray.TEnumerator.GetCurrent',
-    'System.JSON|TJSONArray.TEnumerator.MoveNext');
-  cKnownChainUnit = 'System.Generics.Collections';
   // inline-Routinen, deren Record-Ergebnis aus einer anderen Unit dcc ohne diese Unit nicht einbettet (H2443,
-  // gemessen: System.Classes.Point liefert System.Types.TPoint). "Unit|Name" bzw. "Unit|Container.Name". Nur
+  // System.Classes.Point liefert System.Types.TPoint; dcc-Probe Delphi 13 (#3872), Delphi 12 nicht geprüft). "Unit|Name" bzw. "Unit|Container.Name". Nur
   // belegte Fälle: Allgemein für jeden Record-Ergebnistyp gäbe es Fehlalarme in inline-not-expanded.
   cKnownRecordResults: array[0..0] of string = (
     'System.Classes|Point');
@@ -560,16 +543,6 @@ begin
   end;
 end;
 
-class function TInlineCallees.KnownChainUnit(const ACallee: TInlineCallee): string;
-begin
-  Result := '';
-  if IndexText(ACallee.OwnerUnit.UnitName + '|' + ACallee.Symbol.Container + '.' + ACallee.Symbol.Name,
-    cKnownChains) >= 0 then
-  begin
-    Result := cKnownChainUnit;
-  end;
-end;
-
 class function TInlineCallees.OwnUnitNeeded(const ACallee: TInlineCallee): Boolean;
 begin
   // System und SysInit stehen implizit in jedem uses (TMonitor.Enter, Pos, UpCase). Mitglieder generischer Typen
@@ -904,7 +877,6 @@ begin
       AddMissing(mUnits, RefUnit(ACallee, mRef, mHasOwner, mOwner, mUnits, Result.External));
     end;
     AddMissing(mUnits, ResultAliasUnit(ACallee));
-    AddMissing(mUnits, KnownChainUnit(ACallee));
     // Units außerhalb der eigenen machen den Rumpf „extern“ (H2456, H2457); System und SysInit zählen nicht.
     for mIndex := mUnits.Count - 1 downto 0 do
     begin
