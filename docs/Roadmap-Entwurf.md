@@ -1,10 +1,12 @@
 # Roadmap
 
-Stand 08.12.2026. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issues steht dort. Patch-Versionen
+Stand 12.12.2026. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issues steht dort. Patch-Versionen
 (2.x.y) enthalten nur Fehlerbehebungen. Ungeplante Ideen tragen das Label `backlog`, Vorschläge ohne Issue stehen in
 #1274. Atlas bleibt beim RAD-Studio-Plugin, andere Editoren sind nicht geplant.
 
 ## 2.5.0: Tests und Build
+
+Kandidat 2.5.0-rc.1 vorbereitet (12.12.2026); 2.5.0 folgt nach Delphi-Bau und Handtests.
 
 - Tests: Zeitgrenzen, Mutationslauf, Zweigabdeckung, eigenschaftsbasierte Tests (#2397 bis #2408, #2617 bis #2629).
 - Build, Build-Pipeline und Release-Wächter (#2297 bis #2303, #2618, #2624, #2631, #2634 bis #2642, #2659, #2661).

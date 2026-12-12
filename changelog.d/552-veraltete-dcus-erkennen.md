@@ -1,2 +1,0 @@
-### Neu
-- Veraltete und fremde DCUs erkennen (#552): Nach einem Compile mit F2051, F2063 oder F2084 (Schalter `build.checkDcus`) und mit dem Befehl „DCUs prüfen“ meldet Atlas dieselbe Unit als `.dcu` in mehreren Ordnern des Suchpfads, eine `.dcu` älter als ihre `.pas` außerhalb des Ausgabeordners und eine `.dcu` aus einer anderen Delphi-Version, jeweils mit Fundstellen und Datum. Der Befehl verschiebt die betroffenen `.dcu` nach Rückfrage in den Papierkorb und baut neu; Dateien unter dem RAD-Studio-Ordner werden nie angeboten. Neuer Serverbefehl `atlas.server.dcuCheck`.

@@ -1,2 +1,0 @@
-### Neu
-- Nur betroffene Projekte der Gruppe bauen (#565): Der Befehl „Atlas: Betroffene Projekte der Gruppe bauen …“ ermittelt über den Fingerabdruck aus #569 und die Abhängigkeiten der Gruppe (requires, .dcp, Laufzeit-Packages, .groupproj) die Projekte, die neu zu bauen sind, zeigt sie mit dem Grund je Projekt zur Auswahl und baut die gewählten in der richtigen Reihenfolge (Packages zuerst); ohne Betroffene steht „Nichts zu tun“ im Meldungsfenster. Serverbefehl `atlas.server.groupAffected`.

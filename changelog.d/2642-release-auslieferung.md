@@ -1,7 +1,0 @@
-### Neu
-- Release-Wächter: drei Prüfungen für die Auslieferung (#2642). `versionMatches` vergleicht die Version der Projektoptionen mit der Version, die das Programm führt: einer Textkonstante (`Unit.Typ.Name`, Wert aus dem Index des Servers, Textliterale auch mit `+`) oder dem Tag am HEAD der Arbeitskopie (Einstellung `build.releaseVersionSource`, leer = nicht prüfen; verglichen werden die Stellen, die beide haben). `dpiAware` meldet ein Programm, dessen Manifest (Vorlage der IDE mit dem DPI-Modus aus den Projektoptionen oder ein eigenes) nicht PerMonitorV2 erklärt; Packages und Programme ohne Manifest nicht. `mapFile` meldet eine Map-Datei, die nicht detailliert ist (Sollwert `publics`: nicht mindestens Publics), weil Absturzberichte und `resolve_address` sonst keine Adressen auflösen. Lässt sich die Quelle der Version nicht bestimmen, prüft Atlas nichts und sagt das einmal je Sitzung. Alle drei lassen sich einzeln abschalten und brechen mit `build.gate` = block den Build ab
-- Neuer Serverbefehl `atlas.server.constantValue`: der Textwert einer Konstanten aus dem Index nach ihrem Pfad.
-- Die Projekt-Zusammenfassung merkt sich bei Git die Tags am HEAD (`vcs.tags`, neue Fähigkeit `IAtlasVcsTags` der Versionsverwaltung).
-
-### Geändert
-- `build.releaseChecks` kennt die neuen Namen `versionMatches`, `dpiAware` und `mapFile` (`mapFile=detailed` bzw. `mapFile=publics` setzt den Sollwert); der bisherige Text bleibt lesbar, `Normalized` ergänzt die neuen Namen mit ihrer Vorgabe.

@@ -1,6 +1,0 @@
-### Neu
-- Release-Wächter: vier weitere Prüfungen (#2301). `optimization` meldet abgeschaltete Optimierung (Soll an), `debugDcus` „Debug-DCUs verwenden“ (Soll aus), `runtimePackages` „Mit Laufzeit-Packages linken“: Vorgabe ist „wie Debug“ und meldet jeden Unterschied zur Konfiguration Debug („Laufzeit-Packages sind an, in Debug aus“), fest einstellbar auf aus oder an. `debugUnits` meldet Units nur zum Entwickeln in der `uses` der `.dpr` außerhalb von `{$IFDEF DEBUG}` mit Datei und Zeile: die Masken aus der neuen Einstellung `build.releaseDebugUnits` (vorgegeben `TestInsight.*`) und `FastMM4`, wenn `FullDebugMode` in den bedingten Symbolen der Release-Konfiguration steht. Die Optionen kommen wie bisher aus der laufenden IDE, die Meldungen nennen den Weg in den Projektoptionen. Jede Prüfung lässt sich im Bereich „Release-Build“ abschalten, mit `build.gate` = block brechen die Befunde den Build ab.
-- Als Klammer im Projektquelltext gilt auch `{$IFNDEF RELEASE}` (und `{$IF not Defined(RELEASE)}`), nicht nur `{$IFDEF DEBUG}`; das gilt ebenso für `ReportMemoryLeaksOnShutdown := True`.
-
-### Geändert
-- `build.releaseChecks` kennt die neuen Namen `optimization`, `debugDcus`, `runtimePackages` (Sollwert `asDebug`, `off` oder `on`) und `debugUnits`; der bisherige Text bleibt lesbar, `Normalized` ergänzt die neuen Namen mit ihrer Vorgabe.

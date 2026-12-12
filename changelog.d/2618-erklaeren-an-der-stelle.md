@@ -1,2 +1,0 @@
-### Neu
-- Compilermeldungen an der Stelle erklären (#2618, `hover.explainAtLocation`, `compiler.trapCatalog`, Vorgabe an): „Erklären“ im Hover und in „Atlas-Prüfung“ liest die gemeldete Zeile, nennt unter „Wahrscheinlich hier“ die zutreffende Falle und bietet die sichere Korrektur („Korrigieren …“) mit Vorschau an. Die Fallen des Projekts stehen in einer JSON-Datei neben der `atlas.json` und gelten vor den eingebauten, in der IDE wie im MCP-Werkzeug `explain_compiler_message`; der Server beantwortet beides mit derselben Funktion (`atlas.server.explainCompilerMessage`).
