@@ -1409,6 +1409,78 @@ begin
     ((ASymbol.Kind = TResolvedKind.Symbol) and (ASymbol.FileName <> '') and SameText(ASymbol.FileName, AFileName));
 end;
 
+/// <summary>Ist ATokens[AIndex] ein Bezeichner aus AShared, der nicht hinter einem Punkt steht (APrevious: Index
+/// des vorigen Tokens, -1 am Anfang)?</summary>
+function IsSharedNameUse(const ATokens: TArray<TPascalToken>; AIndex, APrevious: Integer;
+  AShared: TDictionary<string, Boolean>): Boolean;
+begin
+  Result := (ATokens[AIndex].Kind = TPascalTokenKind.Identifier) and
+    AShared.ContainsKey(LowerCase(TTextNames.WithoutAmpersand(ATokens[AIndex].Text))) and
+    ((APrevious < 0) or not ATokens[APrevious].IsSymbol('.'));
+end;
+
+/// <summary>Führt die Namensauflösung AToken nicht auf eine Deklaration der Unit selbst? Pinnt den Resolver beim
+/// ersten Bedarf (ACache, AResolver); das Lösen bleibt beim Aufrufer. Ohne Index gilt der Name als umgelenkt.
+/// </summary>
+function NameRedirected(const AContext: TRuleContext; var ACache: IRuleDerivedCache;
+  var AResolver: TNameResolver; const AFileName: string; const AToken: TPascalToken): Boolean;
+begin
+  // Erst hier auflösen: Nur Kandidaten mit geteiltem Namen kosten eine Auflösung.
+  if (AContext.Index <> nil) and (AContext.Tree.Root <> nil) then
+  begin
+    TRuleDerived.EnsurePinnedResolver(ACache, AResolver, AContext, AFileName);
+  end;
+  Result := (AResolver = nil) or
+    not DeclaredInOwnUnit(AResolver.Resolve(AContext.Tree, AFileName, AToken.StartPos), AFileName);
+end;
+
+/// <summary>Kommt im implementation-Teil ein Name aus AShared vor, den das Verschieben umlenkte? Teil von
+/// MoveChangesNames; ACache und AResolver gibt der Aufrufer frei.</summary>
+function ImplementationUsesShared(const AContext: TRuleContext; AShared: TDictionary<string, Boolean>;
+  var ACache: IRuleDerivedCache; var AResolver: TNameResolver; const AFileName: string): Boolean;
+var
+  mTokens: TArray<TPascalToken>;
+  mIndex, mPrevious, mClauseIndex: Integer;
+  mInImplementation: Boolean;
+  mClauses: TArray<TUsesClauseInfo>;
+begin
+  Result := False;
+  // Inaktive Zweige zählen nicht, ebenso die uses-Listen selbst. Ein Name, den die Namensauflösung auf eine
+  // Deklaration der Unit selbst führt (Feld, Parameter, Variable namens TBitmap), zählt nicht (#3871). Ohne
+  // Index bleibt es beim Textvergleich; dann bleibt der Eintrag lieber stehen.
+  mTokens := TPascalUses.ActiveTokens(AContext.Tree.Tokens, AContext.InactiveRanges);
+  mClauses := TPascalUses.Clauses(mTokens);
+  mClauseIndex := 0;
+  mInImplementation := False;
+  mPrevious := -1;
+  mIndex := 0;
+  while mIndex <= High(mTokens) do
+  begin
+    if (mClauseIndex <= High(mClauses)) and (mIndex = mClauses[mClauseIndex].UsesIndex) then
+    begin
+      mIndex := mClauses[mClauseIndex].Semicolon + 1;
+      Inc(mClauseIndex);
+      Continue;
+    end;
+    if mTokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive] then
+    begin
+      Inc(mIndex);
+      Continue;
+    end;
+    if mTokens[mIndex].IsKeyword('implementation') then
+    begin
+      mInImplementation := True;
+    end
+    else if mInImplementation and IsSharedNameUse(mTokens, mIndex, mPrevious, AShared) and
+      NameRedirected(AContext, ACache, AResolver, AFileName, mTokens[mIndex]) then
+    begin
+      Exit(True);
+    end;
+    mPrevious := mIndex;
+    Inc(mIndex);
+  end;
+end;
+
 /// <summary>Würde das Verschieben von AUnitName ins implementation-uses einen Namen des implementation-Teils
 /// umlenken? Bei Vcl.Graphics nach Winapi.Windows im interface-uses meint TBitmap die VCL-Klasse; im
 /// implementation-uses verdeckte Winapi.Windows.TBitmap sie.</summary>
@@ -1416,10 +1488,6 @@ function MoveChangesNames(const AContext: TRuleContext; const ANames: TUsesTopNa
   const AUnitName: string): Boolean;
 var
   mShared: TDictionary<string, Boolean>;
-  mTokens: TArray<TPascalToken>;
-  mIndex, mPrevious, mClauseIndex: Integer;
-  mInImplementation: Boolean;
-  mClauses: TArray<TUsesClauseInfo>;
   mCache: IRuleDerivedCache;
   mResolver: TNameResolver;
   mFileName: string;
@@ -1430,53 +1498,9 @@ begin
   mFileName := AContext.ResolverFileName;
   mShared := SharedWithLater(AContext, ANames, AUnitName);
   try
-    if mShared.Count = 0 then
+    if mShared.Count > 0 then
     begin
-      Exit;
-    end;
-    // Inaktive Zweige zählen nicht, ebenso die uses-Listen selbst. Ein Name, den die Namensauflösung auf eine
-    // Deklaration der Unit selbst führt (Feld, Parameter, Variable namens TBitmap), zählt nicht (#3871). Ohne
-    // Index bleibt es beim Textvergleich; dann bleibt der Eintrag lieber stehen.
-    mTokens := TPascalUses.ActiveTokens(AContext.Tree.Tokens, AContext.InactiveRanges);
-    mClauses := TPascalUses.Clauses(mTokens);
-    mClauseIndex := 0;
-    mInImplementation := False;
-    mPrevious := -1;
-    mIndex := 0;
-    while mIndex <= High(mTokens) do
-    begin
-      if (mClauseIndex <= High(mClauses)) and (mIndex = mClauses[mClauseIndex].UsesIndex) then
-      begin
-        mIndex := mClauses[mClauseIndex].Semicolon + 1;
-        Inc(mClauseIndex);
-        Continue;
-      end;
-      if mTokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive] then
-      begin
-        Inc(mIndex);
-        Continue;
-      end;
-      if mTokens[mIndex].IsKeyword('implementation') then
-      begin
-        mInImplementation := True;
-      end
-      else if mInImplementation and (mTokens[mIndex].Kind = TPascalTokenKind.Identifier) and
-        mShared.ContainsKey(LowerCase(TTextNames.WithoutAmpersand(mTokens[mIndex].Text))) and
-        ((mPrevious < 0) or not mTokens[mPrevious].IsSymbol('.')) then
-      begin
-        // Erst hier auflösen: Nur Kandidaten mit geteiltem Namen kosten eine Auflösung.
-        if (AContext.Index <> nil) and (AContext.Tree.Root <> nil) then
-        begin
-          TRuleDerived.EnsurePinnedResolver(mCache, mResolver, AContext, mFileName);
-        end;
-        if (mResolver = nil) or not DeclaredInOwnUnit(mResolver.Resolve(AContext.Tree, mFileName,
-          mTokens[mIndex].StartPos), mFileName) then
-        begin
-          Exit(True);
-        end;
-      end;
-      mPrevious := mIndex;
-      Inc(mIndex);
+      Result := ImplementationUsesShared(AContext, mShared, mCache, mResolver, mFileName);
     end;
   finally
     if mResolver <> nil then

@@ -120,6 +120,8 @@ type
     function Guarded(ARoutine, AAssign: TSyntaxNode; const APath: string; const AFields: TArray<string>): Boolean;
     function FreedInFinallyAfter(AAssign: TSyntaxNode; const APath: string): Boolean;
     function FreesInRun(ANode: TSyntaxNode; const AClass, APath: string): Boolean;
+    function FreedInEnclosingFinally(ARoutine, AAssign: TSyntaxNode; const AClass, APath: string): Boolean;
+    function FreedByLaterTopCall(ARoutine, AAssign: TSyntaxNode; const AClass, APath: string): Boolean;
     function FreedLaterInRun(ARoutine, AAssign: TSyntaxNode; const APath: string): Boolean;
     function StartStopPair(ARoutine: TSyntaxNode; const APath: string): Boolean;
     function RunsOnce(ARoutine: TSyntaxNode): Boolean;
@@ -619,9 +621,7 @@ end;
 /// selbst: kein Lauf-Objekt.</summary>
 function TOverwriteCheck.FreedLaterInRun(ARoutine, AAssign: TSyntaxNode; const APath: string): Boolean;
 var
-  mBlock, mChild, mParent, mFinal: TSyntaxNode;
-  mIndex, mTop: Integer;
-  mClass, mPath: string;
+  mClass: string;
 begin
   Result := False;
   if InLoop(ARoutine, AAssign) or
@@ -630,6 +630,20 @@ begin
     Exit;
   end;
   mClass := ClassOf(ARoutine);
+  Result := FreedInEnclosingFinally(ARoutine, AAssign, mClass, APath) or
+    FreedByLaterTopCall(ARoutine, AAssign, mClass, APath);
+end;
+
+/// <summary>Steht AAssign im try-Teil eines try … finally, dessen finally APath freigibt (direkt oder über eine
+/// Methode von AClass)? Teil von FreedLaterInRun.</summary>
+function TOverwriteCheck.FreedInEnclosingFinally(ARoutine, AAssign: TSyntaxNode; const AClass,
+  APath: string): Boolean;
+var
+  mChild, mParent, mFinal: TSyntaxNode;
+  mClass, mPath: string;
+begin
+  Result := False;
+  mClass := AClass;
   mPath := APath;
   mChild := AAssign;
   mParent := AAssign.Parent;
@@ -656,8 +670,19 @@ begin
     mChild := mParent;
     mParent := mParent.Parent;
   end;
+end;
+
+/// <summary>Steht nach der Anweisung mit AAssign auf oberster Ebene des Hauptblocks von ARoutine ein Aufruf, der
+/// APath freigibt? Teil von FreedLaterInRun.</summary>
+function TOverwriteCheck.FreedByLaterTopCall(ARoutine, AAssign: TSyntaxNode; const AClass,
+  APath: string): Boolean;
+var
+  mBlock: TSyntaxNode;
+  mIndex, mTop: Integer;
+begin
+  Result := False;
   mBlock := ARoutine.FindChild(TSyntaxKind.Block);
-  if Result or (mBlock = nil) then
+  if mBlock = nil then
   begin
     Exit;
   end;
@@ -675,7 +700,7 @@ begin
   end;
   for mIndex := mTop + 1 to mBlock.ChildCount - 1 do
   begin
-    Result := Result or ((CalledName(mBlock[mIndex]) <> '') and FreesInRun(mBlock[mIndex], mClass, APath));
+    Result := Result or ((CalledName(mBlock[mIndex]) <> '') and FreesInRun(mBlock[mIndex], AClass, APath));
   end;
 end;
 
@@ -741,6 +766,43 @@ begin
   Result := mFound;
 end;
 
+/// <summary>ANode ohne umschließende Klammern (ParenExpr mit einem Kind).</summary>
+function WithoutParens(ANode: TSyntaxNode): TSyntaxNode;
+begin
+  Result := ANode;
+  while (Result.Kind = TSyntaxKind.ParenExpr) and (Result.ChildCount = 1) do
+  begin
+    Result := Result[0];
+  end;
+end;
+
+/// <summary>Ist ANode ein Vergleich (= bzw. &lt;&gt; je nach AWantNil) eines Feldes aus AFields mit nil?</summary>
+function IsFieldNilCompare(ANode: TSyntaxNode; const AFields: TArray<string>; AWantNil: Boolean): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  if not ((AWantNil and (ANode.Name = '=')) or (not AWantNil and (ANode.Name = '<>'))) then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to 1 do
+  begin
+    if (ANode[1 - mIndex].Kind = TSyntaxKind.Literal) and SameText(ANode[1 - mIndex].Name, 'nil') and
+      (FreedPath(ANode[mIndex]) <> '') and MatchText(FreedPath(ANode[mIndex]), AFields) then
+    begin
+      Result := True;
+    end;
+  end;
+end;
+
+/// <summary>Ist ANode ein Aufruf Assigned(F) mit F aus AFields?</summary>
+function IsAssignedFieldCall(ANode: TSyntaxNode; const AFields: TArray<string>): Boolean;
+begin
+  Result := (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount = 2) and IsName(ANode[0], 'Assigned') and
+    MatchText(FreedPath(ANode[1]), AFields);
+end;
+
 /// <summary>Ist ACondition eine nil-Prüfung eines Feldes aus AFields: AWantNil = True für "F = nil" bzw.
 /// "not Assigned(F)", False für "F &lt;&gt; nil" bzw. "Assigned(F)"? AJunction ('and' bzw. 'or'): Verknüpfung, über
 /// die ein Teil reicht (Lazy-Zweig: and, Exit-Wächter: or); die andere Verknüpfung sichert nichts ab.</summary>
@@ -748,28 +810,19 @@ function IsFieldNilTest(ACondition: TSyntaxNode; const AFields: TArray<string>; 
   const AJunction: string): Boolean;
 var
   mNode: TSyntaxNode;
-  mIndex: Integer;
 begin
   Result := False;
-  mNode := ACondition;
-  while (mNode.Kind = TSyntaxKind.ParenExpr) and (mNode.ChildCount = 1) do
-  begin
-    mNode := mNode[0];
-  end;
+  mNode := WithoutParens(ACondition);
   if (mNode.Kind = TSyntaxKind.UnaryExpr) and SameText(mNode.Name, 'not') and (mNode.ChildCount = 1) then
   begin
     // Nur eine einfache Prüfung verneinen (not Assigned(F)); keine verneinte Verknüpfung.
-    mNode := mNode[0];
-    while (mNode.Kind = TSyntaxKind.ParenExpr) and (mNode.ChildCount = 1) do
-    begin
-      mNode := mNode[0];
-    end;
+    mNode := WithoutParens(mNode[0]);
     Result := (mNode.Kind = TSyntaxKind.Call) and IsFieldNilTest(mNode, AFields, not AWantNil, '');
     Exit;
   end;
   if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount = 2) and IsName(mNode[0], 'Assigned') then
   begin
-    Result := not AWantNil and MatchText(FreedPath(mNode[1]), AFields);
+    Result := not AWantNil and IsAssignedFieldCall(mNode, AFields);
     Exit;
   end;
   if (mNode.Kind <> TSyntaxKind.BinaryExpr) or (mNode.ChildCount <> 2) then
@@ -782,17 +835,7 @@ begin
       IsFieldNilTest(mNode[1], AFields, AWantNil, AJunction);
     Exit;
   end;
-  if (AWantNil and (mNode.Name = '=')) or (not AWantNil and (mNode.Name = '<>')) then
-  begin
-    for mIndex := 0 to 1 do
-    begin
-      if (mNode[1 - mIndex].Kind = TSyntaxKind.Literal) and SameText(mNode[1 - mIndex].Name, 'nil') and
-        (FreedPath(mNode[mIndex]) <> '') and MatchText(FreedPath(mNode[mIndex]), AFields) then
-      begin
-        Result := True;
-      end;
-    end;
-  end;
+  Result := IsFieldNilCompare(mNode, AFields, AWantNil);
 end;
 
 /// <summary>Ist AStatement (auch als begin Exit; end) ein bloßes Exit?</summary>
