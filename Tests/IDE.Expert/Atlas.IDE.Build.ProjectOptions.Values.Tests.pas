@@ -35,6 +35,10 @@ type
     [Test]
     procedure SinglePathIsOnlyTrimmed;
     [Test]
+    procedure SingleLetterSwitchIsYesNo;
+    [Test]
+    procedure ChoiceNormalizesToTableSpelling;
+    [Test]
     procedure YesNoNormalizesToLowerCase;
   end;
 
@@ -140,6 +144,21 @@ procedure TAtlasProjectOptionValuesTests.AlignmentAndBuildTypeAreChoices;
 begin
   Assert.AreEqual('1,2,4,8,16', string.Join(',', TAtlasProjectOptionValues.Choices('DCC_Alignment')));
   Assert.AreEqual('Debug,Release', string.Join(',', TAtlasProjectOptionValues.Choices('BT_BuildType')));
+end;
+
+procedure TAtlasProjectOptionValuesTests.SingleLetterSwitchIsYesNo;
+begin
+  Assert.AreEqual(0, Integer(Length(TAtlasProjectOptionValues.Choices('DCC_E'))));
+  Assert.AreEqual(Ord(TAtlasOptionValueKind.YesNo),
+    Ord(TAtlasProjectOptionValues.KindOf('DCC_E', False, 'false')));
+end;
+
+procedure TAtlasProjectOptionValuesTests.ChoiceNormalizesToTableSpelling;
+begin
+  Assert.AreEqual('error', TAtlasProjectOptionValues.Normalize(TAtlasOptionValueKind.Choice, ' ERROR ',
+    'DCC_SYMBOL_PLATFORM'));
+  Assert.AreEqual('Release', TAtlasProjectOptionValues.Normalize(TAtlasOptionValueKind.Choice, 'release',
+    'BT_BuildType'));
 end;
 
 procedure TAtlasProjectOptionValuesTests.SinglePathIsOnlyTrimmed;

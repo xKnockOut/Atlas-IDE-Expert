@@ -24,8 +24,10 @@ type
     /// <summary>Erlaubte Werte einer bekannten Aufzählung; leer, wenn die Option keine ist.</summary>
     class function Choices(const AName: string): TArray<string>; static;
     /// <summary>YesNo → 'true'/'false'; List und Path: Einträge getrimmt, leere weg, mit ';'; Choice getrimmt;
-    /// Text unverändert. Leere Eingabe bleibt ''.</summary>
-    class function Normalize(AKind: TAtlasOptionValueKind; const AText: string): string; static;
+    /// Text unverändert. Leere Eingabe bleibt ''. Mit AName nimmt Choice die Schreibweise der Tabelle
+    /// (ERROR → error, release → Release).</summary>
+    class function Normalize(AKind: TAtlasOptionValueKind; const AText: string; const AName: string = ''): string;
+      static;
     /// <summary>Eingabe prüfen; leer ist immer gültig (setzt '' auf der Ebene). Bei Fehler enthält AError die
     /// erlaubten Werte, durch „; “ getrennt; die Oberfläche baut daraus die Meldung.</summary>
     class function Validate(AKind: TAtlasOptionValueKind; const AName, AText: string; out AError: string): Boolean;
@@ -39,7 +41,8 @@ const
   cFalse = 'false';
 
 /// <summary>Warnungsoption der .dproj: DCC_ und danach nur Großbuchstaben, Ziffern und '_'
-/// (DCC_SYMBOL_PLATFORM, DCC_IMPLICIT_STRING_CAST). Sie kennt neben true/false auch error.</summary>
+/// mit mindestens einem '_' im Rest (DCC_SYMBOL_PLATFORM, DCC_IMPLICIT_STRING_CAST); einbuchstabige Schalter wie
+/// DCC_E oder DCC_N sind Ja/Nein. Die Warnungsoption kennt neben true/false auch error.</summary>
 function IsWarningOption(const AName: string): Boolean;
 var
   mIndex: Integer;
@@ -58,7 +61,7 @@ begin
       Result := False;
     end;
   end;
-  Result := Result and mHasLetter;
+  Result := Result and mHasLetter and (Pos('_', Copy(AName, 5, MaxInt)) > 0);
 end;
 
 /// <summary>Aufzählungen der .dproj mit festen Werten.</summary>
@@ -151,7 +154,10 @@ begin
   Result := string.Join(';', mItems);
 end;
 
-class function TAtlasProjectOptionValues.Normalize(AKind: TAtlasOptionValueKind; const AText: string): string;
+class function TAtlasProjectOptionValues.Normalize(AKind: TAtlasOptionValueKind; const AText: string;
+  const AName: string): string;
+var
+  mChoice: string;
 begin
   Result := AText;
   case AKind of
@@ -168,7 +174,16 @@ begin
         end;
       end;
     TAtlasOptionValueKind.Choice:
-      Result := AText.Trim;
+      begin
+        Result := AText.Trim;
+        for mChoice in ChoiceTable(AName) do
+        begin
+          if SameText(mChoice, Result) then
+          begin
+            Result := mChoice;
+          end;
+        end;
+      end;
     TAtlasOptionValueKind.List:
       Result := NormalizeList(AText);
     // Ein einzelner Pfad (…Output, …Dir) enthält kein ';' und bleibt bis auf Leerraum gleich; nur Suchpfade mit
