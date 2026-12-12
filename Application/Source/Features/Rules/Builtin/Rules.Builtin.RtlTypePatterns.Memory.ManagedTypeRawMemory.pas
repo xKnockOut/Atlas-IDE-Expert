@@ -93,6 +93,9 @@ begin
   FTokens := AContext.Tree.Tokens;
   FTypes := TDeclaredTypes.Create(AContext.Tree, AContext.Text);
   FManaged := TManagedTypes.Create(AContext.Tree, AContext.Text, AContext.Index);
+  // Stufe Fehler: Nur Typen aus Units, die die Datei erreicht (gleichnamige Typen anderer Units, z. B. TModuleInfo
+  // aus Winapi.PsAPI gegen ein TModuleInfo mit dynamischem Array in einer fremden Unit, zählen nicht).
+  FManaged.RestrictToVisibleUnits(AContext.UnitName);
 end;
 
 destructor TRawMemoryScan.Destroy;
