@@ -147,7 +147,7 @@
   "Application/Source/Features/Editing/Editing.AssignmentSwap.pas": 1,
   "Application/Source/Features/Editing/Editing.DocumentationCommands.pas": 1,
   "Application/Source/Features/Mcp/Mcp.Prompts.pas": 84,
-  "Application/Source/Features/Rules/Builtin/Rules.Builtin.Concurrency.Threads.pas": 1,
+  "Application/Source/Features/Rules/Builtin/Rules.Builtin.Concurrency.Threads.TaskExceptionUnobserved.pas": 1,
   "Application/Source/Features/Rules/Builtin/Rules.Builtin.Idioms.pas": 4,
   "Application/Source/Shell/Shell.Composition.Baselines.pas": 3,
   "Application/Source/Shell/Shell.Composition.ClientStart.pas": 1,

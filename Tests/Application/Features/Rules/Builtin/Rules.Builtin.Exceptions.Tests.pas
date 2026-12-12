@@ -87,6 +87,13 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Rules.Builtin.Exceptions,
+  Rules.Builtin.Exceptions.ReraiseOutsideHandler,
+  Rules.Builtin.Exceptions.InheritedConstructorAfterTry,
+  Rules.Builtin.Exceptions.GenericExceptionRaised,
+  Rules.Builtin.Exceptions.ExceptionObjects,
+  Rules.Builtin.Exceptions.ExceptionInDestructor,
+  Rules.Builtin.Exceptions.ExceptHandlerOrder,
+  Rules.Builtin.Exceptions.CatchAllWithoutRaise,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;

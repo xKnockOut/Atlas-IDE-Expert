@@ -71,6 +71,8 @@ uses
   Rules.Builtin.Statements.Loops,
   Rules.Builtin.Statements.Cases,
   Rules.Builtin.Statements.Datasets,
+  Rules.Builtin.Statements.Datasets.DatasetWrites,
+  Rules.Builtin.Statements.Datasets.DatasetLoopWithoutNext,
   Rules.Builtin.Statements.Properties,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,

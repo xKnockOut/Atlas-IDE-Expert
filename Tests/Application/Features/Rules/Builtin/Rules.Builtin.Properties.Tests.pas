@@ -63,6 +63,8 @@ uses
   Atlas.Common.Index.Extractor,
   Rules.Contract,
   Rules.Builtin.Properties,
+  Rules.Builtin.Properties.WriteOnlyProperty,
+  Rules.Builtin.Properties.PropertyAccessorInvalid,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Tests.RuleAssert,

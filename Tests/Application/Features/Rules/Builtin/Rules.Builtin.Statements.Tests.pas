@@ -232,6 +232,8 @@ uses
   Rules.Builtin.Statements.Loops,
   Rules.Builtin.Statements.Cases,
   Rules.Builtin.Statements.Datasets,
+  Rules.Builtin.Statements.Datasets.DatasetWrites,
+  Rules.Builtin.Statements.Datasets.DatasetLoopWithoutNext,
   Rules.Builtin.Statements.Properties,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
