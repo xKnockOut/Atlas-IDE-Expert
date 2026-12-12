@@ -29,7 +29,11 @@ type
     FJournal: TList<TAtlasProjectOptionJournalEntry>;
     function IsSite(const ASite: TAtlasProjectOptionSite): Boolean;
     function IndexOf(const ASite: TAtlasProjectOptionSite; const AOption: string): Integer;
-    procedure Remember(const ASite: TAtlasProjectOptionSite; const AOption: string);
+    /// <summary>Originalzustand merken; True, wenn der Eintrag in diesem Aufruf neu angelegt wurde.</summary>
+    function Remember(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
+    procedure Forget(ANew: Boolean);
+    procedure DropProject(const AProject: string);
+    function FindRow(const AView: TAtlasProjectOptionsView; const AOption: string): Integer;
   public
     constructor Create(const AStore: TAtlasProjectOptionsStore);
     destructor Destroy; override;
@@ -46,9 +50,11 @@ type
     function HasPending: Boolean;
     /// <summary>Projekte mit ungespeicherten Änderungen, ohne Doppelte.</summary>
     function PendingProjects: TArray<string>;
-    /// <summary>Jedes geänderte Projekt einmal speichern; danach ist das Journal leer.</summary>
+    /// <summary>Jedes geänderte Projekt einmal speichern; Einträge gespeicherter Projekte kommen aus dem Journal.
+    /// </summary>
     function Save: Boolean;
-    /// <summary>Journal rückwärts: Originalwert zurückschreiben bzw. neuen eigenen Wert entfernen.</summary>
+    /// <summary>Journal rückwärts: Originalwert zurückschreiben bzw. neuen eigenen Wert entfernen; nur erfolgreich
+    /// zurückgeschriebene Einträge kommen aus dem Journal.</summary>
     function Discard: Boolean;
   end;
 
@@ -106,12 +112,13 @@ begin
   end;
 end;
 
-procedure TAtlasProjectOptionsSession.Remember(const ASite: TAtlasProjectOptionSite; const AOption: string);
+function TAtlasProjectOptionsSession.Remember(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
 var
   mEntry: TAtlasProjectOptionJournalEntry;
   mValue: string;
 begin
-  if IndexOf(ASite, AOption) >= 0 then
+  Result := IndexOf(ASite, AOption) < 0;
+  if not Result then
   begin
     Exit;
   end;
@@ -127,27 +134,48 @@ begin
   FJournal.Add(mEntry);
 end;
 
+/// <summary>Scheitert das Schreiben, kommt ein in diesem Aufruf angelegter Eintrag wieder weg.</summary>
+procedure TAtlasProjectOptionsSession.Forget(ANew: Boolean);
+begin
+  if ANew then
+  begin
+    FJournal.Delete(FJournal.Count - 1);
+  end;
+end;
+
 function TAtlasProjectOptionsSession.SetValue(const ASite: TAtlasProjectOptionSite;
   const AOption, AValue: string): Boolean;
+var
+  mNew: Boolean;
 begin
   Result := False;
   if (AOption = '') or not IsSite(ASite) then
   begin
     Exit;
   end;
-  Remember(ASite, AOption);
+  mNew := Remember(ASite, AOption);
   Result := FStore.Write(ASite, AOption, AValue);
+  if not Result then
+  begin
+    Forget(mNew);
+  end;
 end;
 
 function TAtlasProjectOptionsSession.ResetValue(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
+var
+  mNew: Boolean;
 begin
   Result := False;
   if (AOption = '') or not IsSite(ASite) then
   begin
     Exit;
   end;
-  Remember(ASite, AOption);
+  mNew := Remember(ASite, AOption);
   Result := FStore.Remove(ASite, AOption);
+  if not Result then
+  begin
+    Forget(mNew);
+  end;
 end;
 
 /// <summary>Tiefe Kopie der Zeilen, damit die Überlagerung die Antwort des Aufrufers nicht ändert.</summary>
@@ -192,10 +220,27 @@ begin
   end;
 end;
 
+function TAtlasProjectOptionsSession.FindRow(const AView: TAtlasProjectOptionsView; const AOption: string): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(AView.Rows) do
+  begin
+    if SameText(AView.Rows[mIndex].Name, AOption) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+// Je Eintrag alle Spalten desselben Projekts neu lesen: Auch erbende Ebenen zeigen den Wert aus der IDE, nicht
+// den Plattenstand. Pending nur an der selbst geänderten Ebene.
 function TAtlasProjectOptionsSession.Overlay(const AView: TAtlasProjectOptionsView): TAtlasProjectOptionsView;
 var
   mEntry: TAtlasProjectOptionJournalEntry;
-  mColumn, mRow, mIndex: Integer;
+  mColumn, mRow: Integer;
+  mSite: TAtlasProjectOptionSite;
   mValue: string;
   mNewRow: TAtlasProjectOptionRow;
 begin
@@ -208,45 +253,41 @@ begin
   end;
   for mEntry in FJournal do
   begin
-    mColumn := -1;
-    for mIndex := 0 to High(Result.Columns) do
+    mRow := FindRow(Result, mEntry.Option);
+    for mColumn := 0 to High(Result.Columns) do
     begin
-      if SameSite(SiteOf(Result.Columns[mIndex]), mEntry.Site) then
+      mSite := SiteOf(Result.Columns[mColumn]);
+      mValue := '';
+      if not SameText(mSite.Project, mEntry.Site.Project) or not (mSite.IsBase or (mSite.Config <> ''))
+        or not FStore.Effective(mSite, mEntry.Option, mValue) then
       begin
-        mColumn := mIndex;
+        Continue;
+      end;
+      if mRow < 0 then
+      begin
+        mNewRow := Default(TAtlasProjectOptionRow);
+        mNewRow.Name := mEntry.Option;
+        mNewRow.Group := TAtlasProjectOptionGroup.Other;
+        mNewRow.IsList := mValue.Contains(';');
+        SetLength(mNewRow.Cells, Length(Result.Columns));
+        Result.Rows := Result.Rows + [mNewRow];
+        mRow := High(Result.Rows);
+      end;
+      if mColumn >= Length(Result.Rows[mRow].Cells) then
+      begin
+        SetLength(Result.Rows[mRow].Cells, Length(Result.Columns));
+      end;
+      Result.Rows[mRow].Cells[mColumn].Present := True;
+      Result.Rows[mRow].Cells[mColumn].Value := mValue;
+      if SameSite(mSite, mEntry.Site) then
+      begin
+        Result.Rows[mRow].Cells[mColumn].Pending := True;
       end;
     end;
-    mValue := '';
-    if (mColumn < 0) or not FStore.Effective(mEntry.Site, mEntry.Option, mValue) then
+    if mRow >= 0 then
     begin
-      Continue;
+      Result.Rows[mRow].Differs := CellsDiffer(Result.Rows[mRow].Cells);
     end;
-    mRow := -1;
-    for mIndex := 0 to High(Result.Rows) do
-    begin
-      if SameText(Result.Rows[mIndex].Name, mEntry.Option) then
-      begin
-        mRow := mIndex;
-      end;
-    end;
-    if mRow < 0 then
-    begin
-      mNewRow := Default(TAtlasProjectOptionRow);
-      mNewRow.Name := mEntry.Option;
-      mNewRow.Group := TAtlasProjectOptionGroup.Other;
-      mNewRow.IsList := mValue.Contains(';');
-      SetLength(mNewRow.Cells, Length(Result.Columns));
-      Result.Rows := Result.Rows + [mNewRow];
-      mRow := High(Result.Rows);
-    end;
-    if mColumn >= Length(Result.Rows[mRow].Cells) then
-    begin
-      SetLength(Result.Rows[mRow].Cells, Length(Result.Columns));
-    end;
-    Result.Rows[mRow].Cells[mColumn].Present := True;
-    Result.Rows[mRow].Cells[mColumn].Value := mValue;
-    Result.Rows[mRow].Cells[mColumn].Pending := True;
-    Result.Rows[mRow].Differs := CellsDiffer(Result.Rows[mRow].Cells);
   end;
 end;
 
@@ -279,6 +320,19 @@ begin
   end;
 end;
 
+procedure TAtlasProjectOptionsSession.DropProject(const AProject: string);
+var
+  mIndex: Integer;
+begin
+  for mIndex := FJournal.Count - 1 downto 0 do
+  begin
+    if SameText(FJournal[mIndex].Site.Project, AProject) then
+    begin
+      FJournal.Delete(mIndex);
+    end;
+  end;
+end;
+
 function TAtlasProjectOptionsSession.Save: Boolean;
 var
   mProject: string;
@@ -290,14 +344,14 @@ begin
   end;
   for mProject in PendingProjects do
   begin
-    if not FStore.Save(mProject) then
+    if FStore.Save(mProject) then
+    begin
+      DropProject(mProject);
+    end
+    else
     begin
       Result := False;
     end;
-  end;
-  if Result then
-  begin
-    FJournal.Clear;
   end;
 end;
 
@@ -323,12 +377,15 @@ begin
     begin
       mDone := FStore.Remove(mEntry.Site, mEntry.Option);
     end;
-    if not mDone then
+    if mDone then
+    begin
+      FJournal.Delete(mIndex);
+    end
+    else
     begin
       Result := False;
     end;
   end;
-  FJournal.Clear;
 end;
 
 end.

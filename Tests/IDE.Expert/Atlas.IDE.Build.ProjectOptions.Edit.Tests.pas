@@ -48,6 +48,14 @@ type
     procedure DiscardLeavesStoreAsBefore;
     [Test]
     procedure SaveCallsStoreOncePerProjectAndClearsPending;
+    [Test]
+    procedure FailedWriteLeavesNoJournalEntry;
+    [Test]
+    procedure FailedDiscardKeepsEntry;
+    [Test]
+    procedure OverlayWithoutStoreReturnsUnchangedCopy;
+    [Test]
+    procedure OverlayAppendsMissingRowAsOther;
   end;
 
 implementation
@@ -195,7 +203,7 @@ begin
   Assert.AreEqual('bin', mView.Rows[0].Cells[0].Value);
   Assert.IsTrue(mView.Rows[0].Cells[0].Pending);
   // Release/Win32 erbt in der IDE den neuen Basiswert, ist aber selbst nicht geändert.
-  Assert.AreEqual('out', mView.Rows[0].Cells[1].Value);
+  Assert.AreEqual('bin', mView.Rows[0].Cells[1].Value);
   Assert.IsFalse(mView.Rows[0].Cells[1].Pending);
   // Die Antwort des Aufrufers bleibt unverändert.
   Assert.AreEqual('out', mServer.Rows[0].Cells[0].Value);
@@ -260,6 +268,55 @@ begin
   Assert.AreEqual(cOther, FDouble.Saved[1]);
   Assert.IsFalse(FSession.HasPending);
   mProjects := nil;
+end;
+
+procedure TAtlasProjectOptionsEditTests.FailedWriteLeavesNoJournalEntry;
+begin
+  FDouble.Fail := True;
+  Assert.IsFalse(FSession.SetValue(Release32, cOption, 'x'));
+  Assert.IsFalse(FSession.ResetValue(Release32, cOption));
+  Assert.IsFalse(FSession.HasPending);
+end;
+
+procedure TAtlasProjectOptionsEditTests.FailedDiscardKeepsEntry;
+begin
+  FSession.SetValue(Release32, cOption, 'x');
+  FDouble.Fail := True;
+  Assert.IsFalse(FSession.Discard);
+  Assert.IsTrue(FSession.HasPending);
+  FDouble.Fail := False;
+  Assert.IsTrue(FSession.Discard);
+  Assert.IsFalse(FSession.HasPending);
+end;
+
+procedure TAtlasProjectOptionsEditTests.OverlayWithoutStoreReturnsUnchangedCopy;
+var
+  mSession: TAtlasProjectOptionsSession;
+  mView: TAtlasProjectOptionsView;
+begin
+  mSession := TAtlasProjectOptionsSession.Create(Default(TAtlasProjectOptionsStore));
+  try
+    mView := mSession.Overlay(ServerView('out'));
+    Assert.AreEqual(1, Integer(Length(mView.Rows)));
+    Assert.AreEqual('out', mView.Rows[0].Cells[1].Value);
+    Assert.IsFalse(mView.Rows[0].Cells[1].Pending);
+  finally
+    mSession.Free;
+  end;
+end;
+
+procedure TAtlasProjectOptionsEditTests.OverlayAppendsMissingRowAsOther;
+var
+  mView: TAtlasProjectOptionsView;
+begin
+  FSession.SetValue(Release32, 'DCC_Define', 'TEST');
+  mView := FSession.Overlay(ServerView('out'));
+  Assert.AreEqual(2, Integer(Length(mView.Rows)));
+  Assert.AreEqual('DCC_Define', mView.Rows[1].Name);
+  Assert.IsTrue(mView.Rows[1].Group = TAtlasProjectOptionGroup.Other);
+  Assert.AreEqual(2, Integer(Length(mView.Rows[1].Cells)));
+  Assert.IsTrue(mView.Rows[1].Cells[1].Pending);
+  Assert.AreEqual('TEST', mView.Rows[1].Cells[1].Value);
 end;
 
 initialization

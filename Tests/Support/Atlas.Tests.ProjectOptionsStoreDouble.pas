@@ -19,6 +19,7 @@ type
     FCalls: TList<string>;
     FSaveCount: Integer;
     FSaved: TList<string>;
+    FFail: Boolean;
     class function LevelKey(const ASite: TAtlasProjectOptionSite): string; static;
     class function CallSite(const ASite: TAtlasProjectOptionSite): string; static;
   public
@@ -43,6 +44,8 @@ type
     function Store: TAtlasProjectOptionsStore;
     property SaveCount: Integer read FSaveCount;
     property Saved: TList<string> read FSaved;
+    /// <summary>Schreiben, Entfernen und Speichern scheitern (protokolliert wird trotzdem).</summary>
+    property Fail: Boolean read FFail write FFail;
   end;
 
 implementation
@@ -153,23 +156,32 @@ function TAtlasProjectOptionsStoreDouble.WriteValue(const ASite: TAtlasProjectOp
   const AOption, AValue: string): Boolean;
 begin
   FCalls.Add('write|' + CallSite(ASite) + '|' + AOption + '|' + AValue);
-  Put(ASite, AOption, AValue);
-  Result := True;
+  Result := not FFail;
+  if Result then
+  begin
+    Put(ASite, AOption, AValue);
+  end;
 end;
 
 function TAtlasProjectOptionsStoreDouble.RemoveValue(const ASite: TAtlasProjectOptionSite;
   const AOption: string): Boolean;
 begin
   FCalls.Add('remove|' + CallSite(ASite) + '|' + AOption);
-  FValues.Remove(LevelKey(ASite) + '|' + AOption);
-  Result := True;
+  Result := not FFail;
+  if Result then
+  begin
+    FValues.Remove(LevelKey(ASite) + '|' + AOption);
+  end;
 end;
 
 function TAtlasProjectOptionsStoreDouble.SaveProject(const AProject: string): Boolean;
 begin
-  Inc(FSaveCount);
-  FSaved.Add(AProject);
-  Result := True;
+  Result := not FFail;
+  if Result then
+  begin
+    Inc(FSaveCount);
+    FSaved.Add(AProject);
+  end;
 end;
 
 function TAtlasProjectOptionsStoreDouble.Snapshot: string;
