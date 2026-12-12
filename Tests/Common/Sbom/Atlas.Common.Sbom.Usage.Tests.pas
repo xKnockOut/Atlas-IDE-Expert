@@ -236,6 +236,8 @@ begin
     'C:\P\Kasse.dpr', 'program Kasse; uses Vcl.Forms, MainForm in ''MainForm.pas''; begin end.',
     'C:\P\MainForm.pas', 'unit MainForm; interface uses Orders, Spring.Base; implementation uses Common.Util; end.',
     'C:\P\Orders.pas', 'unit Orders; interface uses Vcl.Forms, SPRING.Collections; implementation end.'))));
+  // Common.Util (Gruppenprojekt) ist ebenfalls Projekt-Unit: ohne eigene uses, aber bekannt.
+  mDocument.Units[3].UsesKnown := True;
   mDocument.Units[4].UsedUnits := TArray<string>.Create('Orders', 'Spring.Base', 'Common.Util');
   mDocument.Units[4].UsesKnown := True;
   mDocument.Units[5].UsedUnits := TArray<string>.Create('Vcl.Forms', 'SPRING.Collections');
