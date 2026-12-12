@@ -243,6 +243,24 @@ begin
   end;
 end;
 
+function TLinearLookupCheck.GrowingLoop(ANode: TSyntaxNode; const AReceiver: string): TSyntaxNode;
+begin
+  Result := nil;
+  ANode := ANode.Parent;
+  while (ANode <> nil) and (Result = nil) do
+  begin
+    if ANode.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod] then
+    begin
+      Exit;
+    end;
+    if IsLoop(ANode) and not FixedBounds(ANode) and GrowsIn(ANode, AReceiver) then
+    begin
+      Result := ANode;
+    end;
+    ANode := ANode.Parent;
+  end;
+end;
+
 procedure TLinearLookupCheck.CheckCall(ACall: TSyntaxNode);
 var
   mReceiver, mLoop: TSyntaxNode;
