@@ -78,6 +78,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Findings.Contract,
+  Atlas.Tests.SourceText,
   Rules.Contract,
   Rules.Trees,
   Rules.Engine,
@@ -364,18 +365,6 @@ begin
     'Bericht.pas')));
 end;
 
-/// <summary>Zeilen mit CRLF, auch nach der letzten.</summary>
-function Zeilen(const ALines: array of string): string;
-var
-  mLine: string;
-begin
-  Result := '';
-  for mLine in ALines do
-  begin
-    Result := Result + mLine + #13#10;
-  end;
-end;
-
 /// <summary>Index mit nachgebauten RTL-Units: System.Generics.Collections (Klasse TArray, TList&lt;T&gt;), System.JSON
 /// (inline-Rümpfe über Felder vom Typ TList&lt;T&gt; wie in Delphi 13), System.Types und System.Classes (Point inline).
 /// </summary>
@@ -383,13 +372,13 @@ function RtlIndex: ISymbolIndex;
 var
   mCollections, mJson, mTypes, mClasses: string;
 begin
-  mCollections := Zeilen(['unit System.Generics.Collections;', 'interface', 'type',
+  mCollections := TTestSource.Lines(['unit System.Generics.Collections;', 'interface', 'type',
     '  TArray = class', '  public', '    class function Leer: Integer;', '  end;',
     '  TList<T> = class', '  private', '    FCount: Integer;', '    function GetItem(AIndex: Integer): T;',
     '  public', '    property Count: Integer read FCount;', '    property Items[AIndex: Integer]: T read GetItem; default;',
     '  end;', 'implementation', 'class function TArray.Leer: Integer;', 'begin', '  Result := 0;', 'end;',
     'function TList<T>.GetItem(AIndex: Integer): T;', 'begin', '  Result := Default(T);', 'end;', 'end.']);
-  mJson := Zeilen(['unit System.JSON;', 'interface', 'uses', '  System.Generics.Collections;', 'type',
+  mJson := TTestSource.Lines(['unit System.JSON;', 'interface', 'uses', '  System.Generics.Collections;', 'type',
     '  TJSONValue = class', '  end;',
     '  TJSONArray = class(TJSONValue)', '  public type', '    TEnumerator = class', '    private',
     '      FIndex: Integer;', '      FArray: TJSONArray;', '    public',
@@ -407,9 +396,9 @@ begin
     'function TJSONArray.GetCount: Integer;', 'begin', '  Result := FElements.Count;', 'end;',
     'function TJSONArray.GetEnumerator: TEnumerator;', 'begin', '  Result := TEnumerator.Create;', 'end;',
     'function TJSONObject.GetCount: Integer;', 'begin', '  Result := FMembers.Count;', 'end;', 'end.']);
-  mTypes := Zeilen(['unit System.Types;', 'interface', 'type', '  TPoint = record', '    X, Y: Integer;', '  end;',
+  mTypes := TTestSource.Lines(['unit System.Types;', 'interface', 'type', '  TPoint = record', '    X, Y: Integer;', '  end;',
     'implementation', 'end.']);
-  mClasses := Zeilen(['unit System.Classes;', 'interface', 'uses', '  System.Types;',
+  mClasses := TTestSource.Lines(['unit System.Classes;', 'interface', 'uses', '  System.Types;',
     'function Point(AX, AY: Integer): TPoint; inline;', 'implementation', 'function Point(AX, AY: Integer): TPoint;',
     'begin', '  Result.X := AX;', '  Result.Y := AY;', 'end;', 'end.']);
   Result := Index;
@@ -422,8 +411,9 @@ end;
 /// <summary>Unit Bericht mit AUses im implementation-Teil, lokalen Variablen AVar und Rumpf ABody.</summary>
 function RtlUnit(const AUses: string; const AVar, ABody: array of string): string;
 begin
-  Result := Zeilen(['unit Bericht;', 'interface', 'procedure X;', 'implementation', 'uses', '  ' + AUses + ';',
-    'procedure X;', 'var']) + Zeilen(AVar) + Zeilen(['begin']) + Zeilen(ABody) + Zeilen(['end;', 'end.']);
+  Result := TTestSource.Lines(['unit Bericht;', 'interface', 'procedure X;', 'implementation', 'uses', '  ' + AUses + ';',
+    'procedure X;', 'var']) + TTestSource.Lines(AVar) + TTestSource.Lines(['begin']) + TTestSource.Lines(ABody) +
+    TTestSource.Lines(['end;', 'end.']);
 end;
 
 procedure TUnusedUsesTests.JsonEnumerationKeepsGenericsCollections;
