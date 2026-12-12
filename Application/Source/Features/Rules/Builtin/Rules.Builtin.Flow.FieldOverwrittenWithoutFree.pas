@@ -8,12 +8,16 @@
 //   - ein Feld der Klasse auf nil geprüft wird (Assigned, = nil, <> nil; auch im Kopf eines umschließenden if;
 //     auch ein anderes, auch ein Interface-Feld: Lazy-Aufbau mit if FTypes = nil),
 //   - FFeld schon zugewiesen wurde (auch nil) oder weitergegeben wird (rechte Seite, Argument),
-// bei Komponenten mit Owner, Feldern vom Typ Interface oder Record, lokalen Variablen sowie in Methoden, die nur
-// einmal laufen: Init, Initialize, AfterConstruction, Loaded, SetUp (DUnit), Methoden von DUnitX-Testklassen
-// (Attribute [Setup], [TearDown], [Test]), OnCreate-Behandlungen (FormCreate(Sender: TObject)) und Methoden,
-// die nur aus Konstruktoren der Klasse aufgerufen werden. Die Freigabe in einer Hilfsmethode davor wird nicht
-// verfolgt. Korrektur: FreeAndNil(FFeld) vor die Zuweisung, wenn sie als eigene Anweisung in einem begin-Block
-// steht.
+//   - eine Methode der Klasse aufgerufen wird, die FFeld freigibt, auf nil setzt oder weitergibt (Cancel,
+//     ReleaseThreads; eine Aufrufebene tief verfolgt),
+// wenn direkt nach der Zuweisung ein try … finally FFeld freigibt, bei Komponenten mit Owner, Feldern vom Typ
+// Interface oder Record, lokalen Variablen sowie in Methoden, die nur einmal laufen: Init, Initialize,
+// AfterConstruction, Loaded, SetUp (DUnit), Methoden von DUnitX-Testklassen (Attribute [Setup], [TearDown],
+// [Test]), OnCreate-Behandlungen (FormCreate(Sender: TObject)) und Methoden, deren Aufrufe in der Klasse oder
+// einer Vorfahrklasse derselben Unit alle aus Konstruktoren kommen oder davor wie oben abgesichert sind
+// (if FFeld = nil then Aufbauen; ReleaseThreads vor StartLoad). Records und Komponenten aus anderen Units
+// erkennt die Regel nur über den Index. Korrektur: FreeAndNil(FFeld) vor die Zuweisung, wenn sie als eigene
+// Anweisung in einem begin-Block steht.
 
 interface
 
@@ -88,10 +92,12 @@ type
     function IsFieldCreation(ANode: TSyntaxNode; const AFields, ALocals: TArray<string>): Boolean;
     function Creations(ARoutine: TSyntaxNode; const AFields, ALocals: TArray<string>): TArray<TSyntaxNode>;
     function ChecksAnyField(ANode: TSyntaxNode; const AFields: TArray<string>): Boolean;
-    function Guards(ANode: TSyntaxNode; const APath: string; const AFields: TArray<string>): Boolean;
+    function MethodReleases(const AClass, AMethod, APath: string; ADepth: Integer): Boolean;
+    function Guards(ANode: TSyntaxNode; const AClass, APath: string; const AFields: TArray<string>): Boolean;
     function Guarded(ARoutine, AAssign: TSyntaxNode; const APath: string; const AFields: TArray<string>): Boolean;
+    function FreedInFinallyAfter(AAssign: TSyntaxNode; const APath: string): Boolean;
     function RunsOnce(ARoutine: TSyntaxNode): Boolean;
-    function CalledOnlyFromConstructors(ARoutine: TSyntaxNode): Boolean;
+    function CallersGuard(ARoutine: TSyntaxNode; const APath: string): Boolean;
     function InsertFix(AAssign: TSyntaxNode; const APath: string): TArray<TRuleFix>;
     procedure ReportCreations(ARoutine: TSyntaxNode);
   public
@@ -99,6 +105,72 @@ type
     destructor Destroy; override;
     procedure Run;
   end;
+
+/// <summary>Name der Methode, die ANode (Aufruf oder Aufrufanweisung) ohne Empfänger oder über Self ruft; ''
+/// sonst.</summary>
+function CalledName(ANode: TSyntaxNode): string;
+var
+  mCallee: TSyntaxNode;
+begin
+  Result := '';
+  if not (ANode.Kind in [TSyntaxKind.CallStatement, TSyntaxKind.Call]) or (ANode.ChildCount = 0) then
+  begin
+    Exit;
+  end;
+  mCallee := ANode[0];
+  if (ANode.Kind = TSyntaxKind.CallStatement) and (mCallee.Kind = TSyntaxKind.Call) and (mCallee.ChildCount > 0) then
+  begin
+    mCallee := mCallee[0];
+  end;
+  Result := FreedPath(mCallee);
+end;
+
+/// <summary>Gibt ANode APath frei, setzt es auf nil oder gibt es als Argument weiter?</summary>
+function ReleasesPath(ANode: TSyntaxNode; const APath: string): Boolean;
+var
+  mFreed: string;
+  mToNil: Boolean;
+  mIndex: Integer;
+begin
+  Result := FreedBy(ANode, mFreed, mToNil) and SameText(mFreed, APath);
+  if Result then
+  begin
+    Exit;
+  end;
+  if (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount >= 2) then
+  begin
+    Result := SameText(FreedPath(ANode[0]), APath) and (ANode[1].Kind = TSyntaxKind.Literal) and
+      SameText(ANode[1].Name, 'nil');
+  end
+  else if ANode.Kind = TSyntaxKind.Call then
+  begin
+    for mIndex := 1 to ANode.ChildCount - 1 do
+    begin
+      Result := Result or SameText(FreedPath(ANode[mIndex]), APath);
+    end;
+  end;
+end;
+
+/// <summary>Aufrufe der Methode AName (ohne Empfänger oder über Self) in ARoutine.</summary>
+function CallsTo(ARoutine: TSyntaxNode; const AName: string): TArray<TSyntaxNode>;
+var
+  mName: string;
+  mFound: TArray<TSyntaxNode>;
+begin
+  mName := AName;
+  mFound := nil;
+  ARoutine.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if SameText(CalledName(ANode), mName) then
+      begin
+        mFound := mFound + [ANode];
+        Result := TSyntaxSearchStep.Skip;
+      end;
+    end);
+  Result := mFound;
+end;
 
 { TOverwriteCheck }
 
@@ -242,15 +314,47 @@ begin
   end;
 end;
 
-/// <summary>Gibt ANode APath frei, prüft Felder auf nil, weist APath zu oder gibt es weiter (rechte Seite,
-/// Argument)?</summary>
-function TOverwriteCheck.Guards(ANode: TSyntaxNode; const APath: string; const AFields: TArray<string>): Boolean;
+/// <summary>Gibt die Methode AMethod der Klasse AClass APath frei, setzt es auf nil oder gibt es weiter (Cancel,
+/// ReleaseThreads)? ADepth: wie viele Aufrufebenen weiter verfolgt werden.</summary>
+function TOverwriteCheck.MethodReleases(const AClass, AMethod, APath: string; ADepth: Integer): Boolean;
+var
+  mRoutine: TSyntaxNode;
+  mClass, mPath: string;
+  mDepth: Integer;
+begin
+  Result := False;
+  mClass := AClass;
+  mPath := APath;
+  mDepth := ADepth;
+  for mRoutine in FRoutines do
+  begin
+    if not Result and SameText(ClassOf(mRoutine), AClass) and SameText(MethodOf(mRoutine), AMethod) then
+    begin
+      Result := mRoutine.Search(
+        function(ANode: TSyntaxNode): TSyntaxSearchStep
+        begin
+          Result := TSyntaxSearchStep.Descend;
+          if ReleasesPath(ANode, mPath) or ((mDepth > 0) and (CalledName(ANode) <> '') and
+            MethodReleases(mClass, CalledName(ANode), mPath, mDepth - 1)) then
+          begin
+            Result := TSyntaxSearchStep.Found;
+          end;
+        end) <> nil;
+    end;
+  end;
+end;
+
+/// <summary>Gibt ANode APath frei, prüft Felder auf nil, weist APath zu, gibt es weiter (rechte Seite, Argument)
+/// oder ruft eine Methode von AClass, die APath freigibt?</summary>
+function TOverwriteCheck.Guards(ANode: TSyntaxNode; const AClass, APath: string;
+  const AFields: TArray<string>): Boolean;
 var
   mFreed: string;
   mToNil: Boolean;
   mIndex: Integer;
 begin
-  Result := (FreedBy(ANode, mFreed, mToNil) and SameText(mFreed, APath)) or ChecksAnyField(ANode, AFields);
+  Result := (FreedBy(ANode, mFreed, mToNil) and SameText(mFreed, APath)) or ChecksAnyField(ANode, AFields) or
+    ((CalledName(ANode) <> '') and MethodReleases(AClass, CalledName(ANode), APath, 1));
   if Result then
   begin
     Exit;
@@ -273,8 +377,13 @@ function TOverwriteCheck.Guarded(ARoutine, AAssign: TSyntaxNode; const APath: st
   const AFields: TArray<string>): Boolean;
 var
   mBefore: Integer;
+  mClass, mPath: string;
+  mFields: TArray<string>;
 begin
   mBefore := AAssign.StartOffset;
+  mClass := ClassOf(ARoutine);
+  mPath := APath;
+  mFields := AFields;
   Result := ARoutine.Search(
     function(ANode: TSyntaxNode): TSyntaxSearchStep
     begin
@@ -283,34 +392,78 @@ begin
       begin
         Result := TSyntaxSearchStep.Skip;
       end
-      else if (ANode.StartOffset < mBefore) and Guards(ANode, APath, AFields) then
+      else if (ANode.StartOffset < mBefore) and Guards(ANode, mClass, mPath, mFields) then
       begin
         Result := TSyntaxSearchStep.Found;
       end;
     end) <> nil;
 end;
 
-/// <summary>Wird die Methode nur aus Konstruktoren der Klasse aufgerufen (Init o. ä.)?</summary>
-function TOverwriteCheck.CalledOnlyFromConstructors(ARoutine: TSyntaxNode): Boolean;
+/// <summary>Steht direkt nach AAssign ein try … finally, das APath freigibt (Objekt nur für die Dauer der Methode)?
+/// </summary>
+function TOverwriteCheck.FreedInFinallyAfter(AAssign: TSyntaxNode; const APath: string): Boolean;
 var
-  mOther: TSyntaxNode;
-  mFromConstructor: Boolean;
+  mParent, mFinal: TSyntaxNode;
+  mIndex: Integer;
+  mPath: string;
 begin
-  mFromConstructor := False;
+  Result := False;
+  mParent := AAssign.Parent;
+  if mParent = nil then
+  begin
+    Exit;
+  end;
+  mPath := APath;
+  for mIndex := 0 to mParent.ChildCount - 2 do
+  begin
+    if (mParent[mIndex] = AAssign) and (mParent[mIndex + 1].Kind = TSyntaxKind.TryStatement) then
+    begin
+      mFinal := mParent[mIndex + 1].FindChild(TSyntaxKind.FinallyBlock);
+      Result := (mFinal <> nil) and (mFinal.Search(
+        function(ANode: TSyntaxNode): TSyntaxSearchStep
+        begin
+          Result := TSyntaxSearchStep.Descend;
+          if ReleasesPath(ANode, mPath) then
+          begin
+            Result := TSyntaxSearchStep.Found;
+          end;
+        end) <> nil);
+    end;
+  end;
+end;
+
+/// <summary>Wird die Methode in der Klasse oder einer Vorfahrklasse der Unit aufgerufen, und kommt jeder Aufruf
+/// aus einem Konstruktor oder steht hinter einer Absicherung für APath (nil-Prüfung eines Feldes des Aufrufers,
+/// Freigabe, Methode, die APath freigibt)? Lazy-Aufbau (if FRefs = nil then BuildRefs) und Schablonenmethoden
+/// der Basisklasse (if FHost <> nil then Exit; BuildRows).</summary>
+function TOverwriteCheck.CallersGuard(ARoutine: TSyntaxNode; const APath: string): Boolean;
+var
+  mOther, mCall, mClassNode: TSyntaxNode;
+  mChain: TArray<string>;
+  mEndsKnown, mFound, mConstructor: Boolean;
+  mCallerClass: string;
+begin
+  mChain := FTypes.ComponentChain(DeclaredClassName(ClassOf(ARoutine)), mEndsKnown);
+  mFound := False;
   Result := True;
   for mOther in FRoutines do
   begin
-    if Result and (mOther <> ARoutine) and SameText(ClassOf(mOther), ClassOf(ARoutine)) and
-      CallsMethod(mOther, MethodOf(ARoutine)) then
+    mCallerClass := DeclaredClassName(ClassOf(mOther));
+    if Result and (mOther <> ARoutine) and (mCallerClass <> '') and (IndexText(mCallerClass, mChain) >= 0) then
     begin
-      Result := StartsWithWord(FContext.Text, mOther, 'constructor');
-      mFromConstructor := True;
+      mConstructor := StartsWithWord(FContext.Text, mOther, 'constructor');
+      mClassNode := FindClassType(FContext.Tree.Root, mCallerClass);
+      for mCall in CallsTo(mOther, MethodOf(ARoutine)) do
+      begin
+        mFound := True;
+        Result := Result and (mConstructor or Guarded(mOther, mCall, APath, ClassFields(mClassNode)));
+      end;
     end;
   end;
-  Result := Result and mFromConstructor;
+  Result := Result and mFound;
 end;
 
-/// <summary>Methode, die nur einmal läuft oder deren Feld ein anderer Aufruf vorher freigibt.</summary>
+/// <summary>Methode, die nur einmal läuft.</summary>
 function TOverwriteCheck.RunsOnce(ARoutine: TSyntaxNode): Boolean;
 var
   mName, mHead: string;
@@ -318,7 +471,7 @@ begin
   mName := MethodOf(ARoutine);
   mHead := Trim(Text(ARoutine));
   Result := MatchText(mName, cOnceMethods) or IsTestClass(ClassOf(ARoutine)) or
-    IsSenderHandler(mName, mHead, 'Create') or CalledOnlyFromConstructors(ARoutine);
+    IsSenderHandler(mName, mHead, 'Create');
 end;
 
 /// <summary>FreeAndNil(FFeld); vor AAssign, wenn die Zuweisung als eigene Anweisung in einem begin-Block steht.
@@ -354,7 +507,8 @@ begin
   for mAssign in Creations(ARoutine, mFields, LocalNames(ARoutine)) do
   begin
     mPath := FreedPath(mAssign[0]);
-    if not Guarded(ARoutine, mAssign, mPath, mAllFields) and not RunsOnce(ARoutine) then
+    if not Guarded(ARoutine, mAssign, mPath, mAllFields) and not RunsOnce(ARoutine) and
+      not FreedInFinallyAfter(mAssign, mPath) and not CallersGuard(ARoutine, mPath) then
     begin
       FReport.Add(NodeRange(mAssign), cTexts[TFieldOverwrittenText.Overwritten].Fmt([mPath, MethodOf(ARoutine)]),
         TRuleConfidence.Medium, InsertFix(mAssign, mPath));

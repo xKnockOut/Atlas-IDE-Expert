@@ -53,13 +53,30 @@ type
     procedure MethodsOfTestClassesAreSilent;
     [Test]
     procedure MessageNamesFieldAndMethod;
+    [Test]
+    procedure RecordFieldNotReported;
+    [Test]
+    procedure FreedInFinallyOfSameMethodNotReported;
+    [Test]
+    procedure NilGuardAtEveryCallerNotReported;
+    [Test]
+    procedure ComponentWithOwnerNotReported;
+    [Test]
+    procedure FreedBeforeInSameMethodNotReported;
+    [Test]
+    procedure BuildRowsCalledOnceByBaseNotReported;
+    [Test]
+    procedure RepeatedCallStillReported;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Rules.Builtin.Flow.FieldOverwrittenWithoutFree,
   Atlas.Tests.RuleAssert,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract;
 
@@ -270,6 +287,163 @@ begin
   Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.IsTrue(Pos('FZeilen', mFindings[0].Message) > 0);
   Assert.IsTrue(Pos('Neuladen', mFindings[0].Message) > 0);
+end;
+
+/// <summary>Index mit einer Unit Fremd, die den Typ AName der Art AKind (mit Vorfahr AAncestor, '' ohne) enthält.
+/// </summary>
+function ForeignIndex(const AName: string; AKind: TIndexSymbolKind; const AAncestor: string): ISymbolIndex;
+var
+  mUnit: TUnitIndex;
+  mSymbol: TIndexSymbol;
+begin
+  mSymbol := Default(TIndexSymbol);
+  mSymbol.Name := AName;
+  mSymbol.Kind := AKind;
+  if AAncestor <> '' then
+  begin
+    mSymbol.Ancestors := TArray<string>.Create(AAncestor);
+  end;
+  mUnit := Default(TUnitIndex);
+  mUnit.UnitName := 'Fremd';
+  mUnit.FileName := 'Fremd.pas';
+  mUnit.Symbols := [mSymbol];
+  Result := TSymbolIndex.Create;
+  Result.AddUnit(mUnit);
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.RecordFieldNotReported;
+const
+  cForeign = 'unit U;'#10'interface'#10'type'#10'  TLeiste = class'#10'  private'#10'    FDock: TDock;'#10 +
+    '  public'#10'    procedure DockTop;'#10'  end;'#10'implementation'#10 +
+    'procedure TLeiste.DockTop;'#10'begin'#10'  FDock := TDock.Create(1);'#10'end;'#10'end.';
+begin
+  // Record mit Konstruktor in derselben Unit (Placement, Documentation.View, ScopeBox).
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create,
+    'unit U;'#10'interface'#10'type'#10'  TDock = record'#10'    constructor Create(A: Integer);'#10'  end;'#10 +
+    '  TLeiste = class'#10'  private'#10'    FDock: TDock;'#10'  public'#10'    procedure DockTop;'#10'  end;'#10 +
+    'implementation'#10'procedure TLeiste.DockTop;'#10'begin'#10'  FDock := TDock.Create(1);'#10'end;'#10'end.');
+  // Record aus einer anderen Unit: nur über den Index erkennbar.
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TFieldOverwrittenWithoutFreeRule.Create, cForeign,
+    ForeignIndex('TDock', TIndexSymbolKind.RecordType, ''), '', 'U.pas'))));
+  // Entscheidend ist der aufgelöste Typ: Derselbe Name als Klasse wird gemeldet.
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TFieldOverwrittenWithoutFreeRule.Create, cForeign,
+    ForeignIndex('TDock', TIndexSymbolKind.ClassType, ''), '', 'U.pas'))));
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.FreedInFinallyOfSameMethodNotReported;
+begin
+  // Das Objekt lebt nur für die Dauer der Methode (SelectionBarValues.Fill).
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create,
+    ReloadUnit('  FZeilen := TStringList.Create;'#10'  try'#10'    FZeilen.Add(''x'');'#10'  finally'#10 +
+    '    FreeAndNil(FZeilen);'#10'  end;'#10));
+  // Gibt das finally ein anderes Feld frei, bleibt der Befund.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create,
+    ReloadUnit('  FZeilen := TStringList.Create;'#10'  try'#10'    FZeilen.Add(''x'');'#10'  finally'#10 +
+    '    FreeAndNil(FRest);'#10'  end;'#10), 1);
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.NilGuardAtEveryCallerNotReported;
+const
+  cRest = 'procedure TBericht.Rest;'#10'begin'#10'  FRest := TObject.Create;'#10'end;'#10;
+begin
+  // Lazy-Aufbau beim Aufrufer (Marks, Page.Host, Graph, PublicMembers.Files, Unwrap.Hosting.Command).
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, ReportUnit(cRest +
+    'procedure TBericht.Neuladen;'#10'begin'#10'  if FRest = nil then'#10'    Rest;'#10'end;'#10));
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, ReportUnit(cRest +
+    'procedure TBericht.Neuladen;'#10'begin'#10'  if not Assigned(FRest) then'#10'  begin'#10'    Rest;'#10 +
+    '  end;'#10'end;'#10));
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, ReportUnit(cRest +
+    'procedure TBericht.Neuladen;'#10'begin'#10'  if FRest <> nil then'#10'  begin'#10'    Exit;'#10'  end;'#10 +
+    '  Rest;'#10'end;'#10 + 'constructor TBericht.Create;'#10'begin'#10'  inherited Create;'#10'  Rest;'#10'end;'#10));
+  // Ein ungeschützter Aufrufer reicht für den Befund.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, ReportUnit(cRest +
+    'procedure TBericht.Neuladen;'#10'begin'#10'  if FRest = nil then'#10'    Rest;'#10'end;'#10 +
+    'procedure TBericht.Init;'#10'begin'#10'  Rest;'#10'end;'#10'procedure TBericht.Destroy;'#10'begin'#10 +
+    '  Rest;'#10'end;'#10), 1);
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.ComponentWithOwnerNotReported;
+const
+  cPart = 'unit U;'#10'interface'#10'type'#10'  TTeil = class'#10'  private'#10'    FPage: TObject;'#10 +
+    '    FBox: TWahl;'#10'  public'#10'    procedure AddBox;'#10'  end;'#10'implementation'#10 +
+    'procedure TTeil.AddBox;'#10'begin'#10'  FBox := TWahl.Create(%s);'#10'end;'#10'end.';
+begin
+  // Komponente aus einer anderen Unit (Vorfahr TComboBox) mit Owner-Feld: Der Owner gibt frei (Page.General u. a.).
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TFieldOverwrittenWithoutFreeRule.Create,
+    Format(cPart, ['FPage']), ForeignIndex('TWahl', TIndexSymbolKind.ClassType, 'TComboBox'), '', 'U.pas'))));
+  // Ohne Owner gibt niemand frei.
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TFieldOverwrittenWithoutFreeRule.Create,
+    Format(cPart, ['nil']), ForeignIndex('TWahl', TIndexSymbolKind.ClassType, 'TComboBox'), '', 'U.pas'))));
+  // Keine Komponente: Das Argument ist kein Owner.
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TFieldOverwrittenWithoutFreeRule.Create,
+    Format(cPart, ['FPage']), ForeignIndex('TWahl', TIndexSymbolKind.ClassType, 'TStringList'), '', 'U.pas'))));
+end;
+
+/// <summary>Unit mit TLader (Feld FThread: TThread), Methoden StartLoad, StartFor, ReleaseThreads und dem
+/// Implementierungsteil AImplementation.</summary>
+function LoaderUnit(const AImplementation: string): string;
+begin
+  Result := 'unit U;'#10'interface'#10'type'#10'  TLader = class'#10'  private'#10'    FThread: TThread;'#10 +
+    '    procedure StartLoad;'#10'    procedure ReleaseThreads;'#10'  public'#10'    procedure StartFor;'#10 +
+    '    procedure Cancel;'#10'  end;'#10'implementation'#10 + AImplementation + 'end.';
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.FreedBeforeInSameMethodNotReported;
+const
+  cStartLoad = 'procedure TLader.StartLoad;'#10'begin'#10'  FThread := TThread.Create(True);'#10'end;'#10;
+  cRelease = 'procedure TLader.ReleaseThreads;'#10'begin'#10'  FThread := nil;'#10'end;'#10;
+begin
+  // Dieselbe Methode ruft vorher eine Methode, die das Feld weitergibt (IdeValues: Cancel -> Release(FDeferred)).
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, LoaderUnit(
+    'procedure TLader.Cancel;'#10'begin'#10'  if FThread <> nil then'#10'    Retire(FThread);'#10'end;'#10 +
+    'procedure TLader.StartFor;'#10'begin'#10'  Cancel;'#10'  FThread := TThread.Create(True);'#10'end;'#10));
+  // Eine Ebene tiefer: Cancel ruft ReleaseThreads, das das Feld auf nil setzt.
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, LoaderUnit(cRelease +
+    'procedure TLader.Cancel;'#10'begin'#10'  ReleaseThreads;'#10'end;'#10 +
+    'procedure TLader.StartFor;'#10'begin'#10'  Cancel;'#10'  FThread := TThread.Create(True);'#10'end;'#10));
+  // Der einzige Aufrufer gibt vorher frei (IssueLoad: StartFor ruft ReleaseThreads vor StartLoad).
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, LoaderUnit(cStartLoad + cRelease +
+    'procedure TLader.StartFor;'#10'begin'#10'  ReleaseThreads;'#10'  StartLoad;'#10'end;'#10));
+  // Die vorher gerufene Methode lässt das Feld in Ruhe: weiter gemeldet.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, LoaderUnit(cStartLoad +
+    'procedure TLader.ReleaseThreads;'#10'begin'#10'  Sleep(1);'#10'end;'#10 +
+    'procedure TLader.StartFor;'#10'begin'#10'  ReleaseThreads;'#10'  StartLoad;'#10'end;'#10), 1);
+end;
+
+/// <summary>Basisklasse TBasis ruft in Build die abstrakte BuildRows hinter AGuard; TTeil legt dort FRows an.
+/// </summary>
+function SectionUnit(const AGuard: string): string;
+begin
+  Result := 'unit U;'#10'interface'#10'type'#10'  TBasis = class'#10'  private'#10'    FHost: IHost;'#10 +
+    '    FClosed: Boolean;'#10'  protected'#10'    procedure BuildRows; virtual; abstract;'#10'  public'#10 +
+    '    procedure Build(const AHost: IHost);'#10'  end;'#10'  TTeil = class(TBasis)'#10'  private'#10 +
+    '    FRows: TStringList;'#10'  protected'#10'    procedure BuildRows; override;'#10'  end;'#10 +
+    'implementation'#10'procedure TBasis.Build(const AHost: IHost);'#10'begin'#10 + AGuard +
+    '  FHost := AHost;'#10'  BuildRows;'#10'end;'#10'procedure TTeil.BuildRows;'#10'begin'#10 +
+    '  FRows := TStringList.Create;'#10'end;'#10'end.';
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.BuildRowsCalledOnceByBaseNotReported;
+begin
+  // Schablonenmethode der Basisklasse (TAtlasSettingsSection.Build -> BuildRows) mit Guard.
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create,
+    SectionUnit('  if FClosed or (FHost <> nil) then'#10'  begin'#10'    Exit;'#10'  end;'#10));
+  // Ohne Guard baut jeder Aufruf von Build neu auf.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, SectionUnit(''), 1);
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.RepeatedCallStillReported;
+const
+  cLoader = 'unit U;'#10'interface'#10'type'#10'  TLaden = class'#10'  private'#10'    FList: TList;'#10 +
+    '  public'#10'    procedure Load;'#10'    procedure Twice;'#10'  end;'#10'implementation'#10 +
+    'procedure TLaden.Load;'#10'begin'#10'  FList := TList.Create;'#10'end;'#10;
+begin
+  // Öffentliche Methode ohne Guard und Freigabe, ohne Aufrufer in der Unit.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, cLoader + 'procedure TLaden.Twice;'#10'begin'#10 +
+    '  Sleep(1);'#10'end;'#10'end.', 1);
+  // Mehrfach ohne Guard aufgerufen.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, cLoader + 'procedure TLaden.Twice;'#10'begin'#10 +
+    '  Load;'#10'  Load;'#10'end;'#10'end.', 1);
 end;
 
 initialization
