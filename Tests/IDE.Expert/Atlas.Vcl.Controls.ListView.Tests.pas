@@ -21,7 +21,9 @@ type
   private
     FForm: TForm;
     FList: TAtlasListView;
+    FRequests: string;
     procedure AddRow(const ACells: array of string; AData: Integer);
+    procedure SortRequested(Sender: TObject; AColumn: Integer; ADescending: Boolean);
     /// <summary>Texte der Spalte AColumn in der Reihenfolge der Liste, mit Komma getrennt.</summary>
     function Column(AColumn: Integer): string;
   public
@@ -48,7 +50,15 @@ type
     [Test]
     procedure ColumnClickSortsAndSecondClickReverses;
     [Test]
-    procedure SortTieKeepsDataOrder;
+    procedure SortTieKeepsOrderInBothDirections;
+    [Test]
+    procedure TryParseQuantityReadsNumbersWithUnits;
+    [Test]
+    procedure CompareCellTextsSortsSizesByBytes;
+    [Test]
+    procedure VirtualListAsksDataSource;
+    [Test]
+    procedure ResortAppliesSortAfterRefill;
     [Test]
     procedure MarkSortedSetsArrowWithoutMovingRows;
     [Test]
@@ -88,6 +98,7 @@ end;
 
 procedure TAtlasListViewTests.TearDown;
 begin
+  FRequests := '';
   FForm.Free;
   FForm := nil;
   FList := nil;
@@ -292,16 +303,89 @@ begin
   Assert.IsTrue(mItem.fmt and HDF_SORTDOWN <> 0, 'Pfeil abwärts');
 end;
 
-procedure TAtlasListViewTests.SortTieKeepsDataOrder;
+procedure TAtlasListViewTests.SortTieKeepsOrderInBothDirections;
 begin
   FList.AddColumn('Name', 100);
-  AddRow(['x'], 2);
-  AddRow(['x'], 0);
-  AddRow(['x'], 1);
+  FList.AddColumn('Wert', 60);
+  AddRow(['x', '1'], 2);
+  AddRow(['y', '2'], 0);
+  AddRow(['x', '1'], 1);
   FList.SortBy(0, False);
-  Assert.AreEqual(0, Integer(NativeInt(FList.Items[0].Data)));
+  Assert.AreEqual(2, Integer(NativeInt(FList.Items[0].Data)), 'aufsteigend: alte Reihenfolge');
   Assert.AreEqual(1, Integer(NativeInt(FList.Items[1].Data)));
-  Assert.AreEqual(2, Integer(NativeInt(FList.Items[2].Data)));
+  FList.SortBy(0, True);
+  Assert.AreEqual('y', FList.Items[0].Caption, 'absteigend');
+  Assert.AreEqual(2, Integer(NativeInt(FList.Items[1].Data)), 'absteigend: Gleichstand bleibt');
+  Assert.AreEqual(1, Integer(NativeInt(FList.Items[2].Data)));
+end;
+
+procedure TAtlasListViewTests.TryParseQuantityReadsNumbersWithUnits;
+var
+  mValue: Double;
+begin
+  Assert.IsTrue(TAtlasListView.TryParseQuantity('1,7 MB', mValue), 'MB');
+  Assert.AreEqual(Double(1.7 * 1048576), mValue, 1, 'MB in Bytes');
+  Assert.IsTrue(TAtlasListView.TryParseQuantity('454 KB', mValue), 'KB');
+  Assert.AreEqual(Double(454 * 1024), mValue, 0.5);
+  Assert.IsTrue(TAtlasListView.TryParseQuantity('12 ms', mValue), 'ms');
+  Assert.AreEqual(Double(0.012), mValue, 0.0000001);
+  Assert.IsTrue(TAtlasListView.TryParseQuantity('-3', mValue), 'negativ');
+  Assert.AreEqual(Double(-3), mValue, 0);
+  Assert.IsTrue(TAtlasListView.TryParseQuantity('9 %', mValue), 'Prozent');
+  Assert.IsTrue(TAtlasListView.TryParseQuantity('1.5', mValue), 'Punkt');
+  Assert.AreEqual(Double(1.5), mValue, 0);
+  Assert.IsFalse(TAtlasListView.TryParseQuantity('Datei2', mValue), 'Text');
+  Assert.IsFalse(TAtlasListView.TryParseQuantity('2533 / 16000', mValue), 'Bruch');
+  Assert.IsFalse(TAtlasListView.TryParseQuantity('1.234.567', mValue), 'zwei Trennzeichen');
+  Assert.IsFalse(TAtlasListView.TryParseQuantity('', mValue), 'leer');
+  Assert.IsFalse(TAtlasListView.TryParseQuantity('3,', mValue), 'endet auf Trennzeichen');
+end;
+
+procedure TAtlasListViewTests.CompareCellTextsSortsSizesByBytes;
+begin
+  Assert.IsTrue(TAtlasListView.CompareCellTexts('454 KB', '1,7 MB') < 0, 'KB vor MB');
+  Assert.IsTrue(TAtlasListView.CompareCellTexts('1,15', '1,7') < 0, 'Dezimalstellen als Wert');
+  Assert.IsTrue(TAtlasListView.CompareCellTexts('-5', '3') < 0, 'negativ zuerst');
+  Assert.IsTrue(TAtlasListView.CompareCellTexts('Beta', 'alpha') > 0, 'Text ohne Groß-/Kleinschreibung');
+  Assert.IsTrue(TAtlasListView.CompareCellTexts('Datei2', 'Datei10') < 0, 'natürlich');
+end;
+
+procedure TAtlasListViewTests.SortRequested(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+begin
+  FRequests := FRequests + Format('%d:%s;', [AColumn, BoolToStr(ADescending, True)]);
+end;
+
+procedure TAtlasListViewTests.VirtualListAsksDataSource;
+begin
+  FList.AddColumn('Name', 100);
+  FList.AddColumn('Wert', 60);
+  FList.OwnerData := True;
+  FList.HandleNeeded;
+  FList.Sortable := True;
+  TListViewAccess(FList).ColClick(FList.Columns[1]);
+  Assert.AreEqual('', FRequests, 'ohne Handler keine Anfrage');
+  FList.OnSortRequest := SortRequested;
+  TListViewAccess(FList).ColClick(FList.Columns[0]);
+  TListViewAccess(FList).ColClick(FList.Columns[0]);
+  Assert.AreEqual('0:False;0:True;', FRequests);
+  Assert.AreEqual(0, FList.SortColumn);
+  Assert.IsTrue(FList.SortDescending);
+end;
+
+procedure TAtlasListViewTests.ResortAppliesSortAfterRefill;
+begin
+  FList.AddColumn('Name', 100);
+  FList.Resort;
+  AddRow(['b'], 0);
+  AddRow(['a'], 1);
+  Assert.AreEqual('b,a', Column(0), 'ohne Sortierung bleibt die Reihenfolge');
+  FList.SortBy(0, True);
+  FList.Items.Clear;
+  AddRow(['a'], 0);
+  AddRow(['c'], 1);
+  AddRow(['b'], 2);
+  FList.Resort;
+  Assert.AreEqual('c,b,a', Column(0), 'nach neuem Füllen');
 end;
 
 procedure TAtlasListViewTests.RowsTextJoinsCellsWithTab;

@@ -20,8 +20,13 @@
 // - Sortable: Klick auf den Spaltenkopf sortiert nach dieser Spalte, ein
 //   zweiter Klick kehrt um; Zahlen im Text zählen als Zahlen („9 %“ vor
 //   „15 %“). Der Pfeil im Kopf zeigt Spalte und Richtung. Gleichstand
-//   entscheiden die anderen Spalten, dann Data (die Sortierung von Windows ist
-//   nicht stabil). Nicht für virtuelle Listen (OwnerData).
+//   entscheiden die anderen Spalten, dann die Reihenfolge vor dem Sortieren
+//   (die Sortierung von Windows ist nicht stabil, #3878). Zahlen mit Einheit
+//   („1,7 MB“, „454 KB“, „12 ms“, „9 %“) zählen als Werte, Größen in Bytes.
+//   Virtuelle Listen (OwnerData) sortiert die Datenquelle über OnSortRequest;
+//   danach zeichnet die Liste neu. Resort wendet die Sortierung nach neuem
+//   Füllen wieder an. Listen mit fachlicher Reihenfolge (Aufrufstapel,
+//   Zeitachse, Rangliste) lassen Sortable aus.
 // - Gepuffert gezeichnet (LVS_EX_DOUBLEBUFFER): Beim Überfahren mit der Maus
 //   zeichnet die Liste unter dem IDE-Stil die Zeilen neu und flackerte ohne
 //   Puffer. Die VCL setzt die erweiterten Stile bei Änderungen (RowSelect,
@@ -33,11 +38,18 @@ interface
 uses
   Winapi.Messages,
   System.Classes,
+  System.Generics.Collections,
   Vcl.ComCtrls;
 
 type
+  /// <summary>Virtuelle Liste: Die Datenquelle soll nach Spalte AColumn sortieren (#3878).</summary>
+  TAtlasListSortEvent = procedure(Sender: TObject; AColumn: Integer; ADescending: Boolean) of object;
+
   TAtlasListView = class(TListView)
   private
+    FOnSortRequest: TAtlasListSortEvent;
+    /// <summary>Position jeder Zeile vor dem Sortieren (nur während SortBy), für stabilen Gleichstand.</summary>
+    FOrder: TDictionary<TListItem, Integer>;
     FFillColumn: Integer;
     FFillMinWidth96: Integer;
     FSortable: Boolean;
@@ -48,6 +60,8 @@ type
     class function DigitsEnd(const AText: string; AFrom: Integer): Integer; static;
     /// <summary>Ziffernfolgen als Zahlen vergleichen (führende Nullen zählen nicht, ohne Überlauf).</summary>
     class function CompareDigits(const ALeft, ARight: string): Integer; static;
+    /// <summary>Einheit am Ende einer Zahl als Faktor (Bytes, Sekunden, Prozent); False für unbekannte.</summary>
+    class function UnitFactor(const AUnit: string; out AFactor: Double): Boolean; static;
     function CompareCells(AItem1, AItem2: TListItem): Integer;
     procedure CompareRows(Sender: TObject; Item1, Item2: TListItem; Data: Integer; var Compare: Integer);
     procedure ShowSortMark;
@@ -82,17 +96,27 @@ type
     procedure FitColumnsToContent(AMaxWidth96: Integer);
     /// <summary>Nach Spalte AColumn sortieren (-1: nicht sortiert) und den Pfeil im Kopf setzen.</summary>
     procedure SortBy(AColumn: Integer; ADescending: Boolean);
+    /// <summary>Die aktuelle Sortierung erneut anwenden (nach neuem Füllen); ohne Sortierung nichts.</summary>
+    procedure Resort;
     /// <summary>Nur den Pfeil im Kopf auf Spalte AColumn setzen (-1: keiner), ohne die Zeilen
     /// umzustellen: für Listen, die der Aufrufer selbst sortiert (z. B. Größen nach Bytes statt nach Text).</summary>
     procedure MarkSorted(AColumn: Integer; ADescending: Boolean);
     /// <summary>Vergleich wie im Explorer: Ziffernfolgen als Zahlen, sonst ohne Groß-/Kleinschreibung.</summary>
     class function CompareNatural(const ALeft, ARight: string): Integer; static;
+    /// <summary>Zahl mit optionaler Einheit („1,7 MB“, „-3“, „12 ms“, „9 %“) als Wert in der Grundeinheit.
+    /// </summary>
+    class function TryParseQuantity(const AText: string; out AValue: Double): Boolean; static;
+    /// <summary>Zellen vergleichen: beide Zahlen (mit Einheit) nach Wert, sonst CompareNatural.</summary>
+    class function CompareCellTexts(const ALeft, ARight: string): Integer; static;
     /// <summary>Eine Zeile je Eintrag von AList, die Zellen durch Tabulatoren getrennt (Kopieren, Tests).</summary>
     class function RowsText(AList: TListView): TArray<string>; static;
     /// <summary>Klick auf den Spaltenkopf sortiert (zweiter Klick kehrt um).</summary>
     property Sortable: Boolean read FSortable write FSortable;
     property SortColumn: Integer read FSortColumn;
     property SortDescending: Boolean read FSortDescending;
+    /// <summary>Virtuelle Liste (OwnerData): sortiert die Datenquelle; ohne Handler sortiert ein Klick nicht.
+    /// </summary>
+    property OnSortRequest: TAtlasListSortEvent read FOnSortRequest write FOnSortRequest;
   end;
 
 implementation
@@ -359,49 +383,161 @@ begin
   end;
 end;
 
+class function TAtlasListView.UnitFactor(const AUnit: string; out AFactor: Double): Boolean;
+const
+  cUnits: array[0..14] of string = ('', '%', 'B', 'BYTES', 'KB', 'KIB', 'MB', 'MIB', 'GB', 'GIB', 'TB', 'TIB',
+    'MS', 'S', 'µS');
+  cFactors: array[0..14] of Double = (1, 1, 1, 1, 1024.0, 1024.0, 1048576.0, 1048576.0, 1073741824.0,
+    1073741824.0, 1099511627776.0, 1099511627776.0, 0.001, 1, 0.000001);
+var
+  mIndex: Integer;
+begin
+  AFactor := 1;
+  for mIndex := Low(cUnits) to High(cUnits) do
+  begin
+    if SameText(AUnit, cUnits[mIndex]) then
+    begin
+      AFactor := cFactors[mIndex];
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+class function TAtlasListView.TryParseQuantity(const AText: string; out AValue: Double): Boolean;
+var
+  mText, mNumber: string;
+  mPos, mStart: Integer;
+  mFactor: Double;
+  mSeparator: Boolean;
+  mSettings: TFormatSettings;
+begin
+  AValue := 0;
+  Result := False;
+  mText := AText.Trim;
+  mPos := 1;
+  if (mPos <= Length(mText)) and CharInSet(mText[mPos], ['-', '+']) then
+  begin
+    Inc(mPos);
+  end;
+  mStart := mPos;
+  mSeparator := False;
+  while (mPos <= Length(mText)) and (CharInSet(mText[mPos], ['0'..'9']) or
+    (not mSeparator and CharInSet(mText[mPos], [',', '.']))) do
+  begin
+    if not CharInSet(mText[mPos], ['0'..'9']) then
+    begin
+      mSeparator := True;
+    end;
+    Inc(mPos);
+  end;
+  // Mindestens eine Ziffer, die Zahl endet nicht auf dem Trennzeichen.
+  if (mPos = mStart) or not CharInSet(mText[mPos - 1], ['0'..'9']) or not CharInSet(mText[mStart], ['0'..'9']) then
+  begin
+    Exit;
+  end;
+  if not UnitFactor(Copy(mText, mPos, MaxInt).Trim, mFactor) then
+  begin
+    Exit;
+  end;
+  mNumber := Copy(mText, 1, mPos - 1).Replace(',', '.');
+  mSettings := TFormatSettings.Invariant;
+  Result := TryStrToFloat(mNumber, AValue, mSettings);
+  if Result then
+  begin
+    AValue := AValue * mFactor;
+  end;
+end;
+
+class function TAtlasListView.CompareCellTexts(const ALeft, ARight: string): Integer;
+var
+  mLeft, mRight: Double;
+begin
+  if TryParseQuantity(ALeft, mLeft) and TryParseQuantity(ARight, mRight) then
+  begin
+    Result := CompareValue(mLeft, mRight);
+    if Result <> 0 then
+    begin
+      Exit;
+    end;
+  end;
+  Result := CompareNatural(ALeft, ARight);
+end;
+
 function TAtlasListView.CompareCells(AItem1, AItem2: TListItem): Integer;
 var
   mIndex: Integer;
 begin
-  Result := CompareNatural(CellText(AItem1, FSortColumn), CellText(AItem2, FSortColumn));
+  Result := CompareCellTexts(CellText(AItem1, FSortColumn), CellText(AItem2, FSortColumn));
   mIndex := 0;
   while (Result = 0) and (mIndex < Columns.Count) do
   begin
     if mIndex <> FSortColumn then
     begin
-      Result := CompareNatural(CellText(AItem1, mIndex), CellText(AItem2, mIndex));
+      Result := CompareCellTexts(CellText(AItem1, mIndex), CellText(AItem2, mIndex));
     end;
     Inc(mIndex);
-  end;
-  if Result = 0 then
-  begin
-    Result := CompareValue(NativeInt(AItem1.Data), NativeInt(AItem2.Data));
   end;
 end;
 
 procedure TAtlasListView.CompareRows(Sender: TObject; Item1, Item2: TListItem; Data: Integer; var Compare: Integer);
+var
+  mOrder1, mOrder2: Integer;
 begin
   Compare := CompareCells(Item1, Item2);
   if FSortDescending then
   begin
     Compare := -Compare;
   end;
+  if (Compare = 0) and (FOrder <> nil) and FOrder.TryGetValue(Item1, mOrder1) and
+    FOrder.TryGetValue(Item2, mOrder2) then
+  begin
+    // Stabil: Gleichstand behält in beiden Richtungen die Reihenfolge vor dem Sortieren.
+    Compare := CompareValue(mOrder1, mOrder2);
+  end;
 end;
 
 procedure TAtlasListView.SortBy(AColumn: Integer; ADescending: Boolean);
+var
+  mIndex: Integer;
 begin
   FSortColumn := AColumn;
   FSortDescending := ADescending;
-  if (AColumn >= 0) and (AColumn < Columns.Count) and not OwnerData then
+  if (AColumn >= 0) and (AColumn < Columns.Count) and OwnerData then
   begin
-    OnCompare := CompareRows;
-    AlphaSort;
+    if Assigned(FOnSortRequest) then
+    begin
+      FOnSortRequest(Self, AColumn, ADescending);
+      Invalidate;
+    end;
+  end
+  else if (AColumn >= 0) and (AColumn < Columns.Count) then
+  begin
+    FOrder := TDictionary<TListItem, Integer>.Create(Items.Count);
+    try
+      for mIndex := 0 to Items.Count - 1 do
+      begin
+        FOrder.Add(Items[mIndex], mIndex);
+      end;
+      OnCompare := CompareRows;
+      AlphaSort;
+    finally
+      FreeAndNil(FOrder);
+    end;
     if Selected <> nil then
     begin
       Selected.MakeVisible(False);
     end;
   end;
   ShowSortMark;
+end;
+
+procedure TAtlasListView.Resort;
+begin
+  if FSortColumn >= 0 then
+  begin
+    SortBy(FSortColumn, FSortDescending);
+  end;
 end;
 
 procedure TAtlasListView.MarkSorted(AColumn: Integer; ADescending: Boolean);
