@@ -1405,7 +1405,8 @@ end;
 function DeclaredInOwnUnit(const ASymbol: TResolvedSymbol; const AFileName: string): Boolean;
 begin
   Result := (ASymbol.Kind = TResolvedKind.Local) or
-    ((ASymbol.Kind = TResolvedKind.Symbol) and ((ASymbol.FileName = '') or SameText(ASymbol.FileName, AFileName)));
+    // Ohne Dateiname (Builtins, Compiler-Symbole) nie als eigene Deklaration werten.
+    ((ASymbol.Kind = TResolvedKind.Symbol) and (ASymbol.FileName <> '') and SameText(ASymbol.FileName, AFileName));
 end;
 
 /// <summary>Würde das Verschieben von AUnitName ins implementation-uses einen Namen des implementation-Teils

@@ -324,6 +324,12 @@ begin
   // TBitmap meint im implementation-Teil nur die lokale Variable: Verschieben lenkt nichts um.
   Assert.AreEqual('Winapi.Windows wird nur im implementation-Teil gebraucht;',
     Names(Check(cBericht, TServerSettings.Default, mIndex, 'Bericht.pas')));
+  // Positivprobe: Neben der lokalen Variablen nutzt eine zweite Routine das echte TBitmap (Typ und Create):
+  // Diese Verwendung würde umgelenkt, der Eintrag bleibt still.
+  Assert.AreEqual('', Names(Check(StringReplace(cBericht, 'procedure X;'#13#10'var',
+    'procedure Y;'#13#10'var'#13#10'  mBild: TBitmap;'#13#10'begin'#13#10'  mBild := TBitmap.Create;'#13#10 +
+    '  mBild.Free;'#13#10'end;'#13#10'procedure X;'#13#10'var', []), TServerSettings.Default, mIndex,
+    'Bericht.pas')));
 end;
 
 /// <summary>Unit Ux mit Routine PxRoutine und den gemeinsamen Typen TGemeinsam0..TGemeinsam(ACount-1).</summary>
