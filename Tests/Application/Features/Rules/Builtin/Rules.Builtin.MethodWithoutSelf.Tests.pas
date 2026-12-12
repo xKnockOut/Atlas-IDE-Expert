@@ -31,6 +31,10 @@ type
     procedure InheritedMemberOfUnknownAncestorIsSilent;
     [Test]
     procedure PointerInDescendantIsSilent;
+    [Test]
+    procedure FieldInLaterCaseBranchCountsAsSelf;
+    [Test]
+    procedure ClassVarInLaterCaseBranchIsReported;
   end;
 
 implementation
@@ -70,6 +74,21 @@ const
 function Rule: IRule;
 begin
   Result := TMethodWithoutSelfRule.Create;
+end;
+
+/// <summary>Gerüst von TAtlasIdeHide.UndoStep: case mit qualifizierten Aufzählungswerten, Feldzugriff erst im
+/// letzten Zweig (begin … end), davor ein Zweig mit mehreren Marken, zuletzt else. AFieldDecl ist die Deklaration
+/// des Feldes FTeam.</summary>
+function CaseBranchSource(const AFieldDecl: string): string;
+begin
+  Result := 'unit Zurueck;'#10'interface'#10'uses System.Classes;'#10'type'#10 +
+    '  TArt = (Kommentar, Datei, Team);'#10'  TZurueck = class'#10'  private'#10'    ' + AFieldDecl + #10 +
+    '  public'#10'    function Schritt(AArt: TArt): Boolean;'#10'  end;'#10'implementation'#10 +
+    'function TZurueck.Schritt(AArt: TArt): Boolean;'#10'begin'#10'  Result := False;'#10 +
+    '  case AArt of'#10'    TArt.Kommentar, TArt.Datei:'#10'      begin'#10'        Exit;'#10'      end;'#10 +
+    '    TArt.Team:'#10'      begin'#10'        if not (FTeam.Count > 0) then'#10'        begin'#10 +
+    '          Exit;'#10'        end;'#10'      end;'#10'  else'#10'    begin'#10'      Result := True;'#10 +
+    '    end;'#10'  end;'#10'  Result := True;'#10'end;'#10'end.';
 end;
 
 { TMethodWithoutSelfRuleTests }
@@ -222,6 +241,25 @@ begin
   begin
     Assert.AreEqual(0, Pos('TBasis.Klick', mFinding.Message), mFinding.Message);
   end;
+end;
+
+/// <summary>Ein Feld, das erst im letzten case-Zweig gelesen wird, zählt wie jedes andere Instanzmitglied: keine
+/// Meldung (#686).</summary>
+procedure TMethodWithoutSelfRuleTests.FieldInLaterCaseBranchCountsAsSelf;
+begin
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(Rule, CaseBranchSource('FTeam: TStringList;'),
+    cEnabled))));
+end;
+
+/// <summary>Ist das Feld eine class var (wie FTeamFile in TAtlasIdeHide.UndoStep), braucht die Methode wirklich
+/// kein Self: Die Meldung ist richtig und bleibt (Gegenprobe zu oben).</summary>
+procedure TMethodWithoutSelfRuleTests.ClassVarInLaterCaseBranchIsReported;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := TRuleAssert.Findings(Rule, CaseBranchSource('class var FTeam: TStringList;'), cEnabled);
+  Assert.AreEqual(1, Integer(Length(mFound)));
+  Assert.IsTrue(Pos('TZurueck.Schritt', mFound[0].Message) > 0, mFound[0].Message);
 end;
 
 initialization
