@@ -34,6 +34,7 @@ type
     FEntries: TArray<TAtlasTextEntry>;
     FRows: TArray<Integer>;
     FSortColumn: Integer;
+    FSortDescending: Boolean;
     FFilter: TEdit;
     FOnlyFindings: TCheckBox;
     FCount: TLabel;
@@ -275,12 +276,14 @@ end;
 procedure TAtlasTextsDialog.SortRows;
 var
   mColumn: Integer;
+  mDescending: Boolean;
 begin
   if FSortColumn < 0 then
   begin
     Exit;
   end;
   mColumn := FSortColumn;
+  mDescending := FSortDescending;
   TArray.Sort<Integer>(FRows, TComparer<Integer>.Construct(
     function(const ALeft, ARight: Integer): Integer
     begin
@@ -291,6 +294,10 @@ begin
       else
       begin
         Result := CompareText(Cell(FEntries[ALeft], mColumn), Cell(FEntries[ARight], mColumn));
+      end;
+      if mDescending then
+      begin
+        Result := -Result;
       end;
       if Result = 0 then
       begin
@@ -328,8 +335,11 @@ end;
 
 procedure TAtlasTextsDialog.ListColumnClick(Sender: TObject; AColumn: TListColumn);
 begin
+  // Zweiter Klick auf dieselbe Spalte kehrt um, Pfeil im Kopf (#3878).
+  FSortDescending := (AColumn.Index = FSortColumn) and not FSortDescending;
   FSortColumn := AColumn.Index;
   Fill(CurrentEntry);
+  (FList as TAtlasListView).MarkSorted(FSortColumn, FSortDescending);
 end;
 
 procedure TAtlasTextsDialog.ListKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);

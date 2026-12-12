@@ -41,12 +41,15 @@ type
     procedure Space;
     [Test]
     procedure Texts;
+    [Test]
+    procedure TextsColumnClickReversesWithArrow;
   end;
 
 implementation
 
 uses
   System.Types,
+  Atlas.Vcl.Controls.ListView,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Designer.Forms.Contract.Layout,
   Atlas.IDE.Designer.Forms.Contract.FontsColors,
@@ -276,6 +279,30 @@ begin
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(1, Integer(mDialog.List.Items.Count));
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasDesignerDialogSmokeTests.TextsColumnClickReversesWithArrow;
+var
+  mDialog: TAtlasTextsDialog;
+  mList: TAtlasListView;
+begin
+  // #3878: zweiter Klick auf dieselbe Spalte kehrt um, der Pfeil im Kopf folgt.
+  mDialog := TAtlasTextsDialog.CreateDialog(nil, 'Form1', TArray<TAtlasTextEntry>.Create(
+    TAtlasTextEntry.Create('Button1', 'TButton', 'Caption', 'Speichern', 'Panel1'),
+    TAtlasTextEntry.Create('Abbruch', 'TButton', 'Caption', 'Abbrechen', 'Panel1')), nil, nil);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mList := mDialog.List as TAtlasListView;
+    mDialog.List.OnColumnClick(mDialog.List, mDialog.List.Columns[0]);
+    Assert.AreEqual('Abbruch', mList.Items[0].Caption, 'aufsteigend');
+    Assert.AreEqual(0, mList.SortColumn);
+    Assert.IsFalse(mList.SortDescending);
+    mDialog.List.OnColumnClick(mDialog.List, mDialog.List.Columns[0]);
+    Assert.AreEqual('Button1', mList.Items[0].Caption, 'absteigend');
+    Assert.IsTrue(mList.SortDescending);
   finally
     mDialog.Free;
   end;

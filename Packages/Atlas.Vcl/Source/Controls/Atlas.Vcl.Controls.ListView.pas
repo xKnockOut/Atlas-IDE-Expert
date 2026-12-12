@@ -27,6 +27,9 @@
 //   danach zeichnet die Liste neu. Resort wendet die Sortierung nach neuem
 //   Füllen wieder an. Listen mit fachlicher Reihenfolge (Aufrufstapel,
 //   Zeitachse, Rangliste) lassen Sortable aus.
+// - Zeilennummer bleibt beim Sortieren: Jede Zeile merkt sich beim Anfügen
+//   (Items.Add) ihre Position. Fenster, die Zeilen über die Position ihren
+//   Daten zuordnen, fragen RowOf/SelectedRow/ItemOfRow statt Item.Index.
 // - Gepuffert gezeichnet (LVS_EX_DOUBLEBUFFER): Beim Überfahren mit der Maus
 //   zeichnet die Liste unter dem IDE-Stil die Zeilen neu und flackerte ohne
 //   Puffer. Die VCL setzt die erweiterten Stile bei Änderungen (RowSelect,
@@ -44,6 +47,14 @@ uses
 type
   /// <summary>Virtuelle Liste: Die Datenquelle soll nach Spalte AColumn sortieren (#3878).</summary>
   TAtlasListSortEvent = procedure(Sender: TObject; AColumn: Integer; ADescending: Boolean) of object;
+
+  /// <summary>Zeile, die ihre Position beim Anfügen behält (Zuordnung zu den Daten nach dem Sortieren).</summary>
+  TAtlasListItem = class(TListItem)
+  private
+    FRow: Integer;
+  public
+    property Row: Integer read FRow;
+  end;
 
   TAtlasListView = class(TListView)
   private
@@ -66,6 +77,7 @@ type
     procedure CompareRows(Sender: TObject; Item1, Item2: TListItem; Data: Integer; var Compare: Integer);
     procedure ShowSortMark;
   protected
+    function CreateListItem: TListItem; override;
     procedure ChangeScale(AM, AD: Integer; AIsDpiChange: Boolean); override;
     procedure Resize; override;
     procedure CreateWnd; override;
@@ -81,6 +93,14 @@ type
     procedure FitColumns;
     /// <summary>Zeile AIndex wählen und fokussieren; außerhalb der Zeilen bleibt die Auswahl, wie sie ist.</summary>
     procedure SelectRow(AIndex: Integer);
+    /// <summary>Position, an der AItem angefügt wurde (unabhängig von der Sortierung); nil: -1.</summary>
+    function RowOf(AItem: TListItem): Integer;
+    /// <summary>RowOf(Selected).</summary>
+    function SelectedRow: Integer;
+    /// <summary>Zeile, die an Position ARow angefügt wurde; nil, wenn es sie nicht gibt.</summary>
+    function ItemOfRow(ARow: Integer): TListItem;
+    /// <summary>Zeile ARow (Position beim Anfügen) wählen, fokussieren und zeigen.</summary>
+    procedure SelectDataRow(ARow: Integer);
     /// <summary>Spalte mit Überschrift ACaption und Breite AWidth96 in logischen Pixeln anfügen; negative
     /// Breiten (LVSCW_AUTOSIZE, LVSCW_AUTOSIZE_USEHEADER) bleiben unverändert.</summary>
     function AddColumn(const ACaption: string; AWidth96: Integer; AAlignment: TAlignment): TListColumn; overload;
@@ -145,6 +165,67 @@ begin
   ViewStyle := vsReport;
   FFillColumn := -1;
   FSortColumn := -1;
+end;
+
+function TAtlasListView.CreateListItem: TListItem;
+begin
+  Result := TAtlasListItem.Create(Items);
+  // Items.Add hängt hinten an: die Position ist die bisherige Anzahl.
+  TAtlasListItem(Result).FRow := Items.Count;
+end;
+
+function TAtlasListView.RowOf(AItem: TListItem): Integer;
+begin
+  Result := -1;
+  if AItem is TAtlasListItem then
+  begin
+    Result := TAtlasListItem(AItem).Row;
+  end
+  else if AItem <> nil then
+  begin
+    Result := AItem.Index;
+  end;
+end;
+
+function TAtlasListView.SelectedRow: Integer;
+begin
+  Result := RowOf(Selected);
+end;
+
+function TAtlasListView.ItemOfRow(ARow: Integer): TListItem;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  if ARow < 0 then
+  begin
+    Exit;
+  end;
+  // Unsortiert steht die Zeile meist an ihrer Position.
+  if (ARow < Items.Count) and (RowOf(Items[ARow]) = ARow) then
+  begin
+    Exit(Items[ARow]);
+  end;
+  for mIndex := 0 to Items.Count - 1 do
+  begin
+    if RowOf(Items[mIndex]) = ARow then
+    begin
+      Exit(Items[mIndex]);
+    end;
+  end;
+end;
+
+procedure TAtlasListView.SelectDataRow(ARow: Integer);
+var
+  mItem: TListItem;
+begin
+  mItem := ItemOfRow(ARow);
+  if mItem <> nil then
+  begin
+    Selected := mItem;
+    ItemFocused := mItem;
+    mItem.MakeVisible(False);
+  end;
 end;
 
 procedure TAtlasListView.ChangeScale(AM, AD: Integer; AIsDpiChange: Boolean);

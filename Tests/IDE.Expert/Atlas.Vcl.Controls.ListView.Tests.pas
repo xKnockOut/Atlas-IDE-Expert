@@ -60,6 +60,8 @@ type
     [Test]
     procedure ResortAppliesSortAfterRefill;
     [Test]
+    procedure RowOfKeepsPositionAfterSort;
+    [Test]
     procedure MarkSortedSetsArrowWithoutMovingRows;
     [Test]
     procedure RowsTextJoinsCellsWithTab;
@@ -386,6 +388,27 @@ begin
   AddRow(['b'], 2);
   FList.Resort;
   Assert.AreEqual('c,b,a', Column(0), 'nach neuem Füllen');
+end;
+
+procedure TAtlasListViewTests.RowOfKeepsPositionAfterSort;
+begin
+  FList.AddColumn('Name', 100);
+  AddRow(['c'], 0);
+  AddRow(['a'], 0);
+  AddRow(['b'], 0);
+  Assert.AreEqual(-1, FList.RowOf(nil), 'nil');
+  FList.SortBy(0, False);
+  Assert.AreEqual('a,b,c', Column(0));
+  Assert.AreEqual(1, FList.RowOf(FList.Items[0]), 'a wurde als zweite angefügt');
+  Assert.AreEqual(0, FList.RowOf(FList.Items[2]), 'c als erste');
+  Assert.AreEqual('b', FList.ItemOfRow(2).Caption);
+  Assert.IsNull(FList.ItemOfRow(3), 'außerhalb');
+  FList.SelectDataRow(0);
+  Assert.AreEqual('c', FList.Selected.Caption);
+  Assert.AreEqual(0, FList.SelectedRow);
+  FList.Items.Clear;
+  AddRow(['neu'], 0);
+  Assert.AreEqual(0, FList.RowOf(FList.Items[0]), 'nach Clear wieder ab null');
 end;
 
 procedure TAtlasListViewTests.RowsTextJoinsCellsWithTab;

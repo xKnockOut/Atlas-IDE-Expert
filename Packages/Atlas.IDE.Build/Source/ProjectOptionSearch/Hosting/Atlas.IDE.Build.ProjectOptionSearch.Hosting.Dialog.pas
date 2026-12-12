@@ -138,6 +138,7 @@ end;
 function TAtlasOptionSearchDialog.NewList(AParent: TWinControl): TAtlasListView;
 begin
   Result := TAtlasListView.Create(Self);
+  Result.Sortable := True;
   Result.ViewStyle := vsReport;
   Result.ReadOnly := True;
   Result.RowSelect := True;
@@ -183,6 +184,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
   if FList.Items.Count > 0 then
   begin
@@ -208,10 +210,10 @@ end;
 function TAtlasOptionSearchDialog.SelectedHit(out AHit: TAtlasOptionSearchHit): Boolean;
 begin
   AHit := Default(TAtlasOptionSearchHit);
-  Result := (FList.Selected <> nil) and (FList.Selected.Index <= High(FResult.Hits));
+  Result := (FList.Selected <> nil) and (FList.SelectedRow <= High(FResult.Hits));
   if Result then
   begin
-    AHit := FResult.Hits[FList.Selected.Index];
+    AHit := FResult.Hits[FList.SelectedRow];
   end;
 end;
 
@@ -241,6 +243,7 @@ begin
     end;
   finally
     FDetails.Items.EndUpdate;
+    FDetails.Resort;
   end;
 end;
 
@@ -354,7 +357,7 @@ procedure TAtlasOptionSearchDialog.ListCustomDrawSubItem(Sender: TCustomListView
 begin
   ADefaultDraw := True;
   TAtlasUiTheme.RowColors(Sender.Canvas, FList, AItem.Selected, False);
-  if (ASubItem = cValueSubItem) and (AItem.Index <= High(FResult.Hits)) and FResult.Hits[AItem.Index].Differs and
+  if (ASubItem = cValueSubItem) and (FList.RowOf(AItem) <= High(FResult.Hits)) and FResult.Hits[FList.RowOf(AItem)].Differs and
     not AItem.Selected then
   begin
     Sender.Canvas.Font.Style := [fsBold];

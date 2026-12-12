@@ -137,6 +137,7 @@ begin
   FSummary.ShowAccelChar := False;
   mList := AddRow(cListHeight);
   FList := TAtlasListView.Create(Self);
+  FList.Sortable := True;
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;
   FList.RowSelect := True;
@@ -261,6 +262,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
 end;
 
@@ -288,10 +290,10 @@ end;
 function TAtlasUnitSourcesDialog.SelectedRow(out ARow: TAtlasUnitRow): Boolean;
 begin
   ARow := Default(TAtlasUnitRow);
-  Result := (FList.Selected <> nil) and (FList.Selected.Index >= 0) and (FList.Selected.Index <= High(FRows));
+  Result := (FList.Selected <> nil) and (FList.SelectedRow >= 0) and (FList.SelectedRow <= High(FRows));
   if Result then
   begin
-    ARow := FRows[FList.Selected.Index];
+    ARow := FRows[FList.SelectedRow];
   end;
 end;
 
@@ -354,8 +356,8 @@ procedure TAtlasUnitSourcesDialog.DrawItem(Sender: TCustomListView; AItem: TList
   var ADefaultDraw: Boolean);
 begin
   // Der gewinnende Fund steht fett.
-  if (AItem.Index >= 0) and (AItem.Index <= High(FRows)) and FRows[AItem.Index].Winner and
-    (FRows[AItem.Index].HitIndex >= 0) then
+  if (FList.RowOf(AItem) >= 0) and (FList.RowOf(AItem) <= High(FRows)) and FRows[FList.RowOf(AItem)].Winner and
+    (FRows[FList.RowOf(AItem)].HitIndex >= 0) then
   begin
     Sender.Canvas.Font.Style := Sender.Canvas.Font.Style + [fsBold];
   end;

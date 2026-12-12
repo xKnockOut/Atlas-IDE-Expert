@@ -118,6 +118,10 @@ type
     procedure ListData(Sender: TObject; Item: TListItem);
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Klick auf den Spaltenkopf (#3878): FShown nach der Spalte sortieren.</summary>
+    procedure ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+    /// <summary>FShown nach der Sortierung der Liste ordnen; Gleichstand in der Reihenfolge der Kürzel.</summary>
+    procedure SortShown;
     /// <summary>Kopf mit Suchfeld, „Nur Konflikte“ und Anzahl.</summary>
     procedure CreateTop;
     /// <summary>Liste mit den Spalten aus Headers.</summary>
@@ -156,6 +160,9 @@ implementation
 uses
   Atlas.Vcl.Controls.FilterBar,
   Winapi.Windows,
+  System.Math,
+  System.Generics.Collections,
+  System.Generics.Defaults,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Plugin.Localization.Strings,
@@ -187,6 +194,18 @@ const
   cBottomHeight = 44;
   cButtonTop = 9;
 
+/// <summary>Zelle AColumn der Belegung AItems[AIndex]; '' außerhalb.</summary>
+function CellOf(const AItems: TArray<TAtlasKeyItem>; AIndex, AColumn: Integer): string;
+var
+  mCells: TArray<string>;
+begin
+  Result := '';
+  mCells := TAtlasKeyMapForm.Cells(AItems, AIndex);
+  if (AColumn >= 0) and (AColumn <= High(mCells)) then
+  begin
+    Result := mCells[AColumn];
+  end;
+end;
 
 { TAtlasKeyMapForm, TAtlasKeyMapWindow }
 
@@ -241,6 +260,7 @@ begin
     FItems := FKeyed + FKeyless;
   end;
   FShown := TAtlasKeyMap.Filter(FItems, FSearch.Text, FOnlyConflicts.Checked);
+  SortShown;
   FList.Items.Count := Length(FShown);
   FList.FitColumns;
   FList.Invalidate;
@@ -401,6 +421,41 @@ begin
   end;
 end;
 
+procedure TAtlasKeyMapWindow.SortShown;
+var
+  mColumn: Integer;
+  mDescending: Boolean;
+  mItems: TArray<TAtlasKeyItem>;
+begin
+  mColumn := FList.SortColumn;
+  if mColumn < 0 then
+  begin
+    Exit;
+  end;
+  mDescending := FList.SortDescending;
+  mItems := FItems;
+  TArray.Sort<Integer>(FShown, TComparer<Integer>.Construct(
+    function(const ALeft, ARight: Integer): Integer
+    begin
+      Result := TAtlasListView.CompareCellTexts(CellOf(mItems, ALeft, mColumn), CellOf(mItems, ARight, mColumn));
+      if mDescending then
+      begin
+        Result := -Result;
+      end;
+      if Result = 0 then
+      begin
+        // TArray.Sort ist nicht stabil.
+        Result := CompareValue(ALeft, ARight);
+      end;
+    end));
+end;
+
+procedure TAtlasKeyMapWindow.ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+begin
+  SortShown;
+  ListSelectItem(nil, nil, False);
+end;
+
 procedure TAtlasKeyMapWindow.ListCustomDrawItem(Sender: TCustomListView; Item: TListItem;
   State: TCustomDrawState; var DefaultDraw: Boolean);
 begin
@@ -515,6 +570,8 @@ begin
   FList.RowSelect := True;
   FList.HideSelection := False;
   FList.OnData := ListData;
+  FList.Sortable := True;
+  FList.OnSortRequest := ListSortRequest;
   FList.OnCustomDrawItem := ListCustomDrawItem;
   FList.OnSelectItem := ListSelectItem;
   FList.OnDblClick := AssignClick;

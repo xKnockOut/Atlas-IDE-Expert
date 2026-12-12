@@ -93,6 +93,7 @@ begin
   FSource.ShowNote(TAtlasProjectChangesStrings.Text(mSource), TAtlasSignalKind.Info);
   mList := AddRow(cListHeight);
   FList := TAtlasListView.Create(Self);
+  FList.Sortable := True;
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;
   FList.RowSelect := True;
@@ -140,6 +141,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
 end;
 
@@ -188,7 +190,7 @@ begin
   mIndex := cNoSelection;
   if FList.Selected <> nil then
   begin
-    mIndex := FList.Selected.Index;
+    mIndex := FList.SelectedRow;
   end;
   Result := (mIndex >= 0) and (mIndex <= High(FSet.Changes)) and not FUndone[mIndex] and
     FSet.Changes[mIndex].CanUndo and FSet.Changes[mIndex].HasKnownSites and Assigned(FOnUndo);
@@ -203,8 +205,7 @@ procedure TAtlasProjectChangesDialog.SelectRow(AIndex: Integer);
 begin
   if (AIndex >= 0) and (AIndex < FList.Items.Count) then
   begin
-    FList.Selected := FList.Items[AIndex];
-    FList.ItemFocused := FList.Items[AIndex];
+    FList.SelectDataRow(AIndex);
   end;
   UpdateButton;
 end;
@@ -228,13 +229,13 @@ begin
   begin
     Exit;
   end;
-  mIndex := FList.Selected.Index;
+  mIndex := FList.SelectedRow;
   mOutcome := FOnUndo(FSet.Changes[mIndex]);
   case mOutcome of
     TAtlasProjectUndoOutcome.Done:
       begin
         FUndone[mIndex] := True;
-        FList.Items[mIndex].SubItems[0] := StateOf(mIndex);
+        FList.ItemOfRow(mIndex).SubItems[0] := StateOf(mIndex);
         FNote.ShowNote(TAtlasProjectChangesStrings.Text(TAtlasProjectChangesTextId.UndoneNote),
           TAtlasSignalKind.Ok);
       end;

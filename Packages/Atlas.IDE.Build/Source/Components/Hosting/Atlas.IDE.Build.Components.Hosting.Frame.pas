@@ -229,6 +229,7 @@ end;
 procedure BuildList(AFrame: TAtlasComponentsFrame);
 begin
   AFrame.FParts.List := TAtlasListView.Create(AFrame);
+  AFrame.FParts.List.Sortable := True;
   AFrame.FParts.List.ReadOnly := True;
   AFrame.FParts.List.RowSelect := True;
   AFrame.FParts.List.HideSelection := False;
@@ -383,6 +384,7 @@ begin
     end;
   finally
     FParts.List.Items.EndUpdate;
+    FParts.List.Resort;
   end;
   FParts.Empty.Caption := TAtlasComponentsStrings.Text(TAtlasComponentsTextId.NoMatch);
   FParts.Empty.ShowIf(Length(FShown) = 0);
@@ -453,8 +455,7 @@ begin
     begin
       if SameText(FSet.Rows[FShown[mIndex]].Name, mKeep) then
       begin
-        FParts.List.Selected := FParts.List.Items[mIndex];
-        FParts.List.ItemFocused := FParts.List.Items[mIndex];
+        FParts.List.SelectDataRow(mIndex);
         Break;
       end;
     end;
@@ -465,10 +466,10 @@ function TAtlasComponentsFrame.SelectedRow(out ARow: TAtlasComponentRow): Boolea
 begin
   ARow := Default(TAtlasComponentRow);
   Result := (FParts.List <> nil) and (FParts.List.Selected <> nil) and
-    (FParts.List.Selected.Index < Length(FShown));
+    (FParts.List.SelectedRow < Length(FShown));
   if Result then
   begin
-    ARow := FSet.Rows[FShown[FParts.List.Selected.Index]];
+    ARow := FSet.Rows[FShown[FParts.List.SelectedRow]];
   end;
 end;
 

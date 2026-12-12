@@ -124,6 +124,7 @@ var
 begin
   mResultsRow := AddRow(cResultsHeight);
   FResults := TAtlasListView.Create(Self);
+  FResults.Sortable := True;
   FResults.ViewStyle := vsReport;
   FResults.ReadOnly := True;
   FResults.RowSelect := True;
@@ -199,12 +200,13 @@ begin
     end;
   finally
     FResults.Items.EndUpdate;
+    FResults.Resort;
   end;
 end;
 
 function TAtlasMatrixDialog.ShownRow: Integer;
 begin
-  Result := FResults.ItemIndex;
+  Result := FResults.SelectedRow;
   if (Result < 0) or (Result > High(FRows)) then
   begin
     Result := cNone;
@@ -314,7 +316,7 @@ begin
   FResults.HandleNeeded;
   if (AIndex >= 0) and (AIndex < FResults.Items.Count) then
   begin
-    FResults.ItemIndex := AIndex;
+    FResults.SelectDataRow(AIndex);
   end;
   FillMessages(ShownRow);
   ShowNote(ShownRow);

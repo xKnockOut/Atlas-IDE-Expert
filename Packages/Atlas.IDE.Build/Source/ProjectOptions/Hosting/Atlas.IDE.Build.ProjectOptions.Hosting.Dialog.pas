@@ -134,6 +134,7 @@ begin
   BuildFilter(mFilter);
   mList := AddRow(cListHeight);
   FList := TAtlasListView.Create(Self);
+  FList.Sortable := True;
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;
   FList.RowSelect := True;
@@ -288,6 +289,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
   FHoverRow := cNoSelection;
   FHoverColumn := cNoSelection;
@@ -390,7 +392,12 @@ begin
   Result := FList.HandleAllocated and (ListView_SubItemHitTest(FList.Handle, @mInfo) >= 0);
   if Result then
   begin
+    // Zeile der Daten, auch wenn die Liste umsortiert ist.
     ARow := mInfo.iItem;
+    if (ARow >= 0) and (ARow < FList.Items.Count) then
+    begin
+      ARow := FList.RowOf(FList.Items[ARow]);
+    end;
     AColumn := mInfo.iSubItem;
   end;
 end;
@@ -433,7 +440,7 @@ var
 begin
   DefaultDraw := True;
   TAtlasUiTheme.RowColors(Sender.Canvas, FList, Item.Selected, False);
-  mRow := Item.Index;
+  mRow := FList.RowOf(Item);
   mCell := SubItem - cFixedColumns;
   if (mRow <= High(FShown)) and (mCell >= 0) and (mCell <= High(FShown[mRow].Cells)) and
     FShown[mRow].Cells[mCell].Differs and not Item.Selected then
