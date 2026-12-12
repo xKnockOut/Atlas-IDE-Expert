@@ -137,19 +137,16 @@ begin
   FreeAndNil(FVisibleUnits);
 end;
 
-// Rang der Units, die die Datei erreicht: die eigene Unit zuerst, dann die uses der Datei in Reihenfolge (die
-// letzte gewinnt, implementation vor interface), dann deren interface-uses im Index (rekursiv) mit Rang 0.
+// Rang der Units, deren Typen die Datei sieht: die eigene Unit zuerst, dann die uses der Datei in Reihenfolge (die
+// letzte gewinnt, implementation vor interface). Mittelbar eingebundene Units sind in Delphi nicht sichtbar.
 procedure TManagedTypes.CollectVisibleUnits;
 var
-  mPending: TStack<string>;
   mDirect: TList<string>;
-  mName, mUse, mKey: string;
   mUnit: TUnitIndex;
-  mRank, mIndex: Integer;
+  mIndex: Integer;
 begin
   FVisibleUnits := TDictionary<string, Integer>.Create;
   FVisibleUnits.AddOrSetValue(LowerCase(FOwnUnit), MaxInt);
-  mPending := TStack<string>.Create;
   mDirect := TList<string>.Create;
   try
     FTree.Root.Walk(
@@ -164,33 +161,14 @@ begin
     for mIndex := 0 to mDirect.Count - 1 do
     begin
       FVisibleUnits.AddOrSetValue(LowerCase(mDirect[mIndex]), mIndex + 1);
-      mPending.Push(mDirect[mIndex]);
-    end;
-    while mPending.Count > 0 do
-    begin
-      mName := mPending.Pop;
-      if (FIndex <> nil) and FIndex.FindUnit(mName, mUnit) then
+      // Der Index kennt die Unit unter ihrem vollen Namen (PsAPI -> Winapi.PsAPI): derselbe Rang.
+      if (FIndex <> nil) and FIndex.FindUnit(mDirect[mIndex], mUnit) then
       begin
-        // Der Index kennt die Unit unter ihrem vollen Namen (PsAPI → Winapi.PsAPI): derselbe Rang.
-        mRank := FVisibleUnits[LowerCase(mName)];
-        mKey := LowerCase(mUnit.UnitName);
-        if not FVisibleUnits.ContainsKey(mKey) or (FVisibleUnits[mKey] < mRank) then
-        begin
-          FVisibleUnits.AddOrSetValue(mKey, mRank);
-        end;
-        for mUse in mUnit.InterfaceUses do
-        begin
-          if not FVisibleUnits.ContainsKey(LowerCase(mUse)) then
-          begin
-            FVisibleUnits.Add(LowerCase(mUse), 0);
-            mPending.Push(mUse);
-          end;
-        end;
+        FVisibleUnits.AddOrSetValue(LowerCase(mUnit.UnitName), mIndex + 1);
       end;
     end;
   finally
     mDirect.Free;
-    mPending.Free;
   end;
 end;
 

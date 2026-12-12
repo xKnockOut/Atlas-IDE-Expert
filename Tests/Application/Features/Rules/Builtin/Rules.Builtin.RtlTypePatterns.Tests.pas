@@ -72,6 +72,8 @@ type
     [Test]
     procedure RecordFromUsedUnitStillReported;
     [Test]
+    procedure IndirectUnitNotVisible;
+    [Test]
     procedure ThreadvarManaged;
     [Test]
     procedure PCharOfTemporaryIssueExample;
@@ -712,11 +714,25 @@ end;
 
 procedure TRtlTypePatternRulesTests.RecordFromUsedUnitStillReported;
 begin
-  // Der Typ aus einer eingebundenen Unit (auch mittelbar über deren interface-uses) bleibt ein Treffer.
+  // Der Typ aus einer direkt eingebundenen Unit bleibt ein Treffer.
   Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TManagedTypeRawMemoryRule.Create,
     ModuleInfoProbe('Fremd'), ModuleInfoIndex, '', 'U.pas'))));
-  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TManagedTypeRawMemoryRule.Create,
-    ModuleInfoProbe('Mittler'), ModuleInfoIndex, '', 'U.pas'))));
+end;
+
+procedure TRtlTypePatternRulesTests.IndirectUnitNotVisible;
+var
+  mIndex: ISymbolIndex;
+begin
+  // U -> Mittler -> Fremd: Fremd ist mittelbar eingebunden und nicht sichtbar.
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TManagedTypeRawMemoryRule.Create,
+    ModuleInfoProbe('Mittler, Winapi.PsAPI'), ModuleInfoIndex, '', 'U.pas'))));
+  // Winapi.PsAPI im Index (TModuleInfo = _MODULEINFO): spätere uses-Einträge gehen vor.
+  mIndex := ModuleInfoIndex;
+  mIndex.AddUnit(TIndexExtractor.ExtractText('unit Winapi.PsAPI;'#10'interface'#10'type'#10 +
+    '  _MODULEINFO = record'#10'    lpBaseOfDll: Pointer;'#10'  end;'#10'  TModuleInfo = _MODULEINFO;'#10 +
+    'implementation'#10'end.', 'C:\P\Winapi.PsAPI.pas', nil));
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TManagedTypeRawMemoryRule.Create,
+    ModuleInfoProbe('Fremd, Winapi.PsAPI'), mIndex, '', 'U.pas'))));
 end;
 
 procedure TRtlTypePatternRulesTests.ThreadvarManaged;
