@@ -66,6 +66,14 @@ type
     [Test]
     procedure ManagedRawMemoryOffAndExclude;
     [Test]
+    procedure PsApiModuleInfoNotReported;
+    [Test]
+    procedure OwnRecordWithDynArrayStillReported;
+    [Test]
+    procedure RecordFromUsedUnitStillReported;
+    [Test]
+    procedure IndirectUnitNotVisible;
+    [Test]
     procedure ThreadvarManaged;
     [Test]
     procedure PCharOfTemporaryIssueExample;
@@ -663,6 +671,68 @@ begin
     '{"rules": {"managed-type-raw-memory": {"exclude": ["Alt/*.pas"]}}}', 'Alt/U.pas'))));
   Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TManagedTypeRawMemoryRule.Create, mSource,
     '{"rules": {"managed-type-raw-memory": {"exclude": ["Alt/*.pas"]}}}', 'Neu/U.pas'))));
+end;
+
+/// <summary>Index mit einer Unit Fremd, die einen eigenen TModuleInfo mit dynamischem Array deklariert (der echte
+/// TModuleInfo aus Winapi.PsAPI hat keine verwalteten Felder), und einer Unit Mittler, die Fremd einbindet.</summary>
+function ModuleInfoIndex: ISymbolIndex;
+begin
+  Result := TSymbolIndex.Create;
+  Result.AddUnit(TIndexExtractor.ExtractText('unit Fremd;'#10'interface'#10'type'#10'  TModuleInfo = record'#10 +
+    '    Namen: TArray<string>;'#10'  end;'#10'implementation'#10'end.', 'C:\P\Fremd.pas', nil));
+  Result.AddUnit(TIndexExtractor.ExtractText('unit Mittler;'#10'interface'#10'uses'#10'  Fremd;'#10 +
+    'implementation'#10'end.', 'C:\P\Mittler.pas', nil));
+end;
+
+function ModuleInfoProbe(const AUses: string): string;
+begin
+  Result := 'unit U;'#10'interface'#10'implementation'#10'uses'#10'  ' + AUses + ';'#10'procedure P;'#10'var'#10 +
+    '  mInfo: TModuleInfo;'#10'begin'#10'  FillChar(mInfo, SizeOf(mInfo), 0);'#10'end;'#10'end.';
+end;
+
+procedure TRtlTypePatternRulesTests.PsApiModuleInfoNotReported;
+begin
+  // TModuleInfo ist hier Winapi.PsAPI.TModuleInfo: Der gleichnamige Typ der Unit Fremd, die U nicht einbindet,
+  // gilt nicht, auch wenn der Index ihn kennt.
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TManagedTypeRawMemoryRule.Create,
+    ModuleInfoProbe('Winapi.PsAPI'), ModuleInfoIndex, '', 'U.pas'))));
+  // Ohne Index dasselbe.
+  TRuleAssert.Silent(TManagedTypeRawMemoryRule.Create, ModuleInfoProbe('Winapi.PsAPI'));
+end;
+
+procedure TRtlTypePatternRulesTests.OwnRecordWithDynArrayStillReported;
+const
+  cSource = 'unit U;'#10'interface'#10'type'#10'  TModuleInfo = record'#10'    Namen: TArray<string>;'#10'  end;'#10 +
+    'implementation'#10'uses'#10'  Winapi.PsAPI;'#10'procedure P;'#10'var'#10'  mInfo: TModuleInfo;'#10'begin'#10 +
+    '  FillChar(mInfo, SizeOf(mInfo), 0);'#10'end;'#10'end.';
+begin
+  // Der eigene Record der Unit geht vor, auch mit dem fremden TModuleInfo im Index.
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TManagedTypeRawMemoryRule.Create, cSource,
+    ModuleInfoIndex, '', 'U.pas'))));
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TManagedTypeRawMemoryRule.Create, cSource))));
+end;
+
+procedure TRtlTypePatternRulesTests.RecordFromUsedUnitStillReported;
+begin
+  // Der Typ aus einer direkt eingebundenen Unit bleibt ein Treffer.
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TManagedTypeRawMemoryRule.Create,
+    ModuleInfoProbe('Fremd'), ModuleInfoIndex, '', 'U.pas'))));
+end;
+
+procedure TRtlTypePatternRulesTests.IndirectUnitNotVisible;
+var
+  mIndex: ISymbolIndex;
+begin
+  // U -> Mittler -> Fremd: Fremd ist mittelbar eingebunden und nicht sichtbar.
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TManagedTypeRawMemoryRule.Create,
+    ModuleInfoProbe('Mittler, Winapi.PsAPI'), ModuleInfoIndex, '', 'U.pas'))));
+  // Winapi.PsAPI im Index (TModuleInfo = _MODULEINFO): spätere uses-Einträge gehen vor.
+  mIndex := ModuleInfoIndex;
+  mIndex.AddUnit(TIndexExtractor.ExtractText('unit Winapi.PsAPI;'#10'interface'#10'type'#10 +
+    '  _MODULEINFO = record'#10'    lpBaseOfDll: Pointer;'#10'  end;'#10'  TModuleInfo = _MODULEINFO;'#10 +
+    'implementation'#10'end.', 'C:\P\Winapi.PsAPI.pas', nil));
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TManagedTypeRawMemoryRule.Create,
+    ModuleInfoProbe('Fremd, Winapi.PsAPI'), mIndex, '', 'U.pas'))));
 end;
 
 procedure TRtlTypePatternRulesTests.ThreadvarManaged;

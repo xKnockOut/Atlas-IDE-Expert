@@ -32,9 +32,7 @@ implementation
 
 uses
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Sbom.Contract,
   Adapters.Lsp.ExeSize,
-  Adapters.Sbom.Files,
   Core.Sbom,
   Lsp.Contract;
 
@@ -59,23 +57,11 @@ begin
     end;
 end;
 
-/// <summary>Host mit den Dateien auf der Platte. Eigene Routine: Fängt eine zweite anonyme Methode derselben Routine
-/// die Variable mit der ersten ein, hält sich ihr gemeinsamer Rahmen selbst fest (Leck).</summary>
-function DiskHost: TCoreSbomHost;
-begin
-  Result := Default(TCoreSbomHost);
-  Result.Files :=
-    function: ISbomFiles
-    begin
-      Result := TSbomDiskFiles.New;
-    end;
-end;
-
 function AdapterOf(const AOnAsked: TProc<string>): ILspExeSize;
 var
   mHost: TCoreSbomHost;
 begin
-  mHost := DiskHost;
+  mHost := TSbomDiskProject.DiskHost;
   Result := TLspExeSizeAdapter.New(
     function(const AProject: string): TServerSettings
     begin

@@ -5,7 +5,10 @@
 // keep, inaktive Zweige, Schweigen in Programmen, im Editor (Live) und ohne
 // Index, lsp-ignore dort nicht als unnötig gemeldet, und die Sammelkorrektur
 // mit zwei Einträgen derselben Liste. Mit Namensauflösung (#1925): Ein
-// gleichnamiges Mitglied einer Klasse hält deren Unit nicht.
+// gleichnamiges Mitglied einer Klasse hält deren Unit nicht. Fehlalarme der
+// Befundprüfung (12.12.2026): inline-Rümpfe von TJSONArray/TJSONObject und
+// Point halten ihre Units (H2443), TArray<string> hält
+// System.Generics.Collections nicht.
 
 interface
 
@@ -44,6 +47,20 @@ type
     procedure FormComponentClassKeepsUnit;
     [Test]
     procedure MemberNameDoesNotKeepUnit;
+    /// <summary>for-in über TJSONArray (Variable und Typumwandlung) bettet inline-Rümpfe ein, die
+    /// System.Generics.Collections brauchen (H2443).</summary>
+    [Test]
+    procedure JsonEnumerationKeepsGenericsCollections;
+    /// <summary>TJSONObject(...).Count: inline-Getter, der System.Generics.Collections braucht (H2443).</summary>
+    [Test]
+    procedure JsonCountKeepsGenericsCollections;
+    /// <summary>System.Classes.Point liefert System.Types.TPoint: ohne System.Types H2443.</summary>
+    [Test]
+    procedure PointKeepsSystemTypes;
+    /// <summary>Nur TArray&lt;string&gt; (System.TArray&lt;T&gt;) und keine JSON-Enumeration: System.Generics.Collections
+    /// bleibt ungenutzt.</summary>
+    [Test]
+    procedure GenericsCollectionsWithoutUseStillUnused;
     /// <summary>Der Editor fragt unter denselben Kennungen wie die Regeln (Findings.Contract).</summary>
     [Test]
     procedure FindingIdsMatchRuleIds;
@@ -61,6 +78,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Findings.Contract,
+  Atlas.Tests.SourceText,
   Rules.Contract,
   Rules.Trees,
   Rules.Engine,
@@ -345,6 +363,99 @@ begin
   mIndex.AddUnit(TIndexExtractor.ExtractText(cListe, 'Liste.pas', nil, nil, True));
   Assert.AreEqual('Aus Liste wird nichts verwendet;', Names(Check(cBericht, TServerSettings.Default, mIndex,
     'Bericht.pas')));
+end;
+
+/// <summary>Index mit nachgebauten RTL-Units: System.Generics.Collections (Klasse TArray, TList&lt;T&gt;), System.JSON
+/// (inline-Rümpfe über Felder vom Typ TList&lt;T&gt; wie in Delphi 13), System.Types und System.Classes (Point inline).
+/// </summary>
+function RtlIndex: ISymbolIndex;
+var
+  mCollections, mJson, mTypes, mClasses: string;
+begin
+  mCollections := TTestSource.Lines(['unit System.Generics.Collections;', 'interface', 'type',
+    '  TArray = class', '  public', '    class function Leer: Integer;', '  end;',
+    '  TList<T> = class', '  private', '    FCount: Integer;', '    function GetItem(AIndex: Integer): T;',
+    '  public', '    property Count: Integer read FCount;', '    property Items[AIndex: Integer]: T read GetItem; default;',
+    '  end;', 'implementation', 'class function TArray.Leer: Integer;', 'begin', '  Result := 0;', 'end;',
+    'function TList<T>.GetItem(AIndex: Integer): T;', 'begin', '  Result := Default(T);', 'end;', 'end.']);
+  mJson := TTestSource.Lines(['unit System.JSON;', 'interface', 'uses', '  System.Generics.Collections;', 'type',
+    '  TJSONValue = class', '  end;',
+    '  TJSONArray = class(TJSONValue)', '  public type', '    TEnumerator = class', '    private',
+    '      FIndex: Integer;', '      FArray: TJSONArray;', '    public',
+    '      function GetCurrent: TJSONValue; inline;', '      function MoveNext: Boolean; inline;',
+    '      property Current: TJSONValue read GetCurrent;', '    end;', '  private',
+    '    FElements: TList<TJSONValue>;', '    function GetCount: Integer; inline;', '  public',
+    '    function GetEnumerator: TEnumerator; inline;', '    property Count: Integer read GetCount;', '  end;',
+    '  TJSONObject = class(TJSONValue)', '  private', '    FMembers: TList<TJSONValue>;',
+    '    function GetCount: Integer; inline;', '  public', '    property Count: Integer read GetCount;', '  end;',
+    'implementation',
+    'function TJSONArray.TEnumerator.GetCurrent: TJSONValue;', 'begin', '  Result := FArray.FElements[FIndex];',
+    'end;',
+    'function TJSONArray.TEnumerator.MoveNext: Boolean;', 'begin',
+    '  Result := FIndex < FArray.FElements.Count - 1;', '  if Result then', '    Inc(FIndex);', 'end;',
+    'function TJSONArray.GetCount: Integer;', 'begin', '  Result := FElements.Count;', 'end;',
+    'function TJSONArray.GetEnumerator: TEnumerator;', 'begin', '  Result := TEnumerator.Create;', 'end;',
+    'function TJSONObject.GetCount: Integer;', 'begin', '  Result := FMembers.Count;', 'end;', 'end.']);
+  mTypes := TTestSource.Lines(['unit System.Types;', 'interface', 'type', '  TPoint = record', '    X, Y: Integer;', '  end;',
+    'implementation', 'end.']);
+  mClasses := TTestSource.Lines(['unit System.Classes;', 'interface', 'uses', '  System.Types;',
+    'function Point(AX, AY: Integer): TPoint; inline;', 'implementation', 'function Point(AX, AY: Integer): TPoint;',
+    'begin', '  Result.X := AX;', '  Result.Y := AY;', 'end;', 'end.']);
+  Result := Index;
+  Result.AddUnit(TIndexExtractor.ExtractText(mCollections, 'System.Generics.Collections.pas', nil, nil, True));
+  Result.AddUnit(TIndexExtractor.ExtractText(mJson, 'System.JSON.pas', nil, nil, True));
+  Result.AddUnit(TIndexExtractor.ExtractText(mTypes, 'System.Types.pas', nil, nil, True));
+  Result.AddUnit(TIndexExtractor.ExtractText(mClasses, 'System.Classes.pas', nil, nil, True));
+end;
+
+/// <summary>Unit Bericht mit AUses im implementation-Teil, lokalen Variablen AVar und Rumpf ABody.</summary>
+function RtlUnit(const AUses: string; const AVar, ABody: array of string): string;
+begin
+  Result := TTestSource.Lines(['unit Bericht;', 'interface', 'procedure X;', 'implementation', 'uses', '  ' + AUses + ';',
+    'procedure X;', 'var']) + TTestSource.Lines(AVar) + TTestSource.Lines(['begin']) + TTestSource.Lines(ABody) +
+    TTestSource.Lines(['end;', 'end.']);
+end;
+
+procedure TUnusedUsesTests.JsonEnumerationKeepsGenericsCollections;
+begin
+  // Lsp.ExpressionCompletion: for-in über eine Variable vom Typ TJSONArray.
+  Assert.AreEqual('', Names(Check(RtlUnit('System.Generics.Collections, System.JSON',
+    ['  mListe: TJSONArray;', '  mWert: TJSONValue;'],
+    ['  mListe := nil;', '  for mWert in mListe do', '  begin', '  end;']),
+    TServerSettings.Default, RtlIndex, 'Bericht.pas')));
+  // UnitRelations.InterfaceCost: for-in über eine Typumwandlung.
+  Assert.AreEqual('', Names(Check(RtlUnit('System.Generics.Collections, System.JSON',
+    ['  mRoh: TJSONValue;', '  mWert: TJSONValue;'],
+    ['  mRoh := nil;', '  for mWert in TJSONArray(mRoh) do', '  begin', '  end;']),
+    TServerSettings.Default, RtlIndex, 'Bericht.pas')));
+end;
+
+procedure TUnusedUsesTests.JsonCountKeepsGenericsCollections;
+begin
+  // Atlas.Plugin.Settings.RuleChecksNotice: TJSONObject(mValue).Count.
+  Assert.AreEqual('', Names(Check(RtlUnit('System.Generics.Collections, System.JSON',
+    ['  mWert: TJSONValue;', '  mAnzahl: Integer;'],
+    ['  mWert := nil;', '  mAnzahl := TJSONObject(mWert).Count;', '  if mAnzahl > 0 then', '    Exit;']),
+    TServerSettings.Default, RtlIndex, 'Bericht.pas')));
+end;
+
+procedure TUnusedUsesTests.PointKeepsSystemTypes;
+begin
+  // Debug.Hosting.NextStatementColumn: Point(...) aus System.Classes, das Ergebnis TPoint aus System.Types.
+  Assert.AreEqual('', Names(Check(RtlUnit('System.Types, System.Classes',
+    ['  mX: Integer;'],
+    ['  mX := Point(1, 2).X;', '  if mX > 0 then', '    Exit;']),
+    TServerSettings.Default, RtlIndex, 'Bericht.pas')));
+end;
+
+procedure TUnusedUsesTests.GenericsCollectionsWithoutUseStillUnused;
+begin
+  // TArray<string> meint System.TArray<T>; TJSONValue ohne Count und ohne for-in braucht die Unit nicht.
+  Assert.AreEqual('Aus System.Generics.Collections wird nichts verwendet;', Names(Check(RtlUnit(
+    'System.Generics.Collections, System.JSON',
+    ['  mNamen: TArray<string>;', '  mWert: TJSONValue;'],
+    ['  mNamen := nil;', '  mWert := nil;', '  if (mNamen = nil) and (mWert = nil) then', '    Exit;']),
+    TServerSettings.Default, RtlIndex, 'Bericht.pas')));
 end;
 
 procedure TUnusedUsesTests.FindingIdsMatchRuleIds;

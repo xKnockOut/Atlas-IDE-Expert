@@ -25,6 +25,18 @@ type
     [Test]
     procedure FixedBoundsAreSilent;
     [Test]
+    procedure ListWithoutAddInLoopNotReported;
+    [Test]
+    procedure ReassignedListNotReported;
+    [Test]
+    procedure CountBoundedByConstantNotReported;
+    [Test]
+    procedure NamedConstantsBoundCount;
+    [Test]
+    procedure ElseBranchDoesNotBound;
+    [Test]
+    procedure GrowingListStillReported;
+    [Test]
     procedure RuleIsRegistered;
   end;
 
@@ -113,6 +125,71 @@ begin
     '  for mZahl := 1 to 3 do'#10'    if not mSeen.Contains(''x'') then'#10'      mSeen.Add(''x'');'#10 +
     '  for mArt := Low(TArt) to High(TArt) do'#10'    if not mSeen.Contains(''y'') then'#10 +
     '      mSeen.Add(''y'');'#10))));
+end;
+
+procedure TLinearLookupTests.ListWithoutAddInLoopNotReported;
+begin
+  // Nur Delete und Remove in der Schleife, kein Add: die Liste wächst nicht.
+  Assert.AreEqual('', Messages(Findings(LoopUnit('  mListe: TList<string>;'#10,
+    '  for mUnit in AUnits do'#10'  begin'#10'    if mListe.IndexOf(mUnit) >= 0 then'#10 +
+    '      mListe.Delete(mListe.IndexOf(mUnit));'#10'    mListe.Remove(mUnit);'#10'  end;'#10))));
+end;
+
+procedure TLinearLookupTests.ReassignedListNotReported;
+begin
+  // Jede Runde eine andere Liste: die Schleife füllt sie nicht über Runden hinweg.
+  Assert.AreEqual('', Messages(Findings(LoopUnit('  mListe: TList<string>;'#10'  mAlle: TObjectList<TList<string>>;'#10,
+    '  for mUnit in AUnits do'#10'  begin'#10'    mListe := mAlle[0];'#10'    if mListe.IndexOf(mUnit) >= 0 then'#10 +
+    '      mListe.Delete(0)'#10'    else'#10'      mListe.Add(mUnit);'#10'  end;'#10))));
+end;
+
+procedure TLinearLookupTests.CountBoundedByConstantNotReported;
+begin
+  // Größe durch eine Konstante begrenzt: im selben Ausdruck, im umschließenden if und als Zähler.
+  Assert.AreEqual('', Messages(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mZahl: Integer;'#10,
+    '  for mUnit in AUnits do'#10'    if not mSeen.Contains(mUnit) and (mSeen.Count < 5) then'#10 +
+    '      mSeen.Add(mUnit);'#10 +
+    '  for mUnit in AUnits do'#10'    if mSeen.Count < 5 then'#10'      if not mSeen.Contains(mUnit) then'#10 +
+    '        mSeen.Add(mUnit);'#10 +
+    '  for mUnit in AUnits do'#10'    if (mSeen.Count <= 10) and not mSeen.Contains(mUnit) then'#10 +
+    '      mSeen.Add(mUnit);'#10))));
+end;
+
+procedure TLinearLookupTests.NamedConstantsBoundCount;
+const
+  cUnit = 'unit Fall;'#10'interface'#10'type'#10'  TSammler = class'#10'  public'#10'    const cKlasse = 5;'#10 +
+    '    procedure Sammle(const AUnits: TArray<string>);'#10'  end;'#10'implementation'#10'uses'#10 +
+    '  System.Generics.Collections;'#10'const'#10'  cMax = 7;'#10 +
+    'procedure TSammler.Sammle(const AUnits: TArray<string>);'#10'var'#10'  mUnit: string;'#10 +
+    '  mSeen: TList<string>;'#10'begin'#10 +
+    '  for mUnit in AUnits do'#10'    if (mSeen.Count < cMax) and not mSeen.Contains(mUnit) then'#10 +
+    '      mSeen.Add(mUnit);'#10 +
+    '  for mUnit in AUnits do'#10'    if (mSeen.Count < cKlasse) and not mSeen.Contains(mUnit) then'#10 +
+    '      mSeen.Add(mUnit);'#10'end;'#10'end.';
+begin
+  Assert.AreEqual('', Messages(Findings(cUnit)));
+end;
+
+procedure TLinearLookupTests.ElseBranchDoesNotBound;
+begin
+  // Die Begrenzung gilt nur für Bedingung und then-Teil, nicht für den else-Teil.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10,
+    '  for mUnit in AUnits do'#10'    if mSeen.Count < 5 then'#10'      mSeen.Add(mUnit)'#10'    else'#10 +
+    '      if not mSeen.Contains(mUnit) then'#10'        mSeen.Add(mUnit);'#10)))));
+end;
+
+procedure TLinearLookupTests.GrowingListStillReported;
+begin
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10,
+    '  for mUnit in AUnits do'#10'    if not mSeen.Contains(mUnit) then'#10'      mSeen.Add(mUnit);'#10)))));
+  // Ein Schleifenindex gegen eine Konstante begrenzt die Zahl der Adds nicht sicher.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mZahl: Integer;'#10,
+    '  for mZahl := 0 to High(AUnits) do'#10'    if (mZahl < 1000000) and not mSeen.Contains(AUnits[mZahl]) then'#10 +
+    '      mSeen.Add(AUnits[mZahl]);'#10)))));
+  // Ein Zähler gegen eine andere Variable (keine Konstante) begrenzt nichts.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mGrenze: Integer;'#10,
+    '  for mUnit in AUnits do'#10'    if (mSeen.Count < mGrenze) and not mSeen.Contains(mUnit) then'#10 +
+    '      mSeen.Add(mUnit);'#10)))));
 end;
 
 procedure TLinearLookupTests.RuleIsRegistered;

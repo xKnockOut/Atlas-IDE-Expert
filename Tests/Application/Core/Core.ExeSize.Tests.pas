@@ -45,10 +45,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.ExeSize.Contract,
-  Atlas.Common.Sbom.Contract,
-  Adapters.Sbom.Files,
-  Core.Sbom;
+  Atlas.Common.ExeSize.Contract;
 
 const
   cHeader = 'Detailed map of segments'#13#10;
@@ -56,16 +53,6 @@ const
   cSystem = ' 0001:00001000 00000620 C=CODE     S=.text    G=(none)   M=System   ACBP=A9'#13#10;
   cSystemData = ' 0002:00000000 00000100 C=DATA     S=.data    G=(none)   M=System   ACBP=A9'#13#10;
   cSpring = ' 0001:00003000 00000010 C=CODE     S=.text    G=(none)   M=Spring.Collections   ACBP=A9'#13#10;
-
-function Host: TCoreSbomHost;
-begin
-  Result := Default(TCoreSbomHost);
-  Result.Files :=
-    function: ISbomFiles
-    begin
-      Result := TSbomDiskFiles.New;
-    end;
-end;
 
 procedure TCoreExeSizeTests.Setup;
 begin
@@ -92,7 +79,7 @@ begin
   mRequest := Default(TCoreExeSizeRequest);
   mRequest.Target := FProject.ProjectFile;
   mRequest.Threshold := AThreshold;
-  Assert.IsTrue(TCoreExeSize.Run(mRequest, TServerSettings.Default, Host, mEntries, mError), mError);
+  Assert.IsTrue(TCoreExeSize.Run(mRequest, TServerSettings.Default, TSbomDiskProject.DiskHost, mEntries, mError), mError);
   Assert.AreEqual(1, Integer(Length(mEntries)));
   Result := mEntries[0];
 end;
@@ -171,7 +158,7 @@ var
 begin
   mRequest := Default(TCoreExeSizeRequest);
   mRequest.Target := FProject.Path('Gibt' + PathDelim + 'Es.dproj');
-  Assert.IsFalse(TCoreExeSize.Run(mRequest, TServerSettings.Default, Host, mEntries, mError));
+  Assert.IsFalse(TCoreExeSize.Run(mRequest, TServerSettings.Default, TSbomDiskProject.DiskHost, mEntries, mError));
   Assert.AreNotEqual('', mError);
 end;
 

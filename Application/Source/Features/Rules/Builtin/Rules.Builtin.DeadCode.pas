@@ -1225,7 +1225,8 @@ end;
 
 /// <summary>Auffällige uses-Einträge der Datei wie im Editor (#621) samt Namensauflösung (#1925); AKeep: Units,
 /// die nie als ungenutzt gelten.</summary>
-function UsesEntries(const AContext: TRuleContext; const AKeep: TArray<string>): TArray<TUsesEntry>;
+function UsesEntries(const AContext: TRuleContext; const AKeep: TArray<string>;
+  out AInfo: TUsesUnitInfoFunc): TArray<TUsesEntry>;
 var
   mInfo: TUsesUnitInfoFunc;
   mSource: TUsesUsageSource;
@@ -1235,6 +1236,7 @@ begin
   // (dfm-reference-unit-missing).
   TFormModel.UsesNamesOf(AContext.FormText, mModules, mClasses);
   mInfo := TUsesUsage.UnitInfo(AContext.Index, AContext.EnsureUnit, mModules, mClasses);
+  AInfo := mInfo;
   mSource := Default(TUsesUsageSource);
   mSource.Index := AContext.Index;
   mSource.EnsureUnit := AContext.EnsureUnit;
@@ -1250,13 +1252,14 @@ var
   mEntry: TUsesEntry;
   mEdit: TTextEdit;
   mFixes: TArray<TRuleFix>;
+  mInfo: TUsesUnitInfoFunc;
 begin
   // Auch bei einem Aufruf ohne Prüflauf (der Lauf fragt Applies vorher).
   if not Applies(AContext) then
   begin
     Exit;
   end;
-  for mEntry in UsesEntries(AContext, Keep(AContext.Options, AContext.UsesKeep)) do
+  for mEntry in UsesEntries(AContext, Keep(AContext.Options, AContext.UsesKeep), mInfo) do
   begin
     if mEntry.State <> TUsesEntryState.Unused then
     begin
@@ -1285,9 +1288,131 @@ begin
   Result := UsesEntriesChecked(AContext);
 end;
 
+/// <summary>Namen (klein) aus ANames als Menge.</summary>
+function NameSet(const ANames: TArray<string>): TDictionary<string, Boolean>;
+var
+  mName: string;
+begin
+  Result := TDictionary<string, Boolean>.Create;
+  for mName in ANames do
+  begin
+    Result.AddOrSetValue(LowerCase(mName), True);
+  end;
+end;
+
+/// <summary>Namen auf Unit-Ebene (klein), die AUnitName mit einer Unit teilt, die im interface-uses nach ihr steht.
+/// Heute gewinnt dort die spätere Unit; im implementation-uses stünde AUnitName hinter ihr und gewönne.</summary>
+function SharedWithLater(const AContext: TRuleContext; const AInfo: TUsesUnitInfoFunc;
+  const AUnitName: string): TDictionary<string, Boolean>;
+var
+  mReference: TUsesReference;
+  mFound: Boolean;
+  mOwn: TDictionary<string, Boolean>;
+  mName: string;
+  mInfo: TUsesUnitInfo;
+begin
+  Result := TDictionary<string, Boolean>.Create;
+  mFound := False;
+  try
+    mInfo := AInfo(AUnitName);
+    mOwn := NameSet(mInfo.TopNames);
+  except
+    Result.Free;
+    raise;
+  end;
+  try
+    for mReference in TPascalUses.References(AContext.Tree.Tokens) do
+    begin
+      if (mReference.List <> TUsesListKind.UsesList) or not mReference.InInterface then
+      begin
+        Continue;
+      end;
+      if SameText(mReference.Name, AUnitName) then
+      begin
+        mFound := True;
+      end
+      else if mFound then
+      begin
+        mInfo := AInfo(mReference.Name);
+        for mName in mInfo.TopNames do
+        begin
+          if mOwn.ContainsKey(LowerCase(mName)) then
+          begin
+            Result.AddOrSetValue(LowerCase(mName), True);
+          end;
+        end;
+      end;
+    end;
+  except
+    mOwn.Free;
+    Result.Free;
+    raise;
+  end;
+  mOwn.Free;
+end;
+
+/// <summary>Würde das Verschieben von AUnitName ins implementation-uses einen Namen des implementation-Teils
+/// umlenken? Bei Vcl.Graphics nach Winapi.Windows im interface-uses meint TBitmap die VCL-Klasse; im
+/// implementation-uses verdeckte Winapi.Windows.TBitmap sie.</summary>
+function MoveChangesNames(const AContext: TRuleContext; const AInfo: TUsesUnitInfoFunc;
+  const AUnitName: string): Boolean;
+var
+  mShared: TDictionary<string, Boolean>;
+  mTokens: TArray<TPascalToken>;
+  mIndex, mPrevious, mClauseIndex: Integer;
+  mInImplementation: Boolean;
+  mClauses: TArray<TUsesClauseInfo>;
+begin
+  Result := False;
+  mShared := SharedWithLater(AContext, AInfo, AUnitName);
+  try
+    if mShared.Count = 0 then
+    begin
+      Exit;
+    end;
+    // Inaktive Zweige zählen nicht, ebenso die uses-Listen selbst. Grenze: Ein lokal neu deklarierter Name (Feld,
+    // Parameter, Variable namens TBitmap) zählt mit; dann bleibt der Eintrag lieber stehen.
+    mTokens := TPascalUses.ActiveTokens(AContext.Tree.Tokens, AContext.InactiveRanges);
+    mClauses := TPascalUses.Clauses(mTokens);
+    mClauseIndex := 0;
+    mInImplementation := False;
+    mPrevious := -1;
+    mIndex := 0;
+    while mIndex <= High(mTokens) do
+    begin
+      if (mClauseIndex <= High(mClauses)) and (mIndex = mClauses[mClauseIndex].UsesIndex) then
+      begin
+        mIndex := mClauses[mClauseIndex].Semicolon + 1;
+        Inc(mClauseIndex);
+        Continue;
+      end;
+      if mTokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive] then
+      begin
+        Inc(mIndex);
+        Continue;
+      end;
+      if mTokens[mIndex].IsKeyword('implementation') then
+      begin
+        mInImplementation := True;
+      end
+      else if mInImplementation and (mTokens[mIndex].Kind = TPascalTokenKind.Identifier) and
+        mShared.ContainsKey(LowerCase(TTextNames.WithoutAmpersand(mTokens[mIndex].Text))) and
+        ((mPrevious < 0) or not mTokens[mPrevious].IsSymbol('.')) then
+      begin
+        Exit(True);
+      end;
+      mPrevious := mIndex;
+      Inc(mIndex);
+    end;
+  finally
+    mShared.Free;
+  end;
+end;
+
 procedure TUsesOnlyInImplementationRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
   mEntry: TUsesEntry;
+  mInfo: TUsesUnitInfoFunc;
 begin
   if not Applies(AContext) then
   begin
@@ -1295,9 +1420,9 @@ begin
   end;
   // usesKeep betrifft nur ungenutzte Einträge. Units mit initialization nennt Entries hier nicht: Im
   // implementation-uses liefe ihre Initialisierung später.
-  for mEntry in UsesEntries(AContext, AContext.UsesKeep) do
+  for mEntry in UsesEntries(AContext, AContext.UsesKeep, mInfo) do
   begin
-    if mEntry.State = TUsesEntryState.OnlyImplementation then
+    if (mEntry.State = TUsesEntryState.OnlyImplementation) and not MoveChangesNames(AContext, mInfo, mEntry.Name) then
     begin
       AReport.Add(mEntry.Range, cTexts[TDeadCodeText.OnlyImplementation].Fmt([mEntry.Name]), TRuleConfidence.High,
         MoveToImplementationFixes(AContext, mEntry.Name));

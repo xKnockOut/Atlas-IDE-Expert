@@ -5,6 +5,8 @@
 // Bezeichner der interface-Teil nennt, ungenutzte Units (meldet unused-uses)
 // und Units mit initialization bleiben stumm; ebenso im Editor (Live), ohne
 // Index, in Programmen, mit abgeschalteter Regel und unter lsp-ignore.
+// Stumm auch, wenn das Verschieben einen Namen umlenkte (TBitmap aus
+// Vcl.Graphics), und TArray<string> zählt nicht als Nutzung.
 
 interface
 
@@ -33,6 +35,14 @@ type
     procedure ProgramIsQuiet;
     [Test]
     procedure RuleOffAndSuppressionAreQuiet;
+    /// <summary>Winapi.Windows vor Vcl.Graphics im interface-uses, TBitmap im implementation-Teil: Im
+    /// implementation-uses verdeckte Winapi.Windows.TBitmap die VCL-Klasse, der Eintrag bleibt.</summary>
+    [Test]
+    procedure MoveThatRedirectsNameIsQuiet;
+    /// <summary>Nur TArray&lt;string&gt; (System.TArray&lt;T&gt;) im implementation-Teil: System.Generics.Collections
+    /// ist ungenutzt (unused-uses), nicht nur im implementation-Teil gebraucht.</summary>
+    [Test]
+    procedure TArrayOfSystemIsUnusedNotOnlyImplementation;
   end;
 
 implementation
@@ -226,6 +236,62 @@ begin
     '{"rules": {"uses-only-in-implementation": {"severity": "hint", "exclude": ["Bericht.pas"]}}}'), Index,
     'Bericht.pas')));
   Assert.AreEqual('', Names(Check(UnitText('// lsp-ignore: uses-only-in-implementation'#13#10'  Andere', ''))));
+end;
+
+procedure TUsesOnlyInImplementationTests.MoveThatRedirectsNameIsQuiet;
+const
+  cWindows = 'unit Winapi.Windows;'#13#10'interface'#13#10'type'#13#10'  TBitmap = record'#13#10 +
+    '    bmWidth: Integer;'#13#10'  end;'#13#10'procedure Beep;'#13#10'implementation'#13#10'procedure Beep;'#13#10 +
+    'begin'#13#10'end;'#13#10'end.'#13#10;
+  cGraphics = 'unit Vcl.Graphics;'#13#10'interface'#13#10'type'#13#10'  TBitmap = class'#13#10'  end;'#13#10 +
+    'implementation'#13#10'end.'#13#10;
+  cBericht = 'unit Bericht;'#13#10'interface'#13#10'uses'#13#10'  Winapi.Windows, Vcl.Graphics;'#13#10'type'#13#10 +
+    '  TBild = class'#13#10'    FBild: TBitmap;'#13#10'  end;'#13#10'procedure X;'#13#10'implementation'#13#10 +
+    'procedure X;'#13#10'var'#13#10'  mBild: TBitmap;'#13#10'begin'#13#10'  Beep;'#13#10'  mBild := nil;'#13#10 +
+    '  if mBild = nil then'#13#10'    Exit;'#13#10'end;'#13#10'end.'#13#10;
+var
+  mIndex: ISymbolIndex;
+begin
+  mIndex := Index;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cWindows, 'Winapi.Windows.pas', nil, nil, True));
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cGraphics, 'Vcl.Graphics.pas', nil, nil, True));
+  // Monitor.Hosting.MainForm, Welcome.Page.Hosting.Discover: TBitmap meint heute Vcl.Graphics.TBitmap.
+  Assert.AreEqual('', Names(Check(cBericht, TServerSettings.Default, mIndex, 'Bericht.pas')));
+  // Ohne TBitmap im implementation-Teil ändert das Verschieben nichts: Winapi.Windows wird gemeldet.
+  Assert.AreEqual('Winapi.Windows wird nur im implementation-Teil gebraucht;', Names(Check(
+    StringReplace(cBericht, '  mBild: TBitmap;', '  mBild: TObject;', []), TServerSettings.Default, mIndex,
+    'Bericht.pas')));
+  // TBitmap nur in einem inaktiven Zweig: zählt nicht, Winapi.Windows wird weiter gemeldet.
+  Assert.AreEqual('Winapi.Windows wird nur im implementation-Teil gebraucht;', Names(Check(
+    StringReplace(cBericht, '  mBild: TBitmap;', '  mBild: TObject;'#13#10'{$IFDEF NIE_DEFINIERT}'#13#10 +
+    '  mAlt: TBitmap;'#13#10'{$ENDIF}', []), TServerSettings.Default, mIndex, 'Bericht.pas')));
+end;
+
+procedure TUsesOnlyInImplementationTests.TArrayOfSystemIsUnusedNotOnlyImplementation;
+const
+  cCollections = 'unit System.Generics.Collections;'#13#10'interface'#13#10'type'#13#10'  TArray = class'#13#10 +
+    '  public'#13#10'    class function Leer: Integer;'#13#10'  end;'#13#10'implementation'#13#10 +
+    'class function TArray.Leer: Integer;'#13#10'begin'#13#10'  Result := 0;'#13#10'end;'#13#10'end.'#13#10;
+  cBericht = 'unit Bericht;'#13#10'interface'#13#10'uses'#13#10'  System.Generics.Collections;'#13#10 +
+    'procedure X;'#13#10'implementation'#13#10'procedure X;'#13#10'var'#13#10'  mNamen: TArray<string>;'#13#10 +
+    'begin'#13#10'  mNamen := nil;'#13#10'  if mNamen = nil then'#13#10'    Exit;'#13#10'end;'#13#10'end.'#13#10;
+var
+  mIndex: ISymbolIndex;
+  mFindings: TArray<TRuleFinding>;
+  mFinding: TRuleFinding;
+  mIds: string;
+begin
+  // Rules.Builtin.Inheritance: Die Klasse TArray verdeckt System.TArray<T> nicht.
+  mIndex := Index;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cCollections, 'System.Generics.Collections.pas', nil, nil, True));
+  mFindings := TFileChecker.CheckText(TArray<IRule>.Create(TUsesOnlyInImplementationRule.Create,
+    TUnusedUsesRule.Create), TServerSettings.Default, 'Bericht.pas', cBericht, Project(mIndex));
+  mIds := '';
+  for mFinding in mFindings do
+  begin
+    mIds := mIds + mFinding.RuleId + ';';
+  end;
+  Assert.AreEqual(cUnusedUsesRuleId + ';', mIds);
 end;
 
 initialization

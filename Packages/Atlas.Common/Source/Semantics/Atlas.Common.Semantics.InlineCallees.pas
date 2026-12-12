@@ -24,7 +24,11 @@
 //   Mitgliedern generischer Typen (FListe[I] auf ein TObjectList<T>-Feld
 //   braucht kein System.Generics.Collections);
 // - die Unit hinter einem Alias als Ergebnistyp (TFont.GetStyle: TFontStyles =
-//   System.UITypes.TFontStyles verlangt System.UITypes);
+//   System.UITypes.TFontStyles verlangt System.UITypes), ebenso die Unit eines
+//   Records als Ergebnistyp (System.Classes.Point: System.Types.TPoint);
+// - System.Generics.Collections bei den Rümpfen aus cKnownChains (TJSONArray
+//   und TJSONObject: Count, for-in), deren Kette von Feldern der Index nicht
+//   verfolgt;
 // - bei einem Feld eines instanziierten generischen Typs (FItems:
 //   TList<TCollectionItem>) nicht die Unit des generischen Typs: Die
 //   Instanz gehört der Unit der Routine. Erst ein inline-Mitglied der Instanz
@@ -105,6 +109,9 @@ type
     /// <summary>Unit hinter dem Alias des Ergebnistyps von ACallee (TFontStyles = System.UITypes.TFontStyles);
     /// '' ohne.</summary>
     function ResultAliasUnit(const ACallee: TInlineCallee): string;
+    /// <summary>Unit, die ein Rumpf über eine Kette von Feldern braucht, die der Index nicht verfolgt
+    /// (cKnownChains); '' sonst.</summary>
+    class function KnownChainUnit(const ACallee: TInlineCallee): string; static;
     /// <summary>Ziel des einfachen Typalias AResolved (TTextPosition = Atlas.Text.Lines.TTextPosition); False bei
     /// anderen Typen.</summary>
     function SimpleAliasTarget(const AResolved: TResolvedSymbol; out ATarget: TResolvedSymbol): Boolean;
@@ -166,6 +173,19 @@ uses
 const
   cImplicitUnits: array[0..1] of string = ('System', 'SysInit');
   cEnumeratorMembers: array[0..1] of string = ('MoveNext', 'Current');
+  // inline-Rümpfe, die über eine Kette von Feldern (FArray.FElements.Count) bzw. ein Feld eines generischen Typs
+  // (FMembers.Count) einen Typ aus System.Generics.Collections lesen: dcc meldet H2443 für
+  // System.Generics.Collections bei for-in über TJSONArray/TJSONObject und bei TJSONObject.Count. Der Index
+  // verfolgt nur das erste Glied der Kette. "Unit|Container.Name". Entspricht den Rümpfen der RTL von Delphi 13
+  // (System.JSON, gegen den Quelltext geprüft) und soll Delphi 12 abdecken; bei geänderter RTL nachziehen.
+  cKnownChains: array[0..5] of string = (
+    'System.JSON|TJSONObject.GetCount',
+    'System.JSON|TJSONArray.GetCount',
+    'System.JSON|TJSONObject.TEnumerator.GetCurrent',
+    'System.JSON|TJSONObject.TEnumerator.MoveNext',
+    'System.JSON|TJSONArray.TEnumerator.GetCurrent',
+    'System.JSON|TJSONArray.TEnumerator.MoveNext');
+  cKnownChainUnit = 'System.Generics.Collections';
 
 /// <summary>Wort hinter read bzw. write im Kopf einer Property; '' ohne.</summary>
 function AccessorName(const ASignature: string; AWrite: Boolean): string;
@@ -505,10 +525,29 @@ begin
   Result := '';
   if (ACallee.Symbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Routine]) and
     (ACallee.Symbol.TypeName <> '') and (Pos('<', ACallee.Symbol.TypeName) = 0) and
-    FCallee.ResolveTypeFrom(ACallee.OwnerUnit, ACallee.Symbol.TypeName, mResolved) and
-    SimpleAliasTarget(mResolved, mTarget) then
+    FCallee.ResolveTypeFrom(ACallee.OwnerUnit, ACallee.Symbol.TypeName, mResolved) then
   begin
-    Result := UnitOfResolved(mTarget);
+    if SimpleAliasTarget(mResolved, mTarget) then
+    begin
+      Result := UnitOfResolved(mTarget);
+    end
+    // Record als Ergebnis aus einer anderen Unit: System.Classes.Point liefert System.Types.TPoint, ohne
+    // System.Types bettet dcc nicht ein (H2443).
+    else if not mResolved.Builtin and (mResolved.Kind = TResolvedKind.Symbol) and
+      (mResolved.SymbolKind = TIndexSymbolKind.RecordType) then
+    begin
+      Result := UnitOfResolved(mResolved);
+    end;
+  end;
+end;
+
+class function TInlineCallees.KnownChainUnit(const ACallee: TInlineCallee): string;
+begin
+  Result := '';
+  if IndexText(ACallee.OwnerUnit.UnitName + '|' + ACallee.Symbol.Container + '.' + ACallee.Symbol.Name,
+    cKnownChains) >= 0 then
+  begin
+    Result := cKnownChainUnit;
   end;
 end;
 
@@ -635,8 +674,12 @@ var
   mName: string;
 begin
   Result := nil;
+  // Verschachtelter Enumerator (TJSONArray.GetEnumerator: TEnumerator meint TJSONArray.TEnumerator) geht vor; die
+  // Unit-Ebene kennt ihn nicht.
   if (AEnumerator.Symbol.TypeName = '') or
-    not FCallee.ResolveTypeTextFrom(AEnumerator.OwnerUnit, AEnumerator.Symbol.TypeName, mEnumType) then
+    not (FCallee.MemberNestedType(TResolvedSymbol.FromIndex(AEnumerator.OwnerUnit, AEnumerator.Symbol),
+    AEnumerator.Symbol.TypeName, mEnumType) or
+    FCallee.ResolveTypeTextFrom(AEnumerator.OwnerUnit, AEnumerator.Symbol.TypeName, mEnumType)) then
   begin
     Exit;
   end;
@@ -842,6 +885,7 @@ begin
       AddMissing(mUnits, RefUnit(ACallee, mRef, mHasOwner, mOwner, mUnits, Result.External));
     end;
     AddMissing(mUnits, ResultAliasUnit(ACallee));
+    AddMissing(mUnits, KnownChainUnit(ACallee));
     // Units außerhalb der eigenen machen den Rumpf „extern“ (H2456, H2457); System und SysInit zählen nicht.
     for mIndex := mUnits.Count - 1 downto 0 do
     begin

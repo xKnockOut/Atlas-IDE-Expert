@@ -7,7 +7,8 @@
 interface
 
 uses
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Configuration.Contract,
+  Core.Sbom;
 
 type
   TSbomDiskProject = class
@@ -33,6 +34,9 @@ type
     procedure Add(const ARelative, AText: string);
     /// <summary>Einstellungen mit einem Eintrag sbom.components für Lib\Spring (Version und Lizenz).</summary>
     function SpringSettings(const AVersion, ALicense: string): TServerSettings;
+    /// <summary>Host mit den Dateien auf der Platte. Eigene Routine: Fängt eine zweite anonyme Methode derselben
+    /// Routine die Variable mit der ersten ein, hält sich ihr gemeinsamer Rahmen selbst fest (Leck).</summary>
+    class function DiskHost: TCoreSbomHost; static;
   end;
 
 implementation
@@ -40,6 +44,8 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Sbom.Contract,
+  Adapters.Sbom.Files,
   Atlas.Tests.TempFolder;
 
 const
@@ -180,6 +186,16 @@ begin
   mEntry.License := ALicense;
   Result := TServerSettings.Default;
   Result.SbomComponents := [mEntry];
+end;
+
+class function TSbomDiskProject.DiskHost: TCoreSbomHost;
+begin
+  Result := Default(TCoreSbomHost);
+  Result.Files :=
+    function: ISbomFiles
+    begin
+      Result := TSbomDiskFiles.New;
+    end;
 end;
 
 end.

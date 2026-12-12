@@ -35,6 +35,13 @@ type
     FManagedNames: TDictionary<string, TManagedAnswer>;
     FCustomNames: TDictionary<string, TManagedAnswer>;
     FCut: Boolean;
+    // Nur Typen aus Units, die die Datei über uses erreicht (RestrictToVisibleUnits); sonst zählt jedes Symbol des
+    // Index, auch das einer Unit, die die Datei nie einbindet (gleichnamige Typen, z. B. TModuleInfo).
+    FRestricted: Boolean;
+    FOwnUnit: string;
+    FVisibleUnits: TDictionary<string, Integer>;
+    procedure CollectVisibleUnits;
+    function UnitRank(const AUnitName: string): Integer;
     function Remembered(ANames: TDictionary<string, TManagedAnswer>; const AKey: string; ADepth: Integer;
       out AAnswer: TManagedAnswer): Boolean;
     procedure Remember(ANames: TDictionary<string, TManagedAnswer>; const AKey: string; ADepth: Integer;
@@ -55,6 +62,10 @@ type
   public
     constructor Create(ATree: TSyntaxTree; const AText: string; const AIndex: ISymbolIndex);
     destructor Destroy; override;
+    /// <summary>Löst Typnamen des Index nur noch in Units auf, die die Datei direkt über uses einbindet (nicht
+    /// mittelbar) oder die zu System gehören; AOwnUnit ist die Unit der Datei. Ein Typ aus einer
+    /// nicht eingebundenen Unit gilt als unbekannt, also als nicht verwaltet.</summary>
+    procedure RestrictToVisibleUnits(const AOwnUnit: string);
     /// <summary>'Strings', 'Interfaces', 'Methodenreferenzen', 'dynamische Arrays' oder 'Variants', wenn
     /// ATypeName solche Teile hat; '' sonst oder wenn der Typ unbekannt ist.</summary>
     function Managed(const ATypeName: string; ADepth: Integer): string;
@@ -112,10 +123,76 @@ end;
 
 destructor TManagedTypes.Destroy;
 begin
+  FVisibleUnits.Free;
   FCustomNames.Free;
   FManagedNames.Free;
   FTypeDecls.Free;
   inherited;
+end;
+
+procedure TManagedTypes.RestrictToVisibleUnits(const AOwnUnit: string);
+begin
+  FRestricted := True;
+  FOwnUnit := AOwnUnit;
+  FreeAndNil(FVisibleUnits);
+end;
+
+// Rang der Units, deren Typen die Datei sieht: die eigene Unit zuerst, dann die uses der Datei in Reihenfolge (die
+// letzte gewinnt, implementation vor interface). Mittelbar eingebundene Units sind in Delphi nicht sichtbar.
+procedure TManagedTypes.CollectVisibleUnits;
+var
+  mDirect: TList<string>;
+  mUnit: TUnitIndex;
+  mIndex: Integer;
+begin
+  FVisibleUnits := TDictionary<string, Integer>.Create;
+  FVisibleUnits.AddOrSetValue(LowerCase(FOwnUnit), MaxInt);
+  mDirect := TList<string>.Create;
+  try
+    FTree.Root.Walk(
+      function(ANode: TSyntaxNode): Boolean
+      begin
+        Result := True;
+        if ANode.Kind = TSyntaxKind.UsedUnit then
+        begin
+          mDirect.Add(ANode.Name);
+        end;
+      end);
+    for mIndex := 0 to mDirect.Count - 1 do
+    begin
+      FVisibleUnits.AddOrSetValue(LowerCase(mDirect[mIndex]), mIndex + 1);
+      // Der Index kennt die Unit unter ihrem vollen Namen (PsAPI -> Winapi.PsAPI): derselbe Rang.
+      if (FIndex <> nil) and FIndex.FindUnit(mDirect[mIndex], mUnit) then
+      begin
+        FVisibleUnits.AddOrSetValue(LowerCase(mUnit.UnitName), mIndex + 1);
+      end;
+    end;
+  finally
+    mDirect.Free;
+  end;
+end;
+
+// Vorrang der Unit für Typnamen: -2 nicht erreichbar, -1 System (implizit, schwächster), sonst der Rang aus
+// CollectVisibleUnits; ohne Einschränkung zählt jede Unit gleich (0).
+function TManagedTypes.UnitRank(const AUnitName: string): Integer;
+begin
+  Result := 0;
+  if not FRestricted or (AUnitName = '') then
+  begin
+    Exit;
+  end;
+  if FVisibleUnits = nil then
+  begin
+    CollectVisibleUnits;
+  end;
+  if not FVisibleUnits.TryGetValue(LowerCase(AUnitName), Result) then
+  begin
+    Result := -2;
+    if SameText(AUnitName, 'System') or StartsText('System.', AUnitName) then
+    begin
+      Result := -1;
+    end;
+  end;
 end;
 
 function TManagedTypes.TypeDecl(const AName: string): TSyntaxNode;
@@ -327,18 +404,23 @@ end;
 function TManagedTypes.TopLevelSymbol(const AName: string; out ALocation: TSymbolLocation): Boolean;
 var
   mLocation: TSymbolLocation;
+  mRank, mBest: Integer;
 begin
   Result := False;
   if FIndex = nil then
   begin
     Exit;
   end;
+  // Das Symbol der Unit mit dem höchsten Rang; bei Gleichstand das erste.
+  mBest := -2;
   for mLocation in FIndex.FindSymbols(AName) do
   begin
-    if mLocation.Symbol.Container = '' then
+    mRank := UnitRank(mLocation.UnitName);
+    if (mLocation.Symbol.Container = '') and (mRank > mBest) then
     begin
+      mBest := mRank;
       ALocation := mLocation;
-      Exit(True);
+      Result := True;
     end;
   end;
 end;
