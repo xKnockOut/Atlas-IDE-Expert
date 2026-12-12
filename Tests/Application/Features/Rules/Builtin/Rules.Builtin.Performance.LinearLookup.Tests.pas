@@ -222,6 +222,8 @@ begin
   Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mZahl: Integer;'#10,
     '  for mZahl := 0 to High(AUnits) do'#10'    if (mZahl < 10) and not mSeen.Contains(AUnits[mZahl]) then'#10 +
     '    begin'#10'      mSeen.Add(AUnits[mZahl]);'#10'      mSeen.Add(mUnit);'#10'    end;'#10)))));
+  // Benannte Konstante mit großem Wert begrenzt nichts.
+  Assert.AreEqual(1, Integer(Length(Findings(StringReplace(cUnit, 'cTopCount = 5', 'cTopCount = 1000000', [])))));
   // Grenze nur in einem or-Glied: begrenzt nichts.
   Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mZahl: Integer;'#10 +
     '  mAlle: Boolean;'#10,
@@ -241,6 +243,15 @@ begin
     '  mReset: Boolean;'#10,
     '  for mUnit in AUnits do'#10'  begin'#10'    while mReset do'#10'      mSeen := mAndere;'#10 +
     '    if not mSeen.Contains(mUnit) then'#10'      mSeen.Add(mUnit);'#10'  end;'#10)))));
+  // Rumpf ohne begin/end: Die Zuweisung im then-Teil ist ein Zweig, nicht je Runde.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mAndere: TList<string>;'#10 +
+    '  mReset: Boolean;'#10,
+    '  for mUnit in AUnits do'#10'    if mReset then'#10'      mSeen := mAndere'#10'    else'#10 +
+    '      if not mSeen.Contains(mUnit) then'#10'        mSeen.Add(mUnit);'#10)))));
+  // Neuzuweisung erst nach der Suche: Die Suche läuft vorher auf der gewachsenen Liste.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mAndere: TList<string>;'#10,
+    '  for mUnit in AUnits do'#10'  begin'#10'    if not mSeen.Contains(mUnit) then'#10'      mSeen.Add(mUnit);'#10 +
+    '    mSeen := mAndere;'#10'  end;'#10)))));
 end;
 
 procedure TLinearLookupTests.ReassignEachRoundNotReported;

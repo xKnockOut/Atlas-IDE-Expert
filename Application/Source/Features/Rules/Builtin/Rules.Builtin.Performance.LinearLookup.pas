@@ -222,8 +222,12 @@ begin
   begin
     mBody := ALoop[ALoop.ChildCount - 1];
   end;
-  if mBody.Kind = TSyntaxKind.AssignStatement then
+  // Ohne begin/end ist der Rumpf eine einzelne Anweisung: je Runde nur, wenn sie selbst die Zuweisung ist; die
+  // Kinder eines if oder while sind Zweige.
+  if (mBody.Kind <> TSyntaxKind.Block) and (mBody <> ALoop) then
   begin
+    Result := not ((mBody.Kind = TSyntaxKind.AssignStatement) and (mBody.ChildCount > 0) and
+      SameText(FScope.Text(mBody[0]), AReceiver));
     Exit;
   end;
   for mIndex := 0 to mBody.ChildCount - 1 do
@@ -258,14 +262,28 @@ end;
 function TLinearLookupCheck.IsSmallConstant(ANode: TSyntaxNode): Boolean;
 var
   mValue: Int64;
+  mPos: TTextPosition;
+  mSymbol: TResolvedSymbol;
 begin
+  // Mit bekanntem Wert gilt die Schranke auch für benannte Konstanten (cRiesig = 1000000 begrenzt nichts).
+  if FScope.Values.EvaluateNode(ANode, mValue) then
+  begin
+    Result := mValue <= cSmallIndexBound;
+    Exit;
+  end;
+  // Ohne Wert (Klassenkonstante ohne Auswertung): großzügig, wenn die Namensauflösung eine Konstante findet; bei
+  // TFoo.cMax am letzten Zeichen des Mitgliedsnamens.
+  Result := False;
   if ANode.Kind = TSyntaxKind.Identifier then
   begin
     Result := IsConstant(ANode);
   end
-  else
+  else if (ANode.Kind = TSyntaxKind.MemberAccess) and (ANode.EndPos.Character > 0) then
   begin
-    Result := FScope.Values.EvaluateNode(ANode, mValue) and (mValue <= cSmallIndexBound);
+    mPos := ANode.EndPos;
+    Dec(mPos.Character);
+    mSymbol := FScope.Resolver.Resolve(FContext.Tree, FScope.FileName, mPos);
+    Result := mSymbol.Found and (mSymbol.SymbolKind = TIndexSymbolKind.Constant);
   end;
 end;
 
