@@ -62,8 +62,8 @@ type
   public
     constructor Create(ATree: TSyntaxTree; const AText: string; const AIndex: ISymbolIndex);
     destructor Destroy; override;
-    /// <summary>Löst Typnamen des Index nur noch in Units auf, die die Datei über uses erreicht (auch mittelbar über
-    /// die interface-uses des Index) oder die zu System gehören; AOwnUnit ist die Unit der Datei. Ein Typ aus einer
+    /// <summary>Löst Typnamen des Index nur noch in Units auf, die die Datei direkt über uses einbindet (nicht
+    /// mittelbar) oder die zu System gehören; AOwnUnit ist die Unit der Datei. Ein Typ aus einer
     /// nicht eingebundenen Unit gilt als unbekannt, also als nicht verwaltet.</summary>
     procedure RestrictToVisibleUnits(const AOwnUnit: string);
     /// <summary>'Strings', 'Interfaces', 'Methodenreferenzen', 'dynamische Arrays' oder 'Variants', wenn
