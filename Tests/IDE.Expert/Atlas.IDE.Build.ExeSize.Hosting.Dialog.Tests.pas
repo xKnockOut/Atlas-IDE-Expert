@@ -21,6 +21,8 @@ type
     procedure EmptyReportBuildsToo;
     [Test]
     procedure MarksSmallAndInitializationUnits;
+    [Test]
+    procedure SortsByUnitFirstAndCopiesShownOrder;
   end;
 
 implementation
@@ -111,6 +113,32 @@ begin
   Assert.AreNotEqual('', TAtlasExeSizeDialog.MarkText(mUnit));
   mUnit.InitOnly := True;
   Assert.AreNotEqual(TAtlasExeSizeDialog.MarkText(Default(TAtlasExeSizeUnit)), TAtlasExeSizeDialog.MarkText(mUnit));
+end;
+
+procedure TAtlasExeSizeDialogTests.SortsByUnitFirstAndCopiesShownOrder;
+var
+  mReport: TAtlasExeSizeReport;
+  mDialog: TAtlasExeSizeDialog;
+begin
+  mReport := Sample;
+  SetLength(mReport.Units, 2);
+  mReport.Units[1] := Default(TAtlasExeSizeUnit);
+  mReport.Units[1].Name := 'Alpha';
+  mReport.Units[1].Origin := 'library';
+  mReport.Units[1].Total := 4000000;
+  mDialog := TAtlasExeSizeDialog.CreateDialog(nil, mReport, nil, TAtlasExeSizeReader.Logic, '');
+  try
+    Assert.AreEqual('Alpha', mDialog.List.Items[0].Caption, 'beim Öffnen Unit aufsteigend');
+    Assert.AreEqual(0, mDialog.List.SortColumn);
+    Assert.IsTrue(mDialog.CopyText.StartsWith('Alpha' + #9), mDialog.CopyText);
+    mDialog.SortBy(1, False);
+    Assert.AreEqual('MainForm', mDialog.List.Items[0].Caption, 'Größe nach Bytes');
+    Assert.IsTrue(mDialog.CopyText.StartsWith('MainForm' + #9), mDialog.CopyText);
+    Assert.AreEqual(1, mDialog.List.SortColumn);
+  finally
+    mDialog.Free;
+    mReport := Default(TAtlasExeSizeReport);
+  end;
 end;
 
 initialization

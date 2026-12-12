@@ -50,6 +50,8 @@ type
     [Test]
     procedure SortTieKeepsDataOrder;
     [Test]
+    procedure MarkSortedSetsArrowWithoutMovingRows;
+    [Test]
     procedure RowsTextJoinsCellsWithTab;
     [Test]
     procedure DoubleBufferSurvivesStyleChanges;
@@ -269,6 +271,25 @@ begin
   Assert.IsTrue(FList.SortDescending);
   TListViewAccess(FList).ColClick(FList.Columns[0]);
   Assert.AreEqual('a,b,c', Column(0), 'andere Spalte wieder aufsteigend');
+end;
+
+procedure TAtlasListViewTests.MarkSortedSetsArrowWithoutMovingRows;
+var
+  mItem: THDItem;
+begin
+  FList.AddColumn('Name', 100);
+  FList.AddColumn('Size', 60);
+  AddRow(['b', '1,7 MB'], 0);
+  AddRow(['a', '454 KB'], 1);
+  FList.HandleNeeded;
+  FList.MarkSorted(1, True);
+  Assert.AreEqual('b,a', Column(0), 'Zeilen bleiben stehen');
+  Assert.AreEqual(1, FList.SortColumn);
+  Assert.IsTrue(FList.SortDescending);
+  mItem := Default(THDItem);
+  mItem.Mask := HDI_FORMAT;
+  Header_GetItem(ListView_GetHeader(FList.Handle), 1, mItem);
+  Assert.IsTrue(mItem.fmt and HDF_SORTDOWN <> 0, 'Pfeil abwärts');
 end;
 
 procedure TAtlasListViewTests.SortTieKeepsDataOrder;

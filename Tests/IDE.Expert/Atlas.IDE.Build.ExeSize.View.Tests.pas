@@ -68,6 +68,38 @@ begin
   end;
 end;
 
+function RowOf(AIndex: Integer; const AName: string; ASize: Int64; const AOrigin, ANote: string):
+  TAtlasExeSizeRow;
+begin
+  Result := Default(TAtlasExeSizeRow);
+  Result.Index := AIndex;
+  Result.Name := AName;
+  Result.Size := ASize;
+  Result.Origin := AOrigin;
+  Result.Note := ANote;
+  Result.Change := '';
+end;
+
+function SampleRows: TArray<TAtlasExeSizeRow>;
+begin
+  // Größen als Text: „1,7 MB“ wäre textuell kleiner als „454 KB“.
+  Result := TArray<TAtlasExeSizeRow>.Create(
+    RowOf(0, 'Vcl.Forms', 1782579, 'installation', ''),
+    RowOf(1, 'MainForm', 464896, 'project', ''),
+    RowOf(2, 'app.Tools', 2048, 'project', 'small'));
+end;
+
+function NamesOf(const ARows: TArray<TAtlasExeSizeRow>): string;
+var
+  mRow: TAtlasExeSizeRow;
+begin
+  Result := '';
+  for mRow in ARows do
+  begin
+    Result := Result + mRow.Name + ';';
+  end;
+end;
+
 { TAtlasExeSizeViewTests }
 
 procedure TAtlasExeSizeViewTests.ReadsEntryWithGroupsAndUnits;
@@ -169,6 +201,53 @@ begin
     TFormatSettings.Create.DecimalSeparator)), mText);
   Assert.IsTrue(mText.Contains(sLineBreak + 'System' + #9 + '1000000'), mText);
   mChanges := nil;
+end;
+
+procedure TAtlasExeSizeViewTests.SortDefaultIsUnitAscending;
+begin
+  Assert.AreEqual(0, TAtlasExeSizeReader.cDefaultSortColumn);
+  Assert.AreEqual('app.Tools;MainForm;Vcl.Forms;',
+    NamesOf(TAtlasExeSizeReader.SortRows(SampleRows, TAtlasExeSizeReader.cDefaultSortColumn, False)));
+end;
+
+procedure TAtlasExeSizeViewTests.SortBySizeIsNumeric;
+begin
+  Assert.AreEqual('app.Tools;MainForm;Vcl.Forms;', NamesOf(TAtlasExeSizeReader.SortRows(SampleRows, 1, False)));
+  Assert.AreEqual('Vcl.Forms;MainForm;app.Tools;', NamesOf(TAtlasExeSizeReader.SortRows(SampleRows, 1, True)));
+end;
+
+procedure TAtlasExeSizeViewTests.SortDescendingReverses;
+begin
+  Assert.AreEqual('Vcl.Forms;MainForm;app.Tools;', NamesOf(TAtlasExeSizeReader.SortRows(SampleRows, 0, True)));
+  Assert.AreEqual('app.Tools;MainForm;Vcl.Forms;', NamesOf(TAtlasExeSizeReader.SortRows(SampleRows, 2, True)));
+end;
+
+procedure TAtlasExeSizeViewTests.SortTieFallsBackToUnit;
+var
+  mRows: TArray<TAtlasExeSizeRow>;
+begin
+  mRows := TArray<TAtlasExeSizeRow>.Create(
+    RowOf(0, 'Zeta', 100, 'project', ''),
+    RowOf(1, 'alpha', 100, 'project', ''),
+    RowOf(2, 'Mitte', 100, 'project', ''));
+  // Gleiche Größe und Herkunft: nach Unit aufsteigend, auch bei absteigender Spalte.
+  Assert.AreEqual('alpha;Mitte;Zeta;', NamesOf(TAtlasExeSizeReader.SortRows(mRows, 1, False)));
+  Assert.AreEqual('alpha;Mitte;Zeta;', NamesOf(TAtlasExeSizeReader.SortRows(mRows, 1, True)));
+  Assert.AreEqual('alpha;Mitte;Zeta;', NamesOf(TAtlasExeSizeReader.SortRows(mRows, 2, False)));
+  mRows := nil;
+end;
+
+procedure TAtlasExeSizeViewTests.SortTextColumnsIgnoreCase;
+var
+  mRows: TArray<TAtlasExeSizeRow>;
+begin
+  mRows := TArray<TAtlasExeSizeRow>.Create(
+    RowOf(0, 'B', 1, 'project', 'Small'),
+    RowOf(1, 'A', 1, 'project', 'zebra'),
+    RowOf(2, 'C', 1, 'project', ''));
+  Assert.AreEqual('C;B;A;', NamesOf(TAtlasExeSizeReader.SortRows(mRows, 3, False)));
+  Assert.AreEqual(2, TAtlasExeSizeReader.SortRows(mRows, 3, False)[0].Index);
+  mRows := nil;
 end;
 
 initialization

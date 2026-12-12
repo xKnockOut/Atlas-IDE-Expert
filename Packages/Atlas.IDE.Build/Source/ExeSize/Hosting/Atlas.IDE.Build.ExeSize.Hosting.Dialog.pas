@@ -2,8 +2,9 @@
 
 // Modaler Dialog „Größe der exe“ (#559), reine VCL, im Code gebaut: oben die Zusammenfassung und die Summen je
 // Herkunft, darunter je Unit eine Zeile (Name, Größe, Herkunft, Hinweis, Änderung gegenüber dem letzten Build),
-// unten „Liste kopieren“ und „Schließen“. Fehlt die Map-Datei oder ist sie nicht detailliert, steht an der Stelle der
-// Liste der Hinweis mit dem Weg zur Einstellung. Die Zeilen holt der Server; der Dialog ändert nichts.
+// unten „Liste kopieren“ und „Schließen“. Klick auf einen Spaltenkopf sortiert (erneut: umgekehrt), beim Öffnen nach
+// Unit aufsteigend; die Größe zählt nach Bytes. „Liste kopieren“ nimmt die angezeigte Reihenfolge.
+// Fehlt die Map-Datei oder ist sie nicht detailliert, steht an der Stelle der Liste der Hinweis mit dem Weg zur Einstellung. Die Zeilen holt der Server; der Dialog ändert nichts.
 
 interface
 
@@ -27,14 +28,24 @@ type
     FNote: TAtlasNoteLabel;
     FGroups: TAtlasNoteLabel;
     FList: TAtlasListView;
+    FRows: TArray<TAtlasExeSizeRow>;
+    FSortColumn: Integer;
+    FSortDescending: Boolean;
     procedure FillRows;
+    procedure ShowRows;
     procedure CopyListClick(Sender: TObject);
+    procedure ListColumnClick(Sender: TObject; Column: TListColumn);
     function ChangeOf(const AName: string): string;
     function GroupsText: string;
     function StateText: string;
   public
     constructor CreateDialog(AOwner: TComponent; const AReport: TAtlasExeSizeReport;
       const AChanges: TArray<TAtlasExeSizeChange>; const ALogic: TAtlasExeSizeLogic; const AListText: string);
+    /// <summary>Nach Spalte AColumn sortieren (wie ein Klick auf den Spaltenkopf, ohne Umkehren).</summary>
+    procedure SortBy(AColumn: Integer; ADescending: Boolean);
+    /// <summary>Text für die Zwischenablage in der angezeigten Reihenfolge.</summary>
+    function CopyText: string;
+    property List: TAtlasListView read FList;
     /// <summary>Hinweis der Zeile einer Unit: klein, klein und initialization, sonst ''.</summary>
     class function MarkText(const AUnit: TAtlasExeSizeUnit): string; static;
   end;
@@ -70,6 +81,8 @@ begin
   FChanges := AChanges;
   FLogic := ALogic;
   FListText := AListText;
+  FSortColumn := 0;
+  FSortDescending := False;
   inherited CreateDialog(AOwner, TAtlasExeSizeStrings.Fmt(TAtlasExeSizeTextId.Title,
     [ExtractFileName(AReport.Project)]), cDialogWidth);
   FNote := AddNote(cNoteHeight);
@@ -84,6 +97,7 @@ begin
   FList.HideSelection := False;
   FList.Align := alClient;
   FList.Parent := mList;
+  FList.OnColumnClick := ListColumnClick;
   AddNote(cNoteHeight).ShowNote(TAtlasExeSizeStrings.Text(TAtlasExeSizeTextId.Hint), TAtlasSignalKind.Info);
   mButtons := AddButtonRow;
   mButtons.AddButton(TAtlasExeSizeStrings.Text(TAtlasExeSizeTextId.CopyList)).OnClick := CopyListClick;
@@ -155,7 +169,7 @@ end;
 procedure TAtlasExeSizeDialog.FillRows;
 var
   mUnit: TAtlasExeSizeUnit;
-  mItem: TListItem;
+  mIndex: Integer;
   mState: string;
 begin
   FList.HandleNeeded;
@@ -185,26 +199,84 @@ begin
   begin
     FGroups.ShowNote(GroupsText + '  ' + TAtlasExeSizeStrings.Text(TAtlasExeSizeTextId.Stale), TAtlasSignalKind.Warn);
   end;
+  FRows := nil;
+  SetLength(FRows, Length(FReport.Units));
+  for mIndex := 0 to High(FReport.Units) do
+  begin
+    mUnit := FReport.Units[mIndex];
+    FRows[mIndex] := Default(TAtlasExeSizeRow);
+    FRows[mIndex].Index := mIndex;
+    FRows[mIndex].Name := mUnit.Name;
+    FRows[mIndex].Size := mUnit.Total;
+    FRows[mIndex].Origin := TAtlasExeSizeStrings.Origin(mUnit.Origin);
+    FRows[mIndex].Note := MarkText(mUnit);
+    FRows[mIndex].Change := ChangeOf(mUnit.Name);
+  end;
+  ShowRows;
+end;
+
+procedure TAtlasExeSizeDialog.ShowRows;
+var
+  mRow: TAtlasExeSizeRow;
+  mItem: TListItem;
+begin
+  if Assigned(FLogic.SortRows) then
+  begin
+    FRows := FLogic.SortRows(FRows, FSortColumn, FSortDescending);
+  end;
   FList.Items.BeginUpdate;
   try
     FList.Items.Clear;
-    for mUnit in FReport.Units do
+    for mRow in FRows do
     begin
       mItem := FList.Items.Add;
-      mItem.Caption := mUnit.Name;
-      mItem.SubItems.Add(FLogic.SizeText(mUnit.Total));
-      mItem.SubItems.Add(TAtlasExeSizeStrings.Origin(mUnit.Origin));
-      mItem.SubItems.Add(MarkText(mUnit));
-      mItem.SubItems.Add(ChangeOf(mUnit.Name));
+      mItem.Caption := mRow.Name;
+      mItem.SubItems.Add(FLogic.SizeText(mRow.Size));
+      mItem.SubItems.Add(mRow.Origin);
+      mItem.SubItems.Add(mRow.Note);
+      mItem.SubItems.Add(mRow.Change);
     end;
   finally
     FList.Items.EndUpdate;
   end;
+  FList.MarkSorted(FSortColumn, FSortDescending);
+end;
+
+procedure TAtlasExeSizeDialog.SortBy(AColumn: Integer; ADescending: Boolean);
+begin
+  FSortColumn := AColumn;
+  FSortDescending := ADescending;
+  ShowRows;
+end;
+
+procedure TAtlasExeSizeDialog.ListColumnClick(Sender: TObject; Column: TListColumn);
+begin
+  SortBy(Column.Index, (Column.Index = FSortColumn) and not FSortDescending);
+end;
+
+function TAtlasExeSizeDialog.CopyText: string;
+var
+  mReport: TAtlasExeSizeReport;
+  mIndex: Integer;
+begin
+  Result := FListText;
+  if not Assigned(FLogic.ListText) or (Length(FRows) <> Length(FReport.Units)) then
+  begin
+    Exit;
+  end;
+  mReport := FReport;
+  mReport.Units := nil;
+  SetLength(mReport.Units, Length(FRows));
+  for mIndex := 0 to High(FRows) do
+  begin
+    mReport.Units[mIndex] := FReport.Units[FRows[mIndex].Index];
+  end;
+  Result := FLogic.ListText(mReport, FChanges);
 end;
 
 procedure TAtlasExeSizeDialog.CopyListClick(Sender: TObject);
 begin
-  Clipboard.AsText := FListText;
+  Clipboard.AsText := CopyText;
 end;
 
 end.
