@@ -296,6 +296,7 @@ contains
   Atlas.Common.Architecture.UnitSplit.Clients in 'Source\Architecture\Atlas.Common.Architecture.UnitSplit.Clients.pas',
   Atlas.Common.Architecture.UnitSplit.Companions in 'Source\Architecture\Atlas.Common.Architecture.UnitSplit.Companions.pas',
   Atlas.Common.Architecture.UnitSplit.Roles in 'Source\Architecture\Atlas.Common.Architecture.UnitSplit.Roles.pas',
+  Atlas.Common.Architecture.UnitSplit.Batch in 'Source\Architecture\Atlas.Common.Architecture.UnitSplit.Batch.pas',
   Atlas.Common.Semantics.SymbolPath.Search in 'Source\Semantics\Atlas.Common.Semantics.SymbolPath.Search.pas',
   Atlas.Common.Semantics.SymbolPath.Request in 'Source\Semantics\Atlas.Common.Semantics.SymbolPath.Request.pas',
   Atlas.Common.Semantics.SymbolPath.Nodes in 'Source\Semantics\Atlas.Common.Semantics.SymbolPath.Nodes.pas',

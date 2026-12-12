@@ -59,6 +59,7 @@ type
     FCodeActions: TLspCodeActions;
     function ReadText(const AFileName: string; out AText: string): Boolean;
     function Settings(const AUri: string): TServerSettings;
+    function Refactoring(const AUri: string): TRefactoringSettings;
     function LanguageLevel(const AUri: string): string;
     function RefactoringServices: TShellRefactoringServices;
     function SourceActionSettings: TEditingCodeActionSettings;
@@ -73,6 +74,8 @@ type
 implementation
 
 uses
+  Atlas.Common.Metrics.Contract,
+  Atlas.Common.Metrics.Limits,
   System.JSON,
   Adapters.Lsp.CompanionFiles,
   Atlas.Common.Compiler.Contract,
@@ -140,6 +143,17 @@ begin
   Result := FServices.ReadText(AFileName, AText);
 end;
 
+/// <summary>Einstellungen der Umbauten; die Zielgröße von „Unit aufteilen“ ist wie im Editor die Grenze der
+/// Längenmetrik (sonst bietet refactor das Aufteilen nie an, #3851).</summary>
+function TMcpRefactorHost.Refactoring(const AUri: string): TRefactoringSettings;
+var
+  mSettings: TServerSettings;
+begin
+  mSettings := Settings(AUri);
+  Result := mSettings.Refactoring;
+  Result.SplitUnitMaxLines := TMetricSettings.Limits(mSettings).Structure[TStructureKind.UnitLength];
+end;
+
 function TMcpRefactorHost.Settings(const AUri: string): TServerSettings;
 begin
   Result := FServices.SettingsFor(TDocumentUris.ToPath(AUri));
@@ -164,7 +178,7 @@ begin
   Result.SettingsFor :=
     function(const AUri: string): TRefactoringSettings
     begin
-      Result := Settings(AUri).Refactoring;
+      Result := Refactoring(AUri);
     end;
   Result.FormatStyleFor := FServices.FormatStyleFor;
   Result.LanguageLevelFor := LanguageLevel;
@@ -209,7 +223,7 @@ begin
   FCodeActions.RefactoringFor :=
     function(const AUri: string): TRefactoringSettings
     begin
-      Result := Settings(AUri).Refactoring;
+      Result := Refactoring(AUri);
     end;
   // Klasse, Anweisung und Deklarationen aus Editing; ohne uses-Umfeld keine uses-Aktionen.
   FCodeActions.SourceActions := TLspSourceActionsAdapter.Wrap(TEditingComposition.CodeActions(SourceActionSettings));
