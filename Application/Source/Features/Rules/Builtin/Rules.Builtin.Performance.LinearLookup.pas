@@ -6,7 +6,9 @@
 //   Listen: TList<T>, TObjectList<T>, TList, TObjectList und TStringList; der Typ des Empfängers muss sicher
 //   bekannt sein. Still bei TStringList, deren Sorted irgendwo in der Unit gesetzt wird (Suche dann binär), bei
 //   for-Schleifen mit fester Grenze (Konstanten, Low/High eines Aufzählungstyps), bei Dictionary und HashSet und
-//   wenn die Liste in der Schleife nicht wächst. Keine automatische Korrektur: Groß-/Kleinschreibung und
+//   wenn die Liste in der Schleife nicht wächst oder je Runde neu zugewiesen wird (jede Runde eine andere Liste) und
+//   wenn ein Ausdruck im umschließenden if oder in der while-Bedingung die Größe begrenzt (Zähler < Konstante, etwa
+//   mSeen.Count < cMax; die Liste kann dann nicht beliebig wachsen). Keine automatische Korrektur: Groß-/Kleinschreibung und
 //   Reihenfolge entscheidet der Mensch. Angemeldet mit den übrigen Performance-Regeln.
 
 interface
@@ -77,6 +79,9 @@ type
     function FixedBound(ANode: TSyntaxNode): Boolean;
     /// <summary>Ruft die Schleife ALoop irgendwo ein Wachstums-Add an der Liste AReceiver?</summary>
     function GrowsIn(ALoop: TSyntaxNode; const AReceiver: string): Boolean;
+    /// <summary>Begrenzt eine Bedingung zwischen ACall und ALoop einen Zähler gegen eine Konstante (X < cMax)?</summary>
+    function BoundedByConstant(ACall, ALoop: TSyntaxNode): Boolean;
+    function HasConstantBound(ACondition: TSyntaxNode): Boolean;
     /// <summary>Schleife um ANode in derselben Routine, in der die Liste AReceiver wächst; nil ohne.</summary>
     function GrowingLoop(ANode: TSyntaxNode; const AReceiver: string): TSyntaxNode;
   protected
@@ -143,23 +148,75 @@ end;
 
 function TLinearLookupCheck.GrowsIn(ALoop: TSyntaxNode; const AReceiver: string): Boolean;
 var
-  mFound: Boolean;
+  mFound, mAssigned: Boolean;
   mReceiverText: string;
 begin
   mFound := False;
+  mAssigned := False;
   mReceiverText := AReceiver;
   ALoop.Walk(
     function(ANode: TSyntaxNode): Boolean
     var
       mReceiver: TSyntaxNode;
     begin
-      Result := not mFound;
-      if Result and IsMethodCall(ANode, cGrowMethods, mReceiver) and SameText(FScope.Text(mReceiver), mReceiverText) then
+      Result := True;
+      if IsMethodCall(ANode, cGrowMethods, mReceiver) and SameText(FScope.Text(mReceiver), mReceiverText) then
       begin
         mFound := True;
       end;
+      // Wird die Liste in der Schleife neu zugewiesen, durchsucht jede Runde eine andere Liste.
+      if (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount > 0) and
+        SameText(FScope.Text(ANode[0]), mReceiverText) then
+      begin
+        mAssigned := True;
+      end;
+    end);
+  Result := mFound and not mAssigned;
+end;
+
+function TLinearLookupCheck.HasConstantBound(ACondition: TSyntaxNode): Boolean;
+var
+  mFound: Boolean;
+begin
+  mFound := False;
+  ACondition.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    begin
+      Result := not mFound;
+      if Result and (ANode.Kind = TSyntaxKind.BinaryExpr) and (ANode.ChildCount = 2) then
+      begin
+        // Zähler < Konstante, Zähler <= Konstante, Konstante > Zähler, Konstante >= Zähler.
+        if MatchText(ANode.Name, ['<', '<=']) then
+        begin
+          mFound := FixedBound(ANode[1]) and not FixedBound(ANode[0]);
+        end
+        else if MatchText(ANode.Name, ['>', '>=']) then
+        begin
+          mFound := FixedBound(ANode[0]) and not FixedBound(ANode[1]);
+        end;
+      end;
     end);
   Result := mFound;
+end;
+
+function TLinearLookupCheck.BoundedByConstant(ACall, ALoop: TSyntaxNode): Boolean;
+var
+  mNode: TSyntaxNode;
+begin
+  Result := False;
+  mNode := ACall.Parent;
+  while (mNode <> nil) and not Result do
+  begin
+    if (mNode.Kind in [TSyntaxKind.IfStatement, TSyntaxKind.WhileStatement]) and (mNode.ChildCount > 0) then
+    begin
+      Result := HasConstantBound(mNode[0]);
+    end;
+    if mNode = ALoop then
+    begin
+      Break;
+    end;
+    mNode := mNode.Parent;
+  end;
 end;
 
 function TLinearLookupCheck.GrowingLoop(ANode: TSyntaxNode; const AReceiver: string): TSyntaxNode;
@@ -182,7 +239,7 @@ end;
 
 procedure TLinearLookupCheck.CheckCall(ACall: TSyntaxNode);
 var
-  mReceiver: TSyntaxNode;
+  mReceiver, mLoop: TSyntaxNode;
   mText, mType: string;
 begin
   if not IsMethodCall(ACall, cSearchMethods, mReceiver) or (ACall.ChildCount <> 2) then
@@ -192,7 +249,13 @@ begin
   mType := TypeNameOf(mReceiver);
   mText := FScope.Text(mReceiver);
   // Eine sortierte TStringList sucht binär; ob Sorted irgendwo gesetzt wird, zählt unabhängig vom Ort.
-  if not IsList(mType) or ContainsText(FContext.Text, mText + '.Sorted') or (GrowingLoop(ACall, mText) = nil) then
+  if not IsList(mType) or ContainsText(FContext.Text, mText + '.Sorted') then
+  begin
+    Exit;
+  end;
+  mLoop := GrowingLoop(ACall, mText);
+  // Eine durch eine Konstante begrenzte Größe (mSeen.Count < cMax) wächst nicht beliebig.
+  if (mLoop = nil) or BoundedByConstant(ACall, mLoop) then
   begin
     Exit;
   end;
