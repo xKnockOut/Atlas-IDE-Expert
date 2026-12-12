@@ -52,6 +52,12 @@ type
     /// <summary>Ohne Projekt gleich ein Fehler, ohne Lauf.</summary>
     [Test]
     procedure JobsRefuseMissingProjectAtOnce;
+    /// <summary>Ein Ergebnis, das älter als cFreshMs ist, kommt nicht mehr; es wird neu gerechnet.</summary>
+    [Test]
+    procedure JobsRecomputeStaleResults;
+    /// <summary>atlas.server.sbom mit "background" läuft im Hintergrund, ohne sofort (Build-Pipeline).</summary>
+    [Test]
+    procedure SbomRunsInTheBackgroundOnlyWhenAsked;
   end;
 
 implementation
@@ -81,6 +87,8 @@ const
 
 var
   GRequest: TLspSbomRequest;
+  /// <summary>Uhr der Hintergrundläufe in Millisekunden.</summary>
+  GNow: UInt64;
   GHostError: string;
 
 function Component(AKind: TSbomComponentKind; const ARef, AName, AVersion, ALicense: string): TSbomComponent;
@@ -182,6 +190,15 @@ begin
   end;
 end;
 
+function NewJobs: TLspSbomJobs;
+begin
+  Result := TLspSbomJobs.Create(
+    function: UInt64
+    begin
+      Result := GNow;
+    end);
+end;
+
 function ArgumentsOf(const AProject: string): TJSONArray;
 var
   mOptions: TJSONObject;
@@ -198,7 +215,7 @@ begin
 end;
 
 /// <summary>Anfrage an AJobs; Fehlermeldung in AError ('' ohne), sonst die Antwort.</summary>
-function Ask(AJobs: TLspSbomComponentsJobs; const AProject: string; out AError: string): TJSONObject;
+function Ask(AJobs: TLspSbomJobs; const AProject: string; out AError: string): TJSONObject;
 var
   mArguments: TJSONArray;
 begin
@@ -207,7 +224,7 @@ begin
   mArguments := ArgumentsOf(AProject);
   try
     try
-      Result := AJobs.Execute(mArguments, Host, Reader);
+      Result := AJobs.Components(mArguments, Host, Reader);
     except
       on E: EJsonRpcError do
       begin
@@ -244,6 +261,7 @@ procedure TLspSbomComponentsTests.TearDown;
 begin
   GRequest := Default(TLspSbomRequest);
   GHostError := '';
+  GNow := 0;
 end;
 
 procedure TLspSbomComponentsTests.AnswersConfigPlatformAndMap;
@@ -428,11 +446,11 @@ end;
 
 procedure TLspSbomComponentsTests.JobsAnswerPendingThenTheResultOnce;
 var
-  mJobs: TLspSbomComponentsJobs;
+  mJobs: TLspSbomJobs;
   mAnswer: TJSONObject;
   mError: string;
 begin
-  mJobs := TLspSbomComponentsJobs.Create;
+  mJobs := NewJobs;
   try
     mAnswer := Ask(mJobs, cProject, mError);
     try
@@ -465,12 +483,12 @@ end;
 
 procedure TLspSbomComponentsTests.JobsReportTheHostFailure;
 var
-  mJobs: TLspSbomComponentsJobs;
+  mJobs: TLspSbomJobs;
   mAnswer: TJSONObject;
   mError: string;
 begin
   GHostError := 'Das Projekt ist nicht geladen.';
-  mJobs := TLspSbomComponentsJobs.Create;
+  mJobs := NewJobs;
   try
     Ask(mJobs, cProject, mError).Free;
     mJobs.WaitIdle;
@@ -484,16 +502,98 @@ end;
 
 procedure TLspSbomComponentsTests.JobsRefuseMissingProjectAtOnce;
 var
-  mJobs: TLspSbomComponentsJobs;
+  mJobs: TLspSbomJobs;
   mAnswer: TJSONObject;
   mError: string;
 begin
-  mJobs := TLspSbomComponentsJobs.Create;
+  mJobs := NewJobs;
   try
     mAnswer := Ask(mJobs, '', mError);
     Assert.IsNull(mAnswer);
     Assert.AreNotEqual('', mError);
     Assert.AreEqual(0, mJobs.Jobs);
+  finally
+    mJobs.Free;
+  end;
+end;
+
+procedure TLspSbomComponentsTests.JobsRecomputeStaleResults;
+var
+  mJobs: TLspSbomJobs;
+  mAnswer: TJSONObject;
+  mError: string;
+begin
+  GNow := 1000;
+  mJobs := NewJobs;
+  try
+    Ask(mJobs, cProject, mError).Free;
+    mJobs.WaitIdle;
+    GNow := 1000 + TLspSbomJobs.cFreshMs + 1;
+    mAnswer := Ask(mJobs, cProject, mError);
+    try
+      Assert.IsTrue(TJsonRead.Flag(mAnswer, 'pending'), 'zu alt');
+    finally
+      mAnswer.Free;
+    end;
+    mJobs.WaitIdle;
+    Assert.AreEqual(2, mJobs.Jobs, 'neu gerechnet');
+    mAnswer := Ask(mJobs, cProject, mError);
+    try
+      Assert.IsFalse(TJsonRead.Flag(mAnswer, 'pending'), 'frisch');
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mJobs.Free;
+  end;
+end;
+
+/// <summary>Anfrage atlas.server.sbom an AJobs.</summary>
+function AskSbom(AJobs: TLspSbomJobs; ABackground: Boolean): TJSONObject;
+var
+  mArguments: TJSONArray;
+  mOptions: TJSONObject;
+begin
+  mOptions := TJSONObject.Create;
+  mOptions.AddPair('project', cProject);
+  mOptions.AddPair('background', TJSONBool.Create(ABackground));
+  mArguments := TJSONArray.Create;
+  try
+    mArguments.AddElement(mOptions);
+    Result := AJobs.Sbom(mArguments, Host, Reader);
+  finally
+    mArguments.Free;
+  end;
+end;
+
+procedure TLspSbomComponentsTests.SbomRunsInTheBackgroundOnlyWhenAsked;
+var
+  mJobs: TLspSbomJobs;
+  mAnswer: TJSONObject;
+begin
+  mJobs := NewJobs;
+  try
+    mAnswer := AskSbom(mJobs, False);
+    try
+      Assert.AreEqual(4, TJsonRead.Int(mAnswer, 'components'), 'ohne Hintergrund sofort');
+      Assert.AreEqual(0, mJobs.Jobs);
+    finally
+      mAnswer.Free;
+    end;
+    mAnswer := AskSbom(mJobs, True);
+    try
+      Assert.IsTrue(TJsonRead.Flag(mAnswer, 'pending'));
+    finally
+      mAnswer.Free;
+    end;
+    mJobs.WaitIdle;
+    mAnswer := AskSbom(mJobs, True);
+    try
+      Assert.IsFalse(TJsonRead.Flag(mAnswer, 'pending'));
+      Assert.AreEqual(4, TJsonRead.Int(mAnswer, 'components'));
+    finally
+      mAnswer.Free;
+    end;
   finally
     mJobs.Free;
   end;

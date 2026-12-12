@@ -459,6 +459,11 @@ begin
     mHull := BuildHull(mFixture.Inputs);
     Assert.IsTrue(FindUnit(mHull.Units, 'WinOnly', mUnit));
     Assert.IsFalse(FindUnit(mHull.Units, 'PosixOnly', mUnit));
+    // Die uses-Listen der Unit bleiben für Atlas.Common.Sbom.Usage erhalten, nur die aktiven Zweige (#3618).
+    Assert.IsTrue(FindUnit(mHull.Units, 'MainForm', mUnit));
+    Assert.IsTrue(mUnit.UsesKnown);
+    Assert.AreEqual('System.SysUtils,Vcl.Forms,WinOnly,Jedi.Strings,FireDAC.Comp.Client,Vendor.Grid,Missing.Thing',
+      string.Join(',', mUnit.Uses));
     mFixture.Inputs.Defines := TArray<string>.Create('LINUX', 'POSIX');
     mHull := BuildHull(mFixture.Inputs);
     Assert.IsFalse(FindUnit(mHull.Units, 'WinOnly', mUnit));

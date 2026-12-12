@@ -223,6 +223,7 @@ var
 begin
   mText := TAtlasComponentsView.SbomArguments('C:\P\Kasse.dproj', 'Release', 'Win64', 'spdx');
   Assert.IsTrue(Pos('"write":true', mText) > 0);
+  Assert.IsTrue(Pos('"background":true', mText) > 0, 'im Hintergrund des Servers (#3618)');
   Assert.IsTrue(Pos('"format":"spdx"', mText) > 0);
   Assert.AreEqual(0, Pos('"format"', TAtlasComponentsView.SbomArguments('C:\P\Kasse.dproj', '', '', '')));
 end;

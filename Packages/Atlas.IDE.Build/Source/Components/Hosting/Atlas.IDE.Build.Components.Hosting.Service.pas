@@ -69,7 +69,10 @@ type
     FPoll: TTimer;
     /// <summary>Start der laufenden Anfrage (TThread.GetTickCount64).</summary>
     FStarted: UInt64;
+    /// <summary>Nachfrage, solange der Server die Stückliste zum Speichern bildet.</summary>
+    FSavePoll: TTimer;
     procedure PollTimer(Sender: TObject);
+    procedure SavePollTimer(Sender: TObject);
     function ProjectFile: string;
     procedure Wire(AFrame: TAtlasComponentsFrame);
     procedure ComponentsArrived(ARequest: Integer; const AAnswer: string);
@@ -114,6 +117,10 @@ begin
   FPoll.Enabled := False;
   FPoll.Interval := TAtlasComponentsView.cPollMs;
   FPoll.OnTimer := PollTimer;
+  FSavePoll := TTimer.Create(nil);
+  FSavePoll.Enabled := False;
+  FSavePoll.Interval := TAtlasComponentsView.cPollMs;
+  FSavePoll.OnTimer := SavePollTimer;
   TAtlasIdeComponentsWindow.Prepare;
   TAtlasIdeComponentsWindow.OnFrame :=
     procedure(AFrame: TAtlasComponentsFrame)
@@ -131,6 +138,7 @@ begin
   // Spätere Antworten gehören keinem Aufruf mehr.
   Inc(FRequest);
   FPoll.Free;
+  FSavePoll.Free;
   TAtlasIdeComponentsWindow.OnFrame := nil;
   mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
   if mFrame <> nil then
@@ -179,6 +187,15 @@ begin
   if FActive then
   begin
     Refresh;
+  end;
+end;
+
+procedure TComponentsState.SavePollTimer(Sender: TObject);
+begin
+  FSavePoll.Enabled := False;
+  if FActive then
+  begin
+    SaveClick(nil);
   end;
 end;
 
@@ -255,6 +272,7 @@ var
   mProject: string;
   mStarted: Boolean;
 begin
+  FSavePoll.Enabled := False;
   mProject := ProjectFile;
   mStarted := (mProject <> '') and Assigned(FServices.Run) and FServices.Run(TAtlasComponentsView.cSbomCommand,
     TAtlasComponentsView.SbomArguments(mProject, FServices.Configuration(), FServices.Platform(),
@@ -279,7 +297,12 @@ begin
   begin
     Exit;
   end;
-  if TAtlasComponentsView.ParseSbom(AAnswer, mFile, mCount) and (mFile <> '') then
+  if TAtlasComponentsView.IsPending(AAnswer) then
+  begin
+    // Der Server bildet die Stückliste noch im Hintergrund: später nachfragen.
+    FSavePoll.Enabled := True;
+  end
+  else if TAtlasComponentsView.ParseSbom(AAnswer, mFile, mCount) and (mFile <> '') then
   begin
     FServices.Message(TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.SbomWritten, [mFile, mCount]));
   end

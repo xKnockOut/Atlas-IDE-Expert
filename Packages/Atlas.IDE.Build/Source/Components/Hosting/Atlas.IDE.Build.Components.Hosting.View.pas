@@ -284,6 +284,8 @@ begin
     TJsonBuild.AddText(mObject, 'format', AFormat);
   end;
   TJsonBuild.AddFlag(mObject, 'write', True);
+  // Im Hintergrund des Servers ("pending", das Fenster fragt nach): sonst scheitert ein großes Projekt am Zeitlimit.
+  TJsonBuild.AddFlag(mObject, 'background', True);
   Result := ArgumentsOf(mObject);
 end;
 

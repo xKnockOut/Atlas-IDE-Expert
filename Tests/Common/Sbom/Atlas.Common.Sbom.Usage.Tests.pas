@@ -33,6 +33,10 @@ type
     /// <summary>Ohne Nutzer ist die Liste leer.</summary>
     [Test]
     procedure NobodyUsingGivesNothing;
+    /// <summary>Mit den uses-Listen aus der Hülle (UsesKnown) dasselbe Ergebnis wie beim Lesen der Dateien, ohne die
+    /// Units noch einmal zu lesen (#3618).</summary>
+    [Test]
+    procedure UsesFromTheHullGiveTheSameResultWithoutReading;
   end;
 
 implementation
@@ -206,6 +210,48 @@ end;
 procedure TSbomUsageTests.NobodyUsingGivesNothing;
 begin
   Assert.AreEqual(0, Integer(Length(TSbomUsage.Find(Default(TSbomDocument), '', Files(nil)))));
+end;
+
+/// <summary>Ergebnis als Text: je Komponente Kennung=Units.</summary>
+function UsesText(const AUses: TArray<TSbomComponentUse>): string;
+var
+  mUse: TSbomComponentUse;
+begin
+  Result := '';
+  for mUse in AUses do
+  begin
+    Result := Result + mUse.Ref + '=' + Joined(mUse.Units) + ';';
+  end;
+end;
+
+procedure TSbomUsageTests.UsesFromTheHullGiveTheSameResultWithoutReading;
+var
+  mDocument: TSbomDocument;
+  mRead, mKnown: string;
+  mReads: Integer;
+  mProgramOnly: TSbomTextReader;
+begin
+  mDocument := SampleDocument;
+  mRead := UsesText(TSbomUsage.Find(mDocument, 'C:\P\Kasse.dpr', Files(TArray<string>.Create(
+    'C:\P\Kasse.dpr', 'program Kasse; uses Vcl.Forms, MainForm in ''MainForm.pas''; begin end.',
+    'C:\P\MainForm.pas', 'unit MainForm; interface uses Orders, Spring.Base; implementation uses Common.Util; end.',
+    'C:\P\Orders.pas', 'unit Orders; interface uses Vcl.Forms, SPRING.Collections; implementation end.'))));
+  mDocument.Units[4].Uses := TArray<string>.Create('Orders', 'Spring.Base', 'Common.Util');
+  mDocument.Units[4].UsesKnown := True;
+  mDocument.Units[5].Uses := TArray<string>.Create('Vcl.Forms', 'SPRING.Collections');
+  mDocument.Units[5].UsesKnown := True;
+  mReads := 0;
+  mProgramOnly :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Inc(mReads);
+      AText := 'program Kasse; uses Vcl.Forms, MainForm in ''MainForm.pas''; begin end.';
+      Result := SameText(AFileName, 'C:\P\Kasse.dpr');
+    end;
+  mKnown := UsesText(TSbomUsage.Find(mDocument, 'C:\P\Kasse.dpr', mProgramOnly));
+  Assert.AreEqual('install-vcl=Kasse,Orders;lib-spring=MainForm,Orders;package-core=MainForm;', mRead);
+  Assert.AreEqual(mRead, mKnown, 'gleiches Ergebnis');
+  Assert.AreEqual(1, mReads, 'nur das Programm wird gelesen');
 end;
 
 initialization

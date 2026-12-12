@@ -4,7 +4,9 @@
 // Components“): Das Programm (.dpr bzw. .dpk), die Units des Projekts und die der Projektgruppe nennen in ihren
 // uses-Listen Units; jede, die zu einer Bibliothek, einer Bibliotheksgruppe der Installation oder einem Package der
 // Projektgruppe gehört, ordnet die Nutzung deren Komponente zu. Es zählen die Einträge, wie sie dastehen (bedingte
-// Zweige und Namensräume werden nicht ausgewertet); die Hülle der Stückliste (TSbomHull) bleibt unberührt.
+// Zweige und Namensräume werden nicht ausgewertet); die Hülle der Stückliste (TSbomHull) bleibt unberührt. Hat die
+// Hülle die uses-Listen einer Unit schon gelesen (TSbomUnit.UsesKnown, #3618), zählen diese (aktive Zweige) und die
+// Datei wird nicht noch einmal gelesen.
 
 interface
 
@@ -92,14 +94,14 @@ begin
   mNames.AddOrSetValue(LowerCase(AName), AName);
 end;
 
-/// <summary>Trägt ein, welche Komponenten die uses-Listen von AText (Unit AName) nennen.</summary>
-procedure ReadUses(const ADocument: TSbomDocument; AUnitIndex: TDictionary<string, Integer>; const AName, AText: string;
-  AMap: TUseMap);
+/// <summary>Trägt ein, welche Komponenten AUsed (Einträge der uses-Listen der Unit AName) nennt.</summary>
+procedure NoteUses(const ADocument: TSbomDocument; AUnitIndex: TDictionary<string, Integer>; const AName: string;
+  const AUsed: TArray<string>; AMap: TUseMap);
 var
   mUsed, mRef: string;
   mIndex: Integer;
 begin
-  for mUsed in TPascalUses.UsedUnitsOf(AText) do
+  for mUsed in AUsed do
   begin
     if AUnitIndex.TryGetValue(LowerCase(mUsed), mIndex) then
     begin
@@ -169,13 +171,21 @@ begin
     end;
     if (AProgramFile <> '') and AReadText(AProgramFile, mText) then
     begin
-      ReadUses(ADocument, mUnitIndex, TProjectPaths.BaseName(AProgramFile), mText, mMap);
+      NoteUses(ADocument, mUnitIndex, TProjectPaths.BaseName(AProgramFile), TPascalUses.UsedUnitsOf(mText), mMap);
     end;
     for mIndex := 0 to High(ADocument.Units) do
     begin
-      if IsProjectUnit(ADocument.Units[mIndex]) and AReadText(ADocument.Units[mIndex].FileName, mText) then
+      if not IsProjectUnit(ADocument.Units[mIndex]) then
       begin
-        ReadUses(ADocument, mUnitIndex, ADocument.Units[mIndex].Name, mText, mMap);
+        Continue;
+      end;
+      if ADocument.Units[mIndex].UsesKnown then
+      begin
+        NoteUses(ADocument, mUnitIndex, ADocument.Units[mIndex].Name, ADocument.Units[mIndex].Uses, mMap);
+      end
+      else if AReadText(ADocument.Units[mIndex].FileName, mText) then
+      begin
+        NoteUses(ADocument, mUnitIndex, ADocument.Units[mIndex].Name, TPascalUses.UsedUnitsOf(mText), mMap);
       end;
     end;
     Result := UsesOf(mMap);

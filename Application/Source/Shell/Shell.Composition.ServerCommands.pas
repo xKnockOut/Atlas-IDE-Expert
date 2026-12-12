@@ -65,8 +65,8 @@ type
   TShellServerCommands = class
   private
     FServices: TShellServerCommandServices;
-    /// <summary>Hintergrundrechnung der Komponenten für das Fenster „Atlas Components“ (#3618).</summary>
-    FSbomJobs: TLspSbomComponentsJobs;
+    /// <summary>Hintergrundrechnung der Stückliste für das Fenster „Atlas Components“ (#3618).</summary>
+    FSbomJobs: TLspSbomJobs;
     function RunStatus(const AArguments: TJSONArray): TJSONValue;
     function RunProcesses(const AArguments: TJSONArray): TJSONValue;
     function RunSettingsCheck(const AArguments: TJSONArray): TJSONValue;
@@ -176,7 +176,7 @@ constructor TShellServerCommands.Create(const AServices: TShellServerCommandServ
 begin
   inherited Create;
   FServices := AServices;
-  FSbomJobs := TLspSbomComponentsJobs.Create;
+  FSbomJobs := TLspSbomJobs.Create(nil);
 end;
 
 destructor TShellServerCommands.Destroy;
@@ -455,8 +455,9 @@ end;
 function TShellServerCommands.RunProjectSbom(const AArguments: TJSONArray): TJSONValue;
 begin
   // Stückliste eines Projekts für den Release-Build (#3617); die Einstellungen kommen vom geladenen Projekt, das
-  // Programm (.dpr) wird für die Fundstellen von der Platte gelesen.
-  Result := TLspProjectSbom.Run(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
+  // Programm (.dpr) wird für die Fundstellen von der Platte gelesen. Mit "background": true (Fenster „Atlas
+  // Components“) im Hintergrund, sonst sofort (Build-Pipeline).
+  Result := FSbomJobs.Sbom(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
 end;
 
 function TShellServerCommands.RunSbomComponents(const AArguments: TJSONArray): TJSONValue;
@@ -464,7 +465,7 @@ begin
   // Komponenten für das Fenster „Atlas Components“ (#3618), ohne Datei zu schreiben; im Hintergrund, weil die
   // uses-Hülle großer Projektgruppen länger als das Zeitlimit einer Anfrage braucht ("pending", der Client fragt
   // wieder).
-  Result := FSbomJobs.Execute(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
+  Result := FSbomJobs.Components(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
 end;
 
 function TShellServerCommands.RunSbomDetails(const AArguments: TJSONArray): TJSONValue;
