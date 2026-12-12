@@ -17,7 +17,7 @@ type
 
   TAtlasProjectOptionValues = class
   public
-    /// <summary>Werteart: bekannte Aufzählung → Choice; Wert true/false → YesNo; Name auf Path/Output/Dir oder
+    /// <summary>Werteart: bekannte Aufzählung (auch Warnungsoptionen true/false/error) → Choice; Wert true/false → YesNo; Name auf Path/Output/Dir oder
     /// DCC_UnitSearchPath → Path; Liste → List; sonst Text.</summary>
     class function KindOf(const AName: string; AIsList: Boolean; const ASample: string): TAtlasOptionValueKind;
       static;
@@ -38,11 +38,46 @@ const
   cTrue = 'true';
   cFalse = 'false';
 
+/// <summary>Warnungsoption der .dproj: DCC_ und danach nur Großbuchstaben, Ziffern und '_'
+/// (DCC_SYMBOL_PLATFORM, DCC_IMPLICIT_STRING_CAST). Sie kennt neben true/false auch error.</summary>
+function IsWarningOption(const AName: string): Boolean;
+var
+  mIndex: Integer;
+  mHasLetter: Boolean;
+begin
+  Result := (Length(AName) > 4) and (Copy(AName, 1, 4) = 'DCC_');
+  mHasLetter := False;
+  for mIndex := 5 to Length(AName) do
+  begin
+    if CharInSet(AName[mIndex], ['A'..'Z']) then
+    begin
+      mHasLetter := True;
+    end
+    else if not CharInSet(AName[mIndex], ['0'..'9', '_']) then
+    begin
+      Result := False;
+    end;
+  end;
+  Result := Result and mHasLetter;
+end;
+
 /// <summary>Aufzählungen der .dproj mit festen Werten.</summary>
 function ChoiceTable(const AName: string): TArray<string>;
 begin
   Result := nil;
-  if SameText(AName, 'DCC_DebugInformation') then
+  if IsWarningOption(AName) then
+  begin
+    Result := TArray<string>.Create('true', 'false', 'error');
+  end
+  else if SameText(AName, 'DCC_Alignment') then
+  begin
+    Result := TArray<string>.Create('1', '2', '4', '8', '16');
+  end
+  else if SameText(AName, 'BT_BuildType') then
+  begin
+    Result := TArray<string>.Create('Debug', 'Release');
+  end
+  else if SameText(AName, 'DCC_DebugInformation') then
   begin
     Result := TArray<string>.Create('0', '1', '2');
   end
@@ -82,6 +117,7 @@ begin
   begin
     Exit(TAtlasOptionValueKind.Choice);
   end;
+  // Ja/Nein nur am Beispielwert erkennbar: Ist die Zelle leer, bleibt die Option Text (freie Eingabe).
   if SameText(ASample.Trim, cTrue) or SameText(ASample.Trim, cFalse) then
   begin
     Exit(TAtlasOptionValueKind.YesNo);
@@ -133,8 +169,19 @@ begin
       end;
     TAtlasOptionValueKind.Choice:
       Result := AText.Trim;
-    TAtlasOptionValueKind.List, TAtlasOptionValueKind.Path:
+    TAtlasOptionValueKind.List:
       Result := NormalizeList(AText);
+    // Ein einzelner Pfad (…Output, …Dir) enthält kein ';' und bleibt bis auf Leerraum gleich; nur Suchpfade mit
+    // mehreren Einträgen werden wie eine Liste aufgeräumt.
+    TAtlasOptionValueKind.Path:
+      if AText.Contains(';') then
+      begin
+        Result := NormalizeList(AText);
+      end
+      else
+      begin
+        Result := AText.Trim;
+      end;
   end;
 end;
 

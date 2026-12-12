@@ -92,7 +92,7 @@ class function TAtlasProjectOptionActions.Available(const AView: TAtlasProjectOp
   ASession: TAtlasProjectOptionsSession): TArray<TAtlasProjectOptionAction>;
 var
   mCell, mOtherCell: TAtlasProjectOptionCell;
-  mPresent: Boolean;
+  mPresent, mOwn: Boolean;
   mSite: TAtlasProjectOptionSite;
   mOther: Integer;
 begin
@@ -107,8 +107,10 @@ begin
     Exit;
   end;
   mPresent := CellAt(AView, ARow, AColumn, mCell);
+  mOwn := (ASession <> nil) and ASession.IsOwn(mSite, AView.Rows[ARow].Name);
   Add(Result, TAtlasProjectOptionAction.Edit);
-  if mPresent and not AView.Columns[AColumn].IsBase then
+  // Nur ein hier eigen gesetzter Wert lässt sich auf die Basis verschieben; ein geerbter käme schon von oben.
+  if mOwn and mPresent and not AView.Columns[AColumn].IsBase then
   begin
     Add(Result, TAtlasProjectOptionAction.MoveToBase);
   end;
@@ -116,7 +118,7 @@ begin
   begin
     Add(Result, TAtlasProjectOptionAction.CopyToAll);
   end;
-  if (ASession <> nil) and ASession.IsOwn(mSite, AView.Rows[ARow].Name) then
+  if mOwn then
   begin
     Add(Result, TAtlasProjectOptionAction.ResetToInherited);
   end;
@@ -141,16 +143,24 @@ begin
   end;
 end;
 
-/// <summary>Wert auf jede Nicht-Basis-Spalte desselben Projekts schreiben; False, wenn einer scheitert.</summary>
+/// <summary>Wert auf jede Nicht-Basis-Spalte desselben Projekts schreiben; False, wenn einer scheitert. Die
+/// Ausgangsspalte nur, wenn der Wert dort bisher geerbt ist: Ein eigener hat ihn schon, ein zweites Schreiben
+/// legte nur einen überflüssigen Journaleintrag an.</summary>
 function CopyToAllColumns(ASession: TAtlasProjectOptionsSession; const AView: TAtlasProjectOptionsView;
-  const AProject, AOption, AValue: string): Boolean;
+  ASource: Integer; const AProject, AOption, AValue: string): Boolean;
 var
+  mIndex: Integer;
   mColumn: TAtlasProjectOptionColumn;
 begin
   Result := True;
-  for mColumn in AView.Columns do
+  for mIndex := 0 to High(AView.Columns) do
   begin
+    mColumn := AView.Columns[mIndex];
     if mColumn.IsBase or not SameText(mColumn.Project, AProject) then
+    begin
+      Continue;
+    end;
+    if (mIndex = ASource) and ASession.IsOwn(TAtlasProjectOptionsSession.SiteOf(mColumn), AOption) then
     begin
       Continue;
     end;
@@ -191,7 +201,7 @@ begin
           and ASession.ResetValue(TAtlasProjectOptionsSession.SiteOf(AView.Columns[AColumn]), mOption);
       end;
     TAtlasProjectOptionAction.CopyToAll:
-      Result := CopyToAllColumns(ASession, AView, mSite.Project, mOption, mCell.Value);
+      Result := CopyToAllColumns(ASession, AView, AColumn, mSite.Project, mOption, mCell.Value);
     TAtlasProjectOptionAction.ResetToInherited:
       Result := ASession.ResetValue(mSite, mOption);
     TAtlasProjectOptionAction.TakeFromOther:

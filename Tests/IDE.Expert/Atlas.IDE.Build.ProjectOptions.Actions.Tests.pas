@@ -44,6 +44,10 @@ type
     [Test]
     procedure MoveToBaseNotOfferedInBaseColumn;
     [Test]
+    procedure MoveToBaseNotOfferedForInheritedValue;
+    [Test]
+    procedure CopyToAllFromInheritedWritesSourceToo;
+    [Test]
     procedure ResetNotOfferedWithoutOwnValue;
     [Test]
     procedure TakeFromOtherWritesOwnProjectFromCounterpart;
@@ -206,7 +210,8 @@ var
 begin
   Assert.IsTrue(TAtlasProjectOptionActions.Apply(FSession, OneProjectView, 0, cDebug32,
     TAtlasProjectOptionAction.CopyToAll, ''));
-  Assert.AreEqual('write|Debug|Win32|' + cOption + '|out\D,write|Debug|Win64|' + cOption + '|out\D,'
+  // Debug · Win32 hat den Wert schon eigen gesetzt und wird nicht noch einmal geschrieben.
+  Assert.AreEqual('write|Debug|Win64|' + cOption + '|out\D,'
     + 'write|Release|Win32|' + cOption + '|out\D,write|Release|Win64|' + cOption + '|out\D', FDouble.CallsText);
   Assert.IsTrue(FDouble.OwnValue(TAtlasProjectOptionsStoreDouble.BaseSite(cProject), cOption, mSnapshotBase));
   Assert.AreEqual('out', mSnapshotBase, 'Basis unberührt');
@@ -228,6 +233,23 @@ begin
   Assert.IsFalse(TAtlasProjectOptionActions.Apply(FSession, OneProjectView, 0, cBase,
     TAtlasProjectOptionAction.MoveToBase, ''));
   Assert.AreEqual('', FDouble.CallsText);
+end;
+
+procedure TAtlasProjectOptionActionsTests.MoveToBaseNotOfferedForInheritedValue;
+begin
+  Assert.IsFalse(Has(TAtlasProjectOptionActions.Available(OneProjectView, 0, cRelease32, FSession),
+    TAtlasProjectOptionAction.MoveToBase));
+  Assert.IsFalse(TAtlasProjectOptionActions.Apply(FSession, OneProjectView, 0, cRelease32,
+    TAtlasProjectOptionAction.MoveToBase, ''));
+  Assert.AreEqual('', FDouble.CallsText);
+end;
+
+procedure TAtlasProjectOptionActionsTests.CopyToAllFromInheritedWritesSourceToo;
+begin
+  Assert.IsTrue(TAtlasProjectOptionActions.Apply(FSession, OneProjectView, 0, cRelease32,
+    TAtlasProjectOptionAction.CopyToAll, ''));
+  Assert.AreEqual('write|Debug|Win32|' + cOption + '|out,write|Debug|Win64|' + cOption + '|out,'
+    + 'write|Release|Win32|' + cOption + '|out,write|Release|Win64|' + cOption + '|out', FDouble.CallsText);
 end;
 
 procedure TAtlasProjectOptionActionsTests.ResetNotOfferedWithoutOwnValue;

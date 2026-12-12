@@ -29,6 +29,12 @@ type
     [Test]
     procedure PlainNameIsText;
     [Test]
+    procedure WarningOptionAcceptsError;
+    [Test]
+    procedure AlignmentAndBuildTypeAreChoices;
+    [Test]
+    procedure SinglePathIsOnlyTrimmed;
+    [Test]
     procedure YesNoNormalizesToLowerCase;
   end;
 
@@ -115,6 +121,31 @@ begin
   Assert.AreEqual(Ord(TAtlasOptionValueKind.Text),
     Ord(TAtlasProjectOptionValues.KindOf('VerInfo_Keys', False, 'CompanyName=')));
   Assert.AreEqual('  x ', TAtlasProjectOptionValues.Normalize(TAtlasOptionValueKind.Text, '  x '));
+end;
+
+procedure TAtlasProjectOptionValuesTests.WarningOptionAcceptsError;
+var
+  mError: string;
+begin
+  // Vor der Ja/Nein-Erkennung: Der Beispielwert true macht eine Warnungsoption nicht zu Ja/Nein.
+  Assert.AreEqual(Ord(TAtlasOptionValueKind.Choice),
+    Ord(TAtlasProjectOptionValues.KindOf('DCC_SYMBOL_PLATFORM', False, 'true')));
+  Assert.AreEqual('true,false,error', string.Join(',', TAtlasProjectOptionValues.Choices('DCC_IMPLICIT_STRING_CAST')));
+  Assert.IsTrue(TAtlasProjectOptionValues.Validate(TAtlasOptionValueKind.Choice, 'DCC_SYMBOL_PLATFORM', 'error',
+    mError));
+  Assert.AreEqual(0, Integer(Length(TAtlasProjectOptionValues.Choices('DCC_Optimize'))));
+end;
+
+procedure TAtlasProjectOptionValuesTests.AlignmentAndBuildTypeAreChoices;
+begin
+  Assert.AreEqual('1,2,4,8,16', string.Join(',', TAtlasProjectOptionValues.Choices('DCC_Alignment')));
+  Assert.AreEqual('Debug,Release', string.Join(',', TAtlasProjectOptionValues.Choices('BT_BuildType')));
+end;
+
+procedure TAtlasProjectOptionValuesTests.SinglePathIsOnlyTrimmed;
+begin
+  Assert.AreEqual('.\$(Platform)\out', TAtlasProjectOptionValues.Normalize(TAtlasOptionValueKind.Path,
+    ' .\$(Platform)\out '));
 end;
 
 procedure TAtlasProjectOptionValuesTests.YesNoNormalizesToLowerCase;
