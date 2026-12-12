@@ -28,6 +28,7 @@ implementation
 
 uses
   System.JSON,
+  Atlas.Text.Json,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Configuration.Contract,
   Mcp.Server,
@@ -48,6 +49,8 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Architecture.UnitSplit,
   Atlas.Common.Architecture.UnitSplit.Report,
+  Atlas.Common.Architecture.UnitSplit.Roles,
+  Atlas.Common.Pascal.DeclarationParts,
   Atlas.Text.Names;
 
 type
@@ -55,7 +58,7 @@ type
   TMcpArchitectureText = (GetArchitectureTool, GetArchitectureSection, GetArchitectureUnit,
     GetArchitectureCompareWith, GetArchitectureResolution, FindPathTool, FindPathFrom, FindPathTo, FindPathVia,
     FindPathMaxSteps, FindPathAll, ArchitectureOff, ResolutionRange, SplitUnitTool, SplitUnitUnit, SplitUnitMaxLines,
-    SplitUnitFormat, SplitUnitNotFound, SplitUnitUnreadable);
+    SplitUnitFormat, SplitUnitRoles, SplitUnitNotFound, SplitUnitUnreadable);
 {$SCOPEDENUMS OFF}
 
 const
@@ -121,6 +124,10 @@ const
     (De: 'Zielgröße je Unit in Zeilen; Vorgabe die Grenze der Regel metric-unit-length';
     En: 'Target size per unit in lines; default the limit of the rule metric-unit-length'),
     (De: 'markdown (Vorgabe) oder json'; En: 'markdown (default) or json'),
+    (De: 'false lässt den Rollenvorschlag weg (Rolle je Gruppe nach dem Rollenkonzept, Name nach ' +
+    'Ausgabeartefakt.Feature.Rolle.Sache, verbotene Importe als Warnung); Vorgabe true';
+    En: 'false omits the role proposal (role per group according to the role concept, name following ' +
+    'artifact.feature.role.subject, forbidden imports as warnings); default true'),
     (De: 'Unit %s nicht im Index'; En: 'Unit %s not in the index'),
     (De: 'Datei %s nicht lesbar'; En: 'File %s not readable'));
 
@@ -379,17 +386,47 @@ begin
   Result := TMetricSettings.Limits(AContext.Workspace.Settings).Structure[TStructureKind.UnitLength];
 end;
 
+/// <summary>Antwort von split_unit: Vorschlag, dahinter (ARoles) der Rollenvorschlag.</summary>
+function SplitUnitAnswer(const AProposal: TUnitSplitProposal; const ARoles: TArray<TUnitSplitRoleSuggestion>;
+  AWithRoles, AJson: Boolean): string;
+var
+  mRoot: TJSONObject;
+begin
+  if AJson then
+  begin
+    mRoot := TUnitSplitReport.JsonObject(AProposal);
+    try
+      if AWithRoles then
+      begin
+        mRoot.AddPair('roles', TUnitSplitRoles.JsonArray(AProposal, ARoles));
+      end;
+      Result := mRoot.ToJSON([]);
+    finally
+      mRoot.Free;
+    end;
+    Exit;
+  end;
+  Result := TUnitSplitReport.Markdown(AProposal);
+  if AWithRoles and (Length(ARoles) > 0) then
+  begin
+    Result := Result + sLineBreak + TUnitSplitRoles.Markdown(AProposal, ARoles);
+  end;
+end;
+
 function ToolSplitUnit(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mFormat, mFile, mText: string;
   mTree: TSyntaxTree;
   mProposal: TUnitSplitProposal;
+  mRoles: TArray<TUnitSplitRoleSuggestion>;
+  mWithRoles: Boolean;
 begin
   mFormat := TMcpArgs.OptionalString(AArguments, 'format');
   if (mFormat <> '') and (mFormat <> 'markdown') and (mFormat <> 'json') then
   begin
     raise EMcpToolError.Create(TRequestTexts.Choice('format', ['markdown', 'json']));
   end;
+  mWithRoles := TJsonRead.FlagOr(AArguments, 'roles', True);
   mFile := SplitUnitFile(AContext, TMcpArgs.RequiredString(AArguments, 'unit'));
   if not ReadSourceText(mFile, mText) then
   begin
@@ -398,17 +435,14 @@ begin
   mTree := TSyntaxTreeCache.Parse(mText);
   try
     mProposal := TUnitSplitter.Propose(mTree, TTextNames.UnitNameOf(mFile), SplitUnitMaxLines(AContext, AArguments));
+    if mWithRoles then
+    begin
+      mRoles := TUnitSplitRoles.Suggest(TDeclarationParts.Collect(mTree), mProposal);
+    end;
   finally
     mTree.Free;
   end;
-  if mFormat = 'json' then
-  begin
-    Result := TUnitSplitReport.Json(mProposal);
-  end
-  else
-  begin
-    Result := TUnitSplitReport.Markdown(mProposal);
-  end;
+  Result := SplitUnitAnswer(mProposal, mRoles, mWithRoles, mFormat = 'json');
 end;
 
 procedure AddSplitUnit(const AContext: TMcpToolContext);
@@ -417,11 +451,13 @@ begin
     SchemaWith('{"type":"object","properties":{' +
       '"unit":{"type":"string","description":%s},' +
       '"maxLines":{"type":"integer","minimum":1,"description":%s},' +
-      '"format":{"type":"string","enum":["markdown","json"],"description":%s}},' +
+      '"format":{"type":"string","enum":["markdown","json"],"description":%s},' +
+      '"roles":{"type":"boolean","description":%s}},' +
       '"required":["unit"]}',
       [cTexts[TMcpArchitectureText.SplitUnitUnit].Text,
       cTexts[TMcpArchitectureText.SplitUnitMaxLines].Text,
-      cTexts[TMcpArchitectureText.SplitUnitFormat].Text]),
+      cTexts[TMcpArchitectureText.SplitUnitFormat].Text,
+      cTexts[TMcpArchitectureText.SplitUnitRoles].Text]),
     ContextTool(AContext, ToolSplitUnit));
 end;
 

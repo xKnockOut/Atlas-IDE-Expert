@@ -334,6 +334,7 @@
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.Writer.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.Clients.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.Companions.pas"/>
+        <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UnitSplit.Roles.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SymbolPath.Search.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SymbolPath.Request.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SymbolPath.Nodes.pas"/>
