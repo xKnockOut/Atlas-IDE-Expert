@@ -50,6 +50,12 @@ type
     procedure InitializationRuleOffAndExclude;
     [Test]
     procedure IndexedOwnerAndDynamicArrayAreSilent;
+    [Test]
+    procedure RecordWithCreateIsNotReportedAsFieldNotFreed;
+    [Test]
+    procedure RecordFromIndexIsNotReported;
+    [Test]
+    procedure ClassFieldStillReported;
   end;
 
 implementation
@@ -440,6 +446,88 @@ begin
     Symbol('FItems', 'TEvents', TIndexSymbolKind.Field, 'TList', 'TParticipant')];
   mIndex.AddUnit(mEvents);
   Assert.AreEqual(1, Unclear(mIndex));
+end;
+
+/// <summary>Klasse mit Feld FFace vom Typ ATypeName; AHead ist der Rest der Deklaration von ATypeName (ohne
+/// "TName = "), ACall der Aufruf im Konstruktor, AWithSetter eine zusätzliche Methode mit Zuweisung ohne Create.</summary>
+function FaceProbe(const AHead, ATypeName, ACall: string; AWithSetter: Boolean): string;
+var
+  mSetterDecl, mSetterBody: string;
+begin
+  mSetterDecl := '';
+  mSetterBody := '';
+  if AWithSetter then
+  begin
+    mSetterDecl := '    procedure SetFace(const AValue: ' + ATypeName + ');'#10;
+    mSetterBody := 'procedure TFoo.SetFace(const AValue: ' + ATypeName + ');'#10'begin'#10'  FFace := AValue;'#10'end;'#10;
+  end;
+  Result := 'unit U;'#10'interface'#10'type'#10'  ' + ATypeName + ' = ' + AHead + #10'  TFoo = class'#10 +
+    '  private'#10'    FFace: ' + ATypeName + ';'#10'  public'#10'    constructor Create;'#10 + mSetterDecl +
+    '  end;'#10'implementation'#10'constructor TFoo.Create;'#10'begin'#10'  FFace := ' + ACall + ';'#10'end;'#10 +
+    mSetterBody + 'end.';
+end;
+
+procedure TFreeFieldRulesTests.RecordWithCreateIsNotReportedAsFieldNotFreed;
+const
+  cStaticHead = 'record'#10'    class function Create: TFace; static;'#10'  end;';
+  cCtorHead = 'record'#10'    constructor Create(A: Integer);'#10'  end;';
+begin
+  // Record mit statischem Create, auch mit Zuweisung ohne Create in einer anderen Methode
+  TRuleAssert.Silent(TOwnedFieldNotFreedRule.Create, FaceProbe(cStaticHead, 'TFace', 'TFace.Create', False));
+  TRuleAssert.Silent(TOwnedFieldFreeUnclearRule.Create, FaceProbe(cStaticHead, 'TFace', 'TFace.Create', False));
+  TRuleAssert.Silent(TOwnedFieldNotFreedRule.Create, FaceProbe(cStaticHead, 'TFace', 'TFace.Create', True));
+  TRuleAssert.Silent(TOwnedFieldFreeUnclearRule.Create, FaceProbe(cStaticHead, 'TFace', 'TFace.Create', True));
+  // Record mit constructor Create(A: Integer)
+  TRuleAssert.Silent(TOwnedFieldNotFreedRule.Create, FaceProbe(cCtorHead, 'TFace', 'TFace.Create(1)', False));
+  TRuleAssert.Silent(TOwnedFieldFreeUnclearRule.Create, FaceProbe(cCtorHead, 'TFace', 'TFace.Create(1)', True));
+end;
+
+procedure TFreeFieldRulesTests.RecordFromIndexIsNotReported;
+var
+  mIndex: ISymbolIndex;
+  mFaces: TUnitIndex;
+  mSymbol: TIndexSymbol;
+  mSource: string;
+begin
+  // TFace steht nicht in der Unit, sondern als Record in einer anderen Unit des Index.
+  mSource := 'unit U;'#10'interface'#10'type'#10'  TFoo = class'#10'  private'#10'    FFace: TFace;'#10 +
+    '  public'#10'    constructor Create;'#10'    procedure SetFace(const AValue: TFace);'#10'  end;'#10 +
+    'implementation'#10'constructor TFoo.Create;'#10'begin'#10'  FFace := TFace.Create(1);'#10'end;'#10 +
+    'procedure TFoo.SetFace(const AValue: TFace);'#10'begin'#10'  FFace := AValue;'#10'end;'#10'end.';
+  mSymbol := Default(TIndexSymbol);
+  mSymbol.Name := 'TFace';
+  mSymbol.Kind := TIndexSymbolKind.RecordType;
+  mFaces := Default(TUnitIndex);
+  mFaces.UnitName := 'Faces';
+  mFaces.FileName := 'Faces.pas';
+  mFaces.Symbols := [mSymbol];
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(mFaces);
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TOwnedFieldNotFreedRule.Create, mSource, mIndex, '',
+    'U.pas'))));
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TOwnedFieldFreeUnclearRule.Create, mSource, mIndex, '',
+    'U.pas'))));
+  // Dieselbe Probe mit einer Klasse im Index wird gemeldet.
+  mSymbol.Kind := TIndexSymbolKind.ClassType;
+  mFaces.Symbols := [mSymbol];
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(mFaces);
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TOwnedFieldNotFreedRule.Create, mSource, mIndex, '',
+    'U.pas'))));
+end;
+
+procedure TFreeFieldRulesTests.ClassFieldStillReported;
+const
+  cClassHead = 'class'#10'    constructor Create;'#10'  end;';
+  cStaticHead = 'record'#10'    class function Create: TFace; static;'#10'  end;';
+begin
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TOwnedFieldNotFreedRule.Create,
+    FaceProbe(cClassHead, 'TFace', 'TFace.Create', False)))));
+  // Entscheidend ist der aufgelöste Typ, nicht der Name: eine Klasse TFaceRec wird gemeldet.
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TOwnedFieldNotFreedRule.Create,
+    FaceProbe(cClassHead, 'TFaceRec', 'TFaceRec.Create', False)))));
+  // Ein Record gleichen Namensbestandteils bleibt still.
+  TRuleAssert.Silent(TOwnedFieldNotFreedRule.Create, FaceProbe(cStaticHead, 'TFaceRec', 'TFaceRec.Create', False));
 end;
 
 initialization
