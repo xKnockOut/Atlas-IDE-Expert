@@ -310,6 +310,14 @@ begin
 end;
 
 /// <summary>Die Testunit der Ausgangsunit bindet alle neuen Units ein.</summary>
+procedure WarnInheritedUses(AChanges: TWorkspaceChanges; const ANewUris: TArray<string>);
+begin
+  if Length(ANewUris) > 0 then
+  begin
+    AChanges.Warn(cTexts[TSplitUnitProtocolText.InheritedUses].Text);
+  end;
+end;
+
 procedure AddTestUnitEdits(AChanges: TWorkspaceChanges; const AContext: TSplitUnitContext; const AUnitName: string;
   const AFiles: TArray<TUnitSplitFile>);
 var
@@ -415,10 +423,7 @@ begin
           TProjectPaths.Combine(mDirectory, mFile.UnitName + '.pas'), mFile.UnitName);
       end;
     end;
-    if Length(mNewUris) > 0 then
-    begin
-      mChanges.Warn(cTexts[TSplitUnitProtocolText.InheritedUses].Text);
-    end;
+    WarnInheritedUses(mChanges, mNewUris);
     if Length(mProposal.MemberVisibility) > 0 then
     begin
       mChanges.Warn(cTexts[TSplitUnitProtocolText.MemberVisibility].Fmt([string.Join(', ',
