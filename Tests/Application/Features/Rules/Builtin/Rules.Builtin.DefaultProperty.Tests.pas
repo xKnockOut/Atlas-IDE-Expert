@@ -45,6 +45,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Rules.Builtin.Properties,
+  Rules.Builtin.Properties.DefaultPropertyInvalid,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;
 

@@ -45,6 +45,7 @@ uses
   Atlas.Common.Index.Extractor,
   Rules.Builtin.General,
   Rules.Builtin.Exceptions,
+  Rules.Builtin.Exceptions.CatchAllWithoutRaise,
   Rules.Builtin.Concurrency.ThreadExecute,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,

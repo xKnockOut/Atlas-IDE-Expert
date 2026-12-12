@@ -76,6 +76,7 @@ uses
   Rules.Builtin.Naming,
   Rules.Builtin.Inheritance,
   Rules.Builtin.Style,
+  Rules.Builtin.Style.MagicNumber,
   Atlas.Tests.RuleAssert,
   Rules.Profiles,
   Atlas.Tests.TextEdits,

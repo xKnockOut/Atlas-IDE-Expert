@@ -58,6 +58,9 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Rules.Builtin.Generics,
+  Rules.Builtin.Generics.Shared,
+  Rules.Builtin.Generics.GenericInferenceFailed,
+  Rules.Builtin.Generics.GenericConstraintViolated,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Common.Findings.Contract;

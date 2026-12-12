@@ -1,0 +1,210 @@
+﻿unit Rules.Builtin.Properties.PropertyRedeclarationInvalid;
+
+// Regel property-redeclaration-invalid aus Rules.Builtin.Properties (#3096); angemeldet wird sie dort.
+
+interface
+
+uses
+  System.SysUtils,
+  Rules.Contract;
+
+const
+  cPropertyRedeclarationInvalidRuleId = 'property-redeclaration-invalid';
+
+type
+  TPropertyRedeclarationInvalidRule = class(TInterfacedObject, IRule)
+  public
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+  end;
+
+implementation
+
+uses
+  Rules.Registry,
+  System.StrUtils,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.SyntaxTree,
+  Rules.Builtin.Properties.Shapes,
+  Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Configuration.RuleOptions,
+  Rules.Derived,
+  Atlas.Common.Semantics.Ancestry,
+  Atlas.Common.CodeActions.Contract,
+  Atlas.Common.ClassActions.Contract,
+  Atlas.Text.Fuzzy,
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Findings.Contract,
+  Rules.Trees,
+  Rules.Builtin.Properties.Shared;
+
+type
+  /// <summary>Ein Lauf von property-redeclaration-invalid über eine Datei.</summary>
+  TRedeclarationScan = class
+  private
+    FContext: TRuleContext;
+    FReport: IRuleReport;
+    FCache: IRuleDerivedCache;
+    FAncestry: TAncestry;
+    /// <summary>Sucht AName in den Vorfahren AChain. False: keine Meldung (sichtbar gefunden oder keine sichere
+    /// Aussage). AHidden: Vorfahr, in dem die Property unsichtbar steht; ANames: sichtbare Properties.</summary>
+    function Search(const AChain: TArray<TSymbolLocation>; const AName: string; out AHidden: string;
+      out ANames: TArray<string>): Boolean;
+    procedure ReportMissing(const AProperty: TIndexSymbol; const AChain: TArray<TSymbolLocation>;
+      const ANames: TArray<string>);
+    procedure CheckProperty(const AOwner: TIndexSymbol; const AProperty: TIndexSymbol);
+    procedure CheckType(const AType: TIndexSymbol);
+  public
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    destructor Destroy; override;
+    procedure Run;
+  end;
+
+{ TRedeclarationScan }
+constructor TRedeclarationScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+  FCache := TRuleDerived.Open(AContext);
+  FAncestry := TAncestry.Create(AContext.Index, TRuleDerived.UnitIndex(FCache, AContext));
+end;
+
+destructor TRedeclarationScan.Destroy;
+begin
+  FAncestry.Free;
+  inherited;
+end;
+
+function TRedeclarationScan.Search(const AChain: TArray<TSymbolLocation>; const AName: string; out AHidden: string;
+  out ANames: TArray<string>): Boolean;
+var
+  mLocation: TSymbolLocation;
+  mMember: TIndexSymbol;
+begin
+  AHidden := '';
+  ANames := nil;
+  for mLocation in AChain do
+  begin
+    for mMember in FAncestry.Members(mLocation) do
+    begin
+      if not SameText(mMember.Name, AName) then
+      begin
+        AddVisibleProperty(mLocation, mMember, ANames);
+      end
+      else if not HiddenProperty(mLocation, mMember, AHidden) then
+      begin
+        Exit(False);
+      end;
+    end;
+  end;
+  Result := True;
+end;
+
+procedure TRedeclarationScan.ReportMissing(const AProperty: TIndexSymbol; const AChain: TArray<TSymbolLocation>;
+  const ANames: TArray<string>);
+var
+  mAncestor, mClosest: string;
+begin
+  mAncestor := 'TObject';
+  if AChain <> nil then
+  begin
+    mAncestor := AChain[0].Symbol.Name;
+  end;
+  mClosest := TTextFuzzy.Closest(AProperty.Name, ANames);
+  if mClosest <> '' then
+  begin
+    FReport.Add(AProperty.SelectionRange, cTexts[TPropertiesText.NoPropertyMeant].Fmt(
+      [mAncestor, AProperty.Name, mClosest]), TRuleConfidence.High,
+      [TRuleFix.Create(cTexts[TPropertiesText.UseName].Fmt([mClosest]), [TTextEdit.Create(AProperty.SelectionRange,
+        mClosest)])]);
+  end
+  else
+  begin
+    FReport.Add(AProperty.SelectionRange, cTexts[TPropertiesText.NoProperty].Fmt([mAncestor,
+      AProperty.Name]), TRuleConfidence.High);
+  end;
+end;
+
+procedure TRedeclarationScan.CheckProperty(const AOwner: TIndexSymbol; const AProperty: TIndexSymbol);
+var
+  mChain: TArray<TSymbolLocation>;
+  mComplete, mObjectMissing: Boolean;
+  mHidden: string;
+  mNames: TArray<string>;
+begin
+  mChain := FAncestry.Ancestors(AOwner.Name, mComplete, mObjectMissing);
+  if not mComplete or not Search(mChain, AProperty.Name, mHidden, mNames) then
+  begin
+    Exit;
+  end;
+  if mHidden <> '' then
+  begin
+    FReport.Add(AProperty.SelectionRange, cTexts[TPropertiesText.Unreachable].Fmt(
+      [AProperty.Name, mHidden]), TRuleConfidence.High);
+  end
+  else
+  begin
+    ReportMissing(AProperty, mChain, mNames);
+  end;
+end;
+
+procedure TRedeclarationScan.CheckType(const AType: TIndexSymbol);
+var
+  mLocation: TSymbolLocation;
+  mMember: TIndexSymbol;
+begin
+  mLocation := Default(TSymbolLocation);
+  mLocation.Symbol := AType;
+  // Neudeklaration: property Caption; bzw. property Align default alClient; (ohne Typ und Index).
+  for mMember in FAncestry.Members(mLocation) do
+  begin
+    if (mMember.Kind = TIndexSymbolKind.Property_) and (mMember.TypeName = '') and (mMember.MaxArgs = 0) and
+      not mMember.Unavailable and not mMember.HasDirective('class') then
+    begin
+      CheckProperty(AType, mMember);
+    end;
+  end;
+end;
+
+procedure TRedeclarationScan.Run;
+var
+  mSymbol: TIndexSymbol;
+begin
+  for mSymbol in FAncestry.Local.Symbols do
+  begin
+    if (mSymbol.Kind = TIndexSymbolKind.ClassType) and (mSymbol.Container = '') and not mSymbol.Unavailable and
+      not TypeHasInclude(FContext.Tree.Tokens, mSymbol) then
+    begin
+      CheckType(mSymbol);
+    end;
+  end;
+end;
+
+{ TPropertyRedeclarationInvalidRule }
+function TPropertyRedeclarationInvalidRule.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create(cPropertyRedeclarationInvalidRuleId, TRuleSeverity.Error,
+    cTexts[TPropertiesText.RedeclaredTitle].Text);
+end;
+
+procedure TPropertyRedeclarationInvalidRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mScan: TRedeclarationScan;
+begin
+  if AContext.Tree = nil then
+  begin
+    Exit;
+  end;
+  mScan := TRedeclarationScan.Create(AContext, AReport);
+  try
+    mScan.Run;
+  finally
+    mScan.Free;
+  end;
+end;
+
+end.

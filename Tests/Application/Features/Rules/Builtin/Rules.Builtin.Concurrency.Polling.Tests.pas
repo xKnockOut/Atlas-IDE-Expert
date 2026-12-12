@@ -34,6 +34,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Rules.Builtin.Concurrency.MainThread,
   Rules.Builtin.Concurrency.Threads,
+  Rules.Builtin.Concurrency.Threads.ThreadLoopWithoutTerminated,
   Rules.Builtin.Concurrency.Polling,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;
