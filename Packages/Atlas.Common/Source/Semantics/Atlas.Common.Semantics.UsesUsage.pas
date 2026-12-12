@@ -134,6 +134,7 @@ type
     procedure MarkDeclaring(const AName: string; APart: Integer);
     function PartAt(AOffset: Integer): Integer;
     procedure MarkNeeds(const ACallee: TInlineCallee; APart: Integer);
+    function IsPlainTypeWithTypeArgs(AIndex: Integer; const AName: string): Boolean;
     procedure CheckToken(AIndex: Integer; APart: Integer);
     procedure CheckForIns(const AInactive: TArray<TTextRange>);
     procedure FindParts;
@@ -390,6 +391,53 @@ begin
   end;
 end;
 
+/// <summary>Steht hinter dem Namen an AIndex eine Typargumentliste (TArray&lt;string&gt;), obwohl jeder Eintrag im uses,
+/// der den Namen deklariert, darunter nur einen Typ ohne Typparameter hat? Dann meint der Name einen gleichnamigen
+/// generischen Typ einer anderen Unit: Die Klasse System.Generics.Collections.TArray verdeckt System.TArray&lt;T&gt;
+/// nicht. Ein Typname vor "&lt;" ist nie ein Vergleich; gibt es unter dem Namen etwas anderes (Konstante, generischer
+/// Typ), entscheidet die Auflösung.</summary>
+function TUsageRun.IsPlainTypeWithTypeArgs(AIndex: Integer; const AName: string): Boolean;
+var
+  mNext, mPosition, mSymbolIndex: Integer;
+  mList: TArray<Integer>;
+  mUnit: TUnitIndex;
+  mSymbol: TIndexSymbol;
+begin
+  Result := False;
+  mNext := AIndex + 1;
+  while (mNext <= High(FTokens)) and (FTokens[mNext].Kind in [TPascalTokenKind.Comment,
+    TPascalTokenKind.Directive]) do
+  begin
+    Inc(mNext);
+  end;
+  if (mNext > High(FTokens)) or not FTokens[mNext].IsSymbol('<') or AfterDot(FTokens, AIndex) or
+    not FByName.TryGetValue(LowerCase(AName), mList) then
+  begin
+    Exit;
+  end;
+  for mPosition in mList do
+  begin
+    if not FSource.Index.FindUnit(FEntries[mPosition].Name, mUnit) then
+    begin
+      Exit(False);
+    end;
+    for mSymbolIndex in mUnit.SymbolsNamed(AName) do
+    begin
+      mSymbol := mUnit.Symbols[mSymbolIndex];
+      if mSymbol.Container <> '' then
+      begin
+        Continue;
+      end;
+      if (mSymbol.TypeParams <> '') or not (mSymbol.Kind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType,
+        TIndexSymbolKind.RecordType, TIndexSymbolKind.InterfaceType]) then
+      begin
+        Exit(False);
+      end;
+      Result := True;
+    end;
+  end;
+end;
+
 procedure TUsageRun.CheckToken(AIndex: Integer; APart: Integer);
 var
   mToken: TPascalToken;
@@ -404,6 +452,12 @@ begin
   mInline := (FCallees <> nil) and FCallees.IsCandidate(mName) and AnyLacks(APart);
   if not (mRelevant or mInline) then
   begin
+    Exit;
+  end;
+  // TArray<string> mit System.Generics.Collections im uses: gemeint ist System.TArray<T>, nicht die Klasse TArray.
+  if mRelevant and IsPlainTypeWithTypeArgs(AIndex, mName) then
+  begin
+    FSettled.Add(mToken.Offset);
     Exit;
   end;
   mResolved := FResolver.Resolve(FTree, FFileName, mToken.StartPos);
