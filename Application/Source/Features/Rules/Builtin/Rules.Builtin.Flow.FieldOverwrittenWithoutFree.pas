@@ -26,8 +26,8 @@
 // folgt; eine Freigabe in einem späteren oder umschließenden finally zählt nicht.
 // Objekt pro Lauf (#3873): still, wenn die Zuweisung im try-Teil eines try … finally steht, dessen finally FFeld
 // freigibt, oder wenn nach ihr auf oberster Ebene der Methode eine Methode der Klasse gerufen wird, die FFeld
-// freigibt (Execute … Finish). Start/Stop (#3873): still, wenn Start (Open) der einzige Erzeuger ist, Stop (Close)
-// FFeld freigibt und Start in der Unit nicht gerufen wird; dass Start nie zweimal ohne Stop läuft, nimmt die Regel
+// freigibt (Execute … Finish); nicht in Schleifen und nicht bei mehrfacher Zuweisung. Start/Stop (#3873): still,
+// wenn Start der einzige Erzeuger ist (einmal), Stop FFeld freigibt und Start in der Unit nicht genannt wird; dass Start nie zweimal ohne Stop läuft, nimmt die Regel
 // an. Grenze: Aufrufer in einer Basisklasse einer anderen Unit (Schablonenmethode Build in Atlas.IDE.Base ruft
 // BuildRows hinter einem Wächter) sieht die Regel nicht, denn der Index hat keine Methodenrümpfe; der Befund bleibt.
 
@@ -51,8 +51,8 @@ const
   /// <summary>DUnitX-Attribute, an denen eine Testklasse zu erkennen ist.</summary>
   cTestLifecycle: array[0..5] of string = ('Setup', 'SetupFixture', 'TearDown', 'TearDownFixture', 'Test', 'TestCase');
   /// <summary>Paare aus Start- und Stop-Methode eines Moduls (#3873): gleicher Index gehört zusammen.</summary>
-  cStartMethods: array[0..1] of string = ('Start', 'Open');
-  cStopMethods: array[0..1] of string = ('Stop', 'Close');
+  cStartMethods: array[0..0] of string = ('Start');
+  cStopMethods: array[0..0] of string = ('Stop');
 
 procedure RegisterFieldOverwrittenRules(const ARegistry: TRuleRegistry);
 
@@ -167,6 +167,48 @@ begin
   Result := FreesPath(ANode, APath) or ((ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount >= 2) and
     SameText(FreedPath(ANode[0]), APath) and (ANode[1].Kind = TSyntaxKind.Literal) and
     SameText(ANode[1].Name, 'nil'));
+end;
+
+/// <summary>Läuft der Inhalt von ANode nur bedingt oder mehrfach (if, case, Schleife)? Ausgenommen ist ein if, das
+/// nur APath auf nil prüft (if Assigned(FFeld) then FFeld.Free gibt in jedem Fall frei).</summary>
+function IsBranch(ANode: TSyntaxNode; const APath: string): Boolean;
+begin
+  Result := (ANode.Kind in [TSyntaxKind.CaseStatement, TSyntaxKind.ForStatement, TSyntaxKind.ForInStatement,
+    TSyntaxKind.WhileStatement, TSyntaxKind.RepeatStatement]) or ((ANode.Kind = TSyntaxKind.IfStatement) and
+    ((ANode.ChildCount = 0) or not MatchText(APath, NilCheckedPaths(ANode[0]))));
+end;
+
+/// <summary>Steht ANode innerhalb von ARoutine in einer Schleife?</summary>
+function InLoop(ARoutine, ANode: TSyntaxNode): Boolean;
+var
+  mParent: TSyntaxNode;
+begin
+  Result := False;
+  mParent := ANode.Parent;
+  while (mParent <> nil) and (mParent <> ARoutine) and not Result do
+  begin
+    Result := mParent.Kind in [TSyntaxKind.ForStatement, TSyntaxKind.ForInStatement, TSyntaxKind.WhileStatement,
+      TSyntaxKind.RepeatStatement];
+    mParent := mParent.Parent;
+  end;
+end;
+
+/// <summary>Kommt der Name AName in ARoutine vor (Aufruf, Methodenreferenz, @AName, Argument)?</summary>
+function MentionsName(ARoutine: TSyntaxNode; const AName: string): Boolean;
+var
+  mName: string;
+begin
+  mName := AName;
+  Result := ARoutine.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if ((ANode.Kind = TSyntaxKind.Identifier) and SameText(ANode.Name, mName)) or
+        SameText(CalledName(ANode), mName) then
+      begin
+        Result := TSyntaxSearchStep.Found;
+      end;
+    end) <> nil;
 end;
 
 /// <summary>Aufrufe der Methode AName (ohne Empfänger oder über Self) in ARoutine.</summary>
@@ -448,6 +490,11 @@ begin
           begin
             Result := TSyntaxSearchStep.Found;
           end
+          else if mFreeOnly and IsBranch(ANode, mPath) then
+          begin
+            // Freigabe nur in einem Zweig gibt nicht in jedem Fall frei (#3873).
+            Result := TSyntaxSearchStep.Skip;
+          end
           else if mDepth > 0 then
           begin
             mCalled := CalledName(ANode);
@@ -567,7 +614,9 @@ end;
 /// Anweisung mit AAssign auf oberster Ebene des Hauptblocks ein Aufruf, der APath freigibt (Execute legt an, ruft
 /// danach Finish, Finish gibt frei), oder AAssign steht im try-Teil eines try … finally, dessen finally APath
 /// freigibt (direkt oder über eine Methode). Grenze: Ein Exit oder eine Ausnahme zwischen Zuweisung und Aufruf auf
-/// oberster Ebene erkennt die Regel nicht; ein Aufruf in einem Zweig (if, Schleife) zählt nicht.</summary>
+/// oberster Ebene erkennt die Regel nicht; ein Aufruf oder eine Freigabe in einem Zweig (if, case, Schleife)
+/// zählt nicht. Steht die Zuweisung in einer Schleife oder legt die Methode APath mehrfach an, leckt schon der Lauf
+/// selbst: kein Lauf-Objekt.</summary>
 function TOverwriteCheck.FreedLaterInRun(ARoutine, AAssign: TSyntaxNode; const APath: string): Boolean;
 var
   mBlock, mChild, mParent, mFinal: TSyntaxNode;
@@ -575,6 +624,11 @@ var
   mClass, mPath: string;
 begin
   Result := False;
+  if InLoop(ARoutine, AAssign) or
+    (Length(Creations(ARoutine, TArray<string>.Create(APath), LocalNames(ARoutine))) > 1) then
+  begin
+    Exit;
+  end;
   mClass := ClassOf(ARoutine);
   mPath := APath;
   mChild := AAssign;
@@ -592,6 +646,10 @@ begin
           if FreesInRun(ANode, mClass, mPath) then
           begin
             Result := TSyntaxSearchStep.Found;
+          end
+          else if IsBranch(ANode, mPath) then
+          begin
+            Result := TSyntaxSearchStep.Skip;
           end;
         end) <> nil);
     end;
@@ -621,35 +679,39 @@ begin
   end;
 end;
 
-/// <summary>Start/Stop-Paar (#3873): Die Methode heißt Start (Open), die Klasse hat Stop (Close), das APath
-/// freigibt (direkt oder eine Aufrufebene tief), keine andere Methode der Klasse legt APath an, und in der Unit
-/// ruft niemand Start (der Modul-Host ruft Start und Stop im Wechsel). Wird Start in der Unit gerufen, entscheidet
-/// CallersGuard.</summary>
+/// <summary>Start/Stop-Paar (#3873): Die Methode heißt Start, die Klasse hat Stop, das APath in jedem Fall freigibt
+/// (direkt oder eine Aufrufebene tief), Start legt APath genau einmal und nicht in einer Schleife an, keine andere
+/// Methode der Klasse, einer Vorfahr- oder Unterklasse der Unit legt APath an oder nennt Start (Aufruf,
+/// Methodenreferenz, @Start); der Modul-Host ruft Start und Stop im Wechsel. Sonst entscheidet CallersGuard.
+/// </summary>
 function TOverwriteCheck.StartStopPair(ARoutine: TSyntaxNode; const APath: string): Boolean;
 var
   mIndex: Integer;
   mClass, mName: string;
   mOther: TSyntaxNode;
   mOnly: TArray<string>;
+  mOwn: TArray<TSyntaxNode>;
 begin
   Result := False;
-  mClass := ClassOf(ARoutine);
+  mOnly := TArray<string>.Create(APath);
+  mOwn := Creations(ARoutine, mOnly, LocalNames(ARoutine));
+  if (Length(mOwn) <> 1) or InLoop(ARoutine, mOwn[0]) then
+  begin
+    Exit;
+  end;
+  mClass := DeclaredClassName(ClassOf(ARoutine));
   mName := MethodOf(ARoutine);
   for mIndex := 0 to High(cStartMethods) do
   begin
     Result := Result or (SameText(mName, cStartMethods[mIndex]) and
-      MethodReleases(mClass, cStopMethods[mIndex], APath, 1, True));
+      MethodReleases(ClassOf(ARoutine), cStopMethods[mIndex], APath, 1, True));
   end;
-  if not Result then
-  begin
-    Exit;
-  end;
-  mOnly := TArray<string>.Create(APath);
   for mOther in FRoutines do
   begin
-    if Result and (mOther <> ARoutine) and SameText(DeclaredClassName(ClassOf(mOther)), DeclaredClassName(mClass)) then
+    if Result and (mOther <> ARoutine) and (DeclaredClassName(ClassOf(mOther)) <> '') and
+      Related(DeclaredClassName(ClassOf(mOther)), mClass) then
     begin
-      Result := (Creations(mOther, mOnly, LocalNames(mOther)) = nil) and (CallsTo(mOther, mName) = nil);
+      Result := (Creations(mOther, mOnly, LocalNames(mOther)) = nil) and not MentionsName(mOther, mName);
     end;
   end;
 end;
