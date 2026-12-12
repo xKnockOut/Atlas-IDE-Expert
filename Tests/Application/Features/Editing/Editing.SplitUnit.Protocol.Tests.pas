@@ -247,7 +247,8 @@ begin
   try
     mAnswer := TSplitUnitProtocol.Execute(mTree, cLagerFile, cUnitLager, 10, Groups('Lager.Shelf'), Context);
     try
-      Assert.AreEqual(0, Integer((mAnswer.GetValue('warnings') as TJSONArray).Count), mAnswer.ToJSON);
+      Assert.AreEqual(1, Integer((mAnswer.GetValue('warnings') as TJSONArray).Count), mAnswer.ToJSON);
+      Assert.Contains(WarningsOf(mAnswer), 'unused-uses', 'Hinweis auf die übernommenen uses');
       Assert.AreEqual(TDocumentUris.FromPath('C:\P\Lager.Shelf.pas'),
         (mAnswer.GetValue('files') as TJSONArray).Items[0].Value);
       mResults := '';

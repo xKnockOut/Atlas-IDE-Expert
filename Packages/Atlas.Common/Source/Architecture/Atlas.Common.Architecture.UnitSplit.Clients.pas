@@ -71,17 +71,6 @@ begin
   Result := False;
 end;
 
-/// <summary>Index des nächsten Tokens ab AIndex, das kein Kommentar und keine Anweisung ist; Length(ATokens) ohne.
-/// </summary>
-function NextCode(const ATokens: TArray<TPascalToken>; AIndex: Integer): Integer;
-begin
-  Result := AIndex;
-  while (Result <= High(ATokens)) and IsTrivia(ATokens[Result]) do
-  begin
-    Inc(Result);
-  end;
-end;
-
 /// <summary>Steht der Qualifizierer ASegments ab Token AFirst (Bezeichner durch Punkte getrennt)? ALast: Token des
 /// letzten Segments.</summary>
 function QualifierAt(const ATokens: TArray<TPascalToken>; AFirst: Integer; const ASegments: TArray<string>;

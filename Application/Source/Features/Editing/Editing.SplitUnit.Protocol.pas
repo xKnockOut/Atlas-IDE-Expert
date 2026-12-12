@@ -96,7 +96,7 @@ uses
 
 type
   TSplitUnitProtocolText = (SplitUnit, SplitUnitAction, AlreadyExists, IsAlreadyInTheProject, MemberVisibility,
-    CompanionMention);
+    CompanionMention, InheritedUses);
 
 const
   cTexts: array[TSplitUnitProtocolText] of TAtlasText = (
@@ -109,7 +109,11 @@ const
     En: 'Another group accesses private or protected members (%s): they have to become public afterwards, ' +
     'otherwise the unit does not compile.'),
     (De: '%s nennt %s %d-mal: von Hand prüfen, ob die neuen Units dort auch stehen sollen.';
-    En: '%s mentions %s %d times: check by hand whether the new units belong there too.'));
+    En: '%s mentions %s %d times: check by hand whether the new units belong there too.'),
+    (De: 'Die neuen Units übernehmen die uses der Ausgangsunit; nicht gebrauchte entfernt unused-uses ' +
+    '(fix_findings bzw. Code-Aktion).';
+    En: 'The new units inherit the uses of the original unit; unused-uses removes the ones they do not need ' +
+    '(fix_findings or code action).'));
 
 {$SCOPEDENUMS OFF}
 
@@ -410,6 +414,10 @@ begin
         mChanges.RegisterUnit(AContext.HasProject, AContext.Project, AContext.ReadText,
           TProjectPaths.Combine(mDirectory, mFile.UnitName + '.pas'), mFile.UnitName);
       end;
+    end;
+    if Length(mNewUris) > 0 then
+    begin
+      mChanges.Warn(cTexts[TSplitUnitProtocolText.InheritedUses].Text);
     end;
     if Length(mProposal.MemberVisibility) > 0 then
     begin
