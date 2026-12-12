@@ -24,8 +24,9 @@
 //   Mitgliedern generischer Typen (FListe[I] auf ein TObjectList<T>-Feld
 //   braucht kein System.Generics.Collections);
 // - die Unit hinter einem Alias als Ergebnistyp (TFont.GetStyle: TFontStyles =
-//   System.UITypes.TFontStyles verlangt System.UITypes), ebenso die Unit eines
-//   Records als Ergebnistyp (System.Classes.Point: System.Types.TPoint);
+//   System.UITypes.TFontStyles verlangt System.UITypes), ebenso die Unit des
+//   Record-Ergebnisses der belegten Routinen aus cKnownRecordResults
+//   (System.Classes.Point: System.Types.TPoint);
 // - System.Generics.Collections bei den Rümpfen aus cKnownChains (TJSONArray
 //   und TJSONObject: Count, for-in), deren Kette von Feldern der Index nicht
 //   verfolgt;
@@ -186,6 +187,11 @@ const
     'System.JSON|TJSONArray.TEnumerator.GetCurrent',
     'System.JSON|TJSONArray.TEnumerator.MoveNext');
   cKnownChainUnit = 'System.Generics.Collections';
+  // inline-Routinen, deren Record-Ergebnis aus einer anderen Unit dcc ohne diese Unit nicht einbettet (H2443,
+  // gemessen: System.Classes.Point liefert System.Types.TPoint). "Unit|Name" bzw. "Unit|Container.Name". Nur
+  // belegte Fälle: Allgemein für jeden Record-Ergebnistyp gäbe es Fehlalarme in inline-not-expanded.
+  cKnownRecordResults: array[0..0] of string = (
+    'System.Classes|Point');
 
 /// <summary>Wort hinter read bzw. write im Kopf einer Property; '' ohne.</summary>
 function AccessorName(const ASignature: string; AWrite: Boolean): string;
@@ -518,6 +524,19 @@ begin
   end;
 end;
 
+/// <summary>Steht ACallee in cKnownRecordResults?</summary>
+function IsKnownRecordResult(const ACallee: TInlineCallee): Boolean;
+var
+  mName: string;
+begin
+  mName := ACallee.Symbol.Name;
+  if ACallee.Symbol.Container <> '' then
+  begin
+    mName := ACallee.Symbol.Container + '.' + mName;
+  end;
+  Result := IndexText(ACallee.OwnerUnit.UnitName + '|' + mName, cKnownRecordResults) >= 0;
+end;
+
 function TInlineCallees.ResultAliasUnit(const ACallee: TInlineCallee): string;
 var
   mResolved, mTarget: TResolvedSymbol;
@@ -531,10 +550,10 @@ begin
     begin
       Result := UnitOfResolved(mTarget);
     end
-    // Record als Ergebnis aus einer anderen Unit: System.Classes.Point liefert System.Types.TPoint, ohne
-    // System.Types bettet dcc nicht ein (H2443).
+    // Record als Ergebnis aus einer anderen Unit, nur für die belegten Routinen (cKnownRecordResults):
+    // System.Classes.Point liefert System.Types.TPoint, ohne System.Types bettet dcc nicht ein (H2443).
     else if not mResolved.Builtin and (mResolved.Kind = TResolvedKind.Symbol) and
-      (mResolved.SymbolKind = TIndexSymbolKind.RecordType) then
+      (mResolved.SymbolKind = TIndexSymbolKind.RecordType) and IsKnownRecordResult(ACallee) then
     begin
       Result := UnitOfResolved(mResolved);
     end;

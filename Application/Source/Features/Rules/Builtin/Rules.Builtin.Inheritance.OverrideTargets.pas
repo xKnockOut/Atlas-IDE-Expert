@@ -592,17 +592,75 @@ begin
   end;
 end;
 
-/// <summary>Ganzzahltyp, dessen Größe von der Zielplattform abhängen kann oder der einem anderen gleicht.</summary>
-function IsIntegerLike(const AType: string): Boolean;
+/// <summary>Art des Ganzzahltyps: 'S32' (Longint, Integer), 'S64' (Int64), 'U32' (Cardinal, LongWord), 'U64'
+/// (UInt64), 'NS' (NativeInt), 'NU' (NativeUInt); '' bei anderen Typen.</summary>
+function IntegerKind(const AType: string): string;
 begin
-  Result := MatchText(AType, ['Longint', 'Integer', 'NativeInt', 'Int64', 'NativeUInt', 'LongWord', 'Cardinal',
-    'UInt64', 'Int32', 'FixedInt', 'UInt32', 'FixedUInt']);
+  Result := '';
+  if MatchText(AType, ['Longint', 'Integer', 'Int32', 'FixedInt']) then
+  begin
+    Result := 'S32';
+  end
+  else if SameText(AType, 'Int64') then
+  begin
+    Result := 'S64';
+  end
+  else if MatchText(AType, ['Cardinal', 'LongWord', 'UInt32', 'FixedUInt']) then
+  begin
+    Result := 'U32';
+  end
+  else if SameText(AType, 'UInt64') then
+  begin
+    Result := 'U64';
+  end
+  else if SameText(AType, 'NativeInt') then
+  begin
+    Result := 'NS';
+  end
+  else if SameText(AType, 'NativeUInt') then
+  begin
+    Result := 'NU';
+  end;
 end;
 
-/// <summary>Gleiche Typen oder beides Ganzzahltypen.</summary>
+/// <summary>Gleiche Typen oder ein Paar, das je nach Plattform gleich ist: Longint/Integer bzw. Int64 gegen
+/// NativeInt, Cardinal/LongWord bzw. UInt64 gegen NativeUInt. Cardinal gegen Longint (Vorzeichen) zählt nicht.
+/// </summary>
 function SameOrIntegerLike(const A, B: string): Boolean;
+var
+  mA, mB: string;
 begin
-  Result := SameText(A, B) or (IsIntegerLike(A) and IsIntegerLike(B));
+  Result := SameText(A, B);
+  if Result then
+  begin
+    Exit;
+  end;
+  mA := IntegerKind(A);
+  mB := IntegerKind(B);
+  if (mA = '') or (mB = '') then
+  begin
+    Exit;
+  end;
+  if mB = 'NS' then
+  begin
+    Result := (mA = 'S32') or (mA = 'S64') or (mA = 'NS');
+  end
+  else if mA = 'NS' then
+  begin
+    Result := (mB = 'S32') or (mB = 'S64');
+  end
+  else if mB = 'NU' then
+  begin
+    Result := (mA = 'U32') or (mA = 'U64') or (mA = 'NU');
+  end
+  else if mA = 'NU' then
+  begin
+    Result := (mB = 'U32') or (mB = 'U64');
+  end
+  else
+  begin
+    Result := mA = mB;
+  end;
 end;
 
 /// <summary>Eine der umschließenden Bedingungen ({$IF}, alle offenen Ebenen) der Deklaration an AOffset nennt SizeOf.
@@ -635,7 +693,8 @@ begin
     begin
       SetLength(mStack, Length(mStack) - 1);
     end
-    else if (mName = 'ELSEIF') and (mStack <> nil) then
+    // {$ELSEIF} ersetzt die Bedingung; der Zweig nach {$ELSE} gilt nicht mehr als SizeOf-Zweig.
+    else if ((mName = 'ELSEIF') or (mName = 'ELSE')) and (mStack <> nil) then
     begin
       mStack[High(mStack)] := FTokens[mIndex].Text;
     end;

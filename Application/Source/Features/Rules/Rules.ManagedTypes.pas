@@ -63,7 +63,7 @@ type
     constructor Create(ATree: TSyntaxTree; const AText: string; const AIndex: ISymbolIndex);
     destructor Destroy; override;
     /// <summary>Löst Typnamen des Index nur noch in Units auf, die die Datei direkt über uses einbindet (nicht
-    /// mittelbar) oder die zu System gehören; AOwnUnit ist die Unit der Datei. Ein Typ aus einer
+    /// mittelbar) oder implizit sind (System, SysInit); AOwnUnit ist die Unit der Datei. Ein Typ aus einer
     /// nicht eingebundenen Unit gilt als unbekannt, also als nicht verwaltet.</summary>
     procedure RestrictToVisibleUnits(const AOwnUnit: string);
     /// <summary>'Strings', 'Interfaces', 'Methodenreferenzen', 'dynamische Arrays' oder 'Variants', wenn
@@ -172,7 +172,8 @@ begin
   end;
 end;
 
-// Vorrang der Unit für Typnamen: -2 nicht erreichbar, -1 System (implizit, schwächster), sonst der Rang aus
+// Vorrang der Unit für Typnamen: -2 nicht erreichbar, -1 System und SysInit (implizit, schwächster; andere
+// System.*-Units wie System.Classes nur über uses), sonst der Rang aus
 // CollectVisibleUnits; ohne Einschränkung zählt jede Unit gleich (0).
 function TManagedTypes.UnitRank(const AUnitName: string): Integer;
 begin
@@ -188,7 +189,7 @@ begin
   if not FVisibleUnits.TryGetValue(LowerCase(AUnitName), Result) then
   begin
     Result := -2;
-    if SameText(AUnitName, 'System') or StartsText('System.', AUnitName) then
+    if SameText(AUnitName, 'System') or SameText(AUnitName, 'SysInit') then
     begin
       Result := -1;
     end;

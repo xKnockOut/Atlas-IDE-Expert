@@ -192,31 +192,37 @@ begin
   end;
 end;
 
+// Nur die Bedingung selbst oder ein Glied einer and-Kette zählt: In "(L.Count < cMax) or AForce" begrenzt die
+// Konstante nichts, weil AForce allein genügt.
 function TLinearLookupCheck.HasConstantBound(ACondition: TSyntaxNode; const AReceiver: string): Boolean;
 var
-  mFound: Boolean;
+  mNode: TSyntaxNode;
   mCount: string;
 begin
-  mFound := False;
+  Result := False;
+  mNode := ACondition;
+  while (mNode <> nil) and (mNode.Kind = TSyntaxKind.ParenExpr) and (mNode.ChildCount = 1) do
+  begin
+    mNode := mNode[0];
+  end;
+  if (mNode = nil) or (mNode.Kind <> TSyntaxKind.BinaryExpr) or (mNode.ChildCount <> 2) then
+  begin
+    Exit;
+  end;
   mCount := AReceiver + '.Count';
-  ACondition.Walk(
-    function(ANode: TSyntaxNode): Boolean
-    begin
-      Result := not mFound;
-      if Result and (ANode.Kind = TSyntaxKind.BinaryExpr) and (ANode.ChildCount = 2) then
-      begin
-        // Liste.Count < Konstante, Liste.Count <= Konstante, Konstante > Liste.Count, Konstante >= Liste.Count.
-        if MatchText(ANode.Name, ['<', '<=']) then
-        begin
-          mFound := SameText(FScope.Text(ANode[0]), mCount) and IsConstant(ANode[1]);
-        end
-        else if MatchText(ANode.Name, ['>', '>=']) then
-        begin
-          mFound := SameText(FScope.Text(ANode[1]), mCount) and IsConstant(ANode[0]);
-        end;
-      end;
-    end);
-  Result := mFound;
+  if SameText(mNode.Name, 'and') then
+  begin
+    Result := HasConstantBound(mNode[0], AReceiver) or HasConstantBound(mNode[1], AReceiver);
+  end
+  // Liste.Count < Konstante, Liste.Count <= Konstante, Konstante > Liste.Count, Konstante >= Liste.Count.
+  else if MatchText(mNode.Name, ['<', '<=']) then
+  begin
+    Result := SameText(FScope.Text(mNode[0]), mCount) and IsConstant(mNode[1]);
+  end
+  else if MatchText(mNode.Name, ['>', '>=']) then
+  begin
+    Result := SameText(FScope.Text(mNode[1]), mCount) and IsConstant(mNode[0]);
+  end;
 end;
 
 function TLinearLookupCheck.BoundedByConstant(ACall, ALoop: TSyntaxNode; const AReceiver: string): Boolean;
