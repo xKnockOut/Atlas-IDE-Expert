@@ -67,12 +67,20 @@ type
     procedure BuildRowsCalledOnceByBaseNotReported;
     [Test]
     procedure RepeatedCallStillReported;
+    [Test]
+    procedure NilCheckOfUnsetFieldAtCallerReported;
+    [Test]
+    procedure UnguardedCallerInSubclassReported;
+    [Test]
+    [Category('Benchmark')]
+    procedure LargeUnitStaysFast;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   Rules.Builtin.Flow.FieldOverwrittenWithoutFree,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Index.Contract,
@@ -455,6 +463,74 @@ begin
   // Mehrfach ohne Guard aufgerufen.
   TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, cLoader + 'procedure TLaden.Twice;'#10'begin'#10 +
     '  Load;'#10'  Load;'#10'end;'#10'end.', 1);
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.NilCheckOfUnsetFieldAtCallerReported;
+const
+  cView = 'unit U;'#10'interface'#10'type'#10'  TView = class'#10'  private'#10'    FOwner: TObject;'#10 +
+    '    FRows: TList<TRow>;'#10'    procedure Rebuild;'#10'  public'#10'    procedure Refresh;'#10'  end;'#10 +
+    'implementation'#10'procedure TView.Refresh;'#10'begin'#10'  if FOwner = nil then'#10'    Exit;'#10 +
+    '  Rebuild;'#10'end;'#10'procedure TView.Rebuild;'#10'begin'#10'  FRows := TList<TRow>.Create;'#10'end;'#10 +
+    'end.';
+begin
+  // Die nil-Prüfung eines anderen Feldes, das niemand setzt, macht den Aufruf nicht einmalig.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, cView, 1);
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.UnguardedCallerInSubclassReported;
+const
+  cHead = 'unit U;'#10'interface'#10'type'#10'  TBase = class'#10'  private'#10'    FItems: TStringList;'#10 +
+    '  protected'#10'    procedure Build;'#10'  public'#10'    constructor Create;'#10'  end;'#10 +
+    '  TDerived = class(TBase)'#10'  public'#10'    procedure Refresh;'#10'  end;'#10'implementation'#10 +
+    'constructor TBase.Create;'#10'begin'#10'  inherited Create;'#10'  Build;'#10'end;'#10 +
+    'procedure TBase.Build;'#10'begin'#10'  FItems := TStringList.Create;'#10'end;'#10;
+begin
+  // Die Unterklasse ruft Build ohne Absicherung erneut.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, cHead +
+    'procedure TDerived.Refresh;'#10'begin'#10'  Build;'#10'end;'#10'end.', 1);
+  // Ohne den Aufruf der Unterklasse ruft nur der Konstruktor.
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, cHead +
+    'procedure TDerived.Refresh;'#10'begin'#10'  Sleep(1);'#10'end;'#10'end.');
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.LargeUnitStaysFast;
+const
+  cCount = 400;
+var
+  mDecl, mImpl: TStringBuilder;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+  mSource: string;
+begin
+  // Jede Methode ruft die vorige und erzeugt ein Feld neu: Aufrufer- und Freigabesuche über viele Methoden.
+  mDecl := TStringBuilder.Create;
+  mImpl := TStringBuilder.Create;
+  try
+    for mIndex := 0 to cCount - 1 do
+    begin
+      mDecl.Append(Format('    F%d: TObject;'#10, [mIndex]));
+    end;
+    for mIndex := 0 to cCount - 1 do
+    begin
+      mDecl.Append(Format('    procedure M%d;'#10, [mIndex]));
+      mImpl.Append(Format('procedure TGross.M%d;'#10'begin'#10, [mIndex]));
+      if mIndex > 0 then
+      begin
+        mImpl.Append(Format('  M%d;'#10, [mIndex - 1]));
+      end;
+      mImpl.Append(Format('  F%d := TObject.Create;'#10'end;'#10, [mIndex]));
+    end;
+    mSource := 'unit U;'#10'interface'#10'type'#10'  TGross = class'#10'  public'#10 + mDecl.ToString + '  end;'#10 +
+      'implementation'#10 + mImpl.ToString + 'end.';
+  finally
+    mImpl.Free;
+    mDecl.Free;
+  end;
+  mWatch := TStopwatch.StartNew;
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, mSource, cCount);
+  mWatch.Stop;
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 10000, Format('field-overwritten-without-free: %d Methoden in %d ms',
+    [cCount, mWatch.ElapsedMilliseconds]));
 end;
 
 initialization

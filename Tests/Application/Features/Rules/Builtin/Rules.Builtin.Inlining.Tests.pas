@@ -60,6 +60,10 @@ type
     /// Liest der Rumpf seine Felder, verlangt dcc die Unit hinter dem Alias.</summary>
     [Test]
     procedure AliasParameterNeedsTargetUnit;
+    /// <summary>Record-Ergebnis aus einer anderen Unit: Nur belegte Routinen (System.Classes.Point) verlangen die
+    /// Unit des Records; eine andere inline-Funktion mit Record-Ergebnis nicht.</summary>
+    [Test]
+    procedure RecordResultOnlyForKnownRoutines;
     [Test]
     procedure QuickFixAddsUnit;
     [Test]
@@ -794,6 +798,25 @@ begin
     TRuleAssert.PositionMessages(TRuleAssert.IndexFindings(TInlineNotExpandedRule.Create, cAliasSource, mIndex, '', 'Haupt.pas')));
   Assert.AreEqual('', TRuleAssert.PositionMessages(TRuleAssert.IndexFindings(TInlineNotExpandedRule.Create,
     StringReplace(cAliasSource, 'uses Werk.Vertrag,', 'uses Werk.Basis, Werk.Vertrag,', []), mIndex, '', 'Haupt.pas')));
+end;
+
+procedure TInliningRulesTests.RecordResultOnlyForKnownRoutines;
+const
+  cPunkte = 'unit Werk.Punkte;'#10'interface'#10'type'#10'  TOrt = record'#10'    X, Y: Integer;'#10'  end;'#10 +
+    'implementation'#10'end.';
+  cGeo = 'unit Werk.Geo;'#10'interface'#10'uses'#10'  Werk.Punkte;'#10'function Ursprung: TOrt; inline;'#10 +
+    'implementation'#10'function Ursprung: TOrt;'#10'begin'#10'  Result.X := 0;'#10'  Result.Y := 0;'#10'end;'#10 +
+    'end.';
+  cSource = 'unit Haupt;'#10'interface'#10'uses Werk.Geo;'#10'implementation'#10'procedure Lauf;'#10'var'#10 +
+    '  X: Integer;'#10'begin'#10'  X := Ursprung.X;'#10'  if X > 0 then'#10'    Exit;'#10'end;'#10'end.';
+var
+  mIndex: ISymbolIndex;
+begin
+  mIndex := NewIndex;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cPunkte, 'C:\P\Werk.Punkte.pas', nil));
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cGeo, 'C:\P\Werk.Geo.pas', nil));
+  Assert.AreEqual('', TRuleAssert.PositionMessages(TRuleAssert.IndexFindings(TInlineNotExpandedRule.Create, cSource,
+    mIndex, '', 'Haupt.pas')));
 end;
 
 procedure TInliningRulesTests.QuickFixAddsUnit;

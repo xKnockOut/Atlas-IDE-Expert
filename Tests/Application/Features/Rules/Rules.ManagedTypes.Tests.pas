@@ -24,6 +24,9 @@ type
     procedure UnknownTypesAreUnmanaged;
     [Test]
     procedure NestedRecordChains;
+    /// <summary>Nur System und SysInit sind ohne uses sichtbar, nicht jede System.*-Unit.</summary>
+    [Test]
+    procedure OnlySystemAndSysInitAreImplicit;
   end;
 
 implementation
@@ -167,6 +170,28 @@ begin
     mTree.Free;
   end;
   mSource := '';
+end;
+
+procedure TManagedTypesTests.OnlySystemAndSysInitAreImplicit;
+var
+  mIndex: ISymbolIndex;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText('unit System;'#10'interface'#10'type'#10'  TImplizit = record'#10 +
+    '    S: string;'#10'  end;'#10'implementation'#10'end.', 'C:\P\System.pas', nil));
+  mIndex.AddUnit(TIndexExtractor.ExtractText('unit SysInit;'#10'interface'#10'type'#10'  TStart = record'#10 +
+    '    S: string;'#10'  end;'#10'implementation'#10'end.', 'C:\P\SysInit.pas', nil));
+  mIndex.AddUnit(TIndexExtractor.ExtractText('unit System.Klassen;'#10'interface'#10'type'#10 +
+    '  TVerborgen = record'#10'    S: string;'#10'  end;'#10'implementation'#10'end.', 'C:\P\System.Klassen.pas', nil));
+  Check(mIndex,
+    procedure(ATypes: TManagedTypes)
+    begin
+      ATypes.RestrictToVisibleUnits('U');
+      Assert.AreEqual('Strings', ATypes.Managed('TImplizit', 0));
+      Assert.AreEqual('Strings', ATypes.Managed('TStart', 0));
+      // System.Klassen steht nicht im uses: unbekannt, also nicht verwaltet.
+      Assert.AreEqual('', ATypes.Managed('TVerborgen', 0));
+    end);
 end;
 
 initialization

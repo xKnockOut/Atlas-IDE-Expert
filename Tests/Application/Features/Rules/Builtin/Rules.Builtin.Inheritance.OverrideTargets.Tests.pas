@@ -27,6 +27,10 @@ type
     procedure WrongTypeOrCountUnderSizeOfStillReported;
     [Test]
     procedure NestedSizeOfCondition;
+    [Test]
+    procedure SignMismatchUnderSizeOfStillReported;
+    [Test]
+    procedure ElseBranchIsNoSizeOfBranch;
   end;
 
 
@@ -191,6 +195,33 @@ const
     '{$IFEND}'#10'{$IFEND}'#10'  end;'#10'implementation'#10'end.'#10;
 begin
   Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TOverrideTargetMissingRule.Create, cSource,
+    StreamIndex, '', 'C:\Quellen\Nutzer.pas'))));
+end;
+
+/// <summary>Cardinal gegen Longint unterscheidet sich im Vorzeichen, auf keiner Plattform gleich: Befund bleibt.
+/// </summary>
+procedure TInheritanceOverrideTargetsTests.SignMismatchUnderSizeOfStillReported;
+const
+  cSource = 'unit Nutzer;'#10'interface'#10'uses'#10'  System.Classes;'#10'type'#10'  TZ = class(TStream)'#10 +
+    '  public'#10'{$IF SizeOf(Longint) <> SizeOf(NativeInt)}'#10 +
+    '    function Write(const ABuffer; ACount: Cardinal): Longint; overload; override;'#10 +
+    '{$IFEND}'#10'  end;'#10'implementation'#10'end.'#10;
+begin
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TOverrideTargetMissingRule.Create, cSource,
+    StreamIndex, '', 'C:\Quellen\Nutzer.pas'))));
+end;
+
+/// <summary>Der Zweig nach {$ELSE} einer SizeOf-Bedingung ist kein SizeOf-Zweig: Befund bleibt. Die Bedingung ist
+/// sicher falsch, damit der else-Zweig aktiv ist und im Baum steht.</summary>
+procedure TInheritanceOverrideTargetsTests.ElseBranchIsNoSizeOfBranch;
+const
+  cSource = 'unit Nutzer;'#10'interface'#10'uses'#10'  System.Classes;'#10'type'#10'  TZ = class(TStream)'#10 +
+    '  public'#10'{$IF False and (SizeOf(Longint) <> SizeOf(NativeInt))}'#10'    procedure Flush; override;'#10 +
+    '{$ELSE}'#10 +
+    '    function Write(const ABuffer; ACount: NativeInt): NativeInt; overload; override;'#10 +
+    '{$IFEND}'#10'  end;'#10'implementation'#10'end.'#10;
+begin
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TOverrideTargetMissingRule.Create, cSource,
     StreamIndex, '', 'C:\Quellen\Nutzer.pas'))));
 end;
 

@@ -190,6 +190,10 @@ begin
   Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mGrenze: Integer;'#10,
     '  for mUnit in AUnits do'#10'    if (mSeen.Count < mGrenze) and not mSeen.Contains(mUnit) then'#10 +
     '      mSeen.Add(mUnit);'#10)))));
+  // Eine Grenze in einem or-Glied begrenzt nichts: Der andere Zweig genügt allein.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mErzwingen: Boolean;'#10,
+    '  for mUnit in AUnits do'#10'    if (mSeen.Count < 5) or mErzwingen then'#10 +
+    '      if not mSeen.Contains(mUnit) then'#10'        mSeen.Add(mUnit);'#10)))));
 end;
 
 procedure TLinearLookupTests.RuleIsRegistered;
