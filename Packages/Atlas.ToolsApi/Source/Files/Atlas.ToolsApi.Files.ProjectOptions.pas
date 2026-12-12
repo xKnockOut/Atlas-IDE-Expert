@@ -36,6 +36,21 @@ type
     /// geändert; False, wenn es die Ebene nicht gibt.</summary>
     class function RemoveOwnValue(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform,
       AOption: string): Boolean; static;
+    /// <summary>Gibt es die Ebene im Projekt AProjectFile (#3875)?</summary>
+    class function HasLevel(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform: string): Boolean;
+      static;
+    /// <summary>Ist die Option auf der Ebene selbst gesetzt, auch auf '' (#3875)? GetValue(…, False) unterscheidet
+    /// einen leeren eigenen Wert nicht von „nicht gesetzt“, darum über PropertyExists. False ohne Ebene.</summary>
+    class function OwnValueSet(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform,
+      AOption: string; out AValue: string): Boolean; static;
+    /// <summary>Wirksamer Wert mit Vererbung (#3875): True, sobald die Option auf der Ebene oder einer Elternebene
+    /// gesetzt ist, auch auf ''; False (AValue '') ohne Ebene oder wenn sie nirgends in der Kette gesetzt ist.
+    /// </summary>
+    class function EffectiveValue(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform,
+      AOption: string; out AValue: string): Boolean; static;
+    /// <summary>Speichert das Projekt über die Open Tools API (#3875); False ohne Projekt oder bei Fehlschlag.
+    /// </summary>
+    class function SaveProject(const AProjectFile: string): Boolean; static;
   end;
 
 implementation
@@ -180,6 +195,56 @@ begin
     mLevel.Remove(AOption);
     mProject.MarkModified;
   end;
+end;
+
+class function TAtlasIdeOptionLevels.HasLevel(const AProjectFile: string; AIsBase: Boolean; const AConfig,
+  APlatform: string): Boolean;
+begin
+  Result := LevelOf(TAtlasIdeFiles.GroupProject(AProjectFile), AIsBase, AConfig, APlatform) <> nil;
+end;
+
+class function TAtlasIdeOptionLevels.OwnValueSet(const AProjectFile: string; AIsBase: Boolean; const AConfig,
+  APlatform, AOption: string; out AValue: string): Boolean;
+var
+  mLevel: IOTABuildConfiguration;
+begin
+  AValue := '';
+  mLevel := LevelOf(TAtlasIdeFiles.GroupProject(AProjectFile), AIsBase, AConfig, APlatform);
+  Result := (mLevel <> nil) and mLevel.PropertyExists(AOption);
+  if Result then
+  begin
+    AValue := mLevel.GetValue(AOption, False);
+  end;
+end;
+
+class function TAtlasIdeOptionLevels.EffectiveValue(const AProjectFile: string; AIsBase: Boolean; const AConfig,
+  APlatform, AOption: string; out AValue: string): Boolean;
+var
+  mLevel, mWalk: IOTABuildConfiguration;
+begin
+  AValue := '';
+  Result := False;
+  mLevel := LevelOf(TAtlasIdeFiles.GroupProject(AProjectFile), AIsBase, AConfig, APlatform);
+  // GetValue(…, True) liefert '' auch, wenn die Option nirgends gesetzt ist: gesetzt heißt PropertyExists auf der
+  // Ebene oder einer Elternebene (Plattform › Konfiguration › Basis).
+  mWalk := mLevel;
+  while (mWalk <> nil) and not Result do
+  begin
+    Result := mWalk.PropertyExists(AOption);
+    mWalk := mWalk.Parent;
+  end;
+  if Result then
+  begin
+    AValue := mLevel.GetValue(AOption, True);
+  end;
+end;
+
+class function TAtlasIdeOptionLevels.SaveProject(const AProjectFile: string): Boolean;
+var
+  mProject: IOTAProject;
+begin
+  mProject := TAtlasIdeFiles.GroupProject(AProjectFile);
+  Result := (mProject <> nil) and mProject.Save(False, True);
 end;
 
 end.
