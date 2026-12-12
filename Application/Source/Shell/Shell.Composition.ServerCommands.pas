@@ -19,6 +19,7 @@ uses
   Lsp.Processes,
   Adapters.Lsp.Sbom,
   Lsp.ProjectOptions,
+  Lsp.SbomComponents,
   Core.Workspace;
 
 type
@@ -64,6 +65,8 @@ type
   TShellServerCommands = class
   private
     FServices: TShellServerCommandServices;
+    /// <summary>Hintergrundrechnung der Komponenten für das Fenster „Atlas Components“ (#3618).</summary>
+    FSbomJobs: TLspSbomComponentsJobs;
     function RunStatus(const AArguments: TJSONArray): TJSONValue;
     function RunProcesses(const AArguments: TJSONArray): TJSONValue;
     function RunSettingsCheck(const AArguments: TJSONArray): TJSONValue;
@@ -103,6 +106,8 @@ type
     cRebuildIndexCommand = 'atlas.server.rebuildIndex';
   public
     constructor Create(const AServices: TShellServerCommandServices);
+    /// <summary>Wartet auf eine laufende Rechnung der Komponenten.</summary>
+    destructor Destroy; override;
     /// <summary>Reine Lesebefehle, nebenläufig (#874): Status, Prozesse, Prüfung und Katalog der Einstellungen.
     /// </summary>
     procedure RegisterReadCommands(ACommands: TLspCommands);
@@ -132,7 +137,6 @@ uses
   Lsp.DcuCheck,
   Adapters.Lsp.DcuFiles,
   Lsp.ProjectSbom,
-  Lsp.SbomComponents,
   Lsp.SbomDetails,
   Shell.Composition.Sbom,
   Lsp.ProjectOptionSearch,
@@ -172,6 +176,13 @@ constructor TShellServerCommands.Create(const AServices: TShellServerCommandServ
 begin
   inherited Create;
   FServices := AServices;
+  FSbomJobs := TLspSbomComponentsJobs.Create;
+end;
+
+destructor TShellServerCommands.Destroy;
+begin
+  FSbomJobs.Free;
+  inherited Destroy;
 end;
 
 function TShellServerCommands.RunStatus(const AArguments: TJSONArray): TJSONValue;
@@ -450,8 +461,10 @@ end;
 
 function TShellServerCommands.RunSbomComponents(const AArguments: TJSONArray): TJSONValue;
 begin
-  // Komponenten für das Fenster „Atlas Components“ (#3618), ohne Datei zu schreiben.
-  Result := TLspSbomComponents.Run(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
+  // Komponenten für das Fenster „Atlas Components“ (#3618), ohne Datei zu schreiben; im Hintergrund, weil die
+  // uses-Hülle großer Projektgruppen länger als das Zeitlimit einer Anfrage braucht ("pending", der Client fragt
+  // wieder).
+  Result := FSbomJobs.Execute(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
 end;
 
 function TShellServerCommands.RunSbomDetails(const AArguments: TJSONArray): TJSONValue;

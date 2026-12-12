@@ -42,6 +42,16 @@ type
     /// <summary>Die Namen für Gruppe und Stand der Map-Datei sind für jeden Wert festgelegt.</summary>
     [Test]
     procedure NamesAreDefinedForEveryValue;
+    /// <summary>Im Hintergrund (Zeitlimit der Anfrage, #3618): erst "pending", nach dem Lauf das Ergebnis einmal,
+    /// danach wird neu gerechnet.</summary>
+    [Test]
+    procedure JobsAnswerPendingThenTheResultOnce;
+    /// <summary>Scheitert der Lauf, kommt der Grund bei der nächsten Anfrage als Fehler.</summary>
+    [Test]
+    procedure JobsReportTheHostFailure;
+    /// <summary>Ohne Projekt gleich ein Fehler, ohne Lauf.</summary>
+    [Test]
+    procedure JobsRefuseMissingProjectAtOnce;
   end;
 
 implementation
@@ -167,6 +177,43 @@ begin
   try
     mArguments.AddElement(mOptions);
     Result := TLspSbomComponents.Run(mArguments, Host, Reader);
+  finally
+    mArguments.Free;
+  end;
+end;
+
+function ArgumentsOf(const AProject: string): TJSONArray;
+var
+  mOptions: TJSONObject;
+begin
+  mOptions := TJSONObject.Create;
+  if AProject <> '' then
+  begin
+    mOptions.AddPair('project', AProject);
+  end;
+  mOptions.AddPair('config', 'Debug');
+  mOptions.AddPair('platform', 'Win32');
+  Result := TJSONArray.Create;
+  Result.AddElement(mOptions);
+end;
+
+/// <summary>Anfrage an AJobs; Fehlermeldung in AError ('' ohne), sonst die Antwort.</summary>
+function Ask(AJobs: TLspSbomComponentsJobs; const AProject: string; out AError: string): TJSONObject;
+var
+  mArguments: TJSONArray;
+begin
+  Result := nil;
+  AError := '';
+  mArguments := ArgumentsOf(AProject);
+  try
+    try
+      Result := AJobs.Execute(mArguments, Host, Reader);
+    except
+      on E: EJsonRpcError do
+      begin
+        AError := E.Message;
+      end;
+    end;
   finally
     mArguments.Free;
   end;
@@ -376,6 +423,79 @@ begin
     Assert.AreEqual(0, Pos('|' + TLspSbomComponents.MapStateName(TSbomMapState(mState)) + '|', mSeen),
       'verschiedene Namen');
     mSeen := mSeen + '|' + TLspSbomComponents.MapStateName(TSbomMapState(mState)) + '|';
+  end;
+end;
+
+procedure TLspSbomComponentsTests.JobsAnswerPendingThenTheResultOnce;
+var
+  mJobs: TLspSbomComponentsJobs;
+  mAnswer: TJSONObject;
+  mError: string;
+begin
+  mJobs := TLspSbomComponentsJobs.Create;
+  try
+    mAnswer := Ask(mJobs, cProject, mError);
+    try
+      Assert.IsTrue(TJsonRead.Flag(mAnswer, 'pending'), 'erst im Hintergrund');
+      Assert.AreEqual(cProject, TJsonRead.Text(mAnswer, 'project'));
+    finally
+      mAnswer.Free;
+    end;
+    mJobs.WaitIdle;
+    mAnswer := Ask(mJobs, cProject, mError);
+    try
+      Assert.IsFalse(TJsonRead.Flag(mAnswer, 'pending'), 'Ergebnis da');
+      Assert.AreEqual(4, Integer(Length(TJsonRead.Objects(mAnswer, 'components'))));
+      Assert.AreEqual('Debug', GRequest.Config);
+    finally
+      mAnswer.Free;
+    end;
+    mAnswer := Ask(mJobs, cProject, mError);
+    try
+      Assert.IsTrue(TJsonRead.Flag(mAnswer, 'pending'), 'das Ergebnis gilt nur einmal');
+    finally
+      mAnswer.Free;
+    end;
+    mJobs.WaitIdle;
+    Assert.AreEqual(2, mJobs.Jobs);
+  finally
+    mJobs.Free;
+  end;
+end;
+
+procedure TLspSbomComponentsTests.JobsReportTheHostFailure;
+var
+  mJobs: TLspSbomComponentsJobs;
+  mAnswer: TJSONObject;
+  mError: string;
+begin
+  GHostError := 'Das Projekt ist nicht geladen.';
+  mJobs := TLspSbomComponentsJobs.Create;
+  try
+    Ask(mJobs, cProject, mError).Free;
+    mJobs.WaitIdle;
+    mAnswer := Ask(mJobs, cProject, mError);
+    Assert.IsNull(mAnswer);
+    Assert.AreEqual('Das Projekt ist nicht geladen.', mError);
+  finally
+    mJobs.Free;
+  end;
+end;
+
+procedure TLspSbomComponentsTests.JobsRefuseMissingProjectAtOnce;
+var
+  mJobs: TLspSbomComponentsJobs;
+  mAnswer: TJSONObject;
+  mError: string;
+begin
+  mJobs := TLspSbomComponentsJobs.Create;
+  try
+    mAnswer := Ask(mJobs, '', mError);
+    Assert.IsNull(mAnswer);
+    Assert.AreNotEqual('', mError);
+    Assert.AreEqual(0, mJobs.Jobs);
+  finally
+    mJobs.Free;
   end;
 end;
 
