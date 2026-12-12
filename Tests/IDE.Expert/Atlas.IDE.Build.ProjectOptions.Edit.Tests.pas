@@ -56,6 +56,8 @@ type
     procedure OverlayWithoutStoreReturnsUnchangedCopy;
     [Test]
     procedure OverlayAppendsMissingRowAsOther;
+    [Test]
+    procedure OverlayKeepsEmptyOwnValuePresent;
   end;
 
 implementation
@@ -315,8 +317,24 @@ begin
   Assert.AreEqual('DCC_Define', mView.Rows[1].Name);
   Assert.IsTrue(mView.Rows[1].Group = TAtlasProjectOptionGroup.Other);
   Assert.AreEqual(2, Integer(Length(mView.Rows[1].Cells)));
+  // Basis hat DCC_Define nirgends gesetzt: Zelle nicht vorhanden, Zeile weicht nicht ab.
+  Assert.IsFalse(mView.Rows[1].Cells[0].Present);
+  Assert.AreEqual('', mView.Rows[1].Cells[0].Value);
+  Assert.IsFalse(mView.Rows[1].Differs);
   Assert.IsTrue(mView.Rows[1].Cells[1].Pending);
   Assert.AreEqual('TEST', mView.Rows[1].Cells[1].Value);
+end;
+
+procedure TAtlasProjectOptionsEditTests.OverlayKeepsEmptyOwnValuePresent;
+var
+  mView: TAtlasProjectOptionsView;
+begin
+  FSession.SetValue(Release32, cOption, '');
+  mView := FSession.Overlay(ServerView('out'));
+  Assert.IsTrue(mView.Rows[0].Cells[1].Present);
+  Assert.AreEqual('', mView.Rows[0].Cells[1].Value);
+  Assert.IsTrue(mView.Rows[0].Cells[1].Pending);
+  Assert.IsTrue(mView.Rows[0].Differs);
 end;
 
 initialization

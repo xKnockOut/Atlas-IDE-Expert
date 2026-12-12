@@ -146,10 +146,7 @@ begin
   begin
     Exit;
   end;
-  if not ASite.IsBase then
-  begin
-    OwnValue(BaseSite(ASite.Project), AOption, AValue);
-  end;
+  Result := (not ASite.IsBase) and OwnValue(BaseSite(ASite.Project), AOption, AValue);
 end;
 
 function TAtlasProjectOptionsStoreDouble.WriteValue(const ASite: TAtlasProjectOptionSite;

@@ -242,6 +242,7 @@ var
   mColumn, mRow: Integer;
   mSite: TAtlasProjectOptionSite;
   mValue: string;
+  mFound: Boolean;
   mNewRow: TAtlasProjectOptionRow;
 begin
   Result := AView;
@@ -257,9 +258,19 @@ begin
     for mColumn := 0 to High(Result.Columns) do
     begin
       mSite := SiteOf(Result.Columns[mColumn]);
-      mValue := '';
       if not SameText(mSite.Project, mEntry.Site.Project) or not (mSite.IsBase or (mSite.Config <> ''))
-        or not FStore.Effective(mSite, mEntry.Option, mValue) then
+        or not FStore.HasSite(mSite) then
+      begin
+        Continue;
+      end;
+      // Nirgends gesetzt ist etwas anderes als auf '' gesetzt: Die Zelle ist dann nicht vorhanden.
+      mValue := '';
+      mFound := FStore.Effective(mSite, mEntry.Option, mValue);
+      if not mFound then
+      begin
+        mValue := '';
+      end;
+      if (mRow < 0) and not mFound then
       begin
         Continue;
       end;
@@ -277,7 +288,7 @@ begin
       begin
         SetLength(Result.Rows[mRow].Cells, Length(Result.Columns));
       end;
-      Result.Rows[mRow].Cells[mColumn].Present := True;
+      Result.Rows[mRow].Cells[mColumn].Present := mFound;
       Result.Rows[mRow].Cells[mColumn].Value := mValue;
       if SameSite(mSite, mEntry.Site) then
       begin
