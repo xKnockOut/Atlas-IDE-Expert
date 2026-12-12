@@ -23,6 +23,10 @@ type
     procedure StreamWriteNativeIntOverrideNotReported;
     [Test]
     procedure MissingTargetStillReported;
+    [Test]
+    procedure WrongTypeOrCountUnderSizeOfStillReported;
+    [Test]
+    procedure NestedSizeOfCondition;
   end;
 
 
@@ -151,13 +155,42 @@ const
     '  public'#10'    procedure Gibtesnicht; override;'#10'  end;'#10'implementation'#10 +
     'procedure TZ.Gibtesnicht;'#10'begin'#10'end;'#10'end.'#10;
   cConditional = 'unit Nutzer;'#10'interface'#10'uses'#10'  System.Classes;'#10'type'#10'  TZ = class(TStream)'#10 +
-    '  public'#10'{$IF SizeOf(Longint) <> SizeOf(NativeInt)}'#10'    procedure Gibtesnicht; override;'#10 +
-    '{$IFEND}'#10'  end;'#10'implementation'#10'{$IF SizeOf(Longint) <> SizeOf(NativeInt)}'#10 +
-    'procedure TZ.Gibtesnicht;'#10'begin'#10'end;'#10'{$IFEND}'#10'end.'#10;
+    '  public'#10'{$IF RTLVersion >= 37.0}'#10 +
+    '    function Write(const ABuffer; ACount: NativeInt): NativeInt; override;'#10 +
+    '{$IFEND}'#10'  end;'#10'implementation'#10'end.'#10;
 begin
   Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TOverrideTargetMissingRule.Create, cPlain,
     StreamIndex, '', 'C:\Quellen\Nutzer.pas'))));
   Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TOverrideTargetMissingRule.Create, cConditional,
+    StreamIndex, '', 'C:\Quellen\Nutzer.pas'))));
+end;
+
+/// <summary>Gleicher Name unter {$IF SizeOf}, aber anderer Parametertyp oder andere Parameterzahl: kein Ersatz für
+/// die Überladung, der Befund bleibt.</summary>
+procedure TInheritanceOverrideTargetsTests.WrongTypeOrCountUnderSizeOfStillReported;
+const
+  cHead = 'unit Nutzer;'#10'interface'#10'uses'#10'  System.Classes;'#10'type'#10'  TZ = class(TStream)'#10 +
+    '  public'#10'{$IF SizeOf(Longint) <> SizeOf(NativeInt)}'#10;
+  cTail = #10'{$IFEND}'#10'  end;'#10'implementation'#10'end.'#10;
+begin
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TOverrideTargetMissingRule.Create,
+    cHead + '    function Write(const ABuffer; ACount: string): Longint; override;' + cTail, StreamIndex, '',
+    'C:\Quellen\Nutzer.pas'))));
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TOverrideTargetMissingRule.Create,
+    cHead + '    function Write(const ABuffer; ACount, AExtra: NativeInt): NativeInt; override;' + cTail, StreamIndex,
+    '', 'C:\Quellen\Nutzer.pas'))));
+end;
+
+/// <summary>SizeOf in der äußeren, RTLVersion in der inneren Bedingung: Die äußere zählt, der override schweigt.
+/// </summary>
+procedure TInheritanceOverrideTargetsTests.NestedSizeOfCondition;
+const
+  cSource = 'unit Nutzer;'#10'interface'#10'uses'#10'  System.Classes;'#10'type'#10'  TZ = class(TStream)'#10 +
+    '  public'#10'{$IF SizeOf(Longint) <> SizeOf(NativeInt)}'#10'{$IF RTLVersion >= 37.0}'#10 +
+    '    function Write(const ABuffer; ACount: NativeInt): NativeInt; overload; override;'#10 +
+    '{$IFEND}'#10'{$IFEND}'#10'  end;'#10'implementation'#10'end.'#10;
+begin
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TOverrideTargetMissingRule.Create, cSource,
     StreamIndex, '', 'C:\Quellen\Nutzer.pas'))));
 end;
 

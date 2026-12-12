@@ -23,6 +23,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.Lexer,
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
@@ -258,6 +259,8 @@ type
     function ReportTarget: Boolean;
     function ReportStatic: Boolean;
     function FindBest(out ABest: TBestCandidate): Boolean;
+    function InSizeOfBranch(AOffset: Integer): Boolean;
+    function SameUpToIntegers(const ACandidate: TOverrideCandidate): Boolean;
     function PlatformDependentOverload: Boolean;
     function ReportOtherHead: Boolean;
     function TypoNames(out AVirtuals: TArray<TOverrideCandidate>): TArray<string>;
@@ -589,25 +592,96 @@ begin
   end;
 end;
 
-/// <summary>Die Methode steht in einem Zweig, der von Zielplattform oder RTL-Version abhängt ({$IF SizeOf(Longint) <>
-/// SizeOf(NativeInt)}, RTLVersion), und der Vorfahr hat eine gleichnamige virtuelle Methode: Die Überladung kann im
-/// Index der RTL fehlen, weil dort die Bedingung für eine andere Plattform oder Version gewertet wurde (TStream.Write
-/// mit NativeInt). Dann ist ein Fehlen kein sicherer Befund.</summary>
+/// <summary>Ganzzahltyp, dessen Größe von der Zielplattform abhängen kann oder der einem anderen gleicht.</summary>
+function IsIntegerLike(const AType: string): Boolean;
+begin
+  Result := MatchText(AType, ['Longint', 'Integer', 'NativeInt', 'Int64', 'NativeUInt', 'LongWord', 'Cardinal',
+    'UInt64', 'Int32', 'FixedInt', 'UInt32', 'FixedUInt']);
+end;
+
+/// <summary>Gleiche Typen oder beides Ganzzahltypen.</summary>
+function SameOrIntegerLike(const A, B: string): Boolean;
+begin
+  Result := SameText(A, B) or (IsIntegerLike(A) and IsIntegerLike(B));
+end;
+
+/// <summary>Eine der umschließenden Bedingungen ({$IF}, alle offenen Ebenen) der Deklaration an AOffset nennt SizeOf.
+/// </summary>
+function TOverrideTargetCheck.InSizeOfBranch(AOffset: Integer): Boolean;
+var
+  mStack: TArray<string>;
+  mIndex, mLast: Integer;
+  mName: string;
+begin
+  Result := False;
+  mLast := TokenIndex(AOffset);
+  if mLast < 0 then
+  begin
+    Exit;
+  end;
+  mStack := nil;
+  for mIndex := 0 to mLast - 1 do
+  begin
+    if FTokens[mIndex].Kind <> TPascalTokenKind.Directive then
+    begin
+      Continue;
+    end;
+    mName := TPascalLexer.DirectiveName(FTokens[mIndex].Text);
+    if (mName = 'IF') or (mName = 'IFDEF') or (mName = 'IFNDEF') or (mName = 'IFOPT') then
+    begin
+      mStack := mStack + [FTokens[mIndex].Text];
+    end
+    else if ((mName = 'ENDIF') or (mName = 'IFEND')) and (mStack <> nil) then
+    begin
+      SetLength(mStack, Length(mStack) - 1);
+    end
+    else if (mName = 'ELSEIF') and (mStack <> nil) then
+    begin
+      mStack[High(mStack)] := FTokens[mIndex].Text;
+    end;
+  end;
+  for mName in mStack do
+  begin
+    Result := Result or ContainsText(mName, 'SizeOf');
+  end;
+end;
+
+/// <summary>Passt ACandidate bis auf Ganzzahltypen (Longint gegen NativeInt) zur geprüften Methode?</summary>
+function TOverrideTargetCheck.SameUpToIntegers(const ACandidate: TOverrideCandidate): Boolean;
+var
+  mIndex: Integer;
+  mOwn, mOther: TArray<string>;
+begin
+  Result := SameShape(FMethod, ACandidate);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mOwn := FMethod.Symbol.ParamTypes;
+  mOther := ACandidate.Symbol.ParamTypes;
+  for mIndex := 0 to High(mOwn) do
+  begin
+    Result := Result and SameOrIntegerLike(mOwn[mIndex], mOther[mIndex]);
+  end;
+  Result := Result and SameOrIntegerLike(FMethod.Symbol.TypeName, ACandidate.Symbol.TypeName);
+end;
+
+/// <summary>Die Methode steht in einem {$IF SizeOf(…)}-Zweig, und der Vorfahr hat eine gleichnamige virtuelle Methode
+/// gleicher Form, die sich nur in Ganzzahltypen unterscheidet: Die Überladung (TStream.Write mit NativeInt) kann im
+/// Index der RTL fehlen, weil dort die Bedingung für eine andere Plattform gewertet wurde. Kein sicherer Befund.
+/// </summary>
 function TOverrideTargetCheck.PlatformDependentOverload: Boolean;
 var
-  mCondition: string;
   mCandidate: TOverrideCandidate;
 begin
   Result := False;
-  mCondition := FMethod.Symbol.Condition;
-  if not (ContainsText(mCondition, 'SizeOf') or ContainsText(mCondition, 'RTLVersion') or
-    ContainsText(mCondition, 'CompilerVersion')) then
+  if not InSizeOfBranch(FMethod.Header.StartOffset) then
   begin
     Exit;
   end;
   for mCandidate in FFound do
   begin
-    if mCandidate.Symbol.IsVirtual then
+    if mCandidate.Symbol.IsVirtual and SameUpToIntegers(mCandidate) then
     begin
       Exit(True);
     end;
