@@ -1,2 +1,0 @@
-### Neu
-- Minimalfall zu einem Fehlalarm (#2604, Server): Der Befehl `atlas.server.minimalCase` verkleinert die Unit eines Befunds, solange die Regel anschlägt (Stummel für Typen anderer Units, Anweisungen, Deklarationen und Methoden streichen) und ersetzt danach Kommentare, Zeichenketten und Namen des Projekts durch neutrale. Jede Stufe gilt nur, wenn die Regel danach noch anschlägt; die Antwort nennt, was geschah. Er schreibt nichts und sendet nichts. Die Aktion „Fehlalarm melden …“ im Plugin folgt.

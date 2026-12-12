@@ -11,7 +11,7 @@ type
   /// <summary>Version von Atlas (SemVer).</summary>
   TAtlasVersion = record
   public const
-    cVersion = '2.4.2';
+    cVersion = '2.5.0-rc.1';
   end;
 
 implementation

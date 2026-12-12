@@ -1,2 +1,0 @@
-### Neu
-- Aufgaben vor dem Start und nach dem Ende des Programms (#2300): Ein Startprofil kann in `before` und `after` je den Namen einer Projektaufgabe nennen. `before` läuft vor „Start“ und „Ohne Debugger starten“ und lässt das Programm nur bei Exit-Code 0 starten (sonst kein Start und eine Meldung mit dem Grund); `after` läuft einmal, wenn das Programm endet, mit und ohne Debugger. Nicht bei laufender Debug-Sitzung und nicht bei „Test debuggen“. Hauptschalter `taskRunner.startProfiles` (Vorgabe an).

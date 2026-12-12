@@ -1,2 +1,0 @@
-﻿### Neu
-- Design-Packages beim Bauen neu laden (#534): Mit `build.reloadPackages` (standardmäßig aus) entlädt der Build eines installierten Design-Packages dieses zuerst aus der IDE und lädt es danach wieder, auch nach einem fehlgeschlagenen Build. Offene Formulare mit Komponenten aus dem Package werden nach Rückfrage geschlossen; ohne Ja, bei Aufträgen des Assistenten oder wenn das Entladen scheitert, läuft der Build wie bisher und die Meldungsansicht nennt den Grund. Packages der IDE und Atlas selbst bleiben außen vor.
