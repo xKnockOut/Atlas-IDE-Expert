@@ -155,6 +155,7 @@ uses
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Semantics.UsesUsage,
+  Atlas.Common.Semantics.NameResolver,
   Rules.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Semantics.ConsideredUsed,
@@ -1300,27 +1301,63 @@ begin
   end;
 end;
 
+type
+  /// <summary>TopNames je Unit (klein, als Menge), einmal je Regellauf aufbereitet (#3871): Große Units wie
+  /// Winapi.Windows werden nicht für jeden Verschiebe-Kandidaten neu geholt.</summary>
+  TUsesTopNamesCache = class
+  strict private
+    FInfo: TUsesUnitInfoFunc;
+    FSets: TObjectDictionary<string, TDictionary<string, Boolean>>;
+  public
+    constructor Create(const AInfo: TUsesUnitInfoFunc);
+    destructor Destroy; override;
+    /// <summary>Menge der TopNames von AUnitName; gehört dem Cache.</summary>
+    function Names(const AUnitName: string): TDictionary<string, Boolean>;
+  end;
+
+constructor TUsesTopNamesCache.Create(const AInfo: TUsesUnitInfoFunc);
+begin
+  inherited Create;
+  FInfo := AInfo;
+  FSets := TObjectDictionary<string, TDictionary<string, Boolean>>.Create([doOwnsValues]);
+end;
+
+destructor TUsesTopNamesCache.Destroy;
+begin
+  FSets.Free;
+  inherited Destroy;
+end;
+
+function TUsesTopNamesCache.Names(const AUnitName: string): TDictionary<string, Boolean>;
+var
+  mKey: string;
+  mSet: TDictionary<string, Boolean>;
+begin
+  mKey := LowerCase(AUnitName);
+  mSet := nil;
+  if FSets.TryGetValue(mKey, mSet) then
+  begin
+    Exit(mSet);
+  end;
+  mSet := NameSet(FInfo(AUnitName).TopNames);
+  FSets.Add(mKey, mSet);
+  Result := mSet;
+end;
+
 /// <summary>Namen auf Unit-Ebene (klein), die AUnitName mit einer Unit teilt, die im interface-uses nach ihr steht.
 /// Heute gewinnt dort die spätere Unit; im implementation-uses stünde AUnitName hinter ihr und gewönne.</summary>
-function SharedWithLater(const AContext: TRuleContext; const AInfo: TUsesUnitInfoFunc;
+function SharedWithLater(const AContext: TRuleContext; const ANames: TUsesTopNamesCache;
   const AUnitName: string): TDictionary<string, Boolean>;
 var
   mReference: TUsesReference;
   mFound: Boolean;
-  mOwn: TDictionary<string, Boolean>;
+  mOwn, mLater: TDictionary<string, Boolean>;
   mName: string;
-  mInfo: TUsesUnitInfo;
 begin
   Result := TDictionary<string, Boolean>.Create;
   mFound := False;
   try
-    mInfo := AInfo(AUnitName);
-    mOwn := NameSet(mInfo.TopNames);
-  except
-    Result.Free;
-    raise;
-  end;
-  try
+    mOwn := ANames.Names(AUnitName);
     for mReference in TPascalUses.References(AContext.Tree.Tokens) do
     begin
       if (mReference.List <> TUsesListKind.UsesList) or not mReference.InInterface then
@@ -1333,28 +1370,48 @@ begin
       end
       else if mFound then
       begin
-        mInfo := AInfo(mReference.Name);
-        for mName in mInfo.TopNames do
+        // Die kleinere Menge durchlaufen.
+        mLater := ANames.Names(mReference.Name);
+        if mLater.Count < mOwn.Count then
         begin
-          if mOwn.ContainsKey(LowerCase(mName)) then
+          for mName in mLater.Keys do
           begin
-            Result.AddOrSetValue(LowerCase(mName), True);
+            if mOwn.ContainsKey(mName) then
+            begin
+              Result.AddOrSetValue(mName, True);
+            end;
+          end;
+        end
+        else
+        begin
+          for mName in mOwn.Keys do
+          begin
+            if mLater.ContainsKey(mName) then
+            begin
+              Result.AddOrSetValue(mName, True);
+            end;
           end;
         end;
       end;
     end;
   except
-    mOwn.Free;
     Result.Free;
     raise;
   end;
-  mOwn.Free;
+end;
+
+/// <summary>Zeigt die Namensauflösung auf eine Deklaration der Unit selbst (lokale Variable, Parameter, Feld,
+/// eigener Typ)? Dann lenkt das Verschieben den Namen nicht um (#3871).</summary>
+function DeclaredInOwnUnit(const ASymbol: TResolvedSymbol; const AFileName: string): Boolean;
+begin
+  Result := (ASymbol.Kind = TResolvedKind.Local) or
+    ((ASymbol.Kind = TResolvedKind.Symbol) and ((ASymbol.FileName = '') or SameText(ASymbol.FileName, AFileName)));
 end;
 
 /// <summary>Würde das Verschieben von AUnitName ins implementation-uses einen Namen des implementation-Teils
 /// umlenken? Bei Vcl.Graphics nach Winapi.Windows im interface-uses meint TBitmap die VCL-Klasse; im
 /// implementation-uses verdeckte Winapi.Windows.TBitmap sie.</summary>
-function MoveChangesNames(const AContext: TRuleContext; const AInfo: TUsesUnitInfoFunc;
+function MoveChangesNames(const AContext: TRuleContext; const ANames: TUsesTopNamesCache;
   const AUnitName: string): Boolean;
 var
   mShared: TDictionary<string, Boolean>;
@@ -1362,16 +1419,23 @@ var
   mIndex, mPrevious, mClauseIndex: Integer;
   mInImplementation: Boolean;
   mClauses: TArray<TUsesClauseInfo>;
+  mCache: IRuleDerivedCache;
+  mResolver: TNameResolver;
+  mFileName: string;
 begin
   Result := False;
-  mShared := SharedWithLater(AContext, AInfo, AUnitName);
+  mCache := nil;
+  mResolver := nil;
+  mFileName := AContext.ResolverFileName;
+  mShared := SharedWithLater(AContext, ANames, AUnitName);
   try
     if mShared.Count = 0 then
     begin
       Exit;
     end;
-    // Inaktive Zweige zählen nicht, ebenso die uses-Listen selbst. Grenze: Ein lokal neu deklarierter Name (Feld,
-    // Parameter, Variable namens TBitmap) zählt mit; dann bleibt der Eintrag lieber stehen.
+    // Inaktive Zweige zählen nicht, ebenso die uses-Listen selbst. Ein Name, den die Namensauflösung auf eine
+    // Deklaration der Unit selbst führt (Feld, Parameter, Variable namens TBitmap), zählt nicht (#3871). Ohne
+    // Index bleibt es beim Textvergleich; dann bleibt der Eintrag lieber stehen.
     mTokens := TPascalUses.ActiveTokens(AContext.Tree.Tokens, AContext.InactiveRanges);
     mClauses := TPascalUses.Clauses(mTokens);
     mClauseIndex := 0;
@@ -1399,12 +1463,25 @@ begin
         mShared.ContainsKey(LowerCase(TTextNames.WithoutAmpersand(mTokens[mIndex].Text))) and
         ((mPrevious < 0) or not mTokens[mPrevious].IsSymbol('.')) then
       begin
-        Exit(True);
+        // Erst hier auflösen: Nur Kandidaten mit geteiltem Namen kosten eine Auflösung.
+        if (AContext.Index <> nil) and (AContext.Tree.Root <> nil) then
+        begin
+          TRuleDerived.EnsurePinnedResolver(mCache, mResolver, AContext, mFileName);
+        end;
+        if (mResolver = nil) or not DeclaredInOwnUnit(mResolver.Resolve(AContext.Tree, mFileName,
+          mTokens[mIndex].StartPos), mFileName) then
+        begin
+          Exit(True);
+        end;
       end;
       mPrevious := mIndex;
       Inc(mIndex);
     end;
   finally
+    if mResolver <> nil then
+    begin
+      mResolver.UnpinTree;
+    end;
     mShared.Free;
   end;
 end;
@@ -1413,6 +1490,8 @@ procedure TUsesOnlyInImplementationRule.Check(const AContext: TRuleContext; cons
 var
   mEntry: TUsesEntry;
   mInfo: TUsesUnitInfoFunc;
+  mEntries: TArray<TUsesEntry>;
+  mNames: TUsesTopNamesCache;
 begin
   if not Applies(AContext) then
   begin
@@ -1420,13 +1499,20 @@ begin
   end;
   // usesKeep betrifft nur ungenutzte Einträge. Units mit initialization nennt Entries hier nicht: Im
   // implementation-uses liefe ihre Initialisierung später.
-  for mEntry in UsesEntries(AContext, AContext.UsesKeep, mInfo) do
-  begin
-    if (mEntry.State = TUsesEntryState.OnlyImplementation) and not MoveChangesNames(AContext, mInfo, mEntry.Name) then
+  mEntries := UsesEntries(AContext, AContext.UsesKeep, mInfo);
+  mNames := TUsesTopNamesCache.Create(mInfo);
+  try
+    for mEntry in mEntries do
     begin
-      AReport.Add(mEntry.Range, cTexts[TDeadCodeText.OnlyImplementation].Fmt([mEntry.Name]), TRuleConfidence.High,
-        MoveToImplementationFixes(AContext, mEntry.Name));
+      if (mEntry.State = TUsesEntryState.OnlyImplementation) and
+        not MoveChangesNames(AContext, mNames, mEntry.Name) then
+      begin
+        AReport.Add(mEntry.Range, cTexts[TDeadCodeText.OnlyImplementation].Fmt([mEntry.Name]), TRuleConfidence.High,
+          MoveToImplementationFixes(AContext, mEntry.Name));
+      end;
     end;
+  finally
+    mNames.Free;
   end;
 end;
 
