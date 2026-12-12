@@ -410,11 +410,39 @@ begin
 end;
 
 /// <summary>Liefert die Quelle bei diesen Argumenten sicher ein Ergebnis? GetType(X.ClassType) und
-/// GetType(X.ClassInfo) kennt jede Klasse.</summary>
+/// GetType(X.ClassInfo) kennt jede Klasse; ebenso GetType(TClass): ein Klassenname (TStringList) oder eine Variable
+/// vom Typ TClass bzw. einer Klassenreferenz (…Class). Nur die Fassung mit PTypeInfo kann bei nil nil liefern.</summary>
 function TNilResultCheck.NeverNil(ANode: TSyntaxNode): Boolean;
+var
+  mArgument: TSyntaxNode;
+  mType: string;
 begin
-  Result := (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount = 2) and SameText(ANode[0].Name, 'GetType') and
-    (ANode[1].Kind = TSyntaxKind.MemberAccess) and MatchText(ANode[1].Name, ['ClassType', 'ClassInfo']);
+  Result := (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount = 2) and SameText(ANode[0].Name, 'GetType');
+  if not Result then
+  begin
+    Exit;
+  end;
+  mArgument := ANode[1];
+  if mArgument.Kind = TSyntaxKind.MemberAccess then
+  begin
+    Result := MatchText(mArgument.Name, ['ClassType', 'ClassInfo']);
+    Exit;
+  end;
+  Result := False;
+  if mArgument.Kind <> TSyntaxKind.Identifier then
+  begin
+    Exit;
+  end;
+  mType := FDeclared.DeclaredType(mArgument.Name, mArgument.StartPos);
+  if mType <> '' then
+  begin
+    // Variable oder Parameter: nur eine Klassenreferenz ist sicher, PTypeInfo nicht.
+    Result := SameText(mType, 'TClass') or (EndsText('Class', mType) and not SameText(mType, 'PTypeInfo'));
+    Exit;
+  end;
+  // Ohne Variable dieses Namens: ein Typname (TStringList) als Klassenbezeichner.
+  Result := (Length(mArgument.Name) > 1) and (mArgument.Name[1] = 'T') and
+    CharInSet(mArgument.Name[2], ['A'..'Z']);
 end;
 
 /// <summary>Stand dieselbe Abfrage schon vorher in der Routine in einer Prüfung auf nil (Assigned(Q), Q &lt;&gt;

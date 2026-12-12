@@ -26,6 +26,10 @@ type
     [Test]
     procedure GuardsAreSilent;
     [Test]
+    procedure RttiGetTypeOfClassNotReported;
+    [Test]
+    procedure FindComponentStillReported;
+    [Test]
     procedure VariableGuardsAreSilent;
     [Test]
     procedure SilentCases;
@@ -266,9 +270,24 @@ begin
   // Geprüft wird oft an einer Umwandlung oder einem Alias desselben Objekts.
   Expect(0, '  if not (TJSONObject(AJson).GetValue(''x'') is TJSONObject) then'#10'    Exit;'#10 +
     '  mName := AJson.GetValue(''x'').Value;'#10, '  mName: string;'#10);
-  // Jede Klasse hat RTTI: GetType(X.ClassType) liefert nie nil, GetType(TObject) laut Quellenliste schon.
+  // Jede Klasse hat RTTI: GetType(X.ClassType) liefert nie nil; GetType(PTypeInfo) schon.
   Expect(0, '  mName := mContext.GetType(AJson.ClassType).Name;'#10, '  mName: string;'#10'  mContext: TRttiContext;'#10);
-  Expect(1, '  mName := mContext.GetType(TObject).Name;'#10, '  mName: string;'#10'  mContext: TRttiContext;'#10);
+  Expect(1, '  mName := mContext.GetType(TypeInfo(TObject)).Name;'#10, '  mName: string;'#10'  mContext: TRttiContext;'#10);
+end;
+
+procedure TNilResultDereferencedTests.RttiGetTypeOfClassNotReported;
+const
+  cVars = '  mName: string;'#10'  mContext: TRttiContext;'#10;
+begin
+  Expect(0, '  mName := mContext.GetType(TStringList).Name;'#10, cVars);
+  Expect(0, '  mName := mContext.GetType(mClass).Name;'#10, cVars + '  mClass: TClass;'#10);
+  // Eine PTypeInfo-Variable kann nil sein und bleibt gemeldet.
+  Expect(1, '  mName := mContext.GetType(mInfo).Name;'#10, cVars + '  mInfo: PTypeInfo;'#10);
+end;
+
+procedure TNilResultDereferencedTests.FindComponentStillReported;
+begin
+  Expect(1, '  TButton(FindComponent(''x'')).Caption := ''y'';'#10);
 end;
 
 procedure TNilResultDereferencedTests.VariableGuardsAreSilent;
