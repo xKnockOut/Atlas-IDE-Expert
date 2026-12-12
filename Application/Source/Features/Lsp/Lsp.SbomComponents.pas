@@ -602,13 +602,8 @@ procedure TLspSbomJobs.WaitIdle;
 var
   mWorker: TThread;
 begin
-  System.TMonitor.Enter(FLock);
-  try
-    mWorker := FWorker;
-  finally
-    System.TMonitor.Exit(FLock);
-  end;
   // Nur Run startet und gibt Arbeiter frei (unter FLock); warten ohne Sperre.
+  mWorker := TTextLocked.ReadMonitored<TThread>(FLock, FWorker);
   if mWorker <> nil then
   begin
     mWorker.WaitFor;
