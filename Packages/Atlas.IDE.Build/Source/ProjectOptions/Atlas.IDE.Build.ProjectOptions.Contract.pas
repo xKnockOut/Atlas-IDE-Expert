@@ -37,6 +37,8 @@ type
     Differs: Boolean;
     /// <summary>Bei Listen: Einträge, die in keiner anderen Spalte stehen.</summary>
     OnlyHere: TArray<string>;
+    /// <summary>Im Fenster geändert und noch nicht gespeichert (#3875); Value ist dann der Wert aus der IDE.</summary>
+    Pending: Boolean;
     /// <summary>Text der Zelle für die Liste: leer ohne Wert; Einträge einer Liste mit „; “.</summary>
     function Text: string;
     /// <summary>Einträge, die nur diese Zelle hat, mit „; “; '' ohne.</summary>
@@ -92,6 +94,43 @@ type
     Arguments: TAtlasProjectOptionsArguments;
   end;
 
+  /// <summary>Ebene, auf der eine Option gesetzt wird (#3875): Basis des Projekts oder Konfiguration, wahlweise mit
+  /// Plattform.</summary>
+  TAtlasProjectOptionSite = record
+    Project: string;
+    IsBase: Boolean;
+    Config: string;
+    Platform: string;
+  end;
+
+  /// <summary>Eigener Wert der Option auf der Ebene; False = dort nicht eigen gesetzt.</summary>
+  TAtlasOptionOwnValue = reference to function(const ASite: TAtlasProjectOptionSite; const AOption: string;
+    out AValue: string): Boolean;
+  /// <summary>Wirksamer Wert mit Vererbung; False = Ebene fehlt.</summary>
+  TAtlasOptionEffective = reference to function(const ASite: TAtlasProjectOptionSite; const AOption: string;
+    out AValue: string): Boolean;
+  /// <summary>Wert auf der Ebene setzen.</summary>
+  TAtlasOptionWrite = reference to function(const ASite: TAtlasProjectOptionSite;
+    const AOption, AValue: string): Boolean;
+  /// <summary>Eigenen Wert auf der Ebene entfernen; danach gilt der geerbte.</summary>
+  TAtlasOptionRemove = reference to function(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
+  /// <summary>Projekt speichern.</summary>
+  TAtlasOptionSave = reference to function(const AProject: string): Boolean;
+  /// <summary>Gibt es die Ebene im Projekt?</summary>
+  TAtlasOptionHasSite = reference to function(const ASite: TAtlasProjectOptionSite): Boolean;
+
+  /// <summary>Schreibvertrag für Projektoptionen (#3875); die Shell füllt ihn über die Open Tools API.</summary>
+  TAtlasProjectOptionsStore = record
+    HasSite: TAtlasOptionHasSite;
+    OwnValue: TAtlasOptionOwnValue;
+    Effective: TAtlasOptionEffective;
+    Write: TAtlasOptionWrite;
+    Remove: TAtlasOptionRemove;
+    Save: TAtlasOptionSave;
+    /// <summary>Alle Methodenreferenzen gesetzt.</summary>
+    function Assigned: Boolean;
+  end;
+
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasProjectOptionsServices = record
     Logic: TAtlasProjectOptionsLogic;
@@ -99,6 +138,8 @@ type
     Projects: TAtlasProjectOptionsProjects;
     /// <summary>Meldung in der Meldungsansicht.</summary>
     Message: TProc<string>;
+    /// <summary>Schreibvertrag; nicht gesetzt = Bearbeiten aus.</summary>
+    Store: TAtlasProjectOptionsStore;
   end;
 
 implementation
@@ -121,6 +162,14 @@ end;
 function TAtlasProjectOptionCell.OnlyHereText: string;
 begin
   Result := string.Join(cListSeparator, OnlyHere);
+end;
+
+{ TAtlasProjectOptionsStore }
+
+function TAtlasProjectOptionsStore.Assigned: Boolean;
+begin
+  Result := System.Assigned(HasSite) and System.Assigned(OwnValue) and System.Assigned(Effective)
+    and System.Assigned(Write) and System.Assigned(Remove) and System.Assigned(Save);
 end;
 
 { TAtlasProjectOptionsView }
