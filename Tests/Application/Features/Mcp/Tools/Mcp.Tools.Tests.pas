@@ -137,7 +137,7 @@ end;
 const
   cNavigationTools = 14;
   cCheckTools = 8;
-  cContextTools = 65;
+  cContextTools = 66;
 
 /// <summary>Deutsche Spuren in einem englischen Text: Umlaute oder häufige deutsche Wörter.</summary>
 function LooksGerman(const AText: string): Boolean;
@@ -237,7 +237,7 @@ begin
   Assert.AreEqual(' ask_user ', Joined(NamesOf(RegisterQuestionTools)));
   Assert.AreEqual(cCheckTools, Integer(Length(NamesOf(RegisterCheckTools))));
   Assert.IsTrue(Pos(' search_atlas_docs ', Joined(NamesOf(RegisterCheckTools))) > 0);
-  Assert.AreEqual(' get_architecture find_path split_unit ', Joined(NamesOf(RegisterArchitectureTools)));
+  Assert.AreEqual(' get_architecture find_path split_unit split_units ', Joined(NamesOf(RegisterArchitectureTools)));
   Assert.AreEqual(' rename_symbol apply_code_action fix_findings format_code extract_method refactor ',
     Joined(NamesOf(RegisterEditingTools)));
   Assert.AreEqual(' query_code ', Joined(NamesOf(RegisterQueryTools)));

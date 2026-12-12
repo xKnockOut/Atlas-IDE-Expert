@@ -20,12 +20,15 @@ type
     procedure WritesAndCreatesUnits;
     [Test]
     procedure ListsAsJsonAndRefusesWrongArguments;
+    [Test]
+    procedure OffersSplitUnitOverTheLengthLimit;
   end;
 
 implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
+  System.Classes,
   System.SysUtils,
   System.IOUtils,
   System.JSON,
@@ -414,6 +417,38 @@ begin
     Assert.Contains(mText, 'invertBoolean', 'die Liste der Stelle hilft weiter');
     Assert.AreEqual(SourceText, mFixture.Text);
   finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TMcpRefactorHostTests.OffersSplitUnitOverTheLengthLimit;
+var
+  mFixture: TRefactorFixture;
+  mText: string;
+  mIsError: Boolean;
+  mLines: TStringList;
+  mIndex: Integer;
+begin
+  mFixture := TRefactorFixture.Create;
+  mLines := TStringList.Create;
+  try
+    mLines.Add('unit Probe.Kunden;');
+    mLines.Add('interface');
+    mLines.Add('type');
+    mLines.Add('  TEins = class');
+    mLines.Add('  end;');
+    mLines.Add('implementation');
+    for mIndex := 1 to 2100 do
+    begin
+      mLines.Add('// Füllzeile ' + IntToStr(mIndex));
+    end;
+    mLines.Add('end.');
+    TFile.WriteAllText(TPath.Combine(mFixture.Folder, cUnit), mLines.Text, TEncoding.UTF8);
+    mText := mFixture.Call('"line":1,"column":1', mIsError);
+    Assert.IsFalse(mIsError, mText);
+    Assert.Contains(mText, 'splitUnit', 'über der Grenze von metric-unit-length bietet refactor das Aufteilen an');
+  finally
+    mLines.Free;
     mFixture.Free;
   end;
 end;

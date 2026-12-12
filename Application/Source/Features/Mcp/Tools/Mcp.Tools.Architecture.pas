@@ -1,7 +1,8 @@
 ﻿unit Mcp.Tools.Architecture;
 
 // Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Architekturübersicht (get_architecture, #1118),
-// Pfadsuche zwischen Symbolen (find_path, #1117) und Vorschlag zum Aufteilen einer Unit (split_unit, #2154).
+// Pfadsuche zwischen Symbolen (find_path, #1117), Vorschlag zum Aufteilen einer Unit (split_unit, #2154) und
+// Stapel-Aufteilung aller Units über der Grenze (split_units, #3851).
 
 interface
 
@@ -21,7 +22,7 @@ function FindPathOf(const AIndex: ISymbolIndex; AGraphs: TUsesGraphService; ALoc
 /// <summary>get_architecture über AArchitecture für den Ordner von AWorkspace.</summary>
 function ArchitectureOf(const AWorkspace: IMcpWorkspace; AArchitecture: TArchitectureService;
   const AAllFiles: TFunc<TArray<string>>; const ARoot: string): TMcpArchitectureFunc;
-/// <summary>Meldet get_architecture, find_path und split_unit an.</summary>
+/// <summary>Meldet get_architecture, find_path, split_unit und split_units an.</summary>
 procedure RegisterArchitectureTools(const AContext: TMcpToolContext);
 
 implementation
@@ -50,6 +51,11 @@ uses
   Atlas.Common.Architecture.UnitSplit,
   Atlas.Common.Architecture.UnitSplit.Report,
   Atlas.Common.Architecture.UnitSplit.Roles,
+  Atlas.Common.Architecture.UnitSplit.Batch,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Documents.Contract,
+  Mcp.RefactorTools,
+  System.StrUtils,
   Atlas.Common.Pascal.DeclarationParts,
   Atlas.Text.Names;
 
@@ -58,7 +64,8 @@ type
   TMcpArchitectureText = (GetArchitectureTool, GetArchitectureSection, GetArchitectureUnit,
     GetArchitectureCompareWith, GetArchitectureResolution, FindPathTool, FindPathFrom, FindPathTo, FindPathVia,
     FindPathMaxSteps, FindPathAll, ArchitectureOff, ResolutionRange, SplitUnitTool, SplitUnitUnit, SplitUnitMaxLines,
-    SplitUnitFormat, SplitUnitRoles, SplitUnitNotFound, SplitUnitUnreadable);
+    SplitUnitFormat, SplitUnitRoles, SplitUnitNotFound, SplitUnitUnreadable, SplitUnitsTool, SplitUnitsApply,
+    SplitUnitsLimit, SplitUnitsFolder, SplitUnitsNoHost, SplitUnitsNotSplittable);
 {$SCOPEDENUMS OFF}
 
 const
@@ -129,7 +136,20 @@ const
     En: 'false omits the role proposal (role per group according to the role concept, name following ' +
     'artifact.feature.role.subject, forbidden imports as warnings); default true'),
     (De: 'Unit %s nicht im Index'; En: 'Unit %s not in the index'),
-    (De: 'Datei %s nicht lesbar'; En: 'File %s not readable'));
+    (De: 'Datei %s nicht lesbar'; En: 'File %s not readable'),
+    (De: 'Teilt alle Units über der Grenze (metric-unit-length) nacheinander nach dem Vorschlag von split_unit ' +
+    '(#3851): größte zuerst, je Unit mit Begleitdateien, Testunit und Verweisen wie refactor (kind splitUnit). ' +
+    'Ohne apply (Vorgabe) nur der Plan; scheitert eine Unit, bleibt sie unberührt und die übrigen laufen weiter. ' +
+    'Bericht als Tabelle je Unit mit Summen.';
+    En: 'Splits all units over the limit (metric-unit-length) one after the other following the proposal of ' +
+    'split_unit (#3851): largest first, each with companion files, test unit and references like refactor ' +
+    '(kind splitUnit). Without apply (default) only the plan; a unit that fails stays untouched and the others ' +
+    'continue. Report as a table per unit with totals.'),
+    (De: 'true teilt und schreibt; Vorgabe false (nur Plan)'; En: 'true splits and writes; default false (plan only)'),
+    (De: 'Höchstens so viele Units je Lauf, Vorgabe 10; der Rest wird gezählt'; En: 'At most this many units per run, default 10; the rest is counted'),
+    (De: 'Nur Units unter diesem Ordner (relativ zum Projekt)'; En: 'Only units below this folder (relative to the project)'),
+    (De: 'Teilen ist hier nicht möglich (kein Editor-Zugang des Servers)'; En: 'Splitting is not available here (no editor access of the server)'),
+    (De: 'Der Vorschlag hat nur eine Gruppe'; En: 'The proposal has only one group'));
 
 /// <summary>Argumente von find_path; EMcpToolError bei ungültigen Werten.</summary>
 function FindPathRequest(const AArguments: TJSONObject): TSymbolPathRequest;
@@ -445,6 +465,191 @@ begin
   Result := SplitUnitAnswer(mProposal, mRoles, mWithRoles, mFormat = 'json');
 end;
 
+/// <summary>Zeilen von AText (Zeilenenden gezählt, ohne Zeichenkette).</summary>
+function CountLines(const AText: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := 1;
+  for mIndex := 1 to Length(AText) do
+  begin
+    if AText[mIndex] = #10 then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+/// <summary>Alle Units des Projekts (ohne Bibliotheken) mit Zeilenzahl; AFolder schränkt ein ('' = alle).
+/// </summary>
+function SplitUnitsOf(const AContext: TMcpToolContext; const AFolder: string): TArray<TUnitSplitBatchUnit>;
+var
+  mUnit: TUnitIndex;
+  mItem: TUnitSplitBatchUnit;
+  mText: string;
+begin
+  Result := nil;
+  for mUnit in AContext.Index.Units do
+  begin
+    if mUnit.Library_ or (mUnit.FileName = '') or not TTextNames.IsPascalFile(mUnit.FileName) or
+      ((AFolder <> '') and not StartsText(AFolder, mUnit.FileName)) or not ReadSourceText(mUnit.FileName, mText) then
+    begin
+      Continue;
+    end;
+    mItem.UnitName := mUnit.UnitName;
+    mItem.FileName := mUnit.FileName;
+    mItem.Lines := CountLines(mText);
+    Result := Result + [mItem];
+  end;
+end;
+
+/// <summary>Zeile (ab 0) des Schlüsselworts unit; -1 ohne.</summary>
+function UnitKeywordLine(ATree: TSyntaxTree): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  mIndex := ATree.FirstTokenFrom(0);
+  while (mIndex >= 0) and (mIndex <= High(ATree.Tokens)) and
+    (ATree.Tokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) do
+  begin
+    Inc(mIndex);
+  end;
+  if (mIndex >= 0) and (mIndex <= High(ATree.Tokens)) and ATree.Tokens[mIndex].IsKeyword('unit') then
+  begin
+    Result := ATree.Tokens[mIndex].StartPos.Line;
+  end;
+end;
+
+/// <summary>{"groups": [{"unit", "members"}]} aus dem Vorschlag, wie refactor (kind splitUnit) es erwartet.
+/// </summary>
+function SplitUnitArgs(const AProposal: TUnitSplitProposal): TJSONObject;
+var
+  mGroups: TJSONArray;
+  mGroup: TJSONObject;
+  mItem: TUnitSplitGroup;
+begin
+  Result := TJSONObject.Create;
+  mGroups := TJSONArray.Create;
+  Result.AddPair('groups', mGroups);
+  for mItem in AProposal.Groups do
+  begin
+    mGroup := TJSONObject.Create;
+    mGroups.AddElement(mGroup);
+    mGroup.AddPair('unit', mItem.UnitName);
+    mGroup.AddPair('members', TJsonBuild.Strings(mItem.Members));
+  end;
+end;
+
+/// <summary>Ein Schritt des Stapels: Vorschlag rechnen und, mit AApply, über refactor (kind splitUnit) schreiben.
+/// Ausnahmen (Zyklus, Datei vorhanden …) gehen an TUnitSplitBatch.Run, die Unit bleibt dann unberührt.</summary>
+function SplitUnitsStep(const AContext: TMcpToolContext; const AUnit: TUnitSplitBatchUnit; AMaxLines: Integer;
+  AApply: Boolean): TUnitSplitBatchStep;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mProposal: TUnitSplitProposal;
+  mRequest: TMcpRefactorRequest;
+  mArgs: TJSONObject;
+  mLine: Integer;
+begin
+  Result := Default(TUnitSplitBatchStep);
+  Result.Source := AUnit;
+  if not ReadSourceText(AUnit.FileName, mText) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpArchitectureText.SplitUnitUnreadable].Fmt([AUnit.FileName]));
+  end;
+  mTree := TSyntaxTreeCache.Parse(mText);
+  try
+    mProposal := TUnitSplitter.Propose(mTree, AUnit.UnitName, AMaxLines);
+    mLine := UnitKeywordLine(mTree);
+  finally
+    mTree.Free;
+  end;
+  Result.Groups := Length(mProposal.Groups);
+  if (Result.Groups < 2) or (mLine < 0) then
+  begin
+    Result.State := TUnitSplitBatchState.NotSplittable;
+    Result.Message := cTexts[TMcpArchitectureText.SplitUnitsNotSplittable].Text;
+    Exit;
+  end;
+  if not AApply then
+  begin
+    Result.State := TUnitSplitBatchState.Planned;
+    Exit;
+  end;
+  mRequest := Default(TMcpRefactorRequest);
+  mRequest.FileName := AUnit.FileName;
+  mRequest.Range := TTextRange.Create(mLine, 0, mLine, 0);
+  mRequest.Kind := 'splitUnit';
+  mRequest.DryRun := False;
+  mArgs := SplitUnitArgs(mProposal);
+  try
+    mRequest.Args := mArgs;
+    AContext.Edit.Namespaces := AContext.Workspace.Namespaces;
+    AContext.Refactor(AContext.Edit, mRequest);
+  finally
+    mArgs.Free;
+  end;
+  Result.State := TUnitSplitBatchState.Applied;
+end;
+
+/// <summary>Schritt als Methodenreferenz; eigene Routine, damit die anonyme Methode nur ihre Argumente einfängt.
+/// </summary>
+function SplitUnitsStepFunc(const AContext: TMcpToolContext; AMaxLines: Integer; AApply: Boolean)
+  : TUnitSplitBatchStepFunc;
+begin
+  Result :=
+    function(const AUnit: TUnitSplitBatchUnit): TUnitSplitBatchStep
+    begin
+      Result := SplitUnitsStep(AContext, AUnit, AMaxLines, AApply);
+    end;
+end;
+
+function ToolSplitUnits(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mApply: Boolean;
+  mLimit, mMaxLines, mRest: Integer;
+  mFolder: string;
+  mCandidates: TArray<TUnitSplitBatchUnit>;
+  mSteps: TArray<TUnitSplitBatchStep>;
+begin
+  mApply := TJsonRead.FlagOr(AArguments, 'apply', False);
+  if mApply and not Assigned(AContext.Refactor) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpArchitectureText.SplitUnitsNoHost].Text);
+  end;
+  if (AArguments = nil) or not AArguments.TryGetValue<Integer>('limit', mLimit) or (mLimit < 1) then
+  begin
+    mLimit := 10;
+  end;
+  mFolder := '';
+  if TMcpArgs.OptionalString(AArguments, 'folder') <> '' then
+  begin
+    mFolder := AContext.Guard.Resolve(TMcpArgs.OptionalString(AArguments, 'folder'));
+  end;
+  mMaxLines := SplitUnitMaxLines(AContext, AArguments);
+  mCandidates := TUnitSplitBatch.Candidates(SplitUnitsOf(AContext, mFolder), mMaxLines);
+  mSteps := TUnitSplitBatch.Run(mCandidates, mLimit,
+    SplitUnitsStepFunc(AContext, mMaxLines, mApply), mRest);
+  Result := TUnitSplitBatch.Markdown(mSteps, mMaxLines, mRest);
+end;
+
+procedure AddSplitUnits(const AContext: TMcpToolContext);
+begin
+  AContext.Server.AddTool('split_units', cTexts[TMcpArchitectureText.SplitUnitsTool].Text,
+    SchemaWith('{"type":"object","properties":{' +
+      '"maxLines":{"type":"integer","minimum":1,"description":%s},' +
+      '"apply":{"type":"boolean","default":false,"description":%s},' +
+      '"limit":{"type":"integer","minimum":1,"description":%s},' +
+      '"folder":{"type":"string","description":%s}}}',
+      [cTexts[TMcpArchitectureText.SplitUnitMaxLines].Text,
+      cTexts[TMcpArchitectureText.SplitUnitsApply].Text,
+      cTexts[TMcpArchitectureText.SplitUnitsLimit].Text,
+      cTexts[TMcpArchitectureText.SplitUnitsFolder].Text]),
+    ContextTool(AContext, ToolSplitUnits), TMcpToolKind.Write);
+end;
+
 procedure AddSplitUnit(const AContext: TMcpToolContext);
 begin
   AContext.Server.AddTool('split_unit', cTexts[TMcpArchitectureText.SplitUnitTool].Text,
@@ -466,6 +671,7 @@ begin
   AddGetArchitecture(AContext);
   AddFindPath(AContext);
   AddSplitUnit(AContext);
+  AddSplitUnits(AContext);
 end;
 
 initialization

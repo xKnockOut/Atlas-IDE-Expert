@@ -253,6 +253,10 @@
       "arguments": { "unit": "Ref.Daten.Suche", "maxLines": 20 },
       "contains": "Ref.Daten.Suche"
     },
+    "split_units": {
+      "arguments": { "maxLines": 20, "limit": 3 },
+      "contains": "Ref.Daten.Suche"
+    },
     "search_meaning": {
       "arguments": { "query": "Kunden suchen" },
       "contains": "TKundenSuche"
