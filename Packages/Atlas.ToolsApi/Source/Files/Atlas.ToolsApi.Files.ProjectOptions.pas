@@ -43,8 +43,8 @@ type
     /// einen leeren eigenen Wert nicht von „nicht gesetzt“, darum über PropertyExists. False ohne Ebene.</summary>
     class function OwnValueSet(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform,
       AOption: string; out AValue: string): Boolean; static;
-    /// <summary>Wirksamer Wert mit Vererbung (#3875): True, sobald die Option auf der Ebene oder einer Elternebene
-    /// gesetzt ist, auch auf ''; False (AValue '') ohne Ebene oder wenn sie nirgends in der Kette gesetzt ist.
+    /// <summary>Wirksamer Wert mit Vererbung (#3875), Reihenfolge Plattform › Konfiguration › Basis-Plattform ›
+    /// Basis: True, sobald die Option auf der Ebene oder einer Elternebene gesetzt ist, auch auf ''; False (AValue '') ohne Ebene oder wenn sie nirgends in der Kette gesetzt ist.
     /// </summary>
     class function EffectiveValue(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform,
       AOption: string; out AValue: string): Boolean; static;
@@ -217,25 +217,64 @@ begin
   end;
 end;
 
+/// <summary>Ebenen in der Reihenfolge, in der MSBuild sie für die Ebene auswertet, die spezifischste zuerst:
+/// Konfiguration mit Plattform, die Konfigurationskette über Parent bis vor die Basis, die Basis mit Plattform, die
+/// Basis. Leer ohne Ebene.</summary>
+function EvaluationChain(const AProject: IOTAProject; AIsBase: Boolean; const AConfig, APlatform: string):
+  TArray<IOTABuildConfiguration>;
+var
+  mLevel, mBase: IOTABuildConfiguration;
+begin
+  Result := nil;
+  if LevelOf(AProject, AIsBase, AConfig, APlatform) = nil then
+  begin
+    Exit;
+  end;
+  mBase := LevelOf(AProject, True, '', '');
+  if not AIsBase then
+  begin
+    if APlatform <> '' then
+    begin
+      Result := Result + [LevelOf(AProject, False, AConfig, APlatform)];
+    end;
+    mLevel := LevelOf(AProject, False, AConfig, '');
+    while (mLevel <> nil) and (mLevel.Parent <> nil) do
+    begin
+      Result := Result + [mLevel];
+      mLevel := mLevel.Parent;
+    end;
+  end;
+  if APlatform <> '' then
+  begin
+    mLevel := LevelOf(AProject, True, '', APlatform);
+    if mLevel <> nil then
+    begin
+      Result := Result + [mLevel];
+    end;
+  end;
+  if mBase <> nil then
+  begin
+    Result := Result + [mBase];
+  end;
+end;
+
 class function TAtlasIdeOptionLevels.EffectiveValue(const AProjectFile: string; AIsBase: Boolean; const AConfig,
   APlatform, AOption: string; out AValue: string): Boolean;
 var
-  mLevel, mWalk: IOTABuildConfiguration;
+  mLevel: IOTABuildConfiguration;
 begin
   AValue := '';
   Result := False;
-  mLevel := LevelOf(TAtlasIdeFiles.GroupProject(AProjectFile), AIsBase, AConfig, APlatform);
-  // GetValue(…, True) liefert '' auch, wenn die Option nirgends gesetzt ist: gesetzt heißt PropertyExists auf der
-  // Ebene oder einer Elternebene (Plattform › Konfiguration › Basis).
-  mWalk := mLevel;
-  while (mWalk <> nil) and not Result do
+  // GetValue(…, True) folgt nur Parent (Debug_Win32 › Debug › Base) und lässt Base_Win32 aus; darum die Kette wie
+  // MSBuild selbst. Die erste Ebene, die die Option trägt (auch leer), liefert ihren eigenen Wert. Bei
+  // zusammengeführten Listen ($(DCC_UnitSearchPath)) ist das der eigene Rohwert dieser Ebene.
+  for mLevel in EvaluationChain(TAtlasIdeFiles.GroupProject(AProjectFile), AIsBase, AConfig, APlatform) do
   begin
-    Result := mWalk.PropertyExists(AOption);
-    mWalk := mWalk.Parent;
-  end;
-  if Result then
-  begin
-    AValue := mLevel.GetValue(AOption, True);
+    if mLevel.PropertyExists(AOption) then
+    begin
+      AValue := mLevel.GetValue(AOption, False);
+      Exit(True);
+    end;
   end;
 end;
 
