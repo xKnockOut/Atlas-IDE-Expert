@@ -3,7 +3,9 @@
 // Unit aufteilen (#2154, Stufe 2): uses der Units, die die Ausgangsunit einbinden. Verwendet eine solche Unit einen
 // Namen, der aus dem interface der Ausgangsunit in eine neue Unit gewandert ist, kommt die neue Unit in dieselbe
 // uses-Liste wie die Ausgangsunit (Atlas.Common.Pascal.UsesEdits.AddUnit). Gezählt werden Bezeichner ohne Punkt
-// davor; qualifizierte Verweise (Ausgangsunit.Name) bleiben unverändert.
+// davor. Qualifizierte Verweise (Ausgangsunit.Name) auf einen gewanderten Namen bekommen den Namen der neuen Unit
+// als Qualifizierer (#3851); die neue Unit kommt dann auch in die uses-Liste. Verweise auf Namen, die bleiben, und
+// Qualifizierer anderer Units bleiben unverändert.
 
 interface
 
@@ -31,6 +33,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Pascal.UsesEdits;
 
@@ -68,6 +71,100 @@ begin
   Result := False;
 end;
 
+/// <summary>Steht der Qualifizierer ASegments ab Token AFirst (Bezeichner durch Punkte getrennt)? ALast: Token des
+/// letzten Segments.</summary>
+function QualifierAt(const ATokens: TArray<TPascalToken>; AFirst: Integer; const ASegments: TArray<string>;
+  out ALast: Integer): Boolean;
+var
+  mIndex, mSegment: Integer;
+begin
+  mIndex := AFirst;
+  for mSegment := 0 to High(ASegments) do
+  begin
+    mIndex := NextCode(ATokens, mIndex);
+    if (mIndex > High(ATokens)) or (ATokens[mIndex].Kind <> TPascalTokenKind.Identifier) or
+      not SameText(ATokens[mIndex].Text, ASegments[mSegment]) then
+    begin
+      Exit(False);
+    end;
+    ALast := mIndex;
+    mIndex := NextCode(ATokens, mIndex + 1);
+    if mSegment < High(ASegments) then
+    begin
+      if (mIndex > High(ATokens)) or not ATokens[mIndex].IsSymbol('.') then
+      begin
+        Exit(False);
+      end;
+      Inc(mIndex);
+    end;
+  end;
+  Result := True;
+end;
+
+/// <summary>Die neue Unit, die den Namen AName deklariert; nil ohne (die Ausgangsunit behält ihn).</summary>
+function MovedTo(const AFiles: TArray<TUnitSplitFile>; const AName: string; out AUnitName: string): Boolean;
+var
+  mFile: TUnitSplitFile;
+  mDeclared: string;
+begin
+  for mFile in AFiles do
+  begin
+    if mFile.Keeps then
+    begin
+      Continue;
+    end;
+    for mDeclared in mFile.Declared do
+    begin
+      if SameText(mDeclared, AName) then
+      begin
+        AUnitName := mFile.UnitName;
+        Exit(True);
+      end;
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Edits für die Qualifizierer AUnitName.Name mit einem gewanderten Namen (nur Code außerhalb der
+/// uses-Listen); AUsed: neue Units, die sie nennen (klein).</summary>
+function QualifiedEdits(const ATokens: TArray<TPascalToken>; const AUnitName: string;
+  const AFiles: TArray<TUnitSplitFile>; AUsed: TDictionary<string, Boolean>): TArray<TTextEdit>;
+var
+  mClauses: TArray<TUsesClauseInfo>;
+  mSegments: TArray<string>;
+  mIndex, mLast, mName, mClause: Integer;
+  mTarget: string;
+begin
+  Result := nil;
+  mSegments := AUnitName.Split(['.']);
+  mClauses := TPascalUses.Clauses(ATokens);
+  mClause := 0;
+  mIndex := 0;
+  while mIndex <= High(ATokens) do
+  begin
+    if (mClause <= High(mClauses)) and (mIndex = mClauses[mClause].UsesIndex) then
+    begin
+      mIndex := mClauses[mClause].Semicolon + 1;
+      Inc(mClause);
+      Continue;
+    end;
+    if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and
+      ((mIndex = 0) or not ATokens[mIndex - 1].IsSymbol('.')) and QualifierAt(ATokens, mIndex, mSegments, mLast) then
+    begin
+      mName := NextCode(ATokens, mLast + 1);
+      if (mName <= High(ATokens)) and ATokens[mName].IsSymbol('.') and
+        (NextCode(ATokens, mName + 1) <= High(ATokens)) and
+        MovedTo(AFiles, ATokens[NextCode(ATokens, mName + 1)].Text, mTarget) then
+      begin
+        Result := Result + [TTextEdit.Create(TTextRange.Create(ATokens[mIndex].StartPos, ATokens[mLast].EndPos),
+          mTarget)];
+        AUsed.AddOrSetValue(LowerCase(mTarget), True);
+      end;
+    end;
+    Inc(mIndex);
+  end;
+end;
+
 { TUnitSplitClients }
 
 function CollectEdits(const ATokens: TArray<TPascalToken>; const AUnitName: string;
@@ -76,9 +173,10 @@ function CollectEdits(const ATokens: TArray<TPascalToken>; const AUnitName: stri
 var
   mClauses: TArray<TUsesClauseInfo>;
   mClause, mOther: Integer;
-  mNames: TDictionary<string, Boolean>;
+  mNames, mQualified: TDictionary<string, Boolean>;
   mFile: TUnitSplitFile;
   mEdit: TTextEdit;
+  mRewrites: TArray<TTextEdit>;
 begin
   AEdits := nil;
   mClauses := TPascalUses.Clauses(ATokens);
@@ -87,11 +185,17 @@ begin
     Exit(False);
   end;
   mNames := TPascalUsesEdits.NamesWithoutDot(ATokens, 0, High(ATokens));
+  mQualified := TDictionary<string, Boolean>.Create;
   try
+    mRewrites := nil;
+    if AOnlyUsed then
+    begin
+      mRewrites := QualifiedEdits(ATokens, AUnitName, AFiles, mQualified);
+    end;
     for mFile in AFiles do
     begin
       if mFile.Keeps or Includes(mClauses, mFile.UnitName, mOther) or
-        (AOnlyUsed and not UsesAny(mNames, mFile.Declared)) then
+        (AOnlyUsed and not UsesAny(mNames, mFile.Declared) and not mQualified.ContainsKey(LowerCase(mFile.UnitName))) then
       begin
         Continue;
       end;
@@ -110,7 +214,9 @@ begin
         AEdits[0].NewText := AEdits[0].NewText + mEdit.NewText;
       end;
     end;
+    AEdits := AEdits + mRewrites;
   finally
+    mQualified.Free;
     mNames.Free;
   end;
   Result := Length(AEdits) > 0;
