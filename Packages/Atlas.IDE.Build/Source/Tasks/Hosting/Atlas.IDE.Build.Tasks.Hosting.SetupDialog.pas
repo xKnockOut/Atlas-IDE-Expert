@@ -13,6 +13,10 @@
 // Den Stand führt IAtlasTaskSetupModel (Atlas.IDE.Build.Tasks.Setup.Contract); der Dialog zeigt ihn an und gibt die
 // Eingaben zurück. Die Texte kommen als TAtlasTaskSetupDialogTexts herein (Hosting kennt nur Contract). Enter legt
 // an, Esc bricht ab.
+// Anordnung ohne feste Lage: Fundzeile oben (bricht um), unten ein Block aus Gruppe/Muster, Ziel, Knöpfen und
+// Vorschau (Fließzeilen, die umbrechen), dazwischen die Liste mit der Restfläche. Die Spalte „Hinweis“ füllt die
+// Restbreite, der volle Text steht im Tooltip der Zeile. Die Größe ist änderbar; die Mindesthöhe lässt der Liste
+// immer cListMinHeight (Resize rechnet sie neu, weil die Zeilen bei schmalem Fenster umbrechen).
 
 interface
 
@@ -25,23 +29,37 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Build.Tasks.Setup.Contract;
 
 type
   TAtlasTaskSetupDialog = class(TAtlasDialog)
   public const
-    cDialogWidth = 640;
-    cListHeight = 230;
+    /// <summary>Anfangsbreite und -höhe der Liste, logische Pixel.</summary>
+    cDialogWidth = 760;
+    cListHeight = 260;
+    /// <summary>Mindestbreite des Inhalts und Mindesthöhe der Liste, logische Pixel.</summary>
+    cMinWidth = 480;
+    cListMinHeight = 100;
     cPreviewHeight = 160;
-    cCommandWidth = 330;
+    cCommandWidth = 300;
     cGroupWidth = 70;
     cMatcherWidth = 80;
+    /// <summary>Mindestbreite der füllenden Spalte „Hinweis“, logische Pixel.</summary>
+    cNoteMinWidth = 120;
     cComboWidth = 110;
-    cRowHeight = 28;
+    cTargetWidth = 220;
+    /// <summary>Platz für das Kästchen vor dem Text eines TCheckBox, logische Pixel.</summary>
+    cCheckBoxExtra = 24;
+    /// <summary>Rand der Steuerelemente in Fließzeilen (R-RASTER-03), logische Pixel.</summary>
+    cFlowMargin = 3;
   private
     FModel: IAtlasTaskSetupModel;
     FTexts: TAtlasTaskSetupDialogTexts;
-    FList: TListView;
+    FHeader: TAtlasWrapLabel;
+    FList: TAtlasListView;
+    FBottom: TPanel;
     FGroup: TComboBox;
     FMatcher: TComboBox;
     FTarget: TComboBox;
@@ -52,12 +70,22 @@ type
     FButtons: TAtlasButtonRow;
     FUpdating: Boolean;
     procedure BuildHeader(const AFound: string);
+    procedure BuildBottom;
     procedure BuildList;
     procedure BuildEditRow;
     procedure BuildTargetRow;
     procedure BuildButtons;
     procedure BuildPreview;
-    function NewCombo(AParent: TWinControl; ALeft: Integer): TComboBox;
+    procedure BuildSize;
+    /// <summary>Oberkante unter dem bisher Untersten im unteren Block (alTop ordnet nach Top).</summary>
+    function BottomTop: Integer;
+    /// <summary>Fließzeile im unteren Block, unter allem bisher darin.</summary>
+    function NewFlow: TFlowPanel;
+    /// <summary>Beschriftung ACaption und Auswahlliste (Breite AWidth96) als Gruppe, die zusammen umbricht.</summary>
+    function NewField(AFlow: TFlowPanel; const ACaption: string; AWidth96: Integer): TComboBox;
+    /// <summary>Mindesthöhe so, dass die Liste cListMinHeight behält (bei jeder Breite und mit Vorschau).</summary>
+    procedure UpdateMinHeight;
+    procedure ListInfoTip(Sender: TObject; AItem: TListItem; var AInfoTip: string);
     procedure FillRows;
     procedure ShowRow(AItem: TListItem);
     procedure UpdateRow(AIndex: Integer);
@@ -69,13 +97,16 @@ type
     procedure TargetChange(Sender: TObject);
     procedure BeforeBuildClick(Sender: TObject);
     procedure PreviewClick(Sender: TObject);
+  protected
+    procedure Resize; override;
   public
     constructor CreateDialog(AOwner: TComponent; const AModel: IAtlasTaskSetupModel;
       const ATexts: TAtlasTaskSetupDialogTexts; const ATitle, AFound: string);
     /// <summary>Modal zeigen; True nach „Anlegen“, die Eingaben stehen dann in AModel.</summary>
     class function Execute(const AModel: IAtlasTaskSetupModel; const ATexts: TAtlasTaskSetupDialogTexts;
       const ATitle, AFound: string): Boolean; static;
-    property List: TListView read FList;
+    property List: TAtlasListView read FList;
+    property Header: TAtlasWrapLabel read FHeader;
     property ApplyButton: TButton read FApply;
     property PreviewButton: TButton read FPreviewButton;
     property PreviewMemo: TMemo read FPreview;
@@ -84,7 +115,8 @@ type
 implementation
 
 uses
-  Atlas.Vcl.Controls.ListView,
+  System.Types,
+  System.Math,
   Atlas.IDE.Build.Tasks.Contract;
 
 const
@@ -133,90 +165,136 @@ begin
   FTexts := ATexts;
   KeyPreview := True;
   BuildHeader(AFound);
-  BuildList;
+  BuildBottom;
   BuildEditRow;
   BuildTargetRow;
   BuildButtons;
   BuildPreview;
+  // Die Liste zuletzt: alClient nimmt, was Fundzeile und unterer Block übrig lassen.
+  BuildList;
   FillRows;
   UpdateState;
+  BuildSize;
   ActiveControl := FList;
 end;
 
-/// <summary>Zeile mit dem Fundort; der Titel steht in der Titelleiste.</summary>
+/// <summary>Zeile mit dem Fundort; der Titel steht in der Titelleiste. Lange Fundorte brechen um.</summary>
 procedure TAtlasTaskSetupDialog.BuildHeader(const AFound: string);
-var
-  mRow: TPanel;
-  mLabel: TLabel;
 begin
-  mRow := AddRow(cRowHeight);
-  mLabel := AddLabel(mRow, AFound);
-  mLabel.ShowAccelChar := False;
+  FHeader := TAtlasWrapLabel.Create(Self);
+  FHeader.Top := 0;
+  FHeader.AlignWithMargins := True;
+  FHeader.Margins.SetBounds(ScaleValue(cRowGap), ScaleValue(cRowGap div 2), ScaleValue(cRowGap),
+    ScaleValue(cRowGap div 2));
+  FHeader.Align := alTop;
+  FHeader.Caption := AFound;
+  FHeader.Parent := Self;
 end;
 
-procedure TAtlasTaskSetupDialog.BuildList;
-var
-  mTop: Integer;
-  mColumn: TListColumn;
+/// <summary>Unterer Block (Gruppe/Muster, Ziel, Knöpfe, Vorschau); seine Höhe folgt dem Inhalt.</summary>
+procedure TAtlasTaskSetupDialog.BuildBottom;
 begin
-  mTop := NextTop;
+  FBottom := TPanel.Create(Self);
+  FBottom.BevelOuter := bvNone;
+  FBottom.Caption := '';
+  FBottom.ShowCaption := False;
+  FBottom.Align := alBottom;
+  FBottom.AutoSize := True;
+  FBottom.Parent := Self;
+end;
+
+/// <summary>Liste der Kandidaten; „Hinweis“ füllt die Restbreite, Tooltip mit vollem Text.</summary>
+procedure TAtlasTaskSetupDialog.BuildList;
+begin
   FList := TAtlasListView.Create(Self);
-  FList.Top := mTop;
-  FList.Height := ScaleValue(cListHeight);
   FList.AlignWithMargins := True;
-  FList.Margins.SetBounds(ScaleValue(cRowGap), ScaleValue(cRowGap div 2), ScaleValue(cRowGap), 0);
-  FList.Align := alTop;
+  FList.Margins.SetBounds(ScaleValue(cRowGap), 0, ScaleValue(cRowGap), ScaleValue(cRowGap div 2));
+  FList.Align := alClient;
+  FList.ShowHint := True;
+  FList.OnInfoTip := ListInfoTip;
   FList.Parent := Self;
   FList.ViewStyle := vsReport;
   FList.Checkboxes := True;
   FList.ReadOnly := True;
   FList.RowSelect := True;
   FList.HideSelection := False;
-  mColumn := FList.Columns.Add;
-  mColumn.Caption := FTexts.ColumnCommand;
-  mColumn.Width := ScaleValue(cCommandWidth);
-  mColumn := FList.Columns.Add;
-  mColumn.Caption := FTexts.ColumnGroup;
-  mColumn.Width := ScaleValue(cGroupWidth);
-  mColumn := FList.Columns.Add;
-  mColumn.Caption := FTexts.ColumnMatcher;
-  mColumn.Width := ScaleValue(cMatcherWidth);
-  mColumn := FList.Columns.Add;
-  mColumn.Caption := FTexts.ColumnNote;
-  mColumn.AutoSize := True;
+  FList.AddColumn(FTexts.ColumnCommand, cCommandWidth);
+  FList.AddColumn(FTexts.ColumnGroup, cGroupWidth);
+  FList.AddColumn(FTexts.ColumnMatcher, cMatcherWidth);
+  FList.AddColumn(FTexts.ColumnNote, cNoteMinWidth);
+  FList.FillColumn(FList.Columns.Count - 1, cNoteMinWidth);
 end;
 
-function TAtlasTaskSetupDialog.NewCombo(AParent: TWinControl; ALeft: Integer): TComboBox;
+function TAtlasTaskSetupDialog.BottomTop: Integer;
+var
+  mIndex: Integer;
 begin
+  Result := 0;
+  for mIndex := 0 to FBottom.ControlCount - 1 do
+  begin
+    Result := Max(Result, FBottom.Controls[mIndex].Top + FBottom.Controls[mIndex].Height + 1);
+  end;
+end;
+
+function TAtlasTaskSetupDialog.NewFlow: TFlowPanel;
+begin
+  Result := TFlowPanel.Create(Self);
+  // Lage vor Align und Parent: alTop ordnet nach Top.
+  Result.Top := BottomTop;
+  Result.BevelOuter := bvNone;
+  Result.Caption := '';
+  Result.ShowCaption := False;
+  Result.AutoWrap := True;
+  Result.AutoSize := True;
+  Result.AlignWithMargins := True;
+  // Die Steuerelemente tragen selbst cFlowMargin; zusammen ergibt das cRowGap zum Fensterrand.
+  Result.Margins.SetBounds(ScaleValue(cRowGap - cFlowMargin), 0, ScaleValue(cRowGap - cFlowMargin), 0);
+  Result.Align := alTop;
+  Result.Parent := FBottom;
+end;
+
+function TAtlasTaskSetupDialog.NewField(AFlow: TFlowPanel; const ACaption: string; AWidth96: Integer): TComboBox;
+var
+  mGroup: TPanel;
+  mLabel: TLabel;
+begin
+  mGroup := TPanel.Create(Self);
+  mGroup.BevelOuter := bvNone;
+  mGroup.Caption := '';
+  mGroup.ShowCaption := False;
+  mGroup.AlignWithMargins := True;
+  mGroup.Margins.SetBounds(ScaleValue(cFlowMargin), ScaleValue(cFlowMargin), ScaleValue(cFlowMargin),
+    ScaleValue(cFlowMargin));
+  mGroup.AutoSize := True;
+  mGroup.Parent := AFlow;
+  mLabel := TLabel.Create(Self);
+  mLabel.Parent := mGroup;
+  mLabel.Caption := ACaption;
+  mLabel.Left := 0;
+  mLabel.Top := ScaleValue(cRowLabelTop);
   Result := TComboBox.Create(Self);
-  Result.Parent := AParent;
+  Result.Parent := mGroup;
   Result.Style := csDropDownList;
-  Result.Left := ScaleValue(ALeft);
+  Result.Left := TextWidth(Font, ACaption) + ScaleValue(cRowGap);
   Result.Top := 0;
-  Result.Width := ScaleValue(cComboWidth);
+  Result.Width := ScaleValue(AWidth96);
 end;
 
 /// <summary>Gruppe und Muster des markierten Kandidaten.</summary>
 procedure TAtlasTaskSetupDialog.BuildEditRow;
 var
-  mRow: TPanel;
-  mLabel: TLabel;
+  mFlow: TFlowPanel;
   mKind: TAtlasTaskMatcherKind;
   mGroup: TAtlasTaskGroup;
 begin
-  mRow := AddRow(cRowHeight);
-  mLabel := AddLabel(mRow, FTexts.GroupLabel);
-  FGroup := NewCombo(mRow, 0);
-  FGroup.Left := mLabel.Left + mLabel.Width + ScaleValue(cRowGap);
+  mFlow := NewFlow;
+  FGroup := NewField(mFlow, FTexts.GroupLabel, cComboWidth);
   for mGroup in cGroups do
   begin
     FGroup.Items.Add(FTexts.GroupName(mGroup));
   end;
   FGroup.OnChange := GroupChange;
-  mLabel := AddLabel(mRow, FTexts.MatcherLabel);
-  mLabel.Left := FGroup.Left + FGroup.Width + ScaleValue(cRowGap * 2);
-  FMatcher := NewCombo(mRow, 0);
-  FMatcher.Left := mLabel.Left + mLabel.Width + ScaleValue(cRowGap);
+  FMatcher := NewField(mFlow, FTexts.MatcherLabel, cComboWidth);
   for mKind in cMatcherKinds do
   begin
     FMatcher.Items.Add(FTexts.MatcherName(mKind));
@@ -227,15 +305,11 @@ end;
 /// <summary>Ziel und „vor dem Build: warn“.</summary>
 procedure TAtlasTaskSetupDialog.BuildTargetRow;
 var
-  mRow: TPanel;
-  mLabel: TLabel;
+  mFlow: TFlowPanel;
   mCaption: string;
 begin
-  mRow := AddRow(cRowHeight);
-  mLabel := AddLabel(mRow, FTexts.TargetLabel);
-  FTarget := NewCombo(mRow, 0);
-  FTarget.Left := mLabel.Left + mLabel.Width + ScaleValue(cRowGap);
-  FTarget.Width := ScaleValue(cComboWidth * 2);
+  mFlow := NewFlow;
+  FTarget := NewField(mFlow, FTexts.TargetLabel, cTargetWidth);
   FTarget.Items.BeginUpdate;
   try
     for mCaption in FTexts.TargetCaptions do
@@ -249,42 +323,113 @@ begin
   FTarget.Enabled := FTarget.Items.Count > 1;
   FTarget.OnChange := TargetChange;
   FBeforeBuild := TCheckBox.Create(Self);
-  FBeforeBuild.Parent := mRow;
   FBeforeBuild.Caption := FTexts.BeforeBuildWarn;
-  FBeforeBuild.Left := FTarget.Left + FTarget.Width + ScaleValue(cRowGap * 2);
-  FBeforeBuild.Top := 0;
-  FBeforeBuild.Width := ScaleValue(cDialogWidth) - FBeforeBuild.Left - ScaleValue(cRowGap * 2);
+  FBeforeBuild.Width := TextWidth(Font, FTexts.BeforeBuildWarn) + ScaleValue(cCheckBoxExtra);
+  FBeforeBuild.AlignWithMargins := True;
+  // Oben wie die Beschriftungen neben den Auswahllisten.
+  FBeforeBuild.Margins.SetBounds(ScaleValue(cFlowMargin * 2), ScaleValue(cFlowMargin + cRowLabelTop div 2),
+    ScaleValue(cFlowMargin), ScaleValue(cFlowMargin));
+  FBeforeBuild.Parent := mFlow;
   FBeforeBuild.Checked := FModel.BeforeBuildWarn;
   FBeforeBuild.OnClick := BeforeBuildClick;
 end;
 
 procedure TAtlasTaskSetupDialog.BuildButtons;
 begin
-  FButtons := AddButtonRow;
+  FButtons := TAtlasButtonRow.Create(Self);
+  FButtons.Top := BottomTop;
+  FButtons.Margins.SetBounds(ScaleValue(cRowGap), ScaleValue(cRowGap div 2), ScaleValue(cRowGap),
+    ScaleValue(cRowGap div 2));
+  FButtons.Parent := FBottom;
   FPreviewButton := FButtons.AddButton(FTexts.PreviewShow);
   FPreviewButton.OnClick := PreviewClick;
+  // Breit genug für beide Aufschriften, damit der Knopf beim Umschalten nichts abschneidet.
+  FPreviewButton.Width := Max(FButtons.ButtonWidth(FTexts.PreviewShow), FButtons.ButtonWidth(FTexts.PreviewHide));
   FApply := FButtons.AddButton(FTexts.CreateCaption(FModel.SelectedCount), TAtlasButtonKind.Default);
   FApply.ModalResult := mrOk;
   FButtons.AddButton(FTexts.Cancel, TAtlasButtonKind.Cancel);
-  ClientHeight := FButtons.Top + FButtons.Height + ScaleValue(cRowGap);
 end;
 
 /// <summary>JSON der gewählten Aufgaben, unter den Knöpfen; anfangs zu.</summary>
 procedure TAtlasTaskSetupDialog.BuildPreview;
 begin
   FPreview := TMemo.Create(Self);
-  FPreview.Top := FButtons.Top + FButtons.Height + ScaleValue(cRowGap);
+  FPreview.Top := BottomTop;
   FPreview.Height := ScaleValue(cPreviewHeight);
   FPreview.AlignWithMargins := True;
-  FPreview.Margins.SetBounds(ScaleValue(cRowGap), 0, ScaleValue(cRowGap), 0);
+  FPreview.Margins.SetBounds(ScaleValue(cRowGap), 0, ScaleValue(cRowGap), ScaleValue(cRowGap));
   FPreview.Align := alTop;
-  FPreview.Parent := Self;
+  FPreview.Visible := False;
+  FPreview.Parent := FBottom;
   FPreview.ReadOnly := True;
   FPreview.ScrollBars := ssBoth;
   FPreview.WordWrap := False;
   FPreview.Font.Name := 'Consolas';
   FPreview.Font.Size := cPreviewFontSize;
-  FPreview.Visible := False;
+end;
+
+/// <summary>Größe ziehbar (wie AllowResize, aber die Liste nimmt jede zusätzliche Fläche), Anfangsgröße höchstens
+/// MaxInitialSize, Mindestbreite cMinWidth, Mindesthöhe aus UpdateMinHeight.</summary>
+procedure TAtlasTaskSetupDialog.BuildSize;
+var
+  mClientWidth, mClientHeight: Integer;
+  mMax: TSize;
+begin
+  mClientWidth := ClientWidth;
+  mClientHeight := FHeader.Top + FHeader.Height + FHeader.Margins.Bottom + ScaleValue(cListHeight) +
+    FList.Margins.Bottom + FBottom.Height;
+  BorderStyle := bsSizeable;
+  BorderIcons := [biSystemMenu];
+  // Der breitere Rahmen nimmt sonst Platz vom Inhalt.
+  ClientWidth := mClientWidth;
+  ClientHeight := mClientHeight;
+  Constraints.MinWidth := ScaleValue(cMinWidth) + Width - ClientWidth;
+  mMax := MaxInitialSize;
+  if Width > mMax.cx then
+  begin
+    Width := Max(mMax.cx, Constraints.MinWidth);
+  end;
+  UpdateMinHeight;
+  if Height > mMax.cy then
+  begin
+    Height := Max(mMax.cy, Constraints.MinHeight);
+  end;
+end;
+
+procedure TAtlasTaskSetupDialog.UpdateMinHeight;
+var
+  mNeeded: Integer;
+begin
+  if (FList = nil) or (FBottom = nil) or not HandleAllocated then
+  begin
+    Exit;
+  end;
+  // Alles außer der Liste plus ihre Mindesthöhe; bei schmalem Fenster brechen die Zeilen um und brauchen mehr.
+  mNeeded := Height - FList.Height + ScaleValue(cListMinHeight);
+  if Constraints.MinHeight <> mNeeded then
+  begin
+    Constraints.MinHeight := mNeeded;
+  end;
+end;
+
+procedure TAtlasTaskSetupDialog.Resize;
+begin
+  inherited Resize;
+  UpdateMinHeight;
+end;
+
+/// <summary>Voller Befehl und Hinweis der Zeile, auch wenn die Spalten gekürzt sind.</summary>
+procedure TAtlasTaskSetupDialog.ListInfoTip(Sender: TObject; AItem: TListItem; var AInfoTip: string);
+begin
+  if AItem = nil then
+  begin
+    Exit;
+  end;
+  AInfoTip := AItem.Caption;
+  if (AItem.SubItems.Count > 2) and (AItem.SubItems[2] <> '') then
+  begin
+    AInfoTip := AInfoTip + sLineBreak + AItem.SubItems[2];
+  end;
 end;
 
 /// <summary>Zeilen der Liste aus dem Stand.</summary>
@@ -364,6 +509,8 @@ end;
 procedure TAtlasTaskSetupDialog.UpdateState;
 begin
   FApply.Caption := FTexts.CreateCaption(FModel.SelectedCount);
+  // Die Zahl im Text ändert die Breite („57 Aufgaben anlegen“).
+  FApply.Width := FButtons.ButtonWidth(FApply.Caption);
   FApply.Enabled := FModel.CanApply;
   FBeforeBuild.Enabled := FModel.HasSelectedCheck;
   if FBeforeBuild.Enabled then
@@ -441,18 +588,26 @@ begin
 end;
 
 procedure TAtlasTaskSetupDialog.PreviewClick(Sender: TObject);
+var
+  mDelta: Integer;
 begin
-  FPreview.Visible := not FPreview.Visible;
-  if FPreview.Visible then
+  // Das Fenster wächst bzw. schrumpft um die Vorschau, die Liste behält ihre Höhe.
+  mDelta := FPreview.Height + FPreview.Margins.Top + FPreview.Margins.Bottom;
+  if not FPreview.Visible then
   begin
     FPreviewButton.Caption := FTexts.PreviewHide;
     FPreview.Lines.Text := FModel.Preview;
-    ClientHeight := FPreview.Top + FPreview.Height + ScaleValue(cRowGap);
+    ClientHeight := ClientHeight + mDelta;
+    FPreview.Visible := True;
+    UpdateMinHeight;
   end
   else
   begin
     FPreviewButton.Caption := FTexts.PreviewShow;
-    ClientHeight := FButtons.Top + FButtons.Height + ScaleValue(cRowGap);
+    FPreview.Visible := False;
+    // Erst die Mindesthöhe senken, sonst hält sie das Fenster auf der alten Höhe.
+    UpdateMinHeight;
+    ClientHeight := ClientHeight - mDelta;
   end;
 end;
 
