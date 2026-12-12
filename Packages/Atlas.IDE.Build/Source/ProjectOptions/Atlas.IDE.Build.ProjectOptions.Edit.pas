@@ -41,6 +41,10 @@ type
     class function SiteOf(const AColumn: TAtlasProjectOptionColumn): TAtlasProjectOptionSite; static;
     /// <summary>Gleiche Ebene (Projekt ohne Beachtung der Groß- und Kleinschreibung)?</summary>
     class function SameSite(const A, B: TAtlasProjectOptionSite): Boolean; static;
+    /// <summary>Vertrag gesetzt und Ebene im Projekt vorhanden?</summary>
+    function HasSite(const ASite: TAtlasProjectOptionSite): Boolean;
+    /// <summary>Ist die Option auf genau dieser Ebene eigen gesetzt (auch auf '')?</summary>
+    function IsOwn(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
     /// <summary>Wert genau auf der Ebene setzen; False ohne Ebene oder wenn das Schreiben scheitert.</summary>
     function SetValue(const ASite: TAtlasProjectOptionSite; const AOption, AValue: string): Boolean;
     /// <summary>Eigenen Wert der Ebene entfernen; danach gilt der geerbte.</summary>
@@ -96,6 +100,19 @@ end;
 function TAtlasProjectOptionsSession.IsSite(const ASite: TAtlasProjectOptionSite): Boolean;
 begin
   Result := FStore.Assigned and (ASite.IsBase or (ASite.Config <> '')) and FStore.HasSite(ASite);
+end;
+
+function TAtlasProjectOptionsSession.HasSite(const ASite: TAtlasProjectOptionSite): Boolean;
+begin
+  Result := IsSite(ASite);
+end;
+
+function TAtlasProjectOptionsSession.IsOwn(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
+var
+  mValue: string;
+begin
+  mValue := '';
+  Result := (AOption <> '') and IsSite(ASite) and FStore.OwnValue(ASite, AOption, mValue);
 end;
 
 function TAtlasProjectOptionsSession.IndexOf(const ASite: TAtlasProjectOptionSite; const AOption: string): Integer;

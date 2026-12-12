@@ -147,6 +147,8 @@ contains
   Atlas.IDE.Build.ProjectOptions.Contract in 'Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Contract.pas',
   Atlas.IDE.Build.ProjectOptions.View in 'Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.View.pas',
   Atlas.IDE.Build.ProjectOptions.Edit in 'Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Edit.pas',
+  Atlas.IDE.Build.ProjectOptions.Values in 'Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Values.pas',
+  Atlas.IDE.Build.ProjectOptions.Actions in 'Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Actions.pas',
   Atlas.IDE.Build.ProjectOptions.Hosting.Texts in 'Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.pas',
   Atlas.IDE.Build.ProjectOptions.Hosting.Dialog in 'Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas',
   Atlas.IDE.Build.ProjectOptions.Hosting.Service in 'Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas',
