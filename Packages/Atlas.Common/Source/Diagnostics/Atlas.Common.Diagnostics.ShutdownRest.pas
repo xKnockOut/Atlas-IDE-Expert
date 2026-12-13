@@ -90,6 +90,8 @@ var
   mState: TMemoryManagerState;
   mIndex: Integer;
 begin
+  // GetMemoryManagerState ist in der RTL als platform markiert (W1002). Der Zweig läuft nur mit
+  // dem Speichermanager von Delphi (FastMM); FPC nimmt oben seinen eigenen Heap. Hinweis ohne Aussage.
   {$WARN SYMBOL_PLATFORM OFF}
   GetMemoryManagerState(mState);
   {$WARN SYMBOL_PLATFORM DEFAULT}
