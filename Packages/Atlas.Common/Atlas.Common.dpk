@@ -307,6 +307,7 @@ contains
   Atlas.Common.Semantics.SymbolPath.Calls in 'Source\Semantics\Atlas.Common.Semantics.SymbolPath.Calls.pas',
   Atlas.Common.Architecture.Louvain in 'Source\Architecture\Atlas.Common.Architecture.Louvain.pas',
   Atlas.Common.Architecture.Overview in 'Source\Architecture\Atlas.Common.Architecture.Overview.pas',
+  Atlas.Common.Architecture.Overview.Model in 'Source\Architecture\Atlas.Common.Architecture.Overview.Model.pas',
   Atlas.Common.Architecture.Grouping in 'Source\Architecture\Atlas.Common.Architecture.Grouping.pas',
   Atlas.Common.Architecture.Overview.Foundations in 'Source\Architecture\Atlas.Common.Architecture.Overview.Foundations.pas',
   Atlas.Common.Architecture.Overview.Naming in 'Source\Architecture\Atlas.Common.Architecture.Overview.Naming.pas',

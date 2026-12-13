@@ -81,7 +81,7 @@ uses
   Atlas.Common.Findings.BulkFix,
   Atlas.Common.Formatting.Output,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Architecture.Overview,
+  Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Diagnostics.CheckProfile,
   Core.CommandLine,
   Core.Linter.Output,

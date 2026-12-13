@@ -51,7 +51,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Architecture.Overview,
+  Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Architecture.Grouping,
   Atlas.Common.Architecture.Snapshot,
   Atlas.Common.Architecture.Comparison,

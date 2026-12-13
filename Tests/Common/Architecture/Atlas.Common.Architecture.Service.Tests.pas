@@ -43,6 +43,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Architecture.Overview,
+  Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Architecture.Grouping,
   Atlas.Common.Architecture.Service,
   Atlas.Common.Architecture.Snapshot,
