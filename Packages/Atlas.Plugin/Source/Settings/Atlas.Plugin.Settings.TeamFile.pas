@@ -336,10 +336,6 @@ begin
     SameText(mFolder + '\', Copy(mChild, 1, Length(mFolder) + 1)));
 end;
 
-end;
-  Result := '';
-end;
-
 { TAtlasTeamIssue }
 
 class function TAtlasTeamIssue.Create(AKind: TAtlasTeamIssueKind; const APath: string): TAtlasTeamIssue;
