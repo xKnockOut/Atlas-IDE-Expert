@@ -1281,6 +1281,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Layout.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Typeset.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Typeset.Layout.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Documentation.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Signature\Atlas.IDE.Editor.Signature.CallScanner.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Signature\Atlas.IDE.Editor.Signature.EditorPlan.pas"/>
@@ -1399,6 +1400,9 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProfileData.pas"/>,
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Catalog.pas"/>,
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.pas"/>,
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.Shared.pas"/>,
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.Import.pas"/>,
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.Export.pas"/>,
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Experimental.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ModuleSwitches.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.RuleChecksNotice.pas"/>
@@ -2935,6 +2939,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Renames.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.QueryMigration.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.TeamFile.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.TeamFile.Reader.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.TeamFile.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.HiddenPlaces.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Elements.pas"/>
@@ -4262,6 +4267,9 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Conditions.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.BoundaryCases.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.NestedRoutines.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.NestedRoutines.Shared.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.NestedRoutines.Extraction.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.NestedRoutines.Embedding.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.RoutineParts.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.AnonymousMethods.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.AnonymousMethods.Shared.pas"/>
@@ -4280,6 +4288,9 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ChangeType.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ChangeType.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.TypeAlias.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.TypeAlias.Shared.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.TypeAlias.Introduction.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.TypeAlias.Inlining.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SourceFiles.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.TypeAlias.Names.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.TypeAlias.Texts.pas"/>
@@ -4291,6 +4302,9 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExplicitType.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PromoteVariable.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MoveClass.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MoveClass.UsesLists.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MoveClass.Pieces.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MoveClass.Needs.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.UnitRename.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SmartPaste.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Extract.pas"/>
@@ -4454,6 +4468,10 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionInherited.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionSameNames.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionCollector.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionCollector.SameNames.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionCollector.Ordering.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionCollector.Imports.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionCollector.Conversions.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionJson.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SignatureHelp.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SignatureValues.pas"/>
