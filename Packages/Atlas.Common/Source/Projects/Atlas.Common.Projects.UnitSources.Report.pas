@@ -151,7 +151,10 @@ end;
 
 function Description(const AReport: TUnitSourceReport): string;
 begin
-  Result := ExtractFileName(StringReplace(AReport.ProjectFile, '\', '/', [rfReplaceAll]));
+  // Nach dem letzten Trenner beider Schreibweisen abschneiden: ExtractFileName trennt unter Windows nur an '\'
+  // (#115).
+  Result := Copy(AReport.ProjectFile, LastDelimiter('\/:', AReport.ProjectFile) + 1, MaxInt);
+
   if AReport.Config <> '' then
   begin
     Result := Result + ', ' + AReport.Config;

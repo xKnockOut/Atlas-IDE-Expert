@@ -60,6 +60,8 @@ type
     procedure ReportIsSortedAndCountsExaminedUnits;
     [Test]
     procedure MarkdownAndJsonCarryHitsAndIssues;
+    [Test]
+    procedure HeadingShowsOnlyTheProjectFileName;
   end;
 
 implementation
@@ -360,4 +362,24 @@ begin
   end;
 end;
 
+procedure TUnitSourcesTests.HeadingShowsOnlyTheProjectFileName;
+var
+  mReport: TUnitSourceReport;
+  mText: string;
+begin
+  // Windows- und Unix-Schreibweise: Die Überschrift nennt nur den Dateinamen (#115).
+  mReport := Default(TUnitSourceReport);
+  mReport.ProjectFile := 'C:\Proj\App.dproj';
+  mText := TUnitSourceReports.Markdown(mReport);
+  Assert.IsTrue(Pos('App.dproj', mText) > 0, 'Dateiname');
+  Assert.IsTrue(Pos('Proj\', mText) = 0, 'kein Ordner mit \');
+  Assert.IsTrue(Pos('/Proj', mText) = 0, 'kein Ordner mit /');
+  mReport.ProjectFile := '/home/proj/Lib.dproj';
+  mText := TUnitSourceReports.Markdown(mReport);
+  Assert.IsTrue(Pos('Lib.dproj', mText) > 0, 'Dateiname unter Unix');
+  Assert.IsTrue(Pos('/home', mText) = 0, 'kein Ordner unter Unix');
+  mReport := Default(TUnitSourceReport);
+end;
+
 end.
+
