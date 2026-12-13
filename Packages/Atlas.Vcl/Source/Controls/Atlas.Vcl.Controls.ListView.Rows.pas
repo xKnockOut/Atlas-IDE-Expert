@@ -41,9 +41,17 @@ type
     class procedure SelectRowIn(AList: TListView; ARow: Integer; AFocus, AVisible: Boolean); overload; static;
     /// <summary>Zelle AColumn (0: Caption) der Zeile ARow der Daten setzen; ohne Zeile bzw. Spalte nichts.</summary>
     class procedure SetRowCell(AList: TListView; ARow, AColumn: Integer; const AText: string); static;
+    /// <summary>Nur die Anzeigezeile AIndex von AList neu zeichnen, ohne zu löschen (alte und neue Auswahl einer
+    /// Zelle); ohne Fenster oder außerhalb der Zeilen nichts.</summary>
+    class procedure InvalidateRowIn(AList: TListView; AIndex: Integer); static;
   end;
 
 implementation
+
+uses
+  Winapi.Windows,
+  Winapi.CommCtrl,
+  System.Types;
 
 { TAtlasListItem }
 
@@ -137,6 +145,21 @@ begin
   else if AColumn - 1 < mItem.SubItems.Count then
   begin
     mItem.SubItems[AColumn - 1] := AText;
+  end;
+end;
+
+class procedure TAtlasListRows.InvalidateRowIn(AList: TListView; AIndex: Integer);
+var
+  mRect: TRect;
+begin
+  if (AList = nil) or not AList.HandleAllocated or (AIndex < 0) or (AIndex >= AList.Items.Count) then
+  begin
+    Exit;
+  end;
+  mRect := Default(TRect);
+  if ListView_GetItemRect(AList.Handle, AIndex, mRect, LVIR_BOUNDS) then
+  begin
+    InvalidateRect(AList.Handle, @mRect, False);
   end;
 end;
 

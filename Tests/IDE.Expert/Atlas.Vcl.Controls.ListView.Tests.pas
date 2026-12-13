@@ -6,7 +6,7 @@
 // die übrige Breite und wächst mit der Liste; Spalten nach Inhalt, Sortieren
 // per Spaltenkopf (Vergleich in Atlas.Vcl.Controls.ListView.Sort.Tests); gepuffertes Zeichnen bleibt an, auch
 // wenn die VCL die erweiterten Stile neu setzt. WM_ERASEBKGND füllt nichts am
-// Bildschirm (#3883), InvalidateRow macht nur die eine Zeile ungültig.
+// Bildschirm (#3883), TAtlasListRows.InvalidateRowIn macht nur die eine Zeile ungültig.
 
 interface
 
@@ -86,7 +86,8 @@ uses
   System.SysUtils,
   Vcl.Graphics,
   Vcl.Controls,
-  Atlas.Plugin.Style.Scaling;
+  Atlas.Plugin.Style.Scaling,
+  Atlas.Vcl.Controls.ListView.Rows;
 
 type
   /// <summary>Zugriff auf ColClick (Klick auf den Spaltenkopf).</summary>
@@ -170,7 +171,7 @@ begin
   AddRow(['drei'], 2);
   FForm.Show;
   ValidateRect(FList.Handle, nil);
-  FList.InvalidateRow(1);
+  TAtlasListRows.InvalidateRowIn(FList, 1);
   mRow := Default(TRect);
   ListView_GetItemRect(FList.Handle, 1, mRow, LVIR_BOUNDS);
   mDirty := Default(TRect);
@@ -179,8 +180,8 @@ begin
   Assert.IsTrue(mDirty.Bottom <= mRow.Bottom, 'nichts unter der Zeile');
   // Außerhalb der Zeilen geschieht nichts.
   ValidateRect(FList.Handle, nil);
-  FList.InvalidateRow(5);
-  FList.InvalidateRow(-1);
+  TAtlasListRows.InvalidateRowIn(FList, 5);
+  TAtlasListRows.InvalidateRowIn(FList, -1);
   Assert.IsFalse(GetUpdateRect(FList.Handle, mDirty, False), 'nichts ungültig');
 end;
 

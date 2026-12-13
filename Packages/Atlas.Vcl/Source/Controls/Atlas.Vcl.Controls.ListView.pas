@@ -42,7 +42,7 @@
 //   der IDE, die die ganze ungültige Fläche vorbei am Puffer füllten; unter
 //   dem dunklen Thema blitzte die Tabelle bei jedem Klick und Überfahren leer
 //   auf. WndProc beantwortet die Nachricht vorher, solange der Puffer an ist.
-// - InvalidateRow: nur eine Zeile neu zeichnen (alte und neue Auswahl einer
+// - TAtlasListRows.InvalidateRowIn: nur eine Zeile neu zeichnen (alte und neue Auswahl einer
 //   Zelle), statt der ganzen Liste.
 // Für DFM-Frames bleibt TListView (kein Design-Time-Package).
 
@@ -100,9 +100,6 @@ type
     function ItemOfRow(ARow: Integer): TListItem;
     /// <summary>Zeile ARow (Position beim Anfügen) wählen, fokussieren und zeigen.</summary>
     procedure SelectDataRow(ARow: Integer);
-    /// <summary>Nur die Zeile AIndex neu zeichnen, ohne zu löschen; ohne Fenster oder außerhalb der Zeilen nichts.
-    /// </summary>
-    procedure InvalidateRow(AIndex: Integer);
     /// <summary>Spalte mit Überschrift ACaption und Breite AWidth96 in logischen Pixeln anfügen; negative
     /// Breiten (LVSCW_AUTOSIZE, LVSCW_AUTOSIZE_USEHEADER) bleiben unverändert.</summary>
     function AddColumn(const ACaption: string; AWidth96: Integer; AAlignment: TAlignment): TListColumn; overload;
@@ -311,21 +308,6 @@ begin
   begin
     Selected := Items[AIndex];
     ItemFocused := Items[AIndex];
-  end;
-end;
-
-procedure TAtlasListView.InvalidateRow(AIndex: Integer);
-var
-  mRect: TRect;
-begin
-  if not HandleAllocated or (AIndex < 0) or (AIndex >= Items.Count) then
-  begin
-    Exit;
-  end;
-  mRect := Default(TRect);
-  if ListView_GetItemRect(Handle, AIndex, mRect, LVIR_BOUNDS) then
-  begin
-    InvalidateRect(Handle, @mRect, False);
   end;
 end;
 

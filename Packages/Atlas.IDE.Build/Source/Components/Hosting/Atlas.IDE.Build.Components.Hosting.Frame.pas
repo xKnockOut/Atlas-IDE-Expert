@@ -514,12 +514,29 @@ begin
   end;
 end;
 
+/// <summary>Gezeigte Zeilen in der Reihenfolge der Liste, auch nach dem Sortieren per Spaltenkopf (#3886).
+/// </summary>
 function TAtlasComponentsFrame.ShownRows: TAtlasComponentRows;
 var
-  mIndex: Integer;
+  mIndex, mRow, mCount: Integer;
 begin
   Result := nil;
   SetLength(Result, Length(FData.Shown));
+  mCount := 0;
+  if (FParts.List <> nil) and (FParts.List.Items.Count = Length(FData.Shown)) then
+  begin
+    for mIndex := 0 to FParts.List.Items.Count - 1 do
+    begin
+      mRow := FParts.List.RowOf(FParts.List.Items[mIndex]);
+      if (mRow >= 0) and (mRow <= High(FData.Shown)) then
+      begin
+        Result[mCount] := FData.Components.Rows[FData.Shown[mRow]];
+        Inc(mCount);
+      end;
+    end;
+    SetLength(Result, mCount);
+    Exit;
+  end;
   for mIndex := 0 to High(FData.Shown) do
   begin
     Result[mIndex] := FData.Components.Rows[FData.Shown[mIndex]];
