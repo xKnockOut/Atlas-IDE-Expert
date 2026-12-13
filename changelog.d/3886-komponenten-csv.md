@@ -1,2 +1,0 @@
-### Neu
-- Fenster „Atlas Components“: „CSV exportieren …“ (#3886, Knopf, Kontextmenü, Strg+E) schreibt die gezeigten Zeilen (mit Filter, in der Reihenfolge der Liste) als CSV für Excel: UTF-8 mit BOM, CRLF, Spalten Herkunft, Name, Version, Lizenz, Lieferant, Genutzt von, dazu Ordner bzw. Datei, PURL und fehlende Angaben, wenn vorhanden; Vorschlag `<Projekt>-komponenten.csv`, Statuszeile mit Datei und Zeilenzahl. Trennzeichen `build.componentsCsvSeparator` (Vorgabe leer = Listentrennzeichen des Systems).

@@ -1,2 +1,0 @@
-### Behoben
-- Suchpfad-Doktor im dunklen Thema (#3884): Die Liste zeichnet Zeilen und Auswahl in den Farben des Themas statt weiß mit schwarzer Schrift, fett ist nur „gewinnt“, wenn die Unit noch andere Fundorte hat. Spalten richten sich nach dem Inhalt, „Hinweis“ nimmt die übrige Breite, der Tooltip zeigt die ganze Zeile. Die Knopfleiste der Atlas-Dialoge steht wieder unter allen Zeilen, ohne Leerraum darunter.
