@@ -25,6 +25,8 @@ uses
   Atlas.IDE.Build.ProjectOptions.Contract,
   Atlas.IDE.Build.ProjectOptions.Edit,
   Atlas.IDE.Build.ProjectOptions.Actions,
+  // TAtlasOptionValueKind steht im interface (CellKind): Unit hier, nicht im implementation-Teil (E2003).
+  Atlas.IDE.Build.ProjectOptions.Values,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
 
@@ -130,7 +132,6 @@ implementation
 
 uses
   System.Math,
-  Atlas.IDE.Build.ProjectOptions.Values,
   Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor,
   System.UITypes,
   Winapi.Windows,
