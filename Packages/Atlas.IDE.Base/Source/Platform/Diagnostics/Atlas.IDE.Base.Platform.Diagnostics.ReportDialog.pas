@@ -125,7 +125,7 @@ type
     property Files: TAtlasPackageFiles read FFiles;
     property ZipFile: string read FZipFile;
     property Description: TMemo read FParts.Description;
-    property List: TListView read FParts.List;
+    property List: TAtlasListView read FParts.List;
     property SummaryLabel: TLabel read FParts.Summary;
     property StatusLabel: TLabel read FParts.Status;
     property ZipButton: TButton read FParts.ZipButton;
