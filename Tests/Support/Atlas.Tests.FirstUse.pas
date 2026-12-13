@@ -323,6 +323,25 @@ begin
   end;
 end;
 
+/// <summary>Abgebrochenes JSON (#3878): TJSONObject.ParseJSONValue löst bei vorzeitigem Textende intern eine
+/// EJSONParseException aus und fängt sie selbst; deren Meldung holt die RTL per LoadResString und behält sie im
+/// Zwischenspeicher der Ressourcentexte von System.SysUtils bis zu dessen Finalisierung. Sonst träfe es je nach
+/// Reihenfolge den ersten Test mit kaputter Datei (etwa RunWithBrokenKnownFileStillAnalyses, 256 Bytes).</summary>
+procedure WarmUpJsonSyntaxError;
+var
+  mJson: TJSONValue;
+begin
+  mJson := TJSONObject.ParseJSONValue('{"format": 1, "hangs": [');
+  try
+    if mJson <> nil then
+    begin
+      raise EInvalidOperation.Create('Abgebrochenes JSON gelesen');
+    end;
+  finally
+    mJson.Free;
+  end;
+end;
+
 /// <summary>TEncoding.Default: Singleton der RTL beim ersten Gebrauch; TFile.ReadAllText liest Dateien ohne BOM
 /// damit (z. B. im Korpustest des Parsers über die RTL-Quellen).</summary>
 procedure WarmUpDefaultEncoding;
@@ -579,6 +598,7 @@ begin
   WarmUpSlashCommands;
   WarmUpRuleCatalogs;
   WarmUpTimeZoneAndJsonPath;
+  WarmUpJsonSyntaxError;
   WarmUpSettingsTransfer;
   WarmUpCurrentSettings;
   WarmUpFileErrors;
