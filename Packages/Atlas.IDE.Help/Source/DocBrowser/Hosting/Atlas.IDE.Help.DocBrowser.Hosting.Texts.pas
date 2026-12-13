@@ -15,7 +15,7 @@ type
     HeadingTypes, HeadingRoutines, HeadingOverloads, InheritedFrom, Undocumented, KeysLine, CommandShow,
     CommandShowHere, CommandDescription, ViewMenu, SettingsDocBrowser, SettingsLinkWithEditor, SettingsVisibility,
     VisibilityPublished, VisibilityPublic, VisibilityProtected, VisibilityAll, ClearSearch, ByFolder, ByFolderHint,
-    NoFolder);
+    NoFolder, UnknownProject);
 
   TAtlasDocBrowserStrings = class
   public
@@ -78,7 +78,9 @@ const
      'Suche leeren (Esc)',
      'Nach Ordnern',
      'Baum nach Ordnern der Dateien statt flach nach Projekt',
-     '(ohne Ordner)'),
+     '(ohne Ordner)',
+     'Das Projekt %s ist dem Atlas-Server nicht bekannt (nicht geladen, SUBST-/UNC-Pfad oder Verknüpfung?). ' +
+       'Atlas fragt weiter nach.'),
     ('Atlas Docs',
      'Back (Alt+←)',
      'Forward (Alt+→)',
@@ -125,7 +127,10 @@ const
      'Clear search (Esc)',
      'By folder',
      'Tree by the folders of the files instead of flat by project',
-     '(no folder)'));
+     '(no folder)',
+     'The Atlas server does not know the project %s (not loaded, SUBST/UNC path or link?). ' +
+       'Atlas keeps asking.'));
+
 
 { TAtlasDocBrowserStrings }
 

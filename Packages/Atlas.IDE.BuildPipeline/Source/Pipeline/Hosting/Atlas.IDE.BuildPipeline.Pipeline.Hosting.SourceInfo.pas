@@ -22,7 +22,8 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Files.TextFile;
 
 class function TAtlasIdeSourceInfo.ReadFile(const AFileName: string): string;
 begin
@@ -45,7 +46,10 @@ end;
 class procedure TAtlasIdeSourceInfo.WriteFile(const AFileName, AText: string);
 begin
   ForceDirectories(ExtractFilePath(AFileName));
-  TFile.WriteAllText(AFileName, AText, TUTF8Encoding.Create(True));
+  // Atomar über den gemeinsamen Weg des Plugins (#111), UTF-8 mit BOM; TEncoding.UTF8 gehört der RTL (früher
+  // Leck je Schreiben, #116).
+  TAtlasTextFile.Replace(AFileName, TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes(AText));
+
 end;
 
 end.

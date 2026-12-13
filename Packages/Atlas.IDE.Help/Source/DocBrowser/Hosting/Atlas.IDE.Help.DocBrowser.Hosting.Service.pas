@@ -9,7 +9,9 @@
 // - Projektwechsel (TAtlasIdeOpenWatch.RegisterProjects): Baum, Seiten, Verlauf und gezeigte Seite gehören zum
 //   vorigen Projekt und fallen weg; das offene Fenster lädt den Baum neu. Bis der Server das neue Projekt geladen hat,
 //   liefert er noch den Baum der vorigen Projekte ("projects" ohne das aktive Projekt): Das Fenster zeigt ihn nicht,
-//   sondern fragt nach (höchstens cMismatchPolls Mal, dann gilt der Baum, etwa wenn das Projekt nicht lädt).
+//   sondern fragt nach. Für "pending" und den fremden Baum gilt eine Frist an der Uhr (TAtlasDocTreeWait, etwa 30 s,
+//   #114): Danach meldet das Fenster, dass der Server das Projekt nicht kennt (mit Pfad; etwa wenn es nicht lädt,
+//   über SUBST/UNC oder eine Verknüpfung geöffnet ist), und fragt langsamer weiter, bis der Baum passt.
 // - Hat die Gruppe mehrere Projekte, stehen die Projekte oben und ihre Units darunter.
 // - „Nach Ordnern“ (#3885, gemerkt in ui.docBrowserByFolder) zeigt dazwischen die Ordner der Dateien mit summierter
 //   Abdeckung (TAtlasDocOutline.FolderLayout); Filter, Suche und „Mit Editor verknüpfen“ wirken in beiden Ansichten.
@@ -88,7 +90,8 @@ uses
   Atlas.IDE.Help.DocBrowser.Hosting.Outline,
   Atlas.IDE.Help.DocBrowser.Hosting.Sheet,
   Atlas.IDE.Help.DocBrowser.Hosting.Frame,
-  Atlas.IDE.Help.DocBrowser.Hosting.Window;
+  Atlas.IDE.Help.DocBrowser.Hosting.Window,
+  Atlas.IDE.Help.DocBrowser.Hosting.TreeWait;
 
 const
   /// <summary>Höchstzahl der Treffer einer Suche.</summary>
@@ -97,9 +100,6 @@ const
   cLinkPollMs = 400;
   /// <summary>Abstand, in dem das Fenster nach dem Baum fragt, solange der Server ihn noch rechnet.</summary>
   cTreePollMs = 1000;
-  /// <summary>So oft fragt das Fenster nach, solange der Baum das aktive Projekt nicht nennt (Projektwechsel).
-  /// </summary>
-  cMismatchPolls = 30;
 
 type
 {$SCOPEDENUMS ON}
@@ -137,18 +137,18 @@ type
     /// <summary>Anmeldung bei TAtlasIdeOpenWatch und Projekte, zu denen Baum und Seiten gehören.</summary>
     FProjectsHandle: Integer;
     FProjectsKey: string;
-    /// <summary>Nachfragen, seit der Baum nicht zum aktiven Projekt passt.</summary>
-    FMismatchPolls: Integer;
+    /// <summary>Frist für "pending" und einen Baum ohne das aktive Projekt (#114).</summary>
+    FWait: TAtlasDocTreeWait;
     procedure Tick(Sender: TObject);
   public
     constructor Create(const AOnDue, AOnProjects: TProc);
     destructor Destroy; override;
-    /// <summary>In cTreePollMs einmal melden.</summary>
-    procedure Later;
+    /// <summary>In cTreePollMs einmal melden; ASlow: nach der Frist erst in TAtlasDocTreeWait.cSlowPollMs.</summary>
+    procedure Later(ASlow: Boolean);
     /// <summary>Sind andere Projekte offen als beim letzten Aufruf? Merkt sich den neuen Stand.</summary>
     function NewProjects: Boolean;
-    /// <summary>Passt der Baum zum aktiven Projekt? Sonst nachfragen (False), höchstens cMismatchPolls Mal.</summary>
-    function Fits(const ATree: TAtlasDocTreeInfo): Boolean;
+    /// <summary>Baum zeigen, warten oder nach der Frist das unbekannte Projekt melden.</summary>
+    function Step(const ATree: TAtlasDocTreeInfo): TAtlasDocTreeWaitStep;
   end;
 
   TDocBrowserState = class
@@ -159,6 +159,9 @@ type
     FOutline: TAtlasDocOutline;
     FHasTree: Boolean;
     FTreePending: Boolean;
+    /// <summary>Steht die Meldung „Projekt dem Server nicht bekannt“? Dann ersetzt keine Nachfrage sie durch
+    /// „Doku wird geladen …“.</summary>
+    FProjectUnknown: Boolean;
     /// <summary>Gezeigte Seite.</summary>
     FPage: TAtlasDocPage;
     FHasPage: Boolean;
@@ -623,6 +626,7 @@ begin
   FTimer.Enabled := False;
   FTimer.Interval := cTreePollMs;
   FTimer.OnTimer := Tick;
+  FWait := TAtlasDocTreeWait.Create(nil);
   FProjectsKey := TAtlasIdeOpenWatch.ProjectsKey;
   FProjectsHandle := TAtlasIdeOpenWatch.RegisterProjects(AOnProjects);
 end;
@@ -632,6 +636,7 @@ begin
   // Danach erreicht kein Projektwechsel und kein Takt mehr den Dienst (Regel 3).
   TAtlasIdeOpenWatch.Unregister(FProjectsHandle);
   FTimer.Free;
+  FWait.Free;
   inherited Destroy;
 end;
 
@@ -644,26 +649,28 @@ begin
   if Result then
   begin
     FProjectsKey := mKey;
-    FMismatchPolls := 0;
+    FWait.Restart;
   end;
 end;
 
-function TDocTreePoll.Fits(const ATree: TAtlasDocTreeInfo): Boolean;
+function TDocTreePoll.Step(const ATree: TAtlasDocTreeInfo): TAtlasDocTreeWaitStep;
 begin
-  Result := ATree.Covers(ExpectedProject) or (FMismatchPolls >= cMismatchPolls);
-  if Result then
+  // Covers nur ohne "pending" fragen: Ein rechnender Server liefert noch keine Projekte.
+  if ATree.Pending then
   begin
-    FMismatchPolls := 0;
-  end
-  else
-  begin
-    Inc(FMismatchPolls);
+    Exit(FWait.Step(True, False));
   end;
+  Result := FWait.Step(False, ATree.Covers(ExpectedProject));
 end;
 
-procedure TDocTreePoll.Later;
+procedure TDocTreePoll.Later(ASlow: Boolean);
 begin
   FTimer.Enabled := False;
+  FTimer.Interval := cTreePollMs;
+  if ASlow then
+  begin
+    FTimer.Interval := TAtlasDocTreeWait.cSlowPollMs;
+  end;
   FTimer.Enabled := True;
 end;
 
@@ -759,7 +766,10 @@ begin
     Exit;
   end;
   FTreePending := True;
-  CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Loading));
+  if not FProjectUnknown then
+  begin
+    CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Loading));
+  end;
   Ask(cAtlasDocTreeMethod, FServices.Protocol.TreeParams(CurrentVisibility, ExpectedProject),
     TreeAnswer(Self));
 end;
@@ -767,6 +777,7 @@ end;
 procedure TDocBrowserState.TreeLoaded(const AAnswer: string);
 var
   mTree: TAtlasDocTreeInfo;
+  mStep: TAtlasDocTreeWaitStep;
   mWait: Boolean;
 begin
   if not Current then
@@ -785,13 +796,22 @@ begin
   end;
   // Der Server rechnet noch oder liefert den Baum der vorigen Projekte (er kennt den Wechsel noch nicht): „Doku
   // wird geladen …“ bleibt stehen, gleich wieder fragen. Einen älteren Baum nur zeigen, solange keiner da ist;
-  // sonst klappte jede Nachfrage den Baum zu.
-  mWait := mTree.Pending or not FTreePoll.Fits(mTree);
+  // sonst klappte jede Nachfrage den Baum zu. Nach der Frist (#114) steht statt dessen, dass der Server das Projekt
+  // nicht kennt, und das Fenster fragt langsamer.
+  mStep := FTreePoll.Step(mTree);
+  mWait := mStep <> TAtlasDocTreeWaitStep.Show;
+  FProjectUnknown := (mStep = TAtlasDocTreeWaitStep.Unknown) and not FHasTree;
+  if FProjectUnknown then
+  begin
+    CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Fmt(TAtlasDocBrowserTextId.UnknownProject,
+      [TAtlasIdeFiles.ActiveProjectFile]));
+  end;
   if mWait or mTree.Stale then
   begin
     FTreePending := True;
-    FTreePoll.Later;
+    FTreePoll.Later(mStep = TAtlasDocTreeWaitStep.Unknown);
     if mWait or FHasTree then
+
     begin
       Exit;
     end;
@@ -826,8 +846,10 @@ begin
   FPage := Default(TAtlasDocPage);
   FHasPage := False;
   FHasTree := False;
+  FProjectUnknown := False;
   FOutline.SetTree(Default(TAtlasDocTreeInfo));
   FLink.Forget;
+
   if CurrentFrame <> nil then
   begin
     CurrentFrame.ForgetChildren;

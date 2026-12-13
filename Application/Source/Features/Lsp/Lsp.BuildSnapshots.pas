@@ -57,6 +57,7 @@ uses
   System.DateUtils,
   Atlas.Text.Json,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.CacheDirectory,
@@ -111,26 +112,21 @@ begin
   end;
 end;
 
+/// <summary>Über den gemeinsamen atomaren Weg (#111); False, wenn Ordner oder Datei nicht geschrieben wurden.
+/// </summary>
 function SafeWrite(const AFileName: string; const ABytes: TBytes): Boolean;
 var
-  mTemp: string;
+  mError: string;
 begin
-  mTemp := AFileName + '.tmp';
-  Result := True;
   try
     TDirectory.CreateDirectory(ExtractFilePath(AFileName));
-    TFile.WriteAllBytes(mTemp, ABytes);
-    if TFile.Exists(AFileName) then
-    begin
-      TFile.Delete(AFileName);
-    end;
-    TFile.Move(mTemp, AFileName);
   except
     on EInOutError do
     begin
-      Result := False;
+      Exit(False);
     end;
   end;
+  Result := TAtomicFile.TryWriteBytes(AFileName, ABytes, mError);
 end;
 
 { TLspBuildSnapshots }
@@ -230,8 +226,16 @@ begin
     mSnapshot.Number := mOld.Number + 1;
   end;
   mSnapshot.Time := DateToISO8601(Now, False);
-  SafeWrite(ManifestFile(AFolder, mSnapshot.Number), TEncoding.UTF8.GetBytes(TBuildSnapshots.ToJson(mSnapshot)));
+  // Ohne Manifest gibt es den Stand nicht: dann auch nichts aufräumen und keinen Stand melden (#111).
+  if not SafeWrite(ManifestFile(AFolder, mSnapshot.Number),
+    TEncoding.UTF8.GetBytes(TBuildSnapshots.ToJson(mSnapshot))) then
+  begin
+    AAnswer.AddPair('stored', TJSONNumber.Create(mStored));
+    AAnswer.AddPair('written', TJSONBool.Create(False));
+    Exit;
+  end;
   mAll := ReadAll(AFolder);
+
   mNumbers := nil;
   for mOld in mAll do
   begin
