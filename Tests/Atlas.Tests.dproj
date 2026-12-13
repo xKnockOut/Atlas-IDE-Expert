@@ -4261,6 +4261,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Mcp.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.DocumentLinks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Arrangement.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Types.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Blocks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Headers.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Placement.pas"/>

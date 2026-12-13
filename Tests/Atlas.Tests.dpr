@@ -4247,6 +4247,7 @@ uses
   Shell.Mcp in '..\Application\Source\Shell\Shell.Mcp.pas',
   Editing.DocumentLinks in '..\Application\Source\Features\Editing\Editing.DocumentLinks.pas',
   Editing.MethodOrder.Arrangement in '..\Application\Source\Features\Editing\Editing.MethodOrder.Arrangement.pas',
+  Editing.MethodOrder.Types in '..\Application\Source\Features\Editing\Editing.MethodOrder.Types.pas',
   Editing.MethodOrder.Blocks in '..\Application\Source\Features\Editing\Editing.MethodOrder.Blocks.pas',
   Editing.MethodOrder.Headers in '..\Application\Source\Features\Editing\Editing.MethodOrder.Headers.pas',
   Editing.MethodOrder.Placement in '..\Application\Source\Features\Editing\Editing.MethodOrder.Placement.pas',

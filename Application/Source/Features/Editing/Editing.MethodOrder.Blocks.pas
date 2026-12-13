@@ -10,7 +10,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TypeComments,
-  Editing.MethodOrder;
+  Editing.MethodOrder.Types;
 
 type
   TBlock = record
