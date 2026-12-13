@@ -40,7 +40,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -152,7 +151,8 @@ uses
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.RoutineLocals,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Pascal.SyntaxNodes;
+  Atlas.Common.Pascal.SyntaxNodes,
+  System.Generics.Collections;
 
 { TReassignedScope }
 

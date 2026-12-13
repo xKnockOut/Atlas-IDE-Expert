@@ -13,7 +13,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Projects.Contract;
 
 type
@@ -98,7 +97,8 @@ uses
   System.StrUtils,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.Paths,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  System.Generics.Collections;
 
 {$SCOPEDENUMS ON}
 

@@ -9,7 +9,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Sbom.Contract;
 
 type
@@ -35,7 +34,8 @@ implementation
 uses
   System.StrUtils,
   Atlas.Common.Projects.Paths,
-  Atlas.Common.Sbom.Groups;
+  Atlas.Common.Sbom.Groups,
+  System.Generics.Collections;
 
 const
   cModuleMarker = ' M=';

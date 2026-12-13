@@ -40,7 +40,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Diagnostics,
   System.Generics.Collections,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.Contract,
@@ -222,7 +221,8 @@ uses
   Atlas.Common.Pascal.IncludeFiles,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Locked;
+  Atlas.Text.Locked,
+  System.Diagnostics;
 
 {$SCOPEDENUMS ON}
 

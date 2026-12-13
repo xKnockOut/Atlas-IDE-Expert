@@ -24,7 +24,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
@@ -70,7 +69,8 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.SystemIntrinsics,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  System.Generics.Collections;
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>

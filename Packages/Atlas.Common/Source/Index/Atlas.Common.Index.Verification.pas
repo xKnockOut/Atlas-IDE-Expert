@@ -104,7 +104,7 @@ type
     procedure CheckVisibility(const AName: string; AGroup: TCompilerList; AIndex: TIndexList);
     procedure CheckParams(const AName: string; AGroup: TCompilerList; AIndex: TIndexList);
     procedure CheckHints(const AName: string; AGroup: TCompilerList; AIndex: TIndexList);
-    procedure CompareGroup(const AKey: string; AGroup: TCompilerList; AIndex: TIndexList);
+    procedure CompareGroup(AGroup: TCompilerList; AIndex: TIndexList);
     procedure ReportOnlyInIndex;
   public
     constructor Create(const AUnitName: string);
@@ -488,7 +488,7 @@ begin
   end;
 end;
 
-procedure TUnitComparison.CompareGroup(const AKey: string; AGroup: TCompilerList; AIndex: TIndexList);
+procedure TUnitComparison.CompareGroup(AGroup: TCompilerList; AIndex: TIndexList);
 var
   mFiltered: TIndexList;
   mName: string;
@@ -555,7 +555,7 @@ begin
   begin
     if FIndex.TryGetValue(mPair.Key, mIndex) then
     begin
-      CompareGroup(mPair.Key, mPair.Value, mIndex);
+      CompareGroup(mPair.Value, mIndex);
     end
     else
     begin

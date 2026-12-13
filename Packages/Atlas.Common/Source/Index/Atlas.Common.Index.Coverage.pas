@@ -17,7 +17,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Gaps;
 
@@ -127,7 +126,8 @@ type
 implementation
 
 uses
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  System.Generics.Collections;
 
 type
   /// <summary>Sammelt je Lücke ihre Nutzer.</summary>
