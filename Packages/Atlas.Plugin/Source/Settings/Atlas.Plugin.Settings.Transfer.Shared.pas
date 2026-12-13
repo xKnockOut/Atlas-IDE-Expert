@@ -1,0 +1,574 @@
+﻿unit Atlas.Plugin.Settings.Transfer.Shared;
+
+// Gemeinsames von Export, Import und Zurücksetzen der Einstellungen (#723): Texte, Pfadmakros
+// der Benutzerordner, Zugangsdaten und die Werte des Stands (TStateValues).
+
+interface
+
+uses
+  System.SysUtils,
+  System.JSON,
+  System.Generics.Collections,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.Catalog,
+  Atlas.Plugin.Settings.History,
+  Atlas.Plugin.Settings.Transfer;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Benutzertexte dieser Unit (#1458).</summary>
+  TTransferText = (WithoutSettings, SettingsIsNotAnObject, OtherFormat, NoJSONObject, FormatVersionExpected,
+    SchemaVersionExpected, ModeMergeOrReplace, AreasUnknownArea, UnknownKey, OutdatedKeyCorrectIs, IsNotTransferred,
+    FileText);
+{$SCOPEDENUMS OFF}
+
+type
+  /// <summary>Benutzerordner und -name aus den Pfadmakros.</summary>
+  TUserFolders = record
+    Macros: TArray<string>;
+    Folders: TArray<string>;
+    User: string;
+    class function From(const AEnvironment: TAtlasSettingsEnvironment): TUserFolders; static;
+    function Shorten(const AText: string; var AHasUser: Boolean): string;
+    function Expand(const AText: string): string;
+  end;
+
+  /// <summary>Werte des Stands lesen und schreiben (Plugin über einen Speicher, global über den Text).</summary>
+  TStateValues = class
+  private
+    FCatalog: TAtlasSettingsCatalog;
+    FStore: IAtlasMemorySettingsStore;
+    FText: string;
+    FRoot: TJSONObject;
+    function Root: TJSONObject;
+    procedure PutGlobal(const AEntry: TAtlasCatalogEntry; const AJson: string);
+    procedure PutDefault(const AEntry: TAtlasCatalogEntry);
+    procedure PutPlugin(const AEntry: TAtlasCatalogEntry; AValue: TJSONValue);
+  public
+    constructor Create(ACatalog: TAtlasSettingsCatalog; const AState: TAtlasSettingsState);
+    destructor Destroy; override;
+    function Get(AIndex: Integer): string;
+    procedure Put(AIndex: Integer; const AJson: string);
+    function State: TAtlasSettingsState;
+  end;
+
+function UiText(AId: TTransferText): string;
+
+function IsTrue(AValue: TJSONValue): Boolean;
+
+function Contains(const AList: TArray<string>; const AValue: string): Boolean;
+
+function LastSegment(const AKey: string): string;
+
+function MapStrings(AValue: TJSONValue; const AFolders: TUserFolders; AExpand: Boolean;
+  var AHasUser: Boolean): TJSONValue;
+
+function HasSecret(AValue: TJSONValue; const AKey: string; AMarked: Boolean): Boolean;
+
+function DefaultValues: IAtlasMemorySettingsStore;
+
+function PluginJson(const AStore: IAtlasSettingsStore; const AEntry: TAtlasCatalogEntry): string;
+
+function Modified(ACatalog: TAtlasSettingsCatalog; AValues: TStateValues; AIndex: Integer): Boolean;
+
+function ValueText(AValue: TJSONValue): string;
+
+implementation
+
+uses
+  System.Generics.Defaults,
+  Atlas.Text.Checkin,
+  Atlas.Plugin.Product.Version,
+  Atlas.Plugin.Settings.JsonText,
+  Atlas.Plugin.Settings.QueryMigration,
+  Atlas.Plugin.Localization.Language,
+  Atlas.Text.Json,
+  Atlas.Plugin.Settings.Contract.Store;
+
+const
+  cTexts: array[TAtlasLanguage, TTransferText] of string = (
+    ('ohne "settings"',
+     '"settings" ist kein Objekt',
+     'anderes Format: ',
+     'kein JSON-Objekt',
+     'formatVersion: erwartet ',
+     'schemaVersion: erwartet ',
+     'mode: merge oder replace',
+     'areas: unbekannter Bereich ',
+     ': unbekannter Schlüssel',
+     ': veralteter Schlüssel, richtig ist ',
+     ': wird nicht übertragen',
+     'Datei: '),
+    ('without "settings"',
+     '"settings" is not an object',
+     'other format: ',
+     'no JSON object',
+     'formatVersion: expected ',
+     'schemaVersion: expected ',
+     'mode: merge or replace',
+     'areas: unknown area ',
+     ': unknown key',
+     ': outdated key, correct is ',
+     ': is not transferred',
+     'File: '));
+
+/// <summary>Text AId in der Sprache der Oberfläche.</summary>
+function UiText(AId: TTransferText): string;
+begin
+  Result := cTexts[TAtlasTextLanguage.Current, AId];
+end;
+
+const
+  /// <summary>Benutzerordner für Pfadmakros, der längste zuerst.</summary>
+  cUserMacros: array[0..2] of string = ('LOCALAPPDATA', 'APPDATA', 'USERPROFILE');
+
+function IsTrue(AValue: TJSONValue): Boolean;
+begin
+  Result := (AValue is TJSONBool) and TJSONBool(AValue).AsBoolean;
+end;
+
+function Contains(const AList: TArray<string>; const AValue: string): Boolean;
+var
+  mItem: string;
+begin
+  Result := False;
+  for mItem in AList do
+  begin
+    if SameText(mItem, AValue) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+function LastSegment(const AKey: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := AKey;
+  for mIndex := Length(AKey) downto 1 do
+  begin
+    if AKey[mIndex] = '.' then
+    begin
+      Exit(Copy(AKey, mIndex + 1, MaxInt));
+    end;
+  end;
+end;
+
+function TrimSlash(const APath: string): string;
+begin
+  Result := APath;
+  while (Result <> '') and ((Result[Length(Result)] = '\') or (Result[Length(Result)] = '/')) do
+  begin
+    Delete(Result, Length(Result), 1);
+  end;
+end;
+
+/// <summary>Endet ein Pfadstück an APos (Trenner, Ende, Anführungszeichen, Leerraum, ;)?</summary>
+function AtBoundary(const AText: string; APos: Integer): Boolean;
+begin
+  Result := (APos > Length(AText)) or CharInSet(AText[APos], ['\', '/', '"', '''', ' ', #9, ';', ',', '|']);
+end;
+
+/// <summary>Ersetzt AFolder (ohne Groß-/Kleinschreibung, nur an Pfadgrenzen) durch AMacro.</summary>
+function ReplaceFolder(const AText, AFolder, AMacro: string): string;
+var
+  mLower, mNeedle: string;
+  mStart, mFound: Integer;
+begin
+  Result := '';
+  mLower := LowerCase(AText);
+  mNeedle := LowerCase(AFolder);
+  mStart := 1;
+  repeat
+    mFound := Pos(mNeedle, Copy(mLower, mStart, MaxInt));
+    if mFound = 0 then
+    begin
+      Break;
+    end;
+    mFound := mFound + mStart - 1;
+    if AtBoundary(AText, mFound + Length(mNeedle)) then
+    begin
+      Result := Result + Copy(AText, mStart, mFound - mStart) + AMacro;
+      mStart := mFound + Length(mNeedle);
+    end
+    else
+    begin
+      Result := Result + Copy(AText, mStart, mFound - mStart + Length(mNeedle));
+      mStart := mFound + Length(mNeedle);
+    end;
+  until False;
+  Result := Result + Copy(AText, mStart, MaxInt);
+end;
+
+/// <summary>Enthält AText den Benutzernamen als Pfadstück (…\name\… oder …\name am Ende)?</summary>
+function HasUserName(const AText, AUser: string): Boolean;
+var
+  mLower, mNeedle: string;
+  mStart, mFound: Integer;
+begin
+  Result := False;
+  if AUser = '' then
+  begin
+    Exit;
+  end;
+  mLower := LowerCase(AText);
+  mNeedle := LowerCase(AUser);
+  mStart := 1;
+  repeat
+    mFound := Pos(mNeedle, Copy(mLower, mStart, MaxInt));
+    if mFound = 0 then
+    begin
+      Exit;
+    end;
+    mFound := mFound + mStart - 1;
+    if (mFound > 1) and CharInSet(AText[mFound - 1], ['\', '/']) and AtBoundary(AText, mFound + Length(mNeedle)) then
+    begin
+      Exit(True);
+    end;
+    mStart := mFound + 1;
+  until False;
+end;
+
+function EnvironmentValue(const AEnvironment: TAtlasSettingsEnvironment; const AName: string): string;
+begin
+  Result := '';
+  if Assigned(AEnvironment) then
+  begin
+    Result := AEnvironment(AName);
+  end;
+end;
+
+{ TUserFolders }
+
+class function TUserFolders.From(const AEnvironment: TAtlasSettingsEnvironment): TUserFolders;
+var
+  mName, mFolder: string;
+begin
+  Result.Macros := nil;
+  Result.Folders := nil;
+  for mName in cUserMacros do
+  begin
+    mFolder := TrimSlash(EnvironmentValue(AEnvironment, mName));
+    if mFolder <> '' then
+    begin
+      Result.Macros := Result.Macros + [mName];
+      Result.Folders := Result.Folders + [mFolder];
+    end;
+  end;
+  Result.User := EnvironmentValue(AEnvironment, 'USERNAME');
+  if Result.User = '' then
+  begin
+    mFolder := TrimSlash(EnvironmentValue(AEnvironment, 'USERPROFILE'));
+    Result.User := LastSegment(StringReplace(StringReplace(mFolder, '\', '.', [rfReplaceAll]), '/', '.',
+      [rfReplaceAll]));
+  end;
+end;
+
+function TUserFolders.Shorten(const AText: string; var AHasUser: Boolean): string;
+var
+  mIndex: Integer;
+begin
+  Result := AText;
+  for mIndex := 0 to High(Folders) do
+  begin
+    Result := ReplaceFolder(Result, Folders[mIndex], '$(' + Macros[mIndex] + ')');
+  end;
+  if HasUserName(Result, User) then
+  begin
+    AHasUser := True;
+  end;
+end;
+
+function TUserFolders.Expand(const AText: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := AText;
+  for mIndex := 0 to High(Folders) do
+  begin
+    Result := StringReplace(Result, '$(' + Macros[mIndex] + ')', Folders[mIndex], [rfReplaceAll, rfIgnoreCase]);
+  end;
+end;
+
+/// <summary>Kopie von AValue mit allen Strings über AFolders gekürzt (AExpand False) bzw. ausgeschrieben.</summary>
+function MapStrings(AValue: TJSONValue; const AFolders: TUserFolders; AExpand: Boolean;
+  var AHasUser: Boolean): TJSONValue;
+var
+  mPair: TJSONPair;
+  mItem: TJSONValue;
+  mObj: TJSONObject;
+  mList: TJSONArray;
+begin
+  if TJsonRead.IsString(AValue) then
+  begin
+    if AExpand then
+    begin
+      Result := TJSONString.Create(AFolders.Expand(TJSONString(AValue).Value));
+    end
+    else
+    begin
+      Result := TJSONString.Create(AFolders.Shorten(TJSONString(AValue).Value, AHasUser));
+    end;
+  end
+  else if AValue is TJSONObject then
+  begin
+    mObj := TJSONObject.Create;
+    for mPair in TJSONObject(AValue) do
+    begin
+      mObj.AddPair(mPair.JsonString.Value, MapStrings(mPair.JsonValue, AFolders, AExpand, AHasUser));
+    end;
+    Result := mObj;
+  end
+  else if AValue is TJSONArray then
+  begin
+    mList := TJSONArray.Create;
+    for mItem in TJSONArray(AValue) do
+    begin
+      mList.AddElement(MapStrings(mItem, AFolders, AExpand, AHasUser));
+    end;
+    Result := mList;
+  end
+  else
+  begin
+    Result := AValue.Clone as TJSONValue;
+  end;
+end;
+
+/// <summary>Trägt AValue Zugangsdaten? Strings unter einem Schlüssel wie token/password, Adressen mit
+/// Benutzer oder Token; Wahrheitswerte und Zahlen nie.</summary>
+function HasSecret(AValue: TJSONValue; const AKey: string; AMarked: Boolean): Boolean;
+var
+  mPair: TJSONPair;
+  mItem: TJSONValue;
+begin
+  Result := False;
+  if TJsonRead.IsString(AValue) then
+  begin
+    Result := (TJSONString(AValue).Value <> '') and
+      (AMarked or TTextCheckin.IsCredentialKey(AKey) or TTextCheckin.HasUrlCredentials(TJSONString(AValue).Value));
+  end
+  else if AValue is TJSONObject then
+  begin
+    for mPair in TJSONObject(AValue) do
+    begin
+      if HasSecret(mPair.JsonValue, mPair.JsonString.Value, AMarked) then
+      begin
+        Exit(True);
+      end;
+    end;
+  end
+  else if AValue is TJSONArray then
+  begin
+    for mItem in TJSONArray(AValue) do
+    begin
+      if HasSecret(mItem, AKey, AMarked) then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+end;
+
+var
+  DefaultStore: IAtlasMemorySettingsStore;
+
+function DefaultValues: IAtlasMemorySettingsStore;
+begin
+  if DefaultStore = nil then
+  begin
+    DefaultStore := TAtlasMemorySettingsStore.FromSettings(TAtlasPluginSettings.Defaults);
+  end;
+  Result := DefaultStore;
+end;
+
+function PluginJson(const AStore: IAtlasSettingsStore; const AEntry: TAtlasCatalogEntry): string;
+var
+  mValue: TJSONValue;
+begin
+  case AEntry.Kind of
+    akBoolean:
+      Result := TJsonText.Bool(AStore.ReadInteger(AEntry.Name, 0) <> 0);
+    akInteger:
+      Result := IntToStr(AStore.ReadInteger(AEntry.Name, 0));
+    akJson:
+      begin
+        // Liste oder Objekt als JSON-Text (issues.connections, #1260); Ungültiges wie der Standard.
+        Result := AEntry.DefaultJson;
+        mValue := TAtlasJsonValues.Parse(AStore.ReadString(AEntry.Name, ''));
+        try
+          if (mValue is TJSONArray) or (mValue is TJSONObject) then
+          begin
+            Result := mValue.ToJSON;
+          end;
+        finally
+          mValue.Free;
+        end;
+      end;
+  else
+    Result := TJsonText.Quote(AStore.ReadString(AEntry.Name, ''));
+  end;
+end;
+
+{ TStateValues }
+
+constructor TStateValues.Create(ACatalog: TAtlasSettingsCatalog; const AState: TAtlasSettingsState);
+begin
+  inherited Create;
+  FCatalog := ACatalog;
+  FStore := TAtlasMemorySettingsStore.FromSettings(AState.Plugin);
+  FText := AState.GlobalText;
+end;
+
+destructor TStateValues.Destroy;
+begin
+  FRoot.Free;
+  inherited;
+end;
+
+function TStateValues.Root: TJSONObject;
+begin
+  if FRoot = nil then
+  begin
+    FRoot := TAtlasJsonText.Parse(FText);
+  end;
+  Result := FRoot;
+end;
+
+procedure TStateValues.PutGlobal(const AEntry: TAtlasCatalogEntry; const AJson: string);
+begin
+  if AJson = '' then
+  begin
+    FText := TAtlasJsonText.Remove(FText, AEntry.Key);
+  end
+  else
+  begin
+    FText := TAtlasJsonText.SetValue(FText, AEntry.Key, AJson);
+  end;
+  FreeAndNil(FRoot);
+end;
+
+procedure TStateValues.PutDefault(const AEntry: TAtlasCatalogEntry);
+begin
+  if AEntry.Kind in [akString, akJson] then
+  begin
+    FStore.WriteString(AEntry.Name, DefaultValues.ReadString(AEntry.Name, ''));
+  end
+  else
+  begin
+    FStore.WriteInteger(AEntry.Name, DefaultValues.ReadInteger(AEntry.Name, 0));
+  end;
+end;
+
+procedure TStateValues.PutPlugin(const AEntry: TAtlasCatalogEntry; AValue: TJSONValue);
+begin
+  case AEntry.Kind of
+    akBoolean:
+      FStore.WriteInteger(AEntry.Name, Ord(IsTrue(AValue)));
+    akInteger:
+      if AValue is TJSONNumber then
+      begin
+        FStore.WriteInteger(AEntry.Name, TJSONNumber(AValue).AsInt);
+      end;
+    akJson:
+      if (AValue is TJSONArray) or (AValue is TJSONObject) then
+      begin
+        FStore.WriteString(AEntry.Name, AValue.ToJSON);
+      end;
+  else
+    if TJsonRead.IsString(AValue) then
+    begin
+      FStore.WriteString(AEntry.Name, TJSONString(AValue).Value);
+    end;
+  end;
+end;
+
+function TStateValues.Get(AIndex: Integer): string;
+var
+  mEntry: TAtlasCatalogEntry;
+begin
+  mEntry := FCatalog[AIndex];
+  if mEntry.Source = asPlugin then
+  begin
+    Exit(PluginJson(FStore, mEntry));
+  end;
+  Result := '';
+  if Root <> nil then
+  begin
+    Result := TAtlasJsonText.ValueAt(Root, mEntry.Key);
+  end;
+end;
+
+procedure TStateValues.Put(AIndex: Integer; const AJson: string);
+var
+  mEntry: TAtlasCatalogEntry;
+  mValue: TJSONValue;
+begin
+  mEntry := FCatalog[AIndex];
+  if mEntry.Source = asGlobal then
+  begin
+    PutGlobal(mEntry, AJson);
+  end
+  // Plugin: '' = Standard.
+  else if AJson = '' then
+  begin
+    PutDefault(mEntry);
+  end
+  else
+  begin
+    mValue := TAtlasJsonValues.Parse(AJson);
+    try
+      if mValue <> nil then
+      begin
+        PutPlugin(mEntry, mValue);
+      end;
+    finally
+      mValue.Free;
+    end;
+  end;
+end;
+
+function TStateValues.State: TAtlasSettingsState;
+begin
+  Result.Plugin := TAtlasPluginSettings.Defaults;
+  Result.Plugin.Load(FStore);
+  Result.GlobalText := FText;
+end;
+
+function Modified(ACatalog: TAtlasSettingsCatalog; AValues: TStateValues; AIndex: Integer): Boolean;
+var
+  mCurrent, mDefault: string;
+begin
+  Result := False;
+  if not ACatalog[AIndex].Transferable then
+  begin
+    Exit;
+  end;
+  mCurrent := AValues.Get(AIndex);
+  // settings.json: ein fehlender Schlüssel ist der Standard.
+  if mCurrent = '' then
+  begin
+    Exit;
+  end;
+  mDefault := TAtlasSettingsTransfer.DefaultJson(ACatalog, AIndex);
+  Result := (mDefault = '') or ((mCurrent <> mDefault) and not TAtlasJsonValues.Same(mCurrent, mDefault));
+end;
+
+/// <summary>JSON-Text eines Werts; Strings über Quote (Umlaute bleiben lesbar).</summary>
+function ValueText(AValue: TJSONValue): string;
+begin
+  if TJsonRead.IsString(AValue) then
+  begin
+    Result := TJsonText.Quote(TJSONString(AValue).Value);
+  end
+  else
+  begin
+    Result := AValue.ToJSON;
+  end;
+end;
+
+initialization
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Transfer', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+
+end.
