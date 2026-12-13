@@ -37,6 +37,12 @@
 //   zeichnet die Liste unter dem IDE-Stil die Zeilen neu und flackerte ohne
 //   Puffer. Die VCL setzt die erweiterten Stile bei Änderungen (RowSelect,
 //   Checkboxes …) neu; WndProc hält das Bit dabei fest.
+// - Gruppenköpfe (GroupView) zeichnet die Liste selbst: Windows malt sie in
+//   seiner Systemfarbe (dunkelblau) ohne den IDE-Stil, auf dunklem Grund kaum
+//   lesbar. WndProc bittet beim Zeichnen um die Gruppen (LVCDI_GROUP) und
+//   malt Kopf und Trennlinie in Grund und Schrift der Liste (Palette
+//   ForWindow). Auswahl, Zeilen und Indizes bleiben die der VCL. Farben, Text
+//   und Zeichnen: TAtlasListGroups (Atlas.Vcl.Controls.ListView.Groups).
 // - Kein Löschen am Bildschirm (#3883): Den Grund malt die gepufferte Liste
 //   in WM_PAINT selbst. WM_ERASEBKGND ging sonst an die VCL bzw. den Stil
 //   der IDE, die die ganze ungültige Fläche vorbei am Puffer füllten; unter
@@ -143,7 +149,9 @@ uses
   System.SysUtils,
   System.Math,
   Vcl.Graphics,
+  Vcl.Controls,
   Atlas.Plugin.Style.Scaling,
+  Atlas.Vcl.Controls.ListView.Groups,
   Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Controls.ListView.Sort;
 
@@ -277,6 +285,8 @@ begin
 end;
 
 procedure TAtlasListView.WndProc(var Message: TMessage);
+var
+  mGroups: TAtlasGroupDraw;
 begin
   // Vor inherited: Dort füllten VCL bzw. Stil die ganze ungültige Fläche am Bildschirm, bevor die gepufferte
   // Liste den Grund samt Zeilen in einem Zug malt.
@@ -286,6 +296,11 @@ begin
     Message.Result := 1;
     Exit;
   end;
+  mGroups := TAtlasListGroups.PrePaint(Self, Message);
+  if mGroups = gdDone then
+  begin
+    Exit;
+  end;
   // Maske 0 setzt alle erweiterten Stile: Der Puffer bleibt an, auch wenn die VCL ihn nicht kennt.
   if (Message.Msg = LVM_SETEXTENDEDLISTVIEWSTYLE) and
     ((Message.WParam = 0) or ((Message.WParam and LVS_EX_DOUBLEBUFFER) <> 0)) then
@@ -293,6 +308,10 @@ begin
     Message.LParam := Message.LParam or LVS_EX_DOUBLEBUFFER;
   end;
   inherited WndProc(Message);
+  if (mGroups = gdNotifyItems) and (Message.Result <> CDRF_SKIPDEFAULT) then
+  begin
+    Message.Result := Message.Result or CDRF_NOTIFYITEMDRAW;
+  end;
 end;
 
 procedure TAtlasListView.FillColumn(AIndex, AMinWidth96: Integer);

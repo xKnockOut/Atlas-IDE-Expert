@@ -408,7 +408,7 @@ begin
     begin
       mRow := FData.Components.Rows[mIndex];
       mItem := FParts.List.Items.Add;
-      mItem.Caption := mRow.Name;
+      mItem.Caption := TAtlasComponentsFormat.NameCell(mRow);
       mItem.GroupID := Ord(mRow.Origin);
       mItem.SubItems.Add(TAtlasComponentsFormat.VersionCell(mRow));
       mItem.SubItems.Add(TAtlasComponentsFormat.LicenseCell(mRow));

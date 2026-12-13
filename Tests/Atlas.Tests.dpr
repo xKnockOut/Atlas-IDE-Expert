@@ -1072,6 +1072,7 @@ uses
   Atlas.Vcl.Controls.BarCustomizer in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.BarCustomizer.pas',
   Atlas.Vcl.Controls.ListView in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.pas',
   Atlas.Vcl.Controls.ListView.Tests in 'IDE.Expert\Atlas.Vcl.Controls.ListView.Tests.pas',
+  Atlas.Vcl.Controls.ListView.Groups in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Groups.pas',
   Atlas.Vcl.Controls.ListView.Rows in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Rows.pas',
   Atlas.Vcl.Controls.ListView.Rows.Tests in 'IDE.Expert\Atlas.Vcl.Controls.ListView.Rows.Tests.pas',
   Atlas.Vcl.Controls.ListView.Sort in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Sort.pas',

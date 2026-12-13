@@ -6,7 +6,8 @@
 // die übrige Breite und wächst mit der Liste; Spalten nach Inhalt, Sortieren
 // per Spaltenkopf (Vergleich in Atlas.Vcl.Controls.ListView.Sort.Tests); gepuffertes Zeichnen bleibt an, auch
 // wenn die VCL die erweiterten Stile neu setzt. WM_ERASEBKGND füllt nichts am
-// Bildschirm (#3883), TAtlasListRows.InvalidateRowIn macht nur die eine Zeile ungültig.
+// Bildschirm (#3883), TAtlasListRows.InvalidateRowIn macht nur die eine Zeile ungültig;
+// Gruppenköpfe in Grund und Schrift der Liste statt in der Systemfarbe von Windows.
 
 interface
 
@@ -70,6 +71,12 @@ type
     [Test]
     procedure FillColumnWithoutWindowCreatesNone;
     [Test]
+    procedure GroupHeaderColorsReadableOnDarkGround;
+    [Test]
+    procedure GroupHeaderTextFindsGroupById;
+    [Test]
+    procedure GroupHeaderIsDrawnByTheList;
+    [Test]
     procedure EraseLeavesTheBackgroundToTheBufferedPaint;
     [Test]
     procedure InvalidateRowMarksOnlyThatRow;
@@ -81,12 +88,14 @@ uses
   Winapi.Windows, // Inline-Funktion ListView_GetExtendedListViewStyle (H2443)
   Winapi.Messages,
   Winapi.CommCtrl,
-  System.Types,
+  System.Types, // dieselbe Inline-Funktion (H2443)
   System.Classes,
   System.SysUtils,
   Vcl.Graphics,
   Vcl.Controls,
+  Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Scaling,
+  Atlas.Vcl.Controls.ListView.Groups,
   Atlas.Vcl.Controls.ListView.Rows;
 
 type
@@ -111,6 +120,73 @@ begin
   FForm.Free;
   FForm := nil;
   FList := nil;
+end;
+
+procedure TAtlasListViewTests.GroupHeaderColorsReadableOnDarkGround;
+const
+  cDarkBack = TColor($00202020);
+  cLightText = TColor($00E0E0E0);
+var
+  mColors: TAtlasGroupHeaderColors;
+begin
+  // Windows malte den Kopf dunkelblau auf den dunklen Grund des IDE-Stils.
+  mColors := TAtlasListGroups.HeaderColors(cDarkBack, cLightText);
+  Assert.AreEqual(Integer(cDarkBack), Integer(mColors.Back), 'Grund der Liste');
+  Assert.AreEqual(Integer(cLightText), Integer(mColors.Text), 'Schrift der Liste');
+  Assert.IsTrue(TAtlasColorMath.Contrast(TAtlasColor(mColors.Text), TAtlasColor(mColors.Back)) >= 4.5,
+    'Text lesbar');
+  Assert.AreNotEqual(Integer(mColors.Back), Integer(mColors.Line), 'Linie sichtbar');
+  mColors := TAtlasListGroups.HeaderColors(clWhite, clBlack);
+  Assert.IsTrue(TAtlasColorMath.Contrast(TAtlasColor(mColors.Text), TAtlasColor(mColors.Back)) >= 4.5,
+    'hell lesbar');
+end;
+
+procedure TAtlasListViewTests.GroupHeaderTextFindsGroupById;
+var
+  mGroup: TListGroup;
+begin
+  mGroup := FList.Groups.Add;
+  mGroup.GroupID := 3;
+  mGroup.Header := 'Embarcadero · 2';
+  Assert.AreEqual('Embarcadero · 2', TAtlasListGroups.HeaderText(FList, 3));
+  Assert.AreEqual('', TAtlasListGroups.HeaderText(FList, 7), 'unbekannte Gruppe');
+end;
+
+procedure TAtlasListViewTests.GroupHeaderIsDrawnByTheList;
+var
+  mDraw: TNMLVCustomDraw;
+  mBitmap: TBitmap;
+  mGroup: TListGroup;
+  mItem: TListItem;
+begin
+  FList.AddColumn('Name', 100);
+  FList.GroupView := True;
+  mGroup := FList.Groups.Add;
+  mGroup.GroupID := 0;
+  mGroup.Header := 'Embarcadero · 1';
+  mItem := FList.Items.Add;
+  mItem.Caption := 'Delphi VCL';
+  mItem.GroupID := 0;
+  FList.HandleNeeded;
+  mBitmap := TBitmap.Create;
+  try
+    mBitmap.SetSize(200, 30);
+    mDraw := Default(TNMLVCustomDraw);
+    mDraw.nmcd.hdr.hwndFrom := FList.Handle;
+    mDraw.nmcd.hdr.code := NM_CUSTOMDRAW;
+    mDraw.nmcd.hdc := mBitmap.Canvas.Handle;
+    mDraw.nmcd.dwDrawStage := CDDS_PREPAINT;
+    mDraw.rcText := TRect.Create(0, 0, 200, 30);
+    // Die Liste selbst: Gruppen werden nur gemeldet, wenn sie um die Einträge bittet.
+    Assert.AreNotEqual<NativeInt>(0, FList.Perform(CN_NOTIFY, 0, LPARAM(@mDraw)) and CDRF_NOTIFYITEMDRAW,
+      'Einträge und Gruppen angefordert');
+    // Der Kopf: selbst gezeichnet, Windows malt nichts mehr.
+    mDraw.dwItemType := LVCDI_GROUP;
+    mDraw.nmcd.dwItemSpec := 0;
+    Assert.AreEqual<NativeInt>(CDRF_SKIPDEFAULT, FList.Perform(CN_NOTIFY, 0, LPARAM(@mDraw)), 'Kopf gezeichnet');
+  finally
+    mBitmap.Free;
+  end;
 end;
 
 procedure TAtlasListViewTests.FillColumnWithoutWindowCreatesNone;

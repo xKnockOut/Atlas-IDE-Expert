@@ -27,6 +27,8 @@ type
     [Test]
     procedure UsedByIsEmptyWithoutUsers;
     [Test]
+    procedure EmptyNameShowsNoNameText;
+    [Test]
     procedure DetailsHaveUpToThreeLines;
     [Test]
     procedure StatusShowsCountsTargetAndMap;
@@ -96,6 +98,21 @@ begin
   mRow := Row('Zeos', '8.0', 'MPL-2.0');
   Assert.AreEqual('8.0', TAtlasComponentsFormat.VersionCell(mRow));
   Assert.AreEqual('MPL-2.0', TAtlasComponentsFormat.LicenseCell(mRow));
+end;
+
+procedure TAtlasComponentsFormatTests.EmptyNameShowsNoNameText;
+var
+  mRow: TAtlasComponentRow;
+begin
+  // Eine Komponente ohne Namen stand als leere Zeile unter dem Gruppenkopf.
+  mRow := Row('', '37.0', 'Embarcadero EULA');
+  Assert.AreEqual('(no name)', TAtlasComponentsFormat.NameCell(mRow));
+  Assert.IsTrue(TAtlasComponentsFormat.Details(mRow).StartsWith('(no name) 37.0'), 'Detailbereich');
+  mRow.Name := 'Delphi VCL';
+  Assert.AreEqual('Delphi VCL', TAtlasComponentsFormat.NameCell(mRow));
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  mRow.Name := ' ';
+  Assert.AreEqual('(ohne Namen)', TAtlasComponentsFormat.NameCell(mRow));
 end;
 
 procedure TAtlasComponentsFormatTests.UsedByIsEmptyWithoutUsers;

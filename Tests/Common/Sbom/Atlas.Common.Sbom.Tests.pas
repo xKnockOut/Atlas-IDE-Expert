@@ -385,6 +385,8 @@ begin
   Assert.AreEqual(Ord(TSbomUnitLink.MapOnly), Ord(mUnit.Link));
   Assert.AreEqual(Ord(TSbomUnitOrigin.Installation), Ord(mUnit.Origin));
   Assert.AreEqual('Delphi VCL', TSbomGroups.OfUnit(mUnit.Name));
+  // Die Gruppe benennt die Komponente der Installation; leer gab eine Zeile ohne Namen.
+  Assert.AreEqual('Delphi VCL', mUnit.Group);
   Assert.IsTrue(FindUnit(mUnits, 'Mystery', mUnit));
   Assert.AreEqual(Ord(TSbomUnitOrigin.Unknown), Ord(mUnit.Origin));
 end;
