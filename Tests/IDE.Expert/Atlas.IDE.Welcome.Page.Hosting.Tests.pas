@@ -95,6 +95,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.IDE.Welcome.Page.Hosting.Board,
+  Atlas.IDE.Welcome.Page.Hosting.Board.Scroller,
   Atlas.IDE.Welcome.Page.Hosting.TestSupport;
 
 { TAtlasWelcomeHeaderTests }

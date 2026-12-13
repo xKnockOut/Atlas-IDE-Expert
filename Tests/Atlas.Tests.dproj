@@ -2815,6 +2815,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Arrange.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Contract\Atlas.IDE.Welcome.Page.Contract.Sources.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Board.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Board.Shared.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Board.Scroller.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Board.Menus.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Board.Arranger.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.WhatsNew.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Projects.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Trends.pas"/>
