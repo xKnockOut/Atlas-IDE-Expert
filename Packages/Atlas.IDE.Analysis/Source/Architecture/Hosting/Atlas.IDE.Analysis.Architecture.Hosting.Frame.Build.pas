@@ -232,8 +232,8 @@ procedure BuildTop(AFrame: TArchFrame);
 var
   mEvents: TAtlasArchEventHandlers;
 begin
-  mEvents := AFrame.State^.Events;
-  AFrame.Parts^.Top := NewFlowBar(AFrame, AFrame);
+  mEvents := AFrame.Events;
+  AFrame.Parts^.Top := NewFlowBar(AFrame, AFrame.Frame);
   TAtlasControlScaling.SetPadding(AFrame.Parts^.Top, 2, 2, 2, 2);
   AFrame.Parts^.Refresh := NewButton(AFrame, AFrame.Parts^.Top, nil, TAtlasArchitectureTextId.ArchitectureRefresh,
     cRefreshWidth, mEvents.RefreshClick);
@@ -289,7 +289,7 @@ begin
   mFilterBar.OnFilter := AFrame.Events.FilterChange;
   AFrame.Parts^.Filter := mFilterBar.Edit;
   AFrame.Parts^.Filter.TextHint := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFilterHint);
-  AFrame.Parts^.Status := NewLabel(AFrame, AFrame, alBottom);
+  AFrame.Parts^.Status := NewLabel(AFrame, AFrame.Frame, alBottom);
   AFrame.Parts^.Status.EllipsisPosition := epEndEllipsis;
   AFrame.Parts^.Status.Caption := '';
   AFrame.Parts^.Pages := TPageControl.Create(AFrame.Frame);
@@ -327,7 +327,7 @@ var
   mEvents: TAtlasArchEventHandlers;
   mBar: TPanel;
 begin
-  mEvents := AFrame.State^.Events;
+  mEvents := AFrame.Events;
   mBar := NewBar(AFrame, ASheet);
   AFrame.Parts^.MapBar := mBar;
   AFrame.Parts^.Fit := NewButton(AFrame, mBar, nil, TAtlasArchitectureTextId.ArchitectureFit, cFitWidth,
