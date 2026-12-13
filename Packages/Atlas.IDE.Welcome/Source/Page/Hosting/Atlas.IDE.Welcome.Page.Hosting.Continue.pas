@@ -210,7 +210,6 @@ implementation
 uses
   Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.ListView,
-  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
   System.UITypes,
   Winapi.Windows,
@@ -611,7 +610,7 @@ begin
   FList.HideSelection := False;
   FList.ReadOnly := True;
   FList.MultiSelect := False;
-  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu FShownSaved über TAtlasListRows.RowIndexOf.
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu FShownSaved über RowOf.
   TAtlasListView.MakeSortable(FList);
   FList.ShowHint := True;
   FList.OnDblClick := ListDblClick;
@@ -733,7 +732,7 @@ begin
   begin
     Exit;
   end;
-  mIndex := TAtlasListRows.RowIndexOf(FList.Selected);
+  mIndex := TAtlasListView(FList).RowOf(FList.Selected);
   if (mIndex < 0) or (mIndex > High(FShownSaved)) then
   begin
     Exit;
