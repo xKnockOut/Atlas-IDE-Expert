@@ -41,11 +41,11 @@ const
     (De: 'Mitglied %d ist kein Kandidat.'; En: 'Member %d is not a candidate.'),
     (De: '%s kann nicht wandern: %s.'; En: '%s cannot move: %s.'),
     (De: 'Bitte mindestens ein Mitglied wählen.'; En: 'Please select at least one member.'),
-    (De: '%s braucht %s, das in %s bleibt. Bitte mitnehmen.';;
+    (De: '%s braucht %s, das in %s bleibt. Bitte mitnehmen.';
      En: '%s needs %s, which stays in %s. Please take it along.'),
     (De: '%s wird außerhalb der Klasse benutzt. Bitte nicht wählen oder dort erst umstellen.';
      En: '%s is used outside the class. Please deselect it or change those places first.'),
-    (De: 'Die Property %s greift auf %s zu. Bitte mitnehmen.';;
+    (De: 'Die Property %s greift auf %s zu. Bitte mitnehmen.';
      En: 'The property %s accesses %s. Please take it along.'),
     (De: '%s benutzt %s, bevor %s erzeugt ist.'; En: '%s uses %s before %s is created.'),
     (De: '%s benutzt %s, nachdem %s freigegeben ist.'; En: '%s uses %s after %s is freed.'),
