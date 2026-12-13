@@ -36,6 +36,8 @@ type
     [Test]
     procedure JumpClosesWithOkAndNamesThePlace;
     [Test]
+    procedure SortedListStillJumpsToTheChosenError;
+    [Test]
     procedure NoteFollowsTheMode;
     [Test]
     procedure NoteSaysSoWhenInsightIsOff;
@@ -49,6 +51,7 @@ implementation
 
 uses
   System.UITypes,
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Build.ErrorInsight.Hosting.Dialog,
   Atlas.IDE.Build.ErrorInsight.Hosting.Texts,
   Atlas.Tests.DialogSmoke;
@@ -165,6 +168,29 @@ begin
     Assert.AreEqual('C:\P\B.pas', mDialog.JumpTarget.FileName);
     Assert.AreEqual(40, mDialog.JumpTarget.Line);
     Assert.AreEqual(3, mDialog.JumpTarget.Column);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasInsightDialogTests.SortedListStillJumpsToTheChosenError;
+var
+  mDialog: TAtlasInsightDialog;
+  mServices: TAtlasErrorInsightServices;
+begin
+  // #3878: Nach Klick auf den Spaltenkopf steht B.pas oben; die Zeile bleibt ihrem Fehler zugeordnet.
+  mServices := Services;
+  mDialog := TAtlasInsightDialog.CreateDialog(nil, Errors, mServices, TAtlasInsightMode.List);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    Assert.IsTrue(mDialog.List.Sortable);
+    mDialog.List.SortBy(0, True);
+    Assert.AreEqual('B.pas', mDialog.List.Items[0].Caption, 'absteigend');
+    mDialog.SelectRow(0);
+    Assert.AreEqual('A.pas', mDialog.List.Selected.Caption, 'Zeile der Daten');
+    mDialog.PressJump;
+    Assert.AreEqual('C:\P\A.pas', mDialog.JumpTarget.FileName);
+    Assert.AreEqual(12, mDialog.JumpTarget.Line);
   finally
     mDialog.Free;
   end;

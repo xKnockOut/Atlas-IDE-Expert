@@ -158,7 +158,12 @@ begin
   Result := (AList <> nil) and AList.HandleAllocated and (ListView_SubItemHitTest(AList.Handle, @mInfo) >= 0);
   if Result then
   begin
+    // Zeile der Daten, auch wenn die Liste umsortiert ist (#3878).
     ARow := mInfo.iItem;
+    if (ARow >= 0) and (ARow < AList.Items.Count) then
+    begin
+      ARow := AList.RowOf(AList.Items[ARow]);
+    end;
     AColumn := mInfo.iSubItem;
   end;
 end;
@@ -269,6 +274,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
   FHoverRow := cNoSelection;
   FHoverColumn := cNoSelection;
@@ -490,7 +496,7 @@ begin
     // Mit der Tastatur gilt die markierte Zeile und die zuletzt angeklickte Spalte.
     if FList.Selected <> nil then
     begin
-      FCellRow := FList.Selected.Index;
+      FCellRow := FList.SelectedRow;
     end;
     EditCell(FCellRow, FCellColumn);
   end;
@@ -576,17 +582,23 @@ var
 begin
   DefaultDraw := True;
   TAtlasUiTheme.RowColors(Sender.Canvas, FList, Item.Selected, False);
-  mRow := Item.Index;
+  mRow := FList.RowOf(Item);
   mCell := SubItem - cFixedColumns;
-  if (mRow <= High(FShown)) and (mCell >= 0) and (mCell <= High(FShown[mRow].Cells)) and
-    FShown[mRow].Cells[mCell].Differs and not Item.Selected then
+  if Item.Selected or (mRow < 0) or (mRow > High(FShown)) then
+  begin
+    Exit;
+  end;
+  if (mCell < 0) or (mCell > High(FShown[mRow].Cells)) then
+  begin
+    Exit;
+  end;
+  if FShown[mRow].Cells[mCell].Differs then
   begin
     Sender.Canvas.Font.Style := [fsBold];
     Sender.Canvas.Font.Color := TAtlasUiTheme.TextColor(TAtlasSignalKind.Warn);
   end;
   // Ungespeichert (#3875): kursiv in eigener Farbe, auch zusammen mit einer Abweichung.
-  if (mRow <= High(FShown)) and (mCell >= 0) and (mCell <= High(FShown[mRow].Cells)) and
-    FShown[mRow].Cells[mCell].Pending and not Item.Selected then
+  if FShown[mRow].Cells[mCell].Pending then
   begin
     Sender.Canvas.Font.Style := Sender.Canvas.Font.Style + [fsItalic];
     Sender.Canvas.Font.Color := TAtlasUiTheme.TextColor(TAtlasSignalKind.Info);

@@ -162,6 +162,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   Winapi.Windows,
   System.Math,
   System.DateUtils,
@@ -257,6 +258,8 @@ begin
   Result.RowSelect := True;
   Result.HideSelection := False;
   Result.ShowColumnHeaders := True;
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListRows.RowIndexOf.
+  TAtlasListView.MakeSortable(Result);
   for mCaption in AColumns do
   begin
     mColumn := Result.Columns.Add;
@@ -332,10 +335,11 @@ var
 begin
   mList := FView.Parts.Commits;
   mCommits := FView.Development.Commits;
-  Result := (mList <> nil) and (mList.Selected <> nil) and (mList.Selected.Index <= High(mCommits));
+  Result := (mList <> nil) and (mList.Selected <> nil) and
+    (TAtlasListRows.RowIndexOf(mList.Selected) <= High(mCommits));
   if Result then
   begin
-    AEntry := mCommits[mList.Selected.Index];
+    AEntry := mCommits[TAtlasListRows.RowIndexOf(mList.Selected)];
   end
   else
   begin
@@ -353,7 +357,7 @@ begin
     Exit;
   end;
   // Erst nach der Doppelklickzeit: Ein Doppelklick öffnet statt des Diffs.
-  FPending := mList.Selected.Index;
+  FPending := TAtlasListRows.RowIndexOf(mList.Selected);
   FTimer.Enabled := False;
   FTimer.Enabled := True;
 end;
@@ -477,20 +481,20 @@ begin
   end;
   // Wechseln nur zu einem anderen als dem aktuellen Branch.
   FParts.Switch.Enabled := (FParts.Branches.Selected <> nil) and
-    (FParts.Branches.Selected.Index <= High(FDevelopment.Branches)) and
-    not FDevelopment.Branches[FParts.Branches.Selected.Index].Current;
+    (TAtlasListRows.RowIndexOf(FParts.Branches.Selected) <= High(FDevelopment.Branches)) and
+    not FDevelopment.Branches[TAtlasListRows.RowIndexOf(FParts.Branches.Selected)].Current;
 end;
 
 procedure TAtlasIssueDevelopmentView.SwitchClick(Sender: TObject);
 begin
   if (FParts.Branches = nil) or (FParts.Branches.Selected = nil) or
-    (FParts.Branches.Selected.Index > High(FDevelopment.Branches)) then
+    (TAtlasListRows.RowIndexOf(FParts.Branches.Selected) > High(FDevelopment.Branches)) then
   begin
     Exit;
   end;
   if Assigned(FEvents.SwitchBranch) then
   begin
-    FEvents.SwitchBranch(FDevelopment.Branches[FParts.Branches.Selected.Index]);
+    FEvents.SwitchBranch(FDevelopment.Branches[TAtlasListRows.RowIndexOf(FParts.Branches.Selected)]);
   end;
 end;
 
@@ -865,13 +869,13 @@ end;
 procedure TAtlasIssueDevelopmentView.PullsDblClick(Sender: TObject);
 begin
   if (FParts.Pulls = nil) or (FParts.Pulls.Selected = nil) or
-    (FParts.Pulls.Selected.Index > High(FDevelopment.Tracker.Pulls)) then
+    (TAtlasListRows.RowIndexOf(FParts.Pulls.Selected) > High(FDevelopment.Tracker.Pulls)) then
   begin
     Exit;
   end;
   if Assigned(FEvents.OpenPull) then
   begin
-    FEvents.OpenPull(FDevelopment.Tracker.Pulls[FParts.Pulls.Selected.Index]);
+    FEvents.OpenPull(FDevelopment.Tracker.Pulls[TAtlasListRows.RowIndexOf(FParts.Pulls.Selected)]);
   end;
 end;
 

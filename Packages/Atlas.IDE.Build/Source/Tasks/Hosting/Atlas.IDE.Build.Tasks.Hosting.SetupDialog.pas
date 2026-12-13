@@ -87,6 +87,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView.Rows,
   System.Types,
   System.Math,
   Atlas.IDE.Build.Tasks.Contract;
@@ -192,6 +193,8 @@ begin
   FList.ReadOnly := True;
   FList.RowSelect := True;
   FList.HideSelection := False;
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zum Stand über TAtlasListRows.RowIndexOf.
+  FList.Sortable := True;
   FList.AddColumn(FTexts.ColumnCommand, cCommandWidth);
   FList.AddColumn(FTexts.ColumnGroup, cGroupWidth);
   FList.AddColumn(FTexts.ColumnMatcher, cMatcherWidth);
@@ -377,6 +380,7 @@ begin
     finally
       FList.Items.EndUpdate;
     end;
+    TAtlasListView.ResortList(FList);
   finally
     FUpdating := False;
   end;
@@ -400,7 +404,11 @@ var
   mItem: TListItem;
   mCandidate: TAtlasTaskCandidate;
 begin
-  mItem := FList.Items[AIndex];
+  mItem := TAtlasListRows.FindRow(FList, AIndex);
+  if mItem = nil then
+  begin
+    Exit;
+  end;
   mCandidate := FModel.Candidate(AIndex);
   mItem.Caption := mCandidate.CommandLine;
   mItem.SubItems[0] := FTexts.GroupName(mCandidate.Group);
@@ -414,7 +422,7 @@ var
   mCandidate: TAtlasTaskCandidate;
   mEditable: Boolean;
 begin
-  mEditable := (AItem <> nil) and FModel.IsNew(AItem.Index);
+  mEditable := (AItem <> nil) and FModel.IsNew(TAtlasListRows.RowIndexOf(AItem));
   FGroup.Enabled := mEditable;
   FMatcher.Enabled := mEditable;
   if AItem = nil then
@@ -423,7 +431,7 @@ begin
     FMatcher.ItemIndex := -1;
     Exit;
   end;
-  mCandidate := FModel.Candidate(AItem.Index);
+  mCandidate := FModel.Candidate(TAtlasListRows.RowIndexOf(AItem));
   FGroup.ItemIndex := IndexOfGroup(mCandidate.Group);
   FMatcher.ItemIndex := IndexOfMatcher(mCandidate.Matcher);
 end;
@@ -465,13 +473,13 @@ begin
   begin
     Exit;
   end;
-  FModel.SetChecked(AItem.Index, AItem.Checked);
+  FModel.SetChecked(TAtlasListRows.RowIndexOf(AItem), AItem.Checked);
   // Ein vorhandener Name lässt sich nicht anhaken.
-  if AItem.Checked <> FModel.Checked(AItem.Index) then
+  if AItem.Checked <> FModel.Checked(TAtlasListRows.RowIndexOf(AItem)) then
   begin
     FUpdating := True;
     try
-      AItem.Checked := FModel.Checked(AItem.Index);
+      AItem.Checked := FModel.Checked(TAtlasListRows.RowIndexOf(AItem));
     finally
       FUpdating := False;
     end;
@@ -488,17 +496,17 @@ begin
   end;
   if (Sender = FGroup) and (FGroup.ItemIndex >= 0) then
   begin
-    FModel.SetGroup(FList.Selected.Index, cGroups[FGroup.ItemIndex]);
+    FModel.SetGroup(TAtlasListRows.RowIndexOf(FList.Selected), cGroups[FGroup.ItemIndex]);
   end
   else if (Sender = FMatcher) and (FMatcher.ItemIndex >= 0) then
   begin
-    FModel.SetMatcher(FList.Selected.Index, cMatcherKinds[FMatcher.ItemIndex]);
+    FModel.SetMatcher(TAtlasListRows.RowIndexOf(FList.Selected), cMatcherKinds[FMatcher.ItemIndex]);
   end
   else
   begin
     Exit;
   end;
-  UpdateRow(FList.Selected.Index);
+  UpdateRow(TAtlasListRows.RowIndexOf(FList.Selected));
   UpdateState;
 end;
 

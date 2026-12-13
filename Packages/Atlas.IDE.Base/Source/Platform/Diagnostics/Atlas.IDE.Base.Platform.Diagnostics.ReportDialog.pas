@@ -35,6 +35,7 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Package,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Base.Platform.Diagnostics.HangEvaluation;
 
 type
@@ -63,7 +64,7 @@ type
     TParts = record
       Description: TMemo;
       Checks: array[TAtlasPackagePart] of TCheckBox;
-      List: TListView;
+      List: TAtlasListView;
       Summary: TLabel;
       FolderLabel: TLabel;
       Status: TLabel;
@@ -124,7 +125,7 @@ type
     property Files: TAtlasPackageFiles read FFiles;
     property ZipFile: string read FZipFile;
     property Description: TMemo read FParts.Description;
-    property List: TListView read FParts.List;
+    property List: TAtlasListView read FParts.List;
     property SummaryLabel: TLabel read FParts.Summary;
     property StatusLabel: TLabel read FParts.Status;
     property ZipButton: TButton read FParts.ZipButton;
@@ -138,7 +139,6 @@ type
 implementation
 
 uses
-  Atlas.Vcl.Controls.ListView,
   System.Math,
   Vcl.Dialogs,
   Atlas.Plugin.Settings.Values,
@@ -425,9 +425,10 @@ end;
 procedure TAtlasReportDialog.CreateList;
 var
   mColumn: TListColumn;
-  mList: TListView;
+  mList: TAtlasListView;
 begin
   mList := TAtlasListView.Create(Self);
+  mList.Sortable := True;
   mList.Parent := Self;
   mList.Align := alClient;
   mList.AlignWithMargins := True;
@@ -494,7 +495,7 @@ procedure TAtlasReportDialog.ViewClick(Sender: TObject);
 begin
   if FParts.List.Selected <> nil then
   begin
-    ViewFile(FParts.List.Selected.Index);
+    ViewFile(FParts.List.SelectedRow);
   end;
 end;
 
@@ -583,6 +584,7 @@ begin
     end;
   finally
     FParts.List.Items.EndUpdate;
+    FParts.List.Resort;
   end;
   if Length(FFiles) = 0 then
   begin

@@ -65,6 +65,7 @@ begin
   FProcesses := AProcesses;
   mRow := AddRow(cListHeight);
   FList := TAtlasListView.Create(Self);
+  FList.Sortable := True;
   FList.Parent := mRow;
   FList.Align := alClient;
   FList.ReadOnly := True;
@@ -116,6 +117,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
   if FList.Items.Count > 0 then
   begin
@@ -147,7 +149,7 @@ begin
   try
     if (mDialog.ShowModal = mrOk) and (mDialog.List.Selected <> nil) then
     begin
-      Result := mDialog.List.Selected.Index;
+      Result := mDialog.List.SelectedRow;
     end;
   finally
     mDialog.Free;

@@ -37,6 +37,8 @@ type
     procedure ThemedDialogWithFillingHintColumn;
     [Test]
     procedure KeylessRowsAndAssignOnlyForAtlas;
+    [Test]
+    procedure ColumnClickSortsShownRowsStably;
   end;
 
 implementation
@@ -47,6 +49,7 @@ uses
   Vcl.Graphics,
   Vcl.Forms,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Theme.Service,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Commands.KeyMap,
@@ -79,6 +82,22 @@ begin
       TAtlasKeyProvenance.Create(TAtlasKeyOrigin.Plugin, 'CnWizards_D120', TAtlasKeyContext.Editor,
       TAtlasKeySource.Binding, 'Editor.16452', 101))];
   TAtlasKeyMap.Analyze(Result);
+end;
+
+/// <summary>„3,2,0,1“ aus den Indizes.</summary>
+function JoinShown(const AShown: TArray<Integer>): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 0 to High(AShown) do
+  begin
+    if mIndex > 0 then
+    begin
+      Result := Result + ',';
+    end;
+    Result := Result + IntToStr(AShown[mIndex]);
+  end;
 end;
 
 { TAtlasKeyMapWindowTests }
@@ -335,6 +354,27 @@ begin
       'Hinweis nimmt die übrige Breite');
     mWindow.Width := mWindow.Width + mWindow.ScaleValue(200);
     Assert.AreEqual(mWindow.List.ClientWidth - mFixed, Integer(mWindow.List.Columns[5].Width), 'wächst mit');
+  finally
+    mWindow.Free;
+  end;
+end;
+
+procedure TAtlasKeyMapWindowTests.ColumnClickSortsShownRowsStably;
+var
+  mWindow: TAtlasKeyMapWindow;
+begin
+  // Virtuelle Liste (#3878): Die Datenquelle ordnet Shown um, gleiche Tasten bleiben in ihrer Reihenfolge.
+  mWindow := TAtlasKeyMapWindow.CreateKeyMap(nil);
+  try
+    mWindow.SetItems(Sample);
+    Assert.IsTrue(mWindow.List.Sortable);
+    mWindow.List.SortBy(0, False);
+    Assert.AreEqual('3,2,0,1', JoinShown(mWindow.Shown), 'Taste aufsteigend');
+    mWindow.List.SortBy(0, True);
+    Assert.AreEqual('0,1,2,3', JoinShown(mWindow.Shown), 'absteigend, Gleichstand stabil');
+    // Neues Filtern behält die Sortierung.
+    mWindow.SetItems(Sample);
+    Assert.AreEqual('0,1,2,3', JoinShown(mWindow.Shown), 'nach neuem Füllen');
   finally
     mWindow.Free;
   end;

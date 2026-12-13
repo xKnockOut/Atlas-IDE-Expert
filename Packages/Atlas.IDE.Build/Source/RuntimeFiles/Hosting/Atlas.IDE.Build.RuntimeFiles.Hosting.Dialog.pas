@@ -74,6 +74,7 @@ begin
     TAtlasSignalKind.Info);
   mList := AddRow(cListHeight);
   FList := TAtlasListView.Create(Self);
+  FList.Sortable := True;
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;
   FList.RowSelect := True;
@@ -136,6 +137,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
   if FReport.TableError <> '' then
   begin

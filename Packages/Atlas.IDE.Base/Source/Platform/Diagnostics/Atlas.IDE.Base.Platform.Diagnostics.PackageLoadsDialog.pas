@@ -75,6 +75,7 @@ begin
   FSummary.ShowAccelChar := False;
   mList := AddRow(cListHeight);
   FList := TAtlasListView.Create(Self);
+  FList.Sortable := True;
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;
   FList.RowSelect := True;
@@ -189,6 +190,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
 end;
 

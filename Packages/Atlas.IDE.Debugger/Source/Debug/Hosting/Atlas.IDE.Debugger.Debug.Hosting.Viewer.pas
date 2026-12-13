@@ -52,13 +52,14 @@ type
     FText: TMemo;
     FMenu: TPopupMenu;
     FView: TAtlasVisualizerView;
+    /// <summary>Zeilen der Tabelle in der Reihenfolge der Anzeige (sortiert per Spaltenkopf, #3878).</summary>
+    FTableRows: TArray<TArray<string>>;
     FOnClosed: TNotifyEvent;
     procedure BuildListAndTree;
     procedure BuildImageAndText;
     procedure ListData(Sender: TObject; AItem: TListItem);
     procedure AllFieldsClick(Sender: TObject);
-    /// <summary>Angezeigte Tabellenzeilen: AllRows mit „Alle Felder“, sonst Rows.</summary>
-    function CurrentRows: TArray<TArray<string>>;
+    procedure ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
     procedure ContentKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
     procedure CopyClick(Sender: TObject);
     procedure ViewerClose(Sender: TObject; var AAction: TCloseAction);
@@ -92,6 +93,7 @@ implementation
 
 uses
   System.Types,
+  Atlas.Vcl.Controls.ListView.Sort,
   System.Math,
   Vcl.Clipbrd,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
@@ -108,6 +110,56 @@ const
   cIndexWidth = 56;
   cColumnWidth = 160;
   cFillMinWidth = 120;
+
+/// <summary>Zellen der Tabellenzeilen ARows für TAtlasListSort.SortedOrder; '' außerhalb.</summary>
+function TableCell(const ARows: TArray<TArray<string>>): TAtlasCellText;
+var
+  mRows: TArray<TArray<string>>;
+begin
+  mRows := ARows;
+  Result :=
+    function(ARow, AColumn: Integer): string
+    begin
+      Result := '';
+      if (AColumn >= 0) and (AColumn <= High(mRows[ARow])) then
+      begin
+        Result := mRows[ARow][AColumn];
+      end;
+    end;
+end;
+
+/// <summary>Angezeigte Tabellenzeilen von AView: AllRows mit „Alle Felder“ (AAllFields), sonst Rows.</summary>
+function ShownRows(const AView: TAtlasVisualizerView; AAllFields: TCheckBox): TArray<TArray<string>>;
+begin
+  if AAllFields.Visible and AAllFields.Checked then
+  begin
+    Result := AView.AllRows;
+  end
+  else
+  begin
+    Result := AView.Rows;
+  end;
+end;
+
+/// <summary>ARows in der Reihenfolge der Sortierung von AList (unsortiert: unverändert).</summary>
+function SortedTable(const ARows: TArray<TArray<string>>; AList: TAtlasListView): TArray<TArray<string>>;
+var
+  mOrder: TArray<Integer>;
+  mIndex: Integer;
+begin
+  Result := ARows;
+  if AList.SortColumn < 0 then
+  begin
+    Exit;
+  end;
+  mOrder := TAtlasListSort.SortedOrder(Length(ARows), TableCell(ARows), AList.SortColumn, AList.SortDescending);
+  Result := nil;
+  SetLength(Result, Length(mOrder));
+  for mIndex := 0 to High(mOrder) do
+  begin
+    Result[mIndex] := ARows[mOrder[mIndex]];
+  end;
+end;
 
 /// <summary>AControl oben in AForm, mit Rand Gap seitlich und ATopGap oben.</summary>
 procedure PlaceTop(AControl: TControl; AForm: TForm; ATopGap: Integer);
@@ -210,6 +262,7 @@ begin
   FList.MultiSelect := True;
   FList.HideSelection := False;
   FList.OnData := ListData;
+  FList.OnSortRequest := ListSortRequest;
   FList.OnKeyDown := ContentKeyDown;
   FList.PopupMenu := FMenu;
 
@@ -253,7 +306,7 @@ begin
     AItem.Caption := TAtlasDebugVisualizersSlot.Get.HexLineAt(FView.Bytes, AItem.Index);
     Exit;
   end;
-  mRows := CurrentRows;
+  mRows := FTableRows;
   if (AItem.Index < 0) or (AItem.Index >= Length(mRows)) then
   begin
     Exit;
@@ -278,16 +331,28 @@ begin
   end;
 end;
 
-function TAtlasDebugViewer.CurrentRows: TArray<TArray<string>>;
+procedure TAtlasDebugViewer.ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+var
+  mSelected: Pointer;
+  mIndex, mShown: Integer;
 begin
-  if FAllFields.Visible and FAllFields.Checked then
+  // Gewählte Zeile nach dem Sortieren wieder wählen (#3878): Die Zeilen sind dieselben Arrays, nur umgestellt.
+  mSelected := nil;
+  if (FList.ItemIndex >= 0) and (FList.ItemIndex <= High(FTableRows)) then
   begin
-    Result := FView.AllRows;
-  end
-  else
-  begin
-    Result := FView.Rows;
+    mSelected := Pointer(FTableRows[FList.ItemIndex]);
   end;
+  FTableRows := SortedTable(ShownRows(FView, FAllFields), FList);
+  mShown := -1;
+  for mIndex := 0 to High(FTableRows) do
+  begin
+    if (mSelected <> nil) and (Pointer(FTableRows[mIndex]) = mSelected) then
+    begin
+      mShown := mIndex;
+    end;
+  end;
+  FList.Invalidate;
+  FList.SelectShownIndex(mShown);
 end;
 
 procedure TAtlasDebugViewer.ContentKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
@@ -358,7 +423,11 @@ begin
     // Die letzte Spalte füllt den Rest.
     FList.FillColumn(FList.Columns.Count - 1, cFillMinWidth);
     FList.ShowColumnHeaders := True;
-    FList.Items.Count := Length(CurrentRows);
+    // Tabellen sortieren per Spaltenkopf; die Spalten sind neu, also ohne Sortierung.
+    FList.Sortable := True;
+    FList.MarkSorted(-1, False);
+    FTableRows := SortedTable(ShownRows(FView, FAllFields), FList);
+    FList.Items.Count := Length(FTableRows);
   finally
     FList.Items.EndUpdate;
   end;
@@ -375,6 +444,9 @@ begin
     FList.AddColumn('', cFillMinWidth);
     FList.FillColumn(0, cFillMinWidth);
     FList.ShowColumnHeaders := False;
+    // Hex-Zeilen folgen den Adressen.
+    FList.Sortable := False;
+    FList.MarkSorted(-1, False);
     FList.Items.Count := TAtlasDebugVisualizersSlot.Get.HexLineCount(Length(FView.Bytes));
   finally
     FList.Items.EndUpdate;
@@ -438,9 +510,9 @@ begin
   begin
     Result := TAtlasDebugVisualizersSlot.Get.HexLineAt(FView.Bytes, AIndex);
   end
-  else if (AIndex >= 0) and (AIndex < Length(CurrentRows)) then
+  else if (AIndex >= 0) and (AIndex < Length(FTableRows)) then
   begin
-    Result := string.Join(#9, CurrentRows[AIndex]);
+    Result := string.Join(#9, FTableRows[AIndex]);
   end
   else
   begin

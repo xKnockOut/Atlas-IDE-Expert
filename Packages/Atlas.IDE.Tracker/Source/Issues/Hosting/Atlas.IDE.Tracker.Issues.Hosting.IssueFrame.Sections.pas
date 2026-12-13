@@ -96,6 +96,7 @@ implementation
 uses
   System.Generics.Collections,
   System.UITypes,
+  Atlas.Vcl.Controls.ListView.Rows,
   Winapi.Windows,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
@@ -789,10 +790,11 @@ var
 begin
   ALink := Default(TAtlasTrackerLink);
   mList := FContent.Links;
-  Result := (mList <> nil) and (mList.Selected <> nil) and (mList.Selected.Index <= High(FState.Details.Links));
+  Result := (mList <> nil) and (mList.Selected <> nil) and
+    (TAtlasListRows.RowIndexOf(mList.Selected) <= High(FState.Details.Links));
   if Result then
   begin
-    ALink := FState.Details.Links[mList.Selected.Index];
+    ALink := FState.Details.Links[TAtlasListRows.RowIndexOf(mList.Selected)];
   end;
 end;
 
@@ -836,10 +838,10 @@ begin
   AAttachment := Default(TAtlasTrackerAttachment);
   mList := FContent.Attachments;
   Result := (mList <> nil) and (mList.Selected <> nil) and
-    (mList.Selected.Index <= High(FState.Details.Attachments));
+    (TAtlasListRows.RowIndexOf(mList.Selected) <= High(FState.Details.Attachments));
   if Result then
   begin
-    AAttachment := FState.Details.Attachments[mList.Selected.Index];
+    AAttachment := FState.Details.Attachments[TAtlasListRows.RowIndexOf(mList.Selected)];
   end;
 end;
 

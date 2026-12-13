@@ -418,6 +418,8 @@ begin
   FList.Checkboxes := True;
   FList.ReadOnly := True;
   FList.RowSelect := True;
+  // Klick auf den Spaltenkopf sortiert (#3878); die Zeilen tragen ihren Eintrag in Data.
+  TAtlasListView.MakeSortable(FList);
   FList.OnClick := ListChanged;
   FList.OnKeyUp := ListKeyUp;
   TAtlasListView.AddColumnTo(FList, TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsImportColKey), cKeyWidth);
@@ -619,6 +621,7 @@ begin
   finally
     FList.Items.EndUpdate;
   end;
+  TAtlasListView.ResortList(FList);
   SyncChecks;
 end;
 

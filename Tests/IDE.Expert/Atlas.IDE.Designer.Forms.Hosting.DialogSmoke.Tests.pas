@@ -41,12 +41,22 @@ type
     procedure Space;
     [Test]
     procedure Texts;
+    [Test]
+    procedure TextsColumnClickReversesWithArrow;
+    /// <summary>#3878: Nach dem Sortieren treffen Häkchen und Ergebnis die Zeile der Daten.</summary>
+    [Test]
+    procedure AnchorsSortedChecksHitTheRightRow;
+    /// <summary>#3878: Nach dem Sortieren ersetzt die Aktion die gewählte Schrift bzw. Farbe der Daten.</summary>
+    [Test]
+    procedure FontsSortedReplaceHitsTheRightRow;
   end;
 
 implementation
 
 uses
+  System.SysUtils, // TStringHelper (StartsWith); ohne die Unit E2018
   System.Types,
+  Atlas.Vcl.Controls.ListView,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Designer.Forms.Contract.Layout,
   Atlas.IDE.Designer.Forms.Contract.FontsColors,
@@ -88,6 +98,81 @@ begin
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(1, Integer(Length(mDialog.Checked)));
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasDesignerDialogSmokeTests.AnchorsSortedChecksHitTheRightRow;
+var
+  mOffered, mShown: TAtlasAnchorRow;
+  mDialog: TAtlasAnchorDialog;
+  mList: TAtlasListView;
+  mChecked: TArray<Boolean>;
+begin
+  mOffered := Default(TAtlasAnchorRow);
+  mOffered.Name := 'Abbruch';
+  mOffered.Anchors := '[akRight, akBottom]';
+  mOffered.Offered := True;
+  mShown := Default(TAtlasAnchorRow);
+  mShown.Name := 'Panel1';
+  mShown.Anchors := '[akLeft, akTop]';
+  mDialog := TAtlasAnchorDialog.CreateDialog(nil, TArray<TAtlasAnchorRow>.Create(mOffered, mShown), nil);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mList := mDialog.List as TAtlasListView;
+    Assert.IsTrue(mList.Sortable);
+    mList.SortBy(0, True);
+    Assert.AreEqual('Panel1', mList.Items[0].Caption, 'absteigend');
+    // Panel1 ist nicht angeboten: der Haken springt zurück.
+    mList.Items[0].Checked := True;
+    Assert.IsFalse(mList.Items[0].Checked, 'nicht angeboten');
+    mChecked := mDialog.Checked;
+    Assert.IsTrue(mChecked[0], 'Abbruch bleibt gewählt (Reihenfolge der Daten)');
+    Assert.IsFalse(mChecked[1]);
+    mList.Items[1].Checked := False;
+    mChecked := mDialog.Checked;
+    Assert.IsFalse(mChecked[0], 'Haken der unteren Zeile trifft Abbruch');
+  finally
+    mDialog.Free;
+  end;
+  mChecked := nil;
+end;
+
+procedure TAtlasDesignerDialogSmokeTests.FontsSortedReplaceHitsTheRightRow;
+var
+  mArial, mTahoma: TAtlasFontRow;
+  mBlue, mRed: TAtlasColorRow;
+  mDialog: TAtlasFontsDialog;
+  mList: TAtlasListView;
+begin
+  mTahoma := Default(TAtlasFontRow);
+  mTahoma.Font := TAtlasFontKey.Create('Tahoma', 8, 0, 'clWindowText');
+  mTahoma.Own := TArray<string>.Create('Label1');
+  mArial := Default(TAtlasFontRow);
+  mArial.Font := TAtlasFontKey.Create('Arial', 9, 0, 'clWindowText');
+  mArial.Own := TArray<string>.Create('Label2');
+  mRed := Default(TAtlasColorRow);
+  mRed.Color := 'clRed';
+  mRed.Components := TArray<string>.Create('Panel1');
+  mBlue := Default(TAtlasColorRow);
+  mBlue.Color := 'clBlue';
+  mBlue.Components := TArray<string>.Create('Panel2');
+  mDialog := TAtlasFontsDialog.CreateDialog(nil, 'Form1', TArray<TAtlasFontRow>.Create(mTahoma, mArial),
+    TArray<TAtlasColorRow>.Create(mRed, mBlue), nil);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mList := mDialog.Fonts as TAtlasListView;
+    mList.SortBy(0, False);
+    // TCaption ohne String-Helfer.
+    Assert.IsTrue(string(mList.Items[0].Caption).StartsWith('Arial'), mList.Items[0].Caption);
+    mList.Items[0].Selected := True;
+    Assert.AreEqual(1, mDialog.ChosenRow(False), 'Arial ist Zeile 1 der Daten');
+    mList := mDialog.Colors as TAtlasListView;
+    mList.SortBy(1, False);
+    Assert.AreEqual('clBlue', mList.Items[0].SubItems[0]);
+    mList.Items[0].Selected := True;
+    Assert.AreEqual(1, mDialog.ChosenRow(True), 'clBlue ist Zeile 1 der Daten');
   finally
     mDialog.Free;
   end;
@@ -276,6 +361,30 @@ begin
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(1, Integer(mDialog.List.Items.Count));
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasDesignerDialogSmokeTests.TextsColumnClickReversesWithArrow;
+var
+  mDialog: TAtlasTextsDialog;
+  mList: TAtlasListView;
+begin
+  // #3878: zweiter Klick auf dieselbe Spalte kehrt um, der Pfeil im Kopf folgt.
+  mDialog := TAtlasTextsDialog.CreateDialog(nil, 'Form1', TArray<TAtlasTextEntry>.Create(
+    TAtlasTextEntry.Create('Button1', 'TButton', 'Caption', 'Speichern', 'Panel1'),
+    TAtlasTextEntry.Create('Abbruch', 'TButton', 'Caption', 'Abbrechen', 'Panel1')), nil, nil);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mList := mDialog.List as TAtlasListView;
+    mDialog.List.OnColumnClick(mDialog.List, mDialog.List.Columns[0]);
+    Assert.AreEqual('Abbruch', mList.Items[0].Caption, 'aufsteigend');
+    Assert.AreEqual(0, mList.SortColumn);
+    Assert.IsFalse(mList.SortDescending);
+    mDialog.List.OnColumnClick(mDialog.List, mDialog.List.Columns[0]);
+    Assert.AreEqual('Button1', mList.Items[0].Caption, 'absteigend');
+    Assert.IsTrue(mList.SortDescending);
   finally
     mDialog.Free;
   end;

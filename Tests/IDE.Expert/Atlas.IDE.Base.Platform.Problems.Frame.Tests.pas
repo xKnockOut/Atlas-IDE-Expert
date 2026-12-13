@@ -42,6 +42,9 @@ type
     procedure SafeCompilerFixesShowTheBulbAndTheMenu;
     [Test]
     procedure ColumnsCanBeHiddenAndAreRemembered;
+    /// <summary>#3878: Klick auf den Spaltenkopf zeigt den Pfeil wie bei den übrigen Listen.</summary>
+    [Test]
+    procedure ColumnClickShowsSortArrow;
     [Test]
     procedure LiveAndPausedAndStatus;
     [Test]
@@ -85,6 +88,7 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.Vcl.Controls.ListView,
   System.UITypes, // TScrollStyle (der aus Vcl.StdCtrls ist veraltet, W1000)
   Winapi.Windows,
   Winapi.Messages,
@@ -558,6 +562,27 @@ begin
     // Ohne Compilermeldungen.
     Assert.AreEqual(2, Integer(mFrame.List.Items.Count));
     Assert.AreEqual(0, mLayout, 'Übernehmen der Einstellungen meldet nichts');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasProblemsFrameTests.ColumnClickShowsSortArrow;
+var
+  mHost: TForm;
+  mFrame: TAtlasProblemsFrame;
+  mList: TAtlasListView;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    mList := mFrame.List as TAtlasListView;
+    Assert.AreEqual(-1, mList.SortColumn, 'Vorgabe ohne Pfeil');
+    mFrame.List.OnColumnClick(mFrame.List, mFrame.List.Columns[1]);
+    Assert.AreEqual(1, mList.SortColumn);
+    Assert.IsFalse(mList.SortDescending);
+    mFrame.List.OnColumnClick(mFrame.List, mFrame.List.Columns[1]);
+    Assert.IsTrue(mList.SortDescending, 'zweiter Klick kehrt um');
   finally
     mHost.Free;
   end;

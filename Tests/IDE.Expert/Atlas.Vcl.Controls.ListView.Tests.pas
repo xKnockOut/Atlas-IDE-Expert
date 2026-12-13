@@ -4,16 +4,16 @@
 // einem DPI-Wechsel genau einmal skaliert (nicht doppelt), Sonderbreiten
 // unverändert, Berichtsansicht ohne eigene Farben; die füllende Spalte nimmt
 // die übrige Breite und wächst mit der Liste; Spalten nach Inhalt, Sortieren
-// per Spaltenkopf mit Zahlen als Zahlen; gepuffertes Zeichnen bleibt an, auch
+// per Spaltenkopf (Vergleich in Atlas.Vcl.Controls.ListView.Sort.Tests); gepuffertes Zeichnen bleibt an, auch
 // wenn die VCL die erweiterten Stile neu setzt. WM_ERASEBKGND füllt nichts am
-// Bildschirm (#3883), InvalidateRow macht nur die eine Zeile ungültig.
+// Bildschirm (#3883), TAtlasListRows.InvalidateRowIn macht nur die eine Zeile ungültig.
 
 interface
 
 uses
-  Winapi.Windows, // Inline-Funktion ListView_GetExtendedListViewStyle (H2443)
   DUnitX.TestFramework,
   Vcl.Forms,
+  Vcl.ComCtrls,
   Atlas.Vcl.Controls.ListView;
 
 type
@@ -22,7 +22,10 @@ type
   private
     FForm: TForm;
     FList: TAtlasListView;
+    FRequests: string;
     procedure AddRow(const ACells: array of string; AData: Integer);
+    procedure SortRequested(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+    procedure OwnItemClass(Sender: TCustomListView; var ItemClass: TListItemClass);
     /// <summary>Texte der Spalte AColumn in der Reihenfolge der Liste, mit Komma getrennt.</summary>
     function Column(AColumn: Integer): string;
   public
@@ -45,11 +48,17 @@ type
     [Test]
     procedure FitToContentCapsAndLeavesFillColumn;
     [Test]
-    procedure CompareNaturalTreatsDigitsAsNumbers;
-    [Test]
     procedure ColumnClickSortsAndSecondClickReverses;
     [Test]
-    procedure SortTieKeepsDataOrder;
+    procedure SortTieKeepsOrderInBothDirections;
+    [Test]
+    procedure VirtualListAsksDataSource;
+    [Test]
+    procedure ResortAppliesSortAfterRefill;
+    [Test]
+    procedure RowOfKeepsPositionAfterSort;
+    [Test]
+    procedure OwnItemClassStillHonoured;
     [Test]
     procedure MarkSortedSetsArrowWithoutMovingRows;
     [Test]
@@ -69,16 +78,16 @@ type
 implementation
 
 uses
+  Winapi.Windows, // Inline-Funktion ListView_GetExtendedListViewStyle (H2443)
   Winapi.Messages,
   Winapi.CommCtrl,
   System.Types,
   System.Classes,
-
   System.SysUtils,
   Vcl.Graphics,
   Vcl.Controls,
-  Vcl.ComCtrls,
-  Atlas.Plugin.Style.Scaling;
+  Atlas.Plugin.Style.Scaling,
+  Atlas.Vcl.Controls.ListView.Rows;
 
 type
   /// <summary>Zugriff auf ColClick (Klick auf den Spaltenkopf).</summary>
@@ -98,6 +107,7 @@ end;
 
 procedure TAtlasListViewTests.TearDown;
 begin
+  FRequests := '';
   FForm.Free;
   FForm := nil;
   FList := nil;
@@ -161,7 +171,7 @@ begin
   AddRow(['drei'], 2);
   FForm.Show;
   ValidateRect(FList.Handle, nil);
-  FList.InvalidateRow(1);
+  TAtlasListRows.InvalidateRowIn(FList, 1);
   mRow := Default(TRect);
   ListView_GetItemRect(FList.Handle, 1, mRow, LVIR_BOUNDS);
   mDirty := Default(TRect);
@@ -170,8 +180,8 @@ begin
   Assert.IsTrue(mDirty.Bottom <= mRow.Bottom, 'nichts unter der Zeile');
   // Außerhalb der Zeilen geschieht nichts.
   ValidateRect(FList.Handle, nil);
-  FList.InvalidateRow(5);
-  FList.InvalidateRow(-1);
+  TAtlasListRows.InvalidateRowIn(FList, 5);
+  TAtlasListRows.InvalidateRowIn(FList, -1);
   Assert.IsFalse(GetUpdateRect(FList.Handle, mDirty, False), 'nichts ungültig');
 end;
 
@@ -326,16 +336,6 @@ begin
     Integer(FList.Columns[1].Width), 'füllende Spalte nimmt den Rest');
 end;
 
-procedure TAtlasListViewTests.CompareNaturalTreatsDigitsAsNumbers;
-begin
-  Assert.IsTrue(TAtlasListView.CompareNatural('9 %', '15 %') < 0, '9 vor 15');
-  Assert.IsTrue(TAtlasListView.CompareNatural('2533 / 16000', '1245 / 16000') > 0, '2533 nach 1245');
-  Assert.IsTrue(TAtlasListView.CompareNatural('Datei2', 'datei10') < 0, 'ohne Groß-/Kleinschreibung');
-  Assert.AreEqual(0, TAtlasListView.CompareNatural('007', '7'), 'führende Nullen');
-  Assert.IsTrue(TAtlasListView.CompareNatural('abc', 'abcd') < 0, 'kürzer zuerst');
-  Assert.IsTrue(TAtlasListView.CompareNatural('', 'a') < 0, 'leer zuerst');
-end;
-
 procedure TAtlasListViewTests.ColumnClickSortsAndSecondClickReverses;
 begin
   FList.AddColumn('Auslöser', 100);
@@ -371,19 +371,101 @@ begin
   mItem := Default(THDItem);
   mItem.Mask := HDI_FORMAT;
   Header_GetItem(ListView_GetHeader(FList.Handle), 1, mItem);
-  Assert.IsTrue(mItem.fmt and HDF_SORTDOWN <> 0, 'Pfeil abwärts');
+  Assert.AreNotEqual(0, Integer(mItem.fmt and HDF_SORTDOWN), 'Pfeil abwärts');
 end;
 
-procedure TAtlasListViewTests.SortTieKeepsDataOrder;
+procedure TAtlasListViewTests.SortTieKeepsOrderInBothDirections;
 begin
   FList.AddColumn('Name', 100);
-  AddRow(['x'], 2);
-  AddRow(['x'], 0);
-  AddRow(['x'], 1);
+  FList.AddColumn('Wert', 60);
+  AddRow(['x', '1'], 2);
+  AddRow(['y', '2'], 0);
+  AddRow(['x', '1'], 1);
   FList.SortBy(0, False);
-  Assert.AreEqual(0, Integer(NativeInt(FList.Items[0].Data)));
+  Assert.AreEqual(2, Integer(NativeInt(FList.Items[0].Data)), 'aufsteigend: alte Reihenfolge');
   Assert.AreEqual(1, Integer(NativeInt(FList.Items[1].Data)));
-  Assert.AreEqual(2, Integer(NativeInt(FList.Items[2].Data)));
+  FList.SortBy(0, True);
+  Assert.AreEqual('y', FList.Items[0].Caption, 'absteigend');
+  Assert.AreEqual(2, Integer(NativeInt(FList.Items[1].Data)), 'absteigend: Gleichstand bleibt');
+  Assert.AreEqual(1, Integer(NativeInt(FList.Items[2].Data)));
+end;
+
+procedure TAtlasListViewTests.SortRequested(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+begin
+  FRequests := FRequests + Format('%d:%s;', [AColumn, BoolToStr(ADescending, True)]);
+end;
+
+procedure TAtlasListViewTests.VirtualListAsksDataSource;
+begin
+  FList.AddColumn('Name', 100);
+  FList.AddColumn('Wert', 60);
+  FList.OwnerData := True;
+  FList.HandleNeeded;
+  FList.Sortable := True;
+  TListViewAccess(FList).ColClick(FList.Columns[1]);
+  Assert.AreEqual('', FRequests, 'ohne Handler keine Anfrage');
+  FList.OnSortRequest := SortRequested;
+  TListViewAccess(FList).ColClick(FList.Columns[0]);
+  TListViewAccess(FList).ColClick(FList.Columns[0]);
+  Assert.AreEqual('0:False;0:True;', FRequests);
+  Assert.AreEqual(0, FList.SortColumn);
+  Assert.IsTrue(FList.SortDescending);
+end;
+
+procedure TAtlasListViewTests.ResortAppliesSortAfterRefill;
+begin
+  FList.AddColumn('Name', 100);
+  FList.Resort;
+  AddRow(['b'], 0);
+  AddRow(['a'], 1);
+  Assert.AreEqual('b,a', Column(0), 'ohne Sortierung bleibt die Reihenfolge');
+  FList.SortBy(0, True);
+  FList.Items.Clear;
+  AddRow(['a'], 0);
+  AddRow(['c'], 1);
+  AddRow(['b'], 2);
+  FList.Resort;
+  Assert.AreEqual('c,b,a', Column(0), 'nach neuem Füllen');
+end;
+
+procedure TAtlasListViewTests.RowOfKeepsPositionAfterSort;
+begin
+  FList.AddColumn('Name', 100);
+  AddRow(['c'], 0);
+  AddRow(['a'], 0);
+  AddRow(['b'], 0);
+  Assert.AreEqual(-1, FList.RowOf(nil), 'nil');
+  FList.SortBy(0, False);
+  Assert.AreEqual('a,b,c', Column(0));
+  Assert.AreEqual(1, FList.RowOf(FList.Items[0]), 'a wurde als zweite angefügt');
+  Assert.AreEqual(0, FList.RowOf(FList.Items[2]), 'c als erste');
+  Assert.AreEqual('b', FList.ItemOfRow(2).Caption);
+  Assert.IsNull(FList.ItemOfRow(3), 'außerhalb');
+  FList.SelectDataRow(0);
+  Assert.AreEqual('c', FList.Selected.Caption);
+  Assert.AreEqual(0, FList.SelectedRow);
+  FList.Items.Clear;
+  AddRow(['neu'], 0);
+  Assert.AreEqual(0, FList.RowOf(FList.Items[0]), 'nach Clear wieder ab null');
+end;
+
+type
+  /// <summary>Eigene Zeilenklasse für OnCreateItemClass.</summary>
+  TOwnListItem = class(TListItem);
+
+procedure TAtlasListViewTests.OwnItemClass(Sender: TCustomListView; var ItemClass: TListItemClass);
+begin
+  ItemClass := TOwnListItem;
+end;
+
+procedure TAtlasListViewTests.OwnItemClassStillHonoured;
+begin
+  FList.AddColumn('Name', 100);
+  FList.OnCreateItemClass := OwnItemClass;
+  AddRow(['b'], 0);
+  AddRow(['a'], 0);
+  Assert.IsTrue(FList.Items[0] is TOwnListItem, 'eigene Klasse');
+  Assert.AreEqual(1, FList.RowOf(FList.Items[1]), 'RowOf nimmt dann Index');
 end;
 
 procedure TAtlasListViewTests.RowsTextJoinsCellsWithTab;

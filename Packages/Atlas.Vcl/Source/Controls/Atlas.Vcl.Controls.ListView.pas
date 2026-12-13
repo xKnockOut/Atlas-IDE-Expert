@@ -20,8 +20,19 @@
 // - Sortable: Klick auf den Spaltenkopf sortiert nach dieser Spalte, ein
 //   zweiter Klick kehrt um; Zahlen im Text zählen als Zahlen („9 %“ vor
 //   „15 %“). Der Pfeil im Kopf zeigt Spalte und Richtung. Gleichstand
-//   entscheiden die anderen Spalten, dann Data (die Sortierung von Windows ist
-//   nicht stabil). Nicht für virtuelle Listen (OwnerData).
+//   entscheiden die anderen Spalten, dann die Reihenfolge vor dem Sortieren
+//   (die Sortierung von Windows ist nicht stabil, #3878). Zahlen mit Einheit
+//   („1,7 MB“, „454 KB“, „12 ms“, „9 %“) zählen als Werte, Größen in Bytes.
+//   Vergleich und Reihenfolge: TAtlasListSort (Atlas.Vcl.Controls.ListView.Sort).
+//   Virtuelle Listen (OwnerData) sortiert die Datenquelle über OnSortRequest;
+//   danach zeichnet die Liste neu. Resort wendet die Sortierung nach neuem
+//   Füllen wieder an. Listen mit fachlicher Reihenfolge (Aufrufstapel,
+//   Zeitachse, Rangliste) lassen Sortable aus.
+// - Zeilennummer bleibt beim Sortieren: Jede Zeile merkt sich beim Anfügen
+//   (Items.Add) ihre Position. Fenster, die Zeilen über die Position ihren
+//   Daten zuordnen, fragen RowOf/SelectedRow/ItemOfRow statt Item.Index.
+//   Nur Items.Add zählt (nicht Items.Insert); mit OnCreateItemClass gilt Index.
+//   Für jede TListView: TAtlasListRows (Atlas.Vcl.Controls.ListView.Rows).
 // - Gepuffert gezeichnet (LVS_EX_DOUBLEBUFFER): Beim Überfahren mit der Maus
 //   zeichnet die Liste unter dem IDE-Stil die Zeilen neu und flackerte ohne
 //   Puffer. Die VCL setzt die erweiterten Stile bei Änderungen (RowSelect,
@@ -31,7 +42,7 @@
 //   der IDE, die die ganze ungültige Fläche vorbei am Puffer füllten; unter
 //   dem dunklen Thema blitzte die Tabelle bei jedem Klick und Überfahren leer
 //   auf. WndProc beantwortet die Nachricht vorher, solange der Puffer an ist.
-// - InvalidateRow: nur eine Zeile neu zeichnen (alte und neue Auswahl einer
+// - TAtlasListRows.InvalidateRowIn: nur eine Zeile neu zeichnen (alte und neue Auswahl einer
 //   Zelle), statt der ganzen Liste.
 // Für DFM-Frames bleibt TListView (kein Design-Time-Package).
 
@@ -40,25 +51,28 @@ interface
 uses
   Winapi.Messages,
   System.Classes,
+  System.Generics.Collections,
   Vcl.ComCtrls;
 
 type
+  /// <summary>Virtuelle Liste: Die Datenquelle soll nach Spalte AColumn sortieren (#3878).</summary>
+  TAtlasListSortEvent = procedure(Sender: TObject; AColumn: Integer; ADescending: Boolean) of object;
+
   TAtlasListView = class(TListView)
   private
+    FOnSortRequest: TAtlasListSortEvent;
+    /// <summary>Position jeder Zeile vor dem Sortieren (nur während SortBy), für stabilen Gleichstand.</summary>
+    FOrder: TDictionary<TListItem, Integer>;
     FFillColumn: Integer;
     FFillMinWidth96: Integer;
     FSortable: Boolean;
     FSortColumn: Integer;
     FSortDescending: Boolean;
-    class function CellText(AItem: TListItem; AColumn: Integer): string; static;
-    /// <summary>Position hinter der Ziffernfolge ab AFrom.</summary>
-    class function DigitsEnd(const AText: string; AFrom: Integer): Integer; static;
-    /// <summary>Ziffernfolgen als Zahlen vergleichen (führende Nullen zählen nicht, ohne Überlauf).</summary>
-    class function CompareDigits(const ALeft, ARight: string): Integer; static;
     function CompareCells(AItem1, AItem2: TListItem): Integer;
     procedure CompareRows(Sender: TObject; Item1, Item2: TListItem; Data: Integer; var Compare: Integer);
     procedure ShowSortMark;
   protected
+    function CreateListItem: TListItem; override;
     procedure ChangeScale(AM, AD: Integer; AIsDpiChange: Boolean); override;
     procedure Resize; override;
     procedure CreateWnd; override;
@@ -74,9 +88,18 @@ type
     procedure FitColumns;
     /// <summary>Zeile AIndex wählen und fokussieren; außerhalb der Zeilen bleibt die Auswahl, wie sie ist.</summary>
     procedure SelectRow(AIndex: Integer);
-    /// <summary>Nur die Zeile AIndex neu zeichnen, ohne zu löschen; ohne Fenster oder außerhalb der Zeilen nichts.
-    /// </summary>
-    procedure InvalidateRow(AIndex: Integer);
+    /// <summary>Position, an der AItem angefügt wurde (unabhängig von der Sortierung); nil: -1.</summary>
+    function RowOf(AItem: TListItem): Integer;
+    /// <summary>Sortable an AList setzen, wenn sie eine TAtlasListView ist.</summary>
+    class procedure MakeSortable(AList: TListView); static;
+    /// <summary>Resort an AList, wenn sie eine TAtlasListView ist.</summary>
+    class procedure ResortList(AList: TListView); static;
+    /// <summary>RowOf(Selected).</summary>
+    function SelectedRow: Integer;
+    /// <summary>Zeile, die an Position ARow angefügt wurde; nil, wenn es sie nicht gibt.</summary>
+    function ItemOfRow(ARow: Integer): TListItem;
+    /// <summary>Zeile ARow (Position beim Anfügen) wählen, fokussieren und zeigen.</summary>
+    procedure SelectDataRow(ARow: Integer);
     /// <summary>Spalte mit Überschrift ACaption und Breite AWidth96 in logischen Pixeln anfügen; negative
     /// Breiten (LVSCW_AUTOSIZE, LVSCW_AUTOSIZE_USEHEADER) bleiben unverändert.</summary>
     function AddColumn(const ACaption: string; AWidth96: Integer; AAlignment: TAlignment): TListColumn; overload;
@@ -92,17 +115,23 @@ type
     procedure FitColumnsToContent(AMaxWidth96: Integer);
     /// <summary>Nach Spalte AColumn sortieren (-1: nicht sortiert) und den Pfeil im Kopf setzen.</summary>
     procedure SortBy(AColumn: Integer; ADescending: Boolean);
+    /// <summary>Die aktuelle Sortierung erneut anwenden (nach neuem Füllen); ohne Sortierung nichts.</summary>
+    procedure Resort;
     /// <summary>Nur den Pfeil im Kopf auf Spalte AColumn setzen (-1: keiner), ohne die Zeilen
     /// umzustellen: für Listen, die der Aufrufer selbst sortiert (z. B. Größen nach Bytes statt nach Text).</summary>
     procedure MarkSorted(AColumn: Integer; ADescending: Boolean);
-    /// <summary>Vergleich wie im Explorer: Ziffernfolgen als Zahlen, sonst ohne Groß-/Kleinschreibung.</summary>
-    class function CompareNatural(const ALeft, ARight: string): Integer; static;
+    /// <summary>Virtuelle Liste: nur die Anzeigezeile AIndex wählen, fokussieren und in Sicht holen (-1: keine);
+    /// für die Auswahl nach dem Sortieren der Datenquelle (#3878).</summary>
+    procedure SelectShownIndex(AIndex: Integer);
     /// <summary>Eine Zeile je Eintrag von AList, die Zellen durch Tabulatoren getrennt (Kopieren, Tests).</summary>
     class function RowsText(AList: TListView): TArray<string>; static;
     /// <summary>Klick auf den Spaltenkopf sortiert (zweiter Klick kehrt um).</summary>
     property Sortable: Boolean read FSortable write FSortable;
     property SortColumn: Integer read FSortColumn;
     property SortDescending: Boolean read FSortDescending;
+    /// <summary>Virtuelle Liste (OwnerData): sortiert die Datenquelle; ohne Handler sortiert ein Klick nicht.
+    /// </summary>
+    property OnSortRequest: TAtlasListSortEvent read FOnSortRequest write FOnSortRequest;
   end;
 
 implementation
@@ -110,10 +139,13 @@ implementation
 uses
   Winapi.Windows,
   Winapi.CommCtrl,
+  System.Types, // Inline-Funktion ListView_GetExtendedListViewStyle (H2443)
   System.SysUtils,
   System.Math,
   Vcl.Graphics,
-  Atlas.Plugin.Style.Scaling;
+  Atlas.Plugin.Style.Scaling,
+  Atlas.Vcl.Controls.ListView.Rows,
+  Atlas.Vcl.Controls.ListView.Sort;
 
 const
   /// <summary>Rand links und rechts des Texts einer Zelle, logische Pixel.</summary>
@@ -131,6 +163,79 @@ begin
   ViewStyle := vsReport;
   FFillColumn := -1;
   FSortColumn := -1;
+end;
+
+function TAtlasListView.CreateListItem: TListItem;
+begin
+  // Wer eine eigene Zeilenklasse wählt (OnCreateItemClass), behält das geerbte Verhalten; RowOf nimmt dann Index.
+  if Assigned(OnCreateItemClass) then
+  begin
+    Exit(inherited CreateListItem);
+  end;
+  // Items.Add hängt hinten an: die Position ist die bisherige Anzahl. Items.Insert setzt die Zeile nicht
+  // ans Ende; Listen, die über Row zugeordnet werden, füllen nur mit Items.Add.
+  Result := TAtlasListItem.CreateAt(Items, Items.Count);
+end;
+
+class procedure TAtlasListView.MakeSortable(AList: TListView);
+begin
+  if AList is TAtlasListView then
+  begin
+    TAtlasListView(AList).Sortable := True;
+  end;
+end;
+
+procedure TAtlasListView.SelectShownIndex(AIndex: Integer);
+begin
+  if not HandleAllocated then
+  begin
+    Exit;
+  end;
+  // ClearSelection holte jede Zeile über OnData.
+  ListView_SetItemState(Handle, -1, 0, LVIS_SELECTED);
+  if (AIndex < 0) or (AIndex >= Items.Count) then
+  begin
+    Exit;
+  end;
+  Items[AIndex].Selected := True;
+  Items[AIndex].Focused := True;
+  Items[AIndex].MakeVisible(False);
+end;
+
+class procedure TAtlasListView.ResortList(AList: TListView);
+begin
+  if AList is TAtlasListView then
+  begin
+    TAtlasListView(AList).Resort;
+  end;
+end;
+
+function TAtlasListView.RowOf(AItem: TListItem): Integer;
+begin
+  Result := TAtlasListRows.RowIndexOf(AItem);
+end;
+
+function TAtlasListView.SelectedRow: Integer;
+begin
+  Result := RowOf(Selected);
+end;
+
+function TAtlasListView.ItemOfRow(ARow: Integer): TListItem;
+begin
+  Result := TAtlasListRows.FindRow(Self, ARow);
+end;
+
+procedure TAtlasListView.SelectDataRow(ARow: Integer);
+var
+  mItem: TListItem;
+begin
+  mItem := ItemOfRow(ARow);
+  if mItem <> nil then
+  begin
+    Selected := mItem;
+    ItemFocused := mItem;
+    mItem.MakeVisible(False);
+  end;
 end;
 
 procedure TAtlasListView.ChangeScale(AM, AD: Integer; AIsDpiChange: Boolean);
@@ -206,21 +311,6 @@ begin
   end;
 end;
 
-procedure TAtlasListView.InvalidateRow(AIndex: Integer);
-var
-  mRect: TRect;
-begin
-  if not HandleAllocated or (AIndex < 0) or (AIndex >= Items.Count) then
-  begin
-    Exit;
-  end;
-  mRect := Default(TRect);
-  if ListView_GetItemRect(Handle, AIndex, mRect, LVIR_BOUNDS) then
-  begin
-    InvalidateRect(Handle, @mRect, False);
-  end;
-end;
-
 procedure TAtlasListView.FitColumns;
 var
   mRest, mMin, mIndex: Integer;
@@ -284,7 +374,7 @@ begin
       CurrentPPI);
     for mIndex := 0 to Items.Count - 1 do
     begin
-      Result := Max(Result, mBitmap.Canvas.TextWidth(CellText(Items[mIndex], AColumn)) +
+      Result := Max(Result, mBitmap.Canvas.TextWidth(TAtlasListSort.CellText(Items[mIndex], AColumn)) +
         TAtlasScaling.ToDevice(cCellPadding96, CurrentPPI));
     end;
   finally
@@ -317,19 +407,6 @@ begin
   ShowSortMark;
 end;
 
-class function TAtlasListView.CellText(AItem: TListItem; AColumn: Integer): string;
-begin
-  Result := '';
-  if AColumn = 0 then
-  begin
-    Result := AItem.Caption;
-  end
-  else if (AColumn > 0) and (AColumn <= AItem.SubItems.Count) then
-  begin
-    Result := AItem.SubItems[AColumn - 1];
-  end;
-end;
-
 class function TAtlasListView.RowsText(AList: TListView): TArray<string>;
 var
   mIndex: Integer;
@@ -343,102 +420,82 @@ begin
   end;
 end;
 
-class function TAtlasListView.DigitsEnd(const AText: string; AFrom: Integer): Integer;
-begin
-  Result := AFrom;
-  while (Result <= Length(AText)) and CharInSet(AText[Result], ['0'..'9']) do
-  begin
-    Inc(Result);
-  end;
-end;
-
-class function TAtlasListView.CompareDigits(const ALeft, ARight: string): Integer;
-var
-  mLeft, mRight: string;
-begin
-  // Die längere Ziffernfolge ist die größere Zahl.
-  mLeft := ALeft.TrimLeft(['0']);
-  mRight := ARight.TrimLeft(['0']);
-  Result := CompareValue(Length(mLeft), Length(mRight));
-  if Result = 0 then
-  begin
-    Result := CompareStr(mLeft, mRight);
-  end;
-end;
-
-class function TAtlasListView.CompareNatural(const ALeft, ARight: string): Integer;
-var
-  mLeft, mRight, mLeftEnd, mRightEnd: Integer;
-begin
-  Result := 0;
-  mLeft := 1;
-  mRight := 1;
-  while (Result = 0) and (mLeft <= Length(ALeft)) and (mRight <= Length(ARight)) do
-  begin
-    mLeftEnd := DigitsEnd(ALeft, mLeft);
-    mRightEnd := DigitsEnd(ARight, mRight);
-    if (mLeftEnd > mLeft) and (mRightEnd > mRight) then
-    begin
-      Result := CompareDigits(Copy(ALeft, mLeft, mLeftEnd - mLeft), Copy(ARight, mRight, mRightEnd - mRight));
-      mLeft := mLeftEnd;
-      mRight := mRightEnd;
-    end
-    else
-    begin
-      Result := AnsiCompareText(ALeft[mLeft], ARight[mRight]);
-      Inc(mLeft);
-      Inc(mRight);
-    end;
-  end;
-  if Result = 0 then
-  begin
-    Result := CompareValue(Length(ALeft) - mLeft, Length(ARight) - mRight);
-  end;
-end;
-
 function TAtlasListView.CompareCells(AItem1, AItem2: TListItem): Integer;
 var
   mIndex: Integer;
 begin
-  Result := CompareNatural(CellText(AItem1, FSortColumn), CellText(AItem2, FSortColumn));
+  Result := TAtlasListSort.CompareCellTexts(TAtlasListSort.CellText(AItem1, FSortColumn),
+    TAtlasListSort.CellText(AItem2, FSortColumn));
   mIndex := 0;
   while (Result = 0) and (mIndex < Columns.Count) do
   begin
     if mIndex <> FSortColumn then
     begin
-      Result := CompareNatural(CellText(AItem1, mIndex), CellText(AItem2, mIndex));
+      Result := TAtlasListSort.CompareCellTexts(TAtlasListSort.CellText(AItem1, mIndex),
+        TAtlasListSort.CellText(AItem2, mIndex));
     end;
     Inc(mIndex);
-  end;
-  if Result = 0 then
-  begin
-    Result := CompareValue(NativeInt(AItem1.Data), NativeInt(AItem2.Data));
   end;
 end;
 
 procedure TAtlasListView.CompareRows(Sender: TObject; Item1, Item2: TListItem; Data: Integer; var Compare: Integer);
+var
+  mOrder1, mOrder2: Integer;
 begin
   Compare := CompareCells(Item1, Item2);
   if FSortDescending then
   begin
     Compare := -Compare;
   end;
+  if (Compare = 0) and (FOrder <> nil) and FOrder.TryGetValue(Item1, mOrder1) and
+    FOrder.TryGetValue(Item2, mOrder2) then
+  begin
+    // Stabil: Gleichstand behält in beiden Richtungen die Reihenfolge vor dem Sortieren.
+    Compare := CompareValue(mOrder1, mOrder2);
+  end;
 end;
 
 procedure TAtlasListView.SortBy(AColumn: Integer; ADescending: Boolean);
+var
+  mIndex: Integer;
 begin
   FSortColumn := AColumn;
   FSortDescending := ADescending;
-  if (AColumn >= 0) and (AColumn < Columns.Count) and not OwnerData then
+  if (AColumn >= 0) and (AColumn < Columns.Count) and OwnerData then
   begin
-    OnCompare := CompareRows;
-    AlphaSort;
+    if Assigned(FOnSortRequest) then
+    begin
+      FOnSortRequest(Self, AColumn, ADescending);
+      Invalidate;
+    end;
+  end
+  else if (AColumn >= 0) and (AColumn < Columns.Count) then
+  begin
+    FOrder := TDictionary<TListItem, Integer>.Create(Items.Count);
+    try
+      for mIndex := 0 to Items.Count - 1 do
+      begin
+        FOrder.Add(Items[mIndex], mIndex);
+      end;
+      OnCompare := CompareRows;
+      AlphaSort;
+    finally
+      FreeAndNil(FOrder);
+    end;
     if Selected <> nil then
     begin
       Selected.MakeVisible(False);
     end;
   end;
   ShowSortMark;
+end;
+
+procedure TAtlasListView.Resort;
+begin
+  if FSortColumn >= 0 then
+  begin
+    SortBy(FSortColumn, FSortDescending);
+  end;
 end;
 
 procedure TAtlasListView.MarkSorted(AColumn: Integer; ADescending: Boolean);

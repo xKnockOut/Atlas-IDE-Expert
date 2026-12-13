@@ -30,6 +30,7 @@ uses
   System.IOUtils,
   System.DateUtils,
   System.JSON,
+  System.JSONConsts,
   System.Generics.Collections,
   System.RegularExpressions,
   System.RegularExpressionsCore,
@@ -323,6 +324,36 @@ begin
   end;
 end;
 
+/// <summary>Abgebrochenes JSON (#3878): TJSONObject.ParseJSONValue löst bei vorzeitigem Textende intern eine
+/// EJSONParseException aus und fängt sie selbst; deren Meldung holt die RTL per LoadResString und behält sie im
+/// Zwischenspeicher der Ressourcentexte von System.SysUtils bis zu dessen Finalisierung. Sonst träfe es je nach
+/// Reihenfolge den ersten Test mit kaputter Datei (etwa RunWithBrokenKnownFileStillAnalyses, 256 Bytes).
+/// Welche Meldung es wird, ist nicht fest: Am Textende liest TJSONByteReader.PeekByte ein Byte hinter dem Puffer;
+/// hat es das oberste Bit gesetzt, meldet ProcessMBCS einen UTF-8-Fehler (SUTF8Start, SUTF8UnexpectedByte,
+/// SUTF8InvalidHeaderByte) statt SJSONSyntaxError. Darum alle Meldungen des Parsers einzeln laden, nicht nur die,
+/// die das Parsen hier zufällig trifft.</summary>
+procedure WarmUpJsonSyntaxError;
+var
+  mJson: TJSONValue;
+  mText: string;
+begin
+  mText := SJSONSyntaxError + SJSONLocation + SUTF8Start + SUTF8UnexpectedByte + SUTF8InvalidHeaderByte +
+    STooMuchNesting;
+  if mText = '' then
+  begin
+    raise EInvalidOperation.Create('Meldungen des JSON-Parsers fehlen');
+  end;
+  mJson := TJSONObject.ParseJSONValue('{"format": 1, "hangs": [');
+  try
+    if mJson <> nil then
+    begin
+      raise EInvalidOperation.Create('Abgebrochenes JSON gelesen');
+    end;
+  finally
+    mJson.Free;
+  end;
+end;
+
 /// <summary>TEncoding.Default: Singleton der RTL beim ersten Gebrauch; TFile.ReadAllText liest Dateien ohne BOM
 /// damit (z. B. im Korpustest des Parsers über die RTL-Quellen).</summary>
 procedure WarmUpDefaultEncoding;
@@ -579,6 +610,7 @@ begin
   WarmUpSlashCommands;
   WarmUpRuleCatalogs;
   WarmUpTimeZoneAndJsonPath;
+  WarmUpJsonSyntaxError;
   WarmUpSettingsTransfer;
   WarmUpCurrentSettings;
   WarmUpFileErrors;

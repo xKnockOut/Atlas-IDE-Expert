@@ -62,6 +62,9 @@ type
     class function Execute(const AForm: string; const AFontRows: TArray<TAtlasFontRow>;
       const AColorRows: TArray<TAtlasColorRow>; const AOnSelect: TProc<TArray<string>>; var ATab: Integer;
       out ARow: Integer): TAtlasFontsAction; static;
+    /// <summary>Zeile der Daten für „Ersetzen“ (#3878): gewählte Schrift bzw. bei AColor Farbe, nicht die
+    /// Anzeigeposition der sortierten Liste; -1 ohne Auswahl.</summary>
+    function ChosenRow(AColor: Boolean): Integer;
     property Fonts: TListView read FFonts;
     property Colors: TListView read FColors;
   end;
@@ -99,6 +102,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Theme.Service,
   System.Types,
   System.UITypes,
@@ -174,6 +178,8 @@ begin
   mSheet.PageControl := FPages;
   mSheet.Caption := ACaption;
   Result := TAtlasListView.Create(Self);
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListRows.RowIndexOf.
+  TAtlasListView.MakeSortable(Result);
   Result.Parent := mSheet;
   Result.Align := alClient;
   Result.ViewStyle := vsReport;
@@ -246,6 +252,7 @@ begin
   finally
     FFonts.Items.EndUpdate;
   end;
+  TAtlasListView.ResortList(FFonts);
   FColors.Items.BeginUpdate;
   try
     for mColor in FColorRows do
@@ -262,6 +269,7 @@ begin
   finally
     FColors.Items.EndUpdate;
   end;
+  TAtlasListView.ResortList(FColors);
 end;
 
 procedure TAtlasFontsDialog.ListClick(Sender: TObject);
@@ -274,7 +282,7 @@ begin
   begin
     Exit;
   end;
-  mIndex := mList.Selected.Index;
+  mIndex := TAtlasListRows.RowIndexOf(mList.Selected);
   if (mList = FFonts) and (mIndex <= High(FFontRows)) then
   begin
     FOnSelect(FFontRows[mIndex].Own + FFontRows[mIndex].Inherits);
@@ -289,11 +297,13 @@ procedure TAtlasFontsDialog.ListDrawItem(Sender: TCustomListView; AItem: TListIt
   var ADefaultDraw: Boolean);
 var
   mOutlier: Boolean;
+  mRow: Integer;
 begin
   // Fläche und Schrift über den Stil: Systemfarben auf der Canvas wären im dunklen IDE-Thema hell.
   TAtlasUiTheme.RowColors(Sender.Canvas, Sender, AItem.Selected, False);
-  mOutlier := ((Sender = FFonts) and (AItem.Index <= High(FFontRows)) and FFontRows[AItem.Index].Outlier) or
-    ((Sender = FColors) and (AItem.Index <= High(FColorRows)) and FColorRows[AItem.Index].Outlier);
+  mRow := TAtlasListRows.RowIndexOf(AItem);
+  mOutlier := ((Sender = FFonts) and (mRow <= High(FFontRows)) and FFontRows[mRow].Outlier) or
+    ((Sender = FColors) and (mRow <= High(FColorRows)) and FColorRows[mRow].Outlier);
   if mOutlier then
   begin
     Sender.Canvas.Font.Style := [fsBold];
@@ -309,7 +319,7 @@ var
 begin
   ADefaultDraw := True;
   TAtlasUiTheme.RowColors(Sender.Canvas, Sender, AItem.Selected, False);
-  if (ASubItem <> cColorColumn) or (AItem.Index > High(FColorRows)) then
+  if (ASubItem <> cColorColumn) or (TAtlasListRows.RowIndexOf(AItem) > High(FColorRows)) then
   begin
     Exit;
   end;
@@ -317,7 +327,7 @@ begin
   mRect := AItem.DisplayRect(drBounds);
   mRect.Right := mRect.Left + Sender.Column[0].Width;
   mRect.Inflate(-cSwatchInsetX, -cSwatchInsetY);
-  mColor := StringToColor(FColorRows[AItem.Index].Color);
+  mColor := StringToColor(FColorRows[TAtlasListRows.RowIndexOf(AItem)].Color);
   Sender.Canvas.Brush.Color := mColor;
   Sender.Canvas.Pen.Color := clGray;
   Sender.Canvas.Rectangle(mRect);
@@ -357,6 +367,22 @@ begin
   Result := TAtlasFontKey.Create(AFont.Name, AFont.Size, mStyle, ColorToString(AFont.Color));
 end;
 
+function TAtlasFontsDialog.ChosenRow(AColor: Boolean): Integer;
+var
+  mList: TListView;
+begin
+  mList := FFonts;
+  if AColor then
+  begin
+    mList := FColors;
+  end;
+  Result := -1;
+  if (mList <> nil) and (mList.Selected <> nil) then
+  begin
+    Result := TAtlasListRows.RowIndexOf(mList.Selected);
+  end;
+end;
+
 class function TAtlasFontsDialog.Execute(const AForm: string; const AFontRows: TArray<TAtlasFontRow>;
   const AColorRows: TArray<TAtlasColorRow>; const AOnSelect: TProc<TArray<string>>; var ATab: Integer;
   out ARow: Integer): TAtlasFontsAction;
@@ -372,11 +398,7 @@ begin
     begin
       Result := mDialog.FAction;
       ATab := mDialog.FPages.ActivePageIndex;
-      ARow := mDialog.FFonts.ItemIndex;
-      if Result = TAtlasFontsAction.ReplaceColor then
-      begin
-        ARow := mDialog.FColors.ItemIndex;
-      end;
+      ARow := mDialog.ChosenRow(Result = TAtlasFontsAction.ReplaceColor);
     end;
   finally
     mDialog.Free;

@@ -99,6 +99,8 @@ type
     procedure ResetSort;
     property Grouping: TAtlasFindingGrouping read FGrouping write SetGrouping;
     property SortDescending: Boolean read FSortDescending;
+    /// <summary>Gewählte Spalte; gilt nur mit SortCustom.</summary>
+    property SortColumn: TAtlasFindingColumn read FSortColumn;
     property SortCustom: Boolean read FSortCustom;
     property ShowPath: Boolean read FShowPath write SetShowPath;
   end;

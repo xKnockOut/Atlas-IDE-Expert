@@ -150,6 +150,7 @@ begin
   FSummary.ShowAccelChar := False;
   mList := AddRow(cListHeight);
   FList := TAtlasListView.Create(Self);
+  FList.Sortable := True;
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;
   FList.RowSelect := True;
@@ -277,6 +278,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
   FList.FitColumnsToContent(cColumnMaxWidth);
 end;
@@ -305,10 +307,10 @@ end;
 function TAtlasUnitSourcesDialog.SelectedRow(out ARow: TAtlasUnitRow): Boolean;
 begin
   ARow := Default(TAtlasUnitRow);
-  Result := (FList.Selected <> nil) and (FList.Selected.Index >= 0) and (FList.Selected.Index <= High(FRows));
+  Result := (FList.Selected <> nil) and (FList.SelectedRow >= 0) and (FList.SelectedRow <= High(FRows));
   if Result then
   begin
-    ARow := FRows[FList.Selected.Index];
+    ARow := FRows[FList.SelectedRow];
   end;
 end;
 
@@ -366,11 +368,13 @@ end;
 /// „gewinnt“ in der Spalte Rolle, wenn die Unit noch andere Fundorte hat.</summary>
 procedure TAtlasUnitSourcesDialog.DrawCell(Sender: TCustomListView; AItem: TListItem; ASubItem: Integer;
   AState: TCustomDrawState; var ADefaultDraw: Boolean);
+var
+  mRow: Integer;
 begin
   ADefaultDraw := True;
   TAtlasUiTheme.RowColors(Sender.Canvas, Sender, AItem.Selected, False);
-  if (ASubItem = cRoleColumn) and (AItem.Index >= 0) and (AItem.Index <= High(FRows)) and
-    FRows[AItem.Index].StandsOut then
+  mRow := FList.RowOf(AItem);
+  if (ASubItem = cRoleColumn) and (mRow >= 0) and (mRow <= High(FRows)) and FRows[mRow].StandsOut then
   begin
     Sender.Canvas.Font.Style := [fsBold];
   end

@@ -132,6 +132,7 @@ uses
   Vcl.Graphics,
   Vcl.ExtCtrls,
   Atlas.Plugin.Style.Signal,
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Theme.Service;
 
 const
@@ -390,8 +391,8 @@ begin
     FList.ItemFocused := FList.Items[ARow];
   end;
   // Gewählt ist eine Zelle: Wechselt nur die Spalte, zeichnet die Liste selbst nichts neu.
-  FList.InvalidateRow(mOldRow);
-  FList.InvalidateRow(ARow);
+  TAtlasListRows.InvalidateRowIn(FList, mOldRow);
+  TAtlasListRows.InvalidateRowIn(FList, ARow);
   UpdateButtons;
 end;
 

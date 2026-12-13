@@ -261,6 +261,7 @@ begin
     TAtlasComponentsStrings.Text(TAtlasComponentsTextId.ExportCsv), cCommandExport, AFrame.CommandClick);
   AFrame.FParts.ExportItem.ShortCut := ShortCut(Ord('E'), [ssCtrl]);
   AFrame.FParts.List := TAtlasListView.Create(AFrame);
+  AFrame.FParts.List.Sortable := True;
   AFrame.FParts.List.PopupMenu := AFrame.FParts.Menu;
   AFrame.FParts.List.ReadOnly := True;
   AFrame.FParts.List.RowSelect := True;
@@ -416,6 +417,7 @@ begin
     end;
   finally
     FParts.List.Items.EndUpdate;
+    FParts.List.Resort;
   end;
   FParts.Empty.Caption := TAtlasComponentsStrings.Text(TAtlasComponentsTextId.NoMatch);
   FParts.Empty.ShowIf(Length(FData.Shown) = 0);
@@ -494,8 +496,7 @@ begin
     begin
       if SameText(FData.Components.Rows[FData.Shown[mIndex]].Name, mKeep) then
       begin
-        FParts.List.Selected := FParts.List.Items[mIndex];
-        FParts.List.ItemFocused := FParts.List.Items[mIndex];
+        FParts.List.SelectDataRow(mIndex);
         Break;
       end;
     end;
@@ -506,19 +507,36 @@ function TAtlasComponentsFrame.SelectedRow(out ARow: TAtlasComponentRow): Boolea
 begin
   ARow := Default(TAtlasComponentRow);
   Result := (FParts.List <> nil) and (FParts.List.Selected <> nil) and
-    (FParts.List.Selected.Index < Length(FData.Shown));
+    (FParts.List.SelectedRow < Length(FData.Shown));
   if Result then
   begin
-    ARow := FData.Components.Rows[FData.Shown[FParts.List.Selected.Index]];
+    ARow := FData.Components.Rows[FData.Shown[FParts.List.SelectedRow]];
   end;
 end;
 
+/// <summary>Gezeigte Zeilen in der Reihenfolge der Liste, auch nach dem Sortieren per Spaltenkopf (#3886).
+/// </summary>
 function TAtlasComponentsFrame.ShownRows: TAtlasComponentRows;
 var
-  mIndex: Integer;
+  mIndex, mRow, mCount: Integer;
 begin
   Result := nil;
   SetLength(Result, Length(FData.Shown));
+  mCount := 0;
+  if (FParts.List <> nil) and (FParts.List.Items.Count = Length(FData.Shown)) then
+  begin
+    for mIndex := 0 to FParts.List.Items.Count - 1 do
+    begin
+      mRow := FParts.List.RowOf(FParts.List.Items[mIndex]);
+      if (mRow >= 0) and (mRow <= High(FData.Shown)) then
+      begin
+        Result[mCount] := FData.Components.Rows[FData.Shown[mRow]];
+        Inc(mCount);
+      end;
+    end;
+    SetLength(Result, mCount);
+    Exit;
+  end;
   for mIndex := 0 to High(FData.Shown) do
   begin
     Result[mIndex] := FData.Components.Rows[FData.Shown[mIndex]];

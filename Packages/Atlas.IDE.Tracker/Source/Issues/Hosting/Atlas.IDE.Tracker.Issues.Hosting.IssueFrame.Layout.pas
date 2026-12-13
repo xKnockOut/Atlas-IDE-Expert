@@ -244,6 +244,8 @@ begin
   Result.RowSelect := True;
   Result.HideSelection := False;
   Result.ShowColumnHeaders := True;
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über die Zeilenhilfen (RowIndexOf).
+  TAtlasListView.MakeSortable(Result);
   for mCaption in AColumns do
   begin
     mColumn := Result.Columns.Add;

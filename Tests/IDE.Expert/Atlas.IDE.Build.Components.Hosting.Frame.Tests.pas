@@ -56,6 +56,8 @@ type
     [Test]
     procedure ShownRowsFollowFilterAndOrder;
     [Test]
+    procedure ShownRowsFollowSortedList;
+    [Test]
     procedure NoticeStaysInStatusUntilNewData;
   end;
 
@@ -257,6 +259,23 @@ begin
   mRows := FFrame.ShownRows;
   Assert.AreEqual(1, Integer(Length(mRows)));
   Assert.AreEqual('Zeos', mRows[0].Name);
+end;
+
+procedure TAtlasComponentsFrameTests.ShownRowsFollowSortedList;
+var
+  mRows: TAtlasComponentRows;
+begin
+  // Der CSV-Export folgt der angezeigten Sortierung (#3886).
+  FFrame.List.SortBy(0, True);
+  mRows := FFrame.ShownRows;
+  Assert.AreEqual(3, Integer(Length(mRows)));
+  Assert.AreEqual('Zeos', mRows[0].Name, 'absteigend nach Name');
+  Assert.AreEqual('Vcl', mRows[1].Name);
+  Assert.AreEqual('Spring4D', mRows[2].Name);
+  FFrame.List.SortBy(0, False);
+  mRows := FFrame.ShownRows;
+  Assert.AreEqual('Spring4D', mRows[0].Name, 'aufsteigend nach Name');
+  Assert.AreEqual('Zeos', mRows[2].Name);
 end;
 
 procedure TAtlasComponentsFrameTests.NoticeStaysInStatusUntilNewData;
