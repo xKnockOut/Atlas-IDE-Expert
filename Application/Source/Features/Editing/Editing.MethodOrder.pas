@@ -50,7 +50,6 @@
 interface
 
 uses
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Editing.MethodOrder.Types;
 
@@ -105,7 +104,8 @@ uses
   Editing.MethodOrder.Headers,
   Editing.MethodOrder.Arrangement,
   Editing.MethodOrder.Placement,
-  Editing.MethodOrder.Review;
+  Editing.MethodOrder.Review,
+  Atlas.Common.Documents.Contract;
 
 
 { TMethodOrder }

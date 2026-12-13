@@ -12,8 +12,6 @@ uses
   Editing.MethodWithoutSelf.Lookup,
   Atlas.Common.Pascal.TreeCache,
   System.SysUtils,
-  System.StrUtils,
-  System.Generics.Collections,
   Atlas.Text.Lines,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
@@ -93,7 +91,9 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.RoutineLocals,
   Atlas.Common.Pascal.RoutineBody,
-  Editing.MethodWithoutSelf.Texts;
+  Editing.MethodWithoutSelf.Texts,
+  System.StrUtils,
+  System.Generics.Collections;
 
 const
   cSimpleTypes: array[0..27] of string = ('string', 'UnicodeString', 'AnsiString', 'WideString', 'Char',

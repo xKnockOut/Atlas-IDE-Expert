@@ -6,8 +6,7 @@ interface
 
 uses
   Atlas.Common.Index.Contract,
-  Rules.Contract,
-  System.Generics.Collections;
+  Rules.Contract;
 
 type
   TUnresolvedTypeRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
@@ -37,7 +36,8 @@ uses
   Atlas.Common.Semantics.SystemIntrinsics,
   Atlas.Common.Checks.Contract,
   Rules.Trees,
-  Rules.Builtin.Unresolved.Shared;
+  Rules.Builtin.Unresolved.Shared,
+  System.Generics.Collections;
 
 /// <summary>AUnits und dahinter die Units, in denen die IDE den Typ ABare kennt, ohne Doppelte und ohne AOwnUnit.
 /// </summary>

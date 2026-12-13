@@ -8,13 +8,7 @@ uses
   System.SysUtils,
   Rules.Contract,
   Rules.Registry,
-  System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Index.Contract,
-  Rules.Builtin.Ownership.TokenScan,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Index.Contract;
 
 type
   TOwnedItemFreedRule = class(TInterfacedObject, IRule)
@@ -33,7 +27,13 @@ uses
   System.RegularExpressions,
   Atlas.Common.Configuration.Contract,
   Rules.Trees,
-  Rules.Builtin.Ownership.Shared;
+  Rules.Builtin.Ownership.Shared,
+  System.Generics.Collections,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.SyntaxTree,
+  Rules.Builtin.Ownership.TokenScan,
+  Atlas.Common.Findings.Contract;
 
 const
   cOwnedItemFreedRuleId = 'owned-item-freed';

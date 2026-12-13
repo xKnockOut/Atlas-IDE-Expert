@@ -46,7 +46,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
@@ -266,7 +265,8 @@ uses
   Atlas.Text.Diff,
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  System.Generics.Collections;
 
 {$SCOPEDENUMS ON}
 

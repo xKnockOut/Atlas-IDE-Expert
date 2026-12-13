@@ -7,7 +7,6 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  System.Generics.Collections,
   Rules.Builtin.Calls,
   Rules.Builtin.Generics.Shared;
 
@@ -37,7 +36,8 @@ uses
   Rules.Derived,
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  System.Generics.Collections;
 
 const
   cManagedBuiltins: array[0..6] of string = ('string', 'UnicodeString', 'AnsiString', 'WideString', 'RawByteString',

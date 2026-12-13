@@ -5,7 +5,6 @@
 interface
 
 uses
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Localization.Texts;
@@ -106,7 +105,8 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   Rules.Builtin.Conditions.Values,
-  Rules.Builtin.Conditions.Jumps;
+  Rules.Builtin.Conditions.Jumps,
+  System.Generics.Collections;
 
 function NodeRange(ANode: TSyntaxNode): TTextRange;
 begin

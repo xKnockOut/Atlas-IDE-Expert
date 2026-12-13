@@ -14,7 +14,6 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Lsp.CoveredBy,
-  Lsp.TestProfile,
   Shell.Composition.AffectedTests;
 
 type
@@ -43,7 +42,8 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Testing.AffectedTests.Types,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Lsp.TestProfile;
 
 type
 {$SCOPEDENUMS ON}

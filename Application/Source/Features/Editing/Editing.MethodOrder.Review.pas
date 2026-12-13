@@ -6,8 +6,6 @@ interface
 
 uses
   Atlas.Common.Semantics.ClassBodies,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.TypeComments,
   Editing.MethodOrder.Types,
   Editing.MethodOrder.Blocks,
   Editing.MethodOrder.Headers;
@@ -34,7 +32,9 @@ uses
   System.Math,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Semantics.ClassCompletion,
-  Editing.MethodOrder.Arrangement;
+  Editing.MethodOrder.Arrangement,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.TypeComments;
 
 /// <summary>Kopie von ABlocks, in der nur die Rümpfe von ATypeName (ohne AAll: keine) verschiebbar bleiben.
 /// </summary>

@@ -5,7 +5,6 @@
 interface
 
 uses
-  Atlas.Common.Documents.Contract,
   Editing.MethodOrder.Types,
   Editing.MethodOrder.Blocks,
   Editing.MethodOrder.Headers;
@@ -22,7 +21,8 @@ uses
   System.Math,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Semantics.ClassCompletion,
-  Atlas.Common.Pascal.BodySpacing;
+  Atlas.Common.Pascal.BodySpacing,
+  Atlas.Common.Documents.Contract;
 
 /// <summary>Neuer Text: jeder Platz ASlots[I] bekommt den Rumpf ATarget[I], die Kommentare der Typen stehen vor
 /// ihrem ersten Rumpf.</summary>

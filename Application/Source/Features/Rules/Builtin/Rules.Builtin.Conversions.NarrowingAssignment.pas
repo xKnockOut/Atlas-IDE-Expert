@@ -7,8 +7,6 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  System.Generics.Collections,
-  Atlas.Common.Semantics.OrdinalConstants,
   Rules.Builtin.Constants.Types;
 
 const
@@ -41,7 +39,9 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Conversions.Shared;
+  Rules.Builtin.Conversions.Shared,
+  System.Generics.Collections,
+  Atlas.Common.Semantics.OrdinalConstants;
 
 { TNarrowingAssignmentRule }
 function TNarrowingAssignmentRule.Descriptor: TRuleDescriptor;

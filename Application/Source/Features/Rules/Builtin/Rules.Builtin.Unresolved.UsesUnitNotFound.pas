@@ -9,7 +9,6 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Rules.Contract,
-  System.Generics.Collections,
   Atlas.Common.Pascal.UsesClauses;
 
 {$SCOPEDENUMS ON}
@@ -61,7 +60,8 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
   Rules.Trees,
-  Rules.Builtin.Unresolved.Shared;
+  Rules.Builtin.Unresolved.Shared,
+  System.Generics.Collections;
 
 { TUsesUnitNotFoundRule }
 function TUsesUnitNotFoundRule.Descriptor: TRuleDescriptor;

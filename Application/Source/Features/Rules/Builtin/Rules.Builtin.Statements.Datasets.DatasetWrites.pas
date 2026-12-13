@@ -6,8 +6,7 @@
 interface
 
 uses
-  Rules.Contract,
-  System.Generics.Collections;
+  Rules.Contract;
 
 type
   TDatasetEditWithoutPostRule = class(TInterfacedObject, IRule)
@@ -43,7 +42,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Statements.Datasets.Shared;
+  Rules.Builtin.Statements.Datasets.Shared,
+  System.Generics.Collections;
 
 const
   cDatasetEditMethods: array[0..2] of string = ('Edit', 'Append', 'Insert');

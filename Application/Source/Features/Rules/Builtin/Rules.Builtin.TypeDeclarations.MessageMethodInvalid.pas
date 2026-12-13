@@ -6,7 +6,6 @@ interface
 
 uses
   Rules.Contract,
-  Atlas.Common.Semantics.ConstantValues,
   Rules.Builtin.General;
 
 const
@@ -39,7 +38,8 @@ uses
   Rules.Builtin.TypeDeclarations.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.TypeDeclarations.Shared;
+  Rules.Builtin.TypeDeclarations.Shared,
+  Atlas.Common.Semantics.ConstantValues;
 
 const
   cDefaultMessageParameter = '(var Msg: TMessage)';

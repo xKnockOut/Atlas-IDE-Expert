@@ -35,8 +35,7 @@ uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.ClassLayout.Edits;
+  Atlas.Common.Pascal.ClassLayout;
 
 type
   {$SCOPEDENUMS ON}
@@ -146,7 +145,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Common.Pascal.ClassLayout.Edits;
 
 {$SCOPEDENUMS ON}
 

@@ -10,7 +10,6 @@
 interface
 
 uses
-  System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
@@ -101,7 +100,8 @@ uses
   Atlas.Common.Semantics.QualifiedNames,
   Lsp.EnumValueCommands,
   Lsp.ValueEdit,
-  Lsp.StringLiteralCommands;
+  Lsp.StringLiteralCommands,
+  System.Generics.Collections;
 
 { TShellEditorCommands }
 

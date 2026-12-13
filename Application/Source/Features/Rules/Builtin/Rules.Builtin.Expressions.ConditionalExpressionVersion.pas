@@ -7,7 +7,6 @@ interface
 uses
   Rules.Contract,
   Atlas.Common.Pascal.LanguageFeatures,
-  Atlas.Common.Pascal.StatementText,
   Atlas.Common.Semantics.ConditionalExpression;
 
 const
@@ -37,7 +36,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Expressions.Shared;
+  Rules.Builtin.Expressions.Shared,
+  Atlas.Common.Pascal.StatementText;
 
 type
   TOffsetRange = record

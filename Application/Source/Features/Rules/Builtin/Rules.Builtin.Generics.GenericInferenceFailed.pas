@@ -7,9 +7,7 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  System.Generics.Collections,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Calls;
 
 const
@@ -38,7 +36,9 @@ uses
   Rules.Derived,
   Rules.Trees,
   Rules.Builtin.Generics.GenericConstraintViolated,
-  Rules.Builtin.Generics.Shared;
+  Rules.Builtin.Generics.Shared,
+  System.Generics.Collections,
+  Atlas.Common.Pascal.SyntaxTree;
 
 {$SCOPEDENUMS ON}
 

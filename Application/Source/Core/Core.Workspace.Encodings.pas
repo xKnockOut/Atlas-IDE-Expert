@@ -7,7 +7,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.FileEncoding,
@@ -40,7 +39,8 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Messages,
   Atlas.Text.LogMarks,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  System.Generics.Collections;
 
 type
 {$SCOPEDENUMS ON}

@@ -6,7 +6,6 @@ interface
 
 uses
   Rules.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.LanguageFeatures,
   Rules.Builtin.Expressions.DuplicateConditions;
 
@@ -35,7 +34,8 @@ uses
   Atlas.Common.Semantics.ConditionalExpression,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Expressions.Shared;
+  Rules.Builtin.Expressions.Shared,
+  Atlas.Common.Pascal.Contract;
 
 { TNullCompareRule }
 function TNullCompareRule.Descriptor: TRuleDescriptor;
