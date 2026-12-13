@@ -155,6 +155,10 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Frame.Data.pas"/>
+        <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Frame.Build.pas"/>
+        <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Frame.Fill.pas"/>
+        <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Frame.Events.pas"/>
         <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Map.pas"/>
         <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Slider.pas"/>
         <DCCReference Include="Source\Hotspots\Hosting\Atlas.IDE.Analysis.Hotspots.Hosting.Chart.pas"/>

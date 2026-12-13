@@ -3007,6 +3007,10 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Frame.Data.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Frame.Build.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Frame.Fill.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Frame.Events.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Architecture.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Architecture.Hosting.Captions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Query\Atlas.IDE.Search.Query.Model.pas"/>
