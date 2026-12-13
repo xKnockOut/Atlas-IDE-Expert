@@ -105,6 +105,7 @@ begin
       TSbomUnitOrigin.Project, TSbomUnitOrigin.GroupProject: Result := TExeSizeOrigin.Project;
       TSbomUnitOrigin.Library_: Result := TExeSizeOrigin.Library_;
       TSbomUnitOrigin.Installation: Result := TExeSizeOrigin.Installation;
+      TSbomUnitOrigin.Unknown: Result := TExeSizeOrigin.Unknown;
     end;
   end;
 end;
@@ -179,23 +180,26 @@ begin
   end;
   mFiles := AHost.Files();
   mMap := TExeSizeMap.Create;
-  mIndex := TUnitIndex.Create(ASbom.Document);
   try
-    if not ReadMap(mFiles, Result.MapFile, mMap) then
-    begin
-      Result.MapState := TExeSizeMapState.Unreadable;
-    end
-    else if not mMap.Detailed then
-    begin
-      Result.MapState := TExeSizeMapState.NotDetailed;
-    end
-    else
-    begin
-      Result.MapState := TExeSizeMapState.Ok;
-      FillReport(Result, mMap, mIndex, mFiles, AThreshold);
+    mIndex := TUnitIndex.Create(ASbom.Document);
+    try
+      if not ReadMap(mFiles, Result.MapFile, mMap) then
+      begin
+        Result.MapState := TExeSizeMapState.Unreadable;
+      end
+      else if not mMap.Detailed then
+      begin
+        Result.MapState := TExeSizeMapState.NotDetailed;
+      end
+      else
+      begin
+        Result.MapState := TExeSizeMapState.Ok;
+        FillReport(Result, mMap, mIndex, mFiles, AThreshold);
+      end;
+    finally
+      mIndex.Free;
     end;
   finally
-    mIndex.Free;
     mMap.Free;
   end;
 end;
