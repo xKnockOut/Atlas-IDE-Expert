@@ -199,6 +199,8 @@ type
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
     procedure ColumnToggleClick(Sender: TObject);
+    /// <summary>Pfeil im Kopf auf die Sortierspalte von FView (keiner bei der Vorgabe).</summary>
+    procedure ShowSortMark;
   public
     /// <summary>Liste neu zeichnen, Auswahl und Bildlauf bleiben.</summary>
     procedure Refill;
@@ -226,6 +228,7 @@ uses
   System.Math,
   Winapi.CommCtrl,
   Vcl.Themes,
+  Atlas.Vcl.Controls.ListView,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Style.Signal,
@@ -998,6 +1001,29 @@ begin
   UpdateKindCaptions;
   FEmpty.Visible := mCount = 0;
   FList.Visible := not FEmpty.Visible;
+  ShowSortMark;
+end;
+
+procedure TAtlasProblemsFrameList.ShowSortMark;
+var
+  mIndex, mColumn: Integer;
+begin
+  // Pfeil im Kopf wie bei den übrigen Listen (#3878); sortiert wird in FView.
+  mColumn := -1;
+  if FView.SortCustom then
+  begin
+    for mIndex := 0 to High(FShown) do
+    begin
+      if FShown[mIndex] = FView.SortColumn then
+      begin
+        mColumn := mIndex;
+      end;
+    end;
+  end;
+  if FList is TAtlasListView then
+  begin
+    TAtlasListView(FList).MarkSorted(mColumn, FView.SortDescending);
+  end;
 end;
 
 /// <summary>Hat die Zeile ARow weitere Stellen zum Aufklappen (eine Befundzeile, keine Gruppe, Trennzeile oder
