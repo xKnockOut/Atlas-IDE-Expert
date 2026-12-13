@@ -72,6 +72,9 @@ type
     Winner: Boolean;
     /// <summary>Erste Zeile der Unit: zeigt den Namen und die Auffälligkeiten.</summary>
     First: Boolean;
+    /// <summary>Der Fund gewinnt gegen andere Fundorte derselben Unit; nur dann hebt die Liste ihn hervor (fett).
+    /// </summary>
+    StandsOut: Boolean;
   end;
 
   TAtlasUnitSourcesRows = record
@@ -189,6 +192,7 @@ begin
       end;
       Result[mAt].Winner := mHit = 0;
       Result[mAt].First := mHit = 0;
+      Result[mAt].StandsOut := (mHit = 0) and (Length(AReport.Entries[mEntry].Hits) > 1);
       Inc(mAt);
     end;
   end;
