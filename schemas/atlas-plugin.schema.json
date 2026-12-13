@@ -11875,6 +11875,14 @@
       "x-page": "Allgemein",
       "x-state": true
     },
+    "DocBrowserByFolder": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "ui.docBrowserByFolder",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-state": true
+    },
     "DiagnosticsEditionCheck": {
       "type": "boolean",
       "default": true,

@@ -7,8 +7,9 @@
 // mit dem Teiler verschiebbar), rechts die gesetzte Doku (TAtlasDocBrowserBox); unten Status- und Tastenzeile. Was
 // geschieht, entscheidet der Dienst (Hosting.Service) über die Handler; der Frame zeigt nur.
 // Ist das Suchfeld gefüllt, zeigt der Baum die Treffer flach; ✕ oder Esc leert es. Zurück und Vor auch mit den
-// Maustasten 4/5 (WM_APPCOMMAND) und Alt+←/→. Die DFM ist leer, aufgebaut wird im Code; der Baum braucht ein
-// Fenster, darum hält der Frame seine Knoten selbst und füllt in CreateWnd nach.
+// Maustasten 4/5 (WM_APPCOMMAND) und Alt+←/→. „Nach Ordnern“ (#3885) neben „Nur undokumentiert“ schaltet auf die
+// Ordneransicht (ShowLayout); gekürzte Unit-Namen zeigen den vollen Namen im Tooltip. Die DFM ist leer, aufgebaut
+// wird im Code; der Baum braucht ein Fenster, darum hält der Frame seine Knoten selbst und füllt in CreateWnd nach.
 
 interface
 
@@ -54,6 +55,7 @@ type
       CreateDoc: TButton;
       Browser: TButton;
       OnlyUndocumented: TCheckBox;
+      ByFolder: TCheckBox;
       LinkEditor: TCheckBox;
       Side: TPanel;
       SearchRow: TPanel;
@@ -88,6 +90,7 @@ type
       procedure TreeChange(Sender: TObject; Node: TTreeNode);
       procedure TreeExpanding(Sender: TObject; Node: TTreeNode; var AllowExpansion: Boolean);
       procedure TreeDblClick(Sender: TObject);
+      procedure TreeMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
       procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
       procedure TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
         var DefaultDraw: Boolean);
@@ -117,11 +120,10 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
-    /// <summary>Units als Wurzeln; geladene Kinder, aufgeklappte Knoten und Auswahl bleiben, soweit es sie gibt.
-    /// </summary>
-    procedure ShowUnits(const ANodes: TArray<TAtlasDocNode>);
-    /// <summary>Projekte als Wurzeln, ihre Units als Kinder (Projektgruppe); sonst wie ShowUnits.</summary>
-    procedure ShowGroups(const AGroups: TArray<TAtlasDocGroup>);
+    /// <summary>Baum aus TAtlasDocOutline.Layout: Wurzeln (Units, Projekte bzw. Ordner der Ordneransicht, #3885) und
+    /// die festen Kinder der Projekte und Ordner, deren Aufklappen nichts lädt; geladene Kinder, aufgeklappte Knoten
+    /// und Auswahl bleiben, soweit es sie gibt.</summary>
+    procedure ShowLayout(const ALayout: TAtlasDocLayout);
     /// <summary>Treffer der Suche flach als Wurzeln.</summary>
     procedure ShowHits(const ANodes: TArray<TAtlasDocNode>);
     /// <summary>Kinder des Knotens AParent (geladen bzw. neu gefiltert); AExpand klappt ihn auf.</summary>
@@ -139,8 +141,12 @@ type
     procedure SetCommands(ACanBack, ACanForward, AHasSource, ACanCreateDoc, ACanBrowse: Boolean);
     procedure ApplyTheme;
     function SearchText: string;
-    procedure SetOptions(AOnlyUndocumented, ALinkEditor: Boolean);
+    /// <summary>Schalter setzen, ohne OnFilterChanged bzw. OnLinkChanged; AByFolder „Nach Ordnern“ (#3885).
+    /// </summary>
+    procedure SetOptions(AOnlyUndocumented, ALinkEditor, AByFolder: Boolean);
     function OnlyUndocumented: Boolean;
+    /// <summary>Ordneransicht gewählt; ausgeblendet (Leiste anpassen) gilt die flache Ansicht.</summary>
+    function ByFolder: Boolean;
     function LinkWithEditor: Boolean;
     /// <summary>Handler setzen; Default(TAtlasDocBrowserHandlers) löst das Fenster vom Dienst.</summary>
     procedure SetHandlers(const AHandlers: TAtlasDocBrowserHandlers);
@@ -177,6 +183,7 @@ const
   cClearCaption = '✕';
   /// <summary>Kontrollkästchen: Textbreite + 24 am längeren Text.</summary>
   cUndocumentedWidth = 150;
+  cByFolderWidth = 110;
   cLinkWidth = 160;
   /// <summary>Breite des Baums beim ersten Anlegen und kleinste beim Ziehen, 96 dpi.</summary>
   cTreeWidth = 260;
@@ -249,6 +256,10 @@ begin
     AEvents.BrowserClick);
   AFrame.FParts.OnlyUndocumented := NewCheck(AFrame, DocText(TAtlasDocBrowserTextId.OnlyUndocumented),
     cUndocumentedWidth, AEvents.FilterClick);
+  AFrame.FParts.ByFolder := NewCheck(AFrame, DocText(TAtlasDocBrowserTextId.ByFolder), cByFolderWidth,
+    AEvents.FilterClick);
+  AFrame.FParts.ByFolder.Hint := DocText(TAtlasDocBrowserTextId.ByFolderHint);
+  AFrame.FParts.ByFolder.ShowHint := True;
   AFrame.FParts.LinkEditor := NewCheck(AFrame, DocText(TAtlasDocBrowserTextId.LinkWithEditor), cLinkWidth,
     AEvents.LinkClick);
   AFrame.FParts.SearchTimer := TTimer.Create(AFrame);
@@ -352,6 +363,7 @@ begin
   mTree.OnChange := AEvents.TreeChange;
   mTree.OnExpanding := AEvents.TreeExpanding;
   mTree.OnDblClick := AEvents.TreeDblClick;
+  mTree.OnMouseMove := AEvents.TreeMouseMove;
   mTree.OnKeyDown := AEvents.TreeKeyDown;
   mTree.OnCustomDrawItem := AEvents.TreeCustomDrawItem;
   AFrame.FParts.Tree := mTree;
@@ -523,6 +535,25 @@ begin
   SourceClick(Sender);
 end;
 
+procedure TAtlasDocBrowserFrame.TEvents.TreeMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+var
+  mNode: TAtlasDocNode;
+  mHint: string;
+begin
+  // Gekürzte Units der Ordneransicht (#3885): voller Name im Tooltip.
+  mNode := FFrame.NodeOf(FFrame.FParts.Tree.GetNodeAt(X, Y));
+  mHint := '';
+  if mNode.ShortName <> '' then
+  begin
+    mHint := mNode.Name;
+  end;
+  if mHint <> FFrame.FParts.Tree.Hint then
+  begin
+    FFrame.FParts.Tree.Hint := mHint;
+    Application.CancelHint;
+  end;
+end;
+
 procedure TAtlasDocBrowserFrame.TEvents.TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
   if FFrame.HistoryKey(Key, Shift) then
@@ -572,6 +603,12 @@ begin
     procedure
     begin
       AFrame.FParts.OnlyUndocumented.Checked := False;
+    end);
+  mBars.AddControl('byFolder', AFrame.FParts.ByFolder);
+  mBars.SetOnHide('byFolder',
+    procedure
+    begin
+      AFrame.FParts.ByFolder.Checked := False;
     end);
   mBars.AddControl('linkEditor', AFrame.FParts.LinkEditor);
   mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.SearchRow]);
@@ -630,6 +667,7 @@ begin
   FParts.Tree.OnCustomDrawItem := nil;
   FParts.Tree.OnChange := nil;
   FParts.Tree.OnExpanding := nil;
+  FParts.Tree.OnMouseMove := nil;
   FreeAndNil(FChildren);
   FreeAndNil(FNodes);
   inherited Destroy;
@@ -702,7 +740,12 @@ begin
   Result := ANode.Name;
   if ANode.Percent >= 0 then
   begin
-    Result := Format('%s  %d %%', [ANode.Name, Round(ANode.Percent)]);
+    // In der Ordneransicht steht die Unit gekürzt da (#3885); der volle Name im Tooltip und rechts.
+    if ANode.ShortName <> '' then
+    begin
+      Result := ANode.ShortName;
+    end;
+    Result := Format('%s  %d %%', [Result, Round(ANode.Percent)]);
   end
   else if (ANode.Address.Path <> '') and (Pos('.', ANode.Address.Path) = 0) and (ANode.Kind <> '') and
     not ANode.Expandable then
@@ -829,22 +872,14 @@ begin
   Result := nil;
 end;
 
-procedure TAtlasDocBrowserFrame.ShowUnits(const ANodes: TArray<TAtlasDocNode>);
-begin
-  FRoots := Copy(ANodes);
-  Rebuild;
-end;
-
-procedure TAtlasDocBrowserFrame.ShowGroups(const AGroups: TArray<TAtlasDocGroup>);
+procedure TAtlasDocBrowserFrame.ShowLayout(const ALayout: TAtlasDocLayout);
 var
-  mIndex: Integer;
+  mBranch: TAtlasDocBranch;
 begin
-  SetLength(FRoots, Length(AGroups));
-  for mIndex := 0 to High(AGroups) do
+  FRoots := Copy(ALayout.Roots);
+  for mBranch in ALayout.Branches do
   begin
-    FRoots[mIndex] := AGroups[mIndex].Node;
-    // Die Units eines Projekts stehen mit dem Baum fest; Aufklappen lädt nichts.
-    FChildren.AddOrSetValue(AGroups[mIndex].Node.Address.Key, Copy(AGroups[mIndex].Units));
+    FChildren.AddOrSetValue(mBranch.Node.Address.Key, Copy(mBranch.Children));
   end;
   Rebuild;
 end;
@@ -975,6 +1010,22 @@ begin
   FChildren.Clear;
 end;
 
+/// <summary>Projekt- und Ordnerknoten über ANode aufklappen.</summary>
+procedure ExpandParents(ANode: TTreeNode);
+var
+  mParent: TTreeNode;
+begin
+  mParent := ANode.Parent;
+  while mParent <> nil do
+  begin
+    if not mParent.Expanded then
+    begin
+      mParent.Expanded := True;
+    end;
+    mParent := mParent.Parent;
+  end;
+end;
+
 procedure TAtlasDocBrowserFrame.SelectAddress(const APath: TArray<TAtlasDocAddress>);
 var
   mAddress: TAtlasDocAddress;
@@ -999,6 +1050,8 @@ begin
       begin
         Break;
       end;
+      // Die Unit liegt in der Ordneransicht unter Projekt und Ordnern (#3885): den Weg dahin aufklappen.
+      ExpandParents(mNode);
     end;
     if mNode <> nil then
     begin
@@ -1059,12 +1112,13 @@ begin
   Result := Trim(FParts.Search.Text);
 end;
 
-procedure TAtlasDocBrowserFrame.SetOptions(AOnlyUndocumented, ALinkEditor: Boolean);
+procedure TAtlasDocBrowserFrame.SetOptions(AOnlyUndocumented, ALinkEditor, AByFolder: Boolean);
 begin
   FUpdating := True;
   try
     FParts.OnlyUndocumented.Checked := AOnlyUndocumented;
     FParts.LinkEditor.Checked := ALinkEditor;
+    FParts.ByFolder.Checked := AByFolder;
   finally
     FUpdating := False;
   end;
@@ -1074,6 +1128,11 @@ function TAtlasDocBrowserFrame.OnlyUndocumented: Boolean;
 begin
   // Ausgeblendet (Leiste anpassen, #3546) wirkt der Filter nicht.
   Result := FParts.OnlyUndocumented.Checked and FParts.OnlyUndocumented.Visible;
+end;
+
+function TAtlasDocBrowserFrame.ByFolder: Boolean;
+begin
+  Result := FParts.ByFolder.Checked and FParts.ByFolder.Visible;
 end;
 
 function TAtlasDocBrowserFrame.LinkWithEditor: Boolean;

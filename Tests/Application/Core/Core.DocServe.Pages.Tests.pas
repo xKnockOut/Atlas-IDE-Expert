@@ -28,6 +28,14 @@ type
     /// gemeinsame Unit steht unter jedem Projekt, das "p" öffnet.</summary>
     [Test]
     procedure GroupsTreeByProjects;
+    /// <summary>Ordneransicht (#3885): Ordner aus den Pfaden (/ und \) mit summierter Abdeckung, Units gekürzt mit
+    /// vollem Namen im title, der Weg zur gezeigten Unit offen, „(ohne Ordner)“ zuletzt; Schalter für Ordner und
+    /// „Nur undokumentiert“ mit localStorage, Vollständiges als "done" markiert.</summary>
+    [Test]
+    procedure FolderViewInNavigation;
+    /// <summary>Mehrere Projekte: Ordneransicht nur unter dem geöffneten Projekt, je Projekt eigene Summen.</summary>
+    [Test]
+    procedure FolderViewUnderOpenProject;
     /// <summary>Ohne Suchtext kein ✕; Übersicht nennt die Projekte mit Abdeckung.</summary>
     [Test]
     procedure NoClearWithoutQueryAndIndexListsProjects;
@@ -134,6 +142,64 @@ begin
   Assert.IsFalse(mWanted.Contains('/doc/Kunden'), mWanted);
   Assert.IsFalse(mNone.Contains('<a href="/doc/'), 'ohne Unit und "p" alle Projekte zu');
   Assert.IsTrue(mNone.IndexOf('<form class="find"') < mNone.IndexOf('class="projects"'), 'Suchfeld über dem Baum');
+end;
+
+const
+  cFolders = '{"total":12,"documented":8,"percent":66.7,"units":[' +
+    '{"name":"App.Debug.Composition","file":"Src\\Debug\\App.Debug.Composition.pas","total":4,"documented":2},' +
+    '{"name":"App.Debug.Profiler","file":"Src/Debug/App.Debug.Profiler.pas","total":4,"documented":4},' +
+    '{"name":"App.Shell.Module","file":"Src/Shell/App.Shell.Module.pas","total":2,"documented":2},' +
+    '{"name":"App.Generated","file":"","total":2,"documented":0}]}';
+
+procedure TDocServePagesTests.FolderViewInNavigation;
+var
+  mTree: TJSONObject;
+  mHtml, mFolders: string;
+begin
+  mTree := Parse(cFolders);
+  try
+    mHtml := TDocServePages.Page('X', 'P', mTree, '', '', 'App.Debug.Profiler', '');
+  finally
+    mTree.Free;
+  end;
+  Assert.IsTrue(mHtml.Contains('<input type="checkbox" id="byFolder">'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<input type="checkbox" id="undoc">'), mHtml);
+  Assert.IsTrue(mHtml.Contains('localStorage'), 'Wahl gemerkt im Browser');
+  Assert.IsTrue(mHtml.Contains('<div class="flat">'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<div class="folders">'), 'Ordneransicht fehlt: ' + mHtml);
+  mFolders := Copy(mHtml, mHtml.IndexOf('<div class="folders">') + 1, MaxInt);
+  Assert.IsTrue(mFolders.Contains('<li class="dir"><details open><summary>Debug <span class="pct">75 %</span>'),
+    'Ordner mit Summe 6 von 8, offen zur gezeigten Unit: ' + mFolders);
+  Assert.IsTrue(mFolders.Contains('<li class="dir done"><details><summary>Shell <span class="pct">100 %</span>'),
+    mFolders);
+  Assert.IsTrue(mFolders.Contains(
+    '<a href="/doc/App.Debug.Composition" title="App.Debug.Composition">…Composition</a>'),
+    'gekürzt mit vollem Namen: ' + mFolders);
+  Assert.IsTrue(mFolders.Contains('<li class="cur done"><a href="/doc/App.Debug.Profiler"'), mFolders);
+  Assert.IsTrue(mFolders.IndexOf('>Shell <') < mFolders.IndexOf('App.Generated'), 'ohne Ordner zuletzt');
+  Assert.IsTrue(mFolders.Contains('(ohne Ordner)') or mFolders.Contains('(no folder)'), mFolders);
+  Assert.IsTrue(mHtml.Contains('nav.undoc .done{display:none}'), 'Filter in beiden Ansichten');
+end;
+
+procedure TDocServePagesTests.FolderViewUnderOpenProject;
+var
+  mTree: TJSONObject;
+  mHtml, mFolders: string;
+begin
+  mTree := Parse(cFolders.Replace('"units":[{"name":"App.Debug.Composition"',
+    '"projects":[{"file":"A.dproj","name":"A","total":4,"documented":2,"percent":50,' +
+    '"units":["App.Debug.Composition","App.Shell.Module"]},{"file":"B.dproj","name":"B","total":4,' +
+    '"documented":4,"percent":100,"units":["App.Debug.Profiler"]}],"units":[{"name":"App.Debug.Composition"'));
+  try
+    mHtml := TDocServePages.Page('X', 'P', mTree, '', '', '', 'A');
+  finally
+    mTree.Free;
+  end;
+  mFolders := Copy(mHtml, mHtml.IndexOf('<div class="folders">') + 1, MaxInt);
+  Assert.IsTrue(mFolders.Contains('<summary>Debug <span class="pct">50 %</span>'), 'nur Units von A: ' + mFolders);
+  Assert.IsTrue(mFolders.Contains('<a href="/doc/App.Debug.Composition?p=A"'), mFolders);
+  Assert.IsFalse(mHtml.Contains('App.Debug.Profiler'), 'Units von B fehlen: ' + mHtml);
+  Assert.IsTrue(mHtml.Contains('<li class="proj done"><a href="/?p=B">'), 'B ist vollständig: ' + mHtml);
 end;
 
 procedure TDocServePagesTests.NoClearWithoutQueryAndIndexListsProjects;

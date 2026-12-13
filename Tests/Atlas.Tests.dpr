@@ -34,6 +34,7 @@ uses
   Atlas.Text.Diff.Tests in 'Text\Atlas.Text.Diff.Tests.pas',
   Atlas.Text.Fuzzy.Tests in 'Text\Atlas.Text.Fuzzy.Tests.pas',
   Atlas.Text.Glob.Tests in 'Text\Atlas.Text.Glob.Tests.pas',
+  Atlas.Text.DocFolders.Tests in 'Text\Atlas.Text.DocFolders.Tests.pas',
   Atlas.Text.Files.Tests in 'Text\Atlas.Text.Files.Tests.pas',
   Atlas.Text.Locked.Tests in 'Text\Atlas.Text.Locked.Tests.pas',
   Atlas.Text.Reporting.Tests in 'Text\Atlas.Text.Reporting.Tests.pas',

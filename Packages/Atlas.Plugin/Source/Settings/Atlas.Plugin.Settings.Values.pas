@@ -1762,6 +1762,7 @@ type
       write FGeneral.HelpDocBrowserVisibility;
     property DocBrowserWindowPlaced: Boolean read FGeneral.DocBrowserWindowPlaced
       write FGeneral.DocBrowserWindowPlaced;
+    property DocBrowserByFolder: Boolean read FGeneral.DocBrowserByFolder write FGeneral.DocBrowserByFolder;
     property DiagnosticsEditionCheck: Boolean read FGeneral.DiagnosticsEditionCheck
       write FGeneral.DiagnosticsEditionCheck;
     property EditionNoticeShown: Boolean read FGeneral.EditionNoticeShown write FGeneral.EditionNoticeShown;

@@ -424,6 +424,7 @@ begin
   Assert.IsFalse(ASettings.HelpDocBrowserLinkWithEditor);
   Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityPublic, ASettings.HelpDocBrowserVisibility);
   Assert.IsFalse(ASettings.DocBrowserWindowPlaced);
+  Assert.IsFalse(ASettings.DocBrowserByFolder);
   Assert.IsTrue(ASettings.DiagnosticsEditionCheck);
   Assert.IsFalse(ASettings.EditionNoticeShown);
   Assert.IsTrue(ASettings.BugReportAnonymize, 'Fehlerbericht anonymisiert');
@@ -689,6 +690,7 @@ begin
   ASettings.HelpDocBrowserLinkWithEditor := True;
   ASettings.HelpDocBrowserVisibility := TAtlasPluginSettings.cDocVisibilityAll;
   ASettings.DocBrowserWindowPlaced := True;
+  ASettings.DocBrowserByFolder := True;
   ASettings.DiagnosticsEditionCheck := False;
   ASettings.EditionNoticeShown := True;
   ASettings.BugReportAnonymize := False;
@@ -960,6 +962,7 @@ begin
   Assert.IsTrue(ALoaded.HelpDocBrowserLinkWithEditor);
   Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityAll, ALoaded.HelpDocBrowserVisibility);
   Assert.IsTrue(ALoaded.DocBrowserWindowPlaced);
+  Assert.IsTrue(ALoaded.DocBrowserByFolder);
   Assert.IsFalse(ALoaded.DiagnosticsEditionCheck);
   Assert.IsTrue(ALoaded.EditionNoticeShown);
   Assert.IsFalse(ALoaded.BugReportAnonymize);
