@@ -161,6 +161,8 @@ var
   mIndex: Integer;
 begin
   FList := TAtlasListView.Create(Self);
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu FRows über TAtlasListView.RowIndexOf.
+  TAtlasListView.MakeSortable(FList);
   FList.Parent := Self;
   FList.Align := alClient;
   FList.AlignWithMargins := True;
@@ -227,23 +229,26 @@ procedure TAtlasNameDialog.ListSelect(Sender: TObject; Item: TListItem; Selected
 begin
   if Selected and (Item <> nil) then
   begin
-    ShowRow(Item.Index);
+    ShowRow(TAtlasListView.RowIndexOf(Item));
   end;
 end;
 
 procedure TAtlasNameDialog.ListChecked(Sender: TObject; Item: TListItem);
+var
+  mRow: Integer;
 begin
-  if FUpdating or (Item = nil) or (Item.Index > High(FRows)) then
+  if FUpdating or (Item = nil) or (TAtlasListView.RowIndexOf(Item) > High(FRows)) then
   begin
     Exit;
   end;
+  mRow := TAtlasListView.RowIndexOf(Item);
   // Ohne gültigen Namen bleibt der Haken aus.
-  FRows[Item.Index].Checked := Item.Checked and IsValidIdent(FRows[Item.Index].NewName);
-  if Item.Checked <> FRows[Item.Index].Checked then
+  FRows[mRow].Checked := Item.Checked and IsValidIdent(FRows[mRow].NewName);
+  if Item.Checked <> FRows[mRow].Checked then
   begin
     FUpdating := True;
     try
-      Item.Checked := FRows[Item.Index].Checked;
+      Item.Checked := FRows[mRow].Checked;
     finally
       FUpdating := False;
     end;
@@ -256,11 +261,11 @@ var
   mRow: Integer;
 begin
   mItem := FList.Selected;
-  if FUpdating or (mItem = nil) or (mItem.Index > High(FRows)) then
+  if FUpdating or (mItem = nil) or (TAtlasListView.RowIndexOf(mItem) > High(FRows)) then
   begin
     Exit;
   end;
-  mRow := mItem.Index;
+  mRow := TAtlasListView.RowIndexOf(mItem);
   FRows[mRow].NewName := Trim(FEdit.Text);
   FRows[mRow].Checked := IsValidIdent(FRows[mRow].NewName);
   if not FRows[mRow].Checked then

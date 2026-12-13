@@ -691,6 +691,8 @@ begin
   FList.RowSelect := True;
   FList.HideSelection := False;
   FList.Checkboxes := True;
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu FVisible über TAtlasListView.RowIndexOf.
+  TAtlasListView.MakeSortable(FList);
   FList.Height := FList.ScaleValue(cListHeight);
   for mIndex := 0 to High(cColumns) do
   begin
@@ -1132,9 +1134,9 @@ end;
 function TAtlasRulesEditor.SelectedRow: Integer;
 begin
   Result := -1;
-  if (List.Selected <> nil) and (List.Selected.Index <= High(FVisible)) then
+  if (List.Selected <> nil) and (TAtlasListView.RowIndexOf(List.Selected) <= High(FVisible)) then
   begin
-    Result := FVisible[List.Selected.Index];
+    Result := FVisible[TAtlasListView.RowIndexOf(List.Selected)];
   end;
 end;
 
@@ -1178,14 +1180,15 @@ begin
     end;
   finally
     List.Items.EndUpdate;
+    TAtlasListView.ResortList(List);
     FFilling := False;
   end;
   if mSelected >= 0 then
   begin
     FFilling := True;
     try
-      List.Items[mSelected].Selected := True;
-      List.Items[mSelected].Focused := True;
+      TAtlasListView.FindRow(List, mSelected).Selected := True;
+      TAtlasListView.FindRow(List, mSelected).Focused := True;
     finally
       FFilling := False;
     end;
@@ -1230,9 +1233,9 @@ begin
     for mVisible := 0 to High(FVisible) do
     begin
       mIndex := FVisible[mVisible];
-      if (mIndex <= High(FRows)) and (mVisible < List.Items.Count) then
+      if (mIndex <= High(FRows)) and (TAtlasListView.FindRow(List, mVisible) <> nil) then
       begin
-        FillItem(List.Items[mVisible], FRows[mIndex], FFixedGroup <> '', FTable);
+        FillItem(TAtlasListView.FindRow(List, mVisible), FRows[mIndex], FFixedGroup <> '', FTable);
       end;
     end;
   finally
@@ -1300,11 +1303,11 @@ procedure TAtlasRulesEditor.ListChecked(Sender: TObject; Item: TListItem);
 var
   mRow: Integer;
 begin
-  if FFilling or (Item = nil) or (Item.Index > High(FVisible)) then
+  if FFilling or (Item = nil) or (TAtlasListView.RowIndexOf(Item) > High(FVisible)) then
   begin
     Exit;
   end;
-  mRow := FVisible[Item.Index];
+  mRow := FVisible[TAtlasListView.RowIndexOf(Item)];
   if Item.Checked = FRows[mRow].Enabled then
   begin
     Exit;
@@ -1411,9 +1414,9 @@ begin
     begin
       if FVisible[mIndex] = mRow then
       begin
-        List.Items[mIndex].Selected := True;
-        List.Items[mIndex].Focused := True;
-        List.Items[mIndex].MakeVisible(False);
+        TAtlasListView.FindRow(List, mIndex).Selected := True;
+        TAtlasListView.FindRow(List, mIndex).Focused := True;
+        TAtlasListView.FindRow(List, mIndex).MakeVisible(False);
       end;
     end;
   end

@@ -524,7 +524,8 @@ begin
   AFrame.FControls.List.MultiSelect := True;
   AFrame.FControls.List.ReadOnly := True;
   AFrame.FControls.List.HideSelection := False;
-  AFrame.FControls.List.ColumnClick := False;
+  // Klick auf den Spaltenkopf sortiert (#3878); die Zeilen tragen ihren Haltepunkt in Data.
+  TAtlasListView.MakeSortable(AFrame.FControls.List);
   // Spalten am Kopf verschieben (LVS_EX_HEADERDRAGDROP).
   AFrame.FControls.List.FullDrag := True;
   AFrame.FControls.List.OnKeyDown := AActions.ListKeyDown;
@@ -923,6 +924,7 @@ begin
     end;
   finally
     FControls.List.Items.EndUpdate;
+    TAtlasListView.ResortList(FControls.List);
     FState.Filling := False;
     ASelected.Free;
   end;

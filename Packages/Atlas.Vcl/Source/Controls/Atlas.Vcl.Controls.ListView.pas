@@ -99,6 +99,14 @@ type
     procedure SelectRow(AIndex: Integer);
     /// <summary>Position, an der AItem angefügt wurde (unabhängig von der Sortierung); nil: -1.</summary>
     function RowOf(AItem: TListItem): Integer;
+    /// <summary>RowOf für Zeilen jeder TListView (Felder vom Typ TListView); sonst Index.</summary>
+    class function RowIndexOf(AItem: TListItem): Integer; static;
+    /// <summary>ItemOfRow für jede TListView.</summary>
+    class function FindRow(AList: TListView; ARow: Integer): TListItem; static;
+    /// <summary>Sortable an AList setzen, wenn sie eine TAtlasListView ist.</summary>
+    class procedure MakeSortable(AList: TListView); static;
+    /// <summary>Resort an AList, wenn sie eine TAtlasListView ist.</summary>
+    class procedure ResortList(AList: TListView); static;
     /// <summary>RowOf(Selected).</summary>
     function SelectedRow: Integer;
     /// <summary>Zeile, die an Position ARow angefügt wurde; nil, wenn es sie nicht gibt.</summary>
@@ -187,6 +195,57 @@ begin
   // Items.Add hängt hinten an: die Position ist die bisherige Anzahl. Items.Insert setzt die Zeile nicht
   // ans Ende; Listen, die über Row zugeordnet werden, füllen nur mit Items.Add.
   TAtlasListItem(Result).FRow := Items.Count;
+end;
+
+class function TAtlasListView.RowIndexOf(AItem: TListItem): Integer;
+begin
+  Result := -1;
+  if AItem is TAtlasListItem then
+  begin
+    Result := TAtlasListItem(AItem).Row;
+  end
+  else if AItem <> nil then
+  begin
+    Result := AItem.Index;
+  end;
+end;
+
+class function TAtlasListView.FindRow(AList: TListView; ARow: Integer): TListItem;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  if (AList = nil) or (ARow < 0) then
+  begin
+    Exit;
+  end;
+  if (ARow < AList.Items.Count) and (RowIndexOf(AList.Items[ARow]) = ARow) then
+  begin
+    Exit(AList.Items[ARow]);
+  end;
+  for mIndex := 0 to AList.Items.Count - 1 do
+  begin
+    if RowIndexOf(AList.Items[mIndex]) = ARow then
+    begin
+      Exit(AList.Items[mIndex]);
+    end;
+  end;
+end;
+
+class procedure TAtlasListView.MakeSortable(AList: TListView);
+begin
+  if AList is TAtlasListView then
+  begin
+    TAtlasListView(AList).Sortable := True;
+  end;
+end;
+
+class procedure TAtlasListView.ResortList(AList: TListView);
+begin
+  if AList is TAtlasListView then
+  begin
+    TAtlasListView(AList).Resort;
+  end;
 end;
 
 function TAtlasListView.RowOf(AItem: TListItem): Integer;

@@ -186,6 +186,7 @@ begin
   NewHeading(mRight, Self, TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitUses),
     ScaleValue(cHeadingHeight));
   FGroups := TAtlasListView.Create(Self);
+  FGroups.Sortable := True;
   FGroups.Align := alClient;
   FGroups.Parent := mRight;
   FGroups.ReadOnly := True;
@@ -287,6 +288,7 @@ begin
     end;
   finally
     FGroups.Items.EndUpdate;
+    FGroups.Resort;
   end;
 end;
 

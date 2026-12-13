@@ -174,6 +174,8 @@ begin
   mSheet.PageControl := FPages;
   mSheet.Caption := ACaption;
   Result := TAtlasListView.Create(Self);
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListView.RowIndexOf.
+  TAtlasListView.MakeSortable(Result);
   Result.Parent := mSheet;
   Result.Align := alClient;
   Result.ViewStyle := vsReport;
@@ -246,6 +248,7 @@ begin
   finally
     FFonts.Items.EndUpdate;
   end;
+  TAtlasListView.ResortList(FFonts);
   FColors.Items.BeginUpdate;
   try
     for mColor in FColorRows do
@@ -262,6 +265,7 @@ begin
   finally
     FColors.Items.EndUpdate;
   end;
+  TAtlasListView.ResortList(FColors);
 end;
 
 procedure TAtlasFontsDialog.ListClick(Sender: TObject);
@@ -274,7 +278,7 @@ begin
   begin
     Exit;
   end;
-  mIndex := mList.Selected.Index;
+  mIndex := TAtlasListView.RowIndexOf(mList.Selected);
   if (mList = FFonts) and (mIndex <= High(FFontRows)) then
   begin
     FOnSelect(FFontRows[mIndex].Own + FFontRows[mIndex].Inherits);
@@ -289,11 +293,13 @@ procedure TAtlasFontsDialog.ListDrawItem(Sender: TCustomListView; AItem: TListIt
   var ADefaultDraw: Boolean);
 var
   mOutlier: Boolean;
+  mRow: Integer;
 begin
   // Fläche und Schrift über den Stil: Systemfarben auf der Canvas wären im dunklen IDE-Thema hell.
   TAtlasUiTheme.RowColors(Sender.Canvas, Sender, AItem.Selected, False);
-  mOutlier := ((Sender = FFonts) and (AItem.Index <= High(FFontRows)) and FFontRows[AItem.Index].Outlier) or
-    ((Sender = FColors) and (AItem.Index <= High(FColorRows)) and FColorRows[AItem.Index].Outlier);
+  mRow := TAtlasListView.RowIndexOf(AItem);
+  mOutlier := ((Sender = FFonts) and (mRow <= High(FFontRows)) and FFontRows[mRow].Outlier) or
+    ((Sender = FColors) and (mRow <= High(FColorRows)) and FColorRows[mRow].Outlier);
   if mOutlier then
   begin
     Sender.Canvas.Font.Style := [fsBold];
@@ -309,7 +315,7 @@ var
 begin
   ADefaultDraw := True;
   TAtlasUiTheme.RowColors(Sender.Canvas, Sender, AItem.Selected, False);
-  if (ASubItem <> cColorColumn) or (AItem.Index > High(FColorRows)) then
+  if (ASubItem <> cColorColumn) or (TAtlasListView.RowIndexOf(AItem) > High(FColorRows)) then
   begin
     Exit;
   end;
@@ -317,7 +323,7 @@ begin
   mRect := AItem.DisplayRect(drBounds);
   mRect.Right := mRect.Left + Sender.Column[0].Width;
   mRect.Inflate(-cSwatchInsetX, -cSwatchInsetY);
-  mColor := StringToColor(FColorRows[AItem.Index].Color);
+  mColor := StringToColor(FColorRows[TAtlasListView.RowIndexOf(AItem)].Color);
   Sender.Canvas.Brush.Color := mColor;
   Sender.Canvas.Pen.Color := clGray;
   Sender.Canvas.Rectangle(mRect);

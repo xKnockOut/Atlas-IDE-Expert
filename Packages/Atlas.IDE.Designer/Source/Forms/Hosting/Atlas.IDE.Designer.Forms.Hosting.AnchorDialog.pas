@@ -74,6 +74,8 @@ begin
   FRows := ARows;
   FOnSelect := AOnSelect;
   FList := TAtlasListView.Create(Self);
+  // Klick auf den Spaltenkopf sortiert (#3878); Häkchen gehen über TAtlasListView.RowIndexOf an FRows.
+  TAtlasListView.MakeSortable(FList);
   FList.Parent := Self;
   FList.Align := alTop;
   FList.AlignWithMargins := True;
@@ -122,7 +124,8 @@ end;
 procedure TAtlasAnchorDialog.ListItemChecked(Sender: TObject; AItem: TListItem);
 begin
   // Nur Änderungen lassen sich abhaken; Align und vorhandene Anchors bleiben ohne Häkchen.
-  if (AItem.Index <= High(FRows)) and not FRows[AItem.Index].Offered and AItem.Checked then
+  if (TAtlasListView.RowIndexOf(AItem) <= High(FRows)) and not FRows[TAtlasListView.RowIndexOf(AItem)].Offered and
+    AItem.Checked then
   begin
     AItem.Checked := False;
   end;
@@ -162,9 +165,11 @@ var
 begin
   Result := nil;
   SetLength(Result, FList.Items.Count);
+  // Ergebnis in der Reihenfolge von FRows, auch wenn die Liste umsortiert ist.
   for mIndex := 0 to FList.Items.Count - 1 do
   begin
-    Result[mIndex] := FList.Items[mIndex].Checked and (mIndex <= High(FRows)) and FRows[mIndex].Offered;
+    Result[mIndex] := (TAtlasListView.FindRow(FList, mIndex) <> nil) and
+      TAtlasListView.FindRow(FList, mIndex).Checked and (mIndex <= High(FRows)) and FRows[mIndex].Offered;
   end;
 end;
 

@@ -114,6 +114,8 @@ begin
   FList.ReadOnly := True;
   FList.RowSelect := True;
   FList.HideSelection := False;
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu FMarks über TAtlasListView.RowIndexOf.
+  TAtlasListView.MakeSortable(FList);
   FList.OnKeyDown := ListKeyDown;
   FList.OnSelectItem := ListSelectItem;
   FList.OnCustomDrawItem := ListCustomDrawItem;
@@ -199,6 +201,7 @@ begin
   finally
     FList.Items.EndUpdate;
   end;
+  TAtlasListView.ResortList(FList);
   if Length(FMarks) = 0 then
   begin
     FFooter.Caption := TAtlasObjectMarksStrings.Text(TAtlasObjectMarksTextId.ObjectMarksEmpty);
@@ -231,7 +234,7 @@ begin
   begin
     if (mSelected <> 0) and (FMarks[mIndex].Address = mSelected) then
     begin
-      FList.Items[mIndex].Selected := True;
+      TAtlasListView.FindRow(FList, mIndex).Selected := True;
     end;
   end;
 end;
@@ -239,9 +242,10 @@ end;
 function TAtlasDebugObjectMarksFrame.SelectedMark: Integer;
 begin
   Result := -1;
-  if FList.HandleAllocated and (FList.Selected <> nil) and (FList.Selected.Index <= High(FMarks)) then
+  if FList.HandleAllocated and (FList.Selected <> nil) and
+    (TAtlasListView.RowIndexOf(FList.Selected) <= High(FMarks)) then
   begin
-    Result := FList.Selected.Index;
+    Result := TAtlasListView.RowIndexOf(FList.Selected);
   end;
 end;
 
@@ -316,7 +320,7 @@ begin
   DefaultDraw := True;
   // Fläche und Schrift über den Stil: Systemfarben auf der Canvas wären im dunklen IDE-Thema hell.
   TAtlasUiTheme.RowColors(Sender.Canvas, Sender, Item.Selected, False);
-  mIndex := Item.Index;
+  mIndex := TAtlasListView.RowIndexOf(Item);
   if (mIndex < 0) or (mIndex > High(FMarks)) or Item.Selected then
   begin
     Exit;

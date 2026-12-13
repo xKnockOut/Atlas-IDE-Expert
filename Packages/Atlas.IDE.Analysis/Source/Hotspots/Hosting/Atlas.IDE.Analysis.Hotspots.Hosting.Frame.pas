@@ -242,7 +242,8 @@ begin
   Result.RowSelect := True;
   Result.ReadOnly := True;
   Result.HideSelection := False;
-  Result.ColumnClick := False;
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu den Daten über TAtlasListView.RowIndexOf.
+  TAtlasListView.MakeSortable(Result);
   Result.OnKeyDown := AEvents.ListKeyDown;
 end;
 
@@ -379,6 +380,7 @@ begin
     end;
   finally
     mList.Items.EndUpdate;
+    TAtlasListView.ResortList(mList);
     AFrame.FState.Updating := False;
   end;
 end;
@@ -410,6 +412,7 @@ begin
   finally
     mList.Items.EndUpdate;
   end;
+  TAtlasListView.ResortList(mList);
 end;
 
 procedure AddCommitItem(AList: TListView; const ACommit: TAtlasHotspotCommit; const AVcs: string);
@@ -466,6 +469,7 @@ begin
   finally
     mList.Items.EndUpdate;
   end;
+  TAtlasListView.ResortList(mList);
 end;
 
 function StatusText(const AState: THotspotsFrame.TState): string;
@@ -536,8 +540,8 @@ begin
     begin
       if (AFrame.FState.Rows[mIndex] = AEntry) and (mIndex < mList.Items.Count) then
       begin
-        mList.Items[mIndex].Selected := True;
-        mList.Items[mIndex].MakeVisible(False);
+        TAtlasListView.FindRow(mList, mIndex).Selected := True;
+        TAtlasListView.FindRow(mList, mIndex).MakeVisible(False);
         Exit;
       end;
     end;
@@ -749,11 +753,12 @@ end;
 
 procedure TAtlasHotspotsFrame.TEvents.HotspotsSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
 begin
-  if FFrame.FState.Updating or not Selected or (Item = nil) or (Item.Index > High(FFrame.FState.Rows)) then
+  if FFrame.FState.Updating or not Selected or (Item = nil) or
+    (TAtlasListView.RowIndexOf(Item) > High(FFrame.FState.Rows)) then
   begin
     Exit;
   end;
-  FFrame.FState.Selected := FFrame.FState.Rows[Item.Index];
+  FFrame.FState.Selected := FFrame.FState.Rows[TAtlasListView.RowIndexOf(Item)];
   FFrame.FParts.Chart.SelectEntry(FFrame.FState.Selected);
 end;
 
@@ -768,12 +773,12 @@ var
   mList: TListView;
 begin
   mList := FFrame.FParts.Coupling;
-  if (mList.Selected = nil) or (mList.Selected.Index > High(FFrame.FState.Pairs))
+  if (mList.Selected = nil) or (TAtlasListView.RowIndexOf(mList.Selected) > High(FFrame.FState.Pairs))
     or not Assigned(FFrame.FHandlers.OnOpen) then
   begin
     Exit;
   end;
-  mPair := FFrame.FState.Model.Coupling[FFrame.FState.Pairs[mList.Selected.Index]];
+  mPair := FFrame.FState.Model.Coupling[FFrame.FState.Pairs[TAtlasListView.RowIndexOf(mList.Selected)]];
   if GetKeyState(VK_CONTROL) < 0 then
   begin
     FFrame.FHandlers.OnOpen(mPair.SecondFile, 1);
