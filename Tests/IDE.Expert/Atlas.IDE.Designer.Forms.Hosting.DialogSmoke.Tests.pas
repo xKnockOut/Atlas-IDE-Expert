@@ -54,6 +54,7 @@ type
 implementation
 
 uses
+  System.SysUtils, // TStringHelper (StartsWith); ohne die Unit E2018
   System.Types,
   Atlas.Vcl.Controls.ListView,
   Atlas.Plugin.Style.Palette,
