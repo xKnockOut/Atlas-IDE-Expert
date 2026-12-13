@@ -589,18 +589,18 @@ begin
     mDialog := TAtlasIdeProjectOptions.OpenDialog(Projects([cApp]), SampleView);
     try
       TAtlasDialogSmoke.Realize(TAtlasProjectOptionsDialog(mDialog));
-      Assert.IsTrue(Length(TAtlasProjectOptionsDialog(mDialog).MenuActions(cOptimizeRow, cDebugColumn)) > 0,
+      Assert.IsTrue(Length(TAtlasProjectOptionsDialog(mDialog).Grid.MenuActions(cOptimizeRow, cDebugColumn)) > 0,
         'vor dem Abmelden bearbeitbar');
       mBefore := mStore.Snapshot;
       // Modul abgemeldet, Dialog noch offen: nur lesend, die (freigegebene) Sitzung wird nicht mehr erreicht.
       TAtlasIdeProjectOptions.Uninstall;
-      Assert.AreEqual(0, Integer(Length(TAtlasProjectOptionsDialog(mDialog).MenuActions(cOptimizeRow,
+      Assert.AreEqual(0, Integer(Length(TAtlasProjectOptionsDialog(mDialog).Grid.MenuActions(cOptimizeRow,
         cDebugColumn))));
-      TAtlasProjectOptionsDialog(mDialog).RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit,
+      TAtlasProjectOptionsDialog(mDialog).Grid.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit,
         'true');
-      TAtlasProjectOptionsDialog(mDialog).EditCell(cOptimizeRow, cDebugColumn);
+      TAtlasProjectOptionsDialog(mDialog).Grid.EditCell(cOptimizeRow, cDebugColumn);
       Assert.AreEqual(mBefore, mStore.Snapshot, 'nichts geschrieben');
-      Assert.IsFalse(TAtlasProjectOptionsDialog(mDialog).Shown[cOptimizeRow].Cells[0].Pending);
+      Assert.IsFalse(TAtlasProjectOptionsDialog(mDialog).Grid.Shown[cOptimizeRow].Cells[0].Pending);
       Assert.IsFalse(TAtlasProjectOptionsDialog(mDialog).SaveButton.Enabled);
     finally
       TAtlasIdeProjectOptions.CloseDialog(mDialog);
