@@ -388,7 +388,7 @@ begin
   Assert.IsFalse(mSettings.TasksRunChecksParallel);
   Assert.IsFalse(mSettings.TasksOnlyFindings);
   Assert.IsTrue(mSettings.TasksSuggestSetup, 'Einrichtung vorschlagen standardmäßig an (#2298)');
-  Assert.IsTrue(mSettings.TasksRunOnSave, 'Aufgaben nach dem Speichern standardmäßig an (#2299)');
+  Assert.IsFalse(mSettings.TasksRunOnSave, 'Aufgaben nach dem Speichern standardmäßig aus (F-13)');
   Assert.IsTrue(mSettings.TasksStartProfiles, 'Aufgaben der Startprofile standardmäßig an (#2300)');
   // Normalisieren: Groß-/Kleinschreibung egal, Unbekanntes = off.
   mSettings.TasksBeforeBuild := ' Block ';
@@ -412,7 +412,7 @@ begin
   mSettings.TasksRunChecksParallel := True;
   mSettings.TasksOnlyFindings := True;
   mSettings.TasksSuggestSetup := False;
-  mSettings.TasksRunOnSave := False;
+  mSettings.TasksRunOnSave := True;
   mSettings.TasksStartProfiles := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
@@ -425,7 +425,7 @@ begin
   Assert.IsTrue(mLoaded.TasksRunChecksParallel);
   Assert.IsTrue(mLoaded.TasksOnlyFindings);
   Assert.IsFalse(mLoaded.TasksSuggestSetup);
-  Assert.IsFalse(mLoaded.TasksRunOnSave);
+  Assert.IsTrue(mLoaded.TasksRunOnSave);
   Assert.IsFalse(mLoaded.TasksStartProfiles);
 end;
 

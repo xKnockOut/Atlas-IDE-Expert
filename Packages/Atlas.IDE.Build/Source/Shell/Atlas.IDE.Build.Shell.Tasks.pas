@@ -52,6 +52,8 @@ uses
   Atlas.IDE.Build.Tasks.Hosting.Output,
   Atlas.IDE.Build.Tasks.Hosting.Pickers,
   Atlas.IDE.Build.Tasks.Hosting.Ticker,
+  Atlas.IDE.Build.Tasks.Hosting.TrustDialog,
+  Atlas.IDE.Build.Tasks.Trust,
   Atlas.IDE.Build.Shell.TaskFollowers,
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Base.Core.Host,
@@ -236,6 +238,37 @@ begin
     end;
 end;
 
+/// <summary>Auslöser einer selbst startenden Aufgabe in der Frage (F-13).</summary>
+function TrustKindText(AKind: TAtlasTaskTrustKind): string;
+begin
+  case AKind of
+    TAtlasTaskTrustKind.BeforeBuild:
+      Result := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustKindBeforeBuild);
+    TAtlasTaskTrustKind.StartProfile:
+      Result := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustKindStartProfile);
+  else
+    Result := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustKindSave);
+  end;
+end;
+
+/// <summary>Frage nach der Zustimmung für ATask (F-13) mit Name, Auslöser, Befehl, Argumenten und Arbeitsordner.
+/// </summary>
+function AskTrust: TAtlasTaskTrustAsk;
+begin
+  Result :=
+    function(const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): TAtlasTaskTrustAnswer
+    var
+      mCaptions: TAtlasTaskTrustCaptions;
+    begin
+      mCaptions[TAtlasTaskTrustAnswer.Allow] := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustAllow);
+      mCaptions[TAtlasTaskTrustAnswer.NotNow] := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustNotNow);
+      mCaptions[TAtlasTaskTrustAnswer.Never] := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustNever);
+      Result := TAtlasIdeTaskTrustDialog.Ask(TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustTitle),
+        TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TrustQuestion, [ATask.Name, TrustKindText(AKind), ATask.Command,
+        string.Join(' ', ATask.Args), ATask.Cwd]), mCaptions);
+    end;
+end;
+
 function RunnerHost: TAtlasTaskRunnerHost;
 var
   mProcess: IAtlasTaskProcess;
@@ -272,6 +305,9 @@ begin
     begin
       Result := TAtlasIdeFiles.ReadLines(AFileName, ALines);
     end;
+  // F-13: Zustimmung für selbst startende Aufgaben je Benutzer, nie im Projektordner.
+  Result.TrustStore := TAtlasTaskTrustFileStore.Create(TAtlasTaskTrust.StoreFile);
+  Result.TrustAsk := AskTrust();
 end;
 
 { Andere Module }
