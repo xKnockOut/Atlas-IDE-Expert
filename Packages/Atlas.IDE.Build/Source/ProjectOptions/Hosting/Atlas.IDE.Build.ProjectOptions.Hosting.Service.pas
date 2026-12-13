@@ -8,13 +8,16 @@
 //   neueren Anfrage fällt weg, ebenso jede Antwort nach dem Schließen.
 // - Dienste (Befehl im Hintergrund, Projekte der Gruppe, Meldungen) reicht die Shell als
 //   TAtlasProjectOptionsServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+// - Bearbeiten (#3875): Mit Schreibvertrag legt ShowDialog eine Sitzung an und gibt sie beim Schließen frei. Uninstall
+//   nimmt sie dem offenen Dialog weg und gibt sie frei; danach erreicht nichts mehr die Projekte der IDE.
 // Nur im Hauptthread.
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Build.ProjectOptions.Contract;
+  Atlas.IDE.Build.ProjectOptions.Contract,
+  Atlas.IDE.Build.ProjectOptions.Hosting.Edit;
 
 type
   TAtlasIdeProjectOptions = class
@@ -27,6 +30,8 @@ type
     FBusy: Boolean;
     /// <summary>Der offene Dialog oder nil.</summary>
     FDialog: TObject;
+    /// <summary>Bearbeitungssitzung des offenen Dialogs oder nil (ohne Schreibvertrag).</summary>
+    FSession: TAtlasProjectOptionsSession;
   private
     class procedure Message(const AText: string); static;
     class function Run(const AProjects: TArray<string>; AWithBase: Boolean; const ADone: TProc<string>): Boolean;
@@ -38,6 +43,12 @@ type
   public
     class procedure Install(const AServices: TAtlasProjectOptionsServices); static;
     class procedure Uninstall; static;
+    /// <summary>Sitzung (mit Schreibvertrag) und Dialog anlegen und als offenen Dialog merken; ShowDialog zeigt ihn
+    /// danach modal. Öffentlich für Tests von Uninstall bei offenem Dialog.</summary>
+    class function OpenDialog(const AProjects: TArray<string>; const AView: TAtlasProjectOptionsView): TObject;
+      static;
+    /// <summary>Gegenstück zu OpenDialog: Dialog und Sitzung freigeben, spätere Antworten verwerfen.</summary>
+    class procedure CloseDialog(ADialog: TObject); static;
     /// <summary>Tabelle des aktiven Projekts holen und den Dialog zeigen.</summary>
     class procedure Execute; static;
   end;
@@ -72,6 +83,12 @@ begin
   FServices := Default(TAtlasProjectOptionsServices);
   // Spätere Antworten gehören keinem Aufruf mehr.
   Inc(FRequest);
+  // Der offene Dialog bleibt bis zum Schließen stehen, schreibt aber nicht mehr (Regel 3).
+  if FDialog <> nil then
+  begin
+    TAtlasProjectOptionsDialog(FDialog).DetachSession;
+  end;
+  FreeAndNil(FSession);
   FDialog := nil;
   FBusy := False;
 end;
@@ -159,26 +176,54 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeProjectOptions.ShowDialog(const AProjects: TArray<string>;
-  const AView: TAtlasProjectOptionsView);
+class function TAtlasIdeProjectOptions.OpenDialog(const AProjects: TArray<string>;
+  const AView: TAtlasProjectOptionsView): TObject;
 var
   mDialog: TAtlasProjectOptionsDialog;
   mLoad: TAtlasProjectOptionsLoad;
 begin
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, AProjects, AView);
+  FreeAndNil(FSession);
+  // Ohne Schreibvertrag bleibt das Fenster nur lesend.
+  if FServices.Store.Assigned then
+  begin
+    FSession := TAtlasProjectOptionsSession.Create(FServices.Store);
+  end;
+  // Die Sitzung fällt auch weg, wenn schon das Anlegen des Dialogs scheitert.
   try
-    mLoad := Load;
-    mDialog.OnLoad := mLoad;
-    FDialog := mDialog;
+    mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, AProjects, AView, FSession);
+  except
+    FreeAndNil(FSession);
+    raise;
+  end;
+  mLoad := Load;
+  mDialog.OnLoad := mLoad;
+  FDialog := mDialog;
+  Result := mDialog;
+end;
+
+class procedure TAtlasIdeProjectOptions.CloseDialog(ADialog: TObject);
+begin
+  // Antworten, die später kommen, finden keinen Dialog mehr.
+  FDialog := nil;
+  Inc(FRequest);
+  ADialog.Free;
+  // Ungespeicherte Änderungen bleiben in der IDE (Projekt geändert); nur das Journal fällt weg.
+  FreeAndNil(FSession);
+end;
+
+class procedure TAtlasIdeProjectOptions.ShowDialog(const AProjects: TArray<string>;
+  const AView: TAtlasProjectOptionsView);
+var
+  mDialog: TObject;
+begin
+  try
+    mDialog := OpenDialog(AProjects, AView);
     try
-      mDialog.ShowModal;
+      TAtlasProjectOptionsDialog(mDialog).ShowModal;
     finally
-      // Antworten, die später kommen, finden keinen Dialog mehr.
-      FDialog := nil;
-      Inc(FRequest);
+      CloseDialog(mDialog);
     end;
   finally
-    mDialog.Free;
     FBusy := False;
   end;
 end;

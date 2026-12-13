@@ -5380,6 +5380,13 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.View.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.View.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Edit.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.ProjectOptionsStoreDouble.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Edit.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Values.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Values.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Actions.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Actions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Service.pas"/>
@@ -5392,8 +5399,13 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\VersionInfo\Atlas.IDE.Build.VersionInfo.View.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\VersionInfo\Atlas.IDE.Build.VersionInfo.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\VersionInfo\Atlas.IDE.Build.VersionInfo.Keys.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Grid.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Grid.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.View.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.View.Tests.pas"/>
