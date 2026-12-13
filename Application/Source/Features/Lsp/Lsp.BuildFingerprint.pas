@@ -105,6 +105,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Locked,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Options,
@@ -468,25 +469,22 @@ end;
 
 procedure TLspBuildFingerprint.WriteState(const AKey: string; const AState: TBuildFingerprint);
 var
-  mFile, mTemp: string;
+  mFile, mError: string;
 begin
   mFile := TIndexCacheDirectory.FingerprintFileFor(FRoot, AKey);
-  mTemp := mFile + '.tmp';
   try
     TDirectory.CreateDirectory(ExtractFilePath(mFile));
-    TFile.WriteAllText(mTemp, TBuildFingerprints.ToJson(AState), TEncoding.UTF8);
-    if TFile.Exists(mFile) then
-    begin
-      TFile.Delete(mFile);
-    end;
-    TFile.Move(mTemp, mFile);
   except
     on EInOutError do
     begin
-      // Nicht schreibbar: Der nächste Vergleich kennt keinen Stand und greift nicht ein.
+      Exit;
     end;
   end;
+  // Gemeinsamer atomarer Weg (#111): Die alte Datei fehlt nie zwischendurch, die Nachbardatei hat einen
+  // eindeutigen Namen. Nicht schreibbar: Der nächste Vergleich kennt keinen Stand und greift nicht ein.
+  TAtomicFile.TryWriteBytes(mFile, TEncoding.UTF8.GetBytes(TBuildFingerprints.ToJson(AState)), mError);
 end;
+
 
 procedure TLspBuildFingerprint.Describe(const APlan: TFingerprintPlan; AAnswer: TJSONObject);
 var
