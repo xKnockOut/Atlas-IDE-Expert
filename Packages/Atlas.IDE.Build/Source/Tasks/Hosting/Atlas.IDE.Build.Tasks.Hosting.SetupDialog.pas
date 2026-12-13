@@ -85,6 +85,8 @@ type
     function NewField(AFlow: TFlowPanel; const ACaption: string; AWidth96: Integer): TComboBox;
     /// <summary>Mindesthöhe so, dass die Liste cListMinHeight behält (bei jeder Breite und mit Vorschau).</summary>
     procedure UpdateMinHeight;
+    /// <summary>Höhe des unteren Blocks aus den tatsächlichen Höhen seiner sichtbaren Zeilen samt Rändern.</summary>
+    procedure FitBottom;
     procedure ListInfoTip(Sender: TObject; AItem: TListItem; var AInfoTip: string);
     procedure FillRows;
     procedure ShowRow(AItem: TListItem);
@@ -155,6 +157,21 @@ begin
   end;
 end;
 
+/// <summary>AControl und allen Steuerelementen darin ein Fenster geben (der Parent hat schon eins).</summary>
+procedure RealizeTree(AControl: TWinControl);
+var
+  mIndex: Integer;
+begin
+  AControl.HandleNeeded;
+  for mIndex := 0 to AControl.ControlCount - 1 do
+  begin
+    if AControl.Controls[mIndex] is TWinControl then
+    begin
+      RealizeTree(TWinControl(AControl.Controls[mIndex]));
+    end;
+  end;
+end;
+
 { TAtlasTaskSetupDialog }
 
 constructor TAtlasTaskSetupDialog.CreateDialog(AOwner: TComponent; const AModel: IAtlasTaskSetupModel;
@@ -199,7 +216,8 @@ begin
   FBottom.Caption := '';
   FBottom.ShowCaption := False;
   FBottom.Align := alBottom;
-  FBottom.AutoSize := True;
+  // Kein AutoSize: Ohne sichtbares Fenster wächst der Block erst, nachdem das Formular ausgerichtet ist, und
+  // ragt dann unten hinaus. FitBottom setzt die Höhe selbst.
   FBottom.Parent := Self;
 end;
 
@@ -376,12 +394,16 @@ var
   mMax: TSize;
 begin
   mClientWidth := ClientWidth;
-  mClientHeight := FHeader.Top + FHeader.Height + FHeader.Margins.Bottom + ScaleValue(cListHeight) +
-    FList.Margins.Bottom + FBottom.Height;
   BorderStyle := bsSizeable;
   BorderIcons := [biSystemMenu];
   // Der breitere Rahmen nimmt sonst Platz vom Inhalt.
   ClientWidth := mClientWidth;
+  // Die Fließzeilen rechnen ihre Höhe (AutoSize, Umbruch) erst mit Fenster; ohne blieben sie bei der vorläufigen
+  // Höhe, und die Starthöhe wäre zu klein.
+  RealizeTree(FBottom);
+  FitBottom;
+  mClientHeight := FHeader.Top + FHeader.Height + FHeader.Margins.Bottom + ScaleValue(cListHeight) +
+    FList.Margins.Bottom + FBottom.Height;
   ClientHeight := mClientHeight;
   Constraints.MinWidth := ScaleValue(cMinWidth) + Width - ClientWidth;
   mMax := MaxInitialSize;
@@ -412,9 +434,36 @@ begin
   end;
 end;
 
+procedure TAtlasTaskSetupDialog.FitBottom;
+var
+  mIndex, mHeight: Integer;
+  mControl: TControl;
+begin
+  if FBottom = nil then
+  begin
+    Exit;
+  end;
+  mHeight := 0;
+  for mIndex := 0 to FBottom.ControlCount - 1 do
+  begin
+    mControl := FBottom.Controls[mIndex];
+    if mControl.Visible then
+    begin
+      Inc(mHeight, mControl.Margins.Top + mControl.Height + mControl.Margins.Bottom);
+    end;
+  end;
+  if FBottom.Height <> mHeight then
+  begin
+    // Richtet das Formular neu aus: Die Liste gibt die Höhe ab bzw. bekommt sie.
+    FBottom.Height := mHeight;
+  end;
+end;
+
 procedure TAtlasTaskSetupDialog.Resize;
 begin
   inherited Resize;
+  // Nach dem Ausrichten haben die Fließzeilen bei der neuen Breite umgebrochen.
+  FitBottom;
   UpdateMinHeight;
 end;
 
@@ -599,12 +648,14 @@ begin
     FPreview.Lines.Text := FModel.Preview;
     ClientHeight := ClientHeight + mDelta;
     FPreview.Visible := True;
+    FitBottom;
     UpdateMinHeight;
   end
   else
   begin
     FPreviewButton.Caption := FTexts.PreviewShow;
     FPreview.Visible := False;
+    FitBottom;
     // Erst die Mindesthöhe senken, sonst hält sie das Fenster auf der alten Höhe.
     UpdateMinHeight;
     ClientHeight := ClientHeight - mDelta;

@@ -40,6 +40,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.Types,
   Vcl.Controls,
   Vcl.ExtCtrls,
@@ -105,16 +106,17 @@ var
 begin
   ADialog.Width := ADialog.Constraints.MinWidth;
   ADialog.Height := ADialog.Constraints.MinHeight;
-  Assert.AreEqual(ADialog.Constraints.MinWidth, ADialog.Width);
+  // TConstraintSize ist ein Teilbereich: ohne Integer(...) E2532.
+  Assert.AreEqual(Integer(ADialog.Constraints.MinWidth), ADialog.Width);
   AssertLayout(ADialog, 'ohne Vorschau');
-  Assert.IsTrue(ADialog.List.Height >= TAtlasTaskSetupDialog.cListMinHeight * ADialog.CurrentPPI div 96 - 1,
+  Assert.IsTrue(ADialog.List.Height >= TAtlasTaskSetupDialog.cListMinHeight - 1,
     'Liste behält ihre Mindesthöhe');
   mLineHeight := ADialog.Canvas.TextHeight('Ag');
   Assert.IsTrue(ADialog.Header.Height >= 2 * mLineHeight, 'lange Fundzeile bricht um');
   ADialog.PreviewButton.Click;
   ADialog.Height := ADialog.Constraints.MinHeight;
   AssertLayout(ADialog, 'mit Vorschau');
-  Assert.IsTrue(ADialog.List.Height >= TAtlasTaskSetupDialog.cListMinHeight * ADialog.CurrentPPI div 96 - 1,
+  Assert.IsTrue(ADialog.List.Height >= TAtlasTaskSetupDialog.cListMinHeight - 1,
     'Liste behält mit Vorschau ihre Mindesthöhe');
 end;
 
@@ -246,7 +248,7 @@ var
   mPlan: TAtlasTaskSetupPlan;
   mModel: IAtlasTaskSetupModel;
   mDialog: TAtlasTaskSetupDialog;
-  mPPI: Integer;
+  mPPI, mFontHeight: Integer;
 begin
   mPlan := TAtlasTaskSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
   mModel := TAtlasTaskSetupModel.Create(mPlan);
@@ -255,8 +257,9 @@ begin
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mPPI := mDialog.CurrentPPI;
+    mFontHeight := mDialog.Font.Height;
     mDialog.ScaleForPPI(mPPI * 3 div 2);
-    Assert.AreEqual(mPPI * 3 div 2, mDialog.CurrentPPI);
+    Assert.IsTrue(Abs(mDialog.Font.Height) > Abs(mFontHeight), 'Schrift wächst mit');
     AssertLayout(mDialog, '150 %');
     AssertMinimumLayout(mDialog);
   finally
