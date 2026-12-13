@@ -72,7 +72,8 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Pascal.TypeComments,
   Editing.MethodOrder,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Editing.MethodOrder.Types;
 
 const
   cKopf =

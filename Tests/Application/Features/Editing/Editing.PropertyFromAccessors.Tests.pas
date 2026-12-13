@@ -59,7 +59,10 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Documents.TextChanges,
   Editing.PropertyFromAccessors,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Editing.PropertyFromAccessors.Calls,
+  Editing.PropertyFromAccessors.Reader,
+  Editing.PropertyFromAccessors.Writer;
 
 const
   cPanel =

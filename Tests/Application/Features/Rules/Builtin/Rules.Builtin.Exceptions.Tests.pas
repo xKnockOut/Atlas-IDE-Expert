@@ -96,7 +96,8 @@ uses
   Rules.Builtin.Exceptions.CatchAllWithoutRaise,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Rules.Builtin.Exceptions.Shared;
 
 const
   cCatchAllOn = '{ "rules": { "catch-all-without-raise": "warning" } }';

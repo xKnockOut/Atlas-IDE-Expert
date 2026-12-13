@@ -106,7 +106,8 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Rules.Builtin.TypeMismatch.Check;
 
 /// <summary>Index mit System (TObject).</summary>
 function SystemIndex: ISymbolIndex;

@@ -59,7 +59,10 @@ uses
   Atlas.Common.Documents.TextChanges,
   Editing.NestedRoutines,
   Atlas.Text.Lines,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Editing.NestedRoutines.Embedding,
+  Editing.NestedRoutines.Extraction,
+  Editing.NestedRoutines.Shared;
 
 const
   cLF = #10;

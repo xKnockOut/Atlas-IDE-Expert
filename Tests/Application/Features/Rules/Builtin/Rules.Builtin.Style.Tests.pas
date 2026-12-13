@@ -120,7 +120,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Tests.SourceText,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Rules.Builtin.Style.Shared;
 
 const
   cParensOn = '{ "rules": { "redundant-parens": "hint" } }';
