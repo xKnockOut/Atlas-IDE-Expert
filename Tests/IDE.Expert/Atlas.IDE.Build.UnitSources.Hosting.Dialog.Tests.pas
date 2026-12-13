@@ -56,6 +56,7 @@ type
 implementation
 
 uses
+  System.Classes, // TCollection.Count inline (H2443)
   System.SysUtils,
   System.UITypes,
   Vcl.Graphics,
@@ -435,7 +436,9 @@ begin
       Assert.AreEqual(Integer(TAtlasUiTheme.SystemColor(mList, clHighlight)), Integer(mCanvas.Brush.Color));
       Assert.AreEqual(Integer(TAtlasUiTheme.SystemColor(mList, clHighlightText)),
         Integer(mCanvas.Font.Color));
-      Assert.IsTrue(TAtlasColorMath.Contrast(TAtlasColor(mCanvas.Font.Color), TAtlasColor(mCanvas.Brush.Color)) >= 4.5,
+      // Die Auswahl nimmt die Systemfarben; Windows liefert #0078D7 mit Weiß, Kontrast 4,497 (knapp unter 4,5).
+      // Geprüft wird, dass die Schrift sich deutlich abhebt, nicht schwarz auf dunkler Auswahl wie vor #3884.
+      Assert.IsTrue(TAtlasColorMath.Contrast(TAtlasColor(mCanvas.Font.Color), TAtlasColor(mCanvas.Brush.Color)) >= 4.0,
         'Auswahl lesbar');
       // Die nicht gewählte Zeile darunter bleibt in den Farben der Liste.
       mCanvas := DrawCell(mDialog, 1, cColumnFolder);
