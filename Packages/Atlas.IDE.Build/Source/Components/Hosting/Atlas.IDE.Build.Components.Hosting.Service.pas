@@ -8,6 +8,10 @@
 // - „Aktualisieren“ liest neu; eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg.
 // - „Stückliste speichern …“ lässt den Server über atlas.server.sbom schreiben und meldet die Datei im
 //   Meldungsfenster.
+// - „CSV exportieren …“ (Knopf, Kontextmenü, Strg+E; #3886) fragt nach der Datei (Vorschlag „<Projekt>-komponenten.csv“
+//   neben dem Projekt) und schreibt die gezeigten Zeilen in der Reihenfolge der Liste (Atlas.IDE.Build.Components.
+//   Hosting.Csv) mit dem Trenner aus build.componentsCsvSeparator bzw. dem Listentrennzeichen des Systems. Die
+//   Statuszeile nennt danach Datei und Zeilenzahl; ein Schreibfehler steht dort und im Meldungsfenster.
 // - „Angaben ergänzen …“ zeigt den Dialog (Atlas.IDE.Build.Components.Hosting.Dialog); beim Speichern prüft der Server
 //   die Lizenz und liefert den neuen Text der atlas.json (atlas.server.sbomDetails), die IDE-Schicht schreibt ihn
 //   (Projekt oder globale Datei); danach liest das Fenster neu.
@@ -44,7 +48,9 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.ExtCtrls,
+  Vcl.Dialogs,
   Atlas.IDE.Build.Components.Hosting.View,
+  Atlas.IDE.Build.Components.Hosting.Csv,
   Atlas.IDE.Build.Components.Hosting.Dialog,
   Atlas.IDE.Build.Components.Hosting.Frame,
   Atlas.IDE.Build.Components.Hosting.Texts,
@@ -79,6 +85,8 @@ type
     procedure SbomArrived(const AAnswer: string);
     procedure RefreshClick(Sender: TObject);
     procedure SaveClick(Sender: TObject);
+    procedure ExportCsvClick(Sender: TObject);
+    procedure WriteCsv(const ARows: TAtlasComponentRows; const AFileName: string);
     procedure CompleteClick(Sender: TObject);
     procedure OpenFolderClick(Sender: TObject);
     procedure SaveDetails(const ADetails: TAtlasComponentDetails; const ADone: TAtlasComponentsSaveDone);
@@ -147,6 +155,7 @@ begin
     mFrame.OnSave := nil;
     mFrame.OnComplete := nil;
     mFrame.OnOpenFolder := nil;
+    mFrame.OnExportCsv := nil;
   end;
   inherited;
 end;
@@ -166,6 +175,7 @@ begin
   AFrame.OnSave := SaveClick;
   AFrame.OnComplete := CompleteClick;
   AFrame.OnOpenFolder := OpenFolderClick;
+  AFrame.OnExportCsv := ExportCsvClick;
 end;
 
 procedure TComponentsState.Show;
@@ -309,6 +319,77 @@ begin
   else
   begin
     FServices.Message(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.SbomFailed));
+  end;
+end;
+
+/// <summary>Datei für den CSV-Export erfragen; Vorschlag „<Projekt>-komponenten.csv“ im Ordner des Projekts.</summary>
+function AskCsvFile(const AProject: string; out AFileName: string): Boolean;
+var
+  mDialog: TSaveDialog;
+begin
+  AFileName := '';
+  mDialog := TSaveDialog.Create(nil);
+  try
+    mDialog.Title := TAtlasComponentsStrings.Text(TAtlasComponentsTextId.CsvTitle);
+    mDialog.Filter := TAtlasComponentsStrings.Text(TAtlasComponentsTextId.CsvFilter);
+    mDialog.DefaultExt := TAtlasComponentsCsv.cExtension;
+    mDialog.Options := mDialog.Options + [ofOverwritePrompt, ofPathMustExist];
+    mDialog.InitialDir := ExtractFilePath(AProject);
+    mDialog.FileName := TAtlasComponentsCsv.FileName(AProject);
+    Result := mDialog.Execute;
+    if Result then
+    begin
+      AFileName := mDialog.FileName;
+    end;
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TComponentsState.ExportCsvClick(Sender: TObject);
+var
+  mFrame: TAtlasComponentsFrame;
+  mRows: TAtlasComponentRows;
+  mFile: string;
+begin
+  mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
+  if (mFrame = nil) or not Assigned(FServices.WriteFile) then
+  begin
+    Exit;
+  end;
+  // Die gezeigten Zeilen vor dem Dialog: Filter und Reihenfolge, wie der Benutzer sie gerade sieht.
+  mRows := mFrame.ShownRows;
+  if (Length(mRows) > 0) and AskCsvFile(ProjectFile, mFile) and FActive then
+  begin
+    WriteCsv(mRows, mFile);
+  end;
+end;
+
+procedure TComponentsState.WriteCsv(const ARows: TAtlasComponentRows; const AFileName: string);
+var
+  mFrame: TAtlasComponentsFrame;
+  mSetting, mError, mNotice: string;
+begin
+  mSetting := '';
+  if Assigned(FServices.CsvSeparator) then
+  begin
+    mSetting := FServices.CsvSeparator();
+  end;
+  if FServices.WriteFile(AFileName, TAtlasComponentsCsv.Bytes(TAtlasComponentsCsv.Text(ARows,
+    TAtlasComponentsCsv.Separator(mSetting))), mError) then
+  begin
+    mNotice := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.CsvWritten, [AFileName, Length(ARows)]);
+  end
+  else
+  begin
+    mNotice := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.CsvWriteFailed, [AFileName, mError]);
+    FServices.Message(mNotice);
+  end;
+  // Das Fenster kann während des Dialogs geschlossen worden sein.
+  mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
+  if mFrame <> nil then
+  begin
+    mFrame.ShowNotice(mNotice);
   end;
 end;
 

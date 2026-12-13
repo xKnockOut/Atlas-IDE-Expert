@@ -76,6 +76,10 @@ type
     /// Laden.</summary>
     [Test]
     procedure TabMarkersOption;
+    /// <summary>Trennzeichen des CSV-Exports im Fenster „Atlas Components“ (#3886): build.componentsCsvSeparator mit
+    /// Vorgabe leer (Listentrennzeichen des Systems), Normalisieren, Speichern und Laden.</summary>
+    [Test]
+    procedure ComponentsCsvSeparatorOption;
     /// <summary>Ereignisprotokoll (#580): debug.eventLog an, debug.eventLogColors mit Vorgabe, Speichern und Laden.
     /// </summary>
     [Test]
@@ -682,6 +686,29 @@ begin
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.AreEqual('off', mLoaded.BuildTabMarkers);
+end;
+
+procedure TAtlasBuildDebugSettingsTests.ComponentsCsvSeparatorOption;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('', mSettings.BuildComponentsCsvSeparator, 'leer = Listentrennzeichen des Systems');
+  mSettings.BuildComponentsCsvSeparator := ' , ';
+  mSettings.Normalize;
+  Assert.AreEqual(',', mSettings.BuildComponentsCsvSeparator);
+  mSettings.BuildComponentsCsvSeparator := ';;';
+  mSettings.Normalize;
+  Assert.AreEqual('', mSettings.BuildComponentsCsvSeparator, 'mehr als ein Zeichen = Vorgabe');
+  mSettings.BuildComponentsCsvSeparator := '\t';
+  mSettings.Normalize;
+  Assert.AreEqual('\t', mSettings.BuildComponentsCsvSeparator, 'Tabulator');
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.AreEqual('\t', mLoaded.BuildComponentsCsvSeparator);
 end;
 
 procedure TAtlasBuildDebugSettingsTests.EventLogOptions;

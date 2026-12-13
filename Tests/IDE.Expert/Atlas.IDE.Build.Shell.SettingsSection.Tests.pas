@@ -38,6 +38,9 @@ type
     /// <summary>build.twin.* (#2303): Schalter, Skript und Ziele werden getrimmt gespeichert.</summary>
     [Test]
     procedure TwinRoundTrip;
+    /// <summary>build.componentsCsvSeparator (#3886): Textfeld, leer als Vorgabe, gespeichert ohne Leerraum.</summary>
+    [Test]
+    procedure ComponentsCsvSeparatorRoundTrip;
   end;
 
 implementation
@@ -221,6 +224,24 @@ begin
     Assert.AreEqual('Debug|Win32, Release|Win64', mSaved.BuildMatrix);
     mPage.LoadFrom(mSaved);
     Assert.AreEqual('Debug|Win32, Release|Win64', EditOf(mPage, 'BuildMatrix').Text);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TBuildSettingsSectionTests.ComponentsCsvSeparatorRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    Assert.AreEqual('', EditOf(mPage, 'BuildComponentsCsvSeparator').Text);
+    EditOf(mPage, 'BuildComponentsCsvSeparator').Text := ' , ';
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.AreEqual(',', mSaved.BuildComponentsCsvSeparator);
   finally
     mPage.Free;
   end;
