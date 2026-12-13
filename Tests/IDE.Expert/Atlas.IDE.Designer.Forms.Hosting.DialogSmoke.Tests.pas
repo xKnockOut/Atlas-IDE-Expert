@@ -43,6 +43,9 @@ type
     procedure Texts;
     [Test]
     procedure TextsColumnClickReversesWithArrow;
+    /// <summary>#3878: Nach dem Sortieren treffen Häkchen und Ergebnis die Zeile der Daten.</summary>
+    [Test]
+    procedure AnchorsSortedChecksHitTheRightRow;
   end;
 
 implementation
@@ -94,6 +97,42 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+procedure TAtlasDesignerDialogSmokeTests.AnchorsSortedChecksHitTheRightRow;
+var
+  mOffered, mShown: TAtlasAnchorRow;
+  mDialog: TAtlasAnchorDialog;
+  mList: TAtlasListView;
+  mChecked: TArray<Boolean>;
+begin
+  mOffered := Default(TAtlasAnchorRow);
+  mOffered.Name := 'Abbruch';
+  mOffered.Anchors := '[akRight, akBottom]';
+  mOffered.Offered := True;
+  mShown := Default(TAtlasAnchorRow);
+  mShown.Name := 'Panel1';
+  mShown.Anchors := '[akLeft, akTop]';
+  mDialog := TAtlasAnchorDialog.CreateDialog(nil, TArray<TAtlasAnchorRow>.Create(mOffered, mShown), nil);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mList := mDialog.List as TAtlasListView;
+    Assert.IsTrue(mList.Sortable);
+    mList.SortBy(0, True);
+    Assert.AreEqual('Panel1', mList.Items[0].Caption, 'absteigend');
+    // Panel1 ist nicht angeboten: der Haken springt zurück.
+    mList.Items[0].Checked := True;
+    Assert.IsFalse(mList.Items[0].Checked, 'nicht angeboten');
+    mChecked := mDialog.Checked;
+    Assert.IsTrue(mChecked[0], 'Abbruch bleibt gewählt (Reihenfolge der Daten)');
+    Assert.IsFalse(mChecked[1]);
+    mList.Items[1].Checked := False;
+    mChecked := mDialog.Checked;
+    Assert.IsFalse(mChecked[0], 'Haken der unteren Zeile trifft Abbruch');
+  finally
+    mDialog.Free;
+  end;
+  mChecked := nil;
 end;
 
 procedure TAtlasDesignerDialogSmokeTests.Duplicate;

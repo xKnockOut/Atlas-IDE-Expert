@@ -35,6 +35,9 @@ type
     procedure FilterNarrowsListAndChart;
     [Test]
     procedure SelectionFollowsChartAndList;
+    /// <summary>#3878: Nach dem Sortieren der Liste trifft die Auswahl die Zeile der Daten, auch rückwärts.</summary>
+    [Test]
+    procedure SortedListSelectsTheRightRow;
     [Test]
     procedure OpensHistoryAndImpact;
     [Test]
@@ -44,6 +47,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.SysUtils,
   Vcl.Controls,
   Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
@@ -144,6 +148,19 @@ begin
   Assert.IsTrue(FFrame.HotspotList.Items[0].Selected, 'Liste folgt dem Diagramm');
   Assert.AreEqual(0, FFrame.Chart.Selected);
   Assert.IsTrue(FFrame.Chart.BubbleText(0).StartsWith('App.Kern: 12 '), FFrame.Chart.BubbleText(0));
+end;
+
+procedure TAtlasHotspotsFrameTests.SortedListSelectsTheRightRow;
+var
+  mList: TAtlasListView;
+begin
+  mList := FFrame.HotspotList as TAtlasListView;
+  Assert.IsTrue(mList.Sortable);
+  mList.SortBy(0, True);
+  mList.Items[0].Selected := True;
+  Assert.AreEqual(mList.RowOf(mList.Items[0]), FFrame.Selected, 'Zeile der Daten statt Anzeigeposition');
+  FFrame.Select(0);
+  Assert.AreEqual(0, mList.SelectedRow, 'Liste folgt dem Diagramm auf die Zeile der Daten');
 end;
 
 procedure TAtlasHotspotsFrameTests.OpensHistoryAndImpact;
