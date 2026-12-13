@@ -289,6 +289,7 @@
         <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.View.pas"/>
         <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Format.pas"/>
+        <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Csv.pas"/>
         <DCCReference Include="Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Frame.pas">
             <Form>AtlasComponentsFrame</Form>
             <FormType>dfm</FormType>

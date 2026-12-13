@@ -676,6 +676,8 @@ type
     property ReleaseSbom: string read FBuild.ReleaseSbom write FBuild.ReleaseSbom;
     property ReleaseSbomFormat: string read FBuild.ReleaseSbomFormat write FBuild.ReleaseSbomFormat;
     property BuildComponentsWindow: Boolean read FBuild.BuildComponentsWindow write FBuild.BuildComponentsWindow;
+    property BuildComponentsCsvSeparator: string read FBuild.BuildComponentsCsvSeparator
+      write FBuild.BuildComponentsCsvSeparator;
     property TestDebug: Boolean read FDebug.TestDebug write FDebug.TestDebug;
     property TestBreakAtStart: Boolean read FDebug.TestBreakAtStart write FDebug.TestBreakAtStart;
     property DebugHoverValues: Boolean read FDebug.DebugHoverValues write FDebug.DebugHoverValues;

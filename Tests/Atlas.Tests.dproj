@@ -5420,10 +5420,12 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Dialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Csv.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.View.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Format.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Frame.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Csv.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\RuntimeFiles\Atlas.IDE.Build.RuntimeFiles.Contract.pas"/>

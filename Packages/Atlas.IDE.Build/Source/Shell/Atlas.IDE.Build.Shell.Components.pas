@@ -4,7 +4,8 @@
 // (Atlas.IDE.Build.Components.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
 // Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt mit
 // Konfiguration und Plattform, das Format der Stückliste (build.sbomFormat), die Einstellungsdateien (atlas.json des
-// Projekts, globale Datei) mit Lesen und atomarem Schreiben (BOM bleibt), den Explorer und die Meldungsansicht.
+// Projekts, globale Datei) mit Lesen und atomarem Schreiben (BOM bleibt), das Schreiben der CSV-Datei und ihr
+// Trennzeichen (build.componentsCsvSeparator, #3886), den Explorer und die Meldungsansicht.
 // Nur im Hauptthread.
 
 interface
@@ -139,6 +140,27 @@ begin
   end;
 end;
 
+/// <summary>Schreibt die Datei des CSV-Exports atomar; ein Dateifehler kommt als Grund zurück, nicht als Ausnahme.
+/// </summary>
+function WriteFile(const AFileName: string; const ABytes: TBytes; out AError: string): Boolean;
+begin
+  Result := False;
+  AError := '';
+  try
+    TAtlasTextFile.Replace(AFileName, ABytes);
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      if not TAtlasTextFile.IsReadError(E) then
+      begin
+        raise;
+      end;
+      AError := E.Message;
+    end;
+  end;
+end;
+
 procedure OpenFolder(AFolder: string);
 begin
   ShellExecute(0, 'open', PChar(AFolder), nil, nil, SW_SHOWNORMAL);
@@ -176,6 +198,12 @@ begin
   mServices.SettingsFile := SettingsFileOf;
   mServices.ReadText := ReadText;
   mServices.WriteText := WriteText;
+  mServices.WriteFile := WriteFile;
+  mServices.CsvSeparator :=
+    function: string
+    begin
+      Result := TAtlasIdeSettings.Current.BuildComponentsCsvSeparator;
+    end;
   mServices.OpenFolder := OpenFolder;
   mServices.Message := HostMessage;
   TAtlasIdeComponents.Install(mServices);
