@@ -54,6 +54,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 const
@@ -74,7 +75,7 @@ begin
   FRows := ARows;
   FOnSelect := AOnSelect;
   FList := TAtlasListView.Create(Self);
-  // Klick auf den Spaltenkopf sortiert (#3878); Häkchen gehen über TAtlasListView.RowIndexOf an FRows.
+  // Klick auf den Spaltenkopf sortiert (#3878); Häkchen gehen über TAtlasListRows.RowIndexOf an FRows.
   TAtlasListView.MakeSortable(FList);
   FList.Parent := Self;
   FList.Align := alTop;
@@ -124,7 +125,7 @@ end;
 procedure TAtlasAnchorDialog.ListItemChecked(Sender: TObject; AItem: TListItem);
 begin
   // Nur Änderungen lassen sich abhaken; Align und vorhandene Anchors bleiben ohne Häkchen.
-  if (TAtlasListView.RowIndexOf(AItem) <= High(FRows)) and not FRows[TAtlasListView.RowIndexOf(AItem)].Offered and
+  if (TAtlasListRows.RowIndexOf(AItem) <= High(FRows)) and not FRows[TAtlasListRows.RowIndexOf(AItem)].Offered and
     AItem.Checked then
   begin
     AItem.Checked := False;
@@ -168,8 +169,8 @@ begin
   // Ergebnis in der Reihenfolge von FRows, auch wenn die Liste umsortiert ist.
   for mIndex := 0 to FList.Items.Count - 1 do
   begin
-    Result[mIndex] := (TAtlasListView.FindRow(FList, mIndex) <> nil) and
-      TAtlasListView.FindRow(FList, mIndex).Checked and (mIndex <= High(FRows)) and FRows[mIndex].Offered;
+    Result[mIndex] := (TAtlasListRows.FindRow(FList, mIndex) <> nil) and
+      TAtlasListRows.FindRow(FList, mIndex).Checked and (mIndex <= High(FRows)) and FRows[mIndex].Offered;
   end;
 end;
 

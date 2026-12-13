@@ -102,6 +102,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Theme.Service,
   System.Types,
   System.UITypes,
@@ -177,7 +178,7 @@ begin
   mSheet.PageControl := FPages;
   mSheet.Caption := ACaption;
   Result := TAtlasListView.Create(Self);
-  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListView.RowIndexOf.
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListRows.RowIndexOf.
   TAtlasListView.MakeSortable(Result);
   Result.Parent := mSheet;
   Result.Align := alClient;
@@ -281,7 +282,7 @@ begin
   begin
     Exit;
   end;
-  mIndex := TAtlasListView.RowIndexOf(mList.Selected);
+  mIndex := TAtlasListRows.RowIndexOf(mList.Selected);
   if (mList = FFonts) and (mIndex <= High(FFontRows)) then
   begin
     FOnSelect(FFontRows[mIndex].Own + FFontRows[mIndex].Inherits);
@@ -300,7 +301,7 @@ var
 begin
   // Fläche und Schrift über den Stil: Systemfarben auf der Canvas wären im dunklen IDE-Thema hell.
   TAtlasUiTheme.RowColors(Sender.Canvas, Sender, AItem.Selected, False);
-  mRow := TAtlasListView.RowIndexOf(AItem);
+  mRow := TAtlasListRows.RowIndexOf(AItem);
   mOutlier := ((Sender = FFonts) and (mRow <= High(FFontRows)) and FFontRows[mRow].Outlier) or
     ((Sender = FColors) and (mRow <= High(FColorRows)) and FColorRows[mRow].Outlier);
   if mOutlier then
@@ -318,7 +319,7 @@ var
 begin
   ADefaultDraw := True;
   TAtlasUiTheme.RowColors(Sender.Canvas, Sender, AItem.Selected, False);
-  if (ASubItem <> cColorColumn) or (TAtlasListView.RowIndexOf(AItem) > High(FColorRows)) then
+  if (ASubItem <> cColorColumn) or (TAtlasListRows.RowIndexOf(AItem) > High(FColorRows)) then
   begin
     Exit;
   end;
@@ -326,7 +327,7 @@ begin
   mRect := AItem.DisplayRect(drBounds);
   mRect.Right := mRect.Left + Sender.Column[0].Width;
   mRect.Inflate(-cSwatchInsetX, -cSwatchInsetY);
-  mColor := StringToColor(FColorRows[TAtlasListView.RowIndexOf(AItem)].Color);
+  mColor := StringToColor(FColorRows[TAtlasListRows.RowIndexOf(AItem)].Color);
   Sender.Canvas.Brush.Color := mColor;
   Sender.Canvas.Pen.Color := clGray;
   Sender.Canvas.Rectangle(mRect);
@@ -378,7 +379,7 @@ begin
   Result := -1;
   if (mList <> nil) and (mList.Selected <> nil) then
   begin
-    Result := TAtlasListView.RowIndexOf(mList.Selected);
+    Result := TAtlasListRows.RowIndexOf(mList.Selected);
   end;
 end;
 

@@ -1307,6 +1307,10 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.BarCustomizer.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ListView.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Rows.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ListView.Rows.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Sort.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ListView.Sort.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Scaling.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Theme.Scaling.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListBox.pas"/>

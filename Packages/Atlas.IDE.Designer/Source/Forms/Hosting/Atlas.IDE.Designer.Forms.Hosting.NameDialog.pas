@@ -65,6 +65,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   System.UITypes,
   Winapi.Windows,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts;
@@ -161,7 +162,7 @@ var
   mIndex: Integer;
 begin
   FList := TAtlasListView.Create(Self);
-  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu FRows über TAtlasListView.RowIndexOf.
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu FRows über TAtlasListRows.RowIndexOf.
   TAtlasListView.MakeSortable(FList);
   FList.Parent := Self;
   FList.Align := alClient;
@@ -229,7 +230,7 @@ procedure TAtlasNameDialog.ListSelect(Sender: TObject; Item: TListItem; Selected
 begin
   if Selected and (Item <> nil) then
   begin
-    ShowRow(TAtlasListView.RowIndexOf(Item));
+    ShowRow(TAtlasListRows.RowIndexOf(Item));
   end;
 end;
 
@@ -237,11 +238,11 @@ procedure TAtlasNameDialog.ListChecked(Sender: TObject; Item: TListItem);
 var
   mRow: Integer;
 begin
-  if FUpdating or (Item = nil) or (TAtlasListView.RowIndexOf(Item) > High(FRows)) then
+  if FUpdating or (Item = nil) or (TAtlasListRows.RowIndexOf(Item) > High(FRows)) then
   begin
     Exit;
   end;
-  mRow := TAtlasListView.RowIndexOf(Item);
+  mRow := TAtlasListRows.RowIndexOf(Item);
   // Ohne gültigen Namen bleibt der Haken aus.
   FRows[mRow].Checked := Item.Checked and IsValidIdent(FRows[mRow].NewName);
   if Item.Checked <> FRows[mRow].Checked then
@@ -261,11 +262,11 @@ var
   mRow: Integer;
 begin
   mItem := FList.Selected;
-  if FUpdating or (mItem = nil) or (TAtlasListView.RowIndexOf(mItem) > High(FRows)) then
+  if FUpdating or (mItem = nil) or (TAtlasListRows.RowIndexOf(mItem) > High(FRows)) then
   begin
     Exit;
   end;
-  mRow := TAtlasListView.RowIndexOf(mItem);
+  mRow := TAtlasListRows.RowIndexOf(mItem);
   FRows[mRow].NewName := Trim(FEdit.Text);
   FRows[mRow].Checked := IsValidIdent(FRows[mRow].NewName);
   if not FRows[mRow].Checked then

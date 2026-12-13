@@ -81,6 +81,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   System.SysUtils,
   Vcl.Graphics,
   Vcl.Dialogs,
@@ -130,7 +131,7 @@ begin
   Table.SetPaths(APaths);
   if ItemReady then
   begin
-    TAtlasListView.SetRowCell(FView.List, Table.Selected, cPathsSubItem + 1,
+    TAtlasListRows.SetRowCell(FView.List, Table.Selected, cPathsSubItem + 1,
       TAtlasTrackerPathsPart.Caption(Table.SelectedRow));
   end;
 end;
@@ -255,7 +256,7 @@ begin
     end;
     if Table.Selected >= 0 then
     begin
-      TAtlasListView.SelectRowIn(FView.List, Table.Selected);
+      TAtlasListRows.SelectRowIn(FView.List, Table.Selected);
     end;
   finally
     FView.List.Items.EndUpdate;
@@ -345,8 +346,8 @@ var
 begin
   // Von der .atlas überdeckte persönliche Zeile grau.
   mRows := Table.Rows;
-  if (Item <> nil) and (TAtlasListView.RowIndexOf(Item) <= High(mRows)) and
-    Table.Covered(mRows[TAtlasListView.RowIndexOf(Item)]) then
+  if (Item <> nil) and (TAtlasListRows.RowIndexOf(Item) <= High(mRows)) and
+    Table.Covered(mRows[TAtlasListRows.RowIndexOf(Item)]) then
   begin
     // Farben aus dem Stil, sonst zeichnet die Zeile weiß bzw. schwarz (clWindow, clWindowText ohne Stil).
     TAtlasUiTheme.RowColors(Sender.Canvas, Sender, Item.Selected, True);
@@ -372,8 +373,8 @@ begin
   FView.Note.Caption := NoteText(Table.SelectedRow);
   if ItemReady then
   begin
-    TAtlasListView.SetRowCell(FView.List, Table.Selected, 0, mMatch);
-    TAtlasListView.SetRowCell(FView.List, Table.Selected, cSourceSubItem + 1, SourceText(Table.SelectedRow));
+    TAtlasListRows.SetRowCell(FView.List, Table.Selected, 0, mMatch);
+    TAtlasListRows.SetRowCell(FView.List, Table.Selected, cSourceSubItem + 1, SourceText(Table.SelectedRow));
   end;
 end;
 
@@ -386,7 +387,7 @@ begin
   FView.Note.Caption := NoteText(Table.SelectedRow);
   if ItemReady then
   begin
-    TAtlasListView.SetRowCell(FView.List, Table.Selected, cConnectionSubItem + 1, Table.SelectedRow.Connection);
+    TAtlasListRows.SetRowCell(FView.List, Table.Selected, cConnectionSubItem + 1, Table.SelectedRow.Connection);
   end;
 end;
 
@@ -399,7 +400,7 @@ begin
   Table.SetProject(Trim(FView.Project.Text));
   if ItemReady then
   begin
-    TAtlasListView.SetRowCell(FView.List, Table.Selected, cProjectSubItem + 1, Table.SelectedRow.Project);
+    TAtlasListRows.SetRowCell(FView.List, Table.Selected, cProjectSubItem + 1, Table.SelectedRow.Project);
   end;
 end;
 

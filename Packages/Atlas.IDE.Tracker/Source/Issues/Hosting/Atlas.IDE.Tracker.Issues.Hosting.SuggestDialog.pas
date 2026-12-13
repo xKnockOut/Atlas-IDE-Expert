@@ -90,6 +90,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
@@ -221,7 +222,7 @@ begin
   Result := nil;
   for mIndex := 0 to FList.Items.Count - 1 do
   begin
-    mItem := TAtlasListView.FindRow(FList, mIndex);
+    mItem := TAtlasListRows.FindRow(FList, mIndex);
     if (mItem <> nil) and mItem.Checked then
     begin
       Result := Result + [mItem.Caption];

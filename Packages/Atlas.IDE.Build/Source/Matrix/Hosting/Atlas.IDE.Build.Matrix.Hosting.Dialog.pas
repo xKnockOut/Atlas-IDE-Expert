@@ -17,6 +17,7 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Matrix,
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -370,7 +371,7 @@ var
 begin
   // AIndex ist die Zeile der Daten, nicht die Anzeigeposition der sortierten Liste (#3878).
   Result := '';
-  mItem := TAtlasListView.FindRow(FResults, AIndex);
+  mItem := TAtlasListRows.FindRow(FResults, AIndex);
   if mItem = nil then
   begin
     Exit;

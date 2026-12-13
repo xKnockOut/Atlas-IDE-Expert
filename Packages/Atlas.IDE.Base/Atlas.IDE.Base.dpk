@@ -150,6 +150,8 @@ contains
   Atlas.Vcl.Controls.Helpers in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Helpers.pas',
   Atlas.Vcl.Controls.ListBox in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListBox.pas',
   Atlas.Vcl.Controls.ListView in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.pas',
+  Atlas.Vcl.Controls.ListView.Rows in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Rows.pas',
+  Atlas.Vcl.Controls.ListView.Sort in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Sort.pas',
   Atlas.Vcl.Controls.Menus in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Menus.pas',
   Atlas.Vcl.Controls.BarCustomizer in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.BarCustomizer.pas',
   Atlas.Vcl.Controls.ToggleButton in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ToggleButton.pas',

@@ -91,6 +91,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts;
@@ -270,7 +271,7 @@ begin
     end;
     if Table.Selected >= 0 then
     begin
-      TAtlasListView.SelectRowIn(FView.List, Table.Selected);
+      TAtlasListRows.SelectRowIn(FView.List, Table.Selected);
     end;
   finally
     FView.List.Items.EndUpdate;
@@ -392,7 +393,7 @@ begin
   FTables.ConnectionRenamed(mOld, mName);
   if ItemReady then
   begin
-    TAtlasListView.SetRowCell(FView.List, Table.Selected, 0, mName);
+    TAtlasListRows.SetRowCell(FView.List, Table.Selected, 0, mName);
   end;
   FOnChanged;
 end;
@@ -406,7 +407,7 @@ begin
   ShowFields;
   if ItemReady then
   begin
-    TAtlasListView.SetRowCell(FView.List, Table.Selected, cProviderSubItem + 1,
+    TAtlasListRows.SetRowCell(FView.List, Table.Selected, cProviderSubItem + 1,
       Table.ProviderCaption(Table.SelectedRow.Provider));
   end;
 end;
@@ -433,8 +434,8 @@ begin
   FView.Note.Caption := '';
   if ItemReady then
   begin
-    TAtlasListView.SetRowCell(FView.List, Table.Selected, cUrlSubItem + 1, Table.SelectedRow.Url);
-    TAtlasListView.SetRowCell(FView.List, Table.Selected, cStateSubItem + 1, StateText(Table.SelectedRow));
+    TAtlasListRows.SetRowCell(FView.List, Table.Selected, cUrlSubItem + 1, Table.SelectedRow.Url);
+    TAtlasListRows.SetRowCell(FView.List, Table.Selected, cStateSubItem + 1, StateText(Table.SelectedRow));
   end;
   FRows.Allow(FView.Token, Assigned(FHooks.OnToken));
   FRows.Allow(FView.Check, Assigned(FHooks.OnCheck));

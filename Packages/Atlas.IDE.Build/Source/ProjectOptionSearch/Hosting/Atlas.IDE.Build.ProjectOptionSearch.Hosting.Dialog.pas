@@ -357,8 +357,8 @@ procedure TAtlasOptionSearchDialog.ListCustomDrawSubItem(Sender: TCustomListView
 begin
   ADefaultDraw := True;
   TAtlasUiTheme.RowColors(Sender.Canvas, FList, AItem.Selected, False);
-  if (ASubItem = cValueSubItem) and (FList.RowOf(AItem) <= High(FResult.Hits)) and FResult.Hits[FList.RowOf(AItem)].Differs and
-    not AItem.Selected then
+  if (ASubItem = cValueSubItem) and (FList.RowOf(AItem) <= High(FResult.Hits)) and
+    FResult.Hits[FList.RowOf(AItem)].Differs and not AItem.Selected then
   begin
     Sender.Canvas.Font.Style := [fsBold];
     Sender.Canvas.Font.Color := TAtlasUiTheme.TextColor(TAtlasSignalKind.Warn);

@@ -37,6 +37,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Sort,
   Atlas.IDE.Debugger.Debug.Hosting.ViewerImage;
 
 type
@@ -59,10 +60,6 @@ type
     procedure BuildImageAndText;
     procedure ListData(Sender: TObject; AItem: TListItem);
     procedure AllFieldsClick(Sender: TObject);
-    /// <summary>Angezeigte Tabellenzeilen: AllRows mit „Alle Felder“, sonst Rows.</summary>
-    function CurrentRows: TArray<TArray<string>>;
-    /// <summary>FTableRows aus CurrentRows nach der Sortierung der Liste.</summary>
-    procedure SortTable;
     procedure ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
     procedure ContentKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
     procedure CopyClick(Sender: TObject);
@@ -114,8 +111,7 @@ const
   cColumnWidth = 160;
   cFillMinWidth = 120;
 
-/// <summary>AControl oben in AForm, mit Rand Gap seitlich und ATopGap oben.</summary>
-/// <summary>Zellen der Tabellenzeilen ARows für TAtlasListView.SortedOrder; '' außerhalb.</summary>
+/// <summary>Zellen der Tabellenzeilen ARows für TAtlasListSort.SortedOrder; '' außerhalb.</summary>
 function TableCell(const ARows: TArray<TArray<string>>): TAtlasCellText;
 var
   mRows: TArray<TArray<string>>;
@@ -132,6 +128,40 @@ begin
     end;
 end;
 
+/// <summary>Angezeigte Tabellenzeilen von AView: AllRows mit „Alle Felder“ (AAllFields), sonst Rows.</summary>
+function ShownRows(const AView: TAtlasVisualizerView; AAllFields: TCheckBox): TArray<TArray<string>>;
+begin
+  if AAllFields.Visible and AAllFields.Checked then
+  begin
+    Result := AView.AllRows;
+  end
+  else
+  begin
+    Result := AView.Rows;
+  end;
+end;
+
+/// <summary>ARows in der Reihenfolge der Sortierung von AList (unsortiert: unverändert).</summary>
+function SortedTable(const ARows: TArray<TArray<string>>; AList: TAtlasListView): TArray<TArray<string>>;
+var
+  mOrder: TArray<Integer>;
+  mIndex: Integer;
+begin
+  Result := ARows;
+  if AList.SortColumn < 0 then
+  begin
+    Exit;
+  end;
+  mOrder := TAtlasListSort.SortedOrder(Length(ARows), TableCell(ARows), AList.SortColumn, AList.SortDescending);
+  Result := nil;
+  SetLength(Result, Length(mOrder));
+  for mIndex := 0 to High(mOrder) do
+  begin
+    Result[mIndex] := ARows[mOrder[mIndex]];
+  end;
+end;
+
+/// <summary>AControl oben in AForm, mit Rand Gap seitlich und ATopGap oben.</summary>
 procedure PlaceTop(AControl: TControl; AForm: TForm; ATopGap: Integer);
 begin
   AControl.Parent := AForm;
@@ -301,39 +331,6 @@ begin
   end;
 end;
 
-function TAtlasDebugViewer.CurrentRows: TArray<TArray<string>>;
-begin
-  if FAllFields.Visible and FAllFields.Checked then
-  begin
-    Result := FView.AllRows;
-  end
-  else
-  begin
-    Result := FView.Rows;
-  end;
-end;
-
-procedure TAtlasDebugViewer.SortTable;
-var
-  mRows: TArray<TArray<string>>;
-  mOrder: TArray<Integer>;
-  mIndex: Integer;
-begin
-  mRows := CurrentRows;
-  FTableRows := mRows;
-  if FList.SortColumn < 0 then
-  begin
-    Exit;
-  end;
-  mOrder := TAtlasListView.SortedOrder(Length(mRows), TableCell(mRows), FList.SortColumn, FList.SortDescending);
-  FTableRows := nil;
-  SetLength(FTableRows, Length(mOrder));
-  for mIndex := 0 to High(mOrder) do
-  begin
-    FTableRows[mIndex] := mRows[mOrder[mIndex]];
-  end;
-end;
-
 procedure TAtlasDebugViewer.ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
 var
   mSelected: Pointer;
@@ -345,7 +342,7 @@ begin
   begin
     mSelected := Pointer(FTableRows[FList.ItemIndex]);
   end;
-  SortTable;
+  FTableRows := SortedTable(ShownRows(FView, FAllFields), FList);
   mShown := -1;
   for mIndex := 0 to High(FTableRows) do
   begin
@@ -429,7 +426,7 @@ begin
     // Tabellen sortieren per Spaltenkopf; die Spalten sind neu, also ohne Sortierung.
     FList.Sortable := True;
     FList.MarkSorted(-1, False);
-    SortTable;
+    FTableRows := SortedTable(ShownRows(FView, FAllFields), FList);
     FList.Items.Count := Length(FTableRows);
   finally
     FList.Items.EndUpdate;

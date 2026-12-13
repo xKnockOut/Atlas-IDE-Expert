@@ -175,6 +175,7 @@ implementation
 uses
   Atlas.Vcl.Controls.SplitPane,
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   System.Math,
   Winapi.Windows,
   Atlas.Plugin.Style.Color,
@@ -669,7 +670,7 @@ begin
   AFrame.FParts.List.RowSelect := True;
   AFrame.FParts.List.HideSelection := False;
   AFrame.FParts.List.BorderStyle := bsNone;
-  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu FRows über TAtlasListView.RowIndexOf.
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu FRows über TAtlasListRows.RowIndexOf.
   TAtlasListView.MakeSortable(AFrame.FParts.List);
   AFrame.FParts.List.OnDblClick := AFrame.ListDblClick;
   mIds := TArray<TAtlasFlowTextId>.Create(TAtlasFlowTextId.FlowColumnKey, TAtlasFlowTextId.FlowColumnTitle,
@@ -795,7 +796,7 @@ begin
   mIndex := -1;
   if FParts.List.Selected <> nil then
   begin
-    mIndex := TAtlasListView.RowIndexOf(FParts.List.Selected);
+    mIndex := TAtlasListRows.RowIndexOf(FParts.List.Selected);
   end;
   if (mIndex >= 0) and (mIndex <= High(FRows)) and Assigned(FEvents.Open) then
   begin

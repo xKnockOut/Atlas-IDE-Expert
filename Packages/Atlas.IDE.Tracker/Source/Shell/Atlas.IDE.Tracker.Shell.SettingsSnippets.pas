@@ -55,6 +55,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Shell.Texts,
@@ -143,7 +144,7 @@ begin
     end;
     if Table.Selected >= 0 then
     begin
-      TAtlasListView.SelectRowIn(FView.List, Table.Selected);
+      TAtlasListRows.SelectRowIn(FView.List, Table.Selected);
     end;
   finally
     FView.List.Items.EndUpdate;
@@ -195,7 +196,7 @@ begin
   Table.SetName(FView.Name.Text);
   if ItemReady then
   begin
-    TAtlasListView.SetRowCell(FView.List, Table.Selected, 0, FView.Name.Text);
+    TAtlasListRows.SetRowCell(FView.List, Table.Selected, 0, FView.Name.Text);
   end;
 end;
 
@@ -210,7 +211,7 @@ begin
   Table.SetText(FView.Text.Text);
   if ItemReady then
   begin
-    mItem := TAtlasListView.FindRow(FView.List, Table.Selected);
+    mItem := TAtlasListRows.FindRow(FView.List, Table.Selected);
     if (mItem <> nil) and (mItem.SubItems.Count > cTextSubItem) then
     begin
       mItem.SubItems[cTextSubItem] := TAtlasTrackerSnippetTable.Line(Table.Items[Table.Selected].Text);

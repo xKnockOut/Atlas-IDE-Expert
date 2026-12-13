@@ -190,6 +190,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   System.Math,
@@ -324,7 +325,7 @@ begin
   // Die Zeilen erst mit Fenster (RefreshVcsProjects, auch aus CreateWnd).
   FreeAndNil(FVcsProjectList);
   FVcsProjectList := TAtlasListView.Create(FPage);
-  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListView.RowIndexOf bzw. FindRow.
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListRows.RowIndexOf bzw. FindRow.
   TAtlasListView.MakeSortable(FVcsProjectList);
   FVcsProjectList.Parent := mPanel;
   FVcsProjectList.Align := alClient;
@@ -389,7 +390,7 @@ begin
   begin
     Exit;
   end;
-  mItem := TAtlasListView.FindRow(FVcsProjectList, AIndex);
+  mItem := TAtlasListRows.FindRow(FVcsProjectList, AIndex);
   if mItem = nil then
   begin
     Exit;
@@ -462,7 +463,7 @@ begin
   begin
     Exit;
   end;
-  FVcsProjectSelected := TAtlasListView.RowIndexOf(Item);
+  FVcsProjectSelected := TAtlasListRows.RowIndexOf(Item);
   VcsProjectFillFields;
 end;
 
@@ -473,8 +474,8 @@ var
 begin
   // Von der .atlas überdeckte persönliche Zeile grau.
   mRows := VcsProjectRows;
-  if (Item <> nil) and (TAtlasListView.RowIndexOf(Item) <= High(mRows)) and
-    VcsProjectCovered(FVcsContext, mRows[TAtlasListView.RowIndexOf(Item)]) then
+  if (Item <> nil) and (TAtlasListRows.RowIndexOf(Item) <= High(mRows)) and
+    VcsProjectCovered(FVcsContext, mRows[TAtlasListRows.RowIndexOf(Item)]) then
   begin
     // Farben aus dem Stil, sonst zeichnet die Zeile weiß bzw. schwarz (clWindow, clWindowText ohne Stil).
     TAtlasUiTheme.RowColors(Sender.Canvas, Sender, Item.Selected, True);
@@ -614,7 +615,7 @@ begin
       end;
       if FVcsProjectSelected >= 0 then
       begin
-        TAtlasListView.SelectRowIn(FVcsProjectList, FVcsProjectSelected);
+        TAtlasListRows.SelectRowIn(FVcsProjectList, FVcsProjectSelected);
       end;
     finally
       FVcsProjectList.Items.EndUpdate;
@@ -789,7 +790,7 @@ begin
   mPanel := AddPanel(cVcsServerListHeight);
   FreeAndNil(FVcsServerList);
   FVcsServerList := TAtlasListView.Create(FPage);
-  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListView.RowIndexOf bzw. FindRow.
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListRows.RowIndexOf bzw. FindRow.
   TAtlasListView.MakeSortable(FVcsServerList);
   FVcsServerList.Parent := mPanel;
   FVcsServerList.Align := alClient;
@@ -915,7 +916,7 @@ begin
     end;
     if FVcsServerSelected >= 0 then
     begin
-      TAtlasListView.SelectRowIn(FVcsServerList, FVcsServerSelected);
+      TAtlasListRows.SelectRowIn(FVcsServerList, FVcsServerSelected);
     end;
   finally
     FVcsServerList.Items.EndUpdate;
@@ -933,7 +934,7 @@ begin
   begin
     Exit;
   end;
-  mItem := TAtlasListView.FindRow(FVcsServerList, AIndex);
+  mItem := TAtlasListRows.FindRow(FVcsServerList, AIndex);
   if mItem = nil then
   begin
     Exit;
@@ -980,7 +981,7 @@ begin
   begin
     Exit;
   end;
-  FVcsServerSelected := TAtlasListView.RowIndexOf(Item);
+  FVcsServerSelected := TAtlasListRows.RowIndexOf(Item);
   VcsServerFillButtons;
 end;
 
@@ -1066,7 +1067,7 @@ begin
       FVcsServerSelected := mIndex;
       if ListReady(FVcsServerList) and (mIndex < FVcsServerList.Items.Count) then
       begin
-        TAtlasListView.SelectRowIn(FVcsServerList, mIndex);
+        TAtlasListRows.SelectRowIn(FVcsServerList, mIndex);
       end;
       Host.Reveal(TAtlasSettingsVcsProjectsPart.cProjectsKey);
       VcsServerStart(mIndex);

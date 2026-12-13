@@ -56,10 +56,6 @@ type
     procedure FillRows;
     procedure ListData(Sender: TObject; Item: TListItem);
     procedure ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
-    /// <summary>FShown.Rows nach der Sortierung der Liste ordnen.</summary>
-    /// <summary>Zeilen nach der Sortierung der Liste ordnen; Ergebnis: neue Position der Zeile ASelected (-1).
-    /// </summary>
-    function SortRows(ASelected: Integer = -1): Integer;
     procedure ListDblClick(Sender: TObject);
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure RunBoxChange(Sender: TObject);
@@ -102,6 +98,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Sort,
   Winapi.Windows,
   Winapi.CommCtrl,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
@@ -121,7 +118,7 @@ const
   cNumberWidth = 80;
   cLineWidth = 100;
 
-/// <summary>Zellen der Zeilen ARows für TAtlasListView.SortedOrder; '' außerhalb.</summary>
+/// <summary>Zellen der Zeilen ARows für TAtlasListSort.SortedOrder; '' außerhalb.</summary>
 function ProfileCell(const ARows: TArray<TAtlasProfileRow>): TAtlasCellText;
 var
   mRows: TArray<TAtlasProfileRow>;
@@ -136,6 +133,32 @@ begin
         Result := mRows[ARow].Cells[AColumn];
       end;
     end;
+end;
+
+/// <summary>ARows nach der Sortierung von AList ordnen (unsortiert: unverändert); Ergebnis: neue Position der
+/// Zeile ASelected (-1).</summary>
+function SortProfileRows(var ARows: TArray<TAtlasProfileRow>; AList: TAtlasListView; ASelected: Integer): Integer;
+var
+  mOrder: TArray<Integer>;
+  mSorted: TArray<TAtlasProfileRow>;
+  mIndex: Integer;
+begin
+  Result := -1;
+  if AList.SortColumn < 0 then
+  begin
+    Exit;
+  end;
+  mOrder := TAtlasListSort.SortedOrder(Length(ARows), ProfileCell(ARows), AList.SortColumn, AList.SortDescending);
+  SetLength(mSorted, Length(mOrder));
+  for mIndex := 0 to High(mOrder) do
+  begin
+    mSorted[mIndex] := ARows[mOrder[mIndex]];
+    if mOrder[mIndex] = ASelected then
+    begin
+      Result := mIndex;
+    end;
+  end;
+  ARows := mSorted;
 end;
 
 function Px(AFrame: TAtlasDebugProfileFrame; AValue: Integer): Integer;
@@ -200,7 +223,7 @@ var
   mIndex: Integer;
 begin
   mBars := TAtlasBarCustomizer.Create(AFrame, 'debugger.profile');
-  mBar := AFrame.FControls.RunBox.Parent;
+  mBar := AFrame.RunBox.Parent;
   mRuns := nil;
   for mIndex := 0 to mBar.ControlCount - 1 do
   begin
@@ -209,18 +232,18 @@ begin
       mRuns := mRuns + [mBar.Controls[mIndex]];
     end;
   end;
-  mRuns := mRuns + [TControl(AFrame.FControls.RunBox)];
+  mRuns := mRuns + [TControl(AFrame.RunBox)];
   mBars.Add('runs', TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileRunsLabel).TrimRight([':']), mRuns);
-  AddProfileCheck(mBars, 'ownOnly', AFrame.FControls.OwnOnly);
-  AddProfileCheck(mBars, 'compare', AFrame.FControls.Compare);
+  AddProfileCheck(mBars, 'ownOnly', AFrame.OwnOnlyCheck);
+  AddProfileCheck(mBars, 'compare', AFrame.CompareCheck);
   mBars.EndGroup;
-  mBars.AddControl('toggle', AFrame.FControls.Toggle);
-  mBars.AddControl('reload', AFrame.FControls.Reload);
+  mBars.AddControl('toggle', AFrame.ToggleButton);
+  mBars.AddControl('reload', AFrame.ReloadButton);
   mBars.EndGroup;
-  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AFrame.FControls.Summary]);
+  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AFrame.SummaryLabel]);
   mBars.AddBars([mBar]);
-  mBars.AttachMenu(AFrame.FControls.List);
-  mBars.AttachMenu(AFrame.FControls.Summary);
+  mBars.AttachMenu(AFrame.List);
+  mBars.AttachMenu(AFrame.SummaryLabel);
   mBars.Load;
 end;
 
@@ -476,36 +499,8 @@ begin
   end;
   FShown.Compare := ACompare;
   FShown.Rows := ARows;
-  SortRows;
+  SortProfileRows(FShown.Rows, FControls.List as TAtlasListView, -1);
   FillRows;
-end;
-
-function TAtlasDebugProfileFrame.SortRows(ASelected: Integer): Integer;
-var
-  mList: TAtlasListView;
-  mOrder: TArray<Integer>;
-  mRows, mSorted: TArray<TAtlasProfileRow>;
-  mIndex: Integer;
-begin
-  Result := -1;
-  mList := FControls.List as TAtlasListView;
-  if mList.SortColumn < 0 then
-  begin
-    Exit;
-  end;
-  mRows := FShown.Rows;
-  mOrder := TAtlasListView.SortedOrder(Length(mRows), ProfileCell(mRows), mList.SortColumn,
-    mList.SortDescending);
-  SetLength(mSorted, Length(mOrder));
-  for mIndex := 0 to High(mOrder) do
-  begin
-    mSorted[mIndex] := mRows[mOrder[mIndex]];
-    if mOrder[mIndex] = ASelected then
-    begin
-      Result := mIndex;
-    end;
-  end;
-  FShown.Rows := mSorted;
 end;
 
 procedure TAtlasDebugProfileFrame.ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
@@ -513,7 +508,7 @@ var
   mSelected: Integer;
 begin
   // Gewählte Zeile nach dem Sortieren wieder wählen (#3878).
-  mSelected := SortRows(FControls.List.ItemIndex);
+  mSelected := SortProfileRows(FShown.Rows, FControls.List as TAtlasListView, FControls.List.ItemIndex);
   FillRows;
   (FControls.List as TAtlasListView).SelectShownIndex(mSelected);
 end;

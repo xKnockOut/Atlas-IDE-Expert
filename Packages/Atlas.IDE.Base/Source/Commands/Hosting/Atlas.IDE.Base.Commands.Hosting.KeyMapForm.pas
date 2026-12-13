@@ -34,7 +34,8 @@ uses
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Commands.KeyMap,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.Vcl.Controls.ListView;
+  Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Sort;
 
 type
   /// <summary>Zuweisen der Taste für eine Zeile (#2938).</summary>
@@ -437,7 +438,7 @@ begin
   TArray.Sort<Integer>(FShown, TComparer<Integer>.Construct(
     function(const ALeft, ARight: Integer): Integer
     begin
-      Result := TAtlasListView.CompareCellTexts(CellOf(mItems, ALeft, mColumn), CellOf(mItems, ARight, mColumn));
+      Result := TAtlasListSort.CompareCellTexts(CellOf(mItems, ALeft, mColumn), CellOf(mItems, ARight, mColumn));
       if mDescending then
       begin
         Result := -Result;

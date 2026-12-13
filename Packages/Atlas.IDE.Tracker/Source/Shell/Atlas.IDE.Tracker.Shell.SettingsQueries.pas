@@ -74,6 +74,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
@@ -213,7 +214,7 @@ begin
     end;
     if Table.Selected >= 0 then
     begin
-      TAtlasListView.SelectRowIn(FView.List, Table.Selected);
+      TAtlasListRows.SelectRowIn(FView.List, Table.Selected);
     end;
   finally
     FView.List.Items.EndUpdate;
@@ -267,7 +268,7 @@ begin
   begin
     Exit;
   end;
-  mItem := TAtlasListView.FindRow(FView.List, Table.Selected);
+  mItem := TAtlasListRows.FindRow(FView.List, Table.Selected);
   if mItem = nil then
   begin
     Exit;

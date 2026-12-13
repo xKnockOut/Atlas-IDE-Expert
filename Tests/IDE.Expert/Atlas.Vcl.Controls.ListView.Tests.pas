@@ -4,7 +4,7 @@
 // einem DPI-Wechsel genau einmal skaliert (nicht doppelt), Sonderbreiten
 // unverändert, Berichtsansicht ohne eigene Farben; die füllende Spalte nimmt
 // die übrige Breite und wächst mit der Liste; Spalten nach Inhalt, Sortieren
-// per Spaltenkopf mit Zahlen als Zahlen; gepuffertes Zeichnen bleibt an, auch
+// per Spaltenkopf (Vergleich in Atlas.Vcl.Controls.ListView.Sort.Tests); gepuffertes Zeichnen bleibt an, auch
 // wenn die VCL die erweiterten Stile neu setzt.
 
 interface
@@ -48,15 +48,9 @@ type
     [Test]
     procedure FitToContentCapsAndLeavesFillColumn;
     [Test]
-    procedure CompareNaturalTreatsDigitsAsNumbers;
-    [Test]
     procedure ColumnClickSortsAndSecondClickReverses;
     [Test]
     procedure SortTieKeepsOrderInBothDirections;
-    [Test]
-    procedure TryParseQuantityReadsNumbersWithUnits;
-    [Test]
-    procedure CompareCellTextsSortsSizesByBytes;
     [Test]
     procedure VirtualListAsksDataSource;
     [Test]
@@ -65,8 +59,6 @@ type
     procedure RowOfKeepsPositionAfterSort;
     [Test]
     procedure OwnItemClassStillHonoured;
-    [Test]
-    procedure SortedOrderForVirtualSources;
     [Test]
     procedure MarkSortedSetsArrowWithoutMovingRows;
     [Test]
@@ -262,16 +254,6 @@ begin
     Integer(FList.Columns[1].Width), 'füllende Spalte nimmt den Rest');
 end;
 
-procedure TAtlasListViewTests.CompareNaturalTreatsDigitsAsNumbers;
-begin
-  Assert.IsTrue(TAtlasListView.CompareNatural('9 %', '15 %') < 0, '9 vor 15');
-  Assert.IsTrue(TAtlasListView.CompareNatural('2533 / 16000', '1245 / 16000') > 0, '2533 nach 1245');
-  Assert.IsTrue(TAtlasListView.CompareNatural('Datei2', 'datei10') < 0, 'ohne Groß-/Kleinschreibung');
-  Assert.AreEqual(0, TAtlasListView.CompareNatural('007', '7'), 'führende Nullen');
-  Assert.IsTrue(TAtlasListView.CompareNatural('abc', 'abcd') < 0, 'kürzer zuerst');
-  Assert.IsTrue(TAtlasListView.CompareNatural('', 'a') < 0, 'leer zuerst');
-end;
-
 procedure TAtlasListViewTests.ColumnClickSortsAndSecondClickReverses;
 begin
   FList.AddColumn('Auslöser', 100);
@@ -324,48 +306,6 @@ begin
   Assert.AreEqual('y', FList.Items[0].Caption, 'absteigend');
   Assert.AreEqual(2, Integer(NativeInt(FList.Items[1].Data)), 'absteigend: Gleichstand bleibt');
   Assert.AreEqual(1, Integer(NativeInt(FList.Items[2].Data)));
-end;
-
-procedure TAtlasListViewTests.TryParseQuantityReadsNumbersWithUnits;
-var
-  mValue: Double;
-begin
-  Assert.IsTrue(TAtlasListView.TryParseQuantity('1,7 MB', mValue), 'MB');
-  Assert.AreEqual(Double(1.7 * 1048576), mValue, 1, 'MB in Bytes');
-  Assert.IsTrue(TAtlasListView.TryParseQuantity('454 KB', mValue), 'KB');
-  Assert.AreEqual(Double(454 * 1024), mValue, 0.5);
-  Assert.IsTrue(TAtlasListView.TryParseQuantity('12 ms', mValue), 'ms');
-  Assert.AreEqual(Double(0.012), mValue, 0.0000001);
-  Assert.IsTrue(TAtlasListView.TryParseQuantity('-3', mValue), 'negativ');
-  Assert.AreEqual(Double(-3), mValue, 0);
-  Assert.IsTrue(TAtlasListView.TryParseQuantity('9 %', mValue), 'Prozent');
-  Assert.IsTrue(TAtlasListView.TryParseQuantity('1.5', mValue), 'Punkt');
-  Assert.AreEqual(Double(1.5), mValue, 0);
-  Assert.IsFalse(TAtlasListView.TryParseQuantity('Datei2', mValue), 'Text');
-  Assert.IsFalse(TAtlasListView.TryParseQuantity('2533 / 16000', mValue), 'Bruch');
-  Assert.IsTrue(TAtlasListView.TryParseQuantity('1.234.567', mValue), 'Tausenderpunkte');
-  Assert.AreEqual(Double(1234567), mValue, 0);
-  Assert.IsTrue(TAtlasListView.TryParseQuantity('1.234,5 KB', mValue), 'deutsch mit Tausenderpunkt');
-  Assert.AreEqual(Double(1234.5 * 1024), mValue, 0.001);
-  Assert.IsTrue(TAtlasListView.TryParseQuantity('1,234.5 KB', mValue), 'englisch mit Tausenderkomma');
-  Assert.AreEqual(Double(1234.5 * 1024), mValue, 0.001);
-  Assert.IsFalse(TAtlasListView.TryParseQuantity('1,2,3.4.5', mValue), 'Dezimaltrenner doppelt');
-  Assert.IsFalse(TAtlasListView.TryParseQuantity('', mValue), 'leer');
-  Assert.IsFalse(TAtlasListView.TryParseQuantity('3,', mValue), 'endet auf Trennzeichen');
-end;
-
-procedure TAtlasListViewTests.CompareCellTextsSortsSizesByBytes;
-begin
-  Assert.IsTrue(TAtlasListView.CompareCellTexts('454 KB', '1,7 MB') < 0, 'KB vor MB');
-  Assert.IsTrue(TAtlasListView.CompareCellTexts('1,15', '1,7') < 0, 'Dezimalstellen als Wert');
-  Assert.IsTrue(TAtlasListView.CompareCellTexts('-5', '3') < 0, 'negativ zuerst');
-  Assert.IsTrue(TAtlasListView.CompareCellTexts('Beta', 'alpha') > 0, 'Text ohne Groß-/Kleinschreibung');
-  Assert.IsTrue(TAtlasListView.CompareCellTexts('Datei2', 'Datei10') < 0, 'natürlich');
-  Assert.IsTrue(TAtlasListView.CompareCellTexts('1.234,5 KB', '999,0 KB') > 0, 'Tausenderpunkt (de)');
-  Assert.IsTrue(TAtlasListView.CompareCellTexts('1,234.5 KB', '999.0 KB') > 0, 'Tausenderkomma (en)');
-  // Zahlen vor Text, auch wenn der Text natürlich davor käme: transitiv.
-  Assert.IsTrue(TAtlasListView.CompareCellTexts('10', '1a') < 0, 'Zahl vor Text');
-  Assert.IsTrue(TAtlasListView.CompareCellTexts('1a', '2') > 0, 'Text nach Zahl');
 end;
 
 procedure TAtlasListViewTests.SortRequested(Sender: TObject; AColumn: Integer; ADescending: Boolean);
@@ -444,27 +384,6 @@ begin
   AddRow(['a'], 0);
   Assert.IsTrue(FList.Items[0] is TOwnListItem, 'eigene Klasse');
   Assert.AreEqual(1, FList.RowOf(FList.Items[1]), 'RowOf nimmt dann Index');
-end;
-
-procedure TAtlasListViewTests.SortedOrderForVirtualSources;
-const
-  cCells: array[0..3] of string = ('1,7 MB', '454 KB', '454 KB', '2 KB');
-var
-  mOrder: TArray<Integer>;
-  mCell: TAtlasCellText;
-begin
-  mCell :=
-    function(ARow, AColumn: Integer): string
-    begin
-      Result := cCells[ARow];
-    end;
-  mOrder := TAtlasListView.SortedOrder(4, mCell, 0, False);
-  Assert.AreEqual('3,1,2,0', Format('%d,%d,%d,%d', [mOrder[0], mOrder[1], mOrder[2], mOrder[3]]), 'aufsteigend');
-  mOrder := TAtlasListView.SortedOrder(4, mCell, 0, True);
-  Assert.AreEqual('0,1,2,3', Format('%d,%d,%d,%d', [mOrder[0], mOrder[1], mOrder[2], mOrder[3]]),
-    'absteigend, Gleichstand stabil');
-  Assert.AreEqual(0, Integer(Length(TAtlasListView.SortedOrder(0, mCell, 0, False))), 'leer');
-  mOrder := nil;
 end;
 
 procedure TAtlasListViewTests.RowsTextJoinsCellsWithTab;

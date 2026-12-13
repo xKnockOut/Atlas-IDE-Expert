@@ -65,6 +65,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
@@ -182,7 +183,7 @@ var
   mColumn: TListColumn;
 begin
   FList := TAtlasListView.Create(Self);
-  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListView.RowIndexOf.
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListRows.RowIndexOf.
   TAtlasListView.MakeSortable(FList);
   FList.Parent := Self;
   FList.Align := alLeft;
@@ -323,7 +324,7 @@ begin
   end;
   if (ASelect >= 0) and (ASelect < FList.Items.Count) then
   begin
-    TAtlasListView.SelectRowIn(FList, ASelect, False, True);
+    TAtlasListRows.SelectRowIn(FList, ASelect, False, True);
   end;
   ShowEntry;
 end;
@@ -336,7 +337,7 @@ begin
   end
   else
   begin
-    Result := TAtlasListView.RowIndexOf(FList.Selected);
+    Result := TAtlasListRows.RowIndexOf(FList.Selected);
   end;
 end;
 
@@ -367,7 +368,7 @@ begin
   FCatalog.Update(mIndex, mSnippet);
   // Nur die Zeile in der Liste anpassen; die Auswahl bleibt.
   mEntry := FCatalog.Entry(mIndex);
-  TAtlasListView.SetRowCell(FList, mIndex, 0, mEntry.Snippet.Prefix);
+  TAtlasListRows.SetRowCell(FList, mIndex, 0, mEntry.Snippet.Prefix);
 end;
 
 procedure TAtlasSnippetsPage.NewClick(Sender: TObject);

@@ -175,6 +175,7 @@ uses
   Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Controls.BarCustomizer;
@@ -242,7 +243,7 @@ begin
   Result.RowSelect := True;
   Result.ReadOnly := True;
   Result.HideSelection := False;
-  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu den Daten über TAtlasListView.RowIndexOf.
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu den Daten über TAtlasListRows.RowIndexOf.
   TAtlasListView.MakeSortable(Result);
   Result.OnKeyDown := AEvents.ListKeyDown;
 end;
@@ -540,7 +541,7 @@ begin
     begin
       if (AFrame.FState.Rows[mIndex] = AEntry) and (mIndex < mList.Items.Count) then
       begin
-        TAtlasListView.SelectRowIn(mList, mIndex, False, True);
+        TAtlasListRows.SelectRowIn(mList, mIndex, False, True);
         Exit;
       end;
     end;
@@ -753,11 +754,11 @@ end;
 procedure TAtlasHotspotsFrame.TEvents.HotspotsSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
 begin
   if FFrame.FState.Updating or not Selected or (Item = nil) or
-    (TAtlasListView.RowIndexOf(Item) > High(FFrame.FState.Rows)) then
+    (TAtlasListRows.RowIndexOf(Item) > High(FFrame.FState.Rows)) then
   begin
     Exit;
   end;
-  FFrame.FState.Selected := FFrame.FState.Rows[TAtlasListView.RowIndexOf(Item)];
+  FFrame.FState.Selected := FFrame.FState.Rows[TAtlasListRows.RowIndexOf(Item)];
   FFrame.FParts.Chart.SelectEntry(FFrame.FState.Selected);
 end;
 
@@ -772,12 +773,12 @@ var
   mList: TListView;
 begin
   mList := FFrame.FParts.Coupling;
-  if (mList.Selected = nil) or (TAtlasListView.RowIndexOf(mList.Selected) > High(FFrame.FState.Pairs))
+  if (mList.Selected = nil) or (TAtlasListRows.RowIndexOf(mList.Selected) > High(FFrame.FState.Pairs))
     or not Assigned(FFrame.FHandlers.OnOpen) then
   begin
     Exit;
   end;
-  mPair := FFrame.FState.Model.Coupling[FFrame.FState.Pairs[TAtlasListView.RowIndexOf(mList.Selected)]];
+  mPair := FFrame.FState.Model.Coupling[FFrame.FState.Pairs[TAtlasListRows.RowIndexOf(mList.Selected)]];
   if GetKeyState(VK_CONTROL) < 0 then
   begin
     FFrame.FHandlers.OnOpen(mPair.SecondFile, 1);
