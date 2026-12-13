@@ -23,6 +23,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
+  Atlas.Common.Pascal.ClassLayout.Edits,
   Atlas.Common.CodeActions.Contract;
 
 const
