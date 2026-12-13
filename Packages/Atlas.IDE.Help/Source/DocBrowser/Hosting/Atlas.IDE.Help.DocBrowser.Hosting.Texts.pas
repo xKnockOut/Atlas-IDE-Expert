@@ -14,7 +14,8 @@ type
     NoBrowser, DocCreated, DocNotCreated, HeadingAncestors, HeadingInterfaces, HeadingDescendants, HeadingMembers,
     HeadingTypes, HeadingRoutines, HeadingOverloads, InheritedFrom, Undocumented, KeysLine, CommandShow,
     CommandShowHere, CommandDescription, ViewMenu, SettingsDocBrowser, SettingsLinkWithEditor, SettingsVisibility,
-    VisibilityPublished, VisibilityPublic, VisibilityProtected, VisibilityAll, ClearSearch);
+    VisibilityPublished, VisibilityPublic, VisibilityProtected, VisibilityAll, ClearSearch, ByFolder, ByFolderHint,
+    NoFolder);
 
   TAtlasDocBrowserStrings = class
   public
@@ -74,7 +75,10 @@ const
      'public und published',
      'auch protected',
      'alle (auch private)',
-     'Suche leeren (Esc)'),
+     'Suche leeren (Esc)',
+     'Nach Ordnern',
+     'Baum nach Ordnern der Dateien statt flach nach Projekt',
+     '(ohne Ordner)'),
     ('Atlas Docs',
      'Back (Alt+←)',
      'Forward (Alt+→)',
@@ -118,7 +122,10 @@ const
      'public and published',
      'including protected',
      'all (including private)',
-     'Clear search (Esc)'));
+     'Clear search (Esc)',
+     'By folder',
+     'Tree by the folders of the files instead of flat by project',
+     '(no folder)'));
 
 { TAtlasDocBrowserStrings }
 

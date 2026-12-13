@@ -202,7 +202,10 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - The search box filters by option name and value
 - "Show base column" adds the base column (valid for all configurations) per project
 - "Compare with" puts a second project of the project group in the same table; the columns then carry the project name
-- Read only: changing stays in the IDE project options
+- Editable (#3875): double-click or `F2` changes a cell, by kind (yes/no and enumerations as a choice, lists and search paths with one entry per line, paths with a folder picker). The value is set on exactly the level of the column; if it is only inherited there, it is set there anew. Empty input sets an empty value
+  - Context menu: "Move to base", "Copy to all columns", "Reset to inherited value" and, with two projects, "Take value from the other project"
+  - Writing goes through the Open Tools API; the project is then modified in the IDE. Changed, unsaved cells are marked; the hint says "changed, not saved"
+  - The Open Tools API has no undo for project options: "Discard" restores the original values per level, "Save" saves the project through the IDE. Unsaved changes stay in the IDE project after closing
 - Command `Atlas.ProjectOptions` (Atlas menu › Build › Compare project options…); the server computes the table (`atlas.server.projectOptions`)
 
 <a id="window-atlasruntimefiles"></a>
@@ -268,9 +271,13 @@ Building an installed design package otherwise means restarting the IDE to get t
 - “Save SBOM …” (Ctrl+S) lets the server write the file next to the exe and reports it in the messages window; the format is `build.sbomFormat`.
 - “Complete details …” (F2) for libraries with a folder: name, version, license (SPDX identifier; for a typo the dialog suggests the spelling of the SPDX list), supplier and package URL; “Save in” project (`atlas.json`) or all projects (global file) writes the entry under `sbom.components` with the folder as mask, then the window reloads.
   - The server delivers the new text of the `atlas.json` (`atlas.server.sbomDetails`, checks the license), the IDE writes the file; the plugin does not include `Atlas.Common`.
+- “Export CSV …” (Ctrl+E, also in the context menu of the list; #3886) writes the shown rows – with filter and search, in the order of the list – as CSV; it suggests `<project>-komponenten.csv` next to the project.
+  - Columns: origin, name, version, license, supplier, used by; folder or file, package URL and missing details only if a row has them.
+  - For Excel: UTF-8 with BOM, line end CRLF, fields with separator, quote or line break in `"`. Separator from `build.componentsCsvSeparator` (one character or `\t`), empty = list separator of the system (`;` in German Windows).
+  - Afterwards the status line names the file and the number of rows; if the file cannot be written, the reason appears there and in the messages window.
 - Enter and double click open the folder of the component in Explorer, F5 reloads.
 - States: no project, “Reading the bill of materials …”, server not reachable or no answer, “No component matches the filter”.
-- Setting `build.componentsWindow` (default on; off = neither window nor command); command `Atlas.Components` (Atlas menu › Build › Atlas: Components (bill of materials) …, View › Atlas).
+- Settings `build.componentsWindow` (default on; off = neither window nor command) and `build.componentsCsvSeparator` (default empty); command `Atlas.Components` (Atlas menu › Build › Atlas: Components (bill of materials) …, View › Atlas).
 - Limits: entries cannot be removed here (edit the `atlas.json` for that); the server detects the version from Git (`git describe`), never guessed, for GetIt components only by assumption.
 
 <a id="window-atlasdeprecatedusages"></a>

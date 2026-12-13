@@ -173,7 +173,10 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Das Suchfeld filtert nach Namen und Wert der Option.
 - „Spalte ‚Basis‘ zeigen“ fügt je Projekt die Spalte der Basis (gilt für alle Konfigurationen) hinzu.
 - „Vergleichen mit“ stellt ein zweites Projekt der Projektgruppe in dieselbe Tabelle; die Spalten tragen dann den Projektnamen.
-- Nur lesend: Ändern bleibt in den Projektoptionen der IDE.
+- Bearbeitbar (#3875): Doppelklick oder `F2` ändert eine Zelle, typgerecht (Ja/Nein und Aufzählungen als Auswahl, Listen und Suchpfade mit einem Eintrag je Zeile, Pfade mit Ordnerwahl). Der Wert gilt genau in der Ebene der Spalte; ist er dort nur geerbt, wird er dort neu gesetzt. Leere Eingabe setzt einen leeren Wert.
+  - Kontextmenü: „Auf Basis übernehmen“, „In alle Spalten übernehmen“, „Zurücksetzen auf geerbten Wert“ und mit zwei Projekten „Wert aus dem anderen Projekt übernehmen“.
+  - Geschrieben wird über die Open Tools API; das Projekt gilt danach in der IDE als geändert. Geänderte, ungespeicherte Zellen sind markiert, der Hinweis nennt „geändert, nicht gespeichert“.
+  - Die Open Tools API kennt für Projektoptionen kein Rückgängig: „Verwerfen“ stellt die ursprünglichen Werte je Ebene wieder her, „Speichern“ speichert das Projekt über die IDE. Ungespeicherte Änderungen bleiben nach dem Schließen im Projekt der IDE.
 - Befehl `Atlas.ProjectOptions` (Atlas-Menü › Build › Projektoptionen vergleichen …); die Tabelle berechnet der Server (`atlas.server.projectOptions`)
 
 <a id="window-atlasruntimefiles"></a>
@@ -239,9 +242,13 @@ Wer ein installiertes Design-Package baut, muss die IDE sonst neu starten, damit
 - „Stückliste speichern …“ (Strg+S) lässt den Server die Datei neben die exe schreiben und meldet sie im Meldungsfenster; das Format steht in `build.sbomFormat`.
 - „Angaben ergänzen …“ (F2) für Bibliotheken mit Ordner: Name, Version, Lizenz (SPDX-Kennung; bei einem Tippfehler schlägt der Dialog die Schreibweise der SPDX-Liste vor), Lieferant und Package-URL; „Speichern in“ Projekt (`atlas.json`) oder alle Projekte (globale Datei) schreibt den Eintrag unter `sbom.components` mit dem Ordner als Maske, danach liest das Fenster neu.
   - Den neuen Text der `atlas.json` liefert der Server (`atlas.server.sbomDetails`, prüft die Lizenz), die IDE schreibt die Datei; das Plugin bindet `Atlas.Common` nicht ein.
+- „CSV exportieren …“ (Strg+E, auch im Kontextmenü der Liste; #3886) schreibt die gezeigten Zeilen – mit Filter und Suche, in der Reihenfolge der Liste – als CSV; vorgeschlagen wird `<Projekt>-komponenten.csv` neben dem Projekt.
+  - Spalten: Herkunft, Name, Version, Lizenz, Lieferant, Genutzt von; Ordner bzw. Datei, PURL und fehlende Angaben nur, wenn eine Zeile sie hat.
+  - Für Excel: UTF-8 mit BOM, Zeilenende CRLF, Felder mit Trennzeichen, Anführungszeichen oder Zeilenumbruch in `"`. Trennzeichen aus `build.componentsCsvSeparator` (ein Zeichen oder `\t`), leer = Listentrennzeichen des Systems (`;` im deutschen Windows).
+  - Danach nennt die Statuszeile Datei und Zeilenzahl; lässt sich die Datei nicht schreiben, steht der Grund dort und im Meldungsfenster.
 - Enter und Doppelklick öffnen den Ordner der Komponente im Explorer, F5 liest neu.
 - Zustände: kein Projekt, „Stückliste wird gelesen …“, Server nicht erreichbar oder keine Antwort, „Keine Komponente passt zum Filter“.
-- Einstellung `build.componentsWindow` (Vorgabe an; aus = weder Fenster noch Befehl); Befehl `Atlas.Components` (Atlas-Menü › Build › Atlas: Komponenten (Stückliste) …, Ansicht › Atlas).
+- Einstellungen `build.componentsWindow` (Vorgabe an; aus = weder Fenster noch Befehl) und `build.componentsCsvSeparator` (Vorgabe leer); Befehl `Atlas.Components` (Atlas-Menü › Build › Atlas: Komponenten (Stückliste) …, Ansicht › Atlas).
 - Grenzen: Einträge lassen sich hier nicht entfernen (dafür die `atlas.json` bearbeiten); die Version erkennt der Server aus Git (`git describe`), nie geraten, bei GetIt-Komponenten nur nach Annahme.
 
 <a id="window-atlasdeprecatedusages"></a>

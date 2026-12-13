@@ -131,6 +131,8 @@ begin
     [cVersionAutoIncrementNames[0], cVersionAutoIncrementNames[1], cVersionAutoIncrementNames[2]]);
   // Fenster „Atlas Components“ (#3618).
   Switch('build.componentsWindow', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildComponentsWindow));
+  // CSV-Export des Fensters (#3886).
+  Line('build.componentsCsvSeparator', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsComponentsCsvSeparator));
   BuildOpenBuild;
   BuildTasks;
   BuildSnapshots;

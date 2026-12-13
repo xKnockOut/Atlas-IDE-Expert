@@ -55,6 +55,8 @@ uses
 const
   cKilo = 1024;
   cMega = 1024 * 1024;
+  cColumnNote = 3;
+  cColumnChange = 4;
 
 function UnitOf(const AEntry: TJSONObject): TAtlasExeSizeUnit;
 begin
@@ -122,9 +124,9 @@ begin
       Result := CompareValue(ALeft.Size, ARight.Size);
     2:
       Result := AnsiCompareText(ALeft.Origin, ARight.Origin);
-    3:
+    cColumnNote:
       Result := AnsiCompareText(ALeft.Note, ARight.Note);
-    4:
+    cColumnChange:
       Result := AnsiCompareText(ALeft.Change, ARight.Change);
   else
     Result := AnsiCompareText(ALeft.Name, ARight.Name);

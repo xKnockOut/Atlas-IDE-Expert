@@ -37,6 +37,13 @@
 //   zeichnet die Liste unter dem IDE-Stil die Zeilen neu und flackerte ohne
 //   Puffer. Die VCL setzt die erweiterten Stile bei Änderungen (RowSelect,
 //   Checkboxes …) neu; WndProc hält das Bit dabei fest.
+// - Kein Löschen am Bildschirm (#3883): Den Grund malt die gepufferte Liste
+//   in WM_PAINT selbst. WM_ERASEBKGND ging sonst an die VCL bzw. den Stil
+//   der IDE, die die ganze ungültige Fläche vorbei am Puffer füllten; unter
+//   dem dunklen Thema blitzte die Tabelle bei jedem Klick und Überfahren leer
+//   auf. WndProc beantwortet die Nachricht vorher, solange der Puffer an ist.
+// - InvalidateRow: nur eine Zeile neu zeichnen (alte und neue Auswahl einer
+//   Zelle), statt der ganzen Liste.
 // Für DFM-Frames bleibt TListView (kein Design-Time-Package).
 
 interface
@@ -93,6 +100,9 @@ type
     function ItemOfRow(ARow: Integer): TListItem;
     /// <summary>Zeile ARow (Position beim Anfügen) wählen, fokussieren und zeigen.</summary>
     procedure SelectDataRow(ARow: Integer);
+    /// <summary>Nur die Zeile AIndex neu zeichnen, ohne zu löschen; ohne Fenster oder außerhalb der Zeilen nichts.
+    /// </summary>
+    procedure InvalidateRow(AIndex: Integer);
     /// <summary>Spalte mit Überschrift ACaption und Breite AWidth96 in logischen Pixeln anfügen; negative
     /// Breiten (LVSCW_AUTOSIZE, LVSCW_AUTOSIZE_USEHEADER) bleiben unverändert.</summary>
     function AddColumn(const ACaption: string; AWidth96: Integer; AAlignment: TAlignment): TListColumn; overload;
@@ -132,6 +142,7 @@ implementation
 uses
   Winapi.Windows,
   Winapi.CommCtrl,
+  System.Types, // Inline-Funktion ListView_GetExtendedListViewStyle (H2443)
   System.SysUtils,
   System.Math,
   Vcl.Graphics,
@@ -265,10 +276,19 @@ procedure TAtlasListView.CreateWnd;
 begin
   inherited CreateWnd;
   ListView_SetExtendedListViewStyleEx(Handle, LVS_EX_DOUBLEBUFFER, LVS_EX_DOUBLEBUFFER);
+  FitColumns;
 end;
 
 procedure TAtlasListView.WndProc(var Message: TMessage);
 begin
+  // Vor inherited: Dort füllten VCL bzw. Stil die ganze ungültige Fläche am Bildschirm, bevor die gepufferte
+  // Liste den Grund samt Zeilen in einem Zug malt.
+  if (Message.Msg = WM_ERASEBKGND) and HandleAllocated and
+    ((ListView_GetExtendedListViewStyle(Handle) and LVS_EX_DOUBLEBUFFER) <> 0) then
+  begin
+    Message.Result := 1;
+    Exit;
+  end;
   // Maske 0 setzt alle erweiterten Stile: Der Puffer bleibt an, auch wenn die VCL ihn nicht kennt.
   if (Message.Msg = LVM_SETEXTENDEDLISTVIEWSTYLE) and
     ((Message.WParam = 0) or ((Message.WParam and LVS_EX_DOUBLEBUFFER) <> 0)) then
@@ -294,11 +314,29 @@ begin
   end;
 end;
 
+procedure TAtlasListView.InvalidateRow(AIndex: Integer);
+var
+  mRect: TRect;
+begin
+  if not HandleAllocated or (AIndex < 0) or (AIndex >= Items.Count) then
+  begin
+    Exit;
+  end;
+  mRect := Default(TRect);
+  if ListView_GetItemRect(Handle, AIndex, mRect, LVIR_BOUNDS) then
+  begin
+    InvalidateRect(Handle, @mRect, False);
+  end;
+end;
+
 procedure TAtlasListView.FitColumns;
 var
   mRest, mMin, mIndex: Integer;
 begin
-  if (FFillColumn < 0) or (FFillColumn >= Columns.Count) then
+  // Ohne Fenster nicht messen: ClientWidth legt das Fenster samt aller Eltern an und löst deren
+  // CreateWnd aus, bevor der Aufrufer fertig ist (Baseline-Ansicht im Konstruktor, #3558).
+  // CreateWnd und Resize holen das Anpassen nach.
+  if (FFillColumn < 0) or (FFillColumn >= Columns.Count) or not HandleAllocated then
   begin
     Exit;
   end;

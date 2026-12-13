@@ -4,7 +4,8 @@
 // Herkunft, darunter je Unit eine Zeile (Name, Größe, Herkunft, Hinweis, Änderung gegenüber dem letzten Build),
 // unten „Liste kopieren“ und „Schließen“. Klick auf einen Spaltenkopf sortiert (erneut: umgekehrt), beim Öffnen nach
 // Unit aufsteigend; die Größe zählt nach Bytes. „Liste kopieren“ nimmt die angezeigte Reihenfolge.
-// Fehlt die Map-Datei oder ist sie nicht detailliert, steht an der Stelle der Liste der Hinweis mit dem Weg zur Einstellung. Die Zeilen holt der Server; der Dialog ändert nichts.
+// Fehlt die Map-Datei oder ist sie nicht detailliert, steht an der Stelle der Liste der Hinweis mit dem Weg zur
+// Einstellung. Die Zeilen holt der Server; der Dialog ändert nichts.
 
 interface
 

@@ -38,6 +38,10 @@ type
     /// <summary>AddList stapelt die Liste unter die bisherigen Zeilen, in der logischen Höhe.</summary>
     [Test]
     procedure ListStacksBelowRows;
+    /// <summary>AddButtonRow stellt die Knopfleiste unter alle bisherigen Zeilen, auch nach AllowResize; vorher
+    /// rutschte sie über die letzten Zeilen, darunter blieb Leerraum (#3884).</summary>
+    [Test]
+    procedure ButtonRowStaysBelowRows;
     [Test]
     procedure ButtonsFitTextAndRoles;
     [Test]
@@ -242,6 +246,36 @@ begin
     Assert.IsTrue(mList.Top > mRow.Top, Format('Top %d/%d', [mRow.Top, mList.Top]));
     Assert.AreEqual(Integer(mRow.Margins.Left), Integer(mList.Margins.Left), 'Rand wie die Zeilen'); // TMarginSize (E2532)
     Assert.AreEqual(0, Integer(mList.Margins.Top));
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasDialogTests.ButtonRowStaysBelowRows;
+var
+  mDialog: TAtlasDialog;
+  mGrow, mLast: TPanel;
+  mButtons: TAtlasButtonRow;
+  mGap: Integer;
+begin
+  mDialog := TAtlasDialog.CreateDialog(nil, 'Titel', 500);
+  try
+    // Aufbau wie der Suchpfad-Doktor: Hinweis, Liste, Hinweis, Kontrollkästchen, Knöpfe.
+    mDialog.AddNote(20);
+    mGrow := mDialog.AddRow(200);
+    mDialog.AddNote(20);
+    mLast := mDialog.AddRow(24);
+    mButtons := mDialog.AddButtonRow;
+    mButtons.AddButton('Ordner öffnen');
+    mButtons.AddButton('Schließen', TAtlasButtonKind.Cancel);
+    mDialog.HandleNeeded;
+    mDialog.FitHeight;
+    mDialog.AllowResize(mGrow);
+    mDialog.Height := mDialog.Height + mDialog.ScaleValue(80);
+    Assert.IsTrue(mButtons.Top > mLast.Top, Format('Knöpfe %d, letzte Zeile %d', [mButtons.Top, mLast.Top]));
+    mGap := mButtons.Top - (mLast.Top + mLast.Height);
+    Assert.IsTrue((mGap >= 0) and (mGap <= 2 * mDialog.ScaleValue(TAtlasDialog.cRowGap)),
+      Format('Abstand %d', [mGap]));
   finally
     mDialog.Free;
   end;

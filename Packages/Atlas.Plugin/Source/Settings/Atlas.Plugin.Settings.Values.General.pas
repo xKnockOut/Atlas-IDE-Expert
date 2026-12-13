@@ -263,6 +263,9 @@ type
     /// <summary>Zustand: Das Fenster „Atlas-Doku“ wurde einmal rechts neben die Projektverwaltung gelegt
     /// (ui.docBrowserWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
     DocBrowserWindowPlaced: Boolean;
+    /// <summary>Zustand: Das Fenster „Atlas-Doku“ zeigt den Baum nach Ordnern statt flach nach Projekt (#3885,
+    /// ui.docBrowserByFolder).</summary>
+    DocBrowserByFolder: Boolean;
     /// <summary>Kommandozeilen-Compiler prüfen (#1822, diagnostics.editionCheck): ohne dcc32/dcc64 Hinweis und
     /// Projektaufgaben mit dcc oder MSBuild abgeschaltet.</summary>
     DiagnosticsEditionCheck: Boolean;
@@ -432,6 +435,7 @@ begin
   Result.HelpDocBrowserLinkWithEditor := False;
   Result.HelpDocBrowserVisibility := cDocVisibilityPublic;
   Result.DocBrowserWindowPlaced := False;
+  Result.DocBrowserByFolder := False;
   Result.DiagnosticsEditionCheck := True;
   Result.EditionNoticeShown := False;
   Result.SettingsBackupBeforeImport := True;
@@ -522,6 +526,7 @@ begin
   AIo.Flag('HelpDocBrowserLinkWithEditor', HelpDocBrowserLinkWithEditor);
   AIo.Text('HelpDocBrowserVisibility', HelpDocBrowserVisibility);
   AIo.Flag('DocBrowserWindowPlaced', DocBrowserWindowPlaced);
+  AIo.Flag('DocBrowserByFolder', DocBrowserByFolder);
   AIo.Flag('DiagnosticsEditionCheck', DiagnosticsEditionCheck);
   AIo.Flag('EditionNoticeShown', EditionNoticeShown);
   AIo.Flag('SettingsBackupBeforeImport', SettingsBackupBeforeImport);

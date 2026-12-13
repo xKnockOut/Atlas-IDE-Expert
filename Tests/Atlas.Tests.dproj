@@ -69,6 +69,7 @@
         <DCCReference Include="Text\Atlas.Text.Diff.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Fuzzy.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Glob.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.DocFolders.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Files.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Locked.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Reporting.Tests.pas"/>
@@ -3612,6 +3613,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Setup.Flow.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Setup.Model.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupLayout.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Hosting.SetupDialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Runner.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Hosting.OutputGroup.Tests.pas"/>
@@ -5384,6 +5386,13 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.View.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.View.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Edit.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.ProjectOptionsStoreDouble.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Edit.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Values.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Values.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Actions.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Actions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Service.pas"/>
@@ -5396,8 +5405,13 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\VersionInfo\Atlas.IDE.Build.VersionInfo.View.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\VersionInfo\Atlas.IDE.Build.VersionInfo.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\VersionInfo\Atlas.IDE.Build.VersionInfo.Keys.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Grid.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Grid.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.View.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.View.Tests.pas"/>
@@ -5411,10 +5425,12 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Dialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Csv.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.View.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Format.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Frame.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Csv.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\RuntimeFiles\Atlas.IDE.Build.RuntimeFiles.Contract.pas"/>

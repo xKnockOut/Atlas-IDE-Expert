@@ -2,10 +2,16 @@
 
 // Fenster „Atlas Components“ (#3618) in der IDE:
 // - ShowWindow zeigt das Fenster (Befehl der Palette und Eintrag im Untermenü „Build“) und liest die Stückliste des
-//   aktiven Projekts über atlas.server.sbomComponents im Hintergrund; die Antwort füllt die Liste (SetData).
+//   aktiven Projekts über atlas.server.sbomComponents im Hintergrund; die Antwort füllt die Liste (SetData). Ermittelt
+//   der Server noch ("pending"), zeigt das Fenster „wird ermittelt …“ und fragt nach cPollMs wieder; bleibt die
+//   Antwort aus, nennt es die Zeitüberschreitung statt eines Lesefehlers.
 // - „Aktualisieren“ liest neu; eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg.
 // - „Stückliste speichern …“ lässt den Server über atlas.server.sbom schreiben und meldet die Datei im
 //   Meldungsfenster.
+// - „CSV exportieren …“ (Knopf, Kontextmenü, Strg+E; #3886) fragt nach der Datei (Vorschlag „<Projekt>-komponenten.csv“
+//   neben dem Projekt) und schreibt die gezeigten Zeilen in der Reihenfolge der Liste (Atlas.IDE.Build.Components.
+//   Hosting.Csv) mit dem Trenner aus build.componentsCsvSeparator bzw. dem Listentrennzeichen des Systems. Die
+//   Statuszeile nennt danach Datei und Zeilenzahl; ein Schreibfehler steht dort und im Meldungsfenster.
 // - „Angaben ergänzen …“ zeigt den Dialog (Atlas.IDE.Build.Components.Hosting.Dialog); beim Speichern prüft der Server
 //   die Lizenz und liefert den neuen Text der atlas.json (atlas.server.sbomDetails), die IDE-Schicht schreibt ihn
 //   (Projekt oder globale Datei); danach liest das Fenster neu.
@@ -39,8 +45,12 @@ type
 implementation
 
 uses
+  System.Classes,
   Vcl.Controls,
+  Vcl.ExtCtrls,
+  Vcl.Dialogs,
   Atlas.IDE.Build.Components.Hosting.View,
+  Atlas.IDE.Build.Components.Hosting.Csv,
   Atlas.IDE.Build.Components.Hosting.Dialog,
   Atlas.IDE.Build.Components.Hosting.Frame,
   Atlas.IDE.Build.Components.Hosting.Texts,
@@ -61,12 +71,22 @@ type
     FRequest: Integer;
     FActive: Boolean;
     FDialogOpen: Boolean;
+    /// <summary>Nachfrage, solange der Server ermittelt.</summary>
+    FPoll: TTimer;
+    /// <summary>Start der laufenden Anfrage (TThread.GetTickCount64).</summary>
+    FStarted: UInt64;
+    /// <summary>Nachfrage, solange der Server die Stückliste zum Speichern bildet.</summary>
+    FSavePoll: TTimer;
+    procedure PollTimer(Sender: TObject);
+    procedure SavePollTimer(Sender: TObject);
     function ProjectFile: string;
     procedure Wire(AFrame: TAtlasComponentsFrame);
     procedure ComponentsArrived(ARequest: Integer; const AAnswer: string);
     procedure SbomArrived(const AAnswer: string);
     procedure RefreshClick(Sender: TObject);
     procedure SaveClick(Sender: TObject);
+    procedure ExportCsvClick(Sender: TObject);
+    procedure WriteCsv(const ARows: TAtlasComponentRows; const AFileName: string);
     procedure CompleteClick(Sender: TObject);
     procedure OpenFolderClick(Sender: TObject);
     procedure SaveDetails(const ADetails: TAtlasComponentDetails; const ADone: TAtlasComponentsSaveDone);
@@ -101,6 +121,14 @@ begin
       end;
   end;
   FActive := True;
+  FPoll := TTimer.Create(nil);
+  FPoll.Enabled := False;
+  FPoll.Interval := TAtlasComponentsView.cPollMs;
+  FPoll.OnTimer := PollTimer;
+  FSavePoll := TTimer.Create(nil);
+  FSavePoll.Enabled := False;
+  FSavePoll.Interval := TAtlasComponentsView.cPollMs;
+  FSavePoll.OnTimer := SavePollTimer;
   TAtlasIdeComponentsWindow.Prepare;
   TAtlasIdeComponentsWindow.OnFrame :=
     procedure(AFrame: TAtlasComponentsFrame)
@@ -117,6 +145,8 @@ begin
   FActive := False;
   // Spätere Antworten gehören keinem Aufruf mehr.
   Inc(FRequest);
+  FPoll.Free;
+  FSavePoll.Free;
   TAtlasIdeComponentsWindow.OnFrame := nil;
   mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
   if mFrame <> nil then
@@ -125,6 +155,7 @@ begin
     mFrame.OnSave := nil;
     mFrame.OnComplete := nil;
     mFrame.OnOpenFolder := nil;
+    mFrame.OnExportCsv := nil;
   end;
   inherited;
 end;
@@ -144,6 +175,7 @@ begin
   AFrame.OnSave := SaveClick;
   AFrame.OnComplete := CompleteClick;
   AFrame.OnOpenFolder := OpenFolderClick;
+  AFrame.OnExportCsv := ExportCsvClick;
 end;
 
 procedure TComponentsState.Show;
@@ -159,6 +191,24 @@ begin
   Refresh;
 end;
 
+procedure TComponentsState.PollTimer(Sender: TObject);
+begin
+  FPoll.Enabled := False;
+  if FActive then
+  begin
+    Refresh;
+  end;
+end;
+
+procedure TComponentsState.SavePollTimer(Sender: TObject);
+begin
+  FSavePoll.Enabled := False;
+  if FActive then
+  begin
+    SaveClick(nil);
+  end;
+end;
+
 procedure TComponentsState.Refresh;
 var
   mFrame: TAtlasComponentsFrame;
@@ -166,6 +216,7 @@ var
   mRequest: Integer;
   mStarted: Boolean;
 begin
+  FPoll.Enabled := False;
   mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
   if mFrame = nil then
   begin
@@ -173,6 +224,7 @@ begin
   end;
   Inc(FRequest);
   mRequest := FRequest;
+  FStarted := TThread.GetTickCount64;
   mProject := ProjectFile;
   if mProject = '' then
   begin
@@ -203,13 +255,20 @@ begin
   begin
     Exit;
   end;
-  if TAtlasComponentsView.ParseSetText(AAnswer, mSet) then
+  if TAtlasComponentsView.IsPending(AAnswer) then
+  begin
+    // Der Server ermittelt noch im Hintergrund: später nachfragen.
+    mFrame.ShowState(TAtlasComponentsState.Loading, TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Loading));
+    FPoll.Enabled := True;
+  end
+  else if TAtlasComponentsView.ParseSetText(AAnswer, mSet) then
   begin
     mFrame.SetData(mSet);
   end
   else
   begin
-    mFrame.ShowState(TAtlasComponentsState.Failed, TAtlasComponentsStrings.Text(TAtlasComponentsTextId.NoAnswer));
+    mFrame.ShowState(TAtlasComponentsState.Failed, TAtlasComponentsStrings.Text(
+      TAtlasComponentsView.FailureText(TThread.GetTickCount64 - FStarted)));
   end;
 end;
 
@@ -223,6 +282,7 @@ var
   mProject: string;
   mStarted: Boolean;
 begin
+  FSavePoll.Enabled := False;
   mProject := ProjectFile;
   mStarted := (mProject <> '') and Assigned(FServices.Run) and FServices.Run(TAtlasComponentsView.cSbomCommand,
     TAtlasComponentsView.SbomArguments(mProject, FServices.Configuration(), FServices.Platform(),
@@ -247,13 +307,89 @@ begin
   begin
     Exit;
   end;
-  if TAtlasComponentsView.ParseSbom(AAnswer, mFile, mCount) and (mFile <> '') then
+  if TAtlasComponentsView.IsPending(AAnswer) then
+  begin
+    // Der Server bildet die Stückliste noch im Hintergrund: später nachfragen.
+    FSavePoll.Enabled := True;
+  end
+  else if TAtlasComponentsView.ParseSbom(AAnswer, mFile, mCount) and (mFile <> '') then
   begin
     FServices.Message(TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.SbomWritten, [mFile, mCount]));
   end
   else
   begin
     FServices.Message(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.SbomFailed));
+  end;
+end;
+
+/// <summary>Datei für den CSV-Export erfragen; Vorschlag „<Projekt>-komponenten.csv“ im Ordner des Projekts.</summary>
+function AskCsvFile(const AProject: string; out AFileName: string): Boolean;
+var
+  mDialog: TSaveDialog;
+begin
+  AFileName := '';
+  mDialog := TSaveDialog.Create(nil);
+  try
+    mDialog.Title := TAtlasComponentsStrings.Text(TAtlasComponentsTextId.CsvTitle);
+    mDialog.Filter := TAtlasComponentsStrings.Text(TAtlasComponentsTextId.CsvFilter);
+    mDialog.DefaultExt := TAtlasComponentsCsv.cExtension;
+    mDialog.Options := mDialog.Options + [ofOverwritePrompt, ofPathMustExist];
+    mDialog.InitialDir := ExtractFilePath(AProject);
+    mDialog.FileName := TAtlasComponentsCsv.FileName(AProject);
+    Result := mDialog.Execute;
+    if Result then
+    begin
+      AFileName := mDialog.FileName;
+    end;
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TComponentsState.ExportCsvClick(Sender: TObject);
+var
+  mFrame: TAtlasComponentsFrame;
+  mRows: TAtlasComponentRows;
+  mFile: string;
+begin
+  mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
+  if (mFrame = nil) or not Assigned(FServices.WriteFile) then
+  begin
+    Exit;
+  end;
+  // Die gezeigten Zeilen vor dem Dialog: Filter und Reihenfolge, wie der Benutzer sie gerade sieht.
+  mRows := mFrame.ShownRows;
+  if (Length(mRows) > 0) and AskCsvFile(ProjectFile, mFile) and FActive then
+  begin
+    WriteCsv(mRows, mFile);
+  end;
+end;
+
+procedure TComponentsState.WriteCsv(const ARows: TAtlasComponentRows; const AFileName: string);
+var
+  mFrame: TAtlasComponentsFrame;
+  mSetting, mError, mNotice: string;
+begin
+  mSetting := '';
+  if Assigned(FServices.CsvSeparator) then
+  begin
+    mSetting := FServices.CsvSeparator();
+  end;
+  if FServices.WriteFile(AFileName, TAtlasComponentsCsv.Bytes(TAtlasComponentsCsv.Text(ARows,
+    TAtlasComponentsCsv.Separator(mSetting))), mError) then
+  begin
+    mNotice := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.CsvWritten, [AFileName, Length(ARows)]);
+  end
+  else
+  begin
+    mNotice := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.CsvWriteFailed, [AFileName, mError]);
+    FServices.Message(mNotice);
+  end;
+  // Das Fenster kann während des Dialogs geschlossen worden sein.
+  mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
+  if mFrame <> nil then
+  begin
+    mFrame.ShowNotice(mNotice);
   end;
 end;
 

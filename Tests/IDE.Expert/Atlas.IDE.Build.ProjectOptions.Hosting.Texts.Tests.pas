@@ -19,6 +19,9 @@ type
     /// <summary>Texte mit Platzhaltern (%s, %d) bleiben nach Format lesbar.</summary>
     [Test]
     procedure PlaceholdersFormat;
+    /// <summary>Menüeinträge wörtlich laut Issue #3875.</summary>
+    [Test]
+    procedure MenuTextsMatchSpec;
   end;
 
 implementation
@@ -88,6 +91,28 @@ begin
       [3, 10, 2]));
     Assert.AreEqual('Project options: App', TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.Title,
       ['App']));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasProjectOptionsTextsTests.MenuTextsMatchSpec;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Auf Basis übernehmen',
+      TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.MenuMoveToBase));
+    Assert.AreEqual('In alle Spalten übernehmen',
+      TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.MenuCopyToAll));
+    Assert.AreEqual('Zurücksetzen auf geerbten Wert',
+      TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.MenuReset));
+    Assert.AreEqual('Wert aus dem anderen Projekt übernehmen',
+      TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.MenuTakeFromOther));
+    Assert.AreEqual('Die Ebene Debug · Win32 gibt es im Projekt App nicht.',
+      TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.MissingSite, ['Debug · Win32', 'App']));
   finally
     TAtlasStrings.Language := mSaved;
   end;

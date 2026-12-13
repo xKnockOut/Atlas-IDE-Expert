@@ -561,6 +561,9 @@ type
     /// <summary>Fenster „Atlas Components“ (build.componentsWindow, #3618): Stückliste des aktiven Projekts mit Befehl
     /// und Menüeintrag. Aus = weder Fenster noch Befehl.</summary>
     BuildComponentsWindow: Boolean;
+    /// <summary>Trennzeichen des CSV-Exports im Fenster „Atlas Components“ (build.componentsCsvSeparator, #3886): ein
+    /// Zeichen oder \t; '' = Listentrennzeichen des Systems.</summary>
+    BuildComponentsCsvSeparator: string;
     /// <summary>Modul-Schalter tests.enabled (#1454): DUnitX-Tests; aus = die wirksamen Werte aller Einstellungen des
     /// Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -617,6 +620,7 @@ implementation
 uses
   System.Math,
   System.SysUtils,
+  Atlas.Text.Csv,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.GateBranches,
   Atlas.Plugin.Build.LongBuild,
@@ -706,6 +710,7 @@ begin
   ReleaseVersionSource := TAtlasBuildPipelineSettings.NormalizedVersionSource(ReleaseVersionSource);
   ReleaseSbom := TAtlasBuildPipelineSettings.NormalizedSbom(ReleaseSbom);
   ReleaseSbomFormat := TAtlasBuildPipelineSettings.NormalizedSbomFormat(ReleaseSbomFormat);
+  BuildComponentsCsvSeparator := TTextCsv.NormalizedSeparator(BuildComponentsCsvSeparator);
 end;
 
 procedure TAtlasPluginBuildSettings.NormalizeOnOpen;
@@ -962,6 +967,7 @@ begin
   ReleaseSbom := TAtlasBuildPipelineSettings.cSbomOff;
   ReleaseSbomFormat := TAtlasBuildPipelineSettings.cSbomCycloneDx;
   BuildComponentsWindow := True;
+  BuildComponentsCsvSeparator := '';
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeRelease(const AIo: TAtlasSettingsExchange);
@@ -973,6 +979,7 @@ begin
   AIo.Text('ReleaseSbom', ReleaseSbom);
   AIo.Text('ReleaseSbomFormat', ReleaseSbomFormat);
   AIo.Flag('BuildComponentsWindow', BuildComponentsWindow);
+  AIo.Text('BuildComponentsCsvSeparator', BuildComponentsCsvSeparator);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultCompilerMessages;

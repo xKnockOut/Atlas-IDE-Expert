@@ -12,11 +12,21 @@
 // Name der Lizenz, '' = unbekannt; missing nennt, was fehlt (version, license). versionSource: gitTag, gitCommit,
 // settings oder ''; licenseSource: Name der Lizenzdatei, settings oder ''. usedBy nennt die Units des Projekts, die
 // eine Unit der Komponente einbinden (Atlas.Common.Sbom.Usage). Die Stückliste bildet Core.Sbom über den Runner.
+//
+// Gerechnet wird im Hintergrund (TLspSbomJobs, Muster wie Lsp.Hotspots): Die uses-Hülle liest und zerlegt
+// jede erreichte Unit samt Installation (bei Atlas selbst über 1400 Dateien), dazu Git je Bibliothek und Prüfsummen
+// der Laufzeitdateien; das dauert in einer großen Projektgruppe neben dem Index länger als das Zeitlimit einer Anfrage
+// (requestTimeoutMs, 10 s). Solange kein Ergebnis zum Auftrag (Projekt, Konfiguration, Plattform) da ist, antwortet
+// der Befehl sofort mit { project, config, platform, pending: true }; der Client fragt später wieder. Ein fertiges
+// Ergebnis bzw. ein Fehler gilt für die nächste Anfrage zum selben Auftrag, höchstens 60 s lang; danach wird neu
+// gerechnet. Dasselbe gilt für atlas.server.sbom mit "background": true („Stückliste speichern“ des Fensters).
 
 interface
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Sbom.Contract,
   Lsp.Contract.Sbom,
@@ -42,15 +52,68 @@ type
     class function LicenseSource(const AComponent: TSbomComponent): string; static;
   end;
 
+  /// <summary>Bildet die Antwort eines Laufs (im Hintergrundthread); der Lauf übernimmt das Objekt.</summary>
+  TLspSbomJobProduce = reference to function: TJSONObject;
+
+  /// <summary>Fertiges Ergebnis eines Laufs: Antwort oder Fehler und wann es fertig wurde.</summary>
+  TLspSbomJobDone = record
+    Answer: TJSONObject;
+    Error: string;
+    Tick: UInt64;
+  end;
+
+  /// <summary>Hintergrundrechnung der Stückliste für das Fenster „Atlas Components“ (atlas.server.sbomComponents und
+  /// atlas.server.sbom mit "background": true): höchstens ein Lauf zugleich; ein fertiges Ergebnis gilt je Schlüssel
+  /// für die nächste Anfrage mit demselben Schlüssel, solange es nicht älter als cFreshMs ist (Fenster und Speichern
+  /// nehmen sich ihre Ergebnisse so nicht gegenseitig weg).</summary>
+  TLspSbomJobs = class
+  public const
+    /// <summary>Älter darf ein fertiges Ergebnis nicht sein; sonst wird neu gerechnet.</summary>
+    cFreshMs = 60000;
+  private
+    /// <summary>Schützt Lauf und fertiges Ergebnis.</summary>
+    FLock: TObject;
+    FClock: TFunc<UInt64>;
+    FWorker: TThread;
+    FRunning: Boolean;
+    /// <summary>Fertige Ergebnisse je Schlüssel; die Antworten gehören der Tabelle.</summary>
+    FDone: TDictionary<string, TLspSbomJobDone>;
+    FJobs: Integer;
+    function JobProc(const AKey: string; const AProduce: TLspSbomJobProduce): TProc;
+    procedure StartJob(const AKey: string; const AProduce: TLspSbomJobProduce);
+  public
+    /// <summary>AClock liefert Millisekunden (nil = TThread.GetTickCount64).</summary>
+    constructor Create(const AClock: TFunc<UInt64>);
+    /// <summary>Wartet auf einen laufenden Lauf.</summary>
+    destructor Destroy; override;
+    /// <summary>Fertiges, frisches Ergebnis zu AKey, sonst APending (und ein Lauf mit AProduce, wenn keiner läuft).
+    /// APending geht in jedem Fall an den Aufruf über; EJsonRpcError, wenn der Lauf scheiterte. Der Aufrufer
+    /// übernimmt das Ergebnis.</summary>
+    function Run(const AKey: string; const AProduce: TLspSbomJobProduce; APending: TJSONObject): TJSONObject;
+    /// <summary>atlas.server.sbomComponents im Hintergrund: Antwort wie TLspSbomComponents.Run, solange gerechnet
+    /// wird { project, config, platform, pending: true }; ohne Projekt sofort EJsonRpcError.</summary>
+    function Components(const AArguments: TJSONArray; const ARunner: TLspSbomRunner;
+      const AReadText: TLspProjectTextReader): TJSONObject;
+    /// <summary>atlas.server.sbom: mit "background": true wie Components (Antwort von TLspProjectSbom.Run bzw.
+    /// pending), sonst sofort TLspProjectSbom.Run (Build-Pipeline).</summary>
+    function Sbom(const AArguments: TJSONArray; const ARunner: TLspSbomRunner;
+      const AReadText: TLspProjectTextReader): TJSONObject;
+    /// <summary>Wie oft ein Lauf gestartet wurde (Tests).</summary>
+    function Jobs: Integer;
+    /// <summary>Wartet, bis kein Lauf mehr läuft (Tests).</summary>
+    procedure WaitIdle;
+  end;
+
 implementation
 
 uses
-  System.Generics.Collections,
   Atlas.Text.Json,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Sbom.Usage;
+  Atlas.Common.Sbom.Usage,
+  Atlas.Text.Locked,
+  Lsp.ProjectSbom;
 
 {$SCOPEDENUMS ON}
 
@@ -238,21 +301,30 @@ begin
   end;
 end;
 
-class function TLspSbomComponents.Run(const AArguments: TJSONArray; const ARunner: TLspSbomRunner;
-  const AReadText: TLspProjectTextReader): TJSONObject;
+/// <summary>Auftrag aus den Argumenten des Befehls; EJsonRpcError ohne Projekt.</summary>
+function RequestOfArguments(const AArguments: TJSONArray): TLspSbomRequest;
 var
   mOptions: TJSONObject;
-  mRequest: TLspSbomRequest;
-  mResult: TLspSbomResult;
-  mError, mProgramFile: string;
-  mReader: TSbomTextReader;
 begin
   mOptions := nil;
   if (AArguments <> nil) and (AArguments.Count > 0) then
   begin
     mOptions := TJsonRead.AsObject(AArguments.Items[0]);
   end;
-  mRequest := RequestOf(mOptions);
+  Result := RequestOf(mOptions);
+end;
+
+/// <summary>Antwort zum Auftrag ARequest (eigene Routine, damit der Hintergrundlauf nur den Record einfängt).
+/// </summary>
+function AnswerOf(const ARequest: TLspSbomRequest; const ARunner: TLspSbomRunner;
+  const AReadText: TLspProjectTextReader): TJSONObject;
+var
+  mRequest: TLspSbomRequest;
+  mResult: TLspSbomResult;
+  mError, mProgramFile: string;
+  mReader: TSbomTextReader;
+begin
+  mRequest := ARequest;
   if not ARunner(mRequest, mResult, mError) then
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, mError);
@@ -269,11 +341,273 @@ begin
   Result.AddPair('platform', mResult.Document.Platform);
   Result.AddPair('root', mResult.Document.Root.Name);
   Result.AddPair('units', TJSONNumber.Create(Length(mResult.Document.Units)));
-  Result.AddPair('mapState', MapStateName(mResult.Document.MapState));
+  Result.AddPair('mapState', TLspSbomComponents.MapStateName(mResult.Document.MapState));
   Result.AddPair('mapFile', mResult.Document.MapFile);
   Result.AddPair('mapStamp', TJsonBuild.IsoTime(mResult.Document.MapStamp));
   Result.AddPair('components', ComponentsJson(mResult.Document,
     TSbomUsage.Find(mResult.Document, mProgramFile, mReader)));
+end;
+
+class function TLspSbomComponents.Run(const AArguments: TJSONArray; const ARunner: TLspSbomRunner;
+  const AReadText: TLspProjectTextReader): TJSONObject;
+begin
+  Result := AnswerOf(RequestOfArguments(AArguments), ARunner, AReadText);
+end;
+
+/// <summary>Schlüssel des Auftrags: Projekt, Konfiguration und Plattform ohne Groß-/Kleinschreibung.</summary>
+function KeyOf(const ARequest: TLspSbomRequest): string;
+begin
+  Result := LowerCase('components|' + ARequest.Project + '|' + ARequest.Config + '|' + ARequest.Platform);
+end;
+
+function PendingAnswer(const AProject, AConfig, APlatform: string): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('project', AProject);
+  Result.AddPair('config', AConfig);
+  Result.AddPair('platform', APlatform);
+  Result.AddPair('pending', TJSONBool.Create(True));
+end;
+
+/// <summary>Lauf für sbomComponents; eigene Routine, damit die anonyme Methode nur diese Kopien einfängt.</summary>
+function ComponentsProduce(const ARequest: TLspSbomRequest; const ARunner: TLspSbomRunner;
+  const AReadText: TLspProjectTextReader): TLspSbomJobProduce;
+var
+  mRequest: TLspSbomRequest;
+  mRunner: TLspSbomRunner;
+  mReadText: TLspProjectTextReader;
+begin
+  mRequest := ARequest;
+  mRunner := ARunner;
+  mReadText := AReadText;
+  Result :=
+    function: TJSONObject
+    begin
+      Result := AnswerOf(mRequest, mRunner, mReadText);
+    end;
+end;
+
+/// <summary>Lauf für atlas.server.sbom; die Argumente gehen als Text in den Thread.</summary>
+function SbomProduce(const AArgumentsJson: string; const ARunner: TLspSbomRunner;
+  const AReadText: TLspProjectTextReader): TLspSbomJobProduce;
+var
+  mJson: string;
+  mRunner: TLspSbomRunner;
+  mReadText: TLspProjectTextReader;
+begin
+  mJson := AArgumentsJson;
+  mRunner := ARunner;
+  mReadText := AReadText;
+  Result :=
+    function: TJSONObject
+    var
+      mArguments: TJSONArray;
+    begin
+      mArguments := TJsonRead.ParseArray(mJson);
+      try
+        Result := TLspProjectSbom.Run(mArguments, mRunner, mReadText);
+      finally
+        mArguments.Free;
+      end;
+    end;
+end;
+
+{ TLspSbomJobs }
+
+constructor TLspSbomJobs.Create(const AClock: TFunc<UInt64>);
+begin
+  inherited Create;
+  FLock := TAtlasSharedLock.New;
+  FDone := TDictionary<string, TLspSbomJobDone>.Create(4);
+  FClock := AClock;
+  if not Assigned(FClock) then
+  begin
+    FClock :=
+      function: UInt64
+      begin
+        Result := TThread.GetTickCount64;
+      end;
+  end;
+end;
+
+destructor TLspSbomJobs.Destroy;
+var
+  mDone: TLspSbomJobDone;
+begin
+  WaitIdle;
+  FWorker.Free;
+  for mDone in FDone.Values do
+  begin
+    mDone.Answer.Free;
+  end;
+  FDone.Free;
+  FLock.Free;
+  inherited Destroy;
+end;
+
+function TLspSbomJobs.JobProc(const AKey: string; const AProduce: TLspSbomJobProduce): TProc;
+var
+  mKey: string;
+  mProduce: TLspSbomJobProduce;
+begin
+  // Eigene Routine: Die anonyme Methode fängt nur diese Kopien ein.
+  mKey := AKey;
+  mProduce := AProduce;
+  Result :=
+    procedure
+    var
+      mAnswer: TJSONObject;
+      mError: string;
+      mDone, mOld: TLspSbomJobDone;
+    begin
+      mAnswer := nil;
+      mError := '';
+      try
+        mAnswer := mProduce();
+      except
+        on E: Exception do
+        begin
+          mError := E.Message;
+        end;
+      end;
+      System.TMonitor.Enter(FLock);
+      try
+        if FDone.TryGetValue(mKey, mOld) then
+        begin
+          mOld.Answer.Free;
+        end;
+        mDone.Answer := mAnswer;
+        mDone.Error := mError;
+        mDone.Tick := FClock();
+        FDone.AddOrSetValue(mKey, mDone);
+        FRunning := False;
+      finally
+        System.TMonitor.Exit(FLock);
+      end;
+    end;
+end;
+
+procedure TLspSbomJobs.StartJob(const AKey: string; const AProduce: TLspSbomJobProduce);
+begin
+  // Aufrufer hält FLock; der vorige Arbeiter ist fertig (FRunning = False), WaitFor kehrt sofort zurück.
+  if FWorker <> nil then
+  begin
+    FWorker.WaitFor;
+    FreeAndNil(FWorker);
+  end;
+  FRunning := True;
+  Inc(FJobs);
+  FWorker := TThread.CreateAnonymousThread(JobProc(AKey, AProduce));
+  FWorker.FreeOnTerminate := False;
+  FWorker.Start;
+end;
+
+function TLspSbomJobs.Run(const AKey: string; const AProduce: TLspSbomJobProduce;
+  APending: TJSONObject): TJSONObject;
+var
+  mError: string;
+  mDone: TLspSbomJobDone;
+  mFound: Boolean;
+begin
+  Result := nil;
+  mError := '';
+  System.TMonitor.Enter(FLock);
+  try
+    mFound := FDone.TryGetValue(AKey, mDone);
+    if mFound then
+    begin
+      // Das Ergebnis gilt für diese Anfrage; die nächste rechnet neu.
+      FDone.Remove(AKey);
+      if FClock() - mDone.Tick > cFreshMs then
+      begin
+        // Zu alt: Quelltexte und Angaben können sich geändert haben.
+        mDone.Answer.Free;
+        mFound := False;
+      end
+      else
+      begin
+        Result := mDone.Answer;
+        mError := mDone.Error;
+      end;
+    end;
+    if not mFound and not FRunning then
+    begin
+      StartJob(AKey, AProduce);
+    end;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+  if (mError <> '') or (Result = nil) then
+  begin
+    Result.Free;
+    Result := APending;
+  end
+  else
+  begin
+    APending.Free;
+  end;
+  if mError <> '' then
+  begin
+    Result.Free;
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, mError);
+  end;
+end;
+
+function TLspSbomJobs.Components(const AArguments: TJSONArray; const ARunner: TLspSbomRunner;
+  const AReadText: TLspProjectTextReader): TJSONObject;
+var
+  mRequest: TLspSbomRequest;
+begin
+  mRequest := RequestOfArguments(AArguments);
+  Result := Run(KeyOf(mRequest), ComponentsProduce(mRequest, ARunner, AReadText),
+    PendingAnswer(mRequest.Project, mRequest.Config, mRequest.Platform));
+end;
+
+function TLspSbomJobs.Sbom(const AArguments: TJSONArray; const ARunner: TLspSbomRunner;
+  const AReadText: TLspProjectTextReader): TJSONObject;
+var
+  mOptions: TJSONObject;
+  mProject, mConfig, mPlatform, mKey: string;
+begin
+  mOptions := nil;
+  if (AArguments <> nil) and (AArguments.Count > 0) then
+  begin
+    mOptions := TJsonRead.AsObject(AArguments.Items[0]);
+  end;
+  mProject := TDocumentUris.PathOrSelf(TJsonRead.Text(mOptions, 'project'));
+  if (mProject = '') or not TJsonRead.Flag(mOptions, 'background') then
+  begin
+    // Ohne Hintergrund (Build-Pipeline) bzw. für den Fehler ohne Projekt wie bisher.
+    Result := TLspProjectSbom.Run(AArguments, ARunner, AReadText);
+    Exit;
+  end;
+  mConfig := TJsonRead.Text(mOptions, 'config');
+  mPlatform := TJsonRead.Text(mOptions, 'platform');
+  mKey := LowerCase('sbom|' + mProject + '|' + mConfig + '|' + mPlatform + '|' + TJsonRead.Text(mOptions, 'format') +
+    '|' + BoolToStr(TJsonRead.Flag(mOptions, 'write'), True));
+  Result := Run(mKey, SbomProduce(AArguments.ToJSON, ARunner, AReadText), PendingAnswer(mProject, mConfig, mPlatform));
+end;
+
+function TLspSbomJobs.Jobs: Integer;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    Result := FJobs;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TLspSbomJobs.WaitIdle;
+var
+  mWorker: TThread;
+begin
+  // Nur Run startet und gibt Arbeiter frei (unter FLock); warten ohne Sperre.
+  mWorker := TTextLocked.ReadMonitored<TThread>(FLock, FWorker);
+  if mWorker <> nil then
+  begin
+    mWorker.WaitFor;
+  end;
 end;
 
 initialization

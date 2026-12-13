@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Build.Components.Hosting.Frame.Tests;
 
 // Inhalt des Fensters „Atlas Components“ (#3618): Liste mit Gruppen, Filter, Detailbereich, Statuszeile, Befehle und
-// die Zustände leer, lädt und Fehler.
+// die Zustände leer, lädt und Fehler; CSV-Export (#3886) mit Knopf, Kontextmenü, Strg+E, gezeigten Zeilen und Hinweis
+// in der Statuszeile.
 
 interface
 
@@ -19,7 +20,9 @@ type
     FFrame: TAtlasComponentsFrame;
     FRefreshed: Integer;
     FCompleted: Integer;
+    FExported: Integer;
     procedure DoComplete(ASender: TObject);
+    procedure DoExport(ASender: TObject);
     procedure DoRefresh(ASender: TObject);
   public
     [Setup]
@@ -46,6 +49,14 @@ type
     procedure RefreshKeepsTheSelection;
     [Test]
     procedure CompleteButtonFiresEventForTheSelectedRow;
+    [Test]
+    procedure ExportButtonMenuAndKeyFireEvent;
+    [Test]
+    procedure ExportNeedsShownRows;
+    [Test]
+    procedure ShownRowsFollowFilterAndOrder;
+    [Test]
+    procedure NoticeStaysInStatusUntilNewData;
   end;
 
 implementation
@@ -79,6 +90,11 @@ begin
   Inc(FCompleted);
 end;
 
+procedure TAtlasComponentsFrameTests.DoExport(ASender: TObject);
+begin
+  Inc(FExported);
+end;
+
 procedure TAtlasComponentsFrameTests.DoRefresh(ASender: TObject);
 begin
   Inc(FRefreshed);
@@ -96,7 +112,9 @@ begin
   FFrame.HandleNeeded;
   FRefreshed := 0;
   FCompleted := 0;
+  FExported := 0;
   FFrame.OnComplete := DoComplete;
+  FFrame.OnExportCsv := DoExport;
   FFrame.OnRefresh := DoRefresh;
   FFrame.SetData(Sample);
 end;
@@ -197,6 +215,58 @@ begin
   FFrame.List.Selected := FFrame.List.Items[2];
   FFrame.CompleteButton.Click;
   Assert.AreEqual(1, FCompleted);
+end;
+
+procedure TAtlasComponentsFrameTests.ExportButtonMenuAndKeyFireEvent;
+var
+  mKey: Word;
+begin
+  Assert.IsTrue(FFrame.ExportButton.Enabled);
+  FFrame.ExportButton.Click;
+  Assert.AreEqual(1, FExported);
+  Assert.IsNotNull(FFrame.List.PopupMenu, 'Kontextmenü der Liste');
+  Assert.AreEqual(1, Integer(FFrame.List.PopupMenu.Items.Count));
+  FFrame.List.PopupMenu.Items[0].Click;
+  Assert.AreEqual(2, FExported);
+  mKey := Ord('E');
+  FFrame.List.OnKeyDown(FFrame.List, mKey, [ssCtrl]);
+  Assert.AreEqual(3, FExported);
+  Assert.AreEqual(0, Integer(mKey), 'Taste verbraucht');
+end;
+
+procedure TAtlasComponentsFrameTests.ExportNeedsShownRows;
+begin
+  FFrame.Search.Edit.Text := 'nichts davon';
+  FFrame.Search.FilterNow;
+  Assert.IsFalse(FFrame.ExportButton.Enabled, 'nichts gezeigt, nichts zu exportieren');
+  Assert.IsFalse(FFrame.List.PopupMenu.Items[0].Enabled);
+  FFrame.ShowState(TAtlasComponentsState.Loading, 'Stückliste wird gelesen …');
+  Assert.IsFalse(FFrame.ExportButton.Enabled);
+end;
+
+procedure TAtlasComponentsFrameTests.ShownRowsFollowFilterAndOrder;
+var
+  mRows: TAtlasComponentRows;
+begin
+  mRows := FFrame.ShownRows;
+  Assert.AreEqual(3, Integer(Length(mRows)));
+  Assert.AreEqual('Vcl', mRows[0].Name, 'Reihenfolge der Liste');
+  Assert.AreEqual('Spring4D', mRows[1].Name);
+  Assert.AreEqual('Zeos', mRows[2].Name);
+  FFrame.MissingBox.Checked := True;
+  mRows := FFrame.ShownRows;
+  Assert.AreEqual(1, Integer(Length(mRows)));
+  Assert.AreEqual('Zeos', mRows[0].Name);
+end;
+
+procedure TAtlasComponentsFrameTests.NoticeStaysInStatusUntilNewData;
+begin
+  FFrame.ShowNotice('CSV gespeichert: C:\P\Kasse-komponenten.csv (3 Zeilen).');
+  Assert.IsTrue(string(FFrame.Status.Caption).Contains('Kasse-komponenten.csv'), FFrame.Status.Caption);
+  FFrame.List.Selected := FFrame.List.Items[1];
+  Assert.IsTrue(string(FFrame.Status.Caption).Contains('Kasse-komponenten.csv'), 'bleibt bei neuer Auswahl');
+  FFrame.SetData(Sample);
+  Assert.IsFalse(string(FFrame.Status.Caption).Contains('Kasse-komponenten.csv'), 'neue Daten, neuer Stand');
 end;
 
 initialization

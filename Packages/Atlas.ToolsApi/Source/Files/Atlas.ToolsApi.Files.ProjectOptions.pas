@@ -36,6 +36,22 @@ type
     /// geändert; False, wenn es die Ebene nicht gibt.</summary>
     class function RemoveOwnValue(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform,
       AOption: string): Boolean; static;
+    /// <summary>Gibt es die Ebene im Projekt AProjectFile (#3875)?</summary>
+    class function HasLevel(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform: string): Boolean;
+      static;
+    /// <summary>Ist die Option auf der Ebene selbst gesetzt, auch auf '' (#3875)? GetValue(…, False) unterscheidet
+    /// einen leeren eigenen Wert nicht von „nicht gesetzt“, darum über PropertyExists. False ohne Ebene.</summary>
+    class function OwnValueSet(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform,
+      AOption: string; out AValue: string): Boolean; static;
+    /// <summary>Wirksamer Wert mit Vererbung (#3875), Reihenfolge Plattform › Konfiguration › Basis-Plattform ›
+    /// Basis: True, sobald die Option auf der Ebene oder einer Elternebene gesetzt ist, auch auf ''; False
+    /// (AValue '') ohne Ebene oder wenn sie nirgends in der Kette gesetzt ist.
+    /// </summary>
+    class function EffectiveValue(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform,
+      AOption: string; out AValue: string): Boolean; static;
+    /// <summary>Speichert das Projekt über die Open Tools API (#3875); False ohne Projekt oder bei Fehlschlag.
+    /// </summary>
+    class function SaveProject(const AProjectFile: string): Boolean; static;
   end;
 
 implementation
@@ -180,6 +196,103 @@ begin
     mLevel.Remove(AOption);
     mProject.MarkModified;
   end;
+end;
+
+class function TAtlasIdeOptionLevels.HasLevel(const AProjectFile: string; AIsBase: Boolean; const AConfig,
+  APlatform: string): Boolean;
+begin
+  Result := LevelOf(TAtlasIdeFiles.GroupProject(AProjectFile), AIsBase, AConfig, APlatform) <> nil;
+end;
+
+class function TAtlasIdeOptionLevels.OwnValueSet(const AProjectFile: string; AIsBase: Boolean; const AConfig,
+  APlatform, AOption: string; out AValue: string): Boolean;
+var
+  mLevel: IOTABuildConfiguration;
+begin
+  AValue := '';
+  mLevel := LevelOf(TAtlasIdeFiles.GroupProject(AProjectFile), AIsBase, AConfig, APlatform);
+  Result := (mLevel <> nil) and mLevel.PropertyExists(AOption);
+  if Result then
+  begin
+    AValue := mLevel.GetValue(AOption, False);
+  end;
+end;
+
+/// <summary>Hängt eine Ebene an. Über SetLength statt Result + [..]: das Verketten von Interface-Arrays steht im
+/// Verdacht, den Win64-Compiler abstürzen zu lassen (F2084).</summary>
+procedure AppendLevel(var ALevels: TArray<IOTABuildConfiguration>; const ALevel: IOTABuildConfiguration);
+begin
+  SetLength(ALevels, Length(ALevels) + 1);
+  ALevels[High(ALevels)] := ALevel;
+end;
+
+/// <summary>Ebenen in der Reihenfolge, in der MSBuild sie für die Ebene auswertet, die spezifischste zuerst:
+/// Konfiguration mit Plattform, die Konfigurationskette über Parent bis vor die Basis, die Basis mit Plattform, die
+/// Basis. Leer ohne Ebene.</summary>
+function EvaluationChain(const AProject: IOTAProject; AIsBase: Boolean; const AConfig, APlatform: string):
+  TArray<IOTABuildConfiguration>;
+var
+  mLevel, mBase: IOTABuildConfiguration;
+begin
+  Result := nil;
+  if LevelOf(AProject, AIsBase, AConfig, APlatform) = nil then
+  begin
+    Exit;
+  end;
+  mBase := LevelOf(AProject, True, '', '');
+  if not AIsBase then
+  begin
+    if APlatform <> '' then
+    begin
+      AppendLevel(Result, LevelOf(AProject, False, AConfig, APlatform));
+    end;
+    mLevel := LevelOf(AProject, False, AConfig, '');
+    while (mLevel <> nil) and (mLevel.Parent <> nil) do
+    begin
+      AppendLevel(Result, mLevel);
+      mLevel := mLevel.Parent;
+    end;
+  end;
+  if APlatform <> '' then
+  begin
+    mLevel := LevelOf(AProject, True, '', APlatform);
+    if mLevel <> nil then
+    begin
+      AppendLevel(Result, mLevel);
+    end;
+  end;
+  if mBase <> nil then
+  begin
+    AppendLevel(Result, mBase);
+  end;
+end;
+
+class function TAtlasIdeOptionLevels.EffectiveValue(const AProjectFile: string; AIsBase: Boolean; const AConfig,
+  APlatform, AOption: string; out AValue: string): Boolean;
+var
+  mLevel: IOTABuildConfiguration;
+begin
+  AValue := '';
+  Result := False;
+  // GetValue(…, True) folgt nur Parent (Debug_Win32 › Debug › Base) und lässt Base_Win32 aus; darum die Kette wie
+  // MSBuild selbst. Die erste Ebene, die die Option trägt (auch leer), liefert ihren eigenen Wert. Bei
+  // zusammengeführten Listen ($(DCC_UnitSearchPath)) ist das der eigene Rohwert dieser Ebene.
+  for mLevel in EvaluationChain(TAtlasIdeFiles.GroupProject(AProjectFile), AIsBase, AConfig, APlatform) do
+  begin
+    if mLevel.PropertyExists(AOption) then
+    begin
+      AValue := mLevel.GetValue(AOption, False);
+      Exit(True);
+    end;
+  end;
+end;
+
+class function TAtlasIdeOptionLevels.SaveProject(const AProjectFile: string): Boolean;
+var
+  mProject: IOTAProject;
+begin
+  mProject := TAtlasIdeFiles.GroupProject(AProjectFile);
+  Result := (mProject <> nil) and mProject.Save(False, True);
 end;
 
 end.

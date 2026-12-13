@@ -559,9 +559,12 @@ var
 begin
   mTop := NextTop;
   Result := TAtlasButtonRow.Create(Self);
-  Result.Parent := Self;
-  Result.Margins.SetBounds(ScaleValue(cRowGap), ScaleValue(cRowGap), ScaleValue(cRowGap), ScaleValue(cRowGap));
+  // Lage vor Parent wie bei AddRow: Mit Top 0 reihte die VCL die Leiste beim Einhängen zuoberst ein und schob alle
+  // Zeilen nach unten; das danach gesetzte alte NextTop lag dann über den letzten Zeilen, die Leiste rutschte
+  // zwischen sie, und mit AllowResize blieb Leerraum unter den Knöpfen (#3884).
   Result.Top := mTop;
+  Result.Margins.SetBounds(ScaleValue(cRowGap), ScaleValue(cRowGap), ScaleValue(cRowGap), ScaleValue(cRowGap));
+  Result.Parent := Self;
 end;
 
 function TAtlasDialog.AddNote(AHeight96: Integer): TAtlasNoteLabel;

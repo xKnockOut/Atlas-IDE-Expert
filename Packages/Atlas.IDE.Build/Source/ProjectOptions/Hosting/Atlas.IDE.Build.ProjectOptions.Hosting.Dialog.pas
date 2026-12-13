@@ -5,9 +5,14 @@
 //   „Basis“ und ein Suchfeld.
 // - Eine Tabelle: eine Zeile je Option (Gruppe, Name), eine Spalte je Konfiguration und Plattform; abweichende Zellen
 //   stehen fett in der Warnfarbe. Über einer Zelle erscheinen Wert und Herkunft (Hover und Hinweiszeile).
-// - Nur lesen: Ändern bleibt in den Projektoptionen der IDE.
+// - Bearbeiten (#3875) mit Sitzung: Doppelklick oder F2 öffnet den Eingabedialog der Zelle, das Kontextmenü bietet
+//   die Aktionen des Kerns (TAtlasProjectOptionActions). Geschrieben wird über den Schreibvertrag in die IDE;
+//   ungespeicherte Zellen stehen kursiv, „Speichern“ speichert die Projekte, „Verwerfen“ stellt die Originalwerte
+//   wieder her. Ohne Sitzung oder ohne Schreibvertrag bleibt das Fenster nur lesend.
 // Die Tabelle holt der Server (atlas.server.projectOptions); beim Wechsel des Projekts oder der Basisspalte ruft der
-// Dialog OnLoad, die Antwort kommt über ShowView.
+// Dialog OnLoad, die Antwort kommt über ShowView. Die Tabelle selbst (Zellen, Hover, Menü, Bearbeiten) steht in
+// TAtlasProjectOptionsGrid.
+
 
 interface
 
@@ -15,10 +20,10 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Controls,
-  Vcl.ComCtrls,
   Vcl.StdCtrls,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.Vcl.Controls.ListView,
+  Atlas.IDE.Build.ProjectOptions.Hosting.Edit,
+  Atlas.IDE.Build.ProjectOptions.Hosting.Grid,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -28,36 +33,36 @@ type
   TAtlasProjectOptionsDialog = class(TAtlasDialog)
   private
     FProjects: TArray<string>;
-    FView: TAtlasProjectOptionsView;
-    FShown: TAtlasProjectOptionRows;
+    /// <summary>Bearbeitungssitzung des Service; nil = nur lesen. Gehört nicht dem Dialog.</summary>
+    FSession: TAtlasProjectOptionsSession;
+    FGrid: TAtlasProjectOptionsGrid;
     FOnLoad: TAtlasProjectOptionsLoad;
     FProjectBox: TComboBox;
     FCompareBox: TComboBox;
     FOnlyDifferences: TCheckBox;
     FWithBase: TCheckBox;
     FSearch: TEdit;
-    FList: TAtlasListView;
     FNote: TAtlasNoteLabel;
-    FHoverRow: Integer;
-    FHoverColumn: Integer;
+    FSaveButton: TButton;
+    FDiscardButton: TButton;
     procedure BuildTop(ARow: TWinControl);
     procedure BuildFilter(ARow: TWinControl);
-    function NewLabel(AParent: TWinControl; const ACaption: string; ALeft: Integer): TLabel;
-    function NewBox(AParent: TWinControl; ALeft, AWidth: Integer): TComboBox;
+    procedure BuildButtons;
     procedure FillBoxes;
-    procedure FillColumns;
-    procedure FillRows;
-    procedure ShowSummary;
     procedure Reload;
     procedure SelectionChanged(Sender: TObject);
     procedure FilterChanged(Sender: TObject);
-    procedure ListMouseMove(Sender: TObject; Shift: TShiftState; AX, AY: Integer);
-    procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
-      State: TCustomDrawState; var DefaultDraw: Boolean);
-    function CellAt(AX, AY: Integer; out ARow, AColumn: Integer): Boolean;
+    procedure UpdateButtons;
+    procedure SaveClick(Sender: TObject);
+    procedure DiscardClick(Sender: TObject);
   public
+    /// <summary>ASession nil: nur lesen.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProjects: TArray<string>;
-      const AView: TAtlasProjectOptionsView);
+      const AView: TAtlasProjectOptionsView; ASession: TAtlasProjectOptionsSession); overload;
+    /// <summary>Nur lesen (ohne Sitzung).</summary>
+    constructor CreateDialog(AOwner: TComponent; const AProjects: TArray<string>;
+      const AView: TAtlasProjectOptionsView); overload;
+    destructor Destroy; override;
     /// <summary>Antwort des Servers zur letzten Auswahl zeigen.</summary>
     procedure ShowView(const AView: TAtlasProjectOptionsView);
     /// <summary>Fehler beim Holen; die alte Tabelle bleibt stehen.</summary>
@@ -69,26 +74,27 @@ type
     procedure SetFilter(AOnlyDifferences: Boolean; const AQuery: string);
     /// <summary>Gewählte Projekte: das erste, dazu das zum Vergleichen, wenn es ein anderes ist.</summary>
     function SelectedProjects: TArray<string>;
-    /// <summary>Text von Wert und Herkunft der Zelle (Zeile der Anzeige, Spalte der Tabelle).</summary>
-    function CellHint(ARow, AColumn: Integer): string;
-    property View: TAtlasProjectOptionsView read FView;
-    property Shown: TAtlasProjectOptionRows read FShown;
+    /// <summary>Speichern bzw. Verwerfen wie mit den Knöpfen.</summary>
+    procedure SavePending;
+    procedure DiscardPending;
+    /// <summary>Sitzung zurücknehmen (Modul meldet sich ab); danach nur lesen.</summary>
+    procedure DetachSession;
+    property SaveButton: TButton read FSaveButton;
+    property DiscardButton: TButton read FDiscardButton;
+    /// <summary>Die Tabelle: Ansicht, gezeigte Zeilen, Zellhinweis, Aktionen und Bearbeiten.</summary>
+    property Grid: TAtlasProjectOptionsGrid read FGrid;
     property OnLoad: TAtlasProjectOptionsLoad read FOnLoad write FOnLoad;
   end;
 
 implementation
 
 uses
-  System.Math,
-  System.Types,
   System.UITypes,
-  Winapi.Windows,
-  Winapi.CommCtrl,
-  Vcl.Graphics,
   Vcl.Forms,
   Vcl.ExtCtrls,
+  Vcl.ComCtrls,
   Atlas.Plugin.Style.Signal,
-  Atlas.Vcl.Theme.Service,
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Build.ProjectOptions.Hosting.Texts;
 
 const
@@ -102,90 +108,105 @@ const
   cSearchWidth = 200;
   /// <summary>Rand rechts neben dem Text eines Kontrollkästchens (Kästchen und Abstand), logische Pixel.</summary>
   cCheckBoxPadding = 32;
-  cGroupColumnWidth = 110;
-  cOptionColumnWidth = 220;
-  cValueColumnWidth = 180;
-  /// <summary>Spalten vor den Werten: Gruppe und Option.</summary>
-  cFixedColumns = 2;
-  cNoSelection = -1;
 
-  cGroupTexts: array[TAtlasProjectOptionGroup] of TAtlasProjectOptionsTextId = (
-    TAtlasProjectOptionsTextId.GroupCompiler, TAtlasProjectOptionsTextId.GroupLinker,
-    TAtlasProjectOptionsTextId.GroupSearchPaths, TAtlasProjectOptionsTextId.GroupDefines,
-    TAtlasProjectOptionsTextId.GroupOutput, TAtlasProjectOptionsTextId.GroupVersionInfo,
-    TAtlasProjectOptionsTextId.GroupOther);
-
-{ TAtlasProjectOptionsDialog }
-
-constructor TAtlasProjectOptionsDialog.CreateDialog(AOwner: TComponent; const AProjects: TArray<string>;
-  const AView: TAtlasProjectOptionsView);
-var
-  mTop, mFilter, mList: TPanel;
+function NewLabel(AOwner: TComponent; AParent: TWinControl; const ACaption: string; ALeft, ATop: Integer): TLabel;
 begin
-  FProjects := Copy(AProjects);
-  FView := AView;
-  FHoverRow := cNoSelection;
-  FHoverColumn := cNoSelection;
-  inherited CreateDialog(AOwner, TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.Title,
-    [TAtlasProjectOptionsView.ProjectName(FProjects[0])]), cDialogWidth);
-  mTop := AddRow(cTopHeight);
-  BuildTop(mTop);
-  mFilter := AddRow(cTopHeight);
-  BuildFilter(mFilter);
-  mList := AddRow(cListHeight);
-  FList := TAtlasListView.Create(Self);
-  FList.Sortable := True;
-  FList.ViewStyle := vsReport;
-  FList.ReadOnly := True;
-  FList.RowSelect := True;
-  FList.HideSelection := False;
-  FList.Align := alClient;
-  FList.Parent := mList;
-  FList.OnMouseMove := ListMouseMove;
-  FList.OnCustomDrawSubItem := ListCustomDrawSubItem;
-  FNote := AddNote(cNoteHeight);
-  FNote.ShowAccelChar := False;
-  AddButtonRow.AddButton(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.Close),
-    TAtlasButtonKind.Cancel);
-  FitHeight;
-  // Größer ziehen: Die Tabelle nimmt die Höhe auf.
-  AllowResize(mList);
-  FillBoxes;
-  FillColumns;
-  FillRows;
-  ActiveControl := FList;
-end;
-
-function TAtlasProjectOptionsDialog.NewLabel(AParent: TWinControl; const ACaption: string; ALeft: Integer): TLabel;
-begin
-  Result := TLabel.Create(Self);
+  Result := TLabel.Create(AOwner);
   Result.Parent := AParent;
   Result.ShowAccelChar := False;
   Result.Caption := ACaption;
   Result.Left := ALeft;
-  Result.Top := ScaleValue(cRowLabelTop);
+  Result.Top := ATop;
 end;
 
-function TAtlasProjectOptionsDialog.NewBox(AParent: TWinControl; ALeft, AWidth: Integer): TComboBox;
+function NewBox(AOwner: TComponent; AParent: TWinControl; ALeft, AWidth: Integer;
+  AOnChange: TNotifyEvent): TComboBox;
 begin
-  Result := TComboBox.Create(Self);
+  Result := TComboBox.Create(AOwner);
   Result.Parent := AParent;
   Result.Style := csDropDownList;
   Result.Left := ALeft;
   Result.Top := 0;
-  Result.Width := ScaleValue(AWidth);
-  Result.OnChange := SelectionChanged;
+  Result.Width := AWidth;
+  Result.OnChange := AOnChange;
+end;
+
+{ TAtlasProjectOptionsDialog }
+
+constructor TAtlasProjectOptionsDialog.CreateDialog(AOwner: TComponent; const AProjects: TArray<string>;
+  const AView: TAtlasProjectOptionsView; ASession: TAtlasProjectOptionsSession);
+var
+  mList: TPanel;
+  mListView: TAtlasListView;
+begin
+  FProjects := Copy(AProjects);
+  FSession := ASession;
+  FGrid := TAtlasProjectOptionsGrid.Create(AView, ASession, UpdateButtons);
+  inherited CreateDialog(AOwner, TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.Title,
+    [TAtlasProjectOptionsView.ProjectName(FProjects[0])]), cDialogWidth);
+  BuildTop(AddRow(cTopHeight));
+  BuildFilter(AddRow(cTopHeight));
+  mList := AddRow(cListHeight);
+  mListView := TAtlasListView.Create(Self);
+  mListView.Sortable := True;
+  mListView.ViewStyle := vsReport;
+  mListView.ReadOnly := True;
+  mListView.RowSelect := True;
+  mListView.HideSelection := False;
+  mListView.Align := alClient;
+  mListView.Parent := mList;
+  FNote := AddNote(cNoteHeight);
+  FNote.ShowAccelChar := False;
+  FGrid.Attach(Self, mListView, FNote);
+  BuildButtons;
+  UpdateButtons;
+  FitHeight;
+  // Größer ziehen: Die Tabelle nimmt die Höhe auf.
+  AllowResize(mList);
+  FillBoxes;
+  FGrid.FillColumns;
+  FGrid.FillRows;
+  ActiveControl := mListView;
+end;
+
+constructor TAtlasProjectOptionsDialog.CreateDialog(AOwner: TComponent; const AProjects: TArray<string>;
+  const AView: TAtlasProjectOptionsView);
+begin
+  CreateDialog(AOwner, AProjects, AView, nil);
+end;
+
+destructor TAtlasProjectOptionsDialog.Destroy;
+begin
+  // Die Tabelle hängt ihre Ereignisse von der Liste ab, bevor die Steuerelemente gehen.
+  FGrid.Free;
+  inherited Destroy;
+end;
+
+procedure TAtlasProjectOptionsDialog.BuildButtons;
+var
+  mButtons: TAtlasButtonRow;
+begin
+  mButtons := AddButtonRow;
+  FSaveButton := mButtons.AddButton(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.Save));
+  FSaveButton.OnClick := SaveClick;
+  FDiscardButton := mButtons.AddButton(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.Discard));
+  FDiscardButton.OnClick := DiscardClick;
+  // Schließen fragt nicht: Ungespeicherte Änderungen bleiben in der IDE (Projekt geändert).
+  mButtons.AddButton(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.Close), TAtlasButtonKind.Cancel);
 end;
 
 procedure TAtlasProjectOptionsDialog.BuildTop(ARow: TWinControl);
 var
   mLabel: TLabel;
 begin
-  mLabel := NewLabel(ARow, TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.ProjectLabel), 0);
-  FProjectBox := NewBox(ARow, mLabel.Left + mLabel.Width + ScaleValue(cGap), cBoxWidth);
-  mLabel := NewLabel(ARow, TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.CompareWith),
-    FProjectBox.Left + FProjectBox.Width + ScaleValue(cGap * 2));
-  FCompareBox := NewBox(ARow, mLabel.Left + mLabel.Width + ScaleValue(cGap), cBoxWidth);
+  mLabel := NewLabel(Self, ARow, TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.ProjectLabel), 0,
+    ScaleValue(cRowLabelTop));
+  FProjectBox := NewBox(Self, ARow, mLabel.Left + mLabel.Width + ScaleValue(cGap), ScaleValue(cBoxWidth),
+    SelectionChanged);
+  mLabel := NewLabel(Self, ARow, TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.CompareWith),
+    FProjectBox.Left + FProjectBox.Width + ScaleValue(cGap * 2), ScaleValue(cRowLabelTop));
+  FCompareBox := NewBox(Self, ARow, mLabel.Left + mLabel.Width + ScaleValue(cGap), ScaleValue(cBoxWidth),
+    SelectionChanged);
 end;
 
 procedure TAtlasProjectOptionsDialog.BuildFilter(ARow: TWinControl);
@@ -204,8 +225,8 @@ begin
   FWithBase.Left := FOnlyDifferences.Left + FOnlyDifferences.Width + ScaleValue(cGap);
   FWithBase.Width := TextWidth(Font, FWithBase.Caption) + ScaleValue(cCheckBoxPadding);
   FWithBase.OnClick := SelectionChanged;
-  mLabel := NewLabel(ARow, TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.SearchLabel),
-    FWithBase.Left + FWithBase.Width + ScaleValue(cGap * 2));
+  mLabel := NewLabel(Self, ARow, TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.SearchLabel),
+    FWithBase.Left + FWithBase.Width + ScaleValue(cGap * 2), ScaleValue(cRowLabelTop));
   FSearch := TEdit.Create(Self);
   FSearch.Parent := ARow;
   FSearch.Left := mLabel.Left + mLabel.Width + ScaleValue(cGap);
@@ -247,66 +268,73 @@ begin
   end;
 end;
 
-procedure TAtlasProjectOptionsDialog.FillColumns;
-var
-  mIndex: Integer;
-begin
-  FList.HandleNeeded;
-  FList.Columns.BeginUpdate;
-  try
-    FList.Columns.Clear;
-    FList.AddColumn(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.ColumnGroup), cGroupColumnWidth);
-    FList.AddColumn(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.ColumnOption), cOptionColumnWidth);
-    for mIndex := 0 to High(FView.Columns) do
-    begin
-      FList.AddColumn(FView.ColumnCaption(mIndex), cValueColumnWidth);
-    end;
-  finally
-    FList.Columns.EndUpdate;
-  end;
-end;
-
-procedure TAtlasProjectOptionsDialog.FillRows;
-var
-  mIndex: Integer;
-  mItem: TListItem;
-  mCell: TAtlasProjectOptionCell;
-begin
-  FShown := FView.Select(FOnlyDifferences.Checked, FSearch.Text);
-  FList.HandleNeeded;
-  FList.Items.BeginUpdate;
-  try
-    FList.Items.Clear;
-    for mIndex := 0 to High(FShown) do
-    begin
-      mItem := FList.Items.Add;
-      mItem.Caption := TAtlasProjectOptionsStrings.Text(cGroupTexts[FShown[mIndex].Group]);
-      mItem.SubItems.Add(FShown[mIndex].Name);
-      for mCell in FShown[mIndex].Cells do
-      begin
-        mItem.SubItems.Add(mCell.Text);
-      end;
-    end;
-  finally
-    FList.Items.EndUpdate;
-    FList.Resort;
-  end;
-  FHoverRow := cNoSelection;
-  FHoverColumn := cNoSelection;
-  ShowSummary;
-end;
-
-procedure TAtlasProjectOptionsDialog.ShowSummary;
-begin
-  FNote.ShowNote(TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.Summary,
-    [Length(FShown), Length(FView.Rows), Length(FView.Deviations)]), TAtlasSignalKind.Info);
-end;
-
 procedure TAtlasProjectOptionsDialog.ShowView(const AView: TAtlasProjectOptionsView);
 begin
-  FView := AView;
-  FillColumns;
-  FillRows;
+  FGrid.ShowServerView(AView);
+end;
+
+procedure TAtlasProjectOptionsDialog.UpdateButtons;
+var
+  mPending: Boolean;
+begin
+  // Die Tabelle meldet sich schon vor den Knöpfen (Konstruktor).
+  if FSaveButton = nil then
+  begin
+    Exit;
+  end;
+  mPending := (FSession <> nil) and FSession.HasPending;
+  FSaveButton.Enabled := mPending;
+  FDiscardButton.Enabled := mPending;
+end;
+
+procedure TAtlasProjectOptionsDialog.DetachSession;
+begin
+  FSession := nil;
+  FGrid.DetachSession;
+end;
+
+procedure TAtlasProjectOptionsDialog.SavePending;
+var
+  mSaved: Boolean;
+begin
+  if (FSession = nil) or not FSession.HasPending then
+  begin
+    Exit;
+  end;
+  mSaved := FSession.Save;
+  FGrid.Refresh;
+  // Gespeichert liegt der neue Stand auf der Platte: Die Tabelle vom Server neu holen.
+  Reload;
+  if not mSaved then
+  begin
+    FNote.ShowNote(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.SaveFailed), TAtlasSignalKind.Error);
+  end;
+end;
+
+procedure TAtlasProjectOptionsDialog.DiscardPending;
+begin
+  if (FSession = nil) or not FSession.HasPending then
+  begin
+    Exit;
+  end;
+  if not FSession.Discard then
+  begin
+    FGrid.Refresh;
+    FNote.ShowNote(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.DiscardFailed),
+      TAtlasSignalKind.Error);
+    Exit;
+  end;
+  FGrid.Refresh;
+end;
+
+procedure TAtlasProjectOptionsDialog.SaveClick(Sender: TObject);
+begin
+  SavePending;
+end;
+
+procedure TAtlasProjectOptionsDialog.DiscardClick(Sender: TObject);
+begin
+  DiscardPending;
 end;
 
 procedure TAtlasProjectOptionsDialog.SelectCompare(AProjectIndex: Integer);
@@ -320,7 +348,7 @@ procedure TAtlasProjectOptionsDialog.SetFilter(AOnlyDifferences: Boolean; const 
 begin
   FOnlyDifferences.Checked := AOnlyDifferences;
   FSearch.Text := AQuery;
-  FillRows;
+  FGrid.SetFilter(AOnlyDifferences, AQuery);
 end;
 
 procedure TAtlasProjectOptionsDialog.ShowError(const AText: string);
@@ -344,110 +372,7 @@ end;
 
 procedure TAtlasProjectOptionsDialog.FilterChanged(Sender: TObject);
 begin
-  FillRows;
-end;
-
-function TAtlasProjectOptionsDialog.CellHint(ARow, AColumn: Integer): string;
-var
-  mCell: TAtlasProjectOptionCell;
-  mCellIndex: Integer;
-  mOnlyHere: string;
-begin
-  Result := '';
-  mCellIndex := AColumn - cFixedColumns;
-  if (ARow < 0) or (ARow > High(FShown)) or (mCellIndex < 0) or (mCellIndex > High(FShown[ARow].Cells)) then
-  begin
-    Exit;
-  end;
-  mCell := FShown[ARow].Cells[mCellIndex];
-  Result := TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.HoverCell,
-    [FShown[ARow].Name, FView.ColumnCaption(mCellIndex)]);
-  if not mCell.Present then
-  begin
-    Result := Result + sLineBreak + TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.HoverNotSet);
-    Exit;
-  end;
-  Result := Result + sLineBreak + mCell.Text;
-  if mCell.Origin <> '' then
-  begin
-    Result := Result + sLineBreak + TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.HoverOrigin,
-      [mCell.Origin]);
-  end;
-  mOnlyHere := mCell.OnlyHereText;
-  if mOnlyHere <> '' then
-  begin
-    Result := Result + sLineBreak + TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.HoverOnlyHere,
-      [mOnlyHere]);
-  end;
-end;
-
-function TAtlasProjectOptionsDialog.CellAt(AX, AY: Integer; out ARow, AColumn: Integer): Boolean;
-var
-  mInfo: TLVHitTestInfo;
-begin
-  mInfo := Default(TLVHitTestInfo);
-  mInfo.pt := Point(AX, AY);
-  ARow := cNoSelection;
-  AColumn := cNoSelection;
-  Result := FList.HandleAllocated and (ListView_SubItemHitTest(FList.Handle, @mInfo) >= 0);
-  if Result then
-  begin
-    // Zeile der Daten, auch wenn die Liste umsortiert ist.
-    ARow := mInfo.iItem;
-    if (ARow >= 0) and (ARow < FList.Items.Count) then
-    begin
-      ARow := FList.RowOf(FList.Items[ARow]);
-    end;
-    AColumn := mInfo.iSubItem;
-  end;
-end;
-
-procedure TAtlasProjectOptionsDialog.ListMouseMove(Sender: TObject; Shift: TShiftState; AX, AY: Integer);
-var
-  mRow, mColumn: Integer;
-  mHint: string;
-begin
-  if not CellAt(AX, AY, mRow, mColumn) then
-  begin
-    mRow := cNoSelection;
-    mColumn := cNoSelection;
-  end;
-  if (mRow = FHoverRow) and (mColumn = FHoverColumn) then
-  begin
-    Exit;
-  end;
-  FHoverRow := mRow;
-  FHoverColumn := mColumn;
-  mHint := CellHint(mRow, mColumn);
-  FList.Hint := mHint;
-  FList.ShowHint := mHint <> '';
-  Application.CancelHint;
-  if mHint = '' then
-  begin
-    ShowSummary;
-  end
-  else
-  begin
-    FNote.ShowNote(mHint.Replace(sLineBreak, '  ·  '), TAtlasSignalKind.Info);
-  end;
-end;
-
-procedure TAtlasProjectOptionsDialog.ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem;
-  SubItem: Integer; State: TCustomDrawState; var DefaultDraw: Boolean);
-var
-  mCell: Integer;
-  mRow: Integer;
-begin
-  DefaultDraw := True;
-  TAtlasUiTheme.RowColors(Sender.Canvas, FList, Item.Selected, False);
-  mRow := FList.RowOf(Item);
-  mCell := SubItem - cFixedColumns;
-  if (mRow <= High(FShown)) and (mCell >= 0) and (mCell <= High(FShown[mRow].Cells)) and
-    FShown[mRow].Cells[mCell].Differs and not Item.Selected then
-  begin
-    Sender.Canvas.Font.Style := [fsBold];
-    Sender.Canvas.Font.Color := TAtlasUiTheme.TextColor(TAtlasSignalKind.Warn);
-  end;
+  FGrid.SetFilter(FOnlyDifferences.Checked, FSearch.Text);
 end;
 
 end.

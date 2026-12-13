@@ -3,7 +3,8 @@
 // Projektoptionen (#525) in der IDE: setzt die Dienste des Fensters „Projektoptionen“
 // (Atlas.IDE.Build.ProjectOptions.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
 // Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), die Projekte der Projektgruppe aus
-// der Open Tools API und die Meldungsansicht. Nur im Hauptthread.
+// der Open Tools API, die Meldungsansicht und den Schreibvertrag (#3875) über TAtlasIdeOptionLevels. Nur im
+// Hauptthread.
 
 interface
 
@@ -29,6 +30,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Files.Service,
+  Atlas.ToolsApi.Files.ProjectOptions,
   Atlas.IDE.Build.ProjectOptions.Contract,
   Atlas.IDE.Build.ProjectOptions.View,
   Atlas.IDE.Build.ProjectOptions.Hosting.Service;
@@ -54,6 +56,78 @@ begin
   TAtlasIdeHost.Message(AText);
 end;
 
+function StoreHasSite: TAtlasOptionHasSite;
+begin
+  Result :=
+    function(const ASite: TAtlasProjectOptionSite): Boolean
+    begin
+      Result := TAtlasIdeOptionLevels.HasLevel(ASite.Project, ASite.IsBase, ASite.Config, ASite.Platform);
+    end;
+end;
+
+/// <summary>Eigen gesetzt heißt PropertyExists auf der Ebene, auch bei leerem Wert (Vertrag OwnValue).</summary>
+function StoreOwnValue: TAtlasOptionOwnValue;
+begin
+  Result :=
+    function(const ASite: TAtlasProjectOptionSite; const AOption: string; out AValue: string): Boolean
+    begin
+      Result := TAtlasIdeOptionLevels.OwnValueSet(ASite.Project, ASite.IsBase, ASite.Config, ASite.Platform,
+        AOption, AValue);
+    end;
+end;
+
+function StoreEffective: TAtlasOptionEffective;
+begin
+  Result :=
+    function(const ASite: TAtlasProjectOptionSite; const AOption: string; out AValue: string): Boolean
+    begin
+      Result := TAtlasIdeOptionLevels.EffectiveValue(ASite.Project, ASite.IsBase, ASite.Config, ASite.Platform,
+        AOption, AValue);
+    end;
+end;
+
+function StoreWrite: TAtlasOptionWrite;
+begin
+  Result :=
+    function(const ASite: TAtlasProjectOptionSite; const AOption, AValue: string): Boolean
+    begin
+      Result := TAtlasIdeOptionLevels.SetOwnValue(ASite.Project, ASite.IsBase, ASite.Config, ASite.Platform,
+        AOption, AValue);
+    end;
+end;
+
+function StoreRemove: TAtlasOptionRemove;
+begin
+  Result :=
+    function(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean
+    begin
+      Result := TAtlasIdeOptionLevels.RemoveOwnValue(ASite.Project, ASite.IsBase, ASite.Config, ASite.Platform,
+        AOption);
+    end;
+end;
+
+function StoreSave: TAtlasOptionSave;
+begin
+  Result :=
+    function(const AProject: string): Boolean
+    begin
+      Result := TAtlasIdeOptionLevels.SaveProject(AProject);
+    end;
+end;
+
+/// <summary>Schreibvertrag über die Open Tools API (#3875); jede Methodenreferenz in eigener Routine gebaut.
+/// </summary>
+function BuildStore: TAtlasProjectOptionsStore;
+begin
+  Result := Default(TAtlasProjectOptionsStore);
+  Result.HasSite := StoreHasSite();
+  Result.OwnValue := StoreOwnValue();
+  Result.Effective := StoreEffective();
+  Result.Write := StoreWrite();
+  Result.Remove := StoreRemove();
+  Result.Save := StoreSave();
+end;
+
 { TAtlasBuildShellProjectOptions }
 
 class procedure TAtlasBuildShellProjectOptions.Start(const AScope: IAtlasModuleScope);
@@ -66,6 +140,7 @@ begin
   mServices.Run := RunCommand;
   mServices.Projects := GroupProjects;
   mServices.Message := HostMessage;
+  mServices.Store := BuildStore;
   TAtlasIdeProjectOptions.Install(mServices);
   GStarted := True;
 end;
