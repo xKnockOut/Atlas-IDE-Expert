@@ -105,6 +105,7 @@ begin
   FSummary.ShowAccelChar := False;
   mGroups := AddRow(cGroupsHeight);
   FGroups := TAtlasListView.Create(Self);
+  FGroups.Sortable := True;
   FGroups.ViewStyle := vsReport;
   FGroups.ReadOnly := True;
   FGroups.RowSelect := True;
@@ -114,6 +115,7 @@ begin
   FGroups.OnSelectItem := GroupSelected;
   mUsages := AddRow(cUsagesHeight);
   FUsages := TAtlasListView.Create(Self);
+  FUsages.Sortable := True;
   FUsages.ViewStyle := vsReport;
   FUsages.ReadOnly := True;
   FUsages.RowSelect := True;
@@ -179,6 +181,7 @@ begin
     end;
   finally
     FGroups.Items.EndUpdate;
+    FGroups.Resort;
   end;
   if Length(FAnswer.Groups) = 0 then
   begin
@@ -225,6 +228,7 @@ begin
     end;
   finally
     FUsages.Items.EndUpdate;
+    FUsages.Resort;
   end;
 end;
 
@@ -233,7 +237,7 @@ begin
   Result := cNoSelection;
   if FGroups.Selected <> nil then
   begin
-    Result := FGroups.Selected.Index;
+    Result := FGroups.SelectedRow;
   end;
 end;
 
@@ -242,7 +246,7 @@ begin
   Result := cNoSelection;
   if FUsages.Selected <> nil then
   begin
-    Result := FUsages.Selected.Index;
+    Result := FUsages.SelectedRow;
   end;
 end;
 
@@ -291,8 +295,7 @@ procedure TAtlasDeprecatedDialog.SelectGroup(AIndex: Integer);
 begin
   if (AIndex >= 0) and (AIndex < FGroups.Items.Count) then
   begin
-    FGroups.Selected := FGroups.Items[AIndex];
-    FGroups.ItemFocused := FGroups.Items[AIndex];
+    FGroups.SelectDataRow(AIndex);
   end;
   FillUsages;
   UpdateButtons;
@@ -302,8 +305,7 @@ procedure TAtlasDeprecatedDialog.SelectUsage(AIndex: Integer);
 begin
   if (AIndex >= 0) and (AIndex < FUsages.Items.Count) then
   begin
-    FUsages.Selected := FUsages.Items[AIndex];
-    FUsages.ItemFocused := FUsages.Items[AIndex];
+    FUsages.SelectDataRow(AIndex);
   end;
   UpdateButtons;
 end;

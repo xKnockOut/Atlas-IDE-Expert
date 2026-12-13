@@ -199,6 +199,9 @@ type
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
     procedure ColumnToggleClick(Sender: TObject);
+    /// <summary>Pfeil im Kopf auf die Sortierspalte von FView (keiner bei der Vorgabe); setzt das Fenster, das
+    /// die Liste anlegt (TAtlasProblemsFrame), hier nichts.</summary>
+    procedure ShowSortMark; virtual;
   public
     /// <summary>Liste neu zeichnen, Auswahl und Bildlauf bleiben.</summary>
     procedure Refill;
@@ -998,6 +1001,12 @@ begin
   UpdateKindCaptions;
   FEmpty.Visible := mCount = 0;
   FList.Visible := not FEmpty.Visible;
+  ShowSortMark;
+end;
+
+procedure TAtlasProblemsFrameList.ShowSortMark;
+begin
+  // Die Liste legt TAtlasProblemsFrame an; dort steht der Pfeil (#3878).
 end;
 
 /// <summary>Hat die Zeile ARow weitere Stellen zum Aufklappen (eine Befundzeile, keine Gruppe, Trennzeile oder

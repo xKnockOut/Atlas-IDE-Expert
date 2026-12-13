@@ -25,6 +25,10 @@ type
     procedure RowsMarkWinnerAndFirstRowOfAUnit;
     [Test]
     procedure RowsKeepAUnitWithoutFinds;
+    /// <summary>Hervorgehoben (fett) ist nur der Fund, der gegen andere Fundorte derselben Unit gewinnt (#3884).
+    /// </summary>
+    [Test]
+    procedure RowsStandOutOnlyWhenTheWinnerBeatsOtherFinds;
     [Test]
     procedure HitOfIsEmptyWithoutFind;
     [Test]
@@ -181,6 +185,23 @@ begin
   Assert.AreEqual(1, mRows[2].EntryIndex);
   Assert.AreEqual(-1, mRows[2].HitIndex);
   Assert.IsTrue(mRows[2].First);
+end;
+
+procedure TAtlasUnitSourcesViewTests.RowsStandOutOnlyWhenTheWinnerBeatsOtherFinds;
+const
+  cSingle = '{"units":[{"unit":"Allein","issues":[],"hits":[{"origin":"searchPath","folder":"C:\\Src",' +
+    '"unit":"Allein","source":null,"compiled":null}]}]}';
+var
+  mRows: TArray<TAtlasUnitRow>;
+begin
+  mRows := TAtlasUnitSourcesRows.Build(ReportOf(cReport));
+  Assert.IsTrue(mRows[0].StandsOut, 'gewinnt gegen einen zweiten Fundort');
+  Assert.IsFalse(mRows[1].StandsOut, 'außerdem');
+  Assert.IsFalse(mRows[2].StandsOut, 'nicht gefunden');
+  mRows := TAtlasUnitSourcesRows.Build(ReportOf(cSingle));
+  Assert.AreEqual(1, Integer(Length(mRows)));
+  Assert.IsTrue(mRows[0].Winner);
+  Assert.IsFalse(mRows[0].StandsOut, 'einziger Fundort: Fett unterschiede nichts');
 end;
 
 procedure TAtlasUnitSourcesViewTests.HitOfIsEmptyWithoutFind;

@@ -148,6 +148,7 @@ begin
   BuildFilter(AddRow(cTopHeight));
   mList := AddRow(cListHeight);
   mListView := TAtlasListView.Create(Self);
+  mListView.Sortable := True;
   mListView.ViewStyle := vsReport;
   mListView.ReadOnly := True;
   mListView.RowSelect := True;

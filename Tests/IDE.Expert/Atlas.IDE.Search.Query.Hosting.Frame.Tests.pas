@@ -56,6 +56,7 @@ uses
   System.Classes,
   System.SysUtils,
   Vcl.Controls,
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Search.Query.Hosting.Texts,
   Atlas.IDE.Search.Query.Model,
   Atlas.IDE.Search.Query.Model.Tests;
@@ -151,6 +152,8 @@ begin
   FFrame.ResultList.SortBy(3);
   Assert.AreEqual('TA,TB,TC;x', FirstCells(FFrame.ResultList.RowText));
   Assert.IsTrue(FFrame.ResultList.SortDescending);
+  // Pfeil im Kopf wie bei den übrigen Listen (#3878).
+  Assert.AreEqual(3, TAtlasListView(FFrame.ResultList).SortColumn, 'Pfeil auf methods');
   FFrame.ResultList.SortBy(3);
   Assert.AreEqual('TB,TA,TC;x', FirstCells(FFrame.ResultList.RowText));
   // unit: Gleichstand bei TA und TB, weiter nach Pfad und Zeile.
@@ -160,6 +163,7 @@ begin
   // „Datei“ sortiert nach Pfad, Zeile und Spalte.
   FFrame.ResultList.SortBy(4);
   Assert.AreEqual(-1, FFrame.ResultList.SortColumn);
+  Assert.AreEqual(4, TAtlasListView(FFrame.ResultList).SortColumn, 'Pfeil auf Datei');
   Assert.AreEqual('TA,TB,TC;x', FirstCells(FFrame.ResultList.RowText));
 end;
 

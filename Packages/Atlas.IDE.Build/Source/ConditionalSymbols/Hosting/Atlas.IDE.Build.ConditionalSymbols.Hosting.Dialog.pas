@@ -125,6 +125,7 @@ begin
   FSummary.ShowAccelChar := False;
   mList := AddRow(cListHeight);
   FList := TAtlasListView.Create(Self);
+  FList.Sortable := True;
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;
   FList.RowSelect := True;
@@ -239,6 +240,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
 end;
 
@@ -263,10 +265,10 @@ end;
 function TAtlasConditionalDialog.SelectedSymbol(out ASymbol: TAtlasConditionalSymbol): Boolean;
 begin
   ASymbol := Default(TAtlasConditionalSymbol);
-  Result := (FList.Selected <> nil) and (FList.Selected.Index >= 0) and (FList.Selected.Index <= High(FRows));
+  Result := (FList.Selected <> nil) and (FList.SelectedRow >= 0) and (FList.SelectedRow <= High(FRows));
   if Result then
   begin
-    ASymbol := FReport.Symbols[FRows[FList.Selected.Index]];
+    ASymbol := FReport.Symbols[FRows[FList.SelectedRow]];
   end;
 end;
 

@@ -769,7 +769,7 @@ end;
 procedure FillCentral(AFrame: TArchFrame);
 var
   mShown: TArray<Integer>;
-  mMember: Integer;
+  mMember, mColumn: Integer;
   mItem: TListItem;
   mData: TAtlasArchUnit;
 begin
@@ -803,6 +803,14 @@ begin
     end;
   finally
     AFrame.FParts.Central.Items.EndUpdate;
+  end;
+  // Pfeil im Kopf wie bei den übrigen Listen (#3878); sortiert wird im Modell.
+  for mColumn := 0 to High(cCentralColumns) do
+  begin
+    if cCentralColumns[mColumn] = AFrame.FState.Sort.Column then
+    begin
+      (AFrame.FParts.Central as TAtlasListView).MarkSorted(mColumn, AFrame.FState.Sort.Descending);
+    end;
   end;
 end;
 

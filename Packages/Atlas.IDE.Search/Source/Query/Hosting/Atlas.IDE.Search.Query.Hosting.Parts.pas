@@ -22,6 +22,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Search.Query.Contract;
 
 type
@@ -125,7 +126,7 @@ type
   end;
 
   /// <summary>Ergebnisliste; hält die Antwort und ihre Sortierung.</summary>
-  TAtlasQueryResults = class(TListView)
+  TAtlasQueryResults = class(TAtlasListView)
   private
     FEvents: TAtlasCodeQueryEvents;
     FAnswer: TAtlasQueryAnswer;
@@ -743,6 +744,15 @@ begin
   end;
   SortAnswer;
   FillRows;
+  // Pfeil im Kopf wie bei den übrigen Listen (#3878); „Datei“ (-1) ist die Spalte hinter den Feldern.
+  if FSortColumn >= 0 then
+  begin
+    MarkSorted(FSortColumn, FSortDescending);
+  end
+  else
+  begin
+    MarkSorted(Length(FAnswer.Columns), FSortDescending);
+  end;
 end;
 
 procedure TAtlasQueryResults.OpenRow(AIndex: Integer);

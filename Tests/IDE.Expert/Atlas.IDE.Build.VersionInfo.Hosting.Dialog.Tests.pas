@@ -4,6 +4,7 @@
 // (TAtlasDialogSmoke), zeigt je Versionsoption und Schlüssel eine Zeile und je Basis, Konfiguration und Plattform eine
 // Spalte, schreibt Eingaben, „Für alle setzen“ und „Abweichung entfernen“ über OnWrite in die Projektoptionen und
 // zeigt danach den neuen Stand. Das Eingabefeld über einer Zelle lässt Enter und Esc nicht an den Dialog.
+// Klick und Überfahren füllen die Liste nicht neu und machen höchstens die alte und die neue Zeile ungültig (#3883).
 
 interface
 
@@ -43,14 +44,24 @@ type
     procedure EscapeClosesTheEditWithoutWriting;
     [Test]
     procedure CellEditKeepsEnterAndEscapeFromTheDialog;
+    [Test]
+    procedure ListStartsWithTheMajorVersion;
+    [Test]
+    procedure SelectCellRedrawsOnlyOldAndNewRow;
+    [Test]
+    procedure HoverKeepsTheRowsAndRedrawsNoOtherRow;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Types,
   Winapi.Windows,
+  Winapi.Messages,
+  Winapi.CommCtrl,
   Vcl.Controls,
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Build.VersionInfo.Contract,
   Atlas.IDE.Build.VersionInfo.View,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
@@ -119,6 +130,31 @@ begin
   if ADeviation then
   begin
     Result.Levels := Result.Levels + [Level(TAtlasVersionSite.Make(False, 'Release', 'Win32'), 'VerInfo_Build', '9')];
+  end;
+end;
+
+/// <summary>Fläche der Zeilen AFirst bis ALast der Liste.</summary>
+function RowsRect(AList: TAtlasListView; AFirst, ALast: Integer): TRect;
+var
+  mLast: TRect;
+begin
+  Result := Default(TRect);
+  mLast := Default(TRect);
+  ListView_GetItemRect(AList.Handle, AFirst, Result, LVIR_BOUNDS);
+  ListView_GetItemRect(AList.Handle, ALast, mLast, LVIR_BOUNDS);
+  Result.Bottom := mLast.Bottom;
+end;
+
+/// <summary>Ungültige Fläche der Liste liegt ganz in ARows (oder es gibt keine).</summary>
+procedure AssertDirtyWithin(AList: TAtlasListView; const ARows: TRect; const AWhat: string);
+var
+  mDirty: TRect;
+begin
+  mDirty := Default(TRect);
+  if GetUpdateRect(AList.Handle, mDirty, False) then
+  begin
+    Assert.IsTrue(mDirty.Top >= ARows.Top, AWhat + ': nichts darüber ungültig');
+    Assert.IsTrue(mDirty.Bottom <= ARows.Bottom, AWhat + ': nichts darunter ungültig');
   end;
 end;
 
@@ -421,5 +457,79 @@ begin
     mRecorder.Free;
   end;
 end;
+
+procedure TAtlasVersionInfoDialogTests.ListStartsWithTheMajorVersion;
+var
+  mDialog: TAtlasVersionInfoDialog;
+  mRecorder: TWriteRecorder;
+begin
+  // Über „Release“ stehen genau Haupt- und Nebenversion, keine leeren Zeilen (#3883).
+  mRecorder := TWriteRecorder.Create;
+  mDialog := NewDialog(Sample(False), mRecorder);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    Assert.AreEqual(Integer(Length(mDialog.Table.Rows)), Integer(mDialog.List.Items.Count));
+    Assert.AreEqual(TAtlasVersionInfoStrings.RowLabel(cVerInfoMajor), mDialog.List.Items[0].Caption);
+    Assert.AreEqual(TAtlasVersionInfoStrings.RowLabel(cVerInfoMinor), mDialog.List.Items[1].Caption);
+    Assert.AreEqual(TAtlasVersionInfoStrings.RowLabel(cVerInfoRelease), mDialog.List.Items[2].Caption);
+  finally
+    mDialog.Free;
+    mRecorder.Free;
+  end;
+end;
+
+procedure TAtlasVersionInfoDialogTests.SelectCellRedrawsOnlyOldAndNewRow;
+var
+  mDialog: TAtlasVersionInfoDialog;
+  mRecorder: TWriteRecorder;
+begin
+  mRecorder := TWriteRecorder.Create;
+  mDialog := NewDialog(Sample(False), mRecorder);
+  try
+    mDialog.Show;
+    // Ein neu gefülltes Item hätte die Markierung nicht mehr.
+    mDialog.List.Items[0].Data := Pointer(1);
+    mDialog.SelectCell(cRowBuild, cColumnBase);
+    ValidateRect(mDialog.List.Handle, nil);
+    mDialog.SelectCell(cRowBuild + 1, cColumnDebug32);
+    AssertDirtyWithin(mDialog.List, RowsRect(mDialog.List, cRowBuild, cRowBuild + 1), 'Klick');
+    Assert.IsTrue(mDialog.List.Items[0].Data = Pointer(1), 'nicht neu gefüllt');
+    Assert.AreEqual(Integer(cRowBuild + 1), Integer(mDialog.List.Selected.Index));
+  finally
+    mDialog.Free;
+    mRecorder.Free;
+  end;
+end;
+
+procedure TAtlasVersionInfoDialogTests.HoverKeepsTheRowsAndRedrawsNoOtherRow;
+var
+  mDialog: TAtlasVersionInfoDialog;
+  mRecorder: TWriteRecorder;
+  mCell: TRect;
+  mRow: Integer;
+begin
+  mRecorder := TWriteRecorder.Create;
+  mDialog := NewDialog(Sample(False), mRecorder);
+  try
+    mDialog.Show;
+    mDialog.List.Items[0].Data := Pointer(1);
+    mDialog.SelectCell(cRowBuild, cColumnBase);
+    for mRow := cRowBuild + 1 to cRowBuild + 2 do
+    begin
+      mCell := Default(TRect);
+      ListView_GetSubItemRect(mDialog.List.Handle, mRow, cColumnDebug32 + 1, LVIR_BOUNDS, @mCell);
+      ValidateRect(mDialog.List.Handle, nil);
+      mDialog.List.Perform(WM_MOUSEMOVE, 0, MakeLParam(Word(mCell.CenterPoint.X), Word(mCell.CenterPoint.Y)));
+      AssertDirtyWithin(mDialog.List, RowsRect(mDialog.List, mRow, mRow), 'Überfahren');
+    end;
+    Assert.IsTrue(mDialog.List.Items[0].Data = Pointer(1), 'nicht neu gefüllt');
+    Assert.AreEqual(Integer(cRowBuild), Integer(mDialog.List.Selected.Index), 'Auswahl bleibt');
+
+  finally
+    mDialog.Free;
+    mRecorder.Free;
+  end;
+end;
+
 
 end.

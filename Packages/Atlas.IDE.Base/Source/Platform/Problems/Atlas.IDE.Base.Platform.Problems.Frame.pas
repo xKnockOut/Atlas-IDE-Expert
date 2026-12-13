@@ -101,6 +101,7 @@ type
     procedure NewTimerTick(Sender: TObject);
   protected
     procedure CreateWnd; override;
+    procedure ShowSortMark; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -207,6 +208,28 @@ begin
   FreeAndNil(FView);
   FreeAndNil(FScopeBox);
   inherited Destroy;
+end;
+
+procedure TAtlasProblemsFrame.ShowSortMark;
+var
+  mIndex, mColumn: Integer;
+begin
+  // Pfeil im Kopf wie bei den übrigen Listen (#3878); sortiert wird in FView.
+  mColumn := -1;
+  if FView.SortCustom then
+  begin
+    for mIndex := 0 to High(FShown) do
+    begin
+      if FShown[mIndex] = FView.SortColumn then
+      begin
+        mColumn := mIndex;
+      end;
+    end;
+  end;
+  if FList is TAtlasListView then
+  begin
+    TAtlasListView(FList).MarkSorted(mColumn, FView.SortDescending);
+  end;
 end;
 
 procedure TAtlasProblemsFrame.CreateWnd;

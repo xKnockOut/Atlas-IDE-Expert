@@ -69,6 +69,7 @@
         <DCCReference Include="Text\Atlas.Text.Diff.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Fuzzy.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Glob.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.DocFolders.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Files.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Locked.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Reporting.Tests.pas"/>
@@ -1307,6 +1308,10 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.BarCustomizer.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ListView.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Rows.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ListView.Rows.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Sort.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ListView.Sort.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Scaling.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Theme.Scaling.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListBox.pas"/>
@@ -5420,10 +5425,12 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Dialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Csv.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.View.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Format.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Frame.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Components.Hosting.Csv.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\RuntimeFiles\Atlas.IDE.Build.RuntimeFiles.Contract.pas"/>

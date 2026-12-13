@@ -20,6 +20,10 @@ type
   public
     [Test]
     procedure Viewer;
+    /// <summary>#3878: Tabelle des Visualisierers sortiert per Spaltenkopf; Kopieren nimmt die gezeigte Zeile.
+    /// </summary>
+    [Test]
+    procedure ViewerTableSortsAndCopiesTheShownRow;
     [Test]
     procedure EditValuePlain;
     [Test]
@@ -47,6 +51,8 @@ uses
   Atlas.Tests.DialogSmoke,
   Atlas.Tests.DebugLogic,
   Atlas.IDE.Debugger.Debug.Contract.Launch,
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
 { TAtlasDebuggerDialogSmokeTests }
@@ -71,6 +77,30 @@ begin
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     mDialog.MarkUnavailable('Prozess beendet');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasDebuggerDialogSmokeTests.ViewerTableSortsAndCopiesTheShownRow;
+var
+  mDialog: TAtlasDebugViewer;
+  mView: TAtlasVisualizerView;
+begin
+  mView := Default(TAtlasVisualizerView);
+  mView.Mode := TAtlasVisualizerViewMode.Table;
+  mView.Columns := TArray<TAtlasVisualizerColumn>.Create(TAtlasVisualizerColumn.Index, TAtlasVisualizerColumn.Value);
+  mView.Rows := TArray<TArray<string>>.Create(TArray<string>.Create('0', 'b'), TArray<string>.Create('1', 'c'),
+    TArray<string>.Create('2', 'a'));
+  mDialog := TAtlasDebugViewer.CreateViewer(nil);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mDialog.ShowView('mListe', mView);
+    Assert.IsTrue(mDialog.List.Sortable, 'Tabelle sortierbar');
+    mDialog.List.SortBy(1, False);
+    Assert.AreEqual('2', mDialog.List.Items[0].Caption, 'nach Wert aufsteigend');
+    mDialog.List.Items[0].Selected := True;
+    Assert.AreEqual('2'#9'a', mDialog.SelectedText, 'Kopieren nimmt die gezeigte Zeile');
   finally
     mDialog.Free;
   end;

@@ -181,6 +181,7 @@ uses
   Vcl.Graphics,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
   Atlas.Vcl.Theme.Service;
 
@@ -303,6 +304,8 @@ begin
   Result.ReadOnly := True;
   Result.RowSelect := True;
   Result.HideSelection := False;
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListRows.RowIndexOf bzw. FindRow.
+  TAtlasListView.MakeSortable(Result);
   Result.OnSelectItem := ASelect;
 end;
 
@@ -410,7 +413,7 @@ begin
   begin
     Exit;
   end;
-  ASelect(AItem.Index);
+  ASelect(TAtlasListRows.RowIndexOf(AItem));
   AFill();
 end;
 

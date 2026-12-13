@@ -17,6 +17,7 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Matrix,
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -124,6 +125,7 @@ var
 begin
   mResultsRow := AddRow(cResultsHeight);
   FResults := TAtlasListView.Create(Self);
+  FResults.Sortable := True;
   FResults.ViewStyle := vsReport;
   FResults.ReadOnly := True;
   FResults.RowSelect := True;
@@ -199,12 +201,13 @@ begin
     end;
   finally
     FResults.Items.EndUpdate;
+    FResults.Resort;
   end;
 end;
 
 function TAtlasMatrixDialog.ShownRow: Integer;
 begin
-  Result := FResults.ItemIndex;
+  Result := FResults.SelectedRow;
   if (Result < 0) or (Result > High(FRows)) then
   begin
     Result := cNone;
@@ -314,7 +317,7 @@ begin
   FResults.HandleNeeded;
   if (AIndex >= 0) and (AIndex < FResults.Items.Count) then
   begin
-    FResults.ItemIndex := AIndex;
+    FResults.SelectDataRow(AIndex);
   end;
   FillMessages(ShownRow);
   ShowNote(ShownRow);
@@ -363,19 +366,23 @@ begin
 end;
 
 function TAtlasMatrixDialog.ResultText(AIndex, AColumn: Integer): string;
+var
+  mItem: TListItem;
 begin
+  // AIndex ist die Zeile der Daten, nicht die Anzeigeposition der sortierten Liste (#3878).
   Result := '';
-  if (AIndex < 0) or (AIndex >= FResults.Items.Count) then
+  mItem := TAtlasListRows.FindRow(FResults, AIndex);
+  if mItem = nil then
   begin
     Exit;
   end;
   if AColumn = cMarkedColumn then
   begin
-    Result := FResults.Items[AIndex].Caption;
+    Result := mItem.Caption;
   end
-  else if AColumn <= FResults.Items[AIndex].SubItems.Count then
+  else if AColumn <= mItem.SubItems.Count then
   begin
-    Result := FResults.Items[AIndex].SubItems[AColumn - 1];
+    Result := mItem.SubItems[AColumn - 1];
   end;
 end;
 

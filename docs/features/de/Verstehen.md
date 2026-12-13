@@ -168,6 +168,7 @@ Fenster *Atlas-Doku*, *Ansicht › Atlas › Atlas-Doku*, `help.docBrowser`.
 - Verlauf mit Alt+←/→ und den Maustasten 4/5
 - *Zur Quelle* springt in den Editor, *Doku anlegen* fügt ein ///-Gerüst ein, *Im Browser öffnen* zeigt die Seite der Doku-Webseite (links wie im Fenster der Baum nach Projekten gruppiert, das Suchfeld mit ✕ darüber; bei einem Projekt flach)
 - *Mit Editor verknüpfen* (`help.docBrowser.linkWithEditor`) folgt dem Cursor; *In Atlas-Doku zeigen* im Kontextmenü des Editors öffnet die Seite zur Stelle
+- *Nach Ordnern* (#3885) neben *Nur undokumentiert* zeigt den Baum als Projekt › Ordner › Unit (Ordner aus dem Dateipfad, mit Abdeckung in Prozent; Units ohne Datei unter „(ohne Ordner)“); die Units stehen dort gekürzt, der volle Name im Tooltip. Die Wahl bleibt gemerkt; die Doku-Webseite hat dieselben Schalter (im Browser gemerkt)
 
 <a id="window-atlasunitrelations"></a>
 ### Unit-Beziehungen (#593)

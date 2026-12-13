@@ -103,6 +103,7 @@ begin
   FOnlySlower.OnClick := OnlySlowerClick;
   mRow := AddRow(cListHeight);
   FList := TAtlasListView.Create(Self);
+  FList.Sortable := True;
   FList.Parent := mRow;
   FList.Align := alClient;
   FList.ReadOnly := True;
@@ -186,6 +187,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
   if FList.Items.Count > 0 then
   begin
@@ -201,7 +203,7 @@ begin
   begin
     Exit;
   end;
-  FChosen := FShown[FList.Selected.Index];
+  FChosen := FShown[FList.SelectedRow];
   ModalResult := mrOk;
 end;
 

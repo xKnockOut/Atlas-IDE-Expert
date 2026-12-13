@@ -424,6 +424,8 @@ procedure TAtlasDebugParallelWatchFrame.ListColumnClick(Sender: TObject; Column:
 begin
   FOrder := FOrder.Toggled(Column.Index);
   Fill;
+  // Pfeil im Kopf wie bei den übrigen Listen (#3878).
+  (FList as TAtlasListView).MarkSorted(FOrder.Column, FOrder.Descending);
 end;
 
 procedure TAtlasDebugParallelWatchFrame.ListDblClick(Sender: TObject);

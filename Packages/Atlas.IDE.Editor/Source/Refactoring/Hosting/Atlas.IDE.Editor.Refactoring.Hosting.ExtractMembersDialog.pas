@@ -652,6 +652,8 @@ end;
 procedure TAtlasExtractMembersDialog.CreateList;
 begin
   FList := TAtlasListView.Create(Self);
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zum Modell über RowOf.
+  FList.Sortable := True;
   FList.Parent := Self;
   FList.Align := alClient;
   FList.AlignWithMargins := True;
@@ -679,7 +681,7 @@ begin
   mSelected := -1;
   if FList.Selected <> nil then
   begin
-    mSelected := FList.Selected.Index;
+    mSelected := FList.SelectedRow;
   end;
   FUpdating := True;
   try
@@ -699,9 +701,10 @@ begin
     finally
       FList.Items.EndUpdate;
     end;
+    FList.Resort;
     if (mSelected >= 0) and (mSelected < FList.Items.Count) then
     begin
-      FList.Items[mSelected].Selected := True;
+      FList.ItemOfRow(mSelected).Selected := True;
     end;
   finally
     FUpdating := False;
@@ -731,9 +734,9 @@ begin
   end;
   FUpdating := True;
   try
-    if (FList.Selected <> nil) and (FList.Selected.Index < FModel.Count) then
+    if (FList.Selected <> nil) and (FList.SelectedRow < FModel.Count) then
     begin
-      mMember := FModel[FList.Selected.Index];
+      mMember := FModel[FList.SelectedRow];
       FAbstract.Enabled := mMember.CanAbstract;
       FAbstract.Checked := mMember.Abstract;
     end
@@ -819,8 +822,8 @@ begin
   begin
     Exit;
   end;
-  FModel.SetAbstract(FList.Selected.Index, FAbstract.Checked);
-  FList.Selected.SubItems[0] := KindText(FModel[FList.Selected.Index]);
+  FModel.SetAbstract(FList.SelectedRow, FAbstract.Checked);
+  FList.Selected.SubItems[0] := KindText(FModel[FList.SelectedRow]);
   Refresh;
 end;
 
@@ -835,21 +838,23 @@ end;
 procedure TAtlasExtractMembersDialog.ListChecked(Sender: TObject; Item: TListItem);
 var
   mIndex: Integer;
+  mItem: TListItem;
 begin
   if FUpdating or (Item = nil) then
   begin
     Exit;
   end;
-  FModel.SetChecked(Item.Index, Item.Checked);
+  FModel.SetChecked(FList.RowOf(Item), Item.Checked);
   // Gesperrte Einträge springen auf den Stand des Modells zurück; ein Feld hakt bei „Klasse herauslösen“ auch die
   // Mitglieder an, die nur Gewähltes benutzen (#2151).
   FUpdating := True;
   try
     for mIndex := 0 to Min(FList.Items.Count, FModel.Count) - 1 do
     begin
-      if FList.Items[mIndex].Checked <> FModel[mIndex].Checked then
+      mItem := FList.ItemOfRow(mIndex);
+      if (mItem <> nil) and (mItem.Checked <> FModel[mIndex].Checked) then
       begin
-        FList.Items[mIndex].Checked := FModel[mIndex].Checked;
+        mItem.Checked := FModel[mIndex].Checked;
       end;
     end;
   finally
@@ -861,7 +866,7 @@ end;
 procedure TAtlasExtractMembersDialog.ListCustomDraw(Sender: TCustomListView; Item: TListItem;
   State: TCustomDrawState; var DefaultDraw: Boolean);
 begin
-  if (Item <> nil) and (Item.Index < FModel.Count) and not FModel[Item.Index].Enabled then
+  if (Item <> nil) and (FList.RowOf(Item) < FModel.Count) and not FModel[FList.RowOf(Item)].Enabled then
   begin
     // Farben aus dem Stil, sonst zeichnet die Zeile weiß bzw. schwarz (clWindow, clWindowText ohne Stil).
     TAtlasUiTheme.RowColors(Sender.Canvas, Sender, Item.Selected, True);

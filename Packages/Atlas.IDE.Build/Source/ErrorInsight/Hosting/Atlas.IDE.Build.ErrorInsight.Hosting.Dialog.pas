@@ -62,6 +62,8 @@ type
     /// <summary>Beschriftung des Schalters für Error Insight.</summary>
     function SwitchCaption: string;
     property Mode: TAtlasInsightMode read FMode;
+    /// <summary>Liste der Fehler (Tests: Sortierung).</summary>
+    property List: TAtlasListView read FList;
   end;
 
 implementation
@@ -117,6 +119,7 @@ end;
 procedure TAtlasInsightDialog.BuildList(AParent: TWinControl);
 begin
   FList := TAtlasListView.Create(Self);
+  FList.Sortable := True;
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;
   FList.RowSelect := True;
@@ -159,6 +162,7 @@ begin
     end;
   finally
     FList.Items.EndUpdate;
+    FList.Resort;
   end;
 end;
 
@@ -210,7 +214,7 @@ procedure TAtlasInsightDialog.UpdateJump;
 var
   mIndex: Integer;
 begin
-  mIndex := FList.ItemIndex;
+  mIndex := FList.SelectedRow;
   FJump.Enabled := (mIndex >= 0) and (mIndex <= High(FErrors)) and (FErrors[mIndex].FileName <> '');
 end;
 
@@ -219,7 +223,7 @@ begin
   FList.HandleNeeded;
   if (AIndex >= 0) and (AIndex < FList.Items.Count) then
   begin
-    FList.ItemIndex := AIndex;
+    FList.SelectDataRow(AIndex);
   end;
   UpdateJump;
 end;
@@ -228,7 +232,7 @@ procedure TAtlasInsightDialog.JumpSelected;
 var
   mIndex: Integer;
 begin
-  mIndex := FList.ItemIndex;
+  mIndex := FList.SelectedRow;
   if (mIndex < 0) or (mIndex > High(FErrors)) or (FErrors[mIndex].FileName = '') then
   begin
     Exit;

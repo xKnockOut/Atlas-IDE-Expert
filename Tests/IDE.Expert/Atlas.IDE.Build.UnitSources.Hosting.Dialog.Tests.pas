@@ -34,15 +34,39 @@ type
     procedure OpenFolderCallsTheHook;
     [Test]
     procedure SetReportReplacesTheRows;
+    /// <summary>Zeilen in Fläche und Schrift der Liste (im IDE-Thema dunkel), nicht in den Windows-Farben clWindow
+    /// und clWindowText (#3884).</summary>
+    [Test]
+    procedure RowsUseTheColorsOfTheList;
+    /// <summary>Die gewählte Zeile in den Farben der Auswahl, Schrift lesbar (Kontrast nach WCAG).</summary>
+    [Test]
+    procedure SelectedRowIsReadable;
+    /// <summary>Fett nur „gewinnt“ in der Spalte Rolle, wenn die Unit noch andere Fundorte hat; nichts bleibt für
+    /// die nächste Zelle fett.</summary>
+    [Test]
+    procedure BoldOnlyWhereTheWinnerBeatsOtherFinds;
+    /// <summary>Spalten nach Inhalt, die Spalte Hinweis nimmt die übrige Breite.</summary>
+    [Test]
+    procedure ColumnsUseTheWidthOfTheList;
+    /// <summary>Tooltip mit dem vollen Text der Zeile.</summary>
+    [Test]
+    procedure TooltipShowsTheFullRow;
   end;
 
 implementation
 
 uses
+  System.Classes, // TCollection.Count inline (H2443)
   System.SysUtils,
+  System.UITypes,
+  Vcl.Graphics,
+  Vcl.ComCtrls,
+  Atlas.Plugin.Style.Color,
+  Atlas.Vcl.Theme.Service,
   Atlas.IDE.Build.UnitSources.Contract,
   Atlas.IDE.Build.UnitSources.View,
   Atlas.IDE.Build.UnitSources.Hosting.Dialog,
+  Atlas.Vcl.Controls.ListView,
   Atlas.Tests.DialogSmoke;
 
 const
@@ -102,6 +126,44 @@ begin
       Inc(ACalls.Questions);
       Result := ACalls.Answer;
     end;
+end;
+
+const
+  // Fläche und Schrift einer Liste im dunklen IDE-Thema.
+  cDarkList = TColor($00322F2D);
+  cDarkText = TColor($00FFFFFF);
+  cColumnUnit = 0;
+  cColumnRole = 1;
+  cColumnFolder = 2;
+  cColumnNote = 5;
+
+/// <summary>Die Liste der Fundorte des Dialogs.</summary>
+function ListOf(ADialog: TAtlasUnitSourcesDialog): TAtlasListView;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to ADialog.ComponentCount - 1 do
+  begin
+    if ADialog.Components[mIndex] is TAtlasListView then
+    begin
+      Result := TAtlasListView(ADialog.Components[mIndex]);
+    end;
+  end;
+  Assert.IsNotNull(Result, 'Liste');
+end;
+
+/// <summary>Zelle zeichnen lassen wie die Liste (Ereignis vor dem Zeichnen) und die Zeichenfläche liefern.</summary>
+function DrawCell(ADialog: TAtlasUnitSourcesDialog; ARow, AColumn: Integer): TCanvas;
+var
+  mList: TAtlasListView;
+  mDefault: Boolean;
+begin
+  mList := ListOf(ADialog);
+  mDefault := True;
+  mList.OnCustomDrawSubItem(mList, mList.Items[ARow], AColumn, [], mDefault);
+  Assert.IsTrue(mDefault, 'Windows zeichnet die Zelle');
+  Result := mList.Canvas;
 end;
 
 function NewDialog(ACalls: TCalls): TAtlasUnitSourcesDialog;
@@ -316,6 +378,152 @@ begin
       mDialog.SetReport(Default(TAtlasUnitSourcesReport));
       Assert.AreEqual(0, Integer(Length(mDialog.Rows)));
       Assert.IsFalse(mDialog.CanChangeSelected);
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mCalls.Free;
+  end;
+end;
+
+procedure TAtlasUnitSourcesDialogTests.RowsUseTheColorsOfTheList;
+var
+  mCalls: TCalls;
+  mDialog: TAtlasUnitSourcesDialog;
+  mList: TAtlasListView;
+  mCanvas: TCanvas;
+  mColumn: Integer;
+begin
+  mCalls := TCalls.Create;
+  try
+    mDialog := NewDialog(mCalls);
+    try
+      mList := ListOf(mDialog);
+      mList.Color := cDarkList;
+      mList.Font.Color := cDarkText;
+      for mColumn := cColumnUnit to cColumnNote do
+      begin
+        mCanvas := DrawCell(mDialog, 1, mColumn);
+        Assert.AreEqual(Integer(TAtlasUiTheme.SystemColor(mList, cDarkList)), Integer(mCanvas.Brush.Color),
+          Format('Fläche Spalte %d', [mColumn]));
+        Assert.AreEqual(Integer(TAtlasUiTheme.SystemColor(mList, cDarkText)), Integer(mCanvas.Font.Color),
+          Format('Schrift Spalte %d', [mColumn]));
+      end;
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mCalls.Free;
+  end;
+end;
+
+procedure TAtlasUnitSourcesDialogTests.SelectedRowIsReadable;
+var
+  mCalls: TCalls;
+  mDialog: TAtlasUnitSourcesDialog;
+  mList: TAtlasListView;
+  mCanvas: TCanvas;
+begin
+  mCalls := TCalls.Create;
+  try
+    mDialog := NewDialog(mCalls);
+    try
+      mList := ListOf(mDialog);
+      mList.Color := cDarkList;
+      mList.Font.Color := cDarkText;
+      mDialog.SelectRow(0);
+      mCanvas := DrawCell(mDialog, 0, cColumnFolder);
+      Assert.AreEqual(Integer(TAtlasUiTheme.SystemColor(mList, clHighlight)), Integer(mCanvas.Brush.Color));
+      Assert.AreEqual(Integer(TAtlasUiTheme.SystemColor(mList, clHighlightText)),
+        Integer(mCanvas.Font.Color));
+      // Die Auswahl nimmt die Systemfarben; Windows liefert #0078D7 mit Weiß, Kontrast 4,497 (knapp unter 4,5).
+      // Geprüft wird, dass die Schrift sich deutlich abhebt, nicht schwarz auf dunkler Auswahl wie vor #3884.
+      Assert.IsTrue(TAtlasColorMath.Contrast(TAtlasColor(mCanvas.Font.Color), TAtlasColor(mCanvas.Brush.Color)) >= 4.0,
+        'Auswahl lesbar');
+      // Die nicht gewählte Zeile darunter bleibt in den Farben der Liste.
+      mCanvas := DrawCell(mDialog, 1, cColumnFolder);
+      Assert.AreEqual(Integer(TAtlasUiTheme.SystemColor(mList, cDarkList)), Integer(mCanvas.Brush.Color));
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mCalls.Free;
+  end;
+end;
+
+procedure TAtlasUnitSourcesDialogTests.BoldOnlyWhereTheWinnerBeatsOtherFinds;
+var
+  mCalls: TCalls;
+  mDialog: TAtlasUnitSourcesDialog;
+begin
+  mCalls := TCalls.Create;
+  try
+    mDialog := NewDialog(mCalls);
+    try
+      Assert.IsTrue(fsBold in DrawCell(mDialog, 0, cColumnRole).Font.Style, 'gewinnt gegen einen zweiten Fund');
+      Assert.IsFalse(fsBold in DrawCell(mDialog, 0, cColumnUnit).Font.Style, 'nur die Rolle');
+      Assert.IsFalse(fsBold in DrawCell(mDialog, 0, cColumnFolder).Font.Style, 'nur die Rolle');
+      Assert.IsTrue(fsBold in DrawCell(mDialog, 0, cColumnRole).Font.Style, 'wieder die Rolle');
+      Assert.IsFalse(fsBold in DrawCell(mDialog, 1, cColumnRole).Font.Style, 'außerdem');
+      Assert.IsFalse(fsBold in DrawCell(mDialog, 2, cColumnRole).Font.Style, 'nicht gefunden');
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mCalls.Free;
+  end;
+end;
+
+procedure TAtlasUnitSourcesDialogTests.ColumnsUseTheWidthOfTheList;
+var
+  mCalls: TCalls;
+  mDialog: TAtlasUnitSourcesDialog;
+  mList: TAtlasListView;
+  mColumn, mSum: Integer;
+begin
+  mCalls := TCalls.Create;
+  try
+    mDialog := NewDialog(mCalls);
+    try
+      mList := ListOf(mDialog);
+      mSum := 0;
+      for mColumn := 0 to mList.Columns.Count - 1 do
+      begin
+        if mColumn <> cColumnNote then
+        begin
+          Assert.AreEqual(Integer(mList.ContentWidth(mColumn)), Integer(mList.Columns[mColumn].Width), // TWidth: E2532
+            Format('Spalte %d so breit wie ihr Inhalt', [mColumn]));
+        end;
+        Inc(mSum, mList.Columns[mColumn].Width);
+      end;
+      Assert.AreEqual(mList.ClientWidth, mSum, 'Hinweis füllt die übrige Breite');
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mCalls.Free;
+  end;
+end;
+
+procedure TAtlasUnitSourcesDialogTests.TooltipShowsTheFullRow;
+var
+  mCalls: TCalls;
+  mDialog: TAtlasUnitSourcesDialog;
+  mList: TAtlasListView;
+  mTip: string;
+begin
+  mCalls := TCalls.Create;
+  try
+    mDialog := NewDialog(mCalls);
+    try
+      mList := ListOf(mDialog);
+      Assert.IsTrue(mList.ShowHint);
+      mTip := '';
+      mList.OnInfoTip(mList, mList.Items[1], mTip);
+      Assert.Contains(mTip, 'DUnitX.TestFramework');
+      Assert.Contains(mTip, 'C:\BDS\source');
+      Assert.Contains(mTip, mList.Items[1].SubItems[cColumnNote - 1]);
+      Assert.AreEqual(5, Integer(Length(mTip.Split([sLineBreak]))), 'eine Zeile je Spalte mit Text');
     finally
       mDialog.Free;
     end;

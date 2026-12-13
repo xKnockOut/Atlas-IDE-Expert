@@ -90,6 +90,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.ListView.Rows,
   System.Math,
   System.UITypes,
   Winapi.Windows,
@@ -244,6 +245,8 @@ begin
   Result.RowSelect := True;
   Result.HideSelection := False;
   Result.ShowColumnHeaders := True;
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListRows.RowIndexOf.
+  TAtlasListView.MakeSortable(Result);
   for mCaption in AColumns do
   begin
     mColumn := Result.Columns.Add;

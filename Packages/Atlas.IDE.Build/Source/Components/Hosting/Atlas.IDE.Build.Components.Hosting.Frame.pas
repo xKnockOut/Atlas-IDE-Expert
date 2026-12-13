@@ -1,14 +1,15 @@
 ﻿unit Atlas.IDE.Build.Components.Hosting.Frame;
 
 // Inhalt des Fensters „Atlas Components“ (#3618), im Code gebaut. Von oben nach unten: die Befehlszeile (Stückliste
-// speichern …, Angaben ergänzen …, Aktualisieren), die Filterzeile (Herkunft, nur fehlende Angaben) mit der Suche, die
-// Liste mit Gruppen (Embarcadero, Bibliotheken, Projektgruppe, Laufzeitdateien), der Detailbereich der gewählten
-// Zeile, die Statuszeile und die Tastenzeile. Der Detailbereich gibt bei wenig Platz zuerst nach (nie unter 60, die
-// Liste nie unter 100 logische Pixel); darunter scrollt sein Inhalt.
+// speichern …, CSV exportieren …, Angaben ergänzen …, Aktualisieren), die Filterzeile (Herkunft, nur fehlende
+// Angaben) mit der Suche, die Liste mit Gruppen (Embarcadero, Bibliotheken, Projektgruppe, Laufzeitdateien), der
+// Detailbereich der gewählten Zeile, die Statuszeile und die Tastenzeile. Der Detailbereich gibt bei wenig Platz
+// zuerst nach (nie unter 60, die Liste nie unter 100 logische Pixel); darunter scrollt sein Inhalt.
 // Der Frame zeigt, was die IDE-Schicht mit SetData liefert; Filter und Suche wendet er selbst an (View). Die Befehle
 // gehen als Ereignisse an die IDE-Schicht (Atlas.IDE.Build.Components.Hosting.Service).
-// Tasten in der Liste: Enter öffnet den Ordner, F2 ergänzt die Angaben, Strg+S speichert die Stückliste, F5
-// aktualisiert.
+// Tasten in der Liste: Enter öffnet den Ordner, F2 ergänzt die Angaben, Strg+S speichert die Stückliste, Strg+E
+// exportiert die gezeigten Zeilen als CSV (#3886, auch im Kontextmenü der Liste), F5 aktualisiert. Nach dem Export
+// steht ein Hinweis (ShowNotice) hinter der Statuszeile, bis neue Daten oder ein anderer Zustand kommen.
 
 interface
 
@@ -20,6 +21,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
+  Vcl.Menus,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.StatusLine,
@@ -33,6 +35,7 @@ type
     TParts = record
       Commands: TFlowPanel;
       Save: TButton;
+      ExportCsv: TButton;
       Complete: TButton;
       Refresh: TButton;
       Filters: TFlowPanel;
@@ -45,20 +48,29 @@ type
       DetailsText: TAtlasWrapLabel;
       Status: TAtlasStatusLabel;
       Keys: TAtlasWrapLabel;
+      Menu: TPopupMenu;
+      ExportItem: TMenuItem;
     end;
     TEvents = record
       Refresh: TNotifyEvent;
       Save: TNotifyEvent;
       Complete: TNotifyEvent;
       OpenFolder: TNotifyEvent;
+      ExportCsv: TNotifyEvent;
+    end;
+    /// <summary>Stand des Frames: Stückliste, gezeigte Zeilen (Indizes in die Stückliste), Zustand, ob die Spalten
+    /// stehen, und der Hinweis hinter der Statuszeile (Ergebnis des CSV-Exports; '' ohne).</summary>
+    TData = record
+      Components: TAtlasComponentsSet;
+      Shown: TArray<Integer>;
+      State: TAtlasComponentsState;
+      ColumnsBuilt: Boolean;
+      Notice: string;
     end;
   private
     FParts: TParts;
     FEvents: TEvents;
-    FSet: TAtlasComponentsSet;
-    FShown: TArray<Integer>;
-    FState: TAtlasComponentsState;
-    FColumnsBuilt: Boolean;
+    FData: TData;
     function ListReady: Boolean;
     function CurrentFilter: TAtlasComponentFilter;
     procedure Fill;
@@ -67,9 +79,8 @@ type
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure ListDoubleClick(Sender: TObject);
-    procedure RefreshClick(Sender: TObject);
-    procedure SaveClick(Sender: TObject);
-    procedure CompleteClick(Sender: TObject);
+    /// <summary>Knopf oder Menüeintrag eines Befehls (Tag: cCommand…) meldet das Ereignis dazu.</summary>
+    procedure CommandClick(Sender: TObject);
   protected
     procedure CreateWnd; override;
     procedure Resize; override;
@@ -81,20 +92,26 @@ type
     procedure SetData(const ASet: TAtlasComponentsSet);
     /// <summary>Gewählte Komponente; False ohne Auswahl.</summary>
     function SelectedRow(out ARow: TAtlasComponentRow): Boolean;
-    /// <summary>Zeilen, die Filter und Suche gerade zeigen (Indizes in die Stückliste).</summary>
+    /// <summary>Zeilen, die Filter und Suche gerade zeigen, in der Reihenfolge der Liste (für den CSV-Export).
+    /// </summary>
+    function ShownRows: TAtlasComponentRows;
+    /// <summary>Hinweis hinter der Statuszeile, bis neue Daten oder ein anderer Zustand kommen.</summary>
+    procedure ShowNotice(const AText: string);
     property Search: TAtlasFilterBar read FParts.Search;
     property List: TAtlasListView read FParts.List;
     property DetailsText: TAtlasWrapLabel read FParts.DetailsText;
     property Status: TAtlasStatusLabel read FParts.Status;
     property MissingBox: TCheckBox read FParts.OnlyMissing;
     property SaveButton: TButton read FParts.Save;
+    property ExportButton: TButton read FParts.ExportCsv;
     property CompleteButton: TButton read FParts.Complete;
     property RefreshButton: TButton read FParts.Refresh;
-    property State: TAtlasComponentsState read FState;
+    property State: TAtlasComponentsState read FData.State;
     property OnRefresh: TNotifyEvent read FEvents.Refresh write FEvents.Refresh;
     property OnSave: TNotifyEvent read FEvents.Save write FEvents.Save;
     property OnComplete: TNotifyEvent read FEvents.Complete write FEvents.Complete;
     property OnOpenFolder: TNotifyEvent read FEvents.OpenFolder write FEvents.OpenFolder;
+    property OnExportCsv: TNotifyEvent read FEvents.ExportCsv write FEvents.ExportCsv;
   end;
 
 implementation
@@ -105,6 +122,7 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.Style.Scaling,
   Atlas.Vcl.Theme.Service,
+  Atlas.Vcl.Controls.Menus,
   Atlas.IDE.Build.Components.Hosting.View,
   Atlas.IDE.Build.Components.Hosting.Format,
   Atlas.IDE.Build.Components.Hosting.Texts;
@@ -132,6 +150,12 @@ const
   cStatusTop = 2000;
   cKeysTop = 3000;
   cColumnSupplier = 3;
+  cSeparator = ' · ';
+  // Befehle der Knöpfe und Menüeinträge (Tag).
+  cCommandRefresh = 1;
+  cCommandSave = 2;
+  cCommandExport = 3;
+  cCommandComplete = 4;
 
 { Aufbau }
 
@@ -140,14 +164,15 @@ begin
   Result := TAtlasScaling.ToDevice(AValue, AFrame.CurrentPPI);
 end;
 
-/// <summary>Knopf in AParent, so breit wie sein Text.</summary>
+/// <summary>Knopf des Befehls ACommand in AParent, so breit wie sein Text.</summary>
 function AddButton(AFrame: TAtlasComponentsFrame; AParent: TWinControl; const ACaption: string;
-  AClick: TNotifyEvent): TButton;
+  ACommand: Integer): TButton;
 begin
   Result := TButton.Create(AFrame);
   TAutoSizeAccess(Result).AutoSize := True;
   Result.Caption := ACaption;
-  Result.OnClick := AClick;
+  Result.Tag := ACommand;
+  Result.OnClick := AFrame.CommandClick;
   Result.Parent := AParent;
 end;
 
@@ -172,11 +197,13 @@ procedure BuildTop(AFrame: TAtlasComponentsFrame);
 begin
   AFrame.FParts.Commands := AddFlowRow(AFrame, 0);
   AFrame.FParts.Save := AddButton(AFrame, AFrame.FParts.Commands,
-    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.SaveSbom), AFrame.SaveClick);
+    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.SaveSbom), cCommandSave);
+  AFrame.FParts.ExportCsv := AddButton(AFrame, AFrame.FParts.Commands,
+    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.ExportCsv), cCommandExport);
   AFrame.FParts.Complete := AddButton(AFrame, AFrame.FParts.Commands,
-    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Complete), AFrame.CompleteClick);
+    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Complete), cCommandComplete);
   AFrame.FParts.Refresh := AddButton(AFrame, AFrame.FParts.Commands,
-    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Refresh), AFrame.RefreshClick);
+    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Refresh), cCommandRefresh);
   AFrame.FParts.Filters := AddFlowRow(AFrame, cFiltersTop);
   AFrame.FParts.Origin := TComboBox.Create(AFrame);
   AFrame.FParts.Origin.Style := csDropDownList;
@@ -228,7 +255,14 @@ end;
 
 procedure BuildList(AFrame: TAtlasComponentsFrame);
 begin
+  // Kontextmenü der Liste: CSV-Export mit seinem Tastenkürzel (#3886).
+  AFrame.FParts.Menu := TPopupMenu.Create(AFrame);
+  AFrame.FParts.ExportItem := TAtlasMenus.Add(AFrame.FParts.Menu,
+    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.ExportCsv), cCommandExport, AFrame.CommandClick);
+  AFrame.FParts.ExportItem.ShortCut := ShortCut(Ord('E'), [ssCtrl]);
   AFrame.FParts.List := TAtlasListView.Create(AFrame);
+  AFrame.FParts.List.Sortable := True;
+  AFrame.FParts.List.PopupMenu := AFrame.FParts.Menu;
   AFrame.FParts.List.ReadOnly := True;
   AFrame.FParts.List.RowSelect := True;
   AFrame.FParts.List.HideSelection := False;
@@ -247,7 +281,7 @@ begin
   inherited Create(AOwner);
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
   Name := '';
-  FState := TAtlasComponentsState.Empty;
+  FData.State := TAtlasComponentsState.Empty;
   // Reihenfolge der Anlage = Tabulatorreihenfolge.
   BuildTop(Self);
   BuildBottom(Self);
@@ -266,11 +300,11 @@ end;
 
 procedure BuildColumns(AFrame: TAtlasComponentsFrame);
 begin
-  if AFrame.FColumnsBuilt or not AFrame.ListReady then
+  if AFrame.FData.ColumnsBuilt or not AFrame.ListReady then
   begin
     Exit;
   end;
-  AFrame.FColumnsBuilt := True;
+  AFrame.FData.ColumnsBuilt := True;
   AFrame.FParts.List.Columns.BeginUpdate;
   try
     AFrame.FParts.List.Columns.Clear;
@@ -350,29 +384,29 @@ var
   mIndex: Integer;
   mRow: TAtlasComponentRow;
 begin
-  if (FState <> TAtlasComponentsState.Ready) or not ListReady then
+  if (FData.State <> TAtlasComponentsState.Ready) or not ListReady then
   begin
     Exit;
   end;
   BuildColumns(Self);
-  FShown := TAtlasComponentsView.Shown(FSet.Rows, CurrentFilter);
+  FData.Shown := TAtlasComponentsView.Shown(FData.Components.Rows, CurrentFilter);
   FParts.List.Items.BeginUpdate;
   try
     FParts.List.Items.Clear;
     FParts.List.Groups.Clear;
     for mOrigin := Low(TAtlasComponentOrigin) to High(TAtlasComponentOrigin) do
     begin
-      if TAtlasComponentsView.CountIn(FSet.Rows, FShown, mOrigin) > 0 then
+      if TAtlasComponentsView.CountIn(FData.Components.Rows, FData.Shown, mOrigin) > 0 then
       begin
         mGroup := FParts.List.Groups.Add;
         mGroup.GroupID := Ord(mOrigin);
         mGroup.Header := TAtlasComponentsFormat.GroupHeader(mOrigin,
-          TAtlasComponentsView.CountIn(FSet.Rows, FShown, mOrigin));
+          TAtlasComponentsView.CountIn(FData.Components.Rows, FData.Shown, mOrigin));
       end;
     end;
-    for mIndex in FShown do
+    for mIndex in FData.Shown do
     begin
-      mRow := FSet.Rows[mIndex];
+      mRow := FData.Components.Rows[mIndex];
       mItem := FParts.List.Items.Add;
       mItem.Caption := TAtlasComponentsFormat.NameCell(mRow);
       mItem.GroupID := Ord(mRow.Origin);
@@ -383,9 +417,10 @@ begin
     end;
   finally
     FParts.List.Items.EndUpdate;
+    FParts.List.Resort;
   end;
   FParts.Empty.Caption := TAtlasComponentsStrings.Text(TAtlasComponentsTextId.NoMatch);
-  FParts.Empty.ShowIf(Length(FShown) = 0);
+  FParts.Empty.ShowIf(Length(FData.Shown) = 0);
   UpdateDisplay;
 end;
 
@@ -394,13 +429,17 @@ var
   mRow: TAtlasComponentRow;
   mReady, mSelected: Boolean;
 begin
-  mReady := FState = TAtlasComponentsState.Ready;
+  mReady := FData.State = TAtlasComponentsState.Ready;
   mSelected := SelectedRow(mRow);
   // Statuszeile und Detailbereich der gewählten Zeile.
   FParts.Status.Caption := '';
   if mReady then
   begin
-    FParts.Status.Caption := TAtlasComponentsFormat.Status(FSet, Length(FShown));
+    FParts.Status.Caption := TAtlasComponentsFormat.Status(FData.Components, Length(FData.Shown));
+  end;
+  if FData.Notice <> '' then
+  begin
+    FParts.Status.Caption := FParts.Status.Caption + cSeparator + FData.Notice;
   end;
   FParts.DetailsText.Caption := TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DetailsNone);
   if mSelected then
@@ -408,22 +447,25 @@ begin
     FParts.DetailsText.Caption := TAtlasComponentsFormat.Details(mRow);
   end;
   // Befehle.
-  FParts.Save.Enabled := mReady and (Length(FSet.Rows) > 0);
+  FParts.Save.Enabled := mReady and (Length(FData.Components.Rows) > 0);
+  FParts.ExportCsv.Enabled := mReady and (Length(FData.Shown) > 0);
+  FParts.ExportItem.Enabled := FParts.ExportCsv.Enabled;
   FParts.Complete.Enabled := mReady and mSelected and TAtlasComponentsView.CanComplete(mRow);
-  FParts.Refresh.Enabled := FState <> TAtlasComponentsState.Loading;
+  FParts.Refresh.Enabled := FData.State <> TAtlasComponentsState.Loading;
 end;
 
 procedure TAtlasComponentsFrame.ShowState(AState: TAtlasComponentsState; const AMessage: string);
 begin
-  FState := AState;
+  FData.State := AState;
+  FData.Notice := '';
   if AState = TAtlasComponentsState.Ready then
   begin
     Fill;
     Exit;
   end;
-  FSet := Default(TAtlasComponentsSet);
-  FShown := nil;
-  if FColumnsBuilt then
+  FData.Components := Default(TAtlasComponentsSet);
+  FData.Shown := nil;
+  if FData.ColumnsBuilt then
   begin
     FParts.List.Items.Clear;
     FParts.List.Groups.Clear;
@@ -444,17 +486,17 @@ begin
   begin
     mKeep := mRow.Name;
   end;
-  FSet := ASet;
-  FState := TAtlasComponentsState.Ready;
+  FData.Components := ASet;
+  FData.State := TAtlasComponentsState.Ready;
+  FData.Notice := '';
   Fill;
   if (mKeep <> '') and ListReady then
   begin
     for mIndex := 0 to FParts.List.Items.Count - 1 do
     begin
-      if SameText(FSet.Rows[FShown[mIndex]].Name, mKeep) then
+      if SameText(FData.Components.Rows[FData.Shown[mIndex]].Name, mKeep) then
       begin
-        FParts.List.Selected := FParts.List.Items[mIndex];
-        FParts.List.ItemFocused := FParts.List.Items[mIndex];
+        FParts.List.SelectDataRow(mIndex);
         Break;
       end;
     end;
@@ -465,11 +507,46 @@ function TAtlasComponentsFrame.SelectedRow(out ARow: TAtlasComponentRow): Boolea
 begin
   ARow := Default(TAtlasComponentRow);
   Result := (FParts.List <> nil) and (FParts.List.Selected <> nil) and
-    (FParts.List.Selected.Index < Length(FShown));
+    (FParts.List.SelectedRow < Length(FData.Shown));
   if Result then
   begin
-    ARow := FSet.Rows[FShown[FParts.List.Selected.Index]];
+    ARow := FData.Components.Rows[FData.Shown[FParts.List.SelectedRow]];
   end;
+end;
+
+/// <summary>Gezeigte Zeilen in der Reihenfolge der Liste, auch nach dem Sortieren per Spaltenkopf (#3886).
+/// </summary>
+function TAtlasComponentsFrame.ShownRows: TAtlasComponentRows;
+var
+  mIndex, mRow, mCount: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(FData.Shown));
+  mCount := 0;
+  if (FParts.List <> nil) and (FParts.List.Items.Count = Length(FData.Shown)) then
+  begin
+    for mIndex := 0 to FParts.List.Items.Count - 1 do
+    begin
+      mRow := FParts.List.RowOf(FParts.List.Items[mIndex]);
+      if (mRow >= 0) and (mRow <= High(FData.Shown)) then
+      begin
+        Result[mCount] := FData.Components.Rows[FData.Shown[mRow]];
+        Inc(mCount);
+      end;
+    end;
+    SetLength(Result, mCount);
+    Exit;
+  end;
+  for mIndex := 0 to High(FData.Shown) do
+  begin
+    Result[mIndex] := FData.Components.Rows[FData.Shown[mIndex]];
+  end;
+end;
+
+procedure TAtlasComponentsFrame.ShowNotice(const AText: string);
+begin
+  FData.Notice := AText;
+  UpdateDisplay;
 end;
 
 { Ereignisse }
@@ -505,6 +582,10 @@ begin
   begin
     FEvents.Save(Self);
   end
+  else if (Key = Ord('E')) and (ssCtrl in Shift) and Assigned(FEvents.ExportCsv) then
+  begin
+    CommandClick(FParts.ExportCsv);
+  end
   else
   begin
     mHandled := False;
@@ -523,27 +604,30 @@ begin
   end;
 end;
 
-procedure TAtlasComponentsFrame.RefreshClick(Sender: TObject);
+procedure TAtlasComponentsFrame.CommandClick(Sender: TObject);
+var
+  mEvent: TNotifyEvent;
 begin
-  if Assigned(FEvents.Refresh) then
-  begin
-    FEvents.Refresh(Self);
+  mEvent := nil;
+  case (Sender as TComponent).Tag of
+    cCommandRefresh:
+      mEvent := FEvents.Refresh;
+    cCommandSave:
+      mEvent := FEvents.Save;
+    cCommandComplete:
+      mEvent := FEvents.Complete;
+    cCommandExport:
+      // Auch Taste und Kontextmenü nur, solange es gezeigte Zeilen gibt.
+      if FParts.ExportCsv.Enabled then
+      begin
+        mEvent := FEvents.ExportCsv;
+      end;
+  else
+    // Ohne Befehl: nichts zu melden.
   end;
-end;
-
-procedure TAtlasComponentsFrame.SaveClick(Sender: TObject);
-begin
-  if Assigned(FEvents.Save) then
+  if Assigned(mEvent) then
   begin
-    FEvents.Save(Self);
-  end;
-end;
-
-procedure TAtlasComponentsFrame.CompleteClick(Sender: TObject);
-begin
-  if Assigned(FEvents.Complete) then
-  begin
-    FEvents.Complete(Self);
+    mEvent(Self);
   end;
 end;
 

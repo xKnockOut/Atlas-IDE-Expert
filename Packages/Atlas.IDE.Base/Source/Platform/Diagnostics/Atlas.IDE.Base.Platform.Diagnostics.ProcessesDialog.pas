@@ -231,6 +231,8 @@ begin
   Result.ViewStyle := vsReport;
   Result.ReadOnly := True;
   Result.RowSelect := True;
+  // Klick auf den Spaltenkopf sortiert (#3878).
+  TAtlasListView.MakeSortable(Result);
 end;
 
 /// <summary>Spalte ACaption mit der Breite AWidth (logische Pixel, 96 dpi); skaliert über AList.</summary>
@@ -488,6 +490,7 @@ begin
   finally
     FParts.Log.Lines.EndUpdate;
     FParts.List.Items.EndUpdate;
+    TAtlasListView.ResortList(FParts.List);
   end;
 end;
 
@@ -527,6 +530,7 @@ begin
     end;
   finally
     FParts.Dirty.Items.EndUpdate;
+    TAtlasListView.ResortList(FParts.Dirty);
   end;
   if Length(mNames) = 0 then
   begin
