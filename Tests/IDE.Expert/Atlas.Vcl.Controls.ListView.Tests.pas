@@ -5,12 +5,12 @@
 // unverändert, Berichtsansicht ohne eigene Farben; die füllende Spalte nimmt
 // die übrige Breite und wächst mit der Liste; Spalten nach Inhalt, Sortieren
 // per Spaltenkopf mit Zahlen als Zahlen; gepuffertes Zeichnen bleibt an, auch
-// wenn die VCL die erweiterten Stile neu setzt.
+// wenn die VCL die erweiterten Stile neu setzt; Gruppenköpfe in Grund und
+// Schrift der Liste statt in der Systemfarbe von Windows.
 
 interface
 
 uses
-  Winapi.Windows, // Inline-Funktion ListView_GetExtendedListViewStyle (H2443)
   DUnitX.TestFramework,
   Vcl.Forms,
   Atlas.Vcl.Controls.ListView;
@@ -59,17 +59,26 @@ type
     procedure SelectRowSelectsAndFocusesInsideTheRows;
     [Test]
     procedure FillColumnWithoutWindowCreatesNone;
+    [Test]
+    procedure GroupHeaderColorsReadableOnDarkGround;
+    [Test]
+    procedure GroupHeaderTextFindsGroupById;
+    [Test]
+    procedure GroupHeaderIsDrawnByTheList;
   end;
 
 implementation
 
 uses
+  Winapi.Windows, // Inline-Funktion ListView_GetExtendedListViewStyle (H2443)
+  System.Types, // dieselbe Inline-Funktion (H2443)
   Winapi.CommCtrl,
   System.Classes,
   System.SysUtils,
   Vcl.Graphics,
   Vcl.Controls,
   Vcl.ComCtrls,
+  Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Scaling;
 
 type
@@ -93,6 +102,73 @@ begin
   FForm.Free;
   FForm := nil;
   FList := nil;
+end;
+
+procedure TAtlasListViewTests.GroupHeaderColorsReadableOnDarkGround;
+const
+  cDarkBack = TColor($00202020);
+  cLightText = TColor($00E0E0E0);
+var
+  mColors: TAtlasGroupHeaderColors;
+begin
+  // Windows malte den Kopf dunkelblau auf den dunklen Grund des IDE-Stils.
+  mColors := TAtlasListView.GroupHeaderColors(cDarkBack, cLightText);
+  Assert.AreEqual(Integer(cDarkBack), Integer(mColors.Back), 'Grund der Liste');
+  Assert.AreEqual(Integer(cLightText), Integer(mColors.Text), 'Schrift der Liste');
+  Assert.IsTrue(TAtlasColorMath.Contrast(TAtlasColor(mColors.Text), TAtlasColor(mColors.Back)) >= 4.5,
+    'Text lesbar');
+  Assert.AreNotEqual(Integer(mColors.Back), Integer(mColors.Line), 'Linie sichtbar');
+  mColors := TAtlasListView.GroupHeaderColors(clWhite, clBlack);
+  Assert.IsTrue(TAtlasColorMath.Contrast(TAtlasColor(mColors.Text), TAtlasColor(mColors.Back)) >= 4.5,
+    'hell lesbar');
+end;
+
+procedure TAtlasListViewTests.GroupHeaderTextFindsGroupById;
+var
+  mGroup: TListGroup;
+begin
+  mGroup := FList.Groups.Add;
+  mGroup.GroupID := 3;
+  mGroup.Header := 'Embarcadero · 2';
+  Assert.AreEqual('Embarcadero · 2', FList.GroupHeaderText(3));
+  Assert.AreEqual('', FList.GroupHeaderText(7), 'unbekannte Gruppe');
+end;
+
+procedure TAtlasListViewTests.GroupHeaderIsDrawnByTheList;
+var
+  mDraw: TNMLVCustomDraw;
+  mBitmap: TBitmap;
+  mGroup: TListGroup;
+  mItem: TListItem;
+begin
+  FList.AddColumn('Name', 100);
+  FList.GroupView := True;
+  mGroup := FList.Groups.Add;
+  mGroup.GroupID := 0;
+  mGroup.Header := 'Embarcadero · 1';
+  mItem := FList.Items.Add;
+  mItem.Caption := 'Delphi VCL';
+  mItem.GroupID := 0;
+  FList.HandleNeeded;
+  mBitmap := TBitmap.Create;
+  try
+    mBitmap.SetSize(200, 30);
+    mDraw := Default(TNMLVCustomDraw);
+    mDraw.nmcd.hdr.hwndFrom := FList.Handle;
+    mDraw.nmcd.hdr.code := NM_CUSTOMDRAW;
+    mDraw.nmcd.hdc := mBitmap.Canvas.Handle;
+    mDraw.nmcd.dwDrawStage := CDDS_PREPAINT;
+    mDraw.rcText := TRect.Create(0, 0, 200, 30);
+    // Die Liste selbst: Gruppen werden nur gemeldet, wenn sie um die Einträge bittet.
+    Assert.AreNotEqual<NativeInt>(0, FList.Perform(CN_NOTIFY, 0, LPARAM(@mDraw)) and CDRF_NOTIFYITEMDRAW,
+      'Einträge und Gruppen angefordert');
+    // Der Kopf: selbst gezeichnet, Windows malt nichts mehr.
+    mDraw.dwItemType := LVCDI_GROUP;
+    mDraw.nmcd.dwItemSpec := 0;
+    Assert.AreEqual<NativeInt>(CDRF_SKIPDEFAULT, FList.Perform(CN_NOTIFY, 0, LPARAM(@mDraw)), 'Kopf gezeichnet');
+  finally
+    mBitmap.Free;
+  end;
 end;
 
 procedure TAtlasListViewTests.FillColumnWithoutWindowCreatesNone;
@@ -307,7 +383,7 @@ begin
   mItem := Default(THDItem);
   mItem.Mask := HDI_FORMAT;
   Header_GetItem(ListView_GetHeader(FList.Handle), 1, mItem);
-  Assert.IsTrue(mItem.fmt and HDF_SORTDOWN <> 0, 'Pfeil abwärts');
+  Assert.AreNotEqual(0, mItem.fmt and HDF_SORTDOWN, 'Pfeil abwärts');
 end;
 
 procedure TAtlasListViewTests.SortTieKeepsDataOrder;

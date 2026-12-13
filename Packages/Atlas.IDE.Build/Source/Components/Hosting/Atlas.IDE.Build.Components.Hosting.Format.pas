@@ -17,6 +17,9 @@ type
     class function OriginCaption(AOrigin: TAtlasComponentOrigin): string; static;
     /// <summary>Kopf einer Gruppe mit der Zahl der gezeigten Komponenten.</summary>
     class function GroupHeader(AOrigin: TAtlasComponentOrigin; ACount: Integer): string; static;
+    /// <summary>Name für Liste und Detailbereich; „(ohne Namen)“, wenn der Server keinen liefert (statt einer leeren
+    /// Zeile, die wie ein Rest des Gruppenkopfs aussieht).</summary>
+    class function NameCell(const ARow: TAtlasComponentRow): string; static;
     /// <summary>Version für die Liste; „fehlt“, wenn sie fehlt.</summary>
     class function VersionCell(const ARow: TAtlasComponentRow): string; static;
     class function LicenseCell(const ARow: TAtlasComponentRow): string; static;
@@ -51,6 +54,15 @@ end;
 class function TAtlasComponentsFormat.GroupHeader(AOrigin: TAtlasComponentOrigin; ACount: Integer): string;
 begin
   Result := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.GroupHeader, [OriginCaption(AOrigin), ACount]);
+end;
+
+class function TAtlasComponentsFormat.NameCell(const ARow: TAtlasComponentRow): string;
+begin
+  Result := ARow.Name;
+  if Trim(Result) = '' then
+  begin
+    Result := TAtlasComponentsStrings.Text(TAtlasComponentsTextId.NoName);
+  end;
 end;
 
 class function TAtlasComponentsFormat.VersionCell(const ARow: TAtlasComponentRow): string;
@@ -95,7 +107,7 @@ begin
   begin
     mLicense := ARow.License;
   end;
-  Result := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.DetailsLine1, [ARow.Name, mVersion, mLicense]);
+  Result := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.DetailsLine1, [TAtlasComponentsFormat.NameCell(ARow), mVersion, mLicense]);
 end;
 
 class function TAtlasComponentsFormat.Details(const ARow: TAtlasComponentRow): string;

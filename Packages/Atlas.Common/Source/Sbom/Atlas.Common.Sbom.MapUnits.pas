@@ -173,7 +173,9 @@ begin
       mUnit.Name := mName;
       mUnit.Link := TSbomUnitLink.MapOnly;
       mUnit.Origin := TSbomUnitOrigin.Unknown;
-      if TSbomGroups.OfUnit(mName) <> '' then
+      // Die Gruppe ist der Name der Komponente: ohne sie entstand eine Embarcadero-Zeile ohne Namen.
+      mUnit.Group := TSbomGroups.OfUnit(mName);
+      if mUnit.Group <> '' then
       begin
         mUnit.Origin := TSbomUnitOrigin.Installation;
       end;

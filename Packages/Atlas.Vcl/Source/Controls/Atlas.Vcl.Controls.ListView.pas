@@ -26,16 +26,30 @@
 //   zeichnet die Liste unter dem IDE-Stil die Zeilen neu und flackerte ohne
 //   Puffer. Die VCL setzt die erweiterten Stile bei Änderungen (RowSelect,
 //   Checkboxes …) neu; WndProc hält das Bit dabei fest.
+// - Gruppenköpfe (GroupView) zeichnet die Liste selbst: Windows malt sie in
+//   seiner Systemfarbe (dunkelblau) ohne den IDE-Stil, auf dunklem Grund kaum
+//   lesbar. WndProc bittet beim Zeichnen um die Gruppen (LVCDI_GROUP) und
+//   malt Kopf und Trennlinie in Grund und Schrift der Liste (Palette
+//   ForWindow). Auswahl, Zeilen und Indizes bleiben die der VCL.
 // Für DFM-Frames bleibt TListView (kein Design-Time-Package).
 
 interface
 
 uses
   Winapi.Messages,
+  Winapi.CommCtrl,
   System.Classes,
+  System.UITypes,
   Vcl.ComCtrls;
 
 type
+  /// <summary>Farben eines Gruppenkopfs: Grund, Text und Trennlinie.</summary>
+  TAtlasGroupHeaderColors = record
+    Back: TColor;
+    Text: TColor;
+    Line: TColor;
+  end;
+
   TAtlasListView = class(TListView)
   private
     FFillColumn: Integer;
@@ -51,6 +65,8 @@ type
     function CompareCells(AItem1, AItem2: TListItem): Integer;
     procedure CompareRows(Sender: TObject; Item1, Item2: TListItem; Data: Integer; var Compare: Integer);
     procedure ShowSortMark;
+    /// <summary>Kopf der Gruppe aus ADraw selbst zeichnen (Text fett, danach eine Linie).</summary>
+    procedure PaintGroupHeader(const ADraw: TNMLVCustomDraw);
   protected
     procedure ChangeScale(AM, AD: Integer; AIsDpiChange: Boolean); override;
     procedure Resize; override;
@@ -89,6 +105,11 @@ type
     class function CompareNatural(const ALeft, ARight: string): Integer; static;
     /// <summary>Eine Zeile je Eintrag von AList, die Zellen durch Tabulatoren getrennt (Kopieren, Tests).</summary>
     class function RowsText(AList: TListView): TArray<string>; static;
+    /// <summary>Farben des Gruppenkopfs auf dem Grund ABack mit der Schrift AText (beide RGB): Text in der
+    /// Schrift der Liste, Linie aus der Palette.</summary>
+    class function GroupHeaderColors(ABack, AText: TColor): TAtlasGroupHeaderColors; static;
+    /// <summary>Überschrift der Gruppe mit der Kennung AGroupId; '' ohne.</summary>
+    function GroupHeaderText(AGroupId: Integer): string;
     /// <summary>Klick auf den Spaltenkopf sortiert (zweiter Klick kehrt um).</summary>
     property Sortable: Boolean read FSortable write FSortable;
     property SortColumn: Integer read FSortColumn;
@@ -99,11 +120,15 @@ implementation
 
 uses
   Winapi.Windows,
-  Winapi.CommCtrl,
+  System.Types,
   System.SysUtils,
   System.Math,
   Vcl.Graphics,
-  Atlas.Plugin.Style.Scaling;
+  Vcl.Controls,
+  Atlas.Plugin.Style.Color,
+  Atlas.Plugin.Style.Palette,
+  Atlas.Plugin.Style.Scaling,
+  Atlas.Vcl.Theme.Service;
 
 const
   /// <summary>Rand links und rechts des Texts einer Zelle, logische Pixel.</summary>
@@ -112,6 +137,8 @@ const
   cHeaderPadding96 = 28;
   /// <summary>Kästchen vor der ersten Spalte (Checkboxes), logische Pixel.</summary>
   cCheckBox96 = 22;
+  /// <summary>Einzug des Gruppenkopfs und Abstand zwischen Text und Linie, logische Pixel.</summary>
+  cGroupIndent96 = 8;
 
 { TAtlasListView }
 
@@ -162,7 +189,30 @@ begin
 end;
 
 procedure TAtlasListView.WndProc(var Message: TMessage);
+var
+  mDraw: PNMLVCustomDraw;
 begin
+  // Gruppenköpfe selbst zeichnen: Windows nimmt dafür die Systemfarbe statt des IDE-Stils.
+  if (Message.Msg = CN_NOTIFY) and GroupView and (PNMHdr(Message.LParam)^.code = NM_CUSTOMDRAW) then
+  begin
+    mDraw := PNMLVCustomDraw(Message.LParam);
+    if mDraw^.nmcd.dwDrawStage = CDDS_PREPAINT then
+    begin
+      if mDraw^.dwItemType = LVCDI_GROUP then
+      begin
+        PaintGroupHeader(mDraw^);
+        Message.Result := CDRF_SKIPDEFAULT;
+        Exit;
+      end;
+      inherited WndProc(Message);
+      // Die Gruppen meldet die Liste nur, wenn auch die Einträge gemeldet werden.
+      if Message.Result <> CDRF_SKIPDEFAULT then
+      begin
+        Message.Result := Message.Result or CDRF_NOTIFYITEMDRAW;
+      end;
+      Exit;
+    end;
+  end;
   // Maske 0 setzt alle erweiterten Stile: Der Puffer bleibt an, auch wenn die VCL ihn nicht kennt.
   if (Message.Msg = LVM_SETEXTENDEDLISTVIEWSTYLE) and
     ((Message.WParam = 0) or ((Message.WParam and LVS_EX_DOUBLEBUFFER) <> 0)) then
@@ -170,6 +220,75 @@ begin
     Message.LParam := Message.LParam or LVS_EX_DOUBLEBUFFER;
   end;
   inherited WndProc(Message);
+end;
+
+class function TAtlasListView.GroupHeaderColors(ABack, AText: TColor): TAtlasGroupHeaderColors;
+var
+  mColors: TAtlasColors;
+begin
+  mColors := TAtlasColors.ForWindow(TAtlasColor(ColorToRGB(ABack)), TAtlasColor(ColorToRGB(AText)));
+  Result.Back := TColor(mColors.Surface);
+  Result.Text := TColor(mColors.Text);
+  Result.Line := TColor(mColors.Line);
+end;
+
+function TAtlasListView.GroupHeaderText(AGroupId: Integer): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 0 to Groups.Count - 1 do
+  begin
+    if Groups[mIndex].GroupID = AGroupId then
+    begin
+      Exit(Groups[mIndex].Header);
+    end;
+  end;
+end;
+
+procedure TAtlasListView.PaintGroupHeader(const ADraw: TNMLVCustomDraw);
+var
+  mCanvas: TCanvas;
+  mColors: TAtlasGroupHeaderColors;
+  mRect, mTextRect: TRect;
+  mText: string;
+  mIndent, mMiddle: Integer;
+begin
+  mRect := ADraw.rcText;
+  if ListView_GetGroupRect(Handle, Integer(ADraw.nmcd.dwItemSpec), LVGGR_HEADER, mRect) = 0 then
+  begin
+    mRect := ADraw.rcText;
+  end;
+  mColors := GroupHeaderColors(TAtlasUiTheme.SystemColor(Self, Color),
+    TAtlasUiTheme.SystemColor(Self, Font.Color));
+  mText := GroupHeaderText(Integer(ADraw.nmcd.dwItemSpec));
+  mIndent := TAtlasScaling.ToDevice(cGroupIndent96, CurrentPPI);
+  mCanvas := TCanvas.Create;
+  try
+    mCanvas.Handle := ADraw.nmcd.hdc;
+    mCanvas.Brush.Style := bsSolid;
+    mCanvas.Brush.Color := mColors.Back;
+    mCanvas.FillRect(mRect);
+    mCanvas.Font := Font;
+    mCanvas.Font.Style := [fsBold];
+    mCanvas.Font.Color := mColors.Text;
+    mCanvas.Brush.Style := bsClear;
+    mTextRect := mRect;
+    mTextRect.Left := mRect.Left + mIndent;
+    mTextRect.Right := Min(mRect.Right, mTextRect.Left + mCanvas.TextWidth(mText));
+    DrawText(mCanvas.Handle, PChar(mText), Length(mText), mTextRect,
+      DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or DT_END_ELLIPSIS);
+    mMiddle := (mRect.Top + mRect.Bottom) div 2;
+    if mTextRect.Right + 2 * mIndent < mRect.Right - mIndent then
+    begin
+      mCanvas.Pen.Color := mColors.Line;
+      mCanvas.MoveTo(mTextRect.Right + mIndent, mMiddle);
+      mCanvas.LineTo(mRect.Right - mIndent, mMiddle);
+    end;
+  finally
+    mCanvas.Handle := 0;
+    mCanvas.Free;
+  end;
 end;
 
 procedure TAtlasListView.FillColumn(AIndex, AMinWidth96: Integer);
