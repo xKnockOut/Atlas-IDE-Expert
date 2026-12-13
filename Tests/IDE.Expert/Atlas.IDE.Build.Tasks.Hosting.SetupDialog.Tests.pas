@@ -28,18 +28,99 @@ type
     procedure BuildsWithAllControls;
     [Test]
     procedure UncheckingUpdatesButtonAndPreview;
+    [Test]
+    procedure NoteColumnFillsRestWidth;
+    [Test]
+    procedure NothingOverlapsAtMinimumSize;
+    [Test]
+    procedure NothingOverlapsAtMinimumSizeWith150Percent;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.Types,
+  Vcl.Graphics,
+  Vcl.Controls,
+  Vcl.ExtCtrls,
   Atlas.Tests.DialogSmoke,
   Atlas.IDE.Build.Tasks.Setup.Contract,
   Atlas.IDE.Build.Tasks.Setup.Flow,
   Atlas.IDE.Build.Tasks.Setup.Model,
   Atlas.IDE.Build.Tasks.Setup.Texts,
+  Atlas.IDE.Build.Tasks.Hosting.SetupLayout,
   Atlas.IDE.Build.Tasks.Hosting.SetupDialog;
+
+const
+  // Fundzeile wie im Bericht: länger als das Fenster bei Mindestbreite.
+  cLongFound = 'Gefunden in Tools/ (56) und .github/workflows/linux-server.yml (1) und ' +
+    '.github/workflows/package-dependencies.yml (1) und .github/workflows/release.yml (2)';
+
+function Overlaps(const A, B: TRect): Boolean;
+begin
+  // Berührende Kanten zählen nicht.
+  Result := (A.Left < B.Right) and (B.Left < A.Right) and (A.Top < B.Bottom) and (B.Top < A.Bottom);
+end;
+
+/// <summary>Jedes sichtbare Kind von AParent liegt ganz in dessen Innenfläche, ist nicht leer und überlappt kein
+/// Geschwister; in Panels (Zeilen, Gruppen, Knopfleiste) rekursiv.</summary>
+procedure AssertLayout(AParent: TWinControl; const APath: string);
+var
+  mIndex, mOther: Integer;
+  mControl: TControl;
+  mRect: TRect;
+  mName: string;
+begin
+  for mIndex := 0 to AParent.ControlCount - 1 do
+  begin
+    mControl := AParent.Controls[mIndex];
+    if not mControl.Visible then
+    begin
+      Continue;
+    end;
+    mRect := mControl.BoundsRect;
+    mName := APath + '/' + mControl.ClassName + '#' + IntToStr(mIndex);
+    Assert.IsTrue((mRect.Width > 0) and (mRect.Height > 0), mName + ' ist leer');
+    Assert.IsTrue((mRect.Left >= 0) and (mRect.Top >= 0) and (mRect.Right <= AParent.ClientWidth) and
+      (mRect.Bottom <= AParent.ClientHeight), Format('%s (%d,%d,%d,%d) ragt aus %dx%d', [mName, mRect.Left, mRect.Top,
+      mRect.Right, mRect.Bottom, AParent.ClientWidth, AParent.ClientHeight]));
+    for mOther := mIndex + 1 to AParent.ControlCount - 1 do
+    begin
+      if AParent.Controls[mOther].Visible then
+      begin
+        Assert.IsFalse(Overlaps(mRect, AParent.Controls[mOther].BoundsRect),
+          mName + ' überlappt ' + AParent.Controls[mOther].ClassName + '#' + IntToStr(mOther));
+      end;
+    end;
+    if mControl is TCustomPanel then
+    begin
+      AssertLayout(TWinControl(mControl), mName);
+    end;
+  end;
+end;
+
+/// <summary>ADialog auf Mindestgröße bringen und das Layout prüfen, ohne und mit Vorschau.</summary>
+procedure AssertMinimumLayout(ADialog: TAtlasTaskSetupDialog);
+var
+  mLineHeight: Integer;
+begin
+  ADialog.Width := ADialog.Constraints.MinWidth;
+  ADialog.Height := ADialog.Constraints.MinHeight;
+  // TConstraintSize ist ein Teilbereich: ohne Integer(...) E2532.
+  Assert.AreEqual(Integer(ADialog.Constraints.MinWidth), ADialog.Width);
+  AssertLayout(ADialog, 'ohne Vorschau');
+  Assert.IsTrue(ADialog.List.Height >= TAtlasTaskSetupLayout.cListMinHeight - 1,
+    'Liste behält ihre Mindesthöhe');
+  mLineHeight := ADialog.Canvas.TextHeight('Ag');
+  Assert.IsTrue(ADialog.Header.Height >= 2 * mLineHeight, 'lange Fundzeile bricht um');
+  ADialog.PreviewButton.Click;
+  ADialog.Height := ADialog.Constraints.MinHeight;
+  AssertLayout(ADialog, 'mit Vorschau');
+  Assert.IsTrue(ADialog.List.Height >= TAtlasTaskSetupLayout.cListMinHeight - 1,
+    'Liste behält mit Vorschau ihre Mindesthöhe');
+end;
 
 procedure TAtlasTaskSetupDialogTests.Setup;
 begin
@@ -112,6 +193,77 @@ begin
     mDialog.List.Items[2].Checked := False;
     Assert.IsFalse(mDialog.ApplyButton.Enabled, 'ohne Auswahl nichts anzulegen');
     Assert.IsTrue(Pos('"name"', mDialog.PreviewMemo.Lines.Text) = 0);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTaskSetupDialogTests.NoteColumnFillsRestWidth;
+var
+  mPlan: TAtlasTaskSetupPlan;
+  mModel: IAtlasTaskSetupModel;
+  mDialog: TAtlasTaskSetupDialog;
+  mIndex, mSum: Integer;
+begin
+  mPlan := TAtlasTaskSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
+  mModel := TAtlasTaskSetupModel.Create(mPlan);
+  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets),
+    'Projektaufgaben einrichten', cLongFound);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mDialog.Width := mDialog.Width + mDialog.CurrentPPI;
+    mDialog.List.FitColumns;
+    mSum := 0;
+    for mIndex := 0 to mDialog.List.Columns.Count - 1 do
+    begin
+      Inc(mSum, mDialog.List.Columns[mIndex].Width);
+    end;
+    Assert.IsTrue(mSum <= mDialog.List.ClientWidth, 'Spalten ragen nicht rechts hinaus');
+    Assert.IsTrue(mDialog.List.ClientWidth - mSum < mDialog.CurrentPPI div 4, '„Hinweis“ nimmt die Restbreite');
+    Assert.AreEqual('braucht Parameter', mDialog.List.Items[1].SubItems[2]);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTaskSetupDialogTests.NothingOverlapsAtMinimumSize;
+var
+  mPlan: TAtlasTaskSetupPlan;
+  mModel: IAtlasTaskSetupModel;
+  mDialog: TAtlasTaskSetupDialog;
+begin
+  mPlan := TAtlasTaskSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
+  mModel := TAtlasTaskSetupModel.Create(mPlan);
+  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets),
+    'Projektaufgaben einrichten', cLongFound);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    AssertLayout(mDialog, 'Startgröße');
+    AssertMinimumLayout(mDialog);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTaskSetupDialogTests.NothingOverlapsAtMinimumSizeWith150Percent;
+var
+  mPlan: TAtlasTaskSetupPlan;
+  mModel: IAtlasTaskSetupModel;
+  mDialog: TAtlasTaskSetupDialog;
+  mPPI, mFontHeight: Integer;
+begin
+  mPlan := TAtlasTaskSetup.Scan(TAtlasTaskSetupFake.Path(FRoot, 'App.dproj'), '', nil, FFake.Files);
+  mModel := TAtlasTaskSetupModel.Create(mPlan);
+  mDialog := TAtlasTaskSetupDialog.CreateDialog(nil, mModel, TAtlasTaskSetupTexts.ForDialog(mPlan.Targets),
+    'Projektaufgaben einrichten', cLongFound);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mPPI := mDialog.CurrentPPI;
+    mFontHeight := mDialog.Font.Height;
+    mDialog.ScaleForPPI(mPPI * 3 div 2);
+    Assert.IsTrue(Abs(mDialog.Font.Height) > Abs(mFontHeight), 'Schrift wächst mit');
+    AssertLayout(mDialog, '150 %');
+    AssertMinimumLayout(mDialog);
   finally
     mDialog.Free;
   end;

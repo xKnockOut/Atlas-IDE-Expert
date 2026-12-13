@@ -114,6 +114,7 @@ contains
   Atlas.IDE.Build.Tasks.Shortcuts in 'Source\Tasks\Atlas.IDE.Build.Tasks.Shortcuts.pas',
   Atlas.IDE.Build.Tasks.Hosting.Pickers in 'Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.Pickers.pas',
   Atlas.IDE.Build.Tasks.Hosting.SetupDialog in 'Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupDialog.pas',
+  Atlas.IDE.Build.Tasks.Hosting.SetupLayout in 'Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupLayout.pas',
   Atlas.IDE.Build.Tasks.Launcher in 'Source\Tasks\Atlas.IDE.Build.Tasks.Launcher.pas',
   Atlas.IDE.Build.Tasks.Runner in 'Source\Tasks\Atlas.IDE.Build.Tasks.Runner.pas',
   Atlas.IDE.Build.Tasks.Hosting.Ticker in 'Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.Ticker.pas',

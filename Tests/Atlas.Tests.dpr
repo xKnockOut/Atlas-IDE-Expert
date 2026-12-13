@@ -3379,6 +3379,7 @@ uses
   Atlas.IDE.Build.Tasks.Setup.Flow.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Setup.Flow.Tests.pas',
   Atlas.IDE.Build.Tasks.Setup.Model.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Setup.Model.Tests.pas',
   Atlas.IDE.Build.Tasks.Hosting.SetupDialog in '..\Packages\Atlas.IDE.Build\Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupDialog.pas',
+  Atlas.IDE.Build.Tasks.Hosting.SetupLayout in '..\Packages\Atlas.IDE.Build\Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupLayout.pas',
   Atlas.IDE.Build.Tasks.Hosting.SetupDialog.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Hosting.SetupDialog.Tests.pas',
   Atlas.IDE.Build.Tasks.Runner.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Runner.Tests.pas',
   Atlas.IDE.Build.Tasks.Hosting.OutputGroup.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Hosting.OutputGroup.Tests.pas',
