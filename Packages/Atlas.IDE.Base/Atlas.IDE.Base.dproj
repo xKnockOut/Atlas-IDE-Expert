@@ -197,6 +197,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Helpers.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListBox.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.pas"/>
+        <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Groups.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Rows.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.Sort.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Menus.pas"/>

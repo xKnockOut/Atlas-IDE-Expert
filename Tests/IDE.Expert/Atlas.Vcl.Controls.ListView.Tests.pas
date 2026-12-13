@@ -95,6 +95,7 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Scaling,
+  Atlas.Vcl.Controls.ListView.Groups,
   Atlas.Vcl.Controls.ListView.Rows;
 
 type
@@ -129,13 +130,13 @@ var
   mColors: TAtlasGroupHeaderColors;
 begin
   // Windows malte den Kopf dunkelblau auf den dunklen Grund des IDE-Stils.
-  mColors := TAtlasListView.GroupHeaderColors(cDarkBack, cLightText);
+  mColors := TAtlasListGroups.HeaderColors(cDarkBack, cLightText);
   Assert.AreEqual(Integer(cDarkBack), Integer(mColors.Back), 'Grund der Liste');
   Assert.AreEqual(Integer(cLightText), Integer(mColors.Text), 'Schrift der Liste');
   Assert.IsTrue(TAtlasColorMath.Contrast(TAtlasColor(mColors.Text), TAtlasColor(mColors.Back)) >= 4.5,
     'Text lesbar');
   Assert.AreNotEqual(Integer(mColors.Back), Integer(mColors.Line), 'Linie sichtbar');
-  mColors := TAtlasListView.GroupHeaderColors(clWhite, clBlack);
+  mColors := TAtlasListGroups.HeaderColors(clWhite, clBlack);
   Assert.IsTrue(TAtlasColorMath.Contrast(TAtlasColor(mColors.Text), TAtlasColor(mColors.Back)) >= 4.5,
     'hell lesbar');
 end;
@@ -147,8 +148,8 @@ begin
   mGroup := FList.Groups.Add;
   mGroup.GroupID := 3;
   mGroup.Header := 'Embarcadero · 2';
-  Assert.AreEqual('Embarcadero · 2', FList.GroupHeaderText(3));
-  Assert.AreEqual('', FList.GroupHeaderText(7), 'unbekannte Gruppe');
+  Assert.AreEqual('Embarcadero · 2', TAtlasListGroups.HeaderText(FList, 3));
+  Assert.AreEqual('', TAtlasListGroups.HeaderText(FList, 7), 'unbekannte Gruppe');
 end;
 
 procedure TAtlasListViewTests.GroupHeaderIsDrawnByTheList;
