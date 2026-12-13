@@ -217,6 +217,14 @@ begin
   end;
 end;
 
+/// <summary>Hängt eine Ebene an. Über SetLength statt Result + [..]: das Verketten von Interface-Arrays steht im
+/// Verdacht, den Win64-Compiler abstürzen zu lassen (F2084).</summary>
+procedure AppendLevel(var ALevels: TArray<IOTABuildConfiguration>; const ALevel: IOTABuildConfiguration);
+begin
+  SetLength(ALevels, Length(ALevels) + 1);
+  ALevels[High(ALevels)] := ALevel;
+end;
+
 /// <summary>Ebenen in der Reihenfolge, in der MSBuild sie für die Ebene auswertet, die spezifischste zuerst:
 /// Konfiguration mit Plattform, die Konfigurationskette über Parent bis vor die Basis, die Basis mit Plattform, die
 /// Basis. Leer ohne Ebene.</summary>
@@ -235,12 +243,12 @@ begin
   begin
     if APlatform <> '' then
     begin
-      Result := Result + [LevelOf(AProject, False, AConfig, APlatform)];
+      AppendLevel(Result, LevelOf(AProject, False, AConfig, APlatform));
     end;
     mLevel := LevelOf(AProject, False, AConfig, '');
     while (mLevel <> nil) and (mLevel.Parent <> nil) do
     begin
-      Result := Result + [mLevel];
+      AppendLevel(Result, mLevel);
       mLevel := mLevel.Parent;
     end;
   end;
@@ -249,12 +257,12 @@ begin
     mLevel := LevelOf(AProject, True, '', APlatform);
     if mLevel <> nil then
     begin
-      Result := Result + [mLevel];
+      AppendLevel(Result, mLevel);
     end;
   end;
   if mBase <> nil then
   begin
-    Result := Result + [mBase];
+    AppendLevel(Result, mBase);
   end;
 end;
 
