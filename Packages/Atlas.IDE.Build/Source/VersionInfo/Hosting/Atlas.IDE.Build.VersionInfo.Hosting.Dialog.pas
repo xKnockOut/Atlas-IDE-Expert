@@ -7,6 +7,8 @@
 //   nimmt die Abweichungen der Zeile zurück, „Abweichung entfernen“ macht die Zelle wieder geerbt.
 // - Der Dialog rechnet nichts selbst: Prüfung und Pläne kommen aus TAtlasVersionInfoLogic, geschrieben wird über
 //   OnWrite in die Projektoptionen der IDE. Danach zeigt er den Stand nach den Schreibaufträgen.
+// - Eine Zelle wählen zeichnet nur die alte und die neue Zeile neu, Überfahren nur den Hinweis darunter; gefüllt
+//   wird die Liste nur nach dem Schreiben (#3883, sonst flackerte die Tabelle bei jedem Klick).
 
 interface
 
@@ -117,6 +119,7 @@ type
     procedure BeginEdit;
     property Table: TAtlasVersionTable read FTable;
     property Editor: TAtlasVersionCellEditor read FEditor;
+    property List: TAtlasListView read FList;
     property OnWrite: TAtlasVersionInfoWrite read FOnWrite write FOnWrite;
   end;
 
@@ -370,12 +373,15 @@ begin
 end;
 
 procedure TAtlasVersionInfoDialog.SelectCell(ARow, AColumn: Integer);
+var
+  mOldRow: Integer;
 begin
   if (ARow < 0) or (ARow > High(FTable.Rows)) or (AColumn < 0) or (AColumn > High(FTable.Columns)) then
   begin
     Exit;
   end;
   FEditor.Cancel;
+  mOldRow := FCursor.Row;
   FCursor.Row := ARow;
   FCursor.Column := AColumn;
   if ARow < FList.Items.Count then
@@ -383,8 +389,11 @@ begin
     FList.Selected := FList.Items[ARow];
     FList.ItemFocused := FList.Items[ARow];
   end;
-  FList.Invalidate;
+  // Gewählt ist eine Zelle: Wechselt nur die Spalte, zeichnet die Liste selbst nichts neu.
+  FList.InvalidateRow(mOldRow);
+  FList.InvalidateRow(ARow);
   UpdateButtons;
+
 end;
 
 function TAtlasVersionInfoDialog.CanSetForAll: Boolean;
