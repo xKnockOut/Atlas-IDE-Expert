@@ -34,6 +34,13 @@ type
     procedure Forget(ANew: Boolean);
     procedure DropProject(const AProject: string);
     function FindRow(const AView: TAtlasProjectOptionsView; const AOption: string): Integer;
+    /// <summary>Spalte gehört zum Projekt des Eintrags und hat eine Ebene in der IDE.</summary>
+    function OverlaysColumn(const ASite: TAtlasProjectOptionSite;
+      const AEntry: TAtlasProjectOptionJournalEntry): Boolean;
+    /// <summary>Eine Zelle mit dem Wert aus der IDE belegen; legt die Zeile bei Bedarf an (ARow).</summary>
+    procedure OverlayCell(var AView: TAtlasProjectOptionsView; var ARow: Integer; AColumn: Integer;
+      const AEntry: TAtlasProjectOptionJournalEntry);
+    procedure OverlayEntry(var AView: TAtlasProjectOptionsView; const AEntry: TAtlasProjectOptionJournalEntry);
   public
     constructor Create(const AStore: TAtlasProjectOptionsStore);
     destructor Destroy; override;
@@ -256,11 +263,6 @@ end;
 function TAtlasProjectOptionsSession.Overlay(const AView: TAtlasProjectOptionsView): TAtlasProjectOptionsView;
 var
   mEntry: TAtlasProjectOptionJournalEntry;
-  mColumn, mRow: Integer;
-  mSite: TAtlasProjectOptionSite;
-  mValue: string;
-  mFound: Boolean;
-  mNewRow: TAtlasProjectOptionRow;
 begin
   Result := AView;
   Result.Columns := Copy(AView.Columns);
@@ -271,51 +273,82 @@ begin
   end;
   for mEntry in FJournal do
   begin
-    mRow := FindRow(Result, mEntry.Option);
-    for mColumn := 0 to High(Result.Columns) do
+    OverlayEntry(Result, mEntry);
+  end;
+end;
+
+procedure TAtlasProjectOptionsSession.OverlayEntry(var AView: TAtlasProjectOptionsView;
+  const AEntry: TAtlasProjectOptionJournalEntry);
+var
+  mColumn, mRow: Integer;
+begin
+  mRow := FindRow(AView, AEntry.Option);
+  for mColumn := 0 to High(AView.Columns) do
+  begin
+    if OverlaysColumn(SiteOf(AView.Columns[mColumn]), AEntry) then
     begin
-      mSite := SiteOf(Result.Columns[mColumn]);
-      if not SameText(mSite.Project, mEntry.Site.Project) or not (mSite.IsBase or (mSite.Config <> ''))
-        or not FStore.HasSite(mSite) then
-      begin
-        Continue;
-      end;
-      // Nirgends gesetzt ist etwas anderes als auf '' gesetzt: Die Zelle ist dann nicht vorhanden.
-      mValue := '';
-      mFound := FStore.Effective(mSite, mEntry.Option, mValue);
-      if not mFound then
-      begin
-        mValue := '';
-      end;
-      if (mRow < 0) and not mFound then
-      begin
-        Continue;
-      end;
-      if mRow < 0 then
-      begin
-        mNewRow := Default(TAtlasProjectOptionRow);
-        mNewRow.Name := mEntry.Option;
-        mNewRow.Group := TAtlasProjectOptionGroup.Other;
-        mNewRow.IsList := mValue.Contains(';');
-        SetLength(mNewRow.Cells, Length(Result.Columns));
-        Result.Rows := Result.Rows + [mNewRow];
-        mRow := High(Result.Rows);
-      end;
-      if mColumn >= Length(Result.Rows[mRow].Cells) then
-      begin
-        SetLength(Result.Rows[mRow].Cells, Length(Result.Columns));
-      end;
-      Result.Rows[mRow].Cells[mColumn].Present := mFound;
-      Result.Rows[mRow].Cells[mColumn].Value := mValue;
-      if SameSite(mSite, mEntry.Site) then
-      begin
-        Result.Rows[mRow].Cells[mColumn].Pending := True;
-      end;
+      OverlayCell(AView, mRow, mColumn, AEntry);
     end;
-    if mRow >= 0 then
+  end;
+  if mRow >= 0 then
+  begin
+    AView.Rows[mRow].Differs := CellsDiffer(AView.Rows[mRow].Cells);
+  end;
+end;
+
+function TAtlasProjectOptionsSession.OverlaysColumn(const ASite: TAtlasProjectOptionSite;
+  const AEntry: TAtlasProjectOptionJournalEntry): Boolean;
+begin
+  Result := SameText(ASite.Project, AEntry.Site.Project) and (ASite.IsBase or (ASite.Config <> ''))
+    and FStore.HasSite(ASite);
+end;
+
+/// <summary>Zeile einer Option, die die Antwort des Servers nicht kennt, unter „Sonstige“ anhängen.</summary>
+function AppendOtherRow(var AView: TAtlasProjectOptionsView; const AOption, AValue: string): Integer;
+var
+  mNewRow: TAtlasProjectOptionRow;
+begin
+  mNewRow := Default(TAtlasProjectOptionRow);
+  mNewRow.Name := AOption;
+  mNewRow.Group := TAtlasProjectOptionGroup.Other;
+  mNewRow.IsList := AValue.Contains(';');
+  SetLength(mNewRow.Cells, Length(AView.Columns));
+  AView.Rows := AView.Rows + [mNewRow];
+  Result := High(AView.Rows);
+end;
+
+procedure TAtlasProjectOptionsSession.OverlayCell(var AView: TAtlasProjectOptionsView; var ARow: Integer;
+  AColumn: Integer; const AEntry: TAtlasProjectOptionJournalEntry);
+var
+  mSite: TAtlasProjectOptionSite;
+  mValue: string;
+  mFound: Boolean;
+begin
+  mSite := SiteOf(AView.Columns[AColumn]);
+  // Nirgends gesetzt ist etwas anderes als auf '' gesetzt: Die Zelle ist dann nicht vorhanden.
+  mValue := '';
+  mFound := FStore.Effective(mSite, AEntry.Option, mValue);
+  if not mFound then
+  begin
+    mValue := '';
+  end;
+  if ARow < 0 then
+  begin
+    if not mFound then
     begin
-      Result.Rows[mRow].Differs := CellsDiffer(Result.Rows[mRow].Cells);
+      Exit;
     end;
+    ARow := AppendOtherRow(AView, AEntry.Option, mValue);
+  end;
+  if AColumn >= Length(AView.Rows[ARow].Cells) then
+  begin
+    SetLength(AView.Rows[ARow].Cells, Length(AView.Columns));
+  end;
+  AView.Rows[ARow].Cells[AColumn].Present := mFound;
+  AView.Rows[ARow].Cells[AColumn].Value := mValue;
+  if SameSite(mSite, AEntry.Site) then
+  begin
+    AView.Rows[ARow].Cells[AColumn].Pending := True;
   end;
 end;
 

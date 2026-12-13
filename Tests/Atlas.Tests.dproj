@@ -5404,6 +5404,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Grid.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Grid.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.View.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.ProjectChanges.View.Tests.pas"/>

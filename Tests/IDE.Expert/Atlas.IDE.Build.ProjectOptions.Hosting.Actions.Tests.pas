@@ -125,17 +125,8 @@ end;
 
 class function TAtlasProjectOptionActionsTests.Has(const AActions: TArray<TAtlasProjectOptionAction>;
   AAction: TAtlasProjectOptionAction): Boolean;
-var
-  mAction: TAtlasProjectOptionAction;
 begin
-  Result := False;
-  for mAction in AActions do
-  begin
-    if mAction = AAction then
-    begin
-      Result := True;
-    end;
-  end;
+  Result := TAtlasProjectOptionActions.Offers(AActions, AAction);
 end;
 
 function TAtlasProjectOptionActionsTests.OneProjectView: TAtlasProjectOptionsView;

@@ -79,7 +79,8 @@ const
     '"rows":[' +
     '{"name":"DCC_Define","group":"defines","list":true,"differs":true,"cells":[' +
     '{"present":true,"value":"DEBUG;TRACE","origin":"Konfiguration Debug","differs":true,"onlyHere":["DEBUG"]},' +
-    '{"present":true,"value":"RELEASE;TRACE","origin":"Konfiguration Release","differs":true,"onlyHere":["RELEASE"]}]},' +
+    '{"present":true,"value":"RELEASE;TRACE","origin":"Konfiguration Release","differs":true,' +
+    '"onlyHere":["RELEASE"]}]},' +
     '{"name":"DCC_Optimize","group":"compiler","list":false,"differs":false,"cells":[' +
     '{"present":true,"value":"false","origin":"Projekt","differs":false,"onlyHere":[]},' +
     '{"present":true,"value":"false","origin":"Projekt","differs":false,"onlyHere":[]}]},' +
@@ -130,17 +131,8 @@ begin
 end;
 
 function Has(const AActions: TArray<TAtlasProjectOptionAction>; AAction: TAtlasProjectOptionAction): Boolean;
-var
-  mAction: TAtlasProjectOptionAction;
 begin
-  Result := False;
-  for mAction in AActions do
-  begin
-    if mAction = AAction then
-    begin
-      Result := True;
-    end;
-  end;
+  Result := TAtlasProjectOptionActions.Offers(AActions, AAction);
 end;
 
 function Projects(const AFiles: array of string): TArray<string>;
@@ -163,7 +155,7 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects(['C:\P\App.dproj']), SampleView);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-    Assert.AreEqual(3, Integer(Length(mDialog.Shown)));
+    Assert.AreEqual(3, Integer(Length(mDialog.Grid.Shown)));
     Assert.AreEqual(1, Integer(Length(mDialog.SelectedProjects)));
   finally
     mDialog.Free;
@@ -178,10 +170,10 @@ begin
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.SetFilter(True, '');
-    Assert.AreEqual(2, Integer(Length(mDialog.Shown)));
-    Assert.AreEqual('DCC_Define', mDialog.Shown[0].Name);
+    Assert.AreEqual(2, Integer(Length(mDialog.Grid.Shown)));
+    Assert.AreEqual('DCC_Define', mDialog.Grid.Shown[0].Name);
     mDialog.SetFilter(False, '');
-    Assert.AreEqual(3, Integer(Length(mDialog.Shown)));
+    Assert.AreEqual(3, Integer(Length(mDialog.Grid.Shown)));
   finally
     mDialog.Free;
   end;
@@ -195,8 +187,8 @@ begin
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.SetFilter(False, 'optimize');
-    Assert.AreEqual(1, Integer(Length(mDialog.Shown)));
-    Assert.AreEqual('DCC_Optimize', mDialog.Shown[0].Name);
+    Assert.AreEqual(1, Integer(Length(mDialog.Grid.Shown)));
+    Assert.AreEqual('DCC_Optimize', mDialog.Grid.Shown[0].Name);
   finally
     mDialog.Free;
   end;
@@ -211,7 +203,7 @@ begin
   try
     TAtlasDialogSmoke.Realize(mDialog);
     // Spalte 0 und 1 sind Gruppe und Option, die Werte beginnen bei Spalte 2.
-    mHint := mDialog.CellHint(0, 3);
+    mHint := mDialog.Grid.CellHint(0, 3);
     Assert.Contains(mHint, 'DCC_Define');
     Assert.Contains(mHint, 'Release');
     Assert.Contains(mHint, 'RELEASE; TRACE');
@@ -228,8 +220,8 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects(['C:\P\App.dproj']), SampleView);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    Assert.AreNotEqual('', mDialog.CellHint(2, 2));
-    Assert.DoesNotContain(mDialog.CellHint(2, 2), 'x.exe');
+    Assert.AreNotEqual('', mDialog.Grid.CellHint(2, 2));
+    Assert.DoesNotContain(mDialog.Grid.CellHint(2, 2), 'x.exe');
   finally
     mDialog.Free;
   end;
@@ -242,11 +234,11 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects(['C:\P\App.dproj']), SampleView);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    Assert.AreEqual('', mDialog.CellHint(-1, 2), 'keine Zeile');
-    Assert.AreEqual('', mDialog.CellHint(0, 0), 'Gruppenspalte');
-    Assert.AreEqual('', mDialog.CellHint(0, 1), 'Optionsspalte');
-    Assert.AreEqual('', mDialog.CellHint(9, 2), 'Zeile hinter dem Ende');
-    Assert.AreEqual('', mDialog.CellHint(0, 9), 'Spalte hinter dem Ende');
+    Assert.AreEqual('', mDialog.Grid.CellHint(-1, 2), 'keine Zeile');
+    Assert.AreEqual('', mDialog.Grid.CellHint(0, 0), 'Gruppenspalte');
+    Assert.AreEqual('', mDialog.Grid.CellHint(0, 1), 'Optionsspalte');
+    Assert.AreEqual('', mDialog.Grid.CellHint(9, 2), 'Zeile hinter dem Ende');
+    Assert.AreEqual('', mDialog.Grid.CellHint(0, 9), 'Spalte hinter dem Ende');
   finally
     mDialog.Free;
   end;
@@ -263,9 +255,9 @@ begin
     mView := SampleView;
     SetLength(mView.Rows, 1);
     mDialog.ShowView(mView);
-    Assert.AreEqual(1, Integer(Length(mDialog.Shown)));
+    Assert.AreEqual(1, Integer(Length(mDialog.Grid.Shown)));
     mDialog.ShowError('Fehler');
-    Assert.AreEqual(1, Integer(Length(mDialog.Shown)), 'ein Fehler lässt die Tabelle stehen');
+    Assert.AreEqual(1, Integer(Length(mDialog.Grid.Shown)), 'ein Fehler lässt die Tabelle stehen');
   finally
     mDialog.Free;
   end;
@@ -324,12 +316,12 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    Assert.IsFalse(mDialog.Shown[cOptimizeRow].Cells[0].Pending);
-    mDialog.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'TRUE');
-    Assert.AreEqual('DCC_Optimize', mDialog.Shown[cOptimizeRow].Name);
-    Assert.IsTrue(mDialog.Shown[cOptimizeRow].Cells[0].Pending, 'geänderte Zelle markiert');
-    Assert.AreEqual('true', mDialog.Shown[cOptimizeRow].Cells[0].Value, 'normalisiert und aus der IDE');
-    Assert.IsFalse(mDialog.Shown[cOptimizeRow].Cells[1].Pending, 'Release unverändert');
+    Assert.IsFalse(mDialog.Grid.Shown[cOptimizeRow].Cells[0].Pending);
+    mDialog.Grid.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'TRUE');
+    Assert.AreEqual('DCC_Optimize', mDialog.Grid.Shown[cOptimizeRow].Name);
+    Assert.IsTrue(mDialog.Grid.Shown[cOptimizeRow].Cells[0].Pending, 'geänderte Zelle markiert');
+    Assert.AreEqual('true', mDialog.Grid.Shown[cOptimizeRow].Cells[0].Value, 'normalisiert und aus der IDE');
+    Assert.IsFalse(mDialog.Grid.Shown[cOptimizeRow].Cells[1].Pending, 'Release unverändert');
     // Genau prüfen: Assert.Contains ignoriert Groß-/Kleinschreibung und ließe 'TRUE' durch.
     Assert.IsTrue(mStore.OwnValue(TAtlasProjectOptionsStoreDouble.Site(cApp, 'Debug', 'Win32'), 'DCC_Optimize',
       mValue), 'eigener Wert auf Debug · Win32');
@@ -358,15 +350,15 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp, cTool]), TwoProjectView, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    mActions := mDialog.MenuActions(0, cDebugColumn);
+    mActions := mDialog.Grid.MenuActions(0, cDebugColumn);
     Assert.IsTrue(Has(mActions, TAtlasProjectOptionAction.Edit), 'Bearbeiten');
     Assert.IsTrue(Has(mActions, TAtlasProjectOptionAction.MoveToBase), 'Auf Basis übernehmen');
     Assert.IsTrue(Has(mActions, TAtlasProjectOptionAction.CopyToAll), 'In alle Spalten übernehmen');
     Assert.IsTrue(Has(mActions, TAtlasProjectOptionAction.ResetToInherited), 'Zurücksetzen');
     Assert.IsTrue(Has(mActions, TAtlasProjectOptionAction.TakeFromOther), 'aus dem anderen Projekt');
-    mDialog.RunAction(0, cDebugColumn, TAtlasProjectOptionAction.TakeFromOther, '');
-    Assert.AreEqual('true', mDialog.Shown[0].Cells[0].Value);
-    Assert.IsTrue(mDialog.Shown[0].Cells[0].Pending);
+    mDialog.Grid.RunAction(0, cDebugColumn, TAtlasProjectOptionAction.TakeFromOther, '');
+    Assert.AreEqual('true', mDialog.Grid.Shown[0].Cells[0].Value);
+    Assert.IsTrue(mDialog.Grid.Shown[0].Cells[0].Pending);
   finally
     mDialog.Free;
     mSession.Free;
@@ -386,11 +378,11 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    mActions := mDialog.MenuActions(cOptimizeRow, cDebugColumn);
+    mActions := mDialog.Grid.MenuActions(cOptimizeRow, cDebugColumn);
     Assert.IsTrue(Has(mActions, TAtlasProjectOptionAction.Edit));
     Assert.IsFalse(Has(mActions, TAtlasProjectOptionAction.ResetToInherited), 'geerbt: nichts zurückzusetzen');
     Assert.IsFalse(Has(mActions, TAtlasProjectOptionAction.TakeFromOther), 'nur ein Projekt');
-    Assert.AreEqual(0, Integer(Length(mDialog.MenuActions(cOptimizeRow, 1))), 'Optionsspalte');
+    Assert.AreEqual(0, Integer(Length(mDialog.Grid.MenuActions(cOptimizeRow, 1))), 'Optionsspalte');
   finally
     mDialog.Free;
     mSession.Free;
@@ -411,10 +403,10 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    Assert.DoesNotContain(mDialog.CellHint(cOptimizeRow, cDebugColumn), mNote);
-    mDialog.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
-    Assert.Contains(mDialog.CellHint(cOptimizeRow, cDebugColumn), mNote);
-    Assert.DoesNotContain(mDialog.CellHint(cOptimizeRow, cDebugColumn + 1), mNote);
+    Assert.DoesNotContain(mDialog.Grid.CellHint(cOptimizeRow, cDebugColumn), mNote);
+    mDialog.Grid.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
+    Assert.Contains(mDialog.Grid.CellHint(cOptimizeRow, cDebugColumn), mNote);
+    Assert.DoesNotContain(mDialog.Grid.CellHint(cOptimizeRow, cDebugColumn + 1), mNote);
   finally
     mDialog.Free;
     mSession.Free;
@@ -435,10 +427,10 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    mDialog.RunAction(2, cDebugColumn + 1, TAtlasProjectOptionAction.ResetToInherited, '');
-    Assert.IsFalse(mDialog.Shown[2].Cells[1].Present, 'nirgends mehr gesetzt');
-    Assert.IsTrue(mDialog.Shown[2].Cells[1].Pending, 'trotzdem markiert');
-    Assert.Contains(mDialog.CellHint(2, cDebugColumn + 1),
+    mDialog.Grid.RunAction(2, cDebugColumn + 1, TAtlasProjectOptionAction.ResetToInherited, '');
+    Assert.IsFalse(mDialog.Grid.Shown[2].Cells[1].Present, 'nirgends mehr gesetzt');
+    Assert.IsTrue(mDialog.Grid.Shown[2].Cells[1].Pending, 'trotzdem markiert');
+    Assert.Contains(mDialog.Grid.CellHint(2, cDebugColumn + 1),
       TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.PendingNote));
   finally
     mDialog.Free;
@@ -460,12 +452,12 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    mDialog.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
-    mDialog.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'false');
+    mDialog.Grid.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
+    mDialog.Grid.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'false');
     Assert.IsTrue(mDialog.DiscardButton.Enabled);
     mDialog.DiscardButton.Click;
     Assert.AreEqual(mBefore, mStore.Snapshot, 'neuer eigener Wert entfernt');
-    Assert.IsFalse(mDialog.Shown[cOptimizeRow].Cells[0].Pending);
+    Assert.IsFalse(mDialog.Grid.Shown[cOptimizeRow].Cells[0].Pending);
     Assert.IsFalse(mDialog.DiscardButton.Enabled);
     Assert.IsFalse(mDialog.SaveButton.Enabled);
   finally
@@ -487,7 +479,7 @@ begin
   try
     TAtlasDialogSmoke.Realize(mDialog);
     Assert.IsFalse(mDialog.SaveButton.Enabled, 'nichts geändert');
-    mDialog.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
+    mDialog.Grid.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
     Assert.IsTrue(mDialog.SaveButton.Enabled);
     mDialog.SaveButton.Click;
     Assert.AreEqual(1, mStore.SaveCount);
@@ -510,11 +502,11 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    mDialog.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
+    mDialog.Grid.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
     // Der Server liefert bis zum Speichern den Plattenstand (false).
     mDialog.ShowView(SampleView);
-    Assert.AreEqual('true', mDialog.Shown[cOptimizeRow].Cells[0].Value);
-    Assert.IsTrue(mDialog.Shown[cOptimizeRow].Cells[0].Pending);
+    Assert.AreEqual('true', mDialog.Grid.Shown[cOptimizeRow].Cells[0].Value);
+    Assert.IsTrue(mDialog.Grid.Shown[cOptimizeRow].Cells[0].Pending);
   finally
     mDialog.Free;
     mSession.Free;
@@ -532,14 +524,14 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    Assert.AreEqual(0, Integer(Length(mDialog.MenuActions(cOptimizeRow, cDebugColumn))));
-    mDialog.EditCell(cOptimizeRow, cDebugColumn);
-    mDialog.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
-    Assert.IsFalse(mDialog.Shown[cOptimizeRow].Cells[0].Pending);
+    Assert.AreEqual(0, Integer(Length(mDialog.Grid.MenuActions(cOptimizeRow, cDebugColumn))));
+    mDialog.Grid.EditCell(cOptimizeRow, cDebugColumn);
+    mDialog.Grid.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
+    Assert.IsFalse(mDialog.Grid.Shown[cOptimizeRow].Cells[0].Pending);
     Assert.IsFalse(mDialog.SaveButton.Enabled);
     // Sitzung zurückgenommen: ebenso nur lesend.
     mDialog.DetachSession;
-    Assert.AreEqual(0, Integer(Length(mDialog.MenuActions(cOptimizeRow, cDebugColumn))));
+    Assert.AreEqual(0, Integer(Length(mDialog.Grid.MenuActions(cOptimizeRow, cDebugColumn))));
   finally
     mDialog.Free;
     mSession.Free;
@@ -548,8 +540,8 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    Assert.AreEqual(0, Integer(Length(mDialog.MenuActions(cOptimizeRow, cDebugColumn))));
-    mDialog.EditCell(cOptimizeRow, cDebugColumn);
+    Assert.AreEqual(0, Integer(Length(mDialog.Grid.MenuActions(cOptimizeRow, cDebugColumn))));
+    mDialog.Grid.EditCell(cOptimizeRow, cDebugColumn);
   finally
     mDialog.Free;
   end;
@@ -570,11 +562,11 @@ begin
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), mView, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    mDialog.RunAction(0, cDebugColumn, TAtlasProjectOptionAction.Edit, ' src ; ; lib ;');
+    mDialog.Grid.RunAction(0, cDebugColumn, TAtlasProjectOptionAction.Edit, ' src ; ; lib ;');
     Assert.IsTrue(mStore.OwnValue(TAtlasProjectOptionsStoreDouble.Site(cApp, 'Debug', 'Win32'),
       'DCC_UnitSearchPath', mValue), 'eigener Wert auf Debug · Win32');
     Assert.AreEqual('src;lib', mValue);
-    Assert.IsTrue(mDialog.Shown[0].Cells[0].Pending);
+    Assert.IsTrue(mDialog.Grid.Shown[0].Cells[0].Pending);
   finally
     mDialog.Free;
     mSession.Free;

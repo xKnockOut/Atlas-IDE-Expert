@@ -44,7 +44,8 @@ type
     class function OwnValueSet(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform,
       AOption: string; out AValue: string): Boolean; static;
     /// <summary>Wirksamer Wert mit Vererbung (#3875), Reihenfolge Plattform › Konfiguration › Basis-Plattform ›
-    /// Basis: True, sobald die Option auf der Ebene oder einer Elternebene gesetzt ist, auch auf ''; False (AValue '') ohne Ebene oder wenn sie nirgends in der Kette gesetzt ist.
+    /// Basis: True, sobald die Option auf der Ebene oder einer Elternebene gesetzt ist, auch auf ''; False
+    /// (AValue '') ohne Ebene oder wenn sie nirgends in der Kette gesetzt ist.
     /// </summary>
     class function EffectiveValue(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform,
       AOption: string; out AValue: string): Boolean; static;

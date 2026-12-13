@@ -107,8 +107,9 @@ type
   TAtlasOptionOwnValue = reference to function(const ASite: TAtlasProjectOptionSite; const AOption: string;
     out AValue: string): Boolean;
   /// <summary>Wirksamer Wert mit Vererbung (Plattform › Konfiguration › Basis-Plattform › Basis). True, sobald die
-  /// Option auf der Ebene oder einer Elternebene gesetzt ist, auch auf ''. False, wenn sie in der ganzen Kette nirgends gesetzt
-  /// ist oder die Ebene fehlt; AValue ist dann ''. Ob es die Ebene gibt, beantwortet nur HasSite.</summary>
+  /// Option auf der Ebene oder einer Elternebene gesetzt ist, auch auf ''. False, wenn sie in der ganzen Kette
+  /// nirgends gesetzt ist oder die Ebene fehlt; AValue ist dann ''. Ob es die Ebene gibt, beantwortet nur
+  /// HasSite.</summary>
   TAtlasOptionEffective = reference to function(const ASite: TAtlasProjectOptionSite; const AOption: string;
     out AValue: string): Boolean;
   /// <summary>Wert auf der Ebene setzen.</summary>

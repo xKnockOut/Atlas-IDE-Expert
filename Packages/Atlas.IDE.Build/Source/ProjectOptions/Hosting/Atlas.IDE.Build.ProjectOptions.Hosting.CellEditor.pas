@@ -30,6 +30,9 @@ type
     procedure SetValue(const AValue: string);
     procedure OkClick(Sender: TObject);
     procedure FolderClick(Sender: TObject);
+    procedure BuildChoice(AKind: TAtlasOptionValueKind; const AChoices: TArray<string>);
+    procedure BuildList;
+    procedure BuildText(AKind: TAtlasOptionValueKind);
   public
     constructor CreateEditor(AOwner: TComponent; AKind: TAtlasOptionValueKind; const AName, AValue: string;
       const AChoices: TArray<string>);
@@ -69,8 +72,6 @@ const
 constructor TAtlasProjectOptionCellEditor.CreateEditor(AOwner: TComponent; AKind: TAtlasOptionValueKind;
   const AName, AValue: string; const AChoices: TArray<string>);
 var
-  mRow: TPanel;
-  mButton: TButton;
   mButtons: TAtlasButtonRow;
 begin
   FKind := AKind;
@@ -79,50 +80,11 @@ begin
     cEditorWidth);
   case AKind of
     TAtlasOptionValueKind.YesNo, TAtlasOptionValueKind.Choice:
-      begin
-        mRow := AddRow(cLineHeight);
-        FCombo := TComboBox.Create(Self);
-        FCombo.Parent := mRow;
-        FCombo.Align := alClient;
-        // Ja/Nein nur aus der Liste; eine Aufzählung darf man tippen, OK prüft sie.
-        if AKind = TAtlasOptionValueKind.YesNo then
-        begin
-          FCombo.Style := csDropDownList;
-        end
-        else
-        begin
-          FCombo.Style := csDropDown;
-        end;
-        FCombo.Items.AddStrings(AChoices);
-      end;
+      BuildChoice(AKind, AChoices);
     TAtlasOptionValueKind.List:
-      begin
-        AddLabel(AddRow(cNoteHeight), TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.ListHint));
-        mRow := AddRow(cMemoHeight);
-        FMemo := TMemo.Create(Self);
-        FMemo.Parent := mRow;
-        FMemo.Align := alClient;
-        FMemo.ScrollBars := ssBoth;
-        FMemo.WordWrap := False;
-      end;
-  else
-    begin
-      mRow := AddRow(cLineHeight);
-      if AKind = TAtlasOptionValueKind.Path then
-      begin
-        mButton := TButton.Create(Self);
-        mButton.Parent := mRow;
-        mButton.Caption := TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.ChooseFolder);
-        mButton.Width := ScaleValue(cFolderButtonWidth);
-        mButton.Align := alRight;
-        mButton.AlignWithMargins := True;
-        mButton.Margins.SetBounds(ScaleValue(cGap), 0, 0, 0);
-        mButton.OnClick := FolderClick;
-      end;
-      FEdit := TEdit.Create(Self);
-      FEdit.Parent := mRow;
-      FEdit.Align := alClient;
-    end;
+      BuildList;
+    TAtlasOptionValueKind.Text, TAtlasOptionValueKind.Path:
+      BuildText(AKind);
   end;
   FNote := AddNote(cNoteHeight);
   FNote.ShowAccelChar := False;
@@ -133,6 +95,61 @@ begin
   FitHeight;
   SetValue(AValue);
   ActiveControl := ValueControl;
+end;
+
+procedure TAtlasProjectOptionCellEditor.BuildChoice(AKind: TAtlasOptionValueKind; const AChoices: TArray<string>);
+var
+  mRow: TPanel;
+begin
+  mRow := AddRow(cLineHeight);
+  FCombo := TComboBox.Create(Self);
+  FCombo.Parent := mRow;
+  FCombo.Align := alClient;
+  // Ja/Nein nur aus der Liste; eine Aufzählung darf man tippen, OK prüft sie.
+  if AKind = TAtlasOptionValueKind.YesNo then
+  begin
+    FCombo.Style := csDropDownList;
+  end
+  else
+  begin
+    FCombo.Style := csDropDown;
+  end;
+  FCombo.Items.AddStrings(AChoices);
+end;
+
+procedure TAtlasProjectOptionCellEditor.BuildList;
+var
+  mRow: TPanel;
+begin
+  AddLabel(AddRow(cNoteHeight), TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.ListHint));
+  mRow := AddRow(cMemoHeight);
+  FMemo := TMemo.Create(Self);
+  FMemo.Parent := mRow;
+  FMemo.Align := alClient;
+  FMemo.ScrollBars := ssBoth;
+  FMemo.WordWrap := False;
+end;
+
+procedure TAtlasProjectOptionCellEditor.BuildText(AKind: TAtlasOptionValueKind);
+var
+  mRow: TPanel;
+  mButton: TButton;
+begin
+  mRow := AddRow(cLineHeight);
+  if AKind = TAtlasOptionValueKind.Path then
+  begin
+    mButton := TButton.Create(Self);
+    mButton.Parent := mRow;
+    mButton.Caption := TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.ChooseFolder);
+    mButton.Width := ScaleValue(cFolderButtonWidth);
+    mButton.Align := alRight;
+    mButton.AlignWithMargins := True;
+    mButton.Margins.SetBounds(ScaleValue(cGap), 0, 0, 0);
+    mButton.OnClick := FolderClick;
+  end;
+  FEdit := TEdit.Create(Self);
+  FEdit.Parent := mRow;
+  FEdit.Align := alClient;
 end;
 
 function TAtlasProjectOptionCellEditor.ValueControl: TWinControl;

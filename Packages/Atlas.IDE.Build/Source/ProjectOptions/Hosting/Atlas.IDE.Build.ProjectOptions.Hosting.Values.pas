@@ -7,7 +7,8 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.StrUtils;
 
 type
   {$SCOPEDENUMS ON}
@@ -17,8 +18,8 @@ type
 
   TAtlasProjectOptionValues = class
   public
-    /// <summary>Werteart: bekannte Aufzählung (auch Warnungsoptionen true/false/error) → Choice; Wert true/false → YesNo; Name auf Path/Output/Dir oder
-    /// DCC_UnitSearchPath → Path; Liste → List; sonst Text.</summary>
+    /// <summary>Werteart: bekannte Aufzählung (auch Warnungsoptionen true/false/error) → Choice; Wert
+    /// true/false → YesNo; Name auf Path/Output/Dir oder DCC_UnitSearchPath → Path; Liste → List; sonst Text.</summary>
     class function KindOf(const AName: string; AIsList: Boolean; const ASample: string): TAtlasOptionValueKind;
       static;
     /// <summary>Erlaubte Werte einer bekannten Aufzählung; leer, wenn die Option keine ist.</summary>
@@ -26,8 +27,10 @@ type
     /// <summary>YesNo → 'true'/'false'; List und Path: Einträge getrimmt, leere weg, mit ';'; Choice getrimmt;
     /// Text unverändert. Leere Eingabe bleibt ''. Mit AName nimmt Choice die Schreibweise der Tabelle
     /// (ERROR → error, release → Release).</summary>
-    class function Normalize(AKind: TAtlasOptionValueKind; const AText: string; const AName: string = ''): string;
-      static;
+    class function Normalize(AKind: TAtlasOptionValueKind; const AText: string; const AName: string): string;
+      overload; static;
+    /// <summary>Wie Normalize mit leerem Namen: Choice bleibt nur getrimmt.</summary>
+    class function Normalize(AKind: TAtlasOptionValueKind; const AText: string): string; overload; static;
     /// <summary>Eingabe prüfen; leer ist immer gültig (setzt '' auf der Ebene). Bei Fehler enthält AError die
     /// erlaubten Werte, durch „; “ getrennt; die Oberfläche baut daraus die Meldung.</summary>
     class function Validate(AKind: TAtlasOptionValueKind; const AName, AText: string; out AError: string): Boolean;
@@ -39,6 +42,10 @@ implementation
 const
   cTrue = 'true';
   cFalse = 'false';
+  cWarningPrefix = 'DCC_';
+  /// <summary>Aufzählungen mit festen Werten; die Werte je Option durch ';' getrennt.</summary>
+  cChoiceNames: array[0..3] of string = ('DCC_Alignment', 'BT_BuildType', 'DCC_DebugInformation', 'DCC_MapFile');
+  cChoiceValues: array[0..3] of string = ('1;2;4;8;16', 'Debug;Release', '0;1;2', '0;1;2;3');
 
 /// <summary>Warnungsoption der .dproj: DCC_ und danach nur Großbuchstaben, Ziffern und '_'
 /// mit mindestens einem '_' im Rest (DCC_SYMBOL_PLATFORM, DCC_IMPLICIT_STRING_CAST); einbuchstabige Schalter wie
@@ -48,9 +55,9 @@ var
   mIndex: Integer;
   mHasLetter: Boolean;
 begin
-  Result := (Length(AName) > 4) and (Copy(AName, 1, 4) = 'DCC_');
+  Result := (Length(AName) > Length(cWarningPrefix)) and StartsStr(cWarningPrefix, AName);
   mHasLetter := False;
-  for mIndex := 5 to Length(AName) do
+  for mIndex := Length(cWarningPrefix) + 1 to Length(AName) do
   begin
     if CharInSet(AName[mIndex], ['A'..'Z']) then
     begin
@@ -61,32 +68,24 @@ begin
       Result := False;
     end;
   end;
-  Result := Result and mHasLetter and (Pos('_', Copy(AName, 5, MaxInt)) > 0);
+  Result := Result and mHasLetter and (Pos('_', Copy(AName, Length(cWarningPrefix) + 1, MaxInt)) > 0);
 end;
 
 /// <summary>Aufzählungen der .dproj mit festen Werten.</summary>
 function ChoiceTable(const AName: string): TArray<string>;
+var
+  mIndex: Integer;
 begin
   Result := nil;
   if IsWarningOption(AName) then
   begin
     Result := TArray<string>.Create('true', 'false', 'error');
-  end
-  else if SameText(AName, 'DCC_Alignment') then
+    Exit;
+  end;
+  mIndex := IndexText(AName, cChoiceNames);
+  if mIndex >= 0 then
   begin
-    Result := TArray<string>.Create('1', '2', '4', '8', '16');
-  end
-  else if SameText(AName, 'BT_BuildType') then
-  begin
-    Result := TArray<string>.Create('Debug', 'Release');
-  end
-  else if SameText(AName, 'DCC_DebugInformation') then
-  begin
-    Result := TArray<string>.Create('0', '1', '2');
-  end
-  else if SameText(AName, 'DCC_MapFile') then
-  begin
-    Result := TArray<string>.Create('0', '1', '2', '3');
+    Result := cChoiceValues[mIndex].Split([';']);
   end;
 end;
 
@@ -154,6 +153,11 @@ begin
   Result := string.Join(';', mItems);
 end;
 
+class function TAtlasProjectOptionValues.Normalize(AKind: TAtlasOptionValueKind; const AText: string): string;
+begin
+  Result := Normalize(AKind, AText, '');
+end;
+
 class function TAtlasProjectOptionValues.Normalize(AKind: TAtlasOptionValueKind; const AText: string;
   const AName: string): string;
 var
@@ -161,6 +165,8 @@ var
 begin
   Result := AText;
   case AKind of
+    TAtlasOptionValueKind.Text:
+      Result := AText;
     TAtlasOptionValueKind.YesNo:
       begin
         Result := AText.Trim;
@@ -238,6 +244,8 @@ begin
           AError := string.Join('; ', mChoices);
         end;
       end;
+    TAtlasOptionValueKind.Text, TAtlasOptionValueKind.List, TAtlasOptionValueKind.Path:
+      Result := True;
   end;
 end;
 

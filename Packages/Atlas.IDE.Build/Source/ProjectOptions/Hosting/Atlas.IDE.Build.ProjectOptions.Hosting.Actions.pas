@@ -29,7 +29,10 @@ type
     /// weil nur die IDE weiß, ob der Wert auf der Ebene eigen gesetzt ist; mit Sitzung bietet eine Spalte ohne
     /// Ebene im Projekt nichts an.</summary>
     class function Available(const AView: TAtlasProjectOptionsView; ARow, AColumn: Integer;
-      ASession: TAtlasProjectOptionsSession = nil): TArray<TAtlasProjectOptionAction>; static;
+      ASession: TAtlasProjectOptionsSession): TArray<TAtlasProjectOptionAction>; static;
+    /// <summary>True, wenn AAction unter AActions steht.</summary>
+    class function Offers(const AActions: TArray<TAtlasProjectOptionAction>;
+      AAction: TAtlasProjectOptionAction): Boolean; static;
     /// <summary>Aktion ausführen; AValue nur für Edit (bereits normalisiert). False, wenn sie nicht angeboten
     /// ist oder ein Schreibschritt scheitert.</summary>
     class function Apply(ASession: TAtlasProjectOptionsSession; const AView: TAtlasProjectOptionsView;
@@ -129,7 +132,8 @@ begin
   end;
 end;
 
-function Offered(const AActions: TArray<TAtlasProjectOptionAction>; AAction: TAtlasProjectOptionAction): Boolean;
+class function TAtlasProjectOptionActions.Offers(const AActions: TArray<TAtlasProjectOptionAction>;
+  AAction: TAtlasProjectOptionAction): Boolean;
 var
   mAction: TAtlasProjectOptionAction;
 begin
@@ -179,7 +183,7 @@ var
   mCell, mOtherCell: TAtlasProjectOptionCell;
   mOption: string;
 begin
-  Result := (ASession <> nil) and Offered(Available(AView, ARow, AColumn, ASession), AAction);
+  Result := (ASession <> nil) and Offers(Available(AView, ARow, AColumn, ASession), AAction);
   if not Result then
   begin
     Exit;
