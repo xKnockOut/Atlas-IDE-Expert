@@ -849,7 +849,7 @@ begin
   TasksRunChecksParallel := False;
   TasksOnlyFindings := False;
   TasksSuggestSetup := True;
-  TasksRunOnSave := True;
+  TasksRunOnSave := False;
   TasksStartProfiles := True;
 end;
 

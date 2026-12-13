@@ -39,6 +39,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.SaveTrigger,
+  Atlas.IDE.Build.Tasks.Trust,
   Atlas.IDE.Build.Tasks.Texts;
 
 var
@@ -82,8 +83,9 @@ var
 begin
   AReason := '';
   mRunner := AGetRunner();
-  Result := (mRunner <> nil) and mRunner.RunInProject(AStart.Project, AStart.Name,
-    TAtlasTaskTexts.SaveTrigger(AStart.Files), AReason);
+  // F-13: selbst startend, also nur mit Zustimmung des Benutzers.
+  Result := (mRunner <> nil) and mRunner.RunAutomatic(AStart.Project, AStart.Name,
+    TAtlasTaskTexts.SaveTrigger(AStart.Files), TAtlasTaskTrustKind.Save, AReason);
 end;
 
 function SaveRunsHost(const AGetRunner: TFunc<TAtlasTaskRunner>; const ASay: TProc<string>): TAtlasTaskSaveHost;

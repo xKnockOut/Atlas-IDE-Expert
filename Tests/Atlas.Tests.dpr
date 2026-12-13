@@ -3296,6 +3296,8 @@ uses
   Atlas.IDE.Build.Tasks.Definitions.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Definitions.Tests.pas',
   Atlas.IDE.Build.Tasks.Masks.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Masks.Tests.pas',
   Atlas.IDE.Build.Tasks.SaveTrigger.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.SaveTrigger.Tests.pas',
+  Atlas.IDE.Build.Tasks.Trust in '..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Trust.pas',
+  Atlas.IDE.Build.Tasks.Trust.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Trust.Tests.pas',
   Atlas.IDE.Build.Tasks.Matchers.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Matchers.Tests.pas',
   Atlas.IDE.Build.Tasks.Runs.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Runs.Tests.pas',
   Atlas.IDE.Build.StartProfiles.Coordinator in '..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Coordinator.pas',

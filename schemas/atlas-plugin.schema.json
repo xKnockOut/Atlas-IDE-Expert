@@ -4275,7 +4275,7 @@
     },
     "TasksRunOnSave": {
       "type": "boolean",
-      "default": true,
+      "default": false,
       "x-key": "taskRunner.runOnSave",
       "x-area": "build",
       "x-page": "Compiler",
@@ -4283,7 +4283,7 @@
       "x-caption": "Aufgaben nach dem Speichern",
       "x-captionEn": "Tasks after saving",
       "x-control": "Kontrollkästchen",
-      "description": "Aufgaben mit runOn \"save\" in der atlas.json starten 2 s nach dem Speichern einer Datei, die auf ihre Masken (files) passt; läuft die Aufgabe schon, wird sie abgebrochen und neu gestartet. Nicht während eines Builds, des Debuggers oder einer Compilerprüfung; Vorgemerktes läuft danach einmal. Aus = nur von Hand",
+      "description": "Aufgaben mit runOn \"save\" in der atlas.json starten 2 s nach dem Speichern einer Datei, die auf ihre Masken (files) passt; läuft die Aufgabe schon, wird sie abgebrochen und neu gestartet. Nicht während eines Builds, des Debuggers oder einer Compilerprüfung; Vorgemerktes läuft danach einmal. Vorgabe aus (F-13); jede selbst startende Aufgabe fragt einmal nach der Zustimmung. Aus = nur von Hand",
       "x-issue": "#2299"
     },
     "TasksStartProfiles": {

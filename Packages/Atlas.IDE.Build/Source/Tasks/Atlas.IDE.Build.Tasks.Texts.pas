@@ -34,7 +34,9 @@ type
     IssueTimeoutValue, IssueUnknownGroup, IssueBeforeBuildValue, IssueMissingName, IssueMissingCommand,
     IssueTasksType, IssueTaskType, IssueDuplicateName, OriginProject, OriginGroup, OriginGlobal,
     SourceGroupFile, SourceGlobalFile, IssueRunOnValue, IssueFilesType, IssueFilesValue, HeaderTrigger, TriggerSaved,
-    TriggerSavedMore, StepName, StepStarted, StepBlocked, StepBusy, StepPassed);
+    TriggerSavedMore, StepName, StepStarted, StepBlocked, StepBusy, StepPassed,
+    TrustTitle, TrustQuestion, TrustAllow, TrustNotNow, TrustNever, TrustKindSave, TrustKindBeforeBuild,
+    TrustKindStartProfile, TrustRefused);
 
   TAtlasTasksTexts = class
   public
@@ -169,7 +171,18 @@ const
      '%s gestartet',
      '%s läuft, der Build startet danach neu',
      'laufen noch',
-     'bestanden, Build läuft durch'),
+     'bestanden, Build läuft durch',
+     'Projektaufgabe ausführen?',
+     'Die Aufgabe „%s“ aus der atlas.json soll %s starten:'#13#10#13#10'Befehl: %s'#13#10'Argumente: %s'#13#10 +
+       'Arbeitsordner: %s'#13#10#13#10'Atlas startet sie erst, wenn Sie zustimmen. Ändert sich die Aufgabe, ' +
+       'fragt Atlas erneut.',
+     'Erlauben',
+     'Nicht jetzt',
+     'Für dieses Projekt nie',
+     'nach dem Speichern',
+     'vor dem Build',
+     'vor dem Start oder nach dem Ende des Programms (Startprofil)',
+     '%s: nicht gestartet, selbst startende Aufgaben sind für dieses Projekt nicht erlaubt'),
     ('Atlas tasks',
      'Choose a task',
      'Show or hide the findings of a task',
@@ -249,7 +262,18 @@ const
      '%s started',
      '%s running, the build restarts afterwards',
      'still running',
-     'passed, the build goes ahead'));
+     'passed, the build goes ahead',
+     'Run project task?',
+     'The task "%s" from atlas.json is about to start %s:'#13#10#13#10'Command: %s'#13#10'Arguments: %s'#13#10 +
+       'Working folder: %s'#13#10#13#10'Atlas only starts it once you agree. If the task changes, Atlas asks ' +
+       'again.',
+     'Allow',
+     'Not now',
+     'Never for this project',
+     'after saving',
+     'before the build',
+     'before the program starts or after it ends (start profile)',
+     '%s: not started, tasks that start on their own are not allowed for this project'));
 
 { TAtlasTasksTexts }
 
