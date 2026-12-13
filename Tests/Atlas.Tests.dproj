@@ -2978,6 +2978,11 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Parts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Rows.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Plans.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Bodies.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Members.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.DragGesture.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Bar.pas"/>

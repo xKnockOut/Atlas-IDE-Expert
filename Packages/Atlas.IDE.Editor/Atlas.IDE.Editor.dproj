@@ -234,6 +234,11 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Parts.pas"/>
+        <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Rows.pas"/>
+        <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Plans.pas"/>
+        <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Bodies.pas"/>
+        <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Members.pas"/>
         <DCCReference Include="Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.HintView.pas"/>
         <DCCReference Include="Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.ProbeView.pas"/>
         <DCCReference Include="Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.FormatText.pas"/>
