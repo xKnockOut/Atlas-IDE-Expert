@@ -163,7 +163,7 @@ begin
     TAtlasDialogSmoke.Realize(mDialog);
     mList := mDialog.Fonts as TAtlasListView;
     mList.SortBy(0, False);
-    Assert.IsTrue(mList.Items[0].Caption.StartsWith('Arial'), mList.Items[0].Caption);
+    Assert.IsTrue(string(mList.Items[0].Caption).StartsWith('Arial'), mList.Items[0].Caption); // TCaption ohne String-Helfer
     mList.Items[0].Selected := True;
     Assert.AreEqual(1, mDialog.ChosenRow(False), 'Arial ist Zeile 1 der Daten');
     mList := mDialog.Colors as TAtlasListView;
