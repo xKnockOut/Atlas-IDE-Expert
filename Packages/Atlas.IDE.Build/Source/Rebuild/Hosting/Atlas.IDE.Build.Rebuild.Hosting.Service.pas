@@ -393,8 +393,7 @@ begin
     end;
     if not mKnown then
     begin
-      SetLength(mFolders, Length(mFolders) + 1);
-      mFolders[High(mFolders)] := mFolder;
+      mFolders := mFolders + [mFolder];
     end;
   end;
   Result := TAtlasRebuildTexts.Fmt(TAtlasRebuildTextId.Question, [Reason(AAdvice), mWhat, Length(ADcus),
