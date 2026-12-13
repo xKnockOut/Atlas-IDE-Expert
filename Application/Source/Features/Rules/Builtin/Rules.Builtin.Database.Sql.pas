@@ -134,7 +134,6 @@ type
   public
     constructor Create(const ATokens: TArray<TPascalToken>);
     destructor Destroy; override;
-    property Tokens: TArray<TPascalToken> read FTokens;
   end;
   /// <summary>Ein Lauf der Regel über die Token einer Unit.</summary>
   TSqlScan = class(TSqlExpressions)

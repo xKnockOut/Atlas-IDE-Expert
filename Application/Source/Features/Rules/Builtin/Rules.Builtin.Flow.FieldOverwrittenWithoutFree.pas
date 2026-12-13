@@ -126,7 +126,7 @@ type
     function StartStopPair(ARoutine: TSyntaxNode; const APath: string): Boolean;
     function RunsOnce(ARoutine: TSyntaxNode): Boolean;
     function CallersGuard(ARoutine: TSyntaxNode; const APath: string): Boolean;
-    function InsertFix(AAssign: TSyntaxNode; const APath: string): TArray<TRuleFix>;
+    function InsertFix(AAssign: TSyntaxNode): TArray<TRuleFix>;
     procedure ReportCreations(ARoutine: TSyntaxNode);
   public
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
@@ -442,7 +442,7 @@ begin
 end;
 
 /// <summary>Prüft ANode ein Feld der Klasse auf nil (auch ein Interface-Feld)? Eine Methode, die so vor dem Erzeugen
-/// fragt (auch ein anderes Feld, if FLineRef <> nil then Exit), baut nur beim ersten Aufruf auf (Lazy-Getter).
+/// fragt (auch ein anderes Feld, if FLineRef &lt;&gt; nil then Exit), baut nur beim ersten Aufruf auf (Lazy-Getter).
 /// </summary>
 function TOverwriteCheck.ChecksAnyField(ANode: TSyntaxNode; const AFields: TArray<string>): Boolean;
 var
@@ -899,7 +899,7 @@ end;
 /// jeder Aufruf aus einem Konstruktor oder steht hinter einer Absicherung für APath (Freigabe, Methode, die APath
 /// freigibt, nil-Prüfung von APath)? Ein Feld, das der Aufrufer oder die Methode selbst setzt, zählt nur als
 /// Lazy- oder Exit-Wächter des Aufrufs (ForeignFieldGuards, #3868): if FRefs = nil then BuildRefs bzw.
-/// if FHost <> nil then Exit; FHost := AHost; BuildRows. Der Lazy-Aufbau eines anderen Feldes vor dem Aufruf
+/// if FHost &lt;&gt; nil then Exit; FHost := AHost; BuildRows. Der Lazy-Aufbau eines anderen Feldes vor dem Aufruf
 /// (if FCache = nil then FCache := …; Rebuild) und die nil-Prüfung eines Feldes, das niemand setzt
 /// (if FOwner = nil then Exit), sichern nichts ab.</summary>
 function TOverwriteCheck.CallersGuard(ARoutine: TSyntaxNode; const APath: string): Boolean;
@@ -950,7 +950,7 @@ end;
 
 /// <summary>FreeAndNil(FFeld); vor AAssign, wenn die Zuweisung als eigene Anweisung in einem begin-Block steht.
 /// </summary>
-function TOverwriteCheck.InsertFix(AAssign: TSyntaxNode; const APath: string): TArray<TRuleFix>;
+function TOverwriteCheck.InsertFix(AAssign: TSyntaxNode): TArray<TRuleFix>;
 var
   mIndent: string;
   mStatement: string;
@@ -986,7 +986,7 @@ begin
       not StartStopPair(ARoutine, mPath) and not CallersGuard(ARoutine, mPath) then
     begin
       FReport.Add(NodeRange(mAssign), cTexts[TFieldOverwrittenText.Overwritten].Fmt([mPath, MethodOf(ARoutine)]),
-        TRuleConfidence.Medium, InsertFix(mAssign, mPath));
+        TRuleConfidence.Medium, InsertFix(mAssign));
     end;
   end;
 end;

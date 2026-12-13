@@ -52,9 +52,6 @@ type
     /// <summary>Kennt Atlas zu ACode eine Erklärung (Katalog oder Falle)? Für den Hinweis in build_project.
     /// </summary>
     class function Explains(const ACode: string): Boolean; static;
-    /// <summary>Sichere Korrekturen über AFixes für die gemeinsame Funktion (TCompilerExplainer); nil ohne AFixes.
-    /// </summary>
-    class function FixesPort(const AFixes: IMcpCompilerFixes): TCompilerExplainFixes; static;
     /// <summary>Regeln mit der Meldung in "compilerCodes" über ARuleDocs; nil ohne ARuleDocs.</summary>
     class function RulesPort(const ARuleDocs: IMcpRuleDocs): TCompilerExplainRules; static;
     /// <summary>Fallen des Projekts aus der Einstellung compiler.trapCatalog (ASetting), relativ zum Ordner der
@@ -360,11 +357,6 @@ end;
 class function TMcpCompilerMessageTools.Explains(const ACode: string): Boolean;
 begin
   Result := TCompilerExplainer.Explains(ACode);
-end;
-
-class function TMcpCompilerMessageTools.FixesPort(const AFixes: IMcpCompilerFixes): TCompilerExplainFixes;
-begin
-  Result := BuildFixesPort(AFixes);
 end;
 
 class function TMcpCompilerMessageTools.RulesPort(const ARuleDocs: IMcpRuleDocs): TCompilerExplainRules;

@@ -671,8 +671,15 @@ begin
 end;
 
 function TInvertPlanPlaces.FormEdits(const AFileName: string): TArray<TTextEdit>;
+var
+  mEdits: TArray<TTextEdit>;
 begin
-  Result := FForms[UpperCase(AFileName)];
+  // Ohne Eintrag (kein Formular zur Datei) keine Änderungen statt EListError.
+  Result := nil;
+  if FForms.TryGetValue(UpperCase(AFileName), mEdits) then
+  begin
+    Result := mEdits;
+  end;
 end;
 
 function TInvertPlanPlaces.ReadableSource(const AFileName: string): TSourceFile;
