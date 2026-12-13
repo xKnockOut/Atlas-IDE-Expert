@@ -372,12 +372,13 @@ begin
   mReport.ProjectFile := 'C:\Proj\App.dproj';
   mText := TUnitSourceReports.Markdown(mReport);
   Assert.IsTrue(Pos('App.dproj', mText) > 0, 'Dateiname');
-  Assert.IsTrue(Pos('Proj\', mText) = 0, 'kein Ordner mit \');
-  Assert.IsTrue(Pos('/Proj', mText) = 0, 'kein Ordner mit /');
+  Assert.AreEqual(0, Pos('Proj\', mText), 'kein Ordner mit \');
+  Assert.AreEqual(0, Pos('/Proj', mText), 'kein Ordner mit /');
   mReport.ProjectFile := '/home/proj/Lib.dproj';
   mText := TUnitSourceReports.Markdown(mReport);
   Assert.IsTrue(Pos('Lib.dproj', mText) > 0, 'Dateiname unter Unix');
-  Assert.IsTrue(Pos('/home', mText) = 0, 'kein Ordner unter Unix');
+  Assert.AreEqual(0, Pos('/home', mText), 'kein Ordner unter Unix');
+
   mReport := Default(TUnitSourceReport);
 end;
 
