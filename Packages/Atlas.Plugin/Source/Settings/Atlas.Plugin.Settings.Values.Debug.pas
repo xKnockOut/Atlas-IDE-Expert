@@ -663,6 +663,9 @@ begin
   DebugDataBreakpoints := True;
   DebugBreakpointSetPerBranch := True;
   DebugRunToClick := True;
+  // Ohne diese Zeilen hingen beide Werte vom Speicher ab (Vorgabe aus, #871; aufgefallen bei #3885/#3886).
+  DebugDragNextStatement := False;
+  DebugNextStatementNoticeShown := False;
   DebugBreakpointsWindow := True;
   DebugBreakpointAnchors := True;
   DebugBreakpointRules := True;
