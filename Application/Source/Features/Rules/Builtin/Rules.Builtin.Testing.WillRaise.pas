@@ -35,7 +35,6 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.RaiseAnalysis,

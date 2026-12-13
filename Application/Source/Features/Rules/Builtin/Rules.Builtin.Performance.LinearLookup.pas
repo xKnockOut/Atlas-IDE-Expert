@@ -41,11 +41,9 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.TypedScope,
   Rules.Trees;
 

@@ -5,8 +5,6 @@
 interface
 
 uses
-  Rules.Contract,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Localization.Texts;
@@ -87,15 +85,8 @@ implementation
 uses
   Rules.Registry,
   System.SysUtils,
-  System.StrUtils,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Rules.Derived,
-  Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Semantics.Ancestry,
-  Rules.Builtin.Concurrency.ThreadExecute,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Configuration.Contract;
 
 function RangeOf(const ATokens: TTokens; AFirst, ALast: Integer): TTextRange;
 begin

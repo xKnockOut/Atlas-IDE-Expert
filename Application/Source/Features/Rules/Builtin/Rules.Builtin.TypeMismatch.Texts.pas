@@ -5,7 +5,6 @@
 interface
 
 uses
-  Rules.Contract,
   Atlas.Common.Semantics.TypeCompatibility,
   Atlas.Common.Localization.Texts;
 
@@ -64,9 +63,6 @@ const
 implementation
 
 uses
-  System.SysUtils,
-  System.StrUtils,
-  System.Generics.Collections,
-  System.RegularExpressions;
+  System.SysUtils;
 
 end.

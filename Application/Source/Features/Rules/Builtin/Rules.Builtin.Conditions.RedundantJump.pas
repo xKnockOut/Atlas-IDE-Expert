@@ -21,7 +21,6 @@ implementation
 
 uses
   Rules.Registry,
-  Rules.Derived,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
@@ -30,10 +29,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Configuration.RuleOptions,
-  Rules.Builtin.Conditions.Values,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Conditions.Shared;

@@ -9,9 +9,7 @@ uses
   Rules.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.OrdinalConstants,
-  Atlas.Common.Semantics.ConstantValues,
-  Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Semantics.ConstantValues;
 
 const
   cStringLengthLimitRuleId = 'string-length-limit';

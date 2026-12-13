@@ -9,7 +9,6 @@ uses
   Rules.Contract,
   System.Generics.Collections,
   Atlas.Common.Semantics.OrdinalConstants,
-  Atlas.Common.Semantics.ConstantValues,
   Rules.Builtin.Constants.Types;
 
 const
@@ -31,18 +30,15 @@ implementation
 
 uses
   Rules.Registry,
-  Atlas.Common.Index.NameFacts,
   System.StrUtils,
   Rules.Derived,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Conversions.Shared;

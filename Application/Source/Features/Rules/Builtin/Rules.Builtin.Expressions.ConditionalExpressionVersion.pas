@@ -6,12 +6,9 @@ interface
 
 uses
   Rules.Contract,
-  Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Pascal.LanguageFeatures,
   Atlas.Common.Pascal.StatementText,
-  Atlas.Common.Semantics.ConditionalExpression,
-  Rules.Builtin.Expressions.DuplicateConditions,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Semantics.ConditionalExpression;
 
 const
   cConditionalExpressionVersionRuleId = 'conditional-expression-version';
@@ -31,13 +28,10 @@ uses
   Rules.Registry,
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.DeclaredTypes,
-  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Text.Lines,

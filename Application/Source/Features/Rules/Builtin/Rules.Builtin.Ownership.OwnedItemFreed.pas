@@ -12,12 +12,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.DeclaredTypes,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.RoutineBody,
-  Rules.Derived,
-  Atlas.Common.Semantics.Ancestry,
-  Rules.Builtin.Ownership.TryFinally,
   Rules.Builtin.Ownership.TokenScan,
   Atlas.Common.Findings.Contract;
 
@@ -37,8 +32,6 @@ uses
   System.StrUtils,
   System.RegularExpressions,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Localization.Texts,
   Rules.Trees,
   Rules.Builtin.Ownership.Shared;
 

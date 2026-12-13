@@ -9,7 +9,6 @@ uses
   Rules.Contract,
   Rules.Registry,
   Rules.Builtin.Database.Statements,
-  System.Generics.Collections,
   Atlas.Common.Findings.Contract;
 
 const
@@ -36,10 +35,7 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Pascal.StringLiterals,
-  Atlas.Common.Pascal.TokenCursor,
   Rules.Derived,
-  Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Localization.Texts,
   Rules.Builtin.Database.Sql;
 
 const

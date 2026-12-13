@@ -68,7 +68,6 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.ConditionalBranches,
   Rules.Builtin.General,

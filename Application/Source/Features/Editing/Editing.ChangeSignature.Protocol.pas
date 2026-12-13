@@ -149,7 +149,6 @@ implementation
 
 uses
   Atlas.Common.Documents.TextChanges,
-  System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.Contract,

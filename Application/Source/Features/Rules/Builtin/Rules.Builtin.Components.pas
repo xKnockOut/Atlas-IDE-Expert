@@ -101,7 +101,6 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Collections,
-  System.RegularExpressions,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,

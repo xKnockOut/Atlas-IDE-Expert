@@ -7,8 +7,7 @@ interface
 
 uses
   Rules.Contract,
-  System.Generics.Collections,
-  Rules.Builtin.Generics.GenericConstraintViolated;
+  System.Generics.Collections;
 
 type
   TDatasetEditWithoutPostRule = class(TInterfacedObject, IRule)
@@ -34,17 +33,14 @@ implementation
 
 uses
   Atlas.Common.Pascal.SyntaxTree,
-  Rules.Derived,
   System.SysUtils,
   System.StrUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Text.Lines,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Statements.Datasets.Shared;

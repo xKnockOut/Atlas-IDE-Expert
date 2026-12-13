@@ -6,10 +6,8 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -113,11 +111,7 @@ function WithoutSpaces(const AText: string): string;
 implementation
 
 uses
-  System.StrUtils,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Semantics.Ancestry,
-  Atlas.Common.ClassActions.Contract,
-  Atlas.Common.Findings.Contract;
+  System.StrUtils;
 
 /// <summary>Property mit default-Angabe in einem Typ, aktiv?</summary>
 function IsDefaultProperty(const ASymbol: TIndexSymbol): Boolean;

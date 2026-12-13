@@ -26,7 +26,6 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Rules.Derived,
   System.SysUtils,
-  System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,

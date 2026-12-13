@@ -6,7 +6,6 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Localization.Texts;
 

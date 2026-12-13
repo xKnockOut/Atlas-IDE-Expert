@@ -5,8 +5,6 @@
 interface
 
 uses
-  Rules.Contract,
-  System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Localization.Texts;
 
@@ -84,7 +82,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  System.StrUtils;
+  System.SysUtils;
 
 end.

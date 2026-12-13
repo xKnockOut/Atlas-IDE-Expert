@@ -65,7 +65,6 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.CompletionCollector,
   Lsp.Completion.Context,
   Lsp.Completion.Postfix,
   Lsp.Completion.Lists,

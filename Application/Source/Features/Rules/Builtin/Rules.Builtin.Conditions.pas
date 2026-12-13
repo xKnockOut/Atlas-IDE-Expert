@@ -75,19 +75,8 @@ procedure RegisterConditionRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Contract,
-  Rules.Derived,
   System.SysUtils,
-  System.StrUtils,
-  System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Semantics.NameResolver,
-  Rules.Builtin.Conditions.Values,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Conditions.ConstantCondition,
   Rules.Builtin.Conditions.InfiniteLoop,
   Rules.Builtin.Conditions.LoopConditionUnchanged,

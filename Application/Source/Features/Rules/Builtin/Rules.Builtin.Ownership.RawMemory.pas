@@ -33,7 +33,6 @@ implementation
 
 uses
   System.StrUtils,
-  System.RegularExpressions,
   System.Generics.Collections,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,

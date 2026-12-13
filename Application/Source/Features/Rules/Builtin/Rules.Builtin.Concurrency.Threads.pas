@@ -13,11 +13,7 @@ uses
 implementation
 
 uses
-  Rules.Contract,
   System.JSON,
-  System.StrUtils,
-  System.Generics.Collections,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Localization.Texts,
   Rules.Builtin.Concurrency.Threads.Shared;
 

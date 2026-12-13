@@ -20,17 +20,13 @@ implementation
 uses
   Atlas.Common.Configuration.Contract,
   Rules.Registry,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Dfm.FormModel,
   Rules.Derived,
-  Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Unicode.Runs;
 

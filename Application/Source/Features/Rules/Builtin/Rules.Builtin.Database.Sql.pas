@@ -15,7 +15,6 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Rules.Derived,
-  Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract;
 

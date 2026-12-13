@@ -5,10 +5,8 @@
 interface
 
 uses
-  Rules.Contract,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Localization.Texts;
 
@@ -104,16 +102,11 @@ implementation
 
 uses
   Rules.Registry,
-  Rules.Derived,
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Lines,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Semantics.NameResolver,
   Rules.Builtin.Conditions.Values,
-  Rules.Builtin.Conditions.Jumps,
-  Atlas.Common.Findings.Contract;
+  Rules.Builtin.Conditions.Jumps;
 
 function NodeRange(ANode: TSyntaxNode): TTextRange;
 begin

@@ -92,7 +92,6 @@ uses
   Atlas.Common.Semantics.TypeIdentity,
   Atlas.Common.Semantics.RtlMethodReferences,
   Atlas.Common.Pascal.Signatures,
-  Atlas.Common.Localization.Texts,
   Rules.Builtin.Conversions.StringLengthLimit,
   Atlas.Common.Pascal.SyntaxNodes,
   Rules.Trees,

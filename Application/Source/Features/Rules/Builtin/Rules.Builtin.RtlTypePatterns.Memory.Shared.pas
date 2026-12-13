@@ -5,8 +5,6 @@
 interface
 
 uses
-  Rules.Contract,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.Localization.Texts;
@@ -67,9 +65,6 @@ const
 implementation
 
 uses
-  System.SysUtils,
-  System.StrUtils,
-  System.JSON,
-  System.Generics.Collections;
+  System.SysUtils;
 
 end.

@@ -117,7 +117,6 @@ uses
   Atlas.Common.Semantics.UsesActions,
   Atlas.Common.Architecture.UnitRelations,
   System.Generics.Collections,
-  System.StrUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Lexer,

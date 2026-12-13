@@ -5,10 +5,8 @@
 interface
 
 uses
-  Rules.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Localization.Texts,
-  Atlas.Common.Pascal.SyntaxNodes;
+  Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
 
@@ -55,19 +53,10 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.DeclaredTypes,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.RoutineBody,
-  Atlas.Common.Pascal.TokenCursor,
   Rules.ManagedTypes,
-  Rules.Builtin.RtlTypePatterns.Tokens,
-  Atlas.Common.Findings.Contract;
+  Rules.Builtin.RtlTypePatterns.Tokens;
 
 /// <summary>Deklariert ARoutine (ohne eingebettete Routinen, die eigene Variablen haben) AName als eines der
 /// Elemente AKinds?</summary>

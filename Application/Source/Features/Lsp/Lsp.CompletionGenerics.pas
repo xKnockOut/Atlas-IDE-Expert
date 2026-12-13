@@ -81,7 +81,6 @@ implementation
 uses
   System.StrUtils,
   Atlas.Common.Index.Files,
-  Lsp.CompletionCollector,
   Atlas.Common.Completion.FuzzyMatch,
   Atlas.Common.Pascal.TokenCursor;
 

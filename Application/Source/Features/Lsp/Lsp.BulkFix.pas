@@ -48,7 +48,6 @@ type
 implementation
 
 uses
-  System.StrUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.TextChanges,

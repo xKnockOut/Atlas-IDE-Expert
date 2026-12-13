@@ -48,8 +48,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Collections,
-  System.RegularExpressions,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,

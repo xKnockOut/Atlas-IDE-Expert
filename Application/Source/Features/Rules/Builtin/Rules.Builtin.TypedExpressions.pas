@@ -59,21 +59,9 @@ procedure RegisterTypedExpressionRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Contract,
   System.SysUtils,
-  System.StrUtils,
-  System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.ConstantValues,
-  Rules.TypedScope,
   Atlas.Common.Pascal.EnumTables,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.TypedExpressions.ComparisonAlwaysConstant,
   Rules.Builtin.TypedExpressions.SuspiciousStringPointerCast,
   Rules.Builtin.TypedExpressions.TypedConstants,

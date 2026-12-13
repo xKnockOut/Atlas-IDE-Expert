@@ -6,8 +6,6 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Localization.Texts;
@@ -59,10 +57,6 @@ function LocalAndIndexSymbols(AAncestry: TAncestry; const AIndex: ISymbolIndex;
 
 implementation
 
-uses
-  System.StrUtils,
-  System.RegularExpressions,
-  Atlas.Common.Pascal.Contract;
 
 /// <summary>Symbole der Datei (über AAncestry) und des Index mit dem Namen AName.</summary>
 function LocalAndIndexSymbols(AAncestry: TAncestry; const AIndex: ISymbolIndex;

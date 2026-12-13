@@ -62,8 +62,7 @@ interface
 
 uses
   Rules.Contract,
-  Rules.Registry,
-  Rules.Builtin.Conversions.StringLengthLimit;
+  Rules.Registry;
 
 const
   cTypeMismatchRuleId = 'type-mismatch';
@@ -81,20 +80,9 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
-  System.Generics.Collections,
-  System.RegularExpressions,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.Extractor,
-  Atlas.Common.Pascal.SyntaxTree,
-  Rules.TypedScope,
-  Atlas.Common.Semantics.ExpressionTypes,
-  Atlas.Common.Semantics.TypeCompatibility,
-  Atlas.Common.Pascal.Signatures,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.TypeMismatch.Check,
   Rules.Builtin.TypeMismatch.Texts;

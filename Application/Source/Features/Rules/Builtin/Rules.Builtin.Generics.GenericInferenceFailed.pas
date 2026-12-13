@@ -10,8 +10,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Rules.Builtin.Calls,
-  Atlas.Common.Localization.Texts;
+  Rules.Builtin.Calls;
 
 const
   cGenericInferenceFailedRuleId = 'generic-inference-failed';
@@ -37,7 +36,6 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.Signatures,
   Rules.Derived,
-  Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Generics.GenericConstraintViolated,
   Rules.Builtin.Generics.Shared;

@@ -46,7 +46,6 @@ uses
   System.StrUtils,
   System.Math,
   System.Generics.Collections,
-  System.Generics.Defaults,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines;
 

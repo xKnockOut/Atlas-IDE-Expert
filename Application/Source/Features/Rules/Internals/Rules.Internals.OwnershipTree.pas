@@ -54,7 +54,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Collections,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.SyntaxNodes;
 
