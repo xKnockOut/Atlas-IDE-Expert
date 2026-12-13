@@ -488,7 +488,7 @@ begin
       begin
         if mColumn <> cColumnNote then
         begin
-          Assert.AreEqual(mList.ContentWidth(mColumn), mList.Columns[mColumn].Width,
+          Assert.AreEqual(Integer(mList.ContentWidth(mColumn)), Integer(mList.Columns[mColumn].Width), // TWidth: E2532
             Format('Spalte %d so breit wie ihr Inhalt', [mColumn]));
         end;
         Inc(mSum, mList.Columns[mColumn].Width);
