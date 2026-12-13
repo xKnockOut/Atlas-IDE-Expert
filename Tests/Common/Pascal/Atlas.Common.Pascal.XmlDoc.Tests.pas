@@ -85,7 +85,10 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.XmlDoc,
-  Lsp.Completion.Details;
+  Lsp.Completion.Details,
+  Atlas.Common.Pascal.XmlDoc.Parser,
+  Atlas.Common.Pascal.XmlDoc.PasDoc,
+  Atlas.Common.Pascal.XmlDoc.Text;
 
 const
   cListeFile = 'C:\P\Liste.pas';

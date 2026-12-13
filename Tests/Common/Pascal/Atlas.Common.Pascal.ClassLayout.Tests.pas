@@ -49,7 +49,8 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Pascal.ClassLayout,
   Atlas.Common.Pascal.ClassLayout.Edits,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Common.Pascal.ClassLayout.Reader;
 
 const
   cSource =
