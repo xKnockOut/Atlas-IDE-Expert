@@ -191,6 +191,7 @@ Window *Atlas Docs*, *View › Atlas › Atlas Docs*, `help.docBrowser`.
 - History with Alt+←/→ and mouse buttons 4/5
 - *Go to source* jumps into the editor, *Create docs* inserts a /// skeleton, *Open in browser* shows the page of the docs web page (on the left the tree grouped by projects as in the window, with the search box and ✕ above it; flat with one project)
 - *Link with editor* (`help.docBrowser.linkWithEditor`) follows the caret; *Show in Atlas Docs* in the editor's context menu opens the page for that place
+- *By folder* (#3885) next to *Only undocumented* shows the tree as project › folder › unit (folders from the file path, with coverage in percent; units without a file under “(no folder)”); units appear shortened there, the full name in the tooltip. The choice is remembered; the docs web page has the same switches (remembered in the browser)
 
 <a id="window-atlasunitrelations"></a>
 ### Unit relations (#593)

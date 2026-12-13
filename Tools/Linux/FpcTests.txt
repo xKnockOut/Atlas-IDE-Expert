@@ -712,6 +712,7 @@ Atlas.Text.Encoding.Tests
 Atlas.Text.Entities.Tests
 Atlas.Text.Fuzzy.Tests
 Atlas.Text.Glob.Tests
+Atlas.Text.DocFolders.Tests
 Atlas.Text.Csv.Tests
 Atlas.Text.Files.Tests
 Atlas.Text.Locked.Tests

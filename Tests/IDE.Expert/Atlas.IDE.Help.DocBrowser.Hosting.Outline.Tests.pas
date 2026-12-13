@@ -54,6 +54,13 @@ type
     /// blendet Projekte ohne undokumentierte Unit aus.</summary>
     [Test]
     procedure GroupsByProject;
+    /// <summary>Ordneransicht (#3885) ohne Projekte: Ordner aus den Pfaden (/ und \) oben, Units gekürzt darunter,
+    /// Units ohne Datei unter „(ohne Ordner)“; der Filter blendet vollständige Ordner aus.</summary>
+    [Test]
+    procedure FoldersByPath;
+    /// <summary>Ordneransicht mit zwei Projekten: Ordner unter jedem Projekt, Knoten je Projekt eindeutig.</summary>
+    [Test]
+    procedure FoldersUnderProjects;
   end;
 
   [TestFixture]
@@ -76,6 +83,7 @@ uses
   Atlas.Plugin.Documentation.Contract,
   Atlas.IDE.Help.DocBrowser.Contract,
   Atlas.IDE.Help.DocBrowser.Hosting.History,
+  Atlas.IDE.Help.DocBrowser.Hosting.Texts,
   Atlas.IDE.Help.DocBrowser.Hosting.Sheet;
 
 function Address(const AUnitName, APath: string): TAtlasDocAddress;
@@ -264,6 +272,8 @@ begin
   Assert.IsFalse(mNodes[0].Documented);
   Assert.IsTrue(mNodes[1].Documented);
   Assert.AreEqual(2, FOutline.Status.Units);
+  Assert.AreEqual(Integer(2), Integer(Length(FOutline.Layout.Roots)), 'ohne Projekte flach');
+  Assert.AreEqual(Integer(0), Integer(Length(FOutline.Layout.Branches)));
   Assert.AreEqual(12, FOutline.Status.Declarations);
 end;
 
@@ -337,6 +347,9 @@ begin
   Assert.AreEqual(Integer(2), Integer(Length(mGroups[0].Units)));
   Assert.AreEqual('Fertig', mGroups[1].Units[0].Name, 'gemeinsame Unit auch unter Tests');
   Assert.AreEqual(Integer(1), Integer(Length(mGroups[1].Units)), 'Fehlt steht nicht im Baum');
+  Assert.AreEqual(Integer(2), Integer(Length(FOutline.Layout.Roots)), 'Baum des Fensters: Projekte oben');
+  Assert.AreEqual(Integer(2), Integer(Length(FOutline.Layout.Branches)), 'Units je Projekt fest');
+  Assert.AreEqual('Basis', FOutline.Layout.Branches[0].Children[0].Name);
   FOutline.OnlyUndocumented := True;
   mGroups := FOutline.Groups;
   Assert.AreEqual(Integer(1), Integer(Length(mGroups)), 'Tests hat nur Dokumentiertes');
@@ -379,6 +392,95 @@ begin
   Assert.IsTrue(FOutline.OnlyUndocumented, 'Filter bleibt');
   Assert.IsTrue(FOutline.TryNode(Address('Fertig', ''), mNode));
   Assert.IsFalse(FOutline.TryNode(Address('Basis', 'TBasis.Fehlt'), mNode));
+end;
+
+function FileEntry(const AName, AFileName: string; ATotal, ADocumented: Integer): TAtlasDocUnitEntry;
+begin
+  Result := UnitEntry(AName, ATotal, ADocumented);
+  Result.FileName := AFileName;
+end;
+
+/// <summary>Kinder des Zweigs mit der Adresse AAddress in ALayout; nil ohne.</summary>
+function BranchOf(const ALayout: TAtlasDocLayout; const AAddress: TAtlasDocAddress): TArray<TAtlasDocNode>;
+var
+  mBranch: TAtlasDocBranch;
+begin
+  Result := nil;
+  for mBranch in ALayout.Branches do
+  begin
+    if mBranch.Node.Address.SameAs(AAddress) then
+    begin
+      Exit(mBranch.Children);
+    end;
+  end;
+end;
+
+/// <summary>Projekte App (Debug, Shell) und Tests (Debug) mit Units in Ordnern, eine ohne Datei.</summary>
+function FolderTree: TAtlasDocTreeInfo;
+begin
+  Result := Default(TAtlasDocTreeInfo);
+  Result.Units := [FileEntry('App.Debug.Composition', 'Src\Debug\App.Debug.Composition.pas', 4, 2),
+    FileEntry('App.Debug.Profiler', 'Src/Debug/App.Debug.Profiler.pas', 4, 4),
+    FileEntry('App.Shell.Module', 'Src/Shell/App.Shell.Module.pas', 2, 2),
+    FileEntry('App.Generated', '', 2, 1)];
+end;
+
+procedure TAtlasDocOutlineTests.FoldersByPath;
+var
+  mLayout: TAtlasDocLayout;
+  mDebug: TArray<TAtlasDocNode>;
+begin
+  FOutline.SetTree(FolderTree);
+  FOutline.ByFolder := True;
+  mLayout := FOutline.Layout;
+  Assert.AreEqual(Integer(3), Integer(Length(mLayout.Roots)), 'Debug, Shell, (ohne Ordner)');
+  Assert.AreEqual('Debug', mLayout.Roots[0].Name);
+  Assert.AreEqual('folder', mLayout.Roots[0].Kind);
+  Assert.IsTrue(mLayout.Roots[0].Address.IsEmpty, 'Ordner hat keine Seite');
+  Assert.IsTrue(mLayout.Roots[0].Expandable);
+  Assert.AreEqual(Double(75), mLayout.Roots[0].Percent, 0.001, '6 von 8');
+  Assert.IsFalse(mLayout.Roots[0].Documented);
+  Assert.IsTrue(mLayout.Roots[1].Documented, 'Shell vollständig');
+  Assert.AreEqual(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoFolder), mLayout.Roots[2].Name);
+  mDebug := BranchOf(mLayout, mLayout.Roots[0].Address);
+  Assert.AreEqual(Integer(2), Integer(Length(mDebug)));
+  Assert.AreEqual('App.Debug.Composition', mDebug[0].Name, 'voller Name für Tooltip');
+  Assert.AreEqual('…Composition', mDebug[0].ShortName);
+  Assert.AreEqual('App.Debug.Composition', mDebug[0].Address.UnitName, 'Unit wie in der flachen Ansicht');
+  Assert.AreEqual(Double(50), mDebug[0].Percent, 0.001);
+  Assert.AreEqual('App.Generated', BranchOf(mLayout, mLayout.Roots[2].Address)[0].Name);
+  FOutline.OnlyUndocumented := True;
+  mLayout := FOutline.FolderLayout;
+  Assert.AreEqual(Integer(2), Integer(Length(mLayout.Roots)), 'Shell entfällt');
+  Assert.AreEqual(Integer(1), Integer(Length(BranchOf(mLayout, mLayout.Roots[0].Address))), 'nur Composition');
+end;
+
+procedure TAtlasDocOutlineTests.FoldersUnderProjects;
+var
+  mTree: TAtlasDocTreeInfo;
+  mLayout: TAtlasDocLayout;
+  mApp, mTests: TArray<TAtlasDocNode>;
+begin
+  mTree := FolderTree;
+  mTree.Projects := [ProjectEntry('App', TArray<string>.Create('App.Debug.Composition', 'App.Shell.Module'), 50),
+    ProjectEntry('Tests', TArray<string>.Create('App.Debug.Profiler', 'App.Shell.Module'), 100)];
+  FOutline.SetTree(mTree);
+  mLayout := FOutline.FolderLayout;
+  Assert.AreEqual(Integer(2), Integer(Length(mLayout.Roots)));
+  Assert.AreEqual('project', mLayout.Roots[0].Kind);
+  mApp := BranchOf(mLayout, mLayout.Roots[0].Address);
+  mTests := BranchOf(mLayout, mLayout.Roots[1].Address);
+  Assert.AreEqual(Integer(2), Integer(Length(mApp)), 'Debug und Shell unter App');
+  Assert.AreEqual('Debug', mApp[0].Name);
+  Assert.AreEqual('Debug', mTests[0].Name);
+  Assert.IsFalse(mApp[0].Address.SameAs(mTests[0].Address), 'Ordner je Projekt eigen');
+  Assert.AreEqual(Double(50), mApp[0].Percent, 0.001, 'nur Units des Projekts');
+  Assert.AreEqual(Double(100), mTests[0].Percent, 0.001);
+  Assert.AreEqual('App.Debug.Composition', BranchOf(mLayout, mApp[0].Address)[0].Name);
+  FOutline.OnlyUndocumented := True;
+  mLayout := FOutline.FolderLayout;
+  Assert.AreEqual(Integer(1), Integer(Length(mLayout.Roots)), 'Tests ist vollständig');
+  Assert.AreEqual(Integer(1), Integer(Length(BranchOf(mLayout, mLayout.Roots[0].Address))), 'nur Debug');
 end;
 
 { TAtlasDocSheetTests }
