@@ -8,7 +8,6 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Plugin.Outline.Model,
   Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
   Atlas.IDE.Editor.Outline.Hosting.Frame.Plans;
 
@@ -41,7 +40,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Outline.Hosting.Texts;
+  Atlas.IDE.Editor.Outline.Hosting.Texts,
+  Atlas.Plugin.Outline.Model;
 
 constructor TAtlasOutlineFrameBodies.Create(AOwner: TComponent);
 begin

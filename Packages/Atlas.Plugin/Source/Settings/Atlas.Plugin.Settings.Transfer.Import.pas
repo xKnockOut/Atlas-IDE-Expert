@@ -8,9 +8,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
-  Atlas.Plugin.Settings.Transfer,
   Atlas.Plugin.Settings.Transfer.Shared;
 
 type
@@ -48,14 +46,10 @@ implementation
 
 uses
   System.Generics.Defaults,
-  Atlas.Text.Checkin,
-  Atlas.Plugin.Product.Version,
-  Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.JsonText,
   Atlas.Plugin.Settings.QueryMigration,
   Atlas.Plugin.Localization.Language,
-  Atlas.Text.Json,
-  Atlas.Plugin.Settings.Contract.Store;
+  Atlas.Text.Json;
 
 procedure AddSettingPairs(ASettings: TJSONObject; var AFile: TAtlasSettingsFile);
 var
@@ -98,7 +92,7 @@ begin
   begin
     Result := UiText(TTransferText.SettingsIsNotAnObject);
   end
-  else if (ARoot.GetValue('format') <> nil) and (TJsonRead.StrictText(ARoot, 'format') <> TAtlasSettingsTransfer.cFormatName) then
+  else if (ARoot.GetValue('format') <> nil) and (TJsonRead.StrictText(ARoot, 'format') <> cTransferFormatName) then
   begin
     Result := UiText(TTransferText.OtherFormat) + TJsonRead.StrictText(ARoot, 'format');
   end;
@@ -262,7 +256,7 @@ begin
   begin
     AItem.Status := isSkipped;
   end
-  else if TAtlasJsonValues.Same(AItem.NewJson, TJsonText.Quote(TAtlasSettingsTransfer.cSecretPlaceholder)) then
+  else if TAtlasJsonValues.Same(AItem.NewJson, TJsonText.Quote(cTransferSecretPlaceholder)) then
   begin
     AItem.Status := isSecret;
   end
@@ -331,7 +325,7 @@ begin
     mItem.CurrentJson := AValues.Get(mIndex);
     if ACatalog[mIndex].Source = asPlugin then
     begin
-      mItem.NewJson := TAtlasSettingsTransfer.DefaultJson(ACatalog, mIndex);
+      mItem.NewJson := CatalogDefaultJson(ACatalog, mIndex);
     end;
     mItem.Status := isReset;
     Result := Result + [mItem];
@@ -391,9 +385,9 @@ var
   mArea: string;
 begin
   Result := nil;
-  if ASource.FormatVersion <> TAtlasSettingsTransfer.cFormatVersion then
+  if ASource.FormatVersion <> cTransferFormatVersion then
   begin
-    Result := Result + [UiText(TTransferText.FormatVersionExpected) + IntToStr(TAtlasSettingsTransfer.cFormatVersion)];
+    Result := Result + [UiText(TTransferText.FormatVersionExpected) + IntToStr(cTransferFormatVersion)];
   end;
   if ASource.SchemaVersion <> ACatalog.Version then
   begin

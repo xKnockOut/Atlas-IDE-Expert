@@ -46,7 +46,8 @@ uses
   Editing.Inlining.Method.State,
   Editing.Inlining.Method.Checks,
   Editing.Inlining.Method.Names,
-  Editing.Inlining.Method.Arguments;
+  Editing.Inlining.Method.Arguments,
+  Editing.Inlining.Method.Tests;
 
 type
   TNamesAccess = class(TMethodInlinerNames);
@@ -54,19 +55,6 @@ type
 
 const
   cCallee: array[0..3] of string = ('function Twice(A: Integer): Integer;', 'begin', '  Result := A * 2;', 'end;');
-
-/// <summary>Zeilen mit #10 dahinter, eingerahmt von einer leeren Unit.</summary>
-function UnitOf(const ALines: array of string): string;
-var
-  mIndex: Integer;
-begin
-  Result := 'unit U;'#10'interface'#10'implementation'#10;
-  for mIndex := 0 to High(ALines) do
-  begin
-    Result := Result + ALines[mIndex] + #10;
-  end;
-  Result := Result + 'end.'#10;
-end;
 
 /// <summary>Aufrufer P mit dem Aufruf ACall hinter der Methode Twice.</summary>
 function CallerLines(const ACall: string): TArray<string>;

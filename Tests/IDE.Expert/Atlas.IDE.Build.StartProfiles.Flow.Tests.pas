@@ -57,6 +57,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Settings.TeamFile.Reader,
   Atlas.IDE.Build.StartProfiles.Picker,
   Atlas.Tests.TempFolder;
 
@@ -93,7 +94,7 @@ begin
   mAccess.TeamOf :=
     function(const AProject: string): TAtlasTeamSettings
     begin
-      Result := TAtlasTeamFile.Parse(FTeamText, 'C:\Repo\App\.atlas', 'C:\Repo');
+      Result := TAtlasTeamFileParser.Parse(FTeamText, 'C:\Repo\App\.atlas', 'C:\Repo');
     end;
   mAccess.ReadOptions :=
     function(const AProject: string; out AOptions: TAtlasStartOptions): Boolean

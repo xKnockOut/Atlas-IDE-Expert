@@ -28,148 +28,16 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Settings.StoreIo,
-  Atlas.Plugin.Settings.Catalog;
+  Atlas.Plugin.Settings.Catalog,
+  Atlas.Plugin.Settings.Transfer.Shared;
 
 type
-  /// <summary>Wert einer Umgebungsvariablen (APPDATA, LOCALAPPDATA, USERPROFILE, USERNAME); '' = unbekannt. Wie
-  /// TAtlasPathVariable (#759), hier eigen: Atlas.Core.Settings darf nicht von Atlas.Core.Projects abhängen
-  /// (Feature-Zyklus).</summary>
-  TAtlasSettingsEnvironment = reference to function(const AName: string): string;
-
-  /// <summary>Persönliche Einstellungen: Plugin und Text von settings.json.</summary>
-  TAtlasSettingsState = record
-    Plugin: TAtlasPluginSettings;
-    GlobalText: string;
-    class function Create(const APlugin: TAtlasPluginSettings; const AGlobalText: string): TAtlasSettingsState; static;
-  end;
-
-  TAtlasSecretMode = (smOmit, smPlaceholder);
-
-  TAtlasExportOptions = record
-    /// <summary>Bereiche; leer = alle.</summary>
-    Areas: TArray<string>;
-    Secrets: TAtlasSecretMode;
-    /// <summary>Sicherung vor dem Import: alle Werte unverändert, auch Zustände und Rechnerwerte.</summary>
-    Backup: Boolean;
-    class function Create(const AAreas: TArray<string>; ASecrets: TAtlasSecretMode): TAtlasExportOptions; static;
-    class function ForBackup: TAtlasExportOptions; static;
-  end;
-
-  TAtlasOmitReason = (orSecret, orUserPath);
-
-  TAtlasExportOmission = record
-    Key: string;
-    Reason: TAtlasOmitReason;
-  end;
-
-  TAtlasExportResult = record
-    /// <summary>Inhalt von atlas-settings.json (UTF-8 ohne BOM, Zeilenende #10).</summary>
-    Text: string;
-    /// <summary>Zahl der geschriebenen Werte.</summary>
-    Count: Integer;
-    /// <summary>Werte mit Platzhalter für Zugangsdaten.</summary>
-    Placeholders: TArray<string>;
-    Omitted: TArray<TAtlasExportOmission>;
-  end;
-
-  /// <summary>Gelesene Exportdatei.</summary>
-  TAtlasSettingsFile = record
-    Valid: Boolean;
-    /// <summary>Grund, wenn Valid False ist.</summary>
-    Error: string;
-    FormatVersion: Integer;
-    /// <summary>0 = ältere Datei ohne Schemaversion (flache Registry-Namen).</summary>
-    SchemaVersion: Integer;
-    AtlasVersion: string;
-    Name: string;
-    NameEn: string;
-    Description: string;
-    DescriptionEn: string;
-    /// <summary>"merge", "replace" oder ''.</summary>
-    Mode: string;
-    Backup: Boolean;
-    Areas: TArray<string>;
-    Keys: TArray<string>;
-    /// <summary>JSON-Text je Schlüssel.</summary>
-    Values: TArray<string>;
-  end;
-
-  TAtlasImportMode = (imMerge, imReplace);
-
-  TAtlasImportStatus = (
-    /// <summary>Neuer Wert.</summary>
-    isChange,
-    /// <summary>Schon so eingestellt.</summary>
-    isSame,
-    /// <summary>Ersetzen: fehlt in der Datei, zurück auf den Standard.</summary>
-    isReset,
-    /// <summary>Unbekannter Schlüssel (z. B. aus einer neueren Version): übersprungen.</summary>
-    isUnknown,
-    /// <summary>Wert passt nicht zum Schema: übersprungen.</summary>
-    isInvalid,
-    /// <summary>Platzhalter für Zugangsdaten: übersprungen.</summary>
-    isSecret,
-    /// <summary>Projektwert, Zustand oder Rechnerwert: übersprungen.</summary>
-    isSkipped);
-
-  TAtlasImportItem = record
-    /// <summary>Schlüssel im Katalog; bei Unbekanntem der aus der Datei.</summary>
-    Key: string;
-    /// <summary>Schlüssel, wie er in der Datei steht.</summary>
-    SourceKey: string;
-    /// <summary>Index im Katalog; -1 ohne Eintrag.</summary>
-    Entry: Integer;
-    Area: string;
-    /// <summary>Aktueller Wert als JSON; '' = nicht gesetzt (Standard).</summary>
-    CurrentJson: string;
-    /// <summary>Neuer Wert als JSON; '' = Standard (Schlüssel entfällt).</summary>
-    NewJson: string;
-    Status: TAtlasImportStatus;
-    Selected: Boolean;
-    /// <summary>Über die Migration umgerechnet (Registry-Name, früherer Schlüssel, 0/1).</summary>
-    Migrated: Boolean;
-    /// <summary>Projektwert, der die Einstellung überdeckt: "atlas.json: pfad = wert" bzw. ".atlas: …".</summary>
-    Covered: string;
-    /// <summary>Meldungen der Schemaprüfung bei isInvalid.</summary>
-    Issues: TArray<string>;
-    /// <summary>Lässt sich anwählen (neuer Wert oder Zurücksetzen).</summary>
-    function Selectable: Boolean;
-  end;
-
-  /// <summary>Wie importiert wird: Modus, Bereiche (leer = die der Datei, sonst alle), Umgebung für die
-  /// Pfadmakros und atlas.json bzw. .atlas des aktiven Projekts ('' ohne).</summary>
-  TAtlasImportOptions = record
-    Mode: TAtlasImportMode;
-    Areas: TArray<string>;
-    Environment: TAtlasSettingsEnvironment;
-    ProjectText: string;
-    TeamText: string;
-    /// <summary>Ohne Projekt.</summary>
-    class function Create(AMode: TAtlasImportMode; const AAreas: TArray<string>;
-      const AEnvironment: TAtlasSettingsEnvironment): TAtlasImportOptions; overload; static;
-    class function Create(AMode: TAtlasImportMode; const AAreas: TArray<string>;
-      const AEnvironment: TAtlasSettingsEnvironment; const AProjectText, ATeamText: string): TAtlasImportOptions;
-      overload; static;
-  end;
-
-  TAtlasImportPreview = record
-    Source: TAtlasSettingsFile;
-    Mode: TAtlasImportMode;
-    /// <summary>Bereiche, für die die Vorschau gilt.</summary>
-    Areas: TArray<string>;
-    Items: TArray<TAtlasImportItem>;
-    /// <summary>Datei aus einer neueren Atlas-Version (Schemaversion größer als die des Katalogs).</summary>
-    Newer: Boolean;
-    function SelectedCount: Integer;
-    function CountOf(AStatus: TAtlasImportStatus): Integer;
-  end;
-
   TAtlasSettingsTransfer = class
   public const
-    cFormatName = 'atlas-settings';
-    cFormatVersion = 1;
+    cFormatName = cTransferFormatName;
+    cFormatVersion = cTransferFormatVersion;
     cFileName = 'atlas-settings.json';
-    cSecretPlaceholder = '<secret>';
+    cSecretPlaceholder = cTransferSecretPlaceholder;
     /// <summary>So viele Sicherungen bleiben in %APPDATA%\Atlas\Backups.</summary>
     cKeepBackups = 10;
     cBackupPrefix = 'atlas-settings-';
@@ -223,113 +91,17 @@ implementation
 
 uses
   System.Generics.Defaults,
-  Atlas.Text.Checkin,
-  Atlas.Plugin.Product.Version,
-  Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.JsonText,
   Atlas.Plugin.Settings.QueryMigration,
   Atlas.Plugin.Localization.Language,
-  Atlas.Text.Json,
-  Atlas.Plugin.Settings.Contract.Store,
-  Atlas.Plugin.Settings.Transfer.Shared,
   Atlas.Plugin.Settings.Transfer.Export,
   Atlas.Plugin.Settings.Transfer.Import;
-
-{ TAtlasSettingsState }
-
-class function TAtlasSettingsState.Create(const APlugin: TAtlasPluginSettings;
-  const AGlobalText: string): TAtlasSettingsState;
-begin
-  Result.Plugin := APlugin;
-  Result.GlobalText := AGlobalText;
-end;
-
-{ TAtlasExportOptions }
-
-class function TAtlasExportOptions.Create(const AAreas: TArray<string>;
-  ASecrets: TAtlasSecretMode): TAtlasExportOptions;
-begin
-  Result.Areas := AAreas;
-  Result.Secrets := ASecrets;
-  Result.Backup := False;
-end;
-
-class function TAtlasExportOptions.ForBackup: TAtlasExportOptions;
-begin
-  Result.Areas := nil;
-  Result.Secrets := smOmit;
-  Result.Backup := True;
-end;
-
-{ TAtlasImportItem }
-
-function TAtlasImportItem.Selectable: Boolean;
-begin
-  Result := Status in [isChange, isReset];
-end;
-
-{ TAtlasImportPreview }
-
-{ TAtlasImportOptions }
-
-class function TAtlasImportOptions.Create(AMode: TAtlasImportMode; const AAreas: TArray<string>;
-  const AEnvironment: TAtlasSettingsEnvironment): TAtlasImportOptions;
-begin
-  Result := Create(AMode, AAreas, AEnvironment, '', '');
-end;
-
-class function TAtlasImportOptions.Create(AMode: TAtlasImportMode; const AAreas: TArray<string>;
-  const AEnvironment: TAtlasSettingsEnvironment; const AProjectText, ATeamText: string): TAtlasImportOptions;
-begin
-  Result.Mode := AMode;
-  Result.Areas := AAreas;
-  Result.Environment := AEnvironment;
-  Result.ProjectText := AProjectText;
-  Result.TeamText := ATeamText;
-end;
-
-{ TAtlasImportPreview }
-
-function TAtlasImportPreview.SelectedCount: Integer;
-var
-  mItem: TAtlasImportItem;
-begin
-  Result := 0;
-  for mItem in Items do
-  begin
-    if mItem.Selected and mItem.Selectable then
-    begin
-      Inc(Result);
-    end;
-  end;
-end;
-
-function TAtlasImportPreview.CountOf(AStatus: TAtlasImportStatus): Integer;
-var
-  mItem: TAtlasImportItem;
-begin
-  Result := 0;
-  for mItem in Items do
-  begin
-    if mItem.Status = AStatus then
-    begin
-      Inc(Result);
-    end;
-  end;
-end;
 
 { TAtlasSettingsTransfer }
 
 class function TAtlasSettingsTransfer.DefaultJson(ACatalog: TAtlasSettingsCatalog; AIndex: Integer): string;
 begin
-  if ACatalog[AIndex].Source = asPlugin then
-  begin
-    Result := PluginJson(DefaultValues, ACatalog[AIndex]);
-  end
-  else
-  begin
-    Result := ACatalog[AIndex].DefaultJson;
-  end;
+  Result := CatalogDefaultJson(ACatalog, AIndex);
 end;
 
 class function TAtlasSettingsTransfer.IsModified(ACatalog: TAtlasSettingsCatalog;

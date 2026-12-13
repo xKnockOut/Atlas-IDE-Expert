@@ -11,7 +11,6 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Menus,
-  Atlas.Plugin.Outline.Model,
   Atlas.IDE.Editor.Outline.Hosting.MemberPlan,
   Atlas.IDE.Editor.Outline.Hosting.ReorderPlan,
   Atlas.IDE.Editor.Outline.Hosting.DragGesture,
@@ -74,7 +73,8 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.IDE.Editor.Outline.Hosting.Texts;
+  Atlas.IDE.Editor.Outline.Hosting.Texts,
+  Atlas.Plugin.Outline.Model;
 
 procedure TAtlasOutlineFrameMembers.WireDrag;
 begin

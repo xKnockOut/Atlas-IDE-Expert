@@ -71,10 +71,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   Vcl.Menus,
-  Atlas.Vcl.Controls.FilterBar,
-  Atlas.Vcl.Controls.PaintSurface,
   Atlas.IDE.Analysis.Architecture.Hosting.Map,
-  Atlas.IDE.Analysis.Architecture.Hosting.Slider,
   Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Atlas.IDE.Analysis.Architecture.Hosting.MapState,
   Atlas.IDE.Analysis.Architecture.Hosting.Assignment,
@@ -82,12 +79,8 @@ uses
   Atlas.IDE.Analysis.Architecture.Hosting.Texts,
   Atlas.IDE.Analysis.Architecture.Hosting.FileDialogs,
   Atlas.Vcl.Theme.Service,
-  Atlas.Vcl.Controls.ListView,
-  Atlas.Vcl.Theme.Scaling,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Controls.Menus,
-  Atlas.Vcl.Controls.Helpers,
-  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.IDE.Analysis.Architecture.Hosting.Frame.Fill;
 
 type

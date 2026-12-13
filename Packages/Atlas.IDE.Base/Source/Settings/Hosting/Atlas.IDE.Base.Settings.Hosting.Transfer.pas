@@ -19,7 +19,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
-  Atlas.Plugin.Settings.Transfer;
+  Atlas.Plugin.Settings.Transfer.Shared;
 
 type
   TAtlasIdeSettingsTransfer = class
@@ -75,7 +75,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Plugin.Settings.Transfer;
 
 function ReadText(const AFileName: string; out AText: string): Boolean;
 begin

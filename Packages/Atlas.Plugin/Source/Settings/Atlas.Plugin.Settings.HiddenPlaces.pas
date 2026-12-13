@@ -55,7 +55,7 @@ type
     /// <summary>Text der .atlas ohne APlace; unverändert, wenn er fehlt.</summary>
     class function RemoveFrom(const AText: string; const APlace: TAtlasHiddenPlace): string; static;
     /// <summary>Einträge aus dem Text der .atlas (ohne Prüfung, für AddTo/RemoveFrom; das Lesen mit Prüfung
-    /// übernimmt TAtlasTeamFile.Parse).</summary>
+    /// übernimmt TAtlasTeamFileParser.Parse).</summary>
     class function FromText(const AText: string): TArray<TAtlasHiddenPlace>; static;
   end;
 

@@ -214,6 +214,12 @@ type
   /// <summary>Gibt es die Datei bzw. den Ordner (.git darf beides sein)?</summary>
   TAtlasTeamFileExists = reference to function(const APath: string): Boolean;
 
+const
+  /// <summary>Schlüssel der Präfixe unter "naming".</summary>
+  cNamingKeys: array[TAtlasNamingKind] of string = ('field', 'parameter', 'local', 'constant');
+
+type
+
   TAtlasTeamFile = class
   public const
     cFileName = '.atlas';
@@ -232,8 +238,6 @@ type
       overload; static;
     /// <summary>Nächster Ordner mit .git oder .svn ab AFolder aufwärts, sonst AFolder.</summary>
     class function RootOf(const AFolder: string; const AExists: TAtlasTeamFileExists): string; static;
-    /// <summary>Liest den Text der Datei AFileName; ARoot begrenzt die Pfade ('' = Ordner der Datei).</summary>
-    class function Parse(const AText, AFileName, ARoot: string): TAtlasTeamSettings; static;
     /// <summary>Ohne Projektdatei.</summary>
     class function Empty: TAtlasTeamSettings; static;
     /// <summary>Inhalt einer neuen Projektdatei mit Version und Beispielen als Kommentar.</summary>
@@ -259,11 +263,8 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.JSON,
   System.StrUtils,
-  Atlas.Text.Jsonc,
-  Atlas.Plugin.Localization.Language,
-  Atlas.Plugin.Settings.TeamFile.Reader;
+  Atlas.Plugin.Localization.Language;
 
 function IsSeparator(ACh: Char): Boolean;
 begin
@@ -335,17 +336,7 @@ begin
     SameText(mFolder + '\', Copy(mChild, 1, Length(mFolder) + 1)));
 end;
 
-function FolderOf(const AFileName: string): string;
-var
-  mIndex: Integer;
-begin
-  for mIndex := Length(AFileName) downto 1 do
-  begin
-    if IsSeparator(AFileName[mIndex]) then
-    begin
-      Exit(Copy(AFileName, 1, mIndex - 1));
-    end;
-  end;
+end;
   Result := '';
 end;
 
@@ -478,45 +469,6 @@ begin
   if Result = '' then
   begin
     Result := WithoutTrailing(AFolder);
-  end;
-end;
-
-class function TAtlasTeamFile.Parse(const AText, AFileName, ARoot: string): TAtlasTeamSettings;
-var
-  mReader: TTeamReader;
-  mValue: TJSONValue;
-  mOffset, mLine, mColumn: Integer;
-begin
-  mReader := TTeamReader.Create(AFileName, FolderOf(AFileName), ARoot);
-  try
-    mValue := nil;
-    if Trim(AText) <> '' then
-    begin
-      mValue := TJSONObject.ParseJSONValue(TJsoncScanner.StripComments(AText));
-    end;
-    try
-      if mValue is TJSONObject then
-      begin
-        mReader.Read(TJSONObject(mValue));
-      end
-      else
-      begin
-        // Wo es hakt, sagt die Meldung mit Zeile und Spalte (sonst sucht man in der Datei nach dem Fehler).
-        mLine := 0;
-        mColumn := 0;
-        mOffset := TJsoncScanner.SyntaxError(AText);
-        if mOffset > 0 then
-        begin
-          TJsoncScanner.LineColumn(AText, mOffset, mLine, mColumn);
-        end;
-        mReader.Invalid(mLine, mColumn);
-      end;
-    finally
-      mValue.Free;
-    end;
-    Result := mReader.Team;
-  finally
-    mReader.Free;
   end;
 end;
 

@@ -51,6 +51,7 @@ uses
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Transfer,
+  Atlas.Plugin.Settings.Transfer.Shared,
   Atlas.Common.Projects.PackageLocator,
   Atlas.Windows.Diagnostics.StackTrace,
   Atlas.VersionControl.Repository.Contract,

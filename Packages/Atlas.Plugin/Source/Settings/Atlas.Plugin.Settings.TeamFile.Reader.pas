@@ -11,9 +11,6 @@ uses
   Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.Plugin.Settings.TeamFile;
 
-const
-  cNamingKeys: array[TAtlasNamingKind] of string = ('field', 'parameter', 'local', 'constant');
-
 type
   /// <summary>Liest das Wurzelobjekt der Projektdatei in TAtlasTeamSettings.</summary>
   TTeamReader = class
@@ -71,6 +68,13 @@ type
     property Team: TAtlasTeamSettings read FTeam;
   end;
 
+  /// <summary>Liest die Projektdatei .atlas (Finden und Vorrang in TAtlasTeamFile).</summary>
+  TAtlasTeamFileParser = class
+  public
+    /// <summary>Liest den Text der Datei AFileName; ARoot begrenzt die Pfade ('' = Ordner der Datei).</summary>
+    class function Parse(const AText, AFileName, ARoot: string): TAtlasTeamSettings; static;
+  end;
+
 implementation
 
 uses
@@ -78,6 +82,7 @@ uses
   System.StrUtils,
   System.Generics.Collections, // Inline TJSONObject.GetPair, TJSONArray.GetValue (H2443)
   Atlas.Text.Checkin,
+  Atlas.Text.Jsonc,
   Atlas.Text.DebugDisplay;
 
 function IsPrefixText(const AText: string): Boolean;
@@ -97,6 +102,21 @@ end;
 function IsHttpUrl(const AText: string): Boolean;
 begin
   Result := StartsText('http://', AText) or StartsText('https://', AText);
+end;
+
+/// <summary>Ordner von AFileName (Trenner „\“ oder „/“); '' ohne.</summary>
+function FolderOf(const AFileName: string): string;
+var
+  mIndex: Integer;
+begin
+  for mIndex := Length(AFileName) downto 1 do
+  begin
+    if (AFileName[mIndex] = '\') or (AFileName[mIndex] = '/') then
+    begin
+      Exit(Copy(AFileName, 1, mIndex - 1));
+    end;
+  end;
+  Result := '';
 end;
 
 { TTeamReader }
@@ -1029,6 +1049,47 @@ begin
   mIssue.Line := ALine;
   mIssue.Column := AColumn;
   FTeam.Issues := FTeam.Issues + [mIssue];
+end;
+
+{ TAtlasTeamFileParser }
+
+class function TAtlasTeamFileParser.Parse(const AText, AFileName, ARoot: string): TAtlasTeamSettings;
+var
+  mReader: TTeamReader;
+  mValue: TJSONValue;
+  mOffset, mLine, mColumn: Integer;
+begin
+  mReader := TTeamReader.Create(AFileName, FolderOf(AFileName), ARoot);
+  try
+    mValue := nil;
+    if Trim(AText) <> '' then
+    begin
+      mValue := TJSONObject.ParseJSONValue(TJsoncScanner.StripComments(AText));
+    end;
+    try
+      if mValue is TJSONObject then
+      begin
+        mReader.Read(TJSONObject(mValue));
+      end
+      else
+      begin
+        // Wo es hakt, sagt die Meldung mit Zeile und Spalte (sonst sucht man in der Datei nach dem Fehler).
+        mLine := 0;
+        mColumn := 0;
+        mOffset := TJsoncScanner.SyntaxError(AText);
+        if mOffset > 0 then
+        begin
+          TJsoncScanner.LineColumn(AText, mOffset, mLine, mColumn);
+        end;
+        mReader.Invalid(mLine, mColumn);
+      end;
+    finally
+      mValue.Free;
+    end;
+    Result := mReader.Team;
+  finally
+    mReader.Free;
+  end;
 end;
 
 end.
