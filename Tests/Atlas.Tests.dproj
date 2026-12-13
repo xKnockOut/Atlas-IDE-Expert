@@ -4284,6 +4284,10 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.OutToResult.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.OutToResult.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExtractClass.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExtractClass.Shared.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExtractClass.Checks.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExtractClass.Candidates.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExtractClass.Builder.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExtractClass.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ChangeType.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ChangeType.Protocol.pas"/>
@@ -4315,6 +4319,9 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Inlining.Types.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Inlining.Syntax.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Inlining.Method.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.Inlining.Method.State.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.Inlining.Method.Rewrite.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.Inlining.Method.Checks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.WithResolution.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.WithQualify.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.WithQualify.Protocol.pas"/>
@@ -4327,6 +4334,9 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.AccessorCreation.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Refactorings.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Writer.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Reader.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Calls.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExtractInterface.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.WorkspaceChanges.pas"/>
@@ -4344,6 +4354,10 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.DisableWarning.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.CompilerFixes.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.InvertBoolean.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.InvertBoolean.Protocol.Target.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.InvertBoolean.Protocol.Shared.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.InvertBoolean.Protocol.Plan.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.InvertBoolean.Protocol.Places.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Unwrap.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Unwrap.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.TemplateContext.pas"/>
