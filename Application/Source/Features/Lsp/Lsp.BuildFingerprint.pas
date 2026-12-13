@@ -193,17 +193,6 @@ begin
   end;
 end;
 
-function NamesArray(const ANames: TArray<string>): TJSONArray;
-var
-  mName: string;
-begin
-  Result := TJSONArray.Create;
-  for mName in ANames do
-  begin
-    Result.Add(mName);
-  end;
-end;
-
 function ProjectNodes(AGraph: TUsesGraph; const AMain: string): TArray<Integer>;
 var
   mRoot, mNode: Integer;
@@ -646,7 +635,7 @@ begin
   Describe(mAnswer.Plan, mObject);
   if mAnswer.Plan.Scope = TFingerprintScope.All then
   begin
-    mObject.AddPair('sourceUnits', NamesArray(mAnswer.SourceUnits));
+    mObject.AddPair('sourceUnits', TJsonBuild.Strings(mAnswer.SourceUnits));
   end;
   mObject.AddPair('files', TJSONNumber.Create(Length(mAnswer.State.Files)));
   mObject.AddPair('ms', TJSONNumber.Create(mWatch.ElapsedMilliseconds));
