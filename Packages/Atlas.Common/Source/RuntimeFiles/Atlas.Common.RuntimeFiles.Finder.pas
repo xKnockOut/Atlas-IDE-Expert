@@ -41,7 +41,6 @@ implementation
 uses
   System.Generics.Collections,
   System.Generics.Defaults,
-  System.StrUtils,
   Atlas.Common.Projects.Paths,
   Atlas.Common.RuntimeFiles.PeVersion,
   Atlas.Common.RuntimeFiles.SystemFiles;

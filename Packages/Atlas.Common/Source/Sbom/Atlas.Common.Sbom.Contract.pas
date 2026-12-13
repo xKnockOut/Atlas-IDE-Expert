@@ -11,7 +11,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.RuntimeFiles.Contract;

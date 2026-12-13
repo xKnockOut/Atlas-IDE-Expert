@@ -138,7 +138,6 @@ implementation
 
 uses
   System.StrUtils,
-  System.Generics.Defaults,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Parser,

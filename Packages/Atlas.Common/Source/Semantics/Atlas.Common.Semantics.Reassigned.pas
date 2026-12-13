@@ -147,7 +147,6 @@ type
 implementation
 
 uses
-  System.StrUtils,
   System.Math,
   System.Generics.Defaults,
   Atlas.Common.Pascal.RoutineBody,

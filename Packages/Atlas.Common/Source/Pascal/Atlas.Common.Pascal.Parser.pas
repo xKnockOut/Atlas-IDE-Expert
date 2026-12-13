@@ -104,7 +104,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Defaults,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.ConditionalBranches,

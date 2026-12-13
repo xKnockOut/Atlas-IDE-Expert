@@ -74,7 +74,6 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,

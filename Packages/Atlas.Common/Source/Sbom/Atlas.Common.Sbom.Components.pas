@@ -53,7 +53,6 @@ implementation
 uses
   System.Generics.Collections,
   System.Generics.Defaults,
-  System.StrUtils,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Sbom.Details,
   Atlas.Common.Sbom.Groups;

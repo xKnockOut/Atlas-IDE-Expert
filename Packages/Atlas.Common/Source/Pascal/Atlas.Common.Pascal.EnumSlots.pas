@@ -64,7 +64,6 @@ type
 implementation
 
 uses
-  System.StrUtils,
   System.RegularExpressions,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TokenCursor,
