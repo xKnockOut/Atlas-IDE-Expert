@@ -2,8 +2,12 @@
 
 // Modaler Dialog „Suchpfad-Doktor“ (#2624), reine VCL, im Code gebaut:
 // - Oben die Zusammenfassung (Zahl der Auffälligkeiten, Hinweis „unsicher“), darunter je Fundort einer Unit eine Zeile
-//   in der Reihenfolge des Compilers: Unit, Rolle (gewinnt fett, sonst außerdem), Ordner, .pas und .dcu mit Datum und
+//   in der Reihenfolge des Compilers: Unit, Rolle (gewinnt, sonst außerdem), Ordner, .pas und .dcu mit Datum und
 //   Größe, bei der ersten Zeile der Unit die Auffälligkeiten.
+// - Zeilen in Fläche und Schrift der Liste, die gewählte in den Farben der Auswahl (TAtlasUiTheme.RowColors): Ohne
+//   das setzte die Liste beim selbst gezeichneten Fett clWindow und clWindowText, im dunklen IDE-Thema also weiße
+//   Zeilen mit schwarzer Schrift (#3884). Fett nur „gewinnt“, wenn die Unit noch andere Fundorte hat.
+// - Spalten nach Inhalt, die Spalte Hinweis nimmt die übrige Breite; der Tooltip zeigt die ganze Zeile.
 // - Aktionen für die gewählte Zeile: Ordner öffnen, aus dem Suchpfad nehmen, nach vorn und hinten schieben (über die
 //   Projektoptionen der IDE, rückgängig machbar), veraltete .dcu löschen (mit Rückfrage), Aktualisieren.
 // Den Bericht holt der Server (atlas.server.unitSources); der Dialog ändert nichts selbst, er ruft die Haken der Shell.
@@ -58,9 +62,10 @@ type
     function SelectedRow(out ARow: TAtlasUnitRow): Boolean;
     function RoleOf(const ARow: TAtlasUnitRow): string;
     function IssuesOf(const AEntry: TAtlasUnitEntry): string;
-    function Ask(const AQuestion: string): Boolean;
     procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
-    procedure DrawItem(Sender: TCustomListView; AItem: TListItem; AState: TCustomDrawState; var ADefaultDraw: Boolean);
+    procedure DrawCell(Sender: TCustomListView; AItem: TListItem; ASubItem: Integer; AState: TCustomDrawState;
+      var ADefaultDraw: Boolean);
+    procedure ListInfoTip(Sender: TObject; AItem: TListItem; var AInfoTip: string);
     procedure OpenClick(Sender: TObject);
     procedure ChangeClick(Sender: TObject);
     procedure DeleteClick(Sender: TObject);
@@ -90,10 +95,12 @@ type
 implementation
 
 uses
+  System.Math,
   Vcl.Graphics,
   System.UITypes,
   Vcl.ExtCtrls,
   Atlas.Plugin.Style.Signal,
+  Atlas.Vcl.Theme.Service,
   Atlas.IDE.Build.UnitSources.Hosting.Texts;
 
 const
@@ -107,6 +114,12 @@ const
   cFolderColumnWidth = 300;
   cFileColumnWidth = 150;
   cNoteColumnWidth = 260;
+  /// <summary>Spalten nach Inhalt höchstens so breit; der volle Text steht im Tooltip.</summary>
+  cColumnMaxWidth = 360;
+  /// <summary>Die Spalte Hinweis wird nie schmaler; darunter rollt die Liste waagerecht.</summary>
+  cNoteMinWidth = 160;
+  cRoleColumn = 1;
+  cNoteColumn = 5;
   cListSeparator = '; ';
 
 { TAtlasUnitSourcesDialog }
@@ -144,7 +157,9 @@ begin
   FList.Align := alClient;
   FList.Parent := mList;
   FList.OnSelectItem := SelectionChanged;
-  FList.OnCustomDrawItem := DrawItem;
+  FList.OnCustomDrawSubItem := DrawCell;
+  FList.ShowHint := True;
+  FList.OnInfoTip := ListInfoTip;
   FNote := AddNote(cNoteHeight);
   FNote.ShowAccelChar := False;
   mCheck := AddRow(cCheckHeight);
@@ -190,6 +205,7 @@ begin
   finally
     FList.Columns.EndUpdate;
   end;
+  FList.FillColumn(cNoteColumn, cNoteMinWidth);
 end;
 
 function TAtlasUnitSourcesDialog.IssuesOf(const AEntry: TAtlasUnitEntry): string;
@@ -262,6 +278,7 @@ begin
   finally
     FList.Items.EndUpdate;
   end;
+  FList.FitColumnsToContent(cColumnMaxWidth);
 end;
 
 procedure TAtlasUnitSourcesDialog.ShowSummary;
@@ -324,11 +341,6 @@ begin
   FRefresh.Enabled := Assigned(FHooks.Reload);
 end;
 
-function TAtlasUnitSourcesDialog.Ask(const AQuestion: string): Boolean;
-begin
-  Result := TAtlasDialog.Confirmed(FHooks.Confirm, AQuestion);
-end;
-
 procedure TAtlasUnitSourcesDialog.SetReport(const AReport: TAtlasUnitSourcesReport);
 begin
   FReport := AReport;
@@ -350,16 +362,45 @@ begin
   UpdateButtons;
 end;
 
-procedure TAtlasUnitSourcesDialog.DrawItem(Sender: TCustomListView; AItem: TListItem; AState: TCustomDrawState;
-  var ADefaultDraw: Boolean);
+/// <summary>Farben der Zeile aus dem Stil der Liste (Auswahl aus Item.Selected, nie aus cdsSelected); fett nur
+/// „gewinnt“ in der Spalte Rolle, wenn die Unit noch andere Fundorte hat.</summary>
+procedure TAtlasUnitSourcesDialog.DrawCell(Sender: TCustomListView; AItem: TListItem; ASubItem: Integer;
+  AState: TCustomDrawState; var ADefaultDraw: Boolean);
 begin
-  // Der gewinnende Fund steht fett.
-  if (AItem.Index >= 0) and (AItem.Index <= High(FRows)) and FRows[AItem.Index].Winner and
-    (FRows[AItem.Index].HitIndex >= 0) then
-  begin
-    Sender.Canvas.Font.Style := Sender.Canvas.Font.Style + [fsBold];
-  end;
   ADefaultDraw := True;
+  TAtlasUiTheme.RowColors(Sender.Canvas, Sender, AItem.Selected, False);
+  if (ASubItem = cRoleColumn) and (AItem.Index >= 0) and (AItem.Index <= High(FRows)) and
+    FRows[AItem.Index].StandsOut then
+  begin
+    Sender.Canvas.Font.Style := [fsBold];
+  end
+  else
+  begin
+    Sender.Canvas.Font.Style := [];
+  end;
+end;
+
+/// <summary>Jede Spalte mit Text als eigene Zeile „Überschrift: Text“, auch wenn die Spalte gekürzt ist.</summary>
+procedure TAtlasUnitSourcesDialog.ListInfoTip(Sender: TObject; AItem: TListItem; var AInfoTip: string);
+var
+  mLines: TArray<string>;
+  mCells: TArray<string>;
+  mColumn: Integer;
+begin
+  if AItem = nil then
+  begin
+    Exit;
+  end;
+  mCells := TArray<string>.Create(AItem.Caption) + AItem.SubItems.ToStringArray;
+  mLines := nil;
+  for mColumn := 0 to Min(High(mCells), FList.Columns.Count - 1) do
+  begin
+    if mCells[mColumn] <> '' then
+    begin
+      mLines := mLines + [FList.Columns[mColumn].Caption + ': ' + mCells[mColumn]];
+    end;
+  end;
+  AInfoTip := string.Join(sLineBreak, mLines);
 end;
 
 procedure TAtlasUnitSourcesDialog.OpenSelected;
@@ -383,7 +424,8 @@ begin
   end;
   mFolder := TAtlasUnitSourcesRows.HitOf(FReport, mRow).Folder;
   if (AAction = TAtlasSearchPathAction.Remove) and
-    not Ask(TAtlasUnitSourcesStrings.Fmt(TAtlasUnitSourcesTextId.ConfirmRemove, [mFolder])) then
+    not TAtlasDialog.Confirmed(FHooks.Confirm,
+    TAtlasUnitSourcesStrings.Fmt(TAtlasUnitSourcesTextId.ConfirmRemove, [mFolder])) then
   begin
     Exit;
   end;
@@ -407,7 +449,8 @@ begin
     Exit;
   end;
   mFile := TAtlasUnitSourcesRows.HitOf(FReport, mRow).Compiled.FileName;
-  if not Ask(TAtlasUnitSourcesStrings.Fmt(TAtlasUnitSourcesTextId.ConfirmDelete, [mFile])) then
+  if not TAtlasDialog.Confirmed(FHooks.Confirm,
+    TAtlasUnitSourcesStrings.Fmt(TAtlasUnitSourcesTextId.ConfirmDelete, [mFile])) then
   begin
     Exit;
   end;
