@@ -83,6 +83,8 @@ type
     procedure Resize; override;
     procedure CreateWnd; override;
     procedure WndProc(var Message: TMessage); override;
+    /// <summary>Zeichnet Gruppenköpfe selbst (NM_CUSTOMDRAW); True, wenn Message damit erledigt ist.</summary>
+    function GroupDrawHandled(var Message: TMessage): Boolean;
     procedure ColClick(Field: TListColumn); override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -284,9 +286,37 @@ begin
   FitColumns;
 end;
 
-procedure TAtlasListView.WndProc(var Message: TMessage);
+function TAtlasListView.GroupDrawHandled(var Message: TMessage): Boolean;
 var
   mDraw: PNMLVCustomDraw;
+begin
+  // Gruppenköpfe selbst zeichnen: Windows nimmt dafür die Systemfarbe statt des IDE-Stils.
+  Result := False;
+  if (Message.Msg <> CN_NOTIFY) or not GroupView or (PNMHdr(Message.LParam)^.code <> NM_CUSTOMDRAW) then
+  begin
+    Exit;
+  end;
+  mDraw := PNMLVCustomDraw(Message.LParam);
+  if mDraw^.nmcd.dwDrawStage <> CDDS_PREPAINT then
+  begin
+    Exit;
+  end;
+  Result := True;
+  if mDraw^.dwItemType = LVCDI_GROUP then
+  begin
+    TAtlasListGroups.PaintHeader(Self, mDraw^);
+    Message.Result := CDRF_SKIPDEFAULT;
+    Exit;
+  end;
+  inherited WndProc(Message);
+  // Die Gruppen meldet die Liste nur, wenn auch die Einträge gemeldet werden.
+  if Message.Result <> CDRF_SKIPDEFAULT then
+  begin
+    Message.Result := Message.Result or CDRF_NOTIFYITEMDRAW;
+  end;
+end;
+
+procedure TAtlasListView.WndProc(var Message: TMessage);
 begin
   // Vor inherited: Dort füllten VCL bzw. Stil die ganze ungültige Fläche am Bildschirm, bevor die gepufferte
   // Liste den Grund samt Zeilen in einem Zug malt.
@@ -296,26 +326,9 @@ begin
     Message.Result := 1;
     Exit;
   end;
-  // Gruppenköpfe selbst zeichnen: Windows nimmt dafür die Systemfarbe statt des IDE-Stils.
-  if (Message.Msg = CN_NOTIFY) and GroupView and (PNMHdr(Message.LParam)^.code = NM_CUSTOMDRAW) then
+  if GroupDrawHandled(Message) then
   begin
-    mDraw := PNMLVCustomDraw(Message.LParam);
-    if mDraw^.nmcd.dwDrawStage = CDDS_PREPAINT then
-    begin
-      if mDraw^.dwItemType = LVCDI_GROUP then
-      begin
-        TAtlasListGroups.PaintHeader(Self, mDraw^);
-        Message.Result := CDRF_SKIPDEFAULT;
-        Exit;
-      end;
-      inherited WndProc(Message);
-      // Die Gruppen meldet die Liste nur, wenn auch die Einträge gemeldet werden.
-      if Message.Result <> CDRF_SKIPDEFAULT then
-      begin
-        Message.Result := Message.Result or CDRF_NOTIFYITEMDRAW;
-      end;
-      Exit;
-    end;
+    Exit;
   end;
   // Maske 0 setzt alle erweiterten Stile: Der Puffer bleibt an, auch wenn die VCL ihn nicht kennt.
   if (Message.Msg = LVM_SETEXTENDEDLISTVIEWSTYLE) and

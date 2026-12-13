@@ -107,7 +107,8 @@ begin
   begin
     mLicense := ARow.License;
   end;
-  Result := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.DetailsLine1, [TAtlasComponentsFormat.NameCell(ARow), mVersion, mLicense]);
+  Result := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.DetailsLine1,
+    [TAtlasComponentsFormat.NameCell(ARow), mVersion, mLicense]);
 end;
 
 class function TAtlasComponentsFormat.Details(const ARow: TAtlasComponentRow): string;
