@@ -173,7 +173,10 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Das Suchfeld filtert nach Namen und Wert der Option.
 - „Spalte ‚Basis‘ zeigen“ fügt je Projekt die Spalte der Basis (gilt für alle Konfigurationen) hinzu.
 - „Vergleichen mit“ stellt ein zweites Projekt der Projektgruppe in dieselbe Tabelle; die Spalten tragen dann den Projektnamen.
-- Nur lesend: Ändern bleibt in den Projektoptionen der IDE.
+- Bearbeitbar (#3875): Doppelklick oder `F2` ändert eine Zelle, typgerecht (Ja/Nein und Aufzählungen als Auswahl, Listen und Suchpfade mit einem Eintrag je Zeile, Pfade mit Ordnerwahl). Der Wert gilt genau in der Ebene der Spalte; ist er dort nur geerbt, wird er dort neu gesetzt. Leere Eingabe setzt einen leeren Wert.
+  - Kontextmenü: „Auf Basis übernehmen“, „In alle Spalten übernehmen“, „Zurücksetzen auf geerbten Wert“ und mit zwei Projekten „Wert aus dem anderen Projekt übernehmen“.
+  - Geschrieben wird über die Open Tools API; das Projekt gilt danach in der IDE als geändert. Geänderte, ungespeicherte Zellen sind markiert, der Hinweis nennt „geändert, nicht gespeichert“.
+  - Die Open Tools API kennt für Projektoptionen kein Rückgängig: „Verwerfen“ stellt die ursprünglichen Werte je Ebene wieder her, „Speichern“ speichert das Projekt über die IDE. Ungespeicherte Änderungen bleiben nach dem Schließen im Projekt der IDE.
 - Befehl `Atlas.ProjectOptions` (Atlas-Menü › Build › Projektoptionen vergleichen …); die Tabelle berechnet der Server (`atlas.server.projectOptions`)
 
 <a id="window-atlasruntimefiles"></a>

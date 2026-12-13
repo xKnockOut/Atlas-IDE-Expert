@@ -202,7 +202,10 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - The search box filters by option name and value
 - "Show base column" adds the base column (valid for all configurations) per project
 - "Compare with" puts a second project of the project group in the same table; the columns then carry the project name
-- Read only: changing stays in the IDE project options
+- Editable (#3875): double-click or `F2` changes a cell, by kind (yes/no and enumerations as a choice, lists and search paths with one entry per line, paths with a folder picker). The value is set on exactly the level of the column; if it is only inherited there, it is set there anew. Empty input sets an empty value
+  - Context menu: "Move to base", "Copy to all columns", "Reset to inherited value" and, with two projects, "Take value from the other project"
+  - Writing goes through the Open Tools API; the project is then modified in the IDE. Changed, unsaved cells are marked; the hint says "changed, not saved"
+  - The Open Tools API has no undo for project options: "Discard" restores the original values per level, "Save" saves the project through the IDE. Unsaved changes stay in the IDE project after closing
 - Command `Atlas.ProjectOptions` (Atlas menu › Build › Compare project options…); the server computes the table (`atlas.server.projectOptions`)
 
 <a id="window-atlasruntimefiles"></a>
