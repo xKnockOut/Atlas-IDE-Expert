@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Edit.Tests;
+﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Edit.Tests;
 
 // Projektoptionen bearbeiten (#3875), Kern: Ebene einer Spalte, Schreiben genau auf dieser Ebene, Zurücksetzen,
 // Überlagerung der Serverantwort mit den Werten aus der IDE, fehlende Ebene, Verwerfen über das Journal, Speichern.
@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Edit,
+  Atlas.IDE.Build.ProjectOptions.Hosting.Edit,
   Atlas.Tests.ProjectOptionsStoreDouble;
 
 type

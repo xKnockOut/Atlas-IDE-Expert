@@ -14,7 +14,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
-  Atlas.IDE.Build.ProjectOptions.Values,
+  Atlas.IDE.Build.ProjectOptions.Hosting.Values,
   Atlas.Vcl.Forms.Dialog;
 
 type

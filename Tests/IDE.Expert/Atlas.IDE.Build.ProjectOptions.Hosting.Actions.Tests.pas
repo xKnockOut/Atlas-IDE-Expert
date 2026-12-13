@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Actions.Tests;
+﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Actions.Tests;
 
 // Projektoptionen bearbeiten (#3875), Kern: Aktionen einer Zelle und ihre Schreibschritte. Tabelle mit den Spalten
 // Basis, Debug · Win32, Debug · Win64, Release · Win32, Release · Win64; Schreibvertrag als Wörterbuch-Double.
@@ -8,8 +8,8 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Edit,
-  Atlas.IDE.Build.ProjectOptions.Actions,
+  Atlas.IDE.Build.ProjectOptions.Hosting.Edit,
+  Atlas.IDE.Build.ProjectOptions.Hosting.Actions,
   Atlas.Tests.ProjectOptionsStoreDouble;
 
 type

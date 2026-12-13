@@ -23,10 +23,10 @@ uses
   Vcl.StdCtrls,
   Vcl.Menus,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Edit,
-  Atlas.IDE.Build.ProjectOptions.Actions,
+  Atlas.IDE.Build.ProjectOptions.Hosting.Edit,
+  Atlas.IDE.Build.ProjectOptions.Hosting.Actions,
   // TAtlasOptionValueKind steht im interface (CellKind): Unit hier, nicht im implementation-Teil (E2003).
-  Atlas.IDE.Build.ProjectOptions.Values,
+  Atlas.IDE.Build.ProjectOptions.Hosting.Values,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
 

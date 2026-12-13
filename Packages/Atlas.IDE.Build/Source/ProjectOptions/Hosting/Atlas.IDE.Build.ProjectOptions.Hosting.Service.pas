@@ -17,7 +17,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Edit;
+  Atlas.IDE.Build.ProjectOptions.Hosting.Edit;
 
 type
   TAtlasIdeProjectOptions = class

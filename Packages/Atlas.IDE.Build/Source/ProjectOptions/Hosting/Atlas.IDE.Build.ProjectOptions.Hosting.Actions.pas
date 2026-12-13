@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Actions;
+﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Actions;
 
 // Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Aktionen einer Zelle (Bearbeiten,
 // auf Basis übernehmen, in alle Spalten übernehmen, auf geerbten Wert zurücksetzen, Wert aus dem anderen Projekt
@@ -10,7 +10,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Edit;
+  Atlas.IDE.Build.ProjectOptions.Hosting.Edit;
 
 type
   {$SCOPEDENUMS ON}

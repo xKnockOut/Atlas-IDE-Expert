@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Edit;
+﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Edit;
 
 // Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Ebene einer Spalte, Schreiben über
 // den Schreibvertrag, Journal der Originalwerte (Verwerfen) und Überlagerung der Serverantwort. Der Server liest

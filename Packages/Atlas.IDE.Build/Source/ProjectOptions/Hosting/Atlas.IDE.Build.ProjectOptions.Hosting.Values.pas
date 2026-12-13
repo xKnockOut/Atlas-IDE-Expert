@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Values;
+﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Values;
 
 // Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Werteart einer Option (Ja/Nein,
 // Aufzählung, Liste, Pfad, Text), Eingabe normalisieren und prüfen. Die Oberfläche wählt danach den Editor; die
