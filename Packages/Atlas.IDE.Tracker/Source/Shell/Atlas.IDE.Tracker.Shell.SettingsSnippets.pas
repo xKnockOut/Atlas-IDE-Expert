@@ -143,7 +143,7 @@ begin
     end;
     if Table.Selected >= 0 then
     begin
-      TAtlasListView.FindRow(FView.List, Table.Selected).Selected := True;
+      TAtlasListView.SelectRowIn(FView.List, Table.Selected);
     end;
   finally
     FView.List.Items.EndUpdate;
@@ -195,7 +195,7 @@ begin
   Table.SetName(FView.Name.Text);
   if ItemReady then
   begin
-    TAtlasListView.FindRow(FView.List, Table.Selected).Caption := FView.Name.Text;
+    TAtlasListView.SetRowCell(FView.List, Table.Selected, 0, FView.Name.Text);
   end;
 end;
 
@@ -211,7 +211,7 @@ begin
   if ItemReady then
   begin
     mItem := TAtlasListView.FindRow(FView.List, Table.Selected);
-    if mItem.SubItems.Count > cTextSubItem then
+    if (mItem <> nil) and (mItem.SubItems.Count > cTextSubItem) then
     begin
       mItem.SubItems[cTextSubItem] := TAtlasTrackerSnippetTable.Line(Table.Items[Table.Selected].Text);
     end;

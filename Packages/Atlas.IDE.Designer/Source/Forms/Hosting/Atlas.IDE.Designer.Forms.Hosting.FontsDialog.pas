@@ -62,6 +62,9 @@ type
     class function Execute(const AForm: string; const AFontRows: TArray<TAtlasFontRow>;
       const AColorRows: TArray<TAtlasColorRow>; const AOnSelect: TProc<TArray<string>>; var ATab: Integer;
       out ARow: Integer): TAtlasFontsAction; static;
+    /// <summary>Zeile der Daten für „Ersetzen“ (#3878): gewählte Schrift bzw. bei AColor Farbe, nicht die
+    /// Anzeigeposition der sortierten Liste; -1 ohne Auswahl.</summary>
+    function ChosenRow(AColor: Boolean): Integer;
     property Fonts: TListView read FFonts;
     property Colors: TListView read FColors;
   end;
@@ -363,6 +366,22 @@ begin
   Result := TAtlasFontKey.Create(AFont.Name, AFont.Size, mStyle, ColorToString(AFont.Color));
 end;
 
+function TAtlasFontsDialog.ChosenRow(AColor: Boolean): Integer;
+var
+  mList: TListView;
+begin
+  mList := FFonts;
+  if AColor then
+  begin
+    mList := FColors;
+  end;
+  Result := -1;
+  if (mList <> nil) and (mList.Selected <> nil) then
+  begin
+    Result := TAtlasListView.RowIndexOf(mList.Selected);
+  end;
+end;
+
 class function TAtlasFontsDialog.Execute(const AForm: string; const AFontRows: TArray<TAtlasFontRow>;
   const AColorRows: TArray<TAtlasColorRow>; const AOnSelect: TProc<TArray<string>>; var ATab: Integer;
   out ARow: Integer): TAtlasFontsAction;
@@ -378,11 +397,7 @@ begin
     begin
       Result := mDialog.FAction;
       ATab := mDialog.FPages.ActivePageIndex;
-      ARow := mDialog.FFonts.ItemIndex;
-      if Result = TAtlasFontsAction.ReplaceColor then
-      begin
-        ARow := mDialog.FColors.ItemIndex;
-      end;
+      ARow := mDialog.ChosenRow(Result = TAtlasFontsAction.ReplaceColor);
     end;
   finally
     mDialog.Free;

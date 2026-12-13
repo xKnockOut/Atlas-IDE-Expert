@@ -365,19 +365,23 @@ begin
 end;
 
 function TAtlasMatrixDialog.ResultText(AIndex, AColumn: Integer): string;
+var
+  mItem: TListItem;
 begin
+  // AIndex ist die Zeile der Daten, nicht die Anzeigeposition der sortierten Liste (#3878).
   Result := '';
-  if (AIndex < 0) or (AIndex >= FResults.Items.Count) then
+  mItem := TAtlasListView.FindRow(FResults, AIndex);
+  if mItem = nil then
   begin
     Exit;
   end;
   if AColumn = cMarkedColumn then
   begin
-    Result := FResults.Items[AIndex].Caption;
+    Result := mItem.Caption;
   end
-  else if AColumn <= FResults.Items[AIndex].SubItems.Count then
+  else if AColumn <= mItem.SubItems.Count then
   begin
-    Result := FResults.Items[AIndex].SubItems[AColumn - 1];
+    Result := mItem.SubItems[AColumn - 1];
   end;
 end;
 

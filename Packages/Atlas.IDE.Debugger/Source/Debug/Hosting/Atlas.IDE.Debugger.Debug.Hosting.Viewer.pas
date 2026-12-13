@@ -335,9 +335,27 @@ begin
 end;
 
 procedure TAtlasDebugViewer.ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+var
+  mSelected: Pointer;
+  mIndex, mShown: Integer;
 begin
+  // Gewählte Zeile nach dem Sortieren wieder wählen (#3878): Die Zeilen sind dieselben Arrays, nur umgestellt.
+  mSelected := nil;
+  if (FList.ItemIndex >= 0) and (FList.ItemIndex <= High(FTableRows)) then
+  begin
+    mSelected := Pointer(FTableRows[FList.ItemIndex]);
+  end;
   SortTable;
+  mShown := -1;
+  for mIndex := 0 to High(FTableRows) do
+  begin
+    if (mSelected <> nil) and (Pointer(FTableRows[mIndex]) = mSelected) then
+    begin
+      mShown := mIndex;
+    end;
+  end;
   FList.Invalidate;
+  FList.SelectShownIndex(mShown);
 end;
 
 procedure TAtlasDebugViewer.ContentKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);

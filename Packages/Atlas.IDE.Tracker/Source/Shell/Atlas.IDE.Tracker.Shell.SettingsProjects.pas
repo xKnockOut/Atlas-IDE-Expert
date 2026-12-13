@@ -130,8 +130,8 @@ begin
   Table.SetPaths(APaths);
   if ItemReady then
   begin
-    TAtlasListView.FindRow(FView.List, Table.Selected).SubItems[cPathsSubItem] :=
-      TAtlasTrackerPathsPart.Caption(Table.SelectedRow);
+    TAtlasListView.SetRowCell(FView.List, Table.Selected, cPathsSubItem + 1,
+      TAtlasTrackerPathsPart.Caption(Table.SelectedRow));
   end;
 end;
 
@@ -255,7 +255,7 @@ begin
     end;
     if Table.Selected >= 0 then
     begin
-      TAtlasListView.FindRow(FView.List, Table.Selected).Selected := True;
+      TAtlasListView.SelectRowIn(FView.List, Table.Selected);
     end;
   finally
     FView.List.Items.EndUpdate;
@@ -372,8 +372,8 @@ begin
   FView.Note.Caption := NoteText(Table.SelectedRow);
   if ItemReady then
   begin
-    TAtlasListView.FindRow(FView.List, Table.Selected).Caption := mMatch;
-    TAtlasListView.FindRow(FView.List, Table.Selected).SubItems[cSourceSubItem] := SourceText(Table.SelectedRow);
+    TAtlasListView.SetRowCell(FView.List, Table.Selected, 0, mMatch);
+    TAtlasListView.SetRowCell(FView.List, Table.Selected, cSourceSubItem + 1, SourceText(Table.SelectedRow));
   end;
 end;
 
@@ -386,7 +386,7 @@ begin
   FView.Note.Caption := NoteText(Table.SelectedRow);
   if ItemReady then
   begin
-    TAtlasListView.FindRow(FView.List, Table.Selected).SubItems[cConnectionSubItem] := Table.SelectedRow.Connection;
+    TAtlasListView.SetRowCell(FView.List, Table.Selected, cConnectionSubItem + 1, Table.SelectedRow.Connection);
   end;
 end;
 
@@ -399,7 +399,7 @@ begin
   Table.SetProject(Trim(FView.Project.Text));
   if ItemReady then
   begin
-    TAtlasListView.FindRow(FView.List, Table.Selected).SubItems[cProjectSubItem] := Table.SelectedRow.Project;
+    TAtlasListView.SetRowCell(FView.List, Table.Selected, cProjectSubItem + 1, Table.SelectedRow.Project);
   end;
 end;
 

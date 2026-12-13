@@ -323,8 +323,7 @@ begin
   end;
   if (ASelect >= 0) and (ASelect < FList.Items.Count) then
   begin
-    TAtlasListView.FindRow(FList, ASelect).Selected := True;
-    TAtlasListView.FindRow(FList, ASelect).MakeVisible(False);
+    TAtlasListView.SelectRowIn(FList, ASelect, False, True);
   end;
   ShowEntry;
 end;
@@ -368,7 +367,7 @@ begin
   FCatalog.Update(mIndex, mSnippet);
   // Nur die Zeile in der Liste anpassen; die Auswahl bleibt.
   mEntry := FCatalog.Entry(mIndex);
-  TAtlasListView.FindRow(FList, mIndex).Caption := mEntry.Snippet.Prefix;
+  TAtlasListView.SetRowCell(FList, mIndex, 0, mEntry.Snippet.Prefix);
 end;
 
 procedure TAtlasSnippetsPage.NewClick(Sender: TObject);

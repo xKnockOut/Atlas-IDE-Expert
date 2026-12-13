@@ -213,7 +213,7 @@ begin
     end;
     if Table.Selected >= 0 then
     begin
-      TAtlasListView.FindRow(FView.List, Table.Selected).Selected := True;
+      TAtlasListView.SelectRowIn(FView.List, Table.Selected);
     end;
   finally
     FView.List.Items.EndUpdate;
@@ -268,6 +268,10 @@ begin
     Exit;
   end;
   mItem := TAtlasListView.FindRow(FView.List, Table.Selected);
+  if mItem = nil then
+  begin
+    Exit;
+  end;
   mItem.Caption := mQuery.Name;
   mItem.SubItems[cQuerySubItem] := mQuery.Query;
   mItem.SubItems[cConnectionSubItem] := mQuery.Connection;

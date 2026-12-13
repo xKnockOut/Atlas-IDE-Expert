@@ -390,6 +390,10 @@ begin
     Exit;
   end;
   mItem := TAtlasListView.FindRow(FVcsProjectList, AIndex);
+  if mItem = nil then
+  begin
+    Exit;
+  end;
   mItem.Caption := mRows[AIndex].Match;
   mBranch := mRows[AIndex].MainBranch;
   if mBranch = '' then
@@ -610,7 +614,7 @@ begin
       end;
       if FVcsProjectSelected >= 0 then
       begin
-        TAtlasListView.FindRow(FVcsProjectList, FVcsProjectSelected).Selected := True;
+        TAtlasListView.SelectRowIn(FVcsProjectList, FVcsProjectSelected);
       end;
     finally
       FVcsProjectList.Items.EndUpdate;
@@ -911,7 +915,7 @@ begin
     end;
     if FVcsServerSelected >= 0 then
     begin
-      TAtlasListView.FindRow(FVcsServerList, FVcsServerSelected).Selected := True;
+      TAtlasListView.SelectRowIn(FVcsServerList, FVcsServerSelected);
     end;
   finally
     FVcsServerList.Items.EndUpdate;
@@ -930,6 +934,10 @@ begin
     Exit;
   end;
   mItem := TAtlasListView.FindRow(FVcsServerList, AIndex);
+  if mItem = nil then
+  begin
+    Exit;
+  end;
   mItem.Caption := FVcsServerRows[AIndex].Name;
   mServer := TAtlasVcsServerChecks.ServerText(FVcsServerRows[AIndex].Check);
   if mServer = '' then
@@ -1058,7 +1066,7 @@ begin
       FVcsServerSelected := mIndex;
       if ListReady(FVcsServerList) and (mIndex < FVcsServerList.Items.Count) then
       begin
-        TAtlasListView.FindRow(FVcsServerList, mIndex).Selected := True;
+        TAtlasListView.SelectRowIn(FVcsServerList, mIndex);
       end;
       Host.Reveal(TAtlasSettingsVcsProjectsPart.cProjectsKey);
       VcsServerStart(mIndex);

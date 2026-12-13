@@ -103,6 +103,12 @@ type
     class function RowIndexOf(AItem: TListItem): Integer; static;
     /// <summary>ItemOfRow für jede TListView.</summary>
     class function FindRow(AList: TListView; ARow: Integer): TListItem; static;
+    /// <summary>Zeile ARow der Daten wählen (und mit AFocus fokussieren, mit AVisible in Sicht holen); ohne Zeile
+    /// nichts.</summary>
+    class procedure SelectRowIn(AList: TListView; ARow: Integer; AFocus: Boolean = False;
+      AVisible: Boolean = False); static;
+    /// <summary>Zelle AColumn (0: Caption) der Zeile ARow der Daten setzen; ohne Zeile bzw. Spalte nichts.</summary>
+    class procedure SetRowCell(AList: TListView; ARow, AColumn: Integer; const AText: string); static;
     /// <summary>Sortable an AList setzen, wenn sie eine TAtlasListView ist.</summary>
     class procedure MakeSortable(AList: TListView); static;
     /// <summary>Resort an AList, wenn sie eine TAtlasListView ist.</summary>
@@ -133,6 +139,9 @@ type
     /// <summary>Nur den Pfeil im Kopf auf Spalte AColumn setzen (-1: keiner), ohne die Zeilen
     /// umzustellen: für Listen, die der Aufrufer selbst sortiert (z. B. Größen nach Bytes statt nach Text).</summary>
     procedure MarkSorted(AColumn: Integer; ADescending: Boolean);
+    /// <summary>Virtuelle Liste: nur die Anzeigezeile AIndex wählen, fokussieren und in Sicht holen (-1: keine);
+    /// für die Auswahl nach dem Sortieren der Datenquelle (#3878).</summary>
+    procedure SelectShownIndex(AIndex: Integer);
     /// <summary>Vergleich wie im Explorer: Ziffernfolgen als Zahlen, sonst ohne Groß-/Kleinschreibung.</summary>
     class function CompareNatural(const ALeft, ARight: string): Integer; static;
     /// <summary>Zahl mit optionaler Einheit („1,7 MB“, „-3“, „12 ms“, „9 %“) als Wert in der Grundeinheit.
@@ -238,6 +247,62 @@ begin
   begin
     TAtlasListView(AList).Sortable := True;
   end;
+end;
+
+class procedure TAtlasListView.SelectRowIn(AList: TListView; ARow: Integer; AFocus, AVisible: Boolean);
+var
+  mItem: TListItem;
+begin
+  mItem := FindRow(AList, ARow);
+  if mItem = nil then
+  begin
+    Exit;
+  end;
+  mItem.Selected := True;
+  if AFocus then
+  begin
+    mItem.Focused := True;
+  end;
+  if AVisible then
+  begin
+    mItem.MakeVisible(False);
+  end;
+end;
+
+class procedure TAtlasListView.SetRowCell(AList: TListView; ARow, AColumn: Integer; const AText: string);
+var
+  mItem: TListItem;
+begin
+  mItem := FindRow(AList, ARow);
+  if (mItem = nil) or (AColumn < 0) then
+  begin
+    Exit;
+  end;
+  if AColumn = 0 then
+  begin
+    mItem.Caption := AText;
+  end
+  else if AColumn - 1 < mItem.SubItems.Count then
+  begin
+    mItem.SubItems[AColumn - 1] := AText;
+  end;
+end;
+
+procedure TAtlasListView.SelectShownIndex(AIndex: Integer);
+begin
+  if not HandleAllocated then
+  begin
+    Exit;
+  end;
+  // ClearSelection holte jede Zeile über OnData.
+  ListView_SetItemState(Handle, -1, 0, LVIS_SELECTED);
+  if (AIndex < 0) or (AIndex >= Items.Count) then
+  begin
+    Exit;
+  end;
+  Items[AIndex].Selected := True;
+  Items[AIndex].Focused := True;
+  Items[AIndex].MakeVisible(False);
 end;
 
 class procedure TAtlasListView.ResortList(AList: TListView);
@@ -559,12 +624,66 @@ begin
   Result := False;
 end;
 
+/// <summary>Zahl mit Punkt und Komma in die Schreibweise mit Punkt als Dezimaltrenner; '' bei unklarer Form.
+/// Kommen beide Zeichen vor, ist das letzte der Dezimaltrenner, das andere trennt Tausender. Kommt ein Zeichen
+/// mehrfach vor, trennt es Tausender; einmal allein ist es der Dezimaltrenner.</summary>
+function NormalizeNumber(const ANumber: string): string;
+var
+  mDecimal, mThousands: Char;
+  mLastDot, mLastComma: Integer;
+begin
+  mLastDot := ANumber.LastIndexOf('.');
+  mLastComma := ANumber.LastIndexOf(',');
+  mDecimal := #0;
+  mThousands := #0;
+  if (mLastDot >= 0) and (mLastComma >= 0) then
+  begin
+    mDecimal := '.';
+    mThousands := ',';
+    if mLastComma > mLastDot then
+    begin
+      mDecimal := ',';
+      mThousands := '.';
+    end;
+  end
+  else if mLastDot >= 0 then
+  begin
+    mDecimal := '.';
+    if ANumber.IndexOf('.') <> mLastDot then
+    begin
+      mDecimal := #0;
+      mThousands := '.';
+    end;
+  end
+  else if mLastComma >= 0 then
+  begin
+    mDecimal := ',';
+    if ANumber.IndexOf(',') <> mLastComma then
+    begin
+      mDecimal := #0;
+      mThousands := ',';
+    end;
+  end;
+  Result := ANumber;
+  if mThousands <> #0 then
+  begin
+    Result := Result.Replace(mThousands, '');
+  end;
+  if (mDecimal <> #0) and (Result.IndexOf(mDecimal) <> Result.LastIndexOf(mDecimal)) then
+  begin
+    Exit('');
+  end;
+  if mDecimal <> #0 then
+  begin
+    Result := Result.Replace(mDecimal, '.');
+  end;
+end;
+
 class function TAtlasListView.TryParseQuantity(const AText: string; out AValue: Double): Boolean;
 var
   mText, mNumber: string;
   mPos, mStart: Integer;
   mFactor: Double;
-  mSeparator: Boolean;
   mSettings: TFormatSettings;
 begin
   AValue := 0;
@@ -576,14 +695,9 @@ begin
     Inc(mPos);
   end;
   mStart := mPos;
-  mSeparator := False;
-  while (mPos <= Length(mText)) and (CharInSet(mText[mPos], ['0'..'9']) or
-    (not mSeparator and CharInSet(mText[mPos], [',', '.']))) do
+  // Ziffern mit Punkt und Komma (#3878): Tausendertrenner in beiden Schreibweisen („1.234,5“, „1,234.5“).
+  while (mPos <= Length(mText)) and CharInSet(mText[mPos], ['0'..'9', ',', '.']) do
   begin
-    if not CharInSet(mText[mPos], ['0'..'9']) then
-    begin
-      mSeparator := True;
-    end;
     Inc(mPos);
   end;
   // Mindestens eine Ziffer, die Zahl endet nicht auf dem Trennzeichen.
@@ -595,7 +709,11 @@ begin
   begin
     Exit;
   end;
-  mNumber := Copy(mText, 1, mPos - 1).Replace(',', '.');
+  mNumber := NormalizeNumber(Copy(mText, 1, mPos - 1));
+  if mNumber = '' then
+  begin
+    Exit;
+  end;
   mSettings := TFormatSettings.Invariant;
   Result := TryStrToFloat(mNumber, AValue, mSettings);
   if Result then
@@ -607,8 +725,21 @@ end;
 class function TAtlasListView.CompareCellTexts(const ALeft, ARight: string): Integer;
 var
   mLeft, mRight: Double;
+  mLeftNumber, mRightNumber: Boolean;
 begin
-  if TryParseQuantity(ALeft, mLeft) and TryParseQuantity(ARight, mRight) then
+  mLeftNumber := TryParseQuantity(ALeft, mLeft);
+  mRightNumber := TryParseQuantity(ARight, mRight);
+  // Zahlen immer vor Text, damit der Vergleich transitiv bleibt (#3878).
+  if mLeftNumber <> mRightNumber then
+  begin
+    Result := 1;
+    if mLeftNumber then
+    begin
+      Result := -1;
+    end;
+    Exit;
+  end;
+  if mLeftNumber then
   begin
     Result := CompareValue(mLeft, mRight);
     if Result <> 0 then

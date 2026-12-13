@@ -234,7 +234,7 @@ begin
   begin
     if (mSelected <> 0) and (FMarks[mIndex].Address = mSelected) then
     begin
-      TAtlasListView.FindRow(FList, mIndex).Selected := True;
+      TAtlasListView.SelectRowIn(FList, mIndex);
     end;
   end;
 end;

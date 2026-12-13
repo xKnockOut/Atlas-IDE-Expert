@@ -1187,8 +1187,7 @@ begin
   begin
     FFilling := True;
     try
-      TAtlasListView.FindRow(List, mSelected).Selected := True;
-      TAtlasListView.FindRow(List, mSelected).Focused := True;
+      TAtlasListView.SelectRowIn(List, mSelected, True);
     finally
       FFilling := False;
     end;
@@ -1414,9 +1413,7 @@ begin
     begin
       if FVisible[mIndex] = mRow then
       begin
-        TAtlasListView.FindRow(List, mIndex).Selected := True;
-        TAtlasListView.FindRow(List, mIndex).Focused := True;
-        TAtlasListView.FindRow(List, mIndex).MakeVisible(False);
+        TAtlasListView.SelectRowIn(List, mIndex, True, True);
       end;
     end;
   end

@@ -57,7 +57,9 @@ type
     procedure ListData(Sender: TObject; Item: TListItem);
     procedure ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
     /// <summary>FShown.Rows nach der Sortierung der Liste ordnen.</summary>
-    procedure SortRows;
+    /// <summary>Zeilen nach der Sortierung der Liste ordnen; Ergebnis: neue Position der Zeile ASelected (-1).
+    /// </summary>
+    function SortRows(ASelected: Integer = -1): Integer;
     procedure ListDblClick(Sender: TObject);
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure RunBoxChange(Sender: TObject);
@@ -478,13 +480,14 @@ begin
   FillRows;
 end;
 
-procedure TAtlasDebugProfileFrame.SortRows;
+function TAtlasDebugProfileFrame.SortRows(ASelected: Integer): Integer;
 var
   mList: TAtlasListView;
   mOrder: TArray<Integer>;
   mRows, mSorted: TArray<TAtlasProfileRow>;
   mIndex: Integer;
 begin
+  Result := -1;
   mList := FControls.List as TAtlasListView;
   if mList.SortColumn < 0 then
   begin
@@ -497,14 +500,22 @@ begin
   for mIndex := 0 to High(mOrder) do
   begin
     mSorted[mIndex] := mRows[mOrder[mIndex]];
+    if mOrder[mIndex] = ASelected then
+    begin
+      Result := mIndex;
+    end;
   end;
   FShown.Rows := mSorted;
 end;
 
 procedure TAtlasDebugProfileFrame.ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+var
+  mSelected: Integer;
 begin
-  SortRows;
+  // Gewählte Zeile nach dem Sortieren wieder wählen (#3878).
+  mSelected := SortRows(FControls.List.ItemIndex);
   FillRows;
+  (FControls.List as TAtlasListView).SelectShownIndex(mSelected);
 end;
 
 procedure TAtlasDebugProfileFrame.SetSummary(const AText: string);

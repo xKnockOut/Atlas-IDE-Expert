@@ -451,8 +451,25 @@ begin
 end;
 
 procedure TAtlasKeyMapWindow.ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+var
+  mSelected, mIndex, mShown: Integer;
 begin
+  // Gewählten Eintrag merken und nach dem Sortieren wieder wählen (#3878).
+  mSelected := -1;
+  if (FList.ItemIndex >= 0) and (FList.ItemIndex <= High(FShown)) then
+  begin
+    mSelected := FShown[FList.ItemIndex];
+  end;
   SortShown;
+  mShown := -1;
+  for mIndex := 0 to High(FShown) do
+  begin
+    if FShown[mIndex] = mSelected then
+    begin
+      mShown := mIndex;
+    end;
+  end;
+  FList.SelectShownIndex(mShown);
   ListSelectItem(nil, nil, False);
 end;
 

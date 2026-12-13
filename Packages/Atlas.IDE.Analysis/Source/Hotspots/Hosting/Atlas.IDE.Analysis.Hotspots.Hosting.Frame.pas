@@ -540,8 +540,7 @@ begin
     begin
       if (AFrame.FState.Rows[mIndex] = AEntry) and (mIndex < mList.Items.Count) then
       begin
-        TAtlasListView.FindRow(mList, mIndex).Selected := True;
-        TAtlasListView.FindRow(mList, mIndex).MakeVisible(False);
+        TAtlasListView.SelectRowIn(mList, mIndex, False, True);
         Exit;
       end;
     end;

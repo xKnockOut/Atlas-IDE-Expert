@@ -46,6 +46,9 @@ type
     /// <summary>#3878: Nach dem Sortieren treffen Häkchen und Ergebnis die Zeile der Daten.</summary>
     [Test]
     procedure AnchorsSortedChecksHitTheRightRow;
+    /// <summary>#3878: Nach dem Sortieren ersetzt die Aktion die gewählte Schrift bzw. Farbe der Daten.</summary>
+    [Test]
+    procedure FontsSortedReplaceHitsTheRightRow;
   end;
 
 implementation
@@ -133,6 +136,44 @@ begin
     mDialog.Free;
   end;
   mChecked := nil;
+end;
+
+procedure TAtlasDesignerDialogSmokeTests.FontsSortedReplaceHitsTheRightRow;
+var
+  mArial, mTahoma: TAtlasFontRow;
+  mBlue, mRed: TAtlasColorRow;
+  mDialog: TAtlasFontsDialog;
+  mList: TAtlasListView;
+begin
+  mTahoma := Default(TAtlasFontRow);
+  mTahoma.Font := TAtlasFontKey.Create('Tahoma', 8, 0, 'clWindowText');
+  mTahoma.Own := TArray<string>.Create('Label1');
+  mArial := Default(TAtlasFontRow);
+  mArial.Font := TAtlasFontKey.Create('Arial', 9, 0, 'clWindowText');
+  mArial.Own := TArray<string>.Create('Label2');
+  mRed := Default(TAtlasColorRow);
+  mRed.Color := 'clRed';
+  mRed.Components := TArray<string>.Create('Panel1');
+  mBlue := Default(TAtlasColorRow);
+  mBlue.Color := 'clBlue';
+  mBlue.Components := TArray<string>.Create('Panel2');
+  mDialog := TAtlasFontsDialog.CreateDialog(nil, 'Form1', TArray<TAtlasFontRow>.Create(mTahoma, mArial),
+    TArray<TAtlasColorRow>.Create(mRed, mBlue), nil);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mList := mDialog.Fonts as TAtlasListView;
+    mList.SortBy(0, False);
+    Assert.IsTrue(mList.Items[0].Caption.StartsWith('Arial'), mList.Items[0].Caption);
+    mList.Items[0].Selected := True;
+    Assert.AreEqual(1, mDialog.ChosenRow(False), 'Arial ist Zeile 1 der Daten');
+    mList := mDialog.Colors as TAtlasListView;
+    mList.SortBy(1, False);
+    Assert.AreEqual('clBlue', mList.Items[0].SubItems[0]);
+    mList.Items[0].Selected := True;
+    Assert.AreEqual(1, mDialog.ChosenRow(True), 'clBlue ist Zeile 1 der Daten');
+  finally
+    mDialog.Free;
+  end;
 end;
 
 procedure TAtlasDesignerDialogSmokeTests.Duplicate;

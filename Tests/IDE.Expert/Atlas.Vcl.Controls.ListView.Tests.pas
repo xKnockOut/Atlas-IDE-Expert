@@ -343,7 +343,13 @@ begin
   Assert.AreEqual(Double(1.5), mValue, 0);
   Assert.IsFalse(TAtlasListView.TryParseQuantity('Datei2', mValue), 'Text');
   Assert.IsFalse(TAtlasListView.TryParseQuantity('2533 / 16000', mValue), 'Bruch');
-  Assert.IsFalse(TAtlasListView.TryParseQuantity('1.234.567', mValue), 'zwei Trennzeichen');
+  Assert.IsTrue(TAtlasListView.TryParseQuantity('1.234.567', mValue), 'Tausenderpunkte');
+  Assert.AreEqual(Double(1234567), mValue, 0);
+  Assert.IsTrue(TAtlasListView.TryParseQuantity('1.234,5 KB', mValue), 'deutsch mit Tausenderpunkt');
+  Assert.AreEqual(Double(1234.5 * 1024), mValue, 0.001);
+  Assert.IsTrue(TAtlasListView.TryParseQuantity('1,234.5 KB', mValue), 'englisch mit Tausenderkomma');
+  Assert.AreEqual(Double(1234.5 * 1024), mValue, 0.001);
+  Assert.IsFalse(TAtlasListView.TryParseQuantity('1,2,3.4.5', mValue), 'Dezimaltrenner doppelt');
   Assert.IsFalse(TAtlasListView.TryParseQuantity('', mValue), 'leer');
   Assert.IsFalse(TAtlasListView.TryParseQuantity('3,', mValue), 'endet auf Trennzeichen');
 end;
@@ -355,6 +361,11 @@ begin
   Assert.IsTrue(TAtlasListView.CompareCellTexts('-5', '3') < 0, 'negativ zuerst');
   Assert.IsTrue(TAtlasListView.CompareCellTexts('Beta', 'alpha') > 0, 'Text ohne Groß-/Kleinschreibung');
   Assert.IsTrue(TAtlasListView.CompareCellTexts('Datei2', 'Datei10') < 0, 'natürlich');
+  Assert.IsTrue(TAtlasListView.CompareCellTexts('1.234,5 KB', '999,0 KB') > 0, 'Tausenderpunkt (de)');
+  Assert.IsTrue(TAtlasListView.CompareCellTexts('1,234.5 KB', '999.0 KB') > 0, 'Tausenderkomma (en)');
+  // Zahlen vor Text, auch wenn der Text natürlich davor käme: transitiv.
+  Assert.IsTrue(TAtlasListView.CompareCellTexts('10', '1a') < 0, 'Zahl vor Text');
+  Assert.IsTrue(TAtlasListView.CompareCellTexts('1a', '2') > 0, 'Text nach Zahl');
 end;
 
 procedure TAtlasListViewTests.SortRequested(Sender: TObject; AColumn: Integer; ADescending: Boolean);
