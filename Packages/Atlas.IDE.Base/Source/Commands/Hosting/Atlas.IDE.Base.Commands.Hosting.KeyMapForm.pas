@@ -34,8 +34,7 @@ uses
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Commands.KeyMap,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.Vcl.Controls.ListView,
-  Atlas.Vcl.Controls.ListView.Sort;
+  Atlas.Vcl.Controls.ListView;
 
 type
   /// <summary>Zuweisen der Taste für eine Zeile (#2938).</summary>
@@ -160,6 +159,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.FilterBar,
+  Atlas.Vcl.Controls.ListView.Sort,
   Winapi.Windows,
   System.Math,
   System.Generics.Collections,

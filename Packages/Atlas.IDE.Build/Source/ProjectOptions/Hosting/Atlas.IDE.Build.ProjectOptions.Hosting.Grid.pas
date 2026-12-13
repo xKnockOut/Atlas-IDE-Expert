@@ -584,15 +584,21 @@ begin
   TAtlasUiTheme.RowColors(Sender.Canvas, FList, Item.Selected, False);
   mRow := FList.RowOf(Item);
   mCell := SubItem - cFixedColumns;
-  if (mRow >= 0) and (mRow <= High(FShown)) and (mCell >= 0) and (mCell <= High(FShown[mRow].Cells)) and
-    FShown[mRow].Cells[mCell].Differs and not Item.Selected then
+  if Item.Selected or (mRow < 0) or (mRow > High(FShown)) then
+  begin
+    Exit;
+  end;
+  if (mCell < 0) or (mCell > High(FShown[mRow].Cells)) then
+  begin
+    Exit;
+  end;
+  if FShown[mRow].Cells[mCell].Differs then
   begin
     Sender.Canvas.Font.Style := [fsBold];
     Sender.Canvas.Font.Color := TAtlasUiTheme.TextColor(TAtlasSignalKind.Warn);
   end;
   // Ungespeichert (#3875): kursiv in eigener Farbe, auch zusammen mit einer Abweichung.
-  if (mRow >= 0) and (mRow <= High(FShown)) and (mCell >= 0) and (mCell <= High(FShown[mRow].Cells)) and
-    FShown[mRow].Cells[mCell].Pending and not Item.Selected then
+  if FShown[mRow].Cells[mCell].Pending then
   begin
     Sender.Canvas.Font.Style := Sender.Canvas.Font.Style + [fsItalic];
     Sender.Canvas.Font.Color := TAtlasUiTheme.TextColor(TAtlasSignalKind.Info);

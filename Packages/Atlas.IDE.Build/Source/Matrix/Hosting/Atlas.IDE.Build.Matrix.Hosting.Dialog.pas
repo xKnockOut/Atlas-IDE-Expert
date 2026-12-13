@@ -17,7 +17,6 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Matrix,
   Atlas.Vcl.Controls.ListView,
-  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -69,6 +68,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Build.Matrix.Hosting.Texts;
 
