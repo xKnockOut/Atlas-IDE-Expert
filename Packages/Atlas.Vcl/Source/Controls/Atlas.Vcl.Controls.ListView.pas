@@ -83,8 +83,6 @@ type
     procedure Resize; override;
     procedure CreateWnd; override;
     procedure WndProc(var Message: TMessage); override;
-    /// <summary>Zeichnet Gruppenköpfe selbst (NM_CUSTOMDRAW); True, wenn Message damit erledigt ist.</summary>
-    function GroupDrawHandled(var Message: TMessage): Boolean;
     procedure ColClick(Field: TListColumn); override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -286,37 +284,9 @@ begin
   FitColumns;
 end;
 
-function TAtlasListView.GroupDrawHandled(var Message: TMessage): Boolean;
-var
-  mDraw: PNMLVCustomDraw;
-begin
-  // Gruppenköpfe selbst zeichnen: Windows nimmt dafür die Systemfarbe statt des IDE-Stils.
-  Result := False;
-  if (Message.Msg <> CN_NOTIFY) or not GroupView or (PNMHdr(Message.LParam)^.code <> NM_CUSTOMDRAW) then
-  begin
-    Exit;
-  end;
-  mDraw := PNMLVCustomDraw(Message.LParam);
-  if mDraw^.nmcd.dwDrawStage <> CDDS_PREPAINT then
-  begin
-    Exit;
-  end;
-  Result := True;
-  if mDraw^.dwItemType = LVCDI_GROUP then
-  begin
-    TAtlasListGroups.PaintHeader(Self, mDraw^);
-    Message.Result := CDRF_SKIPDEFAULT;
-    Exit;
-  end;
-  inherited WndProc(Message);
-  // Die Gruppen meldet die Liste nur, wenn auch die Einträge gemeldet werden.
-  if Message.Result <> CDRF_SKIPDEFAULT then
-  begin
-    Message.Result := Message.Result or CDRF_NOTIFYITEMDRAW;
-  end;
-end;
-
 procedure TAtlasListView.WndProc(var Message: TMessage);
+var
+  mGroups: TAtlasGroupDraw;
 begin
   // Vor inherited: Dort füllten VCL bzw. Stil die ganze ungültige Fläche am Bildschirm, bevor die gepufferte
   // Liste den Grund samt Zeilen in einem Zug malt.
@@ -326,7 +296,8 @@ begin
     Message.Result := 1;
     Exit;
   end;
-  if GroupDrawHandled(Message) then
+  mGroups := TAtlasListGroups.PrePaint(Self, Message);
+  if mGroups = gdDone then
   begin
     Exit;
   end;
@@ -337,6 +308,10 @@ begin
     Message.LParam := Message.LParam or LVS_EX_DOUBLEBUFFER;
   end;
   inherited WndProc(Message);
+  if (mGroups = gdNotifyItems) and (Message.Result <> CDRF_SKIPDEFAULT) then
+  begin
+    Message.Result := Message.Result or CDRF_NOTIFYITEMDRAW;
+  end;
 end;
 
 procedure TAtlasListView.FillColumn(AIndex, AMinWidth96: Integer);

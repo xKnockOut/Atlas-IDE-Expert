@@ -10,10 +10,15 @@ interface
 
 uses
   Winapi.CommCtrl,
+  Winapi.Messages,
   System.UITypes,
   Vcl.ComCtrls;
 
 type
+  /// <summary>Ergebnis von TAtlasListGroups.PrePaint: weiterreichen, erledigt (Kopf gezeichnet) oder
+  /// weiterreichen und danach die Einzelmeldungen anfordern.</summary>
+  TAtlasGroupDraw = (gdPass, gdDone, gdNotifyItems);
+
   /// <summary>Farben eines Gruppenkopfs: Grund, Text und Trennlinie.</summary>
   TAtlasGroupHeaderColors = record
     Back: TColor;
@@ -31,6 +36,9 @@ type
     class function HeaderText(AList: TListView; AGroupId: Integer): string; static;
     /// <summary>Kopf der Gruppe aus ADraw in AList selbst zeichnen (Text fett, danach eine Linie).</summary>
     class procedure PaintHeader(AList: TListView; const ADraw: TNMLVCustomDraw); static;
+    /// <summary>NM_CUSTOMDRAW von AList in AMessage vor dem Zeichnen: Gruppenkopf selbst malen (gdDone),
+    /// für die Vorstufe die Einzelmeldungen anfordern (gdNotifyItems), sonst gdPass.</summary>
+    class function PrePaint(AList: TListView; var AMessage: TMessage): TAtlasGroupDraw; static;
   end;
 
 implementation
@@ -40,6 +48,7 @@ uses
   System.Types,
   System.Classes, // Inline-Funktion TCollection.GetCount (H2443)
   System.Math,
+  Vcl.Controls, // CN_NOTIFY
   Vcl.Graphics,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
@@ -119,6 +128,32 @@ begin
     mCanvas.Handle := 0;
     mCanvas.Free;
   end;
+end;
+
+class function TAtlasListGroups.PrePaint(AList: TListView; var AMessage: TMessage): TAtlasGroupDraw;
+var
+  mDraw: PNMLVCustomDraw;
+begin
+  // Gruppenköpfe selbst zeichnen: Windows nimmt dafür die Systemfarbe statt des IDE-Stils.
+  Result := gdPass;
+  if (AMessage.Msg <> CN_NOTIFY) or not AList.GroupView or (PNMHdr(AMessage.LParam)^.code <> NM_CUSTOMDRAW) then
+  begin
+    Exit;
+  end;
+  mDraw := PNMLVCustomDraw(AMessage.LParam);
+  if mDraw^.nmcd.dwDrawStage <> CDDS_PREPAINT then
+  begin
+    Exit;
+  end;
+  if mDraw^.dwItemType <> LVCDI_GROUP then
+  begin
+    // Die Gruppen meldet die Liste nur, wenn auch die Einträge gemeldet werden.
+    Result := gdNotifyItems;
+    Exit;
+  end;
+  PaintHeader(AList, mDraw^);
+  AMessage.Result := CDRF_SKIPDEFAULT;
+  Result := gdDone;
 end;
 
 end.
