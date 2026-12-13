@@ -3608,6 +3608,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Setup.Flow.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Setup.Model.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupLayout.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Hosting.SetupDialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Runner.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Hosting.OutputGroup.Tests.pas"/>

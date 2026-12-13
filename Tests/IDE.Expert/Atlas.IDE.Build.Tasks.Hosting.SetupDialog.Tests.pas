@@ -50,6 +50,7 @@ uses
   Atlas.IDE.Build.Tasks.Setup.Flow,
   Atlas.IDE.Build.Tasks.Setup.Model,
   Atlas.IDE.Build.Tasks.Setup.Texts,
+  Atlas.IDE.Build.Tasks.Hosting.SetupLayout,
   Atlas.IDE.Build.Tasks.Hosting.SetupDialog;
 
 const
@@ -110,14 +111,14 @@ begin
   // TConstraintSize ist ein Teilbereich: ohne Integer(...) E2532.
   Assert.AreEqual(Integer(ADialog.Constraints.MinWidth), ADialog.Width);
   AssertLayout(ADialog, 'ohne Vorschau');
-  Assert.IsTrue(ADialog.List.Height >= TAtlasTaskSetupDialog.cListMinHeight - 1,
+  Assert.IsTrue(ADialog.List.Height >= TAtlasTaskSetupLayout.cListMinHeight - 1,
     'Liste behält ihre Mindesthöhe');
   mLineHeight := ADialog.Canvas.TextHeight('Ag');
   Assert.IsTrue(ADialog.Header.Height >= 2 * mLineHeight, 'lange Fundzeile bricht um');
   ADialog.PreviewButton.Click;
   ADialog.Height := ADialog.Constraints.MinHeight;
   AssertLayout(ADialog, 'mit Vorschau');
-  Assert.IsTrue(ADialog.List.Height >= TAtlasTaskSetupDialog.cListMinHeight - 1,
+  Assert.IsTrue(ADialog.List.Height >= TAtlasTaskSetupLayout.cListMinHeight - 1,
     'Liste behält mit Vorschau ihre Mindesthöhe');
 end;
 

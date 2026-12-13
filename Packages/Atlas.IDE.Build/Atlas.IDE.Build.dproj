@@ -144,6 +144,7 @@
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.FastTimer.pas"/>
         <DCCReference Include="Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.Output.pas"/>
         <DCCReference Include="Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupDialog.pas"/>
+        <DCCReference Include="Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.SetupLayout.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Projects.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Setup.Contract.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Setup.Workflows.pas"/>
