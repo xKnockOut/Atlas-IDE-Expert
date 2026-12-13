@@ -77,6 +77,8 @@ type
     function ViewRow(ARow: Integer): Integer;
     /// <summary>Zelle der Anzeige gültig? ACell ist dann der Index in den Zellen der Zeile.</summary>
     function ValidCell(ARow, AColumn: Integer; out ACell: Integer): Boolean;
+    /// <summary>Werteart einer Zelle (Zeile und Zelle in FView); Pfadlisten gelten als Liste.</summary>
+    function CellKind(AViewRow, ACell: Integer): TAtlasOptionValueKind;
     procedure RefreshView;
     procedure UpdateButtons;
     procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; AX, AY: Integer);
@@ -445,11 +447,22 @@ var
 begin
   Result := nil;
   // Ohne Sitzung bietet der Kern „Bearbeiten“ an; das Fenster ist dann aber nur lesend.
-  if (FSession = nil) or not ValidCell(ARow, AColumn, mCell) then
+  if (FSession = nil) or not ValidCell(ARow, AColumn, mCell) or (ViewRow(ARow) < 0) then
   begin
     Exit;
   end;
   Result := TAtlasProjectOptionActions.Available(FView, ViewRow(ARow), mCell, FSession);
+end;
+
+function TAtlasProjectOptionsDialog.CellKind(AViewRow, ACell: Integer): TAtlasOptionValueKind;
+begin
+  Result := TAtlasProjectOptionValues.KindOf(FView.Rows[AViewRow].Name, FView.Rows[AViewRow].IsList,
+    FView.Rows[AViewRow].Cells[ACell].Value);
+  // Pfadlisten (Suchpfade) bekommen die Listeneingabe: ein Eintrag je Zeile.
+  if (Result = TAtlasOptionValueKind.Path) and FView.Rows[AViewRow].IsList then
+  begin
+    Result := TAtlasOptionValueKind.List;
+  end;
 end;
 
 procedure TAtlasProjectOptionsDialog.RunAction(ARow, AColumn: Integer; AAction: TAtlasProjectOptionAction;
@@ -480,8 +493,7 @@ begin
   mValue := AValue;
   if AAction = TAtlasProjectOptionAction.Edit then
   begin
-    mValue := TAtlasProjectOptionValues.Normalize(TAtlasProjectOptionValues.KindOf(FView.Rows[mRow].Name,
-      FView.Rows[mRow].IsList, FView.Rows[mRow].Cells[mCell].Value), AValue, FView.Rows[mRow].Name);
+    mValue := TAtlasProjectOptionValues.Normalize(CellKind(mRow, mCell), AValue, FView.Rows[mRow].Name);
   end;
   if not TAtlasProjectOptionActions.Apply(FSession, FView, mRow, mCell, AAction, mValue) then
   begin
@@ -515,13 +527,12 @@ begin
     Exit;
   end;
   mRow := ViewRow(ARow);
-  mName := FView.Rows[mRow].Name;
-  mKind := TAtlasProjectOptionValues.KindOf(mName, FView.Rows[mRow].IsList, FView.Rows[mRow].Cells[mCell].Value);
-  // Pfadlisten (Suchpfade) bekommen die Listeneingabe: ein Eintrag je Zeile.
-  if (mKind = TAtlasOptionValueKind.Path) and FView.Rows[mRow].IsList then
+  if mRow < 0 then
   begin
-    mKind := TAtlasOptionValueKind.List;
+    Exit;
   end;
+  mName := FView.Rows[mRow].Name;
+  mKind := CellKind(mRow, mCell);
   mChoices := TAtlasProjectOptionValues.Choices(mName);
   if mKind = TAtlasOptionValueKind.YesNo then
   begin

@@ -43,6 +43,12 @@ type
   public
     class procedure Install(const AServices: TAtlasProjectOptionsServices); static;
     class procedure Uninstall; static;
+    /// <summary>Sitzung (mit Schreibvertrag) und Dialog anlegen und als offenen Dialog merken; ShowDialog zeigt ihn
+    /// danach modal. Öffentlich für Tests von Uninstall bei offenem Dialog.</summary>
+    class function OpenDialog(const AProjects: TArray<string>; const AView: TAtlasProjectOptionsView): TObject;
+      static;
+    /// <summary>Gegenstück zu OpenDialog: Dialog und Sitzung freigeben, spätere Antworten verwerfen.</summary>
+    class procedure CloseDialog(ADialog: TObject); static;
     /// <summary>Tabelle des aktiven Projekts holen und den Dialog zeigen.</summary>
     class procedure Execute; static;
   end;
@@ -170,8 +176,8 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeProjectOptions.ShowDialog(const AProjects: TArray<string>;
-  const AView: TAtlasProjectOptionsView);
+class function TAtlasIdeProjectOptions.OpenDialog(const AProjects: TArray<string>;
+  const AView: TAtlasProjectOptionsView): TObject;
 var
   mDialog: TAtlasProjectOptionsDialog;
   mLoad: TAtlasProjectOptionsLoad;
@@ -182,22 +188,42 @@ begin
   begin
     FSession := TAtlasProjectOptionsSession.Create(FServices.Store);
   end;
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, AProjects, AView, FSession);
+  // Die Sitzung fällt auch weg, wenn schon das Anlegen des Dialogs scheitert.
   try
-    mLoad := Load;
-    mDialog.OnLoad := mLoad;
-    FDialog := mDialog;
+    mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, AProjects, AView, FSession);
+  except
+    FreeAndNil(FSession);
+    raise;
+  end;
+  mLoad := Load;
+  mDialog.OnLoad := mLoad;
+  FDialog := mDialog;
+  Result := mDialog;
+end;
+
+class procedure TAtlasIdeProjectOptions.CloseDialog(ADialog: TObject);
+begin
+  // Antworten, die später kommen, finden keinen Dialog mehr.
+  FDialog := nil;
+  Inc(FRequest);
+  ADialog.Free;
+  // Ungespeicherte Änderungen bleiben in der IDE (Projekt geändert); nur das Journal fällt weg.
+  FreeAndNil(FSession);
+end;
+
+class procedure TAtlasIdeProjectOptions.ShowDialog(const AProjects: TArray<string>;
+  const AView: TAtlasProjectOptionsView);
+var
+  mDialog: TObject;
+begin
+  try
+    mDialog := OpenDialog(AProjects, AView);
     try
-      mDialog.ShowModal;
+      TAtlasProjectOptionsDialog(mDialog).ShowModal;
     finally
-      // Antworten, die später kommen, finden keinen Dialog mehr.
-      FDialog := nil;
-      Inc(FRequest);
+      CloseDialog(mDialog);
     end;
   finally
-    mDialog.Free;
-    // Ungespeicherte Änderungen bleiben in der IDE (Projekt geändert); nur das Journal fällt weg.
-    FreeAndNil(FSession);
     FBusy := False;
   end;
 end;

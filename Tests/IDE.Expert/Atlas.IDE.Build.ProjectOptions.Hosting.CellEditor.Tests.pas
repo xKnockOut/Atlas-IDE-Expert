@@ -45,7 +45,7 @@ begin
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mEditor) > 1);
     Assert.IsTrue(mEditor.ValueControl is TComboBox);
     Assert.AreEqual(2, (mEditor.ValueControl as TComboBox).Items.Count);
-    Assert.AreEqual('true', mEditor.Text, 'TRUE trifft den Eintrag true');
+    Assert.AreEqual('true', mEditor.Value, 'TRUE trifft den Eintrag true');
   finally
     mEditor.Free;
   end;
@@ -60,7 +60,7 @@ begin
   try
     TAtlasDialogSmoke.Realize(mEditor);
     Assert.AreEqual(5, (mEditor.ValueControl as TComboBox).Items.Count);
-    Assert.AreEqual('8', mEditor.Text);
+    Assert.AreEqual('8', mEditor.Value);
   finally
     mEditor.Free;
   end;
@@ -76,7 +76,7 @@ begin
     Assert.IsTrue(mEditor.ValueControl is TMemo);
     Assert.AreEqual(3, (mEditor.ValueControl as TMemo).Lines.Count);
     Assert.AreEqual('a', (mEditor.ValueControl as TMemo).Lines[0]);
-    Assert.AreEqual('a;b;c', mEditor.Text);
+    Assert.AreEqual('a;b;c', mEditor.Value);
   finally
     mEditor.Free;
   end;
@@ -90,10 +90,10 @@ begin
     TAtlasProjectOptionValues.Choices('DCC_Alignment'));
   try
     TAtlasDialogSmoke.Realize(mEditor);
-    mEditor.Text := '3';
+    mEditor.Value := '3';
     Assert.IsFalse(mEditor.Accept);
     Assert.AreEqual(Integer(mrNone), Integer(mEditor.ModalResult), 'ungültig bleibt offen');
-    mEditor.Text := '16';
+    mEditor.Value := '16';
     Assert.IsTrue(mEditor.Accept);
     Assert.AreEqual(Integer(mrOk), Integer(mEditor.ModalResult));
   finally

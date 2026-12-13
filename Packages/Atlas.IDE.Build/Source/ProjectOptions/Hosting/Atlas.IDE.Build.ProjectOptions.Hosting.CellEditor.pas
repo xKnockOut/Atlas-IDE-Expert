@@ -26,8 +26,8 @@ type
     FEdit: TEdit;
     FMemo: TMemo;
     FNote: TAtlasNoteLabel;
-    function GetText: string;
-    procedure SetText(const AValue: string);
+    function GetValue: string;
+    procedure SetValue(const AValue: string);
     procedure OkClick(Sender: TObject);
     procedure FolderClick(Sender: TObject);
   public
@@ -40,7 +40,7 @@ type
     class function Edit(AKind: TAtlasOptionValueKind; const AName, AValue: string; const AChoices: TArray<string>;
       out AResult: string): Boolean; static;
     /// <summary>Eingabe; bei Listen die Zeilen mit ';' verbunden.</summary>
-    property Text: string read GetText write SetText;
+    property Value: string read GetValue write SetValue;
     /// <summary>Das Eingabe-Steuerelement (Auswahl, Feld oder Liste); für Tests.</summary>
     function ValueControl: TWinControl;
   end;
@@ -131,7 +131,7 @@ begin
     TAtlasButtonKind.Default).OnClick := OkClick;
   mButtons.AddButton(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.Cancel), TAtlasButtonKind.Cancel);
   FitHeight;
-  SetText(AValue);
+  SetValue(AValue);
   ActiveControl := ValueControl;
 end;
 
@@ -148,7 +148,7 @@ begin
   end;
 end;
 
-function TAtlasProjectOptionCellEditor.GetText: string;
+function TAtlasProjectOptionCellEditor.GetValue: string;
 var
   mLine: string;
   mItems: TArray<string>;
@@ -173,7 +173,7 @@ begin
   end;
 end;
 
-procedure TAtlasProjectOptionCellEditor.SetText(const AValue: string);
+procedure TAtlasProjectOptionCellEditor.SetValue(const AValue: string);
 var
   mIndex: Integer;
 begin
@@ -201,7 +201,7 @@ function TAtlasProjectOptionCellEditor.Accept: Boolean;
 var
   mAllowed: string;
 begin
-  Result := TAtlasProjectOptionValues.Validate(FKind, FName, Text, mAllowed);
+  Result := TAtlasProjectOptionValues.Validate(FKind, FName, Value, mAllowed);
   if Result then
   begin
     ModalResult := mrOk;
@@ -209,7 +209,7 @@ begin
   else
   begin
     ModalResult := mrNone;
-    FNote.ShowNote(TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.InvalidValue, [Text.Trim, mAllowed]),
+    FNote.ShowNote(TAtlasProjectOptionsStrings.Fmt(TAtlasProjectOptionsTextId.InvalidValue, [Value.Trim, mAllowed]),
       TAtlasSignalKind.Error);
   end;
 end;
@@ -241,7 +241,7 @@ begin
     Result := mEditor.ShowModal = mrOk;
     if Result then
     begin
-      AResult := TAtlasProjectOptionValues.Normalize(AKind, mEditor.Text, AName);
+      AResult := TAtlasProjectOptionValues.Normalize(AKind, mEditor.Value, AName);
     end;
   finally
     mEditor.Free;

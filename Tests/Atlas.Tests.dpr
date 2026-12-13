@@ -5424,6 +5424,7 @@ uses
   Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor in '..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor.pas',
   Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor.Tests in 'IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor.Tests.pas',
   Atlas.IDE.Build.ProjectOptions.Hosting.Dialog in '..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas',
+  Atlas.IDE.Build.ProjectOptions.Hosting.Service in '..\Packages\Atlas.IDE.Build\Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas',
   Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.Tests in 'IDE.Expert\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.Tests.pas',
   Atlas.IDE.Build.ProjectChanges.Contract in '..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.Contract.pas',
   Atlas.IDE.Build.ProjectChanges.View in '..\Packages\Atlas.IDE.Build\Source\ProjectChanges\Atlas.IDE.Build.ProjectChanges.View.pas',

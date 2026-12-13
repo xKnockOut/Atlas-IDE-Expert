@@ -51,6 +51,10 @@ type
     procedure ShowViewKeepsPendingOverlay;
     [Test]
     procedure EditingDisabledWithoutStore;
+    [Test]
+    procedure RunEditOfSearchPathNormalizesAsList;
+    [Test]
+    procedure UninstallLeavesOpenDialogReadOnly;
   end;
 
 implementation
@@ -62,6 +66,7 @@ uses
   Atlas.IDE.Build.ProjectOptions.Edit,
   Atlas.IDE.Build.ProjectOptions.Actions,
   Atlas.IDE.Build.ProjectOptions.Hosting.Dialog,
+  Atlas.IDE.Build.ProjectOptions.Hosting.Service,
   Atlas.IDE.Build.ProjectOptions.Hosting.Texts,
   Atlas.Tests.ProjectOptionsStoreDouble,
   Atlas.Tests.DialogSmoke;
@@ -93,6 +98,13 @@ const
     '{"name":"DCC_Optimize","group":"compiler","list":false,"differs":true,"cells":[' +
     '{"present":true,"value":"false","origin":"Projekt","differs":true,"onlyHere":[]},' +
     '{"present":true,"value":"true","origin":"Projekt","differs":true,"onlyHere":[]}]}]}';
+  /// <summary>Ein Projekt, eine Spalte, nur der Suchpfad als Liste.</summary>
+  cSearchPath =
+    '{"columns":[' +
+    '{"project":"C:\\P\\App.dproj","config":"Debug","platform":"Win32","caption":"Debug · Win32","base":false}],' +
+    '"rows":[' +
+    '{"name":"DCC_UnitSearchPath","group":"paths","list":true,"differs":false,"cells":[' +
+    '{"present":true,"value":"src","origin":"Projekt","differs":false,"onlyHere":[]}]}]}';
   /// <summary>Zeile von DCC_Optimize in der Anzeige von SampleView; Spalte 2 ist Debug · Win32.</summary>
   cOptimizeRow = 1;
   cDebugColumn = 2;
@@ -305,6 +317,7 @@ var
   mStore: TAtlasProjectOptionsStoreDouble;
   mSession: TAtlasProjectOptionsSession;
   mDialog: TAtlasProjectOptionsDialog;
+  mValue: string;
 begin
   mStore := NewStore;
   mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
@@ -317,7 +330,10 @@ begin
     Assert.IsTrue(mDialog.Shown[cOptimizeRow].Cells[0].Pending, 'geänderte Zelle markiert');
     Assert.AreEqual('true', mDialog.Shown[cOptimizeRow].Cells[0].Value, 'normalisiert und aus der IDE');
     Assert.IsFalse(mDialog.Shown[cOptimizeRow].Cells[1].Pending, 'Release unverändert');
-    Assert.Contains(mStore.Snapshot, 'Debug|Win32|DCC_Optimize=true');
+    // Genau prüfen: Assert.Contains ignoriert Groß-/Kleinschreibung und ließe 'TRUE' durch.
+    Assert.IsTrue(mStore.OwnValue(TAtlasProjectOptionsStoreDouble.Site(cApp, 'Debug', 'Win32'), 'DCC_Optimize',
+      mValue), 'eigener Wert auf Debug · Win32');
+    Assert.AreEqual('true', mValue);
   finally
     mDialog.Free;
     mSession.Free;
@@ -536,6 +552,70 @@ begin
     mDialog.EditCell(cOptimizeRow, cDebugColumn);
   finally
     mDialog.Free;
+  end;
+end;
+
+procedure TAtlasProjectOptionsDialogTests.RunEditOfSearchPathNormalizesAsList;
+var
+  mStore: TAtlasProjectOptionsStoreDouble;
+  mSession: TAtlasProjectOptionsSession;
+  mDialog: TAtlasProjectOptionsDialog;
+  mView: TAtlasProjectOptionsView;
+  mValue: string;
+begin
+  // Suchpfad mit Liste: dieselbe Werteart wie im Zelleneditor (Path + Liste → List), Einträge aufgeräumt.
+  Assert.IsTrue(TAtlasProjectOptionsReader.FromText(cSearchPath, mView), 'Antwort lesbar');
+  mStore := NewStore;
+  mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), mView, mSession);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mDialog.RunAction(0, cDebugColumn, TAtlasProjectOptionAction.Edit, ' src ; ; lib ;');
+    Assert.IsTrue(mStore.OwnValue(TAtlasProjectOptionsStoreDouble.Site(cApp, 'Debug', 'Win32'),
+      'DCC_UnitSearchPath', mValue), 'eigener Wert auf Debug · Win32');
+    Assert.AreEqual('src;lib', mValue);
+    Assert.IsTrue(mDialog.Shown[0].Cells[0].Pending);
+  finally
+    mDialog.Free;
+    mSession.Free;
+    mStore.Free;
+  end;
+end;
+
+procedure TAtlasProjectOptionsDialogTests.UninstallLeavesOpenDialogReadOnly;
+var
+  mStore: TAtlasProjectOptionsStoreDouble;
+  mServices: TAtlasProjectOptionsServices;
+  mDialog: TObject;
+  mBefore: string;
+begin
+  mStore := NewStore;
+  try
+    mServices := Default(TAtlasProjectOptionsServices);
+    mServices.Store := mStore.Store;
+    TAtlasIdeProjectOptions.Install(mServices);
+    mDialog := TAtlasIdeProjectOptions.OpenDialog(Projects([cApp]), SampleView);
+    try
+      TAtlasDialogSmoke.Realize(TAtlasProjectOptionsDialog(mDialog));
+      Assert.IsTrue(Length(TAtlasProjectOptionsDialog(mDialog).MenuActions(cOptimizeRow, cDebugColumn)) > 0,
+        'vor dem Abmelden bearbeitbar');
+      mBefore := mStore.Snapshot;
+      // Modul abgemeldet, Dialog noch offen: nur lesend, die (freigegebene) Sitzung wird nicht mehr erreicht.
+      TAtlasIdeProjectOptions.Uninstall;
+      Assert.AreEqual(0, Integer(Length(TAtlasProjectOptionsDialog(mDialog).MenuActions(cOptimizeRow,
+        cDebugColumn))));
+      TAtlasProjectOptionsDialog(mDialog).RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit,
+        'true');
+      TAtlasProjectOptionsDialog(mDialog).EditCell(cOptimizeRow, cDebugColumn);
+      Assert.AreEqual(mBefore, mStore.Snapshot, 'nichts geschrieben');
+      Assert.IsFalse(TAtlasProjectOptionsDialog(mDialog).Shown[cOptimizeRow].Cells[0].Pending);
+      Assert.IsFalse(TAtlasProjectOptionsDialog(mDialog).SaveButton.Enabled);
+    finally
+      TAtlasIdeProjectOptions.CloseDialog(mDialog);
+    end;
+  finally
+    TAtlasIdeProjectOptions.Uninstall;
+    mStore.Free;
   end;
 end;
 
