@@ -7449,6 +7449,18 @@
       "x-captionEn": "Offer the “Atlas Components” window (bill of materials)",
       "x-issue": "#3618"
     },
+    "BuildComponentsCsvSeparator": {
+      "type": "string",
+      "default": "",
+      "description": "Trennzeichen beim CSV-Export im Fenster „Atlas Components“ (Knopf „CSV exportieren …“, Strg+E): ein Zeichen, z. B. ; oder , oder \\t für den Tabulator. Leer = Listentrennzeichen des Systems (; im deutschen Windows).",
+      "x-key": "build.componentsCsvSeparator",
+      "x-area": "build",
+      "x-page": "Release-Build",
+      "x-parent": "build.componentsWindow",
+      "x-caption": "Trennzeichen des CSV-Exports (leer = Listentrennzeichen des Systems)",
+      "x-captionEn": "Separator of the CSV export (empty = list separator of the system)",
+      "x-issue": "#3886"
+    },
     "EditorKeysPriority": {
       "type": "boolean",
       "default": false,
@@ -11871,6 +11883,14 @@
       "type": "boolean",
       "default": false,
       "x-key": "ui.docBrowserWindowPlaced",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-state": true
+    },
+    "DocBrowserByFolder": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "ui.docBrowserByFolder",
       "x-area": "general",
       "x-page": "Allgemein",
       "x-state": true

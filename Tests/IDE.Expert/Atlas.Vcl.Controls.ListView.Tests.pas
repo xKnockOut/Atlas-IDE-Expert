@@ -5,7 +5,8 @@
 // unverändert, Berichtsansicht ohne eigene Farben; die füllende Spalte nimmt
 // die übrige Breite und wächst mit der Liste; Spalten nach Inhalt, Sortieren
 // per Spaltenkopf mit Zahlen als Zahlen; gepuffertes Zeichnen bleibt an, auch
-// wenn die VCL die erweiterten Stile neu setzt.
+// wenn die VCL die erweiterten Stile neu setzt. WM_ERASEBKGND füllt nichts am
+// Bildschirm (#3883), InvalidateRow macht nur die eine Zeile ungültig.
 
 interface
 
@@ -59,13 +60,20 @@ type
     procedure SelectRowSelectsAndFocusesInsideTheRows;
     [Test]
     procedure FillColumnWithoutWindowCreatesNone;
+    [Test]
+    procedure EraseLeavesTheBackgroundToTheBufferedPaint;
+    [Test]
+    procedure InvalidateRowMarksOnlyThatRow;
   end;
 
 implementation
 
 uses
+  Winapi.Messages,
   Winapi.CommCtrl,
+  System.Types,
   System.Classes,
+
   System.SysUtils,
   Vcl.Graphics,
   Vcl.Controls,
@@ -109,6 +117,62 @@ begin
   FList.HandleNeeded;
   mFixed := FList.Columns[0].Width;
   Assert.AreEqual(FList.ClientWidth - mFixed, Integer(FList.Columns[1].Width), 'mit Fenster angepasst');
+end;
+
+procedure TAtlasListViewTests.EraseLeavesTheBackgroundToTheBufferedPaint;
+var
+  mBitmap: Vcl.Graphics.TBitmap;
+  mResult: LRESULT;
+  mPixel: TColor;
+begin
+  // Unter dem dunklen Thema füllte das Löschen die ganze Liste am Bildschirm vorbei am Puffer, danach kamen erst
+  // die Zeilen: Jeder Klick und jedes Überfahren blitzte (#3883). Den Grund malt die Liste gepuffert selbst.
+  FList.Color := clLime;
+  FList.AddColumn('Name', 100);
+  AddRow(['eins'], 0);
+  FList.HandleNeeded;
+  mBitmap := Vcl.Graphics.TBitmap.Create;
+  try
+    mBitmap.SetSize(FList.ClientWidth, FList.ClientHeight);
+    mBitmap.Canvas.Brush.Color := clRed;
+    mBitmap.Canvas.FillRect(TRect.Create(0, 0, mBitmap.Width, mBitmap.Height));
+    // Gesperrt bleibt der DC gültig, auch wenn die Liste dabei Nachrichten bekommt (FreeMemoryContexts).
+    mBitmap.Canvas.Lock;
+    try
+      mResult := FList.Perform(WM_ERASEBKGND, WPARAM(mBitmap.Canvas.Handle), 0);
+    finally
+      mBitmap.Canvas.Unlock;
+    end;
+    mPixel := ColorToRGB(mBitmap.Canvas.Pixels[4, mBitmap.Height - 2]);
+  finally
+    mBitmap.Free;
+  end;
+  Assert.AreEqual(Integer(ColorToRGB(clRed)), Integer(mPixel), 'nichts gefüllt');
+  Assert.AreEqual(Integer(1), Integer(mResult), 'als gelöscht beantwortet');
+end;
+
+procedure TAtlasListViewTests.InvalidateRowMarksOnlyThatRow;
+var
+  mRow, mDirty: TRect;
+begin
+  FList.AddColumn('Name', 100);
+  AddRow(['eins'], 0);
+  AddRow(['zwei'], 1);
+  AddRow(['drei'], 2);
+  FForm.Show;
+  ValidateRect(FList.Handle, nil);
+  FList.InvalidateRow(1);
+  mRow := Default(TRect);
+  ListView_GetItemRect(FList.Handle, 1, mRow, LVIR_BOUNDS);
+  mDirty := Default(TRect);
+  Assert.IsTrue(GetUpdateRect(FList.Handle, mDirty, False), 'Zeile ungültig');
+  Assert.IsTrue(mDirty.Top >= mRow.Top, 'nichts über der Zeile');
+  Assert.IsTrue(mDirty.Bottom <= mRow.Bottom, 'nichts unter der Zeile');
+  // Außerhalb der Zeilen geschieht nichts.
+  ValidateRect(FList.Handle, nil);
+  FList.InvalidateRow(5);
+  FList.InvalidateRow(-1);
+  Assert.IsFalse(GetUpdateRect(FList.Handle, mDirty, False), 'nichts ungültig');
 end;
 
 procedure TAtlasListViewTests.SelectRowSelectsAndFocusesInsideTheRows;

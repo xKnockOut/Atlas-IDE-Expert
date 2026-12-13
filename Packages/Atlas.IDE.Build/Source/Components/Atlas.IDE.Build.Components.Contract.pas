@@ -113,6 +113,10 @@ type
   TAtlasComponentsWriteText = reference to function(const AFileName, AText: string): Boolean;
   /// <summary>Liest den Text einer Datei; '' ohne Datei.</summary>
   TAtlasComponentsReadText = reference to function(const AFileName: string): string;
+  /// <summary>Schreibt die Bytes als Datei (CSV-Export, #3886); False mit dem Grund in AError, nie eine Ausnahme.
+  /// </summary>
+  TAtlasComponentsWriteFile = reference to function(const AFileName: string; const ABytes: TBytes;
+    out AError: string): Boolean;
 
   /// <summary>Dienste der IDE für das Fenster (die Shell reicht sie herein und nimmt sie beim Abmelden zurück).
   /// </summary>
@@ -129,6 +133,11 @@ type
     /// <summary>Text einer Datei lesen und schreiben (Ordner anlegen, BOM beibehalten).</summary>
     ReadText: TAtlasComponentsReadText;
     WriteText: TAtlasComponentsWriteText;
+    /// <summary>Datei des CSV-Exports schreiben (#3886).</summary>
+    WriteFile: TAtlasComponentsWriteFile;
+    /// <summary>Trennzeichen des CSV-Exports aus den Einstellungen (build.componentsCsvSeparator); '' =
+    /// Listentrennzeichen des Systems.</summary>
+    CsvSeparator: TFunc<string>;
     /// <summary>Ordner im Explorer öffnen.</summary>
     OpenFolder: TProc<string>;
     /// <summary>Meldung im Meldungsfenster.</summary>

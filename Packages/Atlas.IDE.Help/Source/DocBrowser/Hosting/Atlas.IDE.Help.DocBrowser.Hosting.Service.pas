@@ -11,6 +11,8 @@
 //   liefert er noch den Baum der vorigen Projekte ("projects" ohne das aktive Projekt): Das Fenster zeigt ihn nicht,
 //   sondern fragt nach (höchstens cMismatchPolls Mal, dann gilt der Baum, etwa wenn das Projekt nicht lädt).
 // - Hat die Gruppe mehrere Projekte, stehen die Projekte oben und ihre Units darunter.
+// - „Nach Ordnern“ (#3885, gemerkt in ui.docBrowserByFolder) zeigt dazwischen die Ordner der Dateien mit summierter
+//   Abdeckung (TAtlasDocOutline.FolderLayout); Filter, Suche und „Mit Editor verknüpfen“ wirken in beiden Ansichten.
 // - Auswahl im Baum, Verweise der Doku, Treffer der Suche (atlas/docSearch) und Zurück/Vor laden die Seite
 //   (atlas/docPage) und zeigen sie rechts; Aufklappen lädt die Seite der Unit bzw. des Typs für die Kinder.
 //   Ein Verweis ohne Seite (fremder Typ) springt zur Quelle.
@@ -193,6 +195,8 @@ type
     procedure OpenBrowser;
     procedure Search(const AQuery: string);
     procedure Reference(const ATarget: TAtlasDocTarget);
+    /// <summary>„Nur undokumentiert“ bzw. „Nach Ordnern“ umgeschaltet: Baum neu füllen; die Ansicht merken
+    /// (ui.docBrowserByFolder, #3885).</summary>
     procedure FilterChanged;
     procedure LinkChanged;
     procedure ShowCaretPage;
@@ -246,22 +250,15 @@ begin
   TAtlasIdeNavigation.GoToLocation(AbsoluteFile(AFileName), ALine - 1, 0);
 end;
 
-/// <summary>Units in den Baum, in einer Projektgruppe unter ihren Projekten; nicht, solange eine Suche läuft.
-/// </summary>
+/// <summary>Units in den Baum, in einer Projektgruppe unter ihren Projekten, in der Ordneransicht (#3885) unter
+/// ihren Ordnern; nicht, solange eine Suche läuft.</summary>
 procedure FillUnits(AOutline: TAtlasDocOutline);
 begin
   if (CurrentFrame = nil) or (CurrentFrame.SearchText <> '') then
   begin
     Exit;
   end;
-  if AOutline.Grouped then
-  begin
-    CurrentFrame.ShowGroups(AOutline.Groups);
-  end
-  else
-  begin
-    CurrentFrame.ShowUnits(AOutline.Units);
-  end;
+  CurrentFrame.ShowLayout(AOutline.Layout);
 end;
 
 /// <summary>Gespeicherte .dproj des aktiven Projekts; nur solche meldet Atlas dem Server, sonst ''.</summary>
@@ -289,6 +286,16 @@ begin
   begin
     CurrentFrame.SetChildren(mAddress, AOutline.Children(mAddress), False);
   end;
+end;
+
+/// <summary>Wahl „Nach Ordnern“ merken (ui.docBrowserByFolder, #3885).</summary>
+procedure StoreByFolder(AValue: Boolean);
+var
+  mNext: TAtlasPluginSettings;
+begin
+  mNext := TAtlasSettings.Stored;
+  mNext.DocBrowserByFolder := AValue;
+  TAtlasSettings.Update(mNext);
 end;
 
 /// <summary>Kennzahlen in die Statuszeile.</summary>
@@ -722,7 +729,9 @@ procedure TDocBrowserState.Attach(AFrame: TAtlasDocBrowserFrame);
 var
   mHandlers: TAtlasDocBrowserHandlers;
 begin
-  AFrame.SetOptions(FOutline.OnlyUndocumented, TAtlasSettings.Current.HelpDocBrowserLinkWithEditor);
+  FOutline.ByFolder := TAtlasSettings.Current.DocBrowserByFolder;
+  AFrame.SetOptions(FOutline.OnlyUndocumented, TAtlasSettings.Current.HelpDocBrowserLinkWithEditor,
+    FOutline.ByFolder);
   AFrame.ApplyTheme;
   mHandlers := Default(TAtlasDocBrowserHandlers);
   FillNavigation(Self, mHandlers);
@@ -822,7 +831,7 @@ begin
   if CurrentFrame <> nil then
   begin
     CurrentFrame.ForgetChildren;
-    CurrentFrame.ShowUnits(nil);
+    CurrentFrame.ShowLayout(Default(TAtlasDocLayout));
     CurrentFrame.ShowEmpty('');
     CurrentFrame.SetStatus('');
     UpdateCommands(CurrentFrame);
@@ -1068,6 +1077,11 @@ begin
     Exit;
   end;
   FOutline.OnlyUndocumented := CurrentFrame.OnlyUndocumented;
+  if FOutline.ByFolder <> CurrentFrame.ByFolder then
+  begin
+    FOutline.ByFolder := CurrentFrame.ByFolder;
+    StoreByFolder(FOutline.ByFolder);
+  end;
   RefreshChildren(FOutline);
   if FHasPage then
   begin
@@ -1132,7 +1146,8 @@ begin
   end;
   if CurrentFrame <> nil then
   begin
-    CurrentFrame.SetOptions(CurrentFrame.OnlyUndocumented, TAtlasSettings.Current.HelpDocBrowserLinkWithEditor);
+    CurrentFrame.SetOptions(CurrentFrame.OnlyUndocumented, TAtlasSettings.Current.HelpDocBrowserLinkWithEditor,
+      CurrentFrame.ByFolder);
     FLink.SetEnabled(CurrentFrame.LinkWithEditor);
   end;
 end;

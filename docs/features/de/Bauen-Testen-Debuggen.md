@@ -242,9 +242,13 @@ Wer ein installiertes Design-Package baut, muss die IDE sonst neu starten, damit
 - „Stückliste speichern …“ (Strg+S) lässt den Server die Datei neben die exe schreiben und meldet sie im Meldungsfenster; das Format steht in `build.sbomFormat`.
 - „Angaben ergänzen …“ (F2) für Bibliotheken mit Ordner: Name, Version, Lizenz (SPDX-Kennung; bei einem Tippfehler schlägt der Dialog die Schreibweise der SPDX-Liste vor), Lieferant und Package-URL; „Speichern in“ Projekt (`atlas.json`) oder alle Projekte (globale Datei) schreibt den Eintrag unter `sbom.components` mit dem Ordner als Maske, danach liest das Fenster neu.
   - Den neuen Text der `atlas.json` liefert der Server (`atlas.server.sbomDetails`, prüft die Lizenz), die IDE schreibt die Datei; das Plugin bindet `Atlas.Common` nicht ein.
+- „CSV exportieren …“ (Strg+E, auch im Kontextmenü der Liste; #3886) schreibt die gezeigten Zeilen – mit Filter und Suche, in der Reihenfolge der Liste – als CSV; vorgeschlagen wird `<Projekt>-komponenten.csv` neben dem Projekt.
+  - Spalten: Herkunft, Name, Version, Lizenz, Lieferant, Genutzt von; Ordner bzw. Datei, PURL und fehlende Angaben nur, wenn eine Zeile sie hat.
+  - Für Excel: UTF-8 mit BOM, Zeilenende CRLF, Felder mit Trennzeichen, Anführungszeichen oder Zeilenumbruch in `"`. Trennzeichen aus `build.componentsCsvSeparator` (ein Zeichen oder `\t`), leer = Listentrennzeichen des Systems (`;` im deutschen Windows).
+  - Danach nennt die Statuszeile Datei und Zeilenzahl; lässt sich die Datei nicht schreiben, steht der Grund dort und im Meldungsfenster.
 - Enter und Doppelklick öffnen den Ordner der Komponente im Explorer, F5 liest neu.
 - Zustände: kein Projekt, „Stückliste wird gelesen …“, Server nicht erreichbar oder keine Antwort, „Keine Komponente passt zum Filter“.
-- Einstellung `build.componentsWindow` (Vorgabe an; aus = weder Fenster noch Befehl); Befehl `Atlas.Components` (Atlas-Menü › Build › Atlas: Komponenten (Stückliste) …, Ansicht › Atlas).
+- Einstellungen `build.componentsWindow` (Vorgabe an; aus = weder Fenster noch Befehl) und `build.componentsCsvSeparator` (Vorgabe leer); Befehl `Atlas.Components` (Atlas-Menü › Build › Atlas: Komponenten (Stückliste) …, Ansicht › Atlas).
 - Grenzen: Einträge lassen sich hier nicht entfernen (dafür die `atlas.json` bearbeiten); die Version erkennt der Server aus Git (`git describe`), nie geraten, bei GetIt-Komponenten nur nach Annahme.
 
 <a id="window-atlasdeprecatedusages"></a>

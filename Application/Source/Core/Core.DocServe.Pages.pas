@@ -2,7 +2,10 @@
 
 // Host-Rolle Core: HTML-Seiten des Doku-Servers (--doc-serve, #2429) aus dem JSON des Doku-Modells
 // (Atlas.Common.DocBrowser.Model). Rahmen mit Suchfeld und Units links, Übersicht, Seiten zu Unit, Typ und Mitglied,
-// Suche. Helles und dunkles Farbschema nach dem System; kein JavaScript. Adressen: /doc/<Unit>[/<Typ>[/<Mitglied>]].
+// Suche. Helles und dunkles Farbschema nach dem System. Adressen: /doc/<Unit>[/<Typ>[/<Mitglied>]].
+// Der Baum links steht flach (nach Projekt) und nach Ordnern (#3885, TDocFolders wie im Fenster „Atlas-Doku“) in der
+// Seite; zwei Schalter über dem Baum wählen die Ordneransicht und „Nur undokumentiert“ (Vollständiges trägt die Klasse
+// "done") und merken die Wahl im localStorage. Das ist das einzige Skript; ohne Skript bleibt der Baum flach.
 
 interface
 
@@ -44,6 +47,7 @@ uses
   System.StrUtils,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Text.Json,
+  Atlas.Text.DocFolders,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -51,7 +55,8 @@ uses
 type
   TDocServePageText = (Search, Coverage, Units, Types, Routines, Members, Ancestors, Interfaces, Descendants,
     Overloads, Parameters, Returns, Value, Exceptions, Remarks, Example, SeeAlso, TypeParameters, Note,
-    InheritedFrom, BelongsTo, NoResults, MoreResults, NotFound, Documented, Projects, ClearSearch);
+    InheritedFrom, BelongsTo, NoResults, MoreResults, NotFound, Documented, Projects, ClearSearch, ByFolder,
+    OnlyUndocumented, NoFolder);
 
 {$SCOPEDENUMS OFF}
 
@@ -83,7 +88,10 @@ const
     (De: '„%s“ gibt es nicht (mehr).'; En: '"%s" does not exist (any more).'),
     (De: '%d von %d dokumentiert'; En: '%d of %d documented'),
     (De: 'Projekte'; En: 'Projects'),
-    (De: 'Suche leeren'; En: 'Clear search'));
+    (De: 'Suche leeren'; En: 'Clear search'),
+    (De: 'Nach Ordnern'; En: 'By folder'),
+    (De: 'Nur undokumentiert'; En: 'Only undocumented'),
+    (De: '(ohne Ordner)'; En: '(no folder)'));
 
   cStyle =
     ':root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--link:#0969da;--code:#f6f8fa}' +
@@ -103,7 +111,18 @@ const
     '.pct,.muted,.loc{color:var(--muted);font-size:13px}code,pre{background:var(--code);border-radius:4px;' +
     'font:13px ui-monospace,monospace}code{padding:1px 4px}pre{padding:8px;overflow:auto}' +
     'table{border-collapse:collapse}td,th{padding:2px 12px 2px 0;text-align:left;vertical-align:top}' +
-    '@media (max-width:700px){.wrap{display:block}nav{width:auto;border-right:0}}';
+    '@media (max-width:700px){.wrap{display:block}nav{width:auto;border-right:0}}' +
+    '.views{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px;font-size:13px;color:var(--muted)}' +
+    '.folders{display:none}nav.byfolder .folders{display:block}nav.byfolder .flat{display:none}' +
+    'nav.undoc .done{display:none}summary{cursor:pointer}';
+
+  /// <summary>Schalter über dem Baum: Klasse an nav setzen und im localStorage merken.</summary>
+  cScript =
+    '<script>(function(){var n=document.querySelector("nav");' +
+    '[["byFolder","byfolder"],["undoc","undoc"]].forEach(function(p){var b=document.getElementById(p[0]),' +
+    'k="atlasDoc."+p[0];try{b.checked=localStorage.getItem(k)==="1";}catch(e){}n.classList.toggle(p[1],b.checked);' +
+    'b.addEventListener("change",function(){n.classList.toggle(p[1],b.checked);' +
+    'try{localStorage.setItem(k,b.checked?"1":"0");}catch(e){}});});})();</script>';
 
   cRunKinds: array[0..10] of string = ('text', 'code', 'ref', 'link', 'paramref', 'keyword', 'br', 'para',
     'codeblock', 'bullet', 'cell');
@@ -320,34 +339,41 @@ begin
   end;
 end;
 
+/// <summary>Klassen eines Eintrags im Baum: gezeigte Unit ("cur") und vollständig dokumentiert ("done", blendet
+/// „Nur undokumentiert“ aus); '' ohne.</summary>
+function ItemClass(const ABase: string; ACurrent, ADone: Boolean): string;
+var
+  mClasses: string;
+begin
+  mClasses := ABase;
+  if ACurrent then
+  begin
+    mClasses := Trim(mClasses + ' cur');
+  end;
+  if ADone then
+  begin
+    mClasses := Trim(mClasses + ' done');
+  end;
+  Result := '';
+  if mClasses <> '' then
+  begin
+    Result := ' class="' + mClasses + '"';
+  end;
+end;
+
+function Complete(AObject: TJSONObject): Boolean;
+begin
+  Result := TJsonRead.Int(AObject, 'documented') >= TJsonRead.Int(AObject, 'total');
+end;
+
 function UnitItem(AUnit: TJSONObject; const ACurrent, AProject: string): string;
 var
   mName: string;
 begin
   mName := TJsonRead.Text(AUnit, 'name');
-  Result := '<li';
-  if SameText(mName, ACurrent) then
-  begin
-    Result := Result + ' class="cur"';
-  end;
+  Result := '<li' + ItemClass('', SameText(mName, ACurrent), Complete(AUnit));
   Result := Result + '>' + Link(TDocServePages.SymbolUrl(mName, '') + OpenQuery(AProject), mName) +
     ' <span class="pct">' + PercentText(AUnit) + '</span></li>';
-end;
-
-/// <summary>Flacher Baum aller Units (nur ein Projekt oder keines bekannt).</summary>
-function UnitList(ATree: TJSONObject; const ACurrent: string): string;
-var
-  mUnit: TJSONObject;
-begin
-  Result := '<ul>';
-  if ATree <> nil then
-  begin
-    for mUnit in TJsonRead.Objects(ATree, 'units') do
-    begin
-      Result := Result + UnitItem(mUnit, ACurrent, '');
-    end;
-  end;
-  Result := Result + '</ul>';
 end;
 
 /// <summary>Name des Projekts, dessen Units der Baum zeigt: das gewünschte, sonst das erste mit der Unit ACurrent.
@@ -381,22 +407,145 @@ begin
   end;
 end;
 
-/// <summary>Units von AProject (in der Reihenfolge des Baums) als verschachtelte Liste.</summary>
-function ProjectUnits(AProject: TJSONObject; AUnits: TDictionary<string, TJSONObject>;
-  const ACurrent: string): string;
+/// <summary>Units von AProject in der Reihenfolge des Projekts (nur bekannte).</summary>
+function ProjectUnitObjects(AProject: TJSONObject; AUnits: TDictionary<string, TJSONObject>): TArray<TJSONObject>;
 var
-  mName: string;
+  mNames: TArray<string>;
+  mUnit: TJSONObject;
+  mIndex, mCount: Integer;
+begin
+  mNames := TJsonRead.Strings(AProject, 'units');
+  Result := nil;
+  SetLength(Result, Length(mNames));
+  mCount := 0;
+  for mIndex := 0 to High(mNames) do
+  begin
+    if AUnits.TryGetValue(UpperCase(mNames[mIndex]), mUnit) then
+    begin
+      Result[mCount] := mUnit;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+end;
+
+/// <summary>Units von AProject (in der Reihenfolge des Baums) als verschachtelte Liste.</summary>
+function ProjectUnits(const AUnits: TArray<TJSONObject>; const ACurrent, AProject: string): string;
+var
   mUnit: TJSONObject;
 begin
   Result := '<ul>';
-  for mName in TJsonRead.Strings(AProject, 'units') do
+  for mUnit in AUnits do
   begin
-    if AUnits.TryGetValue(UpperCase(mName), mUnit) then
-    begin
-      Result := Result + UnitItem(mUnit, ACurrent, TJsonRead.Text(AProject, 'name'));
-    end;
+    Result := Result + UnitItem(mUnit, ACurrent, AProject);
   end;
   Result := Result + '</ul>';
+end;
+
+/// <summary>Ordner oder Unit der Ordneransicht als Listeneintrag; ein Ordner öffnet details und eine Liste, die
+/// FolderList schließt. AOpen: Ordner auf dem Weg zur gezeigten Unit.</summary>
+function FolderItem(const ANode: TDocFolderNode; AOpen: Boolean; const ACurrent, AProject: string): string;
+var
+  mPercent, mName: string;
+begin
+  mPercent := ' <span class="pct">' + FormatFloat('0.#', ANode.Percent, TFormatSettings.Invariant) + ' %</span>';
+  if ANode.IsFolder then
+  begin
+    mName := ANode.Name;
+    if ANode.NoFolder then
+    begin
+      mName := cTexts[TDocServePageText.NoFolder].Text;
+    end;
+    Result := '<li' + ItemClass('dir', False, ANode.Complete) + '><details';
+    if AOpen then
+    begin
+      Result := Result + ' open';
+    end;
+    Exit(Result + '><summary>' + TDocServePages.Escape(mName) + mPercent + '</summary><ul>');
+  end;
+  mName := ANode.Name;
+  Result := '<li' + ItemClass('', SameText(mName, ACurrent), ANode.Complete) + '><a href="' +
+    TDocServePages.Escape(TDocServePages.SymbolUrl(mName, '') + OpenQuery(AProject)) + '" title="' +
+    TDocServePages.Escape(mName) + '">' + TDocServePages.Escape(ANode.ShortName) + '</a>' + mPercent + '</li>';
+end;
+
+/// <summary>Ordner auf dem Weg zur Unit ACurrent in ANodes (aufgeklappt zeigen).</summary>
+function OpenFolders(const ANodes: TArray<TDocFolderNode>; const ACurrent: string): TArray<Boolean>;
+var
+  mIndex, mParent: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ANodes));
+  for mIndex := 0 to High(ANodes) do
+  begin
+    if ANodes[mIndex].IsFolder or not SameText(ANodes[mIndex].Name, ACurrent) then
+    begin
+      Continue;
+    end;
+    mParent := ANodes[mIndex].Parent;
+    while mParent >= 0 do
+    begin
+      Result[mParent] := True;
+      mParent := ANodes[mParent].Parent;
+    end;
+  end;
+end;
+
+/// <summary>Ordneransicht der Units AUnits (#3885) aus TDocFolders wie im Fenster „Atlas-Doku“: Ordner als details
+/// mit summierter Abdeckung, Units gekürzt mit vollem Namen im title.</summary>
+function FolderList(const AUnits: TArray<TJSONObject>; const ACurrent, AProject: string): string;
+var
+  mInput: TArray<TDocFolderUnit>;
+  mNodes: TArray<TDocFolderNode>;
+  mOpen: TArray<Boolean>;
+  mHtml: TStringBuilder;
+  mIndex, mDepth: Integer;
+begin
+  mInput := nil;
+  SetLength(mInput, Length(AUnits));
+  for mIndex := 0 to High(AUnits) do
+  begin
+    mInput[mIndex].Name := TJsonRead.Text(AUnits[mIndex], 'name');
+    mInput[mIndex].FileName := TJsonRead.Text(AUnits[mIndex], 'file');
+    mInput[mIndex].Total := TJsonRead.Int(AUnits[mIndex], 'total');
+    mInput[mIndex].Documented := TJsonRead.Int(AUnits[mIndex], 'documented');
+  end;
+  // Den Filter „Nur undokumentiert“ setzt der Browser über die Klasse "done"; hier alles.
+  mNodes := TDocFolders.Build(mInput, False);
+  mOpen := OpenFolders(mNodes, ACurrent);
+  mHtml := TStringBuilder.Create('<ul>');
+  try
+    mDepth := 0;
+    for mIndex := 0 to High(mNodes) do
+    begin
+      // Liste und details der Ordner schließen, aus denen dieser Knoten herausführt.
+      while mDepth > mNodes[mIndex].Depth do
+      begin
+        mHtml.Append('</ul></details></li>');
+        Dec(mDepth);
+      end;
+      mHtml.Append(FolderItem(mNodes[mIndex], mOpen[mIndex], ACurrent, AProject));
+      if mNodes[mIndex].IsFolder then
+      begin
+        Inc(mDepth);
+      end;
+    end;
+    for mIndex := 1 to mDepth do
+    begin
+      mHtml.Append('</ul></details></li>');
+    end;
+    Result := mHtml.Append('</ul>').ToString;
+  finally
+    mHtml.Free;
+  end;
+end;
+
+/// <summary>Beide Ansichten der Units AUnits: flach und nach Ordnern; die Schalter über dem Baum wählen per CSS.
+/// </summary>
+function BothViews(const AUnits: TArray<TJSONObject>; const ACurrent, AProject: string): string;
+begin
+  Result := '<div class="flat">' + ProjectUnits(AUnits, ACurrent, AProject) + '</div><div class="folders">' +
+    FolderList(AUnits, ACurrent, AProject) + '</div>';
 end;
 
 /// <summary>Baum nach Projekten gruppiert: Projekte oben mit Abdeckung, Units nur unter dem geöffneten Projekt (24
@@ -424,11 +573,11 @@ begin
       begin
         mMark := '▾ ';
       end;
-      Result := Result + '<li class="proj">' + Link('/' + OpenQuery(mName), mMark + mName) +
-        ' <span class="pct">' + PercentText(mProject) + '</span>';
+      Result := Result + '<li' + ItemClass('proj', False, Complete(mProject)) + '>' +
+        Link('/' + OpenQuery(mName), mMark + mName) + ' <span class="pct">' + PercentText(mProject) + '</span>';
       if SameText(mName, mOpen) then
       begin
-        Result := Result + ProjectUnits(mProject, mUnits, ACurrent);
+        Result := Result + BothViews(ProjectUnitObjects(mProject, mUnits), ACurrent, mName);
       end;
       Result := Result + '</li>';
     end;
@@ -444,6 +593,15 @@ begin
   Result := (ATree <> nil) and (Length(TJsonRead.Objects(ATree, 'projects')) > 1);
 end;
 
+/// <summary>Schalter über dem Baum (#3885): Ordneransicht und „Nur undokumentiert“; cScript merkt sie.</summary>
+function ViewSwitches: string;
+begin
+  Result := '<div class="views"><label><input type="checkbox" id="byFolder"> ' +
+    TDocServePages.Escape(cTexts[TDocServePageText.ByFolder].Text) + '</label><label>' +
+    '<input type="checkbox" id="undoc"> ' + TDocServePages.Escape(cTexts[TDocServePageText.OnlyUndocumented].Text) +
+    '</label></div>';
+end;
+
 function NavTree(ATree: TJSONObject; const ACurrent, AOpenProject: string): string;
 begin
   if Grouped(ATree) then
@@ -452,8 +610,9 @@ begin
   end
   else
   begin
-    Result := UnitList(ATree, ACurrent);
+    Result := BothViews(TJsonRead.Objects(ATree, 'units'), ACurrent, '');
   end;
+  Result := ViewSwitches + Result;
 end;
 
 /// <summary>Suchfeld über dem Baum; ✕ (zurück zur Übersicht) nur mit Suchtext.</summary>
@@ -477,8 +636,8 @@ begin
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + Escape(ATitle + ' – ' + AProject) + '</title><style>' + cStyle + '</style></head><body>' +
     '<header><a href="/"><b>' + Escape(AProject) + '</b></a></header>' +
-    '<div class="wrap"><nav>' + FindForm(AQuery) + NavTree(ATree, ACurrentUnit, AOpenProject) + '</nav><main>' +
-    ABody + '</main></div></body></html>';
+    '<div class="wrap"><nav>' + FindForm(AQuery) + NavTree(ATree, ACurrentUnit, AOpenProject) + '</nav>' +
+    cScript + '<main>' + ABody + '</main></div></body></html>';
 end;
 
 /// <summary>Tabelle der Projekte mit Abdeckung (nur bei mehreren Projekten, wie der Baum).</summary>
