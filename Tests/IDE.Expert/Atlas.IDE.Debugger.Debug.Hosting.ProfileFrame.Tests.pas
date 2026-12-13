@@ -25,6 +25,10 @@ type
     procedure ColumnsFollowCompare;
     [Test]
     procedure KeepsRows;
+    /// <summary>#3878: Klick auf den Spaltenkopf ordnet die Zeilen um; die Zeile unter dem Index ist die gezeigte.
+    /// </summary>
+    [Test]
+    procedure ColumnClickSortsRowsOfTheDataSource;
     [Test]
     procedure ToggleCaptionFollowsRun;
     [Test]
@@ -36,6 +40,7 @@ implementation
 uses
   System.Classes, // Inline-Funktion TCollection.GetCount (H2443)
   System.SysUtils,
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Debugger.Debug.Profiler,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame,
   Atlas.IDE.Debugger.Debug.Contract.Profiler;
@@ -94,6 +99,31 @@ begin
     Assert.IsFalse(mFrame.TryRow(2, mRow), 'außerhalb');
     mFrame.SetSummary('Lauf');
     Assert.AreEqual('Lauf', mFrame.SummaryLabel.Caption);
+  finally
+    mFrame.Free;
+  end;
+end;
+
+procedure TAtlasDebugProfileFrameTests.ColumnClickSortsRowsOfTheDataSource;
+var
+  mFrame: TAtlasDebugProfileFrame;
+  mRow: TAtlasProfileRow;
+  mList: TAtlasListView;
+begin
+  mFrame := TAtlasDebugProfileFrame.Create(nil);
+  try
+    mFrame.ShowRows(TArray<TAtlasProfileRow>.Create(Row('App.A'), Row('App.C'), Row('App.B')), True);
+    mList := mFrame.List as TAtlasListView;
+    Assert.IsTrue(mList.Sortable);
+    mList.SortBy(0, True);
+    Assert.IsTrue(mFrame.TryRow(0, mRow));
+    Assert.AreEqual('App.C', mRow.Routine, 'absteigend nach Methode');
+    Assert.IsTrue(mFrame.TryRow(2, mRow));
+    Assert.AreEqual('App.A', mRow.Routine);
+    // Neue Zeilen des Kerns behalten die gewählte Sortierung.
+    mFrame.ShowRows(TArray<TAtlasProfileRow>.Create(Row('App.X'), Row('App.Y')), True);
+    Assert.IsTrue(mFrame.TryRow(0, mRow));
+    Assert.AreEqual('App.Y', mRow.Routine, 'nach neuem Füllen');
   finally
     mFrame.Free;
   end;

@@ -52,6 +52,8 @@ type
     FText: TMemo;
     FMenu: TPopupMenu;
     FView: TAtlasVisualizerView;
+    /// <summary>Zeilen der Tabelle in der Reihenfolge der Anzeige (sortiert per Spaltenkopf, #3878).</summary>
+    FTableRows: TArray<TArray<string>>;
     FOnClosed: TNotifyEvent;
     procedure BuildListAndTree;
     procedure BuildImageAndText;
@@ -59,6 +61,9 @@ type
     procedure AllFieldsClick(Sender: TObject);
     /// <summary>Angezeigte Tabellenzeilen: AllRows mit „Alle Felder“, sonst Rows.</summary>
     function CurrentRows: TArray<TArray<string>>;
+    /// <summary>FTableRows aus CurrentRows nach der Sortierung der Liste.</summary>
+    procedure SortTable;
+    procedure ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
     procedure ContentKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
     procedure CopyClick(Sender: TObject);
     procedure ViewerClose(Sender: TObject; var AAction: TCloseAction);
@@ -110,6 +115,23 @@ const
   cFillMinWidth = 120;
 
 /// <summary>AControl oben in AForm, mit Rand Gap seitlich und ATopGap oben.</summary>
+/// <summary>Zellen der Tabellenzeilen ARows für TAtlasListView.SortedOrder; '' außerhalb.</summary>
+function TableCell(const ARows: TArray<TArray<string>>): TAtlasCellText;
+var
+  mRows: TArray<TArray<string>>;
+begin
+  mRows := ARows;
+  Result :=
+    function(ARow, AColumn: Integer): string
+    begin
+      Result := '';
+      if (AColumn >= 0) and (AColumn <= High(mRows[ARow])) then
+      begin
+        Result := mRows[ARow][AColumn];
+      end;
+    end;
+end;
+
 procedure PlaceTop(AControl: TControl; AForm: TForm; ATopGap: Integer);
 begin
   AControl.Parent := AForm;
@@ -210,6 +232,7 @@ begin
   FList.MultiSelect := True;
   FList.HideSelection := False;
   FList.OnData := ListData;
+  FList.OnSortRequest := ListSortRequest;
   FList.OnKeyDown := ContentKeyDown;
   FList.PopupMenu := FMenu;
 
@@ -253,7 +276,7 @@ begin
     AItem.Caption := TAtlasDebugVisualizersSlot.Get.HexLineAt(FView.Bytes, AItem.Index);
     Exit;
   end;
-  mRows := CurrentRows;
+  mRows := FTableRows;
   if (AItem.Index < 0) or (AItem.Index >= Length(mRows)) then
   begin
     Exit;
@@ -288,6 +311,33 @@ begin
   begin
     Result := FView.Rows;
   end;
+end;
+
+procedure TAtlasDebugViewer.SortTable;
+var
+  mRows: TArray<TArray<string>>;
+  mOrder: TArray<Integer>;
+  mIndex: Integer;
+begin
+  mRows := CurrentRows;
+  FTableRows := mRows;
+  if FList.SortColumn < 0 then
+  begin
+    Exit;
+  end;
+  mOrder := TAtlasListView.SortedOrder(Length(mRows), TableCell(mRows), FList.SortColumn, FList.SortDescending);
+  FTableRows := nil;
+  SetLength(FTableRows, Length(mOrder));
+  for mIndex := 0 to High(mOrder) do
+  begin
+    FTableRows[mIndex] := mRows[mOrder[mIndex]];
+  end;
+end;
+
+procedure TAtlasDebugViewer.ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+begin
+  SortTable;
+  FList.Invalidate;
 end;
 
 procedure TAtlasDebugViewer.ContentKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
@@ -358,7 +408,11 @@ begin
     // Die letzte Spalte füllt den Rest.
     FList.FillColumn(FList.Columns.Count - 1, cFillMinWidth);
     FList.ShowColumnHeaders := True;
-    FList.Items.Count := Length(CurrentRows);
+    // Tabellen sortieren per Spaltenkopf; die Spalten sind neu, also ohne Sortierung.
+    FList.Sortable := True;
+    FList.MarkSorted(-1, False);
+    SortTable;
+    FList.Items.Count := Length(FTableRows);
   finally
     FList.Items.EndUpdate;
   end;
@@ -375,6 +429,9 @@ begin
     FList.AddColumn('', cFillMinWidth);
     FList.FillColumn(0, cFillMinWidth);
     FList.ShowColumnHeaders := False;
+    // Hex-Zeilen folgen den Adressen.
+    FList.Sortable := False;
+    FList.MarkSorted(-1, False);
     FList.Items.Count := TAtlasDebugVisualizersSlot.Get.HexLineCount(Length(FView.Bytes));
   finally
     FList.Items.EndUpdate;
@@ -438,9 +495,9 @@ begin
   begin
     Result := TAtlasDebugVisualizersSlot.Get.HexLineAt(FView.Bytes, AIndex);
   end
-  else if (AIndex >= 0) and (AIndex < Length(CurrentRows)) then
+  else if (AIndex >= 0) and (AIndex < Length(FTableRows)) then
   begin
-    Result := string.Join(#9, CurrentRows[AIndex]);
+    Result := string.Join(#9, FTableRows[AIndex]);
   end
   else
   begin

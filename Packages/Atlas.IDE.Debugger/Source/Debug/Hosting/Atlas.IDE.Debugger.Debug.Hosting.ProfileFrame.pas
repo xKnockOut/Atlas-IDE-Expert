@@ -55,6 +55,9 @@ type
     procedure FillRuns;
     procedure FillRows;
     procedure ListData(Sender: TObject; Item: TListItem);
+    procedure ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+    /// <summary>FShown.Rows nach der Sortierung der Liste ordnen.</summary>
+    procedure SortRows;
     procedure ListDblClick(Sender: TObject);
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure RunBoxChange(Sender: TObject);
@@ -115,6 +118,23 @@ const
   cUnitWidth = 160;
   cNumberWidth = 80;
   cLineWidth = 100;
+
+/// <summary>Zellen der Zeilen ARows für TAtlasListView.SortedOrder; '' außerhalb.</summary>
+function ProfileCell(const ARows: TArray<TAtlasProfileRow>): TAtlasCellText;
+var
+  mRows: TArray<TAtlasProfileRow>;
+begin
+  mRows := ARows;
+  Result :=
+    function(ARow, AColumn: Integer): string
+    begin
+      Result := '';
+      if (AColumn >= 0) and (AColumn <= High(mRows[ARow].Cells)) then
+      begin
+        Result := mRows[ARow].Cells[AColumn];
+      end;
+    end;
+end;
 
 function Px(AFrame: TAtlasDebugProfileFrame; AValue: Integer): Integer;
 begin
@@ -276,7 +296,9 @@ begin
   FControls.List.HideSelection := False;
   FControls.List.ReadOnly := True;
   FControls.List.MultiSelect := False;
-  FControls.List.ColumnClick := False;
+  // Klick auf den Spaltenkopf sortiert die Zeilen (#3878); ohne Klick bleibt die Reihenfolge des Kerns.
+  (FControls.List as TAtlasListView).Sortable := True;
+  (FControls.List as TAtlasListView).OnSortRequest := ListSortRequest;
   FControls.List.OnData := ListData;
   FControls.List.OnDblClick := ListDblClick;
   FControls.List.OnKeyDown := ListKeyDown;
@@ -447,9 +469,41 @@ begin
   if ACompare <> FShown.Compare then
   begin
     SetColumns(ACompare);
+    // Andere Spalten: Sortierung zurück auf die Reihenfolge des Kerns.
+    (FControls.List as TAtlasListView).MarkSorted(-1, False);
   end;
   FShown.Compare := ACompare;
   FShown.Rows := ARows;
+  SortRows;
+  FillRows;
+end;
+
+procedure TAtlasDebugProfileFrame.SortRows;
+var
+  mList: TAtlasListView;
+  mOrder: TArray<Integer>;
+  mRows, mSorted: TArray<TAtlasProfileRow>;
+  mIndex: Integer;
+begin
+  mList := FControls.List as TAtlasListView;
+  if mList.SortColumn < 0 then
+  begin
+    Exit;
+  end;
+  mRows := FShown.Rows;
+  mOrder := TAtlasListView.SortedOrder(Length(mRows), ProfileCell(mRows), mList.SortColumn,
+    mList.SortDescending);
+  SetLength(mSorted, Length(mOrder));
+  for mIndex := 0 to High(mOrder) do
+  begin
+    mSorted[mIndex] := mRows[mOrder[mIndex]];
+  end;
+  FShown.Rows := mSorted;
+end;
+
+procedure TAtlasDebugProfileFrame.ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+begin
+  SortRows;
   FillRows;
 end;
 

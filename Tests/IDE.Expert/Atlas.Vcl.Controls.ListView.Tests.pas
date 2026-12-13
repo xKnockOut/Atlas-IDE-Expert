@@ -66,6 +66,8 @@ type
     [Test]
     procedure OwnItemClassStillHonoured;
     [Test]
+    procedure SortedOrderForVirtualSources;
+    [Test]
     procedure MarkSortedSetsArrowWithoutMovingRows;
     [Test]
     procedure RowsTextJoinsCellsWithTab;
@@ -431,6 +433,27 @@ begin
   AddRow(['a'], 0);
   Assert.IsTrue(FList.Items[0] is TOwnListItem, 'eigene Klasse');
   Assert.AreEqual(1, FList.RowOf(FList.Items[1]), 'RowOf nimmt dann Index');
+end;
+
+procedure TAtlasListViewTests.SortedOrderForVirtualSources;
+const
+  cCells: array[0..3] of string = ('1,7 MB', '454 KB', '454 KB', '2 KB');
+var
+  mOrder: TArray<Integer>;
+  mCell: TAtlasCellText;
+begin
+  mCell :=
+    function(ARow, AColumn: Integer): string
+    begin
+      Result := cCells[ARow];
+    end;
+  mOrder := TAtlasListView.SortedOrder(4, mCell, 0, False);
+  Assert.AreEqual('3,1,2,0', Format('%d,%d,%d,%d', [mOrder[0], mOrder[1], mOrder[2], mOrder[3]]), 'aufsteigend');
+  mOrder := TAtlasListView.SortedOrder(4, mCell, 0, True);
+  Assert.AreEqual('0,1,2,3', Format('%d,%d,%d,%d', [mOrder[0], mOrder[1], mOrder[2], mOrder[3]]),
+    'absteigend, Gleichstand stabil');
+  Assert.AreEqual(0, Integer(Length(TAtlasListView.SortedOrder(0, mCell, 0, False))), 'leer');
+  mOrder := nil;
 end;
 
 procedure TAtlasListViewTests.RowsTextJoinsCellsWithTab;

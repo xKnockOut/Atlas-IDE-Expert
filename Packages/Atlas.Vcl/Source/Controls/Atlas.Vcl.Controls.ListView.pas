@@ -46,6 +46,9 @@ uses
   Vcl.ComCtrls;
 
 type
+  /// <summary>Text der Zelle AColumn in Zeile ARow einer Datenquelle (für SortedOrder).</summary>
+  TAtlasCellText = reference to function(ARow, AColumn: Integer): string;
+
   /// <summary>Virtuelle Liste: Die Datenquelle soll nach Spalte AColumn sortieren (#3878).</summary>
   TAtlasListSortEvent = procedure(Sender: TObject; AColumn: Integer; ADescending: Boolean) of object;
 
@@ -129,6 +132,10 @@ type
     class function TryParseQuantity(const AText: string; out AValue: Double): Boolean; static;
     /// <summary>Zellen vergleichen: beide Zahlen (mit Einheit) nach Wert, sonst CompareNatural.</summary>
     class function CompareCellTexts(const ALeft, ARight: string): Integer; static;
+    /// <summary>Reihenfolge der Zeilen 0..ACount-1 einer Datenquelle nach Spalte AColumn wie beim Klick auf den
+    /// Spaltenkopf; Gleichstand behält die bisherige Reihenfolge (für OnSortRequest virtueller Listen).</summary>
+    class function SortedOrder(ACount: Integer; const ACell: TAtlasCellText; AColumn: Integer;
+      ADescending: Boolean): TArray<Integer>; static;
     /// <summary>Eine Zeile je Eintrag von AList, die Zellen durch Tabulatoren getrennt (Kopieren, Tests).</summary>
     class function RowsText(AList: TListView): TArray<string>; static;
     /// <summary>Klick auf den Spaltenkopf sortiert (zweiter Klick kehrt um).</summary>
@@ -147,6 +154,7 @@ uses
   Winapi.CommCtrl,
   System.SysUtils,
   System.Math,
+  System.Generics.Defaults,
   Vcl.Graphics,
   Atlas.Plugin.Style.Scaling;
 
@@ -550,6 +558,36 @@ begin
     end;
   end;
   Result := CompareNatural(ALeft, ARight);
+end;
+
+class function TAtlasListView.SortedOrder(ACount: Integer; const ACell: TAtlasCellText; AColumn: Integer;
+  ADescending: Boolean): TArray<Integer>;
+var
+  mKeys: TArray<string>;
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Max(0, ACount));
+  SetLength(mKeys, Max(0, ACount));
+  for mIndex := 0 to ACount - 1 do
+  begin
+    Result[mIndex] := mIndex;
+    mKeys[mIndex] := ACell(mIndex, AColumn);
+  end;
+  TArray.Sort<Integer>(Result, TComparer<Integer>.Construct(
+    function(const ALeft, ARight: Integer): Integer
+    begin
+      Result := CompareCellTexts(mKeys[ALeft], mKeys[ARight]);
+      if ADescending then
+      begin
+        Result := -Result;
+      end;
+      if Result = 0 then
+      begin
+        // TArray.Sort ist nicht stabil.
+        Result := CompareValue(ALeft, ARight);
+      end;
+    end));
 end;
 
 function TAtlasListView.CompareCells(AItem1, AItem2: TListItem): Integer;
