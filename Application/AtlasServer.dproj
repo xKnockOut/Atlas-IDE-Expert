@@ -726,6 +726,7 @@
         <DCCReference Include="Source\Features\Editing\Editing.OutToResult.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.OutToResult.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.ExtractClass.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.ExtractClass.Types.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.ExtractClass.Shared.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.ExtractClass.Checks.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.ExtractClass.Candidates.pas"/>
@@ -762,6 +763,8 @@
         <DCCReference Include="Source\Features\Editing\Editing.Inlining.Syntax.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Inlining.Method.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Inlining.Method.State.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.Inlining.Method.Names.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.Inlining.Method.Arguments.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Inlining.Method.Rewrite.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Inlining.Method.Checks.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.WithResolution.pas"/>

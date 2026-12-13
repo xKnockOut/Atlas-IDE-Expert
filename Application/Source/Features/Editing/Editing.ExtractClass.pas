@@ -42,60 +42,15 @@ interface
 uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.ClassLayout.Edits,
-  Atlas.Common.Pascal.MemberTransfer,
-  Atlas.Common.Pascal.Destructors,
-  Editing.ExtractInterface;
+  Editing.ExtractInterface,
+  Editing.ExtractClass.Types;
 
 type
-  TExtractClassCandidate = record
-    /// <summary>Id, Name, Art, Anzeige, Sichtbarkeit, wählbar und Grund wie bei „Basisklasse herauslösen“.
-    /// </summary>
-    Item: TTransferCandidate;
-    /// <summary>Vorausgewählt.</summary>
-    Checked: Boolean;
-    /// <summary>Warum das Mitglied bleibt, obwohl es Gewähltes benutzt („nutzt auch FName“); '' sonst.</summary>
-    Note: string;
-  end;
-
-  TExtractClassInfo = record
-    ClassName: string;
-    SuggestedName: string;
-    SuggestedField: string;
-    Candidates: TArray<TExtractClassCandidate>;
-  end;
-
-  TExtractClassRequest = record
-    Name: string;
-    Field: string;
-    /// <summary>Ids der gewählten Mitglieder.</summary>
-    Members: TArray<Integer>;
-    /// <summary>Die neue Klasse bleibt in der Unit der Klasse.</summary>
-    SameUnit: Boolean;
-    FreeStyle: TFreeFieldsStyle;
-    /// <summary>Aufrufer umschreiben statt weiterleiten; die alte Klasse bekommt die Property Accessor.</summary>
-    RewriteCallers: Boolean;
-    /// <summary>Name der Property auf das neue Feld; '' = TExtractClass.AccessorOf(Field).</summary>
-    Accessor: string;
-    /// <summary>Mit RewriteCallers: Mitglieder, die trotzdem als Weiterleitung bleiben.</summary>
-    Keep: TArray<string>;
-  end;
-
-  TExtractClassPlan = record
-    ClassName: string;
-    NewName: string;
-    FieldName: string;
-    /// <summary>Neuer Text der Unit samt neuer Klasse.</summary>
-    Text: string;
-    /// <summary>Kopfzeile der neuen Klasse in Text.</summary>
-    NewLine: Integer;
-    Moved: TArray<string>;
-    /// <summary>Mitglieder, die in der alten Klasse als Weiterleitung bleiben.</summary>
-    Forwarded: TArray<string>;
-    /// <summary>Property der alten Klasse auf das neue Feld; '' ohne (nur mit RewriteCallers).</summary>
-    Accessor: string;
-    Warnings: TArray<string>;
-  end;
+  // Die Records stehen in Editing.ExtractClass.Types, damit die Teile die Einstiegs-Unit nicht brauchen (#3096).
+  TExtractClassCandidate = Editing.ExtractClass.Types.TExtractClassCandidate;
+  TExtractClassInfo = Editing.ExtractClass.Types.TExtractClassInfo;
+  TExtractClassRequest = Editing.ExtractClass.Types.TExtractClassRequest;
+  TExtractClassPlan = Editing.ExtractClass.Types.TExtractClassPlan;
 
   TExtractClass = class
   public const
@@ -204,14 +159,7 @@ end;
 
 class function TExtractClass.AccessorOf(const AField: string): string;
 begin
-  if (Length(AField) > 1) and CharInSet(AField[1], ['F', 'f']) and CharInSet(AField[2], ['A'..'Z']) then
-  begin
-    Result := Copy(AField, 2, MaxInt);
-  end
-  else
-  begin
-    Result := AField + 'Part';
-  end;
+  Result := AccessorName(AField);
 end;
 
 class function TExtractClass.SeenOutside(ALayout: TClassLayout; const AMembers: TArray<Integer>): TArray<Integer>;

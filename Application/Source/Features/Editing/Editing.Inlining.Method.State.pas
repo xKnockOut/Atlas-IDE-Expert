@@ -94,8 +94,9 @@ type
     DefaultValue: TSyntaxNode;
   end;
 
-  /// <summary>Arbeitsstand von „Methode einbetten“: Felder und Text.</summary>
-  TMethodInlinerState = class
+  /// <summary>Quellen von „Methode einbetten“: Aufrufer, Methode, Aufruf und die daraus gelesenen Teile.
+  /// </summary>
+  TMethodInlinerSources = class
   public
     Caller: TInlineSource;
     Callee: TInlineSource;
@@ -126,6 +127,11 @@ type
     CallerLocals: TArray<TLocal>;
     CalleeFlow: TFlowSignatureLookup;
     Parameters: TArray<TParameterInfo>;
+  end;
+
+  /// <summary>Arbeitsstand von „Methode einbetten“: neue Namen, Ersetzungen und der erzeugte Text.</summary>
+  TMethodInlinerState = class(TMethodInlinerSources)
+  public
     NewNames: TArray<string>;
     ParameterText: TArray<string>;
     /// <summary>Erste Namen der Argumente für var- und out-Parameter.</summary>

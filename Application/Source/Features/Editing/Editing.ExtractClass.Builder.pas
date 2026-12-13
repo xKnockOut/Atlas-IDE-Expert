@@ -10,7 +10,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
   Atlas.Common.Pascal.MemberTransfer,
-  Editing.ExtractClass,
+  Editing.ExtractClass.Types,
   Editing.ExtractClass.Checks;
 
 type
@@ -50,6 +50,7 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Common.Documents.TextChanges,
+  Atlas.Common.Pascal.ClassLayout.Edits,
   Atlas.Common.Pascal.Destructors,
   Editing.ExtractInterface,
   Editing.ExtractClass.Shared;

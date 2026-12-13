@@ -77,6 +77,10 @@ function IsInheritedStatement(AStatement: TSyntaxNode): Boolean;
 
 function IsLifetimeMember(const AMember: TClassMember; AKind: TClassMemberKind): Boolean;
 
+/// <summary>Name der Property auf das Feld AField: ohne führendes F vor einem Großbuchstaben, sonst mit
+/// angehängtem „Part“.</summary>
+function AccessorName(const AField: string): string;
+
 implementation
 
 uses
@@ -157,6 +161,18 @@ end;
 function IsLifetimeMember(const AMember: TClassMember; AKind: TClassMemberKind): Boolean;
 begin
   Result := (AMember.Kind = AKind) and not AMember.IsClassMember and (AMember.Body <> nil);
+end;
+
+function AccessorName(const AField: string): string;
+begin
+  if (Length(AField) > 1) and CharInSet(AField[1], ['F', 'f']) and CharInSet(AField[2], ['A'..'Z']) then
+  begin
+    Result := Copy(AField, 2, MaxInt);
+  end
+  else
+  begin
+    Result := AField + 'Part';
+  end;
 end;
 
 initialization

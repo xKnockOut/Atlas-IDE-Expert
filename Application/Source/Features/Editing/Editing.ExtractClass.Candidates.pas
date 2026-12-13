@@ -9,7 +9,7 @@ uses
   Atlas.Common.Pascal.ClassLayout,
   Atlas.Common.Pascal.MemberTransfer,
   Editing.ExtractInterface,
-  Editing.ExtractClass;
+  Editing.ExtractClass.Types;
 
 function CandidatesOf(ALayout: TClassLayout): TArray<TExtractClassCandidate>;
 

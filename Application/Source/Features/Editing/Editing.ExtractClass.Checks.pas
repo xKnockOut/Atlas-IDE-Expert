@@ -9,7 +9,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
   Editing.ExtractInterface,
-  Editing.ExtractClass;
+  Editing.ExtractClass.Types;
 
 type
   TStatementRef = record
@@ -88,7 +88,7 @@ begin
     FAccessor := Trim(ARequest.Accessor);
     if FAccessor = '' then
     begin
-      FAccessor := TExtractClass.AccessorOf(FField);
+      FAccessor := AccessorName(FField);
     end;
   end;
   FBreak := ALayout.LineBreak;
