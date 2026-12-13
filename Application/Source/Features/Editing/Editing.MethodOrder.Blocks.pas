@@ -9,7 +9,6 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TypeComments,
   Editing.MethodOrder.Types;
 
 type
@@ -57,14 +56,12 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   System.Math,
-  Atlas.Text.Lines,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.ClassBodies,
-  Atlas.Common.Semantics.ClassCompletion,
-  Atlas.Common.Pascal.BodySpacing;
+  Atlas.Common.Semantics.ClassCompletion;
 
 
 const
