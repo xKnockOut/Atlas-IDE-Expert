@@ -76,6 +76,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Generics.Collections, // Inline TJSONObject.GetPair, TJSONArray.GetValue (H2443)
   Atlas.Text.Checkin,
   Atlas.Text.DebugDisplay;
 
