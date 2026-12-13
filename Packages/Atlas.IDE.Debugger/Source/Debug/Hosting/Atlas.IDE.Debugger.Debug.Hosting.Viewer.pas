@@ -37,7 +37,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView,
-  Atlas.Vcl.Controls.ListView.Sort,
   Atlas.IDE.Debugger.Debug.Hosting.ViewerImage;
 
 type
@@ -94,6 +93,7 @@ implementation
 
 uses
   System.Types,
+  Atlas.Vcl.Controls.ListView.Sort,
   System.Math,
   Vcl.Clipbrd,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
