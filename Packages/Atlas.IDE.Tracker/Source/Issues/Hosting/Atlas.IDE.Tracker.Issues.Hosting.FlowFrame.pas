@@ -669,6 +669,8 @@ begin
   AFrame.FParts.List.RowSelect := True;
   AFrame.FParts.List.HideSelection := False;
   AFrame.FParts.List.BorderStyle := bsNone;
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu FRows über TAtlasListView.RowIndexOf.
+  TAtlasListView.MakeSortable(AFrame.FParts.List);
   AFrame.FParts.List.OnDblClick := AFrame.ListDblClick;
   mIds := TArray<TAtlasFlowTextId>.Create(TAtlasFlowTextId.FlowColumnKey, TAtlasFlowTextId.FlowColumnTitle,
     TAtlasFlowTextId.FlowColumnState, TAtlasFlowTextId.FlowColumnSince, TAtlasFlowTextId.FlowColumnAssignee);
@@ -769,6 +771,7 @@ begin
   finally
     FParts.List.Items.EndUpdate;
   end;
+  TAtlasListView.ResortList(FParts.List);
 end;
 
 procedure TAtlasFlowFrame.SelectState(const AState: string);
@@ -792,7 +795,7 @@ begin
   mIndex := -1;
   if FParts.List.Selected <> nil then
   begin
-    mIndex := FParts.List.Selected.Index;
+    mIndex := TAtlasListView.RowIndexOf(FParts.List.Selected);
   end;
   if (mIndex >= 0) and (mIndex <= High(FRows)) and Assigned(FEvents.Open) then
   begin

@@ -132,6 +132,8 @@ begin
   FIntro.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.SuggestIntro);
 
   FList := TAtlasListView.Create(Self);
+  // Klick auf den Spaltenkopf sortiert (#3878); das Ergebnis bleibt in der Reihenfolge der Vorschläge.
+  TAtlasListView.MakeSortable(FList);
   FList.Parent := Self;
   FList.Top := NextTop;
   FList.Height := ScaleValue(cListHeight);
@@ -205,6 +207,7 @@ begin
   finally
     FList.Items.EndUpdate;
   end;
+  TAtlasListView.ResortList(FList);
   FNote.Caption := '';
   FBrowse.Visible := Length(FItems) = 0;
   FApply.Enabled := Length(FItems) > 0;
@@ -213,13 +216,15 @@ end;
 function TAtlasTrackerSuggestDialog.CheckedFolders: TArray<string>;
 var
   mIndex: Integer;
+  mItem: TListItem;
 begin
   Result := nil;
   for mIndex := 0 to FList.Items.Count - 1 do
   begin
-    if FList.Items[mIndex].Checked then
+    mItem := TAtlasListView.FindRow(FList, mIndex);
+    if (mItem <> nil) and mItem.Checked then
     begin
-      Result := Result + [FList.Items[mIndex].Caption];
+      Result := Result + [mItem.Caption];
     end;
   end;
 end;

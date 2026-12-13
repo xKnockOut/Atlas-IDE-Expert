@@ -80,6 +80,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.SysUtils,
   Vcl.Graphics,
   Vcl.Dialogs,
@@ -129,7 +130,8 @@ begin
   Table.SetPaths(APaths);
   if ItemReady then
   begin
-    FView.List.Items[Table.Selected].SubItems[cPathsSubItem] := TAtlasTrackerPathsPart.Caption(Table.SelectedRow);
+    TAtlasListView.FindRow(FView.List, Table.Selected).SubItems[cPathsSubItem] :=
+      TAtlasTrackerPathsPart.Caption(Table.SelectedRow);
   end;
 end;
 
@@ -253,12 +255,13 @@ begin
     end;
     if Table.Selected >= 0 then
     begin
-      FView.List.Items[Table.Selected].Selected := True;
+      TAtlasListView.FindRow(FView.List, Table.Selected).Selected := True;
     end;
   finally
     FView.List.Items.EndUpdate;
     FFilling := False;
   end;
+  TAtlasListView.ResortList(FView.List);
 end;
 
 procedure TAtlasTrackerProjectsPart.FillFields;
@@ -342,7 +345,8 @@ var
 begin
   // Von der .atlas überdeckte persönliche Zeile grau.
   mRows := Table.Rows;
-  if (Item <> nil) and (Item.Index <= High(mRows)) and Table.Covered(mRows[Item.Index]) then
+  if (Item <> nil) and (TAtlasListView.RowIndexOf(Item) <= High(mRows)) and
+    Table.Covered(mRows[TAtlasListView.RowIndexOf(Item)]) then
   begin
     // Farben aus dem Stil, sonst zeichnet die Zeile weiß bzw. schwarz (clWindow, clWindowText ohne Stil).
     TAtlasUiTheme.RowColors(Sender.Canvas, Sender, Item.Selected, True);
@@ -368,8 +372,8 @@ begin
   FView.Note.Caption := NoteText(Table.SelectedRow);
   if ItemReady then
   begin
-    FView.List.Items[Table.Selected].Caption := mMatch;
-    FView.List.Items[Table.Selected].SubItems[cSourceSubItem] := SourceText(Table.SelectedRow);
+    TAtlasListView.FindRow(FView.List, Table.Selected).Caption := mMatch;
+    TAtlasListView.FindRow(FView.List, Table.Selected).SubItems[cSourceSubItem] := SourceText(Table.SelectedRow);
   end;
 end;
 
@@ -382,7 +386,7 @@ begin
   FView.Note.Caption := NoteText(Table.SelectedRow);
   if ItemReady then
   begin
-    FView.List.Items[Table.Selected].SubItems[cConnectionSubItem] := Table.SelectedRow.Connection;
+    TAtlasListView.FindRow(FView.List, Table.Selected).SubItems[cConnectionSubItem] := Table.SelectedRow.Connection;
   end;
 end;
 
@@ -395,7 +399,7 @@ begin
   Table.SetProject(Trim(FView.Project.Text));
   if ItemReady then
   begin
-    FView.List.Items[Table.Selected].SubItems[cProjectSubItem] := Table.SelectedRow.Project;
+    TAtlasListView.FindRow(FView.List, Table.Selected).SubItems[cProjectSubItem] := Table.SelectedRow.Project;
   end;
 end;
 

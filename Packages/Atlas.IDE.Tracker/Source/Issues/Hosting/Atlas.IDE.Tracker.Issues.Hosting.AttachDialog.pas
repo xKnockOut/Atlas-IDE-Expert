@@ -290,6 +290,8 @@ begin
   FParts.List.ReadOnly := True;
   FParts.List.RowSelect := True;
   FParts.List.ShowColumnHeaders := True;
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung zu FPaths über TAtlasListView.RowIndexOf.
+  TAtlasListView.MakeSortable(FParts.List);
   mColumn := FParts.List.Columns.Add;
   mColumn.Caption := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewColumnName);
   mColumn.Width := FParts.List.ScaleValue(cNameColumnWidth);
@@ -403,7 +405,7 @@ begin
   begin
     Exit;
   end;
-  mIndex := FParts.List.Selected.Index;
+  mIndex := TAtlasListView.RowIndexOf(FParts.List.Selected);
   if (mIndex >= 0) and (mIndex < Length(FPaths)) and (FPaths[mIndex] <> '') and Assigned(FInput.OpenFile) then
   begin
     FInput.OpenFile(FPaths[mIndex]);
@@ -457,6 +459,7 @@ begin
   finally
     AList.Items.EndUpdate;
   end;
+  TAtlasListView.ResortList(AList);
 end;
 
 procedure TAtlasAttachDialog.Rebuild;

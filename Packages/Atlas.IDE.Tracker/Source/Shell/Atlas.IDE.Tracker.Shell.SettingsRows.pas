@@ -303,6 +303,8 @@ begin
   Result.ReadOnly := True;
   Result.RowSelect := True;
   Result.HideSelection := False;
+  // Klick auf den Spaltenkopf sortiert (#3878); Zuordnung über TAtlasListView.RowIndexOf bzw. FindRow.
+  TAtlasListView.MakeSortable(Result);
   Result.OnSelectItem := ASelect;
 end;
 
@@ -410,7 +412,7 @@ begin
   begin
     Exit;
   end;
-  ASelect(AItem.Index);
+  ASelect(TAtlasListView.RowIndexOf(AItem));
   AFill();
 end;
 

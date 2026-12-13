@@ -90,6 +90,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts;
@@ -269,12 +270,13 @@ begin
     end;
     if Table.Selected >= 0 then
     begin
-      FView.List.Items[Table.Selected].Selected := True;
+      TAtlasListView.FindRow(FView.List, Table.Selected).Selected := True;
     end;
   finally
     FView.List.Items.EndUpdate;
     FFilling := False;
   end;
+  TAtlasListView.ResortList(FView.List);
 end;
 
 procedure TAtlasTrackerConnectionsPart.FillFields;
@@ -390,7 +392,7 @@ begin
   FTables.ConnectionRenamed(mOld, mName);
   if ItemReady then
   begin
-    FView.List.Items[Table.Selected].Caption := mName;
+    TAtlasListView.FindRow(FView.List, Table.Selected).Caption := mName;
   end;
   FOnChanged;
 end;
@@ -404,7 +406,8 @@ begin
   ShowFields;
   if ItemReady then
   begin
-    FView.List.Items[Table.Selected].SubItems[cProviderSubItem] := Table.ProviderCaption(Table.SelectedRow.Provider);
+    TAtlasListView.FindRow(FView.List, Table.Selected).SubItems[cProviderSubItem] :=
+      Table.ProviderCaption(Table.SelectedRow.Provider);
   end;
 end;
 
@@ -430,8 +433,8 @@ begin
   FView.Note.Caption := '';
   if ItemReady then
   begin
-    FView.List.Items[Table.Selected].SubItems[cUrlSubItem] := Table.SelectedRow.Url;
-    FView.List.Items[Table.Selected].SubItems[cStateSubItem] := StateText(Table.SelectedRow);
+    TAtlasListView.FindRow(FView.List, Table.Selected).SubItems[cUrlSubItem] := Table.SelectedRow.Url;
+    TAtlasListView.FindRow(FView.List, Table.Selected).SubItems[cStateSubItem] := StateText(Table.SelectedRow);
   end;
   FRows.Allow(FView.Token, Assigned(FHooks.OnToken));
   FRows.Allow(FView.Check, Assigned(FHooks.OnCheck));

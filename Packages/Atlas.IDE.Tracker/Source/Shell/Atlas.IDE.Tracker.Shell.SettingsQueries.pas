@@ -73,6 +73,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
@@ -212,12 +213,13 @@ begin
     end;
     if Table.Selected >= 0 then
     begin
-      FView.List.Items[Table.Selected].Selected := True;
+      TAtlasListView.FindRow(FView.List, Table.Selected).Selected := True;
     end;
   finally
     FView.List.Items.EndUpdate;
     FFilling := False;
   end;
+  TAtlasListView.ResortList(FView.List);
 end;
 
 procedure TAtlasTrackerQueriesPart.FillFields;
@@ -265,7 +267,7 @@ begin
   begin
     Exit;
   end;
-  mItem := FView.List.Items[Table.Selected];
+  mItem := TAtlasListView.FindRow(FView.List, Table.Selected);
   mItem.Caption := mQuery.Name;
   mItem.SubItems[cQuerySubItem] := mQuery.Query;
   mItem.SubItems[cConnectionSubItem] := mQuery.Connection;
