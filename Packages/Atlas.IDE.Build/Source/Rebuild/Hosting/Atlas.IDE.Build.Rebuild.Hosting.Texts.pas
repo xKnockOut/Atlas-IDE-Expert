@@ -12,7 +12,7 @@ type
   TAtlasRebuildTextId = (
     ReasonCompiler, ReasonDefineAdded, ReasonDefineRemoved, ReasonSearchPaths, ReasonSetting, ReasonFileChanged,
     ReasonFileAdded, ReasonFileRemoved, ReasonMore, Cancelled, Question, WhatAll, WhatUnits, Done, Declined,
-    StartFailed, NoDcus);
+    StartFailed, NoDcus, NoSourceList);
 
   TAtlasRebuildTexts = class
   public
@@ -41,13 +41,15 @@ const
      'Atlas: Seit dem letzten erfolgreichen Build hat sich einiges geändert (%s); der Make der IDE würde zu wenig neu ' +
        'übersetzen',
      'Seit dem letzten erfolgreichen Build hat sich einiges geändert: %s. Der Make der IDE erkennt das nicht sicher. ' +
-       '%s jetzt neu bauen?',
+       '%s jetzt neu bauen? Dazu löscht Atlas %d .dcu in %s.',
      'Das ganze Projekt',
      '%d Units und alle, die von ihnen abhängen,',
      'Atlas: %d .dcu gelöscht (%s); der Build übersetzt sie neu',
      'Atlas: Kein Neubau; der Make der IDE baut nur, was er für geändert hält',
      'Atlas: Der Neubau startete nicht (%s)',
-     'Atlas: Keine .dcu-Dateien gefunden, die zu löschen wären (%s)'),
+     'Atlas: Keine .dcu-Dateien gefunden, die zu löschen wären (%s)',
+     'Atlas: Das ganze Projekt wäre neu zu übersetzen (%s), aber der Server nennt nicht, welche Units Quelltext ' +
+       'haben; Atlas löscht keine .dcu. Bitte den Atlas-Server aktualisieren.'),
     ('Compiler version changed (%s → %s)',
      'Symbol %s is new',
      'Symbol %s removed',
@@ -60,13 +62,15 @@ const
      'Atlas: Quite a lot has changed since the last successful build (%s); the IDE''s Make would recompile too ' +
        'little',
      'Quite a lot has changed since the last successful build: %s. The IDE''s Make does not reliably notice that. ' +
-       'Rebuild %s now?',
+       'Rebuild %s now? Atlas will delete %d .dcu in %s.',
      'The whole project',
      '%d units and all that depend on them',
      'Atlas: Deleted %d .dcu (%s); the build recompiles them',
      'Atlas: No rebuild; the IDE''s Make only builds what it considers changed',
      'Atlas: The rebuild did not start (%s)',
-     'Atlas: No .dcu files found to delete (%s)'));
+     'Atlas: No .dcu files found to delete (%s)',
+     'Atlas: The whole project should be recompiled (%s), but the server does not say which units have source ' +
+       'code; Atlas deletes no .dcu. Please update the Atlas server.'));
 
 { TAtlasRebuildTexts }
 

@@ -44,6 +44,10 @@ type
     [Test]
     procedure ChangedDefineRebuildsEverything;
     [Test]
+    procedure EverythingNamesAllUnitsWithSource;
+    [Test]
+    procedure ChangedUnitSendsNoSourceUnits;
+    [Test]
     procedure MissingGraphIsPending;
     [Test]
     procedure ProjectIsRequired;
@@ -258,6 +262,57 @@ begin
   try
     Assert.AreEqual('all', mAnswer.GetValue<string>('scope'));
     Assert.AreEqual('defines', mAnswer.GetValue<TJSONArray>('changes').Items[0].GetValue<string>('kind'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+function NameListed(AList: TJSONArray; const AName: string): Boolean;
+var
+  mItem: TJSONValue;
+begin
+  Result := False;
+  for mItem in AList do
+  begin
+    Result := Result or SameText(mItem.Value, AName);
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.EverythingNamesAllUnitsWithSource;
+var
+  mAnswer: TJSONObject;
+  mList: TJSONArray;
+begin
+  // F-12: Lose verwendet niemand; auch ihre .dcu darf das Plugin löschen, weil es den Quelltext gibt.
+  AddUnit('Lose', nil, nil, nil);
+  Run('store').Free;
+  FGraph.WaitIdle;
+  Run('store').Free;
+  SetProject('<DCC_Define>NEU</DCC_Define>');
+  mAnswer := Run('check');
+  try
+    Assert.AreEqual('all', mAnswer.GetValue<string>('scope'));
+    mList := mAnswer.GetValue<TJSONArray>('sourceUnits');
+    Assert.IsNotNull(mList, 'bei scope all schickt der Server die Units mit Quelltext');
+    Assert.AreEqual(5, mList.Count);
+    Assert.IsTrue(NameListed(mList, 'A') and NameListed(mList, 'D') and NameListed(mList, 'Lose'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.ChangedUnitSendsNoSourceUnits;
+var
+  mAnswer: TJSONObject;
+begin
+  Run('store').Free;
+  FGraph.WaitIdle;
+  Run('store').Free;
+  FHashes.AddOrSetValue(FileOf('C'), 'h-C2');
+  mAnswer := Run('check');
+  try
+    Assert.AreEqual('units', mAnswer.GetValue<string>('scope'));
+    Assert.IsNull(mAnswer.FindValue('sourceUnits'), 'nur bei scope all');
   finally
     mAnswer.Free;
   end;
