@@ -7,7 +7,12 @@
 //   check: vergleicht den heutigen Stand mit dem gespeicherten und sagt, was neu zu übersetzen ist.
 //   store: speichert den heutigen Stand (nach einem erfolgreichen Build).
 // Antwort: { project, config, platform, mode, pending, known, scope: "none" | "units" | "all", units: [Name],
-//   changeCount, changes: [{ kind, name, before, after }] (die ersten cMaxChanges), files: Zahl der Dateien, ms }.
+//   changeCount, changes: [{ kind, name, before, after }] (die ersten cMaxChanges), files: Zahl der Dateien, ms,
+//   sourceUnits: [Name] (nur bei scope "all") }.
+//   sourceUnits (F-12, ab 2.5.0): alle Units mit Quelltext, die der Server kennt (jeder Knoten des Uses-Graphen,
+//   also Projekt und Suchpfade, nicht nur die vom Projekt erreichten). Das Plugin löscht bei "all" nur deren .dcu;
+//   .dcu ohne Quelltext (nur als DCU gelieferte Komponenten) bleiben. Fehlt das Feld (älterer Server), löscht das
+//   Plugin nichts.
 //   pending: Der Uses-Graph steht noch nicht; das Plugin fragt später noch einmal (der Befehl wartet nie auf den
 //   Aufbau). known = False: noch kein gespeicherter Stand, dann scope none.
 // Dateien des Builds: die Units des Projekts (Knoten des Uses-Graphen, die die Hauptdatei erreicht, ohne
@@ -48,6 +53,8 @@ type
     Known: Boolean;
     State: TBuildFingerprint;
     Plan: TFingerprintPlan;
+    /// <summary>Alle Units mit Quelltext im Uses-Graphen (Namen); nur im Modus check.</summary>
+    SourceUnits: TArray<string>;
   end;
 
   TLspBuildFingerprint = class
@@ -166,6 +173,35 @@ begin
     mFile.UsedBy := mFile.UsedBy + [mUser];
   end;
   AFiles[mIndex] := mFile;
+end;
+
+/// <summary>Namen aller Units mit Quelltext im Graphen (auch die, die das Projekt nicht erreicht).
+/// </summary>
+function SourceUnitsOf(AGraph: TUsesGraph): TArray<string>;
+var
+  mNode: Integer;
+  mName: string;
+begin
+  Result := nil;
+  for mNode in AGraph.SortedNodes do
+  begin
+    mName := AGraph.Node(mNode).UnitName;
+    if (mName <> '') and (AGraph.Node(mNode).FileName <> '') then
+    begin
+      Result := Result + [mName];
+    end;
+  end;
+end;
+
+function NamesArray(const ANames: TArray<string>): TJSONArray;
+var
+  mName: string;
+begin
+  Result := TJSONArray.Create;
+  for mName in ANames do
+  begin
+    Result.Add(mName);
+  end;
 end;
 
 function ProjectNodes(AGraph: TUsesGraph; const AMain: string): TArray<Integer>;
@@ -427,6 +463,10 @@ begin
     procedure(const AUses: TUsesGraph)
     begin
       mAnswer.State.Files := Collect(AUses, mMain);
+      if not ARequest.Store then
+      begin
+        mAnswer.SourceUnits := SourceUnitsOf(AUses);
+      end;
       mAnswer.Done := True;
     end);
   if mAnswer.Done then
@@ -604,6 +644,10 @@ begin
   mObject.AddPair('pending', TJSONBool.Create(not mAnswer.Done));
   mObject.AddPair('known', TJSONBool.Create(mAnswer.Known));
   Describe(mAnswer.Plan, mObject);
+  if mAnswer.Plan.Scope = TFingerprintScope.All then
+  begin
+    mObject.AddPair('sourceUnits', NamesArray(mAnswer.SourceUnits));
+  end;
   mObject.AddPair('files', TJSONNumber.Create(Length(mAnswer.State.Files)));
   mObject.AddPair('ms', TJSONNumber.Create(mWatch.ElapsedMilliseconds));
   Result := mObject;

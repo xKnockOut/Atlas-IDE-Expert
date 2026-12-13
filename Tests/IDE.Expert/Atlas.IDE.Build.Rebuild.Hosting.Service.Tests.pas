@@ -28,6 +28,7 @@ type
     FStarted: Integer;
     FAsked: Integer;
     FYes: Boolean;
+    FQuestion: string;
     FDeferred: TList<TProc>;
     function Project: TAtlasCompileProject;
     function Services: TAtlasRebuildServices;
@@ -49,7 +50,13 @@ type
     [Test]
     procedure SelectTakesOnlyDcusOfTheNamedUnits;
     [Test]
-    procedure SelectTakesAllDcusForTheWholeProject;
+    procedure SelectTakesDcusWithSourceForTheWholeProject;
+    [Test]
+    procedure SelectTakesNothingForTheWholeProjectWithoutSourceList;
+    [Test]
+    procedure OldServerWithoutSourceListDeletesNothing;
+    [Test]
+    procedure QuestionNamesFolderAndCount;
     [Test]
     procedure NeverDoesNothing;
     [Test]
@@ -80,7 +87,11 @@ uses
 const
   cUnits = '{"known":true,"pending":false,"scope":"units","units":["A","B"],"changeCount":1,' +
     '"changes":[{"kind":"fileChanged","name":"C:\\P\\A.pas","before":"1","after":"2"}]}';
+  // C hat keinen Quelltext (nur als DCU geliefert): Der Server nennt nur A und B (F-12).
   cAll = '{"known":true,"pending":false,"scope":"all","units":[],"changeCount":1,' +
+    '"changes":[{"kind":"defines","name":"TRACE","before":"","after":"TRACE"}],"sourceUnits":["A","B"]}';
+  // Älterer Server: scope all ohne sourceUnits.
+  cAllOld = '{"known":true,"pending":false,"scope":"all","units":[],"changeCount":1,' +
     '"changes":[{"kind":"defines","name":"TRACE","before":"","after":"TRACE"}]}';
   cNone = '{"known":true,"pending":false,"scope":"none","units":[],"changeCount":0,"changes":[]}';
 
@@ -140,6 +151,7 @@ begin
     function(AQuestion: string): Boolean
     begin
       Inc(FAsked);
+      FQuestion := AQuestion;
       Result := FYes;
     end;
   Result.Message :=
@@ -177,6 +189,7 @@ begin
   FreeAndNil(FDeleted);
   FreeAndNil(FRequests);
   FAnswer := '';
+  FQuestion := '';
 end;
 
 /// <summary>Stellt die Antwort ein und holt sie einmal ab: Danach liegt der Befund vor.</summary>
@@ -257,13 +270,53 @@ begin
   Assert.AreEqual('C:\D\B.dcu', mFiles[1]);
 end;
 
-procedure TAtlasRebuildServiceTests.SelectTakesAllDcusForTheWholeProject;
+procedure TAtlasRebuildServiceTests.SelectTakesDcusWithSourceForTheWholeProject;
+var
+  mAdvice: TAtlasRebuildAdvice;
+  mFiles: TArray<string>;
+begin
+  Assert.IsTrue(TAtlasRebuildService.ReadAdvice(cAll, mAdvice));
+  // Zwei .dcu mit Quelltext, eine ohne (C), dazu keine andere Datei als .dcu (F-12).
+  mFiles := TAtlasRebuildService.Select(['C:\D\A.dcu', 'C:\D\B.DCU', 'C:\D\C.dcu', 'C:\D\x.exe'], mAdvice);
+  Assert.AreEqual(2, Integer(Length(mFiles)));
+  Assert.AreEqual('C:\D\A.dcu', mFiles[0]);
+  Assert.AreEqual('C:\D\B.DCU', mFiles[1]);
+end;
+
+procedure TAtlasRebuildServiceTests.SelectTakesNothingForTheWholeProjectWithoutSourceList;
 var
   mAdvice: TAtlasRebuildAdvice;
 begin
-  Assert.IsTrue(TAtlasRebuildService.ReadAdvice(cAll, mAdvice));
-  // Nie eine andere Datei als .dcu.
-  Assert.AreEqual(2, Integer(Length(TAtlasRebuildService.Select(['C:\D\A.dcu', 'C:\D\B.DCU', 'C:\D\x.exe'], mAdvice))));
+  Assert.IsTrue(TAtlasRebuildService.ReadAdvice(cAllOld, mAdvice));
+  Assert.IsFalse(mAdvice.HasSourceUnits);
+  Assert.AreEqual(0, Integer(Length(TAtlasRebuildService.Select(['C:\D\A.dcu', 'C:\D\B.dcu'], mAdvice))));
+end;
+
+procedure TAtlasRebuildServiceTests.OldServerWithoutSourceListDeletesNothing;
+var
+  mReason: string;
+begin
+  FMode := TAtlasRebuildMode.Always;
+  Prepare(cAllOld);
+  Assert.IsFalse(FService.CancelCompile(Project, mReason), 'kein Abbruch');
+  Assert.AreEqual(0, Integer(FDeleted.Count), 'ohne Liste wird nichts gelöscht');
+  Assert.AreEqual(1, Integer(FMessages.Count), 'Meldung statt Löschen');
+  // Derselbe Befund meldet sich nicht bei jedem Build neu.
+  Assert.IsFalse(FService.CancelCompile(Project, mReason));
+  Assert.AreEqual(1, Integer(FMessages.Count));
+end;
+
+procedure TAtlasRebuildServiceTests.QuestionNamesFolderAndCount;
+var
+  mReason: string;
+begin
+  Prepare(cAll);
+  Assert.IsTrue(FService.CancelCompile(Project, mReason));
+  FService.CompileCancelled(Project);
+  RunDeferred;
+  Assert.AreEqual(1, FAsked);
+  Assert.IsTrue(FQuestion.Contains('2 .dcu'), FQuestion);
+  Assert.IsTrue(FQuestion.Contains('C:\P\Dcu'), FQuestion);
 end;
 
 procedure TAtlasRebuildServiceTests.NeverDoesNothing;
@@ -305,7 +358,7 @@ begin
   Assert.AreEqual(0, FAsked, 'die Frage kommt erst nach dem Ereignis');
   RunDeferred;
   Assert.AreEqual(1, FAsked);
-  Assert.AreEqual(3, Integer(FDeleted.Count), 'alle drei .dcu, nicht die .txt');
+  Assert.AreEqual(2, Integer(FDeleted.Count), 'A.dcu und B.dcu, nicht C.dcu ohne Quelltext und nicht die .txt');
   Assert.AreEqual(1, FStarted, 'danach startet ein Make');
 end;
 

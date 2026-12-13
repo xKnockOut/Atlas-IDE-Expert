@@ -12,7 +12,10 @@
 //   dem Abbruch (kein Dialog im Compile-Ereignis) einmal mit Grund und startet nach „Ja“ einen Make. „Nein“ merkt
 //   sich der Dienst für diesen Befund. Ohne Befund fragt er den Server für den nächsten Build.
 // - Finished: Nach einem erfolgreichen Build speichert der Server den Stand als neuen Fingerabdruck.
-// Gelöscht werden nur .dcu-Dateien in den Ausgabeordnern des Projekts. Nur im Hauptthread.
+// Gelöscht werden nur .dcu-Dateien in den Ausgabeordnern des Projekts, und nur solche, zu denen es Quelltext gibt
+// (F-12): Beim Umfang „alles“ nennt der Server die Units mit Quelltext (sourceUnits); .dcu ohne Quelltext (nur als
+// DCU gelieferte Komponenten) ließen sich nicht neu übersetzen. Schickt ein älterer Server keine Liste, löscht der
+// Dienst nichts und meldet es einmal je Befund. Nur im Hauptthread.
 
 interface
 
@@ -38,6 +41,11 @@ type
     Changes: TArray<TAtlasRebuildChange>;
     /// <summary>Zahl aller Änderungen (Changes nennt nur die ersten).</summary>
     ChangeCount: Integer;
+    /// <summary>Units mit Quelltext (nur bei „All“); nur deren .dcu dürfen weg.</summary>
+    SourceUnits: TArray<string>;
+    /// <summary>Der Server hat sourceUnits geschickt (ab 2.5.0); ohne Liste löscht der Dienst bei „All“ nichts.
+    /// </summary>
+    HasSourceUnits: Boolean;
     /// <summary>Kennzeichnet den Befund; ein „Nein“ des Benutzers gilt nur für ihn.</summary>
     function Signature: string;
   end;
@@ -71,9 +79,12 @@ type
     class function ReadAdvice(const AAnswer: string; out AAdvice: TAtlasRebuildAdvice): Boolean; static;
     /// <summary>Grund in einem Satz: die ersten Änderungen, dann „und n weitere“.</summary>
     class function Reason(const AAdvice: TAtlasRebuildAdvice): string; static;
-    /// <summary>Die .dcu aus ADcus, die laut AAdvice zu löschen sind (alle bei „All“, sonst die der genannten Units);
-    /// nie eine andere Datei.</summary>
+    /// <summary>Die .dcu aus ADcus, die laut AAdvice zu löschen sind (bei „All“ die der Units mit Quelltext, ohne
+    /// deren Liste keine; sonst die der genannten Units); nie eine andere Datei.</summary>
     class function Select(const ADcus: TArray<string>; const AAdvice: TAtlasRebuildAdvice): TArray<string>; static;
+    /// <summary>Rückfrage: Grund, Umfang, Zahl der zu löschenden .dcu (ADcus, schon ausgewählt) und ihre Ordner.
+    /// </summary>
+    class function Question(const AAdvice: TAtlasRebuildAdvice; const ADcus: TArray<string>): string; static;
     /// <summary>Fragt den Server nach dem Stand von AProject (asynchron, höchstens eine Frage je Projekt).</summary>
     procedure Poll(const AProject: TAtlasCompileProject);
     /// <summary>Vor dem Compile: True bricht ihn ab (AReason im Meldungsfenster; die Rückfrage folgt in
@@ -272,6 +283,15 @@ begin
         AAdvice.Units := AAdvice.Units + [mItem.Value];
       end;
     end;
+    mItem := TJsonRead.Value(mRoot, 'sourceUnits');
+    AAdvice.HasSourceUnits := mItem is TJSONArray;
+    if AAdvice.HasSourceUnits then
+    begin
+      for mItem in TJSONArray(mItem) do
+      begin
+        AAdvice.SourceUnits := AAdvice.SourceUnits + [mItem.Value];
+      end;
+    end;
     mItem := TJsonRead.Value(mRoot, 'changes');
     if mItem is TJSONArray then
     begin
@@ -315,11 +335,18 @@ class function TAtlasRebuildService.Select(const ADcus: TArray<string>; const AA
 var
   mFile, mName: string;
   mWanted: Boolean;
+  mNames: TArray<string>;
 begin
   Result := nil;
   if AAdvice.Scope = TAtlasRebuildScope.None then
   begin
     Exit;
+  end;
+  mNames := AAdvice.Units;
+  if AAdvice.Scope = TAtlasRebuildScope.All then
+  begin
+    // Nur .dcu mit Quelltext; ohne Liste (älterer Server) nichts.
+    mNames := AAdvice.SourceUnits;
   end;
   for mFile in ADcus do
   begin
@@ -327,8 +354,8 @@ begin
     begin
       Continue;
     end;
-    mWanted := AAdvice.Scope = TAtlasRebuildScope.All;
-    for mName in AAdvice.Units do
+    mWanted := False;
+    for mName in mNames do
     begin
       mWanted := mWanted or SameText(ChangeFileExt(ExtractFileName(mFile), ''), mName);
     end;
@@ -337,6 +364,41 @@ begin
       Result := Result + [mFile];
     end;
   end;
+end;
+
+class function TAtlasRebuildService.Question(const AAdvice: TAtlasRebuildAdvice; const ADcus: TArray<string>):
+  string;
+var
+  mWhat, mFile, mFolder: string;
+  mFolders: TArray<string>;
+  mKnown: Boolean;
+  mIndex: Integer;
+begin
+  if AAdvice.Scope = TAtlasRebuildScope.All then
+  begin
+    mWhat := TAtlasRebuildTexts.Text(TAtlasRebuildTextId.WhatAll);
+  end
+  else
+  begin
+    mWhat := TAtlasRebuildTexts.Fmt(TAtlasRebuildTextId.WhatUnits, [Length(AAdvice.Units)]);
+  end;
+  mFolders := nil;
+  for mFile in ADcus do
+  begin
+    mFolder := ExtractFileDir(mFile.Replace('/', PathDelim));
+    mKnown := False;
+    for mIndex := 0 to High(mFolders) do
+    begin
+      mKnown := mKnown or SameText(mFolders[mIndex], mFolder);
+    end;
+    if not mKnown then
+    begin
+      SetLength(mFolders, Length(mFolders) + 1);
+      mFolders[High(mFolders)] := mFolder;
+    end;
+  end;
+  Result := TAtlasRebuildTexts.Fmt(TAtlasRebuildTextId.Question, [Reason(AAdvice), mWhat, Length(ADcus),
+    string.Join(', ', mFolders)]);
 end;
 
 function TAtlasRebuildService.Mode: TAtlasRebuildMode;
@@ -460,7 +522,16 @@ begin
   mKey := KeyOf(AProject);
   if FAdvice.TryGetValue(mKey, mAdvice) and (mAdvice.Scope <> TAtlasRebuildScope.None) then
   begin
-    if Mode = TAtlasRebuildMode.Always then
+    if (mAdvice.Scope = TAtlasRebuildScope.All) and not mAdvice.HasSourceUnits then
+    begin
+      // Älterer Server ohne Liste der Units mit Quelltext: nichts löschen, einmal je Befund melden (F-12).
+      if not (FDeclined.TryGetValue(mKey, mDeclined) and (mDeclined = mAdvice.Signature)) then
+      begin
+        FDeclined.AddOrSetValue(mKey, mAdvice.Signature);
+        FServices.Message(TAtlasRebuildTexts.Fmt(TAtlasRebuildTextId.NoSourceList, [Reason(mAdvice)]));
+      end;
+    end
+    else if Mode = TAtlasRebuildMode.Always then
     begin
       FAdvice.Remove(mKey);
       ApplyAndReport(AProject, mAdvice);
@@ -509,21 +580,19 @@ end;
 procedure TAtlasRebuildService.Ask(const AProject: TAtlasCompileProject; const AKey: string);
 var
   mAdvice: TAtlasRebuildAdvice;
-  mWhat, mReason: string;
+  mReason: string;
+  mDcus: TArray<string>;
 begin
   if not (FAdvice.TryGetValue(AKey, mAdvice) and Assigned(FServices.Confirm)) then
   begin
     Exit;
   end;
-  if mAdvice.Scope = TAtlasRebuildScope.All then
+  mDcus := nil;
+  if Assigned(FServices.ListDcus) then
   begin
-    mWhat := TAtlasRebuildTexts.Text(TAtlasRebuildTextId.WhatAll);
-  end
-  else
-  begin
-    mWhat := TAtlasRebuildTexts.Fmt(TAtlasRebuildTextId.WhatUnits, [Length(mAdvice.Units)]);
+    mDcus := Select(FServices.ListDcus(AProject), mAdvice);
   end;
-  if not FServices.Confirm(TAtlasRebuildTexts.Fmt(TAtlasRebuildTextId.Question, [Reason(mAdvice), mWhat])) then
+  if not FServices.Confirm(Question(mAdvice, mDcus)) then
   begin
     FDeclined.AddOrSetValue(AKey, mAdvice.Signature);
     FServices.Message(TAtlasRebuildTexts.Text(TAtlasRebuildTextId.Declined));
