@@ -62,7 +62,7 @@ begin
   FClock := AClock;
   if not Assigned(FClock) then
   begin
-    FClock := TickClock;
+    FClock := TickClock();
   end;
 end;
 
