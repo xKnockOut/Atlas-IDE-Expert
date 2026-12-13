@@ -12,7 +12,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract;
 
@@ -190,7 +189,8 @@ uses
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Dfm.SqlText,
   Atlas.Common.Dfm.Contract,
-  Rules.Derived;
+  Rules.Derived,
+  Atlas.Common.Pascal.TokenCursor;
 
 const
   cHole = cSqlHole;

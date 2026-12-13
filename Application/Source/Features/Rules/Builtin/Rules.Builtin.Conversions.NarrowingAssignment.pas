@@ -6,8 +6,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Rules.Builtin.Constants.Types;
+  Rules.Contract;
 
 const
   cNarrowingAssignmentRuleId = 'narrowing-assignment';
@@ -41,7 +40,8 @@ uses
   Rules.Trees,
   Rules.Builtin.Conversions.Shared,
   System.Generics.Collections,
-  Atlas.Common.Semantics.OrdinalConstants;
+  Atlas.Common.Semantics.OrdinalConstants,
+  Rules.Builtin.Constants.Types;
 
 { TNarrowingAssignmentRule }
 function TNarrowingAssignmentRule.Descriptor: TRuleDescriptor;
