@@ -81,6 +81,7 @@ uses
   Atlas.Common.Projects.Paths,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.ClassLayout,
+  Atlas.Common.Pascal.ClassLayout.Edits,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Documents.TextChanges,

@@ -39,6 +39,7 @@ interface
 uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
+  Atlas.Common.Pascal.ClassLayout.Edits,
   Atlas.Common.Pascal.MemberTransfer,
   Atlas.Common.Pascal.Destructors,
   Editing.ExtractInterface;
