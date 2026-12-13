@@ -393,7 +393,6 @@ begin
   FList.InvalidateRow(mOldRow);
   FList.InvalidateRow(ARow);
   UpdateButtons;
-
 end;
 
 function TAtlasVersionInfoDialog.CanSetForAll: Boolean;

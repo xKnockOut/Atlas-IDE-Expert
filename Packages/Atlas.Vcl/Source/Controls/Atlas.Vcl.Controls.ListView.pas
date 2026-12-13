@@ -222,7 +222,6 @@ begin
 end;
 
 procedure TAtlasListView.FitColumns;
-
 var
   mRest, mMin, mIndex: Integer;
 begin
