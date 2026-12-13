@@ -81,9 +81,19 @@ implementation
 class procedure TAtlasSettings.Use(const ASource: TAtlasSettingsSource);
 begin
   FSource := ASource;
-  FCopy := Default(TAtlasPluginSettings);
   FRevision := 0;
-  FCopied := False;
+  // Ohne Quelle gelten die Vorgaben: gleich wieder anlegen statt beim nächsten CurrentRef. Wer die Quelle
+  // vorübergehend tauscht und zurücksetzt (Tests), hinterlässt die Kopie so in derselben Größe wie vorher (#3878).
+  if Assigned(ASource.Current) then
+  begin
+    FCopy := Default(TAtlasPluginSettings);
+    FCopied := False;
+  end
+  else
+  begin
+    FCopy := TAtlasPluginSettings.Defaults;
+    FCopied := True;
+  end;
 end;
 
 class function TAtlasSettings.Source: TAtlasSettingsSource;

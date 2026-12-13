@@ -28,6 +28,10 @@ type
     procedure CaptionAndSyncComeFromSource;
     [Test]
     procedure CurrentRefFollowsRevision;
+    /// <summary>Ohne Quelle legt Use die Vorgaben gleich an: Wer die Quelle tauscht und zurücksetzt, lässt dem
+    /// nächsten CurrentRef nichts neu anzulegen (#3878, Aufwärmtest des Leckmonitors).</summary>
+    [Test]
+    procedure UseWithoutSourceKeepsDefaultsCopy;
     [Test]
     procedure UpdateGoesToSource;
   end;
@@ -35,6 +39,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Diagnostics.ShutdownLeaks,
   Atlas.Plugin.Settings.Values;
 
 type
@@ -188,6 +193,29 @@ begin
     Assert.IsFalse(TAtlasSettings.CurrentRef.InlayHints);
     Inc(mFake.Rev);
     Assert.IsTrue(TAtlasSettings.CurrentRef.InlayHints);
+  finally
+    TAtlasSettings.Use(FPrevious);
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasSettingsAccessTests.UseWithoutSourceKeepsDefaultsCopy;
+var
+  mFake: TFakeSettings;
+  mBefore: Int64;
+  mExpected: Boolean;
+begin
+  // Vorher lesen: Die Temporäre von Defaults lebt bis zum Ende der Routine und zählte sonst mit.
+  mExpected := TAtlasPluginSettings.Defaults.InlayHints;
+  mFake := TFakeSettings.Create;
+  try
+    mFake.Values := TAtlasPluginSettings.Defaults;
+    TAtlasSettings.Use(mFake.Source);
+    TAtlasSettings.CurrentRef;
+    TAtlasSettings.Use(Default(TAtlasSettingsSource));
+    mBefore := TShutdownLeaks.AllocatedBytes;
+    Assert.AreEqual(mExpected, TAtlasSettings.CurrentRef.InlayHints);
+    Assert.AreEqual(Int64(0), TShutdownLeaks.AllocatedBytes - mBefore, 'CurrentRef hat neu belegt');
   finally
     TAtlasSettings.Use(FPrevious);
     mFake.Free;
