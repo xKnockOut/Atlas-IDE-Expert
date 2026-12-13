@@ -13,6 +13,7 @@ uses
   Winapi.Windows, // Inline-Funktion ListView_GetExtendedListViewStyle (H2443)
   DUnitX.TestFramework,
   Vcl.Forms,
+  Vcl.ComCtrls,
   Atlas.Vcl.Controls.ListView;
 
 type
@@ -24,6 +25,7 @@ type
     FRequests: string;
     procedure AddRow(const ACells: array of string; AData: Integer);
     procedure SortRequested(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+    procedure OwnItemClass(Sender: TCustomListView; var ItemClass: TListItemClass);
     /// <summary>Texte der Spalte AColumn in der Reihenfolge der Liste, mit Komma getrennt.</summary>
     function Column(AColumn: Integer): string;
   public
@@ -62,6 +64,8 @@ type
     [Test]
     procedure RowOfKeepsPositionAfterSort;
     [Test]
+    procedure OwnItemClassStillHonoured;
+    [Test]
     procedure MarkSortedSetsArrowWithoutMovingRows;
     [Test]
     procedure RowsTextJoinsCellsWithTab;
@@ -79,7 +83,6 @@ uses
   System.SysUtils,
   Vcl.Graphics,
   Vcl.Controls,
-  Vcl.ComCtrls,
   Atlas.Plugin.Style.Scaling;
 
 type
@@ -409,6 +412,25 @@ begin
   FList.Items.Clear;
   AddRow(['neu'], 0);
   Assert.AreEqual(0, FList.RowOf(FList.Items[0]), 'nach Clear wieder ab null');
+end;
+
+type
+  /// <summary>Eigene Zeilenklasse für OnCreateItemClass.</summary>
+  TOwnListItem = class(TListItem);
+
+procedure TAtlasListViewTests.OwnItemClass(Sender: TCustomListView; var ItemClass: TListItemClass);
+begin
+  ItemClass := TOwnListItem;
+end;
+
+procedure TAtlasListViewTests.OwnItemClassStillHonoured;
+begin
+  FList.AddColumn('Name', 100);
+  FList.OnCreateItemClass := OwnItemClass;
+  AddRow(['b'], 0);
+  AddRow(['a'], 0);
+  Assert.IsTrue(FList.Items[0] is TOwnListItem, 'eigene Klasse');
+  Assert.AreEqual(1, FList.RowOf(FList.Items[1]), 'RowOf nimmt dann Index');
 end;
 
 procedure TAtlasListViewTests.RowsTextJoinsCellsWithTab;

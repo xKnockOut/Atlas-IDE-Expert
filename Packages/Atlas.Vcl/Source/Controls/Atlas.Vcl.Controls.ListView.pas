@@ -30,6 +30,7 @@
 // - Zeilennummer bleibt beim Sortieren: Jede Zeile merkt sich beim Anfügen
 //   (Items.Add) ihre Position. Fenster, die Zeilen über die Position ihren
 //   Daten zuordnen, fragen RowOf/SelectedRow/ItemOfRow statt Item.Index.
+//   Nur Items.Add zählt (nicht Items.Insert); mit OnCreateItemClass gilt Index.
 // - Gepuffert gezeichnet (LVS_EX_DOUBLEBUFFER): Beim Überfahren mit der Maus
 //   zeichnet die Liste unter dem IDE-Stil die Zeilen neu und flackerte ohne
 //   Puffer. Die VCL setzt die erweiterten Stile bei Änderungen (RowSelect,
@@ -169,8 +170,14 @@ end;
 
 function TAtlasListView.CreateListItem: TListItem;
 begin
+  // Wer eine eigene Zeilenklasse wählt (OnCreateItemClass), behält das geerbte Verhalten; RowOf nimmt dann Index.
+  if Assigned(OnCreateItemClass) then
+  begin
+    Exit(inherited CreateListItem);
+  end;
   Result := TAtlasListItem.Create(Items);
-  // Items.Add hängt hinten an: die Position ist die bisherige Anzahl.
+  // Items.Add hängt hinten an: die Position ist die bisherige Anzahl. Items.Insert setzt die Zeile nicht
+  // ans Ende; Listen, die über Row zugeordnet werden, füllen nur mit Items.Add.
   TAtlasListItem(Result).FRow := Items.Count;
 end;
 
