@@ -42,6 +42,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Types,
+  Vcl.Graphics,
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.Tests.DialogSmoke,

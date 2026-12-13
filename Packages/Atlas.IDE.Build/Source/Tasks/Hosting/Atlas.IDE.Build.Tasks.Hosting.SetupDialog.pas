@@ -60,6 +60,7 @@ type
     FHeader: TAtlasWrapLabel;
     FList: TAtlasListView;
     FBottom: TPanel;
+    FFields: TArray<TPanel>;
     FGroup: TComboBox;
     FMatcher: TComboBox;
     FTarget: TComboBox;
@@ -87,6 +88,10 @@ type
     procedure UpdateMinHeight;
     /// <summary>Höhe des unteren Blocks aus den tatsächlichen Höhen seiner sichtbaren Zeilen samt Rändern.</summary>
     procedure FitBottom;
+    /// <summary>Gruppe aus Beschriftung und Auswahlliste nach den tatsächlichen Maßen anordnen.</summary>
+    procedure FitField(AGroup: TPanel);
+    /// <summary>Alle Gruppen anordnen, danach FitBottom.</summary>
+    procedure FitFields;
     procedure ListInfoTip(Sender: TObject; AItem: TListItem; var AInfoTip: string);
     procedure FillRows;
     procedure ShowRow(AItem: TListItem);
@@ -101,6 +106,7 @@ type
     procedure PreviewClick(Sender: TObject);
   protected
     procedure Resize; override;
+    procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
   public
     constructor CreateDialog(AOwner: TComponent; const AModel: IAtlasTaskSetupModel;
       const ATexts: TAtlasTaskSetupDialogTexts; const ATitle, AFound: string);
@@ -283,19 +289,54 @@ begin
   mGroup.AlignWithMargins := True;
   mGroup.Margins.SetBounds(ScaleValue(cFlowMargin), ScaleValue(cFlowMargin), ScaleValue(cFlowMargin),
     ScaleValue(cFlowMargin));
-  mGroup.AutoSize := True;
+  // Kein AutoSize: Nach ScaleForPPI wuchs das Label (neue Schrift), das Panel blieb bei der alten Höhe. FitField
+  // setzt Größe und Lage aus den tatsächlichen Maßen.
   mGroup.Parent := AFlow;
   mLabel := TLabel.Create(Self);
   mLabel.Parent := mGroup;
   mLabel.Caption := ACaption;
   mLabel.Left := 0;
-  mLabel.Top := ScaleValue(cRowLabelTop);
   Result := TComboBox.Create(Self);
   Result.Parent := mGroup;
   Result.Style := csDropDownList;
-  Result.Left := TextWidth(Font, ACaption) + ScaleValue(cRowGap);
-  Result.Top := 0;
   Result.Width := ScaleValue(AWidth96);
+  FFields := FFields + [mGroup];
+  FitField(mGroup);
+end;
+
+procedure TAtlasTaskSetupDialog.FitField(AGroup: TPanel);
+var
+  mLabel, mCombo: TControl;
+begin
+  if AGroup.ControlCount < 2 then
+  begin
+    Exit;
+  end;
+  mLabel := AGroup.Controls[0];
+  mCombo := AGroup.Controls[1];
+  mCombo.Left := mLabel.Left + mLabel.Width + ScaleValue(cRowGap);
+  mCombo.Top := 0;
+  AGroup.SetBounds(AGroup.Left, AGroup.Top, mCombo.Left + mCombo.Width, Max(mCombo.Height, mLabel.Height));
+  // Beschriftung senkrecht mittig zur Auswahlliste.
+  mLabel.Top := (AGroup.Height - mLabel.Height) div 2;
+end;
+
+procedure TAtlasTaskSetupDialog.FitFields;
+var
+  mGroup: TPanel;
+begin
+  for mGroup in FFields do
+  begin
+    FitField(mGroup);
+  end;
+  FitBottom;
+end;
+
+procedure TAtlasTaskSetupDialog.ChangeScale(M, D: Integer; isDpiChange: Boolean);
+begin
+  inherited ChangeScale(M, D, isDpiChange);
+  // Schrift und Maße sind skaliert; Labels haben dabei ihre Höhe neu gerechnet, die Gruppen nicht.
+  FitFields;
 end;
 
 /// <summary>Gruppe und Muster des markierten Kandidaten.</summary>
@@ -401,7 +442,7 @@ begin
   // Die Fließzeilen rechnen ihre Höhe (AutoSize, Umbruch) erst mit Fenster; ohne blieben sie bei der vorläufigen
   // Höhe, und die Starthöhe wäre zu klein.
   RealizeTree(FBottom);
-  FitBottom;
+  FitFields;
   mClientHeight := FHeader.Top + FHeader.Height + FHeader.Margins.Bottom + ScaleValue(cListHeight) +
     FList.Margins.Bottom + FBottom.Height;
   ClientHeight := mClientHeight;
