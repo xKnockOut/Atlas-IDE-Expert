@@ -76,6 +76,22 @@ type
   /// <summary>Größe lesbar (KB oder MB) bzw. mit Vorzeichen für die Änderung.</summary>
   TAtlasExeSizeText = reference to function(ABytes: Int64): string;
 
+  /// <summary>Eine Zeile der Liste im Dialog, wie sie angezeigt wird; Index ist die Stelle in Report.Units.
+  /// </summary>
+  TAtlasExeSizeRow = record
+    Index: Integer;
+    Name: string;
+    Size: Int64;
+    Origin: string;
+    Note: string;
+    Change: string;
+  end;
+
+  /// <summary>Zeilen nach Spalte AColumn (Spalten wie im Dialog: 0 Unit, 1 Size, 2 Origin, 3 Note, 4 Change),
+  /// bei Gleichstand nach Unit aufsteigend; liefert eine sortierte Kopie.</summary>
+  TAtlasExeSizeSort = reference to function(const ARows: TArray<TAtlasExeSizeRow>; AColumn: Integer;
+    ADescending: Boolean): TArray<TAtlasExeSizeRow>;
+
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
   TAtlasExeSizeLogic = record
     Read: TAtlasExeSizeRead;
@@ -85,6 +101,7 @@ type
     ListText: TAtlasExeSizeListText;
     SizeText: TAtlasExeSizeText;
     DeltaText: TAtlasExeSizeText;
+    SortRows: TAtlasExeSizeSort;
   end;
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>

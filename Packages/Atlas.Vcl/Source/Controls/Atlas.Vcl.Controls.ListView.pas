@@ -82,6 +82,9 @@ type
     procedure FitColumnsToContent(AMaxWidth96: Integer);
     /// <summary>Nach Spalte AColumn sortieren (-1: nicht sortiert) und den Pfeil im Kopf setzen.</summary>
     procedure SortBy(AColumn: Integer; ADescending: Boolean);
+    /// <summary>Nur den Pfeil im Kopf auf Spalte AColumn setzen (-1: keiner), ohne die Zeilen
+    /// umzustellen: für Listen, die der Aufrufer selbst sortiert (z. B. Größen nach Bytes statt nach Text).</summary>
+    procedure MarkSorted(AColumn: Integer; ADescending: Boolean);
     /// <summary>Vergleich wie im Explorer: Ziffernfolgen als Zahlen, sonst ohne Groß-/Kleinschreibung.</summary>
     class function CompareNatural(const ALeft, ARight: string): Integer; static;
     /// <summary>Eine Zeile je Eintrag von AList, die Zellen durch Tabulatoren getrennt (Kopieren, Tests).</summary>
@@ -402,6 +405,13 @@ begin
       Selected.MakeVisible(False);
     end;
   end;
+  ShowSortMark;
+end;
+
+procedure TAtlasListView.MarkSorted(AColumn: Integer; ADescending: Boolean);
+begin
+  FSortColumn := AColumn;
+  FSortDescending := ADescending;
   ShowSortMark;
 end;
 

@@ -14,6 +14,9 @@ uses
 type
   TAtlasExeSizeReader = record
   public
+    const
+      /// <summary>Spalte, nach der der Dialog beim Öffnen sortiert (Unit, aufsteigend).</summary>
+      cDefaultSortColumn = 0;
     /// <summary>Antwort von atlas.server.exeSize; False bei null oder unlesbarer Antwort. Es gilt der erste
     /// Eintrag.</summary>
     class function FromJson(const AValue: TJSONValue; out AReport: TAtlasExeSizeReport): Boolean; static;
@@ -32,6 +35,11 @@ type
     /// <summary>Eine Zeile je Unit (Name, Größe, Herkunft, Änderung) für die Zwischenablage.</summary>
     class function ListText(const AReport: TAtlasExeSizeReport;
       const AChanges: TArray<TAtlasExeSizeChange>): string; static;
+    /// <summary>Zeilen nach Spalte AColumn (0 Unit, 1 Size nach Bytes, 2 Origin, 3 Note, 4 Change; Text ohne
+    /// Groß-/Kleinschreibung), bei Gleichstand nach Unit aufsteigend und zuletzt nach Index. Sortierte Kopie.
+    /// </summary>
+    class function SortRows(const ARows: TArray<TAtlasExeSizeRow>; AColumn: Integer;
+      ADescending: Boolean): TArray<TAtlasExeSizeRow>; static;
     /// <summary>Kern für die IDE-Seite.</summary>
     class function Logic: TAtlasExeSizeLogic; static;
   end;
@@ -39,6 +47,7 @@ type
 implementation
 
 uses
+  System.Math,
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.Json;
@@ -46,6 +55,8 @@ uses
 const
   cKilo = 1024;
   cMega = 1024 * 1024;
+  cColumnNote = 3;
+  cColumnChange = 4;
 
 function UnitOf(const AEntry: TJSONObject): TAtlasExeSizeUnit;
 begin
@@ -102,6 +113,23 @@ begin
         Result.Units := Result.Units + [UnitOf(TJSONObject(mItem))];
       end;
     end;
+  end;
+end;
+
+/// <summary>Vergleich nur nach Spalte AColumn, aufsteigend.</summary>
+function CompareColumn(const ALeft, ARight: TAtlasExeSizeRow; AColumn: Integer): Integer;
+begin
+  case AColumn of
+    1:
+      Result := CompareValue(ALeft.Size, ARight.Size);
+    2:
+      Result := AnsiCompareText(ALeft.Origin, ARight.Origin);
+    cColumnNote:
+      Result := AnsiCompareText(ALeft.Note, ARight.Note);
+    cColumnChange:
+      Result := AnsiCompareText(ALeft.Change, ARight.Change);
+  else
+    Result := AnsiCompareText(ALeft.Name, ARight.Name);
   end;
 end;
 
@@ -252,6 +280,34 @@ begin
   Result := string.Join(sLineBreak, mLines);
 end;
 
+class function TAtlasExeSizeReader.SortRows(const ARows: TArray<TAtlasExeSizeRow>; AColumn: Integer;
+  ADescending: Boolean): TArray<TAtlasExeSizeRow>;
+begin
+  Result := Copy(ARows);
+  // TArray.Sort ist nicht stabil: bei Gleichstand nach Unit, dann eindeutig nach Index.
+  TArray.Sort<TAtlasExeSizeRow>(Result, TComparer<TAtlasExeSizeRow>.Construct(
+    function(const ALeft, ARight: TAtlasExeSizeRow): Integer
+    begin
+      Result := CompareColumn(ALeft, ARight, AColumn);
+      if ADescending then
+      begin
+        Result := -Result;
+      end;
+      if Result = 0 then
+      begin
+        Result := AnsiCompareText(ALeft.Name, ARight.Name);
+      end;
+      if Result = 0 then
+      begin
+        Result := CompareStr(ALeft.Name, ARight.Name);
+      end;
+      if Result = 0 then
+      begin
+        Result := CompareValue(ALeft.Index, ARight.Index);
+      end;
+    end));
+end;
+
 class function TAtlasExeSizeReader.Logic: TAtlasExeSizeLogic;
 begin
   Result := Default(TAtlasExeSizeLogic);
@@ -289,6 +345,12 @@ begin
     function(ABytes: Int64): string
     begin
       Result := DeltaText(ABytes);
+    end;
+  Result.SortRows :=
+    function(const ARows: TArray<TAtlasExeSizeRow>; AColumn: Integer; ADescending: Boolean):
+      TArray<TAtlasExeSizeRow>
+    begin
+      Result := SortRows(ARows, AColumn, ADescending);
     end;
 end;
 
