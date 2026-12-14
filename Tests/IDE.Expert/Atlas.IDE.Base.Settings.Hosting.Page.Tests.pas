@@ -68,6 +68,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Settings.TeamFile.Reader,
   Atlas.Plugin.Style.Symbol,
   System.StrUtils,
   Vcl.Graphics,
@@ -667,7 +668,7 @@ var
   mOpened: Integer;
   mSettings: TAtlasPluginSettings;
 begin
-  mTeam := TAtlasTeamFile.Parse('{"version": 1, "naming": {"field": "F"}, "snippets": "Vorlagen", "token": "x"}',
+  mTeam := TAtlasTeamFileParser.Parse('{"version": 1, "naming": {"field": "F"}, "snippets": "Vorlagen", "token": "x"}',
     'C:\Repo\.atlas', 'C:\Repo');
   mTeam.Project := 'C:\Repo\Kasse.dproj';
   mOpened := 0;
@@ -706,7 +707,7 @@ begin
     mPage.SaveTo(mSettings);
     Assert.IsFalse(mSettings.TeamFile);
     // Fehlerhafte Datei: Hinweis statt Werte.
-    mTeam := TAtlasTeamFile.Parse('{', 'C:\Repo\.atlas', 'C:\Repo');
+    mTeam := TAtlasTeamFileParser.Parse('{', 'C:\Repo\.atlas', 'C:\Repo');
     mTeam.Project := 'C:\Repo\Kasse.dproj';
     mPage.Part<TAtlasSettingsTeamFilePart>.TeamFileCheck.Checked := True;
     // Mit Lage des Fehlers in der Datei (Zeile 1, Spalte 2 für "{").

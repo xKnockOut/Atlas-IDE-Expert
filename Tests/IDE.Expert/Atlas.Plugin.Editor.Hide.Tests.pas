@@ -55,7 +55,8 @@ uses
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.Plugin.Settings.StoreIo,
-  Atlas.Plugin.Settings.TeamFile;
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Settings.TeamFile.Reader;
 
 const
   cFolder = 'C:\Repo\App';
@@ -285,7 +286,7 @@ var
   mIssue: TAtlasTeamIssue;
   mPaths: string;
 begin
-  mTeam := TAtlasTeamFile.Parse('{"version": 1, "hidden": [' +
+  mTeam := TAtlasTeamFileParser.Parse('{"version": 1, "hidden": [' +
     '{"setting": "BlockEndLabels", "file": "Source/Kunde.pas", "anchor": "TKunde.Speichern"},' +
     '{"setting": "InlayHints", "file": "Source\\Kunde.pas"},' +
     '{"setting": "Notes", "file": "C:\\Fremd\\A.pas"},' +
@@ -311,7 +312,7 @@ begin
   Assert.Contains(mPaths, 'hidden[5].zeile');
   Assert.Contains(mPaths, 'hidden[6]');
   Assert.IsTrue(mTeam.HasValues);
-  mTeam := TAtlasTeamFile.Parse('{"version": 1, "hidden": {}}', 'C:\Repo\App\.atlas', 'C:\Repo');
+  mTeam := TAtlasTeamFileParser.Parse('{"version": 1, "hidden": {}}', 'C:\Repo\App\.atlas', 'C:\Repo');
   Assert.AreEqual(0, Integer(Length(mTeam.Hidden)));
   Assert.AreEqual(1, Integer(Length(mTeam.Issues)));
 end;
@@ -325,7 +326,7 @@ begin
   // Neue Datei aus dem Gerüst: gültig, ohne Meldungen, Kommentare bleiben.
   mPlace := TAtlasHiddenPlace.Create('BlockEndLabels', 'Source\Kunde.pas', 'TKunde.Speichern');
   mChanged := TAtlasHiddenPlaces.AddTo('', TAtlasTeamFile.Skeleton, mPlace);
-  mTeam := TAtlasTeamFile.Parse(mChanged, 'C:\Repo\App\.atlas', 'C:\Repo');
+  mTeam := TAtlasTeamFileParser.Parse(mChanged, 'C:\Repo\App\.atlas', 'C:\Repo');
   Assert.IsTrue(mTeam.Valid);
   Assert.AreEqual(0, Integer(Length(mTeam.Issues)));
   Assert.AreEqual(1, Integer(Length(mTeam.Hidden)));
@@ -340,13 +341,13 @@ begin
   mChanged := TAtlasHiddenPlaces.AddTo(mChanged, TAtlasTeamFile.Skeleton, mSecond);
   Assert.Contains(mChanged, '// Team');
   Assert.Contains(mChanged, '"sqlTargets": ["TQ.SQL"]');
-  mTeam := TAtlasTeamFile.Parse(mChanged, 'C:\Repo\App\.atlas', 'C:\Repo');
+  mTeam := TAtlasTeamFileParser.Parse(mChanged, 'C:\Repo\App\.atlas', 'C:\Repo');
   Assert.AreEqual(0, Integer(Length(mTeam.Issues)));
   Assert.AreEqual(2, Integer(Length(mTeam.Hidden)));
   Assert.AreEqual(1, Integer(Length(mTeam.SqlTargets)));
   // Rückgängig: genau der Eintrag fällt weg.
   mChanged := TAtlasHiddenPlaces.RemoveFrom(mChanged, mPlace);
-  mTeam := TAtlasTeamFile.Parse(mChanged, 'C:\Repo\App\.atlas', 'C:\Repo');
+  mTeam := TAtlasTeamFileParser.Parse(mChanged, 'C:\Repo\App\.atlas', 'C:\Repo');
   Assert.AreEqual(1, Integer(Length(mTeam.Hidden)));
   Assert.AreEqual('InlayHints', mTeam.Hidden[0].Setting);
   mChanged := TAtlasHiddenPlaces.RemoveFrom(mChanged, mSecond);

@@ -291,6 +291,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Layout.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Typeset.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Typeset.Layout.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Presentation.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Snapshot.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.EditorElements.pas"/>
@@ -462,6 +463,9 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProfileData.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Catalog.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.Shared.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.Import.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.Export.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Experimental.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ModuleSwitches.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.RuleChecksNotice.pas"/>
@@ -661,6 +665,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Renames.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.QueryMigration.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.TeamFile.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.TeamFile.Reader.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\CiBuild\Atlas.Plugin.CiBuild.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Credentials\Atlas.Plugin.Credentials.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Credentials\Atlas.Plugin.Credentials.Providers.Windows.pas"/>

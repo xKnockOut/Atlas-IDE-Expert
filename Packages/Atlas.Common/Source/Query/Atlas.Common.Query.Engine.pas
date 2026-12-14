@@ -43,21 +43,13 @@ type
 implementation
 
 uses
-  System.Math,
   System.StrUtils,
   System.Diagnostics,
   System.Generics.Collections,
-  System.Generics.Defaults,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Metrics.Contract,
-  Atlas.Common.Metrics.Calculator,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Dfm.Contract,
-  Atlas.Common.Dfm.Parser,
-  Atlas.Common.Dfm.FormFiles,
-  Atlas.Common.Dfm.BinaryForm,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Semantics.ConsideredUsed,
@@ -65,6 +57,9 @@ uses
   Atlas.Common.Semantics.SignatureSearch,
   Atlas.Common.Query.Catalog,
   Atlas.Common.Query.Language,
+  Atlas.Common.Query.Engine.Units,
+  Atlas.Common.Query.Engine.Plan,
+  Atlas.Common.Query.Engine.Sorting,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -83,65 +78,6 @@ const
 type
   EQueryCancelled = class(Exception);
 
-  TIndexSymbolKinds = set of TIndexSymbolKind;
-
-  /// <summary>Mitglieder je Typ einer Unit.</summary>
-  TTypeCounts = record
-    Methods: Integer;
-    Fields: Integer;
-    Properties: Integer;
-    Overrides: Integer;
-  end;
-
-  /// <summary>Eine Unit im Umfang mit ihren bei Bedarf ermittelten Daten.</summary>
-  TQueryUnit = class
-  public
-    Data: TUnitIndex;
-    Path: string;
-    HasCounts: Boolean;
-    Counts: TDictionary<string, TTypeCounts>;
-    /// <summary>Qualifizierter Typname (groß) → Stelle in Data.Symbols.</summary>
-    Types: TDictionary<string, Integer>;
-    ClassCount: Integer;
-    /// <summary>Methoden der Typen und Routinen der Unit, jede einmal.</summary>
-    RoutineCount: Integer;
-    /// <summary>Je Symbol: eine Deklaration und kein Rumpf im implementation-Teil (TFoo.Bar).</summary>
-    Declared: TArray<Boolean>;
-    HasMetrics: Boolean;
-    Metrics: TArray<TRoutineMetrics>;
-    /// <summary>Stelle in Data.Symbols → Stelle in Metrics.</summary>
-    MetricOf: TDictionary<Integer, Integer>;
-    HasLength: Boolean;
-    UnitLength: Integer;
-    HasTokens: Boolean;
-    Tokens: TArray<TPascalToken>;
-    Ancestry: TAncestry;
-    HasForm: Boolean;
-    FormClass: string;
-    FormComponents: Integer;
-    constructor Create(const AData: TUnitIndex; const APath: string);
-    destructor Destroy; override;
-  end;
-
-  /// <summary>Ein Element der abgefragten Menge.</summary>
-  TQueryElement = class
-  public
-    Owner: TQueryUnit;
-    /// <summary>-1 = die Unit selbst.</summary>
-    SymbolIndex: Integer;
-    HasCallers: Boolean;
-    Callers: TArray<TQueryCall>;
-    HasCallees: Boolean;
-    Callees: TArray<TQueryCall>;
-    Inferred: Boolean;
-    InferredDetail: string;
-    Values: TArray<TQueryValue>;
-    function Symbol: TIndexSymbol;
-    function IsUnit: Boolean;
-    function Name: string;
-    function Location: TSymbolLocation;
-  end;
-
   TQueryFacts = class
   private
     FSource: TQuerySource;
@@ -151,11 +87,6 @@ type
     FInterfaceNames: TDictionary<string, TArray<string>>;
     /// <summary>Abgleich je Muster von signature matches (#2610), über alle Elemente gemerkt.</summary>
     FSignatures: TObjectDictionary<string, TSignatureMatcher>;
-    procedure LoadCounts(AUnit: TQueryUnit);
-    procedure LoadMetrics(AUnit: TQueryUnit);
-    procedure LoadLength(AUnit: TQueryUnit);
-    procedure LoadTokens(AUnit: TQueryUnit);
-    procedure LoadForm(AUnit: TQueryUnit);
     function Ancestry(AUnit: TQueryUnit): TAncestry;
     function Graph: TUsesGraph;
     function CountsOf(AElement: TQueryElement): TTypeCounts;
@@ -194,11 +125,6 @@ type
   end;
 
 const
-  cTypeKinds: TIndexSymbolKinds = [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType,
-    TIndexSymbolKind.RecordType, TIndexSymbolKind.InterfaceType, TIndexSymbolKind.HelperType];
-  cMethodKinds: TIndexSymbolKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_];
-  cRoutineKinds: TIndexSymbolKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_,
-    TIndexSymbolKind.Routine];
   /// <summary>Elemente zwischen zwei Blicken auf den Abbruch.</summary>
   cCancelStride = 256;
 
@@ -263,69 +189,6 @@ begin
   Result := False;
 end;
 
-{ TQueryUnit }
-
-constructor TQueryUnit.Create(const AData: TUnitIndex; const APath: string);
-begin
-  inherited Create;
-  Data := AData;
-  Path := APath;
-  Counts := TDictionary<string, TTypeCounts>.Create;
-  Types := TDictionary<string, Integer>.Create;
-  MetricOf := TDictionary<Integer, Integer>.Create;
-end;
-
-destructor TQueryUnit.Destroy;
-begin
-  Ancestry.Free;
-  MetricOf.Free;
-  Types.Free;
-  Counts.Free;
-  inherited;
-end;
-
-{ TQueryElement }
-
-function TQueryElement.Symbol: TIndexSymbol;
-begin
-  if SymbolIndex < 0 then
-  begin
-    Result := Default(TIndexSymbol);
-  end
-  else
-  begin
-    Result := Owner.Data.Symbols[SymbolIndex];
-  end;
-end;
-
-function TQueryElement.IsUnit: Boolean;
-begin
-  Result := SymbolIndex < 0;
-end;
-
-function TQueryElement.Name: string;
-begin
-  if SymbolIndex < 0 then
-  begin
-    Result := Owner.Data.UnitName;
-  end
-  else
-  begin
-    Result := Owner.Data.Symbols[SymbolIndex].Name;
-  end;
-end;
-
-function TQueryElement.Location: TSymbolLocation;
-begin
-  Result.UnitName := Owner.Data.UnitName;
-  Result.FileName := Owner.Data.FileName;
-  Result.Symbol := Symbol;
-  if SymbolIndex >= 0 then
-  begin
-    Result.FileName := Owner.Data.SymbolFile(Result.Symbol);
-  end;
-end;
-
 { TQueryFacts }
 
 constructor TQueryFacts.Create(const ASource: TQuerySource; ACollector: TMetricsCollector);
@@ -377,257 +240,6 @@ begin
   inherited;
 end;
 
-procedure TQueryFacts.LoadLength(AUnit: TQueryUnit);
-var
-  mText: string;
-  mItem: TStructureMetrics;
-begin
-  if AUnit.HasLength then
-  begin
-    Exit;
-  end;
-  AUnit.HasLength := True;
-  AUnit.UnitLength := -1;
-  if not (Assigned(FSource.ReadText) and FSource.ReadText(AUnit.Data.FileName, mText)) then
-  begin
-    Exit;
-  end;
-  for mItem in TMetricsCalculator.StructureForText(mText) do
-  begin
-    if mItem.Kind = TStructureKind.UnitLength then
-    begin
-      AUnit.UnitLength := mItem.Value;
-    end;
-  end;
-end;
-
-function RangeHas(const ARange: TTextRange; const APosition: TTextPosition): Boolean;
-begin
-  Result := ((ARange.StartPos.Line < APosition.Line) or ((ARange.StartPos.Line = APosition.Line) and
-    (ARange.StartPos.Character <= APosition.Character))) and ((APosition.Line < ARange.EndPos.Line) or
-    ((APosition.Line = ARange.EndPos.Line) and (APosition.Character <= ARange.EndPos.Character)));
-end;
-
-/// <summary>Trägt die Typen der Unit in Types ein und zählt die Klassen.</summary>
-procedure CollectTypes(AUnit: TQueryUnit);
-var
-  mIndex: Integer;
-  mSymbol: TIndexSymbol;
-  mClasses: TDictionary<string, Boolean>;
-begin
-  mClasses := TDictionary<string, Boolean>.Create;
-  try
-    for mIndex := 0 to High(AUnit.Data.Symbols) do
-    begin
-      mSymbol := AUnit.Data.Symbols[mIndex];
-      if not (mSymbol.Kind in cTypeKinds) then
-      begin
-        Continue;
-      end;
-      // Vorwärtsdeklaration und Deklaration: die spätere zählt.
-      AUnit.Types.AddOrSetValue(UpperCase(mSymbol.QualifiedName), mIndex);
-      if mSymbol.Kind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType] then
-      begin
-        mClasses.AddOrSetValue(UpperCase(mSymbol.QualifiedName), True);
-      end;
-    end;
-    AUnit.ClassCount := mClasses.Count;
-  finally
-    mClasses.Free;
-  end;
-end;
-
-/// <summary>Steht das Symbol AIndex (kein Typ) als Mitglied im Rumpf seines Typs oder ohne Typ in der Unit?
-/// </summary>
-function IsDeclaredMember(AUnit: TQueryUnit; AIndex: Integer): Boolean;
-var
-  mSymbol: TIndexSymbol;
-  mType: Integer;
-begin
-  mSymbol := AUnit.Data.Symbols[AIndex];
-  // Der Index führt auch die Rümpfe im implementation-Teil (procedure TFoo.Bar) als Methode von TFoo; Mitglied
-  // ist nur, was im Rumpf des Typs steht.
-  Result := (mSymbol.Container = '') or (mSymbol.FileName <> '') or
-    (AUnit.Types.TryGetValue(UpperCase(mSymbol.Container), mType) and
-    RangeHas(AUnit.Data.Symbols[mType].Range, mSymbol.Range.StartPos));
-end;
-
-/// <summary>Zählt das deklarierte Mitglied ASymbol bei seinem Typ.</summary>
-procedure CountMember(AUnit: TQueryUnit; const ASymbol: TIndexSymbol);
-var
-  mKey: string;
-  mCounts: TTypeCounts;
-begin
-  mKey := UpperCase(ASymbol.Container);
-  if not AUnit.Counts.TryGetValue(mKey, mCounts) then
-  begin
-    mCounts := Default(TTypeCounts);
-  end;
-  if ASymbol.Kind in cMethodKinds then
-  begin
-    Inc(mCounts.Methods);
-    Inc(AUnit.RoutineCount);
-    if ASymbol.HasDirective('override') then
-    begin
-      Inc(mCounts.Overrides);
-    end;
-  end
-  else if ASymbol.Kind = TIndexSymbolKind.Field then
-  begin
-    Inc(mCounts.Fields);
-  end
-  else
-  begin
-    Inc(mCounts.Properties);
-  end;
-  AUnit.Counts.AddOrSetValue(mKey, mCounts);
-end;
-
-procedure TQueryFacts.LoadCounts(AUnit: TQueryUnit);
-var
-  mIndex: Integer;
-  mSymbol: TIndexSymbol;
-begin
-  if AUnit.HasCounts then
-  begin
-    Exit;
-  end;
-  AUnit.HasCounts := True;
-  CollectTypes(AUnit);
-  SetLength(AUnit.Declared, Length(AUnit.Data.Symbols));
-  for mIndex := 0 to High(AUnit.Data.Symbols) do
-  begin
-    mSymbol := AUnit.Data.Symbols[mIndex];
-    if mSymbol.Kind in cTypeKinds then
-    begin
-      Continue;
-    end;
-    AUnit.Declared[mIndex] := IsDeclaredMember(AUnit, mIndex);
-    if AUnit.Declared[mIndex] and (mSymbol.Container <> '') and
-      (mSymbol.Kind in cMethodKinds + [TIndexSymbolKind.Field, TIndexSymbolKind.Property_]) then
-    begin
-      CountMember(AUnit, mSymbol);
-    end;
-  end;
-end;
-
-/// <summary>Stellen in AMetrics je Name (groß, ohne Typargumente).</summary>
-function MetricsByName(const AMetrics: TArray<TRoutineMetrics>): TObjectDictionary<string, TList<Integer>>;
-var
-  mIndex: Integer;
-  mKey: string;
-  mList: TList<Integer>;
-begin
-  Result := TObjectDictionary<string, TList<Integer>>.Create([doOwnsValues]);
-  for mIndex := 0 to High(AMetrics) do
-  begin
-    mKey := UpperCase(TRoutineSignatures.WithoutTypeParams(AMetrics[mIndex].Name));
-    if not Result.TryGetValue(mKey, mList) then
-    begin
-      mList := TList<Integer>.Create;
-      Result.Add(mKey, mList);
-    end;
-    mList.Add(mIndex);
-  end;
-end;
-
-/// <summary>Erste freie Stelle aus ACandidates, zuerst mit AParameters Parametern; -1 = keine.</summary>
-function ChooseMetric(AUnit: TQueryUnit; ACandidates: TList<Integer>; AUsed: TDictionary<Integer, Boolean>;
-  AParameters: Integer): Integer;
-var
-  mCandidate: Integer;
-begin
-  Result := -1;
-  for mCandidate in ACandidates do
-  begin
-    if AUsed.ContainsKey(mCandidate) then
-    begin
-      Continue;
-    end;
-    if AUnit.Metrics[mCandidate].Values[TMetricKind.ParameterCount] = AParameters then
-    begin
-      Exit(mCandidate);
-    end;
-    if Result < 0 then
-    begin
-      Result := mCandidate;
-    end;
-  end;
-end;
-
-procedure TQueryFacts.LoadMetrics(AUnit: TQueryUnit);
-var
-  mText: string;
-  mByName: TObjectDictionary<string, TList<Integer>>;
-  mList: TList<Integer>;
-  mIndex, mChosen: Integer;
-  mUsed: TDictionary<Integer, Boolean>;
-  mSymbol: TIndexSymbol;
-begin
-  if AUnit.HasMetrics then
-  begin
-    Exit;
-  end;
-  AUnit.HasMetrics := True;
-  if not (Assigned(FSource.ReadText) and FSource.ReadText(AUnit.Data.FileName, mText)) then
-  begin
-    Exit;
-  end;
-  AUnit.Metrics := FCollector.FileRoutines(AUnit.Data.FileName, mText);
-  mByName := MetricsByName(AUnit.Metrics);
-  mUsed := TDictionary<Integer, Boolean>.Create;
-  try
-    // Alle Routinen der Unit auf einmal zuordnen, damit Überladungen unabhängig von der Reihenfolge der Abfrage
-    // dieselbe Implementierung bekommen: zuerst die mit gleicher Parameterzahl, sonst die erste freie.
-    for mIndex := 0 to High(AUnit.Data.Symbols) do
-    begin
-      mSymbol := AUnit.Data.Symbols[mIndex];
-      if not (mSymbol.Kind in cRoutineKinds) or (mSymbol.FileName <> '') or
-        not mByName.TryGetValue(UpperCase(TRoutineSignatures.WithoutTypeParams(mSymbol.QualifiedName)), mList) then
-      begin
-        Continue;
-      end;
-      mChosen := ChooseMetric(AUnit, mList, mUsed, mSymbol.MaxArgs);
-      if mChosen >= 0 then
-      begin
-        mUsed.Add(mChosen, True);
-        AUnit.MetricOf.AddOrSetValue(mIndex, mChosen);
-      end;
-    end;
-  finally
-    mUsed.Free;
-    mByName.Free;
-  end;
-end;
-
-procedure TQueryFacts.LoadTokens(AUnit: TQueryUnit);
-var
-  mText: string;
-  mToken: TPascalToken;
-  mCount: Integer;
-begin
-  if AUnit.HasTokens then
-  begin
-    Exit;
-  end;
-  AUnit.HasTokens := True;
-  if not (Assigned(FSource.ReadText) and FSource.ReadText(AUnit.Data.FileName, mText)) then
-  begin
-    Exit;
-  end;
-  AUnit.Tokens := TPascalLexer.Tokenize(mText);
-  mCount := 0;
-  for mToken in AUnit.Tokens do
-  begin
-    if not (mToken.Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
-    begin
-      AUnit.Tokens[mCount] := mToken;
-      Inc(mCount);
-    end;
-  end;
-  SetLength(AUnit.Tokens, mCount);
-end;
-
 function TQueryFacts.Ancestry(AUnit: TQueryUnit): TAncestry;
 begin
   if AUnit.Ancestry = nil then
@@ -635,62 +247,6 @@ begin
     AUnit.Ancestry := TAncestry.Create(FSource.Index, AUnit.Data);
   end;
   Result := AUnit.Ancestry;
-end;
-
-function CountComponents(AObject: TDfmObject): Integer;
-var
-  mChild: TDfmObject;
-begin
-  Result := 0;
-  for mChild in AObject.Children do
-  begin
-    // Collection-Einträge (item) haben keinen Namen und sind keine Komponenten.
-    if mChild.Name <> '' then
-    begin
-      Inc(Result);
-    end;
-    Inc(Result, CountComponents(mChild));
-  end;
-end;
-
-procedure TQueryFacts.LoadForm(AUnit: TQueryUnit);
-var
-  mText, mFormText, mDecoded, mFile: string;
-  mDocument: TDfmDocument;
-begin
-  if AUnit.HasForm then
-  begin
-    Exit;
-  end;
-  AUnit.HasForm := True;
-  if not Assigned(FSource.ReadText) or not FSource.ReadText(AUnit.Data.FileName, mText) then
-  begin
-    Exit;
-  end;
-  for mFile in TFormFiles.FormFiles(AUnit.Data.FileName, mText) do
-  begin
-    if not FSource.ReadText(mFile, mFormText) then
-    begin
-      Continue;
-    end;
-    // Binäre Formulardateien erst in Text umwandeln.
-    if TDfmBinary.FromDecodedText(mFormText, mDecoded) then
-    begin
-      mFormText := mDecoded;
-    end;
-    mDocument := TDfmParser.Parse(mFormText);
-    try
-      if mDocument.Root = nil then
-      begin
-        Continue;
-      end;
-      AUnit.FormClass := mDocument.Root.TypeName;
-      AUnit.FormComponents := CountComponents(mDocument.Root);
-      Exit;
-    finally
-      mDocument.Free;
-    end;
-  end;
 end;
 
 function TQueryFacts.Graph: TUsesGraph;
@@ -716,7 +272,7 @@ end;
 
 function TQueryFacts.CountsOf(AElement: TQueryElement): TTypeCounts;
 begin
-  LoadCounts(AElement.Owner);
+  AElement.Owner.LoadCounts;
   if not AElement.Owner.Counts.TryGetValue(UpperCase(AElement.Symbol.QualifiedName), Result) then
   begin
     Result := Default(TTypeCounts);
@@ -727,7 +283,7 @@ function TQueryFacts.MetricValue(AElement: TQueryElement; AKind: TMetricKind): T
 var
   mPosition: Integer;
 begin
-  LoadMetrics(AElement.Owner);
+  AElement.Owner.LoadMetrics(FSource, FCollector);
   if AElement.Owner.MetricOf.TryGetValue(AElement.SymbolIndex, mPosition) then
   begin
     Result := TQueryValue.OfNumber(AElement.Owner.Metrics[mPosition].Values[AKind]);
@@ -797,7 +353,7 @@ begin
   begin
     Exit(False);
   end;
-  LoadCounts(AElement.Owner);
+  AElement.Owner.LoadCounts;
   Result := AElement.Owner.Types.TryGetValue(UpperCase(mSymbol.Container), mPosition);
   if Result then
   begin
@@ -1016,7 +572,7 @@ begin
   begin
     Exit(False);
   end;
-  LoadTokens(AElement.Owner);
+  AElement.Owner.LoadTokens(FSource);
   mTarget := TCodeQueryEngine.ShortName(AName);
   if EndsText('Attribute', mTarget) and (Length(mTarget) > Length('Attribute')) then
   begin
@@ -1118,7 +674,7 @@ var
 begin
   if AEntity in TQueryCatalog.cMemberEntities then
   begin
-    LoadCounts(AUnit);
+    AUnit.LoadCounts;
   end;
   for mIndex := 0 to High(AUnit.Data.Symbols) do
   begin
@@ -1138,13 +694,13 @@ begin
   case IndexText(AField, ['classes', 'methods', 'fields', 'properties', 'overrides', 'uses']) of
     0:
       begin
-        LoadCounts(AElement.Owner);
+        AElement.Owner.LoadCounts;
         AValue := TQueryValue.OfNumber(AElement.Owner.ClassCount);
       end;
     1:
       if AElement.IsUnit then
       begin
-        LoadCounts(AElement.Owner);
+        AElement.Owner.LoadCounts;
         AValue := TQueryValue.OfNumber(AElement.Owner.RoutineCount);
       end
       else
@@ -1248,7 +804,7 @@ var
 begin
   if AElement.IsUnit then
   begin
-    LoadLength(AElement.Owner);
+    AElement.Owner.LoadLength(FSource);
     if AElement.Owner.UnitLength < 0 then
     begin
       Exit(TQueryValue.Empty);
@@ -1324,7 +880,7 @@ begin
       AValue := UsedByValue(AElement);
     3:
       begin
-        LoadForm(AElement.Owner);
+        AElement.Owner.LoadForm(FSource);
         AValue := TQueryValue.OfNumber(AElement.Owner.FormComponents);
       end;
   else
@@ -1435,7 +991,7 @@ begin
         end;
         if AEntity = TQueryEntity.Forms then
         begin
-          LoadForm(mUnit);
+          mUnit.LoadForm(FSource);
         end;
         mSeen.Clear;
         AddUnitElements(mUnit, AEntity, Result, mSeen);
@@ -1484,187 +1040,6 @@ begin
     mCompare := ANode as TQueryCompareNode;
     Result := ValueHolds(Value(AElement, mCompare.Field.Name), mCompare.Comparison, mCompare.Value);
   end;
-end;
-
-{ Reihenfolge der and-Glieder }
-
-function FieldCost(const AField: string): Integer;
-begin
-  case IndexText(AField, ['callers', 'callees', 'complexity', 'cognitive', 'nesting', 'locals', 'exits', 'lines',
-    'usedBy', 'components']) of
-    0, 1:
-      Result := 4;
-    2..9:
-      Result := 2;
-  else
-    Result := 1;
-  end;
-end;
-
-function NodeCost(ANode: TQueryNode): Integer;
-var
-  mItem: TQueryNode;
-begin
-  Result := 1;
-  if ANode is TQueryLogicNode then
-  begin
-    for mItem in TQueryLogicNode(ANode).Items do
-    begin
-      Result := Max(Result, NodeCost(mItem));
-    end;
-  end
-  else if ANode is TQueryNotNode then
-  begin
-    Result := NodeCost(TQueryNotNode(ANode).Inner);
-  end
-  else if ANode is TQueryCompareNode then
-  begin
-    Result := FieldCost(TQueryCompareNode(ANode).Field.Name);
-  end
-  else if ANode is TQueryPredicateNode then
-  begin
-    case TQueryPredicateNode(ANode).Kind of
-      TQueryPredicateKind.Calls:
-        Result := 4;
-      TQueryPredicateKind.Uses_:
-        Result := 1;
-    else
-      Result := 2;
-    end;
-  end;
-end;
-
-/// <summary>Ordnet die Glieder jeder and-Kette nach Kosten, bei Gleichstand in der geschriebenen Reihenfolge.
-/// </summary>
-procedure OrderByCost(ANode: TQueryNode);
-var
-  mItems: TArray<TQueryNode>;
-  mCosts: TArray<Integer>;
-  mIndex, mInner, mCost: Integer;
-  mNode: TQueryNode;
-  mList: TObjectList<TQueryNode>;
-begin
-  if ANode is TQueryNotNode then
-  begin
-    OrderByCost(TQueryNotNode(ANode).Inner);
-  end;
-  if not (ANode is TQueryLogicNode) then
-  begin
-    Exit;
-  end;
-  mList := TQueryLogicNode(ANode).Items;
-  for mNode in mList do
-  begin
-    OrderByCost(mNode);
-  end;
-  if TQueryLogicNode(ANode).Logic <> TQueryLogic.And_ then
-  begin
-    Exit;
-  end;
-  mItems := mList.ToArray;
-  SetLength(mCosts, Length(mItems));
-  for mIndex := 0 to High(mItems) do
-  begin
-    mCosts[mIndex] := NodeCost(mItems[mIndex]);
-  end;
-  // Einfügen ist stabil.
-  for mIndex := 1 to High(mItems) do
-  begin
-    mNode := mItems[mIndex];
-    mCost := mCosts[mIndex];
-    mInner := mIndex - 1;
-    while (mInner >= 0) and (mCosts[mInner] > mCost) do
-    begin
-      mItems[mInner + 1] := mItems[mInner];
-      mCosts[mInner + 1] := mCosts[mInner];
-      Dec(mInner);
-    end;
-    mItems[mInner + 1] := mNode;
-    mCosts[mInner + 1] := mCost;
-  end;
-  mList.OwnsObjects := False;
-  try
-    mList.Clear;
-    for mNode in mItems do
-    begin
-      mList.Add(mNode);
-    end;
-  finally
-    mList.OwnsObjects := True;
-  end;
-end;
-
-function CompareValues(const A, B: TQueryValue): Integer;
-begin
-  // Ohne Wert ans Ende, unabhängig von der Richtung.
-  if (A.Kind = TQueryValueKind.None) or (B.Kind = TQueryValueKind.None) then
-  begin
-    Exit(Ord(A.Kind = TQueryValueKind.None) - Ord(B.Kind = TQueryValueKind.None));
-  end;
-  if (A.Kind = TQueryValueKind.Text) or (B.Kind = TQueryValueKind.Text) then
-  begin
-    Exit(CompareText(A.Text, B.Text));
-  end;
-  if A.Number < B.Number then
-  begin
-    Result := -1;
-  end
-  else if A.Number > B.Number then
-  begin
-    Result := 1;
-  end
-  else
-  begin
-    Result := 0;
-  end;
-end;
-
-function CompareRows(const A, B: TQueryRow): Integer;
-begin
-  Result := CompareText(A.UnitName, B.UnitName);
-  if Result = 0 then
-  begin
-    Result := A.Range.StartPos.Line - B.Range.StartPos.Line;
-  end;
-  if Result = 0 then
-  begin
-    Result := A.Range.StartPos.Character - B.Range.StartPos.Character;
-  end;
-  if Result = 0 then
-  begin
-    Result := CompareText(A.QualifiedName, B.QualifiedName);
-  end;
-  if Result = 0 then
-  begin
-    Result := CompareText(A.Path, B.Path);
-  end;
-  if Result = 0 then
-  begin
-    Result := CompareStr(A.Path, B.Path);
-  end;
-end;
-
-/// <summary>Vergleich nach AColumn (-1 = keine), dann eindeutig nach Unit, Zeile, Name und Pfad.</summary>
-function RowComparer(AColumn: Integer; ADescending: Boolean): IComparer<TQueryRow>;
-begin
-  Result := TComparer<TQueryRow>.Construct(
-    function(const A, B: TQueryRow): Integer
-    begin
-      Result := 0;
-      if AColumn >= 0 then
-      begin
-        Result := CompareValues(A.Values[AColumn], B.Values[AColumn]);
-        if ADescending and (A.Values[AColumn].Kind <> TQueryValueKind.None) and
-          (B.Values[AColumn].Kind <> TQueryValueKind.None) then
-        begin
-          Result := -Result;
-        end;
-      end;
-      if Result = 0 then
-      begin
-        Result := CompareRows(A, B);
-      end;
-    end);
 end;
 
 function RowOf(AElement: TQueryElement; const ARoot: string): TQueryRow;
@@ -1776,7 +1151,7 @@ begin
   begin
     mOrderColumn := AResult.ColumnOf(AAst.OrderField.Name);
   end;
-  ARows.Sort(RowComparer(mOrderColumn, AAst.Descending));
+  ARows.Sort(TQueryRowSorting.RowComparer(mOrderColumn, AAst.Descending));
   AResult.Total := ARows.Count;
   SetLength(AResult.Rows, RowLimit(AAst, ARequest, ARows.Count));
   for mIndex := 0 to High(AResult.Rows) do
@@ -1817,7 +1192,7 @@ begin
   try
     Result.Entity := TQueryCatalog.EntityName(mAst.Entity);
     Result.Columns := QueryColumns(mAst, ARequest.Fields);
-    OrderByCost(mAst.Condition);
+    TQueryPlan.OrderByCost(mAst.Condition);
     mFacts := TQueryFacts.Create(ASource, ACollector);
     try
       CollectRows(mFacts, mAst, ASource.Root, Result, mRows);

@@ -9,7 +9,8 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Architecture.Overview;
+  Atlas.Common.Architecture.Overview,
+  Atlas.Common.Architecture.Overview.Model;
 
 type
   [TestFixture]

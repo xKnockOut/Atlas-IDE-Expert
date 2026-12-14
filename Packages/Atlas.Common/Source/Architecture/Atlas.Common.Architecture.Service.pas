@@ -26,6 +26,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Architecture.Overview,
+  Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Architecture.Grouping;
 
 type

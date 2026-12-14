@@ -267,6 +267,9 @@
         <DCCReference Include="Source\Query\Atlas.Common.Query.Catalog.pas"/>
         <DCCReference Include="Source\Query\Atlas.Common.Query.Language.pas"/>
         <DCCReference Include="Source\Query\Atlas.Common.Query.Engine.pas"/>
+        <DCCReference Include="Source\Query\Atlas.Common.Query.Engine.Units.pas"/>
+        <DCCReference Include="Source\Query\Atlas.Common.Query.Engine.Sorting.pas"/>
+        <DCCReference Include="Source\Query\Atlas.Common.Query.Engine.Plan.pas"/>
         <DCCReference Include="Source\Query\Atlas.Common.Query.Service.pas"/>
         <DCCReference Include="Source\Query\Atlas.Common.Query.Output.pas"/>
         <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.Collector.pas"/>
@@ -343,6 +346,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SymbolPath.Calls.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Louvain.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Overview.pas"/>
+        <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Overview.Model.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Grouping.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Overview.Foundations.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Overview.Naming.pas"/>
@@ -407,6 +411,8 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.IfCase.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ConditionalExpression.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.EnumTables.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.EnumTables.Shared.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.EnumTables.Repair.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.InferredTypes.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.RoutineLocals.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameSuggestions.pas"/>
@@ -417,6 +423,8 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.OwnedFields.Types.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.TextChanges.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.Reader.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.Edits.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Destructors.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.MemberTransfer.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.InlineAccessor.pas"/>
@@ -439,6 +447,7 @@
         <DCCReference Include="Source\History\Atlas.Common.History.ChangedLinesReport.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.DeclaredTypes.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ClassCompletion.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ClassCompletion.Signatures.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.Contract.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.Parser.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.Navigation.pas"/>
@@ -457,6 +466,7 @@
         <DCCReference Include="Source\Leaks\Atlas.Common.Leaks.ReportReader.pas"/>
         <DCCReference Include="Source\Leaks\Atlas.Common.Leaks.Gaps.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ControlFlow.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ControlFlow.Access.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.FlowSignatures.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ControlFlow.Statements.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.InheritedMembers.pas"/>
@@ -605,9 +615,14 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.VersionBranches.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.LanguageFeatures.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Preprocessor.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Preprocessor.Shared.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Preprocessor.Run.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Preprocessor.Expressions.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Preprocessor.FileDeclarations.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.XmlDoc.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.XmlDoc.Text.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.XmlDoc.PasDoc.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.XmlDoc.Parser.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.CompilerSwitches.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.Contract.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.Ides.pas"/>

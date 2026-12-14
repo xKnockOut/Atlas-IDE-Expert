@@ -8,7 +8,7 @@ interface
 
 uses
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Architecture.Overview,
+  Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Architecture.Comparison,
   Core.CommandLine,
   Core.Linter.Settings,

@@ -23,7 +23,7 @@ uses
   Vcl.ComCtrls,
   Vcl.ExtCtrls,
   Atlas.Plugin.Settings.Catalog,
-  Atlas.Plugin.Settings.Transfer,
+  Atlas.Plugin.Settings.Transfer.Shared,
   Atlas.Vcl.Forms.Dialog;
 
 type

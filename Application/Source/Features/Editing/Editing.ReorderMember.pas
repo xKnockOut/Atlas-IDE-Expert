@@ -64,6 +64,7 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.ClassLayout,
+  Atlas.Common.Pascal.ClassLayout.Edits,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Localization.Texts;

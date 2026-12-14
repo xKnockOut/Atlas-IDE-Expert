@@ -8,7 +8,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.Settings.TeamFile;
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Settings.TeamFile.Reader;
 
 type
   [TestFixture]
@@ -109,7 +110,7 @@ end;
 
 function TAtlasTeamFileTests.Parsed(const AText: string): TAtlasTeamSettings;
 begin
-  Result := TAtlasTeamFile.Parse(AText, cFileName, cRoot);
+  Result := TAtlasTeamFileParser.Parse(AText, cFileName, cRoot);
 end;
 
 function TAtlasTeamFileTests.HasIssue(const ATeam: TAtlasTeamSettings; AKind: TAtlasTeamIssueKind;
@@ -355,7 +356,7 @@ begin
   Assert.AreEqual('Innen', mTeam.StartProfiles[0].Name, '..\Bin bleibt im Repository');
   mTeam := Parsed('{"version": 1, "snippets": "..\\Vorlagen"}');
   Assert.AreEqual('..\Vorlagen', mTeam.Snippets);
-  Assert.IsTrue(HasIssue(TAtlasTeamFile.Parse('{"version": 1, "snippets": "..\\Vorlagen"}', cFileName, ''),
+  Assert.IsTrue(HasIssue(TAtlasTeamFileParser.Parse('{"version": 1, "snippets": "..\\Vorlagen"}', cFileName, ''),
     TAtlasTeamIssueKind.OutsidePath, 'snippets'), 'ohne Repository ist der Ordner der Datei die Wurzel');
 end;
 

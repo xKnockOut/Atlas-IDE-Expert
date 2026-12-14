@@ -102,6 +102,7 @@ uses
   Atlas.Plugin.Settings.Reassigned in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Reassigned.pas',
   Atlas.Plugin.Settings.StatusBarItems in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StatusBarItems.pas',
   Atlas.Plugin.Settings.TeamFile in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.TeamFile.pas',
+  Atlas.Plugin.Settings.TeamFile.Reader in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.TeamFile.Reader.pas',
   Atlas.Plugin.Settings.ToolbarItems in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ToolbarItems.pas',
   Atlas.Plugin.Settings.Values.Assistants in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Assistants.pas',
   Atlas.Plugin.Settings.Values.Bookmarks in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Bookmarks.pas',

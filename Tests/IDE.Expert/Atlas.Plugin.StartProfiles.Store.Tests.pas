@@ -9,7 +9,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.Settings.TeamFile;
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Settings.TeamFile.Reader;
 
 type
   [TestFixture]
@@ -75,7 +76,7 @@ const
 
 function TAtlasStartProfilesTests.Team(const AText: string): TAtlasTeamSettings;
 begin
-  Result := TAtlasTeamFile.Parse(AText, cTeamFileName, 'C:\Repo');
+  Result := TAtlasTeamFileParser.Parse(AText, cTeamFileName, 'C:\Repo');
 end;
 
 function TAtlasStartProfilesTests.Profile(const AName, AParameters: string): TAtlasStartProfile;

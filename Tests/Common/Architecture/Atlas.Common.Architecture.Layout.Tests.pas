@@ -31,6 +31,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.Overview,
+  Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Architecture.Layout,
   Atlas.Common.Architecture.UsesGraph.Tests;
 

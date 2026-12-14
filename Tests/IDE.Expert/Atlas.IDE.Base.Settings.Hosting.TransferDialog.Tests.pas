@@ -51,6 +51,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.Transfer,
+  Atlas.Plugin.Settings.Transfer.Shared,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Base.Settings.Hosting.Marks,

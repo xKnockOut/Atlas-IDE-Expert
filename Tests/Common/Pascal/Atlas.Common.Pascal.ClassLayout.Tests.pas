@@ -48,6 +48,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Pascal.ClassLayout,
+  Atlas.Common.Pascal.ClassLayout.Edits,
   Atlas.Tests.SourceText;
 
 const

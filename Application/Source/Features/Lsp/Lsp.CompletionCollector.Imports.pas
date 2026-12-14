@@ -1,0 +1,285 @@
+﻿unit Lsp.CompletionCollector.Imports;
+
+// Vorschläge aus nicht eingebundenen Units für den Sammler der Vervollständigung: Symbole über den Namensindex
+// (#180, #617), Typen aus den Packages der IDE und Mitglieder von Helpern (#456), jeweils mit uses-Eintrag.
+
+interface
+
+uses
+  System.Generics.Collections,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Completion.Contract,
+  Lsp.CompletionCollector;
+
+{$SCOPEDENUMS ON}
+
+/// <summary>Wie AddFromOtherUnits; AWanted = nil heißt alle Namen, sonst nur diese (Großbuchstaben).</summary>
+procedure AddImports(ACollector: TCompletionCollector; AWanted: TDictionary<string, Boolean>);
+
+/// <summary>Eintrag für den IDE-Typ AType; AUsed: seine Unit steht schon im uses. False, wenn er nicht passt.
+/// </summary>
+function AddIdeType(ACollector: TCompletionCollector; const AType: TIdeTypeEntry; AUsed: Boolean): Boolean;
+
+/// <summary>Stufe des ersten Typs aus ATypes, den AHelper erweitert; -1 ohne.</summary>
+function HelperDepth(const AHelper: TIndexSymbol; const ATypes: TArray<TResolvedSymbol>): Integer;
+
+/// <summary>Ist AUnitName die eigene oder schon eingebunden (System immer)?</summary>
+function HelperUnitSkipped(ACollector: TCompletionCollector; const AUnitName, AOwn: string;
+  const AUsed: TArray<string>): Boolean;
+
+/// <summary>Mitglieder des Helpers AHelperName aus AUnitInfo mit dem uses-Eintrag AEdit, Stufe ADepth.</summary>
+procedure AddHelperMembers(ACollector: TCompletionCollector; const AUnitInfo: TUnitIndex; const AHelperName: string;
+  ADepth: Integer; const AEdit: TTextEdit; AKnown: TDictionary<string, Boolean>);
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Index.NameIndex,
+  Atlas.Common.Pascal.UsesEdits,
+  Atlas.Common.Pascal.UsesClauses,
+  Atlas.Common.Completion.FuzzyMatch,
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Completion.SymbolKinds;
+
+type
+  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
+  TCompletionCollectorText = (AddToUses);
+
+const
+  cTexts: array[TCompletionCollectorText] of TAtlasText = (
+    (De: ' (uses ergänzen)'; En: ' (add to uses)'));
+
+type
+  /// <summary>Suche nach Symbolen nicht eingebundener Units (#180) über den Namensindex (#617).</summary>
+  TImportScan = record
+    Collector: TCompletionCollector;
+    Names: TImportNameIndex;
+    QueryMask: UInt64;
+    Used: TArray<string>;
+    Own: string;
+    // Je Unit: 0 = noch nicht geprüft, 1 = überspringen (eigene oder schon eingebunden), 2 = vorschlagen.
+    UnitState: TArray<Byte>;
+    Known: TDictionary<string, Boolean>;
+    // nil = alle Namen, sonst nur diese (Großbuchstaben).
+    Wanted: TDictionary<string, Boolean>;
+    /// <summary>Kann AEntry passen (Zeichenmaske) und gehört er zu einer Unit, die nicht eingebunden ist?
+    /// </summary>
+    function Candidate(const AEntry: TImportNameEntry): Boolean;
+    /// <summary>Soll ASymbol aus AUnitInfo erscheinen (gewünscht, neu, Art, Treffer, zugelassen)?</summary>
+    function Wants(const AUnitInfo: TUnitIndex; const ASymbol: TIndexSymbol): Boolean;
+  end;
+
+/// <summary>Passt ASymbol aus AUnitInfo zum Getippten, und lässt der Filter von SetAdmit es zu?</summary>
+function SymbolAdmitted(ACollector: TCompletionCollector; const AUnitInfo: TUnitIndex;
+  const ASymbol: TIndexSymbol): Boolean;
+begin
+  Result := (MatchScore(ASymbol.Name, ACollector.Context.Prefix, ACollector.Request.Matching) <>
+    TFuzzyMatch.cNoMatch) and ACollector.Admits(AUnitInfo, ASymbol);
+end;
+
+{ TImportScan }
+
+function TImportScan.Candidate(const AEntry: TImportNameEntry): Boolean;
+var
+  mUnitName: string;
+begin
+  if not TImportNameIndex.MayMatch(AEntry.Mask, QueryMask) then
+  begin
+    Exit(False);
+  end;
+  if UnitState[AEntry.UnitPos] = 0 then
+  begin
+    mUnitName := Names.Units[AEntry.UnitPos].UnitName;
+    UnitState[AEntry.UnitPos] := 2;
+    // Units, die nicht zum Framework des Projekts passen (FMX im VCL-Projekt, #3503), wie eingebundene überspringen.
+    if SameText(mUnitName, Own) or TPascalUses.IsUsed(Used, mUnitName, Collector.Request.Resolver.Namespaces) or
+      not Collector.UnitFits(mUnitName) then
+    begin
+      UnitState[AEntry.UnitPos] := 1;
+    end;
+  end;
+  Result := UnitState[AEntry.UnitPos] = 2;
+end;
+
+function TImportScan.Wants(const AUnitInfo: TUnitIndex; const ASymbol: TIndexSymbol): Boolean;
+var
+  mName: string;
+begin
+  mName := UpperCase(ASymbol.Name);
+  Result := ((Wanted = nil) or Wanted.ContainsKey(mName)) and not Known.ContainsKey(mName) and
+    KindAllowed(Collector, ASymbol.Kind) and SymbolAdmitted(Collector, AUnitInfo, ASymbol);
+end;
+
+/// <summary>Abzug für Symbole aus AUnitInfo: eingebundenes zuerst, dann Projekt-Units, dann RTL/VCL und andere
+/// Bibliotheken.</summary>
+function ImportPenalty(const AUnitInfo: TUnitIndex): Integer;
+begin
+  Result := cPenaltyProjectImport;
+  if AUnitInfo.Library_ then
+  begin
+    Result := cPenaltyLibraryImport;
+  end;
+end;
+
+/// <summary>Eintrag für ASymbol aus AUnitInfo mit dem uses-Eintrag AEdit; False, wenn er nicht passt.</summary>
+function AddImport(ACollector: TCompletionCollector; const AUnitInfo: TUnitIndex; const ASymbol: TIndexSymbol;
+  const AEdit: TTextEdit): Boolean;
+var
+  mMember: TResolvedSymbol;
+begin
+  // Merkmale und Quelle aus dem Indexsymbol (sonst fehlten z. B. die Klammern bei ShowMessage aus
+  // Vcl.Dialogs).
+  mMember := Default(TResolvedSymbol);
+  mMember.Name := ASymbol.Name;
+  mMember.MinArgs := ASymbol.MinArgs;
+  mMember.MaxArgs := ASymbol.MaxArgs;
+  mMember.FileName := AUnitInfo.FileName;
+  mMember.SelectionRange.StartPos := ASymbol.SelectionRange.StartPos;
+  if ASymbol.Kind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.InterfaceType] then
+  begin
+    ACollector.ImportType := TResolvedSymbol.FromIndex(AUnitInfo, ASymbol);
+  end;
+  try
+    // Gleichnamige Symbole verschiedener Units bleiben alle wählbar.
+    Result := ACollector.Add(ASymbol.Name, AUnitInfo.UnitName + cTexts[TCompletionCollectorText.AddToUses].Text,
+      CompletionKindOf(ASymbol.Kind),
+      ImportPenalty(AUnitInfo), mMember, [AEdit]);
+  finally
+    ACollector.ImportType := TResolvedSymbol.Empty;
+  end;
+end;
+
+procedure AddImports(ACollector: TCompletionCollector; AWanted: TDictionary<string, Boolean>);
+var
+  mScan: TImportScan;
+  mEntry: TImportNameEntry;
+  mUnitInfo: TUnitIndex;
+  mSymbol: TIndexSymbol;
+  mEdit: TTextEdit;
+  mAdded: Integer;
+begin
+  mScan := Default(TImportScan);
+  mScan.Collector := ACollector;
+  mScan.Wanted := AWanted;
+  mScan.Known := KnownNames(ACollector);
+  try
+    mScan.Used := TPascalUses.UsedUnits(ACollector.Request.Tree.Tokens);
+    mScan.Own := TPascalUses.OwnName(ACollector.Request.Tree.Tokens);
+    // Projekt-Units vor der Bibliothek: Sonst füllen RTL/VCL die Höchstzahl, bevor eine
+    // gerade getippte Klasse aus dem eigenen Projekt drankommt (#492). Der Namensindex (#617)
+    // ist schon so sortiert und enthält nur importierbare Symbole; die Zeichenmaske spart den
+    // unscharfen Vergleich für fast alle Namen.
+    mScan.Names := TImportNames.Current(ACollector.Request.Index);
+    mScan.QueryMask := TImportNameIndex.MaskOf(ACollector.Context.Prefix);
+    SetLength(mScan.UnitState, Length(mScan.Names.Units));
+    mAdded := 0;
+    for mEntry in mScan.Names.Entries do
+    begin
+      if not mScan.Candidate(mEntry) then
+      begin
+        Continue;
+      end;
+      mUnitInfo := mScan.Names.Units[mEntry.UnitPos];
+      mSymbol := mUnitInfo.Symbols[mEntry.SymbolPos];
+      if not mScan.Wants(mUnitInfo, mSymbol) then
+      begin
+        Continue;
+      end;
+      // Fest #13#10 wie bisher (eigener Befund: uses-Eintrag in LF-Dateien, siehe CHANGELOG).
+      if not TPascalUsesEdits.AddUnit(ACollector.Request.Tree.Tokens, ACollector.Context.Offset, mUnitInfo.UnitName,
+        #13#10, mEdit) then
+      begin
+        Exit;
+      end;
+      if AddImport(ACollector, mUnitInfo, mSymbol, mEdit) then
+      begin
+        Inc(mAdded);
+        if mAdded >= cCompletionMaxImportItems then
+        begin
+          ACollector.ImportsCapped := True;
+          Exit;
+        end;
+      end;
+    end;
+  finally
+    mScan.Known.Free;
+  end;
+end;
+
+function AddIdeType(ACollector: TCompletionCollector; const AType: TIdeTypeEntry; AUsed: Boolean): Boolean;
+var
+  mEdit: TTextEdit;
+begin
+  if AUsed then
+  begin
+    Exit(ACollector.Add(AType.Name, AType.UnitName, cKindClass, Default(TResolvedSymbol)));
+  end;
+  // Fest #13#10 wie bei AddImports.
+  Result := TPascalUsesEdits.AddUnit(ACollector.Request.Tree.Tokens, ACollector.Context.Offset, AType.UnitName,
+    #13#10, mEdit) and ACollector.Add(AType.Name, AType.UnitName + cTexts[TCompletionCollectorText.AddToUses].Text,
+    cKindClass, cPenaltyLibraryImport, Default(TResolvedSymbol), [mEdit]);
+end;
+
+function HelperDepth(const AHelper: TIndexSymbol; const ATypes: TArray<TResolvedSymbol>): Integer;
+var
+  mPosition: Integer;
+begin
+  Result := -1;
+  for mPosition := 0 to High(ATypes) do
+  begin
+    if TResolverText.HelperTargets(AHelper.Ancestors[High(AHelper.Ancestors)], ATypes[mPosition]) then
+    begin
+      Exit(mPosition);
+    end;
+  end;
+end;
+
+function HelperUnitSkipped(ACollector: TCompletionCollector; const AUnitName, AOwn: string;
+  const AUsed: TArray<string>): Boolean;
+begin
+  Result := SameText(AUnitName, AOwn) or TPascalUses.IsUsed(AUsed, AUnitName,
+    ACollector.Request.Resolver.Namespaces) or TPascalUses.IsUsed(AUsed, AUnitName, ['System']);
+end;
+
+/// <summary>Kommt AMember als öffentliches, neues und passendes Mitglied des Helpers AHelperName in Frage?
+/// </summary>
+function HelperMemberWanted(ACollector: TCompletionCollector; const AMember: TIndexSymbol;
+  const AHelperName: string; AKnown: TDictionary<string, Boolean>): Boolean;
+begin
+  Result := SameText(AMember.Container, AHelperName) and
+    (AMember.Visibility in [TIndexVisibility.Public, TIndexVisibility.Published]) and
+    not AKnown.ContainsKey(UpperCase(AMember.Name)) and ((ACollector.Context.Prefix = '') or
+    (MatchScore(AMember.Name, ACollector.Context.Prefix, ACollector.Request.Matching) <> TFuzzyMatch.cNoMatch));
+end;
+
+procedure AddHelperMembers(ACollector: TCompletionCollector; const AUnitInfo: TUnitIndex; const AHelperName: string;
+  ADepth: Integer; const AEdit: TTextEdit; AKnown: TDictionary<string, Boolean>);
+var
+  mSymbol: TIndexSymbol;
+  mMember: TResolvedSymbol;
+begin
+  for mSymbol in AUnitInfo.Symbols do
+  begin
+    if not HelperMemberWanted(ACollector, mSymbol, AHelperName, AKnown) then
+    begin
+      Continue;
+    end;
+    mMember := TResolvedSymbol.FromIndex(AUnitInfo, mSymbol);
+    mMember.IsHelper := True;
+    mMember.Depth := ADepth;
+    if ACollector.Add(mSymbol.Name, AUnitInfo.UnitName + cTexts[TCompletionCollectorText.AddToUses].Text,
+      CompletionKindOf(mSymbol.Kind),
+      ImportPenalty(AUnitInfo), mMember, [AEdit]) then
+    begin
+      AKnown.AddOrSetValue(UpperCase(mSymbol.Name), True);
+    end;
+  end;
+end;
+
+initialization
+  TAtlasTextTables.Add('Lsp.CompletionCollector', cTexts);
+
+end.

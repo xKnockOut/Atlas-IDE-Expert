@@ -35,7 +35,7 @@ uses
   Mcp.Server,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Index.CacheDirectory,
-  Atlas.Common.Architecture.Overview,
+  Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Architecture.Grouping,
   Atlas.Common.Architecture.Report,
   Atlas.Common.Architecture.Comparison,

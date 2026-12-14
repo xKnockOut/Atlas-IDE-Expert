@@ -34,6 +34,7 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
+  Atlas.Common.Pascal.ClassLayout.Edits,
   Atlas.Common.Pascal.MemberTransfer,
   Editing.ExtractInterface;
 

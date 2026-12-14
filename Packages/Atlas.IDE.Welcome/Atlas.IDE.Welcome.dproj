@@ -170,6 +170,10 @@
         <DCCReference Include="Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Arrange.pas"/>
         <DCCReference Include="Source\Page\Contract\Atlas.IDE.Welcome.Page.Contract.Sources.pas"/>
         <DCCReference Include="Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Board.pas"/>
+        <DCCReference Include="Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Board.Shared.pas"/>
+        <DCCReference Include="Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Board.Scroller.pas"/>
+        <DCCReference Include="Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Board.Menus.pas"/>
+        <DCCReference Include="Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Board.Arranger.pas"/>
         <DCCReference Include="Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Continue.pas"/>
         <DCCReference Include="Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.ContinueTexts.pas"/>
         <DCCReference Include="Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.ContinueIssues.pas"/>
