@@ -100,7 +100,8 @@ type
     /// <summary>Würde Check für ATask jetzt fragen (keine gemerkte Antwort, in dieser Sitzung noch nicht gefragt,
     /// Projekt nicht abgelehnt, eine Frage vorhanden)? Fragt selbst nicht (F-16).</summary>
     function WouldAsk(const AProject: string; const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): Boolean;
-    /// <summary>Die Aufgaben von ATasks, nach denen Check vor dem Build noch fragen würde; ohne ATrust keine.</summary>
+    /// <summary>Die Aufgaben von ATasks, nach denen Check vor dem Build noch fragen würde; ohne ATrust
+    /// keine.</summary>
     class function Pending(ATrust: TAtlasTaskTrust; const AProject: string;
       const ATasks: TAtlasTaskDefinitions): TAtlasTaskDefinitions; static;
     /// <summary>Check über ATrust; ohne ATrust (nil) startet nichts von selbst.</summary>
