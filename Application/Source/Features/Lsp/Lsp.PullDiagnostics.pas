@@ -343,7 +343,7 @@ begin
     end;
   end;
   try
-    Result := mParams.GetValue('diagnostics').Clone as TJSONArray;
+    Result := mParams.GetValue<TJSONArray>('diagnostics').Clone as TJSONArray;
   finally
     mParams.Free;
   end;

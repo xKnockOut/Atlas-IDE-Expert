@@ -86,13 +86,14 @@ var
   mUri: string;
 begin
   Result := TApplyEdit.TextEdits(AFile.FileName, TTextChanges.Diff(AFile.OldText, AFile.NewText));
-  mChanges := Result.GetValue('changes') as TJSONObject;
+  mChanges := Result.GetValue<TJSONObject>('changes');
   for mOther in AFile.Others do
   begin
     mUri := TDocumentUris.FromPath(mOther.FileName);
     mOtherEdit := TApplyEdit.TextEdits(mOther.FileName, TTextChanges.Diff(mOther.OldText, mOther.NewText));
     try
-      mChanges.AddPair(mUri, (mOtherEdit.GetValue('changes') as TJSONObject).GetValue(mUri).Clone as TJSONValue);
+      mChanges.AddPair(mUri,
+        mOtherEdit.GetValue<TJSONObject>('changes').GetValue<TJSONValue>(mUri).Clone as TJSONValue);
     finally
       mOtherEdit.Free;
     end;

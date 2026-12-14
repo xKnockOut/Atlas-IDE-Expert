@@ -365,8 +365,8 @@ begin
       end;
       try
         mUri := TDocumentUris.FromPath(mName);
-        mChanges := Result.GetValue('changes') as TJSONObject;
-        mChanges.AddPair(mUri, (mPart.GetValue('changes') as TJSONObject).GetValue(mUri).Clone as TJSONValue);
+        mChanges := Result.GetValue<TJSONObject>('changes');
+        mChanges.AddPair(mUri, mPart.GetValue<TJSONObject>('changes').GetValue<TJSONValue>(mUri).Clone as TJSONValue);
       finally
         mPart.Free;
       end;
