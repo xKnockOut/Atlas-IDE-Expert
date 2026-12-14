@@ -316,7 +316,6 @@ begin
       mForeign := mForeign + [mEntry];
     end;
   end;
-  mAllowed := '';
   if Length(mExpected) > 0 then
   begin
     mAllowed := string.Join(', ', mExpected);

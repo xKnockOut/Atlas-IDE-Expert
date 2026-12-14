@@ -32,9 +32,6 @@ uses
   Atlas.Common.Pascal.DirectiveNames,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
   Rules.Trees,
   Rules.Builtin.Directives.Shared;

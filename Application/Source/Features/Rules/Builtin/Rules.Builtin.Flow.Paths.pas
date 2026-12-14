@@ -9,7 +9,6 @@
 interface
 
 uses
-  System.Generics.Collections,
   Atlas.Common.Semantics.ControlFlow,
   Atlas.Common.Findings.Contract;
 

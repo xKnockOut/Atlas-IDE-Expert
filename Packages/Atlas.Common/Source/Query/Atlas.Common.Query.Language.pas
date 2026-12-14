@@ -163,7 +163,6 @@ type
 implementation
 
 uses
-  System.StrUtils,
   Atlas.Text.Fuzzy,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.SignatureSearch;

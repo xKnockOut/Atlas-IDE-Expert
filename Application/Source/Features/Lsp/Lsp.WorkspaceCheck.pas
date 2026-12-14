@@ -47,7 +47,6 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Checks.OrderedRun,
   Atlas.Common.Diagnostics.CheckProfile;
 
 type
@@ -382,7 +381,8 @@ uses
   Atlas.Common.Documents.TextDocument,
   Lsp.CompactJson,
   Atlas.Common.JsonRpc.CustomCancellation,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Checks.OrderedRun;
 
 {$SCOPEDENUMS ON}
 

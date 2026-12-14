@@ -54,7 +54,11 @@ uses
   Atlas.Common.JsonRpc.Positions,
   Editing.InvertBoolean.Protocol,
   Atlas.Text.Json,
-  Lsp.Edits.TestSupport;
+  Lsp.Edits.TestSupport,
+  Editing.InvertBoolean.Protocol.Places,
+  Editing.InvertBoolean.Protocol.Plan,
+  Editing.InvertBoolean.Protocol.Shared,
+  Editing.InvertBoolean.Protocol.Target;
 
 const
   cPanelsFile = 'C:\P\Panels.pas';

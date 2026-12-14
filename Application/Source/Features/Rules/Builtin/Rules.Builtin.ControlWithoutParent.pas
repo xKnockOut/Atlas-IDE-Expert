@@ -578,24 +578,30 @@ begin
   end;
   mCache := TRuleDerived.Open(AContext);
   mAncestry := TAncestry.Create(AContext.Index, TRuleDerived.UnitIndex(mCache, AContext));
-  mControls := TWindowControls.Create(mAncestry, TWindowControls.Parse(
-    TRuleOptions.Strings(AContext.Options, 'needsWindow', TWindowControls.Defaults)));
-  mScan := TParentScan.Create(AContext, mControls);
   try
-    for mRoutine in TRuleDerived.Routines(mCache, AContext) do
-    begin
-      mClass := ConstructorClassOf(AContext, mRoutine);
-      if not TWindowControls.IsChildControl(mControls.ChainOf(mClass)) then
-      begin
-        mClass := '';
+    mControls := TWindowControls.Create(mAncestry, TWindowControls.Parse(
+      TRuleOptions.Strings(AContext.Options, 'needsWindow', TWindowControls.Defaults)));
+    try
+      mScan := TParentScan.Create(AContext, mControls);
+      try
+        for mRoutine in TRuleDerived.Routines(mCache, AContext) do
+        begin
+          mClass := ConstructorClassOf(AContext, mRoutine);
+          if not TWindowControls.IsChildControl(mControls.ChainOf(mClass)) then
+          begin
+            mClass := '';
+          end;
+          mScan.ScanRoutine(mRoutine, mClass);
+          ReportHits(AReport, ConstructorHits(AContext, mControls, mRoutine, mClass));
+        end;
+        ReportHits(AReport, mScan.Hits);
+      finally
+        mScan.Free;
       end;
-      mScan.ScanRoutine(mRoutine, mClass);
-      ReportHits(AReport, ConstructorHits(AContext, mControls, mRoutine, mClass));
+    finally
+      mControls.Free;
     end;
-    ReportHits(AReport, mScan.Hits);
   finally
-    mScan.Free;
-    mControls.Free;
     mAncestry.Free;
   end;
 end;

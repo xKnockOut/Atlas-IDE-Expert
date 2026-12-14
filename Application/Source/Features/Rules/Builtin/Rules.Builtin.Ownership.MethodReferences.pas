@@ -44,7 +44,6 @@ implementation
 
 uses
   System.StrUtils,
-  System.Generics.Collections,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,

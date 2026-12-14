@@ -122,9 +122,9 @@ type
     class procedure Require(const AArguments: TJSONArray; const ANames: array of string); overload; static;
     /// <summary>Meldung für Allow und Open: Befehl AName ist über die Einstellung ASetting abgeschaltet.</summary>
     class function Disabled(const AName, ASetting: string): string; static;
-    /// <summary>Zahl im Feld AName der Antwort.</summary>
+    /// <summary>Zahl im Feld AName der Antwort; 0, wenn das Feld fehlt oder keine Zahl ist.</summary>
     class function Number(const AAnswer: TJSONObject; const AName: string): Integer; static;
-    /// <summary>Länge der Liste im Feld AName der Antwort.</summary>
+    /// <summary>Länge der Liste im Feld AName der Antwort; 0, wenn das Feld fehlt oder keine Liste ist.</summary>
     class function Count(const AAnswer: TJSONObject; const AName: string): Integer; static;
     /// <summary>Zeilenumbruch des Textes: CRLF, wenn er eins enthält, sonst LF.</summary>
     class function LineBreakOf(const AText: string): string; static;
@@ -332,13 +332,27 @@ begin
 end;
 
 class function TShellRefactoringPart.Number(const AAnswer: TJSONObject; const AName: string): Integer;
+var
+  mValue: TJSONValue;
 begin
-  Result := (AAnswer.GetValue(AName) as TJSONNumber).AsInt;
+  Result := 0;
+  mValue := AAnswer.GetValue(AName);
+  if mValue is TJSONNumber then
+  begin
+    Result := TJSONNumber(mValue).AsInt;
+  end;
 end;
 
 class function TShellRefactoringPart.Count(const AAnswer: TJSONObject; const AName: string): Integer;
+var
+  mValue: TJSONValue;
 begin
-  Result := (AAnswer.GetValue(AName) as TJSONArray).Count;
+  Result := 0;
+  mValue := AAnswer.GetValue(AName);
+  if mValue is TJSONArray then
+  begin
+    Result := TJSONArray(mValue).Count;
+  end;
 end;
 
 class function TShellRefactoringPart.LineBreakOf(const AText: string): string;

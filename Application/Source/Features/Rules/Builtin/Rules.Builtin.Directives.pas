@@ -69,14 +69,8 @@ procedure RegisterDirectiveRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Contract,
-  System.StrUtils,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Directives.Unbalanced,
   Rules.Builtin.Directives.Typo,
   Rules.Builtin.Directives.WarningsDisabled,

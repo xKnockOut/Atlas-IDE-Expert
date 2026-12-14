@@ -8,16 +8,13 @@ uses
   Rules.Contract,
   Rules.Registry,
   System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.TypedScope,
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.Semantics.ExpressionTypes,
   Atlas.Common.Semantics.TypeCompatibility,
-  Rules.Builtin.TypeMismatch.ProcShapes,
-  Atlas.Common.Findings.Contract;
+  Rules.Builtin.TypeMismatch.ProcShapes;
 
 type
   /// <summary>Eine Prüfung einer Datei: Namensauflösung, Ausdruckstypen und gemerkte Typen je Knoten.</summary>
@@ -92,11 +89,13 @@ uses
   Atlas.Common.Semantics.TypeIdentity,
   Atlas.Common.Semantics.RtlMethodReferences,
   Atlas.Common.Pascal.Signatures,
-  Atlas.Common.Localization.Texts,
   Rules.Builtin.Conversions.StringLengthLimit,
   Atlas.Common.Pascal.SyntaxNodes,
   Rules.Trees,
-  Rules.Builtin.TypeMismatch.Texts;
+  Rules.Builtin.TypeMismatch.Texts,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Findings.Contract;
 
 const
   cMaxDepth = 64;

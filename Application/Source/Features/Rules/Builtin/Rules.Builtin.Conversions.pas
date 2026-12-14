@@ -36,7 +36,6 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
   Rules.Registry;
 
 /// <summary>Meldet signed-unsigned-mix, narrowing-assignment und string-length-limit in ARegistry an.</summary>
@@ -45,20 +44,8 @@ procedure RegisterConversionRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Atlas.Common.Index.NameFacts,
-  System.StrUtils,
-  System.Generics.Collections,
-  Rules.Derived,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.ConstantValues,
-  Rules.Builtin.Constants.Types,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Conversions.SignedUnsignedMix,
   Rules.Builtin.Conversions.NarrowingAssignment,
   Rules.Builtin.Conversions.StringLengthLimit,

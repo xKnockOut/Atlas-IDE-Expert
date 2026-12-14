@@ -69,9 +69,6 @@ type
 implementation
 
 uses
-  System.StrUtils,
-  System.Generics.Collections,
-  System.Generics.Defaults,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Pascal.TokenCursor,

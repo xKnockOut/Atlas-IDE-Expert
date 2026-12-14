@@ -5,7 +5,6 @@
 interface
 
 uses
-  Rules.Contract,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -74,8 +73,6 @@ const
 implementation
 
 uses
-  System.SysUtils,
-  System.StrUtils,
-  System.Generics.Collections;
+  System.SysUtils;
 
 end.

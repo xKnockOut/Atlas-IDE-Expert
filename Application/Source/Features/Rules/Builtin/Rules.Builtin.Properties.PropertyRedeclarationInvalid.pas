@@ -22,21 +22,13 @@ implementation
 
 uses
   Rules.Registry,
-  System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Properties.Shapes,
-  Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Configuration.RuleOptions,
   Rules.Derived,
   Atlas.Common.Semantics.Ancestry,
-  Atlas.Common.CodeActions.Contract,
-  Atlas.Common.ClassActions.Contract,
   Atlas.Text.Fuzzy,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Properties.Shared;

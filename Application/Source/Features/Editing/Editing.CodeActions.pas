@@ -57,8 +57,6 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.UsesActions,
   System.Math,
-  System.StrUtils,
-  System.RegularExpressions,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.TreeCache,

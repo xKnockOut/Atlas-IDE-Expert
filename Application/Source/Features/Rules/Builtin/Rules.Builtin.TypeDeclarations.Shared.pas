@@ -5,9 +5,7 @@
 interface
 
 uses
-  Rules.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Index.Contract;
+  Atlas.Common.Pascal.SyntaxTree;
 
 const
   // Knoten, unter denen Klassendeklarationen stehen können (Anweisungen bleiben außen vor).
@@ -23,9 +21,7 @@ function NestedTypeName(const AOwner: string; ANode: TSyntaxNode): string;
 implementation
 
 uses
-  System.SysUtils,
-  System.StrUtils,
-  System.Generics.Collections;
+  System.SysUtils;
 
 /// <summary>Name des Typs ANode innerhalb von AOwner (TAussen.TInnen); bei anderen Knoten AOwner.</summary>
 function NestedTypeName(const AOwner: string; ANode: TSyntaxNode): string;

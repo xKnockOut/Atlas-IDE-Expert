@@ -126,7 +126,8 @@ uses
   Rules.Builtin.Conditions.ConstantCondition,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Rules.Builtin.Conditions.Shared;
 
 function Body(const AStatements: string): string;
 begin

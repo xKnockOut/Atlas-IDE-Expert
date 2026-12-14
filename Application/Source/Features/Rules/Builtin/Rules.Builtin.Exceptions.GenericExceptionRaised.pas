@@ -23,15 +23,8 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Rules.Derived,
-  Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Semantics.Ancestry,
-  Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Exceptions.Shared;
 

@@ -12,10 +12,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Dfm.Contract,
-  Atlas.Common.Pascal.TokenCursor,
-  Rules.Derived,
-  Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract;
 
@@ -137,7 +133,6 @@ type
   public
     constructor Create(const ATokens: TArray<TPascalToken>);
     destructor Destroy; override;
-    property Tokens: TArray<TPascalToken> read FTokens;
   end;
   /// <summary>Ein Lauf der Regel über die Token einer Unit.</summary>
   TSqlScan = class(TSqlExpressions)
@@ -192,7 +187,10 @@ uses
   System.StrUtils,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Pascal.StringLiterals,
-  Atlas.Common.Dfm.SqlText;
+  Atlas.Common.Dfm.SqlText,
+  Atlas.Common.Dfm.Contract,
+  Rules.Derived,
+  Atlas.Common.Pascal.TokenCursor;
 
 const
   cHole = cSqlHole;

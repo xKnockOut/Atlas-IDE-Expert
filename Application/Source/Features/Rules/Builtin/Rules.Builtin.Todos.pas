@@ -57,7 +57,6 @@ implementation
 
 uses
   Atlas.Common.Configuration.Contract,
-  System.Generics.Collections,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,

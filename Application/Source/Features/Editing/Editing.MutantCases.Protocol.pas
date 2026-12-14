@@ -42,7 +42,6 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,

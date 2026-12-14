@@ -63,20 +63,8 @@ procedure RegisterUnresolvedRules(ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Index.Contract,
-  Rules.Contract,
-  Atlas.Common.Pascal.TokenCursor,
-  Rules.Derived,
   System.SysUtils,
-  System.StrUtils,
-  System.Generics.Collections,
-  System.Generics.Defaults,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Unresolved.UnresolvedAttribute,
   Rules.Builtin.Unresolved.UsesUnitNotFound,
   Rules.Builtin.Unresolved.UnresolvedType,

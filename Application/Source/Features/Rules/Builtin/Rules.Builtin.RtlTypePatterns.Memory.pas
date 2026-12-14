@@ -25,12 +25,8 @@ interface
 implementation
 
 uses
-  Rules.Contract,
   System.SysUtils,
-  System.StrUtils,
   System.JSON,
-  System.Generics.Collections,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Localization.Texts,
   Rules.Builtin.RtlTypePatterns.Memory.Shared;
 

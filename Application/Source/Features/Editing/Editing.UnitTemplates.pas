@@ -55,7 +55,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Projects.ProjectFileEdits,

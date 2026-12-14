@@ -45,11 +45,9 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.ConsideredUsed,
   Atlas.Common.Testing.Classes,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Trees;
 
 {$SCOPEDENUMS ON}

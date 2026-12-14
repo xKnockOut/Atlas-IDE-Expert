@@ -24,8 +24,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.ClassLayout.Edits;
+  Atlas.Common.Pascal.ClassLayout;
 
 type
   TInlineAccessorOptions = record
@@ -104,7 +103,8 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Common.Pascal.ClassLayout.Edits;
 
 {$SCOPEDENUMS ON}
 

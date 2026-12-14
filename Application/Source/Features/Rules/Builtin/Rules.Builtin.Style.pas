@@ -26,7 +26,6 @@
 interface
 
 uses
-  Rules.Contract,
   Rules.Registry;
 
 /// <summary>Registriert die Stilregeln, auch die aus Style.LineLength, Style.Declarations und Style.BeginEnd.
@@ -37,21 +36,12 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
   System.Math,
-  System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.DeclaredTypes,
-  Atlas.Common.CodeActions.Contract,
-  Atlas.Common.Pascal.TokenCursor,
   Rules.Builtin.Style.LineLength,
   Rules.Builtin.Style.Declarations,
   Rules.Builtin.Style.BeginEnd,
   Rules.Builtin.Style.MethodOrder,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Style.BoolCompare,
   Rules.Builtin.Style.RedundantAssignedFree,
   Rules.Builtin.Style.RaiseInFinally,

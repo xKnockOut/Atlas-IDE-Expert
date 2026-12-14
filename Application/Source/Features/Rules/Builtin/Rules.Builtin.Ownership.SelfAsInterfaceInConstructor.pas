@@ -22,8 +22,6 @@ implementation
 uses
   Rules.Registry,
   System.StrUtils,
-  System.RegularExpressions,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -32,11 +30,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
   Rules.Derived,
-  Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Semantics.Ancestry,
-  Rules.Builtin.Ownership.TryFinally,
   Rules.Builtin.Ownership.TokenScan,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Ownership.Shared;

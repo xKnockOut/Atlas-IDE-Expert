@@ -198,8 +198,6 @@ type
 
 implementation
 
-uses
-  System.StrUtils;
 
 { TSlashCommand }
 

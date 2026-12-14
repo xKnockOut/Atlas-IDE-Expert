@@ -27,8 +27,7 @@ uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.ClassLayout.Edits;
+  Atlas.Common.Pascal.ClassLayout;
 
 type
   {$SCOPEDENUMS ON}
@@ -147,7 +146,8 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Arrays,
-  Atlas.Common.Pascal.TokenCursor;
+  Atlas.Common.Pascal.TokenCursor,
+  Atlas.Common.Pascal.ClassLayout.Edits;
 
 {$SCOPEDENUMS ON}
 

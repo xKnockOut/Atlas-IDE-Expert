@@ -68,7 +68,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Contract,
@@ -152,7 +151,8 @@ uses
   Atlas.Common.Findings.Suppressions,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.TreeUnits,
-  Rules.Trees;
+  Rules.Trees,
+  System.Generics.Collections;
 
 {$SCOPEDENUMS ON}
 

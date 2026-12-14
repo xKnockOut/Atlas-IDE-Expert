@@ -49,7 +49,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.ClassCompletion,
   Atlas.Common.Pascal.InterfaceStubs,
-  Lsp.CompletionCollector,
   Atlas.Common.Pascal.TypeConversions,
   Lsp.Completion.Context,
   Atlas.Common.Semantics.RtlMethodReferences,

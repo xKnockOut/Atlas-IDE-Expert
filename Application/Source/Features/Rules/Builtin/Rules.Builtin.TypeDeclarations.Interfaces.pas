@@ -6,7 +6,6 @@ interface
 
 uses
   Rules.Contract,
-  Atlas.Common.Semantics.ConstantValues,
   Rules.Builtin.General;
 
 const
@@ -30,7 +29,6 @@ implementation
 uses
   Rules.Registry,
   Atlas.Common.Pascal.TokenCursor,
-  Rules.Derived,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
@@ -42,7 +40,6 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Rules.Builtin.TypeDeclarations.Scan,
   Rules.Builtin.TypeDeclarations.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.TypeDeclarations.Shared;
 

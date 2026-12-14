@@ -382,7 +382,7 @@ var
   mOutput: TArray<string>;
 begin
   // Der letzte Commit, der vor dem Stichtag liegt; git liest die Zeit als Ortszeit.
-  mOutput := Git(['rev-list', '-1', '--before=' + FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', ANow - ADays), 'HEAD']);
+  mOutput := Git(['rev-list', '-1', '--before=' + FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', ANow - ADays, TFormatSettings.Invariant), 'HEAD']);
   Result := cEmptyTree;
   if (Length(mOutput) > 0) and (Trim(mOutput[0]) <> '') then
   begin

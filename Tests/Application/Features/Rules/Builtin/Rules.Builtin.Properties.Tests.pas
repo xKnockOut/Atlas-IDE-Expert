@@ -71,7 +71,8 @@ uses
   Rules.Profiles,
   Rules.Checker,
   Atlas.Tests.TextEdits,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Rules.Builtin.Properties.Shared;
 
 /// <summary>Unit mit einer Klasse TKunde aus AMembers; ABodies im implementation-Teil.</summary>
 function Kunden(const AMembers, ABodies: string): string;

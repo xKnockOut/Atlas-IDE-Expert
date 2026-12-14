@@ -49,7 +49,6 @@ type
 implementation
 
 uses
-  System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Index.Contract,

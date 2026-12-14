@@ -63,23 +63,9 @@ procedure RegisterConstantRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Contract,
-  System.StrUtils,
-  System.Generics.Collections,
-  Atlas.Common.Pascal.TokenCursor,
-  Rules.Derived,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.ConstantValues,
-  Rules.TypedScope,
-  Rules.Builtin.Constants.Types,
   Rules.Builtin.Constants.TypedConstants,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Constants.ConstantExpressionError,
   Rules.Builtin.Constants.DefaultParameterInvalid,
   Rules.Builtin.Constants.Shared;

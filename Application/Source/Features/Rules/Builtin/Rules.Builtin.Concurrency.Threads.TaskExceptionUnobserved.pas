@@ -28,12 +28,8 @@ uses
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
-  Atlas.Common.Pascal.DeclaredTypes,
-  Atlas.Common.Semantics.Ancestry,
-  Rules.Derived,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Concurrency.Syntax,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Concurrency.Threads.Shared;

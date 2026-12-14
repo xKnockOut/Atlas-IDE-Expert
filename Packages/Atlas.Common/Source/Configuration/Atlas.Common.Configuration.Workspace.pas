@@ -131,7 +131,6 @@ type
 implementation
 
 uses
-  System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes;

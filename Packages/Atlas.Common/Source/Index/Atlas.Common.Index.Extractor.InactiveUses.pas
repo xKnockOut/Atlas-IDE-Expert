@@ -48,7 +48,7 @@ type
     function Run: TArray<string>;
   end;
 
-/// <summary>Anfang eines Namens in uses: Bezeichner oder & (maskierter Bezeichner).</summary>
+/// <summary>Anfang eines Namens in uses: Bezeichner oder &amp; (maskierter Bezeichner).</summary>
 function IsNameStart(AChar: Char): Boolean;
 begin
   Result := (AChar = '&') or TTextChars.IsIdentStart(AChar);

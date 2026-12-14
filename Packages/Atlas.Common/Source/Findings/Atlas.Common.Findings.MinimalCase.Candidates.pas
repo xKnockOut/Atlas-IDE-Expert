@@ -14,7 +14,6 @@
 interface
 
 uses
-  System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree;
 
 type
@@ -49,7 +48,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  System.Generics.Collections;
 
 const
   cLevelSections = 0;

@@ -44,7 +44,6 @@ implementation
 
 uses
   System.StrUtils,
-  System.RegularExpressions,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,

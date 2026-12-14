@@ -15,7 +15,6 @@ interface
 
 uses
   System.SysUtils,
-  System.StrUtils,
   System.Math,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
@@ -61,7 +60,8 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Configuration.Contract,
+  System.StrUtils;
 
 function CommentBody(const AText: string): string;
 begin

@@ -72,7 +72,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,

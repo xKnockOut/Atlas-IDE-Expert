@@ -7,8 +7,7 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  Atlas.Common.Semantics.OrdinalConstants,
-  Atlas.Common.Semantics.ConstantValues;
+  Atlas.Common.Semantics.OrdinalConstants;
 
 const
   cSignedUnsignedMixRuleId = 'signed-unsigned-mix';
@@ -24,20 +23,16 @@ implementation
 
 uses
   Rules.Registry,
-  Atlas.Common.Index.NameFacts,
   System.StrUtils,
   System.Generics.Collections,
   Rules.Derived,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.Constants.Types,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Conversions.Shared;

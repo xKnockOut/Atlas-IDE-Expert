@@ -56,7 +56,6 @@ uses
   Rules.Derived,
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,

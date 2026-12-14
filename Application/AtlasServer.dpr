@@ -643,6 +643,7 @@ uses
   Shell.Mcp in 'Source\Shell\Shell.Mcp.pas',
   Editing.DocumentLinks in 'Source\Features\Editing\Editing.DocumentLinks.pas',
   Editing.MethodOrder.Arrangement in 'Source\Features\Editing\Editing.MethodOrder.Arrangement.pas',
+  Editing.MethodOrder.Types in 'Source\Features\Editing\Editing.MethodOrder.Types.pas',
   Editing.MethodOrder.Blocks in 'Source\Features\Editing\Editing.MethodOrder.Blocks.pas',
   Editing.MethodOrder.Headers in 'Source\Features\Editing\Editing.MethodOrder.Headers.pas',
   Editing.MethodOrder.Placement in 'Source\Features\Editing\Editing.MethodOrder.Placement.pas',

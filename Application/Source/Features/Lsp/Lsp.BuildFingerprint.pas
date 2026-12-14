@@ -25,7 +25,6 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  System.Generics.Defaults,
   Atlas.Common.Index.Contract,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.UsesLocator,
@@ -117,7 +116,8 @@ uses
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Options,
   Atlas.Common.RuntimeFiles.Hashes,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  System.Generics.Defaults;
 
 {$SCOPEDENUMS ON}
 

@@ -99,7 +99,6 @@ uses
   Atlas.Common.Pascal.TreeCache,
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Collections,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,

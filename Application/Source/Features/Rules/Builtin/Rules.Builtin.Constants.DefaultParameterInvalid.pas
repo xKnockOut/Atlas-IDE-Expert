@@ -7,8 +7,6 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  Atlas.Common.Semantics.OrdinalConstants,
-  Atlas.Common.Semantics.ConstantValues,
   Rules.Builtin.Constants.TypedConstants;
 
 const
@@ -27,19 +25,14 @@ uses
   Rules.Registry,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.Pascal.TokenCursor,
   Rules.Derived,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Rules.TypedScope,
-  Rules.Builtin.Constants.Types,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Constants.Shared;

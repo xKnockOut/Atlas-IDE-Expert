@@ -96,7 +96,9 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.Preprocessor;
+  Atlas.Common.Pascal.Preprocessor,
+  Atlas.Common.Pascal.Preprocessor.Run,
+  Atlas.Common.Pascal.Preprocessor.Shared;
 
 function Options(const ADefines: array of string): TPreprocessorOptions;
 var

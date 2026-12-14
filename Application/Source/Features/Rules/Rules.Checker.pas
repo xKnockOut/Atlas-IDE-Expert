@@ -23,7 +23,6 @@ uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Atlas.Common.Findings.Scopes,
@@ -140,7 +139,8 @@ uses
   Atlas.Common.Pascal.LanguageFeatures,
   Rules.Engine,
   Atlas.Common.Localization.Texts,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Pascal.Preprocessor;
 
 {$SCOPEDENUMS ON}
 

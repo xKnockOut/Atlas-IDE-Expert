@@ -51,17 +51,7 @@ procedure RegisterGenericRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Contract,
-  System.StrUtils,
-  System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Semantics.NameResolver,
-  Rules.Derived,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Generics.GenericConstraintViolated,
   Rules.Builtin.Generics.GenericInferenceFailed,
   Rules.Builtin.Generics.Shared;

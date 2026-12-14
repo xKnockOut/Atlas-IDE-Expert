@@ -23,7 +23,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.ClassLayout.Edits,
   Atlas.Common.CodeActions.Contract;
 
 const
@@ -65,7 +64,8 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.MemberTransfer,
   Atlas.Common.Documents.TextChanges,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.ClassLayout.Edits;
 
 {$SCOPEDENUMS ON}
 

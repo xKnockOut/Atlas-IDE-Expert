@@ -35,7 +35,6 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.GuardFree,
-  Lsp.CompletionCollector,
   Atlas.Common.Semantics.EnclosingTypes,
   Atlas.Common.Localization.Texts;
 

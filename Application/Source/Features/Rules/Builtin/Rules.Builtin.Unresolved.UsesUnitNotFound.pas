@@ -8,9 +8,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
-  Rules.Contract,
-  System.Generics.Collections,
-  Atlas.Common.Pascal.UsesClauses;
+  Rules.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -47,26 +45,23 @@ implementation
 uses
   Rules.Registry,
   Atlas.Common.Pascal.TokenCursor,
-  Rules.Derived,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Defaults,
   Atlas.Text.Lines,
   Atlas.Text.Fuzzy,
-  Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Projects.DprojEditor,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.SystemIntrinsics,
   Atlas.Common.Semantics.UnresolvedNames,
-  Atlas.Common.Semantics.FreeRoutineMembers,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
   Rules.Trees,
-  Rules.Builtin.Unresolved.Shared;
+  Rules.Builtin.Unresolved.Shared,
+  System.Generics.Collections,
+  Atlas.Common.Pascal.UsesClauses;
 
 { TUsesUnitNotFoundRule }
 function TUsesUnitNotFoundRule.Descriptor: TRuleDescriptor;

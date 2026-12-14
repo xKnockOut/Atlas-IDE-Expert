@@ -6,8 +6,6 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Localization.Texts;
 
@@ -82,13 +80,7 @@ uses
   System.JSON,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.RoutineBody,
-  Atlas.Common.Pascal.DeclaredTypes,
-  Atlas.Common.Semantics.Ancestry,
-  Rules.Derived,
-  Rules.Builtin.Concurrency.Syntax,
-  Atlas.Common.Findings.Contract;
+  Rules.Builtin.Concurrency.Syntax;
 
 { Gemeinsam für FreeOnTerminate }
 /// <summary>Ist ANode der Bezeichner True?</summary>

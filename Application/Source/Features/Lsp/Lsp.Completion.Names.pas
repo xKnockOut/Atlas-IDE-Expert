@@ -41,7 +41,6 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.NameSuggestions,
-  Lsp.CompletionCollector,
   Atlas.Text.Lines;
 
 /// <summary>Der Name, der an der Namensposition ASite schon steht; '' ohne.</summary>

@@ -32,7 +32,6 @@ uses
   Atlas.Common.Todos.Contract,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Diagnostics.CheckMemory,
-  Atlas.Common.Checks.OrderedRun,
   Core.CommandLine,
   Core.VersionControlChanges,
   Core.WorkspaceGroup,
@@ -148,7 +147,8 @@ uses
   Core.Linter.IndexCoverage,
   Core.Linter.IndexVerify,
   Core.Linter.Reports,
-  Atlas.Common.Checks.Contract;
+  Atlas.Common.Checks.Contract,
+  Atlas.Common.Checks.OrderedRun;
 
 { TLinterCheck }
 

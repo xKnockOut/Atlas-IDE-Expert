@@ -6,7 +6,6 @@ interface
 
 uses
   Rules.Contract,
-  Atlas.Common.Semantics.ConstantValues,
   Rules.Builtin.Constants;
 
 const
@@ -28,7 +27,6 @@ uses
   Rules.Registry,
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -38,7 +36,6 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Rules.TypedScope,
   Atlas.Common.Pascal.EnumTables,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
   Rules.Trees,

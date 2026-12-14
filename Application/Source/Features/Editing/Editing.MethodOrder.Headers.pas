@@ -5,10 +5,9 @@
 interface
 
 uses
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TypeComments,
-  Editing.MethodOrder,
+  Editing.MethodOrder.Types,
   Editing.MethodOrder.Blocks;
 
 type
@@ -79,11 +78,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
   System.Generics.Collections,
   System.Math,
-  Atlas.Text.Lines,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,

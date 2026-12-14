@@ -9,14 +9,11 @@ uses
   Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Registry,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Dfm.Contract,
-  Atlas.Common.Dfm.FormModel,
-  Rules.Derived,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract;
 
@@ -201,7 +198,10 @@ implementation
 uses
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Dfm.Parser,
-  Rules.Trees;
+  Rules.Trees,
+  System.Generics.Collections,
+  Atlas.Common.Dfm.FormModel,
+  Rules.Derived;
 
 function IsBidiControl(AC: Integer): Boolean;
 begin

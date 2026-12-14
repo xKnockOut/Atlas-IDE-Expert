@@ -30,7 +30,6 @@ uses
   Atlas.Common.Diagnostics.RuntimeReport,
   Atlas.Common.Diagnostics.Contract,
   Atlas.Text.CrashReport,
-  Atlas.Text.ZipRead,
   Atlas.Text.HangReport.Package,
   Mcp.Contract.Workspace;
 

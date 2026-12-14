@@ -7,13 +7,9 @@ interface
 uses
   Rules.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Rules.Derived,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Pascal.RoutineBody,
-  Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
 
@@ -72,11 +68,11 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.JSON,
-  System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Rules.Builtin.Generics.Shared,
   Rules.Builtin.Generics.GenericConstraintViolated,
-  Rules.Trees;
+  Rules.Trees,
+  Rules.Derived;
 
 /// <summary>Methode bzw. Routine einer Aufrufanweisung (Break, Q.Next, Q.Insert(…)); AReceiver ist der Text vor
 /// dem Punkt, AArguments die Zahl der Argumente. '' bei anderen Anweisungen.</summary>

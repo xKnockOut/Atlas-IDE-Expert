@@ -38,7 +38,6 @@ uses
   System.Generics.Defaults,
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Uris,
-  Lsp.CompletionCollector,
   Atlas.Common.Completion.SymbolKinds;
 
 const
