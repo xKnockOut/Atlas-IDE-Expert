@@ -75,6 +75,9 @@ type
     class function Parse(const AText, AFileName, ARoot: string): TAtlasTeamSettings; static;
   end;
 
+/// <summary>Ordner von AFileName (Trenner „\“ oder „/“); '' ohne.</summary>
+function FolderOf(const AFileName: string): string;
+
 implementation
 
 uses
@@ -104,7 +107,6 @@ begin
   Result := StartsText('http://', AText) or StartsText('https://', AText);
 end;
 
-/// <summary>Ordner von AFileName (Trenner „\“ oder „/“); '' ohne.</summary>
 function FolderOf(const AFileName: string): string;
 var
   mIndex: Integer;
