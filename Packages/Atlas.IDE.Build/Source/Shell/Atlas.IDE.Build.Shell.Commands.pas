@@ -48,7 +48,6 @@ uses
   Atlas.IDE.Build.Shell.GroupOrder,
   Atlas.IDE.Build.Shell.DcuCheck,
   Atlas.IDE.Build.Shell.Parts,
-  Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
@@ -523,7 +522,7 @@ begin
     AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.WelcomeQuickReasonOff);
     Exit(False);
   end;
-  Result := TAtlasBuildShellTasks.Current.RunInProject(AProject, AName, '', AReason, TAtlasTaskTrustKind.Manual);
+  Result := TAtlasBuildShellTasks.RunByHand(AProject, AName, AReason);
 end;
 
 function TaskSetupOffered(AProject: string): Boolean;

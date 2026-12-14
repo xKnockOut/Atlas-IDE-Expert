@@ -25,6 +25,9 @@ type
     class function Current: TAtlasTaskRunner; static;
     /// <summary>Namen der Projektaufgaben von AProject; ohne laufenden Teil Tasks keine.</summary>
     class function TaskNames(const AProject: string): TArray<string>; static;
+    /// <summary>Aufgabe AName des Projekts AProject von Hand starten (ohne Frage nach Zustimmung); False mit Grund.
+    /// Der Teil Tasks muss laufen.</summary>
+    class function RunByHand(const AProject, AName: string; out AReason: string): Boolean; static;
     /// <summary>Meldung in der Meldungsansicht (Gruppe Atlas); AShow bringt die Ansicht nach vorn (#2298).</summary>
     class procedure Announce(const AText: string; AShow: Boolean); static;
   end;
@@ -392,6 +395,11 @@ begin
   begin
     Result := GRunner.TaskNamesOf(AProject);
   end;
+end;
+
+class function TAtlasBuildShellTasks.RunByHand(const AProject, AName: string; out AReason: string): Boolean;
+begin
+  Result := GRunner.RunInProject(AProject, AName, '', AReason, TAtlasTaskTrustKind.Manual);
 end;
 
 class procedure TAtlasBuildShellTasks.Announce(const AText: string; AShow: Boolean);
