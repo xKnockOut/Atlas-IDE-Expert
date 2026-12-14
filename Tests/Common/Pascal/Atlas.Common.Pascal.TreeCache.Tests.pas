@@ -32,6 +32,9 @@ type
     procedure MoreErrorsComparesBothSidesAlike;
   end;
 
+/// <summary>Ordner über der Test-exe, der Packages enthält; '' ohne (auch für den Wächter in AtomicFile.Tests).</summary>
+function SourceRoot: string;
+
 implementation
 
 uses
@@ -70,7 +73,6 @@ begin
   Result := TTextDocument.Create('file:///c:/a.pas', 'objectpascal', AVersion, AText);
 end;
 
-/// <summary>Ordner über der Test-exe, der Packages enthält; '' ohne.</summary>
 function SourceRoot: string;
 var
   mDirectory: string;

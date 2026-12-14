@@ -103,7 +103,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Documents.AtomicFile,
-  Atlas.Common.Documents.FileEncoding;
+  Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Pascal.TreeCache.Tests;
 
 function RefusingReplacer: TFileReplacer;
 begin
@@ -174,27 +175,6 @@ const
     'Atlas.Windows.Updates.Adapters.Builder.pas',
     // Bestand: Updater-Prozess (Atlas.Windows ohne Plugin-Units); MoveFile ersetzt in einem Schritt.
     'Atlas.Windows.Updates.Adapters.Files.pas');
-
-/// <summary>Verzeichnis über der Test-EXE, das den Ordner Packages enthält; '' ohne Quelltexte.</summary>
-function SourceRoot: string;
-var
-  mDirectory: string;
-begin
-  Result := '';
-  mDirectory := ExtractFileDir(ParamStr(0));
-  while mDirectory <> '' do
-  begin
-    if TDirectory.Exists(TPath.Combine(mDirectory, 'Packages')) then
-    begin
-      Exit(mDirectory);
-    end;
-    if ExtractFileDir(mDirectory) = mDirectory then
-    begin
-      Break;
-    end;
-    mDirectory := ExtractFileDir(mDirectory);
-  end;
-end;
 
 /// <summary>Schreibt die Unit AFileName direkt (außerhalb von Kommentar- und Textzeilen)?</summary>
 function WritesDirectly(const AFileName: string): Boolean;
