@@ -366,7 +366,8 @@ begin
       try
         mUri := TDocumentUris.FromPath(mName);
         mChanges := Result.GetValue<TJSONObject>('changes');
-        mChanges.AddPair(mUri, mPart.GetValue<TJSONObject>('changes').GetValue<TJSONValue>(mUri).Clone as TJSONValue);
+        // Die URI nicht über GetValue<T> holen: das liest den Namen als JSON-Pfad und trennt an '.'.
+        mChanges.AddPair(mUri, mPart.GetValue<TJSONObject>('changes').GetValue(mUri).Clone as TJSONValue);
       finally
         mPart.Free;
       end;

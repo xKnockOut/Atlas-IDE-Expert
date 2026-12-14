@@ -92,8 +92,9 @@ begin
     mUri := TDocumentUris.FromPath(mOther.FileName);
     mOtherEdit := TApplyEdit.TextEdits(mOther.FileName, TTextChanges.Diff(mOther.OldText, mOther.NewText));
     try
+      // Die URI nicht über GetValue<T> holen: das liest den Namen als JSON-Pfad und trennt an '.'.
       mChanges.AddPair(mUri,
-        mOtherEdit.GetValue<TJSONObject>('changes').GetValue<TJSONValue>(mUri).Clone as TJSONValue);
+        mOtherEdit.GetValue<TJSONObject>('changes').GetValue(mUri).Clone as TJSONValue);
     finally
       mOtherEdit.Free;
     end;
