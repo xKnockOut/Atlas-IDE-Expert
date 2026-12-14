@@ -149,6 +149,9 @@ type
     function NewProjects: Boolean;
     /// <summary>Baum zeigen, warten oder nach der Frist das unbekannte Projekt melden.</summary>
     function Step(const ATree: TAtlasDocTreeInfo): TAtlasDocTreeWaitStep;
+    /// <summary>Steht die Meldung „Projekt dem Server nicht bekannt“? Dann ersetzt keine Nachfrage sie durch
+    /// „Doku wird geladen …“.</summary>
+    function ProjectUnknown: Boolean;
   end;
 
   TDocBrowserState = class
@@ -159,9 +162,6 @@ type
     FOutline: TAtlasDocOutline;
     FHasTree: Boolean;
     FTreePending: Boolean;
-    /// <summary>Steht die Meldung „Projekt dem Server nicht bekannt“? Dann ersetzt keine Nachfrage sie durch
-    /// „Doku wird geladen …“.</summary>
-    FProjectUnknown: Boolean;
     /// <summary>Gezeigte Seite.</summary>
     FPage: TAtlasDocPage;
     FHasPage: Boolean;
@@ -663,6 +663,11 @@ begin
   Result := FWait.Step(False, ATree.Covers(ExpectedProject));
 end;
 
+function TDocTreePoll.ProjectUnknown: Boolean;
+begin
+  Result := FWait.Unknown;
+end;
+
 procedure TDocTreePoll.Later(ASlow: Boolean);
 begin
   FTimer.Enabled := False;
@@ -766,7 +771,7 @@ begin
     Exit;
   end;
   FTreePending := True;
-  if not FProjectUnknown then
+  if not FTreePoll.ProjectUnknown then
   begin
     CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Loading));
   end;
@@ -800,8 +805,7 @@ begin
   // nicht kennt, und das Fenster fragt langsamer.
   mStep := FTreePoll.Step(mTree);
   mWait := mStep <> TAtlasDocTreeWaitStep.Show;
-  FProjectUnknown := (mStep = TAtlasDocTreeWaitStep.Unknown) and not FHasTree;
-  if FProjectUnknown then
+  if (mStep = TAtlasDocTreeWaitStep.Unknown) and not FHasTree then
   begin
     CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Fmt(TAtlasDocBrowserTextId.UnknownProject,
       [TAtlasIdeFiles.ActiveProjectFile]));
@@ -846,8 +850,8 @@ begin
   FPage := Default(TAtlasDocPage);
   FHasPage := False;
   FHasTree := False;
-  FProjectUnknown := False;
-  FOutline.SetTree(Default(TAtlasDocTreeInfo));
+  FOutline.SetTree
+(Default(TAtlasDocTreeInfo));
   FLink.Forget;
 
   if CurrentFrame <> nil then

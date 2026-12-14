@@ -30,6 +30,7 @@ type
     FClock: TAtlasDocTreeClock;
     FWaiting: Boolean;
     FSince: UInt64;
+    FUnknown: Boolean;
   public
     /// <summary>AClock nil: TThread.GetTickCount64.</summary>
     constructor Create(const AClock: TAtlasDocTreeClock);
@@ -38,6 +39,9 @@ type
     /// <summary>Schritt zur Antwort: APending = Server rechnet noch, ACovers = Baum nennt das aktive Projekt.
     /// </summary>
     function Step(APending, ACovers: Boolean): TAtlasDocTreeWaitStep;
+    /// <summary>Lieferte der letzte Step Unknown (Meldung steht)? Restart und ein passender Baum löschen es.
+    /// </summary>
+    property Unknown: Boolean read FUnknown;
   end;
 
 implementation
@@ -69,6 +73,7 @@ end;
 procedure TAtlasDocTreeWait.Restart;
 begin
   FWaiting := False;
+  FUnknown := False;
 end;
 
 function TAtlasDocTreeWait.Step(APending, ACovers: Boolean): TAtlasDocTreeWaitStep;
@@ -78,6 +83,7 @@ begin
   if ACovers and not APending then
   begin
     FWaiting := False;
+    FUnknown := False;
     Exit(TAtlasDocTreeWaitStep.Show);
   end;
   mNow := FClock();
@@ -86,11 +92,13 @@ begin
     FWaiting := True;
     FSince := mNow;
   end;
-  if mNow - FSince < cDeadlineMs then
+  FUnknown := mNow - FSince >= cDeadlineMs;
+  if not FUnknown then
   begin
     Exit(TAtlasDocTreeWaitStep.Wait);
   end;
   Result := TAtlasDocTreeWaitStep.Unknown;
+
 end;
 
 end.

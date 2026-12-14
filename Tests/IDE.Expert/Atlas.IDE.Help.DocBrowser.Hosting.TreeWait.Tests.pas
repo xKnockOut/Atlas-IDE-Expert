@@ -103,7 +103,10 @@ begin
     mWait.Step(True, False);
     FNow := FNow + TAtlasDocTreeWait.cDeadlineMs;
     Assert.AreEqual(Ord(TAtlasDocTreeWaitStep.Unknown), Ord(mWait.Step(True, False)));
+    Assert.IsTrue(mWait.Unknown, 'Meldung steht');
     mWait.Restart;
+    Assert.IsFalse(mWait.Unknown, 'nach dem Projektwechsel ohne Meldung');
+
     Assert.AreEqual(Ord(TAtlasDocTreeWaitStep.Wait), Ord(mWait.Step(True, False)), 'neues Projekt');
   finally
     mWait.Free;
