@@ -448,6 +448,7 @@
         <DCCReference Include="Common\RuntimeFiles\Atlas.Common.RuntimeFiles.Locations.Tests.pas"/>
         <DCCReference Include="Common\ExeSize\Atlas.Common.ExeSize.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Tests.pas"/>
+        <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Bundled.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Format.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Details.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Problems.Tests.pas"/>

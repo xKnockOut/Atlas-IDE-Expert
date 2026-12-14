@@ -3,7 +3,8 @@
 // Komponenten der Stückliste (#3613) aus den Units der Hülle und den Laufzeitdateien:
 //
 //   Installation   je Bibliotheksgruppe eine Komponente (Delphi RTL, VCL, FMX, FireDAC, Indy …), Lieferant
-//                  Embarcadero, Version der Installation, Lizenz "Embarcadero EULA" (nur als Name)
+//                  Embarcadero, Version der Installation, Lizenz "Embarcadero EULA" (nur als Name); mitgelieferte
+//                  Fremdbibliotheken (DUnitX, Indy, Skia4Delphi …) mit eigenem Lieferanten und eigener Lizenz (#3894)
 //   Bibliothek     je Bibliothekswurzel eine Komponente (der oberste Ordner der Bibliothek)
 //   Projektgruppe  je Package der Projektgruppe eine Komponente mit seiner Versionsinformation
 //   Laufzeitdateien  Laufzeit-Packages und DLLs mit Dateiversion und SHA-256
@@ -54,6 +55,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Projects.Paths,
+  Atlas.Common.Sbom.Bundled,
   Atlas.Common.Sbom.Details,
   Atlas.Common.Sbom.Groups;
 
@@ -122,11 +124,19 @@ begin
 end;
 
 function InstallationComponent(const AGroup: string; const AInputs: TSbomInputs): TSbomComponent;
+var
+  mBundled: TSbomBundledLibrary;
 begin
   Result := NewComponent(TSbomComponentKind.Installation, AGroup);
   Result.Version := AInputs.BdsVersion;
   Result.Supplier := TSbomComponents.cSupplierInstallation;
   Result.LicenseName := TSbomComponents.cLicenseInstallation;
+  if TSbomBundled.Find(AGroup, mBundled) then
+  begin
+    Result.Supplier := mBundled.Supplier;
+    Result.LicenseId := mBundled.License;
+    Result.LicenseName := '';
+  end;
   if Result.Version = '' then
   begin
     AddNote(Result, TSbomNotes.cVersionUnknown);

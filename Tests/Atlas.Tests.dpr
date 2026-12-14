@@ -321,6 +321,7 @@ uses
   Atlas.Common.RuntimeFiles.Locations.Tests in 'Common\RuntimeFiles\Atlas.Common.RuntimeFiles.Locations.Tests.pas',
   Atlas.Common.ExeSize.Tests in 'Common\ExeSize\Atlas.Common.ExeSize.Tests.pas',
   Atlas.Common.Sbom.Tests in 'Common\Sbom\Atlas.Common.Sbom.Tests.pas',
+  Atlas.Common.Sbom.Bundled.Tests in 'Common\Sbom\Atlas.Common.Sbom.Bundled.Tests.pas',
   Atlas.Common.Sbom.Format.Tests in 'Common\Sbom\Atlas.Common.Sbom.Format.Tests.pas',
   Atlas.Common.Sbom.Details.Tests in 'Common\Sbom\Atlas.Common.Sbom.Details.Tests.pas',
   Atlas.Common.Sbom.Problems.Tests in 'Common\Sbom\Atlas.Common.Sbom.Problems.Tests.pas',

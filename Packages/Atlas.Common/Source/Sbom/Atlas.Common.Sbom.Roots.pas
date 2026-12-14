@@ -43,6 +43,9 @@ type
     /// <summary>Setzt bei Units ohne Wurzel (Origin Library_, Root '') die Wurzel nach dem Ordner der Unit: Liegt
     /// ein Ordner in einem anderen, gilt der äußere; sonst bildet der Ordner selbst die Wurzel.</summary>
     class procedure Merge(var AUnits: TArray<TSbomUnit>); static;
+    /// <summary>Paketordner eines GetIt-Pakets (…\CatalogRepository\Paket-1.0), in dem AFolder liegt; '' außerhalb
+    /// von CatalogRepository (#3894).</summary>
+    class function CatalogPackageOf(const AFolder: string): string; static;
   end;
 
 implementation
@@ -221,6 +224,28 @@ begin
     end;
   finally
     mFolders.Free;
+  end;
+end;
+
+
+class function TSbomRoots.CatalogPackageOf(const AFolder: string): string;
+const
+  cCatalog = '\catalogrepository\';
+var
+  mFolder: string;
+  mStart, mStop: Integer;
+begin
+  Result := '';
+  mFolder := TProjectPaths.Normalize(AFolder).Replace('/', '\') + '\';
+  mStart := Pos(cCatalog, LowerCase(mFolder));
+  if mStart = 0 then
+  begin
+    Exit;
+  end;
+  mStop := PosEx('\', mFolder, mStart + Length(cCatalog));
+  if mStop > mStart + Length(cCatalog) then
+  begin
+    Result := Copy(mFolder, 1, mStop - 1);
   end;
 end;
 

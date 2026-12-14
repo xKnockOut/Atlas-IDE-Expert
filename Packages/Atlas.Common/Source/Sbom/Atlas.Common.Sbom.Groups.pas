@@ -3,9 +3,13 @@
 // Bibliotheksgruppen der Delphi-Installation (#3613): Zu welcher Komponente der Stückliste gehört eine Unit oder
 // ein Package der Installation (Delphi RTL, VCL, FMX, FireDAC, Indy …)? Entschieden wird am Namen, damit die
 // Zuordnung auch ohne Installation gilt (CI unter Linux): erst der Namensraum (Vcl.Forms), dann die alten Namen
-// ohne Namensraum (Forms, SysUtils) und Indy (IdHTTP).
+// ohne Namensraum (Forms, SysUtils). Mitgelieferte Fremdbibliotheken (DUnitX, Indy, Skia4Delphi, Box2D, DUnit)
+// bilden eigene Gruppen; ihre Tabelle steht in Atlas.Common.Sbom.Bundled (#3894).
 
 interface
+
+uses
+  Atlas.Common.Sbom.Bundled;
 
 type
   TSbomGroups = class
@@ -22,7 +26,7 @@ type
     cWeb = 'Delphi Web';
     cIbx = 'Delphi IBX';
     cBde = 'Delphi BDE';
-    cIndy = 'Indy';
+    cIndy = TSbomBundled.cIndy;
   public
     /// <summary>Gruppe der Unit AUnitName; '' bei Namen, die nicht zur Installation gehören.</summary>
     class function OfUnit(const AUnitName: string): string; static;
@@ -119,13 +123,6 @@ begin
   end;
 end;
 
-/// <summary>Indy ohne Namensraum: Id gefolgt von einem Großbuchstaben (IdHTTP, IdGlobal).</summary>
-function IsIndyName(const AName: string): Boolean;
-begin
-  Result := (Length(AName) > 2) and StartsStr('Id', AName) and CharInSet(AName[3], ['A'..'Z']) and
-    (Pos('.', AName) = 0);
-end;
-
 { TSbomGroups }
 
 class function TSbomGroups.OfUnit(const AUnitName: string): string;
@@ -134,7 +131,11 @@ var
   mNamespace: string;
   mEntry: TNamespaceGroup;
 begin
-  Result := '';
+  Result := TSbomBundled.OfUnit(AUnitName);
+  if Result <> '' then
+  begin
+    Exit;
+  end;
   mDot := Pos('.', AUnitName);
   if mDot > 1 then
   begin
@@ -148,11 +149,7 @@ begin
     end;
     Exit;
   end;
-  if IsIndyName(AUnitName) then
-  begin
-    Result := cIndy;
-  end
-  else if Listed(AUnitName, cLegacyRuntime) then
+  if Listed(AUnitName, cLegacyRuntime) then
   begin
     Result := cRuntime;
   end
@@ -171,6 +168,11 @@ var
   mPath: string;
 begin
   mPath := '\' + LowerCase(AInstallPath.Replace('/', '\'));
+  Result := TSbomBundled.OfInstallPath(AInstallPath);
+  if Result <> '' then
+  begin
+    Exit;
+  end;
   Result := cRuntime;
   if Pos('\vcl\', mPath) > 0 then
   begin
@@ -183,10 +185,6 @@ begin
   else if Pos('\firedac\', mPath) > 0 then
   begin
     Result := cFireDac;
-  end
-  else if Pos('\indy', mPath) > 0 then
-  begin
-    Result := cIndy;
   end
   else if Pos('\datasnap\', mPath) > 0 then
   begin

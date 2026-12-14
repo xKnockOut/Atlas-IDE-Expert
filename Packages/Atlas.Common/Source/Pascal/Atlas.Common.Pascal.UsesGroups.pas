@@ -27,7 +27,8 @@ type
     class function OfFile(const AUnitName: string; const AFile: TUsesUnitFile): TUsesGroup; static;
     /// <summary>Liegt AFileName in einer Delphi-Installation: unter ABdsRoot oder unter einem anderen
     /// "…\Embarcadero\Studio\&lt;Version&gt;\" (Suchpfad auf die Quellen einer anderen Version)? AInstallPath ist dann
-    /// der Pfad darunter (source\rtl\common\System.Classes.pas).</summary>
+    /// der Pfad darunter (source\rtl\common\System.Classes.pas). GetIt-Pakete unter "…\CatalogRepository\" zählen
+    /// nicht zur Installation, sondern als Bibliothek (#3894).</summary>
     class function InstallPathOf(const AFileName, ABdsRoot: string; out AInstallPath: string): Boolean; static;
     /// <summary>Kommentartext der Gruppe in der aktuellen Sprache, z. B. "{ System }".</summary>
     class function LabelOf(AGroup: TUsesGroup): string; static;
@@ -148,6 +149,10 @@ var
 begin
   AInstallPath := '';
   mPath := AFileName.Replace('/', '\');
+  if ContainsText(mPath, '\CatalogRepository\') then
+  begin
+    Exit(False);
+  end;
   mRoot := ABdsRoot.Replace('/', '\');
   if (mRoot <> '') and not EndsStr('\', mRoot) then
   begin

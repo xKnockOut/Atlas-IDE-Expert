@@ -267,6 +267,7 @@ contains
   Atlas.Common.ExeSize.Map in 'Source\ExeSize\Atlas.Common.ExeSize.Map.pas',
   Atlas.Common.ExeSize.Report in 'Source\ExeSize\Atlas.Common.ExeSize.Report.pas',
   Atlas.Common.Sbom.Contract in 'Source\Sbom\Atlas.Common.Sbom.Contract.pas',
+  Atlas.Common.Sbom.Bundled in 'Source\Sbom\Atlas.Common.Sbom.Bundled.pas',
   Atlas.Common.Sbom.Groups in 'Source\Sbom\Atlas.Common.Sbom.Groups.pas',
   Atlas.Common.Sbom.Details in 'Source\Sbom\Atlas.Common.Sbom.Details.pas',
   Atlas.Common.Sbom.Roots in 'Source\Sbom\Atlas.Common.Sbom.Roots.pas',
