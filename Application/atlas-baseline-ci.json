@@ -1305,15 +1305,6 @@
       "routine": "implementation",
       "context": "7371e848",
       "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Mcp.ServerSetup.pas",
-      "rule": "create-to-const-interface-param",
-      "fingerprint": "470471a3",
-      "count": 1,
-      "routine": "BeforeToolCallOf",
-      "context": "9d1c7e0d",
-      "reason": "R-02, Behebung durch eigenen Auftrag; Eintrag fällt danach mit --prune-baseline weg (#119)"
     }
   ]
 }

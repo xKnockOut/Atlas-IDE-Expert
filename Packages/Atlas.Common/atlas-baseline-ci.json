@@ -327,15 +327,6 @@
     },
     {
       "path": "Source/Projects/Atlas.Common.Projects.UnitSources.Report.pas",
-      "rule": "extractfile-forward-slash",
-      "fingerprint": "9ca3b563",
-      "count": 1,
-      "routine": "Description",
-      "context": "44595a86",
-      "reason": "F-15, Behebung durch eigenen Auftrag (#119)"
-    },
-    {
-      "path": "Source/Projects/Atlas.Common.Projects.UnitSources.Report.pas",
       "rule": "format-without-settings",
       "fingerprint": "cad0c15f",
       "count": 1,
