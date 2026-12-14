@@ -57,7 +57,6 @@ uses
   Atlas.IDE.Build.StartProfiles.Launch,
   Atlas.IDE.Build.StartProfiles.Hosting.Hook,
   Atlas.IDE.Build.StartProfiles.Hosting.FastTimer,
-  Atlas.IDE.Build.Tasks.Trust,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.ToolsApi.Debugger.ProcessEvents;
 
@@ -223,8 +222,8 @@ begin
       AReason := '';
       mRunner := AGetRunner();
       // F-13: Aufgaben des Startprofils starten von selbst, also nur mit Zustimmung des Benutzers.
-      Result := (mRunner <> nil) and mRunner.RunAutomatic(AProject, AName, ATrigger,
-        TAtlasTaskTrustKind.StartProfile, AReason);
+      Result := (mRunner <> nil) and mRunner.RunInProject(AProject, AName, ATrigger, AReason,
+        TAtlasTaskTrustKind.StartProfile);
     end;
   Result.Proceed :=
     procedure(ADebugger: Boolean)

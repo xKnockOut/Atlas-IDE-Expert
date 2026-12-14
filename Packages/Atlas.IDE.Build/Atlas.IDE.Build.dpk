@@ -128,6 +128,7 @@ contains
   Atlas.IDE.Build.Shell.TaskSaves in 'Source\Shell\Atlas.IDE.Build.Shell.TaskSaves.pas',
   Atlas.IDE.Build.Shell.StartTasks in 'Source\Shell\Atlas.IDE.Build.Shell.StartTasks.pas',
   Atlas.IDE.Build.Shell.TaskFollowers in 'Source\Shell\Atlas.IDE.Build.Shell.TaskFollowers.pas',
+  Atlas.IDE.Build.Shell.TaskLauncher in 'Source\Shell\Atlas.IDE.Build.Shell.TaskLauncher.pas',
   Atlas.IDE.Build.Shell.TaskSetup in 'Source\Shell\Atlas.IDE.Build.Shell.TaskSetup.pas',
   Atlas.IDE.Build.Shell.StartProfiles in 'Source\Shell\Atlas.IDE.Build.Shell.StartProfiles.pas',
   Atlas.IDE.Build.Shell.Commands in 'Source\Shell\Atlas.IDE.Build.Shell.Commands.pas',

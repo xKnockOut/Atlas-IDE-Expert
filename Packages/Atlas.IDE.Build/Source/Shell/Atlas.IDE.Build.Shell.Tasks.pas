@@ -44,9 +44,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.Definitions,
   Atlas.IDE.Build.Tasks.Texts,
-  Atlas.IDE.Build.Tasks.Projects,
   Atlas.IDE.Build.Tasks.Launcher,
   Atlas.IDE.Build.Tasks.Providers.Process,
   Atlas.IDE.Build.Tasks.Hosting.Output,
@@ -55,12 +53,10 @@ uses
   Atlas.IDE.Build.Tasks.Hosting.TrustDialog,
   Atlas.IDE.Build.Tasks.Trust,
   Atlas.IDE.Build.Shell.TaskFollowers,
-  Atlas.IDE.Base.Platform.Diagnostics.Edition,
+  Atlas.IDE.Build.Shell.TaskLauncher,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
-  Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Base.Platform.Problems.Controller,
-  Atlas.IDE.Base.Platform.Projects.Context,
   Atlas.ToolsApi.Files.Service;
 
 const
@@ -68,77 +64,11 @@ const
 
 var
   GRunner: TAtlasTaskRunner;
+  /// <summary>Zustimmungen für selbst startende Aufgaben (F-13); lebt länger als der Läufer.</summary>
+  GTrust: TAtlasTaskTrust;
   GTicker: TAtlasIdeTaskTicker;
   /// <summary>Teilnehmer der Projektaufgaben an den Compile-Ereignissen (#900, tasks.beforeBuild).</summary>
   GParticipant: TAtlasCompileParticipant;
-
-{ IDE-Seite des Starters }
-
-function ProjectFilesOf(const AProject: string; out ASearchPath: TArray<string>): TArray<string>;
-var
-  mProject: IOTAProject;
-  mIndex: Integer;
-begin
-  Result := nil;
-  ASearchPath := nil;
-  mProject := TAtlasIdeStartOptions.FindProject(AProject);
-  if mProject = nil then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mProject.GetModuleCount - 1 do
-  begin
-    if mProject.GetModule(mIndex).FileName <> '' then
-    begin
-      Result := Result + [mProject.GetModule(mIndex).FileName];
-    end;
-  end;
-  ASearchPath := TAtlasTaskProjects.SearchPathOf(TAtlasIdeProjectContext.Read(mProject).SearchPaths,
-    ExtractFileDir(AProject));
-end;
-
-function VariablesOf(const AProject: string): TAtlasTaskVariables;
-var
-  mServices: IOTAModuleServices;
-  mEditors: IOTAEditorServices;
-  mProject: IOTAProject;
-begin
-  Result := Default(TAtlasTaskVariables);
-  Result.ProjectDir := ExtractFileDir(AProject);
-  Result.GroupDir := Result.ProjectDir;
-  if Supports(BorlandIDEServices, IOTAModuleServices, mServices) and (mServices.MainProjectGroup <> nil) and
-    (mServices.MainProjectGroup.FileName <> '') then
-  begin
-    Result.GroupDir := ExtractFileDir(mServices.MainProjectGroup.FileName);
-  end;
-  if Supports(BorlandIDEServices, IOTAEditorServices, mEditors) and (mEditors.TopBuffer <> nil) then
-  begin
-    Result.FileName := mEditors.TopBuffer.FileName;
-  end;
-  mProject := TAtlasIdeStartOptions.FindProject(AProject);
-  if mProject <> nil then
-  begin
-    Result.Config := mProject.CurrentConfiguration;
-    Result.Platform := mProject.CurrentPlatform;
-  end;
-  Result.Bds := GetEnvironmentVariable('BDS');
-end;
-
-function LauncherHost: TAtlasTaskLauncherHost;
-begin
-  Result := Default(TAtlasTaskLauncherHost);
-  Result.VariablesOf :=
-    function(AProject: string): TAtlasTaskVariables
-    begin
-      Result := VariablesOf(AProject);
-    end;
-  Result.ProjectFilesOf := ProjectFilesOf;
-  Result.CommandLineMissing :=
-    function: Boolean
-    begin
-      Result := TAtlasIdeEdition.CommandLineMissing;
-    end;
-end;
 
 { IDE-Seite des Läufers }
 
@@ -276,7 +206,7 @@ begin
   Result := Default(TAtlasTaskRunnerHost);
   Result.Output := TAtlasIdeTaskOutput.Create(OutputTexts);
   mProcess := TAtlasTaskProcess.Create;
-  Result.NewLauncher := TAtlasTaskThreadLauncher.Factory(mProcess, LauncherHost);
+  Result.NewLauncher := TAtlasTaskThreadLauncher.Factory(mProcess, TAtlasBuildShellTaskLauncher.Host);
   Result.BindKey := BindKey;
   Result.ShowPalette :=
     procedure(const ACommands: TArray<TAtlasCommand>; const APrompt: string; const APick: TProc<string>)
@@ -306,8 +236,7 @@ begin
       Result := TAtlasIdeFiles.ReadLines(AFileName, ALines);
     end;
   // F-13: Zustimmung für selbst startende Aufgaben je Benutzer, nie im Projektordner.
-  Result.TrustStore := TAtlasTaskTrustFileStore.Create(TAtlasTaskTrust.StoreFile);
-  Result.TrustAsk := AskTrust();
+  Result.Trust := GTrust;
 end;
 
 { Andere Module }
@@ -387,6 +316,8 @@ class procedure TAtlasBuildShellTasks.Start;
 var
   mEvents: TAtlasCompileEvents;
 begin
+  GTrust := TAtlasTaskTrust.Create(TAtlasTaskTrustFileStore.Create(TAtlasTaskTrust.StoreFile), AskTrust());
+  GTrust.Unattended := TAtlasTaskTrust.UnattendedFromEnvironment;
   GRunner := TAtlasTaskRunner.Create(RunnerHost);
   GRunner.OnRebuild := RebuildAfterTasks;
   GRunner.OnFinished := TaskEnded;
@@ -441,6 +372,7 @@ begin
   try
     FreeAndNil(GRunner);
   finally
+    FreeAndNil(GTrust);
     if TAtlasProblemsController.Current <> nil then
     begin
       TAtlasProblemsController.Current.ClearTasks;

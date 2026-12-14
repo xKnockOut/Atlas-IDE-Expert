@@ -132,6 +132,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TaskSaves.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.StartTasks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TaskFollowers.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TaskLauncher.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TaskSetup.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.StartProfiles.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Commands.pas"/>

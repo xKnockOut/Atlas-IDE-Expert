@@ -92,12 +92,9 @@ type
     /// sonst ''. Fehlt die Funktion, gibt es keine Gruppe.</summary>
     GroupFileOf: TAtlasTaskGroupFileOf;
     ReadLines: TAtlasTaskReadLines;
-    /// <summary>Ablage der Zustimmungen für selbst startende Aufgaben (F-13); nil: ohne Zustimmung startet nichts
-    /// von selbst.</summary>
-    TrustStore: IAtlasTaskTrustStore;
-    /// <summary>Frage nach der Zustimmung (Shell: Dialog); fehlt sie, startet ohne gemerkte Zustimmung nichts.
-    /// </summary>
-    TrustAsk: TAtlasTaskTrustAsk;
+    /// <summary>Zustimmungen für selbst startende Aufgaben (F-13), gehört dem Aufrufer; nil: nichts startet von
+    /// selbst.</summary>
+    Trust: TAtlasTaskTrust;
   end;
 
   TAtlasTaskRunner = class
@@ -145,7 +142,6 @@ type
     FShortcuts: TAtlasTaskShortcuts;
     FLoaded: TLoaded;
     FHandlers: THandlers;
-    FTrust: TAtlasTaskTrust;
     procedure Refresh(AForce: Boolean);
     /// <summary>Die .groupproj, aus der AProject Aufgaben bekommt; '' ohne.</summary>
     function GroupFileOf(const AProject: string): string;
@@ -157,12 +153,6 @@ type
     /// <summary>Lauf AId im Projekt AKey ist fertig: Ausgabe, Verlauf, Probleme, Status, OnFinished.</summary>
     procedure RunEnded(AId: Integer; const AKey: string; const ARun: TAtlasTaskRun);
     function LastText(const AProject, AName: string): string;
-    /// <summary>Aufgaben des Projekts AProject (aktives Projekt aus dem Geladenen, sonst neu gelesen).</summary>
-    function TasksOf(const AProject: string): TAtlasTaskDefinitions;
-    /// <summary>Die Aufgaben von ATasks, die im Projekt AProject vor dem Build von selbst starten dürfen; AAsk fragt
-    /// nach der Zustimmung, sonst zählt nur die gemerkte.</summary>
-    function TrustedBeforeBuild(const AProject: string; const ATasks: TAtlasTaskDefinitions; AAsk: Boolean):
-      TAtlasTaskDefinitions;
   public
     /// <summary>AHost.NewLauncher legt den Starter der Läufe an (Shell: TAtlasTaskThreadLauncher).</summary>
     constructor Create(const AHost: TAtlasTaskRunnerHost);
@@ -181,13 +171,11 @@ type
     function RunByName(const AName: string; out AReason: string): Boolean;
     /// <summary>Aufgabe AName des Projekts AProject (Schnellaktion, auch nicht geöffnete Projekte). ATrigger: Auslöser
     /// für die Kopfzeile (z. B. „nach Speichern von A.pas“, #2299); mit Auslöser startet eine laufende Aufgabe neu,
-    /// statt zu scheitern, und die zuletzt gestartete Aufgabe bleibt, wie sie ist.</summary>
-    function RunInProject(const AProject, AName, ATrigger: string; out AReason: string): Boolean;
-    /// <summary>Wie RunInProject, aber für Aufgaben, die von selbst starten (nach dem Speichern, Startprofil;
-    /// F-13): ohne Zustimmung des Benutzers (TAtlasTaskTrust, Auslöser AKind) startet nichts, AReason sagt warum.
-    /// </summary>
-    function RunAutomatic(const AProject, AName, ATrigger: string; AKind: TAtlasTaskTrustKind;
-      out AReason: string): Boolean;
+    /// statt zu scheitern, und die zuletzt gestartete Aufgabe bleibt, wie sie ist.
+    /// AKind: Auslöser; außer Manual startet die Aufgabe von selbst und nur mit Zustimmung des Benutzers (F-13,
+    /// TAtlasTaskTrust), sonst AReason.</summary>
+    function RunInProject(const AProject, AName, ATrigger: string; out AReason: string;
+      AKind: TAtlasTaskTrustKind): Boolean;
     procedure RunChecks;
     procedure RepeatLast;
     procedure CancelAll;
@@ -213,8 +201,6 @@ type
     function Busy: Boolean;
     /// <summary>Teilnehmer der Compile-Ereignisse, der an AGet() weitergibt (nil = nichts).</summary>
     class function CreateParticipant(const AGet: TFunc<TAtlasTaskRunner>): TAtlasCompileParticipant; static;
-    /// <summary>Zustimmungen für selbst startende Aufgaben (Grant für unbeaufsichtigte Läufe).</summary>
-    property Trust: TAtlasTaskTrust read FTrust;
     property OnRebuild: TAtlasTasksRebuildFunc read FHandlers.OnRebuild write FHandlers.OnRebuild;
     property OnFinished: TAtlasTasksFinishedProc read FHandlers.OnFinished write FHandlers.OnFinished;
   end;
@@ -393,8 +379,6 @@ begin
   FFlow := TAtlasTaskFlow.Create(FLauncher, NotedOf(Self));
   FShortcuts := TAtlasTaskShortcuts.Create(AHost.BindKey);
   FLoaded.Names := TAtlasTaskNames.Create;
-  FTrust := TAtlasTaskTrust.Create(AHost.TrustStore, AHost.TrustAsk);
-  FTrust.Unattended := TAtlasTaskTrust.UnattendedFromEnvironment;
   LoadHistory(FHistory);
   Refresh(True);
 end;
@@ -406,7 +390,6 @@ begin
   FreeAndNil(FFlow);
   FLauncher := nil;
   FreeAndNil(FShortcuts);
-  FreeAndNil(FTrust);
   FreeAndNil(FLoaded.Names);
   FreeAndNil(FHistory.Data);
   // Schutznetz: Scheitert das Leeren des Registers, wird der Läufer trotzdem ganz abgebaut.
@@ -557,7 +540,7 @@ end;
 function TAtlasTaskRunner.RunByName(const AName: string; out AReason: string): Boolean;
 begin
   Refresh(False);
-  Result := RunInProject(FLoaded.Project, AName, '', AReason);
+  Result := RunInProject(FLoaded.Project, AName, '', AReason, TAtlasTaskTrustKind.Manual);
 end;
 
 /// <summary>tasks.saveBeforeRun: geänderte Dateien über ASave speichern.</summary>
@@ -569,93 +552,38 @@ begin
   end;
 end;
 
-function TAtlasTaskRunner.TasksOf(const AProject: string): TAtlasTaskDefinitions;
+function TAtlasTaskRunner.RunInProject(const AProject, AName, ATrigger: string; out AReason: string;
+  AKind: TAtlasTaskTrustKind): Boolean;
 var
+  mTasks: TAtlasTaskDefinitions;
   mIssues: TArray<string>;
+  mIndex: Integer;
 begin
+  AReason := '';
+  Result := False;
+  if not TAtlasSettings.Current.TasksEnabled then
+  begin
+    AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.WelcomeQuickReasonOff);
+    Exit;
+  end;
   if SameText(AProject, FLoaded.Project) then
   begin
-    Result := Definitions;
+    mTasks := Definitions;
   end
   else
   begin
-    Result := TAtlasTaskProjects.DefinitionsOf(AProject, GroupFileOf(AProject), mIssues);
+    mTasks := TAtlasTaskProjects.DefinitionsOf(AProject, GroupFileOf(AProject), mIssues);
   end;
-end;
-
-function TAtlasTaskRunner.RunAutomatic(const AProject, AName, ATrigger: string; AKind: TAtlasTaskTrustKind;
-  out AReason: string): Boolean;
-var
-  mTasks: TAtlasTaskDefinitions;
-  mIndex: Integer;
-begin
-  AReason := '';
-  Result := False;
-  if not TAtlasSettings.Current.TasksEnabled then
-  begin
-    AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.WelcomeQuickReasonOff);
-    Exit;
-  end;
-  mTasks := TasksOf(AProject);
   mIndex := TAtlasTasks.IndexOf(mTasks, AName);
   if mIndex < 0 then
   begin
     AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.None);
     Exit;
   end;
-  if not FTrust.Check(AProject, mTasks[mIndex], AKind) then
+  if (AKind <> TAtlasTaskTrustKind.Manual) and not TAtlasTaskTrust.Allows(FHost.Trust, AProject, mTasks[mIndex],
+    AKind) then
   begin
     AReason := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TrustRefused, [AName]);
-    Exit;
-  end;
-  Result := RunInProject(AProject, AName, ATrigger, AReason);
-end;
-
-function TAtlasTaskRunner.TrustedBeforeBuild(const AProject: string; const ATasks: TAtlasTaskDefinitions;
-  AAsk: Boolean): TAtlasTaskDefinitions;
-var
-  mTask: TAtlasTaskDefinition;
-  mAllowed: Boolean;
-begin
-  Result := nil;
-  for mTask in ATasks do
-  begin
-    if AAsk then
-    begin
-      mAllowed := FTrust.Check(AProject, mTask, TAtlasTaskTrustKind.BeforeBuild);
-    end
-    else
-    begin
-      mAllowed := FTrust.Known(AProject, mTask, TAtlasTaskTrustKind.BeforeBuild);
-    end;
-    if mAllowed then
-    begin
-      Result := Result + [mTask];
-    end
-    else if AAsk and Assigned(FHost.Say) then
-    begin
-      FHost.Say(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TrustRefused, [mTask.Name]), False);
-    end;
-  end;
-end;
-
-function TAtlasTaskRunner.RunInProject(const AProject, AName, ATrigger: string; out AReason: string): Boolean;
-var
-  mTasks: TAtlasTaskDefinitions;
-  mIndex: Integer;
-begin
-  AReason := '';
-  Result := False;
-  if not TAtlasSettings.Current.TasksEnabled then
-  begin
-    AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.WelcomeQuickReasonOff);
-    Exit;
-  end;
-  mTasks := TasksOf(AProject);
-  mIndex := TAtlasTasks.IndexOf(mTasks, AName);
-  if mIndex < 0 then
-  begin
-    AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.None);
     Exit;
   end;
   if FLauncher.Refuses(mTasks[mIndex], AReason) then
@@ -703,7 +631,8 @@ begin
     FHost.Say(TAtlasTasksTexts.Text(TAtlasTasksTextId.NoLast), True);
     Exit;
   end;
-  if not RunInProject(FFlow.LastTarget.Project, FFlow.LastName, '', mReason) and (mReason <> '') then
+  if not RunInProject(FFlow.LastTarget.Project, FFlow.LastName, '', mReason, TAtlasTaskTrustKind.Manual) and
+    (mReason <> '') then
   begin
     FHost.Say(mReason, True);
   end;
@@ -904,6 +833,8 @@ var
   mIssues: TArray<string>;
   mPlan: TAtlasTaskPreBuildPlan;
   mAction: TAtlasTaskPreBuildAction;
+  mRefused: TArray<string>;
+  mName: string;
 begin
   AReason := '';
   AStep := Default(TAtlasBuildStep);
@@ -923,7 +854,14 @@ begin
       GroupFileOf(AProject.FileName), mIssues), mGlobal);
   end;
   // F-13: Nur Aufgaben mit Zustimmung des Benutzers starten vor dem Build; gefragt wird nur, wenn entschieden wird.
-  mTasks := TrustedBeforeBuild(AProject.FileName, mTasks, ADecide);
+  mTasks := TAtlasTaskTrust.Filter(FHost.Trust, AProject.FileName, mTasks, ADecide, mRefused);
+  if Assigned(FHost.Say) then
+  begin
+    for mName in mRefused do
+    begin
+      FHost.Say(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TrustRefused, [mName]), False);
+    end;
+  end;
   mPlan := TAtlasTaskPlan.PreBuild(mTasks, mGlobal);
   if not ADecide then
   begin

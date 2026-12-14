@@ -97,6 +97,13 @@ type
     function Check(const AProject: string; const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): Boolean;
     /// <summary>Wie Check, aber ohne zu fragen: nur die gemerkte Zustimmung zählt.</summary>
     function Known(const AProject: string; const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): Boolean;
+    /// <summary>Check über ATrust; ohne ATrust (nil) startet nichts von selbst.</summary>
+    class function Allows(ATrust: TAtlasTaskTrust; const AProject: string; const ATask: TAtlasTaskDefinition;
+      AKind: TAtlasTaskTrustKind): Boolean; static;
+    /// <summary>Die Aufgaben von ATasks, die im Projekt AProject vor dem Build von selbst starten dürfen; AAsk fragt
+    /// (Check), sonst zählt nur die gemerkte Zustimmung (Known). ARefused nennt die übrigen, nur mit AAsk.</summary>
+    class function Filter(ATrust: TAtlasTaskTrust; const AProject: string; const ATasks: TAtlasTaskDefinitions;
+      AAsk: Boolean; out ARefused: TArray<string>): TAtlasTaskDefinitions; static;
     /// <summary>Zustimmung vorab setzen (unbeaufsichtigte Läufe).</summary>
     procedure Grant(const AProject: string; const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind);
     /// <summary>Ohne Frage erlauben (ATLAS_TASK_TRUST=allow).</summary>
@@ -113,7 +120,7 @@ uses
 
 const
   cStoreWhat = 'Zustimmung zu Projektaufgaben';
-  cKindNames: array[TAtlasTaskTrustKind] of string = ('save', 'beforeBuild', 'startProfile');
+  cKindNames: array[TAtlasTaskTrustKind] of string = ('manual', 'save', 'beforeBuild', 'startProfile');
 
 { TAtlasTaskTrustMemoryStore }
 
@@ -376,6 +383,42 @@ function TAtlasTaskTrust.Known(const AProject: string; const ATask: TAtlasTaskDe
 begin
   Result := FUnattended or ((FStore <> nil) and not FStore.Refused(AProject) and
     FStore.Allowed(AProject, Fingerprint(ATask, AKind)));
+end;
+
+class function TAtlasTaskTrust.Allows(ATrust: TAtlasTaskTrust; const AProject: string;
+  const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): Boolean;
+begin
+  Result := (ATrust <> nil) and ATrust.Check(AProject, ATask, AKind);
+end;
+
+class function TAtlasTaskTrust.Filter(ATrust: TAtlasTaskTrust; const AProject: string;
+  const ATasks: TAtlasTaskDefinitions; AAsk: Boolean; out ARefused: TArray<string>): TAtlasTaskDefinitions;
+var
+  mTask: TAtlasTaskDefinition;
+  mAllowed: Boolean;
+begin
+  Result := nil;
+  ARefused := nil;
+  for mTask in ATasks do
+  begin
+    mAllowed := False;
+    if (ATrust <> nil) and AAsk then
+    begin
+      mAllowed := ATrust.Check(AProject, mTask, TAtlasTaskTrustKind.BeforeBuild);
+    end
+    else if ATrust <> nil then
+    begin
+      mAllowed := ATrust.Known(AProject, mTask, TAtlasTaskTrustKind.BeforeBuild);
+    end;
+    if mAllowed then
+    begin
+      Result := Result + [mTask];
+    end
+    else if AAsk then
+    begin
+      ARefused := ARefused + [mTask.Name];
+    end;
+  end;
 end;
 
 procedure TAtlasTaskTrust.Grant(const AProject: string; const ATask: TAtlasTaskDefinition;
