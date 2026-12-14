@@ -64,7 +64,6 @@ uses
   Atlas.Common.Dfm.FormModel,
   Atlas.Common.Pascal.UsesClauses,
   Rules.Builtin.Forms.Ancestors,
-  Rules.Builtin.VclClasses,
   Rules.Trees;
 
 constructor TSenderBindings.Create(const AContext: TRuleContext; AAncestry: TAncestry; const AUnit: TUnitIndex);

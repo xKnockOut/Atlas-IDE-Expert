@@ -47,7 +47,11 @@ uses
   Lsp.Completion,
   Lsp.CompletionCollector,
   Lsp.Completion.TestSupport,
-  Atlas.Common.Completion.Request;
+  Atlas.Common.Completion.Request,
+  Lsp.CompletionCollector.Conversions,
+  Lsp.CompletionCollector.Imports,
+  Lsp.CompletionCollector.Ordering,
+  Lsp.CompletionCollector.SameNames;
 
 { TCompletionCollectorTests }
 

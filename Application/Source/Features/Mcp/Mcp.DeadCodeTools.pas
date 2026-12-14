@@ -171,7 +171,7 @@ begin
   FLines.Add(cTexts[TDeadCodeToolsText.LineColumnConfidence].Fmt([AFinding.Range.StartPos.Line + 1,
     AFinding.Range.StartPos.Character + 1, AFinding.Message, AFinding.RuleId, ConfidenceText(AFinding.Confidence)]));
   mItem := TJSONObject.Create;
-  (FRoot.GetValue('findings') as TJSONArray).AddElement(mItem);
+  FRoot.GetValue<TJSONArray>('findings').AddElement(mItem);
   mItem.AddPair('file', RelativeTo(FScope.Root, AFileName));
   mItem.AddPair('line', TJSONNumber.Create(AFinding.Range.StartPos.Line + 1));
   mItem.AddPair('column', TJSONNumber.Create(AFinding.Range.StartPos.Character + 1));

@@ -221,7 +221,9 @@ begin
     begin
       AReason := '';
       mRunner := AGetRunner();
-      Result := (mRunner <> nil) and mRunner.RunInProject(AProject, AName, ATrigger, AReason);
+      // F-13: Aufgaben des Startprofils starten von selbst, also nur mit Zustimmung des Benutzers.
+      Result := (mRunner <> nil) and mRunner.RunInProject(AProject, AName, ATrigger, AReason,
+        TAtlasTaskTrustKind.StartProfile);
     end;
   Result.Proceed :=
     procedure(ADebugger: Boolean)

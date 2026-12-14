@@ -24,8 +24,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Collections,
-  System.RegularExpressions,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,

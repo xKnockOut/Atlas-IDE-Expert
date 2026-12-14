@@ -79,7 +79,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
   System.RegularExpressions,
   Editing.AccessorCreation,
   Editing.ClassCommands,

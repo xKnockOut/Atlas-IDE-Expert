@@ -244,11 +244,14 @@ begin
   mCache := TRuleDerived.Open(AContext);
   mUnit := TRuleDerived.UnitIndex(mCache, AContext);
   mAncestry := TAncestry.Create(AContext.Index, mUnit);
-  mScan := TSenderCastScan.Create(AContext, mAncestry, mUnit);
   try
-    mScan.Run(AReport, TRuleDerived.Routines(mCache, AContext));
+    mScan := TSenderCastScan.Create(AContext, mAncestry, mUnit);
+    try
+      mScan.Run(AReport, TRuleDerived.Routines(mCache, AContext));
+    finally
+      mScan.Free;
+    end;
   finally
-    mScan.Free;
     mAncestry.Free;
   end;
 end;

@@ -46,7 +46,10 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Documents.TextChanges,
   Editing.MoveClass,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Editing.MoveClass.Needs,
+  Editing.MoveClass.Pieces,
+  Editing.MoveClass.UsesLists;
 
 /// <summary>Namensauflösung für Tests: TStrings aus System.Classes, Format aus System.SysUtils, Integer, string
 /// und TObject aus System; Namen der Ursprungs-Unit und Unbekanntes nicht gefunden (die Unit erkennt sie selbst).

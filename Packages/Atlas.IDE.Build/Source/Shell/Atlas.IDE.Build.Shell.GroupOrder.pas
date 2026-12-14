@@ -30,12 +30,13 @@ implementation
 
 uses
   System.SysUtils,
-  System.IOUtils,
   System.UITypes,
+
   Vcl.Dialogs,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
@@ -64,14 +65,21 @@ var
 function WriteText(AFileName, AText: string): Boolean;
 begin
   try
-    TFile.WriteAllText(AFileName, AText, TEncoding.UTF8);
+    // Atomar über den gemeinsamen Weg des Plugins (#111): nach einem Abbruch keine halbe .groupproj. UTF-8 mit
+    // BOM wie bisher über TFile.WriteAllText.
+    TAtlasTextFile.Replace(AFileName, TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes(AText));
     Result := True;
   except
-    on EInOutError do
+    on E: Exception do
     begin
+      if not TAtlasTextFile.IsReadError(E) then
+      begin
+        raise;
+      end;
       Result := False;
     end;
   end;
+
 end;
 
 function Ask(AQuestion: string): Boolean;

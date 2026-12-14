@@ -87,6 +87,10 @@ type
     /// </summary>
     [Test]
     procedure WritingRemovesOldLeftovers;
+    /// <summary>Wächter (#111): TFile.WriteAllText/WriteAllBytes und Nachbardateien mit '.tmp' im Produktivcode
+    /// nur in Units der begründeten Erlaubt-Liste; jeder Eintrag der Liste schreibt noch so.</summary>
+    [Test]
+    procedure NoDirectWritesOutsideAllowList;
   end;
 
 implementation
@@ -99,7 +103,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Documents.AtomicFile,
-  Atlas.Common.Documents.FileEncoding;
+  Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Pascal.TreeCache.Tests;
 
 function RefusingReplacer: TFileReplacer;
 begin
@@ -110,7 +115,152 @@ begin
     end;
 end;
 
+const
+  /// <summary>Units, die noch direkt schreiben dürfen (#111), je mit Grund. Alle übrigen schreiben über
+  /// TAtomicFile (Server) bzw. TAtlasTextFile/TAtlasDataFile (Plugin).</summary>
+  cDirectWriters: array[0..28] of string = (
+    // Sicherungskopie unter neuem Namen neben dem Formular.
+    'Atlas.Common.Dfm.BinaryForm.pas',
+    // Dateien in einem eben angelegten Fallordner.
+    'Atlas.Common.Diagnostics.CrashCase.pas',
+    // Leere Markierungsdatei; ihr Inhalt zählt nicht.
+    'Atlas.Common.Index.CacheDirectory.pas',
+    // Bestand: Antwortdatei; die Umstellung ändert die Ausnahmeklasse für fünf Aufrufer, eigener Schritt.
+    'Atlas.IDE.Assistants.Access.Inbox.pas',
+    // Diagnosedatei, jederzeit neu erzeugbar.
+    'Atlas.IDE.Base.Core.Diagnostics.Timing.pas',
+    // Eigener Ersetzweg über TFile.Replace; TAtlasDataFile wäre ein Feature-Zyklus (siehe WriteFileSafely).
+    'Atlas.IDE.Base.Core.SafeMode.pas',
+    // Neuer Fehlerbericht.
+    'Atlas.IDE.Base.Platform.Diagnostics.BugReport.pas',
+    // Export über den Speichern-Dialog.
+    'Atlas.IDE.Base.Platform.Results.Hierarchy.pas',
+    // Legt nur eine fehlende, leere Einstellungsdatei an.
+    'Atlas.IDE.Base.Settings.Hosting.Project.pas',
+    // Export über den Speichern-Dialog.
+    'Atlas.IDE.Base.Settings.Hosting.Transfer.pas',
+    // Erzeugter Metrikbericht, jederzeit neu erzeugbar.
+    'Atlas.IDE.Base.Shell.Composition.Build.pas',
+    // Skript und Bericht im Arbeitsordner eines Laufs.
+    'Atlas.IDE.Build.Shell.InternalActions.pas',
+    // Export über den Speichern-Dialog.
+    'Atlas.IDE.Debugger.Debug.Hosting.EventLog.pas',
+    // Leckverlauf, jederzeit neu erzeugbar.
+    'Atlas.IDE.Debugger.Debug.Hosting.Leaks.pas',
+    // Bestand: Datendateien des Designers; Kandidaten für TAtlasDataFile.
+    'Atlas.IDE.Designer.Forms.Hosting.LabelPairs.pas',
+    'Atlas.IDE.Designer.Forms.Hosting.NearAlign.pas',
+    'Atlas.IDE.Designer.Forms.Hosting.PropertyPainter.pas',
+    // Weiterleitungsseite im Hilfe-Cache.
+    'Atlas.IDE.Help.Topics.Pages.pas',
+    // Export über den Speichern-Dialog.
+    'Atlas.IDE.Rules.FalseAlarm.Hosting.Actions.pas',
+    // Bestand: Ignore-Datei der Freigaben (ohne BOM, für git).
+    'Atlas.IDE.Tests.Testing.ApprovalFiles.pas',
+    // Testliste und Ergebnisdatei eines Laufs.
+    'Atlas.IDE.Tests.Testing.ExeRun.pas',
+    // Ergebnisse eines Mutationslaufs, jederzeit neu erzeugbar.
+    'Atlas.IDE.Tests.Testing.MutationRun.pas',
+    // Dateien des Schattenprojekts in dessen eigenem Ordner.
+    'Atlas.IDE.Tests.Testing.ShadowProject.pas',
+    // Heruntergeladene Bilder eines Issues.
+    'Atlas.IDE.Tracker.Issues.IssueMedia.pas',
+    // Bestand: Issue-Dateien des lokalen Trackers; Kandidat für den atomaren Weg.
+    'Atlas.IDE.Tracker.Issues.Providers.LocalFiles.pas',
+    // Der atomare Weg selbst: schreibt die Nachbardatei.
+    'Atlas.Text.Files.pas',
+    // Eingabedatei für einen svn-Aufruf.
+    'Atlas.VersionControl.Repository.Providers.Svn.pas',
+    // Skript des Updaters.
+    'Atlas.Windows.Updates.Adapters.Builder.pas',
+    // Bestand: Updater-Prozess (Atlas.Windows ohne Plugin-Units); MoveFile ersetzt in einem Schritt.
+    'Atlas.Windows.Updates.Adapters.Files.pas');
+
+/// <summary>Schreibt die Unit AFileName direkt (außerhalb von Kommentar- und Textzeilen)?</summary>
+function WritesDirectly(const AFileName: string): Boolean;
+var
+  mLine, mTrimmed: string;
+begin
+  Result := False;
+  for mLine in TFile.ReadAllLines(AFileName, TEncoding.UTF8) do
+  begin
+    mTrimmed := Trim(mLine);
+    if mTrimmed.StartsWith('//') or mTrimmed.StartsWith('''') or mTrimmed.StartsWith('{') then
+    begin
+      Continue;
+    end;
+    if (Pos('TFile.WriteAllText', mTrimmed) > 0) or (Pos('TFile.WriteAllBytes', mTrimmed) > 0) or
+      (Pos('+ ''.tmp''', mTrimmed) > 0) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+function IsAllowedWriter(const AName: string): Boolean;
+var
+  mAllowed: string;
+begin
+  Result := False;
+  for mAllowed in cDirectWriters do
+  begin
+    if SameText(mAllowed, AName) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
 { TAtomicFileTests }
+
+procedure TAtomicFileTests.NoDirectWritesOutsideAllowList;
+var
+  mRoot, mFolder, mFileName, mName, mOffenders, mFound, mStale, mAllowed: string;
+begin
+  mRoot := SourceRoot;
+  if mRoot = '' then
+  begin
+    // Quelltexte nicht gefunden; Prüfung übersprungen
+    Exit;
+  end;
+  mOffenders := '';
+  mFound := ' ';
+  for mFolder in TArray<string>.Create(TPath.Combine(mRoot, 'Packages'), TPath.Combine(mRoot, 'Application')) do
+  begin
+    if not TDirectory.Exists(mFolder) then
+    begin
+      Continue;
+    end;
+    for mFileName in TDirectory.GetFiles(mFolder, '*.pas', TSearchOption.soAllDirectories) do
+    begin
+      mName := ExtractFileName(mFileName);
+      if not WritesDirectly(mFileName) then
+      begin
+        Continue;
+      end;
+      mFound := mFound + mName + ' ';
+      if not IsAllowedWriter(mName) then
+      begin
+        mOffenders := mOffenders + ' ' + mName;
+      end;
+    end;
+  end;
+  Assert.AreEqual('', mOffenders, 'Direkt geschrieben statt über TAtomicFile bzw. TAtlasTextFile');
+  mStale := '';
+  for mAllowed in cDirectWriters do
+  begin
+    if Pos(' ' + mAllowed + ' ', mFound) = 0 then
+
+    begin
+      mStale := mStale + ' ' + mAllowed;
+    end;
+  end;
+  Assert.AreEqual('', mStale, 'Eintrag der Erlaubt-Liste schreibt nicht mehr direkt: aus der Liste nehmen');
+  mOffenders := '';
+  mFound := '';
+  mStale := '';
+end;
+
 
 procedure TAtomicFileTests.Setup;
 begin

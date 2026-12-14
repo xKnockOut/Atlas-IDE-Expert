@@ -20,19 +20,10 @@ implementation
 
 uses
   System.JSON,
-  System.StrUtils,
-  System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.RoutineBody,
-  Atlas.Common.Pascal.DeclaredTypes,
-  Atlas.Common.Semantics.Ancestry,
-  Rules.Derived,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Concurrency.Syntax,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Concurrency.Threads.Shared;
 

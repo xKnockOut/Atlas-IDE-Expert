@@ -46,21 +46,10 @@ procedure RegisterExpressionRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Contract,
   System.SysUtils,
-  System.StrUtils,
-  System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.DeclaredTypes,
-  Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Pascal.StatementText,
-  Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Semantics.ConditionalExpression,
   Rules.Builtin.Expressions.DuplicateConditions,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Expressions.OperatorPrecedence,
   Rules.Builtin.Expressions.StringIndexBase,
   Rules.Builtin.Expressions.NullCompare,

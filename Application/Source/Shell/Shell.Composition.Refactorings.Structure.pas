@@ -332,7 +332,7 @@ begin
     mResolver.Free;
   end;
   Log(Format('Klasse verschieben: %d Dateiänderungen',
-    [TJSONArray(TJSONObject(mAnswer.GetValue('edit')).GetValue('documentChanges')).Count]));
+    [mAnswer.GetValue<TJSONObject>('edit').GetValue<TJSONArray>('documentChanges').Count]));
   Result := mAnswer;
 end;
 

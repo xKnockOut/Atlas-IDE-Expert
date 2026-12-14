@@ -6,7 +6,6 @@ interface
 
 uses
   Rules.Contract,
-  Atlas.Common.Semantics.ConstantValues,
   Rules.Builtin.Constants;
 
 const
@@ -53,7 +52,6 @@ uses
   Rules.TypedScope,
   Atlas.Common.Pascal.EnumTables,
   Atlas.Text.Lines,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Numbers,
   Atlas.Common.Findings.Contract,

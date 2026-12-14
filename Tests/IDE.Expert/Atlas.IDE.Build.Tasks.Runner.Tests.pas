@@ -13,6 +13,7 @@ uses
   Atlas.Plugin.Commands.Contract,
   Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.Runner,
+  Atlas.IDE.Build.Tasks.Trust,
   Atlas.Tests.TaskLauncherFake;
 
 type
@@ -29,7 +30,14 @@ type
     FSaid: TArray<string>;
     FCommands: TArray<TAtlasCommand>;
     FPick: TProc<string>;
+    /// <summary>Zustimmungen (F-13) und die Antwort der gefälschten Frage; FAsks zählt die Fragen.</summary>
+    FTrustStore: IAtlasTaskTrustStore;
+    FTrust: TAtlasTaskTrust;
+    FTrustAnswer: TAtlasTaskTrustAnswer;
+    FAsks: Integer;
     function NewRunner: TAtlasTaskRunner;
+    /// <summary>Zustimmungen über FTrustStore; die Frage zählt FAsks und antwortet FTrustAnswer.</summary>
+    function NewTrust: TAtlasTaskTrust;
     /// <summary>atlas.json des Projekts mit einer Aufgabe cTask in der Gruppe AGroup und beforeBuild ABefore.</summary>
     procedure WriteTask(const AGroup, ABefore: string);
     function CompileOf(AKind: TAtlasCompileKind): TAtlasCompileProject;
@@ -97,6 +105,19 @@ type
     procedure BeforeCompileWithWarnLetsBuildRun;
     [Test]
     procedure BeforeCompileIgnoresBackgroundBuilds;
+    /// <summary>F-13: Ohne Zustimmung startet eine selbst startende Aufgabe nicht; gefragt wird genau einmal je
+    /// Stand.</summary>
+    [Test]
+    procedure AutomaticRunWithoutConsentStartsNothingAndAsksOnce;
+    /// <summary>F-13: Nach „Erlauben“ startet die Aufgabe ohne weitere Frage.</summary>
+    [Test]
+    procedure AutomaticRunAfterAllowStartsWithoutAsking;
+    /// <summary>F-13: Von Hand gestartete Aufgaben fragen nie.</summary>
+    [Test]
+    procedure ManualRunNeverAsks;
+    /// <summary>F-13: Vor dem Build startet ohne Zustimmung nichts, der Build läuft durch.</summary>
+    [Test]
+    procedure BeforeCompileWithoutConsentStartsNothing;
     [Test]
     procedure ParticipantWithoutRunnerDoesNothing;
     [Test]
@@ -174,6 +195,10 @@ begin
   FCommands := nil;
   FPick := nil;
   FGroupFile := '';
+  FTrustStore := TAtlasTaskTrustMemoryStore.Create;
+  FTrustAnswer := TAtlasTaskTrustAnswer.Allow;
+  FAsks := 0;
+  FTrust := NewTrust;
 end;
 
 procedure TAtlasTaskRunnerTests.UseGroup;
@@ -198,6 +223,8 @@ begin
   FSaid := nil;
   FCommands := nil;
   FPick := nil;
+  FreeAndNil(FTrust);
+  FTrustStore := nil;
 end;
 
 function TAtlasTaskRunnerTests.Host: TAtlasTaskRunnerHost;
@@ -249,6 +276,17 @@ begin
       ALines := nil;
       Result := False;
     end;
+  Result.Trust := FTrust;
+end;
+
+function TAtlasTaskRunnerTests.NewTrust: TAtlasTaskTrust;
+begin
+  Result := TAtlasTaskTrust.Create(FTrustStore,
+    function(const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): TAtlasTaskTrustAnswer
+    begin
+      Inc(FAsks);
+      Result := FTrustAnswer;
+    end);
 end;
 
 function TAtlasTaskRunnerTests.NewRunner: TAtlasTaskRunner;
@@ -391,15 +429,15 @@ var
 begin
   mRunner := NewRunner;
   try
-    Assert.IsTrue(mRunner.RunInProject(FProject, cTask, 'nach Speichern von A.pas', mReason), mReason);
+    Assert.IsTrue(mRunner.RunInProject(FProject, cTask, 'nach Speichern von A.pas', mReason, TAtlasTaskTrustKind.Manual), mReason);
     Assert.IsTrue(FFake.CallText.Contains('launch:'), FFake.CallText);
     Assert.AreEqual(1, FFake.LastId, 'erster Lauf');
     FFake.Calls.Clear;
-    Assert.IsTrue(mRunner.RunInProject(FProject, cTask, 'nach Speichern von B.pas', mReason), mReason);
+    Assert.IsTrue(mRunner.RunInProject(FProject, cTask, 'nach Speichern von B.pas', mReason, TAtlasTaskTrustKind.Manual), mReason);
     Assert.IsTrue(FFake.CallText.Contains('cancel:1'), 'laufender Lauf abgebrochen: ' + FFake.CallText);
     Assert.IsFalse(FFake.CallText.Contains('launch:'), 'nicht gestapelt: ' + FFake.CallText);
     FFake.Calls.Clear;
-    Assert.IsFalse(mRunner.RunInProject(FProject, cTask, '', mReason), 'von Hand: läuft schon');
+    Assert.IsFalse(mRunner.RunInProject(FProject, cTask, '', mReason, TAtlasTaskTrustKind.Manual), 'von Hand: läuft schon');
     Assert.AreNotEqual('', mReason);
   finally
     mRunner.Free;
@@ -738,6 +776,93 @@ begin
     finally
       mParticipant.Free;
     end;
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.AutomaticRunWithoutConsentStartsNothingAndAsksOnce;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+begin
+  FTrustAnswer := TAtlasTaskTrustAnswer.NotNow;
+  mRunner := NewRunner;
+  try
+    Assert.IsFalse(mRunner.RunInProject(FProject, cTask, 'nach Speichern von A.pas', mReason,
+      TAtlasTaskTrustKind.Save), 'ohne Zustimmung');
+    Assert.AreEqual(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TrustRefused, [cTask]), mReason);
+    Assert.IsFalse(FFake.CallText.Contains('launch:'), 'nichts gestartet: ' + FFake.CallText);
+    Assert.AreEqual(1, FAsks, 'einmal gefragt');
+    Assert.IsFalse(mRunner.RunInProject(FProject, cTask, 'nach Speichern von B.pas', mReason,
+      TAtlasTaskTrustKind.Save), 'weiter ohne Zustimmung');
+    Assert.AreEqual(1, FAsks, 'derselbe Stand fragt nicht noch einmal');
+    Assert.IsFalse(FFake.CallText.Contains('launch:'), 'nichts gestartet: ' + FFake.CallText);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.AutomaticRunAfterAllowStartsWithoutAsking;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+begin
+  mRunner := NewRunner;
+  try
+    Assert.IsTrue(mRunner.RunInProject(FProject, cTask, 'nach Speichern von A.pas', mReason,
+      TAtlasTaskTrustKind.Save), mReason);
+    Assert.AreEqual(1, FAsks, 'beim ersten Mal gefragt');
+    Assert.IsTrue(FFake.CallText.Contains('launch:'), FFake.CallText);
+  finally
+    mRunner.Free;
+  end;
+  // Neuer Läufer (neue Sitzung), dieselbe Ablage: keine Frage mehr.
+  FFake.Calls.Clear;
+  FTrustAnswer := TAtlasTaskTrustAnswer.NotNow;
+  FreeAndNil(FTrust);
+  FTrust := NewTrust;
+  mRunner := NewRunner;
+  try
+    Assert.IsTrue(mRunner.RunInProject(FProject, cTask, 'nach Speichern von A.pas', mReason,
+      TAtlasTaskTrustKind.Save), mReason);
+    Assert.AreEqual(1, FAsks, 'nach Erlauben keine Frage');
+    Assert.IsTrue(FFake.CallText.Contains('launch:'), FFake.CallText);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.ManualRunNeverAsks;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+begin
+  FTrustAnswer := TAtlasTaskTrustAnswer.Never;
+  mRunner := NewRunner;
+  try
+    Assert.IsTrue(mRunner.RunByName(cTask, mReason), mReason);
+    Assert.IsTrue(FFake.CallText.Contains('launch:'), FFake.CallText);
+    Assert.AreEqual(0, FAsks, 'von Hand: keine Frage');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.BeforeCompileWithoutConsentStartsNothing;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+  mStep: TAtlasBuildStep;
+begin
+  WriteTask('check', 'block');
+  FTrustAnswer := TAtlasTaskTrustAnswer.NotNow;
+  mRunner := NewRunner;
+  try
+    Assert.IsFalse(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep),
+      'ohne Zustimmung bricht nichts den Build ab');
+    Assert.AreEqual('', FFake.CallText, 'nichts gestartet');
+    Assert.AreEqual(1, FAsks, 'einmal gefragt');
   finally
     mRunner.Free;
   end;

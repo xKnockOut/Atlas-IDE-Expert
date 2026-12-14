@@ -7,9 +7,7 @@ interface
 uses
   Rules.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Semantics.ConstantValues,
-  Rules.Builtin.Constants,
-  Rules.Builtin.Constants.ConstantExpressionError;
+  Rules.Builtin.Constants;
 
 const
   cComparisonAlwaysConstantRuleId = 'comparison-always-constant';
@@ -36,19 +34,17 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Semantics.NameResolver,
   Rules.TypedScope,
   Rules.Builtin.Comparisons,
   Atlas.Common.Pascal.EnumTables,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.TypedExpressions.Shared;
+  Rules.Builtin.TypedExpressions.Shared,
+  Atlas.Common.Semantics.ConstantValues,
+  Rules.Builtin.Constants.ConstantExpressionError;
 
 { TComparisonAlwaysConstantRule }
 function TComparisonAlwaysConstantRule.Descriptor: TRuleDescriptor;

@@ -124,7 +124,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Rules.Builtin.Unresolved.Shared;
 
 const
   cDproj =

@@ -23,7 +23,6 @@
 interface
 
 uses
-  Rules.Contract,
   Rules.Registry;
 
 /// <summary>Registriert die Exception-Regeln.</summary>
@@ -33,17 +32,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
-  System.Generics.Collections,
-  Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Rules.Derived,
-  Atlas.Common.Semantics.Ancestry,
   Rules.Builtin.Concurrency.ThreadExecute,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Exceptions.GenericExceptionRaised,
   Rules.Builtin.Exceptions.CatchAllWithoutRaise,
   Rules.Builtin.Exceptions.ExceptionInDestructor,

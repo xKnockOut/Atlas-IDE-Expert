@@ -18,7 +18,6 @@ uses
   System.IOUtils,
   System.JSON,
   System.Generics.Collections,
-  System.Generics.Defaults,
   Mcp.Server,
   Mcp.LastSelfTest,
   Atlas.Text.SelfTestFile,

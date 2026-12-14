@@ -76,7 +76,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
   Atlas.Common.Semantics.NameResolver.Symbols;
 
 type

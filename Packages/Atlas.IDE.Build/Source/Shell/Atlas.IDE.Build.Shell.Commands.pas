@@ -522,7 +522,7 @@ begin
     AReason := TAtlasTasksTexts.Text(TAtlasTasksTextId.WelcomeQuickReasonOff);
     Exit(False);
   end;
-  Result := TAtlasBuildShellTasks.Current.RunInProject(AProject, AName, '', AReason);
+  Result := TAtlasBuildShellTasks.RunByHand(AProject, AName, AReason);
 end;
 
 function TaskSetupOffered(AProject: string): Boolean;

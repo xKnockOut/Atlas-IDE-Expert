@@ -83,7 +83,6 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.StrUtils,
   Atlas.Common.Architecture.Grouping,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,

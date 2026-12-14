@@ -84,7 +84,6 @@ uses
   Atlas.Common.Dfm.FormFiles,
   Atlas.Common.Dfm.DataFieldNames,
   Atlas.Common.Completion.FuzzyMatch,
-  Lsp.CompletionCollector,
   Lsp.Completion.Context,
   Lsp.Completion.TypeGuards,
   Atlas.Common.Semantics.EnclosingTypes;

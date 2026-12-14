@@ -5,7 +5,6 @@
 interface
 
 uses
-  Rules.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Text.Lines,
@@ -64,9 +63,7 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
   System.Math,
-  System.Generics.Collections,
   Atlas.Common.Configuration.Contract;
 
 function Before(const A, B: TTextPosition): Boolean;

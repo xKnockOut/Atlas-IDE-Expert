@@ -6,7 +6,6 @@ interface
 
 uses
   Rules.Contract,
-  Atlas.Common.Semantics.ConstantValues,
   Rules.Builtin.General;
 
 const
@@ -24,16 +23,13 @@ implementation
 uses
   Rules.Registry,
   Atlas.Common.Pascal.TokenCursor,
-  Rules.Derived,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.NameResolver,
   Atlas.Text.Lines,
   Rules.Builtin.TypeDeclarations.Scan,
   Rules.Builtin.TypeDeclarations.Texts,

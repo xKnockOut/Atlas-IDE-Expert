@@ -10,8 +10,7 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON,
-  System.Generics.Collections;
+  System.JSON;
 
 type
   TIndexProcessEvent = record
@@ -63,7 +62,8 @@ implementation
 
 uses
   System.DateUtils,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  System.Generics.Collections;
 
 { TIndexProcessInfo }
 

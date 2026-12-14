@@ -18,7 +18,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver;
@@ -47,7 +46,8 @@ implementation
 
 uses
   Atlas.Common.Semantics.NameResolver.Symbols,
-  Atlas.Common.Semantics.UnresolvedNames;
+  Atlas.Common.Semantics.UnresolvedNames,
+  System.Generics.Collections;
 
 type
   /// <summary>Was die Suche aus der Datei braucht: Mitglieder je Name und Namen auf Unit-Ebene.</summary>

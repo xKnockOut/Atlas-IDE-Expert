@@ -51,7 +51,6 @@ uses
   Atlas.Common.Pascal.CaseCompletion,
   Atlas.Common.Semantics.AssignFields,
   Atlas.Common.Completion.FuzzyMatch,
-  Lsp.CompletionCollector,
   Atlas.Common.Pascal.EnumSlots,
   Lsp.Completion.Context,
   Atlas.Common.Pascal.TypeTexts;

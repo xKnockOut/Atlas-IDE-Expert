@@ -33,7 +33,6 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Text.Lines,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Directives.Shared;

@@ -55,12 +55,6 @@ begin
   end;
 end;
 
-/// <summary>["Text in der Sprache des Servers", "Text in der anderen"].</summary>
-function BothLanguages(const AText: TAtlasText): TJSONArray;
-begin
-  Result := TJsonBuild.Strings([AText.Text, AText.TextIn(OtherLanguage)]);
-end;
-
 /// <summary>„$R“ für „R“; '' ohne Schalter.</summary>
 function SwitchText(const AName: string): string;
 begin

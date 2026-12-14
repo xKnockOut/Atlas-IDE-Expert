@@ -146,7 +146,6 @@ implementation
 uses
   System.SyncObjs,
   System.Generics.Collections,
-  System.Generics.Defaults,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Parser,
   Atlas.Text.Chars;

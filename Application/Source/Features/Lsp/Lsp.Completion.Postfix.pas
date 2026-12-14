@@ -50,7 +50,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Completion.FuzzyMatch,
-  Lsp.CompletionCollector,
   Atlas.Common.Pascal.TypeTexts,
   Atlas.Common.Pascal.RoutineLocals;
 

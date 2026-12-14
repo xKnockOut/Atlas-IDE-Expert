@@ -69,7 +69,6 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Pascal.Signatures,
   Atlas.Common.Pascal.BodyDoc,
   Rules.Builtin.XmlDoc.Scanner,

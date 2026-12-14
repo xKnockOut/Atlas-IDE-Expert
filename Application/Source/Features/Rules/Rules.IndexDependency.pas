@@ -29,17 +29,21 @@ class function TRuleIndexDependencies.Collect(const ARules: TArray<IRule>): TArr
 var
   mRule: IRule;
   mDependency: IRuleIndexDependency;
+  mCount: Integer;
 begin
   Result := nil;
+  SetLength(Result, Length(ARules));
+  mCount := 0;
   for mRule in ARules do
   begin
     if Supports(mRule, IRuleIndexDependency, mDependency) then
     begin
-      SetLength(Result, Length(Result) + 1);
-      Result[High(Result)] := TIndexDependentRule.Make(mRule.Descriptor.Id,
+      Result[mCount] := TIndexDependentRule.Make(mRule.Descriptor.Id,
         mDependency.IndexDependency = TRuleIndexDependency.Partial);
+      Inc(mCount);
     end;
   end;
+  SetLength(Result, mCount);
 end;
 
 end.

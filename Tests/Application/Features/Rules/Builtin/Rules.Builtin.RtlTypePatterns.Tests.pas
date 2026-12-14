@@ -194,7 +194,8 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Projects.Contract.Group,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Rules.Builtin.RtlTypePatterns.Collections.Shared;
 
 function InRoutine(const AVars, ABody: string): string;
 begin

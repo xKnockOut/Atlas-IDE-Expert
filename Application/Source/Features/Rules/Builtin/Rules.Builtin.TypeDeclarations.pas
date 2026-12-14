@@ -74,20 +74,7 @@ procedure RegisterTypeDeclarationRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Contract,
-  Atlas.Common.Pascal.TokenCursor,
-  Rules.Derived,
   System.SysUtils,
-  System.StrUtils,
-  System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.ConstantValues,
-  Rules.Builtin.TypeDeclarations.Scan,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.TypeDeclarations.MessageMethodInvalid,
   Rules.Builtin.TypeDeclarations.CallingConventionRequired,
   Rules.Builtin.TypeDeclarations.DispinterfaceInvalid,

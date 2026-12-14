@@ -8,9 +8,7 @@ uses
   System.SysUtils,
   Rules.Contract,
   Rules.Registry,
-  Rules.Builtin.Database.Statements,
-  System.Generics.Collections,
-  Atlas.Common.Findings.Contract;
+  Rules.Builtin.Database.Statements;
 
 const
   cSqlWriteWithoutWhereRuleId = 'sql-write-without-where';
@@ -31,15 +29,8 @@ type
 implementation
 
 uses
-  System.StrUtils,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Dfm.Contract,
-  Atlas.Common.Pascal.TokenCursor,
-  Rules.Derived,
   Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Localization.Texts,
   Rules.Builtin.Database.Sql;
 
 const

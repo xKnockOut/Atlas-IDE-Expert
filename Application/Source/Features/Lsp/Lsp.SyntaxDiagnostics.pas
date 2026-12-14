@@ -644,7 +644,7 @@ var
   mItems: TJSONArray;
 begin
   Result := BuildParams(ADocument, AInput);
-  mItems := Result.GetValue('diagnostics') as TJSONArray;
+  mItems := Result.GetValue<TJSONArray>('diagnostics');
   for mIssue in AIssues do
   begin
     mItems.AddElement(TLspDiagnosticItems.IssueToJson(mIssue));

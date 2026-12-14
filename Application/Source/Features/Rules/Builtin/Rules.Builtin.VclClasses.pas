@@ -27,8 +27,6 @@ type
 
 implementation
 
-uses
-  System.StrUtils;
 
 const
   cMaxDepth = 32;

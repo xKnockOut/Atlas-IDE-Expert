@@ -16,7 +16,6 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
   Editing.SmartPaste,
   Atlas.Common.Semantics.Contract;
@@ -41,7 +40,8 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  System.Generics.Collections;
 
 {$SCOPEDENUMS ON}
 

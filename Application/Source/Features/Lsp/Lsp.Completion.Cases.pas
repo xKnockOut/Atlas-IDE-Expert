@@ -67,7 +67,6 @@ uses
   Atlas.Common.Pascal.DocComments,
   Atlas.Common.Localization.Texts,
   Lsp.ConditionalSymbols,
-  Lsp.CompletionCollector,
   Lsp.CompletionJson,
   Lsp.CompletionDebugDisplay,
   Lsp.Completion.Values,

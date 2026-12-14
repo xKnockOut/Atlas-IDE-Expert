@@ -50,7 +50,6 @@ uses
   Atlas.Common.Pascal.ResourceStrings,
   Atlas.Common.Semantics.ClassCompletion,
   Atlas.Common.Pascal.InterfaceStubs,
-  Lsp.CompletionCollector,
   Atlas.Common.Semantics.EnclosingTypes,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TypeTexts,

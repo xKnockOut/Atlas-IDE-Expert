@@ -6,12 +6,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Atlas.Common.Semantics.OrdinalConstants,
-  Atlas.Common.Semantics.ConstantValues,
-  Rules.TypedScope,
-  Rules.Builtin.Constants.TypedConstants,
-  Atlas.Common.Localization.Texts;
+  Rules.Contract;
 
 const
   cConstantExpressionErrorRuleId = 'constant-expression-error';
@@ -40,7 +35,6 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Pascal.TokenCursor,
-  Rules.Derived,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -52,9 +46,11 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Rules.Builtin.Constants.Types,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Constants.Shared;
+  Rules.Builtin.Constants.Shared,
+  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Semantics.ConstantValues,
+  Rules.TypedScope;
 
 { TConstantExpressionErrorRule }
 function TConstantExpressionErrorRule.Descriptor: TRuleDescriptor;

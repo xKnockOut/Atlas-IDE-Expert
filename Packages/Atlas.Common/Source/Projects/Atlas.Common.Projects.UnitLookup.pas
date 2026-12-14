@@ -98,7 +98,6 @@ type
 implementation
 
 uses
-  System.StrUtils,
   Atlas.Common.Projects.Paths,
   Atlas.Text.Arrays,
   Atlas.Text.Names;

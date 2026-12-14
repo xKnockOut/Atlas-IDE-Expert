@@ -55,7 +55,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Rules.Contract,
   Rules.Registry,

@@ -15,7 +15,6 @@ interface
 
 uses
   System.JSON,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract;
 
 type
@@ -41,7 +40,8 @@ uses
   Atlas.Text.Json,
   Editing.MethodOrder,
   Editing.ReorderMember,
-  Editing.WorkspaceChanges;
+  Editing.WorkspaceChanges,
+  System.Generics.Collections;
 
 {$SCOPEDENUMS ON}
 

@@ -3526,6 +3526,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Definitions.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Masks.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.SaveTrigger.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Trust.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Trust.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Matchers.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Runs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Coordinator.pas"/>
@@ -4261,6 +4263,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Mcp.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.DocumentLinks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Arrangement.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Types.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Blocks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Headers.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Placement.pas"/>
@@ -5987,9 +5990,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.History.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Outline.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.TreeWait.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Sheet.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Help.DocBrowser.Answers.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Help.DocBrowser.Hosting.Outline.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Help.DocBrowser.Hosting.TreeWait.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Shell.SettingsSection.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Overview.pas">

@@ -123,7 +123,6 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.StrUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,

@@ -6,7 +6,6 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
   Atlas.Common.Semantics.OrdinalConstants,
   Atlas.Common.Localization.Texts;
 
@@ -60,8 +59,5 @@ const
 
 implementation
 
-uses
-  System.StrUtils,
-  System.Generics.Collections;
 
 end.

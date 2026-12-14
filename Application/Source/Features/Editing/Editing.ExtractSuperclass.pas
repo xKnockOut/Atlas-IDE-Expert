@@ -34,7 +34,6 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.ClassLayout.Edits,
   Atlas.Common.Pascal.MemberTransfer,
   Editing.ExtractInterface;
 
@@ -105,7 +104,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Common.Pascal.ClassLayout.Edits;
 
 {$SCOPEDENUMS ON}
 

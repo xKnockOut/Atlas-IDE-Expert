@@ -21,7 +21,6 @@ uses
   System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Text.Defines,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Preprocessor.Expressions,
   Atlas.Common.Pascal.Preprocessor.FileDeclarations,

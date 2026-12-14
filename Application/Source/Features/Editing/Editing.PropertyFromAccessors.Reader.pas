@@ -102,7 +102,6 @@ uses
   System.RegularExpressions,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
   Atlas.Text.Arrays;
 

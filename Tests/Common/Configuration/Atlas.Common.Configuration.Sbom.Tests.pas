@@ -50,7 +50,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes,
-  Atlas.Common.Configuration.TestSupport;
+  Atlas.Common.Configuration.TestSupport,
+  Atlas.Common.Configuration.Internals.SbomOptions;
 
 const
   cOne = '{"match": "C:\\Libs\\SynEdit\\**", "name": "SynEdit", "version": "2.1.6", ' +

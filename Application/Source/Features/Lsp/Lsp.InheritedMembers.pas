@@ -19,7 +19,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Index.Contract,
   Atlas.Common.Metrics.Collector,
@@ -51,7 +50,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Semantics.NameResolver;
+  Atlas.Common.Semantics.NameResolver,
+  System.Generics.Collections;
 
 const
   cKindNames: array [TIndexSymbolKind] of string = ('class', 'object', 'record', 'interface', 'helper', 'enum',

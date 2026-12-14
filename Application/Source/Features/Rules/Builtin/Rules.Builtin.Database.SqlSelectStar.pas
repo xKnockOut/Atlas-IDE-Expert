@@ -8,9 +8,7 @@ uses
   System.SysUtils,
   Rules.Contract,
   Rules.Registry,
-  Rules.Builtin.Database.Statements,
-  System.Generics.Collections,
-  Atlas.Common.Findings.Contract;
+  Rules.Builtin.Database.Statements;
 
 const
   cSqlSelectStarRuleId = 'sql-select-star';
@@ -36,11 +34,9 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Pascal.StringLiterals,
-  Atlas.Common.Pascal.TokenCursor,
   Rules.Derived,
-  Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Localization.Texts,
-  Rules.Builtin.Database.Sql;
+  Rules.Builtin.Database.Sql,
+  Atlas.Common.Findings.Contract;
 
 const
   // Feldarten, die nicht aus der Abfrage kommen (TFieldKind).

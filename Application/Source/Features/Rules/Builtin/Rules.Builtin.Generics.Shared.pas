@@ -6,8 +6,6 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  System.Generics.Collections,
   Atlas.Common.Localization.Texts;
 
 type

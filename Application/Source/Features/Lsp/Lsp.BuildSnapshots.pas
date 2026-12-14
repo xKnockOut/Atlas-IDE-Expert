@@ -40,6 +40,8 @@ type
     /// <summary>known und changes: der Stand AFiles gegen den jüngsten Schnappschuss; ASnapshot ist dieser.</summary>
     procedure AddDelta(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AAnswer: TJSONObject;
       out ASnapshot: TBuildSnapshot);
+    /// <summary>Löscht Stände über AKeep und Inhalte ohne Verweis; liefert die Zahl der übrigen Stände.</summary>
+    function Prune(const AFolder: string; AKeep: Integer): Integer;
     procedure Compare(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AAnswer: TJSONObject);
     procedure Content(const AFolder, AFile: string; AAnswer: TJSONObject);
   public
@@ -57,6 +59,7 @@ uses
   System.DateUtils,
   Atlas.Text.Json,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.CacheDirectory,
@@ -111,26 +114,21 @@ begin
   end;
 end;
 
+/// <summary>Über den gemeinsamen atomaren Weg (#111); False, wenn Ordner oder Datei nicht geschrieben wurden.
+/// </summary>
 function SafeWrite(const AFileName: string; const ABytes: TBytes): Boolean;
 var
-  mTemp: string;
+  mError: string;
 begin
-  mTemp := AFileName + '.tmp';
-  Result := True;
   try
     TDirectory.CreateDirectory(ExtractFilePath(AFileName));
-    TFile.WriteAllBytes(mTemp, ABytes);
-    if TFile.Exists(AFileName) then
-    begin
-      TFile.Delete(AFileName);
-    end;
-    TFile.Move(mTemp, AFileName);
   except
     on EInOutError do
     begin
-      Result := False;
+      Exit(False);
     end;
   end;
+  Result := TAtomicFile.TryWriteBytes(AFileName, ABytes, mError);
 end;
 
 { TLspBuildSnapshots }
@@ -201,11 +199,6 @@ var
   mFile: TSnapshotFile;
   mBytes: TBytes;
   mStored, mKept: Integer;
-  mAll: TArray<TBuildSnapshot>;
-  mNumbers: TArray<Int64>;
-  mNumber: Int64;
-  mContents: TArray<string>;
-  mPath: string;
 begin
   mSnapshot := Default(TBuildSnapshot);
   mStored := 0;
@@ -230,7 +223,29 @@ begin
     mSnapshot.Number := mOld.Number + 1;
   end;
   mSnapshot.Time := DateToISO8601(Now, False);
-  SafeWrite(ManifestFile(AFolder, mSnapshot.Number), TEncoding.UTF8.GetBytes(TBuildSnapshots.ToJson(mSnapshot)));
+  // Ohne Manifest gibt es den Stand nicht: dann auch nichts aufräumen und keinen Stand melden (#111).
+  if not SafeWrite(ManifestFile(AFolder, mSnapshot.Number),
+    TEncoding.UTF8.GetBytes(TBuildSnapshots.ToJson(mSnapshot))) then
+  begin
+    AAnswer.AddPair('stored', TJSONNumber.Create(mStored));
+    AAnswer.AddPair('written', TJSONBool.Create(False));
+    Exit;
+  end;
+  mKept := Prune(AFolder, AKeep);
+  AAnswer.AddPair('number', TJSONNumber.Create(mSnapshot.Number));
+  AAnswer.AddPair('stored', TJSONNumber.Create(mStored));
+  AAnswer.AddPair('kept', TJSONNumber.Create(mKept));
+end;
+
+function TLspBuildSnapshots.Prune(const AFolder: string; AKeep: Integer): Integer;
+var
+  mAll: TArray<TBuildSnapshot>;
+  mOld: TBuildSnapshot;
+  mNumbers: TArray<Int64>;
+  mNumber: Int64;
+  mContents: TArray<string>;
+  mPath: string;
+begin
   mAll := ReadAll(AFolder);
   mNumbers := nil;
   for mOld in mAll do
@@ -242,7 +257,7 @@ begin
     TFile.Delete(ManifestFile(AFolder, mNumber));
   end;
   mAll := ReadAll(AFolder);
-  mKept := Length(mAll);
+  Result := Length(mAll);
   mContents := nil;
   for mPath in TDirectory.GetFiles(AFolder, '*' + cBlobExtension) do
   begin
@@ -252,9 +267,6 @@ begin
   begin
     TFile.Delete(BlobFile(AFolder, mPath));
   end;
-  AAnswer.AddPair('number', TJSONNumber.Create(mSnapshot.Number));
-  AAnswer.AddPair('stored', TJSONNumber.Create(mStored));
-  AAnswer.AddPair('kept', TJSONNumber.Create(mKept));
 end;
 
 procedure TLspBuildSnapshots.AddDelta(const AFolder: string; const AFiles: TArray<TSnapshotFile>;

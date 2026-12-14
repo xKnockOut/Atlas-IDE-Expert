@@ -145,7 +145,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.RegularExpressions,
   Atlas.Common.Configuration.Contract,
   Rules.Derived,
   Atlas.Text.Lines,

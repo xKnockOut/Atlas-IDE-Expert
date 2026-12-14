@@ -7,7 +7,12 @@
 //   check: vergleicht den heutigen Stand mit dem gespeicherten und sagt, was neu zu übersetzen ist.
 //   store: speichert den heutigen Stand (nach einem erfolgreichen Build).
 // Antwort: { project, config, platform, mode, pending, known, scope: "none" | "units" | "all", units: [Name],
-//   changeCount, changes: [{ kind, name, before, after }] (die ersten cMaxChanges), files: Zahl der Dateien, ms }.
+//   changeCount, changes: [{ kind, name, before, after }] (die ersten cMaxChanges), files: Zahl der Dateien, ms,
+//   sourceUnits: [Name] (nur bei scope "all") }.
+//   sourceUnits (F-12, ab 2.5.0): alle Units mit Quelltext, die der Server kennt (jeder Knoten des Uses-Graphen,
+//   also Projekt und Suchpfade, nicht nur die vom Projekt erreichten). Das Plugin löscht bei "all" nur deren .dcu;
+//   .dcu ohne Quelltext (nur als DCU gelieferte Komponenten) bleiben. Fehlt das Feld (älterer Server), löscht das
+//   Plugin nichts.
 //   pending: Der Uses-Graph steht noch nicht; das Plugin fragt später noch einmal (der Befehl wartet nie auf den
 //   Aufbau). known = False: noch kein gespeicherter Stand, dann scope none.
 // Dateien des Builds: die Units des Projekts (Knoten des Uses-Graphen, die die Hauptdatei erreicht, ohne
@@ -20,7 +25,6 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  System.Generics.Defaults,
   Atlas.Common.Index.Contract,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.UsesLocator,
@@ -48,6 +52,8 @@ type
     Known: Boolean;
     State: TBuildFingerprint;
     Plan: TFingerprintPlan;
+    /// <summary>Alle Units mit Quelltext im Uses-Graphen (Namen); nur im Modus check.</summary>
+    SourceUnits: TArray<string>;
   end;
 
   TLspBuildFingerprint = class
@@ -105,11 +111,13 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Locked,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Options,
   Atlas.Common.RuntimeFiles.Hashes,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  System.Generics.Defaults;
 
 {$SCOPEDENUMS ON}
 
@@ -166,6 +174,24 @@ begin
     mFile.UsedBy := mFile.UsedBy + [mUser];
   end;
   AFiles[mIndex] := mFile;
+end;
+
+/// <summary>Namen aller Units mit Quelltext im Graphen (auch die, die das Projekt nicht erreicht).
+/// </summary>
+function SourceUnitsOf(AGraph: TUsesGraph): TArray<string>;
+var
+  mNode: Integer;
+  mName: string;
+begin
+  Result := nil;
+  for mNode in AGraph.SortedNodes do
+  begin
+    mName := AGraph.Node(mNode).UnitName;
+    if (mName <> '') and (AGraph.Node(mNode).FileName <> '') then
+    begin
+      Result := Result + [mName];
+    end;
+  end;
 end;
 
 function ProjectNodes(AGraph: TUsesGraph; const AMain: string): TArray<Integer>;
@@ -427,6 +453,10 @@ begin
     procedure(const AUses: TUsesGraph)
     begin
       mAnswer.State.Files := Collect(AUses, mMain);
+      if not ARequest.Store then
+      begin
+        mAnswer.SourceUnits := SourceUnitsOf(AUses);
+      end;
       mAnswer.Done := True;
     end);
   if mAnswer.Done then
@@ -468,25 +498,22 @@ end;
 
 procedure TLspBuildFingerprint.WriteState(const AKey: string; const AState: TBuildFingerprint);
 var
-  mFile, mTemp: string;
+  mFile, mError: string;
 begin
   mFile := TIndexCacheDirectory.FingerprintFileFor(FRoot, AKey);
-  mTemp := mFile + '.tmp';
   try
     TDirectory.CreateDirectory(ExtractFilePath(mFile));
-    TFile.WriteAllText(mTemp, TBuildFingerprints.ToJson(AState), TEncoding.UTF8);
-    if TFile.Exists(mFile) then
-    begin
-      TFile.Delete(mFile);
-    end;
-    TFile.Move(mTemp, mFile);
   except
     on EInOutError do
     begin
-      // Nicht schreibbar: Der nächste Vergleich kennt keinen Stand und greift nicht ein.
+      Exit;
     end;
   end;
+  // Gemeinsamer atomarer Weg (#111): Die alte Datei fehlt nie zwischendurch, die Nachbardatei hat einen
+  // eindeutigen Namen. Nicht schreibbar: Der nächste Vergleich kennt keinen Stand und greift nicht ein.
+  TAtomicFile.TryWriteBytes(mFile, TEncoding.UTF8.GetBytes(TBuildFingerprints.ToJson(AState)), mError);
 end;
+
 
 procedure TLspBuildFingerprint.Describe(const APlan: TFingerprintPlan; AAnswer: TJSONObject);
 var
@@ -604,6 +631,10 @@ begin
   mObject.AddPair('pending', TJSONBool.Create(not mAnswer.Done));
   mObject.AddPair('known', TJSONBool.Create(mAnswer.Known));
   Describe(mAnswer.Plan, mObject);
+  if mAnswer.Plan.Scope = TFingerprintScope.All then
+  begin
+    mObject.AddPair('sourceUnits', TJsonBuild.Strings(mAnswer.SourceUnits));
+  end;
   mObject.AddPair('files', TJSONNumber.Create(Length(mAnswer.State.Files)));
   mObject.AddPair('ms', TJSONNumber.Create(mWatch.ElapsedMilliseconds));
   Result := mObject;

@@ -38,7 +38,6 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Testing.Classes,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Trees;
 
 {$SCOPEDENUMS ON}

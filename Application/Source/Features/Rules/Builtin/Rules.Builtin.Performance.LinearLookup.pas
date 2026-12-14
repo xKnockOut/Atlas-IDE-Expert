@@ -41,11 +41,9 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.TypedScope,
   Rules.Trees;
 
@@ -69,7 +67,6 @@ const
 const
   cSearchMethods: array[0..1] of string = ('Contains', 'IndexOf');
   cGrowMethods: array[0..3] of string = ('Add', 'Insert', 'AddRange', 'AddObject');
-  cListTypes: array[0..5] of string = ('TList', 'TObjectList', 'TStringList', 'TList<', 'TObjectList<', 'TStrings');
   cUnitPrefixes: array[0..2] of string = ('System.Generics.Collections.', 'System.Classes.', 'System.');
   /// <summary>Größtes Literal, das als Grenze der Laufvariablen zählt (#3869).</summary>
   cSmallIndexBound = 1000;
@@ -89,7 +86,7 @@ type
     /// werden?</summary>
     function GrowsIn(ALoop, ACall: TSyntaxNode; const AReceiver: string): Boolean;
     /// <summary>Begrenzt eine Bedingung zwischen ACall und ALoop die Größe der Liste AReceiver gegen eine Konstante
-    /// (AReceiver.Count < cMax, Laufvariable < cTopCount)?</summary>
+    /// (AReceiver.Count &lt; cMax, Laufvariable &lt; cTopCount)?</summary>
     function BoundedByConstant(ACall, ALoop: TSyntaxNode; const AReceiver: string): Boolean;
     function HasConstantBound(ACondition: TSyntaxNode; const AReceiver, ALoopVar: string): Boolean;
     /// <summary>Ist ANode eine Konstante (Wert auswertbar oder benannte Konstante der Unit oder Klasse)?</summary>

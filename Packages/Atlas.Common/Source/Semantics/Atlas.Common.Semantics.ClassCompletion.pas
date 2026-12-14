@@ -165,7 +165,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils,
   System.Math,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.Contract,

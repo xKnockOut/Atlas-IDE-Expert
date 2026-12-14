@@ -33,6 +33,11 @@ type
   /// <summary>Wann eine Aufgabe von selbst startet (#2299): Manual nur von Hand, über „Alle Prüfungen“ und vor dem
   /// Build; Save zusätzlich nach dem Speichern einer Datei, die auf ihre Masken (files) passt.</summary>
   TAtlasTaskRunOn = (Manual, Save);
+  /// <summary>Wodurch eine Aufgabe startet (F-13, Atlas.IDE.Build.Tasks.Trust): Manual von Hand (ohne Zustimmung),
+  /// die übrigen von selbst; Teil des Fingerabdrucks der Zustimmung.</summary>
+  TAtlasTaskTrustKind = (Manual, Save, BeforeBuild, StartProfile);
+  /// <summary>Antwort auf die Frage nach der Zustimmung (F-13).</summary>
+  TAtlasTaskTrustAnswer = (Allow, NotNow, Never);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Muster einer Aufgabe; bei Custom mit regulärem Ausdruck und Zuordnung eigener Wörter.</summary>

@@ -131,7 +131,8 @@ uses
   Rules.Builtin.TypeDeclarations.Texts,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Rules.Builtin.TypeDeclarations.Shared;
 
 /// <summary>Unit Messages mit einigen Nachrichtennummern und TMessage.</summary>
 function MessagesIndex: ISymbolIndex;

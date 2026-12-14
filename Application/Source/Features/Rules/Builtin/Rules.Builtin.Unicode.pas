@@ -44,7 +44,6 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
   Rules.Registry;
 
 /// <summary>Registriert alle Unicode-Regeln.</summary>
@@ -53,16 +52,8 @@ procedure RegisterUnicodeRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Dfm.Contract,
-  Atlas.Common.Dfm.FormModel,
-  Rules.Derived,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Unicode.BidiControl,
   Rules.Builtin.Unicode.InvisibleChar,
   Rules.Builtin.Unicode.ControlChar,

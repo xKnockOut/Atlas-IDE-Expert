@@ -19,7 +19,6 @@ uses
   System.SysUtils,
   // Inline-Funktionen von TJSONArray (H2443).
   System.Generics.Collections,
-  System.IOUtils,
   System.JSON,
   Mcp.Server,
   Atlas.Text.Json,

@@ -6,7 +6,6 @@ interface
 
 uses
   Rules.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.LanguageFeatures,
   Rules.Builtin.Expressions.DuplicateConditions;
 
@@ -28,20 +27,15 @@ uses
   Rules.Registry,
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.DeclaredTypes,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Pascal.StatementText,
-  Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Semantics.ConditionalExpression,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Expressions.Shared;
+  Rules.Builtin.Expressions.Shared,
+  Atlas.Common.Pascal.Contract;
 
 { TNullCompareRule }
 function TNullCompareRule.Descriptor: TRuleDescriptor;

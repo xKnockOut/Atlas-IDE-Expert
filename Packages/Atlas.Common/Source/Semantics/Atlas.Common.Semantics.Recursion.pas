@@ -25,7 +25,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree;
 
@@ -87,7 +86,8 @@ implementation
 
 uses
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.TokenCursor;
+  Atlas.Common.Pascal.TokenCursor,
+  System.Generics.Collections;
 
 type
   TRoutineInfo = class;

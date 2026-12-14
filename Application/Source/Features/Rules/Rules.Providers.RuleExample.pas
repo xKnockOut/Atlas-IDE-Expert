@@ -32,8 +32,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.UsesClauses,
-  Rules.Builtin.ForbiddenSymbols,
-  Rules.Contract;
+  Rules.Builtin.ForbiddenSymbols;
 
 /// <summary>Der Eintrag der uses-Klausel (nicht contains oder requires) an APosition; False ohne.</summary>
 function UsedUnitAt(ATree: TSyntaxTree; const APosition: TTextPosition; out AName: string): Boolean;

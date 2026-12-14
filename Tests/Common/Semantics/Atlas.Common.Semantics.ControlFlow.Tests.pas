@@ -85,7 +85,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Semantics.ControlFlow,
-  Atlas.Common.Semantics.ControlFlow.Statements;
+  Atlas.Common.Semantics.ControlFlow.Statements,
+  Atlas.Common.Semantics.ControlFlow.Access;
 
 type
   TFlowFixture = record

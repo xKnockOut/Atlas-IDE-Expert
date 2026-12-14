@@ -38,8 +38,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Index.TypeMembers,
-  Lsp.CompletionCollector;
+  Atlas.Common.Index.TypeMembers;
 
 function IsNameChar(AChar: Char): Boolean;
 begin

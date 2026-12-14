@@ -6,7 +6,6 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.OrdinalConstants,
@@ -59,18 +58,7 @@ procedure PushPostOrder(APending: TStack<TSyntaxPostOrderEntry>; ANode: TSyntaxN
 implementation
 
 uses
-  Rules.Registry,
-  Atlas.Common.Index.NameFacts,
-  System.StrUtils,
-  Rules.Derived,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.ConstantValues,
-  Rules.Builtin.Constants.Types,
-  Atlas.Common.Findings.Contract;
+  Rules.Registry;
 
 /// <summary>Legt ANode für die Nachordnung zurück und, wenn AWithOperands, davor seine Operanden.</summary>
 procedure PushPostOrder(APending: TStack<TSyntaxPostOrderEntry>; ANode: TSyntaxNode; AWithOperands: Boolean);

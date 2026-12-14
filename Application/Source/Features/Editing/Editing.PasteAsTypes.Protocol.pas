@@ -12,7 +12,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Documents.Contract,
   Editing.PasteAsTypes.Code;
@@ -38,7 +37,8 @@ implementation
 uses
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
-  Editing.PasteAsTypes;
+  Editing.PasteAsTypes,
+  System.Generics.Collections;
 
 {$SCOPEDENUMS ON}
 

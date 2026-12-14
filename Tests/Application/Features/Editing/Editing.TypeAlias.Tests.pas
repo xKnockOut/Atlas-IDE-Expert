@@ -56,7 +56,10 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Documents.TextChanges,
   Editing.TypeAlias,
-  Editing.TypeAlias.Texts;
+  Editing.TypeAlias.Texts,
+  Editing.TypeAlias.Inlining,
+  Editing.TypeAlias.Introduction,
+  Editing.TypeAlias.Shared;
 
 const
   cUnitKunden =

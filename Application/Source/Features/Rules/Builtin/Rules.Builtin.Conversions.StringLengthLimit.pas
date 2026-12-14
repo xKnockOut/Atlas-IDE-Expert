@@ -7,11 +7,7 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.OrdinalConstants,
-  Atlas.Common.Semantics.ConstantValues,
-  Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Index.Contract;
 
 const
   cStringLengthLimitRuleId = 'string-length-limit';
@@ -49,7 +45,9 @@ uses
   Rules.Builtin.Constants.Types,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Conversions.Shared;
+  Rules.Builtin.Conversions.Shared,
+  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Semantics.ConstantValues;
 
 { TStringLengthLimitRule }
 function TStringLengthLimitRule.Descriptor: TRuleDescriptor;

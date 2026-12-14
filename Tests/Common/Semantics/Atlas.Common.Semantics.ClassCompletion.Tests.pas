@@ -59,7 +59,8 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.TypeComments,
   Atlas.Common.Documents.TextChanges,
-  Atlas.Common.Semantics.ClassCompletion;
+  Atlas.Common.Semantics.ClassCompletion,
+  Atlas.Common.Semantics.ClassCompletion.Signatures;
 
 const
   cLeer =

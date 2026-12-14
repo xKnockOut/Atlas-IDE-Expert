@@ -47,7 +47,6 @@ uses
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.Ancestry,
-  Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Atlas.Text.Names,

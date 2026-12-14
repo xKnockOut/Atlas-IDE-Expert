@@ -40,7 +40,6 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  System.Generics.Collections,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.UsesLocator;
 
@@ -181,7 +180,8 @@ uses
   System.Math,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Text.Names,
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  System.Generics.Collections;
 
 /// <summary>Dateiname ohne Pfad und Endung, für \ und / gleich.</summary>
 function BareName(const AFileName: string): string;

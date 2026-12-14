@@ -7,10 +7,7 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  System.Generics.Collections,
-  Atlas.Common.Pascal.Signatures,
   Rules.Builtin.Calls,
-  Atlas.Common.Localization.Texts,
   Rules.Builtin.Generics.Shared;
 
 const
@@ -34,13 +31,13 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
   Rules.Derived,
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  System.Generics.Collections;
 
 const
   cManagedBuiltins: array[0..6] of string = ('string', 'UnicodeString', 'AnsiString', 'WideString', 'RawByteString',

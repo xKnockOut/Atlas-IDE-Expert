@@ -29,7 +29,6 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.UsesClauses,

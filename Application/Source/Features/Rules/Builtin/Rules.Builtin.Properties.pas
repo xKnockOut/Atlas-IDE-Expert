@@ -65,19 +65,7 @@ procedure RegisterPropertyRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Rules.Contract,
-  System.StrUtils,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Semantics.NameResolver,
-  Rules.Derived,
-  Atlas.Common.Semantics.Ancestry,
-  Atlas.Common.CodeActions.Contract,
-  Atlas.Common.ClassActions.Contract,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Properties.PropertyAccessorInvalid,
   Rules.Builtin.Properties.DefaultPropertyInvalid,
   Rules.Builtin.Properties.PropertyRedeclarationInvalid,

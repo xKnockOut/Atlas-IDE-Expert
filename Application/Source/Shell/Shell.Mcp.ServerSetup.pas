@@ -125,12 +125,16 @@ begin
     procedure
     var
       mChanges: TArray<TFileChange>;
+      mFileSystem: IIndexFileSystem;
     begin
       if Assigned(mEnsureLoaded) then
       begin
         mEnsureLoaded();
       end;
-      mChanges :=TIndexFreshness.Changes(mServices.Index, TDiskIndexFileSystem.Create, mAllFiles());
+      // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben wird nie freigegeben (#117).
+      mFileSystem := TDiskIndexFileSystem.Create;
+      mChanges := TIndexFreshness.Changes(mServices.Index, mFileSystem, mAllFiles());
+
       if Length(mChanges) > 0 then
       begin
         mLogger.Info(cTexts[TMcpServerSetupText.Reloaded].Fmt([Length(mChanges),

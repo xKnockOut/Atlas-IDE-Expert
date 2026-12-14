@@ -82,8 +82,9 @@ var
 begin
   AReason := '';
   mRunner := AGetRunner();
+  // F-13: selbst startend, also nur mit Zustimmung des Benutzers.
   Result := (mRunner <> nil) and mRunner.RunInProject(AStart.Project, AStart.Name,
-    TAtlasTaskTexts.SaveTrigger(AStart.Files), AReason);
+    TAtlasTaskTexts.SaveTrigger(AStart.Files), AReason, TAtlasTaskTrustKind.Save);
 end;
 
 function SaveRunsHost(const AGetRunner: TFunc<TAtlasTaskRunner>; const ASay: TProc<string>): TAtlasTaskSaveHost;

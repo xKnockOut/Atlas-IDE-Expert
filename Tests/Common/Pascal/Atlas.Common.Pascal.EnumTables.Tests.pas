@@ -52,7 +52,9 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Pascal.EnumTables,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Common.Pascal.EnumTables.Repair,
+  Atlas.Common.Pascal.EnumTables.Shared;
 
 const
   cStates: array[0..2] of string = ('osNew', 'osPaid', 'osPaymentDue');

@@ -395,8 +395,6 @@ function VisibilityKeyword(AVisibility: TIndexVisibility): string;
 
 implementation
 
-uses
-  System.StrUtils;
 
 function VisibilityKeyword(AVisibility: TIndexVisibility): string;
 begin

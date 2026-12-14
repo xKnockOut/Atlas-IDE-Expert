@@ -56,6 +56,7 @@ contains
   Atlas.IDE.Help.DocBrowser.Hosting.Texts in 'Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Texts.pas',
   Atlas.IDE.Help.DocBrowser.Hosting.History in 'Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.History.pas',
   Atlas.IDE.Help.DocBrowser.Hosting.Outline in 'Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Outline.pas',
+  Atlas.IDE.Help.DocBrowser.Hosting.TreeWait in 'Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.TreeWait.pas',
   Atlas.IDE.Help.DocBrowser.Hosting.Sheet in 'Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Sheet.pas',
   Atlas.IDE.Help.DocBrowser.Hosting.DocBox in 'Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.DocBox.pas',
   Atlas.IDE.Help.DocBrowser.Hosting.Frame in 'Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Frame.pas' {AtlasDocBrowserFrame: TFrame},

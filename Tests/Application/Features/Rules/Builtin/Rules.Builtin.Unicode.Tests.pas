@@ -128,7 +128,8 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Documents.TextChanges,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Rules.Builtin.Unicode.Runs;
 
 function UnitWith(const ABody: string): string;
 begin

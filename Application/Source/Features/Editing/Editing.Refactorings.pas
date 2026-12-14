@@ -125,7 +125,6 @@ implementation
 uses
   Atlas.Common.Semantics.ExpectedTypes,
   Atlas.Common.Semantics.EnumTypes,
-  System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.TreeCache,

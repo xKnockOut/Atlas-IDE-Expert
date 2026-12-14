@@ -77,7 +77,6 @@ type
 implementation
 
 uses
-  System.StrUtils,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.ReferenceConfidence,

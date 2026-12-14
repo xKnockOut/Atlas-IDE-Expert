@@ -56,11 +56,16 @@ type
     FStopped: Boolean;
     FDone: TArray<Boolean>;
     FFailures: TArray<TObject>;
+    // Ausnahme eines Arbeitsthreads außerhalb von AWork (Take, Finish), die keinem Eintrag gehört.
+    FAbortFailure: TObject;
     constructor Create(ACount, AWindow: Integer; const AWork: TOrderedWork);
     /// <summary>Nimmt den nächsten Eintrag; wartet, solange die Arbeitsthreads zu weit vorn liegen. False, wenn
     /// nichts mehr zu tun ist oder der Lauf anhält.</summary>
     function Take(out AIndex: Integer): Boolean;
     procedure Finish(AIndex: Integer; AFailure: TObject);
+    /// <summary>Hält den Lauf nach einer Ausnahme außerhalb von AWork an; AIndex ist der genommene, noch nicht
+    /// fertige Eintrag oder -1. AFailure geht in den Besitz des Laufs.</summary>
+    procedure Abort(AIndex: Integer; AFailure: TObject);
     /// <summary>Wartet auf Eintrag AIndex; liefert seine Ausnahme (Besitz geht an den Aufrufer) oder nil.</summary>
     function Await(AIndex: Integer): TObject;
     procedure Delivered(ACount: Integer);
@@ -92,15 +97,22 @@ var
   mIndex: Integer;
   mFailure: TObject;
 begin
-  while FRun.Take(mIndex) do
-  begin
-    mFailure := nil;
-    try
-      FRun.FWork(mIndex);
-    except
-      mFailure := AcquireExceptionObject;
+  mIndex := -1;
+  try
+    while FRun.Take(mIndex) do
+    begin
+      mFailure := nil;
+      try
+        FRun.FWork(mIndex);
+      except
+        mFailure := AcquireExceptionObject;
+      end;
+      FRun.Finish(mIndex, mFailure);
+      mIndex := -1;
     end;
-    FRun.Finish(mIndex, mFailure);
+  except
+    // Ausnahme in Take oder Finish: Lauf anhalten, sonst wartet Await ewig auf den Eintrag.
+    FRun.Abort(mIndex, AcquireExceptionObject);
   end;
 end;
 
@@ -127,6 +139,7 @@ begin
     mFailure.Free;
   end;
   FFailures := nil;
+  FAbortFailure.Free;
   FDone := nil;
   FWork := nil;
   FLock.Free;
@@ -169,16 +182,53 @@ begin
   end;
 end;
 
+procedure TOrderedRun.Abort(AIndex: Integer; AFailure: TObject);
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    if (AIndex >= 0) and not FDone[AIndex] then
+    begin
+      FFailures[AIndex] := AFailure;
+      FDone[AIndex] := True;
+    end
+    else if FAbortFailure = nil then
+    begin
+      FAbortFailure := AFailure;
+    end
+    else
+    begin
+      AFailure.Free;
+    end;
+    FStopped := True;
+    System.TMonitor.PulseAll(FLock);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
 function TOrderedRun.Await(AIndex: Integer): TObject;
 begin
   System.TMonitor.Enter(FLock);
   try
-    while not FDone[AIndex] do
+    // Angehalten und nie genommen: Kein Arbeitsthread meldet den Eintrag mehr.
+    while not FDone[AIndex] and not (FStopped and (AIndex >= FNext)) do
     begin
       System.TMonitor.Wait(FLock, 1000);
     end;
-    Result := FFailures[AIndex];
-    FFailures[AIndex] := nil;
+    if FDone[AIndex] then
+    begin
+      Result := FFailures[AIndex];
+      FFailures[AIndex] := nil;
+    end
+    else
+    begin
+      Result := FAbortFailure;
+      FAbortFailure := nil;
+      if Result = nil then
+      begin
+        Result := Exception.Create('Paralleler Lauf angehalten, bevor Eintrag ' + IntToStr(AIndex) + ' lief');
+      end;
+    end;
   finally
     System.TMonitor.Exit(FLock);
   end;

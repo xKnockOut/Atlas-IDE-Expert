@@ -6,8 +6,7 @@ interface
 
 uses
   Atlas.Common.Index.Contract,
-  Rules.Contract,
-  System.Generics.Collections;
+  Rules.Contract;
 
 type
   TUnresolvedAttributeRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
@@ -23,26 +22,21 @@ type
 implementation
 
 uses
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Registry,
   Atlas.Common.Pascal.TokenCursor,
   Rules.Derived,
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Defaults,
   Atlas.Text.Lines,
-  Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.DirectiveNames,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.Attributes,
-  Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
-  Atlas.Common.Projects.Contract.UnitLookup,
   Rules.Trees,
-  Rules.Builtin.Unresolved.Shared;
+  Rules.Builtin.Unresolved.Shared,
+  System.Generics.Collections;
 
 const
   // Attribute, die der Compiler selbst kennt (System); sie fehlen in einem unvollständigen Index.
