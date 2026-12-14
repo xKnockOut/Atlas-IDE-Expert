@@ -99,7 +99,6 @@ type
 implementation
 
 uses
-  System.Generics.Defaults,
   System.JSON,
   Atlas.Text.Json,
   Atlas.IDE.Build.Rebuild.Hosting.Texts;
@@ -350,16 +349,17 @@ begin
     // Nur .dcu mit Quelltext; ohne Liste (älterer Server) nichts.
     mWanted := AAdvice.SourceUnits;
   end;
-  mNames := THashSet<string>.Create(TIStringComparer.Ordinal);
+  // Kleingeschrieben wie SameText (nur ASCII); FPC kennt THashSet.Create(Comparer) nicht.
+  mNames := THashSet<string>.Create;
   try
     for mName in mWanted do
     begin
-      mNames.Add(mName);
+      mNames.Add(LowerCase(mName));
     end;
     for mFile in ADcus do
     begin
       if SameText(ExtractFileExt(mFile), cDcuExtension) and
-        mNames.Contains(ChangeFileExt(ExtractFileName(mFile), '')) then
+        mNames.Contains(LowerCase(ChangeFileExt(ExtractFileName(mFile), ''))) then
       begin
         Result := Result + [mFile];
       end;
