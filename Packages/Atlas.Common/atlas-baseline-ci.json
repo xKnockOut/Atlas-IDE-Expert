@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "findings": [
+    {
+      "path": "Source/CodeActions/Atlas.Common.CodeActions.Json.pas",
+      "rule": "unused-uses",
+      "fingerprint": "8ab9e74e",
+      "count": 1,
+      "routine": "implementation",
+      "context": "3c75600b",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Compiler/Atlas.Common.Compiler.ExplainJson.pas",
+      "rule": "unused-uses",
+      "fingerprint": "8d8511d2",
+      "count": 1,
+      "routine": "implementation",
+      "context": "b0d667b7",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Configuration/Atlas.Common.Configuration.RuleOptions.pas",
+      "rule": "unused-uses",
+      "fingerprint": "2bedd9f1",
+      "count": 1,
+      "routine": "implementation",
+      "context": "2f02ad0c",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Configuration/Atlas.Common.Configuration.Scopes.pas",
+      "rule": "unused-uses",
+      "fingerprint": "2bedd9f1",
+      "count": 1,
+      "routine": "implementation",
+      "context": "6bb7243a",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Diagnostics/Atlas.Common.Diagnostics.ServerPackage.pas",
+      "rule": "unused-uses",
+      "fingerprint": "2bedd9f1",
+      "count": 1,
+      "routine": "implementation",
+      "context": "4c2362fd",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Documents/Atlas.Common.Documents.AtomicFile.pas",
+      "rule": "unused-suppression",
+      "fingerprint": "a493309f",
+      "count": 1,
+      "routine": "ReplaceWithoutPlatform",
+      "context": "6e801d97",
+      "reason": "Unterdrückung gilt inline-not-expanded (RenameFile ohne Winapi in Atlas.Common); die Regel ist in der Wurzelkonfiguration still (#119)"
+    },
+    {
+      "path": "Source/Documents/Atlas.Common.Documents.AtomicFile.pas",
+      "rule": "unused-suppression",
+      "fingerprint": "c3c56cb6",
+      "count": 1,
+      "routine": "ReplaceWithoutPlatform",
+      "context": "f00c8133",
+      "reason": "Unterdrückung gilt inline-not-expanded (RenameFile ohne Winapi in Atlas.Common); die Regel ist in der Wurzelkonfiguration still (#119)"
+    },
+    {
+      "path": "Source/Index/Atlas.Common.Index.IdeProject.pas",
+      "rule": "linear-lookup-in-loop",
+      "fingerprint": "2aa2121f",
+      "count": 1,
+      "routine": "UniquePaths",
+      "context": "47792791",
+      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
+    },
+    {
+      "path": "Source/Index/Atlas.Common.Index.MemberTable.pas",
+      "rule": "linear-lookup-in-loop",
+      "fingerprint": "896b4859",
+      "count": 1,
+      "routine": "TMemberTable.ToMarkdown",
+      "context": "c5da6814",
+      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
+    },
+    {
+      "path": "Source/Index/Atlas.Common.Index.PublishedMembers.pas",
+      "rule": "linear-lookup-in-loop",
+      "fingerprint": "b4199416",
+      "count": 1,
+      "routine": "SectionClasses",
+      "context": "7055b6d8",
+      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
+    },
+    {
+      "path": "Source/Index/Atlas.Common.Index.Verification.Doc.pas",
+      "rule": "unused-uses",
+      "fingerprint": "2bedd9f1",
+      "count": 1,
+      "routine": "interface",
+      "context": "1db29921",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Index/Atlas.Common.Index.Verification.pas",
+      "rule": "linear-lookup-in-loop",
+      "fingerprint": "65bd7b9f",
+      "count": 1,
+      "routine": "CompilerHints",
+      "context": "17f9d42f",
+      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
+    },
+    {
+      "path": "Source/JsonRpc/Atlas.Common.JsonRpc.ApplyEdit.pas",
+      "rule": "unused-uses",
+      "fingerprint": "2bedd9f1",
+      "count": 1,
+      "routine": "implementation",
+      "context": "e603c137",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/JsonRpc/Atlas.Common.JsonRpc.ServerStatus.pas",
+      "rule": "unused-uses",
+      "fingerprint": "2bedd9f1",
+      "count": 1,
+      "routine": "implementation",
+      "context": "078a1eaf",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Localization/Atlas.Common.Localization.Texts.pas",
+      "rule": "linear-lookup-in-loop",
+      "fingerprint": "426dd4d5",
+      "count": 1,
+      "routine": "TAtlasTextTables.Placeholders",
+      "context": "ec65aa3a",
+      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
+    },
+    {
+      "path": "Source/Logging/Atlas.Common.Logging.RotatingFileStream.pas",
+      "rule": "unused-suppression",
+      "fingerprint": "3ae974e6",
+      "count": 1,
+      "routine": "TRotatingFileStream.Rotate",
+      "context": "46449490",
+      "reason": "Unterdrückung gilt inline-not-expanded (RenameFile ohne Winapi in Atlas.Common); die Regel ist in der Wurzelkonfiguration still (#119)"
+    },
+    {
+      "path": "Source/Monitor/Atlas.Common.Monitor.Targets.pas",
+      "rule": "unused-uses",
+      "fingerprint": "8ab9e74e",
+      "count": 1,
+      "routine": "implementation",
+      "context": "b517bfd2",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.ClassLayout.Edits.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "0574f328",
+      "count": 1,
+      "routine": "interface",
+      "context": "17b69591",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.ClassLayout.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "5e756839",
+      "count": 1,
+      "routine": "implementation",
+      "context": "4ea3a7d2",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.ClassLayout.Reader.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "6793ff19",
+      "count": 1,
+      "routine": "implementation",
+      "context": "44614ac2",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.ClassLayout.Reader.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "0574f328",
+      "count": 1,
+      "routine": "interface",
+      "context": "e5b8f0ad",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.ConditionalScanner.pas",
+      "rule": "unused-uses",
+      "fingerprint": "9c08d714",
+      "count": 1,
+      "routine": "interface",
+      "context": "e3c22d96",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.EnumTables.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "aad183ef",
+      "count": 1,
+      "routine": "implementation",
+      "context": "d554847a",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.EnumTables.Repair.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "5cf755d8",
+      "count": 1,
+      "routine": "interface",
+      "context": "32410896",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.Preprocessor.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "2dee7c1c",
+      "count": 1,
+      "routine": "implementation",
+      "context": "22f8d645",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.Preprocessor.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "bdf1ddb5",
+      "count": 1,
+      "routine": "implementation",
+      "context": "232a3efc",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.Preprocessor.Run.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "a6f1b980",
+      "count": 1,
+      "routine": "implementation",
+      "context": "4e73a82c",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.Preprocessor.Run.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "97bcbc85",
+      "count": 1,
+      "routine": "interface",
+      "context": "a0acd868",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.Preprocessor.Shared.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "97bcbc85",
+      "count": 1,
+      "routine": "interface",
+      "context": "670779fd",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.VersionBranches.pas",
+      "rule": "linear-lookup-in-loop",
+      "fingerprint": "f386a8f2",
+      "count": 1,
+      "routine": "TBranchRun.UnknownNames",
+      "context": "ef602eab",
+      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.XmlDoc.Parser.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "a3c7fac3",
+      "count": 1,
+      "routine": "interface",
+      "context": "8dbd78da",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.XmlDoc.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "57e69fb0",
+      "count": 1,
+      "routine": "implementation",
+      "context": "7a74ee40",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.XmlDoc.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "709302e5",
+      "count": 1,
+      "routine": "implementation",
+      "context": "abea9149",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Pascal/Atlas.Common.Pascal.XmlDoc.Text.pas",
+      "rule": "uses-cycle",
+      "fingerprint": "a3c7fac3",
+      "count": 1,
+      "routine": "interface",
+      "context": "5c580b93",
+      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
+    },
+    {
+      "path": "Source/Projects/Atlas.Common.Projects.DprojReader.pas",
+      "rule": "linear-lookup-in-loop",
+      "fingerprint": "1d2e79b8",
+      "count": 1,
+      "routine": "UniquePaths",
+      "context": "ae3fc23c",
+      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
+    },
+    {
+      "path": "Source/Projects/Atlas.Common.Projects.DprojReader.pas",
+      "rule": "linear-lookup-in-loop",
+      "fingerprint": "0f2c6370",
+      "count": 1,
+      "routine": "UniqueUpper",
+      "context": "01165f85",
+      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
+    },
+    {
+      "path": "Source/Projects/Atlas.Common.Projects.UnitSources.Report.pas",
+      "rule": "extractfile-forward-slash",
+      "fingerprint": "9ca3b563",
+      "count": 1,
+      "routine": "Description",
+      "context": "44595a86",
+      "reason": "F-15, Behebung durch eigenen Auftrag (#119)"
+    },
+    {
+      "path": "Source/Projects/Atlas.Common.Projects.UnitSources.Report.pas",
+      "rule": "format-without-settings",
+      "fingerprint": "cad0c15f",
+      "count": 1,
+      "routine": "FactsText",
+      "context": "bce64c32",
+      "reason": "F-15-Datei (UnitSources.Report), Behebung durch eigenen Auftrag (#119)"
+    },
+    {
+      "path": "Source/Semantics/Atlas.Common.Semantics.Rationale.pas",
+      "rule": "unused-uses",
+      "fingerprint": "2bedd9f1",
+      "count": 1,
+      "routine": "implementation",
+      "context": "a7624424",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Semantics/Atlas.Common.Semantics.Renames.pas",
+      "rule": "unused-uses",
+      "fingerprint": "2bedd9f1",
+      "count": 1,
+      "routine": "implementation",
+      "context": "ed176a0b",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Testing/Atlas.Common.Testing.AffectedTests.pas",
+      "rule": "linear-lookup-in-loop",
+      "fingerprint": "ab1ee3b3",
+      "count": 1,
+      "routine": "TAffectedRun.ReadUses",
+      "context": "1f4182da",
+      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
+    },
+    {
+      "path": "Source/Testing/Atlas.Common.Testing.AffectedTests.Report.pas",
+      "rule": "unused-uses",
+      "fingerprint": "2bedd9f1",
+      "count": 1,
+      "routine": "implementation",
+      "context": "694f2698",
+      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
+    },
+    {
+      "path": "Source/Updates/Atlas.Common.Updates.KnownPackages.pas",
+      "rule": "linear-lookup-in-loop",
+      "fingerprint": "8c7f7b8d",
+      "count": 1,
+      "routine": "Ordered",
+      "context": "5778b42a",
+      "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
+    }
+  ]
+}

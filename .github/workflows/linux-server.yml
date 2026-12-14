@@ -193,10 +193,11 @@ jobs:
           fi
 
       - name: Index-Regeln über Application und Atlas.Common
-        # Wie die Plugin-Packages (B-01): Application und Packages/Atlas.Common mit der atlas.json und der
-        # atlas-baseline.json im Wurzelordner; jeder Treffer außerhalb der Baseline bricht ab, auch Hinweise. Im Pull
+        # Wie die Plugin-Packages (B-01): Application und Packages/Atlas.Common mit der atlas.json im Wurzelordner und
+        # der atlas-baseline-ci.json im jeweiligen Ordner (Pfade relativ zu ihm, jeder Eintrag mit Begründung in reason; die atlas-baseline.json dort
+        # ist die lokale, nicht eingecheckte); jeder Treffer außerhalb der Baseline bricht ab, auch Hinweise. Im Pull
         # Request zählen nur Treffer in Dateien, die er ändert (Treffer, die erst durch das Zusammenspiel entstehen,
-        # zählt der Lauf nach dem Merge auf main-merging); ändert er atlas.json oder atlas-baseline.json, alle.
+        # zählt der Lauf nach dem Merge auf main-merging); ändert er atlas.json oder eine der beiden Baselines, alle.
         # Der Index-Cache dieses Teils (eigener Schlüssel über strategy.job-index) hält die Laufzeit klein.
         if: matrix.teil == 'kern'
         run: |
@@ -205,13 +206,13 @@ jobs:
           MODUS=alle
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/geaendert.txt"
-            grep -qxE 'atlas(-baseline)?\.json' "$RUNNER_TEMP/geaendert.txt" || MODUS=geaendert
+            grep -qE '^(atlas\.json|(Application|Packages/Atlas\.Common)/atlas-baseline-ci\.json)$' "$RUNNER_TEMP/geaendert.txt" || MODUS=geaendert
           fi
           FEHLER=0
           for ZIEL in Application Packages/Atlas.Common; do
             NAME="$(basename "$ZIEL")"
-            Output/Linux64/Bin/AtlasServer --check "$ZIEL" --root . --index-cache ~/.cache/atlas-index --format json \
-              --fail-on never --output "$RUNNER_TEMP/$NAME.json"
+            Output/Linux64/Bin/AtlasServer --check "$ZIEL" --root . --baseline "$ZIEL/atlas-baseline-ci.json" \
+              --index-cache ~/.cache/atlas-index --format json --fail-on never --output "$RUNNER_TEMP/$NAME.json"
             python3 - "$RUNNER_TEMP/$NAME.json" "$ZIEL" "$MODUS" "$RUNNER_TEMP/geaendert.txt" <<'PY' || FEHLER=1
           import json, sys
           data = json.load(open(sys.argv[1], encoding='utf-8'))
