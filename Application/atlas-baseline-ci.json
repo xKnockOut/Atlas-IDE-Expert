@@ -362,33 +362,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Monitor/Monitor.Hosting.AssistantsPage.pas",
-      "rule": "field-not-freed",
-      "fingerprint": "749e6bf9",
-      "count": 1,
-      "routine": "interface",
-      "context": "49a1f03e",
-      "reason": "Bestand, vom Review nicht gemeldet; einzeln prüfen (#119)"
-    },
-    {
-      "path": "Source/Features/Monitor/Monitor.Hosting.CheckPage.pas",
-      "rule": "field-not-freed",
-      "fingerprint": "749e6bf9",
-      "count": 1,
-      "routine": "interface",
-      "context": "08c27208",
-      "reason": "Bestand, vom Review nicht gemeldet; einzeln prüfen (#119)"
-    },
-    {
-      "path": "Source/Features/Monitor/Monitor.Hosting.CheckPage.pas",
-      "rule": "field-not-freed",
-      "fingerprint": "749e6bf9",
-      "count": 1,
-      "routine": "interface",
-      "context": "37127e8c",
-      "reason": "Bestand, vom Review nicht gemeldet; einzeln prüfen (#119)"
-    },
-    {
       "path": "Source/Features/Monitor/Monitor.Hosting.CheckPage.pas",
       "rule": "uses-only-in-implementation",
       "fingerprint": "2d69b080",
@@ -396,15 +369,6 @@
       "routine": "interface",
       "context": "cd1ccba4",
       "reason": "Winapi.Windows bleibt vorn im interface-Teil, hinter Vcl.Graphics verdeckte es TBitmap (#119)"
-    },
-    {
-      "path": "Source/Features/Monitor/Monitor.Hosting.MainForm.pas",
-      "rule": "field-not-freed",
-      "fingerprint": "749e6bf9",
-      "count": 1,
-      "routine": "interface",
-      "context": "9b60f557",
-      "reason": "Bestand, vom Review nicht gemeldet; einzeln prüfen (#119)"
     },
     {
       "path": "Source/Features/Rules/Builtin/Rules.Builtin.Capture.pas",
