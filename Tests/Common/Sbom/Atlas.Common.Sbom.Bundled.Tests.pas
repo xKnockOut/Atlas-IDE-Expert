@@ -48,23 +48,6 @@ uses
 const
   cCatalog = 'C:\Users\Public\Documents\Embarcadero\Studio\37.0\CatalogRepository';
 
-function FindComponent(const ADocument: TSbomDocument; AKind: TSbomComponentKind; const AName: string;
-  out AComponent: TSbomComponent): Boolean;
-var
-  mComponent: TSbomComponent;
-begin
-  Result := False;
-  AComponent := Default(TSbomComponent);
-  for mComponent in ADocument.Components do
-  begin
-    if (mComponent.Kind = AKind) and SameText(mComponent.Name, AName) then
-    begin
-      AComponent := mComponent;
-      Exit(True);
-    end;
-  end;
-end;
-
 /// <summary>Ersetzt das Programm der Vorlage durch eines, das nur AUses einbindet, und ergänzt den Bibliothekspfad
 /// AFolder.</summary>
 procedure UseOnly(AFixture: TSbomFixture; const AUses, AFolder: string);
