@@ -6,6 +6,22 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.5.0-rc.2] - 2026-12-14
+
+### Geändert
+- Große Units nach Verantwortung geteilt (#3096): 25 Units über 1.700 Zeilen geprüft, 21 geteilt (u. a. Editing-Refactorings, LSP-Vervollständigung, Pascal-XmlDoc/Präprozessor/Klassenlayout, Query-Engine, Plugin-Einstellungen, Willkommensseite, Architektur- und Gliederungsfenster, Architekturübersicht); vier Datensatz- bzw. erzeugte Units bleiben ungeteilt.
+- Stückliste: Mitgelieferte Fremdbibliotheken der Installation (DUnitX, auch nur als DCU, Indy, Skia4Delphi, Box2D, DUnit) werden eigene Komponenten mit eigenem Lieferanten und eigener SPDX-Lizenz statt „Embarcadero“; `sbom.components` überschreibt die Angaben mit dem Namen der Komponente als `match`. GetIt-Pakete unter `CatalogRepository` gelten als Bibliothek, die Wurzel bestimmen ihre Kennzeichen, sonst der Paketordner (#3894).
+- Sauber neu bauen beim Umfang „alles“ (F-12): Atlas löscht nur noch `.dcu`, zu denen es Quelltext gibt; der Server nennt dafür die Units mit Quelltext auf den Suchpfaden (`sourceUnits` in `atlas.server.buildFingerprint`). `.dcu` ohne Quelltext (nur als DCU gelieferte Komponenten) bleiben. Mit einem älteren Server ohne diese Liste löscht Atlas nichts und meldet es. Die Rückfrage nennt Ordner und Zahl der zu löschenden `.dcu`.
+- Projektaufgaben, die von selbst starten (nach dem Speichern, vor dem Build, vor dem Start oder nach dem Ende des Programms eines Startprofils), laufen erst nach Zustimmung des Benutzers (F-13): Atlas fragt einmal mit Name, Befehl und Argumenten („Erlauben“, „Nicht jetzt“, „Für dieses Projekt nie“) und fragt erneut, wenn sich Befehl, Argumente, Arbeitsordner, Umgebung oder Auslöser ändern. Die Zustimmung liegt je Benutzer in `%APPDATA%\Atlas\task-trust.json`, nie im Projektordner; von Hand gestartete Aufgaben fragen nie. Unbeaufsichtigte Läufe setzen `ATLAS_TASK_TRUST=allow`.
+- `taskRunner.runOnSave` ist in der Vorgabe aus (F-13).
+
+### Behoben
+- Atlas-Doku: Kennt der Server das aktive Projekt nicht (lädt nicht, SUBST-/UNC-Pfad, Verknüpfung), bleibt nicht mehr endlos „Doku wird geladen …“ stehen. Nach etwa 30 Sekunden meldet das Fenster das Projekt mit Pfad und fragt seltener nach.
+- Suchpfad-Doktor: Die Überschrift des Berichts nennt unter Windows wieder nur den Namen der Projektdatei statt eines Pfads mit Schrägstrichen.
+
+### Tests
+- Stückliste: DUnitX nur als DCU, Indy, Skia4Delphi, GetIt-Paket, Überschreiben über `sbom.components`, RTL und VCL bleiben Embarcadero (#3894).
+
 ## [2.5.0-rc.1] - 2026-12-13
 
 ### Neu

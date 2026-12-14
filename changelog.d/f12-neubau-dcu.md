@@ -1,2 +1,0 @@
-### Geändert
-- Sauber neu bauen beim Umfang „alles“ (F-12): Atlas löscht nur noch `.dcu`, zu denen es Quelltext gibt; der Server nennt dafür die Units mit Quelltext auf den Suchpfaden (`sourceUnits` in `atlas.server.buildFingerprint`). `.dcu` ohne Quelltext (nur als DCU gelieferte Komponenten) bleiben. Mit einem älteren Server ohne diese Liste löscht Atlas nichts und meldet es. Die Rückfrage nennt Ordner und Zahl der zu löschenden `.dcu`.
