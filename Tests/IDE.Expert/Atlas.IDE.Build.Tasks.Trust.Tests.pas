@@ -49,6 +49,9 @@ type
     /// <summary>Der Fingerabdruck ist SHA-256 (64 Hexziffern) und hängt nicht vom Projektordner ab.</summary>
     [Test]
     procedure FingerprintIsShaAndWithoutPaths;
+    /// <summary>F-16: WouldAsk und Pending sagen, ob Check fragen würde, ohne selbst zu fragen.</summary>
+    [Test]
+    procedure PendingNamesOpenQuestionsWithoutAsking;
     /// <summary>Die Ablage liegt im Benutzerprofil, nicht im Projektordner, und überlebt eine neue Sitzung.</summary>
     [Test]
     procedure StoreLivesInUserProfileNotProjectFolder;
@@ -224,6 +227,30 @@ begin
   Assert.AreEqual(mPrint, LowerCase(mPrint));
   Assert.AreEqual(mPrint, TAtlasTaskTrust.Fingerprint(Task('lint.exe'), TAtlasTaskTrustKind.Save), 'stabil');
   Assert.AreNotEqual(mPrint, TAtlasTaskTrust.Fingerprint(Task('lint.exe'), TAtlasTaskTrustKind.StartProfile));
+end;
+
+procedure TAtlasTaskTrustTests.PendingNamesOpenQuestionsWithoutAsking;
+var
+  mTrust: TAtlasTaskTrust;
+begin
+  Assert.AreEqual(0, Integer(Length(TAtlasTaskTrust.Pending(nil, FProject, [Task('lint.exe')]))), 'ohne Trust');
+  FAnswer := TAtlasTaskTrustAnswer.NotNow;
+  mTrust := NewTrust;
+  try
+    Assert.AreEqual(1, Integer(Length(TAtlasTaskTrust.Pending(mTrust, FProject, [Task('lint.exe')]))));
+    Assert.AreEqual(0, FAsks, 'Pending fragt nicht');
+    mTrust.Check(FProject, Task('lint.exe'), TAtlasTaskTrustKind.BeforeBuild);
+    Assert.AreEqual(1, FAsks);
+    Assert.IsFalse(mTrust.WouldAsk(FProject, Task('lint.exe'), TAtlasTaskTrustKind.BeforeBuild),
+      'in dieser Sitzung schon gefragt');
+    Assert.IsTrue(mTrust.WouldAsk(FProject, Task('other.exe'), TAtlasTaskTrustKind.BeforeBuild), 'anderer Stand');
+    mTrust.Grant(FProject, Task('other.exe'), TAtlasTaskTrustKind.BeforeBuild);
+    Assert.IsFalse(mTrust.WouldAsk(FProject, Task('other.exe'), TAtlasTaskTrustKind.BeforeBuild), 'erlaubt');
+    mTrust.Unattended := True;
+    Assert.IsFalse(mTrust.WouldAsk(FProject, Task('third.exe'), TAtlasTaskTrustKind.BeforeBuild), 'unbeaufsichtigt');
+  finally
+    mTrust.Free;
+  end;
 end;
 
 procedure TAtlasTaskTrustTests.StoreLivesInUserProfileNotProjectFolder;

@@ -36,7 +36,7 @@ type
     SourceGroupFile, SourceGlobalFile, IssueRunOnValue, IssueFilesType, IssueFilesValue, HeaderTrigger, TriggerSaved,
     TriggerSavedMore, StepName, StepStarted, StepBlocked, StepBusy, StepPassed,
     TrustTitle, TrustQuestion, TrustAllow, TrustNotNow, TrustNever, TrustKindSave, TrustKindBeforeBuild,
-    TrustKindStartProfile, TrustRefused);
+    TrustKindStartProfile, TrustRefused, TrustPending, TrustRebuild);
 
   TAtlasTasksTexts = class
   public
@@ -182,7 +182,9 @@ const
      'nach dem Speichern',
      'vor dem Build',
      'vor dem Start oder nach dem Ende des Programms (Startprofil)',
-     '%s: nicht gestartet, selbst startende Aufgaben sind für dieses Projekt nicht erlaubt'),
+     '%s: nicht gestartet, selbst startende Aufgaben sind für dieses Projekt nicht erlaubt',
+     'Build abgebrochen: Atlas fragt nach dem Build-Ereignis, ob %s vor dem Build starten darf',
+     'Zustimmung erteilt, %s wird neu gebaut'),
     ('Atlas tasks',
      'Choose a task',
      'Show or hide the findings of a task',
@@ -273,7 +275,9 @@ const
      'after saving',
      'before the build',
      'before the program starts or after it ends (start profile)',
-     '%s: not started, tasks that start on their own are not allowed for this project'));
+     '%s: not started, tasks that start on their own are not allowed for this project',
+     'Build cancelled: after the build event Atlas asks whether %s may start before the build',
+     'Consent given, rebuilding %s'));
 
 { TAtlasTasksTexts }
 
