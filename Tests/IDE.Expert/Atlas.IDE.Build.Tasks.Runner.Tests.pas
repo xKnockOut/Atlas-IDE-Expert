@@ -131,16 +131,31 @@ type
 implementation
 
 uses
+  System.Classes,
   System.IOUtils,
   Atlas.IDE.Build.Tasks.Definitions,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Tests.Wait;
+  Atlas.Plugin.Settings.Values;
 
 const
   cTask = 'AtlasRunnerLint';
+
+/// <summary>Arbeitet eingereihte Aufrufe ab, bis ACondition gilt, höchstens drei Sekunden (auch unter FPC).</summary>
+function Synchronized(const ACondition: TFunc<Boolean>): Boolean;
+var
+  mStep: Integer;
+begin
+  Result := ACondition();
+  mStep := 0;
+  while not Result and (mStep < 300) do
+  begin
+    CheckSynchronize(10);
+    Inc(mStep);
+    Result := ACondition();
+  end;
+end;
 
 type
   /// <summary>Ausgabe, die nichts zeigt.</summary>
@@ -880,7 +895,7 @@ begin
       'Frage steht aus: Build abgebrochen');
     Assert.AreEqual(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TrustPending, [cTask]), mReason);
     Assert.AreEqual(0, FAsks, 'keine Frage im Compile-Ereignis');
-    Assert.IsTrue(TAtlasTestWait.Synchronized(
+    Assert.IsTrue(Synchronized(
       function: Boolean
       begin
         Result := FAsks = 1;
@@ -916,7 +931,7 @@ begin
     Assert.IsTrue(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep));
     Assert.AreEqual(0, FAsks, 'keine Frage im Compile-Ereignis');
     Assert.AreEqual('', FFake.CallText, 'im Ereignis nichts gestartet');
-    Assert.IsTrue(TAtlasTestWait.Synchronized(
+    Assert.IsTrue(Synchronized(
       function: Boolean
       begin
         Result := mRebuilds = 1;
