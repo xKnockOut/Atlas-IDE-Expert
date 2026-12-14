@@ -99,6 +99,7 @@ type
 implementation
 
 uses
+  System.Generics.Defaults,
   System.JSON,
   Atlas.Text.Json,
   Atlas.IDE.Build.Rebuild.Hosting.Texts;
@@ -334,35 +335,37 @@ class function TAtlasRebuildService.Select(const ADcus: TArray<string>; const AA
   TArray<string>;
 var
   mFile, mName: string;
-  mWanted: Boolean;
-  mNames: TArray<string>;
+  mWanted: TArray<string>;
+  mNames: THashSet<string>;
 begin
   Result := nil;
   if AAdvice.Scope = TAtlasRebuildScope.None then
   begin
     Exit;
   end;
-  mNames := AAdvice.Units;
+  // P-05: sourceUnits umfasst den ganzen Uses-Graphen; ein Satz statt einer Schleife je .dcu.
+  mWanted := AAdvice.Units;
   if AAdvice.Scope = TAtlasRebuildScope.All then
   begin
     // Nur .dcu mit Quelltext; ohne Liste (älterer Server) nichts.
-    mNames := AAdvice.SourceUnits;
+    mWanted := AAdvice.SourceUnits;
   end;
-  for mFile in ADcus do
-  begin
-    if not SameText(ExtractFileExt(mFile), cDcuExtension) then
+  mNames := THashSet<string>.Create(TIStringComparer.Ordinal);
+  try
+    for mName in mWanted do
     begin
-      Continue;
+      mNames.Add(mName);
     end;
-    mWanted := False;
-    for mName in mNames do
+    for mFile in ADcus do
     begin
-      mWanted := mWanted or SameText(ChangeFileExt(ExtractFileName(mFile), ''), mName);
+      if SameText(ExtractFileExt(mFile), cDcuExtension) and
+        mNames.Contains(ChangeFileExt(ExtractFileName(mFile), '')) then
+      begin
+        Result := Result + [mFile];
+      end;
     end;
-    if mWanted then
-    begin
-      Result := Result + [mFile];
-    end;
+  finally
+    mNames.Free;
   end;
 end;
 
