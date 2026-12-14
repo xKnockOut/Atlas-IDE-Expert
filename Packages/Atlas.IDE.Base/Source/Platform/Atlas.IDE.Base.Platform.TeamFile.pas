@@ -104,7 +104,8 @@ uses
   Atlas.Plugin.Localization.FoundationTexts,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Windows.Messages,
-  Atlas.ToolsApi.Files.OpenWatch;
+  Atlas.ToolsApi.Files.OpenWatch,
+  Atlas.Plugin.Settings.TeamFile.Reader;
 
 const
   cCheckMs = 2000;
@@ -230,7 +231,7 @@ begin
       Exit(False);
     end;
   end;
-  ATeam := TAtlasTeamFile.Parse(mContent.Text, AFileName,
+  ATeam := TAtlasTeamFileParser.Parse(mContent.Text, AFileName,
     TAtlasTeamFile.RootOf(ExtractFileDir(AFileName), PathExists));
   Result := True;
 end;
@@ -339,7 +340,7 @@ begin
     if (mFileName <> '') and not Load(mFileName, Result) then
     begin
       // Nicht lesbar: als fehlerhaft zeigen, es gelten die persönlichen Einstellungen.
-      Result := TAtlasTeamFile.Parse('', mFileName, '');
+      Result := TAtlasTeamFileParser.Parse('', mFileName, '');
     end;
   end;
   Result.Project := AProject;

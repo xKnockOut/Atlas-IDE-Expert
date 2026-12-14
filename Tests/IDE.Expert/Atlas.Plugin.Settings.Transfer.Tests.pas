@@ -120,7 +120,8 @@ uses
   Atlas.Plugin.Settings.Scopes,
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.ProfileData,
-  Atlas.Plugin.Settings.Transfer;
+  Atlas.Plugin.Settings.Transfer,
+  Atlas.Plugin.Settings.Transfer.Shared;
 
 const
   cTestPlugin =

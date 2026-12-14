@@ -148,6 +148,7 @@ uses
   Atlas.Plugin.Projects.Matching,
   Atlas.Plugin.Settings.Layers,
   Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Settings.TeamFile.Reader,
   Atlas.Plugin.Projects.VcsSettings,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.ToolCheck,
@@ -301,7 +302,7 @@ begin
   AVcs := Default(TAtlasTeamVcs);
   Result := True;
   try
-    mTeam := TAtlasTeamFile.Parse(TAtlasTextFile.Load(AFileName).Text, AFileName,
+    mTeam := TAtlasTeamFileParser.Parse(TAtlasTextFile.Load(AFileName).Text, AFileName,
       TAtlasTeamFile.RootOf(ExtractFileDir(AFileName), TeamPathExists));
     if mTeam.Valid then
     begin

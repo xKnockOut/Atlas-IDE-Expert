@@ -8,9 +8,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
-  Atlas.Plugin.Settings.Transfer,
   Atlas.Plugin.Settings.Transfer.Shared;
 
 function ExportAreas(ACatalog: TAtlasSettingsCatalog; const AOptions: TAtlasExportOptions): TArray<string>;
@@ -27,14 +25,11 @@ implementation
 
 uses
   System.Generics.Defaults,
-  Atlas.Text.Checkin,
   Atlas.Plugin.Product.Version,
-  Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.JsonText,
   Atlas.Plugin.Settings.QueryMigration,
   Atlas.Plugin.Localization.Language,
-  Atlas.Text.Json,
-  Atlas.Plugin.Settings.Contract.Store;
+  Atlas.Text.Json;
 
 function ExportAreas(ACatalog: TAtlasSettingsCatalog; const AOptions: TAtlasExportOptions): TArray<string>;
 var
@@ -91,7 +86,7 @@ begin
     Result := AOptions.Secrets <> smOmit;
     if Result then
     begin
-      ALine := ALine + TJsonText.Quote(TAtlasSettingsTransfer.cSecretPlaceholder);
+      ALine := ALine + TJsonText.Quote(cTransferSecretPlaceholder);
       AResult.Placeholders := AResult.Placeholders + [AEntry.Key];
     end
     else
@@ -123,8 +118,8 @@ var
   mIndex: Integer;
 begin
   Result := '{' + #10 +
-    '  "format": ' + TJsonText.Quote(TAtlasSettingsTransfer.cFormatName) + ',' + #10 +
-    '  "formatVersion": ' + IntToStr(TAtlasSettingsTransfer.cFormatVersion) + ',' + #10 +
+    '  "format": ' + TJsonText.Quote(cTransferFormatName) + ',' + #10 +
+    '  "formatVersion": ' + IntToStr(cTransferFormatVersion) + ',' + #10 +
     '  "schemaVersion": ' + IntToStr(ACatalog.Version) + ',' + #10 +
     '  "atlasVersion": ' + TJsonText.Quote(TAtlasPluginVersion.cVersion) + ',' + #10;
   if ABackup then

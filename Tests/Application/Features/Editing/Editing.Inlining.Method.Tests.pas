@@ -26,6 +26,9 @@ type
     procedure RejectsSeveralExits;
   end;
 
+/// <summary>Zeilen mit #10 dahinter, eingerahmt von einer leeren Unit (auch für Editing.Inlining.Method.Parts.Tests).</summary>
+function UnitOf(const ALines: array of string): string;
+
 implementation
 
 uses
@@ -39,7 +42,6 @@ uses
   Editing.Inlining.Syntax,
   Editing.Inlining.Method;
 
-/// <summary>Zeilen mit #10 dahinter, eingerahmt von einer leeren Unit.</summary>
 function UnitOf(const ALines: array of string): string;
 var
   mIndex: Integer;

@@ -194,21 +194,8 @@ uses
   Atlas.Text.Jsonc,
   Atlas.Text.Checkin,
   Atlas.Plugin.Projects.Summary.Json,
-  Atlas.Plugin.Files.DataFile;
-
-function FolderOf(const AFileName: string): string;
-var
-  mIndex: Integer;
-begin
-  for mIndex := Length(AFileName) downto 1 do
-  begin
-    if (AFileName[mIndex] = '\') or (AFileName[mIndex] = '/') then
-    begin
-      Exit(Copy(AFileName, 1, mIndex - 1));
-    end;
-  end;
-  Result := '';
-end;
+  Atlas.Plugin.Files.DataFile,
+  Atlas.Plugin.Settings.TeamFile.Reader;
 
 function ReadProfile(AValue: TJSONValue; out AProfile: TAtlasStartProfile): Boolean;
 var

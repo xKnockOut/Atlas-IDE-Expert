@@ -54,7 +54,6 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Outline.Model,
   Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
-  Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
   Atlas.IDE.Editor.Outline.Hosting.Frame.Members;
 
 type
@@ -120,7 +119,8 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Editor.Outline.Hosting.Bar,
-  Atlas.Vcl.Controls.Menus;
+  Atlas.Vcl.Controls.Menus,
+  Atlas.IDE.Editor.Outline.Hosting.InheritedPlan;
 
 {$R *.dfm}
 
