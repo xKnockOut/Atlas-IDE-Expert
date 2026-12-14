@@ -40,6 +40,8 @@ type
     /// <summary>known und changes: der Stand AFiles gegen den jüngsten Schnappschuss; ASnapshot ist dieser.</summary>
     procedure AddDelta(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AAnswer: TJSONObject;
       out ASnapshot: TBuildSnapshot);
+    /// <summary>Löscht Stände über AKeep und Inhalte ohne Verweis; liefert die Zahl der übrigen Stände.</summary>
+    function Prune(const AFolder: string; AKeep: Integer): Integer;
     procedure Compare(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AAnswer: TJSONObject);
     procedure Content(const AFolder, AFile: string; AAnswer: TJSONObject);
   public
@@ -197,11 +199,6 @@ var
   mFile: TSnapshotFile;
   mBytes: TBytes;
   mStored, mKept: Integer;
-  mAll: TArray<TBuildSnapshot>;
-  mNumbers: TArray<Int64>;
-  mNumber: Int64;
-  mContents: TArray<string>;
-  mPath: string;
 begin
   mSnapshot := Default(TBuildSnapshot);
   mStored := 0;
@@ -234,8 +231,22 @@ begin
     AAnswer.AddPair('written', TJSONBool.Create(False));
     Exit;
   end;
-  mAll := ReadAll(AFolder);
+  mKept := Prune(AFolder, AKeep);
+  AAnswer.AddPair('number', TJSONNumber.Create(mSnapshot.Number));
+  AAnswer.AddPair('stored', TJSONNumber.Create(mStored));
+  AAnswer.AddPair('kept', TJSONNumber.Create(mKept));
+end;
 
+function TLspBuildSnapshots.Prune(const AFolder: string; AKeep: Integer): Integer;
+var
+  mAll: TArray<TBuildSnapshot>;
+  mOld: TBuildSnapshot;
+  mNumbers: TArray<Int64>;
+  mNumber: Int64;
+  mContents: TArray<string>;
+  mPath: string;
+begin
+  mAll := ReadAll(AFolder);
   mNumbers := nil;
   for mOld in mAll do
   begin
@@ -246,7 +257,7 @@ begin
     TFile.Delete(ManifestFile(AFolder, mNumber));
   end;
   mAll := ReadAll(AFolder);
-  mKept := Length(mAll);
+  Result := Length(mAll);
   mContents := nil;
   for mPath in TDirectory.GetFiles(AFolder, '*' + cBlobExtension) do
   begin
@@ -256,9 +267,6 @@ begin
   begin
     TFile.Delete(BlobFile(AFolder, mPath));
   end;
-  AAnswer.AddPair('number', TJSONNumber.Create(mSnapshot.Number));
-  AAnswer.AddPair('stored', TJSONNumber.Create(mStored));
-  AAnswer.AddPair('kept', TJSONNumber.Create(mKept));
 end;
 
 procedure TLspBuildSnapshots.AddDelta(const AFolder: string; const AFiles: TArray<TSnapshotFile>;
