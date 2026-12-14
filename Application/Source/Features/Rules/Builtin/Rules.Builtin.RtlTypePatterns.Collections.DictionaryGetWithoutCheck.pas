@@ -27,7 +27,6 @@ uses
   Atlas.Common.Pascal.DeclaredTypes,
   Atlas.Common.Pascal.FormatStrings,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.TokenCursor,
   Rules.ManagedTypes,
   Atlas.Text.Lines,
   Rules.Builtin.RtlTypePatterns.Tokens,

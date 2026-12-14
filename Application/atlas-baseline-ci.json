@@ -11,60 +11,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Editing/Editing.AnonymousMethods.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "42516c55",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.BoundaryCases.Report.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "7c0cc9ff",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.ChangeType.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "1a8e066b",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.DocumentLinks.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "e603c137",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.ExtractInterface.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "a0f968ff",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.ExtractSuperclass.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "2a2b83a7",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Features/Editing/Editing.InvertBoolean.Protocol.pas",
       "rule": "uses-cycle",
       "fingerprint": "643467d7",
@@ -137,15 +83,6 @@
       "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
     },
     {
-      "path": "Source/Features/Editing/Editing.MoveClass.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "a0f968ff",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Features/Editing/Editing.MoveClass.UsesLists.pas",
       "rule": "uses-cycle",
       "fingerprint": "3bc43803",
@@ -153,15 +90,6 @@
       "routine": "interface",
       "context": "e7f823d4",
       "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.MoveMember.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "24b8a420",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
     },
     {
       "path": "Source/Features/Editing/Editing.NestedRoutines.Embedding.pas",
@@ -198,24 +126,6 @@
       "routine": "implementation",
       "context": "336a6fa9",
       "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.Overloads.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "c4a73f46",
-      "count": 1,
-      "routine": "implementation",
-      "context": "f16ed194",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.PromoteVariable.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "d14abbf4",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
     },
     {
       "path": "Source/Features/Editing/Editing.PropertyFromAccessors.Calls.pas",
@@ -264,15 +174,6 @@
     },
     {
       "path": "Source/Features/Editing/Editing.PropertyFromAccessors.Reader.pas",
-      "rule": "unused-uses",
-      "fingerprint": "6598a6cb",
-      "count": 1,
-      "routine": "implementation",
-      "context": "e38980ed",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.PropertyFromAccessors.Reader.pas",
       "rule": "uses-cycle",
       "fingerprint": "c547707b",
       "count": 1,
@@ -297,15 +198,6 @@
       "routine": "interface",
       "context": "6d78be21",
       "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.RaiseVisibility.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "c4a73f46",
-      "count": 1,
-      "routine": "implementation",
-      "context": "9aa78e01",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
     },
     {
       "path": "Source/Features/Editing/Editing.TypeAlias.Inlining.pas",
@@ -380,87 +272,6 @@
       "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
     },
     {
-      "path": "Source/Features/Editing/Editing.UnitRename.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "67c92807",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.Unwrap.Protocol.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "28a1813d",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.WorkspaceChanges.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "00306356",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.CodeActions.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "a05a771b",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.Colors.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "5de105ab",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.CompactJson.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "interface",
-      "context": "6a63c792",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.CompilerSwitches.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "ba25660c",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.Completion.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "af1e4163",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.Completion.Postfix.pas",
-      "rule": "unused-uses",
-      "fingerprint": "c4a73f46",
-      "count": 1,
-      "routine": "implementation",
-      "context": "58ca1c56",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Features/Lsp/Lsp.CompletionCollector.Conversions.pas",
       "rule": "uses-cycle",
       "fingerprint": "ede3ae84",
@@ -533,168 +344,6 @@
       "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
     },
     {
-      "path": "Source/Features/Lsp/Lsp.CompletionJson.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "1344d7bc",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.ConstantValue.pas",
-      "rule": "unused-uses",
-      "fingerprint": "c190018e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "8ae2261c",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.DataFlow.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "8cb03af8",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.Definition.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "00733da6",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.DiagnosticItems.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "3eb303af",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.EnclosingConditions.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "4c43f186",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.EnumTables.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "42516c55",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.ExpressionCompletion.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "4cfd8ed3",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.FormFiles.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "6ef34127",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.Hover.Info.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "1dc60770",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.Hover.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "7eaef0f2",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.MissingUnit.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "647148a1",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.Processes.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "ddb3dc4e",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.References.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "88a7d04e",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.RoutineParameters.pas",
-      "rule": "unused-uses",
-      "fingerprint": "3cedf4b4",
-      "count": 1,
-      "routine": "implementation",
-      "context": "280777e4",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.SignatureFormat.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "6cc30e45",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.SyntaxDiagnostics.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "4911d5b6",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.TextDocumentSync.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "2f3854a1",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Features/Lsp/Lsp.UnitSearch.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "d44f4a5b",
@@ -704,105 +353,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Lsp/Lsp.UpcomingConditions.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "interface",
-      "context": "2a18e72c",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.WatchedFiles.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "733a08f5",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.WorkspaceFolders.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "733a08f5",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.BuildTools.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "0059d8ad",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.CompilerMessageTools.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "46ad9e8f",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.Confirm.pas",
-      "rule": "unused-uses",
-      "fingerprint": "1385cec3",
-      "count": 1,
-      "routine": "implementation",
-      "context": "2ea32aaf",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.DocsTools.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "1dd7ef63",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.IdeBuilds.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "97507a50",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.IdeContext.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "57ecec30",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.IdeDebug.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "8d58956a",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.IdeQuestions.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "71d7eea5",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Features/Mcp/Mcp.IndexTools.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "59054fa3",
@@ -810,96 +360,6 @@
       "routine": "TMcpIndexTools.PaletteLine",
       "context": "ea572c04",
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.LastSelfTest.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "b23d6867",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.LastTests.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "b23d6867",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.ProfileTools.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "041205c2",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Mcp.TestTools.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "c44c91d5",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Tools/Mcp.Tools.Build.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "e0aa85fc",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Tools/Mcp.Tools.Editing.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "7371e848",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Tools/Mcp.Tools.Ide.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "1bddffe5",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Tools/Mcp.Tools.TestDesign.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "d6c9e045",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Tools/Mcp.Tools.TestRun.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "2813c26c",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Mcp/Tools/Mcp.Tools.TestRun.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2d69b080",
-      "count": 1,
-      "routine": "implementation",
-      "context": "1908d1ef",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
     },
     {
       "path": "Source/Features/Monitor/Monitor.Hosting.AssistantsPage.pas",
@@ -947,15 +407,6 @@
       "reason": "Bestand, vom Review nicht gemeldet; einzeln prüfen (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Architecture.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "7c3c59d3",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Features/Rules/Builtin/Rules.Builtin.Capture.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "b3247757",
@@ -992,33 +443,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Concurrency.Threads.ThreadLoopWithoutTerminated.pas",
-      "rule": "unused-uses",
-      "fingerprint": "9b3acb9c",
-      "count": 1,
-      "routine": "implementation",
-      "context": "1287e4de",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Conditions.LoopConditionUnchanged.pas",
-      "rule": "unused-uses",
-      "fingerprint": "9b3acb9c",
-      "count": 1,
-      "routine": "implementation",
-      "context": "d4983115",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Conversions.SignedUnsignedMix.pas",
-      "rule": "unused-uses",
-      "fingerprint": "50188bf9",
-      "count": 1,
-      "routine": "interface",
-      "context": "0333edf0",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Features/Rules/Builtin/Rules.Builtin.DataBinding.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "3d4afdaf",
@@ -1035,24 +459,6 @@
       "routine": "TDeprecatedCheck.ReplacementOf",
       "context": "e1c16c6c",
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
-    },
-    {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Exceptions.ExceptionInDestructor.pas",
-      "rule": "unused-uses",
-      "fingerprint": "9b3acb9c",
-      "count": 1,
-      "routine": "implementation",
-      "context": "d4983115",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Exceptions.ReraiseOutsideHandler.pas",
-      "rule": "unused-uses",
-      "fingerprint": "9b3acb9c",
-      "count": 1,
-      "routine": "implementation",
-      "context": "d4983115",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
     },
     {
       "path": "Source/Features/Rules/Builtin/Rules.Builtin.Flow.FieldOverwrittenWithoutFree.pas",
@@ -1091,42 +497,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.RtlPatterns.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "6b785302",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.RtlTypePatterns.Collections.DictionaryGetWithoutCheck.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2527d286",
-      "count": 1,
-      "routine": "implementation",
-      "context": "270dc37d",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Style.Shared.pas",
-      "rule": "unused-uses",
-      "fingerprint": "6598a6cb",
-      "count": 1,
-      "routine": "interface",
-      "context": "e011505f",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Testing.CategoryRequired.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "0775bde8",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Features/Rules/Builtin/Rules.Builtin.TypedExpressions.TypedConstants.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "90f91177",
@@ -1163,69 +533,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Rules/Builtin/Rules.Builtin.Unused.Shared.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "7371e848",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Rules/Rules.Providers.OwnershipReport.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "e9a6f2b5",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Features/Rules/Rules.SettingsCatalog.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "1126bded",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Composition.AffectedTests.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "a7dc0deb",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Composition.Analysis.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "7371e848",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Composition.Baselines.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "52e8e2d9",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Composition.Capabilities.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "4c30b406",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Shell/Shell.Composition.ChangedLines.pas",
       "rule": "unused-parameter",
       "fingerprint": "8b880e97",
@@ -1233,78 +540,6 @@
       "routine": "TShellChangedLinesRequest.Handle",
       "context": "ed95161b",
       "reason": "Signatur des Anfrage-Handlers ist vorgegeben (Abbruch-Token aller Handler) (#119)"
-    },
-    {
-      "path": "Source/Shell/Shell.Composition.Editing.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "cb60452c",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Composition.LeakCandidates.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "7371e848",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Composition.MethodBreakpoints.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "66afb680",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Composition.Overviews.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "be7aa126",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Composition.Refactorings.Services.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "d30bdf97",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Composition.RuntimeReport.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "7371e848",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Composition.UnitSearch.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "52e8e2d9",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Shell/Shell.Mcp.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "7371e848",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
     }
   ]
 }

@@ -6,8 +6,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Atlas.Common.Semantics.OrdinalConstants;
+  Rules.Contract;
 
 const
   cSignedUnsignedMixRuleId = 'signed-unsigned-mix';
