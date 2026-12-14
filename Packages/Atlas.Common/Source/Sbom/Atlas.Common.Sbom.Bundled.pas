@@ -68,7 +68,7 @@ const
       Units: 'DUnitX'; Folders: '\dunitx\'),
     (Name: TSbomBundled.cIndy; Supplier: 'Indy Pit Crew'; License: 'LicenseRef-IndyBSD OR MPL-1.1'; Prefixes: '';
       Units: ''; Folders: '\indy'),
-    (Name: TSbomBundled.cSkia; Supplier: 'Skia4Delphi'; License: 'MIT AND BSD-3-Clause';
+    (Name: TSbomBundled.cSkia; Supplier: 'Skia4Delphi'; License: 'MIT AND BSD-3-Clause'; // german-ok: SPDX-Ausdruck
       Prefixes: 'Skia.|System.Skia|FMX.Skia|Vcl.Skia'; Units: 'Skia'; Folders: '\skia\'),
     (Name: TSbomBundled.cBox2D; Supplier: 'Erin Catto'; License: 'MIT'; Prefixes: 'Box2D.'; Units: 'Box2D';
       Folders: '\flatbox2d\|\box2d\'),
