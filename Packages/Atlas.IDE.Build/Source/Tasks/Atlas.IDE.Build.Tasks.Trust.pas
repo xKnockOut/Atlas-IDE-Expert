@@ -304,6 +304,18 @@ begin
   Result := IntToStr(Length(AText)) + ':' + AText;
 end;
 
+/// <summary>Liste für den Fingerabdruck: Anzahl, dann jeder Eintrag als Field.</summary>
+procedure AppendList(AText: TStringBuilder; const AItems: TArray<string>);
+var
+  mItem: string;
+begin
+  AText.Append(Field(IntToStr(Length(AItems))));
+  for mItem in AItems do
+  begin
+    AText.Append(Field(mItem));
+  end;
+end;
+
 class function TAtlasTaskTrust.Fingerprint(const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): string;
 var
   mText: TStringBuilder;
@@ -313,14 +325,11 @@ var
 begin
   mText := TStringBuilder.Create;
   try
-    mText.Append(Field('atlas-task-trust-1'));
+    // Version 2 (F-17): auch files-Masken und Zeitlimit; Zustimmungen zu Version 1 gelten nicht mehr.
+    mText.Append(Field('atlas-task-trust-2'));
     mText.Append(Field(ATask.Name));
     mText.Append(Field(ATask.Command));
-    mText.Append(Field(IntToStr(Length(ATask.Args))));
-    for mIndex := 0 to High(ATask.Args) do
-    begin
-      mText.Append(Field(ATask.Args[mIndex]));
-    end;
+    AppendList(mText, ATask.Args);
     mText.Append(Field(ATask.Cwd));
     mText.Append(Field(IntToStr(Length(ATask.EnvNames))));
     for mIndex := 0 to High(ATask.EnvNames) do
@@ -336,6 +345,8 @@ begin
       end;
     end;
     mText.Append(Field(cKindNames[AKind]));
+    AppendList(mText, ATask.Files);
+    mText.Append(Field(IntToStr(ATask.TimeoutSec)));
     mBytes := TEncoding.UTF8.GetBytes(mText.ToString);
   finally
     mText.Free;
