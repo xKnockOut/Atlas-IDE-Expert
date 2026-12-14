@@ -5,7 +5,6 @@
 interface
 
 uses
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Text.Lines,
   Rules.Builtin.Style.Tokens,
