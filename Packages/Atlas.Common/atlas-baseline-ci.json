@@ -2,51 +2,6 @@
   "version": 1,
   "findings": [
     {
-      "path": "Source/CodeActions/Atlas.Common.CodeActions.Json.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "3c75600b",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Compiler/Atlas.Common.Compiler.ExplainJson.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8d8511d2",
-      "count": 1,
-      "routine": "implementation",
-      "context": "b0d667b7",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Configuration/Atlas.Common.Configuration.RuleOptions.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "2f02ad0c",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Configuration/Atlas.Common.Configuration.Scopes.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "6bb7243a",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Diagnostics/Atlas.Common.Diagnostics.ServerPackage.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "4c2362fd",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Documents/Atlas.Common.Documents.AtomicFile.pas",
       "rule": "unused-suppression",
       "fingerprint": "a493309f",
@@ -92,15 +47,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Index/Atlas.Common.Index.Verification.Doc.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "interface",
-      "context": "1db29921",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Index/Atlas.Common.Index.Verification.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "65bd7b9f",
@@ -108,24 +54,6 @@
       "routine": "CompilerHints",
       "context": "17f9d42f",
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
-    },
-    {
-      "path": "Source/JsonRpc/Atlas.Common.JsonRpc.ApplyEdit.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "e603c137",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/JsonRpc/Atlas.Common.JsonRpc.ServerStatus.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "078a1eaf",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
     },
     {
       "path": "Source/Localization/Atlas.Common.Localization.Texts.pas",
@@ -144,15 +72,6 @@
       "routine": "TRotatingFileStream.Rotate",
       "context": "46449490",
       "reason": "Unterdrückung gilt inline-not-expanded (RenameFile ohne Winapi in Atlas.Common); die Regel ist in der Wurzelkonfiguration still (#119)"
-    },
-    {
-      "path": "Source/Monitor/Atlas.Common.Monitor.Targets.pas",
-      "rule": "unused-uses",
-      "fingerprint": "8ab9e74e",
-      "count": 1,
-      "routine": "implementation",
-      "context": "b517bfd2",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
     },
     {
       "path": "Source/Pascal/Atlas.Common.Pascal.ClassLayout.Edits.pas",
@@ -189,15 +108,6 @@
       "routine": "interface",
       "context": "e5b8f0ad",
       "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.ConditionalScanner.pas",
-      "rule": "unused-uses",
-      "fingerprint": "9c08d714",
-      "count": 1,
-      "routine": "interface",
-      "context": "e3c22d96",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
     },
     {
       "path": "Source/Pascal/Atlas.Common.Pascal.EnumTables.pas",
@@ -335,24 +245,6 @@
       "reason": "F-15-Datei (UnitSources.Report), Behebung durch eigenen Auftrag (#119)"
     },
     {
-      "path": "Source/Semantics/Atlas.Common.Semantics.Rationale.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "a7624424",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
-      "path": "Source/Semantics/Atlas.Common.Semantics.Renames.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "ed176a0b",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
-    },
-    {
       "path": "Source/Testing/Atlas.Common.Testing.AffectedTests.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "ab1ee3b3",
@@ -360,15 +252,6 @@
       "routine": "TAffectedRun.ReadUses",
       "context": "1f4182da",
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
-    },
-    {
-      "path": "Source/Testing/Atlas.Common.Testing.AffectedTests.Report.pas",
-      "rule": "unused-uses",
-      "fingerprint": "2bedd9f1",
-      "count": 1,
-      "routine": "implementation",
-      "context": "694f2698",
-      "reason": "Einbindung gewollt: Inline-Funktionen von TJSONArray/TJSONObject (H2443) oder die Unit liefert Bezeichner, die die Prüfung nicht zuordnet (#118)"
     },
     {
       "path": "Source/Updates/Atlas.Common.Updates.KnownPackages.pas",

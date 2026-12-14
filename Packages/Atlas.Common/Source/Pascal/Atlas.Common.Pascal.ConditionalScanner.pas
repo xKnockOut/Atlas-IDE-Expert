@@ -14,7 +14,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Text.Lines.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract;
 

@@ -100,7 +100,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.RegularExpressions,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Text.Lines,
   Atlas.Text.Arrays;
