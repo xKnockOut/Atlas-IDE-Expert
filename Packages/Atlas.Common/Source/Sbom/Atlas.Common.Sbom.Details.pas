@@ -52,7 +52,9 @@ type
       const ASetting: TSbomComponentSetting); static;
     /// <summary>Erkennt und ergänzt eine Bibliothek (Detect, SettingFor, Fill); liefert die Erkennung.</summary>
     class function Complete(var AComponent: TSbomComponent; const AInputs: TSbomInputs): TSbomDetected; static;
-    /// <summary>Ergänzt alle Bibliotheken (Art Library_) in AComponents.</summary>
+    /// <summary>Ergänzt alle Bibliotheken (Art Library_) in AComponents; Komponenten der Installation (ohne
+    /// Ordner) nur aus einem Eintrag, dessen "match" genau ihr Name ist (DUnitX, Indy …, #3894); Masken wie "**"
+    /// treffen sie nicht.</summary>
     class procedure Apply(var AComponents: TArray<TSbomComponent>; const AInputs: TSbomInputs); static;
   end;
 
@@ -386,6 +388,24 @@ begin
   end;
 end;
 
+/// <summary>Der erste Eintrag aus ASettings, dessen "match" genau AName ist (ohne Groß-/Kleinschreibung).</summary>
+function SettingForName(const AName: string; const ASettings: TArray<TSbomComponentSetting>;
+  out ASetting: TSbomComponentSetting): Boolean;
+var
+  mEntry: TSbomComponentSetting;
+begin
+  ASetting := Default(TSbomComponentSetting);
+  for mEntry in ASettings do
+  begin
+    if SameText(Trim(mEntry.Match), AName) then
+    begin
+      ASetting := mEntry;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 { TSbomDetails }
 
 class function TSbomDetails.Detect(const AFolder: string; AFiles: ISbomFiles;
@@ -451,12 +471,18 @@ end;
 class procedure TSbomDetails.Apply(var AComponents: TArray<TSbomComponent>; const AInputs: TSbomInputs);
 var
   mIndex: Integer;
+  mSetting: TSbomComponentSetting;
 begin
   for mIndex := 0 to High(AComponents) do
   begin
     if (AComponents[mIndex].Kind = TSbomComponentKind.Library_) and (AComponents[mIndex].Folder <> '') then
     begin
       Complete(AComponents[mIndex], AInputs);
+    end
+    else if (AComponents[mIndex].Kind = TSbomComponentKind.Installation) and
+      SettingForName(AComponents[mIndex].Name, AInputs.Settings, mSetting) then
+    begin
+      Fill(AComponents[mIndex], Default(TSbomDetected), True, mSetting);
     end;
   end;
 end;

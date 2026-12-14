@@ -306,6 +306,7 @@
         <DCCReference Include="Source\ExeSize\Atlas.Common.ExeSize.Map.pas"/>
         <DCCReference Include="Source\ExeSize\Atlas.Common.ExeSize.Report.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Contract.pas"/>
+        <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Bundled.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Groups.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Details.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Roots.pas"/>

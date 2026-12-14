@@ -146,23 +146,6 @@ begin
   end;
 end;
 
-function FindComponent(const ADocument: TSbomDocument; AKind: TSbomComponentKind; const AName: string;
-  out AComponent: TSbomComponent): Boolean;
-var
-  mComponent: TSbomComponent;
-begin
-  Result := False;
-  AComponent := Default(TSbomComponent);
-  for mComponent in ADocument.Components do
-  begin
-    if (mComponent.Kind = AKind) and SameText(mComponent.Name, AName) then
-    begin
-      AComponent := mComponent;
-      Exit(True);
-    end;
-  end;
-end;
-
 function FindUnit(const AUnits: TArray<TSbomUnit>; const AName: string; out AUnit: TSbomUnit): Boolean;
 var
   mUnit: TSbomUnit;

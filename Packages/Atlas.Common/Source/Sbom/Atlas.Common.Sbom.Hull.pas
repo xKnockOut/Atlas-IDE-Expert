@@ -153,7 +153,7 @@ end;
 
 function TSbomHullBuilder.ClassifyFile(const AFileName, AName: string): TSbomUnit;
 var
-  mInstallPath, mGroupProject: string;
+  mInstallPath, mGroupProject, mPackage: string;
 begin
   Result := Default(TSbomUnit);
   Result.Name := AName;
@@ -175,6 +175,12 @@ begin
   else
   begin
     Result.Root := FRoots.LibraryRootOf(TProjectPaths.DirectoryOf(AFileName));
+    // GetIt-Paket: Kennzeichen im Paket bestimmen die Wurzel, sonst der Paketordner (#3894).
+    mPackage := TSbomRoots.CatalogPackageOf(TProjectPaths.DirectoryOf(AFileName));
+    if (mPackage <> '') and ((Result.Root = '') or not TSbomRoots.IsInside(mPackage, Result.Root)) then
+    begin
+      Result.Root := mPackage;
+    end;
     if Result.Root <> '' then
     begin
       Result.Origin := TSbomUnitOrigin.Library_;

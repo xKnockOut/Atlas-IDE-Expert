@@ -35,6 +35,10 @@ type
     procedure AddMap(const AUnits: array of string; AStamp: TDateTime);
   end;
 
+/// <summary>Erste Komponente der Art AKind mit dem Namen AName in ADocument; False ohne.</summary>
+function FindComponent(const ADocument: TSbomDocument; AKind: TSbomComponentKind; const AName: string;
+  out AComponent: TSbomComponent): Boolean;
+
 /// <summary>Eintrag von sbom.components mit den vier Feldern Ordnermaske, Name, Version und Lizenz (#3614).</summary>
 function ComponentEntry(const AMatch, AName, AVersion, ALicense: string): TSbomComponentSetting;
 
@@ -216,6 +220,23 @@ begin
   end;
   mText := mText + 'Line numbers for Kasse(Kasse.dpr) segment .text' + #10;
   Files.AddText(cExeFolder + '\Kasse.map', mText, AStamp);
+end;
+
+function FindComponent(const ADocument: TSbomDocument; AKind: TSbomComponentKind; const AName: string;
+  out AComponent: TSbomComponent): Boolean;
+var
+  mComponent: TSbomComponent;
+begin
+  Result := False;
+  AComponent := Default(TSbomComponent);
+  for mComponent in ADocument.Components do
+  begin
+    if (mComponent.Kind = AKind) and SameText(mComponent.Name, AName) then
+    begin
+      AComponent := mComponent;
+      Exit(True);
+    end;
+  end;
 end;
 
 function ComponentEntry(const AMatch, AName, AVersion, ALicense: string): TSbomComponentSetting;
