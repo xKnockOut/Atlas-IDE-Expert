@@ -1,4 +1,4 @@
-unit Adapters.Mcp.CheckCi;
+﻿unit Adapters.Mcp.CheckCi;
 
 // Host-Adapter zwischen Mcp und dem Host: check_ci (#3854) fragt die CI-Prüfungen über IMcpCheckCi, der Host führt
 // sie wie --check-ci aus (TCheckCi). Erzeugt nur in Shell.* und in Tests; kennt nur den Mcp-Contract und den Host.

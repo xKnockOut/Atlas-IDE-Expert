@@ -84,6 +84,7 @@ uses
   Mcp.Tools,
   Mcp.Tools.Navigation,
   Mcp.Tools.Sbom,
+  Mcp.Tools.CheckCi,
   Mcp.Tools.BuildTest,
   Mcp.Tools.Build,
   Mcp.Tools.TestRun,
@@ -251,6 +252,7 @@ begin
   Assert.AreEqual(' get_affected_tests ', Joined(NamesOf(RegisterAffectedTestsTool)));
   Assert.AreEqual(' get_hotspots ', Joined(NamesOf(RegisterHotspotTools)));
   Assert.AreEqual(' get_sbom ', Joined(NamesOf(RegisterSbomTool)));
+  Assert.AreEqual(' check_ci ', Joined(NamesOf(RegisterCheckCiTool)));
   Assert.AreEqual(' resolve_address analyze_report ', Joined(NamesOf(RegisterReportTools)));
 end;
 

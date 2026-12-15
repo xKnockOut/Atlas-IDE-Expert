@@ -1,4 +1,4 @@
-unit Core.CheckCi.Tests;
+﻿unit Core.CheckCi.Tests;
 
 // Tests von --check-ci und check_ci (#3854): Treffer je Package wie Tools/Linux/Check-PluginPackages.sh (nur
 // außerhalb der Baseline, nur in geänderten Dateien), Ablauf mit Git und Prüfläufen über einen Ersatz-Host, Bericht

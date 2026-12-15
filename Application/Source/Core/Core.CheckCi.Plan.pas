@@ -1,4 +1,4 @@
-unit Core.CheckCi.Plan;
+﻿unit Core.CheckCi.Plan;
 
 // Host-Rolle Core: Plan von --check-ci und check_ci (#3854) aus den Änderungen seit einem Stand, ohne Prozesse.
 //

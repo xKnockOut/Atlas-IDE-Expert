@@ -1,4 +1,4 @@
-unit Mcp.Tools.CheckCi;
+﻿unit Mcp.Tools.CheckCi;
 
 // Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug check_ci (#3854): was die CI-Jobs "pruefen (k/3)" melden
 // würden, lokal in einem Aufruf; derselbe Dienst wie --check-ci.

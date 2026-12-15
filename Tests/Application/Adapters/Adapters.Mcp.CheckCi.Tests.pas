@@ -1,4 +1,4 @@
-unit Adapters.Mcp.CheckCi.Tests;
+﻿unit Adapters.Mcp.CheckCi.Tests;
 
 // Tests des Adapters von check_ci (#3854): Anfrage an TCheckCi, Antwort als Text oder JSON, Fehler des Laufs.
 

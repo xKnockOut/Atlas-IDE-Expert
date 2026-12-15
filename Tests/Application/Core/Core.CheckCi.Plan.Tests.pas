@@ -1,4 +1,4 @@
-unit Core.CheckCi.Plan.Tests;
+﻿unit Core.CheckCi.Plan.Tests;
 
 // Tests des Plans von --check-ci (#3854): Packages und Zählweise wie Tools/Linux/Check-PluginPackages.sh --seit,
 // Änderungen aus der Git-Ausgabe, Arten der Änderungen und die Skripte aus der Tabelle Tools/CI/check-ci.json.

@@ -38,6 +38,7 @@ The server offers Claude Code 63 MCP tools:
 - explain compiler messages at their place, with the known Delphi pitfall and a safe fix as a diff (`explain_compiler_message`)
 - run DUnitX tests
 - write the bill of materials (SBOM) of the project as CycloneDX or SPDX (`get_sbom`, like `AtlasServer --sbom`)
+  - check before the push what the CI jobs of the plugin packages would report, plus the check scripts still needed (`check_ci`, like `AtlasServer --check-ci`)
 - read the last test run of the IDE without running again (`get_last_tests`: red tests with file:line, expected/actual, log, newly red, flaky, leak, stale)
 - see where the developer currently is in the IDE (`get_ide_context`: file, cursor, method, selection, active project, last build, tabs)
 
