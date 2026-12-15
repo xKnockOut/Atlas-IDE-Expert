@@ -115,21 +115,6 @@ begin
   end;
 end;
 
-/// <summary>FNV-1a über UTF-16-Zeichen, 32 Bit, als Hex (wie die Fingerabdrücke der Baseline).</summary>
-function Fnv1a(const AText: string): string;
-var
-  mHash: Cardinal;
-  C: Char;
-begin
-  mHash := 2166136261;
-  for C in AText do
-  begin
-    mHash := mHash xor Ord(C);
-    mHash := Cardinal(UInt64(mHash) * 16777619);
-  end;
-  Result := LowerCase(IntToHex(mHash, 8));
-end;
-
 { TCiOutput }
 
 class function TCiOutput.Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
@@ -461,7 +446,7 @@ begin
   FBuilder.Append(',"check_name":').Append(TFindingsOutput.JsonString(AFinding.RuleId));
   // Datei in den Abdruck: GitLab vergleicht die Abdrücke über den ganzen Bericht.
   FBuilder.Append(',"fingerprint":').Append(TFindingsOutput.JsonString(
-    Occurrence(Fnv1a(LowerCase(APath)) + '-' + ABaseKey)));
+    Occurrence(TRuleBaseline.Fnv1aHex(LowerCase(APath)) + '-' + ABaseKey)));
   FBuilder.Append(',"severity":').Append(TFindingsOutput.JsonString(GitlabSeverity(AFinding.Severity)));
   FBuilder.Append(',"location":{"path":').Append(TFindingsOutput.JsonString(APath));
   FBuilder.Append(',"lines":{"begin":').Append(LineOf(AFinding)).Append('}}}');
@@ -495,7 +480,7 @@ begin
       // Ohne Fingerabdrücke des Aufrufers: Regel, Zeile und Meldung (ändert sich, wenn der Treffer wandert).
       for mFinding in mCheckedFile.Findings do
       begin
-        Append(mPath, mFinding, Fnv1a(LowerCase(mFinding.RuleId) + #0 + IntToStr(LineOf(mFinding)) + #0 +
+        Append(mPath, mFinding, TRuleBaseline.Fnv1aHex(LowerCase(mFinding.RuleId) + #0 + IntToStr(LineOf(mFinding)) + #0 +
           mFinding.Message));
       end;
     end;

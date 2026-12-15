@@ -15,6 +15,8 @@ type
   TRuleBaselineTests = class
   public
     [Test]
+    procedure Fnv1aHexMatchesKnownValues;
+    [Test]
     procedure HidesKnownFindings;
     [Test]
     procedure SurvivesShiftedLines;
@@ -178,6 +180,12 @@ begin
 end;
 
 { TRuleBaselineTests }
+
+procedure TRuleBaselineTests.Fnv1aHexMatchesKnownValues;
+begin
+  Assert.AreEqual('811c9dc5', TRuleBaseline.Fnv1aHex(''));
+  Assert.AreEqual('e40c292c', TRuleBaseline.Fnv1aHex('a'));
+end;
 
 /// <summary>Die als Absent gemeldeten Treffer von APath als Einträge zum Kürzen.</summary>
 function AbsentEntries(const APath: string; const AMarks: TArray<TBaselineMark>): TArray<TBaselineEntry>;

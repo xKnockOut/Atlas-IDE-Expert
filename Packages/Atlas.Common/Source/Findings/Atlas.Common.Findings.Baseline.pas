@@ -202,6 +202,8 @@ type
     function Entries: TArray<TBaselineEntry>;
     /// <summary>Liest eine Baseline-Datei. Löst ERuleBaseline bei ungültigem Inhalt aus.</summary>
     class function FromJson(const AJson: string): IRuleBaseline; static;
+    /// <summary>FNV-1a über UTF-16-Zeichen, 32 Bit, als Hex – wie die Fingerabdrücke der Baseline.</summary>
+    class function Fnv1aHex(const AText: string): string; static;
     /// <summary>Neue Baseline aus den aktuellen Treffern, als JSON mit fester Reihenfolge.</summary>
     class function Build(const ASources: TArray<TBaselineSource>): string; static;
     /// <summary>Neue Baseline wie Build und Vergleich mit AOld (nil = es gab keine). Einträge von AOld, deren
@@ -473,6 +475,11 @@ begin
   mIndices := nil;
   FByPath.TryGetValue(mKey, mIndices);
   FByPath.AddOrSetValue(mKey, mIndices + [mIndex]);
+end;
+
+class function TRuleBaseline.Fnv1aHex(const AText: string): string;
+begin
+  Result := Fnv1a(AText);
 end;
 
 class function TRuleBaseline.PathKey(const APath: string): string;
