@@ -37,36 +37,14 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.FlowSignatures,
-  Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.CodeActions.Contract;
+  Atlas.Common.CodeActions.Contract,
+  Editing.NestedRoutines.Shared;
 
 type
-  /// <summary>Ist der Typ ATypeName an AOffset ein Record oder Interface (dann const beim reinen Lesen)?</summary>
-  TConstTypeFunc = reference to function(const ATypeName: string; AOffset: Integer): Boolean;
-
-  TNestedRoutineLookup = record
-    ConstType: TConstTypeFunc;
-    /// <summary>Art der Argumente bekannter Aufrufe (var-Argumente schreiben).</summary>
-    Flow: TFlowSignatureLookup;
-    /// <summary>Ohne Namensauflösung: Aufrufe aus der Datei, Records und Interfaces unbekannt.</summary>
-    class function FromTree(ATree: TSyntaxTree): TNestedRoutineLookup; static;
-    /// <summary>Typen über AResolver für ATree der Datei AFileName (Baum festhalten, solange gebraucht).</summary>
-    class function FromResolver(AResolver: TNameResolver; ATree: TSyntaxTree;
-      const AFileName: string): TNestedRoutineLookup; static;
-  end;
-
-  /// <summary>Wo und womit eine Umwandlung arbeitet: Quelltext, Baum, Cursorstelle, Typauskunft und Stil.
-  /// </summary>
-  TNestedRoutineRequest = record
-    Text: string;
-    Tree: TSyntaxTree;
-    Position: TTextPosition;
-    Lookup: TNestedRoutineLookup;
-    Style: TFormatStyle;
-    class function Create(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
-      const ALookup: TNestedRoutineLookup; const AStyle: TFormatStyle): TNestedRoutineRequest; static;
-  end;
+  /// <summary>Weiterleitung auf Editing.NestedRoutines.Shared; Aufrufer kompilieren unverändert.</summary>
+  TConstTypeFunc = Editing.NestedRoutines.Shared.TConstTypeFunc;
+  TNestedRoutineLookup = Editing.NestedRoutines.Shared.TNestedRoutineLookup;
+  TNestedRoutineRequest = Editing.NestedRoutines.Shared.TNestedRoutineRequest;
 
   TNestedRoutines = class
   public
@@ -99,9 +77,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.Common.Index.Contract,
-  Editing.NestedRoutines.Shared,
   Editing.NestedRoutines.Extraction,
   Editing.NestedRoutines.Embedding;
 
@@ -109,75 +84,27 @@ uses
 
 class function TNestedRoutines.ToMethodTitle: string;
 begin
-  Result := cTexts[TNestedRoutinesText.ConvertToPrivateMethod].Text;
+  Result := Editing.NestedRoutines.Shared.ToMethodTitle;
 end;
 
 class function TNestedRoutines.ToUnitRoutineTitle: string;
 begin
-  Result := cTexts[TNestedRoutinesText.ExtractFromRoutine].Text;
+  Result := Editing.NestedRoutines.Shared.ToUnitRoutineTitle;
 end;
 
 class function TNestedRoutines.EmbedMethodTitle: string;
 begin
-  Result := cTexts[TNestedRoutinesText.EmbedAsLocalRoutine].Text;
+  Result := Editing.NestedRoutines.Shared.EmbedMethodTitle;
 end;
 
 class function TNestedRoutines.EmbedRoutineTitle: string;
 begin
-  Result := cTexts[TNestedRoutinesText.ConvertToLocalRoutine].Text;
+  Result := Editing.NestedRoutines.Shared.EmbedRoutineTitle;
 end;
 
 class function TNestedRoutines.PassThroughSuffix: string;
 begin
-  Result := cTexts[TNestedRoutinesText.RemovePassedThroughParameters].Text;
-end;
-
-{ TNestedRoutineLookup }
-
-class function TNestedRoutineLookup.FromTree(ATree: TSyntaxTree): TNestedRoutineLookup;
-begin
-  Result.ConstType := nil;
-  Result.Flow := nil;
-  if (ATree <> nil) and (ATree.Root <> nil) then
-  begin
-    Result.Flow := TFlowSignatures.FromTree(ATree.Root);
-  end;
-end;
-
-class function TNestedRoutineLookup.FromResolver(AResolver: TNameResolver; ATree: TSyntaxTree;
-  const AFileName: string): TNestedRoutineLookup;
-var
-  mFileName: string;
-begin
-  Result := FromTree(ATree);
-  mFileName := AFileName;
-  Result.ConstType :=
-    function(const ATypeName: string; AOffset: Integer): Boolean
-    var
-      Resolved: TResolvedSymbol;
-      Base: string;
-    begin
-      Base := ATypeName;
-      if Pos('<', Base) > 0 then
-      begin
-        Base := Copy(Base, 1, Pos('<', Base) - 1);
-      end;
-      Resolved := AResolver.ResolveChain(ATree, mFileName, Trim(Base).Split(['.']), AOffset);
-      Result := Resolved.Found and Resolved.IsType and (Resolved.SymbolKind in [TIndexSymbolKind.RecordType,
-        TIndexSymbolKind.ObjectType, TIndexSymbolKind.InterfaceType]);
-    end;
-end;
-
-{ TNestedRoutineRequest }
-
-class function TNestedRoutineRequest.Create(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
-  const ALookup: TNestedRoutineLookup; const AStyle: TFormatStyle): TNestedRoutineRequest;
-begin
-  Result.Text := AText;
-  Result.Tree := ATree;
-  Result.Position := APosition;
-  Result.Lookup := ALookup;
-  Result.Style := AStyle;
+  Result := Editing.NestedRoutines.Shared.PassThroughSuffix;
 end;
 
 { TNestedRoutines }
