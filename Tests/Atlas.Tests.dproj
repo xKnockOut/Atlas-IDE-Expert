@@ -171,6 +171,7 @@
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.Providers.DocumentStore.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.Uris.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.TextChanges.Tests.pas"/>
+        <DCCReference Include="Common\Documents\Atlas.Common.Documents.ConflictMarkers.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.Contract.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.FileBatch.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.ChangeTracker.Tests.pas"/>
@@ -998,6 +999,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.MemberOrder.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.ProjectCommands.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.SqlText.Tests.pas"/>
+        <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.Conflicts.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.GuardFree.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.TryFinally.Tests.pas"/>

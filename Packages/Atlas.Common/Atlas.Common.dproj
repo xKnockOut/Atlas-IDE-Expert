@@ -425,6 +425,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.OwnedFields.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.OwnedFields.Types.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.TextChanges.pas"/>
+        <DCCReference Include="Source\Documents\Atlas.Common.Documents.ConflictMarkers.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.Shared.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.Reader.pas"/>
@@ -439,6 +440,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.UsesActions.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.DocComments.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.SqlText.pas"/>
+        <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.Conflicts.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.DataFieldNames.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.GuardFree.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.TryFinally.pas"/>

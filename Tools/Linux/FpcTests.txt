@@ -801,6 +801,7 @@ Atlas.Common.Documents.AtomicFile.Tests
 Atlas.Linux.Documents.AtomicReplace.Tests
 Atlas.Common.Documents.TextDocument.Tests
 Atlas.Common.Documents.TextChanges.Tests
+Atlas.Common.Documents.ConflictMarkers.Tests
 Editing.AnonymousMethods.Shared.Tests
 Editing.AnonymousMethods.Tests
 Atlas.Common.Semantics.AssignFields.Tests
@@ -904,6 +905,7 @@ Editing.SafeDelete.Protocol.Tests
 Editing.SmartIndent.Tests
 Editing.SmartPaste.Tests
 Atlas.Common.Dfm.SqlText.Tests
+Atlas.Common.Dfm.Conflicts.Tests
 Atlas.Common.Pascal.StatementText.Tests
 Atlas.Common.Pascal.StringLiterals.Tests
 Editing.SuggestionContext.Tests
