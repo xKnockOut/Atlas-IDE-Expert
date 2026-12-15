@@ -858,6 +858,8 @@ uses
   Atlas.Common.Compiler.TrapCatalog.Tests in 'Common\Compiler\Atlas.Common.Compiler.TrapCatalog.Tests.pas',
   Atlas.Common.Compiler.Explain.Tests in 'Common\Compiler\Atlas.Common.Compiler.Explain.Tests.pas',
   Atlas.Common.Compiler.BulkFix.Tests in 'Common\Compiler\Atlas.Common.Compiler.BulkFix.Tests.pas',
+  Atlas.Common.Compiler.RuleGaps.Tests in 'Common\Compiler\Atlas.Common.Compiler.RuleGaps.Tests.pas',
+  Atlas.Common.Compiler.RuleGapReport.Tests in 'Common\Compiler\Atlas.Common.Compiler.RuleGapReport.Tests.pas',
   Atlas.Common.Findings.BulkFix.Tests in 'Common\Findings\Atlas.Common.Findings.BulkFix.Tests.pas',
   Atlas.Common.Findings.BulkFix.Cycle.Tests in 'Common\Findings\Atlas.Common.Findings.BulkFix.Cycle.Tests.pas',
   Atlas.Common.Findings.BulkFix.TestSupport in 'Common\Findings\Atlas.Common.Findings.BulkFix.TestSupport.pas',

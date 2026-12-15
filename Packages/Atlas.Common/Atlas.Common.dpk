@@ -195,6 +195,8 @@ contains
   Atlas.Common.Compiler.Explain in 'Source\Compiler\Atlas.Common.Compiler.Explain.pas',
   Atlas.Common.Compiler.ExplainJson in 'Source\Compiler\Atlas.Common.Compiler.ExplainJson.pas',
   Atlas.Common.Compiler.BulkFix in 'Source\Compiler\Atlas.Common.Compiler.BulkFix.pas',
+  Atlas.Common.Compiler.RuleGaps in 'Source\Compiler\Atlas.Common.Compiler.RuleGaps.pas',
+  Atlas.Common.Compiler.RuleGapReport in 'Source\Compiler\Atlas.Common.Compiler.RuleGapReport.pas',
   Atlas.Common.Pascal.Colors in 'Source\Pascal\Atlas.Common.Pascal.Colors.pas',
   Atlas.Common.JsonRpc.Statistics in 'Source\JsonRpc\Atlas.Common.JsonRpc.Statistics.pas',
   Atlas.Common.Semantics.ReferenceConfidence in 'Source\Semantics\Atlas.Common.Semantics.ReferenceConfidence.pas',
