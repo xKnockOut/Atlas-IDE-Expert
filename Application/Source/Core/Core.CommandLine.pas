@@ -70,6 +70,10 @@
 //                         sonst atlas-duplicates.json neben atlas.json. Exit-Code 1 bei einer neuen Kopie oder
 //                         einem toten Eintrag der Baseline; --update-baseline schreibt sie neu.
 //                         --format text oder json, --output
+//   --check-duplicates=structure
+//                         zusätzlich strukturgleiche Rümpfe (#3922): Kopien mit umbenannten lokalen Namen und
+//                         Parametern oder anderen Literalen, ab minTokens Token (Vorgabe 50); Ausgabe mit der
+//                         Zuordnung der Namen, dieselbe Baseline. --check-duplicates=identical ist die Vorgabe.
 //
 // CI-Prüfungen lokal (#3854), im Git-Repository des aktuellen Ordners:
 //   --check-ci            was die CI-Jobs "pruefen (k/3)" melden würden: je betroffenem Plugin-Package nur die
@@ -167,7 +171,7 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Art eines Hinweises zur Befehlszeile.</summary>
   TCommandLineWarningKind = (MissingValue, LogLevel, Format, FixRules, Severity, FailOn, ProcessId, Locale,
-    UnknownParameter, Threads);
+    UnknownParameter, Threads, DuplicatesMode);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Hinweis zu einem ungültigen oder unbekannten Parameter. Der Text entsteht erst bei der Ausgabe, weil
@@ -306,6 +310,8 @@ type
     FormatWrite: Boolean;
     /// <summary>--check-duplicates: wortgleiche Rümpfe statt Regeln.</summary>
     CheckDuplicates: Boolean;
+    /// <summary>--check-duplicates=structure (#3922): auch strukturgleiche Rümpfe.</summary>
+    DuplicatesStructure: Boolean;
     /// <summary>--check-ci (#3854): CI-Prüfungen der Plugin-Packages lokal.</summary>
     CheckCi: Boolean;
     /// <summary>--since: Vergleichsstand von --check-ci; '' = Abzweig vom Integrationsbranch.</summary>
@@ -373,7 +379,9 @@ const
     En: 'Unknown language "%s" for --locale, allowed are de and en'),
     (De: 'Unbekannter Parameter "%s" wird ignoriert'; En: 'Unknown parameter "%s" is ignored'),
     (De: 'Ungültige Threadzahl "%s" für --threads (erlaubt: 0 bis 64), die Einstellung checkThreads gilt';
-    En: 'Invalid thread count "%s" for --threads (allowed: 0 to 64), the checkThreads setting applies'));
+    En: 'Invalid thread count "%s" for --threads (allowed: 0 to 64), the checkThreads setting applies'),
+    (De: 'Unbekannter Modus "%s" für --check-duplicates (erlaubt: identical, structure), verwendet wird identical';
+    En: 'Unknown mode "%s" for --check-duplicates (allowed: identical, structure), using identical'));
 
 { TCommandLineWarning }
 
@@ -714,7 +722,7 @@ begin
     FlagOption('--todos', @AOptions.Todos), FlagOption('--no-index', @AOptions.NoIndex),
     FlagOption('--fix-dry-run', @AOptions.FixDryRun), FlagOption('--fail-on-match', @AOptions.FailOnMatch),
     FlagOption('--format-check', @AOptions.FormatCheck), FlagOption('--format-write', @AOptions.FormatWrite),
-    FlagOption('--check-duplicates', @AOptions.CheckDuplicates), FlagOption('--check-ci', @AOptions.CheckCi),
+    FlagOption('--check-ci', @AOptions.CheckCi),
     FlagOption('--write-instructions', @AOptions.WriteInstructions),
     FlagOption('--check-instructions', @AOptions.CheckInstructions)];
   Result.Values := [ValueOption('--log-level', ApplyLogLevel), ValueOption('--format', ApplyFormat),
@@ -816,6 +824,23 @@ begin
   end;
 end;
 
+/// <summary>--check-duplicates mit optionalem Modus nur hinter "=" (#3922): Das folgende Argument kann das Ziel
+/// sein. False bei anderen Parametern.</summary>
+function ApplyDuplicates(var AOptions: TCommandLineOptions; const AReader: TArgReader): Boolean;
+begin
+  Result := AReader.Name = '--check-duplicates';
+  if not Result then
+  begin
+    Exit;
+  end;
+  AOptions.CheckDuplicates := True;
+  AOptions.DuplicatesStructure := SameText(AReader.Value, 'structure');
+  if AReader.HasValue and not AOptions.DuplicatesStructure and not SameText(AReader.Value, 'identical') then
+  begin
+    AddWarning(AOptions, TCommandLineWarningKind.DuplicatesMode, AReader.Value);
+  end;
+end;
+
 /// <summary>Verwirft eine unbekannte Sprache aus --locale mit Warnung (#1458).</summary>
 procedure CheckLocale(var AOptions: TCommandLineOptions);
 var
@@ -844,7 +869,7 @@ begin
   begin
     // --stdio hängen Editoren an; ohne Bedeutung für den Server.
     if not ApplyTabled(Result, mReader, mTables) and not ApplyOptional(Result, mReader)
-      and (mReader.Name <> '--stdio') then
+      and not ApplyDuplicates(Result, mReader) and (mReader.Name <> '--stdio') then
     begin
       AddWarning(Result, TCommandLineWarningKind.UnknownParameter, mReader.Arg);
     end;
@@ -1009,8 +1034,9 @@ var
 begin
   mOptions := Default(TCommandLineOptions);
   mTables := OptionTables(mOptions);
-  // Schalter mit optionalem Wert (ApplyOptional) und --stdio, das Parse übergeht.
-  Result := TArray<string>.Create('--changed', '--affected-tests', '--timings', '--index-coverage', '--stdio');
+  // Schalter mit optionalem Wert (ApplyOptional, ApplyDuplicates) und --stdio, das Parse übergeht.
+  Result := TArray<string>.Create('--changed', '--affected-tests', '--timings', '--index-coverage',
+    '--check-duplicates', '--stdio');
   for mString in mTables.Strings do
   begin
     Result := Result + [mString.Name];

@@ -11,6 +11,11 @@
 // Units liegen; Kopien nur innerhalb einer Unit zählen nicht. Erzeugte Units (IsGenerated) gehören nicht dazu.
 // Eine lokale Routine bildet keine eigene Gruppe, wenn alle ihre Fassungen in Routinen stehen, die selbst eine
 // Gruppe bilden: Die äußere Gruppe meldet die Kopie schon.
+//
+// Strukturgleiche Rümpfe (#3922, --check-duplicates=structure): Mit AShapes bekommt jede Routine zusätzlich die Form
+// aus TDuplicateShapes (lokale Namen, Parameter und Literale normalisiert). FindStructure bildet daraus Gruppen ab
+// einer Mindestzahl von Token wie Find, ohne Gruppen, deren Fassungen alle wortgleich sind (die meldet Find). Ihre
+// Fingerabdrücke beginnen mit cStructurePrefix, so stehen beide Arten in derselben Baseline.
 
 interface
 
@@ -34,6 +39,14 @@ type
     Hash: string;
     /// <summary>Fingerabdruck der umschließenden Routine; '' für Routinen auf oberster Ebene.</summary>
     OuterHash: string;
+    /// <summary>Fingerabdruck der strukturgleichen Form (mit cStructurePrefix); '' ohne AShapes.</summary>
+    Shape: string;
+    /// <summary>Form der umschließenden Routine; '' auf oberster Ebene und ohne AShapes.</summary>
+    OuterShape: string;
+    /// <summary>Token des Rumpfs ohne Kommentare; 0 ohne AShapes.</summary>
+    Tokens: Integer;
+    /// <summary>Lokale Namen und Parameter in der Reihenfolge der ersten Verwendung; nil ohne AShapes.</summary>
+    Names: TArray<string>;
   end;
 
   /// <summary>Die Rümpfe einer Unit.</summary>
@@ -50,6 +63,8 @@ type
     Routine: string;
     /// <summary>Zeile des Kopfs, ab 1.</summary>
     Line: Integer;
+    /// <summary>Nur strukturgleiche Gruppen: lokale Namen in der Reihenfolge der ersten Verwendung.</summary>
+    Names: TArray<string>;
     /// <summary>"Pfad:Routine", Schlüssel in der Baseline.</summary>
     function Key: string;
   end;
@@ -58,6 +73,8 @@ type
   TDuplicateBodyGroup = record
     Hash: string;
     BodyLines: Integer;
+    /// <summary>Nur strukturgleiche Gruppen: Token des Rumpfs.</summary>
+    Tokens: Integer;
     /// <summary>Nach Pfad und Routine sortiert.</summary>
     Members: TArray<TDuplicateBodyMember>;
   end;
@@ -66,12 +83,14 @@ type
   public const
     /// <summary>Vorgabe für die Mindestzahl der Zeilen eines Rumpfs.</summary>
     cMinBodyLines = 6;
+    /// <summary>Anfang der Fingerabdrücke strukturgleicher Formen.</summary>
+    cStructurePrefix = 's';
   public
     /// <summary>Fingerabdrücke aller Routinen mit begin-Rumpf in ATree (ohne asm-Rümpfe und forward/external), nach
-    /// Position.</summary>
-    class function Bodies(ATree: TSyntaxTree): TArray<TRoutineBody>; static;
+    /// Position; mit AShapes auch die strukturgleichen Formen.</summary>
+    class function Bodies(ATree: TSyntaxTree; AShapes: Boolean = False): TArray<TRoutineBody>; static;
     /// <summary>Parst AText und liefert die Fingerabdrücke; nil für erzeugte Units.</summary>
-    class function ForText(const AText: string): TArray<TRoutineBody>; static;
+    class function ForText(const AText: string; AShapes: Boolean = False): TArray<TRoutineBody>; static;
     /// <summary>Normalisierte Token-Folge ATokens[AFirst..ALast]: Kommentare fehlen, Bezeichner, Schlüsselwörter und
     /// Direktiven in Kleinbuchstaben, getrennt durch #1.</summary>
     class function Normalized(const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer): string; static;
@@ -88,6 +107,12 @@ type
     /// Zeilen absteigend, dann nach Fingerabdruck.</summary>
     class function Find(const AUnits: TArray<TDuplicateBodyUnit>; AMinLines: Integer): TArray<TDuplicateBodyGroup>;
       static;
+    /// <summary>Strukturgleiche Gruppen in AUnits (Rümpfe mit AShapes) ab AMinTokens Token und mit Mitgliedern in
+    /// mindestens zwei Units, ohne Gruppen aus lauter wortgleichen Fassungen; Reihenfolge wie bei Find.</summary>
+    class function FindStructure(const AUnits: TArray<TDuplicateBodyUnit>;
+      AMinTokens: Integer): TArray<TDuplicateBodyGroup>; static;
+    /// <summary>Ist AHash der Fingerabdruck einer strukturgleichen Gruppe?</summary>
+    class function IsStructure(const AHash: string): Boolean; static;
   end;
 
 implementation
@@ -97,7 +122,8 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Pascal.SyntaxNodes;
+  Atlas.Common.Pascal.SyntaxNodes,
+  Atlas.Common.Metrics.DuplicateShapes;
 
 const
   /// <summary>Zeilen am Anfang der Unit, in denen IsGenerated die Marke sucht.</summary>
@@ -188,8 +214,20 @@ begin
   end;
 end;
 
+/// <summary>Strukturgleiche Form von ATokens[AFirst..ALast] in ABody.</summary>
+procedure ShapeOf(ARoutine: TSyntaxNode; const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer;
+  var ABody: TRoutineBody);
+var
+  mShape: TBodyShape;
+begin
+  mShape := TDuplicateShapes.Measure(ARoutine, ATokens, AFirst, ALast);
+  ABody.Shape := TDuplicateBodies.cStructurePrefix + TDuplicateBodies.Fingerprint(mShape.Text);
+  ABody.Tokens := mShape.Tokens;
+  ABody.Names := mShape.Names;
+end;
+
 /// <summary>Fingerabdruck einer Routine ohne OuterHash; False ohne Token im Rumpf.</summary>
-function BodyOf(ATree: TSyntaxTree; ARoutine: TSyntaxNode; out ABody: TRoutineBody): Boolean;
+function BodyOf(ATree: TSyntaxTree; ARoutine: TSyntaxNode; AShapes: Boolean; out ABody: TRoutineBody): Boolean;
 var
   mHeader: TSyntaxNode;
   mStart, mFirst, mLast: Integer;
@@ -220,6 +258,10 @@ begin
   ABody.Line := ARoutine.StartPos.Line + 1;
   ABody.BodyLines := mTokens[mLast].EndPos.Line - mTokens[mFirst].StartPos.Line + 1;
   ABody.Hash := TDuplicateBodies.Fingerprint(TDuplicateBodies.Normalized(mTokens, mFirst, mLast));
+  if AShapes then
+  begin
+    ShapeOf(ARoutine, mTokens, mFirst, mLast, ABody);
+  end;
   Result := True;
 end;
 
@@ -306,14 +348,23 @@ begin
     end));
 end;
 
-class function TDuplicateBodies.Bodies(ATree: TSyntaxTree): TArray<TRoutineBody>;
+/// <summary>Die umschließende Routine von ARoutine; nil auf oberster Ebene.</summary>
+function OuterRoutine(ARoutine: TSyntaxNode): TSyntaxNode;
+begin
+  Result := ARoutine.Parent;
+  while (Result <> nil) and (Result.Kind <> TSyntaxKind.RoutineDecl) do
+  begin
+    Result := Result.Parent;
+  end;
+end;
+
+class function TDuplicateBodies.Bodies(ATree: TSyntaxTree; AShapes: Boolean): TArray<TRoutineBody>;
 var
   mRoutines: TArray<TSyntaxNode>;
-  mHashes: TDictionary<TSyntaxNode, string>;
+  mOuters: TDictionary<TSyntaxNode, TRoutineBody>;
   mList: TList<TRoutineBody>;
   mNode, mOuter: TSyntaxNode;
-  mBody: TRoutineBody;
-  mOuterHash: string;
+  mBody, mOuterBody: TRoutineBody;
 begin
   Result := nil;
   if (ATree = nil) or (ATree.Root = nil) then
@@ -321,25 +372,22 @@ begin
     Exit;
   end;
   mRoutines := FindRoutines(ATree);
-  mHashes := TDictionary<TSyntaxNode, string>.Create;
+  mOuters := TDictionary<TSyntaxNode, TRoutineBody>.Create;
   mList := TList<TRoutineBody>.Create;
   try
     for mNode in mRoutines do
     begin
-      if not BodyOf(ATree, mNode, mBody) then
+      if not BodyOf(ATree, mNode, AShapes, mBody) then
       begin
         Continue;
       end;
-      mOuter := mNode.Parent;
-      while (mOuter <> nil) and (mOuter.Kind <> TSyntaxKind.RoutineDecl) do
+      mOuter := OuterRoutine(mNode);
+      if (mOuter <> nil) and mOuters.TryGetValue(mOuter, mOuterBody) then
       begin
-        mOuter := mOuter.Parent;
+        mBody.OuterHash := mOuterBody.Hash;
+        mBody.OuterShape := mOuterBody.Shape;
       end;
-      if (mOuter <> nil) and mHashes.TryGetValue(mOuter, mOuterHash) then
-      begin
-        mBody.OuterHash := mOuterHash;
-      end;
-      mHashes.AddOrSetValue(mNode, mBody.Hash);
+      mOuters.AddOrSetValue(mNode, mBody);
       mList.Add(mBody);
     end;
     mList.Sort(TComparer<TRoutineBody>.Construct(
@@ -354,11 +402,11 @@ begin
     Result := mList.ToArray;
   finally
     mList.Free;
-    mHashes.Free;
+    mOuters.Free;
   end;
 end;
 
-class function TDuplicateBodies.ForText(const AText: string): TArray<TRoutineBody>;
+class function TDuplicateBodies.ForText(const AText: string; AShapes: Boolean): TArray<TRoutineBody>;
 var
   mTree: TSyntaxTree;
 begin
@@ -369,7 +417,7 @@ begin
   end;
   mTree := TSyntaxTreeCache.Parse(AText);
   try
-    Result := Bodies(mTree);
+    Result := Bodies(mTree, AShapes);
   finally
     mTree.Free;
   end;
@@ -380,10 +428,16 @@ type
   TCandidate = record
     BodyLines: Integer;
     Members: TArray<TDuplicateBodyMember>;
+    /// <summary>Token des Rumpfs (nur strukturgleich).</summary>
+    Tokens: Integer;
     /// <summary>OuterHash je Fassung, in der Reihenfolge von Members.</summary>
     OuterHashes: TArray<string>;
+    /// <summary>Wortgleicher Fingerabdruck je Fassung, in der Reihenfolge von Members.</summary>
+    BodyHashes: TArray<string>;
     /// <summary>Liegen die Fassungen in mindestens zwei Units?</summary>
     function SpansUnits: Boolean;
+    /// <summary>Sind alle Fassungen wortgleich?</summary>
+    function AllIdentical: Boolean;
   end;
 
 function TCandidate.SpansUnits: Boolean;
@@ -398,6 +452,50 @@ begin
     end;
   end;
   Result := False;
+end;
+
+function TCandidate.AllIdentical: Boolean;
+var
+  mHash: string;
+begin
+  for mHash in BodyHashes do
+  begin
+    if mHash <> BodyHashes[0] then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := True;
+end;
+
+/// <summary>Schlüssel einer Fassung: wortgleicher oder strukturgleicher Fingerabdruck.</summary>
+function KeyOf(const ABody: TRoutineBody; AStructure: Boolean): string;
+begin
+  Result := ABody.Hash;
+  if AStructure then
+  begin
+    Result := ABody.Shape;
+  end;
+end;
+
+/// <summary>Schlüssel der umschließenden Routine wie KeyOf.</summary>
+function OuterKeyOf(const ABody: TRoutineBody; AStructure: Boolean): string;
+begin
+  Result := ABody.OuterHash;
+  if AStructure then
+  begin
+    Result := ABody.OuterShape;
+  end;
+end;
+
+/// <summary>Größe für die Mindestgröße: Zeilen oder (strukturgleich) Token.</summary>
+function SizeFor(const ABody: TRoutineBody; AStructure: Boolean): Integer;
+begin
+  Result := ABody.BodyLines;
+  if AStructure then
+  begin
+    Result := ABody.Tokens;
+  end;
 end;
 
 function MemberOrder(const ALeft, ARight: TDuplicateBodyMember): Integer;
@@ -422,10 +520,10 @@ begin
   end;
 end;
 
-/// <summary>Sammelt die Fassungen je Fingerabdruck in ACandidates; AIndex führt vom Fingerabdruck zur Stelle.
-/// </summary>
-procedure Gather(const AUnits: TArray<TDuplicateBodyUnit>; AMinLines: Integer; AIndex: TDictionary<string, Integer>;
-  ACandidates: TList<TCandidate>);
+/// <summary>Sammelt die Fassungen je Fingerabdruck (KeyOf) in ACandidates; AIndex führt vom Fingerabdruck zur
+/// Stelle.</summary>
+procedure Gather(const AUnits: TArray<TDuplicateBodyUnit>; AStructure: Boolean; AMinSize: Integer;
+  AIndex: TDictionary<string, Integer>; ACandidates: TList<TCandidate>);
 var
   mUnit: TDuplicateBodyUnit;
   mBody: TRoutineBody;
@@ -437,23 +535,30 @@ begin
   begin
     for mBody in mUnit.Bodies do
     begin
-      if mBody.BodyLines < AMinLines then
+      if (SizeFor(mBody, AStructure) < AMinSize) or (KeyOf(mBody, AStructure) = '') then
       begin
         Continue;
       end;
-      if not AIndex.TryGetValue(mBody.Hash, mAt) then
+      if not AIndex.TryGetValue(KeyOf(mBody, AStructure), mAt) then
       begin
         mCandidate := Default(TCandidate);
         mCandidate.BodyLines := mBody.BodyLines;
+        mCandidate.Tokens := mBody.Tokens;
         mAt := ACandidates.Add(mCandidate);
-        AIndex.Add(mBody.Hash, mAt);
+        AIndex.Add(KeyOf(mBody, AStructure), mAt);
       end;
+      mMember := Default(TDuplicateBodyMember);
       mMember.Path := mUnit.Path;
       mMember.Routine := mBody.Name;
       mMember.Line := mBody.Line;
+      if AStructure then
+      begin
+        mMember.Names := mBody.Names;
+      end;
       mCandidate := ACandidates[mAt];
       mCandidate.Members := mCandidate.Members + [mMember];
-      mCandidate.OuterHashes := mCandidate.OuterHashes + [mBody.OuterHash];
+      mCandidate.OuterHashes := mCandidate.OuterHashes + [OuterKeyOf(mBody, AStructure)];
+      mCandidate.BodyHashes := mCandidate.BodyHashes + [mBody.Hash];
       ACandidates[mAt] := mCandidate;
     end;
   end;
@@ -474,8 +579,9 @@ begin
   Result := True;
 end;
 
-class function TDuplicateBodies.Find(const AUnits: TArray<TDuplicateBodyUnit>;
-  AMinLines: Integer): TArray<TDuplicateBodyGroup>;
+/// <summary>Gruppen nach KeyOf ab AMinSize (Zeilen bzw. Token), siehe Find und FindStructure.</summary>
+function FindGroups(const AUnits: TArray<TDuplicateBodyUnit>; AStructure: Boolean;
+  AMinSize: Integer): TArray<TDuplicateBodyGroup>;
 var
   mIndex: TDictionary<string, Integer>;
   mCandidates: TList<TCandidate>;
@@ -490,7 +596,7 @@ begin
   mGroups := TDictionary<string, Boolean>.Create;
   mList := TList<TDuplicateBodyGroup>.Create;
   try
-    Gather(AUnits, AMinLines, mIndex, mCandidates);
+    Gather(AUnits, AStructure, AMinSize, mIndex, mCandidates);
     for mPair in mIndex do
     begin
       if mCandidates[mPair.Value].SpansUnits then
@@ -501,12 +607,14 @@ begin
     for mPair in mIndex do
     begin
       mCandidate := mCandidates[mPair.Value];
-      if not mGroups.ContainsKey(mPair.Key) or CoveredByOuter(mCandidate, mGroups) then
+      if not mGroups.ContainsKey(mPair.Key) or CoveredByOuter(mCandidate, mGroups) or
+        (AStructure and mCandidate.AllIdentical) then
       begin
         Continue;
       end;
       mGroup.Hash := mPair.Key;
       mGroup.BodyLines := mCandidate.BodyLines;
+      mGroup.Tokens := mCandidate.Tokens;
       mGroup.Members := Copy(mCandidate.Members);
       TArray.Sort<TDuplicateBodyMember>(mGroup.Members, TComparer<TDuplicateBodyMember>.Construct(MemberOrder));
       mList.Add(mGroup);
@@ -519,6 +627,23 @@ begin
     mCandidates.Free;
     mIndex.Free;
   end;
+end;
+
+class function TDuplicateBodies.Find(const AUnits: TArray<TDuplicateBodyUnit>;
+  AMinLines: Integer): TArray<TDuplicateBodyGroup>;
+begin
+  Result := FindGroups(AUnits, False, AMinLines);
+end;
+
+class function TDuplicateBodies.FindStructure(const AUnits: TArray<TDuplicateBodyUnit>;
+  AMinTokens: Integer): TArray<TDuplicateBodyGroup>;
+begin
+  Result := FindGroups(AUnits, True, AMinTokens);
+end;
+
+class function TDuplicateBodies.IsStructure(const AHash: string): Boolean;
+begin
+  Result := AHash.StartsWith(cStructurePrefix);
 end;
 
 end.

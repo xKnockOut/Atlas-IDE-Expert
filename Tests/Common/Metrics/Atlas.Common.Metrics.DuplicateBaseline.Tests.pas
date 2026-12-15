@@ -26,6 +26,10 @@ type
     procedure RemovedCopiesAreStale;
     [Test]
     procedure BrokenJsonRaises;
+    [Test]
+    procedure StructureGroupsKeepMinTokens;
+    [Test]
+    procedure IdenticalUpdateKeepsStructureGroups;
   end;
 
 implementation
@@ -161,6 +165,42 @@ begin
     begin
       TDuplicateBaseline.Parse('{"groups": [{"hash": "aa"}]}');
     end, EDuplicateBaseline);
+end;
+
+function WithStructure: TDuplicateBaseline;
+begin
+  Result := TDuplicateBaseline.FromGroups([Group('saa', [Member('E.pas', 'Lies'), Member('F.pas', 'Lade')]),
+    Group('bb', [Member('A.pas', 'TA.Show'), Member('B.pas', 'TB.Show')])], 6);
+  Result.MinTokens := 50;
+end;
+
+procedure TDuplicateBaselineTests.StructureGroupsKeepMinTokens;
+var
+  mRead: TDuplicateBaseline;
+begin
+  Assert.Contains(WithStructure.ToJson, '"minTokens": 50,');
+  Assert.DoesNotContain(Known.ToJson, 'minTokens', 'ohne strukturgleiche Gruppen wie bisher');
+  mRead := TDuplicateBaseline.Parse(WithStructure.ToJson);
+  Assert.AreEqual(50, mRead.MinTokens);
+  Assert.AreEqual('saa', mRead.Part(True).Groups[0].Hash);
+  Assert.AreEqual(1, Integer(Length(mRead.Part(True).Groups)));
+  Assert.AreEqual('bb', mRead.Part(False).Groups[0].Hash);
+  Assert.AreEqual(1, Integer(Length(mRead.Part(False).Groups)));
+  Assert.AreEqual(0, TDuplicateBaseline.Parse(Known.ToJson).MinTokens);
+end;
+
+procedure TDuplicateBaselineTests.IdenticalUpdateKeepsStructureGroups;
+var
+  mUpdated: TDuplicateBaseline;
+begin
+  mUpdated := TDuplicateBaseline.FromGroups([Group('cc', [Member('C.pas', 'Tick'), Member('D.pas', 'Tick')])], 6);
+  mUpdated.KeepStructure(WithStructure);
+  Assert.AreEqual(50, mUpdated.MinTokens);
+  Assert.AreEqual(2, Integer(Length(mUpdated.Groups)));
+  Assert.AreEqual('cc', mUpdated.Groups[0].Hash);
+  Assert.AreEqual('saa', mUpdated.Groups[1].Hash);
+  // Die wortgleiche Prüfung vergleicht nur ihren Teil: Die strukturgleiche Gruppe ist kein toter Eintrag.
+  Assert.IsTrue(mUpdated.Part(False).Compare([Group('cc', [Member('C.pas', 'Tick'), Member('D.pas', 'Tick')])]).Clean);
 end;
 
 end.

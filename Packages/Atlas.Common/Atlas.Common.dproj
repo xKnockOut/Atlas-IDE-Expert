@@ -275,6 +275,7 @@
         <DCCReference Include="Source\Query\Atlas.Common.Query.Output.pas"/>
         <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.Collector.pas"/>
         <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.DuplicateBodies.pas"/>
+        <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.DuplicateShapes.pas"/>
         <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.DuplicateBaseline.pas"/>
         <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.DuplicateCatalog.pas"/>
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Contract.pas"/>

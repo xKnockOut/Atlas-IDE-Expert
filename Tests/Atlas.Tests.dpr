@@ -307,6 +307,7 @@ uses
   Atlas.Common.Query.Output.Tests in 'Common\Query\Atlas.Common.Query.Output.Tests.pas',
   Atlas.Common.Metrics.Collector.Tests in 'Common\Metrics\Atlas.Common.Metrics.Collector.Tests.pas',
   Atlas.Common.Metrics.DuplicateBodies.Tests in 'Common\Metrics\Atlas.Common.Metrics.DuplicateBodies.Tests.pas',
+  Atlas.Common.Metrics.DuplicateShapes.Tests in 'Common\Metrics\Atlas.Common.Metrics.DuplicateShapes.Tests.pas',
   Atlas.Common.Metrics.DuplicateBaseline.Tests in 'Common\Metrics\Atlas.Common.Metrics.DuplicateBaseline.Tests.pas',
   Rules.Builtin.Metrics.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Metrics.Tests.pas',
   Lsp.Metrics.Tests in 'Application\Features\Lsp\Lsp.Metrics.Tests.pas',

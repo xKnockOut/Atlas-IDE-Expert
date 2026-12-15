@@ -1,0 +1,145 @@
+﻿unit Atlas.Common.Metrics.DuplicateShapes.Tests;
+
+// Tests der strukturgleichen Rümpfe (#3922): lokale Namen und Parameter als Platzhalter je erster Verwendung,
+// Literale als ihr Typ, fremde Routinen und Mitglieder bleiben; Tokenzahl und Zuordnung der Namen.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TDuplicateShapesTests = class
+  public
+    [Test]
+    procedure RenamedLocalsAndLiteralsGiveSameShape;
+    [Test]
+    procedure NamesInOrderOfFirstUse;
+    [Test]
+    procedure ForeignCallsAndMembersCount;
+    [Test]
+    procedure PlaceholdersKeepTheirRoles;
+    [Test]
+    procedure TokensWithoutComments;
+    [Test]
+    procedure AdjacentStringLiteralsMerge;
+    [Test]
+    procedure ShapesOnlyWhenAsked;
+    [Test]
+    procedure RenamingsListOnlyChangedNames;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Metrics.DuplicateBodies,
+  Atlas.Common.Metrics.DuplicateShapes;
+
+const
+  cReadA = 'function ReadAllBytes(const AFileName: string): TBytes;'#10'var'#10'  mStream: TFileStream;'#10 +
+    'begin'#10'  mStream := TFileStream.Create(AFileName, fmOpenRead);'#10'  try'#10 +
+    '    SetLength(Result, mStream.Size);'#10'    Log(''gelesen'', 1);'#10'  finally'#10'    mStream.Free;'#10 +
+    '  end;'#10'end;'#10;
+
+function UnitText(const ARoutines: string): string;
+begin
+  Result := 'unit A;'#10'interface'#10'implementation'#10 + ARoutines + 'end.'#10;
+end;
+
+function Shaped(const ARoutine: string): TRoutineBody;
+var
+  mBodies: TArray<TRoutineBody>;
+begin
+  mBodies := TDuplicateBodies.ForText(UnitText(ARoutine), True);
+  Assert.AreEqual(1, Integer(Length(mBodies)), 'genau eine Routine');
+  Result := mBodies[0];
+end;
+
+function Renamed(const AText: string; const APairs: array of string): string;
+var
+  mIndex: Integer;
+begin
+  Result := AText;
+  mIndex := 0;
+  while mIndex < High(APairs) do
+  begin
+    Result := StringReplace(Result, APairs[mIndex], APairs[mIndex + 1], [rfReplaceAll]);
+    Inc(mIndex, 2);
+  end;
+end;
+
+{ TDuplicateShapesTests }
+
+procedure TDuplicateShapesTests.RenamedLocalsAndLiteralsGiveSameShape;
+var
+  mLeft, mRight: TRoutineBody;
+begin
+  mLeft := Shaped(cReadA);
+  mRight := Shaped(Renamed(cReadA, ['ReadAllBytes', 'LoadFileBytes', 'AFileName', 'APath', 'mStream', 'mFile',
+    '''gelesen''', '''read''', ', 1)', ', 2)']));
+  Assert.AreNotEqual(mLeft.Hash, mRight.Hash, 'nicht wortgleich');
+  Assert.AreEqual(mLeft.Shape, mRight.Shape);
+  Assert.StartsWith('s', mLeft.Shape);
+end;
+
+procedure TDuplicateShapesTests.NamesInOrderOfFirstUse;
+begin
+  Assert.AreEqual('mStream|AFileName', string.Join('|', Shaped(cReadA).Names));
+end;
+
+procedure TDuplicateShapesTests.ForeignCallsAndMembersCount;
+const
+  cMember = 'procedure P(List: TList);'#10'var'#10'  Count: Integer;'#10'begin'#10'  Count := List.Count;'#10'end;'#10;
+var
+  mShape: string;
+begin
+  mShape := Shaped(cReadA).Shape;
+  Assert.AreNotEqual(mShape, Shaped(Renamed(cReadA, ['Log(', 'Trace('])).Shape, 'andere Routine');
+  Assert.AreNotEqual(mShape, Shaped(Renamed(cReadA, ['.Size', '.Length'])).Shape, 'anderes Feld');
+  Assert.AreNotEqual(Shaped(cMember).Shape, Shaped(Renamed(cMember, ['Count', 'N'])).Shape,
+    'das Mitglied hinter dem Punkt bleibt');
+  Assert.AreEqual(Shaped(cMember).Shape, Shaped(Renamed(cMember, ['Count:', 'N:', 'Count :=', 'N :='])).Shape);
+end;
+
+procedure TDuplicateShapesTests.PlaceholdersKeepTheirRoles;
+const
+  cBody = 'procedure P(A, B: Integer);'#10'begin'#10'  A := A + B;'#10'end;'#10;
+begin
+  Assert.AreEqual(Shaped(cBody).Shape, Shaped(Renamed(cBody, ['A', 'X', 'B', 'Y'])).Shape, 'nur umbenannt');
+  Assert.AreNotEqual(Shaped(cBody).Shape, Shaped(Renamed(cBody, ['A := A', 'A := B'])).Shape, 'andere Rollen');
+end;
+
+procedure TDuplicateShapesTests.TokensWithoutComments;
+var
+  mBody: TRoutineBody;
+begin
+  mBody := Shaped('procedure P;'#10'begin'#10'  X := 1; // Kommentar'#10'end;'#10);
+  // begin X := 1 ; end ;
+  Assert.AreEqual(7, mBody.Tokens);
+end;
+
+procedure TDuplicateShapesTests.AdjacentStringLiteralsMerge;
+begin
+  Assert.AreEqual(Shaped('procedure P;'#10'begin'#10'  S := ''a''#13''b'';'#10'end;'#10).Shape,
+    Shaped('procedure P;'#10'begin'#10'  S := ''xyz'';'#10'end;'#10).Shape);
+end;
+
+procedure TDuplicateShapesTests.ShapesOnlyWhenAsked;
+var
+  mBodies: TArray<TRoutineBody>;
+begin
+  mBodies := TDuplicateBodies.ForText(UnitText(cReadA));
+  Assert.AreEqual('', mBodies[0].Shape);
+  Assert.AreEqual(0, mBodies[0].Tokens);
+end;
+
+procedure TDuplicateShapesTests.RenamingsListOnlyChangedNames;
+begin
+  Assert.AreEqual('AFileName -> APath, mStream -> mFile', TDuplicateShapes.Renamings(
+    TArray<string>.Create('AFileName', 'mStream', 'Index'), TArray<string>.Create('APath', 'mFile', 'INDEX')));
+  Assert.AreEqual('', TDuplicateShapes.Renamings(nil, TArray<string>.Create('A')));
+end;
+
+end.

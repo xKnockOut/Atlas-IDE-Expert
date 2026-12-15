@@ -236,6 +236,7 @@ contains
   Atlas.Common.Query.Output in 'Source\Query\Atlas.Common.Query.Output.pas',
   Atlas.Common.Metrics.Collector in 'Source\Metrics\Atlas.Common.Metrics.Collector.pas',
   Atlas.Common.Metrics.DuplicateBodies in 'Source\Metrics\Atlas.Common.Metrics.DuplicateBodies.pas',
+  Atlas.Common.Metrics.DuplicateShapes in 'Source\Metrics\Atlas.Common.Metrics.DuplicateShapes.pas',
   Atlas.Common.Metrics.DuplicateBaseline in 'Source\Metrics\Atlas.Common.Metrics.DuplicateBaseline.pas',
   Atlas.Common.Metrics.DuplicateCatalog in 'Source\Metrics\Atlas.Common.Metrics.DuplicateCatalog.pas',
   Atlas.Common.Todos.Contract in 'Source\Todos\Atlas.Common.Todos.Contract.pas',
