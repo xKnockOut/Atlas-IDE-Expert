@@ -1,0 +1,221 @@
+"""Tests für .github/actions/atlas-review/atlas_review.py (#107; Aufruf: python -m unittest discover Tools/Linux/Tests).
+
+Die Action macht aus dem SARIF von AtlasServer --check Review-Kommentare an den geänderten Zeilen eines Pull Requests.
+Geprüft wird die reine Logik ohne Netz: Diff-Zeilen, neue Treffer gegen die Baseline, Auswahl der Kommentare,
+Zusammenfassung und Exit-Code.
+"""
+import importlib.util
+import json
+import os
+import unittest
+
+_SCRIPT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '.github', 'actions',
+                                       'atlas-review', 'atlas_review.py'))
+
+
+def load():
+    spec = importlib.util.spec_from_file_location('atlas_review', _SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+ar = load()
+
+PATCH = '\n'.join([
+    '@@ -1,3 +1,4 @@',
+    ' unit A;',
+    '-old',
+    '+new1',
+    '+new2',
+    ' end.',
+    '@@ -20,2 +21,2 @@ procedure X;',
+    ' a',
+    '-b',
+    '+c',
+])
+
+
+def result(rule='W1', level='warning', uri='Source/A%20B.pas', line=2, state=None, suppressed=False, fp=None):
+    item = {'ruleId': rule, 'level': level, 'message': {'text': 'Message ' + rule},
+            'locations': [{'physicalLocation': {'artifactLocation': {'uri': uri, 'uriBaseId': '%SRCROOT%'},
+                                                'region': {'startLine': line}}}]}
+    if state:
+        item['baselineState'] = state
+    if suppressed:
+        item['suppressions'] = [{'kind': 'external'}]
+    if fp:
+        item['partialFingerprints'] = {'atlasBaseline/v1': fp}
+    return item
+
+
+def sarif(*results):
+    return {'version': '2.1.0', 'runs': [{'tool': {'driver': {'name': 'Atlas'}}, 'results': list(results)}]}
+
+
+class CommentableLinesTests(unittest.TestCase):
+    def test_added_and_context_lines_on_the_right_side(self):
+        self.assertEqual({1, 2, 3, 4, 21, 22}, ar.commentable_lines(PATCH))
+
+    def test_without_patch_no_lines(self):
+        # Binärdateien und sehr große Diffs liefert die API ohne patch.
+        self.assertEqual(set(), ar.commentable_lines(None))
+
+    def test_no_newline_marker_is_ignored(self):
+        patch = '@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+b'
+        self.assertEqual({1}, ar.commentable_lines(patch))
+
+
+class NewFindingsTests(unittest.TestCase):
+    def test_reads_path_line_rule_level_and_message(self):
+        found = ar.new_findings(sarif(result()))
+        self.assertEqual(1, len(found))
+        self.assertEqual(('Source/A B.pas', 2, 'W1', 'warning', 'Message W1'),
+                         (found[0].path, found[0].line, found[0].rule, found[0].level, found[0].message))
+
+    def test_baseline_unchanged_absent_and_suppressed_are_not_new(self):
+        found = ar.new_findings(sarif(result(state='unchanged'), result(state='absent'), result(suppressed=True),
+                                      result(rule='N', state='new')))
+        self.assertEqual(['N'], [f.rule for f in found])
+
+    def test_result_without_region_is_skipped(self):
+        item = result()
+        del item['locations'][0]['physicalLocation']['region']
+        self.assertEqual([], ar.new_findings(sarif(item)))
+
+    def test_backslashes_become_slashes(self):
+        found = ar.new_findings(sarif(result(uri='Source\\A.pas')))
+        self.assertEqual('Source/A.pas', found[0].path)
+
+    def test_marker_uses_baseline_fingerprint_when_present(self):
+        with_fp = ar.new_findings(sarif(result(fp='abc:1')))[0]
+        without_fp = ar.new_findings(sarif(result()))[0]
+        self.assertIn('abc:1', with_fp.marker)
+        self.assertNotEqual(with_fp.marker, without_fp.marker)
+
+
+class SelectCommentsTests(unittest.TestCase):
+    def findings(self):
+        return ar.new_findings(sarif(result(line=2), result(rule='W2', line=10), result(rule='W3', uri='Other.pas')))
+
+    def test_only_lines_in_the_diff_get_comments(self):
+        selection = ar.select_comments(self.findings(), {'Source/A B.pas': {2}}, set(), 50)
+        self.assertEqual([('Source/A B.pas', 2)], [(c['path'], c['line']) for c in selection.comments])
+        self.assertEqual('RIGHT', selection.comments[0]['side'])
+        self.assertEqual(2, selection.outside_diff)
+
+    def test_already_posted_markers_are_skipped(self):
+        found = self.findings()
+        selection = ar.select_comments(found, {'Source/A B.pas': {2}}, {found[0].marker}, 50)
+        self.assertEqual([], selection.comments)
+        self.assertEqual(1, selection.already_posted)
+
+    def test_limit_caps_the_comments(self):
+        found = ar.new_findings(sarif(result(line=1), result(line=2), result(line=3)))
+        selection = ar.select_comments(found, {'Source/A B.pas': {1, 2, 3}}, set(), 2)
+        self.assertEqual(2, len(selection.comments))
+        self.assertEqual(1, selection.over_limit)
+
+    def test_body_names_rule_level_message_and_marker(self):
+        found = self.findings()
+        body = ar.select_comments(found, {'Source/A B.pas': {2}}, set(), 50).comments[0]['body']
+        for part in ('W1', 'warning', 'Message W1', found[0].marker):
+            self.assertIn(part, body)
+
+
+class MarkersTests(unittest.TestCase):
+    def test_markers_are_read_back_from_existing_comment_bodies(self):
+        found = ar.new_findings(sarif(result()))[0]
+        body = ar.comment_body(found)
+        self.assertEqual({found.marker}, ar.markers_in([{'body': body}, {'body': 'other'}, {'body': None}]))
+
+
+class ExitCodeTests(unittest.TestCase):
+    def test_fail_on_levels(self):
+        warn = ar.new_findings(sarif(result(level='warning')))
+        err = ar.new_findings(sarif(result(level='error')))
+        note = ar.new_findings(sarif(result(level='note')))
+        self.assertEqual(0, ar.exit_code(warn, 'error'))
+        self.assertEqual(1, ar.exit_code(err, 'error'))
+        self.assertEqual(1, ar.exit_code(warn, 'warning'))
+        self.assertEqual(0, ar.exit_code(note, 'warning'))
+        self.assertEqual(0, ar.exit_code(err, 'never'))
+
+    def test_unknown_fail_on_is_rejected(self):
+        with self.assertRaises(ValueError):
+            ar.exit_code([], 'sometimes')
+
+
+class SummaryTests(unittest.TestCase):
+    def test_summary_counts_new_findings_and_comments(self):
+        found = ar.new_findings(sarif(result(line=2), result(rule='W2', line=10)))
+        selection = ar.select_comments(found, {'Source/A B.pas': {2}}, set(), 50)
+        text = ar.summary(found, selection, posted=True)
+        self.assertIn('| New findings | 2 |', text)
+        self.assertIn('| Review comments posted | 1 |', text)
+        self.assertIn('| Outside the diff | 1 |', text)
+        self.assertIn('| `W2` | warning | 1 |', text)
+
+    def test_summary_without_findings(self):
+        selection = ar.select_comments([], {}, set(), 50)
+        self.assertIn('| New findings | 0 |', ar.summary([], selection, posted=False))
+
+
+class FakeGitHub:
+    """Antwortet wie die REST-API; error wirft bei jedem Aufruf."""
+    def __init__(self, files, comments=(), error=None):
+        self.files, self.comments, self.error, self.posts = files, list(comments), error, []
+
+    def pages(self, path):
+        if self.error:
+            raise self.error
+        return self.files if path.endswith('/files') else self.comments
+
+    def request(self, method, path, body=None):
+        self.posts.append((method, path, body))
+
+
+class PostReviewTests(unittest.TestCase):
+    def test_posts_one_review_with_comments_on_diff_lines(self):
+        found = ar.new_findings(sarif(result(line=2), result(rule='W2', line=10)))
+        github = FakeGitHub([{'filename': 'Source/A B.pas', 'patch': PATCH}])
+        selection, posted = ar.post_review(github, 7, 'abc123', found, 50)
+        self.assertTrue(posted)
+        method, path, body = github.posts[0]
+        self.assertEqual(('POST', '/pulls/7/reviews', 'abc123', 'COMMENT'), (method, path, body['commit_id'],
+                                                                             body['event']))
+        self.assertEqual([2], [c['line'] for c in body['comments']])
+
+    def test_nothing_new_posts_nothing(self):
+        found = ar.new_findings(sarif(result(line=2)))
+        github = FakeGitHub([{'filename': 'Source/A B.pas', 'patch': PATCH}],
+                            [{'body': ar.comment_body(found[0])}])
+        selection, posted = ar.post_review(github, 7, 'abc123', found, 50)
+        self.assertFalse(posted)
+        self.assertEqual([], github.posts)
+        self.assertEqual(1, selection.already_posted)
+
+    def test_forbidden_becomes_a_warning_not_an_exception(self):
+        import io
+        import urllib.error
+        from contextlib import redirect_stdout
+        error = urllib.error.HTTPError('u', 403, 'Forbidden', {}, None)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            selection, posted = ar.post_review(FakeGitHub([], error=error), 7, 'abc', [], 50)
+        self.assertFalse(posted)
+        self.assertIn('::warning', out.getvalue())
+
+
+class LoadSarifTests(unittest.TestCase):
+    def test_bom_is_accepted(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            name = os.path.join(tmp, 'a.sarif')
+            with open(name, 'w', encoding='utf-8-sig') as f:
+                json.dump(sarif(result()), f)
+            self.assertEqual(1, len(ar.new_findings(ar.load_sarif(name))))
+
+
+if __name__ == '__main__':
+    unittest.main()
