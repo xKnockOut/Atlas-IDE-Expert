@@ -318,7 +318,7 @@ begin
   begin
     Exit(False);
   end;
-  mNew := TFile.ReadAllText(mFile);
+  mNew := TFile.ReadAllText(mFile, TEncoding.UTF8);
   if AChange.Added or not AHost.Git(ARoot, ['show', ABase + ':' + AChange.Path], mOld) then
   begin
     mOld := '';
@@ -552,14 +552,17 @@ var
   mRule: TJSONObject;
   mFindings: TJSONArray;
   mItem: TJSONObject;
+  mRuleName: string;
 begin
   Result := TJSONArray.Create;
   mFindings := nil;
   mRule := nil;
+  mRuleName := '';
   for mFinding in APackage.Findings do
   begin
-    if (mRule = nil) or (mRule.GetValue('rule').Value <> mFinding.Rule) then
+    if (mRule = nil) or (mRuleName <> mFinding.Rule) then
     begin
+      mRuleName := mFinding.Rule;
       mRule := TJSONObject.Create;
       Result.AddElement(mRule);
       mRule.AddPair('rule', mFinding.Rule);
