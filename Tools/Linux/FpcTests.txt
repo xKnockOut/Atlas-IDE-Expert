@@ -1162,6 +1162,7 @@ Core.Sbom.Tests
 Core.Sbom.Libraries.Tests
 Core.Linter.Sbom.Tests
 Core.Linter.LeakGaps.Tests
+Core.Linter.ResolveAddress.Tests
 Core.Linter.IndexCoverage.Tests
 Core.Linter.IndexVerify.Tests
 Core.IndexGapStatus.Tests
@@ -1178,6 +1179,7 @@ Mcp.LastSelfTest.Tests
 Mcp.IdeContext.Tests
 Mcp.ReportTools.Tests
 Atlas.Common.Diagnostics.RuntimeReport.Tests
+Atlas.Common.Diagnostics.CrashAddress.Tests
 Atlas.Common.Metrics.Calculator.Tests
 Atlas.Common.Metrics.Report.Tests
 Atlas.Common.Metrics.Limits.Tests

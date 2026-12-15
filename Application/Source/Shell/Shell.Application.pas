@@ -74,6 +74,11 @@ begin
   begin
     Result := TLinterShell.LeakGaps(AOptions);
   end
+  // Absturzadresse (#3856): nur Map und Meldung.
+  else if AOptions.ResolveAddress <> '' then
+  begin
+    Result := TLinterShell.ResolveAddress(AOptions);
+  end
   // Stückliste (#3613): eigenes Ziel.
   else if AOptions.SbomTarget <> '' then
   begin

@@ -101,6 +101,9 @@ type
     /// zuordnen und die Stellen ohne Befund einer Prüfregel nennen (Text oder JSON). Exit-Code 0; 1 mit
     /// --fail-on-match, wenn es Stellen ohne Befund gibt; 3 bei Aufruffehlern.</summary>
     class function LeakGaps(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>--resolve-address (#3856): Absturzadresse einer Delphi-Meldung über --map zu Routine und Zeile.
+    /// Exit-Code 0; 3 bei Aufruffehlern.</summary>
+    class function ResolveAddress(const AOptions: TCommandLineOptions): Integer; static;
     /// <summary>--sbom (#3613): Stückliste des Projekts bzw. je Projekt einer Gruppe als CycloneDX oder SPDX in die
     /// Zieldatei; Zusammenfassung auf stdout. Exit-Code 0; 3 bei Aufruffehlern, unlesbarem Projekt und nicht
     /// schreibbarem Ziel.</summary>
@@ -147,6 +150,7 @@ uses
   Core.Linter.DocServe,
   Core.Linter.Sbom,
   Core.Linter.LeakGaps,
+  Core.Linter.ResolveAddress,
   Core.Linter.Hotspots,
   Core.Linter.Mutation,
   Core.Linter.Formatting,
@@ -312,6 +316,11 @@ end;
 class function TLinterShell.LeakGaps(const AOptions: TCommandLineOptions): Integer;
 begin
   Result := TLinterLeakGaps.Run(AOptions, Host);
+end;
+
+class function TLinterShell.ResolveAddress(const AOptions: TCommandLineOptions): Integer;
+begin
+  Result := TLinterResolveAddress.Run(AOptions);
 end;
 
 class function TLinterShell.Sbom(const AOptions: TCommandLineOptions): Integer;

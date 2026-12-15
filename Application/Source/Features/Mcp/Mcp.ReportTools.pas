@@ -2,7 +2,9 @@
 
 // Laufzeitberichte für KI-Assistenten (MCP-Werkzeuge resolve_address und analyze_report, #74):
 // - resolve_address löst Adressen („0045A1B2“, „$0045A1B2“, „Kunden.exe+$5A1B2“) über die Map-Datei in Unit,
-//   Routine und Zeile auf, mit Basisadresse des Moduls und Prüfung, ob Map und EXE zusammenpassen,
+//   Routine und Zeile auf, mit Basisadresse des Moduls und Prüfung, ob Map und EXE zusammenpassen; mit message die
+//   Meldung des Fehlerdialogs mit Segment, Offset und Art der Laufzeitprüfung (#3856, Atlas.Common.Diagnostics.
+//   CrashAddress),
 // - analyze_report wertet einen eingefügten Leckbericht (Atlas.Text.LeakReport) oder Absturzbericht
 //   (Atlas.Text.CrashReport) aus, ergänzt Stapelzeilen ohne Debug-Informationen über die Map und nennt die
 //   betroffene Stelle mit Datei im Projekt. Dazu das Diagnosepaket von „Problem melden“ (ZIP) und das Protokoll
@@ -49,6 +51,9 @@ type
     /// <summary>Antwort von resolve_address.</summary>
     class function ResolveAddresses(const AAddresses: TArray<TMcpAddress>; const ASymbols: TReportSymbols;
       const AFileOf: TReportUnitFileFunc): string; static;
+    /// <summary>Antwort von resolve_address mit message (#3856): Meldung des Fehlerdialogs oder Adresse zu Segment,
+    /// Offset, Routine und Zeile, mit Art der Laufzeitprüfung; EMcpToolError ohne Map oder Adresse.</summary>
+    class function ResolveMessage(const AText: string; const ASymbols: TReportSymbols): string; static;
     /// <summary>Antwort von analyze_report; EMcpToolError, wenn der Text weder Leck- noch Absturzbericht ist.
     /// </summary>
     class function AnalyzeReport(const AText: string; const ASymbols: TReportSymbols;
@@ -70,6 +75,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.MapFile,
+  Atlas.Common.Diagnostics.CrashAddress,
   Atlas.Text.PeImage,
   Atlas.Text.LeakReport,
   Atlas.Text.CrashReport,
@@ -84,7 +90,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TReportToolsText = (NoAddress, BadAddress, NoReport, MapLine, MapMatches, MapUnchecked, MapEntryDiffers,
+  TReportToolsText = (NoAddress, BadAddress, NoMessage, NoReport, MapLine, MapMatches, MapUnchecked, MapEntryDiffers,
     MapSizeDiffers, NoMap, AddressLine, NotFound, OtherModule, LineSuffix, CrashTitle, MessageLine, CrashAddress,
     SiteLine, NoSite, StackTitle, MoreFrames, OtherThreads, LeakTitle, LeakStacks, LeakNoStacks, LeakGroup,
     LeakCreated, LeakNoSite, LeakCount, LargeBlocks, MoreGroups, HangProblem);
@@ -94,6 +100,10 @@ const
     (De: 'Keine Adresse angegeben'; En: 'No address given'),
     (De: '„%s“ ist keine Adresse (Hexzahl wie 0045A1B2 oder Modul+$Offset)';
      En: '"%s" is not an address (hex number like 0045A1B2 or module+$offset)'),
+    (De: 'In „%s“ steht keine Adresse (Meldung wie „Exception ERangeError in Modul X.bpl bei 0089CDC2“ oder ' +
+      'Hexzahl)';
+     En: '"%s" contains no address (message like "Exception ERangeError in module X.bpl at 0089CDC2" or hex ' +
+      'number)'),
     (De: 'Der Text ist weder ein Leckbericht (FastMM, ReportMemoryLeaksOnShutdown) noch ein Absturzbericht ' +
       '(madExcept, EurekaLog, JclDebug, Meldung einer Exception) noch ein Protokoll mit Hängern (atlas.log, ' +
       'Bericht der Plugin-Zeiten).';
@@ -268,6 +278,27 @@ begin
   finally
     mBuilder.Free;
   end;
+end;
+
+class function TMcpReportTools.ResolveMessage(const AText: string; const ASymbols: TReportSymbols): string;
+var
+  mQuery: TCrashAddressQuery;
+  mBase: UInt64;
+begin
+  if ASymbols.Map = nil then
+  begin
+    raise EMcpToolError.Create(cTexts[TReportToolsText.NoMap].Text);
+  end;
+  if not TCrashAddresses.TryParse(AText, mQuery) then
+  begin
+    raise EMcpToolError.Create(cTexts[TReportToolsText.NoMessage].Fmt([Trim(AText)]));
+  end;
+  Result := MapStatus(ASymbols) + sLineBreak;
+  if not ASymbols.TryBaseFor(mQuery.Module, mBase) then
+  begin
+    Exit(Result + cTexts[TReportToolsText.OtherModule].Fmt([mQuery.Module, ASymbols.Module]));
+  end;
+  Result := Result + TCrashAddresses.Describe(ASymbols.Map, mQuery, mBase);
 end;
 
 class function TMcpReportTools.MapStatus(const ASymbols: TReportSymbols): string;

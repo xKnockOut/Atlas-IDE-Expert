@@ -35,8 +35,8 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TMcpReportText = (ResolveTool, ResolveAddresses, MapArgument, ExeArgument, ProjectArgument, BaseArgument,
-    AnalyzeTool, AnalyzeText, AnalyzeFile, MapMissing, ProjectUnreadable, BadBase, TextOrFile, AnalyzeKnown,
+  TMcpReportText = (ResolveTool, ResolveAddresses, ResolveMessage, AddressOrMessage, MapArgument, ExeArgument,
+    ProjectArgument, BaseArgument, AnalyzeTool, AnalyzeText, AnalyzeFile, MapMissing, ProjectUnreadable, BadBase, TextOrFile, AnalyzeKnown,
     AnalyzeVersion, KnownMissing, PackageTooLarge);
 {$SCOPEDENUMS OFF}
 
@@ -52,6 +52,13 @@ const
       'the same build.'),
     (De: 'Adressen, getrennt durch Leerzeichen oder Komma: 0045A1B2, $0045A1B2, 0x0045A1B2 oder Kunden.exe+$5A1B2';
      En: 'Addresses separated by spaces or commas: 0045A1B2, $0045A1B2, 0x0045A1B2 or Customers.exe+$5A1B2'),
+    (De: 'Statt addresses: Meldung des Fehlerdialogs wie „Exception ERangeError in Modul X.bpl bei 0089CDC2“ ' +
+      'oder eine Adresse; Antwort mit Segment, Offset, Routine, Zeile und bei ERangeError/EIntOverflow der ' +
+      'Laufzeitprüfung (@BoundErr, @IntOver). Ladeadresse über base, für BPLs und Win64 angeben';
+     En: 'Instead of addresses: message of the error dialog like "Exception ERangeError in module X.bpl at ' +
+      '0089CDC2" or one address; answer with segment, offset, routine, line and for ERangeError/EIntOverflow ' +
+      'the runtime check (@BoundErr, @IntOver). Pass the load address in base for BPLs and Win64'),
+    (De: 'addresses oder message angeben'; En: 'Pass addresses or message'),
     (De: 'Map-Datei (.map); leer = neben exe bzw. der EXE des Projekts';
      En: 'Map file (.map); empty = next to exe or the project EXE'),
     (De: 'EXE, DLL oder BPL des Builds; für Vorzugsbasis und Prüfung gegen die Map';
@@ -183,11 +190,28 @@ function ToolResolveAddress(const AContext: TMcpToolContext; const AArguments: T
 var
   mAddresses: TArray<TMcpAddress>;
   mSymbols: TReportSymbols;
+  mMessage: string;
 begin
-  mAddresses := TMcpReportTools.ParseAddresses(TMcpArgs.RequiredString(AArguments, 'addresses'));
+  mMessage := TMcpArgs.OptionalString(AArguments, 'message');
+  mAddresses := nil;
+  if mMessage = '' then
+  begin
+    if TMcpArgs.OptionalString(AArguments, 'addresses') = '' then
+    begin
+      raise EMcpToolError.Create(cTexts[TMcpReportText.AddressOrMessage].Text);
+    end;
+    mAddresses := TMcpReportTools.ParseAddresses(TMcpArgs.OptionalString(AArguments, 'addresses'));
+  end;
   LoadSymbols(AContext, AArguments, mSymbols);
   try
-    Result := TMcpReportTools.ResolveAddresses(mAddresses, mSymbols, UnitFileOf(AContext));
+    if mMessage <> '' then
+    begin
+      Result := TMcpReportTools.ResolveMessage(mMessage, mSymbols);
+    end
+    else
+    begin
+      Result := TMcpReportTools.ResolveAddresses(mAddresses, mSymbols, UnitFileOf(AContext));
+    end;
   finally
     mSymbols.Map.Free;
   end;
@@ -320,8 +344,10 @@ end;
 procedure RegisterReportTools(const AContext: TMcpToolContext);
 begin
   AContext.Server.AddTool('resolve_address', cTexts[TMcpReportText.ResolveTool].Text,
-    SchemaWith('{"type":"object","properties":{"addresses":{"type":"string","description":%s},',
-      [cTexts[TMcpReportText.ResolveAddresses].Text]) + SymbolProperties + '},"required":["addresses"]}',
+    SchemaWith('{"type":"object","properties":{"addresses":{"type":"string","description":%s},' +
+      '"message":{"type":"string","description":%s},',
+      [cTexts[TMcpReportText.ResolveAddresses].Text, cTexts[TMcpReportText.ResolveMessage].Text]) +
+      SymbolProperties + '}}',
     ContextTool(AContext, ToolResolveAddress));
   AContext.Server.AddTool('analyze_report', cTexts[TMcpReportText.AnalyzeTool].Text,
     SchemaWith('{"type":"object","properties":{"text":{"type":"string","description":%s},' +

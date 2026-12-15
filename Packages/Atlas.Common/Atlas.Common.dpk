@@ -130,6 +130,7 @@ contains
   Atlas.Common.Diagnostics.StackGuard in 'Source\Diagnostics\Atlas.Common.Diagnostics.StackGuard.pas',
   Atlas.Common.Diagnostics.CrashCase in 'Source\Diagnostics\Atlas.Common.Diagnostics.CrashCase.pas',
   Atlas.Common.Diagnostics.CrashSkip in 'Source\Diagnostics\Atlas.Common.Diagnostics.CrashSkip.pas',
+  Atlas.Common.Diagnostics.CrashAddress in 'Source\Diagnostics\Atlas.Common.Diagnostics.CrashAddress.pas',
   Atlas.Common.Diagnostics.RuntimeReport in 'Source\Diagnostics\Atlas.Common.Diagnostics.RuntimeReport.pas',
   Atlas.Common.Diagnostics.CrashReserve in 'Source\Diagnostics\Atlas.Common.Diagnostics.CrashReserve.pas',
   Atlas.Common.Diagnostics.Providers.Log in 'Source\Diagnostics\Providers\Atlas.Common.Diagnostics.Providers.Log.pas',

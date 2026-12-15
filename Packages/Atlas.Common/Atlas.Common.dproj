@@ -168,6 +168,7 @@
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.StackGuard.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.CrashCase.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.CrashSkip.pas"/>
+        <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.CrashAddress.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.RuntimeReport.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.CrashReserve.pas"/>
         <DCCReference Include="Source\Diagnostics\Providers\Atlas.Common.Diagnostics.Providers.Log.pas"/>
