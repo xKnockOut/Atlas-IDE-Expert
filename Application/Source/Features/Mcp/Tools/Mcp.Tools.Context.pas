@@ -24,6 +24,7 @@ uses
   Mcp.Contract.AffectedTests,
   Mcp.Contract.Sbom,
   Mcp.Contract.CheckCi,
+  Mcp.Contract.BreakingCommit,
   Mcp.Contract.BoundaryCases,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Architecture.Report,
@@ -69,6 +70,8 @@ type
     Sbom: IMcpSbom;
     /// <summary>CI-Prüfungen der Plugin-Packages lokal (check_ci, #3854).</summary>
     CheckCi: IMcpCheckCi;
+    /// <summary>Verursachenden Commit eines roten Tests suchen (find_breaking_commit, #3932).</summary>
+    BreakingCommits: IMcpBreakingCommits;
     /// <summary>Git-Verzeichnis des Ordners ('' ohne Git).</summary>
     GitDir: TFunc<string, string>;
     /// <summary>Sichere Korrekturen zu Compilermeldungen (explain_compiler_message).</summary>

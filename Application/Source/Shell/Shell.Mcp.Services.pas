@@ -98,6 +98,8 @@ uses
   Adapters.Mcp.AffectedTests,
   Adapters.Mcp.Sbom,
   Adapters.Mcp.CheckCi,
+  Adapters.Mcp.BreakingCommit,
+  Core.CheckCi,
   Shell.Linter,
   Shell.Composition.Sbom,
   Core.Sbom,
@@ -504,6 +506,8 @@ begin
 end;
 
 class function TMcpServices.HostAdapters: TMcpHostAdapters;
+var
+  mCheckCi: TCheckCiHost;
 begin
   Result := Default(TMcpHostAdapters);
   Result.NewProcess := NewProcess;
@@ -516,7 +520,9 @@ begin
   Result.RuleDocs := TMcpComposition.RuleDocs;
   Result.BoundaryCases := TMcpComposition.BoundaryCases;
   Result.IndexRules := IndexRulesOf;
-  Result.CheckCi := TMcpCheckCiAdapter.New(TLinterShell.CheckCiHost(''));
+  mCheckCi := TLinterShell.CheckCiHost('');
+  Result.CheckCi := TMcpCheckCiAdapter.New(mCheckCi);
+  Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.GitHost(mCheckCi.Git));
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;

@@ -1,0 +1,2 @@
+﻿### Neu
+- MCP-Werkzeug `find_breaking_commit` sucht den Commit, der einen Test rot gemacht hat: Halbierung wie `git bisect` über die Commits mit Quelltext zwischen einem guten Stand (Vorgabe: letztes Tag) und `HEAD` in einem eigenen Worktree, nicht baubare Stände gelten als übersprungen, „nicht nachstellbar“, wenn der Test schon auf dem guten Stand rot ist; Commit, Titel, PR und Schritte als Text oder JSON, mit `dryRun` Zahl der Commits und geschätzte Bauten. Bauen und Testen je Stand folgt mit dem IDE-Teil (#3932).
