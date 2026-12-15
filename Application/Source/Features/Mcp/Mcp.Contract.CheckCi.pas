@@ -2,7 +2,8 @@
 
 // Was check_ci (#3854) vom Host braucht: die CI-Prüfungen der Plugin-Packages lokal ausführen und berichten. Der Host
 // fragt Git und startet je Package einen Prüflauf des Servers (Adapters.Mcp.CheckCi, Core.CheckCi); die
-// MCP-Werkzeuge kennen nur diese Unit.
+// MCP-Werkzeuge kennen nur diese Unit. Dazu get_generated_files (#3855): erzeugte Dateien samt Skript und
+// Änderungsstand gegenüber dem Integrationsbranch (Core.GeneratedFiles).
 
 interface
 
@@ -24,6 +25,9 @@ type
     /// <summary>Bericht wie AtlasServer --check-ci; AFailed bei einem Fehler des Laufs (Git, Tabelle, Prüflauf).
     /// </summary>
     function Run(const AQuery: TMcpCheckCiQuery; out AFailed: Boolean): string;
+    /// <summary>Erzeugte Dateien (get_generated_files) unter AQuery.Root seit AQuery.Since; AQuery.Packages
+    /// bleibt unbeachtet. AFailed ohne Repository oder bei unlesbarer Liste.</summary>
+    function GeneratedFiles(const AQuery: TMcpCheckCiQuery; out AFailed: Boolean): string;
   end;
 
 implementation

@@ -18,12 +18,14 @@ type
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AHost: TCheckCiHost): IMcpCheckCi; static;
     function Run(const AQuery: TMcpCheckCiQuery; out AFailed: Boolean): string;
+    function GeneratedFiles(const AQuery: TMcpCheckCiQuery; out AFailed: Boolean): string;
   end;
 
 implementation
 
 uses
-  Atlas.Common.Findings.Output;
+  Atlas.Common.Findings.Output,
+  Core.GeneratedFiles;
 
 constructor TMcpCheckCiAdapter.Create(const AHost: TCheckCiHost);
 begin
@@ -54,6 +56,22 @@ begin
   else
   begin
     Result := TCheckCi.Text(mResult);
+  end;
+end;
+
+function TMcpCheckCiAdapter.GeneratedFiles(const AQuery: TMcpCheckCiQuery; out AFailed: Boolean): string;
+var
+  mResult: TGeneratedFilesResult;
+begin
+  mResult := TGeneratedFiles.Run(AQuery.Root, AQuery.Since, FHost.Git);
+  AFailed := mResult.Error <> '';
+  if AQuery.Json and not AFailed then
+  begin
+    Result := TGeneratedFiles.Json(mResult);
+  end
+  else
+  begin
+    Result := TGeneratedFiles.Text(mResult);
   end;
 end;
 
