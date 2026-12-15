@@ -55,10 +55,11 @@ Marks move along while typing.
 
 #### Path of a finding (#2574)
 
-- `use-after-free` and `possibly-uninitialized` show on which way the problem arises as numbered steps:
+- `use-after-free`, `possibly-uninitialized`, `deref-before-nil-check` and `out-param-read` show on which way the problem arises as numbered steps:
   - a condition whose branch is taken ("Condition true", "Condition false", "case branch taken", "no case branch matches")
   - a loop ("loop runs 0 times", "loop is entered", "next iteration", "loop is left")
-  - the free (use-after-free) or the place where a value is missing (possibly-uninitialized), and the access
+  - the free (use-after-free) or the place where a value is missing (possibly-uninitialized; for an out parameter the parameter the call leaves unset), and the access
+  - for `deref-before-nil-check` the assignment through which X can be nil, the access without a check and the later nil check (#3670)
   - The way is the shortest one; a way with fewer than two steps is not shown.
 - In the editor it appears as soon as the caret stands on the finding, or with "Show path" in the hover of the finding:
   - Below the range of each step a line in the colour of its kind (free red, access yellow, others in the accent colour); after the end of the line the number ①②③ with the label.
@@ -66,7 +67,6 @@ Marks move along while typing.
   - It stays while the caret is on the finding or on a step line; "Show path" keeps it until closed.
 - In the "Atlas Findings" window the open finding shows the steps instead of the further places as sub-rows.
 - `--check` carries the way: JSON in the field `path` (kind, label, range), SARIF as `codeFlows`; the LSP server as `data.atlasPath`. Baseline keys and suppressions do not change.
-- More rules will follow: `deref-before-nil-check` and `out-param-read` only carry further places for now (#2569), no path (#3670).
 
 Settings: `problems.findingPath`
 

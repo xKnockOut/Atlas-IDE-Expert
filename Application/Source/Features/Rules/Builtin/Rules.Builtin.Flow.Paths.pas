@@ -40,6 +40,13 @@ type
     /// Wege, die possibly-uninitialized meint). nil ohne Weg.</summary>
     class function ChainFromEntry(AGraph: TControlFlowGraph; ATarget: TFlowNode; const AUnassigned: string = ''):
       TArray<TFlowNode>; static;
+    /// <summary>Kürzester Weg von AFrom zu ATarget, beide eingeschlossen (ohne Wege, die nur über eine Ausnahme
+    /// führen); nil ohne Weg.</summary>
+    class function ChainBetween(AGraph: TControlFlowGraph; AFrom, ATarget: TFlowNode): TArray<TFlowNode>; static;
+    /// <summary>Der Weg vom Anfang der Routine zu ATarget als Schritte: AFirst, die Bedingungen und Schleifen, ALast
+    /// (#2574, #3670); AUnassigned wie bei ChainFromEntry. nil ohne Weg.</summary>
+    class function FromEntry(AGraph: TControlFlowGraph; ATarget: TFlowNode; const AUnassigned: string;
+      const AFirst, ALast: TRuleStep): TArray<TRuleStep>; static;
   end;
 
 implementation
@@ -281,8 +288,9 @@ begin
   Result := not ANode.TouchesName(AName);
 end;
 
-class function TFlowPathSteps.ChainFromEntry(AGraph: TControlFlowGraph; ATarget: TFlowNode;
-  const AUnassigned: string): TArray<TFlowNode>;
+/// <summary>Kürzester Weg von AFrom zu ATarget (Breitensuche), AName wie bei WalksOnEdge; nil ohne Weg.</summary>
+function ShortestChain(AGraph: TControlFlowGraph; AFrom, ATarget: TFlowNode; const AName: string):
+  TArray<TFlowNode>;
 var
   mParents: TArray<TFlowNode>;
   mQueue: TArray<TFlowNode>;
@@ -293,8 +301,8 @@ var
 begin
   Result := nil;
   SetLength(mParents, AGraph.Nodes.Count);
-  mParents[AGraph.Entry.Index] := AGraph.Entry;
-  mQueue := [AGraph.Entry];
+  mParents[AFrom.Index] := AFrom;
+  mQueue := [AFrom];
   mHead := 0;
   while (mHead < Length(mQueue)) and (mParents[ATarget.Index] = nil) do
   begin
@@ -302,7 +310,7 @@ begin
     Inc(mHead);
     for mNext in mCurrent.Successors do
     begin
-      if (mParents[mNext.Index] = nil) and WalksOnEdge(mCurrent, AUnassigned, mNext) then
+      if (mParents[mNext.Index] = nil) and WalksOnEdge(mCurrent, AName, mNext) then
       begin
         mParents[mNext.Index] := mCurrent;
         mQueue := mQueue + [mNext];
@@ -315,7 +323,7 @@ begin
   end;
   mReversed := [ATarget];
   mCurrent := ATarget;
-  while (mCurrent <> AGraph.Entry) and (Length(mReversed) <= Length(mParents)) do
+  while (mCurrent <> AFrom) and (Length(mReversed) <= Length(mParents)) do
   begin
     mCurrent := mParents[mCurrent.Index];
     mReversed := mReversed + [mCurrent];
@@ -324,6 +332,30 @@ begin
   for mIndex := 0 to High(mReversed) do
   begin
     Result[High(mReversed) - mIndex] := mReversed[mIndex];
+  end;
+end;
+
+class function TFlowPathSteps.ChainFromEntry(AGraph: TControlFlowGraph; ATarget: TFlowNode;
+  const AUnassigned: string): TArray<TFlowNode>;
+begin
+  Result := ShortestChain(AGraph, AGraph.Entry, ATarget, AUnassigned);
+end;
+
+class function TFlowPathSteps.ChainBetween(AGraph: TControlFlowGraph; AFrom, ATarget: TFlowNode): TArray<TFlowNode>;
+begin
+  Result := ShortestChain(AGraph, AFrom, ATarget, '');
+end;
+
+class function TFlowPathSteps.FromEntry(AGraph: TControlFlowGraph; ATarget: TFlowNode; const AUnassigned: string;
+  const AFirst, ALast: TRuleStep): TArray<TRuleStep>;
+var
+  mChain: TArray<TFlowNode>;
+begin
+  Result := nil;
+  mChain := ChainFromEntry(AGraph, ATarget, AUnassigned);
+  if mChain <> nil then
+  begin
+    Result := [AFirst] + Between(mChain) + [ALast];
   end;
 end;
 

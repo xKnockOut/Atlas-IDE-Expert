@@ -3,7 +3,8 @@
 // Regel deref-before-nil-check aus Rules.Builtin.Flow (#269): X.… oder X^ steht vor der ersten
 // Abfrage X = nil, X &lt;&gt; nil, Assigned(X) oder X is T auf demselben Weg, ohne dass X dazwischen geändert wird.
 // Die Korrektur zieht eine direkt folgende if-Abfrage vor den Zugriff. Hat jeder Weg X zuvor mit New oder einem
-// Konstruktor gesetzt, ist X nie nil: keine Meldung.
+// Konstruktor gesetzt, ist X nie nil: keine Meldung. Der Befund trägt seinen Weg (#3670): die Zuweisung bzw. die
+// Bedingungen, über die X nil sein kann, der Zugriff und die spätere Prüfung.
 
 interface
 
@@ -35,13 +36,15 @@ uses
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
   Rules.Related,
-  Rules.Trees;
+  Rules.Trees,
+  Rules.Builtin.Flow.Paths;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
-  TFlowDerefBeforeNilCheckText = (MoveCheck, UsedBeforeCheck, Title, LaterCheck);
+  TFlowDerefBeforeNilCheckText = (MoveCheck, UsedBeforeCheck, Title, LaterCheck, StepMaybeNil, StepAccess,
+    StepCheck);
 
 const
   cTexts: array[TFlowDerefBeforeNilCheckText] of TAtlasText = (
@@ -49,7 +52,10 @@ const
     (De: '%s wird hier benutzt, aber erst in Zeile %d auf nil geprüft.';
      En: '%s is used here but only checked for nil in line %d.'),
     (De: 'Erst benutzt, dann auf nil geprüft'; En: 'Used first, checked for nil later'),
-    (De: 'spätere nil-Prüfung'; En: 'later nil check'));
+    (De: 'spätere nil-Prüfung'; En: 'later nil check'),
+    (De: '%s erhält einen Wert, der nil sein kann'; En: '%s gets a value that can be nil'),
+    (De: '%s wird ohne Prüfung benutzt'; En: '%s is used without a check'),
+    (De: 'spätere nil-Prüfung von %s'; En: 'later nil check of %s'));
 
 {$SCOPEDENUMS OFF}
 
@@ -339,6 +345,8 @@ type
     function Reindented(const AText, AIndent: string): string;
     function BodyText(ABody: TSyntaxNode; const AInner: string): string;
     function MoveCheckFix(AAccess, ACheck: TFlowNode; out AFix: TRuleFix): Boolean;
+    function StepsToAccess(ANode: TFlowNode; const APath: string): TArray<TRuleStep>;
+    function PathOf(ANode, ACheck: TFlowNode; ADeref: TSyntaxNode; const APath: string): TArray<TRuleStep>;
     procedure ReportDeref(ANode, ACheck: TFlowNode; ADeref: TSyntaxNode; const APath: string);
     procedure CheckDeref(ANode: TFlowNode; ADeref: TSyntaxNode);
     procedure CheckNode(ANode: TFlowNode);
@@ -565,6 +573,40 @@ begin
     [TTextEdit.Create(TTextRange.Create(mAccess.StartPos, mIfNode.EndPos), mText)]);
 end;
 
+/// <summary>Die Schritte vom Anfang der Routine bis vor den Zugriff in ANode: die Bedingungen und Schleifen auf
+/// dem kürzesten Weg, dazu die letzte Zuweisung an APath darauf, über die X nil sein kann.</summary>
+function TDerefCheck.StepsToAccess(ANode: TFlowNode; const APath: string): TArray<TRuleStep>;
+var
+  mChain: TArray<TFlowNode>;
+  mIndex: Integer;
+begin
+  mChain := TFlowPathSteps.ChainFromEntry(FGraph, ANode);
+  mIndex := High(mChain) - 1;
+  while (mIndex > 0) and not AssignsPath(mChain[mIndex], APath) do
+  begin
+    Dec(mIndex);
+  end;
+  if mIndex <= 0 then
+  begin
+    Exit(TFlowPathSteps.Between(mChain));
+  end;
+  Result := TFlowPathSteps.Between(Copy(mChain, 0, mIndex + 1)) + [TRuleRelatedPlaces.Step('',
+    NodeRange(mChain[mIndex].Syntax), TRuleStepKind.Assignment,
+    cTexts[TFlowDerefBeforeNilCheckText.StepMaybeNil].Fmt([APath]))] +
+    TFlowPathSteps.Between(Copy(mChain, mIndex, Length(mChain) - mIndex));
+end;
+
+/// <summary>Der Weg zum Befund als Schritte (#3670): bis zum Zugriff (StepsToAccess), der Zugriff, die Bedingungen
+/// und Schleifen bis zur Prüfung, die spätere Prüfung.</summary>
+function TDerefCheck.PathOf(ANode, ACheck: TFlowNode; ADeref: TSyntaxNode; const APath: string): TArray<TRuleStep>;
+begin
+  Result := StepsToAccess(ANode, APath) + [TRuleRelatedPlaces.Step('', NodeRange(ADeref), TRuleStepKind.Access,
+    cTexts[TFlowDerefBeforeNilCheckText.StepAccess].Fmt([APath]))] +
+    TFlowPathSteps.Between(TFlowPathSteps.ChainBetween(FGraph, ANode, ACheck)) +
+    [TRuleRelatedPlaces.Step('', HeadRange(ACheck.Syntax), TRuleStepKind.Condition,
+    cTexts[TFlowDerefBeforeNilCheckText.StepCheck].Fmt([APath]))];
+end;
+
 procedure TDerefCheck.ReportDeref(ANode, ACheck: TFlowNode; ADeref: TSyntaxNode; const APath: string);
 var
   mFix: TRuleFix;
@@ -578,7 +620,7 @@ begin
   TRuleRelatedPlaces.Add(FReport, NodeRange(ADeref), cTexts[TFlowDerefBeforeNilCheckText.UsedBeforeCheck].Fmt(
     [APath, ACheck.Syntax.StartPos.Line + 1]), TRuleConfidence.Medium, mFixes,
     [TRuleRelatedPlaces.Place(FContext.FileName, HeadRange(ACheck.Syntax),
-    cTexts[TFlowDerefBeforeNilCheckText.LaterCheck].Text)]);
+    cTexts[TFlowDerefBeforeNilCheckText.LaterCheck].Text)], PathOf(ANode, ACheck, ADeref, APath));
 end;
 
 procedure TDerefCheck.CheckDeref(ANode: TFlowNode; ADeref: TSyntaxNode);
