@@ -247,6 +247,7 @@ Atlas.IDE.Tracker.Issues.CodeLinks.Tests
 Atlas.IDE.Tracker.Issues.Connections.Tests
 Atlas.IDE.Tracker.Issues.Files.Tests
 Atlas.IDE.Tracker.Issues.FlowMap.Tests
+Atlas.IDE.Tracker.Issues.FlowReport.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardLanes.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubJson.Tests
 Atlas.IDE.Tracker.Issues.Internals.YouTrackJson.Tests
