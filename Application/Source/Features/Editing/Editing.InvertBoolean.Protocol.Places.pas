@@ -16,7 +16,6 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.References,
   Editing.ChangeSignature.Protocol,
-  Editing.InvertBoolean.Protocol,
   Editing.InvertBoolean.Protocol.Shared;
 
 type

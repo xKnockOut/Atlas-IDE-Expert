@@ -11,42 +11,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Editing/Editing.InvertBoolean.Protocol.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "643467d7",
-      "count": 1,
-      "routine": "implementation",
-      "context": "90a9be8d",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.InvertBoolean.Protocol.Places.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "43073d03",
-      "count": 1,
-      "routine": "interface",
-      "context": "0ba26122",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.InvertBoolean.Protocol.Plan.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "38072bb2",
-      "count": 1,
-      "routine": "implementation",
-      "context": "0b62be1b",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.InvertBoolean.Protocol.Plan.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "7f5f1e1e",
-      "count": 1,
-      "routine": "interface",
-      "context": "607328a5",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
       "path": "Source/Features/Editing/Editing.MoveClass.pas",
       "rule": "uses-cycle",
       "fingerprint": "804f562a",

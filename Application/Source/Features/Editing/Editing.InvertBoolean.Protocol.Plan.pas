@@ -51,8 +51,7 @@ uses
   Atlas.Common.Documents.TextChanges,
   Editing.InvertBoolean,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.TokenCursor,
-  Editing.InvertBoolean.Protocol;
+  Atlas.Common.Pascal.TokenCursor;
 
 function EditsJson(const AUri: string; const AEdits: TArray<TTextEdit>): TJSONObject;
 var
@@ -69,7 +68,7 @@ begin
     mItem := TJSONObject.Create;
     mItem.AddPair('range', TLspPositions.RangeToJson(mEdit.Range));
     mItem.AddPair('newText', mEdit.NewText);
-    mItem.AddPair('annotationId', TInvertBooleanProtocol.cAnnotationId);
+    mItem.AddPair('annotationId', cInvertBooleanAnnotationId);
     mItems.AddElement(mItem);
   end;
   Result := TJSONObject.Create;
