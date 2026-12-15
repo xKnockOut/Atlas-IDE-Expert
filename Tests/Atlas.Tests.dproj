@@ -4661,7 +4661,9 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Confirm.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.Sbom.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.CheckCi.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.Sbom.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.CheckCi.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.BoundaryCases.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.BulkFix.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.CompilerFixes.pas"/>
@@ -4876,6 +4878,7 @@
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.Vcs.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.AffectedTests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.Sbom.pas"/>
+        <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.CheckCi.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Sbom.Files.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Sbom.Repository.pas"/>
@@ -4888,6 +4891,7 @@
         <DCCReference Include="Application\Adapters\Adapters.Mcp.Vcs.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.AffectedTests.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.Sbom.Tests.pas"/>
+        <DCCReference Include="Application\Adapters\Adapters.Mcp.CheckCi.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Lsp.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Sbom.Files.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Sbom.Repository.Tests.pas"/>
@@ -5041,6 +5045,8 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Query.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.DocCoverage.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Sbom.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.CheckCi.Plan.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.CheckCi.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.LeakGaps.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.ProjectIndex.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.DocServe.pas"/>
@@ -5060,6 +5066,8 @@
         <DCCReference Include="Application\Core\Core.Linter.Parts.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.DocCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Sbom.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.CheckCi.Plan.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.CheckCi.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.LeakGaps.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.RuntimeFiles.Tests.pas"/>
