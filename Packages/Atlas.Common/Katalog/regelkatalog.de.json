@@ -2489,6 +2489,11 @@
       ]
     },
     {
+      "id": "stream-read-at-end",
+      "name": "Strom ab dem Ende gelesen",
+      "description": "In derselben Routine wird ein Strom beschrieben (Write, WriteBuffer, WriteString, WriteData, CopyFrom am Strom, SaveToStream mit dem Strom als Argument) und danach gelesen (LoadFromStream, Read, ReadBuffer, ReadString, ReadData, CopyFrom(Strom, Anzahl) mit Anzahl ungleich 0, TStreamReader.Create oder TBinaryReader.Create), ohne ihn dazwischen zurückzusetzen. Nach dem Schreiben steht die Position am Ende: Das Lesen liefert nichts, ohne Fehler (leere Liste, leeres Bild, leerer Upload). Als Strom gelten Variablen, Parameter und Felder vom Typ TStream oder eines Nachfahren (Index) und Namen, die in der Routine einen neuen Strom erhalten. Still, wenn dazwischen Position oder Size zugewiesen, Seek, Clear, SetSize(0) oder eine andere Methode des Stroms aufgerufen, der Strom neu belegt oder an fremden Code übergeben wird, auch wenn das nur in einem Zweig geschieht; still, wenn das Schreiben in einem Zweig oder einer Schleife steht, in der das Lesen nicht steht, und wenn die Routine die Position des Stroms liest (Anhängen ab einer gemerkten Position). CopyFrom(Strom, 0) setzt die Quelle selbst auf den Anfang und bleibt still. Ströme, die über Felder in andere Routinen wandern, verfolgt die Regel nicht. Konfidenz hoch. Schnellkorrektur (sicher): Strom.Position := 0; vor der lesenden Anweisung einfügen."
+    },
+    {
       "id": "registry-hklm-write",
       "name": "Schreiben nach HKEY_LOCAL_MACHINE",
       "description": "RootKey := HKEY_LOCAL_MACHINE auf einer TRegistry, danach in derselben Routine ein schreibender Zugriff auf dasselbe Objekt: OpenKey(…, True), CreateKey, Write…, DeleteKey, DeleteValue, RenameValue, MoveKey, SaveKey oder RestoreKey. Ohne Administratorrechte schlägt das fehl oder landet still in der Virtualisierung der Registry. Für Benutzereinstellungen HKEY_CURRENT_USER verwenden; Installer-Code über exclude ausnehmen. Lesen (OpenKeyReadOnly, Read…, OpenKey(…, False)), ein anderer RootKey vor dem Schreiben und Schreiben im anderen Zweig von {$IFDEF} bleiben still. Konfidenz hoch. Schnellkorrektur: RootKey := HKEY_CURRENT_USER."

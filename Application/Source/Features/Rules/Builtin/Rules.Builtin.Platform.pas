@@ -7,6 +7,8 @@
 //                                  ohne BOM gilt die ANSI-Codepage des Rechners (#1061)
 //   registry-hklm-write            TRegistry mit RootKey HKEY_LOCAL_MACHINE und schreibendem Zugriff (#1062)
 //   now-for-elapsed-time           Laufzeit mit Now gemessen statt mit TStopwatch (#1063)
+//   stream-read-at-end             Strom nach dem Schreiben ab dem Ende gelesen (#3918, eigene Unit
+//                                  Rules.Builtin.Platform.StreamReadAtEnd)
 // Die Anwendungsart liefert TRuleContext.Application (TProjectFacts.ApplicationKind); eine Unit mit
 // einer Klasse, die von TService erbt, gilt auch ohne Projekt als Dienst.
 
@@ -80,7 +82,8 @@ uses
   Atlas.Common.Projects.Facts,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.Group,
-  Rules.Trees;
+  Rules.Trees,
+  Rules.Builtin.Platform.StreamReadAtEnd;
 
 {$SCOPEDENUMS ON}
 
@@ -1091,6 +1094,7 @@ begin
   ARegistry.Register(TLoadWithoutEncodingRule.Create);
   ARegistry.Register(TRegistryHklmWriteRule.Create);
   ARegistry.Register(TNowForElapsedTimeRule.Create);
+  ARegistry.Register(TStreamReadAtEndRule.Create);
 end;
 
 initialization
