@@ -36,6 +36,10 @@ type
     procedure AsmAndForwardHaveNoBody;
     [Test]
     procedure SortedPathsIgnoreCaseThenOrdinal;
+    [Test]
+    procedure StructureFindsRenamedCopies;
+    [Test]
+    procedure StructureLeavesIdenticalCopiesToFind;
   end;
 
 implementation
@@ -61,7 +65,7 @@ begin
   Result := mBodies[0];
 end;
 
-function UnitsOf(const APaths, ATexts: array of string): TArray<TDuplicateBodyUnit>;
+function UnitsOf(const APaths, ATexts: array of string; AShapes: Boolean = False): TArray<TDuplicateBodyUnit>;
 var
   mIndex: Integer;
 begin
@@ -69,7 +73,7 @@ begin
   SetLength(Result, Length(APaths));
   for mIndex := 0 to High(APaths) do
   begin
-    Result[mIndex] := TDuplicateBodyUnit.Create(APaths[mIndex], TDuplicateBodies.ForText(ATexts[mIndex]));
+    Result[mIndex] := TDuplicateBodyUnit.Create(APaths[mIndex], TDuplicateBodies.ForText(ATexts[mIndex], AShapes));
   end;
 end;
 
@@ -210,6 +214,35 @@ begin
   Assert.AreEqual('C:\P\b.pas', mInput[0], 'Eingabe bleibt unverändert');
   mInput := nil;
   mSorted := nil;
+end;
+
+procedure TDuplicateBodiesTests.StructureFindsRenamedCopies;
+var
+  mUnits: TArray<TDuplicateBodyUnit>;
+  mGroups: TArray<TDuplicateBodyGroup>;
+begin
+  mUnits := UnitsOf(['A.pas', 'B.pas'], [UnitText('A', 'procedure P(A: Integer);'#10 + cBody),
+    UnitText('B', 'procedure P(X: Integer);'#10 + StringReplace(StringReplace(cBody, 'A > 0', 'X > 7', []), '''x''',
+    '''y''', []))], True);
+  Assert.AreEqual(0, Integer(Length(TDuplicateBodies.Find(mUnits, 6))), 'nicht wortgleich');
+  mGroups := TDuplicateBodies.FindStructure(mUnits, 10);
+  Assert.AreEqual(1, Integer(Length(mGroups)));
+  Assert.IsTrue(TDuplicateBodies.IsStructure(mGroups[0].Hash));
+  Assert.AreEqual(21, mGroups[0].Tokens);
+  Assert.AreEqual('A', string.Join('|', mGroups[0].Members[0].Names));
+  Assert.AreEqual('X', string.Join('|', mGroups[0].Members[1].Names));
+  Assert.AreEqual(0, Integer(Length(TDuplicateBodies.FindStructure(mUnits, 22))), 'Mindestgröße in Token');
+end;
+
+procedure TDuplicateBodiesTests.StructureLeavesIdenticalCopiesToFind;
+var
+  mUnits: TArray<TDuplicateBodyUnit>;
+begin
+  mUnits := UnitsOf(['A.pas', 'B.pas'], [UnitText('A', 'procedure P;'#10 + cBody),
+    UnitText('B', 'procedure Q;'#10 + cBody)], True);
+  Assert.AreEqual(1, Integer(Length(TDuplicateBodies.Find(mUnits, 6))));
+  Assert.AreEqual(0, Integer(Length(TDuplicateBodies.FindStructure(mUnits, 1))), 'schon wortgleich gemeldet');
+  Assert.IsFalse(TDuplicateBodies.IsStructure(TDuplicateBodies.Find(mUnits, 6)[0].Hash));
 end;
 
 end.
