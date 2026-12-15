@@ -72,7 +72,6 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.DirectiveNames,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Dfm.FormModel,
   Rules.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Semantics.ConsideredUsed,
@@ -454,11 +453,13 @@ type
     // Antworten außerhalb der eigenen Datei über Prüfläufe hinweg (Formulare lesbar, registrierte Klassen); gehört
     // dem Lauf.
     FVerdicts: TPublicMemberVerdicts;
+    // Namen je Datei (String-Literale, Formularnamen), aus dem Gedächtnis der Regeln oder neu; gehört dem Lauf.
+    FNames: TPublicMemberNames;
     // Kandidaten je Name aus dem Wortindex und die schon geparsten Bäume anderer Dateien; nil bis zum ersten Bedarf.
     FCandidates: TPublicMemberFiles;
     FTrees: TPublicMemberTrees;
     procedure AddSource(ASeen: TDictionary<string, Integer>; const AProject: TGroupProject; const ASource: string);
-    procedure AddForms(const AProject: TGroupProject);
+    procedure AddForms(ASeen: TDictionary<string, Integer>; const AProject: TGroupProject);
     /// <summary>Nennt AFile einen der Registrieraufrufe? AUnknown: für einen ist es nicht sicher.</summary>
     function MentionsRegisterCall(const AFile: string; out AUnknown: Boolean): Boolean;
     function FileRegisters(const AEntry: TSearchFile; const AShort: string): Boolean;
@@ -466,9 +467,8 @@ type
     procedure FindRegisterFiles;
     /// <summary>Registriert eine andere Datei des Suchbereichs die Klasse AShort?</summary>
     function OthersRegister(const AShort: string): Boolean;
-    function LiteralInFile(const AFile, AText, ALiteral: string): Boolean;
   public
-    constructor Create(const AContext: TRuleContext; AVerdicts: TPublicMemberVerdicts);
+    constructor Create(const AContext: TRuleContext; AVerdicts: TPublicMemberVerdicts; ANames: TPublicMemberNames);
     destructor Destroy; override;
     procedure Collect(const AProjects: TArray<TGroupProject>);
     function IsOwnFile(const AFile: string): Boolean;
@@ -512,6 +512,9 @@ type
     // Antworten außerhalb der eigenen Datei, aus dem Gedächtnis der Regeln oder neu; gehört dem Lauf, bis
     // Remember sie zurücklegt.
     FVerdicts: TPublicMemberVerdicts;
+    // Namen je Datei für die Suche ohne Namensauflösung, über Prüfläufe hinweg im Gedächtnis der Regeln; gehört dem
+    // Lauf, bis Remember sie zurücklegt.
+    FNames: TPublicMemberNames;
     FFingerprint: string;
     function IsTarget(const AResolved: TResolvedSymbol; const ASymbol: TIndexSymbol; AAmbiguous: Boolean): Boolean;
     /// <summary>Deklarationen mit dem Namen in AFile: dort ist der Name keine Verwendung.</summary>
@@ -626,11 +629,13 @@ end;
 
 { TSearchArea }
 
-constructor TSearchArea.Create(const AContext: TRuleContext; AVerdicts: TPublicMemberVerdicts);
+constructor TSearchArea.Create(const AContext: TRuleContext; AVerdicts: TPublicMemberVerdicts;
+  ANames: TPublicMemberNames);
 begin
   inherited Create;
   FContext := AContext;
   FVerdicts := AVerdicts;
+  FNames := ANames;
   FFiles := TList<TSearchFile>.Create;
   FForms := TList<string>.Create;
   FTexts := TDictionary<string, string>.Create;
@@ -678,14 +683,16 @@ begin
   FFiles.Add(mEntry);
 end;
 
-procedure TSearchArea.AddForms(const AProject: TGroupProject);
+procedure TSearchArea.AddForms(ASeen: TDictionary<string, Integer>; const AProject: TGroupProject);
 var
   mForm: string;
 begin
+  // Über ASeen statt FForms.Contains: Die Liste je Formular linear zu durchsuchen war quadratisch.
   for mForm in AProject.Forms do
   begin
-    if not FForms.Contains(mForm) then
+    if not ASeen.ContainsKey('F|' + UpperCase(mForm)) then
     begin
+      ASeen.Add('F|' + UpperCase(mForm), FForms.Count);
       FForms.Add(mForm);
     end;
   end;
@@ -759,22 +766,6 @@ begin
   end;
 end;
 
-function TSearchArea.LiteralInFile(const AFile, AText, ALiteral: string): Boolean;
-var
-  mTree: TSyntaxTree;
-begin
-  if IsOwnFile(AFile) then
-  begin
-    Exit(LiteralIn(FContext.Tree.Tokens, ALiteral));
-  end;
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    Result := LiteralIn(mTree.Tokens, ALiteral);
-  finally
-    mTree.Free;
-  end;
-end;
-
 procedure TSearchArea.Collect(const AProjects: TArray<TGroupProject>);
 var
   mSeen: TDictionary<string, Integer>;
@@ -795,7 +786,7 @@ begin
       begin
         AddSource(mSeen, mProject, mSource);
       end;
-      AddForms(mProject);
+      AddForms(mSeen, mProject);
     end;
   finally
     mSeen.Free;
@@ -867,23 +858,15 @@ end;
 
 function TSearchArea.InForms(const AName: string): Boolean;
 var
-  mForm, mText: string;
-  mModel: TFormModel;
+  mForm, mText, mUpper: string;
 begin
+  // Namen je Formular einmal ausgewertet (TPublicMemberNames), statt je Mitglied jeden Formulartext zu durchsuchen.
+  mUpper := UpperCase(AName);
   for mForm in FForms do
   begin
-    if not TextOf(mForm, mText) or not ContainsText(mText, AName) then
+    if TextOf(mForm, mText) and FNames.FormNames(mForm, mText).Contains(mUpper) then
     begin
-      Continue;
-    end;
-    mModel := TFormModel.Create(mText);
-    try
-      if mModel.Occurrences(AName) <> nil then
-      begin
-        Exit(True);
-      end;
-    finally
-      mModel.Free;
+      Exit(True);
     end;
   end;
   Result := False;
@@ -954,11 +937,12 @@ var
   mEntry: TSearchFile;
   mText, mLiteral: string;
 begin
-  mLiteral := '''' + AName + '''';
+  // String-Literale je Unit einmal ausgewertet (TPublicMemberNames), statt je Mitglied jeden Text zu durchsuchen.
+  mLiteral := UpperCase('''' + AName + '''');
   for mEntry in FFiles do
   begin
-    if not IsOwnFile(mEntry.FileName) and TextOf(mEntry.FileName, mText) and ContainsText(mText, mLiteral) and
-      LiteralInFile(mEntry.FileName, mText, mLiteral) then
+    if not IsOwnFile(mEntry.FileName) and TextOf(mEntry.FileName, mText) and
+      FNames.Literals(mEntry.FileName, mText).Contains(mLiteral) then
     begin
       Exit(True);
     end;
@@ -1002,7 +986,17 @@ begin
     FLineBreak := sLineBreak;
   end;
   FVerdicts := TPublicMemberVerdicts.Create;
-  FArea := TSearchArea.Create(AContext, FVerdicts);
+  FNames := nil;
+  if AContext.Memory <> nil then
+  begin
+    FNames := AContext.Memory.Take(TPublicMemberNames.cMemoryKey, TPublicMemberNames.cMemoryPrint) as
+      TPublicMemberNames;
+  end;
+  if FNames = nil then
+  begin
+    FNames := TPublicMemberNames.Create;
+  end;
+  FArea := TSearchArea.Create(AContext, FVerdicts, FNames);
   // Optionen der Regel und deadCode.keep* aus den Einstellungen (#64) zusammen.
   FConsidered := TConsideredUsed.Create(AContext.Index, FLocal, TRuleDerived.CodeTokens(FCache, AContext),
     TRuleOptions.Strings(AContext.Options, 'keepAttributes', []) + AContext.KeepAttributes,
@@ -1016,6 +1010,7 @@ begin
   FConsidered.Free;
   FArea.Free;
   FVerdicts.Free;
+  FNames.Free;
   inherited;
 end;
 
@@ -1388,7 +1383,16 @@ end;
 
 procedure TPublicMemberScan.Remember;
 begin
-  if (FContext.Memory = nil) or (FFingerprint = '') then
+  if FContext.Memory = nil then
+  begin
+    Exit;
+  end;
+  // Die Namen je Datei für die nächste Unit, unabhängig vom Fingerabdruck dieser Datei; zuletzt abgelegt, fallen sie
+  // im Gedächtnis nicht heraus, solange Units geprüft werden.
+  FContext.Memory.Keep(TPublicMemberNames.cMemoryKey, TPublicMemberNames.cMemoryPrint, FNames);
+  FNames := nil;
+  FArea.FNames := nil;
+  if FFingerprint = '' then
   begin
     Exit;
   end;

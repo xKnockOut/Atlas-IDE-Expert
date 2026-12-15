@@ -27,6 +27,10 @@ type
     // die ganze Vererbungskette neu durch). Gelten, solange FCacheEpoch dem Stand der Stelle entspricht.
     FHelpers: TDictionary<string, TResolvedSymbol>;
     FAncestors: TDictionary<string, TResolvedSymbol>;
+    // Je Ort (Datei, Unit, Abschnitt): Namen der Units aus uses, die überhaupt Helfer deklarieren, in der Reihenfolge
+    // von ScopeUnits. HelperFor kopierte sonst für jeden neuen Typ alle Units der uses-Liste: Eine Unit, die 800
+    // Formulare einbindet und deren Methoden aufruft, kostete 800 × 800 Kopien (unused-public-member, 15.12.2026).
+    FHelperUnits: TDictionary<string, TArray<string>>;
     FCacheEpoch: Integer;
     // Klasse der umgebenden Methode, einmal je Ortswechsel (FClassMove): 0 = noch nicht ermittelt, 1 = keine,
     // 2 = FClass, 3 = wird gerade ermittelt. FClasses: dazu die umgebenden Typen (MethodClasses).
@@ -36,6 +40,10 @@ type
     FClassMove: Integer;
     /// <summary>Leert die baumbezogenen Zwischenspeicher, wenn die Stelle den Baum gewechselt hat.</summary>
     procedure SyncCaches;
+    /// <summary>Units aus uses am Ort APlaceKey, die Helfer deklarieren (FHelperUnits).</summary>
+    function HelperUnits(const APlaceKey: string): TArray<string>;
+    /// <summary>Letzter für AType sichtbarer Helfer in AUnit (AHelper); False ohne.</summary>
+    function HelperIn(const AUnit: TUnitIndex; const AType: TResolvedSymbol; out AHelper: TResolvedSymbol): Boolean;
     /// <summary>Typ, von dem TypeOf ausgeht, bevor Aliase verfolgt werden.</summary>
     function StartType(const AResolved: TResolvedSymbol; out AType: TResolvedSymbol): Boolean;
     /// <summary>TFoo.Create liefert ein TFoo.</summary>
@@ -137,12 +145,14 @@ begin
   FLookup := ALookup;
   FHelpers := TDictionary<string, TResolvedSymbol>.Create;
   FAncestors := TDictionary<string, TResolvedSymbol>.Create;
+  FHelperUnits := TDictionary<string, TArray<string>>.Create;
   FCacheEpoch := APlace.CacheEpoch;
   FClassMove := APlace.MoveCount;
 end;
 
 destructor TResolverTyping.Destroy;
 begin
+  FHelperUnits.Free;
   FAncestors.Free;
   FHelpers.Free;
   inherited;
@@ -154,6 +164,7 @@ begin
   begin
     FHelpers.Clear;
     FAncestors.Clear;
+    FHelperUnits.Clear;
     FCacheEpoch := FPlace.CacheEpoch;
   end;
 end;
@@ -572,57 +583,71 @@ begin
   end;
 end;
 
+function TResolverTyping.HelperIn(const AUnit: TUnitIndex; const AType: TResolvedSymbol;
+  out AHelper: TResolvedSymbol): Boolean;
+var
+  mPosition: Integer;
+begin
+  Result := False;
+  AHelper := TResolvedSymbol.Empty;
+  // Nur die vorab ermittelten Helfer-Typen der Unit prüfen statt aller Symbole; in einer Unit gilt der letzte.
+  for mPosition in FUnits.HelperPositions(AUnit) do
+  begin
+    if TResolverText.HelperTargets(AUnit.Symbols[mPosition].Ancestors[High(AUnit.Symbols[mPosition].Ancestors)],
+      AType) and (AUnit.Symbols[mPosition].InInterface or FPlace.IsCurrentFile(AUnit.FileName)) then
+    begin
+      AHelper := TResolvedSymbol.FromIndex(AUnit, AUnit.Symbols[mPosition]);
+      Result := True;
+    end;
+  end;
+end;
+
+function TResolverTyping.HelperUnits(const APlaceKey: string): TArray<string>;
+var
+  mUnitName: string;
+  mUsed: PUnitIndex;
+begin
+  if FHelperUnits.TryGetValue(APlaceKey, Result) then
+  begin
+    Exit;
+  end;
+  Result := nil;
+  for mUnitName in FUnits.ScopeUnits(FPlace.Current, FPlace.InImplementation) do
+  begin
+    // Über den Verweis: FindUnit kopierte je Unit den ganzen Eintrag.
+    if FUnits.FindUnitRef(mUnitName, mUsed) and (FUnits.HelperPositions(mUsed^) <> nil) then
+    begin
+      Result := Result + [mUnitName];
+    end;
+  end;
+  FHelperUnits.Add(APlaceKey, Result);
+end;
+
 function TResolverTyping.HelperFor(const AType: TResolvedSymbol; out AHelper: TResolvedSymbol): Boolean;
 var
-  mKey, mUnitName: string;
-  mUnits: TList<TUnitIndex>;
-  mUsed: TUnitIndex;
-  mPosition: Integer;
-  mFound: Boolean;
-  mCandidate: TResolvedSymbol;
+  mPlaceKey, mKey, mUnitName: string;
+  mUsed: PUnitIndex;
 begin
   SyncCaches;
   // Welche Helfer sichtbar sind, hängt an der Unit und am Abschnitt (uses von interface bzw.
   // implementation); der Cache überdauert ResolveTypeFrom und Abschnittswechsel.
-  mKey := UpperCase(AType.UnitName + '.' + AType.QualifiedName + '|' + FPlace.Current.FileName + '|' +
-    FPlace.Current.UnitName) + '|' + BoolToStr(FPlace.InImplementation, True);
+  mPlaceKey := UpperCase(FPlace.Current.FileName + '|' + FPlace.Current.UnitName) + '|' +
+    BoolToStr(FPlace.InImplementation, True);
+  mKey := UpperCase(AType.UnitName + '.' + AType.QualifiedName) + '|' + mPlaceKey;
   if FHelpers.TryGetValue(mKey, AHelper) then
   begin
     Exit(AHelper.Found);
   end;
-  AHelper := TResolvedSymbol.Empty;
-  // Nur der zuletzt sichtbare Helfer wirkt: eigene Unit, dann uses von hinten; in einer Unit der letzte.
-  mUnits := TList<TUnitIndex>.Create;
-  try
-    mUnits.Add(FPlace.Current);
-    for mUnitName in FUnits.ScopeUnits(FPlace.Current, FPlace.InImplementation) do
+  // Nur der zuletzt sichtbare Helfer wirkt: eigene Unit, dann uses von hinten (nur Units mit Helfern).
+  if not HelperIn(FPlace.Current, AType, AHelper) then
+  begin
+    for mUnitName in HelperUnits(mPlaceKey) do
     begin
-      if FUnits.FindUnit(mUnitName, mUsed) then
+      if FUnits.FindUnitRef(mUnitName, mUsed) and HelperIn(mUsed^, AType, AHelper) then
       begin
-        mUnits.Add(mUsed);
-      end;
-    end;
-    for mUsed in mUnits do
-    begin
-      mFound := False;
-      // Nur die vorab ermittelten Helfer-Typen der Unit prüfen statt aller Symbole.
-      for mPosition in FUnits.HelperPositions(mUsed) do
-      begin
-        if TResolverText.HelperTargets(mUsed.Symbols[mPosition].Ancestors[High(mUsed.Symbols[mPosition].Ancestors)],
-          AType) and (mUsed.Symbols[mPosition].InInterface or FPlace.IsCurrentFile(mUsed.FileName)) then
-        begin
-          mCandidate := TResolvedSymbol.FromIndex(mUsed, mUsed.Symbols[mPosition]);
-          mFound := True;
-        end;
-      end;
-      if mFound then
-      begin
-        AHelper := mCandidate;
         Break;
       end;
     end;
-  finally
-    mUnits.Free;
   end;
   FHelpers.AddOrSetValue(mKey, AHelper);
   Result := AHelper.Found;

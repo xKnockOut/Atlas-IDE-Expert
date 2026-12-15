@@ -9,6 +9,13 @@
 // nichts sagt (nicht im Index, ohne gezählte Verwendungen, mit Include-Dateien), bleiben immer Kandidaten; der
 // Aufrufer prüft jeden Kandidaten weiter wie bisher. Die Bäume hält TPublicMemberTrees für einen Lauf, höchstens
 // cMaxTrees Stück (zuletzt gebrauchte bleiben).
+//
+// Was die Regel ohne Namensauflösung in anderen Dateien sucht (String-Literale 'Name', Objekt- und Ereignisnamen in
+// Formularen), liefert TPublicMemberNames je Datei einmal ausgewertet; der Vorrat liegt zwischen den Prüfläufen im
+// Gedächtnis der Regeln (ICheckMemory), so teilen ihn die Units eines Projektprüflaufs. Gemessen
+// (15.12.2026, Nachbau mit 800 Formularen): Vorher durchsuchte die Regel für jedes Mitglied, das außerhalb seiner
+// Unit nicht vorkam, den ganzen Text jeder Unit und jedes Formulars des Projekts mit ContainsText (eine Kopie je
+// Datei in Großbuchstaben) und baute bei Treffern das Formularmodell neu; das war über die Hälfte der Zeit der Regel.
 
 interface
 
@@ -54,11 +61,191 @@ type
     function Count: Integer;
   end;
 
+  /// <summary>Namen einer Datei in Großbuchstaben (UpperCase), nur lesen.</summary>
+  IPublicMemberNames = interface
+    ['{8B1D4E72-3C5A-4F09-9E61-D2A7B0C4F815}']
+    function Contains(const AUpperName: string): Boolean;
+  end;
+
+  /// <summary>Namen je Datei für die Suche ohne Namensauflösung: Ein Eintrag gilt, solange der Text der Datei derselbe
+  /// ist (Prüfsumme und Länge). Sind es mehr als cMaxFiles Dateien, beginnt der Vorrat von vorn. Nicht threadsicher:
+  /// Ein Lauf nimmt den Vorrat aus dem Gedächtnis der Regeln (Take) und legt ihn danach zurück (Keep).</summary>
+  TPublicMemberNames = class
+  public const
+    cMaxFiles = 8192;
+    /// <summary>Schlüssel und Fingerabdruck im Gedächtnis der Regeln.</summary>
+    cMemoryKey = 'unused-public-member:names';
+    cMemoryPrint = '1';
+  private type
+    TEntry = record
+      Print: string;
+      Names: IPublicMemberNames;
+    end;
+    TBuild = reference to function(const AText: string): IPublicMemberNames;
+  private
+    FFiles: TDictionary<string, TEntry>;
+    function Shared(const AKey, AText: string; const ABuild: TBuild): IPublicMemberNames;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>String-Literale (samt Hochkommas) der Unit AFile mit dem Text AText.</summary>
+    function Literals(const AFile, AText: string): IPublicMemberNames;
+    /// <summary>Name des Formulars, Namen seiner Objekte und Werte seiner Ereignisse (wie TFormModel.Occurrences)
+    /// in der Formulardatei AFile mit dem Text AText; leer bei binären Formularen.</summary>
+    function FormNames(const AFile, AText: string): IPublicMemberNames;
+    /// <summary>Zahl der gehaltenen Dateien.</summary>
+    function Count: Integer;
+  end;
+
 implementation
 
 uses
+  System.Hash,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Dfm.FormModel,
   Atlas.Common.Index.Usages,
   Atlas.Common.Pascal.TreeCache;
+
+type
+  TNameSet = class(TInterfacedObject, IPublicMemberNames)
+  private
+    FNames: TDictionary<string, Boolean>;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure Add(const AName: string);
+    function Contains(const AUpperName: string): Boolean;
+  end;
+
+{ TNameSet }
+
+constructor TNameSet.Create;
+begin
+  inherited Create;
+  FNames := TDictionary<string, Boolean>.Create;
+end;
+
+destructor TNameSet.Destroy;
+begin
+  FNames.Free;
+  inherited Destroy;
+end;
+
+procedure TNameSet.Add(const AName: string);
+begin
+  FNames.AddOrSetValue(UpperCase(AName), True);
+end;
+
+function TNameSet.Contains(const AUpperName: string): Boolean;
+begin
+  Result := FNames.ContainsKey(AUpperName);
+end;
+
+/// <summary>Fingerabdruck des Texts: Prüfsumme und Länge, ohne den Text zu kopieren. Eine Prüfsumme reicht: Sie
+/// läuft je Prüflauf über jede Datei des Projekts, und ein Zusammenstoß kostet höchstens einen Hinweis.</summary>
+function PrintOf(const AText: string): string;
+begin
+  Result := IntToStr(THashBobJenkins.GetHashValue(AText)) + ':' + IntToStr(Length(AText));
+end;
+
+function BuildLiterals(const AText: string): IPublicMemberNames;
+var
+  mSet: TNameSet;
+  mToken: TPascalToken;
+begin
+  mSet := TNameSet.Create;
+  Result := mSet;
+  for mToken in TPascalLexer.Tokenize(AText) do
+  begin
+    if mToken.Kind = TPascalTokenKind.StringLiteral then
+    begin
+      mSet.Add(mToken.Text);
+    end;
+  end;
+end;
+
+function BuildFormNames(const AText: string): IPublicMemberNames;
+var
+  mSet: TNameSet;
+  mModel: TFormModel;
+  mComponent: TFormComponent;
+  mEvent: TFormEvent;
+begin
+  mSet := TNameSet.Create;
+  Result := mSet;
+  mModel := TFormModel.Create(AText);
+  try
+    if mModel.Binary or (mModel.Document = nil) then
+    begin
+      Exit;
+    end;
+    if mModel.Document.Root <> nil then
+    begin
+      mSet.Add(mModel.Document.Root.Name);
+    end;
+    for mComponent in mModel.Components do
+    begin
+      mSet.Add(mComponent.Obj.Name);
+    end;
+    for mEvent in mModel.Events do
+    begin
+      mSet.Add(mEvent.Event.Value);
+    end;
+  finally
+    mModel.Free;
+  end;
+end;
+
+{ TPublicMemberNames }
+
+constructor TPublicMemberNames.Create;
+begin
+  inherited Create;
+  FFiles := TDictionary<string, TEntry>.Create;
+end;
+
+destructor TPublicMemberNames.Destroy;
+begin
+  FFiles.Free;
+  inherited Destroy;
+end;
+
+function TPublicMemberNames.Shared(const AKey, AText: string; const ABuild: TBuild): IPublicMemberNames;
+var
+  mEntry: TEntry;
+  mPrint: string;
+begin
+  mPrint := PrintOf(AText);
+  if FFiles.TryGetValue(AKey, mEntry) and (mEntry.Print = mPrint) then
+  begin
+    Result := mEntry.Names;
+    Exit;
+  end;
+  mEntry.Print := mPrint;
+  mEntry.Names := ABuild(AText);
+  Result := mEntry.Names;
+  if (FFiles.Count >= cMaxFiles) and not FFiles.ContainsKey(AKey) then
+  begin
+    FFiles.Clear;
+  end;
+  FFiles.AddOrSetValue(AKey, mEntry);
+end;
+
+function TPublicMemberNames.Literals(const AFile, AText: string): IPublicMemberNames;
+begin
+  Result := Shared('L|' + AnsiUpperCase(AFile), AText, BuildLiterals);
+end;
+
+function TPublicMemberNames.FormNames(const AFile, AText: string): IPublicMemberNames;
+begin
+  Result := Shared('F|' + AnsiUpperCase(AFile), AText, BuildFormNames);
+end;
+
+function TPublicMemberNames.Count: Integer;
+begin
+  Result := FFiles.Count;
+end;
 
 { TPublicMemberFiles }
 
