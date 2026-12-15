@@ -708,6 +708,7 @@ uses
   Editing.ExplicitType in 'Source\Features\Editing\Editing.ExplicitType.pas',
   Editing.PromoteVariable.Protocol in 'Source\Features\Editing\Editing.PromoteVariable.Protocol.pas',
   Editing.MoveClass in 'Source\Features\Editing\Editing.MoveClass.pas',
+  Editing.MoveClass.Shared in 'Source\Features\Editing\Editing.MoveClass.Shared.pas',
   Editing.MoveClass.UsesLists in 'Source\Features\Editing\Editing.MoveClass.UsesLists.pas',
   Editing.MoveClass.Pieces in 'Source\Features\Editing\Editing.MoveClass.Pieces.pas',
   Editing.MoveClass.Needs in 'Source\Features\Editing\Editing.MoveClass.Needs.pas',

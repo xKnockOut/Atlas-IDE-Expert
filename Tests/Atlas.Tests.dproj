@@ -4326,6 +4326,7 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExplicitType.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PromoteVariable.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MoveClass.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MoveClass.Shared.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MoveClass.UsesLists.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MoveClass.Pieces.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MoveClass.Needs.pas"/>

@@ -9,7 +9,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.MoveClass;
+  Editing.MoveClass.Shared;
 
 procedure AddUnique(var AList: TArray<string>; const AName: string);
 
