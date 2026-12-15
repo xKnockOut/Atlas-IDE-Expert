@@ -1596,6 +1596,7 @@ Atlas.IDE.Base.Peek.Hosting.Counterpart.Tests
 Atlas.Plugin.Settings.NodeScope.Tests
 Atlas.Plugin.Settings.Values.Assistants.Tests
 Atlas.Plugin.Problems.Findings.Tests
+Atlas.Plugin.Problems.NewCode.Tests
 Atlas.Plugin.Problems.FindingsRelated.Tests
 Atlas.Plugin.Problems.RelatedCells.Tests
 Atlas.Plugin.Problems.Places.Tests

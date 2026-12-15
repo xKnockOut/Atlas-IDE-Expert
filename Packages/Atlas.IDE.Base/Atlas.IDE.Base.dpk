@@ -558,6 +558,7 @@ contains
   Atlas.Plugin.Problems.Marks in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Marks.pas',
   Atlas.Plugin.Problems.Findings in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Findings.pas',
   Atlas.Plugin.Problems.FindingsView in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsView.pas',
+  Atlas.Plugin.Problems.NewCode in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.NewCode.pas',
   Atlas.Plugin.Problems.RelatedCells in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.RelatedCells.pas',
   Atlas.Plugin.Problems.Places in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Places.pas',
   Atlas.Plugin.Problems.PathTrace in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.PathTrace.pas',

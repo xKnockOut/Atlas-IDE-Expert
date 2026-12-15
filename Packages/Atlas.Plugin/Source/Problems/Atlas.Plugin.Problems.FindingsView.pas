@@ -1088,6 +1088,11 @@ begin
       begin
         CountFinding(mFinding, HiddenByTier(mFinding), mTiers, mFinding.Kind in FFilter.Kinds, Result, mUnits);
       end;
+      // „gesamt“ neben „n neu“ (#2374): was ohne den Filter „Nur neu“ zu sehen wäre.
+      if (mFinding.Kind in FFilter.Kinds) and FFilter.MatchesAnyAge(mFinding) and not HiddenByTier(mFinding) then
+      begin
+        Inc(Result.AllAges);
+      end;
     end;
     Result.Files := mUnits.Files.Count;
     Result.OpenUnits := mUnits.Open.Count;
