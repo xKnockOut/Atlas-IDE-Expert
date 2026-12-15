@@ -8,7 +8,7 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.PropertyFromAccessors;
+  Editing.PropertyFromAccessors.Shared;
 
 /// <summary>Änderungen in der Datei der Klasse: Properties anlegen, Zugriffsmethoden aus AHidden (Namen)
 /// verbergen (TPropertyFromAccessors.Edits).</summary>
@@ -140,7 +140,7 @@ type
 
 function TPropertyWriter.IsHidden(const AMethod: TAccessorMethod): Boolean;
 begin
-  Result := (IndexText(AMethod.Name, Hidden) >= 0) and TPropertyFromAccessors.CanHide(AMethod, Options);
+  Result := (IndexText(AMethod.Name, Hidden) >= 0) and CanHideAccessor(AMethod, Options);
 end;
 
 function TPropertyWriter.IsDeleted(ALine: Integer): Boolean;
@@ -190,7 +190,7 @@ end;
 
 function TPropertyWriter.Heading(ASection: TMemberSection): string;
 begin
-  Result := ClassIndent + TPropertyFromAccessors.SectionName(ASection) + LB;
+  Result := ClassIndent + SectionName(ASection) + LB;
 end;
 
 procedure TPropertyWriter.SetIndents;
@@ -296,7 +296,7 @@ procedure TPropertyWriter.ResolveHead(AAnchor: Integer; ASection: TMemberSection
 var
   mName, mOpening: string;
 begin
-  mName := TPropertyFromAccessors.SectionName(ASection);
+  mName := SectionName(ASection);
   if Opened.TryGetValue(AAnchor, mOpening) then
   begin
     if (AHead = '') and (mOpening <> mName) then

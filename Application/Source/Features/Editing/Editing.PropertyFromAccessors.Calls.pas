@@ -9,7 +9,7 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Editing.PropertyFromAccessors;
+  Editing.PropertyFromAccessors.Shared;
 
 type
   /// <summary>Verwendungen einer Zugriffsmethode einordnen und umstellen.</summary>
@@ -245,7 +245,7 @@ begin
     Result := TAccessorUse.Keep;
   end
   // Zuweisung oder Argument: Methodenzeiger möglich, der Typ des Ziels entscheidet.
-  else if TPropertyFromAccessors.UnclearTarget(ATokens, ANameToken, mArgument) >= 0 then
+  else if TAccessorCalls.UnclearTarget(ATokens, ANameToken, mArgument) >= 0 then
   begin
     Result := TAccessorUse.Unclear;
   end
