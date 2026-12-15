@@ -52,6 +52,9 @@ type
     /// <summary>F-16: WouldAsk und Pending sagen, ob Check fragen würde, ohne selbst zu fragen.</summary>
     [Test]
     procedure PendingNamesOpenQuestionsWithoutAsking;
+    /// <summary>F-17: Geänderte files-Masken oder ein anderes Zeitlimit verlangen eine neue Zustimmung.</summary>
+    [Test]
+    procedure FingerprintCoversFilesAndTimeout;
     /// <summary>Die Ablage liegt im Benutzerprofil, nicht im Projektordner, und überlebt eine neue Sitzung.</summary>
     [Test]
     procedure StoreLivesInUserProfileNotProjectFolder;
@@ -251,6 +254,27 @@ begin
   finally
     mTrust.Free;
   end;
+end;
+
+procedure TAtlasTaskTrustTests.FingerprintCoversFilesAndTimeout;
+var
+  mTask: TAtlasTaskDefinition;
+  mPrint: string;
+begin
+  mTask := Task('lint.exe');
+  mTask.Files := ['*.md'];
+  mPrint := TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save);
+  mTask.Files := ['**'];
+  Assert.AreNotEqual(mPrint, TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save), 'Maske erweitert');
+  mTask.Files := ['*.md', '!x.md'];
+  Assert.AreNotEqual(mPrint, TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save), 'Maske ergänzt');
+  // Grenzen zwischen den Masken zählen: ['a', 'b'] ist nicht ['ab'].
+  mTask.Files := ['*.m', 'd'];
+  Assert.AreNotEqual(mPrint, TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save), 'Grenzen');
+  mTask.Files := ['*.md'];
+  Assert.AreEqual(mPrint, TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save), 'unverändert');
+  mTask.TimeoutSec := 30;
+  Assert.AreNotEqual(mPrint, TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save), 'Zeitlimit');
 end;
 
 procedure TAtlasTaskTrustTests.StoreLivesInUserProfileNotProjectFolder;

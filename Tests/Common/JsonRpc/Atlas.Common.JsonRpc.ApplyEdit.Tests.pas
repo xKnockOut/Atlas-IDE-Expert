@@ -19,6 +19,10 @@ type
     procedure ReadsClientAnswer;
     [Test]
     procedure CreatesAndReplacesFiles;
+    [Test]
+    procedure MergesChangesOfDottedUris;
+    [Test]
+    procedure MergeWithoutChangesRaisesWithMessage;
   end;
 
 implementation
@@ -138,6 +142,55 @@ begin
       'range.end.character'));
   finally
     mEdit.Free;
+  end;
+end;
+
+procedure TApplyEditTests.MergesChangesOfDottedUris;
+var
+  mTarget, mSource: TJSONObject;
+  mChanges: TJSONObject;
+begin
+  // F-18: URIs enthalten Punkte; GetValue<T> läse sie als JSON-Pfad.
+  mTarget := TApplyEdit.TextEdits('C:\P\Main.Unit.pas', []);
+  try
+    mSource := TApplyEdit.TextEdits('C:\P\Other.Unit.pas', []);
+    try
+      TApplyEdit.MergeChanges(mTarget, mSource);
+    finally
+      mSource.Free;
+    end;
+    mChanges := mTarget.Values['changes'] as TJSONObject;
+    Assert.AreEqual(2, Integer(mChanges.Count));
+    Assert.Contains(mChanges.Pairs[1].JsonString.Value, 'Other.Unit.pas');
+    Assert.IsTrue(mChanges.Pairs[1].JsonValue is TJSONArray);
+  finally
+    mTarget.Free;
+  end;
+end;
+
+procedure TApplyEditTests.MergeWithoutChangesRaisesWithMessage;
+var
+  mTarget, mSource: TJSONObject;
+begin
+  mTarget := TApplyEdit.TextEdits('C:\P\A.pas', []);
+  try
+    mSource := Parse('{"documentChanges":[]}');
+    try
+      Assert.WillRaise(
+        procedure
+        begin
+          TApplyEdit.MergeChanges(mTarget, mSource);
+        end, EJSONException);
+      Assert.WillRaise(
+        procedure
+        begin
+          TApplyEdit.MergeChanges(mSource, mTarget);
+        end, EJSONException);
+    finally
+      mSource.Free;
+    end;
+  finally
+    mTarget.Free;
   end;
 end;
 

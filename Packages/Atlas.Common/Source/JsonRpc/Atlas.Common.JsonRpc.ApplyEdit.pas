@@ -39,6 +39,10 @@ type
     /// <summary>WorkspaceEdit mit den Änderungen AEdits in einer Datei (changes). Der Aufrufer übernimmt das
     /// Objekt.</summary>
     class function TextEdits(const AFileName: string; const AEdits: TArray<TTextEdit>): TJSONObject; static;
+    /// <summary>Hängt alle Einträge aus changes von ASource an changes von ATarget an (Kopien). Liest die URIs
+    /// als Paare, nicht über GetValue&lt;T&gt;, das den Namen als JSON-Pfad an '.' trennt (F-18). Fehlt changes,
+    /// gibt es EJSONException mit Meldung statt einer Zugriffsverletzung.</summary>
+    class procedure MergeChanges(ATarget, ASource: TJSONObject); static;
     /// <summary>Vollständige Anfrage mit id AId; übernimmt AEdit. Der Aufrufer übernimmt das Ergebnis.</summary>
     class function Request(const AId, ALabel: string; AEdit: TJSONObject): TJSONObject; static;
     /// <summary>Antwort des Clients: True bei applied; sonst AReason (failureReason bzw. Fehlermeldung).</summary>
@@ -57,13 +61,14 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TApplyEditText = (NoAnswer, NotApplied, Error);
+  TApplyEditText = (NoAnswer, NotApplied, Error, NoChanges);
 
 const
   cTexts: array[TApplyEditText] of TAtlasText = (
     (De: 'keine Antwort'; En: 'no answer'),
     (De: 'nicht übernommen'; En: 'not applied'),
-    (De: 'Fehler'; En: 'error'));
+    (De: 'Fehler'; En: 'error'),
+    (De: 'WorkspaceEdit ohne Objekt „changes“'; En: 'WorkspaceEdit without object "changes"'));
 
 {$SCOPEDENUMS OFF}
 
@@ -191,6 +196,34 @@ begin
   mChanges.AddPair(TDocumentUris.FromPath(AFileName), mEdits);
   Result := TJSONObject.Create;
   Result.AddPair('changes', mChanges);
+end;
+
+function ChangesOf(AEdit: TJSONObject): TJSONObject;
+var
+  mValue: TJSONValue;
+begin
+  mValue := nil;
+  if AEdit <> nil then
+  begin
+    mValue := AEdit.Values['changes'];
+  end;
+  if not (mValue is TJSONObject) then
+  begin
+    raise EJSONException.Create(cTexts[TApplyEditText.NoChanges].Text);
+  end;
+  Result := TJSONObject(mValue);
+end;
+
+class procedure TApplyEdit.MergeChanges(ATarget, ASource: TJSONObject);
+var
+  mTarget: TJSONObject;
+  mPair: TJSONPair;
+begin
+  mTarget := ChangesOf(ATarget);
+  for mPair in ChangesOf(ASource) do
+  begin
+    mTarget.AddPair(mPair.JsonString.Value, mPair.JsonValue.Clone as TJSONValue);
+  end;
 end;
 
 class function TApplyEdit.Request(const AId, ALabel: string; AEdit: TJSONObject): TJSONObject;
