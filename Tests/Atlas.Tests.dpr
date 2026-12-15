@@ -4312,6 +4312,7 @@ uses
   Editing.ExplicitType in '..\Application\Source\Features\Editing\Editing.ExplicitType.pas',
   Editing.PromoteVariable.Protocol in '..\Application\Source\Features\Editing\Editing.PromoteVariable.Protocol.pas',
   Editing.MoveClass in '..\Application\Source\Features\Editing\Editing.MoveClass.pas',
+  Editing.MoveClass.Shared in '..\Application\Source\Features\Editing\Editing.MoveClass.Shared.pas',
   Editing.MoveClass.UsesLists in '..\Application\Source\Features\Editing\Editing.MoveClass.UsesLists.pas',
   Editing.MoveClass.Pieces in '..\Application\Source\Features\Editing\Editing.MoveClass.Pieces.pas',
   Editing.MoveClass.Needs in '..\Application\Source\Features\Editing\Editing.MoveClass.Needs.pas',

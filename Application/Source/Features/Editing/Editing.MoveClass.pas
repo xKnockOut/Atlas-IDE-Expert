@@ -26,7 +26,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.SyntaxTree;
+  Atlas.Common.Pascal.SyntaxTree,
+  Editing.MoveClass.Shared;
 
 type
   /// <summary>Bedeutung eines Namens an einer Stelle der Ursprungs-Unit.</summary>
@@ -45,23 +46,9 @@ type
   TMoveClassLookup = reference to function(ATree: TSyntaxTree; const AFileName: string;
     const ANames: TArray<string>; AOffset: Integer): TMoveClassMeaning;
 
-  /// <summary>Ursprungs-Unit, aus der die Klasse wandert.</summary>
-  TMoveClassSource = record
-    FileName: string;
-    Text: string;
-    Tree: TSyntaxTree;
-    /// <summary>Typkommentar über den Rümpfen ({ TKunde }) mitnehmen (#1838); Create setzt True.</summary>
-    TypeComments: Boolean;
-    class function Create(const AFileName, AText: string; ATree: TSyntaxTree): TMoveClassSource; static;
-  end;
-
-  /// <summary>Namen eines Verschiebens: Ursprungs-Unit, neue Unit, Klasse.</summary>
-  TMoveClassNames = record
-    OriginUnit: string;
-    NewUnit: string;
-    ClassName: string;
-    class function Create(const AOriginUnit, ANewUnit, AClassName: string): TMoveClassNames; static;
-  end;
+  /// <summary>Weiterleitung auf Editing.MoveClass.Shared; Aufrufer kompilieren unverändert.</summary>
+  TMoveClassSource = Editing.MoveClass.Shared.TMoveClassSource;
+  TMoveClassNames = Editing.MoveClass.Shared.TMoveClassNames;
 
   TMoveClassPlan = record
     ClassName: string;
@@ -752,25 +739,6 @@ begin
   begin
     Result := cTexts[TEditingMoveClassText.TheNewUnitDoesNot].Text;
   end;
-end;
-
-{ TMoveClassSource }
-
-class function TMoveClassSource.Create(const AFileName, AText: string; ATree: TSyntaxTree): TMoveClassSource;
-begin
-  Result.FileName := AFileName;
-  Result.Text := AText;
-  Result.Tree := ATree;
-  Result.TypeComments := True;
-end;
-
-{ TMoveClassNames }
-
-class function TMoveClassNames.Create(const AOriginUnit, ANewUnit, AClassName: string): TMoveClassNames;
-begin
-  Result.OriginUnit := AOriginUnit;
-  Result.NewUnit := ANewUnit;
-  Result.ClassName := AClassName;
 end;
 
 { TMoveClassPlan }
