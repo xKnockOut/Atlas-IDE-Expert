@@ -3902,6 +3902,7 @@ uses
   Rules.Builtin.Exceptions.ExceptionInDestructor in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ExceptionInDestructor.pas',
   Rules.Builtin.Exceptions.ExceptHandlerOrder in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ExceptHandlerOrder.pas',
   Rules.Builtin.Exceptions.ReraiseOutsideHandler in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ReraiseOutsideHandler.pas',
+  Rules.Builtin.Exceptions.Rewrapped in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.Rewrapped.pas',
   Rules.Builtin.Exceptions.InheritedConstructorAfterTry in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.InheritedConstructorAfterTry.pas',
   Rules.Builtin.Exceptions.ExceptionObjects in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ExceptionObjects.pas',
   Rules.Builtin.Exceptions.Shared in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.Shared.pas',

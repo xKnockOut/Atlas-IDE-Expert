@@ -156,6 +156,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ExceptionInDestructor.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ExceptHandlerOrder.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ReraiseOutsideHandler.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.Rewrapped.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.InheritedConstructorAfterTry.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ExceptionObjects.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.Shared.pas"/>

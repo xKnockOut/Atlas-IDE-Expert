@@ -248,21 +248,6 @@ var
     Result := False;
   end;
 
-  // Liegt das raise in einer anonymen Methode innerhalb des Handlers?
-  function InAnonymousMethod(const AHandler: THandler; ARaise: Integer): Boolean;
-  var
-    mPosition: Integer;
-  begin
-    for mPosition := AHandler.First to ARaise do
-    begin
-      if mTokens[mPosition].IsKeyword('procedure') or mTokens[mPosition].IsKeyword('function') then
-      begin
-        Exit(True);
-      end;
-    end;
-    Result := False;
-  end;
-
   function Reported(AToken: Integer): Boolean;
   var
     mItem: Integer;
@@ -286,7 +271,7 @@ var
     mName := NextCode(mTokens, AIndex + 1);
     mStop := NextCode(mTokens, mName + 1);
     if (mStop > High(mTokens)) or not SameText(mTokens[mName].Text, AHandler.Name) or
-      InAnonymousMethod(AHandler, AIndex) then
+      InAnonymousMethod(mTokens, AHandler, AIndex) then
     begin
       Exit;
     end;

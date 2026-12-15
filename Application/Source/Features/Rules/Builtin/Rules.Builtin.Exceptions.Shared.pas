@@ -15,7 +15,8 @@ type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TExceptionsText = (GenericTitle, Generic, CatchAllTitle, CatchAll, FreedTitle, OwnedByHandler, OwnedByRtl,
     DestructorTitle, InheritedSkipped, LeavesDestructor, OrderTitle, MoveBefore, AlreadyHandled, AncestorHandled,
-    ReraiseTitle, ReplaceRaise, Reraise, BareRaiseTitle, BareRaise, TryTitle, MoveBeforeTry, TryBeforeInherited);
+    ReraiseTitle, ReplaceRaise, Reraise, BareRaiseTitle, BareRaise, TryTitle, MoveBeforeTry, TryBeforeInherited,
+    RewrappedTitle, Rewrapped, RewrappedGeneric);
 
 const
   cTexts: array[TExceptionsText] of TAtlasText = (
@@ -58,7 +59,14 @@ const
     (De: 'Geerbter Konstruktor erst nach try'; En: 'Inherited constructor only after try'),
     (De: '%s vor try ziehen'; En: 'Move %s before try'),
     (De: 'try vor dem Aufruf des geerbten Konstruktors; Self ist noch nicht initialisiert (wie H2505).';
-     En: 'try before the call of the inherited constructor; Self is not initialized yet (like H2505).'));
+     En: 'try before the call of the inherited constructor; Self is not initialized yet (like H2505).'),
+    (De: 'Neue Ausnahme verliert die gefangene'; En: 'New exception loses the caught one'),
+    (De: 'Die neue Ausnahme verliert Klasse und Aufrufstapel von %s (%s). Exception.RaiseOuterException(…) ' +
+      'verwenden, dann bleibt %s als InnerException erhalten, oder mit raise; weiterwerfen.';
+     En: 'The new exception loses the class and call stack of %s (%s). Use Exception.RaiseOuterException(…), ' +
+      'then %s is kept as InnerException, or re-raise with raise;.'),
+    (De: ' Die neue Klasse Exception ist außerdem zu allgemein (generic-exception-raised).';
+     En: ' The new class Exception is also too general (generic-exception-raised).'));
 
 {$SCOPEDENUMS OFF}
 
@@ -80,11 +88,21 @@ function RangeOf(const ATokens: TTokens; AFirst, ALast: Integer): TTextRange;
 
 function Handlers(const ATokens: TTokens): TArray<THandler>;
 
+/// <summary>Liegt das Token ARaise in einer anonymen Methode innerhalb des Handlers?</summary>
+function InAnonymousMethod(const ATokens: TTokens; const AHandler: THandler; ARaise: Integer): Boolean;
+
+/// <summary>Packt das raise beim Token ARaise die Ausnahme eines Handlers aus AHandlers um (raise X.Create(…
+/// E.Message …) ohne E selbst weiterzugeben, #3919)? AHandler ist dann der innerste solche Handler, AClass das
+/// Token der neuen Klasse.</summary>
+function RewrappedRaise(const ATokens: TTokens; const AHandlers: TArray<THandler>; ARaise: Integer;
+  out AHandler: THandler; out AClass: Integer): Boolean;
+
 implementation
 
 uses
   Rules.Registry,
   System.SysUtils,
+  System.StrUtils,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Configuration.Contract;
 
@@ -199,6 +217,147 @@ begin
       Result := Result + [mHandler];
     end;
   end;
+end;
+
+/// <summary>Bezeichner, die einen Protokollaufruf verraten (Log, FLogger.Error, TLog.Write, OutputDebugString).
+/// </summary>
+function IsLogName(const AName: string): Boolean;
+begin
+  // Groß-/Kleinschreibung zählt beim Wortanfang: LogError, TLog ja, Login, Dialog nein.
+  Result := SameText(AName, 'Log') or (StartsStr('Log', AName) and (Length(AName) > 3) and
+    CharInSet(AName[4], ['A'..'Z', '_'])) or EndsStr('Log', AName) or ContainsText(AName, 'Logger') or
+    SameText(AName, 'OutputDebugString');
+end;
+
+/// <summary>Gibt der Handler seine Ausnahme bewusst weiter oder protokolliert er: RaiseOuterException,
+/// ThrowOuterException, E ohne Punkt (an eine Routine, an die neue Ausnahme, raise E) oder ein Protokollaufruf?
+/// </summary>
+function KeepsException(const ATokens: TTokens; const AHandler: THandler): Boolean;
+var
+  mIndex: Integer;
+begin
+  for mIndex := AHandler.First to AHandler.Last do
+  begin
+    if ATokens[mIndex].Kind <> TPascalTokenKind.Identifier then
+    begin
+      Continue;
+    end;
+    if MatchText(ATokens[mIndex].Text, ['RaiseOuterException', 'ThrowOuterException']) or
+      IsLogName(ATokens[mIndex].Text) or (SameText(ATokens[mIndex].Text, AHandler.Name) and
+      ((mIndex = 0) or not ATokens[PreviousCode(ATokens, mIndex)].IsSymbol('.')) and
+      not ATokens[NextCode(ATokens, mIndex + 1)].IsSymbol('.')) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>raise [Einheit.]Klasse.Create…(…): Token der Klasse und der öffnenden Klammer; False ohne.</summary>
+function ReadCreate(const ATokens: TTokens; ARaise: Integer; out AClass, AOpen: Integer): Boolean;
+var
+  mName, mNext: Integer;
+begin
+  Result := False;
+  AClass := -1;
+  AOpen := -1;
+  mName := NextCode(ATokens, ARaise + 1);
+  while (mName <= High(ATokens)) and (ATokens[mName].Kind = TPascalTokenKind.Identifier) do
+  begin
+    mNext := NextCode(ATokens, mName + 1);
+    if mNext > High(ATokens) then
+    begin
+      Exit;
+    end;
+    if StartsText('Create', ATokens[mName].Text) and (AClass >= 0) then
+    begin
+      AOpen := mNext;
+      Exit(ATokens[mNext].IsSymbol('('));
+    end;
+    if not ATokens[mNext].IsSymbol('.') then
+    begin
+      Exit;
+    end;
+    AClass := mName;
+    mName := NextCode(ATokens, mNext + 1);
+  end;
+end;
+
+/// <summary>Liest das Argument ab AOpen (öffnende Klammer) E.Message oder E.ToString?</summary>
+function ReadsMessage(const ATokens: TTokens; AOpen: Integer; const AName: string): Boolean;
+var
+  mIndex, mDepth, mDot: Integer;
+begin
+  mDepth := 0;
+  mIndex := AOpen;
+  while mIndex <= High(ATokens) do
+  begin
+    if ATokens[mIndex].IsSymbol('(') or ATokens[mIndex].IsSymbol('[') then
+    begin
+      Inc(mDepth);
+    end
+    else if ATokens[mIndex].IsSymbol(')') or ATokens[mIndex].IsSymbol(']') then
+    begin
+      Dec(mDepth);
+      if mDepth = 0 then
+      begin
+        Exit(False);
+      end;
+    end
+    else if SameText(ATokens[mIndex].Text, AName) and (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) then
+    begin
+      mDot := NextCode(ATokens, mIndex + 1);
+      if (mDot < High(ATokens)) and ATokens[mDot].IsSymbol('.') and
+        MatchText(ATokens[NextCode(ATokens, mDot + 1)].Text, ['Message', 'ToString']) then
+      begin
+        Exit(True);
+      end;
+    end;
+    Inc(mIndex);
+  end;
+  Result := False;
+end;
+
+function InAnonymousMethod(const ATokens: TTokens; const AHandler: THandler; ARaise: Integer): Boolean;
+var
+  mPosition: Integer;
+begin
+  for mPosition := AHandler.First to ARaise do
+  begin
+    if ATokens[mPosition].IsKeyword('procedure') or ATokens[mPosition].IsKeyword('function') then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function RewrappedRaise(const ATokens: TTokens; const AHandlers: TArray<THandler>; ARaise: Integer;
+  out AHandler: THandler; out AClass: Integer): Boolean;
+var
+  mHandler: THandler;
+  mOpen: Integer;
+begin
+  Result := False;
+  AHandler := Default(THandler);
+  if not ReadCreate(ATokens, ARaise, AClass, mOpen) then
+  begin
+    Exit;
+  end;
+  for mHandler in AHandlers do
+  begin
+    if (mHandler.Name = '') or (ARaise < mHandler.First) or (ARaise > mHandler.Last) or
+      not ReadsMessage(ATokens, mOpen, mHandler.Name) or KeepsException(ATokens, mHandler) then
+    begin
+      Continue;
+    end;
+    // In einer anonymen Methode läuft das raise später, nicht im Handler.
+    if not InAnonymousMethod(ATokens, mHandler, ARaise) then
+    begin
+      AHandler := mHandler;
+    end;
+  end;
+  Result := AHandler.Name <> '';
 end;
 
 end.

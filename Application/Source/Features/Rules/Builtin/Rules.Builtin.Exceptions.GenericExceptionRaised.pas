@@ -38,7 +38,8 @@ end;
 procedure TGenericExceptionRaisedRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
   mTokens: TTokens;
-  mIndex, mName, mDot, mCtor: Integer;
+  mIndex, mName, mDot, mCtor, mClass: Integer;
+  mRewrap: THandler;
   mCaught: TArray<THandler>;
   // Handler schon gelesen? Caught = nil heißt auch "keine on-Handler"; ohne eigenen Merker las die Regel dann
   // für jedes raise Exception.Create alle Token der Unit neu (quadratisch in großen Units).
@@ -143,7 +144,8 @@ begin
       mCaught := Handlers(mTokens);
       mCaughtRead := True;
     end;
-    if CaughtRightThere(mTokens[mIndex].Offset) then
+    // Umgepackte Ausnahme im Handler meldet exception-rewrapped mit, ohne zweiten Befund (#3919).
+    if CaughtRightThere(mTokens[mIndex].Offset) or RewrappedRaise(mTokens, mCaught, mIndex, mRewrap, mClass) then
     begin
       Continue;
     end;
