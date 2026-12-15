@@ -115,7 +115,7 @@ begin
     TGeneratedFiles.cTableFile.Replace('/', PathDelim)), TEncoding.UTF8));
   if mRoot = nil then
   begin
-    raise EJSONException.Create('kein JSON-Objekt');
+    raise EJSONException.Create('kein JSON-Objekt'); // german-ok: interne Ausnahme, nicht angezeigt
   end;
   try
     for mEntry in TJsonRead.Objects(mRoot, 'files') do
