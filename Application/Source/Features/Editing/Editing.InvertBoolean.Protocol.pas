@@ -38,7 +38,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.References,
   Editing.InvertBoolean.Protocol.Shared;
 
 type
