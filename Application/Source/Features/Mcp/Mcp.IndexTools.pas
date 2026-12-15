@@ -5,6 +5,7 @@
 // ganzer Quelltexte, damit das Modell Dateien nicht vollständig lesen muss.
 // Begründungen (// WHY: …, #1123) hängt Declaration als Abschnitt an;
 // Rationale listet sie für eine Unit oder ein Symbol (get_rationale).
+// Unter einer Routine nennt Declaration ihre Wirkungen (#3928: blockiert, VCL-Zugriff, Threads) wie der Hover.
 
 interface
 
@@ -23,6 +24,8 @@ type
   TMcpRationaleOptions = reference to function: TRationaleOptions;
   /// <summary>hints.xmlDocAtBody (#2426) des Arbeitsbereichs.</summary>
   TMcpXmlDocAtBody = reference to function: Boolean;
+  /// <summary>hints.effects (#3928) des Arbeitsbereichs.</summary>
+  TMcpEffectsEnabled = reference to function: Boolean;
 
   /// <summary>Eintrag aus RegisterComponents('Seite', [TKlasse, …]).</summary>
   TComponentRegistration = record
@@ -41,8 +44,10 @@ type
     FPackageOf: TMcpPackageOf;
     FRationaleOptions: TMcpRationaleOptions;
     FXmlDocAtBody: TMcpXmlDocAtBody;
+    FEffects: TMcpEffectsEnabled;
     function RationaleOptions: TRationaleOptions;
     function XmlDocAtBody: Boolean;
+    function EffectsEnabled: Boolean;
     function TypeMatches(const AName: string): TArray<TSymbolLocation>;
     procedure AddDescendants(ALines: TStrings; const ATypeName: string; ADepth: Integer;
       AVisited: TDictionary<string, Boolean>);
@@ -89,6 +94,8 @@ type
     property RationaleOptionsFunc: TMcpRationaleOptions read FRationaleOptions write FRationaleOptions;
     /// <summary>Ohne Zuweisung gilt THintSettings.Default (Doku am Rumpf an).</summary>
     property XmlDocAtBodyFunc: TMcpXmlDocAtBody read FXmlDocAtBody write FXmlDocAtBody;
+    /// <summary>Ohne Zuweisung gilt THintSettings.Default (Wirkungen an).</summary>
+    property EffectsFunc: TMcpEffectsEnabled read FEffects write FEffects;
     /// <summary>Komponentenbaum mit Typen, Ereignissen und Eigenschaften eines Formulars.</summary>
     class function DfmInfo(const AText: string): string; static;
     class function KindName(AKind: TIndexSymbolKind): string; static;
@@ -109,6 +116,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Index.PublishedMembers,
   Atlas.Common.Semantics.SignatureSearch,
+  Atlas.Common.Semantics.RoutineEffects,
+  Atlas.Common.Semantics.EffectAnalysis,
   Atlas.Common.Dfm.FormInfo,
   Atlas.Common.Localization.Texts;
 
@@ -205,6 +214,15 @@ begin
   if Assigned(FXmlDocAtBody) then
   begin
     Result := FXmlDocAtBody();
+  end;
+end;
+
+function TMcpIndexTools.EffectsEnabled: Boolean;
+begin
+  Result := THintSettings.Default.Effects;
+  if Assigned(FEffects) then
+  begin
+    Result := FEffects();
   end;
 end;
 
@@ -483,6 +501,32 @@ begin
   AddBodyDocText(ALines, mDoc);
 end;
 
+/// <summary>Zeile „Wirkungen: …“ mit erster Stelle (#3928), wenn ALocation eine Routine mit Wirkung ist.</summary>
+procedure AddEffects(ALines: TStrings; const AIndex: ISymbolIndex; const AReadText: TMcpReadText;
+  const ALocation: TSymbolLocation);
+var
+  mUnit: TUnitIndex;
+  mResolver: TNameResolver;
+  mEffects: TRoutineEffects;
+begin
+  if not (ALocation.Symbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_,
+    TIndexSymbolKind.Routine]) or not AIndex.FindUnit(ALocation.UnitName, mUnit) then
+  begin
+    Exit;
+  end;
+  mResolver := TNameResolver.Create(AIndex);
+  try
+    mEffects := TEffectAnalysis.Collect(TEffectSource.Create(mResolver, AIndex, AsDocumentReader(AReadText), nil,
+      TEffectAnalysis.cDefaultDepth), TResolvedSymbol.FromIndex(mUnit, ALocation.Symbol));
+  finally
+    mResolver.Free;
+  end;
+  if not mEffects.IsEmpty then
+  begin
+    ALines.Add(mEffects.ToPlainText);
+  end;
+end;
+
 procedure TMcpIndexTools.AddDeclaration(ALines, ASource: TStrings; const ALocation: TSymbolLocation;
   const AOptions: TRationaleOptions);
 var
@@ -506,6 +550,10 @@ begin
     if XmlDocAtBody then
     begin
       AddBodyDoc(ALines, FIndex, FReadText, mText, ALocation);
+    end;
+    if EffectsEnabled then
+    begin
+      AddEffects(ALines, FIndex, FReadText, ALocation);
     end;
   end;
   // Begründungen (#1123): über der Deklaration und im Rumpf der Implementierung.

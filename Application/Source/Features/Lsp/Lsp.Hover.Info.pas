@@ -18,6 +18,8 @@ uses
   Atlas.Common.Index.MemberTable,
   Atlas.Common.Semantics.RaisedExceptions,
   Atlas.Common.Semantics.RaiseAnalysis,
+  Atlas.Common.Semantics.RoutineEffects,
+  Atlas.Common.Semantics.EffectAnalysis,
   Lsp.Hover.UnitContents,
   Lsp.Hover.Bindings,
   Lsp.Hover.EventBindings,
@@ -25,6 +27,9 @@ uses
   Atlas.Common.Documents.Contract;
 
 type
+  /// <summary>Zwischenspeicher der Rümpfe für die Wirkungen (#3928).</summary>
+  THoverEffectCache = TEffectCache;
+
   /// <summary>Womit der Hover sucht: Namensauflösung, Index und Lesen anderer Dateien (darf nil sein).</summary>
   THoverSource = record
     Resolver: TNameResolver;
@@ -47,6 +52,14 @@ type
     RaisesDepth: Integer;
     /// <summary>Zwischenspeicher der Rümpfe über Anfragen hinweg; nil = nur innerhalb des Hovers.</summary>
     RaiseCache: TRaiseCache;
+    /// <summary>hints.effects (#3928): Zeile „Wirkungen: …“ über Routinen; Create setzt True.</summary>
+    Effects: Boolean;
+    /// <summary>Zwischenspeicher der Rümpfe für die Wirkungen; nil = nur innerhalb des Hovers.</summary>
+    EffectCache: TEffectCache;
+    /// <summary>Wirkungen der Routine ARoutine über TEffectAnalysis.cDefaultDepth Ebenen (#3928), dazu die Klassen
+    /// aus ARaises; AReadText liest auch die Datei des Hovers.</summary>
+    function EffectsOf(const AReadText: TDocumentReadText; const ARoutine: TResolvedSymbol;
+      const ARaises: TRaisedExceptions): TRoutineEffects;
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex;
       const AReadText: TDocumentReadText): THoverSource; static;
   end;
@@ -118,6 +131,8 @@ type
     EventBindings: THoverEventBindings;
     /// <summary>Exceptions, die eine Routine auslösen kann (#2598); leer sonst.</summary>
     Raises: TRaisedExceptions;
+    /// <summary>Wirkungen einer Routine (#3928); leer sonst.</summary>
+    Effects: TRoutineEffects;
     function Found: Boolean;
     function ToMarkdown: string;
     /// <summary>Derselbe Inhalt ohne Markdown-Auszeichnung.</summary>
@@ -293,6 +308,22 @@ begin
   Result.Raises := True;
   Result.RaisesDepth := TRaiseAnalysis.cDefaultDepth;
   Result.RaiseCache := nil;
+  Result.Effects := True;
+  Result.EffectCache := nil;
+end;
+
+function THoverSource.EffectsOf(const AReadText: TDocumentReadText; const ARoutine: TResolvedSymbol;
+  const ARaises: TRaisedExceptions): TRoutineEffects;
+var
+  mIndex: Integer;
+begin
+  Result := TEffectAnalysis.Collect(TEffectSource.Create(Resolver, Index, AReadText, EffectCache,
+    TEffectAnalysis.cDefaultDepth), ARoutine);
+  SetLength(Result.Raises, Length(ARaises.Items));
+  for mIndex := 0 to High(ARaises.Items) do
+  begin
+    Result.Raises[mIndex] := ARaises.Items[mIndex].ClassName;
+  end;
 end;
 
 { THoverInfo }
@@ -325,6 +356,7 @@ begin
   begin
     Result := Result + #10#10 + Deprecation;
   end;
+  Result := WithPart(Result, #10#10, Effects.ToMarkdown);
   if Value <> '' then
   begin
     Result := Result + #10#10 + 'Wert: `' + Value + '`';
@@ -381,6 +413,7 @@ begin
   begin
     Result := Result + #10#10 + StripMarkdown(Deprecation);
   end;
+  Result := WithPart(Result, #10#10, Effects.ToPlainText);
   if Value <> '' then
   begin
     Result := Result + #10#10 + 'Wert: ' + Value;
@@ -430,7 +463,7 @@ end;
 
 function THoverInfo.ToAtlasJson: TJSONObject;
 var
-  mMembers, mBindings, mEvents, mTypeMembers, mRaises: TJSONObject;
+  mMembers, mBindings, mEvents, mTypeMembers, mRaises, mEffects: TJSONObject;
   mView: string;
 begin
   Result := TJSONObject.Create;
@@ -481,6 +514,11 @@ begin
   if mRaises <> nil then
   begin
     Result.AddPair('raises', mRaises);
+  end;
+  mEffects := Effects.ToJson;
+  if mEffects <> nil then
+  begin
+    Result.AddPair('effects', mEffects);
   end;
 end;
 

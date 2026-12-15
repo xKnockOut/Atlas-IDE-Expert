@@ -600,6 +600,13 @@ begin
   begin
     ApplyRaises;
   end;
+  if FSource.Effects and (ASymbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_,
+    TIndexSymbolKind.Routine]) then
+  begin
+    // Wirkungen (#3928) über die aufgerufenen Routinen, mit den Ausnahmen aus „Kann auslösen“, falls gesammelt.
+    FInfo.Effects := FSource.EffectsOf(TLspDocumentation.Reader(FFileName, FTreeText, FSource.ReadText), FDocSymbol,
+      FInfo.Raises);
+  end;
 end;
 
 function THoverLookupRun.SiteTypeName: string;

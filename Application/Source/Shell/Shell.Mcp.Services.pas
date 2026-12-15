@@ -213,6 +213,12 @@ begin
     begin
       Result := AWorkspace.Configuration.Settings.Hints.XmlDocAtBody;
     end;
+  // Wirkungen unter Routinen (#3928): hints.effects des Arbeitsbereichs.
+  Result.EffectsFunc :=
+    function: Boolean
+    begin
+      Result := AWorkspace.Configuration.Settings.Hints.Effects;
+    end;
   Result.PackageOf :=
     function(const AUnitName: string): string
     begin
