@@ -531,6 +531,7 @@ contains
   Atlas.IDE.Base.Commands.Hosting.QuickOpen in 'Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.QuickOpen.pas',
   Atlas.Plugin.Editor.Pairs in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Pairs.pas',
   Atlas.Plugin.Editor.LineChanges in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.pas',
+  Atlas.Plugin.Editor.LineChanges.Shelf in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.Shelf.pas',
   Atlas.Plugin.Editor.LineMove in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineMove.pas',
   Atlas.Plugin.Editor.EditSurface in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.EditSurface.pas',
   Atlas.Plugin.Editor.Overview in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Overview.pas',

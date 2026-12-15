@@ -29,6 +29,10 @@ type
     /// </summary>
     [Test]
     procedure UnifiedDiff;
+    /// <summary>#898: Kopf eines einzelnen Blocks wie in Unified (ab 1, leerer Bereich nennt die Zeile davor).
+    /// </summary>
+    [Test]
+    procedure HunkHeaderLikeUnified;
     /// <summary>Gleicher Anfang und gleiches Ende direkt im Text wie über die Zeilen, für alle kurzen Texte aus
     /// „a“, „b“ und LF.</summary>
     [Test]
@@ -158,6 +162,14 @@ begin
   Assert.AreEqual('--- a'#10'+++ b'#10'@@ -0,0 +1 @@'#10'+neu',
     string.Join(#10, TTextDiff.Unified('a', 'b', ['1'], ['neu', '1'], 0)));
   Assert.AreEqual(0, Integer(Length(TTextDiff.Unified('a', 'b', ['1'], ['1'], 3))));
+end;
+
+procedure TTextDiffTests.HunkHeaderLikeUnified;
+begin
+  Assert.AreEqual('@@ -1,3 +1,3 @@', TTextDiff.HunkHeader(0, 3, 0, 3));
+  Assert.AreEqual('@@ -7 +7 @@', TTextDiff.HunkHeader(6, 1, 6, 1));
+  Assert.AreEqual('@@ -0,0 +1 @@', TTextDiff.HunkHeader(0, 0, 0, 1));
+  Assert.AreEqual('@@ -4,2 +3,0 @@', TTextDiff.HunkHeader(3, 2, 3, 0));
 end;
 
 /// <summary>Zeilen an LF getrennt, auch die leere letzte.</summary>

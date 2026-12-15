@@ -3242,6 +3242,8 @@ uses
   Atlas.IDE.Editor.Selection.JumpToMatch.Tests in 'IDE.Expert\Atlas.IDE.Editor.Selection.JumpToMatch.Tests.pas',
   Atlas.Plugin.Editor.LineChanges in '..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.pas',
   Atlas.Plugin.Editor.LineChanges.Tests in 'IDE.Expert\Atlas.Plugin.Editor.LineChanges.Tests.pas',
+  Atlas.Plugin.Editor.LineChanges.Shelf in '..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.Shelf.pas',
+  Atlas.Plugin.Editor.LineChanges.Shelf.Tests in 'IDE.Expert\Atlas.Plugin.Editor.LineChanges.Shelf.Tests.pas',
   Atlas.Plugin.Editor.LineMove in '..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineMove.pas',
   Atlas.Plugin.Editor.LineMove.Tests in 'IDE.Expert\Atlas.Plugin.Editor.LineMove.Tests.pas',
   Atlas.Plugin.Editor.CommentLexer in '..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CommentLexer.pas',

@@ -56,6 +56,9 @@ type
     /// </summary>
     class function Unified(const AOldName, ANewName: string; const AOld, ANew: TArray<string>;
       AContext: Integer): TArray<string>; static;
+    /// <summary>Kopf "@@ -a,b +c,d @@" eines Blocks wie in Unified: Starts 0-basiert, ausgegeben ab 1; ein leerer
+    /// Bereich nennt die Zeile davor (#898).</summary>
+    class function HunkHeader(AOldStart, AOldCount, ANewStart, ANewCount: Integer): string; static;
   end;
 
 implementation
@@ -418,6 +421,11 @@ begin
   end;
 end;
 
+class function TTextDiff.HunkHeader(AOldStart, AOldCount, ANewStart, ANewCount: Integer): string;
+begin
+  Result := Format('@@ -%s +%s @@', [UnifiedRange(AOldStart, AOldCount), UnifiedRange(ANewStart, ANewCount)]);
+end;
+
 class function TTextDiff.Unified(const AOldName, ANewName: string; const AOld, ANew: TArray<string>;
   AContext: Integer): TArray<string>;
 var
@@ -453,8 +461,7 @@ begin
     end;
     mCount := AppendLines(mBlock, ' ', AOld, mOldLine, mOldStop);
     Inc(mNewLine, mCount);
-    Result := Result + [Format('@@ -%s +%s @@', [UnifiedRange(mOldStart, mOldStop - mOldStart),
-      UnifiedRange(mNewStart, mNewLine - mNewStart)])] + mBlock;
+    Result := Result + [HunkHeader(mOldStart, mOldStop - mOldStart, mNewStart, mNewLine - mNewStart)] + mBlock;
     mFirst := mLast + 1;
   end;
 end;
