@@ -7,6 +7,9 @@
 //
 // Format: JSON mit einer Gruppe je Zeile, nach Fingerabdruck sortiert, damit parallele Änderungen selten an
 // derselben Stelle zusammenstoßen. Zeilennummern stehen nicht darin; Verschieben einer Routine ändert nichts.
+//
+// Strukturgleiche Gruppen (#3922, --check-duplicates=structure) stehen in derselben Datei, ihr Fingerabdruck beginnt
+// mit TDuplicateBodies.cStructurePrefix; "minTokens" steht nur darin, wenn es sie gibt (Part, KeepStructure).
 
 interface
 
@@ -45,6 +48,8 @@ type
   TDuplicateBaseline = record
   public
     MinLines: Integer;
+    /// <summary>Mindestgröße der strukturgleichen Gruppen in Token; 0 ohne strukturgleichen Lauf.</summary>
+    MinTokens: Integer;
     Groups: TArray<TDuplicateBaselineGroup>;
     /// <summary>Baseline aus gefundenen Gruppen.</summary>
     class function FromGroups(const AGroups: TArray<TDuplicateBodyGroup>; AMinLines: Integer): TDuplicateBaseline;
@@ -57,6 +62,11 @@ type
     function MemberCount: Integer;
     /// <summary>Vergleicht AGroups mit der Baseline.</summary>
     function Compare(const AGroups: TArray<TDuplicateBodyGroup>): TDuplicateComparison;
+    /// <summary>Die Baseline nur mit den strukturgleichen (AStructure) bzw. den wortgleichen Gruppen.</summary>
+    function Part(AStructure: Boolean): TDuplicateBaseline;
+    /// <summary>Übernimmt die strukturgleichen Gruppen und minTokens aus AOld (wortgleiches --update-baseline).
+    /// </summary>
+    procedure KeepStructure(const AOld: TDuplicateBaseline);
   end;
 
   EDuplicateBaseline = class(Exception);
@@ -121,6 +131,16 @@ end;
 
 { TDuplicateBaseline }
 
+/// <summary>AGroups nach Fingerabdruck sortiert.</summary>
+procedure SortGroups(var AGroups: TArray<TDuplicateBaselineGroup>);
+begin
+  TArray.Sort<TDuplicateBaselineGroup>(AGroups, TComparer<TDuplicateBaselineGroup>.Construct(
+    function(const ALeft, ARight: TDuplicateBaselineGroup): Integer
+    begin
+      Result := CompareStr(ALeft.Hash, ARight.Hash);
+    end));
+end;
+
 class function TDuplicateBaseline.FromGroups(const AGroups: TArray<TDuplicateBodyGroup>;
   AMinLines: Integer): TDuplicateBaseline;
 var
@@ -135,11 +155,7 @@ begin
     Result.Groups[mIndex].BodyLines := AGroups[mIndex].BodyLines;
     Result.Groups[mIndex].Members := TDuplicateBodies.SortedPaths(KeysOf(AGroups[mIndex]));
   end;
-  TArray.Sort<TDuplicateBaselineGroup>(Result.Groups, TComparer<TDuplicateBaselineGroup>.Construct(
-    function(const ALeft, ARight: TDuplicateBaselineGroup): Integer
-    begin
-      Result := CompareStr(ALeft.Hash, ARight.Hash);
-    end));
+  SortGroups(Result.Groups);
 end;
 
 /// <summary>Eine Gruppe aus AValue; EDuplicateBaseline bei falschem Aufbau.</summary>
@@ -183,6 +199,7 @@ begin
   end;
   try
     Result.MinLines := TJsonRead.IntOr(mRoot, 'minLines', TDuplicateBodies.cMinBodyLines);
+    Result.MinTokens := TJsonRead.IntOr(mRoot, 'minTokens', 0);
     mGroups := TJsonRead.Items(mRoot, 'groups');
     if mGroups = nil then
     begin
@@ -205,7 +222,12 @@ var
 begin
   mBuilder := TStringBuilder.Create;
   try
-    mBuilder.Append('{'#10'  "minLines": ').Append(MinLines).Append(','#10'  "groups": [');
+    mBuilder.Append('{'#10'  "minLines": ').Append(MinLines).Append(','#10);
+    if MinTokens > 0 then
+    begin
+      mBuilder.Append('  "minTokens": ').Append(MinTokens).Append(','#10);
+    end;
+    mBuilder.Append('  "groups": [');
     for mIndex := 0 to High(Groups) do
     begin
       if mIndex > 0 then
@@ -316,6 +338,28 @@ begin
     mFound.Free;
     mKnown.Free;
   end;
+end;
+
+function TDuplicateBaseline.Part(AStructure: Boolean): TDuplicateBaseline;
+var
+  mGroup: TDuplicateBaselineGroup;
+begin
+  Result := Self;
+  Result.Groups := nil;
+  for mGroup in Groups do
+  begin
+    if TDuplicateBodies.IsStructure(mGroup.Hash) = AStructure then
+    begin
+      Result.Groups := Result.Groups + [mGroup];
+    end;
+  end;
+end;
+
+procedure TDuplicateBaseline.KeepStructure(const AOld: TDuplicateBaseline);
+begin
+  Groups := Part(False).Groups + AOld.Part(True).Groups;
+  SortGroups(Groups);
+  MinTokens := AOld.MinTokens;
 end;
 
 end.
