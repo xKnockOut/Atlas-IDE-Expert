@@ -97,11 +97,18 @@ type
     function Check(const AProject: string; const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): Boolean;
     /// <summary>Wie Check, aber ohne zu fragen: nur die gemerkte Zustimmung zählt.</summary>
     function Known(const AProject: string; const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): Boolean;
+    /// <summary>Würde Check für ATask jetzt fragen (keine gemerkte Antwort, in dieser Sitzung noch nicht gefragt,
+    /// Projekt nicht abgelehnt, eine Frage vorhanden)? Fragt selbst nicht (F-16).</summary>
+    function WouldAsk(const AProject: string; const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): Boolean;
+    /// <summary>Die Aufgaben von ATasks, nach denen Check vor dem Build noch fragen würde; ohne ATrust
+    /// keine.</summary>
+    class function Pending(ATrust: TAtlasTaskTrust; const AProject: string;
+      const ATasks: TAtlasTaskDefinitions): TAtlasTaskDefinitions; static;
     /// <summary>Check über ATrust; ohne ATrust (nil) startet nichts von selbst.</summary>
     class function Allows(ATrust: TAtlasTaskTrust; const AProject: string; const ATask: TAtlasTaskDefinition;
       AKind: TAtlasTaskTrustKind): Boolean; static;
     /// <summary>Die Aufgaben von ATasks, die im Projekt AProject vor dem Build von selbst starten dürfen; AAsk fragt
-    /// (Check), sonst zählt nur die gemerkte Zustimmung (Known). ARefused nennt die übrigen, nur mit AAsk.</summary>
+    /// (Check), sonst zählt nur die gemerkte Zustimmung (Known). ARefused nennt die übrigen.</summary>
     class function Filter(ATrust: TAtlasTaskTrust; const AProject: string; const ATasks: TAtlasTaskDefinitions;
       AAsk: Boolean; out ARefused: TArray<string>): TAtlasTaskDefinitions; static;
     /// <summary>Zustimmung vorab setzen (unbeaufsichtigte Läufe).</summary>
@@ -402,6 +409,38 @@ begin
   Result := (ATrust <> nil) and ATrust.Check(AProject, ATask, AKind);
 end;
 
+function TAtlasTaskTrust.WouldAsk(const AProject: string; const ATask: TAtlasTaskDefinition;
+  AKind: TAtlasTaskTrustKind): Boolean;
+var
+  mPrint: string;
+begin
+  Result := not FUnattended and (FStore <> nil) and Assigned(FAsk) and not FStore.Refused(AProject);
+  if Result then
+  begin
+    mPrint := Fingerprint(ATask, AKind);
+    Result := not FStore.Allowed(AProject, mPrint) and not FAsked.ContainsKey(LowerCase(AProject) + '|' + mPrint);
+  end;
+end;
+
+class function TAtlasTaskTrust.Pending(ATrust: TAtlasTaskTrust; const AProject: string;
+  const ATasks: TAtlasTaskDefinitions): TAtlasTaskDefinitions;
+var
+  mTask: TAtlasTaskDefinition;
+begin
+  Result := nil;
+  if ATrust = nil then
+  begin
+    Exit;
+  end;
+  for mTask in ATasks do
+  begin
+    if ATrust.WouldAsk(AProject, mTask, TAtlasTaskTrustKind.BeforeBuild) then
+    begin
+      Result := Result + [mTask];
+    end;
+  end;
+end;
+
 class function TAtlasTaskTrust.Filter(ATrust: TAtlasTaskTrust; const AProject: string;
   const ATasks: TAtlasTaskDefinitions; AAsk: Boolean; out ARefused: TArray<string>): TAtlasTaskDefinitions;
 var
@@ -425,7 +464,7 @@ begin
     begin
       Result := Result + [mTask];
     end
-    else if AAsk then
+    else
     begin
       ARefused := ARefused + [mTask.Name];
     end;
