@@ -146,7 +146,7 @@ begin
   begin
     Result := cTexts[TLinterBaselineRunText.Exclusive].Text;
   end
-  else if AOptions.CheckFormat = TFindingsFormat.Sarif then
+  else if TFindingsOutput.FindingsOnly(AOptions.CheckFormat) then
   begin
     Result := cTexts[TLinterBaselineRunText.Format].Text;
   end;

@@ -21,6 +21,8 @@ type
     class procedure Warnings(const AOptions: TCommandLineOptions); static;
     /// <summary>Schreibt AText als UTF-8 ohne BOM nach AFileName.</summary>
     class procedure SaveUtf8(const AFileName, AText: string); static;
+    /// <summary>Hängt AText als UTF-8 ohne BOM an AFileName an; legt die Datei an, wenn sie fehlt.</summary>
+    class procedure AppendUtf8(const AFileName, AText: string); static;
     /// <summary>--timings (#1356): Zeitprofil in die Datei (Markdown, mit .json als JSON) oder auf stderr.</summary>
     class procedure Timings(const AOptions: TCommandLineOptions; const ATimings: TCheckTimings); static;
     /// <summary>Text des Zeitprofils: JSON bei einer .json-Datei, sonst Markdown; ohne --log-names anonym.</summary>
@@ -107,6 +109,26 @@ class procedure TLinterOutput.SaveUtf8(const AFileName, AText: string);
 begin
   // Ohne BOM, atomar: Ein Abbruch hinterlässt keinen halben Bericht und keine halbe Baseline.
   TAtomicFile.WriteBytes(AFileName, TEncoding.UTF8.GetBytes(AText));
+end;
+
+class procedure TLinterOutput.AppendUtf8(const AFileName, AText: string);
+var
+  mStream: TFileStream;
+begin
+  if FileExists(AFileName) then
+  begin
+    mStream := TFileStream.Create(AFileName, fmOpenReadWrite or fmShareDenyWrite);
+  end
+  else
+  begin
+    mStream := TFileStream.Create(AFileName, fmCreate);
+  end;
+  try
+    mStream.Seek(0, soEnd);
+    WriteText(mStream, AText);
+  finally
+    mStream.Free;
+  end;
 end;
 
 /// <summary>ATimings mit name#N statt der Unit-Namen.</summary>

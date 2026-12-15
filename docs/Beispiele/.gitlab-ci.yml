@@ -1,0 +1,18 @@
+# Beispiel (#1433): Befunde von AtlasServer --check in GitLab.
+# - --format gitlab: Code Quality (Widget im Merge Request, Anmerkungen im Diff).
+#   Der Fingerabdruck ist der Baseline-Fingerabdruck wie in SARIF; GitLab
+#   unterscheidet so neue und behobene Befunde, auch wenn Zeilen wandern.
+# - --format junit: Testbericht (reports:junit), je Regel eine Testsuite, je
+#   Befund ab --fail-on ein fehlgeschlagener Test.
+# Läuft auf einem Windows-Runner mit PowerShell, auf dem AtlasServer.exe liegt.
+atlas:
+  stage: test
+  tags: [windows]
+  script:
+    - .\AtlasServer.exe --check App.dproj --format gitlab --output gl-code-quality-report.json --fail-on never
+    - .\AtlasServer.exe --check App.dproj --format junit --output atlas-junit.xml
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-code-quality-report.json
+      junit: atlas-junit.xml

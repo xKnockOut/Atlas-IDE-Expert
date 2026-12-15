@@ -5,7 +5,8 @@
 // mit --metrics die Code-Metriken (#66), mit --todos die offenen TODO-Einträge (#68). Bekannte Treffer aus der
 // Baseline werden ausgeblendet; --update-baseline schreibt sie neu (#97), --baseline-report berichtet über sie und
 // --prune-baseline entfernt ihre Einträge ohne Treffer (#2606, Core.Linter.BaselineRun). Mit --format sarif trägt
-// jedes Ergebnis partialFingerprints und mit Baseline baselineState. Mit --timings (#1356) misst der Lauf die
+// jedes Ergebnis partialFingerprints und mit Baseline baselineState, --format gitlab nimmt denselben Fingerabdruck
+// (#1433). Mit --format github (#1432) hängt der Lauf an $GITHUB_STEP_SUMMARY eine Zusammenfassung an. Mit --timings (#1356) misst der Lauf die
 // Prüfung je Unit und je Regel, mit --index-coverage (#2993) folgen danach die Lücken im Index. Exit-Code: 1, wenn
 // ein Treffer --fail-on erreicht, sonst 0; 3 Aufruf- oder Lesefehler.
 //
@@ -114,6 +115,8 @@ type
     function WriteBaseline: Integer;
     function Render: string;
     procedure FinishTimings(AElapsedMs: Int64);
+    /// <summary>--format github: Zusammenfassung an $GITHUB_STEP_SUMMARY anhängen, wenn gesetzt (#1432).</summary>
+    procedure WriteStepSummary;
     procedure WriteIndexCoverage;
     /// <summary>--index-verify (#2996): Exit-Code nach dem Vergleich des Index mit der XML-Ausgabe von dcc: 3 ohne
     /// Index oder Ordner, 1 bei Abweichungen, sonst AResult.</summary>
@@ -138,6 +141,7 @@ uses
   System.Diagnostics,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.BulkFix,
+  Atlas.Common.Findings.Output.Ci,
   Atlas.Common.Diagnostics.ServerActivity,
   Core.Linter.Output,
   Core.Linter.Settings,
@@ -403,7 +407,7 @@ begin
     mMarks := FBaseline.Classify(ARelativePath, AText, AScopes, AFindings);
     mChecked.Findings := TLinterBaseline.NewFindings(mMarks);
   end
-  else if FOptions.CheckFormat = TFindingsFormat.Sarif then
+  else if TFindingsOutput.NeedsMarks(FOptions.CheckFormat) then
   begin
     mMarks := TRuleBaseline.Mark(AText, AScopes, AFindings);
   end;
@@ -414,7 +418,7 @@ begin
   begin
     mChecked.Findings := TLinterChanges.InChangedLines(mChecked.Findings, FGit, AFileName);
   end;
-  if FOptions.CheckFormat = TFindingsFormat.Sarif then
+  if TFindingsOutput.NeedsMarks(FOptions.CheckFormat) then
   begin
     mChecked.Marks := TLinterBaseline.KeptMarks(mMarks, MarkFilter(FGit, FOptions.ChangedLines), AFileName);
   end;
@@ -520,7 +524,7 @@ begin
   else
   begin
     Result := TFindingsOutput.Render(FFiles, FOptions.CheckFormat, FRuleInfos,
-      TLinterSettings.SourceRootOf(FOptions, FConfigRoot));
+      TLinterSettings.SourceRootOf(FOptions, FConfigRoot), FOptions.FailOn);
   end;
 end;
 
@@ -538,6 +542,32 @@ begin
   FTimings.PeakBytes := FMemory.PeakBytes;
   FTimings.TotalBytes := FMemory.EndBytes;
   TLinterOutput.Timings(FOptions, FTimings);
+end;
+
+procedure TLinterCheck.WriteStepSummary;
+var
+  mSummaryFile, mLinkBase: string;
+begin
+  // Nur die Treffer im Format github und nur in GitHub Actions (#1432): Die Variable nennt die Datei des Schritts.
+  if (FOptions.CheckFormat <> TFindingsFormat.Github) or FOptions.SuppressionStats or FOptions.SuppressionPatterns or
+    FOptions.Metrics or FOptions.Todos then
+  begin
+    Exit;
+  end;
+  mSummaryFile := GetEnvironmentVariable('GITHUB_STEP_SUMMARY');
+  if mSummaryFile = '' then
+  begin
+    Exit;
+  end;
+  mLinkBase := '';
+  if (GetEnvironmentVariable('GITHUB_SERVER_URL') <> '') and (GetEnvironmentVariable('GITHUB_REPOSITORY') <> '') and
+    (GetEnvironmentVariable('GITHUB_SHA') <> '') then
+  begin
+    mLinkBase := GetEnvironmentVariable('GITHUB_SERVER_URL') + '/' + GetEnvironmentVariable('GITHUB_REPOSITORY') +
+      '/blob/' + GetEnvironmentVariable('GITHUB_SHA') + '/';
+  end;
+  TLinterOutput.AppendUtf8(mSummaryFile, TCiOutput.GithubSummary(FFiles,
+    TLinterSettings.SourceRootOf(FOptions, FConfigRoot), mLinkBase));
 end;
 
 procedure TLinterCheck.WriteIndexCoverage;
@@ -643,6 +673,7 @@ begin
   mOutput := Render;
   FinishTimings(mWatch.ElapsedMilliseconds);
   TLinterOutput.Write(FOptions, mOutput);
+  WriteStepSummary;
   WriteIndexCoverage;
   Result := TFindingsOutput.cExitClean;
   if not (FOptions.SuppressionStats or FOptions.SuppressionPatterns or FOptions.Metrics or FOptions.Todos) then

@@ -1,0 +1,26 @@
+# Beispiel (#1433): Befunde von AtlasServer --check in Azure Pipelines.
+# "Publish Test Results" zeigt den JUnit-Bericht im Reiter Tests: je Regel eine
+# Testsuite, je Befund ab --fail-on ein fehlgeschlagener Test, je Datei ohne
+# solchen Befund ein bestandener. Der Checkstyle-Bericht bleibt als Artefakt für
+# Erweiterungen, die Checkstyle lesen.
+# Läuft auf einem Windows-Agenten, auf dem AtlasServer.exe liegt.
+trigger:
+  - main
+
+pool:
+  vmImage: windows-latest
+
+steps:
+  - pwsh: |
+      .\AtlasServer.exe --check App.dproj --format checkstyle --output atlas-checkstyle.xml --fail-on never
+      .\AtlasServer.exe --check App.dproj --format junit --output atlas-junit.xml
+    displayName: Atlas prüfen
+  - task: PublishTestResults@2
+    condition: always()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: atlas-junit.xml
+      testRunTitle: Atlas
+  - publish: atlas-checkstyle.xml
+    artifact: atlas-checkstyle
+    condition: always()

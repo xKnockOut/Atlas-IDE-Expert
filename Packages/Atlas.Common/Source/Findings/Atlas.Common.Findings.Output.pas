@@ -1,7 +1,8 @@
 ﻿unit Atlas.Common.Findings.Output;
 
 // Ausgabe des Kommandozeilen-Linters als Text, JSON oder SARIF 2.1.0 und
-// Exit-Code nach --fail-on. Positionen in Text und SARIF beginnen bei 1, im
+// Exit-Code nach --fail-on. Die CI-Formate github, gitlab, checkstyle und junit
+// (#1432, #1433) stehen in Atlas.Common.Findings.Output.Ci. Positionen in Text und SARIF beginnen bei 1, im
 // JSON wie im LSP bei 0.
 //
 // SARIF für GitHub Code Scanning: Pfade relativ zur Quellwurzel mit
@@ -46,7 +47,8 @@ type
     Marks: TArray<TBaselineMark>;
   end;
 
-  TFindingsFormat = (Text, Json, Sarif);
+  /// <summary>Github: Workflow-Befehle (#1432); Gitlab: Code Quality, Checkstyle und Junit: XML (#1433).</summary>
+  TFindingsFormat = (Text, Json, Sarif, Github, Gitlab, Checkstyle, Junit);
 
   /// <summary>Ab welchem Schweregrad der Linter mit Exit-Code 1 endet (--fail-on).</summary>
   TFailOn = (Error, Warning, Never);
@@ -67,11 +69,19 @@ type
     class function StepKindName(AKind: TRuleStepKind): string; static;
     class function TryParseFormat(const AText: string; out AFormat: TFindingsFormat): Boolean; static;
     class function TryParseFailOn(const AText: string; out AFailOn: TFailOn): Boolean; static;
+    /// <summary>Format nur für Treffer (SARIF und die CI-Formate): nicht für Metriken, TODOs, Baseline-Bericht und
+    /// Formatierung, die nur Text und JSON kennen.</summary>
+    class function FindingsOnly(AFormat: TFindingsFormat): Boolean; static;
+    /// <summary>Braucht AFormat TCheckedFile.Marks mit Fingerabdrücken (SARIF, GitLab)?</summary>
+    class function NeedsMarks(AFormat: TFindingsFormat): Boolean; static;
     /// <summary>ARules: die Regeln des Laufs für SARIF mit englischen Katalogtexten (Name '' = ohne
     /// Katalogeintrag, dann gilt Description); ASourceRoot: Quellwurzel für SARIF; '' = Pfade aus TCheckedFile.Path
     /// ohne uriBaseId.</summary>
     class function Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
       const ARules: TArray<TFindingRuleInfo>; const ASourceRoot: string): string; overload; static;
+    /// <summary>Wie oben; AFailOn bestimmt bei JUnit, welche Treffer als Fehlschlag zählen.</summary>
+    class function Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
+      const ARules: TArray<TFindingRuleInfo>; const ASourceRoot: string; AFailOn: TFailOn): string; overload; static;
     /// <summary>Wie oben ohne Quellwurzel (ASourceRoot = '').</summary>
     class function Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
       const ARules: TArray<TFindingRuleInfo>): string; overload; static;
@@ -96,6 +106,7 @@ implementation
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Product.Version,
+  Atlas.Common.Findings.Output.Ci,
   Atlas.Text.Json,
   System.Generics.Collections,
   Atlas.Common.Localization.Texts;
@@ -149,6 +160,22 @@ begin
   begin
     AFormat := TFindingsFormat.Sarif;
   end
+  else if mValue = 'github' then
+  begin
+    AFormat := TFindingsFormat.Github;
+  end
+  else if mValue = 'gitlab' then
+  begin
+    AFormat := TFindingsFormat.Gitlab;
+  end
+  else if mValue = 'checkstyle' then
+  begin
+    AFormat := TFindingsFormat.Checkstyle;
+  end
+  else if mValue = 'junit' then
+  begin
+    AFormat := TFindingsFormat.Junit;
+  end
   else
   begin
     AFormat := TFindingsFormat.Text;
@@ -179,6 +206,16 @@ begin
     AFailOn := TFailOn.Error;
     Result := False;
   end;
+end;
+
+class function TFindingsOutput.FindingsOnly(AFormat: TFindingsFormat): Boolean;
+begin
+  Result := not (AFormat in [TFindingsFormat.Text, TFindingsFormat.Json]);
+end;
+
+class function TFindingsOutput.NeedsMarks(AFormat: TFindingsFormat): Boolean;
+begin
+  Result := AFormat in [TFindingsFormat.Sarif, TFindingsFormat.Gitlab];
 end;
 
 function SarifLevel(ASeverity: TRuleSeverity): string;
@@ -853,11 +890,25 @@ end;
 class function TFindingsOutput.Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
   const ARules: TArray<TFindingRuleInfo>; const ASourceRoot: string): string;
 begin
+  Result := Render(AFiles, AFormat, ARules, ASourceRoot, TFailOn.Error);
+end;
+
+class function TFindingsOutput.Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
+  const ARules: TArray<TFindingRuleInfo>; const ASourceRoot: string; AFailOn: TFailOn): string;
+begin
   case AFormat of
     TFindingsFormat.Json:
       Result := RenderJson(AFiles);
     TFindingsFormat.Sarif:
       Result := RenderSarif(AFiles, ARules, ASourceRoot);
+    TFindingsFormat.Github:
+      Result := TCiOutput.RenderGithub(AFiles, ASourceRoot);
+    TFindingsFormat.Gitlab:
+      Result := TCiOutput.RenderGitlab(AFiles, ASourceRoot);
+    TFindingsFormat.Checkstyle:
+      Result := TCiOutput.RenderCheckstyle(AFiles, ASourceRoot);
+    TFindingsFormat.Junit:
+      Result := TCiOutput.RenderJunit(AFiles, AFailOn, ASourceRoot);
   else
     Result := RenderText(AFiles);
   end;
