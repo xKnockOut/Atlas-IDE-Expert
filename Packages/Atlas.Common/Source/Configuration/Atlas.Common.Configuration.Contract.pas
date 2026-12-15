@@ -713,6 +713,19 @@ type
     Use: string;
   end;
 
+  /// <summary>Regel aus coChange (#3921): Wird eine Datei geändert, auf die When passt, muss auch eine Datei
+  /// geändert sein, auf die ein Muster aus Partners passt (MatchAll: zu jedem Muster eine).</summary>
+  TCoChangeRule = record
+    /// <summary>Glob relativ zum Ordner der Konfiguration (*, **, ?), "/" oder "".</summary>
+    When: string;
+    /// <summary>Muster der Dateien, die mitgeändert werden müssen ("then"), wie When.</summary>
+    Partners: TArray<string>;
+    /// <summary>True bei match "all": jedes Muster braucht eine geänderte Datei; sonst genügt eine.</summary>
+    MatchAll: Boolean;
+    /// <summary>Grund oder nächster Schritt für die Meldung;  ohne.</summary>
+    Why: string;
+  end;
+
   /// <summary>Eintrag aus sbom.components (#3614): Angaben zu einer Bibliothek, die der Erkennung vorgehen.</summary>
   TSbomComponentSetting = record
     /// <summary>Maske auf den Ordner der Bibliothek wie ein Glob (* ohne Trenner, ** über Ordner, ? ein Zeichen), "/"
@@ -815,6 +828,8 @@ type
     AssistantsInstructionChecks: TArray<string>;
     /// <summary>Dateien, die KI-Assistenten nicht ändern dürfen (assistants.protected, #2608).</summary>
     AssistantProtected: TArray<TProtectedPath>;
+    /// <summary>Begleitänderungen (coChange, #3921): Regeln "wenn A geändert, dann auch B"; nil = keine.</summary>
+    CoChange: TArray<TCoChangeRule>;
     /// <summary>Formatierungsstil als JSON-Objekt (Text), sonst ''.</summary>
     Format: string;
     /// <summary>Projektaufgaben (#900) als JSON-Liste (Text), sonst ''. Ausführen tut sie das Plugin; der Server
@@ -1647,6 +1662,7 @@ begin
   ASettings.AssistantsInstructionFiles := TArray<string>.Create('AGENTS.md');
   ASettings.AssistantsInstructionChecks := nil;
   ASettings.AssistantProtected := nil;
+  ASettings.CoChange := nil;
   ASettings.IndexSearchPaths := True;
   // Bibliothekspfade ganz zu indizieren dauert bei großen Installationen Minuten; nur auf Wunsch.
   ASettings.IndexLibraryPaths := False;

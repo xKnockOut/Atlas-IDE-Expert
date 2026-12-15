@@ -504,6 +504,7 @@
         <DCCReference Include="Common\Hotspots\Atlas.Common.Hotspots.Service.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.Similarity.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.StructuredDiff.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.CoChange.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.Commits.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.Service.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.Report.Tests.pas"/>
@@ -767,6 +768,7 @@
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Features.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Scopes.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Sbom.Tests.pas"/>
+        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.CoChange.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.SbomEdits.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.JsonTree.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Internals.Forbidden.Tests.pas"/>

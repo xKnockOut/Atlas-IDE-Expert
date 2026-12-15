@@ -46,6 +46,7 @@ uses
   Atlas.Common.Configuration.Internals.RefactoringOptions,
   Atlas.Common.Configuration.Internals.WorkflowOptions,
   Atlas.Common.Configuration.Internals.SbomOptions,
+  Atlas.Common.Configuration.Internals.CoChangeOptions,
   Atlas.Common.Configuration.Internals.AnalysisOptions,
   Atlas.Common.Configuration.Internals.ProjectOptions,
   Atlas.Common.Configuration.Internals.SuggestionOptions,
@@ -76,7 +77,8 @@ const
 function AllSections: TArray<TConfigurationSection>;
 begin
   Result := GeneralSections + RuleSections + McpSections + EditorSections + RefactoringSections + WorkflowSections +
-    AnalysisSections + ProjectSections + SuggestionSections + TestListSections + SbomSections;
+    AnalysisSections + ProjectSections + SuggestionSections + TestListSections + SbomSections +
+    CoChangeSections;
 end;
 
 /// <summary>Abschnitt zum Schlüssel AKey; False, wenn es keinen gibt.</summary>
