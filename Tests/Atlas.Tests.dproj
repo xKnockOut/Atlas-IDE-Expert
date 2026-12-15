@@ -1911,6 +1911,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Files.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Files.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Files.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.FinishCheck.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.FinishCheck.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.LocalFiles.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Connections.pas"/>
