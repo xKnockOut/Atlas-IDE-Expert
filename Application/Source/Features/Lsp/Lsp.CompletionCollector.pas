@@ -71,8 +71,6 @@ type
     constructor Create(ARequest: TCompletionRequest; const AContext: TCompletionContext; const AExpected: string;
       const AOnPartial: TCompletionPartialProc);
     destructor Destroy; override;
-    /// <summary>Ein Eintrag AName; Quelle (FileName, SelectionRange) und Merkmale aus ASymbol, dessen Name ''
-    /// „kein Symbol“ bedeutet (Schlüsselwörter, Units). False, wenn AName nicht zum Getippten passt.</summary>
     /// <summary>Mit APenalty vom Trefferwert abgezogen und weiteren Änderungen beim Annehmen (uses-Eintrag); die
     /// kürzeren Formen stehen in TCompletionCollectorCore.</summary>
     function Add(const AName, ADetail: string; AKind, APenalty: Integer; const ASymbol: TResolvedSymbol;
