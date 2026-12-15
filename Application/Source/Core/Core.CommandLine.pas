@@ -920,34 +920,48 @@ begin
   end;
 end;
 
-function TCommandLineOptions.RunCommand: string;
+// Befehl der Berichtsmodi von RunReportMode in TApplicationShell; leer, wenn keiner gewählt ist.
+function ReportCommandOf(const AOptions: TCommandLineOptions): string;
 begin
-  // Reihenfolge wie die Wahl des Modus in TApplicationShell.
-  if ArchitectureFile <> '' then
+  if AOptions.ArchitectureFile <> '' then
   begin
     Result := 'architecture';
   end
-  else if AffectedTests then
+  else if AOptions.AffectedTests then
   begin
     Result := 'affected-tests';
   end
-  else if QueryText <> '' then
+  else if AOptions.QueryText <> '' then
   begin
     Result := 'query';
   end
-  else if DocCoverageTarget <> '' then
+  else if AOptions.DocCoverageTarget <> '' then
   begin
     Result := 'doc-coverage';
   end
-  else if LeakGapsFile <> '' then
+  else if AOptions.LeakGapsFile <> '' then
   begin
     Result := 'leak-gaps';
   end
-  else if ResolveAddress <> '' then
+  else if AOptions.ResolveAddress <> '' then
   begin
     Result := 'resolve-address';
   end
-  else if SbomTarget <> '' then
+  else
+  begin
+    Result := '';
+  end;
+end;
+
+function TCommandLineOptions.RunCommand: string;
+begin
+  // Reihenfolge wie die Wahl des Modus in TApplicationShell.
+  Result := ReportCommandOf(Self);
+  if Result <> '' then
+  begin
+    Exit;
+  end;
+  if SbomTarget <> '' then
   begin
     Result := 'sbom';
   end
