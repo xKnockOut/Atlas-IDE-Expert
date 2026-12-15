@@ -552,7 +552,8 @@ begin
     end;
     mText := mNewText;
   end;
-  if (mText = AProjectText) or (DebugSettings(ReadBuildTargets(AProjectFile, mText, nil), AConfig, ASettings) <> nil) then
+  if (mText = AProjectText) or
+    (DebugSettings(ReadBuildTargets(AProjectFile, mText, nil), AConfig, ASettings) <> nil) then
   begin
     Exit;
   end;
