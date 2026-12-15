@@ -24,7 +24,7 @@ The server offers Claude Code 65 MCP tools:
 - query diagnostics, metrics and TODOs
 - find unused code (`find_unused_code`)
 - read the documentation coverage with the most important gaps by references (`get_doc_coverage`)
-- read the gaps in the index: which units from `uses` are missing, why, who uses them and which rules therefore check only partly (`get_index_coverage`)
+- read the gaps in the index: which units from `uses` are missing, why, who uses them and which rules therefore check only partly (`get_index_coverage`); with `section: "resolution"` per unit how many usages the index resolves only uncertainly or not at all, and why
 - read a unit's dependencies including cycles (`get_unit_dependencies`)
 - find the implementations of an interface or virtual method, with their kind (implemented, overridden, abstract, method resolution, delegation via `implements`) and optionally the body (`find_implementations`)
 - run up to 10 read-only queries in one call on one shared index state (`batch`)

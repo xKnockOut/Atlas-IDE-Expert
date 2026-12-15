@@ -2,7 +2,8 @@
 
 // Hosted-Feature Mcp: MCP-Modus (--mcp, #48), get_index_coverage (#2993): Welche Units aus uses im Index fehlen, aus
 // welchem Grund, wer sie einbindet und welche Prüfregeln deshalb schweigen. Dazu der Hinweis, den get_diagnostics und
-// check_code anhängen, wenn für die geprüfte Unit etwas fehlt.
+// check_code anhängen, wenn für die geprüfte Unit etwas fehlt. Mit section=resolution (#3958) die Auflösungsgüte je
+// Unit: wie viele Verwendungen der Namensauflöser eindeutig, unsicher oder gar nicht auflöst, und warum.
 
 interface
 
@@ -27,13 +28,15 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Coverage,
   Atlas.Common.Index.Coverage.Report,
+  Atlas.Common.Semantics.ResolutionCoverage,
+  Atlas.Common.Semantics.ResolutionCoverage.Report,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
   Atlas.Text.Json;
 
 type
 {$SCOPEDENUMS ON}
-  TMcpIndexCoverageText = (Tool, UnitName, Scope, Rules, Limit, Format, UnitUnknown, NoIndex, LimitNumber);
+  TMcpIndexCoverageText = (Tool, UnitName, Scope, Rules, Limit, Format, UnitUnknown, NoIndex, LimitNumber, Section);
 {$SCOPEDENUMS OFF}
 
 const
@@ -43,12 +46,18 @@ const
     'Parserfehler mit Zeile, nur in einem inaktiven {$IFDEF}-Zweig, Aufbau läuft noch), welche Units sie ' +
     'einbinden und welche Prüfregeln deshalb schweigen oder nur teilweise prüfen. Ein Lauf mit „0 Befunde“ sagt ' +
     'das nicht. Dazu ein Hinweis auf die wahrscheinliche Ursache (index.libraryPaths aus, keine RTL-Quellen). ' +
+    'Mit section "resolution" (#3958) stattdessen die Auflösungsgüte je Unit: Zahl der Verwendungen, Anteil ' +
+    'eindeutig aufgelöst, unsicher und unaufgelöst mit Gründen (unbekannter Ausdruckstyp, with, unklare ' +
+    'Überladung, Generika, inaktiver Zweig, fehlende Unit), schlechteste Units zuerst. ' +
     'Nur lesend. Als Markdown oder als JSON-Daten.';
     En: 'Index gaps (#2993): which units from the uses lists are missing in the symbol index, for what reason ' +
     '(not on the search and library paths, only available compiled, excluded by index.exclude, parser error ' +
     'with line, only in an inactive {$IFDEF} branch, build still running), which units use them and which check ' +
     'rules therefore stay quiet or check only in part. A run with "0 findings" does not say that. Plus a hint ' +
-    'on the likely cause (index.libraryPaths off, no RTL sources). Read-only. As Markdown or as JSON data.'),
+    'on the likely cause (index.libraryPaths off, no RTL sources). With section "resolution" (#3958) instead ' +
+    'the resolution quality per unit: number of usages, share resolved uniquely, uncertain and unresolved with ' +
+    'reasons (unknown expression type, with, ambiguous overload, generics, inactive branch, missing unit), worst ' +
+    'units first. Read-only. As Markdown or as JSON data.'),
     (De: 'Nur Lücken, die diese Unit betreffen (Unit-Name oder Pfad der .pas-Datei); leer = alle';
      En: 'Only gaps that affect this unit (unit name or path of the .pas file); empty = all'),
     (De: 'project (Vorgabe): Units des Projekts, library: Bibliotheks-Units (RTL, VCL, Komponenten), all: beide';
@@ -59,7 +68,9 @@ const
     (De: 'text bzw. markdown (Vorgabe) oder json'; En: 'text or markdown (default) or json'),
     (De: 'Unit "%s" ist nicht im Index'; En: 'Unit "%s" is not in the index'),
     (De: 'Der Symbolindex ist noch nicht verfügbar'; En: 'The symbol index is not available yet'),
-    (De: '%s erwartet eine ganze Zahl ab %d'; En: '%s expects a whole number from %d'));
+    (De: '%s erwartet eine ganze Zahl ab %d'; En: '%s expects a whole number from %d'),
+    (De: 'gaps (Vorgabe): Units, die im Index fehlen; resolution: Auflösungsgüte je Unit';
+     En: 'gaps (default): units missing in the index; resolution: resolution quality per unit'));
 
 function RulesOf(const AContext: TMcpToolContext): TArray<TIndexDependentRule>;
 begin
@@ -122,6 +133,43 @@ begin
   Result.LibraryPathsIndexed := AContext.Workspace.Settings.IndexLibraryPaths;
 end;
 
+/// <summary>True bei section "resolution", False bei "gaps" (Vorgabe); sonst EMcpToolError.</summary>
+function ResolutionSection(const AArguments: TJSONObject): Boolean;
+var
+  mSection: string;
+begin
+  mSection := LowerCase(Trim(TMcpArgs.OptionalString(AArguments, 'section')));
+  if (mSection <> '') and (mSection <> 'gaps') and (mSection <> 'resolution') then
+  begin
+    raise EMcpToolError.Create(TRequestTexts.Choice('section', ['gaps', 'resolution']));
+  end;
+  Result := mSection = 'resolution';
+end;
+
+/// <summary>section=resolution (#3958): Auflösungsgüte je Unit.</summary>
+function ResolutionReport(const AContext: TMcpToolContext; const AArguments: TJSONObject; const AFormat: string;
+  ALimit: Integer): string;
+var
+  mOptions: TResolutionCoverageOptions;
+  mResult: TResolutionCoverage;
+begin
+  mOptions := TResolutionCoverageOptions.Default;
+  mOptions.Scope := ScopeOf(AArguments);
+  mOptions.UnitFilter := UnitFilterOf(AContext, AArguments);
+  mOptions.Namespaces := AContext.Workspace.Namespaces;
+  mOptions.ReadText := ReadSourceText;
+  mOptions.EnsureUnit := AContext.Workspace.UnitLoader;
+  mResult := TResolutionCoverageAnalysis.Analyze(AContext.Workspace.Index, mOptions);
+  if AFormat = 'json' then
+  begin
+    Result := TResolutionCoverageReport.Json(mResult, ALimit);
+  end
+  else
+  begin
+    Result := TResolutionCoverageReport.Markdown(mResult, ALimit);
+  end;
+end;
+
 function ToolGetIndexCoverage(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mFormat: string;
@@ -139,6 +187,10 @@ begin
   begin
     raise EMcpToolError.Create(cTexts[TMcpIndexCoverageText.LimitNumber].Fmt(['limit', 1]));
   end;
+  if ResolutionSection(AArguments) then
+  begin
+    Exit(ResolutionReport(AContext, AArguments, mFormat, mLimit));
+  end;
   mOptions := OptionsOf(AContext, AArguments);
   mResult := TIndexCoverageAnalysis.Analyze(AContext.Workspace.Index, mOptions);
   if mFormat = 'json' then
@@ -155,18 +207,21 @@ procedure RegisterIndexCoverageTools(const AContext: TMcpToolContext);
 begin
   AContext.Server.AddTool('get_index_coverage', cTexts[TMcpIndexCoverageText.Tool].Text,
     SchemaWith('{"type":"object","properties":{' +
+      '"section":{"type":"string","enum":["gaps","resolution"],"description":%s},' +
       '"unit":{"type":"string","description":%s},' +
       '"scope":{"type":"string","enum":["project","library","all"],"description":%s},' +
       '"rules":{"type":"boolean","description":%s},' +
       '"limit":{"type":"integer","minimum":1,"description":%s},' +
       '"format":{"type":"string","enum":["text","markdown","json"],"description":%s}}}',
-      [cTexts[TMcpIndexCoverageText.UnitName].Text, cTexts[TMcpIndexCoverageText.Scope].Text,
+      [cTexts[TMcpIndexCoverageText.Section].Text, cTexts[TMcpIndexCoverageText.UnitName].Text,
+      cTexts[TMcpIndexCoverageText.Scope].Text,
       cTexts[TMcpIndexCoverageText.Rules].Text, cTexts[TMcpIndexCoverageText.Limit].Text,
       cTexts[TMcpIndexCoverageText.Format].Text]),
     ContextTool(AContext, ToolGetIndexCoverage));
 end;
 
-function WholeProjectNote(const AContext: TMcpToolContext; const ARules: TArray<TIndexDependentRule>): TIndexCoverageNote;
+function WholeProjectNote(const AContext: TMcpToolContext;
+  const ARules: TArray<TIndexDependentRule>): TIndexCoverageNote;
 var
   mOptions: TIndexCoverageOptions;
   mCoverage: TIndexCoverage;

@@ -48,7 +48,8 @@ type
     procedure GetDocCoverageCountsProjectUnits;
     /// <summary>#2993: get_index_coverage nennt die fehlende Unit mit Grund, Nutzer und still bleibenden Regeln,
     /// als JSON und als Text; Bereich, Unit-Filter und Fehler der Argumente; get_diagnostics und check_code hängen
-    /// den Hinweis nur an, wenn der geprüften Unit etwas fehlt.</summary>
+    /// den Hinweis nur an, wenn der geprüften Unit etwas fehlt. #3958: section=resolution zählt die Auflösung je
+    /// Unit.</summary>
     [Test]
     procedure GetIndexCoverageNamesMissingUnits;
     /// <summary>#2624: get_unit_sources nennt zwei Kopien einer Unit auf den Suchpfaden in der Reihenfolge des
@@ -616,7 +617,8 @@ begin
   Assert.IsFalse(mIsError, Result);
 end;
 
-/// <summary>Antwort von get_index_coverage als JSON: eine Lücke, ihr Grund, ihr Nutzer und die Regeln (#2993).</summary>
+/// <summary>Antwort von get_index_coverage als JSON: eine Lücke, ihr Grund, ihr Nutzer und die Regeln (#2993).
+/// </summary>
 procedure AssertCoverageJson(const AText: string);
 var
   mJson, mGap: TJSONObject;
@@ -638,7 +640,8 @@ begin
   end;
 end;
 
-/// <summary>Parameter von get_index_coverage: Regeln, Unit, Bereich und die Fehler bei falschen Werten (#2993).</summary>
+/// <summary>Parameter von get_index_coverage: Regeln, Unit, Bereich und die Fehler bei falschen Werten (#2993).
+/// </summary>
 procedure AssertCoverageArguments(const AServer: TMcpServer);
 var
   mText: string;
@@ -658,6 +661,33 @@ begin
   Assert.IsTrue(mIsError, 'unbekannte Unit');
   ToolAnswer(AServer, 'get_index_coverage', '{"format": "xml"}', mIsError);
   Assert.IsTrue(mIsError, 'unbekanntes Format');
+end;
+
+/// <summary>get_index_coverage section=resolution (#3958): Zählung je Unit als JSON, Unit-Filter als Text, fehlende
+/// Unit als Grund und Fehler bei falschem Abschnitt.</summary>
+procedure AssertResolutionSection(const AServer: TMcpServer);
+var
+  mJson, mTotal: TJSONObject;
+  mIsError: Boolean;
+  mText: string;
+begin
+  mJson := TJSONObject.ParseJSONValue(CallText(AServer, 'get_index_coverage',
+    '{"section": "resolution", "format": "json"}')) as TJSONObject;
+  try
+    Assert.IsNotNull(mJson);
+    Assert.AreEqual('resolution', mJson.GetValue<string>('section'));
+    mTotal := mJson.GetValue<TJSONObject>('total');
+    Assert.IsTrue(mTotal.GetValue<Integer>('usages') > 0, 'Verwendungen gezählt');
+    Assert.IsTrue(mTotal.GetValue<TJSONObject>('reasons').GetValue<Integer>('missingUnit') > 0, 'Fehlt.Komponente');
+  finally
+    mJson.Free;
+  end;
+  mText := CallText(AServer, 'get_index_coverage', '{"section": "resolution", "unit": "Farben"}');
+  Assert.Contains(mText, '`Farben`');
+  Assert.DoesNotContain(mText, '`Wahl`');
+  Assert.Contains(CallText(AServer, 'get_index_coverage', '{"section": "gaps"}'), 'Fehlt.Komponente');
+  ToolAnswer(AServer, 'get_index_coverage', '{"section": "fern"}', mIsError);
+  Assert.IsTrue(mIsError, 'unbekannter Abschnitt');
 end;
 
 procedure TMcpToolsTests.GetIndexCoverageNamesMissingUnits;
@@ -700,6 +730,7 @@ begin
       Assert.IsTrue(mServices.Group.WaitForIndex(60000), 'Index fertig');
       AssertCoverageJson(CallText(mServer, 'get_index_coverage', '{"format": "json"}'));
       AssertCoverageArguments(mServer);
+      AssertResolutionSection(mServer);
       Assert.Contains(DiagnosticsText(mServer, 'Wahl.pas'), 'get_index_coverage', 'Hinweis bei fehlender Unit');
       Assert.DoesNotContain(DiagnosticsText(mServer, 'Farben.pas'), 'get_index_coverage', 'nichts fehlt: kein Hinweis');
       mServices.Group.Stop;
@@ -786,7 +817,8 @@ begin
   end;
 end;
 
-/// <summary>Antwort von get_conditional_symbols als JSON: DEBGU wird abgefragt und ist nirgends gesetzt (#572).</summary>
+/// <summary>Antwort von get_conditional_symbols als JSON: DEBGU wird abgefragt und ist nirgends gesetzt (#572).
+/// </summary>
 procedure AssertConditionalSymbolsJson(const AText: string);
 var
   mJson, mSymbol: TJSONObject;

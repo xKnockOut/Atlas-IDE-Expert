@@ -3,7 +3,8 @@
 // Host-Rolle Core: --index-coverage [<Datei>] (#2993). Nach der Prüfung die Lücken im Symbolindex des Laufs: welche
 // Units aus uses-Listen fehlen, aus welchem Grund, wer sie einbindet und welche Regeln deshalb schweigen oder nur
 // teilweise prüfen. Markdown, mit Endung .json JSON; ohne Datei auf stderr, die Treffer bleiben unverändert auf
-// stdout bzw. --output und der Exit-Code ist derselbe wie ohne die Option.
+// stdout bzw. --output und der Exit-Code ist derselbe wie ohne die Option. Mit --section resolution (#3958) statt der
+// Lücken die Auflösungsgüte je Projekt-Unit; die Units werden dafür von der Platte gelesen.
 
 interface
 
@@ -33,13 +34,16 @@ uses
   System.IOUtils,
   Atlas.Common.Index.Coverage,
   Atlas.Common.Index.Coverage.Report,
+  Atlas.Common.Semantics.ResolutionCoverage,
+  Atlas.Common.Semantics.ResolutionCoverage.Report,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Documents.FileEncoding,
   Core.Linter.Output;
 
 {$SCOPEDENUMS ON}
 
 type
-  TLinterIndexCoverageText = (NoIndex, Written);
+  TLinterIndexCoverageText = (NoIndex, Written, UnknownSection);
 
 {$SCOPEDENUMS OFF}
 
@@ -47,11 +51,38 @@ const
   cTexts: array[TLinterIndexCoverageText] of TAtlasText = (
     (De: '--index-coverage braucht den Symbolindex (nicht mit --no-index, --metrics oder --todos)';
     En: '--index-coverage needs the symbol index (not with --no-index, --metrics or --todos)'),
-    (De: 'Index-Lücken geschrieben: %s'; En: 'Index gaps written: %s'));
+    (De: 'Index-Lücken geschrieben: %s'; En: 'Index gaps written: %s'),
+    (De: '--section kennt gaps und resolution, nicht "%s"'; En: '--section knows gaps and resolution, not "%s"'));
 
 function IsJsonFile(const AFileName: string): Boolean;
 begin
   Result := SameText(ExtractFileExt(AFileName), '.json');
+end;
+
+function ReadFileText(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := TFileEncoding.TryLoadText(AFileName, AText);
+end;
+
+/// <summary>--section resolution (#3958): Auflösungsgüte der Projekt-Units.</summary>
+function ResolutionText(const AOptions: TCommandLineOptions; const AIndex: ISymbolIndex;
+  const ANamespaces: TArray<string>): string;
+var
+  mOptions: TResolutionCoverageOptions;
+  mResult: TResolutionCoverage;
+begin
+  mOptions := TResolutionCoverageOptions.Default;
+  mOptions.Namespaces := ANamespaces;
+  mOptions.ReadText := ReadFileText;
+  mResult := TResolutionCoverageAnalysis.Analyze(AIndex, mOptions);
+  if IsJsonFile(AOptions.IndexCoverageFile) then
+  begin
+    Result := TResolutionCoverageReport.Json(mResult, -1);
+  end
+  else
+  begin
+    Result := TResolutionCoverageReport.Markdown(mResult, -1);
+  end;
 end;
 
 class function TLinterIndexCoverage.ReportText(const AOptions: TCommandLineOptions; const AIndex: ISymbolIndex;
@@ -63,6 +94,14 @@ begin
   if AIndex = nil then
   begin
     Exit(cTexts[TLinterIndexCoverageText.NoIndex].Text);
+  end;
+  if SameText(AOptions.IndexCoverageSection, 'resolution') then
+  begin
+    Exit(ResolutionText(AOptions, AIndex, ANamespaces));
+  end;
+  if (AOptions.IndexCoverageSection <> '') and not SameText(AOptions.IndexCoverageSection, 'gaps') then
+  begin
+    Exit(cTexts[TLinterIndexCoverageText.UnknownSection].Fmt([AOptions.IndexCoverageSection]));
   end;
   mCoverage := TIndexCoverageOptions.Default;
   mCoverage.Scope := TIndexCoverageScope.Project;

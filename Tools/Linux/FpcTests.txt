@@ -1070,6 +1070,8 @@ Lsp.Processes.Tests
 Editing.RaiseVisibility.Protocol.Tests
 Atlas.Common.Semantics.Rationale.Tests
 Atlas.Common.Semantics.ReferenceConfidence.Tests
+Atlas.Common.Semantics.ResolutionCoverage.Tests
+Atlas.Common.Semantics.ResolutionCoverage.Report.Tests
 Atlas.Common.Semantics.SignatureSearch.Tests
 Atlas.Common.Semantics.ValueSearch.Tests
 Atlas.Common.Semantics.OutputSource.Tests

@@ -236,6 +236,8 @@ uses
   Atlas.Common.Semantics.TypeInfoClasses.Tests in 'Common\Semantics\Atlas.Common.Semantics.TypeInfoClasses.Tests.pas',
   Atlas.Common.Semantics.References.Tests in 'Common\Semantics\Atlas.Common.Semantics.References.Tests.pas',
   Atlas.Common.Semantics.ReferenceConfidence.Tests in 'Common\Semantics\Atlas.Common.Semantics.ReferenceConfidence.Tests.pas',
+  Atlas.Common.Semantics.ResolutionCoverage.Tests in 'Common\Semantics\Atlas.Common.Semantics.ResolutionCoverage.Tests.pas',
+  Atlas.Common.Semantics.ResolutionCoverage.Report.Tests in 'Common\Semantics\Atlas.Common.Semantics.ResolutionCoverage.Report.Tests.pas',
   Atlas.Common.Semantics.SignatureSearch.Tests in 'Common\Semantics\Atlas.Common.Semantics.SignatureSearch.Tests.pas',
   Atlas.Common.Semantics.ValueSearch.Tests in 'Common\Semantics\Atlas.Common.Semantics.ValueSearch.Tests.pas',
   Atlas.Common.Semantics.OutputSource.Tests in 'Common\Semantics\Atlas.Common.Semantics.OutputSource.Tests.pas',

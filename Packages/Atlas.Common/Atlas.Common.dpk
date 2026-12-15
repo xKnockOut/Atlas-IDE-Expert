@@ -200,6 +200,8 @@ contains
   Atlas.Common.Pascal.Colors in 'Source\Pascal\Atlas.Common.Pascal.Colors.pas',
   Atlas.Common.JsonRpc.Statistics in 'Source\JsonRpc\Atlas.Common.JsonRpc.Statistics.pas',
   Atlas.Common.Semantics.ReferenceConfidence in 'Source\Semantics\Atlas.Common.Semantics.ReferenceConfidence.pas',
+  Atlas.Common.Semantics.ResolutionCoverage in 'Source\Semantics\Atlas.Common.Semantics.ResolutionCoverage.pas',
+  Atlas.Common.Semantics.ResolutionCoverage.Report in 'Source\Semantics\Atlas.Common.Semantics.ResolutionCoverage.Report.pas',
   Atlas.Common.Semantics.SignatureSearch in 'Source\Semantics\Atlas.Common.Semantics.SignatureSearch.pas',
   Atlas.Common.Semantics.ValueSearch in 'Source\Semantics\Atlas.Common.Semantics.ValueSearch.pas',
   Atlas.Common.Semantics.OutputSource in 'Source\Semantics\Atlas.Common.Semantics.OutputSource.pas',
