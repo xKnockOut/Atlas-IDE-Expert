@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..336] of string = (
+  cCatalogLinesDePackages: array[0..355] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -220,6 +220,33 @@ const
     '        {',
     '          "name": "settings",',
     '          "description": "Geprüfte Einstellungen: optimization, assertions, debug-information, local-symbols, debug-dcus."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
+    '      "id": "release-build-events",',
+    '      "name": "Build-Ereignis nicht portabel oder ungeprüft",',
+    '      "description": "Pre-Build-, Pre-Link- und Post-Build-Ereignisse der .dproj (PreBuildEvent, PreLinkEvent, PostBuildEvent) kopieren Dateien, erzeugen Ressourcen oder signieren; ihre Fehler fallen ' +
+    'erst auf einem anderen Rechner oder im Release-Bau auf. Ausgewertet je Konfiguration und Plattform mit Vererbung (Basiskonfiguration, Konfiguration, Plattformgruppen), wie der DprojReader sie liest; M' +
+    'akros, die die .dproj nicht setzt ($(OUTPUTPATH), $(PROJECTDIR), $(BDS)), bleiben stehen. Gemeldete Fälle (Option cases): absolute-path: ein Laufwerkspfad (C:\\Tools) oder UNC-Pfad (\\\\server\\freiga' +
+    'be) außerhalb des Projektordners; Makros, relative Pfade und Pfade im Projektordner sind in Ordnung. single-configuration: Von den Konfigurationen aus Option configurations (Vorgabe Debug und Release)' +
+    ' steht ein Ereignis je Plattform nur in einigen; unterschiedliche Befehle zählen nicht. unchecked-command: copy, xcopy, del, erase, move oder robocopy, deren Ergebnis niemand prüft: Die nächste Zeile ' +
+    'wertet errorlevel nicht aus, die Zeile hat kein ||, und es ist nicht der letzte Befehl des Ereignisses (dessen Rückgabewert bricht den Bau ab). Mit <Ereignis>IgnoreExitCode true oder <Ereignis>CancelO' +
+    'nError false in der .dproj zählt auch der letzte Befehl. Die Erkennung ungeprüfter Befehle ist eine Heuristik; Batch-Logik über mehrere Zeilen bleibt im Zweifel still. Eine Meldung nennt die Ebene, au' +
+    'f der das Ereignis steht (Projekt, Konfiguration, Plattform), und kommt je Ebene einmal, am Projektnamen der .dpr bzw. .dpk. Option ignore: Muster (* und ?) für bewusst lokale Ereignisse, als Konfigur' +
+    'ation|Plattform|Ereignis (z. B. Debug|*|PostBuildEvent) oder nur der Name des Ereignisses.",',
+    '      "options": [',
+    '        {',
+    '          "name": "cases",',
+    '          "description": "Geprüfte Fälle: absolute-path, single-configuration, unchecked-command."',
+    '        },',
+    '        {',
+    '          "name": "configurations",',
+    '          "description": "Konfigurationen, die dieselben Ereignisse haben sollen (Fall single-configuration)."',
+    '        },',
+    '        {',
+    '          "name": "ignore",',
+    '          "description": "Bewusst lokale Ereignisse: Muster (* und ?) als Konfiguration|Plattform|Ereignis oder der Name des Ereignisses."',
     '        }',
     '      ]',
     '    },',

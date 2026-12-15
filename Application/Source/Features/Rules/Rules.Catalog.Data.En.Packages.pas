@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..735] of string = (
+  cCatalogLinesEnPackages: array[0..773] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -391,6 +391,52 @@ const
     '            "debug-dcus"',
     '          ],',
     '          "description": "Checked settings: optimization, assertions, debug-information, local-symbols, debug-dcus."',
+    '        }',
+    '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "release-build-events",',
+    '      "name": "Build event not portable or unchecked",',
+    '      "category": "code-smell",',
+    '      "severity": "warning",',
+    '      "group": "packages",',
+    '      "description": "Pre-build, pre-link and post-build events of the .dproj (PreBuildEvent, PreLinkEvent, PostBuildEvent) copy files, create resources or sign; their mistakes only show on another ma' +
+    'chine or in the release build. Evaluated per configuration and platform with inheritance (base configuration, configuration, platform groups), as the DprojReader reads them; macros the .dproj does not' +
+    ' set ($(OUTPUTPATH), $(PROJECTDIR), $(BDS)) stay as they are. Reported cases (option cases): absolute-path: a drive path (C:\\Tools) or UNC path (\\\\server\\share) outside the project folder; macros,' +
+    ' relative paths and paths inside the project folder are fine. single-configuration: of the configurations of option configurations (default Debug and Release) an event is set only in some, per platfor' +
+    'm; different commands do not count. unchecked-command: copy, xcopy, del, erase, move or robocopy whose result nobody checks: the next line does not evaluate errorlevel, the line has no ||, and it is n' +
+    'ot the last command of the event (its exit code stops the build). With <Event>IgnoreExitCode true or <Event>CancelOnError false in the .dproj the last command counts too. Detecting unchecked commands ' +
+    'is a heuristic; batch logic over several lines stays silent when in doubt. A message names the level where the event is set (project, configuration, platform) and is reported once per level, at the pr' +
+    'oject name of the .dpr or .dpk. Option ignore: patterns (* and ?) for events that are local on purpose, as Configuration|Platform|Event (e.g. Debug|*|PostBuildEvent) or only the event name.",',
+    '      "bad": "<PropertyGroup Condition=\"''$(Cfg_2_Win64)''!=''''\">   <!-- Release, Win64 only -->\n  <PostBuildEvent>copy \"$(OUTPUTPATH)\" C:\\Tools\\Kasse\\</PostBuildEvent>\n</PropertyGroup>",',
+    '      "good": "<PropertyGroup Condition=\"''$(Base)''!=''''\">   <!-- Debug and Release -->\n  <PostBuildEvent>copy \"$(OUTPUTPATH)\" \"$(PROJECTDIR)\\..\\Deploy\\\"&#13;&#10;if errorlevel 1 exit 1</PostB' +
+    'uildEvent>\n</PropertyGroup>",',
+    '      "options": [',
+    '        {',
+    '          "name": "cases",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "absolute-path",',
+    '            "single-configuration",',
+    '            "unchecked-command"',
+    '          ],',
+    '          "description": "Checked cases: absolute-path, single-configuration, unchecked-command."',
+    '        },',
+    '        {',
+    '          "name": "configurations",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "Debug",',
+    '            "Release"',
+    '          ],',
+    '          "description": "Configurations that must have the same events (case single-configuration)."',
+    '        },',
+    '        {',
+    '          "name": "ignore",',
+    '          "type": "string-list",',
+    '          "default": [],',
+    '          "description": "Events that are local on purpose: patterns (* and ?) as Configuration|Platform|Event or the event name."',
     '        }',
     '      ],',
     '      "safeFix": false',

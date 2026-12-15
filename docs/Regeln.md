@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 16 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 37 |
+| [Packages und Tests](#gruppe-packages) | 38 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -497,6 +497,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`undefined-conditional`](#undefined-conditional) | Unbekanntes bedingtes Symbol | Bug | Warnung |
 | [`project-output-shared`](#project-output-shared) | Plattformen teilen sich den Ausgabeordner | Code Smell | Warnung |
 | [`release-config-debug`](#release-config-debug) | Release-Konfiguration mit Debug-Einstellungen | Code Smell | Hinweis |
+| [`release-build-events`](#release-build-events) | Build-Ereignis nicht portabel oder ungeprüft | Code Smell | Warnung |
 | [`package-kind-mismatch`](#package-kind-mismatch) | Laufzeit- und Entwurfszeit-Package vertauscht | Bug | Warnung |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
@@ -4007,6 +4008,35 @@ Richtig:
 <PropertyGroup Condition="'$(Cfg_2)'!=''">   <!-- Release -->
   <DCC_Optimize>true</DCC_Optimize>
   <DCC_AssertionsAtRuntime>false</DCC_AssertionsAtRuntime>
+</PropertyGroup>
+```
+
+<a id="release-build-events"></a>
+### release-build-events
+
+**Build-Ereignis nicht portabel oder ungeprüft** · Code Smell · Warnung · Gruppe Packages und Tests
+
+Pre-Build-, Pre-Link- und Post-Build-Ereignisse der .dproj (PreBuildEvent, PreLinkEvent, PostBuildEvent) kopieren Dateien, erzeugen Ressourcen oder signieren; ihre Fehler fallen erst auf einem anderen Rechner oder im Release-Bau auf. Ausgewertet je Konfiguration und Plattform mit Vererbung (Basiskonfiguration, Konfiguration, Plattformgruppen), wie der DprojReader sie liest; Makros, die die .dproj nicht setzt ($(OUTPUTPATH), $(PROJECTDIR), $(BDS)), bleiben stehen. Gemeldete Fälle (Option cases): absolute-path: ein Laufwerkspfad (C:\Tools) oder UNC-Pfad (\\server\freigabe) außerhalb des Projektordners; Makros, relative Pfade und Pfade im Projektordner sind in Ordnung. single-configuration: Von den Konfigurationen aus Option configurations (Vorgabe Debug und Release) steht ein Ereignis je Plattform nur in einigen; unterschiedliche Befehle zählen nicht. unchecked-command: copy, xcopy, del, erase, move oder robocopy, deren Ergebnis niemand prüft: Die nächste Zeile wertet errorlevel nicht aus, die Zeile hat kein ||, und es ist nicht der letzte Befehl des Ereignisses (dessen Rückgabewert bricht den Bau ab). Mit <Ereignis>IgnoreExitCode true oder <Ereignis>CancelOnError false in der .dproj zählt auch der letzte Befehl. Die Erkennung ungeprüfter Befehle ist eine Heuristik; Batch-Logik über mehrere Zeilen bleibt im Zweifel still. Eine Meldung nennt die Ebene, auf der das Ereignis steht (Projekt, Konfiguration, Plattform), und kommt je Ebene einmal, am Projektnamen der .dpr bzw. .dpk. Option ignore: Muster (* und ?) für bewusst lokale Ereignisse, als Konfiguration|Plattform|Ereignis (z. B. Debug|*|PostBuildEvent) oder nur der Name des Ereignisses.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `cases` | string-list | `["absolute-path","single-configuration","unchecked-command"]` | Geprüfte Fälle: absolute-path, single-configuration, unchecked-command. |
+| `configurations` | string-list | `["Debug","Release"]` | Konfigurationen, die dieselben Ereignisse haben sollen (Fall single-configuration). |
+| `ignore` | string-list | `[]` | Bewusst lokale Ereignisse: Muster (* und ?) als Konfiguration|Plattform|Ereignis oder der Name des Ereignisses. |
+
+Mit Treffer:
+
+```pascal
+<PropertyGroup Condition="'$(Cfg_2_Win64)'!=''">   <!-- Release, Win64 only -->
+  <PostBuildEvent>copy "$(OUTPUTPATH)" C:\Tools\Kasse\</PostBuildEvent>
+</PropertyGroup>
+```
+
+Richtig:
+
+```pascal
+<PropertyGroup Condition="'$(Base)'!=''">   <!-- Debug and Release -->
+  <PostBuildEvent>copy "$(OUTPUTPATH)" "$(PROJECTDIR)\..\Deploy\"&#13;&#10;if errorlevel 1 exit 1</PostBuildEvent>
 </PropertyGroup>
 ```
 
