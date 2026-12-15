@@ -1011,6 +1011,25 @@
       ]
     },
     {
+      "id": "release-build-events",
+      "name": "Build-Ereignis nicht portabel oder ungeprüft",
+      "description": "Pre-Build-, Pre-Link- und Post-Build-Ereignisse der .dproj (PreBuildEvent, PreLinkEvent, PostBuildEvent) kopieren Dateien, erzeugen Ressourcen oder signieren; ihre Fehler fallen erst auf einem anderen Rechner oder im Release-Bau auf. Ausgewertet je Konfiguration und Plattform mit Vererbung (Basiskonfiguration, Konfiguration, Plattformgruppen), wie der DprojReader sie liest; Makros, die die .dproj nicht setzt ($(OUTPUTPATH), $(PROJECTDIR), $(BDS)), bleiben stehen. Gemeldete Fälle (Option cases): absolute-path: ein Laufwerkspfad (C:\\Tools) oder UNC-Pfad (\\\\server\\freigabe) außerhalb des Projektordners; Makros, relative Pfade und Pfade im Projektordner sind in Ordnung. single-configuration: Von den Konfigurationen aus Option configurations (Vorgabe Debug und Release) steht ein Ereignis je Plattform nur in einigen; unterschiedliche Befehle zählen nicht. unchecked-command: copy, xcopy, del, erase, move oder robocopy, deren Ergebnis niemand prüft: Die nächste Zeile wertet errorlevel nicht aus, die Zeile hat kein ||, und es ist nicht der letzte Befehl des Ereignisses (dessen Rückgabewert bricht den Bau ab). Mit <Ereignis>IgnoreExitCode true oder <Ereignis>CancelOnError false in der .dproj zählt auch der letzte Befehl. Die Erkennung ungeprüfter Befehle ist eine Heuristik; Batch-Logik über mehrere Zeilen bleibt im Zweifel still. Eine Meldung nennt die Ebene, auf der das Ereignis steht (Projekt, Konfiguration, Plattform), und kommt je Ebene einmal, am Projektnamen der .dpr bzw. .dpk. Option ignore: Muster (* und ?) für bewusst lokale Ereignisse, als Konfiguration|Plattform|Ereignis (z. B. Debug|*|PostBuildEvent) oder nur der Name des Ereignisses.",
+      "options": [
+        {
+          "name": "cases",
+          "description": "Geprüfte Fälle: absolute-path, single-configuration, unchecked-command."
+        },
+        {
+          "name": "configurations",
+          "description": "Konfigurationen, die dieselben Ereignisse haben sollen (Fall single-configuration)."
+        },
+        {
+          "name": "ignore",
+          "description": "Bewusst lokale Ereignisse: Muster (* und ?) als Konfiguration|Plattform|Ereignis oder der Name des Ereignisses."
+        }
+      ]
+    },
+    {
       "id": "package-kind-mismatch",
       "name": "Laufzeit- und Entwurfszeit-Package vertauscht",
       "description": "Ein Laufzeit-Package ({$RUNONLY}) darf nichts aus der IDE brauchen, ein Entwurfszeit-Package ({$DESIGNONLY}) darf nicht von einem Package requiret werden, das selbst keins ist. Sonst lässt sich das Package nicht installieren, oder eine Anwendung mit Laufzeit-Packages startet nicht. Gemeldete Fälle (Option cases): design-requires: Ein {$RUNONLY}-Package requiret ein IDE-Package (Option packages, Vorgabe designide; am requires-Eintrag), oder eine Unit aus contains bindet eine IDE-Unit ein (Option units, Vorgabe DesignIntf, DesignEditors, ToolsAPI; an der Direktive). register: Ein {$RUNONLY}-Package enthält eine Unit, die im interface procedure Register deklariert; die IDE installiert es nie (an der Direktive, die Unit wird genannt). requires-designonly: Ein Package ohne {$DESIGNONLY} requiret ein {$DESIGNONLY}-Package, dessen .dpk neben dieser oder in einem Nachbarordner gleichen Namens liegt (Name.dpk, ..\\Name\\Name.dpk). Units und andere Packages werden von der Platte gelesen; nicht lesbare Dateien werden übergangen, inaktive Zweige zählen nicht. Schnellkorrektur (sicher) nur für design-requires, wenn keine Unit aus contains eine IDE-Unit einbindet: den requires-Eintrag entfernen.",

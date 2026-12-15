@@ -265,6 +265,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PackageKind.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildEvents.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectDefineScope.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.UndefinedConditional.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ObsoleteVersionBranch.pas"/>

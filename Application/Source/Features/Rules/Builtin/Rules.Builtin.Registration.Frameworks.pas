@@ -41,6 +41,7 @@ uses
   Rules.Builtin.UndefinedConditional,
   Rules.Builtin.ObsoleteVersionBranch,
   Rules.Builtin.ProjectBuildConfig,
+  Rules.Builtin.ProjectBuildEvents,
   Rules.Builtin.PackageKind,
   Rules.Builtin.OpenTools,
   Rules.Builtin.Testing,
@@ -88,6 +89,7 @@ begin
   RegisterUndefinedConditionalRules(ARegistry);
   RegisterObsoleteVersionBranchRules(ARegistry);
   RegisterProjectBuildConfigRules(ARegistry);
+  RegisterProjectBuildEventRules(ARegistry);
   RegisterPackageKindRules(ARegistry);
   RegisterOpenToolsRules(ARegistry);
   RegisterTestingRules(ARegistry);
