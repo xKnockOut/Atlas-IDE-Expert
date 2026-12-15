@@ -431,6 +431,8 @@
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.UnitRoutines.Tests.pas"/>
         <DCCReference Include="Common\Query\Atlas.Common.Query.Language.Tests.pas"/>
         <DCCReference Include="Common\Query\Atlas.Common.Query.Engine.Tests.pas"/>
+        <DCCReference Include="Common\Query\Atlas.Common.Query.Engine.Usages.Tests.pas"/>
+        <DCCReference Include="Common\Query\Atlas.Common.Query.Engine.Grouping.Tests.pas"/>
         <DCCReference Include="Common\Query\Atlas.Common.Query.Output.Tests.pas"/>
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.Collector.Tests.pas"/>
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.DuplicateBodies.Tests.pas"/>

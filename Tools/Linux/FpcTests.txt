@@ -1266,6 +1266,8 @@ Atlas.Common.Index.UnitSources.Tests
 Atlas.Common.Projects.UnitListings.Tests
 Atlas.Common.Projects.UnitSearchOrder.Tests
 Atlas.Common.Query.Engine.Tests
+Atlas.Common.Query.Engine.Usages.Tests
+Atlas.Common.Query.Engine.Grouping.Tests
 Atlas.Common.Query.Language.Tests
 Atlas.Common.Rationale.References.Tests
 Atlas.Common.Rationale.Scanner.Tests

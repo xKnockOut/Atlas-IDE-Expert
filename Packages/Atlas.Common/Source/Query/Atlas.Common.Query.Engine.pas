@@ -17,6 +17,11 @@
 // and-Kette laufen billige Glieder zuerst (das Ergebnis bleibt gleich).
 // Sortiert wird nach dem Feld aus order by, bei Gleichstand eindeutig nach
 // Unit, Zeile, Name und Pfad; ohne order by nach Unit und Zeile.
+//
+// usages (#3924): die Stellen des Symbols aus der Bedingung symbol = Name je Unit
+// im Umfang über die Token (Query.Engine.Usages). group by fasst die Zeilen nach
+// der Sortierung nach Unit und Zeile zusammen (Query.Engine.Grouping); das
+// Beispiel jeder Gruppe ist so die erste Stelle.
 
 interface
 
@@ -58,6 +63,8 @@ uses
   Atlas.Common.Query.Engine.Units,
   Atlas.Common.Query.Engine.Plan,
   Atlas.Common.Query.Engine.Sorting,
+  Atlas.Common.Query.Engine.Usages,
+  Atlas.Common.Query.Engine.Grouping,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -85,6 +92,8 @@ type
     FInterfaceNames: TDictionary<string, TArray<string>>;
     /// <summary>Abgleich je Muster von signature matches (#2610), über alle Elemente gemerkt.</summary>
     FSignatures: TObjectDictionary<string, TSignatureMatcher>;
+    /// <summary>Gesuchtes Symbol der Menge usages wie in der Bedingung.</summary>
+    FUsageSymbol: string;
     function Ancestry(AUnit: TQueryUnit): TAncestry;
     function Graph: TUsesGraph;
     function CountsOf(AElement: TQueryElement): TTypeCounts;
@@ -105,6 +114,8 @@ type
     procedure CheckCancelled;
     procedure AddUnitElements(AUnit: TQueryUnit; AEntity: TQueryEntity; AList: TObjectList<TQueryElement>;
       ASeen: TDictionary<string, Integer>);
+    procedure AddUnitUsages(AUnit: TQueryUnit; AList: TObjectList<TQueryElement>);
+    function TryUsageValue(AElement: TQueryElement; const AField: string; out AValue: TQueryValue): Boolean;
     function TryPlainValue(AElement: TQueryElement; const AField: string; out AValue: TQueryValue): Boolean;
     function TryCountValue(AElement: TQueryElement; const AField: string; out AValue: TQueryValue): Boolean;
     function LinesValue(AElement: TQueryElement): TQueryValue;
@@ -116,8 +127,8 @@ type
   public
     constructor Create(const ASource: TQuerySource; ACollector: TMetricsCollector);
     destructor Destroy; override;
-    /// <summary>Elemente der Menge; der Aufrufer gibt sie frei.</summary>
-    function Elements(AEntity: TQueryEntity): TObjectList<TQueryElement>;
+    /// <summary>Elemente der Menge; bei usages die Stellen von ASymbol. Der Aufrufer gibt sie frei.</summary>
+    function Elements(AEntity: TQueryEntity; const ASymbol: string): TObjectList<TQueryElement>;
     function Value(AElement: TQueryElement; const AField: string): TQueryValue;
     function Holds(AElement: TQueryElement; ANode: TQueryNode): Boolean;
   end;
@@ -970,11 +981,48 @@ begin
   end;
 end;
 
-function TQueryFacts.Elements(AEntity: TQueryEntity): TObjectList<TQueryElement>;
+procedure TQueryFacts.AddUnitUsages(AUnit: TQueryUnit; AList: TObjectList<TQueryElement>);
+var
+  mUsage: TQueryUsage;
+  mElement: TQueryElement;
+begin
+  AUnit.LoadTokens(FSource);
+  for mUsage in TQueryUsages.Find(TCodeQueryEngine.ShortName(FUsageSymbol), AUnit.Tokens, AUnit.Data.Symbols) do
+  begin
+    mElement := NewElement(AUnit, -1);
+    mElement.IsUsage := True;
+    mElement.Usage := mUsage;
+    AList.Add(mElement);
+  end;
+end;
+
+function TQueryFacts.TryUsageValue(AElement: TQueryElement; const AField: string; out AValue: TQueryValue): Boolean;
+begin
+  Result := True;
+  case IndexText(AField, ['symbol', 'kind', 'routine', 'pattern', 'example', 'line']) of
+    0:
+      AValue := TQueryValue.OfText(FUsageSymbol);
+    1:
+      AValue := TQueryValue.OfText(AElement.Usage.KindName);
+    2:
+      AValue := TQueryValue.OfText(AElement.Usage.Routine);
+    3:
+      AValue := TQueryValue.OfText(AElement.Usage.Pattern);
+    4:
+      AValue := TQueryValue.OfText(AElement.Usage.Example);
+    5:
+      AValue := TQueryValue.OfNumber(AElement.Usage.Range.StartPos.Line + 1);
+  else
+    Result := False;
+  end;
+end;
+
+function TQueryFacts.Elements(AEntity: TQueryEntity; const ASymbol: string): TObjectList<TQueryElement>;
 var
   mUnit: TQueryUnit;
   mSeen: TDictionary<string, Integer>;
 begin
+  FUsageSymbol := ASymbol;
   Result := TObjectList<TQueryElement>.Create(True);
   mSeen := TDictionary<string, Integer>.Create;
   try
@@ -985,6 +1033,11 @@ begin
         if AEntity = TQueryEntity.Units then
         begin
           Result.Add(NewElement(mUnit, -1));
+          Continue;
+        end;
+        if AEntity = TQueryEntity.Usages then
+        begin
+          AddUnitUsages(mUnit, Result);
           Continue;
         end;
         if AEntity = TQueryEntity.Forms then
@@ -1006,6 +1059,10 @@ end;
 
 function TQueryFacts.Value(AElement: TQueryElement; const AField: string): TQueryValue;
 begin
+  if AElement.IsUsage and TryUsageValue(AElement, AField, Result) then
+  begin
+    Exit;
+  end;
   if not TryPlainValue(AElement, AField, Result) and not TryCountValue(AElement, AField, Result) and
     not TryMetricValue(AElement, AField, Result) and not TryRelationValue(AElement, AField, Result) then
   begin
@@ -1049,7 +1106,11 @@ begin
   Result.UnitName := AElement.Owner.Data.UnitName;
   Result.FileName := AElement.Location.FileName;
   Result.Path := RelativePath(ARoot, Result.FileName);
-  if not AElement.IsUnit then
+  if AElement.IsUsage then
+  begin
+    Result.Range := AElement.Usage.Range;
+  end
+  else if not AElement.IsUnit then
   begin
     mSymbol := AElement.Symbol;
     Result.Container := mSymbol.Container;
@@ -1061,12 +1122,22 @@ begin
 end;
 
 /// <summary>Spalten: Name, bei Mitgliedern der Typ, Unit und Zeile, dann die Felder der Abfrage und weitere
-/// gewünschte (AFields).</summary>
+/// gewünschte (AFields); bei usages dazu Symbol, Art, Routine und Muster, mit group by das Beispiel.</summary>
 function QueryColumns(AAst: TQueryAst; const AFields: TArray<string>): TArray<string>;
 var
   mName: string;
   mField: TQueryFieldInfo;
+  mExtra: TArray<string>;
 begin
+  mExtra := nil;
+  if AAst.Entity = TQueryEntity.Usages then
+  begin
+    mExtra := ['symbol', 'kind', 'routine', 'pattern'];
+    if AAst.HasGroup then
+    begin
+      mExtra := mExtra + [TQueryGrouping.cExampleColumn];
+    end;
+  end;
   Result := ['name'];
   if AAst.Entity in TQueryCatalog.cMemberEntities then
   begin
@@ -1076,7 +1147,7 @@ begin
   begin
     Result := Result + ['unit', 'line'];
   end;
-  for mName in AAst.UsedFields + AFields do
+  for mName in AAst.UsedFields + AFields + mExtra do
   begin
     if (IndexText(mName, Result) < 0) and TQueryCatalog.TryField(mName, mField) and
       (AAst.Entity in mField.Entities) then
@@ -1096,7 +1167,7 @@ var
   mIndex, mCount: Integer;
   mRow: TQueryRow;
 begin
-  mElements := AFacts.Elements(AAst.Entity);
+  mElements := AFacts.Elements(AAst.Entity, AAst.SymbolFilter);
   try
     mCount := 0;
     for mElement in mElements do
@@ -1122,6 +1193,20 @@ begin
   finally
     mElements.Free;
   end;
+end;
+
+/// <summary>group by: ARows nach Unit und Zeile sortiert zusammengefasst; die Spalten von AResult werden Feld,
+/// count und example.</summary>
+procedure GroupRows(AAst: TQueryAst; var AResult: TQueryResult; ARows: TList<TQueryRow>);
+var
+  mColumns: TArray<string>;
+  mGrouped: TArray<TQueryRow>;
+begin
+  ARows.Sort(TQueryRowSorting.RowComparer(-1, False));
+  mGrouped := TQueryGrouping.Group(AResult.Columns, ARows.ToArray, AAst.GroupField.Name, mColumns);
+  AResult.Columns := mColumns;
+  ARows.Clear;
+  ARows.AddRange(mGrouped);
 end;
 
 /// <summary>Höchstzahl der Zeilen aus limit der Abfrage und der Anfrage (0 bzw. -1 = keine Grenze).</summary>
@@ -1194,6 +1279,10 @@ begin
     mFacts := TQueryFacts.Create(ASource, ACollector);
     try
       CollectRows(mFacts, mAst, ASource.Root, Result, mRows);
+      if mAst.HasGroup then
+      begin
+        GroupRows(mAst, Result, mRows);
+      end;
     except
       on E: EQueryCancelled do
       begin
