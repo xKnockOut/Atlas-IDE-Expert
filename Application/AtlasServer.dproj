@@ -553,6 +553,7 @@
         <DCCReference Include="Source\Adapters\Adapters.Mcp.AffectedTests.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Sbom.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.CheckCi.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Mcp.BreakingCommit.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.Sbom.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Files.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Repository.pas"/>
@@ -1099,6 +1100,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.Sbom.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CheckCi.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BreakingCommit.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BoundaryCases.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CompilerFixes.pas"/>
@@ -1171,6 +1173,7 @@
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Change.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Sbom.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.CheckCi.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.BreakingCommit.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IssueText.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.History.pas"/>

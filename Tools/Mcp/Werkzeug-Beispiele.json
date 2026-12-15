@@ -281,6 +281,11 @@
       "contains": "Update-RuleCatalog.ps1",
       "process": true
     },
+    "find_breaking_commit": {
+      "arguments": { "tests": [ "Ref.Tests.Kunden.TKundenTests.Suchen" ], "good": "HEAD", "bad": "HEAD", "dryRun": true, "format": "json" },
+      "contains": "\"noCommits\"",
+      "process": true
+    },
     "find_implementations": {
       "arguments": {
         "name": "IFormatierer.Formatieren"

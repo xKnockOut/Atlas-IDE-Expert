@@ -4676,8 +4676,10 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.CheckCi.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.BreakingCommit.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.CheckCi.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.BreakingCommit.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.BoundaryCases.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.BulkFix.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.CompilerFixes.pas"/>
@@ -4792,6 +4794,7 @@
         <DCCReference Include="Application\Features\Mcp\Mcp.CheckTools.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Mcp.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.BreakingCommit.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Issue.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.IssueText.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.History.Tests.pas"/>
@@ -4893,6 +4896,7 @@
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.AffectedTests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.CheckCi.pas"/>
+        <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.BreakingCommit.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Sbom.Files.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Sbom.Repository.pas"/>
@@ -4906,6 +4910,7 @@
         <DCCReference Include="Application\Adapters\Adapters.Mcp.AffectedTests.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.CheckCi.Tests.pas"/>
+        <DCCReference Include="Application\Adapters\Adapters.Mcp.BreakingCommit.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Lsp.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Sbom.Files.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Sbom.Repository.Tests.pas"/>

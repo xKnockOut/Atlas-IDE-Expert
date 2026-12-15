@@ -1138,6 +1138,7 @@ Adapters.Sbom.Files.Tests
 Adapters.Sbom.Repository.Tests
 Adapters.Mcp.Sbom.Tests
 Adapters.Mcp.CheckCi.Tests
+Adapters.Mcp.BreakingCommit.Tests
 Adapters.Lsp.Sbom.Tests
 Adapters.Mcp.DeadCode.Tests
 Adapters.Mcp.Conventions.Tests
@@ -1162,6 +1163,7 @@ Core.ChangedLines.Tests
 Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
+Mcp.Tools.BreakingCommit.Tests
 Core.Linter.DocCoverage.Tests
 Core.Sbom.Tests
 Core.Sbom.Libraries.Tests
