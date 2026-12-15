@@ -372,13 +372,14 @@ begin
   // Exit-Code einer Abfrage, Mutanten für KI-Assistenten und CI, Kopien-Prüfung mit Baseline des Repositorys,
   // Anweisungsdateien für KI-Assistenten, Doku-Abdeckung für KI-Assistenten und CI, Doku-Server als eigener
   // Dauerlauf im Browser, Stückliste für CI und KI-Assistenten, Index-Lücken für CI und KI-Assistenten:
-  // get_index_coverage; Vergleich mit der Compiler-XML: --index-verify).
+  // get_index_coverage; Vergleich mit der Compiler-XML: --index-verify; CI-Prüfungen der Plugin-Packages für
+  // Entwickler von Atlas und KI-Assistenten: --check-ci).
   Result := TArray<string>.Create('--log', '--log-level', '--log-names', '--trace', '--mcp', '--root', '--restricted',
     '--clientprocessid', '--stdio', '--clear-cache', '--index-cache', '--source-root', '--suppression-stats',
     '--suppression-patterns', '--baseline-report', '--prune-baseline', '--min-pattern-size', '--fail-on-match',
     '--mutate', '--routine', '--operators',
     '--check-duplicates', '--write-instructions', '--check-instructions', '--doc-coverage', '--doc-serve', '--doc-port',
-    '--leak-gaps',
+    '--leak-gaps', '--check-ci', '--since', '--packages',
     '--sbom', '--sbom-format', '--config', '--platform', '--map', '--index-coverage',
     '--index-verify', '--index-verify-report');
 end;

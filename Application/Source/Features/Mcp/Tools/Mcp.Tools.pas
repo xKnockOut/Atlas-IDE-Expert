@@ -28,6 +28,7 @@ uses
   Mcp.Tools.ConditionalSymbols,
   Mcp.Tools.Change,
   Mcp.Tools.Sbom,
+  Mcp.Tools.CheckCi,
   Mcp.Tools.History,
   Mcp.Tools.Issue;
 
@@ -54,6 +55,7 @@ begin
   RegisterConditionalSymbolsTools(mContext);
   RegisterAffectedTestsTool(mContext);
   RegisterSbomTool(mContext);
+  RegisterCheckCiTool(mContext);
   RegisterQueryTools(mContext);
   RegisterHotspotTools(mContext);
   RegisterSymbolHistoryTool(mContext);

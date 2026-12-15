@@ -624,6 +624,7 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.XmlDoc.Text.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.XmlDoc.PasDoc.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.XmlDoc.Parser.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.XmlDoc.Shared.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.CompilerSwitches.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.Contract.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.Ides.pas"/>

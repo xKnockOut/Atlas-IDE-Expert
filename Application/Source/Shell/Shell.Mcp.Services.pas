@@ -97,6 +97,8 @@ uses
   Adapters.Mcp.Vcs,
   Adapters.Mcp.AffectedTests,
   Adapters.Mcp.Sbom,
+  Adapters.Mcp.CheckCi,
+  Shell.Linter,
   Shell.Composition.Sbom,
   Core.Sbom,
   Atlas.Common.Checks.Contract;
@@ -514,6 +516,7 @@ begin
   Result.RuleDocs := TMcpComposition.RuleDocs;
   Result.BoundaryCases := TMcpComposition.BoundaryCases;
   Result.IndexRules := IndexRulesOf;
+  Result.CheckCi := TMcpCheckCiAdapter.New(TLinterShell.CheckCiHost(''));
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;
