@@ -1,0 +1,21 @@
+{
+  "$comment": [
+    "Erzeugte Dateien und das Skript, das sie schreibt (#3855). Eine Quelle für Tools/Check-GeneratedUntouched.ps1",
+    "(Pull Requests ändern diese Dateien nicht) und das MCP-Werkzeug get_generated_files (Liste samt Änderungsstand",
+    "gegenüber dem Integrationsbranch). path ist eine Git-Pfadangabe (Platzhalter * erlaubt)."
+  ],
+  "files": [
+    { "path": "Application/Source/Features/Mcp/Mcp.DocsIndexData.pas", "script": "Tools/Update-ConfigDoc.ps1" },
+    { "path": "Application/Source/Features/Rules/Rules.Catalog.Data*.pas", "script": "Tools/Update-RuleCatalog.ps1" },
+    { "path": "Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.SchemaData.pas", "script": "Tools/Update-ConfigDoc.ps1" },
+    { "path": "Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.PluginSchemaData.pas", "script": "Tools/Update-ConfigDoc.ps1" },
+    { "path": "Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.ProfileData.pas", "script": "Tools/Update-ConfigDoc.ps1" },
+    { "path": "Packages/Atlas.Common/Source/Configuration/Internals/Atlas.Common.Configuration.Internals.ScopeData.pas", "script": "Tools/Update-ConfigDoc.ps1" },
+    { "path": "docs/Konfiguration.md", "script": "Tools/Update-ConfigDoc.ps1" },
+    { "path": "docs/en/Configuration.md", "script": "Tools/Update-ConfigDoc.ps1" },
+    { "path": "docs/Einstellungen.md", "script": "Tools/Update-ConfigDoc.ps1" },
+    { "path": "docs/en/Settings.md", "script": "Tools/Update-ConfigDoc.ps1" },
+    { "path": "docs/Regeln.md", "script": "Tools/Update-RuleCatalog.ps1" },
+    { "path": "docs/en/Rules.md", "script": "Tools/Update-RuleCatalog.ps1" }
+  ]
+}

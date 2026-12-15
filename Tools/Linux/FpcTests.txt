@@ -1165,6 +1165,7 @@ Core.Sbom.Libraries.Tests
 Core.Linter.Sbom.Tests
 Core.CheckCi.Plan.Tests
 Core.CheckCi.Tests
+Core.GeneratedFiles.Tests
 Core.Linter.LeakGaps.Tests
 Core.Linter.ResolveAddress.Tests
 Core.Linter.IndexCoverage.Tests

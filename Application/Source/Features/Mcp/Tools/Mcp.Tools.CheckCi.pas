@@ -1,7 +1,8 @@
 ﻿unit Mcp.Tools.CheckCi;
 
 // Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug check_ci (#3854): was die CI-Jobs "pruefen (k/3)" melden
-// würden, lokal in einem Aufruf; derselbe Dienst wie --check-ci.
+// würden, lokal in einem Aufruf; derselbe Dienst wie --check-ci. Dazu get_generated_files (#3855): erzeugte Dateien
+// samt Skript und Änderungsstand gegenüber dem Integrationsbranch.
 
 interface
 
@@ -9,7 +10,7 @@ uses
   Mcp.Tools.Context;
 
 /// <summary>check_ci (#3854): je betroffenem Plugin-Package die neuen Treffer außerhalb der Package-Baseline, nach
-/// Regel gruppiert, und die noch auszuführenden Prüfskripte.</summary>
+/// Regel gruppiert, und die noch auszuführenden Prüfskripte. Dazu get_generated_files (#3855).</summary>
 procedure RegisterCheckCiTool(const AContext: TMcpToolContext);
 
 implementation
@@ -24,7 +25,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TMcpCheckCiText = (Tool, Packages, Since, Format);
+  TMcpCheckCiText = (Tool, Packages, Since, Format, Generated);
 {$SCOPEDENUMS OFF}
 
 const
@@ -46,23 +47,54 @@ const
     En: 'only these plugin packages, e.g. Atlas.IDE.Designer; empty = all changed ones'),
     (De: 'Vergleichsstand (Branch, Tag, Commit); leer = Abzweig von origin/main-merging';
     En: 'Base to compare with (branch, tag, commit); empty = branch point from origin/main-merging'),
-    (De: 'text (Vorgabe) oder json mit denselben Feldern'; En: 'text (default) or json with the same fields'));
+    (De: 'text (Vorgabe) oder json mit denselben Feldern'; En: 'text (default) or json with the same fields'),
+    (De: 'Erzeugte Dateien (#3855): jede Datei, die die CI selbst schreibt (Regelkatalog, Einstellungs- und ' +
+    'Konfigurationsdoku, Schema-Units; Liste Tools/CI/generated-files.json, dieselbe wie ' +
+    'Tools/Check-GeneratedUntouched.ps1), mit dem erzeugenden Skript und ob der aktuelle Branch sie gegenüber dem ' +
+    'Integrationsbranch geändert hat (samt Arbeitsverzeichnis). Pull Requests ändern diese Dateien nicht: ' +
+    'geänderte mit git checkout <Stand> -- <Datei> zurücksetzen und mit dem Skript neu erzeugen.';
+    En: 'Generated files (#3855): every file the CI writes itself (rule catalog, settings and configuration ' +
+    'docs, schema units; list Tools/CI/generated-files.json, the same as Tools/Check-GeneratedUntouched.ps1), ' +
+    'with the generating script and whether the current branch changed it against the integration branch ' +
+    '(including the working tree). Pull requests do not change these files: reset changed ones with git ' +
+    'checkout <base> -- <file> and regenerate them with the script.'));
+
+/// <summary>Anfrage aus den Argumenten (since, packages, format).</summary>
+function QueryOf(const AContext: TMcpToolContext; const AArguments: TJSONObject): TMcpCheckCiQuery;
+begin
+  Result := Default(TMcpCheckCiQuery);
+  Result.Root := AContext.Root;
+  Result.Since := TMcpArgs.OptionalString(AArguments, 'since');
+  Result.Packages := TJsonRead.TrimmedStrings(AArguments, 'packages');
+  Result.Json := SameText(TMcpArgs.OptionalString(AArguments, 'format'), 'json');
+end;
+
+/// <summary>AText als Ergebnis; bei AFailed als Fehler des Werkzeugs.</summary>
+function Answer(const AText: string; AFailed: Boolean): string;
+begin
+  if AFailed then
+  begin
+    raise EMcpToolError.Create(AText);
+  end;
+  Result := AText;
+end;
 
 function ToolCheckCi(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
-  mQuery: TMcpCheckCiQuery;
   mFailed: Boolean;
+  mText: string;
 begin
-  mQuery := Default(TMcpCheckCiQuery);
-  mQuery.Root := AContext.Root;
-  mQuery.Since := TMcpArgs.OptionalString(AArguments, 'since');
-  mQuery.Packages := TJsonRead.TrimmedStrings(AArguments, 'packages');
-  mQuery.Json := SameText(TMcpArgs.OptionalString(AArguments, 'format'), 'json');
-  Result := AContext.Adapters.CheckCi.Run(mQuery, mFailed);
-  if mFailed then
-  begin
-    raise EMcpToolError.Create(Result);
-  end;
+  mText := AContext.Adapters.CheckCi.Run(QueryOf(AContext, AArguments), mFailed);
+  Result := Answer(mText, mFailed);
+end;
+
+function ToolGeneratedFiles(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mFailed: Boolean;
+  mText: string;
+begin
+  mText := AContext.Adapters.CheckCi.GeneratedFiles(QueryOf(AContext, AArguments), mFailed);
+  Result := Answer(mText, mFailed);
 end;
 
 procedure RegisterCheckCiTool(const AContext: TMcpToolContext);
@@ -75,6 +107,12 @@ begin
       [cTexts[TMcpCheckCiText.Packages].Text, cTexts[TMcpCheckCiText.Since].Text,
       cTexts[TMcpCheckCiText.Format].Text]),
     ContextTool(AContext, ToolCheckCi), TMcpToolKind.Process);
+  AContext.Server.AddTool('get_generated_files', cTexts[TMcpCheckCiText.Generated].Text,
+    SchemaWith('{"type":"object","properties":{' +
+      '"since":{"type":"string","description":%s},' +
+      '"format":{"type":"string","enum":["text","json"],"description":%s}}}',
+      [cTexts[TMcpCheckCiText.Since].Text, cTexts[TMcpCheckCiText.Format].Text]),
+    ContextTool(AContext, ToolGeneratedFiles), TMcpToolKind.Process);
 end;
 
 initialization

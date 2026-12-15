@@ -17,6 +17,9 @@ type
     /// <summary>Ohne Git-Repository: Fehler mit Grund im Text.</summary>
     [Test]
     procedure ReportsFailure;
+    /// <summary>get_generated_files (#3855): Ordner kommt beim Host an, ohne Repository ein Fehler.</summary>
+    [Test]
+    procedure GeneratedFilesReportsFailure;
   end;
 
 implementation
@@ -89,6 +92,28 @@ begin
     end)).Run(mQuery, mFailed);
   Assert.IsTrue(mFailed);
   Assert.Contains(mText, 'Ordner');
+end;
+
+procedure TMcpCheckCiAdapterTests.GeneratedFilesReportsFailure;
+var
+  mQuery: TMcpCheckCiQuery;
+  mFailed: Boolean;
+  mCalls: TArray<string>;
+  mText: string;
+begin
+  mCalls := nil;
+  mQuery := Default(TMcpCheckCiQuery);
+  mQuery.Root := 'Ordner';
+  mQuery.Json := True;
+  mText := TMcpCheckCiAdapter.New(Host(
+    function(ACall: string): Boolean
+    begin
+      mCalls := mCalls + [ACall];
+      Result := False;
+    end)).GeneratedFiles(mQuery, mFailed);
+  Assert.IsTrue(mFailed);
+  Assert.Contains(mText, 'Ordner');
+  Assert.AreEqual('Ordner|rev-parse --show-toplevel', mCalls[0]);
 end;
 
 initialization

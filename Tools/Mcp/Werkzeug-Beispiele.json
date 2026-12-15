@@ -270,6 +270,11 @@
       "contains": "\"packages\"",
       "process": true
     },
+    "get_generated_files": {
+      "arguments": { "format": "json" },
+      "contains": "Update-RuleCatalog.ps1",
+      "process": true
+    },
     "find_implementations": {
       "arguments": {
         "name": "IFormatierer.Formatieren"

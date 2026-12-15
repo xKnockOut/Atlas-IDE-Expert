@@ -87,6 +87,9 @@ type
   TCheckCi = class
   public
     /// <summary>Neue Treffer eines Packages aus der JSON-Ausgabe von --check; zählen nach AScope.</summary>
+    /// <summary>Vergleichsstand: ASince, sonst der Abzweig vom ersten vorhandenen Integrationsbranch
+    /// (origin/main-merging, main-merging, main); False, wenn keiner da ist.</summary>
+    class function Base(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: string): Boolean; static;
     class function PackageOf(const AName, AJson: string; const AScope: TCheckCiScope): TCheckCiPackage; static;
     /// <summary>Ermittelt Änderungen, prüft die betroffenen Packages und nennt die Skripte.</summary>
     class function Run(const ARequest: TCheckCiRequest; const AHost: TCheckCiHost): TCheckCiResult; static;
@@ -267,8 +270,7 @@ begin
   TArray.Sort<TCheckCiFinding>(Result.Findings, TComparer<TCheckCiFinding>.Construct(CompareFindings));
 end;
 
-/// <summary>Vergleichsstand: ASince, sonst der Abzweig vom ersten vorhandenen Integrationsbranch.</summary>
-function BaseOf(const AHost: TCheckCiHost; const ARoot, ASince: string; out ABase: string): Boolean;
+class function TCheckCi.Base(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: string): Boolean;
 var
   mCandidate: string;
 begin
@@ -280,7 +282,7 @@ begin
     begin
       Break;
     end;
-    Result := AHost.Git(ARoot, ['merge-base', 'HEAD', mCandidate], ABase);
+    Result := AGit(ARoot, ['merge-base', 'HEAD', mCandidate], ABase);
     ABase := Trim(ABase);
   end;
 end;
@@ -396,7 +398,7 @@ begin
     AResult.Error := cTexts[TCheckCiText.NoRepository].Fmt([ARequest.Folder]);
     Exit;
   end;
-  Result := BaseOf(AHost, ARoot, ARequest.Since, AResult.Since);
+  Result := TCheckCi.Base(AHost.Git, ARoot, ARequest.Since, AResult.Since);
   if not Result then
   begin
     AResult.Error := cTexts[TCheckCiText.NoBase].Text;

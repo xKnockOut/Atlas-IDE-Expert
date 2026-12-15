@@ -5052,6 +5052,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.ResolveAddress.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CheckCi.Plan.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CheckCi.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.GeneratedFiles.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.LeakGaps.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.ProjectIndex.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.DocServe.pas"/>
@@ -5074,6 +5075,7 @@
         <DCCReference Include="Application\Core\Core.Linter.ResolveAddress.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CheckCi.Plan.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CheckCi.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.GeneratedFiles.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.LeakGaps.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.RuntimeFiles.Tests.pas"/>

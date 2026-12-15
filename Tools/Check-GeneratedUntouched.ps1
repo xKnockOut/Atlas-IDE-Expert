@@ -25,12 +25,9 @@ $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $Root
 
-$Pure = @(& git ls-files -- 'Application/Source/Features/Mcp/Mcp.DocsIndexData.pas' 'Application/Source/Features/Rules/Rules.Catalog.Data*.pas' `
-    'Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.SchemaData.pas' `
-    'Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.PluginSchemaData.pas' `
-    'Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.ProfileData.pas' `
-    'Packages/Atlas.Common/Source/Configuration/Internals/Atlas.Common.Configuration.Internals.ScopeData.pas' `
-    'docs/Konfiguration.md' 'docs/en/Configuration.md' 'docs/Einstellungen.md' 'docs/en/Settings.md' 'docs/Regeln.md' 'docs/en/Rules.md')
+# Liste der erzeugten Dateien: Tools/CI/generated-files.json (dieselbe Quelle wie get_generated_files, #3855).
+$Table = Get-Content -Raw -Encoding utf8 (Join-Path $Root 'Tools/CI/generated-files.json') | ConvertFrom-Json
+$Pure = @(& git ls-files -- @($Table.files | ForEach-Object { $_.path }))
 $Mixed = @('README.md', 'README_DE.md', 'docs/features/en/Code-analysis.md', 'docs/features/de/Code-Analyse.md')
 
 if ($ListFiles) { $Pure; exit 0 }
