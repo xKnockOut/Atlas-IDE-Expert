@@ -11,7 +11,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.MoveClass;
+  Editing.MoveClass.Shared;
 
 type
   TOffsetRange = record
