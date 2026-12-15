@@ -3383,6 +3383,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.InlineHints.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Findings.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsView.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.NewCode.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.RelatedCells.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Places.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.PathTrace.pas"/>
@@ -3403,6 +3404,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.ProblemsUpdate.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsTypingHold.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.Findings.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.NewCode.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.FindingsRelated.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.RelatedCells.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.Places.Tests.pas"/>

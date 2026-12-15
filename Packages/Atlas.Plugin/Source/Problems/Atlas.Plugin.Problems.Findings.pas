@@ -35,6 +35,8 @@
 // - Fehler der IDE (#1819, problems.ideErrors): Die Befunde kommen aus
 //   WithIde des Speichers, abgeglichen mit Error Insight. Spalte „Quelle“
 //   (Atlas, Atlas + IDE, IDE) und Filter Origin (alle, nur Atlas, nur IDE).
+// - Nur neuer Code (#2374): Filter NewCode lässt nur Befunde in geänderten Zeilen durch
+//   (Atlas.Plugin.Problems.NewCode); die Zähler je Art folgen ihm, AllAges zählt ohne ihn („12 neu · 1 846 gesamt“).
 // - IAtlasBulkFixer (Atlas.Plugin.Problems.Contract): Vertrag der Sammelkorrektur
 //   (#1352) für das Modul Prüfregeln (#1455).
 
@@ -45,6 +47,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,
+  Atlas.Plugin.Problems.NewCode,
   Atlas.Plugin.Settings.Values;
 
 type
@@ -91,6 +94,9 @@ type
     ClosedFindings: Integer;
     /// <summary>Nicht geöffnete Units, deren Befunde problems.window.closedUnits = hidden ausblendet.</summary>
     HiddenUnits: Integer;
+    /// <summary>Sichtbare Befunde ohne den Filter „Nur neu“ (#2374): „gesamt“ neben „n neu“; ohne den Filter so viele
+    /// wie die sichtbaren Arten.</summary>
+    AllAges: Integer;
     function Total: Integer;
     function OfKind(AKind: TAtlasFindingKind): Integer;
   end;
@@ -122,11 +128,15 @@ type
     Origin: TAtlasFindingOrigin;
     /// <summary>Bereich „aktuelle Datei“.</summary>
     CurrentFile: string;
+    /// <summary>Nur neuer Code (#2374): nur Befunde, die geänderte Zeilen berühren; nil = alle.</summary>
+    NewCode: IAtlasNewCodeLines;
     /// <summary>Bereich „Projekt“ bzw. „Projektgruppe“: Dateien des Bereichs; nil = alle Dateien des
     /// Speichers.</summary>
     property Files: TArray<string> read FFiles write SetFiles;
     /// <summary>Alle Arten und Kategorien, Bereich Projektgruppe, ohne Compiler.</summary>
     class function Create: TAtlasFindingFilter; static;
+    /// <summary>Alles außer den Arten und „Nur neu“: für den Zähler „gesamt“ (#2374).</summary>
+    function MatchesAnyAge(const AFinding: TAtlasFinding): Boolean;
     /// <summary>Alles außer den Arten: für die Zähler auf den Umschaltern.</summary>
     function MatchesExceptKind(const AFinding: TAtlasFinding): Boolean;
     function Matches(const AFinding: TAtlasFinding): Boolean;
@@ -374,7 +384,7 @@ begin
     ExtractFileName(AFinding.FileName).ToLower.Contains(ANeedle);
 end;
 
-function TAtlasFindingFilter.MatchesExceptKind(const AFinding: TAtlasFinding): Boolean;
+function TAtlasFindingFilter.MatchesAnyAge(const AFinding: TAtlasFinding): Boolean;
 begin
   Result := Compiler or (AFinding.Category <> TAtlasFindingCategory.Compiler);
   Result := Result and (not OneCategory or (AFinding.Category = Category));
@@ -396,6 +406,12 @@ begin
   begin
     Result := Result and (TAtlasIdeErrors.OriginOf(AFinding.Problem) = TAtlasProblemOrigin.Ide);
   end;
+end;
+
+function TAtlasFindingFilter.MatchesExceptKind(const AFinding: TAtlasFinding): Boolean;
+begin
+  Result := MatchesAnyAge(AFinding) and ((NewCode = nil) or
+    NewCode.Touches(AFinding.FileName, AFinding.Problem.StartLine, AFinding.Problem.EndLine));
 end;
 
 function TAtlasFindingFilter.Matches(const AFinding: TAtlasFinding): Boolean;

@@ -3,7 +3,8 @@
 // Abdeckung des geänderten Codes (#2405) ohne VCL und Open Tools API: Hat ein Test die Zeilen ausgeführt, die ich
 // gerade geändert habe? (Vorbild: „patch coverage“ von Codecov.)
 // - Anfrage atlas/changedLines an den Server (geänderte Zeilen je Quelltext gegenüber der Basis der Einstellung
-//   problems.newCode.base, dieselbe Wahl wie „Nur neuer Code“, #2374) und die Antwort als Records.
+//   problems.newCode.base) und die Antwort liest Atlas.Plugin.Problems.NewCode, das auch „Nur neuer Code“ (#2374)
+//   der Atlas-Prüfung nutzt.
 // - Intersect schneidet die geänderten Zeilen einer Datei mit den Zeilen mit Code im Abdeckungsbericht: Nur
 //   ausführbare Zeilen zählen (Kommentare, Leerzeilen und `end;` ohne Code stehen nicht im Bericht). Zeilen zählen
 //   in der neuen Fassung der Datei, die der Server meldet: ein verschobener Block steht an seiner neuen Stelle, die
@@ -16,36 +17,13 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Text.Coverage;
+  Atlas.Text.Coverage,
+  Atlas.Plugin.Problems.NewCode;
 
 type
-  /// <summary>Zeilen von First bis Last, 0-basiert und einschließlich.</summary>
-  TAtlasPatchSpan = record
-    First: Integer;
-    Last: Integer;
-  end;
-
-  TAtlasPatchFile = record
-    /// <summary>Voller Pfad.</summary>
-    FileName: string;
-    /// <summary>Ganz neue Datei: Alle Zeilen sind neu.</summary>
-    Whole: Boolean;
-    Spans: TArray<TAtlasPatchSpan>;
-  end;
-
-  /// <summary>Antwort von atlas/changedLines.</summary>
-  TAtlasPatchChanges = record
-    /// <summary>"Git" oder "SVN".</summary>
-    Vcs: string;
-    /// <summary>uncommitted, branch oder days: die Basis, die galt.</summary>
-    Base: string;
-    /// <summary>Wogegen verglichen wurde: Hauptzweig, HEAD, BASE, Commit oder Datum.</summary>
-    Ref: string;
-    /// <summary>Die verlangte Basis gab es nicht (SVN kennt keinen Abzweig); Base ist die, die galt.</summary>
-    Substituted: Boolean;
-    Days: Integer;
-    Files: TArray<TAtlasPatchFile>;
-  end;
+  TAtlasPatchSpan = Atlas.Plugin.Problems.NewCode.TAtlasChangedSpan;
+  TAtlasPatchFile = Atlas.Plugin.Problems.NewCode.TAtlasChangedFile;
+  TAtlasPatchChanges = Atlas.Plugin.Problems.NewCode.TAtlasChangedAnswer;
 
   /// <summary>Abdeckung des geänderten Codes einer Datei.</summary>
   TAtlasPatchUnit = record
@@ -82,17 +60,10 @@ type
 
   TAtlasPatchCoverage = class
   public const
-    cMethod = 'atlas/changedLines';
     /// <summary>So viele Zeilen ohne Code (geändert, etwa ein Kommentar oder `end;`) verbinden zwei nicht abgedeckte
     /// Zeilen noch zu einem Bereich.</summary>
     cJoinGap = 2;
   public
-    /// <summary>Parameter der Anfrage als JSON: eine Datei des Arbeitsbereichs, Basis (uncommitted, branch, days),
-    /// Tage und ob Nicht-Übertragenes mitzählt.</summary>
-    class function Params(const AUri, ABase: string; ADays: Integer; AIncludeUncommitted: Boolean): string; static;
-    /// <summary>Antwort lesen; False, wenn sie kein Objekt ist. AUriToPath macht aus einer URI den Pfad.</summary>
-    class function FromJson(const AJson: string; const AUriToPath: TFunc<string, string>;
-      out AChanges: TAtlasPatchChanges): Boolean; static;
     /// <summary>Schnittmenge der geänderten Zeilen ASpans mit den Zeilen mit Code ALines (ab 1, aufsteigend).
     /// </summary>
     class function Intersect(const ALines: TArray<TCoverageLine>;
@@ -106,8 +77,7 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.Generics.Defaults,
-  System.JSON;
+  System.Generics.Defaults;
 
 { TAtlasPatchUnit }
 
@@ -133,108 +103,10 @@ end;
 
 { TAtlasPatchCoverage }
 
-class function TAtlasPatchCoverage.Params(const AUri, ABase: string; ADays: Integer;
-  AIncludeUncommitted: Boolean): string;
-var
-  mParams, mDocument: TJSONObject;
-begin
-  mParams := TJSONObject.Create;
-  try
-    mDocument := TJSONObject.Create;
-    mDocument.AddPair('uri', AUri);
-    mParams.AddPair('textDocument', mDocument);
-    mParams.AddPair('base', ABase);
-    mParams.AddPair('days', TJSONNumber.Create(ADays));
-    mParams.AddPair('includeUncommitted', TJSONBool.Create(AIncludeUncommitted));
-    Result := mParams.ToJSON;
-  finally
-    mParams.Free;
-  end;
-end;
-
-function SpansOf(AEntry: TJSONObject): TArray<TAtlasPatchSpan>;
-var
-  mSpans: TJSONArray;
-  mItem: TJSONValue;
-  mSpan: TAtlasPatchSpan;
-begin
-  Result := nil;
-  if not AEntry.TryGetValue<TJSONArray>('spans', mSpans) then
-  begin
-    Exit;
-  end;
-  for mItem in mSpans do
-  begin
-    if (mItem is TJSONArray) and (TJSONArray(mItem).Count = 2) then
-    begin
-      mSpan.First := TJSONArray(mItem).Items[0].GetValue<Integer>;
-      mSpan.Last := TJSONArray(mItem).Items[1].GetValue<Integer>;
-      Result := Result + [mSpan];
-    end;
-  end;
-end;
-
-function FileOf(AEntry: TJSONObject; const AUriToPath: TFunc<string, string>): TAtlasPatchFile;
-begin
-  Result := Default(TAtlasPatchFile);
-  Result.FileName := AEntry.GetValue<string>('uri', '');
-  if Assigned(AUriToPath) then
-  begin
-    Result.FileName := AUriToPath(Result.FileName);
-  end;
-  Result.Whole := AEntry.GetValue<Boolean>('whole', False);
-  Result.Spans := SpansOf(AEntry);
-end;
-
-class function TAtlasPatchCoverage.FromJson(const AJson: string; const AUriToPath: TFunc<string, string>;
-  out AChanges: TAtlasPatchChanges): Boolean;
-var
-  mValue, mItem: TJSONValue;
-  mRoot: TJSONObject;
-  mFiles: TJSONArray;
-begin
-  AChanges := Default(TAtlasPatchChanges);
-  mValue := TJSONObject.ParseJSONValue(AJson);
-  try
-    Result := mValue is TJSONObject;
-    if not Result then
-    begin
-      Exit;
-    end;
-    mRoot := TJSONObject(mValue);
-    AChanges.Vcs := mRoot.GetValue<string>('vcs', '');
-    AChanges.Base := mRoot.GetValue<string>('base', '');
-    AChanges.Ref := mRoot.GetValue<string>('ref', '');
-    AChanges.Substituted := mRoot.GetValue<Boolean>('substituted', False);
-    AChanges.Days := mRoot.GetValue<Integer>('days', 0);
-    if mRoot.TryGetValue<TJSONArray>('files', mFiles) then
-    begin
-      for mItem in mFiles do
-      begin
-        if mItem is TJSONObject then
-        begin
-          AChanges.Files := AChanges.Files + [FileOf(TJSONObject(mItem), AUriToPath)];
-        end;
-      end;
-    end;
-  finally
-    mValue.Free;
-  end;
-end;
-
 /// <summary>Liegt Zeile ALine in einem der Bereiche?</summary>
 function InSpans(const ASpans: TArray<TAtlasPatchSpan>; ALine: Integer): Boolean;
-var
-  mSpan: TAtlasPatchSpan;
 begin
-  Result := False;
-  for mSpan in ASpans do
-  begin
-    if (ALine >= mSpan.First) and (ALine <= mSpan.Last) then
-    begin
-      Result := True;
-    end;
-  end;
+  Result := TAtlasChangedLines.Overlaps(ASpans, ALine, ALine);
 end;
 
 /// <summary>Sind alle Zeilen von AFirst bis ALast geändert (ohne Lücke)? Ein leerer Bereich zählt als ja.</summary>
