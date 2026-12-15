@@ -499,7 +499,7 @@ begin
     TLinterOutput.Error(TCoChange.NoBaseNotice);
     Exit;
   end;
-  for mFile in TCoChange.CheckedFiles(FSettings.CoChange, FRulesRoot, FGit.Files) do
+  for mFile in TCoChange.CheckedFiles(FSettings, FRulesRoot, FGit.Files) do
   begin
     mKept := mFile;
     mKept.Findings := FFilter.Apply(mFile.Findings);

@@ -40,9 +40,10 @@ type
       TArray<TCoChangeMiss>; static;
     /// <summary>Meldung des Befunds: A geändert, die fehlenden Muster nicht, Grund und Index der Regel.</summary>
     class function MessageOf(const AMiss: TCoChangeMiss): string; static;
-    /// <summary>Befunde co-change-missing (Warnung) je geänderter Datei A; AChanged sind volle Pfade, ARoot der Ordner
-    /// der Konfiguration.</summary>
-    class function CheckedFiles(const ARules: TArray<TCoChangeRule>; const ARoot: string;
+    /// <summary>Befunde co-change-missing je geänderter Datei A nach ASettings.CoChange, mit dem Schweregrad aus
+    /// ASettings.Rules (Vorgabe Warnung, off: keine); AChanged sind volle Pfade, ARoot der Ordner der Konfiguration.
+    /// </summary>
+    class function CheckedFiles(const ASettings: TServerSettings; const ARoot: string;
       const AChanged: TArray<string>): TArray<TCheckedFile>; static;
     /// <summary>Hinweis, wenn coChange Regeln hat, die Prüfung aber keine Basis zum Vergleich.</summary>
     class function NoBaseNotice: string; static;
@@ -173,18 +174,24 @@ begin
   end;
 end;
 
-class function TCoChange.CheckedFiles(const ARules: TArray<TCoChangeRule>; const ARoot: string;
+class function TCoChange.CheckedFiles(const ASettings: TServerSettings; const ARoot: string;
   const AChanged: TArray<string>): TArray<TCheckedFile>;
 var
   mMiss: TCoChangeMiss;
   mFinding: TRuleFinding;
   mSlots: TDictionary<string, Integer>;
   mSlot: Integer;
+  mSeverity: TRuleSeverity;
 begin
   Result := nil;
+  mSeverity := ASettings.RuleSeverity(cRuleId, TRuleSeverity.Warning);
+  if mSeverity = TRuleSeverity.Off then
+  begin
+    Exit;
+  end;
   mSlots := TDictionary<string, Integer>.Create;
   try
-    for mMiss in Misses(ARules, RelativePaths(ARoot, AChanged)) do
+    for mMiss in Misses(ASettings.CoChange, RelativePaths(ARoot, AChanged)) do
     begin
       if not mSlots.TryGetValue(mMiss.Path, mSlot) then
       begin
@@ -198,7 +205,7 @@ begin
       mFinding := Default(TRuleFinding);
       mFinding.RuleId := cRuleId;
       mFinding.Message := MessageOf(mMiss);
-      mFinding.Severity := TRuleSeverity.Warning;
+      mFinding.Severity := mSeverity;
       mFinding.Confidence := TRuleConfidence.High;
       Result[mSlot].Findings := Result[mSlot].Findings + [mFinding];
     end;

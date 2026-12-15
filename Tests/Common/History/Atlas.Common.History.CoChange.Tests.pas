@@ -35,6 +35,8 @@ type
     procedure FilesOutsideTheRootAreIgnored;
     [Test]
     procedure NoBaseNoticeNamesTheOptions;
+    [Test]
+    procedure RuleSettingSetsSeverityOrTurnsOff;
   end;
 
 implementation
@@ -60,6 +62,26 @@ begin
   end;
   Result.MatchAll := AMatchAll;
   Result.Why := AWhy;
+end;
+
+/// <summary>Einstellungen mit ARules und dem Schweregrad ASeverity für co-change-missing ('' = Vorgabe).</summary>
+function SettingsWith(const ARules: TArray<TCoChangeRule>; const ASeverity: string): TServerSettings;
+var
+  mRule: TRuleSetting;
+begin
+  Result := TServerSettings.Default;
+  Result.CoChange := ARules;
+  if ASeverity <> '' then
+  begin
+    mRule := Default(TRuleSetting);
+    mRule.Id := TCoChange.cRuleId;
+    mRule.Severity := TRuleSeverity.Off;
+    if ASeverity = 'error' then
+    begin
+      mRule.Severity := TRuleSeverity.Error;
+    end;
+    Result.Rules := [mRule];
+  end;
 end;
 
 function Paths(const APaths: array of string): TArray<string>;
@@ -172,8 +194,8 @@ var
   mFiles: TArray<TCheckedFile>;
 begin
   mRoot := TPath.Combine(TPath.GetTempPath, 'cochange');
-  mFiles := TCoChange.CheckedFiles([Rule('README.md', ['README_DE.md']), Rule('*.md', ['docs'])], mRoot,
-    Paths([TPath.Combine(mRoot, 'README.md')]));
+  mFiles := TCoChange.CheckedFiles(SettingsWith([Rule('README.md', ['README_DE.md']), Rule('*.md', ['docs'])], ''),
+    mRoot, Paths([TPath.Combine(mRoot, 'README.md')]));
   Assert.AreEqual(1, Integer(Length(mFiles)), 'eine Datei, zwei Befunde');
   Assert.AreEqual('README.md', mFiles[0].Path);
   Assert.AreEqual(TPath.Combine(mRoot, 'README.md'), mFiles[0].FullPath);
@@ -190,8 +212,22 @@ var
   mRoot: string;
 begin
   mRoot := TPath.Combine(TPath.GetTempPath, 'cochange');
-  Assert.AreEqual(0, Integer(Length(TCoChange.CheckedFiles([Rule('**', ['nie.txt'])], mRoot,
+  Assert.AreEqual(0, Integer(Length(TCoChange.CheckedFiles(SettingsWith([Rule('**', ['nie.txt'])], ''), mRoot,
     Paths([TPath.Combine(TPath.GetTempPath, 'anders.pas')])))));
+end;
+
+procedure TCoChangeTests.RuleSettingSetsSeverityOrTurnsOff;
+var
+  mRoot: string;
+  mFiles: TArray<TCheckedFile>;
+begin
+  mRoot := TPath.Combine(TPath.GetTempPath, 'cochange');
+  mFiles := TCoChange.CheckedFiles(SettingsWith([Rule('a.pas', ['b.pas'])], 'error'), mRoot,
+    Paths([TPath.Combine(mRoot, 'a.pas')]));
+  Assert.AreEqual(1, Integer(Length(mFiles)));
+  Assert.AreEqual(Ord(TRuleSeverity.Error), Ord(mFiles[0].Findings[0].Severity));
+  Assert.AreEqual(0, Integer(Length(TCoChange.CheckedFiles(SettingsWith([Rule('a.pas', ['b.pas'])], 'off'), mRoot,
+    Paths([TPath.Combine(mRoot, 'a.pas')])))), 'Regel aus');
 end;
 
 procedure TCoChangeTests.NoBaseNoticeNamesTheOptions;
