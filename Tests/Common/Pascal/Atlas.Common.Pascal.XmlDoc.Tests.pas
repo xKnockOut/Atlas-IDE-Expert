@@ -61,6 +61,9 @@ type
     procedure ParseLeavesBodyLineUnset;
     [Test]
     procedure InheritKeepsBodyOrigin;
+    /// <summary>Reine Hilfen aus Atlas.Common.Pascal.XmlDoc.Shared (#3901).</summary>
+    [Test]
+    procedure SharedHelpersWithoutFacade;
   end;
 
   [TestFixture]
@@ -88,7 +91,8 @@ uses
   Lsp.Completion.Details,
   Atlas.Common.Pascal.XmlDoc.Parser,
   Atlas.Common.Pascal.XmlDoc.PasDoc,
-  Atlas.Common.Pascal.XmlDoc.Text;
+  Atlas.Common.Pascal.XmlDoc.Text,
+  Atlas.Common.Pascal.XmlDoc.Shared;
 
 const
   cListeFile = 'C:\P\Liste.pas';
@@ -586,6 +590,33 @@ begin
   finally
     mDetails.Free;
   end;
+end;
+
+procedure TXmlDocTests.SharedHelpersWithoutFacade;
+var
+  mSections: TArray<TXmlDocSection>;
+  mKind: TXmlDocSectionKind;
+begin
+  SetLength(mSections, 2);
+  mSections[0].Kind := TXmlDocSectionKind.Summary;
+  mSections[0].Runs := [TXmlDocRun.Create(TXmlDocRunKind.Text, 'Kurz'), TXmlDocRun.Create(TXmlDocRunKind.Paragraph, ''),
+    TXmlDocRun.Create(TXmlDocRunKind.Code, 'X')];
+  mSections[1].Kind := TXmlDocSectionKind.Param;
+  mSections[1].Name := 'AWert';
+  Assert.AreEqual(1, XmlDocSectionIndex(mSections, TXmlDocSectionKind.Param, 'awert'));
+  Assert.AreEqual(0, XmlDocSectionIndex(mSections, TXmlDocSectionKind.Summary, ''));
+  Assert.AreEqual(-1, XmlDocSectionIndex(mSections, TXmlDocSectionKind.Returns, ''));
+  Assert.AreEqual('Kurz'#10'X', XmlDocRunsText(mSections[0].Runs));
+  Assert.AreEqual('Kurz'#10'X', mSections[0].Text);
+  Assert.AreEqual('TList<T>', XmlDocNormalizeCref(' T:TList{T} '));
+  Assert.IsTrue(XmlDocIsDocTag('SeeAlso'));
+  Assert.IsFalse(XmlDocIsDocTag('TList'));
+  Assert.AreEqual(9, XmlDocTypeArgumentsStop('TList<T> x', 6));
+  Assert.AreEqual(0, XmlDocTypeArgumentsStop('Text<b>fett</b>', 5));
+  Assert.AreEqual('typeparam', XmlDocSectionName(TXmlDocSectionKind.TypeParam));
+  Assert.IsTrue(XmlDocTryParseSectionName('Returns', mKind));
+  Assert.AreEqual(Ord(TXmlDocSectionKind.Returns), Ord(mKind));
+  Assert.IsFalse(XmlDocTryParseSectionName('para', mKind));
 end;
 
 initialization
