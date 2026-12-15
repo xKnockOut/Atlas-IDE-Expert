@@ -35,8 +35,8 @@
 //   mit Stelle in DirectiveSites, für die Compiler-Schalter an einer Stelle
 //   (#558).
 //
-// Teile: der Lauf in Atlas.Common.Pascal.Preprocessor.Run, Gemeinsames (Schalternamen, Provider, Einstellungen
-// des Auswerters) in Atlas.Common.Pascal.Preprocessor.Shared.
+// Teile: der Lauf in Atlas.Common.Pascal.Preprocessor.Run, Gemeinsames (Ergebnistypen, Schalternamen, Provider,
+// Einstellungen des Auswerters) in Atlas.Common.Pascal.Preprocessor.Shared.
 
 interface
 
@@ -46,115 +46,22 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract;
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.Preprocessor.Shared;
 
 type
-  TIncludeResolver = Atlas.Common.Pascal.Contract.TIncludeResolver;
-
-  /// <summary>Ausgewertete $IF-, $ELSEIF- oder $IFOPT-Direktive (#847).</summary>
-  TConditionCheck = record
-    FileIndex: Integer;
-    /// <summary>Bereich der Direktive.</summary>
-    Range: TTextRange;
-    /// <summary>IF, ELSEIF oder IFOPT.</summary>
-    Directive: string;
-    Expression: string;
-    Value: TConditionValue;
-    Parts: TArray<TConditionPart>;
-  end;
-
-  TPreprocessorOptions = record
-    Defines: TArray<string>;
-    CompilerVersion: Double;
-    RTLVersion: Double;
-    /// <summary>Weitere Konstanten für $IF als Name=Wert.</summary>
-    Constants: TArray<TPair<string, Double>>;
-    FileName: string;
-    ResolveInclude: TIncludeResolver;
-    Declared: TDeclaredFunc;
-    MaxIncludeDepth: Integer;
-    class function Default: TPreprocessorOptions; static;
-  end;
-
-  /// <summary>Art eines Präprozessor-Befunds; Include-Probleme werden in Diagnosen unterschieden (#264).</summary>
-  TPreprocessorIssueKind = (General, IncludeMissing, IncludeCycle);
-
-  TPreprocessorIssue = record
-    Kind: TPreprocessorIssueKind;
-    FileIndex: Integer;
-    Range: TTextRange;
-    /// <summary>Bereich der $I-Direktive in der Hauptdatei, über die der Befund erreicht wurde;
-    /// bei FileIndex = 0 gleich Range.</summary>
-    RootRange: TTextRange;
-    Message: string;
-  end;
-
-  TInactiveRange = record
-    FileIndex: Integer;
-    Range: TTextRange;
-  end;
-
-  /// <summary>Zweig eines $IFDEF/$IF (#476): Bereich, Bedingung als Text ("WIN64", "not MSWINDOWS",
-  /// bei Verschachtelung "DEBUG und WIN64") und ob er unter den aktuellen Symbolen gilt.</summary>
-  TConditionalRange = record
-    FileIndex: Integer;
-    Range: TTextRange;
-    Condition: string;
-    Active: Boolean;
-    /// <summary>Gilt nur vielleicht (#3133): Die Bedingung oder die eines Vorgängers bzw. Elternzweigs ist
-    /// unbekannt.</summary>
-    Uncertain: Boolean;
-  end;
-
-  /// <summary>Wirksames $DEFINE bzw. $UNDEF (#102), in Reihenfolge der Verarbeitung. RootPos ist die Stelle in der
-  /// Hauptdatei: die Direktive selbst oder die $I-Direktive, über die die Include-Datei eingebunden ist.</summary>
-  TDefineSite = record
-    FileIndex: Integer;
-    Range: TTextRange;
-    RootPos: TTextPosition;
-    Name: string;
-    Undefine: Boolean;
-  end;
-
-  /// <summary>Wirksame Direktive außer Bedingungen, $DEFINE, $UNDEF und $I (#558), in Reihenfolge der
-  /// Verarbeitung; RootPos wie bei TDefineSite. Body: Inhalt ohne "{$" und "}".</summary>
-  TDirectiveSite = record
-    FileIndex: Integer;
-    Range: TTextRange;
-    RootPos: TTextPosition;
-    Body: string;
-  end;
-
-  /// <summary>Aufgelöstes {$I} der Hauptdatei (#3139): Bereich der Direktive und ihre Token in Tokens (auch aus
-  /// darin eingebundenen Dateien).</summary>
-  TIncludeSite = record
-    Range: TTextRange;
-    FirstToken: Integer;
-    TokenCount: Integer;
-  end;
-
-  TPreprocessorResult = record
-    /// <summary>Aktive Token ohne die verarbeiteten Direktiven.</summary>
-    Tokens: TArray<TPascalToken>;
-    /// <summary>Je Token der Index in Files.</summary>
-    FileIndexes: TArray<Integer>;
-    /// <summary>Files[0] ist die Hauptdatei, danach die Include-Dateien.</summary>
-    Files: TArray<string>;
-    InactiveRanges: TArray<TInactiveRange>;
-    /// <summary>Alle Zweige mit Bedingung, deren übergeordneter Zweig gilt (#476).</summary>
-    Conditionals: TArray<TConditionalRange>;
-    Issues: TArray<TPreprocessorIssue>;
-    /// <summary>Symbole am Ende der Datei (nach $DEFINE/$UNDEF).</summary>
-    Defines: TArray<string>;
-    /// <summary>Wirksame $DEFINE und $UNDEF, auch aus Include-Dateien (#102).</summary>
-    DefineSites: TArray<TDefineSite>;
-    /// <summary>Ausgewertete Bedingungen unter geltendem Elternzweig (#847).</summary>
-    Checks: TArray<TConditionCheck>;
-    /// <summary>Übrige wirksame Direktiven, auch aus Include-Dateien (#558).</summary>
-    DirectiveSites: TArray<TDirectiveSite>;
-    /// <summary>Aufgelöste {$I} der Hauptdatei in Reihenfolge (#3139).</summary>
-    IncludeSites: TArray<TIncludeSite>;
-  end;
+  // Typen stehen in Atlas.Common.Pascal.Preprocessor.Shared; hier für Aufrufer erreichbar.
+  TIncludeResolver = Atlas.Common.Pascal.Preprocessor.Shared.TIncludeResolver;
+  TConditionCheck = Atlas.Common.Pascal.Preprocessor.Shared.TConditionCheck;
+  TPreprocessorOptions = Atlas.Common.Pascal.Preprocessor.Shared.TPreprocessorOptions;
+  TPreprocessorIssueKind = Atlas.Common.Pascal.Preprocessor.Shared.TPreprocessorIssueKind;
+  TPreprocessorIssue = Atlas.Common.Pascal.Preprocessor.Shared.TPreprocessorIssue;
+  TInactiveRange = Atlas.Common.Pascal.Preprocessor.Shared.TInactiveRange;
+  TConditionalRange = Atlas.Common.Pascal.Preprocessor.Shared.TConditionalRange;
+  TDefineSite = Atlas.Common.Pascal.Preprocessor.Shared.TDefineSite;
+  TDirectiveSite = Atlas.Common.Pascal.Preprocessor.Shared.TDirectiveSite;
+  TIncludeSite = Atlas.Common.Pascal.Preprocessor.Shared.TIncludeSite;
+  TPreprocessorResult = Atlas.Common.Pascal.Preprocessor.Shared.TPreprocessorResult;
 
   TPascalPreprocessor = record
   public
@@ -232,22 +139,7 @@ uses
   System.StrUtils,
   Atlas.Text.Defines,
   Atlas.Common.Pascal.Preprocessor.Expressions,
-  Atlas.Common.Pascal.Preprocessor.Shared,
   Atlas.Common.Pascal.Preprocessor.Run;
-
-{ TPreprocessorOptions }
-
-class function TPreprocessorOptions.Default: TPreprocessorOptions;
-begin
-  Result.Defines := nil;
-  Result.CompilerVersion := 0;
-  Result.RTLVersion := 0;
-  Result.Constants := nil;
-  Result.FileName := '';
-  Result.ResolveInclude := nil;
-  Result.Declared := nil;
-  Result.MaxIncludeDepth := 16;
-end;
 
 { TPascalPreprocessor }
 
@@ -264,58 +156,8 @@ begin
 end;
 
 class function TPascalPreprocessor.PlatformOf(const ADefines: TArray<string>): string;
-
-  function Has(const AName: string): Boolean;
-  var
-    mDefine: string;
-  begin
-    for mDefine in ADefines do
-    begin
-      if SameText(Trim(mDefine), AName) then
-      begin
-        Exit(True);
-      end;
-    end;
-    Result := False;
-  end;
-
 begin
-  if Has('WIN64') then
-  begin
-    Result := 'Win64';
-  end
-  else if Has('WIN32') then
-  begin
-    Result := 'Win32';
-  end
-  else if Has('LINUX64') then
-  begin
-    Result := 'Linux64';
-  end
-  else if Has('MACOS64') and Has('CPUARM64') then
-  begin
-    Result := 'OSXARM64';
-  end
-  else if Has('MACOS64') and not Has('IOS') then
-  begin
-    Result := 'OSX64';
-  end
-  else if Has('IOS64') then
-  begin
-    Result := 'iOSDevice64';
-  end
-  else if Has('ANDROID64') then
-  begin
-    Result := 'Android64';
-  end
-  else if Has('ANDROID') then
-  begin
-    Result := 'Android';
-  end
-  else
-  begin
-    Result := '';
-  end;
+  Result := Atlas.Common.Pascal.Preprocessor.Shared.PreprocessorPlatformOf(ADefines);
 end;
 
 /// <summary>"+" bzw. "-" zum Wert einer Schaltereigenschaft der .dproj (true/false; DCC_DebugInformation auch
@@ -372,20 +214,8 @@ begin
 end;
 
 class function TPascalPreprocessor.CompilerVersionFromDefines(const ADefines: TArray<string>): Double;
-var
-  mDefine, mDigits: string;
-  mNumber: Integer;
 begin
-  for mDefine in ADefines do
-  begin
-    mDigits := Trim(mDefine);
-    if (Length(mDigits) > 3) and SameText(Copy(mDigits, 1, 3), 'VER') and
-      TryStrToInt(Copy(mDigits, 4, MaxInt), mNumber) and (mNumber > 0) then
-    begin
-      Exit(mNumber / 10);
-    end;
-  end;
-  Result := 0;
+  Result := Atlas.Common.Pascal.Preprocessor.Shared.CompilerVersionFromDefines(ADefines);
 end;
 
 class function TPascalPreprocessor.EditorOptions(const ADefines: TArray<string>): TPreprocessorOptions;
@@ -538,25 +368,13 @@ begin
 end;
 
 class function TPascalPreprocessor.IsSwitchEntry(const ADefine: string): Boolean;
-var
-  mText: string;
 begin
-  mText := Trim(ADefine);
-  Result := (mText <> '') and (mText[1] = '$');
+  Result := Atlas.Common.Pascal.Preprocessor.Shared.IsSwitchEntry(ADefine);
 end;
 
 class function TPascalPreprocessor.SwitchProperty(ALetter: Char): string;
-var
-  mSwitchName: TSwitchName;
 begin
-  for mSwitchName in cSwitchNames do
-  begin
-    if mSwitchName.Letter = UpCase(ALetter) then
-    begin
-      Exit(mSwitchName.Prop);
-    end;
-  end;
-  Result := '';
+  Result := Atlas.Common.Pascal.Preprocessor.Shared.SwitchProperty(ALetter);
 end;
 
 class function TPascalPreprocessor.LongSwitchLetter(const AName: string; out ALetter: Char): Boolean;
@@ -678,15 +496,7 @@ end;
 
 class function TPascalPreprocessor.ProductName(ACompilerVersion: Double): string;
 begin
-  // Ab Delphi 11 (CompilerVersion 35) zählt die Hauptversion mit; davor nur die Zahl.
-  if ACompilerVersion >= 35 then
-  begin
-    Result := Format('Delphi %d', [Trunc(ACompilerVersion) - 24]);
-  end
-  else
-  begin
-    Result := 'CompilerVersion ' + FloatToStr(ACompilerVersion, TFormatSettings.Invariant);
-  end;
+  Result := Atlas.Common.Pascal.Preprocessor.Shared.PreprocessorProductName(ACompilerVersion);
 end;
 
 class function TPascalPreprocessor.IncludeFileOf(const ADirective: string; out AName: string): Boolean;

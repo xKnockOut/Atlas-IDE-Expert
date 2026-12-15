@@ -128,51 +128,6 @@
       "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
     },
     {
-      "path": "Source/Pascal/Atlas.Common.Pascal.Preprocessor.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "2dee7c1c",
-      "count": 1,
-      "routine": "implementation",
-      "context": "22f8d645",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.Preprocessor.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "bdf1ddb5",
-      "count": 1,
-      "routine": "implementation",
-      "context": "232a3efc",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.Preprocessor.Run.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "a6f1b980",
-      "count": 1,
-      "routine": "implementation",
-      "context": "4e73a82c",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.Preprocessor.Run.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "97bcbc85",
-      "count": 1,
-      "routine": "interface",
-      "context": "a0acd868",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.Preprocessor.Shared.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "97bcbc85",
-      "count": 1,
-      "routine": "interface",
-      "context": "670779fd",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
       "path": "Source/Pascal/Atlas.Common.Pascal.VersionBranches.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "f386a8f2",
