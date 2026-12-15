@@ -44,6 +44,9 @@ type
     procedure RewritesCalls;
     [Test]
     procedure PluralNames;
+    /// <summary>Abschnittsnamen aus Editing.PropertyFromAccessors.Shared (#3901).</summary>
+    [Test]
+    procedure SectionNames;
     /// <summary>At liest nur die Klasse, die die Zeile enthält: Treffer in der zweiten Klasse, nichts außerhalb.
     /// </summary>
     [Test]
@@ -62,7 +65,8 @@ uses
   Atlas.Tests.SourceText,
   Editing.PropertyFromAccessors.Calls,
   Editing.PropertyFromAccessors.Reader,
-  Editing.PropertyFromAccessors.Writer;
+  Editing.PropertyFromAccessors.Writer,
+  Editing.PropertyFromAccessors.Shared;
 
 const
   cPanel =
@@ -465,6 +469,14 @@ begin
   Assert.AreEqual('Keys', TPropertyFromAccessors.Plural('Key'));
   Assert.AreEqual('Boxes', TPropertyFromAccessors.Plural('Box'));
   Assert.AreEqual('Matches', TPropertyFromAccessors.Plural('Match'));
+end;
+
+procedure TPropertyFromAccessorsTests.SectionNames;
+begin
+  Assert.AreEqual('private', SectionName(TMemberSection.Private_));
+  Assert.AreEqual('protected', SectionName(TMemberSection.Protected_));
+  Assert.AreEqual('public', SectionName(TMemberSection.Public_));
+  Assert.AreEqual('published', SectionName(TMemberSection.Published_));
 end;
 
 procedure TPropertyFromAccessorsTests.AtFindsOnlyClassAtLine;

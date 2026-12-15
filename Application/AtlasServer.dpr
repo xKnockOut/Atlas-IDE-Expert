@@ -738,6 +738,7 @@ uses
   Editing.PropertyFromAccessors in 'Source\Features\Editing\Editing.PropertyFromAccessors.pas',
   Editing.PropertyFromAccessors.Writer in 'Source\Features\Editing\Editing.PropertyFromAccessors.Writer.pas',
   Editing.PropertyFromAccessors.Reader in 'Source\Features\Editing\Editing.PropertyFromAccessors.Reader.pas',
+  Editing.PropertyFromAccessors.Shared in 'Source\Features\Editing\Editing.PropertyFromAccessors.Shared.pas',
   Editing.PropertyFromAccessors.Calls in 'Source\Features\Editing\Editing.PropertyFromAccessors.Calls.pas',
   Editing.PropertyFromAccessors.Protocol in 'Source\Features\Editing\Editing.PropertyFromAccessors.Protocol.pas',
   Editing.ExtractInterface in 'Source\Features\Editing\Editing.ExtractInterface.pas',
