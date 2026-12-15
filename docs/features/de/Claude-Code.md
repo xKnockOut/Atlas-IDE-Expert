@@ -4,7 +4,7 @@ Zurück zum [README](../../../README_DE.md)
 
 ## MCP-Werkzeuge
 
-Der Server bietet Claude Code 63 MCP-Werkzeuge, jeweils mit Vorschau:
+Der Server bietet Claude Code 65 MCP-Werkzeuge, jeweils mit Vorschau:
 
 - **Code verstehen:**
   - Symbole suchen
@@ -14,6 +14,7 @@ Der Server bietet Claude Code 63 MCP-Werkzeuge, jeweils mit Vorschau:
   - Hotspots und Änderungskopplung aus dem Git- oder SVN-Verlauf finden (`get_hotspots`)
   - Geschichte einer Methode über Umbenennen und Verschieben verfolgen, mit Issues (`get_symbol_history`)
   - Commits finden, in denen ein Text dazukam oder verschwand (`search_history`)
+  - den Commit finden, der einen Test rot gemacht hat (`find_breaking_commit`)
   - den kürzesten Weg zwischen zwei Symbolen oder Units finden (`find_path`)
   - Deklarationen samt Begründungskommentaren (`get_rationale`) und Typ- und Aufrufhierarchien lesen
   - die Auswirkungen einer Änderung ermitteln (`get_impact`)
