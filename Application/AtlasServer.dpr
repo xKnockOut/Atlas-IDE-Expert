@@ -1039,6 +1039,7 @@ uses
   Lsp.UpcomingConditions in 'Source\Features\Lsp\Lsp.UpcomingConditions.pas',
   Mcp.BatchTool in 'Source\Features\Mcp\Mcp.BatchTool.pas',
   Mcp.BuildTools in 'Source\Features\Mcp\Mcp.BuildTools.pas',
+  Mcp.ChangeCheck in 'Source\Features\Mcp\Mcp.ChangeCheck.pas',
   Mcp.CheckTools in 'Source\Features\Mcp\Mcp.CheckTools.pas',
   Mcp.CodeTools in 'Source\Features\Mcp\Mcp.CodeTools.pas',
   Mcp.ReferenceReport in 'Source\Features\Mcp\Mcp.ReferenceReport.pas',

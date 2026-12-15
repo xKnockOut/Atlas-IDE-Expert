@@ -1113,6 +1113,7 @@ Mcp.ValueReport.Tests
 Mcp.OutputReport.Tests
 Mcp.IndexTools.Tests
 Mcp.CodeTools.Tests
+Mcp.ChangeCheck.Tests
 Mcp.ExtractTools.Tests
 Editing.Providers.Extract.Tests
 Adapters.Mcp.Extract.Tests

@@ -11,6 +11,7 @@
 // erst die sicheren, dann die erschlossenen mit Grund.
 // get_impact (#1120): Auswirkungen einer Änderung nach Ebenen samt betroffenen
 // Tests, als Text oder als JSON wie atlas/impact.
+// check_changes (#3923) prüft mit OverIndex gegen eine Überlagerung des Index.
 
 interface
 
@@ -48,7 +49,6 @@ type
     function LineText(const AFileName: string; ALine: Integer): string;
     function SettingsOf(const AFileName: string): TReferenceSettings;
     function FindReferences(const ALocation: TSymbolLocation; const AText: string): TArray<TReferenceLocation>;
-    function CheckedText(const AFileName, AText: string; AStartLine, AEndLine: Integer): string;
     function UnresolvedOf(const AFileName, AText: string; const ASource: TPascalSource): TArray<TUnresolvedName>;
   public
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
@@ -81,6 +81,17 @@ type
     /// </summary>
     function CheckCode(const AScope: TMcpRuleScope; const AFileName, AText: string; AStartLine,
       AEndLine: Integer): string;
+    /// <summary>Neuer Inhalt von AFileName wie bei check_code: AText selbst oder mit AStartLine &gt; 0 der
+    /// gespeicherte Text mit AText statt der Zeilen AStartLine..AEndLine; EMcpToolError, wenn die Datei dafür nicht
+    /// lesbar ist.</summary>
+    function CheckedText(const AFileName, AText: string; AStartLine, AEndLine: Integer): string;
+    /// <summary>check_changes (#3923): neue Werkzeuge mit denselben Quellen über AIndex (einer Überlagerung des
+    /// Index). Units, die das Nachladen in den eigenen Index bringt, übernehmen sie nach AIndex; Units, die AIndex
+    /// schon hat, bleiben. Der Aufrufer gibt das Ergebnis frei.</summary>
+    function OverIndex(const AIndex: ISymbolIndex): TMcpCodeTools;
+    /// <summary>Nicht auflösbare Bezeichner in AText als Inhalt von AFileName wie bei check_code; leer, wenn der
+    /// Index die Unit System nicht kennt.</summary>
+    function UnresolvedNames(const AFileName, AText: string): TArray<TUnresolvedName>;
     /// <summary>Ersetzt die Zeilen AStartLine..AEndLine (ab 1) von AOriginal durch AText; EMcpToolError bei
     /// ungültigem Bereich.</summary>
     class function ReplaceLines(const AOriginal, AText: string; AStartLine, AEndLine: Integer): string; static;
@@ -321,6 +332,46 @@ begin
     raise EMcpToolError.CreateFmt(cTexts[TCodeToolsText.IsNotReadableGiveThe].Text, [AFileName]);
   end;
   Result := ReplaceLines(mOriginal, AText, AStartLine, AEndLine);
+end;
+
+/// <summary>Nachladen für eine Überlagerung (#3923): lädt über AEnsure in ABase und übernimmt die Unit nach
+/// AOverlay; Units, die AOverlay schon hat (die geplanten), bleiben. In eigener Routine, damit die anonyme Methode
+/// nur die drei Parameter einfängt.</summary>
+function CopyingEnsure(const ABase, AOverlay: ISymbolIndex; const AEnsure: TEnsureUnitFunc): TEnsureUnitFunc;
+begin
+  Result :=
+    function(const AUnitName: string): Boolean
+    var
+      mUnit: TUnitIndex;
+    begin
+      if AOverlay.FindUnit(AUnitName, mUnit) then
+      begin
+        Exit(True);
+      end;
+      Result := Assigned(AEnsure) and AEnsure(AUnitName) and ABase.FindUnit(AUnitName, mUnit);
+      if Result then
+      begin
+        AOverlay.AddUnit(mUnit);
+      end;
+    end;
+end;
+
+function TMcpCodeTools.OverIndex(const AIndex: ISymbolIndex): TMcpCodeTools;
+begin
+  Result := TMcpCodeTools.Create(AIndex, FReadText, FFiles, CopyingEnsure(FIndex, AIndex, FEnsureUnit));
+  Result.Namespaces := FNamespaces;
+  Result.CheckSource := FCheckSource;
+  Result.SettingsFor := FSettingsFor;
+  Result.ImpactOptionsFor := FImpactOptionsFor;
+end;
+
+function TMcpCodeTools.UnresolvedNames(const AFileName, AText: string): TArray<TUnresolvedName>;
+begin
+  if not TUnresolvedNames.Available(FIndex) then
+  begin
+    Exit(nil);
+  end;
+  Result := UnresolvedOf(AFileName, AText, TPascalSources.ForFile(FCheckSource, AFileName));
 end;
 
 function TMcpCodeTools.UnresolvedOf(const AFileName, AText: string;
