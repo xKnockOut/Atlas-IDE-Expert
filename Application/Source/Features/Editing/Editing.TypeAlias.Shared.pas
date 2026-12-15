@@ -85,7 +85,8 @@ type
       const ALookup: TTypeAliasLookup): TTypeAliasRequest; static;
   end;
 
-/// <summary>Schlüssel für die Gleichheit von Typausdrücken (Arbeit von TTypeAlias.KeyOf).</summary>
+/// <summary>Schlüssel für die Gleichheit von Typausdrücken: aufgelöste Namen, Typargumente und der Text der
+/// übrigen Teile ohne Groß-/Kleinschreibung und Kommentare.</summary>
 function TypeKeyOf(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode;
   const ALookup: TTypeAliasLookup): string;
 

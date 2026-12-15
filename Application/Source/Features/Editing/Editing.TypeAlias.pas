@@ -51,15 +51,10 @@ type
     class function InlineTitle: string; static;
     /// <summary>Grund bei offenen generischen Parametern (%s: die Parameter).</summary>
     class function OpenParamsReason: string; static;
-    class function CompatibilityNote: string; static;
     /// <summary>Typausdrücke an APosition, für die ein Alias lohnt: der äußere zuerst, dann der innerste, wenn
     /// er ein anderer ist. Leer ohne Treffer.</summary>
     class function Targets(const AText: string; ATree: TSyntaxTree; const AFileName: string;
       const APosition: TTextPosition; const ALookup: TTypeAliasLookup): TArray<TTypeAliasTarget>; static;
-    /// <summary>Schlüssel für die Gleichheit von Typausdrücken: aufgelöste Namen, Typargumente und der Text der
-    /// übrigen Teile ohne Groß-/Kleinschreibung und Kommentare.</summary>
-    class function KeyOf(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode;
-      const ALookup: TTypeAliasLookup): string; static;
     /// <summary>Alias ARequest.Name für den Ausdruck, der an ARequest.Position beginnt (aus Targets), in
     /// ADeclaring; im Projekt auch gleiche Ausdrücke in AOthers. False mit Grund, wenn es nicht geht.</summary>
     class function Introduce(const ADeclaring: TTypeAliasSource; const AOthers: TArray<TTypeAliasSource>;
@@ -117,11 +112,6 @@ begin
   Result := cTexts[TEditingTypeAliasText.NoTypeAliasTheExpression].Text;
 end;
 
-class function TTypeAlias.CompatibilityNote: string;
-begin
-  Result := cTexts[TEditingTypeAliasText.AtlasWritesXYAssignment].Text;
-end;
-
 { TTypeAlias }
 
 class function TTypeAlias.ScopeName(AScope: TTypeAliasScope): string;
@@ -156,12 +146,6 @@ begin
     AScope := TTypeAliasScope.InUnit;
     Result := False;
   end;
-end;
-
-class function TTypeAlias.KeyOf(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode;
-  const ALookup: TTypeAliasLookup): string;
-begin
-  Result := TypeKeyOf(ATree, AFileName, ANode, ALookup);
 end;
 
 class function TTypeAlias.Targets(const AText: string; ATree: TSyntaxTree; const AFileName: string;
