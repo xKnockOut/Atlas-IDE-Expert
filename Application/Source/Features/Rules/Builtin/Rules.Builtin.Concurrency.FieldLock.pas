@@ -557,20 +557,24 @@ function TFieldLockScan.LockedMethods(const AField, ALock: string): string;
 var
   mWrite: TFieldWrite;
   mMethods: TList<string>;
+  mSeen: TDictionary<string, Boolean>;
 begin
+  mSeen := TDictionary<string, Boolean>.Create;
   mMethods := TList<string>.Create;
   try
     for mWrite in FWrites do
     begin
       if SameText(mWrite.Field, AField) and SameText(WriteLock(mWrite), ALock) and
-        not mMethods.Contains(mWrite.Method) then
+        not mSeen.ContainsKey(mWrite.Method) then
       begin
+        mSeen.Add(mWrite.Method, True);
         mMethods.Add(mWrite.Method);
       end;
     end;
     Result := string.Join(', ', mMethods.ToArray);
   finally
     mMethods.Free;
+    mSeen.Free;
   end;
 end;
 
