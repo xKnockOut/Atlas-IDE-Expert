@@ -29,6 +29,15 @@ type
     /// (Hänger von Sekunden bei vielen Komponenten).</summary>
     [Test]
     procedure ImagesOnlyForDrawnRows;
+    /// <summary>Neufüllen klappt auf, ohne TVM_EXPAND je Knoten: Das brachte je Knoten Meldungen an den Frame, und
+    /// jede Nachricht läuft durch die Hooks aller Module (5,4 s „Atlas-Struktur: Aufklappen“). Gruppen offen,
+    /// Verknüpfungen einer Komponente zu.</summary>
+    [Test]
+    procedure FillExpandsWithoutTreeNotifications;
+    /// <summary>Komponente markieren ohne Gang durch den Baum (GetNext kostet je Knoten mehrere Nachrichten);
+    /// nach dem Neuanlegen des Fensters (neue Knoten) über den Baum.</summary>
+    [Test]
+    procedure MarkNameWithoutWalkingTheTree;
     /// <summary>Gedrückte Pfeiltaste: Auswahl zurückgehalten, beim Loslassen einmal die letzte Zeile (#3466).
     /// </summary>
     [Test]
@@ -47,11 +56,86 @@ uses
   System.Classes,
   System.SysUtils,
   Winapi.Windows,
+  Winapi.CommCtrl,
   Vcl.Controls,
   Vcl.Forms,
   Vcl.Graphics,
+  Vcl.ComCtrls,
   Atlas.IDE.Designer.Forms.Contract.Structure,
   Atlas.IDE.Designer.Forms.Hosting.StructureFrame;
+
+var
+  CountedMessage: UINT;
+  MessageCount: Integer;
+  MessageHook: HHOOK;
+
+/// <summary>Zählt CountedMessage im Hauptthread (Hook wie bei Fremdmodulen in der IDE).</summary>
+function CountMessage(ACode: Integer; AWParam: WPARAM; ALParam: LPARAM): LRESULT; stdcall;
+begin
+  if (ACode = HC_ACTION) and (PCWPStruct(ALParam).message = CountedMessage) then
+  begin
+    Inc(MessageCount);
+  end;
+  Result := CallNextHookEx(MessageHook, ACode, AWParam, ALParam);
+end;
+
+procedure StartCounting(AMessage: UINT);
+begin
+  CountedMessage := AMessage;
+  MessageCount := 0;
+  MessageHook := SetWindowsHookEx(WH_CALLWNDPROC, @CountMessage, 0, GetCurrentThreadId);
+end;
+
+procedure StopCounting;
+begin
+  UnhookWindowsHookEx(MessageHook);
+  MessageHook := 0;
+end;
+
+/// <summary>Frame mit Fenster auf AHost.</summary>
+function NewFrame(AHost: TForm): TAtlasStructureFrame;
+begin
+  AHost.SetBounds(0, 0, 300, 300);
+  Result := TAtlasStructureFrame.Create(AHost);
+  Result.Parent := AHost;
+  Result.Align := alClient;
+  AHost.HandleNeeded;
+end;
+
+function TreeOf(AFrame: TAtlasStructureFrame): TTreeView;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to AFrame.ControlCount - 1 do
+  begin
+    if AFrame.Controls[mIndex] is TTreeView then
+    begin
+      Result := TTreeView(AFrame.Controls[mIndex]);
+    end;
+  end;
+end;
+
+/// <summary>ACount Gruppen, je mit einer Komponente und deren Verknüpfung.</summary>
+function GroupRows(ACount: Integer): TArray<TAtlasStructureNode>;
+const
+  cKinds: array[0..2] of TAtlasStructureNodeKind = (TAtlasStructureNodeKind.Group,
+    TAtlasStructureNodeKind.Component, TAtlasStructureNodeKind.Link);
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, 3 * ACount);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := Default(TAtlasStructureNode);
+    Result[mIndex].Kind := cKinds[mIndex mod 3];
+    Result[mIndex].Level := mIndex mod 3;
+    Result[mIndex].Name := 'Row' + IntToStr(mIndex);
+    Result[mIndex].ClassName := 'TButton';
+    Result[mIndex].Key := Result[mIndex].Name;
+  end;
+end;
 
 { TAtlasStructureFrameTests }
 
@@ -175,6 +259,80 @@ begin
     end;
     Assert.IsTrue(mCount > 0, 'sichtbare Zeilen fragen ihr Symbol');
     Assert.IsTrue(mCount < cRows div 4, Format('Symbole beim Zeichnen: %d', [mCount]));
+    mFrame.ShowNodes(nil, nil);
+  finally
+    mHost.Free;
+  end;
+  mNodes := nil;
+end;
+
+procedure TAtlasStructureFrameTests.FillExpandsWithoutTreeNotifications;
+const
+  cGroups = 500;
+var
+  mHost: TForm;
+  mFrame: TAtlasStructureFrame;
+  mTree: TTreeView;
+  mNodes: TArray<TAtlasStructureNode>;
+  mGroup, mComponent: TTreeNode;
+begin
+  mNodes := GroupRows(cGroups);
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    StartCounting(TVM_EXPAND);
+    try
+      mFrame.ShowNodes(mNodes, nil);
+    finally
+      StopCounting;
+    end;
+    Assert.AreEqual(0, MessageCount, 'TVM_EXPAND beim Füllen');
+    mTree := TreeOf(mFrame);
+    Assert.IsNotNull(mTree);
+    Assert.AreEqual(Integer(3 * cGroups), Integer(mTree.Items.Count));
+    mGroup := mTree.Items.GetFirstNode;
+    mComponent := mGroup.getFirstChild;
+    Assert.IsTrue(mGroup.Expanded, 'Gruppe offen');
+    Assert.IsFalse(mComponent.Expanded, 'Verknüpfungen der Komponente zu');
+    Assert.IsTrue(mComponent.HasChildren, 'Komponente hat ihre Verknüpfung');
+    Assert.IsTrue(mGroup.getNextSibling.Expanded, 'zweite Gruppe offen');
+    mFrame.ShowNodes(nil, nil);
+  finally
+    mHost.Free;
+  end;
+  mNodes := nil;
+end;
+
+procedure TAtlasStructureFrameTests.MarkNameWithoutWalkingTheTree;
+const
+  cGroups = 500;
+var
+  mHost: TForm;
+  mFrame: TAtlasStructureFrame;
+  mTree: TTreeView;
+  mNodes: TArray<TAtlasStructureNode>;
+begin
+  mNodes := GroupRows(cGroups);
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    mFrame.ShowNodes(mNodes, nil);
+    mTree := TreeOf(mFrame);
+    StartCounting(TVM_GETNEXTITEM);
+    try
+      mFrame.MarkName('Row1498');
+    finally
+      StopCounting;
+    end;
+    Assert.IsNotNull(mTree.Selected);
+    Assert.AreEqual(1498, Integer(NativeInt(mTree.Selected.Data)));
+    Assert.IsTrue(MessageCount < 10, Format('TVM_GETNEXTITEM: %d', [MessageCount]));
+    // Neues Fenster: Die VCL legt alle Knoten neu an; die gemerkten dürfen nicht mehr gelten.
+    mTree.BorderStyle := bsNone;
+    mTree.HandleNeeded;
+    mFrame.MarkName('Row4');
+    Assert.IsNotNull(mTree.Selected);
+    Assert.AreEqual(4, Integer(NativeInt(mTree.Selected.Data)));
     mFrame.ShowNodes(nil, nil);
   finally
     mHost.Free;

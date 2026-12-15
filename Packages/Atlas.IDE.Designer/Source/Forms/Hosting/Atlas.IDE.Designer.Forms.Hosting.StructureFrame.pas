@@ -24,6 +24,9 @@
 // - Symbole erst beim Zeichnen (OnGetImageIndex): Beim Neufüllen kostete das
 //   Setzen je Knoten zwei Nachrichten an den Baum, bei vielen Komponenten
 //   Sekunden; gezeichnet werden nur die sichtbaren Zeilen.
+// - Neufüllen klappt mit einer Nachricht je offener Elternzeile auf
+//   (ExpandQuietly), ohne Rückfragen und Meldungen des Baums: Jede Nachricht
+//   läuft durch die Hooks aller Module der IDE.
 // - Befunde (leerer Pflichtverweis, unbenutzt) rot, Verknüpfungen grau.
 // - Klick auf eine Komponente meldet OnSelect mit ihrem Namen, auf eine
 //   Verknüpfung mit dem Ziel; Doppelklick OnOpen, Rechtsklick OnMenu (mit
@@ -118,6 +121,30 @@ type
     property OnSelect: TProc<string> read FOnSelect write FOnSelect;
   end;
 
+  /// <summary>Zeilen im Baum: auf- oder zugeklappt je Schlüssel (bleibt über ShowNodes hinweg) und der Knoten je
+  /// Zeile. Node liefert ihn ohne Nachrichten an den Baum (GetNext kostet je Knoten mehrere); hat der Baum einen
+  /// Knoten freigegeben (Löschen, Neuanlegen des Fensters legt alle Knoten neu an), sucht Node über den Baum.
+  /// </summary>
+  TAtlasStructureRows = class
+  private
+    FTree: TTreeView;
+    FOpen: TDictionary<string, Boolean>;
+    FNodes: TArray<TTreeNode>;
+    procedure TreeDeletion(Sender: TObject; Node: TTreeNode);
+  public
+    /// <summary>Hängt sich an OnDeletion von ATree.</summary>
+    constructor Create(ATree: TTreeView);
+    destructor Destroy; override;
+    /// <summary>Soll die Zeile offen sein: wie zuletzt vom Benutzer gesetzt, sonst DefaultOpen.</summary>
+    function IsOpen(const ANode: TAtlasStructureNode): Boolean;
+    /// <summary>Der Benutzer hat die Zeile mit dem Schlüssel AKey auf- (AOpen) oder zugeklappt.</summary>
+    procedure Toggled(const AKey: string; AOpen: Boolean);
+    /// <summary>Knoten je Zeile nach dem Füllen bzw. Anpassen des Baums.</summary>
+    procedure Assign(const ANodes: TArray<TTreeNode>);
+    /// <summary>Knoten der Zeile AIndex (Data) von ACount Zeilen; nil ohne.</summary>
+    function Node(AIndex, ACount: Integer): TTreeNode;
+  end;
+
   TAtlasStructureFrame = class(TFrame)
   private type
     /// <summary>Rückrufe an die IDE-Seite.</summary>
@@ -137,7 +164,7 @@ type
     FTree: TTreeView;
     FImages: TCustomImageList;
     FNodes: TArray<TAtlasStructureNode>;
-    FOpen: TDictionary<string, Boolean>;
+    FRows: TAtlasStructureRows;
     FUpdating: Boolean;
     FEvents: TEvents;
     FDrops: TAtlasStructureDrops;
@@ -190,6 +217,7 @@ implementation
 uses
   Atlas.Vcl.Controls.FilterBar,
   Winapi.Windows,
+  Winapi.CommCtrl,
   Vcl.Graphics,
   Atlas.Plugin.Style.Signal,
   Atlas.Plugin.Diagnostics.Hangs,
@@ -308,6 +336,23 @@ begin
   begin
     ATreeNode.SelectedIndex := mImage;
   end;
+end;
+
+/// <summary>Frisch eingefügten Knoten mit Kindern aufklappen, ohne dass der Baum meldet: TVM_SETITEM mit TVIS_EXPANDED
+/// ist eine Nachricht. TTreeNode.Expanded fragt dagegen Kinder und Zustand ab und schickt TVM_EXPAND, worauf der Baum
+/// TVN_ITEMEXPANDING und TVN_ITEMEXPANDED an den Frame meldet und die VCL beide als CN_NOTIFY zurückreicht. Jede
+/// Nachricht im Hauptthread läuft durch die Hooks aller geladenen Module (WH_CALLWNDPROC); bei tausenden Zeilen
+/// waren das Sekunden („Atlas-Struktur: Aufklappen“ 5,4 s). Die Meldungen braucht hier niemand (FUpdating).</summary>
+procedure ExpandQuietly(ATreeNode: TTreeNode);
+var
+  mItem: TTVItem;
+begin
+  mItem := Default(TTVItem);
+  mItem.mask := TVIF_STATE;
+  mItem.hItem := ATreeNode.ItemId;
+  mItem.stateMask := TVIS_EXPANDED;
+  mItem.state := TVIS_EXPANDED;
+  TreeView_SetItem(ATreeNode.Handle, mItem);
 end;
 
 /// <summary>Die ersten ACount Knoten in Baumreihenfolge (Reihenfolge der Zeilen). Über GetNext statt
@@ -586,6 +631,72 @@ begin
   end;
 end;
 
+{ TAtlasStructureRows }
+
+constructor TAtlasStructureRows.Create(ATree: TTreeView);
+begin
+  inherited Create;
+  FTree := ATree;
+  FOpen := TDictionary<string, Boolean>.Create;
+  FTree.OnDeletion := TreeDeletion;
+end;
+
+destructor TAtlasStructureRows.Destroy;
+begin
+  FTree.OnDeletion := nil;
+  FOpen.Free;
+  FNodes := nil;
+  inherited Destroy;
+end;
+
+procedure TAtlasStructureRows.TreeDeletion(Sender: TObject; Node: TTreeNode);
+begin
+  FNodes := nil;
+end;
+
+function TAtlasStructureRows.IsOpen(const ANode: TAtlasStructureNode): Boolean;
+var
+  mOpen: Boolean;
+begin
+  if FOpen.TryGetValue(ANode.Key, mOpen) then
+  begin
+    Result := mOpen;
+  end
+  else
+  begin
+    Result := DefaultOpen(ANode);
+  end;
+end;
+
+procedure TAtlasStructureRows.Toggled(const AKey: string; AOpen: Boolean);
+begin
+  FOpen.AddOrSetValue(AKey, AOpen);
+end;
+
+procedure TAtlasStructureRows.Assign(const ANodes: TArray<TTreeNode>);
+begin
+  FNodes := ANodes;
+end;
+
+function TAtlasStructureRows.Node(AIndex, ACount: Integer): TTreeNode;
+begin
+  Result := nil;
+  if (AIndex < 0) or (AIndex >= ACount) then
+  begin
+    Exit;
+  end;
+  if Length(FNodes) = ACount then
+  begin
+    Result := FNodes[AIndex];
+    Exit;
+  end;
+  Result := FTree.Items.GetFirstNode;
+  while (Result <> nil) and (NativeInt(Result.Data) <> AIndex) do
+  begin
+    Result := Result.GetNext;
+  end;
+end;
+
 { TAtlasStructureFrame }
 
 /// <summary>Leiste anpassen (#3546): Knöpfe der Leiste, Filterfeld und Hinweiszeile; der Baum hat das Menü der
@@ -634,7 +745,6 @@ begin
   inherited Create(AOwner);
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
   Name := '';
-  FOpen := TDictionary<string, Boolean>.Create;
   // Fließende Leiste: Ist das Fenster schmal, bricht „Bilder“ in eine zweite Zeile um, statt die Knöpfe zu
   // überdecken, wie es alLeft-Knöpfe und ein alRight-Häkchen in einem festen Panel täten.
   mBar := TFlowPanel.Create(Self);
@@ -683,7 +793,7 @@ begin
   FEvents := Default(TEvents);
   FDrops.Free;
   FWalk.Free;
-  FOpen.Free;
+  FRows.Free;
   inherited Destroy;
 end;
 
@@ -713,6 +823,7 @@ begin
   FTree.HideSelection := False;
   FTree.RowSelect := True;
   FTree.DragMode := dmManual;
+  FRows := TAtlasStructureRows.Create(FTree);
   FWalk := TAtlasStructureWalk.Create(FTree,
     function(ANode: TTreeNode): string
     begin
@@ -795,10 +906,7 @@ begin
   mIndex := NodeOf(ATreeNode);
   if (mIndex >= 0) and ATreeNode.HasChildren then
   begin
-    if not FOpen.TryGetValue(FNodes[mIndex].Key, mOpen) then
-    begin
-      mOpen := DefaultOpen(FNodes[mIndex]);
-    end;
+    mOpen := FRows.IsOpen(FNodes[mIndex]);
     if ATreeNode.Expanded <> mOpen then
     begin
       ATreeNode.Expanded := mOpen;
@@ -843,7 +951,7 @@ procedure TAtlasStructureFrame.TreeToggled(Sender: TObject; Node: TTreeNode);
 begin
   if not FUpdating and (NodeOf(Node) >= 0) then
   begin
-    FOpen.AddOrSetValue(FNodes[NodeOf(Node)].Key, Node.Expanded);
+    FRows.Toggled(FNodes[NodeOf(Node)].Key, Node.Expanded);
   end;
 end;
 
@@ -936,8 +1044,8 @@ const
   cActivityInsert = 'Atlas-Struktur: Zeilen einfügen'; // german-ok: Protokollzeile
   cActivityExpand = 'Atlas-Struktur: Aufklappen';
 var
-  mParents: TArray<TTreeNode>;
-  mIndex: Integer;
+  mParents, mRows: TArray<TTreeNode>;
+  mIndex, mRow: Integer;
   mNode: TTreeNode;
   mActivity: IInterface;
 begin
@@ -949,6 +1057,8 @@ begin
   mParents := nil;
   SetLength(mParents, 1);
   mParents[0] := nil;
+  mRows := nil;
+  SetLength(mRows, Length(ANodes));
   for mIndex := 0 to High(ANodes) do
   begin
     SetLength(mParents, ANodes[mIndex].Level + 2);
@@ -956,17 +1066,20 @@ begin
     mNode := FTree.Items.AddChildObject(mParents[ANodes[mIndex].Level], TextOf(ANodes[mIndex]),
       Pointer(NativeInt(mIndex)));
     mParents[ANodes[mIndex].Level + 1] := mNode;
+    mRows[mIndex] := mNode;
   end;
   mActivity := nil;
   mActivity := TAtlasActivity.Scope(cActivityExpand);
-  // Über GetNext statt Items[Index]: Der Index sucht den Knoten ab dem Anfang bzw. dem zuletzt gefundenen, und
-  // Aufklappen kann diese Abkürzung verwerfen; bei tausenden Zeilen wurde das quadratisch.
-  mNode := FTree.Items.GetFirstNode;
-  while mNode <> nil do
+  // Frisch eingefügt ist alles zu: nur Zeilen mit Kindern öffnen, die offen sein sollen, ohne den Baum je Knoten
+  // zu fragen (ExpandQuietly).
+  for mRow in TAtlasModelLogic.Structure.RowsWithChildren(ANodes) do
   begin
-    RestoreOpenOf(mNode);
-    mNode := mNode.GetNext;
+    if FRows.IsOpen(ANodes[mRow]) then
+    begin
+      ExpandQuietly(mRows[mRow]);
+    end;
   end;
+  FRows.Assign(mRows);
 end;
 
 procedure TAtlasStructureFrame.TreeGetImage(Sender: TObject; Node: TTreeNode);
@@ -1009,6 +1122,7 @@ begin
     begin
       mNodes := PatchTree(FTree.Items, Length(FNodes), ANodes, mPatch, AImageIndex);
       FNodes := ANodes;
+      FRows.Assign(mNodes);
       for mNode in AddedAndParents(mNodes, mPatch) do
       begin
         RestoreOpenOf(mNode);
@@ -1023,7 +1137,6 @@ end;
 
 procedure TAtlasStructureFrame.MarkName(const AName: string);
 var
-  mIndex: Integer;
   mNode: TTreeNode;
 begin
   if SameText(NameOf(FTree.Selected), AName) then
@@ -1033,21 +1146,13 @@ begin
   FUpdating := True;
   try
     FTree.Selected := nil;
-    mNode := nil;
     if AName <> '' then
     begin
-      mNode := FTree.Items.GetFirstNode;
-    end;
-    while mNode <> nil do
-    begin
-      mIndex := NodeOf(mNode);
-      if (mIndex >= 0) and (FNodes[mIndex].Kind <> TAtlasStructureNodeKind.Link) and
-        SameText(FNodes[mIndex].Name, AName) then
+      mNode := FRows.Node(TAtlasModelLogic.Structure.IndexOfName(FNodes, AName), Length(FNodes));
+      if mNode <> nil then
       begin
         FTree.Selected := mNode;
-        Break;
       end;
-      mNode := mNode.GetNext;
     end;
   finally
     FUpdating := False;
