@@ -604,6 +604,7 @@ Rules.Builtin.Ownership.ContainerItems.Tests
 Rules.Builtin.Ownership.CreatedObjects.Tests
 Rules.Builtin.Packages.Tests
 Rules.Builtin.Platform.Tests
+Rules.Builtin.Platform.StreamReadAtEnd.Tests
 Rules.Builtin.Properties.Tests
 Rules.Builtin.PropertyRedeclaration.Tests
 Rules.Builtin.PublicMembers.Tests

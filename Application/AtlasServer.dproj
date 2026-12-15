@@ -276,6 +276,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.LinearLookup.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.StringResets.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Platform.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Platform.StreamReadAtEnd.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Properties.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Properties.PropertyAccessorInvalid.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Properties.DefaultPropertyInvalid.pas"/>
