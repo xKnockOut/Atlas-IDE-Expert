@@ -78,8 +78,6 @@ type
       const AProperty: TAccessorProperty; AIsGetter: Boolean; out AEdits: TArray<TTextEdit>): Boolean; static;
     /// <summary>Steht ANameToken im Kopf einer Routine (Deklaration oder Implementierung)?</summary>
     class function IsHeaderName(const ATokens: TArray<TPascalToken>; ANameToken: Integer): Boolean; static;
-    /// <summary>private, protected, public, published.</summary>
-    class function SectionName(ASection: TMemberSection): string; static;
     /// <summary>Mehrzahl eines Namens: Item → Items, Entry → Entries, Box → Boxes.</summary>
     class function Plural(const AName: string): string; static;
   end;
@@ -139,11 +137,6 @@ begin
       Exit;
     end;
   end;
-end;
-
-class function TPropertyFromAccessors.SectionName(ASection: TMemberSection): string;
-begin
-  Result := Editing.PropertyFromAccessors.Shared.SectionName(ASection);
 end;
 
 class function TPropertyFromAccessors.Edits(ATree: TSyntaxTree; const AText: string;
