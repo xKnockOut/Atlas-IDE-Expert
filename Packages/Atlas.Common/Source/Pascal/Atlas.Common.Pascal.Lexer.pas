@@ -22,6 +22,8 @@ type
   public
     /// <summary>Alle Token des Textes in Reihenfolge.</summary>
     class function Tokenize(const AText: string): TArray<TPascalToken>; static;
+    /// <summary>Token des Textes ohne Kommentare und Direktiven.</summary>
+    class function CodeTokens(const AText: string): TArray<TPascalToken>; static;
     /// <summary>True für reservierte Wörter (ohne Groß-/Kleinschreibung).</summary>
     class function IsReservedWord(const AWord: string): Boolean; static;
     /// <summary>Ist AName genau ein Bezeichner, kein reserviertes Wort und ohne &amp;-Escape?</summary>
@@ -613,6 +615,20 @@ begin
 end;
 
 { TPascalLexer }
+
+class function TPascalLexer.CodeTokens(const AText: string): TArray<TPascalToken>;
+var
+  mToken: TPascalToken;
+begin
+  Result := nil;
+  for mToken in Tokenize(AText) do
+  begin
+    if not (mToken.Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
+    begin
+      Result := Result + [mToken];
+    end;
+  end;
+end;
 
 class function TPascalLexer.Tokenize(const AText: string): TArray<TPascalToken>;
 var

@@ -104,17 +104,8 @@ type
 
 /// <summary>Code-Tokens von AText ohne Kommentare.</summary>
 function CodeTokens(const AText: string): TTokens;
-var
-  mToken: TPascalToken;
 begin
-  Result := nil;
-  for mToken in TPascalLexer.Tokenize(AText) do
-  begin
-    if not (mToken.Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
-    begin
-      Result := Result + [mToken];
-    end;
-  end;
+  Result := TPascalLexer.CodeTokens(AText);
 end;
 
 /// <summary>Text der Tokens AFirst bis ALast aus AText.</summary>
