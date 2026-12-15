@@ -1,7 +1,7 @@
 ﻿unit Mcp.Tools.Check;
 
 // Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge der Prüfregeln, Metriken und TODOs
-// (get_diagnostics, hook_check, get_metrics, get_todos, check_code, get_dfm_info, explain_finding,
+// (get_diagnostics, hook_check, get_metrics, get_todos, check_code, check_changes, get_dfm_info, explain_finding,
 // search_atlas_docs).
 
 interface
@@ -28,6 +28,10 @@ uses
   Mcp.DocsTools,
   Mcp.Contract,
   Mcp.Tools.IndexCoverage,
+  Mcp.ChangeCheck,
+  Mcp.Paths,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Todos.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
@@ -40,7 +44,8 @@ type
     GetTodosCategory, GetTodosOwner, GetTodosKeyword, GetTodosIncludeDone, GetTodosFormat, CheckCodeTool, CheckCodeFile,
     CheckCodeText, CheckCodeStartLine, CheckCodeEndLine, GetDfmInfoTool, GetDfmInfoFile, ExplainFindingTool,
     ExplainFindingFile, ExplainFindingLine, ExplainFindingRule, IndexLoading, FormNotFound, Unreadable, NoFinding,
-    SearchDocsTool, SearchDocsQuery, SearchDocsKind, SearchDocsLanguage, SearchDocsLimit, SearchDocsFormat);
+    SearchDocsTool, SearchDocsQuery, SearchDocsKind, SearchDocsLanguage, SearchDocsLimit, SearchDocsFormat,
+    CheckChangesTool, CheckChangesFiles, CheckChangesDependents);
 {$SCOPEDENUMS OFF}
 
 const
@@ -126,7 +131,21 @@ const
      En: 'rule, setting, window, feature, command or all (default)'),
     (De: 'de (Vorgabe) oder en'; En: 'de (default) or en'),
     (De: 'Höchstzahl der Treffer, 1 bis 20 (Vorgabe 5)'; En: 'Maximum number of hits, 1 to 20 (default 5)'),
-    (De: 'text (Vorgabe) oder json'; En: 'text (default) or json'));
+    (De: 'text (Vorgabe) oder json'; En: 'text (default) or json'),
+    (De: 'Prüft geplante Änderungen an mehreren Dateien zusammen, ohne zu schreiben (#3923): Die geplanten Texte ' +
+      'liegen als Überlagerung über dem Index (der Index bleibt unverändert); jede Datei prüft es wie check_code ' +
+      'gegen die anderen geplanten Dateien. Dazu die geänderten Deklarationen im interface und mit dependents die ' +
+      'nicht geänderten Verwender, die nicht mehr passen: entfernte oder umbenannte Deklarationen, Aufrufe mit der ' +
+      'alten Argumentzahl, Overrides mit der alten Parameterzahl; Verwendungen geänderter Typen zum Prüfen.';
+     En: 'Checks planned changes to several files together without writing (#3923): the planned texts lie as an ' +
+      'overlay over the index (the index stays unchanged); each file is checked like check_code against the other ' +
+      'planned files. Plus the changed declarations in the interface and, with dependents, the unchanged users ' +
+      'that no longer fit: removed or renamed declarations, calls with the old argument count, overrides with the ' +
+      'old parameter count; uses of changed types to check.'),
+    (De: 'Geplante Texte, höchstens 20: je Datei file und text, wahlweise startLine/endLine wie bei check_code';
+     En: 'Planned texts, at most 20: per file file and text, optionally startLine/endLine as for check_code'),
+    (De: 'Nicht geänderte Verwender geänderter Deklarationen prüfen (Vorgabe true)';
+     En: 'Check unchanged users of changed declarations (default true)'));
 
 function ToolGetDiagnostics(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
@@ -351,6 +370,56 @@ begin
     ContextTool(AContext, ToolCheckCode));
 end;
 
+function ToolCheckChanges(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mGuard: TMcpPathGuard;
+  mToken: IJsonRpcCancellationToken;
+  mRequest: TMcpChangeCheckRequest;
+  mCheck: TMcpChangeCheck;
+begin
+  mGuard := AContext.Guard;
+  mRequest := TMcpChangeCheckRequest.Parse(AArguments,
+    function(const AFileName: string): string
+    begin
+      Result := mGuard.Resolve(AFileName);
+    end);
+  mRequest.TimeoutMs := AContext.Workspace.Settings.RequestTimeoutMs;
+  mToken := TJsonRpcCurrentRequest.Token;
+  mRequest.Cancelled :=
+    function: Boolean
+    begin
+      Result := (mToken <> nil) and mToken.IsCancellationRequested;
+    end;
+  mCheck := TMcpChangeCheck.Create(AContext.Code, AContext.Index, ReadSourceText);
+  try
+    Result := mCheck.Run(TMcpRuleScope.Checking(AContext.Adapters.TextChecks, AContext.Workspace.Settings,
+      AContext.Root), mRequest);
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure AddCheckChanges(const AContext: TMcpToolContext);
+begin
+  AContext.Server.AddTool('check_changes', cTexts[TMcpCheckText.CheckChangesTool].Text,
+    SchemaWith('{"type":"object","properties":{' +
+      '"files":{"type":"array","minItems":1,"maxItems":20,"description":%s,"items":{"type":"object","properties":{' +
+      '"file":{"type":"string","description":%s},' +
+      '"text":{"type":"string","description":%s},' +
+      '"startLine":{"type":"integer","minimum":1,"description":%s},' +
+      '"endLine":{"type":"integer","minimum":0,"description":%s}},' +
+      '"required":["file","text"]}},' +
+      '"dependents":{"type":"boolean","description":%s}},' +
+      '"required":["files"]}',
+      [cTexts[TMcpCheckText.CheckChangesFiles].Text,
+      cTexts[TMcpCheckText.CheckCodeFile].Text,
+      cTexts[TMcpCheckText.CheckCodeText].Text,
+      cTexts[TMcpCheckText.CheckCodeStartLine].Text,
+      cTexts[TMcpCheckText.CheckCodeEndLine].Text,
+      cTexts[TMcpCheckText.CheckChangesDependents].Text]),
+    ContextTool(AContext, ToolCheckChanges));
+end;
+
 function ToolGetDfmInfo(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mFileName, mText: string;
@@ -485,6 +554,7 @@ begin
   AddGetMetrics(AContext);
   AddGetTodos(AContext);
   AddCheckCode(AContext);
+  AddCheckChanges(AContext);
   AddGetDfmInfo(AContext);
   AddExplainFinding(AContext);
   AddSearchAtlasDocs(AContext);

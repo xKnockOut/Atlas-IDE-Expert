@@ -68,6 +68,12 @@
       },
       "contains": "with-statement"
     },
+    "check_changes": {
+      "arguments": {
+        "files": [ { "file": "Source/Ref.Daten.Suche.pas", "text": "unit Ref.Daten.Suche;\r\n\r\ninterface\r\n\r\nprocedure Probe;\r\n\r\nimplementation\r\n\r\nprocedure Probe;\r\nbegin\r\n  with TObject.Create do\r\n    Free;\r\nend;\r\n\r\nend.\r\n" } ]
+      },
+      "contains": "with-statement"
+    },
     "get_dfm_info": {
       "arguments": { "file": "Source/Ref.Formulare.Haupt.dfm" },
       "contains": "TButton"
