@@ -464,8 +464,9 @@ Der Befehl „Bau-Zwilling starten …“ (Menü Atlas › Build) baut die Proje
 - Ziele: `build.twin.targets`, z. B. `Win64/Debug, Win32/Debug`; leer = Plattform und Konfiguration der Bau-IDE
 - Ablauf: Läuft in der eigenen IDE ein Build, startet der Zwilling nicht (nie zwei Bauten gleichzeitig). Statusfeld „Zwilling: 1/2 Win64“; ein Klick (oder der Befehl noch einmal) bricht ab und beendet nur den Prozessbaum des Skripts samt Bau-IDE
 - Ergebnis: Statusfeld „Zwilling ✓“ bzw. „Zwilling ✗ n“ und ein Fenster mit einer Zeile je Projekt und Plattform (Ergebnis, Dauer, Fehler, Warnungen, Hinweise) und den Meldungen darunter; Doppelklick springt zur Stelle; ein Klick auf das Statusfeld öffnet das Fenster erneut
-- Nicht umgesetzt (Stufe 1): Schnappschuss des Arbeitsstands (gebaut wird der Stand auf der Platte, ungespeicherte Puffer fehlen), Tests nach dem Bau, Auslöser `commit` und `idle`, der Weg mit Kommandozeilen-Compiler, die Steuerung der zweiten IDE im Server statt im Skript
-- Einstellungen `build.twin.enabled` (Standard an), `build.twin.script`, `build.twin.targets` (Optionen › Compiler)
+- Auslöser (`build.twin.trigger`): `manual` (Vorgabe) nur über den Befehl; `commit` baut, sobald sich der Stand der Arbeitskopie ändert (Commit, Pull, Wechsel des Branchs; Git und SVN, ohne Arbeitskopie nie); `idle` baut nach dem Speichern, sobald eine Minute lang keine Eingabe kam. Atlas prüft alle 5 s; der Start der IDE löst nichts aus, und solange in der eigenen IDE ein Build, eine Compilerprüfung oder der Debugger läuft, wartet der Auslöser. Kommt ein neuer Stand, während der Zwilling baut, bricht Atlas den Lauf ab und beginnt vom ersten Ziel an neu. Ein automatischer Lauf öffnet am Ende kein Fenster; das Ergebnis steht im Statusfeld, ein Klick darauf öffnet es
+- Nicht umgesetzt (Stufe 1): Schnappschuss des Arbeitsstands (gebaut wird der Stand auf der Platte, ungespeicherte Puffer fehlen), Tests nach dem Bau, der Weg mit Kommandozeilen-Compiler, die Steuerung der zweiten IDE im Server statt im Skript
+- Einstellungen `build.twin.enabled` (Standard an), `build.twin.script`, `build.twin.targets`, `build.twin.trigger` (Optionen › Compiler)
 
 ### Bauen-Werkzeug für Claude Code
 

@@ -44,6 +44,7 @@ type
     MatrixCommand, SettingsBuildMatrix,
     SnapshotsCommand, SettingsSnapshots, SettingsSlowBuild,
     TwinCommand, SettingsTwinEnabled, SettingsTwinScript, SettingsTwinTargets,
+    SettingsTwinTrigger, SettingsTwinTriggerManual, SettingsTwinTriggerCommit, SettingsTwinTriggerIdle,
     MatrixGroupCommand);
 
   TAtlasBuildTexts = class
@@ -162,6 +163,10 @@ const
      'Bau-Zwilling anbieten (Gruppe in einer zweiten IDE im Hintergrund bauen)',
      'Bau-Zwilling: Pfad von Build-Ide.ps1 (leer = Tools\Build-Ide.ps1 im Projektordner oder darüber)',
      'Bau-Zwilling: Ziele (Plattform/Konfiguration, Komma; leer = wie in der Bau-IDE)',
+     'Bau-Zwilling: Auslöser',
+     'nur über den Befehl',
+     'nach jedem Commit',
+     'nach dem Speichern, wenn die IDE ruht',
      'Atlas: Alle Kombinationen der Projektgruppe bauen …'),
     ('Start profile: …',
      'Run task …',
@@ -264,6 +269,10 @@ const
      'Offer the build twin (build the group in a second IDE in the background)',
      'Build twin: path of Build-Ide.ps1 (empty = Tools\Build-Ide.ps1 in the project folder or above)',
      'Build twin: targets (platform/configuration, comma; empty = as in the build IDE)',
+     'Build twin: trigger',
+     'only through the command',
+     'after every commit',
+     'after saving, when the IDE is idle',
      'Atlas: Build all combinations of the project group …'));
 
 { TAtlasBuildTexts }

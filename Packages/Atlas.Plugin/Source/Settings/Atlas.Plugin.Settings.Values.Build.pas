@@ -504,6 +504,9 @@ type
     /// <summary>Ziele des Zwillings (build.twin.targets): „Plattform/Konfiguration“ durch Komma getrennt; leer = wie in
     /// der Bau-IDE.</summary>
     BuildTwinTargets: string;
+    /// <summary>Auslöser des Zwillings (build.twin.trigger): manual (nur der Befehl), commit (neuer Stand der
+    /// Arbeitskopie) oder idle (gespeichert und Ruhe in der IDE).</summary>
+    BuildTwinTrigger: string;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -694,6 +697,7 @@ begin
   Result.BuildTwinEnabled := True;
   Result.BuildTwinScript := '';
   Result.BuildTwinTargets := '';
+  Result.BuildTwinTrigger := cBuildTwinTriggerNames[0];
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.DefaultDelivery;
@@ -731,6 +735,7 @@ begin
   NormalizeOnOpen;
   BuildStopRunningProgram := NormalizedName(BuildStopRunningProgram, cStopRunningProgramNames);
   BuildAutoRebuild := NormalizedName(BuildAutoRebuild, cAutoRebuildNames);
+  BuildTwinTrigger := NormalizedName(BuildTwinTrigger, cBuildTwinTriggerNames);
   BuildTabMarkers := NormalizedName(BuildTabMarkers, cBuildTabMarkerNames);
   // Nach dem Speichern genau eins von beiden: Die Syntaxprüfung der IDE gewinnt.
   if CheckOnSave then
@@ -831,6 +836,7 @@ begin
   AIo.Flag('BuildTwinEnabled', BuildTwinEnabled);
   AIo.Text('BuildTwinScript', BuildTwinScript);
   AIo.Text('BuildTwinTargets', BuildTwinTargets);
+  AIo.Text('BuildTwinTrigger', BuildTwinTrigger);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   ExchangeDelivery(AIo);

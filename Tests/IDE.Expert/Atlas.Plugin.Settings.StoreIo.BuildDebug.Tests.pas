@@ -66,6 +66,10 @@ type
     /// geladen.</summary>
     [Test]
     procedure AutoRebuildOption;
+    /// <summary>Auslöser des Bau-Zwillings (#2303): build.twin.trigger mit Vorgabe manual, Normalisieren, Speichern
+    /// und Laden.</summary>
+    [Test]
+    procedure TwinTriggerOption;
     /// <summary>Laufendes Programm vor dem Build beenden (#551): build.stopRunningProgram mit Vorgabe ask,
     /// Normalisieren, Speichern und Laden.</summary>
     [Test]
@@ -641,6 +645,27 @@ begin
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.AreEqual('never', mLoaded.BuildAutoRebuild);
+end;
+
+procedure TAtlasBuildDebugSettingsTests.TwinTriggerOption;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('manual', mSettings.BuildTwinTrigger, 'standardmäßig nur auf Befehl');
+  mSettings.BuildTwinTrigger := ' IDLE ';
+  mSettings.Normalize;
+  Assert.AreEqual('idle', mSettings.BuildTwinTrigger);
+  mSettings.BuildTwinTrigger := 'nach Commit';
+  mSettings.Normalize;
+  Assert.AreEqual('manual', mSettings.BuildTwinTrigger, 'Unbekanntes = manual');
+  mSettings.BuildTwinTrigger := 'commit';
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.AreEqual('commit', mLoaded.BuildTwinTrigger, 'gespeichert und geladen');
 end;
 
 procedure TAtlasBuildDebugSettingsTests.VersionInfoOptions;

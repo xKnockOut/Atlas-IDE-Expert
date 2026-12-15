@@ -33,6 +33,9 @@ const
   /// <summary>Werte von build.autoRebuild (#569) wie TAtlasRebuildMode (Modul Build), in der Reihenfolge der Auswahl im
   /// Optionsdialog; der erste ist die Vorgabe und gilt für Unbekanntes. Der Test hält beide gleich.</summary>
   cAutoRebuildNames: array[0..2] of string = ('ask', 'always', 'never');
+  /// <summary>Werte von build.twin.trigger (#2303) wie TAtlasTwinTrigger (Modul Build), in der Reihenfolge der Auswahl
+  /// im Optionsdialog; der erste ist die Vorgabe und gilt für Unbekanntes. Der Test hält beide gleich.</summary>
+  cBuildTwinTriggerNames: array[0..2] of string = ('manual', 'commit', 'idle');
 
 type
   TAtlasSettingsReadInteger = reference to function(const AName: string; ADefault: Integer): Integer;

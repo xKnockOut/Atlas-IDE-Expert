@@ -2713,6 +2713,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Service.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Twin.Hosting.Service.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Auto.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Twin.Hosting.Auto.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\InternalErrors\Atlas.IDE.Build.InternalErrors.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\InternalErrors\Atlas.IDE.Build.InternalErrors.Dependents.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.InternalErrors.Dependents.Tests.pas"/>

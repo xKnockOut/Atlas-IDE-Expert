@@ -7,6 +7,8 @@
 // - Läuft in der eigenen IDE ein Build, startet der Zwilling nicht (nie zwei Bauten gleichzeitig).
 // - Cancel beendet den Prozess samt Bau-IDE; die übrigen Ziele stehen dann nicht in der Tabelle.
 // - Wird der Dienst freigegeben, während der Prozess läuft, wird dessen spätere Antwort verworfen.
+// - Retrigger (Auslöser commit/idle, Atlas.IDE.Build.Twin.Hosting.Auto) startet einen automatischen Lauf; läuft schon
+//   einer, wird er abgebrochen und danach vom ersten Ziel an neu begonnen, ohne Ergebnis des abgebrochenen Laufs.
 
 interface
 
@@ -36,7 +38,11 @@ type
     FScript: string;
     FRunning: Boolean;
     FCancelled: Boolean;
+    FAutomatic: Boolean;
+    FRestart: Boolean;
     function Refusal: string;
+    function StartRun(AAutomatic: Boolean): Boolean;
+    procedure RequestStop;
     function DoneProc(AIndex: Integer): TAtlasTwinDone;
     procedure Next(AIndex: Integer);
     procedure RunTarget(AIndex: Integer);
@@ -53,6 +59,11 @@ type
     procedure Cancel;
     function Running: Boolean;
     function Rows: TArray<TAtlasMatrixRow>;
+    /// <summary>Automatischer Auslöser: Lauf beginnen; läuft schon einer, ihn abbrechen und danach neu beginnen.
+    /// </summary>
+    procedure Retrigger;
+    /// <summary>Der laufende bzw. letzte Lauf kam von einem Auslöser, nicht vom Befehl.</summary>
+    function Automatic: Boolean;
   end;
 
 implementation
@@ -145,7 +156,29 @@ begin
   end;
 end;
 
+function TAtlasTwinService.Automatic: Boolean;
+begin
+  Result := FAutomatic;
+end;
+
 function TAtlasTwinService.Start: Boolean;
+begin
+  Result := StartRun(False);
+end;
+
+procedure TAtlasTwinService.Retrigger;
+begin
+  if not FRunning then
+  begin
+    StartRun(True);
+    Exit;
+  end;
+  Say(TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgRestart));
+  RequestStop;
+  FRestart := True;
+end;
+
+function TAtlasTwinService.StartRun(AAutomatic: Boolean): Boolean;
 var
   mReason: string;
 begin
@@ -165,20 +198,31 @@ begin
   FRows := nil;
   FRunning := True;
   FCancelled := False;
+  FAutomatic := AAutomatic;
   Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgStarted, [ProjectName, Length(FTargets)]));
   Next(0);
 end;
 
 procedure TAtlasTwinService.Cancel;
 begin
+  FRestart := False;
   if FRunning and not FCancelled then
   begin
-    FCancelled := True;
     Say(TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgCancelRequested));
-    if Assigned(FServices.Stop) then
-    begin
-      FServices.Stop();
-    end;
+    RequestStop;
+  end;
+end;
+
+procedure TAtlasTwinService.RequestStop;
+begin
+  if FCancelled then
+  begin
+    Exit;
+  end;
+  FCancelled := True;
+  if Assigned(FServices.Stop) then
+  begin
+    FServices.Stop();
   end;
 end;
 
@@ -262,6 +306,13 @@ begin
   FRunning := False;
   mCancelled := FCancelled;
   FCancelled := False;
+  if FRestart then
+  begin
+    // Neuer Stand während des Laufs: dessen Teilergebnis gilt nicht, der neue Lauf beginnt vom ersten Ziel an.
+    FRestart := False;
+    StartRun(True);
+    Exit;
+  end;
   if Assigned(FServices.Progress) then
   begin
     FServices.Progress(0, 0, '');

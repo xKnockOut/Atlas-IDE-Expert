@@ -7271,6 +7271,20 @@
       "x-issue": "#2303",
       "x-parent": "build.twin.enabled"
     },
+    "BuildTwinTrigger": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "commit",
+        "idle"
+      ],
+      "default": "manual",
+      "x-key": "build.twin.trigger",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",
