@@ -3,7 +3,8 @@
 // Tests der Nennungen von Units und Symbolen in Issue-Texten (#2139) ohne
 // Tracker, Netz und Editor: Unit-Namen als ganze Wörter, Datei und Zeile,
 // Permalinks, TKlasse.Methode über einen Test-Index, Filter für Textbaustein-
-// Units und Mockups, Zuordnung je Unit und Marken je Zeile, Benchmark.
+// Units und Entwurfs-Codeblöcke, Zuordnung je Unit und Marken je Zeile,
+// Benchmark.
 
 interface
 
@@ -33,7 +34,7 @@ type
     procedure MethodResolvedOverIndex;
     [Test]
     procedure ClassAloneResolvedOverIndex;
-    /// <summary>Codeblöcke unter einer Überschrift „Mockup“ zählen nicht, der Titel zählt.</summary>
+    /// <summary>Codeblöcke unter einer Entwurfs-Überschrift zählen nicht, der Titel zählt.</summary>
     [Test]
     procedure MockupCodeBlocksAreIgnored;
     /// <summary>Abnahme: Für Atlas.Core.Tracker.Workflow nennen #2122, #2123, #2128 die Unit.</summary>

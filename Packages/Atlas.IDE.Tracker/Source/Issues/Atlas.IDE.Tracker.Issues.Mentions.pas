@@ -12,9 +12,10 @@
 // - Symbole zählen nur, wenn der Index sie eindeutig einer Unit zuordnet;
 //   RTL-Klassen und Beispiele stehen nicht im Index und bleiben stumm. Ist die
 //   Methode unbekannt, die Klasse aber bekannt, zählt die Klasse.
-// - Feste Filter aus dem Messlauf (Kommentar in #2139): Textbaustein-Units
-//   („*.Strings“) und Codeblöcke unter einer Überschrift mit „Mockup“ zählen
-//   nicht.
+// - Feste Filter: Textbaustein-Units („*.Strings“) nennt fast jedes Issue aus
+//   der Vorlage, ohne sie ändern zu wollen; Codeblöcke unter einer Überschrift
+//   mit dem Wort aus cMockupHeading zeigen Entwürfe mit erfundenen Dateien und
+//   Zeilen. Beide würden sonst an vielen Units dauerhaft Hinweise erzeugen.
 // - Je Issue wird jede Nennung nur einmal geliefert. ForUnit, IssueKeys und
 //   Marks ordnen die Nennungen einer Unit bzw. ihren Zeilen zu.
 
