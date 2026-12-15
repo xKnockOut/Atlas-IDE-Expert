@@ -26,7 +26,11 @@ type
     class function Fmt(AId: TAtlasBoardMessageId; const AArgs: array of const): string; static;
   end;
 
-  TAtlasFlowMessageId = (FlowOffline, FlowNoTracker);
+  /// <summary>Texte der Ablauf-Karte; FlowReport* für die Karte als Text (TAtlasFlowReport).</summary>
+  TAtlasFlowMessageId = (FlowOffline, FlowNoTracker, FlowReportTitle, FlowReportSummary, FlowReportTruncated,
+    FlowReportEmpty, FlowReportStates, FlowReportStateHeader, FlowReportEnd, FlowReportTransitions,
+    FlowReportTransitionHeader, FlowReportBack, FlowReportStuck, FlowReportStuckHeader, FlowReportNoStuck,
+    FlowReportDays, FlowReportDaysBefore);
 
   TAtlasFlowMessages = class
   public
@@ -274,9 +278,39 @@ end;
 const
   cFlowMessages: array[TAtlasLanguage, TAtlasFlowMessageId] of string = (
     ('Stand vom %s · %s',
-     'Die Ablauf-Karte gibt es für YouTrack mit eingetragenem Projektkürzel.'),
+     'Die Ablauf-Karte gibt es für YouTrack mit eingetragenem Projektkürzel.',
+     'Atlas-Ablauf · %s',
+     '%s · %d Tage · %d Issues · %d Wechsel',
+     ' · unvollständig (Grenze erreicht)',
+     'Keine Zustände im Zeitraum.',
+     'Zustände',
+     '| Zustand | ⌀ Tage | offen | ich | lange |',
+     ' (Ende)',
+     'Übergänge',
+     '| von | nach | Anzahl | Rückweg |',
+     'ja',
+     'Liegt lange (ab %d Tagen)',
+     '| Kennung | Titel | Zustand | seit | Zuständig |',
+     'nichts',
+     '%d Tagen',
+     'über %d Tagen'),
     ('As of %s · %s',
-     'The flow map needs YouTrack with a project key.'));
+     'The flow map needs YouTrack with a project key.',
+     'Atlas Flow · %s',
+     '%s · %d days · %d issues · %d changes',
+     ' · incomplete (limit reached)',
+     'No states in this period.',
+     'States',
+     '| State | ⌀ days | open | mine | stuck |',
+     ' (end)',
+     'Transitions',
+     '| From | To | Count | Back |',
+     'yes',
+     'Stuck (%d days or more)',
+     '| Key | Title | State | Since | Assignee |',
+     'none',
+     '%d days',
+     'over %d days'));
 
 { TAtlasFlowMessages }
 
