@@ -9,7 +9,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | Gruppe | Regeln |
 |---|---|
 | [Fehler finden](#gruppe-find-bugs) | 107 |
-| [Exceptions](#gruppe-exceptions) | 9 |
+| [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 7 |
 | [Compiler vorab](#gruppe-compiler) | 101 |
@@ -150,7 +150,6 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`exception-in-destructor`](#exception-in-destructor) | raise im Destruktor | Bug | Warnung |
 | [`except-handler-order`](#except-handler-order) | Allgemeiner Exception-Handler vor speziellem | Bug | Warnung |
 | [`reraise-exception-object`](#reraise-exception-object) | raise E statt raise im Handler | Code Smell | Warnung |
-| [`exception-rewrapped`](#exception-rewrapped) | Neue Ausnahme verliert die gefangene | Code Smell | Hinweis |
 
 <a id="gruppe-threads"></a>
 ### Threads
@@ -6788,33 +6787,6 @@ except
     Protokoll(E.Message);
     raise;
   end;
-end;
-```
-
-<a id="exception-rewrapped"></a>
-### exception-rewrapped
-
-**Neue Ausnahme verliert die gefangene** · Code Smell · Hinweis · Gruppe Exceptions
-
-Ein Handler on E: … wirft eine neue Ausnahme mit dem Text der gefangenen (raise X.Create(… E.Message …), auch CreateFmt und E.ToString), ohne E selbst weiterzugeben. Klasse und Aufrufstapel der ursprünglichen Ausnahme gehen verloren; Fehlerberichte (madExcept, EurekaLog, JclDebug) zeigen nur noch die Stelle des Umpackens. Exception.RaiseOuterException(…) behält E als InnerException, raise; wirft unverändert weiter. Still, wenn der Handler RaiseOuterException oder ThrowOuterException benutzt, E an eine Routine oder an die neue Ausnahme übergibt (eigener Konstruktor mit innerer Ausnahme), einen Protokollaufruf enthält (Log…, …Log, …Logger…, OutputDebugString), in anonymen Methoden und bei Handlern ohne Variablennamen. Ist die neue Klasse Exception, nennt die Meldung auch das und generic-exception-raised schweigt an dieser Stelle. Konfidenz mittel. Keine Schnellkorrektur.
-
-Experimentell: Die Regel läuft nur im Profil `strict` oder wenn sie unter `rules` einen Schweregrad bekommt.
-
-Mit Treffer:
-
-```pascal
-except
-  on E: EFOpenError do
-    raise EConfigError.Create('Konfiguration: ' + E.Message);
-end;
-```
-
-Richtig:
-
-```pascal
-except
-  on E: EFOpenError do
-    Exception.RaiseOuterException(EConfigError.Create('Konfiguration'));
 end;
 ```
 

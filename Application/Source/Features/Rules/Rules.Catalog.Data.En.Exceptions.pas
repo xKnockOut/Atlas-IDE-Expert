@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnExceptions: array[0..118] of string = (
+  cCatalogLinesEnExceptions: array[0..104] of string = (
     '{',
     '      "id": "empty-except",',
     '      "name": "Empty except block",',
@@ -120,24 +120,6 @@ const
     '      "bad": "except\n  on E: EDatenbank do\n  begin\n    Protokoll(E.Message);\n    raise E;\n  end;\nend;",',
     '      "good": "except\n  on E: EDatenbank do\n  begin\n    Protokoll(E.Message);\n    raise;\n  end;\nend;",',
     '      "safeFix": false',
-    '    },',
-    '{',
-    '      "id": "exception-rewrapped",',
-    '      "name": "New exception loses the caught one",',
-    '      "category": "code-smell",',
-    '      "severity": "hint",',
-    '      "group": "exceptions",',
-    '      "description": "A handler on E: … raises a new exception with the text of the caught one (raise X.Create(… E.Message …), also CreateFmt and E.ToString) without passing E itself on. The class and' +
-    ' call stack of the original exception are lost; error reports (madExcept, EurekaLog, JclDebug) only show the place of the rewrapping. Exception.RaiseOuterException(…) keeps E as InnerException, raise;' +
-    ' re-raises unchanged. Silent when the handler uses RaiseOuterException or ThrowOuterException, passes E to a routine or to the new exception (own constructor with an inner exception), contains a loggi' +
-    'ng call (Log…, …Log, …Logger…, OutputDebugString), inside anonymous methods and for handlers without a variable name. If the new class is Exception, the message says so as well and generic-exception-r' +
-    'aised stays silent at that place. Medium confidence. No quick fix.",',
-    '      "bad": "except\n  on E: EFOpenError do\n    raise EConfigError.Create(''Konfiguration: '' + E.Message);\nend;",',
-    '      "good": "except\n  on E: EFOpenError do\n    Exception.RaiseOuterException(EConfigError.Create(''Konfiguration''));\nend;",',
-    '      "safeFix": false,',
-    '      "profiles": [',
-    '        "strict"',
-    '      ]',
     '    }');
 
 implementation
