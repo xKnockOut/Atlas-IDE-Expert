@@ -265,6 +265,11 @@
       "arguments": { "project": "RefApp.dproj", "dryRun": true },
       "contains": "RefApp"
     },
+    "check_ci": {
+      "arguments": { "packages": ["Atlas.IDE.Keins"], "format": "json" },
+      "contains": "\"packages\"",
+      "process": true
+    },
     "find_implementations": {
       "arguments": {
         "name": "IFormatierer.Formatieren"
