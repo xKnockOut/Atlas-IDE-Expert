@@ -39,6 +39,8 @@ type
     [Test]
     procedure ReadsCommentsAndDirectives;
     [Test]
+    procedure CodeTokensSkipCommentsAndDirectives;
+    [Test]
     procedure ReadsSymbols;
     [Test]
     procedure ReportsPositionsInUtf16;
@@ -82,6 +84,16 @@ begin
 end;
 
 { TPascalLexerTests }
+
+procedure TPascalLexerTests.CodeTokensSkipCommentsAndDirectives;
+var
+  mTokens: TArray<TPascalToken>;
+begin
+  mTokens := TPascalLexer.CodeTokens('{$IFDEF X} a // c'#13#10'(* d *) b');
+  Assert.AreEqual(2, Integer(Length(mTokens)));
+  Assert.AreEqual('a', mTokens[0].Text);
+  Assert.AreEqual('b', mTokens[1].Text);
+end;
 
 procedure TPascalLexerTests.SkipsWhitespaceAndLineBreaks;
 begin

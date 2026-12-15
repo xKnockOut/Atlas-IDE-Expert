@@ -337,17 +337,8 @@ end;
 
 /// <summary>Tokens ohne Kommentare und Direktiven.</summary>
 function CodeTokens(const AText: string): TArray<TPascalToken>;
-var
-  mToken: TPascalToken;
 begin
-  Result := nil;
-  for mToken in TPascalLexer.Tokenize(AText) do
-  begin
-    if not (mToken.Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
-    begin
-      Result := Result + [mToken];
-    end;
-  end;
+  Result := TPascalLexer.CodeTokens(AText);
 end;
 
 /// <summary>Steht der Name an AIndex im Kopf einer Routine oder Eigenschaft (procedure TFoo.Bar)?</summary>
@@ -439,6 +430,8 @@ begin
       end;
     TChangeKind.Types:
       Result := cTexts[TChangeCheckText.TypesUse].Fmt([AChange.After.Signature, AChange.Before.Signature]);
+    TChangeKind.Removed:
+      ; // Entfernte Deklarationen meldet die Verwender-Prüfung gesondert.
   end;
 end;
 
