@@ -501,6 +501,7 @@
         <DCCReference Include="Common\Hotspots\Atlas.Common.Hotspots.Analysis.Tests.pas"/>
         <DCCReference Include="Common\Hotspots\Atlas.Common.Hotspots.Service.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.Similarity.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.StructuredDiff.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.Commits.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.Service.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.Report.Tests.pas"/>

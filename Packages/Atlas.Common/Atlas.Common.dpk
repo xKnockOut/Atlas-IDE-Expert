@@ -332,6 +332,7 @@ contains
   Atlas.Common.Hotspots.Report in 'Source\Hotspots\Atlas.Common.Hotspots.Report.pas',
   Atlas.Common.History.Contract in 'Source\History\Atlas.Common.History.Contract.pas',
   Atlas.Common.History.Similarity in 'Source\History\Atlas.Common.History.Similarity.pas',
+  Atlas.Common.History.StructuredDiff in 'Source\History\Atlas.Common.History.StructuredDiff.pas',
   Atlas.Common.History.Commits in 'Source\History\Atlas.Common.History.Commits.pas',
   Atlas.Common.History.Service in 'Source\History\Atlas.Common.History.Service.pas',
   Atlas.Common.History.Report in 'Source\History\Atlas.Common.History.Report.pas',

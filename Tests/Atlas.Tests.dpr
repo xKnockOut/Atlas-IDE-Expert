@@ -374,6 +374,7 @@ uses
   Atlas.Common.Hotspots.Analysis.Tests in 'Common\Hotspots\Atlas.Common.Hotspots.Analysis.Tests.pas',
   Atlas.Common.Hotspots.Service.Tests in 'Common\Hotspots\Atlas.Common.Hotspots.Service.Tests.pas',
   Atlas.Common.History.Similarity.Tests in 'Common\History\Atlas.Common.History.Similarity.Tests.pas',
+  Atlas.Common.History.StructuredDiff.Tests in 'Common\History\Atlas.Common.History.StructuredDiff.Tests.pas',
   Atlas.Common.History.Commits.Tests in 'Common\History\Atlas.Common.History.Commits.Tests.pas',
   Atlas.Common.History.Service.Tests in 'Common\History\Atlas.Common.History.Service.Tests.pas',
   Atlas.Common.History.Report.Tests in 'Common\History\Atlas.Common.History.Report.Tests.pas',
