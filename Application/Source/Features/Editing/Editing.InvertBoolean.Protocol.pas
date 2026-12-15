@@ -38,28 +38,18 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Editing.InvertBoolean.Protocol.Shared;
 
 type
-  TInvertBooleanContext = record
-    Index: ISymbolIndex;
-    /// <summary>Dateien des Projekts für Referenzen, Formulare und Zeichenketten.</summary>
-    Files: TArray<string>;
-    ReadText: TReferenceReadText;
-    /// <summary>Eigene Gegensatzpaare "A=B".</summary>
-    Antonyms: TArray<string>;
-    Prefix: string;
-    IncludeDfm: Boolean;
-    /// <summary>Neuer Name (nur für Execute).</summary>
-    NewName: string;
-  end;
+  TInvertBooleanContext = Editing.InvertBoolean.Protocol.Shared.TInvertBooleanContext;
 
   TInvertBooleanProtocol = class
   public const
     cClientCommand = 'atlas.invertBoolean';
     cApplyCommand = 'atlas.server.invertBoolean';
     cKind = 'refactor.rewrite';
-    cAnnotationId = 'invertBoolean';
+    cAnnotationId = cInvertBooleanAnnotationId;
   public
     /// <summary>Steht an APosition ein umkehrbares Boolean-Symbol des Projekts? ASymbol ist dann aufgelöst.</summary>
     class function Target(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
@@ -86,7 +76,6 @@ uses
   Editing.InvertBoolean,
   Atlas.Common.Pascal.Lexer,
   Editing.InvertBoolean.Protocol.Target,
-  Editing.InvertBoolean.Protocol.Shared,
   Editing.InvertBoolean.Protocol.Plan;
 
 { TInvertBooleanProtocol }
