@@ -929,6 +929,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.SameNames.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.Ordering.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.Shared.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.Imports.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.Conversions.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionJson.pas"/>

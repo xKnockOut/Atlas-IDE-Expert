@@ -9,7 +9,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Contract,
-  Lsp.CompletionCollector;
+  Lsp.CompletionCollector.Shared;
 
 type
   TSameNameVariant = record
@@ -20,7 +20,7 @@ type
 
   /// <summary>Gleichnamige Bezeichner aus anderen Units (#475) für AddSameNameVariants.</summary>
   TSameNameScan = record
-    Collector: TCompletionCollector;
+    Collector: TCompletionCollectorCore;
     // Je Name groß geschrieben die Position der aktiven Variante in der Liste.
     Active: TDictionary<string, Integer>;
     Variants: TList<TSameNameVariant>;
@@ -153,7 +153,7 @@ end;
 
 /// <summary>Einfügeart für AVariant (aktiv aus Unit AKey) und die Änderungen dazu: uses umstellen oder ergänzen.
 /// False, wenn der uses-Eintrag nicht geht.</summary>
-function VariantEdits(ACollector: TCompletionCollector; const AVariant: TSameNameVariant; const AKey: string;
+function VariantEdits(ACollector: TCompletionCollectorCore; const AVariant: TSameNameVariant; const AKey: string;
   const AUsed: TArray<string>; out AMode: string; out AEdits: TArray<TTextEdit>): Boolean;
 var
   mIsUsed, mMovable: Boolean;

@@ -884,6 +884,7 @@ uses
   Lsp.CompletionCollector in 'Source\Features\Lsp\Lsp.CompletionCollector.pas',
   Lsp.CompletionCollector.SameNames in 'Source\Features\Lsp\Lsp.CompletionCollector.SameNames.pas',
   Lsp.CompletionCollector.Ordering in 'Source\Features\Lsp\Lsp.CompletionCollector.Ordering.pas',
+  Lsp.CompletionCollector.Shared in 'Source\Features\Lsp\Lsp.CompletionCollector.Shared.pas',
   Lsp.CompletionCollector.Imports in 'Source\Features\Lsp\Lsp.CompletionCollector.Imports.pas',
   Lsp.CompletionCollector.Conversions in 'Source\Features\Lsp\Lsp.CompletionCollector.Conversions.pas',
   Lsp.CompletionJson in 'Source\Features\Lsp\Lsp.CompletionJson.pas',

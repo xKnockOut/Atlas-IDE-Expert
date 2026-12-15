@@ -7,7 +7,7 @@ interface
 
 uses
   System.Generics.Collections,
-  Lsp.CompletionCollector;
+  Lsp.CompletionCollector.Shared;
 
 /// <summary>Passende zuerst (#417): nach FitBand, darin nach RecentKey, sonst in der sortierten Reihenfolge.
 /// </summary>
