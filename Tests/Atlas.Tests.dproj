@@ -434,6 +434,7 @@
         <DCCReference Include="Common\Query\Atlas.Common.Query.Output.Tests.pas"/>
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.Collector.Tests.pas"/>
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.DuplicateBodies.Tests.pas"/>
+        <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.DuplicateShapes.Tests.pas"/>
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.DuplicateBaseline.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Metrics.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Metrics.Tests.pas"/>

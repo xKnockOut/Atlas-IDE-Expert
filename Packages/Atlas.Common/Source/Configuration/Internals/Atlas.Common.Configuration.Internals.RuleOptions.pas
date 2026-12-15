@@ -167,12 +167,12 @@ const
   /// (#1066) und prefer-case (#646); minRecordSize: managed-param-without-const (#975); maxSleepMs:
   /// blocking-call-in-main-thread (#959); maxLiteralLength: pos-arguments-swapped (#1045); ansiCodePage:
   /// string-conversion (0 schaltet die Prüfung ab); wrapLength: text-concat-without-space (#3042, 0 schaltet die
-  /// Ausnahme ab); maxDepth: blocking-call-in-main-thread (#3635, 0 meldet nur Aufrufe im Einstiegspunkt selbst).
-  /// </summary>
-  cLimitOptions: array[0..8] of TLimitOption = ((Key: 'max'; Min: 1), (Key: 'minLines'; Min: 1),
+  /// Ausnahme ab); maxDepth: blocking-call-in-main-thread (#3635, 0 meldet nur Aufrufe im Einstiegspunkt selbst);
+  /// minTokens: duplicate-routine-body (#3922, --check-duplicates=structure).</summary>
+  cLimitOptions: array[0..9] of TLimitOption = ((Key: 'max'; Min: 1), (Key: 'minLines'; Min: 1),
     (Key: 'min'; Min: 2), (Key: 'minRecordSize'; Min: 1), (Key: 'maxSleepMs'; Min: 0),
     (Key: 'maxLiteralLength'; Min: 1), (Key: 'ansiCodePage'; Min: 0), (Key: 'wrapLength'; Min: 0),
-    (Key: 'maxDepth'; Min: 0));
+    (Key: 'maxDepth'; Min: 0), (Key: 'minTokens'; Min: 1));
 
 /// <summary>Array aus Objekten, die alle Texte AKeys haben: "open" und "close" (pair-without-finally, #930),
 /// "start", "commit" und "rollback" (transaction-without-rollback, #965).</summary>

@@ -32,6 +32,9 @@
        Grund, sie zu behalten, steht er im Pull Request in einer Zeile „Neue Kopien: …“; die
        CI reicht den Text als -DuplicatesReason weiter, und die Befunde je Gruppe werden zu
        Warnungen. Die Summe bleibt auch dann eine Grenze.
+       Strukturgleiche Gruppen (#3922, --check-duplicates=structure, Fingerabdruck mit „s“ am
+       Anfang) prüft das Skript getrennt davon genauso, solange minTokens gleich bleibt (fehlt
+       es, gilt 0); eine Fassung zählt so nur mit Gruppen ihrer Art.
 
     Fehlt -BaseRef im Repository (flacher Klon), bricht das Skript mit einer Meldung
     ab; in CI vorher den Zielbranch holen.
@@ -69,6 +72,45 @@ function Get-DuplicateGroupText($Group) {
     $mFirst = ''
     if ($mMembers.Count -gt 0) { $mFirst = ($mMembers[0] -split ':')[-1] }
     return "$mFirst ($($mMembers.Count) Fassungen, $([int]$Group.lines) Zeilen, $($Group.hash))"
+}
+
+# Strukturgleiche Gruppen (#3922): Fingerabdruck mit "s" am Anfang, eigene Mindestgröße minTokens.
+function Get-DuplicatePart($Baseline, [bool] $Structure) {
+    $mGroups = @(@($Baseline.groups) | Where-Object { ([string]$_.hash).StartsWith('s') -eq $Structure })
+    return [pscustomobject]@{ groups = $mGroups }
+}
+
+function Get-MinTokens($Baseline) {
+    if ($Baseline.PSObject.Properties.Name -contains 'minTokens') { return [int]$Baseline.minTokens }
+    return 0
+}
+
+function Get-MemberCount($Baseline) {
+    return [int](@($Baseline.groups) | ForEach-Object { @($_.members).Count } | Measure-Object -Sum).Sum
+}
+
+# Befunde zu zwei Ständen von atlas-duplicates.json, je Art getrennt: wortgleiche Gruppen bei gleichem
+# minLines, strukturgleiche bei gleichem minTokens. Sums: gewachsene Summen der Fassungen, Groups: Befunde je
+# Gruppe (Compare-DuplicateGroups).
+function Get-DuplicateFindings($Base, $Now) {
+    $mSums = [System.Collections.Generic.List[string]]::new()
+    $mGroups = [System.Collections.Generic.List[string]]::new()
+    foreach ($mStructure in @($false, $true)) {
+        $mKind = 'wortgleiche'
+        $mSame = [int]$Now.minLines -eq [int]$Base.minLines
+        if ($mStructure) {
+            $mKind = 'strukturgleiche'
+            $mSame = (Get-MinTokens $Now) -eq (Get-MinTokens $Base)
+        }
+        if (-not $mSame) { continue }
+        $mPartBase = Get-DuplicatePart $Base $mStructure
+        $mPartNow = Get-DuplicatePart $Now $mStructure
+        $mCountBase = Get-MemberCount $mPartBase
+        $mCountNow = Get-MemberCount $mPartNow
+        if ($mCountNow -gt $mCountBase) { $mSums.Add("$mKind Kopien wachsen von $mCountBase auf $mCountNow Fassungen") }
+        foreach ($mFinding in (Compare-DuplicateGroups $mPartBase $mPartNow)) { $mGroups.Add($mFinding) }
+    }
+    return [pscustomobject]@{ Sums = $mSums; Groups = $mGroups }
 }
 
 # Vergleicht die Gruppen zweier Stände von atlas-duplicates.json und liefert je neue oder
@@ -170,6 +212,34 @@ function Invoke-ClassSizeSelfTest {
     return $mFailed
 }
 
+# Strukturgleiche Gruppen (#3922): getrennt von den wortgleichen, nur bei gleichem minTokens verglichen.
+function Invoke-StructureSelfTest {
+    $mShape = [pscustomobject]@{ hash = 'sa1'; lines = 9; members = @('A.pas:Lies', 'B.pas:Lade') }
+    $mGrown = [pscustomobject]@{ hash = 'sa1'; lines = 9; members = @('A.pas:Lies', 'B.pas:Lade', 'C.pas:Hole') }
+    $mWord = [pscustomobject]@{ hash = 'a1'; lines = 6; members = @('A.pas:Lies', 'D.pas:Lies') }
+    $mCases = @(
+        @{ Name = 'erste strukturgleiche Einträge'; Base = @{ minLines = 6; groups = @() }
+            Now = @{ minLines = 6; minTokens = 50; groups = @($mShape) }; Sums = 0; Groups = 0 },
+        @{ Name = 'strukturgleiche Gruppe wächst'; Base = @{ minLines = 6; minTokens = 50; groups = @($mShape) }
+            Now = @{ minLines = 6; minTokens = 50; groups = @($mGrown) }; Sums = 1; Groups = 1 },
+        @{ Name = 'anderes minTokens'; Base = @{ minLines = 6; minTokens = 50; groups = @($mShape) }
+            Now = @{ minLines = 6; minTokens = 40; groups = @($mGrown) }; Sums = 0; Groups = 0 },
+        @{ Name = 'wortgleiche Gruppe mit Fassung einer strukturgleichen'
+            Base = @{ minLines = 6; minTokens = 50; groups = @($mShape) }
+            Now = @{ minLines = 6; minTokens = 50; groups = @($mShape, $mWord) }; Sums = 1; Groups = 1 })
+    $mFailed = 0
+    foreach ($mCase in $mCases) {
+        $mFound = Get-DuplicateFindings ([pscustomobject]$mCase.Base) ([pscustomobject]$mCase.Now)
+        if ($mFound.Sums.Count -ne $mCase.Sums -or $mFound.Groups.Count -ne $mCase.Groups) {
+            Write-Host ("::error::Selbsttest '$($mCase.Name)': $($mFound.Sums.Count) Summen und " +
+                "$($mFound.Groups.Count) Gruppen statt $($mCase.Sums) und $($mCase.Groups)")
+            $mFailed++
+        }
+    }
+    Write-Host "Selbsttest: $($mCases.Count) Fälle zu strukturgleichen Gruppen geprüft."
+    return $mFailed
+}
+
 function Invoke-SelfTest {
     $mBase = [pscustomobject]@{ minLines = 6; groups = @(
             [pscustomobject]@{ hash = 'a1'; lines = 6; members = @('A.pas:TA.Show', 'B.pas:TB.Show') },
@@ -186,6 +256,7 @@ function Invoke-SelfTest {
         @{ Name = 'neue Gruppe, Summe sinkt'
             Groups = @([pscustomobject]@{ hash = 'd4'; lines = 9; members = @('G.pas:Neu', 'H.pas:Neu') }); Expected = 1 })
     $mFailed = Invoke-ClassSizeSelfTest
+    $mFailed += Invoke-StructureSelfTest
     foreach ($mCase in $mCases) {
         $mNow = [pscustomobject]@{ minLines = 6; groups = @($mCase.Groups) }
         $mFound = (Compare-DuplicateGroups $mBase $mNow).Count
@@ -273,18 +344,15 @@ $DuplicatesBase = Get-BaseText $DuplicatesName
 if ((Test-Path -LiteralPath $DuplicatesFile) -and $null -ne $DuplicatesBase) {
     $mNow = Get-Content -LiteralPath $DuplicatesFile -Raw -Encoding utf8 | ConvertFrom-Json
     $mBase = $DuplicatesBase | ConvertFrom-Json
-    $mCountNow = (@($mNow.groups) | ForEach-Object { @($_.members).Count } | Measure-Object -Sum).Sum
-    $mCountBase = (@($mBase.groups) | ForEach-Object { @($_.members).Count } | Measure-Object -Sum).Sum
-    if ([int]$mNow.minLines -eq [int]$mBase.minLines) {
-        if ([int]$mCountNow -gt [int]$mCountBase) {
-            $Problems.Add("$DuplicatesName wächst von $([int]$mCountBase) auf $([int]$mCountNow) Fassungen; Kopien zusammenlegen statt in die Baseline aufnehmen")
-        }
-        foreach ($mFinding in (Compare-DuplicateGroups $mBase $mNow)) {
-            if ($DuplicatesReason.Trim()) {
-                Write-Host "::warning::${DuplicatesName}: $mFinding (begründet: $($DuplicatesReason.Trim()))"
-            } else {
-                $Problems.Add("${DuplicatesName}: $mFinding; Kopien zusammenlegen oder im Pull Request mit 'Neue Kopien: …' begründen")
-            }
+    $mFound = Get-DuplicateFindings $mBase $mNow
+    foreach ($mSum in $mFound.Sums) {
+        $Problems.Add("${DuplicatesName}: $mSum; Kopien zusammenlegen statt in die Baseline aufnehmen")
+    }
+    foreach ($mFinding in $mFound.Groups) {
+        if ($DuplicatesReason.Trim()) {
+            Write-Host "::warning::${DuplicatesName}: $mFinding (begründet: $($DuplicatesReason.Trim()))"
+        } else {
+            $Problems.Add("${DuplicatesName}: $mFinding; Kopien zusammenlegen oder im Pull Request mit 'Neue Kopien: …' begründen")
         }
     }
 }
