@@ -322,7 +322,8 @@ var
   mSelfCall: TSelfCall;
 begin
   mSelfCall.Callee := '';
-  if TryMethodCall(AStatement, mCall) and ((mCall.Receiver = nil) or SameText(VariableName(mCall.Receiver), 'Self')) then
+  if TryMethodCall(AStatement, mCall) and
+    ((mCall.Receiver = nil) or SameText(VariableName(mCall.Receiver), 'Self')) then
   begin
     mSelfCall.Callee := mCall.Method;
   end
