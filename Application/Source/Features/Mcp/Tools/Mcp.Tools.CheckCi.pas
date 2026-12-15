@@ -15,6 +15,7 @@ procedure RegisterCheckCiTool(const AContext: TMcpToolContext);
 implementation
 
 uses
+  Atlas.Text.Json,
   System.SysUtils,
   System.JSON,
   Mcp.Server,
@@ -47,24 +48,6 @@ const
     En: 'Base to compare with (branch, tag, commit); empty = branch point from origin/main-merging'),
     (De: 'text (Vorgabe) oder json mit denselben Feldern'; En: 'text (default) or json with the same fields'));
 
-function PackagesOf(const AArguments: TJSONObject): TArray<string>;
-var
-  mItem: TJSONValue;
-begin
-  Result := nil;
-  if (AArguments = nil) or not (AArguments.GetValue('packages') is TJSONArray) then
-  begin
-    Exit;
-  end;
-  for mItem in TJSONArray(AArguments.GetValue('packages')) do
-  begin
-    if (mItem is TJSONString) and (Trim(mItem.Value) <> '') then
-    begin
-      Result := Result + [Trim(mItem.Value)];
-    end;
-  end;
-end;
-
 function ToolCheckCi(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mQuery: TMcpCheckCiQuery;
@@ -73,7 +56,7 @@ begin
   mQuery := Default(TMcpCheckCiQuery);
   mQuery.Root := AContext.Root;
   mQuery.Since := TMcpArgs.OptionalString(AArguments, 'since');
-  mQuery.Packages := PackagesOf(AArguments);
+  mQuery.Packages := TJsonRead.TrimmedStrings(AArguments, 'packages');
   mQuery.Json := SameText(TMcpArgs.OptionalString(AArguments, 'format'), 'json');
   Result := AContext.Adapters.CheckCi.Run(mQuery, mFailed);
   if mFailed then

@@ -106,6 +106,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Json,
   System.Classes,
   System.IOUtils,
   System.JSON,
@@ -534,17 +535,6 @@ begin
   end;
 end;
 
-function StringArray(const AValues: TArray<string>): TJSONArray;
-var
-  mValue: string;
-begin
-  Result := TJSONArray.Create;
-  for mValue in AValues do
-  begin
-    Result.Add(mValue);
-  end;
-end;
-
 /// <summary>Treffer eines Packages nach Regel: [{"rule","hint","findings":[{"path","line","message"}]}].</summary>
 function RulesJson(const APackage: TCheckCiPackage; const ATable: TCheckCiTable): TJSONArray;
 var
@@ -607,7 +597,7 @@ begin
     mItem := TJSONObject.Create;
     Result.AddElement(mItem);
     mItem.AddPair('script', mScript.Script);
-    mItem.AddPair('kinds', StringArray(KindsText(mScript.Kinds).Split([', '])));
+    mItem.AddPair('kinds', TJsonBuild.Strings(KindsText(mScript.Kinds).Split([', '])));
   end;
 end;
 
