@@ -1412,6 +1412,7 @@ Rules.Builtin.SbomLicenses.Tests
 Rules.Builtin.ProjectSourceLayout.Tests
 Rules.Builtin.PackageKind.Tests
 Rules.Builtin.ProjectBuildConfig.Tests
+Rules.Builtin.ProjectBuildEvents.Tests
 Rules.Builtin.ProjectDefineScope.Tests
 Rules.Builtin.UndefinedConditional.Tests
 Rules.Builtin.ObsoleteVersionBranch.Tests

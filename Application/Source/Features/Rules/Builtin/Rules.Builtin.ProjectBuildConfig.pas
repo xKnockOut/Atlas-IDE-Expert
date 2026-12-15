@@ -18,6 +18,7 @@
 interface
 
 uses
+  Atlas.Common.Projects.Contract,
   Rules.Contract,
   Rules.Registry;
 
@@ -38,6 +39,10 @@ type
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Die .dproj AText (Datei AFileName) für alle Konfigurationen und Plattformen ausgewertet; Makros in den
+/// Werten von AProperties, die die Datei nicht setzt, bleiben stehen (auch für release-build-events).</summary>
+function ReadBuildTargets(const AFileName, AText: string; const AProperties: TArray<string>): TArray<TProjectInfo>;
+
 /// <summary>Meldet project-output-shared und release-config-debug in ARegistry an.</summary>
 procedure RegisterProjectBuildConfigRules(ARegistry: TRuleRegistry);
 
@@ -53,7 +58,6 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.DprojEditor,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.PackageReader,
@@ -218,9 +222,7 @@ begin
   end;
 end;
 
-/// <summary>Die .dproj AText für alle Konfigurationen und Plattformen ausgewertet; Makros in den Werten von
-/// AProperties, die die Datei nicht setzt, bleiben stehen.</summary>
-function ReadTargets(const AFileName, AText: string; const AProperties: TArray<string>): TBuildTargets;
+function ReadBuildTargets(const AFileName, AText: string; const AProperties: TArray<string>): TArray<TProjectInfo>;
 var
   mBase: TProjectInfo;
   mConfig, mPlatform: string;
@@ -390,7 +392,7 @@ begin
   end;
   // Nur anbieten, wenn danach keins der beteiligten Ziele mehr einen Ordner teilt (Plattform- und
   // Konfigurationsgruppen können die Basis überschreiben).
-  mNewTargets := ReadTargets(ProjectFile, mNewText, Lists);
+  mNewTargets := ReadBuildTargets(ProjectFile, mNewText, Lists);
   for mGroup in OutputGroups(mNewTargets, AList) do
   begin
     if ShareKind(mNewTargets, mGroup, Cases, mNames) = TShareKind.None then
@@ -422,7 +424,7 @@ var
 begin
   Lists := TRuleOptions.Strings(AContext.Options, 'paths', TArray<string>.Create('DCC_DcuOutput', 'DCC_ExeOutput',
     'DCC_BplOutput', 'DCC_DcpOutput'));
-  mTargets := ReadTargets(ProjectFile, ProjectText, Lists);
+  mTargets := ReadBuildTargets(ProjectFile, ProjectText, Lists);
   for mList in Lists do
   begin
     for mGroup in OutputGroups(mTargets, mList) do
@@ -550,7 +552,7 @@ begin
     end;
     mText := mNewText;
   end;
-  if (mText = AProjectText) or (DebugSettings(ReadTargets(AProjectFile, mText, nil), AConfig, ASettings) <> nil) then
+  if (mText = AProjectText) or (DebugSettings(ReadBuildTargets(AProjectFile, mText, nil), AConfig, ASettings) <> nil) then
   begin
     Exit;
   end;
@@ -605,7 +607,7 @@ begin
     end;
     if mTargets = nil then
     begin
-      mTargets := ReadTargets(mProjectFile, mProjectText, nil);
+      mTargets := ReadBuildTargets(mProjectFile, mProjectText, nil);
     end;
     mFound := DebugSettings(mTargets, mConfig, mSettings);
     if mFound = nil then

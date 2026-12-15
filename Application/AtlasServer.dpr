@@ -219,6 +219,7 @@ uses
   Rules.Builtin.ProjectSourceLayout in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.pas',
   Rules.Builtin.PackageKind in 'Source\Features\Rules\Builtin\Rules.Builtin.PackageKind.pas',
   Rules.Builtin.ProjectBuildConfig in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas',
+  Rules.Builtin.ProjectBuildEvents in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildEvents.pas',
   Rules.Builtin.ProjectDefineScope in 'Source\Features\Rules\Builtin\Rules.Builtin.ProjectDefineScope.pas',
   Rules.Builtin.UndefinedConditional in 'Source\Features\Rules\Builtin\Rules.Builtin.UndefinedConditional.pas',
   Rules.Builtin.ObsoleteVersionBranch in 'Source\Features\Rules\Builtin\Rules.Builtin.ObsoleteVersionBranch.pas',
