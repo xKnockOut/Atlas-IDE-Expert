@@ -44,6 +44,7 @@ type
 implementation
 
 uses
+  Atlas.Tests.Files,
   System.SysUtils,
   System.IOUtils,
   System.Generics.Collections,
@@ -106,11 +107,7 @@ end;
 
 function TLinterLeakGapsTests.OutputText: string;
 begin
-  Result := '';
-  if TFile.Exists(FOutput) then
-  begin
-    Result := TFile.ReadAllText(FOutput, TEncoding.UTF8);
-  end;
+  Result := TTestData.TextOrEmpty(FOutput);
 end;
 
 procedure TLinterLeakGapsTests.FindingsAreLinesFromOne;

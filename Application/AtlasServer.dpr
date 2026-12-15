@@ -606,6 +606,7 @@ uses
   Core.Linter.Instructions in 'Source\Core\Core.Linter.Instructions.pas',
   Core.Linter.AffectedTests in 'Source\Core\Core.Linter.AffectedTests.pas',
   Core.Linter.Sbom in 'Source\Core\Core.Linter.Sbom.pas',
+  Core.Linter.ResolveAddress in 'Source\Core\Core.Linter.ResolveAddress.pas',
   Core.CheckCi.Plan in 'Source\Core\Core.CheckCi.Plan.pas',
   Core.CheckCi in 'Source\Core\Core.CheckCi.pas',
   Core.Linter.LeakGaps in 'Source\Core\Core.Linter.LeakGaps.pas',
