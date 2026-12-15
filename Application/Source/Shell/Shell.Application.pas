@@ -45,37 +45,58 @@ begin
   end;
 end;
 
-/// <summary>Modi mit eigenem Ziel (Berichte, Prüfung, MCP) und sonst der Server über stdio; ClearCache und Replay
-/// entscheidet RunMode vorher.</summary>
-function RunTargetMode(const AOptions: TCommandLineOptions): Integer;
+/// <summary>Berichtsmodi, deren Ziel aus --check nur das Projekt nennt (Architektur, Tests, Abfrage, Doku, Lecks,
+/// Absturzadresse); False, wenn keiner gewählt ist.</summary>
+function RunReportMode(const AOptions: TCommandLineOptions; out AResult: Integer): Boolean;
 begin
+  Result := True;
   // Vor --check: Das Ziel aus --check ist hier nur das Projekt des Berichts.
   if AOptions.ArchitectureFile <> '' then
   begin
-    Result := TLinterShell.Architecture(AOptions);
+    AResult := TLinterShell.Architecture(AOptions);
   end
   // Vor --check: Das Ziel aus --check ist hier das Testprojekt (#1353).
   else if AOptions.AffectedTests then
   begin
-    Result := TLinterShell.AffectedTests(AOptions);
+    AResult := TLinterShell.AffectedTests(AOptions);
   end
   // Code-Abfrage (#1351): das Ziel aus --check ist hier nur das Projekt der Abfrage.
   else if AOptions.QueryText <> '' then
   begin
-    Result := TLinterShell.Query(AOptions);
+    AResult := TLinterShell.Query(AOptions);
   end
   // Doku-Abdeckung (#2428): eigenes Ziel.
   else if AOptions.DocCoverageTarget <> '' then
   begin
-    Result := TLinterShell.DocCoverage(AOptions);
+    AResult := TLinterShell.DocCoverage(AOptions);
   end
   // Leck-Rückspiel (#3840): das Ziel aus --check ist hier das Projekt der Stellen.
   else if AOptions.LeakGapsFile <> '' then
   begin
-    Result := TLinterShell.LeakGaps(AOptions);
+    AResult := TLinterShell.LeakGaps(AOptions);
   end
+  // Absturzadresse (#3856): nur Map und Meldung.
+  else if AOptions.ResolveAddress <> '' then
+  begin
+    AResult := TLinterShell.ResolveAddress(AOptions);
+  end
+  else
+  begin
+    Result := False;
+    AResult := 0;
+  end;
+end;
+
+/// <summary>Modi mit eigenem Ziel (Berichte, Prüfung, MCP) und sonst der Server über stdio; ClearCache und Replay
+/// entscheidet RunMode vorher.</summary>
+function RunTargetMode(const AOptions: TCommandLineOptions): Integer;
+begin
+  if RunReportMode(AOptions, Result) then
+  begin
+    Exit;
+  end;
   // Stückliste (#3613): eigenes Ziel.
-  else if AOptions.SbomTarget <> '' then
+  if AOptions.SbomTarget <> '' then
   begin
     Result := TLinterShell.Sbom(AOptions);
   end
@@ -92,6 +113,11 @@ begin
   else if AOptions.MutateFile <> '' then
   begin
     Result := TLinterShell.Mutate(AOptions);
+  end
+  // CI-Prüfungen lokal (#3854): ohne Ziel, im Repository des aktuellen Ordners.
+  else if AOptions.CheckCi then
+  begin
+    Result := TLinterShell.CheckCi(AOptions);
   end
   // Anweisungsdateien (#2615): das Ziel aus --check ist hier nur der Ordner der atlas.json.
   else if AOptions.WriteInstructions or AOptions.CheckInstructions then

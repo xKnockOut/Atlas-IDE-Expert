@@ -6,7 +6,7 @@
 interface
 
 uses
-  Editing.TypeAlias;
+  Editing.TypeAlias.Shared;
 
 /// <summary>Arbeit von TTypeAlias.Introduce.</summary>
 function IntroduceCore(const ADeclaring: TTypeAliasSource; const AOthers: TArray<TTypeAliasSource>;
@@ -23,7 +23,6 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.UsesClauses,
   Editing.TypeAlias.Texts,
-  Editing.TypeAlias.Shared,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Names;
 
@@ -91,7 +90,7 @@ begin
       Result := True;
       if (ANode.Kind <> AKind) or not Allowed(ANode) or
         (UsedParams(ANode, GenericParamsAround(ANode)) <> '') or
-        (TTypeAlias.KeyOf(ATree, AFileName, ANode, ALookup) <> AKey) then
+        (TypeKeyOf(ATree, AFileName, ANode, ALookup) <> AKey) then
       begin
         Exit;
       end;
@@ -284,7 +283,7 @@ begin
   begin
     Exit(cTexts[TEditingTypeAliasText.IsNotAValidIdentifier].Fmt([Name]));
   end;
-  mCandidates := TTypeAlias.Targets(Declaring.Text, Declaring.Tree, Declaring.FileName, APosition, Lookup);
+  mCandidates := AliasTargets(Declaring.Text, Declaring.Tree, Declaring.FileName, APosition, Lookup);
   if mCandidates = nil then
   begin
     Exit(cTexts[TEditingTypeAliasText.ThereIsNoTypeExpression].Text);
@@ -301,7 +300,7 @@ begin
   Node := TargetNode(Declaring.Tree, Target);
   if Target.OpenParams <> '' then
   begin
-    Result := Format(TTypeAlias.OpenParamsReason, [Target.OpenParams]);
+    Result := Format(cTexts[TEditingTypeAliasText.NoTypeAliasTheExpression].Text, [Target.OpenParams]);
   end
   else if Node = nil then
   begin
@@ -309,7 +308,7 @@ begin
   end
   else
   begin
-    Key := TTypeAlias.KeyOf(Declaring.Tree, Declaring.FileName, Node, Lookup);
+    Key := TypeKeyOf(Declaring.Tree, Declaring.FileName, Node, Lookup);
   end;
 end;
 
@@ -619,7 +618,7 @@ begin
     mVisible := cTexts[TEditingTypeAliasText.InterfacePart].Text;
   end;
   Result := cTexts[TEditingTypeAliasText.InPlacesInFiles].Fmt([Name, Target.TypeText, mVisible, AResult.Places,
-    Length(AResult.Files)]) + sLineBreak + TTypeAlias.CompatibilityNote;
+    Length(AResult.Files)]) + sLineBreak + cTexts[TEditingTypeAliasText.AtlasWritesXYAssignment].Text;
   if PreviewLines <> nil then
   begin
     Result := Result + sLineBreak + string.Join(sLineBreak, PreviewLines);

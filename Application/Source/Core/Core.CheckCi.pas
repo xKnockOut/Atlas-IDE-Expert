@@ -1,0 +1,699 @@
+﻿unit Core.CheckCi;
+
+// Host-Rolle Core: --check-ci und das MCP-Werkzeug check_ci (#3854). Meldet lokal in einem Aufruf, was die CI-Jobs
+// "pruefen (k/3)" melden würden: je betroffenem Plugin-Package (Plan in Core.CheckCi.Plan) nur die Treffer außerhalb
+// der Package-Baseline, nach Regel gruppiert mit Datei:Zeile und Lösungshinweis, dazu die Prüfskripte
+// (Tools/Check-*.ps1), die der Aufrufer für die Art der Änderungen noch ausführen soll. Atlas führt die Skripte
+// nicht aus und setzt PowerShell nicht voraus.
+//
+// Jedes Package prüft ein eigener Prozess desselben Servers wie Tools/Linux/Check-PluginPackages.sh:
+//   AtlasServer --check Packages/<P>/<P>.dproj --format json --fail-on never [--index-cache <Ordner>]
+// Die Packages laufen nacheinander (ein Lauf braucht viel Speicher). Die Änderungen kommen aus Git:
+//   git rev-parse --show-toplevel                  Wurzel
+//   git merge-base HEAD <Integrationsbranch>       Vorgabe für --since (origin/main-merging, main-merging, main)
+//   git diff --name-status <Stand>                 geänderte Dateien samt Arbeitsverzeichnis
+//   git ls-files --others --exclude-standard       neue, nicht versionierte Dateien
+//   git show <Stand>:<Pfad>                        alte Fassung geänderter Quelldateien (uses-Klausel)
+// Exit-Code: 0 ohne neue Treffer, 1 mit neuen Treffern (die CI würde scheitern), 3 bei Fehlern.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract,
+  Core.CommandLine,
+  Core.CheckCi.Plan;
+
+type
+  /// <summary>git mit AArgs im Ordner ARoot; False, wenn git fehlt oder scheitert (AOutput dann der Grund).</summary>
+  TCheckCiGit = reference to function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string):
+    Boolean;
+  /// <summary>Prüft AProject wie --check --format json; AJson die Ausgabe, sonst False mit AError.</summary>
+  TCheckCiCheck = reference to function(const AProject: string; out AJson, AError: string): Boolean;
+
+  /// <summary>Was check-ci von außen braucht.</summary>
+  TCheckCiHost = record
+    Git: TCheckCiGit;
+    Check: TCheckCiCheck;
+  end;
+
+  /// <summary>Aufruf: Ordner im Repository, Vergleichsstand und Auswahl der Packages.</summary>
+  TCheckCiRequest = record
+    /// <summary>Ordner im Repository; die Wurzel kommt von Git.</summary>
+    Folder: string;
+    /// <summary>Vergleichsstand; '' = Abzweig vom Integrationsbranch.</summary>
+    Since: string;
+    /// <summary>Nur diese Plugin-Packages (Name wie Atlas.IDE.Designer); nil = alle.</summary>
+    Packages: TArray<string>;
+  end;
+
+  /// <summary>Ein neuer Treffer.</summary>
+  TCheckCiFinding = record
+    /// <summary>Pfad relativ zur Wurzel des Repositorys, mit "/".</summary>
+    Path: string;
+    /// <summary>Zeile ab 1.</summary>
+    Line: Integer;
+    Rule: string;
+    Message: string;
+  end;
+
+  /// <summary>Ergebnis eines Packages.</summary>
+  TCheckCiPackage = record
+    Name: string;
+    /// <summary>Neue Treffer, nach Regel, Pfad und Zeile sortiert.</summary>
+    Findings: TArray<TCheckCiFinding>;
+    /// <summary>Treffer in Dateien, die die Änderung nicht berührt (zählen erst nach dem Merge).</summary>
+    Ignored: Integer;
+    /// <summary>Grund, wenn der Prüflauf scheiterte; '' sonst.</summary>
+    Error: string;
+  end;
+
+  /// <summary>Gesamtergebnis.</summary>
+  TCheckCiResult = record
+    /// <summary>Vergleichsstand.</summary>
+    Since: string;
+    Scope: TCheckCiScope;
+    Packages: TArray<TCheckCiPackage>;
+    Scripts: TArray<TCheckCiScript>;
+    Table: TCheckCiTable;
+    /// <summary>Fehler vor den Prüfläufen (Git, Tabelle); '' sonst.</summary>
+    Error: string;
+    /// <summary>Zahl der neuen Treffer aller Packages.</summary>
+    function NewFindings: Integer;
+    /// <summary>Exit-Code: 0, 1 mit neuen Treffern, 3 bei einem Fehler.</summary>
+    function ExitCode: Integer;
+  end;
+
+  TCheckCi = class
+  public
+    /// <summary>Neue Treffer eines Packages aus der JSON-Ausgabe von --check; zählen nach AScope.</summary>
+    class function PackageOf(const AName, AJson: string; const AScope: TCheckCiScope): TCheckCiPackage; static;
+    /// <summary>Ermittelt Änderungen, prüft die betroffenen Packages und nennt die Skripte.</summary>
+    class function Run(const ARequest: TCheckCiRequest; const AHost: TCheckCiHost): TCheckCiResult; static;
+    /// <summary>Bericht als Text in der aktuellen Sprache.</summary>
+    class function Text(const AResult: TCheckCiResult): string; static;
+    /// <summary>Bericht als JSON mit denselben Angaben.</summary>
+    class function Json(const AResult: TCheckCiResult): string; static;
+    /// <summary>Host über ARunner: git aus AGit, Prüfläufe mit dem Server AServer (und AIndexCache, '' = Vorgabe).
+    /// </summary>
+    class function ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
+      TCheckCiHost; static;
+    /// <summary>--check-ci: Bericht nach --format (text, json) auf stdout bzw. in --output; Exit-Code wie
+    /// TCheckCiResult.ExitCode, 3 bei anderem Format.</summary>
+    class function RunCommandLine(const AOptions: TCommandLineOptions; const AHost: TCheckCiHost): Integer; static;
+  end;
+
+implementation
+
+uses
+  Atlas.Text.Json,
+  System.Classes,
+  System.IOUtils,
+  System.JSON,
+  System.Generics.Collections,
+  System.Generics.Defaults,
+  System.StrUtils,
+  Atlas.Common.Findings.Output,
+  Atlas.Common.Localization.Texts,
+  Core.Linter.Output;
+
+type
+{$SCOPEDENUMS ON}
+  TCheckCiText = (Header, AllPackages, PackageLine, Ignored, Failed, Scripts, NoScripts, ResultFailed, ResultClean,
+    NoBase, TableUnreadable, Formats, NoRepository);
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[TCheckCiText] of TAtlasText = (
+    (De: 'Geändert seit %s: %d Dateien, %d Packages zu prüfen'; En: 'Changed since %s: %d files, %d packages to check'),
+    (De: '%s betrifft alle Packages: alle Treffer zählen'; En: '%s affects all packages: all findings count'),
+    (De: '%s: %d neue Treffer'; En: '%s: %d new findings'),
+    (De: '  (%d Treffer in nicht geänderten Dateien nicht gewertet; der Lauf nach dem Merge zählt sie)';
+    En: '  (%d findings in unchanged files not counted; the run after the merge counts them)'),
+    (De: '%s: Prüflauf gescheitert: %s'; En: '%s: check run failed: %s'),
+    (De: 'Noch auszuführen:'; En: 'Still to run:'),
+    (De: 'Keine Prüfskripte nötig.'; En: 'No check scripts needed.'),
+    (De: 'Ergebnis: %d neue Treffer (die CI würde scheitern)'; En: 'Result: %d new findings (CI would fail)'),
+    (De: 'Ergebnis: keine neuen Treffer'; En: 'Result: no new findings'),
+    (De: 'Kein Vergleichsstand: weder origin/main-merging noch main-merging noch main; --since angeben';
+    En: 'No base to compare with: neither origin/main-merging nor main-merging nor main; pass --since'),
+    (De: '%s lässt sich nicht lesen: %s'; En: '%s cannot be read: %s'),
+    (De: '--check-ci gibt es mit --format text (Standard) oder json';
+    En: '--check-ci exists with --format text (default) or json'),
+    (De: 'Kein Git-Repository: %s'; En: 'Not a Git repository: %s'));
+
+  cBaseCandidates: array[0..2] of string = ('origin/main-merging', 'main-merging', 'main');
+
+  /// <summary>Zeitlimit eines Prüflaufs je Package (ein großes Package braucht ohne Cache einige Minuten).</summary>
+  cCheckTimeoutMs = 30 * 60 * 1000;
+  cGitTimeoutMs = 2 * 60 * 1000;
+
+{ TCheckCiResult }
+
+function TCheckCiResult.NewFindings: Integer;
+var
+  mPackage: TCheckCiPackage;
+begin
+  Result := 0;
+  for mPackage in Packages do
+  begin
+    Result := Result + Length(mPackage.Findings);
+  end;
+end;
+
+function TCheckCiResult.ExitCode: Integer;
+var
+  mPackage: TCheckCiPackage;
+begin
+  if Error <> '' then
+  begin
+    Exit(TFindingsOutput.cExitFailure);
+  end;
+  for mPackage in Packages do
+  begin
+    if mPackage.Error <> '' then
+    begin
+      Exit(TFindingsOutput.cExitFailure);
+    end;
+  end;
+  Result := TFindingsOutput.cExitClean;
+  if NewFindings > 0 then
+  begin
+    Result := TFindingsOutput.cExitFindings;
+  end;
+end;
+
+{ TCheckCi }
+
+function CompareFindings(const ALeft, ARight: TCheckCiFinding): Integer;
+begin
+  Result := CompareStr(ALeft.Rule, ARight.Rule);
+  if Result = 0 then
+  begin
+    Result := CompareStr(ALeft.Path, ARight.Path);
+  end;
+  if Result = 0 then
+  begin
+    Result := ALeft.Line - ARight.Line;
+  end;
+end;
+
+/// <summary>range.start.line eines Treffers (ab 0); 0 ohne Angabe.</summary>
+function LineOf(AFinding: TJSONValue): Integer;
+var
+  mRange, mStart: TJSONObject;
+begin
+  Result := 0;
+  if AFinding.TryGetValue<TJSONObject>('range', mRange) and mRange.TryGetValue<TJSONObject>('start', mStart) then
+  begin
+    mStart.TryGetValue<Integer>('line', Result);
+  end;
+end;
+
+/// <summary>Treffer einer Datei aus der Ausgabe von --check an APackage anhängen bzw. zählen.</summary>
+procedure AddFileFindings(var APackage: TCheckCiPackage; AFile: TJSONObject; const AScope: TCheckCiScope);
+var
+  mPath: string;
+  mFindings: TJSONArray;
+  mItem: TJSONValue;
+  mFinding: TCheckCiFinding;
+begin
+  if not AFile.TryGetValue<string>('path', mPath) or not AFile.TryGetValue<TJSONArray>('findings', mFindings) then
+  begin
+    Exit;
+  end;
+  mPath := 'Packages/' + APackage.Name + '/' + mPath.Replace('\', '/');
+  for mItem in mFindings do
+  begin
+    if not AScope.CountsAll(APackage.Name) and not AScope.IsChanged(mPath) then
+    begin
+      Inc(APackage.Ignored);
+      Continue;
+    end;
+    mFinding := Default(TCheckCiFinding);
+    mFinding.Path := mPath;
+    mItem.TryGetValue<string>('rule', mFinding.Rule);
+    mItem.TryGetValue<string>('message', mFinding.Message);
+    mFinding.Line := LineOf(mItem) + 1;
+    APackage.Findings := APackage.Findings + [mFinding];
+  end;
+end;
+
+class function TCheckCi.PackageOf(const AName, AJson: string; const AScope: TCheckCiScope): TCheckCiPackage;
+var
+  mRoot: TJSONValue;
+  mFiles: TJSONArray;
+  mFile: TJSONValue;
+begin
+  Result := Default(TCheckCiPackage);
+  Result.Name := AName;
+  mRoot := TJSONObject.ParseJSONValue(AJson);
+  try
+    if (mRoot = nil) or not mRoot.TryGetValue<TJSONArray>('files', mFiles) then
+    begin
+      Result.Error := Copy(AJson, 1, 200);
+      Exit;
+    end;
+    for mFile in mFiles do
+    begin
+      if mFile is TJSONObject then
+      begin
+        AddFileFindings(Result, TJSONObject(mFile), AScope);
+      end;
+    end;
+  finally
+    mRoot.Free;
+  end;
+  TArray.Sort<TCheckCiFinding>(Result.Findings, TComparer<TCheckCiFinding>.Construct(CompareFindings));
+end;
+
+/// <summary>Vergleichsstand: ASince, sonst der Abzweig vom ersten vorhandenen Integrationsbranch.</summary>
+function BaseOf(const AHost: TCheckCiHost; const ARoot, ASince: string; out ABase: string): Boolean;
+var
+  mCandidate: string;
+begin
+  ABase := ASince;
+  Result := ABase <> '';
+  for mCandidate in cBaseCandidates do
+  begin
+    if Result then
+    begin
+      Break;
+    end;
+    Result := AHost.Git(ARoot, ['merge-base', 'HEAD', mCandidate], ABase);
+    ABase := Trim(ABase);
+  end;
+end;
+
+/// <summary>Plugin-Packages auf der Platte (Packages/Atlas.IDE.*/&lt;Name&gt;.dproj), mit AChosen nur diese.</summary>
+function KnownPackages(const ARoot: string; const AChosen: TArray<string>): TArray<string>;
+var
+  mFolder, mName: string;
+  mFolders: TArray<string>;
+begin
+  Result := nil;
+  if not TDirectory.Exists(TPath.Combine(ARoot, 'Packages')) then
+  begin
+    Exit;
+  end;
+  mFolders := TDirectory.GetDirectories(TPath.Combine(ARoot, 'Packages'), 'Atlas.IDE.*');
+  TArray.Sort<string>(mFolders);
+  for mFolder in mFolders do
+  begin
+    mName := ExtractFileName(mFolder);
+    if TFile.Exists(TPath.Combine(mFolder, mName + '.dproj')) and
+      ((AChosen = nil) or (IndexText(mName, AChosen) >= 0)) then
+    begin
+      Result := Result + [mName];
+    end;
+  end;
+end;
+
+/// <summary>Hat sich die uses-Klausel von AChange seit ABase geändert? Neue Quelldateien mit uses: ja.</summary>
+function UsesChanged(const AHost: TCheckCiHost; const ARoot, ABase: string; const AChange: TCheckCiChange): Boolean;
+var
+  mOld, mNew, mFile: string;
+begin
+  mFile := TPath.Combine(ARoot, AChange.Path.Replace('/', PathDelim));
+  if AChange.Deleted or not TCheckCiPlan.IsSource(AChange.Path) or not TFile.Exists(mFile) then
+  begin
+    Exit(False);
+  end;
+  mNew := TFile.ReadAllText(mFile, TEncoding.UTF8);
+  if AChange.Added or not AHost.Git(ARoot, ['show', ABase + ':' + AChange.Path], mOld) then
+  begin
+    mOld := '';
+  end;
+  Result := not TCheckCiPlan.SameUses(mOld, mNew);
+end;
+
+/// <summary>Änderungen seit ABase laut Git; False mit Grund in AError.</summary>
+function ChangesOf(const AHost: TCheckCiHost; const ARoot, ABase: string; out AChanges: TArray<TCheckCiChange>;
+  out AError: string): Boolean;
+var
+  mStatus, mUntracked: string;
+  mIndex: Integer;
+begin
+  AChanges := nil;
+  Result := AHost.Git(ARoot, ['diff', '--name-status', ABase], mStatus) and
+    AHost.Git(ARoot, ['ls-files', '--others', '--exclude-standard'], mUntracked);
+  if not Result then
+  begin
+    AError := Trim(mStatus + ' ' + mUntracked);
+    Exit;
+  end;
+  AChanges := TCheckCiPlan.ParseGit(mStatus, mUntracked);
+  for mIndex := 0 to High(AChanges) do
+  begin
+    AChanges[mIndex].UsesChanged := UsesChanged(AHost, ARoot, ABase, AChanges[mIndex]);
+  end;
+end;
+
+/// <summary>Tabelle der Skripte; False mit Grund in AError, wenn sie fehlt oder ungültig ist.</summary>
+function TableOf(const ARoot: string; out ATable: TCheckCiTable; out AError: string): Boolean;
+var
+  mFile: string;
+begin
+  mFile := TPath.Combine(ARoot, TCheckCiPlan.cTableFile.Replace('/', PathDelim));
+  try
+    ATable := TCheckCiPlan.ParseTable(TFile.ReadAllText(mFile, TEncoding.UTF8));
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      AError := cTexts[TCheckCiText.TableUnreadable].Fmt([string(TCheckCiPlan.cTableFile), E.Message]);
+      Result := False;
+    end;
+  end;
+end;
+
+function CheckPackage(const AHost: TCheckCiHost; const ARoot, AName: string; const AScope: TCheckCiScope):
+  TCheckCiPackage;
+var
+  mJson, mError: string;
+begin
+  if AHost.Check(TPath.Combine(TPath.Combine(TPath.Combine(ARoot, 'Packages'), AName), AName + '.dproj'), mJson,
+    mError) then
+  begin
+    Result := TCheckCi.PackageOf(AName, mJson, AScope);
+  end
+  else
+  begin
+    Result := Default(TCheckCiPackage);
+    Result.Name := AName;
+    Result.Error := mError;
+  end;
+end;
+
+/// <summary>Wurzel, Stand, Änderungen und Tabelle; False mit AResult.Error.</summary>
+function Prepare(const ARequest: TCheckCiRequest; const AHost: TCheckCiHost; var AResult: TCheckCiResult;
+  out ARoot: string; out AChanges: TArray<TCheckCiChange>): Boolean;
+begin
+  Result := AHost.Git(ARequest.Folder, ['rev-parse', '--show-toplevel'], ARoot);
+  ARoot := Trim(ARoot);
+  if not Result then
+  begin
+    AResult.Error := cTexts[TCheckCiText.NoRepository].Fmt([ARequest.Folder]);
+    Exit;
+  end;
+  Result := BaseOf(AHost, ARoot, ARequest.Since, AResult.Since);
+  if not Result then
+  begin
+    AResult.Error := cTexts[TCheckCiText.NoBase].Text;
+    Exit;
+  end;
+  Result := ChangesOf(AHost, ARoot, AResult.Since, AChanges, AResult.Error) and
+    TableOf(ARoot, AResult.Table, AResult.Error);
+end;
+
+class function TCheckCi.Run(const ARequest: TCheckCiRequest; const AHost: TCheckCiHost): TCheckCiResult;
+var
+  mRoot, mName: string;
+  mChanges: TArray<TCheckCiChange>;
+begin
+  Result := Default(TCheckCiResult);
+  if not Prepare(ARequest, AHost, Result, mRoot, mChanges) then
+  begin
+    Exit;
+  end;
+  Result.Scope := TCheckCiPlan.Scope(mChanges, KnownPackages(mRoot, ARequest.Packages));
+  Result.Scripts := TCheckCiPlan.Scripts(mChanges, Result.Table);
+  for mName in Result.Scope.Packages do
+  begin
+    Result.Packages := Result.Packages + [CheckPackage(AHost, mRoot, mName, Result.Scope)];
+  end;
+end;
+
+procedure AddPackageText(ALines: TStrings; const APackage: TCheckCiPackage; const ATable: TCheckCiTable);
+var
+  mFinding: TCheckCiFinding;
+  mRule, mHint: string;
+begin
+  if APackage.Error <> '' then
+  begin
+    ALines.Add(cTexts[TCheckCiText.Failed].Fmt([APackage.Name, APackage.Error]));
+    Exit;
+  end;
+  ALines.Add(cTexts[TCheckCiText.PackageLine].Fmt([APackage.Name, Length(APackage.Findings)]));
+  mRule := '';
+  for mFinding in APackage.Findings do
+  begin
+    if mFinding.Rule <> mRule then
+    begin
+      mRule := mFinding.Rule;
+      ALines.Add('  ' + mRule);
+      mHint := ATable.HintFor(mRule);
+      if mHint <> '' then
+      begin
+        ALines.Add('    -> ' + mHint);
+      end;
+    end;
+    ALines.Add(Format('    %s:%d  %s', [mFinding.Path, mFinding.Line, mFinding.Message]));
+  end;
+  if APackage.Ignored > 0 then
+  begin
+    ALines.Add(cTexts[TCheckCiText.Ignored].Fmt([APackage.Ignored]));
+  end;
+end;
+
+function KindsText(AKinds: TCheckCiKinds): string;
+var
+  mKind: TCheckCiKind;
+begin
+  Result := '';
+  for mKind := Low(TCheckCiKind) to High(TCheckCiKind) do
+  begin
+    if mKind in AKinds then
+    begin
+      if Result <> '' then
+      begin
+        Result := Result + ', ';
+      end;
+      Result := Result + TCheckCiPlan.KindName(mKind);
+    end;
+  end;
+end;
+
+procedure AddScriptsText(ALines: TStrings; const AScripts: TArray<TCheckCiScript>);
+var
+  mScript: TCheckCiScript;
+begin
+  if AScripts = nil then
+  begin
+    ALines.Add(cTexts[TCheckCiText.NoScripts].Text);
+    Exit;
+  end;
+  ALines.Add(cTexts[TCheckCiText.Scripts].Text);
+  for mScript in AScripts do
+  begin
+    ALines.Add(Format('  pwsh %s  (%s)', [mScript.Script, KindsText(mScript.Kinds)]));
+  end;
+end;
+
+procedure AddResultText(ALines: TStrings; const AResult: TCheckCiResult);
+var
+  mPackage: TCheckCiPackage;
+begin
+  ALines.Add(cTexts[TCheckCiText.Header].Fmt([AResult.Since, Length(AResult.Scope.Changed),
+    Length(AResult.Scope.Packages)]));
+  if AResult.Scope.All then
+  begin
+    ALines.Add(cTexts[TCheckCiText.AllPackages].Fmt([AResult.Scope.AllReason]));
+  end;
+  ALines.Add('');
+  for mPackage in AResult.Packages do
+  begin
+    AddPackageText(ALines, mPackage, AResult.Table);
+  end;
+  ALines.Add('');
+  AddScriptsText(ALines, AResult.Scripts);
+  ALines.Add('');
+  if AResult.NewFindings > 0 then
+  begin
+    ALines.Add(cTexts[TCheckCiText.ResultFailed].Fmt([AResult.NewFindings]));
+  end
+  else
+  begin
+    ALines.Add(cTexts[TCheckCiText.ResultClean].Text);
+  end;
+end;
+
+class function TCheckCi.Text(const AResult: TCheckCiResult): string;
+var
+  mLines: TStringList;
+begin
+  if AResult.Error <> '' then
+  begin
+    Exit(AResult.Error + sLineBreak);
+  end;
+  mLines := TStringList.Create;
+  try
+    AddResultText(mLines, AResult);
+    Result := mLines.Text;
+  finally
+    mLines.Free;
+  end;
+end;
+
+/// <summary>Treffer eines Packages nach Regel: [{"rule","hint","findings":[{"path","line","message"}]}].</summary>
+function RulesJson(const APackage: TCheckCiPackage; const ATable: TCheckCiTable): TJSONArray;
+var
+  mFinding: TCheckCiFinding;
+  mRule: TJSONObject;
+  mFindings: TJSONArray;
+  mItem: TJSONObject;
+  mRuleName: string;
+begin
+  Result := TJSONArray.Create;
+  mFindings := nil;
+  mRule := nil;
+  mRuleName := '';
+  for mFinding in APackage.Findings do
+  begin
+    if (mRule = nil) or (mRuleName <> mFinding.Rule) then
+    begin
+      mRuleName := mFinding.Rule;
+      mRule := TJSONObject.Create;
+      Result.AddElement(mRule);
+      mRule.AddPair('rule', mFinding.Rule);
+      mRule.AddPair('hint', ATable.HintFor(mFinding.Rule));
+      mFindings := TJSONArray.Create;
+      mRule.AddPair('findings', mFindings);
+    end;
+    mItem := TJSONObject.Create;
+    mFindings.AddElement(mItem);
+    mItem.AddPair('path', mFinding.Path);
+    mItem.AddPair('line', TJSONNumber.Create(mFinding.Line));
+    mItem.AddPair('message', mFinding.Message);
+  end;
+end;
+
+function PackagesJson(const AResult: TCheckCiResult): TJSONArray;
+var
+  mPackage: TCheckCiPackage;
+  mItem: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for mPackage in AResult.Packages do
+  begin
+    mItem := TJSONObject.Create;
+    Result.AddElement(mItem);
+    mItem.AddPair('name', mPackage.Name);
+    mItem.AddPair('newFindings', TJSONNumber.Create(Length(mPackage.Findings)));
+    mItem.AddPair('ignored', TJSONNumber.Create(mPackage.Ignored));
+    mItem.AddPair('error', mPackage.Error);
+    mItem.AddPair('rules', RulesJson(mPackage, AResult.Table));
+  end;
+end;
+
+function ScriptsJson(const AScripts: TArray<TCheckCiScript>): TJSONArray;
+var
+  mScript: TCheckCiScript;
+  mItem: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for mScript in AScripts do
+  begin
+    mItem := TJSONObject.Create;
+    Result.AddElement(mItem);
+    mItem.AddPair('script', mScript.Script);
+    mItem.AddPair('kinds', TJsonBuild.Strings(KindsText(mScript.Kinds).Split([', '])));
+  end;
+end;
+
+class function TCheckCi.Json(const AResult: TCheckCiResult): string;
+var
+  mRoot: TJSONObject;
+begin
+  mRoot := TJSONObject.Create;
+  try
+    mRoot.AddPair('since', AResult.Since);
+    mRoot.AddPair('error', AResult.Error);
+    mRoot.AddPair('changedFiles', TJSONNumber.Create(Length(AResult.Scope.Changed)));
+    mRoot.AddPair('allPackages', TJSONBool.Create(AResult.Scope.All));
+    mRoot.AddPair('allReason', AResult.Scope.AllReason);
+    mRoot.AddPair('packages', PackagesJson(AResult));
+    mRoot.AddPair('scripts', ScriptsJson(AResult.Scripts));
+    mRoot.AddPair('newFindings', TJSONNumber.Create(AResult.NewFindings));
+    mRoot.AddPair('exitCode', TJSONNumber.Create(AResult.ExitCode));
+    Result := mRoot.ToJSON;
+  finally
+    mRoot.Free;
+  end;
+end;
+
+/// <summary>Ausgabe eines Laufs als Text; False mit dem Grund.</summary>
+function RunText(const ARunner: IAtlasVcsRunner; const AExecutable, AFolder: string; const AArgs: TArray<string>;
+  ATimeoutMs: Cardinal; out AOutput: string): Boolean;
+var
+  mRun: TAtlasVcsRunResult;
+begin
+  mRun := ARunner.Run(AExecutable, AArgs, AFolder, ATimeoutMs);
+  AOutput := TEncoding.UTF8.GetString(mRun.Output);
+  Result := (mRun.Outcome = TAtlasVcsOutcome.Ok) and (mRun.ExitCode = 0);
+  if not Result then
+  begin
+    AOutput := Trim(mRun.ErrorText);
+  end;
+end;
+
+class function TCheckCi.ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
+  TCheckCiHost;
+begin
+  Result.Git :=
+    function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    begin
+      Result := RunText(ARunner, AGit, ARoot, AArgs, cGitTimeoutMs, AOutput);
+    end;
+  Result.Check :=
+    function(const AProject: string; out AJson, AError: string): Boolean
+    var
+      mArgs: TArray<string>;
+    begin
+      mArgs := ['--check', AProject, '--format', 'json', '--fail-on', 'never'];
+      if AIndexCache <> '' then
+      begin
+        mArgs := mArgs + ['--index-cache', AIndexCache];
+      end;
+      Result := RunText(ARunner, AServer, ExtractFilePath(AProject), mArgs, cCheckTimeoutMs, AJson);
+      AError := '';
+      if not Result then
+      begin
+        AError := AJson;
+      end;
+    end;
+end;
+
+class function TCheckCi.RunCommandLine(const AOptions: TCommandLineOptions; const AHost: TCheckCiHost): Integer;
+var
+  mRequest: TCheckCiRequest;
+  mResult: TCheckCiResult;
+  mJson: Boolean;
+begin
+  TLinterOutput.Warnings(AOptions);
+  mJson := SameText(AOptions.FormatText, 'json');
+  if not mJson and (AOptions.FormatText <> '') and not SameText(AOptions.FormatText, 'text') then
+  begin
+    TLinterOutput.Error(cTexts[TCheckCiText.Formats].Text);
+    Exit(TFindingsOutput.cExitFailure);
+  end;
+  mRequest := Default(TCheckCiRequest);
+  mRequest.Folder := GetCurrentDir;
+  mRequest.Since := AOptions.CheckCiSince;
+  mRequest.Packages := AOptions.CheckCiPackages;
+  mResult := TCheckCi.Run(mRequest, AHost);
+  if mJson then
+  begin
+    TLinterOutput.Write(AOptions, TCheckCi.Json(mResult));
+  end
+  else
+  begin
+    TLinterOutput.Write(AOptions, TCheckCi.Text(mResult));
+  end;
+  Result := mResult.ExitCode;
+end;
+
+initialization
+  TAtlasTextTables.Add('Core.CheckCi', cTexts);
+
+end.

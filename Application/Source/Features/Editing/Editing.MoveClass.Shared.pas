@@ -1,0 +1,51 @@
+﻿unit Editing.MoveClass.Shared;
+
+// Gemeinsame Typen für „Klasse in eigene Unit verschieben“ (#103 Teil B, #3901): Ursprungs-Unit und Namen eines
+// Verschiebens. Fassade und Teil-Units binden diese Unit ein, sie selbst keine von ihnen.
+
+interface
+
+uses
+  Atlas.Common.Pascal.SyntaxTree;
+
+type
+  /// <summary>Ursprungs-Unit, aus der die Klasse wandert.</summary>
+  TMoveClassSource = record
+    FileName: string;
+    Text: string;
+    Tree: TSyntaxTree;
+    /// <summary>Typkommentar über den Rümpfen ({ TKunde }) mitnehmen (#1838); Create setzt True.</summary>
+    TypeComments: Boolean;
+    class function Create(const AFileName, AText: string; ATree: TSyntaxTree): TMoveClassSource; static;
+  end;
+
+  /// <summary>Namen eines Verschiebens: Ursprungs-Unit, neue Unit, Klasse.</summary>
+  TMoveClassNames = record
+    OriginUnit: string;
+    NewUnit: string;
+    ClassName: string;
+    class function Create(const AOriginUnit, ANewUnit, AClassName: string): TMoveClassNames; static;
+  end;
+
+implementation
+
+{ TMoveClassSource }
+
+class function TMoveClassSource.Create(const AFileName, AText: string; ATree: TSyntaxTree): TMoveClassSource;
+begin
+  Result.FileName := AFileName;
+  Result.Text := AText;
+  Result.Tree := ATree;
+  Result.TypeComments := True;
+end;
+
+{ TMoveClassNames }
+
+class function TMoveClassNames.Create(const AOriginUnit, ANewUnit, AClassName: string): TMoveClassNames;
+begin
+  Result.OriginUnit := AOriginUnit;
+  Result.NewUnit := ANewUnit;
+  Result.ClassName := AClassName;
+end;
+
+end.

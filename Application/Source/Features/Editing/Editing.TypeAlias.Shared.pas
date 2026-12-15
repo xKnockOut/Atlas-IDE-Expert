@@ -1,7 +1,8 @@
 ﻿unit Editing.TypeAlias.Shared;
 
 // Gemeinsames von „Typ-Alias einführen und auflösen“ (#681): Hilfen für Knoten, Abschnitte und generische
-// Parameter, die Zielsuche, Einführen und Auflösen brauchen, und das Sammeln der Änderungen je Datei.
+// Parameter, die Zielsuche, Einführen und Auflösen brauchen, und das Sammeln der Änderungen je Datei. Dazu die
+// Typen der Familie, Schlüssel und Zielsuche; die Fassade Editing.TypeAlias leitet sie nur weiter (#3901).
 
 interface
 
@@ -9,7 +10,89 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.TypeAlias;
+  Editing.SourceFiles;
+
+type
+  /// <summary>Was ersetzt wird: nur die Stelle, alle gleichen Ausdrücke der Unit oder des Projekts.</summary>
+  TTypeAliasScope = (Here, InUnit, Project);
+
+  /// <summary>Schlüssel des Typnamens an ANode (TypeReference, ohne Typargumente) in ATree der Datei AFileName:
+  /// Unit und Name des aufgelösten Typs; '' = unbekannt, dann zählt der Name.</summary>
+  TTypeKeyFunc = reference to function(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode): string;
+  /// <summary>Ist AName an AOffset in ATree schon sichtbar vergeben?</summary>
+  TTypeNameTakenFunc = reference to function(ATree: TSyntaxTree; const AFileName, AName: string;
+    AOffset: Integer): Boolean;
+  /// <summary>Unit, die den Typnamen an ANode deklariert; '' = eingebaut oder unbekannt. AImplementation: nur im
+  /// implementation-Teil dieser Unit deklariert.</summary>
+  TTypeUnitFunc = reference to function(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode;
+    out AImplementation: Boolean): string;
+
+  TTypeAliasLookup = record
+    Key: TTypeKeyFunc;
+    NameTaken: TTypeNameTakenFunc;
+    UnitOf: TTypeUnitFunc;
+    /// <summary>Nur aus dem Baum: Schlüssel ist der letzte Teil des Namens, vergeben ist ein in der Unit
+    /// deklarierter Name, Units unbekannt.</summary>
+    class function FromTree: TTypeAliasLookup; static;
+  end;
+
+  TTypeAliasTarget = record
+    StartOffset: Integer;
+    EndOffset: Integer;
+    Range: TTextRange;
+    /// <summary>Der Ausdruck wie im Quelltext.</summary>
+    TypeText: string;
+    Kind: TSyntaxKind;
+    /// <summary>Vorgeschlagener Name, in der Unit noch frei.</summary>
+    Suggestion: string;
+    /// <summary>Generische Parameter, die der Ausdruck nutzt, durch Komma getrennt; '' = keine.</summary>
+    OpenParams: string;
+  end;
+
+  /// <summary>Eine Datei; Offsets nur beim Auflösen: Anfang jeder Verwendung des Alias (0-basiert).</summary>
+  TTypeAliasSource = TEditingSourceFile;
+
+  TTypeAliasFileEdits = record
+    FileName: string;
+    Edits: TArray<TTextEdit>;
+  end;
+
+  TTypeAliasResult = record
+    Files: TArray<TTypeAliasFileEdits>;
+    Warnings: TArray<string>;
+    /// <summary>Ersetzte Stellen.</summary>
+    Places: Integer;
+    /// <summary>Was geschieht, dazu je Stelle "Datei, Zeile n".</summary>
+    Preview: string;
+  end;
+
+  /// <summary>Ein Alias X = Y, der sich auflösen lässt.</summary>
+  TInlineAliasTarget = record
+    Name: string;
+    TypeText: string;
+    Kind: TSyntaxKind;
+    NamePosition: TTextPosition;
+  end;
+
+  /// <summary>Was Introduce einführt: Alias Name für den Ausdruck, der an Position beginnt, mit Reichweite Scope.
+  /// </summary>
+  TTypeAliasRequest = record
+    Position: TTextPosition;
+    Name: string;
+    Scope: TTypeAliasScope;
+    Lookup: TTypeAliasLookup;
+    class function Create(const APosition: TTextPosition; const AName: string; AScope: TTypeAliasScope;
+      const ALookup: TTypeAliasLookup): TTypeAliasRequest; static;
+  end;
+
+/// <summary>Schlüssel für die Gleichheit von Typausdrücken: aufgelöste Namen, Typargumente und der Text der
+/// übrigen Teile ohne Groß-/Kleinschreibung und Kommentare.</summary>
+function TypeKeyOf(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode;
+  const ALookup: TTypeAliasLookup): string;
+
+/// <summary>Typausdrücke an APosition, für die ein Alias lohnt (Arbeit von TTypeAlias.Targets).</summary>
+function AliasTargets(const AText: string; ATree: TSyntaxTree; const AFileName: string;
+  const APosition: TTextPosition; const ALookup: TTypeAliasLookup): TArray<TTypeAliasTarget>;
 
 /// <summary>Setzt AOut auf AReason; immer False.</summary>
 function Fail(const AReason: string; out AOut: string): Boolean;
@@ -64,6 +147,9 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.TextChanges,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.SyntaxNodes,
+  Atlas.Text.Names,
   Editing.TypeAlias.Texts,
   Editing.TypeAlias.Names;
 
@@ -228,6 +314,266 @@ begin
   Result.FileName := ASource.FileName;
   Result.Text := ASource.Text;
   Result.Tree := ASource.Tree;
+end;
+
+{ TTypeAliasLookup }
+
+class function TTypeAliasLookup.FromTree: TTypeAliasLookup;
+begin
+  Result.Key :=
+    function(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode): string
+    begin
+      Result := '';
+    end;
+  Result.NameTaken :=
+    function(ATree: TSyntaxTree; const AFileName, AName: string; AOffset: Integer): Boolean
+    var
+      Taken: Boolean;
+    begin
+      Taken := False;
+      ATree.Root.Walk(
+        function(ANode: TSyntaxNode): Boolean
+        begin
+          if (ANode.Kind in [TSyntaxKind.TypeDecl, TSyntaxKind.ConstDecl, TSyntaxKind.VarDecl,
+            TSyntaxKind.RoutineDecl, TSyntaxKind.Field, TSyntaxKind.PropertyDecl]) and
+            SameText(TTextNames.LastPart(ANode.Name), AName) then
+          begin
+            Taken := True;
+          end;
+          Result := not Taken;
+        end);
+      Result := Taken;
+    end;
+  Result.UnitOf :=
+    function(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode; out AImplementation: Boolean): string
+    begin
+      AImplementation := False;
+      Result := '';
+    end;
+end;
+
+{ TTypeAliasRequest }
+
+class function TTypeAliasRequest.Create(const APosition: TTextPosition; const AName: string;
+  AScope: TTypeAliasScope; const ALookup: TTypeAliasLookup): TTypeAliasRequest;
+begin
+  Result.Position := APosition;
+  Result.Name := AName;
+  Result.Scope := AScope;
+  Result.Lookup := ALookup;
+end;
+
+/// <summary>Lohnt ein Alias für ANode?</summary>
+function Worth(ANode: TSyntaxNode): Boolean;
+begin
+  case ANode.Kind of
+    TSyntaxKind.TypeReference:
+      Result := ANode.FindChild(TSyntaxKind.GenericArgs) <> nil;
+    TSyntaxKind.ArrayType, TSyntaxKind.SetType, TSyntaxKind.ProcedureType:
+      Result := True;
+  else
+    Result := False;
+  end;
+end;
+
+/// <summary>Gehört ANode zu einem Typausdruck: Typ, Typargumente oder Parameter eines prozeduralen Typs?</summary>
+function InTypeChain(ANode: TSyntaxNode): Boolean;
+begin
+  case ANode.Kind of
+    TSyntaxKind.GenericArgs:
+      Result := True;
+    TSyntaxKind.Parameters:
+      Result := (ANode.Parent <> nil) and (ANode.Parent.Kind = TSyntaxKind.ProcedureType);
+    TSyntaxKind.Parameter:
+      Result := (ANode.Parent <> nil) and InTypeChain(ANode.Parent);
+  else
+    Result := ANode.Kind in TTypeAliasNames.cTypeKinds;
+  end;
+end;
+
+/// <summary>Schlüssel eines Typnamens mit seinen Typargumenten.</summary>
+function ReferenceKey(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode;
+  const ALookup: TTypeAliasLookup): string;
+var
+  mArgs: TSyntaxNode;
+  mIndex: Integer;
+  mName: string;
+  mParts: TArray<string>;
+begin
+  mName := '';
+  if Assigned(ALookup.Key) then
+  begin
+    mName := ALookup.Key(ATree, AFileName, ANode);
+  end;
+  if mName = '' then
+  begin
+    mName := TTextNames.LastPart(ANode.Name);
+  end;
+  Result := LowerCase(mName);
+  mArgs := ANode.FindChild(TSyntaxKind.GenericArgs);
+  if mArgs <> nil then
+  begin
+    mParts := nil;
+    for mIndex := 0 to mArgs.ChildCount - 1 do
+    begin
+      mParts := mParts + [TypeKeyOf(ATree, AFileName, mArgs[mIndex], ALookup)];
+    end;
+    Result := Result + '<' + string.Join(',', mParts) + '>';
+  end;
+end;
+
+/// <summary>Äußerste Typnamen unter ANode (ohne ANode selbst).</summary>
+function InnerReferences(ANode: TSyntaxNode): TArray<TSyntaxNode>;
+var
+  mInner: TArray<TSyntaxNode>;
+begin
+  mInner := nil;
+  ANode.Walk(
+    function(AChild: TSyntaxNode): Boolean
+    begin
+      Result := True;
+      if (AChild <> ANode) and (AChild.Kind = TSyntaxKind.TypeReference) then
+      begin
+        mInner := mInner + [AChild];
+        Result := False;
+      end;
+    end);
+  Result := mInner;
+end;
+
+/// <summary>Letzter Knoten aus ANodes, der AOffset enthält; nil ohne.</summary>
+function NodeCovering(const ANodes: TArray<TSyntaxNode>; AOffset: Integer): TSyntaxNode;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to High(ANodes) do
+  begin
+    if (AOffset >= ANodes[mIndex].StartOffset) and (AOffset < ANodes[mIndex].EndOffset) then
+    begin
+      Result := ANodes[mIndex];
+    end;
+  end;
+end;
+
+/// <summary>Zählt AToken zum Schlüssel von ANode: in ANode, hinter ASkip und kein Kommentar?</summary>
+function InKeyRange(const AToken: TPascalToken; ANode: TSyntaxNode; ASkip: Integer): Boolean;
+begin
+  Result := (AToken.Offset >= ANode.StartOffset) and (AToken.Offset < ANode.EndOffset) and
+    (AToken.Offset >= ASkip) and (AToken.Kind <> TPascalTokenKind.Comment);
+end;
+
+/// <summary>Schlüssel übriger Ausdrücke: Text ohne Kommentare, Typnamen darin über ihren Schlüssel.</summary>
+function ExpressionKey(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode;
+  const ALookup: TTypeAliasLookup): string;
+var
+  mInner: TArray<TSyntaxNode>;
+  mParts: TArray<string>;
+  mIndex, mSkip: Integer;
+  mToken: TPascalToken;
+  mChild: TSyntaxNode;
+begin
+  mInner := InnerReferences(ANode);
+  mParts := nil;
+  mSkip := -1;
+  for mIndex := ATree.FirstTokenFrom(ANode.StartOffset) to High(ATree.Tokens) do
+  begin
+    mToken := ATree.Tokens[mIndex];
+    if not InKeyRange(mToken, ANode, mSkip) then
+    begin
+      Continue;
+    end;
+    mChild := NodeCovering(mInner, mToken.Offset);
+    if mChild <> nil then
+    begin
+      mParts := mParts + [TypeKeyOf(ATree, AFileName, mChild, ALookup)];
+      mSkip := mChild.EndOffset;
+    end
+    else
+    begin
+      mParts := mParts + [LowerCase(mToken.Text)];
+    end;
+  end;
+  Result := string.Join(' ', mParts);
+end;
+
+function TypeKeyOf(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode;
+  const ALookup: TTypeAliasLookup): string;
+begin
+  if ANode.Kind = TSyntaxKind.TypeReference then
+  begin
+    Result := ReferenceKey(ATree, AFileName, ANode, ALookup);
+  end
+  else
+  begin
+    Result := ExpressionKey(ATree, AFileName, ANode, ALookup);
+  end;
+end;
+
+/// <summary>Freier Name ab ABase: ABase, ABase2, ABase3 …</summary>
+function FreeName(ATree: TSyntaxTree; const AFileName, ABase: string; AOffset: Integer;
+  const ALookup: TTypeAliasLookup): string;
+var
+  mNumber: Integer;
+begin
+  Result := ABase;
+  mNumber := 1;
+  while Assigned(ALookup.NameTaken) and ALookup.NameTaken(ATree, AFileName, Result, AOffset) and (mNumber < 50) do
+  begin
+    Inc(mNumber);
+    Result := ABase + IntToStr(mNumber);
+  end;
+end;
+
+function MakeTarget(const AText: string; ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode;
+  const ALookup: TTypeAliasLookup): TTypeAliasTarget;
+begin
+  Result := Default(TTypeAliasTarget);
+  Result.StartOffset := ANode.StartOffset;
+  Result.EndOffset := ANode.EndOffset;
+  Result.Range := TTextRange.Create(ANode.StartPos, ANode.EndPos);
+  Result.TypeText := NodeText(AText, ANode);
+  Result.Kind := ANode.Kind;
+  Result.OpenParams := UsedParams(ANode, GenericParamsAround(ANode));
+  Result.Suggestion := FreeName(ATree, AFileName, TTypeAliasNames.Suggest(ANode), ANode.StartOffset, ALookup);
+end;
+
+function AliasTargets(const AText: string; ATree: TSyntaxTree; const AFileName: string;
+  const APosition: TTextPosition; const ALookup: TTypeAliasLookup): TArray<TTypeAliasTarget>;
+var
+  mLines: TLineTable;
+  mNode, mOuter, mInner: TSyntaxNode;
+begin
+  Result := nil;
+  if (ATree = nil) or (ATree.Root = nil) then
+  begin
+    Exit;
+  end;
+  mLines := TLineTable.Build(AText);
+  mNode := TSyntaxNodes.DeepestAt(ATree.Root, mLines.OffsetAt(APosition));
+  mOuter := nil;
+  mInner := nil;
+  while (mNode <> nil) and InTypeChain(mNode) do
+  begin
+    if (mNode.Kind in TTypeAliasNames.cTypeKinds) and Worth(mNode) and Allowed(mNode) then
+    begin
+      if mInner = nil then
+      begin
+        mInner := mNode;
+      end;
+      mOuter := mNode;
+    end;
+    mNode := mNode.Parent;
+  end;
+  if mOuter = nil then
+  begin
+    Exit;
+  end;
+  Result := [MakeTarget(AText, ATree, AFileName, mOuter, ALookup)];
+  if mInner <> mOuter then
+  begin
+    Result := Result + [MakeTarget(AText, ATree, AFileName, mInner, ALookup)];
+  end;
 end;
 
 end.

@@ -7,17 +7,17 @@ interface
 
 uses
   Atlas.Common.Semantics.NameResolver,
-  Lsp.CompletionCollector;
+  Lsp.CompletionCollector.Shared;
 
 /// <summary>Eingebauter Typ oder TDateTime/TDate/TTime?</summary>
 function KnownBaseType(const AText: string): Boolean;
 
 /// <summary>Typ nach Aliasen bis zu einem eingebauten Typ oder TDateTime (TCaption → string); Aufzählungen mit dem
 /// Präfix "enum:". Unbekannte bleiben, wie sie sind. Gemerkt in ACollector.BaseTypes.</summary>
-function BaseTypeOf(ACollector: TCompletionCollector; const AType: string): string;
+function BaseTypeOf(ACollector: TCompletionCollectorCore; const AType: string): string;
 
 /// <summary>Umwandlungseintrag zu AOriginal (#490) bzw. Hinweis Lossy daran; False ohne Umwandlung.</summary>
-function ConversionOf(ACollector: TCompletionCollector; const AName: string; const ASymbol: TResolvedSymbol;
+function ConversionOf(ACollector: TCompletionCollectorCore; const AName: string; const ASymbol: TResolvedSymbol;
   var AOriginal: TScoredItem; out AConverted: TScoredItem): Boolean;
 
 implementation
@@ -50,7 +50,7 @@ begin
   end;
 end;
 
-function BaseTypeOf(ACollector: TCompletionCollector; const AType: string): string;
+function BaseTypeOf(ACollector: TCompletionCollectorCore; const AType: string): string;
 var
   mCurrent: TResolvedSymbol;
   mDepth: Integer;
@@ -104,7 +104,7 @@ begin
 end;
 
 /// <summary>Umwandlungen eingeschaltet, erwarteter Typ bekannt, gewöhnliche Liste mit Baum.</summary>
-function ContextConvertible(ACollector: TCompletionCollector): Boolean;
+function ContextConvertible(ACollector: TCompletionCollectorCore): Boolean;
 begin
   Result := (ACollector.Request.Settings.TypeConversion <> TCompletionTypeConversion.Off) and
     (ACollector.Expected <> '') and (ACollector.Context.Filter = TCompletionFilter.Any) and
@@ -113,7 +113,7 @@ end;
 
 /// <summary>Eingesetzt wird die ganze Kette: "Lines.Cou" → "IntToStr(Lines.Count)"; AStart ist ihr Anfang.
 /// </summary>
-function ConversionExpression(ACollector: TCompletionCollector; const AName: string;
+function ConversionExpression(ACollector: TCompletionCollectorCore; const AName: string;
   out AStart: TTextPosition): string;
 var
   mRequest: TCompletionRequest;
@@ -134,7 +134,7 @@ begin
 end;
 
 /// <summary>uses-Einträge für AUnits an AItem, wie bei #180.</summary>
-procedure AddConversionUnits(ACollector: TCompletionCollector; const AUnits: TArray<string>;
+procedure AddConversionUnits(ACollector: TCompletionCollectorCore; const AUnits: TArray<string>;
   var AItem: TCompletionItem);
 var
   mUnitName: string;
@@ -151,7 +151,7 @@ begin
   end;
 end;
 
-function ConversionOf(ACollector: TCompletionCollector; const AName: string; const ASymbol: TResolvedSymbol;
+function ConversionOf(ACollector: TCompletionCollectorCore; const AName: string; const ASymbol: TResolvedSymbol;
   var AOriginal: TScoredItem; out AConverted: TScoredItem): Boolean;
 var
   mActual, mExpected, mEnumType, mExpression: string;

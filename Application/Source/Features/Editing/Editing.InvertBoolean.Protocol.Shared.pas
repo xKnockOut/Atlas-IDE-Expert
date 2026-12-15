@@ -1,14 +1,17 @@
 ﻿unit Editing.InvertBoolean.Protocol.Shared;
 
 // „Boolean umkehren“ über das Protokoll (#715): Texte, Quelldateien und kleine Hilfen, die Ziel,
-// Stellen und Plan gemeinsam brauchen (#3096: aus Editing.InvertBoolean.Protocol gelöst).
+// Stellen und Plan gemeinsam brauchen (#3096: aus Editing.InvertBoolean.Protocol gelöst; #3901: auch
+// TInvertBooleanContext, damit die Teile die Fassade nicht einbinden).
 
 interface
 
 uses
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Semantics.References;
 
 {$SCOPEDENUMS ON}
 
@@ -68,7 +71,24 @@ const
 {$SCOPEDENUMS OFF}
 
 const
+  /// <summary>Kennung der Änderungsanmerkung (TInvertBooleanProtocol.cAnnotationId).</summary>
+  cInvertBooleanAnnotationId = 'invertBoolean';
   cFormExtensions: array[0..1] of string = ('.dfm', '.fmx');
+
+type
+  /// <summary>Eingaben für Aktionen und Ausführung (#3901: aus Editing.InvertBoolean.Protocol gelöst).</summary>
+  TInvertBooleanContext = record
+    Index: ISymbolIndex;
+    /// <summary>Dateien des Projekts für Referenzen, Formulare und Zeichenketten.</summary>
+    Files: TArray<string>;
+    ReadText: TReferenceReadText;
+    /// <summary>Eigene Gegensatzpaare "A=B".</summary>
+    Antonyms: TArray<string>;
+    Prefix: string;
+    IncludeDfm: Boolean;
+    /// <summary>Neuer Name (nur für Execute).</summary>
+    NewName: string;
+  end;
 
 function Fail(const AMessage: string): EJsonRpcError;
 

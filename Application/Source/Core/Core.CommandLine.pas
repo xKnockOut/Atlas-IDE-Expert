@@ -71,6 +71,14 @@
 //                         einem toten Eintrag der Baseline; --update-baseline schreibt sie neu.
 //                         --format text oder json, --output
 //
+// CI-Prüfungen lokal (#3854), im Git-Repository des aktuellen Ordners:
+//   --check-ci            was die CI-Jobs "pruefen (k/3)" melden würden: je betroffenem Plugin-Package nur die
+//                         Treffer außerhalb der Package-Baseline (wie Tools/Linux/Check-PluginPackages.sh --seit),
+//                         nach Regel gruppiert, dazu die noch auszuführenden Prüfskripte aus Tools/CI/check-ci.json.
+//                         --format text oder json, --output; Exit-Code 0, 1 mit neuen Treffern, 3 bei Fehlern
+//   --since <Stand>       mit --check-ci: Vergleichsstand (Standard: Abzweig von origin/main-merging)
+//   --packages <a,b>      mit --check-ci: nur diese Plugin-Packages (Standard: alle geänderten)
+//
 // Betroffene Tests (#1353):
 //   --affected-tests [<Basis>] statt der Prüfung die DUnitX-Tests, die eine Änderung gegenüber
 //                         der Basis betrifft (Git: Merge-Base mit <Basis>, Standard main;
@@ -108,6 +116,11 @@
 //                         Quelltext des Ziels aus --check zu und nennt die Stellen, an denen keine Prüfregel meldet;
 //                         --map <Datei> löst Rahmen ohne aufgelöste Stelle über die Map-Datei auf; --format text
 //                         (Standard) oder json, --output; Exit-Code 0, 1 bei Stellen ohne Befund mit --fail-on-match
+// Absturzadresse (#3856):
+//   --resolve-address "<Meldung oder Adresse>" ordnet die Adresse einer Delphi-Meldung („Exception ERangeError in
+//                         Modul X.bpl bei 0089CDC2“) über --map <Datei> Segment, Offset, Routine und Zeile zu und
+//                         nennt bei ERangeError/EIntOverflow die Laufzeitprüfung; --base <Ladeadresse> (hex) für
+//                         BPLs und Win64, sonst Vorzugsbasis der Map bzw. $400000; --output; Exit-Code 0, 3 bei Fehlern
 // Doku-Server (#2429):
 //   --doc-serve <Pfad>    Doku des Ziels (Package, Ordner oder Unit wie bei --check) als Webseiten unter
 //                         http://127.0.0.1:<Port>/ bis Strg+C; nach dem Speichern neu aufgebaut
@@ -246,6 +259,10 @@ type
     DocCoverageTarget: string;
     /// <summary>--leak-gaps: Leckbericht des Leck-Rückspiels (#3840); '' = keiner.</summary>
     LeakGapsFile: string;
+    /// <summary>--resolve-address: Meldung oder Adresse eines Absturzes (#3856); '' = keine.</summary>
+    ResolveAddress: string;
+    /// <summary>--base: Ladeadresse des Moduls für --resolve-address (hex) wie angegeben; '' = Vorzugsbasis.</summary>
+    ResolveBase: string;
     /// <summary>--doc-serve: Ziel des Doku-Servers (#2429); '' = keiner.</summary>
     DocServeTarget: string;
     /// <summary>--doc-port: Port des Doku-Servers wie angegeben; '' = frei gewählt.</summary>
@@ -289,6 +306,12 @@ type
     FormatWrite: Boolean;
     /// <summary>--check-duplicates: wortgleiche Rümpfe statt Regeln.</summary>
     CheckDuplicates: Boolean;
+    /// <summary>--check-ci (#3854): CI-Prüfungen der Plugin-Packages lokal.</summary>
+    CheckCi: Boolean;
+    /// <summary>--since: Vergleichsstand von --check-ci; '' = Abzweig vom Integrationsbranch.</summary>
+    CheckCiSince: string;
+    /// <summary>--packages: Plugin-Packages von --check-ci; nil = alle geänderten.</summary>
+    CheckCiPackages: TArray<string>;
     /// <summary>--write-instructions (#2615): Anweisungsdateien für KI-Assistenten schreiben.</summary>
     WriteInstructions: Boolean;
     /// <summary>--check-instructions (#2615): Anweisungsdateien prüfen.</summary>
@@ -318,7 +341,7 @@ type
     class function TryParseLogLevel(const AText: string; out ALevel: TLogLevel): Boolean; static;
     /// <summary>Befehl eines Laufs ohne Editor für die Statusdatei (#1901): check, fix, format-check, format-write,
     /// check-duplicates, metrics, todos, architecture, affected-tests, query, sbom, hotspots, write-instructions,
-    /// check-instructions; '' für LSP- und
+    /// check-instructions, check-ci; '' für LSP- und
     /// MCP-Server.</summary>
     function RunCommand: string;
     /// <summary>Alle Schalter, die Parse kennt; AtlasMonitor (#1900) prüft damit, dass er jeden anbietet oder
@@ -562,6 +585,11 @@ begin
   AOptions.UnitFilter := TFindingFilter.SplitList(AValue);
 end;
 
+procedure ApplyPackages(var AOptions: TCommandLineOptions; const AValue: string);
+begin
+  AOptions.CheckCiPackages := TFindingFilter.SplitList(AValue);
+end;
+
 procedure ApplyFix(var AOptions: TCommandLineOptions; const AValue: string);
 begin
   AOptions.FixRules := TFindingFilter.SplitList(AValue);
@@ -669,11 +697,12 @@ begin
     StringOption('--doc-coverage', @AOptions.DocCoverageTarget), StringOption('--leak-gaps', @AOptions.LeakGapsFile),
     StringOption('--sbom', @AOptions.SbomTarget), StringOption('--sbom-format', @AOptions.SbomFormatText),
     StringOption('--config', @AOptions.SbomConfig), StringOption('--platform', @AOptions.SbomPlatform),
-    StringOption('--map', @AOptions.SbomMap),
+    StringOption('--map', @AOptions.SbomMap), StringOption('--resolve-address', @AOptions.ResolveAddress),
+    StringOption('--base', @AOptions.ResolveBase),
     StringOption('--doc-serve', @AOptions.DocServeTarget), StringOption('--doc-port', @AOptions.DocPortText),
     StringOption('--min-pattern-size', @AOptions.MinPatternSizeText),
     StringOption('--mutate', @AOptions.MutateFile), StringOption('--routine', @AOptions.MutateRoutine),
-    StringOption('--operators', @AOptions.MutateOperators)];
+    StringOption('--operators', @AOptions.MutateOperators), StringOption('--since', @AOptions.CheckCiSince)];
   Result.Flags := [FlagOption('--log-names', @AOptions.LogNames), FlagOption('--mcp', @AOptions.Mcp),
     FlagOption('--restricted', @AOptions.Restricted), FlagOption('--clear-cache', @AOptions.ClearCache),
     FlagOption('--include-uncommitted', @AOptions.IncludeUncommitted),
@@ -685,14 +714,14 @@ begin
     FlagOption('--todos', @AOptions.Todos), FlagOption('--no-index', @AOptions.NoIndex),
     FlagOption('--fix-dry-run', @AOptions.FixDryRun), FlagOption('--fail-on-match', @AOptions.FailOnMatch),
     FlagOption('--format-check', @AOptions.FormatCheck), FlagOption('--format-write', @AOptions.FormatWrite),
-    FlagOption('--check-duplicates', @AOptions.CheckDuplicates),
+    FlagOption('--check-duplicates', @AOptions.CheckDuplicates), FlagOption('--check-ci', @AOptions.CheckCi),
     FlagOption('--write-instructions', @AOptions.WriteInstructions),
     FlagOption('--check-instructions', @AOptions.CheckInstructions)];
   Result.Values := [ValueOption('--log-level', ApplyLogLevel), ValueOption('--format', ApplyFormat),
     ValueOption('--rules', ApplyRules), ValueOption('--units', ApplyUnits), ValueOption('--fix', ApplyFix),
     ValueOption('--min-severity', ApplyMinSeverity), ValueOption('--fail-on', ApplyFailOn),
     ValueOption('--diff', ApplyDiff), ValueOption('--clientprocessid', ApplyClientProcessId),
-    ValueOption('--threads', ApplyThreads)];
+    ValueOption('--threads', ApplyThreads), ValueOption('--packages', ApplyPackages)];
 end;
 
 /// <summary>Parameter aus den Tabellen; False, wenn AReader.Name in keiner steht.</summary>
@@ -891,30 +920,48 @@ begin
   end;
 end;
 
-function TCommandLineOptions.RunCommand: string;
+// Befehl der Berichtsmodi von RunReportMode in TApplicationShell; leer, wenn keiner gewählt ist.
+function ReportCommandOf(const AOptions: TCommandLineOptions): string;
 begin
-  // Reihenfolge wie die Wahl des Modus in TApplicationShell.
-  if ArchitectureFile <> '' then
+  if AOptions.ArchitectureFile <> '' then
   begin
     Result := 'architecture';
   end
-  else if AffectedTests then
+  else if AOptions.AffectedTests then
   begin
     Result := 'affected-tests';
   end
-  else if QueryText <> '' then
+  else if AOptions.QueryText <> '' then
   begin
     Result := 'query';
   end
-  else if DocCoverageTarget <> '' then
+  else if AOptions.DocCoverageTarget <> '' then
   begin
     Result := 'doc-coverage';
   end
-  else if LeakGapsFile <> '' then
+  else if AOptions.LeakGapsFile <> '' then
   begin
     Result := 'leak-gaps';
   end
-  else if SbomTarget <> '' then
+  else if AOptions.ResolveAddress <> '' then
+  begin
+    Result := 'resolve-address';
+  end
+  else
+  begin
+    Result := '';
+  end;
+end;
+
+function TCommandLineOptions.RunCommand: string;
+begin
+  // Reihenfolge wie die Wahl des Modus in TApplicationShell.
+  Result := ReportCommandOf(Self);
+  if Result <> '' then
+  begin
+    Exit;
+  end;
+  if SbomTarget <> '' then
   begin
     Result := 'sbom';
   end
@@ -929,6 +976,10 @@ begin
   else if MutateFile <> '' then
   begin
     Result := 'mutate';
+  end
+  else if CheckCi then
+  begin
+    Result := 'check-ci';
   end
   else if CheckInstructions then
   begin

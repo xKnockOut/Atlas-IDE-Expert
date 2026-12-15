@@ -77,6 +77,7 @@ type
     procedure ReadLineNumbers(const AParts: TArray<string>);
     procedure SortEntries;
     function GetSymbolCount: Integer;
+    function GetHasLines: Boolean;
     /// <summary>Leere Map für CreateFromFile, ohne Text zu parsen.</summary>
     constructor CreateEmpty;
   public
@@ -94,6 +95,8 @@ type
     function Symbolize(const AStackTrace, AModule: string): string;
     /// <summary>Anzahl der Routinen; 0, wenn der Text keine Map war.</summary>
     property SymbolCount: Integer read GetSymbolCount;
+    /// <summary>True, wenn die Map Zeilennummern hat (Map-Datei „Detailliert“).</summary>
+    property HasLines: Boolean read GetHasLines;
     /// <summary>Vorzugsbasis des Moduls aus dem Kopf (z. B. $400000); 0, wenn der Kopf keine nennt.</summary>
     property ImageBase: UInt64 read FImageBase;
     /// <summary>Anfang des Codesegments relativ zur Modulbasis (meist $1000).</summary>
@@ -270,6 +273,11 @@ begin
   FLines.Free;
   FSymbols.Free;
   inherited;
+end;
+
+function TMapFile.GetHasLines: Boolean;
+begin
+  Result := FLines.Count > 0;
 end;
 
 function TMapFile.GetSymbolCount: Integer;

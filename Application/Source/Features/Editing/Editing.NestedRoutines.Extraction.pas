@@ -7,7 +7,7 @@ interface
 
 uses
   Atlas.Common.CodeActions.Contract,
-  Editing.NestedRoutines;
+  Editing.NestedRoutines.Shared;
 
 /// <summary>Umwandlung für die lokale Routine, deren Kopf ARequest.Position enthält; AReason nennt, warum es nicht
 /// geht. Liegt sie in einer anderen lokalen Routine, ist AAction.Disabled der Hinweis.</summary>
@@ -27,8 +27,7 @@ uses
   Editing.RoutineParts,
   Editing.CreateMethod,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Pascal.SyntaxNodes,
-  Editing.NestedRoutines.Shared;
+  Atlas.Common.Pascal.SyntaxNodes;
 
 type
   /// <summary>Name der äußeren Routine, den die lokale nutzt.</summary>
@@ -252,11 +251,11 @@ function TExtraction.Title: string;
 begin
   if IsMethod then
   begin
-    Result := TNestedRoutines.ToMethodTitle;
+    Result := ToMethodTitle;
   end
   else
   begin
-    Result := TNestedRoutines.ToUnitRoutineTitle;
+    Result := ToUnitRoutineTitle;
   end;
 end;
 

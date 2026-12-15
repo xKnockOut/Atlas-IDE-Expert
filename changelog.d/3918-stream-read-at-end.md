@@ -1,0 +1,2 @@
+﻿### Neu
+- Prüfregel `stream-read-at-end` (#3918, Warnung): Ein Strom, der in derselben Routine erst beschrieben (`Write`, `WriteString`, `WriteBuffer`, `CopyFrom`, `SaveToStream`) und danach ohne Zurücksetzen gelesen wird (`LoadFromStream`, `Read`, `ReadString`, `CopyFrom(…, Anzahl)`, `TStreamReader.Create`), liefert nichts. Still nach `Position := 0`, `Seek`, `Clear`, `SetSize(0)`, Übergabe an fremden Code und in Zweigen, die zurücksetzen. Sichere Korrektur: `Strom.Position := 0;` davor einfügen; abschaltbar wie jede Regel (`"stream-read-at-end": "off"`).

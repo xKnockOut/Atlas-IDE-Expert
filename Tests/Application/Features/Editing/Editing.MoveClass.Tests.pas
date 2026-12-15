@@ -16,6 +16,9 @@ type
   public
     [Test]
     procedure DefaultUnitNameDropsT;
+    /// <summary>Datensätze aus Editing.MoveClass.Shared (#3901): Create belegt alle Felder.</summary>
+    [Test]
+    procedure SharedRecordsCreate;
     [Test]
     procedure MovesClassWithMethods;
     [Test]
@@ -49,7 +52,8 @@ uses
   Atlas.Tests.SourceText,
   Editing.MoveClass.Needs,
   Editing.MoveClass.Pieces,
-  Editing.MoveClass.UsesLists;
+  Editing.MoveClass.UsesLists,
+  Editing.MoveClass.Shared;
 
 /// <summary>Namensauflösung für Tests: TStrings aus System.Classes, Format aus System.SysUtils, Integer, string
 /// und TObject aus System; Namen der Ursprungs-Unit und Unbekanntes nicht gefunden (die Unit erkennt sie selbst).
@@ -147,6 +151,22 @@ begin
 end;
 
 { TMoveClassTests }
+
+procedure TMoveClassTests.SharedRecordsCreate;
+var
+  mSource: TMoveClassSource;
+  mNames: TMoveClassNames;
+begin
+  mSource := TMoveClassSource.Create('Kunden.pas', 'unit Kunden;', nil);
+  Assert.AreEqual('Kunden.pas', mSource.FileName);
+  Assert.AreEqual('unit Kunden;', mSource.Text);
+  Assert.IsTrue(mSource.Tree = nil, 'Baum');
+  Assert.IsTrue(mSource.TypeComments, 'Typkommentare');
+  mNames := TMoveClassNames.Create('Kunden', 'Kunde', 'TKunde');
+  Assert.AreEqual('Kunden', mNames.OriginUnit);
+  Assert.AreEqual('Kunde', mNames.NewUnit);
+  Assert.AreEqual('TKunde', mNames.ClassName);
+end;
 
 procedure TMoveClassTests.DefaultUnitNameDropsT;
 begin

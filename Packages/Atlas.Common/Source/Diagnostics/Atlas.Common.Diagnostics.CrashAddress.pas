@@ -1,0 +1,263 @@
+﻿unit Atlas.Common.Diagnostics.CrashAddress;
+
+// Absturzadresse einer Delphi-Meldung zur Quelltextzeile (#3856): liest aus dem Text des Fehlerdialogs
+// („Exception ERangeError in Modul X.bpl bei 0089CDC2.“, „Access violation at address … in module '…'“) oder aus
+// einer bloßen Adresse bzw. „Modul+$Offset“ Adresse, Modul und Exception-Klasse und ordnet die Adresse über die
+// Map-Datei (Atlas.Text.MapFile) Segment, Offset, Routine und Zeile zu. Bei ERangeError und EIntOverflow nennt die
+// Antwort die Laufzeitprüfung, hinter deren Aufruf (System.@BoundErr bzw. @IntOver) die Adresse liegt. Gemeinsame
+// Grundlage des MCP-Werkzeugs resolve_address (Argument message) und der Kommandozeile --resolve-address.
+
+interface
+
+uses
+  Atlas.Text.MapFile;
+
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Laufzeitprüfung, die die Exception ausgelöst hat; None für andere Exceptions.</summary>
+  TRuntimeCheck = (None, Range, Overflow);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Adresse aus einer Meldung oder Eingabe.</summary>
+  TCrashAddressQuery = record
+    Address: UInt64;
+    /// <summary>Address ist ein Offset relativ zur Modulbasis („Modul+$Offset“).</summary>
+    IsOffset: Boolean;
+    /// <summary>Modul aus der Meldung; '' ohne.</summary>
+    Module: string;
+    /// <summary>Exception-Klasse aus der Meldung; '' ohne.</summary>
+    ExceptionClass: string;
+    function Check: TRuntimeCheck;
+  end;
+
+  TCrashAddresses = class
+  public
+    /// <summary>Meldung des Fehlerdialogs, Adresse („0089CDC2“, „$…“, „0x…“) oder „Modul+$Offset“; False ohne
+    /// Adresse.</summary>
+    class function TryParse(const AText: string; out AQuery: TCrashAddressQuery): Boolean; static;
+    /// <summary>Segment und Offset, Routine, Datei und Zeile zu AQuery; ABase ist die Ladeadresse des Moduls,
+    /// 0 = Vorzugsbasis aus der Map, sonst $400000. Außerhalb des Codesegments ein Hinweis auf Modul und
+    /// Ladeadresse, ohne Zeilennummern in der Map einer auf DCC_MapFile=3.</summary>
+    class function Describe(AMap: TMapFile; const AQuery: TCrashAddressQuery; ABase: UInt64): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.StrUtils,
+  Atlas.Text.CrashReport,
+  Atlas.Common.Localization.Texts;
+
+{$SCOPEDENUMS ON}
+
+type
+  TCrashAddressText = (Segment, NotFound, Location, RangeCheck, OverflowCheck, Outside, OutsideHint, NoLines);
+
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[TCrashAddressText] of TAtlasText = (
+    (De: 'Segment 0001, Offset %s'; En: 'Segment 0001, offset %s'),
+    (De: 'Keine Routine der Map an dieser Stelle'; En: 'No routine of the map at this location'),
+    (De: '  %s:%d'; En: '  %s:%d'),
+    (De: 'Rücksprung hinter System.@BoundErr: Bereichsprüfung (R+)';
+     En: 'Return address after System.@BoundErr: range check (R+)'),
+    (De: 'Rücksprung hinter System.@IntOver: Überlaufprüfung (Q+)';
+     En: 'Return address after System.@IntOver: overflow check (Q+)'),
+    (De: 'Adresse %s liegt außerhalb des Moduls%s (Segment 0001 reicht bis %s, beginnt bei %s).';
+     En: 'Address %s lies outside the module%s (segment 0001 ends at %s, starts at %s).'),
+    (De: 'Modulname und Ladeadresse in der Meldung prüfen (Ladeadresse: %s).';
+     En: 'Check module name and load address in the message (load address: %s).'),
+    (De: 'Die Map hat keine Zeilennummern: Linker-Option „Map-Datei: Detailliert“ (DCC_MapFile=3).';
+     En: 'The map has no line numbers: linker option "Map file: Detailed" (DCC_MapFile=3).'));
+
+  /// <summary>Vorzugsbasis von Win32-Programmen, wenn weder Aufrufer noch Map eine nennen.</summary>
+  cDefaultBase = $400000;
+  /// <summary>Adressen in Meldungen haben mindestens so viele Hexziffern; kürzere Wörter sind keine Adresse.</summary>
+  cMinAddressDigits = 6;
+  cHexDigits = 8;
+
+function Hex(AValue: UInt64): string;
+begin
+  Result := IntToHex(Int64(AValue), cHexDigits);
+end;
+
+{ TCrashAddressQuery }
+
+function TCrashAddressQuery.Check: TRuntimeCheck;
+begin
+  Result := TRuntimeCheck.None;
+  if SameText(ExceptionClass, 'ERangeError') then
+  begin
+    Result := TRuntimeCheck.Range;
+  end
+  else if SameText(ExceptionClass, 'EIntOverflow') then
+  begin
+    Result := TRuntimeCheck.Overflow;
+  end;
+end;
+
+{ TCrashAddresses }
+
+/// <summary>Wort ohne Anführungszeichen und Satzzeichen am Rand.</summary>
+function Cleaned(const AWord: string): string;
+begin
+  Result := AWord;
+  while (Result <> '') and CharInSet(Result[Length(Result)], ['''', '"', '.', ',', ';', ':']) do
+  begin
+    Delete(Result, Length(Result), 1);
+  end;
+  while (Result <> '') and CharInSet(Result[1], ['''', '"']) do
+  begin
+    Delete(Result, 1, 1);
+  end;
+end;
+
+function TryAddressWord(const AWord: string; out AValue: UInt64): Boolean;
+begin
+  Result := (Length(AWord) >= cMinAddressDigits) and TCrashReports.TryParseHex(AWord, AValue);
+end;
+
+/// <summary>„Modul+$Offset“ bzw. „Modul+Offset“.</summary>
+function TryModuleOffset(const AText: string; var AQuery: TCrashAddressQuery): Boolean;
+var
+  mPlus: Integer;
+begin
+  mPlus := LastDelimiter('+', AText);
+  Result := (mPlus > 1) and TCrashReports.TryParseHex(Copy(AText, mPlus + 1, MaxInt), AQuery.Address);
+  if Result then
+  begin
+    AQuery.Module := Copy(AText, 1, mPlus - 1);
+    AQuery.IsOffset := True;
+  end;
+end;
+
+/// <summary>Meldung des Fehlerdialogs: Wörter nach „Exception“, „Modul“/„module“ und „bei“/„at“/„Adresse“/
+/// „address“.</summary>
+function TryMessage(const AText: string; var AQuery: TCrashAddressQuery): Boolean;
+var
+  mWords: TArray<string>;
+  mIndex: Integer;
+  mWord, mNext: string;
+  mValue: UInt64;
+begin
+  Result := False;
+  mWords := AText.Split([' ', #9, #10, #13], TStringSplitOptions.ExcludeEmpty);
+  for mIndex := 0 to High(mWords) - 1 do
+  begin
+    mWord := Cleaned(mWords[mIndex]);
+    mNext := Cleaned(mWords[mIndex + 1]);
+    if SameText(mWord, 'Exception') and (AQuery.ExceptionClass = '') and StartsText('E', mNext) then
+    begin
+      AQuery.ExceptionClass := mNext;
+    end
+    else if (SameText(mWord, 'Modul') or SameText(mWord, 'module')) and (AQuery.Module = '') then
+    begin
+      AQuery.Module := mNext;
+    end
+    else if not Result and (MatchText(mWord, ['bei', 'at', 'Adresse', 'address'])) and
+      TryAddressWord(mNext, mValue) then
+    begin
+      AQuery.Address := mValue;
+      Result := True;
+    end;
+  end;
+end;
+
+class function TCrashAddresses.TryParse(const AText: string; out AQuery: TCrashAddressQuery): Boolean;
+var
+  mText: string;
+begin
+  AQuery := Default(TCrashAddressQuery);
+  mText := Trim(AText);
+  if mText = '' then
+  begin
+    Exit(False);
+  end;
+  Result := TCrashReports.TryParseHex(mText, AQuery.Address) or TryModuleOffset(mText, AQuery);
+  if not Result then
+  begin
+    AQuery := Default(TCrashAddressQuery);
+    Result := TryMessage(mText, AQuery);
+  end;
+end;
+
+function CheckText(ACheck: TRuntimeCheck; const ARoutine: string): string;
+begin
+  Result := '';
+  if (ACheck = TRuntimeCheck.Range) or SameText(ARoutine, 'System.@BoundErr') then
+  begin
+    Result := cTexts[TCrashAddressText.RangeCheck].Text;
+  end
+  else if (ACheck = TRuntimeCheck.Overflow) or SameText(ARoutine, 'System.@IntOver') then
+  begin
+    Result := cTexts[TCrashAddressText.OverflowCheck].Text;
+  end;
+end;
+
+class function TCrashAddresses.Describe(AMap: TMapFile; const AQuery: TCrashAddressQuery; ABase: UInt64): string;
+var
+  mBase, mStart, mEnd, mOffset: UInt64;
+  mLocation: TMapLocation;
+  mLines: TArray<string>;
+  mModule, mCheck: string;
+begin
+  mBase := ABase;
+  if mBase = 0 then
+  begin
+    mBase := AMap.ImageBase;
+  end;
+  if mBase = 0 then
+  begin
+    mBase := cDefaultBase;
+  end;
+  mOffset := AQuery.Address;
+  if not AQuery.IsOffset then
+  begin
+    // Unterhalb der Basis: Offset 0 fällt unten als außerhalb auf, ohne Überlauf.
+    mOffset := 0;
+    if AQuery.Address >= mBase then
+    begin
+      mOffset := AQuery.Address - mBase;
+    end;
+  end;
+  mStart := mBase + AMap.CodeStart;
+  mEnd := mStart + AMap.CodeSize;
+  if (mOffset < AMap.CodeStart) or
+    ((AMap.CodeSize > 0) and (mOffset - AMap.CodeStart >= AMap.CodeSize)) then
+  begin
+    mModule := IfThen(AQuery.Module <> '', ' ' + AQuery.Module);
+    Exit(cTexts[TCrashAddressText.Outside].Fmt([Hex(AQuery.Address), mModule, Hex(mEnd), Hex(mStart)]) +
+      sLineBreak + cTexts[TCrashAddressText.OutsideHint].Fmt([Hex(mBase)]));
+  end;
+  mLines := [cTexts[TCrashAddressText.Segment].Fmt([Hex(mOffset - AMap.CodeStart)])];
+  mLocation := AMap.Resolve(mOffset);
+  if not mLocation.Found then
+  begin
+    mLines := mLines + [cTexts[TCrashAddressText.NotFound].Text];
+  end
+  else
+  begin
+    mLines := mLines + [mLocation.Routine];
+    if mLocation.Line > 0 then
+    begin
+      mLines := mLines + [cTexts[TCrashAddressText.Location].Fmt([mLocation.FileName, mLocation.Line])];
+    end;
+  end;
+  mCheck := CheckText(AQuery.Check, mLocation.Routine);
+  if mCheck <> '' then
+  begin
+    mLines := mLines + [mCheck];
+  end;
+  if not AMap.HasLines then
+  begin
+    mLines := mLines + [cTexts[TCrashAddressText.NoLines].Text];
+  end;
+  Result := string.Join(sLineBreak, mLines);
+end;
+
+initialization
+  TAtlasTextTables.Add('Atlas.Common.Diagnostics.CrashAddress', cTexts);
+
+end.

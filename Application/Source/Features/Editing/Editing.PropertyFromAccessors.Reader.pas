@@ -8,7 +8,7 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.PropertyFromAccessors;
+  Editing.PropertyFromAccessors.Shared;
 
 type
   /// <summary>Abschnitt einer Klasse: Sichtbarkeitszeile (bzw. Kopfzeile) und Zeilen der Mitglieder.</summary>
@@ -505,9 +505,9 @@ end;
 function TClassReader.PropertyName(const AItem: TAccessorProperty; const ABase: string): string;
 begin
   Result := ABase;
-  if AItem.IsIndexed and not HasMember(TPropertyFromAccessors.Plural(ABase)) then
+  if AItem.IsIndexed and not HasMember(Plural(ABase)) then
   begin
-    Result := TPropertyFromAccessors.Plural(ABase);
+    Result := Plural(ABase);
   end;
 end;
 

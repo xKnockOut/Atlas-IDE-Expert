@@ -31,6 +31,10 @@ type
     [Test]
     procedure ResolveWithoutMapFails;
     [Test]
+    procedure ResolvesMessageWithSegmentAndCheck;
+    [Test]
+    procedure RejectsMessageWithoutAddress;
+    [Test]
     procedure AnalyzesMadExceptWithProjectSite;
     [Test]
     procedure AnalyzesFramesWithoutDebugInfoViaMap;
@@ -240,6 +244,43 @@ begin
     begin
       TMcpReportTools.ResolveAddresses(TMcpReportTools.ParseAddresses('00401112'), Default(TReportSymbols), nil);
     end, EMcpToolError);
+end;
+
+procedure TMcpReportToolsTests.ResolvesMessageWithSegmentAndCheck;
+var
+  mMap: TMapFile;
+  mText: string;
+begin
+  mMap := TMapFile.Create(cMap);
+  try
+    mText := TMcpReportTools.ResolveMessage('Exception ERangeError in Modul Kunden.exe bei 00401115.',
+      Symbols(mMap, TMapImageMatch.Matches));
+    Assert.IsTrue(mText.Contains('Map: Kunden.map (passt zur EXE)'), mText);
+    Assert.IsTrue(mText.Contains('Segment 0001, Offset 00000115'), mText);
+    Assert.IsTrue(mText.Contains('Kunden.Liste.pas:42'), mText);
+    Assert.IsTrue(mText.Contains('Bereichsprüfung (R+)'), mText);
+    mText := TMcpReportTools.ResolveMessage('Exception ERangeError in Modul Andere.bpl bei 00401115.',
+      Symbols(mMap, TMapImageMatch.Matches));
+    Assert.IsTrue(mText.Contains('anderes Modul (Andere.bpl)'), mText);
+  finally
+    mMap.Free;
+  end;
+end;
+
+procedure TMcpReportToolsTests.RejectsMessageWithoutAddress;
+var
+  mMap: TMapFile;
+begin
+  mMap := TMapFile.Create(cMap);
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        TMcpReportTools.ResolveMessage('Irgendein Text', Symbols(mMap, TMapImageMatch.Matches));
+      end, EMcpToolError);
+  finally
+    mMap.Free;
+  end;
 end;
 
 procedure TMcpReportToolsTests.AnalyzesMadExceptWithProjectSite;

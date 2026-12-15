@@ -1,0 +1,54 @@
+{
+  "$comment": [
+    "Tabelle für AtlasServer --check-ci und das MCP-Werkzeug check_ci (#3854): welche Prüfskripte nach welcher Art von Änderung",
+    "noch auszuführen sind, und Lösungshinweise zu häufigen Treffern der Package-Prüfung (Tools/Linux/Check-PluginPackages.sh).",
+    "scripts[].when: uses (uses-Klausel geändert), newUnit (neue .pas), unit (.pas/.dpr/.dpk geändert), test (Tests/),",
+    "  project (.dproj/.groupproj/.dpk), setting (schemas/atlas.schema.json, Atlas.Common/Source/Configuration),",
+    "  baseline (atlas-baseline*.json, atlas-duplicates.json), form (.dfm/.fmx).",
+    "Ein Skript, das die CI neu ausführt (.github/workflows), gehört hier mit hinein."
+  ],
+  "scripts": [
+    { "script": "Tools/Check-PackageDependencies.ps1", "when": ["uses", "newUnit", "project"] },
+    { "script": "Tools/Check-FeatureCycles.ps1", "when": ["uses", "newUnit"] },
+    { "script": "Tools/Check-TestCoverage.ps1", "when": ["newUnit", "test"] },
+    { "script": "Tools/Check-ProjectFiles.ps1", "when": ["newUnit", "project"] },
+    { "script": "Tools/Check-RuntimeChecks.ps1", "when": ["project"] },
+    { "script": "Tools/Check-Delphi12.ps1", "when": ["unit"] },
+    { "script": "Tools/Check-DocComments.ps1", "when": ["unit"] },
+    { "script": "Tools/Check-GermanText.ps1", "when": ["unit"] },
+    { "script": "Tools/Check-ConsoleOutput.ps1", "when": ["unit"] },
+    { "script": "Tools/Check-MainThreadQueue.ps1", "when": ["unit"] },
+    { "script": "Tools/Check-TestWarmUps.ps1", "when": ["test"] },
+    { "script": "Tools/Check-NoEmbarcaderoSources.ps1", "when": ["test"] },
+    { "script": "Tools/Check-DialogTests.ps1", "when": ["form"] },
+    { "script": "Tools/Check-WindowHosts.ps1", "when": ["form"] },
+    { "script": "Tools/Update-ConfigDoc.ps1", "when": ["setting"] },
+    { "script": "Tools/Check-Baselines.ps1", "when": ["baseline"] }
+  ],
+  "hints": {
+    "metric-exit-points": {
+      "de": "Wächter und Sonderfälle in eine eigene Methode auslagern",
+      "en": "Move guards and special cases into a method of their own"
+    },
+    "metric-method-length": {
+      "de": "Schritte in benannte Hilfsmethoden aufteilen",
+      "en": "Split the steps into named helper methods"
+    },
+    "metric-cyclomatic-complexity": {
+      "de": "Fallunterscheidungen in Tabellen oder eigene Methoden verlegen",
+      "en": "Move case distinctions into tables or methods of their own"
+    },
+    "string-concat-in-loop": {
+      "de": "TStringBuilder oder eine Liste mit String.Join verwenden",
+      "en": "Use a TStringBuilder or a list with String.Join"
+    },
+    "line-length": {
+      "de": "Zeile umbrechen (höchstens 120 Zeichen)",
+      "en": "Wrap the line (at most 120 characters)"
+    },
+    "public-field": {
+      "de": "Feld privat machen und über eine Eigenschaft anbieten",
+      "en": "Make the field private and expose it through a property"
+    }
+  }
+}

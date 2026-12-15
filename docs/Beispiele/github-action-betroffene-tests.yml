@@ -1,7 +1,7 @@
 # Beispiel (#1353): im Pull Request nur die DUnitX-Tests ausführen, die die
 # Änderungen erreichen; nachts alle. Läuft auf einem selbst gehosteten
-# Windows-Runner mit Delphi (Bauen der Test-EXE) und AtlasServer.exe (siehe
-# Release, #83). Anpassen: Pfad des Testprojekts, der Test-EXE und von rsvars.bat.
+# Windows-Runner mit Delphi (Bauen der Test-EXE); AtlasServer.exe kommt über
+# die Action setup-atlas (#1431). Anpassen: Pfad des Testprojekts, der Test-EXE und von rsvars.bat.
 name: Betroffene Tests
 
 on:
@@ -24,6 +24,9 @@ jobs:
         with:
           # Für die Merge-Base braucht git die Historie beider Branches.
           fetch-depth: 0
+      - uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.4.2
+        with:
+          version: latest
       - name: Testprojekt bauen
         shell: cmd
         run: |
@@ -35,7 +38,7 @@ jobs:
         shell: pwsh
         run: |
           # stdout: nur "--run:…" (leer ohne betroffene Tests); der Bericht mit Gründen steht auf stderr im Protokoll.
-          $run = .\AtlasServer.exe --check $env:TESTPROJEKT --affected-tests origin/${{ github.base_ref }} --format dunitx
+          $run = AtlasServer.exe --check $env:TESTPROJEKT --affected-tests origin/${{ github.base_ref }} --format dunitx
           $code = $LASTEXITCODE
           # 0 = Auswahl, 2 = alle Tests nötig (Testprogramm geändert, Analyse unvollständig), 3 = Fehler oder aus.
           if ($code -eq 2) { $run = '' }

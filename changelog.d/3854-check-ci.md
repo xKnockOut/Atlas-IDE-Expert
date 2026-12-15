@@ -1,0 +1,2 @@
+﻿### Neu
+- `AtlasServer --check-ci [--since <Stand>] [--packages <a,b>] [--format json]` und das MCP-Werkzeug `check_ci`: meldet lokal in einem Aufruf, was die CI-Jobs `pruefen (k/3)` melden würden, also je betroffenem Plugin-Package nur die Treffer außerhalb der Package-Baseline in geänderten Dateien, nach Regel gruppiert mit Datei:Zeile und Lösungshinweis, dazu die Prüfskripte (`Tools/Check-*.ps1`), die für die Art der Änderung noch auszuführen sind (Tabelle `Tools/CI/check-ci.json`) (#3854).

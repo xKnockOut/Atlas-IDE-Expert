@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeRobustness: array[0..104] of string = (
+  cCatalogLinesDeRobustness: array[0..109] of string = (
     '{',
     '      "id": "random-without-randomize",',
     '      "name": "Random ohne Randomize",',
@@ -164,6 +164,17 @@ const
     '          "description": "Property von TEncoding, die die Schnellkorrektur einsetzt: UTF8, Unicode, BigEndianUnicode, ANSI, ASCII, UTF7 oder Default."',
     '        }',
     '      ]',
+    '    },',
+    '{',
+    '      "id": "stream-read-at-end",',
+    '      "name": "Strom ab dem Ende gelesen",',
+    '      "description": "In derselben Routine wird ein Strom beschrieben (Write, WriteBuffer, WriteString, WriteData, CopyFrom am Strom, SaveToStream mit dem Strom als Argument) und danach gelesen (LoadF' +
+    'romStream, Read, ReadBuffer, ReadString, ReadData, CopyFrom(Strom, Anzahl) mit Anzahl ungleich 0, TStreamReader.Create oder TBinaryReader.Create), ohne ihn dazwischen zurückzusetzen. Nach dem Schreibe' +
+    'n steht die Position am Ende: Das Lesen liefert nichts, ohne Fehler (leere Liste, leeres Bild, leerer Upload). Als Strom gelten Variablen, Parameter und Felder vom Typ TStream oder eines Nachfahren (I' +
+    'ndex) und Namen, die in der Routine einen neuen Strom erhalten. Still, wenn dazwischen Position oder Size zugewiesen, Seek, Clear, SetSize(0) oder eine andere Methode des Stroms aufgerufen, der Strom ' +
+    'neu belegt oder an fremden Code übergeben wird, auch wenn das nur in einem Zweig geschieht; still, wenn das Schreiben in einem Zweig oder einer Schleife steht, in der das Lesen nicht steht, und wenn d' +
+    'ie Routine die Position des Stroms liest (Anhängen ab einer gemerkten Position). CopyFrom(Strom, 0) setzt die Quelle selbst auf den Anfang und bleibt still. Ströme, die über Felder in andere Routinen ' +
+    'wandern, verfolgt die Regel nicht. Konfidenz hoch. Schnellkorrektur (sicher): Strom.Position := 0; vor der lesenden Anweisung einfügen."',
     '    },',
     '{',
     '      "id": "registry-hklm-write",',
