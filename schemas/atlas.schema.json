@@ -4103,6 +4103,70 @@
       "x-control": "Liste mit Hinzufügen/Entfernen",
       "x-issue": "#24"
     },
+    "coChange": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "when",
+          "then"
+        ],
+        "properties": {
+          "when": {
+            "type": "string",
+            "description": "Muster der geänderten Datei A relativ zum Ordner von atlas.json wie bei exclude: * innerhalb eines Ordners, ** über Ordner, ? ein Zeichen; / und \\ gleich, ohne Groß-/Kleinschreibung.",
+            "x-description-en": "Pattern of the changed file A relative to the folder of atlas.json as with exclude: * within one folder, ** across folders, ? one character; / and \\ alike, ignoring case."
+          },
+          "then": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Muster oder Liste von Mustern der Dateien B, die mitgeändert werden müssen (wie when).",
+            "x-description-en": "Pattern or list of patterns of the files B that must change as well (as with when)."
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "any",
+              "all"
+            ],
+            "default": "any",
+            "description": "any: eine geänderte Datei zu irgendeinem Muster aus then genügt. all: zu jedem Muster eine.",
+            "x-description-en": "any: one changed file for any pattern of then is enough. all: one for every pattern."
+          },
+          "why": {
+            "type": "string",
+            "description": "Grund oder nächster Schritt; steht in der Meldung, z. B. \"Tools/Update-ConfigDoc.ps1 ausführen\".",
+            "x-description-en": "Reason or next step; appears in the message, e.g. \"run Tools/Update-ConfigDoc.ps1\"."
+          }
+        }
+      },
+      "default": [],
+      "examples": [
+        [
+          {
+            "when": "README.md",
+            "then": "README_DE.md"
+          },
+          {
+            "when": "schemas/atlas.schema.json",
+            "then": "docs/Konfiguration.md",
+            "why": "Tools/Update-ConfigDoc.ps1 ausführen"
+          }
+        ]
+      ],
+      "description": "Begleitänderungen: Wird eine Datei geändert, auf die when passt, muss auch eine Datei geändert sein, auf die then passt. Geprüft gegen die Basis von AtlasServer --check . --changed [<Basis>] bzw. --diff <Ref> (Git und SVN; eine Umbenennung zählt als Änderung, gelöschte Dateien nicht); fehlt die Begleitänderung, meldet Atlas co-change-missing (Warnung) an der geänderten Datei A, mit dem Index der Regel und why. Ohne Basis prüft Atlas nicht und sagt das auf stderr. Leere Liste: aus.",
+      "x-description-en": "Accompanying changes: if a file matching when changes, a file matching then must change as well. Checked against the base of AtlasServer --check . --changed [<base>] or --diff <ref> (Git and SVN; a rename counts as a change, deleted files do not); if the accompanying change is missing, Atlas reports co-change-missing (warning) at the changed file A, with the index of the rule and why. Without a base Atlas does not check and says so on stderr. Empty list: off.",
+      "x-scope": "project",
+      "x-page": "Versionsverwaltung",
+      "x-control": "JSON in atlas.json (Liste aus when, then, match, why)",
+      "x-issue": "#3921"
+    },
     "mcp": {
       "type": "object",
       "description": "MCP-Modus (--mcp) für KI-Assistenten.",

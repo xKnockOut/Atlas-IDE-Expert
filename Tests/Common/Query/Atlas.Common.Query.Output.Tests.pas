@@ -26,6 +26,8 @@ type
     [Test]
     procedure TextAlignsColumns;
     [Test]
+    procedure TextKeepsMultiLineCellOnOneRow;
+    [Test]
     procedure ErrorTextPointsAtColumn;
     [Test]
     procedure MessageReplacesPlaceholders;
@@ -164,6 +166,20 @@ begin
   mLines := TQueryOutput.Text(SampleResult).Split([sLineBreak]);
   Assert.AreEqual(Integer(mLines[0].IndexOf('unit')), Integer(mLines[1].IndexOf('U"1')));
   Assert.IsTrue(mLines[1].EndsWith('(erschlossen)'), mLines[1]);
+end;
+
+procedure TQueryOutputTests.TextKeepsMultiLineCellOnOneRow;
+var
+  mResult: TQueryResult;
+  mLines: TArray<string>;
+begin
+  // Beispiele aus group by (#3924) haben mehrere Zeilen; die Tabelle bleibt eine Zeile je Treffer.
+  mResult := SampleResult;
+  mResult.Rows[0].Values[0] := TQueryValue.OfText('TA = class(TB)' + sLineBreak + '  procedure X; override;');
+  mLines := TQueryOutput.Text(mResult).Split([sLineBreak]);
+  Assert.AreEqual(3, Integer(Length(mLines)) - 1, TQueryOutput.Text(mResult));
+  Assert.StartsWith('TA = class(TB)   procedure X; override;', mLines[1]);
+  Assert.AreEqual(Integer(mLines[0].IndexOf('unit')), Integer(mLines[1].IndexOf('U"1')));
 end;
 
 procedure TQueryOutputTests.ErrorTextPointsAtColumn;

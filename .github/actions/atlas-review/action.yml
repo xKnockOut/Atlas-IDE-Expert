@@ -1,0 +1,105 @@
+# Action atlas-review (#107): prüft im Pull Request die geänderten Zeilen mit AtlasServer --check und legt neue
+# Befunde (gegen die Baseline) als Review-Kommentare an genau diese Zeilen. Dazu eine Zusammenfassung im Job.
+#
+#   permissions:
+#     contents: read
+#     pull-requests: write
+#   steps:
+#     - uses: actions/checkout@v4
+#       with:
+#         fetch-depth: 0                 # Merge-Base für --changed
+#     - uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.6.0
+#     - uses: xKnockOut/Atlas-IDE-Expert/.github/actions/atlas-review@v2.6.0
+#       with:
+#         target: App.dproj
+#
+# Warum REST statt SARIF-Upload: Code Scanning (upload-sarif) braucht bei privaten Repos GitHub Advanced Security.
+# Die Kommentare kommen deshalb über die Pull-Request-Reviews der REST-API; ohne Advanced Security und auch ohne
+# Schreibrecht (Pull Request aus einem Fork) schlägt der Lauf daran nicht fehl, es gibt nur eine Warnung.
+# AtlasServer.exe muss im PATH liegen (Action setup-atlas, nur Windows-Runner). Python liegt auf allen GitHub-Runnern.
+name: atlas-review
+description: Neue Befunde von Atlas IDE Expert als Review-Kommentare an den geänderten Zeilen eines Pull Requests
+inputs:
+  target:
+    description: Was geprüft wird (Projekt .dproj, Ordner oder Datei), wie bei AtlasServer --check
+    required: false
+    default: .
+  base-ref:
+    description: Zielbranch für --changed; leer = alle Zeilen der geprüften Dateien
+    required: false
+    default: ${{ github.base_ref }}
+  baseline:
+    description: Baseline-Datei (--baseline); leer = atlas-baseline.json im Projekt, falls vorhanden
+    required: false
+    default: ''
+  fail-on:
+    description: Ab welchem neuen Befund der Schritt fehlschlägt (error, warning, never)
+    required: false
+    default: error
+  max-comments:
+    description: Höchstens so viele Kommentare je Lauf; der Rest steht nur in der Zusammenfassung
+    required: false
+    default: '50'
+  index-cache:
+    description: Ordner für --index-cache (Ausgabe index-cache von setup-atlas); leer = ohne
+    required: false
+    default: ''
+  args:
+    description: Weitere Argumente für AtlasServer --check, durch Leerzeichen getrennt (z. B. --profile strict)
+    required: false
+    default: ''
+  token:
+    description: Token mit pull-requests write für die Review-Kommentare
+    required: false
+    default: ${{ github.token }}
+outputs:
+  sarif:
+    description: Pfad der SARIF-Datei des Laufs (z. B. für upload-artifact)
+    value: ${{ steps.check.outputs.sarif }}
+runs:
+  using: composite
+  steps:
+    - name: Atlas prüfen
+      id: check
+      shell: pwsh
+      env:
+        ATLAS_TARGET: ${{ inputs.target }}
+        ATLAS_BASE: ${{ inputs.base-ref }}
+        ATLAS_BASELINE: ${{ inputs.baseline }}
+        ATLAS_INDEX: ${{ inputs.index-cache }}
+        ATLAS_ARGS: ${{ inputs.args }}
+      run: |
+        # AtlasServer ohne .exe: selbst gebauter Linux-Server (Tools/Linux), sonst nur über setup-atlas auf Windows.
+        $atlas = Get-Command AtlasServer.exe, AtlasServer -CommandType Application -ErrorAction SilentlyContinue |
+          Select-Object -First 1
+        if (-not $atlas) {
+          Write-Host "::error title=atlas-review::AtlasServer.exe fehlt im PATH; vorher die Action setup-atlas aufrufen."
+          exit 3
+        }
+        $sarif = Join-Path $env:RUNNER_TEMP 'atlas-review.sarif'
+        $arguments = @('--check', $env:ATLAS_TARGET, '--format', 'sarif', '--output', $sarif, '--fail-on', 'never')
+        if ($env:ATLAS_BASE) { $arguments += @('--changed', "origin/$env:ATLAS_BASE", '--changed-lines') }
+        if ($env:ATLAS_BASELINE) { $arguments += @('--baseline', $env:ATLAS_BASELINE) }
+        if ($env:ATLAS_INDEX) { $arguments += @('--index-cache', $env:ATLAS_INDEX) }
+        $arguments += @($env:ATLAS_ARGS -split '\s+' | Where-Object { $_ })
+        & $atlas.Source @arguments
+        # Exit-Code 3 und mehr: Aufruf- oder Ladefehler, keine Befunde.
+        if ($LASTEXITCODE -ge 3) { exit $LASTEXITCODE }
+        "sarif=$sarif" >> $env:GITHUB_OUTPUT
+    - name: Review-Kommentare
+      shell: pwsh
+      env:
+        ATLAS_REVIEW_TOKEN: ${{ inputs.token }}
+        ATLAS_SARIF: ${{ steps.check.outputs.sarif }}
+        ATLAS_FAIL_ON: ${{ inputs.fail-on }}
+        ATLAS_MAX: ${{ inputs.max-comments }}
+        ATLAS_PR: ${{ github.event.pull_request.number }}
+        ATLAS_COMMIT: ${{ github.event.pull_request.head.sha }}
+      run: |
+        # Auf Windows ist python3 oft nur der Verweis auf den Store; dort zählt python.
+        $python = if ($IsWindows) { 'python' } else { 'python3' }
+        $script = Join-Path $env:GITHUB_ACTION_PATH 'atlas_review.py'
+        $pr = if ($env:ATLAS_PR) { $env:ATLAS_PR } else { '0' }
+        & $python $script --sarif $env:ATLAS_SARIF --pr $pr --commit "$env:ATLAS_COMMIT" `
+          --fail-on $env:ATLAS_FAIL_ON --max-comments $env:ATLAS_MAX
+        exit $LASTEXITCODE

@@ -1,0 +1,42 @@
+# Beispiel (#107): neue Befunde von Atlas als Review-Kommentare an den geänderten
+# Zeilen eines Pull Requests, mit der Action atlas-review.
+# - Nur neue Befunde: mit Baseline (atlas-baseline.json oder baseline:) zählen nur
+#   Treffer, die nicht in der Baseline stehen; Treffer in unveränderten Zeilen
+#   bekommen keinen Kommentar (--changed-lines und Abgleich mit dem Diff).
+# - Ohne Code Scanning: die Kommentare kommen über die REST-API (Pull-Request-
+#   Reviews). SARIF-Upload bräuchte bei privaten Repos GitHub Advanced Security.
+# - Schon kommentierte Befunde kommen bei weiteren Pushes nicht doppelt.
+# - Fehlt das Schreibrecht (Pull Request aus einem Fork), gibt es nur eine Warnung
+#   und die Zusammenfassung im Job; fail-on entscheidet trotzdem über das Ergebnis.
+# Läuft auf windows-latest mit der EXE aus dem Release (setup-atlas), ohne Delphi.
+name: Atlas-Review
+
+on:
+  pull_request:
+
+jobs:
+  review:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Für die Merge-Base braucht git die Historie beider Branches.
+          fetch-depth: 0
+      - id: atlas
+        uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.6.0
+      - id: review
+        uses: xKnockOut/Atlas-IDE-Expert/.github/actions/atlas-review@v2.6.0
+        with:
+          target: App.dproj
+          fail-on: error          # oder warning, never
+          max-comments: 30
+          index-cache: ${{ steps.atlas.outputs.index-cache }}
+      # Optional: SARIF des Laufs als Artefakt behalten.
+      - if: always() && steps.review.outputs.sarif != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-sarif
+          path: ${{ steps.review.outputs.sarif }}

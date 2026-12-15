@@ -29,6 +29,7 @@ uses
   Mcp.Tools.Change,
   Mcp.Tools.Sbom,
   Mcp.Tools.CheckCi,
+  Mcp.Tools.BreakingCommit,
   Mcp.Tools.History,
   Mcp.Tools.Issue;
 
@@ -56,6 +57,7 @@ begin
   RegisterAffectedTestsTool(mContext);
   RegisterSbomTool(mContext);
   RegisterCheckCiTool(mContext);
+  RegisterBreakingCommitTool(mContext);
   RegisterQueryTools(mContext);
   RegisterHotspotTools(mContext);
   RegisterSymbolHistoryTool(mContext);

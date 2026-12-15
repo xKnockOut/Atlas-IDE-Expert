@@ -1,0 +1,39 @@
+﻿unit Mcp.Contract.BreakingCommit;
+
+// Was find_breaking_commit (#3932) vom Host braucht: den Commit suchen, der einen Test rot gemacht hat, durch
+// Halbierung über die Commits zwischen einem guten und einem schlechten Stand in einem eigenen Worktree. Der Host
+// fragt Git und baut und testet je Stand (Adapters.Mcp.BreakingCommit, Core.BreakingCommit); die MCP-Werkzeuge
+// kennen nur diese Unit.
+
+interface
+
+type
+  /// <summary>Anfrage aus den Argumenten von find_breaking_commit.</summary>
+  TMcpBreakingCommitQuery = record
+    /// <summary>Arbeitsordner des Servers (im Repository).</summary>
+    Root: string;
+    /// <summary>Testnamen (Unit.Fixture.Methode oder Unit.Fixture).</summary>
+    Tests: TArray<string>;
+    /// <summary>Guter Stand; '' = letztes Tag.</summary>
+    Good: string;
+    /// <summary>Schlechter Stand; '' = HEAD.</summary>
+    Bad: string;
+    /// <summary>Testprojekt; '' = Vorgabe.</summary>
+    Project: string;
+    /// <summary>Höchstzahl der Halbierungsschritte.</summary>
+    MaxSteps: Integer;
+    /// <summary>Nur zählen und schätzen.</summary>
+    DryRun: Boolean;
+    /// <summary>Antwort als JSON statt als Text.</summary>
+    Json: Boolean;
+  end;
+
+  IMcpBreakingCommits = interface
+    ['{5D2A9C41-7E3B-4F86-A1C0-8B6E2D4F9A37}']
+    /// <summary>Bericht der Suche; AFailed bei einem Fehler des Laufs (kein Repository, unbekannter Stand).</summary>
+    function Run(const AQuery: TMcpBreakingCommitQuery; out AFailed: Boolean): string;
+  end;
+
+implementation
+
+end.

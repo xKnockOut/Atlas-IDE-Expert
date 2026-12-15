@@ -136,6 +136,7 @@ Window *Atlas Query*, *View › Atlas › Query*.
 - Questions to the index in a small language, such as:
   - `classes where inherits TForm and methods > 40 order by methods desc`
   - `methods where complexity > 15 and callers = 0`
+- Usages of a symbol with `usages where symbol = TFoo`, combined with `group by pattern` (count and one example per pattern); short form `@examples TFoo` (#3924)
 - With completion, sortable columns and a jump to the declaration
 - Saved queries in `atlas.json` run as rule `query:<name>` in the editor, in `--check` and in SARIF
 - The same language in the MCP tool `query_code` and with `AtlasServer --query`

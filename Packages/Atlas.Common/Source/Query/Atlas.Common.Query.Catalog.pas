@@ -7,7 +7,8 @@
 //
 // Mengen: units, classes, records, interfaces, methods, routines, fields,
 // properties, forms. forms sind Klassen mit eigener Formulardatei (.dfm/.fmx),
-// deren Wurzelobjekt die Klasse ist (Formulare, Frames, Datenmodule).
+// deren Wurzelobjekt die Klasse ist (Formulare, Frames, Datenmodule). usages sind
+// die Verwendungsstellen eines Symbols (#3924); die Bedingung braucht symbol = Name.
 
 interface
 
@@ -17,7 +18,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TQueryEntity = (Units, Classes, Records, Interfaces, Methods, Routines, Fields, Properties, Forms);
+  TQueryEntity = (Units, Classes, Records, Interfaces, Methods, Routines, Fields, Properties, Forms, Usages);
   TQueryEntities = set of TQueryEntity;
 
   /// <summary>Art eines Felds: Zahl, Text oder Wahrheitswert.</summary>
@@ -46,6 +47,8 @@ type
     class function EntityNames: TArray<string>; static;
     /// <summary>Alle Felder in fester Reihenfolge.</summary>
     class function Fields: TArray<TQueryFieldInfo>; static;
+    /// <summary>Felder nur der Menge usages (#3924).</summary>
+    class function UsageFields: TArray<TQueryFieldInfo>; static;
     /// <summary>Felder der Menge AEntity.</summary>
     class function FieldsOf(AEntity: TQueryEntity): TArray<TQueryFieldInfo>; static;
     /// <summary>Feld AName (ohne Groß-/Kleinschreibung) irgendeiner Menge.</summary>
@@ -82,7 +85,8 @@ type
     CallsTheRoutineOrMethod, CarriesTheAttributeWithOr, SetWhereConditionOrderBy, Predicates, ClassesAlsoObject,
     RoutinesAtUnitLevel, FieldsOfTypes, PropertiesOfTypes, DeclaredTypeOrResultType, CalledRoutines, DirectAncestor,
     ExamplesClassesWhereInheritsTForm, NestingDepth, NumberOfParameters, LocalVariables, ExitsExitRaise, Number,
-    Boolean, SignatureMatches);
+    Boolean, SignatureMatches, UsagesOfASymbol, UsedSymbol, KindOfTheUsage, NormalizedPattern, SurroundingRoutine,
+    ExampleOfTheUsage, GroupByAndExamples);
 
 const
   cTexts: array[TQueryCatalogText] of TAtlasText = (
@@ -124,10 +128,12 @@ const
      En: 'calls the routine or method (name or Type.Name)'),
     (De: 'trägt das Attribut, mit oder ohne Endung Attribute';
      En: 'carries the attribute, with or without the ending Attribute'),
-    (De: '`<Menge> [where <Bedingung>] [order by <Feld> [asc|desc]] [limit n]`' + sLineBreak + sLineBreak +
+    (De: '`<Menge> [where <Bedingung>] [group by <Feld>] [order by <Feld> [asc|desc]] [limit n]`' + sLineBreak +
+      sLineBreak +
       'Vergleiche `=`, `<>`, `<`, `>`, `<=`, `>=`, `like` mit `*` und `?`; `and`, `or`, `not`, Klammern. Texte in ' +
       'einfachen oder doppelten Anführungszeichen, Namen auch ohne.' + sLineBreak + sLineBreak + 'Mengen:';
-     En: '`<set> [where <condition>] [order by <field> [asc|desc]] [limit n]`' + sLineBreak + sLineBreak +
+     En: '`<set> [where <condition>] [group by <field>] [order by <field> [asc|desc]] [limit n]`' + sLineBreak +
+      sLineBreak +
       'Comparisons `=`, `<>`, `<`, `>`, `<=`, `>=`, `like` with `*` and `?`; `and`, `or`, `not`, parentheses. Texts ' +
       'in single or double quotation marks, names also without.' + sLineBreak + sLineBreak + 'Sets:'),
     (De: 'Prädikate:'; En: 'Predicates:'),
@@ -149,7 +155,25 @@ const
     (De: 'Zahl'; En: 'number'),
     (De: 'Wahrheitswert'; En: 'Boolean'),
     (De: 'Signatur passt zum Muster ''fn(Typ, *, ...): Ergebnis'' (#2610), auch über Alias und Vorfahr';
-     En: 'signature matches the pattern ''fn(type, *, ...): result'' (#2610), also via alias and ancestor'));
+     En: 'signature matches the pattern ''fn(type, *, ...): result'' (#2610), also via alias and ancestor'),
+    (De: 'Verwendungsstellen eines Symbols; die Bedingung braucht `symbol = <Name>`';
+     En: 'Usages of a symbol; the condition needs `symbol = <name>`'),
+    (De: 'Gesuchtes Symbol (Name, auch Typ.Name; verglichen wird der Kurzname)';
+     En: 'Symbol searched for (name, also Type.Name; the short name is compared)'),
+    (De: 'Art der Verwendung: call, member, assign, type, inherit, read';
+     En: 'Kind of usage: call, member, assign, type, inherit, read'),
+    (De: 'Anweisung mit Platzhaltern: _ für Namen, ''_'' für Texte, 0 für Zahlen; bei inherit mit override-Methoden';
+     En: 'Statement with placeholders: _ for names, ''_'' for texts, 0 for numbers; for inherit with override methods'),
+    (De: 'Umgebende Routine (Typ.Name); leer außerhalb einer Routine';
+     En: 'Surrounding routine (Type.Name); empty outside a routine'),
+    (De: 'Anweisung wie geschrieben (bei inherit Klassenkopf mit override-Methoden), höchstens 8 Zeilen';
+     En: 'Statement as written (for inherit the class header with override methods), at most 8 lines'),
+    (De: '`group by <Feld>` fasst die Treffer zusammen: je Wert eine Zeile mit `count` und `example`; danach ' +
+      '`order by count desc` oder nach dem Feld. Kurzform: `@examples <Symbol>` = `usages where symbol = <Symbol> ' +
+      'group by pattern order by count desc limit 5` (häufigste Verwendungen mit je einem Beispiel).';
+     En: '`group by <field>` combines the matches: one row per value with `count` and `example`; then ' +
+      '`order by count desc` or by the field. Short form: `@examples <symbol>` = `usages where symbol = <symbol> ' +
+      'group by pattern order by count desc limit 5` (most frequent usages with one example each).'));
 
 function Field(const AName: string; AType: TQueryFieldType; AEntities: TQueryEntities;
   const ADescription: string): TQueryFieldInfo;
@@ -181,8 +205,12 @@ begin
       Result := 'fields';
     TQueryEntity.Properties:
       Result := 'properties';
+    TQueryEntity.Forms:
+      Result := 'forms';
+    TQueryEntity.Usages:
+      Result := 'usages';
   else
-    Result := 'forms';
+    Result := '';
   end;
 end;
 
@@ -205,8 +233,12 @@ begin
       Result := cTexts[TQueryCatalogText.FieldsOfTypes].Text;
     TQueryEntity.Properties:
       Result := cTexts[TQueryCatalogText.PropertiesOfTypes].Text;
+    TQueryEntity.Forms:
+      Result := cTexts[TQueryCatalogText.FormsFramesAndDataModules].Text;
+    TQueryEntity.Usages:
+      Result := cTexts[TQueryCatalogText.UsagesOfASymbol].Text;
   else
-    Result := cTexts[TQueryCatalogText.FormsFramesAndDataModules].Text;
+    Result := '';
   end;
 end;
 
@@ -250,7 +282,8 @@ begin
     cTexts[TQueryCatalogText.LineOfTheDeclarationFrom].Text)];
   Result := Result + [Field('class', TQueryFieldType.Text, cMemberEntities,
     cTexts[TQueryCatalogText.TypeThatDeclaresTheMember].Text)];
-  Result := Result + [Field('visibility', TQueryFieldType.Text, cAllEntities - [TQueryEntity.Units],
+  Result := Result + [Field('visibility', TQueryFieldType.Text, cAllEntities - [TQueryEntity.Units,
+    TQueryEntity.Usages],
     'Sichtbarkeit: public, published, protected, strict protected, private, strict private')];
   Result := Result + [Field('type', TQueryFieldType.Text, [TQueryEntity.Fields, TQueryEntity.Properties,
     TQueryEntity.Methods, TQueryEntity.Routines], cTexts[TQueryCatalogText.DeclaredTypeOrResultType].Text)];
@@ -263,7 +296,7 @@ begin
   Result := Result + [Field('properties', TQueryFieldType.Number, cTypeEntities,
     cTexts[TQueryCatalogText.PropertiesOfTheType].Text)];
   Result := Result + [Field('lines', TQueryFieldType.Number, cAllEntities - [TQueryEntity.Fields,
-    TQueryEntity.Properties], cTexts[TQueryCatalogText.LinesUnitLengthDeclarationOf].Text)];
+    TQueryEntity.Properties, TQueryEntity.Usages], cTexts[TQueryCatalogText.LinesUnitLengthDeclarationOf].Text)];
   Result := Result + [Field('complexity', TQueryFieldType.Number, cRoutineEntities,
     cTexts[TQueryCatalogText.CyclomaticComplexityMetricLikeGet].Text)];
   Result := Result + [Field('cognitive', TQueryFieldType.Number, cRoutineEntities,
@@ -292,6 +325,20 @@ begin
     TQueryEntity.Forms], cTexts[TQueryCatalogText.DirectAncestor].Text)];
   Result := Result + [Field('components', TQueryFieldType.Number, [TQueryEntity.Forms],
     cTexts[TQueryCatalogText.ComponentsInTheFormFile].Text)];
+  Result := Result + UsageFields;
+end;
+
+class function TQueryCatalog.UsageFields: TArray<TQueryFieldInfo>;
+begin
+  Result := [Field('symbol', TQueryFieldType.Text, [TQueryEntity.Usages],
+    cTexts[TQueryCatalogText.UsedSymbol].Text),
+    Field('kind', TQueryFieldType.Text, [TQueryEntity.Usages], cTexts[TQueryCatalogText.KindOfTheUsage].Text),
+    Field('routine', TQueryFieldType.Text, [TQueryEntity.Usages],
+    cTexts[TQueryCatalogText.SurroundingRoutine].Text),
+    Field('pattern', TQueryFieldType.Text, [TQueryEntity.Usages],
+    cTexts[TQueryCatalogText.NormalizedPattern].Text),
+    Field('example', TQueryFieldType.Text, [TQueryEntity.Usages],
+    cTexts[TQueryCatalogText.ExampleOfTheUsage].Text)];
 end;
 
 class function TQueryCatalog.FieldsOf(AEntity: TQueryEntity): TArray<TQueryFieldInfo>;
@@ -373,7 +420,7 @@ begin
     TQueryPredicateKind.Calls, TQueryPredicateKind.Signature:
       Result := cRoutineEntities;
     TQueryPredicateKind.HasAttribute:
-      Result := cAllEntities - [TQueryEntity.Units];
+      Result := cAllEntities - [TQueryEntity.Units, TQueryEntity.Usages];
   else
     Result := cAllEntities;
   end;
@@ -399,8 +446,8 @@ end;
 
 class function TQueryCatalog.Keywords: TArray<string>;
 begin
-  Result := TArray<string>.Create('where', 'and', 'or', 'not', 'like', 'order', 'by', 'asc', 'desc', 'limit',
-    'inherits', 'implements', 'uses', 'calls', 'has', 'attribute', 'signature', 'matches', 'true', 'false');
+  Result := TArray<string>.Create('where', 'and', 'or', 'not', 'like', 'group', 'order', 'by', 'asc', 'desc',
+    'limit', 'inherits', 'implements', 'uses', 'calls', 'has', 'attribute', 'signature', 'matches', 'true', 'false');
 end;
 
 class function TQueryCatalog.FieldTypeName(AType: TQueryFieldType): string;
@@ -447,7 +494,8 @@ begin
     Result := Result + Format('- `%s` (%s; %s): %s', [mField.Name, FieldTypeName(mField.FieldType), mNames,
       mField.Description]) + sLineBreak;
   end;
-  Result := Result + sLineBreak + cTexts[TQueryCatalogText.ExamplesClassesWhereInheritsTForm].Text;
+  Result := Result + sLineBreak + cTexts[TQueryCatalogText.GroupByAndExamples].Text + sLineBreak + sLineBreak +
+    cTexts[TQueryCatalogText.ExamplesClassesWhereInheritsTForm].Text;
 end;
 
 initialization

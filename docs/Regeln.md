@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 16 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 36 |
+| [Packages und Tests](#gruppe-packages) | 37 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -517,6 +517,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dunitx-fixed-sleep`](#dunitx-fixed-sleep) | Feste Wartezeit im Test | Code Smell | Hinweis |
 | [`dunitx-category-required`](#dunitx-category-required) | Testklasse ohne Kategorie ihres Moduls | Code Smell | Hinweis |
 | [`unit-without-test`](#unit-without-test) | Unit mit Logik ohne Testunit | Code Smell | Hinweis |
+| [`co-change-missing`](#co-change-missing) | Begleitänderung fehlt | Code Smell | Warnung |
 
 <a id="gruppe-internal"></a>
 ### Atlas intern
@@ -11002,6 +11003,27 @@ unit Core.Strings.Tests;
 TStringsTests = class
   [Test] procedure TrimRemovesBlanks;
 end;
+```
+
+<a id="co-change-missing"></a>
+### co-change-missing
+
+**Begleitänderung fehlt** · Code Smell · Warnung · Gruppe Packages und Tests
+
+Eine Datei wurde geändert, die eine Regel unter coChange in atlas.json mit when nennt, aber keine Datei, auf die then passt, wurde mitgeändert (match any: zu keinem Muster; match all: nicht zu jedem), verglichen mit der Basis von AtlasServer --check . --changed [<Basis>] bzw. --diff <Ref> (Git und SVN). Typische Paare: README und Übersetzung, Schema und erzeugte Doku, Vertrags-Interface und seine Versionsnummer. Muster sind Globs relativ zum Ordner von atlas.json (*, **, ?); eine Umbenennung zählt als Änderung des neuen Pfads, gelöschte Dateien und Dateien außerhalb des Ordners zählen nicht. Gemeldet an der geänderten Datei A in Zeile 1, mit den fehlenden Mustern, dem Index der Regel (coChange[n]) und why. Ohne Basis keine Prüfung (Hinweis auf stderr), ohne coChange schweigt die Regel.
+
+Mit Treffer:
+
+```pascal
+// atlas.json
+"coChange": [{ "when": "README.md", "then": "README_DE.md" }]
+// commit changes README.md only
+```
+
+Richtig:
+
+```pascal
+// commit changes README.md and README_DE.md
 ```
 
 <a id="dunitx-areequal-length"></a>

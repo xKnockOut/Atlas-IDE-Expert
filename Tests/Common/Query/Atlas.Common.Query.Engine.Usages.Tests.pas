@@ -1,0 +1,339 @@
+﻿unit Atlas.Common.Query.Engine.Usages.Tests;
+
+// Tests der Menge usages (#3924): Verwendungsstellen eines Symbols mit Art, Muster, umgebender Routine und
+// Beispiel; Deklarationen und Routinenköpfe zählen nicht; Beispiele höchstens acht Zeilen. Dazu group by über
+// usages und bestehende Mengen und die Kurzform @examples.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TQueryUsagesTests = class
+  public
+    [Test]
+    procedure FindsUsagesWithoutDeclarationsAndHeaders;
+    [Test]
+    procedure ClassifiesKinds;
+    [Test]
+    procedure NormalizesPatterns;
+    [Test]
+    procedure NamesSurroundingRoutine;
+    [Test]
+    procedure InheritExampleShowsOverrides;
+    [Test]
+    procedure ExampleHasAtMostEightLines;
+    [Test]
+    procedure QueryListsUsagesWithColumns;
+    [Test]
+    procedure QueryGroupsUsagesWithCountAndExample;
+    [Test]
+    procedure QueryGroupsExistingSets;
+    [Test]
+    procedure ExamplesShortFormMatchesLongForm;
+    [Test]
+    procedure QueryWithoutSymbolFails;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Query.Contract,
+  Atlas.Common.Query.Engine,
+  Atlas.Common.Query.Engine.Units,
+  Atlas.Common.Query.Engine.Usages;
+
+const
+  cBasis =
+    'unit Basis;' + sLineBreak +
+    'interface' + sLineBreak +
+    'type' + sLineBreak +
+    '  TBasis = class' + sLineBreak +
+    '  public' + sLineBreak +
+    '    procedure Speichern; virtual;' + sLineBreak +
+    '    class procedure Melde(const AText: string; ACode: Integer);' + sLineBreak +
+    '  end;' + sLineBreak +
+    'implementation' + sLineBreak +
+    'procedure TBasis.Speichern;' + sLineBreak +
+    'begin' + sLineBreak +
+    'end;' + sLineBreak +
+    'class procedure TBasis.Melde(const AText: string; ACode: Integer);' + sLineBreak +
+    'begin' + sLineBreak +
+    'end;' + sLineBreak +
+    'end.';
+
+  cDemo =
+    'unit Demo.Use;' + sLineBreak +                      // 1
+    'interface' + sLineBreak +                           // 2
+    'uses Basis;' + sLineBreak +                         // 3
+    'type' + sLineBreak +                                // 4
+    '  TFenster = class(TBasis)' + sLineBreak +          // 5
+    '  protected' + sLineBreak +                         // 6
+    '    procedure Speichern; override;' + sLineBreak +  // 7
+    '    procedure Zeigen; virtual;' + sLineBreak +      // 8
+    '  end;' + sLineBreak +                              // 9
+    '  TZweites = class(TBasis);' + sLineBreak +         // 10
+    'procedure Arbeite(ABasis: TBasis);' + sLineBreak +  // 11
+    'implementation' + sLineBreak +                      // 12
+    'procedure TFenster.Speichern;' + sLineBreak +       // 13
+    'begin' + sLineBreak +                               // 14
+    'end;' + sLineBreak +                                // 15
+    'procedure TFenster.Zeigen;' + sLineBreak +          // 16
+    'begin' + sLineBreak +                               // 17
+    'end;' + sLineBreak +                                // 18
+    'procedure Arbeite(ABasis: TBasis);' + sLineBreak +  // 19
+    'var' + sLineBreak +                                 // 20
+    '  mBasis: TBasis;' + sLineBreak +                   // 21
+    'begin' + sLineBreak +                               // 22
+    '  mBasis := TBasis.Create;' + sLineBreak +          // 23
+    '  TBasis.Melde(''Hallo'', 42);' + sLineBreak +      // 24
+    '  if ABasis is TBasis then' + sLineBreak +          // 25
+    '    Arbeite(mBasis);' + sLineBreak +                // 26
+    'end;' + sLineBreak +                                // 27
+    'end.';                                              // 28
+
+function ReadDemoText(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := True;
+  if SameText(AFileName, 'C:\P\Basis.pas') then
+  begin
+    AText := cBasis;
+  end
+  else if SameText(AFileName, 'C:\P\Demo.Use.pas') then
+  begin
+    AText := cDemo;
+  end
+  else
+  begin
+    AText := '';
+    Result := False;
+  end;
+end;
+
+function DemoSource: TQuerySource;
+begin
+  Result := Default(TQuerySource);
+  Result.Index := TSymbolIndex.Create;
+  Result.Root := 'C:\P';
+  Result.Index.AddUnit(TIndexExtractor.ExtractText(cBasis, 'C:\P\Basis.pas', nil));
+  Result.Index.AddUnit(TIndexExtractor.ExtractText(cDemo, 'C:\P\Demo.Use.pas', nil));
+  Result.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := ReadDemoText(AFileName, AText);
+    end;
+end;
+
+/// <summary>Stellen von AName im Text AText (Code ohne Kommentare, Symbole aus dem Extractor).</summary>
+function UsagesIn(const AText, AName: string): TArray<TQueryUsage>;
+var
+  mUnit: TQueryUnit;
+  mSource: TQuerySource;
+begin
+  mUnit := TQueryUnit.Create(TIndexExtractor.ExtractText(AText, 'C:\P\X.pas', nil), 'X.pas');
+  try
+    mSource := Default(TQuerySource);
+    mSource.ReadText :=
+      function(const AFileName: string; out AFileText: string): Boolean
+      begin
+        AFileText := AText;
+        Result := True;
+      end;
+    mUnit.LoadTokens(mSource);
+    Result := TQueryUsages.Find(AName, mUnit.Tokens, mUnit.Data.Symbols);
+  finally
+    mUnit.Free;
+  end;
+end;
+
+/// <summary>Zeilen (ab 1) und Arten der Stellen: "5 inherit,10 inherit,…".</summary>
+function Summary(const AUsages: TArray<TQueryUsage>): string;
+var
+  mUsage: TQueryUsage;
+begin
+  Result := '';
+  for mUsage in AUsages do
+  begin
+    if Result <> '' then
+    begin
+      Result := Result + ',';
+    end;
+    Result := Result + Format('%d %s', [mUsage.Range.StartPos.Line + 1, mUsage.KindName]);
+  end;
+end;
+
+function Query(const AText: string): TQueryResult;
+begin
+  Result := TCodeQueryEngine.Run(DemoSource, TQueryRequest.Create(AText, 0), nil);
+end;
+
+function Cell(const AResult: TQueryResult; ARow: Integer; const AColumn: string): string;
+begin
+  Result := TQueryResult.CellText(AResult.Rows[ARow], AResult.ColumnOf(AColumn));
+end;
+
+{ TQueryUsagesTests }
+
+procedure TQueryUsagesTests.FindsUsagesWithoutDeclarationsAndHeaders;
+begin
+  Assert.AreEqual(8, Integer(Length(UsagesIn(cDemo, 'TBasis'))));
+  // Deklaration (Zeile 5) und die Köpfe der Rümpfe (13, 16) sind keine Verwendungen.
+  Assert.AreEqual('', Summary(UsagesIn(cDemo, 'TFenster')));
+  Assert.AreEqual('', Summary(UsagesIn(cBasis, 'TBasis')));
+  // Deklaration im interface und Rumpf zählen nicht, der Aufruf schon; Groß-/Kleinschreibung egal.
+  Assert.AreEqual('26 call', Summary(UsagesIn(cDemo, 'arbeite')));
+  // Die Deklaration der lokalen Variablen (Name vor ":") zählt nicht.
+  Assert.AreEqual('23 assign,26 read', Summary(UsagesIn(cDemo, 'mBasis')));
+end;
+
+procedure TQueryUsagesTests.ClassifiesKinds;
+begin
+  Assert.AreEqual('5 inherit,10 inherit,11 type,19 type,21 type,23 member,24 member,25 type',
+    Summary(UsagesIn(cDemo, 'TBasis')));
+  // Anweisung ohne Klammern ist ein Aufruf, rechts der Zuweisung ein Lesen.
+  Assert.AreEqual('3 call,4 read', Summary(UsagesIn('program P;' + sLineBreak + 'begin' + sLineBreak + '  Tu;' +
+    sLineBreak + '  X := Tu;' + sLineBreak + 'end.', 'Tu')));
+end;
+
+procedure TQueryUsagesTests.NormalizesPatterns;
+var
+  mUsages: TArray<TQueryUsage>;
+begin
+  mUsages := UsagesIn(cDemo, 'TBasis');
+  Assert.AreEqual('_ = class(TBasis) override Speichern', mUsages[0].Pattern);
+  Assert.AreEqual('_ = class(TBasis)', mUsages[1].Pattern);
+  Assert.AreEqual('procedure _(_: TBasis);', mUsages[2].Pattern);
+  Assert.AreEqual('_: TBasis;', mUsages[4].Pattern);
+  Assert.AreEqual('_ := TBasis.Create;', mUsages[5].Pattern);
+  Assert.AreEqual('TBasis.Melde(''_'', 0);', mUsages[6].Pattern);
+  Assert.AreEqual('if _ is TBasis then', mUsages[7].Pattern);
+end;
+
+procedure TQueryUsagesTests.NamesSurroundingRoutine;
+var
+  mUsages: TArray<TQueryUsage>;
+begin
+  mUsages := UsagesIn(cDemo, 'TBasis');
+  Assert.AreEqual('', mUsages[0].Routine);
+  Assert.AreEqual('', mUsages[2].Routine);
+  Assert.AreEqual('Arbeite', mUsages[5].Routine);
+  Assert.AreEqual('Arbeite', mUsages[7].Routine);
+  Assert.AreEqual('TBasis.Speichern', UsagesIn(cBasis.Replace('procedure TBasis.Speichern;' + sLineBreak +
+    'begin', 'procedure TBasis.Speichern;' + sLineBreak + 'begin' + sLineBreak + '  Melde('''', 0);', []),
+    'Melde')[0].Routine);
+end;
+
+procedure TQueryUsagesTests.InheritExampleShowsOverrides;
+var
+  mUsages: TArray<TQueryUsage>;
+begin
+  mUsages := UsagesIn(cDemo, 'TBasis');
+  Assert.AreEqual('TFenster = class(TBasis)' + sLineBreak + '  procedure Speichern; override;', mUsages[0].Example);
+  Assert.AreEqual('TZweites = class(TBasis)', mUsages[1].Example);
+  Assert.AreEqual('mBasis := TBasis.Create;', mUsages[5].Example);
+  Assert.AreEqual('if ABasis is TBasis then', mUsages[7].Example);
+end;
+
+procedure TQueryUsagesTests.ExampleHasAtMostEightLines;
+var
+  mText: string;
+  mLine: Integer;
+  mUsages: TArray<TQueryUsage>;
+begin
+  mText := 'program P;' + sLineBreak + 'begin' + sLineBreak + '  Rechne(' + sLineBreak;
+  for mLine := 1 to 12 do
+  begin
+    mText := mText + Format('    %d,', [mLine]) + sLineBreak;
+  end;
+  mText := mText + '    0);' + sLineBreak + 'end.';
+  mUsages := UsagesIn(mText, 'Rechne');
+  Assert.AreEqual(1, Integer(Length(mUsages)));
+  Assert.AreEqual(TQueryUsages.cMaxExampleLines,
+    Integer(Length(mUsages[0].Example.Split([sLineBreak]))), mUsages[0].Example);
+  Assert.StartsWith('Rechne(' + sLineBreak + '  1,', mUsages[0].Example);
+end;
+
+procedure TQueryUsagesTests.QueryListsUsagesWithColumns;
+var
+  mResult: TQueryResult;
+begin
+  mResult := Query('usages where symbol = TBasis');
+  Assert.IsFalse(mResult.Failed, mResult.Error);
+  Assert.AreEqual('usages', mResult.Entity);
+  Assert.AreEqual('name,unit,line,symbol,kind,routine,pattern', string.Join(',', mResult.Columns));
+  Assert.AreEqual(8, mResult.Total);
+  Assert.AreEqual('Demo.Use', Cell(mResult, 0, 'unit'));
+  Assert.AreEqual('5', Cell(mResult, 0, 'line'));
+  Assert.AreEqual('inherit', Cell(mResult, 0, 'kind'));
+  Assert.AreEqual('TBasis', mResult.Rows[0].Name);
+  Assert.AreEqual(4, mResult.Rows[0].Range.StartPos.Line);
+  Assert.AreEqual('Demo.Use.pas', mResult.Rows[0].Path);
+  // Zeilen 19 (Kopf des Rumpfs), 21 und 25; Zeile 11 steht im interface außerhalb einer Routine.
+  mResult := Query('usages where symbol = ''TBasis'' and kind = ''type'' and routine = Arbeite');
+  Assert.AreEqual(3, mResult.Total, mResult.Error);
+end;
+
+procedure TQueryUsagesTests.QueryGroupsUsagesWithCountAndExample;
+var
+  mResult: TQueryResult;
+begin
+  mResult := Query('usages where symbol = TBasis group by kind');
+  Assert.IsFalse(mResult.Failed, mResult.Error);
+  Assert.AreEqual('kind,count,example', string.Join(',', mResult.Columns));
+  Assert.AreEqual(3, mResult.Total);
+  Assert.AreEqual('type', Cell(mResult, 0, 'kind'));
+  Assert.AreEqual('4', Cell(mResult, 0, 'count'));
+  Assert.AreEqual('procedure Arbeite(ABasis: TBasis);', Cell(mResult, 0, 'example'));
+  Assert.AreEqual(10, mResult.Rows[0].Range.StartPos.Line);
+  Assert.AreEqual('inherit', Cell(mResult, 1, 'kind'));
+  Assert.AreEqual('member', Cell(mResult, 2, 'kind'));
+  mResult := Query('usages where symbol = TBasis group by kind order by kind limit 1');
+  Assert.AreEqual('inherit', Cell(mResult, 0, 'kind'));
+  Assert.AreEqual(3, mResult.Total);
+end;
+
+procedure TQueryUsagesTests.QueryGroupsExistingSets;
+var
+  mResult: TQueryResult;
+begin
+  mResult := Query('methods group by unit');
+  Assert.IsFalse(mResult.Failed, mResult.Error);
+  Assert.AreEqual('unit,count,example', string.Join(',', mResult.Columns));
+  Assert.AreEqual(2, mResult.Total);
+  Assert.AreEqual('Basis', Cell(mResult, 0, 'unit'));
+  Assert.AreEqual('2', Cell(mResult, 0, 'count'));
+  Assert.AreEqual('TBasis.Speichern', Cell(mResult, 0, 'example'));
+  Assert.AreEqual('Demo.Use', Cell(mResult, 1, 'unit'));
+end;
+
+procedure TQueryUsagesTests.ExamplesShortFormMatchesLongForm;
+var
+  mShort, mLong: TQueryResult;
+begin
+  mShort := Query('@examples TBasis');
+  mLong := Query('usages where symbol = TBasis group by pattern order by count desc limit 5');
+  Assert.IsFalse(mShort.Failed, mShort.Error);
+  Assert.AreEqual('pattern,count,example', string.Join(',', mShort.Columns));
+  Assert.AreEqual(mLong.Total, mShort.Total);
+  Assert.AreEqual(Cell(mLong, 0, 'pattern'), Cell(mShort, 0, 'pattern'));
+  Assert.AreEqual('@examples TBasis', mShort.Query);
+end;
+
+procedure TQueryUsagesTests.QueryWithoutSymbolFails;
+var
+  mResult: TQueryResult;
+begin
+  mResult := Query('usages');
+  Assert.IsTrue(mResult.Failed);
+  Assert.Contains(mResult.Error, 'symbol');
+  mResult := Query('usages where symbol = TGibtEsNicht');
+  Assert.IsFalse(mResult.Failed, mResult.Error);
+  Assert.AreEqual(0, mResult.Total);
+end;
+
+end.

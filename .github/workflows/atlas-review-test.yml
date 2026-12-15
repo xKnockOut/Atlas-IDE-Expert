@@ -1,0 +1,38 @@
+# Selbsttest der Action atlas-review (#107): lädt AtlasServer.exe über setup-atlas, prüft eine Unit des
+# Referenzprojekts ohne --changed und gibt das SARIF an das Review-Skript. Die Befunde liegen außerhalb des Diffs,
+# deshalb entsteht kein Kommentar, nur die Zusammenfassung. Läuft bei Änderungen an der Action und auf Knopfdruck.
+# Die Logik des Skripts prüfen die Unit-Tests in Tools/Linux/Tests/test_atlas_review.py (linux-server.yml).
+name: atlas-review Selbsttest
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/actions/atlas-review/**'
+      - '.github/workflows/atlas-review-test.yml'
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  selbsttest:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: atlas
+        uses: ./.github/actions/setup-atlas
+      - id: review
+        uses: ./.github/actions/atlas-review
+        with:
+          target: Tests/Referenzprojekt/Source/Ref.Daten.Suche.pas
+          base-ref: ''
+          fail-on: never
+          args: --no-index
+          index-cache: ${{ steps.atlas.outputs.index-cache }}
+      - name: SARIF vorhanden
+        shell: pwsh
+        env:
+          ATLAS_SARIF: ${{ steps.review.outputs.sarif }}
+        run: |
+          if (-not (Test-Path $env:ATLAS_SARIF)) { throw "Kein SARIF: $env:ATLAS_SARIF" }

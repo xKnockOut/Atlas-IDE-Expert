@@ -85,6 +85,7 @@ uses
   Mcp.Tools.Navigation,
   Mcp.Tools.Sbom,
   Mcp.Tools.CheckCi,
+  Mcp.Tools.BreakingCommit,
   Mcp.Tools.BuildTest,
   Mcp.Tools.Build,
   Mcp.Tools.TestRun,
@@ -253,6 +254,7 @@ begin
   Assert.AreEqual(' get_hotspots ', Joined(NamesOf(RegisterHotspotTools)));
   Assert.AreEqual(' get_sbom ', Joined(NamesOf(RegisterSbomTool)));
   Assert.AreEqual(' check_ci get_generated_files ', Joined(NamesOf(RegisterCheckCiTool)));
+  Assert.AreEqual(' find_breaking_commit ', Joined(NamesOf(RegisterBreakingCommitTool)));
   Assert.AreEqual(' resolve_address analyze_report ', Joined(NamesOf(RegisterReportTools)));
 end;
 

@@ -24,8 +24,8 @@ type
     /// <summary>Exit-Code 0; 1 mit --fail-on-match (oder failIfAny der gespeicherten Abfrage), wenn sie etwas
     /// findet; 3 bei einem Fehler in der Abfrage, bei Aufruffehlern und bei query.enabled aus.</summary>
     class function Run(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost): Integer; static;
-    /// <summary>"@name" aus ASettings.Queries, sonst AText; False, wenn es die gespeicherte Abfrage nicht gibt.
-    /// </summary>
+    /// <summary>"@name" aus ASettings.Queries, sonst AText (auch mitgelieferte Kurzformen wie @examples); False,
+    /// wenn es die gespeicherte Abfrage nicht gibt.</summary>
     class function Resolve(const AText: string; AFailOnMatch: Boolean; const ASettings: TServerSettings;
       out AQuery: TLinterQueryText): Boolean; static;
     /// <summary>Abfrage über die Dateien von ATarget ohne Projekt: Index aus denselben Dateien wie --check.
@@ -42,6 +42,7 @@ uses
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Index.Contract,
   Atlas.Common.Query.Requests,
+  Atlas.Common.Query.Language,
   Atlas.Common.Query.Output,
   Atlas.Common.Query.Service,
   Atlas.Common.Pascal.Contract,
@@ -93,6 +94,8 @@ begin
       Result := True;
     end;
   end;
+  // Mitgelieferte Kurzform wie "@examples TFoo" (#3924): die Auswertung schreibt sie aus.
+  Result := Result or TQueryParser.IsBuiltin(AQuery.Text);
   if not Result then
   begin
     TLinterOutput.Error(cTexts[TLinterQueryMessage.NoSavedQuery].Fmt([mName]));

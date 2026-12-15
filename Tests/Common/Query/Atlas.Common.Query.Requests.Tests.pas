@@ -237,7 +237,8 @@ begin
     try
       mCatalog := (mValue as TJSONObject).GetValue<TJSONObject>('catalog');
       mEntities := mCatalog.GetValue<TJSONArray>('entities');
-      Assert.AreEqual(9, Integer(mEntities.Count));
+      // Neun Mengen aus #1351 und usages (#3924).
+      Assert.AreEqual(10, Integer(mEntities.Count));
       Assert.AreEqual('units', (mEntities.Items[0] as TJSONObject).GetValue<string>('name'));
       Assert.IsTrue((mEntities.Items[0] as TJSONObject).GetValue<TJSONArray>('fields').Count > 3);
       mQueries := mCatalog.GetValue<TJSONArray>('queries');

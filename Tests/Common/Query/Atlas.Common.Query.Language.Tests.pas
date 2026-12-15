@@ -41,12 +41,25 @@ type
     procedure UsedFieldsInOrder;
     [Test]
     procedure CatalogNamesEveryEntityAndField;
+    [Test]
+    procedure ParsesGroupByWithCountOrder;
+    [Test]
+    procedure GroupByOrdersByCountWithoutOrder;
+    [Test]
+    procedure OrderAfterGroupOnlyByGroupFieldOrCount;
+    [Test]
+    procedure UsagesNeedSymbol;
+    [Test]
+    procedure ExamplesExpandsToUsagesQuery;
+    [Test]
+    procedure ResolvesSavedBeforeBuiltin;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Query.Contract,
   Atlas.Common.Query.Catalog,
   Atlas.Common.Query.Language;
@@ -321,6 +334,115 @@ begin
   Assert.AreEqual('usedBy', mField.Name);
   Assert.IsTrue(TQueryEntity.Units in mField.Entities);
   Assert.Contains(TQueryCatalog.Help, 'has attribute');
+  Assert.Contains(TQueryCatalog.Help, 'group by');
+  Assert.Contains(TQueryCatalog.Help, '@examples');
+end;
+
+procedure TQueryLanguageTests.ParsesGroupByWithCountOrder;
+var
+  mAst: TQueryAst;
+begin
+  mAst := TQueryParser.Parse('usages where symbol = TBasis group by pattern order by count desc limit 3');
+  try
+    Assert.AreEqual<TQueryEntity>(TQueryEntity.Usages, mAst.Entity);
+    Assert.IsTrue(mAst.HasGroup);
+    Assert.AreEqual('pattern', mAst.GroupField.Name);
+    Assert.AreEqual('count', mAst.OrderField.Name);
+    Assert.IsTrue(mAst.Descending);
+    Assert.AreEqual(3, mAst.Limit);
+    Assert.AreEqual('TBasis', mAst.SymbolFilter);
+  finally
+    mAst.Free;
+  end;
+end;
+
+procedure TQueryLanguageTests.GroupByOrdersByCountWithoutOrder;
+var
+  mAst: TQueryAst;
+begin
+  mAst := TQueryParser.Parse('methods group by unit');
+  try
+    Assert.IsTrue(mAst.HasGroup);
+    Assert.AreEqual('unit', mAst.GroupField.Name);
+    Assert.IsTrue(mAst.HasOrder);
+    Assert.AreEqual('count', mAst.OrderField.Name);
+    Assert.IsTrue(mAst.Descending);
+  finally
+    mAst.Free;
+  end;
+  mAst := TQueryParser.Parse('methods');
+  try
+    Assert.IsFalse(mAst.HasGroup);
+  finally
+    mAst.Free;
+  end;
+end;
+
+procedure TQueryLanguageTests.OrderAfterGroupOnlyByGroupFieldOrCount;
+var
+  mError, mSuggestion: string;
+  mColumn: Integer;
+begin
+  mError := ErrorOf('methods group by unit order by lines', mColumn, mSuggestion);
+  Assert.StartsWith('Nach `group by unit`', mError);
+  Assert.AreEqual(32, mColumn);
+  Assert.AreEqual('', ErrorOf('methods group by unit order by unit asc', mColumn, mSuggestion));
+  // count gibt es nur mit group by.
+  Assert.AreNotEqual('', ErrorOf('methods order by count', mColumn, mSuggestion));
+  mError := ErrorOf('methods group unit', mColumn, mSuggestion);
+  Assert.StartsWith('Erwartet: `by` nach `group`', mError);
+  mError := ErrorOf('methods group by kind', mColumn, mSuggestion);
+  Assert.StartsWith('Feld `kind` gibt es bei `methods` nicht', mError);
+end;
+
+procedure TQueryLanguageTests.UsagesNeedSymbol;
+var
+  mError, mSuggestion: string;
+  mColumn: Integer;
+begin
+  mError := ErrorOf('usages where kind = call', mColumn, mSuggestion);
+  Assert.StartsWith('`usages` braucht die Bedingung symbol = <Name>', mError);
+  Assert.AreEqual(1, mColumn);
+  // Unter or gilt symbol nicht für jede Stelle.
+  Assert.AreNotEqual('', ErrorOf('usages where symbol = TFoo or kind = call', mColumn, mSuggestion));
+  Assert.AreEqual('', ErrorOf('usages where kind = call and (symbol = ''TFoo'')', mColumn, mSuggestion));
+  // Felder der Verwendungen gibt es bei anderen Mengen nicht.
+  Assert.AreNotEqual('', ErrorOf('methods where pattern = x', mColumn, mSuggestion));
+end;
+
+procedure TQueryLanguageTests.ExamplesExpandsToUsagesQuery;
+var
+  mError, mSuggestion: string;
+  mColumn: Integer;
+begin
+  Assert.IsTrue(TQueryParser.IsBuiltin('@examples TAtlasIdeDockWindow'));
+  Assert.IsTrue(TQueryParser.IsBuiltin('@Examples'));
+  Assert.IsFalse(TQueryParser.IsBuiltin('@examplesX'));
+  Assert.IsFalse(TQueryParser.IsBuiltin('usages where symbol = x'));
+  Assert.AreEqual('usages where symbol = ''O''''Neil'' group by pattern order by count desc limit 5',
+    TQueryParser.Expanded('@examples O''Neil'));
+  Assert.AreEqual('methods', TQueryParser.Expanded('methods'));
+  Assert.AreEqual('', ErrorOf('@examples TFoo', mColumn, mSuggestion));
+  mError := ErrorOf('@examples', mColumn, mSuggestion);
+  Assert.StartsWith('Erwartet: Symbol nach `@examples`', mError);
+end;
+
+procedure TQueryLanguageTests.ResolvesSavedBeforeBuiltin;
+var
+  mSaved: TArray<TSavedQuery>;
+  mQuery: string;
+begin
+  SetLength(mSaved, 1);
+  mSaved[0].Name := 'grosse';
+  mSaved[0].Query := 'classes where methods > 40';
+  Assert.IsTrue(TQueryParser.TryResolve(mSaved, '@Grosse', mQuery));
+  Assert.AreEqual('classes where methods > 40', mQuery);
+  // Mitgelieferte Kurzform bleibt stehen; die Auswertung schreibt sie aus.
+  Assert.IsTrue(TQueryParser.TryResolve(mSaved, '@examples TForm', mQuery));
+  Assert.AreEqual('@examples TForm', mQuery);
+  Assert.IsTrue(TQueryParser.TryResolve(mSaved, 'units', mQuery));
+  Assert.AreEqual('units', mQuery);
+  Assert.IsFalse(TQueryParser.TryResolve(mSaved, '@fehlt', mQuery));
 end;
 
 end.
