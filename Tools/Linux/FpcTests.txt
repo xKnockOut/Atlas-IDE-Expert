@@ -316,6 +316,7 @@ Atlas.Plugin.Editor.Conditionals.Tests
 Atlas.Plugin.Editor.Elements.Tests
 Atlas.Plugin.Editor.LineAnchor.Tests
 Atlas.Plugin.Editor.LineChanges.Tests
+Atlas.Plugin.Editor.LineChanges.Shelf.Tests
 Atlas.Plugin.Editor.MethodAnchor.Tests
 Atlas.Plugin.Editor.Sections.Tests
 Atlas.Plugin.Editor.TestUnit.Tests

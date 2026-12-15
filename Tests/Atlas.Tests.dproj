@@ -3467,6 +3467,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Selection.JumpToMatch.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineChanges.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.Shelf.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineChanges.Shelf.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineMove.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineMove.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CommentLexer.pas"/>
