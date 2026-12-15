@@ -50,10 +50,11 @@ Einstellungen: `fix.bulk`
 
 #### Weg zum Befund (#2574)
 
-- `use-after-free` und `possibly-uninitialized` zeigen, auf welchem Weg das Problem entsteht, als nummerierte Schritte:
+- `use-after-free`, `possibly-uninitialized`, `deref-before-nil-check` und `out-param-read` zeigen, auf welchem Weg das Problem entsteht, als nummerierte Schritte:
   - eine Bedingung, deren Zweig genommen wird („Bedingung wahr“, „Bedingung falsch“, „case-Zweig gewählt“, „kein case-Zweig passt“)
   - eine Schleife („Schleife 0× durchlaufen“, „Schleife wird durchlaufen“, „nächster Durchlauf“, „Schleife wird verlassen“)
-  - die Freigabe (use-after-free) bzw. die Stelle, an der ein Wert fehlt (possibly-uninitialized), und der Zugriff
+  - die Freigabe (use-after-free) bzw. die Stelle, an der ein Wert fehlt (possibly-uninitialized, beim out-Parameter der vom Aufruf nicht belegte Parameter), und der Zugriff
+  - bei `deref-before-nil-check` die Zuweisung, über die X nil sein kann, der Zugriff ohne Prüfung und die spätere nil-Prüfung (#3670)
   - Der Weg ist der kürzeste; ein Weg mit weniger als zwei Schritten wird nicht gezeigt.
 - Im Editor erscheint er, sobald die Schreibmarke auf dem Befund steht, oder mit „Pfad zeigen“ im Hover des Befunds:
   - Unter dem Bereich jedes Schritts steht eine Linie in der Farbe seiner Art (Freigabe rot, Zugriff gelb, übrige im Akzent), hinter dem Zeilenende die Nummer ①②③ mit der Beschriftung.
@@ -61,7 +62,6 @@ Einstellungen: `fix.bulk`
   - Er bleibt, solange die Schreibmarke auf dem Befund oder einer Schrittzeile steht; „Pfad zeigen“ hält ihn bis zum Schließen.
 - Im Fenster „Atlas-Prüfung“ zeigt der aufgeklappte Befund die Schritte statt der weiteren Stellen als Unterzeilen.
 - `--check` führt den Weg: JSON im Feld `path` (Art, Beschriftung, Bereich), SARIF als `codeFlows`; der LSP-Server als `data.atlasPath`. Baseline-Schlüssel und Unterdrückungen ändern sich nicht.
-- Weitere Regeln folgen: `deref-before-nil-check` und `out-param-read` führen vorerst nur weitere Stellen (#2569), keinen Weg (#3670).
 
 Einstellungen: `problems.findingPath`
 

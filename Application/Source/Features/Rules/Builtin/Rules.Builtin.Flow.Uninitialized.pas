@@ -796,20 +796,12 @@ end;
 /// <summary>Der Weg vom Anfang der Routine zum Lesezugriff ANode als Schritte (#2574): die Deklaration ohne Wert,
 /// die Bedingungen und Schleifen, die ihn an der Zuweisung vorbeiführen, der Lesezugriff; nil ohne Weg.</summary>
 function TUninitializedCheck.PathTo(ANode: TSyntaxNode): TArray<TRuleStep>;
-var
-  mChain: TArray<TFlowNode>;
 begin
-  Result := nil;
-  mChain := TFlowPathSteps.ChainFromEntry(FGraph, FGraph.EnclosingNodeOf(ANode), FName);
-  if mChain = nil then
-  begin
-    Exit;
-  end;
-  Result := [TRuleRelatedPlaces.Step('', NodeRange(FDecl), TRuleStepKind.Assignment,
-    cTexts[TFlowUninitializedText.StepDeclared].Fmt([FName]))];
-  Result := Result + TFlowPathSteps.Between(mChain);
-  Result := Result + [TRuleRelatedPlaces.Step('', NodeRange(ANode), TRuleStepKind.Access,
-    cTexts[TFlowUninitializedText.StepRead].Fmt([FName]))];
+  Result := TFlowPathSteps.FromEntry(FGraph, FGraph.EnclosingNodeOf(ANode), FName,
+    TRuleRelatedPlaces.Step('', NodeRange(FDecl), TRuleStepKind.Assignment,
+    cTexts[TFlowUninitializedText.StepDeclared].Fmt([FName])),
+    TRuleRelatedPlaces.Step('', NodeRange(ANode), TRuleStepKind.Access,
+    cTexts[TFlowUninitializedText.StepRead].Fmt([FName])));
 end;
 
 /// <summary>Legt die Ausdrücke einer with-Anweisung (alle Kinder außer dem Rumpf) rückwärts auf APending.</summary>

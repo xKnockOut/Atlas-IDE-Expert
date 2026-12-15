@@ -42,6 +42,30 @@ type
     /// <summary>possibly-uninitialized: eine Schleife, die 0× läuft, lässt die Zuweisung aus.</summary>
     [Test]
     procedure UninitializedLoopRunsZeroTimes;
+    /// <summary>deref-before-nil-check: Zuweisung, Zugriff, spätere nil-Prüfung (#3670).</summary>
+    [Test]
+    procedure DerefAssignmentAccessAndLaterCheck;
+    /// <summary>deref-before-nil-check: der Zweig, der zum Zugriff führt, steht vor dem Zugriff.</summary>
+    [Test]
+    procedure DerefBranchBeforeAccess;
+    /// <summary>deref-before-nil-check: eine Schleife, die 0× läuft, steht als Schritt.</summary>
+    [Test]
+    procedure DerefLoopRunsZeroTimes;
+    /// <summary>deref-before-nil-check: Bei zwei Zuweisungen zeigt der Weg die auf dem kürzesten Weg.</summary>
+    [Test]
+    procedure DerefShortestOfSeveralWays;
+    /// <summary>out-param-read: Parameter, der Zweig ohne Zuweisung, das Lesen (#3670).</summary>
+    [Test]
+    procedure OutParamWayAroundTheAssignment;
+    /// <summary>out-param-read: eine Schleife, die 0× läuft, lässt die Zuweisung aus.</summary>
+    [Test]
+    procedure OutParamLoopRunsZeroTimes;
+    /// <summary>out-param-read: Bei zwei Wegen zum Lesen gewinnt der kürzere.</summary>
+    [Test]
+    procedure OutParamShortestOfSeveralWays;
+    /// <summary>Die Wege beider Regeln stehen in --check als JSON path und SARIF codeFlows.</summary>
+    [Test]
+    procedure NewRulePathsInJsonAndSarif;
     /// <summary>Der Pfad ändert Meldung, Ort und Schweregrad nicht (Baseline-Schlüssel, Unterdrückung).</summary>
     [Test]
     procedure PathKeepsMessageAndRange;
@@ -72,6 +96,9 @@ uses
   Rules.Related,
   Rules.Builtin.Flow.UseAfterFree,
   Rules.Builtin.Flow.Uninitialized,
+  Rules.Builtin.Flow.DerefBeforeNilCheck,
+  Rules.Builtin.Flow.OutParamRead,
+  Atlas.Common.Findings.Output,
   Atlas.Tests.Benchmark,
   Atlas.Tests.RuleAssert;
 
@@ -87,6 +114,13 @@ function WithVariable(const ABody: string): string;
 begin
   Result := 'unit U;'#10'interface'#10'implementation'#10'procedure Merke(A: Integer);'#10'begin'#10'end;'#10 +
     'procedure P(B: Boolean);'#10'var'#10'  N: Integer;'#10'begin'#10 + ABody + #10'end;'#10'end.';
+end;
+
+/// <summary>Unit mit "procedure P(B: Boolean; out N: Integer)" (Zeile 6) und dem Rumpf ABody ab Zeile 8.</summary>
+function WithOutParam(const ABody: string): string;
+begin
+  Result := 'unit U;'#10'interface'#10'implementation'#10'procedure Merke(A: Integer);'#10'begin'#10'end;'#10 +
+    'procedure P(B: Boolean; out N: Integer);'#10'begin'#10 + ABody + #10'end;'#10'end.';
 end;
 
 /// <summary>Der einzige Befund von ARule in AText.</summary>
@@ -232,6 +266,117 @@ begin
   CheckStep(mFinding.Path, 1, TRuleStepKind.Loop, 10, '0×');
   CheckStep(mFinding.Path, 2, TRuleStepKind.Access, 12);
   mFinding.Path := nil;
+end;
+
+procedure TFlowPathTests.DerefAssignmentAccessAndLaterCheck;
+var
+  mFinding: TRuleFinding;
+begin
+  mFinding := OnlyFinding(TDerefBeforeNilCheckRule.Create, Routine('  L := Liste;'#10'  L.Clear;'#10 +
+    '  if L <> nil then'#10'    Merke(L);'));
+  Assert.AreEqual(3, Integer(Length(mFinding.Path)));
+  CheckStep(mFinding.Path, 0, TRuleStepKind.Assignment, 8, 'nil');
+  CheckStep(mFinding.Path, 1, TRuleStepKind.Access, 9, 'ohne Prüfung');
+  CheckStep(mFinding.Path, 2, TRuleStepKind.Condition, 10, 'nil-Prüfung');
+  Assert.AreEqual(1, Integer(Length(mFinding.Related)), 'die spätere Prüfung bleibt weitere Stelle');
+  mFinding.Path := nil;
+end;
+
+procedure TFlowPathTests.DerefBranchBeforeAccess;
+var
+  mFinding: TRuleFinding;
+begin
+  mFinding := OnlyFinding(TDerefBeforeNilCheckRule.Create, Routine('  if Assigned(Merke2) then'#10 +
+    '    Merke(nil);'#10'  L.Clear;'#10'  if L <> nil then'#10'    Merke(L);'));
+  Assert.AreEqual(3, Integer(Length(mFinding.Path)));
+  CheckStep(mFinding.Path, 0, TRuleStepKind.Condition, 8, 'falsch');
+  CheckStep(mFinding.Path, 1, TRuleStepKind.Access, 10);
+  CheckStep(mFinding.Path, 2, TRuleStepKind.Condition, 11, 'nil-Prüfung');
+  mFinding.Path := nil;
+end;
+
+procedure TFlowPathTests.DerefLoopRunsZeroTimes;
+var
+  mFinding: TRuleFinding;
+begin
+  mFinding := OnlyFinding(TDerefBeforeNilCheckRule.Create, Routine('  while Assigned(Merke2) do'#10 +
+    '    Merke(nil);'#10'  L.Clear;'#10'  if Assigned(L) then'#10'    Merke(L);'));
+  Assert.AreEqual(3, Integer(Length(mFinding.Path)));
+  CheckStep(mFinding.Path, 0, TRuleStepKind.Loop, 8, '0×');
+  CheckStep(mFinding.Path, 1, TRuleStepKind.Access, 10);
+  CheckStep(mFinding.Path, 2, TRuleStepKind.Condition, 11);
+  mFinding.Path := nil;
+end;
+
+procedure TFlowPathTests.DerefShortestOfSeveralWays;
+var
+  mFinding: TRuleFinding;
+begin
+  // Zeile 10 weist nach der Bedingung zu und ruft danach noch auf, Zeile 14 nur zu: Der Weg nennt Zeile 14.
+  mFinding := OnlyFinding(TDerefBeforeNilCheckRule.Create, Routine('  if Assigned(Merke2) then'#10'  begin'#10 +
+    '    L := Liste;'#10'    Merke(nil);'#10'  end'#10'  else'#10'    L := Liste;'#10'  L.Clear;'#10 +
+    '  if L <> nil then'#10'    Merke(L);'));
+  Assert.AreEqual(4, Integer(Length(mFinding.Path)));
+  CheckStep(mFinding.Path, 0, TRuleStepKind.Condition, 8, 'falsch');
+  CheckStep(mFinding.Path, 1, TRuleStepKind.Assignment, 14);
+  CheckStep(mFinding.Path, 2, TRuleStepKind.Access, 15);
+  CheckStep(mFinding.Path, 3, TRuleStepKind.Condition, 16);
+  mFinding.Path := nil;
+end;
+
+procedure TFlowPathTests.OutParamWayAroundTheAssignment;
+var
+  mFinding: TRuleFinding;
+begin
+  mFinding := OnlyFinding(TOutParamReadRule.Create, WithOutParam('  if B then'#10'    N := 1;'#10'  Merke(N + 1);'));
+  Assert.AreEqual(3, Integer(Length(mFinding.Path)));
+  CheckStep(mFinding.Path, 0, TRuleStepKind.Assignment, 6, 'nicht belegt');
+  CheckStep(mFinding.Path, 1, TRuleStepKind.Condition, 8, 'falsch');
+  CheckStep(mFinding.Path, 2, TRuleStepKind.Access, 10, 'gelesen');
+  mFinding.Path := nil;
+end;
+
+procedure TFlowPathTests.OutParamLoopRunsZeroTimes;
+var
+  mFinding: TRuleFinding;
+begin
+  mFinding := OnlyFinding(TOutParamReadRule.Create, WithOutParam('  while B do'#10'    N := 1;'#10'  Merke(N + 1);'));
+  Assert.AreEqual(3, Integer(Length(mFinding.Path)));
+  CheckStep(mFinding.Path, 0, TRuleStepKind.Assignment, 6);
+  CheckStep(mFinding.Path, 1, TRuleStepKind.Loop, 8, '0×');
+  CheckStep(mFinding.Path, 2, TRuleStepKind.Access, 10);
+  mFinding.Path := nil;
+end;
+
+procedure TFlowPathTests.OutParamShortestOfSeveralWays;
+var
+  mFinding: TRuleFinding;
+begin
+  // Beide Zweige lassen N aus; der Weg über den else-Zweig ist kürzer.
+  mFinding := OnlyFinding(TOutParamReadRule.Create, WithOutParam('  if B then'#10'  begin'#10'    Merke(1);'#10 +
+    '    Merke(2);'#10'  end'#10'  else'#10'    Merke(3);'#10'  Merke(N + 1);'));
+  Assert.AreEqual(3, Integer(Length(mFinding.Path)));
+  CheckStep(mFinding.Path, 1, TRuleStepKind.Condition, 8, 'falsch');
+  CheckStep(mFinding.Path, 2, TRuleStepKind.Access, 15);
+  mFinding.Path := nil;
+end;
+
+procedure TFlowPathTests.NewRulePathsInJsonAndSarif;
+var
+  mFile: TCheckedFile;
+  mJson, mSarif: string;
+begin
+  mFile := Default(TCheckedFile);
+  mFile.Path := 'U.pas';
+  mFile.Findings := [OnlyFinding(TDerefBeforeNilCheckRule.Create, Routine('  L := Liste;'#10'  L.Clear;'#10 +
+    '  if L <> nil then'#10'    Merke(L);')), OnlyFinding(TOutParamReadRule.Create, WithOutParam('  Merke(N + 1);'))];
+  mJson := TFindingsOutput.Render([mFile], TFindingsFormat.Json, nil);
+  mSarif := TFindingsOutput.Render([mFile], TFindingsFormat.Sarif, nil);
+  Assert.AreEqual(2, Integer(Length(mFile.Findings[1].Path)), 'out-param-read: Parameter und Lesen');
+  Assert.IsTrue(Pos('"path":[{"step":1,"kind":"assignment"', mJson) > 0, mJson);
+  Assert.IsTrue(Pos('"kind":"access"', mJson) > 0, mJson);
+  Assert.AreEqual(2, Length(mSarif.Split(['"codeFlows"'])) - 1, mSarif);
+  mFile.Findings := nil;
 end;
 
 procedure TFlowPathTests.PathKeepsMessageAndRange;

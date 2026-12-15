@@ -3,7 +3,8 @@
 // Regel out-param-read aus Rules.Builtin.Flow (#924): Ein out-Parameter wird gelesen, bevor die
 // Routine ihn setzt; bei verwalteten Typen hat ihn der Aufrufer schon geleert. Korrektur: out -&gt; var in der
 // Implementierung und in jeder Deklaration mit gleicher Parameterliste. Ruft die Routine eine Methode des Records
-// auf dem Parameter auf (Dest.Init), legt sie ihn damit an: dann schweigt die Regel für ihn.
+// auf dem Parameter auf (Dest.Init), legt sie ihn damit an: dann schweigt die Regel für ihn. Der Befund trägt seinen
+// Weg (#3670): der Parameter, den der Aufruf nicht belegt, die Bedingungen und Schleifen bis zum Lesen, das Lesen.
 
 interface
 
@@ -32,6 +33,8 @@ uses
   Atlas.Common.Semantics.ControlFlow,
   Atlas.Common.Index.Contract,
   Rules.Derived,
+  Rules.Related,
+  Rules.Builtin.Flow.Paths,
   Rules.Builtin.Flow.Shared,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
@@ -41,7 +44,7 @@ uses
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
-  TFlowOutParamReadText = (OutToVar, AlwaysEmpty, Undefined, ReadBeforeSet, Title);
+  TFlowOutParamReadText = (OutToVar, AlwaysEmpty, Undefined, ReadBeforeSet, Title, StepParam, StepRead);
 
 const
   cTexts: array[TFlowOutParamReadText] of TAtlasText = (
@@ -50,7 +53,9 @@ const
     (De: 'sein Wert ist hier undefiniert.'; En: 'its value is undefined here.'),
     (De: 'out-Parameter %s wird gelesen, bevor er gesetzt ist; %s';
      En: 'out parameter %s is read before it is set; %s'),
-    (De: 'out-Parameter gelesen, bevor er gesetzt ist'; En: 'out parameter read before it is set'));
+    (De: 'out-Parameter gelesen, bevor er gesetzt ist'; En: 'out parameter read before it is set'),
+    (De: 'out-Parameter %s: vom Aufruf nicht belegt'; En: 'out parameter %s: not set by the call'),
+    (De: '%s wird gelesen'; En: '%s is read'));
 
 {$SCOPEDENUMS OFF}
 
@@ -140,6 +145,7 @@ type
     FNames: string;
     FName: string;
     FTypeName: string;
+    FParam: TSyntaxNode;
     function Collapsed(ANode: TSyntaxNode): string;
     function ParamOutToken(AParam: TSyntaxNode; out AToken: TPascalToken): Boolean;
     function OutToken(AParams: TSyntaxNode; out AToken: TPascalToken): Boolean;
@@ -148,6 +154,7 @@ type
     function DeclarationEdits(const AShort, AClassPart, AKey: string): TArray<TTextEdit>;
     function Fix: TArray<TRuleFix>;
     function ReadsUndefined(ANode: TSyntaxNode): Boolean;
+    function PathTo(ANode: TSyntaxNode): TArray<TRuleStep>;
     procedure ReportRead(ANode: TSyntaxNode);
     procedure CheckName(ABlock: TSyntaxNode);
     function IsRecordMethod(const AMember: string): Boolean;
@@ -298,6 +305,17 @@ begin
   end;
 end;
 
+/// <summary>Der Weg zum Lesen ANode als Schritte (#3670): der Parameter, den der Aufruf nicht belegt, die
+/// Bedingungen und Schleifen am Setzen vorbei, das Lesen; nil ohne Weg.</summary>
+function TOutParamCheck.PathTo(ANode: TSyntaxNode): TArray<TRuleStep>;
+begin
+  Result := TFlowPathSteps.FromEntry(FGraph, FGraph.EnclosingNodeOf(ANode), FName,
+    TRuleRelatedPlaces.Step('', NodeRange(FParam), TRuleStepKind.Assignment,
+    cTexts[TFlowOutParamReadText.StepParam].Fmt([FName])),
+    TRuleRelatedPlaces.Step('', NodeRange(ANode), TRuleStepKind.Access,
+    cTexts[TFlowOutParamReadText.StepRead].Fmt([FName])));
+end;
+
 procedure TOutParamCheck.ReportRead(ANode: TSyntaxNode);
 var
   mDetail: string;
@@ -310,8 +328,8 @@ begin
   begin
     mDetail := cTexts[TFlowOutParamReadText.Undefined].Text;
   end;
-  FReport.Add(NodeRange(ANode), cTexts[TFlowOutParamReadText.ReadBeforeSet].Fmt(
-    [FName, mDetail]), TRuleConfidence.High, Fix);
+  TRuleRelatedPlaces.Add(FReport, NodeRange(ANode), cTexts[TFlowOutParamReadText.ReadBeforeSet].Fmt(
+    [FName, mDetail]), TRuleConfidence.High, Fix, nil, PathTo(ANode));
 end;
 
 /// <summary>Meldet den ersten Lesezugriff auf FName in ABlock, der vor dem Setzen liegt.</summary>
@@ -418,6 +436,7 @@ begin
     FTypeName := AParam.FindChild(TSyntaxKind.TypeReference).Name;
   end;
   FNames := AParam.Name;
+  FParam := AParam;
   for mName in AParam.Name.Split([',']) do
   begin
     FName := mName.Trim;
