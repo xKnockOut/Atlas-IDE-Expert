@@ -952,6 +952,9 @@ type
     /// <summary>Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952, checkThreads): 1 = einer wie bisher,
     /// 0 = automatisch (Kerne - 1), höchstens cMaxCheckThreads. --threads übersteuert.</summary>
     CheckThreads: Integer;
+    /// <summary>Befund-Cache (check.cache, #3957): Prüfläufe übernehmen die Befunde unveränderter Dateien aus dem
+    /// letzten Lauf. --no-findings-cache übersteuert.</summary>
+    CheckFindingsCache: Boolean;
     /// <summary>Zeitlimit für Anfragen in ms (#283); länger laufende werden abgebrochen.</summary>
     RequestTimeoutMs: Integer;
     /// <summary>Absturzfälle sichern und melden (#1355, server.crashCases).</summary>
@@ -1640,6 +1643,7 @@ begin
   // Wie die Vorgabe des Plugins (#492): darüber zuerst Verwendungen auslagern.
   ASettings.MemoryBudgetMb := 768;
   ASettings.CheckThreads := 1;
+  ASettings.CheckFindingsCache := True;
   ASettings.RequestTimeoutMs := 10000;
   ASettings.ServerCrashCases := True;
   ASettings.ServerCrashSkip := True;

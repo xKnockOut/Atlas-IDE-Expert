@@ -46,6 +46,12 @@ type
     function HeaderLine(ALine: Integer): Integer;
     /// <summary>Anzahl der Routinen mit Rumpf.</summary>
     function RoutineCount: Integer;
+    /// <summary>Routinen in Baumreihenfolge (Befund-Cache, #3957).</summary>
+    function Routines: TArray<TFindingScope>;
+    /// <summary>Datei und Abschnitte (Befund-Cache, #3957).</summary>
+    function Sections: TArray<TFindingScope>;
+    /// <summary>Bereiche aus gespeicherten Routinen und Abschnitten, wie Routines und Sections sie liefern.</summary>
+    class function Make(const ARoutines, ASections: TArray<TFindingScope>): TFindingScopes; static;
   end;
 
 implementation
@@ -245,6 +251,22 @@ end;
 function TFindingScopes.RoutineCount: Integer;
 begin
   Result := Length(FRoutines);
+end;
+
+function TFindingScopes.Routines: TArray<TFindingScope>;
+begin
+  Result := FRoutines;
+end;
+
+function TFindingScopes.Sections: TArray<TFindingScope>;
+begin
+  Result := FSections;
+end;
+
+class function TFindingScopes.Make(const ARoutines, ASections: TArray<TFindingScope>): TFindingScopes;
+begin
+  Result.FRoutines := ARoutines;
+  Result.FSections := ASections;
 end;
 
 end.

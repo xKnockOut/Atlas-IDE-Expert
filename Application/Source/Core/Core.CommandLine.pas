@@ -36,6 +36,10 @@
 //   --no-index            ohne Symbolindex prüfen (#1112); Regeln, die Typen anderer Units
 //                         oder der RTL brauchen, schweigen dann
 //   --index-cache <Ordner> Ordner der Index-Caches (Standard wie der Server, %LOCALAPPDATA%\Atlas)
+//   --no-findings-cache   ohne Befund-Cache prüfen (#3957); sonst übernimmt der Lauf die Befunde aus dem letzten
+//                         Lauf, solange Server, Einstellungen und Projekt gleich sind (Einstellung check.cache)
+//   --verify-findings-cache[=<N>] prüft N Dateien (Vorgabe 20), deren Befunde aus dem Cache kommen, trotzdem
+//                         und meldet jede Abweichung mit Datei und Regel auf stderr; Exit-Code dann mindestens 1
 //   --threads <N>         Arbeitsthreads der Prüfung (#2952): 1 = ein Thread, 0 = automatisch (Kerne minus 1),
 //                         höchstens 64; übersteuert die Einstellung checkThreads. Das Ergebnis ist von der Zahl
 //                         unabhängig (Reihenfolge, SARIF, Baseline, --metrics, --todos, --suppression-stats)
@@ -177,7 +181,7 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Art eines Hinweises zur Befehlszeile.</summary>
   TCommandLineWarningKind = (MissingValue, LogLevel, Format, FixRules, Severity, FailOn, ProcessId, Locale,
-    UnknownParameter, Threads, DuplicatesMode);
+    UnknownParameter, Threads, DuplicatesMode, VerifySample);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Hinweis zu einem ungültigen oder unbekannten Parameter. Der Text entsteht erst bei der Ausgabe, weil
@@ -194,6 +198,8 @@ type
   public const
     cDefaultLogLevel = TLogLevel.Info;
     cDefaultChangedBase = 'main';
+    /// <summary>Stichprobe von --verify-findings-cache ohne Zahl (#3957).</summary>
+    cDefaultVerifySample = 20;
   public
     LogFile: string;
     LogLevel: TLogLevel;
@@ -244,6 +250,11 @@ type
     /// die Einstellung checkThreads.</summary>
     Threads: Integer;
     ThreadsGiven: Boolean;
+    /// <summary>--no-findings-cache (#3957): Befund-Cache für diesen Lauf aus.</summary>
+    NoFindingsCache: Boolean;
+    /// <summary>--verify-findings-cache (#3957): so viele Dateien aus dem Befund-Cache trotzdem prüfen und
+    /// vergleichen; 0 = keine.</summary>
+    VerifyFindingsCache: Integer;
     /// <summary>--timings (#1356): Zeitprofil nach dem Lauf; TimingsFile '' = auf stderr.</summary>
     Timings: Boolean;
     TimingsFile: string;
@@ -391,7 +402,9 @@ const
     (De: 'Ungültige Threadzahl "%s" für --threads (erlaubt: 0 bis 64), die Einstellung checkThreads gilt';
     En: 'Invalid thread count "%s" for --threads (allowed: 0 to 64), the checkThreads setting applies'),
     (De: 'Unbekannter Modus "%s" für --check-duplicates (erlaubt: identical, structure), verwendet wird identical';
-    En: 'Unknown mode "%s" for --check-duplicates (allowed: identical, structure), using identical'));
+    En: 'Unknown mode "%s" for --check-duplicates (allowed: identical, structure), using identical'),
+    (De: 'Ungültige Stichprobe "%s" für --verify-findings-cache (erlaubt: ganze Zahl ab 1), verwendet wird 20';
+    En: 'Invalid sample "%s" for --verify-findings-cache (allowed: whole number from 1), using 20'));
 
 { TCommandLineWarning }
 
@@ -731,6 +744,7 @@ begin
     FlagOption('--baseline-report', @AOptions.BaselineReport), FlagOption('--prune-baseline', @AOptions.PruneBaseline),
     FlagOption('--metrics', @AOptions.Metrics),
     FlagOption('--todos', @AOptions.Todos), FlagOption('--no-index', @AOptions.NoIndex),
+    FlagOption('--no-findings-cache', @AOptions.NoFindingsCache),
     FlagOption('--fix-dry-run', @AOptions.FixDryRun), FlagOption('--fail-on-match', @AOptions.FailOnMatch),
     FlagOption('--format-check', @AOptions.FormatCheck), FlagOption('--format-write', @AOptions.FormatWrite),
     FlagOption('--check-ci', @AOptions.CheckCi),
@@ -852,6 +866,38 @@ begin
   end;
 end;
 
+/// <summary>--verify-findings-cache mit optionaler Zahl nur hinter "=" (#3957) wie --check-duplicates. False bei
+/// anderen Parametern.</summary>
+function ApplyVerifySample(var AOptions: TCommandLineOptions; const AReader: TArgReader): Boolean;
+var
+  mSample: Integer;
+begin
+  Result := AReader.Name = '--verify-findings-cache';
+  if not Result then
+  begin
+    Exit;
+  end;
+  AOptions.VerifyFindingsCache := TCommandLineOptions.cDefaultVerifySample;
+  if not AReader.HasValue then
+  begin
+    Exit;
+  end;
+  if TryStrToInt(Trim(AReader.Value), mSample) and (mSample > 0) then
+  begin
+    AOptions.VerifyFindingsCache := mSample;
+  end
+  else
+  begin
+    AddWarning(AOptions, TCommandLineWarningKind.VerifySample, AReader.Value);
+  end;
+end;
+
+/// <summary>Schalter mit optionalem Wert nur hinter "=": --check-duplicates und --verify-findings-cache.</summary>
+function ApplyEqualsOnly(var AOptions: TCommandLineOptions; const AReader: TArgReader): Boolean;
+begin
+  Result := ApplyDuplicates(AOptions, AReader) or ApplyVerifySample(AOptions, AReader);
+end;
+
 /// <summary>Verwirft eine unbekannte Sprache aus --locale mit Warnung (#1458).</summary>
 procedure CheckLocale(var AOptions: TCommandLineOptions);
 var
@@ -880,7 +926,7 @@ begin
   begin
     // --stdio hängen Editoren an; ohne Bedeutung für den Server.
     if not ApplyTabled(Result, mReader, mTables) and not ApplyOptional(Result, mReader)
-      and not ApplyDuplicates(Result, mReader) and (mReader.Name <> '--stdio') then
+      and not ApplyEqualsOnly(Result, mReader) and (mReader.Name <> '--stdio') then
     begin
       AddWarning(Result, TCommandLineWarningKind.UnknownParameter, mReader.Arg);
     end;
@@ -1049,9 +1095,9 @@ var
 begin
   mOptions := Default(TCommandLineOptions);
   mTables := OptionTables(mOptions);
-  // Schalter mit optionalem Wert (ApplyOptional, ApplyDuplicates) und --stdio, das Parse übergeht.
+  // Schalter mit optionalem Wert (ApplyOptional, ApplyEqualsOnly) und --stdio, das Parse übergeht.
   Result := TArray<string>.Create('--changed', '--affected-tests', '--timings', '--index-coverage',
-    '--check-duplicates', '--stdio');
+    '--check-duplicates', '--verify-findings-cache', '--stdio');
   for mString in mTables.Strings do
   begin
     Result := Result + [mString.Name];

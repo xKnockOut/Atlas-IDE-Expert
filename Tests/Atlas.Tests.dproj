@@ -180,6 +180,8 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.NameFacts.Tests.pas"/>
         <DCCReference Include="Common\Checks\Atlas.Common.Checks.Memory.Tests.pas"/>
         <DCCReference Include="Common\Checks\Atlas.Common.Checks.OrderedRun.Tests.pas"/>
+        <DCCReference Include="Common\Checks\Atlas.Common.Checks.FindingsJson.Tests.pas"/>
+        <DCCReference Include="Common\Checks\Atlas.Common.Checks.FindingsCache.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Usages.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.UsageCounts.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.UnitSources.Tests.pas"/>
@@ -5092,6 +5094,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Index.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.IndexCoverage.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.IndexVerify.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.FindingsCache.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Architecture.pas"/>
@@ -5137,6 +5140,7 @@
         <DCCReference Include="Application\Core\Core.ExeSize.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.IndexCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.IndexVerify.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.FindingsCache.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.IndexGapStatus.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Libraries.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.ProjectIndex.Tests.pas"/>

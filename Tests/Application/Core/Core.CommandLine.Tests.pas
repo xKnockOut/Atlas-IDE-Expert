@@ -56,6 +56,10 @@ type
     /// <summary>#3922: --check-duplicates mit Modus structure oder identical, sonst Warnung.</summary>
     [Test]
     procedure ReadsDuplicatesMode;
+    /// <summary>#3957: --no-findings-cache und --verify-findings-cache mit Stichprobe (Vorgabe 20), sonst Warnung.
+    /// </summary>
+    [Test]
+    procedure ReadsFindingsCacheSwitches;
     [Test]
     procedure WarnsAboutInvalidLinterValues;
     [Test]
@@ -555,6 +559,28 @@ begin
   Assert.IsTrue(mOptions.CheckDuplicates);
   Assert.AreEqual<NativeInt>(1, Length(mOptions.Warnings));
   Assert.Contains(mOptions.Warnings[0].Text, 'aehnlich');
+end;
+
+procedure TCommandLineOptionsTests.ReadsFindingsCacheSwitches;
+var
+  mOptions: TCommandLineOptions;
+begin
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src']);
+  Assert.IsFalse(mOptions.NoFindingsCache);
+  Assert.AreEqual(0, mOptions.VerifyFindingsCache, 'ohne Stichprobe');
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--no-findings-cache']);
+  Assert.IsTrue(mOptions.NoFindingsCache);
+  mOptions := TCommandLineOptions.Parse(['--verify-findings-cache', '--check', 'Src']);
+  Assert.AreEqual(TCommandLineOptions.cDefaultVerifySample, mOptions.VerifyFindingsCache);
+  Assert.AreEqual('Src', mOptions.CheckTarget, 'der Wert steht nur hinter =');
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--verify-findings-cache=5']);
+  Assert.AreEqual(5, mOptions.VerifyFindingsCache);
+  Assert.AreEqual<NativeInt>(0, Length(mOptions.Warnings));
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--verify-findings-cache=viele']);
+  Assert.AreEqual(TCommandLineOptions.cDefaultVerifySample, mOptions.VerifyFindingsCache);
+  Assert.AreEqual<NativeInt>(1, Length(mOptions.Warnings));
+  Assert.Contains(mOptions.Warnings[0].Text, 'viele');
+  Assert.IsTrue(MatchStr('--verify-findings-cache', TCommandLineOptions.Switches), 'Schalter ist bekannt');
 end;
 
 procedure TCommandLineOptionsTests.NamesRunCommand;
