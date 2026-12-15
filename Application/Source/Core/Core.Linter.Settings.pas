@@ -273,11 +273,11 @@ begin
   begin
     Result := cTexts[TLinterSettingsText.DiffOnly].Text;
   end
-  else if AOptions.Metrics and (AOptions.CheckFormat = TFindingsFormat.Sarif) then
+  else if AOptions.Metrics and TFindingsOutput.FindingsOnly(AOptions.CheckFormat) then
   begin
     Result := cTexts[TLinterSettingsText.MetricsFormat].Text;
   end
-  else if AOptions.Todos and (AOptions.CheckFormat = TFindingsFormat.Sarif) then
+  else if AOptions.Todos and TFindingsOutput.FindingsOnly(AOptions.CheckFormat) then
   begin
     Result := cTexts[TLinterSettingsText.TodosFormat].Text;
   end

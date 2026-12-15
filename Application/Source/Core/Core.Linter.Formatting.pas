@@ -90,7 +90,7 @@ begin
   begin
     TLinterOutput.Error(cTexts[TLinterFormattingText.Conflicts].Text);
   end
-  else if not AOptions.FormatDiff and (AOptions.CheckFormat = TFindingsFormat.Sarif) then
+  else if not AOptions.FormatDiff and TFindingsOutput.FindingsOnly(AOptions.CheckFormat) then
   begin
     TLinterOutput.Error(cTexts[TLinterFormattingText.Formats].Text);
   end

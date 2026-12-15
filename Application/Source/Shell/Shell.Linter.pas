@@ -24,6 +24,9 @@
 // Mit --format sarif trägt jedes Ergebnis partialFingerprints und mit
 // Baseline baselineState; unveränderte und nicht mehr gefundene Treffer der
 // Baseline stehen dort mit, zählen aber nicht für den Exit-Code.
+// Für CI ohne SARIF-Leser gibt es --format github (Workflow-Anmerkungen und
+// Zusammenfassung in $GITHUB_STEP_SUMMARY, #1432), gitlab, checkstyle und junit
+// (#1433, Atlas.Common.Findings.Output.Ci).
 // Mit --changed bzw. --diff werden nur die geänderten Dateien laut Git (#157)
 // bzw. SVN (#276) geprüft, mit --changed-lines nur Treffer in geänderten Zeilen ausgegeben;
 // zusammen mit der Baseline zählt ein Treffer nur, wenn er in einer geänderten

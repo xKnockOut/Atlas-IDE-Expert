@@ -136,7 +136,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Members of types from installed packages:** for units without source, Atlas asks the IDE for the members it knows via RTTI (properties, methods with parameter types, fields, interfaces, enum values). Hover, member completion after `.`, parameter hints and enum values for parameters then work for these types too, without "go to declaration".
 - **Gaps in the index made visible (`index.coverage`):** If a unit from a `uses` clause is missing in the index (not on the search paths, only as `.dcu`, excluded, parse error), the status field says "Index: 3 units missing" with the reason and the rules that stay silent or check only partly there; `get_index_coverage` and `--index-coverage` give the same list to AI assistants and CI
 - **Index checked against the compiler (`--index-verify`):** `AtlasServer --check <project> --index-verify <folder>` compares the symbol index with the XML output of dcc (`--doc`, which Delphi 13 writes as a list of declarations: constants, enumerations, variant fields, visibility, overloads, `deprecated`/`platform`/`experimental`) unit by unit and reports what only the compiler or only the index knows, different kind, visibility, parameters and hints (`--index-verify-report <file>`, `.json` for JSON; exit code 1 on deviations). `Tools/Probe-CompilerXml.ps1` shows what the compiler writes on your Delphi
-- **Linter for CI** with text, JSON or SARIF output. All rules: [docs/Regeln.md](docs/Regeln.md)
+- **Linter for CI** with text, JSON or SARIF output, plus `--format github` (annotations on the lines of a pull request and a job summary), `gitlab` (Code Quality), `checkstyle` and `junit` for CI systems without a SARIF reader; examples for GitHub, GitLab, Jenkins and Azure in [docs/Beispiele](docs/Beispiele). All rules: [docs/Regeln.md](docs/Regeln.md)
 
 ### [Refactorings and code actions](docs/features/en/Refactorings.md)
 
@@ -482,7 +482,7 @@ Self-test in the running IDE (#3638, [docs/Selbsttest.md](docs/Selbsttest.md), G
 
 ## Command line
 
-The server also runs without an editor: linter for pre-commit hooks and CI (`--check`, text, JSON or SARIF), formatter (`--format-check`, `--format-write`), architecture report, code queries, hotspots and affected tests. All parameters: [docs/features/en/Command-line.md](docs/features/en/Command-line.md).
+The server also runs without an editor: linter for pre-commit hooks and CI (`--check`, text, JSON, SARIF, GitHub annotations, GitLab Code Quality, Checkstyle or JUnit), formatter (`--format-check`, `--format-write`), architecture report, code queries, hotspots and affected tests. All parameters: [docs/features/en/Command-line.md](docs/features/en/Command-line.md).
 
 ## Important: stdout belongs to the protocol
 

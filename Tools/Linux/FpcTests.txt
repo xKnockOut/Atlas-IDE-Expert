@@ -1478,6 +1478,7 @@ Atlas.Common.Compiler.BulkFix.Tests
 Atlas.Common.Configuration.RuleOptions.Tests
 Atlas.Common.Configuration.RuleOverlay.Tests
 Atlas.Common.Findings.Output.Tests
+Atlas.Common.Findings.Output.Ci.Tests
 Atlas.Common.Findings.Filter.Tests
 Rules.Checker.Tests
 Rules.Prompt.Tests

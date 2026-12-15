@@ -1,0 +1,25 @@
+// Beispiel (#1433): Befunde von AtlasServer --check in Jenkins mit dem Plugin
+// Warnings Next Generation. Es liest SARIF direkt (recordIssues tools: [sarif(...)]);
+// für ältere Leser gibt es --format checkstyle (tools: [checkStyle(...)]).
+// Der erste Lauf endet nicht mit Fehler (--fail-on never): Warnings NG bewertet
+// die Befunde selbst (qualityGates) und zeigt neue und behobene an.
+// Läuft auf einem Windows-Agenten, auf dem AtlasServer.exe liegt.
+pipeline {
+    agent { label 'windows' }
+    stages {
+        stage('Atlas') {
+            steps {
+                bat 'AtlasServer.exe --check App.dproj --format sarif --output atlas.sarif --fail-on never'
+                // Alternativ: --format checkstyle --output atlas-checkstyle.xml
+            }
+        }
+    }
+    post {
+        always {
+            recordIssues enabledForFailure: true,
+                tools: [sarif(pattern: 'atlas.sarif', id: 'atlas', name: 'Atlas')],
+                qualityGates: [[threshold: 1, type: 'NEW_ERROR', unstable: false]]
+            // Mit Checkstyle: tools: [checkStyle(pattern: 'atlas-checkstyle.xml', id: 'atlas', name: 'Atlas')]
+        }
+    }
+}
