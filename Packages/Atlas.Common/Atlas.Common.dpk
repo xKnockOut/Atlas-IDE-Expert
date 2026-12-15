@@ -385,6 +385,7 @@ contains
   Atlas.Common.Semantics.OwnedFields in 'Source\Semantics\Atlas.Common.Semantics.OwnedFields.pas',
   Atlas.Common.Semantics.OwnedFields.Types in 'Source\Semantics\Atlas.Common.Semantics.OwnedFields.Types.pas',
   Atlas.Common.Documents.TextChanges in 'Source\Documents\Atlas.Common.Documents.TextChanges.pas',
+  Atlas.Common.Documents.ConflictMarkers in 'Source\Documents\Atlas.Common.Documents.ConflictMarkers.pas',
   Atlas.Common.Pascal.ClassLayout in 'Source\Pascal\Atlas.Common.Pascal.ClassLayout.pas',
   Atlas.Common.Pascal.ClassLayout.Shared in 'Source\Pascal\Atlas.Common.Pascal.ClassLayout.Shared.pas',
   Atlas.Common.Pascal.ClassLayout.Reader in 'Source\Pascal\Atlas.Common.Pascal.ClassLayout.Reader.pas',

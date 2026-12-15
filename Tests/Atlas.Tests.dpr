@@ -136,6 +136,7 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore.Tests in 'Common\Documents\Atlas.Common.Documents.Providers.DocumentStore.Tests.pas',
   Atlas.Common.Documents.Uris.Tests in 'Common\Documents\Atlas.Common.Documents.Uris.Tests.pas',
   Atlas.Common.Documents.TextChanges.Tests in 'Common\Documents\Atlas.Common.Documents.TextChanges.Tests.pas',
+  Atlas.Common.Documents.ConflictMarkers.Tests in 'Common\Documents\Atlas.Common.Documents.ConflictMarkers.Tests.pas',
   Atlas.Common.Documents.Contract.Tests in 'Common\Documents\Atlas.Common.Documents.Contract.Tests.pas',
   Atlas.Common.Documents.FileBatch.Tests in 'Common\Documents\Atlas.Common.Documents.FileBatch.Tests.pas',
   Atlas.Common.Documents.ChangeTracker.Tests in 'Common\Documents\Atlas.Common.Documents.ChangeTracker.Tests.pas',
