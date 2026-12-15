@@ -8819,6 +8819,7 @@ Experimental: the rule runs only in the `strict` profile or when it gets a sever
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `minLines` | integer | `6` | Minimum number of lines of a body (from the first to the last token after the header); shorter bodies do not count. |
+| `minTokens` | integer | `50` | Only AtlasServer --check-duplicates=structure (#3922): minimum size of a body in tokens for structurally identical copies (renamed local names and parameters, other literals); smaller bodies do not count. |
 
 Flagged:
 

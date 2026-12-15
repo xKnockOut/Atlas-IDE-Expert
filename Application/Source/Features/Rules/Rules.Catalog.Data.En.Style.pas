@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnStyle: array[0..1178] of string = (
+  cCatalogLinesEnStyle: array[0..1184] of string = (
     '{',
     '      "id": "unused-local",',
     '      "name": "Unused local variable",',
@@ -1069,6 +1069,13 @@ const
     '          "type": "integer",',
     '          "default": 6,',
     '          "description": "Minimum number of lines of a body (from the first to the last token after the header); shorter bodies do not count."',
+    '        },',
+    '        {',
+    '          "name": "minTokens",',
+    '          "type": "integer",',
+    '          "default": 50,',
+    '          "description": "Only AtlasServer --check-duplicates=structure (#3922): minimum size of a body in tokens for structurally identical copies (renamed local names and parameters, other literals)' +
+    '; smaller bodies do not count."',
     '        }',
     '      ],',
     '      "profiles": [',
