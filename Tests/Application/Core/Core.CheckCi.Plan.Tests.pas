@@ -46,6 +46,16 @@ type
     /// <summary>Die Tabelle im Repository ist gültig und nennt nur vorhandene Skripte.</summary>
     [Test]
     procedure RepositoryTableIsValid;
+    /// <summary>Liste der erzeugten Dateien lesen (#3855); ohne "files" bzw. ohne path und script eine Ausnahme.
+    /// </summary>
+    [Test]
+    procedure ParsesGeneratedTable;
+    /// <summary>Geänderte Pfade gegen die Einträge (Platzhalter *), je mit dem Skript des Eintrags.</summary>
+    [Test]
+    procedure MatchesChangedGeneratedFiles;
+    /// <summary>Die Liste der erzeugten Dateien im Repository ist gültig und nennt nur vorhandene Skripte.</summary>
+    [Test]
+    procedure RepositoryGeneratedTableIsValid;
   end;
 
 implementation
@@ -279,6 +289,65 @@ begin
     Assert.IsTrue(TFile.Exists(TPath.Combine(mRoot, mEntry.Script.Replace('/', PathDelim))), mEntry.Script);
   end;
   Assert.AreNotEqual('', mTable.HintFor('metric-exit-points'));
+end;
+
+const
+  cGenerated = '{"files":[{"path":"docs/Regeln.md","script":"Tools/Update-RuleCatalog.ps1"},' +
+    '{"path":"Src/Data*.pas","script":"Tools/Update-ConfigDoc.ps1"}]}';
+
+procedure TCheckCiPlanTests.ParsesGeneratedTable;
+var
+  mEntries: TArray<TCheckCiGenerated>;
+begin
+  mEntries := TCheckCiPlan.ParseGenerated(cGenerated);
+  Assert.AreEqual(2, Length(mEntries));
+  Assert.AreEqual('Src/Data*.pas', mEntries[1].Path);
+  Assert.AreEqual('Tools/Update-ConfigDoc.ps1', mEntries[1].Script);
+  Assert.WillRaise(
+    procedure
+    begin
+      TCheckCiPlan.ParseGenerated('[]');
+    end, EArgumentException);
+  Assert.WillRaise(
+    procedure
+    begin
+      TCheckCiPlan.ParseGenerated('{"files":[{"path":"docs/Regeln.md"}]}');
+    end, EArgumentException);
+end;
+
+procedure TCheckCiPlanTests.MatchesChangedGeneratedFiles;
+var
+  mChanged: TArray<TCheckCiGenerated>;
+begin
+  mChanged := TCheckCiPlan.GeneratedChanged(['docs/MCP.md', 'Src/DataB.pas', 'docs/Regeln.md', 'Src/Other.pas'],
+    TCheckCiPlan.ParseGenerated(cGenerated));
+  Assert.AreEqual(2, Length(mChanged));
+  Assert.AreEqual('Src/DataB.pas', mChanged[0].Path);
+  Assert.AreEqual('Tools/Update-ConfigDoc.ps1', mChanged[0].Script);
+  Assert.AreEqual('docs/Regeln.md', mChanged[1].Path);
+  Assert.AreEqual('Tools/Update-RuleCatalog.ps1', mChanged[1].Script);
+  Assert.AreEqual(0, Length(TCheckCiPlan.GeneratedChanged(['docs/regeln.md'], TCheckCiPlan.ParseGenerated(
+    cGenerated))));
+end;
+
+procedure TCheckCiPlanTests.RepositoryGeneratedTableIsValid;
+var
+  mRoot: string;
+  mEntry: TCheckCiGenerated;
+  mEntries: TArray<TCheckCiGenerated>;
+begin
+  mRoot := RepositoryRoot;
+  if mRoot = '' then
+  begin
+    Assert.Pass('Repository nicht gefunden');
+  end;
+  mEntries := TCheckCiPlan.ParseGenerated(TFile.ReadAllText(TPath.Combine(mRoot,
+    TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim)), TEncoding.UTF8));
+  Assert.IsTrue(Length(mEntries) > 5);
+  for mEntry in mEntries do
+  begin
+    Assert.IsTrue(TFile.Exists(TPath.Combine(mRoot, mEntry.Script.Replace('/', PathDelim))), mEntry.Script);
+  end;
 end;
 
 initialization

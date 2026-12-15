@@ -49,6 +49,10 @@ type
     /// <summary>Text und JSON nennen dieselben Treffer, Hinweise und Skripte.</summary>
     [Test]
     procedure TextAndJsonCarryTheSameFacts;
+    /// <summary>Geänderte erzeugte Dateien (#3855): mit Skript in Text und JSON, Exit-Code 1 wie
+    /// Tools/Check-GeneratedUntouched.ps1 in der CI, auch ohne neue Treffer.</summary>
+    [Test]
+    procedure ReportsChangedGeneratedFiles;
     /// <summary>Prozesse: git im Repository, Prüflauf mit --check, --format json, --fail-on never, --index-cache.
     /// </summary>
     [Test]
@@ -309,6 +313,34 @@ begin
   finally
     TAtlasLocale.Use(mLanguage);
   end;
+end;
+
+procedure TCheckCiTests.ReportsChangedGeneratedFiles;
+var
+  mRequest: TCheckCiRequest;
+  mResult: TCheckCiResult;
+  mJson: TJSONValue;
+begin
+  WriteFile(TCheckCiPlan.cGeneratedFile, '{"files":[{"path":"docs/M*.md","script":"Tools/Update-ConfigDoc.ps1"}]}');
+  mRequest := Request;
+  mRequest.Packages := ['Atlas.IDE.B'];
+  mResult := TCheckCi.Run(mRequest, Host);
+  Assert.AreEqual('', mResult.Error);
+  Assert.AreEqual(0, mResult.NewFindings);
+  Assert.AreEqual(1, Length(mResult.Generated));
+  Assert.AreEqual('docs/MCP.md', mResult.Generated[0].Path);
+  Assert.AreEqual(TFindingsOutput.cExitFindings, mResult.ExitCode);
+  Assert.Contains(TCheckCi.Text(mResult), 'docs/MCP.md  (Tools/Update-ConfigDoc.ps1)');
+  mJson := TJSONObject.ParseJSONValue(TCheckCi.Json(mResult));
+  try
+    Assert.AreEqual('docs/MCP.md', mJson.GetValue<string>('generated[0].path'));
+    Assert.AreEqual('Tools/Update-ConfigDoc.ps1', mJson.GetValue<string>('generated[0].script'));
+    Assert.AreEqual(1, mJson.GetValue<Integer>('exitCode'));
+  finally
+    mJson.Free;
+  end;
+  WriteFile(TCheckCiPlan.cGeneratedFile, '[kaputt');
+  Assert.Contains(TCheckCi.Run(mRequest, Host).Error, TCheckCiPlan.cGeneratedFile);
 end;
 
 type
