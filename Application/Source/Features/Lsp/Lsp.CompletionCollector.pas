@@ -23,65 +23,33 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Index.UnitFrameworks,
   Lsp.Completion.TypeFit,
   Atlas.Common.Completion.Request,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Lsp.CompletionCollector.Shared;
 
 const
-  /// <summary>Abzüge vom Trefferwert, die die Gruppenreihenfolge festlegen: eingebunden vor
-  /// Schlüsselwörtern vor Projekt-Import vor Bibliotheks-Import vor nicht verfügbaren Einträgen.</summary>
-  cPenaltyKeyword = 50;
-  cPenaltyProjectImport = 100;
-  cPenaltyLibraryImport = 200;
-  cPenaltyUnavailable = 500;
-  /// <summary>Typen im Index (#31: Filter nach "class(", ":", "is", "as").</summary>
-  cIndexTypeKinds = [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType,
-    TIndexSymbolKind.InterfaceType, TIndexSymbolKind.HelperType, TIndexSymbolKind.EnumType,
-    TIndexSymbolKind.TypeAlias];
-  /// <summary>Höchstzahl der Einträge einer Antwort (TLspCompletion.cMaxItems).</summary>
-  cCompletionMaxItems = 1000;
-  /// <summary>Höchstzahl der Vorschläge aus nicht eingebundenen Units (TLspCompletion.cMaxImportItems).</summary>
-  cCompletionMaxImportItems = 200;
-  /// <summary>So viele Zeichen muss der Name haben, bevor nicht eingebundene Units mitsuchen.</summary>
-  cCompletionMinImportPrefix = 2;
+  // Konstanten und Typen liegen in Lsp.CompletionCollector.Shared (#3901); hier bleiben sie für Aufrufer
+  // erreichbar.
+  cPenaltyKeyword = Lsp.CompletionCollector.Shared.cPenaltyKeyword;
+  cPenaltyUnavailable = Lsp.CompletionCollector.Shared.cPenaltyUnavailable;
+  cIndexTypeKinds = Lsp.CompletionCollector.Shared.cIndexTypeKinds;
+  cCompletionMaxItems = Lsp.CompletionCollector.Shared.cCompletionMaxItems;
+  cCompletionMaxImportItems = Lsp.CompletionCollector.Shared.cCompletionMaxImportItems;
+  cCompletionMinImportPrefix = Lsp.CompletionCollector.Shared.cCompletionMinImportPrefix;
 
 type
-  /// <summary>Vorfilter für Kandidaten und Symbole aus anderen Units (#465: nur Attributklassen).</summary>
-  TCompletionAdmitFunc = reference to function(const ASymbol: TResolvedSymbol): Boolean;
+  TCompletionAdmitFunc = Lsp.CompletionCollector.Shared.TCompletionAdmitFunc;
+  TScoredItem = Lsp.CompletionCollector.Shared.TScoredItem;
 
-  TScoredItem = record
-    Item: TCompletionItem;
-    Score: Integer;
-    Order: Integer;
-  end;
-
-  TScoredItemComparer = class(TInterfacedObject, IComparer<TScoredItem>)
-  public
-    function Compare(const Left, Right: TScoredItem): Integer;
-  end;
-
-  TCompletionCollector = class
+  TCompletionCollector = class(TCompletionCollectorCore)
   private
-    // Nicht besessen.
-    FRequest: TCompletionRequest;
-    FContext: TCompletionContext;
-    FExpected: string;
-    FOwnUnit: string;
     FOnPartial: TCompletionPartialProc;
-    FList: TList<TScoredItem>;
-    // Gestaffelt (#616): schon gesendete Einträge und ihre Namen.
-    FSentNames: TDictionary<string, Boolean>;
+    // Gestaffelt (#616): Zahl der schon gesendeten Einträge.
     FSent: Integer;
     FDescends: TDictionary<string, Boolean>;
     FTruncated: Boolean;
-    FImportsCapped: Boolean;
     FAnyFits: Boolean;
-    // Typkonvertierung (#490): Grundtyp nach Aliasen und Aufzählungstypen je Typname.
-    FBaseTypes: TDictionary<string, string>;
-    FUsed: TArray<string>;
-    FUsedReady: Boolean;
-    FAdmit: TCompletionAdmitFunc;
     // Getter, Setter und Felder hinter read/write der Properties unter den Kandidaten: Name (Großbuchstaben) →
     // Property.
     FAccessors: TDictionary<string, string>;
@@ -89,10 +57,6 @@ type
     FForeign: Boolean;
     // Typ-Einträge zum erwarteten Typ (#3233); Indexsymbol des gerade geprüften Imports.
     FTypeFit: TCompletionTypeFit;
-    FImportType: TResolvedSymbol;
-    // Framework des Projekts für die Vorschläge aus anderen Units (#3503); erst beim ersten Bedarf ermittelt.
-    FFramework: TUnitFramework;
-    FFrameworkKnown: Boolean;
     function MemberFits(const AMember: TResolvedSymbol; out AExact: Boolean): Boolean; overload;
     function MemberFits(const AMember: TResolvedSymbol): Boolean; overload;
     procedure NoteAccessors(const ACandidates: TArray<TResolvedSymbol>);
@@ -104,15 +68,10 @@ type
     constructor Create(ARequest: TCompletionRequest; const AContext: TCompletionContext; const AExpected: string;
       const AOnPartial: TCompletionPartialProc);
     destructor Destroy; override;
-    /// <summary>Ein Eintrag AName; Quelle (FileName, SelectionRange) und Merkmale aus ASymbol, dessen Name ''
-    /// „kein Symbol“ bedeutet (Schlüsselwörter, Units). False, wenn AName nicht zum Getippten passt.</summary>
-    function Add(const AName, ADetail: string; AKind: Integer; const ASymbol: TResolvedSymbol): Boolean; overload;
-    /// <summary>Wie oben, APenalty vom Trefferwert abgezogen.</summary>
-    function Add(const AName, ADetail: string; AKind, APenalty: Integer;
-      const ASymbol: TResolvedSymbol): Boolean; overload;
-    /// <summary>Wie oben, mit weiteren Änderungen beim Annehmen (uses-Eintrag).</summary>
+    /// <summary>Mit APenalty vom Trefferwert abgezogen und weiteren Änderungen beim Annehmen (uses-Eintrag); die
+    /// kürzeren Formen stehen in TCompletionCollectorCore.</summary>
     function Add(const AName, ADetail: string; AKind, APenalty: Integer; const ASymbol: TResolvedSymbol;
-      const AEdits: TArray<TTextEdit>): Boolean; overload;
+      const AEdits: TArray<TTextEdit>): Boolean; overload; override;
     /// <summary>Fertiger Eintrag mit eigener Punktzahl (uses-Abschnitt, #469); kein Abgleich mit dem Getippten.
     /// Ein passender Eintrag oder einer mit ContainsVia (#3233) hält die Gruppierung.</summary>
     procedure AddItem(const AItem: TCompletionItem; AScore: Integer);
@@ -166,41 +125,11 @@ type
     /// <summary>Rest der Liste, sortiert und gekürzt. AIncomplete nur, wenn beim Weitertippen etwas dazukommen
     /// kann (#616): gekürzt, Importe gekappt oder noch nicht gesucht (zu kurzer Name).</summary>
     function Finish(out AIncomplete: Boolean): TArray<TCompletionItem>;
-    /// <summary>Passt die Unit AUnitName zum Framework des Projekts (keine FMX-Units im VCL-Projekt)?</summary>
-    function UnitFits(const AUnitName: string): Boolean;
-    /// <summary>Lässt der Vorfilter von SetAdmit ASymbol aus AUnitInfo zu? Ohne Vorfilter immer.</summary>
-    function Admits(const AUnitInfo: TUnitIndex; const ASymbol: TIndexSymbol): Boolean;
-    /// <summary>Units aus den uses der Datei; beim ersten Bedarf ermittelt (#490).</summary>
-    function UsedUnits: TArray<string>;
-    /// <summary>Anfrage, Kontext am Cursor, erwarteter Typ ('' ohne) und Name der eigenen Unit, für die Teile des
-    /// Sammlers.</summary>
-    property Request: TCompletionRequest read FRequest;
-    property Context: TCompletionContext read FContext;
-    property Expected: string read FExpected;
-    property OwnUnit: string read FOwnUnit;
-    /// <summary>Bewertete Einträge der laufenden Stufe (gleichnamige Varianten, #475).</summary>
-    property Items: TList<TScoredItem> read FList;
-    /// <summary>Grundtyp je Typname (klein geschrieben) für die Typkonvertierung (#490).</summary>
-    property BaseTypes: TDictionary<string, string> read FBaseTypes;
-    /// <summary>Indexsymbol des gerade geprüften Imports (#3233); Empty außerhalb.</summary>
-    property ImportType: TResolvedSymbol read FImportType write FImportType;
-    /// <summary>Vorschläge aus anderen Units auf cCompletionMaxImportItems gekappt.</summary>
-    property ImportsCapped: Boolean read FImportsCapped write FImportsCapped;
   end;
 
-/// <summary>Eintrag aus dem nächsten Gültigkeitsbereich: lokal, Parameter, eigenes Mitglied (nicht geerbt)
-/// oder eigene Unit; solche Einträge fallen beim Kürzen auf MaxItems nie heraus.</summary>
-function IsNearItem(const AItem: TCompletionItem): Boolean;
 /// <summary>Vorfilter des Resolvers (#616): nur Namen, die zu APrefix passen. GetEnumerator bleibt, weil die
 /// Postfix-Vorlagen daran erkennen, ob der Typ aufzählbar ist; Add verwirft ihn ohne Treffer wieder.</summary>
 function PrefixFilter(const APrefix: string; AMatching: TCompletionMatching): TCandidateNameFilter;
-
-/// <summary>Namen der Liste und der schon gesendeten Einträge, groß geschrieben. Der Aufrufer gibt frei.
-/// </summary>
-function KnownNames(ACollector: TCompletionCollector): TDictionary<string, Boolean>;
-
-/// <summary>Passt die Symbolart AKind zum Filter der Anfrage (an Typpositionen nur Typen)?</summary>
-function KindAllowed(ACollector: TCompletionCollector; AKind: TIndexSymbolKind): Boolean;
 
 implementation
 
@@ -220,26 +149,6 @@ uses
   Lsp.CompletionCollector.Imports,
   Lsp.CompletionCollector.SameNames,
   Lsp.CompletionCollector.Ordering;
-
-function IsNearItem(const AItem: TCompletionItem): Boolean;
-begin
-  Result := (AItem.Scope in [1, 2, 4]) or ((AItem.Scope = 3) and (AItem.Depth = 0));
-end;
-
-{ TScoredItemComparer }
-
-function TScoredItemComparer.Compare(const Left, Right: TScoredItem): Integer;
-begin
-  // Höhere Punktzahl zuerst, sonst Reihenfolge der Gültigkeitsbereiche.
-  if Left.Score <> Right.Score then
-  begin
-    Result := Right.Score - Left.Score;
-  end
-  else
-  begin
-    Result := Left.Order - Right.Order;
-  end;
-end;
 
 function PrefixFilter(const APrefix: string; AMatching: TCompletionMatching): TCandidateNameFilter;
 begin
@@ -271,16 +180,10 @@ begin
   FForeign := (AContext.Kind = TCompletionContextKind.Member) and
     not ((Length(AContext.Names) = 1) and SameText(AContext.Names[0], 'Self'));
   FTypeFit := TCompletionTypeFit.Create(ARequest, AContext, AExpected);
-  FBaseTypes := TDictionary<string, string>.Create;
-  FSentNames := TDictionary<string, Boolean>.Create;
-  FList := TList<TScoredItem>.Create(TScoredItemComparer.Create);
 end;
 
 destructor TCompletionCollector.Destroy;
 begin
-  FList.Free;
-  FSentNames.Free;
-  FBaseTypes.Free;
   FAccessors.Free;
   FDescends.Free;
   FTypeFit.Free;
@@ -335,21 +238,6 @@ begin
       FExpected);
     FDescends.Add(LowerCase(mTypeText), Result);
   end;
-end;
-
-function TCompletionCollector.UnitFits(const AUnitName: string): Boolean;
-begin
-  if not FFrameworkKnown then
-  begin
-    FFrameworkKnown := True;
-    FFramework := TUnitFramework.Unknown;
-    // completion.showFmxUnits an: alle Units, wie bei den gleichnamigen Varianten.
-    if (FRequest.Tree <> nil) and not FRequest.Settings.ShowFmxUnits then
-    begin
-      FFramework := TUnitFrameworks.OfProject(TPascalUses.UsedUnits(FRequest.Tree.Tokens), FRequest.Index);
-    end;
-  end;
-  Result := TUnitFrameworks.Fits(AUnitName, FFramework);
 end;
 
 function TCompletionCollector.MemberFits(const AMember: TResolvedSymbol): Boolean;
@@ -446,18 +334,6 @@ begin
   begin
     AItem.Overloads := AItem.Overloads + [mRange.StartPos];
   end;
-end;
-
-function TCompletionCollector.Add(const AName, ADetail: string; AKind: Integer;
-  const ASymbol: TResolvedSymbol): Boolean;
-begin
-  Result := Add(AName, ADetail, AKind, 0, ASymbol, nil);
-end;
-
-function TCompletionCollector.Add(const AName, ADetail: string; AKind, APenalty: Integer;
-  const ASymbol: TResolvedSymbol): Boolean;
-begin
-  Result := Add(AName, ADetail, AKind, APenalty, ASymbol, nil);
 end;
 
 function TCompletionCollector.Add(const AName, ADetail: string; AKind, APenalty: Integer;
@@ -644,27 +520,6 @@ begin
     mMissing.Free;
     mConditions.Free;
   end;
-end;
-
-function KnownNames(ACollector: TCompletionCollector): TDictionary<string, Boolean>;
-var
-  mExisting: TScoredItem;
-  mName: string;
-begin
-  Result := TDictionary<string, Boolean>.Create;
-  for mExisting in ACollector.FList do
-  begin
-    Result.AddOrSetValue(UpperCase(mExisting.Item.Name), True);
-  end;
-  for mName in ACollector.FSentNames.Keys do
-  begin
-    Result.AddOrSetValue(mName, True);
-  end;
-end;
-
-function KindAllowed(ACollector: TCompletionCollector; AKind: TIndexSymbolKind): Boolean;
-begin
-  Result := (ACollector.Context.Filter <> TCompletionFilter.Types) or (AKind in cIndexTypeKinds);
 end;
 
 /// <summary>Gehört ASymbol nicht zu AddUnavailable? Mitglieder nicht geltender Zweige zeigt AddUnavailableMembers
@@ -1263,21 +1118,6 @@ begin
   begin
     FOnPartial(mItems);
   end;
-end;
-
-function TCompletionCollector.Admits(const AUnitInfo: TUnitIndex; const ASymbol: TIndexSymbol): Boolean;
-begin
-  Result := not Assigned(FAdmit) or FAdmit(TResolvedSymbol.FromIndex(AUnitInfo, ASymbol));
-end;
-
-function TCompletionCollector.UsedUnits: TArray<string>;
-begin
-  if not FUsedReady then
-  begin
-    FUsed := TPascalUses.UsedUnits(FRequest.Tree.Tokens);
-    FUsedReady := True;
-  end;
-  Result := FUsed;
 end;
 
 function TCompletionCollector.Finish(out AIncomplete: Boolean): TArray<TCompletionItem>;

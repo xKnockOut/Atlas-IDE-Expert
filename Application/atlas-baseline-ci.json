@@ -11,51 +11,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Editing/Editing.MoveClass.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "804f562a",
-      "count": 1,
-      "routine": "implementation",
-      "context": "44e6d0f7",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.MoveClass.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "8c108891",
-      "count": 1,
-      "routine": "implementation",
-      "context": "4e557e2e",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.MoveClass.Pieces.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "804f562a",
-      "count": 1,
-      "routine": "implementation",
-      "context": "4b91e411",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.MoveClass.Pieces.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "3bc43803",
-      "count": 1,
-      "routine": "interface",
-      "context": "b84a247e",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.MoveClass.UsesLists.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "3bc43803",
-      "count": 1,
-      "routine": "interface",
-      "context": "e7f823d4",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
       "path": "Source/Features/Editing/Editing.PropertyFromAccessors.Reader.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "c45eac49",
@@ -63,78 +18,6 @@
       "routine": "TClassReader.Classify",
       "context": "04d07f84",
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.CompletionCollector.Conversions.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "ede3ae84",
-      "count": 1,
-      "routine": "interface",
-      "context": "5f9df4df",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.CompletionCollector.Imports.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "ede3ae84",
-      "count": 1,
-      "routine": "interface",
-      "context": "8dd2f673",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.CompletionCollector.Ordering.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "ede3ae84",
-      "count": 1,
-      "routine": "interface",
-      "context": "4e3c42b7",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.CompletionCollector.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "10e5c059",
-      "count": 1,
-      "routine": "implementation",
-      "context": "5da1e68d",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.CompletionCollector.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "8a6b6b7d",
-      "count": 1,
-      "routine": "implementation",
-      "context": "252524d6",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.CompletionCollector.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "cae5c9bc",
-      "count": 1,
-      "routine": "implementation",
-      "context": "2015c6ac",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.CompletionCollector.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "ecade828",
-      "count": 1,
-      "routine": "implementation",
-      "context": "0a919263",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Lsp/Lsp.CompletionCollector.SameNames.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "ede3ae84",
-      "count": 1,
-      "routine": "interface",
-      "context": "8df4ce0e",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
     },
     {
       "path": "Source/Features/Lsp/Lsp.UnitSearch.pas",

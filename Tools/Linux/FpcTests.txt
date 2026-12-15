@@ -604,6 +604,7 @@ Rules.Builtin.Ownership.ContainerItems.Tests
 Rules.Builtin.Ownership.CreatedObjects.Tests
 Rules.Builtin.Packages.Tests
 Rules.Builtin.Platform.Tests
+Rules.Builtin.Platform.StreamReadAtEnd.Tests
 Rules.Builtin.Properties.Tests
 Rules.Builtin.PropertyRedeclaration.Tests
 Rules.Builtin.PublicMembers.Tests
@@ -1165,6 +1166,7 @@ Core.Linter.Sbom.Tests
 Core.CheckCi.Plan.Tests
 Core.CheckCi.Tests
 Core.Linter.LeakGaps.Tests
+Core.Linter.ResolveAddress.Tests
 Core.Linter.IndexCoverage.Tests
 Core.Linter.IndexVerify.Tests
 Core.IndexGapStatus.Tests
@@ -1181,6 +1183,7 @@ Mcp.LastSelfTest.Tests
 Mcp.IdeContext.Tests
 Mcp.ReportTools.Tests
 Atlas.Common.Diagnostics.RuntimeReport.Tests
+Atlas.Common.Diagnostics.CrashAddress.Tests
 Atlas.Common.Metrics.Calculator.Tests
 Atlas.Common.Metrics.Report.Tests
 Atlas.Common.Metrics.Limits.Tests

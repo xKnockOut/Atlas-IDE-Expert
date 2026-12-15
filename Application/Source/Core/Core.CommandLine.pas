@@ -116,6 +116,11 @@
 //                         Quelltext des Ziels aus --check zu und nennt die Stellen, an denen keine Prüfregel meldet;
 //                         --map <Datei> löst Rahmen ohne aufgelöste Stelle über die Map-Datei auf; --format text
 //                         (Standard) oder json, --output; Exit-Code 0, 1 bei Stellen ohne Befund mit --fail-on-match
+// Absturzadresse (#3856):
+//   --resolve-address "<Meldung oder Adresse>" ordnet die Adresse einer Delphi-Meldung („Exception ERangeError in
+//                         Modul X.bpl bei 0089CDC2“) über --map <Datei> Segment, Offset, Routine und Zeile zu und
+//                         nennt bei ERangeError/EIntOverflow die Laufzeitprüfung; --base <Ladeadresse> (hex) für
+//                         BPLs und Win64, sonst Vorzugsbasis der Map bzw. $400000; --output; Exit-Code 0, 3 bei Fehlern
 // Doku-Server (#2429):
 //   --doc-serve <Pfad>    Doku des Ziels (Package, Ordner oder Unit wie bei --check) als Webseiten unter
 //                         http://127.0.0.1:<Port>/ bis Strg+C; nach dem Speichern neu aufgebaut
@@ -254,6 +259,10 @@ type
     DocCoverageTarget: string;
     /// <summary>--leak-gaps: Leckbericht des Leck-Rückspiels (#3840); '' = keiner.</summary>
     LeakGapsFile: string;
+    /// <summary>--resolve-address: Meldung oder Adresse eines Absturzes (#3856); '' = keine.</summary>
+    ResolveAddress: string;
+    /// <summary>--base: Ladeadresse des Moduls für --resolve-address (hex) wie angegeben; '' = Vorzugsbasis.</summary>
+    ResolveBase: string;
     /// <summary>--doc-serve: Ziel des Doku-Servers (#2429); '' = keiner.</summary>
     DocServeTarget: string;
     /// <summary>--doc-port: Port des Doku-Servers wie angegeben; '' = frei gewählt.</summary>
@@ -688,7 +697,8 @@ begin
     StringOption('--doc-coverage', @AOptions.DocCoverageTarget), StringOption('--leak-gaps', @AOptions.LeakGapsFile),
     StringOption('--sbom', @AOptions.SbomTarget), StringOption('--sbom-format', @AOptions.SbomFormatText),
     StringOption('--config', @AOptions.SbomConfig), StringOption('--platform', @AOptions.SbomPlatform),
-    StringOption('--map', @AOptions.SbomMap),
+    StringOption('--map', @AOptions.SbomMap), StringOption('--resolve-address', @AOptions.ResolveAddress),
+    StringOption('--base', @AOptions.ResolveBase),
     StringOption('--doc-serve', @AOptions.DocServeTarget), StringOption('--doc-port', @AOptions.DocPortText),
     StringOption('--min-pattern-size', @AOptions.MinPatternSizeText),
     StringOption('--mutate', @AOptions.MutateFile), StringOption('--routine', @AOptions.MutateRoutine),
@@ -910,30 +920,48 @@ begin
   end;
 end;
 
-function TCommandLineOptions.RunCommand: string;
+// Befehl der Berichtsmodi von RunReportMode in TApplicationShell; leer, wenn keiner gewählt ist.
+function ReportCommandOf(const AOptions: TCommandLineOptions): string;
 begin
-  // Reihenfolge wie die Wahl des Modus in TApplicationShell.
-  if ArchitectureFile <> '' then
+  if AOptions.ArchitectureFile <> '' then
   begin
     Result := 'architecture';
   end
-  else if AffectedTests then
+  else if AOptions.AffectedTests then
   begin
     Result := 'affected-tests';
   end
-  else if QueryText <> '' then
+  else if AOptions.QueryText <> '' then
   begin
     Result := 'query';
   end
-  else if DocCoverageTarget <> '' then
+  else if AOptions.DocCoverageTarget <> '' then
   begin
     Result := 'doc-coverage';
   end
-  else if LeakGapsFile <> '' then
+  else if AOptions.LeakGapsFile <> '' then
   begin
     Result := 'leak-gaps';
   end
-  else if SbomTarget <> '' then
+  else if AOptions.ResolveAddress <> '' then
+  begin
+    Result := 'resolve-address';
+  end
+  else
+  begin
+    Result := '';
+  end;
+end;
+
+function TCommandLineOptions.RunCommand: string;
+begin
+  // Reihenfolge wie die Wahl des Modus in TApplicationShell.
+  Result := ReportCommandOf(Self);
+  if Result <> '' then
+  begin
+    Exit;
+  end;
+  if SbomTarget <> '' then
   begin
     Result := 'sbom';
   end

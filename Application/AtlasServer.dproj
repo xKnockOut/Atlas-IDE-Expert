@@ -277,6 +277,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.LinearLookup.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.StringResets.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Platform.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Platform.StreamReadAtEnd.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Properties.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Properties.PropertyAccessorInvalid.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Properties.DefaultPropertyInvalid.pas"/>
@@ -652,6 +653,7 @@
         <DCCReference Include="Source\Core\Core.Linter.Instructions.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.ResolveAddress.pas"/>
         <DCCReference Include="Source\Core\Core.CheckCi.Plan.pas"/>
         <DCCReference Include="Source\Core\Core.CheckCi.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.LeakGaps.pas"/>
@@ -754,6 +756,7 @@
         <DCCReference Include="Source\Features\Editing\Editing.ExplicitType.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.PromoteVariable.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MoveClass.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.MoveClass.Shared.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MoveClass.UsesLists.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MoveClass.Pieces.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MoveClass.Needs.pas"/>
@@ -934,6 +937,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.SameNames.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.Ordering.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.Shared.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.Imports.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionCollector.Conversions.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionJson.pas"/>

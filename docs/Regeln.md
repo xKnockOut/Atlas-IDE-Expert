@@ -13,7 +13,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 7 |
 | [Compiler vorab](#gruppe-compiler) | 101 |
-| [Robustheit und Muster](#gruppe-robustness) | 15 |
+| [Robustheit und Muster](#gruppe-robustness) | 16 |
 | [Migration](#gruppe-migration) | 7 |
 | [Performance](#gruppe-performance) | 7 |
 | [Sicherheit](#gruppe-security) | 12 |
@@ -315,6 +315,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`implicit-variants-unit`](#implicit-variants-unit) | Variant ohne System.Variants in uses | Code Smell | Hinweis |
 | [`ui-call-in-console-or-service`](#ui-call-in-console-or-service) | Dialog in Konsolenprogramm oder Dienst | Bug | Warnung |
 | [`load-without-encoding`](#load-without-encoding) | Text laden oder speichern ohne Kodierung | Bug | Warnung |
+| [`stream-read-at-end`](#stream-read-at-end) | Strom ab dem Ende gelesen | Bug | Warnung |
 | [`registry-hklm-write`](#registry-hklm-write) | Schreiben nach HKEY_LOCAL_MACHINE | Bug | Hinweis |
 
 <a id="gruppe-migration"></a>
@@ -9442,6 +9443,30 @@ Richtig:
 
 ```pascal
 Zeilen.LoadFromFile(Pfad, TEncoding.UTF8);
+```
+
+<a id="stream-read-at-end"></a>
+### stream-read-at-end
+
+**Strom ab dem Ende gelesen** · Bug · Warnung · Gruppe Robustheit und Muster
+
+In derselben Routine wird ein Strom beschrieben (Write, WriteBuffer, WriteString, WriteData, CopyFrom am Strom, SaveToStream mit dem Strom als Argument) und danach gelesen (LoadFromStream, Read, ReadBuffer, ReadString, ReadData, CopyFrom(Strom, Anzahl) mit Anzahl ungleich 0, TStreamReader.Create oder TBinaryReader.Create), ohne ihn dazwischen zurückzusetzen. Nach dem Schreiben steht die Position am Ende: Das Lesen liefert nichts, ohne Fehler (leere Liste, leeres Bild, leerer Upload). Als Strom gelten Variablen, Parameter und Felder vom Typ TStream oder eines Nachfahren (Index) und Namen, die in der Routine einen neuen Strom erhalten. Still, wenn dazwischen Position oder Size zugewiesen, Seek, Clear, SetSize(0) oder eine andere Methode des Stroms aufgerufen, der Strom neu belegt oder an fremden Code übergeben wird, auch wenn das nur in einem Zweig geschieht; still, wenn das Schreiben in einem Zweig oder einer Schleife steht, in der das Lesen nicht steht, und wenn die Routine die Position des Stroms liest (Anhängen ab einer gemerkten Position). CopyFrom(Strom, 0) setzt die Quelle selbst auf den Anfang und bleibt still. Ströme, die über Felder in andere Routinen wandern, verfolgt die Regel nicht. Konfidenz hoch. Schnellkorrektur (sicher): Strom.Position := 0; vor der lesenden Anweisung einfügen.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix stream-read-at-end`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+Mit Treffer:
+
+```pascal
+mStream.WriteString(AText);
+AList.LoadFromStream(mStream);
+```
+
+Richtig:
+
+```pascal
+mStream.WriteString(AText);
+mStream.Position := 0;
+AList.LoadFromStream(mStream);
 ```
 
 <a id="registry-hklm-write"></a>

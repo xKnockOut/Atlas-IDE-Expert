@@ -11,26 +11,26 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Completion.Contract,
-  Lsp.CompletionCollector;
+  Lsp.CompletionCollector.Shared;
 
 {$SCOPEDENUMS ON}
 
 /// <summary>Wie AddFromOtherUnits; AWanted = nil heißt alle Namen, sonst nur diese (Großbuchstaben).</summary>
-procedure AddImports(ACollector: TCompletionCollector; AWanted: TDictionary<string, Boolean>);
+procedure AddImports(ACollector: TCompletionCollectorCore; AWanted: TDictionary<string, Boolean>);
 
 /// <summary>Eintrag für den IDE-Typ AType; AUsed: seine Unit steht schon im uses. False, wenn er nicht passt.
 /// </summary>
-function AddIdeType(ACollector: TCompletionCollector; const AType: TIdeTypeEntry; AUsed: Boolean): Boolean;
+function AddIdeType(ACollector: TCompletionCollectorCore; const AType: TIdeTypeEntry; AUsed: Boolean): Boolean;
 
 /// <summary>Stufe des ersten Typs aus ATypes, den AHelper erweitert; -1 ohne.</summary>
 function HelperDepth(const AHelper: TIndexSymbol; const ATypes: TArray<TResolvedSymbol>): Integer;
 
 /// <summary>Ist AUnitName die eigene oder schon eingebunden (System immer)?</summary>
-function HelperUnitSkipped(ACollector: TCompletionCollector; const AUnitName, AOwn: string;
+function HelperUnitSkipped(ACollector: TCompletionCollectorCore; const AUnitName, AOwn: string;
   const AUsed: TArray<string>): Boolean;
 
 /// <summary>Mitglieder des Helpers AHelperName aus AUnitInfo mit dem uses-Eintrag AEdit, Stufe ADepth.</summary>
-procedure AddHelperMembers(ACollector: TCompletionCollector; const AUnitInfo: TUnitIndex; const AHelperName: string;
+procedure AddHelperMembers(ACollector: TCompletionCollectorCore; const AUnitInfo: TUnitIndex; const AHelperName: string;
   ADepth: Integer; const AEdit: TTextEdit; AKnown: TDictionary<string, Boolean>);
 
 implementation
@@ -55,7 +55,7 @@ const
 type
   /// <summary>Suche nach Symbolen nicht eingebundener Units (#180) über den Namensindex (#617).</summary>
   TImportScan = record
-    Collector: TCompletionCollector;
+    Collector: TCompletionCollectorCore;
     Names: TImportNameIndex;
     QueryMask: UInt64;
     Used: TArray<string>;
@@ -73,7 +73,7 @@ type
   end;
 
 /// <summary>Passt ASymbol aus AUnitInfo zum Getippten, und lässt der Filter von SetAdmit es zu?</summary>
-function SymbolAdmitted(ACollector: TCompletionCollector; const AUnitInfo: TUnitIndex;
+function SymbolAdmitted(ACollector: TCompletionCollectorCore; const AUnitInfo: TUnitIndex;
   const ASymbol: TIndexSymbol): Boolean;
 begin
   Result := (MatchScore(ASymbol.Name, ACollector.Context.Prefix, ACollector.Request.Matching) <>
@@ -125,7 +125,7 @@ begin
 end;
 
 /// <summary>Eintrag für ASymbol aus AUnitInfo mit dem uses-Eintrag AEdit; False, wenn er nicht passt.</summary>
-function AddImport(ACollector: TCompletionCollector; const AUnitInfo: TUnitIndex; const ASymbol: TIndexSymbol;
+function AddImport(ACollector: TCompletionCollectorCore; const AUnitInfo: TUnitIndex; const ASymbol: TIndexSymbol;
   const AEdit: TTextEdit): Boolean;
 var
   mMember: TResolvedSymbol;
@@ -152,7 +152,7 @@ begin
   end;
 end;
 
-procedure AddImports(ACollector: TCompletionCollector; AWanted: TDictionary<string, Boolean>);
+procedure AddImports(ACollector: TCompletionCollectorCore; AWanted: TDictionary<string, Boolean>);
 var
   mScan: TImportScan;
   mEntry: TImportNameEntry;
@@ -209,7 +209,7 @@ begin
   end;
 end;
 
-function AddIdeType(ACollector: TCompletionCollector; const AType: TIdeTypeEntry; AUsed: Boolean): Boolean;
+function AddIdeType(ACollector: TCompletionCollectorCore; const AType: TIdeTypeEntry; AUsed: Boolean): Boolean;
 var
   mEdit: TTextEdit;
 begin
@@ -237,7 +237,7 @@ begin
   end;
 end;
 
-function HelperUnitSkipped(ACollector: TCompletionCollector; const AUnitName, AOwn: string;
+function HelperUnitSkipped(ACollector: TCompletionCollectorCore; const AUnitName, AOwn: string;
   const AUsed: TArray<string>): Boolean;
 begin
   Result := SameText(AUnitName, AOwn) or TPascalUses.IsUsed(AUsed, AUnitName,
@@ -246,7 +246,7 @@ end;
 
 /// <summary>Kommt AMember als öffentliches, neues und passendes Mitglied des Helpers AHelperName in Frage?
 /// </summary>
-function HelperMemberWanted(ACollector: TCompletionCollector; const AMember: TIndexSymbol;
+function HelperMemberWanted(ACollector: TCompletionCollectorCore; const AMember: TIndexSymbol;
   const AHelperName: string; AKnown: TDictionary<string, Boolean>): Boolean;
 begin
   Result := SameText(AMember.Container, AHelperName) and
@@ -255,7 +255,7 @@ begin
     (MatchScore(AMember.Name, ACollector.Context.Prefix, ACollector.Request.Matching) <> TFuzzyMatch.cNoMatch));
 end;
 
-procedure AddHelperMembers(ACollector: TCompletionCollector; const AUnitInfo: TUnitIndex; const AHelperName: string;
+procedure AddHelperMembers(ACollector: TCompletionCollectorCore; const AUnitInfo: TUnitIndex; const AHelperName: string;
   ADepth: Integer; const AEdit: TTextEdit; AKnown: TDictionary<string, Boolean>);
 var
   mSymbol: TIndexSymbol;

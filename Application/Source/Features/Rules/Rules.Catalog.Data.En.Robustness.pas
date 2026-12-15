@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnRobustness: array[0..211] of string = (
+  cCatalogLinesEnRobustness: array[0..222] of string = (
     '{',
     '      "id": "random-without-randomize",',
     '      "name": "Random without Randomize",',
@@ -259,6 +259,23 @@ const
     '        }',
     '      ],',
     '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "stream-read-at-end",',
+    '      "name": "Stream read from its end",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "robustness",',
+    '      "description": "In the same routine a stream is written (Write, WriteBuffer, WriteString, WriteData, CopyFrom on the stream, SaveToStream with the stream as argument) and then read (LoadFromStre' +
+    'am, Read, ReadBuffer, ReadString, ReadData, CopyFrom(Stream, Count) with Count other than 0, TStreamReader.Create or TBinaryReader.Create) without resetting it in between. After writing, the position ' +
+    'is at the end: the read gets nothing, without an error (empty list, empty image, empty upload). Streams are variables, parameters and fields of type TStream or a descendant (index) and names that get ' +
+    'a new stream in the routine. Silent when in between Position or Size is assigned, Seek, Clear, SetSize(0) or another method of the stream is called, the stream is assigned anew or passed to other code' +
+    ', also when that happens only in a branch; silent when the write is in a branch or loop the read is not in, and when the routine reads the position of the stream (appending from a remembered position)' +
+    '. CopyFrom(Stream, 0) rewinds the source itself and stays silent. Streams that move between routines through fields are not followed. High confidence. Quick fix (safe): insert Stream.Position := 0; be' +
+    'fore the reading statement.",',
+    '      "bad": "mStream.WriteString(AText);\nAList.LoadFromStream(mStream);",',
+    '      "good": "mStream.WriteString(AText);\nmStream.Position := 0;\nAList.LoadFromStream(mStream);",',
+    '      "safeFix": true',
     '    },',
     '{',
     '      "id": "registry-hklm-write",',
