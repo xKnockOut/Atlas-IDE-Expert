@@ -74,42 +74,6 @@
       "reason": "Unterdrückung gilt inline-not-expanded (RenameFile ohne Winapi in Atlas.Common); die Regel ist in der Wurzelkonfiguration still (#119)"
     },
     {
-      "path": "Source/Pascal/Atlas.Common.Pascal.ClassLayout.Edits.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "0574f328",
-      "count": 1,
-      "routine": "interface",
-      "context": "17b69591",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.ClassLayout.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "5e756839",
-      "count": 1,
-      "routine": "implementation",
-      "context": "4ea3a7d2",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.ClassLayout.Reader.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "6793ff19",
-      "count": 1,
-      "routine": "implementation",
-      "context": "44614ac2",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.ClassLayout.Reader.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "0574f328",
-      "count": 1,
-      "routine": "interface",
-      "context": "e5b8f0ad",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
       "path": "Source/Pascal/Atlas.Common.Pascal.EnumTables.pas",
       "rule": "uses-cycle",
       "fingerprint": "aad183ef",

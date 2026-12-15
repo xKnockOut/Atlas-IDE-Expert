@@ -9,13 +9,13 @@ interface
 uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.ClassLayout;
+  Atlas.Common.Pascal.ClassLayout.Shared;
 
 type
-  /// <summary>Liest Kopf, Mitglieder und Rümpfe einer Klassendeklaration in ein TClassLayout.</summary>
+  /// <summary>Liest Kopf, Mitglieder und Rümpfe einer Klassendeklaration in ein TClassLayoutData.</summary>
   TClassLayoutReader = record
   private
-    FLayout: TClassLayout;
+    FLayout: TClassLayoutData;
     FTokens: TArray<TPascalToken>;
     /// <summary>Sichtbarkeit und Abschnitt, in dem das nächste Mitglied steht.</summary>
     FVisibility: TClassVisibility;
@@ -54,7 +54,7 @@ type
     procedure FindBody(AIndex: Integer; const APrefix: string; const ARoutines: TArray<TSyntaxNode>);
     procedure FindBodies;
   public
-    class procedure Run(ALayout: TClassLayout); static;
+    class procedure Run(ALayout: TClassLayoutData); static;
   end;
 
 implementation
@@ -749,7 +749,7 @@ begin
   end;
 end;
 
-class procedure TClassLayoutReader.Run(ALayout: TClassLayout);
+class procedure TClassLayoutReader.Run(ALayout: TClassLayoutData);
 var
   mReader: TClassLayoutReader;
 begin

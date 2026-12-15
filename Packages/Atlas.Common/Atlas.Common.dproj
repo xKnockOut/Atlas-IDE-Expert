@@ -424,6 +424,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.OwnedFields.Types.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.TextChanges.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.Shared.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.Reader.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.Edits.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Destructors.pas"/>

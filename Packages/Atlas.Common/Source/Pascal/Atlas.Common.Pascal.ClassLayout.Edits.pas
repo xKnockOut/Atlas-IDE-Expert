@@ -1,6 +1,6 @@
 ﻿unit Atlas.Common.Pascal.ClassLayout.Edits;
 
-// Änderungen an einer gelesenen Klasse (TClassLayout), Teil von Atlas.Common.Pascal.ClassLayout: Mitglied samt
+// Änderungen an einer gelesenen Klasse (TClassLayoutData), Teil von Atlas.Common.Pascal.ClassLayout: Mitglied samt
 // Rumpf löschen (eine Feldgruppe behält die übrigen Namen), Deklarationen in einen Abschnitt einfügen (Felder vor
 // die Methoden des Abschnitts, sonst ans Ende; ohne passenden Abschnitt ein neuer vor end), Vorfahrenliste
 // ersetzen, Rumpf mit anderem Klassennamen kopieren und Rümpfe hinter die letzte Methode einer Klasse setzen.
@@ -10,7 +10,7 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.ClassLayout;
+  Atlas.Common.Pascal.ClassLayout.Shared;
 
 type
   {$SCOPEDENUMS ON}
@@ -22,25 +22,25 @@ type
     class function VisibilityOf(const AName: string): TClassVisibility; static;
     /// <summary>Zeilen AFirst..ALast samt Umbruch löschen; dazu eine Leerzeile dahinter, wenn auch davor eine
     /// steht.</summary>
-    class function DeleteLines(ALayout: TClassLayout; AFirst, ALast: Integer): TTextEdit; static;
+    class function DeleteLines(ALayout: TClassLayoutData; AFirst, ALast: Integer): TTextEdit; static;
     /// <summary>Deklaration von AIndex löschen (Feldgruppe: nur diesen Namen). Mit ABody auch den Rumpf.
     /// </summary>
-    class function DeleteMember(ALayout: TClassLayout; AIndex: Integer; ABody: Boolean): TArray<TTextEdit>;
+    class function DeleteMember(ALayout: TClassLayoutData; AIndex: Integer; ABody: Boolean): TArray<TTextEdit>;
       static;
     /// <summary>Mehrere Mitglieder löschen; Namen derselben Feldgruppe werden zusammengefasst.</summary>
-    class function DeleteMembers(ALayout: TClassLayout; const AIndexes: TArray<Integer>;
+    class function DeleteMembers(ALayout: TClassLayoutData; const AIndexes: TArray<Integer>;
       ABodies: Boolean): TArray<TTextEdit>; static;
     /// <summary>ADeclarations (ohne Einrückung, je Eintrag eine oder mehrere Zeilen mit #10) in den Abschnitt
     /// AVisibility von ALayout einfügen. Felder (AFields) kommen vor die erste Methode bzw. Property des letzten
     /// solchen Abschnitts, sonst ans Ende des letzten solchen Abschnitts; ohne einen ein neuer Abschnitt vor dem
     /// ersten Abschnitt höherer Sichtbarkeit bzw. vor end.</summary>
-    class function InsertMembers(ALayout: TClassLayout; AVisibility: TClassVisibility; AFields: Boolean;
+    class function InsertMembers(ALayout: TClassLayoutData; AVisibility: TClassVisibility; AFields: Boolean;
       const ADeclarations: TArray<string>): TTextEdit; static;
     /// <summary>Vorfahrenliste durch AAncestors ersetzen (leer: Liste entfernen).</summary>
-    class function SetAncestors(ALayout: TClassLayout; const AAncestors: TArray<string>): TTextEdit; static;
+    class function SetAncestors(ALayout: TClassLayoutData; const AAncestors: TArray<string>): TTextEdit; static;
     /// <summary>Rumpf von AIndex (samt Doku-Kommentar) mit AClassName statt des Klassennamens im Kopf; '' ohne
     /// Rumpf. Zeilenenden wie die Unit, ohne Umbruch am Ende.</summary>
-    class function BodyText(ALayout: TClassLayout; AIndex: Integer; const AClassName: string): string; static;
+    class function BodyText(ALayout: TClassLayoutData; AIndex: Integer; const AClassName: string): string; static;
     /// <summary>Zeile, hinter der Rümpfe der Klasse AClassName in ATree stehen: Ende des letzten Rumpfs der
     /// Klasse, sonst Ende der implementation-Deklarationen (vor initialization bzw. end.); -1 ohne
     /// implementation.</summary>
@@ -51,7 +51,7 @@ type
       static;
     /// <summary>Den Namen hinter AKeyword (read, write) der Property AIndex durch ANewName ersetzen; False ohne
     /// diesen Spezifizierer.</summary>
-    class function ReplaceAccessor(ALayout: TClassLayout; AIndex: Integer; const AKeyword, ANewName: string;
+    class function ReplaceAccessor(ALayout: TClassLayoutData; AIndex: Integer; const AKeyword, ANewName: string;
       out AEdit: TTextEdit): Boolean; static;
     /// <summary>Text am Anfang der Zeile ALine einfügen.</summary>
     class function InsertBeforeLine(ALine: Integer; const ANewText: string): TTextEdit; static;
@@ -117,7 +117,7 @@ begin
   end;
 end;
 
-class function TClassEdits.DeleteLines(ALayout: TClassLayout; AFirst, ALast: Integer): TTextEdit;
+class function TClassEdits.DeleteLines(ALayout: TClassLayoutData; AFirst, ALast: Integer): TTextEdit;
 var
   mLines: TArray<string>;
 begin
@@ -131,7 +131,7 @@ begin
   Result := TTextEdit.Create(TTextRange.Create(AFirst, 0, ALast + 1, 0), '');
 end;
 
-class function TClassEdits.DeleteMember(ALayout: TClassLayout; AIndex: Integer;
+class function TClassEdits.DeleteMember(ALayout: TClassLayoutData; AIndex: Integer;
   ABody: Boolean): TArray<TTextEdit>;
 begin
   Result := DeleteMembers(ALayout, [AIndex], ABody);
@@ -152,7 +152,7 @@ begin
 end;
 
 /// <summary>Unter AIndexes steht ein Mitglied mit Knoten ANode und Namen AName.</summary>
-function IsDropped(ALayout: TClassLayout; const AIndexes: TArray<Integer>; ANode: TSyntaxNode;
+function IsDropped(ALayout: TClassLayoutData; const AIndexes: TArray<Integer>; ANode: TSyntaxNode;
   const AName: string): Boolean;
 var
   mIndex: Integer;
@@ -168,7 +168,7 @@ begin
 end;
 
 /// <summary>Namen der Feldgruppe von AMember, die nicht unter AIndexes gelöscht werden.</summary>
-function RemainingNames(ALayout: TClassLayout; const AIndexes: TArray<Integer>;
+function RemainingNames(ALayout: TClassLayoutData; const AIndexes: TArray<Integer>;
   const AMember: TClassMember): TArray<string>;
 var
   mName: string;
@@ -184,7 +184,7 @@ begin
 end;
 
 /// <summary>Deklaration der Feldgruppe von AMember durch die übrigen Namen ARemaining ersetzen.</summary>
-function GroupEdit(ALayout: TClassLayout; const AMember: TClassMember; const ARemaining: TArray<string>): TTextEdit;
+function GroupEdit(ALayout: TClassLayoutData; const AMember: TClassMember; const ARemaining: TArray<string>): TTextEdit;
 var
   mTable: TLineTable;
   mRange: TTextRange;
@@ -210,7 +210,7 @@ begin
   Result := TTextEdit.Create(TTextRange.Create(mFirst, 0, AMember.LastLine + 1, 0), '');
 end;
 
-class function TClassEdits.DeleteMembers(ALayout: TClassLayout; const AIndexes: TArray<Integer>;
+class function TClassEdits.DeleteMembers(ALayout: TClassLayoutData; const AIndexes: TArray<Integer>;
   ABodies: Boolean): TArray<TTextEdit>;
 var
   mIndex: Integer;
@@ -250,7 +250,7 @@ begin
 end;
 
 /// <summary>Zeilen von ADeclarations mit der Einrückung der Mitglieder und den Zeilenenden der Unit.</summary>
-function IndentedBody(ALayout: TClassLayout; const ADeclarations: TArray<string>): string;
+function IndentedBody(ALayout: TClassLayoutData; const ADeclarations: TArray<string>): string;
 var
   mItem, mPart: string;
 begin
@@ -265,7 +265,7 @@ begin
 end;
 
 /// <summary>Letzter Abschnitt mit Sichtbarkeit AVisibility (ohne Schlüsselwort nur public); -1 ohne.</summary>
-function SectionIndex(ALayout: TClassLayout; AVisibility: TClassVisibility): Integer;
+function SectionIndex(ALayout: TClassLayoutData; AVisibility: TClassVisibility): Integer;
 var
   mIndex: Integer;
 begin
@@ -282,7 +282,7 @@ end;
 
 /// <summary>Zeile eines neuen Abschnitts in der Reihenfolge der Sichtbarkeit: vor dem ersten mit höherer, sonst
 /// vor end.</summary>
-function NewSectionLine(ALayout: TClassLayout; AVisibility: TClassVisibility): Integer;
+function NewSectionLine(ALayout: TClassLayoutData; AVisibility: TClassVisibility): Integer;
 var
   mIndex: Integer;
 begin
@@ -297,7 +297,7 @@ begin
 end;
 
 /// <summary>Erste Zeile der ersten Methode bzw. Property des Abschnitts; -1 ohne.</summary>
-function FirstRoutineLine(ALayout: TClassLayout; const ASection: TClassSection): Integer;
+function FirstRoutineLine(ALayout: TClassLayoutData; const ASection: TClassSection): Integer;
 var
   mIndex: Integer;
 begin
@@ -313,7 +313,7 @@ end;
 
 /// <summary>Zeile, vor der neue Mitglieder in ASection kommen: Felder (AFields) vor die erste Methode bzw.
 /// Property, sonst hinter das letzte Mitglied bzw. die Kopfzeile des Abschnitts.</summary>
-function SectionInsertLine(ALayout: TClassLayout; const ASection: TClassSection; AFields: Boolean): Integer;
+function SectionInsertLine(ALayout: TClassLayoutData; const ASection: TClassSection; AFields: Boolean): Integer;
 var
   mIndex: Integer;
 begin
@@ -341,7 +341,7 @@ begin
   Inc(Result);
 end;
 
-class function TClassEdits.InsertMembers(ALayout: TClassLayout; AVisibility: TClassVisibility; AFields: Boolean;
+class function TClassEdits.InsertMembers(ALayout: TClassLayoutData; AVisibility: TClassVisibility; AFields: Boolean;
   const ADeclarations: TArray<string>): TTextEdit;
 var
   mBody: string;
@@ -360,7 +360,7 @@ begin
   end;
 end;
 
-class function TClassEdits.SetAncestors(ALayout: TClassLayout; const AAncestors: TArray<string>): TTextEdit;
+class function TClassEdits.SetAncestors(ALayout: TClassLayoutData; const AAncestors: TArray<string>): TTextEdit;
 var
   mTable: TLineTable;
   mList: string;
@@ -383,7 +383,7 @@ begin
   end;
 end;
 
-class function TClassEdits.BodyText(ALayout: TClassLayout; AIndex: Integer; const AClassName: string): string;
+class function TClassEdits.BodyText(ALayout: TClassLayoutData; AIndex: Integer; const AClassName: string): string;
 var
   mMember: TClassMember;
   mText: string;
@@ -471,7 +471,7 @@ begin
   Result := InsertBeforeLine(ALine + 1, mNewText);
 end;
 
-class function TClassEdits.ReplaceAccessor(ALayout: TClassLayout; AIndex: Integer; const AKeyword,
+class function TClassEdits.ReplaceAccessor(ALayout: TClassLayoutData; AIndex: Integer; const AKeyword,
   ANewName: string; out AEdit: TTextEdit): Boolean;
 var
   mNode, mTypeRef: TSyntaxNode;
