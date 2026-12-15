@@ -264,6 +264,7 @@ Atlas.IDE.Tracker.Issues.PaletteSearchPlan.Tests
 Atlas.IDE.Tracker.Issues.PathSuggestions.Tests
 Atlas.IDE.Tracker.Issues.Projects.Tests
 Atlas.IDE.Tracker.Issues.Providers.Changes.Tests
+Atlas.IDE.Tracker.Shell.CiProviders.Tests
 Atlas.IDE.Tracker.Issues.Providers.Jenkins.Tests
 Atlas.IDE.Tracker.Issues.Providers.GitHubActions.Tests
 Atlas.IDE.Tracker.Issues.Providers.GitLab.Tests

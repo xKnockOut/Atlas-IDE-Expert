@@ -53,6 +53,9 @@ uses
 const
   cGitHubServer = 'https://github.com';
   cGitHubApi = 'https://api.github.com';
+  // Teile des Jobs: "owner/repo" bzw. "owner/repo/workflow".
+  cRepositoryParts = 2;
+  cWorkflowParts = 3;
 
 type
   /// <summary>Repository und Workflow aus dem Job.</summary>
@@ -72,16 +75,17 @@ var
 begin
   Self := Default(TRepository);
   mParts := AJob.Job.Split(['/'], TStringSplitOptions.ExcludeEmpty);
-  Result := (AJob.Server <> '') and (Length(mParts) >= 2) and (Length(mParts) <= 3);
+  Result := (AJob.Server <> '') and (Length(mParts) >= cRepositoryParts) and
+    (Length(mParts) <= cWorkflowParts);
   if not Result then
   begin
     Exit;
   end;
   Owner := Trim(mParts[0]);
   Name := Trim(mParts[1]);
-  if Length(mParts) = 3 then
+  if Length(mParts) = cWorkflowParts then
   begin
-    Workflow := Trim(mParts[2]);
+    Workflow := Trim(mParts[cWorkflowParts - 1]);
   end;
 end;
 

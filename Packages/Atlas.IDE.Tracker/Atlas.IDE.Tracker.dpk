@@ -63,6 +63,7 @@ contains
   Atlas.IDE.Tracker.Issues.Providers.GitHubActions in 'Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.GitHubActions.pas',
   Atlas.IDE.Tracker.Issues.Providers.GitLab in 'Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.GitLab.pas',
   Atlas.IDE.Tracker.Issues.Providers.TeamCity in 'Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.TeamCity.pas',
+  Atlas.IDE.Tracker.Shell.CiProviders in 'Source\Shell\Atlas.IDE.Tracker.Shell.CiProviders.pas',
   Atlas.IDE.Tracker.Issues.Providers.CiHttp in 'Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.CiHttp.pas',
   Atlas.IDE.Tracker.Shell.CiCredentials in 'Source\Shell\Atlas.IDE.Tracker.Shell.CiCredentials.pas',
   Atlas.IDE.Tracker.Shell.CodeLinkHooks in 'Source\Shell\Atlas.IDE.Tracker.Shell.CodeLinkHooks.pas',

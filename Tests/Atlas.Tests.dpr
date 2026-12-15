@@ -1742,6 +1742,8 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.GitLab.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Providers.GitLab.Tests.pas',
   Atlas.IDE.Tracker.Issues.Providers.TeamCity in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.TeamCity.pas',
   Atlas.IDE.Tracker.Issues.Providers.TeamCity.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Providers.TeamCity.Tests.pas',
+  Atlas.IDE.Tracker.Shell.CiProviders in '..\Packages\Atlas.IDE.Tracker\Source\Shell\Atlas.IDE.Tracker.Shell.CiProviders.pas',
+  Atlas.IDE.Tracker.Shell.CiProviders.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Shell.CiProviders.Tests.pas',
   Atlas.IDE.Tracker.Issues.Contract in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.pas',
   Atlas.IDE.Tracker.Issues.Contract.Files in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Files.pas',
   Atlas.IDE.Tracker.Issues.Files in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Files.pas',

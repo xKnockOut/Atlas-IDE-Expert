@@ -15,7 +15,8 @@
 //   /app/rest/testOccurrences?locator=build:(id:<n>),status:FAILURE; der Name
 //   ohne die Suite davor ("Suite: Klasse.Methode"). Fehlt die Antwort, bleiben
 //   die Zähler.
-// - Zeiten von TeamCity: "20261215T101500+0100" (auch mit Z).
+// - Zeiten von TeamCity: ISO 8601 in der Grundform, "20261215T101500+0100"
+//   (auch mit Z), gelesen von TTextTimestamp (Atlas.Text.Timestamps).
 // - Browser: viewLog.html?buildId=<n> aus der eingetragenen Adresse.
 // Die Zeitgrenze gilt für die ganze Abfrage (beide Aufrufe zusammen).
 
@@ -56,17 +57,18 @@ type
 implementation
 
 uses
-  System.DateUtils,
   System.Diagnostics,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Text.Timestamps,
   Atlas.IDE.Tracker.Issues.Internals.CiReports;
 
 const
   cBuildFields = 'build(id,status,state,startDate,finishDate,canceledInfo,' +
     'testOccurrences(count,passed,failed,ignored))';
   cFailureFields = 'testOccurrence(name,details)';
-  cDateLength = 15;
+  // Zwischen Suite und Test: "Suite: Klasse.Methode".
+  cSuiteSeparator = ': ';
 
 /// <summary>Anfang der REST-API; '' ohne Server oder Konfiguration.</summary>
 function RestUrl(const AJob: TAtlasCiJob): string;
@@ -106,55 +108,10 @@ begin
     IntToStr(TAtlasCiBuild.cMaxFailures) + '&fields=' + cFailureFields;
 end;
 
-/// <summary>Versatz "+hhmm"/"-hhmm" bzw. "Z" in Minuten; False bei anderem Text.</summary>
-function TryOffsetMinutes(const AText: string; out AMinutes: Integer): Boolean;
-var
-  mHours, mMinutes: Integer;
-begin
-  AMinutes := 0;
-  if AText = 'Z' then
-  begin
-    Exit(True);
-  end;
-  Result := (Length(AText) = 5) and CharInSet(AText[1], ['+', '-']) and
-    TryStrToInt(Copy(AText, 2, 2), mHours) and TryStrToInt(Copy(AText, 4, 2), mMinutes);
-  if Result then
-  begin
-    AMinutes := mHours * 60 + mMinutes;
-    if AText[1] = '-' then
-    begin
-      AMinutes := -AMinutes;
-    end;
-  end;
-end;
-
 class function TAtlasTeamCityProvider.ParseTime(const AText: string): TDateTime;
-const
-  // Jahr, Monat, Tag, Stunde, Minute, Sekunde in "yyyymmddThhnnss".
-  cStarts: array[0..5] of Integer = (1, 5, 7, 10, 12, 14);
-  cLengths: array[0..5] of Integer = (4, 2, 2, 2, 2, 2);
-var
-  mParts: array[0..5] of Integer;
-  mIndex, mOffset: Integer;
 begin
-  Result := 0;
-  if (Length(AText) <= cDateLength) or (AText[9] <> 'T') or
-    not TryOffsetMinutes(Copy(AText, cDateLength + 1, MaxInt), mOffset) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to High(mParts) do
-  begin
-    if not TryStrToInt(Copy(AText, cStarts[mIndex], cLengths[mIndex]), mParts[mIndex]) then
-    begin
-      Exit;
-    end;
-  end;
-  if TryEncodeDateTime(mParts[0], mParts[1], mParts[2], mParts[3], mParts[4], mParts[5], 0, Result) then
-  begin
-    Result := IncMinute(Result, -mOffset);
-  end
-  else
+  // ISO 8601 in der Grundform; TTextTimestamp liest jeden Zeitstempel (Kopien-Sperre).
+  if not TTextTimestamp.TryParseIsoBasic(AText, Result) then
   begin
     Result := 0;
   end;
@@ -269,10 +226,10 @@ begin
     begin
       mName := TJsonRead.Text(mItem, 'name');
       // "Suite: Klasse.Methode" → "Klasse.Methode", damit „erneut ausführen“ den Namen nutzen kann.
-      mSuiteEnd := Pos(': ', mName);
+      mSuiteEnd := Pos(cSuiteSeparator, mName);
       if mSuiteEnd > 0 then
       begin
-        mName := Copy(mName, mSuiteEnd + 2, MaxInt);
+        mName := Copy(mName, mSuiteEnd + Length(cSuiteSeparator), MaxInt);
       end;
       TAtlasCiReports.AddFailure(ABuild, mName, TJsonRead.Text(mItem, 'details'));
     end;

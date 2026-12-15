@@ -112,6 +112,7 @@
         <DCCReference Include="Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.GitHubActions.pas"/>
         <DCCReference Include="Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.GitLab.pas"/>
         <DCCReference Include="Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.TeamCity.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.CiProviders.pas"/>
         <DCCReference Include="Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.LocalFiles.pas"/>
         <DCCReference Include="Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.Shell.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Attach.pas"/>
