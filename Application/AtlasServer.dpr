@@ -613,6 +613,8 @@ uses
   Core.CheckCi.Plan in 'Source\Core\Core.CheckCi.Plan.pas',
   Core.CheckCi in 'Source\Core\Core.CheckCi.pas',
   Core.GeneratedFiles in 'Source\Core\Core.GeneratedFiles.pas',
+  Core.BreakingCommit.Search in 'Source\Core\Core.BreakingCommit.Search.pas',
+  Core.BreakingCommit in 'Source\Core\Core.BreakingCommit.pas',
   Core.Linter.LeakGaps in 'Source\Core\Core.Linter.LeakGaps.pas',
   Core.Sbom in 'Source\Core\Core.Sbom.pas',
   Core.RuntimeFiles in 'Source\Core\Core.RuntimeFiles.pas',
