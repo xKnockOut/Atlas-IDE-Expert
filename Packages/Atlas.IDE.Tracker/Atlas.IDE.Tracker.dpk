@@ -126,6 +126,7 @@ contains
   Atlas.IDE.Tracker.Issues.CurrentIssuePlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.CurrentIssuePlan.pas',
   Atlas.IDE.Tracker.Issues.KnownErrors in 'Source\Issues\Atlas.IDE.Tracker.Issues.KnownErrors.pas',
   Atlas.IDE.Tracker.Issues.Markdown in 'Source\Issues\Atlas.IDE.Tracker.Issues.Markdown.pas',
+  Atlas.IDE.Tracker.Issues.Mentions in 'Source\Issues\Atlas.IDE.Tracker.Issues.Mentions.pas',
   Atlas.IDE.Tracker.Issues.Contract.Markdown in 'Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Markdown.pas',
   Atlas.IDE.Tracker.Issues.Markdown.Spans in 'Source\Issues\Atlas.IDE.Tracker.Issues.Markdown.Spans.pas',
   Atlas.IDE.Tracker.Issues.Checklist in 'Source\Issues\Atlas.IDE.Tracker.Issues.Checklist.pas',
