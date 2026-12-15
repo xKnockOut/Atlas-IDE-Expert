@@ -659,6 +659,7 @@
         <DCCReference Include="Source\Core\Core.CheckCi.pas"/>
         <DCCReference Include="Source\Core\Core.GeneratedFiles.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.LeakGaps.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.RuleGaps.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.Libraries.pas"/>

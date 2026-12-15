@@ -75,6 +75,11 @@ begin
   begin
     AResult := TLinterShell.LeakGaps(AOptions);
   end
+  // Regellücken (#3933): das Ziel aus --check ist hier das Projekt des Baus.
+  else if AOptions.RuleGapsFile <> '' then
+  begin
+    AResult := TLinterShell.RuleGaps(AOptions);
+  end
   // Absturzadresse (#3856): nur Map und Meldung.
   else if AOptions.ResolveAddress <> '' then
   begin
