@@ -39,8 +39,6 @@ uses
   Editing.PropertyFromAccessors.Shared;
 
 type
-  TMemberSection = Editing.PropertyFromAccessors.Shared.TMemberSection;
-  TPropertySectionChoice = Editing.PropertyFromAccessors.Shared.TPropertySectionChoice;
   TAccessorHiding = Editing.PropertyFromAccessors.Shared.TAccessorHiding;
   TReplaceCalls = Editing.PropertyFromAccessors.Shared.TReplaceCalls;
   TAccessorUse = Editing.PropertyFromAccessors.Shared.TAccessorUse;
