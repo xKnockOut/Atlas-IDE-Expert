@@ -92,6 +92,22 @@ In GitHub Actions lädt die Action `setup-atlas` die passende `AtlasServer.exe` 
 - run: AtlasServer.exe --check App.dproj --format github --index-cache "${{ steps.atlas.outputs.index-cache }}"
 ```
 
+Die Action `atlas-review` (#107) legt im Pull Request neue Befunde als Review-Kommentare an die geänderten Zeilen: Sie prüft mit `--changed origin/<Zielbranch> --changed-lines`, nimmt aus dem SARIF nur Treffer, die nicht in der Baseline stehen, und kommentiert nur Zeilen, die im Diff stehen. Schon gesetzte Kommentare kommen bei weiteren Pushes nicht doppelt; `max-comments` (Vorgabe 50) begrenzt die Zahl, die Zusammenfassung im Job zählt alle neuen Befunde. `fail-on` (`error`, `warning`, `never`) entscheidet über das Ergebnis des Schritts. Die Kommentare kommen über die REST-API (Pull-Request-Reviews) und nicht über Code Scanning: `upload-sarif` braucht bei privaten Repos GitHub Advanced Security. Ohne Schreibrecht (Pull Request aus einem Fork) gibt es nur eine Warnung. Vollständiges Beispiel: [github-action-review.yml](Beispiele/github-action-review.yml).
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: write
+steps:
+  - uses: actions/checkout@v4
+    with:
+      fetch-depth: 0     # Merge-Base für --changed
+  - uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.6.0
+  - uses: xKnockOut/Atlas-IDE-Expert/.github/actions/atlas-review@v2.6.0
+    with:
+      target: App.dproj  # baseline, fail-on, max-comments, index-cache, args optional
+```
+
 Weitere Optionen stehen in der [README](../README_DE.md).
 
 ## Weiter
