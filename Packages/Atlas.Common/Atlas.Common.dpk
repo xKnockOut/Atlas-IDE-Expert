@@ -586,6 +586,7 @@ contains
   Atlas.Common.Pascal.XmlDoc.Text in 'Source\Pascal\Atlas.Common.Pascal.XmlDoc.Text.pas',
   Atlas.Common.Pascal.XmlDoc.PasDoc in 'Source\Pascal\Atlas.Common.Pascal.XmlDoc.PasDoc.pas',
   Atlas.Common.Pascal.XmlDoc.Parser in 'Source\Pascal\Atlas.Common.Pascal.XmlDoc.Parser.pas',
+  Atlas.Common.Pascal.XmlDoc.Shared in 'Source\Pascal\Atlas.Common.Pascal.XmlDoc.Shared.pas',
   Atlas.Common.Pascal.CompilerSwitches in 'Source\Pascal\Atlas.Common.Pascal.CompilerSwitches.pas',
   Atlas.Common.Updates.Contract in 'Source\Updates\Atlas.Common.Updates.Contract.pas',
   Atlas.Common.Updates.Ides in 'Source\Updates\Atlas.Common.Updates.Ides.pas',

@@ -1,19 +1,18 @@
 ﻿unit Atlas.Common.Pascal.XmlDoc.Text;
 
 // Zerlegte XMLDoc-Dokumentation als Klartext und Markdown ausgeben (#405, #427, #654), Teil von
-// Atlas.Common.Pascal.XmlDoc: TXmlDoc.ToPlainText, ToMarkdown, RunsText und RunsMarkdown rufen hierher.
+// Atlas.Common.Pascal.XmlDoc: TXmlDoc.ToPlainText, ToMarkdown und RunsMarkdown rufen hierher
+// (RunsText steht in Atlas.Common.Pascal.XmlDoc.Shared).
 
 interface
 
 uses
-  Atlas.Common.Pascal.XmlDoc;
+  Atlas.Common.Pascal.XmlDoc.Shared;
 
 /// <summary>Ganzer Kommentar als Klartext; AWithParams = False lässt die Parameter weg (Parameter-Hint).</summary>
 function XmlDocPlainText(const ADoc: TXmlDoc; AWithParams: Boolean): string;
 /// <summary>Ganzer Kommentar als Markdown (Hover für andere Clients).</summary>
 function XmlDocMarkdown(const ADoc: TXmlDoc; AWithParams: Boolean): string;
-/// <summary>Teilstücke als Klartext, Absätze und Listenpunkte als eigene Zeilen.</summary>
-function XmlDocRunsText(const ARuns: TXmlDocRuns): string;
 /// <summary>Teilstücke als Markdown.</summary>
 function XmlDocRunsMarkdown(const ARuns: TXmlDocRuns): string;
 
@@ -92,65 +91,6 @@ begin
       Result := Result + mBlock;
     end;
   end;
-end;
-
-function XmlDocRunsText(const ARuns: TXmlDocRuns): string;
-var
-  mLines: TArray<string>;
-  mBuffer: string;
-  mRun: TXmlDocRun;
-  mLine: string;
-
-  procedure Flush;
-  begin
-    if Trim(mBuffer) <> '' then
-    begin
-      mLines := mLines + [TrimRight(mBuffer)];
-    end;
-    mBuffer := '';
-  end;
-
-begin
-  mLines := nil;
-  mBuffer := '';
-  for mRun in ARuns do
-    case mRun.Kind of
-      TXmlDocRunKind.Text, TXmlDocRunKind.Code, TXmlDocRunKind.Ref, TXmlDocRunKind.ParamRef,
-      TXmlDocRunKind.Keyword:
-        mBuffer := mBuffer + mRun.Text;
-      TXmlDocRunKind.Link:
-        if (mRun.Target <> '') and (mRun.Target <> mRun.Text) then
-        begin
-          mBuffer := mBuffer + mRun.Text + ' (' + mRun.Target + ')';
-        end
-        else
-        begin
-          mBuffer := mBuffer + mRun.Text;
-        end;
-      TXmlDocRunKind.LineBreak, TXmlDocRunKind.Paragraph:
-        Flush;
-      TXmlDocRunKind.CodeBlock:
-        begin
-          Flush;
-          for mLine in mRun.Text.Split([#10]) do
-          begin
-            mLines := mLines + [mLine];
-          end;
-        end;
-      TXmlDocRunKind.Bullet:
-        begin
-          Flush;
-          mBuffer := StringOfChar(' ', 2 * Max(0, mRun.Level - 1));
-          if mRun.Text <> '' then
-          begin
-            mBuffer := mBuffer + mRun.Text + ' ';
-          end;
-        end;
-      TXmlDocRunKind.Cell:
-        mBuffer := mBuffer + ' – ';
-    end;
-  Flush;
-  Result := string.Join(#10, mLines);
 end;
 
 function XmlDocRunsMarkdown(const ARuns: TXmlDocRuns): string;

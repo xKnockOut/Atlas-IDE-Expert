@@ -182,42 +182,6 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Pascal/Atlas.Common.Pascal.XmlDoc.Parser.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "a3c7fac3",
-      "count": 1,
-      "routine": "interface",
-      "context": "8dbd78da",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.XmlDoc.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "57e69fb0",
-      "count": 1,
-      "routine": "implementation",
-      "context": "7a74ee40",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.XmlDoc.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "709302e5",
-      "count": 1,
-      "routine": "implementation",
-      "context": "abea9149",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.XmlDoc.Text.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "a3c7fac3",
-      "count": 1,
-      "routine": "interface",
-      "context": "5c580b93",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
       "path": "Source/Projects/Atlas.Common.Projects.DprojReader.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "1d2e79b8",

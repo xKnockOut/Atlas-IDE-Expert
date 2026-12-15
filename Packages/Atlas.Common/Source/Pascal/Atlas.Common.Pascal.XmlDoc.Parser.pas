@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Common.Pascal.XmlDoc;
+  Atlas.Common.Pascal.XmlDoc.Shared;
 
 {$SCOPEDENUMS ON}
 
