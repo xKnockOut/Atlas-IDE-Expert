@@ -2,7 +2,8 @@
 
 // Tests für die Abdeckung des geänderten Codes (#2405): Schnittmenge aus geänderten Zeilen und Zeilen mit Code im
 // Bericht (nur ausführbare Zeilen zählen, verschobene und gelöschte Zeilen, ganze neue Dateien), Zusammenfassung
-// der nicht abgedeckten Zeilen zu Bereichen, Veraltet-Erkennung sowie Anfrage und Antwort des Serverbefehls.
+// der nicht abgedeckten Zeilen zu Bereichen und Veraltet-Erkennung. Anfrage und Antwort des Serverbefehls prüft
+// Atlas.Plugin.Problems.NewCode.Tests.
 
 interface
 
@@ -38,12 +39,6 @@ type
     procedure NewerSourceMakesTheReportStale;
     [Test]
     procedure UnitsWithMostMissingLinesComeFirst;
-    [Test]
-    procedure ParamsNameBaseDaysAndUncommitted;
-    [Test]
-    procedure AnswerIsRead;
-    [Test]
-    procedure BrokenAnswerIsRefused;
   end;
 
 implementation
@@ -125,11 +120,6 @@ end;
 function NeverNewer(const AFileName: string): Boolean;
 begin
   Result := False;
-end;
-
-function UriToPath(AUri: string): string;
-begin
-  Result := StringReplace(Copy(AUri, Length('file:///') + 1, MaxInt), '/', '\', [rfReplaceAll]);
 end;
 
 { TAtlasPatchCoverageTests }
@@ -305,48 +295,6 @@ begin
   Assert.AreEqual('C:\A.pas', mResult.Units[1].FileName);
   // Ohne nicht abgedeckte Zeilen zuletzt.
   Assert.AreEqual('C:\B.pas', mResult.Units[2].FileName);
-end;
-
-procedure TAtlasPatchCoverageTests.ParamsNameBaseDaysAndUncommitted;
-var
-  mJson: string;
-begin
-  mJson := TAtlasPatchCoverage.Params('file:///C:/P/A.pas', 'days', 14, True);
-  Assert.IsTrue(mJson.Contains('"uri":"file:///C:/P/A.pas"'));
-  Assert.IsTrue(mJson.Contains('"base":"days"'));
-  Assert.IsTrue(mJson.Contains('"days":14'));
-  Assert.IsTrue(mJson.Contains('"includeUncommitted":true'));
-end;
-
-procedure TAtlasPatchCoverageTests.AnswerIsRead;
-var
-  mChanges: TAtlasPatchChanges;
-begin
-  Assert.IsTrue(TAtlasPatchCoverage.FromJson(
-    '{"format":1,"vcs":"Git","base":"days","ref":"abc123","substituted":true,"days":14,"root":"C:\\R",' +
-    '"files":[{"uri":"file:///C:/R/Src/A.pas","whole":false,"spans":[[3,4],[11,11]]},' +
-    '{"uri":"file:///C:/R/Neu.pas","whole":true,"spans":[[0,2147483647]]}]}', UriToPath, mChanges));
-  Assert.AreEqual('Git', mChanges.Vcs);
-  Assert.AreEqual('days', mChanges.Base);
-  Assert.AreEqual('abc123', mChanges.Ref);
-  Assert.IsTrue(mChanges.Substituted);
-  Assert.AreEqual(14, mChanges.Days);
-  Assert.AreEqual(2, Integer(Length(mChanges.Files)));
-  Assert.AreEqual('C:\R\Src\A.pas', mChanges.Files[0].FileName);
-  Assert.IsFalse(mChanges.Files[0].Whole);
-  Assert.AreEqual(2, Integer(Length(mChanges.Files[0].Spans)));
-  Assert.AreEqual(11, mChanges.Files[0].Spans[1].First);
-  Assert.IsTrue(mChanges.Files[1].Whole);
-  Assert.AreEqual(MaxInt, mChanges.Files[1].Spans[0].Last);
-end;
-
-procedure TAtlasPatchCoverageTests.BrokenAnswerIsRefused;
-var
-  mChanges: TAtlasPatchChanges;
-begin
-  Assert.IsFalse(TAtlasPatchCoverage.FromJson('', UriToPath, mChanges));
-  Assert.IsFalse(TAtlasPatchCoverage.FromJson('[1,2]', UriToPath, mChanges));
-  Assert.AreEqual(0, Integer(Length(mChanges.Files)));
 end;
 
 initialization

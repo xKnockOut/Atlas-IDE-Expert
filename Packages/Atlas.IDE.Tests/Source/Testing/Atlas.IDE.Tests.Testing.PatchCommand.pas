@@ -35,6 +35,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session.Json,
+  Atlas.Plugin.Problems.NewCode,
   Atlas.IDE.Tests.Testing.CoverageMarks,
   Atlas.IDE.Tests.Testing.PatchTexts,
   Atlas.IDE.Tests.Testing.Host,
@@ -74,7 +75,7 @@ var
   mChanges: TAtlasPatchChanges;
 begin
   FState.Busy := False;
-  if (AJson = '') or not TAtlasPatchCoverage.FromJson(AJson, UriToPath, mChanges) then
+  if (AJson = '') or not TAtlasChangedLines.FromJson(AJson, UriToPath, mChanges) then
   begin
     FOutput.Say(TAtlasPatchStrings.Text(TAtlasPatchTextId.Failed));
   end
@@ -161,8 +162,8 @@ begin
   mSelf := Self;
   mState := FStateRef;
   FState.Busy := Assigned(FScopeOf) and TAtlasTestsHost.RunRequestAsync(FScopeOf(), TAtlasFeature.Build,
-    TAtlasTestsServerRequest.Create(TAtlasPatchCoverage.cMethod,
-    TAtlasPatchCoverage.Params(TLspSessionJson.PathToUri(mFileName), mSettings.ProblemsNewCodeBase,
+    TAtlasTestsServerRequest.Create(TAtlasChangedLines.cMethod,
+    TAtlasChangedLines.Params(TLspSessionJson.PathToUri(mFileName), mSettings.ProblemsNewCodeBase,
     mSettings.ProblemsNewCodeDays, True), cTimeoutMs, CancelledFor(mState)),
     procedure(AJson: string)
     begin
