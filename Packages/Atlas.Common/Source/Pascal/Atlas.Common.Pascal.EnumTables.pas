@@ -20,13 +20,15 @@
 //     Tabellen ein neuer resourcestring, sonst der Standardwert des
 //     Elementtyps bzw. eine Kopie des Nachbarn, jeweils mit {TODO Element}.
 //
-// Teile: Repair in Atlas.Common.Pascal.EnumTables.Repair, Gemeinsames in Atlas.Common.Pascal.EnumTables.Shared.
+// Teile: Repair in Atlas.Common.Pascal.EnumTables.Repair, Gemeinsames (Typen der Reparatur, Texte und Namen)
+// in Atlas.Common.Pascal.EnumTables.Shared.
 
 interface
 
 uses
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.SyntaxTree;
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.EnumTables.Shared;
 
 type
   /// <summary>Wo die neue Tabelle steht.</summary>
@@ -42,8 +44,10 @@ type
       AResourceStrings: Boolean): TEnumTableRequest; static;
   end;
 
-  /// <summary>Art des Elementtyps einer Tabelle, für den Wert neuer Einträge.</summary>
-  TEnumTableElement = (Text, Number, Float, Boolean_, Char_, Pointer_, Enum, ResourceString_, Other);
+  // Weiterleitungen, damit Aufrufer die Typen weiter aus der Fassade beziehen.
+  TEnumTableElement = Atlas.Common.Pascal.EnumTables.Shared.TEnumTableElement;
+  TEnumTableValues = Atlas.Common.Pascal.EnumTables.Shared.TEnumTableValues;
+  TEnumTableRepair = Atlas.Common.Pascal.EnumTables.Shared.TEnumTableRepair;
 
   /// <summary>Ein Aufzählungstyp, für den eine Namenstabelle angelegt werden kann.</summary>
   TEnumTarget = record
@@ -63,29 +67,6 @@ type
     ElementType: TSyntaxNode;
     /// <summary>ParenExpr mit den Einträgen.</summary>
     Value: TSyntaxNode;
-  end;
-
-  /// <summary>Wie neue Einträge aussehen.</summary>
-  TEnumTableValues = record
-    Element: TEnumTableElement;
-    /// <summary>Elementtyp wie im Quelltext (für Low(TTyp)).</summary>
-    ElementType: string;
-    /// <summary>Indextyp, für die Namen neuer resourcestrings.</summary>
-    IndexType: string;
-    class function Create(AElement: TEnumTableElement; const AElementType, AIndexType: string): TEnumTableValues;
-      static;
-  end;
-
-  TEnumTableRepair = record
-    Edits: TArray<TTextEdit>;
-    /// <summary>Ergänzte Elemente.</summary>
-    Added: TArray<string>;
-    /// <summary>Entfernte Einträge wie im Quelltext.</summary>
-    Removed: TArray<string>;
-    /// <summary>Die Stelle ist geschätzt: Einträge ohne Hinweis auf ihr Element.</summary>
-    Uncertain: Boolean;
-    /// <summary>Titel der Code-Aktion.</summary>
-    function Title: string;
   end;
 
   TEnumTables = class
@@ -136,7 +117,6 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Pascal.EnumTables.Shared,
   Atlas.Common.Pascal.EnumTables.Repair;
 
 {$SCOPEDENUMS ON}
@@ -145,7 +125,6 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TEditingEnumTablesText = (NoEnumerationTypeAtThis, IsNotDirectlyInThe, HasElementsWithFixedValues, IsNotAValidName,
     TheNameIsAlreadyTaken, TheUnitHasNoImplementation, CreateNameTable, CreateNameTableInThe, UpdateTablesOf,
-    AddMissingEntry, AddMissingEntries, RemoveSurplusEntry, RemoveSurplusEntries, AdjustTableTo, PositionEstimated,
     ThePositionIsEstimatedNot);
 
 const
@@ -162,12 +141,6 @@ const
     (De: 'Namenstabelle anlegen, im implementation-Teil (%s)';
      En: 'Create name table, in the implementation part (%s)'),
     (De: 'Tabellen von %s nachziehen'; En: 'Update tables of %s'),
-    (De: 'Fehlenden Eintrag ergänzen (%s)'; En: 'Add missing entry (%s)'),
-    (De: 'Fehlende Einträge ergänzen (%s)'; En: 'Add missing entries (%s)'),
-    (De: 'Überzähligen Eintrag entfernen (%s)'; En: 'Remove surplus entry (%s)'),
-    (De: 'Überzählige Einträge entfernen (%d)'; En: 'Remove surplus entries (%d)'),
-    (De: 'Tabelle an %s anpassen'; En: 'Adjust table to %s'),
-    (De: ', Stelle geschätzt'; En: ', position estimated'),
     (De: 'Die Stelle ist geschätzt: Nicht jeder Eintrag lässt sich einem Element zuordnen; Kommentare wie {osPaid} ' +
       'machen sie sicher.';
      En: 'The position is estimated: not every entry can be assigned to an element; comments like {osPaid} make it ' +
@@ -194,32 +167,32 @@ end;
 
 class function TEnumTables.AddTitle: string;
 begin
-  Result := cTexts[TEditingEnumTablesText.AddMissingEntry].Text;
+  Result := TEnumTableNames.AddTitle;
 end;
 
 class function TEnumTables.AddManyTitle: string;
 begin
-  Result := cTexts[TEditingEnumTablesText.AddMissingEntries].Text;
+  Result := TEnumTableNames.AddManyTitle;
 end;
 
 class function TEnumTables.RemoveTitle: string;
 begin
-  Result := cTexts[TEditingEnumTablesText.RemoveSurplusEntry].Text;
+  Result := TEnumTableNames.RemoveTitle;
 end;
 
 class function TEnumTables.RemoveManyTitle: string;
 begin
-  Result := cTexts[TEditingEnumTablesText.RemoveSurplusEntries].Text;
+  Result := TEnumTableNames.RemoveManyTitle;
 end;
 
 class function TEnumTables.AdjustTitle: string;
 begin
-  Result := cTexts[TEditingEnumTablesText.AdjustTableTo].Text;
+  Result := TEnumTableNames.AdjustTitle;
 end;
 
 class function TEnumTables.UncertainSuffix: string;
 begin
-  Result := cTexts[TEditingEnumTablesText.PositionEstimated].Text;
+  Result := TEnumTableNames.UncertainSuffix;
 end;
 
 class function TEnumTables.UncertainNote: string;
@@ -237,15 +210,6 @@ begin
   Result := False;
 end;
 
-function Bare(const ATypeName: string): string;
-begin
-  Result := ATypeName;
-  if (Length(Result) > 1) and (Result[1] = 'T') and Result[2].IsUpper then
-  begin
-    Delete(Result, 1, 1);
-  end;
-end;
-
 { TEnumTableRequest }
 
 class function TEnumTableRequest.Create(const AName: string; APlacement: TEnumTablePlacement;
@@ -256,172 +220,26 @@ begin
   Result.ResourceStrings := AResourceStrings;
 end;
 
-{ TEnumTableValues }
-
-class function TEnumTableValues.Create(AElement: TEnumTableElement; const AElementType,
-  AIndexType: string): TEnumTableValues;
-begin
-  Result.Element := AElement;
-  Result.ElementType := AElementType;
-  Result.IndexType := AIndexType;
-end;
-
-{ TEnumTableRepair }
-
-function TEnumTableRepair.Title: string;
-begin
-  if (Added <> nil) and (Removed <> nil) then
-  begin
-    Result := Format(TEnumTables.AdjustTitle, [string.Join(', ', Added)]);
-  end
-  else if Length(Added) = 1 then
-  begin
-    Result := Format(TEnumTables.AddTitle, [Added[0]]);
-  end
-  else if Added <> nil then
-  begin
-    Result := Format(TEnumTables.AddManyTitle, [string.Join(', ', Added)]);
-  end
-  else if Length(Removed) = 1 then
-  begin
-    Result := Format(TEnumTables.RemoveTitle, [Removed[0]]);
-  end
-  else
-  begin
-    Result := Format(TEnumTables.RemoveManyTitle, [Length(Removed)]);
-  end;
-  if Uncertain then
-  begin
-    Result := Result + TEnumTables.UncertainSuffix;
-  end;
-end;
-
 { TEnumTables }
 
 class function TEnumTables.CommonPrefix(const ANames: TArray<string>): string;
-var
-  mName: string;
-  mLength_, mIndex: Integer;
 begin
-  Result := '';
-  if ANames = nil then
-  begin
-    Exit;
-  end;
-  // Kleinbuchstaben am Anfang des ersten Namens, dann kürzen, bis alle passen.
-  mLength_ := 0;
-  while (mLength_ < Length(ANames[0])) and ANames[0][mLength_ + 1].IsLower do
-  begin
-    Inc(mLength_);
-  end;
-  for mName in ANames do
-  begin
-    mIndex := 0;
-    while (mIndex < mLength_) and (mIndex < Length(mName)) and (mName[mIndex + 1] = ANames[0][mIndex + 1]) do
-    begin
-      Inc(mIndex);
-    end;
-    mLength_ := mIndex;
-  end;
-  // Nach dem Präfix muss in jedem Namen noch etwas Großes folgen (osNew, nicht open/other).
-  for mName in ANames do
-  begin
-    if (Length(mName) <= mLength_) or not (mName[mLength_ + 1].IsUpper or mName[mLength_ + 1].IsDigit) then
-    begin
-      Exit;
-    end;
-  end;
-  Result := Copy(ANames[0], 1, mLength_);
-end;
-
-/// <summary>Großbuchstabe an AAt nach Großbuchstaben, vor einem Kleinbuchstaben (HTTPError: E).</summary>
-function IsAcronymEnd(const AText: string; AAt: Integer): Boolean;
-begin
-  Result := AText[AAt - 1].IsUpper and (AAt < Length(AText)) and AText[AAt + 1].IsLower;
-end;
-
-/// <summary>Wortgrenze vor AAt: klein → groß, oder groß → groß+klein (HTTPError → HTTP Error).</summary>
-function IsWordBreak(const AText: string; AAt: Integer): Boolean;
-begin
-  Result := AText[AAt].IsUpper and (AText[AAt - 1].IsLower or AText[AAt - 1].IsDigit or IsAcronymEnd(AText, AAt));
-end;
-
-/// <summary>AText an Leerzeichen und CamelCase-Grenzen getrennt (Teile können Leerzeichen enthalten).</summary>
-function CamelWords(const AText: string): TArray<string>;
-var
-  mIndex, mStart: Integer;
-begin
-  Result := nil;
-  mStart := 1;
-  for mIndex := 2 to Length(AText) do
-  begin
-    if (AText[mIndex] <> ' ') and (AText[mIndex - 1] <> ' ') and IsWordBreak(AText, mIndex) then
-    begin
-      Result := Result + [Copy(AText, mStart, mIndex - mStart)];
-      mStart := mIndex;
-    end;
-  end;
-  Result := Result + [Copy(AText, mStart, MaxInt)];
-end;
-
-/// <summary>Abkürzungen (HTTP) bleiben groß, sonst nur das erste Wort mit großem Anfang.</summary>
-function WordCase(const AWord: string; AFirst: Boolean): string;
-begin
-  Result := AWord;
-  if (Length(AWord) > 1) and (UpperCase(AWord) = AWord) then
-  begin
-    Exit;
-  end;
-  if AFirst then
-  begin
-    Result := UpperCase(Copy(AWord, 1, 1)) + LowerCase(Copy(AWord, 2, MaxInt));
-  end
-  else
-  begin
-    Result := LowerCase(AWord);
-  end;
+  Result := TEnumTableNames.CommonPrefix(ANames);
 end;
 
 class function TEnumTables.DisplayText(const AName, APrefix: string): string;
-var
-  mRest, mWord, mText: string;
 begin
-  mRest := AName;
-  if (APrefix <> '') and StartsStr(APrefix, mRest) then
-  begin
-    Delete(mRest, 1, Length(APrefix));
-  end;
-  Result := '';
-  for mWord in CamelWords(StringReplace(mRest, '_', ' ', [rfReplaceAll])) do
-  begin
-    mText := Trim(mWord);
-    if mText = '' then
-    begin
-      Continue;
-    end;
-    if Result <> '' then
-    begin
-      Result := Result + ' ';
-    end;
-    Result := Result + WordCase(mText, Result = '');
-  end;
+  Result := TEnumTableNames.DisplayText(AName, APrefix);
 end;
 
 class function TEnumTables.TableName(const ATypeName: string): string;
 begin
-  Result := 'C' + Bare(ATypeName) + 'Names';
+  Result := TEnumTableNames.TableName(ATypeName);
 end;
 
 class function TEnumTables.ResourceName(const ATypeName, AName, APrefix: string): string;
-var
-  mRest: string;
 begin
-  mRest := AName;
-  if (APrefix <> '') and StartsStr(APrefix, mRest) then
-  begin
-    Delete(mRest, 1, Length(APrefix));
-  end;
-  Result := 'S' + Bare(ATypeName) + UpperCase(Copy(mRest, 1, 1)) + Copy(mRest, 2, MaxInt);
+  Result := TEnumTableNames.ResourceName(ATypeName, AName, APrefix);
 end;
 
 function Contains(ANode: TSyntaxNode; const APosition: TTextPosition): Boolean;
