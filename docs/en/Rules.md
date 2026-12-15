@@ -4284,7 +4284,7 @@ Bericht.Free;
 
 **Used first, checked for nil later** · Bug · Warning · Group Find bugs
 
-X is dereferenced (X.Field, X.Method, X^) and only afterwards checked with Assigned(X), X <> nil or X = nil. Either the check is superfluous or the access before it can crash. Reported only when every path to the check passes the access and X was not checked before; a new assignment, FreeAndNil(X), passing X or one of its fields or elements (X.Field, X[I]) to a routine and, for fields and global variables, any call in between end the path. Medium confidence. When the check is an if without else directly after the access in the same block, the quick fix moves the access into it.
+X is dereferenced (X.Field, X.Method, X^) and only afterwards checked with Assigned(X), X <> nil or X = nil. Either the check is superfluous or the access before it can crash. Reported only when every path to the check passes the access and X was not checked before; a new assignment, FreeAndNil(X), passing X or one of its fields or elements (X.Field, X[I]) to a routine and, for fields and global variables, any call in between end the path. Medium confidence. When the check is an if without else directly after the access in the same block, the quick fix moves the access into it. The finding carries the way (path): the assignment or the conditions and loops through which X can be nil, the access and the later check as numbered steps (①②③), shown in the editor with a bar "Step n of m", in the Atlas Findings window as sub-rows, and in --check as path (JSON) and codeFlows (SARIF); setting problems.findingPath.
 
 Flagged:
 
@@ -4621,7 +4621,7 @@ CopyFile(PChar(Pfad), Ziel, False);
 
 **out parameter read before it is set** · Bug · Warning · Group Find bugs
 
-An out parameter is read before the routine sets it on some path through the control flow. For managed types (string, interfaces, dynamic arrays, Variant) the caller has already cleared it, so the old value is gone; for other types the value is undefined. Usually var was meant. Uses the control flow graph cannot follow (passing the parameter to a routine, setting a field of it, @Param) stay silent. High confidence. Quick fix: out becomes var in the implementation and in the declaration.
+An out parameter is read before the routine sets it on some path through the control flow. For managed types (string, interfaces, dynamic arrays, Variant) the caller has already cleared it, so the old value is gone; for other types the value is undefined. Usually var was meant. Uses the control flow graph cannot follow (passing the parameter to a routine, setting a field of it, @Param) stay silent. High confidence. Quick fix: out becomes var in the implementation and in the declaration. The finding carries the way (path): the parameter the call leaves unset, the conditions and loops up to the read, and the read as numbered steps (①②③), shown in the editor with a bar "Step n of m", in the Atlas Findings window as sub-rows, and in --check as path (JSON) and codeFlows (SARIF); setting problems.findingPath.
 
 Flagged:
 
