@@ -10,7 +10,7 @@ interface
 
 uses
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.EnumTables;
+  Atlas.Common.Pascal.EnumTables.Shared;
 
 /// <summary>Bringt den Klammerwert AValue auf ANames; False, wenn nichts fehlt und nichts zu viel ist oder
 /// es nicht geht. ATree für resourcestring-Tabellen (neuer Eintrag im Abschnitt des Nachbarn).</summary>
@@ -25,8 +25,7 @@ uses
   System.Character,
   Atlas.Common.Documents.Contract,
   Atlas.Text.Lines,
-  Atlas.Common.Pascal.ResourceStrings,
-  Atlas.Common.Pascal.EnumTables.Shared;
+  Atlas.Common.Pascal.ResourceStrings;
 
 type
   /// <summary>Ein Kommentar zwischen zwei Einträgen.</summary>
@@ -392,7 +391,7 @@ begin
   Result := nil;
   for mName in ANames do
   begin
-    Result := Result + [TEnumTables.DisplayText(mName, APrefix)];
+    Result := Result + [TEnumTableNames.DisplayText(mName, APrefix)];
   end;
 end;
 
@@ -562,11 +561,11 @@ begin
   begin
     FTaken := DeclaredNames(FTree);
   end;
-  mName := TResourceStrings.UniqueName(TEnumTables.ResourceName(FValues.IndexType, AName, FPrefix), FTaken);
+  mName := TResourceStrings.UniqueName(TEnumTableNames.ResourceName(FValues.IndexType, AName, FPrefix), FTaken);
   FTaken := FTaken + [mName];
   AddResource(FLines.LineContentEnd(At(mNode.EndOffset).Line), FLineBreak +
     TTextLines.IndentOf(FText, At(mNode.StartOffset).Line) + mName + ' = ' +
-    QuotedStr(TEnumTables.DisplayText(AName, FPrefix)) + ';');
+    QuotedStr(TEnumTableNames.DisplayText(AName, FPrefix)) + ';');
   Result := '@' + mName;
 end;
 
@@ -577,7 +576,7 @@ begin
   mTodo := ' {TODO ' + AName + '}';
   case FValues.Element of
     TEnumTableElement.Text:
-      Result := QuotedStr(TEnumTables.DisplayText(AName, FPrefix));
+      Result := QuotedStr(TEnumTableNames.DisplayText(AName, FPrefix));
     TEnumTableElement.Number:
       Result := '0' + mTodo;
     TEnumTableElement.Float:
@@ -898,7 +897,7 @@ begin
   begin
     FLines := TLineTable.Build(FText);
     FLineBreak := TTextLines.LineBreakOf(FText);
-    FPrefix := TEnumTables.CommonPrefix(FNames);
+    FPrefix := TEnumTableNames.CommonPrefix(FNames);
     mAligned := Increasing(Matches(EntryComments));
     FMultiLine := IsMultiLine(FText, FValue);
     FIndent := '';

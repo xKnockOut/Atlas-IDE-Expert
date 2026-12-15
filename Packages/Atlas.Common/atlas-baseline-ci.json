@@ -74,24 +74,6 @@
       "reason": "Unterdrückung gilt inline-not-expanded (RenameFile ohne Winapi in Atlas.Common); die Regel ist in der Wurzelkonfiguration still (#119)"
     },
     {
-      "path": "Source/Pascal/Atlas.Common.Pascal.EnumTables.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "aad183ef",
-      "count": 1,
-      "routine": "implementation",
-      "context": "d554847a",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Pascal/Atlas.Common.Pascal.EnumTables.Repair.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "5cf755d8",
-      "count": 1,
-      "routine": "interface",
-      "context": "32410896",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
       "path": "Source/Pascal/Atlas.Common.Pascal.VersionBranches.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "f386a8f2",
