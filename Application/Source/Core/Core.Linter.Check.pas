@@ -523,7 +523,7 @@ begin
   end
   else
   begin
-    Result := TFindingsOutput.Render(FFiles, FOptions.CheckFormat, FRuleInfos,
+    Result := TCiOutput.Render(FFiles, FOptions.CheckFormat, FRuleInfos,
       TLinterSettings.SourceRootOf(FOptions, FConfigRoot), FOptions.FailOn);
   end;
 end;

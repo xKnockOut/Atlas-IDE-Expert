@@ -79,9 +79,6 @@ type
     /// ohne uriBaseId.</summary>
     class function Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
       const ARules: TArray<TFindingRuleInfo>; const ASourceRoot: string): string; overload; static;
-    /// <summary>Wie oben; AFailOn bestimmt bei JUnit, welche Treffer als Fehlschlag zählen.</summary>
-    class function Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
-      const ARules: TArray<TFindingRuleInfo>; const ASourceRoot: string; AFailOn: TFailOn): string; overload; static;
     /// <summary>Wie oben ohne Quellwurzel (ASourceRoot = '').</summary>
     class function Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
       const ARules: TArray<TFindingRuleInfo>): string; overload; static;
@@ -106,7 +103,6 @@ implementation
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Product.Version,
-  Atlas.Common.Findings.Output.Ci,
   Atlas.Text.Json,
   System.Generics.Collections,
   Atlas.Common.Localization.Texts;
@@ -890,25 +886,11 @@ end;
 class function TFindingsOutput.Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
   const ARules: TArray<TFindingRuleInfo>; const ASourceRoot: string): string;
 begin
-  Result := Render(AFiles, AFormat, ARules, ASourceRoot, TFailOn.Error);
-end;
-
-class function TFindingsOutput.Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
-  const ARules: TArray<TFindingRuleInfo>; const ASourceRoot: string; AFailOn: TFailOn): string;
-begin
   case AFormat of
     TFindingsFormat.Json:
       Result := RenderJson(AFiles);
     TFindingsFormat.Sarif:
       Result := RenderSarif(AFiles, ARules, ASourceRoot);
-    TFindingsFormat.Github:
-      Result := TCiOutput.RenderGithub(AFiles, ASourceRoot);
-    TFindingsFormat.Gitlab:
-      Result := TCiOutput.RenderGitlab(AFiles, ASourceRoot);
-    TFindingsFormat.Checkstyle:
-      Result := TCiOutput.RenderCheckstyle(AFiles, ASourceRoot);
-    TFindingsFormat.Junit:
-      Result := TCiOutput.RenderJunit(AFiles, AFailOn, ASourceRoot);
   else
     Result := RenderText(AFiles);
   end;

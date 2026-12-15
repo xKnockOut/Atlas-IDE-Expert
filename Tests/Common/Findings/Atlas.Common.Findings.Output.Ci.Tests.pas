@@ -396,11 +396,11 @@ var
   mFiles: TArray<TCheckedFile>;
 begin
   mFiles := [MakeFile('A.pas', [MakeFinding('r', TRuleSeverity.Warning, 0, 0, 'x')])];
-  Assert.IsTrue(Contains(TFindingsOutput.Render(mFiles, TFindingsFormat.Github, nil, cRoot), '::warning '));
-  Assert.IsTrue(Contains(TFindingsOutput.Render(mFiles, TFindingsFormat.Gitlab, nil, cRoot), '"check_name"'));
-  Assert.IsTrue(Contains(TFindingsOutput.Render(mFiles, TFindingsFormat.Checkstyle, nil, cRoot), '<checkstyle'));
-  Assert.IsFalse(Contains(TFindingsOutput.Render(mFiles, TFindingsFormat.Junit, nil, cRoot), '<failure'));
-  Assert.IsTrue(Contains(TFindingsOutput.Render(mFiles, TFindingsFormat.Junit, nil, cRoot, TFailOn.Warning),
+  Assert.IsTrue(Contains(TCiOutput.Render(mFiles, TFindingsFormat.Github, nil, cRoot, TFailOn.Error), '::warning '));
+  Assert.IsTrue(Contains(TCiOutput.Render(mFiles, TFindingsFormat.Gitlab, nil, cRoot, TFailOn.Error), '"check_name"'));
+  Assert.IsTrue(Contains(TCiOutput.Render(mFiles, TFindingsFormat.Checkstyle, nil, cRoot, TFailOn.Error), '<checkstyle'));
+  Assert.IsFalse(Contains(TCiOutput.Render(mFiles, TFindingsFormat.Junit, nil, cRoot, TFailOn.Error), '<failure'));
+  Assert.IsTrue(Contains(TCiOutput.Render(mFiles, TFindingsFormat.Junit, nil, cRoot, TFailOn.Warning),
     '<failure'));
 end;
 

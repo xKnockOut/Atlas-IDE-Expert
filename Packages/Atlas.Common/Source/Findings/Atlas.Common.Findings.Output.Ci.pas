@@ -23,6 +23,7 @@
 interface
 
 uses
+  Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output;
 
 type
@@ -31,6 +32,10 @@ type
     /// <summary>Höchstzahl der Treffer in der Tabelle der GitHub-Zusammenfassung.</summary>
     cSummaryRows = 100;
   public
+    /// <summary>Wie TFindingsOutput.Render, dazu die CI-Formate; AFailOn bestimmt bei JUnit, welche Treffer als
+    /// Fehlschlag zählen.</summary>
+    class function Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
+      const ARules: TArray<TFindingRuleInfo>; const ASourceRoot: string; AFailOn: TFailOn): string; static;
     /// <summary>Daten eines Workflow-Befehls (Text nach "::"): %, CR und LF kodiert.</summary>
     class function GithubData(const AText: string): string; static;
     /// <summary>Wert einer Eigenschaft eines Workflow-Befehls: wie GithubData, dazu ":" und ",".</summary>
@@ -58,7 +63,6 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Product.Version,
   Atlas.Common.Localization.Texts;
@@ -128,9 +132,27 @@ end;
 
 { TCiOutput }
 
+class function TCiOutput.Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
+  const ARules: TArray<TFindingRuleInfo>; const ASourceRoot: string; AFailOn: TFailOn): string;
+begin
+  case AFormat of
+    TFindingsFormat.Github:
+      Result := RenderGithub(AFiles, ASourceRoot);
+    TFindingsFormat.Gitlab:
+      Result := RenderGitlab(AFiles, ASourceRoot);
+    TFindingsFormat.Checkstyle:
+      Result := RenderCheckstyle(AFiles, ASourceRoot);
+    TFindingsFormat.Junit:
+      Result := RenderJunit(AFiles, AFailOn, ASourceRoot);
+  else
+    Result := TFindingsOutput.Render(AFiles, AFormat, ARules, ASourceRoot);
+  end;
+end;
+
 class function TCiOutput.GithubData(const AText: string): string;
 begin
   Result := StringReplace(AText, '%', '%25', [rfReplaceAll]);
+  Result := StringReplace(Result, #13#10, '%0D%0A', [rfReplaceAll]);
   Result := StringReplace(Result, #13, '%0D', [rfReplaceAll]);
   Result := StringReplace(Result, #10, '%0A', [rfReplaceAll]);
 end;
@@ -234,6 +256,8 @@ begin
       Inc(Infos);
     TRuleSeverity.Hint:
       Inc(Hints);
+    TRuleSeverity.Default, TRuleSeverity.Off:
+      ; // Kein Treffer-Schweregrad, zählt nicht.
   end;
 end;
 
@@ -242,40 +266,111 @@ begin
   Result := Errors + Warnings + Infos + Hints;
 end;
 
+type
+  TRuleCountMap = TDictionary<string, TRuleCounts>;
+
+/// <summary>Zählt die Treffer je Regel; liefert die Summe, AFilesWithFindings die Dateien mit Treffern.</summary>
+function CountFindings(const AFiles: TArray<TCheckedFile>; ACounts: TRuleCountMap;
+  out AFilesWithFindings: Integer): Integer;
+var
+  mCheckedFile: TCheckedFile;
+  mFinding: TRuleFinding;
+  mRuleCounts: TRuleCounts;
+begin
+  Result := 0;
+  AFilesWithFindings := 0;
+  for mCheckedFile in AFiles do
+  begin
+    if Length(mCheckedFile.Findings) > 0 then
+    begin
+      Inc(AFilesWithFindings);
+    end;
+    for mFinding in mCheckedFile.Findings do
+    begin
+      Inc(Result);
+      if not ACounts.TryGetValue(mFinding.RuleId, mRuleCounts) then
+      begin
+        mRuleCounts := Default(TRuleCounts);
+      end;
+      mRuleCounts.Add(mFinding.Severity);
+      ACounts.AddOrSetValue(mFinding.RuleId, mRuleCounts);
+    end;
+  end;
+end;
+
+/// <summary>Tabelle der Anzahl je Regel, nach Regel sortiert.</summary>
+procedure AppendRuleTable(ABuilder: TStringBuilder; ACounts: TRuleCountMap);
+var
+  mRules: TArray<string>;
+  mRule: string;
+  mRuleCounts: TRuleCounts;
+begin
+  ABuilder.Append(cTexts[TCiText.RuleHeader].Text).Append(sLineBreak);
+  ABuilder.Append('|---|---:|---:|---:|---:|---:|').Append(sLineBreak);
+  mRules := ACounts.Keys.ToArray;
+  TArray.Sort<string>(mRules, TComparer<string>.Default);
+  for mRule in mRules do
+  begin
+    mRuleCounts := ACounts[mRule];
+    ABuilder.Append(Format('| `%s` | %d | %d | %d | %d | %d |', [MarkdownCell(mRule), mRuleCounts.Errors,
+      mRuleCounts.Warnings, mRuleCounts.Infos, mRuleCounts.Hints, mRuleCounts.Total])).Append(sLineBreak);
+  end;
+end;
+
+/// <summary>Zeile der Treffertabelle; mit ALinkBase verlinkt die Stelle auf die Zeile.</summary>
+procedure AppendFindingRow(ABuilder: TStringBuilder; const APath, ALinkBase: string; const AFinding: TRuleFinding);
+var
+  mPlace: string;
+begin
+  mPlace := MarkdownCell(APath + ':' + IntToStr(LineOf(AFinding)));
+  if ALinkBase <> '' then
+  begin
+    mPlace := '[' + mPlace + '](' + ALinkBase + MarkdownCell(APath) + '#L' + IntToStr(LineOf(AFinding)) + ')';
+  end;
+  ABuilder.Append('| ').Append(mPlace).Append(' | ');
+  ABuilder.Append(TFindingsOutput.SeverityName(AFinding.Severity)).Append(' | `');
+  ABuilder.Append(MarkdownCell(AFinding.RuleId)).Append('` | ');
+  ABuilder.Append(MarkdownCell(AFinding.Message)).Append(' |').Append(sLineBreak);
+end;
+
+/// <summary>Tabelle der ersten cSummaryRows Treffer; liefert die Anzahl der Zeilen.</summary>
+function AppendFindingTable(ABuilder: TStringBuilder; const AFiles: TArray<TCheckedFile>;
+  const ASourceRoot, ALinkBase: string): Integer;
+var
+  mCheckedFile: TCheckedFile;
+  mFinding: TRuleFinding;
+  mPath: string;
+begin
+  ABuilder.Append(cTexts[TCiText.TableHeader].Text).Append(sLineBreak);
+  ABuilder.Append('|---|---|---|---|').Append(sLineBreak);
+  Result := 0;
+  for mCheckedFile in AFiles do
+  begin
+    mPath := TCiOutput.RelativePath(mCheckedFile, ASourceRoot);
+    for mFinding in mCheckedFile.Findings do
+    begin
+      if Result = TCiOutput.cSummaryRows then
+      begin
+        Break;
+      end;
+      Inc(Result);
+      AppendFindingRow(ABuilder, mPath, ALinkBase, mFinding);
+    end;
+  end;
+end;
+
 class function TCiOutput.GithubSummary(const AFiles: TArray<TCheckedFile>;
   const ASourceRoot, ALinkBase: string): string;
 var
   mBuilder: TStringBuilder;
-  mCounts: TDictionary<string, TRuleCounts>;
-  mRuleCounts: TRuleCounts;
-  mRules: TArray<string>;
-  mRule, mPath, mPlace: string;
-  mCheckedFile: TCheckedFile;
-  mFinding: TRuleFinding;
+  mCounts: TRuleCountMap;
   mTotal, mFilesWithFindings, mRows: Integer;
 begin
-  mCounts := TDictionary<string, TRuleCounts>.Create;
-  mBuilder := TStringBuilder.Create;
+  mBuilder := nil;
+  mCounts := TRuleCountMap.Create;
   try
-    mTotal := 0;
-    mFilesWithFindings := 0;
-    for mCheckedFile in AFiles do
-    begin
-      if Length(mCheckedFile.Findings) > 0 then
-      begin
-        Inc(mFilesWithFindings);
-      end;
-      for mFinding in mCheckedFile.Findings do
-      begin
-        Inc(mTotal);
-        if not mCounts.TryGetValue(mFinding.RuleId, mRuleCounts) then
-        begin
-          mRuleCounts := Default(TRuleCounts);
-        end;
-        mRuleCounts.Add(mFinding.Severity);
-        mCounts.AddOrSetValue(mFinding.RuleId, mRuleCounts);
-      end;
-    end;
+    mBuilder := TStringBuilder.Create;
+    mTotal := CountFindings(AFiles, mCounts, mFilesWithFindings);
     mBuilder.Append(cTexts[TCiText.Title].Fmt([mTotal, mFilesWithFindings, Length(AFiles)])).Append(sLineBreak);
     mBuilder.Append(sLineBreak);
     if mTotal = 0 then
@@ -283,41 +378,9 @@ begin
       mBuilder.Append(cTexts[TCiText.None].Text).Append(sLineBreak);
       Exit(mBuilder.ToString);
     end;
-    mBuilder.Append(cTexts[TCiText.RuleHeader].Text).Append(sLineBreak);
-    mBuilder.Append('|---|---:|---:|---:|---:|---:|').Append(sLineBreak);
-    mRules := mCounts.Keys.ToArray;
-    TArray.Sort<string>(mRules, TComparer<string>.Default);
-    for mRule in mRules do
-    begin
-      mRuleCounts := mCounts[mRule];
-      mBuilder.Append(Format('| `%s` | %d | %d | %d | %d | %d |', [MarkdownCell(mRule), mRuleCounts.Errors,
-        mRuleCounts.Warnings, mRuleCounts.Infos, mRuleCounts.Hints, mRuleCounts.Total])).Append(sLineBreak);
-    end;
+    AppendRuleTable(mBuilder, mCounts);
     mBuilder.Append(sLineBreak);
-    mBuilder.Append(cTexts[TCiText.TableHeader].Text).Append(sLineBreak);
-    mBuilder.Append('|---|---|---|---|').Append(sLineBreak);
-    mRows := 0;
-    for mCheckedFile in AFiles do
-    begin
-      mPath := RelativePath(mCheckedFile, ASourceRoot);
-      for mFinding in mCheckedFile.Findings do
-      begin
-        if mRows = cSummaryRows then
-        begin
-          Break;
-        end;
-        Inc(mRows);
-        mPlace := MarkdownCell(mPath + ':' + IntToStr(LineOf(mFinding)));
-        if ALinkBase <> '' then
-        begin
-          mPlace := '[' + mPlace + '](' + ALinkBase + MarkdownCell(mPath) + '#L' + IntToStr(LineOf(mFinding)) + ')';
-        end;
-        mBuilder.Append('| ').Append(mPlace).Append(' | ');
-        mBuilder.Append(TFindingsOutput.SeverityName(mFinding.Severity)).Append(' | `');
-        mBuilder.Append(MarkdownCell(mFinding.RuleId)).Append('` | ');
-        mBuilder.Append(MarkdownCell(mFinding.Message)).Append(' |').Append(sLineBreak);
-      end;
-    end;
+    mRows := AppendFindingTable(mBuilder, AFiles, ASourceRoot, ALinkBase);
     if mTotal > mRows then
     begin
       mBuilder.Append(sLineBreak).Append(cTexts[TCiText.More].Fmt([mRows, mTotal])).Append(sLineBreak);
@@ -561,79 +624,110 @@ begin
     TCiOutput.XmlText(AFailure.Finding.Message)]);
 end;
 
-class function TCiOutput.RenderJunit(const AFiles: TArray<TCheckedFile>; AFailOn: TFailOn;
-  const ASourceRoot: string): string;
+type
+  TJunitSuites = TObjectDictionary<string, TList<TJunitFailure>>;
+
+/// <summary>Ordnet die Treffer ab AFailOn ihrer Regel zu; Dateien ohne solche Treffer kommen nach AClean.
+/// Liefert die Anzahl der Treffer.</summary>
+function CollectJunitFailures(const AFiles: TArray<TCheckedFile>; AFailOn: TFailOn; const ASourceRoot: string;
+  ASuites: TJunitSuites; AClean: TList<string>): Integer;
 var
-  mBuilder: TStringBuilder;
-  mSuites: TObjectDictionary<string, TList<TJunitFailure>>;
-  mClean: TList<string>;
   mCheckedFile: TCheckedFile;
   mFinding: TRuleFinding;
   mFailure: TJunitFailure;
   mList: TList<TJunitFailure>;
-  mRules: TArray<string>;
-  mRule, mPath: string;
-  mFailures: Integer;
   mFileFails: Boolean;
 begin
-  mSuites := TObjectDictionary<string, TList<TJunitFailure>>.Create([doOwnsValues]);
-  mClean := TList<string>.Create;
-  mBuilder := TStringBuilder.Create;
-  try
-    mFailures := 0;
-    for mCheckedFile in AFiles do
+  Result := 0;
+  for mCheckedFile in AFiles do
+  begin
+    mFailure.Path := TCiOutput.RelativePath(mCheckedFile, ASourceRoot);
+    mFileFails := False;
+    for mFinding in mCheckedFile.Findings do
     begin
-      mPath := RelativePath(mCheckedFile, ASourceRoot);
-      mFileFails := False;
-      for mFinding in mCheckedFile.Findings do
+      if not Fails(mFinding, AFailOn) then
       begin
-        if not Fails(mFinding, AFailOn) then
-        begin
-          Continue;
-        end;
-        mFileFails := True;
-        Inc(mFailures);
-        if not mSuites.TryGetValue(mFinding.RuleId, mList) then
-        begin
-          mList := TList<TJunitFailure>.Create;
-          mSuites.Add(mFinding.RuleId, mList);
-        end;
-        mFailure.Path := mPath;
-        mFailure.Finding := mFinding;
-        mList.Add(mFailure);
+        Continue;
       end;
-      if not mFileFails then
+      mFileFails := True;
+      Inc(Result);
+      if not ASuites.TryGetValue(mFinding.RuleId, mList) then
       begin
-        mClean.Add(mPath);
+        mList := TList<TJunitFailure>.Create;
+        ASuites.Add(mFinding.RuleId, mList);
       end;
+      mFailure.Finding := mFinding;
+      mList.Add(mFailure);
     end;
+    if not mFileFails then
+    begin
+      AClean.Add(mFailure.Path);
+    end;
+  end;
+end;
+
+/// <summary>Je Regel eine testsuite mit ihren fehlschlagenden Testfällen, nach Regel sortiert.</summary>
+procedure AppendJunitRuleSuites(ABuilder: TStringBuilder; ASuites: TJunitSuites);
+var
+  mRules: TArray<string>;
+  mRule: string;
+  mList: TList<TJunitFailure>;
+  mFailure: TJunitFailure;
+begin
+  mRules := ASuites.Keys.ToArray;
+  TArray.Sort<string>(mRules, TComparer<string>.Default);
+  for mRule in mRules do
+  begin
+    mList := ASuites[mRule];
+    ABuilder.Append(Format('  <testsuite name="%s" tests="%d" failures="%d">',
+      [TCiOutput.XmlText(mRule), mList.Count, mList.Count])).Append(sLineBreak);
+    for mFailure in mList do
+    begin
+      ABuilder.Append(JunitCase(mFailure)).Append(sLineBreak);
+    end;
+    ABuilder.Append('  </testsuite>').Append(sLineBreak);
+  end;
+end;
+
+/// <summary>Suite cFilesSuite mit einem bestandenen Testfall je Datei ohne Treffer ab --fail-on.</summary>
+procedure AppendJunitCleanSuite(ABuilder: TStringBuilder; AClean: TList<string>);
+var
+  mPath: string;
+begin
+  if AClean.Count = 0 then
+  begin
+    Exit;
+  end;
+  ABuilder.Append(Format('  <testsuite name="%s" tests="%d" failures="0">', [cFilesSuite, AClean.Count]));
+  ABuilder.Append(sLineBreak);
+  for mPath in AClean do
+  begin
+    ABuilder.Append(Format('    <testcase name="%s" classname="%s" file="%s"/>',
+      [TCiOutput.XmlText(mPath), cFilesSuite, TCiOutput.XmlText(mPath)])).Append(sLineBreak);
+  end;
+  ABuilder.Append('  </testsuite>').Append(sLineBreak);
+end;
+
+class function TCiOutput.RenderJunit(const AFiles: TArray<TCheckedFile>; AFailOn: TFailOn;
+  const ASourceRoot: string): string;
+var
+  mBuilder: TStringBuilder;
+  mSuites: TJunitSuites;
+  mClean: TList<string>;
+  mFailures: Integer;
+begin
+  mClean := nil;
+  mBuilder := nil;
+  mSuites := TJunitSuites.Create([doOwnsValues]);
+  try
+    mClean := TList<string>.Create;
+    mBuilder := TStringBuilder.Create;
+    mFailures := CollectJunitFailures(AFiles, AFailOn, ASourceRoot, mSuites, mClean);
     mBuilder.Append(cXmlHeader).Append(sLineBreak);
     mBuilder.Append(Format('<testsuites name="Atlas" tests="%d" failures="%d">',
       [mFailures + mClean.Count, mFailures])).Append(sLineBreak);
-    mRules := mSuites.Keys.ToArray;
-    TArray.Sort<string>(mRules, TComparer<string>.Default);
-    for mRule in mRules do
-    begin
-      mList := mSuites[mRule];
-      mBuilder.Append(Format('  <testsuite name="%s" tests="%d" failures="%d">',
-        [XmlText(mRule), mList.Count, mList.Count])).Append(sLineBreak);
-      for mFailure in mList do
-      begin
-        mBuilder.Append(JunitCase(mFailure)).Append(sLineBreak);
-      end;
-      mBuilder.Append('  </testsuite>').Append(sLineBreak);
-    end;
-    if mClean.Count > 0 then
-    begin
-      mBuilder.Append(Format('  <testsuite name="%s" tests="%d" failures="0">', [cFilesSuite, mClean.Count]));
-      mBuilder.Append(sLineBreak);
-      for mPath in mClean do
-      begin
-        mBuilder.Append(Format('    <testcase name="%s" classname="%s" file="%s"/>',
-          [XmlText(mPath), cFilesSuite, XmlText(mPath)])).Append(sLineBreak);
-      end;
-      mBuilder.Append('  </testsuite>').Append(sLineBreak);
-    end;
+    AppendJunitRuleSuites(mBuilder, mSuites);
+    AppendJunitCleanSuite(mBuilder, mClean);
     mBuilder.Append('</testsuites>').Append(sLineBreak);
     Result := mBuilder.ToString;
   finally
