@@ -7,7 +7,7 @@ interface
 
 uses
   Atlas.Common.CodeActions.Contract,
-  Editing.NestedRoutines;
+  Editing.NestedRoutines.Shared;
 
 /// <summary>Umwandlung für die Routine, deren Kopf ARequest.Position enthält; mit ARemovePassThrough ohne die
 /// durchgereichten Parameter. AReason nennt, warum es nicht geht.</summary>
@@ -29,8 +29,7 @@ uses
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.RoutineLocals,
   Editing.RoutineParts,
-  Atlas.Common.Pascal.SyntaxNodes,
-  Editing.NestedRoutines.Shared;
+  Atlas.Common.Pascal.SyntaxNodes;
 
 /// <summary>Kommt ein Bezeichner AName unter AIdentifiers vor?</summary>
 function UsesName(const AIdentifiers: TArray<TSyntaxNode>; const AName: string): Boolean;
@@ -632,15 +631,15 @@ function TEmbedding.Title: string;
 begin
   if IsMethod then
   begin
-    Result := TNestedRoutines.EmbedMethodTitle;
+    Result := EmbedMethodTitle;
   end
   else
   begin
-    Result := TNestedRoutines.EmbedRoutineTitle;
+    Result := EmbedRoutineTitle;
   end;
   if RemovePassThrough then
   begin
-    Result := Result + TNestedRoutines.PassThroughSuffix;
+    Result := Result + PassThroughSuffix;
   end;
 end;
 
