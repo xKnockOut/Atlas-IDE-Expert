@@ -69,11 +69,13 @@
 // bleiben, außer format.endOfLine verlangt andere. Exit-Codes in
 // Atlas.Common.Formatting.Output.
 // Wortgleiche Rümpfe (Kopien-Prüfung): --check-duplicates statt der Regeln, siehe Core.Linter.Duplicates.
+// CI-Prüfungen lokal (#3854): --check-ci, siehe Core.CheckCi.
 
 interface
 
 uses
   Core.CommandLine,
+  Core.CheckCi,
   Core.Linter.Host;
 
 type
@@ -127,6 +129,11 @@ type
     /// --output. Exit-Code 0; 2, wenn alle Tests nötig sind; 3 bei Fehlern oder mit tests.affected = false.
     /// </summary>
     class function AffectedTests(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>--check-ci (#3854): CI-Prüfungen der Plugin-Packages lokal, siehe Core.CheckCi.</summary>
+    class function CheckCi(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>Host von --check-ci und check_ci: git und Prüfläufe mit diesem Server (AIndexCache wie
+    /// --index-cache, '' = Vorgabe).</summary>
+    class function CheckCiHost(const AIndexCache: string): TCheckCiHost; static;
     /// <summary>--write-instructions bzw. --check-instructions (#2615): Anweisungsdateien für KI-Assistenten, siehe
     /// Core.Linter.Instructions.</summary>
     class function Instructions(const AOptions: TCommandLineOptions): Integer; static;
@@ -141,6 +148,7 @@ uses
   System.SysUtils,
   Atlas.Common.Findings.Output,
   Atlas.Common.Index.CacheDirectory,
+  Atlas.VersionControl.Repository.Contract,
   Core.Linter.Output,
   Core.Linter.Check,
   Core.Linter.Fix,
@@ -351,6 +359,23 @@ end;
 class function TLinterShell.Instructions(const AOptions: TCommandLineOptions): Integer;
 begin
   Result := TLinterInstructions.Run(AOptions, Host);
+end;
+
+class function TLinterShell.CheckCiHost(const AIndexCache: string): TCheckCiHost;
+var
+  mGit: string;
+begin
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  if mGit = '' then
+  begin
+    mGit := 'git';
+  end;
+  Result := TCheckCi.ProcessHost(TShellPlatformAdapters.VcsAccess.Runner, mGit, ParamStr(0), AIndexCache);
+end;
+
+class function TLinterShell.CheckCi(const AOptions: TCommandLineOptions): Integer;
+begin
+  Result := TCheckCi.RunCommandLine(AOptions, CheckCiHost(AOptions.IndexCacheFolder));
 end;
 
 class function TLinterShell.ClearCache: Integer;

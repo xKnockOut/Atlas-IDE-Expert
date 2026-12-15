@@ -71,6 +71,14 @@
 //                         einem toten Eintrag der Baseline; --update-baseline schreibt sie neu.
 //                         --format text oder json, --output
 //
+// CI-Prüfungen lokal (#3854), im Git-Repository des aktuellen Ordners:
+//   --check-ci            was die CI-Jobs "pruefen (k/3)" melden würden: je betroffenem Plugin-Package nur die
+//                         Treffer außerhalb der Package-Baseline (wie Tools/Linux/Check-PluginPackages.sh --seit),
+//                         nach Regel gruppiert, dazu die noch auszuführenden Prüfskripte aus Tools/CI/check-ci.json.
+//                         --format text oder json, --output; Exit-Code 0, 1 mit neuen Treffern, 3 bei Fehlern
+//   --since <Stand>       mit --check-ci: Vergleichsstand (Standard: Abzweig von origin/main-merging)
+//   --packages <a,b>      mit --check-ci: nur diese Plugin-Packages (Standard: alle geänderten)
+//
 // Betroffene Tests (#1353):
 //   --affected-tests [<Basis>] statt der Prüfung die DUnitX-Tests, die eine Änderung gegenüber
 //                         der Basis betrifft (Git: Merge-Base mit <Basis>, Standard main;
@@ -298,6 +306,12 @@ type
     FormatWrite: Boolean;
     /// <summary>--check-duplicates: wortgleiche Rümpfe statt Regeln.</summary>
     CheckDuplicates: Boolean;
+    /// <summary>--check-ci (#3854): CI-Prüfungen der Plugin-Packages lokal.</summary>
+    CheckCi: Boolean;
+    /// <summary>--since: Vergleichsstand von --check-ci; '' = Abzweig vom Integrationsbranch.</summary>
+    CheckCiSince: string;
+    /// <summary>--packages: Plugin-Packages von --check-ci; nil = alle geänderten.</summary>
+    CheckCiPackages: TArray<string>;
     /// <summary>--write-instructions (#2615): Anweisungsdateien für KI-Assistenten schreiben.</summary>
     WriteInstructions: Boolean;
     /// <summary>--check-instructions (#2615): Anweisungsdateien prüfen.</summary>
@@ -327,7 +341,7 @@ type
     class function TryParseLogLevel(const AText: string; out ALevel: TLogLevel): Boolean; static;
     /// <summary>Befehl eines Laufs ohne Editor für die Statusdatei (#1901): check, fix, format-check, format-write,
     /// check-duplicates, metrics, todos, architecture, affected-tests, query, sbom, hotspots, write-instructions,
-    /// check-instructions; '' für LSP- und
+    /// check-instructions, check-ci; '' für LSP- und
     /// MCP-Server.</summary>
     function RunCommand: string;
     /// <summary>Alle Schalter, die Parse kennt; AtlasMonitor (#1900) prüft damit, dass er jeden anbietet oder
@@ -571,6 +585,11 @@ begin
   AOptions.UnitFilter := TFindingFilter.SplitList(AValue);
 end;
 
+procedure ApplyPackages(var AOptions: TCommandLineOptions; const AValue: string);
+begin
+  AOptions.CheckCiPackages := TFindingFilter.SplitList(AValue);
+end;
+
 procedure ApplyFix(var AOptions: TCommandLineOptions; const AValue: string);
 begin
   AOptions.FixRules := TFindingFilter.SplitList(AValue);
@@ -683,7 +702,7 @@ begin
     StringOption('--doc-serve', @AOptions.DocServeTarget), StringOption('--doc-port', @AOptions.DocPortText),
     StringOption('--min-pattern-size', @AOptions.MinPatternSizeText),
     StringOption('--mutate', @AOptions.MutateFile), StringOption('--routine', @AOptions.MutateRoutine),
-    StringOption('--operators', @AOptions.MutateOperators)];
+    StringOption('--operators', @AOptions.MutateOperators), StringOption('--since', @AOptions.CheckCiSince)];
   Result.Flags := [FlagOption('--log-names', @AOptions.LogNames), FlagOption('--mcp', @AOptions.Mcp),
     FlagOption('--restricted', @AOptions.Restricted), FlagOption('--clear-cache', @AOptions.ClearCache),
     FlagOption('--include-uncommitted', @AOptions.IncludeUncommitted),
@@ -695,14 +714,14 @@ begin
     FlagOption('--todos', @AOptions.Todos), FlagOption('--no-index', @AOptions.NoIndex),
     FlagOption('--fix-dry-run', @AOptions.FixDryRun), FlagOption('--fail-on-match', @AOptions.FailOnMatch),
     FlagOption('--format-check', @AOptions.FormatCheck), FlagOption('--format-write', @AOptions.FormatWrite),
-    FlagOption('--check-duplicates', @AOptions.CheckDuplicates),
+    FlagOption('--check-duplicates', @AOptions.CheckDuplicates), FlagOption('--check-ci', @AOptions.CheckCi),
     FlagOption('--write-instructions', @AOptions.WriteInstructions),
     FlagOption('--check-instructions', @AOptions.CheckInstructions)];
   Result.Values := [ValueOption('--log-level', ApplyLogLevel), ValueOption('--format', ApplyFormat),
     ValueOption('--rules', ApplyRules), ValueOption('--units', ApplyUnits), ValueOption('--fix', ApplyFix),
     ValueOption('--min-severity', ApplyMinSeverity), ValueOption('--fail-on', ApplyFailOn),
     ValueOption('--diff', ApplyDiff), ValueOption('--clientprocessid', ApplyClientProcessId),
-    ValueOption('--threads', ApplyThreads)];
+    ValueOption('--threads', ApplyThreads), ValueOption('--packages', ApplyPackages)];
 end;
 
 /// <summary>Parameter aus den Tabellen; False, wenn AReader.Name in keiner steht.</summary>
@@ -943,6 +962,10 @@ begin
   else if MutateFile <> '' then
   begin
     Result := 'mutate';
+  end
+  else if CheckCi then
+  begin
+    Result := 'check-ci';
   end
   else if CheckInstructions then
   begin

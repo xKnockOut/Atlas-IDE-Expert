@@ -7,7 +7,7 @@
 interface
 
 uses
-  Atlas.Common.Pascal.Preprocessor;
+  Atlas.Common.Pascal.Preprocessor.Shared;
 
 /// <summary>Verarbeitet AText nach AOptions (siehe TPascalPreprocessor.Process).</summary>
 function RunPreprocessor(const AText: string; const AOptions: TPreprocessorOptions): TPreprocessorResult;
@@ -24,8 +24,7 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Preprocessor.Expressions,
   Atlas.Common.Pascal.Preprocessor.FileDeclarations,
-  Atlas.Common.Localization.Texts,
-  Atlas.Common.Pascal.Preprocessor.Shared;
+  Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
 
@@ -303,7 +302,7 @@ begin
   // damit {$IF CompilerVersion >= 36} zu den Projektsymbolen passt.
   if FOptions.CompilerVersion = 0 then
   begin
-    FOptions.CompilerVersion := TPascalPreprocessor.CompilerVersionFromDefines(AOptions.Defines);
+    FOptions.CompilerVersion := CompilerVersionFromDefines(AOptions.Defines);
   end;
   if FOptions.RTLVersion = 0 then
   begin
@@ -666,7 +665,7 @@ var
   mLetter: Char;
   mSwitch: TSwitchState;
 begin
-  if not TPascalPreprocessor.IsSwitchEntry(ADefine) then
+  if not IsSwitchEntry(ADefine) then
   begin
     if Trim(ADefine) <> '' then
     begin
@@ -685,7 +684,7 @@ begin
   begin
     Exit;
   end;
-  mSwitch.Origin := TPascalPreprocessor.SwitchProperty(mLetter);
+  mSwitch.Origin := SwitchProperty(mLetter);
   if mIsDefault then
   begin
     mSwitch.Origin := mSwitch.Origin + ' ' + DefaultSuffix;

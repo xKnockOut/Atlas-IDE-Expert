@@ -98,6 +98,11 @@ begin
   begin
     Result := TLinterShell.Mutate(AOptions);
   end
+  // CI-Prüfungen lokal (#3854): ohne Ziel, im Repository des aktuellen Ordners.
+  else if AOptions.CheckCi then
+  begin
+    Result := TLinterShell.CheckCi(AOptions);
+  end
   // Anweisungsdateien (#2615): das Ziel aus --check ist hier nur der Ordner der atlas.json.
   else if AOptions.WriteInstructions or AOptions.CheckInstructions then
   begin
