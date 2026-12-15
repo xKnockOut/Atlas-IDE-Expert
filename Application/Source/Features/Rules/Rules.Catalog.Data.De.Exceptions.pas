@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeExceptions: array[0..49] of string = (
+  cCatalogLinesDeExceptions: array[0..54] of string = (
     '{',
     '      "id": "empty-except",',
     '      "name": "Leerer except-Block",',
@@ -68,6 +68,15 @@ const
     ' ExceptAddr und die Aufrufliste von Werkzeugen wie madExcept oder JclDebug zeigen auf den Handler statt auf den ursprünglichen Fehler, die Absprungstelle geht verloren. raise; wirft die aktuelle Excep' +
     'tion unverändert weiter. Auch raise E at … wird gemeldet, dann ohne Korrektur. Still, wenn der Handler das Objekt mit AcquireExceptionObject übernimmt oder der Variablen ein neues Objekt zuweist, in a' +
     'nonymen Methoden und bei Handlern ohne Variablennamen. Konfidenz hoch. Korrektur: raise E; → raise;."',
+    '    },',
+    '{',
+    '      "id": "exception-rewrapped",',
+    '      "name": "Neue Ausnahme verliert die gefangene",',
+    '      "description": "Ein Handler on E: … wirft eine neue Ausnahme mit dem Text der gefangenen (raise X.Create(… E.Message …), auch CreateFmt und E.ToString), ohne E selbst weiterzugeben. Klasse und A' +
+    'ufrufstapel der ursprünglichen Ausnahme gehen verloren; Fehlerberichte (madExcept, EurekaLog, JclDebug) zeigen nur noch die Stelle des Umpackens. Exception.RaiseOuterException(…) behält E als InnerExc' +
+    'eption, raise; wirft unverändert weiter. Still, wenn der Handler RaiseOuterException oder ThrowOuterException benutzt, E an eine Routine oder an die neue Ausnahme übergibt (eigener Konstruktor mit inn' +
+    'erer Ausnahme), einen Protokollaufruf enthält (Log…, …Log, …Logger…, OutputDebugString), in anonymen Methoden und bei Handlern ohne Variablennamen. Ist die neue Klasse Exception, nennt die Meldung auc' +
+    'h das und generic-exception-raised schweigt an dieser Stelle. Konfidenz mittel. Keine Schnellkorrektur."',
     '    }');
 
 implementation
