@@ -43,7 +43,6 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.History.CoChange;
 
@@ -181,7 +180,7 @@ begin
   Assert.AreEqual(2, Integer(Length(mFiles[0].Findings)));
   Assert.AreEqual(TCoChange.cRuleId, mFiles[0].Findings[0].RuleId);
   Assert.AreEqual('co-change-missing', TCoChange.cRuleId);
-  Assert.IsTrue(mFiles[0].Findings[0].Severity = TRuleSeverity.Warning);
+  Assert.AreEqual(Ord(TRuleSeverity.Warning), Ord(mFiles[0].Findings[0].Severity));
   Assert.AreEqual(0, mFiles[0].Findings[0].Range.StartPos.Line);
   Assert.IsTrue(mFiles[0].Findings[1].Message.Contains('coChange[1]'), mFiles[0].Findings[1].Message);
 end;
