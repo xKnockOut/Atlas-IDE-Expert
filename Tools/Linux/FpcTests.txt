@@ -905,6 +905,7 @@ Editing.SafeDelete.Protocol.Tests
 Editing.SmartIndent.Tests
 Editing.SmartPaste.Tests
 Atlas.Common.Dfm.SqlText.Tests
+Atlas.Common.Dfm.Conflicts.Tests
 Atlas.Common.Pascal.StatementText.Tests
 Atlas.Common.Pascal.StringLiterals.Tests
 Editing.SuggestionContext.Tests

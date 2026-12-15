@@ -439,6 +439,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.UsesActions.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.DocComments.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.SqlText.pas"/>
+        <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.Conflicts.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.DataFieldNames.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.GuardFree.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.TryFinally.pas"/>

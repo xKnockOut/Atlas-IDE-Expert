@@ -998,6 +998,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.MemberOrder.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.ProjectCommands.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.SqlText.Tests.pas"/>
+        <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.Conflicts.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.GuardFree.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.TryFinally.Tests.pas"/>
