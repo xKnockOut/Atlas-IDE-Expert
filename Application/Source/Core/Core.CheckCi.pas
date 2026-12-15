@@ -86,10 +86,10 @@ type
 
   TCheckCi = class
   public
-    /// <summary>Neue Treffer eines Packages aus der JSON-Ausgabe von --check; zählen nach AScope.</summary>
     /// <summary>Vergleichsstand: ASince, sonst der Abzweig vom ersten vorhandenen Integrationsbranch
     /// (origin/main-merging, main-merging, main); False, wenn keiner da ist.</summary>
     class function Base(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: string): Boolean; static;
+    /// <summary>Neue Treffer eines Packages aus der JSON-Ausgabe von --check; zählen nach AScope.</summary>
     class function PackageOf(const AName, AJson: string; const AScope: TCheckCiScope): TCheckCiPackage; static;
     /// <summary>Ermittelt Änderungen, prüft die betroffenen Packages und nennt die Skripte.</summary>
     class function Run(const ARequest: TCheckCiRequest; const AHost: TCheckCiHost): TCheckCiResult; static;
