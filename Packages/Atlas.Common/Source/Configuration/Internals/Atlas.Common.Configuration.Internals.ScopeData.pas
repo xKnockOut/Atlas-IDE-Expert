@@ -98,7 +98,7 @@ const
     'logFile',
     'traceFile');
   /// <summary>Schlüssel des Projekts (atlas.json).</summary>
-  cProjectSettingPaths: array[0..52] of string = (
+  cProjectSettingPaths: array[0..53] of string = (
     'minDelphiVersion',
     'encoding',
     'project',
@@ -144,6 +144,7 @@ const
     'minConfidence',
     'fix',
     'exclude',
+    'coChange',
     'mcp.globalSettings',
     'mcp.customPrompts',
     'assistants',

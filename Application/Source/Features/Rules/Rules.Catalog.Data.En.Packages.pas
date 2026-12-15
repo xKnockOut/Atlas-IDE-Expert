@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..724] of string = (
+  cCatalogLinesEnPackages: array[0..735] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -890,6 +890,21 @@ const
     '          "description": "Units that stay without a test on purpose, one object per row: unit and reason. An exception that has tests by now is reported."',
     '        }',
     '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "co-change-missing",',
+    '      "name": "Accompanying change missing",',
+    '      "category": "code-smell",',
+    '      "severity": "warning",',
+    '      "group": "packages",',
+    '      "description": "A file changed that a rule under coChange in atlas.json names with when, but no file matching then changed with it (match any: none of the patterns; match all: not every pattern)' +
+    ', compared with the base of AtlasServer --check . --changed [<base>] or --diff <ref> (Git and SVN). Typical pairs: README and its translation, schema and generated documentation, contract interface an' +
+    'd its version number. Patterns are globs relative to the folder of atlas.json (*, **, ?); a rename counts as a change of the new path, deleted files and files outside the folder do not count. Reported' +
+    ' at the changed file A, line 1, with the missing patterns, the index of the rule (coChange[n]) and why. Without a base there is no check (a notice on stderr), and without coChange the rule is silent."' +
+    ',',
+    '      "bad": "// atlas.json\n\"coChange\": [{ \"when\": \"README.md\", \"then\": \"README_DE.md\" }]\n// commit changes README.md only",',
+    '      "good": "// commit changes README.md and README_DE.md",',
     '      "safeFix": false',
     '    }');
 
