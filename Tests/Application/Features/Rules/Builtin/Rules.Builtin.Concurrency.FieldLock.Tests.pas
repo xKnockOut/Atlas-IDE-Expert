@@ -35,6 +35,8 @@ type
     procedure PublicOrUnlockedCalledMethodReports;
     [Test]
     procedure LocalVariableAndAnonymousMethodAreSilent;
+    [Test]
+    procedure TryEnterWithExitCountsAsLocked;
   end;
 
 implementation
@@ -204,6 +206,16 @@ const
 begin
   Assert.AreEqual(0, Count(CacheUnit('', GuardedTwice + cLocal)));
   Assert.AreEqual(0, Count(CacheUnit('', GuardedTwice + cAnonymous)));
+end;
+
+procedure TFieldLockInconsistentRuleTests.TryEnterWithExitCountsAsLocked;
+const
+  // Fehlalarm aus dem Lauf über Atlas (UsesService): Sperre über "if not TryEnter then Exit".
+  cTry = 'procedure TCache.Reset;'#10'begin'#10'  if not TMonitor.TryEnter(FLock) then'#10'  begin'#10 +
+    '    Exit;'#10'  end;'#10'  try'#10'    if FCount > 0 then'#10'      FCount := 0;'#10'  finally'#10 +
+    '    TMonitor.Exit(FLock);'#10'  end;'#10'end;'#10;
+begin
+  Assert.AreEqual(0, Count(CacheUnit('', GuardedTwice + cTry)));
 end;
 
 initialization

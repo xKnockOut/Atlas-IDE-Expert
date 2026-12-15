@@ -135,39 +135,47 @@ begin
   end;
 end;
 
-/// <summary>Sperre, die die Anweisung AStatement setzt (AMethods = cAcquire) bzw. löst (cRelease); '' sonst.</summary>
-function LockOf(const AText: string; AStatement: TSyntaxNode; const AMethods: array of string;
+/// <summary>Sperre, die der Aufruf ACall setzt (AMethods = cAcquire) bzw. löst (cRelease); '' sonst. ARoutine:
+/// Routine ohne Empfänger mit der Sperre als Argument (EnterCriticalSection).</summary>
+function LockOfCall(const AText: string; const ACall: TMethodCall; const AMethods: array of string;
   const ARoutine: string): string;
 var
-  mCall: TMethodCall;
   mReceiver: string;
 begin
   Result := '';
-  if not TryMethodCall(AStatement, mCall) then
+  if (ACall.Receiver = nil) and SameText(ACall.Method, ARoutine) and (ACall.Call <> nil) and
+    (ACall.Call.ChildCount = 2) then
+  begin
+    Exit(LockName(AText, ACall.Call[1]));
+  end;
+  if (ACall.Receiver = nil) or not MatchText(ACall.Method, AMethods) then
   begin
     Exit;
   end;
-  if (mCall.Receiver = nil) and SameText(mCall.Method, ARoutine) and (mCall.Call <> nil) and
-    (mCall.Call.ChildCount = 2) then
-  begin
-    Exit(LockName(AText, mCall.Call[1]));
-  end;
-  if (mCall.Receiver = nil) or not MatchText(mCall.Method, AMethods) then
-  begin
-    Exit;
-  end;
-  mReceiver := LockName(AText, mCall.Receiver);
+  mReceiver := LockName(AText, ACall.Receiver);
   // Auch unit-qualifiziert (System.TMonitor); der Vergleich über das Ende bleibt unter FPC gleich.
   if SameText(mReceiver, 'TMonitor') or EndsText('.TMonitor', mReceiver) then
   begin
-    if (mCall.Call <> nil) and (mCall.Call.ChildCount >= 2) then
+    if (ACall.Call <> nil) and (ACall.Call.ChildCount >= 2) then
     begin
-      Result := LockName(AText, mCall.Call[1]);
+      Result := LockName(AText, ACall.Call[1]);
     end;
   end
   else
   begin
     Result := mReceiver;
+  end;
+end;
+
+function LockOf(const AText: string; AStatement: TSyntaxNode; const AMethods: array of string;
+  const ARoutine: string): string;
+var
+  mCall: TMethodCall;
+begin
+  Result := '';
+  if TryMethodCall(AStatement, mCall) then
+  begin
+    Result := LockOfCall(AText, mCall, AMethods, ARoutine);
   end;
 end;
 
@@ -179,6 +187,40 @@ end;
 function ReleasedLock(const AText: string; AStatement: TSyntaxNode): string;
 begin
   Result := LockOf(AText, AStatement, cRelease, 'LeaveCriticalSection');
+end;
+
+/// <summary>Sperre aus "if not X.TryEnter then Exit;" bzw. TMonitor.TryEnter(X), TryAcquire: Danach ist sie gesetzt.
+/// </summary>
+function TryEnterLock(const AText: string; AStatement: TSyntaxNode): string;
+var
+  mCondition, mThen: TSyntaxNode;
+  mCall: TMethodCall;
+begin
+  Result := '';
+  if (AStatement.Kind <> TSyntaxKind.IfStatement) or (AStatement.ChildCount <> 2) then
+  begin
+    Exit;
+  end;
+  mCondition := AStatement[0];
+  mThen := AStatement[1];
+  if (mThen.Kind = TSyntaxKind.Block) and (mThen.ChildCount = 1) then
+  begin
+    mThen := mThen[0];
+  end;
+  if (mCondition.Kind <> TSyntaxKind.UnaryExpr) or (mCondition.ChildCount <> 1) or
+    not ContainsText(SourceText(AText, mThen), 'Exit') then
+  begin
+    Exit;
+  end;
+  mCall := Default(TMethodCall);
+  mCall.Call := mCondition[0];
+  if (mCall.Call.Kind = TSyntaxKind.Call) and (mCall.Call.ChildCount > 0) and
+    (mCall.Call[0].Kind = TSyntaxKind.MemberAccess) and (mCall.Call[0].ChildCount > 0) then
+  begin
+    mCall.Method := mCall.Call[0].Name;
+    mCall.Receiver := mCall.Call[0][0];
+    Result := LockOfCall(AText, mCall, ['TryEnter', 'TryAcquire'], '');
+  end;
 end;
 
 /// <summary>Löst der finally-Teil des try ATry die Sperre ALock?</summary>
@@ -206,6 +248,10 @@ var
 begin
   Result := ALock;
   mLock := AcquiredLock(AText, AStatement);
+  if mLock = '' then
+  begin
+    mLock := TryEnterLock(AText, AStatement);
+  end;
   if mLock <> '' then
   begin
     Exit(mLock);
