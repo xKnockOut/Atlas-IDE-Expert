@@ -1,0 +1,2 @@
+﻿### Neu
+- Grundlage für den „Atlas-Vergleich“ (#2055): Zwei Stände einer Unit werden nach Typen, Routinen und Methoden statt nach Zeilen verglichen. Je Teil gilt gleich, verschoben, geändert (auch verschoben und geändert), neu, entfernt oder umbenannt (fast gleicher Rumpf unter neuem Namen); Überladungen bleiben über die Parametertypen getrennt, ein nicht parsbarer Stand fällt auf den Zeilenvergleich zurück. Fenster und Befehle in der IDE folgen.
