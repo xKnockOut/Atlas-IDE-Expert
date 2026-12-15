@@ -1742,6 +1742,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Files in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Files.pas',
   Atlas.IDE.Tracker.Issues.Files in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Files.pas',
   Atlas.IDE.Tracker.Issues.Files.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Files.Tests.pas',
+  Atlas.IDE.Tracker.Issues.FinishCheck in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.FinishCheck.pas',
+  Atlas.IDE.Tracker.Issues.FinishCheck.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.FinishCheck.Tests.pas',
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.LocalFiles.pas',
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests.pas',
   Atlas.IDE.Tracker.Issues.Connections in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Connections.pas',
