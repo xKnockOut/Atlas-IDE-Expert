@@ -159,6 +159,12 @@
                 "description": "Bei commented-out-code (#942): so viele aufeinanderfolgende Kommentarzeilen mit Code meldet die Regel; Vorgabe 3. Bei duplicate-routine-body: Mindestzahl der Zeilen eines Rumpfs, kürzere zählen nicht; Vorgabe 6 (gilt auch für --check-duplicates).",
                 "x-description-en": "For commented-out-code (#942): the rule reports this many consecutive comment lines with code; default 3. For duplicate-routine-body: minimum number of lines of a body, shorter ones do not count; default 6 (also applies to --check-duplicates)."
               },
+              "minTokens": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Nur duplicate-routine-body (#3922): Mindestgröße eines Rumpfs in Token für strukturgleiche Kopien (umbenannte lokale Namen und Parameter, andere Literale) bei --check-duplicates=structure; kleinere zählen nicht. Vorgabe 50.",
+                "x-description-en": "Only duplicate-routine-body (#3922): minimum size of a body in tokens for structurally identical copies (renamed local names and parameters, other literals) with --check-duplicates=structure; smaller ones do not count. Default 50."
+              },
               "maxLiteralLength": {
                 "type": "integer",
                 "minimum": 1,

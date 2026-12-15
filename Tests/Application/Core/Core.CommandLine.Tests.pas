@@ -53,6 +53,9 @@ type
     /// <summary>#1356: --timings mit und ohne Datei, unabhängig vom Regelprofil --profile.</summary>
     [Test]
     procedure ReadsTimings;
+    /// <summary>#3922: --check-duplicates mit Modus structure oder identical, sonst Warnung.</summary>
+    [Test]
+    procedure ReadsDuplicatesMode;
     [Test]
     procedure WarnsAboutInvalidLinterValues;
     [Test]
@@ -532,6 +535,26 @@ begin
   Assert.IsFalse(mOptions.FormatDiff);
   Assert.AreEqual<TFindingsFormat>(TFindingsFormat.Json, mOptions.CheckFormat);
   Assert.IsFalse(TCommandLineOptions.Parse([]).FormatCheck);
+end;
+
+procedure TCommandLineOptionsTests.ReadsDuplicatesMode;
+var
+  mOptions: TCommandLineOptions;
+begin
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--check-duplicates']);
+  Assert.IsTrue(mOptions.CheckDuplicates);
+  Assert.IsFalse(mOptions.DuplicatesStructure, 'wortgleich ist Vorgabe');
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--check-duplicates=Structure']);
+  Assert.IsTrue(mOptions.CheckDuplicates);
+  Assert.IsTrue(mOptions.DuplicatesStructure);
+  Assert.AreEqual<NativeInt>(0, Length(mOptions.Warnings));
+  mOptions := TCommandLineOptions.Parse(['--check-duplicates=identical', '--check', 'Src']);
+  Assert.IsFalse(mOptions.DuplicatesStructure);
+  Assert.AreEqual<NativeInt>(0, Length(mOptions.Warnings));
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--check-duplicates=aehnlich']);
+  Assert.IsTrue(mOptions.CheckDuplicates);
+  Assert.AreEqual<NativeInt>(1, Length(mOptions.Warnings));
+  Assert.Contains(mOptions.Warnings[0].Text, 'aehnlich');
 end;
 
 procedure TCommandLineOptionsTests.NamesRunCommand;

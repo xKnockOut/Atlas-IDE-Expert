@@ -68,6 +68,9 @@ type
     procedure MetricsSwitchesOffMetricRules;
     [Test]
     procedure ChecksMetricLimitOption;
+    /// <summary>#3922: minTokens von duplicate-routine-body ist eine Zahl ab 1.</summary>
+    [Test]
+    procedure ChecksMinTokensOption;
     [Test]
     procedure ChecksFactoriesOption;
     [Test]
@@ -856,6 +859,17 @@ begin
   Parse('{"rules": {"loop-runs-at-most-once": {"allowFirstElement": "ja"}}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.Contains(mIssues[0].Message, '"allowFirstElement"');
+end;
+
+procedure TConfigurationParserTests.ChecksMinTokensOption;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  Parse('{"rules": {"duplicate-routine-body": {"minTokens": 80}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Parse('{"rules": {"duplicate-routine-body": {"minTokens": 0}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.Contains(mIssues[0].Message, '"minTokens"');
 end;
 
 procedure TConfigurationParserTests.ChecksMetricLimitOption;
