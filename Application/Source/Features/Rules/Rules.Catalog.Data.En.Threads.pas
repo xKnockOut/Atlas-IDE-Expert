@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnThreads: array[0..304] of string = (
+  cCatalogLinesEnThreads: array[0..318] of string = (
     '{',
     '      "id": "thread-vcl-access",',
     '      "name": "VCL access from a thread",',
@@ -163,6 +163,29 @@ const
     '      "bad": "procedure TOrderWorker.Execute;\nbegin\n  Queue(procedure begin FForm.Caption := ''fertig'' end);\nend;\n\ndestructor TOrderWorker.Destroy;\nbegin\n  FLog.Free;\nend;",',
     '      "good": "procedure TOrderWorker.Execute;\nbegin\n  Queue(procedure begin FForm.Caption := ''fertig'' end);\nend;\n\ndestructor TOrderWorker.Destroy;\nbegin\n  FLog.Free;\n  inherited;\nend;",',
     '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "field-lock-inconsistent",',
+    '      "name": "Field mostly written under a lock, here without",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "threads",',
+    '      "description": "A field is written in methods of its class at least twice under the same lock but elsewhere without a lock; the finding is at the unguarded write. Other threads can change the va' +
+    'lue at the same time: lost counts, damaged lists, access violations. Writes are assignments and Inc/Dec. Locks are TMonitor.Enter/Exit(X) (also on an object from TAtlasSharedLock.New), X.Enter/Leave o' +
+    'r Enter/Exit (TCriticalSection, TSpinLock), X.Acquire/Release, X.BeginRead/EndRead and X.BeginWrite/EndWrite (TMultiReadExclusiveWriteSynchronizer, TLightweightMREW), X.Lock/Unlock and EnterCriticalSe' +
+    'ction/LeaveCriticalSection(X), also if not TryEnter(X) then Exit; the region reaches from the lock to the release in the same statement list or in the finally part of a following try. Constructors, de' +
+    'structors, class methods, AfterConstruction and BeforeDestruction do not count (no other thread sees the object yet or any more). A private method that the class calls only under the same lock counts ' +
+    'as guarded. A field with the comment // lock-free: <reason> at its declaration stays silent. Anonymous methods, local routines, locks in base classes and through helper objects are not considered. Med' +
+    'ium confidence.",',
+    '      "bad": "procedure TCache.Add;\nbegin\n  System.TMonitor.Enter(FLock);\n  try\n    Inc(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Remove;\nbegin\n  Sy' +
+    'stem.TMonitor.Enter(FLock);\n  try\n    Dec(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Reset;\nbegin\n  FCount := 0;\nend;",',
+    '      "good": "procedure TCache.Add;\nbegin\n  System.TMonitor.Enter(FLock);\n  try\n    Inc(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Remove;\nbegin\n  S' +
+    'ystem.TMonitor.Enter(FLock);\n  try\n    Dec(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Reset;\nbegin\n  System.TMonitor.Enter(FLock);\n  try\n    FCount :' +
+    '= 0;\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;",',
+    '      "safeFix": false,',
+    '      "profiles": [',
+    '        "strict"',
+    '      ]',
     '    },',
     '{',
     '      "id": "blocking-call-in-main-thread",',

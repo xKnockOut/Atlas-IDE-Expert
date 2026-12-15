@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeThreads: array[0..139] of string = (
+  cCatalogLinesDeThreads: array[0..144] of string = (
     '{',
     '      "id": "thread-vcl-access",',
     '      "name": "VCL-Zugriff aus einem Thread",',
@@ -95,6 +95,17 @@ const
     'read.RemoveQueuedEvents(FWorker)) und eine andere Unit des Projekts, die Klasse und RemoveQueuedEvents nennt (Index mit index.usages). Synchronize wartet und wird nicht gemeldet; Queue(nil, …) meldet ' +
     'queue-nil-in-package; eine eigene Methode namens Queue zählt nicht. Sicherheit hoch; niedrig, wenn ein Vorfahr aus einer anderen Unit die Einträge entfernen könnte. Korrektur: RemoveQueuedEvents(Self)' +
     ' im Destruktor vor inherited ergänzen (legt den Destruktor hinter dem letzten Konstruktor an, wenn er fehlt; nicht bei eingebetteten Klassen)."',
+    '    },',
+    '{',
+    '      "id": "field-lock-inconsistent",',
+    '      "name": "Feld meist unter Sperre geschrieben, hier ohne",',
+    '      "description": "Ein Feld wird in Methoden seiner Klasse mindestens zweimal unter derselben Sperre geschrieben, an anderer Stelle aber ohne Sperre; der Befund steht an der ungeschützten Schreibst' +
+    'elle. Andere Threads können den Wert gleichzeitig ändern: verlorene Zählungen, beschädigte Listen, Zugriffsverletzungen. Schreibstellen sind Zuweisungen und Inc/Dec. Sperren sind TMonitor.Enter/Exit(X' +
+    ') (auch auf einem Objekt aus TAtlasSharedLock.New), X.Enter/Leave bzw. Enter/Exit (TCriticalSection, TSpinLock), X.Acquire/Release, X.BeginRead/EndRead und X.BeginWrite/EndWrite (TMultiReadExclusiveWr' +
+    'iteSynchronizer, TLightweightMREW), X.Lock/Unlock sowie EnterCriticalSection/LeaveCriticalSection(X), auch if not TryEnter(X) then Exit; der Bereich reicht von der Sperre bis zur Freigabe in derselben' +
+    ' Anweisungsliste oder im finally-Teil eines folgenden try. Konstruktoren, Destruktoren, Klassenmethoden, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread sieht das O' +
+    'bjekt). Eine private Methode, die die Klasse nur unter derselben Sperre aufruft, gilt als geschützt. Ein Feld mit dem Kommentar // lock-free: <Grund> an seiner Deklaration bleibt still. Anonyme Method' +
+    'en, lokale Routinen, Sperren in Basisklassen und über Hilfsobjekte werden nicht betrachtet. Sicherheit mittel."',
     '    },',
     '{',
     '      "id": "blocking-call-in-main-thread",',

@@ -10,7 +10,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 |---|---|
 | [Fehler finden](#gruppe-find-bugs) | 107 |
 | [Exceptions](#gruppe-exceptions) | 9 |
-| [Threads](#gruppe-threads) | 18 |
+| [Threads](#gruppe-threads) | 19 |
 | [Datenbank](#gruppe-database) | 7 |
 | [Compiler vorab](#gruppe-compiler) | 101 |
 | [Robustheit und Muster](#gruppe-robustness) | 16 |
@@ -167,6 +167,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`processmessages-in-loop`](#processmessages-in-loop) | Application.ProcessMessages in Schleifen | Code Smell | Hinweis |
 | [`queue-nil-in-package`](#queue-nil-in-package) | TThread.Queue(nil, …) in einem Package | Bug | Warnung |
 | [`queue-without-remove`](#queue-without-remove) | Thread reiht ein, entfernt die Einträge aber nie | Bug | Warnung |
+| [`field-lock-inconsistent`](#field-lock-inconsistent) | Feld meist unter Sperre geschrieben, hier ohne | Bug | Warnung |
 | [`blocking-call-in-main-thread`](#blocking-call-in-main-thread) | Blockierender Aufruf im Hauptthread | Code Smell | Warnung |
 | [`thread-loop-without-terminated`](#thread-loop-without-terminated) | Thread-Schleife ohne Terminated | Bug | Warnung |
 | [`anonymous-thread-not-started`](#anonymous-thread-not-started) | Anonymer Thread nie gestartet | Bug | Warnung |
@@ -5606,6 +5607,78 @@ destructor TOrderWorker.Destroy;
 begin
   FLog.Free;
   inherited;
+end;
+```
+
+<a id="field-lock-inconsistent"></a>
+### field-lock-inconsistent
+
+**Feld meist unter Sperre geschrieben, hier ohne** · Bug · Warnung · Gruppe Threads
+
+Ein Feld wird in Methoden seiner Klasse mindestens zweimal unter derselben Sperre geschrieben, an anderer Stelle aber ohne Sperre; der Befund steht an der ungeschützten Schreibstelle. Andere Threads können den Wert gleichzeitig ändern: verlorene Zählungen, beschädigte Listen, Zugriffsverletzungen. Schreibstellen sind Zuweisungen und Inc/Dec. Sperren sind TMonitor.Enter/Exit(X) (auch auf einem Objekt aus TAtlasSharedLock.New), X.Enter/Leave bzw. Enter/Exit (TCriticalSection, TSpinLock), X.Acquire/Release, X.BeginRead/EndRead und X.BeginWrite/EndWrite (TMultiReadExclusiveWriteSynchronizer, TLightweightMREW), X.Lock/Unlock sowie EnterCriticalSection/LeaveCriticalSection(X), auch if not TryEnter(X) then Exit; der Bereich reicht von der Sperre bis zur Freigabe in derselben Anweisungsliste oder im finally-Teil eines folgenden try. Konstruktoren, Destruktoren, Klassenmethoden, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread sieht das Objekt). Eine private Methode, die die Klasse nur unter derselben Sperre aufruft, gilt als geschützt. Ein Feld mit dem Kommentar // lock-free: <Grund> an seiner Deklaration bleibt still. Anonyme Methoden, lokale Routinen, Sperren in Basisklassen und über Hilfsobjekte werden nicht betrachtet. Sicherheit mittel.
+
+Experimentell: Die Regel läuft nur im Profil `strict` oder wenn sie unter `rules` einen Schweregrad bekommt.
+
+Mit Treffer:
+
+```pascal
+procedure TCache.Add;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    Inc(FCount);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TCache.Remove;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    Dec(FCount);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TCache.Reset;
+begin
+  FCount := 0;
+end;
+```
+
+Richtig:
+
+```pascal
+procedure TCache.Add;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    Inc(FCount);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TCache.Remove;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    Dec(FCount);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TCache.Reset;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    FCount := 0;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
 end;
 ```
 
