@@ -1,7 +1,7 @@
 ﻿unit Mcp.Tools.History.Tests;
 
-// Anmeldung von get_symbol_history (#2641): Name und Schema des Werkzeugs, ungültige Argumente als Werkzeugfehler,
-// bevor Einstellungen oder Versionsverwaltung gelesen werden.
+// Anmeldung von get_symbol_history (#2641) und search_history (#2289): Name und Schema des Werkzeugs, ungültige
+// Argumente als Werkzeugfehler, bevor Einstellungen oder Versionsverwaltung gelesen werden.
 
 interface
 
@@ -20,6 +20,10 @@ type
     procedure LimitOutOfRangeIsToolError;
     [Test]
     procedure UnknownFormatIsToolError;
+    [Test]
+    procedure RegistersTextHistoryTool;
+    [Test]
+    procedure TextHistoryArgumentErrors;
   end;
 
 implementation
@@ -43,16 +47,34 @@ begin
   RegisterSymbolHistoryTool(mContext);
 end;
 
-/// <summary>Text der Antwort auf get_symbol_history mit AArguments; AIsError aus isError.</summary>
-function CallText(const AArguments: string; out AIsError: Boolean): string;
+/// <summary>Server nur mit search_history.</summary>
+function NewTextServer: TMcpServer;
+var
+  mContext: TMcpToolContext;
+begin
+  Result := TMcpServer.Create('Atlas', '0');
+  mContext := Default(TMcpToolContext);
+  mContext.Server := Result;
+  RegisterTextHistoryTool(mContext);
+end;
+
+/// <summary>Text der Antwort auf das Werkzeug ATool mit AArguments; AIsError aus isError.</summary>
+function CallToolText(const ATool, AArguments: string; out AIsError: Boolean): string;
 var
   mServer: TMcpServer;
   mParams: TJSONValue;
   mAnswer: TJSONObject;
 begin
-  mServer := NewServer;
+  if ATool = 'search_history' then
+  begin
+    mServer := NewTextServer;
+  end
+  else
+  begin
+    mServer := NewServer;
+  end;
   try
-    mParams := TJSONObject.ParseJSONValue('{"name":"get_symbol_history","arguments":' + AArguments + '}');
+    mParams := TJSONObject.ParseJSONValue('{"name":"' + ATool + '","arguments":' + AArguments + '}');
     try
       mAnswer := mServer.CallTool(mParams);
       try
@@ -67,6 +89,12 @@ begin
   finally
     mServer.Free;
   end;
+end;
+
+/// <summary>Text der Antwort auf get_symbol_history mit AArguments; AIsError aus isError.</summary>
+function CallText(const AArguments: string; out AIsError: Boolean): string;
+begin
+  Result := CallToolText('get_symbol_history', AArguments, AIsError);
 end;
 
 procedure TShellMcpHistoryToolsTests.RegistersToolWithSchema;
@@ -119,6 +147,50 @@ var
   mIsError: Boolean;
 begin
   Assert.Contains(CallText('{"name":"TFoo.Bar","format":"xml"}', mIsError), 'markdown');
+  Assert.IsTrue(mIsError);
+end;
+
+procedure TShellMcpHistoryToolsTests.RegistersTextHistoryTool;
+var
+  mServer: TMcpServer;
+  mListed: TJSONObject;
+  mTool: TJSONValue;
+  mProperties: TJSONObject;
+begin
+  mServer := NewTextServer;
+  try
+    mListed := mServer.ListTools;
+    try
+      Assert.AreEqual(1, Integer(mListed.GetValue<TJSONArray>('tools').Count));
+      mTool := mListed.GetValue<TJSONArray>('tools').Items[0];
+      Assert.AreEqual('search_history', mTool.GetValue<string>('name'));
+      Assert.AreEqual('["text"]', mTool.GetValue<TJSONObject>('inputSchema').GetValue<TJSONArray>('required').ToJSON);
+      mProperties := mTool.GetValue<TJSONObject>('inputSchema').GetValue<TJSONObject>('properties');
+      Assert.AreEqual('["text","word","regex"]', mProperties.GetValue<TJSONObject>('mode').GetValue<TJSONArray>(
+        'enum').ToJSON);
+      Assert.IsNotNull(mProperties.GetValue('path'));
+      Assert.IsNotNull(mProperties.GetValue('ignoreCase'));
+    finally
+      mListed.Free;
+    end;
+  finally
+    mServer.Free;
+  end;
+end;
+
+procedure TShellMcpHistoryToolsTests.TextHistoryArgumentErrors;
+var
+  mIsError: Boolean;
+begin
+  Assert.StartsWith('"text"', CallToolText('search_history', '{"text":""}', mIsError));
+  Assert.IsTrue(mIsError);
+  Assert.StartsWith('"text"', CallToolText('search_history', '{"text":"a\nb"}', mIsError));
+  Assert.IsTrue(mIsError);
+  Assert.StartsWith('"limit"', CallToolText('search_history', '{"text":"Foo","limit":201}', mIsError));
+  Assert.IsTrue(mIsError);
+  Assert.Contains(CallToolText('search_history', '{"text":"Foo","mode":"glob"}', mIsError), 'regex');
+  Assert.IsTrue(mIsError);
+  Assert.Contains(CallToolText('search_history', '{"text":"Foo","format":"xml"}', mIsError), 'markdown');
   Assert.IsTrue(mIsError);
 end;
 

@@ -59,6 +59,7 @@ begin
   RegisterQueryTools(mContext);
   RegisterHotspotTools(mContext);
   RegisterSymbolHistoryTool(mContext);
+  RegisterTextHistoryTool(mContext);
   RegisterStatusTools(mContext);
   RegisterIssueTools(mContext);
 end;

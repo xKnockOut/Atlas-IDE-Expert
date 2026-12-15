@@ -239,6 +239,11 @@
       "contains": "TKundenSuche.Suchen",
       "process": true
     },
+    "search_history": {
+      "arguments": { "text": "TKundenSuche", "limit": 5 },
+      "contains": "TKundenSuche",
+      "process": true
+    },
     "get_unit_dependencies": {
       "arguments": { "unit": "Ref.Formulare.Haupt" },
       "contains": "Ref.Daten.Suche"
