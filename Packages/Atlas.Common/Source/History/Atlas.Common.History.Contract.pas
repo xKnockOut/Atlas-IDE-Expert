@@ -126,6 +126,57 @@ type
     function CachedCount: Integer;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Art der Suche im Verlauf (#2289): Text, ganzes Wort oder regulärer Ausdruck.</summary>
+  TTextHistoryMode = (Text, Word, Regex);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Suche im Verlauf (#2289): Commits, in denen ein Text dazukam oder verschwand.</summary>
+  TTextHistoryQuery = record
+    Text: string;
+    Mode: TTextHistoryMode;
+    IgnoreCase: Boolean;
+    /// <summary>Datei relativ zur Wurzel der Arbeitskopie mit "/"; '' = ganzes Repository.</summary>
+    Path: string;
+    /// <summary>Höchstzahl der Commits (1–200).</summary>
+    Limit: Integer;
+  end;
+
+  /// <summary>Vorkommen des Suchtexts, die ein Commit in einer Datei hinzugefügt bzw. entfernt hat.</summary>
+  TTextHistoryFile = record
+    /// <summary>Pfad relativ zur Wurzel mit "/" (nach dem Commit; bei gelöschten Dateien davor).</summary>
+    Path: string;
+    Added: Integer;
+    Removed: Integer;
+  end;
+
+  /// <summary>Commit, der die Zahl der Vorkommen geändert hat.</summary>
+  TTextHistoryCommit = record
+    Revision: string;
+    Author: string;
+    /// <summary>UTC.</summary>
+    Date: TDateTime;
+    /// <summary>Erste Zeile der Nachricht.</summary>
+    Summary: string;
+    /// <summary>Summe über alle Dateien.</summary>
+    Added: Integer;
+    Removed: Integer;
+    Files: TArray<TTextHistoryFile>;
+    /// <summary>Vorkommen nur zwischen Dateien verschoben: in Summe gleich viele dazu wie weg, in einer Datei
+    /// nicht.</summary>
+    function Moved: Boolean;
+  end;
+
+  /// <summary>Versionsverwaltung der Suche im Verlauf (#2289); nur Git (git log -S bzw. -G). Die Umsetzung des
+  /// Hosts bietet sie zusätzlich zu ISymbolHistoryVcs an (Supports). Startet einen Prozess: nur aus einem
+  /// Arbeitsthread aufrufen.</summary>
+  ITextHistoryVcs = interface
+    ['{7C3E9A14-5B2D-4F81-9E60-2A8D4C1B7F35}']
+    /// <summary>Commits zu AQuery, neueste zuerst, mit den Vorkommen je Datei. False ohne Git, bei ungültiger
+    /// Anfrage oder wenn git scheitert bzw. das Zeitlimit überschreitet.</summary>
+    function TextLog(const AQuery: TTextHistoryQuery; out ACommits: TArray<TTextHistoryCommit>): Boolean;
+  end;
+
   TSymbolHistory = record
   public
     /// <summary>"changed", "introduced", "renamed", "moved".</summary>
@@ -135,6 +186,26 @@ type
   end;
 
 implementation
+
+{ TTextHistoryCommit }
+
+function TTextHistoryCommit.Moved: Boolean;
+var
+  mFile: TTextHistoryFile;
+begin
+  Result := False;
+  if Added <> Removed then
+  begin
+    Exit;
+  end;
+  for mFile in Files do
+  begin
+    if mFile.Added <> mFile.Removed then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
 
 { TSymbolHistoryRequest }
 

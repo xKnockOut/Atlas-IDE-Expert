@@ -378,6 +378,8 @@ uses
   Atlas.Common.Hotspots.Analysis.Tests in 'Common\Hotspots\Atlas.Common.Hotspots.Analysis.Tests.pas',
   Atlas.Common.Hotspots.Service.Tests in 'Common\Hotspots\Atlas.Common.Hotspots.Service.Tests.pas',
   Atlas.Common.History.Similarity.Tests in 'Common\History\Atlas.Common.History.Similarity.Tests.pas',
+  Atlas.Common.History.TextSearch.Tests in 'Common\History\Atlas.Common.History.TextSearch.Tests.pas',
+  Atlas.Common.History.TextReport.Tests in 'Common\History\Atlas.Common.History.TextReport.Tests.pas',
   Atlas.Common.History.StructuredDiff.Tests in 'Common\History\Atlas.Common.History.StructuredDiff.Tests.pas',
   Atlas.Common.History.CoChange.Tests in 'Common\History\Atlas.Common.History.CoChange.Tests.pas',
   Atlas.Common.History.Commits.Tests in 'Common\History\Atlas.Common.History.Commits.Tests.pas',

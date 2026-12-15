@@ -3,7 +3,7 @@
 // Symbolgeschichte mit echtem git (#2641): Ein temporäres Repository mit vier Commits (Routine eingeführt, geändert,
 // in eine neue Unit verschoben und dabei umbenannt, wieder geändert; Dateien mit BOM). Geprüft werden Zeilen,
 // Text je Stand, geänderte Dateien eines Commits und die ganze Geschichte über die Verschiebung. Fehlt git, endet
-// der Test ohne Prüfung.
+// der Test ohne Prüfung. Dazu die Suche im Verlauf (#2289) über dasselbe Repository.
 
 interface
 
@@ -18,6 +18,8 @@ type
     procedure DetectWithoutWorkingCopyGivesReason;
     [Test]
     procedure GitHistoryFollowsMoveAndRename;
+    [Test]
+    procedure GitTextLogCountsOccurrences;
   end;
 
 implementation
@@ -161,6 +163,59 @@ begin
     Assert.AreEqual<TSymbolEventKind>(TSymbolEventKind.Introduced, mResult.Events[3].Kind, 'eingeführt');
     Assert.AreEqual('#1', string.Join(',', mResult.Events[3].Issues));
     Assert.AreEqual<TSymbolHistoryStop>(TSymbolHistoryStop.None, mResult.Stop);
+  finally
+    mVcs := nil;
+    RemoveFolder(mFolder);
+  end;
+end;
+
+/// <summary>Suche nach "Ausgabe(": eingeführt in Alt.pas (#1), nach Neu.pas verschoben (ABC-3).</summary>
+procedure AssertTextLog(const AVcs: ISymbolHistoryVcs);
+var
+  mTexts: ITextHistoryVcs;
+  mQuery: TTextHistoryQuery;
+  mCommits: TArray<TTextHistoryCommit>;
+begin
+  Assert.IsTrue(Supports(AVcs, ITextHistoryVcs, mTexts), 'Git bietet die Suche im Verlauf');
+  mQuery := Default(TTextHistoryQuery);
+  mQuery.Text := 'Ausgabe(';
+  mQuery.Limit := 20;
+  Assert.IsTrue(mTexts.TextLog(mQuery, mCommits));
+  Assert.AreEqual(2, Integer(Length(mCommits)));
+  Assert.IsTrue(mCommits[0].Summary.StartsWith('ABC-3'));
+  Assert.IsTrue(mCommits[0].Moved, 'von Alt.pas nach Neu.pas');
+  Assert.AreEqual(2, Integer(Length(mCommits[0].Files)));
+  Assert.AreEqual(1, mCommits[1].Added);
+  Assert.AreEqual(0, mCommits[1].Removed);
+  mQuery.Path := 'Src/Alt.pas';
+  mQuery.Text := 'ausgabe';
+  mQuery.Mode := TTextHistoryMode.Word;
+  mQuery.IgnoreCase := True;
+  Assert.IsTrue(mTexts.TextLog(mQuery, mCommits));
+  Assert.AreEqual(2, Integer(Length(mCommits)));
+  Assert.AreEqual(1, mCommits[0].Removed, 'aus Alt.pas entfernt');
+  Assert.AreEqual(0, mCommits[0].Added);
+  mQuery.Limit := 0;
+  Assert.IsFalse(mTexts.TextLog(mQuery, mCommits), 'ungültige Anfrage');
+end;
+
+procedure TCoreSymbolHistoryTests.GitTextLogCountsOccurrences;
+var
+  mGit, mFolder, mError: string;
+  mVcs: ISymbolHistoryVcs;
+begin
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  // Ohne git keine Prüfung (wie oben).
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  mFolder := NewFolder;
+  try
+    CommitSteps(TShellPlatformAdapters.CreateVcsRunner(True, nil), mGit, mFolder);
+    Assert.IsTrue(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder,
+      TServerSettings.Default, mVcs, mError), mError);
+    AssertTextLog(mVcs);
   finally
     mVcs := nil;
     RemoveFolder(mFolder);
