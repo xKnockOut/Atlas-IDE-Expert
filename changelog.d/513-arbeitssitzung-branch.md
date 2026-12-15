@@ -1,0 +1,2 @@
+﻿### Neu
+- Grundlage für die „Arbeitssitzung je Branch“ (#513): Atlas kann sich je Projektgruppe und Branch die offenen Dateien in Reihenfolge, die aktive Datei, Cursor, oberste sichtbare Zeile und gefaltete Bereiche merken (Ablage unter `%LOCALAPPDATA%\Atlas\Sessions`, nicht im Repository). Beim Branch-Wechsel wird je nach `off`/`ask`/`auto` nichts getan, nachgefragt oder wiederhergestellt; im neuen Branch fehlende Dateien werden übersprungen, ohne Repository ist die Funktion aus. Einstellung, Befehle und die Anbindung an den Editor folgen.

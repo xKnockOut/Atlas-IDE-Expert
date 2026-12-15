@@ -3270,6 +3270,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Branching\Atlas.IDE.VersionControl.Branching.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Repository.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Branching.Plan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Sessions\Atlas.IDE.VersionControl.Sessions.Model.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Sessions\Atlas.IDE.VersionControl.Sessions.Plan.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Sessions.Model.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Sessions.Plan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Repository\Atlas.IDE.VersionControl.Repository.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Repository.Plan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.pas"/>

@@ -2084,6 +2084,8 @@ Atlas.IDE.Build.OpenBuild.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Plan.Tests
 Atlas.IDE.VersionControl.Repository.Plan.Tests
 Atlas.IDE.VersionControl.Branching.Plan.Tests
+Atlas.IDE.VersionControl.Sessions.Model.Tests
+Atlas.IDE.VersionControl.Sessions.Plan.Tests
 Atlas.IDE.Analysis.UnitRelations.Plan.Tests
 Atlas.IDE.Analysis.UnitRelations.InterfaceCost.Tests
 Atlas.IDE.Analysis.UnitRelations.Model.Tests
