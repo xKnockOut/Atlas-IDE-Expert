@@ -1,0 +1,357 @@
+﻿unit Atlas.Common.Sbom.KnownLibraries;
+
+// Paketkennungen der Komponenten einer Stückliste für den Abgleich mit Schwachstellen-Datenbanken (#3616). In
+// Delphi-Programmen stecken die bekannten Lücken meist in mitgelieferten C-Bibliotheken: Die Tabelle ordnet DLLs
+// (OpenSSL, SQLite, MySQL-Client, libpq) nach Dateiname und Dateiversion dem Git-Repository und Tag ihres Quelltexts
+// zu (OSV.dev kennt diese Bibliotheken nur so, nicht über Package-URLs). Bibliotheken mit Package-URL aus
+// sbom.components gehen mit ihrer Version hinaus. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates
+// (OpenSSL 1.0.2), das auch ohne Treffer in der Datenbank zählt.
+
+interface
+
+uses
+  Atlas.Common.Sbom.Contract;
+
+type
+  TSbomKnownLibraries = class
+  public
+    /// <summary>Paketkennung von AComponent: Package-URL mit Version, sonst eine bekannte DLL mit lesbarer
+    /// Dateiversion; False ohne (unbekannte Datei, keine Version).</summary>
+    class function TryIdentify(const AComponent: TSbomComponent; out APackage: TSbomPackageId): Boolean; static;
+    /// <summary>Lebensende der Fassung von APackage, wenn es am Tag ANow schon erreicht ist; sonst Branch = ''.
+    /// </summary>
+    class function EndOfLife(const APackage: TSbomPackageId; ANow: TDateTime): TSbomEndOfLife; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Wie aus der Dateiversion Version und Tag werden: OpenSSL bis 1.1.1 mit Buchstaben (1.0.2.21 =
+  /// 1.0.2u), drei Stellen (3.0.7), drei oder vier Stellen (SQLite 3.7.6.3), libpq (12.0.5 = 12.5, 9.6.20).</summary>
+  TVersionScheme = (OpenSslLetter, Dotted, Dotted4, Postgres);
+
+  TKnownLibrary = record
+    /// <summary>Dateinamen in Kleinbuchstaben, je mit | umschlossen.</summary>
+    Files: string;
+    Product: string;
+    Repository: string;
+    TagPrefix: string;
+    Scheme: TVersionScheme;
+  end;
+
+  TKnownEndOfLife = record
+    Product: string;
+    Branch: string;
+    /// <summary>Erster Tag ohne öffentliche Updates, yyyy-mm-dd.</summary>
+    Since: string;
+  end;
+
+{$SCOPEDENUMS OFF}
+
+const
+  cOpenSsl = 'OpenSSL';
+  cOpenSslRepository = 'https://github.com/openssl/openssl';
+  cMySql = 'MySQL';
+  cPostgres = 'PostgreSQL';
+  cLetters = 'abcdefghijklmnopqrstuvwxyz';
+  cPostgresNewScheme = 10;
+  /// <summary>Stellen einer Version ohne Build (Haupt-, Neben- und Fehlerversion).</summary>
+  cReleaseParts = 3;
+
+  cLibraries: array[0..5] of TKnownLibrary = (
+    (Files: '|libeay32.dll|ssleay32.dll|'; Product: cOpenSsl; Repository: cOpenSslRepository;
+      TagPrefix: 'OpenSSL_'; Scheme: TVersionScheme.OpenSslLetter),
+    (Files: '|libcrypto-1_1.dll|libcrypto-1_1-x64.dll|libssl-1_1.dll|libssl-1_1-x64.dll|'; Product: cOpenSsl;
+      Repository: cOpenSslRepository; TagPrefix: 'OpenSSL_'; Scheme: TVersionScheme.OpenSslLetter),
+    (Files: '|libcrypto-3.dll|libcrypto-3-x64.dll|libssl-3.dll|libssl-3-x64.dll|'; Product: cOpenSsl;
+      Repository: cOpenSslRepository; TagPrefix: 'openssl-'; Scheme: TVersionScheme.Dotted),
+    (Files: '|sqlite3.dll|'; Product: 'SQLite'; Repository: 'https://github.com/sqlite/sqlite';
+      TagPrefix: 'version-'; Scheme: TVersionScheme.Dotted4),
+    (Files: '|libmysql.dll|'; Product: cMySql; Repository: 'https://github.com/mysql/mysql-server';
+      TagPrefix: 'mysql-'; Scheme: TVersionScheme.Dotted),
+    (Files: '|libpq.dll|'; Product: cPostgres; Repository: 'https://github.com/postgres/postgres';
+      TagPrefix: 'REL'; Scheme: TVersionScheme.Postgres));
+
+  // Lebensende laut Hersteller; bei unsicherem Tag der Erste des Folgemonats (die Aussage bleibt wahr).
+  cEndOfLife: array[0..22] of TKnownEndOfLife = (
+    (Product: cOpenSsl; Branch: '0.9.8'; Since: '2016-01-01'),
+    (Product: cOpenSsl; Branch: '1.0.0'; Since: '2016-01-01'),
+    (Product: cOpenSsl; Branch: '1.0.1'; Since: '2017-01-01'),
+    (Product: cOpenSsl; Branch: '1.0.2'; Since: '2020-01-01'),
+    (Product: cOpenSsl; Branch: '1.1.0'; Since: '2019-09-12'),
+    (Product: cOpenSsl; Branch: '1.1.1'; Since: '2023-09-12'),
+    (Product: cOpenSsl; Branch: '3.0'; Since: '2026-09-08'),
+    (Product: cOpenSsl; Branch: '3.1'; Since: '2025-03-15'),
+    (Product: cOpenSsl; Branch: '3.2'; Since: '2025-11-24'),
+    (Product: cOpenSsl; Branch: '3.3'; Since: '2026-04-10'),
+    (Product: cOpenSsl; Branch: '3.4'; Since: '2026-10-23'),
+    (Product: cMySql; Branch: '5.5'; Since: '2019-01-01'),
+    (Product: cMySql; Branch: '5.6'; Since: '2021-03-01'),
+    (Product: cMySql; Branch: '5.7'; Since: '2023-11-01'),
+    (Product: cPostgres; Branch: '9.3'; Since: '2018-12-01'),
+    (Product: cPostgres; Branch: '9.4'; Since: '2020-03-01'),
+    (Product: cPostgres; Branch: '9.5'; Since: '2021-03-01'),
+    (Product: cPostgres; Branch: '9.6'; Since: '2021-12-01'),
+    (Product: cPostgres; Branch: '10'; Since: '2022-12-01'),
+    (Product: cPostgres; Branch: '11'; Since: '2023-12-01'),
+    (Product: cPostgres; Branch: '12'; Since: '2024-12-01'),
+    (Product: cPostgres; Branch: '13'; Since: '2025-12-01'),
+    (Product: cPostgres; Branch: '14'; Since: '2026-12-01'));
+
+function IsNumber(const AText: string): Boolean;
+var
+  mChar: Char;
+begin
+  Result := AText <> '';
+  for mChar in AText do
+  begin
+    if not CharInSet(mChar, ['0'..'9']) then
+    begin
+      Exit(False);
+    end;
+  end;
+end;
+
+/// <summary>Teile einer Dateiversion: "1, 0, 2, 21" und "3.45.1 (abc)" werden zu 1|0|2|21 bzw. 3|45|1.</summary>
+function VersionParts(const AVersion: string): TArray<string>;
+var
+  mText: string;
+  mSpace: Integer;
+begin
+  mText := StringReplace(Trim(AVersion), ', ', '.', [rfReplaceAll]);
+  mText := StringReplace(mText, ',', '.', [rfReplaceAll]);
+  mSpace := Pos(' ', mText);
+  if mSpace > 0 then
+  begin
+    mText := Copy(mText, 1, mSpace - 1);
+  end;
+  Result := mText.Split(['.']);
+end;
+
+function AllNumbers(const AParts: TArray<string>; ACount: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(AParts) >= ACount;
+  for mIndex := 0 to ACount - 1 do
+  begin
+    Result := Result and IsNumber(AParts[mIndex]);
+  end;
+end;
+
+/// <summary>Buchstaben der OpenSSL-Ausgabe zur Zahl ANumber: 1 = a, 26 = z, 27 = za.</summary>
+function OpenSslLetters(ANumber: Integer): string;
+begin
+  Result := '';
+  while ANumber > Length(cLetters) do
+  begin
+    Result := Result + cLetters[Length(cLetters)];
+    Dec(ANumber, Length(cLetters));
+  end;
+  if ANumber > 0 then
+  begin
+    Result := Result + cLetters[ANumber];
+  end;
+end;
+
+/// <summary>1.0.2.21 bzw. 1.0.2u zu 1.0.2u; '' ohne lesbare Version.</summary>
+function OpenSslVersion(const AParts: TArray<string>): string;
+var
+  mDigits: string;
+begin
+  if (Length(AParts) < cReleaseParts) or not AllNumbers(AParts, 2) then
+  begin
+    Exit('');
+  end;
+  mDigits := AParts[2];
+  while (mDigits <> '') and not CharInSet(mDigits[Length(mDigits)], ['0'..'9']) do
+  begin
+    Delete(mDigits, Length(mDigits), 1);
+  end;
+  if not IsNumber(mDigits) then
+  begin
+    Exit('');
+  end;
+  Result := AParts[0] + '.' + AParts[1] + '.' + AParts[2];
+  if (mDigits = AParts[2]) and (Length(AParts) > cReleaseParts) and IsNumber(AParts[cReleaseParts]) then
+  begin
+    Result := Result + OpenSslLetters(StrToInt(AParts[cReleaseParts]));
+  end;
+end;
+
+/// <summary>Version und Tag nach APostgres; False ohne lesbare Version.</summary>
+function PostgresVersion(const AParts: TArray<string>; out AVersion, ATag: string): Boolean;
+var
+  mMinor: string;
+begin
+  Result := AllNumbers(AParts, 2);
+  if not Result then
+  begin
+    Exit;
+  end;
+  if StrToInt(AParts[0]) >= cPostgresNewScheme then
+  begin
+    mMinor := AParts[1];
+    if (Length(AParts) > 2) and (mMinor = '0') and IsNumber(AParts[2]) then
+    begin
+      mMinor := AParts[2];
+    end;
+    AVersion := AParts[0] + '.' + mMinor;
+    ATag := '_' + AParts[0] + '_' + mMinor;
+    Exit;
+  end;
+  Result := AllNumbers(AParts, cReleaseParts);
+  if not Result then
+  begin
+    Exit;
+  end;
+  AVersion := AParts[0] + '.' + AParts[1] + '.' + AParts[2];
+  ATag := AParts[0] + '_' + AParts[1] + '_' + AParts[2];
+end;
+
+/// <summary>Drei Stellen (3.0.7.0 = 3.0.7); mit AWithBuild auch eine vierte, wenn sie nicht 0 ist (3.7.6.3).
+/// </summary>
+function DottedVersion(const AParts: TArray<string>; AWithBuild: Boolean; out AVersion: string): Boolean;
+begin
+  AVersion := '';
+  Result := AllNumbers(AParts, cReleaseParts);
+  if not Result then
+  begin
+    Exit;
+  end;
+  AVersion := AParts[0] + '.' + AParts[1] + '.' + AParts[2];
+  if AWithBuild and AllNumbers(AParts, cReleaseParts + 1) and (AParts[cReleaseParts] <> '0') then
+  begin
+    AVersion := AVersion + '.' + AParts[cReleaseParts];
+  end;
+end;
+
+/// <summary>Version (1.0.2u) und Tag ohne Präfix (1_0_2u) nach dem Schema von ALibrary.</summary>
+function VersionOf(const ALibrary: TKnownLibrary; const AFileVersion: string; out AVersion, ATag: string): Boolean;
+var
+  mParts: TArray<string>;
+begin
+  mParts := VersionParts(AFileVersion);
+  case ALibrary.Scheme of
+    TVersionScheme.OpenSslLetter:
+      begin
+        AVersion := OpenSslVersion(mParts);
+        ATag := StringReplace(AVersion, '.', '_', [rfReplaceAll]);
+        Result := AVersion <> '';
+      end;
+    TVersionScheme.Postgres:
+      begin
+        Result := PostgresVersion(mParts, AVersion, ATag);
+      end;
+  else
+    begin
+      Result := DottedVersion(mParts, ALibrary.Scheme = TVersionScheme.Dotted4, AVersion);
+      ATag := AVersion;
+    end;
+  end;
+end;
+
+function TryLibrary(const AComponent: TSbomComponent; out APackage: TSbomPackageId): Boolean;
+var
+  mLibrary: TKnownLibrary;
+  mVersion, mTag: string;
+begin
+  for mLibrary in cLibraries do
+  begin
+    if Pos('|' + LowerCase(AComponent.Name) + '|', mLibrary.Files) = 0 then
+    begin
+      Continue;
+    end;
+    Result := VersionOf(mLibrary, AComponent.Version, mVersion, mTag);
+    if Result then
+    begin
+      APackage.Repository := mLibrary.Repository;
+      APackage.Tag := mLibrary.TagPrefix + mTag;
+      APackage.Product := mLibrary.Product;
+      APackage.Version := mVersion;
+    end;
+    Exit;
+  end;
+  Result := False;
+end;
+
+/// <summary>APurl mit der Version vor Qualifiern (?…) und Unterpfad (#…), wenn sie noch keine hat.</summary>
+function PurlWithVersion(const APurl, AVersion: string): string;
+var
+  mEnd: Integer;
+begin
+  if Pos('@', APurl) > 0 then
+  begin
+    Exit(APurl);
+  end;
+  if AVersion = '' then
+  begin
+    Exit('');
+  end;
+  mEnd := Pos('?', APurl);
+  if mEnd = 0 then
+  begin
+    mEnd := Pos('#', APurl);
+  end;
+  if mEnd = 0 then
+  begin
+    mEnd := Length(APurl) + 1;
+  end;
+  Result := Copy(APurl, 1, mEnd - 1) + '@' + AVersion + Copy(APurl, mEnd, MaxInt);
+end;
+
+function DateOf(const AIso: string): TDateTime;
+var
+  mParts: TArray<string>;
+begin
+  mParts := AIso.Split(['-']);
+  Result := EncodeDate(StrToInt(mParts[0]), StrToInt(mParts[1]), StrToInt(mParts[2]));
+end;
+
+/// <summary>AVersion gehört zur Fassung ABranch: 1.0.2u zu 1.0.2, 12.5 zu 12, aber 1.0.20 nicht zu 1.0.2.</summary>
+function InBranch(const AVersion, ABranch: string): Boolean;
+begin
+  Result := AVersion.StartsWith(ABranch) and ((Length(AVersion) = Length(ABranch)) or
+    not CharInSet(AVersion[Length(ABranch) + 1], ['0'..'9']));
+end;
+
+{ TSbomKnownLibraries }
+
+class function TSbomKnownLibraries.TryIdentify(const AComponent: TSbomComponent;
+  out APackage: TSbomPackageId): Boolean;
+begin
+  APackage := Default(TSbomPackageId);
+  if AComponent.Purl <> '' then
+  begin
+    APackage.Purl := PurlWithVersion(Trim(AComponent.Purl), Trim(AComponent.Version));
+    Result := APackage.Purl <> '';
+  end
+  else
+  begin
+    Result := TryLibrary(AComponent, APackage);
+  end;
+end;
+
+class function TSbomKnownLibraries.EndOfLife(const APackage: TSbomPackageId; ANow: TDateTime): TSbomEndOfLife;
+var
+  mEnd: TKnownEndOfLife;
+begin
+  Result := Default(TSbomEndOfLife);
+  for mEnd in cEndOfLife do
+  begin
+    if (mEnd.Product = APackage.Product) and InBranch(APackage.Version, mEnd.Branch) and
+      (ANow >= DateOf(mEnd.Since)) then
+    begin
+      Result.Branch := mEnd.Product + ' ' + mEnd.Branch;
+      Result.Since := DateOf(mEnd.Since);
+      Exit;
+    end;
+  end;
+end;
+
+end.

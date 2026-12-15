@@ -224,6 +224,74 @@ type
     Pattern: string;
   end;
 
+  /// <summary>Schweregrad einer bekannten Sicherheitslücke (#3616) nach CVSS 3 bzw. der Angabe der Datenbank;
+  /// Unknown ohne Angabe.</summary>
+  TSbomSeverity = (Unknown, Low, Medium, High, Critical);
+
+  /// <summary>Eine bekannte Sicherheitslücke einer Komponente (#3616).</summary>
+  TSbomVulnerability = record
+    /// <summary>Kennung in der Datenbank (CVE-2023-0286, GHSA-…).</summary>
+    Id: string;
+    /// <summary>Kurzbeschreibung aus der Datenbank (englisch); '' ohne.</summary>
+    Summary: string;
+    Severity: TSbomSeverity;
+  end;
+
+  /// <summary>Paketkennung einer Komponente für den Abgleich (#3616). Nur Purl bzw. Repository und Tag gehen
+  /// hinaus, nie Pfade, Namen des Projekts oder Quelltext.</summary>
+  TSbomPackageId = record
+    /// <summary>Package-URL mit Version (pkg:github/pyscripter/synedit@2.1.6); '' bei Repository und Tag.</summary>
+    Purl: string;
+    /// <summary>Git-Repository des Quelltexts (https://github.com/openssl/openssl); '' bei Purl.</summary>
+    Repository: string;
+    /// <summary>Tag der Version in Repository (OpenSSL_1_0_2u); '' bei Purl.</summary>
+    Tag: string;
+    /// <summary>Produkt (OpenSSL), '' bei Purl.</summary>
+    Product: string;
+    /// <summary>Version des Produkts (1.0.2u); '' bei Purl.</summary>
+    Version: string;
+  end;
+
+  /// <summary>Lebensende einer Fassung ohne öffentliche Updates (#3616), z. B. OpenSSL 1.0.2.</summary>
+  TSbomEndOfLife = record
+    /// <summary>Produkt und Fassung (OpenSSL 1.0.2); '' = kein bekanntes Lebensende.</summary>
+    Branch: string;
+    /// <summary>Erster Tag ohne öffentliche Updates.</summary>
+    Since: TDateTime;
+  end;
+
+  /// <summary>Stand des Abgleichs einer Komponente: abgefragt oder die Abfrage schlug fehl.</summary>
+  TSbomCheckState = (Checked, Failed);
+
+  /// <summary>Abgleich einer Komponente mit Paketkennung (#3616).</summary>
+  TSbomComponentCheck = record
+    /// <summary>Name und Version der Komponente in der Stückliste (libeay32.dll, 1.0.2.21).</summary>
+    Component: string;
+    ComponentVersion: string;
+    Package: TSbomPackageId;
+    State: TSbomCheckState;
+    /// <summary>Grund bei Failed (kein Netz, Antwort nicht lesbar).</summary>
+    Error: string;
+    /// <summary>Treffer, nach Schweregrad (höchster zuerst) und Kennung sortiert.</summary>
+    Vulnerabilities: TArray<TSbomVulnerability>;
+    EndOfLife: TSbomEndOfLife;
+  end;
+
+  /// <summary>Ergebnis des Abgleichs einer Stückliste (#3616).</summary>
+  TSbomVulnerabilityReport = record
+    /// <summary>Je Komponente mit Paketkennung ein Eintrag, in der Reihenfolge der Stückliste.</summary>
+    Checks: TArray<TSbomComponentCheck>;
+    /// <summary>Zahl aller Komponenten der Stückliste.</summary>
+    Components: Integer;
+  end;
+
+  /// <summary>Netzzugriff für den Abgleich (#3616): POST mit JSON. Vom Host, damit Tests ohne Netz laufen.</summary>
+  ISbomHttp = interface
+    ['{3F7C2A18-9B4E-4D61-A0C5-7E92B1D84F36}']
+    /// <summary>Schickt ABody an AUrl; False mit Grund in AError, wenn keine Antwort kam.</summary>
+    function Post(const AUrl, ABody: string; out AResponse, AError: string): Boolean;
+  end;
+
 implementation
 
 { TSbomNotes }

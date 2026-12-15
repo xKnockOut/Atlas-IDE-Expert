@@ -382,7 +382,7 @@ begin
     '--check-duplicates', '--write-instructions', '--check-instructions', '--doc-coverage', '--doc-serve', '--doc-port',
     '--leak-gaps', '--rule-gaps', '--rule-gaps-store', '--resolve-address', '--base', '--check-ci', '--since',
     '--packages',
-    '--sbom', '--sbom-format', '--config', '--platform', '--map', '--index-coverage',
+    '--sbom', '--sbom-format', '--config', '--platform', '--map', '--vulnerabilities', '--index-coverage',
     '--index-verify', '--index-verify-report', '--no-findings-cache', '--verify-findings-cache');
 end;
 

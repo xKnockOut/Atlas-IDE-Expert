@@ -558,6 +558,7 @@
         <DCCReference Include="Source\Adapters\Adapters.Lsp.Sbom.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Files.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Repository.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Sbom.Http.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.DeadCode.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Conventions.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Configuration.pas"/>

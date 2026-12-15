@@ -459,6 +459,10 @@
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Format.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Details.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Problems.Tests.pas"/>
+        <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Cvss.Tests.pas"/>
+        <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.KnownLibraries.Tests.pas"/>
+        <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Osv.Tests.pas"/>
+        <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Vulnerabilities.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Usage.Tests.pas"/>
         <DCCReference Include="Common\Licenses\Atlas.Common.Licenses.Tests.pas"/>
         <DCCReference Include="Common\Licenses\Atlas.Common.Licenses.Policy.Tests.pas"/>
@@ -4938,6 +4942,7 @@
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Sbom.Files.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Sbom.Repository.pas"/>
+        <DCCReference Include="..\Application\Source\Adapters\Adapters.Sbom.Http.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.DeadCode.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.BulkFix.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.TextChecks.Tests.pas"/>
@@ -4952,6 +4957,7 @@
         <DCCReference Include="Application\Adapters\Adapters.Lsp.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Sbom.Files.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Sbom.Repository.Tests.pas"/>
+        <DCCReference Include="Application\Adapters\Adapters.Sbom.Http.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.DeadCode.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.Conventions.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.Conventions.Tests.pas"/>
