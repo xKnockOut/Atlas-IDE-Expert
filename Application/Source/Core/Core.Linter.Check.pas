@@ -112,6 +112,9 @@ type
     /// </summary>
     function NeedsIndex: Boolean;
     procedure AddAbsentFiles;
+    /// <summary>Befunde co-change-missing (#3921) aus coChange gegen die geänderten Dateien von --changed/--diff;
+    /// ohne Basis nur ein Hinweis.</summary>
+    procedure AddCoChange;
     function WriteBaseline: Integer;
     function Render: string;
     procedure FinishTimings(AElapsedMs: Int64);
@@ -143,6 +146,7 @@ uses
   Atlas.Common.Findings.BulkFix,
   Atlas.Common.Findings.Output.Ci,
   Atlas.Common.Diagnostics.ServerActivity,
+  Atlas.Common.History.CoChange,
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files,
@@ -481,6 +485,31 @@ begin
   end;
 end;
 
+procedure TLinterCheck.AddCoChange;
+var
+  mFile, mKept: TCheckedFile;
+begin
+  if (Length(FSettings.CoChange) = 0) or FOptions.SuppressionStats or FOptions.SuppressionPatterns or
+    FOptions.Metrics or FOptions.Todos then
+  begin
+    Exit;
+  end;
+  if FGit = nil then
+  begin
+    TLinterOutput.Error(TCoChange.NoBaseNotice);
+    Exit;
+  end;
+  for mFile in TCoChange.CheckedFiles(FSettings.CoChange, FRulesRoot, FGit.Files) do
+  begin
+    mKept := mFile;
+    mKept.Findings := FFilter.Apply(mFile.Findings);
+    if Length(mKept.Findings) > 0 then
+    begin
+      FFiles := FFiles + [mKept];
+    end;
+  end;
+end;
+
 function TLinterCheck.WriteBaseline: Integer;
 var
   mUpdate: TBaselineUpdate;
@@ -670,6 +699,7 @@ begin
     Exit(WriteBaseline);
   end;
   AddAbsentFiles;
+  AddCoChange;
   mOutput := Render;
   FinishTimings(mWatch.ElapsedMilliseconds);
   TLinterOutput.Write(FOptions, mOutput);
