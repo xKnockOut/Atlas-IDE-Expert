@@ -25,15 +25,102 @@ type
     /// ein Reiter, eine Leiste oder der Desktop das Fenster wieder zeigt.</summary>
     [Test]
     procedure PaintedOnlyWhenVisible;
+    /// <summary>Gleiche Zeilen noch einmal: keine Nachricht an die Liste. Neufüllen kostete je Zeile mehrere, und
+    /// jede läuft durch die Hooks aller Module (Hänger über 1 s beim Tippen in großen Formularen).</summary>
+    [Test]
+    procedure SameRowsTouchNothing;
+    /// <summary>Nur die Zeilenzahl eines Handlers geändert: Einträge bleiben, die Spalte zeigt den neuen Wert.
+    /// </summary>
+    [Test]
+    procedure ChangedRowUpdatesInPlace;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  Winapi.Windows,
+  Winapi.CommCtrl,
   Vcl.Controls,
   Vcl.Forms,
   Vcl.Graphics,
+  Vcl.ComCtrls,
+  Atlas.IDE.Designer.Forms.Contract.EventMap,
   Atlas.IDE.Designer.Forms.Hosting.EventFrame;
+
+var
+  ListMessages: Integer;
+  ListHook: HHOOK;
+
+/// <summary>Zählt Nachrichten, die Einträge einer Liste anlegen, ändern oder löschen, im Hauptthread.</summary>
+function CountListMessages(ACode: Integer; AWParam: WPARAM; ALParam: LPARAM): LRESULT; stdcall;
+var
+  mMessage: UINT;
+begin
+  if ACode = HC_ACTION then
+  begin
+    mMessage := PCWPStruct(ALParam).message;
+    if (mMessage = LVM_INSERTITEM) or (mMessage = LVM_SETITEM) or (mMessage = LVM_SETITEMTEXT) or
+      (mMessage = LVM_DELETEITEM) or (mMessage = LVM_DELETEALLITEMS) then
+    begin
+      Inc(ListMessages);
+    end;
+  end;
+  Result := CallNextHookEx(ListHook, ACode, AWParam, ALParam);
+end;
+
+function ListOf(AParent: TWinControl): TListView;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  mIndex := 0;
+  while (Result = nil) and (mIndex < AParent.ControlCount) do
+  begin
+    if AParent.Controls[mIndex] is TListView then
+    begin
+      Result := TListView(AParent.Controls[mIndex]);
+    end
+    else if AParent.Controls[mIndex] is TWinControl then
+    begin
+      Result := ListOf(TWinControl(AParent.Controls[mIndex]));
+    end;
+    Inc(mIndex);
+  end;
+end;
+
+function EventRows(ACount: Integer): TArray<TAtlasEventRow>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, ACount);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := Default(TAtlasEventRow);
+    Result[mIndex].Component := 'Button' + IntToStr(mIndex);
+    Result[mIndex].ClassName := 'TButton';
+    Result[mIndex].Event := 'OnClick';
+    Result[mIndex].Handler := 'Button' + IntToStr(mIndex) + 'Click';
+    Result[mIndex].Lines := 3;
+    Result[mIndex].UseCount := 1;
+  end;
+end;
+
+function NoFinding(ARow: TAtlasEventRow): string;
+begin
+  Result := '';
+end;
+
+/// <summary>Frame mit Fenster auf AHost.</summary>
+function NewFrame(AHost: TForm): TAtlasEventFrame;
+begin
+  AHost.SetBounds(0, 0, 400, 300);
+  Result := TAtlasEventFrame.Create(AHost);
+  Result.Parent := AHost;
+  Result.Align := alClient;
+  AHost.HandleNeeded;
+end;
 
 { TAtlasEventFrameTests }
 
@@ -106,6 +193,76 @@ begin
   finally
     mHost.Free;
   end;
+end;
+
+procedure TAtlasEventFrameTests.SameRowsTouchNothing;
+var
+  mHost: TForm;
+  mFrame: TAtlasEventFrame;
+  mRows: TArray<TAtlasEventRow>;
+  mEvents: TArray<string>;
+  mCount: Integer;
+begin
+  mRows := EventRows(200);
+  mEvents := TArray<string>.Create('OnClick');
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    mFrame.ShowRows(mRows, mEvents, NoFinding);
+    mCount := ListOf(mFrame).Items.Count;
+    Assert.IsTrue(mCount >= Length(mRows), Format('Einträge: %d', [mCount]));
+    ListMessages := 0;
+    ListHook := SetWindowsHookEx(WH_CALLWNDPROC, @CountListMessages, 0, GetCurrentThreadId);
+    try
+      mFrame.ShowRows(mRows, mEvents, NoFinding);
+    finally
+      UnhookWindowsHookEx(ListHook);
+      ListHook := 0;
+    end;
+    Assert.AreEqual(0, ListMessages, 'Einträge angelegt, geändert oder gelöscht');
+    Assert.AreEqual(mCount, ListOf(mFrame).Items.Count);
+  finally
+    mHost.Free;
+  end;
+  mRows := nil;
+  mEvents := nil;
+end;
+
+procedure TAtlasEventFrameTests.ChangedRowUpdatesInPlace;
+var
+  mHost: TForm;
+  mFrame: TAtlasEventFrame;
+  mList: TListView;
+  mRows: TArray<TAtlasEventRow>;
+  mEvents: TArray<string>;
+  mFirst: TListItem;
+  mCount, mIndex: Integer;
+begin
+  mRows := EventRows(50);
+  mEvents := TArray<string>.Create('OnClick');
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    mFrame.ShowRows(mRows, mEvents, NoFinding);
+    mList := ListOf(mFrame);
+    mCount := mList.Items.Count;
+    mFirst := mList.Items[0];
+    mRows[7].Lines := 12;
+    mFrame.ShowRows(mRows, mEvents, NoFinding);
+    Assert.AreEqual(mCount, mList.Items.Count);
+    Assert.AreSame(mFirst, mList.Items[0], 'Einträge behalten');
+    mIndex := 0;
+    while (mIndex < mList.Items.Count) and (mList.Items[mIndex].Caption <> 'Button7') do
+    begin
+      Inc(mIndex);
+    end;
+    Assert.IsTrue(mIndex < mList.Items.Count, 'Zeile von Button7');
+    Assert.AreEqual('12', mList.Items[mIndex].SubItems[3]);
+  finally
+    mHost.Free;
+  end;
+  mRows := nil;
+  mEvents := nil;
 end;
 
 end.

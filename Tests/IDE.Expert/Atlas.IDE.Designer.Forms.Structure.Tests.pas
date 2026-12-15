@@ -70,6 +70,12 @@ type
     procedure PatchHandlesTwoPlaces;
     [Test]
     procedure PatchMovesRowOutOfOrder;
+    /// <summary>Zeilen mit Kindern aus den Ebenen: Der Baum muss nicht je Knoten gefragt werden.</summary>
+    [Test]
+    procedure RowsWithChildrenFromLevels;
+    /// <summary>Zeile einer Komponente nach Namen; Verknüpfungen mit demselben Namen zählen nicht.</summary>
+    [Test]
+    procedure IndexOfNameSkipsLinks;
     [Test]
     [Category('Benchmark')]
     procedure ManyComponentsStayFast;
@@ -501,6 +507,26 @@ begin
   Assert.AreEqual('2', TRecordText.Ints(mPatch.Deletes), 'C wird gelöscht');
   Assert.AreEqual('-1,0,0,0,-1', TRecordText.Ints(mPatch.Parents));
   Assert.AreEqual(3, mPatch.Before[2], 'X vor D einfügen');
+end;
+
+procedure TAtlasStructureTests.RowsWithChildrenFromLevels;
+begin
+  Assert.AreEqual('0,1,5', TRecordText.Ints(TAtlasStructure.RowsWithChildren(Rows('A0 B1 C2 D1 E0 F0 G1'))));
+  Assert.AreEqual('', TRecordText.Ints(TAtlasStructure.RowsWithChildren(Rows('A0 B0'))), 'keine Kinder');
+  Assert.AreEqual('', TRecordText.Ints(TAtlasStructure.RowsWithChildren(nil)), 'leer');
+end;
+
+procedure TAtlasStructureTests.IndexOfNameSkipsLinks;
+var
+  mRows: TArray<TAtlasStructureNode>;
+begin
+  mRows := Rows('A0 B1 C2 B0');
+  mRows[1].Kind := TAtlasStructureNodeKind.Link;
+  Assert.AreEqual(3, TAtlasStructure.IndexOfName(mRows, 'b'), 'B als Verknüpfung zählt nicht');
+  Assert.AreEqual(2, TAtlasStructure.IndexOfName(mRows, 'C'));
+  Assert.AreEqual(-1, TAtlasStructure.IndexOfName(mRows, 'X'));
+  Assert.AreEqual(-1, TAtlasStructure.IndexOfName(nil, 'A'));
+  mRows := nil;
 end;
 
 procedure TAtlasStructureTests.PatchAppendsChild;
