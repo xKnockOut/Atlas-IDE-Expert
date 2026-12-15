@@ -32,8 +32,6 @@ const
   // Konstanten und Typen liegen in Lsp.CompletionCollector.Shared (#3901); hier bleiben sie für Aufrufer
   // erreichbar.
   cPenaltyKeyword = Lsp.CompletionCollector.Shared.cPenaltyKeyword;
-  cPenaltyProjectImport = Lsp.CompletionCollector.Shared.cPenaltyProjectImport;
-  cPenaltyLibraryImport = Lsp.CompletionCollector.Shared.cPenaltyLibraryImport;
   cPenaltyUnavailable = Lsp.CompletionCollector.Shared.cPenaltyUnavailable;
   cIndexTypeKinds = Lsp.CompletionCollector.Shared.cIndexTypeKinds;
   cCompletionMaxItems = Lsp.CompletionCollector.Shared.cCompletionMaxItems;
@@ -43,7 +41,6 @@ const
 type
   TCompletionAdmitFunc = Lsp.CompletionCollector.Shared.TCompletionAdmitFunc;
   TScoredItem = Lsp.CompletionCollector.Shared.TScoredItem;
-  TScoredItemComparer = Lsp.CompletionCollector.Shared.TScoredItemComparer;
 
   TCompletionCollector = class(TCompletionCollectorCore)
   private
