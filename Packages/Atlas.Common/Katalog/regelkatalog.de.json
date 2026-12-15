@@ -2351,6 +2351,10 @@
         {
           "name": "minLines",
           "description": "Mindestzahl der Zeilen eines Rumpfs (vom ersten bis zum letzten Token hinter dem Kopf); kürzere Rümpfe zählen nicht."
+        },
+        {
+          "name": "minTokens",
+          "description": "Nur AtlasServer --check-duplicates=structure (#3922): Mindestgröße eines Rumpfs in Token für strukturgleiche Kopien (umbenannte lokale Namen und Parameter, andere Literale); kleinere Rümpfe zählen nicht."
         }
       ]
     },
