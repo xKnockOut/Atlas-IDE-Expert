@@ -1,18 +1,19 @@
 ﻿unit Atlas.Common.Pascal.XmlDoc.Text;
 
 // Zerlegte XMLDoc-Dokumentation als Klartext und Markdown ausgeben (#405, #427, #654), Teil von
-// Atlas.Common.Pascal.XmlDoc: TXmlDoc.ToPlainText, ToMarkdown und RunsMarkdown rufen hierher
-// (RunsText steht in Atlas.Common.Pascal.XmlDoc.Shared).
+// Atlas.Common.Pascal.XmlDoc: TXmlDoc.ToPlainText, ToMarkdown und RunsMarkdown rufen
+// hierher; RunsText steht in Atlas.Common.Pascal.XmlDoc.Shared.
 
 interface
 
 uses
   Atlas.Common.Pascal.XmlDoc.Shared;
 
-/// <summary>Ganzer Kommentar als Klartext; AWithParams = False lässt die Parameter weg (Parameter-Hint).</summary>
-function XmlDocPlainText(const ADoc: TXmlDoc; AWithParams: Boolean): string;
-/// <summary>Ganzer Kommentar als Markdown (Hover für andere Clients).</summary>
-function XmlDocMarkdown(const ADoc: TXmlDoc; AWithParams: Boolean): string;
+/// <summary>Abschnitte ASections (TXmlDoc.Sections) als Klartext; AWithParams = False lässt die Parameter weg
+/// (Parameter-Hint).</summary>
+function XmlDocPlainText(const ASections: TArray<TXmlDocSection>; AWithParams: Boolean): string;
+/// <summary>Abschnitte ASections als Markdown (Hover für andere Clients).</summary>
+function XmlDocMarkdown(const ASections: TArray<TXmlDocSection>; AWithParams: Boolean): string;
 /// <summary>Teilstücke als Markdown.</summary>
 function XmlDocRunsMarkdown(const ARuns: TXmlDocRuns): string;
 
@@ -138,7 +139,7 @@ begin
   Result := Trim(Result);
 end;
 
-function XmlDocPlainText(const ADoc: TXmlDoc; AWithParams: Boolean): string;
+function XmlDocPlainText(const ASections: TArray<TXmlDocSection>; AWithParams: Boolean): string;
 var
   mSection: TXmlDocSection;
   mMain, mParamLines, mTypeLines, mFacts, mRemark, mExample, mSeeAlso: string;
@@ -160,7 +161,7 @@ begin
   mRemark := '';
   mExample := '';
   mSeeAlso := '';
-  for mSection in ADoc.Sections do
+  for mSection in ASections do
     case mSection.Kind of
       TXmlDocSectionKind.Summary:
         mMain := mSection.Text;
@@ -195,7 +196,7 @@ begin
   Result := JoinBlocks([mMain, mParamLines, mTypeLines, mFacts, mRemark, mExample, mSeeAlso]);
 end;
 
-function XmlDocMarkdown(const ADoc: TXmlDoc; AWithParams: Boolean): string;
+function XmlDocMarkdown(const ASections: TArray<TXmlDocSection>; AWithParams: Boolean): string;
 var
   mSection: TXmlDocSection;
   mBlocks: TArray<string>;
@@ -203,7 +204,7 @@ var
 begin
   mBlocks := nil;
   mTypeHeader := False;
-  for mSection in ADoc.Sections do
+  for mSection in ASections do
     case mSection.Kind of
       TXmlDocSectionKind.Summary, TXmlDocSectionKind.Remarks:
         mBlocks := mBlocks + [XmlDocRunsMarkdown(mSection.Runs)];

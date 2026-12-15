@@ -28,7 +28,7 @@ type
     FCount: Integer;
     FRuns: TXmlDocRuns;
     FSeeAlso: TXmlDocRuns;
-    FDoc: TXmlDoc;
+    FDoc: TXmlDocParsed;
     function AddNode(AParent: Integer; const AName, AText: string; const AAttributes: TArray<string>): Integer;
     procedure AddText(AParent: Integer; const AText: string);
     procedure Build(const AXml: string);
@@ -55,7 +55,7 @@ type
     procedure AddSection(AKind: TXmlDocSectionKind; const AName: string; const ARuns: TXmlDocRuns);
     procedure Top(ANode: Integer; var ALoose: TXmlDocRuns);
   public
-    function Parse(const AXml: string): TXmlDoc;
+    function Parse(const AXml: string): TXmlDocParsed;
   end;
 
 implementation
@@ -563,7 +563,7 @@ var
   mSelfClosing, mValid: Boolean;
 begin
   // TList<T> im Text: Typargumente bleiben Text.
-  mStart := TXmlDoc.TypeArgumentsStop(FXml, FPos);
+  mStart := XmlDocTypeArgumentsStop(FXml, FPos);
   if mStart > 0 then
   begin
     FParser.AddText(Current, Copy(FXml, FPos, mStart - FPos));
@@ -867,7 +867,7 @@ begin
   mText := Trim(CollapseSpaces(InnerText(ANode)));
   if HasAttribute(ANode, 'cref') then
   begin
-    AddTargetRun(TXmlDocRunKind.Ref, mText, TXmlDoc.NormalizeCref(Attribute(ANode, 'cref')), AStyles);
+    AddTargetRun(TXmlDocRunKind.Ref, mText, XmlDocNormalizeCref(Attribute(ANode, 'cref')), AStyles);
   end
   else if HasAttribute(ANode, 'href') then
   begin
@@ -996,7 +996,7 @@ begin
   FRuns := nil;
   if HasAttribute(ANode, 'cref') then
   begin
-    mTarget := TXmlDoc.NormalizeCref(Attribute(ANode, 'cref'));
+    mTarget := XmlDocNormalizeCref(Attribute(ANode, 'cref'));
     if mText = '' then
     begin
       mText := mTarget;
@@ -1032,7 +1032,7 @@ begin
   FDoc.InheritDoc := True;
   if HasAttribute(ANode, 'cref') then
   begin
-    FDoc.InheritCref := TXmlDoc.NormalizeCref(Attribute(ANode, 'cref'));
+    FDoc.InheritCref := XmlDocNormalizeCref(Attribute(ANode, 'cref'));
   end;
 end;
 
@@ -1044,7 +1044,7 @@ begin
   // Mehrfache Abschnitte ohne Namen (zwei <summary>) werden ein Abschnitt mit Absatz dazwischen.
   if not (AKind in [TXmlDocSectionKind.Param, TXmlDocSectionKind.TypeParam, TXmlDocSectionKind.Exception]) then
   begin
-    mIndex := FDoc.IndexOf(AKind);
+    mIndex := XmlDocSectionIndex(FDoc.Sections, AKind, '');
     if mIndex >= 0 then
     begin
       if Length(ARuns) > 0 then
@@ -1074,13 +1074,13 @@ begin
   for mChild in FNodes[ANode].Children do
   begin
     mName := FNodes[mChild].Name;
-    if IsBlockSection(mName) and TXmlDoc.TryParseSectionName(mName, mKind) then
+    if IsBlockSection(mName) and XmlDocTryParseSectionName(mName, mKind) then
     begin
       FRuns := nil;
       WalkChildren(mChild, [], 0);
       if mKind = TXmlDocSectionKind.Exception then
       begin
-        mSectionName := TXmlDoc.NormalizeCref(Attribute(mChild, 'cref'));
+        mSectionName := XmlDocNormalizeCref(Attribute(mChild, 'cref'));
       end
       else
       begin
@@ -1102,7 +1102,7 @@ begin
   end;
 end;
 
-function TXmlDocParser.Parse(const AXml: string): TXmlDoc;
+function TXmlDocParser.Parse(const AXml: string): TXmlDocParsed;
 var
   mLoose: TXmlDocRuns;
   mIndex: Integer;
@@ -1110,7 +1110,7 @@ var
   mSorted: TArray<TXmlDocSection>;
   mKind: TXmlDocSectionKind;
 begin
-  FDoc := Default(TXmlDoc);
+  FDoc := Default(TXmlDocParsed);
   FSeeAlso := nil;
   Build(AXml);
   mLoose := nil;
@@ -1119,7 +1119,7 @@ begin
   mLoose := Normalize(mLoose);
   if Length(mLoose) > 0 then
   begin
-    mIndex := FDoc.IndexOf(TXmlDocSectionKind.Summary);
+    mIndex := XmlDocSectionIndex(FDoc.Sections, TXmlDocSectionKind.Summary, '');
     if mIndex >= 0 then
     begin
       FDoc.Sections[mIndex].Runs := Normalize(FDoc.Sections[mIndex].Runs +

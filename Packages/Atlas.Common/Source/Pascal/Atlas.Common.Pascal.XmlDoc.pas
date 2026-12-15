@@ -20,9 +20,9 @@
 // nur in <code> erhalten. <inheritdoc/> setzt InheritDoc; die Doku des
 // Vorfahren löst der Server auf (Lsp.Documentation).
 //
-// Teile: Typen in Atlas.Common.Pascal.XmlDoc.Shared, Zerlegen in Atlas.Common.Pascal.XmlDoc.Parser, Ausgabe
-// als Klartext und Markdown in Atlas.Common.Pascal.XmlDoc.Text, PasDoc-Reste in Atlas.Common.Pascal.XmlDoc.PasDoc.
-// Die Fassade setzt beim Start die Zeiger, über die TXmlDoc zerlegt und ausgibt (#3901).
+// Teile: Typen und reine Hilfen in Atlas.Common.Pascal.XmlDoc.Shared, Zerlegen in Atlas.Common.Pascal.XmlDoc.Parser,
+// Ausgabe als Klartext und Markdown in Atlas.Common.Pascal.XmlDoc.Text, PasDoc-Reste in
+// Atlas.Common.Pascal.XmlDoc.PasDoc. Die Teile binden nur Shared ein, nie die Fassade (#3901).
 
 interface
 
@@ -36,13 +36,74 @@ type
   // Typen stehen in Atlas.Common.Pascal.XmlDoc.Shared; hier für Aufrufer erreichbar.
   TXmlDocRunKind = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocRunKind;
   TXmlDocStyle = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocStyle;
-  TXmlDocStyles = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocStyles;
   TXmlDocRun = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocRun;
   TXmlDocRuns = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocRuns;
   TXmlDocSectionKind = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocSectionKind;
   TXmlDocSection = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocSection;
   TXmlDocEntry = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDocEntry;
-  TXmlDoc = Atlas.Common.Pascal.XmlDoc.Shared.TXmlDoc;
+
+  TXmlDoc = record
+    /// <summary>Abschnitte nach TXmlDocSectionKind sortiert, gleiche Art in Kommentarreihenfolge.</summary>
+    Sections: TArray<TXmlDocSection>;
+    /// <summary>&lt;inheritdoc/&gt; im Kommentar; InheritCref ist dessen cref (ohne Präfix) oder ''.</summary>
+    InheritDoc: Boolean;
+    InheritCref: string;
+    /// <summary>Klartext der Abschnitte (Kurzform und ältere Aufrufer).</summary>
+    Summary: string;
+    Returns: string;
+    Remarks: string;
+    Params: TArray<TXmlDocEntry>;
+    Exceptions: TArray<TXmlDocEntry>;
+    /// <summary>Datei, in der die Doku über dem Methodenrumpf steht (Hover öffnet sie dort); '' sonst.</summary>
+    BodyFile: string;
+    /// <summary>Zeile (0-basiert) der Doku über dem Rumpf in BodyFile; -1 = Doku nicht vom Rumpf.</summary>
+    BodyLine: Integer;
+    function IsEmpty: Boolean;
+    /// <summary>Hängt die Doku ANote vom Rumpf als Abschnitt ImplementationNote an: dessen Zusammenfassung,
+    /// ohne sie die Runs aller Abschnitte. Eine leere ANote lässt die Doku unverändert.</summary>
+    function WithImplementationNote(const ANote: TXmlDoc): TXmlDoc;
+    /// <summary>Index des ersten Abschnitts AKind (bei Name gleich AName); -1 ohne.</summary>
+    function IndexOf(AKind: TXmlDocSectionKind; const AName: string): Integer; overload;
+    /// <summary>Wie oben ohne Namen (AName = '').</summary>
+    function IndexOf(AKind: TXmlDocSectionKind): Integer; overload;
+    /// <summary>Ergänzt fehlende Abschnitte aus ABase (inheritdoc): eigene Abschnitte gehen vor,
+    /// Parameter und Exceptions je Name.</summary>
+    function Inherit(const ABase: TXmlDoc): TXmlDoc;
+    /// <summary>Ganzer Kommentar als Klartext; AWithParams = False lässt die Parameter weg (Parameter-Hint).</summary>
+    function ToPlainText(AWithParams: Boolean): string; overload;
+    /// <summary>Wie oben mit AWithParams = True.</summary>
+    function ToPlainText: string; overload;
+    /// <summary>Ganzer Kommentar als Markdown (Hover für andere Clients).</summary>
+    function ToMarkdown(AWithParams: Boolean): string; overload;
+    /// <summary>Wie oben mit AWithParams = True.</summary>
+    function ToMarkdown: string; overload;
+    /// <summary>Zerlegt den XML-Text eines ///-Kommentars (ohne die ///).</summary>
+    class function Parse(const AXml: string): TXmlDoc; static;
+    /// <summary>Text der ///-Zeilen direkt über ALine (0-basiert), ohne ///; Attribute ([...])
+    /// dazwischen werden übersprungen. PasDoc-Reste (// @param, @returns, @raises, @seealso, @author …) in
+    /// diesem Block werden als XMLDoc-Tags übernommen.</summary>
+    class function CommentAbove(const ALines: TArray<string>; ALine: Integer): string; static;
+    /// <summary>Innere Tags zu Text, Leerraum zusammengefasst; Absätze bleiben als #10.</summary>
+    class function CleanText(const AText: string): string; static;
+    /// <summary>cref ohne Präfix "T:", "M:" usw., {T} als &lt;T&gt;.</summary>
+    class function NormalizeCref(const ACref: string): string; static;
+    /// <summary>Ist AName ein Tag der XML-Dokumentation (summary, param, c, see …)? Groß-/Kleinschreibung zählt
+    /// nicht.</summary>
+    class function IsDocTag(const AName: string): Boolean; static;
+    /// <summary>Beginnt am "&lt;" an AIndex die Typargumentliste eines generischen Typs direkt hinter einem
+    /// Bezeichner (TList&lt;T&gt;, TDictionary&lt;string, TList&lt;Integer&gt;&gt;, offen IList&lt;&gt;)? Dann das
+    /// Zeichen hinter dem schließenden "&gt;", sonst 0. Keine Typargumente sind: ein einzelner Name, der ein Tag
+    /// der XML-Dokumentation ist oder später mit "&lt;/Name&gt;" geschlossen wird (Text&lt;b&gt;fett&lt;/b&gt;),
+    /// und eine Liste, an der gleich ein Bezeichner oder eine Zahl hängt (Wert&lt;&gt;nil).</summary>
+    class function TypeArgumentsStop(const AXml: string; AIndex: Integer): Integer; static;
+    class function RunsText(const ARuns: TXmlDocRuns): string; static;
+    class function RunsMarkdown(const ARuns: TXmlDocRuns): string; static;
+    /// <summary>Name für JSON und Tests (summary, param …).</summary>
+    class function SectionName(AKind: TXmlDocSectionKind): string; static;
+    class function TryParseSectionName(const AName: string; out AKind: TXmlDocSectionKind): Boolean; static;
+    /// <summary>Name für JSON und Tests (text, code, ref …).</summary>
+    class function RunKindName(AKind: TXmlDocRunKind): string; static;
+  end;
 
 implementation
 
@@ -52,24 +113,168 @@ uses
   Atlas.Common.Pascal.XmlDoc.PasDoc,
   Atlas.Common.Pascal.XmlDoc.Text;
 
-// Zerlegen und Ausgabe brauchen die Teile; Atlas.Common.Pascal.XmlDoc.Shared ruft sie über die Zeiger unten.
+const
+  cRunKindNames: array[TXmlDocRunKind] of string = ('text', 'code', 'ref', 'link', 'paramref', 'keyword', 'br',
+    'para', 'codeblock', 'bullet', 'cell');
 
-function ParseXmlDoc(const AXml: string): TXmlDoc;
+{ TXmlDoc }
+
+procedure FillPlainFields(var ADoc: TXmlDoc);
+var
+  mSection: TXmlDocSection;
+  mEntry: TXmlDocEntry;
+begin
+  ADoc.Summary := '';
+  ADoc.Returns := '';
+  ADoc.Remarks := '';
+  ADoc.Params := nil;
+  ADoc.Exceptions := nil;
+  for mSection in ADoc.Sections do
+    case mSection.Kind of
+      TXmlDocSectionKind.Summary:
+        ADoc.Summary := mSection.Text;
+      TXmlDocSectionKind.Returns:
+        ADoc.Returns := mSection.Text;
+      TXmlDocSectionKind.Remarks:
+        ADoc.Remarks := mSection.Text;
+      TXmlDocSectionKind.Param, TXmlDocSectionKind.Exception:
+        begin
+          mEntry.Name := mSection.Name;
+          mEntry.Text := mSection.Text;
+          if mSection.Kind = TXmlDocSectionKind.Param then
+          begin
+            ADoc.Params := ADoc.Params + [mEntry];
+          end
+          else
+          begin
+            ADoc.Exceptions := ADoc.Exceptions + [mEntry];
+          end;
+        end;
+      TXmlDocSectionKind.TypeParam: ;
+      TXmlDocSectionKind.Value: ;
+      TXmlDocSectionKind.Example: ;
+      TXmlDocSectionKind.SeeAlso: ;
+      TXmlDocSectionKind.ImplementationNote: ;
+    end;
+end;
+
+{ TXmlDoc }
+
+function TXmlDoc.IsEmpty: Boolean;
+begin
+  Result := Length(Sections) = 0;
+end;
+
+function TXmlDoc.WithImplementationNote(const ANote: TXmlDoc): TXmlDoc;
+var
+  mSection: TXmlDocSection;
+  mNote: TXmlDocSection;
+  mIndex: Integer;
+begin
+  Result := Self;
+  if ANote.IsEmpty then
+  begin
+    Exit;
+  end;
+  mNote := Default(TXmlDocSection);
+  mNote.Kind := TXmlDocSectionKind.ImplementationNote;
+  mIndex := ANote.IndexOf(TXmlDocSectionKind.Summary);
+  if mIndex >= 0 then
+  begin
+    mNote.Runs := ANote.Sections[mIndex].Runs;
+  end
+  else
+  begin
+    for mSection in ANote.Sections do
+    begin
+      if Length(mNote.Runs) > 0 then
+      begin
+        mNote.Runs := mNote.Runs + [TXmlDocRun.Create(TXmlDocRunKind.Paragraph, '')];
+      end;
+      mNote.Runs := mNote.Runs + mSection.Runs;
+    end;
+  end;
+  // Letzter Abschnitt in der Reihenfolge der Anzeige.
+  Result.Sections := Result.Sections + [mNote];
+end;
+
+
+function TXmlDoc.IndexOf(AKind: TXmlDocSectionKind; const AName: string): Integer;
+begin
+  Result := XmlDocSectionIndex(Sections, AKind, AName);
+end;
+
+function TXmlDoc.IndexOf(AKind: TXmlDocSectionKind): Integer;
+begin
+  Result := IndexOf(AKind, '');
+end;
+
+function TXmlDoc.Inherit(const ABase: TXmlDoc): TXmlDoc;
+var
+  mSection: TXmlDocSection;
+  mSorted: TArray<TXmlDocSection>;
+  mKind: TXmlDocSectionKind;
+  mNamed: Boolean;
+begin
+  Result := Self;
+  for mSection in ABase.Sections do
+  begin
+    mNamed := mSection.Kind in [TXmlDocSectionKind.Param, TXmlDocSectionKind.TypeParam,
+      TXmlDocSectionKind.Exception];
+    if (mNamed and (Result.IndexOf(mSection.Kind, mSection.Name) < 0)) or
+      (not mNamed and (Result.IndexOf(mSection.Kind) < 0)) then
+    begin
+      Result.Sections := Result.Sections + [mSection];
+    end;
+  end;
+  mSorted := nil;
+  for mKind := Low(TXmlDocSectionKind) to High(TXmlDocSectionKind) do
+  begin
+    for mSection in Result.Sections do
+    begin
+      if mSection.Kind = mKind then
+      begin
+        mSorted := mSorted + [mSection];
+      end;
+    end;
+  end;
+  Result.Sections := mSorted;
+  Result.InheritDoc := False;
+  Result.InheritCref := '';
+  FillPlainFields(Result);
+end;
+
+function TXmlDoc.ToPlainText: string;
+begin
+  Result := ToPlainText(True);
+end;
+
+function TXmlDoc.ToMarkdown: string;
+begin
+  Result := ToMarkdown(True);
+end;
+
+class function TXmlDoc.Parse(const AXml: string): TXmlDoc;
 var
   mParser: TXmlDocParser;
+  mParsed: TXmlDocParsed;
 begin
+  Result := Default(TXmlDoc);
   mParser := TXmlDocParser.Create;
   try
-    Result := mParser.Parse(StringReplace(AXml, #13, '', [rfReplaceAll]));
+    mParsed := mParser.Parse(StringReplace(AXml, #13, '', [rfReplaceAll]));
   finally
     mParser.Free;
   end;
-  XmlDocFillPlainFields(Result);
+  Result.Sections := mParsed.Sections;
+  Result.InheritDoc := mParsed.InheritDoc;
+  Result.InheritCref := mParsed.InheritCref;
+  FillPlainFields(Result);
   Result.BodyFile := '';
   Result.BodyLine := -1;
 end;
 
-function CommentAboveOf(const ALines: TArray<string>; ALine: Integer): string;
+class function TXmlDoc.CommentAbove(const ALines: TArray<string>; ALine: Integer): string;
 var
   mIndex: Integer;
   mLine, mPasDoc: string;
@@ -112,11 +317,64 @@ begin
   end;
 end;
 
-initialization
-  XmlDocParseHook := ParseXmlDoc;
-  XmlDocCommentAboveHook := CommentAboveOf;
-  XmlDocPlainTextHook := XmlDocPlainText;
-  XmlDocMarkdownHook := XmlDocMarkdown;
-  XmlDocRunsMarkdownHook := XmlDocRunsMarkdown;
+class function TXmlDoc.CleanText(const AText: string): string;
+begin
+  Result := Parse(AText).Summary;
+end;
+
+
+
+
+function TXmlDoc.ToPlainText(AWithParams: Boolean): string;
+begin
+  Result := XmlDocPlainText(Sections, AWithParams);
+end;
+
+function TXmlDoc.ToMarkdown(AWithParams: Boolean): string;
+begin
+  Result := XmlDocMarkdown(Sections, AWithParams);
+end;
+
+class function TXmlDoc.RunsText(const ARuns: TXmlDocRuns): string;
+begin
+  Result := Atlas.Common.Pascal.XmlDoc.Shared.XmlDocRunsText(ARuns);
+end;
+
+class function TXmlDoc.RunsMarkdown(const ARuns: TXmlDocRuns): string;
+begin
+  Result := XmlDocRunsMarkdown(ARuns);
+end;
+
+
+
+class function TXmlDoc.TypeArgumentsStop(const AXml: string; AIndex: Integer): Integer;
+begin
+  Result := XmlDocTypeArgumentsStop(AXml, AIndex);
+end;
+
+class function TXmlDoc.NormalizeCref(const ACref: string): string;
+begin
+  Result := XmlDocNormalizeCref(ACref);
+end;
+
+class function TXmlDoc.IsDocTag(const AName: string): Boolean;
+begin
+  Result := XmlDocIsDocTag(AName);
+end;
+
+class function TXmlDoc.TryParseSectionName(const AName: string; out AKind: TXmlDocSectionKind): Boolean;
+begin
+  Result := XmlDocTryParseSectionName(AName, AKind);
+end;
+
+class function TXmlDoc.SectionName(AKind: TXmlDocSectionKind): string;
+begin
+  Result := XmlDocSectionName(AKind);
+end;
+
+class function TXmlDoc.RunKindName(AKind: TXmlDocRunKind): string;
+begin
+  Result := cRunKindNames[AKind];
+end;
 
 end.
