@@ -114,6 +114,8 @@ const
   cTemplateUnitSuffix = '.Strings';
   cMockupHeading = 'mockup';
   cBlobPath = '/blob/';
+  /// <summary>Größere Zeilenangaben werden nicht weiter gelesen (kein Überlauf).</summary>
+  cMaxLineNumber = 100000000;
 
 type
   /// <summary>Durchsucht die Texte eines Issues; Seen verhindert Doppelte.</summary>
@@ -157,7 +159,7 @@ end;
 function ReadNumber(const ALine: string; var APos: Integer): Integer;
 begin
   Result := 0;
-  while (APos <= Length(ALine)) and IsDigit(ALine[APos]) and (Result < 100000000) do
+  while (APos <= Length(ALine)) and IsDigit(ALine[APos]) and (Result < cMaxLineNumber) do
   begin
     Result := Result * 10 + Ord(ALine[APos]) - Ord('0');
     Inc(APos);
@@ -184,10 +186,14 @@ begin
     begin
       Inc(mPos);
       if CharInSet(ALine[mPos], ['L', 'l']) then
+      begin
         Inc(mPos);
+      end;
       ATo := ReadNumber(ALine, mPos);
       if ATo >= AFrom then
+      begin
         Exit;
+      end;
     end;
   end;
   ATo := AFrom;
@@ -201,17 +207,25 @@ var
 begin
   Result := '';
   if (AStart < 2) or (ALine[AStart - 1] <> '/') then
+  begin
     Exit;
+  end;
   mBegin := AStart - 1;
   while (mBegin > 1) and not CharInSet(ALine[mBegin - 1], [' ', #9, '(', '<', '[', '"', '''', '`']) do
+  begin
     Dec(mBegin);
+  end;
   mUrl := Copy(ALine, mBegin, AStart - mBegin);
   mBlob := Pos(cBlobPath, mUrl);
   if mBlob = 0 then
+  begin
     Exit;
+  end;
   mStop := PosEx('/', mUrl, mBlob + Length(cBlobPath));
   if mStop > 0 then
+  begin
     Result := Copy(mUrl, mBlob + Length(cBlobPath), mStop - mBlob - Length(cBlobPath));
+  end;
 end;
 
 function IsTemplateUnit(const AUnitName: string): Boolean;
@@ -304,11 +318,15 @@ var
   mKey: string;
 begin
   if IsTemplateUnit(AUnitName) then
+  begin
     Exit;
+  end;
   mKey := Format('%d|%s|%s|%d|%d|%s', [Ord(AKind), AnsiLowerCase(AUnitName), AnsiLowerCase(ASymbol), ALine, ALineTo,
     ACommit]);
   if not FSeen.TryAdd(mKey, True) then
+  begin
     Exit;
+  end;
   mMention.IssueKey := FIssueKey;
   mMention.Kind := AKind;
   mMention.UnitName := AUnitName;
@@ -331,10 +349,14 @@ begin
   begin
     mStop := PosEx(#10, AText, mStart);
     if mStop = 0 then
+    begin
       mStop := Length(AText) + 1;
+    end;
     mLine := Copy(AText, mStart, mStop - mStart);
     if not SkipsLine(mLine) then
+    begin
       ScanLine(mLine);
+    end;
     mStart := mStop + 1;
   end;
 end;
@@ -350,7 +372,9 @@ begin
     Exit(True);
   end;
   if not FInFence and StartsStr('#', mTrimmed) then
+  begin
     FInMockup := ContainsText(mTrimmed, cMockupHeading);
+  end;
   Result := FInFence and FInMockup;
 end;
 
@@ -369,9 +393,13 @@ begin
     mStart := mPos;
     while (mPos <= Length(ALine)) and (IsWordChar(ALine[mPos])
       or ((ALine[mPos] = '.') and (mPos < Length(ALine)) and IsIdentStart(ALine[mPos + 1]))) do
+    begin
       Inc(mPos);
+    end;
     if IsIdentStart(ALine[mStart]) then
+    begin
       Evaluate(ALine, mStart, mPos);
+    end;
   end;
 end;
 
@@ -381,11 +409,17 @@ var
 begin
   mToken := Copy(ALine, AStart, AStop - AStart);
   if EndsText(cPasExtension, mToken) then
-    EvaluateFile(ALine, Copy(mToken, 1, Length(mToken) - Length(cPasExtension)), AStart, AStop)
+  begin
+    EvaluateFile(ALine, Copy(mToken, 1, Length(mToken) - Length(cPasExtension)), AStart, AStop);
+  end
   else if (Pos('.', mToken) > 0) and FIndex.FindUnit(mToken, mUnitName) then
-    Add(TAtlasMentionKind.UnitName, mUnitName, '', 0, 0, '')
+  begin
+    Add(TAtlasMentionKind.UnitName, mUnitName, '', 0, 0, '');
+  end
   else
+  begin
     EvaluateSymbol(mToken);
+  end;
 end;
 
 procedure TMentionScanner.EvaluateFile(const ALine, AName: string; AStart, AStop: Integer);
@@ -394,7 +428,9 @@ var
   mFrom, mTo: Integer;
 begin
   if not FIndex.FindUnit(AName, mUnitName) then
+  begin
     Exit;
+  end;
   ReadLineSuffix(ALine, AStop, mFrom, mTo);
   if mFrom = 0 then
   begin
@@ -403,9 +439,13 @@ begin
   end;
   mCommit := PermalinkCommit(ALine, AStart);
   if mCommit <> '' then
-    Add(TAtlasMentionKind.Permalink, mUnitName, '', mFrom, mTo, mCommit)
+  begin
+    Add(TAtlasMentionKind.Permalink, mUnitName, '', mFrom, mTo, mCommit);
+  end
   else
+  begin
     Add(TAtlasMentionKind.FileLine, mUnitName, '', mFrom, mTo, '');
+  end;
 end;
 
 procedure TMentionScanner.EvaluateSymbol(const AToken: string);
@@ -415,9 +455,13 @@ var
 begin
   mParts := AToken.Split(['.']);
   if (Length(mParts) >= 2) and FIndex.FindSymbol(mParts[0] + '.' + mParts[1], mEntry) then
-    Add(TAtlasMentionKind.Method, mEntry.UnitName, mEntry.Symbol, mEntry.Line, mEntry.Line, '')
+  begin
+    Add(TAtlasMentionKind.Method, mEntry.UnitName, mEntry.Symbol, mEntry.Line, mEntry.Line, '');
+  end
   else if FIndex.FindSymbol(mParts[0], mEntry) then
+  begin
     Add(TAtlasMentionKind.ClassName, mEntry.UnitName, mEntry.Symbol, mEntry.Line, mEntry.Line, '');
+  end;
 end;
 
 { TAtlasIssueMentions }
@@ -484,7 +528,9 @@ begin
     for mMention in AMentions do
     begin
       if mSeen.TryAdd(AnsiLowerCase(mMention.IssueKey), True) then
+      begin
         mKeys.Add(mMention.IssueKey);
+      end;
     end;
     Result := mKeys.ToArray;
   finally
@@ -509,7 +555,9 @@ begin
     begin
       if (mMention.Line <= 0) or (PrecisionOf(mMention.Kind) < AMinimum)
         or not mSeen.TryAdd(IntToStr(mMention.Line) + '|' + AnsiLowerCase(mMention.IssueKey), True) then
+      begin
         Continue;
+      end;
       if not mSlots.TryGetValue(mMention.Line, mSlot) then
       begin
         mSlot := Length(Result);
