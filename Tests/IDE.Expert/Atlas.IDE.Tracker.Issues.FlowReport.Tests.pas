@@ -99,99 +99,82 @@ begin
   Result.Days := 90;
 end;
 
-function LinesOf(const AText: string): TArray<string>;
-begin
-  Result := AText.Replace(#13#10, #10).Split([#10]);
-end;
-
-function LineIndex(const ALines: TArray<string>; const ALine: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(ALines) do
-  begin
-    if ALines[mIndex] = ALine then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
-function GermanMarkdown(const AMap: TAtlasFlowMap): TArray<string>;
+/// <summary>Markdown von AMap in der Sprache ALanguage, Zeilenenden als #10, vorn und hinten ein #10.</summary>
+function MarkdownIn(ALanguage: TAtlasLanguage; const AMap: TAtlasFlowMap): string;
 var
   mSaved: TAtlasLanguage;
 begin
   mSaved := TAtlasStrings.Language;
   try
-    TAtlasStrings.Language := TAtlasLanguage.German;
-    Result := LinesOf(TAtlasFlowReport.Markdown(AMap, 'ATL', 5));
+    TAtlasStrings.Language := ALanguage;
+    Result := #10 + TAtlasFlowReport.Markdown(AMap, 'ATL', 5).Replace(#13#10, #10) + #10;
   finally
     TAtlasStrings.Language := mSaved;
   end;
 end;
 
-procedure AssertLine(const ALines: TArray<string>; const ALine: string);
+function GermanMarkdown(const AMap: TAtlasFlowMap): string;
 begin
-  Assert.IsTrue(LineIndex(ALines, ALine) >= 0, 'Zeile fehlt: ' + ALine);
+  Result := MarkdownIn(TAtlasLanguage.German, AMap);
+end;
+
+/// <summary>ALines stehen in AText als ganze Zeilen direkt untereinander.</summary>
+function HasLines(const AText: string; const ALines: array of string): Boolean;
+begin
+  Result := Pos(#10 + string.Join(#10, ALines) + #10, AText) > 0;
+end;
+
+procedure AssertLines(const AText: string; const ALines: array of string);
+begin
+  Assert.IsTrue(HasLines(AText, ALines), 'Zeilen fehlen: ' + string.Join(' / ', ALines) + sLineBreak + AText);
 end;
 
 { TAtlasFlowReportTests }
 
 procedure TAtlasFlowReportTests.MarkdownListsStatesInMapOrder;
 var
-  mLines: TArray<string>;
+  mText: string;
 begin
-  mLines := GermanMarkdown(SampleMap);
-  Assert.AreEqual('## Atlas-Ablauf · ATL', mLines[0]);
-  AssertLine(mLines, 'ATL · 90 Tage · 5 Issues · 8 Wechsel');
-  AssertLine(mLines, '| Zustand | ⌀ Tage | offen | ich | lange |');
-  Assert.AreEqual(LineIndex(mLines, '| Offen | 2,5 | 1 | 0 | 0 |') + 1,
-    LineIndex(mLines, '| In Bearbeitung | 1,7 | 1 | 1 | 0 |'), 'Hauptweg der Reihe nach');
-  Assert.AreEqual(LineIndex(mLines, '| In Bearbeitung | 1,7 | 1 | 1 | 0 |') + 1,
-    LineIndex(mLines, '| Behoben (Ende) | – | 0 | 0 | 0 |'), 'erledigt gekennzeichnet');
-  Assert.AreEqual(LineIndex(mLines, '| Behoben (Ende) | – | 0 | 0 | 0 |') + 1,
-    LineIndex(mLines, '| Zurückgestellt | – | 1 | 0 | 1 |'), 'Abzweig nach dem Hauptweg');
+  mText := GermanMarkdown(SampleMap);
+  Assert.StartsWith(#10'## Atlas-Ablauf · ATL'#10, mText);
+  AssertLines(mText, ['ATL · 90 Tage · 5 Issues · 8 Wechsel']);
+  // Hauptweg der Reihe nach, erledigt gekennzeichnet, Abzweig danach.
+  AssertLines(mText, ['| Zustand | ⌀ Tage | offen | ich | lange |', '| --- | ---: | ---: | ---: | ---: |',
+    '| Offen | 2,5 | 1 | 0 | 0 |', '| In Bearbeitung | 1,7 | 1 | 1 | 0 |', '| Behoben (Ende) | – | 0 | 0 | 0 |',
+    '| Zurückgestellt | – | 1 | 0 | 1 |']);
 end;
 
 procedure TAtlasFlowReportTests.MarkdownSortsTransitionsByCount;
-var
-  mLines: TArray<string>;
-  mFirst: Integer;
 begin
-  mLines := GermanMarkdown(SampleMap);
-  AssertLine(mLines, '| von | nach | Anzahl | Rückweg |');
-  mFirst := LineIndex(mLines, '| Offen | In Bearbeitung | 3 |  |');
-  Assert.IsTrue(mFirst > 0, 'häufigster Übergang fehlt');
-  Assert.AreEqual(mFirst + 1, LineIndex(mLines, '| In Bearbeitung | Offen | 2 | ja |'));
-  // Gleich häufig: Reihenfolge der Karte bleibt.
-  Assert.AreEqual(mFirst + 2, LineIndex(mLines, '| In Bearbeitung | Behoben | 1 |  |'));
-  Assert.AreEqual(mFirst + 3, LineIndex(mLines, '| In Bearbeitung | Zurückgestellt | 1 |  |'));
+  // Gleich häufige behalten die Reihenfolge der Karte.
+  AssertLines(GermanMarkdown(SampleMap), ['| von | nach | Anzahl | Rückweg |', '| --- | --- | ---: | --- |',
+    '| Offen | In Bearbeitung | 3 |  |', '| In Bearbeitung | Offen | 2 | ja |',
+    '| In Bearbeitung | Behoben | 1 |  |', '| In Bearbeitung | Zurückgestellt | 1 |  |']);
 end;
 
 procedure TAtlasFlowReportTests.MarkdownEscapesStuckCells;
 var
-  mLines: TArray<string>;
+  mText: string;
 begin
-  mLines := GermanMarkdown(SampleMap);
-  AssertLine(mLines, '### Liegt lange (ab 5 Tagen)');
-  AssertLine(mLines, '| Kennung | Titel | Zustand | seit | Zuständig |');
-  AssertLine(mLines, '| ATL-4 | Alt \| mit Umbruch | Zurückgestellt | über 90 Tagen | – |');
-  AssertLine(mLines, '| ATL-2 | Hover | In Bearbeitung | 16 Tagen | Marco B. |');
+  mText := GermanMarkdown(SampleMap);
+  AssertLines(mText, ['### Liegt lange (ab 5 Tagen)', '']);
+  AssertLines(mText, ['| Kennung | Titel | Zustand | seit | Zuständig |', '| --- | --- | --- | ---: | --- |',
+    '| ATL-4 | Alt \| mit Umbruch | Zurückgestellt | über 90 Tagen | – |',
+    '| ATL-2 | Hover | In Bearbeitung | 16 Tagen | Marco B. |']);
 end;
 
 procedure TAtlasFlowReportTests.MarkdownWithoutStates;
 var
   mMap: TAtlasFlowMap;
-  mLines: TArray<string>;
+  mText: string;
 begin
   mMap := Default(TAtlasFlowMap);
   mMap.Days := 30;
-  mLines := GermanMarkdown(mMap);
-  AssertLine(mLines, 'Keine Zustände im Zeitraum.');
-  Assert.AreEqual(-1, LineIndex(mLines, '| Zustand | ⌀ Tage | offen | ich | lange |'));
-  Assert.AreEqual(-1, LineIndex(mLines, '| von | nach | Anzahl | Rückweg |'));
-  AssertLine(mLines, 'nichts');
+  mText := GermanMarkdown(mMap);
+  AssertLines(mText, ['Keine Zustände im Zeitraum.']);
+  Assert.IsFalse(HasLines(mText, ['| Zustand | ⌀ Tage | offen | ich | lange |']));
+  Assert.IsFalse(HasLines(mText, ['| von | nach | Anzahl | Rückweg |']));
+  AssertLines(mText, ['nichts']);
 end;
 
 procedure TAtlasFlowReportTests.MarkdownMarksTruncated;
@@ -200,26 +183,19 @@ var
 begin
   mMap := SampleMap;
   mMap.Truncated := True;
-  AssertLine(GermanMarkdown(mMap), 'ATL · 90 Tage · 5 Issues · 8 Wechsel · unvollständig (Grenze erreicht)');
+  AssertLines(GermanMarkdown(mMap), ['ATL · 90 Tage · 5 Issues · 8 Wechsel · unvollständig (Grenze erreicht)']);
 end;
 
 procedure TAtlasFlowReportTests.MarkdownFollowsLanguage;
 var
-  mSaved: TAtlasLanguage;
-  mLines: TArray<string>;
+  mText: string;
 begin
-  mSaved := TAtlasStrings.Language;
-  try
-    TAtlasStrings.Language := TAtlasLanguage.English;
-    mLines := LinesOf(TAtlasFlowReport.Markdown(SampleMap, 'ATL', 5));
-  finally
-    TAtlasStrings.Language := mSaved;
-  end;
-  Assert.AreEqual('## Atlas Flow · ATL', mLines[0]);
-  AssertLine(mLines, 'ATL · 90 days · 5 issues · 8 changes');
-  AssertLine(mLines, '| Offen | 2.5 | 1 | 0 | 0 |');
-  AssertLine(mLines, '| In Bearbeitung | Offen | 2 | yes |');
-  AssertLine(mLines, '### Stuck (5 days or more)');
+  mText := MarkdownIn(TAtlasLanguage.English, SampleMap);
+  Assert.StartsWith(#10'## Atlas Flow · ATL'#10, mText);
+  AssertLines(mText, ['ATL · 90 days · 5 issues · 8 changes']);
+  AssertLines(mText, ['| Offen | 2.5 | 1 | 0 | 0 |']);
+  AssertLines(mText, ['| In Bearbeitung | Offen | 2 | yes |']);
+  AssertLines(mText, ['### Stuck (5 days or more)']);
 end;
 
 procedure TAtlasFlowReportTests.JsonCarriesMap;
