@@ -110,6 +110,7 @@ uses
   Rules.Builtin.Exceptions.ExceptionInDestructor in 'Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ExceptionInDestructor.pas',
   Rules.Builtin.Exceptions.ExceptHandlerOrder in 'Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ExceptHandlerOrder.pas',
   Rules.Builtin.Exceptions.ReraiseOutsideHandler in 'Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ReraiseOutsideHandler.pas',
+  Rules.Builtin.Exceptions.Rewrapped in 'Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.Rewrapped.pas',
   Rules.Builtin.Exceptions.InheritedConstructorAfterTry in 'Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.InheritedConstructorAfterTry.pas',
   Rules.Builtin.Exceptions.ExceptionObjects in 'Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.ExceptionObjects.pas',
   Rules.Builtin.Exceptions.Shared in 'Source\Features\Rules\Builtin\Rules.Builtin.Exceptions.Shared.pas',

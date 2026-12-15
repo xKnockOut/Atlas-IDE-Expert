@@ -3,6 +3,7 @@
 // Tests für die Exception-Regeln (#277): je Regel ein positiver und ein negativer Fall;
 // exception-in-destructor (#927). reraise-outside-handler (#985): Beispiel aus dem Issue,
 // lokale Prozedur, anonyme Methode, finally, stille Fälle, Abschalten, Gruppe und Ausnahmen.
+// exception-rewrapped (#3919): Treffer, Gegenbeispiele, Grenzfälle, Zusammenspiel mit generic-exception-raised.
 
 interface
 
@@ -80,6 +81,21 @@ type
     procedure OffAndExclude;
   end;
 
+  [TestFixture]
+  TExceptionRewrappedTests = class
+  public
+    [Test]
+    procedure IssueExample;
+    [Test]
+    procedure CreateFmtAndToString;
+    [Test]
+    procedure SilentCases;
+    [Test]
+    procedure NoDoubleFindingWithGenericException;
+    [Test]
+    procedure OffAndExclude;
+  end;
+
 implementation
 
 uses
@@ -94,6 +110,7 @@ uses
   Rules.Builtin.Exceptions.ExceptionInDestructor,
   Rules.Builtin.Exceptions.ExceptHandlerOrder,
   Rules.Builtin.Exceptions.CatchAllWithoutRaise,
+  Rules.Builtin.Exceptions.Rewrapped,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,
@@ -650,8 +667,92 @@ begin
     '{"rules": {"inherited-constructor-after-try": {"exclude": ["Source/*.pas"]}}}', 'Source/U.pas'))));
 end;
 
+{ TExceptionRewrappedTests }
+
+// exception-rewrapped ist experimentell (nur strict) und ohne Schweregrad unter rules aus.
+const
+  cRewrappedOn = '{"rules": {"exception-rewrapped": "hint"}}';
+
+function Rewrapped(const ASource: string): TArray<TRuleFinding>;
+begin
+  Result := TRuleAssert.Findings(TExceptionRewrappedRule.Create, ASource, cRewrappedOn);
+end;
+
+procedure TExceptionRewrappedTests.IssueExample;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Rewrapped(Handler('    on E: EFOpenError do'#10 +
+    '      raise EConfigError.Create(''Konfiguration: '' + E.Message);'#10));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual('exception-rewrapped', mFindings[0].RuleId);
+  Assert.AreEqual(Ord(TRuleSeverity.Hint), Ord(mFindings[0].Severity));
+  Assert.AreEqual('Die neue Ausnahme verliert Klasse und Aufrufstapel von E (EFOpenError). ' +
+    'Exception.RaiseOuterException(…) verwenden, dann bleibt E als InnerException erhalten, oder mit raise; ' +
+    'weiterwerfen.', mFindings[0].Message);
+  Assert.AreEqual(9, mFindings[0].Range.StartPos.Line);
+  Assert.AreEqual(6, mFindings[0].Range.StartPos.Character);
+end;
+
+procedure TExceptionRewrappedTests.CreateFmtAndToString;
+begin
+  Assert.AreEqual(1, Integer(Length(Rewrapped(Handler('    on Fehler: EConvertError do'#10 +
+    '      raise Daten.EImport.CreateFmt(''Zeile %d: %s'', [Zeile, Fehler.Message]);'#10)))));
+  Assert.AreEqual(1, Integer(Length(Rewrapped(Handler('    on E: Exception do'#10'    begin'#10 +
+    '      Aufraeumen;'#10'      raise EImport.CreateResFmt(@sFehler, [E.ToString]);'#10'    end;'#10)))));
+end;
+
+procedure TExceptionRewrappedTests.SilentCases;
+begin
+  // raise;, RaiseOuterException, E an die neue Ausnahme, E an den Logger, Protokollaufruf, ohne E.Message,
+  // Handler ohne Namen, anonyme Methode, außerhalb eines Handlers.
+  Assert.AreEqual(0, Integer(Length(Rewrapped(Handler('    on E: EFOpenError do'#10'      raise;'#10 +
+    '    on E: EConvertError do'#10 +
+    '      Exception.RaiseOuterException(EConfigError.Create(''Konfiguration: '' + E.Message));'#10 +
+    '    on E: EInOutError do'#10'      raise EConfigError.Create(E.Message, E);'#10)))));
+  Assert.AreEqual(0, Integer(Length(Rewrapped(Handler('    on E: Exception do'#10'    begin'#10 +
+    '      FLogger.Error(E, ''Konfiguration'');'#10'      raise EConfigError.Create(E.Message);'#10 +
+    '    end;'#10)))));
+  Assert.AreEqual(0, Integer(Length(Rewrapped(Handler('    on E: Exception do'#10'    begin'#10 +
+    '      LogError(''Konfiguration: '' + E.Message);'#10'      raise EConfigError.Create(E.Message);'#10 +
+    '    end;'#10)))));
+  Assert.AreEqual(0, Integer(Length(Rewrapped(Handler('    on E: EFOpenError do'#10 +
+    '      raise EConfigError.Create(''Konfiguration nicht lesbar'');'#10'    on EInOutError do'#10 +
+    '      raise EConfigError.Create(''Platte'');'#10'    on E: EConvertError do'#10 +
+    '      TThread.Queue(nil, procedure begin raise EImport.Create(E.Message); end);'#10)))));
+  Assert.AreEqual(0, Integer(Length(Rewrapped(InRoutine('  raise EImport.Create(E.Message);')))));
+end;
+
+procedure TExceptionRewrappedTests.NoDoubleFindingWithGenericException;
+var
+  mSource: string;
+  mFindings: TArray<TRuleFinding>;
+begin
+  mSource := Handler('    on E: EFOpenError do'#10'      raise Exception.Create(''Konfiguration: '' + E.Message);'#10);
+  TRuleAssert.Silent(TGenericExceptionRaisedRule.Create, mSource);
+  mFindings := Rewrapped(mSource);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.IsTrue(mFindings[0].Message.EndsWith(
+    ' Die neue Klasse Exception ist außerdem zu allgemein (generic-exception-raised).'));
+  // Ohne Umpacken bleibt es bei generic-exception-raised.
+  TRuleAssert.Reports(TGenericExceptionRaisedRule.Create,
+    Handler('    on E: EFOpenError do'#10'      raise Exception.Create(''Konfiguration'');'#10));
+end;
+
+procedure TExceptionRewrappedTests.OffAndExclude;
+var
+  mSource: string;
+begin
+  mSource := Handler('    on E: EFOpenError do'#10'      raise EConfigError.Create(E.Message);'#10);
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TExceptionRewrappedRule.Create, mSource,
+    '{"rules": {"exception-rewrapped": "off"}}'))));
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TExceptionRewrappedRule.Create, mSource,
+    '{"rules": {"exception-rewrapped": {"severity": "hint", "exclude": ["Source/*.pas"]}}}', 'Source/U.pas'))));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TExceptionRulesTests);
   TDUnitX.RegisterTestFixture(TReraiseOutsideHandlerTests);
+  TDUnitX.RegisterTestFixture(TExceptionRewrappedTests);
 
 end.

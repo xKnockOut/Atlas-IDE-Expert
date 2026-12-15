@@ -18,6 +18,9 @@
 //   inherited-constructor-after-try  try im Konstruktor vor dem geerbten Konstruktor, Self noch nicht
 //                               initialisiert (wie H2505, #1027); ergänzt missing-inherited. Zweige von
 //                               {$IFDEF}, die sich ausschließen, zählen nicht gegeneinander
+//   exception-rewrapped         raise X.Create(… E.Message …) im Handler verliert Klasse und Aufrufstapel von E
+//                               (#3919); still bei RaiseOuterException, E als Argument oder Protokollaufruf.
+//                               Ist X = Exception, schweigt generic-exception-raised dort, die Meldung nennt beides
 // Der leere except-Block bleibt bei empty-except (#56).
 
 interface
@@ -41,6 +44,7 @@ uses
   Rules.Builtin.Exceptions.ReraiseOutsideHandler,
   Rules.Builtin.Exceptions.InheritedConstructorAfterTry,
   Rules.Builtin.Exceptions.ExceptionObjects,
+  Rules.Builtin.Exceptions.Rewrapped,
   Rules.Builtin.Exceptions.Shared;
 
 procedure RegisterExceptionRules(const ARegistry: TRuleRegistry);
@@ -53,6 +57,7 @@ begin
   ARegistry.Register(TReraiseExceptionObjectRule.Create);
   ARegistry.Register(TReraiseOutsideHandlerRule.Create);
   ARegistry.Register(TInheritedConstructorAfterTryRule.Create);
+  ARegistry.Register(TExceptionRewrappedRule.Create);
 end;
 
 initialization
