@@ -15,6 +15,10 @@ type
   private
     function ScopeContext(const APrefix: string): TCompletionContext;
   public
+    /// <summary>Sortierung aus Lsp.CompletionCollector.Shared (#3901): höhere Punktzahl zuerst, sonst Reihenfolge.
+    /// </summary>
+    [Test]
+    procedure ScoredItemComparerOrders;
     [Test]
     procedure AddKeepsNoStateBetweenCalls;
     [Test]
@@ -51,7 +55,8 @@ uses
   Lsp.CompletionCollector.Conversions,
   Lsp.CompletionCollector.Imports,
   Lsp.CompletionCollector.Ordering,
-  Lsp.CompletionCollector.SameNames;
+  Lsp.CompletionCollector.SameNames,
+  Lsp.CompletionCollector.Shared;
 
 { TCompletionCollectorTests }
 
@@ -60,6 +65,29 @@ begin
   Result := Default(TCompletionContext);
   Result.Kind := TCompletionContextKind.Scope;
   Result.Prefix := APrefix;
+end;
+
+procedure TCompletionCollectorTests.ScoredItemComparerOrders;
+var
+  mComparer: TScoredItemComparer;
+  mHigh: TScoredItem;
+  mLow: TScoredItem;
+begin
+  mHigh := Default(TScoredItem);
+  mHigh.Score := 10;
+  mHigh.Order := 2;
+  mLow := Default(TScoredItem);
+  mLow.Score := 5;
+  mLow.Order := 1;
+  mComparer := TScoredItemComparer.Create;
+  try
+    Assert.IsTrue(mComparer.Compare(mHigh, mLow) < 0, 'Punktzahl');
+    mLow.Score := 10;
+    Assert.IsTrue(mComparer.Compare(mHigh, mLow) > 0, 'Reihenfolge');
+    Assert.AreEqual(0, mComparer.Compare(mHigh, mHigh));
+  finally
+    mComparer.Free;
+  end;
 end;
 
 procedure TCompletionCollectorTests.AddKeepsNoStateBetweenCalls;

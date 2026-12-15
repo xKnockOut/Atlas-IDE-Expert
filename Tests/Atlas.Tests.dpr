@@ -4495,6 +4495,7 @@ uses
   Lsp.CompletionCollector in '..\Application\Source\Features\Lsp\Lsp.CompletionCollector.pas',
   Lsp.CompletionCollector.SameNames in '..\Application\Source\Features\Lsp\Lsp.CompletionCollector.SameNames.pas',
   Lsp.CompletionCollector.Ordering in '..\Application\Source\Features\Lsp\Lsp.CompletionCollector.Ordering.pas',
+  Lsp.CompletionCollector.Shared in '..\Application\Source\Features\Lsp\Lsp.CompletionCollector.Shared.pas',
   Lsp.CompletionCollector.Imports in '..\Application\Source\Features\Lsp\Lsp.CompletionCollector.Imports.pas',
   Lsp.CompletionCollector.Conversions in '..\Application\Source\Features\Lsp\Lsp.CompletionCollector.Conversions.pas',
   Lsp.CompletionJson in '..\Application\Source\Features\Lsp\Lsp.CompletionJson.pas',
