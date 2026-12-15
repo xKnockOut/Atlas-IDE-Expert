@@ -57,6 +57,16 @@ type
     procedure LateAnswerAfterFreeIsIgnored;
     [Test]
     procedure SecondStartWhileRunningIsRefused;
+    [Test]
+    procedure RetriggerStartsAnAutomaticRun;
+    [Test]
+    procedure ManualStartIsNotAutomatic;
+    [Test]
+    procedure RetriggerWhileRunningRestarts;
+    [Test]
+    procedure CancelAfterRetriggerDoesNotRestart;
+    [Test]
+    procedure RetriggerRefusedWhileOwnIdeBuilds;
   end;
 
 implementation
@@ -228,6 +238,58 @@ begin
   Assert.IsTrue(FService.Start);
   Assert.IsFalse(FService.Start);
   Assert.AreEqual(1, Integer(FCalls.Count));
+end;
+
+procedure TAtlasTwinServiceTests.RetriggerStartsAnAutomaticRun;
+begin
+  FService.Retrigger;
+  Assert.IsTrue(FService.Running);
+  Assert.IsTrue(FService.Automatic);
+  Assert.AreEqual(1, Integer(FCalls.Count));
+end;
+
+procedure TAtlasTwinServiceTests.ManualStartIsNotAutomatic;
+begin
+  FService.Retrigger;
+  FDones[0](cOk, 0, '');
+  FDones[1](cOk, 0, '');
+  Assert.IsTrue(FService.Start);
+  Assert.IsFalse(FService.Automatic);
+end;
+
+procedure TAtlasTwinServiceTests.RetriggerWhileRunningRestarts;
+begin
+  Assert.IsTrue(FService.Start);
+  FService.Retrigger;
+  Assert.AreEqual(1, FStopped, 'der laufende Bau wird beendet');
+  FDones[0]('', 1, 'abgebrochen');
+  Assert.AreEqual(0, FFinishedCount, 'kein Ergebnis des abgebrochenen Laufs');
+  Assert.IsTrue(FService.Running, 'neu gestartet');
+  Assert.IsTrue(FService.Automatic);
+  Assert.AreEqual(2, Integer(FCalls.Count));
+  Assert.IsTrue(FCalls[1].Contains('-Platform Win64'), 'wieder vom ersten Ziel an');
+  FDones[1](cOk, 0, '');
+  FDones[2](cOk, 0, '');
+  Assert.AreEqual(1, FFinishedCount);
+  Assert.IsFalse(FFinishedCancelled);
+end;
+
+procedure TAtlasTwinServiceTests.CancelAfterRetriggerDoesNotRestart;
+begin
+  Assert.IsTrue(FService.Start);
+  FService.Retrigger;
+  FService.Cancel;
+  FDones[0]('', 1, 'abgebrochen');
+  Assert.IsFalse(FService.Running);
+  Assert.AreEqual(1, Integer(FCalls.Count));
+end;
+
+procedure TAtlasTwinServiceTests.RetriggerRefusedWhileOwnIdeBuilds;
+begin
+  FBusy := True;
+  FService.Retrigger;
+  Assert.IsFalse(FService.Running);
+  Assert.AreEqual(0, Integer(FCalls.Count));
 end;
 
 initialization

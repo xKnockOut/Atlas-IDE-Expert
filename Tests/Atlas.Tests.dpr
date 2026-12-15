@@ -2516,6 +2516,8 @@ uses
   Atlas.IDE.Build.Twin.Hosting.Texts in '..\Packages\Atlas.IDE.Build\Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Texts.pas',
   Atlas.IDE.Build.Twin.Hosting.Service in '..\Packages\Atlas.IDE.Build\Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Service.pas',
   Atlas.IDE.Build.Twin.Hosting.Service.Tests in 'IDE.Expert\Atlas.IDE.Build.Twin.Hosting.Service.Tests.pas',
+  Atlas.IDE.Build.Twin.Hosting.Auto in '..\Packages\Atlas.IDE.Build\Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Auto.pas',
+  Atlas.IDE.Build.Twin.Hosting.Auto.Tests in 'IDE.Expert\Atlas.IDE.Build.Twin.Hosting.Auto.Tests.pas',
   Atlas.IDE.Build.InternalErrors.Contract in '..\Packages\Atlas.IDE.Build\Source\InternalErrors\Atlas.IDE.Build.InternalErrors.Contract.pas',
   Atlas.IDE.Build.InternalErrors.Dependents in '..\Packages\Atlas.IDE.Build\Source\InternalErrors\Atlas.IDE.Build.InternalErrors.Dependents.pas',
   Atlas.IDE.Build.InternalErrors.Dependents.Tests in 'IDE.Expert\Atlas.IDE.Build.InternalErrors.Dependents.Tests.pas',

@@ -10,7 +10,7 @@ interface
 type
   TAtlasTwinTextId = (
     Title, MsgNoProject, MsgNoScript, MsgBusy, MsgRunning, MsgStarted, MsgStartFailed, MsgBadResult,
-    MsgCancelRequested, MsgDone, MsgDoneCancelled, StatusProgress, StatusTooltip, StatusOk, StatusFailed);
+    MsgCancelRequested, MsgRestart, MsgDone, MsgDoneCancelled, StatusProgress, StatusTooltip, StatusOk, StatusFailed);
 
   TAtlasTwinStrings = class
   public
@@ -36,6 +36,7 @@ const
      'Der Bau-Zwilling startet nicht: %s',
      'Der Bau-Zwilling lieferte kein Ergebnis: %s',
      'Bau-Zwilling: Abbruch angefordert, die Bau-IDE wird beendet.',
+     'Bau-Zwilling: neuer Stand der Arbeitskopie, der laufende Bau beginnt neu.',
      'Bau-Zwilling: %d von %d ohne Fehler gebaut (%s)',
      'Bau-Zwilling abgebrochen: %d von %d gebaut, %d ohne Fehler (%s)',
      'Zwilling: %d/%d %s',
@@ -51,6 +52,7 @@ const
      'The build twin does not start: %s',
      'The build twin gave no result: %s',
      'Build twin: cancel requested, the build IDE is closed.',
+     'Build twin: the working copy changed, the running build starts over.',
      'Build twin: %d of %d built without errors (%s)',
      'Build twin cancelled: %d of %d built, %d without errors (%s)',
      'Twin: %d/%d %s',

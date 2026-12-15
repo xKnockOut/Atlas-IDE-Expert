@@ -232,6 +232,7 @@ contains
   Atlas.IDE.Build.Twin.Contract in 'Source\Twin\Atlas.IDE.Build.Twin.Contract.pas',
   Atlas.IDE.Build.Twin.Hosting.Texts in 'Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Texts.pas',
   Atlas.IDE.Build.Twin.Hosting.Service in 'Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Service.pas',
+  Atlas.IDE.Build.Twin.Hosting.Auto in 'Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Auto.pas',
   Atlas.IDE.Build.Shell.ErrorInsight in 'Source\Shell\Atlas.IDE.Build.Shell.ErrorInsight.pas',
   Atlas.IDE.Build.Shell.ChangeCost in 'Source\Shell\Atlas.IDE.Build.Shell.ChangeCost.pas',
   Atlas.IDE.Build.Shell.Parts in 'Source\Shell\Atlas.IDE.Build.Shell.Parts.pas',

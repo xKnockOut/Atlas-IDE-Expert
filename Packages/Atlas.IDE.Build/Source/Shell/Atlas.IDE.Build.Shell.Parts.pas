@@ -120,6 +120,7 @@ end;
 class procedure TAtlasBuildShellParts.FileSaved(const AFileName: string);
 begin
   TAtlasBuildShellChangeCost.FileSaved(AFileName);
+  TAtlasBuildShellTwin.FileSaved;
 end;
 
 class procedure TAtlasBuildShellParts.RunMatrix;

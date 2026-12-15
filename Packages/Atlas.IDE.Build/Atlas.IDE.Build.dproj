@@ -267,6 +267,7 @@
         <DCCReference Include="Source\Twin\Atlas.IDE.Build.Twin.Contract.pas"/>
         <DCCReference Include="Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Auto.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ErrorInsight.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ChangeCost.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Parts.pas"/>

@@ -257,14 +257,17 @@ begin
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     Assert.IsTrue(CheckOf(mPage, 'BuildTwinEnabled').Checked, 'standardmäßig an');
     Assert.AreEqual('', EditOf(mPage, 'BuildTwinTargets').Text);
+    Assert.AreEqual(0, ChoiceOf(mPage, 'BuildTwinTrigger').Choice, 'standardmäßig nur auf Befehl');
     CheckOf(mPage, 'BuildTwinEnabled').Checked := False;
     EditOf(mPage, 'BuildTwinScript').Text := ' C:\T\Build-Ide.ps1 ';
     EditOf(mPage, 'BuildTwinTargets').Text := ' Win64/Debug ';
+    ChoiceOf(mPage, 'BuildTwinTrigger').Choice := 2;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.BuildTwinEnabled);
     Assert.AreEqual('C:\T\Build-Ide.ps1', mSaved.BuildTwinScript);
     Assert.AreEqual('Win64/Debug', mSaved.BuildTwinTargets);
+    Assert.AreEqual('idle', mSaved.BuildTwinTrigger);
   finally
     mPage.Free;
   end;

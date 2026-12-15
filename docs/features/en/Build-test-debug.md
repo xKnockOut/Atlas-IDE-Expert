@@ -493,8 +493,9 @@ The command “Start build twin …” (Atlas menu › Build) builds the project
 - Targets: `build.twin.targets`, e.g. `Win64/Debug, Win32/Debug`; empty = platform and configuration of the build IDE
 - Flow: while a build runs in your own IDE the twin does not start (never two builds at once). Status field “Twin: 1/2 Win64”; a click (or the command again) cancels and ends only the process tree of the script together with the build IDE
 - Result: status field “Twin ✓” or “Twin ✗ n” and a window with one row per project and platform (result, duration, errors, warnings, hints) and the messages below; a double click jumps to the place; a click on the status field opens the window again
-- Not implemented (stage 1): snapshot of the working state (the state on disk is built, unsaved buffers are missing), tests after the build, triggers `commit` and `idle`, the way with a command line compiler, driving the second IDE from the server instead of the script
-- Settings `build.twin.enabled` (default on), `build.twin.script`, `build.twin.targets` (Options › Compiler)
+- Trigger (`build.twin.trigger`): `manual` (default) only through the command; `commit` builds as soon as the working copy changes (commit, pull, branch switch; Git and SVN, never without a working copy); `idle` builds after saving once there was no input for one minute. Atlas checks every 5 s; starting the IDE triggers nothing, and while a build, a compiler check or the debugger runs in your own IDE the trigger waits. If a new state arrives while the twin builds, Atlas cancels the run and starts over from the first target. An automatic run opens no window at the end; the result is in the status field, a click on it opens the window
+- Not implemented (stage 1): snapshot of the working state (the state on disk is built, unsaved buffers are missing), tests after the build, the way with a command line compiler, driving the second IDE from the server instead of the script
+- Settings `build.twin.enabled` (default on), `build.twin.script`, `build.twin.targets`, `build.twin.trigger` (Options › Compiler)
 
 ### Build tool for Claude Code
 

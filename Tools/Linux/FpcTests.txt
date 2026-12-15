@@ -1711,6 +1711,7 @@ Atlas.Plugin.Build.ErrorInsightCheck.Tests
 Atlas.Plugin.Build.Matrix.Tests
 Atlas.Plugin.Build.Twin.Tests
 Atlas.IDE.Build.Twin.Hosting.Service.Tests
+Atlas.IDE.Build.Twin.Hosting.Auto.Tests
 Atlas.Plugin.Build.InternalError.Tests
 Atlas.Plugin.Build.InternalFixMemory.Tests
 Atlas.Plugin.Build.FinishedListener.Tests

@@ -121,6 +121,12 @@ begin
   Switch('build.twin.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinEnabled));
   Line('build.twin.script', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinScript));
   Line('build.twin.targets', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTargets));
+  // Reihenfolge wie cBuildTwinTriggerNames.
+  Choice('build.twin.trigger', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTrigger),
+    [TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTriggerManual),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTriggerCommit),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTriggerIdle)],
+    [cBuildTwinTriggerNames[0], cBuildTwinTriggerNames[1], cBuildTwinTriggerNames[2]]);
   // Versionsinfo aller Konfigurationen (#790); Reihenfolge wie cVersionAutoIncrementNames.
   Switch('dialogs.versionInfo', TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.SettingsWindow));
   Choice('dialogs.versionInfo.autoIncrement',

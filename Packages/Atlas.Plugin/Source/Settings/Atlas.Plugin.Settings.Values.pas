@@ -657,6 +657,7 @@ type
     property BuildTwinEnabled: Boolean read FBuild.BuildTwinEnabled write FBuild.BuildTwinEnabled;
     property BuildTwinScript: string read FBuild.BuildTwinScript write FBuild.BuildTwinScript;
     property BuildTwinTargets: string read FBuild.BuildTwinTargets write FBuild.BuildTwinTargets;
+    property BuildTwinTrigger: string read FBuild.BuildTwinTrigger write FBuild.BuildTwinTrigger;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
     property BuildSdkCheck: Boolean read FBuild.BuildSdkCheck write FBuild.BuildSdkCheck;
