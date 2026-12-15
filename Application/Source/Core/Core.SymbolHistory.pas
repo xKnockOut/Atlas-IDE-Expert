@@ -7,6 +7,7 @@
 //             über IAtlasVcsLineHistory.LineHistory (svn log --diff)
 //   Commit:   git show --format= --name-status -M <Commit>
 //   Text:     git show <Stand>[^]:<Pfad> bzw. svn cat -r BASE <Pfad>
+//   Verlauf:  git log -S bzw. -G mit Unterschied (#2289, TTextHistory.GitArguments); nur Git
 //
 // Umbenennen und Verschieben über ältere Stände gibt es nur mit Git.
 
@@ -21,7 +22,7 @@ uses
   Core.Hotspots;
 
 type
-  TCoreSymbolHistoryVcs = class(TCoreHotspotVcs, ISymbolHistoryVcs)
+  TCoreSymbolHistoryVcs = class(TCoreHotspotVcs, ISymbolHistoryVcs, ITextHistoryVcs)
   private
     function GitLineLog(const APath, ARevision: string; AFirstLine, ALastLine, AMaxCount: Integer;
       out ACommits: TArray<TSymbolLineCommit>): Boolean;
@@ -35,6 +36,8 @@ type
       out ACommits: TArray<TSymbolLineCommit>): Boolean;
     function CommitFiles(const ARevision: string; out AFiles: TArray<THotspotFileChange>): Boolean;
     function SymbolTextAt(const APath, ARevision: string; ABefore: Boolean; out AText: string): THotspotTextState;
+    /// <summary>Suche im Verlauf (#2289); False mit SVN.</summary>
+    function TextLog(const AQuery: TTextHistoryQuery; out ACommits: TArray<TTextHistoryCommit>): Boolean;
     /// <summary>Versionsverwaltung für AFolder nach vcs.* in ASettings; False mit AError wie
     /// TCoreHotspotVcs.Detect.</summary>
     class function DetectHistory(const AAccess: TCoreVcsAccess; const AFolder: string;
@@ -46,7 +49,8 @@ implementation
 uses
   System.StrUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Common.History.Commits;
+  Atlas.Common.History.Commits,
+  Atlas.Common.History.TextSearch;
 
 /// <summary>Pfad oder Stand, der für git wie eine Option aussähe.</summary>
 function LooksLikeOption(const AText: string): Boolean;
@@ -210,6 +214,21 @@ begin
     begin
       Result := THotspotTextState.Missing;
     end;
+  end;
+end;
+
+function TCoreSymbolHistoryVcs.TextLog(const AQuery: TTextHistoryQuery;
+  out ACommits: TArray<TTextHistoryCommit>): Boolean;
+var
+  mArguments: TArray<string>;
+  mText, mError: string;
+begin
+  ACommits := nil;
+  mArguments := TTextHistory.GitArguments(AQuery);
+  Result := (FKind = THotspotVcsKind.Git) and (Length(mArguments) > 0) and Run(mArguments, FTimeoutMs, mText, mError);
+  if Result then
+  begin
+    ACommits := TTextHistory.Evaluate(TSymbolCommits.ParseLineLog(mText), AQuery);
   end;
 end;
 

@@ -373,6 +373,8 @@
         <DCCReference Include="Source\Hotspots\Atlas.Common.Hotspots.Report.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Contract.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Similarity.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.TextSearch.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.TextReport.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredDiff.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Commits.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Service.pas"/>
