@@ -1909,6 +1909,16 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Internals.CiAddresses.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.Jenkins.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Providers.Jenkins.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Internals.CiReports.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Internals.CiReports.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.GitHubActions.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Providers.GitHubActions.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.GitLab.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Providers.GitLab.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.TeamCity.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Providers.TeamCity.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Shell\Atlas.IDE.Tracker.Shell.CiProviders.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Shell.CiProviders.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Files.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Files.pas"/>

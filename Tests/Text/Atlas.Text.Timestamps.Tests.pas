@@ -31,6 +31,11 @@ type
     procedure IsoNeverRaises;
     [Test]
     procedure IsoOrEmptyRoundTrips;
+    /// <summary>ISO 8601 in der Grundform ohne Trenner (TeamCity, #1435): Versatz oder Z, in UTC.</summary>
+    [Test]
+    procedure ReadsIsoBasicInUtc;
+    [Test]
+    procedure RejectsInvalidIsoBasic;
   end;
 
 implementation
@@ -169,6 +174,40 @@ begin
   Assert.IsTrue(TTextTimestamp.IsoOrEmpty(mStamp).StartsWith('2026-11-19T01:02:03.456'),
     TTextTimestamp.IsoOrEmpty(mStamp));
   Assert.AreEqual<TDateTime>(mStamp, TTextTimestamp.IsoOrZero(TTextTimestamp.IsoOrEmpty(mStamp), False));
+end;
+
+function BasicUtc(const AText: string): string;
+var
+  mStamp: TDateTime;
+begin
+  Result := '-';
+  if TTextTimestamp.TryParseIsoBasic(AText, mStamp) then
+  begin
+    Result := FormatDateTime('yyyy"-"mm"-"dd hh":"nn":"ss', mStamp);
+  end;
+end;
+
+procedure TTextTimestampTests.ReadsIsoBasicInUtc;
+begin
+  Assert.AreEqual('2026-12-15 09:15:00', BasicUtc('20261215T101500+0100'));
+  Assert.AreEqual('2026-12-15 23:30:05', BasicUtc('20261215T183005-0500'));
+  Assert.AreEqual('2026-12-15 10:15:00', BasicUtc('20261215T101500Z'));
+  Assert.AreEqual('2026-12-15 10:15:00', BasicUtc(' 20261215T101500+0000 '));
+end;
+
+procedure TTextTimestampTests.RejectsInvalidIsoBasic;
+var
+  mStamp: TDateTime;
+begin
+  Assert.AreEqual('-', BasicUtc(''));
+  Assert.AreEqual('-', BasicUtc('2026-12-15T10:15:00Z'), 'erweiterte Form');
+  Assert.AreEqual('-', BasicUtc('20261215T101500'), 'ohne Zeitzone');
+  Assert.AreEqual('-', BasicUtc('20261345T101500+0100'), 'ungültiger Monat');
+  Assert.AreEqual('-', BasicUtc('2026121xT101500Z'));
+  Assert.AreEqual('-', BasicUtc('20261215T101500+01'));
+  Assert.AreEqual('-', BasicUtc('20261215 101500Z'));
+  Assert.IsFalse(TTextTimestamp.TryParseIsoBasic('gestern', mStamp));
+  Assert.AreEqual(Double(0), Double(mStamp));
 end;
 
 initialization

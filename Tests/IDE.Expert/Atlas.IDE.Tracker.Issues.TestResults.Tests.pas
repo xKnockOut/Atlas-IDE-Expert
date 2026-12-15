@@ -480,7 +480,10 @@ begin
   Assert.AreEqual(1, TAtlasTestResults.NormalizedInterval(-3));
   Assert.AreEqual(1440, TAtlasTestResults.NormalizedInterval(100000));
   Assert.AreEqual('Jenkins', TAtlasTestResults.ProviderCaption('jenkins'));
-  Assert.AreEqual('Gitlab', TAtlasTestResults.ProviderCaption('gitlab'));
+  Assert.AreEqual('GitLab CI', TAtlasTestResults.ProviderCaption('GitLab'));
+  Assert.AreEqual('GitHub Actions', TAtlasTestResults.ProviderCaption('github'));
+  Assert.AreEqual('TeamCity', TAtlasTestResults.ProviderCaption('teamcity'));
+  Assert.AreEqual('Buildkite', TAtlasTestResults.ProviderCaption('buildkite'));
   Assert.AreEqual('', TAtlasTestResults.ProviderCaption(''));
 end;
 

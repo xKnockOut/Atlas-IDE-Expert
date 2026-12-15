@@ -10,8 +10,9 @@
 //   ausgeschaltet für den Abschnitt „Issue-Tracker“ im Optionsdialog
 //   (Atlas.IDE.Tracker.Shell.SettingsProvider, damit man es einstellen kann).
 // Rollen (#1455, #1443): Anmeldespeicher (TAtlasCiCredentialStore),
-// HTTP-Transporte (TAtlasCiHttpTransports) und die Anbieter (YouTrack, GitHub,
-// Jenkins) entstehen nur in dieser Unit und gehen als Schnittstellen an
+// HTTP-Transporte (TAtlasCiHttpTransports) und die Anbieter (YouTrack, GitHub;
+// über TAtlasCiProviders Jenkins, GitHub Actions, GitLab CI, TeamCity)
+// entstehen nur in dieser Unit und gehen als Schnittstellen an
 // TAtlasTrackerAccess (Atlas.IDE.Tracker.Issues.TrackerAccess) und TAtlasCiAccess
 // (Atlas.IDE.Tracker.Issues.Access).
 // Ebenso Platte und Shell (#1455 Paket 2d): TAtlasTrackerLocalFiles und
@@ -37,7 +38,7 @@ uses
   Atlas.Plugin.Credentials.Contract,
   Atlas.Plugin.Credentials.Providers.Windows,
   Atlas.IDE.Tracker.Issues.Providers.CiHttp,
-  Atlas.IDE.Tracker.Issues.Providers.Jenkins,
+  Atlas.IDE.Tracker.Shell.CiProviders,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
@@ -73,14 +74,11 @@ begin
     end;
 end;
 
-/// <summary>CI-Anbieter zum Namen: Jenkins als erster Adapter; nil für unbekannte.</summary>
+/// <summary>CI-Anbieter zum Namen (#763, #1435): Jenkins, GitHub Actions, GitLab CI und TeamCity
+/// (TAtlasCiProviders); nil für unbekannte.</summary>
 function CiProvider(const AName: string): IAtlasCiProvider;
 begin
-  Result := nil;
-  if SameText(AName, TAtlasJenkinsProvider.cProviderName) then
-  begin
-    Result := TAtlasJenkinsProvider.Create;
-  end;
+  Result := TAtlasCiProviders.ByName(AName);
 end;
 
 // Ergebnis von „Zugang … hinterlegen“: nur Meldungsansicht und sichtbar, weil es auf eine Aktion folgt.

@@ -2,10 +2,9 @@
 
 // Build-Server (CI) für den Bereich „Testergebnisse“ der Willkommensseite
 // (#763), ohne VCL und Open Tools API.
-// - IAtlasCiProvider: ein CI-Anbieter (zuerst Jenkins,
-//   Atlas.IDE.Tracker.Issues.Providers.Jenkins). Weitere Anbieter (GitHub Actions,
-//   GitLab CI, TeamCity) kommen als eigene Umsetzung dazu, ohne dass sich der
-//   Bereich ändert; die Komposition wählt sie über TAtlasCiJob.Provider.
+// - IAtlasCiProvider: ein CI-Anbieter (Atlas.IDE.Tracker.Issues.Providers.Jenkins,
+//   .GitHubActions, .GitLab und .TeamCity, #1435), je eine Umsetzung, ohne dass
+//   sich der Bereich ändert; die Komposition wählt sie über TAtlasCiJob.Provider.
 // - IAtlasCiTransport: ein GET mit Zeitlimit. Die echte Umsetzung
 //   (Atlas.IDE.Tracker.Issues.Providers.CiHttp) sendet Benutzer und Token aus dem
 //   Anmeldespeicher von Windows (Atlas.IDE.Tracker.Shell.CiCredentials); Tests

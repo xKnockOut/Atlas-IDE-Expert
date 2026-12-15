@@ -4,7 +4,8 @@
 // Der eine Leser für Protokollzeilen, JSON-Dateien und Ausgaben von git/svn: Er prüft jede
 // Ziffer selbst und kann darum keinen negativen Teil an TryEncodeDate/TryEncodeTime
 // (Word-Parameter) weitergeben; mit Bereichsprüfung löste das sonst ERangeError aus statt False.
-// Dazu der eine Leser für ISO 8601 mit Zeitzone (RTL): Er wirft nie. IsoOrEmpty schreibt das Gegenstück.
+// Dazu der eine Leser für ISO 8601 mit Zeitzone (RTL), auch in der Grundform ohne Trenner (#1435):
+// Er wirft nie. IsoOrEmpty schreibt das Gegenstück.
 // ISO8601ToDate wirft je nach Text und Compiler
 // verschiedene Klassen (Delphi EDateTimeException bei unlesbarem Text, EConvertError bei ungültigen Teilen; Free
 // Pascal EConvertError), ein Handler für nur eine davon greift nicht immer.
@@ -27,6 +28,10 @@ type
     /// <summary>Liest einen Zeitpunkt nach ISO 8601 mit Zeitzone ("2026-11-17T10:57:54.123+01:00"); mit AReturnUTC
     /// in UTC, sonst in Ortszeit. False bei leerem oder unlesbarem Text, AStamp ist dann 0. Wirft nie.</summary>
     class function TryParseIso(const AText: string; AReturnUTC: Boolean; out AStamp: TDateTime): Boolean; static;
+    /// <summary>Liest ISO 8601 in der Grundform ohne Trenner, "yyyymmddThhnnss" mit "Z" oder "+hhmm"/"-hhmm"
+    /// (z. B. TeamCity: "20261215T101500+0100"), in UTC. Leerraum außen wird übergangen. False bei anderer Form oder
+    /// ungültigen Teilen, AStamp ist dann 0. Wirft nie.</summary>
+    class function TryParseIsoBasic(const AText: string; out AStamp: TDateTime): Boolean; static;
     /// <summary>Wie TryParseIso, aber 0 statt False.</summary>
     class function IsoOrZero(const AText: string; AReturnUTC: Boolean): TDateTime; static;
     /// <summary>AValue als ISO 8601 in Ortszeit mit Zeitzone; '' für 0 (Zeitpunkt fehlt). Gegenstück zu IsoOrZero
@@ -177,6 +182,61 @@ begin
   begin
     AStamp := 0;
   end;
+end;
+
+const
+  // Stellen in der Grundform "yyyymmddThhnnss" und Länge der Zeitzone "+hhmm" (Vorzeichen und zwei Ziffern Stunden).
+  cBasicMonthStart = 5;
+  cBasicDayStart = 7;
+  cBasicSeparator = 9;
+  cBasicHourStart = 10;
+  cBasicMinuteStart = 12;
+  cBasicSecondStart = 14;
+  cBasicLength = 15;
+  cZoneLength = 5;
+  cZoneHoursLength = 3;
+
+/// <summary>"yyyymmddThhnnss" und Zeitzone ("Z", "+hhmm", "-hhmm") als erweiterte Form
+/// "yyyy-mm-ddThh:nn:ss+hh:mm"; False, wenn AText nicht genau diese Grundform hat.</summary>
+function TryExtendIsoBasic(const AText: string; out AExtended: string): Boolean;
+var
+  mIndex: Integer;
+  mZone: string;
+begin
+  AExtended := '';
+  Result := (Length(AText) > cBasicLength) and (AText[cBasicSeparator] = 'T');
+  for mIndex := 1 to cBasicLength do
+  begin
+    Result := Result and ((mIndex = cBasicSeparator) or CharInSet(AText[mIndex], ['0'..'9']));
+  end;
+  if not Result then
+  begin
+    Exit;
+  end;
+  mZone := Copy(AText, cBasicLength + 1, MaxInt);
+  if mZone <> 'Z' then
+  begin
+    Result := (Length(mZone) = cZoneLength) and CharInSet(mZone[1], ['+', '-']);
+    for mIndex := 2 to Length(mZone) do
+    begin
+      Result := Result and CharInSet(mZone[mIndex], ['0'..'9']);
+    end;
+    mZone := Copy(mZone, 1, cZoneHoursLength) + ':' + Copy(mZone, cZoneHoursLength + 1, cPartDigits);
+  end;
+  if Result then
+  begin
+    AExtended := Copy(AText, 1, cYearDigits) + '-' + Copy(AText, cBasicMonthStart, cPartDigits) + '-' +
+      Copy(AText, cBasicDayStart, cPartDigits) + 'T' + Copy(AText, cBasicHourStart, cPartDigits) + ':' +
+      Copy(AText, cBasicMinuteStart, cPartDigits) + ':' + Copy(AText, cBasicSecondStart, cPartDigits) + mZone;
+  end;
+end;
+
+class function TTextTimestamp.TryParseIsoBasic(const AText: string; out AStamp: TDateTime): Boolean;
+var
+  mExtended: string;
+begin
+  AStamp := 0;
+  Result := TryExtendIsoBasic(Trim(AText), mExtended) and TryParseIso(mExtended, True, AStamp);
 end;
 
 class function TTextTimestamp.IsoOrZero(const AText: string; AReturnUTC: Boolean): TDateTime;
