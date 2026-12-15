@@ -148,7 +148,8 @@ begin
     TSbomFixture.cBds + '\source\Indy10\Protocols\IdHTTP.pas', 'unit IdHTTP; interface implementation end.',
     mComponent, TSbomComponentKind.Installation, 'Indy'));
   Assert.AreEqual('Indy Pit Crew', mComponent.Supplier);
-  Assert.AreEqual('LicenseRef-IndyBSD OR MPL-1.1', mComponent.LicenseId);
+  // F-19: Ein LicenseRef bräuchte eine Lizenzdefinition im Dokument, die die Writer nicht ausgeben.
+  Assert.AreEqual('MPL-1.1', mComponent.LicenseId);
   Assert.AreEqual('', mComponent.LicenseName);
 end;
 
