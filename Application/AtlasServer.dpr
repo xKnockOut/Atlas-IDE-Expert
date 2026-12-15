@@ -38,6 +38,7 @@ uses
   Rules.Builtin.Concurrency.MainThread in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.MainThread.pas',
   Rules.Builtin.Concurrency.Polling in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.Polling.pas',
   Rules.Builtin.Concurrency.QueueRemove in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.QueueRemove.pas',
+  Rules.Builtin.Concurrency.FieldLock in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.FieldLock.pas',
   Rules.Builtin.Concurrency.Syntax in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.Syntax.pas',
   Rules.Builtin.Concurrency.ThreadExecute in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.ThreadExecute.pas',
   Rules.Builtin.Concurrency.Threads in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.Threads.pas',

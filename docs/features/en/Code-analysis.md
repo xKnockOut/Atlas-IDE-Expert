@@ -257,6 +257,7 @@ Two things can contradict each other without anyone noticing: a rule option and 
 - `TTask.Run` without `try … except` whose exceptions get lost (quick fix wraps the body)
 - Variables and collections from outside written in `TParallel.For` or in tasks started in a loop without a lock (quick fix uses `TInterlocked` or a `TMonitor` lock)
 - Counters increased with `Inc` in `Execute`, `TTask.Run` or anonymous threads without a lock (quick fix `TInterlocked.Increment`)
+- Fields that a class writes at least twice under the same lock but elsewhere without one (`field-lock-inconsistent`, experimental; `// lock-free: <reason>` at the declaration exempts a field)
 - `TThread.Execute` whose body is not fully inside `try … except`: an exception otherwise ends the thread silently (`thread-execute-without-except`, #2632; silent when the class evaluates `FatalException`; quick fix reports through an `ILogger` field)
 - Waiting loops that poll a field, property or global variable with `Sleep` instead of waiting for an event (`sleep-polling-loop`, #2626; the message names `TEvent.WaitFor`, `TThread.WaitFor` or `ITask.Wait`)
 

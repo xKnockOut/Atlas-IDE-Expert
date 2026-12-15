@@ -240,6 +240,7 @@ Zwei Dinge können einander widersprechen, ohne dass es auffällt: eine Regelopt
 - `TTask.Run` ohne `try … except`, dessen Exceptions verloren gehen (die Korrektur schließt den Rumpf ein)
 - Variablen und Sammlungen von außerhalb, die `TParallel.For` oder in einer Schleife gestartete Tasks ohne Sperre schreiben (die Korrektur nimmt `TInterlocked` bzw. eine `TMonitor`-Sperre)
 - Zähler, die `Execute`, `TTask.Run` oder anonyme Threads ohne Sperre mit `Inc` erhöhen (die Korrektur nimmt `TInterlocked.Increment`)
+- Felder, die eine Klasse an mindestens zwei Stellen unter derselben Sperre schreibt, an anderer Stelle aber ohne (`field-lock-inconsistent`, experimentell; `// lock-free: <Grund>` an der Deklaration nimmt ein Feld aus)
 - `TThread.Execute`, dessen Rumpf nicht ganz in `try … except` steht: Eine Ausnahme beendet den Thread sonst still (`thread-execute-without-except`, #2632; still, wenn die Klasse `FatalException` auswertet; Korrektur mit Meldung über ein `ILogger`-Feld)
 - Warteschleifen, die nur mit `Sleep` auf ein Feld, eine Eigenschaft oder eine globale Variable warten, statt auf ein Ereignis (`sleep-polling-loop`, #2626; die Meldung nennt `TEvent.WaitFor`, `TThread.WaitFor` oder `ITask.Wait`)
 

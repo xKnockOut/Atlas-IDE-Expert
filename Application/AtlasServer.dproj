@@ -84,6 +84,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.MainThread.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.Polling.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.QueueRemove.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.FieldLock.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.Syntax.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.ThreadExecute.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.Threads.pas"/>
