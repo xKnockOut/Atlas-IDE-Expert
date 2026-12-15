@@ -4358,6 +4358,7 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Writer.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Reader.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Shared.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Calls.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ExtractInterface.pas"/>

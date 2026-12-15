@@ -4344,6 +4344,7 @@ uses
   Editing.PropertyFromAccessors in '..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.pas',
   Editing.PropertyFromAccessors.Writer in '..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Writer.pas',
   Editing.PropertyFromAccessors.Reader in '..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Reader.pas',
+  Editing.PropertyFromAccessors.Shared in '..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Shared.pas',
   Editing.PropertyFromAccessors.Calls in '..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Calls.pas',
   Editing.PropertyFromAccessors.Protocol in '..\Application\Source\Features\Editing\Editing.PropertyFromAccessors.Protocol.pas',
   Editing.ExtractInterface in '..\Application\Source\Features\Editing\Editing.ExtractInterface.pas',
