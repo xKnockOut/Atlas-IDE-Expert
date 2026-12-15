@@ -47,42 +47,6 @@
       "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
     },
     {
-      "path": "Source/Features/Editing/Editing.NestedRoutines.Embedding.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "bde728be",
-      "count": 1,
-      "routine": "interface",
-      "context": "c6e35c25",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.NestedRoutines.Extraction.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "bde728be",
-      "count": 1,
-      "routine": "interface",
-      "context": "764aeb0c",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.NestedRoutines.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "286e4c93",
-      "count": 1,
-      "routine": "implementation",
-      "context": "5404d4b7",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
-      "path": "Source/Features/Editing/Editing.NestedRoutines.pas",
-      "rule": "uses-cycle",
-      "fingerprint": "a7bb74cc",
-      "count": 1,
-      "routine": "implementation",
-      "context": "336a6fa9",
-      "reason": "Fassade und Teil-Units aus dem Aufteilen (#3096) verweisen über implementation-uses aufeinander; Delphi übersetzt das, Auflösung über eigene Types-Units wie bei Editing.MethodOrder folgt (#118)"
-    },
-    {
       "path": "Source/Features/Editing/Editing.PropertyFromAccessors.Calls.pas",
       "rule": "uses-cycle",
       "fingerprint": "c547707b",
