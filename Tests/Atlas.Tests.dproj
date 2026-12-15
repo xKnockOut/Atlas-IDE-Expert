@@ -888,6 +888,8 @@
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.TrapCatalog.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Explain.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.BulkFix.Tests.pas"/>
+        <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.RuleGaps.Tests.pas"/>
+        <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.RuleGapReport.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.BulkFix.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.BulkFix.Cycle.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.BulkFix.TestSupport.pas"/>
@@ -5079,6 +5081,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.BreakingCommit.Search.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingCommit.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.LeakGaps.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.RuleGaps.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.ProjectIndex.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.DocServe.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.DocServe.Pages.pas"/>
@@ -5104,6 +5107,7 @@
         <DCCReference Include="Application\Core\Core.BreakingCommit.Search.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.LeakGaps.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.RuleGaps.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.RuntimeFiles.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.ExeSize.Tests.pas"/>

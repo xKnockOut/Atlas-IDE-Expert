@@ -1,0 +1,190 @@
+﻿unit Atlas.Common.Compiler.RuleGaps.Tests;
+
+// Tests der Regellücken (#3933): Compilermeldungen ohne passenden Atlas-Befund finden, im Speicher zusammenführen
+// (90 Tage) und nach Code gruppieren.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TRuleGapsTests = class
+  public
+    /// <summary>Meldung mit Regel, aber ohne Befund: Lücke mit Stelle, Ausschnitt, Version und Datum.</summary>
+    [Test]
+    procedure MessageWithoutFindingIsGap;
+    /// <summary>Befund einer zugeordneten Regel im Zeilenfenster derselben Datei deckt die Meldung.</summary>
+    [Test]
+    procedure FindingOfMappedRuleCoversMessage;
+    /// <summary>Befund einer anderen Regel, außerhalb des Fensters oder in anderer Datei deckt nicht.</summary>
+    [Test]
+    procedure OtherRuleLineOrFileLeavesGap;
+    /// <summary>Stelle seit dem Prüflauf verschoben: der Befund an der neuen Zeile (LineNow) deckt.</summary>
+    [Test]
+    procedure MovedSiteIsCoveredAtLineNow;
+    /// <summary>Code ohne Regel (unbekannt): immer eine Lücke, auch mit Befund an der Stelle.</summary>
+    [Test]
+    procedure UnknownCodeIsGap;
+    /// <summary>Ausgenommene Codes, Folgefehler und Meldungen ohne Datei sind keine Lücken.</summary>
+    [Test]
+    procedure ExemptFollowUpAndNoFileAreSkipped;
+    /// <summary>Zusammenführen: ältere als 90 Tage fallen weg, gleiche Stelle wird durch die neue ersetzt.</summary>
+    [Test]
+    procedure MergeDropsOldAndReplacesSameSite;
+    /// <summary>Gruppen je Code, nach Anzahl absteigend; Zuletzt, Delphi und Beispiel aus dem jüngsten Eintrag.
+    /// </summary>
+    [Test]
+    procedure GroupsByCodeSortedByCount;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Compiler.Explain,
+  Atlas.Common.Compiler.RuleGaps;
+
+const
+  cNow = 46000.5;
+
+function Explanation(const ACode, AFile: string; ALine: Integer; const ARules: TArray<string>):
+  TCompilerExplanation;
+begin
+  Result := Default(TCompilerExplanation);
+  Result.Message.Code := ACode;
+  Result.Message.Text := 'Text zu ' + ACode;
+  Result.Message.FileName := AFile;
+  Result.Message.Line := ALine;
+  Result.SourceLine := 'Foo(Bar);';
+  Result.Rules := ARules;
+end;
+
+function Finding(const AFile: string; ALine: Integer; const ARule: string): TRuleGapFinding;
+begin
+  Result.FileName := AFile;
+  Result.Line := ALine;
+  Result.RuleId := ARule;
+end;
+
+function Gap(const ACode, AFile: string; ALine: Integer; ADate: TDateTime): TRuleGap;
+begin
+  Result := Default(TRuleGap);
+  Result.Code := ACode;
+  Result.Text := 'Text ' + ACode + ' ' + IntToStr(ALine);
+  Result.FileName := AFile;
+  Result.Line := ALine;
+  Result.Date := ADate;
+end;
+
+function CompareOne(const AExplanation: TCompilerExplanation; const AFindings: TArray<TRuleGapFinding>):
+  TArray<TRuleGap>;
+begin
+  Result := TRuleGaps.Compare(TArray<TCompilerExplanation>.Create(AExplanation), AFindings, '12', cNow);
+end;
+
+{ TRuleGapsTests }
+
+procedure TRuleGapsTests.MessageWithoutFindingIsGap;
+var
+  mGaps: TArray<TRuleGap>;
+begin
+  mGaps := CompareOne(Explanation('E2010', 'C:\Src\Main.pas', 12, ['type-mismatch']), nil);
+  Assert.AreEqual(NativeInt(1), NativeInt(Length(mGaps)));
+  Assert.AreEqual('E2010', mGaps[0].Code);
+  Assert.AreEqual('Text zu E2010', mGaps[0].Text);
+  Assert.AreEqual('C:\Src\Main.pas', mGaps[0].FileName);
+  Assert.AreEqual(12, mGaps[0].Line);
+  Assert.AreEqual('Foo(Bar);', mGaps[0].Snippet);
+  Assert.AreEqual('12', mGaps[0].DelphiVersion);
+  Assert.AreEqual(Double(cNow), Double(mGaps[0].Date), 0.0001);
+end;
+
+procedure TRuleGapsTests.FindingOfMappedRuleCoversMessage;
+begin
+  Assert.AreEqual(NativeInt(0), NativeInt(Length(CompareOne(Explanation('E2010', 'C:\Src\Main.pas', 12,
+    ['overload-resolution', 'type-mismatch']), [Finding('/home/ci/src/main.pas', 14, 'type-mismatch')]))));
+end;
+
+procedure TRuleGapsTests.OtherRuleLineOrFileLeavesGap;
+var
+  mExplanation: TCompilerExplanation;
+begin
+  mExplanation := Explanation('E2010', 'C:\Src\Main.pas', 12, ['type-mismatch']);
+  Assert.AreEqual(NativeInt(1), NativeInt(Length(CompareOne(mExplanation,
+    [Finding('C:\Src\Main.pas', 12, 'line-length')]))), 'andere Regel');
+  Assert.AreEqual(NativeInt(1), NativeInt(Length(CompareOne(mExplanation,
+    [Finding('C:\Src\Main.pas', 15, 'type-mismatch')]))), 'außerhalb des Fensters');
+  Assert.AreEqual(NativeInt(1), NativeInt(Length(CompareOne(mExplanation,
+    [Finding('C:\Src\Other.pas', 12, 'type-mismatch')]))), 'andere Datei');
+end;
+
+procedure TRuleGapsTests.MovedSiteIsCoveredAtLineNow;
+var
+  mExplanation: TCompilerExplanation;
+begin
+  mExplanation := Explanation('E2010', 'C:\Src\Main.pas', 12, ['type-mismatch']);
+  mExplanation.LineNow := 40;
+  Assert.AreEqual(NativeInt(0), NativeInt(Length(CompareOne(mExplanation,
+    [Finding('C:\Src\Main.pas', 40, 'type-mismatch')]))));
+end;
+
+procedure TRuleGapsTests.UnknownCodeIsGap;
+begin
+  Assert.AreEqual(NativeInt(1), NativeInt(Length(CompareOne(Explanation('E9999', 'C:\Src\Main.pas', 12, nil),
+    [Finding('C:\Src\Main.pas', 12, 'type-mismatch')]))));
+end;
+
+procedure TRuleGapsTests.ExemptFollowUpAndNoFileAreSkipped;
+var
+  mFollowUp: TCompilerExplanation;
+begin
+  Assert.AreEqual(NativeInt(0), NativeInt(Length(CompareOne(Explanation('F2613', 'C:\Src\Main.pas', 3, nil), nil))),
+    'Unit nicht gefunden');
+  Assert.AreEqual(NativeInt(0), NativeInt(Length(CompareOne(Explanation('F1026', 'C:\Src\Main.pas', 3, nil), nil))),
+    'Datei nicht gefunden');
+  mFollowUp := Explanation('E2250', 'C:\Src\Main.pas', 12, nil);
+  mFollowUp.FollowUpOf := 'E2003';
+  Assert.AreEqual(NativeInt(0), NativeInt(Length(CompareOne(mFollowUp, nil))), 'Folgefehler');
+  Assert.AreEqual(NativeInt(0), NativeInt(Length(CompareOne(Explanation('E2010', '', 0, nil), nil))), 'ohne Datei');
+end;
+
+procedure TRuleGapsTests.MergeDropsOldAndReplacesSameSite;
+var
+  mMerged: TArray<TRuleGap>;
+  mNew: TRuleGap;
+begin
+  mNew := Gap('E2010', 'C:\Src\Main.pas', 12, cNow);
+  mMerged := TRuleGaps.Merge([Gap('W1000', 'C:\Src\Old.pas', 5, cNow - 91),
+    Gap('E2010', 'c:\src\main.pas', 12, cNow - 10), Gap('H2443', 'C:\Src\Kept.pas', 7, cNow - 89)], [mNew], cNow);
+  Assert.AreEqual(NativeInt(2), NativeInt(Length(mMerged)));
+  Assert.AreEqual('H2443', mMerged[0].Code);
+  Assert.AreEqual('E2010', mMerged[1].Code);
+  Assert.AreEqual(Double(cNow), Double(mMerged[1].Date), 0.0001, 'neuere Meldung ersetzt die alte');
+end;
+
+procedure TRuleGapsTests.GroupsByCodeSortedByCount;
+var
+  mGroups: TArray<TRuleGapGroup>;
+  mLatest: TRuleGap;
+begin
+  mLatest := Gap('E2010', 'C:\Src\B.pas', 20, cNow);
+  mLatest.DelphiVersion := '12';
+  mGroups := TRuleGaps.Groups([Gap('H2443', 'C:\Src\A.pas', 1, cNow - 1), Gap('E2010', 'C:\Src\A.pas', 2, cNow - 2),
+    mLatest, Gap('E2010', 'C:\Src\C.pas', 3, cNow - 3)]);
+  Assert.AreEqual(NativeInt(2), NativeInt(Length(mGroups)));
+  Assert.AreEqual('E2010', mGroups[0].Code);
+  Assert.AreEqual(3, mGroups[0].Count);
+  Assert.AreEqual(NativeInt(3), NativeInt(Length(mGroups[0].Gaps)));
+  Assert.AreEqual(Double(cNow), Double(mGroups[0].Last), 0.0001);
+  Assert.AreEqual('12', mGroups[0].DelphiVersion);
+  Assert.AreEqual(mLatest.Text, mGroups[0].Example);
+  Assert.AreEqual('H2443', mGroups[1].Code);
+  Assert.AreEqual(1, mGroups[1].Count);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TRuleGapsTests);
+
+end.

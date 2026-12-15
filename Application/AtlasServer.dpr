@@ -617,6 +617,7 @@ uses
   Core.BreakingCommit.Search in 'Source\Core\Core.BreakingCommit.Search.pas',
   Core.BreakingCommit in 'Source\Core\Core.BreakingCommit.pas',
   Core.Linter.LeakGaps in 'Source\Core\Core.Linter.LeakGaps.pas',
+  Core.Linter.RuleGaps in 'Source\Core\Core.Linter.RuleGaps.pas',
   Core.Sbom in 'Source\Core\Core.Sbom.pas',
   Core.RuntimeFiles in 'Source\Core\Core.RuntimeFiles.pas',
   Core.Sbom.Libraries in 'Source\Core\Core.Sbom.Libraries.pas',

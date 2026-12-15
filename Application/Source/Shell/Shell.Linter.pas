@@ -106,6 +106,10 @@ type
     /// zuordnen und die Stellen ohne Befund einer Prüfregel nennen (Text oder JSON). Exit-Code 0; 1 mit
     /// --fail-on-match, wenn es Stellen ohne Befund gibt; 3 bei Aufruffehlern.</summary>
     class function LeakGaps(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>--rule-gaps (#3933): Meldungen einer Compilerausgabe ohne passenden Befund im Ziel aus --check nennen
+    /// (Text, JSON oder Issue-Entwurf) und mit --rule-gaps-store im Speicher sammeln. Exit-Code 0; 1 mit
+    /// --fail-on-match, wenn es Lücken gibt; 3 bei Aufruffehlern.</summary>
+    class function RuleGaps(const AOptions: TCommandLineOptions): Integer; static;
     /// <summary>--resolve-address (#3856): Absturzadresse einer Delphi-Meldung über --map zu Routine und Zeile.
     /// Exit-Code 0; 3 bei Aufruffehlern.</summary>
     class function ResolveAddress(const AOptions: TCommandLineOptions): Integer; static;
@@ -161,6 +165,7 @@ uses
   Core.Linter.DocServe,
   Core.Linter.Sbom,
   Core.Linter.LeakGaps,
+  Core.Linter.RuleGaps,
   Core.Linter.ResolveAddress,
   Core.Linter.Hotspots,
   Core.Linter.Mutation,
@@ -327,6 +332,11 @@ end;
 class function TLinterShell.LeakGaps(const AOptions: TCommandLineOptions): Integer;
 begin
   Result := TLinterLeakGaps.Run(AOptions, Host);
+end;
+
+class function TLinterShell.RuleGaps(const AOptions: TCommandLineOptions): Integer;
+begin
+  Result := TLinterRuleGaps.Run(AOptions, Host);
 end;
 
 class function TLinterShell.ResolveAddress(const AOptions: TCommandLineOptions): Integer;

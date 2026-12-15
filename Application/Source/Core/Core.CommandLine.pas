@@ -121,6 +121,11 @@
 //                         Quelltext des Ziels aus --check zu und nennt die Stellen, an denen keine Prüfregel meldet;
 //                         --map <Datei> löst Rahmen ohne aufgelöste Stelle über die Map-Datei auf; --format text
 //                         (Standard) oder json, --output; Exit-Code 0, 1 bei Stellen ohne Befund mit --fail-on-match
+// Regellücken (#3933):
+//   --rule-gaps <Ausgabe> Compilerausgabe eines Delphi-Baus: nennt die Meldungen, zu denen das Ziel aus --check keinen
+//                         passenden Befund hat (Code → Regel wie explain_compiler_message); --rule-gaps-store <Datei>
+//                         führt sie in den lokalen Speicher zusammen (90 Tage); --format text (Standard), json oder
+//                         markdown (Issue-Entwurf je Code), --output; Exit-Code 0, 1 bei Lücken mit --fail-on-match
 // Absturzadresse (#3856):
 //   --resolve-address "<Meldung oder Adresse>" ordnet die Adresse einer Delphi-Meldung („Exception ERangeError in
 //                         Modul X.bpl bei 0089CDC2“) über --map <Datei> Segment, Offset, Routine und Zeile zu und
@@ -264,6 +269,10 @@ type
     DocCoverageTarget: string;
     /// <summary>--leak-gaps: Leckbericht des Leck-Rückspiels (#3840); '' = keiner.</summary>
     LeakGapsFile: string;
+    /// <summary>--rule-gaps: Compilerausgabe für die Regellücken (#3933); '' = keine.</summary>
+    RuleGapsFile: string;
+    /// <summary>--rule-gaps-store: Speicher der Regellücken (#3933); '' = keiner.</summary>
+    RuleGapsStore: string;
     /// <summary>--resolve-address: Meldung oder Adresse eines Absturzes (#3856); '' = keine.</summary>
     ResolveAddress: string;
     /// <summary>--base: Ladeadresse des Moduls für --resolve-address (hex) wie angegeben; '' = Vorzugsbasis.</summary>
@@ -704,6 +713,7 @@ begin
     StringOption('--replay', @AOptions.ReplayFile), StringOption('--hotspots', @AOptions.HotspotsFile),
     StringOption('--query', @AOptions.QueryText), StringOption('--locale', @AOptions.Locale),
     StringOption('--doc-coverage', @AOptions.DocCoverageTarget), StringOption('--leak-gaps', @AOptions.LeakGapsFile),
+    StringOption('--rule-gaps', @AOptions.RuleGapsFile), StringOption('--rule-gaps-store', @AOptions.RuleGapsStore),
     StringOption('--sbom', @AOptions.SbomTarget), StringOption('--sbom-format', @AOptions.SbomFormatText),
     StringOption('--config', @AOptions.SbomConfig), StringOption('--platform', @AOptions.SbomPlatform),
     StringOption('--map', @AOptions.SbomMap), StringOption('--resolve-address', @AOptions.ResolveAddress),
@@ -968,6 +978,10 @@ begin
   else if AOptions.LeakGapsFile <> '' then
   begin
     Result := 'leak-gaps';
+  end
+  else if AOptions.RuleGapsFile <> '' then
+  begin
+    Result := 'rule-gaps';
   end
   else if AOptions.ResolveAddress <> '' then
   begin

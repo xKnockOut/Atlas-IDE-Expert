@@ -1178,6 +1178,7 @@ Core.GeneratedFiles.Tests
 Core.BreakingCommit.Search.Tests
 Core.BreakingCommit.Tests
 Core.Linter.LeakGaps.Tests
+Core.Linter.RuleGaps.Tests
 Core.Linter.ResolveAddress.Tests
 Core.Linter.IndexCoverage.Tests
 Core.Linter.IndexVerify.Tests
@@ -1484,6 +1485,8 @@ Atlas.Common.Compiler.PitfallFixes.Tests
 Atlas.Common.Compiler.TrapCatalog.Tests
 Atlas.Common.Compiler.Explain.Tests
 Atlas.Common.Compiler.BulkFix.Tests
+Atlas.Common.Compiler.RuleGaps.Tests
+Atlas.Common.Compiler.RuleGapReport.Tests
 Atlas.Common.Configuration.RuleOptions.Tests
 Atlas.Common.Configuration.RuleOverlay.Tests
 Atlas.Common.Findings.Output.Tests
