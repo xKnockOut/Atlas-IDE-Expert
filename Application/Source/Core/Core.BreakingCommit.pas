@@ -119,7 +119,7 @@ implementation
 uses
   Atlas.Text.Json,
   System.Classes,
-  System.DateUtils,
+  System.Diagnostics,
   System.Generics.Collections,
   System.JSON,
   System.StrUtils,
@@ -372,23 +372,31 @@ end;
 
 function TBreakingCommitRun.Execute: TBreakingCommitResult;
 var
-  mStarted: TDateTime;
+  mWatch: TStopwatch;
 begin
-  mStarted := Now;
+  mWatch := TStopwatch.StartNew;
   if ResolveRefs and LoadCommits then
   begin
     FResult.LastGood.Id := FResult.Good;
     FResult.EstimatedSteps := TBreakingCommitBisect.EstimatedSteps(Length(FResult.Candidates)) + 1;
     if FResult.Candidates = nil then
-      FResult.Status := TBreakingCommitStatus.NoCommits
+    begin
+      FResult.Status := TBreakingCommitStatus.NoCommits;
+    end
     else if FRequest.DryRun then
-      FResult.Status := TBreakingCommitStatus.DryRun
+    begin
+      FResult.Status := TBreakingCommitStatus.DryRun;
+    end
     else if not Assigned(FHost.Probe) then
-      FResult.Status := TBreakingCommitStatus.Unavailable
+    begin
+      FResult.Status := TBreakingCommitStatus.Unavailable;
+    end
     else
+    begin
       Search;
+    end;
   end;
-  FResult.Seconds := SecondsBetween(Now, mStarted);
+  FResult.Seconds := mWatch.ElapsedMilliseconds div 1000;
   Result := FResult;
 end;
 
