@@ -33,6 +33,10 @@ type
     procedure LocationIsOneBased;
     [Test]
     procedure DefaultSortIsKindFileLine;
+    /// <summary>Dateien werden einmal je Neuaufbau sortiert (Rang statt CompareText je Vergleich): gleiche Reihenfolge
+    /// wie CompareText, Groß-/Kleinschreibung egal, auch wenn die Befunde einer Datei verstreut stehen.</summary>
+    [Test]
+    procedure DefaultSortComparesFileNamesLikeCompareText;
     [Test]
     procedure ColumnClickSortsAndSecondClickReverses;
     [Test]
@@ -365,6 +369,28 @@ begin
     mView.Grouping := TAtlasFindingGrouping.None;
     mView.SetFindings(Sample);
     Assert.AreEqual('B.pas:4:3 A.pas:8:3 B.pas:10:3 A.pas:2:3', Locations(mView));
+  finally
+    mView.Free;
+  end;
+end;
+
+procedure TAtlasFindingsTests.DefaultSortComparesFileNamesLikeCompareText;
+var
+  mView: TAtlasFindingsView;
+  mFindings: TArray<TAtlasFinding>;
+begin
+  mFindings := TAtlasFindings.FromProblems('C:\P\b.pas', [Problem(5, 'r', 'x', TAtlasProblemSeverity.Warning)], nil) +
+    TAtlasFindings.FromProblems('C:\P\A.pas', [Problem(9, 'r', 'x', TAtlasProblemSeverity.Warning)], nil) +
+    TAtlasFindings.FromProblems('C:\P\a_b.pas', [Problem(1, 'r', 'x', TAtlasProblemSeverity.Warning)], nil) +
+    TAtlasFindings.FromProblems('C:\P\B.PAS', [Problem(2, 'r', 'x', TAtlasProblemSeverity.Warning)], nil) +
+    TAtlasFindings.FromProblems('C:\P\AB.pas', [Problem(4, 'r', 'x', TAtlasProblemSeverity.Warning)], nil) +
+    TAtlasFindings.FromProblems('C:\P\a.pas', [Problem(1, 'r', 'x', TAtlasProblemSeverity.Warning)], nil);
+  mView := TAtlasFindingsView.Create;
+  try
+    mView.Grouping := TAtlasFindingGrouping.None;
+    mView.SetFindings(mFindings);
+    // „_“ steht nach den Großbuchstaben: a_b.pas hinter AB.pas wie bei CompareText.
+    Assert.AreEqual('a.pas:2:3 A.pas:10:3 AB.pas:5:3 a_b.pas:2:3 B.PAS:3:3 b.pas:6:3', Locations(mView));
   finally
     mView.Free;
   end;

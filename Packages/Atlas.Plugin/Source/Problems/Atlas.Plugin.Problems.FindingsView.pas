@@ -83,7 +83,9 @@ type
     procedure SetGrouping(AValue: TAtlasFindingGrouping);
     procedure SetShowPath(AValue: Boolean);
     function GroupKeyOf(const AFinding: TAtlasFinding): string;
-    function Compare(const A, B: TAtlasFinding): Integer;
+    /// <summary>Reihenfolge zweier Befunde; AFileOrder vergleicht ihre Dateinamen wie CompareText (FileRanks).
+    /// </summary>
+    function Compare(const A, B: TAtlasFinding; AFileOrder: Integer): Integer;
     /// <summary>Reihenfolge zweier Gruppen nach ihrem ersten Befund; bei Gleichstand nach dem Schlüssel.</summary>
     function CompareGroups(const AFirstA, AFirstB: TAtlasFinding; const AKeyA, AKeyB: string): Integer;
     /// <summary>Indizes der Befunde unter Filter und Stufe, sortiert.</summary>
@@ -463,10 +465,70 @@ begin
   end;
 end;
 
+/// <summary>Rang des Dateinamens je Befund aus AOrder (Index in AFindings) in der Reihenfolge von CompareText;
+/// gleiche Namen (Groß-/Kleinschreibung egal) haben gleichen Rang. Die Dateien werden einmal sortiert statt bei
+/// jedem Vergleich zweier Befunde: Mit 17000 Befunden in 1700 Dateien kostete CompareText über lange, gleich
+/// beginnende Pfade den größten Teil jedes Neuaufbaus im Hauptthread.</summary>
+function FileRanks(const AFindings: TArray<TAtlasFinding>; AOrder: TList<Integer>): TArray<Integer>;
+var
+  mRanks: TDictionary<string, Integer>;
+  mNames: TList<string>;
+  mIndex, mRank: Integer;
+  mLast, mKey: string;
+  mFirst: Boolean;
+begin
+  SetLength(Result, Length(AFindings));
+  mRanks := TDictionary<string, Integer>.Create;
+  mNames := TList<string>.Create;
+  try
+    // Befunde einer Datei stehen hintereinander: je Datei nur einmal UpperCase und Nachschlagen.
+    mFirst := True;
+    for mIndex in AOrder do
+    begin
+      if mFirst or (AFindings[mIndex].FileName <> mLast) then
+      begin
+        mFirst := False;
+        mLast := AFindings[mIndex].FileName;
+        mKey := UpperCase(mLast);
+        if mRanks.TryAdd(mKey, 0) then
+        begin
+          mNames.Add(mKey);
+        end;
+      end;
+    end;
+    // CompareText vergleicht ASCII ohne Groß-/Kleinschreibung, also wie CompareStr der Großschreibung.
+    mNames.Sort(TComparer<string>.Construct(
+      function(const A, B: string): Integer
+      begin
+        Result := CompareStr(A, B);
+      end));
+    for mRank := 0 to mNames.Count - 1 do
+    begin
+      mRanks[mNames[mRank]] := mRank;
+    end;
+    mFirst := True;
+    mRank := 0;
+    for mIndex in AOrder do
+    begin
+      if mFirst or (AFindings[mIndex].FileName <> mLast) then
+      begin
+        mFirst := False;
+        mLast := AFindings[mIndex].FileName;
+        mRank := mRanks[UpperCase(mLast)];
+      end;
+      Result[mIndex] := mRank;
+    end;
+  finally
+    mNames.Free;
+    mRanks.Free;
+  end;
+end;
+
 function TAtlasFindingsSorted.SortedMatches: TArray<Integer>;
 var
   mIndex: Integer;
   mOrder: TList<Integer>;
+  mRanks: TArray<Integer>;
 begin
   mOrder := TList<Integer>.Create;
   try
@@ -477,10 +539,11 @@ begin
         mOrder.Add(mIndex);
       end;
     end;
+    mRanks := FileRanks(FFindings, mOrder);
     mOrder.Sort(TComparer<Integer>.Construct(
       function(const A, B: Integer): Integer
       begin
-        Result := Compare(FFindings[A], FFindings[B]);
+        Result := Compare(FFindings[A], FFindings[B], mRanks[A] - mRanks[B]);
       end));
     Result := mOrder.ToArray;
   finally
@@ -488,12 +551,14 @@ begin
   end;
 end;
 
-function CompareDefault(const A, B: TAtlasFinding): Integer;
+/// <summary>Vorgabe: Art, Datei, Zeile, Spalte, Schlüssel. AFileOrder vergleicht die Dateinamen wie CompareText.
+/// </summary>
+function CompareDefault(const A, B: TAtlasFinding; AFileOrder: Integer): Integer;
 begin
   Result := Ord(A.Kind) - Ord(B.Kind);
   if Result = 0 then
   begin
-    Result := CompareText(A.FileName, B.FileName);
+    Result := AFileOrder;
   end;
   if Result = 0 then
   begin
@@ -546,7 +611,7 @@ begin
   end;
 end;
 
-function TAtlasFindingsSorted.Compare(const A, B: TAtlasFinding): Integer;
+function TAtlasFindingsSorted.Compare(const A, B: TAtlasFinding; AFileOrder: Integer): Integer;
 begin
   // Offene Units zuerst (#1108): Die Stufe kommt vor jeder Spalte; ein Klick auf den Spaltenkopf sortiert nur
   // innerhalb der Stufe.
@@ -565,7 +630,7 @@ begin
   end;
   if Result = 0 then
   begin
-    Result := CompareDefault(A, B);
+    Result := CompareDefault(A, B, AFileOrder);
   end;
 end;
 
