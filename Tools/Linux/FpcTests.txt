@@ -253,6 +253,7 @@ Atlas.IDE.Tracker.Issues.Internals.YouTrackJson.Tests
 Atlas.IDE.Tracker.Issues.IssueCache.Tests
 Atlas.IDE.Tracker.Issues.Links.Tests
 Atlas.IDE.Tracker.Issues.Markdown.Tests
+Atlas.IDE.Tracker.Issues.Mentions.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesRules.Tests
 Atlas.IDE.Tracker.Issues.NewIssue.Tests

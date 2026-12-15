@@ -1791,6 +1791,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Markdown in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Markdown.pas',
   Atlas.IDE.Tracker.Issues.Markdown.Spans in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Markdown.Spans.pas',
   Atlas.IDE.Tracker.Issues.Markdown.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Markdown.Tests.pas',
+  Atlas.IDE.Tracker.Issues.Mentions in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Mentions.pas',
+  Atlas.IDE.Tracker.Issues.Mentions.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Mentions.Tests.pas',
   Atlas.IDE.Tracker.Issues.Checklist in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Checklist.pas',
   Atlas.IDE.Tracker.Issues.Checklist.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Checklist.Tests.pas',
   Atlas.IDE.Tracker.Issues.IssueCache in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueCache.pas',
