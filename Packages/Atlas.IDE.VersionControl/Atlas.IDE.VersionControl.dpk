@@ -53,6 +53,8 @@ contains
   Atlas.IDE.VersionControl.Shell.Texts in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Texts.pas',
   Atlas.IDE.VersionControl.Branching.Contract in 'Source\Branching\Atlas.IDE.VersionControl.Branching.Contract.pas',
   Atlas.IDE.VersionControl.Branching.Plan in 'Source\Branching\Atlas.IDE.VersionControl.Branching.Plan.pas',
+  Atlas.IDE.VersionControl.Sessions.Model in 'Source\Sessions\Atlas.IDE.VersionControl.Sessions.Model.pas',
+  Atlas.IDE.VersionControl.Sessions.Plan in 'Source\Sessions\Atlas.IDE.VersionControl.Sessions.Plan.pas',
   Atlas.IDE.VersionControl.Branching.Providers.Plan in 'Source\Branching\Atlas.IDE.VersionControl.Branching.Providers.Plan.pas',
   Atlas.IDE.VersionControl.Branching.Hosting.Texts in 'Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts in 'Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.pas',
