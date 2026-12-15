@@ -23,6 +23,7 @@ uses
   Mcp.Contract.Vcs,
   Mcp.Contract.AffectedTests,
   Mcp.Contract.Sbom,
+  Mcp.Contract.CheckCi,
   Mcp.Contract.BoundaryCases,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Architecture.Report,
@@ -66,6 +67,8 @@ type
     AffectedTests: IMcpAffectedTests;
     /// <summary>Stückliste (get_sbom, #3613); nil, wenn die Adapter ohne Arbeitsbereich entstanden sind.</summary>
     Sbom: IMcpSbom;
+    /// <summary>CI-Prüfungen der Plugin-Packages lokal (check_ci, #3854).</summary>
+    CheckCi: IMcpCheckCi;
     /// <summary>Git-Verzeichnis des Ordners ('' ohne Git).</summary>
     GitDir: TFunc<string, string>;
     /// <summary>Sichere Korrekturen zu Compilermeldungen (explain_compiler_message).</summary>

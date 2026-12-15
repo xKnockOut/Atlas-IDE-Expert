@@ -1,0 +1,365 @@
+unit Core.CheckCi.Tests;
+
+// Tests von --check-ci und check_ci (#3854): Treffer je Package wie Tools/Linux/Check-PluginPackages.sh (nur
+// außerhalb der Baseline, nur in geänderten Dateien), Ablauf mit Git und Prüfläufen über einen Ersatz-Host, Bericht
+// als Text und JSON, Prozessaufrufe und die Optionen der Befehlszeile.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Core.CheckCi;
+
+type
+  [TestFixture]
+  TCheckCiTests = class
+  private
+    FRoot: string;
+    FCalls: TArray<string>;
+    FChecked: TArray<string>;
+    FCheckFails: Boolean;
+    function Host: TCheckCiHost;
+    function Request: TCheckCiRequest;
+    procedure WriteFile(const APath, AText: string);
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Wie das Skript: Treffer in nicht geänderten Dateien zählen nicht, nur ihre Zahl; Zeile ab 1, Pfade
+    /// ab der Wurzel mit "/", nach Regel sortiert.</summary>
+    [Test]
+    procedure PackageCountsOnlyChangedFiles;
+    /// <summary>Geänderte atlas.json des Packages: alle Treffer zählen.</summary>
+    [Test]
+    procedure PackageConfigCountsAll;
+    /// <summary>Unlesbare Ausgabe des Prüflaufs: Fehler am Package.</summary>
+    [Test]
+    procedure UnreadableCheckOutputIsAnError;
+    /// <summary>Ganzer Lauf: Abzweig vom ersten vorhandenen Integrationsbranch, nur das betroffene Package, Skripte
+    /// nach Art der Änderung, Exit-Code 1.</summary>
+    [Test]
+    procedure RunsAffectedPackagesOnly;
+    /// <summary>--since ersetzt die Suche nach dem Abzweig; --packages begrenzt die Packages.</summary>
+    [Test]
+    procedure SinceAndPackagesNarrowTheRun;
+    /// <summary>Ohne Vergleichsstand bzw. bei gescheitertem Prüflauf Exit-Code 3 mit Grund.</summary>
+    [Test]
+    procedure FailuresGiveExitCode3;
+    /// <summary>Text und JSON nennen dieselben Treffer, Hinweise und Skripte.</summary>
+    [Test]
+    procedure TextAndJsonCarryTheSameFacts;
+    /// <summary>Prozesse: git im Repository, Prüflauf mit --check, --format json, --fail-on never, --index-cache.
+    /// </summary>
+    [Test]
+    procedure ProcessHostStartsGitAndServer;
+    /// <summary>--check-ci, --since und --packages landen in den Optionen; der Befehl heißt check-ci.</summary>
+    [Test]
+    procedure ParsesCommandLine;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.IOUtils,
+  System.JSON,
+  System.StrUtils,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.Common.Findings.Output,
+  Atlas.Common.Localization.Texts,
+  Core.CommandLine,
+  Core.CheckCi.Plan;
+
+const
+  cTable = '{"scripts":[{"script":"Tools/Check-PackageDependencies.ps1","when":["uses"]},' +
+    '{"script":"Tools/Check-TestCoverage.ps1","when":["newUnit","test"]},' +
+    '{"script":"Tools/Check-Delphi12.ps1","when":["unit"]}],' +
+    '"hints":{"metric-exit-points":{"de":"Wächter auslagern","en":"Move guards out"}}}';
+
+  cCheckJson = '{"files":[' +
+    '{"path":"Source\\X.pas","findings":[' +
+    '{"rule":"public-field","message":"FCount ist öffentlich","range":{"start":{"line":139,"character":2}}},' +
+    '{"rule":"metric-exit-points","message":"6 Ausstiege","range":{"start":{"line":87,"character":0}}}]},' +
+    '{"path":"Source/Y.pas","findings":[' +
+    '{"rule":"line-length","message":"zu lang","range":{"start":{"line":3,"character":0}}}]}],' +
+    '"summary":{"files":2}}';
+
+  cOldUnit = 'unit X;'#10'interface'#10'uses System.SysUtils;'#10'implementation'#10'end.';
+
+{ TCheckCiTests }
+
+procedure TCheckCiTests.WriteFile(const APath, AText: string);
+var
+  mFile: string;
+begin
+  mFile := TPath.Combine(FRoot, APath.Replace('/', PathDelim));
+  TDirectory.CreateDirectory(ExtractFilePath(mFile));
+  TFile.WriteAllText(mFile, AText, TEncoding.UTF8);
+end;
+
+procedure TCheckCiTests.Setup;
+begin
+  FRoot := TPath.Combine(TPath.GetTempPath, 'AtlasCheckCi' + TGUID.NewGuid.ToString);
+  WriteFile('Packages/Atlas.IDE.A/Atlas.IDE.A.dproj', '<Project/>');
+  WriteFile('Packages/Atlas.IDE.B/Atlas.IDE.B.dproj', '<Project/>');
+  WriteFile('Packages/Atlas.IDE.Ohne/Readme.md', '-');
+  WriteFile('Packages/Atlas.IDE.A/Source/X.pas', cOldUnit.Replace('System.SysUtils', 'System.SysUtils, Atlas.Neu'));
+  WriteFile('Tools/CI/check-ci.json', cTable);
+  FCalls := nil;
+  FChecked := nil;
+  FCheckFails := False;
+end;
+
+procedure TCheckCiTests.TearDown;
+begin
+  TDirectory.Delete(FRoot, True);
+end;
+
+function TCheckCiTests.Request: TCheckCiRequest;
+begin
+  Result := Default(TCheckCiRequest);
+  Result.Folder := FRoot;
+end;
+
+function TCheckCiTests.Host: TCheckCiHost;
+var
+  mSelf: TCheckCiTests;
+begin
+  mSelf := Self;
+  Result.Git :=
+    function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    begin
+      mSelf.FCalls := mSelf.FCalls + [string.Join(' ', AArgs)];
+      AOutput := '';
+      Result := True;
+      if AArgs[0] = 'rev-parse' then
+      begin
+        AOutput := mSelf.FRoot + #10;
+      end
+      else if AArgs[0] = 'merge-base' then
+      begin
+        Result := AArgs[2] = 'main-merging';
+        AOutput := 'abc123'#10;
+      end
+      else if AArgs[0] = 'diff' then
+      begin
+        AOutput := 'M'#9'Packages/Atlas.IDE.A/Source/X.pas'#10'M'#9'docs/MCP.md'#10;
+      end
+      else if AArgs[0] = 'show' then
+      begin
+        AOutput := cOldUnit;
+      end;
+    end;
+  Result.Check :=
+    function(const AProject: string; out AJson, AError: string): Boolean
+    begin
+      mSelf.FChecked := mSelf.FChecked + [ExtractFileName(AProject)];
+      AJson := cCheckJson;
+      AError := 'kaputt';
+      Result := not mSelf.FCheckFails;
+    end;
+end;
+
+function ScopeOf(const AChanged: TArray<string>): TCheckCiScope;
+var
+  mChanges: TArray<TCheckCiChange>;
+  mPath: string;
+  mChange: TCheckCiChange;
+begin
+  mChanges := nil;
+  for mPath in AChanged do
+  begin
+    mChange := Default(TCheckCiChange);
+    mChange.Path := mPath;
+    mChanges := mChanges + [mChange];
+  end;
+  Result := TCheckCiPlan.Scope(mChanges, ['Atlas.IDE.A']);
+end;
+
+procedure TCheckCiTests.PackageCountsOnlyChangedFiles;
+var
+  mPackage: TCheckCiPackage;
+begin
+  mPackage := TCheckCi.PackageOf('Atlas.IDE.A', cCheckJson, ScopeOf(['Packages/Atlas.IDE.A/Source/X.pas']));
+  Assert.AreEqual('', mPackage.Error);
+  Assert.AreEqual(2, Length(mPackage.Findings));
+  Assert.AreEqual(1, mPackage.Ignored);
+  Assert.AreEqual('metric-exit-points', mPackage.Findings[0].Rule);
+  Assert.AreEqual('Packages/Atlas.IDE.A/Source/X.pas', mPackage.Findings[0].Path);
+  Assert.AreEqual(88, mPackage.Findings[0].Line);
+  Assert.AreEqual('public-field', mPackage.Findings[1].Rule);
+  Assert.AreEqual(140, mPackage.Findings[1].Line);
+end;
+
+procedure TCheckCiTests.PackageConfigCountsAll;
+var
+  mPackage: TCheckCiPackage;
+begin
+  mPackage := TCheckCi.PackageOf('Atlas.IDE.A', cCheckJson, ScopeOf(['Packages/Atlas.IDE.A/atlas.json']));
+  Assert.AreEqual(3, Length(mPackage.Findings));
+  Assert.AreEqual(0, mPackage.Ignored);
+end;
+
+procedure TCheckCiTests.UnreadableCheckOutputIsAnError;
+var
+  mPackage: TCheckCiPackage;
+begin
+  mPackage := TCheckCi.PackageOf('Atlas.IDE.A', 'Fehler: kein JSON', ScopeOf([]));
+  Assert.AreNotEqual('', mPackage.Error);
+  Assert.AreEqual(0, Length(mPackage.Findings));
+end;
+
+procedure TCheckCiTests.RunsAffectedPackagesOnly;
+var
+  mResult: TCheckCiResult;
+begin
+  mResult := TCheckCi.Run(Request, Host);
+  Assert.AreEqual('', mResult.Error);
+  Assert.AreEqual('abc123', mResult.Since);
+  Assert.AreEqual(1, Length(FChecked));
+  Assert.AreEqual('Atlas.IDE.A.dproj', FChecked[0]);
+  Assert.AreEqual(2, mResult.NewFindings);
+  Assert.AreEqual(TFindingsOutput.cExitFindings, mResult.ExitCode);
+  // uses von X.pas geändert, X.pas ist eine Quelldatei: zwei Skripte, Testabdeckung nicht.
+  Assert.AreEqual(2, Length(mResult.Scripts));
+  Assert.AreEqual('Tools/Check-PackageDependencies.ps1', mResult.Scripts[0].Script);
+  Assert.AreEqual('Tools/Check-Delphi12.ps1', mResult.Scripts[1].Script);
+  Assert.IsTrue(MatchStr('merge-base HEAD origin/main-merging', FCalls));
+  Assert.IsTrue(MatchStr('show abc123:Packages/Atlas.IDE.A/Source/X.pas', FCalls));
+end;
+
+procedure TCheckCiTests.SinceAndPackagesNarrowTheRun;
+var
+  mRequest: TCheckCiRequest;
+  mResult: TCheckCiResult;
+  mCall: string;
+begin
+  mRequest := Request;
+  mRequest.Since := 'v2.5.0';
+  mRequest.Packages := ['Atlas.IDE.B'];
+  mResult := TCheckCi.Run(mRequest, Host);
+  Assert.AreEqual('v2.5.0', mResult.Since);
+  for mCall in FCalls do
+  begin
+    Assert.IsFalse(mCall.StartsWith('merge-base'), mCall);
+  end;
+  Assert.IsTrue(MatchStr('diff --name-status v2.5.0', FCalls));
+  // Die Änderung liegt in Atlas.IDE.A, gewählt ist nur Atlas.IDE.B.
+  Assert.AreEqual(0, Length(FChecked));
+  Assert.AreEqual(TFindingsOutput.cExitClean, mResult.ExitCode);
+end;
+
+procedure TCheckCiTests.FailuresGiveExitCode3;
+var
+  mHost: TCheckCiHost;
+  mResult: TCheckCiResult;
+begin
+  FCheckFails := True;
+  mResult := TCheckCi.Run(Request, Host);
+  Assert.AreEqual(TFindingsOutput.cExitFailure, mResult.ExitCode);
+  Assert.AreEqual('kaputt', mResult.Packages[0].Error);
+  Assert.Contains(TCheckCi.Text(mResult), 'kaputt');
+  mHost := Host;
+  mHost.Git :=
+    function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    begin
+      AOutput := ARoot;
+      Result := AArgs[0] = 'rev-parse';
+    end;
+  mResult := TCheckCi.Run(Request, mHost);
+  Assert.AreEqual(TFindingsOutput.cExitFailure, mResult.ExitCode);
+  Assert.AreNotEqual('', mResult.Error);
+  Assert.AreEqual(mResult.Error + sLineBreak, TCheckCi.Text(mResult));
+end;
+
+procedure TCheckCiTests.TextAndJsonCarryTheSameFacts;
+var
+  mResult: TCheckCiResult;
+  mText: string;
+  mJson: TJSONValue;
+  mLanguage: TTextLanguage;
+begin
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.German);
+  try
+    mResult := TCheckCi.Run(Request, Host);
+    mText := TCheckCi.Text(mResult);
+    Assert.Contains(mText, 'Atlas.IDE.A: 2 neue Treffer');
+    Assert.Contains(mText, 'Packages/Atlas.IDE.A/Source/X.pas:88  6 Ausstiege');
+    Assert.Contains(mText, '-> Wächter auslagern');
+    Assert.Contains(mText, 'pwsh Tools/Check-PackageDependencies.ps1  (uses)');
+    Assert.Contains(mText, '(1 Treffer in nicht geänderten Dateien');
+    Assert.Contains(mText, 'Ergebnis: 2 neue Treffer');
+    mJson := TJSONObject.ParseJSONValue(TCheckCi.Json(mResult));
+    try
+      Assert.IsNotNull(mJson);
+      Assert.AreEqual(2, mJson.GetValue<Integer>('newFindings'));
+      Assert.AreEqual(1, mJson.GetValue<Integer>('exitCode'));
+      Assert.AreEqual('abc123', mJson.GetValue<string>('since'));
+      Assert.AreEqual('Atlas.IDE.A', mJson.GetValue<string>('packages[0].name'));
+      Assert.AreEqual(1, mJson.GetValue<Integer>('packages[0].ignored'));
+      Assert.AreEqual('metric-exit-points', mJson.GetValue<string>('packages[0].rules[0].rule'));
+      Assert.AreEqual('Wächter auslagern', mJson.GetValue<string>('packages[0].rules[0].hint'));
+      Assert.AreEqual(88, mJson.GetValue<Integer>('packages[0].rules[0].findings[0].line'));
+      Assert.AreEqual('uses', mJson.GetValue<string>('scripts[0].kinds[0]'));
+    finally
+      mJson.Free;
+    end;
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
+end;
+
+type
+  TRecordingRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  public
+    Calls: TArray<string>;
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
+
+function TRecordingRunner.Run(const AExecutable: string; const AArguments: TArray<string>;
+  const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Calls := Calls + [AExecutable + ' ' + string.Join(' ', AArguments)];
+  Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, TEncoding.UTF8.GetBytes('{"files":[]}'));
+end;
+
+procedure TCheckCiTests.ProcessHostStartsGitAndServer;
+var
+  mRunner: TRecordingRunner;
+  mKeep: IAtlasVcsRunner;
+  mHost: TCheckCiHost;
+  mOutput, mError: string;
+begin
+  mRunner := TRecordingRunner.Create;
+  mKeep := mRunner;
+  mHost := TCheckCi.ProcessHost(mKeep, 'git', 'AtlasServer', 'cache');
+  Assert.IsTrue(mHost.Git(FRoot, ['rev-parse', '--show-toplevel'], mOutput));
+  Assert.IsTrue(mHost.Check('P.dproj', mOutput, mError));
+  Assert.AreEqual('{"files":[]}', mOutput);
+  Assert.AreEqual(2, Length(mRunner.Calls));
+  Assert.AreEqual('git rev-parse --show-toplevel', mRunner.Calls[0]);
+  Assert.AreEqual('AtlasServer --check P.dproj --format json --fail-on never --index-cache cache', mRunner.Calls[1]);
+end;
+
+procedure TCheckCiTests.ParsesCommandLine;
+var
+  mOptions: TCommandLineOptions;
+begin
+  mOptions := TCommandLineOptions.Parse(['--check-ci', '--since', 'main', '--packages', 'Atlas.IDE.A,Atlas.IDE.B',
+    '--format', 'json']);
+  Assert.IsTrue(mOptions.CheckCi);
+  Assert.AreEqual('main', mOptions.CheckCiSince);
+  Assert.AreEqual(2, Length(mOptions.CheckCiPackages));
+  Assert.AreEqual('Atlas.IDE.B', mOptions.CheckCiPackages[1]);
+  Assert.AreEqual('check-ci', mOptions.RunCommand);
+  Assert.AreEqual(0, Length(mOptions.Warnings));
+  Assert.AreEqual('', TCommandLineOptions.Parse(['--since', 'x']).RunCommand);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TCheckCiTests);
+
+end.
