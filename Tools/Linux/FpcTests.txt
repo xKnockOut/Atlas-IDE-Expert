@@ -1301,6 +1301,7 @@ Rules.Builtin.Concurrency.ThreadExecute.Tests
 Rules.Builtin.Concurrency.Polling.Tests
 Rules.Builtin.Concurrency.CallChain.Tests
 Rules.Builtin.Concurrency.QueueRemove.Tests
+Rules.Builtin.Concurrency.FieldLock.Tests
 Rules.Builtin.Conditions.Jumps.Tests
 Rules.Builtin.Constants.Tests
 Rules.Builtin.Constants.Types.Tests

@@ -33,6 +33,8 @@
 //                                       dessen anonymer Rumpf kein try … except hat (#962).
 //   queue-without-remove                Thread-Klasse reiht mit Queue am eigenen Thread ein, entfernt die
 //                                       Einträge aber nie mit RemoveQueuedEvents (#2753; Unit QueueRemove).
+//   field-lock-inconsistent             Feld an mindestens zwei Stellen unter derselben Sperre geschrieben, an
+//                                       einer anderen ohne (#3920; Unit FieldLock).
 //
 // Ein Thread mit Free ohne Terminate und WaitFor wird nicht gemeldet:
 // TThread.Destroy ruft beides selbst auf.
@@ -118,6 +120,7 @@ uses
   Rules.Builtin.Concurrency.ThreadExecute,
   Rules.Builtin.Concurrency.Polling,
   Rules.Builtin.Concurrency.QueueRemove,
+  Rules.Builtin.Concurrency.FieldLock,
   Rules.Builtin.Concurrency.MainThread,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
@@ -1309,6 +1312,7 @@ begin
   ARegistry.Register(TThreadExecuteWithoutExceptRule.Create);
   ARegistry.Register(TSleepPollingLoopRule.Create);
   ARegistry.Register(TQueueWithoutRemoveRule.Create);
+  ARegistry.Register(TFieldLockInconsistentRule.Create);
 end;
 
 initialization
