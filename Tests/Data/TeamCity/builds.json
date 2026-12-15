@@ -1,0 +1,22 @@
+{
+  "count": 1,
+  "href": "/app/rest/builds?locator=buildType:(id:Atlas_Tests),state:finished,count:1",
+  "build": [
+    {
+      "id": 48213,
+      "buildTypeId": "Atlas_Tests",
+      "number": "2.6.0.482",
+      "status": "FAILURE",
+      "state": "finished",
+      "startDate": "20261215T101500+0100",
+      "finishDate": "20261215T102140+0100",
+      "testOccurrences": {
+        "count": 416,
+        "passed": 410,
+        "failed": 3,
+        "ignored": 3,
+        "muted": 0
+      }
+    }
+  ]
+}

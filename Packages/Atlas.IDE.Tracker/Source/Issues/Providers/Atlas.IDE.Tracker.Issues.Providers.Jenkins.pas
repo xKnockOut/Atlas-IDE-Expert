@@ -22,6 +22,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Internals.CiReports,
   Atlas.Plugin.CiBuild.Contract;
 
 type
@@ -29,7 +30,7 @@ type
   public const
     cProviderName = 'jenkins';
     /// <summary>Höchstens so viele Zeichen einer Fehlermeldung werden gespeichert.</summary>
-    cMaxMessage = 300;
+    cMaxMessage = TAtlasCiReports.cMaxMessage;
   public
     /// <summary>Teil einer Adresse: UTF-8, alles außer A–Z, a–z, 0–9 und -._~ als %XX.</summary>
     class function Encode(const AText: string): string; static;
@@ -53,7 +54,6 @@ type
 implementation
 
 uses
-  System.StrUtils,
   System.Generics.Collections,
   System.Classes,
   System.DateUtils,
@@ -68,32 +68,11 @@ const
   cReportTree = 'tree=passCount,failCount,skipCount,' + cCaseTree +
     ',childReports%5Bresult%5BpassCount,failCount,skipCount,' + cCaseTree + '%5D%5D';
 
-/// <summary>Zeichen, die in einer Adresse unverändert bleiben (RFC 3986, „unreserved“).</summary>
-function IsUnreserved(AValue: Byte): Boolean;
-begin
-  Result := CharInSet(Char(AValue), ['A'..'Z', 'a'..'z', '0'..'9', '-', '.', '_', '~']);
-end;
-
 { TAtlasJenkinsProvider }
 
 class function TAtlasJenkinsProvider.Encode(const AText: string): string;
-var
-  mBytes: TBytes;
-  mValue: Byte;
 begin
-  Result := '';
-  mBytes := TEncoding.UTF8.GetBytes(AText);
-  for mValue in mBytes do
-  begin
-    if IsUnreserved(mValue) then
-    begin
-      Result := Result + Char(mValue);
-    end
-    else
-    begin
-      Result := Result + '%' + IntToHex(mValue, 2);
-    end;
-  end;
+  Result := TAtlasCiReports.Encode(AText);
 end;
 
 class function TAtlasJenkinsProvider.JobUrl(const AJob: TAtlasCiJob): string;
@@ -149,37 +128,8 @@ const
   cResults: array[0..4] of string = ('SUCCESS', 'UNSTABLE', 'FAILURE', 'ABORTED', 'NOT_BUILT');
   cOutcomes: array[0..4] of TAtlasCiOutcome = (TAtlasCiOutcome.Success, TAtlasCiOutcome.Unstable,
     TAtlasCiOutcome.Failure, TAtlasCiOutcome.Aborted, TAtlasCiOutcome.NotBuilt);
-var
-  mIndex: Integer;
 begin
-  Result := TAtlasCiOutcome.Unknown;
-  mIndex := IndexText(AResult, cResults);
-  if mIndex >= 0 then
-  begin
-    Result := cOutcomes[mIndex];
-  end;
-end;
-
-/// <summary>Erste nicht leere Zeile, gekürzt.</summary>
-function FirstLine(const AText: string): string;
-var
-  mLines: TArray<string>;
-  mLine: string;
-begin
-  Result := '';
-  mLines := AText.Replace(#13, #10).Split([#10]);
-  for mLine in mLines do
-  begin
-    if Trim(mLine) <> '' then
-    begin
-      Result := Trim(mLine);
-      Break;
-    end;
-  end;
-  if Length(Result) > TAtlasJenkinsProvider.cMaxMessage then
-  begin
-    Result := Copy(Result, 1, TAtlasJenkinsProvider.cMaxMessage - 1) + '…';
-  end;
+  Result := TAtlasCiReports.OutcomeOf(AResult, cResults, cOutcomes);
 end;
 
 class function TAtlasJenkinsProvider.ParseBuild(const AJson: string; out ABuild: TAtlasCiBuild): Boolean;
@@ -260,7 +210,7 @@ begin
   begin
     AFailure.Test := mClassName + '.' + mCaseName;
   end;
-  AFailure.Message := FirstLine(TJsonRead.Text(TJSONObject(AItem), 'errorDetails'));
+  AFailure.Message := TAtlasCiReports.FirstLine(TJsonRead.Text(TJSONObject(AItem), 'errorDetails'));
   Result := AFailure.Test <> '';
 end;
 
@@ -365,14 +315,7 @@ end;
 
 class function TAtlasJenkinsProvider.ErrorOfStatus(AStatus: Integer): TAtlasCiFetchError;
 begin
-  case AStatus of
-    TAtlasHttpStatus.cUnauthorized, TAtlasHttpStatus.cForbidden:
-      Result := TAtlasCiFetchError.Unauthorized;
-    TAtlasHttpStatus.cNotFound:
-      Result := TAtlasCiFetchError.NotFound;
-  else
-    Result := TAtlasCiFetchError.Server;
-  end;
+  Result := TAtlasCiReports.ErrorOfStatus(AStatus);
 end;
 
 function TAtlasJenkinsProvider.Name: string;
@@ -388,12 +331,9 @@ var
   mText: string;
   mRest: Int64;
 begin
-  ABuild := TAtlasCiBuild.Empty;
-  AError := TAtlasCiFetchError.None;
   Result := False;
-  if not AJob.Configured or (ATransport = nil) then
+  if not TAtlasCiReports.CanFetch(AJob, ATransport, ABuild, AError) then
   begin
-    AError := TAtlasCiFetchError.NotConfigured;
     Exit;
   end;
   mWatch := TStopwatch.StartNew;

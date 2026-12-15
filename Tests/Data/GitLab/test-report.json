@@ -1,0 +1,44 @@
+{
+  "total_time": 12.5,
+  "total_count": 416,
+  "success_count": 410,
+  "failed_count": 1,
+  "skipped_count": 3,
+  "error_count": 2,
+  "test_suites": [
+    {
+      "name": "Atlas.Tests",
+      "total_count": 416,
+      "test_cases": [
+        {
+          "status": "failed",
+          "name": "FindsDeclarations",
+          "classname": "Atlas.Core.Index.Tests.TIndexTests",
+          "execution_time": 0.12,
+          "system_output": "Erwartet 3 Deklarationen, gefunden 0\nExpected: 3\nActual: 0"
+        },
+        {
+          "status": "success",
+          "name": "ReadsCache",
+          "classname": "Atlas.Core.Index.Tests.TIndexTests",
+          "execution_time": 0.01,
+          "system_output": null
+        },
+        {
+          "status": "error",
+          "name": "ShowsDocumentation",
+          "classname": "Atlas.Core.Hover.Tests.THoverTests",
+          "execution_time": 0.3,
+          "system_output": "Zugriffsverletzung bei Adresse 0040A1B2"
+        },
+        {
+          "status": "error",
+          "name": "OpensFile",
+          "classname": "",
+          "execution_time": 0.3,
+          "system_output": null
+        }
+      ]
+    }
+  ]
+}

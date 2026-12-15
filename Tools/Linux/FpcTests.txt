@@ -248,6 +248,7 @@ Atlas.IDE.Tracker.Issues.Connections.Tests
 Atlas.IDE.Tracker.Issues.Files.Tests
 Atlas.IDE.Tracker.Issues.FlowMap.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardLanes.Tests
+Atlas.IDE.Tracker.Issues.Internals.CiReports.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubJson.Tests
 Atlas.IDE.Tracker.Issues.Internals.YouTrackJson.Tests
 Atlas.IDE.Tracker.Issues.IssueCache.Tests
@@ -264,6 +265,9 @@ Atlas.IDE.Tracker.Issues.PathSuggestions.Tests
 Atlas.IDE.Tracker.Issues.Projects.Tests
 Atlas.IDE.Tracker.Issues.Providers.Changes.Tests
 Atlas.IDE.Tracker.Issues.Providers.Jenkins.Tests
+Atlas.IDE.Tracker.Issues.Providers.GitHubActions.Tests
+Atlas.IDE.Tracker.Issues.Providers.GitLab.Tests
+Atlas.IDE.Tracker.Issues.Providers.TeamCity.Tests
 Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests
 Atlas.IDE.Tracker.Issues.Providers.Tests
 Atlas.IDE.Tracker.Issues.Queries.Tests

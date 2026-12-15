@@ -1,0 +1,17 @@
+{
+  "count": 3,
+  "testOccurrence": [
+    {
+      "name": "Atlas.Tests: Atlas.Core.Index.Tests.TIndexTests.FindsDeclarations",
+      "details": "Erwartet 3 Deklarationen, gefunden 0\nExpected: 3\nActual: 0"
+    },
+    {
+      "name": "Atlas.Core.Hover.Tests.THoverTests.ShowsDocumentation",
+      "details": "Zugriffsverletzung bei Adresse 0040A1B2"
+    },
+    {
+      "name": "",
+      "details": "ohne Namen"
+    }
+  ]
+}

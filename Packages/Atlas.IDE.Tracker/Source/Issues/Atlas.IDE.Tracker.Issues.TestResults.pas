@@ -107,7 +107,7 @@ type
     /// einmal; ASelected wählt die Zeile (sonst die erste).</summary>
     class function View(const AProjects: TArray<TAtlasTestProject>; const ASelected: string;
       AMaxFailures: Integer; ACiEnabled: Boolean): TAtlasTestResultsView; static;
-    /// <summary>Anbieter für die Anzeige: "jenkins" → "Jenkins".</summary>
+    /// <summary>Anbieter für die Anzeige: "jenkins" → "Jenkins", "github" → "GitHub Actions" (#1435).</summary>
     class function ProviderCaption(const AProvider: string): string; static;
     class function NormalizedMaxFailures(AValue: Integer): Integer; static;
     class function NormalizedInterval(AValue: Integer): Integer; static;
@@ -561,10 +561,17 @@ begin
 end;
 
 class function TAtlasTestResults.ProviderCaption(const AProvider: string): string;
+const
+  // Produktnamen der CI-Anbieter (#763, #1435), unübersetzt.
+  cProviders: array[0..3] of string = ('jenkins', 'github', 'gitlab', 'teamcity');
+  cCaptions: array[0..3] of string = ('Jenkins', 'GitHub Actions', 'GitLab CI', 'TeamCity');
+var
+  mIndex: Integer;
 begin
-  if SameText(AProvider, 'jenkins') then
+  mIndex := IndexText(AProvider, cProviders);
+  if mIndex >= 0 then
   begin
-    Result := 'Jenkins';
+    Result := cCaptions[mIndex];
   end
   else if AProvider = '' then
   begin
