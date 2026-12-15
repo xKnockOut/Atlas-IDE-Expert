@@ -93,6 +93,8 @@ type
     [Test]
     procedure NoDoubleFindingWithGenericException;
     [Test]
+    procedure NestedHandlers;
+    [Test]
     procedure OffAndExclude;
   end;
 
@@ -737,6 +739,23 @@ begin
   // Ohne Umpacken bleibt es bei generic-exception-raised.
   TRuleAssert.Reports(TGenericExceptionRaisedRule.Create,
     Handler('    on E: EFOpenError do'#10'      raise Exception.Create(''Konfiguration'');'#10));
+end;
+
+procedure TExceptionRewrappedTests.NestedHandlers;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  // Ein innerer Handler mit demselben Namen verdeckt das äußere E: gemeldet wird die innere Ausnahme, einmal.
+  mFindings := Rewrapped(Handler('    on E: EFOpenError do'#10'      try'#10'        Wiederholen;'#10 +
+    '      except'#10'        on E: EInOutError do'#10'          raise EConfigError.Create(E.Message);'#10 +
+    '      end;'#10));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.Contains(mFindings[0].Message, '(EInOutError)');
+  // Das äußere E in einem inneren except ohne Handler geht ebenso verloren.
+  mFindings := Rewrapped(Handler('    on E: EFOpenError do'#10'      try'#10'        Wiederholen;'#10 +
+    '      except'#10'        raise EConfigError.Create(E.Message);'#10'      end;'#10));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.Contains(mFindings[0].Message, '(EFOpenError)');
 end;
 
 procedure TExceptionRewrappedTests.OffAndExclude;
