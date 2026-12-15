@@ -15,6 +15,9 @@ type
   [TestFixture]
   TClassLayoutTests = class
   public
+    /// <summary>Hilfen aus Atlas.Common.Pascal.ClassLayout.Shared (#3901) ohne Fassade.</summary>
+    [Test]
+    procedure SharedIsIdentifier;
     [Test]
     procedure ReadsHeader;
     [Test]
@@ -49,6 +52,7 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Pascal.ClassLayout,
   Atlas.Common.Pascal.ClassLayout.Edits,
+  Atlas.Common.Pascal.ClassLayout.Shared,
   Atlas.Tests.SourceText,
   Atlas.Common.Pascal.ClassLayout.Reader;
 
@@ -326,6 +330,15 @@ begin
   mNew_ := 'a'#13#10'x'#13#10'b'#13#10;
   Assert.AreEqual(mNew_, TTextChanges.Apply(mOld, TTextChanges.Diff(mOld, mNew_)));
   Assert.AreEqual(0, Integer(Length(TTextChanges.Diff(mOld, mOld))));
+end;
+
+procedure TClassLayoutTests.SharedIsIdentifier;
+begin
+  Assert.IsTrue(Atlas.Common.Pascal.ClassLayout.Shared.IsIdentifier('Kunde'), 'Kunde');
+  Assert.IsTrue(Atlas.Common.Pascal.ClassLayout.Shared.IsIdentifier('&Type'), '&Type');
+  Assert.IsTrue(Atlas.Common.Pascal.ClassLayout.Shared.IsIdentifier('_Wert2'), '_Wert2');
+  Assert.IsFalse(Atlas.Common.Pascal.ClassLayout.Shared.IsIdentifier('2Wert'), '2Wert');
+  Assert.IsFalse(Atlas.Common.Pascal.ClassLayout.Shared.IsIdentifier(''), 'leer');
 end;
 
 initialization
