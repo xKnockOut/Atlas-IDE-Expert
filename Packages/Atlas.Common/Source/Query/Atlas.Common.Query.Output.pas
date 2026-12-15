@@ -183,6 +183,12 @@ begin
   end;
 end;
 
+/// <summary>Zelle der Texttabelle auf einer Zeile: Beispiele aus group by (#3924) haben mehrere.</summary>
+function TextCell(const ARow: TQueryRow; AColumn: Integer): string;
+begin
+  Result := StringReplace(TQueryResult.CellText(ARow, AColumn), sLineBreak, ' ', [rfReplaceAll]);
+end;
+
 class function TQueryOutput.Text(const AResult: TQueryResult): string;
 var
   mWidths: TArray<Integer>;
@@ -204,9 +210,9 @@ begin
   begin
     for mIndex := 0 to High(AResult.Columns) do
     begin
-      if Length(TQueryResult.CellText(mRow, mIndex)) > mWidths[mIndex] then
+      if Length(TextCell(mRow, mIndex)) > mWidths[mIndex] then
       begin
-        mWidths[mIndex] := Length(TQueryResult.CellText(mRow, mIndex));
+        mWidths[mIndex] := Length(TextCell(mRow, mIndex));
       end;
     end;
   end;
@@ -221,7 +227,7 @@ begin
     begin
       for mIndex := 0 to High(AResult.Columns) do
       begin
-        mCell := TQueryResult.CellText(mRow, mIndex);
+        mCell := TextCell(mRow, mIndex);
         mBuilder.Append(mCell.PadRight(mWidths[mIndex] + 2));
       end;
       mBuilder.Append(mRow.Path);

@@ -12,7 +12,8 @@ uses
   Atlas.Common.Metrics.Collector,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.Ancestry,
-  Atlas.Common.Query.Contract;
+  Atlas.Common.Query.Contract,
+  Atlas.Common.Query.Engine.Usages;
 
 type
   TIndexSymbolKinds = set of TIndexSymbolKind;
@@ -69,8 +70,11 @@ type
   TQueryElement = class
   public
     Owner: TQueryUnit;
-    /// <summary>-1 = die Unit selbst.</summary>
+    /// <summary>-1 = die Unit selbst bzw. eine Verwendungsstelle.</summary>
     SymbolIndex: Integer;
+    /// <summary>Verwendungsstelle der Menge usages (#3924) statt eines Symbols.</summary>
+    IsUsage: Boolean;
+    Usage: TQueryUsage;
     HasCallers: Boolean;
     Callers: TArray<TQueryCall>;
     HasCallees: Boolean;
@@ -141,12 +145,16 @@ end;
 
 function TQueryElement.IsUnit: Boolean;
 begin
-  Result := SymbolIndex < 0;
+  Result := (SymbolIndex < 0) and not IsUsage;
 end;
 
 function TQueryElement.Name: string;
 begin
-  if SymbolIndex < 0 then
+  if IsUsage then
+  begin
+    Result := Usage.Text;
+  end
+  else if SymbolIndex < 0 then
   begin
     Result := Owner.Data.UnitName;
   end

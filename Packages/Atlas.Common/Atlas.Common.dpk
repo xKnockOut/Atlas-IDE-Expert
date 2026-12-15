@@ -232,6 +232,8 @@ contains
   Atlas.Common.Query.Engine in 'Source\Query\Atlas.Common.Query.Engine.pas',
   Atlas.Common.Query.Engine.Units in 'Source\Query\Atlas.Common.Query.Engine.Units.pas',
   Atlas.Common.Query.Engine.Sorting in 'Source\Query\Atlas.Common.Query.Engine.Sorting.pas',
+  Atlas.Common.Query.Engine.Usages in 'Source\Query\Atlas.Common.Query.Engine.Usages.pas',
+  Atlas.Common.Query.Engine.Grouping in 'Source\Query\Atlas.Common.Query.Engine.Grouping.pas',
   Atlas.Common.Query.Engine.Plan in 'Source\Query\Atlas.Common.Query.Engine.Plan.pas',
   Atlas.Common.Query.Service in 'Source\Query\Atlas.Common.Query.Service.pas',
   Atlas.Common.Query.Output in 'Source\Query\Atlas.Common.Query.Output.pas',

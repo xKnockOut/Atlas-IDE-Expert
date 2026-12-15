@@ -293,6 +293,10 @@ begin
   Assert.AreEqual(mSaved.Query, mQuery.Text);
   Assert.IsTrue(mQuery.FailOnMatch, 'failIfAny');
   Assert.IsFalse(TLinterQuery.Resolve('@fehlt', False, mSettings, mQuery));
+  // Mitgelieferte Kurzform (#3924): bleibt stehen, die Auswertung schreibt sie aus.
+  Assert.IsTrue(TLinterQuery.Resolve('@examples TFoo', False, mSettings, mQuery));
+  Assert.AreEqual('@examples TFoo', mQuery.Text);
+  Assert.IsFalse(mQuery.FailOnMatch);
 end;
 
 procedure TLinterPartsTests.FormattingKindOf;

@@ -93,7 +93,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Typhinweise, Code-Metriken und Rekursionsmarken** im Editor; inaktive `{$IFDEF}`-Zweige und ungenutzte uses-Einträge abgeblendet, uses-Einträge im interface, die nur die implementation braucht, in Hinweisfarbe (`editor.highlightMovableUses`)
 - **Paarfarben und Blocklinien** nach Tiefe; lokale Routinen heben sich ab (eine Stufe tiefer oder eigene Farbe, auf Wunsch hinterlegt)
 - **Architekturübersicht:** Teilsysteme, zentrale Units, Zyklen, Vergleich mit einem gespeicherten Stand
-- **Code-Abfragen** wie `classes where inherits TForm and methods > 40`
+- **Code-Abfragen** wie `classes where inherits TForm and methods > 40`; typische Verwendungen eines Symbols mit `@examples TFoo`
 - **Hotspots, Aufrufdiagramm, Unit-Beziehungen** und der Weg zwischen zwei Symbolen
 - **Fenster „Atlas-Doku“** (`help.docBrowser`): die XMLDoc des Projekts als Baum Unit › Typ › Mitglied mit Abdeckung, Suche über Namen und Doku-Text, Verweise, Zurück/Vor, „Zur Quelle“, „Doku anlegen“ für Undokumentiertes, „Im Browser öffnen“, „Nach Ordnern“ (Baum nach den Ordnern der Dateien, #3885) und „Mit Editor verknüpfen“ (`help.docBrowser.linkWithEditor`, `help.docBrowser.visibility`)
 

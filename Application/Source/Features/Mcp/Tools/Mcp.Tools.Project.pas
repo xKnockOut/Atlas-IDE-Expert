@@ -43,6 +43,7 @@ uses
   Atlas.Common.Diagnostics.ShutdownLeaks,
   Atlas.Common.Query.Contract,
   Atlas.Common.Query.Catalog,
+  Atlas.Common.Query.Language,
   Atlas.Common.Query.Output,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
@@ -229,24 +230,14 @@ begin
   AddGetServerStatus(AContext);
   AddStatisticsResource(AContext);
 end;
-/// <summary>Text der Abfrage; "@name" wird zur gespeicherten Abfrage aus atlas.json (queries).</summary>
+/// <summary>Text der Abfrage; "@name" wird zur gespeicherten Abfrage aus atlas.json (queries), mitgelieferte
+/// Kurzformen wie "@examples TFoo" (#3924) schreibt die Auswertung aus.</summary>
 function QueryTextOf(const ASettings: TServerSettings; const AText: string): string;
-var
-  mSaved: TSavedQuery;
 begin
-  Result := AText;
-  if not Result.StartsWith('@') then
+  if not TQueryParser.TryResolve(ASettings.Queries, AText, Result) then
   begin
-    Exit;
+    raise EMcpToolError.Create(cTexts[TMcpProjectText.NoSavedQuery].Fmt([Copy(AText, 2, MaxInt)]));
   end;
-  for mSaved in ASettings.Queries do
-  begin
-    if SameText(mSaved.Name, Copy(AText, 2, MaxInt)) then
-    begin
-      Exit(mSaved.Query);
-    end;
-  end;
-  raise EMcpToolError.Create(cTexts[TMcpProjectText.NoSavedQuery].Fmt([Copy(AText, 2, MaxInt)]));
 end;
 
 /// <summary>Format von query_code: markdown oder json ('' = markdown).</summary>

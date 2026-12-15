@@ -2,7 +2,9 @@
 
 // Lexer und Parser der Abfragesprache (#1351), bewusst klein und kein SQL:
 //
-//   abfrage    = menge [where ausdruck] [order by feld [asc|desc]] [limit zahl]
+//   abfrage    = menge [where ausdruck] [group by feld]
+//                [order by (feld | count) [asc|desc]] [limit zahl]
+//              | "@examples" name        (Kurzform, #3924)
 //   ausdruck   = glied {or glied}
 //   glied      = faktor {and faktor}
 //   faktor     = not faktor | "(" ausdruck ")" | prädikat | vergleich
@@ -15,6 +17,10 @@
 // Schlüsselwörter ohne Groß-/Kleinschreibung. Namen dürfen Punkte, * und ?
 // enthalten (Vcl.Forms, Get*). "uses" ist bei Units auch ein Feld: Folgt ein
 // Vergleich, ist es das Feld, sonst das Prädikat.
+//
+// group by (#3924) fasst die Treffer je Wert des Felds zusammen; danach sortiert
+// order by nur nach dem Feld oder nach count (Vorgabe count desc). usages braucht
+// eine Bedingung symbol = Name, die für jede Stelle gilt (nicht unter or/not).
 //
 // Der Parser prüft gegen den Katalog: Menge, Felder je Menge, Art des Werts
 // und Prädikate je Menge. Fehler kommen als EQueryError mit Spalte (ab 1)
@@ -106,7 +112,13 @@ type
     Descending: Boolean;
     /// <summary>-1 = ohne limit.</summary>
     Limit: Integer;
+    /// <summary>group by (#3924): Treffer je Wert von GroupField zusammengefasst.</summary>
+    HasGroup: Boolean;
+    GroupField: TQueryFieldInfo;
     destructor Destroy; override;
+    /// <summary>Wert der Bedingung symbol = Name, die für jede Stelle gilt (allein oder in der obersten
+    /// and-Kette); '' ohne.</summary>
+    function SymbolFilter: string;
     /// <summary>Felder aus Bedingung und Sortierung, ohne Doppelte, in Reihenfolge des Auftretens.</summary>
     function UsedFields: TArray<string>;
   end;
@@ -142,7 +154,10 @@ type
     function IsPredicateStart(const AToken: TQueryToken; out AKind: TQueryPredicateKind): Boolean;
     function ParseKeywordPredicate(AKind: TQueryPredicateKind): TQueryNode;
     function ParseEntity: TQueryEntity;
+    procedure ParseGroupBy(AAst: TQueryAst);
     procedure ParseOrder(AAst: TQueryAst);
+    /// <summary>group by, order by und limit nach der Bedingung; danach die Pflicht von usages.</summary>
+    procedure ParseClauses(AAst: TQueryAst);
     procedure ParseLimit(AAst: TQueryAst);
     /// <summary>Meldet, was nach der Abfrage noch steht.</summary>
     procedure CheckEnd(AAst: TQueryAst);
@@ -155,6 +170,15 @@ type
       out ASuggestion: string): Boolean; static;
     /// <summary>Fehlertext mit Vorschlag: "Unbekanntes Feld `methode`, meintest du `methods`?".</summary>
     class function UnknownText(const AWhat, AName, ASuggestion: string): string; static;
+    /// <summary>Mitgelieferte Kurzform (#3924): "@examples Name".</summary>
+    class function IsBuiltin(const AText: string): Boolean; static;
+    /// <summary>Kurzform ausgeschrieben ("@examples X" → usages where symbol = 'X' group by pattern order by count
+    /// desc limit 5); andere Abfragen unverändert. EQueryError bei "@examples" ohne Namen.</summary>
+    class function Expanded(const AText: string): string; static;
+    /// <summary>"@name" als gespeicherte Abfrage aus AQueries (vor den mitgelieferten); Kurzformen und andere
+    /// Abfragen bleiben, wie sie sind. False bei "@name" ohne gespeicherte Abfrage und ohne Kurzform.</summary>
+    class function TryResolve(const AQueries: TArray<TSavedQuery>; const AText: string; out AQuery: string): Boolean;
+      static;
     /// <summary>Fehler der gespeicherten Abfragen (queries in atlas.json) an der Stelle in der Datei; leer, wenn
     /// alle parsen.</summary>
     class function ConfigurationIssues(const AQueries: TArray<TSavedQuery>): TArray<TConfigurationIssue>; static;
@@ -163,6 +187,7 @@ type
 implementation
 
 uses
+  System.StrUtils,
   Atlas.Text.Fuzzy,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.SignatureSearch;
@@ -175,7 +200,8 @@ type
     ExpectedForInColumnFound, ExpectedAttributeAfterHasFound, ExpectedSetFound, ExpectedByAfterOrderFound,
     ExpectedCountAfterLimitFound, ExpectedWhereOrderByOr, UnexpectedConditionsAreJoinedWith, UnknownField, FieldsOf,
     QueryColumn, UnexpectedCharacter, DidYouMean, UnknownSet, EmptyQueryExampleClassesWhere,
-    ExpectedMatchesAfterSignature, ExpectedPatternAfterMatches);
+    ExpectedMatchesAfterSignature, ExpectedPatternAfterMatches, ExpectedByAfterGroupFound, OrderAfterGroup,
+    UsagesNeedSymbol, ExpectedSymbolAfterExamples);
 
 const
   cTexts: array[TLanguageText] of TAtlasText = (
@@ -202,7 +228,8 @@ const
     (De: 'Erwartet: Menge (%s), gefunden %s'; En: 'Expected: set (%s), found %s'),
     (De: 'Erwartet: `by` nach `order`, gefunden %s'; En: 'Expected: `by` after `order`, found %s'),
     (De: 'Erwartet: Anzahl nach `limit`, gefunden %s'; En: 'Expected: count after `limit`, found %s'),
-    (De: 'Erwartet: where, order by oder limit, gefunden %s'; En: 'Expected: where, order by or limit, found %s'),
+    (De: 'Erwartet: where, group by, order by oder limit, gefunden %s';
+     En: 'Expected: where, group by, order by or limit, found %s'),
     (De: 'Unerwartet: %s; Bedingungen verbinden and und or';
      En: 'Unexpected: %s; conditions are joined with and and or'),
     (De: 'Unbekanntes Feld'; En: 'Unknown field'),
@@ -215,7 +242,14 @@ const
      En: 'Empty query; example: classes where methods > 40'),
     (De: 'Erwartet: `matches` nach `signature`, gefunden %s'; En: 'Expected: `matches` after `signature`, found %s'),
     (De: 'Erwartet: Muster in Anführungszeichen nach `signature matches`, gefunden %s';
-     En: 'Expected: pattern in quotation marks after `signature matches`, found %s'));
+     En: 'Expected: pattern in quotation marks after `signature matches`, found %s'),
+    (De: 'Erwartet: `by` nach `group`, gefunden %s'; En: 'Expected: `by` after `group`, found %s'),
+    (De: 'Nach `group by %s` sortiert order by nur nach `%0:s` oder `count`';
+     En: 'After `group by %s`, order by sorts only by `%0:s` or `count`'),
+    (De: '`usages` braucht die Bedingung symbol = <Name> (allein oder mit and verknüpft)';
+     En: '`usages` needs the condition symbol = <name> (alone or joined with and)'),
+    (De: 'Erwartet: Symbol nach `@examples`, etwa @examples TForm';
+     En: 'Expected: symbol after `@examples`, e.g. @examples TForm'));
 
 const
   cOperatorChars = ['=', '<', '>', '!'];
@@ -303,6 +337,10 @@ begin
     begin
       CollectFields(Condition, mList);
     end;
+    if HasGroup and not mList.Contains(GroupField.Name) then
+    begin
+      mList.Add(GroupField.Name);
+    end;
     if HasOrder and not mList.Contains(OrderField.Name) then
     begin
       mList.Add(OrderField.Name);
@@ -311,6 +349,39 @@ begin
   finally
     mList.Free;
   end;
+end;
+
+/// <summary>Wert von symbol = Name in ANode oder einem Glied einer and-Kette; '' ohne.</summary>
+function SymbolFilterOf(ANode: TQueryNode): string;
+var
+  mItem: TQueryNode;
+  mCompare: TQueryCompareNode;
+begin
+  Result := '';
+  if (ANode is TQueryLogicNode) and (TQueryLogicNode(ANode).Logic = TQueryLogic.And_) then
+  begin
+    for mItem in TQueryLogicNode(ANode).Items do
+    begin
+      Result := SymbolFilterOf(mItem);
+      if Result <> '' then
+      begin
+        Exit;
+      end;
+    end;
+  end
+  else if ANode is TQueryCompareNode then
+  begin
+    mCompare := TQueryCompareNode(ANode);
+    if SameText(mCompare.Field.Name, 'symbol') and (mCompare.Comparison = TQueryOperator.Equal) then
+    begin
+      Result := mCompare.Value.Text;
+    end;
+  end;
+end;
+
+function TQueryAst.SymbolFilter: string;
+begin
+  Result := SymbolFilterOf(Condition);
 end;
 
 { TQueryLexer }
@@ -924,7 +995,30 @@ begin
     Describe(mToken)]), mToken.Column);
 end;
 
+procedure TQueryParser.ParseGroupBy(AAst: TQueryAst);
+begin
+  Next;
+  if not Current.Is_('by') then
+  begin
+    Fail(cTexts[TLanguageText.ExpectedByAfterGroupFound].Fmt([Describe(Current)]), Current.Column, 'by');
+  end;
+  Next;
+  AAst.GroupField := FieldFor(Next);
+  AAst.HasGroup := True;
+end;
+
+/// <summary>Feld nach count: gezählte Treffer je Gruppe.</summary>
+function CountField: TQueryFieldInfo;
+begin
+  Result := Default(TQueryFieldInfo);
+  Result.Name := 'count';
+  Result.FieldType := TQueryFieldType.Number;
+  Result.Entities := TQueryCatalog.cAllEntities;
+end;
+
 procedure TQueryParser.ParseOrder(AAst: TQueryAst);
+var
+  mToken: TQueryToken;
 begin
   Next;
   if not Current.Is_('by') then
@@ -932,7 +1026,19 @@ begin
     Fail(cTexts[TLanguageText.ExpectedByAfterOrderFound].Fmt([Describe(Current)]), Current.Column, 'by');
   end;
   Next;
-  AAst.OrderField := FieldFor(Next);
+  mToken := Next;
+  if AAst.HasGroup and mToken.Is_('count') then
+  begin
+    AAst.OrderField := CountField;
+  end
+  else
+  begin
+    AAst.OrderField := FieldFor(mToken);
+    if AAst.HasGroup and not SameText(AAst.OrderField.Name, AAst.GroupField.Name) then
+    begin
+      Fail(cTexts[TLanguageText.OrderAfterGroup].Fmt([AAst.GroupField.Name]), mToken.Column, 'count');
+    end;
+  end;
   AAst.HasOrder := True;
   if Current.Is_('desc') then
   begin
@@ -968,13 +1074,40 @@ begin
   begin
     Exit;
   end;
-  if (AAst.Condition = nil) and not AAst.HasOrder and (AAst.Limit < 0) then
+  if (AAst.Condition = nil) and not AAst.HasGroup and not AAst.HasOrder and (AAst.Limit < 0) then
   begin
     Fail(cTexts[TLanguageText.ExpectedWhereOrderByOr].Fmt([Describe(mToken)]), mToken.Column,
-      TTextFuzzy.Closest(mToken.Text, TArray<string>.Create('where', 'order', 'limit')));
+      TTextFuzzy.Closest(mToken.Text, TArray<string>.Create('where', 'group', 'order', 'limit')));
   end;
   Fail(cTexts[TLanguageText.UnexpectedConditionsAreJoinedWith].Fmt([Describe(mToken)]), mToken.Column,
     TTextFuzzy.Closest(mToken.Text, TArray<string>.Create('and', 'or', 'order', 'limit')));
+end;
+
+procedure TQueryParser.ParseClauses(AAst: TQueryAst);
+begin
+  if Current.Is_('group') then
+  begin
+    ParseGroupBy(AAst);
+  end;
+  if Current.Is_('order') then
+  begin
+    ParseOrder(AAst);
+  end
+  else if AAst.HasGroup then
+  begin
+    AAst.OrderField := CountField;
+    AAst.HasOrder := True;
+    AAst.Descending := True;
+  end;
+  if Current.Is_('limit') then
+  begin
+    ParseLimit(AAst);
+  end;
+  CheckEnd(AAst);
+  if (AAst.Entity = TQueryEntity.Usages) and (AAst.SymbolFilter = '') then
+  begin
+    Fail(cTexts[TLanguageText.UsagesNeedSymbol].Text, 1);
+  end;
 end;
 
 class function TQueryParser.Parse(const AText: string): TQueryAst;
@@ -993,7 +1126,7 @@ begin
     mAst := TQueryAst.Create;
     mAst.Text := AText;
     mAst.Limit := -1;
-    mParser.FTokens := TQueryLexer.Tokenize(AText);
+    mParser.FTokens := TQueryLexer.Tokenize(Expanded(AText));
     mParser.FPosition := 0;
     mAst.Entity := mParser.ParseEntity;
     mParser.FEntity := mAst.Entity;
@@ -1002,15 +1135,7 @@ begin
       mParser.Next;
       mAst.Condition := mParser.ParseExpression;
     end;
-    if mParser.Current.Is_('order') then
-    begin
-      mParser.ParseOrder(mAst);
-    end;
-    if mParser.Current.Is_('limit') then
-    begin
-      mParser.ParseLimit(mAst);
-    end;
-    mParser.CheckEnd(mAst);
+    mParser.ParseClauses(mAst);
     Result := mAst;
     mAst := nil;
   finally
@@ -1050,6 +1175,56 @@ begin
   begin
     Result := Format('%s `%s`', [AWhat, AName]);
   end;
+end;
+
+const
+  cExamples = '@examples';
+
+class function TQueryParser.IsBuiltin(const AText: string): Boolean;
+var
+  mText: string;
+begin
+  mText := Trim(AText);
+  Result := StartsText(cExamples, mText) and ((Length(mText) = Length(cExamples)) or
+    (mText[Length(cExamples) + 1] <= ' '));
+end;
+
+class function TQueryParser.Expanded(const AText: string): string;
+var
+  mName: string;
+begin
+  if not IsBuiltin(AText) then
+  begin
+    Exit(AText);
+  end;
+  mName := Trim(Copy(Trim(AText), Length(cExamples) + 1, MaxInt));
+  if mName = '' then
+  begin
+    raise EQueryError.Create(cTexts[TLanguageText.ExpectedSymbolAfterExamples].Text, Length(cExamples) + 1, '');
+  end;
+  Result := Format('usages where symbol = ''%s'' group by pattern order by count desc limit 5',
+    [StringReplace(mName, '''', '''''', [rfReplaceAll])]);
+end;
+
+class function TQueryParser.TryResolve(const AQueries: TArray<TSavedQuery>; const AText: string;
+  out AQuery: string): Boolean;
+var
+  mSaved: TSavedQuery;
+begin
+  AQuery := AText;
+  if not StartsStr('@', AText) then
+  begin
+    Exit(True);
+  end;
+  for mSaved in AQueries do
+  begin
+    if SameText(mSaved.Name, Copy(AText, 2, MaxInt)) then
+    begin
+      AQuery := mSaved.Query;
+      Exit(True);
+    end;
+  end;
+  Result := IsBuiltin(AText);
 end;
 
 class function TQueryParser.ConfigurationIssues(const AQueries: TArray<TSavedQuery>): TArray<TConfigurationIssue>;

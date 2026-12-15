@@ -93,7 +93,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Type hints, code metrics and recursion marks** in the editor; inactive `{$IFDEF}` branches and unused uses entries dimmed, interface uses entries only needed in the implementation shown in a hint colour (`editor.highlightMovableUses`)
 - **Pair colours and block lines** by depth; local routines stand out (one level deeper or their own colour, optionally shaded)
 - **Architecture overview:** subsystems, central units, cycles, comparison with a saved state
-- **Code queries** such as `classes where inherits TForm and methods > 40`
+- **Code queries** such as `classes where inherits TForm and methods > 40`; typical usages of a symbol with `@examples TFoo`
 - **Hotspots, call diagram, unit relations** and the path between two symbols
 - **Window “Atlas Docs”** (`help.docBrowser`): the project's XMLDoc as a tree unit › type › member with coverage, search over names and doc text, links, back/forward, “Go to source”, “Create docs” for undocumented members, “Open in browser”, “By folder” (tree by the folders of the files, #3885) and “Link with editor” (`help.docBrowser.linkWithEditor`, `help.docBrowser.visibility`)
 

@@ -305,6 +305,8 @@ uses
   Atlas.Common.Metrics.UnitRoutines.Tests in 'Common\Metrics\Atlas.Common.Metrics.UnitRoutines.Tests.pas',
   Atlas.Common.Query.Language.Tests in 'Common\Query\Atlas.Common.Query.Language.Tests.pas',
   Atlas.Common.Query.Engine.Tests in 'Common\Query\Atlas.Common.Query.Engine.Tests.pas',
+  Atlas.Common.Query.Engine.Usages.Tests in 'Common\Query\Atlas.Common.Query.Engine.Usages.Tests.pas',
+  Atlas.Common.Query.Engine.Grouping.Tests in 'Common\Query\Atlas.Common.Query.Engine.Grouping.Tests.pas',
   Atlas.Common.Query.Output.Tests in 'Common\Query\Atlas.Common.Query.Output.Tests.pas',
   Atlas.Common.Metrics.Collector.Tests in 'Common\Metrics\Atlas.Common.Metrics.Collector.Tests.pas',
   Atlas.Common.Metrics.DuplicateBodies.Tests in 'Common\Metrics\Atlas.Common.Metrics.DuplicateBodies.Tests.pas',
