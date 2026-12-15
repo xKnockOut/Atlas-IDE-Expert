@@ -8,7 +8,7 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.TypeAlias;
+  Editing.TypeAlias.Shared;
 
 /// <summary>Arbeit von TTypeAlias.InlineTarget.</summary>
 function InlineTargetCore(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
@@ -29,7 +29,6 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Editing.TypeAlias.Texts,
   Editing.TypeAlias.Names,
-  Editing.TypeAlias.Shared,
   Atlas.Common.Pascal.SyntaxNodes;
 
 const
