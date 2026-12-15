@@ -107,7 +107,8 @@ implementation
 
 uses
   System.StrUtils,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Text.Chars;
 
 const
   cPasExtension = '.pas';
@@ -140,14 +141,11 @@ type
     procedure ScanText(const AText: string);
   end;
 
-function IsWordChar(AChar: Char): Boolean;
+/// <summary>ASCII-Zeichen, mit dem ein Bezeichner beginnen kann (A–Z, a–z, _); Namen in Issue-Texten
+/// zählen nur in ASCII.</summary>
+function IsAsciiIdentStart(AChar: Char): Boolean;
 begin
-  Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '0'..'9', '_']);
-end;
-
-function IsIdentStart(AChar: Char): Boolean;
-begin
-  Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '_']);
+  Result := TTextChars.IsIdentStart(AChar) and TTextChars.IsAsciiIdentChar(AChar);
 end;
 
 function IsDigit(AChar: Char): Boolean;
@@ -385,18 +383,18 @@ begin
   mPos := 1;
   while mPos <= Length(ALine) do
   begin
-    if not IsWordChar(ALine[mPos]) then
+    if not TTextChars.IsAsciiIdentChar(ALine[mPos]) then
     begin
       Inc(mPos);
       Continue;
     end;
     mStart := mPos;
-    while (mPos <= Length(ALine)) and (IsWordChar(ALine[mPos])
-      or ((ALine[mPos] = '.') and (mPos < Length(ALine)) and IsIdentStart(ALine[mPos + 1]))) do
+    while (mPos <= Length(ALine)) and (TTextChars.IsAsciiIdentChar(ALine[mPos])
+      or ((ALine[mPos] = '.') and (mPos < Length(ALine)) and IsAsciiIdentStart(ALine[mPos + 1]))) do
     begin
       Inc(mPos);
     end;
-    if IsIdentStart(ALine[mStart]) then
+    if IsAsciiIdentStart(ALine[mStart]) then
     begin
       Evaluate(ALine, mStart, mPos);
     end;
