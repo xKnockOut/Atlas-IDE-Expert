@@ -40,6 +40,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  Core.CheckCi.Plan,
   Core.GeneratedFiles;
 
 const
@@ -49,7 +50,7 @@ const
 procedure TGeneratedFilesTests.WriteTable(const AText: string);
 begin
   TDirectory.CreateDirectory(TPath.Combine(FRoot, 'Tools' + PathDelim + 'CI'));
-  TFile.WriteAllText(TPath.Combine(FRoot, TGeneratedFiles.cTableFile.Replace('/', PathDelim)), AText,
+  TFile.WriteAllText(TPath.Combine(FRoot, TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim)), AText,
     TEncoding.UTF8);
 end;
 
@@ -148,7 +149,7 @@ begin
   Assert.Contains(mResult.Error, 'Ordner');
   WriteTable('[kaputt');
   mResult := TGeneratedFiles.Run('Ordner', '', Git);
-  Assert.Contains(mResult.Error, TGeneratedFiles.cTableFile);
+  Assert.Contains(mResult.Error, TCheckCiPlan.cGeneratedFile);
   Assert.AreEqual(mResult.Error, TGeneratedFiles.Text(mResult));
 end;
 

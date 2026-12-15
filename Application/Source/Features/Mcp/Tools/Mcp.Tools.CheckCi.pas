@@ -35,14 +35,17 @@ const
     'atlas.json und Baseline wie Tools/Linux/Check-PluginPackages.sh und nennt nur Treffer außerhalb der ' +
     'Baseline in geänderten Dateien, nach Regel gruppiert mit Datei:Zeile und Lösungshinweis. Dazu die ' +
     'Prüfskripte (Tools/Check-*.ps1), die für die Art der Änderungen (uses, neue Unit, Einstellung, Test …) noch ' +
-    'auszuführen sind, laut Tools/CI/check-ci.json; ausführen muss sie der Aufrufer. Startet je Package einen ' +
-    'Prüflauf (rund 1 bis 2 Minuten).';
+    'auszuführen sind, laut Tools/CI/check-ci.json; ausführen muss sie der Aufrufer. Dazu geänderte erzeugte ' +
+    'Dateien samt Skript (Tools/CI/generated-files.json, #3855), an denen die CI ebenfalls scheitert. Startet je ' +
+    'Package einen Prüflauf (rund 1 bis 2 Minuten).';
     En: 'What the CI jobs "pruefen (k/3)" would report, locally in one call (#3854; like AtlasServer ' +
     '--check-ci): checks every plugin package (Packages/Atlas.IDE.*) affected by the changes with its atlas.json ' +
     'and baseline like Tools/Linux/Check-PluginPackages.sh and reports only findings outside the baseline in ' +
     'changed files, grouped by rule with file:line and a hint for the fix. Also the check scripts ' +
     '(Tools/Check-*.ps1) still to run for the kind of changes (uses, new unit, setting, test ...), from ' +
-    'Tools/CI/check-ci.json; the caller runs them. Starts one check run per package (about 1 to 2 minutes).'),
+    'Tools/CI/check-ci.json; the caller runs them. Plus changed generated files with their script ' +
+    '(Tools/CI/generated-files.json, #3855), which fail the CI as well. Starts one check run per package (about ' +
+    '1 to 2 minutes).'),
     (De: 'nur diese Plugin-Packages, z. B. Atlas.IDE.Designer; leer = alle geänderten';
     En: 'only these plugin packages, e.g. Atlas.IDE.Designer; empty = all changed ones'),
     (De: 'Vergleichsstand (Branch, Tag, Commit); leer = Abzweig von origin/main-merging';

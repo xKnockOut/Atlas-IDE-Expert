@@ -11,7 +11,8 @@
 //  - Alles andere: alle Packages, alle Treffer.
 // Welche Prüfskripte (Tools/Check-*.ps1) der Aufrufer danach noch ausführen soll, steht in der Tabelle
 // Tools/CI/check-ci.json: je Skript die Arten von Änderungen, nach denen es nötig ist (TCheckCiKind), dazu
-// Lösungshinweise je Regel.
+// Lösungshinweise je Regel. Erzeugte Dateien (#3855), die ein Pull Request nicht ändern darf, nennt
+// Tools/CI/generated-files.json (dieselbe Quelle wie Tools/Check-GeneratedUntouched.ps1 und get_generated_files).
 
 interface
 
@@ -97,10 +98,20 @@ type
     function HintFor(const ARule: string): string;
   end;
 
+  /// <summary>Erzeugte Datei bzw. Eintrag aus Tools/CI/generated-files.json.</summary>
+  TCheckCiGenerated = record
+    /// <summary>Pfad relativ zur Wurzel des Repositorys, mit "/"; in der Liste mit Platzhalter * erlaubt.</summary>
+    Path: string;
+    /// <summary>Skript, das die Datei schreibt (z. B. Tools/Update-ConfigDoc.ps1).</summary>
+    Script: string;
+  end;
+
   TCheckCiPlan = class
   public const
     /// <summary>Tabelle der Prüfskripte relativ zur Wurzel des Repositorys.</summary>
     cTableFile = 'Tools/CI/check-ci.json';
+    /// <summary>Liste der erzeugten Dateien relativ zur Wurzel des Repositorys.</summary>
+    cGeneratedFile = 'Tools/CI/generated-files.json';
   public
     /// <summary>Packages und Zählweise wie Tools/Linux/Check-PluginPackages.sh --seit. AKnown: Plugin-Packages,
     /// die es gibt (bzw. die gewählt sind).</summary>
@@ -125,24 +136,35 @@ type
       TArray<TCheckCiScript>; static;
     /// <summary>Kennung einer Art wie in check-ci.json.</summary>
     class function KindName(AKind: TCheckCiKind): string; static;
+    /// <summary>Einträge von generated-files.json; löst bei ungültigem JSON oder fehlendem path bzw. script eine
+    /// EArgumentException aus.</summary>
+    class function ParseGenerated(const AJson: string): TArray<TCheckCiGenerated>; static;
+    /// <summary>Die Pfade aus AChanged, die auf einen Eintrag passen (* steht für beliebig viele Zeichen, auch
+    /// "/", wie in einer Git-Pfadangabe), je mit dem Skript des Eintrags; Reihenfolge wie AChanged.</summary>
+    class function GeneratedChanged(const AChanged: TArray<string>; const AEntries: TArray<TCheckCiGenerated>):
+      TArray<TCheckCiGenerated>; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.Text.Json,
+  Atlas.Text.Wildcards;
 
 type
 {$SCOPEDENUMS ON}
-  TCheckCiPlanText = (UnknownKind, Malformed);
+  TCheckCiPlanText = (UnknownKind, Malformed, MalformedGenerated);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TCheckCiPlanText] of TAtlasText = (
     (De: '%s: unbekannte Art "%s"'; En: '%s: unknown kind "%s"'),
     (De: '%s: Objekt mit "scripts" (je "script" und "when") erwartet';
-    En: '%s: object with "scripts" (each with "script" and "when") expected'));
+    En: '%s: object with "scripts" (each with "script" and "when") expected'),
+    (De: '%s: Objekt mit "files" (je "path" und "script") erwartet';
+    En: '%s: object with "files" (each with "path" and "script") expected'));
 
   cKindNames: array[TCheckCiKind] of string = ('uses', 'newUnit', 'unit', 'test', 'project', 'setting', 'baseline',
     'form');
@@ -600,6 +622,69 @@ begin
       mScript.Script := mEntry.Script;
       mScript.Kinds := mEntry.Kinds * mKinds;
       Result := Result + [mScript];
+    end;
+  end;
+end;
+
+
+procedure RaiseMalformedGenerated;
+var
+  mFile: string;
+begin
+  mFile := TCheckCiPlan.cGeneratedFile;
+  raise EArgumentException.Create(cTexts[TCheckCiPlanText.MalformedGenerated].Fmt([mFile]));
+end;
+
+function GeneratedOf(AItem: TJSONValue): TCheckCiGenerated;
+begin
+  Result := Default(TCheckCiGenerated);
+  Result.Path := TJsonRead.TrimmedText(TJsonRead.AsObject(AItem), 'path');
+  Result.Script := TJsonRead.TrimmedText(TJsonRead.AsObject(AItem), 'script');
+  if (Result.Path = '') or (Result.Script = '') then
+  begin
+    RaiseMalformedGenerated;
+  end;
+end;
+
+class function TCheckCiPlan.ParseGenerated(const AJson: string): TArray<TCheckCiGenerated>;
+var
+  mRoot: TJSONObject;
+  mItem: TJSONValue;
+begin
+  Result := nil;
+  mRoot := TJsonRead.ParseObject(AJson);
+  try
+    if not (TJsonRead.Value(mRoot, 'files') is TJSONArray) then
+    begin
+      RaiseMalformedGenerated;
+    end;
+    for mItem in TJSONArray(TJsonRead.Value(mRoot, 'files')) do
+    begin
+      Result := Result + [GeneratedOf(mItem)];
+    end;
+  finally
+    mRoot.Free;
+  end;
+end;
+
+class function TCheckCiPlan.GeneratedChanged(const AChanged: TArray<string>;
+  const AEntries: TArray<TCheckCiGenerated>): TArray<TCheckCiGenerated>;
+var
+  mPath: string;
+  mEntry, mFile: TCheckCiGenerated;
+begin
+  Result := nil;
+  for mPath in AChanged do
+  begin
+    for mEntry in AEntries do
+    begin
+      if TTextWildcards.Match(mEntry.Path, mPath, False) then
+      begin
+        mFile := mEntry;
+        mFile.Path := mPath;
+        Result := Result + [mFile];
+        Break;
+      end;
     end;
   end;
 end;

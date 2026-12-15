@@ -14,7 +14,10 @@
 //   git diff --name-status <Stand>                 geänderte Dateien samt Arbeitsverzeichnis
 //   git ls-files --others --exclude-standard       neue, nicht versionierte Dateien
 //   git show <Stand>:<Pfad>                        alte Fassung geänderter Quelldateien (uses-Klausel)
-// Exit-Code: 0 ohne neue Treffer, 1 mit neuen Treffern (die CI würde scheitern), 3 bei Fehlern.
+// Dazu die geänderten erzeugten Dateien (#3855) aus Tools/CI/generated-files.json, die die CI auf Prepare/**
+// selbst schreibt und an denen Tools/Check-GeneratedUntouched.ps1 einen Pull Request scheitern lässt.
+// Exit-Code: 0 ohne neue Treffer, 1 mit neuen Treffern oder geänderten erzeugten Dateien (die CI würde scheitern),
+// 3 bei Fehlern.
 
 interface
 
@@ -76,11 +79,13 @@ type
     Packages: TArray<TCheckCiPackage>;
     Scripts: TArray<TCheckCiScript>;
     Table: TCheckCiTable;
+    /// <summary>Geänderte erzeugte Dateien mit dem Skript, das sie schreibt.</summary>
+    Generated: TArray<TCheckCiGenerated>;
     /// <summary>Fehler vor den Prüfläufen (Git, Tabelle); '' sonst.</summary>
     Error: string;
     /// <summary>Zahl der neuen Treffer aller Packages.</summary>
     function NewFindings: Integer;
-    /// <summary>Exit-Code: 0, 1 mit neuen Treffern, 3 bei einem Fehler.</summary>
+    /// <summary>Exit-Code: 0, 1 mit neuen Treffern oder geänderten erzeugten Dateien, 3 bei einem Fehler.</summary>
     function ExitCode: Integer;
   end;
 
@@ -123,7 +128,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   TCheckCiText = (Header, AllPackages, PackageLine, Ignored, Failed, Scripts, NoScripts, ResultFailed, ResultClean,
-    NoBase, TableUnreadable, Formats, NoRepository);
+    NoBase, TableUnreadable, Formats, NoRepository, Generated, GeneratedReset, ResultGenerated);
 {$SCOPEDENUMS OFF}
 
 const
@@ -143,7 +148,12 @@ const
     (De: '%s lässt sich nicht lesen: %s'; En: '%s cannot be read: %s'),
     (De: '--check-ci gibt es mit --format text (Standard) oder json';
     En: '--check-ci exists with --format text (default) or json'),
-    (De: 'Kein Git-Repository: %s'; En: 'Not a Git repository: %s'));
+    (De: 'Kein Git-Repository: %s'; En: 'Not a Git repository: %s'),
+    (De: 'Erzeugte Dateien geändert (die CI erzeugt sie selbst):';
+    En: 'Generated files changed (the CI generates them itself):'),
+    (De: '  Zurücksetzen: git checkout %s -- <Dateien>'; En: '  Reset: git checkout %s -- <files>'),
+    (De: 'Ergebnis: %d erzeugte Dateien geändert (die CI würde scheitern)';
+    En: 'Result: %d generated files changed (CI would fail)'));
 
   cBaseCandidates: array[0..2] of string = ('origin/main-merging', 'main-merging', 'main');
 
@@ -180,7 +190,7 @@ begin
     end;
   end;
   Result := TFindingsOutput.cExitClean;
-  if NewFindings > 0 then
+  if (NewFindings > 0) or (Generated <> nil) then
   begin
     Result := TFindingsOutput.cExitFindings;
   end;
@@ -387,6 +397,32 @@ begin
   end;
 end;
 
+/// <summary>Geänderte erzeugte Dateien laut generated-files.json; ohne die Liste keine. False mit Grund in AError,
+/// wenn die Liste ungültig ist.</summary>
+function GeneratedOf(const ARoot: string; const AChanged: TArray<string>; out AGenerated: TArray<TCheckCiGenerated>;
+  out AError: string): Boolean;
+var
+  mFile: string;
+begin
+  AGenerated := nil;
+  mFile := TPath.Combine(ARoot, TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim));
+  if not TFile.Exists(mFile) then
+  begin
+    Exit(True);
+  end;
+  try
+    AGenerated := TCheckCiPlan.GeneratedChanged(AChanged,
+      TCheckCiPlan.ParseGenerated(TFile.ReadAllText(mFile, TEncoding.UTF8)));
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      AError := cTexts[TCheckCiText.TableUnreadable].Fmt([string(TCheckCiPlan.cGeneratedFile), E.Message]);
+      Result := False;
+    end;
+  end;
+end;
+
 /// <summary>Wurzel, Stand, Änderungen und Tabelle; False mit AResult.Error.</summary>
 function Prepare(const ARequest: TCheckCiRequest; const AHost: TCheckCiHost; var AResult: TCheckCiResult;
   out ARoot: string; out AChanges: TArray<TCheckCiChange>): Boolean;
@@ -419,6 +455,10 @@ begin
     Exit;
   end;
   Result.Scope := TCheckCiPlan.Scope(mChanges, KnownPackages(mRoot, ARequest.Packages));
+  if not GeneratedOf(mRoot, Result.Scope.Changed, Result.Generated, Result.Error) then
+  begin
+    Exit;
+  end;
   Result.Scripts := TCheckCiPlan.Scripts(mChanges, Result.Table);
   for mName in Result.Scope.Packages do
   begin
@@ -492,6 +532,23 @@ begin
   end;
 end;
 
+procedure AddGeneratedText(ALines: TStrings; const AResult: TCheckCiResult);
+var
+  mFile: TCheckCiGenerated;
+begin
+  if AResult.Generated = nil then
+  begin
+    Exit;
+  end;
+  ALines.Add(cTexts[TCheckCiText.Generated].Text);
+  for mFile in AResult.Generated do
+  begin
+    ALines.Add(Format('  %s  (%s)', [mFile.Path, mFile.Script]));
+  end;
+  ALines.Add(cTexts[TCheckCiText.GeneratedReset].Fmt([AResult.Since]));
+  ALines.Add('');
+end;
+
 procedure AddResultText(ALines: TStrings; const AResult: TCheckCiResult);
 var
   mPackage: TCheckCiPackage;
@@ -510,11 +567,16 @@ begin
   ALines.Add('');
   AddScriptsText(ALines, AResult.Scripts);
   ALines.Add('');
+  AddGeneratedText(ALines, AResult);
   if AResult.NewFindings > 0 then
   begin
     ALines.Add(cTexts[TCheckCiText.ResultFailed].Fmt([AResult.NewFindings]));
-  end
-  else
+  end;
+  if AResult.Generated <> nil then
+  begin
+    ALines.Add(cTexts[TCheckCiText.ResultGenerated].Fmt([Length(AResult.Generated)]));
+  end;
+  if AResult.ExitCode = TFindingsOutput.cExitClean then
   begin
     ALines.Add(cTexts[TCheckCiText.ResultClean].Text);
   end;
@@ -603,6 +665,21 @@ begin
   end;
 end;
 
+function GeneratedJson(const AGenerated: TArray<TCheckCiGenerated>): TJSONArray;
+var
+  mFile: TCheckCiGenerated;
+  mItem: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for mFile in AGenerated do
+  begin
+    mItem := TJSONObject.Create;
+    Result.AddElement(mItem);
+    TJsonBuild.AddText(mItem, 'path', mFile.Path);
+    TJsonBuild.AddText(mItem, 'script', mFile.Script);
+  end;
+end;
+
 class function TCheckCi.Json(const AResult: TCheckCiResult): string;
 var
   mRoot: TJSONObject;
@@ -616,6 +693,7 @@ begin
     mRoot.AddPair('allReason', AResult.Scope.AllReason);
     mRoot.AddPair('packages', PackagesJson(AResult));
     mRoot.AddPair('scripts', ScriptsJson(AResult.Scripts));
+    mRoot.AddPair('generated', GeneratedJson(AResult.Generated));
     mRoot.AddPair('newFindings', TJSONNumber.Create(AResult.NewFindings));
     mRoot.AddPair('exitCode', TJSONNumber.Create(AResult.ExitCode));
     Result := mRoot.ToJSON;

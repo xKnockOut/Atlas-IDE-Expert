@@ -38,8 +38,6 @@ type
 
   TGeneratedFiles = class
   public
-    /// <summary>Tabelle der Liste relativ zur Wurzel des Repositorys.</summary>
-    const cTableFile = 'Tools/CI/generated-files.json';
     /// <summary>Liste aus der Tabelle, Dateien und Änderungsstand aus Git; ASince '' = Abzweig vom
     /// Integrationsbranch.</summary>
     class function Run(const AFolder, ASince: string; const AGit: TCheckCiGit): TGeneratedFilesResult; static;
@@ -58,7 +56,8 @@ uses
   System.IOUtils,
   System.JSON,
   System.StrUtils,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Core.CheckCi.Plan;
 
 type
 {$SCOPEDENUMS ON}
@@ -103,30 +102,20 @@ begin
   end;
 end;
 
-/// <summary>Einträge (path, script) der Tabelle; löst bei ungültiger Tabelle eine Ausnahme aus.</summary>
+/// <summary>Einträge (path, script) der Liste; löst bei ungültiger Liste eine Ausnahme aus.</summary>
 function TableEntries(const ARoot: string): TArray<TGeneratedFile>;
 var
-  mRoot: TJSONObject;
-  mEntry: TJSONObject;
+  mEntry: TCheckCiGenerated;
   mItem: TGeneratedFile;
 begin
   Result := nil;
-  mRoot := TJsonRead.ParseObject(TFile.ReadAllText(TPath.Combine(ARoot,
-    TGeneratedFiles.cTableFile.Replace('/', PathDelim)), TEncoding.UTF8));
-  if mRoot = nil then
+  for mEntry in TCheckCiPlan.ParseGenerated(TFile.ReadAllText(TPath.Combine(ARoot,
+    TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim)), TEncoding.UTF8)) do
   begin
-    raise EJSONException.Create('kein JSON-Objekt'); // german-ok: interne Ausnahme, nicht angezeigt
-  end;
-  try
-    for mEntry in TJsonRead.Objects(mRoot, 'files') do
-    begin
-      mItem := Default(TGeneratedFile);
-      mItem.Path := TJsonRead.TrimmedText(mEntry, 'path');
-      mItem.Script := TJsonRead.TrimmedText(mEntry, 'script');
-      Result := Result + [mItem];
-    end;
-  finally
-    mRoot.Free;
+    mItem := Default(TGeneratedFile);
+    mItem.Path := mEntry.Path;
+    mItem.Script := mEntry.Script;
+    Result := Result + [mItem];
   end;
 end;
 
@@ -193,7 +182,8 @@ begin
   except
     on E: Exception do
     begin
-      Result.Error := cTexts[TGeneratedFilesText.TableUnreadable].Fmt([string(cTableFile), E.Message]);
+      Result.Error := cTexts[TGeneratedFilesText.TableUnreadable].Fmt([string(TCheckCiPlan.cGeneratedFile),
+        E.Message]);
       Exit;
     end;
   end;
