@@ -373,7 +373,8 @@ begin
   // Anweisungsdateien für KI-Assistenten, Doku-Abdeckung für KI-Assistenten und CI, Doku-Server als eigener
   // Dauerlauf im Browser, Stückliste für CI und KI-Assistenten, Index-Lücken für CI und KI-Assistenten:
   // get_index_coverage; Vergleich mit der Compiler-XML: --index-verify; CI-Prüfungen der Plugin-Packages für
-  // Entwickler von Atlas und KI-Assistenten: --check-ci).
+  // Entwickler von Atlas und KI-Assistenten: --check-ci; Befund-Cache abschalten und nachprüfen für CI und
+  // Fehlersuche, #3957).
   Result := TArray<string>.Create('--log', '--log-level', '--log-names', '--trace', '--mcp', '--root', '--restricted',
     '--clientprocessid', '--stdio', '--clear-cache', '--index-cache', '--source-root', '--suppression-stats',
     '--suppression-patterns', '--baseline-report', '--prune-baseline', '--min-pattern-size', '--fail-on-match',
@@ -382,7 +383,7 @@ begin
     '--leak-gaps', '--rule-gaps', '--rule-gaps-store', '--resolve-address', '--base', '--check-ci', '--since',
     '--packages',
     '--sbom', '--sbom-format', '--config', '--platform', '--map', '--index-coverage',
-    '--index-verify', '--index-verify-report');
+    '--index-verify', '--index-verify-report', '--no-findings-cache', '--verify-findings-cache');
 end;
 
 initialization

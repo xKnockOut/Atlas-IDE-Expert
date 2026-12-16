@@ -964,6 +964,8 @@ Atlas.Common.Index.Processes.Tests
 Atlas.Common.Index.UsageCounts.Tests
 Atlas.Common.Checks.Memory.Tests
 Atlas.Common.Checks.OrderedRun.Tests
+Atlas.Common.Checks.FindingsJson.Tests
+Atlas.Common.Checks.FindingsCache.Tests
 Atlas.Common.Index.UnitFrameworks.Tests
 Atlas.Common.Index.Verification.Tests
 Atlas.Common.Index.Accesses.Tests
@@ -1192,6 +1194,7 @@ Core.Linter.RuleGaps.Tests
 Core.Linter.ResolveAddress.Tests
 Core.Linter.IndexCoverage.Tests
 Core.Linter.IndexVerify.Tests
+Core.Linter.FindingsCache.Tests
 Core.IndexGapStatus.Tests
 Core.Linter.ProjectIndex.Tests
 Core.Linter.DocServe.Tests

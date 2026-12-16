@@ -1079,6 +1079,22 @@ begin
   Parse('{"refactoring": {"extractMethodDuplicates": 1}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
 end;
+/// <summary>check.cache (#3957): Befund-Cache, Vorgabe an; anderer Typ ist ein Fehler, die obere Schicht gewinnt.
+/// </summary>
+procedure ReadsCheckCache;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  Assert.IsTrue(Parse('{}', mIssues).CheckFindingsCache, 'Vorgabe an');
+  Assert.IsFalse(Parse('{"check": {"cache": false}}', mIssues).CheckFindingsCache);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsTrue(Parse('{"check": {"cache": 0}}', mIssues).CheckFindingsCache);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Parse('{"check": {"other": true}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'unbekanntes Glied');
+  Assert.IsFalse(TConfigurationParser.ParseLayered('{"check": {"cache": true}}', '{"check": {"cache": false}}',
+    mIssues).CheckFindingsCache, 'Die obere Schicht gewinnt');
+end;
 /// <summary>Einstellungen ab „Speicherbudget (#185)“.</summary>
 procedure ReadsBudgetAndTimeLimits;
 var
@@ -1468,6 +1484,7 @@ begin
   ReadsExtractBaseClassAndDelete;
   ReadsMemberRefactorings;
   ReadsBudgetAndTimeLimits;
+  ReadsCheckCache;
   ReadsIndexScope;
   ReadsProtocolSettings;
 end;

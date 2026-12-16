@@ -15,6 +15,10 @@
 // werden die Plätze im Thread des Aufrufers in Dateireihenfolge. Ergebnislisten, Baseline, Unterdrückungsauswertung,
 // Fehlermeldungen und Fortschritt entstehen damit genau wie mit einem Thread; die Ausgabe hängt nicht von der Zahl
 // der Threads ab.
+//
+// Befund-Cache (#3957, Core.Linter.FindingsCache): Beim reinen Prüflauf (auch mit --update-baseline und
+// --suppression-stats) übernimmt CheckFile die Befunde einer unveränderten Datei aus dem letzten Lauf;
+// --verify-findings-cache prüft eine Stichprobe trotzdem und endet bei einer Abweichung mit mindestens 1.
 
 interface
 
@@ -39,6 +43,7 @@ uses
   Core.Linter.Baseline,
   Core.Linter.Patterns,
   Core.Linter.BaselineRun,
+  Core.Linter.FindingsCache,
   Core.Linter.Host;
 
 type
@@ -93,6 +98,10 @@ type
     FBaselineSources: TArray<TBaselineSource>;
     FMetrics: TArray<TFileMetrics>;
     FTodos: TArray<TFileTodos>;
+    /// <summary>Befund-Cache des Laufs (#3957); nil, wenn aus.</summary>
+    FFindingsCache: TLinterFindingsCache;
+    /// <summary>Abweichungen der Stichprobe von --verify-findings-cache.</summary>
+    FCacheDeviations: Integer;
     function Prepare: Boolean;
     function Candidates(out ASources: TPascalSourceFunc): TArray<string>;
     function MarkFilter(AGit: TVcsChanges; AChangedLines: Boolean): TLinterMarkFilter;
@@ -102,6 +111,14 @@ type
     procedure TakeFile(AIndex, ATotal: Integer);
     function RunRules(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource;
       out AScopes: TFindingScopes): TArray<TRuleFinding>;
+    /// <summary>Wie RunRules, aber mit dem Befund-Cache: Treffer ohne Prüfung, sonst prüfen und aufnehmen; die
+    /// Stichprobe von --verify-findings-cache prüft trotz Treffer und vergleicht. AIndex: Nummer der Datei.</summary>
+    function CachedRules(AIndex: Integer; const AFileName, ARelativePath, AText: string; const ASource: TPascalSource;
+      out AScopes: TFindingScopes): TArray<TRuleFinding>;
+    /// <summary>Öffnet den Befund-Cache für den reinen Prüflauf über AFiles (#3957).</summary>
+    procedure OpenFindingsCache(const AFiles: TArray<string>);
+    /// <summary>Exit-Code nach der Stichprobe von --verify-findings-cache: bei Abweichungen mindestens 1.</summary>
+    function ApplyCacheVerify(AResult: Integer): Integer;
     procedure AddFindings(const AFileName, ARelativePath, AText: string; const AScopes: TFindingScopes;
       const AFindings: TArray<TRuleFinding>);
     procedure TakePatterns(const ASlot: TCheckSlot);
@@ -176,6 +193,7 @@ end;
 
 destructor TLinterCheck.Destroy;
 begin
+  FFindingsCache.Free;
   FProfiler.Free;
   TLinterIndex.Release(FGroup);
   // Erst nach der Gruppe: Der Indexaufbau meldet sich bis zum Anhalten bei FMemory.
@@ -314,8 +332,8 @@ begin
     end
     else
     begin
-      mSlot.Findings := RunRules(AFileName, TLinterFiles.RulePathOf(FRulesRoot, AFileName, mSlot.RelativePath),
-        mSlot.Text, ASources(AFileName), mSlot.Scopes);
+      mSlot.Findings := CachedRules(AIndex, AFileName, TLinterFiles.RulePathOf(FRulesRoot, AFileName,
+        mSlot.RelativePath), mSlot.Text, ASources(AFileName), mSlot.Scopes);
     end;
   end;
   FSlots[AIndex] := mSlot;
@@ -377,6 +395,60 @@ begin
     begin
       FProfiler.AddUnit(AFileName, TCheckProfiler.TicksToMicroseconds(mWatch.ElapsedTicks, TStopwatch.Frequency));
     end;
+  end;
+end;
+
+function TLinterCheck.CachedRules(AIndex: Integer; const AFileName, ARelativePath, AText: string;
+  const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>;
+var
+  mCached: TArray<TRuleFinding>;
+  mHit: Boolean;
+begin
+  if FFindingsCache = nil then
+  begin
+    Exit(RunRules(AFileName, ARelativePath, AText, ASource, AScopes));
+  end;
+  mHit := FFindingsCache.Lookup(ARelativePath, AText, mCached, AScopes);
+  if mHit and not FFindingsCache.Verifies(AIndex) then
+  begin
+    Exit(mCached);
+  end;
+  Result := RunRules(AFileName, ARelativePath, AText, ASource, AScopes);
+  if mHit then
+  begin
+    FFindingsCache.Compare(ARelativePath, AText, mCached, Result, AScopes);
+  end
+  else
+  begin
+    FFindingsCache.Store(ARelativePath, AText, Result, AScopes);
+  end;
+end;
+
+procedure TLinterCheck.OpenFindingsCache(const AFiles: TArray<string>);
+var
+  mRun: TLinterFindingsCacheRun;
+begin
+  FreeAndNil(FFindingsCache);
+  // Nur der reine Prüflauf: Metriken, TODOs, Muster und der Baseline-Lauf prüfen anders oder nur einen Teil.
+  if FOptions.Metrics or FOptions.Todos or FOptions.SuppressionPatterns or (FBaselineRun <> nil) then
+  begin
+    Exit;
+  end;
+  mRun := Default(TLinterFindingsCacheRun);
+  mRun.ConfigRoot := FConfigRoot;
+  mRun.Root := FRoot;
+  mRun.Settings := FSettings;
+  mRun.InstalledVersions := FHost.InstalledVersions();
+  mRun.FileCount := Length(AFiles);
+  FFindingsCache := TLinterFindingsCache.Open(FOptions, FGroup, mRun);
+end;
+
+function TLinterCheck.ApplyCacheVerify(AResult: Integer): Integer;
+begin
+  Result := AResult;
+  if (FCacheDeviations > 0) and (AResult = TFindingsOutput.cExitClean) then
+  begin
+    Result := TFindingsOutput.cExitFindings;
   end;
 end;
 
@@ -688,7 +760,12 @@ begin
   end;
   mWatch := TStopwatch.StartNew;
   mFiles := Candidates(mSources);
+  OpenFindingsCache(mFiles);
   CheckFiles(mFiles, mSources);
+  if FFindingsCache <> nil then
+  begin
+    FCacheDeviations := FFindingsCache.Finish;
+  end;
   TServerActivity.Shared.SetProgress(Length(mFiles), Length(mFiles));
   if FBaselineRun <> nil then
   begin
@@ -696,7 +773,7 @@ begin
   end;
   if FOptions.UpdateBaseline then
   begin
-    Exit(WriteBaseline);
+    Exit(ApplyCacheVerify(WriteBaseline));
   end;
   AddAbsentFiles;
   AddCoChange;
@@ -710,7 +787,7 @@ begin
   begin
     Result := TFindingsOutput.ExitCode(FFiles, FOptions.FailOn);
   end;
-  Result := ApplyIndexVerify(Result);
+  Result := ApplyCacheVerify(ApplyIndexVerify(Result));
 end;
 
 class function TLinterCheck.Run(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost): Integer;

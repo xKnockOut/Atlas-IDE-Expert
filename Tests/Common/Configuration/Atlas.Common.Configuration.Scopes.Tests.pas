@@ -88,9 +88,10 @@ begin
   begin
     for mProjectPath in cProjectSettingPaths do
     begin
-      // rules, tasks (#900), excludeTests, format und sbom (#3614; x-scope "both") stehen absichtlich in beiden
-      // Listen.
-      if (mGlobalPath = mProjectPath) and MatchStr(mGlobalPath, ['rules', 'tasks', 'excludeTests', 'format', 'sbom']) then
+      // rules, tasks (#900), excludeTests, format, sbom (#3614) und check (#3957; x-scope "both") stehen absichtlich
+      // in beiden Listen.
+      if (mGlobalPath = mProjectPath) and
+        MatchStr(mGlobalPath, ['rules', 'tasks', 'excludeTests', 'format', 'sbom', 'check']) then
       begin
         Continue;
       end;
