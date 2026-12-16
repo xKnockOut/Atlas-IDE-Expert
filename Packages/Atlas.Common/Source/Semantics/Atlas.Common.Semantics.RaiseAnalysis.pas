@@ -17,10 +17,10 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.RoutineBodies,
   Atlas.Common.Semantics.RaisedExceptions;
 
 type
@@ -65,20 +65,9 @@ type
     Pointers: Integer;
   end;
 
-  /// <summary>Zwischenspeicher der Rümpfe über Läufe hinweg, threadsicher. Der Schlüssel enthält Datei, Routine,
-  /// Prüfsumme des Dateiinhalts und Indexstand; ab cMaxEntries wird geleert.</summary>
-  TRaiseCache = class
-  public const
-    cMaxEntries = 4096;
-  private
-    FLock: TObject;
-    FFacts: TDictionary<string, TRaiseRoutineFacts>;
-  public
-    constructor Create;
-    destructor Destroy; override;
-    function TryGet(const AKey: string; out AFacts: TRaiseRoutineFacts): Boolean;
-    procedure Put(const AKey: string; const AFacts: TRaiseRoutineFacts);
-    function Count: Integer;
+  /// <summary>Zwischenspeicher der Rümpfe über Läufe hinweg, threadsicher (TFactCache). Der Schlüssel enthält Datei,
+  /// Routine, Prüfsumme des Dateiinhalts und Indexstand.</summary>
+  TRaiseCache = class(TFactCache<TRaiseRoutineFacts>)
   end;
 
   TRaiseSource = record
@@ -113,16 +102,14 @@ implementation
 
 uses
   System.Math,
+  System.Generics.Collections,
   System.Diagnostics,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Index.Cache,
   Atlas.Common.Semantics.ExitPoints,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.KnownRaises,
   Atlas.Common.Semantics.ReferenceConfidence,
-  Atlas.Text.Locked,
   Atlas.Text.Names;
 
 const
@@ -130,63 +117,6 @@ const
   cPointerKinds = [TIndexSymbolKind.Variable, TIndexSymbolKind.Field, TIndexSymbolKind.Property_];
   cNestedKinds = [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod];
   cMaxChain = 32;
-
-{ TRaiseCache }
-
-constructor TRaiseCache.Create;
-begin
-  inherited Create;
-  FLock := TAtlasSharedLock.New;
-  FFacts := TDictionary<string, TRaiseRoutineFacts>.Create(64);
-end;
-
-destructor TRaiseCache.Destroy;
-begin
-  FFacts.Free;
-  FLock.Free;
-  inherited Destroy;
-end;
-
-function TRaiseCache.TryGet(const AKey: string; out AFacts: TRaiseRoutineFacts): Boolean;
-var
-  mFacts: TRaiseRoutineFacts;
-begin
-  TMonitor.Enter(FLock);
-  try
-    Result := FFacts.TryGetValue(AKey, mFacts);
-  finally
-    TMonitor.Exit(FLock);
-  end;
-  AFacts := Default(TRaiseRoutineFacts);
-  if Result then
-  begin
-    AFacts := mFacts;
-  end;
-end;
-
-procedure TRaiseCache.Put(const AKey: string; const AFacts: TRaiseRoutineFacts);
-begin
-  TMonitor.Enter(FLock);
-  try
-    if FFacts.Count >= cMaxEntries then
-    begin
-      FFacts.Clear;
-    end;
-    FFacts.AddOrSetValue(AKey, AFacts);
-  finally
-    TMonitor.Exit(FLock);
-  end;
-end;
-
-function TRaiseCache.Count: Integer;
-begin
-  TMonitor.Enter(FLock);
-  try
-    Result := FFacts.Count;
-  finally
-    TMonitor.Exit(FLock);
-  end;
-end;
 
 { TRaiseSource }
 
@@ -468,16 +398,11 @@ type
   private
     FSource: TRaiseSource;
     FResult: TRaisedExceptions;
-    FTexts: TDictionary<string, string>;
-    FHashes: TDictionary<string, string>;
-    FTrees: TDictionary<string, TSyntaxTree>;
+    FBodies: TRoutineBodies;
     FChains: TDictionary<string, TArray<string>>;
     FFound: TDictionary<string, Boolean>;
     FVisited: TDictionary<string, Boolean>;
     FQueue: TList<TRaiseStep>;
-    function TextOf(const AFileName: string; out AText: string): Boolean;
-    function TreeOf(const AFileName: string): TSyntaxTree;
-    function FactsKey(const ASymbol: TResolvedSymbol): string;
     function FactsOf(const ASymbol: TResolvedSymbol): TRaiseRoutineFacts;
     function ScanFacts(const ASymbol: TResolvedSymbol): TRaiseRoutineFacts;
     function ChainOf(const AClassName: string): TArray<string>;
@@ -497,9 +422,7 @@ constructor TRaiseRun.Create(const ASource: TRaiseSource);
 begin
   inherited Create;
   FSource := ASource;
-  FTexts := TDictionary<string, string>.Create;
-  FHashes := TDictionary<string, string>.Create;
-  FTrees := TDictionary<string, TSyntaxTree>.Create;
+  FBodies := TRoutineBodies.Create(ASource.ReadText, ASource.Index);
   FChains := TDictionary<string, TArray<string>>.Create;
   FFound := TDictionary<string, Boolean>.Create;
   FVisited := TDictionary<string, Boolean>.Create;
@@ -507,89 +430,23 @@ begin
 end;
 
 destructor TRaiseRun.Destroy;
-var
-  mTree: TSyntaxTree;
 begin
-  for mTree in FTrees.Values do
-  begin
-    mTree.Free;
-  end;
   FQueue.Free;
   FVisited.Free;
   FFound.Free;
   FChains.Free;
-  FTrees.Free;
-  FHashes.Free;
-  FTexts.Free;
+  FBodies.Free;
   inherited Destroy;
-end;
-
-function TRaiseRun.TextOf(const AFileName: string; out AText: string): Boolean;
-var
-  mKey: string;
-begin
-  mKey := UpperCase(AFileName);
-  if FTexts.TryGetValue(mKey, AText) then
-  begin
-    Exit(True);
-  end;
-  AText := '';
-  Result := (AFileName <> '') and Assigned(FSource.ReadText) and FSource.ReadText(AFileName, AText);
-  if Result then
-  begin
-    FTexts.Add(mKey, AText);
-    FHashes.Add(mKey, TIndexCache.HashOf(AText));
-  end;
-end;
-
-function TRaiseRun.TreeOf(const AFileName: string): TSyntaxTree;
-var
-  mText: string;
-begin
-  if FTrees.TryGetValue(UpperCase(AFileName), Result) then
-  begin
-    Exit;
-  end;
-  Result := nil;
-  if TextOf(AFileName, mText) then
-  begin
-    Result := TSyntaxTreeCache.Parse(mText);
-    FTrees.Add(UpperCase(AFileName), Result);
-  end;
-end;
-
-function TRaiseRun.FactsKey(const ASymbol: TResolvedSymbol): string;
-var
-  mGeneration: Int64;
-begin
-  mGeneration := 0;
-  if FSource.Index <> nil then
-  begin
-    mGeneration := FSource.Index.Generation;
-  end;
-  Result := UpperCase(ASymbol.FileName) + '|' + IntToStr(ASymbol.SelectionRange.StartPos.Line) + ':' +
-    IntToStr(ASymbol.SelectionRange.StartPos.Character) + '|' + FHashes[UpperCase(ASymbol.FileName)] + '|' +
-    IntToStr(mGeneration);
 end;
 
 function TRaiseRun.ScanFacts(const ASymbol: TResolvedSymbol): TRaiseRoutineFacts;
 var
   mScan: TFactScan;
   mTree: TSyntaxTree;
-  mBody, mBlock: TSyntaxNode;
+  mBlock: TSyntaxNode;
 begin
   Result := Default(TRaiseRoutineFacts);
-  mTree := TreeOf(ASymbol.FileName);
-  if mTree = nil then
-  begin
-    Exit;
-  end;
-  mBody := THierarchies.BodyOf(mTree, THierarchies.ItemOfResolved(ASymbol));
-  mBlock := nil;
-  if mBody <> nil then
-  begin
-    mBlock := mBody.FindChild(TSyntaxKind.Block);
-  end;
+  mBlock := FBodies.BlockOf(ASymbol, mTree);
   if mBlock = nil then
   begin
     Exit;
@@ -606,14 +463,13 @@ end;
 
 function TRaiseRun.FactsOf(const ASymbol: TResolvedSymbol): TRaiseRoutineFacts;
 var
-  mText, mKey: string;
+  mKey: string;
 begin
   Result := Default(TRaiseRoutineFacts);
-  if not TextOf(ASymbol.FileName, mText) then
+  if not FBodies.KeyOf(ASymbol, mKey) then
   begin
     Exit;
   end;
-  mKey := FactsKey(ASymbol);
   if Assigned(FSource.Cache) and FSource.Cache.TryGet(mKey, Result) then
   begin
     Exit;
@@ -801,8 +657,7 @@ function StepKey(const AStep: TRaiseStep): string;
 var
   mLayer: TRaiseCatchLayer;
 begin
-  Result := UpperCase(AStep.Symbol.FileName) + '|' + IntToStr(AStep.Symbol.SelectionRange.StartPos.Line) + ':' +
-    IntToStr(AStep.Symbol.SelectionRange.StartPos.Character);
+  Result := TRoutineBodies.RoutineKey(AStep.Symbol);
   for mLayer in AStep.Layers do
   begin
     Result := Result + '|' + BoolToStr(mLayer.All, True) + ':' + UpperCase(string.Join(',', mLayer.Classes));

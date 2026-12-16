@@ -964,6 +964,8 @@ Atlas.Common.Index.Processes.Tests
 Atlas.Common.Index.UsageCounts.Tests
 Atlas.Common.Checks.Memory.Tests
 Atlas.Common.Checks.OrderedRun.Tests
+Atlas.Common.Checks.FindingsJson.Tests
+Atlas.Common.Checks.FindingsCache.Tests
 Atlas.Common.Index.UnitFrameworks.Tests
 Atlas.Common.Index.Verification.Tests
 Atlas.Common.Index.Accesses.Tests
@@ -1194,6 +1196,7 @@ Core.Linter.RuleGaps.Tests
 Core.Linter.ResolveAddress.Tests
 Core.Linter.IndexCoverage.Tests
 Core.Linter.IndexVerify.Tests
+Core.Linter.FindingsCache.Tests
 Core.IndexGapStatus.Tests
 Core.Linter.ProjectIndex.Tests
 Core.Linter.DocServe.Tests
@@ -1518,8 +1521,11 @@ Atlas.Common.Pascal.FlowSignatures.Tests
 Atlas.Common.Semantics.ComponentRoots.Tests
 Atlas.Common.Semantics.ExitPoints.Tests
 Atlas.Common.Semantics.KnownRaises.Tests
+Atlas.Common.Semantics.RoutineBodies.Tests
 Atlas.Common.Semantics.RaisedExceptions.Tests
 Atlas.Common.Semantics.RaiseAnalysis.Tests
+Atlas.Common.Semantics.RoutineEffects.Tests
+Atlas.Common.Semantics.EffectAnalysis.Tests
 Atlas.Common.Semantics.ExpressionTypes.Operators.Tests
 Atlas.Common.Semantics.ExpressionTypes.RecordSizes.Tests
 Atlas.Common.Semantics.FreeRoutineMembers.Tests

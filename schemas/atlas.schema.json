@@ -2800,6 +2800,26 @@
       "x-control": "Zahlenfeld (0 = automatisch)",
       "x-issue": "#2952"
     },
+    "check": {
+      "type": "object",
+      "description": "Prüfläufe über mehrere Dateien (AtlasServer --check).",
+      "x-description-en": "Check runs over several files (AtlasServer --check).",
+      "additionalProperties": false,
+      "properties": {
+        "cache": {
+          "type": "boolean",
+          "default": true,
+          "description": "Befund-Cache (#3957): AtlasServer --check legt die Befunde jeder Datei neben dem Index-Cache ab und übernimmt sie im nächsten Lauf, solange sich Server, Einstellungen und Projekt nicht geändert haben (zweiter Lauf ohne Änderung ohne erneute Prüfung). Ändert sich eine Datei des Projekts, prüft der Lauf noch alles neu. --no-findings-cache schaltet ihn für einen Lauf ab, --verify-findings-cache prüft eine Stichprobe nach, --clear-cache bzw. „Index löschen“ leert ihn mit. false: immer alles prüfen.",
+          "x-description-en": "Findings cache (#3957): AtlasServer --check stores the findings of each file beside the index cache and reuses them in the next run as long as server, settings and project are unchanged (a second run without changes skips checking). If a file of the project changes, the run still checks everything again. --no-findings-cache turns it off for one run, --verify-findings-cache re-checks a sample, --clear-cache or \"Clear index\" empties it as well. false: always check everything.",
+          "x-issue": "#3957"
+        }
+      },
+      "x-scope": "both",
+      "x-area": "general",
+      "x-page": "Speicher",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#3957"
+    },
     "index": {
       "type": "object",
       "description": "Umfang des Symbolindex. Standard: alle Projekte der Projektgruppe, alle Units der Projekt-Suchpfade und alle Units der Bibliotheks- und Suchpfade der Delphi-Installation, auch wenn keine Unit sie einbindet. Reihenfolge: aktives Projekt, übrige Projekte, Suchpfade, Bibliothek; alles im Hintergrund, die Bibliothek aus dem gemeinsamen Cache.",
@@ -3724,6 +3744,14 @@
           "x-description-en": "Call levels followed for “Can raise” in hover (#2598); 1 = only the routine itself.",
           "x-control": "Zahlenfeld",
           "x-issue": "#2598"
+        },
+        "effects": {
+          "type": "boolean",
+          "default": true,
+          "description": "Zeile „Wirkungen: …“ im Hover über Routinen (Deklaration und Aufruf, #3928): blockiert (Datei-IO, Netz, Prozess, Warten) mit dem kürzesten Weg über die aufgerufenen Routinen, VCL-Zugriff bzw. kein VCL, startet Threads, wirft (aus „Kann auslösen“), darunter ein Link zur ersten Stelle. Bekannte Aufrufe der Bibliothek kommen aus einer festen Liste (TFile.*, Sleep, THTTPClient.*, TTask.Run …), VCL-Zugriff aus Units Vcl.* und FMX.*. Code in anonymen Methoden zählt nicht; virtuelle Aufrufe und Methodenzeiger werden nicht geraten, dann steht „unvollständig“. Aus: keine Zeile.",
+          "x-description-en": "Line “Effects: …” in hover over routines (declaration and call, #3928): blocks (file I/O, network, process, waiting) with the shortest path through the called routines, VCL access or no VCL, starts threads, raises (from “Can raise”), below it a link to the first site. Known library calls come from a fixed list (TFile.*, Sleep, THTTPClient.*, TTask.Run …), VCL access from units Vcl.* and FMX.*. Code in anonymous methods does not count; virtual calls and method pointers are not guessed, then “incomplete” is shown. Off: no line.",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#3928"
         },
         "rationaleMarkers": {
           "type": "array",

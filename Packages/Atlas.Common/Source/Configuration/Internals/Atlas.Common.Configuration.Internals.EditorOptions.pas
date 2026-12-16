@@ -354,7 +354,8 @@ begin
     TFlagOption.Create('genericBindings', ASettings.Hints.GenericBindings),
     TFlagOption.Create('eventBindings', ASettings.Hints.EventBindings),
     TFlagOption.Create('typeMembers', ASettings.Hints.TypeMembers),
-    TFlagOption.Create('raises', ASettings.Hints.Raises)];
+    TFlagOption.Create('raises', ASettings.Hints.Raises),
+    TFlagOption.Create('effects', ASettings.Hints.Effects)];
   mExpandSet := False;
   for mIndex := 0 to ANode.Count - 1 do
   begin

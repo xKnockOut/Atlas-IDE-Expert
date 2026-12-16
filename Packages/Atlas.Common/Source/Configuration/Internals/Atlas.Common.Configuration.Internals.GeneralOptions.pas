@@ -243,6 +243,18 @@ begin
   ATarget.CheckThreads := ASource.CheckThreads;
 end;
 
+{ check }
+
+procedure ReadCheck(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
+begin
+  AReader.ReadObject(ANode, 'check', [TFlagOption.Create('cache', ASettings.CheckFindingsCache)], [], ASettings);
+end;
+
+procedure TakeCheck(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
+begin
+  ATarget.CheckFindingsCache := ASource.CheckFindingsCache;
+end;
+
 procedure ReadRequestTimeout(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 begin
   AReader.ExpectInteger(ANode, 1000, MaxInt, cTexts[TGeneralOptionsText.RequestTimeoutMsMustBeAWhole].Text,
@@ -651,7 +663,7 @@ begin
 end;
 
 const
-  cSections: array[0..25] of TConfigurationSection = (
+  cSections: array[0..26] of TConfigurationSection = (
     (Section: 'delphiVersion'; Read: ReadDelphiVersion; Take: TakeDelphiVersion),
     (Section: 'minDelphiVersion'; Read: ReadMinDelphiVersion; Take: TakeMinDelphiVersion),
     (Section: 'language'; Read: ReadLanguage; Take: TakeLanguage),
@@ -661,6 +673,7 @@ const
     (Section: 'platform'; Read: ReadPlatform; Take: TakePlatform),
     (Section: 'memoryBudgetMb'; Read: ReadMemoryBudget; Take: TakeMemoryBudget),
     (Section: 'checkThreads'; Read: ReadCheckThreads; Take: TakeCheckThreads),
+    (Section: 'check'; Read: ReadCheck; Take: TakeCheck),
     (Section: 'requestTimeoutMs'; Read: ReadRequestTimeout; Take: TakeRequestTimeout),
     (Section: 'logLevel'; Read: ReadLogLevel; Take: TakeLogLevel),
     (Section: 'logFile'; Read: ReadLogFile; Take: TakeLogFile),

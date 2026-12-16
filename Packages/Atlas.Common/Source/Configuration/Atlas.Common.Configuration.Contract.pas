@@ -218,6 +218,9 @@ type
     /// </summary>
     Raises: Boolean;
     RaisesDepth: Integer;
+    /// <summary>Hover über Routinen (#3928): Zeile „Wirkungen: …“ (blockiert, VCL-Zugriff, Threads, Ausnahmen) mit
+    /// der ersten Stelle.</summary>
+    Effects: Boolean;
     /// <summary>Marken der Begründungen; nil = Vorgabe (TRationale.DefaultMarkers).</summary>
     RationaleMarkers: TArray<string>;
     /// <summary>Ordner der Architekturentscheidungen für ADR-Verweise, relativ zum Projekt; '' = Vorgabe
@@ -952,6 +955,9 @@ type
     /// <summary>Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952, checkThreads): 1 = einer wie bisher,
     /// 0 = automatisch (Kerne - 1), höchstens cMaxCheckThreads. --threads übersteuert.</summary>
     CheckThreads: Integer;
+    /// <summary>Befund-Cache (check.cache, #3957): Prüfläufe übernehmen die Befunde unveränderter Dateien aus dem
+    /// letzten Lauf. --no-findings-cache übersteuert.</summary>
+    CheckFindingsCache: Boolean;
     /// <summary>Zeitlimit für Anfragen in ms (#283); länger laufende werden abgebrochen.</summary>
     RequestTimeoutMs: Integer;
     /// <summary>Absturzfälle sichern und melden (#1355, server.crashCases).</summary>
@@ -1368,6 +1374,7 @@ begin
   Result.TypeMembers := True;
   Result.Raises := True;
   Result.RaisesDepth := cDefaultRaisesDepth;
+  Result.Effects := True;
   Result.RationaleMarkers := nil;
   Result.AdrFolder := '';
 end;
@@ -1640,6 +1647,7 @@ begin
   // Wie die Vorgabe des Plugins (#492): darüber zuerst Verwendungen auslagern.
   ASettings.MemoryBudgetMb := 768;
   ASettings.CheckThreads := 1;
+  ASettings.CheckFindingsCache := True;
   ASettings.RequestTimeoutMs := 10000;
   ASettings.ServerCrashCases := True;
   ASettings.ServerCrashSkip := True;
