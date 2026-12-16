@@ -158,7 +158,7 @@ begin
   mOptions.UnitFilter := UnitFilterOf(AContext, AArguments);
   mOptions.Namespaces := AContext.Workspace.Namespaces;
   mOptions.ReadText := ReadSourceText;
-  mOptions.EnsureUnit := AContext.Workspace.UnitLoader;
+  mOptions.EnsureUnit := AContext.Workspace.UnitLoader();
   mResult := TResolutionCoverageAnalysis.Analyze(AContext.Workspace.Index, mOptions);
   if AFormat = 'json' then
   begin
