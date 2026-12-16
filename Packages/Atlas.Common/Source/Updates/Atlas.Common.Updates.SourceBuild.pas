@@ -7,7 +7,10 @@
 //   Modul unter Packages\Atlas.IDE.* (Ordner mit gleichnamigem .dpk/.dproj).
 // - Die BPLs landen unter Output\<Plattform>\Release\Bpl des Quelltexts und
 //   ersetzen die BPLs des Release-Pakets in files\<Plattform>; deren Map-
-//   Dateien gehören zur anderen IDE und fallen weg.
+//   Dateien gehören zur anderen IDE und fallen weg. Die Maps des eigenen
+//   Baus kommen mit, unter dem Namen der BPL (Atlas.IDE.Base290.map): Ohne
+//   sie nennt der Einfrier-Wächter nur Adressen, und der Bauordner wird nach
+//   dem Update gelöscht.
 
 interface
 
@@ -118,10 +121,28 @@ begin
     AFile.EndsWith(AExtension, True);
 end;
 
+/// <summary>Map des Linkers zur gebauten ABpl unter ABuilt: gleicher Name oder ohne Versionsendung von LIBSUFFIX
+/// AUTO (Atlas.IDE.Base290.bpl → Atlas.IDE.Base.map); '' ohne.</summary>
+function BuiltMap(const ABuilt: TArray<string>; const ABpl: string): string;
+var
+  mFile: string;
+begin
+  Result := '';
+  for mFile in ABuilt do
+  begin
+    if SameText(mFile, ChangeFileExt(ABpl, '.map')) or
+      SameText(mFile, TUpdateVersions.PackageName(ABpl) + '.map') then
+    begin
+      Result := mFile;
+    end;
+  end;
+end;
+
 class procedure TUpdateSourceBuild.Stage(const AFiles: IUpdateFiles; const ASourceDir, APlatform,
   AFilesDir: string);
 var
-  mTarget, mOutput, mFile: string;
+  mTarget, mOutput, mFile, mMap: string;
+  mBuilt: TArray<string>;
 begin
   mTarget := TUpdateLayout.Join(AFilesDir, APlatform);
   for mFile in AFiles.FilesIn(mTarget) do
@@ -132,11 +153,17 @@ begin
     end;
   end;
   mOutput := OutputDir(ASourceDir, APlatform);
-  for mFile in AFiles.FilesIn(mOutput) do
+  mBuilt := AFiles.FilesIn(mOutput);
+  for mFile in mBuilt do
   begin
     if IsPluginFile(mFile, '.bpl') then
     begin
       AFiles.CopyFile(TUpdateLayout.Join(mOutput, mFile), TUpdateLayout.Join(mTarget, mFile));
+      mMap := BuiltMap(mBuilt, mFile);
+      if mMap <> '' then
+      begin
+        AFiles.CopyFile(TUpdateLayout.Join(mOutput, mMap), TUpdateLayout.Join(mTarget, ChangeFileExt(mFile, '.map')));
+      end;
     end;
   end;
 end;
