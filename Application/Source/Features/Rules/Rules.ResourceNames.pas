@@ -1,6 +1,7 @@
 ﻿unit Rules.ResourceNames;
 
-// Namen der Ressourcen in einer 32-Bit-Ressourcendatei (.res, .dcr) für #114.
+// Namen der Ressourcen in einer 32-Bit-Ressourcendatei (.res, .dcr) für #114 und der Dateiname aus einer
+// {$R …}-Direktive (Palettensymbole, Formulardateien; #3986).
 // Aufbau je Eintrag: DataSize, HeaderSize, Typ, Name (jeweils Ordinalzahl $FFFF+Wort oder
 // UTF-16 mit Null-Ende), Rest des Kopfes; Daten und nächster Eintrag auf 4 Byte ausgerichtet.
 
@@ -15,9 +16,17 @@ type
     /// <summary>Namen aller Einträge mit Textnamen in Großbuchstaben; Ordinalnamen fehlen.
     /// Bei beschädigten Daten die bis dahin gelesenen Namen.</summary>
     class function Read(const AData: TBytes): TArray<string>; static;
+    /// <summary>Dateiname aus {$R name.ext} bzw. {$RESOURCE 'name.ext' …}: nur die erste Angabe, mit einer der
+    /// Endungen AExtensions (etwa '.res'); "*" steht für AUnitName. False bei {$R+}, anderen Endungen und "*" ohne
+    /// AUnitName.</summary>
+    class function DirectiveFile(const ADirective, AUnitName: string; const AExtensions: array of string;
+      out AFileName: string): Boolean; static;
   end;
 
 implementation
+
+uses
+  System.StrUtils;
 
 function ReadWord(const AData: TBytes; AAt: Integer): Integer;
 begin
@@ -87,6 +96,51 @@ begin
     end;
     mNext := mHeaderEnd + Integer(mDataSize);
     mAt := (mNext + 3) and not 3;
+  end;
+end;
+
+/// <summary>Erste Angabe ohne Anführungszeichen: a.res aus 'a.res' 'a.rc', a.fmx aus a.fmx MSWINDOWS.</summary>
+function FirstArgument(const AText: string): string;
+begin
+  Result := AText;
+  if StartsText('''', Result) then
+  begin
+    Result := Copy(Result, 2, Pos('''', Copy(Result, 2, MaxInt)) - 1);
+  end
+  else if Pos(' ', Result) > 0 then
+  begin
+    Result := Copy(Result, 1, Pos(' ', Result) - 1);
+  end;
+end;
+
+class function TResourceNames.DirectiveFile(const ADirective, AUnitName: string; const AExtensions: array of string;
+  out AFileName: string): Boolean;
+var
+  mText: string;
+  mExtension: string;
+begin
+  Result := False;
+  mText := Trim(ADirective);
+  if not (StartsText('{$R ', mText) or StartsText('{$RESOURCE ', mText)) or not EndsText('}', mText) then
+  begin
+    Exit;
+  end;
+  mText := FirstArgument(Trim(Copy(mText, Pos(' ', mText) + 1, Length(mText) - Pos(' ', mText) - 1)));
+  for mExtension in AExtensions do
+  begin
+    if EndsText(mExtension, mText) then
+    begin
+      Result := not StartsText('*', mText) or (AUnitName <> '');
+      Break;
+    end;
+  end;
+  if Result then
+  begin
+    if StartsText('*', mText) then
+    begin
+      mText := AUnitName + Copy(mText, 2, MaxInt);
+    end;
+    AFileName := mText;
   end;
 end;
 

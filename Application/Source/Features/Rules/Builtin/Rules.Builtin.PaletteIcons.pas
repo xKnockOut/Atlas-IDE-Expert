@@ -60,43 +60,6 @@ const
 const
   cHighDpiVersion = 22;
 
-/// <summary>Dateiname aus {$R name.dcr} bzw. {$RESOURCE 'name.res'}; False bei {$R+} und anderen.</summary>
-function ResourceFile(const ADirective, AUnitName: string; out AFileName: string): Boolean;
-var
-  mText: string;
-begin
-  Result := False;
-  mText := Trim(ADirective);
-  if not (StartsText('{$R ', mText) or StartsText('{$RESOURCE ', mText)) or not EndsText('}', mText) then
-  begin
-    Exit;
-  end;
-  mText := Trim(Copy(mText, Pos(' ', mText) + 1, Length(mText) - Pos(' ', mText) - 1));
-  // {$R 'a.res' 'a.rc'}: nur die erste Angabe.
-  if StartsText('''', mText) then
-  begin
-    mText := Copy(mText, 2, Pos('''', Copy(mText, 2, MaxInt)) - 1);
-  end
-  else if Pos(' ', mText) > 0 then
-  begin
-    mText := Copy(mText, 1, Pos(' ', mText) - 1);
-  end;
-  if not (EndsText('.dcr', mText) or EndsText('.res', mText)) then
-  begin
-    Exit;
-  end;
-  if StartsText('*', mText) then
-  begin
-    if AUnitName = '' then
-    begin
-      Exit;
-    end;
-    mText := AUnitName + Copy(mText, 2, MaxInt);
-  end;
-  AFileName := mText;
-  Result := True;
-end;
-
 function MajorVersion(const AVersion: string): Integer;
 var
   mText: string;
@@ -155,7 +118,8 @@ begin
   for mIndex := 0 to High(ATokens) do
   begin
     if (ATokens[mIndex].Kind = TPascalTokenKind.Directive) and
-      ResourceFile(ATokens[mIndex].Text, AContext.UnitName, mFileName) and AContext.ReadFile(mFileName, mData) then
+      TResourceNames.DirectiveFile(ATokens[mIndex].Text, AContext.UnitName, ['.dcr', '.res'], mFileName) and
+      AContext.ReadFile(mFileName, mData) then
     begin
       Result := True;
       ANames := ANames + TResourceNames.Read(mData);

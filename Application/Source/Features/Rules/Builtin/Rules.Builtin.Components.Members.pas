@@ -34,6 +34,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Index.Contract,
   Rules.Derived,
   Atlas.Common.Configuration.RuleOptions,
@@ -79,21 +80,6 @@ begin
     cTexts[TComponentsMembersText.GetterTitle].Text);
 end;
 
-/// <summary>F bzw. Self.F als Ziel; '' sonst.</summary>
-function SelfMemberName(ANode: TSyntaxNode): string;
-begin
-  Result := '';
-  if ANode.Kind = TSyntaxKind.Identifier then
-  begin
-    Result := ANode.Name;
-  end
-  else if (ANode.Kind = TSyntaxKind.MemberAccess) and (ANode.ChildCount = 1) and
-    (ANode[0].Kind = TSyntaxKind.Identifier) and SameText(ANode[0].Name, 'Self') then
-  begin
-    Result := ANode.Name;
-  end;
-end;
-
 /// <summary>Namen (F, Self.F, Result, lokale Variablen), denen unter ANode zugewiesen wird.</summary>
 procedure CollectAssignedNames(ANode: TSyntaxNode; var ANames: TArray<string>);
 var
@@ -111,7 +97,7 @@ begin
       mNode := mPending.Pop;
       if (mNode.Kind = TSyntaxKind.AssignStatement) and (mNode.ChildCount > 0) then
       begin
-        mName := SelfMemberName(mNode[0]);
+        mName := TSyntaxNodes.FieldName(mNode[0]);
         if mName <> '' then
         begin
           ANames := ANames + [mName];
@@ -143,7 +129,7 @@ begin
     while mPending.Count > 0 do
     begin
       mNode := mPending.Pop;
-      mName := SelfMemberName(mNode);
+      mName := TSyntaxNodes.FieldName(mNode);
       if (mName <> '') and MatchText(mName, ANames) then
       begin
         Exit(True);
@@ -324,7 +310,7 @@ var
         mTarget := ChangedTarget(mNode);
         if mTarget <> nil then
         begin
-          mName := SelfMemberName(mTarget);
+          mName := TSyntaxNodes.FieldName(mTarget);
           if IsState(mName) and not MatchText(mName, mReported) and not (mAllowLazyInit and IsLazyInit(mNode, ARoot)) then
           begin
             mReported := mReported + [mName];

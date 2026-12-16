@@ -34,6 +34,7 @@ uses
   Rules.Builtin.Ownership.TokenScan,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
+  Rules.Builtin.Fixes.Shared,
   Rules.Builtin.Ownership.Shared;
 
 const
@@ -68,7 +69,6 @@ type
     function CallOpening(AStart: Integer; out AOpen, AArgument: Integer): Boolean;
     function ArgumentExpectsInterface(APosition: Integer): Boolean;
     function PassesAsInterface(APosition: Integer): Boolean;
-    function OwnLines(AStatement: TSyntaxNode): Boolean;
     function MoveFix(ABlock: TSyntaxNode; AInherited, AOffset: Integer): TArray<TRuleFix>;
     function ConstructionRoutine(ARoutine: TSyntaxNode; out AInfo: TConstruction): Boolean;
     procedure ReportSelf(const AInfo: TConstruction; APosition, AInheritedAt: Integer);
@@ -316,16 +316,6 @@ begin
   end;
 end;
 
-/// <summary>Steht die Anweisung allein auf ihren Zeilen (davor nur Einrückung, danach nur ";")?</summary>
-function TSelfAsInterfaceScan.OwnLines(AStatement: TSyntaxNode): Boolean;
-var
-  mRest: string;
-begin
-  mRest := Trim(Copy(FLines[AStatement.EndPos.Line], AStatement.EndPos.Character + 1, MaxInt));
-  Result := (Trim(Copy(FLines[AStatement.StartPos.Line], 1, AStatement.StartPos.Character)) = '') and
-    ((mRest = '') or (mRest = ';')) and (AStatement.EndPos.Line < High(FLines));
-end;
-
 /// <summary>Korrektur: die Anweisung mit Self vor die Zeile mit inherited verschieben.</summary>
 function TSelfAsInterfaceScan.MoveFix(ABlock: TSyntaxNode; AInherited, AOffset: Integer): TArray<TRuleFix>;
 var
@@ -336,7 +326,8 @@ begin
   Result := nil;
   mBefore := TopStatement(ABlock, AInherited);
   mMoved := TopStatement(ABlock, AOffset);
-  if (mBefore = nil) or (mMoved = nil) or (mBefore = mMoved) or not OwnLines(mBefore) or not OwnLines(mMoved) then
+  if (mBefore = nil) or (mMoved = nil) or (mBefore = mMoved) or not StatementOnOwnLines(FLines, mBefore) or
+    not StatementOnOwnLines(FLines, mMoved) then
   begin
     Exit;
   end;

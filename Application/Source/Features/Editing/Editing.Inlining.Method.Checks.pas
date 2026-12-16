@@ -54,6 +54,7 @@ uses
   Atlas.Common.Pascal.FlowSignatures,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.RoutineLocals,
+  Atlas.Common.Pascal.SyntaxNodes,
   Editing.Inlining.Syntax;
 
 function ExitValueOf(AExit: TSyntaxNode): TSyntaxNode;
@@ -224,7 +225,7 @@ var
   mNodes: TList<TSyntaxNode>;
   mNode: TSyntaxNode;
 begin
-  Result := TInlineSyntax.UsesName(CalleeBody, ShortName);
+  Result := TSyntaxNodes.Mentions(CalleeBody, ShortName);
   mNodes := TList<TSyntaxNode>.Create;
   try
     TRoutineLocals.CollectKind(CalleeBody, TSyntaxKind.MemberAccess, mNodes);
@@ -581,7 +582,7 @@ begin
   begin
     SimpleExpression := ExitValue;
   end;
-  if HasOwnLocals or ((SimpleExpression <> nil) and TInlineSyntax.UsesName(SimpleExpression, 'Result')) then
+  if HasOwnLocals or ((SimpleExpression <> nil) and TSyntaxNodes.Mentions(SimpleExpression, 'Result')) then
   begin
     SimpleExpression := nil;
   end;

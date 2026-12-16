@@ -50,7 +50,6 @@ type
     class function InLoopWithout(ANode, AOther, ABody: TSyntaxNode): Boolean; static;
     /// <summary>Liegt ANode (bis AStop) in einem Knoten der Art AKind?</summary>
     class function Inside(ANode: TSyntaxNode; AKind: TSyntaxKind; AStop: TSyntaxNode): Boolean; static;
-    class function UsesName(ANode: TSyntaxNode; const AName: string): Boolean; static;
     /// <summary>Aufruf, dessen Name an APosition steht; False ohne.</summary>
     class function CallAt(ATree: TSyntaxTree; const AText: string; const APosition: TTextPosition;
       out ACall: TInlineCall): Boolean; static;
@@ -410,23 +409,6 @@ begin
     mNode := mNode.Parent;
   end;
   Result := False;
-end;
-
-class function TInlineSyntax.UsesName(ANode: TSyntaxNode; const AName: string): Boolean;
-var
-  mName: string;
-begin
-  mName := AName;
-  // Search statt Rekursion.
-  Result := ANode.Search(
-    function(ACandidate: TSyntaxNode): TSyntaxSearchStep
-    begin
-      Result := TSyntaxSearchStep.Descend;
-      if (ACandidate.Kind = TSyntaxKind.Identifier) and SameText(ACandidate.Name, mName) then
-      begin
-        Result := TSyntaxSearchStep.Found;
-      end;
-    end) <> nil;
 end;
 
 /// <summary>Name an APosition im Rumpf der Routine dort; nil ohne. AToken: sein Token.</summary>

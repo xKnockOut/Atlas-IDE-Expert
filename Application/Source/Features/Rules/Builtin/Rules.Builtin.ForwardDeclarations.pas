@@ -70,6 +70,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.ForwardDeclarations,
   Atlas.Common.Pascal.TokenCursor,
@@ -204,7 +205,6 @@ type
     FImplementation_: TSyntaxNode;
     function PathOf(ANode: TSyntaxNode): string;
     function NameRange(ANode: TSyntaxNode; const AName: string): TTextRange;
-    function HasDirective(AHeader: TSyntaxNode; const ADirective: string): Boolean;
     function ParamCount(AHeader: TSyntaxNode): Integer;
     function IsBody(ARoutine: TSyntaxNode): Boolean;
     function Satisfied(AContainer: TSyntaxNode; AFrom: Integer; ADecl: TSyntaxNode): Boolean;
@@ -255,20 +255,6 @@ begin
   Result := TTextRange.Create(ANode.StartPos, ANode.EndPos);
 end;
 
-function TUnsatisfiedForwardScan.HasDirective(AHeader: TSyntaxNode; const ADirective: string): Boolean;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to AHeader.ChildCount - 1 do
-  begin
-    if (AHeader[mIndex].Kind = TSyntaxKind.Directive) and SameText(AHeader[mIndex].Name, ADirective) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 function TUnsatisfiedForwardScan.ParamCount(AHeader: TSyntaxNode): Integer;
 var
   mParams: TSyntaxNode;
@@ -295,7 +281,7 @@ var
 begin
   mHeader := ARoutine.FindChild(TSyntaxKind.RoutineHeader);
   Result := (ARoutine.FindChild(TSyntaxKind.Block) <> nil) or (ARoutine.FindChild(TSyntaxKind.AsmBlock) <> nil) or
-    ((mHeader <> nil) and HasDirective(mHeader, 'external'));
+    ((mHeader <> nil) and TSyntaxNodes.HasDirective(mHeader, ['external']));
 end;
 
 /// <summary>Gibt es unter AContainer ab dem Kind AFrom einen Rumpf zur Deklaration ADecl, der mit ihr übersetzt
@@ -307,7 +293,7 @@ var
   mOverloaded: Boolean;
 begin
   mHeader := ADecl.FindChild(TSyntaxKind.RoutineHeader);
-  mOverloaded := HasDirective(mHeader, 'overload');
+  mOverloaded := TSyntaxNodes.HasDirective(mHeader, ['overload']);
   for mIndex := AFrom to AContainer.ChildCount - 1 do
   begin
     mOther := AContainer[mIndex];
@@ -424,7 +410,7 @@ begin
   begin
     Exit;
   end;
-  if HasDirective(mHeader, 'overload') then
+  if TSyntaxNodes.HasDirective(mHeader, ['overload']) then
   begin
     mHead := mHead + ' overload;';
   end;
@@ -465,7 +451,7 @@ var
 begin
   mChild := AContainer[AIndex];
   mHeader := mChild.FindChild(TSyntaxKind.RoutineHeader);
-  if (mHeader = nil) or not HasDirective(mHeader, 'forward') or (Pos('.', mChild.Name) > 0) or
+  if (mHeader = nil) or not TSyntaxNodes.HasDirective(mHeader, ['forward']) or (Pos('.', mChild.Name) > 0) or
     (PathOf(mChild) <> '') or Satisfied(AContainer, AIndex + 1, mChild) then
   begin
     Exit;
@@ -536,7 +522,7 @@ begin
       Continue;
     end;
     mHeader := mChild.FindChild(TSyntaxKind.RoutineHeader);
-    if (mHeader = nil) or HasDirective(mHeader, 'external') or HasDirective(mHeader, 'forward') or
+    if (mHeader = nil) or TSyntaxNodes.HasDirective(mHeader, ['external']) or TSyntaxNodes.HasDirective(mHeader, ['forward']) or
       (Pos('.', mChild.Name) > 0) or (PathOf(mChild) <> '') then
     begin
       Continue;

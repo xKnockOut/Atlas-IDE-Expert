@@ -50,6 +50,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.TokenCursor,
@@ -142,7 +143,6 @@ type
     /// <summary>Erstes Token mit dem Namen ANode.Name (bei Feldern der erste Name) ab dem Anfang des Knotens.
     /// </summary>
     function NameRange(ANode: TSyntaxNode): TTextRange;
-    function HasDirective(AHeader: TSyntaxNode; const AName: string): Boolean;
     /// <summary>Typ ATypeNode, wenn er im Abschnitt automated sicher nicht erlaubt ist: Record, Zeiger, Menge.
     /// </summary>
     function IllegalAutomatedType(ATypeNode: TSyntaxNode; out AName: string): Boolean;
@@ -274,20 +274,6 @@ begin
   Result := TTextRange.Create(ANode.StartPos, ANode.EndPos);
 end;
 
-function TAutomationCheck.HasDirective(AHeader: TSyntaxNode; const AName: string): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := False;
-  for mIndex := 0 to AHeader.ChildCount - 1 do
-  begin
-    if (AHeader[mIndex].Kind = TSyntaxKind.Directive) and SameText(AHeader[mIndex].Name, AName) then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
 /// <summary>Rechte Seite einer Typdeklaration aus ihrer Signatur (TFarben = set of TFarbe; → set of TFarbe);
 /// '' ohne Gleichheitszeichen.</summary>
 function AliasDeclaration(const ASignature: string): string;
@@ -417,7 +403,7 @@ begin
     end
     else if SameText(mDirective.Name, 'dispid') then
     begin
-      if HasDirective(AHeader, 'override') then
+      if TSyntaxNodes.HasDirective(AHeader, ['override']) then
       begin
         FReport.Add(TTextRange.Create(mDirective.StartPos, mDirective.EndPos),
           cTexts[TAutomationText.OverrideDispid].Fmt([AHeader.Name]));
