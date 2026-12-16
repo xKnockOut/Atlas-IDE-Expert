@@ -88,7 +88,10 @@ type
     procedure SaveKnown;
     function Notify(AKind: TAtlasRegistryChangeKind; const AModuleId: string; const AIID: TGUID): TArray<string>;
     function NotifyModule(AKind: TAtlasRegistryChangeKind; const AModuleId: string): TArray<string>;
-    function AddProvision(const AOwnerId: string; const AIID: TGUID; const AObject: IInterface): IAtlasRegistration;
+    /// <summary>Stellt AObject bereit und meldet es den Hörern; deren Fehler in AFailures, nicht geworfen: Der
+    /// Aufrufer übernimmt die Anmeldung erst und wirft dann (ein Scope muss sie auch bei Fehlern besitzen).</summary>
+    function AddProvision(const AOwnerId: string; const AIID: TGUID; const AObject: IInterface;
+      out AFailures: TArray<string>): IAtlasRegistration;
     function AddListener(const AOwnerId: string; const AListener: IAtlasRegistryListener): IAtlasRegistration;
     procedure RemoveProvision(AItem: TAtlasRegistration);
     procedure RemoveListener(AItem: TAtlasRegistration);
@@ -365,9 +368,14 @@ begin
 end;
 
 function TAtlasModuleScope.Provide(const AIID: TGUID; const AObject: IInterface): IAtlasRegistration;
+var
+  mFailures: TArray<string>;
 begin
-  Result := Registry.AddProvision(FModuleId, AIID, AObject);
+  Result := Registry.AddProvision(FModuleId, AIID, AObject, mFailures);
+  // Erst übernehmen, dann den Fehler eines Hörers melden: Sonst bliebe die Bereitstellung nach dem Abmelden des
+  // Moduls in der Registry, mit einem Objekt aus seinem entladenen Package.
   Own(Result);
+  TAtlasModuleRegistry.RaiseFailures(mFailures);
 end;
 
 function TAtlasModuleScope.Subscribe(const AListener: IAtlasRegistryListener): IAtlasRegistration;
@@ -565,7 +573,7 @@ begin
 end;
 
 function TAtlasModuleRegistry.AddProvision(const AOwnerId: string; const AIID: TGUID;
-  const AObject: IInterface): IAtlasRegistration;
+  const AObject: IInterface; out AFailures: TArray<string>): IAtlasRegistration;
 var
   mProvision: TProvision;
   mItem: TAtlasProvisionRegistration;
@@ -587,7 +595,7 @@ begin
     FLock.Release;
   end;
   Result := mProvision.Ref;
-  RaiseFailures(Notify(rcProvided, AOwnerId, AIID));
+  AFailures := Notify(rcProvided, AOwnerId, AIID);
 end;
 
 function TAtlasModuleRegistry.AddListener(const AOwnerId: string;
@@ -829,8 +837,11 @@ begin
 end;
 
 function TAtlasModuleRegistry.Provide(const AIID: TGUID; const AObject: IInterface): IAtlasRegistration;
+var
+  mFailures: TArray<string>;
 begin
-  Result := AddProvision('', AIID, AObject);
+  Result := AddProvision('', AIID, AObject, mFailures);
+  RaiseFailures(mFailures);
 end;
 
 function TAtlasModuleRegistry.FindAll(const AIID: TGUID): TArray<IInterface>;

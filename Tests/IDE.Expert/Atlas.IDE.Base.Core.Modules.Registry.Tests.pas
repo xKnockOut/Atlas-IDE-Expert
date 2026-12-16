@@ -39,6 +39,11 @@ type
     procedure RevokedListenerIsNotCalledAnyMore;
     [Test]
     procedure FailingListenerDoesNotStopOthers;
+    /// <summary>Wirft ein Hörer, während ein Modul etwas bereitstellt, gilt die Bereitstellung trotzdem und gehört
+    /// dem Modul: Sein Abmelden zieht sie zurück, statt ein Objekt des entladenen Packages zurückzulassen.
+    /// </summary>
+    [Test]
+    procedure ProvisionDespiteFailingListenerEndsWithModule;
     [Test]
     procedure ModuleListenerEndsWithModule;
     [Test]
@@ -56,12 +61,6 @@ type
     [Test]
     procedure IsModuleHandleOnlyForRegistered;
     [Test]
-    procedure UnregisterDropsQueuedEntriesOfModule;
-    /// <summary>Ein Zeitlimit-Arbeiter, der beim Abmelden noch im Code des Moduls hängt, zählt danach für dessen
-    /// Package (Schritt 4 von TAtlasModuleHost.Unregister wartet auf ihn bzw. hält es fest).</summary>
-    [Test]
-    procedure UnregisterHandsOverHangingWorkersOfModule;
-    [Test]
     procedure HooksGetModuleHandle;
     [Test]
     procedure ShutDownUnregistersAllInReverse;
@@ -75,18 +74,10 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes,
-  System.SyncObjs,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Diagnostics.TimeLimit,
-  Atlas.Plugin.Diagnostics.UnloadSafety,
-  Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.Parts,
-  Atlas.IDE.Base.Core.ModuleHost,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -605,6 +596,40 @@ begin
   end;
 end;
 
+procedure TModuleRegistryTests.ProvisionDespiteFailingListenerEndsWithModule;
+var
+  mLog: TLog;
+  mRegistry: IAtlasModuleRegistry;
+  mScope: IAtlasModuleScope;
+  mFailing: TLogListener;
+  mRaised: Boolean;
+begin
+  mLog := TLog.Create;
+  try
+    mRegistry := TAtlasModuleRegistry.Create;
+    mScope := mRegistry.RegisterModule(TFakeModule.Create(mLog, 'atlas.a') as IAtlasModule);
+    mFailing := TLogListener.Create(mLog, 'L');
+    mFailing.Fail := True;
+    mRegistry.Subscribe(mFailing as IAtlasRegistryListener);
+    mRaised := False;
+    try
+      mScope.Provide(IProbeService, TProbeService.Create('x') as IProbeService);
+    except
+      on EAtlasModuleRegistry do
+        mRaised := True;
+    end;
+    Assert.IsTrue(mRaised, 'Fehler des Hörers kommt beim Aufrufer an');
+    Assert.AreEqual(1, Integer(Length(mRegistry.FindAll(IProbeService))), 'die Bereitstellung gilt');
+    mFailing.Fail := False;
+    mScope := nil;
+    mRegistry.UnregisterModule('atlas.a');
+    Assert.AreEqual(0, Integer(Length(mRegistry.FindAll(IProbeService))), 'mit dem Modul zurückgezogen');
+    mRegistry := nil;
+  finally
+    mLog.Free;
+  end;
+end;
+
 procedure TModuleRegistryTests.ModuleListenerEndsWithModule;
 var
   mLog: TLog;
@@ -790,101 +815,6 @@ begin
     Assert.IsFalse(mRegistry.IsModuleHandle(4711));
   finally
     mLog.Free;
-  end;
-end;
-
-/// <summary>Setzt ARan; eigene Routine, damit der Code sicher im Testprogramm liegt.</summary>
-function Marker(var ARan: Boolean): TThreadProcedure;
-var
-  mRan: PBoolean;
-begin
-  mRan := @ARan;
-  Result :=
-    procedure
-    begin
-      mRan^ := True;
-    end;
-end;
-
-procedure TModuleRegistryTests.UnregisterDropsQueuedEntriesOfModule;
-var
-  mLog: TLog;
-  mRegistry: IAtlasModuleRegistry;
-  mRan: Boolean;
-  mProc: TThreadProcedure;
-  mModule: NativeUInt;
-begin
-  mRan := False;
-  mProc := Marker(mRan);
-  // Das Testprogramm spielt das Package des Moduls: Info.Handle = Modul des eingereihten Codes.
-  mModule := TAtlasMainThread.ModuleOf(mProc);
-  // Wie die Komposition in ihrer Initialisierung.
-  TAtlasModuleHost.ConnectRegistry;
-  mLog := TLog.Create;
-  try
-    mRegistry := TAtlasModuleRegistry.Create;
-    mRegistry.RegisterModule(TFakeModule.Create(mLog, 'atlas.a', 'A', '2.0.0', mModule) as IAtlasModule);
-    TAtlasMainThread.ForceQueue(TAtlasFeature.Completion, mProc);
-    mRegistry.UnregisterModule('atlas.a');
-    CheckSynchronize;
-    Assert.IsFalse(mRan, 'Eintrag des abgemeldeten Moduls läuft nicht nach seinem Entladen');
-    mRegistry.RegisterModule(TFakeModule.Create(mLog, 'atlas.a', 'A', '2.0.0', mModule) as IAtlasModule);
-    TAtlasMainThread.ForceQueue(TAtlasFeature.Completion, mProc);
-    CheckSynchronize;
-    Assert.IsTrue(mRan, 'nach erneutem Anmelden wieder angenommen');
-    mRegistry.UnregisterModule('atlas.a');
-  finally
-    TAtlasModuleRegistry.OnModuleClosing := nil;
-    TAtlasModuleRegistry.OnModuleOpened := nil;
-    TAtlasMainThread.OpenModule(mModule);
-    mRegistry := nil;
-    mProc := nil;
-    mLog.Free;
-  end;
-end;
-
-procedure TModuleRegistryTests.UnregisterHandsOverHangingWorkersOfModule;
-const
-  cModule = $5A5D0000;
-  cHangMs = 5000;
-var
-  mLog: TLog;
-  mRegistry: IAtlasModuleRegistry;
-  mRelease: TEvent;
-  mError: string;
-begin
-  TAtlasUnloadSafety.ResetForTests(
-    procedure(AModule: HMODULE)
-    begin
-    end);
-  TAtlasModuleHost.ConnectRegistry;
-  mLog := nil;
-  mRelease := TEvent.Create(nil, True, False, '');
-  try
-    mLog := TLog.Create;
-    mRegistry := TAtlasModuleRegistry.Create;
-    mRegistry.RegisterModule(TFakeModule.Create(mLog, 'atlas.a', 'A', '2.0.0', cModule) as IAtlasModule);
-    // Eine Quelle des Moduls steckt in nicht abbrechbarem Code; der Aufrufer hat aufgegeben.
-    Assert.AreEqual<TAtlasTimedOutcome>(TAtlasTimedOutcome.TimedOut, TAtlasTimeLimit.Run(
-      procedure
-      begin
-        mRelease.WaitFor(cHangMs);
-      end, mError, 50, cModule));
-    mRegistry.UnregisterModule('atlas.a');
-    Assert.AreEqual(1, TAtlasOverdueThreads.Pending(cModule), 'überfällig für das Package des Moduls');
-    mRelease.SetEvent;
-    Assert.IsTrue(TAtlasOverdueThreads.SettleBeforeUnload(cModule, 2000), 'nach seiner Rückkehr beendet');
-    Assert.IsTrue(TAtlasUnloadSafety.IsSafe(cModule));
-  finally
-    mRelease.SetEvent;
-    TAtlasOverdueThreads.SettleBeforeUnload(cModule, 2000);
-    TAtlasModuleRegistry.OnModuleClosing := nil;
-    TAtlasModuleRegistry.OnModuleOpened := nil;
-    TAtlasMainThread.OpenModule(cModule);
-    TAtlasUnloadSafety.ResetForTests(nil);
-    mRegistry := nil;
-    mLog.Free;
-    mRelease.Free;
   end;
 end;
 

@@ -20,16 +20,22 @@ type
 implementation
 
 uses
+  System.SysUtils,
   Atlas.IDE.Base.Core.MetricsReport;
 
 { TAtlasMetricsReportFileTests }
 
 procedure TAtlasMetricsReportFileTests.ReportFileNames;
+var
+  mBase: string;
 begin
-  Assert.AreEqual('C:\Daten\Atlas\Berichte', TAtlasMetricsReportFile.Folder('C:\Daten\Atlas'));
-  Assert.AreEqual('C:\Daten\Atlas\Berichte', TAtlasMetricsReportFile.Folder('C:\Daten\Atlas\'));
-  Assert.AreEqual('C:\B\Metriken-Kasse.md', TAtlasMetricsReportFile.FileName('C:\B', 'D:\Src\Kasse.dproj'));
-  Assert.AreEqual('C:\B\Metriken.md', TAtlasMetricsReportFile.FileName('C:\B\', ''));
+  // Pfade mit dem Trenner der Plattform: Die Tests laufen auch unter FPC auf Linux.
+  mBase := 'Daten' + PathDelim + 'Atlas';
+  Assert.AreEqual(mBase + PathDelim + 'Berichte', TAtlasMetricsReportFile.Folder(mBase));
+  Assert.AreEqual(mBase + PathDelim + 'Berichte', TAtlasMetricsReportFile.Folder(mBase + PathDelim));
+  Assert.AreEqual('B' + PathDelim + 'Metriken-Kasse.md',
+    TAtlasMetricsReportFile.FileName('B', 'Src' + PathDelim + 'Kasse.dproj'));
+  Assert.AreEqual('B' + PathDelim + 'Metriken.md', TAtlasMetricsReportFile.FileName('B' + PathDelim, ''));
 end;
 
 procedure TAtlasMetricsReportFileTests.ReportMarkdownFromAnswer;

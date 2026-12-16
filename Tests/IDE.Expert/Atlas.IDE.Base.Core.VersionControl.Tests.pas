@@ -26,6 +26,16 @@ type
     procedure BoundServiceAnswersUntilUnbind;
     [Test]
     procedure AtLeastKeepsTheLargerTimeout;
+    /// <summary>Ohne Modul: Standard-Zeitlimit, keine Projekte, keine Prüfung im Hintergrund (ADone läuft nie),
+    /// leerer Serverzustand, kein Anmeldefenster; Locate sucht das Programm selbst.</summary>
+    [Test]
+    procedure WithoutModuleEveryQueryAnswersEmpty;
+    /// <summary>Ohne Modul öffnen die Dialoge nichts und rufen ADone nicht; Optionen sind die Vorgaben.</summary>
+    [Test]
+    procedure WithoutModuleDialogsOfferNothing;
+    /// <summary>Mit Bind geht jeder Aufruf mit seinen Argumenten an den Dienst des Moduls.</summary>
+    [Test]
+    procedure BoundServiceReceivesEveryCall;
   end;
 
 implementation
@@ -33,6 +43,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Tools,
+  Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.VersionControl.Repository.BranchPlan,
   Atlas.Plugin.Projects.VersionControl,
   Atlas.IDE.Base.Foundation.VersionControl,
@@ -47,6 +59,99 @@ type
     function MainBranchOf(const AProjectFile, AGroupFile: string): string;
     function Run(const AWork, ADone: TProc): Boolean;
   end;
+
+  /// <summary>Dienst, der jeden Aufruf mit seinen Argumenten protokolliert und eigene Werte liefert.</summary>
+  TRecordingVcsService = class(TAtlasNullVcsService, IAtlasVcsService)
+  private
+    procedure Add(const AEntry: string);
+  public
+    Log: string;
+    procedure Report(const AText: string);
+    function Provider: TAtlasVcsProvider;
+    procedure Reload;
+    function ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
+    function Projects: TArray<TAtlasVcsProjectMapping>;
+    function Locate(AKind: TAtlasVcsKind; const APath: string): TAtlasVcsToolLocation;
+    function CheckTool(AKind: TAtlasVcsKind; const APath: string; const ADone: TProc<TAtlasVcsToolCheck>): Boolean;
+    function QueryProject(const AProjectFile, AGroupFile: string; const ADone: TProc<TAtlasVcsProjectState>): Boolean;
+    function CheckServer(const AFolder: string; const ADone: TProc<TAtlasVcsServerCheck>): Boolean;
+    function ServerState(const AFolder: string): TAtlasVcsServerCheck;
+    function OpenServerLogin(const ACheck: TAtlasVcsServerCheck; const AClosed: TProc): Boolean;
+  end;
+
+{ TRecordingVcsService }
+
+procedure TRecordingVcsService.Add(const AEntry: string);
+begin
+  Log := Log + AEntry + ';';
+end;
+
+procedure TRecordingVcsService.Report(const AText: string);
+begin
+  Add('report:' + AText);
+end;
+
+function TRecordingVcsService.Provider: TAtlasVcsProvider;
+begin
+  Result := TAtlasVcsProvider.Svn;
+end;
+
+procedure TRecordingVcsService.Reload;
+begin
+  Add('reload');
+end;
+
+function TRecordingVcsService.ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
+begin
+  Add('folder:' + AFolder + ':' + UIntToStr(ATimeoutMs));
+  Result := inherited ForFolder(AFolder, ATimeoutMs);
+end;
+
+function TRecordingVcsService.Projects: TArray<TAtlasVcsProjectMapping>;
+begin
+  SetLength(Result, 1);
+  Result[0] := Default(TAtlasVcsProjectMapping);
+  Result[0].Match := 'A.dproj';
+end;
+
+function TRecordingVcsService.Locate(AKind: TAtlasVcsKind; const APath: string): TAtlasVcsToolLocation;
+begin
+  Add('locate:' + APath);
+  Result := TAtlasVcsToolLocation.Empty;
+  Result.Executable := 'svn-bin';
+end;
+
+function TRecordingVcsService.CheckTool(AKind: TAtlasVcsKind; const APath: string;
+  const ADone: TProc<TAtlasVcsToolCheck>): Boolean;
+begin
+  Add('tool:' + APath);
+  Result := True;
+end;
+
+function TRecordingVcsService.QueryProject(const AProjectFile, AGroupFile: string;
+  const ADone: TProc<TAtlasVcsProjectState>): Boolean;
+begin
+  Add('query:' + AProjectFile + ':' + AGroupFile);
+  Result := True;
+end;
+
+function TRecordingVcsService.CheckServer(const AFolder: string; const ADone: TProc<TAtlasVcsServerCheck>): Boolean;
+begin
+  Add('server:' + AFolder);
+  Result := True;
+end;
+
+function TRecordingVcsService.ServerState(const AFolder: string): TAtlasVcsServerCheck;
+begin
+  Result := Default(TAtlasVcsServerCheck);
+  Result.Root := AFolder;
+end;
+
+function TRecordingVcsService.OpenServerLogin(const ACheck: TAtlasVcsServerCheck; const AClosed: TProc): Boolean;
+begin
+  Add('login:' + ACheck.Root);
+  Result := True;
+end;
 
 { TFakeVcsService }
 
@@ -143,6 +248,101 @@ procedure TAtlasIdeVcsAccessTests.AtLeastKeepsTheLargerTimeout;
 begin
   Assert.AreEqual(Cardinal(TAtlasIdeVcs.cDefaultTimeoutMs), TAtlasIdeVcs.AtLeast(1000));
   Assert.AreEqual(Cardinal(90000), TAtlasIdeVcs.AtLeast(90000));
+end;
+
+procedure TAtlasIdeVcsAccessTests.WithoutModuleEveryQueryAnswersEmpty;
+var
+  mDone: Boolean;
+  mHead: TAtlasVcsHead;
+begin
+  mDone := False;
+  TAtlasIdeVcs.Report('nichts');
+  TAtlasIdeVcs.Reload;
+  Assert.AreEqual(Cardinal(TAtlasIdeVcs.cDefaultTimeoutMs), TAtlasIdeVcs.TimeoutMs);
+  Assert.AreEqual(0, Integer(Length(TAtlasIdeVcs.Projects)));
+  Assert.AreNotEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, TAtlasIdeVcs.ForFolder('Projekt', 1000).Head(mHead));
+  Assert.AreEqual(TAtlasVcsTools.Probe(TAtlasVcsKind.Git, 'fehlt-3990').Executable,
+    TAtlasIdeVcs.Locate(TAtlasVcsKind.Git, 'fehlt-3990').Executable, 'sucht wie TAtlasVcsTools');
+  Assert.IsFalse(TAtlasIdeVcs.CheckTool(TAtlasVcsKind.Git, '',
+    procedure(ACheck: TAtlasVcsToolCheck)
+    begin
+      mDone := True;
+    end));
+  Assert.IsFalse(TAtlasIdeVcs.QueryProject('A.dproj', '',
+    procedure(AState: TAtlasVcsProjectState)
+    begin
+      mDone := True;
+    end));
+  Assert.IsFalse(TAtlasIdeVcs.CheckServer('Projekt',
+    procedure(ACheck: TAtlasVcsServerCheck)
+    begin
+      mDone := True;
+    end));
+  Assert.IsFalse(mDone, 'ohne Modul kein Rückruf');
+  Assert.AreEqual('', TAtlasIdeVcs.ServerState('Projekt').Root);
+  Assert.IsFalse(TAtlasIdeVcs.OpenServerLogin(Default(TAtlasVcsServerCheck),
+    procedure
+    begin
+      mDone := True;
+    end));
+  Assert.IsFalse(mDone);
+end;
+
+procedure TAtlasIdeVcsAccessTests.WithoutModuleDialogsOfferNothing;
+var
+  mDone: Boolean;
+  mFallback: TAtlasVcsBranchRequest;
+  mDialogs: IAtlasVcsDialogs;
+begin
+  mDone := False;
+  mDialogs := TAtlasIdeVcs.Dialogs;
+  mDialogs.CreateBranchFor('A.dproj',
+    procedure
+    begin
+      mDone := True;
+    end);
+  mDialogs.ShowWorkingCopies('A.dproj',
+    procedure
+    begin
+      mDone := True;
+    end);
+  Assert.IsFalse(mDone, 'kein Dialog, kein Rückruf');
+  Assert.AreEqual(TAtlasVcsSvnBranchOptions.Default.Location, mDialogs.SvnOptions('A.dproj').Location);
+  Assert.IsFalse(mDialogs.GitOptions.PushNow);
+  Assert.AreEqual('', mDialogs.ServerState(TAtlasVcsOutcome.LoginNeeded));
+  Assert.IsFalse(mDialogs.AskLocal(TAtlasVcsBranchFacts.Empty, Default(TAtlasVcsBranchRequest), nil,
+    Default(TAtlasVcsBranchRun), mFallback));
+  Assert.IsFalse(mDialogs.OfferWorktree('feature/1', 'A', 'B'));
+  Assert.IsFalse(Assigned(mDialogs.Progress(TAtlasVcsKind.Git)));
+  mDialogs.OfferOpen('A.dproj', 'A', 'B');
+  mDialogs.StopAsking;
+  mDialogs.RebuildIndex;
+end;
+
+procedure TAtlasIdeVcsAccessTests.BoundServiceReceivesEveryCall;
+var
+  mFake: TRecordingVcsService;
+  mService: IAtlasVcsService;
+  mCheck: TAtlasVcsServerCheck;
+begin
+  mFake := TRecordingVcsService.Create;
+  mService := mFake;
+  TAtlasIdeVcs.Bind(mService, nil);
+  TAtlasIdeVcs.Report('x');
+  TAtlasIdeVcs.Reload;
+  Assert.AreEqual<TAtlasVcsProvider>(TAtlasVcsProvider.Svn, TAtlasIdeVcs.Provider);
+  TAtlasIdeVcs.ForFolder('P');
+  TAtlasIdeVcs.ForFolder('Q', 7);
+  Assert.AreEqual('A.dproj', TAtlasIdeVcs.Projects[0].Match);
+  Assert.AreEqual('svn-bin', TAtlasIdeVcs.Locate(TAtlasVcsKind.Svn, 'L').Executable);
+  Assert.IsTrue(TAtlasIdeVcs.CheckTool(TAtlasVcsKind.Svn, 'T', nil));
+  Assert.IsTrue(TAtlasIdeVcs.QueryProject('A.dproj', 'G.groupproj', nil));
+  Assert.IsTrue(TAtlasIdeVcs.CheckServer('S', nil));
+  mCheck := TAtlasIdeVcs.ServerState('R');
+  Assert.AreEqual('R', mCheck.Root);
+  Assert.IsTrue(TAtlasIdeVcs.OpenServerLogin(mCheck, nil));
+  Assert.AreEqual('report:x;reload;folder:P:0;folder:Q:7;locate:L;tool:T;query:A.dproj:G.groupproj;server:S;login:R;',
+    mFake.Log);
 end;
 
 initialization

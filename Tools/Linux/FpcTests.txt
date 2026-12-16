@@ -132,6 +132,8 @@ Atlas.IDE.Base.Core.Modules.Answer.Tests
 Atlas.IDE.Base.Core.Modules.FeatureParts.Tests
 Atlas.IDE.Base.Core.Modules.KnownPackages.Tests
 Atlas.IDE.Base.Core.Modules.Watch.Tests
+Atlas.IDE.Base.Core.Modules.Registry.Tests
+Atlas.IDE.Base.Core.MetricsReport.Tests
 Atlas.IDE.Base.Core.Problems.RuleActions.Tests
 Atlas.IDE.Base.Core.Session.InsightManager.Tests
 Atlas.IDE.Base.Outline.Hosting.CrumbCardPlan.Tests

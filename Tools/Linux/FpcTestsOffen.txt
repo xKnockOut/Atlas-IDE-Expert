@@ -13,7 +13,6 @@ Atlas.Common.Logging.RotatingFileStream.Tests	Windows-Dateisperren	FallsBackWhen
 Atlas.Common.Pascal.IncludeFiles.Tests	Windows-Pfadsemantik	Testdaten mit C:\P\…; TPath.Combine setzt unter Linux /, die Erwartungen haben \ (8 Fälle)
 Atlas.Common.Pascal.Parser.Robustness.Tests	Laufzeit	OutlineAndFoldingWithin100Ms: Zeitgrenze 100 ms, unter FPC (-O1, Bereichsprüfung) 100 bis 140 ms; die Grenze bleibt, der Test läuft unter Delphi
 Atlas.Common.Semantics.Hierarchies.Tests	Windows-Pfadsemantik	ItemRoundTripsThroughJson: der Laufwerksbuchstabe wird bei der URI-Umwandlung klein (C:\ gegen c:\)
-Atlas.IDE.Base.Core.MetricsReport.Tests	Windows-Pfadsemantik	ReportFileNames: Erwartung C:\Daten\Atlas\Berichte, TPath.Combine setzt unter Linux /
 Atlas.Plugin.Build.Messages.Tests	Windows-Pfadsemantik	ResolvesFileNamesWithoutPath: Abgleich von Dateinamen über C:\-Pfade und Groß-/Kleinschreibung
 Atlas.Plugin.Diagnostics.ExitWatch.Tests	RTL-Abweichung	RunsOnlyOnce ruft Notification(nil, opRemove); TComponent.Notification der FPC-RTL greift dann auf nil zu (Delphi prüft auf nil)
 Atlas.Plugin.Diagnostics.Guard.Tests	Plattformcode	TAtlasRotatingLog sperrt über einen benannten TMutex; die FPC-RTL kennt unter Linux keine benannten Mutexe (SErrNamesNotSupported), nichts wird geschrieben (10 Fälle)
