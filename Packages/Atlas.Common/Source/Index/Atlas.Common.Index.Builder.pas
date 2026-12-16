@@ -24,6 +24,13 @@
 //   veraltet; ohne Usages bleiben Verwendungen aus dem Cache weg.
 // - Projekt-Units bekommen beim Einlesen ihre Folgemuster (#1890, gelernte
 //   Vorschläge); sie kommen mit dem Eintrag in den Cache. Bibliotheken nicht.
+// - Eine Unit in mehreren Projekten der Gruppe mit verschiedenen Defines
+//   (#3983, z. B. WIN32 und WIN64): Bei gleicher Art (Projekt- oder
+//   Bibliotheks-Unit) gilt die Fassung mit dem ordinal kleinsten
+//   Defines-Schlüssel (TUnitIndex.DefinesKey), unabhängig von Reihenfolge und
+//   Threads der Aufbauten. Größere Schlüssel lesen eine aktuelle Fassung nicht
+//   neu, kleinere ersetzen sie (Supersedes). Vorher galt für Projektdateien
+//   die zuletzt, für über uses erreichte Units die zuerst gelesene Fassung.
 // - Läuft im aufrufenden Thread; den Hintergrund-Thread stellt die
 //   Komposition bereit.
 // - Jede Datei liest nur ein Thread zur selben Zeit (#1236): Fragen Aufbau und
@@ -141,6 +148,12 @@ type
     FUsages: Boolean;
     FOnProjectDone: TIndexStageDone;
     function WantsUsages(ALibrary: Boolean): Boolean;
+    /// <summary>Verdrängt die Fassung dieses Aufbaus AExisting aus dem Index (#3983)? Nur bei gleicher Art
+    /// (ALibrary) und mit ordinal kleinerem Defines-Schlüssel; eine Fassung ohne Schlüssel verdrängt jede.</summary>
+    function Supersedes(const AExisting: TUnitIndex; ALibrary: Boolean): Boolean;
+    /// <summary>Startpunkte der uses-Suche: alle uses im Index. Units im Index gelten als gesehen, außer eine
+    /// Bibliotheksfassung, die dieser Aufbau verdrängt (#3983).</summary>
+    procedure SeedReferenced(APending: TQueue<string>; ASeen: TDictionary<string, Boolean>);
     /// <summary>Hält fest, warum AUnitName nicht in den Index kam (#2993): AFound = der Auflöser fand eine Datei, sie
     /// ließ sich aber nicht lesen; sonst fragt es die Probe.</summary>
     procedure NoteGap(const AUnitName: string; AFound: Boolean);
@@ -287,13 +300,16 @@ begin
 end;
 
 /// <summary>Units in AIndex gelten als gesehen; ihre uses (interface und implementation) warten in APending.</summary>
-procedure SeedReferenced(const AIndex: ISymbolIndex; APending: TQueue<string>; ASeen: TDictionary<string, Boolean>);
+procedure TIndexBuilder.SeedReferenced(APending: TQueue<string>; ASeen: TDictionary<string, Boolean>);
 var
   mUnit: TUnitIndex;
 begin
-  for mUnit in AIndex.Units do
+  for mUnit in FIndex.Units do
   begin
-    ASeen.AddOrSetValue(UpperCase(mUnit.UnitName), True);
+    if not Supersedes(mUnit, True) then
+    begin
+      ASeen.AddOrSetValue(UpperCase(mUnit.UnitName), True);
+    end;
     EnqueueAll(APending, mUnit.InterfaceUses);
     EnqueueAll(APending, mUnit.ImplementationUses);
   end;
@@ -609,6 +625,12 @@ begin
     end);
 end;
 
+function TIndexBuilder.Supersedes(const AExisting: TUnitIndex; ALibrary: Boolean): Boolean;
+begin
+  Result := (AExisting.Library_ = ALibrary) and ((AExisting.DefinesKey = '') or
+    (CompareStr(FDefines.KeyOf(AExisting.FileName), AExisting.DefinesKey) < 0));
+end;
+
 function TIndexBuilder.AlreadyIndexed(const AFileName: string; AStamp: Int64; ALibrary: Boolean): Boolean;
 var
   mExisting: TUnitIndex;
@@ -617,8 +639,8 @@ begin
   // geparst) und ersetzte die des vorigen; die Namenslisten des Index behielten die ersetzten Einträge, bis es
   // mehr tote als lebende gäbe. Bedingungen wie bei CacheFits.
   Result := FIndex.FindFile(AFileName, mExisting) and (mExisting.Stamp = AStamp) and
-    (mExisting.DefinesKey <> '') and (mExisting.DefinesKey = FDefines.KeyOf(AFileName)) and
-    (mExisting.Library_ = ALibrary) and IncludesUnchanged(FFileSystem, mExisting) and
+    (mExisting.Library_ = ALibrary) and not Supersedes(mExisting, ALibrary) and
+    IncludesUnchanged(FFileSystem, mExisting) and
     (mExisting.UsagesIndexed or not WantsUsages(ALibrary)) and
     (not mExisting.Compact or (ALibrary and (FIndex.Budget > 0)));
 end;
@@ -631,13 +653,14 @@ var
 begin
   mIndex := FIndex;
   mFileName := AFileName;
-  // Ein anderer Thread hat die Datei eben gelesen: sein Ergebnis gilt, kein zweites Parsen.
+  // Ein anderer Thread hat die Datei eben gelesen: sein Ergebnis gilt, kein zweites Parsen, außer diese Fassung
+  // verdrängt seine (#3983).
   if not FInFlight.Claim(AFileName,
     function: Boolean
     var
       mExisting: TUnitIndex;
     begin
-      Result := mIndex.FindFile(mFileName, mExisting);
+      Result := mIndex.FindFile(mFileName, mExisting) and not Supersedes(mExisting, ALibrary);
     end) then
   begin
     Exit(True);
@@ -739,7 +762,7 @@ begin
   mPending := TQueue<string>.Create;
   mSeen := TDictionary<string, Boolean>.Create;
   try
-    SeedReferenced(FIndex, mPending, mSeen);
+    SeedReferenced(mPending, mSeen);
     while (mPending.Count > 0) and not AResult.Cancelled do
     begin
       AResult.Cancelled := IsCancelled(ARun.Cancelled);
@@ -768,7 +791,7 @@ var
   mWatch: TStopwatch;
 begin
   AUses := nil;
-  if FIndex.FindUnit(AName, mExisting) then
+  if FIndex.FindUnit(AName, mExisting) and not Supersedes(mExisting, True) then
   begin
     Exit(False);
   end;
@@ -781,9 +804,10 @@ begin
     Exit(False);
   end;
   // Unter anderem Namen schon im Index, z. B. "Forms" als Vcl.Forms aus einem anderen Projekt
-  // der Gruppe: nicht neu einlesen. Sonst las jedes Projekt dieselben Units erneut (#647).
+  // der Gruppe: nicht neu einlesen. Sonst las jedes Projekt dieselben Units erneut (#647). Kleinere Defines lesen
+  // sie trotzdem neu (#3983).
   if not (FIndex.FindFile(mFileName, mExisting) and FFileSystem.FileStamp(mFileName, mStamp) and
-    (mStamp = mExisting.Stamp)) then
+    (mStamp = mExisting.Stamp) and not Supersedes(mExisting, True)) then
   begin
     if Assigned(AProgress) then
     begin
@@ -824,8 +848,10 @@ begin
     begin
       AResult.Cancelled := IsCancelled(ARun.Cancelled);
       // Schon da (anderes Projekt der Gruppe, über uses erreicht): Suchpfade und Bibliothek nicht noch einmal
-      // lesen. Projektdateien prüft IndexFile selbst (gleiche Defines, AlreadyIndexed).
-      if not AResult.Cancelled and (mProject or not FIndex.FindFile(AFiles[mIndex], mExisting)) then
+      // lesen, außer diese Fassung verdrängt die im Index (#3983). Projektdateien prüft IndexFile selbst
+      // (AlreadyIndexed).
+      if not AResult.Cancelled and (mProject or not FIndex.FindFile(AFiles[mIndex], mExisting) or
+        Supersedes(mExisting, AStage = TIndexStage.Library_)) then
       begin
         if Assigned(ARun.Progress) then
         begin

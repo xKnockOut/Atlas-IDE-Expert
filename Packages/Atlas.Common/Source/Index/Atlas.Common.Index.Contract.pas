@@ -211,8 +211,9 @@ type
     /// <summary>Nur interface-Symbole behalten, um das Speicherbudget einzuhalten (#185).</summary>
     Compact: Boolean;
     /// <summary>Defines, mit denen die Unit gelesen wurde; nur im Speicher, nicht im Cache. Ein weiteres Projekt
-    /// der Gruppe übernimmt eine Unit mit gleichem Stand und gleichem Schlüssel nicht noch einmal (Speicher
-    /// bei Projektgruppen). '' = unbekannt, dann wird sie neu übernommen.</summary>
+    /// der Gruppe übernimmt eine Unit mit gleichem Stand und gleichem oder ordinal kleinerem Schlüssel nicht noch
+    /// einmal; ein kleinerer Schlüssel ersetzt sie (#3983, TIndexBuilder.Supersedes). '' = unbekannt, dann wird sie
+    /// neu übernommen.</summary>
     DefinesKey: string;
     /// <summary>Eingebundene Include-Dateien (#264); ändert sich eine davon, wird die Unit neu eingelesen.</summary>
     Includes: TArray<string>;
