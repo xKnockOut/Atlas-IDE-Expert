@@ -142,7 +142,7 @@ begin
   Assert.AreEqual('', TAtlasNewCodeStatus.Reason(TAtlasNewCodeBlock.None), 'ohne Sperre kein Grund');
   for mBlock := Succ(Low(TAtlasNewCodeBlock)) to High(TAtlasNewCodeBlock) do
   begin
-    Assert.IsTrue(TAtlasNewCodeStatus.Reason(mBlock) <> '', 'Grund fehlt');
+    Assert.AreNotEqual('', TAtlasNewCodeStatus.Reason(mBlock), 'Grund fehlt');
   end;
 end;
 
