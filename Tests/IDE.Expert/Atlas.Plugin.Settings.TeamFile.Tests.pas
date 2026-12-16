@@ -74,7 +74,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Localization.Language;
+  Atlas.Plugin.Localization.Language,
+  Atlas.Tests.Lists;
 
 const
   cFileName = 'C:\Repo\App\.atlas';
@@ -82,27 +83,13 @@ const
 
 function ExistsIn(const APaths: array of string): TAtlasTeamFileExists;
 var
-  mPaths: TArray<string>;
-  mIndex: Integer;
+  mNames: TArray<string>;
 begin
-  SetLength(mPaths, Length(APaths));
-  for mIndex := 0 to High(APaths) do
-  begin
-    mPaths[mIndex] := APaths[mIndex];
-  end;
+  mNames := TTestLists.Copied(APaths);
   Result :=
     function(const APath: string): Boolean
-    var
-      Item: string;
     begin
-      for Item in mPaths do
-      begin
-        if SameText(Item, APath) then
-        begin
-          Exit(True);
-        end;
-      end;
-      Result := False;
+      Result := TTestLists.ContainsText(mNames, APath);
     end;
 end;
 

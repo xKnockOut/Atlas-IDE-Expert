@@ -77,7 +77,8 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.FlowMap,
   Atlas.IDE.Tracker.Issues.YouTrackFlow,
-  Atlas.IDE.Tracker.Issues.Contract.Flow;
+  Atlas.IDE.Tracker.Issues.Contract.Flow,
+  Atlas.Tests.Files;
 
 const
   cDelta = 0.001;
@@ -128,27 +129,10 @@ begin
   Result := True;
 end;
 
-/// <summary>Datei aus Tests\Data\YouTrack, gesucht ab dem Ordner des Testprogramms aufwärts.</summary>
+/// <summary>Datei aus Tests\Data\YouTrack.</summary>
 function Fixture(const AName: string): string;
-var
-  mDirectory, mFileName: string;
 begin
-  mDirectory := ExtractFileDir(ParamStr(0));
-  while mDirectory <> '' do
-  begin
-    mFileName := TPath.Combine(mDirectory, TPath.Combine('Tests', TPath.Combine('Data',
-      TPath.Combine('YouTrack', AName))));
-    if TFile.Exists(mFileName) then
-    begin
-      Exit(TFile.ReadAllText(mFileName, TEncoding.UTF8));
-    end;
-    if ExtractFileDir(mDirectory) = mDirectory then
-    begin
-      Break;
-    end;
-    mDirectory := ExtractFileDir(mDirectory);
-  end;
-  raise EFileNotFoundException.Create('Tests\Data\YouTrack\' + AName + ' nicht gefunden');
+  Result := TTestData.Fixture('YouTrack', AName);
 end;
 
 function Day(AMonth, ADay: Word): TDateTime;

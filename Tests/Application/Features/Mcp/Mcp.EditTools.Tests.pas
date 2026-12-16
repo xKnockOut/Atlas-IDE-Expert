@@ -86,18 +86,12 @@ uses
   Shell.Composition.Mcp,
   Mcp.Confirm,
   Mcp.EditTools,
+  Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;
 
 type
   /// <summary>Meldet jeden Bezeichner "Alt" mit der Korrektur "Neu".</summary>
   TRenameRule = class(TInterfacedObject, IRule)
-  public
-    function Descriptor: TRuleDescriptor;
-    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
-  end;
-
-  /// <summary>Meldet jeden Bezeichner "Alt" ohne Korrektur; nur Unterdrücken wird angeboten.</summary>
-  TNoFixRule = class(TInterfacedObject, IRule)
   public
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
@@ -133,26 +127,6 @@ begin
     begin
       mRange := TTextRange.Create(mToken.StartPos, mToken.EndPos);
       AReport.Add(mRange, 'Alt gefunden', [TRuleFix.Create('Alt durch Neu ersetzen', [TTextEdit.Create(mRange, 'Neu')])]);
-    end;
-  end;
-end;
-
-{ TNoFixRule }
-
-function TNoFixRule.Descriptor: TRuleDescriptor;
-begin
-  Result := TRuleDescriptor.Create('test-ohne', TRuleSeverity.Warning, 'Alt ohne Korrektur');
-end;
-
-procedure TNoFixRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
-var
-  mToken: TPascalToken;
-begin
-  for mToken in AContext.Tree.Tokens do
-  begin
-    if (mToken.Kind = TPascalTokenKind.Identifier) and SameText(mToken.Text, 'Alt') then
-    begin
-      AReport.Add(TTextRange.Create(mToken.StartPos, mToken.EndPos), 'Alt gefunden');
     end;
   end;
 end;
@@ -586,11 +560,11 @@ begin
     Assert.WillRaise(
       procedure
       begin
-        mEdit.ApplyCodeAction(ScopeWith(TNoFixRule.Create),
+        mEdit.ApplyCodeAction(ScopeWith(TMarkerRule.Create('test-ohne', 'Alt')),
           'U.pas', 4, 'test-ohne', False);
       end, EMcpToolError);
     Assert.IsFalse(Pos('lsp-ignore', mFiles.Files['U.pas']) > 0, 'nichts unterdrückt');
-    mEdit.ApplyCodeAction(ScopeWith(TNoFixRule.Create), 'U.pas', 4,
+    mEdit.ApplyCodeAction(ScopeWith(TMarkerRule.Create('test-ohne', 'Alt')), 'U.pas', 4,
       '"test-ohne" für diese Zeile unterdrücken', False);
     Assert.IsTrue(Pos('lsp-ignore: test-ohne', mFiles.Files['U.pas']) > 0, 'mit Titel unterdrückt');
   finally

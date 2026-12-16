@@ -46,30 +46,13 @@ implementation
 
 uses
   System.SysUtils,
-  System.IOUtils,
-  Atlas.Text.CrashReport;
+  Atlas.Text.CrashReport,
+  Atlas.Tests.Files;
 
-/// <summary>Bericht aus Tests\Data\CrashReports, gesucht ab dem Ordner des Testprogramms aufwärts.</summary>
+/// <summary>Datei aus Tests\Data\CrashReports.</summary>
 function Sample(const AName: string): string;
-var
-  mDirectory, mFileName: string;
 begin
-  mDirectory := ExtractFileDir(ParamStr(0));
-  while mDirectory <> '' do
-  begin
-    mFileName := TPath.Combine(mDirectory, TPath.Combine('Tests', TPath.Combine('Data',
-      TPath.Combine('CrashReports', AName))));
-    if TFile.Exists(mFileName) then
-    begin
-      Exit(TFile.ReadAllText(mFileName, TEncoding.UTF8));
-    end;
-    if ExtractFileDir(mDirectory) = mDirectory then
-    begin
-      Break;
-    end;
-    mDirectory := ExtractFileDir(mDirectory);
-  end;
-  raise EFileNotFoundException.Create('Tests\Data\CrashReports\' + AName + ' nicht gefunden');
+  Result := TTestData.Fixture('CrashReports', AName);
 end;
 
 procedure AssertFrame(const AFrame: TCrashFrame; const AUnit, ARoutine: string; ALine: Integer);

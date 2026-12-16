@@ -124,15 +124,16 @@ end;
 procedure TAccessAfterNegativeCheckTests.EveryProofOfEmptiness;
 begin
   // Count = 0, < 1, <= 0, 0 = Count, Length(A) = 0, A = nil, IsEmpty, not (Count > 0), not (Count <> 0), Count <> 0 im else.
-  Assert.AreEqual(1, Count(ListUnit('  if AList.Count < 1 then'#10'    mWert := AList[0];'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  if AList.Count <= 0 then'#10'    mWert := AList[0];'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  if 0 = AList.Count then'#10'    mWert := AList[0];'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  if Length(AItems) = 0 then'#10'    mWert := AItems[0];'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  if AItems = nil then'#10'    mWert := AItems[0];'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  if not (AList.Count > 0) then'#10'    mWert := AList[0];'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  if not (AList.Count <> 0) then'#10'    mWert := AList[0];'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  if AList.Count > 0 then'#10'    mZahl := 0'#10'  else'#10'    mWert := AList[0];'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  if (AName = '''') and (AList.Count = 0) then'#10'    mWert := AList[0];'#10)));
+  TRuleAssert.ReportsEach(TAccessAfterNegativeCheckRule.Create, [
+    ListUnit('  if AList.Count < 1 then'#10'    mWert := AList[0];'#10),
+    ListUnit('  if AList.Count <= 0 then'#10'    mWert := AList[0];'#10),
+    ListUnit('  if 0 = AList.Count then'#10'    mWert := AList[0];'#10),
+    ListUnit('  if Length(AItems) = 0 then'#10'    mWert := AItems[0];'#10),
+    ListUnit('  if AItems = nil then'#10'    mWert := AItems[0];'#10),
+    ListUnit('  if not (AList.Count > 0) then'#10'    mWert := AList[0];'#10),
+    ListUnit('  if not (AList.Count <> 0) then'#10'    mWert := AList[0];'#10),
+    ListUnit('  if AList.Count > 0 then'#10'    mZahl := 0'#10'  else'#10'    mWert := AList[0];'#10),
+    ListUnit('  if (AName = '''') and (AList.Count = 0) then'#10'    mWert := AList[0];'#10)], 1, '');
 end;
 
 procedure TAccessAfterNegativeCheckTests.ElseBranchAndEarlyExit;

@@ -31,29 +31,8 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Text.Json,
-  Atlas.Common.Architecture.FeatureCycles;
-
-function CasesFile: string;
-var
-  mDirectory: string;
-begin
-  mDirectory := ExtractFileDir(ParamStr(0));
-  while mDirectory <> '' do
-  begin
-    Result := TPath.Combine(mDirectory, TPath.Combine('Tests', TPath.Combine('Data',
-      TPath.Combine('Architecture', 'feature-cycles.json'))));
-    if TFile.Exists(Result) then
-    begin
-      Exit;
-    end;
-    if ExtractFileDir(mDirectory) = mDirectory then
-    begin
-      Break;
-    end;
-    mDirectory := ExtractFileDir(mDirectory);
-  end;
-  Result := '';
-end;
+  Atlas.Common.Architecture.FeatureCycles,
+  Atlas.Tests.Files;
 
 function VerdictName(AVerdict: TFeatureVerdict): string;
 begin
@@ -149,7 +128,7 @@ var
   mAnalysis: IFeatureCycles;
   mCount: Integer;
 begin
-  mFileName := CasesFile;
+  mFileName := TTestData.Path(TPath.Combine('Data', TPath.Combine('Architecture', 'feature-cycles.json')));
   Assert.AreNotEqual('', mFileName, 'Tests\Data\Architecture\feature-cycles.json nicht gefunden');
   mRoot := TJSONObject.ParseJSONValue(TFile.ReadAllText(mFileName, TEncoding.UTF8));
   try

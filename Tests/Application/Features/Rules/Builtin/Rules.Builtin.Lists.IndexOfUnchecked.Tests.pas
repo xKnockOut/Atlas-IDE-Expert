@@ -122,15 +122,16 @@ end;
 
 procedure TIndexOfUncheckedTests.EveryAccess;
 begin
-  Assert.AreEqual(1, Count(ListUnit('  mWert := AList[AList.IndexOf(AName)];'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  mWert := AList.Strings[AList.IndexOf(AName)];'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  AList.Strings[AList.IndexOf(AName)] := '''';'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  AList.Objects[AList.IndexOf(AName)] := AObj;'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  mWert := AGen.Items[AGen.IndexOf(AName)];'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  AList.Exchange(AList.IndexOf(AName), 0);'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  AList.Exchange(0, AList.IndexOf(AName));'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  AList.Move(AList.IndexOf(AName), 0);'#10)));
-  Assert.AreEqual(1, Count(ListUnit('  AList.Move(0, AList.IndexOf(AName));'#10)));
+  TRuleAssert.ReportsEach(TIndexOfUncheckedRule.Create, [
+    ListUnit('  mWert := AList[AList.IndexOf(AName)];'#10),
+    ListUnit('  mWert := AList.Strings[AList.IndexOf(AName)];'#10),
+    ListUnit('  AList.Strings[AList.IndexOf(AName)] := '''';'#10),
+    ListUnit('  AList.Objects[AList.IndexOf(AName)] := AObj;'#10),
+    ListUnit('  mWert := AGen.Items[AGen.IndexOf(AName)];'#10),
+    ListUnit('  AList.Exchange(AList.IndexOf(AName), 0);'#10),
+    ListUnit('  AList.Exchange(0, AList.IndexOf(AName));'#10),
+    ListUnit('  AList.Move(AList.IndexOf(AName), 0);'#10),
+    ListUnit('  AList.Move(0, AList.IndexOf(AName));'#10)], 1, 'Fall.pas');
 end;
 
 procedure TIndexOfUncheckedTests.VariableFollowsTheFirstUse;

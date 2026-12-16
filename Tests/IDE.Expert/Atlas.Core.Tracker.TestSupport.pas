@@ -83,6 +83,9 @@ function Issue(const AKey: string; ANumber: Integer; const ATitle: string): TAtl
 
 /// <summary>Namen der Abfragen, je mit Semikolon abgeschlossen.</summary>
 function QueryNames(const AQueries: TArray<TAtlasTrackerQuery>): string;
+/// <summary>Zustandsmaschine ab „In Bearbeitung“ (Feld 82-11) mit den benannten Ereignissen „Zur Prüfung geben“,
+/// „Zurückstellen“ und „Abbrechen“; ACancelId ist die Kennung von „Abbrechen“.</summary>
+function NamedRules(const ACancelId: string): TAtlasTrackerStateRules;
 
 implementation
 
@@ -261,6 +264,17 @@ begin
   begin
     Result := Result + mQuery.Name + ';';
   end;
+end;
+
+function NamedRules(const ACancelId: string): TAtlasTrackerStateRules;
+begin
+  Result := Default(TAtlasTrackerStateRules);
+  Result.StateMachine := True;
+  Result.FieldId := '82-11';
+  Result.Current := 'In Bearbeitung';
+  Result.Transitions := [TAtlasTrackerTransition.Create('review', 'Zur Prüfung geben'),
+    TAtlasTrackerTransition.Create('zurueckgestellt', 'Zurückstellen'),
+    TAtlasTrackerTransition.Create(ACancelId, 'Abbrechen')];
 end;
 
 end.
