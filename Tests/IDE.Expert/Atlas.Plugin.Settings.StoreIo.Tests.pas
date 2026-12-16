@@ -17,6 +17,8 @@ type
     [Test]
     procedure MessageListIgnoresFormerRegistryName;
     [Test]
+    procedure DocBrowserMembersIgnoresFormerRegistryName;
+    [Test]
     procedure ProblemsWindowOptions;
     /// <summary>Aktualisierung der Prüfung (problems.update, problems.liveDelayMs), Übernahme von problems.live.
     /// </summary>
@@ -422,7 +424,7 @@ begin
   // Fenster „Atlas-Doku“ (#2430).
   Assert.IsTrue(ASettings.HelpDocBrowser);
   Assert.IsFalse(ASettings.HelpDocBrowserLinkWithEditor);
-  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityPublic, ASettings.HelpDocBrowserVisibility);
+  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityAll, ASettings.HelpDocBrowserVisibility, 'alle Mitglieder');
   Assert.IsFalse(ASettings.DocBrowserWindowPlaced);
   Assert.IsFalse(ASettings.DocBrowserByFolder);
   Assert.IsTrue(ASettings.DiagnosticsEditionCheck);
@@ -688,7 +690,7 @@ begin
   ASettings.HelpSource := TAtlasPluginSettings.cHelpSourceLocal;
   ASettings.HelpDocBrowser := False;
   ASettings.HelpDocBrowserLinkWithEditor := True;
-  ASettings.HelpDocBrowserVisibility := TAtlasPluginSettings.cDocVisibilityAll;
+  ASettings.HelpDocBrowserVisibility := TAtlasPluginSettings.cDocVisibilityProtected;
   ASettings.DocBrowserWindowPlaced := True;
   ASettings.DocBrowserByFolder := True;
   ASettings.DiagnosticsEditionCheck := False;
@@ -960,7 +962,7 @@ begin
   Assert.AreEqual(TAtlasPluginSettings.cHelpSourceLocal, ALoaded.HelpSource);
   Assert.IsFalse(ALoaded.HelpDocBrowser);
   Assert.IsTrue(ALoaded.HelpDocBrowserLinkWithEditor);
-  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityAll, ALoaded.HelpDocBrowserVisibility);
+  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityProtected, ALoaded.HelpDocBrowserVisibility);
   Assert.IsTrue(ALoaded.DocBrowserWindowPlaced);
   Assert.IsTrue(ALoaded.DocBrowserByFolder);
   Assert.IsFalse(ALoaded.DiagnosticsEditionCheck);
@@ -1055,6 +1057,22 @@ begin
   mStore.WriteInteger('ProblemsMessageList', 1);
   mLoaded.Load(mStore);
   Assert.IsTrue(mLoaded.ProblemsMessageList, 'Neuer Name gilt');
+end;
+procedure TAtlasPluginSettingsTests.DocBrowserMembersIgnoresFormerRegistryName;
+var
+  mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  // Save schreibt alle Werte: Unter dem alten Namen steht bei fast allen Installationen die alte Vorgabe „public“.
+  mStore := TMemoryStore.Create;
+  mStore.WriteString('HelpDocBrowserVisibility', TAtlasPluginSettings.cDocVisibilityPublic);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityAll, mLoaded.HelpDocBrowserVisibility,
+    'HelpDocBrowserVisibility von vor der Vorgabe „alle“ bleibt unbeachtet');
+  mStore.WriteString('HelpDocBrowserMembers', TAtlasPluginSettings.cDocVisibilityPublished);
+  mLoaded.Load(mStore);
+  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityPublished, mLoaded.HelpDocBrowserVisibility, 'Neuer Name gilt');
 end;
 procedure TAtlasPluginSettingsTests.ProblemsWindowOptions;
 var

@@ -76,21 +76,21 @@ var
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
-  // Fenster „Atlas-Doku“ (#2430): an, ohne Verknüpfung, public; alles umstellbar.
+  // Fenster „Atlas-Doku“ (#2430): an, ohne Verknüpfung, alle Mitglieder; alles umstellbar.
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     Assert.IsTrue(CheckOf(mPage, 'HelpDocBrowser').Checked, 'Fenster an');
     Assert.IsFalse(CheckOf(mPage, 'HelpDocBrowserLinkWithEditor').Checked, 'nicht verknüpft');
-    Assert.AreEqual(1, ChoiceOf(mPage, 'HelpDocBrowserVisibility').Choice, 'public');
+    Assert.AreEqual(3, ChoiceOf(mPage, 'HelpDocBrowserMembers').Choice, 'alle');
     CheckOf(mPage, 'HelpDocBrowser').Checked := False;
     CheckOf(mPage, 'HelpDocBrowserLinkWithEditor').Checked := True;
-    ChoiceOf(mPage, 'HelpDocBrowserVisibility').Choice := 3;
+    ChoiceOf(mPage, 'HelpDocBrowserMembers').Choice := 1;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.HelpDocBrowser, 'abschaltbar');
     Assert.IsTrue(mSaved.HelpDocBrowserLinkWithEditor);
-    Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityAll, mSaved.HelpDocBrowserVisibility);
+    Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityPublic, mSaved.HelpDocBrowserVisibility);
   finally
     mPage.Free;
   end;

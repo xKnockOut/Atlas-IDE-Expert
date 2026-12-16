@@ -258,7 +258,9 @@ type
     HelpDocBrowser: Boolean;
     /// <summary>Auswahl im Fenster „Atlas-Doku“ folgt dem Cursor (#2430, help.docBrowser.linkWithEditor).</summary>
     HelpDocBrowserLinkWithEditor: Boolean;
-    /// <summary>Kleinste gezeigte Sichtbarkeit (#2430, help.docBrowser.visibility): cDocVisibility….</summary>
+    /// <summary>Kleinste gezeigte Sichtbarkeit (#2430, help.docBrowser.visibility): cDocVisibility…, Vorgabe alle.
+    /// Name in der Ablage HelpDocBrowserMembers: Unter dem früheren Namen HelpDocBrowserVisibility steht bei fast allen
+    /// Installationen die alte Vorgabe „public“, weil Save alle Werte schreibt; er gilt bewusst nicht mehr.</summary>
     HelpDocBrowserVisibility: string;
     /// <summary>Zustand: Das Fenster „Atlas-Doku“ wurde einmal rechts neben die Projektverwaltung gelegt
     /// (ui.docBrowserWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
@@ -433,7 +435,7 @@ begin
   Result.HelpSource := cHelpSourceOnline;
   Result.HelpDocBrowser := True;
   Result.HelpDocBrowserLinkWithEditor := False;
-  Result.HelpDocBrowserVisibility := cDocVisibilityPublic;
+  Result.HelpDocBrowserVisibility := cDocVisibilityAll;
   Result.DocBrowserWindowPlaced := False;
   Result.DocBrowserByFolder := False;
   Result.DiagnosticsEditionCheck := True;
@@ -483,8 +485,8 @@ begin
   UpdatesChannel := Choice(UpdatesChannel, ['stable', 'prerelease']);
   UpdatesNewModules := Choice(UpdatesNewModules, ['ask', 'install', 'skip']);
   HelpSource := Choice(HelpSource, [cHelpSourceOnline, cHelpSourceLocal]);
-  HelpDocBrowserVisibility := Choice(HelpDocBrowserVisibility, [cDocVisibilityPublic, cDocVisibilityPublished,
-    cDocVisibilityProtected, cDocVisibilityAll]);
+  HelpDocBrowserVisibility := Choice(HelpDocBrowserVisibility, [cDocVisibilityAll, cDocVisibilityPublic,
+    cDocVisibilityPublished, cDocVisibilityProtected]);
   ActivityBarMode := Choice(ActivityBarMode, [TAtlasActivityLayout.cToggle, TAtlasActivityLayout.cSwitch]);
   ActivityBarItems := TAtlasActivityLayout.Normalize(ActivityBarItems);
   WindowBarsHidden := TAtlasWindowBars.Normalize(WindowBarsHidden);
@@ -524,7 +526,7 @@ begin
   AIo.Text('HelpSource', HelpSource);
   AIo.Flag('HelpDocBrowser', HelpDocBrowser);
   AIo.Flag('HelpDocBrowserLinkWithEditor', HelpDocBrowserLinkWithEditor);
-  AIo.Text('HelpDocBrowserVisibility', HelpDocBrowserVisibility);
+  AIo.Text('HelpDocBrowserMembers', HelpDocBrowserVisibility);
   AIo.Flag('DocBrowserWindowPlaced', DocBrowserWindowPlaced);
   AIo.Flag('DocBrowserByFolder', DocBrowserByFolder);
   AIo.Flag('DiagnosticsEditionCheck', DiagnosticsEditionCheck);

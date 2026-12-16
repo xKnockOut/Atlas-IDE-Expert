@@ -11860,7 +11860,7 @@
       "x-captionEn": "Selection follows the cursor",
       "x-issue": "#2430"
     },
-    "HelpDocBrowserVisibility": {
+    "HelpDocBrowserMembers": {
       "type": "string",
       "enum": [
         "published",
@@ -11868,8 +11868,8 @@
         "protected",
         "all"
       ],
-      "default": "public",
-      "description": "Kleinste Sichtbarkeit der Mitglieder im Fenster „Atlas-Doku“: nur published, ab public, ab protected oder alle (auch private).",
+      "default": "all",
+      "description": "Kleinste Sichtbarkeit der Mitglieder im Fenster „Atlas-Doku“: nur published, ab public, ab protected oder alle (auch private, Vorgabe).",
       "x-key": "help.docBrowser.visibility",
       "x-area": "general",
       "x-page": "Allgemein",
