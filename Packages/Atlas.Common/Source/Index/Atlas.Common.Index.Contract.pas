@@ -210,7 +210,8 @@ type
     Library_: Boolean;
     /// <summary>Nur interface-Symbole behalten, um das Speicherbudget einzuhalten (#185).</summary>
     Compact: Boolean;
-    /// <summary>Defines, mit denen die Unit gelesen wurde; nur im Speicher, nicht im Cache. Ein weiteres Projekt
+    /// <summary>Defines, mit denen die Unit gelesen wurde; steht auch im Cache (#3983): Ein Eintrag mit anderem
+    /// Schlüssel taugt nicht (TIndexCacheMiss.Defines). Ein weiteres Projekt
     /// der Gruppe übernimmt eine Unit mit gleichem Stand und gleichem oder ordinal kleinerem Schlüssel nicht noch
     /// einmal; ein kleinerer Schlüssel ersetzt sie (#3983, TIndexBuilder.Supersedes). '' = unbekannt, dann wird sie
     /// neu übernommen.</summary>

@@ -158,8 +158,11 @@ var
 begin
   for mUnit in AGroup.Index.Units do
   begin
-    // Ohne DefinesKey: Er folgt aus .dproj/.optset/atlas.json (oben gestempelt), schwankt aber zwischen
-    // Laeufen, wenn eine Unit in mehreren Projekten mit verschiedenen Plattformen steckt.
+    // Ohne DefinesKey: Die Defines folgen aus .dproj/.optset/atlas.json (oben gestempelt). Bei gleicher Art
+    // (Projekt- oder Bibliotheks-Unit) steht seit #3983 fest die Fassung mit dem kleinsten Schlüssel im Index,
+    // und Caches liefern nur Einträge mit passendem Schlüssel. Ist eine Unit aber in einem Projekt Projekt-Unit
+    // und wird von einem anderen nur über uses erreicht, hängt bei parallelen Aufbauten ohne Scheduler (--check)
+    // weiter von der Reihenfolge ab, welche Art und damit welcher Schlüssel im Index steht.
     AParts.Add(mUnit.FileName + '|' + mUnit.Hash);
     for mIndex := 0 to High(mUnit.Includes) do
     begin

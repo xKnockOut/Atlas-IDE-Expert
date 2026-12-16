@@ -312,7 +312,7 @@ type
       AUnits: TDictionary<string, string>); static;
     /// <summary>Vergisst den Stand (kein Aufbau nutzt die Datei mehr).</summary>
     class procedure Forget(const AFileSystem: IIndexFileSystem; const AFileName: string); static;
-    /// <summary>Stand einer Unit: Zeitstempel und Prüfsumme.</summary>
+    /// <summary>Stand einer Unit: Zeitstempel, Prüfsumme und Defines-Schlüssel (#3983).</summary>
     class function StateOf(const AUnit: TUnitIndex): string; static;
   end;
 
@@ -433,7 +433,7 @@ end;
 
 class function TSharedCacheWrites.StateOf(const AUnit: TUnitIndex): string;
 begin
-  Result := IntToStr(AUnit.Stamp) + '|' + AUnit.Hash;
+  Result := IntToStr(AUnit.Stamp) + '|' + AUnit.Hash + '|' + AUnit.DefinesKey;
 end;
 
 { TSharedCacheHold }
@@ -654,7 +654,7 @@ begin
   inherited;
 end;
 
-/// <summary>Steht AUnit mit gleichem Stand (Zeitstempel, Prüfsumme) in AEntries? AByFile ordnet
+/// <summary>Steht AUnit mit gleichem Stand (Zeitstempel, Prüfsumme, Defines-Schlüssel) in AEntries? AByFile ordnet
 /// jedem Dateinamen (groß) seine Stelle in AEntries zu; linear wären es bei Tausenden
 /// Bibliotheks-Units Millionen Vergleiche.</summary>
 function ContainsUnit(const AEntries: TArray<TIndexCacheEntry>; AByFile: TDictionary<string, Integer>;
@@ -663,7 +663,8 @@ var
   mPosition: Integer;
 begin
   Result := AByFile.TryGetValue(AnsiUpperCase(AUnit.FileName), mPosition) and
-    (AEntries[mPosition].Header.Stamp = AUnit.Stamp) and (AEntries[mPosition].Header.Hash = AUnit.Hash);
+    (AEntries[mPosition].Header.Stamp = AUnit.Stamp) and (AEntries[mPosition].Header.Hash = AUnit.Hash) and
+    (AEntries[mPosition].Header.DefinesKey = AUnit.DefinesKey);
 end;
 
 function InSharedCache(const ARequest: TIndexRequest; const AFileName: string): Boolean;
@@ -778,8 +779,43 @@ begin
   end;
 end;
 
+/// <summary>Wurde AUnit mit den Defines von ARequest gelesen? Im mit der Gruppe geteilten Index kann die Fassung
+/// eines Projekts mit anderen Defines stehen (#3983); in die Caches dieses Projekts gehört sie nicht, sonst bekäme
+/// sie beim Lesen dessen Schlüssel.</summary>
+function ReadWithOwnDefines(const ARequest: TIndexRequest; const AUnit: TUnitIndex): Boolean;
+var
+  mDefines: TIndexFileDefines;
+begin
+  mDefines.Project := ARequest.Defines;
+  mDefines.LibraryDefines := ARequest.LibraryDefines;
+  mDefines.LibraryRoots := ARequest.LibraryRoots;
+  Result := AUnit.DefinesKey = mDefines.KeyOf(AUnit.FileName);
+end;
+
+/// <summary>Die Units aus AUnits, die mit den Defines von ARequest gelesen wurden (ReadWithOwnDefines).</summary>
+function OwnDefinesUnits(const ARequest: TIndexRequest; const AUnits: TArray<TUnitIndex>): TArray<TUnitIndex>;
+var
+  mList: TList<TUnitIndex>;
+  mUnit: TUnitIndex;
+begin
+  mList := TList<TUnitIndex>.Create;
+  try
+    for mUnit in AUnits do
+    begin
+      if ReadWithOwnDefines(ARequest, mUnit) then
+      begin
+        mList.Add(mUnit);
+      end;
+    end;
+    Result := mList.ToArray;
+  finally
+    mList.Free;
+  end;
+end;
+
 /// <summary>Verteilt AUnits auf die Caches: Bibliothek, Bibliothekspfad, Suchpfade, Projekt. Der Index ist mit
-/// anderen Projekten geteilt: in den Projekt-Cache nur die eigenen Units.</summary>
+/// anderen Projekten geteilt: in den Projekt-Cache nur die eigenen Units, in alle Caches nur die mit den eigenen
+/// Defines gelesenen (#3983).</summary>
 procedure SortUnits(const ARequest: TIndexRequest; const AUnits: TArray<TUnitIndex>;
   AProject, ASearch, ALibrary, ALibraryPath: TList<TUnitIndex>);
 var
@@ -794,6 +830,11 @@ begin
     mSearched := FileKeys(ARequest.SearchFiles, mOwn);
     for mUnit in AUnits do
     begin
+      // Fassung eines anderen Projekts: ein früher geschriebener eigener Eintrag bleibt (AddOthers).
+      if not ReadWithOwnDefines(ARequest, mUnit) then
+      begin
+        Continue;
+      end;
       mKey := AnsiUpperCase(mUnit.FileName);
       if mUnit.Library_ and InSharedCache(ARequest, mUnit.FileName) then
       begin
@@ -1003,6 +1044,7 @@ end;
 procedure TIndexCacheWriter.WriteCaches(AParsedTotal: Integer);
 var
   mParsed: Integer;
+  mUnits: TArray<TUnitIndex>;
 begin
   mParsed := AParsedTotal - FWrittenParsed;
   FWrittenParsed := AParsedTotal;
@@ -1019,9 +1061,13 @@ begin
     begin
       WriteSplit(mParsed);
     end
-    else if (mParsed > 0) or (Length(FCached) <> FIndex.UnitCount) then
+    else
     begin
-      WriteCache(False, FRequest.CacheFile, FIndex.Units);
+      mUnits := OwnDefinesUnits(FRequest, FIndex.Units);
+      if (mParsed > 0) or (Length(FCached) <> Length(mUnits)) then
+      begin
+        WriteCache(False, FRequest.CacheFile, mUnits);
+      end;
     end;
   finally
     TSharedCacheWrites.Leave;

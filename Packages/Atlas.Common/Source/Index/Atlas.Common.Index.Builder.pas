@@ -31,6 +31,10 @@
 //   Threads der Aufbauten. Größere Schlüssel lesen eine aktuelle Fassung nicht
 //   neu, kleinere ersetzen sie (Supersedes). Vorher galt für Projektdateien
 //   die zuletzt, für über uses erreichte Units die zuerst gelesene Fassung.
+//   Ein Cache-Eintrag taugt nur mit dem Defines-Schlüssel dieses Aufbaus
+//   (CacheFits): Gemeinsame Such- und Bibliotheks-Caches können die Fassung
+//   eines anderen Projekts enthalten; sie bekäme sonst den Schlüssel des
+//   lesenden Projekts.
 // - Läuft im aufrufenden Thread; den Hintergrund-Thread stellt die
 //   Komposition bereit.
 // - Jede Datei liest nur ein Thread zur selben Zeit (#1236): Fragen Aufbau und
@@ -56,8 +60,9 @@ uses
 type
   /// <summary>Warum der Builder eine Unit neu einlas statt aus dem Cache, für das Diagnoselog
   /// (sonst ist nicht zu sehen, warum ein Start Tausende Units neu liest): kein Eintrag, Datei geändert,
-  /// Include-Datei geändert, Verwendungen fehlen, kompakter Eintrag nicht verwendbar, Block beschädigt.</summary>
-  TIndexCacheMiss = (NoEntry, Changed, Includes, Usages, Compact, Damaged);
+  /// Include-Datei geändert, Verwendungen fehlen, kompakter Eintrag nicht verwendbar, Block beschädigt, mit anderen
+  /// Defines gelesen (#3983).</summary>
+  TIndexCacheMiss = (NoEntry, Changed, Includes, Usages, Compact, Damaged, Defines);
 
   TIndexBuildResult = record
     Parsed: Integer;
@@ -569,6 +574,13 @@ function TIndexBuilder.CacheFits(const AEntry: TIndexCacheEntry; ALibrary: Boole
   out AMiss: TIndexCacheMiss): Boolean;
 begin
   AMiss := TIndexCacheMiss.NoEntry;
+  // Mit anderen Defines gelesen, z. B. von einem anderen Projekt in einen gemeinsamen Cache (#3983).
+  Result := AEntry.Header.DefinesKey = FDefines.KeyOf(AEntry.Header.FileName);
+  if not Result then
+  begin
+    AMiss := TIndexCacheMiss.Defines;
+    Exit;
+  end;
   // Mit Includes kann sich das Ergebnis ändern, ohne dass die Unit sich ändert; ohne erfasste
   // Verwendungen taugt der Eintrag nicht, sobald sie gebraucht werden.
   Result := IncludesUnchanged(FFileSystem, AEntry.Header);
