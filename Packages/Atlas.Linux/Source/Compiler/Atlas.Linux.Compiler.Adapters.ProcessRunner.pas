@@ -32,6 +32,9 @@ implementation
 const
   /// <summary>Exit-Code eines über Cancel beendeten Prozesses.</summary>
   cCancelledExitCode = 1;
+  /// <summary>Exit-Code eines durch ein Signal beendeten Prozesses: 128 + Signalnummer (Shell).</summary>
+  cSignalExitBase = 128;
+  cSignalMask = $7F;
 
 { TProcessRunner }
 
@@ -111,6 +114,19 @@ begin
   AChild.CloseInput;
 end;
 
+/// <summary>Exit-Code des beendeten AChild; nach einem Signal 128 + Signalnummer wie in der Shell.</summary>
+function ExitCodeOf(AChild: TProcess): Integer;
+begin
+  // Nicht ExitCode: WaitOnExit legt schon den ausgewerteten Code ab (WaitProcess), und ExitCode wertet ihn ein
+  // zweites Mal als Status aus; jeder Code mit gesetzten unteren sieben Bits wäre dann 0 (#3990). ExitStatus ist
+  // der Code selbst, nach einem Signal dessen negativer Status.
+  Result := AChild.ExitStatus;
+  if Result < 0 then
+  begin
+    Result := cSignalExitBase + (-Result and cSignalMask);
+  end;
+end;
+
 function TProcessRunner.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
 var
   mChild: TProcess;
@@ -129,7 +145,7 @@ begin
     try
       ReadOutput(mChild, AOnLine);
       mChild.WaitOnExit;
-      Result := mChild.ExitCode;
+      Result := ExitCodeOf(mChild);
     finally
       FProcesses.Untrack(mChild);
     end;

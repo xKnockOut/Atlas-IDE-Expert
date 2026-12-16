@@ -1,0 +1,2 @@
+﻿### Tests
+- Linux-Adapter (Atlas.Linux): neue FPC-Tests für Prozessstart und Abbruch, Standard-Streams samt geschlossener Pipe als EJsonRpcPeerClosed, Debug-Ausgabe, Prozessinfo, Aufrufketten, Dateibeobachter (Nachsehen ohne inotify, neue Dateiliste, Fehler im Rückruf), Pfade ohne Verknüpfungen, Loopback-Socket (belegter Port, geschlossene Gegenseite), Prozessliste und Elternprozess-Beobachter (#3990)

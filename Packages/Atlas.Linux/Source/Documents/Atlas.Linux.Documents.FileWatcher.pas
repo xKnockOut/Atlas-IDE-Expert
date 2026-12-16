@@ -46,6 +46,10 @@ uses
   BaseUnix,
   Linux;
 
+const
+  /// <summary>FD_CLOEXEC aus fcntl.h; BaseUnix kennt den Namen nicht.</summary>
+  cCloseOnExec = 1;
+
 type
   /// <summary>Beobachter-Thread: inotify auf die Ordner des Trackers, Abgleich spätestens alle cPollMs.</summary>
   TWatchThread = class(TFileWatchThread<TEvent>)
@@ -133,11 +137,15 @@ function TWatchThread.OpenInotify: cint;
 var
   mDir: string;
 begin
+  // inotify_init1 der FPC-RTL ruft unter x86_64 den Syscall inotify_init ohne die Flags auf (#3990): Ohne
+  // O_NONBLOCK bliebe WaitForEvents nach der letzten Meldung in read hängen, und Destroy wartete auf den Thread.
   Result := inotify_init1(IN_NONBLOCK or IN_CLOEXEC);
   if Result < 0 then
   begin
     Exit;
   end;
+  FpFcntl(Result, F_SETFL, FpFcntl(Result, F_GETFL) or O_NONBLOCK);
+  FpFcntl(Result, F_SETFD, cCloseOnExec);
   for mDir in FTracker.Directories do
   begin
     inotify_add_watch(Result, PAnsiChar(UTF8String(mDir)),
