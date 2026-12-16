@@ -6902,8 +6902,6 @@ end;
 
 A handler on E: … raises a new exception with the text of the caught one (raise X.Create(… E.Message …), also CreateFmt and E.ToString) without passing E itself on. The class and call stack of the original exception are lost; error reports (madExcept, EurekaLog, JclDebug) only show the place of the rewrapping. Exception.RaiseOuterException(…) keeps E as InnerException, raise; re-raises unchanged. Silent when the handler uses RaiseOuterException or ThrowOuterException, passes E to a routine or to the new exception (own constructor with an inner exception), contains a logging call (Log…, …Log, …Logger…, OutputDebugString), inside anonymous methods and for handlers without a variable name. If the new class is Exception, the message says so as well and generic-exception-raised stays silent at that place. Medium confidence. No quick fix.
 
-Experimental: the rule runs only in the `strict` profile or when it gets a severity under `rules`.
-
 Flagged:
 
 ```pascal

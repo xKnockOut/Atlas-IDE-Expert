@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnExceptions: array[0..118] of string = (
+  cCatalogLinesEnExceptions: array[0..115] of string = (
     '{',
     '      "id": "empty-except",',
     '      "name": "Empty except block",',
@@ -134,10 +134,7 @@ const
     'aised stays silent at that place. Medium confidence. No quick fix.",',
     '      "bad": "except\n  on E: EFOpenError do\n    raise EConfigError.Create(''Konfiguration: '' + E.Message);\nend;",',
     '      "good": "except\n  on E: EFOpenError do\n    Exception.RaiseOuterException(EConfigError.Create(''Konfiguration''));\nend;",',
-    '      "safeFix": false,',
-    '      "profiles": [',
-    '        "strict"',
-    '      ]',
+    '      "safeFix": false',
     '    }');
 
 implementation
