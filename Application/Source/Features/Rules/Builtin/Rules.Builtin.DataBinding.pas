@@ -72,6 +72,7 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Localization.Texts,
+  Atlas.Text.PascalScan,
   Rules.Trees;
 
 {$SCOPEDENUMS ON}
@@ -268,15 +269,6 @@ begin
   Result := EndsText('Field', AObject.TypeName) and (AModel.Value(AObject, 'FieldName') <> '');
 end;
 
-function Unquote(const AValue: string): string;
-begin
-  Result := AValue;
-  if (Length(Result) >= 2) and (Result[1] = '''') and (Result[Length(Result)] = '''') then
-  begin
-    Result := StringReplace(Copy(Result, 2, Length(Result) - 2), '''''', '''', [rfReplaceAll]);
-  end;
-end;
-
 /// <summary>Persistentes Feld AFieldName des Datasets ADataSet; nil ohne.</summary>
 function FieldOf(AModel: TBindingModel; ADataSet: TDfmObject; const AFieldName: string): TDfmObject;
 var
@@ -284,7 +276,8 @@ var
 begin
   for mChild in ADataSet.Children do
   begin
-    if IsPersistentField(AModel, mChild) and SameText(Unquote(AModel.Value(mChild, 'FieldName')), AFieldName) then
+    if IsPersistentField(AModel, mChild) and
+      SameText(TPascalScan.Unquoted(AModel.Value(mChild, 'FieldName')), AFieldName) then
     begin
       Exit(mChild);
     end;
@@ -437,10 +430,10 @@ end;
 /// Verknüpfung (TLinkControlToField: DataSource, FieldName, Control); '' ohne.</summary>
 function BoundFieldName(AModel: TBindingModel; AControl: TDfmObject): string;
 begin
-  Result := Unquote(AModel.Value(AControl, 'DataField'));
+  Result := TPascalScan.Unquoted(AModel.Value(AControl, 'DataField'));
   if (Result = '') and (AModel.Value(AControl, 'Control') <> '') then
   begin
-    Result := Unquote(AModel.Value(AControl, 'FieldName'));
+    Result := TPascalScan.Unquoted(AModel.Value(AControl, 'FieldName'));
   end;
 end;
 
@@ -484,7 +477,7 @@ var
   mFieldName: string;
   mAnyBound, mBound, mShown: Boolean;
 begin
-  mFieldName := Unquote(AModel.Value(AField, 'FieldName'));
+  mFieldName := TPascalScan.Unquoted(AModel.Value(AField, 'FieldName'));
   mAnyBound := False;
   mBound := False;
   mShown := False;
@@ -574,7 +567,7 @@ begin
     end;
     for mControl in mModel.Objects do
     begin
-      mFieldName := Unquote(mModel.Value(mControl, 'DataField'));
+      mFieldName := TPascalScan.Unquoted(mModel.Value(mControl, 'DataField'));
       if mFieldName = '' then
       begin
         Continue;
@@ -630,11 +623,12 @@ begin
       begin
         Continue;
       end;
-      mKey := LowerCase(mModel.Value(mControl, 'DataSource') + '|' + Unquote(mModel.Value(mControl, 'DataField')));
+      mKey := LowerCase(mModel.Value(mControl, 'DataSource') + '|' +
+        TPascalScan.Unquoted(mModel.Value(mControl, 'DataField')));
       if mSeen.TryGetValue(mKey, mFirst) then
       begin
         AReport.Add(mModel.Anchor, cTexts[TDataBindingText.BothBound].Fmt([mFirst.Name, mControl.Name,
-          mModel.Value(mControl, 'DataSource'), Unquote(mModel.Value(mControl, 'DataField'))]));
+          mModel.Value(mControl, 'DataSource'), TPascalScan.Unquoted(mModel.Value(mControl, 'DataField'))]));
       end
       else
       begin

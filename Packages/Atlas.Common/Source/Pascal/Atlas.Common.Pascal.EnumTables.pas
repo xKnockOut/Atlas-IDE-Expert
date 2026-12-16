@@ -116,6 +116,7 @@ uses
   System.Character,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Pascal.StatementText,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.EnumTables.Repair;
 
@@ -242,13 +243,6 @@ begin
   Result := TEnumTableNames.ResourceName(ATypeName, AName, APrefix);
 end;
 
-function Contains(ANode: TSyntaxNode; const APosition: TTextPosition): Boolean;
-begin
-  Result := ((APosition.Line > ANode.StartPos.Line) or ((APosition.Line = ANode.StartPos.Line) and
-    (APosition.Character >= ANode.StartPos.Character))) and ((APosition.Line < ANode.EndPos.Line) or
-    ((APosition.Line = ANode.EndPos.Line) and (APosition.Character <= ANode.EndPos.Character)));
-end;
-
 /// <summary>Namen der Elemente; False bei festen Werten (a = 1) oder ohne Elemente.</summary>
 function PlainNames(AEnum: TSyntaxNode; out ANames: TArray<string>): Boolean;
 var
@@ -276,7 +270,7 @@ begin
   mDecl := ATree.Root.Search(
     function(ANode: TSyntaxNode): TSyntaxSearchStep
     begin
-      if not Contains(ANode, APosition) then
+      if not TStatementText.Encloses(ANode, APosition) then
       begin
         Exit(TSyntaxSearchStep.Skip);
       end;
@@ -354,7 +348,7 @@ begin
   Result := ATree.Root.Search(
     function(ANode: TSyntaxNode): TSyntaxSearchStep
     begin
-      if not Contains(ANode, mPosition) then
+      if not TStatementText.Encloses(ANode, mPosition) then
       begin
         Exit(TSyntaxSearchStep.Skip);
       end;
@@ -583,7 +577,7 @@ begin
   ATable := Default(TEnumTable);
   for mTable in Tables(ATree) do
   begin
-    if Contains(mTable.Decl, APosition) then
+    if TStatementText.Encloses(mTable.Decl, APosition) then
     begin
       ATable := mTable;
       Exit(True);

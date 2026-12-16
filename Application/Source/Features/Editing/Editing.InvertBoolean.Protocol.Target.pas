@@ -50,13 +50,6 @@ begin
     TIndexSymbolKind.Constant, TIndexSymbolKind.Property_, TIndexSymbolKind.Method, TIndexSymbolKind.Routine]);
 end;
 
-function Inside(const APosition: TTextPosition; const ARange: TTextRange): Boolean;
-begin
-  Result := ((ARange.StartPos.Line < APosition.Line) or ((ARange.StartPos.Line = APosition.Line) and
-    (ARange.StartPos.Character <= APosition.Character))) and ((APosition.Line < ARange.EndPos.Line) or
-    ((APosition.Line = ARange.EndPos.Line) and (APosition.Character <= ARange.EndPos.Character)));
-end;
-
 /// <summary>Deklaration aus dem Index der Datei, deren Name APosition enthält.</summary>
 function DeclarationAt(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
   const APosition: TTextPosition; var AResult: TResolvedSymbol): Boolean;
@@ -65,7 +58,7 @@ var
 begin
   for mSymbol in AResolver.ExtractedUnit(ATree, AFileName).Symbols do
   begin
-    if Inside(APosition, mSymbol.SelectionRange) then
+    if mSymbol.SelectionRange.Encloses(APosition) then
     begin
       AResult.Kind := TResolvedKind.Symbol;
       AResult.Name := mSymbol.Name;
@@ -111,8 +104,8 @@ var
 begin
   for mToken in ATree.Tokens do
   begin
-    if (mToken.Kind = TPascalTokenKind.Identifier) and Inside(APosition, TTextRange.Create(mToken.StartPos,
-      mToken.EndPos)) then
+    if (mToken.Kind = TPascalTokenKind.Identifier) and TTextRange.Create(mToken.StartPos,
+      mToken.EndPos).Encloses(APosition) then
     begin
       mFound := ParameterNode(ATree, mToken);
       if mFound = nil then

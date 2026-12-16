@@ -15,6 +15,8 @@ type
     [Test]
     procedure EnclosesIncludesEnd;
     [Test]
+    procedure EqualComparesBothEnds;
+    [Test]
     procedure AnyEnclosesChecksAllRanges;
     /// <summary>Touches: Überschneidung mit beiden Enden, in beide Richtungen gleich.</summary>
     [Test]
@@ -74,6 +76,18 @@ begin
   Assert.IsFalse(mRange.Contains(TTextPosition.Create(2, 3)), 'Contains schließt das Ende aus');
   Assert.IsFalse(mRange.Encloses(TTextPosition.Create(1, 3)));
   Assert.IsFalse(mRange.Encloses(TTextPosition.Create(2, 4)));
+end;
+
+procedure TTextRangeTests.EqualComparesBothEnds;
+var
+  mRange: TTextRange;
+begin
+  mRange := TTextRange.Create(1, 4, 2, 3);
+  Assert.IsTrue(mRange = TTextRange.Create(1, 4, 2, 3));
+  Assert.IsFalse(mRange = TTextRange.Create(0, 4, 2, 3), 'Startzeile');
+  Assert.IsFalse(mRange = TTextRange.Create(1, 5, 2, 3), 'Startspalte');
+  Assert.IsFalse(mRange = TTextRange.Create(1, 4, 3, 3), 'Endzeile');
+  Assert.IsFalse(mRange = TTextRange.Create(1, 4, 2, 2), 'Endspalte');
 end;
 
 procedure TTextRangeTests.AnyEnclosesChecksAllRanges;

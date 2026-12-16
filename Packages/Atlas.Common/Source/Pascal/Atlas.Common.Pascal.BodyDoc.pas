@@ -61,29 +61,8 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.Signatures,
+  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.XmlDoc;
-
-/// <summary>Erstes Token ab AOffset (Binärsuche); Length(ATokens) ohne.</summary>
-function FirstTokenFrom(const ATokens: TArray<TPascalToken>; AOffset: Integer): Integer;
-var
-  mLow, mHigh, mMiddle: Integer;
-begin
-  mLow := 0;
-  mHigh := Length(ATokens);
-  while mLow < mHigh do
-  begin
-    mMiddle := (mLow + mHigh) div 2;
-    if ATokens[mMiddle].Offset < AOffset then
-    begin
-      mLow := mMiddle + 1;
-    end
-    else
-    begin
-      mHigh := mMiddle;
-    end;
-  end;
-  Result := mLow;
-end;
 
 /// <summary>Token des Namens im Kopf der Routine ARoutine: das erste Bezeichner-Token mit dem Kurznamen.</summary>
 function NameTokenOf(const ATokens: TArray<TPascalToken>; ARoutine: TSyntaxNode): Integer;
@@ -92,7 +71,7 @@ var
   mName: string;
 begin
   mName := TTextNames.LastPart(ARoutine.Name);
-  for mIndex := FirstTokenFrom(ATokens, ARoutine.StartOffset) to High(ATokens) do
+  for mIndex := TokenFrom(ATokens, ARoutine.StartOffset) to High(ATokens) do
   begin
     if ATokens[mIndex].Offset >= ARoutine.EndOffset then
     begin

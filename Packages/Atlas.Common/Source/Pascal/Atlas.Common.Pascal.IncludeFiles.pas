@@ -45,16 +45,8 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
-  Atlas.Common.Documents.FileEncoding;
-
-function Unquote(const AName: string): string;
-begin
-  Result := Trim(AName);
-  if (Length(Result) >= 2) and (Result[1] = '''') and (Result[Length(Result)] = '''') then
-  begin
-    Result := Copy(Result, 2, Length(Result) - 2);
-  end;
-end;
+  Atlas.Common.Documents.FileEncoding,
+  Atlas.Text.PascalScan;
 
 { TIncludeFiles }
 
@@ -64,7 +56,7 @@ var
   mName, mDir: string;
 begin
   AFileName := '';
-  mName := Unquote(AName);
+  mName := TPascalScan.WithoutQuotes(AName);
   if mName = '' then
   begin
     Exit(False);
@@ -102,7 +94,7 @@ class function TIncludeFiles.FindInclude(const AName, AFromFile: string; const A
 var
   mName, mBaseDir: string;
 begin
-  mName := Unquote(AName);
+  mName := TPascalScan.WithoutQuotes(AName);
   mBaseDir := ExtractFileDir(AFromFile);
   if FindFile(mName, mBaseDir, ASearchPaths, AFileExists, AFileName) then
   begin

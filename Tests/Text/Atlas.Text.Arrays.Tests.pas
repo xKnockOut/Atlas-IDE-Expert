@@ -33,6 +33,10 @@ type
     procedure AddUniqueTextUsesSeen;
     [Test]
     procedure IndicesCountUp;
+    [Test]
+    procedure WithoutTextsDropsExcludedIgnoringCase;
+    [Test]
+    procedure SortTextsIgnoresCaseThenComparesExactly;
   end;
 
 implementation
@@ -175,6 +179,26 @@ begin
   Assert.AreEqual(0, mIndices[0]);
   Assert.AreEqual(2, mIndices[2]);
   Assert.AreEqual(0, Integer(Length(TTextArrays.Indices(0))));
+end;
+
+procedure TTextArraysTests.WithoutTextsDropsExcludedIgnoringCase;
+var
+  mRest: TArray<string>;
+begin
+  mRest := TTextArrays.WithoutTexts(TArray<string>.Create('Debug', 'release', 'Test', 'debug'),
+    TArray<string>.Create('DEBUG', 'Profile'));
+  Assert.AreEqual('release,Test', string.Join(',', mRest));
+  Assert.AreEqual(0, Integer(Length(TTextArrays.WithoutTexts(nil, TArray<string>.Create('a')))));
+  Assert.AreEqual('a,A', string.Join(',', TTextArrays.WithoutTexts(TArray<string>.Create('a', 'A'), nil)));
+end;
+
+procedure TTextArraysTests.SortTextsIgnoresCaseThenComparesExactly;
+var
+  mItems: TArray<string>;
+begin
+  mItems := TArray<string>.Create('beta', 'Alpha', 'alpha', 'Beta', 'gamma');
+  TTextArrays.SortTexts(mItems);
+  Assert.AreEqual('Alpha,alpha,Beta,beta,gamma', string.Join(',', mItems));
 end;
 
 initialization

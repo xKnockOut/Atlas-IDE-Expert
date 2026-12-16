@@ -48,18 +48,8 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.Plugin.Outline.TypeText;
-
-/// <summary>Name aus dem Argument von {$REGION}: ohne Anführungszeichen.</summary>
-function RegionName(const AArgument: string): string;
-begin
-  Result := AArgument;
-  if (Length(Result) >= 2) and (Result[1] = '''') and (Result[Length(Result)] = '''') then
-  begin
-    Result := Copy(Result, 2, Length(Result) - 2).Replace('''''', '''');
-  end;
-end;
+  Atlas.Plugin.Outline.TypeText,
+  Atlas.Text.PascalScan;
 
 /// <summary>Regionen aus den Direktiven; ohne {$ENDREGION} bis AEndLine.</summary>
 function RegionsOf(const ADirectives: TAtlasDirectives; AEndLine: Integer): TArray<TAtlasRegionMark>;
@@ -74,7 +64,7 @@ begin
   begin
     if mDirective.Name = 'REGION' then
     begin
-      mRegion.Name := RegionName(mDirective.Argument);
+      mRegion.Name := TPascalScan.Unquoted(mDirective.Argument);
       mRegion.Line := mDirective.Line;
       mRegion.Character := mDirective.Character;
       mRegion.EndLine := AEndLine;

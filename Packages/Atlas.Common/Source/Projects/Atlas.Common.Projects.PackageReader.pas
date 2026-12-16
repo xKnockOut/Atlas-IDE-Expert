@@ -75,21 +75,13 @@ implementation
 uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Pascal.TokenCursor;
+  Atlas.Common.Pascal.TokenCursor,
+  Atlas.Text.PascalScan;
 
 function IsWord(const AToken: TPascalToken; const AWord: string): Boolean;
 begin
   Result := ((AToken.Kind = TPascalTokenKind.Identifier) or (AToken.Kind = TPascalTokenKind.Keyword)) and
     SameText(AToken.Text, AWord);
-end;
-
-function Unquote(const AText: string): string;
-begin
-  Result := AText;
-  if (Length(Result) >= 2) and (Result[1] = '''') and (Result[Length(Result)] = '''') then
-  begin
-    Result := Copy(Result, 2, Length(Result) - 2).Replace('''''', '''');
-  end;
 end;
 
 /// <summary>Formular aus einem Kommentar: "{frmKunde}" → frmKunde, "{dmDaten: TDataModule}" → dmDaten und
@@ -160,7 +152,7 @@ begin
   begin
     if mToken.Kind = TPascalTokenKind.StringLiteral then
     begin
-      AState.Entry.Path := Unquote(mToken.Text);
+      AState.Entry.Path := TPascalScan.Unquoted(mToken.Text);
       AState.Entry.PathRange := TTextRange.Create(mToken.StartPos, mToken.EndPos);
     end
     else if (mToken.Kind = TPascalTokenKind.Comment) and (AState.Entry.Form = '') then

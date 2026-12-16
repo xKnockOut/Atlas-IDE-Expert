@@ -40,6 +40,12 @@ type
     /// <summary>Wie AddText für lange Listen: ASeen merkt die schon angehängten Namen (klein geschrieben).</summary>
     class procedure AddUniqueText(var AList: TArray<string>; ASeen: TDictionary<string, Boolean>;
       const AName: string); static;
+    /// <summary>AValues ohne die Texte, die in AExcluded vorkommen (ohne Groß-/Kleinschreibung); Reihenfolge und
+    /// Doppelte bleiben.</summary>
+    class function WithoutTexts(const AValues, AExcluded: TArray<string>): TArray<string>; static;
+    /// <summary>Sortiert AItems ohne Rücksicht auf Groß-/Kleinschreibung, bei Gleichstand genau (CompareStr), damit
+    /// die Reihenfolge immer dieselbe ist.</summary>
+    class procedure SortTexts(var AItems: TArray<string>); static;
   end;
 
 implementation
@@ -48,6 +54,39 @@ uses
   System.StrUtils;
 
 { TTextArrays }
+
+class function TTextArrays.WithoutTexts(const AValues, AExcluded: TArray<string>): TArray<string>;
+var
+  mValue, mExcluded: string;
+  mFound: Boolean;
+begin
+  Result := nil;
+  for mValue in AValues do
+  begin
+    mFound := False;
+    for mExcluded in AExcluded do
+    begin
+      mFound := mFound or SameText(mValue, mExcluded);
+    end;
+    if not mFound then
+    begin
+      Result := Result + [mValue];
+    end;
+  end;
+end;
+
+class procedure TTextArrays.SortTexts(var AItems: TArray<string>);
+begin
+  TArray.Sort<string>(AItems, TComparer<string>.Construct(
+    function(const ALeft, ARight: string): Integer
+    begin
+      Result := CompareText(ALeft, ARight);
+      if Result = 0 then
+      begin
+        Result := CompareStr(ALeft, ARight);
+      end;
+    end));
+end;
 
 class function TTextArrays.Same<T>(const A, B: TArray<T>): Boolean;
 var

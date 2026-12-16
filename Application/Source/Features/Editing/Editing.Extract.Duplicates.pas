@@ -360,12 +360,6 @@ begin
   end;
 end;
 
-function SameRange(const ALeft, ARight: TTextRange): Boolean;
-begin
-  Result := (ALeft.StartPos.Line = ARight.StartPos.Line) and (ALeft.StartPos.Character = ARight.StartPos.Character)
-    and (ALeft.EndPos.Line = ARight.EndPos.Line) and (ALeft.EndPos.Character = ARight.EndPos.Character);
-end;
-
 function IndexOfNode(const ANodes: TArray<TSyntaxNode>; ANode: TSyntaxNode): Integer;
 var
   mIndex: Integer;
@@ -406,7 +400,7 @@ begin
     mFound := False;
     for mLocal in ALocal do
     begin
-      mFound := mFound or (SameRange(mEdit.Range, mLocal.Range) and (mEdit.NewText = mLocal.NewText));
+      mFound := mFound or ((mEdit.Range = mLocal.Range) and (mEdit.NewText = mLocal.NewText));
     end;
     if not mFound then
     begin

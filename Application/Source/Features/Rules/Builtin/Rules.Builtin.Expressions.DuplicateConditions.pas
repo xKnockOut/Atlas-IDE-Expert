@@ -94,7 +94,6 @@ type
     FTypes: TDeclaredTypes;
     FScope: TTypedScope;
     FRoutines: TArray<string>;
-    function FirstToken(AOffset: Integer): Integer;
     function CallsFunction(ANode: TSyntaxNode): Boolean;
     function Key(ANode: TSyntaxNode): string;
     function Display(ANode: TSyntaxNode): string;
@@ -121,28 +120,6 @@ begin
   FReport := AReport;
 end;
 
-// Erstes Token ab AOffset (binäre Suche); Length(Tokens) ohne.
-function TDuplicateConditionScan.FirstToken(AOffset: Integer): Integer;
-var
-  mLo, mHi, mMiddle: Integer;
-begin
-  mLo := 0;
-  mHi := Length(FTokens);
-  while mLo < mHi do
-  begin
-    mMiddle := (mLo + mHi) div 2;
-    if FTokens[mMiddle].Offset < AOffset then
-    begin
-      mLo := mMiddle + 1;
-    end
-    else
-    begin
-      mHi := mMiddle;
-    end;
-  end;
-  Result := mLo;
-end;
-
 // Vergleichsschlüssel: Token ohne Kommentare, Bezeichner und Schlüsselwörter klein.
 function TDuplicateConditionScan.Key(ANode: TSyntaxNode): string;
 var
@@ -151,7 +128,7 @@ var
 begin
   mNode := TSyntaxNodes.Unparen(ANode);
   Result := '';
-  mIndex := FirstToken(mNode.StartOffset);
+  mIndex := TokenFrom(FTokens, mNode.StartOffset);
   while (mIndex <= High(FTokens)) and (FTokens[mIndex].Offset < mNode.EndOffset) do
   begin
     if not IsTrivia(FTokens[mIndex]) then

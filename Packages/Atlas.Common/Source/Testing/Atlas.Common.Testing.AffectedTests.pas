@@ -285,14 +285,6 @@ begin
     ARange.StartPos.Character;
 end;
 
-function RangeHas(const ARange: TTextRange; const APosition: TTextPosition): Boolean;
-begin
-  Result := ((ARange.StartPos.Line < APosition.Line) or
-    ((ARange.StartPos.Line = APosition.Line) and (ARange.StartPos.Character <= APosition.Character))) and
-    ((APosition.Line < ARange.EndPos.Line) or
-    ((APosition.Line = ARange.EndPos.Line) and (APosition.Character <= ARange.EndPos.Character)));
-end;
-
 function TAffectedSource.ChangeAt(ALine: Integer; const APlace: string): TAffectedChange;
 var
   mPosition: TTextPosition;
@@ -321,7 +313,7 @@ begin
     for mSymbol in FUnit.Symbols do
     begin
       // Symbole aus Include-Dateien tragen deren Zeilen.
-      if (mSymbol.FileName = '') and RangeHas(mSymbol.Range, mPosition) and
+      if (mSymbol.FileName = '') and mSymbol.Range.Encloses(mPosition) and
         (not mFound or (SpanSize(mSymbol.Range) < SpanSize(mBest.Range))) then
       begin
         mBest := mSymbol;

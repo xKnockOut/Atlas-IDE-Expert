@@ -99,7 +99,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Metrics.Calculator,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.RoutineSignatures,
@@ -199,13 +198,6 @@ begin
   end;
 end;
 
-function RangeHas(const ARange: TTextRange; const APosition: TTextPosition): Boolean;
-begin
-  Result := ((ARange.StartPos.Line < APosition.Line) or ((ARange.StartPos.Line = APosition.Line) and
-    (ARange.StartPos.Character <= APosition.Character))) and ((APosition.Line < ARange.EndPos.Line) or
-    ((APosition.Line = ARange.EndPos.Line) and (APosition.Character <= ARange.EndPos.Character)));
-end;
-
 /// <summary>Trägt die Typen der Unit in Types ein und zählt die Klassen.</summary>
 procedure CollectTypes(AUnit: TQueryUnit);
 var
@@ -247,7 +239,7 @@ begin
   // ist nur, was im Rumpf des Typs steht.
   Result := (mSymbol.Container = '') or (mSymbol.FileName <> '') or
     (AUnit.Types.TryGetValue(UpperCase(mSymbol.Container), mType) and
-    RangeHas(AUnit.Data.Symbols[mType].Range, mSymbol.Range.StartPos));
+    AUnit.Data.Symbols[mType].Range.Encloses(mSymbol.Range.StartPos));
 end;
 
 /// <summary>Zählt das deklarierte Mitglied ASymbol bei seinem Typ.</summary>

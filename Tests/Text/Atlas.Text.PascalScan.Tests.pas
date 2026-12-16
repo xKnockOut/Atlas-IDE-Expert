@@ -42,6 +42,10 @@ type
     [Test]
     procedure SearchGoesOnAfterOpenString;
     [Test]
+    procedure UnquotedHalvesDoubledQuotes;
+    [Test]
+    procedure WithoutQuotesTrimsAndKeepsDoubledQuotes;
+    [Test]
     [Category('Benchmark')]
     procedure ManyStringsStayLinear;
   end;
@@ -183,6 +187,24 @@ begin
   Assert.AreEqual(Integer(Length(cText)), TPascalScan.FindChar(cText, ';', 1));
   Assert.AreEqual(Integer(Pos('b;', cText)), TPascalScan.FindWord(cText, 'B', 1));
   Assert.AreEqual(3, TPascalScan.FirstOpen(cText));
+end;
+
+procedure TPascalScanTests.UnquotedHalvesDoubledQuotes;
+begin
+  Assert.AreEqual('it''s', TPascalScan.Unquoted('''it''''s'''));
+  Assert.AreEqual('', TPascalScan.Unquoted(''''''));
+  // Ohne Hochkomma an beiden Enden bleibt der Text, wie er ist (auch kein Trim).
+  Assert.AreEqual(' ''a'' ', TPascalScan.Unquoted(' ''a'' '));
+  Assert.AreEqual('''', TPascalScan.Unquoted(''''));
+  Assert.AreEqual('a''''b', TPascalScan.Unquoted('a''''b'));
+end;
+
+procedure TPascalScanTests.WithoutQuotesTrimsAndKeepsDoubledQuotes;
+begin
+  Assert.AreEqual('Pfad\Datei.inc', TPascalScan.WithoutQuotes('  ''Pfad\Datei.inc''  '));
+  Assert.AreEqual('a''''b', TPascalScan.WithoutQuotes('''a''''b'''));
+  Assert.AreEqual('Datei.inc', TPascalScan.WithoutQuotes(' Datei.inc '));
+  Assert.AreEqual('''', TPascalScan.WithoutQuotes(' '' '));
 end;
 
 /// <summary>Wie eine große .dpr: AEntries Einträge "Unit in 'Pfad'".</summary>

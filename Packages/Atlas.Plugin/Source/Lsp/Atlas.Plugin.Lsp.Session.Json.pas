@@ -182,6 +182,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Plugin.Lsp.Uris,
+  Atlas.Text.Columns,
   Atlas.Text.Json;
 
 { TLspSessionJson }
@@ -303,22 +304,9 @@ begin
 end;
 
 class function TLspSessionJson.IndexToColumn(const ALine: string; AIndex, ATabWidth: Integer): Integer;
-var
-  mIndex: Integer;
 begin
   // Wie ColumnToIndex: Tabs springen zur nächsten Tabulatorposition, hinter dem Zeilenende je Zeichen eine Spalte.
-  Result := 1;
-  for mIndex := 1 to AIndex do
-  begin
-    if (mIndex <= Length(ALine)) and (ALine[mIndex] = #9) and (ATabWidth > 0) then
-    begin
-      Result := ((Result - 1) div ATabWidth + 1) * ATabWidth + 1;
-    end
-    else
-    begin
-      Inc(Result);
-    end;
-  end;
+  Result := TTextColumns.ColumnOf(ALine, AIndex, ATabWidth);
 end;
 
 class function TLspSessionJson.ProjectFolders(const AProjects: TArray<string>): TJSONArray;

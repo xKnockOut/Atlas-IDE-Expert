@@ -767,13 +767,6 @@ begin
   end;
 end;
 
-function Contains(const ARange: TTextRange; const APos: TTextPosition): Boolean;
-begin
-  Result := ((APos.Line > ARange.StartPos.Line) or ((APos.Line = ARange.StartPos.Line) and
-    (APos.Character >= ARange.StartPos.Character))) and ((APos.Line < ARange.EndPos.Line) or
-    ((APos.Line = ARange.EndPos.Line) and (APos.Character <= ARange.EndPos.Character)));
-end;
-
 procedure TFormScan.Locate(const APos: TTextPosition; out AObject: TDfmObject; out AProperty: string);
 
   procedure Visit(AObj: TDfmObject);
@@ -781,7 +774,7 @@ procedure TFormScan.Locate(const APos: TTextPosition; out AObject: TDfmObject; o
     mChild: TDfmObject;
     mProp: TDfmProperty;
   begin
-    if not Contains(AObj.Range, APos) then
+    if not AObj.Range.Encloses(APos) then
     begin
       Exit;
     end;
@@ -789,7 +782,7 @@ procedure TFormScan.Locate(const APos: TTextPosition; out AObject: TDfmObject; o
     AProperty := '';
     for mProp in AObj.Properties do
     begin
-      if Contains(mProp.ValueRange, APos) or Contains(mProp.NameRange, APos) then
+      if mProp.ValueRange.Encloses(APos) or mProp.NameRange.Encloses(APos) then
       begin
         AProperty := mProp.Name;
       end;

@@ -21,6 +21,8 @@ type
     procedure SqlFromForm;
     [Test]
     procedure AssignedAndMissing;
+    [Test]
+    procedure QuotedEndFindsClosingChar;
   end;
 
 implementation
@@ -96,6 +98,18 @@ begin
   Assert.AreEqual('A|b', Joined(TSqlText.AssignedParams(cSource, 'Q')));
   Assert.AreEqual('C', Joined(TSqlText.AssignedParams(cSource, 'Ado')));
   Assert.AreEqual('C', Joined(TSqlText.Missing(['A', 'B', 'C'], TSqlText.AssignedParams(cSource, 'Q'))));
+end;
+
+procedure TSqlTextTests.QuotedEndFindsClosingChar;
+const
+  cSql = 'select [Kunden Nr], "Name", `Ort`, ''x'' from T';
+begin
+  Assert.AreEqual(Integer(Pos(']', cSql)), TSqlText.QuotedEnd(cSql, Pos('[', cSql)));
+  Assert.AreEqual(Integer(Pos('",', cSql)), TSqlText.QuotedEnd(cSql, Pos('"', cSql)));
+  Assert.AreEqual(Integer(Pos('`,', cSql)), TSqlText.QuotedEnd(cSql, Pos('`', cSql)));
+  Assert.AreEqual(Integer(Pos(''' from', cSql)), TSqlText.QuotedEnd(cSql, Pos('''', cSql)));
+  // Ohne schließendes Zeichen hinter dem Text.
+  Assert.AreEqual(Integer(Length('a [b') + 1), TSqlText.QuotedEnd('a [b', 3));
 end;
 
 initialization

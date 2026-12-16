@@ -38,6 +38,12 @@ type
     /// <summary>Position (ab 1) des Zeichens AChar ab AFrom außerhalb von Kommentaren und Zeichenketten; 0 ohne.
     /// </summary>
     class function FindChar(const AText: string; AChar: Char; AFrom: Integer): Integer; static;
+    /// <summary>Inhalt des Stringliterals AText ('…'), verdoppelte Hochkommas einfach; ohne Hochkomma an beiden
+    /// Enden AText unverändert.</summary>
+    class function Unquoted(const AText: string): string; static;
+    /// <summary>AText ohne Leerraum außen und ohne umschließende Hochkommas, verdoppelte bleiben (Dateinamen in
+    /// Anweisungen wie {$I 'Datei.inc'}).</summary>
+    class function WithoutQuotes(const AText: string): string; static;
   end;
 
 implementation
@@ -273,6 +279,30 @@ begin
     begin
       Result := mText[AIndex] = mChar;
     end);
+end;
+
+/// <summary>Steht an beiden Enden von AText ein Hochkomma (mindestens zwei Zeichen)?</summary>
+function IsQuoted(const AText: string): Boolean;
+begin
+  Result := (Length(AText) >= 2) and (AText[1] = '''') and (AText[Length(AText)] = '''');
+end;
+
+class function TPascalScan.Unquoted(const AText: string): string;
+begin
+  Result := AText;
+  if IsQuoted(Result) then
+  begin
+    Result := StringReplace(Copy(Result, 2, Length(Result) - 2), '''''', '''', [rfReplaceAll]);
+  end;
+end;
+
+class function TPascalScan.WithoutQuotes(const AText: string): string;
+begin
+  Result := Trim(AText);
+  if IsQuoted(Result) then
+  begin
+    Result := Copy(Result, 2, Length(Result) - 2);
+  end;
 end;
 
 end.

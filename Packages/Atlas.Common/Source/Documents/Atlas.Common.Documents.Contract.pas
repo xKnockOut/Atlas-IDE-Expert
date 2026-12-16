@@ -25,6 +25,8 @@ type
     EndPos: TTextPosition;
     constructor Create(const AStartPos, AEndPos: TTextPosition); overload;
     constructor Create(AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer); overload;
+    /// <summary>Gleicher Anfang und gleiches Ende.</summary>
+    class operator Equal(const A, B: TTextRange): Boolean;
     /// <summary>Liegt APosition im Bereich (StartPos einschließlich, EndPos ausschließlich)?</summary>
     function Contains(const APosition: TTextPosition): Boolean;
     /// <summary>Liegt APosition in einem der Bereiche ARanges (etwa den inaktiven Zweigen einer Unit)?</summary>
@@ -211,6 +213,11 @@ begin
     Result := Result + ' ' + ALines[mIndex];
   end;
   Result := Result + ' ' + Copy(ALines[EndPos.Line], 1, EndPos.Character);
+end;
+
+class operator TTextRange.Equal(const A, B: TTextRange): Boolean;
+begin
+  Result := (A.StartPos = B.StartPos) and (A.EndPos = B.EndPos);
 end;
 
 function TTextRange.Encloses(const APosition: TTextPosition): Boolean;

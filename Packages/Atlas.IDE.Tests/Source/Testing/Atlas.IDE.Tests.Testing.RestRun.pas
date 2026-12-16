@@ -35,6 +35,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Arrays,
   Atlas.Text.DUnitX.CommandLine;
 
 type
@@ -135,27 +136,6 @@ begin
   end;
 end;
 
-/// <summary>ANames ohne die Namen in AExcluded (ohne Groß-/Kleinschreibung).</summary>
-function Without(const ANames, AExcluded: TArray<string>): TArray<string>;
-var
-  mName, mOut: string;
-  mSkip: Boolean;
-begin
-  Result := nil;
-  for mName in ANames do
-  begin
-    mSkip := False;
-    for mOut in AExcluded do
-    begin
-      mSkip := mSkip or SameText(mName, mOut);
-    end;
-    if not mSkip then
-    begin
-      Result := Result + [mName];
-    end;
-  end;
-end;
-
 /// <summary>Namen aller Tests der Fixture ARef, einzeln (bei [TestCase] je Fall).</summary>
 function TestNames(const AUnits: TArray<TDUnitXUnit>; const ARef: TFixtureRef): TArray<string>;
 var
@@ -196,7 +176,7 @@ begin
   Result := nil;
   if not AExcluded.Whole[AIndex] then
   begin
-    Result := Without(TestNames(AUnits, ARefs[AIndex]), AExcluded.Tests);
+    Result := TTextArrays.WithoutTexts(TestNames(AUnits, ARefs[AIndex]), AExcluded.Tests);
   end;
 end;
 

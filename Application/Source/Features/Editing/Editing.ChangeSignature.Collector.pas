@@ -199,13 +199,6 @@ begin
   Result := EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, AMessage);
 end;
 
-function Within(const APosition: TTextPosition; const ARange: TTextRange): Boolean;
-begin
-  Result := ((ARange.StartPos.Line < APosition.Line) or ((ARange.StartPos.Line = APosition.Line) and
-    (ARange.StartPos.Character <= APosition.Character))) and ((APosition.Line < ARange.EndPos.Line) or
-    ((APosition.Line = ARange.EndPos.Line) and (APosition.Character <= ARange.EndPos.Character)));
-end;
-
 function TypeKey(const AName: string): string;
 begin
   Result := UpperCase(AName);
@@ -655,7 +648,7 @@ begin
   end;
   for mSymbol in mCurrent.Symbols do
   begin
-    if (mSymbol.Kind in cSignatureRoutineKinds) and Within(FSource.Position, mSymbol.SelectionRange) then
+    if (mSymbol.Kind in cSignatureRoutineKinds) and mSymbol.SelectionRange.Encloses(FSource.Position) then
     begin
       AFile := FSource.FileName;
       APosition := mSymbol.SelectionRange.StartPos;

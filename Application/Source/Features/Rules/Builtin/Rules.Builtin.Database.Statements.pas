@@ -42,6 +42,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Dfm.SqlText,
   Atlas.Text.Chars;
 
 const
@@ -101,23 +102,6 @@ begin
   end;
 end;
 
-/// <summary>Schließendes Zeichen des Literals oder Bezeichners ab AIndex; ohne Ende hinter dem Text.</summary>
-function QuotedEnd(const ASql: string; AIndex: Integer): Integer;
-var
-  mClose: Char;
-begin
-  mClose := ASql[AIndex];
-  if mClose = '[' then
-  begin
-    mClose := ']';
-  end;
-  Result := AIndex + 1;
-  while (Result <= Length(ASql)) and (ASql[Result] <> mClose) do
-  begin
-    Inc(Result);
-  end;
-end;
-
 function WordEnd(const ASql: string; AIndex: Integer): Integer;
 begin
   Result := AIndex;
@@ -152,12 +136,12 @@ begin
   else if mCh = '''' then
   begin
     AKind := TSqlTokenKind.Literal;
-    AEnd := QuotedEnd(ASql, AIndex);
+    AEnd := TSqlText.QuotedEnd(ASql, AIndex);
   end
   else if CharInSet(mCh, ['"', '[', '`']) then
   begin
     AKind := TSqlTokenKind.Quoted;
-    AEnd := QuotedEnd(ASql, AIndex);
+    AEnd := TSqlText.QuotedEnd(ASql, AIndex);
   end
   else if TTextChars.IsIdentChar(mCh) then
   begin

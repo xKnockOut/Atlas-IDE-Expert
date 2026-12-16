@@ -137,27 +137,6 @@ const
   /// <summary>Elemente zwischen zwei Blicken auf den Abbruch.</summary>
   cCancelStride = 256;
 
-function RelativePath(const ARoot, AFileName: string): string;
-var
-  mRoot, mPath: string;
-begin
-  mPath := StringReplace(AFileName, '\', '/', [rfReplaceAll]);
-  mRoot := StringReplace(ARoot, '\', '/', [rfReplaceAll]);
-  if (mRoot <> '') and (mRoot[Length(mRoot)] <> '/') then
-  begin
-    mRoot := mRoot + '/';
-  end;
-  if (mRoot <> '') and (mRoot <> '/') and SameText(Copy(mPath, 1, Length(mRoot)), mRoot) then
-  begin
-    Result := Copy(mPath, Length(mRoot) + 1, MaxInt);
-  end
-  else
-  begin
-    // Außerhalb der Wurzel (RTL, andere Laufwerke): der Pfad, wie er ist; "c:/Programme/…" las sich schlecht.
-    Result := AFileName;
-  end;
-end;
-
 { TCodeQueryEngine }
 
 class function TCodeQueryEngine.ShortName(const AName: string): string;
@@ -233,7 +212,7 @@ begin
       begin
         Continue;
       end;
-      FUnits.Add(TQueryUnit.Create(mData, RelativePath(FSource.Root, mData.FileName)));
+      FUnits.Add(TQueryUnit.Create(mData, TMetricsCollector.RelativePath(FSource.Root, mData.FileName)));
     end;
   finally
     mInScope.Free;
@@ -787,7 +766,7 @@ begin
     1:
       AValue := TQueryValue.OfText(AElement.Owner.Data.UnitName);
     2:
-      AValue := TQueryValue.OfText(RelativePath(FSource.Root, AElement.Location.FileName));
+      AValue := TQueryValue.OfText(TMetricsCollector.RelativePath(FSource.Root, AElement.Location.FileName));
     3:
       AValue := LineValue(AElement);
     4:
@@ -1105,7 +1084,7 @@ begin
   Result.Name := AElement.Name;
   Result.UnitName := AElement.Owner.Data.UnitName;
   Result.FileName := AElement.Location.FileName;
-  Result.Path := RelativePath(ARoot, Result.FileName);
+  Result.Path := TMetricsCollector.RelativePath(ARoot, Result.FileName);
   if AElement.IsUsage then
   begin
     Result.Range := AElement.Usage.Range;

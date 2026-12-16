@@ -242,12 +242,6 @@ begin
     TTextEdit.Create(mRange, AIndent + '  ' + AStub.Declaration + ALineBreak)];
 end;
 
-function SameRange(const A, B: TTextRange): Boolean;
-begin
-  Result := (A.StartPos.Line = B.StartPos.Line) and (A.StartPos.Character = B.StartPos.Character) and
-    (A.EndPos.Line = B.EndPos.Line) and (A.EndPos.Character = B.EndPos.Character);
-end;
-
 class function TInterfaceStubs.Merge(const AEdits: TArray<TTextEdit>): TArray<TTextEdit>;
 var
   mEdit: TTextEdit;
@@ -262,7 +256,7 @@ begin
     mFound := -1;
     for mIndex := 0 to High(Result) do
     begin
-      if SameRange(Result[mIndex].Range, mEdit.Range) then
+      if Result[mIndex].Range = mEdit.Range then
       begin
         mFound := mIndex;
         Break;

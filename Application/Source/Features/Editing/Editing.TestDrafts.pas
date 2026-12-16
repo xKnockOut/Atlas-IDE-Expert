@@ -148,6 +148,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
+  Atlas.Text.Arrays,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
@@ -402,25 +403,6 @@ begin
   Result := ASymbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Routine];
 end;
 
-/// <summary>Gleiche Parametertypen (Rumpf mit Parametern gegen Deklaration).</summary>
-function SameParamTypes(const AFirst, ASecond: TArray<string>): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := Length(AFirst) = Length(ASecond);
-  if not Result then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to High(AFirst) do
-  begin
-    if not SameText(AFirst[mIndex], ASecond[mIndex]) then
-    begin
-      Exit(False);
-    end;
-  end;
-end;
-
 /// <summary>Deklaration zum Rumpf ABody: erste Methode bzw. Routine gleichen Namens davor, bei Überladungen die mit
 /// denselben Parametertypen.</summary>
 function DeclarationOf(const AUnit: TUnitIndex; const ABody: TIndexSymbol): TIndexSymbol;
@@ -438,7 +420,7 @@ begin
     begin
       Continue;
     end;
-    if (Length(ABody.ParamTypes) = 0) or SameParamTypes(mSymbol.ParamTypes, ABody.ParamTypes) then
+    if (Length(ABody.ParamTypes) = 0) or TTextArrays.SameTexts(mSymbol.ParamTypes, ABody.ParamTypes) then
     begin
       Exit(mSymbol);
     end;
