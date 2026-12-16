@@ -46,6 +46,10 @@ type
     procedure ExtractsArchive;
     [Test]
     procedure OrdersSourceProjects;
+    /// <summary>Eigener Bau (Delphi 12): BPLs und ihre Maps ersetzen die des Release-Pakets; die Map des Linkers
+    /// ohne Versionsendung kommt unter dem Namen der BPL.</summary>
+    [Test]
+    procedure StagesBuiltBplsWithMaps;
     [Test]
     procedure SwapsAndRollsBack;
     [Test]
@@ -316,6 +320,30 @@ begin
     'Packages\Atlas.IDE.Contracts\Atlas.IDE.Contracts.dproj,' +
     'Packages\Atlas.IDE.Debugger\Atlas.IDE.Debugger.dproj,Packages\Atlas.IDE.Search\Atlas.IDE.Search.dproj',
     string.Join(',', mProjects));
+end;
+
+procedure TCommonUpdatesTests.StagesBuiltBplsWithMaps;
+const
+  cOut = 'C:\S\Output\Win32\Release\Bpl\';
+  cFiles = 'C:\F\Win32\';
+begin
+  FFake.Files.WriteText(cFiles + 'Atlas.IDE.Base370.bpl', 'alt');
+  FFake.Files.WriteText(cFiles + 'Atlas.IDE.Base370.map', 'alt');
+  FFake.Files.WriteText(cFiles + 'atlas.json', 'bleibt');
+  FFake.Files.WriteText(cOut + 'Atlas.IDE.Base290.bpl', 'base');
+  FFake.Files.WriteText(cOut + 'Atlas.IDE.Base.map', 'base map');
+  FFake.Files.WriteText(cOut + 'Atlas.IDE.Search290.bpl', 'search');
+  FFake.Files.WriteText(cOut + 'Atlas.IDE.Search290.map', 'search map');
+  FFake.Files.WriteText(cOut + 'Atlas.IDE.Help290.bpl', 'help');
+  TUpdateSourceBuild.Stage(FFake.System.Files, 'C:\S', 'Win32', 'C:\F');
+  Assert.IsFalse(FFake.Files.FileExists(cFiles + 'Atlas.IDE.Base370.bpl'));
+  Assert.IsFalse(FFake.Files.FileExists(cFiles + 'Atlas.IDE.Base370.map'));
+  Assert.AreEqual('bleibt', FFake.Files.ReadText(cFiles + 'atlas.json'));
+  Assert.AreEqual('base', FFake.Files.ReadText(cFiles + 'Atlas.IDE.Base290.bpl'));
+  Assert.AreEqual('base map', FFake.Files.ReadText(cFiles + 'Atlas.IDE.Base290.map'));
+  Assert.AreEqual('search map', FFake.Files.ReadText(cFiles + 'Atlas.IDE.Search290.map'));
+  Assert.IsTrue(FFake.Files.FileExists(cFiles + 'Atlas.IDE.Help290.bpl'));
+  Assert.IsFalse(FFake.Files.FileExists(cFiles + 'Atlas.IDE.Help290.map'), 'ohne Map nichts erfinden');
 end;
 
 procedure TCommonUpdatesTests.SwapsAndRollsBack;
