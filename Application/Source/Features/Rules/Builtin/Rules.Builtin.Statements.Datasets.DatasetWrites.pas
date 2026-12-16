@@ -42,6 +42,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
+  Rules.Builtin.Fixes.Shared,
   Rules.Builtin.Statements.Datasets.Shared,
   System.Generics.Collections;
 
@@ -74,7 +75,6 @@ type
     function IsReceiver(ANode, AParent: TSyntaxNode): Boolean;
     function Escapes(ANode: TSyntaxNode; const ADataSet: string; AFrom: Integer): Boolean;
     function UsesDataSet(ANode: TSyntaxNode; const ADataSet: string): Boolean;
-    function OwnLine(ANode: TSyntaxNode): Boolean;
     function PostFix(AStatement: TSyntaxNode; const ADataSet: string): TArray<TRuleFix>;
     function EndedElsewhere(ARoutine: TSyntaxNode; const ADataSet: string): Boolean;
     function IsOpenEdit(ANode, ARoutine: TSyntaxNode; out AName, AReceiver: string): Boolean;
@@ -238,15 +238,6 @@ begin
   end;
 end;
 
-function TDatasetEditWithoutPostScan.OwnLine(ANode: TSyntaxNode): Boolean;
-var
-  mRest: string;
-begin
-  mRest := Trim(Copy(FLines[ANode.EndPos.Line], ANode.EndPos.Character + 1, MaxInt));
-  Result := (Trim(Copy(FLines[ANode.StartPos.Line], 1, ANode.StartPos.Character)) = '') and
-    ((mRest = '') or (mRest = ';')) and (ANode.EndPos.Line < High(FLines));
-end;
-
 // Korrektur: die folgenden Anweisungen, die die Datenmenge benutzen, in try … Post … except Cancel; raise; end.
 function TDatasetEditWithoutPostScan.PostFix(AStatement: TSyntaxNode; const ADataSet: string): TArray<TRuleFix>;
 var
@@ -256,7 +247,7 @@ var
 begin
   Result := nil;
   mList := AStatement.Parent;
-  if (mList = nil) or not OwnLine(AStatement) then
+  if (mList = nil) or not StatementOnOwnLines(FLines, AStatement) then
   begin
     Exit;
   end;
@@ -270,7 +261,8 @@ begin
   end;
   mLast := mPosition;
   while (mLast + 1 < mList.ChildCount) and (mList[mLast + 1].Kind in [TSyntaxKind.AssignStatement,
-    TSyntaxKind.CallStatement]) and UsesDataSet(mList[mLast + 1], ADataSet) and OwnLine(mList[mLast + 1]) do
+    TSyntaxKind.CallStatement]) and UsesDataSet(mList[mLast + 1], ADataSet) and
+    StatementOnOwnLines(FLines, mList[mLast + 1]) do
   begin
     Inc(mLast);
   end;
@@ -484,7 +476,6 @@ type
     function NodeText(ANode: TSyntaxNode): string;
     function CallIn(ANode: TSyntaxNode; out AReceiver: string; out ACall, AMember: TSyntaxNode): string;
     function Calls(ANode: TSyntaxNode; const AReceiver, AMethod: string; AInExcept: Boolean): Boolean;
-    function OwnLine(ANode: TSyntaxNode): Boolean;
     function RollbackFix(AList: TSyntaxNode; APosition: Integer; const AReceiver: string;
       const APair: TTransactionPair): TArray<TRuleFix>;
     function PositionInList(AStatement: TSyntaxNode): Integer;
@@ -599,15 +590,6 @@ begin
   end;
 end;
 
-function TTransactionWithoutRollbackScan.OwnLine(ANode: TSyntaxNode): Boolean;
-var
-  mRest: string;
-begin
-  mRest := Trim(Copy(FLines[ANode.EndPos.Line], ANode.EndPos.Character + 1, MaxInt));
-  Result := (Trim(Copy(FLines[ANode.StartPos.Line], 1, ANode.StartPos.Character)) = '') and
-    ((mRest = '') or (mRest = ';')) and (ANode.EndPos.Line < High(FLines));
-end;
-
 // Korrektur: Anweisungen bis zum Commit in try … except Rollback; raise; end.
 function TTransactionWithoutRollbackScan.RollbackFix(AList: TSyntaxNode; APosition: Integer; const AReceiver: string;
   const APair: TTransactionPair): TArray<TRuleFix>;
@@ -633,13 +615,13 @@ begin
       Break;
     end;
   end;
-  if (mLast < 0) or not OwnLine(AList[APosition]) then
+  if (mLast < 0) or not StatementOnOwnLines(FLines, AList[APosition]) then
   begin
     Exit;
   end;
   for mIndex := APosition + 1 to mLast do
   begin
-    if not OwnLine(AList[mIndex]) then
+    if not StatementOnOwnLines(FLines, AList[mIndex]) then
     begin
       Exit;
     end;

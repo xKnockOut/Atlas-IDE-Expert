@@ -90,7 +90,6 @@ type
     procedure VisitWith(ANode: TSyntaxNode);
     procedure VisitNode(ANode: TSyntaxNode);
     procedure Visit(ANode: TSyntaxNode);
-    procedure CollectRoutines(ANode: TSyntaxNode);
     function Indent(ANode: TSyntaxNode): string;
     function ListName(const AFacts: TStringListFacts): string;
     function SortedFix(const AFacts: TStringListFacts): TArray<TRuleFix>;
@@ -368,33 +367,6 @@ begin
   end;
 end;
 
-procedure TStringListUnsortedScan.CollectRoutines(ANode: TSyntaxNode);
-var
-  mPending: TStack<TSyntaxNode>;
-  mNode: TSyntaxNode;
-  mIndex: Integer;
-begin
-  // Iterativ (tiefe Bäume sprengen den Stapel nicht), Reihenfolge wie die frühere Rekursion (nach Start sortiert).
-  mPending := TStack<TSyntaxNode>.Create;
-  try
-    mPending.Push(ANode);
-    while mPending.Count > 0 do
-    begin
-      mNode := mPending.Pop;
-      if mNode.Kind = TSyntaxKind.RoutineDecl then
-      begin
-        FRoutines := FRoutines + [mNode];
-      end;
-      for mIndex := mNode.ChildCount - 1 downto 0 do
-      begin
-        mPending.Push(mNode[mIndex]);
-      end;
-    end;
-  finally
-    mPending.Free;
-  end;
-end;
-
 function TStringListUnsortedScan.Indent(ANode: TSyntaxNode): string;
 begin
   Result := StringOfChar(' ', ANode.StartPos.Character);
@@ -484,8 +456,7 @@ begin
   FLineBreak := TTextLines.LineBreakOf(FContext.Text);
   FKeys := nil;
   FFacts := nil;
-  FRoutines := nil;
-  CollectRoutines(FContext.Tree.Root);
+  FRoutines := TSyntaxNodes.OfKind(FContext.Tree.Root, TSyntaxKind.RoutineDecl);
   Visit(FContext.Tree.Root);
   for mIndex := 0 to High(FFacts) do
   begin

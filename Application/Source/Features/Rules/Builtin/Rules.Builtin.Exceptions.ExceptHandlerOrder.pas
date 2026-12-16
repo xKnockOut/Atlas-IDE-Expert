@@ -32,6 +32,7 @@ uses
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
+  Rules.Builtin.Fixes.Shared,
   Rules.Builtin.Exceptions.Shared;
 
 const
@@ -112,16 +113,6 @@ var
     Result := False;
   end;
 
-  // Steht der Handler allein auf seinen Zeilen (davor Einrückung, danach höchstens ";")?
-  function OwnLines(AHandler: TSyntaxNode): Boolean;
-  var
-    mRest: string;
-  begin
-    mRest := Trim(Copy(mLines[AHandler.EndPos.Line], AHandler.EndPos.Character + 1, MaxInt));
-    Result := (Trim(Copy(mLines[AHandler.StartPos.Line], 1, AHandler.StartPos.Character)) = '') and
-      ((mRest = '') or (mRest = ';')) and (AHandler.EndPos.Line < High(mLines));
-  end;
-
   // Korrektur: den speziellen Handler vor den allgemeinen verschieben.
   function MoveFix(AGeneral, ASpecial: TSyntaxNode): TArray<TRuleFix>;
   var
@@ -129,7 +120,8 @@ var
     mText: string;
   begin
     Result := nil;
-    if not OwnLines(AGeneral) or not OwnLines(ASpecial) or (AGeneral.EndPos.Line >= ASpecial.StartPos.Line) then
+    if not StatementOnOwnLines(mLines, AGeneral) or not StatementOnOwnLines(mLines, ASpecial) or
+      (AGeneral.EndPos.Line >= ASpecial.StartPos.Line) then
     begin
       Exit;
     end;

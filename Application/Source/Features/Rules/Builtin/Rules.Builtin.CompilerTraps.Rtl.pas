@@ -62,6 +62,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.LanguageFeatures,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
@@ -381,21 +382,6 @@ begin
     cTexts[TRtlTrapText.StreamTitle].Text);
 end;
 
-/// <summary>Hat der Kopf die Direktive AName?</summary>
-function HasDirective(AHeader: TSyntaxNode; const AName: string): Boolean;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to AHeader.ChildCount - 1 do
-  begin
-    if (AHeader[mIndex].Kind = TSyntaxKind.Directive) and SameText(AHeader[mIndex].Name, AName) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 /// <summary>Typname des ersten Typverweises unter ANode; '' ohne.</summary>
 function TypeNameOf(ANode: TSyntaxNode): string;
 var
@@ -415,7 +401,7 @@ var
   mParams: TSyntaxNode;
 begin
   Result := False;
-  if not SameText(LastPart(AHeader.Name), 'Write') or not HasDirective(AHeader, 'override') or
+  if not SameText(LastPart(AHeader.Name), 'Write') or not TSyntaxNodes.HasDirective(AHeader, ['override']) or
     not SameText(TypeNameOf(AHeader), 'Longint') then
   begin
     Exit;

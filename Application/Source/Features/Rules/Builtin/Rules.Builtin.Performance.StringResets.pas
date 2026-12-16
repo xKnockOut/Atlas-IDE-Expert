@@ -20,24 +20,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
-
-/// <summary>Kommt der Bezeichner AName in ANode vor?</summary>
-function MentionsName(ANode: TSyntaxNode; const AName: string): Boolean;
-var
-  mName: string;
-begin
-  mName := AName;
-  Result := ANode.Search(
-    function(AVisited: TSyntaxNode): TSyntaxSearchStep
-    begin
-      Result := TSyntaxSearchStep.Descend;
-      if (AVisited.Kind = TSyntaxKind.Identifier) and SameText(AVisited.Name, mName) then
-      begin
-        Result := TSyntaxSearchStep.Found;
-      end;
-    end) <> nil;
-end;
+  System.SysUtils,
+  Atlas.Common.Pascal.SyntaxNodes;
 
 /// <summary>Setzt ANode AName in jedem Fall neu, ohne den alten Wert zu lesen: AName := … ohne AName rechts, ein
 /// begin … end mit einer solchen Anweisung oder ein if mit else, das es in beiden Zweigen tut.</summary>
@@ -48,7 +32,7 @@ begin
   case ANode.Kind of
     TSyntaxKind.AssignStatement:
       Result := (ANode.ChildCount = 2) and (ANode[0].Kind = TSyntaxKind.Identifier) and
-        SameText(ANode[0].Name, AName) and not MentionsName(ANode[1], AName);
+        SameText(ANode[0].Name, AName) and not TSyntaxNodes.Mentions(ANode[1], AName);
     TSyntaxKind.Block:
       begin
         Result := False;

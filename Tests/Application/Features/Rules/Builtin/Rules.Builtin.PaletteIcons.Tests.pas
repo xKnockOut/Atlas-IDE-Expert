@@ -16,6 +16,8 @@ type
     [Test]
     procedure BrokenDataKeepsReadNames;
     [Test]
+    procedure DirectiveFileTakesFirstNameWithExtension;
+    [Test]
     procedure MissingIconReported;
     [Test]
     procedure IconPresentSilent;
@@ -146,6 +148,23 @@ begin
   SetLength(mData, Length(mData) - 3);
   Assert.AreEqual(1, Integer(Length(TResourceNames.Read(mData))));
   Assert.AreEqual(0, Integer(Length(TResourceNames.Read(TBytes.Create(1, 2, 3)))));
+end;
+
+procedure TPaletteIconTests.DirectiveFileTakesFirstNameWithExtension;
+var
+  mFileName: string;
+begin
+  Assert.IsTrue(TResourceNames.DirectiveFile('{$R *.dcr}', 'Comps', ['.dcr', '.res'], mFileName));
+  Assert.AreEqual('Comps.dcr', mFileName);
+  Assert.IsTrue(TResourceNames.DirectiveFile(' {$RESOURCE ''Bilder\a.res'' ''a.rc''} ', 'Comps', ['.dcr', '.res'],
+    mFileName));
+  Assert.AreEqual('Bilder\a.res', mFileName);
+  Assert.IsTrue(TResourceNames.DirectiveFile('{$R *.Windows.fmx MSWINDOWS}', 'Kunde', ['.dfm', '.fmx'], mFileName));
+  Assert.AreEqual('Kunde.Windows.fmx', mFileName);
+  Assert.IsFalse(TResourceNames.DirectiveFile('{$R *.dfm}', 'Comps', ['.dcr', '.res'], mFileName));
+  Assert.IsFalse(TResourceNames.DirectiveFile('{$R+}', 'Comps', ['.dcr', '.res'], mFileName));
+  Assert.IsFalse(TResourceNames.DirectiveFile('{$R *.res}', '', ['.dcr', '.res'], mFileName));
+  Assert.IsFalse(TResourceNames.DirectiveFile('{$I *.res}', 'Comps', ['.dcr', '.res'], mFileName));
 end;
 
 procedure TPaletteIconTests.MissingIconReported;

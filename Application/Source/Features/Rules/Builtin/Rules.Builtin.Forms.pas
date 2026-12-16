@@ -89,6 +89,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Arrays,
   Atlas.Common.Findings.Contract,
+  Rules.ResourceNames,
   Rules.Trees;
 
 {$SCOPEDENUMS ON}
@@ -217,39 +218,9 @@ end;
 
 class function TFormResourceMissingRule.FormResource(const ADirective, AUnitFile: string;
   out AFileName: string): Boolean;
-var
-  mText: string;
 begin
-  Result := False;
-  mText := Trim(ADirective);
-  if not (StartsText('{$R ', mText) or StartsText('{$RESOURCE ', mText)) or not EndsText('}', mText) then
-  begin
-    Exit;
-  end;
-  mText := Trim(Copy(mText, Pos(' ', mText) + 1, Length(mText) - Pos(' ', mText) - 1));
   // {$R 'a.dfm'} bzw. {$R *.Windows.fmx MSWINDOWS}: nur die erste Angabe.
-  if StartsText('''', mText) then
-  begin
-    mText := Copy(mText, 2, Pos('''', Copy(mText, 2, MaxInt)) - 1);
-  end
-  else if Pos(' ', mText) > 0 then
-  begin
-    mText := Copy(mText, 1, Pos(' ', mText) - 1);
-  end;
-  if not (EndsText('.dfm', mText) or EndsText('.fmx', mText)) then
-  begin
-    Exit;
-  end;
-  if StartsText('*', mText) then
-  begin
-    if AUnitFile = '' then
-    begin
-      Exit;
-    end;
-    mText := AUnitFile + Copy(mText, 2, MaxInt);
-  end;
-  AFileName := mText;
-  Result := True;
+  Result := TResourceNames.DirectiveFile(ADirective, AUnitFile, ['.dfm', '.fmx'], AFileName);
 end;
 
 /// <summary>Meldet eingebundene Formulardateien, die neben der Unit fehlen (wie F1026). AIncluded: ein {$R}

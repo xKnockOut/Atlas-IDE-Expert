@@ -85,6 +85,7 @@ uses
   Atlas.Common.Pascal.FlowSignatures,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.RoutineLocals,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.PureRoutines,
   Editing.Inlining.Syntax,
   Editing.Inlining.Method,
@@ -573,7 +574,7 @@ begin
   Result := False;
   for mIndex := 0 to Routine.ChildCount - 1 do
   begin
-    if (Routine[mIndex].Kind = TSyntaxKind.RoutineDecl) and TInlineSyntax.UsesName(Routine[mIndex], Name) then
+    if (Routine[mIndex].Kind = TSyntaxKind.RoutineDecl) and TSyntaxNodes.Mentions(Routine[mIndex], Name) then
     begin
       Result := True;
     end;
@@ -707,7 +708,7 @@ begin
   begin
     Result := cTexts[TInliningText.TheAssignmentIsInA].Text;
   end
-  else if TInlineSyntax.UsesName(Expression, Name) then
+  else if TSyntaxNodes.Mentions(Expression, Name) then
   begin
     Result := cTexts[TInliningText.TheExpressionContains].Text + Name;
   end;
@@ -748,7 +749,7 @@ begin
     begin
       for mName in ExprNames do
       begin
-        if TInlineSyntax.UsesName(mNode, mName.Name) then
+        if TSyntaxNodes.Mentions(mNode, mName.Name) then
         begin
           Result := True;
         end;

@@ -71,6 +71,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Semantics.Attributes,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.Testing.AreEqual,
@@ -121,7 +122,6 @@ type
     FRoutines: TArray<TSyntaxNode>;
     FPatterns: TArray<string>;
     FElsewhere: TAssertsElsewhere;
-    procedure CollectRoutines(ARoot: TSyntaxNode);
     function Token(APosition: Integer): TPascalToken;
     function IsWord(APosition: Integer): Boolean;
     /// <summary>Beginnt an APosition innerhalb von ABlock eine Punktkette (Bezeichner, nicht hinter einem Punkt)?
@@ -180,38 +180,7 @@ begin
   end;
   FPatterns := APatterns;
   FElsewhere := AElsewhere;
-  FRoutines := nil;
-  if ATree.Root <> nil then
-  begin
-    CollectRoutines(ATree.Root);
-  end;
-end;
-
-// Iterativ (tiefe Bäume sprengen den Stapel nicht).
-procedure TAssertSearch.CollectRoutines(ARoot: TSyntaxNode);
-var
-  mPending: TStack<TSyntaxNode>;
-  mNode: TSyntaxNode;
-  mIndex: Integer;
-begin
-  mPending := TStack<TSyntaxNode>.Create;
-  try
-    mPending.Push(ARoot);
-    while mPending.Count > 0 do
-    begin
-      mNode := mPending.Pop;
-      if mNode.Kind = TSyntaxKind.RoutineDecl then
-      begin
-        FRoutines := FRoutines + [mNode];
-      end;
-      for mIndex := mNode.ChildCount - 1 downto 0 do
-      begin
-        mPending.Push(mNode[mIndex]);
-      end;
-    end;
-  finally
-    mPending.Free;
-  end;
+  FRoutines := TSyntaxNodes.OfKind(ATree.Root, TSyntaxKind.RoutineDecl);
 end;
 
 function TAssertSearch.Token(APosition: Integer): TPascalToken;

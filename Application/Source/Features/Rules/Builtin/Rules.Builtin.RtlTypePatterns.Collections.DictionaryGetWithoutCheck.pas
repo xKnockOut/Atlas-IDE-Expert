@@ -24,6 +24,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.DeclaredTypes,
   Atlas.Common.Pascal.FormatStrings,
   Atlas.Common.Index.Contract,
@@ -45,21 +46,6 @@ const
 function DeclaredLocally(ARoutine: TSyntaxNode; const AName: string): Boolean;
 begin
   Result := RoutineDeclares(ARoutine, AName, [TSyntaxKind.VarDecl, TSyntaxKind.InlineVar, TSyntaxKind.Parameter]);
-end;
-
-/// <summary>Name des Dictionarys: X oder Self.X; sonst ''.</summary>
-function DictionaryName(ADict: TSyntaxNode): string;
-begin
-  Result := '';
-  if ADict.Kind = TSyntaxKind.Identifier then
-  begin
-    Result := ADict.Name;
-  end
-  else if (ADict.Kind = TSyntaxKind.MemberAccess) and (ADict.ChildCount = 1) and
-    (ADict[0].Kind = TSyntaxKind.Identifier) and SameText(ADict[0].Name, 'Self') then
-  begin
-    Result := ADict.Name;
-  end;
 end;
 
 /// <summary>TDictionary&lt;K, V&gt; bzw. TObjectDictionary&lt;K, V&gt;? AOpen ist die Stelle von "&lt;".</summary>
@@ -253,7 +239,7 @@ var
   mOpen: Integer;
 begin
   Result := '';
-  mName := DictionaryName(ADict);
+  mName := TSyntaxNodes.FieldName(ADict);
   if mName = '' then
   begin
     Exit;

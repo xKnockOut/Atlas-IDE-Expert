@@ -137,6 +137,7 @@ uses
   Rules.Builtin.Flow.HandleLeak.Handles in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.HandleLeak.Handles.pas',
   Rules.Builtin.Flow.NilResults in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.NilResults.pas',
   Rules.Builtin.Flow.OutParamRead in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.OutParamRead.pas',
+  Rules.Builtin.Fixes.Shared in 'Source\Features\Rules\Builtin\Rules.Builtin.Fixes.Shared.pas',
   Rules.Builtin.Flow.Shared in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.Shared.pas',
   Rules.Builtin.Flow.Paths in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.Paths.pas',
   Rules.Builtin.Flow.Uninitialized in 'Source\Features\Rules\Builtin\Rules.Builtin.Flow.Uninitialized.pas',
