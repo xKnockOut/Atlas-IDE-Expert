@@ -26,6 +26,10 @@ type
     /// <summary>Mit diesem Host entsteht die Stückliste eines Projekts auf der Platte.</summary>
     [Test]
     procedure HostBuildsSbomOfProjectOnDisk;
+    /// <summary>Der Host bringt den Netzzugriff für --vulnerabilities mit (curl, #3616); erzeugen startet nichts.
+    /// </summary>
+    [Test]
+    procedure HostBringsNetworkAccess;
   end;
 
 implementation
@@ -60,6 +64,15 @@ begin
   Assert.IsFalse(mFiles.FileExists(FProject.Path('gibt-es-nicht.dproj')));
   Assert.IsTrue(mFiles.FolderExists(FProject.Folder));
   mFiles := nil;
+end;
+
+procedure TShellSbomTests.HostBringsNetworkAccess;
+var
+  mHost: TCoreSbomHost;
+begin
+  mHost := TShellSbom.Host;
+  Assert.IsTrue(Assigned(mHost.Http));
+  Assert.IsNotNull(mHost.Http());
 end;
 
 procedure TShellSbomTests.HostBuildsSbomOfProjectOnDisk;

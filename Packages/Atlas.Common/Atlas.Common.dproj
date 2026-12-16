@@ -329,6 +329,10 @@
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Spdx.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Report.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Problems.pas"/>
+        <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Cvss.pas"/>
+        <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.KnownLibraries.pas"/>
+        <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Osv.pas"/>
+        <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Vulnerabilities.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Usage.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Root.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Contract.pas"/>

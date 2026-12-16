@@ -1,0 +1,185 @@
+﻿unit Atlas.Common.Sbom.KnownLibraries.Tests;
+
+// Tests der Paketkennungen für den Abgleich mit Schwachstellen-Datenbanken (#3616, Atlas.Common.Sbom.KnownLibraries):
+// mitgelieferte C-Bibliotheken (OpenSSL, SQLite, libpq, MySQL-Client) nach Dateiname und Dateiversion, Package-URLs
+// aus sbom.components und das Lebensende bekannter Fassungen ohne Updates.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TSbomKnownLibrariesTests = class
+  public
+    /// <summary>libeay32.dll 1.0.2.21: Die vierte Stelle ist der Buchstabe (u), der Tag OpenSSL_1_0_2u.</summary>
+    [Test]
+    procedure OpenSsl102LetterComesFromTheFourthPart;
+    /// <summary>Ab der 27. Ausgabe folgen zwei Buchstaben (1.0.2za); steht der Buchstabe schon da, bleibt er.
+    /// </summary>
+    [Test]
+    procedure OpenSslLettersBeyondZAndGivenLetters;
+    /// <summary>libssl-1_1-x64.dll und libcrypto-3-x64.dll: auch die Namen mit Architektur sind bekannt.</summary>
+    [Test]
+    procedure OpenSsl11And3ByFileName;
+    /// <summary>sqlite3.dll, libmysql.dll und libpq.dll mit ihren Tags; Groß- und Kleinschreibung zählt nicht.
+    /// </summary>
+    [Test]
+    procedure SqliteMysqlAndPostgresTags;
+    /// <summary>libpq vor Version 10 hat drei Stellen (REL9_6_20); ab 10 zählt die dritte Stelle der Dateiversion
+    /// (12.0.5 = 12.5).</summary>
+    [Test]
+    procedure PostgresVersionSchemes;
+    /// <summary>Eine Package-URL aus sbom.components geht mit der Version hinaus; hat sie schon eine, bleibt sie.
+    /// </summary>
+    [Test]
+    procedure PurlFromSettingsGetsTheVersion;
+    /// <summary>Unbekannte DLL, fehlende oder unlesbare Version und Bibliotheken ohne Package-URL: keine Kennung.
+    /// </summary>
+    [Test]
+    procedure UnknownOrVersionlessHasNoPackage;
+    /// <summary>OpenSSL 1.0.2 ist seit dem 01.01.2020 ohne öffentliche Updates.</summary>
+    [Test]
+    procedure OpenSsl102IsEndOfLife;
+    /// <summary>Das Lebensende gilt erst ab seinem Tag; Fassungen mit Updates und SQLite haben keins.</summary>
+    [Test]
+    procedure EndOfLifeDependsOnTheDate;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.DateUtils,
+  Atlas.Common.Sbom.Contract,
+  Atlas.Common.Sbom.KnownLibraries;
+
+function RuntimeLibrary(const AName, AVersion: string): TSbomComponent;
+begin
+  Result := Default(TSbomComponent);
+  Result.Kind := TSbomComponentKind.RuntimeLibrary;
+  Result.Name := AName;
+  Result.Version := AVersion;
+  Result.FileName := 'C:\Kasse\Win32\Release\' + AName;
+end;
+
+function PackageOf(const AComponent: TSbomComponent): TSbomPackageId;
+begin
+  Assert.IsTrue(TSbomKnownLibraries.TryIdentify(AComponent, Result), AComponent.Name + ' ' + AComponent.Version);
+end;
+
+/// <summary>Kennung als "Repository|Tag|Produkt Version" für knappe Vergleiche.</summary>
+function Described(const AComponent: TSbomComponent): string;
+var
+  mPackage: TSbomPackageId;
+begin
+  mPackage := PackageOf(AComponent);
+  Result := mPackage.Repository + '|' + mPackage.Tag + '|' + mPackage.Product + ' ' + mPackage.Version;
+end;
+
+function EndOfLifeAt(const AName, AVersion: string; ANow: TDateTime): TSbomEndOfLife;
+begin
+  Result := TSbomKnownLibraries.EndOfLife(PackageOf(RuntimeLibrary(AName, AVersion)), ANow);
+end;
+
+{ TSbomKnownLibrariesTests }
+
+procedure TSbomKnownLibrariesTests.OpenSsl102LetterComesFromTheFourthPart;
+begin
+  Assert.AreEqual('https://github.com/openssl/openssl|OpenSSL_1_0_2u|OpenSSL 1.0.2u',
+    Described(RuntimeLibrary('libeay32.dll', '1.0.2.21')));
+  Assert.AreEqual('https://github.com/openssl/openssl|OpenSSL_1_0_2|OpenSSL 1.0.2',
+    Described(RuntimeLibrary('ssleay32.dll', '1.0.2.0')));
+end;
+
+procedure TSbomKnownLibrariesTests.OpenSslLettersBeyondZAndGivenLetters;
+begin
+  Assert.AreEqual('https://github.com/openssl/openssl|OpenSSL_1_0_2za|OpenSSL 1.0.2za',
+    Described(RuntimeLibrary('libeay32.dll', '1.0.2.27')));
+  Assert.AreEqual('https://github.com/openssl/openssl|OpenSSL_1_0_2u|OpenSSL 1.0.2u',
+    Described(RuntimeLibrary('libeay32.dll', '1.0.2u')));
+  Assert.AreEqual('https://github.com/openssl/openssl|OpenSSL_1_0_2u|OpenSSL 1.0.2u',
+    Described(RuntimeLibrary('libeay32.dll', '1, 0, 2, 21')));
+end;
+
+procedure TSbomKnownLibrariesTests.OpenSsl11And3ByFileName;
+begin
+  Assert.AreEqual('https://github.com/openssl/openssl|OpenSSL_1_1_1w|OpenSSL 1.1.1w',
+    Described(RuntimeLibrary('libssl-1_1-x64.dll', '1.1.1.23')));
+  Assert.AreEqual('https://github.com/openssl/openssl|openssl-3.0.7|OpenSSL 3.0.7',
+    Described(RuntimeLibrary('libcrypto-3-x64.dll', '3.0.7.0')));
+  Assert.AreEqual('https://github.com/openssl/openssl|openssl-3.2.1|OpenSSL 3.2.1',
+    Described(RuntimeLibrary('libssl-3.dll', '3.2.1')));
+end;
+
+procedure TSbomKnownLibrariesTests.SqliteMysqlAndPostgresTags;
+begin
+  Assert.AreEqual('https://github.com/sqlite/sqlite|version-3.45.1|SQLite 3.45.1',
+    Described(RuntimeLibrary('SQLITE3.DLL', '3.45.1.0')));
+  Assert.AreEqual('https://github.com/mysql/mysql-server|mysql-5.7.30|MySQL 5.7.30',
+    Described(RuntimeLibrary('libmysql.dll', '5.7.30.0')));
+  Assert.AreEqual('https://github.com/postgres/postgres|REL_12_5|PostgreSQL 12.5',
+    Described(RuntimeLibrary('libpq.dll', '12.5')));
+end;
+
+procedure TSbomKnownLibrariesTests.PostgresVersionSchemes;
+begin
+  Assert.AreEqual('https://github.com/postgres/postgres|REL9_6_20|PostgreSQL 9.6.20',
+    Described(RuntimeLibrary('libpq.dll', '9.6.20')));
+  Assert.AreEqual('https://github.com/postgres/postgres|REL_12_5|PostgreSQL 12.5',
+    Described(RuntimeLibrary('libpq.dll', '12.0.5.20345')));
+end;
+
+procedure TSbomKnownLibrariesTests.PurlFromSettingsGetsTheVersion;
+var
+  mLibrary: TSbomComponent;
+  mPackage: TSbomPackageId;
+begin
+  mLibrary := Default(TSbomComponent);
+  mLibrary.Kind := TSbomComponentKind.Library_;
+  mLibrary.Name := 'SynEdit';
+  mLibrary.Version := '2.1.6';
+  mLibrary.Purl := 'pkg:github/pyscripter/synedit';
+  mPackage := PackageOf(mLibrary);
+  Assert.AreEqual('pkg:github/pyscripter/synedit@2.1.6', mPackage.Purl);
+  Assert.AreEqual('', mPackage.Repository + mPackage.Tag);
+  mLibrary.Purl := 'pkg:github/pyscripter/synedit@2.1.5';
+  Assert.AreEqual('pkg:github/pyscripter/synedit@2.1.5', PackageOf(mLibrary).Purl);
+end;
+
+procedure TSbomKnownLibrariesTests.UnknownOrVersionlessHasNoPackage;
+var
+  mPackage: TSbomPackageId;
+  mLibrary: TSbomComponent;
+begin
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('midas.dll', '27.0.0.0'), mPackage));
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libeay32.dll', ''), mPackage));
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('sqlite3.dll', 'unbekannt'), mPackage));
+  mLibrary := RuntimeLibrary('SynEdit', '');
+  mLibrary.Kind := TSbomComponentKind.Library_;
+  mLibrary.Purl := 'pkg:github/pyscripter/synedit';
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(mLibrary, mPackage), 'Package-URL ohne Version');
+end;
+
+procedure TSbomKnownLibrariesTests.OpenSsl102IsEndOfLife;
+var
+  mEnd: TSbomEndOfLife;
+begin
+  mEnd := EndOfLifeAt('libeay32.dll', '1.0.2.21', EncodeDate(2026, 12, 15));
+  Assert.AreEqual('OpenSSL 1.0.2', mEnd.Branch);
+  Assert.AreEqual('2020-01-01', FormatDateTime('yyyy-mm-dd', mEnd.Since));
+end;
+
+procedure TSbomKnownLibrariesTests.EndOfLifeDependsOnTheDate;
+begin
+  Assert.AreEqual('', EndOfLifeAt('libcrypto-3.dll', '3.0.7', EncodeDate(2026, 9, 7)).Branch);
+  Assert.AreEqual('OpenSSL 3.0', EndOfLifeAt('libcrypto-3.dll', '3.0.7', EncodeDate(2026, 9, 8)).Branch);
+  Assert.AreEqual('', EndOfLifeAt('libcrypto-3.dll', '3.5.1', EncodeDate(2026, 12, 15)).Branch);
+  Assert.AreEqual('', EndOfLifeAt('sqlite3.dll', '3.7.1', EncodeDate(2026, 12, 15)).Branch);
+  Assert.AreEqual('MySQL 5.7', EndOfLifeAt('libmysql.dll', '5.7.30', EncodeDate(2026, 12, 15)).Branch);
+  Assert.AreEqual('PostgreSQL 12', EndOfLifeAt('libpq.dll', '12.5', EncodeDate(2026, 12, 15)).Branch);
+  Assert.AreEqual('', EndOfLifeAt('libpq.dll', '16.2', EncodeDate(2026, 12, 15)).Branch);
+end;
+
+end.
