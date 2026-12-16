@@ -125,6 +125,7 @@ uses
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
+  Atlas.Text.Lines,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -231,31 +232,6 @@ type
     /// Ergebnis: ANode zählt als Anweisung der Zeile.</summary>
     function VisitStatement(ANode: TSyntaxNode; ALine: Integer): Boolean;
   end;
-
-function SingleLine(const AText: string): string;
-var
-  mIndex: Integer;
-  mSpace: Boolean;
-begin
-  Result := '';
-  mSpace := False;
-  for mIndex := 1 to Length(AText) do
-  begin
-    if CharInSet(AText[mIndex], [#9, #10, #13, ' ']) then
-    begin
-      mSpace := Result <> '';
-    end
-    else
-    begin
-      if mSpace then
-      begin
-        Result := Result + ' ';
-      end;
-      mSpace := False;
-      Result := Result + AText[mIndex];
-    end;
-  end;
-end;
 
 function IsPointerText(const AText: string): Boolean;
 var
@@ -488,7 +464,7 @@ end;
 
 function TCollector.TextOf(ANode: TSyntaxNode): string;
 begin
-  Result := SingleLine(Copy(FText, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset));
+  Result := TTextLines.CollapseSpace(Copy(FText, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset));
 end;
 
 function TCollector.FileText(const AFileName: string): string;
@@ -540,7 +516,7 @@ begin
   begin
     mText := Copy(mText, 1, mStop - 1);
   end;
-  Result := SingleLine(mText);
+  Result := TTextLines.CollapseSpace(mText);
 end;
 
 function TCollector.NamePositionOf(ANode: TSyntaxNode): TTextPosition;

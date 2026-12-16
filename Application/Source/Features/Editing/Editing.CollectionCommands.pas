@@ -39,6 +39,7 @@ uses
   Atlas.Common.Pascal.LanguageFeatures,
   Atlas.Common.Index.Contract,
   Editing.CommandSource,
+  Editing.ClassMembers,
   Editing.TypeCommands,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Arrays;
@@ -108,29 +109,6 @@ begin
   begin
     // Boolean und Aufzählungen über die Ordinalzahl.
     Result := 'Ord(%s) - Ord(%s)';
-  end;
-end;
-
-/// <summary>Implementierung von AClassName.AMethod in der Datei; nil ohne.</summary>
-function MethodNode(ASource: TCommandSource; const AClassName, AMethod: string): TSyntaxNode;
-var
-  mSection: TSyntaxNode;
-  mIndex: Integer;
-begin
-  Result := nil;
-  mSection := ASource.Tree.Root.FindChild(TSyntaxKind.ImplementationSection);
-  if mSection = nil then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mSection.ChildCount - 1 do
-  begin
-    if (mSection[mIndex].Kind = TSyntaxKind.RoutineDecl) and
-      SameText(mSection[mIndex].Name, AClassName + '.' + AMethod) and
-      (mSection[mIndex].FindChild(TSyntaxKind.Block) <> nil) then
-    begin
-      Exit(mSection[mIndex]);
-    end;
   end;
 end;
 
@@ -225,7 +203,7 @@ var
   mCreate, mLB: string;
 begin
   mCreate := Spec.Name + ' := ' + Spec.Construction + ';';
-  mConstructor := MethodNode(Source, ClassSymbol.Name, 'Create');
+  mConstructor := FindBody(Source, ClassSymbol.Name, 'Create');
   Result := mConstructor <> nil;
   if Result then
   begin
@@ -253,7 +231,7 @@ var
   mFree, mLB: string;
 begin
   mFree := Spec.Name + '.Free;';
-  mDestructor := MethodNode(Source, ClassSymbol.Name, 'Destroy');
+  mDestructor := FindBody(Source, ClassSymbol.Name, 'Destroy');
   if mDestructor <> nil then
   begin
     mLine := InheritedLine(Source, mDestructor);
