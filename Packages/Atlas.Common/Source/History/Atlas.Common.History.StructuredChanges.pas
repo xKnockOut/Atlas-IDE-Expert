@@ -235,31 +235,34 @@ end;
 procedure TChangeBuilder.CollectArrived(const ACommitUnits: TArray<TStructuredUnitText>);
 var
   mUnit: TStructuredUnitText;
-  mDiff: TStructuredDiffResult;
   mEntry: TStructuredEntry;
   mOldText: string;
   mPart: TArrivedPart;
+  mArrived: TList<TArrivedPart>;
 begin
-  FArrived := nil;
-  for mUnit in ACommitUnits do
-  begin
-    mOldText := mUnit.OldText;
-    if mOldText.Trim = '' then
+  mArrived := TList<TArrivedPart>.Create;
+  try
+    for mUnit in ACommitUnits do
     begin
-      mOldText := cEmptyUnit;
-    end;
-    mDiff := TStructuredDiff.Compare(mOldText, mUnit.NewText);
-    for mEntry in mDiff.Entries do
-    begin
-      if mEntry.State = TStructuredState.Added then
+      mOldText := mUnit.OldText;
+      if mOldText.Trim = '' then
       begin
-        mPart.FileName := mUnit.FileName;
-        mPart.Entry := mEntry;
-        mPart.Used := False;
-        SetLength(FArrived, Length(FArrived) + 1);
-        FArrived[High(FArrived)] := mPart;
+        mOldText := cEmptyUnit;
+      end;
+      for mEntry in TStructuredDiff.Compare(mOldText, mUnit.NewText).Entries do
+      begin
+        if mEntry.State = TStructuredState.Added then
+        begin
+          mPart.FileName := mUnit.FileName;
+          mPart.Entry := mEntry;
+          mPart.Used := False;
+          mArrived.Add(mPart);
+        end;
       end;
     end;
+    FArrived := mArrived.ToArray;
+  finally
+    mArrived.Free;
   end;
 end;
 
