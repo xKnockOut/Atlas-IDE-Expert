@@ -1338,6 +1338,8 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Forms.Dialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.HiddenQuery.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Forms.HiddenQuery.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.FillFrame.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Menus.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.BarCustomizer.pas"/>

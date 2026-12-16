@@ -244,6 +244,7 @@ uses
   Atlas.IDE.Tests.Testing.Slowdown,
   Atlas.IDE.Tests.Testing.AssertLine,
   Atlas.IDE.Tests.Testing.Stale,
+  Atlas.Text.Arrays,
   Atlas.Text.DUnitX.CommandLine;
 
 /// <summary>Reihenfolge der Testunits: nach Unitname, bei Gleichstand nach Datei (TArray.Sort ist nicht stabil).
@@ -818,26 +819,6 @@ begin
   end;
 end;
 
-/// <summary>ANames um AMore ergänzen, ohne doppelte (ohne Groß-/Kleinschreibung).</summary>
-procedure AddNames(var ANames: TArray<string>; const AMore: TArray<string>);
-var
-  mName, mKnown: string;
-  mFound: Boolean;
-begin
-  for mName in AMore do
-  begin
-    mFound := False;
-    for mKnown in ANames do
-    begin
-      mFound := mFound or SameText(mKnown, mName);
-    end;
-    if not mFound then
-    begin
-      ANames := ANames + [mName];
-    end;
-  end;
-end;
-
 class function TAtlasTestExplorer.RunNames(const AUnits: TArray<TAtlasTestUnitInput>;
   const ANodes: TArray<TAtlasTestNode>; const ASelected: TArray<Integer>): TArray<string>;
 var
@@ -862,12 +843,13 @@ begin
     begin
       for mFixture := 0 to High(mFound.Fixtures) do
       begin
-        AddNames(Result, TDUnitXCommandLine.RunNames(mFound, mFixture, -1, -1));
+        TTextArrays.AddMissingTexts(Result, TDUnitXCommandLine.RunNames(mFound, mFixture, -1, -1));
       end;
     end
     else
     begin
-      AddNames(Result, TDUnitXCommandLine.RunNames(mFound, mNode.FixtureIndex, mNode.TestIndex, mNode.CaseIndex));
+      TTextArrays.AddMissingTexts(Result,
+        TDUnitXCommandLine.RunNames(mFound, mNode.FixtureIndex, mNode.TestIndex, mNode.CaseIndex));
     end;
   end;
 end;

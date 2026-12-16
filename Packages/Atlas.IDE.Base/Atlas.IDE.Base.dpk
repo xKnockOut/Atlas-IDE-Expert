@@ -170,6 +170,7 @@ contains
   Atlas.Vcl.Controls.ZoomView in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ZoomView.pas',
   Atlas.Vcl.Controls.VirtualTree in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.VirtualTree.pas',
   Atlas.Vcl.Forms.Dialog in '..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Dialog.pas',
+  Atlas.Vcl.Forms.HiddenQuery in '..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.HiddenQuery.pas',
   Atlas.Vcl.Forms.Strings in '..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Strings.pas',
   Atlas.Vcl.Forms.FillFrame in '..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.FillFrame.pas',
   Atlas.Vcl.Images.Symbol in '..\Atlas.Vcl\Source\Images\Atlas.Vcl.Images.Symbol.pas',

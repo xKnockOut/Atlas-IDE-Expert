@@ -19,6 +19,9 @@ type
     class function Same<T>(const A, B: TArray<T>): Boolean; static;
     /// <summary>AValue an AList anhängen, wenn es nicht leer ist und ohne Groß-/Kleinschreibung noch fehlt.</summary>
     class procedure AddText(var AList: TArray<string>; const AValue: string); static;
+    /// <summary>Jeden Text aus AFrom an AList anhängen, der dort ohne Groß-/Kleinschreibung noch fehlt; die
+    /// Reihenfolge bleibt, ein leerer Text zählt wie jeder andere.</summary>
+    class procedure AddMissingTexts(var AList: TArray<string>; const AFrom: TArray<string>); static;
     /// <summary>Kommt AValue in AValues vor?</summary>
     class function ContainsInteger(const AValues: TArray<Integer>; AValue: Integer): Boolean; static;
     /// <summary>0, 1, …, ACount - 1; leer für ACount &lt;= 0.</summary>
@@ -85,6 +88,25 @@ begin
     end;
   end;
   AList := AList + [AValue];
+end;
+
+class procedure TTextArrays.AddMissingTexts(var AList: TArray<string>; const AFrom: TArray<string>);
+var
+  mText, mKnown: string;
+  mFound: Boolean;
+begin
+  for mText in AFrom do
+  begin
+    mFound := False;
+    for mKnown in AList do
+    begin
+      mFound := mFound or SameText(mKnown, mText);
+    end;
+    if not mFound then
+    begin
+      AList := AList + [mText];
+    end;
+  end;
 end;
 
 class function TTextArrays.ContainsInteger(const AValues: TArray<Integer>; AValue: Integer): Boolean;

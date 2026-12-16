@@ -36,6 +36,9 @@ type
     /// <summary>Reserviertes Wort von Delphi, das kein Bezeichner sein kann (ohne Rücksicht auf
     /// Groß-/Kleinschreibung)?</summary>
     class function IsReservedWord(const AName: string): Boolean; static;
+    /// <summary>Bezeichner nur aus ASCII-Buchstaben, Ziffern und _, nicht leer, ohne Ziffer vorn (Namen im
+    /// Formulartext; Umlaute und Punkte zählen nicht)?</summary>
+    class function IsAsciiIdentifier(const AName: string): Boolean; static;
     /// <summary>Folgt der letzte Teil von AName der Konvention für Interfaces (IFoo)?</summary>
     class function LooksLikeInterface(const AName: string): Boolean; static;
     /// <summary>Wie CompareText; bei Gleichstand entscheidet CompareStr (eindeutige Reihenfolge).</summary>
@@ -59,7 +62,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.Text.Chars;
 
 const
   // Reservierte Wörter von Delphi; Direktiven (read, index, default …) sind als Bezeichner erlaubt.
@@ -183,6 +187,24 @@ end;
 class function TTextNames.IsReservedWord(const AName: string): Boolean;
 begin
   Result := IndexText(AName, cReservedWords) >= 0;
+end;
+
+class function TTextNames.IsAsciiIdentifier(const AName: string): Boolean;
+var
+  mChar: Char;
+begin
+  if (AName = '') or CharInSet(AName[1], ['0'..'9']) then
+  begin
+    Exit(False);
+  end;
+  for mChar in AName do
+  begin
+    if not TTextChars.IsAsciiIdentChar(mChar) then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := True;
 end;
 
 class function TTextNames.LooksLikeInterface(const AName: string): Boolean;

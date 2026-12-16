@@ -23,8 +23,6 @@ type
     [Test]
     procedure ComponentsByInstance;
     [Test]
-    procedure IdentifierRules;
-    [Test]
     procedure EventAssignmentNeedsOnAndIdentifiers;
   end;
 
@@ -106,16 +104,6 @@ begin
   finally
     mOwner.Free;
   end;
-end;
-
-procedure TAtlasDesignerNamesTests.IdentifierRules;
-begin
-  Assert.IsTrue(TAtlasDesignerNames.IsIdentifier('edtName'));
-  Assert.IsTrue(TAtlasDesignerNames.IsIdentifier('_Feld2'));
-  Assert.IsFalse(TAtlasDesignerNames.IsIdentifier(''), 'leer');
-  Assert.IsFalse(TAtlasDesignerNames.IsIdentifier('2Feld'), 'Ziffer vorn');
-  Assert.IsFalse(TAtlasDesignerNames.IsIdentifier('Font.Name'), 'Punkt');
-  Assert.IsFalse(TAtlasDesignerNames.IsIdentifier('Größe'), 'Umlaut');
 end;
 
 procedure TAtlasDesignerNamesTests.EventAssignmentNeedsOnAndIdentifiers;

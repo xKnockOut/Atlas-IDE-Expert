@@ -1099,6 +1099,8 @@ uses
   Atlas.Vcl.Forms.Dialog in '..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Dialog.pas',
   Atlas.Vcl.Forms.Strings in '..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Strings.pas',
   Atlas.Vcl.Forms.Dialog.Tests in 'IDE.Expert\Atlas.Vcl.Forms.Dialog.Tests.pas',
+  Atlas.Vcl.Forms.HiddenQuery in '..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.HiddenQuery.pas',
+  Atlas.Vcl.Forms.HiddenQuery.Tests in 'IDE.Expert\Atlas.Vcl.Forms.HiddenQuery.Tests.pas',
   Atlas.Vcl.Forms.FillFrame in '..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.FillFrame.pas',
   Atlas.Vcl.Controls.Menus in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Menus.pas',
   Atlas.Vcl.Controls.BarCustomizer in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.BarCustomizer.pas',

@@ -26,6 +26,7 @@ uses
   System.UITypes,
   Vcl.Dialogs,
   Vcl.Clipbrd,
+  Atlas.Vcl.Forms.HiddenQuery,
   Atlas.IDE.Tracker.Issues.Hosting.CiLogin;
 
 { TAtlasTrackerPrompts }
@@ -57,7 +58,7 @@ end;
 
 function TAtlasTrackerPrompts.AskToken(const ATitle, ALabel: string; var AToken: string): Boolean;
 begin
-  Result := TAtlasCiLoginPrompt.AskToken(ATitle, ALabel, AToken);
+  Result := TAtlasHiddenQuery.Ask(ATitle, ALabel, AToken);
 end;
 
 function TAtlasTrackerPrompts.CopyText(const AText: string): Boolean;

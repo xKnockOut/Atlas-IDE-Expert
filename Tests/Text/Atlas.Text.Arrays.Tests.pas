@@ -18,6 +18,8 @@ type
     [Test]
     procedure AddTextSkipsEmptyAndDuplicates;
     [Test]
+    procedure AddMissingTextsKeepsOrderWithoutDuplicates;
+    [Test]
     procedure ContainsIntegerFindsValue;
     [Test]
     procedure ContainsAnyTextIgnoresCase;
@@ -80,6 +82,18 @@ begin
   Assert.AreEqual(2, Integer(Length(mList)));
   Assert.AreEqual('Alpha', mList[0]);
   Assert.AreEqual('Beta', mList[1]);
+end;
+
+procedure TTextArraysTests.AddMissingTextsKeepsOrderWithoutDuplicates;
+var
+  mList: TArray<string>;
+begin
+  mList := TArray<string>.Create('Alpha');
+  TTextArrays.AddMissingTexts(mList, TArray<string>.Create('ALPHA', 'Beta', '', 'beta', ''));
+  Assert.AreEqual(3, Integer(Length(mList)));
+  Assert.AreEqual('Alpha', mList[0]);
+  Assert.AreEqual('Beta', mList[1]);
+  Assert.AreEqual('', mList[2]);
 end;
 
 procedure TTextArraysTests.ContainsIntegerFindsValue;

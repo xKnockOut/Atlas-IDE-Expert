@@ -38,7 +38,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Designer.Forms.Names;
+  Atlas.IDE.Designer.Forms.Names,
+  Atlas.Text.Names;
 
 { TAtlasFormObject }
 
@@ -49,7 +50,7 @@ begin
   Result := AText <> '';
   for mPart in AText.Split(['.']) do
   begin
-    if not TAtlasDesignerNames.IsIdentifier(mPart) then
+    if not TTextNames.IsAsciiIdentifier(mPart) then
     begin
       Exit(False);
     end;
@@ -101,7 +102,7 @@ begin
   begin
     ATypeName := Trim(mRest);
   end;
-  Result := TAtlasDesignerNames.IsIdentifier(ATypeName) and ((AName = '') or TAtlasDesignerNames.IsIdentifier(AName));
+  Result := TTextNames.IsAsciiIdentifier(ATypeName) and ((AName = '') or TTextNames.IsAsciiIdentifier(AName));
 end;
 
 type

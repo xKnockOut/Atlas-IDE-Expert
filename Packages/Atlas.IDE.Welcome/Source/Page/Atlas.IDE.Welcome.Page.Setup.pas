@@ -123,6 +123,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.Arrays;
+
 { TAtlasWelcomeSetup }
 
 class function TAtlasWelcomeSetup.ShowCard(ASetupOn: Boolean; const AFacts: TAtlasSetupFacts): Boolean;
@@ -324,26 +327,6 @@ begin
   Inc(ATotal.UncertainDefineCount, APart.UncertainDefineCount);
 end;
 
-/// <summary>Makros aus AFrom an AList, die dort noch nicht stehen (ohne Groß-/Kleinschreibung).</summary>
-procedure AddMacros(var AList: TArray<string>; const AFrom: TArray<string>);
-var
-  mMacro, mKnown: string;
-  mSeen: Boolean;
-begin
-  for mMacro in AFrom do
-  begin
-    mSeen := False;
-    for mKnown in AList do
-    begin
-      mSeen := mSeen or SameText(mKnown, mMacro);
-    end;
-    if not mSeen then
-    begin
-      AList := AList + [mMacro];
-    end;
-  end;
-end;
-
 class function TAtlasWelcomeSetup.Combined(const AGroupProject: string; const AGroup: TAtlasProjectSetup;
   const AMembers: TArray<TAtlasSetupMember>; out AChecked: Integer): TAtlasProjectSetup;
 
@@ -392,7 +375,7 @@ begin
     AddAll(mMember, mMember.Setup.MissingUnits, Result.MissingUnits);
     AddAll(mMember, mMember.Setup.UndefinedDefines, Result.UndefinedDefines);
     AddAll(mMember, mMember.Setup.Hints, Result.Hints);
-    AddMacros(Result.SkippedMacros, mMember.Setup.SkippedMacros);
+    TTextArrays.AddMissingTexts(Result.SkippedMacros, mMember.Setup.SkippedMacros);
   end;
   // Erledigt erst, wenn jedes Projekt geprüft ist.
   Result.Checked := (Length(AMembers) > 0) and (AChecked = Length(AMembers));

@@ -41,6 +41,8 @@ type
     procedure SectionKeywords;
     [Test]
     procedure SameTypesFolderKeyRelativeTo;
+    [Test]
+    procedure AsciiIdentifierWithoutLeadingDigit;
   end;
 
 implementation
@@ -174,6 +176,16 @@ begin
     TTextNames.RelativeTo('Root', 'Root' + PathDelim + 'Src' + PathDelim + 'A.pas'));
   Assert.AreEqual('Anders' + PathDelim + 'A.pas', TTextNames.RelativeTo('Root', 'Anders' + PathDelim + 'A.pas'));
   Assert.AreEqual('A.pas', TTextNames.RelativeTo('', 'A.pas'));
+end;
+
+procedure TTextNamesTests.AsciiIdentifierWithoutLeadingDigit;
+begin
+  Assert.IsTrue(TTextNames.IsAsciiIdentifier('_Button1'));
+  Assert.IsTrue(TTextNames.IsAsciiIdentifier('x'));
+  Assert.IsFalse(TTextNames.IsAsciiIdentifier(''));
+  Assert.IsFalse(TTextNames.IsAsciiIdentifier('1Button'));
+  Assert.IsFalse(TTextNames.IsAsciiIdentifier('Form.Button'));
+  Assert.IsFalse(TTextNames.IsAsciiIdentifier('Größe'));
 end;
 
 initialization
