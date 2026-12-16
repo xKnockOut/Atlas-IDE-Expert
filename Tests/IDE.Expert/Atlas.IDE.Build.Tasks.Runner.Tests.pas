@@ -118,9 +118,9 @@ type
     /// <summary>F-13/F-16/F-24: Ohne Zustimmung startet nichts; die Frage kommt nach dem Compile-Ereignis, und nach
     /// „Nicht jetzt“ bzw. „Nie“ baut Atlas einmal neu, ohne die Aufgabe und ohne weitere Frage.</summary>
     [Test]
-    [TestCase('Nicht jetzt', 'NotNow')]
-    [TestCase('Nie', 'Never')]
-    procedure BeforeCompileWithoutConsentStartsNothing(AAnswer: TAtlasTaskTrustAnswer);
+    [TestCase('Nicht jetzt', 'False')]
+    [TestCase('Nie', 'True')]
+    procedure BeforeCompileWithoutConsentStartsNothing(ANever: Boolean);
     /// <summary>F-16: Keine Frage im Compile-Ereignis; nach „Erlauben“ baut Atlas neu.</summary>
     [Test]
     procedure BeforeCompileAsksAfterTheEventAndRebuilds;
@@ -877,7 +877,7 @@ begin
   end;
 end;
 
-procedure TAtlasTaskRunnerTests.BeforeCompileWithoutConsentStartsNothing(AAnswer: TAtlasTaskTrustAnswer);
+procedure TAtlasTaskRunnerTests.BeforeCompileWithoutConsentStartsNothing(ANever: Boolean);
 var
   mRunner: TAtlasTaskRunner;
   mReason: string;
@@ -885,7 +885,11 @@ var
   mRebuilds: Integer;
 begin
   WriteTask('check', 'block');
-  FTrustAnswer := AAnswer;
+  FTrustAnswer := TAtlasTaskTrustAnswer.NotNow;
+  if ANever then
+  begin
+    FTrustAnswer := TAtlasTaskTrustAnswer.Never;
+  end;
   mRebuilds := 0;
   mRunner := NewRunner;
   try
