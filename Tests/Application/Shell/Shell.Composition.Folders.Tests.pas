@@ -190,20 +190,27 @@ begin
   end;
 end;
 
+/// <summary>Windows-Pfad AWindowsPath mit dem Trenner der Plattform: Unter Linux kennt ExtractFileDir den
+/// Backslash nicht (#3990).</summary>
+function Native(const AWindowsPath: string): string;
+begin
+  Result := AWindowsPath.Replace('\', PathDelim);
+end;
+
 procedure TShellFoldersTests.PendingProjectsCoverFilesBelowRoot;
 var
   mPending: TShellPendingProjects;
 begin
   mPending := TShellPendingProjects.Create;
   try
-    Assert.IsFalse(mPending.Covers('C:\G\A\Haupt.pas'));
-    mPending.Add(Pending('C:\G\A', 'C:\G\A\A.dproj', 'gruppe'));
-    Assert.IsTrue(mPending.Covers('C:\G\A\Haupt.pas'));
+    Assert.IsFalse(mPending.Covers(Native('C:\G\A\Haupt.pas')));
+    mPending.Add(Pending(Native('C:\G\A'), Native('C:\G\A\A.dproj'), 'gruppe'));
+    Assert.IsTrue(mPending.Covers(Native('C:\G\A\Haupt.pas')));
     Assert.IsTrue(mPending.Covers('c:/g/a/Source/Teil.pas'));
-    Assert.IsFalse(mPending.Covers('C:\G\AB\Haupt.pas'));
-    Assert.IsFalse(mPending.Covers('C:\G\Haupt.pas'));
+    Assert.IsFalse(mPending.Covers(Native('C:\G\AB\Haupt.pas')));
+    Assert.IsFalse(mPending.Covers(Native('C:\G\Haupt.pas')));
     mPending.Clear;
-    Assert.IsFalse(mPending.Covers('C:\G\A\Haupt.pas'));
+    Assert.IsFalse(mPending.Covers(Native('C:\G\A\Haupt.pas')));
   finally
     mPending.Free;
   end;

@@ -5143,6 +5143,8 @@ uses
   Core.Linter.Check in '..\Application\Source\Core\Core.Linter.Check.pas',
   Core.Linter.Reports in '..\Application\Source\Core\Core.Linter.Reports.pas',
   Core.Linter.Parts.Tests in 'Application\Core\Core.Linter.Parts.Tests.pas',
+  Core.Linter.Fix.Tests in 'Application\Core\Core.Linter.Fix.Tests.pas',
+  Core.Linter.AffectedTests.Tests in 'Application\Core\Core.Linter.AffectedTests.Tests.pas',
   Core.Linter.DocCoverage.Tests in 'Application\Core\Core.Linter.DocCoverage.Tests.pas',
   Core.Linter.Sbom.Tests in 'Application\Core\Core.Linter.Sbom.Tests.pas',
   Core.Linter.ResolveAddress.Tests in 'Application\Core\Core.Linter.ResolveAddress.Tests.pas',

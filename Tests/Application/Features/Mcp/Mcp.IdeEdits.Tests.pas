@@ -40,7 +40,6 @@ type
 implementation
 
 uses
-  Winapi.Windows,
   System.Generics.Collections,
   System.SysUtils,
   System.IOUtils,

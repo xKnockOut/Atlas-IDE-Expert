@@ -447,6 +447,8 @@ Core.Compiler.Tests
 Core.CrashCases.Tests
 Core.Hotspots.Tests
 Core.Linter.Parts.Tests
+Core.Linter.Fix.Tests
+Core.Linter.AffectedTests.Tests
 Core.VersionControlChanges.Tests
 Core.Workspace.Indexing.Tests
 Core.Workspace.Tests
@@ -667,6 +669,7 @@ Shell.Composition.EditorCommands.Tests
 Shell.Composition.FeatureWiring.Tests
 Shell.Composition.FileChanges.Tests
 Shell.Composition.FileOptions.Tests
+Shell.Composition.Folders.Tests
 Shell.Composition.Ide.Tests
 Shell.Composition.IdeArea.Tests
 Shell.Composition.IndexArea.Tests
@@ -1123,6 +1126,8 @@ Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
 Mcp.BuildTools.Tests
 Mcp.CompilerMessageTools.Tests
+Mcp.IdeEdits.Tests
+Mcp.IdeBuilds.Tests
 Mcp.IdeInbox.Tests
 Mcp.IdeQuestions.Tests
 Mcp.Confirm.Tests
