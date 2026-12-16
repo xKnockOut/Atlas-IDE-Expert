@@ -214,7 +214,6 @@ begin
   try
     mWatcher.SetFiles([FFolder + 'alt.json']);
     mWatcher.SetFiles([FFolder + 'neu.json']);
-    // lsp-ignore: dunitx-fixed-sleep -- der Beobachter meldet nicht, wann er die neue Liste übernommen hat
     Sleep(2 * TFileWatcher.cSliceMs);
     TFile.WriteAllText(FFolder + 'alt.json', '{"alt": 1}');
     TFile.WriteAllText(FFolder + 'neu.json', '{"neu": 1}');
@@ -241,7 +240,6 @@ begin
     end, mKeep);
   try
     mWatcher.SetFiles([FFolder + 'a.json']);
-    // lsp-ignore: dunitx-fixed-sleep -- der Beobachter meldet nicht, wann er lauscht
     Sleep(2 * TFileWatcher.cSliceMs);
     TFile.WriteAllText(FFolder + 'a.json', '{"a": 1}');
     Assert.AreEqual<TWaitResult>(wrSignaled, mLogger.Signal.WaitFor(cWaitMs));

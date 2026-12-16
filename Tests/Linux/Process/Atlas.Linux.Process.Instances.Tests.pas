@@ -67,7 +67,7 @@ begin
   end;
 end;
 
-/// <summary>True, sobald APid beendet, aber noch nicht abgeholt ist (Zustand Z in /proc/<pid>/stat).</summary>
+/// <summary>True, sobald APid beendet, aber noch nicht abgeholt ist (Zustand Z in /proc/PID/stat).</summary>
 function WaitForZombie(APid: TPid): Boolean;
 var
   mWatch: TStopwatch;

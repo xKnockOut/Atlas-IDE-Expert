@@ -111,7 +111,6 @@ begin
       Assert.AreEqual(0, TInterlocked.CompareExchange(mCalls, 0, 0), 'reported while running');
       EndChild(mChild);
       Assert.AreEqual<TWaitResult>(wrSignaled, mExited.WaitFor(10 * TParentWatcher.cPollMs));
-      // lsp-ignore: dunitx-fixed-sleep -- eine zweite Meldung dürfte nach einem weiteren Takt kommen
       Sleep(2 * TParentWatcher.cPollMs);
     finally
       mWatcher.Free;

@@ -1,4 +1,5 @@
-﻿unit Atlas.Linux.Tests.Descriptors;
+﻿// lsp-ignore-file: unused-unit -- die Testunits nutzen die Unit nur unter {$IFDEF LINUX}
+unit Atlas.Linux.Tests.Descriptors;
 
 // Hilfen für die Linux-Tests (#3990): legt einen der Standard-Deskriptoren 0, 1 oder 2 für die Dauer eines Tests
 // auf eine Datei oder Pipe und stellt ihn danach wieder her. Unter Windows ist die Unit leer.
