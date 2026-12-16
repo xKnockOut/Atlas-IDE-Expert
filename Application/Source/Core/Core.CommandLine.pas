@@ -77,7 +77,7 @@
 //                         --format text oder json, --output
 //   --check-duplicates=structure
 //                         zusätzlich strukturgleiche Rümpfe (#3922): Kopien mit umbenannten lokalen Namen und
-//                         Parametern oder anderen Literalen, ab minTokens Token (Vorgabe 50); Ausgabe mit der
+//                         Parametern oder anderen Literalen, ab minTokens Token (Vorgabe 60); Ausgabe mit der
 //                         Zuordnung der Namen, dieselbe Baseline. --check-duplicates=identical ist die Vorgabe.
 //
 // CI-Prüfungen lokal (#3854), im Git-Repository des aktuellen Ordners:
