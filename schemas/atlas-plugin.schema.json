@@ -446,6 +446,15 @@
       "x-page": "Allgemein",
       "x-issue": "#516"
     },
+    "DiagnosticsMainThreadByModule": {
+      "type": "boolean",
+      "default": true,
+      "description": "Hauptthread-Zeit je Atlas-Modul messen: Dauer jedes Eintrags, Timer-Ereignisses und Notifier-Rückrufs eines Moduls, gesammelt über die letzten 60 s und seit Start (Summe, Anzahl, Spitzen ab 50 ms, häufigster und teuerster Eintrag), für den Reiter „Hauptthread je Modul“ im Fenster „Atlas-Diagnose“ und das Diagnosepaket; gespeichert werden nur Namen von Modulen und Methoden, Zeiten und Anzahlen; aus = keine Messung.",
+      "x-key": "diagnostics.mainThreadByModule",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-issue": "#3925"
+    },
     "ServerStatusWindow": {
       "type": "boolean",
       "default": true,

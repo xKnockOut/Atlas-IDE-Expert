@@ -109,6 +109,9 @@ type
     /// <summary>Ladezeit je Package beim Start der IDE messen (#516, diagnostics.packageLoadTimes); die Ansicht
     /// „Ladezeit der Packages…“ bleibt auf Abruf; Vorgabe an.</summary>
     DiagnosticsPackageLoadTimes: Boolean;
+    /// <summary>Hauptthread-Zeit je Modul messen (#3925, diagnostics.mainThreadByModule): Reiter im Fenster
+    /// „Atlas-Diagnose“ und Abschnitt im Diagnosepaket; Vorgabe an.</summary>
+    DiagnosticsMainThreadByModule: Boolean;
     /// <summary>Fenster „Atlas-Server“ (#1356, server.statusWindow): Speicher, langsamste Units, Regeln und
     /// Anfragen, Diagnosepaket; Befehl Atlas.ServerStatus und Klick in Statusfenster und Statusleiste; Vorgabe an.
     /// </summary>
@@ -316,6 +319,7 @@ begin
   Result.DiagnosticsProcesses := True;
   Result.DiagnosticsHangAnalysis := True;
   Result.DiagnosticsPackageLoadTimes := True;
+  Result.DiagnosticsMainThreadByModule := True;
   Result.ServerStatusWindow := True;
   // Wie die Vorgaben im Schema (atlas.schema.json, architecture).
   Result.ArchitectureEnabled := True;
@@ -377,6 +381,7 @@ begin
   AIo.Flag('DiagnosticsProcesses', DiagnosticsProcesses);
   AIo.Flag('DiagnosticsHangAnalysis', DiagnosticsHangAnalysis);
   AIo.Flag('DiagnosticsPackageLoadTimes', DiagnosticsPackageLoadTimes);
+  AIo.Flag('DiagnosticsMainThreadByModule', DiagnosticsMainThreadByModule);
   AIo.Flag('ServerStatusWindow', ServerStatusWindow);
   AIo.Flag('ArchitectureEnabled', ArchitectureEnabled);
   AIo.Flag('QueryEnabled', QueryEnabled);

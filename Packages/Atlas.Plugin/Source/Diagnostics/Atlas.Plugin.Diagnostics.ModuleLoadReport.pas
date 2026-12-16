@@ -1,0 +1,227 @@
+﻿unit Atlas.Plugin.Diagnostics.ModuleLoadReport;
+
+// Abschnitt „Hauptthread je Modul“ (#3925) für das Diagnosepaket und „Bericht
+// kopieren“, ohne VCL: Text zeigt die cTopModules teuersten Module der letzten
+// 60 Sekunden, die übrigen in einer Sammelzeile, und die Zeit, die Atlas
+// insgesamt im Hauptthread lag; Json enthält alle Module mit allen Zahlen für
+// die Auswertung (analyze_report). Zeiten im Text in ms mit Punkt, im JSON in
+// µs. Anonym: nur Namen von Modulen und Methoden, Zeiten und Anzahlen.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Diagnostics.ModuleLoad;
+
+type
+  TAtlasModuleLoadReport = record
+  public const
+    /// <summary>So viele Module nennt der Text einzeln.</summary>
+    cTopModules = 10;
+  public
+    /// <summary>Abschnitt als Markdown-Tabelle, Überschrift zuerst.</summary>
+    class function Text(const ASnapshot: TAtlasModuleLoadSnapshot): string; static;
+    /// <summary>Alle Module als JSON-Objekt (windowSeconds, slowUs, modules).</summary>
+    class function Json(const ASnapshot: TAtlasModuleLoadSnapshot): string; static;
+    /// <summary>Beschriftung der Sammelzeile; Platzhalter: Anzahl der Module.</summary>
+    class function RestCaption: string; static;
+    /// <summary>Gesamtzeile; Platzhalter: Sekunden mit Punkt, Länge des Fensters.</summary>
+    class function TotalCaption: string; static;
+    /// <summary>Zeile ohne gemessenen Eintrag.</summary>
+    class function EmptyCaption: string; static;
+  end;
+
+implementation
+
+uses
+  System.Classes,
+  System.JSON,
+  Atlas.Text.Json,
+  Atlas.Plugin.Localization.Language;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Benutzertexte dieser Unit (#1458).</summary>
+  TModuleLoadText = (Heading, Columns, Empty, Rest, Total);
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[TAtlasLanguage, TModuleLoadText] of string = (
+    ('### Hauptthread je Modul (ms, Spitzen ab %d ms)',
+     'Modul | letzte %d s | Anzahl | Spitzen | seit Start | häufigster Eintrag | teuerster Eintrag',
+     'Noch kein Eintrag gemessen.',
+     'übrige %d Module',
+     'Atlas gesamt %s s von %d s im Hauptthread.'),
+    ('### Main thread per module (ms, peaks from %d ms)',
+     'Module | last %d s | count | peaks | since start | most frequent entry | most expensive entry',
+     'No entry measured yet.',
+     'other %d modules',
+     'Atlas total %s s of %d s on the main thread.'));
+
+  /// <summary>Zeile: Modul, Fenster, Anzahl, Spitzen, seit Start, häufigster, teuerster Eintrag.</summary>
+  cRow = '%s | %s | %d | %d | %s | %s | %s';
+  cUsPerMs = 1000;
+
+function UiText(AId: TModuleLoadText): string;
+begin
+  Result := cTexts[TAtlasTextLanguage.Current, AId];
+end;
+
+function Invariant: TFormatSettings;
+begin
+  Result := FormatSettings;
+  Result.DecimalSeparator := '.';
+  Result.ThousandSeparator := ',';
+end;
+
+/// <summary>µs als ms mit einer Nachkommastelle und Punkt.</summary>
+function Ms(AUs: Int64): string;
+begin
+  Result := FormatFloat('0.0', AUs / cUsPerMs, Invariant);
+end;
+
+function RowLine(const ARow: TAtlasModuleLoadRow): string;
+var
+  mFrequent, mCostly: string;
+begin
+  mFrequent := '';
+  mCostly := '';
+  if ARow.Frequent.Name <> '' then
+  begin
+    mFrequent := Format('%s (%d)', [ARow.Frequent.Name, ARow.Frequent.Calls]);
+  end;
+  if ARow.Costly.Name <> '' then
+  begin
+    mCostly := Format('%s (%s)', [ARow.Costly.Name, Ms(ARow.Costly.TotalUs)]);
+  end;
+  Result := Format(cRow, [ARow.Module, Ms(ARow.Window.TotalUs), ARow.Window.Calls, ARow.Window.Slow,
+    Ms(ARow.Total.TotalUs), mFrequent, mCostly]);
+end;
+
+/// <summary>Sammelzeile der Module ab AFrom: Summen ohne Einträge.</summary>
+function RestRow(const ARows: TArray<TAtlasModuleLoadRow>; AFrom: Integer): TAtlasModuleLoadRow;
+var
+  mIndex: Integer;
+begin
+  Result := Default(TAtlasModuleLoadRow);
+  Result.Module := Format(UiText(TModuleLoadText.Rest), [Length(ARows) - AFrom]);
+  for mIndex := AFrom to High(ARows) do
+  begin
+    Inc(Result.Window.TotalUs, ARows[mIndex].Window.TotalUs);
+    Inc(Result.Window.Calls, ARows[mIndex].Window.Calls);
+    Inc(Result.Window.Slow, ARows[mIndex].Window.Slow);
+    Inc(Result.Total.TotalUs, ARows[mIndex].Total.TotalUs);
+  end;
+end;
+
+procedure AddRows(ALines: TStrings; const ASnapshot: TAtlasModuleLoadSnapshot);
+var
+  mIndex: Integer;
+  mWindowUs: Int64;
+begin
+  ALines.Add(Format(UiText(TModuleLoadText.Columns), [ASnapshot.WindowSeconds]));
+  mWindowUs := 0;
+  for mIndex := 0 to High(ASnapshot.Rows) do
+  begin
+    Inc(mWindowUs, ASnapshot.Rows[mIndex].Window.TotalUs);
+    if mIndex < TAtlasModuleLoadReport.cTopModules then
+    begin
+      ALines.Add(RowLine(ASnapshot.Rows[mIndex]));
+    end;
+  end;
+  if Length(ASnapshot.Rows) > TAtlasModuleLoadReport.cTopModules then
+  begin
+    ALines.Add(RowLine(RestRow(ASnapshot.Rows, TAtlasModuleLoadReport.cTopModules)));
+  end;
+  ALines.Add('');
+  ALines.Add(Format(UiText(TModuleLoadText.Total), [FormatFloat('0.0', mWindowUs / (cUsPerMs * cUsPerMs),
+    Invariant), ASnapshot.WindowSeconds]));
+end;
+
+function EntryJson(const AEntry: TAtlasEntryLoad): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  TJsonBuild.AddText(Result, 'name', AEntry.Name);
+  TJsonBuild.AddNumber(Result, 'calls', AEntry.Calls);
+  TJsonBuild.AddNumber(Result, 'totalUs', AEntry.TotalUs);
+  TJsonBuild.AddNumber(Result, 'maxUs', AEntry.MaxUs);
+end;
+
+function RowJson(const ARow: TAtlasModuleLoadRow): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  TJsonBuild.AddText(Result, 'module', ARow.Module);
+  TJsonBuild.AddNumber(Result, 'windowUs', ARow.Window.TotalUs);
+  TJsonBuild.AddNumber(Result, 'windowCalls', ARow.Window.Calls);
+  TJsonBuild.AddNumber(Result, 'windowSlow', ARow.Window.Slow);
+  TJsonBuild.AddNumber(Result, 'totalUs', ARow.Total.TotalUs);
+  TJsonBuild.AddNumber(Result, 'totalCalls', ARow.Total.Calls);
+  TJsonBuild.AddNumber(Result, 'totalSlow', ARow.Total.Slow);
+  TJsonBuild.AddNumber(Result, 'maxUs', ARow.MaxUs);
+  Result.AddPair('frequent', EntryJson(ARow.Frequent));
+  Result.AddPair('costly', EntryJson(ARow.Costly));
+end;
+
+{ TAtlasModuleLoadReport }
+
+class function TAtlasModuleLoadReport.Text(const ASnapshot: TAtlasModuleLoadSnapshot): string;
+var
+  mLines: TStringList;
+begin
+  mLines := TStringList.Create;
+  try
+    mLines.Add(Format(UiText(TModuleLoadText.Heading), [ASnapshot.SlowUs div cUsPerMs]));
+    mLines.Add('');
+    if Length(ASnapshot.Rows) = 0 then
+    begin
+      mLines.Add(EmptyCaption);
+    end
+    else
+    begin
+      AddRows(mLines, ASnapshot);
+    end;
+    Result := mLines.Text;
+  finally
+    mLines.Free;
+  end;
+end;
+
+class function TAtlasModuleLoadReport.Json(const ASnapshot: TAtlasModuleLoadSnapshot): string;
+var
+  mRoot: TJSONObject;
+  mModules: TJSONArray;
+  mRow: TAtlasModuleLoadRow;
+begin
+  mRoot := TJSONObject.Create;
+  TJsonBuild.AddNumber(mRoot, 'windowSeconds', ASnapshot.WindowSeconds);
+  TJsonBuild.AddNumber(mRoot, 'slowUs', ASnapshot.SlowUs);
+  mModules := TJSONArray.Create;
+  mRoot.AddPair('modules', mModules);
+  for mRow in ASnapshot.Rows do
+  begin
+    mModules.AddElement(RowJson(mRow));
+  end;
+  Result := TJsonBuild.TextAndFree(mRoot);
+end;
+
+class function TAtlasModuleLoadReport.RestCaption: string;
+begin
+  Result := UiText(TModuleLoadText.Rest);
+end;
+
+class function TAtlasModuleLoadReport.TotalCaption: string;
+begin
+  Result := UiText(TModuleLoadText.Total);
+end;
+
+class function TAtlasModuleLoadReport.EmptyCaption: string;
+begin
+  Result := UiText(TModuleLoadText.Empty);
+end;
+
+initialization
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Diagnostics.ModuleLoadReport', cTexts[TAtlasLanguage.German],
+    cTexts[TAtlasLanguage.English]);
+
+end.

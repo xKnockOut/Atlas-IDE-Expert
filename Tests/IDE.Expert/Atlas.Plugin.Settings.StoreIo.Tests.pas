@@ -388,6 +388,8 @@ begin
   Assert.IsFalse(ASettings.BuildReloadPackages);
   // Knopf „Auswerten“ für die Hänger des Diagnosepakets (#3636).
   Assert.IsTrue(ASettings.DiagnosticsHangAnalysis);
+  // Hauptthread-Zeit je Modul (#3925).
+  Assert.IsTrue(ASettings.DiagnosticsMainThreadByModule);
   Assert.IsTrue(ASettings.ServerStatusWindow, 'Fenster „Atlas-Server“ (#1356) an');
   // Einrichtung mit Prüfliste (#625): beim Start zeigen, solange nicht alles grün ist; noch nie gesehen.
   Assert.IsTrue(ASettings.SetupChecklist);
@@ -660,6 +662,7 @@ begin
   ASettings.DiagnosticModeKeyPriority := True;
   ASettings.DiagnosticsProcesses := False;
   ASettings.DiagnosticsHangAnalysis := False;
+  ASettings.DiagnosticsMainThreadByModule := False;
   ASettings.DiagnosticsPackageLoadTimes := False;
   ASettings.BuildReloadPackages := True;
   ASettings.ServerStatusWindow := False;
@@ -932,6 +935,7 @@ begin
   Assert.IsTrue(ALoaded.DiagnosticModeKeyPriority);
   Assert.IsFalse(ALoaded.DiagnosticsProcesses);
   Assert.IsFalse(ALoaded.DiagnosticsHangAnalysis);
+  Assert.IsFalse(ALoaded.DiagnosticsMainThreadByModule);
   Assert.IsFalse(ALoaded.DiagnosticsPackageLoadTimes);
   Assert.IsTrue(ALoaded.BuildReloadPackages);
   Assert.IsFalse(ALoaded.ServerStatusWindow);
