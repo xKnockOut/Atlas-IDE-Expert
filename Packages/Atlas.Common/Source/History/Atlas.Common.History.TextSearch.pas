@@ -30,6 +30,8 @@ type
     class function Valid(const AQuery: TTextHistoryQuery): Boolean; static;
     /// <summary>Argumente für git (ohne Programm) wie im Kopf der Unit; leer bei ungültiger Anfrage.</summary>
     class function GitArguments(const AQuery: TTextHistoryQuery): TArray<string>; static;
+    /// <summary>Auswahl der Commits für AText als ganzes Wort: --pickaxe-regex und -S mit Wortgrenzen.</summary>
+    class function WordArguments(const AText: string): TArray<string>; static;
     /// <summary>Vorkommen des Suchtexts in ALine nach Modus und Groß/klein.</summary>
     class function Count(const ALine: string; const AQuery: TTextHistoryQuery): Integer; static;
     /// <summary>Vorkommen je Commit und Datei aus den Unterschieden von git log -p.</summary>
@@ -86,7 +88,7 @@ begin
     TTextHistoryMode.Text:
       Result := ['-S' + AQuery.Text];
     TTextHistoryMode.Word:
-      Result := ['--pickaxe-regex', '-S\b' + PosixEscape(AQuery.Text) + '\b'];
+      Result := TTextHistory.WordArguments(AQuery.Text);
     TTextHistoryMode.Regex:
       Result := ['-G' + AQuery.Text];
   end;
@@ -245,6 +247,11 @@ begin
   begin
     Result := Result + ['--', AQuery.Path];
   end;
+end;
+
+class function TTextHistory.WordArguments(const AText: string): TArray<string>;
+begin
+  Result := ['--pickaxe-regex', '-S\b' + PosixEscape(AText) + '\b'];
 end;
 
 class function TTextHistory.Count(const ALine: string; const AQuery: TTextHistoryQuery): Integer;

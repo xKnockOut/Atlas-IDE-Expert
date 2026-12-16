@@ -141,6 +141,8 @@ type
     /// <summary>Host von --check-ci und check_ci: git und Prüfläufe mit diesem Server (AIndexCache wie
     /// --index-cache, '' = Vorgabe).</summary>
     class function CheckCiHost(const AIndexCache: string): TCheckCiHost; static;
+    /// <summary>Pfad von git aus der Versionsverwaltung, sonst "git" (über PATH).</summary>
+    class function GitTool: string; static;
     /// <summary>--write-instructions bzw. --check-instructions (#2615): Anweisungsdateien für KI-Assistenten, siehe
     /// Core.Linter.Instructions.</summary>
     class function Instructions(const AOptions: TCommandLineOptions): Integer; static;
@@ -374,16 +376,18 @@ begin
   Result := TLinterInstructions.Run(AOptions, Host);
 end;
 
-class function TLinterShell.CheckCiHost(const AIndexCache: string): TCheckCiHost;
-var
-  mGit: string;
+class function TLinterShell.GitTool: string;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
-  if mGit = '' then
+  Result := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  if Result = '' then
   begin
-    mGit := 'git';
+    Result := 'git';
   end;
-  Result := TCheckCi.ProcessHost(TShellPlatformAdapters.VcsAccess.Runner, mGit, ParamStr(0), AIndexCache);
+end;
+
+class function TLinterShell.CheckCiHost(const AIndexCache: string): TCheckCiHost;
+begin
+  Result := TCheckCi.ProcessHost(TShellPlatformAdapters.VcsAccess.Runner, GitTool, ParamStr(0), AIndexCache);
 end;
 
 class function TLinterShell.CheckCi(const AOptions: TCommandLineOptions): Integer;

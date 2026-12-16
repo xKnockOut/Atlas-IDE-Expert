@@ -18,6 +18,10 @@ type
     procedure SearchTextAndPathNeverReadAsOption;
     [Test]
     procedure WordRegexAndCaseOptions;
+    /// <summary>Ganzes Wort als eigene Argumente (get_merge_risks, #3637): Wortgrenzen und maskierte Zeichen.
+    /// </summary>
+    [Test]
+    procedure WordArgumentsEscapeTheName;
     [Test]
     procedure WholeRepositoryHasNoPath;
     [Test]
@@ -118,6 +122,11 @@ begin
   Assert.Contains(Joined(TTextHistory.GitArguments(mQuery)), '|-GQueue\(nil');
   Assert.Contains(Joined(TTextHistory.GitArguments(mQuery)), '|--regexp-ignore-case');
   Assert.DoesNotContain(Joined(TTextHistory.GitArguments(mQuery)), '-S');
+end;
+
+procedure TTextHistoryTests.WordArgumentsEscapeTheName;
+begin
+  Assert.AreEqual('--pickaxe-regex|-S\bTBox\.Wert\b', Joined(TTextHistory.WordArguments('TBox.Wert')));
 end;
 
 procedure TTextHistoryTests.WholeRepositoryHasNoPath;

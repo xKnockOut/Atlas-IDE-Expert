@@ -30,6 +30,7 @@ uses
   Mcp.Tools.Sbom,
   Mcp.Tools.CheckCi,
   Mcp.Tools.BreakingCommit,
+  Mcp.Tools.MergeRisks,
   Mcp.Tools.History,
   Mcp.Tools.Issue;
 
@@ -58,6 +59,7 @@ begin
   RegisterSbomTool(mContext);
   RegisterCheckCiTool(mContext);
   RegisterBreakingCommitTool(mContext);
+  RegisterMergeRisksTool(mContext);
   RegisterQueryTools(mContext);
   RegisterHotspotTools(mContext);
   RegisterSymbolHistoryTool(mContext);

@@ -4,7 +4,7 @@ Back to the [README](../../../README.md)
 
 ## MCP tools
 
-The server offers Claude Code 65 MCP tools:
+The server offers Claude Code 66 MCP tools:
 
 ### Search and understand
 
@@ -16,6 +16,7 @@ The server offers Claude Code 65 MCP tools:
 - follow the history of a method across renames and moves, with issues (`get_symbol_history`)
 - find the commits in which a text was added or disappeared (`search_history`)
 - find the commit that turned a test red (`find_breaking_commit`)
+- find errors that only arise when two branches are merged (`get_merge_risks`)
 - find the shortest path between two symbols or units (`find_path`)
 - read declarations with their rationale comments (`get_rationale`) and type and call hierarchies
 - the impact of a change (`get_impact`)

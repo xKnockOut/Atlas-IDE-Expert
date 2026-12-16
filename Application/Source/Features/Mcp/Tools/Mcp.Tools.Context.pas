@@ -25,6 +25,7 @@ uses
   Mcp.Contract.Sbom,
   Mcp.Contract.CheckCi,
   Mcp.Contract.BreakingCommit,
+  Mcp.Contract.MergeRisks,
   Mcp.Contract.BoundaryCases,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Architecture.Report,
@@ -72,6 +73,8 @@ type
     CheckCi: IMcpCheckCi;
     /// <summary>Verursachenden Commit eines roten Tests suchen (find_breaking_commit, #3932).</summary>
     BreakingCommits: IMcpBreakingCommits;
+    /// <summary>Fehler erst nach dem Zusammenführen zweier Branches (get_merge_risks, #3637).</summary>
+    MergeRisks: IMcpMergeRisks;
     /// <summary>Git-Verzeichnis des Ordners ('' ohne Git).</summary>
     GitDir: TFunc<string, string>;
     /// <summary>Sichere Korrekturen zu Compilermeldungen (explain_compiler_message).</summary>

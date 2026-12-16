@@ -99,6 +99,8 @@ uses
   Adapters.Mcp.Sbom,
   Adapters.Mcp.CheckCi,
   Adapters.Mcp.BreakingCommit,
+  Adapters.Mcp.MergeRisks,
+  Core.MergeRisks,
   Core.CheckCi,
   Shell.Linter,
   Shell.Composition.Sbom,
@@ -529,6 +531,8 @@ begin
   mCheckCi := TLinterShell.CheckCiHost('');
   Result.CheckCi := TMcpCheckCiAdapter.New(mCheckCi);
   Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.GitHost(mCheckCi.Git));
+  Result.MergeRisks := TMcpMergeRiskAdapter.New(TMergeRisks.ProcessGit(TShellPlatformAdapters.VcsAccess.Runner,
+    TLinterShell.GitTool));
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;

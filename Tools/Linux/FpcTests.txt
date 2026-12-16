@@ -1134,6 +1134,7 @@ Mcp.OutputReport.Tests
 Mcp.IndexTools.Tests
 Mcp.CodeTools.Tests
 Mcp.ChangeCheck.Tests
+Mcp.MergeRiskCheck.Tests
 Mcp.ExtractTools.Tests
 Editing.Providers.Extract.Tests
 Adapters.Mcp.Extract.Tests
@@ -1158,6 +1159,7 @@ Adapters.Sbom.Http.Tests
 Adapters.Mcp.Sbom.Tests
 Adapters.Mcp.CheckCi.Tests
 Adapters.Mcp.BreakingCommit.Tests
+Adapters.Mcp.MergeRisks.Tests
 Adapters.Lsp.Sbom.Tests
 Adapters.Mcp.DeadCode.Tests
 Adapters.Mcp.Conventions.Tests
@@ -1183,6 +1185,7 @@ Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
 Mcp.Tools.BreakingCommit.Tests
+Mcp.Tools.MergeRisks.Tests
 Core.Linter.DocCoverage.Tests
 Core.Sbom.Tests
 Core.Sbom.Libraries.Tests
@@ -1192,6 +1195,7 @@ Core.CheckCi.Tests
 Core.GeneratedFiles.Tests
 Core.BreakingCommit.Search.Tests
 Core.BreakingCommit.Tests
+Core.MergeRisks.Tests
 Core.Linter.LeakGaps.Tests
 Core.Linter.RuleGaps.Tests
 Core.Linter.ResolveAddress.Tests
