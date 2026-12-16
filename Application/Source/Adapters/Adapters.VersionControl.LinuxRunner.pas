@@ -38,6 +38,7 @@ uses
   System.Classes,
   Pipes,
   Process,
+  Atlas.Linux.Process.ExitCodes,
   Atlas.VersionControl.Repository.ServerAccess,
   Atlas.VersionControl.Repository.Tools;
 
@@ -132,7 +133,7 @@ begin
   begin
     AOutcome := TAtlasVcsOutcome.Failed;
   end;
-  Result := TAtlasVcsRunResult.Make(AOutcome, AChild.ExitCode, nil);
+  Result := TAtlasVcsRunResult.Make(AOutcome, TLinuxExitCodes.WaitFor(AChild), nil);
   if AOutcome = TAtlasVcsOutcome.Ok then
   begin
     Result.Output := Copy(ACaptured.Output, 0, ACaptured.OutputCount);
@@ -190,14 +191,14 @@ begin
     end;
     if Result <> TAtlasVcsOutcome.Ok then
     begin
-      AChild.Terminate(1);
+      TLinuxExitCodes.Kill(AChild);
       Break;
     end;
     Sleep(cSliceMs);
   end;
-  // Rest nach dem Ende.
+  // Abholen erst in ResultOf (TLinuxExitCodes.WaitFor), nicht über WaitOnExit: sonst wäre der Exit-Code nach Abbruch
+  // und Zeitablauf falsch (#4033).
   ACaptured.DrainFrom(AChild);
-  AChild.WaitOnExit;
 end;
 
 function TLinuxVcsRunner.Run(const AExecutable: string; const AArguments: TArray<string>;

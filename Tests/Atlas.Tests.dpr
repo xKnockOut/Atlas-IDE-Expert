@@ -730,6 +730,7 @@ uses
   Atlas.Linux.Documents.FileWatcher.Tests in 'Linux\Documents\Atlas.Linux.Documents.FileWatcher.Tests.pas',
   Atlas.Linux.Process.Instances.Tests in 'Linux\Process\Atlas.Linux.Process.Instances.Tests.pas',
   Atlas.Linux.Process.ParentWatcher.Tests in 'Linux\Process\Atlas.Linux.Process.ParentWatcher.Tests.pas',
+  Atlas.Linux.Process.ExitCodes.Tests in 'Linux\Process\Atlas.Linux.Process.ExitCodes.Tests.pas',
   Atlas.Linux.Compiler.Adapters.ProcessRunner.Tests in 'Linux\Compiler\Atlas.Linux.Compiler.Adapters.ProcessRunner.Tests.pas',
   Atlas.Linux.Http.Adapters.Listener.Tests in 'Linux\Http\Atlas.Linux.Http.Adapters.Listener.Tests.pas',
   Atlas.Windows.Process.Instances.Tests in 'Windows\Process\Atlas.Windows.Process.Instances.Tests.pas',
