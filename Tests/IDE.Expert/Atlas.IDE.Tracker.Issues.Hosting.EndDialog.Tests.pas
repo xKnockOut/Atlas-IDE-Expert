@@ -81,7 +81,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.Core.Tracker.TestSupport;
 
 function Options(const AEndStates: string): TAtlasTrackerSyncOptions;
 begin
@@ -313,18 +314,6 @@ begin
   Assert.AreEqual('an anna übergeben', TAtlasWorkflowMessages.SummaryText(mChange));
 end;
 
-/// <summary>Zustandsmaschine ab „In Bearbeitung“ mit benannten Ereignissen.</summary>
-function NamedRules: TAtlasTrackerStateRules;
-begin
-  Result := Default(TAtlasTrackerStateRules);
-  Result.StateMachine := True;
-  Result.FieldId := '82-11';
-  Result.Current := 'In Bearbeitung';
-  Result.Transitions := [TAtlasTrackerTransition.Create('review', 'Zur Prüfung geben'),
-    TAtlasTrackerTransition.Create('zurueckgestellt', 'Zurückstellen'),
-    TAtlasTrackerTransition.Create('offen', 'Abbrechen')];
-end;
-
 procedure TAtlasTrackerEndDialogTests.TransitionsUnderStateMachine;
 var
   mDialog: TAtlasTrackerEndDialog;
@@ -333,7 +322,7 @@ begin
   mDialog := NewDialog('ATL-2052', Options('Behoben, Offen'), 'Fertig');
   try
     mDialog.SetStates(TArray<string>.Create('Neu', 'Zurückgestellt', 'Behoben'));
-    mDialog.SetRules(NamedRules);
+    mDialog.SetRules(NamedRules('offen'));
     Assert.AreEqual('Übergang (ab „In Bearbeitung“):', mDialog.Parts.StateLabel.Caption);
     Assert.AreEqual(4, Integer(Length(mDialog.Parts.State.Values)), 'nur „nicht ändern“ und die Übergänge');
     Assert.AreEqual('Zustand nicht ändern', mDialog.Parts.State.Values[0]);

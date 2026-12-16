@@ -80,12 +80,12 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
-  System.IOUtils,
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.CiAddresses,
-  Atlas.IDE.Tracker.Issues.Providers.Jenkins;
+  Atlas.IDE.Tracker.Issues.Providers.Jenkins,
+  Atlas.Tests.Files;
 
 type
   /// <summary>Transport mit festen Antworten je Adressanfang; zählt die Aufrufe.</summary>
@@ -145,27 +145,10 @@ begin
   Result := True;
 end;
 
-/// <summary>Datei aus Tests\Data\Jenkins, gesucht ab dem Ordner des Testprogramms aufwärts.</summary>
+/// <summary>Datei aus Tests\Data\Jenkins.</summary>
 function Fixture(const AName: string): string;
-var
-  mDirectory, mFileName: string;
 begin
-  mDirectory := ExtractFileDir(ParamStr(0));
-  while mDirectory <> '' do
-  begin
-    mFileName := TPath.Combine(mDirectory, TPath.Combine('Tests', TPath.Combine('Data',
-      TPath.Combine('Jenkins', AName))));
-    if TFile.Exists(mFileName) then
-    begin
-      Exit(TFile.ReadAllText(mFileName, TEncoding.UTF8));
-    end;
-    if ExtractFileDir(mDirectory) = mDirectory then
-    begin
-      Break;
-    end;
-    mDirectory := ExtractFileDir(mDirectory);
-  end;
-  raise Exception.Create('Tests\Data\Jenkins\' + AName + ' nicht gefunden');
+  Result := TTestData.Fixture('Jenkins', AName);
 end;
 
 function Job: TAtlasCiJob;

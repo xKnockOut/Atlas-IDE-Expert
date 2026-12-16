@@ -69,7 +69,8 @@ uses
   Editing.Contract,
   Editing.ClassCommands,
   Atlas.Tests.TextEdits,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Editing.SlashCommands.TestSupport;
 
 const
   cClassUnit =
@@ -264,12 +265,9 @@ const
   cText = 'unit U;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'  /ctor'#10'end;'#10'end.';
 var
   mEdits: TArray<TTextEdit>;
-  mProblems: TArray<TSlashProblem>;
 begin
   Assert.IsFalse(Run(cText, 5, mEdits));
-  mProblems := TSlashCommandRegistry.Shared.Problems(cText, nil);
-  Assert.AreEqual(1, Integer(Length(mProblems)));
-  Assert.AreEqual('/ctor gilt nur in einer Klasse oder einer ihrer Methoden', mProblems[0].Message);
+  Assert.AreEqual('/ctor gilt nur in einer Klasse oder einer ihrer Methoden', TSlashTest.ProblemOf(cText));
 end;
 
 procedure TClassCommandsTests.SignatureHelpers;

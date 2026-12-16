@@ -74,7 +74,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.IOUtils,
   System.JSON,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
@@ -87,45 +86,18 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
   Atlas.Core.Tracker.TestSupport,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.Tests.Files;
 
+/// <summary>Datei aus Tests\Data\YouTrack.</summary>
 function Fixture(const AName: string): string;
-var
-  mDirectory, mFileName: string;
 begin
-  mDirectory := ExtractFileDir(ParamStr(0));
-  while mDirectory <> '' do
-  begin
-    mFileName := TPath.Combine(mDirectory, TPath.Combine('Tests', TPath.Combine('Data',
-      TPath.Combine('YouTrack', AName))));
-    if TFile.Exists(mFileName) then
-    begin
-      Exit(TFile.ReadAllText(mFileName, TEncoding.UTF8));
-    end;
-    if ExtractFileDir(mDirectory) = mDirectory then
-    begin
-      Break;
-    end;
-    mDirectory := ExtractFileDir(mDirectory);
-  end;
-  raise Exception.Create('Tests\Data\YouTrack\' + AName + ' nicht gefunden');
+  Result := TTestData.Fixture('YouTrack', AName);
 end;
 
 function YouTrackTarget: TAtlasTrackerTarget;
 begin
   Result := TAtlasTrackerTarget.Create('youtrack', 'https://yt.beispiel.de', 'ATL', '');
-end;
-
-/// <summary>Zustandsmaschine ab „In Bearbeitung“ mit benannten Ereignissen.</summary>
-function NamedRules: TAtlasTrackerStateRules;
-begin
-  Result := Default(TAtlasTrackerStateRules);
-  Result.StateMachine := True;
-  Result.FieldId := '82-11';
-  Result.Current := 'In Bearbeitung';
-  Result.Transitions := [TAtlasTrackerTransition.Create('review', 'Zur Prüfung geben'),
-    TAtlasTrackerTransition.Create('zurueckgestellt', 'Zurückstellen'),
-    TAtlasTrackerTransition.Create('abbrechen', 'Abbrechen')];
 end;
 
 /// <summary>Zustandsmaschine ab „Neu“, Ereignisse nach den Zielzuständen benannt.</summary>
@@ -186,7 +158,7 @@ begin
   // Reihenfolge der Wünsche zählt, nicht die der Übergänge.
   Assert.AreEqual(1, TAtlasTrackerTransitions.Preferred(StateRules,
     TArray<string>.Create('Behoben', 'Abgelehnt', 'In Bearbeitung')));
-  Assert.AreEqual(-1, TAtlasTrackerTransitions.Preferred(NamedRules, TArray<string>.Create('Behoben')));
+  Assert.AreEqual(-1, TAtlasTrackerTransitions.Preferred(NamedRules('abbrechen'), TArray<string>.Create('Behoben')));
   Assert.AreEqual(-1, TAtlasTrackerTransitions.Preferred(StateRules, nil));
 end;
 
@@ -197,13 +169,13 @@ begin
   mStates := TArray<string>.Create('Neu', 'In Bearbeitung', 'Zurückgestellt', 'Abgelehnt');
   Assert.AreEqual('Abgelehnt', TAtlasTrackerTransitions.TargetOf(TAtlasTrackerTransition.Create('abgelehnt',
     'Ablehnen'), mStates), 'über die Kennung');
-  Assert.AreEqual('', TAtlasTrackerTransitions.TargetOf(NamedRules.Transitions[0], mStates));
-  Assert.AreEqual('', TAtlasTrackerTransitions.TargetOf(NamedRules.Transitions[1], mStates),
+  Assert.AreEqual('', TAtlasTrackerTransitions.TargetOf(NamedRules('abbrechen').Transitions[0], mStates));
+  Assert.AreEqual('', TAtlasTrackerTransitions.TargetOf(NamedRules('abbrechen').Transitions[1], mStates),
     '"zurueckgestellt" ist nicht "Zurückgestellt"');
   Assert.AreEqual('Ablehnen → Abgelehnt', TAtlasTrackerTransitions.ChoiceText(TAtlasTrackerTransition.Create(
     'abgelehnt', 'Ablehnen'), mStates));
-  Assert.AreEqual('Zur Prüfung geben', TAtlasTrackerTransitions.ChoiceText(NamedRules.Transitions[0], mStates),
-    'ohne bekanntes Ziel nur der Name');
+  Assert.AreEqual('Zur Prüfung geben', TAtlasTrackerTransitions.ChoiceText(NamedRules('abbrechen').Transitions[0],
+    mStates), 'ohne bekanntes Ziel nur der Name');
   Assert.AreEqual('In Bearbeitung', TAtlasTrackerTransitions.ChoiceText(StateRules.Transitions[0], mStates),
     'Ziel gleich Name: kein Pfeil');
   Assert.AreEqual('abgelehnt', TAtlasTrackerTransitions.ChoiceText(StateRules.Transitions[1], mStates),
@@ -212,11 +184,12 @@ end;
 
 procedure TAtlasTrackerTransitionsTests.NamesAndIsAt;
 begin
-  Assert.AreEqual('Zur Prüfung geben, Zurückstellen, Abbrechen', TAtlasTrackerTransitions.Names(NamedRules));
+  Assert.AreEqual('Zur Prüfung geben, Zurückstellen, Abbrechen',
+    TAtlasTrackerTransitions.Names(NamedRules('abbrechen')));
   Assert.AreEqual(2, Integer(Length(TAtlasTrackerTransitions.Captions(StateRules))));
   Assert.AreEqual('abgelehnt', TAtlasTrackerTransitions.Captions(StateRules)[1]);
-  Assert.IsTrue(TAtlasTrackerTransitions.IsAt(NamedRules, ' in bearbeitung '));
-  Assert.IsFalse(TAtlasTrackerTransitions.IsAt(NamedRules, ''));
+  Assert.IsTrue(TAtlasTrackerTransitions.IsAt(NamedRules('abbrechen'), ' in bearbeitung '));
+  Assert.IsFalse(TAtlasTrackerTransitions.IsAt(NamedRules('abbrechen'), ''));
   Assert.IsFalse(TAtlasTrackerTransitions.IsAt(StateRules, 'In Bearbeitung'));
 end;
 
@@ -249,12 +222,12 @@ var
   mChange: TAtlasTrackerWrite;
   mBlocked: Boolean;
 begin
-  mChange := TAtlasTrackerWorkflow.FitStart(StartWith('Offen'), NamedRules, mBlocked);
+  mChange := TAtlasTrackerWorkflow.FitStart(StartWith('Offen'), NamedRules('abbrechen'), mBlocked);
   Assert.IsTrue(mBlocked, 'kein Übergang nach „Offen“');
   Assert.AreEqual('', mChange.State);
   Assert.AreEqual('', mChange.Transition.Id);
   Assert.AreEqual('Beginne', mChange.Comment, 'Kommentar und Zuweisung gehen trotzdem');
-  mChange := TAtlasTrackerWorkflow.FitStart(StartWith('in bearbeitung'), NamedRules, mBlocked);
+  mChange := TAtlasTrackerWorkflow.FitStart(StartWith('in bearbeitung'), NamedRules('abbrechen'), mBlocked);
   Assert.IsFalse(mBlocked, 'schon dort');
   Assert.AreEqual('', mChange.State);
   Assert.AreEqual('', mChange.Transition.Id);
@@ -286,16 +259,16 @@ var
 begin
   mOptions := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithStart('In Bearbeitung', False, '')
     .WithEnd('Behoben', '');
-  mChange := TAtlasTrackerWorkflow.EndTransition(mOptions, NamedRules, 0, ' Fertig ', True, 'anna');
+  mChange := TAtlasTrackerWorkflow.EndTransition(mOptions, NamedRules('abbrechen'), 0, ' Fertig ', True, 'anna');
   Assert.AreEqual('review', mChange.Transition.Id);
   Assert.AreEqual('82-11', mChange.FieldId);
   Assert.AreEqual('', mChange.State);
   Assert.AreEqual('Fertig', mChange.Comment);
   Assert.AreEqual('anna', mChange.Assignee);
-  mChange := TAtlasTrackerWorkflow.EndTransition(mOptions, NamedRules, -1, 'Fertig', False, '');
+  mChange := TAtlasTrackerWorkflow.EndTransition(mOptions, NamedRules('abbrechen'), -1, 'Fertig', False, '');
   Assert.AreEqual('', mChange.Transition.Id, 'Zustand nicht ändern');
   Assert.AreEqual('Fertig', mChange.Comment);
-  mChange := TAtlasTrackerWorkflow.EndTransition(mOptions, NamedRules, 9, '', False, '');
+  mChange := TAtlasTrackerWorkflow.EndTransition(mOptions, NamedRules('abbrechen'), 9, '', False, '');
   Assert.IsFalse(mChange.HasWork, 'ungültiger Index');
 end;
 

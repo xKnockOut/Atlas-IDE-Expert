@@ -43,7 +43,8 @@ uses
   System.JSON,
   Atlas.Common.Documents.Uris,
   Editing.DocumentLinks,
-  Editing.DocumentLinks.Protocol;
+  Editing.DocumentLinks.Protocol,
+  Atlas.Tests.Lists;
 
 const
   cDir = 'C:\Proj\';
@@ -51,27 +52,13 @@ const
 
 function Exists(const AFiles: array of string): TFileExistsFunc;
 var
-  mList: TArray<string>;
-  I: Integer;
+  mNames: TArray<string>;
 begin
-  SetLength(mList, Length(AFiles));
-  for I := 0 to High(AFiles) do
-  begin
-    mList[I] := AFiles[I];
-  end;
+  mNames := TTestLists.Copied(AFiles);
   Result :=
     function(const AFileName: string): Boolean
-    var
-      Name: string;
     begin
-      for Name in mList do
-      begin
-        if SameText(Name, AFileName) then
-        begin
-          Exit(True);
-        end;
-      end;
-      Result := False;
+      Result := TTestLists.ContainsText(mNames, AFileName);
     end;
 end;
 

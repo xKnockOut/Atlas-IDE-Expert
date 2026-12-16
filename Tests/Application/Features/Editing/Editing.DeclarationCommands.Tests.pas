@@ -58,7 +58,8 @@ uses
   Editing.SlashCommands,
   Editing.Contract,
   Atlas.Tests.TextEdits,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Editing.SlashCommands.TestSupport;
 
 const
   cClassUnit =
@@ -132,12 +133,9 @@ const
   cText = 'unit U;'#10'interface'#10'/var X: Integer'#10#10'implementation'#10'end.';
 var
   mEdits: TArray<TTextEdit>;
-  mProblems: TArray<TSlashProblem>;
 begin
   Assert.IsFalse(Run(cText, 2, mEdits));
-  mProblems := TSlashCommandRegistry.Shared.Problems(cText, nil);
-  Assert.AreEqual(1, Integer(Length(mProblems)));
-  Assert.AreEqual('/var gilt nur im Rumpf einer Routine', mProblems[0].Message);
+  Assert.AreEqual('/var gilt nur im Rumpf einer Routine', TSlashTest.ProblemOf(cText));
 end;
 
 procedure TDeclarationCommandsTests.InlineVarNeedsDelphi103;

@@ -151,7 +151,8 @@ uses
   Rules.Builtin.TypeRestrictions.TypeInfo,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Pascal.TestSupport;
 
 function OperatorFindings(const ASource: string): TArray<TRuleFinding>; overload;
 begin
@@ -1112,26 +1113,6 @@ end;
 
 { TTypeRestrictionHeadsTests }
 
-/// <summary>Erster Knoten der Art AKind in ARoot; nil ohne.</summary>
-function FirstOfKind(ARoot: TSyntaxNode; AKind: TSyntaxKind): TSyntaxNode;
-var
-  mFound: TSyntaxNode;
-begin
-  mFound := nil;
-  ARoot.Walk(
-    function(ANode: TSyntaxNode): Boolean
-    begin
-      if (mFound = nil) and (ANode.Kind = AKind) then
-      begin
-        mFound := ANode;
-      end;
-      Result := mFound = nil;
-    end);
-  Result := mFound;
-end;
-
-{ TTypeRestrictionHeadsTests }
-
 procedure TTypeRestrictionHeadsTests.ReadsRoutineHeadAndFileTypes;
 var
   mTree: TSyntaxTree;
@@ -1142,7 +1123,7 @@ begin
     'function F(A, B: Integer; C: string): Boolean;'#10'implementation'#10 +
     'function F(A, B: Integer; C: string): Boolean;'#10'begin'#10'  Result := True;'#10'end;'#10'end.');
   try
-    mHead := TRoutineHead.Read(mTree.Tokens, FirstOfKind(mTree.Root, TSyntaxKind.RoutineHeader));
+    mHead := TRoutineHead.Read(mTree.Tokens, TPascalTest.Find(mTree.Root, TSyntaxKind.RoutineHeader, ''));
     Assert.AreEqual('function', mHead.Keyword);
     Assert.IsFalse(mHead.IsClass);
     Assert.AreEqual(3, mHead.ParameterCount, 'A, B zählt zwei');

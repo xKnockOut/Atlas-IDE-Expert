@@ -63,6 +63,10 @@ type
     /// <summary>Positiver Testfall: genau ACount Treffer.</summary>
     class procedure Reports(ARule: IRule; const ASource: string); overload; static;
     class procedure Reports(ARule: IRule; const ASource: string; ACount: Integer); overload; static;
+    /// <summary>Jeder Quelltext aus ASources (Datei ARelativePath, '' = Vorgabe) hat genau ACount Treffer von
+    /// ARule; die Meldung nennt den Quelltext.</summary>
+    class procedure ReportsEach(ARule: IRule; const ASources: array of string; ACount: Integer;
+      const ARelativePath: string); static;
     /// <summary>Anzahl der Treffer von ARule in ASource.</summary>
     class function FindingCount(ARule: IRule; const ASource: string): Integer; static;
     /// <summary>Negativer Testfall: kein Treffer.</summary>
@@ -103,9 +107,16 @@ type
     class function FileReader(const ANames, ATexts: TArray<string>): TRuleFileReader; static;
   end;
 
-  /// <summary>Testregel "marker": meldet jeden Bezeichner Marker.</summary>
+  /// <summary>Testregel "marker": meldet jeden Bezeichner Marker ohne Korrektur.</summary>
   TMarkerRule = class(TInterfacedObject, IRule)
+  private
+    FId: string;
+    FName: string;
   public
+    /// <summary>Regel "marker" für den Bezeichner Marker.</summary>
+    constructor Create; overload;
+    /// <summary>Regel AId für den Bezeichner AName.</summary>
+    constructor Create(const AId, AName: string); overload;
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
@@ -435,6 +446,17 @@ begin
     'Treffer von ' + ARule.Descriptor.Id);
 end;
 
+class procedure TRuleAssert.ReportsEach(ARule: IRule; const ASources: array of string; ACount: Integer;
+  const ARelativePath: string);
+var
+  mSource: string;
+begin
+  for mSource in ASources do
+  begin
+    Assert.AreEqual(ACount, Integer(Length(Findings(ARule, mSource, '', ARelativePath))), mSource);
+  end;
+end;
+
 class function TRuleAssert.FindingCount(ARule: IRule; const ASource: string): Integer;
 var
   mFound: TArray<TRuleFinding>;
@@ -618,9 +640,21 @@ end;
 
 { TMarkerRule }
 
+constructor TMarkerRule.Create;
+begin
+  Create('marker', 'Marker');
+end;
+
+constructor TMarkerRule.Create(const AId, AName: string);
+begin
+  inherited Create;
+  FId := AId;
+  FName := AName;
+end;
+
 function TMarkerRule.Descriptor: TRuleDescriptor;
 begin
-  Result := TRuleDescriptor.Create('marker', TRuleSeverity.Warning, 'Meldet den Bezeichner Marker');
+  Result := TRuleDescriptor.Create(FId, TRuleSeverity.Warning, 'Meldet den Bezeichner ' + FName);
 end;
 
 procedure TMarkerRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
@@ -629,9 +663,9 @@ var
 begin
   for mToken in AContext.Tree.Tokens do
   begin
-    if (mToken.Kind = TPascalTokenKind.Identifier) and SameText(mToken.Text, 'Marker') then
+    if (mToken.Kind = TPascalTokenKind.Identifier) and SameText(mToken.Text, FName) then
     begin
-      AReport.Add(TTextRange.Create(mToken.StartPos, mToken.EndPos), 'Marker gefunden');
+      AReport.Add(TTextRange.Create(mToken.StartPos, mToken.EndPos), FName + ' gefunden');
     end;
   end;
 end;

@@ -36,7 +36,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Diagnostics.Edition;
+  Atlas.Plugin.Diagnostics.Edition,
+  Atlas.Tests.Lists;
 
 const
   cRoot = 'C:\Program Files (x86)\Embarcadero\Studio\37.0';
@@ -44,26 +45,12 @@ const
 function Files(const ANames: array of string): TAtlasFileExistsFunc;
 var
   mNames: TArray<string>;
-  mIndex: Integer;
 begin
-  SetLength(mNames, Length(ANames));
-  for mIndex := 0 to High(ANames) do
-  begin
-    mNames[mIndex] := ANames[mIndex];
-  end;
+  mNames := TTestLists.Copied(ANames);
   Result :=
     function(const AFileName: string): Boolean
-    var
-      mName: string;
     begin
-      for mName in mNames do
-      begin
-        if SameText(mName, AFileName) then
-        begin
-          Exit(True);
-        end;
-      end;
-      Result := False;
+      Result := TTestLists.ContainsText(mNames, AFileName);
     end;
 end;
 

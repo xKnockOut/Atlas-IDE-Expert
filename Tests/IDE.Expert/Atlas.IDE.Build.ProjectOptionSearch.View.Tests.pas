@@ -40,7 +40,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Build.ProjectOptionSearch.Contract,
-  Atlas.IDE.Build.ProjectOptionSearch.View;
+  Atlas.IDE.Build.ProjectOptionSearch.View,
+  Atlas.Tests.Lists;
 
 const
   cAnswer =
@@ -56,14 +57,8 @@ const
     '{"present":true,"value":"1","origin":"Projekt"},{"present":true,"value":"1","origin":"Projekt"}]}]}';
 
 function Leaves(const AItems: array of string): TArray<string>;
-var
-  mItem: string;
 begin
-  Result := nil;
-  for mItem in AItems do
-  begin
-    Result := Result + [mItem];
-  end;
+  Result := TTestLists.Copied(AItems);
 end;
 
 { TAtlasOptionSearchViewTests }

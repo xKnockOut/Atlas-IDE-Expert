@@ -65,7 +65,8 @@ uses
   Rules.Builtin,
   Rules.Checker,
   Atlas.Tests.SmallStack,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Pascal.TestSupport;
 
 const
   cFuzzSeed = 20261007;
@@ -317,23 +318,6 @@ begin
     '  X := ' + AExpression + ';'#13#10'end;'#13#10'end.';
 end;
 
-function FirstOfKind(ANode: TSyntaxNode; AKind: TSyntaxKind): TSyntaxNode;
-var
-  mFound: TSyntaxNode;
-begin
-  mFound := nil;
-  ANode.Walk(
-    function(AVisited: TSyntaxNode): Boolean
-    begin
-      if (mFound = nil) and (AVisited.Kind = AKind) then
-      begin
-        mFound := AVisited;
-      end;
-      Result := mFound = nil;
-    end);
-  Result := mFound;
-end;
-
 function TextOf(const AText: string; ANode: TSyntaxNode): string;
 begin
   Result := Copy(AText, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset);
@@ -358,7 +342,7 @@ begin
     Assert.AreEqual<NativeInt>(0, Length(mTree.Diagnostics));
     // Linkslastig wären es über 5000 Ebenen.
     Assert.IsTrue(mTree.Depth < 40, 'Tiefe ' + IntToStr(mTree.Depth));
-    mRoot := FirstOfKind(mTree.Root, TSyntaxKind.BinaryExpr);
+    mRoot := TPascalTest.Find(mTree.Root, TSyntaxKind.BinaryExpr, '');
     Assert.IsNotNull(mRoot);
     Assert.AreEqual(mExpression, TextOf(mText, mRoot), 'Bereich des ganzen Ausdrucks');
     mRangesOk := True;
@@ -407,7 +391,7 @@ begin
   mText := ProcedureWith('a + b + c');
   mTree := TPascalParser.Parse(mText);
   try
-    mRoot := FirstOfKind(mTree.Root, TSyntaxKind.BinaryExpr);
+    mRoot := TPascalTest.Find(mTree.Root, TSyntaxKind.BinaryExpr, '');
     Assert.AreEqual('a + b + c', TextOf(mText, mRoot));
     Assert.AreEqual(Ord(TSyntaxKind.BinaryExpr), Ord(mRoot.Children[0].Kind));
     Assert.AreEqual('a + b', TextOf(mText, mRoot.Children[0]));
@@ -419,7 +403,7 @@ begin
   mText := ProcedureWith('a - b + c - d');
   mTree := TPascalParser.Parse(mText);
   try
-    mRoot := FirstOfKind(mTree.Root, TSyntaxKind.BinaryExpr);
+    mRoot := TPascalTest.Find(mTree.Root, TSyntaxKind.BinaryExpr, '');
     Assert.AreEqual('-', mRoot.Name);
     Assert.AreEqual('a - b + c', TextOf(mText, mRoot.Children[0]));
     Assert.AreEqual('+', mRoot.Children[0].Name);

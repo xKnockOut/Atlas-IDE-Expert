@@ -117,7 +117,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Rules.Builtin.Architecture,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Tests.Files;
 
 const
   cLayerConfig =
@@ -330,28 +331,6 @@ begin
     Classify('Atlas.Common.Server.Providers.Cache.Contract'), 1).Kind));
 end;
 
-function RoleImportsFile: string;
-var
-  mDirectory: string;
-begin
-  mDirectory := ExtractFileDir(ParamStr(0));
-  while mDirectory <> '' do
-  begin
-    Result := TPath.Combine(mDirectory, TPath.Combine('Tests', TPath.Combine('Data',
-      TPath.Combine('Architecture', 'role-imports.json'))));
-    if TFile.Exists(Result) then
-    begin
-      Exit;
-    end;
-    if ExtractFileDir(mDirectory) = mDirectory then
-    begin
-      Break;
-    end;
-    mDirectory := ExtractFileDir(mDirectory);
-  end;
-  Result := '';
-end;
-
 procedure TArchitectureMatrixTests.MatrixCasesFromFile;
 var
   mFileName, mText: string;
@@ -363,7 +342,7 @@ var
   mSource, mTarget: TArchitectureUnit;
   mCount: Integer;
 begin
-  mFileName := RoleImportsFile;
+  mFileName := TTestData.Path(TPath.Combine('Data', TPath.Combine('Architecture', 'role-imports.json')));
   Assert.AreNotEqual('', mFileName, 'Tests\Data\Architecture\role-imports.json nicht gefunden');
   mText := TFile.ReadAllText(mFileName, TEncoding.UTF8);
   // Dieselben Schlüssel wie die Optionen der Regel in atlas.json.
