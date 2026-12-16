@@ -26,6 +26,9 @@ type
     procedure FallsBackWhenFileIsLocked;
     [Test]
     procedure RaisesWhenLockedWithoutFallback;
+    /// <summary>Ein zweiter Schreiber ohne Fortschreiben weicht aus, ohne die belegte Datei zu leeren.</summary>
+    [Test]
+    procedure LockedFileKeepsContentWithoutAppend;
     [Test]
     procedure FallbackNameInsertsTagBeforeExtension;
   end;
@@ -157,6 +160,25 @@ begin
   finally
     mFirst.Free;
   end;
+end;
+
+procedure TRotatingFileStreamTests.LockedFileKeepsContentWithoutAppend;
+var
+  mFirst, mSecond: TRotatingFileStream;
+begin
+  mFirst := TRotatingFileStream.Create(FFileName, False, '41');
+  try
+    WriteText(mFirst, 'erster');
+    mSecond := TRotatingFileStream.Create(FFileName, False, '42');
+    try
+      Assert.AreEqual(TRotatingFileStream.FallbackName(FFileName, '42'), mSecond.FileName);
+    finally
+      mSecond.Free;
+    end;
+  finally
+    mFirst.Free;
+  end;
+  Assert.AreEqual('erster', ReadText(FFileName));
 end;
 
 procedure TRotatingFileStreamTests.FallbackNameInsertsTagBeforeExtension;

@@ -1,25 +1,20 @@
 ﻿# Testunits ohne Windows-Bezug, die unter FPC noch nicht laufen (#3140, Schritt 3): Einheit, Grund, Einzelheit.
 # Stand 16.12.2026 (#3990), je Testunit übersetzt und ausgeführt (Test-Fpc.sh mit einer Teilliste, das Testprogramm mit dem
 # Unit-Namen als Argument). Gründe: Windows-Pfadsemantik und Windows-Dateisperren (der Test prüft Windows-Verhalten, unter
-# Linux gilt bewusst das Linux-Verhalten), RTL-Abweichung, Plattformcode, Laufzeit; Fehlschläge = Ursache noch offen.
+# Linux gilt bewusst das Linux-Verhalten) und Laufzeit. Behoben in #3990 (Rest): Uris, RotatingFileStream, ExitWatch, Guard,
+# LogRedaction, Setup.Checklist.
 # Units wie Core.AffectedTests oder Mcp.LastTests sind keine Testunits (ohne [TestFixture]) und gehören in keine Liste.
 # Eine Unit kommt nach FpcTests.txt, sobald sie unter FPC grün ist; diese Liste prüft kein Werkzeug.
 
 Atlas.Common.Documents.Providers.DocumentStore.Tests	Windows-Pfadsemantik	FindsDocumentUnderOtherSpelling: Groß-/Kleinschreibung von Laufwerkspfaden gleich, unter Linux bewusst nicht
-Atlas.Common.Documents.Uris.Tests	RTL-Abweichung	übersetzt jetzt; SameKeyForAllSpellings: AnsiLowerCase lässt unter FPC ein Ä aus einem Literal stehen, das aus %C3%84 dekodierte wird klein (Ursache in der Groß-/Kleinschreibung der FPC-RTL, nicht weiter eingegrenzt)
-Atlas.Common.Index.Builder.Tests	Windows-Pfadsemantik	übersetzt jetzt; Include-Fälle mit C:\-Pfaden scheitern (u. a. ChangedIncludeReindexesUnit, IndexesSearchAndLibraryStages), danach Absturz (Signal 11) im Lauf
+Atlas.Common.Index.Builder.Tests	Windows-Pfadsemantik	Testdaten unter C:\P und C:\Lib: 5 Fälle (ChangedIncludeReindexesUnit, CachedIncludeUnitReusedUntilIncludeChanges, ConcurrentEnsureUnitParsesOnce, IndexesSearchAndLibraryStages, SkipsUnitIndexedUnderOtherName); am 16.12.2026 ohne Absturz
 Atlas.Common.Index.CacheHousekeeping.Tests	Windows-Dateisperren	FailedReplaceLeavesNoRemains: fmShareExclusive verhindert unter Linux das Ersetzen nicht (flock ist nur beratend)
-Atlas.Common.Logging.RotatingFileStream.Tests	Windows-Dateisperren	FallsBackWhenFileIsLocked, RaisesWhenLockedWithoutFallback: eine offene Datei sperrt unter Linux das Schreiben nicht
 Atlas.Common.Pascal.IncludeFiles.Tests	Windows-Pfadsemantik	Testdaten mit C:\P\…; TPath.Combine setzt unter Linux /, die Erwartungen haben \ (8 Fälle)
-Atlas.Common.Pascal.Parser.Robustness.Tests	Laufzeit	OutlineAndFoldingWithin100Ms: Zeitgrenze 100 ms, unter FPC (-O1, Bereichsprüfung) 100 bis 140 ms; die Grenze bleibt, der Test läuft unter Delphi
-Atlas.Common.Semantics.Hierarchies.Tests	Windows-Pfadsemantik	ItemRoundTripsThroughJson: der Laufwerksbuchstabe wird bei der URI-Umwandlung klein (C:\ gegen c:\)
+Atlas.Common.Pascal.Parser.Robustness.Tests	Laufzeit	OutlineAndFoldingWithin100Ms: Zeitgrenze 100 ms; unter FPC (-O1, Bereichsprüfung) 86 bis 104 ms, davon BuildSymbols allein etwa 80 ms (System.JSON-Ersatz); die Grenze bleibt, der Test läuft unter Delphi
+Atlas.Common.Semantics.Hierarchies.Tests	Windows-Pfadsemantik	ItemRoundTripsThroughJson: der Laufwerksbuchstabe wird bei der URI-Umwandlung klein (C:\ gegen c:\); unter Delphi grün, weil Assert.AreEqual für Zeichenketten dort ohne Groß-/Kleinschreibung vergleicht (DUnitX: IgnoreCaseDefault = True), der FPC-Ersatz streng
 Atlas.Plugin.Build.Messages.Tests	Windows-Pfadsemantik	ResolvesFileNamesWithoutPath: Abgleich von Dateinamen über C:\-Pfade und Groß-/Kleinschreibung
-Atlas.Plugin.Diagnostics.ExitWatch.Tests	RTL-Abweichung	RunsOnlyOnce ruft Notification(nil, opRemove); TComponent.Notification der FPC-RTL greift dann auf nil zu (Delphi prüft auf nil)
-Atlas.Plugin.Diagnostics.Guard.Tests	Plattformcode	TAtlasRotatingLog sperrt über einen benannten TMutex; die FPC-RTL kennt unter Linux keine benannten Mutexe (SErrNamesNotSupported), nichts wird geschrieben (10 Fälle)
-Atlas.Plugin.Diagnostics.LogRedaction.Tests	Plattformcode	wie Atlas.Plugin.Diagnostics.Guard.Tests: benannter TMutex im rotierenden Protokoll (2 Fälle)
 Atlas.Plugin.Files.WatchedChanges.Tests	Windows-Pfadsemantik	RootsPreferGitWorkingTree: C:\-Pfade, Ordner nach Groß-/Kleinschreibung zusammengefasst
-Atlas.Plugin.Setup.Checklist.Tests	Fehlschläge	4 Fälle im Controller (Befund ServerVersionCustom statt ServerMissing, Version zählt nicht hoch); Ursache nicht eingegrenzt, eine Methode als Funktionsreferenz bleibt unter FPC nachweislich live
 Editing.DocumentLinks.Tests	Windows-Pfadsemantik	6 Fälle mit cDir = C:\Proj\: Include- und Ressourcenpfade, file:///c%3A/-URIs
 Editing.TestUnits.Protocol.Tests	Windows-Pfadsemantik	FolderMirrorsSourceTree: Erwartung C:\P\Tests\…, TPath.Combine setzt unter Linux /
 Mcp.Paths.Tests	Windows-Pfadsemantik	C:\Projekte\App ist unter Linux kein absoluter Pfad; die Wächterfälle (4) setzen Windows-Wurzeln voraus
-Rules.Builtin.Tests	Laufzeit	Absturz (Signal 11): Stapelüberlauf im Arbeitsthread, Atlas.Common.Semantics.ExpressionTypes rekursiv über einen tief verschachtelten Ausdruck; die Stapelgröße von Threads unter FPC reicht nicht
+Rules.Builtin.Tests	Laufzeit	AllRulesHandleDeepTrees: Absturz (Signal 11) im 128-KB-Stapel von TSmallStack. Die Rekursion ist begrenzt (cMaxDepth 64 in TypeMismatch.Check und ExpressionTypes), aber FPC legt größere Rahmen an: TExpressionTypes.TypeNode 3,6 KB, je Ebene TypeNode/TypeBinary/TypeOperation 6 KB (gemessen mit gdb), dazu 0,9 KB je Ebene in TypeMismatch.Check; Abbruch nach 13 + 49 Ebenen. Die Stapelgrenze des Tests bleibt

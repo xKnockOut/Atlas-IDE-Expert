@@ -19,7 +19,7 @@ Die Anpassungen sind rein mechanisch und ändern keine Logik:
   ihren Namen.
 - Nicht-ASCII in Zeichenketten als #$XXXX, in Kommentaren als '?', damit die Codepage
   der Quelle keine Rolle spielt.
-- In jede Unit kommt DelphiCompat (TProc, TFunc, TPredicate, TLightweightEvent).
+- In jede Unit kommt DelphiCompat (TProc, TFunc, TPredicate, TLightweightEvent, TMutex mit Namen).
 - TJSONObject.ParseJSONValue geht über AtlasJsonCompat.ParseJSONValueOrNil: Der Parser
   aus vcl-compat liefert bei ungültigem Text kein nil, sondern einen nicht gesetzten Zeiger.
 - Delphi-Schreibweisen, die FPC anders liest: '>>' in Generics, TArray.Sort<T>(...),
@@ -423,9 +423,14 @@ def convert(txt, is_program):
     txt = re.sub(r"\bTUnicodeStringBuilder\.Create\(\s*Length\(", 'TUnicodeStringBuilder.Create(1 + Length(', txt)
     txt = re.sub(r"\bTUTF8Encoding\.Create\(\s*False\s*\)", 'TUTF8NoBomEncoding.Create', txt, flags=re.I)
     txt = re.sub(r"\bSystem\.TMonitor\b", 'TMonitor', txt)
-    # LastDelimiter, IsDelimiter und AnsiPos zählen in FPC UTF-8-Bytes (nur AnsiString): Fassungen aus DelphiCompat.
-    txt = sub_code(re.compile(r"(?<![\w.])(?:SysUtils\.)?(LastDelimiter|IsDelimiter|AnsiPos)\b(?=\s*\()", re.I),
+    # LastDelimiter, IsDelimiter und AnsiPos zählen in FPC UTF-8-Bytes (nur AnsiString), AnsiLowerCase und
+    # AnsiUpperCase hängen an der Locale: Fassungen aus DelphiCompat.
+    txt = sub_code(re.compile(r"(?<![\w.])(?:SysUtils\.)?"
+                              r"(LastDelimiter|IsDelimiter|AnsiPos|AnsiLowerCase|AnsiUpperCase)\b(?=\s*\()", re.I),
                    lambda m: 'DelphiCompat.' + m.group(1), txt)
+    # Die FPC-RTL kennt unter Linux keine benannten Mutexe: TMutex aus DelphiCompat sperrt über flock.
+    if any(n.lower() in ('syncobjs', 'system.syncobjs') for n in uses_of(txt)):
+        txt = sub_code(re.compile(r"(?<![\w.])(?:SyncObjs\.)?TMutex\b"), lambda m: 'DelphiCompat.TMutex', txt)
     if any(n.lower() == 'system.json' for n in uses_of(txt)):
         txt = sub_code(re.compile(r"(?<![\w.])T(?:JSONObject|JSONValue)\.ParseJSONValue\("),
                        lambda m: 'AtlasJsonCompat.ParseJSONValueOrNil(', txt)
