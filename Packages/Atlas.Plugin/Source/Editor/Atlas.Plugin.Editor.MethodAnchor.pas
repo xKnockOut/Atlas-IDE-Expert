@@ -12,6 +12,10 @@
 // nächste zur bisherigen Zeile. Außerhalb einer Methode gilt die ganze Datei.
 // Zehn Zeilen über der Methode eingefügt: Die Methode beginnt später, die
 // Zeile steht wieder im selben Abstand (Moved).
+// Follow (Notizen, #3334) bleibt in der Methode: Fehlt die Zeile im Rumpf der
+// Methode mit gleichen Parametertypen, gilt Kopfzeile plus Abstand („Zeile
+// geändert“), solange das im Rumpf liegt; eine gleiche Zeile in einer anderen
+// Überladung zählt dann nicht.
 // JSON (Lesezeichen, Haltepunkt-Sätze): method, signature, offset (nur mit
 // Methode), line (ab 1), lineText, before, after.
 
@@ -32,6 +36,8 @@ type
     Lines: TArray<string>;
     Places: TArray<TAtlasMethodPlace>;
     class function Create(const AText: string): TAtlasMethodAnchorText; static;
+    /// <summary>Wie Create für den Text aus ALines (TAtlasLineAnchors.Lines).</summary>
+    class function OfLines(const ALines: TArray<string>): TAtlasMethodAnchorText; static;
   end;
 
   TAtlasMethodAnchors = class
@@ -46,6 +52,10 @@ type
       out ALine: Integer): TAtlasLineMatch; overload; static;
     class function Find(const AText: string; const AAnchor: TAtlasMethodAnchor; out ALine: Integer): TAtlasLineMatch;
       overload; static;
+    /// <summary>Wie Find, bleibt aber in der Methode (Ablauf oben). True mit ALine, wenn gefunden; ALineChanged,
+    /// wenn die Zeile fehlt und ALine Kopfzeile plus Abstand ist. False: verwaist, ALine die bisherige.</summary>
+    class function Follow(const AText: TAtlasMethodAnchorText; const AAnchor: TAtlasMethodAnchor; out ALine: Integer;
+      out ALineChanged: Boolean): Boolean; static;
     /// <summary>Felder des Ankers an AObject anhängen.</summary>
     class procedure AddTo(AObject: TJSONObject; const AAnchor: TAtlasMethodAnchor); static;
     /// <summary>Anker aus den Feldern von AObject; fehlende Felder leer, line ab 1 (Vorgabe 1).</summary>
@@ -66,6 +76,12 @@ class function TAtlasMethodAnchorText.Create(const AText: string): TAtlasMethodA
 begin
   Result.Lines := TAtlasLineAnchors.Lines(AText);
   Result.Places := TAtlasMethodToggle.Places(AText);
+end;
+
+class function TAtlasMethodAnchorText.OfLines(const ALines: TArray<string>): TAtlasMethodAnchorText;
+begin
+  Result.Lines := ALines;
+  Result.Places := TAtlasMethodToggle.Places(string.Join(#10, ALines));
 end;
 
 { TAtlasMethodAnchors }
@@ -168,6 +184,58 @@ class function TAtlasMethodAnchors.Find(const AText: string; const AAnchor: TAtl
   out ALine: Integer): TAtlasLineMatch;
 begin
   Result := Find(TAtlasMethodAnchorText.Create(AText), AAnchor, ALine);
+end;
+
+/// <summary>Rumpf der Methode von AAnchor mit gleichen Parametertypen, bei mehreren der nächste zur bisherigen
+/// Zeile; False ohne.</summary>
+function SameBody(const AText: TAtlasMethodAnchorText; const AAnchor: TAtlasMethodAnchor;
+  out APlace: TAtlasMethodPlace): Boolean;
+var
+  mPlace, mBest: TAtlasMethodPlace;
+begin
+  Result := False;
+  mBest := Default(TAtlasMethodPlace);
+  for mPlace in AText.Places do
+  begin
+    if mPlace.IsBody and SameText(mPlace.Name, AAnchor.Method) and SameText(mPlace.Signature, AAnchor.Signature) and
+      (not Result or (Abs(mPlace.FirstLine - AAnchor.Line) < Abs(mBest.FirstLine - AAnchor.Line))) then
+    begin
+      mBest := mPlace;
+      Result := True;
+    end;
+  end;
+  APlace := mBest;
+end;
+
+/// <summary>Liegt ALine im Rumpf einer Methode mit den Parametertypen von AAnchor?</summary>
+function InSameOverload(const AText: TAtlasMethodAnchorText; const AAnchor: TAtlasMethodAnchor;
+  ALine: Integer): Boolean;
+var
+  mPlace: TAtlasMethodPlace;
+begin
+  Result := TAtlasMethodToggle.BodyAt(AText.Places, ALine, mPlace) and SameText(mPlace.Signature, AAnchor.Signature);
+end;
+
+class function TAtlasMethodAnchors.Follow(const AText: TAtlasMethodAnchorText; const AAnchor: TAtlasMethodAnchor;
+  out ALine: Integer; out ALineChanged: Boolean): Boolean;
+var
+  mFound: Boolean;
+  mPlace: TAtlasMethodPlace;
+begin
+  ALineChanged := False;
+  mFound := Find(AText, AAnchor, ALine) <> TAtlasLineMatch.Orphaned;
+  if (AAnchor.Method = '') or (mFound and InSameOverload(AText, AAnchor, ALine)) then
+  begin
+    Exit(mFound);
+  end;
+  // Zeile fehlt im eigenen Rumpf: Kopfzeile plus Abstand, wenn das noch im Rumpf liegt.
+  if SameBody(AText, AAnchor, mPlace) and (mPlace.FirstLine + AAnchor.Offset <= mPlace.LastLine) then
+  begin
+    ALine := mPlace.FirstLine + AAnchor.Offset;
+    ALineChanged := True;
+    Exit(True);
+  end;
+  Result := mFound;
 end;
 
 function TextsOf(AObject: TJSONObject; const AName: string): TArray<string>;

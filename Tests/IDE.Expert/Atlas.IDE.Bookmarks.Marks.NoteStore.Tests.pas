@@ -4,6 +4,9 @@
 // Neuverankern, Liste mit verwaisten Notizen am Ende) und Ablage (Format,
 // unbekannte Felder, höheres Format, Platte, alle Notizbücher ohne geöffnetes
 // Projekt). Die Verankerung selbst testet Atlas.Plugin.Editor.LineAnchor.Tests.
+// Verankern über die Methode (#3334): gelöschte Zeile („Zeile geändert“),
+// umgebaute Umgebung, Überladungen, umbenannte und verschobene Methode, neu
+// anheften, alte Notizbücher.
 
 interface
 
@@ -62,6 +65,28 @@ type
     /// Projekt.</summary>
     [Test]
     procedure StorageLivesOutsideTheProject;
+    /// <summary>Akzeptanzkriterium #3334: Zeile gelöscht, die Notiz bleibt in der Methode mit „Zeile geändert“,
+    /// bis man sie bestätigt.</summary>
+    [Test]
+    procedure DeletedLineStaysInMethod;
+    [Test]
+    procedure RebuiltSurroundingsAndOverloads;
+    [Test]
+    procedure MissingMethodOrphansRenamedMethodFound;
+    /// <summary>Akzeptanzkriterium #3334: außerhalb von Methoden wie bisher.</summary>
+    [Test]
+    procedure OutsideMethodsAsBefore;
+    /// <summary>Notizen ohne Methodenfelder bekommen sie beim nächsten Verankern.</summary>
+    [Test]
+    procedure OldNotesGainMethodFields;
+    /// <summary>„An Cursorzeile heften“ (#3334).</summary>
+    [Test]
+    procedure PinAtAnchorsOrphanedNote;
+    /// <summary>„Nach … umziehen“ (#3334): die Methode steht jetzt in einer anderen Unit.</summary>
+    [Test]
+    procedure MoveToFollowsMethodIntoOtherUnit;
+    [Test]
+    procedure JsonKeepsMethodAndLineChanged;
   end;
 
 implementation
@@ -89,6 +114,15 @@ begin
     'begin', '  Result := Round(X * 100) / 100;', 'end;', '', 'end.'];
 end;
 
+/// <summary>Zwei Überladungen; "Schreibe(S);" (Zeile 13) steht drei Zeilen unter dem Kopf von Lade(string).
+/// </summary>
+function MethodCode: TArray<string>;
+begin
+  Result := ['unit Lader;', 'interface', 'implementation', 'procedure Lade(A: Integer);', 'begin', '  Pruefe(A);',
+    '  Schreibe(A);', '  Melde;', 'end;', '', 'procedure Lade(const S: string);', 'begin', '  Pruefe(S);',
+    '  Schreibe(S);', '  Melde;', 'end;', '', 'end.'];
+end;
+
 function Insert(const ALines: TArray<string>; AAt: Integer; const ANew: TArray<string>): TArray<string>;
 begin
   Result := Copy(ALines, 0, AAt) + ANew + Copy(ALines, AAt, Length(ALines) - AAt);
@@ -97,6 +131,12 @@ end;
 function Without(const ALines: TArray<string>; AAt, ACount: Integer): TArray<string>;
 begin
   Result := Copy(ALines, 0, AAt) + Copy(ALines, AAt + ACount, Length(ALines) - AAt - ACount);
+end;
+
+/// <summary>ALines mit ANew ab AAt statt der gleichen Zahl Zeilen.</summary>
+function Replaced(const ALines: TArray<string>; AAt: Integer; const ANew: TArray<string>): TArray<string>;
+begin
+  Result := Insert(Without(ALines, AAt, Length(ANew)), AAt, ANew);
 end;
 
 function At(AYear, AMonth, ADay, AHour, AMinute, ASecond: Word): TDateTime;
@@ -162,11 +202,11 @@ begin
   Assert.AreEqual(10, mBook.Notes[0].Line);
   Assert.AreEqual(8, mBook.Notes[1].Line, 'andere Datei unberührt');
   Assert.IsTrue(mBook.Notes[0].Anchor.SameAs(TAtlasLineAnchors.Capture(mChanged, 10)), 'neuer Stand gemerkt');
-  // Zeile gelöscht: verwaist; wieder eingefügt (Rückgängig): wieder zugeordnet.
-  Assert.IsTrue(mBook.Relocate(cUnitFile, Without(mChanged, 10, 1)));
+  // Funktion gelöscht: verwaist; wieder eingefügt (Rückgängig): wieder zugeordnet.
+  Assert.IsTrue(mBook.Relocate(cUnitFile, Without(mChanged, 8, 4)));
   Assert.IsTrue(mBook.Notes[0].Orphaned);
   Assert.AreEqual(-1, mBook.IndexAt(cUnitFile, 10), 'verwaiste Notizen hängen an keiner Zeile');
-  Assert.IsFalse(mBook.Relocate(cUnitFile, Without(mChanged, 10, 1)), 'bleibt verwaist');
+  Assert.IsFalse(mBook.Relocate(cUnitFile, Without(mChanged, 8, 4)), 'bleibt verwaist');
   Assert.IsTrue(mBook.Relocate(cUnitFile, mChanged));
   Assert.IsFalse(mBook.Notes[0].Orphaned);
   Assert.AreEqual(10, mBook.Notes[0].Line);
@@ -482,6 +522,169 @@ begin
     Assert.AreEqual(IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(mBase) + 'Atlas') + 'Notes',
       TAtlasNotes.DefaultFolder);
   end;
+end;
+
+procedure TAtlasNoteStoreTests.DeletedLineStaysInMethod;
+var
+  mBook: TAtlasNoteBook;
+  mId: string;
+  mDeleted: TArray<string>;
+begin
+  mBook := TAtlasNoteBook.Create(cProject);
+  mId := mBook.Add(cUnitFile, MethodCode, 13, 'Schreiben prüfen', Now);
+  Assert.AreEqual('Lade', mBook.Notes[0].Method);
+  Assert.AreEqual('string', mBook.Notes[0].Signature);
+  Assert.AreEqual(3, mBook.Notes[0].Offset);
+  mDeleted := Without(MethodCode, 13, 1);
+  Assert.IsTrue(mBook.Relocate(cUnitFile, mDeleted));
+  Assert.IsFalse(mBook.Notes[0].Orphaned, 'bleibt in der Methode');
+  Assert.AreEqual(13, mBook.Notes[0].Line, 'Kopfzeile plus Abstand');
+  Assert.IsTrue(mBook.Notes[0].LineChanged, 'Zeile geändert');
+  Assert.IsTrue(mBook.Notes[0].View.LineChanged, 'auch in Rinne und Tooltip');
+  Assert.AreEqual(0, mBook.IndexAt(cUnitFile, 13));
+  Assert.IsFalse(mBook.Relocate(cUnitFile, mDeleted), 'stabil');
+  // Rückgängig: Die Zeile ist wieder da, der Zusatz entfällt.
+  Assert.IsTrue(mBook.Relocate(cUnitFile, MethodCode));
+  Assert.AreEqual(13, mBook.Notes[0].Line);
+  Assert.IsFalse(mBook.Notes[0].LineChanged);
+  // Bestätigen: Die Notiz gehört jetzt zur neuen Zeile.
+  mBook.Relocate(cUnitFile, mDeleted);
+  Assert.IsTrue(mBook.ConfirmLine(mId, mDeleted));
+  Assert.IsFalse(mBook.Notes[0].LineChanged);
+  Assert.AreEqual('Melde;', mBook.Notes[0].Anchor.Text);
+  Assert.IsFalse(mBook.Relocate(cUnitFile, mDeleted));
+  Assert.IsFalse(mBook.ConfirmLine('fehlt', mDeleted));
+end;
+
+procedure TAtlasNoteStoreTests.RebuiltSurroundingsAndOverloads;
+var
+  mBook: TAtlasNoteBook;
+begin
+  mBook := TAtlasNoteBook.Create(cProject);
+  mBook.Add(cUnitFile, MethodCode, 13, 'umgebaut', Now);
+  mBook.Add(cUnitFile, MethodCode, 14, 'Überladung', Now);
+  // Zeile und Nachbarn neu geschrieben.
+  Assert.IsTrue(mBook.Relocate(cUnitFile, Replaced(MethodCode, 12, ['  Lies(S);', '  Rechne(S);', '  Zeige(S);'])));
+  Assert.AreEqual(13, mBook.Notes[0].Line);
+  Assert.IsTrue(mBook.Notes[0].LineChanged);
+  Assert.IsFalse(mBook.Notes[0].Orphaned);
+  // "Melde;" aus Lade(string) gelöscht: Lade(Integer) hat dieselbe Zeile, die Notiz bleibt trotzdem in
+  // Lade(string).
+  mBook.Relocate(cUnitFile, Without(MethodCode, 14, 1));
+  Assert.AreEqual(14, mBook.Notes[1].Line);
+  Assert.IsTrue(mBook.Notes[1].LineChanged);
+  Assert.AreEqual('string', mBook.Notes[1].Signature);
+end;
+
+procedure TAtlasNoteStoreTests.MissingMethodOrphansRenamedMethodFound;
+var
+  mBook: TAtlasNoteBook;
+begin
+  mBook := TAtlasNoteBook.Create(cProject);
+  mBook.Add(cUnitFile, MethodCode, 13, 'n', Now);
+  Assert.IsTrue(mBook.Relocate(cUnitFile, Without(MethodCode, 10, 6)));
+  Assert.IsTrue(mBook.Notes[0].Orphaned, 'Methode fehlt: verwaist');
+  Assert.IsFalse(mBook.Notes[0].LineChanged);
+  // Umbenannt, Zeile unverändert: wie bisher über die ganze Datei gefunden.
+  Assert.IsTrue(mBook.Relocate(cUnitFile, Replaced(MethodCode, 10, ['procedure Hole(const S: string);'])));
+  Assert.IsFalse(mBook.Notes[0].Orphaned);
+  Assert.AreEqual(13, mBook.Notes[0].Line);
+  Assert.AreEqual('Hole', mBook.Notes[0].Method);
+  Assert.IsFalse(mBook.Notes[0].LineChanged);
+end;
+
+procedure TAtlasNoteStoreTests.OutsideMethodsAsBefore;
+var
+  mBook: TAtlasNoteBook;
+begin
+  mBook := TAtlasNoteBook.Create(cProject);
+  mBook.Add(cUnitFile, MethodCode, 1, 'interface-Teil', Now);
+  Assert.AreEqual('', mBook.Notes[0].Method);
+  Assert.IsTrue(mBook.Relocate(cUnitFile, Insert(MethodCode, 0, ['// neu'])));
+  Assert.AreEqual(2, mBook.Notes[0].Line);
+  Assert.IsTrue(mBook.Relocate(cUnitFile, Without(MethodCode, 1, 1)));
+  Assert.IsTrue(mBook.Notes[0].Orphaned);
+  Assert.IsFalse(mBook.Notes[0].LineChanged);
+end;
+
+procedure TAtlasNoteStoreTests.OldNotesGainMethodFields;
+var
+  mBook: TAtlasNoteBook;
+begin
+  Assert.IsTrue(TAtlasNotes.Parse('{"format": 1, "project": "p", "notes": [{"id": "a", "file": "' +
+    'C:\\Projekte\\Kunde.pas", "line": 14, "text": "alt", "lineText": "Schreibe(S);", "before": ["Pruefe(S);",' +
+    ' "begin"], "after": ["Melde;", "end;"]}]}', mBook));
+  Assert.AreEqual('', mBook.Notes[0].Method);
+  Assert.IsTrue(mBook.Relocate(cUnitFile, MethodCode), 'Methodenfelder dazu');
+  Assert.AreEqual('Lade', mBook.Notes[0].Method);
+  Assert.AreEqual('string', mBook.Notes[0].Signature);
+  Assert.AreEqual(3, mBook.Notes[0].Offset);
+  Assert.AreEqual(13, mBook.Notes[0].Line);
+end;
+
+procedure TAtlasNoteStoreTests.PinAtAnchorsOrphanedNote;
+var
+  mBook: TAtlasNoteBook;
+  mId: string;
+begin
+  mBook := TAtlasNoteBook.Create(cProject);
+  mId := mBook.Add(cUnitFile, Code, 8, 'n', Now);
+  mBook.OrphanFile(cUnitFile);
+  Assert.IsTrue(mBook.PinAt(mId, 'C:\Projekte\Lader.pas', MethodCode, 6));
+  Assert.IsFalse(mBook.Notes[0].Orphaned);
+  Assert.AreEqual('C:\Projekte\Lader.pas', mBook.Notes[0].FileName);
+  Assert.AreEqual(6, mBook.Notes[0].Line);
+  Assert.AreEqual('Schreibe(A);', mBook.Notes[0].Anchor.Text);
+  Assert.AreEqual('integer', mBook.Notes[0].Signature);
+  Assert.AreEqual(0, mBook.IndexAt('C:\Projekte\Lader.pas', 6));
+  Assert.IsFalse(mBook.PinAt('fehlt', cUnitFile, MethodCode, 6));
+end;
+
+procedure TAtlasNoteStoreTests.MoveToFollowsMethodIntoOtherUnit;
+const
+  cOther = 'C:\Projekte\Schreiber.pas';
+var
+  mBook: TAtlasNoteBook;
+  mId, mOutside: string;
+  mOther: TArray<string>;
+begin
+  mBook := TAtlasNoteBook.Create(cProject);
+  mId := mBook.Add(cUnitFile, MethodCode, 13, 'n', Now);
+  mOutside := mBook.Add(cUnitFile, MethodCode, 1, 'interface-Teil', Now);
+  mBook.Relocate(cUnitFile, Without(MethodCode, 1, 15));
+  Assert.IsTrue(mBook.Notes[0].Orphaned);
+  mOther := ['unit Schreiber;', 'interface', 'implementation', '', '', 'procedure Lade(const S: string);', 'begin',
+    '  Pruefe(S);', '  Schreibe(S);', '  Melde;', 'end;', 'end.'];
+  Assert.IsFalse(mBook.MoveTo(mId, cOther, Code), 'Methode dort nicht vorhanden');
+  Assert.IsTrue(mBook.Notes[0].Orphaned);
+  Assert.IsTrue(mBook.MoveTo(mId, cOther, mOther));
+  Assert.AreEqual(cOther, mBook.Notes[0].FileName);
+  Assert.AreEqual(8, mBook.Notes[0].Line, 'passende Zeile der Methode');
+  Assert.IsFalse(mBook.Notes[0].Orphaned);
+  Assert.IsFalse(mBook.Notes[0].LineChanged);
+  Assert.IsFalse(mBook.MoveTo(mOutside, cOther, mOther), 'ohne Methode kein Umzug');
+  Assert.IsFalse(mBook.MoveTo('fehlt', cOther, mOther));
+end;
+
+procedure TAtlasNoteStoreTests.JsonKeepsMethodAndLineChanged;
+var
+  mBook, mRead: TAtlasNoteBook;
+  mJson: string;
+begin
+  mBook := TAtlasNoteBook.Create(cProject);
+  mBook.Add(cUnitFile, MethodCode, 13, 'in Methode', Now);
+  mBook.Add(cUnitFile, MethodCode, 1, 'außerhalb', Now);
+  mBook.Relocate(cUnitFile, Without(MethodCode, 13, 1));
+  mJson := TAtlasNotes.ToJson(mBook);
+  Assert.IsTrue(TAtlasNotes.Parse(mJson, mRead));
+  Assert.IsTrue(mRead.Notes[0].MethodAnchor.SameAs(mBook.Notes[0].MethodAnchor), 'Anker samt Methode');
+  Assert.IsTrue(mRead.Notes[0].LineChanged);
+  Assert.AreEqual('', mRead.Notes[0].Extra, 'keine doppelten Felder');
+  Assert.AreEqual('', mRead.Notes[1].Method);
+  Assert.IsFalse(mRead.Notes[1].LineChanged);
+  Assert.AreEqual(1, Integer(Length(mJson.Split(['"method"']))) - 1, 'nur die Notiz in einer Methode');
+  Assert.AreEqual(1, Integer(Length(mJson.Split(['"lineChanged"']))) - 1);
+  Assert.IsTrue(Pos('"format":1', mJson) > 0, 'Format bleibt 1');
 end;
 
 initialization
