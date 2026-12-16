@@ -34,6 +34,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.Text.Chars,
   Atlas.Text.Json,
   Atlas.Text.Lines,
   System.StrUtils;
@@ -105,17 +106,8 @@ begin
 end;
 
 class function TAtlasYouTrackJson.ValidKey(const AKey: string): Boolean;
-var
-  mIndex: Integer;
 begin
-  Result := AKey <> '';
-  for mIndex := 1 to Length(AKey) do
-  begin
-    if not CharInSet(AKey[mIndex], ['A'..'Z', 'a'..'z', '0'..'9', '-', '_']) then
-    begin
-      Exit(False);
-    end;
-  end;
+  Result := (AKey <> '') and (TTextChars.RunEnd(AKey, 1, ['A'..'Z', 'a'..'z', '0'..'9', '-', '_']) > Length(AKey));
 end;
 
 /// <summary>Millisekunden seit 1970 (YouTrack) als UTC; 0 ohne.</summary>
@@ -147,17 +139,8 @@ end;
 
 
 class function TAtlasYouTrackJson.ValidId(const AId: string): Boolean;
-var
-  mIndex: Integer;
 begin
-  Result := AId <> '';
-  for mIndex := 1 to Length(AId) do
-  begin
-    if not CharInSet(AId[mIndex], ['A'..'Z', 'a'..'z', '0'..'9', '-', '_', '.']) then
-    begin
-      Exit(False);
-    end;
-  end;
+  Result := (AId <> '') and (TTextChars.RunEnd(AId, 1, ['A'..'Z', 'a'..'z', '0'..'9', '-', '_', '.']) > Length(AId));
 end;
 
 /// <summary>Millisekunden seit 1970 zu einer UTC-Zeit.</summary>

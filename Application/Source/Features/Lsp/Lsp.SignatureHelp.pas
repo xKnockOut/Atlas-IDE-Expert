@@ -221,31 +221,6 @@ type
     function Run: TSignatureHelp;
   end;
 
-function CollapseSpaces(const AText: string): string;
-var
-  mIndex: Integer;
-  mSpace: Boolean;
-begin
-  Result := '';
-  mSpace := False;
-  for mIndex := 1 to Length(AText) do
-  begin
-    if CharInSet(AText[mIndex], [' ', #9, #10, #13]) then
-    begin
-      mSpace := Result <> '';
-    end
-    else
-    begin
-      if mSpace then
-      begin
-        Result := Result + ' ';
-      end;
-      mSpace := False;
-      Result := Result + AText[mIndex];
-    end;
-  end;
-end;
-
 function IsSkipped(const AToken: TPascalToken): Boolean;
 begin
   Result := AToken.Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive];
@@ -1312,7 +1287,7 @@ begin
   Result := Default(TSignature);
   Result.Fits := True;
   Result.Mismatch := -1;
-  mText := CollapseSpaces(CollectHeader(ALines, ALine, AColumn));
+  mText := TTextLines.CollapseSpace(CollectHeader(ALines, ALine, AColumn));
   Result.Qualified := StripQualifier(mText);
   Result.Text := mText;
   mOpen := Pos('(', mText);

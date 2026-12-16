@@ -50,6 +50,7 @@ uses
   Editing.GitUser,
   Editing.ClassCommands,
   Editing.CommandSource,
+  Atlas.Text.Chars,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.Contract;
@@ -257,17 +258,8 @@ end;
 { /ignore }
 
 function IsRuleId(const AId: string): Boolean;
-var
-  mIndex: Integer;
 begin
-  Result := AId <> '';
-  for mIndex := 1 to Length(AId) do
-  begin
-    if not CharInSet(AId[mIndex], ['a'..'z', 'A'..'Z', '0'..'9', '-', '_', '*']) then
-    begin
-      Exit(False);
-    end;
-  end;
+  Result := (AId <> '') and (TTextChars.RunEnd(AId, 1, ['a'..'z', 'A'..'Z', '0'..'9', '-', '_', '*']) > Length(AId));
 end;
 
 function ExecuteIgnore(const AContext: TSlashContext; out AEdits: TArray<TTextEdit>; out AReason: string): Boolean;
