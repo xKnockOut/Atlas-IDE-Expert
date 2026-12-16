@@ -80,8 +80,6 @@ type
     class procedure OfferOpen(const AProject, ARoot, AFolder: string); static;
     /// <summary>Git-Vorgaben aus vcs.branch.git.* (#1289).</summary>
     class function GitOptions: TAtlasVcsGitBranchOptions; static;
-    /// <summary>Zustand des Servers in Worten wie auf der Seite Versionsverwaltung (#1287).</summary>
-    class function ServerState(AOutcome: TAtlasVcsOutcome): string; static;
     /// <summary>Nach gescheitertem Abruf (FetchFailed, Hauptthread): „Vom lokalen Stand abzweigen?“; True mit
     /// AFallback (ohne Abruf, Basis wie bei base = local) bei „Ja“.</summary>
     class function AskLocal(const AFacts: TAtlasVcsBranchFacts; const ARequest: TAtlasVcsBranchRequest;
@@ -105,15 +103,9 @@ type
     /// <summary>Kandidaten für den Hauptbranch wie bei „Beginnen“: issues.branchBase, sonst Hauptbranch des
     /// Projekts (#1286), sonst geraten.</summary>
     class function Candidates(AKind: TAtlasVcsKind; const AProject: string): TArray<string>; static;
-    /// <summary>Zeile für die Meldungsansicht vor Schritt AIndex.</summary>
-    class function ProgressText(AKind: TAtlasVcsKind; AIndex, ACount: Integer;
-      const AStep: TAtlasVcsBranchStep): string; static;
-    /// <summary>Fortschritt für TAtlasVcsBranchPlan.Execute: je Schritt ProgressText in die Meldungsansicht.
-    /// </summary>
+    /// <summary>Fortschritt für TAtlasVcsBranchPlan.Execute: je Schritt TAtlasVcsBranchingCaptions.ProgressText in
+    /// die Meldungsansicht.</summary>
     class function Progress(AKind: TAtlasVcsKind): TAtlasVcsBranchProgress; static;
-    /// <summary>Meldung nach einem Fehler: Schritt, Grund und schon auf dem Server Ausgeführtes.</summary>
-    class function FailureText(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>;
-      const ARun: TAtlasVcsBranchRun): string; static;
   end;
 
 implementation
@@ -133,6 +125,7 @@ uses
   Atlas.VersionControl.Repository.BranchNames,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
+  Atlas.IDE.VersionControl.Branching.Hosting.Captions,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Files.Service,
   Atlas.VersionControl.Repository.BranchPlan;
@@ -303,18 +296,6 @@ begin
     mSettings.VcsBranchGitUncommitted, mSettings.VcsBranchGitWorktree, mSettings.VcsBranchGitWorktreeFolder);
 end;
 
-class function TAtlasIdeBranching.ServerState(AOutcome: TAtlasVcsOutcome): string;
-begin
-  case AOutcome of
-    TAtlasVcsOutcome.LoginNeeded:
-      Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.SettingsVcsServerLoginNeeded);
-    TAtlasVcsOutcome.ToolMissing:
-      Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.SettingsVcsServerToolMissing);
-  else
-    Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.SettingsVcsServerUnreachable);
-  end;
-end;
-
 class function TAtlasIdeBranching.AskLocal(const AFacts: TAtlasVcsBranchFacts;
   const ARequest: TAtlasVcsBranchRequest; const ASteps: TArray<TAtlasVcsBranchStep>; const ARun: TAtlasVcsBranchRun;
   out AFallback: TAtlasVcsBranchRequest): Boolean;
@@ -326,9 +307,8 @@ begin
   end;
   AFallback := TAtlasVcsBranchPlan.LocalFallback(AFacts, ARequest);
   Result := MessageDlg(TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchFetchFailedAsk,
-    [ARequest.Base.RemoteName,
-    ServerState(ARun.Outcome), sLineBreak + sLineBreak, TAtlasVcsBranchPlan.BaseName(AFallback.Kind,
-    AFallback.Base)]), mtConfirmation, [mbYes, mbNo], 0) = mrYes;
+    [ARequest.Base.RemoteName, TAtlasVcsBranchingCaptions.ServerState(ARun.Outcome), sLineBreak + sLineBreak,
+    TAtlasVcsBranchPlan.BaseName(AFallback.Kind, AFallback.Base)]), mtConfirmation, [mbYes, mbNo], 0) = mrYes;
   TAtlasGuard.Log(Format('Branch anlegen: Abruf gescheitert (%s), lokal weiter: %s',
     [AtlasVcsOutcomeName(ARun.Outcome), BoolToStr(Result, True)]));
 end;
@@ -488,20 +468,13 @@ begin
     BranchVcs.MainBranchOf(AProject, TAtlasIdeFiles.GroupOfProject(AProject)));
 end;
 
-class function TAtlasIdeBranching.ProgressText(AKind: TAtlasVcsKind; AIndex, ACount: Integer;
-  const AStep: TAtlasVcsBranchStep): string;
-begin
-  Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchProgress, [AIndex + 1, ACount,
-    TAtlasVcsBranchPlan.StepText(AKind, AStep)]);
-end;
-
 class function TAtlasIdeBranching.Progress(AKind: TAtlasVcsKind): TAtlasVcsBranchProgress;
 begin
   // Eigene Routine: Die Methodenreferenz fängt nur AKind ein.
   Result :=
     procedure(AIndex, ACount: Integer; const AStep: TAtlasVcsBranchStep)
     begin
-      BranchVcs.Report(ProgressText(AKind, AIndex, ACount, AStep));
+      BranchVcs.Report(TAtlasVcsBranchingCaptions.ProgressText(AKind, AIndex, ACount, AStep));
     end;
 end;
 
@@ -556,7 +529,7 @@ begin
   if not FRun.Succeeded then
   begin
     BranchVcs.Report(TAtlasStrings.Fmt(TAtlasTextId.VcsBranchPushFailed, [FRequest.Name,
-      TAtlasIdeBranching.ServerState(FRun.Outcome)]));
+      TAtlasVcsBranchingCaptions.ServerState(FRun.Outcome)]));
   end;
 end;
 
@@ -636,10 +609,10 @@ begin
       end
       else
       begin
-        BranchVcs.Report(TAtlasIdeBranching.FailureText(FRequest.Kind, FSteps, FRun));
+        BranchVcs.Report(TAtlasVcsBranchingCaptions.FailureText(FRequest.Kind, FSteps, FRun));
       end;
   else
-    BranchVcs.Report(TAtlasIdeBranching.FailureText(FRequest.Kind, FSteps, FRun));
+    BranchVcs.Report(TAtlasVcsBranchingCaptions.FailureText(FRequest.Kind, FSteps, FRun));
   end;
 end;
 
@@ -677,37 +650,6 @@ begin
     BranchVcs.Report(TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchFailed,
       [AtlasVcsOutcomeName(TAtlasVcsOutcome.Failed)]));
   end;
-end;
-
-class function TAtlasIdeBranching.FailureText(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>;
-  const ARun: TAtlasVcsBranchRun): string;
-var
-  mDone: TArray<TAtlasVcsBranchStep>;
-  mTexts: TArray<string>;
-  mIndex: Integer;
-begin
-  if (ARun.Failed >= 0) and (ARun.Failed <= High(ASteps)) then
-  begin
-    Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchStepFailed, [ARun.Failed + 1,
-      TAtlasVcsBranchPlan.StepText(AKind, ASteps[ARun.Failed]), AtlasVcsOutcomeName(ARun.Outcome)]);
-  end
-  else
-  begin
-    Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchFailed, [AtlasVcsOutcomeName(
-      ARun.Outcome)]);
-  end;
-  mDone := TAtlasVcsBranchPlan.ServerStepsDone(ASteps, ARun.Done);
-  if Length(mDone) = 0 then
-  begin
-    Exit;
-  end;
-  SetLength(mTexts, Length(mDone));
-  for mIndex := 0 to High(mDone) do
-  begin
-    mTexts[mIndex] := TAtlasVcsBranchPlan.StepText(AKind, mDone[mIndex]);
-  end;
-  Result := Result + ' ' + TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchServerDone, [string.Join('; ',
-    mTexts)]);
 end;
 
 end.

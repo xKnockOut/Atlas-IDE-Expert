@@ -2005,8 +2005,11 @@ Atlas.IDE.Tracker.Issues.TestResults.Tests
 Atlas.Plugin.Undo.Strings.Tests
 Atlas.IDE.VersionControl.Shell.Texts.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.Branching.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.Repository.Texts.Tests
 Atlas.IDE.Welcome.Page.Hosting.Texts.Tests
 Atlas.IDE.Welcome.Shell.Texts.Tests

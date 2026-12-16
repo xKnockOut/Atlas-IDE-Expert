@@ -1,0 +1,132 @@
+﻿unit Atlas.IDE.VersionControl.LineChanges.Hosting.Captions;
+
+// Texte der Änderungsmarken und Zeilenhistorie (#507, #1275) ohne VCL und Open Tools API (#3990): Alter einer
+// Zeile, Zeile der Historie hinter dem Code, Commit im Hinweis, Spalte hinter dem Zeilenende und alter Stand einer
+// Änderung. Daten (Atlas.IDE.VersionControl.LineChanges.Hosting.Data) und Marken
+// (Atlas.IDE.VersionControl.LineChanges.Hosting.Markers) zeichnen nur, was hier entsteht.
+
+interface
+
+uses
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.Plugin.Editor.LineChanges;
+
+type
+  TAtlasLineChangesCaptions = class
+  public const
+    /// <summary>So viele Zeilen zeigt der Hinweis zum alten Stand einer Änderung höchstens.</summary>
+    cMaxOldLines = 15;
+  public
+    /// <summary>„vor 3 Tagen“, „gestern“; ein Monat bzw. ein Jahr im Singular.</summary>
+    class function AgeText(const AAge: TAtlasAge): string; static;
+    /// <summary>„Autor, vor 3 Tagen · Betreff“, ohne Betreff (SVN) „Autor, vor 3 Tagen“; ASuffix hinter der Zeit
+    /// (#1275). ANowUtc ist die aktuelle Zeit in UTC wie AEntry.Date.</summary>
+    class function EntryCaption(const AEntry: TAtlasVcsBlameLine; const ASuffix: string;
+      ANowUtc: TDateTime): string; static;
+    /// <summary>Autor, Datum (ALocalDate, Ortszeit) und Betreff für den Hinweis zum Commit.</summary>
+    class function CommitText(const AEntry: TAtlasVcsBlameLine; ALocalDate: TDateTime): string; static;
+    /// <summary>Erste Spalte (1-basiert) hinter dem letzten Zeichen von ALine; Tabs wie im Editor.</summary>
+    class function EndColumn(const ALine: string; ATabWidth: Integer): Integer; static;
+    /// <summary>Alter Stand einer Änderung, höchstens cMaxOldLines Zeilen; leere Zeilen bleiben sichtbar.</summary>
+    class function OldText(const AChange: TAtlasLineChange): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.Math,
+  Atlas.Text.Columns,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Texts;
+
+{ TAtlasLineChangesCaptions }
+
+class function TAtlasLineChangesCaptions.AgeText(const AAge: TAtlasAge): string;
+begin
+  case AAge.Unit_ of
+    TAtlasAgeUnit.Minutes:
+      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameMinutes, [AAge.Count]);
+    TAtlasAgeUnit.Hours:
+      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameHours, [AAge.Count]);
+    TAtlasAgeUnit.Yesterday:
+      Result := TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameYesterday);
+    TAtlasAgeUnit.Days:
+      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameDays, [AAge.Count]);
+    TAtlasAgeUnit.Months:
+      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameMonths, [AAge.Count]);
+    TAtlasAgeUnit.Years:
+      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameYears, [AAge.Count]);
+  else
+    Result := TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameJustNow);
+  end;
+  // Ein Monat bzw. ein Jahr im Singular.
+  if (AAge.Count = 1) and (AAge.Unit_ = TAtlasAgeUnit.Months) then
+  begin
+    Result := TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameMonth);
+  end
+  else if (AAge.Count = 1) and (AAge.Unit_ = TAtlasAgeUnit.Years) then
+  begin
+    Result := TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameYear);
+  end;
+end;
+
+class function TAtlasLineChangesCaptions.EntryCaption(const AEntry: TAtlasVcsBlameLine; const ASuffix: string;
+  ANowUtc: TDateTime): string;
+var
+  mAge: string;
+begin
+  mAge := AgeText(TAtlasLineChanges.Age(ANowUtc, AEntry.Date)) + ASuffix;
+  // SVN liefert keinen Betreff.
+  if AEntry.Summary = '' then
+  begin
+    Result := AEntry.Author + ', ' + mAge;
+  end
+  else
+  begin
+    Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameLine, [AEntry.Author, mAge,
+      AEntry.Summary]);
+  end;
+end;
+
+class function TAtlasLineChangesCaptions.CommitText(const AEntry: TAtlasVcsBlameLine; ALocalDate: TDateTime): string;
+begin
+  Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameCommitText,
+    [AEntry.Author, FormatDateTime('dd.mm.yyyy hh":"nn', ALocalDate), AEntry.Summary]);
+end;
+
+class function TAtlasLineChangesCaptions.EndColumn(const ALine: string; ATabWidth: Integer): Integer;
+begin
+  Result := Length(TTextColumns.DisplayLine(TrimRight(ALine), ATabWidth)) + 1;
+end;
+
+class function TAtlasLineChangesCaptions.OldText(const AChange: TAtlasLineChange): string;
+var
+  mIndex, mShown: Integer;
+begin
+  if AChange.Kind = TAtlasLineChangeKind.Added then
+  begin
+    Exit(TAtlasStrings.Text(TAtlasTextId.ChangeAddedTitle));
+  end;
+  mShown := Min(Length(AChange.OldLines), cMaxOldLines);
+  Result := '';
+  for mIndex := 0 to mShown - 1 do
+  begin
+    if mIndex > 0 then
+    begin
+      Result := Result + sLineBreak;
+    end;
+    Result := Result + AChange.OldLines[mIndex];
+    if AChange.OldLines[mIndex] = '' then
+    begin
+      Result := Result + ' ';
+    end;
+  end;
+  if Length(AChange.OldLines) > mShown then
+  begin
+    Result := Result + sLineBreak + TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.ChangeMoreLines,
+      [Length(AChange.OldLines) - mShown]);
+  end;
+end;
+
+end.

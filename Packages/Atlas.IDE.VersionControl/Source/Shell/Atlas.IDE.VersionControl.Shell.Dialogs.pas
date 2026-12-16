@@ -39,6 +39,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.VersionControl.Branching.Hosting.Captions,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow;
 
@@ -78,7 +79,7 @@ end;
 
 function TAtlasVcsDialogsAdapter.ServerState(AOutcome: TAtlasVcsOutcome): string;
 begin
-  Result := TAtlasIdeBranching.ServerState(AOutcome);
+  Result := TAtlasVcsBranchingCaptions.ServerState(AOutcome);
 end;
 
 function TAtlasVcsDialogsAdapter.AskLocal(const AFacts: TAtlasVcsBranchFacts; const ARequest: TAtlasVcsBranchRequest;
@@ -121,7 +122,7 @@ end;
 function TAtlasVcsDialogsAdapter.FailureText(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>;
   const ARun: TAtlasVcsBranchRun): string;
 begin
-  Result := TAtlasIdeBranching.FailureText(AKind, ASteps, ARun);
+  Result := TAtlasVcsBranchingCaptions.FailureText(AKind, ASteps, ARun);
 end;
 
 end.
