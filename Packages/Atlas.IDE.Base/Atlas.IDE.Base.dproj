@@ -540,6 +540,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Strings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Texts.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Texts.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.NewCodeStatus.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas"/>
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Setup\Hosting\Atlas.IDE.Base.Setup.Hosting.Texts.pas"/>

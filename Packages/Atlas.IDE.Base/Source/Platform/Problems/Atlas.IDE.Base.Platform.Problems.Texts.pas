@@ -50,7 +50,10 @@ type
     // Fehlalarm melden (#2604).
     ProblemsMenuFalseAlarm,
     // Sichere Korrekturen für Compilermeldungen (#2631).
-    ProblemsMenuFixSafe);
+    ProblemsMenuFixSafe,
+    // Nur neuer Code (#2374): Statuszeile „n neu · m gesamt · Basis: …“ und Gründe für einen gesperrten Schalter.
+    NewCodeCounter, NewCodeBaseBranch, NewCodeBaseUncommitted, NewCodeBaseDays, NewCodeSubstituted, NewCodeNoVcs,
+    NewCodeBranchNeedsGit);
 
   TAtlasProblemsStrings = class
   public
@@ -179,7 +182,14 @@ const
      'Keine sicher behebbaren Befunde in dieser Datei.',
      'alle behebbaren Befunde',
      'Fehlalarm melden …',
-     'Sichere Korrektur anwenden …'),
+     'Sichere Korrektur anwenden …',
+     '%d neu · %d gesamt',
+     'Basis: Abzweig von %s',
+     'Basis: nicht übertragene Änderungen',
+     'Basis: letzte %d Tage',
+     ' (%s kennt die gewählte Basis nicht)',
+     '„Nur neu“ braucht eine Versionsverwaltung (Git oder SVN); hier ist keine.',
+     'SVN kennt keinen Abzweig vom Hauptzweig: Basis „nicht übertragen“ oder „letzte Tage“ wählen.'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -292,7 +302,14 @@ const
      'No safely fixable findings in this file.',
      'all fixable findings',
      'Report false alarm …',
-     'Apply safe fix …'));
+     'Apply safe fix …',
+     '%d new · %d total',
+     'Base: branch point from %s',
+     'Base: uncommitted changes',
+     'Base: last %d days',
+     ' (%s does not know the chosen base)',
+     '“New only” needs version control (Git or SVN); there is none here.',
+     'SVN has no branch point from the main branch: choose the base “uncommitted” or “last days”.'));
 
 { TAtlasProblemsStrings }
 

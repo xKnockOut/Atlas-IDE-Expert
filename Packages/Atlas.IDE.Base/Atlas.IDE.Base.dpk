@@ -474,6 +474,7 @@ contains
   Atlas.Plugin.Notifications.Strings in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Strings.pas',
   Atlas.Plugin.Notifications.Texts in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Texts.pas',
   Atlas.IDE.Base.Platform.Problems.Texts in 'Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Texts.pas',
+  Atlas.IDE.Base.Platform.Problems.NewCodeStatus in 'Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.NewCodeStatus.pas',
   Atlas.Plugin.Results.Strings in '..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas',
   Atlas.IDE.Base.Settings.Hosting.Texts in 'Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.pas',
   Atlas.IDE.Base.Setup.Hosting.Texts in 'Source\Setup\Hosting\Atlas.IDE.Base.Setup.Hosting.Texts.pas',

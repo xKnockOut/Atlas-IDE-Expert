@@ -1157,6 +1157,25 @@
       "x-captionEn": "Days for “last days”",
       "x-issue": "#2405"
     },
+    "ProblemsNewCode": {
+      "type": "boolean",
+      "default": false,
+      "description": "Schalter „Nur neu“ im Fenster „Atlas-Prüfung“: zeigt nur Befunde, deren Zeile (bei mehrzeiligen Befunden irgendeine ihrer Zeilen) gegenüber der Basis aus problems.newCode.base geändert ist; Befunde ganz neuer Dateien sind alle neu. Die Statuszeile nennt „n neu · m gesamt“ und die Basis. Ohne Versionsverwaltung ist der Schalter gesperrt, unter SVN die Basis branch. Ein Befund in einer unveränderten Zeile, den eine Änderung an anderer Stelle auslöst (etwa unused-uses), gilt als alt. Der Schalter wird gemerkt.",
+      "x-key": "problems.newCode",
+      "x-area": "rules",
+      "x-feature": "Problems",
+      "x-page": "Prüfregeln",
+      "x-parent": "problems.window",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Nur neuer Code",
+      "x-captionEn": "New code only",
+      "x-keywords": [
+        "neuer Code",
+        "geänderte Zeilen",
+        "Focus on New Code"
+      ],
+      "x-issue": "#2374"
+    },
     "GenerateMenu": {
       "type": "boolean",
       "default": true,

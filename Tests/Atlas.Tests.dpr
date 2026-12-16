@@ -1562,6 +1562,8 @@ uses
   Atlas.IDE.Editor.Outline.Hosting.StructurePlan.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.StructurePlan.Tests.pas',
   Atlas.IDE.Base.Platform.Problems.Texts in '..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Texts.pas',
   Atlas.IDE.Base.Platform.Problems.Texts.Tests in 'IDE.Expert\Atlas.IDE.Base.Platform.Problems.Texts.Tests.pas',
+  Atlas.IDE.Base.Platform.Problems.NewCodeStatus in '..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.NewCodeStatus.pas',
+  Atlas.IDE.Base.Platform.Problems.NewCodeStatus.Tests in 'IDE.Expert\Atlas.IDE.Base.Platform.Problems.NewCodeStatus.Tests.pas',
   Atlas.Plugin.Results.Strings in '..\Packages\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas',
   Atlas.Plugin.Results.Strings.Tests in 'IDE.Expert\Atlas.Plugin.Results.Strings.Tests.pas',
   Atlas.IDE.Base.Settings.Hosting.Texts in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.pas',

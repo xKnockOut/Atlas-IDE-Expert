@@ -44,6 +44,9 @@ type
     /// <summary>Hinweise, die der Editor nur abblendet (ungenutzte uses, uses nur für die implementation), auch im
     /// Fenster „Atlas-Prüfung“ auflisten (problems.window.hints); Vorgabe an.</summary>
     ProblemsWindowHints: Boolean;
+    /// <summary>Schalter „Nur neu“ im Fenster (#2374, problems.newCode): nur Befunde in geänderten Zeilen gegenüber
+    /// problems.newCode.base; Vorgabe aus, wird gemerkt.</summary>
+    ProblemsNewCode: Boolean;
     /// <summary>Bestätigt der Build einen Atlas-Befund (gleiche Zeile, gleicher Code, #1024): 'merge' (Vorgabe)
     /// zeigt nur den Atlas-Befund mit Marke „Atlas + dcc“, 'both' beide Meldungen.</summary>
     ProblemsCompilerMerge: string;
@@ -141,6 +144,7 @@ begin
   Result.ProblemsWindowClosedUnits := 'dimmed';
   Result.ProblemsWindowShowCleanActive := True;
   Result.ProblemsWindowHints := True;
+  Result.ProblemsNewCode := False;
   Result.ProblemsCompilerMerge := 'merge';
   Result.ProblemsShowCompilerCode := True;
   Result.ProblemsFindingPath := True;
@@ -193,6 +197,7 @@ begin
   AIo.Text('ProblemsWindowClosedUnits', ProblemsWindowClosedUnits);
   AIo.Flag('ProblemsWindowShowCleanActive', ProblemsWindowShowCleanActive);
   AIo.Flag('ProblemsWindowHints', ProblemsWindowHints);
+  AIo.Flag('ProblemsNewCode', ProblemsNewCode);
   AIo.Text('ProblemsCompilerMerge', ProblemsCompilerMerge);
   AIo.Flag('ProblemsShowCompilerCode', ProblemsShowCompilerCode);
   AIo.Flag('ProblemsFindingPath', ProblemsFindingPath);
