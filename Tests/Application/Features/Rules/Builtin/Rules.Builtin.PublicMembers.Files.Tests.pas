@@ -51,6 +51,10 @@ type
     procedure BinaryFormHasNoNames;
     [Test]
     procedure StartsAgainAboveMaxFiles;
+    /// <summary>P-06: Ein Lauf liest jede Datei einmal, egal für wie viele Mitglieder er fragt; auch eine nicht
+    /// lesbare.</summary>
+    [Test]
+    procedure RunReadsEachFileOnce;
   end;
 
 implementation
@@ -312,6 +316,48 @@ begin
     Assert.AreEqual(TPublicMemberNames.cMaxFiles, mNames.Count);
     mNames.Literals('C:\P\Neu.pas', '');
     Assert.AreEqual(1, mNames.Count);
+  finally
+    mNames.Free;
+  end;
+end;
+
+procedure TPublicMemberNamesTests.RunReadsEachFileOnce;
+var
+  mNames: TPublicMemberNames;
+  mRun: TPublicMemberRunNames;
+  mReads: Integer;
+begin
+  mReads := 0;
+  mNames := TPublicMemberNames.Create;
+  try
+    mRun := TPublicMemberRunNames.Create(mNames,
+      function(const AFile: string; out AText: string): Boolean
+      begin
+        Inc(mReads);
+        AText := '';
+        Result := AFile <> Files[2];
+        if AFile = Files[0] then
+        begin
+          AText := UnitText('Eins', '  AListe.Add(''Speichern'');');
+        end
+        else if Result then
+        begin
+          AText := cForm;
+        end;
+      end);
+    try
+      Assert.IsTrue(mRun.InLiterals(Files[0], '''SPEICHERN'''));
+      Assert.IsFalse(mRun.InLiterals(Files[0], '''LADEN'''));
+      Assert.AreEqual(1, mReads, 'Unit einmal gelesen');
+      Assert.IsTrue(mRun.InForm(Files[1], 'BUTTON1CLICK'));
+      Assert.IsFalse(mRun.InForm(Files[1], 'LADEN'));
+      Assert.AreEqual(2, mReads, 'Formular einmal gelesen');
+      Assert.IsFalse(mRun.InLiterals(Files[2], '''SPEICHERN'''));
+      Assert.IsFalse(mRun.InLiterals(Files[2], '''LADEN'''));
+      Assert.AreEqual(3, mReads, 'nicht lesbare Datei einmal versucht');
+    finally
+      mRun.Free;
+    end;
   finally
     mNames.Free;
   end;
