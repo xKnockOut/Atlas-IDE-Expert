@@ -48,7 +48,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Outline.TypeText,
   Atlas.Text.PascalScan;
 
