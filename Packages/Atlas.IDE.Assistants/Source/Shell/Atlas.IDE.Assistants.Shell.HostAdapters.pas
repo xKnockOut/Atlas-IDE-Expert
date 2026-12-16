@@ -58,7 +58,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.IDE.Assistants.Ai.Hosting.Texts,
   Atlas.IDE.Assistants.Shell.Texts,
-  Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame,
+  Atlas.IDE.Assistants.Ai.Hosting.IdePluginView,
   Atlas.IDE.Assistants.Ai.DailyCount,
   Atlas.IDE.Assistants.Ai.Hosting.IdeProviders,
   Atlas.IDE.Assistants.Ai.Hosting.IdePlugin,

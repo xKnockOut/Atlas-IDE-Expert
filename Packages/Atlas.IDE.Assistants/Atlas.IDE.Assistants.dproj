@@ -139,6 +139,10 @@
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.DebugBarSource.pas"/>
         <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LinkMenu.pas"/>
         <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LogModel.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.QuestionModel.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.DebugBarModel.pas"/>
+        <DCCReference Include="Source\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.IdePluginView.pas"/>
         <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.LogActions.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Services.pas"/>

@@ -3762,6 +3762,14 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Access\Contract\Atlas.IDE.Assistants.Access.Contract.Questions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LogModel.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.LogModel.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.QuestionModel.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.QuestionModel.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.DebugBarModel.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.DebugBarModel.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.IdePluginView.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Assistants.Ai.Hosting.IdePluginView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.Texts.pas"/>

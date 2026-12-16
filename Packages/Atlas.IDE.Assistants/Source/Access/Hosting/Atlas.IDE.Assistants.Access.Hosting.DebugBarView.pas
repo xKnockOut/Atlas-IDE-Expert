@@ -3,7 +3,8 @@
 // Leiste im Editorfenster, solange ein KI-Assistent den Debugger steuert (#1874): links, wer debuggt, wie viele
 // Aufträge und das letzte Werkzeug; rechts „Pause für KI“ (bzw. „Fortsetzen“) und „Übernehmen“. Gezeichnet wie die
 // übrigen Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Texte und Klicks setzt
-// die IDE-Schicht (Atlas.IDE.Assistants.Access.Hosting.DebugBar).
+// die IDE-Schicht (Atlas.IDE.Assistants.Access.Hosting.DebugBar); Beschriftung, Lage, Treffer und Tooltips kommen aus
+// Atlas.IDE.Assistants.Access.Hosting.DebugBarModel, die Leiste misst und zeichnet nur.
 
 interface
 
@@ -12,17 +13,17 @@ uses
   System.Classes,
   System.Types,
   Atlas.Vcl.Controls.EditorBar,
-  Atlas.IDE.Assistants.Access.Contract.DebugBar;
+  Atlas.IDE.Assistants.Access.Contract.DebugBar,
+  Atlas.IDE.Assistants.Access.Hosting.DebugBarModel;
 
 type
   TAtlasAssistantDebugBar = class(TAtlasEditorBar)
   private
     FView: TAtlasAssistantDebugView;
-    FButtons: array[TAtlasAssistantDebugButton] of TRect;
+    FButtons: TAtlasDebugBarRects;
     FOnButton: TProc<TAtlasAssistantDebugButton>;
     procedure Layout;
-    function Caption(AButton: TAtlasAssistantDebugButton): string;
-    function Shown(AButton: TAtlasAssistantDebugButton): Boolean;
+    function Metrics: TAtlasDebugBarMetrics;
   protected
     function PartAt(AX, AY: Integer): Integer; override;
     function PartHint(APart: Integer): string; override;
@@ -53,24 +54,16 @@ const
 
 { TAtlasAssistantDebugBar }
 
-function TAtlasAssistantDebugBar.Caption(AButton: TAtlasAssistantDebugButton): string;
+function TAtlasAssistantDebugBar.Metrics: TAtlasDebugBarMetrics;
 begin
-  if AButton = TAtlasAssistantDebugButton.Pause then
-  begin
-    Exit(FView.PauseCaption);
-  end;
-  Result := FView.TakeOverCaption;
-end;
-
-function TAtlasAssistantDebugBar.Shown(AButton: TAtlasAssistantDebugButton): Boolean;
-begin
-  Result := (AButton = TAtlasAssistantDebugButton.Pause) or FView.CanTakeOver;
+  Result.Width := ClientWidth;
+  Result.Height := ClientHeight;
+  Result.Pad := Scale(cPad);
+  Result.Gap := Scale(cGap);
+  Result.Inset := Scale(cInset);
 end;
 
 procedure TAtlasAssistantDebugBar.Layout;
-var
-  mButton: TAtlasAssistantDebugButton;
-  mRight, mWidth: Integer;
 begin
   // Text messen braucht ein Fenster; Resize und Paint holen es nach.
   if not HandleAllocated then
@@ -78,18 +71,11 @@ begin
     Exit;
   end;
   Canvas.Font := Font;
-  mRight := ClientWidth - Scale(cPad);
-  for mButton := High(TAtlasAssistantDebugButton) downto Low(TAtlasAssistantDebugButton) do
-  begin
-    FButtons[mButton] := TRect.Empty;
-    if not Shown(mButton) then
+  FButtons := TAtlasDebugBarModel.Place(FView, Metrics,
+    function(AText: string): Integer
     begin
-      Continue;
-    end;
-    mWidth := Canvas.TextWidth(Caption(mButton)) + Scale(2 * cPad);
-    FButtons[mButton] := Rect(mRight - mWidth, Scale(cInset), mRight, ClientHeight - Scale(cInset));
-    mRight := mRight - mWidth - Scale(cGap);
-  end;
+      Result := Canvas.TextWidth(AText);
+    end);
 end;
 
 procedure TAtlasAssistantDebugBar.SetView(const AView: TAtlasAssistantDebugView);
@@ -116,29 +102,13 @@ begin
 end;
 
 function TAtlasAssistantDebugBar.PartAt(AX, AY: Integer): Integer;
-var
-  mButton: TAtlasAssistantDebugButton;
 begin
-  for mButton := Low(TAtlasAssistantDebugButton) to High(TAtlasAssistantDebugButton) do
-  begin
-    if not FButtons[mButton].IsEmpty and FButtons[mButton].Contains(Point(AX, AY)) then
-    begin
-      Exit(Ord(mButton));
-    end;
-  end;
-  Result := cPartNone;
+  Result := TAtlasDebugBarModel.PartAt(FButtons, AX, AY);
 end;
 
 function TAtlasAssistantDebugBar.PartHint(APart: Integer): string;
 begin
-  case APart of
-    Ord(TAtlasAssistantDebugButton.Pause):
-      Result := FView.PauseHint;
-    Ord(TAtlasAssistantDebugButton.TakeOver):
-      Result := FView.TakeOverHint;
-  else
-    Result := FView.Text;
-  end;
+  Result := TAtlasDebugBarModel.Hint(FView, APart);
 end;
 
 procedure TAtlasAssistantDebugBar.PartClicked(APart: Integer; AShift: TShiftState; AX, AY: Integer);
@@ -156,23 +126,18 @@ var
   mButton: TAtlasAssistantDebugButton;
   mRect: TRect;
   mText: string;
-  mY, mRight: Integer;
+  mY: Integer;
 begin
   Layout;
   PaintChrome(True);
   Canvas.Font := Font;
   mY := (ClientHeight - Canvas.TextHeight('Ag')) div 2;
-  mRight := ClientWidth;
   for mButton := Low(TAtlasAssistantDebugButton) to High(TAtlasAssistantDebugButton) do
   begin
     mRect := FButtons[mButton];
     if mRect.IsEmpty then
     begin
       Continue;
-    end;
-    if mRect.Left < mRight then
-    begin
-      mRight := mRect.Left;
     end;
     Canvas.Brush.Style := bsSolid;
     Canvas.Pen.Color := TColor(Colors.Line);
@@ -184,12 +149,12 @@ begin
     Canvas.RoundRect(mRect.Left, mRect.Top, mRect.Right, mRect.Bottom, Scale(cRound), Scale(cRound));
     Canvas.Brush.Style := bsClear;
     Canvas.Font.Color := TColor(Colors.Text);
-    mText := Caption(mButton);
+    mText := TAtlasDebugBarModel.Caption(FView, mButton);
     Canvas.TextOut(mRect.Left + (mRect.Width - Canvas.TextWidth(mText)) div 2, mY, mText);
   end;
   // Text links, vor den Knöpfen abgeschnitten.
-  mRect := Rect(Scale(cPad), 0, mRight - Scale(cGap), ClientHeight);
-  if mRect.Right > mRect.Left then
+  mRect := TAtlasDebugBarModel.TextRect(FButtons, Metrics);
+  if not mRect.IsEmpty then
   begin
     Canvas.Brush.Style := bsClear;
     Canvas.Font.Color := TColor(Colors.Accent);

@@ -2,7 +2,9 @@
 
 // Ansichtsmodell des Fensters „Atlas-KI-Protokoll“ (#2049) und der Randmarken (#2616), ohne Framework: Texte der
 // Zellen, der Kopfzeile und der Gründe gegen das Zurücknehmen, der Filter je Assistent und die Farbe eines
-// Assistenten (Nummer modulo Zahl der Platzhalterfarben, unbekannte Herkunft gedämpft).
+// Assistenten (Nummer modulo Zahl der Platzhalterfarben, unbekannte Herkunft gedämpft). Dazu die Auswahl „Alle
+// Assistenten“ ohne Steuerelement und wann die Knöpfe über der Liste frei sind (#3990): Das Fenster
+// (Atlas.IDE.Assistants.Access.Hosting.LogFrame) liest beides nur ab.
 
 interface
 
@@ -35,6 +37,46 @@ type
     /// <summary>Einträge von AEntries, die von AOrigin stammen (unbekannte Herkunft: die ohne Angaben).</summary>
     class function OfAssistant(const AEntries: TArray<TAtlasAssistantsLogEntry>;
       const AOrigin: TAtlasAssistantOrigin): TArray<TAtlasAssistantsLogEntry>; static;
+  end;
+
+  /// <summary>Auswahl „Alle Assistenten“ oder einer davon über dem KI-Protokoll (#2616), ohne Steuerelement:
+  /// hält alle Einträge und liefert die gezeigten. Nummer 0 der Auswahl steht für alle, ab 1 für die Assistenten
+  /// in der Reihenfolge ihres ersten Eintrags.</summary>
+  TAtlasLogAssistantChoice = record
+  private
+    FAll: TArray<TAtlasAssistantsLogEntry>;
+    FAssistants: TArray<TAtlasAssistantOrigin>;
+    FFilter: TAtlasAssistantOrigin;
+    FFiltering: Boolean;
+  public
+    /// <summary>Alle Einträge; der gewählte Assistent bleibt, solange er Einträge hat, sonst wieder alle.</summary>
+    procedure SetEntries(const AEntries: TArray<TAtlasAssistantsLogEntry>);
+    /// <summary>Nur Einträge von AOrigin zeigen; mit AOn = False wieder alle.</summary>
+    procedure ShowAssistant(const AOrigin: TAtlasAssistantOrigin; AOn: Boolean);
+    /// <summary>Wahl über die Nummer der Auswahl; 0 oder eine Nummer außerhalb zeigt alle.</summary>
+    procedure Pick(AItemIndex: Integer);
+    /// <summary>Gezeigte Einträge (nach dem Filter).</summary>
+    function Shown: TArray<TAtlasAssistantsLogEntry>;
+    /// <summary>Texte der Auswahl: „Alle Assistenten“, dann je Assistent sein Name.</summary>
+    function Captions: TArray<string>;
+    /// <summary>Nummer der Auswahl für den gezeigten Stand.</summary>
+    function ItemIndex: Integer;
+    /// <summary>Mit höchstens einem Assistenten gibt es nichts zu wählen.</summary>
+    function CanChoose: Boolean;
+    property All: TArray<TAtlasAssistantsLogEntry> read FAll;
+  end;
+
+  /// <summary>Wann die Knöpfe über dem KI-Protokoll frei sind.</summary>
+  TAtlasLogButtonStates = class
+  public
+    /// <summary>„Unterschied“: nur für Einträge mit behaltener Änderung.</summary>
+    class function DiffEnabled(const AEntry: TAtlasAssistantsLogEntry): Boolean; static;
+    /// <summary>Ob das Fenster bei Auswahl von AEntry fragt, ob Zurücknehmen geht (nur Änderungen).</summary>
+    class function AsksRevert(const AEntry: TAtlasAssistantsLogEntry): Boolean; static;
+    /// <summary>„Zurücknehmen“: nur ohne Sperre.</summary>
+    class function RevertEnabled(ABlock: TAtlasLogRevertBlock): Boolean; static;
+    /// <summary>„Alle dieser Sitzung“: erst mit einer Änderung.</summary>
+    class function SessionEnabled(const ACounts: TAtlasAssistantsLogCounts): Boolean; static;
   end;
 
   TAtlasAssistantColors = class
@@ -176,6 +218,106 @@ begin
       Result := Result + [mOrigin];
     end;
   end;
+end;
+
+{ TAtlasLogAssistantChoice }
+
+procedure TAtlasLogAssistantChoice.SetEntries(const AEntries: TArray<TAtlasAssistantsLogEntry>);
+begin
+  FAll := AEntries;
+  FAssistants := TAtlasLogFilter.AssistantsIn(FAll);
+  if FFiltering and (Length(TAtlasLogFilter.OfAssistant(FAll, FFilter)) = 0) then
+  begin
+    // Der gewählte Assistent hat keine Einträge mehr (Leeren): wieder alle.
+    FFiltering := False;
+  end;
+end;
+
+procedure TAtlasLogAssistantChoice.ShowAssistant(const AOrigin: TAtlasAssistantOrigin; AOn: Boolean);
+begin
+  FFilter := AOrigin;
+  FFiltering := AOn;
+end;
+
+procedure TAtlasLogAssistantChoice.Pick(AItemIndex: Integer);
+var
+  mIndex: Integer;
+begin
+  mIndex := AItemIndex - 1;
+  if (mIndex >= 0) and (mIndex <= High(FAssistants)) then
+  begin
+    ShowAssistant(FAssistants[mIndex], True);
+  end
+  else
+  begin
+    ShowAssistant(Default(TAtlasAssistantOrigin), False);
+  end;
+end;
+
+function TAtlasLogAssistantChoice.Shown: TArray<TAtlasAssistantsLogEntry>;
+begin
+  Result := FAll;
+  if FFiltering then
+  begin
+    Result := TAtlasLogFilter.OfAssistant(FAll, FFilter);
+  end;
+end;
+
+function TAtlasLogAssistantChoice.Captions: TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(FAssistants) + 1);
+  Result[0] := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogFilterAll);
+  for mIndex := 0 to High(FAssistants) do
+  begin
+    Result[mIndex + 1] := TAtlasAssistantsViewStrings.Assistant(FAssistants[mIndex]);
+  end;
+end;
+
+function TAtlasLogAssistantChoice.ItemIndex: Integer;
+var
+  mIndex: Integer;
+begin
+  if FFiltering then
+  begin
+    for mIndex := 0 to High(FAssistants) do
+    begin
+      if FAssistants[mIndex].SameAs(FFilter) then
+      begin
+        Exit(mIndex + 1);
+      end;
+    end;
+  end;
+  Result := 0;
+end;
+
+function TAtlasLogAssistantChoice.CanChoose: Boolean;
+begin
+  Result := Length(FAssistants) > 1;
+end;
+
+{ TAtlasLogButtonStates }
+
+class function TAtlasLogButtonStates.DiffEnabled(const AEntry: TAtlasAssistantsLogEntry): Boolean;
+begin
+  Result := AEntry.HasChange and AEntry.Change.Kept;
+end;
+
+class function TAtlasLogButtonStates.AsksRevert(const AEntry: TAtlasAssistantsLogEntry): Boolean;
+begin
+  Result := AEntry.Kind = TAtlasAssistantsLogKind.Edited;
+end;
+
+class function TAtlasLogButtonStates.RevertEnabled(ABlock: TAtlasLogRevertBlock): Boolean;
+begin
+  Result := ABlock = TAtlasLogRevertBlock.None;
+end;
+
+class function TAtlasLogButtonStates.SessionEnabled(const ACounts: TAtlasAssistantsLogCounts): Boolean;
+begin
+  Result := ACounts.Edits > 0;
 end;
 
 { TAtlasAssistantColors }

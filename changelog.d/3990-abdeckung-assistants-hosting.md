@@ -1,0 +1,3 @@
+﻿### Tests
+- KI-Protokoll: Zellen (eine Zeile, ohne Methode, zurückgenommen), Kopfzeile, Sperrgründe und die Beschriftung jeder Art laufen jetzt unter FPC; die Auswahl „Alle Assistenten“ und wann die Knöpfe frei sind, stehen ohne Steuerelement im Ansichtsmodell und sind dort geprüft (Teil von #3990)
+- Fenster „KI-Assistent fragt“, Vergleich der Assistenten-Kopplung, Leiste „KI-Assistent debuggt“ und die Seite unter Smart CodeInsight: Auswahl der Antwort, Unterschied samt Hinweis ohne Unterschied, einmalige Entscheidung, Lage, Treffer und Tooltips der Knöpfe sowie die Zeilen der Seite stehen in eigenen Units ohne VCL und sind unter FPC geprüft (Teil von #3990)

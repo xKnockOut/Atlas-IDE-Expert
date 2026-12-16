@@ -20,7 +20,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Assistants.Ai.Contract.IdeAi,
-  Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame;
+  Atlas.IDE.Assistants.Ai.Hosting.IdePluginView;
 
 type
   TAtlasIdeAiPluginHooks = record
@@ -56,7 +56,8 @@ uses
   ToolsAPI,
   ToolsAPI.AI,
 {$ENDIF}
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame;
 
 {$IFDEF ATLAS_TOOLSAPI_AI}
 type

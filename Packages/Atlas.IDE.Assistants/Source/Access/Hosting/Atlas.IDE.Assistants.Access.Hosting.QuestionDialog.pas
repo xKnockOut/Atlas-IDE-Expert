@@ -5,7 +5,8 @@
 // darunter, wie viele Fragen danach noch warten, und „Antworten“, „Später“, „Abbrechen“. Das Fenster zeigt immer eine
 // Frage; ShowQuestion baut den Inhalt für die nächste neu, die Knöpfe bleiben. Schließen über das Kreuz zählt wie
 // „Später“. Was mit der Antwort geschieht, entscheidet der Eingang (OnAnswer, OnLater, OnCancel); welche Antwort
-// gewählt ist, sagt TAtlasQuestion.Chosen. Den Titel bildet der Eingang. TAtlasQuestionWindow stellt das Fenster
+// gewählt ist, sagt TAtlasQuestionChoice (Atlas.IDE.Assistants.Access.Hosting.QuestionModel) über
+// TAtlasQuestion.Chosen. Den Titel bildet der Eingang. TAtlasQuestionWindow stellt das Fenster
 // dem Eingang als IAtlasQuestionView bereit und gibt es mit der letzten Referenz frei.
 
 interface
@@ -18,13 +19,14 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Assistants.Access.Contract.Questions,
+  Atlas.IDE.Assistants.Access.Hosting.QuestionModel,
   Atlas.Vcl.Forms.Dialog;
 
 type
   TAtlasQuestionDialog = class(TAtlasDialog)
   public const
     /// <summary>SelectedOption: nichts gewählt.</summary>
-    cNoAnswer = -2;
+    cNoAnswer = TAtlasQuestionChoice.cNoAnswer;
   private
     FQuestion: TAtlasQuestion;
     FBody: TPanel;
@@ -41,6 +43,8 @@ type
     FOnLater: TAtlasQuestionIdProc;
     FOnCancel: TAtlasQuestionIdProc;
     procedure BuildBody(AWaiting: Integer);
+    /// <summary>Stand der Optionsfelder und des Eingabefelds.</summary>
+    function Choice: TAtlasQuestionChoice;
     function AddRadio(const ACaption: string; var ATop: Integer): TRadioButton;
     procedure ChoiceChanged(Sender: TObject);
     procedure EditChanged(Sender: TObject);
@@ -206,59 +210,55 @@ begin
   begin
     Exit;
   end;
-  FMore.Caption := '';
-  if AWaiting > 0 then
+  FMore.Caption := TAtlasQuestionChoice.WaitingText(AWaiting);
+end;
+
+function TAtlasQuestionDialog.Choice: TAtlasQuestionChoice;
+var
+  mIndex: Integer;
+begin
+  Result := TAtlasQuestionChoice.Make(FQuestion);
+  for mIndex := High(FOptions) downto 0 do
   begin
-    FMore.Caption := TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.QuestionMore, [AWaiting]);
+    if FOptions[mIndex].Checked then
+    begin
+      Result.Checked := mIndex;
+    end;
+  end;
+  Result.OwnChecked := (FOwn <> nil) and FOwn.Checked;
+  if FEdit <> nil then
+  begin
+    Result.Text := FEdit.Text;
   end;
 end;
 
 function TAtlasQuestionDialog.SelectedOption: Integer;
-var
-  mIndex: Integer;
 begin
-  for mIndex := 0 to High(FOptions) do
-  begin
-    if FOptions[mIndex].Checked then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  // Ohne Optionen ist das Eingabefeld die Antwort.
-  if ((FOwn <> nil) and FOwn.Checked) or ((FOwn = nil) and (FEdit <> nil)) then
-  begin
-    Exit(TAtlasQuestion.cOwnAnswer);
-  end;
-  Result := cNoAnswer;
+  Result := Choice.Selected;
 end;
 
 function TAtlasQuestionDialog.TryAnswer(out AAnswer: string): Boolean;
-var
-  mText: string;
 begin
-  mText := '';
-  if FEdit <> nil then
-  begin
-    mText := FEdit.Text;
-  end;
-  Result := FQuestion.Chosen(SelectedOption, mText, AAnswer);
+  Result := Choice.TryAnswer(AAnswer);
 end;
 
 procedure TAtlasQuestionDialog.ChoiceChanged(Sender: TObject);
 var
+  mChoice: TAtlasQuestionChoice;
   mAnswer: string;
 begin
+  mChoice := Choice;
   if FEdit <> nil then
   begin
-    FEdit.Enabled := (FOwn = nil) or FOwn.Checked;
+    FEdit.Enabled := mChoice.EditEnabled;
   end;
-  FAnswer.Enabled := TryAnswer(mAnswer);
+  FAnswer.Enabled := mChoice.TryAnswer(mAnswer);
 end;
 
 procedure TAtlasQuestionDialog.EditChanged(Sender: TObject);
 begin
   // Wer tippt, meint die eigene Antwort.
-  if (FOwn <> nil) and not FOwn.Checked and (FEdit.Text <> '') then
+  if Choice.TypingPicksOwn then
   begin
     FOwn.Checked := True;
   end;
