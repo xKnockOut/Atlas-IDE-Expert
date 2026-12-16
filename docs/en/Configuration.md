@@ -46,6 +46,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `dfmPropertyRules` | project (atlas.json) | array<object> | `[]` |  | Property rules for form files: requirements for component properties, reported as dfm-property on the field of the component in the unit. Properties not stored count with their default value. |
 | `memoryBudgetMb` | global (settings.json) | integer | `768` | 0… | Upper limit for the symbol index in memory in MB. Above it first library units (RTL, VCL) are kept compact (interface symbols only), then the usages of project units are swapped out (they stay in the cache on disk) and finally project units are kept compact. 0: unlimited. |
 | `checkThreads` | global (settings.json) | integer | `1` | 0…64 | Worker threads for check runs over several files (#2952): AtlasServer --check and the project check in the IDE spread the files over this many threads. 1 = one thread as before, 0 = automatic (cores minus 1), at most 64. The result is the same regardless of the number; more threads need more memory and cores. --threads <N> overrides the setting. |
+| `check` | global and project | object | – |  | Check runs over several files (AtlasServer --check). |
 | `index` | mixed, see below | object | – |  | Scope of the symbol index. Default: all projects of the project group, all units of the project search paths and all units of the library and search paths of the Delphi installation, even if no unit uses them. Order: active project, other projects, search paths, library; everything in the background, the library from the shared cache. |
 | `architecture` | mixed, see below | object | – |  | Architecture overview from the index: central units, subsystems, cycles and cross connections in the window "Atlas Architecture", as a report (Markdown or HTML, also AtlasServer --architecture) and in the MCP tool get_architecture. |
 | `query` | global (settings.json) | object | – |  | Code queries over the index (#1351): a small language such as "classes where inherits TForm and methods > 40 order by methods desc" in the window "Atlas Query", in the MCP tool query_code and with AtlasServer --check <target> --query. Fields and numbers come from index, metrics, uses graph, form files and call hierarchy (the same as get_metrics and find_unused_code). |
@@ -267,6 +268,12 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | Key | Place | Type | Default | Values | Meaning |
 |---|---|---|---|---|---|
 | `versions.minimum` | project (atlas.json) | string | `""` | e.g. `"12"`, `"10.4"` | Oldest supported Delphi version, as product number ("12", "10.4"), with a name ("XE7", "2009") or as BDS version of the registry ("23.0" for Delphi 12). Empty: minDelphiVersion, otherwise Delphi 12 (compiler version 36.0). Atlas resolves only branches that turn out the same for all versions from this one on. |
+
+## check
+
+| Key | Place | Type | Default | Values | Meaning |
+|---|---|---|---|---|---|
+| `check.cache` | global and project | boolean | `true` |  | Findings cache (#3957): AtlasServer --check stores the findings of each file beside the index cache and reuses them in the next run as long as server, settings and project are unchanged (a second run without changes skips checking). If a file of the project changes, the run still checks everything again. --no-findings-cache turns it off for one run, --verify-findings-cache re-checks a sample, --clear-cache or "Clear index" empties it as well. false: always check everything. |
 
 ## index
 

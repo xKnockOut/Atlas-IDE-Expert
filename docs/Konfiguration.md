@@ -44,6 +44,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | `dfmPropertyRules` | Projekt (atlas.json) | array<object> | `[]` |  | Eigenschaftsregeln für Formulardateien: Vorgaben für Komponenten-Properties, gemeldet als dfm-property am Feld der Komponente in der Unit. Nicht gespeicherte Properties gelten mit ihrem default-Wert. |
 | `memoryBudgetMb` | global (settings.json) | integer | `768` | 0… | Obergrenze für den Symbolindex im Arbeitsspeicher in MB. Darüber werden zuerst Bibliotheks-Units (RTL, VCL) kompakt gehalten (nur interface-Symbole), dann die Verwendungen der Projekt-Units ausgelagert (sie bleiben im Cache auf der Platte) und zuletzt Projekt-Units kompakt gehalten. 0: unbegrenzt. |
 | `checkThreads` | global (settings.json) | integer | `1` | 0…64 | Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952): AtlasServer --check und die Projektprüfung in der IDE verteilen die Dateien auf so viele Threads. 1 = ein Thread wie bisher, 0 = automatisch (Kerne minus 1), höchstens 64. Das Ergebnis ist unabhängig von der Zahl gleich; mehr Threads brauchen mehr Arbeitsspeicher und Kerne. --threads <N> übersteuert die Einstellung. |
+| `check` | global und Projekt | object | – |  | Prüfläufe über mehrere Dateien (AtlasServer --check). |
 | `index` | gemischt, siehe unten | object | – |  | Umfang des Symbolindex. Standard: alle Projekte der Projektgruppe, alle Units der Projekt-Suchpfade und alle Units der Bibliotheks- und Suchpfade der Delphi-Installation, auch wenn keine Unit sie einbindet. Reihenfolge: aktives Projekt, übrige Projekte, Suchpfade, Bibliothek; alles im Hintergrund, die Bibliothek aus dem gemeinsamen Cache. |
 | `architecture` | gemischt, siehe unten | object | – |  | Architekturübersicht aus dem Index: zentrale Units, Teilsysteme, Zyklen und Querverbindungen im Fenster „Atlas-Architektur“, als Bericht (Markdown oder HTML, auch AtlasServer --architecture) und im MCP-Werkzeug get_architecture. |
 | `query` | global (settings.json) | object | – |  | Code-Abfragen über den Index (#1351): eine kleine Sprache wie „classes where inherits TForm and methods > 40 order by methods desc“ im Fenster „Atlas-Abfrage“, im MCP-Werkzeug query_code und mit AtlasServer --check <Ziel> --query. Felder und Zahlen stammen aus Index, Metriken, Uses-Graph, Formulardateien und Aufrufhierarchie (dieselben wie get_metrics und find_unused_code). |
@@ -265,6 +266,12 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
 |---|---|---|---|---|---|
 | `versions.minimum` | Projekt (atlas.json) | string | `""` | z. B. `"12"`, `"10.4"` | Älteste unterstützte Delphi-Version, als Produktnummer ("12", "10.4"), mit Namen ("XE7", "2009") oder als BDS-Version der Registry ("23.0" für Delphi 12). Leer: minDelphiVersion, sonst Delphi 12 (Compilerversion 36.0). Atlas löst nur Zweige auf, die für alle Versionen ab dieser gleich ausfallen. |
+
+## check
+
+| Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
+|---|---|---|---|---|---|
+| `check.cache` | global und Projekt | boolean | `true` |  | Befund-Cache (#3957): AtlasServer --check legt die Befunde jeder Datei neben dem Index-Cache ab und übernimmt sie im nächsten Lauf, solange sich Server, Einstellungen und Projekt nicht geändert haben (zweiter Lauf ohne Änderung ohne erneute Prüfung). Ändert sich eine Datei des Projekts, prüft der Lauf noch alles neu. --no-findings-cache schaltet ihn für einen Lauf ab, --verify-findings-cache prüft eine Stichprobe nach, --clear-cache bzw. „Index löschen“ leert ihn mit. false: immer alles prüfen. |
 
 ## index
 
