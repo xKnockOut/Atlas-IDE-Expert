@@ -2795,8 +2795,8 @@
     },
     "index": {
       "type": "object",
-      "description": "Umfang des Symbolindex. Standard: alle Projekte der Projektgruppe, alle Units der Projekt-Suchpfade und alle Units der Bibliotheks- und Suchpfade der Delphi-Installation, auch wenn keine Unit sie einbindet. Reihenfolge: aktives Projekt, übrige Projekte, Suchpfade, Bibliothek; alles im Hintergrund, die Bibliothek aus dem gemeinsamen Cache.",
-      "x-description-en": "Scope of the symbol index. Default: all projects of the project group, all units of the project search paths and all units of the library and search paths of the Delphi installation, even if no unit uses them. Order: active project, other projects, search paths, library; everything in the background, the library from the shared cache.",
+      "description": "Umfang des Symbolindex. Standard: alle Projekte der Projektgruppe und alle Units der Projekt-Suchpfade; aus der Bibliothek der Delphi-Installation (RTL, VCL, Komponenten) nur die über uses erreichten Units, alle erst mit libraryPaths. Reihenfolge: aktives Projekt, übrige Projekte, Suchpfade, Bibliothek; alles im Hintergrund, die Bibliothek aus dem gemeinsamen Cache.",
+      "x-description-en": "Scope of the symbol index. Default: all projects of the project group and all units of the project search paths; from the library of the Delphi installation (RTL, VCL, components) only the units reachable via uses, all of them only with libraryPaths. Order: active project, other projects, search paths, library; everything in the background, the library from the shared cache.",
       "additionalProperties": false,
       "properties": {
         "projectGroup": {
