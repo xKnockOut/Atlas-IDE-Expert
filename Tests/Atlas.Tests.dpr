@@ -233,6 +233,7 @@ uses
   Atlas.Common.Semantics.Attributes.Tests in 'Common\Semantics\Atlas.Common.Semantics.Attributes.Tests.pas',
   Atlas.Common.Semantics.ComponentRoots.Tests in 'Common\Semantics\Atlas.Common.Semantics.ComponentRoots.Tests.pas',
   Atlas.Common.Semantics.NameResolver.LanguageFeatures.Tests in 'Common\Semantics\Atlas.Common.Semantics.NameResolver.LanguageFeatures.Tests.pas',
+  Atlas.Common.Semantics.NameResolver.RecordConstants.Tests in 'Common\Semantics\Atlas.Common.Semantics.NameResolver.RecordConstants.Tests.pas',
   Atlas.Common.Semantics.TreeUnits.Tests in 'Common\Semantics\Atlas.Common.Semantics.TreeUnits.Tests.pas',
   Lsp.Definition.Tests in 'Application\Features\Lsp\Lsp.Definition.Tests.pas',
   Atlas.Common.Semantics.Definitions.Tests in 'Common\Semantics\Atlas.Common.Semantics.Definitions.Tests.pas',

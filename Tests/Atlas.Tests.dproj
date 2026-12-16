@@ -268,6 +268,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Attributes.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ComponentRoots.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.LanguageFeatures.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.RecordConstants.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.TreeUnits.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Definition.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Definitions.Tests.pas"/>

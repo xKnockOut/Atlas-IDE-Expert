@@ -17,7 +17,8 @@ uses
   Atlas.Common.Semantics.NameResolver.Typing,
   Atlas.Common.Semantics.NameResolver.Members,
   Atlas.Common.Semantics.NameResolver.Locals,
-  Atlas.Common.Semantics.NameResolver.Expressions;
+  Atlas.Common.Semantics.NameResolver.Expressions,
+  Atlas.Common.Semantics.NameResolver.RecordConstants;
 
 type
   /// <summary>Womit eine Kette beginnt: inherited, ein Ausdruck vor dem ersten Punkt (Empfänger) und der Aufruf, dessen
@@ -53,6 +54,9 @@ type
     FMembers: TResolverMembers;
     FLocals: TResolverLocals;
     FExpressions: TResolverExpressions;
+    FRecordConstants: TResolverRecordConstants;
+    /// <summary>Typverweis an seiner Stelle für die Felder von Record-Konstanten (#3984).</summary>
+    function TypeRefFunc: TResolverTypeRefFunc;
     function ReceiverStart(AReceiver: TSyntaxNode; out AConsumed: Integer;
       out ACandidates: TArray<TResolvedSymbol>): Boolean;
     function InheritedStart(const AName: string; out AConsumed: Integer;
@@ -72,6 +76,7 @@ type
     function WithDecides(const AName: string; out AHidden: Boolean): Boolean;
   public
     constructor Create(const AParts: TResolverParts; AExpressions: TResolverExpressions);
+    destructor Destroy; override;
     /// <summary>Kette ANames an AOffset: alle passenden Symbole des letzten Namens, ohne eingebaute Typen.</summary>
     function ResolveNames(ATree: TSyntaxTree; const AFileName: string; const ANames: TArray<string>; AOffset: Integer;
       const AStart: TResolverChainStart): TArray<TResolvedSymbol>;
@@ -226,6 +231,27 @@ begin
   FMembers := AParts.Members;
   FLocals := AParts.Locals;
   FExpressions := AExpressions;
+  FRecordConstants := TResolverRecordConstants.Create(FTyping, FMembers, TypeRefFunc());
+end;
+
+destructor TResolverChains.Destroy;
+begin
+  FRecordConstants.Free;
+  inherited;
+end;
+
+function TResolverChains.TypeRefFunc: TResolverTypeRefFunc;
+var
+  mChains: TResolverChains;
+begin
+  // Eigene Routine, damit die Methodenreferenz nur diese Variable einfängt (wie TResolverCore.InferFunc).
+  mChains := Self;
+  Result :=
+    function(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode; out AType: TResolvedSymbol): Boolean
+    begin
+      AType := mChains.ResolveChain(ATree, AFileName, ANode.Name.Split(['.']), ANode.StartOffset, False);
+      Result := AType.Found;
+    end;
 end;
 
 function TResolverChains.ReceiverStart(AReceiver: TSyntaxNode; out AConsumed: Integer;
@@ -510,6 +536,11 @@ begin
     Exit;
   end;
   mAt.Names := NamesBefore(mAt.Tokens, mAt.Index, mAt.First);
+  // Feldname einer Record-Konstante (De: 'a'; En: 'b'): Feld des Record-Typs, auch wenn es fehlt (#3984).
+  if (Length(mAt.Names) = 1) and FRecordConstants.FieldAt(ATree, AFileName, mAt.Index, Result) then
+  begin
+    Exit;
+  end;
   // Foo(1).Bar, A[0].B, (X as TBar).C: Empfänger ist ein Ausdruck (#263).
   if (mAt.First >= 2) and mAt.Tokens[mAt.First - 1].IsSymbol('.') then
   begin

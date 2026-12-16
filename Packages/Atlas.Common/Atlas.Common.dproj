@@ -544,6 +544,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Locals.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Expressions.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Chains.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.RecordConstants.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Candidates.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.InterfaceMembers.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Queries.pas"/>

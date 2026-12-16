@@ -505,6 +505,7 @@ contains
   Atlas.Common.Semantics.NameResolver.Locals in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.Locals.pas',
   Atlas.Common.Semantics.NameResolver.Expressions in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.Expressions.pas',
   Atlas.Common.Semantics.NameResolver.Chains in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.Chains.pas',
+  Atlas.Common.Semantics.NameResolver.RecordConstants in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.RecordConstants.pas',
   Atlas.Common.Semantics.NameResolver.Candidates in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.Candidates.pas',
   Atlas.Common.Semantics.NameResolver.InterfaceMembers in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.InterfaceMembers.pas',
   Atlas.Common.Semantics.NameResolver.Queries in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.Queries.pas',
