@@ -177,6 +177,7 @@ uses
   Atlas.Common.Index.Builder.Tests in 'Common\Index\Atlas.Common.Index.Builder.Tests.pas',
   Atlas.Common.Index.Freshness.Tests in 'Common\Index\Atlas.Common.Index.Freshness.Tests.pas',
   Atlas.Common.Index.Gaps.Tests in 'Common\Index\Atlas.Common.Index.Gaps.Tests.pas',
+  Atlas.Common.Index.GroupDefines.Tests in 'Common\Index\Atlas.Common.Index.GroupDefines.Tests.pas',
   Atlas.Common.Index.Coverage.Tests in 'Common\Index\Atlas.Common.Index.Coverage.Tests.pas',
   Atlas.Common.Semantics.ControlFlow.Tests in 'Common\Semantics\Atlas.Common.Semantics.ControlFlow.Tests.pas',
   Atlas.Common.Pascal.FlowSignatures.Tests in 'Common\Pascal\Atlas.Common.Pascal.FlowSignatures.Tests.pas',

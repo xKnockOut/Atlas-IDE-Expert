@@ -132,7 +132,7 @@ type
     [Test]
     procedure ServiceSharesLibraryPathCache;
     /// <summary>Speicher: Ein weiteres Projekt der Gruppe übernimmt Units, die mit gleichem
-    /// Stand und gleichen Defines schon im Index stehen, nicht noch einmal; mit anderen Defines liest es neu.</summary>
+    /// Stand und gleichen oder ordinal kleineren Defines schon im Index stehen, nicht noch einmal (#3983).</summary>
     [Test]
     procedure BuilderSkipsUnitsAlreadyIndexed;
   end;
@@ -1338,9 +1338,9 @@ begin
   // Der zweite Lauf findet über die implementation-uses der Bibliothek noch Units (E); danach ist alles da.
   Parsed(['WIN64']);
   Assert.AreEqual(0, Parsed(['WIN64']), 'gleiche Defines: nichts erneut übernehmen');
-  // Projektdateien (P, A) mit anderen Defines neu. Suchpfad-Units (F) und über uses erreichte überspringt der
-  // Aufbau wie bisher, sobald sie im Index stehen.
-  Assert.AreEqual(2, Parsed(['WIN64', 'DEBUG']), 'andere Defines: Projektdateien neu einlesen');
+  // Andere Defines mit größerem Schlüssel: Die Fassung im Index bleibt (#3983); kleinere ersetzen sie, siehe
+  // Atlas.Common.Index.GroupDefines.Tests.
+  Assert.AreEqual(0, Parsed(['WIN64', 'DEBUG']), 'größerer Defines-Schlüssel: Fassung im Index bleibt');
 end;
 
 procedure TIndexBuilderTests.SkipsUnitIndexedUnderOtherName;
