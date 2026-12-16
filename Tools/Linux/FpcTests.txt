@@ -30,6 +30,7 @@ Atlas.Common.Diagnostics.Tests
 # Atlas.Common.Documents
 Atlas.Common.Documents.ChangeTracker.Tests
 Atlas.Common.Documents.FileEncoding.Tests
+Atlas.Common.Documents.Uris.Tests
 # Atlas.Common.Findings
 Atlas.Common.Findings.Memo.Tests
 # Atlas.Common.Hotspots
@@ -53,6 +54,8 @@ Atlas.Common.Index.WorkDoneProgress.Tests
 Atlas.Common.JsonRpc.LineTransport.Tests
 Atlas.Common.JsonRpc.RecentMessages.Tests
 Atlas.Common.JsonRpc.Watchdog.Tests
+# Atlas.Common.Logging
+Atlas.Common.Logging.RotatingFileStream.Tests
 # Atlas.Common.Metrics
 Atlas.Common.Metrics.Collector.Tests
 # Atlas.Common.Pascal
@@ -324,7 +327,10 @@ Atlas.Plugin.Commands.ShortcutTips.Tests
 # Atlas.Plugin.Diagnostics
 Atlas.Plugin.Diagnostics.BugReport.Tests
 Atlas.Plugin.Diagnostics.Edition.Tests
+Atlas.Plugin.Diagnostics.ExitWatch.Tests
+Atlas.Plugin.Diagnostics.Guard.Tests
 Atlas.Plugin.Diagnostics.Hangs.Tests
+Atlas.Plugin.Diagnostics.LogRedaction.Tests
 Atlas.Plugin.Diagnostics.ModuleLoad.Tests
 Atlas.Plugin.Diagnostics.ModuleLoadReport.Tests
 Atlas.Plugin.Diagnostics.PackageLoads.Tests
@@ -430,6 +436,8 @@ Atlas.Plugin.Settings.StoreValues.Tests
 Atlas.Plugin.Settings.TeamFile.Tests
 Atlas.Plugin.Settings.ToolbarItems.Tests
 Atlas.Plugin.Settings.Layers.Tests
+# Atlas.Plugin.Setup
+Atlas.Plugin.Setup.Checklist.Tests
 # Atlas.Plugin.Status
 Atlas.Plugin.Status.Server.Tests
 # Atlas.Plugin.StatusBar

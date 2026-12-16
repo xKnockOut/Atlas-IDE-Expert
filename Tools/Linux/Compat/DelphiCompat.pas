@@ -41,6 +41,21 @@ type
     constructor Create(AInitialState: Boolean); overload;
   end;
 
+  /// <summary>Wie System.SyncObjs.TMutex in Delphi, auch mit Namen (#3990). Die FPC-RTL kennt unter Linux keine
+  /// benannten Mutexe (SErrNamesNotSupported); ein benannter Mutex sperrt hier über flock auf eine Datei im
+  /// Temp-Ordner, prozessübergreifend wie unter Windows. Ohne Namen gilt der Mutex der RTL.
+  /// Convert-ForFpc.py ersetzt TMutex durch diese Klasse.</summary>
+  TMutex = class
+  private
+    FInner: SyncObjs.TMutex;
+    FHandle: LongInt;
+  public
+    constructor Create(AAttributes: Pointer; AInitialOwner: Boolean; const AName: string);
+    destructor Destroy; override;
+    function WaitFor(ATimeout: Cardinal): TWaitResult;
+    procedure Release;
+  end;
+
   /// <summary>Delphis TUTF8Encoding.Create(False): UTF-8 ohne Präambel. FPC kennt den Parameter nicht;
   /// Convert-ForFpc.py ersetzt den Aufruf durch diese Klasse.</summary>
   TUTF8NoBomEncoding = class(TUTF8Encoding)
@@ -69,6 +84,11 @@ function LastDelimiter(const ADelimiters, AText: UnicodeString): Integer;
 function IsDelimiter(const ADelimiters, AText: UnicodeString; AIndex: Integer): Boolean;
 /// <summary>Wie SysUtils.AnsiPos in Delphi: Position (ab 1) von ASubstr in AText, sonst 0.</summary>
 function AnsiPos(const ASubstr, AText: UnicodeString): Integer;
+/// <summary>Wie SysUtils.AnsiLowerCase in Delphi: Kleinbuchstaben nach Unicode (#3990). Die Fassung der FPC-RTL wandelt
+/// über die Locale um und macht unter der Locale "C" (Container ohne LANG) aus "Ä" ein "Ã".</summary>
+function AnsiLowerCase(const AText: UnicodeString): UnicodeString;
+/// <summary>Wie SysUtils.AnsiUpperCase in Delphi: Großbuchstaben nach Unicode (siehe AnsiLowerCase).</summary>
+function AnsiUpperCase(const AText: UnicodeString): UnicodeString;
 /// <summary>Wie SysUtils.FileCreateSymLink in Delphi (fehlt in FPC): legt die Verknüpfung ALink auf ATarget an.
 /// </summary>
 function FileCreateSymLink(const ALink, ATarget: UnicodeString): Boolean;
@@ -88,7 +108,7 @@ function FindHInstance(AAddress: Pointer): NativeUInt;
 implementation
 
 uses
-  BaseUnix;
+  BaseUnix, Unix, Character;
 
 function TExceptionCompat.StackTrace: string;
 begin
@@ -112,6 +132,16 @@ end;
 function IsDelimiter(const ADelimiters, AText: UnicodeString; AIndex: Integer): Boolean;
 begin
   Result := (AIndex >= 1) and (AIndex <= Length(AText)) and (Pos(AText[AIndex], ADelimiters) > 0);
+end;
+
+function AnsiLowerCase(const AText: UnicodeString): UnicodeString;
+begin
+  Result := Char.ToLower(AText);
+end;
+
+function AnsiUpperCase(const AText: UnicodeString): UnicodeString;
+begin
+  Result := Char.ToUpper(AText);
 end;
 
 function AnsiPos(const ASubstr, AText: UnicodeString): Integer;
@@ -140,6 +170,82 @@ end;
 function TUTF8NoBomEncoding.GetPreamble: TBytes;
 begin
   Result := nil;
+end;
+
+constructor TMutex.Create(AAttributes: Pointer; AInitialOwner: Boolean; const AName: string);
+var
+  mFile: string;
+  mIndex: Integer;
+begin
+  inherited Create;
+  FHandle := -1;
+  if AName = '' then
+  begin
+    FInner := SyncObjs.TMutex.Create(AAttributes, AInitialOwner, '');
+    Exit;
+  end;
+  // Der Name wird zum Dateinamen; '\' (Local\…) und andere Zeichen außer Buchstaben, Ziffern und '.' werden '_'.
+  mFile := AName;
+  for mIndex := 1 to Length(mFile) do
+  begin
+    if not CharInSet(mFile[mIndex], ['A'..'Z', 'a'..'z', '0'..'9', '.']) then
+    begin
+      mFile[mIndex] := '_';
+    end;
+  end;
+  mFile := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'atlas-mutex-' + mFile + '.lock';
+  FHandle := FpOpen(UTF8Encode(mFile), O_RDWR or O_CREAT, &666);
+  if FHandle < 0 then
+  begin
+    raise ESyncObjectException.CreateFmt('Mutex %s: open failed (errno %d)', [AName, FpGetErrno]);
+  end;
+  if AInitialOwner then
+  begin
+    WaitFor(INFINITE);
+  end;
+end;
+
+destructor TMutex.Destroy;
+begin
+  FInner.Free;
+  if FHandle >= 0 then
+  begin
+    // Schließen gibt eine noch gehaltene Sperre frei, wie das Ende des Besitzers unter Windows.
+    FpClose(FHandle);
+  end;
+  inherited;
+end;
+
+function TMutex.WaitFor(ATimeout: Cardinal): TWaitResult;
+var
+  mStart: QWord;
+begin
+  if FInner <> nil then
+  begin
+    Exit(FInner.WaitFor(ATimeout));
+  end;
+  mStart := GetTickCount64;
+  while FpFlock(FHandle, LOCK_EX or LOCK_NB) <> 0 do
+  begin
+    if (ATimeout <> INFINITE) and (GetTickCount64 - mStart >= ATimeout) then
+    begin
+      Exit(wrTimeout);
+    end;
+    Sleep(1);
+  end;
+  Result := wrSignaled;
+end;
+
+procedure TMutex.Release;
+begin
+  if FInner <> nil then
+  begin
+    FInner.Release;
+  end
+  else
+  begin
+    FpFlock(FHandle, LOCK_UN);
+  end;
 end;
 
 constructor TLightweightEvent.Create;

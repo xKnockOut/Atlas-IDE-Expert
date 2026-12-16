@@ -63,16 +63,35 @@ const
 
 {$SCOPEDENUMS OFF}
 
+const
+{$IFDEF MSWINDOWS}
+  /// <summary>Freigabe für den Schreiber: andere lesen mit, schreiben nicht.</summary>
+  cWriterShare = fmShareDenyWrite;
+{$ELSE}
+  /// <summary>Unter Linux sperrt fmShareDenyWrite (flock LOCK_SH) einen zweiten Schreiber nicht, erst
+  /// fmShareExclusive (LOCK_EX). flock ist beratend: Leser ohne Sperre (less, tail) lesen weiter mit.</summary>
+  cWriterShare = fmShareExclusive;
+{$ENDIF}
+
 function OpenFile(const AFileName: string; AAppend: Boolean): TFileStream;
 begin
-  if AAppend and FileExists(AFileName) then
+  if FileExists(AFileName) then
   begin
-    Result := TFileStream.Create(AFileName, fmOpenWrite or fmShareDenyWrite);
-    Result.Seek(0, soEnd);
+    // Erst öffnen (und damit sperren), dann leeren: fmCreate kürzt unter Linux schon vor der Sperre und nähme
+    // einem zweiten Server die laufende Datei.
+    Result := TFileStream.Create(AFileName, fmOpenWrite or cWriterShare);
+    if AAppend then
+    begin
+      Result.Seek(0, soEnd);
+    end
+    else
+    begin
+      Result.Size := 0;
+    end;
   end
   else
   begin
-    Result := TFileStream.Create(AFileName, fmCreate or fmShareDenyWrite);
+    Result := TFileStream.Create(AFileName, fmCreate or cWriterShare);
   end;
 end;
 
@@ -163,7 +182,7 @@ begin
   end;
   // Klappt das Umbenennen nicht, beginnt die Datei eben von vorn.
   RenameFile(FFileName, mPrevious); // lsp-ignore: inline-not-expanded -- Common ohne Winapi
-  FStream := TFileStream.Create(FFileName, fmCreate or fmShareDenyWrite);
+  FStream := TFileStream.Create(FFileName, fmCreate or cWriterShare);
 end;
 
 class function TRotatingFileStream.FallbackName(const AFileName, ATag: string): string;

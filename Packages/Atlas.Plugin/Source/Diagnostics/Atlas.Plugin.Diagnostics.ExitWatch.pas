@@ -39,7 +39,11 @@ procedure TAtlasExitWatch.Notification(AComponent: TComponent; AOperation: TOper
 var
   mOnExit: TProc;
 begin
-  inherited;
+  // Ohne Komponente hat TComponent nichts abzumelden; die FPC-RTL meldet nil trotzdem ab und greift dabei auf nil zu.
+  if AComponent <> nil then
+  begin
+    inherited;
+  end;
   if (AOperation = opRemove) and (AComponent = FTarget) then
   begin
     FTarget := nil;
