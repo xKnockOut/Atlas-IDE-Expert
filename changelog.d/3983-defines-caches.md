@@ -1,0 +1,2 @@
+﻿### Behoben
+- Symbolindex: Die gemeinsamen Such- und Bibliotheks-Caches speichern jetzt die Defines, mit denen eine Unit gelesen wurde. Ein Projekt übernahm sonst die Fassung eines anderen Projekts mit anderen Defines (z. B. WIN64 statt WIN32) unter seinem eigenen Schlüssel; jetzt liest es die Unit mit seinen Defines neu und schreibt fremde Fassungen nicht in seine Caches. Die Formatversion des Index-Caches steigt auf 44, ältere Caches werden einmal neu aufgebaut (#3983)

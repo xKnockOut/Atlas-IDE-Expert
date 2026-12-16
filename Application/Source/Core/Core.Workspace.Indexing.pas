@@ -129,10 +129,11 @@ const
 /// </summary>
 function MissText(const AResult: TIndexBuildResult): string;
 begin
-  Result := Format(' new %d changed %d includes %d usages %d compact %d damaged %d mem %d MB',
+  Result := Format(' new %d changed %d includes %d usages %d compact %d damaged %d defines %d mem %d MB',
     [AResult.Misses[TIndexCacheMiss.NoEntry], AResult.Misses[TIndexCacheMiss.Changed],
      AResult.Misses[TIndexCacheMiss.Includes], AResult.Misses[TIndexCacheMiss.Usages],
      AResult.Misses[TIndexCacheMiss.Compact], AResult.Misses[TIndexCacheMiss.Damaged],
+     AResult.Misses[TIndexCacheMiss.Defines],
      TShutdownLeaks.AllocatedBytes div (1024 * 1024)]);
 end;
 

@@ -178,6 +178,7 @@ begin
   PutVar(ABody, 2);
   PutVar(ABody, 10);
   PutVar(ABody, 300);
+  PutVar(ABody, StringIndex(AStrings, 'WIN32')); // Defines-Schlüssel (#3983)
   PutVar(ABody, 2); // Symbolzahl
   PutVar(ABody, 1); // nicht verfügbar
   PutVar(ABody, 1); // lokale Routinen

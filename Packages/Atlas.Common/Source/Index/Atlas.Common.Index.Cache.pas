@@ -35,6 +35,7 @@
 //            Verwendungszahl Verwendungsblocklänge Verwendungsblock
 //            Merker: 1 = Bibliothek, 2 = kompakt, 4 = initialization/finalization,
 //                    8 = Verwendungen erfasst
+//            Der Kopf endet mit dem Defines-Schlüssel (TUnitIndex.DefinesKey, #3983).
 //   Symbol:  Name Container Art L1 C1 L2 C2 SL1 SC1 SL2 SC2 Merker Vorfahren Typ
 //            Typargumente Vorfahr-Typargumente Typparameter Sichtbarkeit MinArgs MaxArgs
 //            Parametertypen Include-Datei Bedingung Signatur Direktiven Kurztext
@@ -107,7 +108,8 @@ type
     // 41: Art je Verwendung (#2994) in den unteren drei Bit der Spalte.
     // 42: Besitz-Zusammenfassung: Interface-Parameter, die der Rumpf nur liest, mit Kennzeichen 'r' (#3324).
     // 43: Units nur in inaktiven {$IFDEF}-Zweigen der uses-Liste und Zeile des ersten Parserfehlers (#2993).
-    const cFormatVersion = 43;
+    // 44: Defines-Schlüssel je Unit im Kopf (#3983): Eine Fassung mit anderen Defines taugt nicht.
+    const cFormatVersion = 44;
     class function Serialize(const AUnits: TArray<TUnitIndex>): TBytes; static;
     /// <summary>Liest nur die Köpfe; bei falscher Version, falscher Prüfsumme oder fremdem Inhalt leer.</summary>
     class function ReadEntries(const AData: TBytes): TArray<TIndexCacheEntry>; overload; static;
@@ -514,6 +516,7 @@ begin
   AWriter.WriteVar(ATable.IndexOf(AUnit.DeprecatedText));
   WriteList(AWriter, ATable, AUnit.Rationale);
   WritePatterns(AWriter, ATable, AUnit.Patterns);
+  AWriter.WriteVar(ATable.IndexOf(AUnit.DefinesKey));
 end;
 
 /// <summary>Symbole und Verwendungen einer Unit, jeweils als Block mit seiner Länge davor (über ABlock gesammelt).
@@ -843,6 +846,7 @@ begin
   Result.DeprecatedText := AReader.ReadString(AStrings);
   Result.Rationale := AReader.ReadList(AStrings);
   Result.Patterns := ReadPatterns(AReader, AStrings);
+  Result.DefinesKey := AReader.ReadString(AStrings);
 end;
 
 function ReadEntry(var AReader: TIndexCacheReader; const AData: TBytes; const AStrings: TArray<string>): TIndexCacheEntry;

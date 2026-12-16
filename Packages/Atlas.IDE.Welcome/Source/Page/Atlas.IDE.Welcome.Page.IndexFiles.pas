@@ -53,8 +53,9 @@ type
     // InlineRefs (#2309). 35: Mitglieder von Parametern in den InlineRefs (#2309). 36: Besitz je Parameter.
     // 37: lokale Routinen der Projekt-Units. 38 bis 40 (Parser-Lücken, #3131, #3133) fehlten hier.
     // 41: Art je Verwendung (#2994). 42: Besitz-Zusammenfassung mit Kennzeichen r (#3324). 43: Units nur in
-    // inaktiven Zweigen und Zeile des ersten Parserfehlers im Unit-Kopf (#2993).
-    cFormatVersion = 43;
+    // inaktiven Zweigen und Zeile des ersten Parserfehlers im Unit-Kopf (#2993). 44: Defines-Schlüssel im
+    // Unit-Kopf (#3983).
+    cFormatVersion = 44;
     cIndexFolder = 'Index';
     cLibraryFolder = 'Bibliothek';
   private
@@ -196,6 +197,7 @@ begin
   AReader.ReadVar; // Grund hinter deprecated
   AReader.SkipList; // Begründungen der Unit (#1123)
   SkipPatterns(AReader);
+  AReader.ReadVar; // Defines-Schlüssel (#3983)
   AReader.ReadVar; // Symbolzahl
   AReader.ReadVar; // nicht verfügbar
   AReader.ReadVar; // lokale Routinen

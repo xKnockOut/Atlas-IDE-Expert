@@ -24,6 +24,11 @@ type
     /// <summary>Baut AFiles erst mit AFirst, dann mit ASecond in einen neuen Index und liefert Defines-Schlüssel
     /// und Symbole von AFileName.</summary>
     function AfterBuilds(const AFiles, AFirst, ASecond: TArray<string>; const AFileName: string): string;
+    /// <summary>Baut wie ein Projekt mit ADefines über den Dienst: App.pas als Projektdatei, Shared.pas im
+    /// Suchpfad, Suchpfad-Cache ASearchCache. Liefert die Zahl neu gelesener Units.</summary>
+    function ServiceParsed(const ADefines: TArray<string>; const ASearchCache: string): Integer;
+    /// <summary>Defines-Schlüssel und Symbole von Shared.pas im Index, z. B. "WIN32:Nur32".</summary>
+    function SharedText: string;
   public
     [Setup]
     procedure Setup;
@@ -39,12 +44,23 @@ type
     /// <summary>Gleiche Defines lesen nichts neu; kleinere lesen die Projektdateien neu, größere nicht.</summary>
     [Test]
     procedure RereadsOnlyForSmallerDefines;
+    /// <summary>Zwei Projekte mit WIN64 und WIN32 teilen einen Suchpfad-Cache: Das zweite übernimmt die Fassung
+    /// des ersten nicht unter seinem Schlüssel, sondern liest sie mit seinen Defines; gleiche Defines nehmen sie
+    /// aus dem Cache.</summary>
+    [Test]
+    procedure SearchCacheKeepsDefinesOfWriter;
+    /// <summary>Steht im gemeinsamen Index die Fassung eines anderen Projekts (WIN32), schreibt ein Projekt mit
+    /// WIN64 sie nicht in seinen Cache; liegt dort eine Fassung anderer Defines, ersetzt es sie.</summary>
+    [Test]
+    procedure WritesOnlyUnitsOfOwnDefines;
   end;
 
 implementation
 
 uses
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Cache,
+  Atlas.Common.Index.Service,
   Atlas.Common.Index.Builder;
 
 const
@@ -69,6 +85,27 @@ begin
     Result := Result + mSymbol.Name + ' ';
   end;
   Result := Trim(Result);
+end;
+
+/// <summary>Defines-Schlüssel der Einträge von Shared.pas in der Cache-Datei AFileName, z. B. "WIN64"; '' ohne
+/// Eintrag oder ohne Datei.</summary>
+function SharedKeysIn(const AFileSystem: IIndexFileSystem; const AFileName: string): string;
+var
+  mData: TBytes;
+  mEntry: TIndexCacheEntry;
+begin
+  Result := '';
+  if not AFileSystem.ReadBytes(AFileName, mData) then
+  begin
+    Exit;
+  end;
+  for mEntry in TIndexCache.ReadEntries(mData) do
+  begin
+    if SameText(mEntry.Header.UnitName, 'Shared') then
+    begin
+      Result := Result + mEntry.Header.DefinesKey;
+    end;
+  end;
 end;
 
 { TIndexGroupDefinesTests }
@@ -113,6 +150,43 @@ begin
   Result := UnitText(mUnit);
 end;
 
+function TIndexGroupDefinesTests.ServiceParsed(const ADefines: TArray<string>; const ASearchCache: string): Integer;
+var
+  mService: TIndexService;
+  mRequest: TIndexRequest;
+  mParsed: Integer;
+begin
+  mParsed := -1;
+  mService := TIndexService.Create(FIndex, FFileSystem);
+  try
+    mService.OnFinished :=
+      procedure(const AResult: TIndexBuildResult; AElapsedMs: Int64)
+      begin
+        mParsed := AResult.Parsed;
+      end;
+    mRequest := Default(TIndexRequest);
+    mRequest.Files := ['C:\G\App.pas'];
+    mRequest.SearchFiles := ['C:\G\Shared.pas'];
+    mRequest.Defines := ADefines;
+    mRequest.CacheFile := 'C:\Cache3983\' + String.Join('', ADefines) + '.idx';
+    mRequest.SearchCacheFile := ASearchCache;
+    mRequest.LibraryCacheFile := 'C:\Cache3983\Bibliothek' + String.Join('', ADefines) + '.idx';
+    mService.Start(mRequest);
+    mService.WaitFor;
+  finally
+    mService.Free;
+  end;
+  Result := mParsed;
+end;
+
+function TIndexGroupDefinesTests.SharedText: string;
+var
+  mUnit: TUnitIndex;
+begin
+  Assert.IsTrue(FIndex.FindFile('C:\G\Shared.pas', mUnit), 'Shared.pas im Index');
+  Result := UnitText(mUnit);
+end;
+
 procedure TIndexGroupDefinesTests.ProjectUnitKeepsSmallestDefinesInEitherOrder;
 begin
   Assert.AreEqual('WIN32:Nur32', AfterBuilds(['C:\G\Shared.pas'], ['WIN32'], ['WIN64'], 'C:\G\Shared.pas'));
@@ -132,6 +206,37 @@ begin
   Assert.AreEqual(0, ParsedWith(['C:\G\Shared.pas'], ['WIN64']), 'gleiche Defines');
   Assert.AreEqual(0, ParsedWith(['C:\G\Shared.pas'], ['WIN64', 'DEBUG']), 'größerer Schlüssel: Fassung bleibt');
   Assert.AreEqual(2, ParsedWith(['C:\G\Shared.pas'], ['WIN32']), 'kleinerer Schlüssel: Unit und erreichte Unit neu');
+end;
+
+procedure TIndexGroupDefinesTests.SearchCacheKeepsDefinesOfWriter;
+const
+  cSearch = 'C:\Cache3983\Suche1.idx';
+begin
+  FIndex := TSymbolIndex.Create;
+  Assert.AreEqual(2, ServiceParsed(['WIN64'], cSearch), 'erster Aufbau liest App und Shared');
+  FIndex := TSymbolIndex.Create;
+  Assert.AreEqual(0, ServiceParsed(['WIN64'], cSearch), 'gleiche Defines: Shared aus dem Suchpfad-Cache');
+  Assert.AreEqual('WIN64:Nur64', SharedText);
+  FIndex := TSymbolIndex.Create;
+  Assert.AreEqual(2, ServiceParsed(['WIN32'], cSearch), 'andere Defines: App und Shared neu');
+  Assert.AreEqual('WIN32:Nur32', SharedText);
+end;
+
+procedure TIndexGroupDefinesTests.WritesOnlyUnitsOfOwnDefines;
+const
+  cSearch32 = 'C:\Cache3983\Suche32.idx';
+  cSearch64 = 'C:\Cache3983\Suche64.idx';
+begin
+  // Gemeinsamer Index wie in einer Gruppe: WIN32 verdrängt die Fassung von WIN64 (#3983, Supersedes).
+  FIndex := TSymbolIndex.Create;
+  ServiceParsed(['WIN32'], cSearch32);
+  ServiceParsed(['WIN64'], cSearch64);
+  Assert.AreEqual('WIN32:Nur32', SharedText);
+  Assert.AreEqual('', SharedKeysIn(FFileSystem, cSearch64), 'Fassung von WIN32 nicht im Cache von WIN64');
+  // Ein Projekt mit WIN64 allein ersetzt im Cache die Fassung anderer Defines durch seine.
+  FIndex := TSymbolIndex.Create;
+  ServiceParsed(['WIN64'], cSearch32);
+  Assert.AreEqual('WIN64', SharedKeysIn(FFileSystem, cSearch32), 'eigene Fassung ersetzt die fremde');
 end;
 
 end.
