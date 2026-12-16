@@ -209,7 +209,7 @@ begin
     Result := TSmartIndentProtocol.Execute(FServices.Documents, FServices.SmartIndentFor, AArguments);
   except
     on E: EArgumentException do
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message);
+      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message));
   end;
 end;
 
@@ -220,7 +220,7 @@ begin
       AArguments);
   except
     on E: EArgumentException do
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message);
+      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message));
   end;
 end;
 
@@ -235,7 +235,7 @@ begin
     Result := TLearnedSuggestionsProtocol.ExecuteContext(FServices.Documents, FServices.Index, AArguments);
   except
     on E: EArgumentException do
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message);
+      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message));
   end;
 end;
 
@@ -245,7 +245,7 @@ begin
     Result := TLearnedSuggestionsProtocol.ExecuteCheck(FServices.Documents, FServices.Index, AArguments);
   except
     on E: EArgumentException do
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message);
+      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message));
   end;
 end;
 
@@ -255,7 +255,7 @@ begin
     Result := TPasteAsProtocol.Execute(FServices.Documents, FServices.PasteAsFor, AArguments);
   except
     on E: EArgumentException do
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message);
+      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message));
   end;
 end;
 

@@ -66,6 +66,9 @@ type
     procedure ListsProjectUnits;
     [Test]
     procedure RejectsInvalidXml;
+    /// <summary>Der XML-Fehler bleibt in der Meldung und (Delphi) als InnerException erhalten (#3919).</summary>
+    [Test]
+    procedure KeepsXmlErrorAsInner;
     [Test]
     procedure ListsConfigsAndPlatforms;
     [Test]
@@ -465,6 +468,26 @@ begin
     begin
       TDprojReader.Read(cProjectFile, '<Project><PropertyGroup></Project>', mOptions);
     end, EProjectError);
+end;
+
+procedure TDprojReaderTests.KeepsXmlErrorAsInner;
+var
+  mOptions: TDprojOptions;
+begin
+  mOptions := Default(TDprojOptions);
+  try
+    TDprojReader.Read(cProjectFile, '<Project><PropertyGroup></Project>', mOptions);
+    Assert.Fail('EProjectError erwartet');
+  except
+    on E: EProjectError do
+    begin
+      Assert.StartsWith(cProjectFile + ': ', E.Message);
+      // FPC kennt keine InnerException; DelphiCompat wirft dort nur die äußere Ausnahme.
+      {$IFNDEF FPC}
+      Assert.IsTrue(E.InnerException is EXmlError);
+      {$ENDIF}
+    end;
+  end;
 end;
 
 procedure TDprojReaderTests.ListsConfigsAndPlatforms;

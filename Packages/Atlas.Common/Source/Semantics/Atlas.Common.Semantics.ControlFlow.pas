@@ -8,7 +8,8 @@
 // sind eigene Knoten der Art Condition. Berücksichtigt werden
 // try/finally/except, Exit, Break, Continue, raise, Abort, Halt und goto,
 // dazu Aufrufe von Routinen mit der Direktive noreturn (wie Abort), wenn der
-// Aufrufer sie nennt (TFlowNoReturnLookup).
+// Aufrufer sie nennt (TFlowNoReturnLookup), und Exception.RaiseOuterException
+// bzw. ThrowOuterException, die wie raise immer auslösen (#3919).
 // Innerhalb eines try kann jede Anweisung eine Ausnahme auslösen; außerhalb
 // führen nur raise und Abort zum Knoten RaiseExit.
 //
@@ -790,21 +791,28 @@ begin
   end;
 end;
 
+/// <summary>Gerufener Ausdruck der Aufrufanweisung AStatement (mit Kindern): Bezeichner oder MemberAccess.</summary>
+function CallTarget(AStatement: TSyntaxNode): TSyntaxNode;
+begin
+  Result := AStatement.Children[0];
+  if (Result.Kind = TSyntaxKind.Call) and (Result.ChildCount > 0) then
+  begin
+    Result := Result.Children[0];
+  end;
+end;
+
 function IsPlainCall(AStatement: TSyntaxNode): Boolean;
-var
-  mTarget: TSyntaxNode;
 begin
   // Ohne Kinder ist es der Name allein ("Exit;").
-  if AStatement.ChildCount = 0 then
-  begin
-    Exit(True);
-  end;
-  mTarget := AStatement.Children[0];
-  if (mTarget.Kind = TSyntaxKind.Call) and (mTarget.ChildCount > 0) then
-  begin
-    mTarget := mTarget.Children[0];
-  end;
-  Result := mTarget.Kind = TSyntaxKind.Identifier;
+  Result := (AStatement.ChildCount = 0) or (CallTarget(AStatement).Kind = TSyntaxKind.Identifier);
+end;
+
+/// <summary>Exception.RaiseOuterException(…) oder ThrowOuterException(…): löst immer aus wie raise (#3919).</summary>
+function IsOuterExceptionRaise(AStatement: TSyntaxNode): Boolean;
+begin
+  Result := (AStatement.ChildCount > 0) and
+    MatchText(AStatement.Name, ['RaiseOuterException', 'ThrowOuterException']) and
+    (CallTarget(AStatement).Kind = TSyntaxKind.MemberAccess);
 end;
 
 function TFlowBuilder.IsNoReturn(const AName: string): Boolean;
@@ -859,7 +867,7 @@ begin
     Jump(mNode, FLoops.Last.ContinueTarget);
     Result := nil;
   end
-  else if IsNoReturn(mName) then
+  else if IsNoReturn(mName) or IsOuterExceptionRaise(AStatement) then
   begin
     Jump(mNode, FRaiseTargets.Last);
     Result := nil;

@@ -42,6 +42,10 @@ type
     /// </summary>
     [Test]
     procedure NoReturnCallEndsPath;
+    /// <summary>Exception.RaiseOuterException und ThrowOuterException im Handler beenden den Weg wie raise (#3919);
+    /// ein gewöhnlicher Aufruf dort nicht.</summary>
+    [Test]
+    procedure RaiseOuterExceptionEndsPath;
     [Test]
     procedure FunctionNameAssignmentIsSilent;
     /// <summary>R: T absolute Result setzt das Ergebnis über R (PasVulkan.Audio FastExp2); ohne absolute bleibt der
@@ -230,6 +234,16 @@ procedure TFlowRulesTests.RaiseAndExitWithValueAreSilent;
 begin
   TRuleAssert.Silent(TResultNotSetRule.Create,
     Routine('  if A then'#10'    Exit(1);'#10'  raise Exception.Create(''x'');'));
+end;
+
+procedure TFlowRulesTests.RaiseOuterExceptionEndsPath;
+const
+  cBody = '  try'#10'    Result := G;'#10'  except'#10'    on E: EArgumentException do'#10 +
+    '      %s(EFehler.Create(E.Message));'#10'  end;';
+begin
+  TRuleAssert.Silent(TResultNotSetRule.Create, Routine(Format(cBody, ['Exception.RaiseOuterException'])));
+  TRuleAssert.Silent(TResultNotSetRule.Create, Routine(Format(cBody, ['Exception.ThrowOuterException'])));
+  TRuleAssert.Reports(TResultNotSetRule.Create, Routine(Format(cBody, ['Protokoll.Melde'])), 1);
 end;
 
 procedure TFlowRulesTests.NoReturnCallEndsPath;

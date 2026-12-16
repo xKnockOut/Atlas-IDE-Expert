@@ -158,7 +158,7 @@ begin
     Result := TSymbolPathRequests.Read(AArguments);
   except
     on E: EJsonRpcError do
-      raise EMcpToolError.Create(E.Message);
+      Exception.RaiseOuterException(EMcpToolError.Create(E.Message));
   end;
 end;
 

@@ -66,7 +66,7 @@ begin
           on Exception do
             Continue;
         end;
-      raise EFileBatchWrite.CreateFmt(cTexts[TFileBatchText.WriteFailed].Text, [E.Message]);
+      Exception.RaiseOuterException(EFileBatchWrite.CreateFmt(cTexts[TFileBatchText.WriteFailed].Text, [E.Message]));
     end;
   end;
   Result := mWritten;

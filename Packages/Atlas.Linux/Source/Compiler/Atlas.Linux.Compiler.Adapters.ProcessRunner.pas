@@ -105,7 +105,8 @@ begin
     AChild.Execute;
   except
     on E: EProcess do
-      raise ECompilerError.CreateFmt('%s lässt sich nicht starten: %s', [ARequest.Executable, E.Message]);
+      Exception.RaiseOuterException(ECompilerError.CreateFmt('%s lässt sich nicht starten: %s',
+        [ARequest.Executable, E.Message]));
   end;
   // Kein stdin: Der Kindprozess soll nie auf eine Eingabe warten.
   AChild.CloseInput;

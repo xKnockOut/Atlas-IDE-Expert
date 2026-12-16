@@ -15,6 +15,9 @@ type
     procedure WritesAllFiles;
     [Test]
     procedure RollsBackOnError;
+    /// <summary>Der Schreibfehler bleibt in der Meldung und (Delphi) als InnerException erhalten (#3919).</summary>
+    [Test]
+    procedure KeepsWriteErrorAsInner;
   end;
 
 implementation
@@ -63,6 +66,27 @@ begin
     Assert.AreEqual('A.pas=neu A|A.pas=alt A', string.Join('|', mLog.ToArray));
   finally
     mLog.Free;
+  end;
+end;
+
+procedure TFileBatchTests.KeepsWriteErrorAsInner;
+begin
+  try
+    TFileBatch.WriteAll(TArray<string>.Create('A.pas'), TArray<string>.Create('alt A'), TArray<string>.Create('neu A'),
+      procedure(const AFileName, AText: string)
+      begin
+        raise EInOutError.Create('gesperrt');
+      end);
+    Assert.Fail('EFileBatchWrite erwartet');
+  except
+    on E: EFileBatchWrite do
+    begin
+      Assert.Contains(E.Message, 'gesperrt');
+      // FPC kennt keine InnerException; DelphiCompat wirft dort nur die äußere Ausnahme.
+      {$IFNDEF FPC}
+      Assert.IsTrue(E.InnerException is EInOutError);
+      {$ENDIF}
+    end;
   end;
 end;
 

@@ -158,7 +158,7 @@ begin
   except
     on E: EProjectError do
     begin
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message);
+      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message));
     end;
   end;
 end;

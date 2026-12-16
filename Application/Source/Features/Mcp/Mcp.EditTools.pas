@@ -560,7 +560,7 @@ begin
       end);
   except
     on E: EFileBatchWrite do
-      raise EMcpToolError.Create(E.Message);
+      Exception.RaiseOuterException(EMcpToolError.Create(E.Message));
   end;
   if Assigned(FAudit) then
   begin
@@ -724,8 +724,8 @@ begin
     begin
       if APlan.Held <> nil then
       begin
-        raise EMcpToolError.Create(cTexts[TEditToolsText.HeldBefore].Fmt([E.Message,
-          string.Join(', ', APlan.Held)]));
+        Exception.RaiseOuterException(EMcpToolError.Create(cTexts[TEditToolsText.HeldBefore].Fmt([E.Message,
+          string.Join(', ', APlan.Held)])));
       end;
       raise;
     end;
@@ -769,7 +769,7 @@ begin
       end);
   except
     on E: EFileBatchWrite do
-      raise EMcpToolError.Create(E.Message);
+      Exception.RaiseOuterException(EMcpToolError.Create(E.Message));
   end;
   if Assigned(FAudit) and (mNames <> nil) then
   begin
@@ -862,7 +862,7 @@ begin
           TRenameRequest.Create(ANewName, True, mSettings, nil), AUnchanged);
       except
         on E: EJsonRpcError do
-          raise EMcpToolError.Create(E.Message);
+          Exception.RaiseOuterException(EMcpToolError.Create(E.Message));
       end;
     finally
       mResolver.Free;

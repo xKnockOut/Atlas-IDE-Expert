@@ -601,7 +601,7 @@ begin
     Result := APrompt.Handler(AArguments);
   except
     on E: EMcpToolError do
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message);
+      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message));
   end;
 end;
 
@@ -811,7 +811,7 @@ begin
   except
     // Mit Begründung an den Client, z. B. „liegt außerhalb des Arbeitsbereichs“ (#99).
     on E: EMcpToolError do
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message);
+      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message));
   end;
 end;
 
