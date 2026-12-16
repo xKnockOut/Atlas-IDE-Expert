@@ -32,6 +32,8 @@ type
     [Test]
     procedure ProblemsWindowOpenFirstOptions;
     [Test]
+    procedure ProblemsNewCodeSwitchIsKept;
+    [Test]
     procedure SaveAndLoadRoundTrip;
     [Test]
     procedure ClampsOutOfRangeValues;
@@ -1228,6 +1230,22 @@ begin
   Assert.AreEqual('normal', mLoaded.ProblemsWindowClosedUnits);
   Assert.IsFalse(mLoaded.ProblemsWindowShowCleanActive);
   Assert.IsFalse(mLoaded.ProblemsWindowHints);
+end;
+
+procedure TAtlasPluginSettingsTests.ProblemsNewCodeSwitchIsKept;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  // Schalter „Nur neu“ im Fenster „Atlas-Prüfung“ (#2374, problems.newCode): Vorgabe aus, wird gemerkt.
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsFalse(mSettings.ProblemsNewCode, 'Nur neu: Vorgabe aus');
+  mSettings.ProblemsNewCode := True;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsTrue(mLoaded.ProblemsNewCode, 'problems.newCode (#2374)');
 end;
 
 procedure TAtlasPluginSettingsTests.SaveAndLoadRoundTrip;

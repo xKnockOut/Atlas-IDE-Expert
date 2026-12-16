@@ -421,6 +421,8 @@ type
     property ProblemsWindowShowCleanActive: Boolean read FRules.ProblemsWindowShowCleanActive
       write FRules.ProblemsWindowShowCleanActive;
     property ProblemsWindowHints: Boolean read FRules.ProblemsWindowHints write FRules.ProblemsWindowHints;
+    /// <summary>Schalter „Nur neu“ im Fenster „Atlas-Prüfung“ (#2374, problems.newCode).</summary>
+    property ProblemsNewCode: Boolean read FRules.ProblemsNewCode write FRules.ProblemsNewCode;
     property ProblemsCompilerMerge: string read FRules.ProblemsCompilerMerge write FRules.ProblemsCompilerMerge;
     property ProblemsShowCompilerCode: Boolean read FRules.ProblemsShowCompilerCode
       write FRules.ProblemsShowCompilerCode;
