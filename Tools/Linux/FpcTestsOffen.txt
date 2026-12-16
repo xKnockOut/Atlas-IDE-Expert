@@ -48,5 +48,4 @@ Mcp.LastTests	ohne Tests	keine [Test]-Methode aufgerufen
 Mcp.Paths.Tests	Fehlschläge	1 bestanden, 4 fehlgeschlagen
 Rules.Builtin.Tests	Absturz	Exit-Code 139
 Shell.Composition.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
-Shell.Composition.Folders.Tests	Fehlschläge	7 bestanden, 1 fehlgeschlagen
 Shell.Mcp.Tests	Fehlschläge	3 bestanden, 1 fehlgeschlagen
