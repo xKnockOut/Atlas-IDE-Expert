@@ -164,6 +164,7 @@ type
     destructor Destroy; override;
     { ISymbolIndex }
     procedure AddUnit(const AUnit: TUnitIndex);
+    function AddUnitUnless(const AUnit: TUnitIndex; const AKeep: TUnitKeep): Boolean;
     procedure RemoveFile(const AFileName: string);
     function FindUnit(const AUnitName: string; out AUnit: TUnitIndex): Boolean;
     procedure AddUnitAliases(const AAliases: TArray<TPair<string, string>>);
@@ -652,6 +653,11 @@ begin
 end;
 
 procedure TSymbolIndex.AddUnit(const AUnit: TUnitIndex);
+begin
+  AddUnitUnless(AUnit, nil);
+end;
+
+function TSymbolIndex.AddUnitUnless(const AUnit: TUnitIndex; const AKeep: TUnitKeep): Boolean;
 var
   mKey: string;
   mPooled, mOld: TUnitIndex;
@@ -670,6 +676,11 @@ begin
   FPool.InternUnit(mPooled);
   FLock.Enter;
   try
+    Result := not (Assigned(AKeep) and FFiles.TryGetValue(mKey, mOld) and AKeep(mOld));
+    if not Result then
+    begin
+      Exit;
+    end;
     if not FArrival.ContainsKey(mKey) then
     begin
       Inc(FArrivalSerial);
