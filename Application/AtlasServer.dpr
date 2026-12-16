@@ -512,6 +512,7 @@ uses
   Adapters.Lsp.Sbom in 'Source\Adapters\Adapters.Lsp.Sbom.pas',
   Adapters.Sbom.Files in 'Source\Adapters\Adapters.Sbom.Files.pas',
   Adapters.Sbom.Repository in 'Source\Adapters\Adapters.Sbom.Repository.pas',
+  Adapters.Sbom.Http in 'Source\Adapters\Adapters.Sbom.Http.pas',
   Adapters.Mcp.DeadCode in 'Source\Adapters\Adapters.Mcp.DeadCode.pas',
   Adapters.Mcp.Conventions in 'Source\Adapters\Adapters.Mcp.Conventions.pas',
   Shell.Composition.Configuration in 'Source\Shell\Shell.Composition.Configuration.pas',

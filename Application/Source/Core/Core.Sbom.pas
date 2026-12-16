@@ -26,6 +26,9 @@ type
     Repository: TFunc<string, Integer, ISbomRepository>;
     /// <summary>Jetzt in UTC; nil = die Uhr des Rechners.</summary>
     Clock: TFunc<TDateTime>;
+    /// <summary>Netzzugriff für den Abgleich mit OSV.dev (--vulnerabilities, #3616); nil = kein Netzzugriff.
+    /// </summary>
+    Http: TFunc<ISbomHttp>;
   end;
 
   /// <summary>Auftrag aus --sbom bzw. den Argumenten von get_sbom.</summary>

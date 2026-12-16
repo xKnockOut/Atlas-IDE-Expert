@@ -712,7 +712,8 @@ const
   cBody = '(const AName: string): Integer;'#13#10'var'#13#10'  mIndex: Integer;'#13#10'begin'#13#10 +
     '  Result := 0;'#13#10'  for mIndex := 1 to Length(AName) do'#13#10'  begin'#13#10 +
     '    if AName[mIndex] = ''x'' then'#13#10'      Inc(Result);'#13#10'    if AName[mIndex] = ''y'' then'#13#10 +
-    '      Dec(Result);'#13#10'  end;'#13#10'  Result := Result * 2;'#13#10'end;'#13#10;
+    '      Dec(Result);'#13#10'    if AName[mIndex] = ''z'' then'#13#10'      Inc(Result, 2);'#13#10 +
+    '  end;'#13#10'  Result := Result * 2;'#13#10'end;'#13#10;
 var
   mBaseline, mSource: string;
 begin
@@ -728,7 +729,7 @@ begin
   Assert.Contains(OutputText, 'mIndex -> I, AName -> AText');
   Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates=structure', '--update-baseline', '--baseline',
     mBaseline]));
-  Assert.Contains(TFile.ReadAllText(mBaseline, TEncoding.UTF8), '"minTokens": 50');
+  Assert.Contains(TFile.ReadAllText(mBaseline, TEncoding.UTF8), '"minTokens": 60');
   Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates=structure', '--format', 'json', '--baseline',
     mBaseline]));
   Assert.Contains(OutputText, '"newCopies": []');

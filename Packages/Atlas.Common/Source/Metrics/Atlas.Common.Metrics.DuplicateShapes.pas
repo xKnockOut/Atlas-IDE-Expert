@@ -31,7 +31,7 @@ type
   TDuplicateShapes = record
   public const
     /// <summary>Vorgabe für die Mindestgröße eines Rumpfs in Token (Einstellung minTokens).</summary>
-    cMinTokens = 50;
+    cMinTokens = 60;
   public
     /// <summary>Form von ATokens[AFirst..ALast], dem Rumpf der Routine ARoutine.</summary>
     class function Measure(ARoutine: TSyntaxNode; const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer):

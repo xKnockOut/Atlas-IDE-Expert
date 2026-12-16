@@ -52,6 +52,13 @@ type
     /// <summary>Mehrere Projekte: Blöcke durch eine Leerzeile getrennt.</summary>
     [Test]
     procedure SeparatesProjectsInTheReport;
+    /// <summary>--vulnerabilities kennt nur osv und nur mit --format text; ohne Netzzugriff des Hosts kein Abbruch
+    /// (#3616).</summary>
+    [Test]
+    procedure VulnerabilitiesNeedOsvAndText;
+    /// <summary>Der Abgleich folgt je Projekt seiner Zusammenfassung; ohne Paketkennung geht nichts hinaus.</summary>
+    [Test]
+    procedure VulnerabilityReportFollowsEachSummary;
   end;
 
 implementation
@@ -61,9 +68,11 @@ uses
   System.IOUtils,
   System.Generics.Collections,
   System.JSON,
+  Atlas.Text.Json,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Sbom.Contract,
+  Atlas.Common.Sbom.Vulnerabilities.Tests,
   Adapters.Sbom.Files,
   Core.Linter.Sbom;
 
@@ -117,6 +126,7 @@ begin
   Assert.AreEqual('Debug', mOptions.SbomConfig);
   Assert.AreEqual('Win64', mOptions.SbomPlatform);
   Assert.AreEqual('Kasse.map', mOptions.SbomMap);
+  Assert.AreEqual('', mOptions.SbomVulnerabilities);
   Assert.AreEqual('out.json', mOptions.OutputFile);
   Assert.AreEqual('sbom', mOptions.RunCommand);
 end;
@@ -188,12 +198,13 @@ begin
   mJson := TJSONObject.ParseJSONValue(TLinterSbom.ReportText(mEntries, TSbomFormat.CycloneDx, True)) as TJSONObject;
   try
     Assert.IsNotNull(mJson);
-    Assert.AreEqual('Kasse', mJson.GetValue('program').Value);
-    Assert.AreEqual('Release', mJson.GetValue('config').Value);
-    Assert.AreEqual('CycloneDX 1.6', mJson.GetValue('sbomFormat').Value);
-    mItems := mJson.GetValue('items') as TJSONArray;
+    Assert.AreEqual('Kasse', TJsonRead.Text(mJson, 'program'));
+    Assert.AreEqual('Release', TJsonRead.Text(mJson, 'config'));
+    Assert.AreEqual('CycloneDX 1.6', TJsonRead.Text(mJson, 'sbomFormat'));
+    mItems := TJsonRead.Items(mJson, 'items');
+    Assert.IsNotNull(mItems);
     Assert.IsTrue(mItems.Count >= 2, 'Bibliothek und Package');
-    Assert.AreEqual(IntToStr(Length(mEntries[0].Document.Components)), mJson.GetValue('components').Value);
+    Assert.AreEqual(Integer(Length(mEntries[0].Document.Components)), TJsonRead.Int(mJson, 'components'));
   finally
     mJson.Free;
   end;
@@ -208,6 +219,35 @@ begin
   mEntries := Entries([FProject.GroupFile]);
   Assert.AreEqual(2, Integer(Length(mEntries)));
   mText := TLinterSbom.ReportText(mEntries, TSbomFormat.CycloneDx, False);
+  Assert.Contains(mText, sLineBreak + sLineBreak);
+  mEntries := nil;
+end;
+
+procedure TLinterSbomTests.VulnerabilitiesNeedOsvAndText;
+begin
+  Assert.AreEqual('osv', TCommandLineOptions.Parse(['--sbom', 'Kasse.dproj', '--vulnerabilities', 'osv'])
+    .SbomVulnerabilities);
+  Assert.AreEqual(TFindingsOutput.cExitFailure, Run(['--sbom', FProject.ProjectFile, '--vulnerabilities', 'nvd']));
+  Assert.AreEqual(TFindingsOutput.cExitFailure, Run(['--sbom', FProject.ProjectFile, '--vulnerabilities', 'osv',
+    '--format', 'json']));
+  Assert.AreEqual(TFindingsOutput.cExitClean, Run(['--sbom', FProject.ProjectFile, '--vulnerabilities', 'OSV']));
+end;
+
+procedure TLinterSbomTests.VulnerabilityReportFollowsEachSummary;
+var
+  mEntries: TArray<TCoreSbomEntry>;
+  mHttp: TRecordingHttp;
+  mHold: ISbomHttp;
+  mText: string;
+begin
+  mEntries := Entries([FProject.GroupFile]);
+  mHttp := TRecordingHttp.Create;
+  mHold := mHttp;
+  mText := TLinterSbom.VulnerabilityReportText(mEntries, TSbomFormat.CycloneDx, mHold, Now);
+  Assert.AreEqual(0, mHttp.Bodies.Count);
+  Assert.Contains(mText, 'Komponenten: ');
+  Assert.Contains(mText, 'Geprüft: 0 von ');
+  Assert.IsTrue(Pos('Geprüft: 0 von ', mText) > Pos('Komponenten: ', mText), mText);
   Assert.Contains(mText, sLineBreak + sLineBreak);
   mEntries := nil;
 end;

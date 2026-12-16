@@ -79,7 +79,7 @@
 //                         --format text oder json, --output
 //   --check-duplicates=structure
 //                         zusätzlich strukturgleiche Rümpfe (#3922): Kopien mit umbenannten lokalen Namen und
-//                         Parametern oder anderen Literalen, ab minTokens Token (Vorgabe 50); Ausgabe mit der
+//                         Parametern oder anderen Literalen, ab minTokens Token (Vorgabe 60); Ausgabe mit der
 //                         Zuordnung der Namen, dieselbe Baseline. --check-duplicates=identical ist die Vorgabe.
 //
 // CI-Prüfungen lokal (#3854), im Git-Repository des aktuellen Ordners:
@@ -159,6 +159,8 @@
 //   --map <Datei>         detaillierte Map-Datei des Linkers: gelinkte Units abgleichen (Standard: <Projekt>.map
 //                         neben der exe, wenn sie jünger ist als die Quellen)
 //                         Auf stdout steht die Zusammenfassung (--format text) oder JSON (--format json).
+//   --vulnerabilities osv bekannte Sicherheitslücken der Komponenten mit Paketkennung bei OSV.dev abfragen (#3616,
+//                         nur --format text); hinaus gehen nur Paketkennung und Version
 //
 // Anweisungsdateien für KI-Assistenten (#2615), Ordner aus --check (Standard: aktueller Ordner):
 //   --write-instructions  Abschnitt aus atlas.json in jede Datei aus assistants.instructions.file schreiben
@@ -308,6 +310,9 @@ type
     SbomPlatform: string;
     /// <summary>--map: Map-Datei des Linkers für die Stückliste; '' = neben der exe.</summary>
     SbomMap: string;
+    /// <summary>--vulnerabilities: Abgleich der Stückliste mit einer Schwachstellen-Datenbank (osv, #3616);
+    /// '' = keiner.</summary>
+    SbomVulnerabilities: string;
     /// <summary>--mutate: Unit, deren Mutanten ausgegeben werden (#1460); '' = keine.</summary>
     MutateFile: string;
     /// <summary>--routine: mit --mutate nur diese Routine; '' = alle.</summary>
@@ -734,7 +739,8 @@ begin
     StringOption('--rule-gaps', @AOptions.RuleGapsFile), StringOption('--rule-gaps-store', @AOptions.RuleGapsStore),
     StringOption('--sbom', @AOptions.SbomTarget), StringOption('--sbom-format', @AOptions.SbomFormatText),
     StringOption('--config', @AOptions.SbomConfig), StringOption('--platform', @AOptions.SbomPlatform),
-    StringOption('--map', @AOptions.SbomMap), StringOption('--resolve-address', @AOptions.ResolveAddress),
+    StringOption('--map', @AOptions.SbomMap), StringOption('--vulnerabilities', @AOptions.SbomVulnerabilities),
+    StringOption('--resolve-address', @AOptions.ResolveAddress),
     StringOption('--base', @AOptions.ResolveBase),
     StringOption('--doc-serve', @AOptions.DocServeTarget), StringOption('--doc-port', @AOptions.DocPortText),
     StringOption('--min-pattern-size', @AOptions.MinPatternSizeText),
