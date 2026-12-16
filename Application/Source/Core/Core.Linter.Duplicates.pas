@@ -12,7 +12,7 @@
 // 0 ohne Abweichung und nach --update-baseline, 3 bei Aufruf- und Lesefehlern.
 //
 // --check-duplicates=structure (#3922) meldet zusätzlich strukturgleiche Rümpfe (TDuplicateBodies.FindStructure:
-// umbenannte lokale Namen und Parameter, andere Literale) ab der Option minTokens (Vorgabe 50), mit der Zuordnung der
+// umbenannte lokale Namen und Parameter, andere Literale) ab der Option minTokens (Vorgabe 60), mit der Zuordnung der
 // Namen je Fassung. Ihre Gruppen stehen in derselben Baseline; der wortgleiche Lauf vergleicht nur seinen Teil und
 // übernimmt die strukturgleichen Einträge beim Neuschreiben unverändert.
 
