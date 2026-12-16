@@ -1,0 +1,176 @@
+﻿unit Mcp.MergeRiskCheck.Tests;
+
+// Tests der Prüfung je Stand für get_merge_risks (#3637): die Units eines Stands liegen als Überlagerung über dem
+// Index (der Index bleibt unverändert); nicht auflösbare Namen werden zu Befunden mit Pfad und Zeile; ohne die Unit
+// System im Index ist die Prüfung nicht aussagekräftig.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TMcpMergeRiskCheckTests = class
+  public
+    /// <summary>Umbenannte Routine im Stand: der Aufruf in der anderen Unit ist ein Befund.</summary>
+    [Test]
+    procedure ReportsNameMissingInThisState;
+    /// <summary>Passende Units: kein Befund, obwohl der Index noch den alten Stand kennt.</summary>
+    [Test]
+    procedure UsesTheUnitsOfTheStateInsteadOfTheIndex;
+    /// <summary>Entferntes Feld eines bekannten Typs: das Lesen ist ein Befund.</summary>
+    [Test]
+    procedure ReportsRemovedField;
+    [Test]
+    procedure LeavesIndexUnchanged;
+    /// <summary>Ohne System im Index: False, keine Befunde.</summary>
+    [Test]
+    procedure WithoutSystemIsUnavailable;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Extractor,
+  Mcp.CodeTools,
+  Mcp.Contract.MergeRisks,
+  Mcp.MergeRiskCheck;
+
+const
+  cSystem =
+    'unit System;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  Integer = -2147483648..2147483647;'#10 +
+    '  TObject = class'#10 +
+    '    constructor Create;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'constructor TObject.Create;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'end.';
+  cBasis =
+    'unit Basis;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TBox = class'#10 +
+    '  public'#10 +
+    '    Wert: Integer;'#10 +
+    '  end;'#10 +
+    'procedure Melde(A: Integer);'#10 +
+    'implementation'#10 +
+    'procedure Melde(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'end.';
+  cNutzer =
+    'unit Nutzer;'#10 +
+    'interface'#10 +
+    'implementation'#10 +
+    'uses Basis;'#10 +
+    'procedure Start;'#10 +
+    'var'#10 +
+    '  B: TBox;'#10 +
+    'begin'#10 +
+    '  Melde(1);'#10 +
+    '  B := TBox.Create;'#10 +
+    '  Melde(B.Wert);'#10 +
+    'end;'#10 +
+    'end.';
+
+function NewIndex: ISymbolIndex;
+begin
+  Result := TSymbolIndex.Create;
+  Result.AddUnit(TIndexExtractor.ExtractText(cSystem, '/lib/System.pas', nil));
+  Result.AddUnit(TIndexExtractor.ExtractText(cBasis, '/repo/Basis.pas', nil));
+end;
+
+function UnitOf(const APath, AText: string): TMcpMergeRiskUnit;
+begin
+  Result.Path := APath;
+  Result.FileName := '/repo/' + APath;
+  Result.Text := AText;
+end;
+
+function Check(const AIndex: ISymbolIndex; const AUnits: TArray<TMcpMergeRiskUnit>;
+  out AFindings: TArray<TMcpMergeRiskFinding>): Boolean;
+var
+  mCode: TMcpCodeTools;
+begin
+  mCode := TMcpCodeTools.Create(AIndex, nil, nil);
+  try
+    Result := TMcpMergeRiskChecks.CheckOf(mCode, AIndex)(AUnits, AFindings);
+  finally
+    mCode.Free;
+  end;
+end;
+
+procedure TMcpMergeRiskCheckTests.ReportsNameMissingInThisState;
+var
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  Assert.IsTrue(Check(NewIndex, [UnitOf('Basis.pas', cBasis.Replace('Melde', 'Melden')),
+    UnitOf('Nutzer.pas', cNutzer)], mFindings));
+  Assert.AreEqual(2, Integer(Length(mFindings)));
+  Assert.AreEqual('Nutzer.pas', mFindings[0].Path);
+  Assert.AreEqual(9, mFindings[0].Line);
+  Assert.AreEqual('unresolved-identifier', mFindings[0].Rule);
+  Assert.AreEqual('Melde', mFindings[0].Name);
+  Assert.Contains(mFindings[0].Message, 'Melde');
+end;
+
+procedure TMcpMergeRiskCheckTests.UsesTheUnitsOfTheStateInsteadOfTheIndex;
+var
+  mIndex: ISymbolIndex;
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cSystem, '/lib/System.pas', nil));
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cBasis.Replace('Melde', 'Alt'), '/repo/Basis.pas', nil));
+  Assert.IsTrue(Check(mIndex, [UnitOf('Basis.pas', cBasis), UnitOf('Nutzer.pas', cNutzer)], mFindings));
+  Assert.AreEqual(0, Integer(Length(mFindings)));
+end;
+
+procedure TMcpMergeRiskCheckTests.ReportsRemovedField;
+var
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  Assert.IsTrue(Check(NewIndex, [UnitOf('Basis.pas', cBasis.Replace('    Wert: Integer;'#10, '')),
+    UnitOf('Nutzer.pas', cNutzer)], mFindings));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(11, mFindings[0].Line);
+  Assert.AreEqual('Wert', mFindings[0].Name);
+end;
+
+procedure TMcpMergeRiskCheckTests.LeavesIndexUnchanged;
+var
+  mIndex: ISymbolIndex;
+  mUnit: TUnitIndex;
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  mIndex := NewIndex;
+  Check(mIndex, [UnitOf('Basis.pas', cBasis.Replace('Melde', 'Melden')), UnitOf('Nutzer.pas', cNutzer)], mFindings);
+  Assert.IsTrue(mIndex.FindFile('/repo/Basis.pas', mUnit));
+  Assert.IsFalse(mIndex.FindFile('/repo/Nutzer.pas', mUnit));
+  Assert.AreEqual(2, Integer(Length(mIndex.Units)));
+end;
+
+procedure TMcpMergeRiskCheckTests.WithoutSystemIsUnavailable;
+var
+  mIndex: ISymbolIndex;
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  mIndex := TSymbolIndex.Create;
+  Assert.IsFalse(Check(mIndex, [UnitOf('Nutzer.pas', cNutzer)], mFindings));
+  Assert.AreEqual(0, Integer(Length(mFindings)));
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TMcpMergeRiskCheckTests);
+
+end.

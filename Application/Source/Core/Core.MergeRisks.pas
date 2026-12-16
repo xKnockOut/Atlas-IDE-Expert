@@ -1,0 +1,694 @@
+﻿unit Core.MergeRisks;
+
+// Host-Rolle Core: MCP-Werkzeug get_merge_risks (#3637). Findet Fehler, die erst beim Zusammenführen zweier Branches
+// entstehen, ohne Textkonflikt: Probe-Zusammenführung mit git merge-tree --write-tree (Git ab 2.38), ohne Arbeitskopie,
+// Index oder Branches anzufassen. Geprüft werden die Units, die eine der beiden Seiten seit dem Abzweig geändert hat,
+// und ihre Nutzer bis zur Tiefe depth, je auf beiden Spitzen und im zusammengeführten Stand; gemeldet wird nur, was
+// auf keiner Spitze allein auftritt, mit dem jüngsten Commit der Gegenseite, der den Namen geändert hat. Units mit
+// Textkonflikt werden genannt und nicht geprüft, ihre Nutzer auch nicht (ohne die Unit sagt die Prüfung nichts).
+// Die Prüfung je Stand übernimmt der Host (TMergeRiskCheck). Git über denselben Runner wie check_ci (TCheckCiGit,
+// ProcessGit nimmt auch Exit-Code 1 an), nur lesende Befehle:
+//   git version                                                Version (ab 2.38)
+//   git rev-parse --show-toplevel                              Wurzel
+//   git rev-parse --verify --quiet <Stand>^{commit}            Branch und Ziel
+//   git merge-base <Branch> <Ziel>                             Abzweig
+//   git merge-tree --write-tree --name-only --no-messages <Branch> <Ziel>   Baum und Textkonflikte
+//   git diff --name-only --no-renames --diff-filter=d <Abzweig> <Seite> -- *.pas   geänderte Units
+//   git grep -l -i -w -F -e <Unit> … <Baum> -- *.pas           Nutzer
+//   git show <Stand>:<Pfad>                                    Text einer Unit
+//   git log -n 1 --format=%h%x09%s --pickaxe-regex -S\b<Name>\b <Abzweig>..<Seite>   Commit der Gegenseite
+// (Wortsuche wie search_history, TTextHistory.WordArguments)
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract,
+  Core.CheckCi;
+
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Ausgang: geprüft, Git zu alt, Fehler (kein Repository, unbekannter Stand).</summary>
+  TMergeRiskStatus = (Done, OldGit, Failed);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Unit eines Stands: Pfad relativ zur Wurzel mit "/", vollständiger Dateiname und Text ohne BOM.</summary>
+  TMergeRiskUnit = record
+    Path: string;
+    FileName: string;
+    Text: string;
+  end;
+
+  /// <summary>Befund einer Prüfung; Commit und CommitTitle nur bei neuen Befunden mit gefundenem Commit.</summary>
+  TMergeRiskFinding = record
+    /// <summary>Pfad wie in TMergeRiskUnit.Path.</summary>
+    Path: string;
+    /// <summary>Zeile ab 1.</summary>
+    Line: Integer;
+    Rule: string;
+    /// <summary>Betroffener Name (für den Abgleich und die Suche nach dem Commit).</summary>
+    Name: string;
+    Message: string;
+    Commit: string;
+    CommitTitle: string;
+  end;
+
+  /// <summary>Prüft die Units eines Stands zusammen; False, wenn die Prüfung nicht aussagekräftig ist (ohne RTL).
+  /// </summary>
+  TMergeRiskCheck = reference to function(const AUnits: TArray<TMergeRiskUnit>;
+    out AFindings: TArray<TMergeRiskFinding>): Boolean;
+
+  /// <summary>Was die Suche von außen braucht.</summary>
+  TMergeRiskHost = record
+    Git: TCheckCiGit;
+    Check: TMergeRiskCheck;
+  end;
+
+  TMergeRiskRequest = record
+    /// <summary>Ordner im Repository.</summary>
+    Folder: string;
+    /// <summary>Eigener Branch; '' = aktueller (HEAD).</summary>
+    Branch: string;
+    /// <summary>Ziel; '' = erster vorhandener von origin/HEAD, main, master.</summary>
+    Target: string;
+    /// <summary>Ebenen der Nutzer geänderter Units (0 bis 3).</summary>
+    Depth: Integer;
+  end;
+
+  TMergeRiskResult = record
+    Status: TMergeRiskStatus;
+    Branch: string;
+    Target: string;
+    Base: string;
+    Depth: Integer;
+    BranchCommits: Integer;
+    TargetCommits: Integer;
+    /// <summary>Dateien mit Textkonflikt (alle Arten).</summary>
+    Conflicts: TArray<string>;
+    /// <summary>Geprüfte Units, sortiert.</summary>
+    Checked: TArray<string>;
+    /// <summary>Befunde nur im zusammengeführten Stand.</summary>
+    Findings: TArray<TMergeRiskFinding>;
+    CheckAvailable: Boolean;
+    Milliseconds: Int64;
+    /// <summary>Ausgabe von git version bei OldGit.</summary>
+    GitVersion: string;
+    Error: string;
+  end;
+
+  TMergeRisks = class
+  public const
+    cMaxDepth = 3;
+    cMaxUnits = 200;
+  public
+    /// <summary>Prüft nach ARequest; Fehler stehen im Ergebnis (Status Failed), nie als Ausnahme.</summary>
+    class function Run(const ARequest: TMergeRiskRequest; const AHost: TMergeRiskHost): TMergeRiskResult; static;
+    /// <summary>Kann diese Ausgabe von git version merge-tree --write-tree (ab 2.38)?</summary>
+    class function GitSupported(const AVersionText: string): Boolean; static;
+    /// <summary>Bericht als Text in der aktuellen Sprache.</summary>
+    class function Text(const AResult: TMergeRiskResult): string; static;
+    /// <summary>Bericht als JSON mit denselben Angaben.</summary>
+    class function Json(const AResult: TMergeRiskResult): string; static;
+    /// <summary>Git über ARunner: True bei Exit-Code 0 und 1 (merge-tree mit Konflikt, grep ohne Treffer) mit
+    /// stdout, sonst False mit stderr.</summary>
+    class function ProcessGit(const ARunner: IAtlasVcsRunner; const AGit: string): TCheckCiGit; static;
+  end;
+
+implementation
+
+uses
+  Atlas.Text.Json,
+  System.Classes,
+  System.Diagnostics,
+  System.Generics.Collections,
+  System.Generics.Defaults,
+  System.JSON,
+  System.Math,
+  Atlas.Text.Lines,
+  Atlas.Common.History.TextSearch,
+  Atlas.Common.Localization.Texts;
+
+type
+{$SCOPEDENUMS ON}
+  TMergeRiskText = (Header, NoConflicts, Conflicts, NoFindings, Findings, Commit, Checked, NoCheck, OldGit,
+    NoRepository, UnknownRef, NoTarget, NoBase, GitFailed);
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[TMergeRiskText] of TAtlasText = (
+    (De: '%s (%d Commits) gegen %s (%d Commits seit dem Abzweig)';
+    En: '%s (%d commits) against %s (%d commits since the branch point)'),
+    (De: 'Textkonflikte: keine'; En: 'Text conflicts: none'),
+    (De: 'Textkonflikte in %d Dateien (nicht geprüft): %s'; En: 'Text conflicts in %d files (not checked): %s'),
+    (De: 'Keine neuen Fehler nach dem Zusammenführen.'; En: 'No new errors after the merge.'),
+    (De: 'Neue Fehler erst nach dem Zusammenführen: %d'; En: 'New errors only after the merge: %d'),
+    (De: '    Commit %s „%s“'; En: '    Commit %s "%s"'),
+    (De: 'Geprüft: %d Units (geänderte beider Seiten und Nutzer bis Tiefe %d), %d ms';
+    En: 'Checked: %d units (changed on either side and users up to depth %d), %d ms'),
+    (De: 'Namensprüfung nicht möglich: Der Index kennt die Unit System (RTL) nicht. Gemeldet sind nur die ' +
+    'Textkonflikte.';
+    En: 'Name check not possible: the index does not know the unit System (RTL). Only the text conflicts are ' +
+    'reported.'),
+    (De: 'get_merge_risks braucht Git ab 2.38 (git merge-tree --write-tree); vorhanden: %s. Git aktualisieren.';
+    En: 'get_merge_risks needs Git 2.38 or later (git merge-tree --write-tree); found: %s. Update Git.'),
+    (De: 'Kein Git-Repository: %s'; En: 'Not a Git repository: %s'),
+    (De: 'Unbekannter Stand: %s'; En: 'Unknown revision: %s'),
+    (De: 'Kein Ziel gefunden (origin/HEAD, main, master); target angeben.';
+    En: 'No target found (origin/HEAD, main, master); pass target.'),
+    (De: '%s und %s haben keinen gemeinsamen Abzweig.'; En: '%s and %s have no common branch point.'),
+    (De: 'git %s gescheitert: %s'; En: 'git %s failed: %s'));
+
+  cStatusNames: array[TMergeRiskStatus] of string = ('done', 'oldGit', 'failed');
+  cTargetCandidates: array[0..2] of string = ('origin/HEAD', 'main', 'master');
+  cMinMajor = 2;
+  cMinMinor = 38;
+  cGitTimeoutMs = 2 * 60 * 1000;
+  cByteOrderMark = #$FEFF;
+  /// <summary>Hauptversion und Nebenversion in der Ausgabe von git version.</summary>
+  cVersionParts = 2;
+
+/// <summary>Nicht leere Zeilen von AText ohne Zeilenende.</summary>
+function LinesOf(const AText: string): TArray<string>;
+var
+  mLine: string;
+begin
+  Result := nil;
+  for mLine in TTextLines.SplitAtLineFeed(AText) do
+  begin
+    if Trim(mLine) <> '' then
+    begin
+      Result := Result + [TTextLines.StripTrailingCr(mLine)];
+    end;
+  end;
+end;
+
+/// <summary>Unit-Name aus einem Pfad mit "/": Dateiname ohne .pas.</summary>
+function UnitNameOf(const APath: string): string;
+begin
+  Result := ChangeFileExt(APath.Substring(APath.LastIndexOf('/') + 1), '');
+end;
+
+/// <summary>Schlüssel für den Abgleich der Befunde zwischen den Ständen (ohne Zeile, die sich verschieben kann).
+/// </summary>
+function KeyOf(const AFinding: TMergeRiskFinding): string;
+begin
+  Result := LowerCase(AFinding.Path + #9 + AFinding.Rule + #9 + AFinding.Name + #9 + AFinding.Message);
+end;
+
+function Contains(const AItems: TArray<string>; const AItem: string): Boolean;
+var
+  mItem: string;
+begin
+  for mItem in AItems do
+  begin
+    if mItem = AItem then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+type
+  /// <summary>Ein Lauf von get_merge_risks mit Zwischenständen.</summary>
+  TMergeRiskRun = class
+  private
+    FRequest: TMergeRiskRequest;
+    FHost: TMergeRiskHost;
+    FRoot: string;
+    FBranchRev: string;
+    FTargetRev: string;
+    FTree: string;
+    FBranchChanged: TArray<string>;
+    FTargetChanged: TArray<string>;
+    FResult: TMergeRiskResult;
+    /// <summary>Erste Zeile der Ausgabe; '' bei einem Fehler.</summary>
+    function FirstLine(const AArgs: TArray<string>): string;
+    function Fail(AText: TMergeRiskText; const AArgs: array of const): Boolean;
+    function CheckVersion: Boolean;
+    function ResolveBranch: Boolean;
+    function ResolveTarget: Boolean;
+    function ResolveBase: Boolean;
+    function ProbeMerge: Boolean;
+    function ChangedOn(const ARev: string; out AChanged: TArray<string>): Boolean;
+    procedure AddUsers(ASet: TList<string>);
+    procedure CollectUnits;
+    function UnitsAt(const ARev: string): TArray<TMergeRiskUnit>;
+    function FindingsAt(const ARev: string; out AFindings: TArray<TMergeRiskFinding>): Boolean;
+    procedure FindCommit(var AFinding: TMergeRiskFinding);
+    procedure Compare;
+  public
+    constructor Create(const ARequest: TMergeRiskRequest; const AHost: TMergeRiskHost);
+    function Execute: TMergeRiskResult;
+  end;
+
+constructor TMergeRiskRun.Create(const ARequest: TMergeRiskRequest; const AHost: TMergeRiskHost);
+begin
+  inherited Create;
+  FRequest := ARequest;
+  FHost := AHost;
+  FResult := Default(TMergeRiskResult);
+  FResult.Depth := ARequest.Depth;
+end;
+
+function TMergeRiskRun.FirstLine(const AArgs: TArray<string>): string;
+var
+  mOutput: string;
+  mLines: TArray<string>;
+begin
+  Result := '';
+  if FHost.Git(FRoot, AArgs, mOutput) then
+  begin
+    mLines := LinesOf(mOutput);
+    if mLines <> nil then
+    begin
+      Result := Trim(mLines[0]);
+    end;
+  end;
+end;
+
+function TMergeRiskRun.Fail(AText: TMergeRiskText; const AArgs: array of const): Boolean;
+begin
+  FResult.Status := TMergeRiskStatus.Failed;
+  FResult.Error := cTexts[AText].Fmt(AArgs);
+  Result := False;
+end;
+
+function TMergeRiskRun.CheckVersion: Boolean;
+begin
+  if not FHost.Git(FRequest.Folder, ['rev-parse', '--show-toplevel'], FRoot) or (Trim(FRoot) = '') then
+  begin
+    Exit(Fail(TMergeRiskText.NoRepository, [FRequest.Folder]));
+  end;
+  FRoot := Trim(FRoot);
+  FResult.GitVersion := FirstLine(['version']);
+  Result := TMergeRisks.GitSupported(FResult.GitVersion);
+  if not Result then
+  begin
+    FResult.Status := TMergeRiskStatus.OldGit;
+  end;
+end;
+
+function TMergeRiskRun.ResolveBranch: Boolean;
+var
+  mSpec: string;
+begin
+  mSpec := Trim(FRequest.Branch);
+  FResult.Branch := mSpec;
+  if mSpec = '' then
+  begin
+    mSpec := 'HEAD';
+    FResult.Branch := FirstLine(['rev-parse', '--abbrev-ref', 'HEAD']);
+  end;
+  FBranchRev := FirstLine(['rev-parse', '--verify', '--quiet', mSpec + '^{commit}']);
+  Result := (FBranchRev <> '') or Fail(TMergeRiskText.UnknownRef, [mSpec]);
+end;
+
+function TMergeRiskRun.ResolveTarget: Boolean;
+var
+  mCandidate: string;
+begin
+  FResult.Target := Trim(FRequest.Target);
+  if FResult.Target <> '' then
+  begin
+    FTargetRev := FirstLine(['rev-parse', '--verify', '--quiet', FResult.Target + '^{commit}']);
+    Exit((FTargetRev <> '') or Fail(TMergeRiskText.UnknownRef, [FResult.Target]));
+  end;
+  for mCandidate in cTargetCandidates do
+  begin
+    FTargetRev := FirstLine(['rev-parse', '--verify', '--quiet', mCandidate + '^{commit}']);
+    if FTargetRev <> '' then
+    begin
+      FResult.Target := mCandidate;
+      Exit(True);
+    end;
+  end;
+  Result := Fail(TMergeRiskText.NoTarget, []);
+end;
+
+function TMergeRiskRun.ResolveBase: Boolean;
+begin
+  FResult.Base := FirstLine(['merge-base', FBranchRev, FTargetRev]);
+  if FResult.Base = '' then
+  begin
+    Exit(Fail(TMergeRiskText.NoBase, [FResult.Branch, FResult.Target]));
+  end;
+  FResult.BranchCommits := StrToIntDef(FirstLine(['rev-list', '--count', FResult.Base + '..' + FBranchRev]), 0);
+  FResult.TargetCommits := StrToIntDef(FirstLine(['rev-list', '--count', FResult.Base + '..' + FTargetRev]), 0);
+  Result := True;
+end;
+
+function TMergeRiskRun.ProbeMerge: Boolean;
+var
+  mArgs, mLines: TArray<string>;
+  mOutput: string;
+begin
+  mArgs := ['merge-tree', '--write-tree', '--name-only', '--no-messages', FBranchRev, FTargetRev];
+  if not FHost.Git(FRoot, mArgs, mOutput) or (LinesOf(mOutput) = nil) then
+  begin
+    Exit(Fail(TMergeRiskText.GitFailed, [string.Join(' ', mArgs), Trim(mOutput)]));
+  end;
+  mLines := LinesOf(mOutput);
+  FTree := Trim(mLines[0]);
+  FResult.Conflicts := Copy(mLines, 1, Length(mLines) - 1);
+  Result := True;
+end;
+
+function TMergeRiskRun.ChangedOn(const ARev: string; out AChanged: TArray<string>): Boolean;
+var
+  mArgs: TArray<string>;
+  mOutput: string;
+begin
+  mArgs := ['diff', '--name-only', '--no-renames', '--diff-filter=d', FResult.Base, ARev, '--', '*.pas'];
+  Result := FHost.Git(FRoot, mArgs, mOutput) or Fail(TMergeRiskText.GitFailed, [string.Join(' ', mArgs),
+    Trim(mOutput)]);
+  AChanged := LinesOf(mOutput);
+end;
+
+procedure TMergeRiskRun.AddUsers(ASet: TList<string>);
+var
+  mFrontier, mFound: TArray<string>;
+  mArgs: TArray<string>;
+  mLevel: Integer;
+  mPath, mLine, mOutput: string;
+begin
+  mFrontier := ASet.ToArray;
+  for mLevel := 1 to Min(FRequest.Depth, TMergeRisks.cMaxDepth) do
+  begin
+    mArgs := ['grep', '-l', '-i', '-w', '-F'];
+    for mPath in mFrontier do
+    begin
+      mArgs := mArgs + ['-e', UnitNameOf(mPath)];
+    end;
+    if (mFrontier = nil) or not FHost.Git(FRoot, mArgs + [FTree, '--', '*.pas'], mOutput) then
+    begin
+      Exit;
+    end;
+    mFound := nil;
+    for mLine in LinesOf(mOutput) do
+    begin
+      mPath := mLine.Substring(Length(FTree) + 1);
+      if (ASet.Count < TMergeRisks.cMaxUnits) and not ASet.Contains(mPath) and
+        not Contains(FResult.Conflicts, mPath) then
+      begin
+        ASet.Add(mPath);
+        mFound := mFound + [mPath];
+      end;
+    end;
+    mFrontier := mFound;
+  end;
+end;
+
+procedure TMergeRiskRun.CollectUnits;
+var
+  mSet: TList<string>;
+  mPath: string;
+begin
+  mSet := TList<string>.Create;
+  try
+    for mPath in FBranchChanged + FTargetChanged do
+    begin
+      if (mSet.Count < TMergeRisks.cMaxUnits) and not mSet.Contains(mPath) and
+        not Contains(FResult.Conflicts, mPath) then
+      begin
+        mSet.Add(mPath);
+      end;
+    end;
+    AddUsers(mSet);
+    mSet.Sort(TComparer<string>.Construct(
+      function(const ALeft, ARight: string): Integer
+      begin
+        Result := CompareStr(ALeft, ARight);
+      end));
+    FResult.Checked := mSet.ToArray;
+  finally
+    mSet.Free;
+  end;
+end;
+
+function TMergeRiskRun.UnitsAt(const ARev: string): TArray<TMergeRiskUnit>;
+var
+  mPath, mText: string;
+  mUnit: TMergeRiskUnit;
+begin
+  Result := nil;
+  for mPath in FResult.Checked do
+  begin
+    if FHost.Git(FRoot, ['show', ARev + ':' + mPath], mText) then
+    begin
+      mUnit.Path := mPath;
+      mUnit.FileName := (FRoot + '/' + mPath).Replace('/', PathDelim);
+      if mText.StartsWith(cByteOrderMark) then
+      begin
+        mText := mText.Substring(1);
+      end;
+      mUnit.Text := mText;
+      Result := Result + [mUnit];
+    end;
+  end;
+end;
+
+function TMergeRiskRun.FindingsAt(const ARev: string; out AFindings: TArray<TMergeRiskFinding>): Boolean;
+begin
+  AFindings := nil;
+  Result := Assigned(FHost.Check) and FHost.Check(UnitsAt(ARev), AFindings);
+end;
+
+procedure TMergeRiskRun.FindCommit(var AFinding: TMergeRiskFinding);
+var
+  mSides: TArray<string>;
+  mSide, mLine: string;
+  mTab: Integer;
+begin
+  if AFinding.Name = '' then
+  begin
+    Exit;
+  end;
+  if Contains(FBranchChanged, AFinding.Path) and not Contains(FTargetChanged, AFinding.Path) then
+  begin
+    mSides := [FTargetRev];
+  end
+  else if Contains(FTargetChanged, AFinding.Path) and not Contains(FBranchChanged, AFinding.Path) then
+  begin
+    mSides := [FBranchRev];
+  end
+  else
+  begin
+    mSides := [FTargetRev, FBranchRev];
+  end;
+  for mSide in mSides do
+  begin
+    mLine := FirstLine(['log', '-n', '1', '--format=%h%x09%s'] + TTextHistory.WordArguments(AFinding.Name) +
+      [FResult.Base + '..' + mSide]);
+    mTab := mLine.IndexOf(#9);
+    if mTab > 0 then
+    begin
+      AFinding.Commit := mLine.Substring(0, mTab);
+      AFinding.CommitTitle := mLine.Substring(mTab + 1);
+      Exit;
+    end;
+  end;
+end;
+
+procedure TMergeRiskRun.Compare;
+var
+  mBranch, mTarget, mMerged: TArray<TMergeRiskFinding>;
+  mKnown: TDictionary<string, Boolean>;
+  mFinding: TMergeRiskFinding;
+begin
+  FResult.CheckAvailable := FindingsAt(FTree, mMerged) and FindingsAt(FBranchRev, mBranch) and
+    FindingsAt(FTargetRev, mTarget);
+  if not FResult.CheckAvailable then
+  begin
+    Exit;
+  end;
+  mKnown := TDictionary<string, Boolean>.Create;
+  try
+    for mFinding in mBranch + mTarget do
+    begin
+      mKnown.AddOrSetValue(KeyOf(mFinding), True);
+    end;
+    for mFinding in mMerged do
+    begin
+      if not mKnown.ContainsKey(KeyOf(mFinding)) then
+      begin
+        FResult.Findings := FResult.Findings + [mFinding];
+        FindCommit(FResult.Findings[High(FResult.Findings)]);
+      end;
+    end;
+  finally
+    mKnown.Free;
+  end;
+end;
+
+function TMergeRiskRun.Execute: TMergeRiskResult;
+var
+  mWatch: TStopwatch;
+begin
+  mWatch := TStopwatch.StartNew;
+  if CheckVersion and ResolveBranch and ResolveTarget and ResolveBase and ProbeMerge and
+    ChangedOn(FBranchRev, FBranchChanged) and ChangedOn(FTargetRev, FTargetChanged) then
+  begin
+    CollectUnits;
+    Compare;
+  end;
+  FResult.Milliseconds := mWatch.ElapsedMilliseconds;
+  Result := FResult;
+end;
+
+{ TMergeRisks }
+
+class function TMergeRisks.Run(const ARequest: TMergeRiskRequest; const AHost: TMergeRiskHost): TMergeRiskResult;
+var
+  mRun: TMergeRiskRun;
+begin
+  mRun := TMergeRiskRun.Create(ARequest, AHost);
+  try
+    Result := mRun.Execute;
+  finally
+    mRun.Free;
+  end;
+end;
+
+class function TMergeRisks.GitSupported(const AVersionText: string): Boolean;
+var
+  mParts: TArray<string>;
+  mMajor, mMinor: Integer;
+begin
+  mParts := AVersionText.Substring(AVersionText.LastIndexOf(' ') + 1).Split(['.']);
+  if (Length(mParts) < cVersionParts) or not TryStrToInt(mParts[0], mMajor) or not TryStrToInt(mParts[1], mMinor) then
+  begin
+    Exit(False);
+  end;
+  Result := (mMajor > cMinMajor) or ((mMajor = cMinMajor) and (mMinor >= cMinMinor));
+end;
+
+/// <summary>Zeilen der Befunde: Datei:Zeile, Regel, Meldung und der Commit der Gegenseite.</summary>
+procedure AddFindingLines(ALines: TStrings; const AResult: TMergeRiskResult);
+var
+  mFinding: TMergeRiskFinding;
+begin
+  if AResult.Findings = nil then
+  begin
+    ALines.Add(cTexts[TMergeRiskText.NoFindings].Text);
+    Exit;
+  end;
+  ALines.Add(cTexts[TMergeRiskText.Findings].Fmt([Length(AResult.Findings)]));
+  for mFinding in AResult.Findings do
+  begin
+    ALines.Add(Format('  %s:%d  %s  %s', [mFinding.Path, mFinding.Line, mFinding.Rule, mFinding.Message]));
+    if mFinding.Commit <> '' then
+    begin
+      ALines.Add(cTexts[TMergeRiskText.Commit].Fmt([mFinding.Commit, mFinding.CommitTitle]));
+    end;
+  end;
+end;
+
+class function TMergeRisks.Text(const AResult: TMergeRiskResult): string;
+var
+  mLines: TStringList;
+begin
+  if AResult.Status = TMergeRiskStatus.OldGit then
+  begin
+    Exit(cTexts[TMergeRiskText.OldGit].Fmt([AResult.GitVersion]));
+  end;
+  if AResult.Status = TMergeRiskStatus.Failed then
+  begin
+    Exit(AResult.Error);
+  end;
+  mLines := TStringList.Create;
+  try
+    mLines.Add(cTexts[TMergeRiskText.Header].Fmt([AResult.Branch, AResult.BranchCommits, AResult.Target,
+      AResult.TargetCommits]));
+    if AResult.Conflicts = nil then
+    begin
+      mLines.Add(cTexts[TMergeRiskText.NoConflicts].Text);
+    end
+    else
+    begin
+      mLines.Add(cTexts[TMergeRiskText.Conflicts].Fmt([Length(AResult.Conflicts),
+        string.Join(', ', AResult.Conflicts)]));
+    end;
+    if AResult.CheckAvailable then
+    begin
+      AddFindingLines(mLines, AResult);
+    end
+    else
+    begin
+      mLines.Add(cTexts[TMergeRiskText.NoCheck].Text);
+    end;
+    mLines.Add(cTexts[TMergeRiskText.Checked].Fmt([Length(AResult.Checked), AResult.Depth, AResult.Milliseconds]));
+    Result := TrimRight(mLines.Text);
+  finally
+    mLines.Free;
+  end;
+end;
+
+function FindingsJson(const AFindings: TArray<TMergeRiskFinding>): TJSONArray;
+var
+  mFinding: TMergeRiskFinding;
+  mItem: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for mFinding in AFindings do
+  begin
+    mItem := TJSONObject.Create;
+    Result.AddElement(mItem);
+    TJsonBuild.AddText(mItem, 'path', mFinding.Path);
+    TJsonBuild.AddNumber(mItem, 'line', mFinding.Line);
+    TJsonBuild.AddText(mItem, 'rule', mFinding.Rule);
+    TJsonBuild.AddText(mItem, 'name', mFinding.Name);
+    TJsonBuild.AddText(mItem, 'message', mFinding.Message);
+    TJsonBuild.AddText(mItem, 'commit', mFinding.Commit);
+    TJsonBuild.AddText(mItem, 'commitTitle', mFinding.CommitTitle);
+  end;
+end;
+
+class function TMergeRisks.Json(const AResult: TMergeRiskResult): string;
+var
+  mRoot: TJSONObject;
+begin
+  mRoot := TJSONObject.Create;
+  try
+    TJsonBuild.AddText(mRoot, 'status', cStatusNames[AResult.Status]);
+    TJsonBuild.AddText(mRoot, 'branch', AResult.Branch);
+    TJsonBuild.AddText(mRoot, 'target', AResult.Target);
+    TJsonBuild.AddText(mRoot, 'base', AResult.Base);
+    TJsonBuild.AddNumber(mRoot, 'branchCommits', AResult.BranchCommits);
+    TJsonBuild.AddNumber(mRoot, 'targetCommits', AResult.TargetCommits);
+    mRoot.AddPair('conflicts', TJsonBuild.Strings(AResult.Conflicts));
+    mRoot.AddPair('checked', TJsonBuild.Strings(AResult.Checked));
+    TJsonBuild.AddFlag(mRoot, 'checkAvailable', AResult.CheckAvailable);
+    mRoot.AddPair('findings', FindingsJson(AResult.Findings));
+    TJsonBuild.AddNumber(mRoot, 'milliseconds', AResult.Milliseconds);
+    if AResult.Status <> TMergeRiskStatus.Done then
+    begin
+      TJsonBuild.AddText(mRoot, 'message', Text(AResult));
+    end;
+    Result := mRoot.ToJSON;
+  finally
+    mRoot.Free;
+  end;
+end;
+
+class function TMergeRisks.ProcessGit(const ARunner: IAtlasVcsRunner; const AGit: string): TCheckCiGit;
+begin
+  Result :=
+    function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    var
+      mRun: TAtlasVcsRunResult;
+    begin
+      mRun := ARunner.Run(AGit, AArgs, ARoot, cGitTimeoutMs);
+      Result := (mRun.Outcome = TAtlasVcsOutcome.Ok) and (mRun.ExitCode in [0, 1]);
+      AOutput := TEncoding.UTF8.GetString(mRun.Output);
+      if not Result then
+      begin
+        AOutput := Trim(mRun.ErrorText);
+      end;
+    end;
+end;
+
+initialization
+  TAtlasTextTables.Add('Core.MergeRisks', cTexts);
+
+end.

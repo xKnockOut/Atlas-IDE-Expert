@@ -1,0 +1,56 @@
+﻿unit Mcp.Contract.MergeRisks;
+
+// Was get_merge_risks (#3637) vom Host braucht: Fehler finden, die erst beim Zusammenführen zweier Branches
+// entstehen, ohne Textkonflikt. Der Host führt probeweise mit Git zusammen und liest die Units je Stand
+// (Adapters.Mcp.MergeRisks, Core.MergeRisks); geprüft werden sie über TMcpMergeRiskCheck aus dem Feature Mcp
+// (Mcp.MergeRiskCheck). Die MCP-Werkzeuge kennen nur diese Unit.
+
+interface
+
+type
+  /// <summary>Anfrage aus den Argumenten von get_merge_risks.</summary>
+  TMcpMergeRiskQuery = record
+    /// <summary>Arbeitsordner des Servers (im Repository).</summary>
+    Root: string;
+    /// <summary>Eigener Branch; '' = aktueller.</summary>
+    Branch: string;
+    /// <summary>Ziel; '' = Vorgabe des Hosts.</summary>
+    Target: string;
+    /// <summary>Ebenen der Nutzer geänderter Units.</summary>
+    Depth: Integer;
+    /// <summary>Antwort als JSON statt als Text.</summary>
+    Json: Boolean;
+  end;
+
+  /// <summary>Unit eines Stands: Pfad relativ zur Wurzel mit "/", vollständiger Dateiname und Text.</summary>
+  TMcpMergeRiskUnit = record
+    Path: string;
+    FileName: string;
+    Text: string;
+  end;
+
+  /// <summary>Befund der Prüfung eines Stands.</summary>
+  TMcpMergeRiskFinding = record
+    /// <summary>Pfad wie in TMcpMergeRiskUnit.Path.</summary>
+    Path: string;
+    /// <summary>Zeile ab 1.</summary>
+    Line: Integer;
+    Rule: string;
+    Name: string;
+    Message: string;
+  end;
+
+  /// <summary>Prüft die Units eines Stands zusammen; False, wenn die Prüfung nicht aussagekräftig ist.</summary>
+  TMcpMergeRiskCheck = reference to function(const AUnits: TArray<TMcpMergeRiskUnit>;
+    out AFindings: TArray<TMcpMergeRiskFinding>): Boolean;
+
+  IMcpMergeRisks = interface
+    ['{8B3E1D52-6A4C-4F97-B2D8-1C5E9A7F3B64}']
+    /// <summary>Bericht der Prüfung mit ACheck je Stand; AFailed bei einem Fehler des Laufs (kein Repository,
+    /// unbekannter Stand).</summary>
+    function Run(const AQuery: TMcpMergeRiskQuery; const ACheck: TMcpMergeRiskCheck; out AFailed: Boolean): string;
+  end;
+
+implementation
+
+end.
