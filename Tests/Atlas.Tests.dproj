@@ -3243,6 +3243,10 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.PluginTimings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PluginReport.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.PluginReport.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoad.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.ModuleLoad.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoadReport.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.ModuleLoadReport.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StoreIo.PluginTimings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.Grid.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginRows.pas"/>

@@ -689,6 +689,8 @@ contains
   Atlas.Plugin.Diagnostics.Timing in '..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Timing.pas',
   Atlas.Plugin.Diagnostics.PluginTimings in '..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PluginTimings.pas',
   Atlas.Plugin.Diagnostics.PluginReport in '..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PluginReport.pas',
+  Atlas.Plugin.Diagnostics.ModuleLoad in '..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoad.pas',
+  Atlas.Plugin.Diagnostics.ModuleLoadReport in '..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoadReport.pas',
   Atlas.IDE.Base.Platform.Diagnostics.TimingFrame in 'Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.TimingFrame.pas' {AtlasTimingFrame: TFrame},
   Atlas.IDE.Base.Platform.Diagnostics.Grid in 'Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.Grid.pas',
   Atlas.IDE.Base.Platform.Diagnostics.PluginRows in 'Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginRows.pas',
