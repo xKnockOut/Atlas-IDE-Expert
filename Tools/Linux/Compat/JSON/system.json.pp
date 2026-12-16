@@ -305,6 +305,9 @@ type
     function ToBytes(const aData: TByteDynArray; aOffset: Integer; aOptions: TJSONAncestor.TJSONOutputOptions): Integer; override;
     procedure ToChars(aBuilder: TUnicodeStringBuilder; aOptions: TJSONAncestor.TJSONOutputOptions); override;
     function Clone: TJSONAncestor; override;
+  protected
+    procedure Format(aBuilder: TUnicodeStringBuilder; const aParentIndent, aIndent: UnicodeString); overload; override;
+  public
     property JsonString: TJSONString read FJsonString write SetJsonString;
     property JsonValue: TJSONValue read FJsonValue write SetJsonValue;
   end;
@@ -874,7 +877,13 @@ begin
   Result := True;
   case ATypeInfo^.Kind of
     tkClass:
-      TValue.Make(@Self, ATypeInfo, AValue);
+      begin
+      // Atlas: Nur wenn Self zur verlangten Klasse passt, wie unter Delphi (TryGetValue<TJSONObject> auf einen
+      // Text ergibt False statt eines falsch getypten Objekts).
+      Result := Self.InheritsFrom(GetTypeData(ATypeInfo)^.ClassType);
+      if Result then
+        TValue.Make(@Self, ATypeInfo, AValue);
+      end;
     else
       Result := False;
   end;
@@ -1901,6 +1910,16 @@ begin
   aBuilder.Append(':');
   if Assigned(FJsonValue) then
     FJsonValue.ToChars(aBuilder,aOptions);
+end;
+
+// Atlas: wie Delphi "Name": Wert, ein verschachtelter Wert eingerückt (sonst stand er in einer Zeile).
+procedure TJSONPair.Format(aBuilder: TUnicodeStringBuilder; const aParentIndent, aIndent: UnicodeString);
+begin
+  if Assigned(FJsonString) then
+    FJsonString.ToChars(aBuilder,[]);
+  aBuilder.Append(': ');
+  if Assigned(FJsonValue) then
+    FJsonValue.Format(aBuilder,aParentIndent,aIndent);
 end;
 
 function TJSONPair.Clone: TJSONAncestor;

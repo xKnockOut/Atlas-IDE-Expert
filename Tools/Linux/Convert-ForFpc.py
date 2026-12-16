@@ -240,6 +240,9 @@ def ascii_literal(lit):
     return ''.join(res)
 
 
+CHAR_CONST = re.compile(r"#(\$[0-9A-Fa-f]+|[0-9]+)")
+
+
 def ascii_fix(t):
     """Nicht-ASCII nur in Zeichenketten als #$XXXX erhalten; in Kommentaren durch '?' ersetzen."""
     out, i, n = [], 0, len(t)
@@ -274,6 +277,13 @@ def ascii_fix(t):
             j = n if j < 0 else j + 1
             out.append(''.join(x if ord(x) < 128 else '?' for x in t[i:j + 1]))
             i = j + 1
+        elif c == '#' and CHAR_CONST.match(t, i):
+            m = CHAR_CONST.match(t, i)
+            value = int(m.group(1)[1:], 16) if m.group(1).startswith('$') else int(m.group(1))
+            # #$E4 bzw. #228 ist unter FPC ein Byte in der Codepage der Quelle (UTF-8), neben weiteren Zeichen also
+            # ein ungültiges Byte ('?'); Delphi liest es als U+00E4. Vierstellig ist es auch unter FPC ein Zeichen.
+            out.append("#$%04X" % value if 128 <= value <= 255 else m.group(0))
+            i = m.end()
         else:
             out.append(c if ord(c) < 128 else '?')
             i += 1
@@ -305,6 +315,14 @@ def wrap_generic_calls(txt):
                             break
                     j -= 1
                 i = j
+            elif c.isspace() and masked[i] == '.':
+                # Fortsetzungszeile, die mit ".GetValue<T>(" beginnt: Der Ausdruck steht auf der Zeile davor.
+                k = i
+                while k > 0 and masked[k - 1].isspace():
+                    k -= 1
+                if k == 0 or not (masked[k - 1].isalnum() or masked[k - 1] in '_)]'):
+                    break
+                i = k
             else:
                 break
         before = masked[max(0, i - 40):i].rstrip().lower()
@@ -400,6 +418,9 @@ def convert(txt, is_program):
     txt = re.sub(r"\bTArray\.Sort<([^>]+)>\(", r"TArrayHelper<\1>.Sort(", txt)
     txt = re.sub(r"\bTArray\.BinarySearch<([^>]+)>\(", r"TArrayHelper<\1>.BinarySearch(", txt)
     txt = re.sub(r"\bTStringBuilder\b", 'TUnicodeStringBuilder', txt)
+    # TStringBuilder.Grow der FPC-RTL verdoppelt die Kapazität: Mit Create(0) (leerer Text) bleibt sie 0, und das
+    # erste Append läuft endlos. Eine Kapazität von mindestens 1 verhindert das.
+    txt = re.sub(r"\bTUnicodeStringBuilder\.Create\(\s*Length\(", 'TUnicodeStringBuilder.Create(1 + Length(', txt)
     txt = re.sub(r"\bTUTF8Encoding\.Create\(\s*False\s*\)", 'TUTF8NoBomEncoding.Create', txt, flags=re.I)
     txt = re.sub(r"\bSystem\.TMonitor\b", 'TMonitor', txt)
     # LastDelimiter, IsDelimiter und AnsiPos zählen in FPC UTF-8-Bytes (nur AnsiString): Fassungen aus DelphiCompat.

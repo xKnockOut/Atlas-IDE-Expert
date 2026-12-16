@@ -81,9 +81,9 @@ begin
   Assert.IsFalse(TAtlasIdeVcs.Available);
   mVcs := TAtlasIdeVcs.ForFolder('C:\Projekt');
   Assert.IsNotNull(mVcs, 'Null-Objekt statt nil');
-  Assert.AreNotEqual(TAtlasVcsOutcome.Ok, mVcs.Head(mHead));
+  Assert.AreNotEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mVcs.Head(mHead));
   Assert.AreEqual('', TAtlasIdeVcs.MainBranchOf('C:\Projekt\A.dproj', ''));
-  Assert.AreEqual(TAtlasVcsProvider.Off, TAtlasIdeVcs.Provider);
+  Assert.AreEqual<TAtlasVcsProvider>(TAtlasVcsProvider.Off, TAtlasIdeVcs.Provider);
 end;
 
 procedure TAtlasIdeVcsAccessTests.WithoutModuleNothingRunsInBackground;

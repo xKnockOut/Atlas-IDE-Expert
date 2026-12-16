@@ -32,12 +32,12 @@ end.
 """
 
 
-def generate(env=None):
+def generate(env=None, unit=UNIT):
     """Erzeugt das Programm für eine Testunit Demo.Tests; liefert (Ordner, Rückgabecode)."""
     repo = tempfile.mkdtemp()
     out = tempfile.mkdtemp()
     with open(os.path.join(repo, 'Demo.Tests.pas'), 'w', encoding='utf-8') as f:
-        f.write(UNIT)
+        f.write(unit)
     with open(os.path.join(repo, 'List.txt'), 'w', encoding='utf-8') as f:
         f.write('# Kommentar\nDemo.Tests\n')
     run_env = dict(os.environ)
@@ -75,6 +75,14 @@ class NewFpcTestProgramTests(unittest.TestCase):
     def test_skipped_category_leaves_out_its_tests(self):
         out, _ = generate({'ATLAS_FPC_SKIP_CATEGORIES': 'Benchmark'})
         self.assertEqual(read(out, 'AtlasFpcTestsPart0.pas').count('procedure T'), 2)
+
+    def test_end_in_doc_comment_does_not_end_the_class(self):
+        # Beispielcode in einer <summary> ("begin … end;") schnitt die Klasse früher ab: Ihre Tests fehlten.
+        unit = UNIT.replace('    [Test]\n    procedure Works;',
+                            '    /// <summary>Rümpfe wie begin … end; {$ELSE} zählen nicht.</summary>\n'
+                            '    [Test]\n    procedure Works;')
+        out, _ = generate(unit=unit)
+        self.assertEqual(read(out, 'AtlasFpcTestsPart0.pas').count('procedure T'), 3)
 
     def test_counts_unit_selects_units_by_name_list(self):
         out, _ = generate()

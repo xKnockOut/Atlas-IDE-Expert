@@ -284,7 +284,8 @@ begin
     begin
       for mItem in TJSONArray(mValue) do
       begin
-        if mItem is TJSONString then
+        // TJSONNumber erbt bis Delphi 12 (und unter FPC) von TJSONString: Zahlen sind keine Klassennamen.
+        if (mItem is TJSONString) and not (mItem is TJSONNumber) then
         begin
           Result.AddClass(TJSONString(mItem).Value);
         end;

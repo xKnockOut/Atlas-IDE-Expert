@@ -274,13 +274,13 @@ procedure TAtlasAccessViolationTests.RecognisesFreedPatterns;
 begin
   Assert.IsTrue(TAtlasAvValues.IsFreedPattern($80808080, 4));
   Assert.IsTrue(TAtlasAvValues.IsFreedPattern($FEEEFEEE, 4));
-  Assert.IsFalse(TAtlasAvValues.IsFreedPattern($8080808080808080, 4));
-  Assert.IsTrue(TAtlasAvValues.IsFreedPattern($8080808080808080, 8));
+  Assert.IsFalse(TAtlasAvValues.IsFreedPattern(UInt64($8080808080808080), 4));
+  Assert.IsTrue(TAtlasAvValues.IsFreedPattern(UInt64($8080808080808080), 8));
   Assert.IsTrue(TAtlasAvValues.IsFreedPattern($80808080, 8));
   Assert.IsFalse(TAtlasAvValues.IsFreedPattern($02A41230, 4));
   Assert.IsTrue(TAtlasAvValues.NearFreedPattern($80808094, 4));
   Assert.IsFalse(TAtlasAvValues.NearFreedPattern($80908080, 4));
-  Assert.IsTrue(TAtlasAvValues.NearFreedPattern($FEEEFEEEFEEEFEF2, 8));
+  Assert.IsTrue(TAtlasAvValues.NearFreedPattern(UInt64($FEEEFEEEFEEEFEF2), 8));
 end;
 
 procedure TAtlasAccessViolationTests.NilLinkWithConfirmedField;

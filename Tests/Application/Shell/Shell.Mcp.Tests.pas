@@ -37,7 +37,7 @@ begin
   mFolder := ExtractFileDir(ParamStr(0));
   while mFolder <> ExtractFileDir(mFolder) do
   begin
-    Result := TPath.Combine(mFolder, 'docs\MCP.md');
+    Result := TPath.Combine(TPath.Combine(mFolder, 'docs'), 'MCP.md');
     if FileExists(Result) then
     begin
       Exit;

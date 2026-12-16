@@ -103,7 +103,7 @@ begin
       Assert.AreEqual('none', TJSONObject(mObject.GetValue('uses')).GetValue('manager').Value);
       Assert.AreEqual('0', TJSONObject(mObject.GetValue('report')).GetValue('line').Value);
       Assert.AreEqual('FastMM_FullDebugMode64.dll', TJSONObject(mObject.GetValue('dll')).GetValue('name').Value);
-      Assert.IsTrue(mObject.GetValue('hasMainBlock') is TJSONTrue);
+      Assert.IsTrue((mObject.GetValue('hasMainBlock') as TJSONBool).AsBoolean);
       Assert.IsNull(mObject.GetValue('plan'));
     finally
       mResult.Free;
@@ -126,7 +126,7 @@ begin
     try
       mPlan := TJSONObject((mResult as TJSONObject).GetValue('plan'));
       Assert.AreEqual('fastmm5', mPlan.GetValue('manager').Value);
-      Assert.IsTrue(mPlan.GetValue('empty') is TJSONFalse);
+      Assert.IsFalse((mPlan.GetValue('empty') as TJSONBool).AsBoolean);
       Assert.AreEqual('FastMM_FullDebugMode', TJSONArray(mPlan.GetValue('defines')).Items[0].Value);
       mChanges := TJSONObject(TJSONObject(mPlan.GetValue('edit')).GetValue('changes'));
       mEdits := TJSONArray(mChanges.GetValue(TDocumentUris.FromPath(cMain)));
