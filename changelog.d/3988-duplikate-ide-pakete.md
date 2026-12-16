@@ -1,0 +1,2 @@
+﻿### Geändert
+- Strukturgleiche Kopien in den IDE-Paketen zusammengelegt: Bezeichnerprüfung des Designers und der Formularänderungen über `TTextNames.IsAsciiIdentifier`, Texte ohne Doppelte anhängen (Testauswahl im Test-Explorer, übersprungene Makros auf der Willkommensseite) über `TTextArrays.AddMissingTexts`, verdeckte Abfrage von API-Schlüsseln der Assistenten und Tokens des Issue-Trackers über `TAtlasHiddenQuery` (#3988)

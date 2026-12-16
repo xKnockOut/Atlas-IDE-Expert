@@ -161,7 +161,8 @@ uses
   System.Math,
   System.Generics.Collections,
   Atlas.IDE.Designer.Forms.Names,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.Names;
 
 const
   cIndent = '  ';
@@ -223,7 +224,7 @@ begin
   begin
     ATypeName := Trim(mRest);
   end;
-  Result := TAtlasDesignerNames.IsIdentifier(ATypeName) and ((AName = '') or TAtlasDesignerNames.IsIdentifier(AName));
+  Result := TTextNames.IsAsciiIdentifier(ATypeName) and ((AName = '') or TTextNames.IsAsciiIdentifier(AName));
 end;
 
 type

@@ -176,6 +176,7 @@ uses
   System.Types,
   System.Math,
   Vcl.Dialogs,
+  Atlas.Vcl.Forms.HiddenQuery,
   Atlas.Plugin.Settings.Values.Assistants,
   Atlas.IDE.Assistants.Ai.Texts,
   Atlas.IDE.Assistants.Shell.Texts,
@@ -194,8 +195,6 @@ const
   cStateTop = 6;
   cStateWidth = 420;
   cStateHeight = 16;
-  // Ein Steuerzeichen am Anfang der Beschriftung lässt InputQuery das Feld verdecken.
-  cHidden = #31;
 
 // Vor den Methoden der Abschnitte: Delphi kennt eine freie Routine erst ab ihrer Deklaration (E2003).
 /// <summary>Lage in Pixeln bei 96 dpi, an die Auflösung des Steuerelements angepasst.</summary>
@@ -690,21 +689,6 @@ begin
   end;
 end;
 
-/// <summary>Verdeckte Abfrage über InputQuery; der Schlüssel wird nie vorbelegt.</summary>
-function AskHidden(const ATitle, ALabel: string; var AKey: string): Boolean;
-var
-  mValues: array of string;
-begin
-  SetLength(mValues, 1);
-  mValues[0] := '';
-  Result := InputQuery(ATitle, [cHidden + ALabel], mValues);
-  if Result then
-  begin
-    AKey := Trim(mValues[0]);
-  end;
-  mValues[0] := '';
-end;
-
 { TAtlasAssistantsKeyRows }
 
 procedure TAtlasAssistantsKeyRows.Build(const AHost: IAtlasSettingsSectionHost; AProvider: TControl;
@@ -774,7 +758,8 @@ begin
   end
   else
   begin
-    mOk := AskHidden(TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.KeyPromptTitle, [mId]),
+    mOk := TAtlasHiddenQuery.Ask(
+      TAtlasAssistantsShellStrings.Fmt(TAtlasAssistantsShellTextId.KeyPromptTitle, [mId]),
       T(TAtlasAssistantsShellTextId.KeyPromptLabel), mKey);
   end;
   // Leerzeichen um einen eingefügten Schlüssel gehören nicht dazu, egal woher die Abfrage kommt.

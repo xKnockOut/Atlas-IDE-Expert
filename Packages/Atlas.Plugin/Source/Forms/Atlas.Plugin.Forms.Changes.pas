@@ -61,6 +61,7 @@ implementation
 
 uses
   Atlas.Text.Lines,
+  Atlas.Text.Names,
   Atlas.Plugin.Localization.Language;
 
 const
@@ -84,21 +85,6 @@ begin
   Result := cTexts[TAtlasTextLanguage.Current, AId];
 end;
 
-function IsIdentifier(const AValue: string): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := AValue <> '';
-  for mIndex := 1 to Length(AValue) do
-  begin
-    if not (CharInSet(AValue[mIndex], ['A'..'Z', 'a'..'z', '_']) or
-      ((mIndex > 1) and CharInSet(AValue[mIndex], ['0'..'9']))) then
-    begin
-      Exit(False);
-    end;
-  end;
-end;
-
 function IsPath(const AValue: string): Boolean;
 var
   mPart: string;
@@ -106,7 +92,7 @@ begin
   Result := AValue <> '';
   for mPart in AValue.Split(['.']) do
   begin
-    if not IsIdentifier(mPart) then
+    if not TTextNames.IsAsciiIdentifier(mPart) then
     begin
       Exit(False);
     end;
@@ -144,7 +130,7 @@ function IsEventName(const AName: string): Boolean;
 begin
   Result := (Length(AName) > Length(cEventPrefix)) and AName.StartsWith(cEventPrefix) and
     CharInSet(AName[Length(cEventPrefix) + 1], ['A'..'Z']) and
-    IsIdentifier(AName);
+    TTextNames.IsAsciiIdentifier(AName);
 end;
 
 type
@@ -284,7 +270,7 @@ begin
   end;
   if IsEventName(AName) then
   begin
-    Result := IsIdentifier(AOldValue) and IsIdentifier(ANewValue);
+    Result := TTextNames.IsAsciiIdentifier(AOldValue) and TTextNames.IsAsciiIdentifier(ANewValue);
     mChange.Component := Component;
     mChange.EventName := AName;
     mChange.OldHandler := AOldValue;
