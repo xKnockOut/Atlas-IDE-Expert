@@ -15,7 +15,8 @@
 // Strukturgleiche Rümpfe (#3922, --check-duplicates=structure): Mit AShapes bekommt jede Routine zusätzlich die Form
 // aus TDuplicateShapes (lokale Namen, Parameter und Literale normalisiert). FindStructure bildet daraus Gruppen ab
 // einer Mindestzahl von Token wie Find, ohne Gruppen, deren Fassungen alle wortgleich sind (die meldet Find). Ihre
-// Fingerabdrücke beginnen mit cStructurePrefix, so stehen beide Arten in derselben Baseline.
+// Fingerabdrücke beginnen mit cStructurePrefix, so stehen beide Arten in derselben Baseline. Ein Rumpf aus nur einer
+// Literal-Liste (TBodyShape.LiteralList, #3989) bekommt keine Form und ist damit nie strukturgleich.
 
 interface
 
@@ -39,7 +40,8 @@ type
     Hash: string;
     /// <summary>Fingerabdruck der umschließenden Routine; '' für Routinen auf oberster Ebene.</summary>
     OuterHash: string;
-    /// <summary>Fingerabdruck der strukturgleichen Form (mit cStructurePrefix); '' ohne AShapes.</summary>
+    /// <summary>Fingerabdruck der strukturgleichen Form (mit cStructurePrefix); '' ohne AShapes und für eine
+    /// Literal-Liste.</summary>
     Shape: string;
     /// <summary>Form der umschließenden Routine; '' auf oberster Ebene und ohne AShapes.</summary>
     OuterShape: string;
@@ -221,7 +223,10 @@ var
   mShape: TBodyShape;
 begin
   mShape := TDuplicateShapes.Measure(ARoutine, ATokens, AFirst, ALast);
-  ABody.Shape := TDuplicateBodies.cStructurePrefix + TDuplicateBodies.Fingerprint(mShape.Text);
+  if not mShape.LiteralList then
+  begin
+    ABody.Shape := TDuplicateBodies.cStructurePrefix + TDuplicateBodies.Fingerprint(mShape.Text);
+  end;
   ABody.Tokens := mShape.Tokens;
   ABody.Names := mShape.Names;
 end;

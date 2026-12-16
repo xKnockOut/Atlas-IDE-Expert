@@ -28,6 +28,12 @@ type
     procedure ShapesOnlyWhenAsked;
     [Test]
     procedure RenamingsListOnlyChangedNames;
+    /// <summary>Eine Routine aus nur einer Literal-Liste ist keine Kopie (#3989).</summary>
+    [Test]
+    procedure LiteralListHasNoShape;
+    /// <summary>Liste mit Aufruf, Bedingung oder Deklaration behält ihre Form (#3989).</summary>
+    [Test]
+    procedure ListWithLogicKeepsShape;
     /// <summary>Die Formen kosten höchstens 20 % mehr als die wortgleichen Fingerabdrücke samt Parsen.</summary>
     [Test]
     [Category('Benchmark')]
@@ -146,6 +152,30 @@ begin
   Assert.AreEqual('AFileName -> APath, mStream -> mFile', TDuplicateShapes.Renamings(
     TArray<string>.Create('AFileName', 'mStream', 'Index'), TArray<string>.Create('APath', 'mFile', 'INDEX')));
   Assert.AreEqual('', TDuplicateShapes.Renamings(nil, TArray<string>.Create('A')));
+end;
+
+procedure TDuplicateShapesTests.LiteralListHasNoShape;
+begin
+  Assert.AreEqual('', Shaped('function F: TArray<string>;'#10'begin'#10 +
+    '  Result := TArray<string>.Create(''a'', ''b'', ''c'');'#10'end;'#10).Shape, 'Array-Konstruktor');
+  Assert.AreEqual('', Shaped('function F: TArray<Integer>;'#10'begin'#10'  Result := [1, -2, 3];'#10'end;'#10).Shape,
+    'Mengen-Literal');
+  Assert.AreEqual('', Shaped('function F: string;'#10'begin'#10'  Result := ''a'' + ''b''#13#10 + ''c'';'#10 +
+    'end;'#10).Shape, 'Verkettung');
+end;
+
+procedure TDuplicateShapesTests.ListWithLogicKeepsShape;
+begin
+  Assert.AreNotEqual('', Shaped('function F: TArray<string>;'#10'begin'#10 +
+    '  Result := TArray<string>.Create(''a'', Name(1), ''c'');'#10'end;'#10).Shape, 'Aufruf in der Liste');
+  Assert.AreNotEqual('', Shaped('function F(A: Boolean): TArray<Integer>;'#10'begin'#10'  if A then'#10 +
+    '    Result := [1, 2];'#10'end;'#10).Shape, 'Bedingung');
+  Assert.AreNotEqual('', Shaped('function F: TArray<Integer>;'#10'begin'#10'  Result := [1, 2];'#10 +
+    '  Log(''x'');'#10'end;'#10).Shape, 'weitere Anweisung');
+  Assert.AreNotEqual('', Shaped('function F: TArray<Integer>;'#10'const'#10'  cA = 1;'#10'begin'#10 +
+    '  Result := [cA, 2];'#10'end;'#10).Shape, 'Deklaration');
+  Assert.AreNotEqual('', Shaped('function F: TArray<Integer>;'#10'begin'#10'  Result := Make([1, 2]);'#10 +
+    'end;'#10).Shape, 'Aufruf um die Liste');
 end;
 
 /// <summary>Unit mit ACount Routinen nach dem Muster von cReadA, je mit eigenen Namen.</summary>
