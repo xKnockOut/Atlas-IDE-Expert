@@ -251,8 +251,10 @@ begin
     mFrame.ShowRows(mRows, mEvents, NoFinding);
     Assert.AreEqual(mCount, mList.Items.Count);
     Assert.AreSame(mFirst, mList.Items[0], 'Einträge behalten');
+    // Gruppiert nach Komponente steht davor eine gleichnamige Überschrift ohne Spalten.
     mIndex := 0;
-    while (mIndex < mList.Items.Count) and (mList.Items[mIndex].Caption <> 'Button7') do
+    while (mIndex < mList.Items.Count) and
+      ((mList.Items[mIndex].Caption <> 'Button7') or (mList.Items[mIndex].SubItems.Count = 0)) do
     begin
       Inc(mIndex);
     end;

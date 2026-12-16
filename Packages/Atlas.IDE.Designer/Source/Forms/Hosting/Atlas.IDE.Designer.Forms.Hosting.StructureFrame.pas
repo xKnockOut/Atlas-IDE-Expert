@@ -123,13 +123,16 @@ type
 
   /// <summary>Zeilen im Baum: auf- oder zugeklappt je Schlüssel (bleibt über ShowNodes hinweg) und der Knoten je
   /// Zeile. Node liefert ihn ohne Nachrichten an den Baum (GetNext kostet je Knoten mehrere); hat der Baum einen
-  /// Knoten freigegeben (Löschen, Neuanlegen des Fensters legt alle Knoten neu an), sucht Node über den Baum.
+  /// Knoten gelöscht (OnDeletion) oder sein Fenster neu angelegt (anderes Handle), sucht Node über den Baum.
+  /// Beim Neuanlegen gibt die VCL alle Knoten frei, ohne OnDeletion zu melden (TTreeNode.Destroy, csRecreating).
   /// </summary>
   TAtlasStructureRows = class
   private
     FTree: TTreeView;
     FOpen: TDictionary<string, Boolean>;
     FNodes: TArray<TTreeNode>;
+    /// <summary>Fenster des Baums, zu dem FNodes gehört.</summary>
+    FNodesWindow: THandle;
     procedure TreeDeletion(Sender: TObject; Node: TTreeNode);
   public
     /// <summary>Hängt sich an OnDeletion von ATree.</summary>
@@ -676,6 +679,7 @@ end;
 procedure TAtlasStructureRows.Assign(const ANodes: TArray<TTreeNode>);
 begin
   FNodes := ANodes;
+  FNodesWindow := FTree.Handle;
 end;
 
 function TAtlasStructureRows.Node(AIndex, ACount: Integer): TTreeNode;
@@ -685,7 +689,8 @@ begin
   begin
     Exit;
   end;
-  if Length(FNodes) = ACount then
+  // Handle legt das Fenster bei Bedarf an; nach einem Neuanlegen sind die gemerkten Knoten freigegeben.
+  if (Length(FNodes) = ACount) and (FTree.Handle = FNodesWindow) then
   begin
     Result := FNodes[AIndex];
     Exit;
