@@ -35,7 +35,7 @@ type
     [Test]
     procedure FillExpandsWithoutTreeNotifications;
     /// <summary>Komponente markieren ohne Gang durch den Baum (GetNext kostet je Knoten mehrere Nachrichten);
-    /// nach dem Neuanlegen des Fensters (neue Knoten) über den Baum.</summary>
+    /// nach dem Neuanlegen des Fensters (neue Knoten) einmal durch den Baum, danach wieder ohne.</summary>
     [Test]
     procedure MarkNameWithoutWalkingTheTree;
     /// <summary>Gedrückte Pfeiltaste: Auswahl zurückgehalten, beim Loslassen einmal die letzte Zeile (#3466).
@@ -333,6 +333,15 @@ begin
     mFrame.MarkName('Row4');
     Assert.IsNotNull(mTree.Selected);
     Assert.AreEqual(4, Integer(NativeInt(mTree.Selected.Data)));
+    StartCounting(TVM_GETNEXTITEM);
+    try
+      mFrame.MarkName('Row1498');
+    finally
+      StopCounting;
+    end;
+    Assert.IsNotNull(mTree.Selected);
+    Assert.AreEqual(1498, Integer(NativeInt(mTree.Selected.Data)));
+    Assert.IsTrue(MessageCount < 10, Format('TVM_GETNEXTITEM nach neuem Fenster: %d', [MessageCount]));
     mFrame.ShowNodes(nil, nil);
   finally
     mHost.Free;

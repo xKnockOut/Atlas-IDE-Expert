@@ -123,7 +123,7 @@ type
 
   /// <summary>Zeilen im Baum: auf- oder zugeklappt je Schlüssel (bleibt über ShowNodes hinweg) und der Knoten je
   /// Zeile. Node liefert ihn ohne Nachrichten an den Baum (GetNext kostet je Knoten mehrere); hat der Baum einen
-  /// Knoten gelöscht (OnDeletion) oder sein Fenster neu angelegt (anderes Handle), sucht Node über den Baum.
+  /// Knoten gelöscht (OnDeletion) oder sein Fenster neu angelegt (anderes Handle), geht Node einmal durch den Baum.
   /// Beim Neuanlegen gibt die VCL alle Knoten frei, ohne OnDeletion zu melden (TTreeNode.Destroy, csRecreating).
   /// </summary>
   TAtlasStructureRows = class
@@ -689,17 +689,13 @@ begin
   begin
     Exit;
   end;
-  // Handle legt das Fenster bei Bedarf an; nach einem Neuanlegen sind die gemerkten Knoten freigegeben.
-  if (Length(FNodes) = ACount) and (FTree.Handle = FNodesWindow) then
+  // Handle legt das Fenster bei Bedarf an; nach einem Neuanlegen sind die gemerkten Knoten freigegeben. Einmal neu
+  // holen und merken (P-08), sonst ginge jedes Markieren bis zum nächsten Füllen durch den ganzen Baum.
+  if (Length(FNodes) <> ACount) or (FTree.Handle <> FNodesWindow) then
   begin
-    Result := FNodes[AIndex];
-    Exit;
+    Assign(NodesInOrder(FTree.Items, ACount));
   end;
-  Result := FTree.Items.GetFirstNode;
-  while (Result <> nil) and (NativeInt(Result.Data) <> AIndex) do
-  begin
-    Result := Result.GetNext;
-  end;
+  Result := FNodes[AIndex];
 end;
 
 { TAtlasStructureFrame }

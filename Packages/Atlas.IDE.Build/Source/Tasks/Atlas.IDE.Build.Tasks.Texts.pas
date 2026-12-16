@@ -184,7 +184,7 @@ const
      'vor dem Start oder nach dem Ende des Programms (Startprofil)',
      '%s: nicht gestartet, selbst startende Aufgaben sind für dieses Projekt nicht erlaubt',
      'Build abgebrochen: Atlas fragt nach dem Build-Ereignis, ob %s vor dem Build starten darf',
-     'Zustimmung erteilt, %s wird neu gebaut'),
+     'Frage beantwortet, %s wird neu gebaut'),
     ('Atlas tasks',
      'Choose a task',
      'Show or hide the findings of a task',
@@ -277,7 +277,7 @@ const
      'before the program starts or after it ends (start profile)',
      '%s: not started, tasks that start on their own are not allowed for this project',
      'Build cancelled: after the build event Atlas asks whether %s may start before the build',
-     'Consent given, rebuilding %s'));
+     'Question answered, rebuilding %s'));
 
 { TAtlasTasksTexts }
 

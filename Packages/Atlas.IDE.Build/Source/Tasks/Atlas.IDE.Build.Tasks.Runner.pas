@@ -707,8 +707,9 @@ end;
 
 /// <summary>F-16: Keine modale Frage im Compile-Ereignis. Fehlt die Zustimmung zu Aufgaben vor dem Build noch,
 /// bricht der Build ab (Ergebnis: Grund für das Meldungsfenster, sonst ''; ohne ADecide immer ''). Gefragt wird
-/// über TAtlasMainThread nach dem Ereignis, und nach einer Zustimmung baut ARebuild neu. Wie die Rückfrage des
-/// Neubau-Dienstes (Atlas.IDE.Build.Rebuild.Contract).</summary>
+/// über TAtlasMainThread nach dem Ereignis, und nach jeder Antwort baut ARebuild neu: Abgelehnt ist die Aufgabe,
+/// nicht der Build; BeforeCompile lässt sie dann aus, meldet sie und fragt nicht noch einmal. Wie die Rückfrage
+/// des Neubau-Dienstes (Atlas.IDE.Build.Rebuild.Contract).</summary>
 function DeferTrust(const AHost: TAtlasTaskRunnerHost; const AProject: TAtlasCompileProject;
   const ATasks: TAtlasTaskDefinitions; const ARebuild: TAtlasTasksRebuildFunc; const AAlive: TFunc<Boolean>;
   ADecide: Boolean): string;
@@ -743,7 +744,12 @@ begin
     var
       mReason: string;
     begin
-      if not AAlive() or (TrustedBeforeBuild(mTrust, mSay, AProject.FileName, mPending, True, True) = nil) then
+      if not AAlive() then
+      begin
+        Exit;
+      end;
+      TrustedBeforeBuild(mTrust, mSay, AProject.FileName, mPending, True, False);
+      if not AAlive() then
       begin
         Exit;
       end;

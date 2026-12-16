@@ -453,8 +453,8 @@ type
     // Antworten außerhalb der eigenen Datei über Prüfläufe hinweg (Formulare lesbar, registrierte Klassen); gehört
     // dem Lauf.
     FVerdicts: TPublicMemberVerdicts;
-    // Namen je Datei (String-Literale, Formularnamen), aus dem Gedächtnis der Regeln oder neu; gehört dem Lauf.
-    FNames: TPublicMemberNames;
+    // Namen je Datei (String-Literale, Formularnamen) für diesen Lauf, über dem Vorrat des Laufs.
+    FNames: TPublicMemberRunNames;
     // Kandidaten je Name aus dem Wortindex und die schon geparsten Bäume anderer Dateien; nil bis zum ersten Bedarf.
     FCandidates: TPublicMemberFiles;
     FTrees: TPublicMemberTrees;
@@ -635,7 +635,7 @@ begin
   inherited Create;
   FContext := AContext;
   FVerdicts := AVerdicts;
-  FNames := ANames;
+  FNames := TPublicMemberRunNames.Create(ANames, TextOf);
   FFiles := TList<TSearchFile>.Create;
   FForms := TList<string>.Create;
   FTexts := TDictionary<string, string>.Create;
@@ -644,6 +644,7 @@ end;
 
 destructor TSearchArea.Destroy;
 begin
+  FNames.Free;
   FTrees.Free;
   FCandidates.Free;
   FTexts.Free;
@@ -858,13 +859,13 @@ end;
 
 function TSearchArea.InForms(const AName: string): Boolean;
 var
-  mForm, mText, mUpper: string;
+  mForm, mUpper: string;
 begin
   // Namen je Formular einmal ausgewertet (TPublicMemberNames), statt je Mitglied jeden Formulartext zu durchsuchen.
   mUpper := UpperCase(AName);
   for mForm in FForms do
   begin
-    if TextOf(mForm, mText) and FNames.FormNames(mForm, mText).Contains(mUpper) then
+    if FNames.InForm(mForm, mUpper) then
     begin
       Exit(True);
     end;
@@ -935,14 +936,13 @@ end;
 function TSearchArea.InOtherStrings(const AName: string): Boolean;
 var
   mEntry: TSearchFile;
-  mText, mLiteral: string;
+  mLiteral: string;
 begin
   // String-Literale je Unit einmal ausgewertet (TPublicMemberNames), statt je Mitglied jeden Text zu durchsuchen.
   mLiteral := UpperCase('''' + AName + '''');
   for mEntry in FFiles do
   begin
-    if not IsOwnFile(mEntry.FileName) and TextOf(mEntry.FileName, mText) and
-      FNames.Literals(mEntry.FileName, mText).Contains(mLiteral) then
+    if not IsOwnFile(mEntry.FileName) and FNames.InLiterals(mEntry.FileName, mLiteral) then
     begin
       Exit(True);
     end;
@@ -1391,7 +1391,7 @@ begin
   // im Gedächtnis nicht heraus, solange Units geprüft werden.
   FContext.Memory.Keep(TPublicMemberNames.cMemoryKey, TPublicMemberNames.cMemoryPrint, FNames);
   FNames := nil;
-  FArea.FNames := nil;
+  FreeAndNil(FArea.FNames);
   if FFingerprint = '' then
   begin
     Exit;

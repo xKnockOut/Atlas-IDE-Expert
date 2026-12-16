@@ -97,6 +97,27 @@ type
     function Count: Integer;
   end;
 
+  /// <summary>Liest den Text einer Datei; False, wenn sie nicht lesbar ist.</summary>
+  TPublicMemberRead = reference to function(const AFile: string; out AText: string): Boolean;
+
+  /// <summary>Namen je Datei für einen Prüflauf: Text und Prüfsumme je Datei nur beim ersten Zugriff, nicht je
+  /// Mitglied (P-06). Die Texte ändern sich innerhalb eines Laufs nicht. ANames gehört dem Aufrufer.</summary>
+  TPublicMemberRunNames = class
+  private
+    FNames: TPublicMemberNames;
+    FRead: TPublicMemberRead;
+    // Datei, wie der Aufrufer sie nennt, zu ihren Namen; nil: nicht lesbar.
+    FLiterals: TDictionary<string, IPublicMemberNames>;
+    FForms: TDictionary<string, IPublicMemberNames>;
+  public
+    constructor Create(ANames: TPublicMemberNames; const ARead: TPublicMemberRead);
+    destructor Destroy; override;
+    /// <summary>Steht das String-Literal AUpperName (samt Hochkommas, Großbuchstaben) in der Unit AFile?</summary>
+    function InLiterals(const AFile, AUpperName: string): Boolean;
+    /// <summary>Steht AUpperName (Großbuchstaben) unter den Namen der Formulardatei AFile?</summary>
+    function InForm(const AFile, AUpperName: string): Boolean;
+  end;
+
 implementation
 
 uses
@@ -245,6 +266,59 @@ end;
 function TPublicMemberNames.Count: Integer;
 begin
   Result := FFiles.Count;
+end;
+
+{ TPublicMemberRunNames }
+
+constructor TPublicMemberRunNames.Create(ANames: TPublicMemberNames; const ARead: TPublicMemberRead);
+begin
+  inherited Create;
+  FNames := ANames;
+  FRead := ARead;
+  FLiterals := TDictionary<string, IPublicMemberNames>.Create;
+  FForms := TDictionary<string, IPublicMemberNames>.Create;
+end;
+
+destructor TPublicMemberRunNames.Destroy;
+begin
+  FForms.Free;
+  FLiterals.Free;
+  FRead := nil;
+  inherited Destroy;
+end;
+
+function TPublicMemberRunNames.InLiterals(const AFile, AUpperName: string): Boolean;
+var
+  mFound: IPublicMemberNames;
+  mText: string;
+begin
+  if not FLiterals.TryGetValue(AFile, mFound) then
+  begin
+    mFound := nil;
+    if FRead(AFile, mText) then
+    begin
+      mFound := FNames.Literals(AFile, mText);
+    end;
+    FLiterals.Add(AFile, mFound);
+  end;
+  Result := (mFound <> nil) and mFound.Contains(AUpperName);
+end;
+
+function TPublicMemberRunNames.InForm(const AFile, AUpperName: string): Boolean;
+var
+  mFound: IPublicMemberNames;
+  mText: string;
+begin
+  if not FForms.TryGetValue(AFile, mFound) then
+  begin
+    mFound := nil;
+    if FRead(AFile, mText) then
+    begin
+      mFound := FNames.FormNames(AFile, mText);
+    end;
+    FForms.Add(AFile, mFound);
+  end;
+  Result := (mFound <> nil) and mFound.Contains(AUpperName);
 end;
 
 { TPublicMemberFiles }
