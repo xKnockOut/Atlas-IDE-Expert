@@ -32,6 +32,7 @@ uses
   Vcl.Menus,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.WorkingCopies,
+  Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -87,7 +88,7 @@ type
 
   TAtlasWorkingCopiesDialog = class(TAtlasDialog)
   public const
-    cColumnCount = 5;
+    cColumnCount = TAtlasVcsWorkingCopyCells.cColumnCount;
   private
     FName: string;
     FList: TAtlasVcsWorkingCopyList;
@@ -161,106 +162,6 @@ const
   cDialogHeight = 380;
   cDialogMinWidth = 560;
   cDialogMinHeight = 240;
-  cIndent = '    ';
-  cBranchMark = #$2514' ';
-
-{ Spalten }
-
-/// <summary>Eingerückt: je Ebene unter der ersten vier Leerzeichen, dann „└ “.</summary>
-function CopyCell(const ARow: TAtlasVcsWorkingCopyRow; const AName: string): string;
-var
-  mLevel: Integer;
-begin
-  Result := ARow.Caption(AName);
-  if ARow.Depth <= 0 then
-  begin
-    Exit;
-  end;
-  Result := cBranchMark + Result;
-  for mLevel := 2 to ARow.Depth do
-  begin
-    Result := cIndent + Result;
-  end;
-end;
-
-/// <summary>Pfad: SVN ^/…, fremde Repositories mit URL; Git der Branch der Wurzel.</summary>
-function PathCell(AKind: TAtlasVcsKind; const ARow: TAtlasVcsWorkingCopyRow): string;
-begin
-  if ARow.Url <> '' then
-  begin
-    Result := TAtlasVcsWorkingCopiesTexts.Fmt(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesForeign, [ARow.Url]);
-  end
-  else if (ARow.RepositoryPath <> '') and (AKind = TAtlasVcsKind.Svn) then
-  begin
-    Result := '^/' + ARow.RepositoryPath;
-  end
-  else
-  begin
-    Result := ARow.RepositoryPath;
-  end;
-end;
-
-function RevisionCell(AKind: TAtlasVcsKind; const ARow: TAtlasVcsWorkingCopyRow): string;
-begin
-  if not ARow.Loaded then
-  begin
-    Exit(TAtlasVcsWorkingCopiesTexts.Text(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesLoading));
-  end;
-  Result := ARow.Revision;
-  if (Result = '') and ARow.Fixed then
-  begin
-    Result := ARow.FixedRevision;
-  end;
-  if (Result <> '') and (AKind = TAtlasVcsKind.Svn) then
-  begin
-    Result := 'r' + Result;
-  end;
-  if ARow.Fixed then
-  begin
-    Result := TAtlasVcsWorkingCopiesTexts.Fmt(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesFixed, [Result]);
-  end;
-end;
-
-function ChangedCell(const ARow: TAtlasVcsWorkingCopyRow): string;
-begin
-  if ARow.Changed >= 0 then
-  begin
-    Result := IntToStr(ARow.Changed);
-  end
-  else if ARow.Loaded then
-  begin
-    Result := '';
-  end
-  else
-  begin
-    Result := TAtlasVcsWorkingCopiesTexts.Text(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesLoading);
-  end;
-end;
-
-/// <summary>Nur auf Klick: Bis dahin steht, dass der Server noch nicht gefragt wurde.</summary>
-function IncomingCell(AKind: TAtlasVcsKind; const ARow: TAtlasVcsWorkingCopyRow; AChecking: Boolean): string;
-begin
-  if AChecking then
-  begin
-    Result := TAtlasVcsWorkingCopiesTexts.Text(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesChecking);
-  end
-  else if ARow.Incoming >= 0 then
-  begin
-    Result := IntToStr(ARow.Incoming);
-  end
-  else if ARow.Outcome <> TAtlasVcsOutcome.Ok then
-  begin
-    Result := AtlasVcsOutcomeName(ARow.Outcome);
-  end
-  else if (AKind = TAtlasVcsKind.Svn) and (ARow.RepositoryPath <> '') then
-  begin
-    Result := TAtlasVcsWorkingCopiesTexts.Text(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesNotChecked);
-  end
-  else
-  begin
-    Result := '';
-  end;
-end;
 
 { TAtlasWorkingCopiesMenu }
 
@@ -608,8 +509,7 @@ end;
 class function TAtlasWorkingCopiesDialog.Cells(AKind: TAtlasVcsKind; const ARow: TAtlasVcsWorkingCopyRow;
   const AName: string; AChecking: Boolean): TArray<string>;
 begin
-  Result := TArray<string>.Create(CopyCell(ARow, AName), PathCell(AKind, ARow), RevisionCell(AKind, ARow),
-    ChangedCell(ARow), IncomingCell(AKind, ARow, AChecking));
+  Result := TAtlasVcsWorkingCopyCells.Cells(AKind, ARow, AName, AChecking);
 end;
 
 end.

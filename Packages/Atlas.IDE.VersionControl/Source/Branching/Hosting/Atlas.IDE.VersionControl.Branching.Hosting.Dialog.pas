@@ -285,6 +285,7 @@ uses
   Atlas.VersionControl.Repository.BranchNames,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
+  Atlas.IDE.VersionControl.Branching.Hosting.Captions,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.WrapLabel,
@@ -321,8 +322,6 @@ const
   cGitDialogGrowth = 176;
   /// <summary>Schriftgröße (Punkt) der Liste der Schritte.</summary>
   cStepsFontSize = 9;
-  /// <summary>Anfang eines Orts im Repository ("^/Kasse/branches/x").</summary>
-  cRepositoryRoot = '^/';
   /// <summary>Anfangsgröße des Dialogs und Höhe der Leiste mit den Knöpfen.</summary>
   cCreateWidth = 720;
   cCreateHeight = 520;
@@ -448,188 +447,6 @@ begin
   Result.ShowHint := True;
 end;
 
-/// <summary>Ort aus dem Feld ("^/Kasse/branches/x" → "Kasse/branches/x"); '' wenn es nicht mit ^/ beginnt.
-/// </summary>
-function LocationOf(const AText: string): string;
-begin
-  Result := Trim(AText);
-  if Copy(Result, 1, Length(cRepositoryRoot)) <> cRepositoryRoot then
-  begin
-    Exit('');
-  end;
-  Result := Copy(Result, Length(cRepositoryRoot) + 1, MaxInt);
-  while (Result <> '') and (Result[Length(Result)] = '/') do
-  begin
-    Delete(Result, Length(Result), 1);
-  end;
-end;
-
-/// <summary>Text einer Basis in der Auswahl.</summary>
-function BaseCaption(const ABase: TAtlasVcsBranchBase): string;
-begin
-  case ABase.Kind of
-    TAtlasVcsBranchBaseKind.RemoteMain:
-      Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchBaseRemote, [ABase.Name]);
-    TAtlasVcsBranchBaseKind.LocalMain:
-      Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchBaseLocal, [ABase.Name]);
-    TAtlasVcsBranchBaseKind.Head:
-      if ABase.Revision = '' then
-      begin
-        Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchBaseHead, [ABase.Name]);
-      end
-      else
-      begin
-        Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchBaseHeadRevision, [ABase.Name,
-          ABase.Revision]);
-      end;
-    TAtlasVcsBranchBaseKind.WorkingCopy:
-      Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchBaseWorkingCopy, [ABase.Name,
-        ABase.Revision]);
-  else
-    if ABase.Name = '' then
-    begin
-      Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchBaseDetached);
-    end
-    else
-    begin
-      Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchBaseCurrent, [ABase.Name]);
-    end;
-  end;
-end;
-
-/// <summary>Zeilen für „Was passiert“: nummeriert, Serverschritte mit Zusatz.</summary>
-function StepLines(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>): TArray<string>;
-var
-  mIndex: Integer;
-  mLine: string;
-begin
-  Result := nil;
-  for mIndex := 0 to High(ASteps) do
-  begin
-    mLine := Format('%d. %s', [mIndex + 1, TAtlasVcsBranchPlan.StepText(AKind, ASteps[mIndex])]);
-    if ASteps[mIndex].ChangesServer then
-    begin
-      mLine := mLine + '   ' + TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchOnServer);
-    end;
-    Result := Result + [mLine];
-  end;
-end;
-
-/// <summary>Text einer Wahl in der Auswahl eines Externals.</summary>
-function ExternalCaption(const AExternal: TAtlasVcsSvnExternal; AAction: TAtlasVcsExternalAction): string;
-begin
-  case AAction of
-    TAtlasVcsExternalAction.Pin:
-      Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchExternalPin,
-        [TAtlasVcsBranchPlan.ExternalRevision(AExternal)]);
-    TAtlasVcsExternalAction.Branch:
-      Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchExternalBranch);
-  else
-    Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchExternalKeep);
-  end;
-end;
-
-/// <summary>Quelle eines Externals wie in svn:externals, mit fester Revision.</summary>
-function ExternalSource(const AExternal: TAtlasVcsSvnExternal): string;
-begin
-  if AExternal.Source <> '' then
-  begin
-    Result := '^/' + AExternal.Source;
-  end
-  else
-  begin
-    Result := AExternal.FullUrl;
-  end;
-  if AExternal.Revision <> '' then
-  begin
-    Result := Result + ' -r ' + AExternal.Revision;
-  end;
-end;
-
-/// <summary>Festschreiben braucht die Revision der External-Arbeitskopie; mitverzweigen einen Ablageort (Layout
-/// im Pfad des Packages; den Ort für den eingegebenen Namen löst ApplyExternals auf).</summary>
-function ExternalChoices(const AExternal: TAtlasVcsSvnExternal;
-  const ASvn: TAtlasVcsSvnBranchOptions): TArray<TAtlasVcsExternalAction>;
-var
-  mAction: TAtlasVcsExternalAction;
-  mPath: string;
-begin
-  Result := nil;
-  for mAction in [TAtlasVcsExternalAction.Pin, TAtlasVcsExternalAction.Keep, TAtlasVcsExternalAction.Branch] do
-  begin
-    if ((mAction = TAtlasVcsExternalAction.Pin) and (AExternal.WorkingRevision <> '')) or
-      (mAction = TAtlasVcsExternalAction.Keep) or ((mAction = TAtlasVcsExternalAction.Branch) and
-      TAtlasVcsBranchPlan.ExternalLocation(AExternal, ASvn, 'x', mPath)) then
-    begin
-      Result := Result + [mAction];
-    end;
-  end;
-end;
-
-/// <summary>Hinweis zum Ort: ohne erkennbares Layout bitten, ihn anzugeben; sonst muss er ein sicherer Pfad unter
-/// ^/ sein.</summary>
-function LocationError(const AText, ALocation: string): string;
-begin
-  if Trim(AText) = '' then
-  begin
-    Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchLocationMissing);
-  end
-  else if not TAtlasVcsBranchPlan.SafeName(ALocation) then
-  begin
-    Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchLocationInvalid);
-  end
-  else
-  begin
-    Result := '';
-  end;
-end;
-
-/// <summary>Werte vom Server werden noch ermittelt bzw. konnten nicht ermittelt werden; ohne Basis.</summary>
-function InfoText(const AFacts: TAtlasVcsBranchFacts; ABaseCount: Integer): string;
-begin
-  Result := '';
-  if AFacts.Outcome <> TAtlasVcsOutcome.Ok then
-  begin
-    Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchNoWorkingCopy, [AtlasVcsOutcomeName(
-      AFacts.Outcome)]);
-  end
-  else if AFacts.NeedsServer then
-  begin
-    Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchLoading);
-  end
-  else if AFacts.ServerChecked and (AFacts.ServerOutcome <> TAtlasVcsOutcome.Ok) then
-  begin
-    Result := TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchHeadUnknown, [AtlasVcsOutcomeName(
-      AFacts.ServerOutcome)]);
-  end
-  else if ABaseCount = 0 then
-  begin
-    Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchNoBase);
-  end;
-end;
-
-/// <summary>Vorgewählte Basis nach den Git- bzw. SVN-Vorgaben.</summary>
-function PreferredBase(const AFacts: TAtlasVcsBranchFacts; const ASetup: TAtlasBranchDialogSetup):
-  TAtlasVcsBranchBaseKind;
-var
-  mBase: TAtlasVcsBranchBase;
-  mFound: Boolean;
-begin
-  Result := TAtlasVcsBranchBaseKind.Current;
-  if AFacts.Kind = TAtlasVcsKind.Git then
-  begin
-    mFound := TAtlasVcsBranchPlan.DefaultBase(AFacts, ASetup.Git, mBase);
-  end
-  else
-  begin
-    mFound := TAtlasVcsBranchPlan.DefaultBase(AFacts, ASetup.Svn.Source, mBase);
-  end;
-  if mFound then
-  begin
-    Result := mBase.Kind;
-  end;
-end;
-
 { TAtlasBranchDialogSetup }
 
 class function TAtlasBranchDialogSetup.Make(const AName, AMessage, AKey: string;
@@ -678,7 +495,7 @@ begin
       FBaseBox.Items.Clear;
       for mBase in FBases do
       begin
-        FBaseBox.Items.Add(BaseCaption(mBase));
+        FBaseBox.Items.Add(TAtlasVcsBranchingCaptions.BaseCaption(mBase));
       end;
     finally
       FBaseBox.Items.EndUpdate;
@@ -1076,30 +893,6 @@ begin
   end;
 end;
 
-/// <summary>Ort für AName als "^/…"; '' ohne Namen oder ohne erkennbares Layout.</summary>
-function SuggestedLocation(const AFacts: TAtlasVcsBranchFacts; const ASvn: TAtlasVcsSvnBranchOptions;
-  const AName: string): string;
-var
-  mPath: string;
-begin
-  Result := '';
-  if (AName <> '') and TAtlasVcsBranchPlan.SvnLocation(AFacts, ASvn, AName, mPath) then
-  begin
-    Result := '^/' + mPath;
-  end;
-end;
-
-/// <summary>Ordner fürs Auschecken für AName; '' ohne Namen.</summary>
-function SuggestedFolder(const AFacts: TAtlasVcsBranchFacts; const ASvn: TAtlasVcsSvnBranchOptions;
-  const AName: string): string;
-begin
-  Result := '';
-  if AName <> '' then
-  begin
-    Result := TAtlasVcsBranchPlan.SvnCheckoutFolder(AFacts, ASvn, AName);
-  end;
-end;
-
 procedure TAtlasBranchSvnPart.FollowName;
 var
   mName: string;
@@ -1113,11 +906,11 @@ begin
   try
     if not FLocationEdited then
     begin
-      FLocationEdit.Text := SuggestedLocation(FDialog.FFacts, FOptions, mName);
+      FLocationEdit.Text := TAtlasVcsBranchingCaptions.SuggestedLocation(FDialog.FFacts, FOptions, mName);
     end;
     if not FFolderEdited then
     begin
-      FFolderEdit.Text := SuggestedFolder(FDialog.FFacts, FOptions, mName);
+      FFolderEdit.Text := TAtlasVcsBranchingCaptions.SuggestedFolder(FDialog.FFacts, FOptions, mName);
     end;
   finally
     FDialog.FFilling := False;
@@ -1132,7 +925,7 @@ begin
   begin
     Exit;
   end;
-  FLocationError.Caption := Atlas.IDE.VersionControl.Branching.Hosting.Dialog.LocationError(FLocationEdit.Text,
+  FLocationError.Caption := TAtlasVcsBranchingCaptions.LocationError(FLocationEdit.Text,
     ARequest.Location);
   FLocationError.Visible := (FLocationError.Caption <> '') and ANameOk;
   FFolderPanel.Visible := ARequest.After = TAtlasVcsSvnAfter.Checkout;
@@ -1142,7 +935,7 @@ end;
 
 procedure TAtlasBranchSvnPart.ApplyTo(var ARequest: TAtlasVcsBranchRequest);
 begin
-  ARequest.Location := LocationOf(FLocationEdit.Text);
+  ARequest.Location := TAtlasVcsBranchingCaptions.LocationOf(FLocationEdit.Text);
   ARequest.After := FOptions.After;
   if (FAfterBox.ItemIndex >= 0) and (FAfterBox.ItemIndex <= Ord(High(TAtlasVcsSvnAfter))) then
   begin
@@ -1203,7 +996,8 @@ begin
   mRow.Align := alTop;
   CellLabel(FDialog, mRow, mRow.ScaleValue(cGap), mRow.ScaleValue(cFolderWidth), mExternal.Path);
   mLabel := CellLabel(FDialog, mRow, mRow.ScaleValue(cGap + cFolderWidth + cGap),
-    mRow.Width - mRow.ScaleValue(cFolderWidth + cChoiceWidth + cGap + cGap + cGap + cGap), ExternalSource(mExternal));
+    mRow.Width - mRow.ScaleValue(cFolderWidth + cChoiceWidth + cGap + cGap + cGap + cGap),
+    TAtlasVcsBranchingCaptions.ExternalSource(mExternal));
   mLabel.Anchors := [akLeft, akTop, akRight];
   FChoices[AIndex] := nil;
   FBoxes[AIndex] := nil;
@@ -1217,7 +1011,7 @@ begin
     mLabel.Anchors := [akTop, akRight];
     Exit;
   end;
-  FChoices[AIndex] := ExternalChoices(mExternal, FDialog.FSvn.Options);
+  FChoices[AIndex] := TAtlasVcsBranchingCaptions.ExternalChoices(mExternal, FDialog.FSvn.Options);
   FBoxes[AIndex] := TComboBox.Create(FDialog);
   FBoxes[AIndex].Parent := mRow;
   FBoxes[AIndex].Style := csDropDownList;
@@ -1296,7 +1090,8 @@ begin
     end;
     for mChoice := 0 to High(FChoices[mIndex]) do
     begin
-      FBoxes[mIndex].Items.Add(ExternalCaption(FDialog.FFacts.SvnExternals[mIndex], FChoices[mIndex][mChoice]));
+      FBoxes[mIndex].Items.Add(TAtlasVcsBranchingCaptions.ExternalCaption(FDialog.FFacts.SvnExternals[mIndex],
+        FChoices[mIndex][mChoice]));
     end;
     // Vorauswahl; Ask oder eine Wahl, die es hier nicht gibt: leer.
     FBoxes[mIndex].ItemIndex := -1;
@@ -1385,7 +1180,7 @@ end;
 procedure TAtlasBranchStepsPart.Show(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>);
 begin
   FSteps := ASteps;
-  FMemo.Lines.Text := string.Join(sLineBreak, StepLines(AKind, FSteps));
+  FMemo.Lines.Text := string.Join(sLineBreak, TAtlasVcsBranchingCaptions.StepLines(AKind, FSteps));
   FServerHint.Visible := Length(TAtlasVcsBranchPlan.ServerStepsDone(FSteps, Length(FSteps))) > 0;
 end;
 
@@ -1420,7 +1215,7 @@ begin
     FillChoices;
   end;
   FFilling := False;
-  FNames.FillBases(PreferredBase(AFacts, ASetup));
+  FNames.FillBases(TAtlasVcsBranchingCaptions.PreferredBase(AFacts, ASetup.Git, ASetup.Svn.Source));
 end;
 
 constructor TAtlasBranchDialog.CreateDialog(AOwner: TComponent; const AFacts: TAtlasVcsBranchFacts;
@@ -1548,7 +1343,7 @@ begin
   mRequest := Request;
   FSvn.Refresh(mRequest, mNameOk);
   FExternals.Refresh;
-  FInfoLabel.Caption := InfoText(FFacts, Length(FNames.Bases));
+  FInfoLabel.Caption := TAtlasVcsBranchingCaptions.InfoText(FFacts, Length(FNames.Bases));
   FInfoLabel.Visible := FInfoLabel.Caption <> '';
   if mNameOk and (FNames.BaseBox.ItemIndex >= 0) then
   begin

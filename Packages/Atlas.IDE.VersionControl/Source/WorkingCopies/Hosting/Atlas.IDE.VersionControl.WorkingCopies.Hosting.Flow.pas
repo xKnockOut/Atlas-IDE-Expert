@@ -71,9 +71,6 @@ type
     /// <summary>Tabelle für AProject (.dproj bzw. .groupproj) zeigen (Hauptthread, modal); ADone im Hauptthread
     /// nach jedem Aktualisieren bzw. Festschreiben (z. B. „Projekte“ neu abfragen).</summary>
     class procedure ShowFor(const AProject: string; const ADone: TProc); static;
-    /// <summary>Text für „Revision festschreiben …“: Zeile vorher und nachher.</summary>
-    class function PinQuestion(const AList: TAtlasVcsWorkingCopyList; AIndex: Integer; const AName: string;
-      out AText: string): Boolean; static;
   end;
 
 implementation
@@ -87,8 +84,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.Repository.Pull,
-  Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
+  Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Files.Service;
 
@@ -279,7 +276,7 @@ var
   mWork: TAtlasVcsWorkingCopyList;
   mOutcome: TAtlasVcsOutcome;
 begin
-  if not PinQuestion(FList, AIndex, FName, mQuestion) then
+  if not TAtlasVcsWorkingCopyCells.PinQuestion(FList, AIndex, FName, mQuestion) then
   begin
     Exit;
   end;
@@ -358,34 +355,7 @@ end;
 
 function TAtlasIdeWorkingCopies.RowName(AIndex: Integer): string;
 begin
-  Result := FName;
-  if (AIndex >= 0) and (AIndex <= High(FList.Rows)) then
-  begin
-    Result := FList.Rows[AIndex].Caption(FName);
-  end;
-end;
-
-/// <summary>Meldung nach dem Aktualisieren von AName.</summary>
-function PullMessage(AOutcome: TAtlasPullOutcome; AReason: TAtlasVcsOutcome; const AName: string): string;
-begin
-  case AOutcome of
-    TAtlasPullOutcome.Updated:
-      Result := TAtlasVcsWorkingCopiesTexts.Fmt(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesUpdated, [AName]);
-    TAtlasPullOutcome.UpToDate:
-      Result := TAtlasVcsWorkingCopiesTexts.Fmt(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesUpToDate, [AName]);
-    TAtlasPullOutcome.Blocked:
-      Result := TAtlasStrings.Fmt(TAtlasTextId.WelcomeQuickMsgPullBlocked, [AName]);
-  else
-    if AReason = TAtlasVcsOutcome.LoginNeeded then
-    begin
-      Result := TAtlasStrings.Fmt(TAtlasTextId.WelcomeQuickMsgPullLogin, [AName]);
-    end
-    else
-    begin
-      Result := TAtlasVcsWorkingCopiesTexts.Fmt(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesUpdateFailed,
-        [AName, AtlasVcsOutcomeName(AReason)]);
-    end;
-  end;
+  Result := TAtlasVcsWorkingCopyCells.RowName(FList, AIndex, FName);
 end;
 
 procedure TAtlasIdeWorkingCopies.Update(Sender: TObject; AIndex: Integer; AIgnoreExternals: Boolean);
@@ -422,7 +392,7 @@ begin
       end;
       TAtlasGuard.Log(Format('Arbeitskopien: aktualisiert (ohne Externals %s), %s',
         [BoolToStr(mIgnore, True), AtlasVcsOutcomeName(mReason)]));
-      CopiesVcs.Report(PullMessage(mOutcome, mReason, mName));
+      CopiesVcs.Report(TAtlasVcsWorkingCopyCells.PullMessage(mOutcome, mReason, mName));
       AfterChange;
     end) then
   begin
@@ -481,30 +451,6 @@ begin
     mSession.FDialog.Free;
     mSession.FDialog := nil;
   end;
-end;
-
-class function TAtlasIdeWorkingCopies.PinQuestion(const AList: TAtlasVcsWorkingCopyList; AIndex: Integer;
-  const AName: string; out AText: string): Boolean;
-var
-  mOwner, mDefinition: string;
-begin
-  AText := '';
-  Result := TAtlasVcsWorkingCopies.PinnedText(AList, AIndex, mOwner, mDefinition);
-  if not Result then
-  begin
-    Exit;
-  end;
-  if mOwner = '' then
-  begin
-    mOwner := AName;
-  end
-  else
-  begin
-    mOwner := StringReplace(mOwner, '/', '\', [rfReplaceAll]);
-  end;
-  AText := TAtlasVcsWorkingCopiesTexts.Fmt(TAtlasVcsWorkingCopiesTextId.VcsWorkingCopiesPinConfirm,
-    [AList.Rows[AIndex].Caption(AName),
-    AList.Rows[AIndex].Revision, mOwner, sLineBreak + sLineBreak]);
 end;
 
 end.

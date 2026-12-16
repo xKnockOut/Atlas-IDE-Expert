@@ -25,8 +25,6 @@ type
 
   TAtlasLineChangesPaint = class
   public const
-    /// <summary>Höchstens so viele alte Zeilen im Fenster.</summary>
-    cMaxOldLines = 15;
     /// <summary>Deckkraft der Zeilenhistorie über dem Hintergrund.</summary>
     cBlameStrength = 0.55;
   public
@@ -43,9 +41,9 @@ type
     /// Farbe über dem Hintergrund ABack; liefert das beschriebene Rechteck.</summary>
     class function PaintCaption(ADC: HDC; const ARect: TRect; AX: Integer; const ACaption: string; AFont: HFONT;
       ABack: TAtlasColor): TRect; static;
-    /// <summary>Editorspalte (1-basiert) hinter dem letzten Zeichen von ALine; Tabs aufgelöst.</summary>
+    /// <summary>Editorspalte (1-basiert) hinter dem letzten Zeichen von ALine (TAtlasLineChangesCaptions).</summary>
     class function EndColumn(const ALine: string; ATabWidth: Integer): Integer; static;
-    /// <summary>Alter Stand einer Änderung, höchstens cMaxOldLines Zeilen; leere Zeilen bleiben sichtbar.</summary>
+    /// <summary>Alter Stand einer Änderung für den Hinweis (TAtlasLineChangesCaptions).</summary>
     class function OldText(const AChange: TAtlasLineChange): string; static;
     /// <summary>Den oberen Editor neu zeichnen.</summary>
     class procedure Invalidate; static;
@@ -56,15 +54,12 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.Math,
   Vcl.Graphics,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Text.Columns,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.Navigation;
 
@@ -169,36 +164,12 @@ end;
 
 class function TAtlasLineChangesPaint.EndColumn(const ALine: string; ATabWidth: Integer): Integer;
 begin
-  Result := Length(TTextColumns.DisplayLine(TrimRight(ALine), ATabWidth)) + 1;
+  Result := TAtlasLineChangesCaptions.EndColumn(ALine, ATabWidth);
 end;
 
 class function TAtlasLineChangesPaint.OldText(const AChange: TAtlasLineChange): string;
-var
-  mIndex, mShown: Integer;
 begin
-  if AChange.Kind = TAtlasLineChangeKind.Added then
-  begin
-    Exit(TAtlasStrings.Text(TAtlasTextId.ChangeAddedTitle));
-  end;
-  mShown := Min(Length(AChange.OldLines), cMaxOldLines);
-  Result := '';
-  for mIndex := 0 to mShown - 1 do
-  begin
-    if mIndex > 0 then
-    begin
-      Result := Result + sLineBreak;
-    end;
-    Result := Result + AChange.OldLines[mIndex];
-    if AChange.OldLines[mIndex] = '' then
-    begin
-      Result := Result + ' ';
-    end;
-  end;
-  if Length(AChange.OldLines) > mShown then
-  begin
-    Result := Result + sLineBreak + TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.ChangeMoreLines,
-      [Length(AChange.OldLines) - mShown]);
-  end;
+  Result := TAtlasLineChangesCaptions.OldText(AChange);
 end;
 
 class procedure TAtlasLineChangesPaint.Invalidate;

@@ -161,6 +161,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh;
 
@@ -171,53 +172,6 @@ const
 var
   // Jede Hintergrundarbeit merkt sich die Generation; nach Reset oder Freigabe verfällt ihr Ergebnis.
   GGeneration: Integer;
-
-function AgeText(const AAge: TAtlasAge): string;
-begin
-  case AAge.Unit_ of
-    TAtlasAgeUnit.Minutes:
-      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameMinutes, [AAge.Count]);
-    TAtlasAgeUnit.Hours:
-      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameHours, [AAge.Count]);
-    TAtlasAgeUnit.Yesterday:
-      Result := TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameYesterday);
-    TAtlasAgeUnit.Days:
-      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameDays, [AAge.Count]);
-    TAtlasAgeUnit.Months:
-      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameMonths, [AAge.Count]);
-    TAtlasAgeUnit.Years:
-      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameYears, [AAge.Count]);
-  else
-    Result := TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameJustNow);
-  end;
-  // Ein Monat bzw. ein Jahr im Singular.
-  if (AAge.Count = 1) and (AAge.Unit_ = TAtlasAgeUnit.Months) then
-  begin
-    Result := TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameMonth);
-  end
-  else if (AAge.Count = 1) and (AAge.Unit_ = TAtlasAgeUnit.Years) then
-  begin
-    Result := TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameYear);
-  end;
-end;
-
-/// <summary>„Autor, vor 3 Tagen · Betreff“; ASuffix hinter der Zeit (#1275).</summary>
-function EntryCaption(const AEntry: TAtlasVcsBlameLine; const ASuffix: string): string;
-var
-  mAge: string;
-begin
-  mAge := AgeText(TAtlasLineChanges.Age(TTimeZone.Local.ToUniversalTime(Now), AEntry.Date)) + ASuffix;
-  // SVN liefert keinen Betreff.
-  if AEntry.Summary = '' then
-  begin
-    Result := AEntry.Author + ', ' + mAge;
-  end
-  else
-  begin
-    Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameLine, [AEntry.Author, mAge,
-      AEntry.Summary]);
-  end;
-end;
 
 { TAtlasIdeLineChangesData }
 
@@ -597,7 +551,7 @@ begin
   begin
     mSuffix := FHooks.Suffix(MessageOf(mEntry));
   end;
-  Result := EntryCaption(mEntry, mSuffix);
+  Result := TAtlasLineChangesCaptions.EntryCaption(mEntry, mSuffix, TTimeZone.Local.ToUniversalTime(Now));
 end;
 
 function TAtlasIdeLineChangesData.MessageOf(const AEntry: TAtlasVcsBlameLine): string;
@@ -610,8 +564,7 @@ end;
 
 class function TAtlasIdeLineChangesData.CommitText(const AEntry: TAtlasVcsBlameLine): string;
 begin
-  Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameCommitText,
-    [AEntry.Author, FormatDateTime('dd.mm.yyyy hh":"nn', TTimeZone.Local.ToLocalTime(AEntry.Date)), AEntry.Summary]);
+  Result := TAtlasLineChangesCaptions.CommitText(AEntry, TTimeZone.Local.ToLocalTime(AEntry.Date));
 end;
 
 function TAtlasIdeLineChangesData.HasEntry(AIndex: Integer): Boolean;
