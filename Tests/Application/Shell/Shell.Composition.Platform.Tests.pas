@@ -22,6 +22,15 @@ type
     procedure TearDown;
     [Test]
     procedure VcsRunnerRefusesMainThreadAndHonoursTimeout;
+{$IFDEF LINUX}
+    /// <summary>Ein normal beendeter Lauf liefert seinen Exit-Code, auch 1 bis 127 (#4033).</summary>
+    [Test]
+    procedure VcsRunnerReturnsExitCode;
+    /// <summary>Zeitablauf und Abbruch beenden den Prozess per SIGKILL: Exit-Code 128 + 9, nicht 0
+    /// (#4033).</summary>
+    [Test]
+    procedure VcsRunnerStoppedRunGivesSignalCode;
+{$ENDIF}
     /// <summary>Freier Port, Anfrage über einen echten Socket, Antwort zurück.</summary>
     [Test]
     procedure HttpLoopbackRoundTrip;
@@ -100,6 +109,41 @@ begin
   Assert.AreEqual(0, mAnswer.ExitCode);
   Assert.IsTrue(Length(mAnswer.Output) > 0, 'stdout gelesen');
 end;
+
+{$IFDEF LINUX}
+procedure TShellPlatformAdaptersTests.VcsRunnerReturnsExitCode;
+var
+  mAnswer: TAtlasVcsRunResult;
+begin
+  mAnswer := TShellPlatformAdapters.CreateVcsRunner(True, nil).Run('/bin/sh', ['-c', 'exit 3'], '', 10000);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mAnswer.Outcome);
+  Assert.AreEqual(3, mAnswer.ExitCode);
+end;
+
+/// <summary>Der Läufer beendet den Prozess mit SIGKILL (9).</summary>
+procedure AssertSignalCode(const AAnswer: TAtlasVcsRunResult; AOutcome: TAtlasVcsOutcome);
+begin
+  Assert.AreEqual<TAtlasVcsOutcome>(AOutcome, AAnswer.Outcome);
+  Assert.AreEqual(128 + 9, AAnswer.ExitCode);
+end;
+
+procedure TShellPlatformAdaptersTests.VcsRunnerStoppedRunGivesSignalCode;
+var
+  mStarted: UInt64;
+  mRunner: IAtlasVcsRunner;
+begin
+  // Direkt, nicht über sh: Ein Enkel hielte die Pipe offen.
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  AssertSignalCode(mRunner.Run('/bin/sleep', ['30'], '', 300), TAtlasVcsOutcome.TimedOut);
+  mStarted := TThread.GetTickCount64;
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True,
+    function: Boolean
+    begin
+      Result := TThread.GetTickCount64 - mStarted > 200;
+    end);
+  AssertSignalCode(mRunner.Run('/bin/sleep', ['30'], '', 30000), TAtlasVcsOutcome.Cancelled);
+end;
+{$ENDIF}
 
 function Hello(const ARequest: THttpRequest): THttpResponse;
 begin

@@ -754,6 +754,7 @@
         <DCCReference Include="Linux\Documents\Atlas.Linux.Documents.FileWatcher.Tests.pas"/>
         <DCCReference Include="Linux\Process\Atlas.Linux.Process.Instances.Tests.pas"/>
         <DCCReference Include="Linux\Process\Atlas.Linux.Process.ParentWatcher.Tests.pas"/>
+        <DCCReference Include="Linux\Process\Atlas.Linux.Process.ExitCodes.Tests.pas"/>
         <DCCReference Include="Linux\Compiler\Atlas.Linux.Compiler.Adapters.ProcessRunner.Tests.pas"/>
         <DCCReference Include="Linux\Http\Atlas.Linux.Http.Adapters.Listener.Tests.pas"/>
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.FileWatcher.Tests.pas"/>

@@ -823,6 +823,7 @@ Atlas.Linux.Documents.PathCanonicalizer.Tests
 Atlas.Linux.Http.Adapters.Listener.Tests
 Atlas.Linux.Process.Instances.Tests
 Atlas.Linux.Process.ParentWatcher.Tests
+Atlas.Linux.Process.ExitCodes.Tests
 Atlas.Linux.Projects.Adapters.DelphiInstallation.Tests
 Atlas.Common.Documents.TextDocument.Tests
 Atlas.Common.Documents.TextChanges.Tests
