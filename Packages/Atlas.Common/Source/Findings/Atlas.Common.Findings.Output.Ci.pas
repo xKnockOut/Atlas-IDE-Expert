@@ -27,6 +27,9 @@ uses
   Atlas.Common.Findings.Output;
 
 type
+  /// <summary>Wert einer Umgebungsvariable; '' = nicht gesetzt.</summary>
+  TEnvironmentLookup = reference to function(const AName: string): string;
+
   TCiOutput = class
   public const
     /// <summary>Höchstzahl der Treffer in der Tabelle der GitHub-Zusammenfassung.</summary>
@@ -47,6 +50,11 @@ type
     /// https://github.com/o/r/blob/&lt;sha&gt;/); '' = Stellen ohne Link.</summary>
     class function GithubSummary(const AFiles: TArray<TCheckedFile>;
       const ASourceRoot, ALinkBase: string): string; static;
+    /// <summary>Zusammenfassung für $GITHUB_STEP_SUMMARY (#1432): False ohne die Variable, sonst AFileName aus ihr
+    /// und ASummary wie GithubSummary. Links auf GITHUB_SERVER_URL/GITHUB_REPOSITORY/blob/GITHUB_SHA/, wenn alle
+    /// drei gesetzt sind.</summary>
+    class function TryStepSummary(const AFiles: TArray<TCheckedFile>; const ASourceRoot: string;
+      const AEnvironment: TEnvironmentLookup; out AFileName, ASummary: string): Boolean; static;
     class function RenderGitlab(const AFiles: TArray<TCheckedFile>; const ASourceRoot: string): string; static;
     class function RenderCheckstyle(const AFiles: TArray<TCheckedFile>; const ASourceRoot: string): string; static;
     class function RenderJunit(const AFiles: TArray<TCheckedFile>; AFailOn: TFailOn;
@@ -302,20 +310,40 @@ begin
   end;
 end;
 
-/// <summary>Zeile der Treffertabelle; mit ALinkBase verlinkt die Stelle auf die Zeile.</summary>
-procedure AppendFindingRow(ABuilder: TStringBuilder; const APath, ALinkBase: string; const AFinding: TRuleFinding);
+/// <summary>Zeile der Treffertabelle; mit ALinkTarget (kodierter Pfad ab ALinkBase) verlinkt die Stelle auf die
+/// Zeile.</summary>
+procedure AppendFindingRow(ABuilder: TStringBuilder; const APath, ALinkTarget: string; const AFinding: TRuleFinding);
 var
   mPlace: string;
 begin
   mPlace := MarkdownCell(APath + ':' + IntToStr(LineOf(AFinding)));
-  if ALinkBase <> '' then
+  if ALinkTarget <> '' then
   begin
-    mPlace := '[' + mPlace + '](' + ALinkBase + MarkdownCell(APath) + '#L' + IntToStr(LineOf(AFinding)) + ')';
+    mPlace := '[' + mPlace + '](' + ALinkTarget + '#L' + IntToStr(LineOf(AFinding)) + ')';
   end;
   ABuilder.Append('| ').Append(mPlace).Append(' | ');
   ABuilder.Append(TFindingsOutput.SeverityName(AFinding.Severity)).Append(' | `');
   ABuilder.Append(MarkdownCell(AFinding.RuleId)).Append('` | ');
   ABuilder.Append(MarkdownCell(AFinding.Message)).Append(' |').Append(sLineBreak);
+end;
+
+/// <summary>Ziel des Links auf ACheckedFile: ALinkBase und der Pfad relativ zu ASourceRoot, prozentkodiert (#1432);
+/// '' ohne ALinkBase oder außerhalb der Wurzel.</summary>
+function LinkTarget(const ACheckedFile: TCheckedFile; const ASourceRoot, ALinkBase: string): string;
+var
+  mRelative: Boolean;
+  mUri: string;
+begin
+  Result := '';
+  if ALinkBase = '' then
+  begin
+    Exit;
+  end;
+  mUri := TFindingsOutput.SarifUri(ACheckedFile.FullPath, ASourceRoot, mRelative);
+  if mRelative then
+  begin
+    Result := ALinkBase + mUri;
+  end;
 end;
 
 /// <summary>Tabelle der ersten cSummaryRows Treffer; liefert die Anzahl der Zeilen.</summary>
@@ -324,7 +352,7 @@ function AppendFindingTable(ABuilder: TStringBuilder; const AFiles: TArray<TChec
 var
   mCheckedFile: TCheckedFile;
   mFinding: TRuleFinding;
-  mPath: string;
+  mPath, mLinkTarget: string;
 begin
   ABuilder.Append(cTexts[TCiText.TableHeader].Text).Append(sLineBreak);
   ABuilder.Append('|---|---|---|---|').Append(sLineBreak);
@@ -332,6 +360,7 @@ begin
   for mCheckedFile in AFiles do
   begin
     mPath := TCiOutput.RelativePath(mCheckedFile, ASourceRoot);
+    mLinkTarget := LinkTarget(mCheckedFile, ASourceRoot, ALinkBase);
     for mFinding in mCheckedFile.Findings do
     begin
       if Result = TCiOutput.cSummaryRows then
@@ -339,7 +368,7 @@ begin
         Break;
       end;
       Inc(Result);
-      AppendFindingRow(ABuilder, mPath, ALinkBase, mFinding);
+      AppendFindingRow(ABuilder, mPath, mLinkTarget, mFinding);
     end;
   end;
 end;
@@ -375,6 +404,28 @@ begin
     mBuilder.Free;
     mCounts.Free;
   end;
+end;
+
+class function TCiOutput.TryStepSummary(const AFiles: TArray<TCheckedFile>; const ASourceRoot: string;
+  const AEnvironment: TEnvironmentLookup; out AFileName, ASummary: string): Boolean;
+var
+  mLinkBase: string;
+begin
+  AFileName := AEnvironment('GITHUB_STEP_SUMMARY');
+  ASummary := '';
+  Result := AFileName <> '';
+  if not Result then
+  begin
+    Exit;
+  end;
+  mLinkBase := '';
+  if (AEnvironment('GITHUB_SERVER_URL') <> '') and (AEnvironment('GITHUB_REPOSITORY') <> '') and
+    (AEnvironment('GITHUB_SHA') <> '') then
+  begin
+    mLinkBase := AEnvironment('GITHUB_SERVER_URL') + '/' + AEnvironment('GITHUB_REPOSITORY') + '/blob/' +
+      AEnvironment('GITHUB_SHA') + '/';
+  end;
+  ASummary := GithubSummary(AFiles, ASourceRoot, mLinkBase);
 end;
 
 function GitlabSeverity(ASeverity: TRuleSeverity): string;
