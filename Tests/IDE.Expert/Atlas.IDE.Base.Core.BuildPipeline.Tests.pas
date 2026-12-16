@@ -23,6 +23,13 @@ type
     procedure FinishedReachesEveryListenerWithTheResult;
     [Test]
     procedure FinishedFailureStopsNoOtherListener;
+    /// <summary>Ein Fehler in Meldungen, Bewertung oder Bekanntgabe steht im Ergebnis; die übrigen Beiträge laufen
+    /// weiter, und ein späteres Modul kann die Bewertung noch übernehmen.</summary>
+    [Test]
+    procedure FailuresOfEveryStageAreReported;
+    /// <summary>Die Aufrufe ohne Registry gehen an die Registry von Base.</summary>
+    [Test]
+    procedure OverloadsWithoutRegistryUseBase;
   end;
 
 implementation
@@ -33,7 +40,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.BuildPipeline,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.Text.LogMarks;
 
 type
   TFakeModule = class(TInterfacedObject, IAtlasModule)
@@ -77,6 +85,40 @@ type
     procedure BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       const AVerdict: TAtlasBuildVerdict);
   end;
+
+  /// <summary>Beitrag, der in jeder Stufe der Pipeline wirft.</summary>
+  TFailingStage = class(TInterfacedObject, IAtlasCompilerMessagesListener, IAtlasBuildEvaluator,
+    IAtlasBuildVerdictListener)
+  public
+    procedure MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject);
+    function Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      ASucceeded: Boolean): Boolean;
+    procedure BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      const AVerdict: TAtlasBuildVerdict);
+  end;
+
+const
+  cStageBroken = 'Stufe kaputt';
+
+{ TFailingStage }
+
+procedure TFailingStage.MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>;
+  const AProject: TAtlasCompileProject);
+begin
+  raise EInvalidOp.Create(cStageBroken);
+end;
+
+function TFailingStage.Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+  ASucceeded: Boolean): Boolean;
+begin
+  raise EInvalidOp.Create(cStageBroken);
+end;
+
+procedure TFailingStage.BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>;
+  const AProject: TAtlasCompileProject; const AVerdict: TAtlasBuildVerdict);
+begin
+  raise EInvalidOp.Create(cStageBroken);
+end;
 
 { TFakeFinishedListener }
 
@@ -313,6 +355,92 @@ begin
   mKeepGood := nil;
   mFailures := nil;
   mRegistry := nil;
+end;
+
+/// <summary>Ein Fehler steht genau einmal im Ergebnis, mit Klasse und Meldung.</summary>
+procedure AssertOneStageFailure(const AFailures: TArray<string>; const AStep: string);
+begin
+  Assert.AreEqual(1, Integer(Length(AFailures)), AStep);
+  Assert.AreEqual('EInvalidOp: ' + TLogMarks.Text(cStageBroken), AFailures[0], AStep);
+end;
+
+procedure TAtlasBuildPipelineTests.FailuresOfEveryStageAreReported;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mScope: IAtlasModuleScope;
+  mBroken: IInterface;
+  mGood: TFakePipeline;
+  mKeepGood: IInterface;
+  mVerdict: TFakeVerdictListener;
+  mKeepVerdict: IInterface;
+  mFailures: TArray<string>;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mScope := mRegistry.RegisterModule(TFakeModule.Create as IAtlasModule);
+  mBroken := TFailingStage.Create as IAtlasBuildEvaluator;
+  mGood := TFakePipeline.Create(True);
+  mKeepGood := mGood as IAtlasBuildEvaluator;
+  mVerdict := TFakeVerdictListener.Create;
+  mKeepVerdict := mVerdict as IAtlasBuildVerdictListener;
+  mScope.Provide(IAtlasCompilerMessagesListener, mBroken);
+  mScope.Provide(IAtlasCompilerMessagesListener, mKeepGood);
+  mScope.Provide(IAtlasBuildEvaluator, mBroken);
+  mScope.Provide(IAtlasBuildEvaluator, mKeepGood);
+  mScope.Provide(IAtlasBuildVerdictListener, mBroken);
+  mScope.Provide(IAtlasBuildVerdictListener, mKeepVerdict);
+  AssertOneStageFailure(TAtlasBuildPipeline.MessagesRead(mRegistry, Messages, Project), 'Meldungen');
+  Assert.AreEqual(2, mGood.Read, 'der zweite Hörer liest trotzdem');
+  Assert.IsTrue(TAtlasBuildPipeline.Evaluate(mRegistry, Messages, Project, True, mFailures),
+    'das zweite Modul übernimmt');
+  AssertOneStageFailure(mFailures, 'Bewertung');
+  Assert.AreEqual(1, mGood.Evaluated);
+  AssertOneStageFailure(TAtlasBuildPipeline.Announce(mRegistry, Messages, Project, Default(TAtlasBuildVerdict)),
+    'Bekanntgabe');
+  Assert.AreEqual(1, mVerdict.Heard, 'der zweite Hörer hört trotzdem');
+  mScope := nil;
+  mRegistry.UnregisterModule('atlas.buildpipeline');
+  mBroken := nil;
+  mKeepGood := nil;
+  mKeepVerdict := nil;
+  mRegistry := nil;
+end;
+
+procedure TAtlasBuildPipelineTests.OverloadsWithoutRegistryUseBase;
+var
+  mPipeline: TFakePipeline;
+  mFinished: TFakeFinishedListener;
+  mVerdict: TFakeVerdictListener;
+  mKeepPipeline, mKeepFinished, mKeepVerdict: IInterface;
+  mProvided: TArray<IAtlasRegistration>;
+  mRegistration: IAtlasRegistration;
+  mFailures: TArray<string>;
+begin
+  mPipeline := TFakePipeline.Create(True);
+  mKeepPipeline := mPipeline as IAtlasBuildEvaluator;
+  mFinished := TFakeFinishedListener.Create(False);
+  mKeepFinished := mFinished as IAtlasCompileFinishedListener;
+  mVerdict := TFakeVerdictListener.Create;
+  mKeepVerdict := mVerdict as IAtlasBuildVerdictListener;
+  mProvided := [AtlasModuleRegistry.Provide(IAtlasCompilerMessagesListener, mKeepPipeline),
+    AtlasModuleRegistry.Provide(IAtlasBuildEvaluator, mKeepPipeline),
+    AtlasModuleRegistry.Provide(IAtlasCompileFinishedListener, mKeepFinished),
+    AtlasModuleRegistry.Provide(IAtlasBuildVerdictListener, mKeepVerdict)];
+  try
+    Assert.AreEqual(0, Integer(Length(TAtlasBuildPipeline.MessagesRead(Messages, Project))));
+    Assert.AreEqual(2, mPipeline.Read);
+    Assert.IsTrue(TAtlasBuildPipeline.Evaluate(Messages, Project, False, mFailures));
+    Assert.AreEqual(1, mPipeline.Evaluated);
+    Assert.AreEqual(0, Integer(Length(TAtlasBuildPipeline.Finished(Messages, Project, False))));
+    Assert.AreEqual(1, mFinished.Heard);
+    Assert.IsFalse(mFinished.LastSucceeded);
+    Assert.AreEqual(0, Integer(Length(TAtlasBuildPipeline.Announce(Messages, Project, Default(TAtlasBuildVerdict)))));
+    Assert.AreEqual(1, mVerdict.Heard);
+  finally
+    for mRegistration in mProvided do
+    begin
+      mRegistration.Revoke;
+    end;
+  end;
 end;
 
 end.

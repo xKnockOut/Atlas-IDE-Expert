@@ -26,6 +26,16 @@ type
     procedure ProvidedPartsFollowTheModule;
     [Test]
     procedure LatePartStartsViaOnChanged;
+    /// <summary>StopAll der Tabelle stoppt bereitgestellte Teile vor ihrem Modul.</summary>
+    [Test]
+    procedure StopAllStopsProvidedParts;
+    /// <summary>Wirft Stop eines zurückgezogenen Teils, steht das in TakeFailures; das Teil ist trotzdem weg.
+    /// </summary>
+    [Test]
+    procedure WithdrawnPartStopFailureIsReported;
+    /// <summary>Ein zweites Teil mit demselben Namen lehnt der Aufruf ab; das erste bleibt.</summary>
+    [Test]
+    procedure DuplicatePartNameIsRejected;
   end;
 
 implementation
@@ -37,7 +47,8 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.ModuleHosting,
   Atlas.IDE.Base.Core.FeatureTable,
-  Atlas.Tests.Lists;
+  Atlas.Tests.Lists,
+  Atlas.Text.LogMarks;
 
 type
   TLog = class
@@ -370,6 +381,134 @@ begin
       mScope := nil;
       mRegistry.UnregisterModule('atlas.late');
       Assert.IsFalse(mActive);
+    finally
+      mHost.Free;
+    end;
+    mRegistry := nil;
+  finally
+    mTable.Free;
+    mLog.Free;
+  end;
+end;
+
+procedure TModuleHostingTests.StopAllStopsProvidedParts;
+var
+  mLog: TLog;
+  mRegistry: IAtlasModuleRegistry;
+  mTable: TAtlasFeatureTable;
+  mHost: TAtlasModuleHosting;
+  mScope: IAtlasModuleScope;
+  mActive: Boolean;
+begin
+  mLog := TLog.Create;
+  mTable := TAtlasFeatureTable.Create;
+  try
+    mActive := False;
+    mRegistry := TAtlasModuleRegistry.Create;
+    mScope := mRegistry.RegisterModule(Module(mLog, 'atlas.a'));
+    mScope.Provide(IAtlasFeaturePart, LoggedPart(mLog, 'Part', @mActive));
+    mHost := TAtlasModuleHosting.Create(mRegistry, mTable);
+    try
+      mTable.StartWanted(TAtlasSafeLevel.Normal);
+      mLog.Text := '';
+      Assert.AreEqual(0, Integer(Length(mTable.StopAll)));
+      Assert.AreEqual('stop:Part,stop:atlas.a', mLog.Text, 'rückwärts');
+      Assert.IsFalse(mActive);
+      mScope := nil;
+      mRegistry.UnregisterModule('atlas.a');
+    finally
+      mHost.Free;
+    end;
+    mRegistry := nil;
+  finally
+    mTable.Free;
+    mLog.Free;
+  end;
+end;
+
+/// <summary>Teil AName, das läuft, bis Stop wirft.</summary>
+function BrokenPart(const AName: string): IAtlasFeaturePart;
+begin
+  Result := TAtlasFeaturePart.AtLevel(AName, TAtlasSafeLevel.Normal,
+    function: Boolean
+    begin
+      Result := True;
+    end,
+    procedure
+    begin
+    end,
+    procedure
+    begin
+      raise EInvalidOp.Create('Stop kaputt');
+    end);
+end;
+
+procedure TModuleHostingTests.WithdrawnPartStopFailureIsReported;
+var
+  mLog: TLog;
+  mRegistry: IAtlasModuleRegistry;
+  mTable: TAtlasFeatureTable;
+  mHost: TAtlasModuleHosting;
+  mScope: IAtlasModuleScope;
+  mFailures: TArray<string>;
+begin
+  mLog := TLog.Create;
+  mTable := TAtlasFeatureTable.Create;
+  try
+    mRegistry := TAtlasModuleRegistry.Create;
+    mScope := mRegistry.RegisterModule(Module(mLog, 'atlas.a'));
+    mHost := TAtlasModuleHosting.Create(mRegistry, mTable);
+    try
+      mScope.Provide(IAtlasFeaturePart, BrokenPart('Broken')).Revoke;
+      mFailures := mHost.TakeFailures;
+      Assert.AreEqual(1, Integer(Length(mFailures)));
+      Assert.AreEqual('Broken: EInvalidOp: ' + TLogMarks.Text('Stop kaputt'), mFailures[0]);
+      Assert.IsFalse(mTable.Contains('Broken'), 'trotzdem aus der Tabelle');
+      Assert.AreEqual(0, Integer(Length(mHost.TakeFailures)), 'einmal abgeholt');
+      mScope := nil;
+      mRegistry.UnregisterModule('atlas.a');
+    finally
+      mHost.Free;
+    end;
+    mRegistry := nil;
+  finally
+    mTable.Free;
+    mLog.Free;
+  end;
+end;
+
+procedure TModuleHostingTests.DuplicatePartNameIsRejected;
+var
+  mLog: TLog;
+  mRegistry: IAtlasModuleRegistry;
+  mTable: TAtlasFeatureTable;
+  mHost: TAtlasModuleHosting;
+  mScope: IAtlasModuleScope;
+  mActive: array[0..1] of Boolean;
+  mRaised: string;
+begin
+  mLog := TLog.Create;
+  mTable := TAtlasFeatureTable.Create;
+  try
+    mActive[0] := False;
+    mActive[1] := False;
+    mRegistry := TAtlasModuleRegistry.Create;
+    mScope := mRegistry.RegisterModule(Module(mLog, 'atlas.a'));
+    mHost := TAtlasModuleHosting.Create(mRegistry, mTable);
+    try
+      mScope.Provide(IAtlasFeaturePart, LoggedPart(mLog, 'Twice', @mActive[0]));
+      mRaised := '';
+      try
+        mScope.Provide(IAtlasFeaturePart, LoggedPart(mLog, 'Twice', @mActive[1]));
+      except
+        on E: EAtlasModuleRegistry do
+          mRaised := E.Message;
+      end;
+      Assert.IsTrue(mRaised.Contains('Twice') and mRaised.Contains('atlas.a'), mRaised);
+      Assert.AreEqual('module:atlas.a,Twice', string.Join(',', mTable.Names), 'das erste bleibt');
+      mScope := nil;
+      mRegistry.UnregisterModule('atlas.a');
+      Assert.AreEqual(0, Integer(Length(mTable.Names)), 'mit dem Modul beide fort');
     finally
       mHost.Free;
     end;

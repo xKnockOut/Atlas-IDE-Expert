@@ -38,6 +38,10 @@ type
     procedure UnreadableStampsCountAsUnknown;
     [Test]
     procedure DetailsListFailures;
+    /// <summary>Details: Version, Start, Ladezeit oder nicht fertig, Modus, Funktionen (– ohne), dann je Funktion
+    /// ihre Fehler oder eine Zeile ohne Fehler.</summary>
+    [Test]
+    procedure DetailsDescribeTheSession;
     [Test]
     procedure SettingsHistoryRestores;
     [Test]
@@ -219,6 +223,8 @@ begin
   Assert.AreEqual<TAtlasStartupKey>(TAtlasStartupKey.None, TAtlasSafeMode.KeyOf('none'));
   Assert.AreEqual<TAtlasStartupKey>(TAtlasStartupKey.Shift, TAtlasSafeMode.KeyOf('quatsch'));
   Assert.AreEqual('ctrl', TAtlasSafeMode.KeyText(TAtlasStartupKey.Ctrl));
+  Assert.AreEqual('none', TAtlasSafeMode.KeyText(TAtlasStartupKey.None));
+  Assert.AreEqual('shift', TAtlasSafeMode.KeyText(TAtlasStartupKey.Shift));
 end;
 
 procedure TAtlasSafeModeTests.SwitchedOffNeverAsks;
@@ -306,6 +312,35 @@ begin
   mMarker.AddFailure('Problems');
   Assert.AreEqual(2, mMarker.FailureCount('Problems'));
   Assert.IsTrue(Length(TAtlasSafeMode.Details(mMarker)) >= 5);
+end;
+
+procedure TAtlasSafeModeTests.DetailsDescribeTheSession;
+var
+  mMarker: TAtlasSessionMarker;
+  mFresh, mLoaded, mFailed: TArray<string>;
+begin
+  mMarker := TAtlasSessionMarker.Create(1, '1.0.0', Now);
+  mFresh := TAtlasSafeMode.Details(mMarker);
+  Assert.AreEqual(6, Integer(Length(mFresh)));
+  Assert.AreEqual('Atlas 1.0.0', mFresh[0]);
+  Assert.IsTrue(mFresh[1].StartsWith('Start: '), mFresh[1]);
+  Assert.IsTrue(mFresh[4].EndsWith('–'), 'ohne Funktionen: ' + mFresh[4]);
+  mMarker.Loaded := True;
+  mMarker.LoadMs := 812;
+  mMarker.Features := ['Hover', 'Pairs'];
+  mLoaded := TAtlasSafeMode.Details(mMarker);
+  Assert.AreEqual(6, Integer(Length(mLoaded)));
+  Assert.IsTrue(mLoaded[2].Contains('812'), mLoaded[2]);
+  Assert.AreNotEqual(mFresh[2], mLoaded[2], 'geladen statt nicht fertig');
+  Assert.IsTrue(mLoaded[4].EndsWith('Hover, Pairs'), mLoaded[4]);
+  Assert.AreEqual(mFresh[5], mLoaded[5], 'ohne Fehler');
+  mMarker.AddFailure('Hover');
+  mMarker.AddFailure('Hover');
+  mMarker.AddFailure('Pairs');
+  mFailed := TAtlasSafeMode.Details(mMarker);
+  Assert.AreEqual(7, Integer(Length(mFailed)), 'je Funktion eine Zeile statt ohne Fehler');
+  Assert.IsTrue(mFailed[5].Contains('Hover') and mFailed[5].Contains('2'), mFailed[5]);
+  Assert.IsTrue(mFailed[6].Contains('Pairs') and mFailed[6].Contains('1'), mFailed[6]);
 end;
 
 procedure TAtlasSafeModeTests.SettingsHistoryIgnoresStates;

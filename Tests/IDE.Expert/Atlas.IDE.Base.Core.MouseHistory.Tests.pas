@@ -16,6 +16,10 @@ type
     procedure FirstTakerWins;
     [Test]
     procedure UnregisteredIsNotAsked;
+    /// <summary>Ein freier Platz zwischen zwei angemeldeten Fenstern geht an das nächste; die anderen behalten ihren.
+    /// </summary>
+    [Test]
+    procedure FreeSlotBetweenIsReused;
   end;
 
 implementation
@@ -102,6 +106,38 @@ begin
     TAtlasMouseHistory.Unregister(-1);
   finally
     mProbe.Free;
+  end;
+end;
+
+procedure TAtlasMouseHistoryTests.FreeSlotBetweenIsReused;
+var
+  mFirst, mMiddle, mLast: TProbe;
+  mIds: array[0..2] of Integer;
+  mAgain: Integer;
+begin
+  mFirst := TProbe.Create;
+  mMiddle := TProbe.Create;
+  mLast := TProbe.Create;
+  try
+    mFirst.Own := 10;
+    mMiddle.Own := 20;
+    mLast.Own := 30;
+    mIds[0] := TAtlasMouseHistory.Register(mFirst.Handler());
+    mIds[1] := TAtlasMouseHistory.Register(mMiddle.Handler());
+    mIds[2] := TAtlasMouseHistory.Register(mLast.Handler());
+    TAtlasMouseHistory.Unregister(mIds[1]);
+    Assert.IsFalse(TAtlasMouseHistory.Route(20, True), 'abgemeldet');
+    Assert.IsTrue(TAtlasMouseHistory.Route(30, True), 'das letzte bleibt angemeldet');
+    mAgain := TAtlasMouseHistory.Register(mMiddle.Handler());
+    Assert.AreEqual(mIds[1], mAgain, 'freier Platz in der Mitte');
+    Assert.IsTrue(TAtlasMouseHistory.Route(20, True));
+  finally
+    TAtlasMouseHistory.Unregister(mIds[2]);
+    TAtlasMouseHistory.Unregister(mIds[1]);
+    TAtlasMouseHistory.Unregister(mIds[0]);
+    mLast.Free;
+    mMiddle.Free;
+    mFirst.Free;
   end;
 end;
 
