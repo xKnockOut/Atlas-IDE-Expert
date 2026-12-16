@@ -1,51 +1,26 @@
 ﻿# Testunits ohne Windows-Bezug, die unter FPC noch nicht laufen (#3140, Schritt 3): Einheit, Grund, Einzelheit.
-# Stand 09.12.2026, je Testunit einzeln übersetzt und ausgeführt (Test-Fpc.sh mit dem Unit-Namen als Argument).
+# Stand 16.12.2026 (#3990), je Testunit übersetzt und ausgeführt (Test-Fpc.sh mit einer Teilliste, das Testprogramm mit dem
+# Unit-Namen als Argument). Gründe: Windows-Pfadsemantik und Windows-Dateisperren (der Test prüft Windows-Verhalten, unter
+# Linux gilt bewusst das Linux-Verhalten), RTL-Abweichung, Plattformcode, Laufzeit; Fehlschläge = Ursache noch offen.
+# Units wie Core.AffectedTests oder Mcp.LastTests sind keine Testunits (ohne [TestFixture]) und gehören in keine Liste.
 # Eine Unit kommt nach FpcTests.txt, sobald sie unter FPC grün ist; diese Liste prüft kein Werkzeug.
 
-Adapters.Mcp.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
-Atlas.Common.Diagnostics.Tests	Fehlschläge	27 bestanden, 1 fehlgeschlagen
-Atlas.Common.Documents.FileEncoding.Tests	Fehlschläge	32 bestanden, 5 fehlgeschlagen
-Atlas.Common.Documents.Providers.DocumentStore.Tests	Fehlschläge	7 bestanden, 1 fehlgeschlagen
-Atlas.Common.Documents.Uris.Tests	übersetzt nicht	Zeile 108: Error: Incompatible type for arg no. 3: Got "Boolean", expected "UnicodeString"
-Atlas.Common.Index.Builder.Tests	übersetzt nicht	Zeile 689: Error: Incompatible type for arg no. 2: Got "TWaitResult", expected "TObject"
-Atlas.Common.Index.CacheHousekeeping.Tests	Fehlschläge	33 bestanden, 1 fehlgeschlagen
-Atlas.Common.JsonRpc.Watchdog.Tests	Fehlschläge	9 bestanden, 1 fehlgeschlagen
-Atlas.Common.Logging.RotatingFileStream.Tests	Fehlschläge	4 bestanden, 2 fehlgeschlagen
-Atlas.Common.Pascal.IncludeFiles.Tests	Fehlschläge	2 bestanden, 8 fehlgeschlagen
-Atlas.Common.Pascal.Parser.Robustness.Tests	instabil	OutlineAndFoldingWithin100Ms scheitert bei etwa jedem dritten Lauf (Zeitgrenze 100 ms, gemessen 100 bis 140 ms)
-Atlas.Common.Semantics.Hierarchies.Tests	Fehlschläge	7 bestanden, 1 fehlgeschlagen
-Atlas.Core.Documentation.Tests	Fehlschläge	35 bestanden, 1 fehlgeschlagen
-Atlas.Core.Text.Agreement.Tests	übersetzt nicht	Zeile 86: Error: Identifier not found "TAtlasTextEncoding"
-Atlas.IDE.Base.Core.MetricsReport.Tests	Fehlschläge	1 bestanden, 1 fehlgeschlagen
-Atlas.IDE.Base.Core.VersionControl.Tests	übersetzt nicht	Zeile 85: Error: Incompatible type for arg no. 2: Got "TAtlasVcsOutcome", expected "LongInt"
-Atlas.IDE.Debugger.Debug.AccessViolation.Tests	übersetzt nicht	Zeile 278: Error: Range check error while evaluating constants (-9187201950435737472 must be between 0 and 18446744073709551615)
-Atlas.IDE.Debugger.Debug.IgnoreList.Tests	Fehlschläge	5 bestanden, 2 fehlgeschlagen
-Atlas.IDE.Editor.Structure.StickyBlocks.Tests	übersetzt nicht	Zeile 416: Error: Illegal expression
-Atlas.IDE.Tracker.Issues.BlameLinks.Tests	übersetzt nicht	Zeile 310: Error: Identifier idents no member "Decode"
-Atlas.Plugin.Build.Messages.Tests	Fehlschläge	3 bestanden, 1 fehlgeschlagen
-Atlas.Plugin.Diagnostics.ExitWatch.Tests	Fehlschläge	3 bestanden, 1 fehlgeschlagen
-Atlas.Plugin.Diagnostics.Guard.Tests	Fehlschläge	17 bestanden, 10 fehlgeschlagen
-Atlas.Plugin.Diagnostics.LogRedaction.Tests	Fehlschläge	6 bestanden, 2 fehlgeschlagen
-Atlas.Plugin.Editor.MethodToggle.Tests	ohne Tests	keine [Test]-Methode aufgerufen
-Atlas.Plugin.Editor.WorkspacePlan.Tests	übersetzt nicht	Zeile 69: Error: Identifier idents no member "Load" (Atlas.Plugin.Files.EncodingDefault braucht TAtlasTextFile.Load, das der Ersatz nicht hat)
-Atlas.Plugin.Files.EncodingDefault.Tests	übersetzt nicht	Zeile 69: Error: Identifier idents no member "Load"
-Atlas.Plugin.Files.WatchedChanges.Tests	Fehlschläge	3 bestanden, 1 fehlgeschlagen
-Atlas.Plugin.Lsp.CrashCases.Tests	übersetzt nicht	Zeile 268: Error: Incompatible type for arg no. 2: Got "Boolean", expected "LongInt"
-Atlas.Plugin.Lsp.Session.Tests	übersetzt nicht	Zeile 130: Error: No default property available
-Atlas.Plugin.Settings.Layers.Tests	übersetzt nicht	Zeile 386: Error: Identifier idents no member "Decode" (der Ersatz von Atlas.Plugin.Files.TextFile hat nur Lesen und Ersetzen)
-Atlas.Plugin.Setup.Checklist.Tests	Fehlschläge	25 bestanden, 4 fehlgeschlagen
-Atlas.Plugin.Undo.Journal.Tests	übersetzt nicht	Zeile 69: Error: Identifier idents no member "Load" (Atlas.Plugin.Files.EncodingDefault braucht TAtlasTextFile.Load, das der Ersatz nicht hat)
-Atlas.Text.Lines.Tests	Fehlschläge	28 bestanden, 1 fehlgeschlagen
-Core.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
-Core.Linter.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
-Editing.DocumentLinks.Tests	Fehlschläge	5 bestanden, 6 fehlgeschlagen
-Editing.Formatting.Protocol.Tests	Fehlschläge	3 bestanden, 2 fehlgeschlagen
-Editing.TestUnits.Protocol.Tests	Fehlschläge	9 bestanden, 1 fehlgeschlagen
-Lsp.Completion.Tests	Fehlschläge	29 bestanden, 2 fehlgeschlagen
-Lsp.LeakSetup.Tests	Fehlschläge	4 bestanden, 2 fehlgeschlagen
-Mcp.Contract.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
-Mcp.LastTests	ohne Tests	keine [Test]-Methode aufgerufen
-Mcp.Paths.Tests	Fehlschläge	1 bestanden, 4 fehlgeschlagen
-Rules.Builtin.Tests	Absturz	Exit-Code 139
-Shell.Composition.AffectedTests	ohne Tests	keine [Test]-Methode aufgerufen
-Shell.Mcp.Tests	Fehlschläge	3 bestanden, 1 fehlgeschlagen
+Atlas.Common.Documents.Providers.DocumentStore.Tests	Windows-Pfadsemantik	FindsDocumentUnderOtherSpelling: Groß-/Kleinschreibung von Laufwerkspfaden gleich, unter Linux bewusst nicht
+Atlas.Common.Documents.Uris.Tests	RTL-Abweichung	übersetzt jetzt; SameKeyForAllSpellings: AnsiLowerCase lässt unter FPC ein Ä aus einem Literal stehen, das aus %C3%84 dekodierte wird klein (Ursache in der Groß-/Kleinschreibung der FPC-RTL, nicht weiter eingegrenzt)
+Atlas.Common.Index.Builder.Tests	Windows-Pfadsemantik	übersetzt jetzt; Include-Fälle mit C:\-Pfaden scheitern (u. a. ChangedIncludeReindexesUnit, IndexesSearchAndLibraryStages), danach Absturz (Signal 11) im Lauf
+Atlas.Common.Index.CacheHousekeeping.Tests	Windows-Dateisperren	FailedReplaceLeavesNoRemains: fmShareExclusive verhindert unter Linux das Ersetzen nicht (flock ist nur beratend)
+Atlas.Common.Logging.RotatingFileStream.Tests	Windows-Dateisperren	FallsBackWhenFileIsLocked, RaisesWhenLockedWithoutFallback: eine offene Datei sperrt unter Linux das Schreiben nicht
+Atlas.Common.Pascal.IncludeFiles.Tests	Windows-Pfadsemantik	Testdaten mit C:\P\…; TPath.Combine setzt unter Linux /, die Erwartungen haben \ (8 Fälle)
+Atlas.Common.Pascal.Parser.Robustness.Tests	Laufzeit	OutlineAndFoldingWithin100Ms: Zeitgrenze 100 ms, unter FPC (-O1, Bereichsprüfung) 100 bis 140 ms; die Grenze bleibt, der Test läuft unter Delphi
+Atlas.Common.Semantics.Hierarchies.Tests	Windows-Pfadsemantik	ItemRoundTripsThroughJson: der Laufwerksbuchstabe wird bei der URI-Umwandlung klein (C:\ gegen c:\)
+Atlas.IDE.Base.Core.MetricsReport.Tests	Windows-Pfadsemantik	ReportFileNames: Erwartung C:\Daten\Atlas\Berichte, TPath.Combine setzt unter Linux /
+Atlas.Plugin.Build.Messages.Tests	Windows-Pfadsemantik	ResolvesFileNamesWithoutPath: Abgleich von Dateinamen über C:\-Pfade und Groß-/Kleinschreibung
+Atlas.Plugin.Diagnostics.ExitWatch.Tests	RTL-Abweichung	RunsOnlyOnce ruft Notification(nil, opRemove); TComponent.Notification der FPC-RTL greift dann auf nil zu (Delphi prüft auf nil)
+Atlas.Plugin.Diagnostics.Guard.Tests	Plattformcode	TAtlasRotatingLog sperrt über einen benannten TMutex; die FPC-RTL kennt unter Linux keine benannten Mutexe (SErrNamesNotSupported), nichts wird geschrieben (10 Fälle)
+Atlas.Plugin.Diagnostics.LogRedaction.Tests	Plattformcode	wie Atlas.Plugin.Diagnostics.Guard.Tests: benannter TMutex im rotierenden Protokoll (2 Fälle)
+Atlas.Plugin.Files.WatchedChanges.Tests	Windows-Pfadsemantik	RootsPreferGitWorkingTree: C:\-Pfade, Ordner nach Groß-/Kleinschreibung zusammengefasst
+Atlas.Plugin.Setup.Checklist.Tests	Fehlschläge	4 Fälle im Controller (Befund ServerVersionCustom statt ServerMissing, Version zählt nicht hoch); Ursache nicht eingegrenzt, eine Methode als Funktionsreferenz bleibt unter FPC nachweislich live
+Editing.DocumentLinks.Tests	Windows-Pfadsemantik	6 Fälle mit cDir = C:\Proj\: Include- und Ressourcenpfade, file:///c%3A/-URIs
+Editing.TestUnits.Protocol.Tests	Windows-Pfadsemantik	FolderMirrorsSourceTree: Erwartung C:\P\Tests\…, TPath.Combine setzt unter Linux /
+Mcp.Paths.Tests	Windows-Pfadsemantik	C:\Projekte\App ist unter Linux kein absoluter Pfad; die Wächterfälle (4) setzen Windows-Wurzeln voraus
+Rules.Builtin.Tests	Laufzeit	Absturz (Signal 11): Stapelüberlauf im Arbeitsthread, Atlas.Common.Semantics.ExpressionTypes rekursiv über einen tief verschachtelten Ausdruck; die Stapelgröße von Threads unter FPC reicht nicht

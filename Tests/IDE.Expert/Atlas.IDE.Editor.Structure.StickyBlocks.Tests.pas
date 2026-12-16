@@ -401,6 +401,7 @@ const
 var
   mTokens, mLine1: TArray<TAtlasPairToken>;
   mSpans: TArray<TAtlasPairSpan>;
+  mSpan: TAtlasPairSpan;
 begin
   mTokens := TAtlasPairs.Analyze(string.Join(#10, cLines) + #10'end;');
   mLine1 := TokensOfLine(mTokens, 1);
@@ -412,7 +413,7 @@ begin
   Assert.AreEqual(TokensOfLine(mTokens, 3)[0].Depth, mSpans[0].Depth, 'Tiefe des eigenen begin');
   Assert.AreEqual('(', Copy('procedure Innen(…): Boolean;', mSpans[High(mSpans)].Start, 1), 'Klammer vor „…“');
   // Ohne Besitzer (PairOwners aus) bleibt procedure ungefärbt wie im Editor.
-  for var mSpan in TAtlasPairs.Spans('procedure Innen(…): Boolean;', cLines[1], mLine1, False) do
+  for mSpan in TAtlasPairs.Spans('procedure Innen(…): Boolean;', cLines[1], mLine1, False) do
   begin
     Assert.AreNotEqual(1, mSpan.Start);
   end;

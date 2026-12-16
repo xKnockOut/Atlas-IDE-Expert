@@ -570,7 +570,7 @@ begin
   mJson := TLspCompletion.ToJson(mItems);
   try
     Assert.AreEqual('ehl', mJson.GetValue<string>('items[0].filterText'));
-    Assert.IsTrue(mJson.GetValue('isIncomplete') is TJSONFalse);
+    Assert.IsFalse((mJson.GetValue('isIncomplete') as TJSONBool).AsBoolean);
   finally
     mJson.Free;
   end;
@@ -856,7 +856,7 @@ begin
     mData := ((mJson.GetValue('items') as TJSONArray).Items[1] as TJSONObject).GetValue('data') as TJSONObject;
     Assert.AreEqual('TGrund', mData.GetValue<string>('container'));
     Assert.AreEqual(1, mData.GetValue<Integer>('depth'));
-    Assert.IsTrue(mData.GetValue('parameters') is TJSONTrue);
+    Assert.IsTrue((mData.GetValue('parameters') as TJSONBool).AsBoolean);
     Assert.AreEqual(2, (mData.GetValue('overloads') as TJSONArray).Count);
     Assert.AreEqual(5, (mData.GetValue('overloads') as TJSONArray).Items[0].GetValue<Integer>('line'));
   finally

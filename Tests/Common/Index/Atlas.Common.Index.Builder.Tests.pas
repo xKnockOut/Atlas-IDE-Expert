@@ -685,7 +685,7 @@ begin
     mOther.FreeOnTerminate := False;
     mOther.Start;
     try
-      Assert.AreEqual(TWaitResult.wrSignaled, mEntered.WaitFor(5000));
+      Assert.AreEqual<TWaitResult>(TWaitResult.wrSignaled, mEntered.WaitFor(5000));
       mWatch := TStopwatch.StartNew;
       Assert.IsTrue(mService.EnsureUnit('F'));
       // Mit der alten globalen Sperre hätte F bis zur Freigabe (5 s) gewartet.

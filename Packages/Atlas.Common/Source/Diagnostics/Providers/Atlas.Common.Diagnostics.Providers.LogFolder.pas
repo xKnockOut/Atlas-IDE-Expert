@@ -5,8 +5,8 @@
 // startet einen) sich nicht in die Quere kommen.
 // - Aufbewahrung: Dateien, die älter als RetentionDays sind, werden gelöscht.
 // - Laufmarke "run-<Kennung>.open": beim Start angelegt und offen gehalten,
-//   beim sauberen Ende gelöscht. Findet ein neuer Lauf eine Marke, die sich
-//   löschen lässt, endete ein früherer Lauf ohne Endzeile (Prozess beendet
+//   beim sauberen Ende gelöscht. Findet ein neuer Lauf eine Marke, die kein
+//   Prozess offen hält, endete ein früherer Lauf ohne Endzeile (Prozess beendet
 //   oder abgestürzt).
 // - Die Zuordnung Kurz-ID → Name ("diag-map-…txt") schreibt nur WriteMap; der
 //   Export lässt sie aus.
@@ -121,6 +121,20 @@ begin
   end;
 end;
 
+/// <summary>Marke eines noch laufenden Servers: Er hält sie exklusiv offen. Unter Windows sperrt das die Datei;
+/// unter Linux ist es nur eine Sperre (flock), die das Löschen nicht verhindert, ein zweites exklusives Öffnen aber
+/// scheitern lässt.</summary>
+function MarkerInUse(const AFileName: string): Boolean;
+begin
+  try
+    TFileStream.Create(AFileName, fmOpenReadWrite or fmShareExclusive).Free;
+    Result := False;
+  except
+    on EStreamError do
+      Result := True;
+  end;
+end;
+
 function TDiagnosticLogFolder.BeginRun: Integer;
 var
   mFileName, mOwn: string;
@@ -129,10 +143,10 @@ begin
   try
     ForceDirectories(FFolder);
     mOwn := TPath.Combine(FFolder, Format('run-%s.open', [FTag]));
-    // Marken anderer, noch laufender Server sind offen und lassen sich nicht löschen.
+    // Marken anderer, noch laufender Server sind offen und bleiben liegen.
     for mFileName in TDirectory.GetFiles(FFolder, cMarkerPattern) do
     begin
-      if not SameText(mFileName, mOwn) and System.SysUtils.DeleteFile(mFileName) then
+      if not SameText(mFileName, mOwn) and not MarkerInUse(mFileName) and System.SysUtils.DeleteFile(mFileName) then
       begin
         Inc(Result);
       end;

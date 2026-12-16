@@ -38,6 +38,7 @@ type
     class procedure AreEqual(AExpected, AActual: TObject; const AMessage: string = ''); overload; static;
     class procedure AreEqual<T>(const AExpected, AActual: T; const AMessage: string = ''); overload; static;
     class procedure AreNotEqual(const AExpected, AActual: string; const AMessage: string = ''); overload; static;
+    class procedure AreNotEqual(const AExpected, AActual: string; AIgnoreCase: Boolean; const AMessage: string = ''); overload; static;
     class procedure AreNotEqual(AExpected, AActual: Int64; const AMessage: string = ''); overload; static;
     class procedure AreNotEqual(AExpected, AActual: Integer; const AMessage: string = ''); overload; static;
     class procedure AreNotEqual<T>(const AExpected, AActual: T; const AMessage: string = ''); overload; static;
@@ -102,6 +103,8 @@ begin if AExpected <> AActual then Fails('AreEqual Objekt', AMessage); end;
 class procedure Assert.AreEqual<T>(const AExpected, AActual: T; const AMessage: string);
 begin if not CompareMem(@AExpected, @AActual, SizeOf(T)) then Fails('AreEqual<T>', AMessage); end;
 class procedure Assert.AreNotEqual(const AExpected, AActual: string; const AMessage: string); begin if AExpected = AActual then Fails('AreNotEqual <' + AActual + '>', AMessage); end;
+class procedure Assert.AreNotEqual(const AExpected, AActual: string; AIgnoreCase: Boolean; const AMessage: string);
+begin if (AIgnoreCase and SameText(AExpected, AActual)) or (AExpected = AActual) then Fails('AreNotEqual <' + AActual + '>', AMessage); end;
 class procedure Assert.AreNotEqual(AExpected, AActual: Int64; const AMessage: string); begin if AExpected = AActual then Fails('AreNotEqual ' + IntToStr(AActual), AMessage); end;
 class procedure Assert.AreNotEqual(AExpected, AActual: Integer; const AMessage: string); begin if AExpected = AActual then Fails('AreNotEqual ' + IntToStr(AActual), AMessage); end;
 class procedure Assert.AreNotEqual<T>(const AExpected, AActual: T; const AMessage: string);

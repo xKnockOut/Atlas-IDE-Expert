@@ -20,6 +20,10 @@ uses
   SysUtils, System.JSON;
 
 function ParseJSONValueOrNil(const AData: UnicodeString): TJSONValue; overload;
+/// <summary>ParseJSONValue(Text, UseBool, RaiseExc) wie in Delphi: ARaiseExc gibt den Fehler weiter, sonst nil.
+/// Boolesche Werte kommen immer als TJSONTrue/TJSONFalse (Unterklassen von TJSONBool); AUseBool bleibt ohne
+/// Wirkung.</summary>
+function ParseJSONValueOrNil(const AData: UnicodeString; AUseBool, ARaiseExc: Boolean): TJSONValue; overload;
 function ParseJSONValueOrNil(const AData: TBytes; AOffset: Integer; AIsUTF8: Boolean): TJSONValue; overload;
 
 implementation
@@ -31,6 +35,18 @@ begin
   except
     on Exception do
       Result := nil;
+  end;
+end;
+
+function ParseJSONValueOrNil(const AData: UnicodeString; AUseBool, ARaiseExc: Boolean): TJSONValue;
+begin
+  if ARaiseExc then
+  begin
+    Result := TJSONObject.ParseJSONValue(AData, True, True);
+  end
+  else
+  begin
+    Result := ParseJSONValueOrNil(AData);
   end;
 end;
 

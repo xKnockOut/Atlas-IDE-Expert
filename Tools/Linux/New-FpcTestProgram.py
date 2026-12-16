@@ -72,7 +72,10 @@ def calls_of(path):
         src = f.read().replace('\r\n', '\n')
     intf = src[:re.search(r'(?im)^implementation\b', src).start()]
     result = []
-    fixtures = re.finditer(r'\[TestFixture[^\]]*\](?:\s*\[[^\]]*\])*\s*(\w+)\s*=\s*class\b(.*?)\bend;', intf, re.S)
+    # Die Klasse endet mit "end;" am Zeilenanfang: Ein "end;" in einem Kommentar (<summary> mit Beispielcode)
+    # schnitte sonst die Klasse ab, und ihre Tests fehlten ohne Meldung.
+    fixtures = re.finditer(r'\[TestFixture[^\]]*\](?:\s*\[[^\]]*\])*\s*(\w+)\s*=\s*class\b(.*?)^[ \t]*end;', intf,
+                           re.S | re.M)
     for fixture in fixtures:
         cls, body = fixture.group(1), fixture.group(2)
         setup = teardown = None

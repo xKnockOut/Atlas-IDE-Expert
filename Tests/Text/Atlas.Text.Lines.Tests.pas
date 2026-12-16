@@ -28,10 +28,11 @@ type
     procedure SplitLinesReturnsLineBreak;
     [Test]
     procedure SplitKeepingBreaksKeepsEnds;
-    /// <summary>Charakterisierung der RTL: TStringHelper.Split verwirft ein leeres letztes Element
-    /// und liefert für '' ein leeres Array. SplitLines tut beides nicht.</summary>
+    /// <summary>Charakterisierung der RTL: TStringHelper.Split verwirft unter Delphi ein leeres letztes Element
+    /// und liefert für '' ein leeres Array; FPC (trunk) behält das letzte Element und liefert für '' eines.
+    /// SplitLines verhält sich auf beiden gleich.</summary>
     [Test]
-    procedure SplitHelperDropsTrailingEmpty;
+    procedure SplitHelperDiffersFromSplitLines;
     [Test]
     procedure IndentOfSpacesTabs;
     [Test]
@@ -187,16 +188,17 @@ begin
   Assert.AreEqual<Integer>(0, Length(TTextLines.SplitKeepingBreaks('')));
 end;
 
-procedure TTextLinesTests.SplitHelperDropsTrailingEmpty;
+procedure TTextLinesTests.SplitHelperDiffersFromSplitLines;
 var
   mText: string;
 begin
-  // Verhalten der Laufzeitbibliothek: FPC verwirft die leere letzte Zeile, Delphi nicht. SplitLines gilt für beide.
+  // Verhalten der Laufzeitbibliothek von FPC trunk (Stand FPC_COMMIT in Build-AtlasServer.sh); FPC 3.2 verwarf die
+  // leere letzte Zeile noch. SplitLines gilt für beide.
   {$IFDEF FPC}
   mText := 'a'#10;
-  Assert.AreEqual<Integer>(1, Length(mText.Split([#10])), 'Split verwirft die leere letzte Zeile');
+  Assert.AreEqual<Integer>(2, Length(mText.Split([#10])), 'Split behält die leere letzte Zeile');
   mText := '';
-  Assert.AreEqual<Integer>(0, Length(mText.Split([#10])), 'Split liefert für leeren Text nichts');
+  Assert.AreEqual<Integer>(1, Length(mText.Split([#10])), 'Split liefert für leeren Text eine leere Zeile');
   {$ELSE}
   mText := '';
   {$ENDIF}
