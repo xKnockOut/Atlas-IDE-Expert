@@ -1075,7 +1075,7 @@ const
     '          "type": "integer",',
     '          "default": 60,',
     '          "description": "Only AtlasServer --check-duplicates=structure (#3922): minimum size of a body in tokens for structurally identical copies (renamed local names and parameters, other literals)' +
-    '; smaller bodies do not count."',
+    '; smaller bodies do not count, nor do bodies that are only a literal list (Result := [...], TArray<string>.Create(...) or concatenated literals, #3989)."',
     '        }',
     '      ],',
     '      "profiles": [',

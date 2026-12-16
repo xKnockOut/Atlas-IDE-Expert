@@ -8848,7 +8848,7 @@ Experimentell: Die Regel läuft nur im Profil `strict` oder wenn sie unter `rule
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
 | `minLines` | integer | `6` | Mindestzahl der Zeilen eines Rumpfs (vom ersten bis zum letzten Token hinter dem Kopf); kürzere Rümpfe zählen nicht. |
-| `minTokens` | integer | `60` | Nur AtlasServer --check-duplicates=structure (#3922): Mindestgröße eines Rumpfs in Token für strukturgleiche Kopien (umbenannte lokale Namen und Parameter, andere Literale); kleinere Rümpfe zählen nicht. |
+| `minTokens` | integer | `60` | Nur AtlasServer --check-duplicates=structure (#3922): Mindestgröße eines Rumpfs in Token für strukturgleiche Kopien (umbenannte lokale Namen und Parameter, andere Literale); kleinere Rümpfe zählen nicht, ebenso wenig Rümpfe aus nur einer Literal-Liste (Result := [...], TArray<string>.Create(...) oder verkettete Literale, #3989). |
 
 Mit Treffer:
 
