@@ -22,6 +22,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Chars,
   Atlas.Text.Encoding;
 
 const
@@ -35,10 +36,7 @@ const
 
 class function TTextEntities.Encode(const AText: string): string;
 begin
-  Result := StringReplace(AText, '&', '&amp;', [rfReplaceAll]);
-  Result := StringReplace(Result, '<', '&lt;', [rfReplaceAll]);
-  Result := StringReplace(Result, '>', '&gt;', [rfReplaceAll]);
-  Result := StringReplace(Result, '"', '&quot;', [rfReplaceAll]);
+  Result := TTextChars.ReplaceAll(AText, ['&', '&amp;', '<', '&lt;', '>', '&gt;', '"', '&quot;']);
 end;
 
 class function TTextEntities.CodePointText(ACode: Integer): string;

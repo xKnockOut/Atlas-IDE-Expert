@@ -73,7 +73,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Product.Version,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Text.Chars;
 
 {$SCOPEDENUMS ON}
 
@@ -144,17 +145,12 @@ end;
 
 class function TCiOutput.GithubData(const AText: string): string;
 begin
-  Result := StringReplace(AText, '%', '%25', [rfReplaceAll]);
-  Result := StringReplace(Result, #13#10, '%0D%0A', [rfReplaceAll]);
-  Result := StringReplace(Result, #13, '%0D', [rfReplaceAll]);
-  Result := StringReplace(Result, #10, '%0A', [rfReplaceAll]);
+  Result := TTextChars.ReplaceAll(AText, ['%', '%25', #13#10, '%0D%0A', #13, '%0D', #10, '%0A']);
 end;
 
 class function TCiOutput.GithubProperty(const AText: string): string;
 begin
-  Result := GithubData(AText);
-  Result := StringReplace(Result, ':', '%3A', [rfReplaceAll]);
-  Result := StringReplace(Result, ',', '%2C', [rfReplaceAll]);
+  Result := TTextChars.ReplaceAll(GithubData(AText), [':', '%3A', ',', '%2C']);
 end;
 
 class function TCiOutput.RelativePath(const ACheckedFile: TCheckedFile; const ASourceRoot: string): string;
@@ -224,10 +220,7 @@ end;
 /// <summary>Zelle einer Markdown-Tabelle: "|" maskiert, Zeilenumbrüche als Leerzeichen.</summary>
 function MarkdownCell(const AText: string): string;
 begin
-  Result := StringReplace(AText, #13#10, ' ', [rfReplaceAll]);
-  Result := StringReplace(Result, #13, ' ', [rfReplaceAll]);
-  Result := StringReplace(Result, #10, ' ', [rfReplaceAll]);
-  Result := StringReplace(Result, '|', '\|', [rfReplaceAll]);
+  Result := TTextChars.ReplaceAll(AText, [#13#10, ' ', #13, ' ', #10, ' ', '|', '\|']);
 end;
 
 type
