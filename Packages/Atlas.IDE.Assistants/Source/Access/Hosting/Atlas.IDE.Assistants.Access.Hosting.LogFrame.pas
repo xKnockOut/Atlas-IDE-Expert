@@ -22,7 +22,8 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Atlas.Text.AssistantOrigin,
-  Atlas.IDE.Assistants.Access.Contract.Log;
+  Atlas.IDE.Assistants.Access.Contract.Log,
+  Atlas.IDE.Assistants.Access.Hosting.LogModel;
 
 type
   TAtlasLogEntryProc = reference to procedure(const AEntry: TAtlasAssistantsLogEntry);
@@ -33,15 +34,13 @@ type
 {$SCOPEDENUMS OFF}
 
   /// <summary>Auswahl „Alle Assistenten“ oder einer davon über dem KI-Protokoll (#2616): hält alle Einträge und
-  /// liefert die gezeigten. Fill braucht ein Fenster; Filtern geht auch ohne.</summary>
+  /// liefert die gezeigten (TAtlasLogAssistantChoice). Fill braucht ein Fenster; Filtern geht auch ohne.</summary>
   TAtlasLogAssistantBox = class(TComboBox)
   private
-    FAll: TArray<TAtlasAssistantsLogEntry>;
-    /// <summary>Einträge der Auswahl nach „Alle Assistenten“.</summary>
-    FAssistants: TArray<TAtlasAssistantOrigin>;
-    FFilter: TAtlasAssistantOrigin;
-    FFiltering: Boolean;
+    FChoice: TAtlasLogAssistantChoice;
     FOnFilter: TProc;
+    function GetAll: TArray<TAtlasAssistantsLogEntry>;
+    procedure Filtered;
   protected
     procedure Change; override;
   public
@@ -53,7 +52,7 @@ type
     function Shown: TArray<TAtlasAssistantsLogEntry>;
     /// <summary>Auswahl füllen; braucht ein Fenster.</summary>
     procedure Fill;
-    property All: TArray<TAtlasAssistantsLogEntry> read FAll;
+    property All: TArray<TAtlasAssistantsLogEntry> read GetAll;
     property OnFilter: TProc read FOnFilter write FOnFilter;
   end;
 
@@ -131,7 +130,6 @@ uses
   Atlas.Vcl.Controls.EmptyNote,
   Atlas.Vcl.Controls.StatusLine,
   Atlas.IDE.Assistants.Access.Hosting.Texts,
-  Atlas.IDE.Assistants.Access.Hosting.LogModel,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.BarCustomizer;
 
@@ -159,75 +157,56 @@ const
 
 procedure TAtlasLogAssistantBox.SetEntries(const AEntries: TArray<TAtlasAssistantsLogEntry>);
 begin
-  FAll := AEntries;
-  FAssistants := TAtlasLogFilter.AssistantsIn(FAll);
-  if FFiltering and (Length(TAtlasLogFilter.OfAssistant(FAll, FFilter)) = 0) then
-  begin
-    // Der gewählte Assistent hat keine Einträge mehr (Leeren): wieder alle.
-    FFiltering := False;
-  end;
+  FChoice.SetEntries(AEntries);
 end;
 
-procedure TAtlasLogAssistantBox.ShowAssistant(const AOrigin: TAtlasAssistantOrigin; AOn: Boolean);
+function TAtlasLogAssistantBox.GetAll: TArray<TAtlasAssistantsLogEntry>;
 begin
-  FFilter := AOrigin;
-  FFiltering := AOn;
+  Result := FChoice.All;
+end;
+
+procedure TAtlasLogAssistantBox.Filtered;
+begin
   if Assigned(FOnFilter) then
   begin
     FOnFilter();
   end;
 end;
 
+procedure TAtlasLogAssistantBox.ShowAssistant(const AOrigin: TAtlasAssistantOrigin; AOn: Boolean);
+begin
+  FChoice.ShowAssistant(AOrigin, AOn);
+  Filtered;
+end;
+
 function TAtlasLogAssistantBox.Shown: TArray<TAtlasAssistantsLogEntry>;
 begin
-  Result := FAll;
-  if FFiltering then
-  begin
-    Result := TAtlasLogFilter.OfAssistant(FAll, FFilter);
-  end;
+  Result := FChoice.Shown;
 end;
 
 procedure TAtlasLogAssistantBox.Fill;
 var
-  mOrigin: TAtlasAssistantOrigin;
-  mIndex, mKeep: Integer;
+  mCaption: string;
 begin
-  mKeep := 0;
   Items.BeginUpdate;
   try
     Items.Clear;
-    Items.Add(TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogFilterAll));
-    for mIndex := 0 to High(FAssistants) do
+    for mCaption in FChoice.Captions do
     begin
-      mOrigin := FAssistants[mIndex];
-      Items.Add(TAtlasAssistantsViewStrings.Assistant(mOrigin));
-      if FFiltering and mOrigin.SameAs(FFilter) then
-      begin
-        mKeep := mIndex + 1;
-      end;
+      Items.Add(mCaption);
     end;
   finally
     Items.EndUpdate;
   end;
-  ItemIndex := mKeep;
-  // Mit einem Assistenten gibt es nichts zu wählen.
-  Enabled := Length(FAssistants) > 1;
+  ItemIndex := FChoice.ItemIndex;
+  Enabled := FChoice.CanChoose;
 end;
 
 procedure TAtlasLogAssistantBox.Change;
-var
-  mIndex: Integer;
 begin
   inherited Change;
-  mIndex := ItemIndex - 1;
-  if (mIndex >= 0) and (mIndex <= High(FAssistants)) then
-  begin
-    ShowAssistant(FAssistants[mIndex], True);
-  end
-  else
-  begin
-    ShowAssistant(Default(TAtlasAssistantOrigin), False);
-  end;
+  FChoice.Pick(ItemIndex);
+  Filtered;
 end;
 
 { TAtlasAssistantsLogFrame }
@@ -464,7 +443,7 @@ begin
   FHeader.Hint := FHeader.Caption;
   FEmpty.Visible := FAssistantBox.All = nil;
   FList.Visible := FAssistantBox.All <> nil;
-  FButtons[TAtlasLogButton.Session].Enabled := FCounts.Edits > 0;
+  FButtons[TAtlasLogButton.Session].Enabled := TAtlasLogButtonStates.SessionEnabled(FCounts);
   FButtons[TAtlasLogButton.Clear].Enabled := FAssistantBox.All <> nil;
   if HandleAllocated then
   begin
@@ -526,11 +505,11 @@ begin
     FNote.Hint := '';
     Exit;
   end;
-  FButtons[TAtlasLogButton.Diff].Enabled := mEntry.HasChange and mEntry.Change.Kept;
+  FButtons[TAtlasLogButton.Diff].Enabled := TAtlasLogButtonStates.DiffEnabled(mEntry);
   FButtons[TAtlasLogButton.Revert].Enabled := False;
   FNote.Caption := '';
   FNote.Hint := '';
-  if (mEntry.Kind = TAtlasAssistantsLogKind.Edited) and Assigned(FEvents.Select) then
+  if TAtlasLogButtonStates.AsksRevert(mEntry) and Assigned(FEvents.Select) then
   begin
     FEvents.Select(mEntry);
   end;
@@ -538,7 +517,7 @@ end;
 
 procedure TAtlasAssistantsLogFrame.SetRevertState(ABlock: TAtlasLogRevertBlock);
 begin
-  FButtons[TAtlasLogButton.Revert].Enabled := ABlock = TAtlasLogRevertBlock.None;
+  FButtons[TAtlasLogButton.Revert].Enabled := TAtlasLogButtonStates.RevertEnabled(ABlock);
   FNote.Caption := TAtlasAssistantsLogTexts.BlockText(ABlock);
   FNote.Hint := FNote.Caption;
 end;

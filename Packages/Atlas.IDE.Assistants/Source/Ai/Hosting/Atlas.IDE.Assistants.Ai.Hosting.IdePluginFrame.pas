@@ -3,7 +3,8 @@
 // Kurze Seite des Eintrags „Atlas (…)“ unter Tools › Optionen › Smart CodeInsight (#2745): Anbieter und Modell,
 // Anfragen heute und „In Atlas einrichten …“. Die Einstellungen selbst stehen nur auf der Seite Atlas ›
 // KI-Assistenten (eine Stelle); die IDE bekommt den Rahmen über den Adapter
-// Atlas.IDE.Assistants.Ai.Hosting.IdePlugin, der ihn um die Schnittstelle der IDE ergänzt.
+// Atlas.IDE.Assistants.Ai.Hosting.IdePlugin, der ihn um die Schnittstelle der IDE ergänzt. Was die Seite zeigt und
+// ihre Zeilen stehen in Atlas.IDE.Assistants.Ai.Hosting.IdePluginView.
 
 interface
 
@@ -12,17 +13,10 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.Forms,
-  Vcl.StdCtrls;
+  Vcl.StdCtrls,
+  Atlas.IDE.Assistants.Ai.Hosting.IdePluginView;
 
 type
-  /// <summary>Was die Seite zeigt.</summary>
-  TAtlasIdePluginFrameView = record
-    /// <summary>Anbieter und Modell („Anthropic-API, claude-haiku-5-5“); '' = keiner eingerichtet.</summary>
-    Provider: string;
-    Today: Integer;
-    Limit: Integer;
-  end;
-
   TAtlasAssistantsIdePluginFrame = class(TFrame)
   private
     FProvider: TLabel;
@@ -34,10 +28,6 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     procedure ShowView(const AView: TAtlasIdePluginFrameView);
-    /// <summary>Zeile „Anbieter: …“; ohne Anbieter der Hinweis, dass keiner eingerichtet ist.</summary>
-    class function ProviderText(const AView: TAtlasIdePluginFrameView): string; static;
-    /// <summary>Zeile „Heute n von m Anfragen“.</summary>
-    class function TodayText(const AView: TAtlasIdePluginFrameView): string; static;
     /// <summary>Klick auf „In Atlas einrichten …“.</summary>
     property OnOpenAtlas: TProc read FOnOpenAtlas write FOnOpenAtlas;
     property ProviderLabel: TLabel read FProvider;
@@ -92,24 +82,10 @@ begin
   FOpen.OnClick := OpenClick;
 end;
 
-class function TAtlasAssistantsIdePluginFrame.ProviderText(const AView: TAtlasIdePluginFrameView): string;
-begin
-  if AView.Provider = '' then
-  begin
-    Exit(TAtlasAiViewStrings.Text(TAtlasAiViewTextId.BridgeNotReady));
-  end;
-  Result := TAtlasAiViewStrings.Fmt(TAtlasAiViewTextId.FrameProvider, [AView.Provider]);
-end;
-
-class function TAtlasAssistantsIdePluginFrame.TodayText(const AView: TAtlasIdePluginFrameView): string;
-begin
-  Result := TAtlasAiViewStrings.Fmt(TAtlasAiViewTextId.FrameToday, [AView.Today, AView.Limit]);
-end;
-
 procedure TAtlasAssistantsIdePluginFrame.ShowView(const AView: TAtlasIdePluginFrameView);
 begin
-  FProvider.Caption := ProviderText(AView);
-  FToday.Caption := TodayText(AView);
+  FProvider.Caption := TAtlasIdePluginTexts.ProviderText(AView);
+  FToday.Caption := TAtlasIdePluginTexts.TodayText(AView);
 end;
 
 procedure TAtlasAssistantsIdePluginFrame.OpenClick(Sender: TObject);

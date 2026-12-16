@@ -1898,6 +1898,10 @@ Atlas.IDE.Bookmarks.Shell.Texts.Tests
 Atlas.IDE.Bookmarks.Todos.Hosting.Texts.Tests
 Atlas.IDE.Assistants.Access.Texts.Tests
 Atlas.IDE.Assistants.Access.Hosting.LogModel.Tests
+Atlas.IDE.Assistants.Access.Hosting.QuestionModel.Tests
+Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel.Tests
+Atlas.IDE.Assistants.Access.Hosting.DebugBarModel.Tests
+Atlas.IDE.Assistants.Ai.Hosting.IdePluginView.Tests
 Atlas.IDE.Assistants.Access.Hosting.Texts.Tests
 Atlas.IDE.Assistants.Ai.Hosting.Texts.Tests
 Atlas.IDE.Assistants.Ai.Texts.Tests

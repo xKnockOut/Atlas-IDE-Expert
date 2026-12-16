@@ -59,6 +59,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Assistants.Ai.Contract.IdeAi,
+  Atlas.IDE.Assistants.Ai.Hosting.IdePluginView,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame,
   Atlas.IDE.Assistants.Shell.SettingsSection;
 
@@ -442,18 +443,18 @@ begin
   mView.Provider := 'OpenAI-kompatibel, llama3.1';
   mView.Today := 42;
   mView.Limit := 300;
-  Assert.IsTrue(Pos('llama3.1', TAtlasAssistantsIdePluginFrame.ProviderText(mView)) > 0);
-  Assert.IsTrue(Pos('42', TAtlasAssistantsIdePluginFrame.TodayText(mView)) > 0);
-  Assert.IsTrue(Pos('300', TAtlasAssistantsIdePluginFrame.TodayText(mView)) > 0);
+  Assert.IsTrue(Pos('llama3.1', TAtlasIdePluginTexts.ProviderText(mView)) > 0);
+  Assert.IsTrue(Pos('42', TAtlasIdePluginTexts.TodayText(mView)) > 0);
+  Assert.IsTrue(Pos('300', TAtlasIdePluginTexts.TodayText(mView)) > 0);
   mFrame := TAtlasAssistantsIdePluginFrame.Create(nil);
   try
     mFrame.ShowView(mView);
-    Assert.AreEqual(TAtlasAssistantsIdePluginFrame.ProviderText(mView), mFrame.ProviderLabel.Caption);
+    Assert.AreEqual(TAtlasIdePluginTexts.ProviderText(mView), mFrame.ProviderLabel.Caption);
   finally
     mFrame.Free;
   end;
   mView.Provider := '';
-  Assert.IsFalse(Pos('llama3.1', TAtlasAssistantsIdePluginFrame.ProviderText(mView)) > 0,
+  Assert.IsFalse(Pos('llama3.1', TAtlasIdePluginTexts.ProviderText(mView)) > 0,
     'ohne Anbieter der Hinweis');
 end;
 

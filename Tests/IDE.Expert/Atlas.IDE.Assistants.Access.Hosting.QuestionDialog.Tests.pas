@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Assistants.Access.Hosting.QuestionDialog.Tests;
 
 // Fenster „KI-Assistent fragt“ (#2620): Optionen und eigene Antwort, „Antworten“ erst mit Auswahl, Antwort, Später
-// und Abbrechen an den Eingang, neue Frage ersetzt den Inhalt; dazu die Kopfzeile, Zellen und Sperrgründe des
-// Fensters „Atlas-KI-Protokoll“ (#2049).
+// und Abbrechen an den Eingang, neue Frage ersetzt den Inhalt; dazu das Fenster „Atlas-KI-Protokoll“ (#2049).
+// Zellen, Kopfzeile und Sperrgründe ohne Fenster prüft Atlas.IDE.Assistants.Access.Hosting.LogModel.Tests.
 
 interface
 
@@ -44,14 +44,6 @@ type
   TAtlasAssistantsLogFrameTests = class
   public
     [Test]
-    procedure CellsOfAnEdit;
-    [Test]
-    procedure CellsOfABuildAndAQuestion;
-    [Test]
-    procedure HeaderCountsTheSession;
-    [Test]
-    procedure BlockTextsSayWhy;
-    [Test]
     procedure FrameShowsEntriesWithoutWindow;
     [Test]
     procedure FilterShowsOneAssistant;
@@ -69,7 +61,6 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   Atlas.IDE.Assistants.Access.Log,
-  Atlas.IDE.Assistants.Access.Hosting.Texts,
   Atlas.IDE.Assistants.Access.Hosting.LogFrame,
   Atlas.IDE.Assistants.Access.Hosting.LogModel,
   Atlas.Text.AssistantOrigin,
@@ -204,62 +195,6 @@ begin
     'a'#10'b'#10'c'#10'd'#10'e'#10, 'a'#10'b'#10'C'#10'D'#10'X'#10'd'#10'e'#10);
   Result.Time := EncodeTime(10, 41, 12, 0);
   Result.Method := 'TStrings.Load';
-end;
-
-procedure TAtlasAssistantsLogFrameTests.CellsOfAnEdit;
-var
-  mCells: TArray<string>;
-begin
-  mCells := TAtlasAssistantsLogTexts.Cells(EditEntry);
-  Assert.AreEqual(5, Integer(Length(mCells)));
-  Assert.AreEqual('10:41:12', mCells[0]);
-  Assert.AreEqual(TAtlasAssistantsLogTexts.KindCaption(TAtlasAssistantsLogKind.Edited), mCells[1]);
-  Assert.AreEqual('', mCells[2], 'älterer Server: kein Assistent');
-  Assert.AreEqual('Atlas.UI.Tracker.Strings.pas · ' +
-    TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogLines, [3, 5]) + ' · TStrings.Load', mCells[3]);
-  Assert.AreEqual(TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogPlusMinus, [3, 1]), mCells[4]);
-end;
-
-procedure TAtlasAssistantsLogFrameTests.CellsOfABuildAndAQuestion;
-var
-  mEntry: TAtlasAssistantsLogEntry;
-  mCells: TArray<string>;
-begin
-  mEntry := TAtlasAssistantsLog.PlainEntry(TAtlasAssistantsLogKind.Build, 'C:\P\Atlas.IDE.Tracker.dproj',
-    TAtlasAssistantOrigin.Make('Assistent A', '3f2a'), 'check: 0 Fehler, 2 Warnungen');
-  mCells := TAtlasAssistantsLogTexts.Cells(mEntry);
-  Assert.AreEqual('Assistent A · 3f2a', mCells[2]);
-  Assert.AreEqual('Atlas.IDE.Tracker.dproj', mCells[3]);
-  Assert.AreEqual('check: 0 Fehler, 2 Warnungen', mCells[4]);
-  mEntry := TAtlasAssistantsLog.PlainEntry(TAtlasAssistantsLogKind.Question, '', Who('Assistent A'), 'Welche? → B');
-  mCells := TAtlasAssistantsLogTexts.Cells(mEntry);
-  Assert.AreEqual('Assistent A', mCells[2]);
-  Assert.AreEqual('', mCells[3]);
-  Assert.AreEqual('Welche? → B', mCells[4]);
-end;
-
-procedure TAtlasAssistantsLogFrameTests.HeaderCountsTheSession;
-var
-  mCounts: TAtlasAssistantsLogCounts;
-  mText: string;
-begin
-  Assert.AreEqual('', TAtlasAssistantsLogTexts.HeaderText(Default(TAtlasAssistantsLogCounts), 0));
-  mCounts := Default(TAtlasAssistantsLogCounts);
-  mCounts.Edits := 3;
-  mCounts.Builds := 1;
-  mCounts.Refused := 1;
-  mText := TAtlasAssistantsLogTexts.HeaderText(mCounts, EncodeTime(10, 38, 0, 0));
-  Assert.Contains(mText, '10:38');
-  Assert.AreEqual(TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LogHeader, ['10:38', 3, 1, 1]), mText);
-end;
-
-procedure TAtlasAssistantsLogFrameTests.BlockTextsSayWhy;
-begin
-  Assert.AreEqual('', TAtlasAssistantsLogTexts.BlockText(TAtlasLogRevertBlock.None));
-  Assert.AreEqual(TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogRevertChanged),
-    TAtlasAssistantsLogTexts.BlockText(TAtlasLogRevertBlock.ChangedSince));
-  Assert.IsNotEmpty(TAtlasAssistantsLogTexts.BlockText(TAtlasLogRevertBlock.TooLarge));
-  Assert.IsNotEmpty(TAtlasAssistantsLogTexts.BlockText(TAtlasLogRevertBlock.AlreadyReverted));
 end;
 
 procedure TAtlasAssistantsLogFrameTests.FrameShowsEntriesWithoutWindow;

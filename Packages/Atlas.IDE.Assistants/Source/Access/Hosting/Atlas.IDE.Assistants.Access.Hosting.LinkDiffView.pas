@@ -4,7 +4,8 @@
 // Fenster zeigt den vereinigten Unterschied zwischen dem jetzigen Stand der Datei und dem Vorschlag in fester
 // Schrift; „Annehmen“, „Ablehnen“ und „Annehmen und öffnen“ melden die Entscheidung über OnDecide. Schließen über
 // das Kreuz oder Esc gilt als Ablehnen. Das Fenster entscheidet nur einmal; was dann geschieht (Anwenden, Antwort
-// an den Assistenten, Freigeben), macht die Kopplung. TAtlasLinkDiffWindow gibt es der Kopplung als
+// an den Assistenten, Freigeben), macht die Kopplung. Titel, Zeilen und die Sperre nach der Entscheidung kommen aus
+// Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel. TAtlasLinkDiffWindow gibt es der Kopplung als
 // IAtlasLinkDiffWindow.
 
 interface
@@ -17,7 +18,8 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Assistants.Access.Contract.Link;
+  Atlas.IDE.Assistants.Access.Contract.Link,
+  Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel;
 
 type
   TAtlasLinkDiffView = class(TAtlasDialog)
@@ -27,8 +29,9 @@ type
     FAccept: TButton;
     FReject: TButton;
     FEdit: TButton;
-    FDecided: Boolean;
+    FGate: TAtlasLinkDecisionGate;
     FOnDecide: TAtlasLinkDecided;
+    function GetDecided: Boolean;
     procedure Decide(ADecision: TAtlasLinkDecision);
     procedure AcceptClick(Sender: TObject);
     procedure RejectClick(Sender: TObject);
@@ -47,7 +50,7 @@ type
     /// <summary>Zeilen des Unterschieds ersetzen (die Datei hat sich inzwischen geändert).</summary>
     procedure ShowLines(const ALines: TArray<string>);
     property Id: Integer read FId;
-    property Decided: Boolean read FDecided;
+    property Decided: Boolean read GetDecided;
     property OnDecide: TAtlasLinkDecided read FOnDecide write FOnDecide;
     property Lines: TMemo read FLines;
     property AcceptButton: TButton read FAccept;
@@ -73,7 +76,6 @@ type
 implementation
 
 uses
-  Atlas.Text.Diff,
   Atlas.IDE.Assistants.Access.Hosting.Texts;
 
 const
@@ -82,8 +84,6 @@ const
   cBottomHeight = 40;
   cGap = 8;
   cButtonWidth = 150;
-  /// <summary>Zeilen Umgebung um jede Änderung.</summary>
-  cContextLines = 3;
 
 { TAtlasLinkDiffView }
 
@@ -153,21 +153,20 @@ end;
 
 class function TAtlasLinkDiffView.DiffLines(const AFileName, AOld, ANew: string): TArray<string>;
 begin
-  Result := TTextDiff.Unified(AFileName, AFileName, AOld.Split([#13#10, #10]), ANew.Split([#13#10, #10]),
-    cContextLines);
-  if Length(Result) = 0 then
-  begin
-    Result := [TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LinkDiffSame)];
-  end;
+  Result := TAtlasLinkDiffModel.Lines(AFileName, AOld, ANew);
+end;
+
+function TAtlasLinkDiffView.GetDecided: Boolean;
+begin
+  Result := FGate.Decided;
 end;
 
 procedure TAtlasLinkDiffView.Decide(ADecision: TAtlasLinkDecision);
 begin
-  if FDecided then
+  if not FGate.TryDecide then
   begin
     Exit;
   end;
-  FDecided := True;
   FAccept.Enabled := False;
   FReject.Enabled := False;
   FEdit.Enabled := False;
@@ -179,7 +178,7 @@ end;
 
 procedure TAtlasLinkDiffView.Reopen;
 begin
-  FDecided := False;
+  FGate.Reopen;
   FAccept.Enabled := True;
   FReject.Enabled := True;
   FEdit.Enabled := True;
@@ -213,9 +212,8 @@ constructor TAtlasLinkDiffWindow.Create(AId: Integer; const AFileName, AOld, ANe
   const AOnDecide: TAtlasLinkDecided);
 begin
   inherited Create;
-  FFileName := ExtractFileName(AFileName);
-  FView := TAtlasLinkDiffView.CreateView(nil, AId,
-    TAtlasAssistantsViewStrings.Fmt(TAtlasAssistantsViewTextId.LinkDiffTitle, [FFileName]),
+  FFileName := TAtlasLinkDiffModel.FileTitle(AFileName);
+  FView := TAtlasLinkDiffView.CreateView(nil, AId, TAtlasLinkDiffModel.Caption(AFileName),
     TAtlasLinkDiffView.DiffLines(FFileName, AOld, ANew));
   FView.OnDecide := AOnDecide;
 end;
