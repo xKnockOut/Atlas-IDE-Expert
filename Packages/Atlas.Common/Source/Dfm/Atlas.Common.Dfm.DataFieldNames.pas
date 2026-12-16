@@ -260,23 +260,6 @@ begin
   end;
 end;
 
-/// <summary>Position des schließenden Zeichens eines Bezeichners in "…", […] oder `…` ab AStart.</summary>
-function QuotedNameEnd(const ASql: string; AStart: Integer): Integer;
-var
-  mClose: Char;
-begin
-  mClose := ASql[AStart];
-  if mClose = '[' then
-  begin
-    mClose := ']';
-  end;
-  Result := AStart + 1;
-  while (Result <= Length(ASql)) and (ASql[Result] <> mClose) do
-  begin
-    Inc(Result);
-  end;
-end;
-
 /// <summary>Liest das Token an AIndex; AIndex steht danach hinter ihm.</summary>
 function ReadToken(const ASql: string; var AIndex: Integer): TSqlToken;
 var
@@ -290,7 +273,7 @@ begin
   end
   else if CharInSet(ASql[mStart], ['"', '[', '`']) then
   begin
-    AIndex := QuotedNameEnd(ASql, mStart) + 1;
+    AIndex := TSqlText.QuotedEnd(ASql, mStart) + 1;
     Result := MakeToken(TSqlTokenKind.Quoted, Copy(ASql, mStart + 1, AIndex - mStart - 2));
   end
   else if IsWordStart(ASql[mStart]) then

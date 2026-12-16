@@ -58,7 +58,8 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Text.Chars;
+  Atlas.Text.Chars,
+  Atlas.Text.PascalScan;
 
 const
   /// <summary>Anfang und Ende eines mehrzeiligen Strings (Delphi 12).</summary>
@@ -476,15 +477,6 @@ begin
   Result := Copy(AText, 1, mIndex - 1);
 end;
 
-function Unquote(const AText: string): string;
-begin
-  Result := Trim(AText);
-  if (Length(Result) >= 2) and (Result[1] = '''') and (Result[Length(Result)] = '''') then
-  begin
-    Result := Copy(Result, 2, Length(Result) - 2);
-  end;
-end;
-
 function TScanner.BranchDirective(const AName, AArgument, ASymbol: string; ALine: Integer): Boolean;
 begin
   Result := True;
@@ -534,7 +526,7 @@ begin
   else if ((AName = 'I') or (AName = 'INCLUDE')) and (AArgument <> '') and
     not CharInSet(AArgument[1], ['+', '-']) then
   begin
-    FResult.Includes := FResult.Includes + [Unquote(AArgument)];
+    FResult.Includes := FResult.Includes + [TPascalScan.WithoutQuotes(AArgument)];
   end;
 end;
 

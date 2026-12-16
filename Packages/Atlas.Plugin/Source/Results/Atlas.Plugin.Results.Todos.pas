@@ -74,23 +74,9 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  System.Generics.Defaults,
   System.JSON,
   Atlas.Text.Arrays,
   Atlas.Text.Json;
-
-procedure SortTexts(var AList: TArray<string>);
-begin
-  TArray.Sort<string>(AList, TComparer<string>.Construct(
-    function(const ALeft, ARight: string): Integer
-    begin
-      Result := CompareText(ALeft, ARight);
-      if Result = 0 then
-      begin
-        Result := CompareStr(ALeft, ARight);
-      end;
-    end));
-end;
 
 /// <summary>Objekte von AArray in Reihenfolge; andere Werte fallen weg; leer ohne Array.</summary>
 function ObjectsOf(AArray: TJSONArray): TArray<TJSONObject>;
@@ -315,10 +301,10 @@ begin
         AddTodoChoices(AChoices, mTodo);
       end;
     end;
-    SortTexts(AChoices.Categories);
-    SortTexts(AChoices.Owners);
-    SortTexts(AChoices.Units);
-    SortTexts(AChoices.Keywords);
+    TTextArrays.SortTexts(AChoices.Categories);
+    TTextArrays.SortTexts(AChoices.Owners);
+    TTextArrays.SortTexts(AChoices.Units);
+    TTextArrays.SortTexts(AChoices.Keywords);
   finally
     mValue.Free;
   end;

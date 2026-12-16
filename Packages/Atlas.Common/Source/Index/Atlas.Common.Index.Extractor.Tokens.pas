@@ -81,7 +81,9 @@ uses
   System.RegularExpressions,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Index.Extractor.TypeText;
+  Atlas.Common.Pascal.TokenCursor,
+  Atlas.Common.Index.Extractor.TypeText,
+  Atlas.Text.PascalScan;
 
 const
   cHintDirectives: array[0..3] of string = ('deprecated', 'platform', 'library', 'experimental');
@@ -125,16 +127,6 @@ begin
   else if ((AToken.Text = ')') or (AToken.Text = ']')) and (Result > 0) then
   begin
     Dec(Result);
-  end;
-end;
-
-/// <summary>Stringliteral ohne Anführungszeichen, verdoppelte Anführungszeichen einfach.</summary>
-function Unquoted(const AText: string): string;
-begin
-  Result := AText;
-  if (Length(Result) >= 2) and (Result[1] = '''') and (Result[Length(Result)] = '''') then
-  begin
-    Result := StringReplace(Copy(Result, 2, Length(Result) - 2), '''''', '''', [rfReplaceAll]);
   end;
 end;
 
@@ -230,7 +222,7 @@ begin
   mNext := NextCode(APos + 1);
   if (mNext < Length(FTokens)) and (FTokens[mNext].Kind = TPascalTokenKind.StringLiteral) then
   begin
-    AText := Unquoted(FTokens[mNext].Text);
+    AText := TPascalScan.Unquoted(FTokens[mNext].Text);
   end;
 end;
 
@@ -357,24 +349,8 @@ begin
 end;
 
 function TIndexTokenReader.TokenIndexAt(AOffset: Integer): Integer;
-var
-  mLeft, mRight, mMiddle: Integer;
 begin
-  mLeft := 0;
-  mRight := Length(FTokens);
-  while mLeft < mRight do
-  begin
-    mMiddle := (mLeft + mRight) div 2;
-    if FTokens[mMiddle].Offset < AOffset then
-    begin
-      mLeft := mMiddle + 1;
-    end
-    else
-    begin
-      mRight := mMiddle;
-    end;
-  end;
-  Result := mLeft;
+  Result := TokenFrom(FTokens, AOffset);
 end;
 
 function TIndexTokenReader.ScopedAt(AOffset: Integer): Boolean;

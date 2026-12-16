@@ -96,6 +96,7 @@ uses
   System.Classes,
   System.JSON,
   System.Generics.Defaults,
+  Atlas.Text.Arrays,
   Atlas.Text.Json,
   Atlas.Common.Projects.Paths;
 
@@ -148,26 +149,6 @@ begin
   Result.After := AAfter;
 end;
 
-function Without(const AValues, AOthers: TArray<string>): TArray<string>;
-var
-  mValue, mOther: string;
-  mFound: Boolean;
-begin
-  Result := nil;
-  for mValue in AValues do
-  begin
-    mFound := False;
-    for mOther in AOthers do
-    begin
-      mFound := mFound or SameText(mValue, mOther);
-    end;
-    if not mFound then
-    begin
-      Result := Result + [mValue];
-    end;
-  end;
-end;
-
 procedure CompareHeader(const ABefore, AAfter: TBuildFingerprint; var AChanges: TArray<TFingerprintChange>);
 var
   mName: string;
@@ -178,11 +159,11 @@ begin
   begin
     AChanges := AChanges + [Change(TFingerprintChangeKind.Compiler, '', ABefore.Compiler, AAfter.Compiler)];
   end;
-  for mName in Without(AAfter.Defines, ABefore.Defines) do
+  for mName in TTextArrays.WithoutTexts(AAfter.Defines, ABefore.Defines) do
   begin
     AChanges := AChanges + [Change(TFingerprintChangeKind.Defines, mName, '', mName)];
   end;
-  for mName in Without(ABefore.Defines, AAfter.Defines) do
+  for mName in TTextArrays.WithoutTexts(ABefore.Defines, AAfter.Defines) do
   begin
     AChanges := AChanges + [Change(TFingerprintChangeKind.Defines, mName, mName, '')];
   end;

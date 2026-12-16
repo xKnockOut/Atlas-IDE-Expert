@@ -41,7 +41,8 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.TokenCursor;
 
 {$SCOPEDENUMS ON}
 
@@ -85,8 +86,6 @@ type
     FWithResult: TDictionary<string, Boolean>;
     procedure Add(const ACode, AMessage: string; const AStartPos, AEndPos: TTextPosition);
     function IndexAt(AOffset: Integer): Integer;
-    /// <summary>Erstes Token, das bei AOffset oder dahinter beginnt; Length(FTokens) ohne.</summary>
-    function IndexFrom(AOffset: Integer): Integer;
     function NextCode(AIndex: Integer): Integer;
     /// <summary>Erstes Token mit Symbol ASymbol in [AFrom, ATo) (Offsets), -1 ohne.</summary>
     function SymbolBetween(const ASymbol: string; AFrom, ATo: Integer): Integer;
@@ -185,27 +184,6 @@ begin
   end;
 end;
 
-function TTreeChecker.IndexFrom(AOffset: Integer): Integer;
-var
-  mLower, mUpper, mMiddle: Integer;
-begin
-  mLower := 0;
-  mUpper := Length(FTokens);
-  while mLower < mUpper do
-  begin
-    mMiddle := (mLower + mUpper) div 2;
-    if FTokens[mMiddle].Offset < AOffset then
-    begin
-      mLower := mMiddle + 1;
-    end
-    else
-    begin
-      mUpper := mMiddle;
-    end;
-  end;
-  Result := mLower;
-end;
-
 function TTreeChecker.NextCode(AIndex: Integer): Integer;
 begin
   Result := AIndex + 1;
@@ -224,7 +202,7 @@ function TTreeChecker.SymbolBetween(const ASymbol: string; AFrom, ATo: Integer):
 var
   mIndex: Integer;
 begin
-  mIndex := IndexFrom(AFrom);
+  mIndex := TokenFrom(FTokens, AFrom);
   while (mIndex <= High(FTokens)) and (FTokens[mIndex].Offset < ATo) do
   begin
     if FTokens[mIndex].IsSymbol(ASymbol) then

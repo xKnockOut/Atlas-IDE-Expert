@@ -423,14 +423,6 @@ begin
   Result := SameText(string.Join(',', ALeft.ParamTypes), string.Join(',', ARight.ParamTypes));
 end;
 
-/// <summary>APosition liegt in ARange (Grenzen eingeschlossen).</summary>
-function Encloses(const ARange: TTextRange; const APosition: TTextPosition): Boolean;
-begin
-  Result := ((ARange.StartPos.Line < APosition.Line) or ((ARange.StartPos.Line = APosition.Line) and
-    (ARange.StartPos.Character <= APosition.Character))) and ((APosition.Line < ARange.EndPos.Line) or
-    ((APosition.Line = ARange.EndPos.Line) and (APosition.Character <= ARange.EndPos.Character)));
-end;
-
 /// <summary>Letzte Deklaration des Typs AName (Klasse, Record, Interface, Helfer) in AUnit; -1 ohne.</summary>
 function LastStruct(AUnit: TSymbolPathUnit; const AName: string): Integer;
 var
@@ -456,7 +448,7 @@ begin
   Result := AIndex;
   mSymbol := AUnit.Data.Symbols[AIndex];
   mOwner := LastStruct(AUnit, mSymbol.Container);
-  if (mOwner < 0) or Encloses(AUnit.Data.Symbols[mOwner].Range, mSymbol.SelectionRange.StartPos) then
+  if (mOwner < 0) or AUnit.Data.Symbols[mOwner].Range.Encloses(mSymbol.SelectionRange.StartPos) then
   begin
     Exit;
   end;
@@ -464,7 +456,7 @@ begin
   begin
     mOther := AUnit.Data.Symbols[mIndex];
     if (mIndex <> AIndex) and (mOther.Kind in cSymbolPathRoutineKinds) and SameText(mOther.Name, mSymbol.Name) and
-      SameParameters(mOther, mSymbol) and Encloses(AUnit.Data.Symbols[mOwner].Range, mOther.SelectionRange.StartPos)
+      SameParameters(mOther, mSymbol) and AUnit.Data.Symbols[mOwner].Range.Encloses(mOther.SelectionRange.StartPos)
     then
     begin
       Exit(mIndex);

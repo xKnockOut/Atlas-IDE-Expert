@@ -29,6 +29,9 @@ type
     class function AssignedParams(const AText, AName: string): TArray<string>; static;
     /// <summary>Namen aus AItems, die in AOf fehlen (ohne Groß-/Kleinschreibung).</summary>
     class function Missing(const AItems, AOf: TArray<string>): TArray<string>; static;
+    /// <summary>Position des schließenden Zeichens zum Literal oder Bezeichner, der bei AIndex mit ', ", ` oder [
+    /// beginnt (] zu [); ohne Ende Length(ASql) + 1. Verdoppelte Anführungszeichen beenden es schon.</summary>
+    class function QuotedEnd(const ASql: string; AIndex: Integer): Integer; static;
   end;
 
 implementation
@@ -184,6 +187,22 @@ begin
 end;
 
 { TSqlText }
+
+class function TSqlText.QuotedEnd(const ASql: string; AIndex: Integer): Integer;
+var
+  mClose: Char;
+begin
+  mClose := ASql[AIndex];
+  if mClose = '[' then
+  begin
+    mClose := ']';
+  end;
+  Result := AIndex + 1;
+  while (Result <= Length(ASql)) and (ASql[Result] <> mClose) do
+  begin
+    Inc(Result);
+  end;
+end;
 
 class function TSqlText.Params(const ASql: string): TArray<string>;
 var

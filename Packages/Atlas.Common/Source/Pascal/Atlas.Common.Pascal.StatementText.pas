@@ -442,9 +442,7 @@ end;
 
 class function TStatementText.Encloses(ANode: TSyntaxNode; const APosition: TTextPosition): Boolean;
 begin
-  Result := ((ANode.StartPos.Line < APosition.Line) or ((ANode.StartPos.Line = APosition.Line) and
-    (ANode.StartPos.Character <= APosition.Character))) and ((APosition.Line < ANode.EndPos.Line) or
-    ((APosition.Line = ANode.EndPos.Line) and (APosition.Character <= ANode.EndPos.Character)));
+  Result := TTextRange.Create(ANode.StartPos, ANode.EndPos).Encloses(APosition);
 end;
 
 /// <summary>Liegt A vor B (oder auf B)?</summary>

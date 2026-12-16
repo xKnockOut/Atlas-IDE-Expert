@@ -199,24 +199,8 @@ begin
 end;
 
 function TokenIndexAt(const ATokens: TArray<TPascalToken>; AOffset: Integer): Integer;
-var
-  mLow_, mHigh_, mMiddle: Integer;
 begin
-  mLow_ := 0;
-  mHigh_ := Length(ATokens);
-  while mLow_ < mHigh_ do
-  begin
-    mMiddle := (mLow_ + mHigh_) div 2;
-    if ATokens[mMiddle].Offset < AOffset then
-    begin
-      mLow_ := mMiddle + 1;
-    end
-    else
-    begin
-      mHigh_ := mMiddle;
-    end;
-  end;
-  Result := mLow_;
+  Result := TokenFrom(ATokens, AOffset);
 end;
 
 { TClassSource }

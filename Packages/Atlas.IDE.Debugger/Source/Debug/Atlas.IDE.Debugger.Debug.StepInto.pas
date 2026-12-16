@@ -74,7 +74,8 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.Json,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PascalScan;
 
 { TAtlasStepInto }
 
@@ -391,11 +392,7 @@ end;
 
 class function TAtlasStepInto.Unquote(const AValue: string): string;
 begin
-  Result := Trim(AValue);
-  if (Length(Result) >= 2) and (Result[1] = '''') and (Result[Length(Result)] = '''') then
-  begin
-    Result := Copy(Result, 2, Length(Result) - 2);
-  end;
+  Result := TPascalScan.WithoutQuotes(AValue);
 end;
 
 end.

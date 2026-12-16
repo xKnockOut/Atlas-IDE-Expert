@@ -52,21 +52,8 @@ type
 implementation
 
 uses
-  System.StrUtils;
-
-function HexValue(AChar: Char): Integer;
-begin
-  case AChar of
-    '0'..'9':
-      Result := Ord(AChar) - Ord('0');
-    'a'..'f':
-      Result := Ord(AChar) - Ord('a') + 10;
-    'A'..'F':
-      Result := Ord(AChar) - Ord('A') + 10;
-  else
-    Result := -1;
-  end;
-end;
+  System.StrUtils,
+  Atlas.Text.Chars;
 
 class function THttpWire.Decode(const AText: string; APlusIsSpace: Boolean): string;
 var
@@ -82,8 +69,8 @@ begin
     mLow := -1;
     if (AText[mIndex] = '%') and (mIndex + 2 <= Length(AText)) then
     begin
-      mHigh := HexValue(AText[mIndex + 1]);
-      mLow := HexValue(AText[mIndex + 2]);
+      mHigh := TTextChars.HexDigitValue(AText[mIndex + 1]);
+      mLow := TTextChars.HexDigitValue(AText[mIndex + 2]);
     end;
     if (mHigh >= 0) and (mLow >= 0) then
     begin

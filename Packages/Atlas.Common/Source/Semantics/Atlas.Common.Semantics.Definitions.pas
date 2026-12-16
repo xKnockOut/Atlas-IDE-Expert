@@ -63,29 +63,11 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Index.Files;
+  Atlas.Common.Index.Files,
+  Atlas.Text.Arrays;
 
 const
   cRoutineKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine];
-
-/// <summary>Gleiche Parametertypen (Groß-/Kleinschreibung egal): dieselbe Variante einer Überladung.</summary>
-function SameParams(const A, B: TArray<string>): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := Length(A) = Length(B);
-  if not Result then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to High(A) do
-  begin
-    if not SameText(A[mIndex], B[mIndex]) then
-    begin
-      Exit(False);
-    end;
-  end;
-end;
 
 function Target(const AFileName: string; const ARange, ASelectionRange: TTextRange): TDefinitionTarget;
 begin
@@ -167,7 +149,7 @@ begin
       SameText(mSymbol.Name, AResolved.Name) then
     begin
       mSame := mSame + [mSymbol];
-      if SameParams(mSymbol.ParamTypes, AParams) then
+      if TTextArrays.SameTexts(mSymbol.ParamTypes, AParams) then
       begin
         AVariant := AVariant + [mSymbol];
       end;

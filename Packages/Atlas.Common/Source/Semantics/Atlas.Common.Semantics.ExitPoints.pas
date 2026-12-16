@@ -126,9 +126,6 @@ type
       static;
     /// <summary>Vererbung der Klassen in ATree; unbekannte Klassen stammen von Exception ab.</summary>
     class function TreeClassTest(ATree: TSyntaxTree): TExitPointClassTest; static;
-    /// <summary>Name der Routine, die der Aufruf mit dem Ziel ACallee meint: einfacher Name oder Self.Name;
-    /// '' bei Aufrufen über andere Objekte.</summary>
-    class function PlainCallee(ACallee: TSyntaxNode): string; static;
     /// <summary>Klasse eines raise-Ausdrucks: EFoo.Create(…) bzw. EFoo.CreateFmt(…) → EFoo; '' sonst.</summary>
     class function RaisedClassOf(ARaise: TSyntaxNode): string; static;
   end;
@@ -383,7 +380,7 @@ begin
   end
   else
   begin
-    Result := TExitPoints.PlainCallee(CalleeOf(AStatement));
+    Result := TSyntaxNodes.FieldName(CalleeOf(AStatement));
   end;
   if (Result <> '') and (Pos('.', Result) > 0) then
   begin
@@ -1090,24 +1087,6 @@ end;
 
 { TExitPoints }
 
-class function TExitPoints.PlainCallee(ACallee: TSyntaxNode): string;
-begin
-  Result := '';
-  if ACallee = nil then
-  begin
-    Exit;
-  end;
-  if ACallee.Kind = TSyntaxKind.Identifier then
-  begin
-    Result := ACallee.Name;
-  end
-  else if (ACallee.Kind = TSyntaxKind.MemberAccess) and (ACallee.ChildCount = 1) and
-    (ACallee[0].Kind = TSyntaxKind.Identifier) and SameText(ACallee[0].Name, 'Self') then
-  begin
-    Result := ACallee.Name;
-  end;
-end;
-
 class function TExitPoints.RaisedClassOf(ARaise: TSyntaxNode): string;
 begin
   Result := RaisedClass(ARaise);
@@ -1401,7 +1380,7 @@ end;
 /// <summary>Name, unter dem ACallee in den Doku-Einträgen steht; '' ohne.</summary>
 function DocumentedName(ACallee: TSyntaxNode): string;
 begin
-  Result := TExitPoints.PlainCallee(ACallee);
+  Result := TSyntaxNodes.FieldName(ACallee);
   if (Result = '') and (ACallee <> nil) and (ACallee.Kind = TSyntaxKind.MemberAccess) then
   begin
     Result := ACallee.Name;

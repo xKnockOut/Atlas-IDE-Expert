@@ -93,8 +93,8 @@ implementation
 
 uses
   System.JSON,
-  System.Generics.Defaults,
   Atlas.Common.Configuration.Contract,
+  Atlas.Text.Arrays,
   Atlas.Text.Json;
 
 const
@@ -121,19 +121,6 @@ begin
     end;
   end;
   Result := False;
-end;
-
-procedure SortTexts(var AItems: TArray<string>);
-begin
-  TArray.Sort<string>(AItems, TComparer<string>.Construct(
-    function(const ALeft, ARight: string): Integer
-    begin
-      Result := CompareText(ALeft, ARight);
-      if Result = 0 then
-      begin
-        Result := CompareStr(ALeft, ARight);
-      end;
-    end));
 end;
 
 /// <summary>Teilt "Präfix: A, B" bzw. "Präfix: A &lt; B" am Doppelpunkt; False ohne Präfix oder Teile.</summary>
@@ -166,7 +153,7 @@ var
   mFeatures: TArray<string>;
 begin
   mFeatures := Copy(AFeatures);
-  SortTexts(mFeatures);
+  TTextArrays.SortTexts(mFeatures);
   Result := APrefix + ': ' + string.Join(', ', mFeatures);
 end;
 
@@ -746,7 +733,7 @@ begin
   finally
     mAnalysis.Free;
   end;
-  SortTexts(FFindings);
+  TTextArrays.SortTexts(FFindings);
 end;
 
 destructor TFeatureCycles.Destroy;
