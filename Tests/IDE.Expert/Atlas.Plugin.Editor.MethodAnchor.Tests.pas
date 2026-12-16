@@ -3,7 +3,8 @@
 // Tests der Verankerung an einer Methode (Lesezeichen #622, Haltepunkt-Sätze
 // #586, wandernde Haltepunkte #841): eingefügte Zeilen über der Methode,
 // verschobene Methode, Überladungen, doppelte Zeilentexte in anderen
-// Methoden, entfernte Zeile und Methode, JSON hin und zurück.
+// Methoden, entfernte Zeile und Methode, JSON hin und zurück; Follow (#3334,
+// Notizen): in der Methode bleiben, wenn die Zeile fehlt.
 
 interface
 
@@ -31,6 +32,18 @@ type
     procedure OutsideMethodUsesWholeFile;
     [Test]
     procedure JsonRoundTrip;
+    [Test]
+    procedure OfLinesMatchesText;
+    [Test]
+    procedure FollowFindsLineLikeFind;
+    /// <summary>#3334: Zeile gelöscht, Methode vorhanden: Kopfzeile plus Abstand, „Zeile geändert“.</summary>
+    [Test]
+    procedure FollowStaysInMethodWhenLineIsGone;
+    [Test]
+    procedure FollowGivesUpBeyondBodyOrWithoutMethod;
+    /// <summary>#3334: gleiche Zeile in einer anderen Überladung zählt nicht, wenn die eigene noch da ist.</summary>
+    [Test]
+    procedure FollowStaysInSameOverload;
   end;
 
 implementation
@@ -207,6 +220,92 @@ begin
   Assert.IsTrue(mRead.SameAs(mAnchor));
   mRead := TAtlasMethodAnchors.ReadFrom(nil);
   Assert.AreEqual('', mRead.Method);
+end;
+
+procedure TAtlasMethodAnchorTests.OfLinesMatchesText;
+var
+  mText, mFromLines: TAtlasMethodAnchorText;
+begin
+  mText := TAtlasMethodAnchorText.Create(cUnit);
+  mFromLines := TAtlasMethodAnchorText.OfLines(Lines(cUnit));
+  Assert.AreEqual(Length(mText.Lines), Length(mFromLines.Lines));
+  Assert.AreEqual(Length(mText.Places), Length(mFromLines.Places));
+  Assert.AreEqual(mText.Places[2].FirstLine, mFromLines.Places[2].FirstLine);
+end;
+
+/// <summary>Follow für AText; AChanged ist „Zeile geändert“.</summary>
+function Follow(const AText: string; const AAnchor: TAtlasMethodAnchor; out ALine: Integer;
+  out AChanged: Boolean): Boolean;
+begin
+  Result := TAtlasMethodAnchors.Follow(TAtlasMethodAnchorText.Create(AText), AAnchor, ALine, AChanged);
+end;
+
+procedure TAtlasMethodAnchorTests.FollowFindsLineLikeFind;
+var
+  mAnchor: TAtlasMethodAnchor;
+  mLine: Integer;
+  mChanged: Boolean;
+begin
+  mAnchor := TAtlasMethodAnchors.Capture(cUnit, 13);
+  Assert.IsTrue(Follow(cUnit, mAnchor, mLine, mChanged));
+  Assert.AreEqual(13, mLine);
+  Assert.IsFalse(mChanged);
+  Assert.IsTrue(Follow(Src.Replace('implementation' + #10, 'implementation' + #10 + TenLines), mAnchor, mLine,
+    mChanged));
+  Assert.AreEqual(23, mLine, 'Zeilen davor eingefügt');
+  Assert.IsFalse(mChanged);
+end;
+
+procedure TAtlasMethodAnchorTests.FollowStaysInMethodWhenLineIsGone;
+var
+  mAnchor: TAtlasMethodAnchor;
+  mLine: Integer;
+  mChanged: Boolean;
+begin
+  // "Pruefe;" in Speichere (Zeile 12, Abstand 2) gelöscht: Find gibt auf, Follow bleibt bei Kopfzeile + 2.
+  mAnchor := TAtlasMethodAnchors.Capture(cUnit, 12);
+  Assert.IsTrue(Follow(Src.Replace('  Pruefe;' + #10, ''), mAnchor, mLine, mChanged));
+  Assert.AreEqual(12, mLine);
+  Assert.IsTrue(mChanged, 'Zeile geändert');
+  // Umgebung umgebaut: Zeile und Nachbarn neu.
+  Assert.IsTrue(Follow(Src.Replace('  Pruefe;' + #10 + '  Schreibe;' + #10 + 'end;',
+    '  Lies;' + #10 + '  Rechne;' + #10 + '  Melde;' + #10 + 'end;'), mAnchor, mLine, mChanged));
+  Assert.AreEqual(12, mLine);
+  Assert.IsTrue(mChanged);
+end;
+
+procedure TAtlasMethodAnchorTests.FollowGivesUpBeyondBodyOrWithoutMethod;
+var
+  mAnchor: TAtlasMethodAnchor;
+  mLine: Integer;
+  mChanged: Boolean;
+begin
+  // Abstand 3 hinter dem gekürzten Rumpf (Kopf, begin, end;): verwaist statt einer sinnlosen Zeile.
+  mAnchor := TAtlasMethodAnchors.Capture(cUnit, 13);
+  Assert.IsFalse(Follow(Src.Replace('  Pruefe;' + #10 + '  Schreibe;' + #10 + 'end;' + #10 + #10 +
+    'procedure TKunde.Lade(A', 'end;' + #10 + #10 + 'procedure TKunde.Lade(A'), mAnchor, mLine, mChanged));
+  Assert.AreEqual(13, mLine, 'behält die letzte Zeile');
+  Assert.IsFalse(mChanged);
+  // Methode umbenannt und Zeile weg.
+  Assert.IsFalse(Follow(Src.Replace('TKunde.Speichere;' + #10 + 'begin' + #10 + '  Pruefe;',
+    'TKunde.Sichere;' + #10 + 'begin' + #10 + '  Lies;'), TAtlasMethodAnchors.Capture(cUnit, 12), mLine, mChanged));
+end;
+
+procedure TAtlasMethodAnchorTests.FollowStaysInSameOverload;
+var
+  mAnchor: TAtlasMethodAnchor;
+  mLine: Integer;
+  mChanged: Boolean;
+  mText: string;
+begin
+  // "Schreibe;" in Lade(string) gelöscht; Lade(Integer) hat dieselbe Zeile, die Notiz bleibt trotzdem in
+  // Lade(string) an Kopfzeile + 2.
+  mAnchor := TAtlasMethodAnchors.Capture(cUnit, 23);
+  mText := Src.Replace('string);' + #10 + 'begin' + #10 + '  Schreibe;' + #10, 'string);' + #10 + 'begin' + #10);
+  Assert.IsTrue(Follow(mText, mAnchor, mLine, mChanged));
+  Assert.AreEqual(23, mLine);
+  Assert.IsTrue(mChanged);
+  Assert.AreEqual('string', TAtlasMethodAnchors.Capture(mText, mLine).Signature);
 end;
 
 end.

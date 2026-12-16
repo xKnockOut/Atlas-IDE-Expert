@@ -129,6 +129,9 @@ type
     Due: Boolean;
     /// <summary>Beschreibung der Erinnerung („on 2026-12-24“); '' ohne.</summary>
     RemindText: string;
+    /// <summary>„Zeile geändert“ (#3334): Die Zeile fehlt, die Notiz steht in ihrer Methode an Kopfzeile plus
+    /// Abstand.</summary>
+    LineChanged: Boolean;
   end;
 
   /// <summary>Eintrag der Palette „Gehe zu Lesezeichen…“.</summary>

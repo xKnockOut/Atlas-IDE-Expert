@@ -19,9 +19,10 @@
 //     "notes": [
 //       {"id": "5f0c…", "file": "C:\\Projekte\\Kunde.pas", "line": 42,
 //        "text": "hier noch Rundung prüfen\nzweite Zeile",
+//        "method": "TKunde.Runde", "signature": "double", "offset": 2,
 //        "lineText": "Result := Round(Betrag);",
 //        "before": ["begin", "…"], "after": ["end;", "…"],
-//        "created": "…", "changed": "…", "orphaned": true,
+//        "created": "…", "changed": "…", "orphaned": true, "lineChanged": true,
 //        "remind": {"kind": "date", "value": "2026-12-24", "notBefore": "…"},
 //        "reminded": "…"}
 //     ]
@@ -29,7 +30,14 @@
 // "line" zählt ab 1 (wie im Editor). "lineText", "before" und "after" sind
 // die normierte Zeile und ihre Nachbarn (die nächste zuerst) für die
 // Verankerung (Atlas.Plugin.Editor.LineAnchor). "orphaned" steht nur bei verwaisten
-// Notizen. "remind" (#2553) steht nur bei einer Erinnerung: "kind" ist "date" (Tag als "JJJJ-MM-TT"), "issue"
+// Notizen. "method", "signature" und "offset" (#3334) stehen nur bei einer
+// Notiz im Rumpf einer Methode, wie bei Lesezeichen (Atlas.Plugin.Editor.MethodAnchor):
+// Relocate sucht zuerst die Methode, dann die Zeile darin; fehlt die Zeile,
+// bleibt die Notiz an Kopfzeile plus Abstand und trägt "lineChanged" („Zeile
+// geändert“), bis die Zeile wieder da ist oder ConfirmLine sie übernimmt.
+// Fehlt die Methode, gilt wie bisher die ganze Datei, sonst ist die Notiz
+// verwaist. Ältere Notizen bekommen die Methodenfelder beim nächsten
+// Verankern. "remind" (#2553) steht nur bei einer Erinnerung: "kind" ist "date" (Tag als "JJJJ-MM-TT"), "issue"
 // (Kennung wie im Tracker) oder "merged" (Name des Branches), "notBefore" nur nach „Später erinnern“; "reminded"
 // ist der Zeitpunkt der Meldung. Ältere Fassungen behalten beide als unbekannte Felder. Unbekannte Felder (oben
 // und je Notiz) bleiben beim Schreiben
@@ -47,6 +55,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Editor.LineAnchor,
+  Atlas.Plugin.Editor.MethodAnchor,
   Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
@@ -58,6 +67,15 @@ type
     /// <summary>Text der Notiz, ein- oder mehrzeilig (Zeilen mit #10 getrennt).</summary>
     Text: string;
     Anchor: TAtlasLineAnchor;
+    /// <summary>Methode um die Zeile (voller Name, #3334); leer außerhalb einer Methode.</summary>
+    Method: string;
+    /// <summary>Parametertypen der Methode für Überladungen.</summary>
+    Signature: string;
+    /// <summary>Abstand der Zeile zur Kopfzeile der Methode.</summary>
+    Offset: Integer;
+    /// <summary>Die Zeile fehlt in der Methode, die Notiz steht an Kopfzeile plus Abstand („Zeile geändert“).
+    /// </summary>
+    LineChanged: Boolean;
     /// <summary>UTC.</summary>
     Created: TDateTime;
     /// <summary>Letzte Änderung des Textes (UTC).</summary>
@@ -74,6 +92,8 @@ type
     Due: Boolean;
     /// <summary>Zeile, 0-basiert.</summary>
     function Line: Integer;
+    /// <summary>Anker samt Methode, wie bei Lesezeichen.</summary>
+    function MethodAnchor: TAtlasMethodAnchor;
     /// <summary>Erste nicht leere Zeile des Textes, mit „…“, wenn mehr folgt.</summary>
     function Title: string;
     /// <summary>Ansicht für Rinne und Tooltip (Vertrag).</summary>
@@ -124,6 +144,15 @@ type
     /// gelöschten Zeilen, merken geänderte Zeilen, werden verwaist bzw. wieder gefunden). True, wenn sich
     /// etwas geändert hat.</summary>
     function Relocate(const AFileName: string; const ALines: TArray<string>): Boolean;
+    /// <summary>„Zeile geändert“ bestätigen: Die Notiz gehört zur Zeile, an der sie jetzt steht. False ohne diese
+    /// Notiz.</summary>
+    function ConfirmLine(const AId: string; const ALines: TArray<string>): Boolean;
+    /// <summary>„An Cursorzeile heften“: an ALine von AFileName (Text ALines) neu verankern. False ohne diese
+    /// Notiz.</summary>
+    function PinAt(const AId, AFileName: string; const ALines: TArray<string>; ALine: Integer): Boolean;
+    /// <summary>„Nach … umziehen“: die Methode der Notiz in AFileName (Text ALines) suchen und die Notiz dorthin
+    /// verankern. False ohne diese Notiz, ohne Methode oder wenn die Methode dort fehlt.</summary>
+    function MoveTo(const AId, AFileName: string; const ALines: TArray<string>): Boolean;
     /// <summary>Die Datei fehlt: alle ihre Notizen verwaist. True, wenn sich etwas geändert hat.</summary>
     function OrphanFile(const AFileName: string): Boolean;
     /// <summary>Liste: fällige Notizen in einer Gruppe vorn, dann Dateien nach Name, darin nach Zeile; verwaiste
@@ -178,14 +207,32 @@ uses
 const
   // Bekannte Felder; alles andere bleibt beim Schreiben erhalten.
   cTopKeys: array[0..2] of string = ('format', 'project', 'notes');
-  cNoteKeys: array[0..11] of string = ('id', 'file', 'line', 'text', 'lineText', 'before', 'after', 'created',
-    'changed', 'orphaned', 'remind', 'reminded');
+  cNoteKeys: array[0..15] of string = ('id', 'file', 'line', 'text', 'lineText', 'before', 'after', 'created',
+    'changed', 'orphaned', 'remind', 'reminded', 'method', 'signature', 'offset', 'lineChanged');
 
 { TAtlasNote }
 
 function TAtlasNote.Line: Integer;
 begin
   Result := Anchor.Line;
+end;
+
+function TAtlasNote.MethodAnchor: TAtlasMethodAnchor;
+begin
+  Result := Default(TAtlasMethodAnchor);
+  Result.Method := Method;
+  Result.Signature := Signature;
+  Result.Offset := Offset;
+  Result.Anchor := Anchor;
+end;
+
+/// <summary>Anker samt Methode in ANote übernehmen.</summary>
+procedure TakeAnchor(var ANote: TAtlasNote; const AAnchor: TAtlasMethodAnchor);
+begin
+  ANote.Anchor := AAnchor.Anchor;
+  ANote.Method := AAnchor.Method;
+  ANote.Signature := AAnchor.Signature;
+  ANote.Offset := AAnchor.Offset;
 end;
 
 function TAtlasNote.View: TAtlasNoteView;
@@ -200,6 +247,7 @@ begin
   Result.Changed := Changed;
   Result.Due := Due;
   Result.RemindText := TAtlasNoteReminds.Describe(Remind);
+  Result.LineChanged := LineChanged;
 end;
 
 function TAtlasNote.Title: string;
@@ -351,7 +399,7 @@ begin
   mNote.Id := TAtlasMarkIds.NewId;
   mNote.FileName := AFileName;
   mNote.Text := AText;
-  mNote.Anchor := TAtlasLineAnchors.Capture(ALines, ALine);
+  TakeAnchor(mNote, TAtlasMethodAnchors.Capture(TAtlasMethodAnchorText.OfLines(ALines), ALine));
   mNote.Created := ANowUtc;
   mNote.Changed := ANowUtc;
   Notes := Notes + [mNote];
@@ -407,35 +455,136 @@ begin
   end;
 end;
 
+/// <summary>ANote über ihre Methode in AText wiederfinden (TAtlasMethodAnchors.Follow); False ohne.</summary>
+function Followed(var ANote: TAtlasNote; const AText: TAtlasMethodAnchorText): Boolean;
+var
+  mLine: Integer;
+  mLineChanged: Boolean;
+begin
+  Result := TAtlasMethodAnchors.Follow(AText, ANote.MethodAnchor, mLine, mLineChanged);
+  if not Result then
+  begin
+    Exit;
+  end;
+  if mLineChanged then
+  begin
+    // Zeilentext und Nachbarn behalten: Kommt die Zeile zurück (Rückgängig), findet die Notiz sie wieder.
+    ANote.Anchor.Line := mLine;
+  end
+  else
+  begin
+    // Neuen Stand merken, damit die Notiz auch weiteren Änderungen folgt.
+    TakeAnchor(ANote, TAtlasMethodAnchors.Capture(AText, mLine));
+  end;
+  ANote.LineChanged := mLineChanged;
+  ANote.Orphaned := False;
+end;
+
+/// <summary>ANote nach AText: über die Methode, sonst (Methode umbenannt) wie bisher über die ganze Datei, sonst
+/// verwaist.</summary>
+function Relocated(const ANote: TAtlasNote; const AText: TAtlasMethodAnchorText): TAtlasNote;
+var
+  mLine: Integer;
+begin
+  Result := ANote;
+  if Followed(Result, AText) then
+  begin
+    Exit;
+  end;
+  if (ANote.Method <> '') and
+    (TAtlasLineAnchors.Locate(AText.Lines, ANote.Anchor, mLine) <> TAtlasLineMatch.Orphaned) then
+  begin
+    TakeAnchor(Result, TAtlasMethodAnchors.Capture(AText, mLine));
+    Result.LineChanged := False;
+    Result.Orphaned := False;
+    Exit;
+  end;
+  Result.Orphaned := True;
+end;
+
+function SamePlace(const A, B: TAtlasNote): Boolean;
+begin
+  Result := A.MethodAnchor.SameAs(B.MethodAnchor) and (A.Orphaned = B.Orphaned) and
+    (A.LineChanged = B.LineChanged);
+end;
+
 function TAtlasNoteBook.Relocate(const AFileName: string; const ALines: TArray<string>): Boolean;
 var
-  mIndex, mLine: Integer;
-  mAnchor: TAtlasLineAnchor;
+  mIndex: Integer;
+  mText: TAtlasMethodAnchorText;
+  mReady: Boolean;
+  mNote: TAtlasNote;
 begin
   Result := False;
+  mReady := False;
+  mText := Default(TAtlasMethodAnchorText);
   for mIndex := 0 to High(Notes) do
   begin
     if not TAtlasMarkIds.SameFile(Notes[mIndex].FileName, AFileName) then
     begin
       Continue;
     end;
-    if TAtlasLineAnchors.Locate(ALines, Notes[mIndex].Anchor, mLine) = TAtlasLineMatch.Orphaned then
+    // Erst parsen, wenn die Datei Notizen hat.
+    if not mReady then
     begin
-      if not Notes[mIndex].Orphaned then
-      begin
-        Notes[mIndex].Orphaned := True;
-        Result := True;
-      end;
-      Continue;
+      mText := TAtlasMethodAnchorText.OfLines(ALines);
+      mReady := True;
     end;
-    // Gefunden: neuen Stand merken, damit die Notiz auch weiteren Änderungen folgt.
-    mAnchor := TAtlasLineAnchors.Capture(ALines, mLine);
-    if Notes[mIndex].Orphaned or not Notes[mIndex].Anchor.SameAs(mAnchor) then
+    mNote := Relocated(Notes[mIndex], mText);
+    if not SamePlace(Notes[mIndex], mNote) then
     begin
-      Notes[mIndex].Anchor := mAnchor;
-      Notes[mIndex].Orphaned := False;
+      Notes[mIndex] := mNote;
       Result := True;
     end;
+  end;
+end;
+
+function TAtlasNoteBook.ConfirmLine(const AId: string; const ALines: TArray<string>): Boolean;
+var
+  mIndex: Integer;
+begin
+  mIndex := IndexOf(AId);
+  Result := mIndex >= 0;
+  if Result then
+  begin
+    TakeAnchor(Notes[mIndex], TAtlasMethodAnchors.Capture(TAtlasMethodAnchorText.OfLines(ALines),
+      Notes[mIndex].Line));
+    Notes[mIndex].LineChanged := False;
+  end;
+end;
+
+function TAtlasNoteBook.PinAt(const AId, AFileName: string; const ALines: TArray<string>; ALine: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  mIndex := IndexOf(AId);
+  Result := mIndex >= 0;
+  if Result then
+  begin
+    Notes[mIndex].FileName := AFileName;
+    TakeAnchor(Notes[mIndex], TAtlasMethodAnchors.Capture(TAtlasMethodAnchorText.OfLines(ALines), ALine));
+    Notes[mIndex].LineChanged := False;
+    Notes[mIndex].Orphaned := False;
+  end;
+end;
+
+function TAtlasNoteBook.MoveTo(const AId, AFileName: string; const ALines: TArray<string>): Boolean;
+var
+  mIndex: Integer;
+  mNote: TAtlasNote;
+begin
+  mIndex := IndexOf(AId);
+  Result := (mIndex >= 0) and (Notes[mIndex].Method <> '');
+  if not Result then
+  begin
+    Exit;
+  end;
+  mNote := Notes[mIndex];
+  Result := Followed(mNote, TAtlasMethodAnchorText.OfLines(ALines));
+  if Result then
+  begin
+    mNote.FileName := AFileName;
+    Notes[mIndex] := mNote;
   end;
 end;
 
@@ -521,12 +670,6 @@ end;
 
 { JSON-Helfer }
 
-function TextsOf(AObject: TJSONObject; const AName: string): TArray<string>;
-begin
-  Result := Copy(TJsonRead.Strings(AObject, AName), 0, TAtlasLineAnchors.cContextLines);
-end;
-
-
 /// <summary>Nur die unbekannten Felder einer Notiz als JSON-Objekt; '' ohne.</summary>
 function ExtraOf(AObject: TJSONObject): string;
 var
@@ -590,14 +733,9 @@ begin
     Exit;
   end;
   ANote.Text := TJsonRead.Text(AObject, 'text');
-  ANote.Anchor.Line := TJsonRead.IntOr(AObject, 'line', 1) - 1;
-  if ANote.Anchor.Line < 0 then
-  begin
-    ANote.Anchor.Line := 0;
-  end;
-  ANote.Anchor.Text := TJsonRead.Text(AObject, 'lineText');
-  ANote.Anchor.Before := TextsOf(AObject, 'before');
-  ANote.Anchor.After := TextsOf(AObject, 'after');
+  // Zeile, Umfeld und Methode wie bei Lesezeichen.
+  TakeAnchor(ANote, TAtlasMethodAnchors.ReadFrom(AObject));
+  ANote.LineChanged := TJsonRead.Flag(AObject, 'lineChanged');
   ANote.Created := SummaryTimeOf(TJsonRead.Text(AObject, 'created'));
   ANote.Changed := SummaryTimeOf(TJsonRead.Text(AObject, 'changed'));
   ANote.Orphaned := TJsonRead.Flag(AObject, 'orphaned');
@@ -613,11 +751,12 @@ begin
   Result := TJSONObject.Create;
   Result.AddPair('id', ANote.Id);
   Result.AddPair('file', ANote.FileName);
-  Result.AddPair('line', TJSONNumber.Create(ANote.Line + 1));
   Result.AddPair('text', ANote.Text);
-  Result.AddPair('lineText', ANote.Anchor.Text);
-  Result.AddPair('before', TJsonBuild.Strings(ANote.Anchor.Before));
-  Result.AddPair('after', TJsonBuild.Strings(ANote.Anchor.After));
+  TAtlasMethodAnchors.AddTo(Result, ANote.MethodAnchor);
+  if ANote.LineChanged then
+  begin
+    Result.AddPair('lineChanged', TJSONBool.Create(True));
+  end;
   if ANote.Created > 0 then
   begin
     Result.AddPair('created', SummaryTimeText(ANote.Created));
