@@ -22,6 +22,7 @@ type
     /// Ersatz-Units über das Ende hinaus fest.</summary>
     destructor Destroy; override;
     procedure AddUnit(const AUnit: TUnitIndex);
+    function AddUnitUnless(const AUnit: TUnitIndex; const AKeep: TUnitKeep): Boolean;
     procedure RemoveFile(const AFileName: string);
     function FindUnit(const AUnitName: string; out AUnit: TUnitIndex): Boolean;
     procedure AddUnitAliases(const AAliases: TArray<TPair<string, string>>);
@@ -87,6 +88,11 @@ end;
 procedure TIdeIndex.AddUnit(const AUnit: TUnitIndex);
 begin
   FInner.AddUnit(AUnit);
+end;
+
+function TIdeIndex.AddUnitUnless(const AUnit: TUnitIndex; const AKeep: TUnitKeep): Boolean;
+begin
+  Result := FInner.AddUnitUnless(AUnit, AKeep);
 end;
 
 procedure TIdeIndex.RemoveFile(const AFileName: string);

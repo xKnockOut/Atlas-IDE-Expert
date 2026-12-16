@@ -29,6 +29,15 @@ type
     function ServiceParsed(const ADefines: TArray<string>; const ASearchCache: string): Integer;
     /// <summary>Defines-Schlüssel und Symbole von Shared.pas im Index, z. B. "WIN32:Nur32".</summary>
     function SharedText: string;
+    /// <summary>Baut wie ein Projekt der Gruppe mit ADefines: AFiles als Projektdateien, ASearchFiles im
+    /// Suchpfad; uses von Shared führen auf C:\G\Shared.pas.</summary>
+    procedure BuildInGroup(const AFiles, ASearchFiles, ADefines: TArray<string>);
+    /// <summary>Wie SharedText mit der Art vorne, z. B. "project WIN64:Nur64".</summary>
+    function SharedRank: string;
+    /// <summary>Zwei Projekte der Gruppe in neuem Index: eines mit WIN64 hat C:\G\Shared.pas im Suchpfad, eines
+    /// mit WIN32 erreicht sie über uses. AUsesFirst: das zweite zuerst. ANested: das andere baut, während das
+    /// erste Shared.pas liest (paralleler Aufbau ohne Scheduler). Liefert SharedRank.</summary>
+    function RankAfterGroup(AUsesFirst, ANested: Boolean): string;
   public
     [Setup]
     procedure Setup;
@@ -53,6 +62,14 @@ type
     /// WIN64 sie nicht in seinen Cache; liegt dort eine Fassung anderer Defines, ersetzt es sie.</summary>
     [Test]
     procedure WritesOnlyUnitsOfOwnDefines;
+    /// <summary>Eine Unit ist in einem Projekt Projekt-Unit (Suchpfad, WIN64), ein anderes (WIN32) erreicht sie
+    /// nur über uses: In beiden Reihenfolgen gilt die Fassung als Projekt-Unit, trotz größerem Schlüssel.</summary>
+    [Test]
+    procedure ProjectUnitOutranksReachedUnitInEitherOrder;
+    /// <summary>Dasselbe, wenn das andere Projekt die Unit liest, während das erste sie liest (wie parallele
+    /// Aufbauten in --check): Die zuletzt eingetragene Fassung verdrängt die Projekt-Unit nicht.</summary>
+    [Test]
+    procedure ProjectUnitOutranksReachedUnitWhileParsing;
   end;
 
 implementation
@@ -72,6 +89,16 @@ const
 function ResolveLib(const AUnitName: string): string;
 begin
   Result := 'C:\Lib\' + AUnitName + '.pas';
+end;
+
+/// <summary>uses von Shared führen auf die Projektdatei C:\G\Shared.pas, andere Units liegen unter C:\Lib.</summary>
+function ResolveGroup(const AUnitName: string): string;
+begin
+  if SameText(AUnitName, 'Shared') then
+  begin
+    Exit('C:\G\Shared.pas');
+  end;
+  Result := ResolveLib(AUnitName);
 end;
 
 /// <summary>Defines-Schlüssel und Symbolnamen einer Unit, z. B. "WIN32:Nur32".</summary>
@@ -237,6 +264,86 @@ begin
   FIndex := TSymbolIndex.Create;
   ServiceParsed(['WIN64'], cSearch32);
   Assert.AreEqual('WIN64', SharedKeysIn(FFileSystem, cSearch32), 'eigene Fassung ersetzt die fremde');
+end;
+
+procedure TIndexGroupDefinesTests.BuildInGroup(const AFiles, ASearchFiles, ADefines: TArray<string>);
+var
+  mBuilder: TIndexBuilder;
+begin
+  mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, ADefines, ResolveGroup);
+  try
+    mBuilder.Build(AFiles, ASearchFiles, nil, nil, nil, nil);
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+function TIndexGroupDefinesTests.SharedRank: string;
+var
+  mUnit: TUnitIndex;
+begin
+  Assert.IsTrue(FIndex.FindFile('C:\G\Shared.pas', mUnit), 'Shared.pas im Index');
+  if mUnit.Library_ then
+  begin
+    Result := 'library ' + UnitText(mUnit);
+  end
+  else
+  begin
+    Result := 'project ' + UnitText(mUnit);
+  end;
+end;
+
+function TIndexGroupDefinesTests.RankAfterGroup(AUsesFirst, ANested: Boolean): string;
+var
+  mFirst, mSecond, mSwap: TProc;
+  mArmed: Boolean;
+begin
+  FIndex := TSymbolIndex.Create;
+  mFirst :=
+    procedure
+    begin
+      BuildInGroup(nil, ['C:\G\Shared.pas'], ['WIN64']);
+    end;
+  mSecond :=
+    procedure
+    begin
+      BuildInGroup(['C:\G\App.pas'], nil, ['WIN32']);
+    end;
+  if AUsesFirst then
+  begin
+    mSwap := mFirst;
+    mFirst := mSecond;
+    mSecond := mSwap;
+  end;
+  mArmed := ANested;
+  FFiles.BeforeReadText :=
+    procedure(AFileName: string)
+    begin
+      if mArmed and SameText(AFileName, 'C:\G\Shared.pas') then
+      begin
+        mArmed := False;
+        mSecond();
+      end;
+    end;
+  mFirst();
+  if not ANested then
+  begin
+    mSecond();
+  end;
+  FFiles.BeforeReadText := nil;
+  Result := SharedRank;
+end;
+
+procedure TIndexGroupDefinesTests.ProjectUnitOutranksReachedUnitInEitherOrder;
+begin
+  Assert.AreEqual('project WIN64:Nur64', RankAfterGroup(False, False), 'Projekt zuerst');
+  Assert.AreEqual('project WIN64:Nur64', RankAfterGroup(True, False), 'uses zuerst');
+end;
+
+procedure TIndexGroupDefinesTests.ProjectUnitOutranksReachedUnitWhileParsing;
+begin
+  Assert.AreEqual('project WIN64:Nur64', RankAfterGroup(False, True), 'Projekt zuerst');
+  Assert.AreEqual('project WIN64:Nur64', RankAfterGroup(True, True), 'uses zuerst');
 end;
 
 end.

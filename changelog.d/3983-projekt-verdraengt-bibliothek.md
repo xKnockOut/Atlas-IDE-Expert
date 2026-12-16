@@ -1,0 +1,2 @@
+﻿### Behoben
+- Symbolindex: Ist eine Unit in einem Projekt der Gruppe Projekt-Unit (Projektdatei oder Suchpfad) und erreicht ein anderes Projekt sie nur über uses, hing bei parallelen Aufbauten (`--check`) von der Reihenfolge ab, welche Fassung und welche Defines im Index standen. Jetzt verdrängt die Fassung als Projekt-Unit immer die nur über uses erreichte; bei gleicher Art gilt weiter der kleinste Defines-Schlüssel (#3983)

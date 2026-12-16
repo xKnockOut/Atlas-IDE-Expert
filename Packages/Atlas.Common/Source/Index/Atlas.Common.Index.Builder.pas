@@ -31,6 +31,11 @@
 //   Threads der Aufbauten. Größere Schlüssel lesen eine aktuelle Fassung nicht
 //   neu, kleinere ersetzen sie (Supersedes). Vorher galt für Projektdateien
 //   die zuletzt, für über uses erreichte Units die zuerst gelesene Fassung.
+//   Verschiedene Art: Die Fassung als Projekt-Unit (Projektdatei oder
+//   Suchpfad) verdrängt jede Bibliotheksfassung (über uses oder aus der
+//   Bibliothek erreicht), unabhängig vom Schlüssel. Eingetragen wird mit
+//   ISymbolIndex.AddUnitUnless: Prüfen und Ersetzen sind eins, auch parallele
+//   Aufbauten ohne Scheduler (--check) enden so mit derselben Fassung.
 //   Ein Cache-Eintrag taugt nur mit dem Defines-Schlüssel dieses Aufbaus
 //   (CacheFits): Gemeinsame Such- und Bibliotheks-Caches können die Fassung
 //   eines anderen Projekts enthalten; sie bekäme sonst den Schlüssel des
@@ -153,9 +158,14 @@ type
     FUsages: Boolean;
     FOnProjectDone: TIndexStageDone;
     function WantsUsages(ALibrary: Boolean): Boolean;
-    /// <summary>Verdrängt die Fassung dieses Aufbaus AExisting aus dem Index (#3983)? Nur bei gleicher Art
-    /// (ALibrary) und mit ordinal kleinerem Defines-Schlüssel; eine Fassung ohne Schlüssel verdrängt jede.</summary>
+    /// <summary>Verdrängt die Fassung dieses Aufbaus AExisting aus dem Index (#3983)? Als Projekt-Unit jede
+    /// Bibliotheksfassung, als Bibliotheksfassung nie eine Projekt-Unit; bei gleicher Art (ALibrary) mit ordinal
+    /// kleinerem Defines-Schlüssel, eine Fassung ohne Schlüssel verdrängt jede.</summary>
     function Supersedes(const AExisting: TUnitIndex; ALibrary: Boolean): Boolean;
+    /// <summary>Trägt AUnit ein, außer der Stand derselben Datei im Index geht ihr vor (#3983): gleicher
+    /// Zeitstempel und die Fassung dieses Aufbaus verdrängt ihn nicht, bei gleicher Art nur mit ordinal kleinerem
+    /// Schlüssel. Geprüft unter der Sperre des Index, daher unabhängig von parallelen Aufbauten.</summary>
+    procedure AddVersion(const AUnit: TUnitIndex);
     /// <summary>Startpunkte der uses-Suche: alle uses im Index. Units im Index gelten als gesehen, außer eine
     /// Bibliotheksfassung, die dieser Aufbau verdrängt (#3983).</summary>
     procedure SeedReferenced(APending: TQueue<string>; ASeen: TDictionary<string, Boolean>);
@@ -639,8 +649,32 @@ end;
 
 function TIndexBuilder.Supersedes(const AExisting: TUnitIndex; ALibrary: Boolean): Boolean;
 begin
-  Result := (AExisting.Library_ = ALibrary) and ((AExisting.DefinesKey = '') or
-    (CompareStr(FDefines.KeyOf(AExisting.FileName), AExisting.DefinesKey) < 0));
+  if AExisting.Library_ <> ALibrary then
+  begin
+    Exit(not ALibrary);
+  end;
+  Result := (AExisting.DefinesKey = '') or
+    (CompareStr(FDefines.KeyOf(AExisting.FileName), AExisting.DefinesKey) < 0);
+end;
+
+procedure TIndexBuilder.AddVersion(const AUnit: TUnitIndex);
+var
+  mUnit: TUnitIndex;
+begin
+  mUnit := AUnit;
+  FIndex.AddUnitUnless(AUnit,
+    function(const AExisting: TUnitIndex): Boolean
+    begin
+      if AExisting.Stamp <> mUnit.Stamp then
+      begin
+        Exit(False);
+      end;
+      if AExisting.Library_ <> mUnit.Library_ then
+      begin
+        Exit(mUnit.Library_);
+      end;
+      Result := (AExisting.DefinesKey <> '') and (CompareStr(AExisting.DefinesKey, mUnit.DefinesKey) < 0);
+    end);
 end;
 
 function TIndexBuilder.AlreadyIndexed(const AFileName: string; AStamp: Int64; ALibrary: Boolean): Boolean;
@@ -732,7 +766,7 @@ begin
     mCached.Stamp := mStamp;
     mCached.Library_ := ALibrary;
     mCached.DefinesKey := FDefines.KeyOf(AFileName);
-    FIndex.AddUnit(mCached);
+    AddVersion(mCached);
     Inc(AResult.FromCache);
     Exit(True);
   end;
@@ -756,7 +790,7 @@ begin
   mUnit.IncludeStamps := IncludeStampsOf(FFileSystem, mUnit.Includes);
   mUnit.Library_ := ALibrary;
   mUnit.DefinesKey := FDefines.KeyOf(AFileName);
-  FIndex.AddUnit(mUnit);
+  AddVersion(mUnit);
   Inc(AResult.Parsed);
 end;
 

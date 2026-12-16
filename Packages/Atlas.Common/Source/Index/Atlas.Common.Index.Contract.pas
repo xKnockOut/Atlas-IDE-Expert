@@ -213,7 +213,8 @@ type
     /// <summary>Defines, mit denen die Unit gelesen wurde; steht auch im Cache (#3983): Ein Eintrag mit anderem
     /// Schlüssel taugt nicht (TIndexCacheMiss.Defines). Ein weiteres Projekt
     /// der Gruppe übernimmt eine Unit mit gleichem Stand und gleichem oder ordinal kleinerem Schlüssel nicht noch
-    /// einmal; ein kleinerer Schlüssel ersetzt sie (#3983, TIndexBuilder.Supersedes). '' = unbekannt, dann wird sie
+    /// einmal; ein kleinerer Schlüssel ersetzt sie (#3983, TIndexBuilder.Supersedes). Eine Fassung als
+    /// Projekt-Unit geht jeder Bibliotheksfassung vor, unabhängig vom Schlüssel. '' = unbekannt, dann wird sie
     /// neu übernommen.</summary>
     DefinesKey: string;
     /// <summary>Eingebundene Include-Dateien (#264); ändert sich eine davon, wird die Unit neu eingelesen.</summary>
@@ -276,10 +277,18 @@ type
   /// <summary>Prüffunktion für ISymbolIndex.HasSymbol.</summary>
   TSymbolMatch = reference to function(const ASymbol: TIndexSymbol): Boolean;
 
+  /// <summary>Prüffunktion für ISymbolIndex.AddUnitUnless: Bleibt der Stand AExisting gegen die neue Fassung?</summary>
+  TUnitKeep = reference to function(const AExisting: TUnitIndex): Boolean;
+
   ISymbolIndex = interface
     ['{8E3A51C4-7B29-4D6E-A0F8-2C9D41E7B635}']
     /// <summary>Fügt die Unit hinzu oder ersetzt den Stand derselben Datei.</summary>
     procedure AddUnit(const AUnit: TUnitIndex);
+    /// <summary>Wie AddUnit, außer AKeep liefert für den Stand derselben Datei im Index True; dann bleibt er
+    /// und das Ergebnis ist False. Prüfen und Ersetzen sind eins (#3983): Parallele Aufbauten mehrerer Projekte
+    /// einer Gruppe hängen so nicht davon ab, wer zuletzt einträgt. AKeep läuft unter der Sperre des Index und
+    /// darf ihn nicht ändern.</summary>
+    function AddUnitUnless(const AUnit: TUnitIndex; const AKeep: TUnitKeep): Boolean;
     procedure RemoveFile(const AFileName: string);
     /// <summary>Unit mit dem Namen AUnitName; ein Unit-Alias (WinTypes) führt auf seine Unit, wenn keine Unit
     /// so heißt.</summary>
