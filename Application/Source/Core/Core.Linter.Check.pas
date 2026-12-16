@@ -647,7 +647,7 @@ end;
 
 procedure TLinterCheck.WriteStepSummary;
 var
-  mSummaryFile, mLinkBase: string;
+  mSummaryFile, mSummary: string;
 begin
   // Nur die Treffer im Format github und nur in GitHub Actions (#1432): Die Variable nennt die Datei des Schritts.
   if (FOptions.CheckFormat <> TFindingsFormat.Github) or FOptions.SuppressionStats or FOptions.SuppressionPatterns or
@@ -655,20 +655,14 @@ begin
   begin
     Exit;
   end;
-  mSummaryFile := GetEnvironmentVariable('GITHUB_STEP_SUMMARY');
-  if mSummaryFile = '' then
+  if TCiOutput.TryStepSummary(FFiles, TLinterSettings.SourceRootOf(FOptions, FConfigRoot),
+    function(const AName: string): string
+    begin
+      Result := GetEnvironmentVariable(AName);
+    end, mSummaryFile, mSummary) then
   begin
-    Exit;
+    TLinterOutput.AppendUtf8(mSummaryFile, mSummary);
   end;
-  mLinkBase := '';
-  if (GetEnvironmentVariable('GITHUB_SERVER_URL') <> '') and (GetEnvironmentVariable('GITHUB_REPOSITORY') <> '') and
-    (GetEnvironmentVariable('GITHUB_SHA') <> '') then
-  begin
-    mLinkBase := GetEnvironmentVariable('GITHUB_SERVER_URL') + '/' + GetEnvironmentVariable('GITHUB_REPOSITORY') +
-      '/blob/' + GetEnvironmentVariable('GITHUB_SHA') + '/';
-  end;
-  TLinterOutput.AppendUtf8(mSummaryFile, TCiOutput.GithubSummary(FFiles,
-    TLinterSettings.SourceRootOf(FOptions, FConfigRoot), mLinkBase));
 end;
 
 procedure TLinterCheck.WriteIndexCoverage;

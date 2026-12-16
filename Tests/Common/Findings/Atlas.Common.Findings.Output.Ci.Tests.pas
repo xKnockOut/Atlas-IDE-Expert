@@ -29,6 +29,13 @@ type
     procedure GithubSummaryLimitsTable;
     [Test]
     procedure GithubSummaryEscapesTableCells;
+    /// <summary>Links kodieren den Pfad (Leerzeichen, Klammern); Dateien außerhalb der Wurzel ohne Link.</summary>
+    [Test]
+    procedure GithubSummaryLinkEncodesPath;
+    /// <summary>Nur mit GITHUB_STEP_SUMMARY entsteht eine Zusammenfassung; Links nur mit Server, Repository und
+    /// Commit.</summary>
+    [Test]
+    procedure GithubStepSummaryOnlyWithVariable;
     /// <summary>Abnahme #1433: Felder von GitLab Code Quality, gleicher Befund gleicher Fingerabdruck.</summary>
     [Test]
     procedure GitlabCodeQualityFields;
@@ -115,6 +122,28 @@ begin
       mStart := mStart + mFound + Length(APart) - 1;
     end;
   until mFound = 0;
+end;
+
+/// <summary>Umgebung aus "Name=Wert"-Paaren; fehlende Namen liefern ''.</summary>
+function EnvironmentOf(const APairs: TArray<string>): TEnvironmentLookup;
+var
+  mPairs: TArray<string>;
+begin
+  mPairs := APairs;
+  Result :=
+    function(const AName: string): string
+    var
+      mPair: string;
+    begin
+      Result := '';
+      for mPair in mPairs do
+      begin
+        if Copy(mPair, 1, Length(AName) + 1) = AName + '=' then
+        begin
+          Result := Copy(mPair, Length(AName) + 2, MaxInt);
+        end;
+      end;
+    end;
 end;
 
 { TFindingsOutputCiTests }
@@ -229,6 +258,40 @@ begin
   mOutput := TCiOutput.GithubSummary([MakeFile('A.pas', [
     MakeFinding('r', TRuleSeverity.Error, 0, 0, 'a|b' + #13#10 + 'c')])], cRoot, '');
   Assert.IsTrue(Contains(mOutput, 'a\|b c'), mOutput);
+end;
+
+procedure TFindingsOutputCiTests.GithubSummaryLinkEncodesPath;
+var
+  mOutside: TCheckedFile;
+  mOutput: string;
+begin
+  mOutside := MakeFile('B.pas', [MakeFinding('r', TRuleSeverity.Error, 0, 0, 'M')]);
+  mOutside.FullPath := '/anders/B.pas';
+  mOutput := TCiOutput.GithubSummary([MakeFile('Src/Mein Teil (1).pas',
+    [MakeFinding('r', TRuleSeverity.Error, 4, 0, 'M')]), mOutside], cRoot, 'https://github.com/o/r/blob/abc/');
+  Assert.IsTrue(Contains(mOutput,
+    '[Src/Mein Teil (1).pas:5](https://github.com/o/r/blob/abc/Src/Mein%20Teil%20%281%29.pas#L5)'), mOutput);
+  Assert.IsTrue(Contains(mOutput, '| B.pas:1 |'), mOutput);
+end;
+
+procedure TFindingsOutputCiTests.GithubStepSummaryOnlyWithVariable;
+var
+  mFiles: TArray<TCheckedFile>;
+  mFileName, mSummary: string;
+begin
+  mFiles := [MakeFile('Src/A.pas', [MakeFinding('regel-a', TRuleSeverity.Error, 11, 2, 'Erste')])];
+  Assert.IsFalse(TCiOutput.TryStepSummary(mFiles, cRoot, EnvironmentOf(['GITHUB_SHA=abc']), mFileName, mSummary));
+  Assert.AreEqual('', mFileName);
+  Assert.AreEqual('', mSummary);
+  Assert.IsTrue(TCiOutput.TryStepSummary(mFiles, cRoot, EnvironmentOf(['GITHUB_STEP_SUMMARY=/tmp/schritt.md',
+    'GITHUB_SERVER_URL=https://github.com', 'GITHUB_REPOSITORY=o/r', 'GITHUB_SHA=abc']), mFileName, mSummary));
+  Assert.AreEqual('/tmp/schritt.md', mFileName);
+  Assert.IsTrue(Contains(mSummary, '[Src/A.pas:12](https://github.com/o/r/blob/abc/Src/A.pas#L12)'), mSummary);
+  // Ohne Commit kein Link, die Zusammenfassung entsteht trotzdem.
+  Assert.IsTrue(TCiOutput.TryStepSummary(mFiles, cRoot, EnvironmentOf(['GITHUB_STEP_SUMMARY=/tmp/schritt.md',
+    'GITHUB_SERVER_URL=https://github.com', 'GITHUB_REPOSITORY=o/r']), mFileName, mSummary));
+  Assert.IsTrue(Contains(mSummary, '| Src/A.pas:12 |'), mSummary);
+  Assert.IsFalse(Contains(mSummary, 'https://'), mSummary);
 end;
 
 procedure TFindingsOutputCiTests.GitlabCodeQualityFields;
