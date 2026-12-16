@@ -349,6 +349,7 @@ contains
   Atlas.Common.History.TextSearch in 'Source\History\Atlas.Common.History.TextSearch.pas',
   Atlas.Common.History.TextReport in 'Source\History\Atlas.Common.History.TextReport.pas',
   Atlas.Common.History.StructuredDiff in 'Source\History\Atlas.Common.History.StructuredDiff.pas',
+  Atlas.Common.History.StructuredChanges in 'Source\History\Atlas.Common.History.StructuredChanges.pas',
   Atlas.Common.History.Commits in 'Source\History\Atlas.Common.History.Commits.pas',
   Atlas.Common.History.Service in 'Source\History\Atlas.Common.History.Service.pas',
   Atlas.Common.History.Report in 'Source\History\Atlas.Common.History.Report.pas',

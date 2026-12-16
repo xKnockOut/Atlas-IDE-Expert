@@ -1,0 +1,2 @@
+﻿### Neu
+- Strukturvergleich für den Reiter „Verlauf“, Kernbaustein ohne Anzeige: `TStructuredChangeList` (Atlas.Common) fasst den Vergleich zweier Stände einer Unit zu Zeilen zusammen – geändert mit hinzugekommenen und entfallenen Zeilen, neu, entfernt, innerhalb der Datei verschoben, in eine andere Unit desselben Commits verschoben (Rumpf gleich oder geändert) und „nur umbenannt“ mit der Zahl der Stellen; unveränderte Teile werden nur gezählt (#3954).
