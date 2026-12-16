@@ -189,14 +189,6 @@ end;
 
 { TAtlasAssistantsLogFrameTests }
 
-function EditEntry: TAtlasAssistantsLogEntry;
-begin
-  Result := TAtlasAssistantsLog.EditEntry(TAtlasAssistantsLogKind.Edited, 'C:\P\Atlas.UI.Tracker.Strings.pas', Who(''),
-    'a'#10'b'#10'c'#10'd'#10'e'#10, 'a'#10'b'#10'C'#10'D'#10'X'#10'd'#10'e'#10);
-  Result.Time := EncodeTime(10, 41, 12, 0);
-  Result.Method := 'TStrings.Load';
-end;
-
 procedure TAtlasAssistantsLogFrameTests.FrameShowsEntriesWithoutWindow;
 var
   mFrame: TAtlasAssistantsLogFrame;
@@ -206,7 +198,8 @@ begin
   try
     mCounts := Default(TAtlasAssistantsLogCounts);
     mCounts.Edits := 1;
-    mFrame.SetEntries(TArray<TAtlasAssistantsLogEntry>.Create(EditEntry), mCounts, EncodeTime(10, 38, 0, 0));
+    mFrame.SetEntries(TArray<TAtlasAssistantsLogEntry>.Create(TAtlasAssistantsLog.EditEntry(TAtlasAssistantsLogKind.Edited,
+      'C:\P\Unit1.pas', Who(''), 'a'#10, 'b'#10)), mCounts, EncodeTime(10, 38, 0, 0));
     Assert.Contains(mFrame.Header.Caption, '10:38');
     Assert.IsTrue(mFrame.Buttons[TAtlasLogButton.Session].Enabled, 'eine Änderung: Unterschied der Sitzung möglich');
     Assert.IsFalse(mFrame.Buttons[TAtlasLogButton.Revert].Enabled, 'ohne Auswahl nichts zurückzunehmen');
