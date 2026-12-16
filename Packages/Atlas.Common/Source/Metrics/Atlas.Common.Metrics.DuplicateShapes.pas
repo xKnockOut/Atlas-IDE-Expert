@@ -9,6 +9,12 @@
 //   Punkt ist ein Mitglied und bleibt;
 // - Literale werden zu ihrem Typ: Zahlen zu #n, Strings und Zeichen zu #s (aneinanderhängende als eines).
 // Aufrufe fremder Routinen, Felder, Typen und Schlüsselwörter bleiben, sonst gäbe es zu viele Fehlalarme.
+//
+// Nur eine Literal-Liste (#3989) ist keine Kopie: gleich lange Listen von Schaltern oder Beispielzeilen haben dieselbe
+// Form, aber nichts gemeinsam. Gemeint ist ein Rumpf aus genau einer Anweisung "Result := Wert" ohne Deklarationen,
+// deren Wert nur aus Literalen, Kommas, + und - besteht, entweder in [ ] oder in einem Array-Konstruktor
+// (TArray<string>.Create( )) oder ohne Klammern als Verkettung. Ein Aufruf, ein Name oder eine weitere Anweisung
+// macht daraus wieder einen gewöhnlichen Rumpf.
 
 interface
 
@@ -26,6 +32,8 @@ type
     /// <summary>Lokale Namen und Parameter in der Reihenfolge ihrer ersten Verwendung (Platzhalter $0, $1, ...), in
     /// der Schreibweise dieser Verwendung.</summary>
     Names: TArray<string>;
+    /// <summary>Der Rumpf ist nur eine Literal-Liste (Result := [..]) und gilt nicht als Kopie.</summary>
+    LiteralList: Boolean;
   end;
 
   TDuplicateShapes = record
@@ -147,6 +155,117 @@ begin
   Emit(mText);
 end;
 
+/// <summary>AText ist ein Literal oder ein Zeichen zwischen Literalen der Liste.</summary>
+function IsListItem(const AText: string): Boolean;
+begin
+  Result := (AText = cNumber) or (AText = cString) or (AText = ',') or (AText = '+') or (AText = '-');
+end;
+
+/// <summary>AParts[AFirst..ALast] sind nur Literale und Trenner, mindestens ein Literal.</summary>
+function OnlyLiterals(const AParts: TArray<string>; AFirst, ALast: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := AFirst to ALast do
+  begin
+    if not IsListItem(AParts[mIndex]) then
+    begin
+      Exit(False);
+    end;
+    Result := Result or (AParts[mIndex] = cNumber) or (AParts[mIndex] = cString);
+  end;
+end;
+
+/// <summary>AText ist ein Teil eines Typnamens wie TArray<string>.</summary>
+function IsTypePart(const AText: string): Boolean;
+begin
+  Result := (AText <> '') and (CharInSet(AText[1], ['a'..'z', '_']) or (AText = '<') or (AText = '>') or
+    (AText = '.') or (AText = ','));
+end;
+
+/// <summary>AParts[AFirst..AOpen - 1] ist "Typ.Create" vor der Klammer eines Array-Konstruktors.</summary>
+function IsConstructorHead(const AParts: TArray<string>; AFirst, AOpen: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  if (AOpen - AFirst < 3) or (AParts[AOpen - 1] <> 'create') or (AParts[AOpen - 2] <> '.') then
+  begin
+    Exit(False);
+  end;
+  for mIndex := AFirst to AOpen - 1 do
+  begin
+    if not IsTypePart(AParts[mIndex]) then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := True;
+end;
+
+/// <summary>Der Wert AParts[AFirst..ALast] ist eine Literal-Liste: [..], Typ.Create(..) oder eine Verkettung.
+/// </summary>
+function IsLiteralValue(const AParts: TArray<string>; AFirst, ALast: Integer): Boolean;
+var
+  mOpen: Integer;
+begin
+  if ALast < AFirst then
+  begin
+    Exit(False);
+  end;
+  if AParts[AFirst] = '[' then
+  begin
+    Exit((AParts[ALast] = ']') and OnlyLiterals(AParts, AFirst + 1, ALast - 1));
+  end;
+  if AParts[ALast] <> ')' then
+  begin
+    Exit(OnlyLiterals(AParts, AFirst, ALast));
+  end;
+  mOpen := AFirst;
+  while (mOpen < ALast) and (AParts[mOpen] <> '(') do
+  begin
+    Inc(mOpen);
+  end;
+  Result := IsConstructorHead(AParts, AFirst, mOpen) and OnlyLiterals(AParts, mOpen + 1, ALast - 1);
+end;
+
+const
+  cListStart = 'begin'#1'result'#1':='#1;
+
+/// <summary>Die normalisierte Form AText ist "begin Result := Literal-Liste; end;".</summary>
+function IsLiteralList(const AText: string): Boolean;
+var
+  mParts: TArray<string>;
+  mLast: Integer;
+begin
+  // Vorab billig prüfen, damit gewöhnliche Rümpfe nicht zerlegt werden.
+  if not AText.StartsWith(cListStart) then
+  begin
+    Exit(False);
+  end;
+  mParts := AText.Split([#1]);
+  mLast := High(mParts);
+  // Hinter dem letzten Trenner steht ein leerer Teil.
+  if (mLast >= 0) and (mParts[mLast] = '') then
+  begin
+    Dec(mLast);
+  end;
+  if (mLast >= 0) and (mParts[mLast] = ';') then
+  begin
+    Dec(mLast);
+  end;
+  if (mLast < 0) or (mParts[mLast] <> 'end') then
+  begin
+    Exit(False);
+  end;
+  Dec(mLast);
+  if mParts[mLast] = ';' then
+  begin
+    Dec(mLast);
+  end;
+  Result := IsLiteralValue(mParts, 3, mLast);
+end;
+
 { TDuplicateShapes }
 
 class function TDuplicateShapes.Measure(ARoutine: TSyntaxNode; const ATokens: TArray<TPascalToken>; AFirst,
@@ -167,6 +286,7 @@ begin
       end;
       Result := mWriter.Shape;
       Result.Text := mWriter.Builder.ToString;
+      Result.LiteralList := IsLiteralList(Result.Text);
     finally
       mWriter.Builder.Free;
     end;
