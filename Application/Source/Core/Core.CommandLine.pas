@@ -55,6 +55,8 @@
 //                         fehlen, aus welchem Grund, wer sie einbindet und welche Regeln deshalb schweigen;
 //                         als Markdown, mit Endung .json als JSON; ohne Datei auf stderr. Treffer und
 //                         Exit-Code bleiben unverändert.
+//   --section <s>         Abschnitt von --index-coverage: gaps (Standard) oder resolution (#3958, Auflösungsgüte
+//                         je Unit: eindeutig, unsicher und unaufgelöst aufgelöste Verwendungen mit Gründen).
 //   --index-verify <Ordner> nach der Prüfung den Symbolindex gegen die XML-Ausgabe von dcc vergleichen (#2996):
 //                         je .xml-Datei im Ordner (Delphi mit --doc bzw. DCC_OutputXMLDocumentation, siehe
 //                         Tools/Probe-CompilerXml.ps1) die Unit gleichen Namens im Index: fehlende, überzählige
@@ -264,6 +266,9 @@ type
     /// Folgen für die Regeln); IndexCoverageFile '' = auf stderr, Endung .json = JSON.</summary>
     IndexCoverage: Boolean;
     IndexCoverageFile: string;
+    /// <summary>--section (#3958): Abschnitt von --index-coverage wie angegeben; '' = gaps, resolution =
+    /// Auflösungsgüte je Unit.</summary>
+    IndexCoverageSection: string;
     /// <summary>--index-verify (#2996): Ordner mit der XML-Ausgabe von dcc (--doc); nach der Prüfung vergleicht der
     /// Lauf den Index damit; '' = nicht. IndexVerifyFile '' = Bericht auf stderr, Endung .json = JSON.</summary>
     IndexVerifyFolder: string;
@@ -740,7 +745,8 @@ begin
     StringOption('--doc-serve', @AOptions.DocServeTarget), StringOption('--doc-port', @AOptions.DocPortText),
     StringOption('--min-pattern-size', @AOptions.MinPatternSizeText),
     StringOption('--mutate', @AOptions.MutateFile), StringOption('--routine', @AOptions.MutateRoutine),
-    StringOption('--operators', @AOptions.MutateOperators), StringOption('--since', @AOptions.CheckCiSince)];
+    StringOption('--operators', @AOptions.MutateOperators), StringOption('--since', @AOptions.CheckCiSince),
+    StringOption('--section', @AOptions.IndexCoverageSection)];
   Result.Flags := [FlagOption('--log-names', @AOptions.LogNames), FlagOption('--mcp', @AOptions.Mcp),
     FlagOption('--restricted', @AOptions.Restricted), FlagOption('--clear-cache', @AOptions.ClearCache),
     FlagOption('--include-uncommitted', @AOptions.IncludeUncommitted),

@@ -1,7 +1,7 @@
 ﻿unit Core.Linter.IndexCoverage.Tests;
 
 // Tests von --index-coverage (#2993): Befehlszeile mit und ohne Datei, Bericht als Markdown und JSON nach der
-// Endung, Regeln aus dem Host, Datei schreiben, kein Index.
+// Endung, Regeln aus dem Host, Datei schreiben, kein Index. --section resolution (#3958): Auflösungsgüte je Unit.
 
 interface
 
@@ -39,6 +39,13 @@ type
     procedure WithoutIndexTheReportSaysSo;
     [Test]
     procedure WriteCreatesTheFile;
+    [Test]
+    procedure CommandLineTakesSection;
+    /// <summary>--section resolution zählt die Verwendungen der Units aus ihren Dateien.</summary>
+    [Test]
+    procedure ResolutionSectionCountsUsages;
+    [Test]
+    procedure UnknownSectionSaysSo;
   end;
 
 implementation
@@ -48,6 +55,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Coverage,
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Extractor,
   Core.CommandLine,
   Core.Linter.Host,
   Core.Linter.IndexCoverage;
@@ -157,6 +165,45 @@ begin
   TLinterIndexCoverage.Write(mOptions, FIndex, nil, Default(TServerSettings), Host);
   Assert.IsTrue(TFile.Exists(mFile), 'Ordner und Datei angelegt');
   Assert.Contains(TFile.ReadAllText(mFile), '"gaps"');
+end;
+
+procedure TLinterIndexCoverageTests.CommandLineTakesSection;
+var
+  mOptions: TCommandLineOptions;
+begin
+  mOptions := TCommandLineOptions.Parse(['--check', 'App.dproj', '--index-coverage']);
+  Assert.AreEqual('', mOptions.IndexCoverageSection);
+  mOptions := TCommandLineOptions.Parse(['--check', 'App.dproj', '--index-coverage', '--section', 'resolution']);
+  Assert.AreEqual('resolution', mOptions.IndexCoverageSection);
+  Assert.AreEqual('', mOptions.IndexCoverageFile);
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)), 'bekannte Option');
+end;
+
+procedure TLinterIndexCoverageTests.ResolutionSectionCountsUsages;
+const
+  cText = 'unit Lauf;'#10'interface'#10'implementation'#10'procedure Tu;'#10'begin'#10'  Weg;'#10'end;'#10 +
+    'end.';
+var
+  mFile, mText: string;
+  mIndex: ISymbolIndex;
+begin
+  ForceDirectories(FFolder);
+  mFile := TPath.Combine(FFolder, 'Lauf.pas');
+  TFile.WriteAllText(mFile, cText);
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cText, mFile, nil));
+  mText := Report(['--index-coverage', '--section', 'resolution'], mIndex);
+  Assert.Contains(mText, '# Resolution:');
+  Assert.Contains(mText, '`Lauf`');
+  Assert.Contains(mText, 'unknown identifier (1)');
+  Assert.Contains(Report(['--index-coverage', 'r.json', '--section', 'resolution'], mIndex),
+    '"section":"resolution"');
+end;
+
+procedure TLinterIndexCoverageTests.UnknownSectionSaysSo;
+begin
+  Assert.Contains(Report(['--index-coverage', '--section', 'fern'], FIndex), 'resolution');
+  Assert.DoesNotContain(Report(['--index-coverage', '--section', 'fern'], FIndex), 'Vcl.Fehlt');
 end;
 
 initialization

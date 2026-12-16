@@ -379,6 +379,8 @@
         <DCCReference Include="Application\Features\Editing\Editing.PromoteVariable.Protocol.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.References.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ReferenceConfidence.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ResolutionCoverage.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ResolutionCoverage.Report.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SignatureSearch.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ValueSearch.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.OutputSource.Tests.pas"/>
