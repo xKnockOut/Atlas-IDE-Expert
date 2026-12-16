@@ -68,6 +68,7 @@ uses
   System.Hash,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Checks.FindingsJson;
 
 const
@@ -186,7 +187,7 @@ end;
 
 function TFindingsCache.Save(const AFileName: string): Boolean;
 var
-  mTemp: string;
+  mError: string;
 begin
   TMonitor.Enter(FEntries);
   try
@@ -195,22 +196,13 @@ begin
     begin
       Exit;
     end;
-    // Erst vollständig daneben schreiben: Ein abgebrochener Lauf hinterlässt nie eine halbe Datei.
-    mTemp := AFileName + '.tmp';
-    try
-      ForceDirectories(ExtractFileDir(AFileName));
-      TFile.WriteAllText(mTemp, Json, TEncoding.UTF8);
-      if TFile.Exists(AFileName) then
-      begin
-        TFile.Delete(AFileName);
-      end;
-      TFile.Move(mTemp, AFileName);
+    // Über TAtomicFile: Ein abgebrochener Lauf hinterlässt nie eine halbe Datei. Ein Fehler kostet nur den
+    // Cache; der nächste Lauf prüft dann neu.
+    ForceDirectories(ExtractFileDir(AFileName));
+    Result := TAtomicFile.TryWriteBytes(AFileName, TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes(Json), mError);
+    if Result then
+    begin
       FChanged := False;
-    except
-      on EInOutError do
-        Result := False;
-      on EStreamError do
-        Result := False;
     end;
   finally
     TMonitor.Exit(FEntries);
