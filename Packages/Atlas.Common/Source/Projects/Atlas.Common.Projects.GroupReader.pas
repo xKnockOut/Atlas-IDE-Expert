@@ -126,7 +126,7 @@ begin
     mRoot := TXmlReader.Parse(AText);
   except
     on E: EXmlError do
-      raise EProjectError.CreateFmt('%s: %s', [AFileName, E.Message]);
+      Exception.RaiseOuterException(EProjectError.CreateFmt('%s: %s', [AFileName, E.Message]));
   end;
   mDirectory := TProjectPaths.DirectoryOf(AFileName);
   mFound := TList<TGroupProjMember>.Create;

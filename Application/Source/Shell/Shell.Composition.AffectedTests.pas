@@ -153,9 +153,9 @@ begin
         TCoreAffectedSources.New(mResolver, AServices.Index, DiskSourceText), mRequest, ACancellation);
     except
       on E: EAffectedTestsOff do
-        raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, E.Message);
+        Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, E.Message));
       on E: EVcsChanges do
-        raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, E.Message);
+        Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, E.Message));
     end;
   finally
     mResolver.Free;

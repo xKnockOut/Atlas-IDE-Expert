@@ -1137,8 +1137,9 @@ begin
     Result := ASource.Execute(ACommand, AArguments);
   except
     on E: EJsonRpcError do
-      raise EMcpToolError.Create(cTexts[TRefactorToolsText.CommandFailed].Fmt([ATitle, E.Message]) + sLineBreak +
-        cTexts[TRefactorToolsText.Arguments].Fmt([ExpectedForm(AParams)]));
+      Exception.RaiseOuterException(EMcpToolError.Create(
+        cTexts[TRefactorToolsText.CommandFailed].Fmt([ATitle, E.Message]) + sLineBreak +
+        cTexts[TRefactorToolsText.Arguments].Fmt([ExpectedForm(AParams)])));
   end;
 end;
 

@@ -213,7 +213,7 @@ begin
       mContext, InterfaceUses);
   except
     on E: EArgumentException do
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message);
+      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message));
   end;
   if mAnswer.GetValue('units') is TJSONArray then
   begin

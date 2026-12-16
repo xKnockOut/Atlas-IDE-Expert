@@ -123,7 +123,7 @@ begin
       QueryOf(TJSONObject(AParams), WorkingDirOf(AServices, mUri)), Now);
   except
     on E: EVcsChanges do
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, E.Message);
+      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, E.Message));
   end;
   Result := TChangedLinesReport.ToJson(mAnswer);
 end;

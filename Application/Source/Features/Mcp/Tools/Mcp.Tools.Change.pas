@@ -227,7 +227,7 @@ begin
     mResult := AContext.Hotspots.Analyze(mRequest, mVcs);
   except
     on E: EHotspots do
-      raise EMcpToolError.Create(E.Message);
+      Exception.RaiseOuterException(EMcpToolError.Create(E.Message));
   end;
   Result := HotspotText(mResult, mFormat, mSection, mLimit);
 end;

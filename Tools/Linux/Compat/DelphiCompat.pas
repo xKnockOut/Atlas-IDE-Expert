@@ -53,6 +53,9 @@ type
   TExceptionCompat = class helper for Exception
   public
     function StackTrace: string;
+    /// <summary>Delphis Exception.RaiseOuterException (#3919): FPC kennt keine InnerException, die Fassung wirft
+    /// nur AException; die gefangene Ausnahme gibt FPC beim Verlassen des Handlers frei.</summary>
+    class procedure RaiseOuterException(AException: Exception); static;
   end;
 
 // FPC bringt LastDelimiter, IsDelimiter und AnsiPos nur für AnsiString mit: Ein UnicodeString wird nach UTF-8
@@ -90,6 +93,11 @@ uses
 function TExceptionCompat.StackTrace: string;
 begin
   Result := '';
+end;
+
+class procedure TExceptionCompat.RaiseOuterException(AException: Exception);
+begin
+  raise AException;
 end;
 
 function LastDelimiter(const ADelimiters, AText: UnicodeString): Integer;

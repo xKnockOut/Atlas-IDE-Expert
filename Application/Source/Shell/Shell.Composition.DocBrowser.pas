@@ -417,7 +417,7 @@ begin
       TreeCompute(FServices, ParamsText(AParams), mProjects));
   except
     on E: EDocTreeJob do
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInternalError, E.Message);
+      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInternalError, E.Message));
   end;
   if mOutcome.State = TDocTreeState.Pending then
   begin

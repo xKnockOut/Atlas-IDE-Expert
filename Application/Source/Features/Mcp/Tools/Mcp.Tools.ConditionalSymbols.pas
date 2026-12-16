@@ -127,7 +127,7 @@ begin
   except
     on E: EProjectError do
     begin
-      raise EMcpToolError.Create(E.Message);
+      Exception.RaiseOuterException(EMcpToolError.Create(E.Message));
     end;
   end;
   if mFormat = 'json' then
