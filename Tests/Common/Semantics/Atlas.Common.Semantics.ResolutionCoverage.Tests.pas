@@ -55,6 +55,10 @@ type
     /// demselben Grund.</summary>
     [Test]
     procedure AgreesWithFindReferences;
+    /// <summary>Feldnamen einer Record-Konstante sind Felder des Record-Typs (#3984); ein Feldname, den der Record
+    /// nicht hat, bleibt unaufgelöst, auch wenn es eine gleichnamige Konstante gibt.</summary>
+    [Test]
+    procedure RecordConstantFieldsAreSure;
   end;
 
   [TestFixture]
@@ -422,6 +426,26 @@ begin
   Assert.AreEqual('inactiveBranch', ReferenceReasonIn(FResolver, FIndex, 'Speichern;'));
   Assert.AreEqual(Ord(TResolutionReason.InactiveBranch),
     Ord(HitAt(cUnitGemischt, cGemischtFile, 'Speichern').Reason));
+end;
+
+procedure TResolutionCensusTests.RecordConstantFieldsAreSure;
+const
+  cUnitTexte =
+    'unit Texte;'#10'interface'#10'type'#10 +
+    '  TText = record'#10'    De, En: string;'#10'  end;'#10 +
+    '  TArt = (Eins, Zwei);'#10 +
+    'const'#10 +
+    '  Zahl = 1;'#10 +
+    '  cTexte: array[TArt] of TText = ((De: ''a''; En: ''b''), (De: ''c''; Zahl: ''d''));'#10 +
+    'implementation'#10'end.';
+var
+  mHit: TResolutionHit;
+begin
+  mHit := HitAt(cUnitTexte, 'C:\P\Texte.pas', 'En: ''b''');
+  Assert.AreEqual(Ord(TResolutionLevel.Sure), Ord(mHit.Level));
+  mHit := HitAt(cUnitTexte, 'C:\P\Texte.pas', 'Zahl: ''d''');
+  Assert.AreEqual(Ord(TResolutionLevel.Unresolved), Ord(mHit.Level));
+  Assert.AreEqual(Ord(TResolutionReason.UnknownName), Ord(mHit.Reason));
 end;
 
 { TResolutionCoverageAnalysisTests }

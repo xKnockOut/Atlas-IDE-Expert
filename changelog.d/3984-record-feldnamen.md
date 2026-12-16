@@ -1,0 +1,2 @@
+﻿### Behoben
+- Namensauflösung: Feldnamen in typisierten Record-Konstanten wie `(De: 'Hallo'; En: 'Hello')` gelten als Felder des Record-Typs der Konstante, auch in Arrays von Records, in verschachtelten Records, hinter einem Array-Alias und bei Record-Typen aus anderen Units; vorher waren sie unbekannte Bezeichner in `get_index_coverage` mit `section=resolution`. Ein Feldname, den der Record nicht hat, bleibt unaufgelöst (#3984)

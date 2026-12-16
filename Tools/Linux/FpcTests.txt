@@ -86,6 +86,7 @@ Atlas.Common.Semantics.Impact.Tests
 Atlas.Common.Semantics.InheritedMembers.Tests
 Atlas.Common.Semantics.NameResolver.LanguageFeatures.Tests
 Atlas.Common.Semantics.NameResolver.Parts.Tests
+Atlas.Common.Semantics.NameResolver.RecordConstants.Tests
 Atlas.Common.Semantics.NameResolver.Tests
 Atlas.Common.Semantics.Namespaces.Tests
 Atlas.Common.Semantics.OwnedFields.Types.Tests
