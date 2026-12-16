@@ -6,6 +6,31 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.5.0-rc.3] - 2026-12-16
+
+### Geändert
+- Aufgaben-Zustimmung: Der Fingerabdruck einer Aufgabe umfasst auch die `files`-Masken und das Zeitlimit (Version `atlas-task-trust-2`). Wer eine erlaubte Save-Aufgabe in `atlas.json` von `*.md` auf `**` erweitert, wird neu gefragt; bisherige Zustimmungen gelten einmalig nicht mehr (#3897).
+- Fenster „Atlas-Prüfung“: Der Neuaufbau der Liste sortiert die Dateinamen einmal statt bei jedem Vergleich zweier Befunde. Bei 17000 Befunden in 1700 Dateien sinkt ein Neuaufbau von 168 auf 48 ms (gemessen unter FPC); das Fenster hält den Hauptthread während einer Projektprüfung kürzer auf.
+- Prüfung: `unused-public-member` wertet String-Literale und Formularnamen je Datei nur noch einmal aus (über das Gedächtnis der Regeln), und die Namensauflösung merkt sich, welche Units Klassenhelfer enthalten. In einem Projekt mit 800 Formularen braucht die Regel 61 % weniger Zeit, die ganze Prüfung halbiert sich; die Befunde bleiben gleich.
+
+### Behoben
+- Aufgaben-Zustimmung: Vor dem Build fragt Atlas nicht mehr modal im Compile-Ereignis. Fehlt die Zustimmung zu einer Aufgabe noch, bricht der Build mit Meldung ab, die Frage kommt nach dem Ereignis, und nach „Erlauben“ baut Atlas neu; „Nicht jetzt“ lässt die folgenden Builds ohne die Aufgabe laufen (#3896).
+- Massenkorrektur und veraltete Aufrufe: Die Änderungen weiterer Dateien werden über `TApplyEdit.MergeChanges` übernommen, das die URIs als Paare liest; fehlt `changes`, gibt es eine Ausnahme mit Meldung statt einer Zugriffsverletzung (#3898).
+- Stückliste: Indy trägt die Lizenz `MPL-1.1` statt `LicenseRef-IndyBSD OR MPL-1.1`; der `LicenseRef` war im Dokument nicht definiert, wie SPDX und CycloneDX es verlangen (#3899).
+- Neubau: Die Auswahl der zu löschenden .dcu vergleicht nicht mehr jede Datei mit allen Units des Uses-Graphen, sondern schlägt die Namen in einem Satz nach; bei Tausenden Units blieb der Hauptthread sonst spürbar stehen (#3900).
+- Atlas-Struktur: Neufüllen klappt die Zeilen mit einer Nachricht je offener Elternzeile auf statt mit Rückfragen und Meldungen des Baums je Knoten, und das Markieren der gewählten Komponente geht ohne Gang durch den ganzen Baum. Jede Nachricht im Hauptthread läuft durch die Hooks aller geladenen Module; in großen Formularen fror die IDE dabei mehrere Sekunden ein („Atlas-Struktur: Aufklappen“ 5,4 s).
+- Ereignis-Karte: Die Liste behält ihre Einträge, wenn sich ihr Aufbau nicht ändert, und setzt nur geänderte Spalten neu; die Auswahl der Ereignisse wird nur bei anderen Ereignissen neu gefüllt. Tippen im Code eines großen Formulars ließ die IDE vorher jeweils über eine Sekunde hängen.
+
+### Tests
+- Aufgaben-Zustimmung: keine Frage im Compile-Ereignis, Neubau nach „Erlauben“, offene Fragen ohne zu fragen (#3896).
+- Aufgaben-Zustimmung: Fingerabdruck ändert sich mit Masken, ihren Grenzen und dem Zeitlimit (#3897).
+- WorkspaceEdit: Zusammenführen von URIs mit Punkten und Ausnahme ohne `changes` (#3898).
+- Stückliste: Mitgeliefertes Indy ohne `LicenseRef` (#3899).
+- Neubau: Auswahl mit Unitnamen mit Punkten und 5000 Units mit Quelltext (#3900).
+- `TAtlasStructureFrameTests`: Füllen ohne `TVM_EXPAND`, Markieren ohne Gang durch den Baum (auch nach neuem Fenster); `TAtlasEventFrameTests`: gleiche Zeilen ohne Änderung an der Liste, geänderte Zeile an ihrem Platz; `TAtlasStructureTests`: Zeilen mit Kindern, Zeile nach Namen.
+- `DefaultSortComparesFileNamesLikeCompareText`: gleiche Reihenfolge wie CompareText, Groß-/Kleinschreibung egal.
+- `TPublicMemberNamesTests`: Literale und Formularnamen, Neuberechnung nur bei geändertem Text, Obergrenze.
+
 ## [2.5.0-rc.2] - 2026-12-14
 
 ### Geändert
