@@ -31,6 +31,8 @@ type
     procedure HexDigitValueBothCases;
     [Test]
     procedure StringBytesAndBom;
+    [Test]
+    procedure ReplaceAllInOrder;
   end;
 
 implementation
@@ -132,6 +134,15 @@ begin
   Assert.AreEqual(1, TTextChars.StartAfterBom('unit'));
   Assert.AreEqual(1, TTextChars.StartAfterBom(''));
   Assert.AreEqual(2, TTextChars.StartAfterBom(#$FEFF'unit'));
+end;
+
+procedure TTextCharsTests.ReplaceAllInOrder;
+begin
+  Assert.AreEqual('a%25b%0D%0Ac', TTextChars.ReplaceAll('a%b'#13#10'c', ['%', '%25', #13, '%0D', #10, '%0A']));
+  // Paare gelten nacheinander: CR LF als Ganzes vor den Einzelzeichen.
+  Assert.AreEqual('x y z', TTextChars.ReplaceAll('x'#13#10'y'#10'z', [#13#10, ' ', #13, ' ', #10, ' ']));
+  Assert.AreEqual('&amp;lt;', TTextChars.ReplaceAll('&lt;', ['&', '&amp;']));
+  Assert.AreEqual('abc', TTextChars.ReplaceAll('abc', []));
 end;
 
 initialization

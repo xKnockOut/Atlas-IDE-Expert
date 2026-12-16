@@ -38,6 +38,10 @@ type
     class function StringBytes(const AValue: string): Int64; static;
     /// <summary>Position (ab 1) des ersten Zeichens hinter einer BOM (#$FEFF) am Anfang; ohne BOM 1.</summary>
     class function StartAfterBom(const AText: string): Integer; static;
+    /// <summary>AText mit den Paaren aus APairs (Suchtext, Ersatz, Suchtext, Ersatz, …) ersetzt, jedes Paar
+    /// überall und in der gegebenen Reihenfolge; ein Ersatz kann so von einem späteren Paar erfasst
+    /// werden.</summary>
+    class function ReplaceAll(const AText: string; const APairs: array of string): string; static;
   end;
 
 implementation
@@ -50,6 +54,19 @@ const
   cStringHeaderBytes = 12;
 
 { TTextChars }
+
+class function TTextChars.ReplaceAll(const AText: string; const APairs: array of string): string;
+var
+  mIndex: Integer;
+begin
+  Result := AText;
+  mIndex := Low(APairs);
+  while mIndex < High(APairs) do
+  begin
+    Result := StringReplace(Result, APairs[mIndex], APairs[mIndex + 1], [rfReplaceAll]);
+    Inc(mIndex, 2);
+  end;
+end;
 
 class function TTextChars.IsIdentStart(AC: Char): Boolean;
 begin
