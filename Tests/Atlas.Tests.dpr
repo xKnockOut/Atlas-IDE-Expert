@@ -394,6 +394,7 @@ uses
   Atlas.Common.History.TextSearch.Tests in 'Common\History\Atlas.Common.History.TextSearch.Tests.pas',
   Atlas.Common.History.TextReport.Tests in 'Common\History\Atlas.Common.History.TextReport.Tests.pas',
   Atlas.Common.History.StructuredDiff.Tests in 'Common\History\Atlas.Common.History.StructuredDiff.Tests.pas',
+  Atlas.Common.History.StructuredChanges.Tests in 'Common\History\Atlas.Common.History.StructuredChanges.Tests.pas',
   Atlas.Common.History.CoChange.Tests in 'Common\History\Atlas.Common.History.CoChange.Tests.pas',
   Atlas.Common.History.Commits.Tests in 'Common\History\Atlas.Common.History.Commits.Tests.pas',
   Atlas.Common.History.Service.Tests in 'Common\History\Atlas.Common.History.Service.Tests.pas',

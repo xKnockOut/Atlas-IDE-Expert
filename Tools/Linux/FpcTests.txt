@@ -983,6 +983,7 @@ Atlas.Common.Hotspots.History.Tests
 Atlas.Common.Hotspots.Report.Tests
 Atlas.Common.History.Similarity.Tests
 Atlas.Common.History.StructuredDiff.Tests
+Atlas.Common.History.StructuredChanges.Tests
 Atlas.Common.History.CoChange.Tests
 Atlas.Common.History.Commits.Tests
 Atlas.Common.History.Service.Tests
