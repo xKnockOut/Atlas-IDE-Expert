@@ -107,6 +107,10 @@ type
     procedure RecordShowsMemberTable;
     [Test]
     procedure RoutineShowsRaises;
+    [Test]
+    procedure RoutineShowsEffects;
+    [Test]
+    procedure EffectsCanBeSwitchedOff;
   end;
 
 implementation
@@ -124,6 +128,7 @@ uses
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Index.DocWiki,
+  Atlas.Common.Semantics.RoutineEffects,
   Atlas.Common.Semantics.Reassigned,
   Atlas.Tests.SourceText;
 
@@ -1162,6 +1167,79 @@ begin
       mInfo := TLspHover.InfoAt(mSource, mTree, cRaisesUnit, 'C:\P\Ausloeser.pas',
         TTestSource.PositionOf(cRaisesUnit, 'Laden;', 1));
       Assert.IsTrue(mInfo.Raises.IsEmpty);
+    finally
+      mTree.Free;
+    end;
+  finally
+    mResolver.Free;
+  end;
+end;
+
+const
+  cEffectsUnit =
+    'unit Wirkung;'#10 +
+    'interface'#10 +
+    'procedure Warte;'#10 +
+    'procedure Laden;'#10 +
+    'implementation'#10 +
+    'procedure Warte;'#10 +
+    'begin'#10 +
+    '  Sleep(10);'#10 +
+    'end;'#10 +
+    'procedure Laden;'#10 +
+    'begin'#10 +
+    '  Warte;'#10 +
+    'end;'#10 +
+    'end.';
+
+procedure TLspHoverTests.RoutineShowsEffects;
+var
+  mInfo: THoverInfo;
+  mSite: TEffectSite;
+  mJson: TJSONObject;
+begin
+  // Wirkungen (#3928) an der Deklaration: blockiert über Warte → Sleep, Link zur Stelle.
+  mInfo := TextInfoAt(cEffectsUnit, 'C:\P\Wirkung.pas', 'Laden;', 1);
+  Assert.IsTrue(mInfo.Effects.Find(TEffectKind.Wait, mSite));
+  Assert.AreEqual('Warte', string.Join(',', mSite.Path));
+  Assert.AreEqual(TTestSource.LineOf(cEffectsUnit, 'Sleep(10)'), mSite.Line);
+  Assert.IsTrue(Pos('Warte → Sleep', mInfo.ToMarkdown) > 0, mInfo.ToMarkdown);
+  Assert.IsTrue(Pos('Wirkung.pas:8](', mInfo.ToMarkdown) > 0, mInfo.ToMarkdown);
+  Assert.IsTrue(Pos('Warte → Sleep', mInfo.ToPlainText) > 0, mInfo.ToPlainText);
+  mJson := mInfo.ToAtlasJson;
+  try
+    Assert.IsNotNull(mJson.GetValue('effects'));
+  finally
+    mJson.Free;
+  end;
+  // Am Aufruf: dieselbe Zeile für die aufgerufene Routine.
+  mInfo := TextInfoAt(cEffectsUnit, 'C:\P\Wirkung.pas', 'Warte;', 3);
+  Assert.IsTrue(mInfo.Effects.Find(TEffectKind.Wait, mSite));
+  Assert.AreEqual(0, Integer(Length(mSite.Path)));
+end;
+
+procedure TLspHoverTests.EffectsCanBeSwitchedOff;
+var
+  mInfo: THoverInfo;
+  mSource: THoverSource;
+  mIndex: ISymbolIndex;
+  mResolver: TNameResolver;
+  mTree: TSyntaxTree;
+begin
+  // hints.effects aus: keine Zeile.
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cEffectsUnit, 'C:\P\Wirkung.pas', nil));
+  mResolver := TNameResolver.Create(mIndex);
+  try
+    mTree := TPascalParser.Parse(cEffectsUnit);
+    try
+      mSource := THoverSource.Create(mResolver, mIndex, nil);
+      Assert.IsTrue(mSource.Effects);
+      mSource.Effects := False;
+      mInfo := TLspHover.InfoAt(mSource, mTree, cEffectsUnit, 'C:\P\Wirkung.pas',
+        TTestSource.PositionOf(cEffectsUnit, 'Laden;', 1));
+      Assert.IsTrue(mInfo.Effects.IsEmpty);
+      Assert.IsFalse(Pos('Sleep', mInfo.ToMarkdown) > 0, mInfo.ToMarkdown);
     finally
       mTree.Free;
     end;

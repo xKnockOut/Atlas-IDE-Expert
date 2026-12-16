@@ -31,6 +31,10 @@
 //
 // Über einem Unit-Namen (#1921) kommt der Inhalt der Unit dazu, ausgewählt nach
 // hints.unitContents (Lsp.Hover.UnitContents).
+//
+// Über Routinen (Deklaration und Aufruf) nennt die Zeile „Wirkungen: …“ (#3928, hints.effects), ob die
+// Routine blockiert, auf die VCL zugreift oder Threads startet, mit Link zur ersten Stelle
+// (Atlas.Common.Semantics.EffectAnalysis); die Rümpfe hält FEffectCache über Anfragen hinweg.
 
 interface
 
@@ -79,6 +83,8 @@ type
     FMarkdown: Boolean;
     /// <summary>Rümpfe für „Kann auslösen“ (#2598) über Anfragen hinweg.</summary>
     FRaiseCache: TRaiseCache;
+    /// <summary>Rümpfe für „Wirkungen“ (#3928) über Anfragen hinweg.</summary>
+    FEffectCache: THoverEffectCache;
     function HandleHover(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
     function OpenTree(const AUri: string; const ACancellation: IPascalCancellation; out AText: string;
       out AShared: ISharedSyntaxTree; out AOwnTree: TSyntaxTree): TSyntaxTree;
@@ -238,6 +244,7 @@ begin
   FEnsureUnit := AEnsureUnit;
   FMarkdown := True;
   FRaiseCache := TRaiseCache.Create;
+  FEffectCache := THoverEffectCache.Create;
 end;
 
 constructor TLspHover.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
@@ -248,6 +255,7 @@ end;
 
 destructor TLspHover.Destroy;
 begin
+  FEffectCache.Free;
   FRaiseCache.Free;
   inherited Destroy;
 end;
@@ -401,8 +409,10 @@ begin
       mSource.TypeMembers := mHints.TypeMembers;
       mSource.Raises := mHints.Raises;
       mSource.RaisesDepth := mHints.RaisesDepth;
+      mSource.Effects := mHints.Effects;
     end;
     mSource.RaiseCache := FRaiseCache;
+    mSource.EffectCache := FEffectCache;
     Result := InfoAt(mSource, ATree, AText, TDocumentUris.ToPath(AUri),
       APosition, ADelphiVersion);
     // Wie oft der Name geschrieben wird, für die Unterstreichung im Plugin (#712).

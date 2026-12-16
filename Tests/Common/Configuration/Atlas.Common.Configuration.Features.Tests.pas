@@ -231,6 +231,11 @@ begin
   mSettings := Parse('{"hints": {"raisesDepth": 9}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.AreEqual(3, mSettings.Hints.RaisesDepth);
+  // Wirkungen im Hover (#3928): Vorgabe an, abschaltbar.
+  Assert.IsTrue(Parse('{}', mIssues).Hints.Effects);
+  mSettings := Parse('{"hints": {"effects": false}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsFalse(mSettings.Hints.Effects);
 end;
 procedure TConfigurationFeatureTests.ReadsMcpDisabledTools;
 var

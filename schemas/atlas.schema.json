@@ -3745,6 +3745,14 @@
           "x-control": "Zahlenfeld",
           "x-issue": "#2598"
         },
+        "effects": {
+          "type": "boolean",
+          "default": true,
+          "description": "Zeile „Wirkungen: …“ im Hover über Routinen (Deklaration und Aufruf, #3928): blockiert (Datei-IO, Netz, Prozess, Warten) mit dem kürzesten Weg über die aufgerufenen Routinen, VCL-Zugriff bzw. kein VCL, startet Threads, wirft (aus „Kann auslösen“), darunter ein Link zur ersten Stelle. Bekannte Aufrufe der Bibliothek kommen aus einer festen Liste (TFile.*, Sleep, THTTPClient.*, TTask.Run …), VCL-Zugriff aus Units Vcl.* und FMX.*. Code in anonymen Methoden zählt nicht; virtuelle Aufrufe und Methodenzeiger werden nicht geraten, dann steht „unvollständig“. Aus: keine Zeile.",
+          "x-description-en": "Line “Effects: …” in hover over routines (declaration and call, #3928): blocks (file I/O, network, process, waiting) with the shortest path through the called routines, VCL access or no VCL, starts threads, raises (from “Can raise”), below it a link to the first site. Known library calls come from a fixed list (TFile.*, Sleep, THTTPClient.*, TTask.Run …), VCL access from units Vcl.* and FMX.*. Code in anonymous methods does not count; virtual calls and method pointers are not guessed, then “incomplete” is shown. Off: no line.",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#3928"
+        },
         "rationaleMarkers": {
           "type": "array",
           "items": {

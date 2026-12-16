@@ -42,6 +42,8 @@ type
     /// <summary>#2426: Doku nur über dem Rumpf mit Herkunft; hints.xmlDocAtBody aus: ohne.</summary>
     [Test]
     procedure DeclarationShowsBodyDoc;
+    [Test]
+    procedure DeclarationShowsEffects;
     /// <summary>#2426: Doku an Deklaration und Rumpf: der Rumpf erscheint als Anmerkung zur Umsetzung.</summary>
     [Test]
     procedure DeclarationShowsImplementationNote;
@@ -470,6 +472,53 @@ begin
     mText := mTools.Declaration('TRechner.Rechne');
     Assert.DoesNotContain(mText, 'Rechnet am Rumpf.');
     Assert.DoesNotContain(mText, 'Doku am Rumpf');
+  finally
+    mTools.Free;
+  end;
+end;
+
+procedure TMcpIndexToolsTests.DeclarationShowsEffects;
+const
+  cFile = 'C:\P\Wirkung.pas';
+  cUnit =
+    'unit Wirkung;'#10 +
+    'interface'#10 +
+    'procedure Warte;'#10 +
+    'procedure Laden;'#10 +
+    'implementation'#10 +
+    'procedure Warte;'#10 +
+    'begin'#10 +
+    '  Sleep(10);'#10 +
+    'end;'#10 +
+    'procedure Laden;'#10 +
+    'begin'#10 +
+    '  Warte;'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mIndex: ISymbolIndex;
+  mTools: TMcpIndexTools;
+  mText: string;
+begin
+  // Wirkungen (#3928) auch für Assistenten: Zeile mit Weg und erster Stelle unter der Deklaration.
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cUnit, cFile, nil));
+  mTools := TMcpIndexTools.Create(mIndex,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := cUnit;
+      Result := SameText(AFileName, cFile);
+    end);
+  try
+    mText := mTools.Declaration('Laden');
+    Assert.Contains(mText, 'Warte → Sleep');
+    Assert.Contains(mText, 'Wirkung.pas:8');
+    mTools.EffectsFunc :=
+      function: Boolean
+      begin
+        Result := False;
+      end;
+    Assert.DoesNotContain(mTools.Declaration('Laden'), 'Sleep');
   finally
     mTools.Free;
   end;

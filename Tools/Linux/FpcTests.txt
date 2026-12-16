@@ -1519,8 +1519,11 @@ Atlas.Common.Pascal.FlowSignatures.Tests
 Atlas.Common.Semantics.ComponentRoots.Tests
 Atlas.Common.Semantics.ExitPoints.Tests
 Atlas.Common.Semantics.KnownRaises.Tests
+Atlas.Common.Semantics.RoutineBodies.Tests
 Atlas.Common.Semantics.RaisedExceptions.Tests
 Atlas.Common.Semantics.RaiseAnalysis.Tests
+Atlas.Common.Semantics.RoutineEffects.Tests
+Atlas.Common.Semantics.EffectAnalysis.Tests
 Atlas.Common.Semantics.ExpressionTypes.Operators.Tests
 Atlas.Common.Semantics.ExpressionTypes.RecordSizes.Tests
 Atlas.Common.Semantics.FreeRoutineMembers.Tests

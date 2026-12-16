@@ -218,6 +218,9 @@ type
     /// </summary>
     Raises: Boolean;
     RaisesDepth: Integer;
+    /// <summary>Hover über Routinen (#3928): Zeile „Wirkungen: …“ (blockiert, VCL-Zugriff, Threads, Ausnahmen) mit
+    /// der ersten Stelle.</summary>
+    Effects: Boolean;
     /// <summary>Marken der Begründungen; nil = Vorgabe (TRationale.DefaultMarkers).</summary>
     RationaleMarkers: TArray<string>;
     /// <summary>Ordner der Architekturentscheidungen für ADR-Verweise, relativ zum Projekt; '' = Vorgabe
@@ -1371,6 +1374,7 @@ begin
   Result.TypeMembers := True;
   Result.Raises := True;
   Result.RaisesDepth := cDefaultRaisesDepth;
+  Result.Effects := True;
   Result.RationaleMarkers := nil;
   Result.AdrFolder := '';
 end;
