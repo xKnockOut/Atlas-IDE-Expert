@@ -810,6 +810,17 @@ Atlas.Common.Documents.Contract.Tests
 Atlas.Common.Documents.FileBatch.Tests
 Atlas.Common.Documents.AtomicFile.Tests
 Atlas.Linux.Documents.AtomicReplace.Tests
+Atlas.Linux.Compiler.Adapters.ProcessRunner.Tests
+Atlas.Linux.Console.StdStreams.Tests
+Atlas.Linux.Diagnostics.DebugOutput.Tests
+Atlas.Linux.Diagnostics.ProcessInfo.Tests
+Atlas.Linux.Diagnostics.StackTrace.Tests
+Atlas.Linux.Documents.FileWatcher.Tests
+Atlas.Linux.Documents.PathCanonicalizer.Tests
+Atlas.Linux.Http.Adapters.Listener.Tests
+Atlas.Linux.Process.Instances.Tests
+Atlas.Linux.Process.ParentWatcher.Tests
+Atlas.Linux.Projects.Adapters.DelphiInstallation.Tests
 Atlas.Common.Documents.TextDocument.Tests
 Atlas.Common.Documents.TextChanges.Tests
 Atlas.Common.Documents.ConflictMarkers.Tests
