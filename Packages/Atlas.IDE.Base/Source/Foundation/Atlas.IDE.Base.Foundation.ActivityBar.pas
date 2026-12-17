@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Base.Foundation.ActivityBar;
-
-// Vertrag zwischen Modulen (#3055, Modulregeln 2, 3, 4 und 6): Einträge der Aktivitätsleisten links und rechts am
-// IDE-Hauptfenster. Ein Modul stellt je Fenster ein IAtlasActivityItem über seinen Scope bereit (Search,
-// Versionsverwaltung, Tests …); Base stellt so die Fenster der IDE und die eigenen bereit. Die Leisten hören auf
-// die Registry: Ein neuer Beitrag erscheint, ein zurückgezogener verschwindet sofort, danach ruft die Leiste nichts
-// mehr am Modul. Seite und Reihenfolge legt der Nutzer fest (ui.activityBar.items), je Kontext (Designer, Editor,
-// Debugger) für sich; Info nennt nur die Vorgabe, HiddenIn die Kontexte, in denen der Eintrag ohne Wahl des Nutzers
-// ausgeblendet ist (so zeigt ein Modul ein Fenster nur im Designer bzw. nur beim Debuggen, ohne dass Base es kennt).
-// Die Leiste fragt IsShown und Badge in ihrem Takt (300 ms): beide müssen billig sein und dürfen nichts anlegen.
-// Seite und Klickverhalten stehen im Contract des Plugin-Features ActivityBar, mit dem Belegung und Klickentscheidung
-// rechnen (Atlas.Plugin.ActivityBar.Layout sieht keine Foundation); hier stehen sie als Alias, damit ein Modul nur
-// gegen diese Unit baut. Nur Interfaces, Records und Enums, kein Code und kein Framework. Alle Aufrufe im
-// Hauptthread.
+﻿/// <summary>Vertrag zwischen Modulen: Einträge der Aktivitätsleisten links und rechts am IDE-Hauptfenster.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#3055, Modulregeln 2, 3, 4 und 6): Einträge der Aktivitätsleisten links und rechts am
+/// IDE-Hauptfenster. Ein Modul stellt je Fenster ein IAtlasActivityItem über seinen Scope bereit (Search,
+/// Versionsverwaltung, Tests …); Base stellt so die Fenster der IDE und die eigenen bereit. Die Leisten hören auf
+/// die Registry: Ein neuer Beitrag erscheint, ein zurückgezogener verschwindet sofort, danach ruft die Leiste nichts
+/// mehr am Modul. Seite und Reihenfolge legt der Nutzer fest (ui.activityBar.items), je Kontext (Designer, Editor,
+/// Debugger) für sich; Info nennt nur die Vorgabe, HiddenIn die Kontexte, in denen der Eintrag ohne Wahl des Nutzers
+/// ausgeblendet ist (so zeigt ein Modul ein Fenster nur im Designer bzw. nur beim Debuggen, ohne dass Base es kennt).
+/// Die Leiste fragt IsShown und Badge in ihrem Takt (300 ms): beide müssen billig sein und dürfen nichts anlegen.
+/// Seite und Klickverhalten stehen im Contract des Plugin-Features ActivityBar, mit dem Belegung und Klickentscheidung
+/// rechnen (Atlas.Plugin.ActivityBar.Layout sieht keine Foundation); hier stehen sie als Alias, damit ein Modul nur
+/// gegen diese Unit baut. Nur Interfaces, Records und Enums, kein Code und kein Framework. Alle Aufrufe im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Base.Foundation.ActivityBar;
 
 interface
 
@@ -45,6 +46,7 @@ type
 
   /// <summary>Ein Fenster als Eintrag einer Aktivitätsleiste.</summary>
   IAtlasActivityItem = interface
+    /// <summary>Beschreibung des Eintrags: Kennung, Bild, Beschriftung und Vorgabe für Seite und Reihenfolge.</summary>
     ['{0B9E7C41-6A2D-4F58-93C1-E47D2A85B6F3}']
     function Info: TAtlasActivityItemInfo;
     /// <summary>Wirklich zu sehen: Fenster und alle Gastgeber sichtbar, Reiterseite aktiv, nicht eingeklappt.

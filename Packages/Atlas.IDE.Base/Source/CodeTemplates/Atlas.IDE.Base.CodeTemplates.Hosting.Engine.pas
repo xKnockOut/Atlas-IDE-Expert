@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Base.CodeTemplates.Hosting.Engine;
-
-// Skript-Engine „atlas“ für die Code-Vorlagen der IDE (#2656). Eine Vorlage mit
-//   <script language="atlas" onenter="true">issue := atlas.issue; issueTitle := atlas.issueTitle</script>
-// lässt die IDE beim Einsetzen hier ausführen: Die Engine reicht den Text des Skripts an den Anbieter von
-// IAtlasCodeTemplateScripts (Modul Editor) und setzt die Werte in die gleichnamigen Platzhalter der Vorlage.
-// - Angemeldet wird einmal je Sitzung der IDE und nur mit editor.templateScripts. Die IDE kennt kein Abmelden: Beim
-//   Abbau vergisst die Engine ihren Anbieter und tut danach nichts mehr, die Vorlage läuft als Text weiter.
-// - Ohne Anbieter, mit editor.templateScripts aus oder bei einem Fehler setzt sie nichts und bricht die Vorlage nicht
-//   ab (Cancel bleibt False). Fehler landen im Protokoll, nie als Meldung.
-// Nur im Hauptthread.
+﻿/// <summary>Skript-Engine „atlas“ für die Code-Vorlagen der IDE: reicht den Skripttext an die Anbieter der
+/// Vorlagenskripte.</summary>
+/// <remarks>
+/// Skript-Engine „atlas“ für die Code-Vorlagen der IDE (#2656). Eine Vorlage mit
+///   &lt;script language="atlas" onenter="true"&gt;issue := atlas.issue; issueTitle := atlas.issueTitle&lt;/script&gt;
+/// lässt die IDE beim Einsetzen hier ausführen: Die Engine reicht den Text des Skripts an den Anbieter von
+/// IAtlasCodeTemplateScripts (Modul Editor) und setzt die Werte in die gleichnamigen Platzhalter der Vorlage.
+/// - Angemeldet wird einmal je Sitzung der IDE und nur mit editor.templateScripts. Die IDE kennt kein Abmelden: Beim
+///   Abbau vergisst die Engine ihren Anbieter und tut danach nichts mehr, die Vorlage läuft als Text weiter.
+/// - Ohne Anbieter, mit editor.templateScripts aus oder bei einem Fehler setzt sie nichts und bricht die Vorlage nicht
+///   ab (Cancel bleibt False). Fehler landen im Protokoll, nie als Meldung.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.CodeTemplates.Hosting.Engine;
 
 interface
 
@@ -34,6 +36,7 @@ type
     class procedure Start(const AScripts: TAtlasCodeTemplateScriptsFunc); static;
     /// <summary>Anbieter vergessen; die angemeldete Engine tut danach nichts mehr.</summary>
     class procedure Stop; static;
+    /// <summary>True, solange die Engine bei der IDE angemeldet ist.</summary>
     class function Started: Boolean; static;
     /// <summary>Ist die Engine in dieser Sitzung bei der IDE angemeldet?</summary>
     class function Registered: Boolean; static;

@@ -1,45 +1,47 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.KeyMap;
-
-// Tastenkürzel-Übersicht mit Konflikterkennung (#520) in der IDE:
-// - Collect sammelt alle Belegungen: Aktionen aus INTAServices.ActionList
-//   (Taste und Zweittasten, Herkunft über das Modul des OnExecute-Handlers bzw.
-//   des Besitzers: Ordner der IDE = IDE, Atlas-Package = Atlas, sonst die
-//   Erweiterung mit ihrem Package-Namen), die Tasten von Atlas
-//   (TAtlasKeyEntry.AllFromSettings) und Tastaturbelegungen des Editors über
-//   IOTAKeyboardServices.LookupKeyBinding, soweit auslesbar: Die IDE nennt je
-//   Taste nur die wirksame Belegung und deren Modul, keinen Befehlsnamen.
-//   Abgefragt werden die Tasten aller Einträge, die bekannten Editor-Tasten
-//   (#494) und alle Kombinationen mit Strg oder Alt sowie F1–F12.
-//   TAtlasKeyMap.Analyze wertet aus.
-// - Fenster „Atlas – Tastenkürzel“ (nicht modal) aus Menü Atlas ›
-//   „Tastenkürzel-Übersicht…“ und Befehlspalette (keys.overview, Befehl
-//   Atlas.KeyOverview); Export als HTML nach
-//   %LOCALAPPDATA%\Atlas\Tastenkuerzel.html, geöffnet im Browser.
-// - Beim Start (keys.startupCheck) prüft Atlas nach StartDelayMs seine eigenen
-//   Tasten und meldet jeden Konflikt einmal in der Meldungsansicht, mit Verweis
-//   auf Übersicht und Einstellungen; was #494 beim Belegen schon gemeldet hat,
-//   nicht noch einmal. Nach Package-Änderungen prüft es erneut, einmal für alle Module.
-// - Gemeinsame Quelle für die Einrichtung (#625, SetupKeys), die Taste eines
-//   Atlas-Befehls in der Befehlspalette (#502, AtlasShortCuts) und spätere
-//   Einstiege (#600 Tastenkürzel-Tipps, #766 Knopf auf der Willkommensseite:
-//   ShowWindow mit Suchtext).
-// - Spalte „Selten per Tastatur“ (#600): Collect übernimmt je Zeile die Zählung
-//   der Tastenkürzel-Tipps (TAtlasIdeCommandUsage.UsageOf), Aktionen über ihren
-//   Namen, Atlas-Tasten über den Befehl der Palette.
-// - Abgeschaltete Funktionen (TAtlasKeyEntry.Disabled, etwa #775 aus oder
-//   „Units suchen“ aus) bekommen keine Zeile und sind kein Konflikt.
-// - Strg+F12 (#777): Die IDE-Aktion „Units“, an die sich „Units suchen“ hängt
-//   (das Modul Suche meldet sie über IAtlasTakenActions, #1455), erscheint bei unitSearch.enabled und
-//   unitSearch.replaceIdeDialog als Atlas-Zeile mit ihren echten Tasten, sonst
-//   als Aktion der IDE (ihr Handler liegt dann zwar in Atlas, ruft aber nur
-//   den Dialog der IDE).
-// - Tasten für alle Palettenbefehle (#2938): Collect zeigt die frei
-//   zugewiesenen Tasten (keys.commands) als Atlas-Zeilen, das Fenster mit
-//   „Auch Befehle ohne Taste“ dazu die Atlas-Befehle der Palette ohne Taste.
-//   „Zuweisen …“ öffnet TAtlasKeyAssignDialog, schreibt die Taste über
-//   TAtlasKeyMap.Assign in die gespeicherten Einstellungen (Befehle mit eigener
-//   Einstellung dorthin, die übrigen nach keys.commands) und liest neu ein;
-//   das Speichern belegt die Tasten neu.
+﻿/// <summary>Tastenkürzel-Übersicht mit Konflikterkennung in der IDE: sammelt alle Belegungen und zeigt sie im
+/// Fenster.</summary>
+/// <remarks>
+/// Tastenkürzel-Übersicht mit Konflikterkennung (#520) in der IDE:
+/// - Collect sammelt alle Belegungen: Aktionen aus INTAServices.ActionList
+///   (Taste und Zweittasten, Herkunft über das Modul des OnExecute-Handlers bzw.
+///   des Besitzers: Ordner der IDE = IDE, Atlas-Package = Atlas, sonst die
+///   Erweiterung mit ihrem Package-Namen), die Tasten von Atlas
+///   (TAtlasKeyEntry.AllFromSettings) und Tastaturbelegungen des Editors über
+///   IOTAKeyboardServices.LookupKeyBinding, soweit auslesbar: Die IDE nennt je
+///   Taste nur die wirksame Belegung und deren Modul, keinen Befehlsnamen.
+///   Abgefragt werden die Tasten aller Einträge, die bekannten Editor-Tasten
+///   (#494) und alle Kombinationen mit Strg oder Alt sowie F1–F12.
+///   TAtlasKeyMap.Analyze wertet aus.
+/// - Fenster „Atlas – Tastenkürzel“ (nicht modal) aus Menü Atlas ›
+///   „Tastenkürzel-Übersicht…“ und Befehlspalette (keys.overview, Befehl
+///   Atlas.KeyOverview); Export als HTML nach
+///   %LOCALAPPDATA%\Atlas\Tastenkuerzel.html, geöffnet im Browser.
+/// - Beim Start (keys.startupCheck) prüft Atlas nach StartDelayMs seine eigenen
+///   Tasten und meldet jeden Konflikt einmal in der Meldungsansicht, mit Verweis
+///   auf Übersicht und Einstellungen; was #494 beim Belegen schon gemeldet hat,
+///   nicht noch einmal. Nach Package-Änderungen prüft es erneut, einmal für alle Module.
+/// - Gemeinsame Quelle für die Einrichtung (#625, SetupKeys), die Taste eines
+///   Atlas-Befehls in der Befehlspalette (#502, AtlasShortCuts) und spätere
+///   Einstiege (#600 Tastenkürzel-Tipps, #766 Knopf auf der Willkommensseite:
+///   ShowWindow mit Suchtext).
+/// - Spalte „Selten per Tastatur“ (#600): Collect übernimmt je Zeile die Zählung
+///   der Tastenkürzel-Tipps (TAtlasIdeCommandUsage.UsageOf), Aktionen über ihren
+///   Namen, Atlas-Tasten über den Befehl der Palette.
+/// - Abgeschaltete Funktionen (TAtlasKeyEntry.Disabled, etwa #775 aus oder
+///   „Units suchen“ aus) bekommen keine Zeile und sind kein Konflikt.
+/// - Strg+F12 (#777): Die IDE-Aktion „Units“, an die sich „Units suchen“ hängt
+///   (das Modul Suche meldet sie über IAtlasTakenActions, #1455), erscheint bei unitSearch.enabled und
+///   unitSearch.replaceIdeDialog als Atlas-Zeile mit ihren echten Tasten, sonst
+///   als Aktion der IDE (ihr Handler liegt dann zwar in Atlas, ruft aber nur
+///   den Dialog der IDE).
+/// - Tasten für alle Palettenbefehle (#2938): Collect zeigt die frei
+///   zugewiesenen Tasten (keys.commands) als Atlas-Zeilen, das Fenster mit
+///   „Auch Befehle ohne Taste“ dazu die Atlas-Befehle der Palette ohne Taste.
+///   „Zuweisen …“ öffnet TAtlasKeyAssignDialog, schreibt die Taste über
+///   TAtlasKeyMap.Assign in die gespeicherten Einstellungen (Befehle mit eigener
+///   Einstellung dorthin, die übrigen nach keys.commands) und liest neu ein;
+///   das Speichern belegt die Tasten neu.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.KeyMap;
 
 interface
 
@@ -64,13 +66,18 @@ type
   private
     FWindow: TAtlasKeyMapWindow;
     FTimer: TTimer;
+    /// <summary>Zeitgeber abgelaufen: liest die Belegungen neu ein.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Sammelt die Belegungen neu und zeigt sie samt der Befehle ohne Taste im Fenster.</summary>
     procedure Refresh;
+    /// <summary>Exportiert die gezeigte Liste als HTML-Datei und öffnet sie; ein Fehler kommt als Meldung.</summary>
     procedure ExportHtml;
+    /// <summary>Öffnet die Seite „Atlas.Tastenkonflikte“ unter Tools › Optionen und liest danach neu ein.</summary>
     procedure OpenKeyConflicts;
     /// <summary>Taste der Zeile AItem im Dialog wählen und speichern (#2938).</summary>
     procedure AssignKey(const AItem: TAtlasKeyItem);
   public
+    /// <summary>Übersicht als einzige Instanz.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Die laufende Übersicht oder nil.</summary>

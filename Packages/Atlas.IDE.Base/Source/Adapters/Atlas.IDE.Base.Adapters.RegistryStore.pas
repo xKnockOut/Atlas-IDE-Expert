@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Adapters.RegistryStore;
-
-// Ablage der Plugin-Einstellungen in der Registry (HKCU\Software\Atlas\IdePlugin, #227) für
-// TAtlasIdeSettings. Erzeugt nur die Kompositionswurzel (TAtlasIdeSettings.StoreFactory); was gelesen und
-// geschrieben wird, entscheidet Atlas.IDE.Base.Core.Settings. Ohne Schreibrecht bleiben Werte nur für diese
-// Sitzung bestehen.
+﻿/// <summary>Ablage der Plugin-Einstellungen in der Registry unter HKCU\Software\Atlas\IdePlugin.</summary>
+/// <remarks>
+/// Ablage der Plugin-Einstellungen in der Registry (HKCU\Software\Atlas\IdePlugin, #227) für
+/// TAtlasIdeSettings. Erzeugt nur die Kompositionswurzel (TAtlasIdeSettings.StoreFactory); was gelesen und
+/// geschrieben wird, entscheidet Atlas.IDE.Base.Core.Settings. Ohne Schreibrecht bleiben Werte nur für diese
+/// Sitzung bestehen.</remarks>
+unit Atlas.IDE.Base.Adapters.RegistryStore;
 
 interface
 
@@ -20,11 +21,17 @@ type
     /// <summary>AWrite: Schlüssel zum Schreiben öffnen (und anlegen), sonst nur lesen.</summary>
     constructor Create(AWrite: Boolean);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function ReadInteger(const AName: string; ADefault: Integer): Integer;
+    /// <inheritdoc/>
     procedure WriteInteger(const AName: string; AValue: Integer);
+    /// <inheritdoc/>
     function ReadString(const AName, ADefault: string): string;
+    /// <inheritdoc/>
     procedure WriteString(const AName, AValue: string);
+    /// <inheritdoc/>
     function Contains(const AName: string): Boolean;
+    /// <inheritdoc/>
     procedure Remove(const AName: string);
   end;
 

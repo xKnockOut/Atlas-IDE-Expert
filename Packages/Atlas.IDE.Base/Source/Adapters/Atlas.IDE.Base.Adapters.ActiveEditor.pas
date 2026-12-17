@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Base.Adapters.ActiveEditor;
-
-// IAtlasActiveEditor über die Open Tools API: Datei und Schreibmarke der oberen Editoransicht (#1967).
-// Dünner Adapter ohne eigene Entscheidung; die Spalte des Editors (Tabulatoren ausgedehnt) wird zum
-// Zeichenindex wie beim Server. Erzeugt nur die Kompositionswurzel; die Features fragen TAtlasIdeHost.ActiveEditor.
+﻿/// <summary>IAtlasActiveEditor über die Open Tools API: Datei und Schreibmarke der oberen Editoransicht.</summary>
+/// <remarks>
+/// IAtlasActiveEditor über die Open Tools API: Datei und Schreibmarke der oberen Editoransicht (#1967).
+/// Dünner Adapter ohne eigene Entscheidung; die Spalte des Editors (Tabulatoren ausgedehnt) wird zum
+/// Zeichenindex wie beim Server. Erzeugt nur die Kompositionswurzel; die Features fragen TAtlasIdeHost.ActiveEditor.
+/// </remarks>
+unit Atlas.IDE.Base.Adapters.ActiveEditor;
 
 interface
 
@@ -12,6 +14,7 @@ uses
 type
   TAtlasIdeActiveEditor = class(TInterfacedObject, IAtlasActiveEditor)
   public
+    /// <inheritdoc/>
     function Caret: TAtlasActiveEditorPos;
   end;
 

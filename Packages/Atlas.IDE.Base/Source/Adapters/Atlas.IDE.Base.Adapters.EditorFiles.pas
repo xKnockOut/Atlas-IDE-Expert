@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Adapters.EditorFiles;
-
-// IAtlasEditorFiles über die Open Tools API: Puffer über die Editoren der offenen Module
-// (TAtlasIdeFiles.BufferOf, auch die .dpr des Projektmoduls), Speichern über FindModule.
-// Dünner Adapter ohne eigene Entscheidung; was mit dem Puffer geschieht, entscheidet Core. Erzeugt nur die
-// Kompositionswurzel; die Module fragen TAtlasIdeHost.EditorFiles.
+﻿/// <summary>IAtlasEditorFiles über die Open Tools API: Puffer der offenen Module lesen und Dateien speichern.</summary>
+/// <remarks>
+/// IAtlasEditorFiles über die Open Tools API: Puffer über die Editoren der offenen Module
+/// (TAtlasIdeFiles.BufferOf, auch die .dpr des Projektmoduls), Speichern über FindModule.
+/// Dünner Adapter ohne eigene Entscheidung; was mit dem Puffer geschieht, entscheidet Core. Erzeugt nur die
+/// Kompositionswurzel; die Module fragen TAtlasIdeHost.EditorFiles.</remarks>
+unit Atlas.IDE.Base.Adapters.EditorFiles;
 
 interface
 
@@ -13,7 +14,9 @@ uses
 type
   TAtlasIdeEditorFiles = class(TInterfacedObject, IAtlasEditorFiles)
   public
+    /// <inheritdoc/>
     function Buffer(const AFileName: string): TAtlasEditorFile;
+    /// <inheritdoc/>
     function Save(const AFileName: string): Boolean;
   end;
 

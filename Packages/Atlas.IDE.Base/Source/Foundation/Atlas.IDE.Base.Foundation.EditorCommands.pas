@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Foundation.EditorCommands;
-
-// Vertrag zwischen den Editor-Funktionen und anderen Modulen (Modulregel 6, #2929): Befehle am oberen Editor, die
-// andere Module auslösen, etwa der Symbolpfad (Analysis), die Suche (Search) oder „Testunit …“ (Tests). Die
-// Editor-Funktionen stellen IAtlasEditorCommands bereit; ohne sie tun die Aufrufer nichts. Nur Interfaces, kein
-// Code.
+﻿/// <summary>Vertrag zwischen den Editor-Funktionen und anderen Modulen: Befehle am oberen Editor.</summary>
+/// <remarks>
+/// Vertrag zwischen den Editor-Funktionen und anderen Modulen (Modulregel 6, #2929): Befehle am oberen Editor, die
+/// andere Module auslösen, etwa der Symbolpfad (Analysis), die Suche (Search) oder „Testunit …“ (Tests). Die
+/// Editor-Funktionen stellen IAtlasEditorCommands bereit; ohne sie tun die Aufrufer nichts. Nur Interfaces, kein
+/// Code.</remarks>
+unit Atlas.IDE.Base.Foundation.EditorCommands;
 
 interface
 

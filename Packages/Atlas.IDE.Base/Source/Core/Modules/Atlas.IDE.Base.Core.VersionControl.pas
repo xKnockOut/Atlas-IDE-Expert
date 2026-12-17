@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Base.Core.VersionControl;
-
-// Zugang von Base und den Modulen zur Versionsverwaltung (#1891), Vertrag in
-// Atlas.IDE.Base.Foundation.VersionControl: Das Modul Versionsverwaltung setzt
-// seinen IAtlasVcsService und IAtlasVcsDialogs beim Start mit Bind ein und
-// nimmt sie beim Stop mit Unbind zurück. Ohne Modul antwortet ein Null-Objekt:
-// keine Arbeitskopie, kein Hintergrundlauf, keine Dialoge. Threadsicher, weil
-// ForFolder auch in Hintergrundläufen gefragt wird.
+﻿/// <summary>Zugang von Base und den Modulen zur Versionsverwaltung; ohne Modul antworten Null-Objekte.</summary>
+/// <remarks>
+/// Zugang von Base und den Modulen zur Versionsverwaltung (#1891), Vertrag in
+/// Atlas.IDE.Base.Foundation.VersionControl: Das Modul Versionsverwaltung setzt
+/// seinen IAtlasVcsService und IAtlasVcsDialogs beim Start mit Bind ein und
+/// nimmt sie beim Stop mit Unbind zurück. Ohne Modul antwortet ein Null-Objekt:
+/// keine Arbeitskopie, kein Hintergrundlauf, keine Dialoge. Threadsicher, weil
+/// ForFolder auch in Hintergrundläufen gefragt wird.</remarks>
+unit Atlas.IDE.Base.Core.VersionControl;
 
 interface
 
@@ -31,66 +32,112 @@ type
     class function Service: IAtlasVcsService; static;
     /// <summary>Dialoge des Moduls oder Null-Objekt.</summary>
     class function Dialogs: IAtlasVcsDialogs; static;
+    /// <summary>Meldung AText an den Benutzer über den Dienst.</summary>
     class procedure Report(const AText: string); static;
+    /// <summary>Gewählter Anbieter der Versionsverwaltung.</summary>
     class function Provider: TAtlasVcsProvider; static;
+    /// <summary>Zeitlimit eines Aufrufs aus den Einstellungen.</summary>
     class function TimeoutMs: Cardinal; static;
     /// <summary>Zeitlimit der Einstellung, mindestens AMinimumMs.</summary>
     class function AtLeast(AMinimumMs: Cardinal): Cardinal; static;
+    /// <summary>Liest die Einstellungen der Versionsverwaltung neu.</summary>
     class procedure Reload; static;
+    /// <summary>Arbeitskopie zum Ordner AFolder mit dem Zeitlimit der Einstellung.</summary>
     class function ForFolder(const AFolder: string): IAtlasVersionControl; overload; static;
+    /// <summary>Arbeitskopie zum Ordner AFolder; ATimeoutMs 0 heißt Zeitlimit der Einstellung.</summary>
     class function ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl; overload; static;
+    /// <summary>Hauptbranch des Projekts AProjectFile in der Gruppe AGroupFile; leer heißt raten.</summary>
     class function MainBranchOf(const AProjectFile, AGroupFile: string): string; static;
+    /// <summary>Persönliche Zuordnungen von Projekten aus den Einstellungen.</summary>
     class function Projects: TArray<TAtlasVcsProjectMapping>; static;
+    /// <summary>Führt AWork im Hintergrund aus und danach ADone im Hauptthread; False, wenn nichts gestartet
+    /// wurde.</summary>
     class function Run(const AWork, ADone: TProc): Boolean; static;
+    /// <summary>Fundort des Werkzeugs AKind für den Pfad APath, nur nach den Dateien geprüft.</summary>
     class function Locate(AKind: TAtlasVcsKind; const APath: string): TAtlasVcsToolLocation; static;
+    /// <summary>Prüft das Werkzeug AKind am Pfad APath im Hintergrund; ADone kommt im Hauptthread.</summary>
     class function CheckTool(AKind: TAtlasVcsKind; const APath: string;
       const ADone: TProc<TAtlasVcsToolCheck>): Boolean; static;
+    /// <summary>Fragt den Stand der Versionsverwaltung des Projekts AProjectFile im Hintergrund ab; ADone im
+    /// Hauptthread.</summary>
     class function QueryProject(const AProjectFile, AGroupFile: string;
       const ADone: TProc<TAtlasVcsProjectState>): Boolean; static;
+    /// <summary>Prüft den Server der Arbeitskopie in AFolder im Hintergrund; ADone im Hauptthread.</summary>
     class function CheckServer(const AFolder: string; const ADone: TProc<TAtlasVcsServerCheck>): Boolean; static;
+    /// <summary>Letztes Ergebnis von CheckServer für AFolder in dieser Sitzung.</summary>
     class function ServerState(const AFolder: string): TAtlasVcsServerCheck; static;
+    /// <summary>Öffnet die Anmeldung am Server zu ACheck; AClosed, wenn das Fenster schließt.</summary>
     class function OpenServerLogin(const ACheck: TAtlasVcsServerCheck; const AClosed: TProc): Boolean; static;
   end;
 
   /// <summary>Antwort ohne Modul (#1891): keine Arbeitskopie, nichts im Hintergrund.</summary>
   TAtlasNullVcsService = class(TInterfacedObject, IAtlasVcsService)
   public
+    /// <inheritdoc/>
     procedure Report(const AText: string);
+    /// <inheritdoc/>
     function Provider: TAtlasVcsProvider;
+    /// <inheritdoc/>
     function TimeoutMs: Cardinal;
+    /// <inheritdoc/>
     procedure Reload;
+    /// <inheritdoc/>
     function ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
+    /// <inheritdoc/>
     function MainBranchOf(const AProjectFile, AGroupFile: string): string;
+    /// <inheritdoc/>
     function Projects: TArray<TAtlasVcsProjectMapping>;
+    /// <inheritdoc/>
     function Run(const AWork, ADone: TProc): Boolean;
+    /// <inheritdoc/>
     function Locate(AKind: TAtlasVcsKind; const APath: string): TAtlasVcsToolLocation;
+    /// <inheritdoc/>
     function CheckTool(AKind: TAtlasVcsKind; const APath: string; const ADone: TProc<TAtlasVcsToolCheck>): Boolean;
+    /// <inheritdoc/>
     function QueryProject(const AProjectFile, AGroupFile: string; const ADone: TProc<TAtlasVcsProjectState>): Boolean;
+    /// <inheritdoc/>
     function CheckServer(const AFolder: string; const ADone: TProc<TAtlasVcsServerCheck>): Boolean;
+    /// <inheritdoc/>
     function ServerState(const AFolder: string): TAtlasVcsServerCheck;
+    /// <inheritdoc/>
     function OpenServerLogin(const ACheck: TAtlasVcsServerCheck; const AClosed: TProc): Boolean;
   end;
 
   /// <summary>Dialoge ohne Modul: fragt nichts, legt nichts an.</summary>
   TAtlasNullVcsDialogs = class(TInterfacedObject, IAtlasVcsDialogs)
   public
+    /// <inheritdoc/>
     procedure CreateBranchFor(const AProject: string; const ADone: TProc);
+    /// <inheritdoc/>
     procedure ShowWorkingCopies(const AProject: string; const ADone: TProc);
+    /// <inheritdoc/>
     function AskBranch(const AAsk: TAtlasVcsBranchAsk; out ARequest: TAtlasVcsBranchRequest;
       out ANeverAsk: Boolean): Boolean;
+    /// <inheritdoc/>
     function SvnOptions(const AProject: string): TAtlasVcsSvnBranchOptions;
+    /// <inheritdoc/>
     function GitOptions: TAtlasVcsGitBranchOptions;
+    /// <inheritdoc/>
     procedure OfferOpen(const AProject, ARoot, AFolder: string);
+    /// <inheritdoc/>
     function ServerState(AOutcome: TAtlasVcsOutcome): string;
+    /// <inheritdoc/>
     function AskLocal(const AFacts: TAtlasVcsBranchFacts; const ARequest: TAtlasVcsBranchRequest;
       const ASteps: TArray<TAtlasVcsBranchStep>; const ARun: TAtlasVcsBranchRun;
       out AFallback: TAtlasVcsBranchRequest): Boolean;
+    /// <inheritdoc/>
     function AskUncommitted(AChanges: Integer; const AName: string; out AStash: Boolean): Boolean;
+    /// <inheritdoc/>
     function WorktreeProject(const AProject, ARoot, AFolder: string): string;
+    /// <inheritdoc/>
     function OfferWorktree(const AName, AFolder, ATarget: string): Boolean;
+    /// <inheritdoc/>
     procedure StopAsking;
+    /// <inheritdoc/>
     procedure RebuildIndex;
+    /// <inheritdoc/>
     function Progress(AKind: TAtlasVcsKind): TAtlasVcsBranchProgress;
+    /// <inheritdoc/>
     function FailureText(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>;
       const ARun: TAtlasVcsBranchRun): string;
   end;

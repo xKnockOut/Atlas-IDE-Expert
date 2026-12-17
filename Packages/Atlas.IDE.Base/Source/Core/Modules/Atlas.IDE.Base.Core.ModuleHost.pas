@@ -1,37 +1,38 @@
-﻿unit Atlas.IDE.Base.Core.ModuleHost;
-
-// Gemeinsame Kleinteile der Kompositions-Units der Module (#1455): die
-// Beschreibung des Moduls (Info), die Zulassung vor dem Anmelden (Admit) und
-// das Abmelden in der Finalisierung. Sie standen vorher wortgleich in jedem
-// Modul.
-// Admit: Base läuft, das Modul ist noch nicht angemeldet und die
-// Vertragsversion von Base passt (Regel 7). Die erwartete Version übergibt das
-// Modul (seine übersetzte cAtlasCoreContractVersion), sonst verglichen Base
-// und Base. Ebenso seine übersetzte Produktversion (TAtlasVersion.cVersion):
-// Weicht sie von der von Base ab, meldet sich das Modul nicht an (#2372).
-// Unregister hält die Reihenfolge des Abbaus an einer Stelle:
-// 1. Scope des Moduls vergessen (danach stellt das Modul nichts mehr bereit),
-// 2. nur solange Base läuft (Regel 5) das Modul bei der Registry abmelden:
-//    stoppen und seine Anmeldungen rückwärts lösen (Regel 4); Fehler
-//    protokollieren, nicht abbrechen,
-// 3. die modulspezifischen Schritte (ARelease), auch wenn Base schon abgebaut
-//    ist: Danach erreicht nichts mehr das Modul (Regel 3),
-// 4. OnModuleReleased mit dem HInstance des Moduls, solange sein Code noch
-//    geladen ist: Base nimmt Aktionen, Zeilen und Rückrufe mit Code des Moduls
-//    aus seinen eigenen Listen (Benachrichtigungen, Statusfeld), auch die, die
-//    das Modul nicht selbst abgemeldet hat. Sonst gäbe Base sie erst beim
-//    eigenen Abbau frei, nach dem Entladen des Moduls (Zugriffsverletzung),
-// 5. zuletzt, auch ohne Scope: Laufen noch überfällige Threads aus dem Package
-//    des Moduls, wartet TAtlasOverdueThreads.SettleBeforeUnload kurz und hält
-//    das Package sonst im Speicher. Das wirkt nur hier, vor FreeLibrary; der
-//    Rückruf beim Entladen käme zu spät.
-// ConnectRegistry hängt die Registry an TAtlasMainThread und TAtlasTimeLimit:
-// Einträge eines abgemeldeten Moduls laufen nicht mehr (Regel 3), und
-// Zeitlimit-Arbeiter, die noch in seinem Code hängen, gehen an
-// TAtlasOverdueThreads, bevor Schritt 5 sie abwartet bzw. das Package festhält.
-// Base kennt dabei keine Modulnamen (Regel 9): Kennung, Name und Handle gibt
-// das Modul. Das Handle ist das HInstance des Moduls, nie das von Base
-// (Regel 8); deshalb übergibt das Modul es.
+﻿/// <summary>Gemeinsame Kleinteile der Kompositions-Units der Module: Beschreibung, Zulassung und Abmelden.</summary>
+/// <remarks>
+/// Gemeinsame Kleinteile der Kompositions-Units der Module (#1455): die
+/// Beschreibung des Moduls (Info), die Zulassung vor dem Anmelden (Admit) und
+/// das Abmelden in der Finalisierung. Sie standen vorher wortgleich in jedem
+/// Modul.
+/// Admit: Base läuft, das Modul ist noch nicht angemeldet und die
+/// Vertragsversion von Base passt (Regel 7). Die erwartete Version übergibt das
+/// Modul (seine übersetzte cAtlasCoreContractVersion), sonst verglichen Base
+/// und Base. Ebenso seine übersetzte Produktversion (TAtlasVersion.cVersion):
+/// Weicht sie von der von Base ab, meldet sich das Modul nicht an (#2372).
+/// Unregister hält die Reihenfolge des Abbaus an einer Stelle:
+/// 1. Scope des Moduls vergessen (danach stellt das Modul nichts mehr bereit),
+/// 2. nur solange Base läuft (Regel 5) das Modul bei der Registry abmelden:
+///    stoppen und seine Anmeldungen rückwärts lösen (Regel 4); Fehler
+///    protokollieren, nicht abbrechen,
+/// 3. die modulspezifischen Schritte (ARelease), auch wenn Base schon abgebaut
+///    ist: Danach erreicht nichts mehr das Modul (Regel 3),
+/// 4. OnModuleReleased mit dem HInstance des Moduls, solange sein Code noch
+///    geladen ist: Base nimmt Aktionen, Zeilen und Rückrufe mit Code des Moduls
+///    aus seinen eigenen Listen (Benachrichtigungen, Statusfeld), auch die, die
+///    das Modul nicht selbst abgemeldet hat. Sonst gäbe Base sie erst beim
+///    eigenen Abbau frei, nach dem Entladen des Moduls (Zugriffsverletzung),
+/// 5. zuletzt, auch ohne Scope: Laufen noch überfällige Threads aus dem Package
+///    des Moduls, wartet TAtlasOverdueThreads.SettleBeforeUnload kurz und hält
+///    das Package sonst im Speicher. Das wirkt nur hier, vor FreeLibrary; der
+///    Rückruf beim Entladen käme zu spät.
+/// ConnectRegistry hängt die Registry an TAtlasMainThread und TAtlasTimeLimit:
+/// Einträge eines abgemeldeten Moduls laufen nicht mehr (Regel 3), und
+/// Zeitlimit-Arbeiter, die noch in seinem Code hängen, gehen an
+/// TAtlasOverdueThreads, bevor Schritt 5 sie abwartet bzw. das Package festhält.
+/// Base kennt dabei keine Modulnamen (Regel 9): Kennung, Name und Handle gibt
+/// das Modul. Das Handle ist das HInstance des Moduls, nie das von Base
+/// (Regel 8); deshalb übergibt das Modul es.</remarks>
+unit Atlas.IDE.Base.Core.ModuleHost;
 
 interface
 

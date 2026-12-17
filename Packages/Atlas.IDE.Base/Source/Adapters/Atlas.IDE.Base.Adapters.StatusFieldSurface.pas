@@ -1,37 +1,38 @@
-﻿unit Atlas.IDE.Base.Adapters.StatusFieldSurface;
-
-// Statuszeilen der Editorfenster für das Atlas-Feld (#591): erfüllt
-// IAtlasStatusFieldSurface. Was das Feld zeigt und was ein Klick auslöst,
-// entscheidet TAtlasStatusFieldFlow (Atlas.Plugin.Status.FieldFlow); hier
-// stehen nur Panels, Haken, Zeichnen und das Statusfenster.
-// - Das Feld ist ein selbst gezeichnetes Panel rechts neben denen der IDE
-//   (INTAEditWindow.StatusBar). OnDrawPanel, OnMouseUp, OnMouseMove und
-//   WindowProc der Leiste werden verkettet und beim Aushängen zurückgesetzt;
-//   geschlossene Fenster meldet FreeNotification.
-// - Anforderungen (RequestTick, aus jedem Thread), neue oder aktivierte
-//   Editorfenster und von der IDE gelöschte Panels werden gesammelt; OnTick
-//   läuft höchstens alle 250 ms im Hauptthread.
-// - Die rechte Maustaste wird in WindowProc abgefangen, nicht in OnMouseUp:
-//   Sonst erzeugt die Standardbehandlung von WM_RBUTTONUP vorher
-//   WM_CONTEXTMENU, das an das Editorfenster der IDE weitergeht; dessen Menü
-//   bzw. Fokuswechsel schloss die Schnellschalter sofort wieder. Öffnet die
-//   Geste die Schnellschalter (OpensToggles), schluckt Atlas WM_RBUTTONDOWN,
-//   WM_RBUTTONUP, WM_LBUTTONDBLCLK und WM_CONTEXTMENU über dem Feld und meldet
-//   OnContext erst nach der Mausnachricht (PostMessage). Beim Doppelklick
-//   schließt sich das vom ersten Klick geöffnete Statusfenster; das Loslassen
-//   danach öffnet es nicht erneut.
-// - Links steht das Atlas-Symbol (#751) in der Variante zum IDE-Thema und in
-//   der Größe zur Pixeldichte der Leiste, dann Punkt, Text und rechts die
-//   Plakette der Benachrichtigungen (#601).
-// - Zusatzfelder sind einfache Textpanels rechts vom Atlas-Feld; ihren
-//   Tooltip und Klick liefert das Feld.
-// - Die Panels gehören der Leiste, und die IDE löscht sie unter Umständen
-//   selbst (Delphi 12: Absturz in PanelRect über ein freigegebenes Panel).
-//   Deshalb sind sie vom eigenen Typ TFieldPanel und melden ihre Freigabe dem
-//   Haken; der vergisst sie, und das nächste OnTick legt sie neu an.
-// - Ein ausgeblendetes Atlas-Panel wird entfernt, nicht 0 breit gelassen: Das
-//   letzte Panel einer TStatusBar reicht bis zum rechten Rand, gleich welche
-//   Breite es hat.
+﻿/// <summary>Statuszeilen der Editorfenster für das Atlas-Feld: Panels, Haken, Zeichnen und das Statusfenster.</summary>
+/// <remarks>
+/// Statuszeilen der Editorfenster für das Atlas-Feld (#591): erfüllt
+/// IAtlasStatusFieldSurface. Was das Feld zeigt und was ein Klick auslöst,
+/// entscheidet TAtlasStatusFieldFlow (Atlas.Plugin.Status.FieldFlow); hier
+/// stehen nur Panels, Haken, Zeichnen und das Statusfenster.
+/// - Das Feld ist ein selbst gezeichnetes Panel rechts neben denen der IDE
+///   (INTAEditWindow.StatusBar). OnDrawPanel, OnMouseUp, OnMouseMove und
+///   WindowProc der Leiste werden verkettet und beim Aushängen zurückgesetzt;
+///   geschlossene Fenster meldet FreeNotification.
+/// - Anforderungen (RequestTick, aus jedem Thread), neue oder aktivierte
+///   Editorfenster und von der IDE gelöschte Panels werden gesammelt; OnTick
+///   läuft höchstens alle 250 ms im Hauptthread.
+/// - Die rechte Maustaste wird in WindowProc abgefangen, nicht in OnMouseUp:
+///   Sonst erzeugt die Standardbehandlung von WM_RBUTTONUP vorher
+///   WM_CONTEXTMENU, das an das Editorfenster der IDE weitergeht; dessen Menü
+///   bzw. Fokuswechsel schloss die Schnellschalter sofort wieder. Öffnet die
+///   Geste die Schnellschalter (OpensToggles), schluckt Atlas WM_RBUTTONDOWN,
+///   WM_RBUTTONUP, WM_LBUTTONDBLCLK und WM_CONTEXTMENU über dem Feld und meldet
+///   OnContext erst nach der Mausnachricht (PostMessage). Beim Doppelklick
+///   schließt sich das vom ersten Klick geöffnete Statusfenster; das Loslassen
+///   danach öffnet es nicht erneut.
+/// - Links steht das Atlas-Symbol (#751) in der Variante zum IDE-Thema und in
+///   der Größe zur Pixeldichte der Leiste, dann Punkt, Text und rechts die
+///   Plakette der Benachrichtigungen (#601).
+/// - Zusatzfelder sind einfache Textpanels rechts vom Atlas-Feld; ihren
+///   Tooltip und Klick liefert das Feld.
+/// - Die Panels gehören der Leiste, und die IDE löscht sie unter Umständen
+///   selbst (Delphi 12: Absturz in PanelRect über ein freigegebenes Panel).
+///   Deshalb sind sie vom eigenen Typ TFieldPanel und melden ihre Freigabe dem
+///   Haken; der vergisst sie, und das nächste OnTick legt sie neu an.
+/// - Ein ausgeblendetes Atlas-Panel wird entfernt, nicht 0 breit gelassen: Das
+///   letzte Panel einer TStatusBar reicht bis zum rechten Rand, gleich welche
+///   Breite es hat.</remarks>
+unit Atlas.IDE.Base.Adapters.StatusFieldSurface;
 
 interface
 
@@ -83,8 +84,11 @@ type
       Zone: Integer;
       /// <summary>Das Loslassen nach einem Doppelklick auf das Feld nicht als Klick werten.</summary>
       SkipUp: Boolean;
+      /// <summary>Haken ohne Panels; noch keine Zone unter der Maus.</summary>
       constructor Create;
       destructor Destroy; override;
+      /// <summary>Fensterprozedur der Leiste: Nachrichten, die der Haken nicht schluckt, gehen an die alte
+      /// Prozedur.</summary>
       procedure WndProc(var AMessage: TMessage);
       /// <summary>Neues eigenes Panel am Ende der Leiste.</summary>
       function NewPanel(AStyle: TStatusPanelStyle): TFieldPanel;
@@ -98,15 +102,23 @@ type
       function PanelRect: TRect; overload;
       /// <summary>Linke Oberkante von ARect (Leiste) auf dem Bildschirm.</summary>
       function ScreenCorner(const ARect: TRect): TPoint;
+      /// <summary>Zone unter dem Punkt AX, AY: 0 Atlas-Feld, ab 1 Zusatzfeld, -1 keins.</summary>
       function ZoneAt(AX, AY: Integer): Integer;
+      /// <summary>Tooltip der Zone AZone aus der Eingabe des Felds; leer ohne.</summary>
       function HintOf(AZone: Integer): string;
+      /// <summary>Gleicht die Zusatzfelder mit AView ab: überzählige entfernen, fehlende anlegen, beschriften und
+      /// messen.</summary>
       procedure SyncExtras(const AView: TAtlasStatusFieldView);
       /// <summary>Panels nach AView anlegen, beschriften und messen.</summary>
       procedure Layout(const AView: TAtlasStatusFieldView);
       /// <summary>Handler und Tooltip der Leiste zurücksetzen, soweit sie noch unsere sind; Panels entfernen.</summary>
       procedure Restore;
+      /// <summary>Zeichnet das Atlas-Feld; fremde Panels zeichnet der alte Handler.</summary>
       procedure DrawPanel(AStatusBar: TStatusBar; APanel: TStatusPanel; const ARect: TRect);
+      /// <summary>Loslassen der Maus auf der Leiste: ein Linksklick auf ein Atlas-Panel löst dessen Aktion
+      /// aus.</summary>
       procedure BarMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+      /// <summary>Mausbewegung über der Leiste: wechselt beim Betreten eines Atlas-Panels dessen Tooltip ein.</summary>
       procedure BarMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
       /// <summary>Linksklick in AZone an X; False, wenn er nicht Atlas gilt.</summary>
       function Click(AZone, AX: Integer): Boolean;
@@ -133,30 +145,46 @@ type
     FTimer: TTimer;
     FWindow: TAtlasStatusWindow;
     FNotifierIndex: Integer;
+    /// <summary>Fensterprozedur des eigenen Fensters: ein Weckruf startet den Zeitgeber, die Kontextnachricht öffnet
+    /// das Menü am Feld.</summary>
     procedure WndProc(var AMessage: TMessage);
+    /// <summary>Zeitgeber abgelaufen: gibt den nächsten Takt an die Eingabe des Felds.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>FreeNotification von TWatch: Leiste oder Statusfenster ist weg.</summary>
     procedure Gone(AComponent: TComponent);
+    /// <summary>Haken der Leiste ABar; nil, wenn sie keinen hat.</summary>
     function HookOf(ABar: TStatusBar): THook;
     /// <summary>ABar einhängen: verkettete Handler; nichts, wenn sie schon eingehängt ist.</summary>
     procedure HookBar(ABar: TStatusBar);
     /// <summary>Leisten aller Editorfenster und die schon eingehängten, ohne Doppelte.</summary>
     function EditorBars: TArray<TStatusBar>;
+    /// <summary>Gibt das Statusfenster frei, falls offen.</summary>
     procedure FreeWindow;
   public
+    /// <summary>Oberfläche ohne Haken und ohne Fenster.</summary>
     constructor Create;
     destructor Destroy; override;
     { IAtlasStatusFieldSurface }
+    /// <inheritdoc/>
     procedure Attach(const AInput: TAtlasStatusFieldInput);
+    /// <inheritdoc/>
     procedure Detach;
+    /// <inheritdoc/>
     procedure RequestTick;
+    /// <inheritdoc/>
     procedure Show(const AView: TAtlasStatusFieldView);
+    /// <inheritdoc/>
     procedure Unhook;
+    /// <inheritdoc/>
     function FieldCorner(out APoint: TPoint): Boolean;
+    /// <inheritdoc/>
     function WindowOpen: Boolean;
+    /// <inheritdoc/>
     procedure OpenWindow(const AItems: TArray<IAtlasStatusItem>; const APoint: TPoint;
       const AOnOpenLog, AOnRestart: TProc);
+    /// <inheritdoc/>
     procedure CloseWindow;
+    /// <inheritdoc/>
     procedure WindowItems(const AItems: TArray<IAtlasStatusItem>);
   end;
 

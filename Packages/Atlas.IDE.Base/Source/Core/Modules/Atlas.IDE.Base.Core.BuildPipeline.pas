@@ -1,21 +1,23 @@
-﻿unit Atlas.IDE.Base.Core.BuildPipeline;
-
-// Verträge und Beiträge der Build-Pipeline, soweit Base sie braucht (#1455,
-// Modulregel 6): Base reicht dem Modul atlas.buildpipeline die
-// gelesenen Compilermeldungen jedes Builds (#528) und den Auftrag, einen
-// Build des Benutzers zu bewerten (#530); die Folgen meldet das Modul über
-// IAtlasBuildVerdictListener (Atlas.Plugin.Build.Contract, Announce). Übernimmt
-// keiner die Bewertung (Modul aus), bewertet die Komposition von Base nur nach
-// dem Ergebnis des Compilers (TAtlasBuildVerdicts.Evaluate ohne Basislinie,
-// build.zeroHints und build.warningsAsErrors, die zum Modul gehören) und meldet
-// das ebenso; so laufen Benachrichtigung und Tests nach dem Build (#69) auch
-// ohne Modul.
-// Builds auf Auftrag für andere Module stehen im Vertrag
-// Atlas.IDE.Base.Foundation.BuildPipeline.
-// TAtlasBuildPipeline fragt die Registry bei jedem Aufruf neu; ohne ARegistry
-// gilt die Registry von Base. Fehler eines Beitrags sammelt es als Text (wie
-// TAtlasModuleContributions.ApplySettings), Protokollieren ist Sache des
-// Aufrufers.
+﻿/// <summary>Verträge und Beiträge der Build-Pipeline, soweit Base sie braucht: Compilermeldungen und Bewertung eines
+/// Builds.</summary>
+/// <remarks>
+/// Verträge und Beiträge der Build-Pipeline, soweit Base sie braucht (#1455,
+/// Modulregel 6): Base reicht dem Modul atlas.buildpipeline die
+/// gelesenen Compilermeldungen jedes Builds (#528) und den Auftrag, einen
+/// Build des Benutzers zu bewerten (#530); die Folgen meldet das Modul über
+/// IAtlasBuildVerdictListener (Atlas.Plugin.Build.Contract, Announce). Übernimmt
+/// keiner die Bewertung (Modul aus), bewertet die Komposition von Base nur nach
+/// dem Ergebnis des Compilers (TAtlasBuildVerdicts.Evaluate ohne Basislinie,
+/// build.zeroHints und build.warningsAsErrors, die zum Modul gehören) und meldet
+/// das ebenso; so laufen Benachrichtigung und Tests nach dem Build (#69) auch
+/// ohne Modul.
+/// Builds auf Auftrag für andere Module stehen im Vertrag
+/// Atlas.IDE.Base.Foundation.BuildPipeline.
+/// TAtlasBuildPipeline fragt die Registry bei jedem Aufruf neu; ohne ARegistry
+/// gilt die Registry von Base. Fehler eines Beitrags sammelt es als Text (wie
+/// TAtlasModuleContributions.ApplySettings), Protokollieren ist Sache des
+/// Aufrufers.</remarks>
+unit Atlas.IDE.Base.Core.BuildPipeline;
 
 interface
 
@@ -33,17 +35,20 @@ type
     /// und stehen im Ergebnis.</summary>
     class function MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>;
       const AProject: TAtlasCompileProject): TArray<string>; overload; static;
+    /// <summary>Wie die Überladung ohne Registry, mit den Hörern aus ARegistry.</summary>
     class function MessagesRead(const ARegistry: IAtlasModuleRegistry; const AMessages: TArray<TAtlasCompilerMessage>;
       const AProject: TAtlasCompileProject): TArray<string>; overload; static;
     /// <summary>Ende eines Compilerlaufs (auch Hintergrundprüfung) an jeden IAtlasCompileFinishedListener (#567);
     /// Fehler eines Hörers halten die übrigen nicht an und stehen im Ergebnis.</summary>
     class function Finished(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       ASucceeded: Boolean): TArray<string>; overload; static;
+    /// <summary>Wie die Überladung ohne Registry, mit den Hörern aus ARegistry.</summary>
     class function Finished(const ARegistry: IAtlasModuleRegistry; const AMessages: TArray<TAtlasCompilerMessage>;
       const AProject: TAtlasCompileProject; ASucceeded: Boolean): TArray<string>; overload; static;
     /// <summary>Bewertung über das laufende Modul; False, wenn keines sie übernimmt. Fehler in AFailures.</summary>
     class function Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       ASucceeded: Boolean; out AFailures: TArray<string>): Boolean; overload; static;
+    /// <summary>Wie die Überladung ohne Registry, mit dem Modul aus ARegistry.</summary>
     class function Evaluate(const ARegistry: IAtlasModuleRegistry; const AMessages: TArray<TAtlasCompilerMessage>;
       const AProject: TAtlasCompileProject; ASucceeded: Boolean; out AFailures: TArray<string>): Boolean; overload;
       static;
@@ -51,6 +56,7 @@ type
     /// Fehler eines Hörers halten die übrigen nicht an und stehen im Ergebnis.</summary>
     class function Announce(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       const AVerdict: TAtlasBuildVerdict): TArray<string>; overload; static;
+    /// <summary>Wie die Überladung ohne Registry, mit den Hörern aus ARegistry.</summary>
     class function Announce(const ARegistry: IAtlasModuleRegistry; const AMessages: TArray<TAtlasCompilerMessage>;
       const AProject: TAtlasCompileProject; const AVerdict: TAtlasBuildVerdict): TArray<string>; overload; static;
   end;

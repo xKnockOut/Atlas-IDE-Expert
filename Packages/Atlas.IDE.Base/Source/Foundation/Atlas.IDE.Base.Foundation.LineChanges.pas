@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Base.Foundation.LineChanges;
-
-// Vertrag zwischen Modulen (#1905, Modulregeln 4 und 6): Änderungsmarken und Zeilenhistorie im Editor (#507).
-// Das Modul Versionsverwaltung zeichnet sie und meldet für die Zeit, in der sein Teil läuft, ein IAtlasLineChanges bei
-// TAtlasLineChangeMarks (Atlas.IDE.Base.Core.LineChanges) an (Bind, Bind(nil) beim Stoppen). Base fragt darüber die
-// Übersichtsleiste (Snapshot), die Tasten und die Palette (Enabled, GoToChange); ohne Modul antwortet ein
-// Null-Objekt: keine Marken, Tasten ohne Wirkung. Der Tracker ergänzt die Zeilenhistorie um Issues (#1275): Er
-// legt seine Haken mit SetBlameHooks bei Base ab (Default beim Stoppen, Regel 3); das Modul holt sie über
-// BlameHooks, sobald es läuft oder BlameHooksChanged kommt. So kennen sich Tracker und Versionsverwaltung nicht.
-// Die Editor-Funktionen fragen die Marken über IAtlasLineChangesLookup, das Base bereitstellt (#2929).
-// Nur Interfaces, Records und Methodenreferenzen; alle Aufrufe im Hauptthread.
+﻿/// <summary>Vertrag zwischen Modulen: Änderungsmarken und Zeilenhistorie im Editor.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#1905, Modulregeln 4 und 6): Änderungsmarken und Zeilenhistorie im Editor (#507).
+/// Das Modul Versionsverwaltung zeichnet sie und meldet für die Zeit, in der sein Teil läuft, ein IAtlasLineChanges bei
+/// TAtlasLineChangeMarks (Atlas.IDE.Base.Core.LineChanges) an (Bind, Bind(nil) beim Stoppen). Base fragt darüber die
+/// Übersichtsleiste (Snapshot), die Tasten und die Palette (Enabled, GoToChange); ohne Modul antwortet ein
+/// Null-Objekt: keine Marken, Tasten ohne Wirkung. Der Tracker ergänzt die Zeilenhistorie um Issues (#1275): Er
+/// legt seine Haken mit SetBlameHooks bei Base ab (Default beim Stoppen, Regel 3); das Modul holt sie über
+/// BlameHooks, sobald es läuft oder BlameHooksChanged kommt. So kennen sich Tracker und Versionsverwaltung nicht.
+/// Die Editor-Funktionen fragen die Marken über IAtlasLineChangesLookup, das Base bereitstellt (#2929).
+/// Nur Interfaces, Records und Methodenreferenzen; alle Aufrufe im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Foundation.LineChanges;
 
 interface
 
@@ -65,6 +66,7 @@ type
     function BlameAt(AWnd: THandle; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
     /// <summary>Hover der Zeilenhistorie neu aufbauen, falls er offen ist.</summary>
     procedure RefreshBlameTip;
+    /// <summary>Schließt den Hover der Zeilenhistorie, falls er offen ist.</summary>
     procedure HideBlameTip;
     /// <summary>Die Haken bei Base haben sich geändert (TAtlasLineChangeMarks.BlameHooks neu lesen).</summary>
     procedure BlameHooksChanged;
@@ -73,6 +75,7 @@ type
   /// <summary>Stellt Base bereit (#2929): die gerade angemeldeten Marken, ohne Modul ein Null-Objekt. Der Aufrufer
   /// hält das Ergebnis nicht über den Aufruf hinaus.</summary>
   IAtlasLineChangesLookup = interface
+    /// <summary>Die gerade angemeldeten Marken; ohne Modul ein Null-Objekt.</summary>
     ['{1E635F8F-F6E7-4200-85C8-94B00FA5EAD5}']
     function Current: IAtlasLineChanges;
   end;
