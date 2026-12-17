@@ -1,0 +1,2 @@
+﻿### Tests
+- Atlas.IDE.Base: Die Weiterleitung der Modulbeiträge (Hörer für Editor, Einstellungen, Thema und Speichern samt Fehler eines Hörers, Menüeinträge je Ort, Sichtbarkeit eines Befehls), der Sprung weit nach vorn im Navigationsverlauf samt Clear, eine verworfene Antwort bei den Austrittspunkten, die Statuszeile ohne Treffer und das Abzeichen „aus“ in der Einstellungssuche der Palette, Paletteneingaben ohne passendes Präfix sowie `Fmt` der Texttabellen sind jetzt geprüft (Teil von #3990)

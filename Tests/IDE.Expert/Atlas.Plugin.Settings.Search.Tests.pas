@@ -90,6 +90,14 @@ type
     procedure SourcesRouteByPrefix;
     [Test]
     procedure AltEnterIsToggleAction;
+    /// <summary>Mit Settings steht der Zustand (gesperrt durch den Hauptschalter) in der Beschreibung; ein
+    /// ausgeschalteter Schnellschalter trägt das Abzeichen „aus“.</summary>
+    [Test]
+    procedure SettingsGiveStateAndOffBadge;
+    /// <summary>Ohne Treffer meldet die Gruppe das in der Statuszeile; ein unbekannter Eintrag und Kopieren lösen
+    /// weder Öffnen noch Umschalten aus.</summary>
+    [Test]
+    procedure NoHitsAndUnknownItemsDoNothing;
   end;
 
 implementation
@@ -686,6 +694,84 @@ begin
   Assert.AreEqual<TAtlasPaletteAction>(TAtlasPaletteAction.Toggle,
     TAtlasPaletteRows.ActionOf(True, True, True), 'Alt vor Strg');
   Assert.AreEqual<TAtlasPaletteAction>(TAtlasPaletteAction.Start, TAtlasPaletteRows.ActionOf(True, False, False));
+end;
+
+procedure TAtlasSettingsPaletteSearchTests.SettingsGiveStateAndOffBadge;
+var
+  mGroup: TAtlasPaletteGroup;
+  mSource: TAtlasSettingsPaletteSource;
+  mKeep: IAtlasPaletteSource;
+begin
+  mGroup := TAtlasPaletteGroup.None;
+  mSource := NewSource(mGroup);
+  mKeep := mSource;
+  mSource.Changed('@editor.minimap.width');
+  Assert.AreEqual('MinimapWidth', mGroup.Items[0].Id);
+  Assert.AreEqual('editor.minimap.width', mGroup.Items[0].ShortCut, 'Schlüssel an der Stelle des Kürzels');
+  Assert.AreNotEqual('', mGroup.Items[0].Caption);
+  Assert.AreEqual(mSource.Hits[0].Caption, mGroup.Items[0].Caption);
+  Assert.AreNotEqual('', mGroup.Items[0].Path);
+  Assert.AreEqual(mSource.Hits[0].Path, mGroup.Items[0].Path);
+  Assert.DoesNotContain(mGroup.Items[0].Description, 'Minimap', 'ohne Settings keine Sperre');
+  mSource.Settings :=
+    function: TAtlasPluginSettings
+    begin
+      Result := TAtlasPluginSettings.Defaults;
+      Result.ExperimentalEnabled := True;
+      Result.Minimap := False;
+    end;
+  mSource.Changed('@editor.minimap.width');
+  Assert.Contains(mGroup.Items[0].Description, 'Minimap', 'gesperrt durch den Hauptschalter');
+  mSource.IsOn :=
+    function(AName: string): Boolean
+    begin
+      Result := False;
+    end;
+  mSource.Changed('@editor.hoverTooltip');
+  Assert.AreEqual('HoverTooltip', mGroup.Items[0].Id);
+  Assert.AreEqual('aus', mGroup.Items[0].Badge);
+  mSource.Closed;
+end;
+
+procedure TAtlasSettingsPaletteSearchTests.NoHitsAndUnknownItemsDoNothing;
+var
+  mGroup: TAtlasPaletteGroup;
+  mSource: TAtlasSettingsPaletteSource;
+  mKeep: IAtlasPaletteSource;
+  mUnknown: TAtlasCommand;
+  mCalls: Integer;
+begin
+  mGroup := TAtlasPaletteGroup.None;
+  mSource := NewSource(mGroup);
+  mKeep := mSource;
+  mCalls := 0;
+  mSource.OnOpen :=
+    procedure(AName: string)
+    begin
+      Inc(mCalls);
+    end;
+  mSource.OnToggle := mSource.OnOpen;
+  mSource.Changed('@qqxzv');
+  Assert.IsTrue(mGroup.Visible);
+  Assert.AreEqual(0, Integer(Length(mGroup.Items)));
+  Assert.AreEqual('Keine Einstellung gefunden.', mGroup.Status);
+  mSource.Changed('@');
+  Assert.AreEqual('Einstellung nach @ eingeben, z. B. @minimap', mGroup.Status, 'nur Präfix');
+  mSource.Changed('@minimap');
+  Assert.AreEqual('Enter öffnet die Optionen · Alt+Enter schaltet einen Schnellschalter um', mGroup.Status);
+  mUnknown := mGroup.Items[0];
+  mUnknown.Id := 'NichtVorhanden';
+  mSource.Execute(mUnknown, TAtlasPaletteAction.Open);
+  mSource.Execute(mGroup.Items[0], TAtlasPaletteAction.Copy);
+  Assert.AreEqual(0, mCalls, 'weder Öffnen noch Umschalten');
+  mSource.Execute(mGroup.Items[0], TAtlasPaletteAction.Open);
+  Assert.AreEqual(1, mCalls, 'bekannter Eintrag öffnet');
+  mUnknown := mGroup.Items[0];
+  mSource.Changed('minimap');
+  Assert.AreEqual(0, Integer(Length(mSource.Hits)), 'ohne Präfix keine Treffer mehr');
+  mSource.Execute(mUnknown, TAtlasPaletteAction.Open);
+  Assert.AreEqual(1, mCalls, 'alter Treffer öffnet nichts');
+  mSource.Closed;
 end;
 
 initialization

@@ -1,7 +1,7 @@
 ﻿unit Mcp.Tools.Change;
 
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge rund um Änderungen: betroffene Tests (#1353),
-// Hotspots aus Änderungshäufigkeit (#1354).
+// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge rund um Änderungen: betroffene Tests (#1353), auch zu
+// genannten Units (#4053), Hotspots aus Änderungshäufigkeit (#1354).
 
 interface
 
@@ -10,8 +10,8 @@ uses
   Mcp.Paths,
   Mcp.Tools.Context;
 
-/// <summary>get_affected_tests (#1353): betroffene Tests der Änderungen gegenüber einer Basis; das Ergebnis im
-/// Format json passt mit "run" direkt in run_tests.tests.</summary>
+/// <summary>get_affected_tests (#1353): betroffene Tests der Änderungen gegenüber einer Basis oder (#4053) die
+/// Testunits zu Units; das Ergebnis im Format json passt mit "run" direkt in run_tests.tests.</summary>
 procedure RegisterAffectedTestsTool(const AContext: TMcpToolContext);
 /// <summary>get_hotspots (#1354): derselbe Dienst wie atlas/hotspots und --hotspots.</summary>
 procedure RegisterHotspotTools(const AContext: TMcpToolContext);
@@ -28,12 +28,14 @@ uses
   Atlas.Common.Hotspots.Analysis,
   Atlas.Common.Hotspots.Report,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Localization.RequestTexts;
+  Atlas.Common.Localization.RequestTexts,
+  Atlas.Text.Json;
 
 type
 {$SCOPEDENUMS ON}
   TMcpChangeText = (GetAffectedTestsTool, GetAffectedTestsBase, GetAffectedTestsIncludeUncommitted,
-    GetAffectedTestsDepth, GetAffectedTestsFormat, GetHotspotsTool, GetHotspotsLevel, GetHotspotsLimit,
+    GetAffectedTestsDepth, GetAffectedTestsFormat, GetAffectedTestsUnits, UnitsOrBase, GetHotspotsTool,
+    GetHotspotsLevel, GetHotspotsLimit,
     GetHotspotsMonths, GetHotspotsSection, GetHotspotsFormat, LimitInvalid, HotspotsOff,
     NoHotspots);
 {$SCOPEDENUMS OFF}
@@ -44,18 +46,28 @@ const
     'geänderten Routinen, Typen und Konstanten bestimmen, ihre Auswirkungen bis zur Tiefe verfolgen (wie ' +
     'get_impact) und die DUnitX-Testmethoden nennen, die sie erreichen, je mit Grund. Sind mehr als 80 % ' +
     'einer Fixture betroffen, die ganze Fixture. "run" im Format json passt direkt in run_tests.tests; "all" ' +
-    'heißt, dass alle Tests nötig sind (Grund in "reason").';
+    'heißt, dass alle Tests nötig sind (Grund in "reason"). Mit "units" statt einer Änderung (#4053) die ' +
+    'Testunits, die diese Units direkt oder über uses einbinden (Uses-Graph wie get_unit_dependencies, ohne ' +
+    'Versionsverwaltung); "fpclist" gibt sie als Zeilen für Tools/Linux/FpcTests.txt aus.';
     En: 'Affected tests of a change (#1353): from the difference to the base (Git or SVN like --changed) ' +
     'determine the changed routines, types and constants, follow their impact up to the depth (like ' +
     'get_impact) and name the DUnitX test methods that reach them, each with a reason. If more than 80 % of ' +
     'a fixture is affected, the whole fixture. "run" in format json fits directly into run_tests.tests; ' +
-    '"all" means that all tests are needed (reason in "reason").'),
+    '"all" means that all tests are needed (reason in "reason"). With "units" instead of a change (#4053) the ' +
+    'test units that use these units directly or via uses (uses graph like get_unit_dependencies, without ' +
+    'version control); "fpclist" outputs them as lines for Tools/Linux/FpcTests.txt.'),
     (De: 'Git-Ref (Merge-Base mit HEAD) bzw. SVN-Revision; leer = main bzw. BASE';
     En: 'Git ref (merge base with HEAD) or SVN revision; empty = main or BASE'),
     (De: 'Index, Arbeitsverzeichnis und neue Dateien mitzählen'; En: 'Count the index, working tree and new files'),
-    (De: 'Ebenen; leer = tests.affectedDepth'; En: 'Levels; empty = tests.affectedDepth'),
-    (De: 'text (Vorgabe), json oder dunitx (Argument --run:… für die Test-EXE)';
-    En: 'text (default), json or dunitx (argument --run:… for the test EXE)'),
+    (De: 'Ebenen; leer = tests.affectedDepth, mit units alle Ebenen der uses';
+    En: 'Levels; empty = tests.affectedDepth, with units all levels of the uses'),
+    (De: 'text (Vorgabe), json, dunitx (Argument --run:… für die Test-EXE) oder fpclist (Testunits je Zeile wie in ' +
+    'Tools/Linux/FpcTests.txt, solche aus FpcTestsOffen.txt und ohne Eintrag in FpcTests.txt als Kommentar)';
+    En: 'text (default), json, dunitx (argument --run:… for the test EXE) or fpclist (one test unit per line ' +
+    'like Tools/Linux/FpcTests.txt, those from FpcTestsOffen.txt and without an entry in FpcTests.txt as comments)'),
+    (De: 'Unit-Namen oder Pfade (relativ zum Arbeitsordner) statt base: Testunits, die sie einbinden';
+    En: 'Unit names or paths (relative to the working folder) instead of base: test units that use them'),
+    (De: '"units" und "base" schließen sich aus'; En: '"units" and "base" exclude each other'),
     (De: 'Hotspots (#1354): Units bzw. Methoden, die im Zeitraum oft geändert wurden und zugleich komplex sind ' +
     '(Wert = normierte Änderungen × normierte kognitive Komplexität), mit Änderungen, Autoren, Zeilen, Trend ' +
     'der Komplexität und letzter Änderung aus Git bzw. SVN (vcs.provider). Mit section "coupling" die ' +
@@ -76,8 +88,8 @@ const
     (De: 'Keine Hotspots: %s. Hotspots brauchen ein Git-Repository oder eine SVN-Arbeitskopie.';
     En: 'No hotspots: %s. Hotspots need a Git repository or an SVN working copy.'));
 
-/// <summary>Basis, includeUncommitted (Vorgabe True), Tiefe und Format aus den Argumenten von get_affected_tests.
-/// </summary>
+/// <summary>Basis, includeUncommitted (Vorgabe True), Tiefe, Format und Units aus den Argumenten von
+/// get_affected_tests; units und base zusammen sind ein Fehler.</summary>
 function AffectedQueryOf(const ARoot: string; const AArguments: TJSONObject): TMcpAffectedQuery;
 begin
   Result := Default(TMcpAffectedQuery);
@@ -92,6 +104,14 @@ begin
     Result.Depth := 0;
   end;
   Result.Format := TMcpArgs.OptionalString(AArguments, 'format');
+  if AArguments <> nil then
+  begin
+    Result.Units := TJsonRead.Strings(AArguments, 'units');
+  end;
+  if (Result.Units <> nil) and (Result.Base <> '') then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpChangeText.UnitsOrBase].Text);
+  end;
 end;
 
 function ToolGetAffectedTests(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
@@ -109,10 +129,12 @@ begin
   AContext.Server.AddTool('get_affected_tests', cTexts[TMcpChangeText.GetAffectedTestsTool].Text,
     SchemaWith('{"type":"object","properties":{' +
       '"base":{"type":"string","description":%s},' +
+      '"units":{"type":"array","items":{"type":"string"},"description":%s},' +
       '"includeUncommitted":{"type":"boolean","default":true,"description":%s},' +
       '"depth":{"type":"integer","minimum":1,"maximum":5,"description":%s},' +
-      '"format":{"type":"string","enum":["text","json","dunitx"],"description":%s}}}',
+      '"format":{"type":"string","enum":["text","json","dunitx","fpclist"],"description":%s}}}',
       [cTexts[TMcpChangeText.GetAffectedTestsBase].Text,
+      cTexts[TMcpChangeText.GetAffectedTestsUnits].Text,
       cTexts[TMcpChangeText.GetAffectedTestsIncludeUncommitted].Text,
       cTexts[TMcpChangeText.GetAffectedTestsDepth].Text,
       cTexts[TMcpChangeText.GetAffectedTestsFormat].Text]),
@@ -120,8 +142,8 @@ begin
 end;
 
 
-/// <summary>get_affected_tests (#1353): betroffene Tests der Änderungen gegenüber einer Basis; das Ergebnis im
-/// Format json passt mit "run" direkt in run_tests.tests.</summary>
+/// <summary>get_affected_tests (#1353): betroffene Tests der Änderungen gegenüber einer Basis oder (#4053) die
+/// Testunits zu Units; das Ergebnis im Format json passt mit "run" direkt in run_tests.tests.</summary>
 procedure RegisterAffectedTestsTool(const AContext: TMcpToolContext);
 begin
   AddGetAffectedTests(AContext);

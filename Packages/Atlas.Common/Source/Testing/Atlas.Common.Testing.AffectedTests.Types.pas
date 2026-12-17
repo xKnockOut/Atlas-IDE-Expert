@@ -19,8 +19,9 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Was sich geändert hat: ein Symbol oder die Unit als Ganzes (uses, initialization).</summary>
   TAffectedChangeKind = (Symbol, WholeUnit);
-  /// <summary>Ausgabe von --affected-tests und get_affected_tests.</summary>
-  TAffectedFormat = (Text, Json, DUnitX);
+  /// <summary>Ausgabe von --affected-tests und get_affected_tests; FpcList: Zeilen für Tools/Linux/FpcTests.txt
+  /// (#4053).</summary>
+  TAffectedFormat = (Text, Json, DUnitX, FpcList);
 {$SCOPEDENUMS OFF}
 
   TAffectedChange = record
@@ -87,6 +88,8 @@ type
 
   TAffectedResult = record
     Base: string;
+    /// <summary>Gesuchte Units statt einer Änderung (#4053); dann sind die Tests ganze Testunits.</summary>
+    Units: TArray<string>;
     Depth: Integer;
     /// <summary>Alle Tests sind nötig (AllReason sagt warum).</summary>
     All: Boolean;

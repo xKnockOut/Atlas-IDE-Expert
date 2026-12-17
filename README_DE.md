@@ -445,6 +445,8 @@ Ohne Delphi laufen die plattformunabhängigen Tests (Atlas.Text, Atlas.Common, K
 ```bash
 Tools/Linux/Test-Fpc.sh      # Testunits aus Tools/Linux/FpcTests.txt
 Output/Linux64/FpcTests/Bin/AtlasFpcTests Atlas.Text.Json.Tests   # danach: nur die Tests einer Unit
+Tools/Linux/Tests-For.py "Atlas.IDE.Build" --out teil.txt   # Testunits, die Units eines Bereichs einbinden (#4053)
+Tools/Linux/Test-Fpc.sh teil.txt                            # nur diese übersetzen und ausführen
 ```
 
 Die Liste enthält nur Testunits, die unter FPC vollständig grün sind. Eine neue Testunit ohne Windows- und VCL-Bezug gehört dazu.

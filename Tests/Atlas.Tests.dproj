@@ -428,6 +428,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Impact.Forms.Tests.pas"/>
         <DCCReference Include="Common\Testing\Atlas.Common.Testing.AffectedTests.Tests.pas"/>
         <DCCReference Include="Common\Testing\Atlas.Common.Testing.AffectedTests.Report.Tests.pas"/>
+        <DCCReference Include="Common\Testing\Atlas.Common.Testing.AffectedTests.Units.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.CoveredBy.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Implementations.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Implementations.Tests.pas"/>
@@ -4900,6 +4901,7 @@
         <DCCReference Include="Application\Features\Mcp\Mcp.CheckTools.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Mcp.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Change.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.BreakingCommit.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.MergeRisks.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.TestCoverage.Tests.pas"/>
