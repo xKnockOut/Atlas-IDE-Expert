@@ -69,7 +69,8 @@ begin
   Assert.DoesNotContain(mText, 'TRegal.Erweitern', 'nur die Routine');
   Assert.IsNotEmpty(FProject.Text('get_mutants', '{"file":"Lager.pas","format":"diff","firstLine":22,' +
     '"lastLine":22}'));
-  Assert.IsNotEmpty(FProject.Text('get_mutants', '{"file":"Lager.pas","operators":["arithmetic"]}'));
+  Assert.DoesNotContain(FProject.Text('get_mutants', '{"file":"Lager.pas","operators":["arithmetic"]}'), 'statement');
+  Assert.DoesNotContain(FProject.Text('get_mutants', '{"file":"Lager.pas","operators":"statement"}'), 'arithmetic');
   Assert.IsNotEmpty(FProject.Text('get_mutants', '{"file":"Lager.pas","operators":"arithmetic,statement"}'));
 end;
 
