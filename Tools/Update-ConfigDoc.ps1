@@ -1474,7 +1474,8 @@ foreach ($Lang in 'de', 'en') {
     }
 }
 $DocsSource = '[' + "`n" + ($DocsLines -join (",`n")) + "`n" + ']'
-Sync-Unit $DocsUnitPath (Text-Unit 'Mcp.DocsIndexData' @(
+$UnitSummary = 'Suchindex für das MCP-Werkzeug search_atlas_docs, erzeugt aus den Schemas und docs/features.'
+Sync-Unit $DocsUnitPath (Text-Unit 'Mcp.DocsIndexData' $UnitSummary @(
     '// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas.schema.json, schemas/atlas-plugin.schema.json und',
     '// docs/features/de|en; nicht von Hand ändern. Suchindex für das MCP-Werkzeug search_atlas_docs (#2376).') `
     'Suchindex als JSON-Array (Einstellungen, Tastenkürzel, Abschnitte der Funktionsseiten).' 'AtlasDocsIndexJson' $DocsSource)
