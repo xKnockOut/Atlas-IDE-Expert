@@ -30,17 +30,34 @@ uses
   Mcp.Server,
   Mcp.Paths;
 
+const
+  // Wurzel der Plattform: Der Wächter läuft auch im Linux-Server (FPC).
+  cDrive = {$IFDEF MSWINDOWS}'C:'{$ELSE}''{$ENDIF};
+
+/// <summary>Absoluter Pfad aus einem Windows-Pfad ohne Laufwerk ('\Projekte\App') mit Laufwerk und Trenner der
+/// Plattform.</summary>
+function Rooted(const APath: string): string;
+begin
+  Result := cDrive + StringReplace(APath, '\', PathDelim, [rfReplaceAll]);
+end;
+
+/// <summary>Relativer Pfad mit dem Trenner der Plattform.</summary>
+function Rel(const APath: string): string;
+begin
+  Result := StringReplace(APath, '\', PathDelim, [rfReplaceAll]);
+end;
+
 { TMcpPathGuardTests }
 
 procedure TMcpPathGuardTests.RelativeAndAbsoluteInsideRoot;
 var
   mGuard: TMcpPathGuard;
 begin
-  mGuard := TMcpPathGuard.Create('C:\Projekte\App\');
+  mGuard := TMcpPathGuard.Create(Rooted('\Projekte\App\'));
   try
-    Assert.AreEqual('C:\Projekte\App\Source\Main.pas', mGuard.Resolve('Source\Main.pas'));
-    Assert.AreEqual('C:\Projekte\App\Main.pas', mGuard.Resolve('c:/Projekte/App/Main.pas').Replace('c:', 'C:'));
-    Assert.AreEqual('C:\Projekte\App\Main.pas', mGuard.Resolve('Source\..\Main.pas'));
+    Assert.AreEqual(Rooted('\Projekte\App\Source\Main.pas'), mGuard.Resolve(Rel('Source\Main.pas')));
+    Assert.AreEqual(Rooted('\Projekte\App\Main.pas'), mGuard.Resolve(cDrive + '/Projekte/App/Main.pas'));
+    Assert.AreEqual(Rooted('\Projekte\App\Main.pas'), mGuard.Resolve(Rel('Source\..\Main.pas')));
   finally
     mGuard.Free;
   end;
@@ -50,12 +67,12 @@ procedure TMcpPathGuardTests.RejectsOutsideAndDotDot;
 var
   mGuard: TMcpPathGuard;
 begin
-  mGuard := TMcpPathGuard.Create('C:\Projekte\App');
+  mGuard := TMcpPathGuard.Create(Rooted('\Projekte\App'));
   try
-    Assert.WillRaise(procedure begin mGuard.Resolve('C:\Windows\win.ini'); end, EMcpToolError);
-    Assert.WillRaise(procedure begin mGuard.Resolve('..\Anderes\Geheim.pas'); end, EMcpToolError);
+    Assert.WillRaise(procedure begin mGuard.Resolve(Rooted('\Windows\win.ini')); end, EMcpToolError);
+    Assert.WillRaise(procedure begin mGuard.Resolve(Rel('..\Anderes\Geheim.pas')); end, EMcpToolError);
     // Gleicher Anfang, anderer Ordner.
-    Assert.WillRaise(procedure begin mGuard.Resolve('C:\Projekte\AppAlt\Main.pas'); end, EMcpToolError);
+    Assert.WillRaise(procedure begin mGuard.Resolve(Rooted('\Projekte\AppAlt\Main.pas')); end, EMcpToolError);
     Assert.WillRaise(procedure begin mGuard.Resolve(''); end, EMcpToolError);
   finally
     mGuard.Free;
@@ -66,14 +83,14 @@ procedure TMcpPathGuardTests.AllowsLibraryPaths;
 var
   mGuard: TMcpPathGuard;
 begin
-  mGuard := TMcpPathGuard.Create('C:\Projekte\App',
+  mGuard := TMcpPathGuard.Create(Rooted('\Projekte\App'),
     function: TArray<string>
     begin
-      Result := ['C:\Lib\Komponenten\', ''];
+      Result := [Rooted('\Lib\Komponenten\'), ''];
     end);
   try
-    Assert.AreEqual('C:\Lib\Komponenten\Grid.pas', mGuard.Resolve('C:\Lib\Komponenten\Grid.pas'));
-    Assert.WillRaise(procedure begin mGuard.Resolve('C:\Lib\Anderes.pas'); end, EMcpToolError);
+    Assert.AreEqual(Rooted('\Lib\Komponenten\Grid.pas'), mGuard.Resolve(Rooted('\Lib\Komponenten\Grid.pas')));
+    Assert.WillRaise(procedure begin mGuard.Resolve(Rooted('\Lib\Anderes.pas')); end, EMcpToolError);
   finally
     mGuard.Free;
   end;
@@ -84,14 +101,14 @@ var
   mGuard: TMcpPathGuard;
 begin
   // Eine Junction C:\Projekte\App\Link zeigt nach C:\Fremd: nach dem Auflösen draußen.
-  mGuard := TMcpPathGuard.Create('C:\Projekte\App', nil,
+  mGuard := TMcpPathGuard.Create(Rooted('\Projekte\App'), nil,
     function(APath: string): string
     begin
-      Result := APath.Replace('C:\Projekte\App\Link', 'C:\Fremd');
+      Result := APath.Replace(Rooted('\Projekte\App\Link'), Rooted('\Fremd'));
     end);
   try
-    Assert.WillRaise(procedure begin mGuard.Resolve('Link\Secret.pas'); end, EMcpToolError);
-    Assert.AreEqual('C:\Projekte\App\Main.pas', mGuard.Resolve('Main.pas'));
+    Assert.WillRaise(procedure begin mGuard.Resolve(Rel('Link\Secret.pas')); end, EMcpToolError);
+    Assert.AreEqual(Rooted('\Projekte\App\Main.pas'), mGuard.Resolve('Main.pas'));
   finally
     mGuard.Free;
   end;
@@ -99,13 +116,16 @@ end;
 
 procedure TMcpPathGuardTests.ContainsNormalizesBothPaths;
 begin
-  Assert.IsTrue(TMcpPathGuard.Contains('C:\Projekte\App\', 'C:\Projekte\App\Source\Main.pas'));
-  Assert.IsTrue(TMcpPathGuard.Contains('C:\Projekte\App', 'c:\projekte\app\Main.pas'), 'ohne Groß-/Kleinschreibung');
-  Assert.IsTrue(TMcpPathGuard.Contains('C:\Projekte\App\Source\..', 'C:\Projekte\App\Main.pas'));
-  Assert.IsFalse(TMcpPathGuard.Contains('C:\Projekte\App', 'C:\Projekte\App\..\Fremd\Main.pas'), '".." führt hinaus');
-  Assert.IsFalse(TMcpPathGuard.Contains('C:\Projekte\App', 'C:\Projekte\AppAlt\Main.pas'), 'gleicher Anfang');
-  Assert.IsFalse(TMcpPathGuard.Contains('', 'C:\Projekte\App\Main.pas'));
-  Assert.IsFalse(TMcpPathGuard.Contains('C:\Projekte\App', ''));
+  Assert.IsTrue(TMcpPathGuard.Contains(Rooted('\Projekte\App\'), Rooted('\Projekte\App\Source\Main.pas')));
+  Assert.IsTrue(TMcpPathGuard.Contains(Rooted('\Projekte\App'), Rooted('\projekte\app\Main.pas')),
+    'ohne Groß-/Kleinschreibung');
+  Assert.IsTrue(TMcpPathGuard.Contains(Rooted('\Projekte\App\Source\..'), Rooted('\Projekte\App\Main.pas')));
+  Assert.IsFalse(TMcpPathGuard.Contains(Rooted('\Projekte\App'), Rooted('\Projekte\App\..\Fremd\Main.pas')),
+    '".." führt hinaus');
+  Assert.IsFalse(TMcpPathGuard.Contains(Rooted('\Projekte\App'), Rooted('\Projekte\AppAlt\Main.pas')),
+    'gleicher Anfang');
+  Assert.IsFalse(TMcpPathGuard.Contains('', Rooted('\Projekte\App\Main.pas')));
+  Assert.IsFalse(TMcpPathGuard.Contains(Rooted('\Projekte\App'), ''));
 end;
 
 initialization

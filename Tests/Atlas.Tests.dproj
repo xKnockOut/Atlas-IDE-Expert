@@ -434,6 +434,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.InlayHints.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.DeepTrees.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.CodeLens.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.Colors.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.OverrideMarks.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.InterfaceMethods.Tests.pas"/>
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.Calculator.Tests.pas"/>
