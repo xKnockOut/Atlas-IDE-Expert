@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Projects.GroupOrder;
-
-// Kompilierreihenfolge einer Projektgruppe (#557), ohne VCL und Open Tools API: Ein Package muss vor den Projekten
-// gebaut werden, die es nutzen (requires in der .dpk, DCCReference auf die .dcp, Laufzeit-Package in
-// DCC_UsePackage). Das gilt als erfüllt, wenn das Projekt das Package als Abhängigkeit in der .groupproj
-// eingetragen hat (die IDE baut dann zuerst das Package) oder das Package in der Gruppe vor ihm steht. Sonst
-// meldet die Prüfung die falsche Reihenfolge samt Korrektur (Abhängigkeit eintragen). Zyklen zwischen Projekten
-// nennen ihren Weg.
-// - Lesen: TGroupOrder.Read liest die Mitglieder samt Abhängigkeiten aus dem Text der .groupproj.
-// - Laden: TGroupOrder.Load ergänzt je Mitglied Package-Name und genutzte Packages aus .dproj und .dpk.
-// - Prüfen: Check ohne Dateizugriff, auf den Mitgliedern.
-// - Korrigieren: AddDependency ändert nur den Text der .groupproj (alles Übrige bleibt).
+﻿/// <summary>Prüft die Kompilierreihenfolge einer Projektgruppe (#557): Packages vor den Projekten, die sie
+/// nutzen.</summary>
+/// <remarks>
+/// Kompilierreihenfolge einer Projektgruppe (#557), ohne VCL und Open Tools API: Ein Package muss vor den Projekten
+/// gebaut werden, die es nutzen (requires in der .dpk, DCCReference auf die .dcp, Laufzeit-Package in
+/// DCC_UsePackage). Das gilt als erfüllt, wenn das Projekt das Package als Abhängigkeit in der .groupproj
+/// eingetragen hat (die IDE baut dann zuerst das Package) oder das Package in der Gruppe vor ihm steht. Sonst
+/// meldet die Prüfung die falsche Reihenfolge samt Korrektur (Abhängigkeit eintragen). Zyklen zwischen Projekten
+/// nennen ihren Weg.
+/// - Lesen: TGroupOrder.Read liest die Mitglieder samt Abhängigkeiten aus dem Text der .groupproj.
+/// - Laden: TGroupOrder.Load ergänzt je Mitglied Package-Name und genutzte Packages aus .dproj und .dpk.
+/// - Prüfen: Check ohne Dateizugriff, auf den Mitgliedern.
+/// - Korrigieren: AddDependency ändert nur den Text der .groupproj (alles Übrige bleibt).</remarks>
+unit Atlas.Common.Projects.GroupOrder;
 
 interface
 

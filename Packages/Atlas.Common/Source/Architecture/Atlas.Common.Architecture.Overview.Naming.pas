@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Architecture.Overview.Naming;
-
-// Namen der Teilsysteme der Architekturübersicht (#1118, #1364), Teil von
-// Atlas.Common.Architecture.Overview.
-//
-// - Ein Teilsystem heißt nach dem Namensraum-Abschnitt, der seine Units am
-//   besten von den übrigen unterscheidet: Häufigkeit in der Gruppe mal
-//   log(Gesamtzahl / Häufigkeit im Vergleichsumfang). Vergleichsumfang ist
-//   das ganze Projekt bzw. bei Teilen eines nachgeteilten Teilsystems dessen
-//   Units.
-// - Abschnitte zählen ohne Groß-/Kleinschreibung, je Unit einmal; der Name
-//   übernimmt die Schreibweise der ersten Unit der Gruppe.
-// - Doppelte Namen werden in der Reihenfolge der Teilsysteme durchgezählt:
-//   "Index", "Index 2".
+﻿/// <summary>Benennt die Teilsysteme der Architekturübersicht (#1118, #1364) nach ihrem vorherrschenden
+/// Namensraum-Abschnitt.</summary>
+/// <remarks>
+/// Namen der Teilsysteme der Architekturübersicht (#1118, #1364), Teil von
+/// Atlas.Common.Architecture.Overview.
+///
+/// - Ein Teilsystem heißt nach dem Namensraum-Abschnitt, der seine Units am
+///   besten von den übrigen unterscheidet: Häufigkeit in der Gruppe mal
+///   log(Gesamtzahl / Häufigkeit im Vergleichsumfang). Vergleichsumfang ist
+///   das ganze Projekt bzw. bei Teilen eines nachgeteilten Teilsystems dessen
+///   Units.
+/// - Abschnitte zählen ohne Groß-/Kleinschreibung, je Unit einmal; der Name
+///   übernimmt die Schreibweise der ersten Unit der Gruppe.
+/// - Doppelte Namen werden in der Reihenfolge der Teilsysteme durchgezählt:
+///   "Index", "Index 2".</remarks>
+unit Atlas.Common.Architecture.Overview.Naming;
 
 interface
 

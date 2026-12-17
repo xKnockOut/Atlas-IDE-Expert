@@ -1,27 +1,28 @@
-﻿unit Atlas.Common.Diagnostics.CheckProfile;
-
-// Zeitprofil eines Prüflaufs (#1356): je Unit die Dauer ihrer Prüfung und je
-// Regel die Summe ihrer Laufzeit mit Zahl der Aufrufe. Gemessen wird nichts
-// zusätzlich: Die Regel-Engine misst jede Regel ohnehin (auch für
-// slowRule im Diagnoselog) und meldet die Dauer hier, die Projektprüfung bzw.
-// --check misst die Dauer je Unit.
-//
-// - TCheckProfiler sammelt threadsicher. Wer prüft, hängt ihn mit Attach an
-//   den eigenen Thread; die Engine findet ihn über RuleTimed. Ohne
-//   angehängten Profiler kostet RuleTimed nur das Lesen einer threadvar.
-// - Zeiten in Mikrosekunden, damit die vielen kurzen Regeln (unter 1 ms) in
-//   der Summe nicht verschwinden; ausgegeben in Millisekunden mit einer
-//   Nachkommastelle.
-// - Snapshot liefert die ACount langsamsten Units und Regeln, bei Gleichstand
-//   eindeutig nach Name (Unit, dann Datei) bzw. Kennung sortiert, dazu die
-//   Summen über alle Units und Regeln: Die Summe der Units passt zur Dauer
-//   des Laufs, auch wenn nur die langsamsten angezeigt werden.
-// - Eine Unit, die mehrmals drankommt (Frist abgelaufen, unterbrochen),
-//   zählt mit der Summe aller Versuche.
-// - TCheckTimings ist der Bericht von --check --timings: Profil, Indexzeit
-//   und Speicher als Markdown oder JSON. Den Heap misst sie zu festen
-//   Zeitpunkten (#1480, TCheckMemoryTrack): Zielprojekt bereit, alle
-//   Projekte der Gruppe fertig, Gipfel über den Lauf und Ende.
+﻿/// <summary>Zeitprofil eines Prüflaufs (#1356): Dauer je Unit und Laufzeit je Regel.</summary>
+/// <remarks>
+/// Zeitprofil eines Prüflaufs (#1356): je Unit die Dauer ihrer Prüfung und je
+/// Regel die Summe ihrer Laufzeit mit Zahl der Aufrufe. Gemessen wird nichts
+/// zusätzlich: Die Regel-Engine misst jede Regel ohnehin (auch für
+/// slowRule im Diagnoselog) und meldet die Dauer hier, die Projektprüfung bzw.
+/// --check misst die Dauer je Unit.
+///
+/// - TCheckProfiler sammelt threadsicher. Wer prüft, hängt ihn mit Attach an
+///   den eigenen Thread; die Engine findet ihn über RuleTimed. Ohne
+///   angehängten Profiler kostet RuleTimed nur das Lesen einer threadvar.
+/// - Zeiten in Mikrosekunden, damit die vielen kurzen Regeln (unter 1 ms) in
+///   der Summe nicht verschwinden; ausgegeben in Millisekunden mit einer
+///   Nachkommastelle.
+/// - Snapshot liefert die ACount langsamsten Units und Regeln, bei Gleichstand
+///   eindeutig nach Name (Unit, dann Datei) bzw. Kennung sortiert, dazu die
+///   Summen über alle Units und Regeln: Die Summe der Units passt zur Dauer
+///   des Laufs, auch wenn nur die langsamsten angezeigt werden.
+/// - Eine Unit, die mehrmals drankommt (Frist abgelaufen, unterbrochen),
+///   zählt mit der Summe aller Versuche.
+/// - TCheckTimings ist der Bericht von --check --timings: Profil, Indexzeit
+///   und Speicher als Markdown oder JSON. Den Heap misst sie zu festen
+///   Zeitpunkten (#1480, TCheckMemoryTrack): Zielprojekt bereit, alle
+///   Projekte der Gruppe fertig, Gipfel über den Lauf und Ende.</remarks>
+unit Atlas.Common.Diagnostics.CheckProfile;
 
 interface
 
@@ -74,6 +75,7 @@ type
     function ToJson: TJSONObject;
     /// <summary>Tabellen der langsamsten Units und Regeln als Markdown; '' vor dem ersten Lauf.</summary>
     function ToMarkdown: string;
+    /// <summary>Millisekunden aus AMicroseconds, auf eine Nachkommastelle gerundet.</summary>
     class function Milliseconds(AMicroseconds: Int64): Double; static;
   end;
 
@@ -95,6 +97,7 @@ type
     TotalBytes: Int64;
     /// <summary>Alle Heap-Werte auf -1 (nicht gemessen).</summary>
     procedure ClearHeap;
+    /// <summary>Zeitprofil von --check als Markdown: Symbolindex, Prüfung und Tabelle der Speicherwerte.</summary>
     function ToMarkdown: string;
     /// <summary>Der Aufrufer übernimmt das Objekt.</summary>
     function ToJson: TJSONObject;
@@ -122,16 +125,20 @@ type
     FUnits: TDictionary<string, TUnitEntry>;
     FRules: TDictionary<string, TRuleEntry>;
   public
+    /// <summary>Profiler ohne Lauf.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Neuer Lauf: vergisst den vorigen.</summary>
     procedure BeginRun(AStarted: TDateTime);
+    /// <summary>Lauf zu Ende nach ADurationMs Millisekunden.</summary>
     procedure FinishRun(ADurationMs: Int64);
     /// <summary>Dauer der Prüfung einer Unit; mehrere Versuche addieren sich.</summary>
     procedure AddUnit(const AFileName: string; AMicroseconds: Int64);
+    /// <summary>Laufzeit einer Regel; Aufrufe und Mikrosekunden addieren sich je Regel.</summary>
     procedure AddRule(const ARuleId: string; AMicroseconds: Int64);
     /// <summary>Stand mit den ACount langsamsten Units und Regeln; ARunningMs: Dauer eines laufenden Laufs.</summary>
     function Snapshot(ACount: Integer; ARunningMs: Int64): TCheckRunProfile; overload;
+    /// <summary>Wie oben für einen abgeschlossenen Lauf (ARunningMs = -1).</summary>
     function Snapshot(ACount: Integer): TCheckRunProfile; overload;
     /// <summary>Hängt AProfiler an den aktuellen Thread (nil löst ihn); liefert den bisherigen.</summary>
     class function Attach(AProfiler: TCheckProfiler): TCheckProfiler; static;

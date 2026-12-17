@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Diagnostics.Providers.LogFolder;
-
-// Ziel des Diagnoselogs (#647): Tagesdateien in einem Ordner, je Prozess eine
-// eigene ("diag-JJJJMMTT-<Kennung>.log"), damit mehrere Server (jede IDE
-// startet einen) sich nicht in die Quere kommen.
-// - Aufbewahrung: Dateien, die älter als RetentionDays sind, werden gelöscht.
-// - Laufmarke "run-<Kennung>.open": beim Start angelegt und offen gehalten,
-//   beim sauberen Ende gelöscht. Findet ein neuer Lauf eine Marke, die kein
-//   Prozess offen hält, endete ein früherer Lauf ohne Endzeile (Prozess beendet
-//   oder abgestürzt).
-// - Die Zuordnung Kurz-ID → Name ("diag-map-…txt") schreibt nur WriteMap; der
-//   Export lässt sie aus.
+﻿/// <summary>Ziel des Diagnoselogs (#647): Tagesdateien je Prozess in einem Ordner mit Aufbewahrungsfrist.</summary>
+/// <remarks>
+/// Ziel des Diagnoselogs (#647): Tagesdateien in einem Ordner, je Prozess eine
+/// eigene ("diag-JJJJMMTT-&lt;Kennung&gt;.log"), damit mehrere Server (jede IDE
+/// startet einen) sich nicht in die Quere kommen.
+/// - Aufbewahrung: Dateien, die älter als RetentionDays sind, werden gelöscht.
+/// - Laufmarke "run-&lt;Kennung&gt;.open": beim Start angelegt und offen gehalten,
+///   beim sauberen Ende gelöscht. Findet ein neuer Lauf eine Marke, die kein
+///   Prozess offen hält, endete ein früherer Lauf ohne Endzeile (Prozess beendet
+///   oder abgestürzt).
+/// - Die Zuordnung Kurz-ID → Name ("diag-map-…txt") schreibt nur WriteMap; der
+///   Export lässt sie aus.</remarks>
+unit Atlas.Common.Diagnostics.Providers.LogFolder;
 
 interface
 
@@ -32,11 +33,15 @@ type
     FMarker: TStream;
     FRetentionDays: Integer;
     FLock: TObject;
+    /// <summary>Öffnet die Tagesdatei diag-&amp;lt;Tag&amp;gt;-&amp;lt;Kennung&amp;gt;.log im Ordner (angelegt, falls
+    /// nötig) zum Anhängen.</summary>
     procedure OpenFor(const ADay: string);
   public
     /// <summary>ATag unterscheidet die Prozesse, z. B. die Prozessnummer.</summary>
     constructor Create(const AFolder, ATag: string);
     destructor Destroy; override;
+    /// <summary>Hängt ALine an die Datei des aktuellen Tags (wechselt um Mitternacht); Schreibfehler werden
+    /// übergangen.</summary>
     procedure WriteLine(const ALine: string);
     /// <summary>Legt die eigene Laufmarke an; liefert die Zahl früherer Läufe ohne Ende.</summary>
     function BeginRun: Integer;
@@ -46,7 +51,9 @@ type
     procedure Cleanup(ADays: Integer);
     /// <summary>Schreibt die Zuordnung Kurz-ID → Name (nur für die eigene Analyse).</summary>
     procedure WriteMap(const ALines: TArray<string>);
+    /// <summary>Ordner der Diagnoselogs.</summary>
     property Folder: string read FFolder;
+    /// <summary>So viele Tage bleiben Diagnoselogs liegen (Vorgabe 7).</summary>
     property RetentionDays: Integer read FRetentionDays write FRetentionDays;
   end;
 

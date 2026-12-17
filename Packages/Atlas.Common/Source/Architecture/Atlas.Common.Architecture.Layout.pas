@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Architecture.Layout;
-
-// Anordnung der Architekturkarte (#1118): dieselben Koordinaten für das
-// IDE-Fenster und den HTML-Bericht, deterministisch und schnell auch bei
-// einigen tausend Units.
-//
-// - Je Teilsystem ein Kreis: die zentralste Unit in der Mitte, die übrigen
-//   nach gesamt abhängig auf Ringen nach außen (Ring r fasst 6·r Units).
-// - Teilsysteme nach Größe: das größte in der Mitte, jedes weitere berührt
-//   ein schon gesetztes, so nah wie möglich am Schwerpunkt der Teilsysteme,
-//   mit denen es Kanten hat, ohne sich zu überlappen. Teile eines
-//   nachgeteilten Teilsystems (#1364, gleicher Parent) legen sich an ihre
-//   schon gesetzten Geschwister.
-// - Einheiten: Abstand zweier Units auf einem Ring etwa Spacing; Ursprung
-//   ist die Mitte des ersten Teilsystems, die Karte verschiebt nach Bedarf.
+﻿/// <summary>Ordnet die Architekturkarte an (#1118): gleiche, deterministische Koordinaten für IDE-Fenster und
+/// HTML-Bericht.</summary>
+/// <remarks>
+/// Anordnung der Architekturkarte (#1118): dieselben Koordinaten für das
+/// IDE-Fenster und den HTML-Bericht, deterministisch und schnell auch bei
+/// einigen tausend Units.
+///
+/// - Je Teilsystem ein Kreis: die zentralste Unit in der Mitte, die übrigen
+///   nach gesamt abhängig auf Ringen nach außen (Ring r fasst 6·r Units).
+/// - Teilsysteme nach Größe: das größte in der Mitte, jedes weitere berührt
+///   ein schon gesetztes, so nah wie möglich am Schwerpunkt der Teilsysteme,
+///   mit denen es Kanten hat, ohne sich zu überlappen. Teile eines
+///   nachgeteilten Teilsystems (#1364, gleicher Parent) legen sich an ihre
+///   schon gesetzten Geschwister.
+/// - Einheiten: Abstand zweier Units auf einem Ring etwa Spacing; Ursprung
+///   ist die Mitte des ersten Teilsystems, die Karte verschiebt nach Bedarf.</remarks>
+unit Atlas.Common.Architecture.Layout;
 
 interface
 
@@ -46,6 +48,8 @@ type
     /// <summary>Abstand zwischen zwei Teilsystemen.</summary>
     cGap = 30.0;
   public
+    /// <summary>Lage der Teilsysteme als Kreise (das größte in der Mitte, die übrigen der Reihe nach angelegt) und der
+    /// Units darin samt umgebendem Rechteck; ohne Teilsysteme leere Lage.</summary>
     class function Compute(const AOverview: TArchitectureOverview): TArchitectureLayout; static;
   end;
 

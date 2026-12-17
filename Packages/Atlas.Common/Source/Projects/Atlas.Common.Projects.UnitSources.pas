@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Projects.UnitSources;
-
-// Suchpfad-Doktor (#2624): Welche Fassung einer Unit gewinnt, und was daran auffällt. Die Fundorte einer Unit liefert
-// die Suchreihenfolge des Compilers (IUnitHits, TUnitLookup); hier steht, was davon auffällt:
-//   - Mehrfach gefunden: Die Unit liegt als .pas oder .dcu in mehr als einem Ordner. Nicht gezählt werden
-//     - die .dcu im DCU-Ausgabeordner des Projekts, wenn die .pas anderswo liegt (das Ergebnis des eigenen Baus),
-//     - Units, die nur als .dcu in den Bibliothekspfaden liegen (Installation ohne Quelltext).
-//   - Nur .dcu: Die Unit gehört zum Projekt oder zur Projektgruppe, aber keine .pas liegt im Pfad (Reste nach
-//     Umbenennen oder Verschieben).
-//   - .dcu älter: Die gewinnende .dcu steht vor einer .pas, die neuer ist; Änderungen kommen nicht an.
-// Ein Eintrag des Projekts mit Pfad (DCCReference, „in 'Pfad'“) gilt allein und fällt nie auf.
-// Ordner mit offenem Makro lassen sich nicht lesen: Der Bericht nennt sie, ihre Funde fehlen.
+﻿/// <summary>Suchpfad-Doktor (#2624): welche Fassung einer Unit gewinnt und was an ihren Fundorten auffällt.</summary>
+/// <remarks>
+/// Suchpfad-Doktor (#2624): Welche Fassung einer Unit gewinnt, und was daran auffällt. Die Fundorte einer Unit liefert
+/// die Suchreihenfolge des Compilers (IUnitHits, TUnitLookup); hier steht, was davon auffällt:
+///   - Mehrfach gefunden: Die Unit liegt als .pas oder .dcu in mehr als einem Ordner. Nicht gezählt werden
+///     - die .dcu im DCU-Ausgabeordner des Projekts, wenn die .pas anderswo liegt (das Ergebnis des eigenen Baus),
+///     - Units, die nur als .dcu in den Bibliothekspfaden liegen (Installation ohne Quelltext).
+///   - Nur .dcu: Die Unit gehört zum Projekt oder zur Projektgruppe, aber keine .pas liegt im Pfad (Reste nach
+///     Umbenennen oder Verschieben).
+///   - .dcu älter: Die gewinnende .dcu steht vor einer .pas, die neuer ist; Änderungen kommen nicht an.
+/// Ein Eintrag des Projekts mit Pfad (DCCReference, „in 'Pfad'“) gilt allein und fällt nie auf.
+/// Ordner mit offenem Makro lassen sich nicht lesen: Der Bericht nennt sie, ihre Funde fehlen.</remarks>
+unit Atlas.Common.Projects.UnitSources;
 
 interface
 

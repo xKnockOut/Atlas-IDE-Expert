@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Projects.OptionCatalog;
-
-// Katalog der Projektoptionen (#792): zu jedem Namen einer Eigenschaft der .dproj (DCC_RangeChecking) der Anzeigename
-// in beiden Sprachen, die Seite in den Projektoptionen der IDE, der Typ und, wo es einen gibt, der Compilerschalter
-// ($R, $RANGECHECKS). Die Open Tools API liefert nur Name und Typ einer Option, nie Anzeigename oder Seite; deshalb
-// pflegt Atlas den Katalog selbst, je Delphi-Version (FromBds/ToBds, BDS 23 = Delphi 12, 37 = Delphi 13; 0 = ohne
-// Grenze). Die Warnungen der Seite „Compilermeldungen“ kommen aus TDirectiveNames, damit beide Listen nicht
-// auseinanderlaufen. Eine Option der Datei, die der Katalog nicht kennt, bleibt über Name und Wert auffindbar,
-// nur ohne Seite.
-// Die Seiten tragen die Beschriftungen der IDE; die Seitenwahl im Baum der Projektoptionen sucht den Knoten
-// ohne Unterschied der Groß-/Kleinschreibung und nimmt auch einen Knoten, der mit der Beschriftung beginnt.
+﻿/// <summary>Katalog der Projektoptionen (#792): Anzeigename, Seite, Typ und Compilerschalter je Eigenschaft der
+/// .dproj.</summary>
+/// <remarks>
+/// Katalog der Projektoptionen (#792): zu jedem Namen einer Eigenschaft der .dproj (DCC_RangeChecking) der Anzeigename
+/// in beiden Sprachen, die Seite in den Projektoptionen der IDE, der Typ und, wo es einen gibt, der Compilerschalter
+/// ($R, $RANGECHECKS). Die Open Tools API liefert nur Name und Typ einer Option, nie Anzeigename oder Seite; deshalb
+/// pflegt Atlas den Katalog selbst, je Delphi-Version (FromBds/ToBds, BDS 23 = Delphi 12, 37 = Delphi 13; 0 = ohne
+/// Grenze). Die Warnungen der Seite „Compilermeldungen“ kommen aus TDirectiveNames, damit beide Listen nicht
+/// auseinanderlaufen. Eine Option der Datei, die der Katalog nicht kennt, bleibt über Name und Wert auffindbar,
+/// nur ohne Seite.
+/// Die Seiten tragen die Beschriftungen der IDE; die Seitenwahl im Baum der Projektoptionen sucht den Knoten
+/// ohne Unterschied der Groß-/Kleinschreibung und nimmt auch einen Knoten, der mit der Beschriftung beginnt.</remarks>
+unit Atlas.Common.Projects.OptionCatalog;
 
 interface
 

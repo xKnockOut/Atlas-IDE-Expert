@@ -1,24 +1,26 @@
-﻿unit Atlas.Common.Architecture.UnitSplit;
-
-// Unit aufteilen nach Zusammenhang (#2154, Stufe 1): Vorschlag, wie sich eine große Unit in mehrere schneiden
-// lässt, für das MCP-Werkzeug split_unit.
-//
-// - Knoten sind die Teile oberster Ebene (Atlas.Common.Pascal.DeclarationParts): ein Typ samt Methodenrümpfen,
-//   freie Routinen, Konstanten, Variablen, initialization. Kanten entstehen aus Bezeichnern, die den Namen
-//   eines anderen Knotens tragen (nicht hinter einem Punkt); jedes Vorkommen zählt 1, Vererbung zusätzlich 3.
-// - Eine Kante ist eine Deklarationskante, wenn der Bezeichner in einer Deklaration steht (Typ, Konstante,
-//   Variable, Kopf einer Routine), sonst eine Rumpfkante. Steht die Quelle nach dem Schnitt im interface (weil
-//   sie schon dort steht oder eine andere Gruppe sie verwendet), braucht die Kante ein uses im interface.
-// - Knoten, die sehr viele andere verwenden (Texttabellen, gemeinsame Hilfstypen), gehen nicht in den
-//   Louvain-Lauf ein, sondern in eine eigene Gruppe ….Internals; sonst kleben sie alles zu einer Gruppe.
-// - Gruppen bildet TLouvain; zu kleine Gruppen gehen in die Gruppe, mit der sie am stärksten verbunden sind.
-//   Bleibt eine Gruppe über der Grenze, läuft Louvain feiner (Auflösung bis 3).
-// - Zyklen sind nur im interface verboten: Gruppen auf einem Zyklus aus interface-Kanten verschmelzen. Kanten
-//   aus Rümpfen dürfen in beide Richtungen laufen (zyklische uses im implementation-Teil erlaubt Delphi).
-// - Die größte Gruppe behält den Namen der Unit, die anderen heißen Unit + Hauptmitglied ohne T-Präfix.
-// - Evaluate (Stufe 2, Fenster „Unit aufteilen …“): rechnet eine vom Benutzer festgelegte Zuordnung durch, ohne
-//   Louvain und ohne Verschmelzen. Gruppen auf einem Zyklus im interface sind markiert (OnCycle); Knoten, die
-//   viele Gruppen verwenden, stehen in WidelyUsed.
+﻿/// <summary>Schlägt vor, wie sich eine große Unit nach Zusammenhang aufteilen lässt (#2154), für das MCP-Werkzeug
+/// split_unit.</summary>
+/// <remarks>
+/// Unit aufteilen nach Zusammenhang (#2154, Stufe 1): Vorschlag, wie sich eine große Unit in mehrere schneiden
+/// lässt, für das MCP-Werkzeug split_unit.
+///
+/// - Knoten sind die Teile oberster Ebene (Atlas.Common.Pascal.DeclarationParts): ein Typ samt Methodenrümpfen,
+///   freie Routinen, Konstanten, Variablen, initialization. Kanten entstehen aus Bezeichnern, die den Namen
+///   eines anderen Knotens tragen (nicht hinter einem Punkt); jedes Vorkommen zählt 1, Vererbung zusätzlich 3.
+/// - Eine Kante ist eine Deklarationskante, wenn der Bezeichner in einer Deklaration steht (Typ, Konstante,
+///   Variable, Kopf einer Routine), sonst eine Rumpfkante. Steht die Quelle nach dem Schnitt im interface (weil
+///   sie schon dort steht oder eine andere Gruppe sie verwendet), braucht die Kante ein uses im interface.
+/// - Knoten, die sehr viele andere verwenden (Texttabellen, gemeinsame Hilfstypen), gehen nicht in den
+///   Louvain-Lauf ein, sondern in eine eigene Gruppe ….Internals; sonst kleben sie alles zu einer Gruppe.
+/// - Gruppen bildet TLouvain; zu kleine Gruppen gehen in die Gruppe, mit der sie am stärksten verbunden sind.
+///   Bleibt eine Gruppe über der Grenze, läuft Louvain feiner (Auflösung bis 3).
+/// - Zyklen sind nur im interface verboten: Gruppen auf einem Zyklus aus interface-Kanten verschmelzen. Kanten
+///   aus Rümpfen dürfen in beide Richtungen laufen (zyklische uses im implementation-Teil erlaubt Delphi).
+/// - Die größte Gruppe behält den Namen der Unit, die anderen heißen Unit + Hauptmitglied ohne T-Präfix.
+/// - Evaluate (Stufe 2, Fenster „Unit aufteilen …“): rechnet eine vom Benutzer festgelegte Zuordnung durch, ohne
+///   Louvain und ohne Verschmelzen. Gruppen auf einem Zyklus im interface sind markiert (OnCycle); Knoten, die
+///   viele Gruppen verwenden, stehen in WidelyUsed.</remarks>
+unit Atlas.Common.Architecture.UnitSplit;
 
 interface
 

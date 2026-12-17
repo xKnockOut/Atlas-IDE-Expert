@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Projects.UnitSearchOrder;
-
-// Suchreihenfolge des Compilers für Units (#1016, #2624): Projektordner, Suchpfade der .dproj, DCU-Ausgabeordner und
-// Bibliothekspfade, je Ordner Name.pas oder Name.dcu, auch mit jedem Unit-Namespace davor (SysUtils →
-// System.SysUtils) und über Unit-Aliase (WinTypes → Winapi.Windows). Beide Fragen beantwortet dieselbe Schleife:
-// „Findet der Compiler die Unit?“ (TUnitLookup, erster Fund) und „Wo liegt sie überall?“ (Suchpfad-Doktor, alle
-// Funde). Die gewinnende Fassung des Doktors ist damit die, die TUnitLookup als erste findet.
-//
-// Ein Eintrag des Projekts mit Pfad (DCCReference, „in 'Pfad'“) gilt allein: Der Compiler sucht dann nicht weiter,
-// der Fund ist die Datei des Eintrags.
+﻿/// <summary>Suchreihenfolge des Compilers für Units (#1016, #2624) mit Namensräumen und Unit-Aliasen, für ersten Fund
+/// oder alle Fundorte.</summary>
+/// <remarks>
+/// Suchreihenfolge des Compilers für Units (#1016, #2624): Projektordner, Suchpfade der .dproj, DCU-Ausgabeordner und
+/// Bibliothekspfade, je Ordner Name.pas oder Name.dcu, auch mit jedem Unit-Namespace davor (SysUtils →
+/// System.SysUtils) und über Unit-Aliase (WinTypes → Winapi.Windows). Beide Fragen beantwortet dieselbe Schleife:
+/// „Findet der Compiler die Unit?“ (TUnitLookup, erster Fund) und „Wo liegt sie überall?“ (Suchpfad-Doktor, alle
+/// Funde). Die gewinnende Fassung des Doktors ist damit die, die TUnitLookup als erste findet.
+///
+/// Ein Eintrag des Projekts mit Pfad (DCCReference, „in 'Pfad'“) gilt allein: Der Compiler sucht dann nicht weiter,
+/// der Fund ist die Datei des Eintrags.</remarks>
+unit Atlas.Common.Projects.UnitSearchOrder;
 
 interface
 
@@ -40,8 +42,13 @@ type
     // Name der Projekt-Unit (klein) -> Datei, absolut.
     FProjectFiles: TDictionary<string, string>;
     FFileStat: TUnitLookupFileStat;
+    /// <summary>Fundorte der Formen ANames in den Ordnern der Suchreihenfolge (wiederholte Ordner zählen nicht);
+    /// AFirstOnly hört nach dem ersten Ordner mit Treffer auf.</summary>
     function Walk(const ANames: TArray<string>; AFirstOnly: Boolean): TUnitHits;
+    /// <summary>Fund als Projektdatei für eine der Formen ANames; False und leerer Fund ohne.</summary>
     function ProjectHit(const ANames: TArray<string>; out AHit: TUnitHit): Boolean;
+    /// <summary>Liest Änderungszeit und Größe der Datei in AFacts, wenn es sie gibt und ein Abfrage-Rückruf gesetzt
+    /// ist.</summary>
     procedure ReadFacts(var AFacts: TUnitFileFacts);
   public
     /// <summary>AListings gehört dem Aufrufer und muss die Suchordnung überleben.</summary>

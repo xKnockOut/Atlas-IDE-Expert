@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Diagnostics.StatusFile;
-
-// Statusdatei je Server (#1356, #1901): Jeder AtlasServer (LSP für die IDE, --mcp für den KI-Assistenten,
-// Kommandozeilenlauf) schreibt alle paar Sekunden %LOCALAPPDATA%\Atlas\Status\server-<pid>.json
-// (TServerStatusHeartbeat): Art, Befehl und Ziel, Version, Start, Speicher, Zustand, laufende Anfragen mit Dauer,
-// Fortschritt, Zähler für Zeitüberschreitungen und Fehler, die Wurzeln der Arbeitsbereiche und beim LSP-Server den
-// ausführlichen Status des Fensters „Atlas-Server“, beim MCP-Server die Aufrufstatistik der Sitzung (Abschnitt mcp,
-// #2611). Daraus liest das MCP-Werkzeug get_server_status (Find: jüngster
-// LSP-Status für einen Ordner) und AtlasMonitor (List: alle Server). Beim Beenden löscht der Server seine Datei;
-// Dateien abgestürzter Prozesse räumen Schreiber und Leser weg. Die Datei bleibt lokal; Pfade stehen nur darin,
-// weil der Status selbst sie enthält.
+﻿/// <summary>Statusdatei je Server (#1356, #1901): schreibt regelmäßig Zustand, Anfragen und Fortschritt als JSON und
+/// liest die Dateien aller Server.</summary>
+/// <remarks>
+/// Statusdatei je Server (#1356, #1901): Jeder AtlasServer (LSP für die IDE, --mcp für den KI-Assistenten,
+/// Kommandozeilenlauf) schreibt alle paar Sekunden %LOCALAPPDATA%\Atlas\Status\server-&lt;pid&gt;.json
+/// (TServerStatusHeartbeat): Art, Befehl und Ziel, Version, Start, Speicher, Zustand, laufende Anfragen mit Dauer,
+/// Fortschritt, Zähler für Zeitüberschreitungen und Fehler, die Wurzeln der Arbeitsbereiche und beim LSP-Server den
+/// ausführlichen Status des Fensters „Atlas-Server“, beim MCP-Server die Aufrufstatistik der Sitzung (Abschnitt mcp,
+/// #2611). Daraus liest das MCP-Werkzeug get_server_status (Find: jüngster
+/// LSP-Status für einen Ordner) und AtlasMonitor (List: alle Server). Beim Beenden löscht der Server seine Datei;
+/// Dateien abgestürzter Prozesse räumen Schreiber und Leser weg. Die Datei bleibt lokal; Pfade stehen nur darin,
+/// weil der Status selbst sie enthält.</remarks>
+unit Atlas.Common.Diagnostics.StatusFile;
 
 interface
 
@@ -66,6 +68,8 @@ type
     FileName: string;
     /// <summary>Art mit Vorgabe lsp.</summary>
     function KindOrLsp: string;
+    /// <summary>Eintrag als neues JSON-Objekt (gehört dem Aufrufer); AStatus kommt als Kopie unter "status" hinein, nil
+    /// lässt es weg.</summary>
     function ToJson(AStatus: TJSONObject): TJSONObject;
     /// <summary>Liest einen Eintrag; False, wenn pid oder written fehlen.</summary>
     class function FromJson(AObject: TJSONObject; out AEntry: TServerStatusEntry): Boolean; static;
@@ -79,7 +83,9 @@ type
     /// <summary>Ältere Dateien räumen Schreiber und Leser weg.</summary>
     cOrphanSeconds = 10 * cMaxAgeSeconds;
   public
+    /// <summary>Ordner der Statusdateien unter ARoot.</summary>
     class function FolderOf(const ARoot: string): string; static;
+    /// <summary>Statusdatei des Prozesses APid unter ARoot (server-&amp;lt;pid&amp;gt;.json).</summary>
     class function FileFor(const ARoot: string; APid: Cardinal): string; static;
     /// <summary>Schreibt AEntry mit AStatus (Kopie; nil ohne ausführlichen Status) und dem Zeitpunkt ANow atomar;
     /// ersetzt die vorige Datei und löscht verwaiste anderer Prozesse. Fehler beim Schreiben bleiben still.
@@ -89,6 +95,7 @@ type
     /// <summary>LSP-Status mit pid, Zeitpunkt und Wurzeln, wie Write mit einem Eintrag der Art lsp.</summary>
     class procedure Write(const ARoot: string; APid: Cardinal; const AWorkspaceRoots: TArray<string>;
       const AStatus: TJSONObject; ANow: TDateTime); overload; static;
+    /// <summary>Löscht die Statusdatei des Prozesses APid; Fehler werden übergangen.</summary>
     class procedure Delete(const ARoot: string; APid: Cardinal); static;
     /// <summary>True, wenn AFolder eine der Wurzeln ist, darunter oder darüber liegt (ohne Groß-/Kleinschreibung).
     /// </summary>

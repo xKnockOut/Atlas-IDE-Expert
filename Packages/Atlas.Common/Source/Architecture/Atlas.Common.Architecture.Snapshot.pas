@@ -1,45 +1,47 @@
-﻿unit Atlas.Common.Architecture.Snapshot;
-
-// Gespeicherter Stand der Architekturübersicht (#1121) für den Vergleich
-// zweier Stände: AtlasServer --architecture <Datei.json>, „Stand speichern …“
-// im Fenster und architecture.baseline.
-//
-// Der Stand nennt Units und Teilsysteme beim Namen statt bei der Nummer, damit
-// ein Vergleich nicht an einer neuen Nummerierung hängt. Er ist stabil
-// sortiert (Units, Kanten, Ausreißer und Querverbindungen nach Namen, Units
-// eines Teilsystems nach Namen, Zyklen nach Art und Units; zentrale Units in
-// ihrer Rangfolge) und enthält weder Zeit noch Rechendauer, Index-Generation
-// oder absolute Pfade: Bei gleichem Stand ist die Datei byteweise gleich
-// (UTF-8 ohne BOM, Zeilenende LF, eine Unit bzw. Kante je Zeile für den Diff
-// der Versionsverwaltung).
-//
-// Format 2 (dieses):
-//   {"format": 2, "kind": "atlas.architecture", "title": "Projekt",
-//    "scope": "projectGroup", "includeLibrary": false, "excludes": ["Tests/**"],
-//    "grouping": {"resolution": 1},
-//    "summary": {"units": 3, "edges": 2, "subsystems": 1, "cycles": 0,
-//                "interfaceCycles": 0, "crossLinks": 0, "outliers": 0},
-//    "units": [{"name": "A", "file": "Source/A.pas", "subsystem": "Kern",
-//               "direct": 1, "total": 2, "uses": 0, "role": "foundation",
-//               "library": false}],
-//    "edges": [["A", "B", "interface"]],
-//    "central": ["A"],
-//    "subsystems": [{"name": "Kern", "units": ["A", "B"], "central": "A",
-//                    "inner": 2, "outer": 0, "cohesion": 1, "isolated": false,
-//                    "foundation": true, "parent": "Common", "color": 0, "shade": 0}],
-//                   ("foundation" nur am Teilsystem „Fundament“, #1365; "parent" nur bei
-//                    nachgeteilten Teilsystemen, #1364; "color"/"shade" Farbe der Karte für
-//                    die Angleichung, #1367, fehlen in älteren Ständen)
-//    "outliers": [{"unit": "C", "suggested": "Kern", "reason": "namespace"}],
-//    "cycles": [{"interfaceOnly": true, "units": ["A", "B"],
-//                "edges": [["A", "B", "interface"], ["B", "A", "interface"]]}],
-//    "crossLinks": [{"source": "A", "target": "C", "section": "implementation",
-//                    "from": "Kern", "to": "UI", "reason": "rare",
-//                    "forward": 1, "backward": 0}]}
-// Format 1 (die Daten aus TArchitectureReport.Json mit Nummern statt Namen,
-// z. B. aus atlas/architecture) liest Parse ebenfalls; jedes andere Format
-// lehnt es mit einer Meldung ab. Ohne "grouping" (Stände vor #1366) gelten die
-// Vorgaben der Gruppierung.
+﻿/// <summary>Speichert und liest einen Stand der Architekturübersicht als JSON (#1121) für den Vergleich zweier
+/// Stände.</summary>
+/// <remarks>
+/// Gespeicherter Stand der Architekturübersicht (#1121) für den Vergleich
+/// zweier Stände: AtlasServer --architecture &lt;Datei.json&gt;, „Stand speichern …“
+/// im Fenster und architecture.baseline.
+///
+/// Der Stand nennt Units und Teilsysteme beim Namen statt bei der Nummer, damit
+/// ein Vergleich nicht an einer neuen Nummerierung hängt. Er ist stabil
+/// sortiert (Units, Kanten, Ausreißer und Querverbindungen nach Namen, Units
+/// eines Teilsystems nach Namen, Zyklen nach Art und Units; zentrale Units in
+/// ihrer Rangfolge) und enthält weder Zeit noch Rechendauer, Index-Generation
+/// oder absolute Pfade: Bei gleichem Stand ist die Datei byteweise gleich
+/// (UTF-8 ohne BOM, Zeilenende LF, eine Unit bzw. Kante je Zeile für den Diff
+/// der Versionsverwaltung).
+///
+/// Format 2 (dieses):
+///   {"format": 2, "kind": "atlas.architecture", "title": "Projekt",
+///    "scope": "projectGroup", "includeLibrary": false, "excludes": ["Tests/**"],
+///    "grouping": {"resolution": 1},
+///    "summary": {"units": 3, "edges": 2, "subsystems": 1, "cycles": 0,
+///                "interfaceCycles": 0, "crossLinks": 0, "outliers": 0},
+///    "units": [{"name": "A", "file": "Source/A.pas", "subsystem": "Kern",
+///               "direct": 1, "total": 2, "uses": 0, "role": "foundation",
+///               "library": false}],
+///    "edges": [["A", "B", "interface"]],
+///    "central": ["A"],
+///    "subsystems": [{"name": "Kern", "units": ["A", "B"], "central": "A",
+///                    "inner": 2, "outer": 0, "cohesion": 1, "isolated": false,
+///                    "foundation": true, "parent": "Common", "color": 0, "shade": 0}],
+///                   ("foundation" nur am Teilsystem „Fundament“, #1365; "parent" nur bei
+///                    nachgeteilten Teilsystemen, #1364; "color"/"shade" Farbe der Karte für
+///                    die Angleichung, #1367, fehlen in älteren Ständen)
+///    "outliers": [{"unit": "C", "suggested": "Kern", "reason": "namespace"}],
+///    "cycles": [{"interfaceOnly": true, "units": ["A", "B"],
+///                "edges": [["A", "B", "interface"], ["B", "A", "interface"]]}],
+///    "crossLinks": [{"source": "A", "target": "C", "section": "implementation",
+///                    "from": "Kern", "to": "UI", "reason": "rare",
+///                    "forward": 1, "backward": 0}]}
+/// Format 1 (die Daten aus TArchitectureReport.Json mit Nummern statt Namen,
+/// z. B. aus atlas/architecture) liest Parse ebenfalls; jedes andere Format
+/// lehnt es mit einer Meldung ab. Ohne "grouping" (Stände vor #1366) gelten die
+/// Vorgaben der Gruppierung.</remarks>
+unit Atlas.Common.Architecture.Snapshot;
 
 interface
 
@@ -136,6 +138,7 @@ type
     CrossLinks: TArray<TSnapshotCrossLink>;
     /// <summary>Unit mit diesem Namen (ohne Groß-/Kleinschreibung), -1 ohne.</summary>
     function IndexOf(const AName: string): Integer;
+    /// <summary>Zahl der gespeicherten Zyklen nur aus interface-uses.</summary>
     function InterfaceCycleCount: Integer;
   end;
 
