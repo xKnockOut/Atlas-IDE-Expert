@@ -102,7 +102,8 @@ implementation
 
 uses
   System.Classes,
-  Atlas.VersionControl.Repository.ServerAccess;
+  Atlas.VersionControl.Repository.ServerAccess,
+  Atlas.Text.AppData;
 
 const
   // Ordner unter den Programmordnern, in denen Git und die üblichen SVN-Clients ihre Programme ablegen.
@@ -283,7 +284,7 @@ begin
     Exit(TAtlasVcsToolLocation.Empty);
   end;
   mProgramDirs := [GetEnvironmentVariable('ProgramW6432'), GetEnvironmentVariable('ProgramFiles'),
-    GetEnvironmentVariable('ProgramFiles(x86)'), GetEnvironmentVariable('LOCALAPPDATA') + PathDelim + 'Programs'];
+    GetEnvironmentVariable('ProgramFiles(x86)'), TAppData.Local + PathDelim + 'Programs'];
   Result := Resolve(ProgramName(AKind), AConfigured, GetEnvironmentVariable('PATH'), KnownDirs(AKind, mProgramDirs),
     function(const APath: string): Boolean
     begin

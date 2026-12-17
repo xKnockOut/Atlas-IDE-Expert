@@ -31,6 +31,7 @@ uses
   Atlas.Text.LogMarks.Tests in 'Text\Atlas.Text.LogMarks.Tests.pas',
   Atlas.Text.Anonymize.Tests in 'Text\Atlas.Text.Anonymize.Tests.pas',
   Atlas.Text.Uris.Tests in 'Text\Atlas.Text.Uris.Tests.pas',
+  Atlas.Text.AppData.Tests in 'Text\Atlas.Text.AppData.Tests.pas',
   Atlas.Text.Diff.Tests in 'Text\Atlas.Text.Diff.Tests.pas',
   Atlas.Text.Fuzzy.Tests in 'Text\Atlas.Text.Fuzzy.Tests.pas',
   Atlas.Text.Glob.Tests in 'Text\Atlas.Text.Glob.Tests.pas',

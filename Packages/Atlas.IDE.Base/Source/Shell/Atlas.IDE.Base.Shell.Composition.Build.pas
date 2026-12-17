@@ -61,7 +61,8 @@ uses
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.Text.AppData;
 
 const
   cMetricsCommand = 'atlas.server.metrics';
@@ -213,7 +214,7 @@ begin
     Exit;
   end;
   mFileName := TAtlasMetricsReportFile.FileName(
-    TAtlasMetricsReportFile.Folder(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas')), mProject.FileName);
+    TAtlasMetricsReportFile.Folder(TPath.Combine(TAppData.Local, 'Atlas')), mProject.FileName);
   if Manager.ActiveSession = nil then
   begin
     GuardWarning(TAtlasCodeInsightStrings.Text(TAtlasCodeInsightTextId.MetricsReportFailed));

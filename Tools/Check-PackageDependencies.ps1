@@ -95,6 +95,11 @@
     Ebenso ruft dort niemand ISO8601ToDate auf (wirft je nach Text und Compiler
     verschiedene Klassen); ISO 8601 liest TTextTimestamp.TryParseIso/IsoOrZero.
 
+    Benutzerordner (#4068): GetEnvironmentVariable('LOCALAPPDATA') bzw.
+    ('APPDATA') steht in Packages, Application und Tests nur in
+    Atlas.Text.AppData; sonst TAppData.Local/Roaming (immer absolut, ohne die
+    Variable ein Rückfall). Ausnahmen mit Grund in $AllowedAppDataLocal.
+
     Rollenmatrix: Jede Unit wird nach
     Ausgabeartefakt.Feature.Rolle.Sache eingeordnet; ein uses-Eintrag muss die
     Importregeln aus docs/Architektur.md einhalten. Contract-Units deklarieren
@@ -1527,6 +1532,44 @@ foreach ($folder in @('Packages', 'Application')) {
             $call = ($match.Value -replace '[\s(]', '')
             $violations += "${relative}:${line}: ${call} – Zeitstempel liest TTextTimestamp in Atlas.Text.Timestamps (Kopien-Sperre); dort verwenden oder in `$AllowedTimestampLocal begründen"
         }
+    }
+}
+
+# Benutzerordner (#4068): %LOCALAPPDATA% und %APPDATA% liest nur TAppData in Atlas.Text.AppData. Direkt gelesen
+# wird der Pfad ohne die Variable relativ (Plugin-Log, Ablagen und Eingänge landeten im Arbeitsordner); TAppData
+# fällt dann auf einen absoluten Ordner zurück. Erlaubte Units mit Grund. Die Liste soll nur schrumpfen.
+$AppDataHome = 'Atlas.Text.AppData'
+$AllowedAppDataLocal = @{
+    'Atlas.Text.AppData.Tests' = 'vergleicht TAppData mit dem Wert der Variablen'
+    'Atlas.IDE.Base.Core.Settings.Tests' = 'setzt APPDATA für den Test und stellt den alten Wert wieder her'
+    'Shell.Linter.Tests' = 'setzt APPDATA für den Test und stellt den alten Wert wieder her'
+}
+$appDataFound = @{}
+foreach ($folder in @('Packages', 'Application', 'Tests')) {
+    $path = Join-Path $Root $folder
+    if (-not (Test-Path $path)) { continue }
+    foreach ($file in Get-ChildItem -Path $path -Recurse -File -Include '*.pas') {
+        $ownUnit = [IO.Path]::GetFileNameWithoutExtension($file.Name)
+        if ($ownUnit -eq $AppDataHome) { continue }
+        # Nur Kommentare und Direktiven ausblenden: der Name der Variablen steht in einem String.
+        $text = [regex]::Replace([IO.File]::ReadAllText($file.FullName),
+            '(?s)\{.*?\}|\(\*.*?\*\)|//[^\r\n]*|''(?:[^'']|'''')*''', {
+                param($m)
+                if ($m.Value.StartsWith("'")) { return $m.Value }
+                return [regex]::Replace($m.Value, '[^\r\n]', ' ')
+            })
+        foreach ($match in [regex]::Matches($text, '(?i)\bGetEnvironmentVariable\s*\(\s*''(?:LOCAL)?APPDATA''\s*\)')) {
+            $appDataFound[$ownUnit] = $true
+            if ($AllowedAppDataLocal.ContainsKey($ownUnit)) { continue }
+            $relative = $file.FullName.Substring((Resolve-Path $Root).Path.TrimEnd('\', '/').Length + 1) -replace '\\', '/'
+            $line = ($text.Substring(0, $match.Index) -split "`n").Count
+            $violations += "${relative}:${line}: $($match.Value) – Benutzerordner liefert TAppData.Local/Roaming in $AppDataHome, immer absolut (#4068); dort verwenden oder in `$AllowedAppDataLocal begründen"
+        }
+    }
+}
+foreach ($key in $AllowedAppDataLocal.Keys) {
+    if (-not $appDataFound.ContainsKey($key)) {
+        $violations += "Tools/Check-PackageDependencies.ps1: `$AllowedAppDataLocal nennt $key, dort liest niemand mehr LOCALAPPDATA/APPDATA; Zeile streichen"
     }
 }
 

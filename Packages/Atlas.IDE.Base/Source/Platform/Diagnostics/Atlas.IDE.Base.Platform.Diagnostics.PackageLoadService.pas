@@ -38,7 +38,8 @@ uses
   System.IOUtils,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Base.Platform.Diagnostics.PackageLoadWatch;
+  Atlas.IDE.Base.Platform.Diagnostics.PackageLoadWatch,
+  Atlas.Text.AppData;
 
 var
   GLatest: TAtlasPackageLoadResult;
@@ -47,7 +48,7 @@ var
 
 class function TAtlasPackageLoadService.DefaultFolder: string;
 begin
-  Result := TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas');
+  Result := TPath.Combine(TAppData.Local, 'Atlas');
 end;
 
 class procedure TAtlasPackageLoadService.Start(AEnabled: Boolean);

@@ -113,7 +113,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.ToolsApi.Editor.Refresh;
+  Atlas.ToolsApi.Editor.Refresh,
+  Atlas.Text.AppData;
 
 const
   cWhat = 'Angeheftete Werte';
@@ -126,7 +127,7 @@ const
 
 function StoreFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     cFileName);
 end;
 

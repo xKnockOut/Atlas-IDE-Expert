@@ -76,7 +76,8 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.ToolsApi.Files.Service,
   Atlas.Text.Files,
-  Atlas.Plugin.Settings.Transfer;
+  Atlas.Plugin.Settings.Transfer,
+  Atlas.Text.AppData;
 
 function ReadText(const AFileName: string; out AText: string): Boolean;
 begin
@@ -119,7 +120,7 @@ end;
 
 class function TAtlasIdeSettingsTransfer.BackupFolder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('APPDATA'), 'Atlas'), 'Backups');
+  Result := TPath.Combine(TPath.Combine(TAppData.Roaming, 'Atlas'), 'Backups');
 end;
 
 class procedure TAtlasIdeSettingsTransfer.ProjectTexts(out AProject, ATeam: string);

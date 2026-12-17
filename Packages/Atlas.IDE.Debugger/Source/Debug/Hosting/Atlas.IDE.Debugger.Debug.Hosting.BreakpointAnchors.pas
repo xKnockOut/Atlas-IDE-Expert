@@ -104,7 +104,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
+  Atlas.Text.AppData;
 
 /// <summary>Quelltext-Haltepunkte der IDE je Datei (Schlüssel: Dateiname wie in der IDE), Zeilen ab 0.</summary>
 function BreakpointsByFile: TDictionary<string, TArray<Integer>>;
@@ -417,7 +418,7 @@ end;
 
 class function TAtlasIdeBreakpointAnchors.StateFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), cStateFile);
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cStateFile);
 end;
 
 class procedure TAtlasIdeBreakpointAnchors.Load;

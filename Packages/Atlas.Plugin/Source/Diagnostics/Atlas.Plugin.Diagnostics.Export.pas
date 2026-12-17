@@ -50,7 +50,8 @@ uses
   System.Zip,
   System.Generics.Collections,
   Atlas.Plugin.Localization.Language,
-  Atlas.Plugin.Diagnostics.Timing;
+  Atlas.Plugin.Diagnostics.Timing,
+  Atlas.Text.AppData;
 
 {$SCOPEDENUMS ON}
 
@@ -96,7 +97,7 @@ end;
 
 class function TAtlasDiagnosticExport.DefaultFolder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'Logs'),
+  Result := TPath.Combine(TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'Logs'),
     'Diagnose');
 end;
 

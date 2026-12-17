@@ -108,7 +108,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.IOUtils;
+  System.IOUtils,
+  Atlas.Text.AppData;
 
 { TAtlasTaskTrustTests }
 
@@ -288,11 +289,7 @@ var
 begin
   // Nie relativ: ohne APPDATA läge die Ablage sonst im aktuellen Ordner, in der IDE oft der Projektordner.
   Assert.IsTrue(TPath.IsPathRooted(TAtlasTaskTrust.StoreFile), 'absolut: ' + TAtlasTaskTrust.StoreFile);
-  mAppData := GetEnvironmentVariable('APPDATA');
-  if mAppData = '' then
-  begin
-    mAppData := TPath.GetHomePath;
-  end;
+  mAppData := TAppData.Roaming;
   Assert.IsTrue(TAtlasTaskTrust.StoreFile.StartsWith(IncludeTrailingPathDelimiter(mAppData), True),
     'im Benutzerprofil: ' + TAtlasTaskTrust.StoreFile);
   Assert.IsFalse(TAtlasTaskTrust.StoreFile.StartsWith(IncludeTrailingPathDelimiter(FFolder), True));

@@ -137,7 +137,8 @@ uses
   Atlas.Plugin.Calls.Optional,
   Atlas.Text.Files,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.Text.AppData;
 
 const
   cDebugDcusOption = TAtlasUnavailableOptions.cDebugDcusOption;
@@ -533,7 +534,7 @@ begin
     FPatternsLoaded := True;
     FPatterns := nil;
     try
-      mFileName := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+      mFileName := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
         TAtlasUnavailableOptions.cUserFileName);
       if TFile.Exists(mFileName) then
       begin

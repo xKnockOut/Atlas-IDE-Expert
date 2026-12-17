@@ -31,14 +31,15 @@ uses
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.Text.AppData;
 
 const
   cActiveWhat = 'debug launch groups';
 
 function ActiveFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     TAtlasIdeLaunchActive.cFileName);
 end;
 

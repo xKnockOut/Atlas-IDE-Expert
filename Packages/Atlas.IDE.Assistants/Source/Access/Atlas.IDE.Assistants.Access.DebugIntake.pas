@@ -87,7 +87,8 @@ uses
   Atlas.Plugin.DebugControl.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Assistants.Access.Inbox,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.Text.AppData;
 
 var
   /// <summary>Ordner dieses Prozesses schon einmal aufgeräumt?</summary>
@@ -129,7 +130,7 @@ begin
   FOnChange := AOnChange;
   FOnMessage := AOnMessage;
   FGate := TAtlasDebugGate.Create;
-  FFolder := TAtlasDebugInbox.Folder(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  FFolder := TAtlasDebugInbox.Folder(TPath.Combine(TAppData.Local, 'Atlas'),
     GetCurrentProcessId);
   // Nur beim ersten Start in diesem Prozess aufräumen (Reste eines früheren Prozesses mit derselben Nummer).
   if not GCleaned then

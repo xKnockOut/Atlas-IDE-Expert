@@ -137,7 +137,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Files.Contract;
+  Atlas.Plugin.Files.Contract,
+  Atlas.Text.AppData;
 
 type
   /// <summary>Zustand von TAtlasIdeSettings (gelesene, wirksame Werte, Schnellschalter, Stände, Katalogteile).
@@ -217,7 +218,7 @@ end;
 
 function HistoryFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('APPDATA'), 'Atlas'), 'settings-history.json');
+  Result := TPath.Combine(TPath.Combine(TAppData.Roaming, 'Atlas'), 'settings-history.json');
 end;
 
 procedure SaveHistory;
@@ -324,7 +325,7 @@ end;
 
 class function TAtlasIdeSettings.GlobalFile: string;
 begin
-  Result := TAtlasSettingsFiles.GlobalFile(GetEnvironmentVariable('APPDATA'));
+  Result := TAtlasSettingsFiles.GlobalFile(TAppData.Roaming);
 end;
 
 class function TAtlasIdeSettings.LoadGlobal(out AContent: TAtlasTextFileContent): Boolean;

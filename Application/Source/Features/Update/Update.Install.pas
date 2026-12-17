@@ -43,7 +43,8 @@ uses
   Atlas.Common.Product.Version,
   Atlas.Common.Updates.Ides,
   Atlas.Common.Updates.Prepare,
-  Atlas.Common.Updates.Apply;
+  Atlas.Common.Updates.Apply,
+  Atlas.Text.AppData;
 
 type
 {$SCOPEDENUMS ON}
@@ -159,7 +160,7 @@ begin
   begin
     Exit(ATarget);
   end;
-  mDefault := IncludeTrailingPathDelimiter(GetEnvironmentVariable('LOCALAPPDATA')) + 'Programs\Atlas';
+  mDefault := IncludeTrailingPathDelimiter(TAppData.Local) + 'Programs\Atlas';
   Result := Ask(cTexts[TInstallText.Target].Fmt([mDefault]));
   if Result = '' then
   begin
@@ -308,7 +309,7 @@ end;
 
 class function TUpdateInstall.UpdatesRoot: string;
 begin
-  Result := IncludeTrailingPathDelimiter(GetEnvironmentVariable('LOCALAPPDATA')) + 'Atlas\Updates';
+  Result := IncludeTrailingPathDelimiter(TAppData.Local) + 'Atlas\Updates';
 end;
 
 class function TUpdateInstall.Run(const AArgs: TUpdateArguments; const ANewSystem: TUpdateSystemFactory): Integer;

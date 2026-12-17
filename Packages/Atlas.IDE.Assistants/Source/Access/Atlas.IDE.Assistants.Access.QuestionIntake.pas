@@ -82,7 +82,8 @@ uses
   Atlas.IDE.Assistants.Access.Inbox,
   Atlas.IDE.Assistants.Access.HeldOffers,
   Atlas.IDE.Assistants.Access.Texts,
-  Atlas.IDE.Assistants.Access.Contract.Log;
+  Atlas.IDE.Assistants.Access.Contract.Log,
+  Atlas.Text.AppData;
 
 var
   /// <summary>Ordner dieses Prozesses schon einmal aufgeräumt?</summary>
@@ -99,7 +100,7 @@ begin
   FNewView := ANewView;
   FStatusItem := AStatusItem;
   FQueue := TAtlasQuestionQueue.Create;
-  FFolder := TAtlasQuestionInbox.Folder(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  FFolder := TAtlasQuestionInbox.Folder(TPath.Combine(TAppData.Local, 'Atlas'),
     GetCurrentProcessId);
   // Nur beim ersten Start in diesem Prozess aufräumen: Antworten eines früheren Laufs des Eingangs liest der
   // MCP-Server vielleicht noch.

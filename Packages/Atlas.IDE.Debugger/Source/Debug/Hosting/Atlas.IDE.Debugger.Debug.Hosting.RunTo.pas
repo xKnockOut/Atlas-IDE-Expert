@@ -92,7 +92,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.Text.AppData;
 
 { TAtlasIdeRunTo.TListener }
 
@@ -116,7 +117,7 @@ end;
 
 class function TAtlasIdeRunTo.StateFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), cStateFile);
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cStateFile);
 end;
 
 class procedure TAtlasIdeRunTo.SaveState;

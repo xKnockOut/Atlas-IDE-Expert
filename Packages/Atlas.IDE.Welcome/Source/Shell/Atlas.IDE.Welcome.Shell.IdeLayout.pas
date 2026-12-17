@@ -66,11 +66,12 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.IdePage,
   Atlas.IDE.Welcome.Page.Backup,
-  ToolsAPI;
+  ToolsAPI,
+  Atlas.Text.AppData;
 
 function AtlasFolder: string;
 begin
-  Result := TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas');
+  Result := TPath.Combine(TAppData.Local, 'Atlas');
 end;
 
 function PendingFile: string;

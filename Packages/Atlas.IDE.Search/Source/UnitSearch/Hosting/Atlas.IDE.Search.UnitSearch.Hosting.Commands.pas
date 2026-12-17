@@ -87,7 +87,8 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Commands.ActionHook,
-  Atlas.ToolsApi.Editor.Buffer;
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.Text.AppData;
 
 type
   /// <summary>Hängt sich an OnExecute der IDE-Aktion „Units“, „Unit verwenden“ oder „Formulare“ und gibt sie
@@ -330,7 +331,7 @@ end;
 
 class function TAtlasIdeUnitSearch.StateFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'unitsearch.json');
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'unitsearch.json');
 end;
 
 /// <summary>Einstellungen des neuen Fensters im Modus AMode; ATargetFile ist die Unit für „Unit verwenden“.

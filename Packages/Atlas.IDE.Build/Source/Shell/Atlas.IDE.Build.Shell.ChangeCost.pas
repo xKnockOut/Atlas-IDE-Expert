@@ -47,7 +47,8 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.ChangeCost.Tracking,
   Atlas.IDE.Build.ChangeCost.Hosting.Texts,
-  Atlas.IDE.Build.Shell.InternalActions;
+  Atlas.IDE.Build.Shell.InternalActions,
+  Atlas.Text.AppData;
 
 const
   cStatusId = 'atlas.changeCost';
@@ -65,7 +66,7 @@ var
 
 function MeasureFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'change-cost.json');
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'change-cost.json');
 end;
 
 procedure SaveMeasures;

@@ -84,7 +84,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Access.LogEntries,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Assistants.Access.Contract.Log;
+  Atlas.IDE.Assistants.Access.Contract.Log,
+  Atlas.Text.AppData;
 
 { TAtlasIdeEditInbox }
 
@@ -98,7 +99,7 @@ begin
   FOnMessage := AServices.Message;
   FApplyEdit := AServices.ApplyEdit;
   FHeld := TAtlasIdeHeldEdits.Create(AServices, ALog);
-  FFolder := TAtlasEditInbox.Folder(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  FFolder := TAtlasEditInbox.Folder(TPath.Combine(TAppData.Local, 'Atlas'),
     GetCurrentProcessId);
   Clean;
   FSignal := TAtlasFolderSignal.Create(FFolder);

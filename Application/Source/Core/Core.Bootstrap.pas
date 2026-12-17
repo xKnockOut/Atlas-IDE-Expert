@@ -42,7 +42,7 @@ type
     /// die Gruppe nicht im Ordner des Projekts liegt (#2309).</summary>
     class function EnclosingGroupProjects(const AProjectFile: string; const ALogger: ILogger): TArray<string>;
       static;
-    /// <summary>%APPDATA%\Atlas\settings.json; '' ohne APPDATA.</summary>
+    /// <summary>%APPDATA%\Atlas\settings.json; ohne APPDATA unter TAppData.Roaming (immer absolut).</summary>
     class function GlobalSettingsFile: string; overload; static;
     /// <summary>settings.json unter AAppData\Atlas; '' ohne AAppData.</summary>
     class function GlobalSettingsFile(const AAppData: string): string; overload; static;
@@ -72,7 +72,8 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.GroupReader,
   Atlas.Text.LogMarks,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.AppData;
 
 { TCoreBootstrap }
 
@@ -218,7 +219,7 @@ end;
 
 class function TCoreBootstrap.GlobalSettingsFile: string;
 begin
-  Result := GlobalSettingsFile(GetEnvironmentVariable('APPDATA'));
+  Result := GlobalSettingsFile(TAppData.Roaming);
 end;
 
 class function TCoreBootstrap.GlobalSettingsFile(const AAppData: string): string;

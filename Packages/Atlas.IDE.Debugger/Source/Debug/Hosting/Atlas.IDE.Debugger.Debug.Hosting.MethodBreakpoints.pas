@@ -100,7 +100,8 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Text.AppData;
 
 { TAtlasIdeMethodBreakpoints.TListener }
 
@@ -176,7 +177,7 @@ end;
 
 class function TAtlasIdeMethodBreakpoints.StoreFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), cFileName);
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cFileName);
 end;
 
 class procedure TAtlasIdeMethodBreakpoints.LoadStore;

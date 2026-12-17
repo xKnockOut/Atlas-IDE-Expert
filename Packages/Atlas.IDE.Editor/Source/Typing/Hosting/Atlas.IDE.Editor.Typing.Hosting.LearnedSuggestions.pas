@@ -75,7 +75,8 @@ uses
   Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.Typing.Hosting.LearnedList;
+  Atlas.IDE.Editor.Typing.Hosting.LearnedList,
+  Atlas.Text.AppData;
 
 const
   cUsageFile = 'learned-suggestions.json';
@@ -85,7 +86,7 @@ const
 
 class function TAtlasIdeLearnedSuggestions.UsageFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), cUsageFile);
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cUsageFile);
 end;
 
 class procedure TAtlasIdeLearnedSuggestions.Load;

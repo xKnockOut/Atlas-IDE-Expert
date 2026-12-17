@@ -129,7 +129,8 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Commands.Hosting.Services,
   Atlas.Plugin.Commands.Palette,
-  Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog;
+  Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog,
+  Atlas.Text.AppData;
 
 type
   /// <summary>Herkunft je Modul, einmal ermittelt.</summary>
@@ -850,7 +851,7 @@ class function TAtlasIdeKeyMap.ExportFile: string;
 var
   mFolder: string;
 begin
-  mFolder := GetEnvironmentVariable('LOCALAPPDATA');
+  mFolder := TAppData.Local;
   if mFolder = '' then
   begin
     mFolder := GetEnvironmentVariable('TEMP');
