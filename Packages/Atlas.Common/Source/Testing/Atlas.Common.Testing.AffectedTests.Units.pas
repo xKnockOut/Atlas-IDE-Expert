@@ -54,13 +54,14 @@ end;
 /// </summary>
 function PathOf(AGraph: TUsesGraph; ANode: Integer; const AVia: TDictionary<Integer, Integer>): TArray<string>;
 var
-  mNode: Integer;
+  mNode, mNext: Integer;
 begin
   mNode := ANode;
   Result := TArray<string>.Create(AGraph.Node(mNode).UnitName);
-  while AVia[mNode] <> mNode do
+  // Startknoten sind ihr eigener Vorgänger; ein Knoten ohne Eintrag beendet den Weg ebenso.
+  while AVia.TryGetValue(mNode, mNext) and (mNext <> mNode) do
   begin
-    mNode := AVia[mNode];
+    mNode := mNext;
     Result := Result + [AGraph.Node(mNode).UnitName];
   end;
 end;

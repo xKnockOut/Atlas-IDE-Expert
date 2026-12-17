@@ -124,7 +124,7 @@ begin
   if not TCoreAffectedTests.ForUnits(AGroup.UsesGraph, AOptions.UnitFilter, 0, ATarget.ConfigRoot,
     mRequest.Options.Tests, Result, mError) then
   begin
-    raise Exception.Create(mError);
+    raise EArgumentException.Create(mError);
   end;
 end;
 
