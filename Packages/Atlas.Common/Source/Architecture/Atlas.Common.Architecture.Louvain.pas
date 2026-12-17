@@ -1,21 +1,23 @@
-﻿unit Atlas.Common.Architecture.Louvain;
-
-// Gruppierung nach dem Louvain-Verfahren (#1118): Knoten eines ungerichteten,
-// gewichteten Graphen in Gruppen mit vielen Kanten innen und wenigen außen
-// (größte Modularität).
-//
-// - Stufe 1: Jeder Knoten wechselt in die Nachbargruppe mit dem größten
-//   Gewinn, bis sich nichts mehr ändert. Stufe 2: Jede Gruppe wird zu einem
-//   Knoten; dann wieder Stufe 1, bis keine Gruppe mehr verschmilzt.
-// - Deterministisch: Die Knoten laufen in der Reihenfolge, in der der Aufrufer
-//   sie übergibt (Architektur: nach Unit-Name). Bei gleichem Gewinn gewinnt
-//   die Gruppe mit der kleineren Nummer; ein Wechsel braucht echten Gewinn.
-// - Ergebnis: Gruppennummer je Knoten, fortlaufend ab 0 in der Reihenfolge
-//   des ersten Knotens der Gruppe.
-// - Auflösung γ (#1366): Der Gewinn eines Wechsels ist Kanten zur Zielgruppe
-//   − γ · Grad der Zielgruppe · Grad des Knotens / 2m. γ > 1 ergibt mehr und
-//   kleinere Gruppen, γ < 1 weniger und größere; 1 ist die klassische
-//   Modularität.
+﻿/// <summary>Gruppiert die Knoten eines gewichteten Graphen nach dem Louvain-Verfahren (#1118) für die
+/// Teilsysteme.</summary>
+/// <remarks>
+/// Gruppierung nach dem Louvain-Verfahren (#1118): Knoten eines ungerichteten,
+/// gewichteten Graphen in Gruppen mit vielen Kanten innen und wenigen außen
+/// (größte Modularität).
+///
+/// - Stufe 1: Jeder Knoten wechselt in die Nachbargruppe mit dem größten
+///   Gewinn, bis sich nichts mehr ändert. Stufe 2: Jede Gruppe wird zu einem
+///   Knoten; dann wieder Stufe 1, bis keine Gruppe mehr verschmilzt.
+/// - Deterministisch: Die Knoten laufen in der Reihenfolge, in der der Aufrufer
+///   sie übergibt (Architektur: nach Unit-Name). Bei gleichem Gewinn gewinnt
+///   die Gruppe mit der kleineren Nummer; ein Wechsel braucht echten Gewinn.
+/// - Ergebnis: Gruppennummer je Knoten, fortlaufend ab 0 in der Reihenfolge
+///   des ersten Knotens der Gruppe.
+/// - Auflösung γ (#1366): Der Gewinn eines Wechsels ist Kanten zur Zielgruppe
+///   − γ · Grad der Zielgruppe · Grad des Knotens / 2m. γ &gt; 1 ergibt mehr und
+///   kleinere Gruppen, γ &lt; 1 weniger und größere; 1 ist die klassische
+///   Modularität.</remarks>
+unit Atlas.Common.Architecture.Louvain;
 
 interface
 

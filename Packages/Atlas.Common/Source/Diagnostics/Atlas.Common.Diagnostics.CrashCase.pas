@@ -1,25 +1,26 @@
-﻿unit Atlas.Common.Diagnostics.CrashCase;
-
-// Absturzfall als nachstellbarer Fall (#1355): Stürzt eine Anfrage mit einer
-// unerwarteten Ausnahme ab oder bricht der Watchdog sie ab, legt der Server
-// unter <Wurzel>\<JJJJ-MM-TT_hhmmss>_<pid>\ ab:
-// - anfrage.json: Art, Methode, id und Parameter der Anfrage, die letzten 20
-//   Nachrichten (gekürzt), Parameter von initialize, Ausnahme, Versionen und
-//   die Namen der Dateien daneben;
-// - den Schnappschuss des Puffers bzw. der Datei, auf die sich die Anfrage
-//   bezieht (unter ihrem Dateinamen), und die Einstellungen (atlas.json,
-//   settings.json) ohne Zugangsdaten;
-// - stapel.txt: Ausnahmeklasse, Meldung, Aufrufstapel, Atlas- und
-//   Delphi-Version;
-// - wiederholen.cmd: AtlasServer --replay anfrage.json.
-// Höchstens MaxCases Fälle; ältere löscht Prune (nach dem Namen, der mit dem
-// Zeitpunkt beginnt).
-// Zugangsdaten: Redact entfernt aus jedem JSON (Parameter, Nachrichten,
-// initialize, Einstellungen) alle Paare, deren Name nach Zugangsdaten
-// aussieht (IsSecretKey), und Benutzer und Kennwort aus Adressen
-// (https://name:geheim@host). Nicht lesbare Einstellungen fallen ganz weg,
-// statt ungefiltert im Fall zu landen.
-// Kein Netzzugriff: Fälle bleiben lokal, bis der Benutzer sie weitergibt.
+﻿/// <summary>Legt einen Absturz einer Anfrage als nachstellbaren Fall auf der Platte ab (#1355).</summary>
+/// <remarks>
+/// Absturzfall als nachstellbarer Fall (#1355): Stürzt eine Anfrage mit einer
+/// unerwarteten Ausnahme ab oder bricht der Watchdog sie ab, legt der Server
+/// unter &lt;Wurzel&gt;\&lt;JJJJ-MM-TT_hhmmss&gt;_&lt;pid&gt;\ ab:
+/// - anfrage.json: Art, Methode, id und Parameter der Anfrage, die letzten 20
+///   Nachrichten (gekürzt), Parameter von initialize, Ausnahme, Versionen und
+///   die Namen der Dateien daneben;
+/// - den Schnappschuss des Puffers bzw. der Datei, auf die sich die Anfrage
+///   bezieht (unter ihrem Dateinamen), und die Einstellungen (atlas.json,
+///   settings.json) ohne Zugangsdaten;
+/// - stapel.txt: Ausnahmeklasse, Meldung, Aufrufstapel, Atlas- und
+///   Delphi-Version;
+/// - wiederholen.cmd: AtlasServer --replay anfrage.json.
+/// Höchstens MaxCases Fälle; ältere löscht Prune (nach dem Namen, der mit dem
+/// Zeitpunkt beginnt).
+/// Zugangsdaten: Redact entfernt aus jedem JSON (Parameter, Nachrichten,
+/// initialize, Einstellungen) alle Paare, deren Name nach Zugangsdaten
+/// aussieht (IsSecretKey), und Benutzer und Kennwort aus Adressen
+/// (https://name:geheim@host). Nicht lesbare Einstellungen fallen ganz weg,
+/// statt ungefiltert im Fall zu landen.
+/// Kein Netzzugriff: Fälle bleiben lokal, bis der Benutzer sie weitergibt.</remarks>
+unit Atlas.Common.Diagnostics.CrashCase;
 
 interface
 
@@ -38,6 +39,7 @@ type
   TCrashCaseSetting = record
     Name: string;
     Text: string;
+    /// <summary>Eintrag mit Dateiname AName und Text AText.</summary>
     class function Create(const AName, AText: string): TCrashCaseSetting; static;
   end;
 

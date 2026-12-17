@@ -1,7 +1,8 @@
-﻿unit Atlas.Common.Architecture.MapTemplateEn;
-
-// Erzeugt von Tools/Update-ArchitectureMap.ps1 aus Architekturkarte.en.html;
-// nicht von Hand ändern. Englische Vorlage des HTML-Berichts der Architekturübersicht (#1118, #1458).
+﻿/// <summary>Eingebettete englische HTML-Vorlage der Architekturkarte (#1118, #1458).</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-ArchitectureMap.ps1 aus Architekturkarte.en.html;
+/// nicht von Hand ändern. Englische Vorlage des HTML-Berichts der Architekturübersicht (#1118, #1458).</remarks>
+unit Atlas.Common.Architecture.MapTemplateEn;
 
 interface
 

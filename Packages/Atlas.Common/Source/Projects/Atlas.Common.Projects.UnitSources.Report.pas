@@ -1,21 +1,24 @@
-﻿unit Atlas.Common.Projects.UnitSources.Report;
-
-// Bericht „Suchpfad-Doktor“ (#2624) für get_unit_sources, den Serverbefehl atlas.server.unitSources und das Fenster
-// des Plugins.
-//
-// Markdown: Überschrift mit der Zahl der Auffälligkeiten, ein Hinweis zu Ordnern mit offenem Makro (Bericht
-// „unsicher“), dann eine Tabelle: Unit, die gewinnende Fassung, die weiteren Fundorte und was auffällt.
-//
-// JSON (Format 1):
-//   {"format": 1, "project": "C:\\P\\App.dproj", "config": "Debug", "platform": "Win64", "examined": 120,
-//    "issueCount": 3, "uncertain": false, "openFolders": ["$(Lib)\\Source"],
-//    "units": [{"unit": "DUnitX.TestFramework", "issues": ["multiple"],
-//               "hits": [{"origin": "searchPath", "folder": "C:\\Libs\\DUnitX\\Source", "unit": "DUnitX.TestFramework",
-//                         "source": {"file": "C:\\Libs\\DUnitX\\Source\\DUnitX.TestFramework.pas",
-//                                    "stamp": "2026-10-02T07:12:00Z", "size": 120345},
-//                         "compiled": null}]}]}
-// Der erste Fund einer Unit gewinnt. origin: projectFile, projectFolder, searchPath, dcuOutput, library; issues:
-// multiple, compiledWithoutSource, compiledOlder; stamp in UTC (fehlt, wenn Datum und Größe nicht zu lesen waren).
+﻿/// <summary>Bericht „Suchpfad-Doktor“ (#2624) als Markdown oder JSON für MCP, Serverbefehl und Fenster.</summary>
+/// <remarks>
+/// Bericht „Suchpfad-Doktor“ (#2624) für get_unit_sources, den Serverbefehl atlas.server.unitSources und das Fenster
+/// des Plugins.
+///
+/// Markdown: Überschrift mit der Zahl der Auffälligkeiten, ein Hinweis zu Ordnern mit offenem Makro (Bericht
+/// „unsicher“), dann eine Tabelle: Unit, die gewinnende Fassung, die weiteren Fundorte und was auffällt.
+///
+/// JSON (Format 1):
+///   {"format": 1, "project": "C:\\P\\App.dproj", "config": "Debug", "platform": "Win64", "examined": 120,
+///    "issueCount": 3, "uncertain": false, "openFolders": ["$(Lib)\\Source"],
+///    "units": [{"unit": "DUnitX.TestFramework", "issues": ["multiple"],
+///               "hits": [{"origin": "searchPath", "folder": "C:\\Libs\\DUnitX\\Source", "unit":
+///               "DUnitX.TestFramework",
+///                         "source": {"file": "C:\\Libs\\DUnitX\\Source\\DUnitX.TestFramework.pas",
+///                                    "stamp": "2026-10-02T07:12:00Z", "size": 120345},
+///                         "compiled": null}]}]}
+/// Der erste Fund einer Unit gewinnt. origin: projectFile, projectFolder, searchPath, dcuOutput, library; issues:
+/// multiple, compiledWithoutSource, compiledOlder; stamp in UTC (fehlt, wenn Datum und Größe nicht zu lesen
+/// waren).</remarks>
+unit Atlas.Common.Projects.UnitSources.Report;
 
 interface
 

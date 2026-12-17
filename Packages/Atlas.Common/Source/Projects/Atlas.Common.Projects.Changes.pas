@@ -1,16 +1,18 @@
-﻿unit Atlas.Common.Projects.Changes;
-
-// Änderungen an einer Projektdatei (.dproj) in Klartext (#561).
-//
-// Zwei Stände derselben Datei (etwa der letzte Commit und der Stand auf der Platte) werden mit TProjectOptions je
-// Konfiguration und Plattform ausgewertet und Option für Option verglichen: Bei Listen (bedingte Symbole,
-// Suchpfade, Namespaces) zählt jeder ergänzte oder entfernte Eintrag, bei den übrigen Optionen der geänderte Wert;
-// dazu kommen Units und Packages, die ins Projekt aufgenommen oder entfernt wurden, sowie neue und entfernte
-// Konfigurationen und Plattformen. Gleiche Änderungen in mehreren Spalten stehen in einer Zeile mit dem Geltungsbereich
-// („Release, alle Plattformen“).
-// Was die IDE beim Speichern nur umsortiert (DCCReference), Leerraum und Zuweisungen, die an keinem wirksamen Wert
-// etwas ändern, erscheinen nicht; sie zählt TProjectChangeSet.Hidden. Wirksam ist, was die Auswertung ändert, nicht
-// der Text.
+﻿/// <summary>Beschreibt Änderungen an einer .dproj in Klartext (#561), Option für Option je Konfiguration und
+/// Plattform.</summary>
+/// <remarks>
+/// Änderungen an einer Projektdatei (.dproj) in Klartext (#561).
+///
+/// Zwei Stände derselben Datei (etwa der letzte Commit und der Stand auf der Platte) werden mit TProjectOptions je
+/// Konfiguration und Plattform ausgewertet und Option für Option verglichen: Bei Listen (bedingte Symbole,
+/// Suchpfade, Namespaces) zählt jeder ergänzte oder entfernte Eintrag, bei den übrigen Optionen der geänderte Wert;
+/// dazu kommen Units und Packages, die ins Projekt aufgenommen oder entfernt wurden, sowie neue und entfernte
+/// Konfigurationen und Plattformen. Gleiche Änderungen in mehreren Spalten stehen in einer Zeile mit dem
+/// Geltungsbereich („Release, alle Plattformen“).
+/// Was die IDE beim Speichern nur umsortiert (DCCReference), Leerraum und Zuweisungen, die an keinem wirksamen Wert
+/// etwas ändern, erscheinen nicht; sie zählt TProjectChangeSet.Hidden. Wirksam ist, was die Auswertung ändert, nicht
+/// der Text.</remarks>
+unit Atlas.Common.Projects.Changes;
 
 interface
 

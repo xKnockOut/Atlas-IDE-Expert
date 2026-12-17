@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Projects.ObsoleteBranches;
-
-// Veraltete Versionszweige eines ganzen Projekts (#574), gesammelt über die Quelldateien der .dproj (Hauptdatei und
-// Units mit Pfad). Je Datei die äußersten veralteten Zweige (TVersionBranches.Find ohne die verschachtelten, deren
-// Auflösung der äußere mitmacht) für die Delphi-Versionen ab der ältesten unterstützten (versions.minimum). Gelesen
-// wird über AReadText (offene Puffer des Servers oder die Platte); die Änderungen daraus bilden einen WorkspaceEdit
-// (Editing.ObsoleteBranches.Protocol).
+﻿/// <summary>Sammelt veraltete Versionszweige über alle Quelldateien eines Projekts (#574) samt WorkspaceEdit zum
+/// Entfernen.</summary>
+/// <remarks>
+/// Veraltete Versionszweige eines ganzen Projekts (#574), gesammelt über die Quelldateien der .dproj (Hauptdatei und
+/// Units mit Pfad). Je Datei die äußersten veralteten Zweige (TVersionBranches.Find ohne die verschachtelten, deren
+/// Auflösung der äußere mitmacht) für die Delphi-Versionen ab der ältesten unterstützten (versions.minimum). Gelesen
+/// wird über AReadText (offene Puffer des Servers oder die Platte); die Änderungen daraus bilden einen WorkspaceEdit
+/// (Editing.ObsoleteBranches.Protocol).</remarks>
+unit Atlas.Common.Projects.ObsoleteBranches;
 
 interface
 

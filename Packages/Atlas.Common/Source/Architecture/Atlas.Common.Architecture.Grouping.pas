@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Architecture.Grouping;
-
-// Einstellungen der Gruppierung in Teilsysteme für die Architekturübersicht (architecture.grouping, #1364–#1366):
-// Auflösung γ des Louvain-Verfahrens, Nachteilung nach Größe und Zusammenhalt und die Behandlung übergreifender
-// Fundamente; dazu ihre Texte für Bericht, Zwischenspeicher und Einstellungen.
+﻿/// <summary>Einstellungen der Gruppierung in Teilsysteme (architecture.grouping, #1364–#1366) samt ihrer
+/// Texte.</summary>
+/// <remarks>
+/// Einstellungen der Gruppierung in Teilsysteme für die Architekturübersicht (architecture.grouping, #1364–#1366):
+/// Auflösung γ des Louvain-Verfahrens, Nachteilung nach Größe und Zusammenhalt und die Behandlung übergreifender
+/// Fundamente; dazu ihre Texte für Bericht, Zwischenspeicher und Einstellungen.</remarks>
+unit Atlas.Common.Architecture.Grouping;
 
 interface
 
@@ -60,6 +62,8 @@ type
     class function SameResolution(ALeft, ARight: Double): Boolean; static;
     /// <summary>"group", "attach" oder "separate" (architecture.grouping.foundations).</summary>
     class function FoundationsText(AValue: TArchitectureFoundations): string; static;
+    /// <summary>Gegenstück zu FoundationsText: "group", "attach" oder "separate" (genau so geschrieben); False und
+    /// Group bei anderem Text.</summary>
     class function TryFoundations(const AText: string; out AValue: TArchitectureFoundations): Boolean; static;
   end;
 

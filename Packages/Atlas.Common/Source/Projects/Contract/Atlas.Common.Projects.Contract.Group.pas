@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Projects.Contract.Group;
-
-// Die Projekte einer Projektgruppe als reine Werte für projektweite Auswertungen (#1102): Art der Anwendung und
-// des Projekts, Quelltexte und Formulare, Zugriff auf Dateien und Uses-Graph (IProjectGroupFiles) und die
-// Präfix-Vorgaben der Projektdatei .atlas. Prüfregeln, Linter und Sprachserver lesen sie; wer sie füllt,
-// entscheidet die Zusammensetzung.
+﻿/// <summary>Die Projekte einer Projektgruppe als reine Werte für projektweite Auswertungen (#1102).</summary>
+/// <remarks>
+/// Die Projekte einer Projektgruppe als reine Werte für projektweite Auswertungen (#1102): Art der Anwendung und
+/// des Projekts, Quelltexte und Formulare, Zugriff auf Dateien und Uses-Graph (IProjectGroupFiles) und die
+/// Präfix-Vorgaben der Projektdatei .atlas. Prüfregeln, Linter und Sprachserver lesen sie; wer sie füllt,
+/// entscheidet die Zusammensetzung.</remarks>
+unit Atlas.Common.Projects.Contract.Group;
 
 interface
 

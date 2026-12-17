@@ -1,39 +1,41 @@
-﻿unit Atlas.Common.Architecture.UnitRelations;
-
-// Beziehungen einer Unit (#593) aus dem Uses-Graphen (#268), für das
-// Seitenfenster „Unit-Beziehungen“ im Plugin:
-//
-// - „Verwendet“: die Einträge der uses-Listen der Unit in Quelltextreihenfolge
-//   (erst interface, dann implementation), auch solche, die der Graph nicht
-//   kennt (RTL ohne Quelltext): Sie gelten als Bibliothek. Fundstelle ist der
-//   Eintrag in der Unit selbst.
-// - „Wird verwendet von“: alle Units des Graphen, die die Unit verwenden,
-//   nach Name, mit dem Abschnitt ihres Eintrags; Fundstelle ist der Eintrag
-//   in der verwendenden Unit.
-// - Zyklen: Liegt die Unit in einer stark zusammenhängenden Komponente über
-//   interface-uses (Compilerfehler F2047), sind die interface-Einträge zu
-//   Units derselben Komponente „Zyklus“ und tragen den Rundweg als Text.
-// - Kosten: RecompileCount des Graphen (wie #554 und „gesamt abhängig“ in
-//   #1118).
-// - Tiefe: 1 = direkt; n > 1 bzw. 0 (alle Ebenen) baut Bäume. Jede Unit wird
-//   nur einmal aufgeklappt, und zwar auf der Ebene, auf der sie zuerst
-//   erreicht wird; weitere Vorkommen sind „Repeated“ ohne Kinder. So bleibt
-//   der Baum endlich und höchstens so groß wie der Graph.
-// - Ungenutzte Einträge (Unused) nennt der Aufrufer (TUsesActions.Entries),
-//   damit das Fenster „Eintrag entfernen“ nur dort anbietet; ebenso
-//   interface-Einträge, die nur im implementation-Teil gebraucht werden
-//   (OnlyImplementation, #554): Sie lassen sich ins implementation-uses
-//   verschieben und senken so die Kosten einer interface-Änderung.
-// - InterfaceCost (#554) ist der kleine Teil davon für die Statusleiste:
-//   RecompileCount und die ersten Units, die neu übersetzt werden, ohne
-//   Text, Fundstellen und Bäume.
-// - UseCandidates (#786, „Unit verwenden“): alle Units, die die Unit schon
-//   (auch über Umwege) verwenden. Nimmt die Unit eine davon ins interface
-//   auf und führt der Rückweg nur über interface-uses, entsteht ein
-//   Kreisbezug, den der Compiler ablehnt (F2047, InterfacePath); sonst ist es
-//   ein erlaubter Kreis über implementation-uses (Path), nur ein Hinweis.
-//   Die Wege kommen aus einer Rückwärtssuche je Abschnittswahl, nicht aus
-//   einer Suche je Unit.
+﻿/// <summary>Beziehungen einer Unit aus dem Uses-Graphen (#593, #268) für das Seitenfenster
+/// „Unit-Beziehungen“.</summary>
+/// <remarks>
+/// Beziehungen einer Unit (#593) aus dem Uses-Graphen (#268), für das
+/// Seitenfenster „Unit-Beziehungen“ im Plugin:
+///
+/// - „Verwendet“: die Einträge der uses-Listen der Unit in Quelltextreihenfolge
+///   (erst interface, dann implementation), auch solche, die der Graph nicht
+///   kennt (RTL ohne Quelltext): Sie gelten als Bibliothek. Fundstelle ist der
+///   Eintrag in der Unit selbst.
+/// - „Wird verwendet von“: alle Units des Graphen, die die Unit verwenden,
+///   nach Name, mit dem Abschnitt ihres Eintrags; Fundstelle ist der Eintrag
+///   in der verwendenden Unit.
+/// - Zyklen: Liegt die Unit in einer stark zusammenhängenden Komponente über
+///   interface-uses (Compilerfehler F2047), sind die interface-Einträge zu
+///   Units derselben Komponente „Zyklus“ und tragen den Rundweg als Text.
+/// - Kosten: RecompileCount des Graphen (wie #554 und „gesamt abhängig“ in
+///   #1118).
+/// - Tiefe: 1 = direkt; n &gt; 1 bzw. 0 (alle Ebenen) baut Bäume. Jede Unit wird
+///   nur einmal aufgeklappt, und zwar auf der Ebene, auf der sie zuerst
+///   erreicht wird; weitere Vorkommen sind „Repeated“ ohne Kinder. So bleibt
+///   der Baum endlich und höchstens so groß wie der Graph.
+/// - Ungenutzte Einträge (Unused) nennt der Aufrufer (TUsesActions.Entries),
+///   damit das Fenster „Eintrag entfernen“ nur dort anbietet; ebenso
+///   interface-Einträge, die nur im implementation-Teil gebraucht werden
+///   (OnlyImplementation, #554): Sie lassen sich ins implementation-uses
+///   verschieben und senken so die Kosten einer interface-Änderung.
+/// - InterfaceCost (#554) ist der kleine Teil davon für die Statusleiste:
+///   RecompileCount und die ersten Units, die neu übersetzt werden, ohne
+///   Text, Fundstellen und Bäume.
+/// - UseCandidates (#786, „Unit verwenden“): alle Units, die die Unit schon
+///   (auch über Umwege) verwenden. Nimmt die Unit eine davon ins interface
+///   auf und führt der Rückweg nur über interface-uses, entsteht ein
+///   Kreisbezug, den der Compiler ablehnt (F2047, InterfacePath); sonst ist es
+///   ein erlaubter Kreis über implementation-uses (Path), nur ein Hinweis.
+///   Die Wege kommen aus einer Rückwärtssuche je Abschnittswahl, nicht aus
+///   einer Suche je Unit.</remarks>
+unit Atlas.Common.Architecture.UnitRelations;
 
 interface
 
@@ -125,12 +127,26 @@ type
     FOutgoing: Boolean;
     FDistance: TArray<Integer>;
     FExpanded: TArray<Boolean>;
+    /// <summary>ANode liegt in der starken Zusammenhangskomponente der Unit aus MarkComponent; False außerhalb der
+    /// Grenzen.</summary>
     function InComponent(ANode: Integer): Boolean;
+    /// <summary>Sucht die Kante von ASource zu ATarget im Abschnitt ASection; False und leere Kante, wenn es sie nicht
+    /// gibt.</summary>
     function EdgeBetween(ASource, ATarget: Integer; ASection: TUsesSection; out AEdge: TUsesEdge): Boolean;
+    /// <summary>Zyklus über interface-uses von der Unit über ATarget zurück zu ihr als Text; '' ohne solchen
+    /// Zyklus.</summary>
     function UsesCyclePath(ATarget: Integer): string;
+    /// <summary>Zyklus über interface-uses von der Unit über ASource zurück zu ihr als Text; '' ohne solchen
+    /// Zyklus.</summary>
     function UsedByCyclePath(ASource: Integer): string;
+    /// <summary>Trägt die Fundstelle des uses-Eintrags zu AEdge in ARelation ein; -1 und '' ohne Locator oder
+    /// Fundstelle.</summary>
     procedure Locate(const AEdge: TUsesEdge; var ARelation: TUnitRelation);
+    /// <summary>Beziehung zur anderen Unit der Kante (Ziel bei AOutgoing, sonst Quelle) mit Name, Datei, Abschnitt und
+    /// Fundstelle.</summary>
     function FromEdge(const AEdge: TUsesEdge; AOutgoing: Boolean): TUnitRelation;
+    /// <summary>Abstand jeder Unit von AStart in Kanten (AOutgoing: verwendete, sonst verwendende Richtung); -1 für
+    /// nicht erreichbare.</summary>
     function Distances(AStart: Integer; AOutgoing: Boolean): TArray<Integer>;
     /// <summary>Eingehende Kanten von ANode, nach Name der verwendenden Unit, dann interface vor implementation.
     /// </summary>
@@ -142,11 +158,19 @@ type
     /// <summary>Baum unter FNode; AMarkStart: FNode selbst gilt als schon ausgeklappt.</summary>
     function ExpandFrom(ADepth: Integer; AOutgoing: Boolean; const ADistance: TArray<Integer>;
       AMarkStart: Boolean): TArray<TUnitRelation>;
+    /// <summary>Markiert die Units des interface-Zyklus, in dem die Unit liegt, und setzt dann InCycle in
+    /// AResult.</summary>
     procedure MarkComponent(var AResult: TUnitRelations);
     /// <summary>Bäume über ADepth Ebenen an die erste Ebene von „Verwendet“ (aus dem Text) hängen.</summary>
     procedure AttachUsesTrees(var AResult: TUnitRelations; ADepth: Integer);
+    /// <summary>Setzt Cycle und CyclePath bei den direkten interface-Einträgen von „Verwendet“ und „Verwendet von“, die
+    /// einen Zyklus mit der Unit schließen.</summary>
     procedure MarkCycles(var AResult: TUnitRelations);
+    /// <summary>Füllt AResult für die gefundene Unit: Name, Datei, Zyklus, Zahlen, Bäume über ADepth Ebenen und
+    /// Zyklusmarken.</summary>
     procedure BuildFound(var AResult: TUnitRelations; ADepth: Integer);
+    /// <summary>uses-Einträge aus dem Text von AFileName mit Fundstelle, Abschnitt und Ziel im Graphen (unbekannte
+    /// gelten als Bibliothek); nil, wenn der Text nicht lesbar ist.</summary>
     function TextUses(const AFileName: string): TArray<TUnitRelation>;
   public
     /// <summary>ALocator findet die Fundstellen der Kanten; AReader/ADefines lesen die uses der Unit selbst.</summary>
@@ -164,10 +188,14 @@ type
     /// Namen.</summary>
     class function InterfaceCost(AGraph: TUsesGraph; const AFileName: string; ALimit: Integer): TUnitInterfaceCost;
       static;
+    /// <summary>Kosten als neues JSON-Objekt (gehört dem Aufrufer) mit found, unit, file, recompileCount und
+    /// units.</summary>
     class function CostToJson(const ACost: TUnitInterfaceCost): TJSONObject; static;
     /// <summary>Units, die die Unit in AFileName verwenden, mit dem Kreis, den ihre Aufnahme schlösse (#786).
     /// </summary>
     class function UseCandidates(AGraph: TUsesGraph; const AFileName: string): TUnitUseInfo; static;
+    /// <summary>Kandidaten als neues JSON-Objekt (gehört dem Aufrufer) mit found, unit, file und je Kandidat Name,
+    /// Datei und Kreis.</summary>
     class function UseInfoToJson(const AInfo: TUnitUseInfo): TJSONObject; static;
     /// <summary>JSON der Antwort von atlas/unitRelations (ohne "generation").</summary>
     class function ToJson(const ARelations: TUnitRelations): TJSONObject; static;

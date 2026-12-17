@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Architecture.Overview.Model;
-
-// Modell der Architekturübersicht (#1118, #3096): Units, Kanten, Teilsysteme,
-// Ausreißer, Zuordnung, Zyklen und Querverbindungen samt Abfragen auf dem
-// fertigen Stand. Berechnet wird in Atlas.Common.Architecture.Overview.
+﻿/// <summary>Modell der Architekturübersicht (#1118, #3096): Units, Kanten, Teilsysteme, Zyklen und Abfragen auf dem
+/// fertigen Stand.</summary>
+/// <remarks>
+/// Modell der Architekturübersicht (#1118, #3096): Units, Kanten, Teilsysteme,
+/// Ausreißer, Zuordnung, Zyklen und Querverbindungen samt Abfragen auf dem
+/// fertigen Stand. Berechnet wird in Atlas.Common.Architecture.Overview.</remarks>
+unit Atlas.Common.Architecture.Overview.Model;
 
 interface
 
@@ -106,7 +108,9 @@ type
     /// <summary>Gewichtete Kanten, die Rival zum Wechsel fehlen (0, wenn es schon gleich viele oder mehr hat).
     /// </summary>
     Missing: Integer;
+    /// <summary>Gewichtete Kantensumme des eigenen Teilsystems; 0 ohne Daten.</summary>
     function OwnSum: Integer;
+    /// <summary>Gewichtete Kantensumme des stärksten anderen Teilsystems; 0 ohne.</summary>
     function RivalSum: Integer;
   end;
 
@@ -182,6 +186,8 @@ type
     function ShowsAssignment: Boolean;
     /// <summary>Zahl der knapp zugeordneten Units.</summary>
     function CloseCount: Integer;
+    /// <summary>Steckbrief der Unit AUnit: verwendete und verwendende Units (ohne Doppel), ihre Zyklen,
+    /// Querverbindungen und ob sie ein Ausreißer ist.</summary>
     function Profile(AUnit: Integer): TOverviewProfile;
     /// <summary>Pfad relativ zu Root mit /, sonst unverändert.</summary>
     function RelativePath(const AFileName: string): string;

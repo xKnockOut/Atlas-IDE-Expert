@@ -1,43 +1,45 @@
-﻿unit Atlas.Common.Architecture.Comparison;
-
-// Vergleich zweier Architekturstände (#1121) für Fenster, Bericht,
-// get_architecture (compareWith) und AtlasServer --compare.
-//
-// Abschnitte (alt = gespeicherter Stand, neu = aktueller):
-// - neue und entfernte Zyklen (derselbe Zyklus: dieselben Units, gleich wo der
-//   Rundweg beginnt),
-// - neue und entfernte Querverbindungen (Quelle und Ziel),
-// - neue und entfernte uses-Kanten zwischen Teilsystemen (neu: im neuen Stand
-//   über eine Teilsystemgrenze, im alten nicht vorhanden; entfernt umgekehrt),
-// - Units mit Teilsystemwechsel,
-// - zentrale Units (in einer der beiden Listen), deren „gesamt abhängig“ um
-//   mehr als 10 % und um mindestens 5 gestiegen ist,
-// - neue und entfernte Units.
-// Teilsysteme werden nicht über die Nummer zugeordnet, sondern über die
-// größte Überschneidung ihrer Units (bei Gleichstand gewinnt derselbe Name),
-// je ein altes zu höchstens einem neuen; übrige mit gleichem Namen danach
-// (TSubsystemMatcher im Modus Überschneidung, #1367).
-// Eine Unit wechselt, wenn ihr neues Teilsystem einem anderen alten zugeordnet
-// ist als dem, in dem sie stand, oder keinem.
-// AddedEdges/DroppedEdges enthalten alle geänderten uses-Kanten für die Karte
-// (neu grün, entfernt rot gestrichelt).
-//
-// JSON (Json, in der Antwort von atlas.architecture unter "comparison" und in
-// den Daten des HTML-Berichts):
-//   {"baseline": {"title": "Projekt", "units": 12, "edges": 30, "resolution": 1}, "resolution": 1,
-//    "kinds": ["newCycle"], "failOn": ["newCycle"], "failed": ["newCycle"],
-//    "newCycles": [{"interfaceOnly": false, "units": ["A", "B"]}], "removedCycles": [],
-//    "newCrossLinks": [{"source": "A", "target": "C", "section": "implementation",
-//                       "from": "Kern", "to": "UI", "reason": "rare"}], "removedCrossLinks": [],
-//    "newEdges": [{"source": …, "target": …, "section": …, "from": …, "to": …}], "removedEdges": [],
-//    "moves": [{"unit": "D", "from": "Kern", "to": "UI"}],
-//    "growth": [{"unit": "E", "before": 20, "after": 30}],
-//    "newUnits": ["F"], "removedUnits": [],
-//    "addedEdges": [["A", "B", "i"]], "droppedEdges": [["B", "C", "m"]]}
-// "from"/"to": Teilsystem im neuen Stand (neue Kanten) bzw. im alten (entfernte).
-// Gruppierung (#1366): "baseline" nennt die Feinheit γ des gespeicherten Stands ("resolution"), "resolution"
-// die des aktuellen. Weichen sie ab, nennen Text, Markdown und HTML-Bericht das als Hinweis: Teilsystemwechsel
-// können dann allein daher kommen.
+﻿/// <summary>Vergleicht zwei Stände der Architekturübersicht (#1121) für Fenster, Bericht, get_architecture und
+/// --compare.</summary>
+/// <remarks>
+/// Vergleich zweier Architekturstände (#1121) für Fenster, Bericht,
+/// get_architecture (compareWith) und AtlasServer --compare.
+///
+/// Abschnitte (alt = gespeicherter Stand, neu = aktueller):
+/// - neue und entfernte Zyklen (derselbe Zyklus: dieselben Units, gleich wo der
+///   Rundweg beginnt),
+/// - neue und entfernte Querverbindungen (Quelle und Ziel),
+/// - neue und entfernte uses-Kanten zwischen Teilsystemen (neu: im neuen Stand
+///   über eine Teilsystemgrenze, im alten nicht vorhanden; entfernt umgekehrt),
+/// - Units mit Teilsystemwechsel,
+/// - zentrale Units (in einer der beiden Listen), deren „gesamt abhängig“ um
+///   mehr als 10 % und um mindestens 5 gestiegen ist,
+/// - neue und entfernte Units.
+/// Teilsysteme werden nicht über die Nummer zugeordnet, sondern über die
+/// größte Überschneidung ihrer Units (bei Gleichstand gewinnt derselbe Name),
+/// je ein altes zu höchstens einem neuen; übrige mit gleichem Namen danach
+/// (TSubsystemMatcher im Modus Überschneidung, #1367).
+/// Eine Unit wechselt, wenn ihr neues Teilsystem einem anderen alten zugeordnet
+/// ist als dem, in dem sie stand, oder keinem.
+/// AddedEdges/DroppedEdges enthalten alle geänderten uses-Kanten für die Karte
+/// (neu grün, entfernt rot gestrichelt).
+///
+/// JSON (Json, in der Antwort von atlas.architecture unter "comparison" und in
+/// den Daten des HTML-Berichts):
+///   {"baseline": {"title": "Projekt", "units": 12, "edges": 30, "resolution": 1}, "resolution": 1,
+///    "kinds": ["newCycle"], "failOn": ["newCycle"], "failed": ["newCycle"],
+///    "newCycles": [{"interfaceOnly": false, "units": ["A", "B"]}], "removedCycles": [],
+///    "newCrossLinks": [{"source": "A", "target": "C", "section": "implementation",
+///                       "from": "Kern", "to": "UI", "reason": "rare"}], "removedCrossLinks": [],
+///    "newEdges": [{"source": …, "target": …, "section": …, "from": …, "to": …}], "removedEdges": [],
+///    "moves": [{"unit": "D", "from": "Kern", "to": "UI"}],
+///    "growth": [{"unit": "E", "before": 20, "after": 30}],
+///    "newUnits": ["F"], "removedUnits": [],
+///    "addedEdges": [["A", "B", "i"]], "droppedEdges": [["B", "C", "m"]]}
+/// "from"/"to": Teilsystem im neuen Stand (neue Kanten) bzw. im alten (entfernte).
+/// Gruppierung (#1366): "baseline" nennt die Feinheit γ des gespeicherten Stands ("resolution"), "resolution"
+/// die des aktuellen. Weichen sie ab, nennen Text, Markdown und HTML-Bericht das als Hinweis: Teilsystemwechsel
+/// können dann allein daher kommen.</remarks>
+unit Atlas.Common.Architecture.Comparison;
 
 interface
 
@@ -126,6 +128,8 @@ type
   public
     /// <summary>Vorgabe von architecture.failOn: [NewCycle].</summary>
     class function DefaultFailOn: TArchitectureFailKinds; static;
+    /// <summary>Vergleicht den gespeicherten Stand AOld mit dem aktuellen ANew: Zuordnung der Teilsysteme,
+    /// hinzugekommene und weggefallene uses-Kanten, Zyklen und Querverbindungen sowie Änderungen je Unit.</summary>
     class function Compare(const AOld, ANew: TArchitectureSnapshot): TArchitectureComparison; static;
     /// <summary>Gespeicherten Stand AFileName lesen und mit AOverview vergleichen; False mit AError, wenn die Datei
     /// fehlt oder nicht lesbar ist (TArchitectureSnapshots.Load).</summary>
@@ -144,6 +148,8 @@ type
     /// <summary>Wie ParseKinds für "newCycle,newCrossLink" (Komma oder Leerzeichen).</summary>
     class function ParseKindList(const AText: string; out AKinds: TArchitectureFailKinds;
       out AError: string): Boolean; static;
+    /// <summary>Namen der Arten in AKinds in Reihenfolge der Aufzählung, wie sie architecture.failOn
+    /// schreibt.</summary>
     class function KindNames(AKinds: TArchitectureFailKinds): TArray<string>; static;
     /// <summary>Text des Vergleichs für AtlasServer --compare und get_architecture; Listen auf ALimit gekürzt
     /// (0 = alles). Letzte Zeile: Ergebnis zu AFailOn.</summary>
