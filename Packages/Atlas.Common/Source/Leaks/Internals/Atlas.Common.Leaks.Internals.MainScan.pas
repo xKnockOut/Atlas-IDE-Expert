@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Leaks.Internals.MainScan;
-
-// Hauptquelltext (.dpr) für die Leckprüfung durchsehen (#1880): uses-Einträge
-// mit Stelle und ob sie nur in {$IFDEF DEBUG} stehen, Anfang des Hauptblocks,
-// Zuweisungen an ReportMemoryLeaksOnShutdown und FastMM_LogToFileEvents.
-// Kommentare und Strings zählen nicht. Debug gilt in {$IFDEF DEBUG},
-// {$IF DEFINED(DEBUG)} und im {$ELSE} von {$IFNDEF DEBUG}.
+﻿/// <summary>Durchsucht den Hauptquelltext (.dpr) für die Leckprüfung (#1880): uses-Einträge, Hauptblock und Zuweisungen
+/// der Leckmeldung.</summary>
+/// <remarks>
+/// Hauptquelltext (.dpr) für die Leckprüfung durchsehen (#1880): uses-Einträge
+/// mit Stelle und ob sie nur in {$IFDEF DEBUG} stehen, Anfang des Hauptblocks,
+/// Zuweisungen an ReportMemoryLeaksOnShutdown und FastMM_LogToFileEvents.
+/// Kommentare und Strings zählen nicht. Debug gilt in {$IFDEF DEBUG},
+/// {$IF DEFINED(DEBUG)} und im {$ELSE} von {$IFNDEF DEBUG}.</remarks>
+unit Atlas.Common.Leaks.Internals.MainScan;
 
 interface
 
@@ -22,13 +24,26 @@ type
     FGuards: TArray<Integer>;
     FDepth: Integer;
     FCandidate: Integer;
+    /// <summary>True, wenn eine offene Bedingung nur unter DEBUG gilt.</summary>
     function Guarded: Boolean;
+    /// <summary>Führt die Bedingungen nach: IFDEF, IFNDEF, IF und IFOPT öffnen, ELSE kehrt um, ELSEIF wird neutral,
+    /// ENDIF bzw. IFEND schließt.</summary>
     procedure HandleDirective(const AText: string);
+    /// <summary>Token an der aktuellen Leseposition.</summary>
     function Current: TPascalToken;
+    /// <summary>Liest die uses-Liste bis zum Semikolon: jeden Eintrag über ReadEntry, Direktiven dazwischen über
+    /// HandleDirective.</summary>
     procedure ReadUses;
+    /// <summary>Liest einen uses-Eintrag mit Punkten; merkt Stelle des ersten Eintrags, FastMM4/FastMM5 (samt nur unter
+    /// DEBUG), DUnitX.TestFramework und den ersten Leckmonitor von DUnitX.</summary>
     procedure ReadEntry;
+    /// <summary>Zählt die Schachtelung über begin, case, try, asm und end; das begin auf oberster Ebene, dessen end mit
+    /// Punkt schließt, wird MainBegin.</summary>
     procedure ReadStatementWord;
+    /// <summary>Verarbeitet das aktuelle Token (Direktive, uses auf oberster Ebene, Schachtelung, Zuweisung an
+    /// ReportMemoryLeaksOnShutdown bzw. FastMM_LogToFileEvents) und rückt weiter.</summary>
     procedure Step;
+    /// <summary>True, wenn vor AToken in seiner Zeile nur Leerzeichen und Tabulatoren stehen.</summary>
     function StartsLine(const AToken: TPascalToken): Boolean;
   public
     /// <summary>Es gibt ein uses vor dem Hauptblock.</summary>
@@ -55,6 +70,7 @@ type
     ReportDebugOnly: Boolean;
     /// <summary>Zuweisung an FastMM_LogToFileEvents (Bericht als Datei, FastMM5).</summary>
     LogToFile: Boolean;
+    /// <summary>Durchsucht den Hauptquelltext AText einmal vollständig; Indizes ohne Fund bleiben -1 bzw. 0.</summary>
     class function Run(const AText: string): TLeakMainScan; static;
   end;
 

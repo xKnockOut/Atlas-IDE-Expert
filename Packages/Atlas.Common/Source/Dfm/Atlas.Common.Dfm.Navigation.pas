@@ -1,12 +1,14 @@
-﻿unit Atlas.Common.Dfm.Navigation;
-
-// Sprünge aus einer Formulardatei in die Unit daneben (#44):
-//   - Ereignis (OnClick = Button1Click): zur Implementierung der Methode,
-//     sonst zur Deklaration in der Formularklasse
-//   - Komponentenname (object Button1: TButton): zum Feld der Formularklasse
-//   - Name des Formulars: zur Klassendeklaration
-// Die Unit heißt wie die Formulardatei mit .pas. Die Gegenrichtung (Methode
-// → Ereignis in der DFM) liefert die Referenzsuche.
+﻿/// <summary>Sprünge aus einer Formulardatei in die Unit daneben (#44): Ereignis zur Methode, Komponente zum Feld,
+/// Klasse zur Deklaration.</summary>
+/// <remarks>
+/// Sprünge aus einer Formulardatei in die Unit daneben (#44):
+///   - Ereignis (OnClick = Button1Click): zur Implementierung der Methode,
+///     sonst zur Deklaration in der Formularklasse
+///   - Komponentenname (object Button1: TButton): zum Feld der Formularklasse
+///   - Name des Formulars: zur Klassendeklaration
+/// Die Unit heißt wie die Formulardatei mit .pas. Die Gegenrichtung (Methode
+/// → Ereignis in der DFM) liefert die Referenzsuche.</remarks>
+unit Atlas.Common.Dfm.Navigation;
 
 interface
 

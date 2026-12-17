@@ -1,8 +1,11 @@
-﻿unit Atlas.Common.ExeSize.Report;
-
-// Größe der exe nach Units (#559): aus den Größen je Unit (Atlas.Common.ExeSize.Map) wird die Auswertung: Herkunft
-// je Unit, Summen je Herkunft, absteigend nach Größe sortiert, Units unter der Schwelle markiert. Herkunft und
-// „nur wegen initialization“ kommen vom Aufrufer (Stückliste bzw. Quelltext); dieser Teil kennt keine Dateien.
+﻿/// <summary>Auswertung der exe-Größe nach Units (#559): Herkunft je Unit, Summen je Herkunft, sortiert und mit
+/// Schwelle.</summary>
+/// <remarks>
+/// Größe der exe nach Units (#559): aus den Größen je Unit (Atlas.Common.ExeSize.Map) wird die Auswertung: Herkunft
+/// je Unit, Summen je Herkunft, absteigend nach Größe sortiert, Units unter der Schwelle markiert. Herkunft und
+/// „nur wegen initialization“ kommen vom Aufrufer (Stückliste bzw. Quelltext); dieser Teil kennt keine
+/// Dateien.</remarks>
+unit Atlas.Common.ExeSize.Report;
 
 interface
 

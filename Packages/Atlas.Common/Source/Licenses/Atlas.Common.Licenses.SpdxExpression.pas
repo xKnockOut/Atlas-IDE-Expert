@@ -1,14 +1,15 @@
-﻿unit Atlas.Common.Licenses.SpdxExpression;
-
-// SPDX-Lizenzausdrücke (#3614): prüfen und in die kanonische Schreibweise bringen. Grammatik nach SPDX-Anhang D:
-//   ausdruck  = und { "OR" und }
-//   und       = mit { "AND" mit }
-//   mit       = einfach [ "WITH" Ausnahme-Kennung ]
-//   einfach   = Kennung [ "+" ] | "LicenseRef-" Name | "(" ausdruck ")"
-// Kennungen und Ausnahmen kommen aus der SPDX-Lizenzliste (Atlas.Common.Licenses.SpdxIds), ohne Beachtung der Groß-
-// und Kleinschreibung; die kanonische Schreibweise nimmt die der Liste. Operatoren akzeptiert die Prüfung in jeder
-// Schreibweise und schreibt sie groß. Nichts wird geraten: eine unbekannte Kennung ist ein Fehler. Rate wertet einen
-// kanonischen Ausdruck nach einer Stufe je Kennung aus (#3615): OR nimmt die kleinste, AND die größte Stufe.
+﻿/// <summary>Prüft SPDX-Lizenzausdrücke und bringt sie in die kanonische Schreibweise (#3614).</summary>
+/// <remarks>
+/// SPDX-Lizenzausdrücke (#3614): prüfen und in die kanonische Schreibweise bringen. Grammatik nach SPDX-Anhang D:
+///   ausdruck  = und { "OR" und }
+///   und       = mit { "AND" mit }
+///   mit       = einfach [ "WITH" Ausnahme-Kennung ]
+///   einfach   = Kennung [ "+" ] | "LicenseRef-" Name | "(" ausdruck ")"
+/// Kennungen und Ausnahmen kommen aus der SPDX-Lizenzliste (Atlas.Common.Licenses.SpdxIds), ohne Beachtung der Groß-
+/// und Kleinschreibung; die kanonische Schreibweise nimmt die der Liste. Operatoren akzeptiert die Prüfung in jeder
+/// Schreibweise und schreibt sie groß. Nichts wird geraten: eine unbekannte Kennung ist ein Fehler. Rate wertet einen
+/// kanonischen Ausdruck nach einer Stufe je Kennung aus (#3615): OR nimmt die kleinste, AND die größte Stufe.</remarks>
+unit Atlas.Common.Licenses.SpdxExpression;
 
 interface
 
@@ -36,8 +37,8 @@ type
     /// <summary>Kennung (kanonisch geschrieben) aus der Lizenzliste; False, wenn AId dort nicht steht.</summary>
     class function KnownLicense(const AId: string; out ACanonical: string): Boolean; static;
     /// <summary>Eine Kennung der Lizenzliste, die AText bis auf Groß-/Kleinschreibung, Leerzeichen und Satzzeichen
-    /// gleicht ("apache 2.0" → Apache-2.0, "Apache2" → Apache-2.0); '' ohne Treffer. Nur ein Vorschlag für den Menschen,
-    /// eingetragen wird nie etwas Geratenes.</summary>
+    /// gleicht ("apache 2.0" → Apache-2.0, "Apache2" → Apache-2.0); '' ohne Treffer. Nur ein Vorschlag für den
+    /// Menschen, eingetragen wird nie etwas Geratenes.</summary>
     class function Suggest(const AText: string): string; static;
     /// <summary>Besteht ACanonical aus einer einzigen Kennung (ohne Operator und Klammern)?</summary>
     class function IsSimple(const ACanonical: string): Boolean; static;

@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.RuntimeFiles.Finder;
-
-// Laufzeitdateien eines Programms (#573, #3613): Welche DLLs und Laufzeit-Packages braucht es neben seiner exe?
-//
-//   - DLLs, die der Quelltext zur Laufzeit lädt (external mit festem Namen, LoadLibrary mit Literal),
-//   - alle weiteren DLLs im Ausgabeordner neben der exe (ohne Systemdateien von Windows),
-//   - Laufzeit-Packages (.bpl), mit denen das Programm gelinkt ist, in ihrer Fassung der Installation
-//     (vcl → vcl290.bpl).
-//
-// Zu jeder gefundenen Datei gehören Version und Hersteller aus der Versionsressource und der SHA-256 des Inhalts.
-// Eine Datei, die gebraucht wird, aber fehlt, steht mit leerem Fundort im Ergebnis, damit der Aufrufer sie
-// melden kann.
+﻿/// <summary>Laufzeitdateien eines Programms (#573, #3613): DLLs und Laufzeit-Packages, die es neben seiner exe
+/// braucht.</summary>
+/// <remarks>
+/// Laufzeitdateien eines Programms (#573, #3613): Welche DLLs und Laufzeit-Packages braucht es neben seiner exe?
+///
+///   - DLLs, die der Quelltext zur Laufzeit lädt (external mit festem Namen, LoadLibrary mit Literal),
+///   - alle weiteren DLLs im Ausgabeordner neben der exe (ohne Systemdateien von Windows),
+///   - Laufzeit-Packages (.bpl), mit denen das Programm gelinkt ist, in ihrer Fassung der Installation
+///     (vcl → vcl290.bpl).
+///
+/// Zu jeder gefundenen Datei gehören Version und Hersteller aus der Versionsressource und der SHA-256 des Inhalts.
+/// Eine Datei, die gebraucht wird, aber fehlt, steht mit leerem Fundort im Ergebnis, damit der Aufrufer sie
+/// melden kann.</remarks>
+unit Atlas.Common.RuntimeFiles.Finder;
 
 interface
 

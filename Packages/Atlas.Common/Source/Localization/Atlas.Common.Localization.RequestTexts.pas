@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Localization.RequestTexts;
-
-// Gemeinsame Benutzertexte zu Anfragen in beiden Sprachen (#1458), die Host, MCP-Werkzeuge und Befehle gleich
-// brauchen: fehlende Argumente einer Anfrage oder eines MCP-Werkzeugs, erlaubte Werte eines Arguments und
-// „kein Projekt geladen“. Aufzählungen werden in der Sprache der Texte verbunden („a, b und c“ bzw.
-// „a, b and c“), damit nicht jede Unit eigene Varianten je Anzahl braucht.
+﻿/// <summary>Gemeinsame Benutzertexte zu Anfragen in Deutsch und Englisch (#1458): fehlende Argumente, erlaubte Werte,
+/// kein Projekt.</summary>
+/// <remarks>
+/// Gemeinsame Benutzertexte zu Anfragen in beiden Sprachen (#1458), die Host, MCP-Werkzeuge und Befehle gleich
+/// brauchen: fehlende Argumente einer Anfrage oder eines MCP-Werkzeugs, erlaubte Werte eines Arguments und
+/// „kein Projekt geladen“. Aufzählungen werden in der Sprache der Texte verbunden („a, b und c“ bzw.
+/// „a, b and c“), damit nicht jede Unit eigene Varianten je Anzahl braucht.</remarks>
+unit Atlas.Common.Localization.RequestTexts;
 
 interface
 

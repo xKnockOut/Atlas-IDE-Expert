@@ -1,17 +1,18 @@
-﻿unit Atlas.Common.History.StructuredChanges;
-
-// Zeilen des Strukturvergleichs im Reiter „Verlauf“ (#3954) auf Grundlage von TStructuredDiff (#2055).
-// Aus den Einträgen des Vergleichs zweier Stände einer Unit wird die Liste, die der Betrachter oben zeigt:
-//
-// - Unveränderte Teile erscheinen nicht, sondern nur als Zahl (Unchanged).
-// - Geändert, neu, entfernt und umbenannt (fast gleicher Rumpf) mit hinzugekommenen und entfallenen Zeilen.
-// - Nur umbenannt: Unterscheiden sich geänderte oder umbenannte Teile nur darin, dass ein Bezeichner durchweg
-//   durch einen anderen ersetzt ist (Feld FTimeout → FTimeoutMs), fasst eine Zeile sie zusammen; Places zählt
-//   die Stellen über alle Teile.
-// - Verschoben: innerhalb der Datei umsortiert (TargetUnit leer) oder in eine andere Unit desselben Commits.
-//   Ein entfernter Teil gilt als verschoben, wenn eine der übergebenen Units ihn im selben Commit neu bekommen
-//   hat (gleicher Name ohne Klasse oder fast gleicher Rumpf); ohne diese Units bleibt er „entfernt“.
-// - Lässt sich ein Stand nicht parsen, ist Parsed False und Changes leer: Zeilenvergleich wie bisher.
+﻿/// <summary>Zeilen des Strukturvergleichs im Reiter „Verlauf“ (#3954) aus den Einträgen von TStructuredDiff.</summary>
+/// <remarks>
+/// Zeilen des Strukturvergleichs im Reiter „Verlauf“ (#3954) auf Grundlage von TStructuredDiff (#2055).
+/// Aus den Einträgen des Vergleichs zweier Stände einer Unit wird die Liste, die der Betrachter oben zeigt:
+///
+/// - Unveränderte Teile erscheinen nicht, sondern nur als Zahl (Unchanged).
+/// - Geändert, neu, entfernt und umbenannt (fast gleicher Rumpf) mit hinzugekommenen und entfallenen Zeilen.
+/// - Nur umbenannt: Unterscheiden sich geänderte oder umbenannte Teile nur darin, dass ein Bezeichner durchweg
+///   durch einen anderen ersetzt ist (Feld FTimeout → FTimeoutMs), fasst eine Zeile sie zusammen; Places zählt
+///   die Stellen über alle Teile.
+/// - Verschoben: innerhalb der Datei umsortiert (TargetUnit leer) oder in eine andere Unit desselben Commits.
+///   Ein entfernter Teil gilt als verschoben, wenn eine der übergebenen Units ihn im selben Commit neu bekommen
+///   hat (gleicher Name ohne Klasse oder fast gleicher Rumpf); ohne diese Units bleibt er „entfernt“.
+/// - Lässt sich ein Stand nicht parsen, ist Parsed False und Changes leer: Zeilenvergleich wie bisher.</remarks>
+unit Atlas.Common.History.StructuredChanges;
 
 interface
 

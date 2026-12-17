@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.Completion.SymbolKinds;
-
-// Art eines Eintrags der Vervollständigung (CompletionItemKind des LSP, Konstanten cKind… in
-// Atlas.Common.Completion.Contract) zur Art eines Symbols im Index; geteilt von Sprachserver und Editing.
+﻿/// <summary>Ordnet der Art eines Symbols im Index die Art eines Eintrags der Vervollständigung (CompletionItemKind des
+/// LSP) zu.</summary>
+/// <remarks>
+/// Art eines Eintrags der Vervollständigung (CompletionItemKind des LSP, Konstanten cKind… in
+/// Atlas.Common.Completion.Contract) zur Art eines Symbols im Index; geteilt von Sprachserver und Editing.</remarks>
+unit Atlas.Common.Completion.SymbolKinds;
 
 interface
 

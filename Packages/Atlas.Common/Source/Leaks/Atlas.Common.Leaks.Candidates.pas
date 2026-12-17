@@ -1,24 +1,26 @@
-﻿unit Atlas.Common.Leaks.Candidates;
-
-// Kandidaten zu einem Leckbericht ohne Aufrufstapel (#1875): Welche Stellen
-// erzeugen eine geleakte Klasse, und wie wahrscheinlich ist dort das Leck?
-//
-// Gesucht wird nach „TKlasse.Create…“ (jeder Konstruktor, dessen Name mit
-// Create beginnt) für die Klassen aus dem Bericht; der Aufrufer gibt die
-// Namen vor. Kommentare und Strings zählen nicht, ebenso
-// die Kopfzeile „constructor TKlasse.Create“ und „raise EFehler.Create“.
-//
-// Bewertung je Stelle, nach Dringlichkeit:
-//   NeverFreed    ohne Zuweisung, oder Variable bzw. Feld ohne Free
-//   Returned      Rückgabe an den Aufrufer (Result := …, Exit(…), Result := X)
-//   Passed        als Argument weitergereicht (Liste.Add(TKlasse.Create))
-//   FieldFreed    Feld, das ein Destruktor derselben Unit freigibt
-//   Owned         Owner im Konstruktor (Self, Owner, Application …)
-//   LocalFreed    Variable, die dieselbe Routine freigibt (Free, FreeAndNil,
-//                 DisposeOf)
-//   NotInProgram  Datei gehört nicht zum Programm (Testunits, andere Projekte)
-// Die Einstufung ist eine Schätzung aus dem Text; die Leck-Regeln prüfen
-// genauer.
+﻿/// <summary>Kandidaten zu einem Leckbericht ohne Aufrufstapel (#1875): Stellen, die eine geleakte Klasse erzeugen, mit
+/// Wahrscheinlichkeit.</summary>
+/// <remarks>
+/// Kandidaten zu einem Leckbericht ohne Aufrufstapel (#1875): Welche Stellen
+/// erzeugen eine geleakte Klasse, und wie wahrscheinlich ist dort das Leck?
+///
+/// Gesucht wird nach „TKlasse.Create…“ (jeder Konstruktor, dessen Name mit
+/// Create beginnt) für die Klassen aus dem Bericht; der Aufrufer gibt die
+/// Namen vor. Kommentare und Strings zählen nicht, ebenso
+/// die Kopfzeile „constructor TKlasse.Create“ und „raise EFehler.Create“.
+///
+/// Bewertung je Stelle, nach Dringlichkeit:
+///   NeverFreed    ohne Zuweisung, oder Variable bzw. Feld ohne Free
+///   Returned      Rückgabe an den Aufrufer (Result := …, Exit(…), Result := X)
+///   Passed        als Argument weitergereicht (Liste.Add(TKlasse.Create))
+///   FieldFreed    Feld, das ein Destruktor derselben Unit freigibt
+///   Owned         Owner im Konstruktor (Self, Owner, Application …)
+///   LocalFreed    Variable, die dieselbe Routine freigibt (Free, FreeAndNil,
+///                 DisposeOf)
+///   NotInProgram  Datei gehört nicht zum Programm (Testunits, andere Projekte)
+/// Die Einstufung ist eine Schätzung aus dem Text; die Leck-Regeln prüfen
+/// genauer.</remarks>
+unit Atlas.Common.Leaks.Candidates;
 
 interface
 

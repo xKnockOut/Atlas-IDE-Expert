@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Todos.Scanner;
-
-// Findet TODO-Einträge (#68) in den Kommentaren eines Quelltexts über den
-// Lexer (#6): Strings, Direktiven und Code zählen nie. Ein Kommentar ist ein
-// Eintrag, wenn sein erstes Wort eine Marke oder DONE ist und danach ein
-// Leerzeichen, ein Doppelpunkt oder das Kommentarende folgt („TODO-Liste“
-// und „TODOs“ sind keine Einträge). Das Format steht in
-// Atlas.Common.Todos.Contract.
-// Collect sammelt die Einträge aller Dateien eines Projekts; welche Dateien
-// dazugehören, bestimmt der Aufrufer über das Projektmodell (#14).
+﻿/// <summary>Findet TODO-Einträge (#68) in den Kommentaren eines Quelltexts über den Lexer; Strings, Direktiven und Code
+/// zählen nie.</summary>
+/// <remarks>
+/// Findet TODO-Einträge (#68) in den Kommentaren eines Quelltexts über den
+/// Lexer (#6): Strings, Direktiven und Code zählen nie. Ein Kommentar ist ein
+/// Eintrag, wenn sein erstes Wort eine Marke oder DONE ist und danach ein
+/// Leerzeichen, ein Doppelpunkt oder das Kommentarende folgt („TODO-Liste“
+/// und „TODOs“ sind keine Einträge). Das Format steht in
+/// Atlas.Common.Todos.Contract.
+/// Collect sammelt die Einträge aller Dateien eines Projekts; welche Dateien
+/// dazugehören, bestimmt der Aufrufer über das Projektmodell (#14).</remarks>
+unit Atlas.Common.Todos.Scanner;
 
 interface
 
