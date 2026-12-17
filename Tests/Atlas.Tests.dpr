@@ -1910,6 +1910,7 @@ uses
   Atlas.IDE.Tracker.Issues.CommentEditor.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.CommentEditor.Tests.pas',
   Atlas.IDE.Tracker.Issues.Development in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Development.pas',
   Atlas.IDE.Tracker.Issues.Contract.Development in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Development.pas',
+  Atlas.IDE.Tracker.Issues.Development.Benchmark.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Development.Benchmark.Tests.pas',
   Atlas.IDE.Tracker.Issues.Development.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Development.Tests.pas',
   Atlas.IDE.Tracker.Issues.Attach in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Attach.pas',
   Atlas.IDE.Tracker.Issues.Attach.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Attach.Tests.pas',

@@ -7,7 +7,8 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Plugin.Localization.Strings;
 
 type
   [TestFixture]
@@ -41,13 +42,57 @@ type
     procedure IssuesTitleAndTile;
   end;
 
+  /// <summary>Meldungen zum Schreiben in den Tracker (#1266, #2134, #2135), auf Englisch geprüft.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasWorkflowMessagesTests = class
+  private
+    FSaved: TAtlasLanguage;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Fehler beim Schreiben je Ursache, mit HTTP-Status; 403 heißt „kein Schreibrecht“.</summary>
+    [Test]
+    procedure WriteErrorNamesCauseAndStatus;
+    /// <summary>Fehlende Option im Statusfeld geht jedem Fehler vor; der Text des Trackers wird angehängt.</summary>
+    [Test]
+    procedure WriteErrorNamesMissingOptionAndReason;
+    /// <summary>Zusammenfassung: Übergang (mit neuem Zustand), Zustand, Zuständigkeit, Kommentar, Sprint.</summary>
+    [Test]
+    procedure SummaryTextListsParts;
+    /// <summary>Schließen ohne Zustand, als nicht geplant, als Duplikat; mit Zustand nennt ihn nur der Zustand.</summary>
+    [Test]
+    procedure SummaryTextNamesCloseKind;
+    /// <summary>Beim Beenden nur die erledigten Schritte, in fester Reihenfolge.</summary>
+    [Test]
+    procedure EndSummaryListsDoneSteps;
+    /// <summary>Den Zustand, den das Projekt führte, nennt nur die Zeile zum Projekt (#2134).</summary>
+    [Test]
+    procedure StartLinesLeaveProjectStateToProjectLine;
+    /// <summary>Grund für einen nicht verknüpfbaren Branch je Fehler (#2138).</summary>
+    [Test]
+    procedure LinkErrorPerFailure;
+    /// <summary>Fehler beim Abruf eines Issues je Ursache.</summary>
+    [Test]
+    procedure FetchErrorPerFailure;
+    /// <summary>Restliche Fälle der Zeilen zu Projekt, Branch und Pull Request.</summary>
+    [Test]
+    procedure ProjectLinkAndPullLinesRemainingCases;
+    /// <summary>Texte mit Platzhaltern von Board, Zeit und Anhängen; Sprache der Oberfläche.</summary>
+    [Test]
+    procedure FormattedTextsFollowLanguage;
+  end;
+
 implementation
 
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Texts;
@@ -266,8 +311,249 @@ begin
   end;
 end;
 
+{ TAtlasWorkflowMessagesTests }
+
+procedure TAtlasWorkflowMessagesTests.Setup;
+begin
+  FSaved := TAtlasStrings.Language;
+  TAtlasStrings.Language := TAtlasLanguage.English;
+end;
+
+procedure TAtlasWorkflowMessagesTests.TearDown;
+begin
+  TAtlasStrings.Language := FSaved;
+end;
+
+function WriteFailure(AError: TAtlasCiFetchError; AStatus: Integer): string;
+begin
+  Result := TAtlasWorkflowMessages.WriteError('ATL-7', TAtlasTrackerWriteResult.Failed(AError, AStatus, ''));
+end;
+
+procedure TAtlasWorkflowMessagesTests.WriteErrorNamesCauseAndStatus;
+begin
+  Assert.AreEqual('', TAtlasWorkflowMessages.WriteError('ATL-7', TAtlasTrackerWriteResult.Ok));
+  Assert.AreEqual('No write permission for ATL-7 (403).', WriteFailure(TAtlasCiFetchError.Unauthorized,
+    TAtlasHttpStatus.cForbidden));
+  Assert.AreEqual('Access for ATL-7 denied (401): check the token.', WriteFailure(TAtlasCiFetchError.Unauthorized,
+    401));
+  Assert.AreEqual('ATL-7 not found (404).', WriteFailure(TAtlasCiFetchError.NotFound, 404));
+  Assert.AreEqual('The tracker rejects the change to ATL-7 (422).', WriteFailure(TAtlasCiFetchError.Invalid, 422));
+  Assert.AreEqual('Tracker error for ATL-7 (502).', WriteFailure(TAtlasCiFetchError.Server, 502));
+  Assert.AreEqual('The tracker does not answer (timeout).', WriteFailure(TAtlasCiFetchError.Timeout, 0));
+  Assert.AreEqual('No tracker or no token for this project.', WriteFailure(TAtlasCiFetchError.NotConfigured, 0));
+  Assert.AreEqual('Atlas cannot write to this tracker.', WriteFailure(TAtlasCiFetchError.UnknownProvider, 0));
+  Assert.AreEqual('Tracker not reachable.', WriteFailure(TAtlasCiFetchError.Network, 0));
+end;
+
+procedure TAtlasWorkflowMessagesTests.WriteErrorNamesMissingOptionAndReason;
+var
+  mResult: TAtlasTrackerWriteResult;
+begin
+  mResult := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 422, 'Validation Failed');
+  Assert.AreEqual('The tracker rejects the change to #7 (422). Tracker answer: Validation Failed',
+    TAtlasWorkflowMessages.WriteError('#7', mResult));
+  mResult.Project.Project := 'Atlas 2.6';
+  mResult.Project.MissingOption := 'Review';
+  Assert.AreEqual('#7: The status field in project "Atlas 2.6" has no option "Review"; nothing changed.',
+    TAtlasWorkflowMessages.WriteError('#7', mResult));
+end;
+
+procedure TAtlasWorkflowMessagesTests.SummaryTextListsParts;
+var
+  mChange: TAtlasTrackerWrite;
+begin
+  Assert.AreEqual('', TAtlasWorkflowMessages.SummaryText(TAtlasTrackerWrite.Empty));
+  mChange := TAtlasTrackerWrite.Empty;
+  mChange.State := 'Done';
+  mChange.Assign := TAtlasTrackerAssign.User;
+  mChange.Assignee := 'anna';
+  mChange.Comment := 'Fertig';
+  mChange.Sprint := TAtlasTrackerSprintRef.Create('Board', 'Sprint 12', 0);
+  Assert.AreEqual('state “Done”, handed over to anna, comment, added to sprint "Sprint 12"',
+    TAtlasWorkflowMessages.SummaryText(mChange));
+  mChange := TAtlasTrackerWrite.Empty;
+  mChange.State := 'Done';
+  mChange.Transition := TAtlasTrackerTransition.Create('21', 'Resolve');
+  mChange.Assign := TAtlasTrackerAssign.Me;
+  Assert.AreEqual('transition “Resolve”, assigned to me', TAtlasWorkflowMessages.SummaryText(mChange),
+    'der Übergang geht dem Zustand vor');
+  Assert.AreEqual('transition “Resolve” → Fixed, assigned to me',
+    TAtlasWorkflowMessages.SummaryText(mChange, '  Fixed  '));
+  Assert.AreEqual('transition “Resolve”, assigned to me', TAtlasWorkflowMessages.SummaryText(mChange, '  '),
+    'leerer neuer Zustand');
+end;
+
+procedure TAtlasWorkflowMessagesTests.SummaryTextNamesCloseKind;
+var
+  mChange: TAtlasTrackerWrite;
+begin
+  mChange := TAtlasTrackerWrite.Empty;
+  mChange.Close := TAtlasTrackerClose.Completed;
+  Assert.AreEqual('closed', TAtlasWorkflowMessages.SummaryText(mChange));
+  mChange.State := 'Done';
+  Assert.AreEqual('state “Done”', TAtlasWorkflowMessages.SummaryText(mChange), 'der Zustand sagt es');
+  mChange.State := '';
+  mChange.Close := TAtlasTrackerClose.NotPlanned;
+  Assert.AreEqual('closed as not planned', TAtlasWorkflowMessages.SummaryText(mChange));
+  mChange.Close := TAtlasTrackerClose.Duplicate;
+  mChange.DuplicateOf := '#3';
+  Assert.AreEqual('closed as duplicate of #3', TAtlasWorkflowMessages.SummaryText(mChange));
+  mChange.Close := TAtlasTrackerClose.KeepOpen;
+  Assert.AreEqual('', TAtlasWorkflowMessages.SummaryText(mChange));
+end;
+
+procedure TAtlasWorkflowMessagesTests.EndSummaryListsDoneSteps;
+var
+  mChange: TAtlasTrackerWrite;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+begin
+  mChange := TAtlasTrackerWrite.Empty;
+  mChange.State := 'Review';
+  mChange.Transition := TAtlasTrackerTransition.Create('31', 'Review');
+  mChange.Assign := TAtlasTrackerAssign.Me;
+  mChange.Comment := 'Fertig';
+  mPlan := TAtlasTrackerEndPlan.Create(mChange);
+  mPlan.Time.Minutes := 85;
+  mPlan.AddField('Ursache', 'Code');
+  mPlan.AddField('Version', '2.6');
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  Assert.AreEqual('', TAtlasWorkflowMessages.EndSummary(mPlan, mProgress), 'nichts erledigt');
+  mProgress.TimeBooked := True;
+  mProgress.FieldsDone := [TAtlasTrackerFieldValue.Create('Ursache', 'Code').Key];
+  mProgress.Pull := TAtlasTrackerPullResult.Make(TAtlasTrackerPullOutcome.Existing);
+  mProgress.Pull.Number := 12;
+  mProgress.TransitionDone := True;
+  mProgress.CommentDone := True;
+  mProgress.Fallback := True;
+  Assert.AreEqual('1 h 25 min booked, fields Ursache, pull request #12, transition “Review”, assigned to me, ' +
+    'comment, GitHub did not accept the duplicate link: closed as not planned, link added as a comment',
+    TAtlasWorkflowMessages.EndSummary(mPlan, mProgress));
+  mPlan.Time.Minutes := 0;
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  mProgress.TimeBooked := True;
+  mProgress.CommentDone := True;
+  Assert.AreEqual('assigned to me, comment', TAtlasWorkflowMessages.EndSummary(mPlan, mProgress),
+    'ohne Minuten keine Zeit');
+end;
+
+procedure TAtlasWorkflowMessagesTests.StartLinesLeaveProjectStateToProjectLine;
+var
+  mChange: TAtlasTrackerWrite;
+  mResult: TAtlasTrackerWriteResult;
+  mLines: TArray<string>;
+begin
+  mChange := TAtlasTrackerWrite.Empty;
+  mChange.State := 'In Progress';
+  mResult := TAtlasTrackerWriteResult.Ok;
+  mResult.Project.Project := 'Atlas';
+  mResult.Project.Before := 'Todo';
+  mResult.Project.After := 'In Progress';
+  mLines := TAtlasWorkflowMessages.StartLines('#7', mChange, mResult);
+  Assert.AreEqual(1, Integer(Length(mLines)));
+  Assert.AreEqual('#7: status in project "Atlas" Todo → In Progress', mLines[0]);
+  Assert.AreEqual('In Progress', TAtlasWorkflowMessages.WithoutProjectState(mChange,
+    Default(TAtlasTrackerProjectStatus)).State, 'ohne Projekt bleibt der Zustand');
+  mChange.Assign := TAtlasTrackerAssign.Me;
+  mLines := TAtlasWorkflowMessages.StartLines('#7', mChange, mResult);
+  Assert.AreEqual(2, Integer(Length(mLines)));
+  Assert.AreEqual('Atlas: #7 updated in the tracker (assigned to me).', mLines[0]);
+  mLines := TAtlasWorkflowMessages.StartLines('#7', mChange, TAtlasTrackerWriteResult.Ok);
+  Assert.AreEqual(1, Integer(Length(mLines)));
+  Assert.AreEqual('Atlas: #7 updated in the tracker (state “In Progress”, assigned to me).', mLines[0]);
+end;
+
+procedure TAtlasWorkflowMessagesTests.LinkErrorPerFailure;
+begin
+  Assert.AreEqual('not queried yet', TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.None));
+  Assert.AreEqual('Project not found at the tracker', TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.NotFound));
+  Assert.AreEqual('Query refused or answer not readable',
+    TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.Invalid));
+  Assert.AreEqual('no answer within 5 s', TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.Timeout));
+  Assert.AreEqual('answer not readable', TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.Server));
+  Assert.AreEqual('unknown provider', TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.UnknownProvider));
+  Assert.AreEqual('unknown provider', TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.NotConfigured));
+  Assert.AreEqual(TAtlasGitHubMessages.Text(TAtlasGitHubMessageId.LinkErrorUnauthorized),
+    TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.Unauthorized));
+  Assert.AreEqual(TAtlasGitHubMessages.Text(TAtlasGitHubMessageId.LinkErrorNoToken),
+    TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.NoCredentials));
+  Assert.AreEqual(TAtlasGitHubMessages.Text(TAtlasGitHubMessageId.LinkErrorUnreachable),
+    TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.Network));
+  Assert.AreNotEqual(TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.Unauthorized),
+    TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.NoCredentials));
+end;
+
+procedure TAtlasWorkflowMessagesTests.FetchErrorPerFailure;
+begin
+  Assert.AreEqual('No access to the tracker or token rejected.',
+    TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Unauthorized, 'ATL-7'));
+  Assert.AreEqual('Issue ATL-7 not found.', TAtlasIssueMessages.FetchError(TAtlasCiFetchError.NotFound, 'ATL-7'));
+  Assert.AreEqual('No answer within 10 s.', TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Timeout, 'ATL-7'));
+  Assert.AreEqual(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueFetchConfig),
+    TAtlasIssueMessages.FetchError(TAtlasCiFetchError.NotConfigured, 'ATL-7'));
+  Assert.AreEqual(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueFetchConfig),
+    TAtlasIssueMessages.FetchError(TAtlasCiFetchError.UnknownProvider, 'ATL-7'));
+  Assert.AreEqual('Unexpected answer from the tracker.',
+    TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Invalid, 'ATL-7'));
+  Assert.AreEqual('Unexpected answer from the tracker.',
+    TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Server, 'ATL-7'));
+  Assert.AreEqual('Tracker unreachable.', TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Network, 'ATL-7'));
+  Assert.AreNotEqual('', TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueFetchConfig));
+end;
+
+procedure TAtlasWorkflowMessagesTests.ProjectLinkAndPullLinesRemainingCases;
+var
+  mStatus: TAtlasTrackerProjectStatus;
+  mLink: TAtlasTrackerBranchLink;
+  mPull: TAtlasTrackerPullResult;
+  mLines: TArray<string>;
+begin
+  mStatus := Default(TAtlasTrackerProjectStatus);
+  mStatus.Project := 'Atlas';
+  mStatus.Before := 'Todo';
+  mStatus.After := 'Done';
+  Assert.AreEqual('#7: status in project "Atlas" Todo → Done', TAtlasGitHubMessages.ProjectLines('#7', mStatus)[0]);
+  mLink := TAtlasTrackerBranchLink.Make(TAtlasTrackerBranchLinkOutcome.Found, 'f/7-x');
+  Assert.AreEqual('#7: checked out branch f/7-x linked to the issue from GitHub',
+    TAtlasGitHubMessages.LinkLine('#7', 'beispiel/atlas', '', mLink, True));
+  mLink.Outcome := TAtlasTrackerBranchLinkOutcome.Denied;
+  Assert.AreEqual('#7: the token may not create branches ("Contents: write" permission); branch created locally only',
+    TAtlasGitHubMessages.LinkLine('#7', 'beispiel/atlas', '', mLink, True));
+  mPull := TAtlasTrackerPullResult.Make(TAtlasTrackerPullOutcome.Existing);
+  mPull.Number := 42;
+  mPull.DecorateFailed := True;
+  mLines := TAtlasGitHubMessages.PullLines('#7', mPull);
+  Assert.AreEqual(2, Integer(Length(mLines)));
+  Assert.AreEqual('#7: labels and milestone not copied to the pull request', mLines[1]);
+  mPull := TAtlasTrackerPullResult.Failure(TAtlasCiFetchError.Network, 0, 'rejected');
+  Assert.AreEqual(0, Integer(Length(TAtlasGitHubMessages.PullLines('#7', mPull))));
+  Assert.AreEqual('', TAtlasGitHubMessages.PullProblem(mPull, 'f/7-x', 'beispiel/atlas'));
+  mPull.Outcome := TAtlasTrackerPullOutcome.PushFailed;
+  Assert.AreEqual('Push of f/7-x failed (rejected); nothing created.',
+    TAtlasGitHubMessages.PullProblem(mPull, 'f/7-x', 'beispiel/atlas'));
+  Assert.AreEqual('The working copy has uncommitted changes: commit first, then send again.',
+    TAtlasGitHubMessages.PullProblem(TAtlasTrackerPullResult.Make(TAtlasTrackerPullOutcome.Dirty), 'f/7-x', ''));
+end;
+
+procedure TAtlasWorkflowMessagesTests.FormattedTextsFollowLanguage;
+begin
+  Assert.IsTrue(TAtlasWorkflowMessages.English);
+  Assert.AreEqual('ATL-7 → Done', TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardMoved, ['ATL-7', 'Done']));
+  Assert.AreEqual('1 h (paused)', TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeStatusPaused, ['1 h']));
+  Assert.AreEqual('Attached to #7: 2 files.', TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachDone, ['#7', 2]));
+  Assert.AreEqual('Attaching is still running.', TAtlasAttachMessages.Text(TAtlasAttachMessageId.AttachBusy));
+  Assert.AreEqual('Issue ATL-7 not found.', TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueFetchNotFound,
+    ['ATL-7']));
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  Assert.IsFalse(TAtlasWorkflowMessages.English);
+  Assert.AreEqual('An #7 angehängt: 2 Dateien.', TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachDone,
+    ['#7', 2]));
+  Assert.AreEqual('1 h (Pause)', TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeStatusPaused, ['1 h']));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasGitHubStringsTests);
   TDUnitX.RegisterTestFixture(TAtlasTrackerMessagesTests);
+  TDUnitX.RegisterTestFixture(TAtlasWorkflowMessagesTests);
 
 end.
