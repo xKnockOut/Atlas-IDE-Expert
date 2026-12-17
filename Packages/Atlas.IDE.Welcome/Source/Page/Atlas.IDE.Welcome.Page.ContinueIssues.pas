@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.Welcome.Page.ContinueIssues;
-
-// Bereich „Weiterarbeiten“ der Willkommensseite, Reiter „Issues“ (#2052), Teil
-// ohne VCL und Open Tools API: der Arbeitsstand je Issue.
-// - Format: Abschnitt "continueIssues" der Projekt-Zusammenfassung (#592), je
-//   Issue-Kennung ein Arbeitsstand im selben Format wie "continue"
-//   (Atlas.IDE.Welcome.Page.Continue) mit Titel und Branch des Issues:
-//     "continueIssues": {"#1926": {"title": "…", "branch": "feature/1926-…",
-//                                  "at": "…", "active": 0, "tabs": […],
-//                                  "edited": […]}}
-//   Neueste zuerst, höchstens welcomePage.continue.issues.count Einträge
-//   (1–30, Vorgabe 10); die ältesten fallen heraus. Der Abschnitt "continue"
-//   und alle übrigen Felder der Zusammenfassung bleiben beim Schreiben
-//   unverändert.
-// - Gespeichert wird beim Wechsel des aktiven Issues, beim „Beenden“ und beim
-//   Schließen des Projekts (IDE-Schicht). Behobene bzw. geschlossene Issues
-//   fallen dabei heraus.
-// - Zeilen des Reiters: Arbeitsstände der zuletzt geöffneten Projekte mit
-//   Reitern, ohne behobene Issues, neueste zuerst. Den Zustand liefert der
-//   Tracker (Vertrag Atlas.IDE.Base.Foundation.IssueWork); ohne Antwort gilt er als
-//   unbekannt und der Eintrag bleibt.
-// - Fortsetzen: Plan wie „Zuletzt“ (TAtlasWelcomeContinue.Plan); der Branch
-//   wird nur nach Rückfrage gewechselt, fehlt er, gibt es nur die Reiter.
+﻿/// <summary>Bereich „Weiterarbeiten“, Reiter „Issues“: Arbeitsstand je Issue in der Projekt-Zusammenfassung.</summary>
+/// <remarks>
+/// Bereich „Weiterarbeiten“ der Willkommensseite, Reiter „Issues“ (#2052), Teil
+/// ohne VCL und Open Tools API: der Arbeitsstand je Issue.
+/// - Format: Abschnitt "continueIssues" der Projekt-Zusammenfassung (#592), je
+///   Issue-Kennung ein Arbeitsstand im selben Format wie "continue"
+///   (Atlas.IDE.Welcome.Page.Continue) mit Titel und Branch des Issues:
+///     "continueIssues": {"#1926": {"title": "…", "branch": "feature/1926-…",
+///                                  "at": "…", "active": 0, "tabs": […],
+///                                  "edited": […]}}
+///   Neueste zuerst, höchstens welcomePage.continue.issues.count Einträge
+///   (1–30, Vorgabe 10); die ältesten fallen heraus. Der Abschnitt "continue"
+///   und alle übrigen Felder der Zusammenfassung bleiben beim Schreiben
+///   unverändert.
+/// - Gespeichert wird beim Wechsel des aktiven Issues, beim „Beenden“ und beim
+///   Schließen des Projekts (IDE-Schicht). Behobene bzw. geschlossene Issues
+///   fallen dabei heraus.
+/// - Zeilen des Reiters: Arbeitsstände der zuletzt geöffneten Projekte mit
+///   Reitern, ohne behobene Issues, neueste zuerst. Den Zustand liefert der
+///   Tracker (Vertrag Atlas.IDE.Base.Foundation.IssueWork); ohne Antwort gilt er als
+///   unbekannt und der Eintrag bleibt.
+/// - Fortsetzen: Plan wie „Zuletzt“ (TAtlasWelcomeContinue.Plan); der Branch
+///   wird nur nach Rückfrage gewechselt, fehlt er, gibt es nur die Reiter.</remarks>
+unit Atlas.IDE.Welcome.Page.ContinueIssues;
 
 interface
 
@@ -66,7 +67,9 @@ type
     /// <summary>Abschnitt "continueIssues" in die Zusammenfassung (über Raw); ohne Einträge fällt er weg. Die übrigen
     /// Felder bleiben.</summary>
     class procedure Write(var ASummary: TAtlasProjectSummary; const AEntries: TAtlasIssueWorkEntries); static;
+    /// <summary>Einträge AEntries als JSON-Abschnitt „continueIssues“.</summary>
     class function ToJson(const AEntries: TAtlasIssueWorkEntries): string; static;
+    /// <summary>Liest die Einträge aus dem JSON-Abschnitt; False, wenn der Text kein Objekt ist.</summary>
     class function FromJson(const AJson: string; out AEntries: TAtlasIssueWorkEntries): Boolean; static;
     /// <summary>AEntry vorn einsetzen (ein Eintrag gleicher Kennung fällt weg), höchstens ACount (auf
     /// MinCount..MaxCount begrenzt) Einträge; ohne Kennung oder ohne Reiter unverändert.</summary>
@@ -77,6 +80,7 @@ type
       static;
     /// <summary>Höchstens ACount (auf MinCount..MaxCount begrenzt) Einträge.</summary>
     class function Limit(const AEntries: TAtlasIssueWorkEntries; ACount: Integer): TAtlasIssueWorkEntries; static;
+    /// <summary>Eintrag mit der Issue-Kennung AKey; False, wenn es keinen gibt.</summary>
     class function Find(const AEntries: TAtlasIssueWorkEntries; const AKey: string;
       out AEntry: TAtlasIssueWorkEntry): Boolean; static;
     /// <summary>Kennungen in der Reihenfolge der Einträge.</summary>

@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Unsaved;
-
-// Bereich „Nicht gesichert“ der Willkommensseite (#762), ohne Open Tools API.
-// Je Projekt und Art eine Zeile, älteste zuerst, selbst gezeichnet:
-//   ● XmlInspector · feature/xpath                                [Ansehen]
-//     4 Dateien geändert · seit 2 Tagen
-//   ● Atlas · main                                                [Push …]
-//     3 Commits nicht gepusht (main) · seit 30 Std.
-//   ● Kasse · trunk
-//     7 Dateien geändert (Kasse 2 · Packages\Drucken 5) · seit 3 Std.
-// Mit Externals bzw. Submodulen (#1292) stehen die Anteile je Arbeitskopie
-// in Klammern hinter der Summe.
-// Der Punkt trägt die Ampel (grün, gelb ab warnHours, rot ab alertHours).
-// „Ansehen“ öffnet das Projekt und die geänderten Dateien, „Push …“ fragt
-// erst mit Ziel und Commits nach (TAtlasPushDialog). Kontextmenü: „Ordner
-// öffnen“ und „Ignorieren bis morgen“. Ohne Zeilen steht dort „Alles
-// gesichert“ (bzw. wie viele Einträge ausgeblendet sind); mit
-// welcomePage.unsaved.hideWhenClean blendet die IDE-Schicht den Bereich aus.
-// Daten und Aktionen kommen über IAtlasUnsavedSource aus der IDE-Schicht;
-// Klicks gehen über die Nachrichtenschleife, weil die Quelle den Bereich
-// daraufhin neu füllt.
+﻿/// <summary>Bereich „Nicht gesichert“: je Projekt und Art eine Zeile mit Ampel, Alter und Knopf.</summary>
+/// <remarks>
+/// Bereich „Nicht gesichert“ der Willkommensseite (#762), ohne Open Tools API.
+/// Je Projekt und Art eine Zeile, älteste zuerst, selbst gezeichnet:
+///   ● XmlInspector · feature/xpath                                [Ansehen]
+///     4 Dateien geändert · seit 2 Tagen
+///   ● Atlas · main                                                [Push …]
+///     3 Commits nicht gepusht (main) · seit 30 Std.
+///   ● Kasse · trunk
+///     7 Dateien geändert (Kasse 2 · Packages\Drucken 5) · seit 3 Std.
+/// Mit Externals bzw. Submodulen (#1292) stehen die Anteile je Arbeitskopie
+/// in Klammern hinter der Summe.
+/// Der Punkt trägt die Ampel (grün, gelb ab warnHours, rot ab alertHours).
+/// „Ansehen“ öffnet das Projekt und die geänderten Dateien, „Push …“ fragt
+/// erst mit Ziel und Commits nach (TAtlasPushDialog). Kontextmenü: „Ordner
+/// öffnen“ und „Ignorieren bis morgen“. Ohne Zeilen steht dort „Alles
+/// gesichert“ (bzw. wie viele Einträge ausgeblendet sind); mit
+/// welcomePage.unsaved.hideWhenClean blendet die IDE-Schicht den Bereich aus.
+/// Daten und Aktionen kommen über IAtlasUnsavedSource aus der IDE-Schicht;
+/// Klicks gehen über die Nachrichtenschleife, weil die Quelle den Bereich
+/// daraufhin neu füllt.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Unsaved;
 
 interface
 
@@ -68,6 +69,7 @@ type
     class function ButtonText(const AItem: TAtlasUnsavedItem): string; static;
     /// <summary>Text ohne Zeilen: „Alles gesichert“, ausgeblendete Einträge oder „wird abgefragt …“.</summary>
     class function EmptyText(const AView: TAtlasUnsavedView): string; static;
+    /// <summary>Farbe der Ampel zur Stufe ALevel.</summary>
     class function LevelColor(ALevel: TAtlasUnsavedLevel): TColor; static;
     /// <summary>Tooltip mit Pfad, Branches, ältestem Stand und Stand der Abfrage.</summary>
     class function HintFor(const ARow: TAtlasUnsavedRow): string; static;
@@ -92,18 +94,30 @@ type
     FIgnoreItem: TMenuItem;
     FMenuRow: Integer;
     FHintRow: Integer;
+    /// <summary>Setzt die Quelle und füllt den Bereich neu.</summary>
     procedure SetSource(const AValue: IAtlasUnsavedSource);
+    /// <summary>Zeichnet alle Zeilen in den Farben des IDE-Themas.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Maus über der Fläche: Zeiger und Tooltip nachführen.</summary>
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Klick auf einen Knopf einer Zeile.</summary>
     procedure BoxLeftClick(Sender: TObject; AX, AY: Integer);
+    /// <summary>Kontextmenü geht auf: Zeile unter dem Klick merken und Einträge freigeben oder sperren.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>„Ordner öffnen“ für die gemerkte Zeile.</summary>
     procedure OpenFolderClick(Sender: TObject);
+    /// <summary>„Ignorieren bis morgen“ für die gemerkte Zeile.</summary>
     procedure IgnoreClick(Sender: TObject);
+    /// <summary>Legt die Knöpfe rechts in den Zeilen an; die Rechtecke dienen auch dem Treffertest.</summary>
     procedure LayoutButtons;
+    /// <summary>Zeichnet die Zeile ARow: Ampel, Titel, Details und Alter.</summary>
     procedure PaintRow(ACanvas: TCanvas; ARow: Integer; const APalette: TAtlasUnsavedPalette; AStamp: TDateTime);
+    /// <summary>Zeichnet einen Knopf mit dem Text AText.</summary>
     procedure PaintButton(ACanvas: TCanvas; const AButton: TRect; const AText: string;
       const APalette: TAtlasUnsavedPalette);
+    /// <summary>Obere Kante der Zeile ARow.</summary>
     function RowTop(ARow: Integer): Integer;
+    /// <summary>Zeile des Kontextmenüs; False ohne Quelle oder Zeile.</summary>
     function MenuTarget(out ARow: TAtlasUnsavedRow): Boolean;
   protected
     function BodyHeight: Integer; override;
@@ -114,10 +128,15 @@ type
     function HitTest(AX, AY: Integer): TAtlasUnsavedHit;
     /// <summary>Klick wie mit der Maus (auch für Tests); nur die Schaltfläche löst eine Aktion aus.</summary>
     procedure ClickAt(const AHit: TAtlasUnsavedHit);
+    /// <summary>Quelle der Zeilen.</summary>
     property Source: IAtlasUnsavedSource read FSource write SetSource;
+    /// <summary>Gezeigte Zeilen und Zustand.</summary>
     property View: TAtlasUnsavedView read FView;
+    /// <summary>Kontextmenü der Zeilen.</summary>
     property Menu: TPopupMenu read FMenu;
+    /// <summary>„Ordner öffnen“.</summary>
     property OpenFolderItem: TMenuItem read FOpenFolderItem;
+    /// <summary>„Ignorieren bis morgen“.</summary>
     property IgnoreItem: TMenuItem read FIgnoreItem;
     /// <summary>Zeile des zuletzt geöffneten Kontextmenüs; -1 = keine.</summary>
     property MenuRow: Integer read FMenuRow write FMenuRow;

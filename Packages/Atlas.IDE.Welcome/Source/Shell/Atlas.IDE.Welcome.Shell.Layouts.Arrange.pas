@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Welcome.Shell.Layouts.Arrange;
-
-// „Seite anpassen“ (#767) für die Tafeln: reicht IAtlasWelcomeArrangeSource an die Layouts der Seite
-// (Atlas.IDE.Welcome.Shell.Layouts) weiter. Die Composition legt ihn an und gibt ihn der Steuerung mit.
+﻿/// <summary>„Seite anpassen“ für die Tafeln: reicht die Quelle an die Layouts der Seite weiter.</summary>
+/// <remarks>
+/// „Seite anpassen“ (#767) für die Tafeln: reicht IAtlasWelcomeArrangeSource an die Layouts der Seite
+/// (Atlas.IDE.Welcome.Shell.Layouts) weiter. Die Composition legt ihn an und gibt ihn der Steuerung mit.</remarks>
+unit Atlas.IDE.Welcome.Shell.Layouts.Arrange;
 
 interface
 
@@ -18,23 +19,40 @@ type
     // Hält die Layouts am Leben, solange eine Tafel diese Quelle hält.
     FLayoutsRef: IInterface;
   public
+    /// <summary>Quelle über den Layouts ALayouts; hält sie per Referenz.</summary>
     constructor Create(ALayouts: TAtlasIdeWelcomeLayouts);
     { IAtlasWelcomeArrangeSource }
+    /// <inheritdoc/>
     function CanCustomize: Boolean;
+    /// <inheritdoc/>
     function Editing: Boolean;
+    /// <inheritdoc/>
     procedure SetEditing(AOn: Boolean);
+    /// <inheritdoc/>
     function LayoutNames: TArray<string>;
+    /// <inheritdoc/>
     function ActiveLayout: string;
+    /// <inheritdoc/>
     function Catalog: TArray<TAtlasWelcomeCatalogEntry>;
+    /// <inheritdoc/>
     procedure Arrange(const ALayout: TAtlasWelcomeLayout);
+    /// <inheritdoc/>
     procedure ShowSection(const AId: string; AColumn: Integer; const ABefore: string);
+    /// <inheritdoc/>
     procedure HideSection(const AId: string);
+    /// <inheritdoc/>
     procedure HideSectionAt(const AId: string; const APoint: TPoint);
+    /// <inheritdoc/>
     procedure ShowSectionSettings(const AId: string);
+    /// <inheritdoc/>
     procedure SwitchLayout(const AName: string);
+    /// <inheritdoc/>
     function AddLayout(const AName: string): Boolean;
+    /// <inheritdoc/>
     function RenameLayout(const AName: string): Boolean;
+    /// <inheritdoc/>
     function DeleteLayout: Boolean;
+    /// <inheritdoc/>
     procedure ResetLayout;
   end;
 

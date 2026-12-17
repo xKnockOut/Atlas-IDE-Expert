@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Welcome.Page.Projects;
-
-// Bereich „Projekte“ der Willkommensseite (#592), Teil ohne VCL und Open
-// Tools API: welche Projekte erscheinen und welche Marken (Pillen) sie tragen.
-// - Liste: zuletzt geöffnete Projekte und Projektgruppen der IDE in deren
-//   Reihenfolge, jedes einmal, ohne „Aus Liste entfernte“, höchstens
-//   welcomePage.maxProjects (1–30, Vorgabe 8).
-// - Marken: Build rot „N Fehler“ (Klick springt zur ersten Meldung), gelb
-//   „Build F/W/H“ bei Warnungen oder Hinweisen, grün „Build 0/0/0“; rot
-//   „Prüfung: N Fehler“, wenn die Hintergrundprüfung (#548) nach dem letzten
-//   Build Fehler fand; gelb „N geändert“ bei offenen Änderungen; grau „↑N ↓M“
-//   gegenüber dem Upstream; gelb „N neue Treffer“ gegenüber der Baseline.
-// - Versionsverwaltung und Regeltreffer schreibt der Kern in die Zusammenfassung
-//   (Atlas.IDE.Base.Core.Projects.Recording, #1455). Keine Arbeitskopie oder vcs.provider
-//   = off ergibt „none“ (kein Branch, keine Marke, kein Fehler); andere Fehler
-//   lassen den gespeicherten Stand stehen („Stand vom …“).
-// - Ohne Projekt (#1114): Ist das letzte Projekt geschlossen, öffnet sich das
-//   Fenster „Atlas-Start“ (welcomePage.openWhenNoProject), nur solange die IDE
-//   läuft und nicht beim Beenden.
+﻿/// <summary>Bereich „Projekte“: welche Projekte erscheinen und welche Marken sie tragen.</summary>
+/// <remarks>
+/// Bereich „Projekte“ der Willkommensseite (#592), Teil ohne VCL und Open
+/// Tools API: welche Projekte erscheinen und welche Marken (Pillen) sie tragen.
+/// - Liste: zuletzt geöffnete Projekte und Projektgruppen der IDE in deren
+///   Reihenfolge, jedes einmal, ohne „Aus Liste entfernte“, höchstens
+///   welcomePage.maxProjects (1–30, Vorgabe 8).
+/// - Marken: Build rot „N Fehler“ (Klick springt zur ersten Meldung), gelb
+///   „Build F/W/H“ bei Warnungen oder Hinweisen, grün „Build 0/0/0“; rot
+///   „Prüfung: N Fehler“, wenn die Hintergrundprüfung (#548) nach dem letzten
+///   Build Fehler fand; gelb „N geändert“ bei offenen Änderungen; grau „↑N ↓M“
+///   gegenüber dem Upstream; gelb „N neue Treffer“ gegenüber der Baseline.
+/// - Versionsverwaltung und Regeltreffer schreibt der Kern in die Zusammenfassung
+///   (Atlas.IDE.Base.Core.Projects.Recording, #1455). Keine Arbeitskopie oder vcs.provider
+///   = off ergibt „none“ (kein Branch, keine Marke, kein Fehler); andere Fehler
+///   lassen den gespeicherten Stand stehen („Stand vom …“).
+/// - Ohne Projekt (#1114): Ist das letzte Projekt geschlossen, öffnet sich das
+///   Fenster „Atlas-Start“ (welcomePage.openWhenNoProject), nur solange die IDE
+///   läuft und nicht beim Beenden.</remarks>
+unit Atlas.IDE.Welcome.Page.Projects;
 
 interface
 

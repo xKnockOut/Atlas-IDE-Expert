@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Welcome.Shell.Composition.TileProjects;
-
-// Bereich „Projekte“ (#592) für Kacheln anderer Module (#1455): baut aus dem
-// laufenden Bereich, was IAtlasWelcomeProjects erreicht (Liste, gewähltes
-// Projekt, Öffnen, Aktualisieren). Jeder Aufruf fragt den Bereich neu; ohne
-// Bereich liefert er nichts bzw. tut nichts.
+﻿/// <summary>Bereich „Projekte“ für Kacheln anderer Module, gebaut aus dem laufenden Bereich.</summary>
+/// <remarks>
+/// Bereich „Projekte“ (#592) für Kacheln anderer Module (#1455): baut aus dem
+/// laufenden Bereich, was IAtlasWelcomeProjects erreicht (Liste, gewähltes
+/// Projekt, Öffnen, Aktualisieren). Jeder Aufruf fragt den Bereich neu; ohne
+/// Bereich liefert er nichts bzw. tut nichts.</remarks>
+unit Atlas.IDE.Welcome.Shell.Composition.TileProjects;
 
 interface
 

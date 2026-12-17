@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Arrange;
-
-// Bausteine für „Seite anpassen“ (#767), ohne Open Tools API:
-// - IAtlasWelcomeArrangeSource: was die IDE-Schicht anbietet (Layouts,
-//   Katalog der Bereiche, Ein- und Ausblenden über die Einstellungen,
-//   Speichern). Die Tafel ruft sie über die Nachrichtenschleife, weil ein
-//   Aufruf die Tafel neu aufbaut und damit das klickende Element freigeben
-//   kann.
-// - TAtlasArrangeStrip: gezeichnete Leiste aus Knöpfen und Chips mit Hover,
-//   Klick und Ziehen; daraus die Leiste im Kopf (Stift „Seite anpassen“,
-//   Layout-Umschalter, Spalten, „Bereich hinzufügen“, „Zurücksetzen“) und die
-//   Leiste „Ausgeblendet“ am Ende.
-// - TAtlasWelcomeGrip: Griff in der Titelzeile eines Bereichs; fokussierbar
-//   (Tab), Strg+Pfeiltasten verschieben, Ziehen mit der Maus.
-// - TAtlasWelcomeSectionTools: Breite (ein-/zweispaltig) und Auge rechts in
-//   der Titelzeile.
+﻿/// <summary>Bausteine für „Seite anpassen“: gezeichnete Leisten, Griffe und Werkzeuge der Bereiche.</summary>
+/// <remarks>
+/// Bausteine für „Seite anpassen“ (#767), ohne Open Tools API:
+/// - IAtlasWelcomeArrangeSource: was die IDE-Schicht anbietet (Layouts,
+///   Katalog der Bereiche, Ein- und Ausblenden über die Einstellungen,
+///   Speichern). Die Tafel ruft sie über die Nachrichtenschleife, weil ein
+///   Aufruf die Tafel neu aufbaut und damit das klickende Element freigeben
+///   kann.
+/// - TAtlasArrangeStrip: gezeichnete Leiste aus Knöpfen und Chips mit Hover,
+///   Klick und Ziehen; daraus die Leiste im Kopf (Stift „Seite anpassen“,
+///   Layout-Umschalter, Spalten, „Bereich hinzufügen“, „Zurücksetzen“) und die
+///   Leiste „Ausgeblendet“ am Ende.
+/// - TAtlasWelcomeGrip: Griff in der Titelzeile eines Bereichs; fokussierbar
+///   (Tab), Strg+Pfeiltasten verschieben, Ziehen mit der Maus.
+/// - TAtlasWelcomeSectionTools: Breite (ein-/zweispaltig) und Auge rechts in
+///   der Titelzeile.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Arrange;
 
 interface
 
@@ -46,6 +47,8 @@ type
     /// <summary>Aktiv dargestellt (z. B. gewählte Spaltenzahl, „Fertig“).</summary>
     Down: Boolean;
     Rect: TRect;
+    /// <summary>Teil der Leiste mit Art, Wert, Text, Hinweis und gedrücktem Zustand; die Lage rechnet
+    /// Measure.</summary>
     class function Create(AKind: TAtlasArrangePartKind; const AValue, ACaption, AHint: string;
       ADown: Boolean): TAtlasArrangePart; static;
   end;
@@ -70,8 +73,11 @@ type
     FOnDragStart: TAtlasArrangePartEvent;
     FOnDragMove: TProc<TPoint>;
     FOnDragEnd: TProc<Boolean>;
+    /// <summary>Legt die Teile von links nach rechts an; was nicht mehr passt, beginnt eine neue Zeile.</summary>
     procedure Measure;
+    /// <summary>Stelle des klickbaren Teils unter AX, AY; -1 ohne.</summary>
     function PartAt(AX, AY: Integer): Integer;
+    /// <summary>Maus verlässt die Leiste: Hervorhebung entfernen.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     procedure Paint; override;
@@ -81,18 +87,24 @@ type
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Setzt die Teile der Leiste, misst sie neu und zeichnet.</summary>
     procedure SetParts(const AParts: TArray<TAtlasArrangePart>);
+    /// <summary>Stelle des ersten Teils der Art AKind mit dem Wert AValue ('' = beliebig); -1 ohne.</summary>
     function IndexOf(AKind: TAtlasArrangePartKind; const AValue: string): Integer;
     /// <summary>Wie ein Klick auf Teil AIndex (auch für Tests).</summary>
     procedure ClickPart(AIndex: Integer);
     /// <summary>Höhe für die Teile bei der aktuellen Breite (Umbruch in Zeilen).</summary>
     function PreferredHeight: Integer;
+    /// <summary>Teile der Leiste.</summary>
     property Parts: TArray<TAtlasArrangePart> read FParts;
+    /// <summary>Klick auf einen Teil.</summary>
     property OnPartClick: TAtlasArrangePartEvent read FOnClick write FOnClick;
     /// <summary>Ziehen eines Hidden-Teils beginnt; danach OnDragMove (Bildschirm) und OnDragEnd (abgelegt?).
     /// </summary>
     property OnDragStart: TAtlasArrangePartEvent read FOnDragStart write FOnDragStart;
+    /// <summary>Ziehen eines Chips: Mauslage auf dem Bildschirm.</summary>
     property OnDragMove: TProc<TPoint> read FOnDragMove write FOnDragMove;
+    /// <summary>Ende des Ziehens; True beim Ablegen.</summary>
     property OnDragEnd: TProc<Boolean> read FOnDragEnd write FOnDragEnd;
   end;
 
@@ -112,7 +124,9 @@ type
     FOnDragStart: TProc<string>;
     FOnDragMove: TProc<TPoint>;
     FOnDragEnd: TProc<Boolean>;
+    /// <summary>Will die Pfeiltasten selbst bekommen.</summary>
     procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
+    /// <summary>Beendet das Ziehen; ADrop: an der Einfügelinie ablegen.</summary>
     procedure EndDrag(ADrop: Boolean);
   protected
     procedure Paint; override;
@@ -124,12 +138,17 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     function HandleKey(AKey: Word; AShift: TShiftState): Boolean; override;
+    /// <summary>Kennung des Bereichs, den der Griff bewegt.</summary>
     property SectionId: string read FSectionId write FSectionId;
     /// <summary>Zieht gerade; nicht „Dragging“, das verdeckte TControl.Dragging (W1009).</summary>
     property IsDragging: Boolean read FDragging;
+    /// <summary>Verschieben mit den Pfeiltasten.</summary>
     property OnMove: TAtlasWelcomeMoveEvent read FOnMove write FOnMove;
+    /// <summary>Beginn des Ziehens mit der Kennung des Bereichs.</summary>
     property OnDragStart: TProc<string> read FOnDragStart write FOnDragStart;
+    /// <summary>Ziehen: Mauslage auf dem Bildschirm.</summary>
     property OnDragMove: TProc<TPoint> read FOnDragMove write FOnDragMove;
+    /// <summary>Ende des Ziehens; True beim Ablegen.</summary>
     property OnDragEnd: TProc<Boolean> read FOnDragEnd write FOnDragEnd;
   end;
 
@@ -146,7 +165,9 @@ type
     FWide: Boolean;
     FHot: TAtlasWelcomeTool;
     FOnTool: TProc<string, TAtlasWelcomeTool>;
+    /// <summary>Werkzeug unter der X-Lage AX: links Breite, rechts Auge; None außerhalb.</summary>
     function ToolAt(AX: Integer): TAtlasWelcomeTool;
+    /// <summary>Maus verlässt die Werkzeuge: Hervorhebung entfernen.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     procedure Paint; override;
@@ -156,9 +177,11 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Wie ein Klick auf das Werkzeug (auch für Tests).</summary>
     procedure Click(ATool: TAtlasWelcomeTool); reintroduce;
+    /// <summary>Kennung des Bereichs, zu dem die Werkzeuge gehören.</summary>
     property SectionId: string read FSectionId write FSectionId;
     /// <summary>Bereich zweispaltig? Bestimmt das Symbol der Breite.</summary>
     property Wide: Boolean read FWide write FWide;
+    /// <summary>Klick auf ein Werkzeug mit der Kennung des Bereichs.</summary>
     property OnTool: TProc<string, TAtlasWelcomeTool> read FOnTool write FOnTool;
   end;
 

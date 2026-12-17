@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Welcome.Shell.ContinueIssues.Link;
-
-// Was „Weiterarbeiten“ (#755) vom Reiter „Issues“ (#2052) kennt: anhalten,
-// den mit „Zuletzt“ geschriebenen Stand unter dem aktiven Issue sichern und
-// die Quelle für den Frame. Den Reiter selbst legt die Composition über
-// TAtlasIdeContinueIssuesCreate an; „Weiterarbeiten“ kennt ihn nur über
-// diese Sicht.
+﻿/// <summary>Sicht von „Weiterarbeiten“ auf den Reiter „Issues“: anhalten, Stand sichern und Quelle für den
+/// Frame.</summary>
+/// <remarks>
+/// Was „Weiterarbeiten“ (#755) vom Reiter „Issues“ (#2052) kennt: anhalten,
+/// den mit „Zuletzt“ geschriebenen Stand unter dem aktiven Issue sichern und
+/// die Quelle für den Frame. Den Reiter selbst legt die Composition über
+/// TAtlasIdeContinueIssuesCreate an; „Weiterarbeiten“ kennt ihn nur über
+/// diese Sicht.</remarks>
+unit Atlas.IDE.Welcome.Shell.ContinueIssues.Link;
 
 interface
 

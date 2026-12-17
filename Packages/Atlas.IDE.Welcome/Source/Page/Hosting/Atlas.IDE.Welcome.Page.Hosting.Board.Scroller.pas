@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Board.Scroller;
-
-// Scrollen der Tafel (#1440, #3096 aus Board gelöst): Die VCL-Scrollbox scrollt
-// nicht selbst mit dem Mausrad, und WM_MOUSEWHEEL landet beim Fenster unter dem
-// Zeiger bzw. beim fokussierten Steuerelement. Der Scroller nimmt das Rad über
-// Application.OnMessage für alle Bereiche ab (innerste Fläche, die noch scrollen
-// kann, zuerst), dazu Bild auf/ab und Pos1/Ende und das Scrollen am Rand beim
-// Ziehen. Die Schritte rechnet TAtlasWelcomeScroll.
+﻿/// <summary>Scrollen der Tafel mit Mausrad, Bild auf/ab, Pos1/Ende und am Rand beim Ziehen.</summary>
+/// <remarks>
+/// Scrollen der Tafel (#1440, #3096 aus Board gelöst): Die VCL-Scrollbox scrollt
+/// nicht selbst mit dem Mausrad, und WM_MOUSEWHEEL landet beim Fenster unter dem
+/// Zeiger bzw. beim fokussierten Steuerelement. Der Scroller nimmt das Rad über
+/// Application.OnMessage für alle Bereiche ab (innerste Fläche, die noch scrollen
+/// kann, zuerst), dazu Bild auf/ab und Pos1/Ende und das Scrollen am Rand beim
+/// Ziehen. Die Schritte rechnet TAtlasWelcomeScroll.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Board.Scroller;
 
 interface
 
@@ -30,16 +31,26 @@ type
     FWheelRest: Integer;
     FEdgeTimer: TTimer;
     FEdgePoint: TPoint;
+    /// <summary>Nachrichten der Anwendung: Mausrad und Scrolltasten über der Tafel abfangen.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
     /// <summary>Mausrad über der Tafel; True = die Nachricht gehört ihr.</summary>
     function WheelMessage(const AMsg: TMsg): Boolean;
+    /// <summary>Scrolltaste über der Tafel; False, wenn das Steuerelement die Taste selbst braucht.</summary>
     function KeyMessage(const AMsg: TMsg): Boolean;
+    /// <summary>Scrollt die Fläche AControl um AWheelDelta; False, wenn sie nicht weiter kann.</summary>
     function ScrollArea(AControl: TWinControl; AWheelDelta: Integer): Boolean;
+    /// <summary>Scrollt eine Scrollbox oder einen Frame um AWheelDelta; False, wenn sie nicht weiter kann.</summary>
     function ScrollBoxArea(AControl: TScrollingWinControl; AWheelDelta: Integer): Boolean;
+    /// <summary>Scrollt ein Fenster mit eigener senkrechter Leiste zeilenweise; False, wenn es nicht weiter
+    /// kann.</summary>
     function ScrollWindowArea(AControl: TWinControl; AWheelDelta: Integer): Boolean;
+    /// <summary>Schritt beim Ziehen am oberen oder unteren Rand; 0 ohne Ziehen oder außerhalb des Randes.</summary>
     function EdgeStep: Integer;
+    /// <summary>Zeitgeber beim Ziehen am Rand: einen Schritt scrollen, am Ende anhalten.</summary>
     procedure EdgeTick(Sender: TObject);
   public
+    /// <summary>Legt den Zeitgeber für das Scrollen am Rand an und hängt sich an die Nachrichten der
+    /// Anwendung.</summary>
     constructor Create(ABoard: TAtlasWelcomeBoardBase); reintroduce;
     destructor Destroy; override;
     /// <summary>Keine Nachrichten und kein Takt mehr (vor dem Abbau der Bereiche).</summary>

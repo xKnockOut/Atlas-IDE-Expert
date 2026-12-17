@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Welcome.Shell.Setup.Paths;
-
-// Schritt 4 „Suchpfade und Defines prüfen“ des Bereichs „<Projekt> für Atlas
-// einrichten“ (#759): im Hauptthread Projektkontext der aktiven Konfiguration
-// (#396), Dateien und Makros je Projekt sammeln, im Hintergrund Pfade
-// auflösen, .dproj und Dateien lesen und prüfen (Atlas.Plugin.Projects.PathCheck).
-// Dazu die Projekte einer Gruppe und das Lesen von Dateien, das beim Entladen
-// abbricht. Abgeteilt aus Atlas.IDE.Welcome.Shell.Setup (Atlas-Befunde).
+﻿/// <summary>Schritt „Suchpfade und Defines prüfen“ der Karte „Projekt für Atlas einrichten“.</summary>
+/// <remarks>
+/// Schritt 4 „Suchpfade und Defines prüfen“ des Bereichs „&lt;Projekt&gt; für Atlas
+/// einrichten“ (#759): im Hauptthread Projektkontext der aktiven Konfiguration
+/// (#396), Dateien und Makros je Projekt sammeln, im Hintergrund Pfade
+/// auflösen, .dproj und Dateien lesen und prüfen (Atlas.Plugin.Projects.PathCheck).
+/// Dazu die Projekte einer Gruppe und das Lesen von Dateien, das beim Entladen
+/// abbricht. Abgeteilt aus Atlas.IDE.Welcome.Shell.Setup (Atlas-Befunde).</remarks>
+unit Atlas.IDE.Welcome.Shell.Setup.Paths;
 
 interface
 

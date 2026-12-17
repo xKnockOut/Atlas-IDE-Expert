@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Welcome.Page.Layouts;
-
-// Benannte Layouts der Willkommensseite (#767) und ihr Abgleich mit den
-// Plugin-Einstellungen, ohne VCL und Open Tools API.
-// - TAtlasWelcomeLayouts: Liste der Layouts („Standard“, „Arbeit“,
-//   „Präsentation“ …) mit dem aktiven; JSON für welcomePage.layouts. Die
-//   Vorgabe ist ein Layout „Standard“ mit den Plätzen von Atlas (#753); sie
-//   wird als '' gespeichert, damit Export und Zurücksetzen (#723) nur echte
-//   Änderungen sehen.
-// - TAtlasWelcomeCustomizing: Katalog der Atlas-Bereiche mit dem Schlüssel
-//   ihrer Einstellung. Sichtbar ist ein Bereich, wenn seine Einstellung an
-//   ist (Auge, Schnellschalter #604 und Optionsseite #227 sind dasselbe).
-//   Das aktive Layout liest seine Sichtbarkeit und Spaltenzahl aus den
-//   Einstellungen; beim Wechsel des Layouts merkt sich das alte seine
-//   Sichtbarkeit, das neue schreibt seine in die Einstellungen. Neue Bereiche
-//   späterer Versionen kommen ans Ende der Spalte mit dem meisten Platz.
+﻿/// <summary>Benannte Layouts der Willkommensseite und ihr Abgleich mit den Plugin-Einstellungen.</summary>
+/// <remarks>
+/// Benannte Layouts der Willkommensseite (#767) und ihr Abgleich mit den
+/// Plugin-Einstellungen, ohne VCL und Open Tools API.
+/// - TAtlasWelcomeLayouts: Liste der Layouts („Standard“, „Arbeit“,
+///   „Präsentation“ …) mit dem aktiven; JSON für welcomePage.layouts. Die
+///   Vorgabe ist ein Layout „Standard“ mit den Plätzen von Atlas (#753); sie
+///   wird als '' gespeichert, damit Export und Zurücksetzen (#723) nur echte
+///   Änderungen sehen.
+/// - TAtlasWelcomeCustomizing: Katalog der Atlas-Bereiche mit dem Schlüssel
+///   ihrer Einstellung. Sichtbar ist ein Bereich, wenn seine Einstellung an
+///   ist (Auge, Schnellschalter #604 und Optionsseite #227 sind dasselbe).
+///   Das aktive Layout liest seine Sichtbarkeit und Spaltenzahl aus den
+///   Einstellungen; beim Wechsel des Layouts merkt sich das alte seine
+///   Sichtbarkeit, das neue schreibt seine in die Einstellungen. Neue Bereiche
+///   späterer Versionen kommen ans Ende der Spalte mit dem meisten Platz.</remarks>
+unit Atlas.IDE.Welcome.Page.Layouts;
 
 interface
 
@@ -28,6 +29,7 @@ type
     Id: string;
     /// <summary>Registry-Name der Einstellung, die den Bereich zeigt (z. B. WelcomePageStatusTile).</summary>
     Setting: string;
+    /// <summary>Eintrag des Katalogs: Bereich AId mit dem Schlüssel ASetting seiner Einstellung.</summary>
     class function Create(const AId, ASetting: string): TAtlasWelcomeCatalogItem; static;
   end;
 
@@ -46,9 +48,13 @@ type
     /// <summary>Nur ein Layout „Standard“ mit der Anordnung von Atlas (Sichtbarkeit zählt nicht: sie steht in
     /// den Einstellungen der Bereiche).</summary>
     function IsDefault: Boolean;
+    /// <summary>Stelle des Layouts AName (getrimmt, Groß/klein egal); -1 ohne.</summary>
     function IndexOf(const AName: string): Integer;
+    /// <summary>Namen aller Layouts in ihrer Reihenfolge.</summary>
     function Names: TArray<string>;
+    /// <summary>Aktives Layout; ohne gültiges das erste, ohne Layouts das Atlas-Layout.</summary>
     function Current: TAtlasWelcomeLayout;
+    /// <summary>Name des aktiven Layouts.</summary>
     function ActiveName: string;
     /// <summary>Das aktive Layout ersetzt (Name bleibt).</summary>
     function WithCurrent(const ALayout: TAtlasWelcomeLayout): TAtlasWelcomeLayouts;
@@ -63,6 +69,7 @@ type
     function Deleted(out ALayouts: TAtlasWelcomeLayouts): Boolean;
     /// <summary>ABase, sonst „ABase 2“, „ABase 3“ …, der noch frei ist.</summary>
     function UniqueName(const ABase: string): string;
+    /// <summary>Taugt AName als Layoutname (nicht leer)?</summary>
     class function ValidName(const AName: string): Boolean; static;
   end;
 
@@ -73,6 +80,7 @@ type
     class function Catalog: TArray<TAtlasWelcomeCatalogItem>; static;
     /// <summary>Registry-Name der Einstellung von AId; '' für Bereiche außerhalb des Katalogs.</summary>
     class function SettingOf(const AId: string): string; static;
+    /// <summary>Steht AId im Katalog der Atlas-Bereiche?</summary>
     class function InCatalog(const AId: string): Boolean; static;
     /// <summary>Ist die Einstellung des Bereichs an? Bereiche außerhalb des Katalogs gelten als an.</summary>
     class function IsOn(const ASettings: TAtlasPluginSettings; const AId: string): Boolean; static;

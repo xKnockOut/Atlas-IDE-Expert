@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Continue;
-
-// Bereich „Weiterarbeiten“ der Willkommensseite (#755), ohne Open Tools API.
-// Drei Reiter („Issues“ nur mit welcomePage.continue.issues und Tracker,
-// „Gemerkt“ nur mit welcomePage.saved; ein einzelner Reiter bleibt verborgen):
-// - „Zuletzt“: je Arbeitsstand eine Zeile, neueste zuerst, selbst gezeichnet:
-//     Atlas · 7 Reiter                              vor 2 Std.  [Fortsetzen]
-//     Kunde.pas › TKunde.Laden
-//   Darunter für den obersten Eintrag „Neu seit deinem letzten Öffnen
-//   (origin/main)“ mit je Commit Kurz-Hash, Betreff, Autor und betroffener
-//   Datei; Klick zeigt die Dateien des Commits. Ohne Arbeitskopie oder
-//   verfolgten Branch fehlt der Abschnitt. Ganz unten ein Hinweis der Quelle
-//   (z. B. übersprungene Dateien nach „Fortsetzen“).
-// - „Issues“ (#2052): Arbeitsstand je offenem Issue, siehe
-//   Atlas.IDE.Welcome.Page.Hosting.ContinueIssues.
-// - „Gemerkt“: Filterfeld und Liste mit Art, Text bzw. Name, Datei und Zeile,
-//   Projekt; Doppelklick oder Enter springt hin.
-// Schnellaktionen (#764, Atlas.IDE.Welcome.Page.Hosting.QuickActions): In der Zeile unter
-// der Maus bzw. in der mit der Tastatur gewählten Zeile (hinterlegt) stehen
-// links von „Fortsetzen“ die Knöpfe „Öffnen und bauen“, „Tests“,
-// „Startprofil ▾“, „Pull“, „Ordner“, „Konsole“ statt des Zeitpunkts; ein
-// laufender oder beendeter Lauf steht dort als Marke („baut … 12 s“).
-// Tastatur: ↑/↓ Zeile, ←/→ Knopf, Enter führt aus bzw. setzt fort, Strg+B
-// baut, Strg+T testet; Kontextmenütaste öffnet das Menü der Zeile.
-// Daten und Aktionen kommen über IAtlasContinueSource aus der IDE-Schicht;
-// Klicks gehen über die Nachrichtenschleife, weil die Quelle den Bereich
-// daraufhin neu füllt.
+﻿/// <summary>Bereich „Weiterarbeiten“ mit den Reitern „Zuletzt“, „Issues“ und „Gemerkt“.</summary>
+/// <remarks>
+/// Bereich „Weiterarbeiten“ der Willkommensseite (#755), ohne Open Tools API.
+/// Drei Reiter („Issues“ nur mit welcomePage.continue.issues und Tracker,
+/// „Gemerkt“ nur mit welcomePage.saved; ein einzelner Reiter bleibt verborgen):
+/// - „Zuletzt“: je Arbeitsstand eine Zeile, neueste zuerst, selbst gezeichnet:
+///     Atlas · 7 Reiter                              vor 2 Std.  [Fortsetzen]
+///     Kunde.pas › TKunde.Laden
+///   Darunter für den obersten Eintrag „Neu seit deinem letzten Öffnen
+///   (origin/main)“ mit je Commit Kurz-Hash, Betreff, Autor und betroffener
+///   Datei; Klick zeigt die Dateien des Commits. Ohne Arbeitskopie oder
+///   verfolgten Branch fehlt der Abschnitt. Ganz unten ein Hinweis der Quelle
+///   (z. B. übersprungene Dateien nach „Fortsetzen“).
+/// - „Issues“ (#2052): Arbeitsstand je offenem Issue, siehe
+///   Atlas.IDE.Welcome.Page.Hosting.ContinueIssues.
+/// - „Gemerkt“: Filterfeld und Liste mit Art, Text bzw. Name, Datei und Zeile,
+///   Projekt; Doppelklick oder Enter springt hin.
+/// Schnellaktionen (#764, Atlas.IDE.Welcome.Page.Hosting.QuickActions): In der Zeile unter
+/// der Maus bzw. in der mit der Tastatur gewählten Zeile (hinterlegt) stehen
+/// links von „Fortsetzen“ die Knöpfe „Öffnen und bauen“, „Tests“,
+/// „Startprofil ▾“, „Pull“, „Ordner“, „Konsole“ statt des Zeitpunkts; ein
+/// laufender oder beendeter Lauf steht dort als Marke („baut … 12 s“).
+/// Tastatur: ↑/↓ Zeile, ←/→ Knopf, Enter führt aus bzw. setzt fort, Strg+B
+/// baut, Strg+T testet; Kontextmenütaste öffnet das Menü der Zeile.
+/// Daten und Aktionen kommen über IAtlasContinueSource aus der IDE-Schicht;
+/// Klicks gehen über die Nachrichtenschleife, weil die Quelle den Bereich
+/// daraufhin neu füllt.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Continue;
 
 interface
 
@@ -69,10 +70,15 @@ type
     FSaved: TAtlasSavedItems;
     FShownSaved: TAtlasSavedItems;
     FSavedLoaded: Boolean;
+    /// <summary>Filter geändert: Liste neu füllen.</summary>
     procedure FilterChange(Sender: TObject);
+    /// <summary>Pfeil ab springt in die Liste, Enter öffnet den gewählten Eintrag.</summary>
     procedure FilterKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Doppelklick öffnet den gewählten Eintrag.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Enter öffnet den gewählten Eintrag.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Füllt die Liste mit den Einträgen, die zum Filter passen.</summary>
     procedure RefillSaved;
   public
     constructor Create(AOwner: TComponent); override;
@@ -82,11 +88,15 @@ type
     procedure LoadSaved;
     /// <summary>Gewählten Eintrag öffnen (Doppelklick, Enter).</summary>
     procedure OpenSelected;
+    /// <summary>Quelle der gemerkten Stellen.</summary>
     property Source: IAtlasContinueSource read FSource write FSource;
     /// <summary>Seit dem letzten Füllen des Bereichs gelesen; False: beim Zeigen neu lesen.</summary>
     property IsRead: Boolean read FSavedLoaded write FSavedLoaded;
+    /// <summary>Filterfeld über der Liste.</summary>
     property Filter: TEdit read FFilter;
+    /// <summary>Liste der gemerkten Stellen.</summary>
     property List: TListView read FList;
+    /// <summary>Hinweis, wenn nichts gemerkt ist.</summary>
     property EmptyLabel: TLabel read FSavedEmpty;
     /// <summary>Gezeigte Einträge in der Reihenfolge der Zeilen.</summary>
     property ShownSaved: TAtlasSavedItems read FShownSaved;
@@ -115,15 +125,26 @@ type
     FMenu: TPopupMenu;
     FResumeItem: TMenuItem;
     FMenuRow: Integer;
+    /// <summary>Setzt den Arbeitsstand der Zeile ARow fort (Enter ohne Knopf).</summary>
     procedure QuickOpenRow(ARow: Integer);
+    /// <summary>Öffnet das Kontextmenü an der Zeile ARow (Tastatur).</summary>
     procedure QuickRowMenu(ARow: Integer);
+    /// <summary>Kontextmenü geht auf: Zeile unter dem Klick merken und die Einträge freigeben oder sperren.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>„Fortsetzen“ im Kontextmenü.</summary>
     procedure ResumeClick(Sender: TObject);
+    /// <summary>Legt die Knöpfe „Fortsetzen“ rechts in den Zeilen an; die Rechtecke dienen auch dem
+    /// Treffertest.</summary>
     procedure LayoutButtons;
+    /// <summary>Zeichnet die Zeilen und die eingehenden Commits.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Maus über der Liste: Zeiger, Hervorhebung und Tooltip nachführen.</summary>
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Klick: Knöpfe der Schnellaktionen, sonst Zeile, Commit oder Anmeldung.</summary>
     procedure BoxMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Maus gedrückt: Die Tastatur der Schnellaktionen übernimmt Zeile und Fokus.</summary>
     procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Maus verlässt die Liste: Hervorhebung und Tooltip zurücksetzen.</summary>
     procedure BoxMouseLeave(Sender: TObject);
   public
     /// <summary>Zeichnet mit Schrift und Skalierung von AFrame.</summary>
@@ -140,11 +161,13 @@ type
     function RowTop(ARow: Integer): Integer;
     /// <summary>Oberkante des Abschnitts „Neu seit …“ (unter den Zeilen).</summary>
     function IncomingTop: Integer;
+    /// <summary>Quelle der Arbeitsstände.</summary>
     property Source: IAtlasContinueSource read FSource write FSource;
     /// <summary>Knopfleiste, Stand und Tastatur der Schnellaktionen (auch für Tests).</summary>
     property Quick: TAtlasQuickActionsBar read FQuick;
     /// <summary>Kontextmenü der Zeilen: „Fortsetzen“ und die Schnellaktionen.</summary>
     property Menu: TPopupMenu read FMenu;
+    /// <summary>Gezeigte Arbeitsstände.</summary>
     property Entries: TAtlasContinueEntries read FEntries;
   end;
 
@@ -169,17 +192,29 @@ type
     // Gewünschte Seite und die Seiten der gezeigten Reiter (Index des Reiters → Seite).
     FPage: Integer;
     FPages: TArray<Integer>;
+    /// <summary>Setzt die Quelle für „Zuletzt“ und „Gemerkt“ und füllt den Bereich neu.</summary>
     procedure SetSource(const AValue: IAtlasContinueSource);
+    /// <summary>Setzt die Quelle für den Reiter „Issues“.</summary>
     procedure SetIssuesSource(const AValue: IAtlasContinueIssuesSource);
+    /// <summary>Quelle der Schnellaktionen.</summary>
     function GetQuickActions: IAtlasQuickActionsSource;
+    /// <summary>Setzt die Quelle der Schnellaktionen und füllt den Bereich neu.</summary>
     procedure SetQuickActions(const AValue: IAtlasQuickActionsSource);
+    /// <summary>Gezeigter Reiter; ein ausgeschalteter gilt als „Zuletzt“.</summary>
     function GetPage: Integer;
+    /// <summary>Wechselt zum Reiter AValue.</summary>
     procedure SetPage(AValue: Integer);
+    /// <summary>Reiter gewechselt: zugehörige Seite zeigen.</summary>
     procedure TabsChange(Sender: TObject);
+    /// <summary>Zeigt den gewählten Reiter; „Gemerkt“ lädt beim ersten Mal.</summary>
     procedure ShowPage;
+    /// <summary>Gleicht die Reiter mit den eingeschalteten Seiten ab; ein einzelner Reiter bleibt verborgen.</summary>
     procedure SyncTabs;
+    /// <summary>Macht die Seite des gewählten Reiters sichtbar.</summary>
     procedure ShowCurrentPage;
+    /// <summary>Mehr als ein Reiter eingeschaltet?</summary>
     function TabsShown: Boolean;
+    /// <summary>Reiter „Issues“ eingeschaltet (Quelle vorhanden und Funktion an)?</summary>
     function IssuesShown: Boolean;
   protected
     function BodyHeight: Integer; override;
@@ -187,11 +222,13 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     procedure UpdateContent; override;
+    /// <summary>Quelle der Arbeitsstände und gemerkten Stellen.</summary>
     property Source: IAtlasContinueSource read FSource write SetSource;
     /// <summary>Reiter „Issues“ (#2052); nil = kein Reiter.</summary>
     property IssuesSource: IAtlasContinueIssuesSource read FIssuesSource write SetIssuesSource;
     /// <summary>Schnellaktionen (#764); nil = keine Knöpfe.</summary>
     property QuickActions: IAtlasQuickActionsSource read GetQuickActions write SetQuickActions;
+    /// <summary>Reiter des Bereichs.</summary>
     property Tabs: TTabControl read FTabs;
     /// <summary>Reiter „Zuletzt“.</summary>
     property Recent: TAtlasContinueRecentView read FRecent;

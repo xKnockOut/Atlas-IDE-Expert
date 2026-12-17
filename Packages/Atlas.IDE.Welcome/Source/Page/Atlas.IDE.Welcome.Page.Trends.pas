@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Welcome.Page.Trends;
-
-// Bereich „Projektverlauf“ der Willkommensseite (#758), Teil ohne VCL und Open
-// Tools API: welches Projekt, welche Reihen, Kacheln mit letztem Wert, Vorwert
-// und Skala sowie die Lage der Punkte für Zeichnen und Treffertest.
-// - Projekt: das im Bereich „Projekte“ (#592) gewählte; ohne Auswahl (oder
-//   wenn es nicht mehr in der Liste steht) das oberste.
-// - Reihen: welcomePage.trends.series (Liste der Namen aus
-//   cTrendSeriesNames, Vorgabe alle fünf), immer in der
-//   Reihenfolge der Kacheln; unbekannte Namen fallen weg.
-// - Punkte: die gespeicherten Messpunkte, höchstens welcomePage.trends.points
-//   (die neuesten). Werte kommen unverändert aus der Datei; hier wird nur die
-//   Skala bestimmt.
-// - Kachel: letzter Wert (Lücke, wenn der letzte Build ihn nicht kannte),
-//   Vorwert = letzter bekannter Wert davor, Skala gleich für die ganze Linie
-//   und immer mit der Nulllinie.
+﻿/// <summary>Bereich „Projektverlauf“: Projekt, Reihen, Kacheln und Lage der Punkte.</summary>
+/// <remarks>
+/// Bereich „Projektverlauf“ der Willkommensseite (#758), Teil ohne VCL und Open
+/// Tools API: welches Projekt, welche Reihen, Kacheln mit letztem Wert, Vorwert
+/// und Skala sowie die Lage der Punkte für Zeichnen und Treffertest.
+/// - Projekt: das im Bereich „Projekte“ (#592) gewählte; ohne Auswahl (oder
+///   wenn es nicht mehr in der Liste steht) das oberste.
+/// - Reihen: welcomePage.trends.series (Liste der Namen aus
+///   cTrendSeriesNames, Vorgabe alle fünf), immer in der
+///   Reihenfolge der Kacheln; unbekannte Namen fallen weg.
+/// - Punkte: die gespeicherten Messpunkte, höchstens welcomePage.trends.points
+///   (die neuesten). Werte kommen unverändert aus der Datei; hier wird nur die
+///   Skala bestimmt.
+/// - Kachel: letzter Wert (Lücke, wenn der letzte Build ihn nicht kannte),
+///   Vorwert = letzter bekannter Wert davor, Skala gleich für die ganze Linie
+///   und immer mit der Nulllinie.</remarks>
+unit Atlas.IDE.Welcome.Page.Trends;
 
 interface
 
@@ -33,6 +34,7 @@ type
     /// <summary>Vorgabe für welcomePage.trends.series: alle Reihen.</summary>
     cDefaultSeries = 'warnings,ruleHits,todos,duration,methodLength';
   public
+    /// <summary>Name der Reihe ASeries in der Einstellung.</summary>
     class function SeriesKey(ASeries: TAtlasTrendSeries): string; static;
     /// <summary>Reihen aus einer Liste von Namen (Komma, Semikolon oder Leerzeichen; Groß-/Kleinschreibung egal),
     /// in der Reihenfolge der Kacheln, jede einmal; unbekannte fallen weg.</summary>

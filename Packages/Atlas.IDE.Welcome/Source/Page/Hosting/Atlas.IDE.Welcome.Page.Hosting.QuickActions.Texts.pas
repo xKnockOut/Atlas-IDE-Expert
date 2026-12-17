@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts;
-
-// Texte und Farben der Schnellaktionen auf der Willkommensseite (#764) ohne Steuerelement: Beschriftung der
-// Knöpfe („baut … 12 s“ während eine Aktion läuft), Stand als Marke mit Farbe, Tooltips mit Taste und Sperrgrund
-// und der Titel einer Aktion. Die Knopfleiste selbst steht in Atlas.IDE.Welcome.Page.Hosting.QuickActions.
+﻿/// <summary>Texte und Farben der Schnellaktionen: Beschriftung, Stand, Tooltips und Titel einer Aktion.</summary>
+/// <remarks>
+/// Texte und Farben der Schnellaktionen auf der Willkommensseite (#764) ohne Steuerelement: Beschriftung der
+/// Knöpfe („baut … 12 s“ während eine Aktion läuft), Stand als Marke mit Farbe, Tooltips mit Taste und Sperrgrund
+/// und der Titel einer Aktion. Die Knopfleiste selbst steht in Atlas.IDE.Welcome.Page.Hosting.QuickActions.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts;
 
 interface
 
@@ -24,6 +25,7 @@ type
     /// AUpdate: SVN („aktualisiert …“).</summary>
     class function StateText(const AState: TAtlasQuickActionState; ANowMs: UInt64; AUpdate: Boolean): string;
       static;
+    /// <summary>Farbe des Stands AState wie die Marken des Bereichs „Projekte“.</summary>
     class function StateColor(const AState: TAtlasQuickActionState): TColor; static;
     /// <summary>Tooltip eines Knopfs; AKey: Taste der Aktion (0 = keine), AConsole: Programm der Konsole.</summary>
     class function ButtonHint(const AButton: TAtlasQuickActionButton; ARunning: Boolean; AKey: Integer;

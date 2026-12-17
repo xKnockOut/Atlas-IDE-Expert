@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Welcome.Shell.ProjectWatch;
-
-// welcomePage.openWhenNoProject (#761, Vorgabe an): Beobachter der IDE für
-// geschlossene Projekte und Projektgruppen. Ist danach kein Projekt mehr offen
-// (und die IDE wird nicht beendet), öffnet er das Fenster „Atlas-Start“ über
-// die Steuerung. Abgeteilt aus Atlas.IDE.Welcome.Shell.Commands (Atlas-Befunde).
+﻿/// <summary>Beobachter für geschlossene Projekte: öffnet „Atlas-Start“, wenn kein Projekt mehr offen ist.</summary>
+/// <remarks>
+/// welcomePage.openWhenNoProject (#761, Vorgabe an): Beobachter der IDE für
+/// geschlossene Projekte und Projektgruppen. Ist danach kein Projekt mehr offen
+/// (und die IDE wird nicht beendet), öffnet er das Fenster „Atlas-Start“ über
+/// die Steuerung. Abgeteilt aus Atlas.IDE.Welcome.Shell.Commands (Atlas-Befunde).</remarks>
+unit Atlas.IDE.Welcome.Shell.ProjectWatch;
 
 interface
 
@@ -19,7 +20,9 @@ type
     // Prüfung „noch ein Projekt offen?“ ist eingereiht.
     FQueued: Boolean;
     FOnOpenStart: TProc;
+    /// <summary>Ein Projekt wird geschlossen: einmal danach über die Nachrichtenschleife prüfen.</summary>
     procedure Closing;
+    /// <summary>Öffnet „Atlas-Start“, wenn kein Projekt mehr offen ist und die IDE weiterläuft.</summary>
     procedure Check;
   public
     /// <summary>AOnOpenStart: Fenster „Atlas-Start“ öffnen. Meldet den Beobachter an.</summary>

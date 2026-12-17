@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Welcome.Shell.Unsaved;
-
-// Bereich „Nicht gesichert“ in der IDE (#762): Quelle des Bereichs
-// (IAtlasUnsavedSource), Anmeldung als Bereich atlas.unsaved der
-// Willkommensseite (bzw. des Fensters „Atlas-Start“), Abfrage im Hintergrund
-// und die Aktionen.
-// - Projekte: dieselbe Liste wie der Bereich „Projekte“ (#592): zuletzt
-//   geöffnete Projekte der IDE, höchstens welcomePage.maxProjects, ohne „Aus
-//   Liste entfernte“.
-// - Abfrage über TAtlasIdeVcs (#571) im Hintergrund: beim Anzeigen und beim
-//   Schließen eines Projekts, je Projekt höchstens einmal je Minute, mit 1 s
-//   je Aufruf und 2 s je Projekt; kein fetch, kein Netzzugriff. Das Ergebnis
-//   steht im Abschnitt "unsaved" der Projekt-Zusammenfassung, damit die Seite
-//   beim nächsten Start sofort den letzten Stand zeigt.
-// - „Ansehen“ öffnet das Projekt und listet die geänderten Dateien (bzw. die
-//   Dateien der Stashes) im Fenster „Atlas-Ergebnisse“ (#400); Doppelklick
-//   öffnet die Datei. Eine eigene Änderungsansicht hat #571 nicht.
-// - „Push …“ ermittelt Ziel und Commits frisch, zeigt sie in
-//   TAtlasPushDialog und pusht nur nach „Pushen“; nie automatisch. Ergebnis
-//   in der Meldungsansicht.
-// - Kontextmenü: „Ordner öffnen“, „Ignorieren bis morgen“ (bis Mitternacht
-//   Ortszeit, gespeichert in der Zusammenfassung).
-// - welcomePage.unsaved aus: kein Bereich, keine Abfrage.
-//   welcomePage.unsaved.hideWhenClean: Bereich nur, wenn es etwas zu zeigen
-//   gibt; ändert sich das, richtet die Willkommensseite sich neu ein.
+﻿/// <summary>Bereich „Nicht gesichert“ in der IDE: Quelle, Anmeldung, Abfragen der Versionsverwaltung und
+/// Push.</summary>
+/// <remarks>
+/// Bereich „Nicht gesichert“ in der IDE (#762): Quelle des Bereichs
+/// (IAtlasUnsavedSource), Anmeldung als Bereich atlas.unsaved der
+/// Willkommensseite (bzw. des Fensters „Atlas-Start“), Abfrage im Hintergrund
+/// und die Aktionen.
+/// - Projekte: dieselbe Liste wie der Bereich „Projekte“ (#592): zuletzt
+///   geöffnete Projekte der IDE, höchstens welcomePage.maxProjects, ohne „Aus
+///   Liste entfernte“.
+/// - Abfrage über TAtlasIdeVcs (#571) im Hintergrund: beim Anzeigen und beim
+///   Schließen eines Projekts, je Projekt höchstens einmal je Minute, mit 1 s
+///   je Aufruf und 2 s je Projekt; kein fetch, kein Netzzugriff. Das Ergebnis
+///   steht im Abschnitt "unsaved" der Projekt-Zusammenfassung, damit die Seite
+///   beim nächsten Start sofort den letzten Stand zeigt.
+/// - „Ansehen“ öffnet das Projekt und listet die geänderten Dateien (bzw. die
+///   Dateien der Stashes) im Fenster „Atlas-Ergebnisse“ (#400); Doppelklick
+///   öffnet die Datei. Eine eigene Änderungsansicht hat #571 nicht.
+/// - „Push …“ ermittelt Ziel und Commits frisch, zeigt sie in
+///   TAtlasPushDialog und pusht nur nach „Pushen“; nie automatisch. Ergebnis
+///   in der Meldungsansicht.
+/// - Kontextmenü: „Ordner öffnen“, „Ignorieren bis morgen“ (bis Mitternacht
+///   Ortszeit, gespeichert in der Zusammenfassung).
+/// - welcomePage.unsaved aus: kein Bereich, keine Abfrage.
+///   welcomePage.unsaved.hideWhenClean: Bereich nur, wenn es etwas zu zeigen
+///   gibt; ändert sich das, richtet die Willkommensseite sich neu ein.</remarks>
+unit Atlas.IDE.Welcome.Shell.Unsaved;
 
 interface
 
@@ -49,8 +51,11 @@ type
     private
       FOwner: TAtlasIdeUnsaved;
     public
+      /// <summary>Projekt wird geschlossen: Stand des Projekts frisch abfragen.</summary>
       procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
+      /// <summary>Vor dem Übersetzen: nichts zu tun.</summary>
       procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean); overload;
+      /// <summary>Nach dem Übersetzen: nichts zu tun.</summary>
       procedure AfterCompile(Succeeded: Boolean); overload;
     end;
   private
@@ -66,20 +71,35 @@ type
     FQuerying: TDictionary<string, UInt64>;
     // Zuletzt gemeldete Sichtbarkeit des Bereichs (hideWhenClean).
     FVisible: Boolean;
+    /// <summary>Lässt den Bereich neu zeichnen; kann er erscheinen oder verschwinden, wird neu eingerichtet.</summary>
     procedure Changed;
+    /// <summary>Zuletzt geöffnete Projekte mit ihrem gespeicherten Stand.</summary>
     function Projects: TArray<TAtlasUnsavedProject>;
+    /// <summary>Zeilen und Zustand zum aktuellen Stand.</summary>
     function CurrentView: TAtlasUnsavedView;
+    /// <summary>Bereich zeigen: eingeschaltet und, mit hideWhenClean, nicht sauber?</summary>
     function IsVisible: Boolean;
+    /// <summary>Fragt fällige Projekte im Hintergrund ab; AForce: auch frische.</summary>
     procedure Refresh(AForce: Boolean);
+    /// <summary>Fragt den Stand von AProject im Hintergrund ab, höchstens eine Abfrage je Projekt.</summary>
     procedure Query(const AProject: string);
+    /// <summary>Läuft für AKey noch eine Abfrage? Zu lange laufende gelten als beendet.</summary>
     function Querying(const AKey: string): Boolean;
+    /// <summary>Projekt wird geschlossen: frisch abfragen, auch bei geschlossener Willkommensseite.</summary>
     procedure Closing(const AProject: string);
+    /// <summary>Öffnet das Projekt AProject, wenn es existiert und noch nicht offen ist.</summary>
     procedure OpenProject(const AProject: string);
+    /// <summary>Zeigt die betroffenen Dateien der Zeile ARow im Fenster „Atlas-Ergebnisse“.</summary>
     procedure ShowFiles(const ARow: TAtlasUnsavedRow);
+    /// <summary>Pusht die Branches APlans der Zeile ARow im Hintergrund.</summary>
     procedure RunPush(const ARow: TAtlasUnsavedRow; const APlans: TArray<TAtlasUnsavedPush>);
+    /// <summary>Schwellen aus den Einstellungen.</summary>
     class function Options: TAtlasUnsavedOptions; static;
+    /// <summary>Aktuelle Zeit in UTC.</summary>
     class function NowUtc: TDateTime; static;
+    /// <summary>Letzte Schreibzeit von AFileName in UTC; False, wenn die Datei fehlt oder gesperrt ist.</summary>
     class function FileTimeUtc(const AFileName: string; out AUtc: TDateTime): Boolean; static;
+    /// <summary>Text zur Art der Änderung AKind.</summary>
     class function KindText(AKind: Integer): string; static;
   public
     /// <summary>AMessage: Zeile in die Meldungsansicht.</summary>
@@ -89,13 +109,20 @@ type
     procedure Start;
     /// <summary>Alles abmelden (beim Entladen); danach wirkungslos.</summary>
     procedure Stop;
+    /// <summary>Anmeldung des Bereichs „Nicht gesichert“ mit Titel, Spalte und Schalter.</summary>
     function Section: TAtlasWelcomeSection;
     { IAtlasUnsavedSource }
+    /// <inheritdoc/>
     function View: TAtlasUnsavedView;
+    /// <inheritdoc/>
     procedure Show(const ARow: TAtlasUnsavedRow);
+    /// <inheritdoc/>
     procedure Push(const ARow: TAtlasUnsavedRow);
+    /// <inheritdoc/>
     procedure OpenFolder(const ARow: TAtlasUnsavedRow);
+    /// <inheritdoc/>
     procedure Ignore(const ARow: TAtlasUnsavedRow);
+    /// <inheritdoc/>
     procedure Shown;
   end;
 

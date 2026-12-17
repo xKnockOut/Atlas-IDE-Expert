@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Welcome.Shell.Search;
-
-// Suchfeld der Willkommensseite in der IDE (#760): sammelt die Kandidaten
-// und öffnet den gewählten Treffer.
-// - Projekte: Favoriten und zuletzt geöffnete Projekte der IDE (Registry
-//   <Basis>\Closed Projects, Werte File_0 …), dazu Projekte mit Index-Cache.
-// - Dateien: Units dieser Projekte aus dem Index-Cache auf der Platte
-//   (%LOCALAPPDATA%\Atlas\Index, #16), ohne Server; der Ordner wird höchstens
-//   alle fünf Sekunden neu durchsucht, gelesen werden nur geänderte Caches.
-// - Symbole: workspace/symbol (#20/#400) nur, wenn schon eine Sitzung läuft;
-//   es wird kein Server gestartet, sonst steht dort ein Hinweis.
-// - Befehle: die Atlas-Befehle der Palette (#399, #502).
-// Enter auf Datei oder Symbol öffnet zuerst das Projekt (wenn es noch nicht
-// offen ist), dann die Datei an der Stelle. Die Taste (welcomePage.search.key,
-// Vorgabe Strg+E) setzt den Fokus ins Suchfeld, solange der Fokus in der
-// Form des Suchfelds liegt: im Fenster „Atlas-Start“ (#1114) bzw. im
-// Editorfenster, das gerade die Willkommensseite der IDE zeigt (#761); sonst
-// bleibt sie der IDE (inkrementelle Suche im Editor).
+﻿/// <summary>Suchfeld der Willkommensseite in der IDE: sammelt Kandidaten und öffnet den gewählten Treffer.</summary>
+/// <remarks>
+/// Suchfeld der Willkommensseite in der IDE (#760): sammelt die Kandidaten
+/// und öffnet den gewählten Treffer.
+/// - Projekte: Favoriten und zuletzt geöffnete Projekte der IDE (Registry
+///   &lt;Basis&gt;\Closed Projects, Werte File_0 …), dazu Projekte mit Index-Cache.
+/// - Dateien: Units dieser Projekte aus dem Index-Cache auf der Platte
+///   (%LOCALAPPDATA%\Atlas\Index, #16), ohne Server; der Ordner wird höchstens
+///   alle fünf Sekunden neu durchsucht, gelesen werden nur geänderte Caches.
+/// - Symbole: workspace/symbol (#20/#400) nur, wenn schon eine Sitzung läuft;
+///   es wird kein Server gestartet, sonst steht dort ein Hinweis.
+/// - Befehle: die Atlas-Befehle der Palette (#399, #502).
+/// Enter auf Datei oder Symbol öffnet zuerst das Projekt (wenn es noch nicht
+/// offen ist), dann die Datei an der Stelle. Die Taste (welcomePage.search.key,
+/// Vorgabe Strg+E) setzt den Fokus ins Suchfeld, solange der Fokus in der
+/// Form des Suchfelds liegt: im Fenster „Atlas-Start“ (#1114) bzw. im
+/// Editorfenster, das gerade die Willkommensseite der IDE zeigt (#761); sonst
+/// bleibt sie der IDE (inkrementelle Suche im Editor).</remarks>
+unit Atlas.IDE.Welcome.Shell.Search;
 
 interface
 
@@ -44,9 +45,14 @@ type
     FBoxes: TList<TAtlasWelcomeSearchBox>;
     FWatch: TComponent;
     FEvents: TApplicationEvents;
+    /// <summary>Nachrichten der Anwendung: Taste des Suchfelds setzt den Fokus in das sichtbare Feld.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
+    /// <summary>Kandidaten zu APattern aus Projekten, Dateien, Symbolen und Befehlen; ASymbolHint: Hinweis zu den
+    /// Symbolen.</summary>
     function Candidates(const APattern: string; out ASymbolHint: string): TArray<TAtlasWelcomeHit>;
+    /// <summary>Projektdateien der Favoriten und zuletzt geöffneten Projekte, jedes einmal.</summary>
     function ProjectFiles: TArray<string>;
+    /// <summary>Sichtbares Suchfeld, das den Fokus nehmen kann; nil ohne.</summary>
     function ActiveBox: TAtlasWelcomeSearchBox;
   public
     /// <summary>ACommands: Atlas-Befehle der Palette; ARun führt einen davon aus.</summary>
@@ -54,7 +60,9 @@ type
     destructor Destroy; override;
     /// <summary>Suchfeld anbinden (Abfrage, Öffnen, Farben); mehrfach unschädlich.</summary>
     procedure Attach(ABox: TAtlasWelcomeSearchBox);
+    /// <summary>Bewertete Gruppen von Treffern zu APattern.</summary>
     function Query(const APattern: string): TArray<TAtlasWelcomeSearchResult>;
+    /// <summary>Öffnet den Treffer AHit: Projekt, Datei an der Stelle oder Befehl.</summary>
     procedure Open(const AHit: TAtlasWelcomeHit);
     /// <summary>Favoriten und zuletzt geöffnete Projekte der IDE, in dieser Reihenfolge.</summary>
     class function RecentProjects: TArray<string>; static;

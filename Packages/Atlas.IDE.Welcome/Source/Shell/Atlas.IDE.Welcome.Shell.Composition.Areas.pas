@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Welcome.Shell.Composition.Areas;
-
-// Die Quellen der Bereiche der Atlas-Willkommensseite (#753), die der
-// Steuerung (Atlas.IDE.Welcome.Shell.Commands) gehören: Setzen startet den Bereich,
-// Refresh führt sie nach den Einstellungen nach, Stop hält sie in der
-// Reihenfolge an, die das Beenden der IDE braucht, Release gibt sie frei.
-// Die Steuerung kennt nur die Sicht Atlas.IDE.Welcome.Shell.Areas; hier hängen die
-// Adapter. Je Quelle eine Schnittstelle, weil auch die Frames sie so halten.
+﻿/// <summary>Die Quellen der Bereiche der Atlas-Willkommensseite, die der Steuerung gehören, mit ihren
+/// Adaptern.</summary>
+/// <remarks>
+/// Die Quellen der Bereiche der Atlas-Willkommensseite (#753), die der
+/// Steuerung (Atlas.IDE.Welcome.Shell.Commands) gehören: Setzen startet den Bereich,
+/// Refresh führt sie nach den Einstellungen nach, Stop hält sie in der
+/// Reihenfolge an, die das Beenden der IDE braucht, Release gibt sie frei.
+/// Die Steuerung kennt nur die Sicht Atlas.IDE.Welcome.Shell.Areas; hier hängen die
+/// Adapter. Je Quelle eine Schnittstelle, weil auch die Frames sie so halten.</remarks>
+unit Atlas.IDE.Welcome.Shell.Composition.Areas;
 
 interface
 
@@ -41,15 +43,26 @@ type
     FDiscover: TAtlasIdeDiscover;
     FHelp: TAtlasIdeHelp;
     FSetup: TAtlasIdeSetup;
+    /// <summary>Setzt die Quelle von „Neu in Atlas“ und startet sie.</summary>
     procedure SetWhatsNew(AValue: TAtlasIdeWhatsNew);
+    /// <summary>Setzt die Quelle von „Projekte“ und startet sie.</summary>
     procedure SetProjects(AValue: TAtlasIdeProjects);
+    /// <summary>Setzt die Quelle der Schnellaktionen und reicht sie an „Projekte“ und „Weiterarbeiten“
+    /// weiter.</summary>
     procedure SetQuickActions(AValue: TAtlasIdeQuickActions);
+    /// <summary>Setzt die Quelle von „Projektverlauf“ und startet sie.</summary>
     procedure SetTrends(AValue: TAtlasIdeTrends);
+    /// <summary>Setzt die Quelle von „Nicht gesichert“ und startet sie.</summary>
     procedure SetUnsaved(AValue: TAtlasIdeUnsaved);
+    /// <summary>Setzt die Quelle von „Weiterarbeiten“ und verbindet sie mit den Schnellaktionen.</summary>
     procedure SetContinue(AValue: TAtlasIdeContinue);
+    /// <summary>Setzt die Quelle der Zustandskachel und startet sie.</summary>
     procedure SetState(AValue: TAtlasIdeWelcomeState);
+    /// <summary>Setzt die Quelle von „Atlas entdecken“ und startet sie.</summary>
     procedure SetDiscover(AValue: TAtlasIdeDiscover);
+    /// <summary>Setzt die Quelle von „Hilfe und Rückmeldung“ und startet sie.</summary>
     procedure SetHelp(AValue: TAtlasIdeHelp);
+    /// <summary>Setzt die Quelle von „Projekt einrichten“ und startet sie.</summary>
     procedure SetSetup(AValue: TAtlasIdeSetup);
   public
     /// <inheritdoc/>

@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.WhatsNew;
-
-// Karte „Neu in Atlas“ der Willkommensseite (#756), ohne Open Tools API.
-// Je neue Funktion eine Zeile: Titel, Tastenkürzel mit tatsächlicher
-// Belegung, ein Satz Erklärung, Schalter für die zugehörige Einstellung und
-// „Ausprobieren“. Bei mehreren Versionen (Sprung über Versionen, „Alle
-// Versionen“) steht je Version eine Überschrift; in „Alle Versionen“ lässt
-// sich jede Version mit einem Klick auf- und zuklappen, aufgeklappt ist
-// zunächst die neueste. Unten „Gelesen“ (nach einem Update) bzw.
-// „Schließen“. Das Kontextmenü (TAtlasWhatsNewMenu, auch für den Frame
-// „Atlas“ und den Kopf) bietet „Neuigkeiten dieser Version zeigen“ und
-// „Alle Versionen“.
-// Daten und Aktionen kommen über IAtlasWhatsNewSource aus der IDE-Schicht.
-// Klicks rufen die Quelle über die Nachrichtenschleife auf: Die Quelle baut
-// die Karte daraufhin neu, und ein Steuerelement darf nicht in seinem eigenen
-// Klick freigegeben werden.
+﻿/// <summary>Karte „Neu in Atlas“: neue Funktionen mit Taste, Erklärung, Schalter und „Ausprobieren“.</summary>
+/// <remarks>
+/// Karte „Neu in Atlas“ der Willkommensseite (#756), ohne Open Tools API.
+/// Je neue Funktion eine Zeile: Titel, Tastenkürzel mit tatsächlicher
+/// Belegung, ein Satz Erklärung, Schalter für die zugehörige Einstellung und
+/// „Ausprobieren“. Bei mehreren Versionen (Sprung über Versionen, „Alle
+/// Versionen“) steht je Version eine Überschrift; in „Alle Versionen“ lässt
+/// sich jede Version mit einem Klick auf- und zuklappen, aufgeklappt ist
+/// zunächst die neueste. Unten „Gelesen“ (nach einem Update) bzw.
+/// „Schließen“. Das Kontextmenü (TAtlasWhatsNewMenu, auch für den Frame
+/// „Atlas“ und den Kopf) bietet „Neuigkeiten dieser Version zeigen“ und
+/// „Alle Versionen“.
+/// Daten und Aktionen kommen über IAtlasWhatsNewSource aus der IDE-Schicht.
+/// Klicks rufen die Quelle über die Nachrichtenschleife auf: Die Quelle baut
+/// die Karte daraufhin neu, und ein Steuerelement darf nicht in seinem eigenen
+/// Klick freigegeben werden.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.WhatsNew;
 
 interface
 
@@ -40,10 +41,13 @@ type
     FSource: IAtlasWhatsNewSource;
     FCurrentItem: TMenuItem;
     FAllItem: TMenuItem;
+    /// <summary>Klick auf eine Ansicht: über die Nachrichtenschleife an die Quelle.</summary>
     procedure ItemClick(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>„Neuigkeiten dieser Version“.</summary>
     property CurrentItem: TMenuItem read FCurrentItem;
+    /// <summary>„Alle Versionen“.</summary>
     property AllItem: TMenuItem read FAllItem;
     /// <summary>Empfängt die Wahl (über die Nachrichtenschleife); nil = Menü ohne Wirkung.</summary>
     property Source: IAtlasWhatsNewSource read FSource write FSource;
@@ -84,16 +88,27 @@ type
     FContentHeight: Integer;
     FUpdating: Boolean;
     FArranging: Boolean;
+    /// <summary>Setzt die Quelle für Karte und Menü und füllt die Karte neu.</summary>
     procedure SetSource(const AValue: IAtlasWhatsNewSource);
+    /// <summary>Entfernt alle Zeilen, Überschriften und Knöpfe.</summary>
     procedure Clear;
+    /// <summary>Hängt AControl in die Scrollfläche und merkt es zum Aufräumen.</summary>
     function Add<T: TControl>(AControl: T): T;
+    /// <summary>Baut Überschriften und Zeilen der Versionen neu auf.</summary>
     procedure Build;
+    /// <summary>Ordnet Überschriften, Zeilen und Knöpfe untereinander an.</summary>
     procedure Arrange;
+    /// <summary>Größe geändert: neu anordnen.</summary>
     procedure ScrollResize(Sender: TObject);
+    /// <summary>Klick auf eine Überschrift: Version auf- oder zuklappen.</summary>
     procedure HeadingClick(Sender: TObject);
+    /// <summary>Schalter einer Zeile geändert: Einstellung setzen.</summary>
     procedure SwitchClick(Sender: TObject);
+    /// <summary>„Ausprobieren“ einer Zeile.</summary>
     procedure TryClick(Sender: TObject);
+    /// <summary>„Gelesen“ bzw. „Schließen“.</summary>
     procedure DismissClick(Sender: TObject);
+    /// <summary>Lassen sich die Versionen auf- und zuklappen (Ansicht „Alle Versionen“)?</summary>
     function Collapsible: Boolean;
   protected
     function BodyHeight: Integer; override;
@@ -103,15 +118,21 @@ type
     procedure UpdateContent; override;
     /// <summary>Version auf- oder zuklappen (nur in „Alle Versionen“).</summary>
     procedure Toggle(const AVersion: string);
+    /// <summary>Ist die Version AVersion aufgeklappt? Ohne Klappen immer.</summary>
     function IsExpanded(const AVersion: string): Boolean;
     /// <summary>„Neu in Atlas 1.1.0“ für eine Version, sonst „Neu in Atlas“.</summary>
     class function TitleFor(AView: TAtlasWhatsNewView; const AVersions: TAtlasWhatsNewVersions): string; static;
     /// <summary>Überschrift einer Version; in „Alle Versionen“ mit ▸/▾.</summary>
     class function HeadingText(const AVersion: string; ACollapsible, AExpanded: Boolean): string; static;
+    /// <summary>Quelle der Neuigkeiten.</summary>
     property Source: IAtlasWhatsNewSource read FSource write SetSource;
+    /// <summary>Kontextmenü der Karte.</summary>
     property Menu: TAtlasWhatsNewMenu read FMenu;
+    /// <summary>Gezeigte Zeilen.</summary>
     property Rows: TArray<TAtlasWhatsNewRow> read FRows;
+    /// <summary>Überschriften der Versionen.</summary>
     property Headings: TArray<TLabel> read FHeadings;
+    /// <summary>Knopf „Gelesen“ bzw. „Schließen“.</summary>
     property DismissButton: TButton read FDismiss;
   end;
 

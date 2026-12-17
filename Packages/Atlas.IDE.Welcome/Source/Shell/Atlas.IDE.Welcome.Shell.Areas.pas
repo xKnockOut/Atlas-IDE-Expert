@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Welcome.Shell.Areas;
-
-// Die Quellen der Bereiche der Atlas-Willkommensseite (#753), wie die
-// Steuerung (Atlas.IDE.Welcome.Shell.Commands) und die Köpfe sie sehen: Refresh
-// führt sie nach den Einstellungen nach, Stop hält sie in der Reihenfolge an,
-// die das Beenden der IDE braucht, Release gibt sie frei, dazu die Karte
-// „Neu in Atlas“ (#756). Die Quellen selbst sind Adapter; sie legt die
-// Composition an (Atlas.IDE.Welcome.Shell.Composition.Areas), die Steuerung kennt
-// nur diese Sicht.
+﻿/// <summary>Sicht der Steuerung auf die Quellen der Bereiche der Atlas-Willkommensseite.</summary>
+/// <remarks>
+/// Die Quellen der Bereiche der Atlas-Willkommensseite (#753), wie die
+/// Steuerung (Atlas.IDE.Welcome.Shell.Commands) und die Köpfe sie sehen: Refresh
+/// führt sie nach den Einstellungen nach, Stop hält sie in der Reihenfolge an,
+/// die das Beenden der IDE braucht, Release gibt sie frei, dazu die Karte
+/// „Neu in Atlas“ (#756). Die Quellen selbst sind Adapter; sie legt die
+/// Composition an (Atlas.IDE.Welcome.Shell.Composition.Areas), die Steuerung kennt
+/// nur diese Sicht.</remarks>
+unit Atlas.IDE.Welcome.Shell.Areas;
 
 interface
 

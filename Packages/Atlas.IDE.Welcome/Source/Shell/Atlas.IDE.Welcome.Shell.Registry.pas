@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Welcome.Shell.Registry;
-
-// Zugriff auf HKCU für die Sicherung des Willkommensseiten-Layouts (#753):
-// liest einen Schlüssel samt Unterschlüsseln mit allen Werten und Typen
-// (über TAtlasRegKey) und schreibt ihn exakt zurück (vorher wird der Schlüssel
-// gelöscht, damit keine Reste bleiben). Den Basisschlüssel der IDE liefert
-// TAtlasIdeWelcomeIdeLayout.IdeBaseKey.
+﻿/// <summary>Zugriff auf HKCU für die Sicherung des Willkommensseiten-Layouts.</summary>
+/// <remarks>
+/// Zugriff auf HKCU für die Sicherung des Willkommensseiten-Layouts (#753):
+/// liest einen Schlüssel samt Unterschlüsseln mit allen Werten und Typen
+/// (über TAtlasRegKey) und schreibt ihn exakt zurück (vorher wird der Schlüssel
+/// gelöscht, damit keine Reste bleiben). Den Basisschlüssel der IDE liefert
+/// TAtlasIdeWelcomeIdeLayout.IdeBaseKey.</remarks>
+unit Atlas.IDE.Welcome.Shell.Registry;
 
 interface
 
@@ -15,7 +16,9 @@ uses
 type
   TAtlasIdeRegistryAccess = class(TInterfacedObject, IAtlasRegistryAccess)
   public
+    /// <inheritdoc/>
     function Read(const APath: string): TAtlasRegNodes;
+    /// <inheritdoc/>
     procedure Replace(const APath: string; const ANodes: TAtlasRegNodes);
   end;
 

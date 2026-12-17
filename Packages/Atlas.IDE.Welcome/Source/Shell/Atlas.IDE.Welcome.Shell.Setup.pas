@@ -1,39 +1,40 @@
-﻿unit Atlas.IDE.Welcome.Shell.Setup;
-
-// Bereich „<Projekt> für Atlas einrichten“ in der IDE (#759): Quelle des
-// Bereichs (IAtlasSetupSource) und Bereich atlas.setup der Willkommensseite.
-// - Ziel ist das aktive Projekt; ohne offenes Projekt das oberste nicht
-//   ausgeblendete der Liste „Wieder öffnen“ (kann eine Projektgruppe sein).
-//   Ein noch nie gespeichertes Projekt hat keine Karte.
-// - Schritt 2 „atlas.json anlegen“: Vorlage aus dem Ordner Vorlagen der
-//   Installation (sonst die eingebaute Fassung), vorher gegen
-//   atlas.schema.json geprüft und im Dialog gezeigt; geschrieben als UTF-8
-//   ohne BOM mit CRLF neben die .dproj bzw. .groupproj. Eine vorhandene
-//   atlas.json oder delphi-lsp.json wird nie überschrieben.
-// - Schritt 3 „Baseline erzeugen“: derselbe Weg wie „Baseline des Projekts
-//   aktualisieren“ (#97, atlas.updateBaseline, die Komposition reicht ihn
-//   herein); danach stehen die neuen Treffer der Zusammenfassung auf 0.
-// - Schritt 4 „Suchpfade und Defines prüfen“: Projektkontext der aktiven
-//   Konfiguration (#396), Dateien des Projekts und .dproj im Hintergrund
-//   (Atlas.Plugin.Projects.PathCheck); das Ergebnis kommt in den Abschnitt
-//   "setup" der Projekt-Zusammenfassung. Ein Klick öffnet die Projektoptionen.
-//   $(…) in Suchpfaden löst TAtlasIdeProjectContext.Macros auf (IDE vor
-//   Prozess); bleibt ein Makro unbekannt, fällt der Pfad weg und die Funde
-//   gelten als unsicher (mit dem Makro in der Karte).
-//   Projektgruppe: Ist eine Gruppe mit mehreren Projekten geöffnet (oder das
-//   Ziel eine .groupproj), läuft die Prüfung für jedes ihrer Projekte; die
-//   Funde stehen je Projekt in dessen Zusammenfassung, die Karte fasst sie
-//   zusammen (TAtlasWelcomeSetup.Combined).
-// - „Für dieses Projekt nicht mehr fragen“ steht ebenfalls dort
-//   ("setup.dismissed") und gilt dauerhaft; der Befehl „Projekt für Atlas
-//   einrichten“ (Atlas.ProjectSetup) hebt es auf.
-// - „Neu mit Atlas“: die Komposition reicht das Erzeugen-Menü mit den
-//   Dateivorlagen herein (Atlas.IDE.Base.Platform.Generate.NewFile).
-// - welcomePage.projectSetup aus: kein Bereich, kein Befehl; mit
-//   welcomePage.newFromTemplate aus fehlen nur die Knöpfe „Neu mit Atlas“.
-// Jeder Schritt läuft nur auf Klick. Meldungen mit Pfaden nur in die
-// Meldungsansicht; ins Protokoll kommt nur, was ohne Pfade auskommt.
-// Pfadprüfung, Gruppen und Lesen von Dateien: Atlas.IDE.Welcome.Shell.Setup.Paths.
+﻿/// <summary>Bereich „Projekt für Atlas einrichten“ in der IDE: Quelle der Karte und Bereich atlas.setup.</summary>
+/// <remarks>
+/// Bereich „&lt;Projekt&gt; für Atlas einrichten“ in der IDE (#759): Quelle des
+/// Bereichs (IAtlasSetupSource) und Bereich atlas.setup der Willkommensseite.
+/// - Ziel ist das aktive Projekt; ohne offenes Projekt das oberste nicht
+///   ausgeblendete der Liste „Wieder öffnen“ (kann eine Projektgruppe sein).
+///   Ein noch nie gespeichertes Projekt hat keine Karte.
+/// - Schritt 2 „atlas.json anlegen“: Vorlage aus dem Ordner Vorlagen der
+///   Installation (sonst die eingebaute Fassung), vorher gegen
+///   atlas.schema.json geprüft und im Dialog gezeigt; geschrieben als UTF-8
+///   ohne BOM mit CRLF neben die .dproj bzw. .groupproj. Eine vorhandene
+///   atlas.json oder delphi-lsp.json wird nie überschrieben.
+/// - Schritt 3 „Baseline erzeugen“: derselbe Weg wie „Baseline des Projekts
+///   aktualisieren“ (#97, atlas.updateBaseline, die Komposition reicht ihn
+///   herein); danach stehen die neuen Treffer der Zusammenfassung auf 0.
+/// - Schritt 4 „Suchpfade und Defines prüfen“: Projektkontext der aktiven
+///   Konfiguration (#396), Dateien des Projekts und .dproj im Hintergrund
+///   (Atlas.Plugin.Projects.PathCheck); das Ergebnis kommt in den Abschnitt
+///   "setup" der Projekt-Zusammenfassung. Ein Klick öffnet die Projektoptionen.
+///   $(…) in Suchpfaden löst TAtlasIdeProjectContext.Macros auf (IDE vor
+///   Prozess); bleibt ein Makro unbekannt, fällt der Pfad weg und die Funde
+///   gelten als unsicher (mit dem Makro in der Karte).
+///   Projektgruppe: Ist eine Gruppe mit mehreren Projekten geöffnet (oder das
+///   Ziel eine .groupproj), läuft die Prüfung für jedes ihrer Projekte; die
+///   Funde stehen je Projekt in dessen Zusammenfassung, die Karte fasst sie
+///   zusammen (TAtlasWelcomeSetup.Combined).
+/// - „Für dieses Projekt nicht mehr fragen“ steht ebenfalls dort
+///   ("setup.dismissed") und gilt dauerhaft; der Befehl „Projekt für Atlas
+///   einrichten“ (Atlas.ProjectSetup) hebt es auf.
+/// - „Neu mit Atlas“: die Komposition reicht das Erzeugen-Menü mit den
+///   Dateivorlagen herein (Atlas.IDE.Base.Platform.Generate.NewFile).
+/// - welcomePage.projectSetup aus: kein Bereich, kein Befehl; mit
+///   welcomePage.newFromTemplate aus fehlen nur die Knöpfe „Neu mit Atlas“.
+/// Jeder Schritt läuft nur auf Klick. Meldungen mit Pfaden nur in die
+/// Meldungsansicht; ins Protokoll kommt nur, was ohne Pfade auskommt.
+/// Pfadprüfung, Gruppen und Lesen von Dateien: Atlas.IDE.Welcome.Shell.Setup.Paths.</remarks>
+unit Atlas.IDE.Welcome.Shell.Setup;
 
 interface
 
@@ -93,11 +94,16 @@ type
     FBaseline: TBaselineRun;
     FPaths: TPathsRun;
     FThread: TThread;
+    /// <summary>Ziel der Karte kann sich geändert haben: neu bestimmen.</summary>
     procedure TargetMayChange;
+    /// <summary>„Projekte“ geändert: Ziel einmal über die Nachrichtenschleife neu bestimmen.</summary>
     procedure ProjectsChanged(const AId: string);
+    /// <summary>Baseline für AProject fertig: Ergebnis in die Karte und die Zusammenfassung.</summary>
     procedure BaselineFinished(const AProject: string; ASucceeded: Boolean; ATotal, AFiles: Integer;
       const AError: string);
+    /// <summary>Pfadprüfung für AProject fertig: Funde zählen und in die Karte schreiben.</summary>
     procedure PathsFinished(const AProject: string; const ARuns: TArray<TAtlasSetupPathRun>);
+    /// <summary>Karte zeigen: Bereich aktiv und Karte sichtbar?</summary>
     function ShouldShow: Boolean;
   public
     /// <summary>AMessage: Zeile in die Meldungsansicht; AStartBaseline: atlas.updateBaseline (#97);
@@ -112,19 +118,28 @@ type
     /// <summary>Nach geänderten Einstellungen, Projekten oder Schritten: Titel, Sichtbarkeit und Inhalt neu.
     /// </summary>
     procedure Refresh;
+    /// <summary>Anmeldung des Bereichs „Projekt einrichten“ mit Titel, Spalte und Schalter.</summary>
     function Section: TAtlasWelcomeSection;
     /// <summary>Befehl „Projekt für Atlas einrichten“: hebt „nicht mehr fragen“ für das Ziel auf.</summary>
     procedure Ask;
     /// <summary>welcomePage.enabled und welcomePage.projectSetup an?</summary>
     class function Active: Boolean; static;
     { IAtlasSetupSource }
+    /// <inheritdoc/>
     function Card: TAtlasSetupCard;
+    /// <inheritdoc/>
     procedure CreateConfig(ATemplate: TAtlasSetupTemplate);
+    /// <inheritdoc/>
     procedure StartBaseline;
+    /// <inheritdoc/>
     procedure CheckPaths;
+    /// <inheritdoc/>
     procedure OpenOptions;
+    /// <inheritdoc/>
     procedure OpenProject;
+    /// <inheritdoc/>
     procedure Dismiss;
+    /// <inheritdoc/>
     procedure NewFile(AKind: TAtlasNewFileKind);
   end;
 
