@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions;
-
-// Gelernte Vorschläge (#1890) in der IDE: Sitzung und Lernzähler für den Anbieter der Schattentext-
-// Vorschläge (Atlas.IDE.Editor.Typing.Adapters.LearnedGhost, angemeldet über den Anbieterzugang aus
-// Atlas.IDE.Editor.Typing.Hosting.GhostProviders) und der Befehl „Gelernte Vorschläge anzeigen …“. Argumente, Antworten
-// und Lernzähler rechnet IAtlasLearnedRules.
-// - Was folgt, rechnet der Server aus dem Index (atlas.server.suggestNext);
-//   das Plugin schickt den Puffer, die Schwellen suggestions.minCount und
-//   suggestions.minShare und die Zuschläge aus den Lernzählern.
-// - Lernzähler (IAtlasLearnedUsage) je Projektgruppe in
-//   %LOCALAPPDATA%\Atlas\learned-suggestions.json, gelesen beim Start und
-//   geschrieben nach jeder Änderung (TAtlasDataFile). Ohne
-//   suggestions.learnFromUsage zählt Atlas nicht, abgeschaltete Muster bleiben
-//   aus.
-// - Die Liste holt atlas.server.learnedPatterns im Hintergrund und zeigt sie
-//   modal (Atlas.IDE.Editor.Typing.Hosting.LearnedList).
-// Nur im Hauptthread, außer der Arbeit des Anbieters.
+﻿/// <summary>Gelernte Vorschläge in der IDE: Sitzung und Lernzähler für den Anbieter und die Liste der Muster.</summary>
+/// <remarks>
+/// Gelernte Vorschläge (#1890) in der IDE: Sitzung und Lernzähler für den Anbieter der Schattentext-
+/// Vorschläge (Atlas.IDE.Editor.Typing.Adapters.LearnedGhost, angemeldet über den Anbieterzugang aus
+/// Atlas.IDE.Editor.Typing.Hosting.GhostProviders) und der Befehl „Gelernte Vorschläge anzeigen …“. Argumente,
+/// Antworten und Lernzähler rechnet IAtlasLearnedRules.
+/// - Was folgt, rechnet der Server aus dem Index (atlas.server.suggestNext);
+///   das Plugin schickt den Puffer, die Schwellen suggestions.minCount und
+///   suggestions.minShare und die Zuschläge aus den Lernzählern.
+/// - Lernzähler (IAtlasLearnedUsage) je Projektgruppe in
+///   %LOCALAPPDATA%\Atlas\learned-suggestions.json, gelesen beim Start und
+///   geschrieben nach jeder Änderung (TAtlasDataFile). Ohne
+///   suggestions.learnFromUsage zählt Atlas nicht, abgeschaltete Muster bleiben
+///   aus.
+/// - Die Liste holt atlas.server.learnedPatterns im Hintergrund und zeigt sie
+///   modal (Atlas.IDE.Editor.Typing.Hosting.LearnedList).
+/// Nur im Hauptthread, außer der Arbeit des Anbieters.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions;
 
 interface
 
@@ -38,9 +39,13 @@ type
     FListRequest: TAtlasBackgroundRequest;
     /// <summary>Datei nicht lesbar: nicht überschreiben.</summary>
     FKept: Boolean;
+    /// <summary>Datei der Lernzähler unter %LOCALAPPDATA%\Atlas.</summary>
     class function UsageFile: string; static;
+    /// <summary>Lernzähler lesen; ohne gültige Datei leer, eine nicht schreibbare Datei bleibt unangetastet.</summary>
     class procedure Load; static;
+    /// <summary>Geänderte Lernzähler schreiben, wenn die Datei geschrieben werden darf.</summary>
     class procedure Save; static;
+    /// <summary>Liste „Gelernte Vorschläge“ mit APatterns und den Lernzählern zeigen.</summary>
     class procedure ShowList(const APatterns: TArray<TAtlasLearnedPattern>); static;
   public
     /// <summary>Meldet den Anbieter AProvider (von der Composition) über AProviders an. ASessionOf liefert die
@@ -49,6 +54,7 @@ type
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
       const AProvider: IAtlasGhostProvider; const AProviders: TAtlasGhostProviderAccess;
       const ARules: IAtlasLearnedRules); static;
+    /// <summary>Meldet den Anbieter ab und gibt Anfrage, Lernzähler und Regeln frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Laufende Sitzung oder nil.</summary>
     class function Session: TLspSession; static;
@@ -60,7 +66,9 @@ type
     class procedure UpdateGroup; static;
     /// <summary>Befehl „Gelernte Vorschläge anzeigen …“.</summary>
     class procedure ShowPatterns; static;
+    /// <summary>Übernahme von AId zählen und speichern, wenn aus der Nutzung gelernt wird.</summary>
     class procedure Accepted(const AId: string); static;
+    /// <summary>Verwerfen von AId zählen und speichern, wenn aus der Nutzung gelernt wird.</summary>
     class procedure Rejected(const AId: string); static;
   end;
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Typing.Contract.BlockComment;
-
-// Vertrag von „Blockkommentar umschalten“ (#703): Einstellungen, Ergebnis und die Rechnungen, die der Editorteil
-// (Atlas.IDE.Editor.Typing.Hosting.BlockComment) braucht. Gerechnet wird in Atlas.IDE.Editor.Typing.BlockComment;
-// Atlas.IDE.Editor.Typing.Providers.BlockComment stellt das als IAtlasBlockCommentRules bereit.
+﻿/// <summary>Vertrag von „Blockkommentar umschalten“: Einstellungen, Ergebnis und Rechnungen für den
+/// Editorteil.</summary>
+/// <remarks>
+/// Vertrag von „Blockkommentar umschalten“ (#703): Einstellungen, Ergebnis und die Rechnungen, die der Editorteil
+/// (Atlas.IDE.Editor.Typing.Hosting.BlockComment) braucht. Gerechnet wird in Atlas.IDE.Editor.Typing.BlockComment;
+/// Atlas.IDE.Editor.Typing.Providers.BlockComment stellt das als IAtlasBlockCommentRules bereit.</remarks>
+unit Atlas.IDE.Editor.Typing.Contract.BlockComment;
 
 interface
 
@@ -53,7 +55,10 @@ type
     /// <summary>Werte der Einstellungen ("braces"/"parens", "lineComments"/"refuse", "statement"/"line").
     /// </summary>
     function StyleOf(const AValue: string): TAtlasBlockCommentStyle;
+    /// <summary>Wert von keys.toggleBlockComment.fallback; nur "refuse" lehnt ab, sonst Zeilenkommentare.</summary>
     function FallbackOf(const AValue: string): TAtlasBlockCommentFallback;
+    /// <summary>Wert von keys.toggleBlockComment.withoutSelection; nur "line" nimmt die Zeile, sonst die
+    /// Anweisung.</summary>
     function ScopeOf(const AValue: string): TAtlasBlockCommentScope;
   end;
 

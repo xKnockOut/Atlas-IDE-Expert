@@ -1,29 +1,30 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.SmartIndent;
-
-// Einrückung beim Tippen (#1827) im Editor. Was sich ändert, rechnet der
-// Server (atlas.server.smartIndent, Editing.SmartIndent); ob die
-// Antwort noch passt, Atlas.IDE.Editor.Typing.SmartIndent; hier bleiben Puffer,
-// Schreibmarke und die Anfrage.
-// - Den Zeilenumbruch erkennt Atlas.IDE.Editor.Typing.Hosting.EnterWatch, ohne Enter zu
-//   binden; dieser Handler läuft nach dem Kommentar fortsetzen (#696) und
-//   übernimmt die Zeile nie, damit das Muster fortsetzen (#671) danach läuft.
-// - Die Anfrage läuft im Hintergrund (TAtlasBackgroundRequest), die IDE wartet
-//   nicht. Hat sich bis zur Antwort etwas geändert, verfällt sie.
-// - Atlas schreibt die Änderungen als eigenen Schreiber (CreateUndoableWriter)
-//   und merkt sie sich (IAtlasIndentUndo): Das erste Strg+Z direkt danach geht
-//   über TryUndo an Atlas und nimmt nur die Einrückung zurück, der
-//   Zeilenumbruch bleibt; das zweite nimmt ihn zurück (#3325). Das gilt auch,
-//   wenn die IDE beides zu einem Schritt zusammenlegt.
-// - Shift+Enter (#3327): Atlas fragt nicht, die IDE rückt wie ohne Atlas ein.
-// - begin getippt (#3322): EditorModified sieht eine Zeile mit nur begin und
-//   der Schreibmarke dahinter und fragt im Modus "begin"; der Server rückt es
-//   auf die Spalte von if/else/for/while/with, außer die Datei rückt solche
-//   begin sonst ein.
-// - Schalter: smartIndent.* in den globalen Einstellungen, ausgewertet vom
-//   Server; ist alles aus, antwortet er mit null.
-// - ColumnAt fragt für das Einfügen (#1832, editor.smartPaste) die Spalte der
-//   Einfügezeile; dort wartet der Hauptthread kurz.
-// Nur im Hauptthread.
+﻿/// <summary>Einrückung beim Tippen im Editor: Puffer, Schreibmarke und die Anfrage an den Server.</summary>
+/// <remarks>
+/// Einrückung beim Tippen (#1827) im Editor. Was sich ändert, rechnet der
+/// Server (atlas.server.smartIndent, Editing.SmartIndent); ob die
+/// Antwort noch passt, Atlas.IDE.Editor.Typing.SmartIndent; hier bleiben Puffer,
+/// Schreibmarke und die Anfrage.
+/// - Den Zeilenumbruch erkennt Atlas.IDE.Editor.Typing.Hosting.EnterWatch, ohne Enter zu
+///   binden; dieser Handler läuft nach dem Kommentar fortsetzen (#696) und
+///   übernimmt die Zeile nie, damit das Muster fortsetzen (#671) danach läuft.
+/// - Die Anfrage läuft im Hintergrund (TAtlasBackgroundRequest), die IDE wartet
+///   nicht. Hat sich bis zur Antwort etwas geändert, verfällt sie.
+/// - Atlas schreibt die Änderungen als eigenen Schreiber (CreateUndoableWriter)
+///   und merkt sie sich (IAtlasIndentUndo): Das erste Strg+Z direkt danach geht
+///   über TryUndo an Atlas und nimmt nur die Einrückung zurück, der
+///   Zeilenumbruch bleibt; das zweite nimmt ihn zurück (#3325). Das gilt auch,
+///   wenn die IDE beides zu einem Schritt zusammenlegt.
+/// - Shift+Enter (#3327): Atlas fragt nicht, die IDE rückt wie ohne Atlas ein.
+/// - begin getippt (#3322): EditorModified sieht eine Zeile mit nur begin und
+///   der Schreibmarke dahinter und fragt im Modus "begin"; der Server rückt es
+///   auf die Spalte von if/else/for/while/with, außer die Datei rückt solche
+///   begin sonst ein.
+/// - Schalter: smartIndent.* in den globalen Einstellungen, ausgewertet vom
+///   Server; ist alles aus, antwortet er mit null.
+/// - ColumnAt fragt für das Einfügen (#1832, editor.smartPaste) die Spalte der
+///   Einfügezeile; dort wartet der Hauptthread kurz.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.SmartIndent;
 
 interface
 
@@ -48,6 +49,7 @@ type
     /// <summary>Schreibmarke vor der Einrückung; Strg+Z setzt sie zurück, wenn Atlas selbst schreibt.</summary>
     FUndoCursor: TOTAEditPos;
   private
+    /// <summary>Laufende Sitzung; nil ohne Anmeldung oder Server.</summary>
     class function Session: TLspSession; static;
     /// <summary>Keine eigene Anfrage läuft und der Aufrufer meldet nichts Laufendes (ABusy von Install).</summary>
     class function Idle: Boolean; static;
@@ -55,6 +57,7 @@ type
     class function AskedOf(const AView: IOTAEditView; ALine: Integer): TAtlasSmartIndentAsked; static;
     /// <summary>Nach Enter; False: Atlas übernimmt die Zeile nicht.</summary>
     class function Run(const AView: IOTAEditView): Boolean; static;
+    /// <summary>Antwort nach Enter: anwenden, wenn Ansicht, Zeile und Schreibmarke noch passen.</summary>
     class procedure Answered(const AView: IOTAEditView; const AAsked: TAtlasSmartIndentAsked;
       const AAnswer: TAtlasSmartIndentAnswer); static;
     /// <summary>Fragt den Server mit AArguments im Hintergrund; die Antwort geht an TypedAnswered (ATyped, eigene
@@ -65,6 +68,7 @@ type
     class procedure Apply(const AView: IOTAEditView; const AAnswer: TAtlasSmartIndentAnswer); static;
     /// <summary>Nach einer Änderung: begin eben getippt (#3322)?</summary>
     class procedure CheckTypedBegin(const AView: IOTAEditView); static;
+    /// <summary>Antwort nach "begin getippt": anwenden, wenn die Zeile noch so getippt ist.</summary>
     class procedure TypedAnswered(const AView: IOTAEditView; const AAsked: TAtlasSmartIndentAsked;
       const AAnswer: TAtlasSmartIndentAnswer); static;
   public
@@ -72,6 +76,8 @@ type
     /// Anfragen und Antworten.</summary>
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const ABusy: TFunc<Boolean>;
       const ARules: IAtlasSmartIndentRules; const AUndo: IAtlasIndentUndo); static;
+    /// <summary>Meldet den Handler ab, wartet die laufenden Anfragen ab und vergisst die Rücknahme der
+    /// Einrückung.</summary>
     class procedure Uninstall; static;
     /// <summary>Strg+Z direkt nach der Einrückung (#3325): True, wenn Atlas nur die Einrückung zurückgenommen hat;
     /// False gibt die Taste an die IDE.</summary>

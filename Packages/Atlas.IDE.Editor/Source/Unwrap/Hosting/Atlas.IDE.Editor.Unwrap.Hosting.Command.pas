@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Editor.Unwrap.Hosting.Command;
-
-// Umschließung entfernen (#657) im Editor. Die Konstrukte und ihre Edits
-// rechnet der Server (atlas.server.unwrap), die Antwort liest
-// Atlas.IDE.Editor.Unwrap.Answer, die Liste zeichnet Atlas.IDE.Editor.Unwrap.Hosting.Window; hier
-// bleiben Anfrage, Tasten, Vorschau und das Übernehmen.
-// - Strg+Umschalt+Entf (keys.unwrap.key) schickt den Puffer und die Stelle
-//   der Schreibmarke an den Server und zeigt die Liste an der Schreibmarke.
-//   Bei nur einem Konstrukt entfällt die Liste, die Vorschau steht gleich da.
-// - Vorschau: PaintLine (plsEndPaint) hinterlegt, was bleibt, grün und das,
-//   was entfällt, rot und durchgestrichen, für den gewählten Eintrag. ↑/↓
-//   und die Maus wechseln den Eintrag.
-// - Enter (oder Klick) übernimmt: ein Rückgängig-Schritt (#397), nur auf den
-//   Stand, für den die Antwort gilt. Esc, jede andere Taste, ein Klick daneben,
-//   eine Änderung oder ein Wechsel der Ansicht schließt ohne Änderung.
-// - keys.unwrap aus oder Atlas aus: kein Kürzel, kein Menüeintrag.
-// Gesichert über TAtlasFeature.Unwrap (#493). Nur im Hauptthread.
+﻿/// <summary>Umschließung entfernen im Editor: Server fragen, Liste an der Schreibmarke, Vorschau und
+/// Änderung.</summary>
+/// <remarks>
+/// Umschließung entfernen (#657) im Editor. Die Konstrukte und ihre Edits
+/// rechnet der Server (atlas.server.unwrap), die Antwort liest
+/// Atlas.IDE.Editor.Unwrap.Answer, die Liste zeichnet Atlas.IDE.Editor.Unwrap.Hosting.Window; hier
+/// bleiben Anfrage, Tasten, Vorschau und das Übernehmen.
+/// - Strg+Umschalt+Entf (keys.unwrap.key) schickt den Puffer und die Stelle
+///   der Schreibmarke an den Server und zeigt die Liste an der Schreibmarke.
+///   Bei nur einem Konstrukt entfällt die Liste, die Vorschau steht gleich da.
+/// - Vorschau: PaintLine (plsEndPaint) hinterlegt, was bleibt, grün und das,
+///   was entfällt, rot und durchgestrichen, für den gewählten Eintrag. ↑/↓
+///   und die Maus wechseln den Eintrag.
+/// - Enter (oder Klick) übernimmt: ein Rückgängig-Schritt (#397), nur auf den
+///   Stand, für den die Antwort gilt. Esc, jede andere Taste, ein Klick daneben,
+///   eine Änderung oder ein Wechsel der Ansicht schließt ohne Änderung.
+/// - keys.unwrap aus oder Atlas aus: kein Kürzel, kein Menüeintrag.
+/// Gesichert über TAtlasFeature.Unwrap (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Unwrap.Hosting.Command;
 
 interface
 
@@ -58,13 +60,23 @@ type
     FTabWidth: Integer;
     FEntries: TArray<TAtlasUnwrapEntry>;
     FPreview: Integer;
+    /// <summary>Taste bei offener Liste: in der Liste ausführen; jede andere schließt ohne Änderung.</summary>
     procedure KeyDown(AKey: Word; var AHandled: Boolean);
     function ListKey(AKey: Word): Boolean;
+    /// <summary>Aktive Ansicht und laufende Sitzung; False ohne beschreibbare Pascal-Ansicht oder ohne
+    /// Server.</summary>
     function Ready(out AView: IOTAEditView; out ASession: TLspSession): Boolean;
+    /// <summary>Konstrukte am Cursor beim Server erfragen; False mit Meldung, wenn es keine gibt.</summary>
     function Ask(ASession: TLspSession; const AView: IOTAEditView; out AEntries: TArray<TAtlasUnwrapEntry>): Boolean;
+    /// <summary>Liste an der Schreibmarke neu anlegen.</summary>
     procedure CreateWindow;
+    /// <summary>Eintrag AIndex als Vorschau im Editor zeigen; die oberste Zeile des Konstrukts kommt in
+    /// Sicht.</summary>
     procedure Preview(AIndex: Integer);
+    /// <summary>Eintrag AIndex übernehmen, wenn der Text noch dem gefragten Stand entspricht, und das Ergebnis
+    /// melden.</summary>
     procedure Accept(AIndex: Integer);
+    /// <summary>Vorschau des gewählten Eintrags über die Zeile zeichnen.</summary>
     procedure PaintLine(const ARect: TRect; const AStage: TPaintLineStage; ABeforeEvent: Boolean;
       const AContext: INTACodeEditorPaintContext);
   protected
@@ -72,6 +84,8 @@ type
     function Allowed: Boolean; override;
     procedure Close; override;
   public
+    /// <summary>ASession liefert die laufende Sitzung, AMessage schreibt in die Meldungsansicht, AAnswers rechnet,
+    /// ACodeEdits wendet an.</summary>
     constructor Create(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
       const AAnswers: IAtlasUnwrapAnswers; const ACodeEdits: IAtlasCodeEdits);
     destructor Destroy; override;
@@ -80,6 +94,7 @@ type
     /// </summary>
     class procedure Install(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
       const AAnswers: IAtlasUnwrapAnswers; const ACodeEdits: IAtlasCodeEdits); static;
+    /// <summary>Meldet das Feature ab und gibt die Instanz frei.</summary>
     class procedure Uninstall; static;
     /// <summary>keys.unwrap an und Atlas an?</summary>
     class function Enabled: Boolean; static;

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Templates.Contract;
-
-// Vertrag der Code-Vorlagen mit Atlas-Platzhaltern (#2656): Die IDE führt Skripte mit language="atlas" über die
-// Engine von Base aus; das Modul Editor wertet sie aus. Gerechnet wird ohne Fenster und Open Tools API in
-// Atlas.IDE.Editor.Templates.Expressions (Ausdrücke), .Answer (Abfrage beim Server) und .Builtins (mitgelieferte
-// Vorlagen); Atlas.IDE.Editor.Templates.Providers.Rules stellt das als IAtlasTemplateRules für den Editorteil
-// (Atlas.IDE.Editor.Templates.Hosting.Scripts) bereit.
+﻿/// <summary>Vertrag der Code-Vorlagen mit Atlas-Platzhaltern: Werte, Ergebnis, Vorlagen und Rechnungen.</summary>
+/// <remarks>
+/// Vertrag der Code-Vorlagen mit Atlas-Platzhaltern (#2656): Die IDE führt Skripte mit language="atlas" über die
+/// Engine von Base aus; das Modul Editor wertet sie aus. Gerechnet wird ohne Fenster und Open Tools API in
+/// Atlas.IDE.Editor.Templates.Expressions (Ausdrücke), .Answer (Abfrage beim Server) und .Builtins (mitgelieferte
+/// Vorlagen); Atlas.IDE.Editor.Templates.Providers.Rules stellt das als IAtlasTemplateRules für den Editorteil
+/// (Atlas.IDE.Editor.Templates.Hosting.Scripts) bereit.</remarks>
+unit Atlas.IDE.Editor.Templates.Contract;
 
 interface
 

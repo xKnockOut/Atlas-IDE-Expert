@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Editor.Typing.SmartPaste;
-
-// Einfügen mit uses-Ergänzung (#515), Plugin-Kern ohne VCL und Open Tools API:
-// - Einstellung editor.smartPaste: off, uses, indent, both.
-// - Erkennen: Ein Einfügen zählt ab einem Zeilenumbruch oder 20 Zeichen. Nach
-//   einer Änderung im Editor steht der eingefügte Text direkt vor dem Cursor
-//   (Match), gleich ob über Strg+V, Umschalt+Einfg oder das Kontextmenü.
-// - Einrückung (Reindent): Die erste Zeile des Blocks kommt auf die
-//   Einrückung der Einfügestelle, die übrigen behalten ihren Abstand dazu.
-//   Ziel ist der Leerraum vor der Einfügestelle; steht der Cursor am
-//   Zeilenanfang, die Einrückung der Zeile darüber, eine Stufe mehr nach
-//   einem öffnenden Wort (begin, try, then, do …). Beginnt die erste Zeile
-//   ohne Leerraum (aus der Mitte einer Zeile kopiert), gilt als ihre
-//   Einrückung die kleinste der übrigen Zeilen, eine Stufe weniger nach einem
-//   öffnenden Wort. Steht vor der Einfügestelle Code oder ist es nur eine
-//   Zeile, bleibt alles, wie es ist. Tabulatoren zählen bis zur nächsten
-//   Tabulatorposition; neue Einrückung besteht aus Leerzeichen. Kennt der
-//   Server die Spalte nach der Blockstruktur (#1832, wie nach Enter), gilt
-//   sie für die erste Zeile statt der Heuristik.
-// - Antwort des Servers (atlas.server.pasteUses) lesen: eindeutige Units und
-//   mehrdeutige Bezeichner mit Auswahl; die gewählten Units zusammenstellen.
+﻿/// <summary>Einfügen mit uses-Ergänzung ohne VCL und Open Tools API: erkennen, einrücken, Server fragen.</summary>
+/// <remarks>
+/// Einfügen mit uses-Ergänzung (#515), Plugin-Kern ohne VCL und Open Tools API:
+/// - Einstellung editor.smartPaste: off, uses, indent, both.
+/// - Erkennen: Ein Einfügen zählt ab einem Zeilenumbruch oder 20 Zeichen. Nach
+///   einer Änderung im Editor steht der eingefügte Text direkt vor dem Cursor
+///   (Match), gleich ob über Strg+V, Umschalt+Einfg oder das Kontextmenü.
+/// - Einrückung (Reindent): Die erste Zeile des Blocks kommt auf die
+///   Einrückung der Einfügestelle, die übrigen behalten ihren Abstand dazu.
+///   Ziel ist der Leerraum vor der Einfügestelle; steht der Cursor am
+///   Zeilenanfang, die Einrückung der Zeile darüber, eine Stufe mehr nach
+///   einem öffnenden Wort (begin, try, then, do …). Beginnt die erste Zeile
+///   ohne Leerraum (aus der Mitte einer Zeile kopiert), gilt als ihre
+///   Einrückung die kleinste der übrigen Zeilen, eine Stufe weniger nach einem
+///   öffnenden Wort. Steht vor der Einfügestelle Code oder ist es nur eine
+///   Zeile, bleibt alles, wie es ist. Tabulatoren zählen bis zur nächsten
+///   Tabulatorposition; neue Einrückung besteht aus Leerzeichen. Kennt der
+///   Server die Spalte nach der Blockstruktur (#1832, wie nach Enter), gilt
+///   sie für die erste Zeile statt der Heuristik.
+/// - Antwort des Servers (atlas.server.pasteUses) lesen: eindeutige Units und
+///   mehrdeutige Bezeichner mit Auswahl; die gewählten Units zusammenstellen.</remarks>
+unit Atlas.IDE.Editor.Typing.SmartPaste;
 
 interface
 
@@ -41,8 +42,11 @@ type
     /// <summary>So viele Unit-Namen nennt die Überschrift, dann „…“.</summary>
     cMaxNamed = 3;
   public
+    /// <summary>Modus aus editor.smartPaste ("both", "uses", "indent"); alles andere ist Off.</summary>
     class function ModeOf(const AValue: string): TAtlasPasteMode; static;
+    /// <summary>Ergänzt der Modus die uses-Klausel?</summary>
     class function WantsUses(AMode: TAtlasPasteMode): Boolean; static;
+    /// <summary>Rückt der Modus den eingefügten Block ein?</summary>
     class function WantsIndent(AMode: TAtlasPasteMode): Boolean; static;
     /// <summary>Zählt das als Einfügen eines Blocks (Zeilenumbruch oder ab MinChars Zeichen)?</summary>
     class function Qualifies(const AText: string): Boolean; static;
@@ -71,6 +75,7 @@ type
     /// <summary>JSON-Argumente [uri, range] bzw. [uri, range, [Units]] (Zeilen und Zeichen 0-basiert).</summary>
     class function Arguments(const AUri: string; AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer):
       string; overload; static;
+    /// <summary>Wie oben, mit den gewählten Units als drittem Argument.</summary>
     class function Arguments(const AUri: string; AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer;
       const AUnits: TArray<string>): string; overload; static;
     /// <summary>Einfügen mit Einrückung gibt es in Pascal-Quelltexten (.pas, .dpr, .dpk, .inc).</summary>

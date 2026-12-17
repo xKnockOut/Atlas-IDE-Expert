@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Editor.Toolbar.Hosting.FindMethod;
-
-// „Methode suchen“ der Editorleiste (#1101): Atlas-Popup mit den Routinen der
-// Datei aus der Gliederung (TAtlasIdeOutlineCache), lokale Routinen als
-// „TFoo.Bar › Lokal“ hinter ihrer Routine; ohne Eingabe in
-// Quelltextreihenfolge mit der innersten Routine am Caret vorgewählt; Enter
-// springt zur Implementierung, Umschalt+Enter zur Deklaration. Nur im
-// Hauptthread.
+﻿/// <summary>„Methode suchen“ der Editorleiste: Popup mit den Routinen der Datei aus der Gliederung.</summary>
+/// <remarks>
+/// „Methode suchen“ der Editorleiste (#1101): Atlas-Popup mit den Routinen der
+/// Datei aus der Gliederung (TAtlasIdeOutlineCache), lokale Routinen als
+/// „TFoo.Bar › Lokal“ hinter ihrer Routine; ohne Eingabe in
+/// Quelltextreihenfolge mit der innersten Routine am Caret vorgewählt; Enter
+/// springt zur Implementierung, Umschalt+Enter zur Deklaration. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Toolbar.Hosting.FindMethod;
 
 interface
 

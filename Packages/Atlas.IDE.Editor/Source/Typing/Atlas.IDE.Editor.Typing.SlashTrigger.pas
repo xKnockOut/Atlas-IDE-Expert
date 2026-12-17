@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Editor.Typing.SlashTrigger;
-
-// Auslöser für Schnellbefehle (#293, #399) und ///-Gerüste (#88), Teil ohne
-// Open Tools API. Der Code Insight-Manager der IDE kennt kein
-// onTypeFormatting; Atlas erkennt die Lage nach jeder Änderung im Editor:
-// - Befehl: Die Zeile über dem Cursor beginnt mit „/Wort“ (nicht „//“) und
-//   vor dem Cursor steht nur Leerraum, also wurde gerade Enter gedrückt.
-//   Der Server bekommt ch = #10 an der Cursorposition.
-// - Gerüst: Vor dem Cursor steht nur Leerraum und „///“. Der Server bekommt
-//   ch = '/'.
-// Ob der Server etwas daraus macht, entscheidet er (Befehl unbekannt,
-// abgeschaltet, keine Deklaration darunter). Damit Atlas nicht bei jedem
-// weiteren Zeichen erneut fragt, merkt sich die IDE-Schicht den Schlüssel
-// des letzten Auslösers.
-// Die Anfrage läuft im Hintergrund (sonst Hänger beim Tippen);
-// die Antwort gilt nur, solange Datei und Text unverändert sind (StillValid),
-// denn die Änderungen des Servers zählen auf diesen Stand. Hat sich der Text
-// inzwischen geändert (Einrückung nach Enter, weitergetippt), fragt die
-// IDE-Schicht mit dem neuen Stand erneut (RetryAfterStale, höchstens
-// cMaxRetries-mal hintereinander), statt den Befehl still fallen zu lassen.
-// Jeder Befehl hinterlässt eine Zeile im Protokoll (TimingText): Zeit von der
-// Änderung bis zur Antwort, davon beim Server, Versuch und Ausgang. Damit zeigt
-// ein Protokoll, ob ein langsamer Befehl am Server, an Wiederholungen oder am
-// Hauptthread der IDE hing.
-// Das eingesetzte Gerüst füllt der Platzhalter-Modus (#51): je Beschreibung
-// (zwischen ">" und "</") ein leerer Platzhalter, Tab springt weiter, am Ende
-// steht der Cursor hinter dem letzten Tag.
+﻿/// <summary>Auslöser für Schnellbefehle und ///-Gerüste, Teil ohne Open Tools API.</summary>
+/// <remarks>
+/// Auslöser für Schnellbefehle (#293, #399) und ///-Gerüste (#88), Teil ohne
+/// Open Tools API. Der Code Insight-Manager der IDE kennt kein
+/// onTypeFormatting; Atlas erkennt die Lage nach jeder Änderung im Editor:
+/// - Befehl: Die Zeile über dem Cursor beginnt mit „/Wort“ (nicht „//“) und
+///   vor dem Cursor steht nur Leerraum, also wurde gerade Enter gedrückt.
+///   Der Server bekommt ch = #10 an der Cursorposition.
+/// - Gerüst: Vor dem Cursor steht nur Leerraum und „///“. Der Server bekommt
+///   ch = '/'.
+/// Ob der Server etwas daraus macht, entscheidet er (Befehl unbekannt,
+/// abgeschaltet, keine Deklaration darunter). Damit Atlas nicht bei jedem
+/// weiteren Zeichen erneut fragt, merkt sich die IDE-Schicht den Schlüssel
+/// des letzten Auslösers.
+/// Die Anfrage läuft im Hintergrund (sonst Hänger beim Tippen);
+/// die Antwort gilt nur, solange Datei und Text unverändert sind (StillValid),
+/// denn die Änderungen des Servers zählen auf diesen Stand. Hat sich der Text
+/// inzwischen geändert (Einrückung nach Enter, weitergetippt), fragt die
+/// IDE-Schicht mit dem neuen Stand erneut (RetryAfterStale, höchstens
+/// cMaxRetries-mal hintereinander), statt den Befehl still fallen zu lassen.
+/// Jeder Befehl hinterlässt eine Zeile im Protokoll (TimingText): Zeit von der
+/// Änderung bis zur Antwort, davon beim Server, Versuch und Ausgang. Damit zeigt
+/// ein Protokoll, ob ein langsamer Befehl am Server, an Wiederholungen oder am
+/// Hauptthread der IDE hing.
+/// Das eingesetzte Gerüst füllt der Platzhalter-Modus (#51): je Beschreibung
+/// (zwischen "&gt;" und "&lt;/") ein leerer Platzhalter, Tab springt weiter, am Ende
+/// steht der Cursor hinter dem letzten Tag.</remarks>
+unit Atlas.IDE.Editor.Typing.SlashTrigger;
 
 interface
 

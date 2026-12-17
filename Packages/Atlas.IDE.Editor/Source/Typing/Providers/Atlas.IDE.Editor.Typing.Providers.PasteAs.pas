@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Typing.Providers.PasteAs;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.PasteAs als IAtlasPasteAsRules für den Editorteil bereit (#2558);
-// die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.PasteAs.
+﻿/// <summary>Stellt die Rechnungen von „Einfügen als Delphi-Typen“ als IAtlasPasteAsRules bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.PasteAs als IAtlasPasteAsRules für den Editorteil bereit (#2558);
+/// die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.PasteAs.</remarks>
+unit Atlas.IDE.Editor.Typing.Providers.PasteAs;
 
 interface
 
@@ -12,10 +13,15 @@ uses
 type
   TAtlasPasteAsRules = class(TInterfacedObject, IAtlasPasteAsRules)
   public
+    /// <inheritdoc/>
     function Handles(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function Arguments(const ARequest: TAtlasPasteAsRequest): string;
+    /// <inheritdoc/>
     function ReadAnswer(AValue: TJSONValue): TAtlasPasteAsAnswer;
+    /// <inheritdoc/>
     function Inserted(const AText: string; ALine: Integer; const ACode: string): string;
+    /// <inheritdoc/>
     function LineCount(const ACode: string): Integer;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasPasteAsRules; static;

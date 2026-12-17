@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Editor.Signature.Controller;
-
-// Ablauf des Parameter-Hints ohne Fenster (#436, #437): hält die Signaturen
-// eines Aufrufs, den aktiven Parameter und die gezeigte Überladung.
-//   - Start: die vom Server gewählte Signatur, sonst die kürzeste, die zum
-//     aktiven Parameter passt.
-//   - Weitertippen: Übersteigt der aktive Parameter die gezeigte Signatur, wechselt
-//     der Hint zur nächsten passenden (z. B. Format mit TFormatSettings). Von Hand
-//     gewählte Überladungen (Alt+↑/↓) bleiben erreichbar, auch wenn sie nicht passen.
-//   - Argumenttypen (#498): Meldet der Server, dass ein bisheriges Argument nicht zum Parametertyp passt
-//     (TypeMismatch), passt die Überladung nicht, erscheint gedämpft und wird nicht vorgewählt. Die Zahl der
-//     Argumente zählt weiter lokal.
-//   - Platzhalter (#451): Ändert sich der Text im Aufruf einer Formatroutine, fragt der Editor neu; UpdateFormat
-//     übernimmt nur die neue Zuordnung, Überladung und Parameter bleiben.
+﻿/// <summary>Ablauf des Parameter-Hints ohne Fenster: Signaturen, aktiver Parameter und gezeigte Überladung.</summary>
+/// <remarks>
+/// Ablauf des Parameter-Hints ohne Fenster (#436, #437): hält die Signaturen
+/// eines Aufrufs, den aktiven Parameter und die gezeigte Überladung.
+///   - Start: die vom Server gewählte Signatur, sonst die kürzeste, die zum
+///     aktiven Parameter passt.
+///   - Weitertippen: Übersteigt der aktive Parameter die gezeigte Signatur, wechselt
+///     der Hint zur nächsten passenden (z. B. Format mit TFormatSettings). Von Hand
+///     gewählte Überladungen (Alt+↑/↓) bleiben erreichbar, auch wenn sie nicht passen.
+///   - Argumenttypen (#498): Meldet der Server, dass ein bisheriges Argument nicht zum Parametertyp passt
+///     (TypeMismatch), passt die Überladung nicht, erscheint gedämpft und wird nicht vorgewählt. Die Zahl der
+///     Argumente zählt weiter lokal.
+///   - Platzhalter (#451): Ändert sich der Text im Aufruf einer Formatroutine, fragt der Editor neu; UpdateFormat
+///     übernimmt nur die neue Zuordnung, Überladung und Parameter bleiben.</remarks>
+unit Atlas.IDE.Editor.Signature.Controller;
 
 interface
 
@@ -28,12 +29,19 @@ type
     FSignature: Integer;
     FParameter: Integer;
     FActive: Boolean;
+    /// <summary>Passt die Signatur ASignature zum Parameter AParameter, nach Anzahl und ohne unverträglichen
+    /// Typ?</summary>
     function Fits(ASignature, AParameter: Integer): Boolean;
+    /// <summary>Kürzeste zu AParameter passende Signatur; gibt es keine, die längste.</summary>
     function FirstFitting(AParameter: Integer): Integer;
+    /// <summary>Hint mit Signaturen, gezeigter Überladung und Parameter zeigen.</summary>
     procedure Update;
+    /// <inheritdoc/>
     function GetActive: Boolean;
+    /// <inheritdoc/>
     function GetHelp: TAtlasSignatureHelp;
   public
+    /// <summary>AView zeigt den Hint.</summary>
     constructor Create(const AView: IAtlasSignatureView);
     /// <inheritdoc/>
     procedure Show(const AHelp: TAtlasSignatureHelp; AParameter: Integer);
@@ -41,21 +49,28 @@ type
     procedure UpdateParameter(AParameter: Integer);
     /// <inheritdoc/>
     procedure UpdateFormat(const AFormat: TAtlasSignatureFormat);
+    /// <inheritdoc/>
     procedure NextOverload;
+    /// <inheritdoc/>
     procedure PreviousOverload;
     /// <inheritdoc/>
     procedure SelectOverload(AIndex: Integer);
     /// <summary>Passt der aktive Parameter zur Überladung AIndex (sonst gedämpft gezeigt)?</summary>
     function OverloadFits(AIndex: Integer): Boolean;
+    /// <inheritdoc/>
     procedure Close;
     /// <summary>Reicht ASignature für so viele Argumente (AParameter 0-basiert)? Nur die Anzahl: Der erste
     /// Parameter passt immer, auch bei leeren Klammern.</summary>
     class function CountFits(const ASignature: TAtlasSignature; AParameter: Integer): Boolean; static;
     /// <summary>Fehlerzustand (#439): Keine Überladung erlaubt so viele Argumente; Typen zählen nicht.</summary>
     class function TooManyArguments(const AHelp: TAtlasSignatureHelp; AParameter: Integer): Boolean; static;
+    /// <inheritdoc/>
     property Active: Boolean read FActive;
+    /// <summary>Gezeigte Überladung.</summary>
     property Signature: Integer read FSignature;
+    /// <summary>Aktiver Parameter.</summary>
     property Parameter: Integer read FParameter;
+    /// <inheritdoc/>
     property Help: TAtlasSignatureHelp read FHelp;
   end;
 

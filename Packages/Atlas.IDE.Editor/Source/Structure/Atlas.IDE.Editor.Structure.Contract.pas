@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Editor.Structure.Contract;
-
-// Vertrag des Features Struktur (mitlaufender Kopf #506, Anweisungsblöcke #1230, Blocklinien und Paare #514,
-// #653): Typen des Kopfs und die Entscheidungen als Interface für das Hosting (IAtlasStickyPlan). Die Rechnung steht
-// in Atlas.IDE.Editor.Structure.StickyBlocks und .StickyPlan; die Composition des Features reicht sie dem Hosting.
+﻿/// <summary>Vertrag des Features Struktur: Typen des mitlaufenden Kopfs und die Entscheidungen für das
+/// Hosting.</summary>
+/// <remarks>
+/// Vertrag des Features Struktur (mitlaufender Kopf #506, Anweisungsblöcke #1230, Blocklinien und Paare #514,
+/// #653): Typen des Kopfs und die Entscheidungen als Interface für das Hosting (IAtlasStickyPlan). Die Rechnung steht
+/// in Atlas.IDE.Editor.Structure.StickyBlocks und .StickyPlan; die Composition des Features reicht sie dem Hosting.
+/// </remarks>
+unit Atlas.IDE.Editor.Structure.Contract;
 
 interface
 
@@ -49,6 +52,7 @@ type
     Line: Integer;
     Character: Integer;
     EndLine: Integer;
+    /// <summary>Block mit Kopf in ALine (Sprungziel ACharacter), der in AEndLine endet.</summary>
     class function Create(ALine, ACharacter, AEndLine: Integer): TAtlasStickyBlock; static;
   end;
 
@@ -59,6 +63,7 @@ type
     Lines: TArray<string>;
     Blocks: TArray<TAtlasStickyBlock>;
     Kinds: TAtlasStickyKinds;
+    /// <summary>Quelle aus Gliederung ANodes, Zeilen ALines, weiteren Blöcken ABlocks und den Arten AKinds.</summary>
     class function Create(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>;
       const ABlocks: TArray<TAtlasStickyBlock>; AKinds: TAtlasStickyKinds): TAtlasStickySource; static;
   end;
@@ -85,6 +90,8 @@ type
     RowCount: Integer;
     RowHeight: Integer;
     CodeLeft: Integer;
+    /// <summary>Stand des gezeichneten Kopfs aus gezeichneten Zeilen, Köpfen, Zeilenhöhe und linkem Rand des
+    /// Codes.</summary>
     class function Create(APaintedRows, ARowCount, ARowHeight, ACodeLeft: Integer): TAtlasStickyGrid; static;
   end;
 

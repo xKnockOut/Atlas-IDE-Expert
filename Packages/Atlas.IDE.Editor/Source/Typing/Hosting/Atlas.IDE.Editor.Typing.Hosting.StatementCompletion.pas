@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.StatementCompletion;
-
-// Anweisung vervollständigen (#697) im Editor: Strg+Umschalt+Enter. Was
-// fehlt, rechnet Atlas.IDE.Editor.Typing.StatementCompletion aus; hier bleiben
-// Puffer, Server und Cursor.
-// - Methodenrumpf und case-Zweige kommen vom Server (Code-Aktionen mit den
-//   Kennungen class.bodies bzw. case.complete). Atlas schickt ihm dafür den
-//   ergänzten Text, holt die Aktion, wendet ihre Änderungen auf diesen Text an
-//   und schreibt erst dann, mit einem Schreiber (CreateUndoableWriter): Alles
-//   ist ein Rückgängig-Schritt. Ohne Server oder Aktion bleibt es beim Gerüst.
-// - tryKind "ask": Vor einem try ohne finally/except fragt eine kleine
-//   Auswahl, welches Gerüst es sein soll.
-// Nur im Hauptthread.
+﻿/// <summary>Anweisung vervollständigen im Editor (Strg+Umschalt+Enter): Puffer, Server und Cursor.</summary>
+/// <remarks>
+/// Anweisung vervollständigen (#697) im Editor: Strg+Umschalt+Enter. Was
+/// fehlt, rechnet Atlas.IDE.Editor.Typing.StatementCompletion aus; hier bleiben
+/// Puffer, Server und Cursor.
+/// - Methodenrumpf und case-Zweige kommen vom Server (Code-Aktionen mit den
+///   Kennungen class.bodies bzw. case.complete). Atlas schickt ihm dafür den
+///   ergänzten Text, holt die Aktion, wendet ihre Änderungen auf diesen Text an
+///   und schreibt erst dann, mit einem Schreiber (CreateUndoableWriter): Alles
+///   ist ein Rückgängig-Schritt. Ohne Server oder Aktion bleibt es beim Gerüst.
+/// - tryKind "ask": Vor einem try ohne finally/except fragt eine kleine
+///   Auswahl, welches Gerüst es sein soll.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.StatementCompletion;
 
 interface
 
@@ -26,6 +27,7 @@ type
     FMessage: TProc<string>;
     FRules: IAtlasStatementCompletionRules;
   private
+    /// <summary>Ergänzt die Anweisung in der aktiven Ansicht; ATryKind bestimmt den try-Block.</summary>
     class procedure RunWith(ATryKind: TAtlasTryKind); static;
     class function Followed(const AFileName, ANewText, ALineBreak: string; const AEdit: TAtlasStatementEdit;
       var ACursorLine, ACursorCharacter: Integer): string; static;
@@ -34,6 +36,7 @@ type
     /// rechnet die Ergänzung.</summary>
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
       const ARules: IAtlasStatementCompletionRules); static;
+    /// <summary>Vergisst Sitzung, Meldung und Regeln.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.completeStatement an (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Typing.GuardGhost;
-
-// Freigabe absichern als Schattentext (#3254): Nach Enter hinter "X := TKlasse.Create;" schlägt der Anbieter
-// Atlas.IDE.Editor.Typing.Adapters.GuardGhost den Block "try … finally X.Free; end;" vor (bei Result
-// "try … except Result.Free; raise; end;"). Ob und wie, entscheidet der Server mit derselben Absicherung wie in der
-// Vervollständigung (Auslöser Zeilenende, Eintrag mit data.guard = "newLine"); hier stehen die Vorprüfung im
-// Hauptthread und das Umsetzen der Antwort in einen Vorschlag.
+﻿/// <summary>Freigabe absichern als Schattentext: Vorprüfung im Editor und Lesen der Antwort des Servers.</summary>
+/// <remarks>
+/// Freigabe absichern als Schattentext (#3254): Nach Enter hinter "X := TKlasse.Create;" schlägt der Anbieter
+/// Atlas.IDE.Editor.Typing.Adapters.GuardGhost den Block "try … finally X.Free; end;" vor (bei Result
+/// "try … except Result.Free; raise; end;"). Ob und wie, entscheidet der Server mit derselben Absicherung wie in der
+/// Vervollständigung (Auslöser Zeilenende, Eintrag mit data.guard = "newLine"); hier stehen die Vorprüfung im
+/// Hauptthread und das Umsetzen der Antwort in einen Vorschlag.</remarks>
+unit Atlas.IDE.Editor.Typing.GuardGhost;
 
 interface
 

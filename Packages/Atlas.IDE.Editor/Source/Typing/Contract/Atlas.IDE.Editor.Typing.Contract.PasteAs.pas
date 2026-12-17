@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Typing.Contract.PasteAs;
-
-// Vertrag von „Einfügen als Delphi-Typen“ (#2558): Art und Antwort des Servers und die Rechnungen, die der Editorteil
-// (Atlas.IDE.Editor.Typing.Hosting.PasteAs) braucht. Der Server (atlas.server.pasteAs) erkennt JSON und Tabellen in
-// der Zwischenablage und erzeugt den Code; gerechnet wird hier nur, was der Editor schickt und einfügt
-// (Atlas.IDE.Editor.Typing.PasteAs, bereitgestellt von Atlas.IDE.Editor.Typing.Providers.PasteAs).
+﻿/// <summary>Vertrag von „Einfügen als Delphi-Typen“: Anfrage, Antwort des Servers und Rechnungen für den
+/// Editorteil.</summary>
+/// <remarks>
+/// Vertrag von „Einfügen als Delphi-Typen“ (#2558): Art und Antwort des Servers und die Rechnungen, die der Editorteil
+/// (Atlas.IDE.Editor.Typing.Hosting.PasteAs) braucht. Der Server (atlas.server.pasteAs) erkennt JSON und Tabellen in
+/// der Zwischenablage und erzeugt den Code; gerechnet wird hier nur, was der Editor schickt und einfügt
+/// (Atlas.IDE.Editor.Typing.PasteAs, bereitgestellt von Atlas.IDE.Editor.Typing.Providers.PasteAs).</remarks>
+unit Atlas.IDE.Editor.Typing.Contract.PasteAs;
 
 interface
 

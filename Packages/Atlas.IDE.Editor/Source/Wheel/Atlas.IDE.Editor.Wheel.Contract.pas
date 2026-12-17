@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Wheel.Contract;
-
-// Vertrag des Mausrads im Editor (#3412): Umschalt+Mausrad scrollt waagerecht, Mausrad bei gedrückter linker
-// Maustaste scrollt und lässt die Markierung mitwachsen. Gerechnet wird in Atlas.IDE.Editor.Wheel.Steps;
-// Atlas.IDE.Editor.Wheel.Providers.Rules stellt das als IAtlasWheelRules für den Editorteil
-// (Atlas.IDE.Editor.Wheel.Hosting.Editor) bereit.
+﻿/// <summary>Vertrag des Mausrads im Editor: waagerecht scrollen und beim Ziehen die Markierung mitwachsen
+/// lassen.</summary>
+/// <remarks>
+/// Vertrag des Mausrads im Editor (#3412): Umschalt+Mausrad scrollt waagerecht, Mausrad bei gedrückter linker
+/// Maustaste scrollt und lässt die Markierung mitwachsen. Gerechnet wird in Atlas.IDE.Editor.Wheel.Steps;
+/// Atlas.IDE.Editor.Wheel.Providers.Rules stellt das als IAtlasWheelRules für den Editorteil
+/// (Atlas.IDE.Editor.Wheel.Hosting.Editor) bereit.</remarks>
+unit Atlas.IDE.Editor.Wheel.Contract;
 
 interface
 

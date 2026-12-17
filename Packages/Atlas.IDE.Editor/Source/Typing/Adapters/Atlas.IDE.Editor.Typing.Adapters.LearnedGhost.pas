@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Editor.Typing.Adapters.LearnedGhost;
-
-// Gelernte Vorschläge (#1890) als Anbieter des Schattentexts (IAtlasGhostProvider aus
-// Atlas.IDE.Base.Foundation.GhostSuggestions): schickt Puffer, Schwellen und Zuschläge aus den Lernzählern an
-// den Server (atlas.server.suggestNext) und meldet angenommene und abgelehnte Vorschläge an die Lernzähler. Sitzung
-// und Lernzähler reicht die Composition als TAtlasLearnedGhostHost herein; nur sie erzeugt den Anbieter. Prepare im
-// Hauptthread, die Arbeit danach im Hintergrund.
+﻿/// <summary>Gelernte Vorschläge als Anbieter des Schattentexts: fragt den Server und meldet Antworten an die
+/// Lernzähler.</summary>
+/// <remarks>
+/// Gelernte Vorschläge (#1890) als Anbieter des Schattentexts (IAtlasGhostProvider aus
+/// Atlas.IDE.Base.Foundation.GhostSuggestions): schickt Puffer, Schwellen und Zuschläge aus den Lernzählern an
+/// den Server (atlas.server.suggestNext) und meldet angenommene und abgelehnte Vorschläge an die Lernzähler. Sitzung
+/// und Lernzähler reicht die Composition als TAtlasLearnedGhostHost herein; nur sie erzeugt den Anbieter. Prepare im
+/// Hauptthread, die Arbeit danach im Hintergrund.</remarks>
+unit Atlas.IDE.Editor.Typing.Adapters.LearnedGhost;
 
 interface
 
@@ -36,10 +38,15 @@ type
   private
     FHost: TAtlasLearnedGhostHost;
   public
+    /// <summary>AHost bringt Sitzung, Lernzähler und Ereignisse aus der Composition.</summary>
     constructor Create(const AHost: TAtlasLearnedGhostHost);
+    /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <inheritdoc/>
     function Prepare(const AContext: TAtlasGhostContext): TAtlasGhostWork;
+    /// <inheritdoc/>
     procedure Accepted(const AProposal: TAtlasGhostProposal);
+    /// <inheritdoc/>
     procedure Rejected(const AProposal: TAtlasGhostProposal);
     /// <summary>Vorschlag aus der Antwort des Servers.</summary>
     class function ProposalOf(const ASuggestion: TAtlasLearnedSuggestion): TAtlasGhostProposal; static;

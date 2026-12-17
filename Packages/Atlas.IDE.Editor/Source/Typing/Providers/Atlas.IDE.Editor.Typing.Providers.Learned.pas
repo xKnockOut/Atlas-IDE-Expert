@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Typing.Providers.Learned;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.LearnedSuggestions und die Lernzähler aus
-// Atlas.IDE.Editor.Typing.LearnedUsage als IAtlasLearnedRules für den Editorteil bereit (#1890); die Composition
-// reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions.
+﻿/// <summary>Stellt die Rechnungen und Lernzähler der gelernten Vorschläge als IAtlasLearnedRules bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.LearnedSuggestions und die Lernzähler aus
+/// Atlas.IDE.Editor.Typing.LearnedUsage als IAtlasLearnedRules für den Editorteil bereit (#1890); die Composition
+/// reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions.</remarks>
+unit Atlas.IDE.Editor.Typing.Providers.Learned;
 
 interface
 
@@ -13,8 +14,11 @@ uses
 type
   TAtlasLearnedRules = class(TInterfacedObject, IAtlasLearnedRules)
   public
+    /// <inheritdoc/>
     function NewUsage: IAtlasLearnedUsage;
+    /// <inheritdoc/>
     function ListArguments(const AUri: string): string;
+    /// <inheritdoc/>
     function ReadList(const AValue: TJSONValue): TArray<TAtlasLearnedPattern>;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasLearnedRules; static;

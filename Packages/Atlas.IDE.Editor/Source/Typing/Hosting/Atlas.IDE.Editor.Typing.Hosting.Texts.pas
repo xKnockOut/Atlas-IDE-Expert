@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.Texts;
-
-// Texte von „Blockkommentar, Einfügen mit uses und Einfügen als Delphi-Typen“ im Editor (#3093, #2558) auf Deutsch
-// und Englisch. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
+﻿/// <summary>Texte von Blockkommentar, Einfügen mit uses und Einfügen als Delphi-Typen im Editor, deutsch und
+/// englisch.</summary>
+/// <remarks>
+/// Texte von „Blockkommentar, Einfügen mit uses und Einfügen als Delphi-Typen“ im Editor (#3093, #2558) auf Deutsch
+/// und Englisch. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.Texts;
 
 interface
 
@@ -15,6 +17,7 @@ type
 
   TAtlasTypingUiTexts = class
   public
+    /// <summary>Text AId in der Sprache von Atlas.</summary>
     class function Text(AId: TAtlasTypingUiTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTypingUiTextId; const AArgs: array of const): string; static;

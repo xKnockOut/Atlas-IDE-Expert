@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Typing.Providers.SmartPaste;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.SmartPaste als IAtlasSmartPasteRules für den Editorteil bereit
-// (#515); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.SmartPaste.
+﻿/// <summary>Stellt die Rechnungen von „Einfügen mit uses-Ergänzung“ als IAtlasSmartPasteRules bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.SmartPaste als IAtlasSmartPasteRules für den Editorteil bereit
+/// (#515); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.SmartPaste.</remarks>
+unit Atlas.IDE.Editor.Typing.Providers.SmartPaste;
 
 interface
 
@@ -13,23 +14,37 @@ uses
 type
   TAtlasSmartPasteRules = class(TInterfacedObject, IAtlasSmartPasteRules)
   public
+    /// <inheritdoc/>
     function ModeOf(const AValue: string): TAtlasPasteMode;
+    /// <inheritdoc/>
     function WantsUses(AMode: TAtlasPasteMode): Boolean;
+    /// <inheritdoc/>
     function WantsIndent(AMode: TAtlasPasteMode): Boolean;
+    /// <inheritdoc/>
     function Qualifies(const AText: string): Boolean;
+    /// <inheritdoc/>
     function Match(const ALines: TArray<string>; ACaret: Integer; const APasted: TArray<string>;
       out AStart: Integer): Boolean;
+    /// <inheritdoc/>
     function Reindent(const APrefix, AAbove: string; const APasted: TArray<string>; const AIndent: TAtlasPasteIndent;
       out AEdits: TArray<TAtlasIndentEdit>): Boolean;
+    /// <inheritdoc/>
     function ReadAnalysis(AValue: TJSONValue): TAtlasPasteAnalysis;
+    /// <inheritdoc/>
     function ReadNames(AValue: TJSONValue): TArray<string>;
+    /// <inheritdoc/>
     function Selected(const AAnalysis: TAtlasPasteAnalysis): TArray<string>;
+    /// <inheritdoc/>
     function Named(const AUnits: TArray<string>): string;
+    /// <inheritdoc/>
     function Arguments(const AUri: string; AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer): string;
       overload;
+    /// <inheritdoc/>
     function Arguments(const AUri: string; AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer;
       const AUnits: TArray<string>): string; overload;
+    /// <inheritdoc/>
     function Handles(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function OffersUses(const AFileName: string): Boolean;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasSmartPasteRules; static;

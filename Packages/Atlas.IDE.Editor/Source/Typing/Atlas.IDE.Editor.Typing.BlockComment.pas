@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Editor.Typing.BlockComment;
-
-// Blockkommentar umschalten (#703), ohne VCL und Open Tools API.
-// - Kommentare, Direktiven und Strings liefert TAtlasCommentLexer (Atlas.Plugin.Editor.CommentLexer).
-// - Toggle mit Markierung: Liegt sie in einem Blockkommentar, verschwindet er
-//   samt dem Leerzeichen hinter dem Anfang und vor dem Ende. Sonst kommt der
-//   markierte Text ohne Leerraum am Rand in einen Kommentar: { … }, wenn er
-//   kein } enthält, (* … *), wenn er kein *) enthält, bevorzugt in der Form
-//   der Einstellung; enthält er beides, // je Zeile oder Ablehnen. Eine
-//   Markierung, die nur eine Direktive enthält, bekommt // je Zeile.
-//   Mehrzeilig wahlweise mit den Kommentarzeichen in eigenen Zeilen (ganze
-//   Zeilen, Einzug der ersten). Hin und zurück ergibt denselben Text.
-// - Ohne Markierung: Steht der Cursor in einem Blockkommentar, verschwindet
-//   er; sonst wird die Anweisung am Cursor (StatementRange) bzw. die Zeile
-//   kommentiert.
-// - Die Markierung (bzw. der Cursor) wandert mit dem Text.
-// Positionen: Zeile und Zeichen ab 0, UTF-16 wie im LSP; Enden ausschließlich.
+﻿/// <summary>Blockkommentar umschalten, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Blockkommentar umschalten (#703), ohne VCL und Open Tools API.
+/// - Kommentare, Direktiven und Strings liefert TAtlasCommentLexer (Atlas.Plugin.Editor.CommentLexer).
+/// - Toggle mit Markierung: Liegt sie in einem Blockkommentar, verschwindet er
+///   samt dem Leerzeichen hinter dem Anfang und vor dem Ende. Sonst kommt der
+///   markierte Text ohne Leerraum am Rand in einen Kommentar: { … }, wenn er
+///   kein } enthält, (* … *), wenn er kein *) enthält, bevorzugt in der Form
+///   der Einstellung; enthält er beides, // je Zeile oder Ablehnen. Eine
+///   Markierung, die nur eine Direktive enthält, bekommt // je Zeile.
+///   Mehrzeilig wahlweise mit den Kommentarzeichen in eigenen Zeilen (ganze
+///   Zeilen, Einzug der ersten). Hin und zurück ergibt denselben Text.
+/// - Ohne Markierung: Steht der Cursor in einem Blockkommentar, verschwindet
+///   er; sonst wird die Anweisung am Cursor (StatementRange) bzw. die Zeile
+///   kommentiert.
+/// - Die Markierung (bzw. der Cursor) wandert mit dem Text.
+/// Positionen: Zeile und Zeichen ab 0, UTF-16 wie im LSP; Enden ausschließlich.</remarks>
+unit Atlas.IDE.Editor.Typing.BlockComment;
 
 interface
 
@@ -37,7 +38,10 @@ type
     /// <summary>Werte der Einstellungen ("braces"/"parens", "lineComments"/"refuse", "statement"/"line").
     /// </summary>
     class function StyleOf(const AValue: string): TAtlasBlockCommentStyle; static;
+    /// <summary>Wert von keys.toggleBlockComment.fallback; nur "refuse" lehnt ab, sonst Zeilenkommentare.</summary>
     class function FallbackOf(const AValue: string): TAtlasBlockCommentFallback; static;
+    /// <summary>Wert von keys.toggleBlockComment.withoutSelection; nur "line" nimmt die Zeile, sonst die
+    /// Anweisung.</summary>
     class function ScopeOf(const AValue: string): TAtlasBlockCommentScope; static;
   end;
 

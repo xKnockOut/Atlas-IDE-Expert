@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Typing.Contract.NewLine;
-
-// Vertrag von „Neue Zeile ober- oder unterhalb“ (#700): die Typen und Rechnungen, die der Editorteil
-// (Atlas.IDE.Editor.Typing.Hosting.NewLine) braucht. Gerechnet wird in Atlas.IDE.Editor.Typing.NewLine;
-// Atlas.IDE.Editor.Typing.Providers.NewLine stellt das als IAtlasNewLineRules bereit.
+﻿/// <summary>Vertrag von „Neue Zeile ober- oder unterhalb“: Einstellungen, Ergebnis und Rechnungen für den
+/// Editorteil.</summary>
+/// <remarks>
+/// Vertrag von „Neue Zeile ober- oder unterhalb“ (#700): die Typen und Rechnungen, die der Editorteil
+/// (Atlas.IDE.Editor.Typing.Hosting.NewLine) braucht. Gerechnet wird in Atlas.IDE.Editor.Typing.NewLine;
+/// Atlas.IDE.Editor.Typing.Providers.NewLine stellt das als IAtlasNewLineRules bereit.</remarks>
+unit Atlas.IDE.Editor.Typing.Contract.NewLine;
 
 interface
 

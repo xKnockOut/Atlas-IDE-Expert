@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Editor.Typing.PatternContinuation;
-
-// Muster fortsetzen (#671), ohne Open Tools API und ohne Server: Haben die
-// letzten Zeilen derselben Einrückung dieselbe Token-Folge und unterscheiden
-// sie sich nur an einzelnen Stellen, deren Werte eine Folge bilden, schlägt
-// Suggest die nächste Zeile vor. Rein lokal und tokenbasiert.
-// - Verglichen wird der längste Lauf von höchstens MaxLines Zeilen direkt über
-//   der Cursorzeile, der dieselbe Form hat; er muss mindestens AMinLines lang
-//   sein.
-// - Folgen: Ganzzahlen mit fester Schrittweite (auch negativ und hexadezimal,
-//   "$0A" behält Stellen und Schreibweise), Zeichen ('A', 'B' → 'C'),
-//   Bezeichner mit hochzählender Nummer (Edit1, Edit2 → Edit3; nur wenn es den
-//   neuen Namen gibt oder die Zeile ihn deklariert) und Werte eines
-//   Aufzählungstyps in Deklarationsreihenfolge (über AEnums; am Ende des Typs
-//   kein Vorschlag).
-// - Strings, die sich ohne Folge unterscheiden, werden leer ('') und sind
-//   freie Felder; der erste ist der Tab-Stopp.
-// - Unterscheiden sich Bezeichner ohne erkennbare Folge, gibt es keinen
-//   Vorschlag (mehrdeutig).
-// LocalEnumValues findet Aufzählungstypen im Text selbst; was dort fehlt,
-// fragt die IDE beim Server nach.
+﻿/// <summary>Muster fortsetzen, ohne Open Tools API und ohne Server: schlägt die nächste Zeile einer Folge
+/// vor.</summary>
+/// <remarks>
+/// Muster fortsetzen (#671), ohne Open Tools API und ohne Server: Haben die
+/// letzten Zeilen derselben Einrückung dieselbe Token-Folge und unterscheiden
+/// sie sich nur an einzelnen Stellen, deren Werte eine Folge bilden, schlägt
+/// Suggest die nächste Zeile vor. Rein lokal und tokenbasiert.
+/// - Verglichen wird der längste Lauf von höchstens MaxLines Zeilen direkt über
+///   der Cursorzeile, der dieselbe Form hat; er muss mindestens AMinLines lang
+///   sein.
+/// - Folgen: Ganzzahlen mit fester Schrittweite (auch negativ und hexadezimal,
+///   "$0A" behält Stellen und Schreibweise), Zeichen ('A', 'B' → 'C'),
+///   Bezeichner mit hochzählender Nummer (Edit1, Edit2 → Edit3; nur wenn es den
+///   neuen Namen gibt oder die Zeile ihn deklariert) und Werte eines
+///   Aufzählungstyps in Deklarationsreihenfolge (über AEnums; am Ende des Typs
+///   kein Vorschlag).
+/// - Strings, die sich ohne Folge unterscheiden, werden leer ('') und sind
+///   freie Felder; der erste ist der Tab-Stopp.
+/// - Unterscheiden sich Bezeichner ohne erkennbare Folge, gibt es keinen
+///   Vorschlag (mehrdeutig).
+/// LocalEnumValues findet Aufzählungstypen im Text selbst; was dort fehlt,
+/// fragt die IDE beim Server nach.</remarks>
+unit Atlas.IDE.Editor.Typing.PatternContinuation;
 
 interface
 

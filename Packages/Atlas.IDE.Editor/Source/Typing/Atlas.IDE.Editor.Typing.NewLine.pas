@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Editor.Typing.NewLine;
-
-// Neue Zeile ober- oder unterhalb (#700), ohne VCL und Open Tools API.
-// Umschalt+Enter fügt unter der Cursorzeile eine Zeile ein, Strg+Alt+Enter
-// darüber; die Cursorzeile bleibt unverändert, der Cursor steht am Ende der
-// neuen Zeile.
-// - Einzug unterhalb: wie die Bezugszeile, eine Ebene tiefer nach then, do,
-//   begin, try, else, repeat, except, finally, asm, record, var, const,
-//   type, uses, label, nach "case … of", nach private/protected/public/
-//   published und nach einem Klassenkopf ("TFoo = class(TBar)").
-// - Einzug oberhalb: wie die Bezugszeile, eine Ebene tiefer vor end, until,
-//   except, finally, else und den Sichtbarkeiten (so tief wie der Inhalt
-//   des Blocks davor).
-// - StatementAware: Reicht die Anweisung über mehrere Zeilen (Aufruf mit
-//   Argumenten in Folgezeilen), ist unterhalb ihre letzte Zeile die
-//   Bezugszeile, oberhalb ihre erste; der Einzug kommt von ihrer ersten
-//   Zeile. Ohne StatementAware gilt immer die Cursorzeile.
-// - ContinueComments (#696 an): In "//"-Zeilen und offenen Blockkommentaren
-//   setzt die neue Zeile den Kommentar fort; unterhalb genau wie Enter
-//   (Atlas.IDE.Editor.Typing.CommentContinuation), oberhalb mit Einzug und
-//   "//" bzw. "///" samt Abstand der Cursorzeile.
-// Anweisungsgrenzen: Semikolon und die Schlüsselwörter oben auf Klammerebene
-// 0; Kommentare, Direktiven und Strings zählen nicht (Lexer aus
-// Atlas.Plugin.Editor.CommentLexer).
+﻿/// <summary>Neue Zeile ober- oder unterhalb, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Neue Zeile ober- oder unterhalb (#700), ohne VCL und Open Tools API.
+/// Umschalt+Enter fügt unter der Cursorzeile eine Zeile ein, Strg+Alt+Enter
+/// darüber; die Cursorzeile bleibt unverändert, der Cursor steht am Ende der
+/// neuen Zeile.
+/// - Einzug unterhalb: wie die Bezugszeile, eine Ebene tiefer nach then, do,
+///   begin, try, else, repeat, except, finally, asm, record, var, const,
+///   type, uses, label, nach "case … of", nach private/protected/public/
+///   published und nach einem Klassenkopf ("TFoo = class(TBar)").
+/// - Einzug oberhalb: wie die Bezugszeile, eine Ebene tiefer vor end, until,
+///   except, finally, else und den Sichtbarkeiten (so tief wie der Inhalt
+///   des Blocks davor).
+/// - StatementAware: Reicht die Anweisung über mehrere Zeilen (Aufruf mit
+///   Argumenten in Folgezeilen), ist unterhalb ihre letzte Zeile die
+///   Bezugszeile, oberhalb ihre erste; der Einzug kommt von ihrer ersten
+///   Zeile. Ohne StatementAware gilt immer die Cursorzeile.
+/// - ContinueComments (#696 an): In "//"-Zeilen und offenen Blockkommentaren
+///   setzt die neue Zeile den Kommentar fort; unterhalb genau wie Enter
+///   (Atlas.IDE.Editor.Typing.CommentContinuation), oberhalb mit Einzug und
+///   "//" bzw. "///" samt Abstand der Cursorzeile.
+/// Anweisungsgrenzen: Semikolon und die Schlüsselwörter oben auf Klammerebene
+/// 0; Kommentare, Direktiven und Strings zählen nicht (Lexer aus
+/// Atlas.Plugin.Editor.CommentLexer).</remarks>
+unit Atlas.IDE.Editor.Typing.NewLine;
 
 interface
 

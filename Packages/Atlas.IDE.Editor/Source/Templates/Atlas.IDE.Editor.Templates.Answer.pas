@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Templates.Answer;
-
-// Abfrage der Code-Vorlagen beim Server (#2656), ohne Fenster und Open Tools API: Argumente für
-// atlas.server.templateContext [uri, position] und das Übernehmen der Antwort
-//   {"unitName", "className", "methodName", "testedClass", "prefixes": {"local", "field", "parameter", "constant"},
-//    "user"}
-// in TAtlasTemplateValues. Dazu die Kennung des begonnenen Issues ohne führendes # und das Datum.
+﻿/// <summary>Abfrage der Code-Vorlagen beim Server: Argumente und das Übernehmen der Antwort.</summary>
+/// <remarks>
+/// Abfrage der Code-Vorlagen beim Server (#2656), ohne Fenster und Open Tools API: Argumente für
+/// atlas.server.templateContext [uri, position] und das Übernehmen der Antwort
+///   {"unitName", "className", "methodName", "testedClass", "prefixes": {"local", "field", "parameter", "constant"},
+///    "user"}
+/// in TAtlasTemplateValues. Dazu die Kennung des begonnenen Issues ohne führendes # und das Datum.</remarks>
+unit Atlas.IDE.Editor.Templates.Answer;
 
 interface
 
