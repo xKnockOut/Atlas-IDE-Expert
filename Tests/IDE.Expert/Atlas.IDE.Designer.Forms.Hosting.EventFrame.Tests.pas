@@ -33,6 +33,12 @@ type
     /// </summary>
     [Test]
     procedure ChangedRowUpdatesInPlace;
+    /// <summary>F-25: Die Auswahl bleibt beim selben Ereignis und geht, wenn dort ein anderes steht.</summary>
+    [Test]
+    procedure SelectionFollowsTheEvent;
+    /// <summary>F-25: Nach einer Ausnahme mitten im Füllen zeigt der nächste Lauf alle Zeilen richtig.</summary>
+    [Test]
+    procedure BrokenFillIsRepeatedCompletely;
   end;
 
 implementation
@@ -264,6 +270,100 @@ begin
     mHost.Free;
   end;
   mRows := nil;
+  mEvents := nil;
+end;
+
+/// <summary>Platz der Zeile (nicht der gleichnamigen Überschrift) der Komponente AName; -1 ohne.</summary>
+function ItemOf(AList: TListView; const AName: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to AList.Items.Count - 1 do
+  begin
+    if (AList.Items[mIndex].Caption = AName) and (AList.Items[mIndex].SubItems.Count > 0) then
+    begin
+      Result := mIndex;
+    end;
+  end;
+end;
+
+procedure TAtlasEventFrameTests.SelectionFollowsTheEvent;
+var
+  mHost: TForm;
+  mFrame: TAtlasEventFrame;
+  mList: TListView;
+  mRows: TArray<TAtlasEventRow>;
+  mEvents: TArray<string>;
+begin
+  mRows := EventRows(5);
+  mEvents := TArray<string>.Create('OnClick');
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    mFrame.ShowRows(mRows, mEvents, NoFinding);
+    mList := ListOf(mFrame);
+    mList.Items[ItemOf(mList, 'Button2')].Selected := True;
+    mRows[2].Lines := 12;
+    mFrame.ShowRows(mRows, mEvents, NoFinding);
+    Assert.IsNotNull(mList.Selected, 'nur die Zeilenzahl ist anders');
+    Assert.AreEqual('Button2', mList.Selected.Caption);
+    // Eigenes Array: Das gezeigte teilt sich der Frame mit dem Test.
+    mRows := Copy(mRows);
+    mRows[2].Component := 'Edit2';
+    mFrame.ShowRows(mRows, mEvents, NoFinding);
+    Assert.IsTrue(ItemOf(mList, 'Edit2') >= 0, 'neue Zeile steht in der Liste');
+    Assert.IsTrue(mList.Selected = nil, 'anderes Ereignis an derselben Stelle');
+  finally
+    mHost.Free;
+  end;
+  mRows := nil;
+  mEvents := nil;
+end;
+
+procedure TAtlasEventFrameTests.BrokenFillIsRepeatedCompletely;
+var
+  mHost: TForm;
+  mFrame: TAtlasEventFrame;
+  mList: TListView;
+  mRows, mOther: TArray<TAtlasEventRow>;
+  mEvents: TArray<string>;
+  mRaised: Boolean;
+begin
+  mRows := EventRows(5);
+  mOther := EventRows(5);
+  mOther[0].Lines := 99;
+  mEvents := TArray<string>.Create('OnClick');
+  mRaised := False;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    mFrame.ShowRows(mRows, mEvents, NoFinding);
+    mList := ListOf(mFrame);
+    try
+      mFrame.ShowRows(mOther, mEvents,
+        function(ARow: TAtlasEventRow): string
+        begin
+          Result := '';
+          if ARow.Component = 'Button3' then
+          begin
+            raise EInvalidOpException.Create('Probe');
+          end;
+        end);
+    except
+      on EInvalidOpException do
+      begin
+        mRaised := True;
+      end;
+    end;
+    Assert.IsTrue(mRaised, 'Füllen abgebrochen');
+    mFrame.ShowRows(mRows, mEvents, NoFinding);
+    Assert.AreEqual('3', mList.Items[ItemOf(mList, 'Button0')].SubItems[3], 'Zeile aus dem abgebrochenen Lauf');
+  finally
+    mHost.Free;
+  end;
+  mRows := nil;
+  mOther := nil;
   mEvents := nil;
 end;
 

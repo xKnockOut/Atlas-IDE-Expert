@@ -8,6 +8,7 @@
 // Werte gehören dem Gedächtnis, solange sie darin liegen. Take nimmt einen heraus (der Aufrufer besitzt ihn dann),
 // Keep legt ihn zurück. So rechnen zwei Prüfungen derselben Datei in verschiedenen Threads nie am selben Objekt;
 // die zuletzt abgelegte Antwort gilt. Höchstens MaxEntries Werte; darüber fällt der am längsten ungenutzte weg.
+// Shared hält dagegen einen Wert, den alle Prüfungen gleichzeitig nutzen (selbst threadsicher, nie verdrängt).
 // Der Host legt das Gedächtnis einmal an und reicht es über TCheckServices.Memory weiter; ohne (Tests, einzelne
 // Prüfung) rechnen die Regeln jedes Mal. Threadsicher.
 
@@ -32,6 +33,7 @@ type
   private
     FLock: TObject;
     FEntries: TDictionary<string, TEntry>;
+    FShared: TObjectDictionary<string, TObject>;
     FClock: Int64;
     FMaxEntries: Integer;
     /// <summary>Gibt den am längsten ungenutzten Wert frei; Aufrufer hält die Sperre.</summary>
@@ -41,7 +43,8 @@ type
     destructor Destroy; override;
     function Take(const AKey, AFingerprint: string): TObject;
     procedure Keep(const AKey, AFingerprint: string; AValue: TObject);
-    /// <summary>Zahl der abgelegten Werte (Tests, Status).</summary>
+    function Shared(const AKey: string; const ACreate: TFunc<TObject>): TObject;
+    /// <summary>Zahl der abgelegten Werte ohne die gemeinsamen (Tests, Status).</summary>
     function Count: Integer;
   end;
 
@@ -63,6 +66,7 @@ begin
   end;
   // Anfangsgröße für alle Einträge: Die Tabelle wächst im Betrieb nicht mehr.
   FEntries := TDictionary<string, TEntry>.Create(FMaxEntries + 1);
+  FShared := TObjectDictionary<string, TObject>.Create([doOwnsValues], 4);
 end;
 
 destructor TCheckMemory.Destroy;
@@ -74,6 +78,7 @@ begin
     mEntry.Value.Free;
   end;
   FEntries.Free;
+  FShared.Free;
   FLock.Free;
   inherited;
 end;
@@ -139,6 +144,20 @@ begin
     System.TMonitor.Exit(FLock);
   end;
   mStale.Free;
+end;
+
+function TCheckMemory.Shared(const AKey: string; const ACreate: TFunc<TObject>): TObject;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    if not FShared.TryGetValue(AKey, Result) then
+    begin
+      Result := ACreate();
+      FShared.Add(AKey, Result);
+    end;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
 end;
 
 procedure TCheckMemory.DropOldest;

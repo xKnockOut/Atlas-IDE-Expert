@@ -24,11 +24,15 @@ type
     procedure OldestFallsAwayAboveMaximum;
     [Test]
     procedure KeepReplacesValue;
+    /// <summary>P-07: Ein gemeinsamer Wert entsteht einmal und wird nicht verdrängt.</summary>
+    [Test]
+    procedure SharedValueIsCreatedOnceAndStays;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   System.Classes,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Checks.Memory;
@@ -117,6 +121,31 @@ begin
   mHold.Keep('a', 'f2', Note('neu'));
   Assert.AreEqual(1, Integer(mMemory.Count));
   Assert.AreEqual('neu', TextOf(mHold.Take('a', 'f2')));
+end;
+
+procedure TCheckMemoryKeepTests.SharedValueIsCreatedOnceAndStays;
+var
+  mMemory: TCheckMemory;
+  mHold: ICheckMemory;
+  mCreated: Integer;
+  mCreate: TFunc<TObject>;
+  mFirst: TObject;
+begin
+  mCreated := 0;
+  mMemory := TCheckMemory.Create(1);
+  mHold := mMemory;
+  mCreate :=
+    function: TObject
+    begin
+      Inc(mCreated);
+      Result := Note('gemeinsam');
+    end;
+  mFirst := mHold.Shared('namen', mCreate);
+  mHold.Keep('a', 'f', Note('a'));
+  mHold.Keep('b', 'f', Note('b'));
+  Assert.AreSame(mFirst, mHold.Shared('namen', mCreate));
+  Assert.AreEqual(1, mCreated);
+  Assert.AreEqual(1, Integer(mMemory.Count), 'zählt nicht zu den verdrängbaren Werten');
 end;
 
 initialization

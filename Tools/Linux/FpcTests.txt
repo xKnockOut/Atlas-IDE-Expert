@@ -2335,6 +2335,7 @@ Atlas.IDE.Build.StartProfiles.Coordinator.Tests
 Atlas.IDE.Build.StartProfiles.Edit.Model.Tests
 Atlas.IDE.Build.StartProfiles.Flow.Tests
 Atlas.IDE.Build.Tasks.Runner.Tests
+Atlas.IDE.Build.Tasks.TrustQueue.Tests
 Atlas.IDE.Editor.Completion.Providers.Expression.Tests
 Atlas.IDE.Editor.Signature.Tests
 Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.Tests

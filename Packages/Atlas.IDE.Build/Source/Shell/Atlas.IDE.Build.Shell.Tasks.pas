@@ -286,8 +286,22 @@ begin
   Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasBuildJobs, AJobs);
 end;
 
+/// <summary>ADone ohne das Ergebnis des Auftrags; nil ohne ADone.</summary>
+function JobDone(const ADone: TProc): TAtlasBuildJobDone;
+begin
+  Result := nil;
+  if Assigned(ADone) then
+  begin
+    Result :=
+      procedure(const AResult: TAtlasBuildJobResult)
+      begin
+        ADone();
+      end;
+  end;
+end;
+
 /// <summary>Neubau nach bestandener Prüfung über die Builds auf Auftrag (#261) der Build-Pipeline.</summary>
-function RebuildAfterTasks(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
+function RebuildAfterTasks(const AProject: TAtlasCompileProject; const ADone: TProc; out AReason: string): Boolean;
 var
   mJobs: IAtlasBuildJobs;
   mJob: TAtlasBuildJob;
@@ -310,7 +324,7 @@ begin
     mJob.Kind := TAtlasBuildJobKind.Check;
   end;
   // Auftraggeber '' wie ein Build des Benutzers: Tests nach dem Build und die übrigen Teilnehmer laufen mit.
-  Result := mJobs.Start(mJob, nil, AReason);
+  Result := mJobs.Start(mJob, JobDone(ADone), AReason);
 end;
 
 { TAtlasBuildShellTasks }

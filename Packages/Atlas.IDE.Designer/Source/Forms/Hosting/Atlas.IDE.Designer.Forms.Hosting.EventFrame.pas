@@ -547,18 +547,39 @@ begin
   end;
 end;
 
+/// <summary>Der Eintrag AIndex der Liste; ein neuer, wenn sie noch kürzer ist.</summary>
+function ItemFor(AList: TListView; AIndex: Integer): TListItem;
+begin
+  if AIndex < AList.Items.Count then
+  begin
+    Result := AList.Items[AIndex];
+  end
+  else
+  begin
+    Result := AList.Items.Add;
+  end;
+end;
+
+/// <summary>Dasselbe Ereignis derselben Komponente; Handler und Zeilenzahl dürfen abweichen.</summary>
+function SameEvent(const AOld, ANew: TAtlasEventRow): Boolean;
+begin
+  Result := (ANew.Component = AOld.Component) and (ANew.Event = AOld.Event);
+end;
+
 procedure TAtlasEventFrame.ShowRows(const ARows: TArray<TAtlasEventRow>; const AEvents: TArray<string>;
   const AFinding: TFunc<TAtlasEventRow, string>);
 var
-  mHeaders, mTexts, mJoined: TArray<string>;
+  mHeaders, mTexts, mJoined, mShown: TArray<string>;
   mItemRows: TArray<Integer>;
-  mInPlace: Boolean;
+  mInPlace, mSelected: Boolean;
+  mOld, mNew: TAtlasEventRow;
   mHeader, mIndex: Integer;
 begin
   FUpdating := True;
   FParts.List.Items.BeginUpdate;
   try
     FillEvents(AEvents);
+    mSelected := SelectedRow(mOld);
     FRows := ARows;
     FLastJump := -1;
     // Überschriften in der Reihenfolge ihres ersten Auftretens, darunter ihre Zeilen; in einem Durchlauf (#3431).
@@ -571,6 +592,9 @@ begin
       FParts.List.Items.Clear;
     end;
     FItemRows := mItemRows;
+    // Bricht AFinding die Schleife ab, baut der nächste Lauf neu auf, statt halb geänderte Einträge zu behalten.
+    mShown := FShown.ItemTexts;
+    FShown.ItemTexts := nil;
     mJoined := nil;
     SetLength(mJoined, Length(mItemRows));
     mHeader := 0;
@@ -586,16 +610,17 @@ begin
         mTexts := RowTexts(ARows[mItemRows[mIndex]], AFinding(ARows[mItemRows[mIndex]]));
       end;
       mJoined[mIndex] := string.Join(#9, mTexts);
-      if not mInPlace then
+      if not mInPlace or (mJoined[mIndex] <> mShown[mIndex]) then
       begin
-        SetItemTexts(FParts.List.Items.Add, mTexts);
-      end
-      else if mJoined[mIndex] <> FShown.ItemTexts[mIndex] then
-      begin
-        SetItemTexts(FParts.List.Items[mIndex], mTexts);
+        SetItemTexts(ItemFor(FParts.List, mIndex), mTexts);
       end;
     end;
     FShown.ItemTexts := mJoined;
+    // Steht an der Auswahl jetzt ein anderes Ereignis, fällt sie weg.
+    if mInPlace and mSelected and not (SelectedRow(mNew) and SameEvent(mOld, mNew)) then
+    begin
+      FParts.List.Selected := nil;
+    end;
   finally
     FParts.List.Items.EndUpdate;
     FUpdating := False;

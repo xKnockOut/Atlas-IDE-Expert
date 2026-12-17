@@ -68,14 +68,14 @@ type
   end;
 
   /// <summary>Namen je Datei für die Suche ohne Namensauflösung: Ein Eintrag gilt, solange der Text der Datei derselbe
-  /// ist (Prüfsumme und Länge). Sind es mehr als cMaxFiles Dateien, beginnt der Vorrat von vorn. Nicht threadsicher:
-  /// Ein Lauf nimmt den Vorrat aus dem Gedächtnis der Regeln (Take) und legt ihn danach zurück (Keep).</summary>
+  /// ist (Prüfsumme und Länge). Sind es mehr als cMaxFiles Dateien, beginnt der Vorrat von vorn. Threadsicher: Alle
+  /// Prüfthreads teilen einen Vorrat im Gedächtnis der Regeln (ICheckMemory.Shared, P-07); ausgewertet wird außerhalb
+  /// der Sperre, die Namensmengen ändern sich danach nicht mehr.</summary>
   TPublicMemberNames = class
   public const
     cMaxFiles = 8192;
-    /// <summary>Schlüssel und Fingerabdruck im Gedächtnis der Regeln.</summary>
+    /// <summary>Schlüssel im Gedächtnis der Regeln.</summary>
     cMemoryKey = 'unused-public-member:names';
-    cMemoryPrint = '1';
   private type
     TEntry = record
       Print: string;
@@ -83,7 +83,10 @@ type
     end;
     TBuild = reference to function(const AText: string): IPublicMemberNames;
   private
+    FLock: TObject;
     FFiles: TDictionary<string, TEntry>;
+    /// <summary>Die Namen zu AKey, wenn sie zu APrint gehören.</summary>
+    function Find(const AKey, APrint: string; out ANames: IPublicMemberNames): Boolean;
     function Shared(const AKey, AText: string; const ABuild: TBuild): IPublicMemberNames;
   public
     constructor Create;
@@ -122,6 +125,7 @@ implementation
 
 uses
   System.Hash,
+  Atlas.Text.Locked,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Dfm.FormModel,
@@ -223,34 +227,56 @@ end;
 constructor TPublicMemberNames.Create;
 begin
   inherited Create;
+  FLock := TAtlasSharedLock.New;
   FFiles := TDictionary<string, TEntry>.Create;
 end;
 
 destructor TPublicMemberNames.Destroy;
 begin
   FFiles.Free;
+  FLock.Free;
   inherited Destroy;
+end;
+
+function TPublicMemberNames.Find(const AKey, APrint: string; out ANames: IPublicMemberNames): Boolean;
+var
+  mEntry: TEntry;
+begin
+  ANames := nil;
+  System.TMonitor.Enter(FLock);
+  try
+    Result := FFiles.TryGetValue(AKey, mEntry) and (mEntry.Print = APrint);
+    if Result then
+    begin
+      ANames := mEntry.Names;
+    end;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
 end;
 
 function TPublicMemberNames.Shared(const AKey, AText: string; const ABuild: TBuild): IPublicMemberNames;
 var
   mEntry: TEntry;
-  mPrint: string;
 begin
-  mPrint := PrintOf(AText);
-  if FFiles.TryGetValue(AKey, mEntry) and (mEntry.Print = mPrint) then
+  mEntry.Print := PrintOf(AText);
+  if Find(AKey, mEntry.Print, Result) then
   begin
-    Result := mEntry.Names;
     Exit;
   end;
-  mEntry.Print := mPrint;
-  mEntry.Names := ABuild(AText);
-  Result := mEntry.Names;
-  if (FFiles.Count >= cMaxFiles) and not FFiles.ContainsKey(AKey) then
-  begin
-    FFiles.Clear;
+  // Außerhalb der Sperre: Werten zwei Threads dieselbe Datei zugleich aus, gilt die zuletzt abgelegte Menge.
+  Result := ABuild(AText);
+  mEntry.Names := Result;
+  System.TMonitor.Enter(FLock);
+  try
+    if (FFiles.Count >= cMaxFiles) and not FFiles.ContainsKey(AKey) then
+    begin
+      FFiles.Clear;
+    end;
+    FFiles.AddOrSetValue(AKey, mEntry);
+  finally
+    System.TMonitor.Exit(FLock);
   end;
-  FFiles.AddOrSetValue(AKey, mEntry);
 end;
 
 function TPublicMemberNames.Literals(const AFile, AText: string): IPublicMemberNames;
@@ -265,7 +291,7 @@ end;
 
 function TPublicMemberNames.Count: Integer;
 begin
-  Result := FFiles.Count;
+  Result := TTextLocked.CountMonitored<string, TEntry>(FLock, FFiles);
 end;
 
 { TPublicMemberRunNames }

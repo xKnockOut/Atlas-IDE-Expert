@@ -111,6 +111,7 @@
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Masks.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.SaveTrigger.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Trust.pas"/>
+        <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.TrustQueue.pas"/>
         <DCCReference Include="Source\Tasks\Hosting\Atlas.IDE.Build.Tasks.Hosting.OutputGroup.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.PreBuild.pas"/>
         <DCCReference Include="Source\Tasks\Atlas.IDE.Build.Tasks.Steps.pas"/>
