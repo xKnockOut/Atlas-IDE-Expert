@@ -32,6 +32,13 @@ type
     procedure FirstTakesActiveContribution;
     [Test]
     procedure DefaultRevokesServices;
+    /// <summary>Mit Registry nennt der Host deren Module und bekannte Module und reicht Subscribe mit ihr weiter.
+    /// </summary>
+    [Test]
+    procedure RegistryIsForwarded;
+    /// <summary>Schnellschalter, Sitzung und Projektdatei kommen von den Diensten.</summary>
+    [Test]
+    procedure TogglesSessionAndTeamFileAreAsked;
   end;
 
 implementation
@@ -39,8 +46,11 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.QuickToggles,
-  Atlas.Plugin.Settings.TeamFile;
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Core.Modules.Registry;
 
 type
   ISettingsHostProbe = interface
@@ -56,6 +66,36 @@ type
 function TSettingsHostProbe.Name: string;
 begin
   Result := 'probe';
+end;
+
+type
+  /// <summary>Modul, das nur seine Kennung nennt.</summary>
+  TSettingsHostModule = class(TInterfacedObject, IAtlasModule)
+  public
+    function Info: TAtlasModuleInfo;
+    procedure Start;
+    procedure Stop;
+    function IsActive: Boolean;
+  end;
+
+function TSettingsHostModule.Info: TAtlasModuleInfo;
+begin
+  Result := Default(TAtlasModuleInfo);
+  Result.Id := 'atlas.settings.probe';
+  Result.Name := 'Settings probe';
+end;
+
+procedure TSettingsHostModule.Start;
+begin
+end;
+
+procedure TSettingsHostModule.Stop;
+begin
+end;
+
+function TSettingsHostModule.IsActive: Boolean;
+begin
+  Result := False;
 end;
 
 /// <summary>Dienste, die feste Werte liefern; Befehle zählt ATarget mit.</summary>
@@ -214,6 +254,80 @@ begin
   Assert.IsTrue(TAtlasSettingsHost.ModuleOn('off'));
   Assert.AreEqual('', TAtlasSettingsHost.GlobalText);
   Assert.AreEqual(0, Integer(Length(TAtlasSettingsHost.Active(ISettingsHostProbe))));
+end;
+
+procedure TSettingsHostServicesTests.RegistryIsForwarded;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mServices: TAtlasSettingsServices;
+  mSubscribedTo: IAtlasModuleRegistry;
+  mChanged: Integer;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mRegistry.RegisterModule(TSettingsHostModule.Create);
+  mSubscribedTo := nil;
+  mChanged := 0;
+  mServices := Default(TAtlasSettingsServices);
+  mServices.Registry := mRegistry;
+  mServices.Subscribe :=
+    function(const ARegistry: IAtlasModuleRegistry; const AOnChange: TAtlasRegistryChangeProc): IAtlasRegistration
+    begin
+      mSubscribedTo := ARegistry;
+      AOnChange(Default(TAtlasRegistryChange));
+      Result := nil;
+    end;
+  TAtlasSettingsHost.Use(mServices);
+  Assert.AreSame(mRegistry, TAtlasSettingsHost.Registry);
+  TAtlasSettingsHost.Subscribe(
+    procedure(const AChange: TAtlasRegistryChange)
+    begin
+      Inc(mChanged);
+    end);
+  Assert.AreSame(mRegistry, mSubscribedTo, 'Subscribe erhält die Registry der Dienste');
+  Assert.AreEqual(1, mChanged, 'AOnChange kommt an');
+  Assert.AreEqual(1, Integer(Length(TAtlasSettingsHost.Modules)));
+  Assert.AreEqual('atlas.settings.probe', TAtlasSettingsHost.Modules[0].Info.Id);
+  Assert.AreEqual(1, Integer(Length(TAtlasSettingsHost.Known)));
+  Assert.AreEqual('atlas.settings.probe', TAtlasSettingsHost.Known[0].Info.Id);
+  // Ohne Subscribe-Dienst bleibt es bei nil, auch mit Registry.
+  mServices.Subscribe := nil;
+  TAtlasSettingsHost.Use(mServices);
+  mSubscribedTo := nil;
+  Assert.IsNull(TAtlasSettingsHost.Subscribe(nil));
+  Assert.IsNull(mSubscribedTo);
+end;
+
+procedure TSettingsHostServicesTests.TogglesSessionAndTeamFileAreAsked;
+var
+  mServices: TAtlasSettingsServices;
+begin
+  mServices := Default(TAtlasSettingsServices);
+  mServices.QuickToggles :=
+    function: TArray<TAtlasQuickToggle>
+    begin
+      SetLength(Result, 1);
+      Result[0] := Default(TAtlasQuickToggle);
+      Result[0].Key := 'editor.inlayHints';
+    end;
+  mServices.Session :=
+    function: TAtlasToggleSession
+    begin
+      Result := Default(TAtlasToggleSession);
+      Result.AllOff := True;
+    end;
+  mServices.ReadTeamFile :=
+    function(const AProject: string): TAtlasTeamSettings
+    begin
+      Result := Default(TAtlasTeamSettings);
+      Result.Project := AProject;
+      Result.FileName := ChangeFileExt(AProject, '.atlas');
+    end;
+  TAtlasSettingsHost.Use(mServices);
+  Assert.AreEqual(1, Integer(Length(TAtlasSettingsHost.QuickToggles)));
+  Assert.AreEqual('editor.inlayHints', TAtlasSettingsHost.QuickToggles[0].Key);
+  Assert.IsTrue(TAtlasSettingsHost.Session.AllOff);
+  Assert.AreEqual('C:\P\App.atlas', TAtlasSettingsHost.ReadTeamFile('C:\P\App.dproj').FileName);
+  Assert.AreEqual('C:\P\App.dproj', TAtlasSettingsHost.ReadTeamFile('C:\P\App.dproj').Project);
 end;
 
 initialization

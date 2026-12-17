@@ -1860,6 +1860,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Parts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Sections.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Services.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Experimental.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Nodes.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Tree.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Shell\Atlas.IDE.Tracker.Shell.QueryDialog.pas"/>
@@ -1900,6 +1901,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Shell.SettingsDialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Page.Sections.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Services.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Experimental.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Settings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Pages.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Page.Parts.Tests.pas"/>

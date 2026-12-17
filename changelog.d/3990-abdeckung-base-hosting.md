@@ -1,0 +1,2 @@
+﻿### Tests
+- Atlas.IDE.Base (Hosting): Fmt der Texttabellen, verschachtelte Typen und mehrzeilige (* *)-Kommentare in Peek, Weiterreichen von Registry, Schnellschaltern, Sitzung und Projektdatei in den Einstellungsdiensten, Abschnitte in Objekten und Typen ohne Mitglieder, Sammlungseinträge im Formular; neue FPC-Testunit für die Statuszeile der experimentellen Funktionen. Abdeckung des Bereichs 94,7 → 99,9 %, Untergrenze 92,6 → 97,9 % (Teil von #3990)

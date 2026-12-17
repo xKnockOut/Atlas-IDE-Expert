@@ -30,6 +30,18 @@ type
     procedure SingleLineTypeIsLeftAlone;
     [Test]
     procedure PlacesCarryCountAndMark;
+    /// <summary>Vor dem ersten Schlüsselwort ohne Mitglieder: unter dem Typkopf, eine Ebene tiefer.</summary>
+    [Test]
+    procedure AppendBeforeFirstKeywordWithoutMembers;
+    /// <summary>Unbekannte Wörter haben keinen Rang und werden nicht angelegt; Groß-/Kleinschreibung egal.</summary>
+    [Test]
+    procedure UnknownKeywordIsNotAdded;
+    /// <summary>Objekte (object) kennen kein strict.</summary>
+    [Test]
+    procedure ObjectHasNoStrictSections;
+    /// <summary>Typ ohne Mitglieder: Die neue Zeile ist eine Ebene tiefer als das Schlüsselwort.</summary>
+    [Test]
+    procedure AddToTypeWithoutMembers;
   end;
 
 implementation
@@ -71,8 +83,14 @@ const
     '      end;'#13#10 +                                     // 20
     '  end;'#13#10 +                                         // 21
     '  TKurz = class private F: Integer; end;'#13#10 +       // 22
-    'implementation'#13#10 +                                 // 23
-    'end.';                                                  // 24
+    '  TAlt = object'#13#10 +                                // 23
+    '    procedure Run;'#13#10 +                             // 24
+    '  end;'#13#10 +                                         // 25
+    '  TLeer = class'#13#10 +                                // 26
+    '  public'#13#10 +                                       // 27
+    '  end;'#13#10 +                                         // 28
+    'implementation'#13#10 +                                 // 29
+    'end.';                                                  // 30
 
 function Lines: TArray<string>;
 begin
@@ -199,6 +217,30 @@ begin
   Assert.AreEqual('◆', mCrumb.Places[2].Mark);
   Assert.AreEqual('TKunde', Nodes[mCrumb.SectionType].Name);
   Assert.AreEqual(-1, mCrumbs[0].SectionType);
+end;
+
+procedure TAtlasSectionEditTests.AppendBeforeFirstKeywordWithoutMembers;
+begin
+  // TKunde hat vor private keine Mitglieder.
+  Assert.AreEqual('4:    @4,4', Appended(5, -1));
+end;
+
+procedure TAtlasSectionEditTests.UnknownKeywordIsNotAdded;
+begin
+  Assert.AreEqual(-1, TAtlasSectionEditor.Rank('internal'));
+  Assert.AreEqual(4, TAtlasSectionEditor.Rank('PUBLIC'));
+  Assert.AreEqual('-', Added(5, 'internal'));
+end;
+
+procedure TAtlasSectionEditTests.ObjectHasNoStrictSections;
+begin
+  Assert.AreEqual('private,protected,public,published',
+    string.Join(',', TAtlasSectionEditor.Missing(Nodes, PlaceAt(24, 4))));
+end;
+
+procedure TAtlasSectionEditTests.AddToTypeWithoutMembers;
+begin
+  Assert.AreEqual('27:  private|    @28,4', Added(27, 'private'));
 end;
 
 initialization

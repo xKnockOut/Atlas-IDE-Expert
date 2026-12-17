@@ -15,6 +15,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FmtInsertsValues;
   end;
 
 implementation
@@ -75,6 +78,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasPopupStringsTests.FmtInsertsValues;
+begin
+  AssertInBothLanguages('LOC 80 (Grenze 60)', 'LOC 80 (limit 60)',
+    function: string
+    begin
+      Result := TAtlasPopupStrings.Fmt(TAtlasPopupTextId.MetricsLimit, ['LOC 80', 60]);
+    end);
 end;
 
 initialization

@@ -15,6 +15,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FmtInsertsValues;
   end;
 
 implementation
@@ -75,6 +78,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasPeekStringsTests.FmtInsertsValues;
+begin
+  AssertInBothLanguages('Referenzen auf TBar.Add (3)', 'References to TBar.Add (3)',
+    function: string
+    begin
+      Result := TAtlasPeekStrings.Fmt(TAtlasPeekTextId.TitleReferences, ['TBar.Add', 3]);
+    end);
 end;
 
 initialization

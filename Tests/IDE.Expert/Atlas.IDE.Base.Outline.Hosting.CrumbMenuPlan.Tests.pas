@@ -20,6 +20,13 @@ type
     procedure PathOfAllCrumbs;
     [Test]
     procedure ComponentOfFieldAndHandler;
+    /// <summary>Ereignisse in Einträgen einer Sammlung (item … end&gt;) gehören keiner Komponente; danach zählt
+    /// wieder die Komponente um die Sammlung.</summary>
+    [Test]
+    procedure CollectionItemsHaveNoComponent;
+    /// <summary>Endet die Datei vor dem Semikolon des Kopfs, gilt der Text bis dahin.</summary>
+    [Test]
+    procedure SignatureUpToEndOfFile;
   end;
 
 implementation
@@ -149,6 +156,30 @@ begin
   Assert.AreEqual('Kunde', TAtlasCrumbMenu.ComponentOf(cForm, 'FormCreate'), 'Ereignis des Formulars');
   Assert.AreEqual('', TAtlasCrumbMenu.ComponentOf(cForm, 'Laden'));
   Assert.AreEqual('', TAtlasCrumbMenu.ComponentOf(cForm, 'Speichern'), 'Wert einer Eigenschaft');
+end;
+
+procedure TAtlasCrumbMenuTests.CollectionItemsHaveNoComponent;
+const
+  cGrid =
+    'object Kunde: TKunde'#13#10 +
+    '  object Grid: TDBGrid'#13#10 +
+    '    Columns = <'#13#10 +
+    '      item'#13#10 +
+    '        OnTitleClick = SpalteClick'#13#10 +
+    '      end>'#13#10 +
+    '    OnDblClick = GridDblClick'#13#10 +
+    '  end'#13#10 +
+    'end';
+begin
+  Assert.AreEqual('', TAtlasCrumbMenu.ComponentOf(cGrid, 'SpalteClick'));
+  Assert.AreEqual('Grid', TAtlasCrumbMenu.ComponentOf(cGrid, 'GridDblClick'));
+end;
+
+procedure TAtlasCrumbMenuTests.SignatureUpToEndOfFile;
+begin
+  // Nur die Zeilen bis zum Kopf von TKunde.Laden: Die Klammer ist noch offen.
+  Assert.AreEqual('procedure TKunde.Laden(const AName: string;',
+    TAtlasCrumbMenu.SignatureOf(Nodes, Copy(Lines, 0, 13), NodeNamed('Laden')));
 end;
 
 initialization
