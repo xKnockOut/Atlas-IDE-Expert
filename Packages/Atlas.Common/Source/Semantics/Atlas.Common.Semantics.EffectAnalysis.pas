@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Semantics.EffectAnalysis;
-
-// Wirkungen einer Routine (#3928), auch über mehrere Aufrufebenen: blockierende Aufrufe (Datei, Netz, Prozess,
-// Warten), Zugriff auf VCL bzw. FMX und gestartete Threads. Wie „Kann auslösen“ (#2598, RaiseAnalysis) und die
-// Aufrufketten von blocking-call-in-main-thread (#3635), nur vorwärts: von der Routine zu dem, was sie aufruft.
-// - Je Rumpf: jeder Aufruf, genau aufgelöst über TNameResolver. Ein Aufruf mit Quelltext außerhalb der Bibliothek
-//   wird in der Breite bis ASource.Depth verfolgt (der erste Weg ist der kürzeste); ein Aufruf der Bibliothek bzw.
-//   ohne Auflösung wird nach Typ und Name eingeordnet (TKnownEffects, z. B. TFile.*, Sleep, TTask.Run). Der Typ ist
-//   der des aufgelösten Symbols, sonst der Name vor dem Punkt (TFile.ReadAllText ohne indizierte RTL).
-// - VCL-Zugriff: ein aufgerufenes oder gelesenes Mitglied (FLabel.Caption) aus einer Unit Vcl.* bzw. FMX.*.
-// - Threads: die Tabelle und Konstruktoren von TThread-Nachfahren.
-// - Code in anonymen Methoden zählt nicht: TTask.Run(procedure …) läuft nicht im Aufrufer.
-// - Aufrufe über virtual bzw. ein Interface und Methodenzeiger werden nicht geraten, sondern gezählt.
-// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated. Was je Rumpf gefunden wurde, hält
-//   TEffectCache je Routine, Dateiinhalt und Indexstand.
+﻿/// <summary>Sammelt die Wirkungen einer Routine über mehrere Aufrufebenen: blockierende Aufrufe, VCL- bzw. FMX-Zugriff
+/// und Threads.</summary>
+/// <remarks>
+/// Wirkungen einer Routine (#3928), auch über mehrere Aufrufebenen: blockierende Aufrufe (Datei, Netz, Prozess,
+/// Warten), Zugriff auf VCL bzw. FMX und gestartete Threads. Wie „Kann auslösen“ (#2598, RaiseAnalysis) und die
+/// Aufrufketten von blocking-call-in-main-thread (#3635), nur vorwärts: von der Routine zu dem, was sie aufruft.
+/// - Je Rumpf: jeder Aufruf, genau aufgelöst über TNameResolver. Ein Aufruf mit Quelltext außerhalb der Bibliothek
+///   wird in der Breite bis ASource.Depth verfolgt (der erste Weg ist der kürzeste); ein Aufruf der Bibliothek bzw.
+///   ohne Auflösung wird nach Typ und Name eingeordnet (TKnownEffects, z. B. TFile.*, Sleep, TTask.Run). Der Typ ist
+///   der des aufgelösten Symbols, sonst der Name vor dem Punkt (TFile.ReadAllText ohne indizierte RTL).
+/// - VCL-Zugriff: ein aufgerufenes oder gelesenes Mitglied (FLabel.Caption) aus einer Unit Vcl.* bzw. FMX.*.
+/// - Threads: die Tabelle und Konstruktoren von TThread-Nachfahren.
+/// - Code in anonymen Methoden zählt nicht: TTask.Run(procedure …) läuft nicht im Aufrufer.
+/// - Aufrufe über virtual bzw. ein Interface und Methodenzeiger werden nicht geraten, sondern gezählt.
+/// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated. Was je Rumpf gefunden wurde, hält
+///   TEffectCache je Routine, Dateiinhalt und Indexstand.</remarks>
+unit Atlas.Common.Semantics.EffectAnalysis;
 
 interface
 

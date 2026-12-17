@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Semantics.FreeRoutineMembers;
-
-// Mitglied einer Klasse ohne Objekt in einer freien Routine (#2309, wie E2003): Eine Routine ohne Klasse vor dem
-// Namen hat kein Self; "List.OnSelectItem := ListSelectItem;" in "procedure CreateList(AFrame: TFrame)" meint
-// "AFrame.ListSelectItem". Delphi meldet E2003 (nicht deklarierter Bezeichner).
-// Gesucht wird der erste Name einer Kette in den Anweisungen freier Routinen (auch lokaler Routinen darin), der
-// - ein Mitglied (Methode, Feld, Property) einer Klasse, eines Records oder object-Typs dieser Datei benennt,
-// - nicht auf Unit-Ebene dieser Datei deklariert ist (Typ, Konstante, Variable, Routine),
-// - nicht lokal ist (Parameter, Variablen, Inline-Variablen, Ausnahmevariablen, lokale Routinen) und
-// - sich auch über den Index nicht auflösen lässt (Unit aus uses, System).
-// Ist der Index unvollständig (System oder eine Unit aus uses fehlt, etwa ohne RTL in Cloud und CI), könnte eine
-// fehlende Unit eine gleichnamige freie Routine deklarieren (Trim, Format). Dann zählt nur eine Methode, die als
-// Wert steht (rechts einer Zuweisung oder als Argument): Eine freie Routine gleichen Namens dort ist selten.
-// with-Blöcke, Assembler, anonyme Methoden, Intrinsics und Init/Done in New(P, Init)/Dispose(P, Done) bleiben
-// außen vor. Hat die Routine einen Parameter vom Typ der Klasse, nennt der Eintrag ihn (AFrame.ListSelectItem).
+﻿/// <summary>Findet Klassenmitglieder ohne Objekt in freien Routinen (wie E2003) und das gemeinte Objekt.</summary>
+/// <remarks>
+/// Mitglied einer Klasse ohne Objekt in einer freien Routine (#2309, wie E2003): Eine Routine ohne Klasse vor dem
+/// Namen hat kein Self; "List.OnSelectItem := ListSelectItem;" in "procedure CreateList(AFrame: TFrame)" meint
+/// "AFrame.ListSelectItem". Delphi meldet E2003 (nicht deklarierter Bezeichner).
+/// Gesucht wird der erste Name einer Kette in den Anweisungen freier Routinen (auch lokaler Routinen darin), der
+/// - ein Mitglied (Methode, Feld, Property) einer Klasse, eines Records oder object-Typs dieser Datei benennt,
+/// - nicht auf Unit-Ebene dieser Datei deklariert ist (Typ, Konstante, Variable, Routine),
+/// - nicht lokal ist (Parameter, Variablen, Inline-Variablen, Ausnahmevariablen, lokale Routinen) und
+/// - sich auch über den Index nicht auflösen lässt (Unit aus uses, System).
+/// Ist der Index unvollständig (System oder eine Unit aus uses fehlt, etwa ohne RTL in Cloud und CI), könnte eine
+/// fehlende Unit eine gleichnamige freie Routine deklarieren (Trim, Format). Dann zählt nur eine Methode, die als
+/// Wert steht (rechts einer Zuweisung oder als Argument): Eine freie Routine gleichen Namens dort ist selten.
+/// with-Blöcke, Assembler, anonyme Methoden, Intrinsics und Init/Done in New(P, Init)/Dispose(P, Done) bleiben
+/// außen vor. Hat die Routine einen Parameter vom Typ der Klasse, nennt der Eintrag ihn
+/// (AFrame.ListSelectItem).</remarks>
+unit Atlas.Common.Semantics.FreeRoutineMembers;
 
 interface
 

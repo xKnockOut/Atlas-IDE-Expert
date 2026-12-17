@@ -1,18 +1,19 @@
-﻿unit Atlas.Common.Semantics.ClassBodies;
-
-// Rümpfe der Klassenvervollständigung (#1834), gemeinsam für TClassCompletion
-// und TMethodOrder:
-// - TTypeShape liest aus dem Typ, was die Rümpfe brauchen: Vorfahr, Felder,
-//   Properties mit read/write und die Kurzbeschreibung der Summary (Form summary).
-// - RankOf ordnet eine Methode in eine Gruppe (#1836): Lebenszyklus
-//   (class constructor, class destructor, constructor, destructor,
-//   AfterConstruction, BeforeDestruction), Zugriffsmethoden der Properties als
-//   Paar in Reihenfolge der Properties, überschriebene, übrige.
-// - StubLines füllt einen neuen Rumpf vor (#1837): inherited bei override,
-//   Konstruktor und Destruktor, Result := FName bzw. FName := AValue bei
-//   Getter und Setter mit eindeutigem Feld.
-// - Wrapped setzt den Kommentar über den Abschnitt eines Typs in der eingestellten Form (#1835).
-// Die Einstellungen kommen über TClassBodyOptions (classCompletion.*).
+﻿/// <summary>Rümpfe der Klassenvervollständigung, gemeinsam für TClassCompletion und TMethodOrder.</summary>
+/// <remarks>
+/// Rümpfe der Klassenvervollständigung (#1834), gemeinsam für TClassCompletion
+/// und TMethodOrder:
+/// - TTypeShape liest aus dem Typ, was die Rümpfe brauchen: Vorfahr, Felder,
+///   Properties mit read/write und die Kurzbeschreibung der Summary (Form summary).
+/// - RankOf ordnet eine Methode in eine Gruppe (#1836): Lebenszyklus
+///   (class constructor, class destructor, constructor, destructor,
+///   AfterConstruction, BeforeDestruction), Zugriffsmethoden der Properties als
+///   Paar in Reihenfolge der Properties, überschriebene, übrige.
+/// - StubLines füllt einen neuen Rumpf vor (#1837): inherited bei override,
+///   Konstruktor und Destruktor, Result := FName bzw. FName := AValue bei
+///   Getter und Setter mit eindeutigem Feld.
+/// - Wrapped setzt den Kommentar über den Abschnitt eines Typs in der eingestellten Form (#1835).
+/// Die Einstellungen kommen über TClassBodyOptions (classCompletion.*).</remarks>
+unit Atlas.Common.Semantics.ClassBodies;
 
 interface
 
@@ -37,6 +38,8 @@ type
     Indent: string;
     /// <summary>brace, vorbefüllt, Lebenszyklus zuerst, Leerzeilen angleichen, zwei Leerzeichen.</summary>
     class function Default: TClassBodyOptions; static;
+    /// <summary>Optionen aus den Einstellungen der Klassenvervollständigung und dem Format AStyle (Zeilenlänge,
+    /// Einrückung); ein leerer Datensatz (TypeComment = '') zählt als Vorgabe.</summary>
     class function FromSettings(const ASettings: TClassCompletionSettings;
       const AStyle: TFormatStyle): TClassBodyOptions; static;
   end;
@@ -81,6 +84,8 @@ type
     // Typname klein -> Typ und Mitglieder.
     FEntries: TDictionary<string, TEntry>;
   public
+    /// <summary>Liest die Formen aller Typen von AUnit in einem Durchlauf über die Symbole; ALines sind die Zeilen
+    /// ihrer Datei.</summary>
     constructor Create(const AUnit: TUnitIndex; const ALines: TArray<string>);
     destructor Destroy; override;
     /// <summary>Wie TTypeShape.Read(AUnit, ALines, ATypeName).</summary>

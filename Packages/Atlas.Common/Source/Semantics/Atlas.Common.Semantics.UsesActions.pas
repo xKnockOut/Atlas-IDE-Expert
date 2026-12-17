@@ -1,43 +1,45 @@
-﻿unit Atlas.Common.Semantics.UsesActions;
-
-// uses-Aktionen (#284), ohne Protokollbezug: ungenutzte Units entfernen,
-// Units ins implementation-uses verschieben und fehlende Units vorschlagen.
-//
-// - Eine Unit gilt als benutzt, wenn ein Bezeichner außerhalb der uses-Listen
-//   einem ihrer interface-Symbole (auch Mitgliedern) oder dem letzten Teil
-//   ihres Namens gleicht. Das ist großzügig: lieber eine Unit stehen lassen
-//   als eine benötigte entfernen.
-// - Mit einer Nutzung aus der Namensauflösung (TUsesResolution, #1925) zählt
-//   ein aufgelöster Bezeichner nur für die Unit seiner Deklaration, und nur,
-//   wenn er sie im uses braucht (Unit-Ebene, Enum-Wert, Helper). Für die
-//   übrigen bleibt der Namensvergleich, aber vor einem Punkt nur mit den
-//   Namen auf Unit-Ebene und dahinter nur mit Mitgliedern von Helpern:
-//   Mitglieder einer Klasse erreicht man ohne deren Unit im uses.
-// - Nie entfernt werden Units, die der Index nicht kennt, Units mit
-//   initialization/finalization (Registrierungen, Treiber, Testfixtures),
-//   Units aus "usesKeep" und Einträge in Listen mit {$IFDEF} oder Kommentaren.
-// - Verschoben wird eine interface-Unit, deren Symbole nur im implementation-
-//   Teil vorkommen, sofern das implementation-uses schlicht ist.
-// - Entries (#621) nennt je Eintrag, warum er im Editor auffällt: ungenutzt
-//   (abgeblendet), ungenutzt, aber wegen initialization oder "usesKeep"
-//   behalten, oder nur in der implementation gebraucht. Inaktive Zweige der
-//   bedingten Kompilierung zählen dabei nicht, so werden auch Listen mit
-//   {$IFDEF} geprüft. RemoveEntries streicht einzelne Einträge auch dort.
-// - InterfaceUsages (#896) nennt die Stellen im interface-Teil, wegen derer
-//   eine Unit im interface-uses stehen muss, mit derselben großzügigen
-//   Namensprüfung wie MovableUnits. Leer heißt: Sie kann ins
-//   implementation-uses, z. B. um einen Unit-Zyklus aufzulösen.
-// - NamesUsed (#1921) sagt je Name, ob die Datei ihn außerhalb der uses-Listen
-//   nennt, mit derselben großzügigen Namensprüfung; der Hover über einem
-//   Unit-Namen zeigt damit die benutzten Typen der Unit zuerst.
-// - DeclaredNames (#3445) liefert TUsesRewrite.DeclaredOf aus dem Index: Beim
-//   Sortieren bleibt so die Unit hinten, aus der Delphi einen gleichnamigen
-//   Bezeichner nimmt.
-// - MoveChangesResolution (#3447) sagt, ob das Verschieben zwischen interface-
-//   und implementation-uses ändert, welche Unit einen gleichnamigen Bezeichner
-//   ohne Punkt davor liefert: Im implementation-Teil sucht Delphi zuerst im
-//   implementation-uses (von hinten nach vorn), dann im interface-uses; die
-//   verschobene Unit steht danach am Ende der anderen Liste.
+﻿/// <summary>uses-Aktionen: ungenutzte Units entfernen, ins implementation-uses verschieben, fehlende
+/// vorschlagen.</summary>
+/// <remarks>
+/// uses-Aktionen (#284), ohne Protokollbezug: ungenutzte Units entfernen,
+/// Units ins implementation-uses verschieben und fehlende Units vorschlagen.
+///
+/// - Eine Unit gilt als benutzt, wenn ein Bezeichner außerhalb der uses-Listen
+///   einem ihrer interface-Symbole (auch Mitgliedern) oder dem letzten Teil
+///   ihres Namens gleicht. Das ist großzügig: lieber eine Unit stehen lassen
+///   als eine benötigte entfernen.
+/// - Mit einer Nutzung aus der Namensauflösung (TUsesResolution, #1925) zählt
+///   ein aufgelöster Bezeichner nur für die Unit seiner Deklaration, und nur,
+///   wenn er sie im uses braucht (Unit-Ebene, Enum-Wert, Helper). Für die
+///   übrigen bleibt der Namensvergleich, aber vor einem Punkt nur mit den
+///   Namen auf Unit-Ebene und dahinter nur mit Mitgliedern von Helpern:
+///   Mitglieder einer Klasse erreicht man ohne deren Unit im uses.
+/// - Nie entfernt werden Units, die der Index nicht kennt, Units mit
+///   initialization/finalization (Registrierungen, Treiber, Testfixtures),
+///   Units aus "usesKeep" und Einträge in Listen mit {$IFDEF} oder Kommentaren.
+/// - Verschoben wird eine interface-Unit, deren Symbole nur im implementation-
+///   Teil vorkommen, sofern das implementation-uses schlicht ist.
+/// - Entries (#621) nennt je Eintrag, warum er im Editor auffällt: ungenutzt
+///   (abgeblendet), ungenutzt, aber wegen initialization oder "usesKeep"
+///   behalten, oder nur in der implementation gebraucht. Inaktive Zweige der
+///   bedingten Kompilierung zählen dabei nicht, so werden auch Listen mit
+///   {$IFDEF} geprüft. RemoveEntries streicht einzelne Einträge auch dort.
+/// - InterfaceUsages (#896) nennt die Stellen im interface-Teil, wegen derer
+///   eine Unit im interface-uses stehen muss, mit derselben großzügigen
+///   Namensprüfung wie MovableUnits. Leer heißt: Sie kann ins
+///   implementation-uses, z. B. um einen Unit-Zyklus aufzulösen.
+/// - NamesUsed (#1921) sagt je Name, ob die Datei ihn außerhalb der uses-Listen
+///   nennt, mit derselben großzügigen Namensprüfung; der Hover über einem
+///   Unit-Namen zeigt damit die benutzten Typen der Unit zuerst.
+/// - DeclaredNames (#3445) liefert TUsesRewrite.DeclaredOf aus dem Index: Beim
+///   Sortieren bleibt so die Unit hinten, aus der Delphi einen gleichnamigen
+///   Bezeichner nimmt.
+/// - MoveChangesResolution (#3447) sagt, ob das Verschieben zwischen interface-
+///   und implementation-uses ändert, welche Unit einen gleichnamigen Bezeichner
+///   ohne Punkt davor liefert: Im implementation-Teil sucht Delphi zuerst im
+///   implementation-uses (von hinten nach vorn), dann im interface-uses; die
+///   verschobene Unit steht danach am Ende der anderen Liste.</remarks>
+unit Atlas.Common.Semantics.UsesActions;
 
 interface
 

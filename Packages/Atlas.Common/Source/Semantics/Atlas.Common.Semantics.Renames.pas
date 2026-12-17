@@ -1,22 +1,23 @@
-﻿unit Atlas.Common.Semantics.Renames;
-
-// Umbenennen im ganzen Projekt (textDocument/prepareRename und
-// textDocument/rename, #30). Grundlage ist die Referenzsuche samt .dfm.
-// Umbenannt werden nur Symbole, die im Projekt oder in geöffneten Dokumenten
-// deklariert sind; RTL, VCL und andere Bibliotheken bleiben unangetastet.
-// Bei Komponenten eines Formulars werden automatisch benannte Ereignis-Handler
-// (Button1Click) mit umbenannt (#45).
-// Betrifft das Umbenennen ein binär gespeichertes Formular, bricht es ab (#121):
-// Die Positionen stammen aus der umgewandelten Textform und passen nicht zur Datei.
-// Geändert werden nur sichere Stellen (#1119) und solche in inaktiven Zweigen,
-// die eindeutig auf das Symbol auflösen. Die übrigen erschlossenen Stellen
-// nennt die Antwort im Feld atlasUnchanged, damit der Editor sie zum Prüfen zeigt.
-// Beim Umbenennen eines Typs wandert der Typkommentar über seinen Rümpfen
-// ({ TKunde }, // TKunde, {$REGION 'TKunde'}) mit (#1838).
-// Ein Parameter wird in beiden Köpfen seiner Routine und im Rumpf umbenannt,
-// von jedem Kopf und jeder Verwendung aus (#2425).
-// Namen in ///-Blöcken (param, paramref, cref) ziehen mit (#2424,
-// Atlas.Common.Semantics.RenameDocs).
+﻿/// <summary>Umbenennen im ganzen Projekt auf Grundlage der Referenzsuche.</summary>
+/// <remarks>
+/// Umbenennen im ganzen Projekt (textDocument/prepareRename und
+/// textDocument/rename, #30). Grundlage ist die Referenzsuche samt .dfm.
+/// Umbenannt werden nur Symbole, die im Projekt oder in geöffneten Dokumenten
+/// deklariert sind; RTL, VCL und andere Bibliotheken bleiben unangetastet.
+/// Bei Komponenten eines Formulars werden automatisch benannte Ereignis-Handler
+/// (Button1Click) mit umbenannt (#45).
+/// Betrifft das Umbenennen ein binär gespeichertes Formular, bricht es ab (#121):
+/// Die Positionen stammen aus der umgewandelten Textform und passen nicht zur Datei.
+/// Geändert werden nur sichere Stellen (#1119) und solche in inaktiven Zweigen,
+/// die eindeutig auf das Symbol auflösen. Die übrigen erschlossenen Stellen
+/// nennt die Antwort im Feld atlasUnchanged, damit der Editor sie zum Prüfen zeigt.
+/// Beim Umbenennen eines Typs wandert der Typkommentar über seinen Rümpfen
+/// ({ TKunde }, // TKunde, {$REGION 'TKunde'}) mit (#1838).
+/// Ein Parameter wird in beiden Köpfen seiner Routine und im Rumpf umbenannt,
+/// von jedem Kopf und jeder Verwendung aus (#2425).
+/// Namen in ///-Blöcken (param, paramref, cref) ziehen mit (#2424,
+/// Atlas.Common.Semantics.RenameDocs).</remarks>
+unit Atlas.Common.Semantics.Renames;
 
 interface
 
@@ -62,6 +63,8 @@ type
     TypeComments: Boolean;
     /// <summary>ANewName mit Handlern und Typkommentaren, ohne Abbruch, nur sichere Stellen.</summary>
     class function Create(const ANewName: string): TRenameRequest; overload; static;
+    /// <summary>Anfrage mit neuem Namen, Handler-Anpassung, Einstufung nach ASettings und Abbruch (darf nil sein);
+    /// Typkommentare werden mit umbenannt.</summary>
     class function Create(const ANewName: string; ARenameHandlers: Boolean; const ASettings: TReferenceSettings;
       const ACancellation: IJsonRpcCancellationToken): TRenameRequest; overload; static;
   end;
@@ -83,22 +86,34 @@ type
     FRenameHandlers: Boolean;
     FSettingsFor: TReferenceSettingsProvider;
     FTypeCommentsFor: TRenameTypeCommentsFunc;
+    /// <summary>Projektdateien vom Anbieter; leer ohne Anbieter.</summary>
     function ProjectFiles: TArray<string>;
+    /// <summary>textDocument/prepareRename: Bereich und Platzhalter des Namens an der Stelle; null bei unbekanntem
+    /// Dokument. Ist er nicht umbenennbar, EJsonRpcError mit dem Grund für den Editor.</summary>
     function HandlePrepare(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>textDocument/rename: WorkspaceEdit (changes) mit allen Stellen, dazu atlasUnchanged mit erschlossenen,
+    /// nicht geänderten Stellen; null bei unbekanntem Dokument.</summary>
     function HandleRename(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Einstellungen references.* für AUri (SettingsFor oder Vorgaben).</summary>
     function SettingsOf(const AUri: string): TReferenceSettings;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
     /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; threadsicher.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Dienst über Dokumentspeicher, Index, Leser und Projektdateien; AEnsureUnit lädt fehlende Units nach
+    /// (nil: nur der Index). Handler werden mit umbenannt.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider); overload;
+    /// <summary>Meldet prepareRename und rename als nebenläufige Anfragen an ADispatcher an.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    /// <summary>renameProvider für die Server-Fähigkeiten: {"prepareProvider": true}; der Aufrufer übernimmt das
+    /// Objekt.</summary>
     class function Capability: TJSONObject; static;
     /// <summary>Prüft, ob das Symbol an APosition umbenannt werden darf; AFiles sind die eigenen Dateien.</summary>
     class function Check(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
@@ -122,6 +137,7 @@ type
     /// <summary>Wie oben mit TRenameRequest.Create(ANewName).</summary>
     class function Edits(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const ASearch: TReferenceSearch; const ANewName: string): TArray<TRenameEdit>; overload; static;
+    /// <summary>Unit-Namespaces des Projekts für die Namensauflösung; threadsicher gelesen und ersetzt.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
     /// <summary>Einstellungen references.* je Datei; nicht gesetzt: Vorgaben.</summary>
     property SettingsFor: TReferenceSettingsProvider read FSettingsFor write FSettingsFor;

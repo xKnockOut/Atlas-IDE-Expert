@@ -1,29 +1,31 @@
-﻿unit Atlas.Common.Semantics.ReferenceConfidence;
-
-// Treffersicherheit der Verwendungen (#1119). Eine Stelle, deren Name passt,
-// ist
-// - sicher, wenn der Namensauflöser sie eindeutig dem gesuchten Symbol
-//   zuordnet (wie bisher),
-// - erschlossen mit Grund, wenn sie das Symbol meinen kann:
-//   - interface: Aufruf über ein Interface, das die Klasse des Symbols umsetzt,
-//   - virtual: Aufruf der Methode eines Vorfahren, die das Symbol überschreibt,
-//   - ambiguous: Überladung nicht eindeutig, das Symbol ist einer der gleich
-//     guten Kandidaten (TNameResolver.ResolveAll, #263); wählt der Auflöser
-//     es trotzdem, gilt die Stelle als Matched,
-//   - unresolved: gleicher Name, aber nichts auflösbar (with, Ausdruck mit
-//     unbekanntem Typ),
-//   - inactiveBranch: Stelle in einem {$IFDEF}-Zweig, der unter den aktiven
-//     Symbolen nicht gilt (#476); löst sie trotzdem auf das Symbol auf,
-//     gilt sie als Matched,
-//   - text: der Name als ganzes String-Literal (nur mit references.textMatches).
-// Umbenennen ändert sichere und Matched-Stellen, also dieselben wie vor #1119.
-// Ohne references.inferred bleibt alles wie vor #1119: nur sichere Treffer,
-// auch aus inaktiven Zweigen (die Token-Liste jedes Baums enthält alle Zweige).
-// Namen in Routinenköpfen (procedure TBasis.Speichern) und Parameternamen
-// darin deklarieren und rufen nicht auf; sie werden nie erschlossen (#2425).
-// Erschlossene Treffer entstehen nur für das gesuchte Symbol; teure Schritte
-// (ResolveAll, Nachfahren im Index) laufen nur für Stellen, die nicht sicher
-// sind, die Nachfahren je Typ einmal.
+﻿/// <summary>Treffersicherheit der Verwendungen: sicher aufgelöst oder mit Grund erschlossen (Interface, virtual,
+/// mehrdeutig, unaufgelöst, inaktiver Zweig).</summary>
+/// <remarks>
+/// Treffersicherheit der Verwendungen (#1119). Eine Stelle, deren Name passt,
+/// ist
+/// - sicher, wenn der Namensauflöser sie eindeutig dem gesuchten Symbol
+///   zuordnet (wie bisher),
+/// - erschlossen mit Grund, wenn sie das Symbol meinen kann:
+///   - interface: Aufruf über ein Interface, das die Klasse des Symbols umsetzt,
+///   - virtual: Aufruf der Methode eines Vorfahren, die das Symbol überschreibt,
+///   - ambiguous: Überladung nicht eindeutig, das Symbol ist einer der gleich
+///     guten Kandidaten (TNameResolver.ResolveAll, #263); wählt der Auflöser
+///     es trotzdem, gilt die Stelle als Matched,
+///   - unresolved: gleicher Name, aber nichts auflösbar (with, Ausdruck mit
+///     unbekanntem Typ),
+///   - inactiveBranch: Stelle in einem {$IFDEF}-Zweig, der unter den aktiven
+///     Symbolen nicht gilt (#476); löst sie trotzdem auf das Symbol auf,
+///     gilt sie als Matched,
+///   - text: der Name als ganzes String-Literal (nur mit references.textMatches).
+/// Umbenennen ändert sichere und Matched-Stellen, also dieselben wie vor #1119.
+/// Ohne references.inferred bleibt alles wie vor #1119: nur sichere Treffer,
+/// auch aus inaktiven Zweigen (die Token-Liste jedes Baums enthält alle Zweige).
+/// Namen in Routinenköpfen (procedure TBasis.Speichern) und Parameternamen
+/// darin deklarieren und rufen nicht auf; sie werden nie erschlossen (#2425).
+/// Erschlossene Treffer entstehen nur für das gesuchte Symbol; teure Schritte
+/// (ResolveAll, Nachfahren im Index) laufen nur für Stellen, die nicht sicher
+/// sind, die Nachfahren je Typ einmal.</remarks>
+unit Atlas.Common.Semantics.ReferenceConfidence;
 
 interface
 
@@ -57,9 +59,13 @@ type
     Matched: Boolean;
     /// <summary>Gründe interface und virtual: Umsetzungen, die der Aufruf erreichen kann (#1122); sonst 0.</summary>
     Implementations: Integer;
+    /// <summary>Sichere Stelle ohne Grund, vom Auflöser gewählt.</summary>
     class function Sure: TReferenceConfidence; static;
+    /// <summary>Erschlossene Stelle mit Grund AReason und Erklärung ADetail; AMatched: der Auflöser wählt das
+    /// Symbol.</summary>
     class function Inferred(AReason: TReferenceReason; const ADetail: string;
       AMatched: Boolean): TReferenceConfidence; static;
+    /// <summary>Ist die Stelle sicher (Level Sure)?</summary>
     function IsSure: Boolean;
     /// <summary>Umbenennen ändert die Stelle: sicher oder Matched (so viel wie vor #1119).</summary>
     function Renameable: Boolean;
@@ -93,18 +99,29 @@ type
     FName: string;
     FSettings: TReferenceSettings;
     FDescendants: TDictionary<string, TArray<TSymbolLocation>>;
+    /// <summary>Alle Nachfahren und Umsetzungen von ATypeName aus dem Index, je Typ gemerkt.</summary>
     function Descendants(const ATypeName: string): TArray<TSymbolLocation>;
+    /// <summary>Ist AContainer laut Index ein Interface?</summary>
     function ContainerIsInterface(const AContainer: string): Boolean;
     /// <summary>Ist AResolved dasselbe Mitglied wie das Symbol, aber in einem anderen Typ?</summary>
     function SameMemberElsewhere(const AResolved: TResolvedSymbol): Boolean;
     /// <summary>Stammt die Klasse des Symbols von AContainer ab bzw. setzt sie ihn um? AClasses: Klassen unter den
     /// Nachfahren.</summary>
     function DescendsFrom(const AContainer: string; out AClasses: Integer): Boolean;
+    /// <summary>Erschlossen mit Grund interface: Aufruf über das Interface-Mitglied AResolved, dessen einzige bzw. eine
+    /// von AClasses Umsetzungen das Symbol ist.</summary>
     function InterfaceConfidence(const AResolved: TResolvedSymbol; AClasses: Integer): TReferenceConfidence;
+    /// <summary>Erschlossen mit Grund virtual: Aufruf der virtuellen Methode AResolved, die das Symbol überschreibt,
+    /// mit der Zahl der Umsetzungen.</summary>
     function VirtualConfidence(const AResolved: TResolvedSymbol): TReferenceConfidence;
+    /// <summary>Erreicht der Aufruf von AResolved (gleiches Mitglied in einem Vorfahren oder Interface) das Symbol über
+    /// Dispatch? Statische Methoden gleichen Namens verdecken nur und zählen nicht.</summary>
     function InheritedCall(const AResolved: TResolvedSymbol; out AConfidence: TReferenceConfidence): Boolean;
+    /// <summary>Gemeinsamer Teil der Konstruktoren: merkt die Angaben und legt den Cache der Nachfahren an.</summary>
     procedure Init(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AWanted: TDefinitionTarget;
       const AName: string; const ASettings: TReferenceSettings);
+    /// <summary>Ist die Stelle eine nicht eindeutige Überladung (mindestens zwei Kandidaten), von denen einer das
+    /// Symbol ist? AConfidence trägt dann den Grund ambiguous.</summary>
     function Ambiguous(ATree: TSyntaxTree; const AFileName: string; const APosition: TTextPosition;
       AMatched: Boolean; out AConfidence: TReferenceConfidence): Boolean;
   public
@@ -131,7 +148,9 @@ type
     /// <summary>Liegt APosition in einem der Bereiche? ACondition: Bedingung des Zweigs.</summary>
     class function RegionAt(const AInactive: TArray<TInactiveRegion>; const APosition: TTextPosition;
       out ACondition: string): Boolean; static;
+    /// <summary>Einstellungen references.* der Suche.</summary>
     property Settings: TReferenceSettings read FSettings;
+    /// <summary>Namensauflöser der Suche; gehört dem Aufrufer.</summary>
     property Resolver: TNameResolver read FResolver;
   end;
 

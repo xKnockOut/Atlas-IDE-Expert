@@ -1,17 +1,18 @@
-﻿unit Atlas.Common.Semantics.Attributes;
-
-// Attribute im Quelltext (#119): [TestFixture], [DUnitX.Attributes.TestFixture],
-// [TestCase('A', '1,2')]. Liefert zur Position den geschriebenen Namen und die
-// Zahl der Argumente; die Namensauflösung sucht damit zuerst NameAttribute,
-// dann Name. Names liefert die Namen eines Attribut-Knotens ohne Endung
-// Attribute und ohne Unit, z. B. für die DUnitX-Regeln (#945).
-// Opens und InBracket (#465) arbeiten nur auf Tokens, auch bei unfertigem Code
-// ("[Te" vor einer Methode): Eine "[" eröffnet ein Attribut, wenn davor eine
-// Deklaration enden oder beginnen kann (";", type, var, const, class, record,
-// ")" hinter class(...) bzw. einer Parameterliste, "(" einer Parameterliste) oder
-// sie am Zeilenanfang hinter einer Sichtbarkeit bzw. einem anderen Attribut
-// steht. Mengen ("in [", "= ["), Array-Indizes ("A[") und die GUID eines
-// Interfaces ("interface [") zählen nicht.
+﻿/// <summary>Liest Attribute im Quelltext: geschriebener Name und Zahl der Argumente an einer Stelle.</summary>
+/// <remarks>
+/// Attribute im Quelltext (#119): [TestFixture], [DUnitX.Attributes.TestFixture],
+/// [TestCase('A', '1,2')]. Liefert zur Position den geschriebenen Namen und die
+/// Zahl der Argumente; die Namensauflösung sucht damit zuerst NameAttribute,
+/// dann Name. Names liefert die Namen eines Attribut-Knotens ohne Endung
+/// Attribute und ohne Unit, z. B. für die DUnitX-Regeln (#945).
+/// Opens und InBracket (#465) arbeiten nur auf Tokens, auch bei unfertigem Code
+/// ("[Te" vor einer Methode): Eine "[" eröffnet ein Attribut, wenn davor eine
+/// Deklaration enden oder beginnen kann (";", type, var, const, class, record,
+/// ")" hinter class(...) bzw. einer Parameterliste, "(" einer Parameterliste) oder
+/// sie am Zeilenanfang hinter einer Sichtbarkeit bzw. einem anderen Attribut
+/// steht. Mengen ("in [", "= ["), Array-Indizes ("A[") und die GUID eines
+/// Interfaces ("interface [") zählen nicht.</remarks>
+unit Atlas.Common.Semantics.Attributes;
 
 interface
 

@@ -1,10 +1,11 @@
-﻿unit Atlas.Common.Semantics.ParameterHeaders;
-
-// Parameter einer Routine in ihren Köpfen (#2425). Ein Parameter steht im Kopf mit Rumpf und, wenn die Routine
-// vorher deklariert ist, ein zweites Mal im Kopf ohne Rumpf: in der Klasse, im interface-Teil oder in der
-// forward-Deklaration. Beide Köpfe und die Verwendungen im Rumpf sind ein Symbol. Der Namensauflöser kennt nur den
-// Parameter im Kopf mit Rumpf; den zweiten Kopf findet diese Unit über das Paar der Routine (wie „Gehe zu
-// Deklaration“ auf ihrem Namen) und die Stelle des Parameters in der Liste, wenn er dort gleich heißt.
+﻿/// <summary>Parameter einer Routine in Kopf mit und ohne Rumpf als ein Symbol.</summary>
+/// <remarks>
+/// Parameter einer Routine in ihren Köpfen (#2425). Ein Parameter steht im Kopf mit Rumpf und, wenn die Routine
+/// vorher deklariert ist, ein zweites Mal im Kopf ohne Rumpf: in der Klasse, im interface-Teil oder in der
+/// forward-Deklaration. Beide Köpfe und die Verwendungen im Rumpf sind ein Symbol. Der Namensauflöser kennt nur den
+/// Parameter im Kopf mit Rumpf; den zweiten Kopf findet diese Unit über das Paar der Routine (wie „Gehe zu
+/// Deklaration“ auf ihrem Namen) und die Stelle des Parameters in der Liste, wenn er dort gleich heißt.</remarks>
+unit Atlas.Common.Semantics.ParameterHeaders;
 
 interface
 

@@ -1,13 +1,14 @@
-﻿unit Atlas.Common.Semantics.TreeUnits;
-
-// Geteilte Auswertung eines Syntaxbaums für die Namensauflösung (#1322).
-//
-// Die Regel-Engine legt je Prüflauf eine TTreeUnits für den geprüften Baum an
-// und gibt sie über TRuleContext.TreeUnits an jeden TNameResolver weiter. So
-// extrahiert ein Lauf die Unit je Dateiname genau einmal, statt bei jedem
-// NodeType-Aufruf eines nicht gepinnten Resolvers. Die Regeln rufen den Baum
-// unter verschiedenen Namen auf (FileName, RelativePath, Unit-Name + .pas),
-// darum gilt der Speicher je Dateiname.
+﻿/// <summary>Geteilte Auswertung eines Syntaxbaums für die Namensauflösung je Prüflauf.</summary>
+/// <remarks>
+/// Geteilte Auswertung eines Syntaxbaums für die Namensauflösung (#1322).
+///
+/// Die Regel-Engine legt je Prüflauf eine TTreeUnits für den geprüften Baum an
+/// und gibt sie über TRuleContext.TreeUnits an jeden TNameResolver weiter. So
+/// extrahiert ein Lauf die Unit je Dateiname genau einmal, statt bei jedem
+/// NodeType-Aufruf eines nicht gepinnten Resolvers. Die Regeln rufen den Baum
+/// unter verschiedenen Namen auf (FileName, RelativePath, Unit-Name + .pas),
+/// darum gilt der Speicher je Dateiname.</remarks>
+unit Atlas.Common.Semantics.TreeUnits;
 
 interface
 
@@ -22,6 +23,8 @@ type
   /// <summary>Wie TIndexExtractor.Extract(Baum, Dateiname), je Dateiname einmal; threadsicher.</summary>
   ITreeExtracts = interface
     ['{5E8A3C71-2B9D-4F06-8A14-C7D2E9B01F35}']
+    /// <summary>Unit-Index des Baums für AFileName samt Namenstabelle, je Dateiname (ohne Groß-/Kleinschreibung) einmal
+    /// ausgewertet.</summary>
     function Extracted(const AFileName: string): TUnitIndex;
   end;
 
@@ -35,8 +38,10 @@ type
     // Dateiname groß -> Unit. Unter FLock.
     FEntries: TDictionary<string, TUnitIndex>;
   public
+    /// <summary>Auswertung für ATree; angelegt über ForTree, hängt sie am Baum selbst und lebt mit ihm.</summary>
     constructor Create(ATree: TSyntaxTree);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Extracted(const AFileName: string): TUnitIndex;
     /// <summary>Die am Baum ATree geteilte Auswertung.</summary>
     class function ForTree(ATree: TSyntaxTree): ITreeExtracts; static;
@@ -57,17 +62,23 @@ type
     FEntries: TList<TEntry>;
     FExtractions: Integer;
     FMerges: Integer;
+    /// <summary>Position des Eintrags für AFileName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     function EntryIndex(const AFileName: string): Integer;
   public
+    /// <summary>Leere Auswertung für ATree; der Baum gehört weiter dem Aufrufer.</summary>
     constructor Create(ATree: TSyntaxTree);
     destructor Destroy; override;
     /// <summary>AExtracted samt der Symbole ihrer $I-Dateien aus AIndex (#500), mit Namenstabelle; AIndex nil
     /// oder ohne die Datei: nur AExtracted mit Namenstabelle.</summary>
     class function Merge(const AIndex: ISymbolIndex; const AExtracted: TUnitIndex;
       const AFileName: string): TUnitIndex; static;
+    /// <inheritdoc/>
     function Holds(const ATree: IPascalSyntaxTree): Boolean;
+    /// <inheritdoc/>
     function Extracted(const AFileName: string): TUnitIndex;
+    /// <inheritdoc/>
     function Merged(const AIndex: ISymbolIndex; const AFileName: string): TUnitIndex;
+    /// <inheritdoc/>
     procedure Clear;
     /// <summary>Zahl der Auswertungen mit TIndexExtractor.Extract seit dem Anlegen (für Tests).</summary>
     property Extractions: Integer read FExtractions;

@@ -1,19 +1,20 @@
-﻿unit Atlas.Common.Semantics.Contract;
-
-// Contract des Features Semantics: Auswertungen, die mehrere Namensauflöser
-// teilen.
-//
-// - ITreeUnits hält den Unit-Index eines Syntaxbaums für alle Resolver eines
-//   Prüflaufs (#1322). Ohne sie wertete jede Typabfrage (NodeType, Resolve)
-//   eines nicht gepinnten Resolvers die ganze Unit neu aus, und Regeln mit
-//   vielen Abfragen wurden quadratisch in der Unitgröße.
-// - TUsesUnitInfo, TUsesResolution und ihre Funktionstypen beschreiben die
-//   Nutzung der uses-Einträge aus der Namensauflösung (#1925, TUsesUsage),
-//   die die uses-Aktionen von Editing auswerten.
-// - TCodeActionSite ist die Stelle einer Anfrage nach Code-Aktionen, die der
-//   Sprachserver an die Aktionen aus Editing gibt (#42).
-// - TUnmatchedMethod, TSignatureShape und TSignaturePair beschreiben Methoden ohne
-//   Gegenstück und ihre Köpfe (#124, #996) für Atlas.Common.Semantics.ClassCompletion.
+﻿/// <summary>Contract des Features Semantics: Auswertungen, die mehrere Namensauflöser teilen.</summary>
+/// <remarks>
+/// Contract des Features Semantics: Auswertungen, die mehrere Namensauflöser
+/// teilen.
+///
+/// - ITreeUnits hält den Unit-Index eines Syntaxbaums für alle Resolver eines
+///   Prüflaufs (#1322). Ohne sie wertete jede Typabfrage (NodeType, Resolve)
+///   eines nicht gepinnten Resolvers die ganze Unit neu aus, und Regeln mit
+///   vielen Abfragen wurden quadratisch in der Unitgröße.
+/// - TUsesUnitInfo, TUsesResolution und ihre Funktionstypen beschreiben die
+///   Nutzung der uses-Einträge aus der Namensauflösung (#1925, TUsesUsage),
+///   die die uses-Aktionen von Editing auswerten.
+/// - TCodeActionSite ist die Stelle einer Anfrage nach Code-Aktionen, die der
+///   Sprachserver an die Aktionen aus Editing gibt (#42).
+/// - TUnmatchedMethod, TSignatureShape und TSignaturePair beschreiben Methoden ohne
+///   Gegenstück und ihre Köpfe (#124, #996) für Atlas.Common.Semantics.ClassCompletion.</remarks>
+unit Atlas.Common.Semantics.Contract;
 
 interface
 
@@ -67,7 +68,10 @@ type
     /// in denen ihn ein aufgelöster Bezeichner oder ein Rumpf einer gerufenen inline-Routine braucht.</summary>
     Units: TArray<string>;
     Masks: TArray<Integer>;
+    /// <summary>Steht an AOffset ein Bezeichner mit bekannter Deklaration (binäre Suche in Settled)?</summary>
     function IsSettled(AOffset: Integer): Boolean;
+    /// <summary>Teile (cInterfacePart, cImplementationPart), in denen der uses-Eintrag AName gebraucht wird; 0, wenn er
+    /// nicht in Units steht.</summary>
     function MaskOf(const AName: string): Integer;
   end;
 

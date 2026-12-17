@@ -1,14 +1,15 @@
-﻿unit Atlas.Common.Semantics.ConstantValues;
-
-// Werte konstanter Ausdrücke im Quelltext einer Unit (#983, #992): Zahlen,
-// Zeichen, Konstanten und Aufzählungswerte über die Namensauflösung, auch aus
-// anderen Units über deren Signatur im Index. Ausgewertet wird mit
-// TOrdinalConstants; Check sagt dazu, ob ein Ausdruck sicher durch null teilt
-// oder überläuft. Bei Check gilt eine Konstante aus einem {$IF}-Zweig nur,
-// wenn die geprüfte Stelle in demselben Zweig steht (Pascal.ConditionalBranches),
-// sonst bleibt der Ausdruck unbekannt. Dazu die Wertebereiche der eingebauten
-// ganzzahligen Typen und die Werte einer Aufzählung in ihrer Reihenfolge
-// (#1011, #1015). Nutzer sind unter anderem duplicate-case-label und die Namensauflösung.
+﻿/// <summary>Werte konstanter Ausdrücke einer Unit über die Namensauflösung, auch aus anderen Units.</summary>
+/// <remarks>
+/// Werte konstanter Ausdrücke im Quelltext einer Unit (#983, #992): Zahlen,
+/// Zeichen, Konstanten und Aufzählungswerte über die Namensauflösung, auch aus
+/// anderen Units über deren Signatur im Index. Ausgewertet wird mit
+/// TOrdinalConstants; Check sagt dazu, ob ein Ausdruck sicher durch null teilt
+/// oder überläuft. Bei Check gilt eine Konstante aus einem {$IF}-Zweig nur,
+/// wenn die geprüfte Stelle in demselben Zweig steht (Pascal.ConditionalBranches),
+/// sonst bleibt der Ausdruck unbekannt. Dazu die Wertebereiche der eingebauten
+/// ganzzahligen Typen und die Werte einer Aufzählung in ihrer Reihenfolge
+/// (#1011, #1015). Nutzer sind unter anderem duplicate-case-label und die Namensauflösung.</remarks>
+unit Atlas.Common.Semantics.ConstantValues;
 
 interface
 
@@ -34,8 +35,14 @@ type
     FPaths: TArray<string>;
     FCheckPaths: Boolean;
     FSitePath: string;
+    /// <summary>Unit, in der ASymbol deklariert ist: die eigene (auch bei lokalen Symbolen) oder aus dem Index; False,
+    /// wenn sie fehlt.</summary>
     function OwnerUnit(const ASymbol: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
+    /// <summary>Position des Aufzählungswerts ASymbol in seinem Typ; False bei unbekanntem Typ oder Werten, deren
+    /// Position nicht sicher ist.</summary>
     function EnumOrdinal(const ASymbol: TResolvedSymbol; out AValue: Int64): Boolean;
+    /// <summary>Wert der Konstanten ASymbol aus ihrer Signatur in der Unit AOwner, Namen darin aus deren Sicht; False
+    /// bei gekürzter Signatur oder nicht auswertbar.</summary>
     function ForeignValue(const AOwner: TUnitIndex; const ASymbol: TIndexSymbol; out AValue: Int64): Boolean;
     /// <summary>Wert einer Konstanten, deren Deklaration im eigenen Baum steht.</summary>
     function OwnValue(const ASymbol: TResolvedSymbol; out AValue: Int64): Boolean;

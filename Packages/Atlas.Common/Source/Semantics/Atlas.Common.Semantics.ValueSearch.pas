@@ -1,17 +1,18 @@
-﻿unit Atlas.Common.Semantics.ValueSearch;
-
-// Suche nach Werten (#2607): Zahlen und Farben in allen Schreibweisen finden. Die Eingabe ist eine Zahl (dezimal,
-// $hex, 0x als Eingabe, %binär, &oktal, Ziffern-Trenner 1_000), ein Zeichen (#13), RGB(r, g, b), eine benannte
-// oder Systemfarbe, eine Konstante des Index oder ein konstanter Ausdruck (10 * 60 * 1000).
-//
-// Fundstellen im Quelltext (Kommentare und Strings zählen nicht): Zahlen und Zeichen mit gleichem Wert, konstante
-// Ausdrücke aus Zahlen, Zeichen und Konstanten, die als Ganzes den Wert ergeben (dann nicht noch einmal ihre
-// Teile), Namen von Konstanten des Index mit diesem Wert ("über cPanel") und Farben als RGB(…) oder benannte
-// Farbe (Pascal.Colors); Systemfarben nur auf Wunsch, weil ihr Wert vom Rechner abhängt. Werte gelten auch als
-// gleich, wenn sie als 32-Bit-Wert gleich sind ($FFFFFFFB = -5, $80004005 = -2147467259).
-//
-// Konstanten kommen über ihre Signatur im Index (wie ConstantValues bei fremden Units), nach Namen: Ein Name mit
-// verschiedenen Werten in verschiedenen Units zählt nicht. Ausgewertet wird mit TOrdinalConstants.
+﻿/// <summary>Suche nach Werten: Zahlen und Farben in allen Schreibweisen.</summary>
+/// <remarks>
+/// Suche nach Werten (#2607): Zahlen und Farben in allen Schreibweisen finden. Die Eingabe ist eine Zahl (dezimal,
+/// $hex, 0x als Eingabe, %binär, &amp;oktal, Ziffern-Trenner 1_000), ein Zeichen (#13), RGB(r, g, b), eine benannte
+/// oder Systemfarbe, eine Konstante des Index oder ein konstanter Ausdruck (10 * 60 * 1000).
+///
+/// Fundstellen im Quelltext (Kommentare und Strings zählen nicht): Zahlen und Zeichen mit gleichem Wert, konstante
+/// Ausdrücke aus Zahlen, Zeichen und Konstanten, die als Ganzes den Wert ergeben (dann nicht noch einmal ihre
+/// Teile), Namen von Konstanten des Index mit diesem Wert ("über cPanel") und Farben als RGB(…) oder benannte
+/// Farbe (Pascal.Colors); Systemfarben nur auf Wunsch, weil ihr Wert vom Rechner abhängt. Werte gelten auch als
+/// gleich, wenn sie als 32-Bit-Wert gleich sind ($FFFFFFFB = -5, $80004005 = -2147467259).
+///
+/// Konstanten kommen über ihre Signatur im Index (wie ConstantValues bei fremden Units), nach Namen: Ein Name mit
+/// verschiedenen Werten in verschiedenen Units zählt nicht. Ausgewertet wird mit TOrdinalConstants.</remarks>
+unit Atlas.Common.Semantics.ValueSearch;
 
 interface
 
@@ -33,8 +34,12 @@ type
     FValues: TDictionary<string, Int64>;
     FUnknown: TDictionary<string, Boolean>;
     FDepth: Integer;
+    /// <summary>Wert aus der Signatur einer Konstanten ("cX = 60 * cY", "cX: Integer = 5"), Namen darin über TryValue;
+    /// False bei gekürzter Signatur oder nicht auswertbarem Ausdruck.</summary>
     function Evaluate(const ASignature: string; out AValue: Int64): Boolean;
   public
+    /// <summary>Sammelt die Signaturen aller verfügbaren Konstanten aus AIndex nach Namen (klein); AIndex nil:
+    /// leer.</summary>
     constructor Create(const AIndex: ISymbolIndex);
     destructor Destroy; override;
     /// <summary>Wert der Konstanten AName; False, wenn sie unbekannt, nicht auswertbar oder mehrdeutig ist.

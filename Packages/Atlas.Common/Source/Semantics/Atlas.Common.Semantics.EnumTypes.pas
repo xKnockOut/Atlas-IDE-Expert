@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Semantics.EnumTypes;
-
-// Aufzählungstypen über die Namensauflösung (#448): Typ an einer Stelle, Aliase und Mengen bis zur Aufzählung
-// verfolgt, Werte in Deklarationsreihenfolge, {$SCOPEDENUMS} an der Deklaration und Positionen der Werte. Dazu
-// die Werte für „case vervollständigen“ (#50), „Muster fortsetzen“ (#671) und „Werte ändern“ (#868). Geteilt von
-// Vervollständigung, Code-Aktionen und Befehlen des Sprachservers.
+﻿/// <summary>Aufzählungstypen über die Namensauflösung: Typ an einer Stelle, Werte, {$SCOPEDENUMS} und
+/// Positionen.</summary>
+/// <remarks>
+/// Aufzählungstypen über die Namensauflösung (#448): Typ an einer Stelle, Aliase und Mengen bis zur Aufzählung
+/// verfolgt, Werte in Deklarationsreihenfolge, {$SCOPEDENUMS} an der Deklaration und Positionen der Werte. Dazu
+/// die Werte für „case vervollständigen“ (#50), „Muster fortsetzen“ (#671) und „Werte ändern“ (#868). Geteilt von
+/// Vervollständigung, Code-Aktionen und Befehlen des Sprachservers.</remarks>
+unit Atlas.Common.Semantics.EnumTypes;
 
 interface
 

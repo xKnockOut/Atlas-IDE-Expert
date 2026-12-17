@@ -1,22 +1,23 @@
-﻿unit Atlas.Common.Semantics.TypeCompatibility;
-
-// Verträglichkeit zweier sicher bekannter Typen (#1369), gemeinsam für die
-// Regeln der Stufe T, die inkompatible Typen melden: Zuweisung (Ziel und
-// Quelle), Operatoren mit beiden Operanden und var-Parameter. Entschieden wird
-// nur über die grobe Art des Typs (TExpressionCategory) bzw. die Art der
-// Deklaration (Klasse, Aufzählung, statisches Array); alles, was davon
-// abhängt, wie Delphi den Typ genau deklariert (Records mit class operator,
-// Teilbereiche, Mengen benannter Typen, Zeiger), bleibt offen. Atlas meldet
-// nie etwas, was dcc übersetzt (#1328): offen heißt still.
-//   - AssignIncompatible: Ziel := Quelle ist sicher ein Fehler (wie E2010),
-//     etwa Integer := string, Boolean := Integer, TObject := 0,
-//     array[0..2] of Integer := nil.
-//   - OperatorFit: Operator für beide Seiten nicht definiert (wie E2015:
-//     string - Char, Double div Integer) bzw. definiert, aber nicht
-//     verträglich (wie E2010: string + Integer).
-//   - VarParamDiffers: Typ eines var-Arguments ist ein anderer als der des
-//     Parameters (wie E2033); Typen, die je Plattform anders sind (NativeInt,
-//     Extended …), bleiben offen.
+﻿/// <summary>Verträglichkeit zweier sicher bekannter Typen für Zuweisung, Operatoren und var-Parameter.</summary>
+/// <remarks>
+/// Verträglichkeit zweier sicher bekannter Typen (#1369), gemeinsam für die
+/// Regeln der Stufe T, die inkompatible Typen melden: Zuweisung (Ziel und
+/// Quelle), Operatoren mit beiden Operanden und var-Parameter. Entschieden wird
+/// nur über die grobe Art des Typs (TExpressionCategory) bzw. die Art der
+/// Deklaration (Klasse, Aufzählung, statisches Array); alles, was davon
+/// abhängt, wie Delphi den Typ genau deklariert (Records mit class operator,
+/// Teilbereiche, Mengen benannter Typen, Zeiger), bleibt offen. Atlas meldet
+/// nie etwas, was dcc übersetzt (#1328): offen heißt still.
+///   - AssignIncompatible: Ziel := Quelle ist sicher ein Fehler (wie E2010),
+///     etwa Integer := string, Boolean := Integer, TObject := 0,
+///     array[0..2] of Integer := nil.
+///   - OperatorFit: Operator für beide Seiten nicht definiert (wie E2015:
+///     string - Char, Double div Integer) bzw. definiert, aber nicht
+///     verträglich (wie E2010: string + Integer).
+///   - VarParamDiffers: Typ eines var-Arguments ist ein anderer als der des
+///     Parameters (wie E2033); Typen, die je Plattform anders sind (NativeInt,
+///     Extended …), bleiben offen.</remarks>
+unit Atlas.Common.Semantics.TypeCompatibility;
 
 interface
 
@@ -41,9 +42,11 @@ type
     Kind: TValueKind;
     /// <summary>Untypisierte String-Konstante: mit einem Zeichen auch als Char verträglich.</summary>
     UntypedText: Boolean;
+    /// <summary>Sind Art und Name bekannt?</summary>
     function Known: Boolean;
     /// <summary>Typ aus einem eingebauten Namen (Kategorie über TExpressionTypes.CategoryOf).</summary>
     class function FromBuiltin(const AName: string): TValueType; static;
+    /// <summary>Typ AName der Kategorie ACategory und Art AKind; sonst leer.</summary>
     class function Create(const AName: string; ACategory: TExpressionCategory; AKind: TValueKind): TValueType; static;
   end;
 

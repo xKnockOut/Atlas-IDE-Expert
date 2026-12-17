@@ -1,40 +1,41 @@
-﻿unit Atlas.Common.Semantics.Reassigned;
-
-// Neu zugewiesene Variablen (#712): Welche lokalen Namen, Parameter und Felder
-// ändern ihren Wert im Lauf der Routine bzw. des Objekts? Grundlage für die
-// Unterstreichung im IDE-Plugin (atlas.server.reassigned), den Modifier
-// "reassigned" der semantischen Hervorhebung, den Hover und den Vorschlag
-// "als Konstante deklarieren".
-//
-// Schreibende Stellen (sicher): Ziel einer Zuweisung (:=), Argument an einen
-// var- oder out-Parameter (Inc/Dec, Include/Exclude, Read/ReadLn und alle
-// Routinen, deren Signatur ALookup kennt), der Startwert einer
-// Inline-Variablen (var X := …). Die Steuervariable einer for-Schleife zählt
-// gesondert (LoopWrites). Möglich, aber nicht sicher (MaybeWrites): Adresse
-// (@X), Teilzuweisung (X.Feld := …, X[I] := …) und Argument an eine Routine
-// mit unbekannter Signatur. Sie zählen nicht als Zuweisung, verhindern aber
-// den Vorschlag "Konstante".
-//
-// Neu zugewiesen ist
-//   - eine lokale Variable oder Inline-Variable mit mehr als einer
-//     schreibenden Stelle,
-//   - ein Schleifenzähler (for I := …, for var X in …) immer,
-//   - ein Wertparameter bzw. var-/out-Parameter, sobald der Rumpf ihn
-//     beschreibt (const-Parameter können das nicht),
-//   - ein Feld, das nur in einer Methode geschrieben wird und nicht im
-//     Konstruktor (Felder aus Klassen und Records derselben Datei; Zugriff
-//     über den Namen oder Self.Name).
-// Welche Arten gezeigt werden, entscheiden die Ziele (TReassignedTarget).
-// Namen gehören der innersten Routine, die sie deklariert, auch aus
-// verschachtelten Routinen und anonymen Methoden heraus.
-//
-// Ausschnitt (TReassignedScope): Das Plugin fragt nur nach den sichtbaren
-// Zeilen. Lokale Namen und Parameter bekommen dann nur die Routinen, die in
-// den Ausschnitt reichen; deren Stellen zählen ganz, auch außerhalb. Nur für
-// sie fragt ALookup nach der Übergabeart von Argumenten, das teuerste Stück
-// (Namensauflösung je Aufruf). Felder sammelt Analyze nur, wenn die Ziele sie
-// enthalten; ihre Schreibstellen zählen in der ganzen Datei. Der Abbruch wird
-// in allen Schleifen gefragt und endet mit EReassignedCancelled.
+﻿/// <summary>Lokale Namen, Parameter und Felder, die ihren Wert neu zugewiesen bekommen.</summary>
+/// <remarks>
+/// Neu zugewiesene Variablen (#712): Welche lokalen Namen, Parameter und Felder
+/// ändern ihren Wert im Lauf der Routine bzw. des Objekts? Grundlage für die
+/// Unterstreichung im IDE-Plugin (atlas.server.reassigned), den Modifier
+/// "reassigned" der semantischen Hervorhebung, den Hover und den Vorschlag
+/// "als Konstante deklarieren".
+///
+/// Schreibende Stellen (sicher): Ziel einer Zuweisung (:=), Argument an einen
+/// var- oder out-Parameter (Inc/Dec, Include/Exclude, Read/ReadLn und alle
+/// Routinen, deren Signatur ALookup kennt), der Startwert einer
+/// Inline-Variablen (var X := …). Die Steuervariable einer for-Schleife zählt
+/// gesondert (LoopWrites). Möglich, aber nicht sicher (MaybeWrites): Adresse
+/// (@X), Teilzuweisung (X.Feld := …, X[I] := …) und Argument an eine Routine
+/// mit unbekannter Signatur. Sie zählen nicht als Zuweisung, verhindern aber
+/// den Vorschlag "Konstante".
+///
+/// Neu zugewiesen ist
+///   - eine lokale Variable oder Inline-Variable mit mehr als einer
+///     schreibenden Stelle,
+///   - ein Schleifenzähler (for I := …, for var X in …) immer,
+///   - ein Wertparameter bzw. var-/out-Parameter, sobald der Rumpf ihn
+///     beschreibt (const-Parameter können das nicht),
+///   - ein Feld, das nur in einer Methode geschrieben wird und nicht im
+///     Konstruktor (Felder aus Klassen und Records derselben Datei; Zugriff
+///     über den Namen oder Self.Name).
+/// Welche Arten gezeigt werden, entscheiden die Ziele (TReassignedTarget).
+/// Namen gehören der innersten Routine, die sie deklariert, auch aus
+/// verschachtelten Routinen und anonymen Methoden heraus.
+///
+/// Ausschnitt (TReassignedScope): Das Plugin fragt nur nach den sichtbaren
+/// Zeilen. Lokale Namen und Parameter bekommen dann nur die Routinen, die in
+/// den Ausschnitt reichen; deren Stellen zählen ganz, auch außerhalb. Nur für
+/// sie fragt ALookup nach der Übergabeart von Argumenten, das teuerste Stück
+/// (Namensauflösung je Aufruf). Felder sammelt Analyze nur, wenn die Ziele sie
+/// enthalten; ihre Schreibstellen zählen in der ganzen Datei. Der Abbruch wird
+/// in allen Schleifen gefragt und endet mit EReassignedCancelled.</remarks>
+unit Atlas.Common.Semantics.Reassigned;
 
 interface
 
@@ -103,6 +104,7 @@ type
     WriterCount: Integer;
     /// <summary>Felder: Ein Konstruktor schreibt.</summary>
     InConstructor: Boolean;
+    /// <summary>Einstellung, unter die die Art des Symbols fällt (lokale und Inline-Variablen unter locals).</summary>
     function Target: TReassignedTarget;
     /// <summary>Ändert sich der Wert (ohne Blick auf die Ziele)?</summary>
     function IsReassigned: Boolean;
@@ -138,6 +140,8 @@ type
     /// <summary>Name an APosition (Deklaration oder Verwendung); False ohne.</summary>
     class function SymbolAt(const ASymbols: TArray<TReassignedSymbol>; const APosition: TTextPosition;
       out ASymbol: TReassignedSymbol): Boolean; static;
+    /// <summary>Einstellung zum Namen AName (locals, loopVars, valueParams, varParams, fields; getrimmt, ohne Beachtung
+    /// der Groß-/Kleinschreibung); False bei anderen Namen.</summary>
     class function TryParseTarget(const AName: string; out ATarget: TReassignedTarget): Boolean; static;
     /// <summary>Ziele aus Namen; unbekannte zählen nicht.</summary>
     class function TargetsOf(const ANames: TArray<string>): TReassignedTargets; static;

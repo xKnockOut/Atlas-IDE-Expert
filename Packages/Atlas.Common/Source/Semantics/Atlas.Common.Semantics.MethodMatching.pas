@@ -1,16 +1,17 @@
-﻿unit Atlas.Common.Semantics.MethodMatching;
-
-// Zuordnung von Methodendeklarationen und Rümpfen einer Datei (#42, #660) für
-// TClassCompletion: je Typ die deklarierten Methoden, die Rümpfe und welcher
-// Rumpf zu welcher Deklaration gehört.
-//
-// Gebaut wird einmal je Datei und ohne Suchläufe je Methode (#1477): Methoden
-// je Typ, Typen je Name, Rümpfe je Schlüssel und die Zeilen innerhalb von
-// Typen stehen in Tabellen. Vorher wuchs die Zeit mit Typen mal Symbolen bzw.
-// Methoden mal Rümpfen; eine Unit wie System.Classes brauchte Minuten.
-//
-// Die Textbausteine für Methodenköpfe (TMethodText) liegen in
-// Atlas.Common.Pascal.MethodText.
+﻿/// <summary>Ordnet Methodendeklarationen und Rümpfe einer Datei einander zu.</summary>
+/// <remarks>
+/// Zuordnung von Methodendeklarationen und Rümpfen einer Datei (#42, #660) für
+/// TClassCompletion: je Typ die deklarierten Methoden, die Rümpfe und welcher
+/// Rumpf zu welcher Deklaration gehört.
+///
+/// Gebaut wird einmal je Datei und ohne Suchläufe je Methode (#1477): Methoden
+/// je Typ, Typen je Name, Rümpfe je Schlüssel und die Zeilen innerhalb von
+/// Typen stehen in Tabellen. Vorher wuchs die Zeit mit Typen mal Symbolen bzw.
+/// Methoden mal Rümpfen; eine Unit wie System.Classes brauchte Minuten.
+///
+/// Die Textbausteine für Methodenköpfe (TMethodText) liegen in
+/// Atlas.Common.Pascal.MethodText.</remarks>
+unit Atlas.Common.Semantics.MethodMatching;
 
 interface
 
@@ -54,19 +55,39 @@ type
     /// <summary>Schlüssel → Rümpfe des gerade zugeordneten Typs (Index in Bodies).</summary>
     FBodySlots: TObjectDictionary<string, TList<Integer>>;
     FBodyConventions: TArray<string>;
+    /// <summary>Hängt AIndex an die Liste unter AKey in ATable an; legt sie bei Bedarf an (sie gehört der
+    /// Tabelle).</summary>
     procedure AddTo(ATable: TObjectDictionary<string, TList<Integer>>; const AKey: string; AIndex: Integer);
+    /// <summary>Ordnet die Symbole einmal: Typen in Reihenfolge und nach Namen, Methoden nach Container, dazu je Zeile,
+    /// ob sie in einem Typ steht.</summary>
     procedure IndexSymbols;
+    /// <summary>Steht die Zeile ALine (ab 0) in irgendeinem Typ der Datei? False außerhalb des Texts.</summary>
     function InAnyType(ALine: Integer): Boolean;
+    /// <summary>Ist AType generisch (Typparameter im Index oder &lt; hinter dem Namen)?</summary>
     function IsGeneric(const AType: TIndexSymbol): Boolean;
+    /// <summary>Ist der umgebende Typ AName von AType generisch?</summary>
     function IsGenericOuter(const AType: TIndexSymbol; const AName: string): Boolean;
+    /// <summary>Maske der Namensteile von AType: je Teil 1 für generisch, 0 sonst (der Typ selbst immer 0); vergleicht
+    /// Qualifizierer der Rümpfe.</summary>
     function TypeMask(const AType: TIndexSymbol): string;
+    /// <summary>Erster noch nicht zugeordneter Rumpf mit dem Schlüssel AKey; -1 ohne.</summary>
     function FreeBody(const AMatch: TTypeMethodMatch; const AKey: string): Integer;
+    /// <summary>Trägt den Rumpf ASymbol mit Kopf AHeader an Stelle ABody ein und merkt ihn unter Name, Parametern und
+    /// Ergebnis; ARest liefert die Aufrufkonvention.</summary>
     procedure AddBody(var AMatch: TTypeMethodMatch; ABody: Integer; const ASymbol: TIndexSymbol;
       const AHeader, ARest: string);
+    /// <summary>Teilt die Methoden mit Container AType in Deklarationen (im Typ) und Rümpfe (außerhalb aller Typen,
+    /// passender Qualifizierer).</summary>
     procedure CollectMembers(const AType: TIndexSymbol; var AMatch: TTypeMethodMatch);
+    /// <summary>Rumpf zur Deklaration ADeclaration: gleiche Signatur, sonst ein Rumpf ohne Parameterliste gleichen
+    /// Namens; -1 ohne oder bei anderer Aufrufkonvention, -2 bei abstract, external und forward. Markiert ihn als
+    /// vergeben.</summary>
     function BodyFor(var AMatch: TTypeMethodMatch; ADeclaration: Integer): Integer;
+    /// <summary>Zuordnung von Deklarationen und Rümpfen des Typs AType.</summary>
     function MatchType(const AType: TIndexSymbol): TTypeMethodMatch;
+    /// <summary>Ordnet alle nicht generischen Typen der Datei zu.</summary>
     procedure MatchAll;
+    /// <summary>Zuordnungen aller Typen, beim ersten Aufruf gebildet.</summary>
     function GetMatches: TArray<TTypeMethodMatch>;
   public
     /// <summary>Zuordnung über die Zeilen ALines und den Index AUnit derselben Datei.</summary>
@@ -79,7 +100,9 @@ type
     function MethodsOf(const ATypeName: string): TArray<Integer>;
     /// <summary>Indizes aller Typen in Symbolreihenfolge.</summary>
     function TypeIndexes: TArray<Integer>;
+    /// <summary>Zeilen der Datei.</summary>
     property Lines: TArray<string> read FLines;
+    /// <summary>Index der Datei.</summary>
     property UnitIndex: TUnitIndex read FUnit;
     /// <summary>Je Typ der Datei (in ihrer Reihenfolge, ohne generische) Deklarationen und Rümpfe; beim ersten
     /// Zugriff zugeordnet.</summary>

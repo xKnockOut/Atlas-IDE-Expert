@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.TypeImports;
-
-// uses-Eintrag für einen Typnamen, der an einer Stelle nicht sichtbar ist (#180, #294): Kennt der Index den Typ
-// in einer anderen Unit, die der Baum noch nicht einbindet, kommt deren Name in die passende uses-Klausel. Für
-// Vervollständigung (Deklarieren) und Schnellbefehle mit Typ-Argumenten.
+﻿/// <summary>uses-Eintrag für einen Typnamen, der an einer Stelle noch nicht sichtbar ist.</summary>
+/// <remarks>
+/// uses-Eintrag für einen Typnamen, der an einer Stelle nicht sichtbar ist (#180, #294): Kennt der Index den Typ
+/// in einer anderen Unit, die der Baum noch nicht einbindet, kommt deren Name in die passende uses-Klausel. Für
+/// Vervollständigung (Deklarieren) und Schnellbefehle mit Typ-Argumenten.</remarks>
+unit Atlas.Common.Semantics.TypeImports;
 
 interface
 

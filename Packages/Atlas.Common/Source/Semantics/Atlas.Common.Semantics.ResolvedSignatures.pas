@@ -1,12 +1,14 @@
-﻿unit Atlas.Common.Semantics.ResolvedSignatures;
-
-// Übergabeart von Argumenten über die Namensauflösung (#712), gemeinsam für
-// Prüfregeln und Editorfunktionen: Methoden (Obj.Foo(X)), Routinen anderer
-// Units und Typumwandlungen. TFlowSignatures.FromTree kennt nur Routinen
-// derselben Datei und die Standardroutinen; Lookup fragt erst dort und nur bei
-// Unknown die Namensauflösung. Wählt sie die Überladung nicht eindeutig
-// (ResolveAll mit mehreren Kandidaten), zählt die Art nur, wenn alle
-// Kandidaten übereinstimmen; sonst bleibt es Unknown.
+﻿/// <summary>Übergabeart von Argumenten über die Namensauflösung, auch für Methoden und Routinen anderer
+/// Units.</summary>
+/// <remarks>
+/// Übergabeart von Argumenten über die Namensauflösung (#712), gemeinsam für
+/// Prüfregeln und Editorfunktionen: Methoden (Obj.Foo(X)), Routinen anderer
+/// Units und Typumwandlungen. TFlowSignatures.FromTree kennt nur Routinen
+/// derselben Datei und die Standardroutinen; Lookup fragt erst dort und nur bei
+/// Unknown die Namensauflösung. Wählt sie die Überladung nicht eindeutig
+/// (ResolveAll mit mehreren Kandidaten), zählt die Art nur, wenn alle
+/// Kandidaten übereinstimmen; sonst bleibt es Unknown.</remarks>
+unit Atlas.Common.Semantics.ResolvedSignatures;
 
 interface
 

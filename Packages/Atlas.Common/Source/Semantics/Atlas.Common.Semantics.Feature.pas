@@ -1,10 +1,11 @@
-﻿unit Atlas.Common.Semantics.Feature;
-
-// Gemeinsame Grundlage der LSP-Dienste, die über Dokumentspeicher und
-// Symbolindex arbeiten (Definition, Hervorhebung, semantische Token …), und
-// derer, die zusätzlich Projektdateien lesen (Referenzen, Hierarchien,
-// Datenfluss, Auswirkungen, Code Lens). Die Dienste übernehmen nur die
-// Felder; was sie damit tun, bleibt bei ihnen.
+﻿/// <summary>Gemeinsame Grundlage der LSP-Dienste über Dokumentspeicher, Symbolindex und Projektdateien.</summary>
+/// <remarks>
+/// Gemeinsame Grundlage der LSP-Dienste, die über Dokumentspeicher und
+/// Symbolindex arbeiten (Definition, Hervorhebung, semantische Token …), und
+/// derer, die zusätzlich Projektdateien lesen (Referenzen, Hierarchien,
+/// Datenfluss, Auswirkungen, Code Lens). Die Dienste übernehmen nur die
+/// Felder; was sie damit tun, bleibt bei ihnen.</remarks>
+unit Atlas.Common.Semantics.Feature;
 
 interface
 
@@ -24,6 +25,8 @@ type
     FIndex: ISymbolIndex;
     FEnsureUnit: TEnsureUnitFunc;
   public
+    /// <summary>Dienst über den Dokumentspeicher AStore und den Index AIndex; AEnsureUnit lädt fehlende Units
+    /// nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc);
   end;
 
@@ -33,6 +36,7 @@ type
     FReadText: TDocumentReadText;
     FFiles: TProjectFilesProvider;
   public
+    /// <summary>Wie TIndexFeature, dazu AReadText für Dateien des Projekts und AFiles für deren Liste.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
       const AFiles: TProjectFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
   end;

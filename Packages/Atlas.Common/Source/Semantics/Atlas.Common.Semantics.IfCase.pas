@@ -1,24 +1,25 @@
-﻿unit Atlas.Common.Semantics.IfCase;
-
-// if-Kette und case umwandeln (#646).
-//   In case umwandeln: auf einer Kette if X = a then … else if X = b then …
-//     else …. Jede Bedingung vergleicht denselben Ausdruck ohne Seiteneffekte
-//     mit Konstanten: X = a (auch a = X), X in [a, b, c..d], (X >= a) and
-//     (X <= b) (auch gespiegelt) und Verknüpfungen mit or. Der Ausdruck muss
-//     ordinal sein (Ganzzahl, Zeichen, Aufzählung), die Marken Konstanten
-//     (Literale, Konstantenausdrücke oder Namen, die der Aufrufer als Konstante
-//     bestätigt). Doppelte oder überlappende Marken (E2030 im case) verhindern
-//     die Aktion, ebenso Kommentare in den Bedingungen, die verloren gingen.
-//     Der letzte else-Zweig wird zum else des case.
-//   In if-Kette umwandeln: auf einem case über einen Ausdruck ohne
-//     Seiteneffekte. Eine Marke wird X = a, ein Bereich (X >= a) and (X <= b),
-//     mehrere werden X in [a, b] (nur bei Typen, die in eine Menge passen,
-//     und Ganzzahlen von 0 bis 255), sonst eine or-Kette.
-// begin … end steht nur, wo mehrere Anweisungen stehen (und um ein inneres
-// if vor einem else, sonst gehörte das else zum inneren if). Kommentare in den
-// Zweigen bleiben an ihrer Anweisung. Typ des Ausdrucks und Bedeutung der
-// Namen liefert der Aufrufer (TIfCaseLookup), etwa über TNameResolver; ohne
-// sicheren Typ gibt es keine Aktion.
+﻿/// <summary>Wandelt eine if-Kette in case um und zurück.</summary>
+/// <remarks>
+/// if-Kette und case umwandeln (#646).
+///   In case umwandeln: auf einer Kette if X = a then … else if X = b then …
+///     else …. Jede Bedingung vergleicht denselben Ausdruck ohne Seiteneffekte
+///     mit Konstanten: X = a (auch a = X), X in [a, b, c..d], (X &gt;= a) and
+///     (X &lt;= b) (auch gespiegelt) und Verknüpfungen mit or. Der Ausdruck muss
+///     ordinal sein (Ganzzahl, Zeichen, Aufzählung), die Marken Konstanten
+///     (Literale, Konstantenausdrücke oder Namen, die der Aufrufer als Konstante
+///     bestätigt). Doppelte oder überlappende Marken (E2030 im case) verhindern
+///     die Aktion, ebenso Kommentare in den Bedingungen, die verloren gingen.
+///     Der letzte else-Zweig wird zum else des case.
+///   In if-Kette umwandeln: auf einem case über einen Ausdruck ohne
+///     Seiteneffekte. Eine Marke wird X = a, ein Bereich (X &gt;= a) and (X &lt;= b),
+///     mehrere werden X in [a, b] (nur bei Typen, die in eine Menge passen,
+///     und Ganzzahlen von 0 bis 255), sonst eine or-Kette.
+/// begin … end steht nur, wo mehrere Anweisungen stehen (und um ein inneres
+/// if vor einem else, sonst gehörte das else zum inneren if). Kommentare in den
+/// Zweigen bleiben an ihrer Anweisung. Typ des Ausdrucks und Bedeutung der
+/// Namen liefert der Aufrufer (TIfCaseLookup), etwa über TNameResolver; ohne
+/// sicheren Typ gibt es keine Aktion.</remarks>
+unit Atlas.Common.Semantics.IfCase;
 
 interface
 
@@ -60,7 +61,9 @@ type
     /// <summary>So viele Bedingungen braucht eine Kette mindestens.</summary>
     cMinConditions = 2;
   public
+    /// <summary>Titel "In case umwandeln" in der Sprache der Oberfläche.</summary>
     class function ToCaseTitle: string; static;
+    /// <summary>Titel "In if-Kette umwandeln" in der Sprache der Oberfläche.</summary>
     class function ToIfTitle: string; static;
     /// <summary>„In case umwandeln“ für die if-Kette, deren Kopf (if … then) APosition enthält.</summary>
     class function ToCase(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;

@@ -1,31 +1,32 @@
-﻿unit Atlas.Common.Semantics.UsesUsage;
-
-// Welche uses-Einträge eine Unit braucht, über die Namensauflösung (#1925)
-// statt über den Namensvergleich allein. Ergebnis ist eine TUsesResolution für
-// TUsesActions (unused-uses, Abblenden im Editor, /cleanuses, Code-Aktionen).
-//
-// Ein Eintrag wird gebraucht, wenn ohne ihn ein Name nicht mehr übersetzte:
-// - ein Bezeichner wird zu einer Deklaration der Unit auf Unit-Ebene
-//   aufgelöst (Typ, Routine, Konstante, Variable, Enum-Wert, Attribut ohne
-//   Endung wie [Test]), auch qualifiziert (Unit.Name) oder als Unit-Name;
-// - ein Mitglied stammt aus einem Class- oder Record-Helper der Unit: Helper
-//   wirken nur, wenn ihre Unit im uses steht;
-// - der Rumpf einer gerufenen inline-Routine braucht die Unit (ohne sie
-//   bettet dcc nicht ein, H2443; TInlineCallees).
-// Mitglieder einer Klasse oder eines Records (Liste.Count) brauchen die Unit
-// ihres Typs nicht, ebenso Namen, die lokal oder in der eigenen Unit
-// deklariert sind oder eine andere Unit im uses verdeckt (die letzte gewinnt).
-// Bei überladenen Routinen über mehrere Units zählen alle Units, die den Namen
-// auf Unit-Ebene deklarieren: Die Auswahl der Überladung ist nicht sicher.
-//
-// Bezeichner, die sich nicht auflösen lassen, bleiben offen; für sie
-// vergleicht TUsesActions die Namen wie vor #1925, nur genauer (vor einem
-// Punkt TopNames, dahinter HelperNames). So bleibt eine Unit eher stehen, als
-// dass eine benötigte entfernt wird.
-//
-// Aufgelöst werden nur Bezeichner, deren Name ein noch nicht gebrauchter
-// Eintrag deklariert, und Kandidaten für inline-Routinen; sobald alle Einträge
-// gebraucht werden, endet die Suche.
+﻿/// <summary>Welche uses-Einträge eine Unit braucht, über die Namensauflösung.</summary>
+/// <remarks>
+/// Welche uses-Einträge eine Unit braucht, über die Namensauflösung (#1925)
+/// statt über den Namensvergleich allein. Ergebnis ist eine TUsesResolution für
+/// TUsesActions (unused-uses, Abblenden im Editor, /cleanuses, Code-Aktionen).
+///
+/// Ein Eintrag wird gebraucht, wenn ohne ihn ein Name nicht mehr übersetzte:
+/// - ein Bezeichner wird zu einer Deklaration der Unit auf Unit-Ebene
+///   aufgelöst (Typ, Routine, Konstante, Variable, Enum-Wert, Attribut ohne
+///   Endung wie [Test]), auch qualifiziert (Unit.Name) oder als Unit-Name;
+/// - ein Mitglied stammt aus einem Class- oder Record-Helper der Unit: Helper
+///   wirken nur, wenn ihre Unit im uses steht;
+/// - der Rumpf einer gerufenen inline-Routine braucht die Unit (ohne sie
+///   bettet dcc nicht ein, H2443; TInlineCallees).
+/// Mitglieder einer Klasse oder eines Records (Liste.Count) brauchen die Unit
+/// ihres Typs nicht, ebenso Namen, die lokal oder in der eigenen Unit
+/// deklariert sind oder eine andere Unit im uses verdeckt (die letzte gewinnt).
+/// Bei überladenen Routinen über mehrere Units zählen alle Units, die den Namen
+/// auf Unit-Ebene deklarieren: Die Auswahl der Überladung ist nicht sicher.
+///
+/// Bezeichner, die sich nicht auflösen lassen, bleiben offen; für sie
+/// vergleicht TUsesActions die Namen wie vor #1925, nur genauer (vor einem
+/// Punkt TopNames, dahinter HelperNames). So bleibt eine Unit eher stehen, als
+/// dass eine benötigte entfernt wird.
+///
+/// Aufgelöst werden nur Bezeichner, deren Name ein noch nicht gebrauchter
+/// Eintrag deklariert, und Kandidaten für inline-Routinen; sobald alle Einträge
+/// gebraucht werden, endet die Suche.</remarks>
+unit Atlas.Common.Semantics.UsesUsage;
 
 interface
 

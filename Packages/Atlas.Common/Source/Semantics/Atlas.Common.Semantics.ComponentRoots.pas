@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Semantics.ComponentRoots;
-
-// Vorfahren der Komponenten und Steuerelemente der VCL und FMX: Wer davon abstammt, gehört einem Owner
-// (Felder freigeben, Komponenten-Befehle) bzw. kann sich neu zeichnen (Setter mit Invalidate). Die
-// Vorfahrenkette kommt vom Aufrufer (Unit und Index).
+﻿/// <summary>Vorfahren der Komponenten und Steuerelemente von VCL und FMX, an denen Owner-Regeln und Neuzeichnen
+/// hängen.</summary>
+/// <remarks>
+/// Vorfahren der Komponenten und Steuerelemente der VCL und FMX: Wer davon abstammt, gehört einem Owner
+/// (Felder freigeben, Komponenten-Befehle) bzw. kann sich neu zeichnen (Setter mit Invalidate). Die
+/// Vorfahrenkette kommt vom Aufrufer (Unit und Index).</remarks>
+unit Atlas.Common.Semantics.ComponentRoots;
 
 interface
 

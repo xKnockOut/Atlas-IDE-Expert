@@ -1,44 +1,45 @@
-﻿unit Atlas.Common.Semantics.Impact;
-
-// Auswirkungsanalyse (#1120): Was ist betroffen, wenn ich X ändere?
-//
-// Vom Symbol rückwärts, Ebene für Ebene bis zur gewählten Tiefe (1–5):
-// - Aufrufer und Verweise über die Referenzsuche samt Einstufung sicher oder
-//   erschlossen (#1119). Ein Verweis in einer Routine macht diese Routine zur
-//   betroffenen Stelle; außerhalb von Routinen die umgebende Deklaration
-//   (property X read FX, Konstante, Typ), sonst die Unit selbst
-//   (initialization), die nicht weiter verfolgt wird.
-// - Overrides der Methode in allen Nachfahren und die überschriebene
-//   Basismethode im nächsten Vorfahren.
-// - Interface-Methode ↔ Umsetzung: von der Methode einer Klasse zur
-//   gleichnamigen Methode ihrer Interfaces (auch über Methodenzuordnungen
-//   IFoo.Bar = Baz) und von der Interface-Methode zu den Umsetzungen.
-// - Formularbindungen: Ereignis-Handler und Komponentennamen einer Stelle in
-//   den Formularen ihrer Unit (.dfm, .fmx). Sie gehören zur Stelle selbst und
-//   kosten keine Ebene; so erscheint auch ein Handler der letzten Ebene als
-//   solcher.
-// Die gefundenen Stellen einer Ebene sind die Ausgangsmenge der nächsten.
-// Jede Stelle erscheint nur einmal, auf ihrer kleinsten Ebene, zugeordnet der
-// ersten verursachenden Stelle; Schlüssel ist ihre Deklaration (Rumpf und
-// Deklaration einer Methode sind dieselbe Stelle). Zyklen enden daran.
-//
-// Betroffene Tests: Stellen in Testunits (Name nach testUnits.pattern oder
-// Unit des Testprogramms) sind Tests, wenn sie Testmethoden einer DUnitX-Fixture
-// sind (Atlas.Text.DUnitX). Ausgabe als Unit.Fixture.Methode, bei [TestCase]
-// je Fall, genau die Namen für run_tests bzw. --run.
-//
-// Grenzen: Tiefe (Stellen der letzten Ebene werden gezählt, aber nicht
-// weiter verfolgt), höchstens MaxPlaces Stellen und ein Zeitlimit. Jede
-// erreichte Grenze steht in der Antwort.
-//
-// Leistung: Projektdateien, in denen der gesuchte Name laut den Verwendungen im
-// Index (#492) nicht vorkommt, liest die Referenzsuche gar nicht erst.
-//
-// Mehrere Symbole (betroffene Tests einer Änderung, #1353): AnalyzeEach
-// verfolgt jedes für sich, teilt aber die gelesenen Bäume, Formulare und
-// Testunits zwischen den Läufen.
-//
-// LSP: atlas/impact {textDocument, position, depth?}.
+﻿/// <summary>Auswirkungsanalyse: Was ist betroffen, wenn sich ein Symbol ändert, Ebene für Ebene rückwärts.</summary>
+/// <remarks>
+/// Auswirkungsanalyse (#1120): Was ist betroffen, wenn ich X ändere?
+///
+/// Vom Symbol rückwärts, Ebene für Ebene bis zur gewählten Tiefe (1–5):
+/// - Aufrufer und Verweise über die Referenzsuche samt Einstufung sicher oder
+///   erschlossen (#1119). Ein Verweis in einer Routine macht diese Routine zur
+///   betroffenen Stelle; außerhalb von Routinen die umgebende Deklaration
+///   (property X read FX, Konstante, Typ), sonst die Unit selbst
+///   (initialization), die nicht weiter verfolgt wird.
+/// - Overrides der Methode in allen Nachfahren und die überschriebene
+///   Basismethode im nächsten Vorfahren.
+/// - Interface-Methode ↔ Umsetzung: von der Methode einer Klasse zur
+///   gleichnamigen Methode ihrer Interfaces (auch über Methodenzuordnungen
+///   IFoo.Bar = Baz) und von der Interface-Methode zu den Umsetzungen.
+/// - Formularbindungen: Ereignis-Handler und Komponentennamen einer Stelle in
+///   den Formularen ihrer Unit (.dfm, .fmx). Sie gehören zur Stelle selbst und
+///   kosten keine Ebene; so erscheint auch ein Handler der letzten Ebene als
+///   solcher.
+/// Die gefundenen Stellen einer Ebene sind die Ausgangsmenge der nächsten.
+/// Jede Stelle erscheint nur einmal, auf ihrer kleinsten Ebene, zugeordnet der
+/// ersten verursachenden Stelle; Schlüssel ist ihre Deklaration (Rumpf und
+/// Deklaration einer Methode sind dieselbe Stelle). Zyklen enden daran.
+///
+/// Betroffene Tests: Stellen in Testunits (Name nach testUnits.pattern oder
+/// Unit des Testprogramms) sind Tests, wenn sie Testmethoden einer DUnitX-Fixture
+/// sind (Atlas.Text.DUnitX). Ausgabe als Unit.Fixture.Methode, bei [TestCase]
+/// je Fall, genau die Namen für run_tests bzw. --run.
+///
+/// Grenzen: Tiefe (Stellen der letzten Ebene werden gezählt, aber nicht
+/// weiter verfolgt), höchstens MaxPlaces Stellen und ein Zeitlimit. Jede
+/// erreichte Grenze steht in der Antwort.
+///
+/// Leistung: Projektdateien, in denen der gesuchte Name laut den Verwendungen im
+/// Index (#492) nicht vorkommt, liest die Referenzsuche gar nicht erst.
+///
+/// Mehrere Symbole (betroffene Tests einer Änderung, #1353): AnalyzeEach
+/// verfolgt jedes für sich, teilt aber die gelesenen Bäume, Formulare und
+/// Testunits zwischen den Läufen.
+///
+/// LSP: atlas/impact {textDocument, position, depth?}.</remarks>
+unit Atlas.Common.Semantics.Impact;
 
 interface
 
@@ -73,6 +74,7 @@ type
   TImpactSources = record
     Files: TArray<string>;
     ReadText: TReferenceReadText;
+    /// <summary>Quellen aus den Projektdateien AFiles und dem Leser AReadText.</summary>
     class function Create(const AFiles: TArray<string>; const AReadText: TReferenceReadText): TImpactSources; static;
   end;
 
@@ -112,11 +114,14 @@ type
     FUnits: TArray<string>;
     /// <summary>FUnits in Großbuchstaben und sortiert: Contains sucht binär statt jede Unit zu vergleichen.</summary>
     FSorted: TArray<string>;
+    /// <summary>Setzt die Testunits und baut die sortierte Liste in Großbuchstaben für Contains neu.</summary>
     procedure SetUnits(const AValue: TArray<string>);
   public
     Pattern: string;
     /// <summary>Units in den uses des Testprogramms (testUnits.project bzw. erkannt).</summary>
     property Units: TArray<string> read FUnits write SetUnits;
+    /// <summary>Ist AUnitName eine Testunit: aus den uses des Testprogramms oder nach dem Muster Pattern? False bei
+    /// ''.</summary>
     function Contains(const AUnitName: string): Boolean;
     /// <summary>Muster APattern und die Units aus den uses des Testprogramms (Quelltext AProgramText; '' = keins).
     /// </summary>
@@ -132,6 +137,8 @@ type
     TimeoutMs: Integer;
     References: TReferenceSettings;
     Tests: TImpactTestScope;
+    /// <summary>Vorgaben: Tiefe 2, höchstens cMaxPlaces Stellen, ohne Zeitlimit, Einstufung nach Vorgabe,
+    /// Standardmuster für Testunits.</summary>
     class function Default: TImpactOptions; static;
   end;
 
@@ -168,16 +175,24 @@ type
   private
     FNamespaces: TArray<string>;
     FOptionsFor: TImpactOptionsProvider;
+    /// <summary>Optionen für die Datei AUri (OptionsFor oder Vorgaben), dazu depth aus AParams.</summary>
     function OptionsFrom(AParams: TJSONObject; const AUri: string): TImpactOptions;
+    /// <summary>atlas/impact: Auswirkungen des Symbols an textDocument.uri und position; null, wenn Datei oder Symbol
+    /// fehlen. Ungültige Parameter lösen EJsonRpcError aus.</summary>
     function HandleImpact(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Liest die Namespaces unter TSharedNamespaces; threadsicher.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; threadsicher.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Dienst über Dokumentspeicher, Index, Leser und Projektdateien; AEnsureUnit lädt fehlende Units nach
+    /// (nil: nur der Index).</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider); overload;
+    /// <summary>Meldet atlas/impact als nebenläufige Anfrage an ADispatcher an.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Auswirkungen des Symbols AStart (aus THierarchies.SymbolItemAt). AFiles: Projektdateien.
     /// </summary>
@@ -203,6 +218,7 @@ type
     class function LimitsToJson(ALimits: TImpactLimits): TJSONObject; static;
     /// <summary>Antwort von atlas/impact; der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const AResult: TImpactResult): TJSONObject; static;
+    /// <summary>Unit-Namespaces des Projekts für die Namensauflösung; threadsicher gelesen und ersetzt.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
     /// <summary>Optionen je Datei; nicht gesetzt: Vorgaben.</summary>
     property OptionsFor: TImpactOptionsProvider read FOptionsFor write FOptionsFor;
