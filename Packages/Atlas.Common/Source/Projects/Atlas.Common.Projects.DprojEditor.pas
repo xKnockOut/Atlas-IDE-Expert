@@ -1,10 +1,11 @@
-﻿unit Atlas.Common.Projects.DprojEditor;
-
-// Kleine Änderungen an einer .dproj als Text (#301): Listen-Eigenschaften wie
-// DCC_Define oder DCC_UnitSearchPath einer Konfiguration ergänzen. Der übrige
-// Text bleibt Zeichen für Zeichen erhalten (Einrückung, Zeilenumbrüche,
-// Reihenfolge), damit RAD Studio keine Fremdänderung meldet und ein Diff nur
-// die geänderte Zeile zeigt.
+﻿/// <summary>Ändert Listen-Eigenschaften einer .dproj als Text (#301) und lässt den übrigen Text unverändert.</summary>
+/// <remarks>
+/// Kleine Änderungen an einer .dproj als Text (#301): Listen-Eigenschaften wie
+/// DCC_Define oder DCC_UnitSearchPath einer Konfiguration ergänzen. Der übrige
+/// Text bleibt Zeichen für Zeichen erhalten (Einrückung, Zeilenumbrüche,
+/// Reihenfolge), damit RAD Studio keine Fremdänderung meldet und ein Diff nur
+/// die geänderte Zeile zeigt.</remarks>
+unit Atlas.Common.Projects.DprojEditor;
 
 interface
 

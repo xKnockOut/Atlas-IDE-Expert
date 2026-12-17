@@ -1,23 +1,25 @@
-﻿unit Atlas.Common.Architecture.Overview.Foundations;
-
-// Fundamente der Architekturübersicht (#1365), Teil von
-// Atlas.Common.Architecture.Overview.
-//
-// - Kandidaten sind Units mit Rolle Fundament, die verwendet werden. Ihre
-//   Verteilung zählt in einem Louvain-Lauf ohne sie, denn im ersten Lauf
-//   ziehen sie ihre Abhängigen gerade zusammen.
-// - Übergreifend ist ein Kandidat, dessen Abhängige (ohne Kandidaten und ohne
-//   Units, die nur an Kandidaten hängen) in mindestens MinSpread
-//   Teilsystemen liegen oder höchstens zu MaxOwnPercent im größten.
-// - Ein zweiter Lauf rechnet ohne die übergreifenden Fundamente und ihre
-//   Kanten. Units, deren einzige Kanten zu Fundamenten führen, folgen dem
-//   Fundament mit dem größten Gewicht.
-// - Separate: alle Fundamente und ihre Folger in eine eigene Gruppe.
-//   Sonst (Attach) kommt jedes Fundament in die Gruppe, aus der die meisten
-//   Abhängigen stammen; Fundamente ohne zugeordnete Abhängige folgen zuletzt
-//   den Units, die sie verwenden, oder bilden je eine eigene Gruppe.
-// - Kanten sind ungerichtet gespeichert mit A = verwendende Unit,
-//   B = verwendete Unit.
+﻿/// <summary>Bestimmt die Fundamente der Architekturübersicht (#1365): breit verwendete Units mit Rolle
+/// Fundament.</summary>
+/// <remarks>
+/// Fundamente der Architekturübersicht (#1365), Teil von
+/// Atlas.Common.Architecture.Overview.
+///
+/// - Kandidaten sind Units mit Rolle Fundament, die verwendet werden. Ihre
+///   Verteilung zählt in einem Louvain-Lauf ohne sie, denn im ersten Lauf
+///   ziehen sie ihre Abhängigen gerade zusammen.
+/// - Übergreifend ist ein Kandidat, dessen Abhängige (ohne Kandidaten und ohne
+///   Units, die nur an Kandidaten hängen) in mindestens MinSpread
+///   Teilsystemen liegen oder höchstens zu MaxOwnPercent im größten.
+/// - Ein zweiter Lauf rechnet ohne die übergreifenden Fundamente und ihre
+///   Kanten. Units, deren einzige Kanten zu Fundamenten führen, folgen dem
+///   Fundament mit dem größten Gewicht.
+/// - Separate: alle Fundamente und ihre Folger in eine eigene Gruppe.
+///   Sonst (Attach) kommt jedes Fundament in die Gruppe, aus der die meisten
+///   Abhängigen stammen; Fundamente ohne zugeordnete Abhängige folgen zuletzt
+///   den Units, die sie verwenden, oder bilden je eine eigene Gruppe.
+/// - Kanten sind ungerichtet gespeichert mit A = verwendende Unit,
+///   B = verwendete Unit.</remarks>
+unit Atlas.Common.Architecture.Overview.Foundations;
 
 interface
 
@@ -59,20 +61,30 @@ type
     function FindCandidates(const ARoles: TArray<Boolean>): Boolean;
     /// <summary>Der Kandidat AUnit ist übergreifend (Verteilung seiner Abhängigen im Lauf AProbe).</summary>
     function IsSpread(AUnit: Integer; const AProbe: TArray<Integer>; ASpread: TDictionary<Integer, Integer>): Boolean;
+    /// <summary>Markiert die übergreifenden Kandidaten nach ihrer Verteilung im Lauf AProbe als Fundamente; True, wenn
+    /// es mindestens eins gibt.</summary>
     function FindFoundations(const AProbe: TArray<Integer>): Boolean;
     /// <summary>Zweiter Lauf ohne die übergreifenden Fundamente (sind es alle Kandidaten, ist es AProbe).</summary>
     function SecondRun(const AProbe: TArray<Integer>): TArray<Integer>;
     /// <summary>Fundament, dem AUnit folgt, weil alle ihre Kanten zu Fundamenten führen; -1 ohne.</summary>
     function FollowOf(AUnit: Integer): Integer;
+    /// <summary>Markiert Units, deren Kanten alle zu Fundamenten führen, als Folger des Fundaments aus
+    /// FollowOf.</summary>
     procedure FindFollowers;
+    /// <summary>Legt Fundamente und ihre Folger in eine gemeinsame neue Gruppe; AInFoundation hält je Unit, ob sie
+    /// dazugehört.</summary>
     procedure SeparateAll(out AInFoundation: TArray<Boolean>);
     /// <summary>Gewichte der Gruppen, aus denen zugeordnete Units AUnit verwenden (APass 1: auch die, die AUnit
     /// verwendet).</summary>
     procedure WeighGroups(AUnit, APass: Integer; var AWeights: TArray<Double>);
     /// <summary>Ein Durchgang der Zuordnung; True, wenn ein Fundament dazukam.</summary>
     function AttachPass(APass: Integer; var AWeights: TArray<Double>): Boolean;
+    /// <summary>Hängt Fundamente und Folger an das Teilsystem, aus dem die meisten Abhängigen stammen (gewichtet,
+    /// Gleichstand: kleinere Nummer); Fundamente ganz ohne Zuordnung bekommen je eine eigene Gruppe.</summary>
     procedure AttachAll;
   public
+    /// <summary>Trennung für ANodeCount Units mit den Kanten AEdges (B wird von A verwendet) und den Einstellungen
+    /// ASettings.</summary>
     constructor Create(ANodeCount: Integer; const AEdges: TArray<TLouvainEdge>;
       const ASettings: TFoundationSettings);
     /// <summary>Neue Gruppen in ACommunities, wenn ein Kandidat aus ARoles übergreifend ist; sonst bleibt

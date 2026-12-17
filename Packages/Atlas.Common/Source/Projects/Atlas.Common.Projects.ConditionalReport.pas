@@ -1,22 +1,23 @@
-﻿unit Atlas.Common.Projects.ConditionalReport;
-
-// Bericht „Bedingte Symbole“ (#572) für get_conditional_symbols, den Serverbefehl atlas.server.conditionalSymbols und das
-// Fenster des Plugins.
-//
-// Markdown: Überschrift mit der Zahl der Auffälligkeiten, ein Hinweis bei unlesbaren Include-Dateien, dann eine
-// Tabelle: Symbol, Befund, Zahl der Abfragen und woher das Symbol kommt (Compiler, Projektoptionen, {$DEFINE},
-// conditionals.external).
-//
-// JSON (Format 1):
-//   {"format": 1, "project": "C:\\P\\App.dproj", "columns": ["Basis", "Debug, Win32"], "files": 12,
-//    "issueCount": 2, "uncertain": false,
-//    "symbols": [{"name": "DEBUG", "status": "ok", "queries": 3, "unknownQueries": 0, "definitions": 1,
-//                 "compiler": false, "external": false, "projectColumns": ["Debug, Win32"],
-//                 "queryPlaces": [{"file": "C:\\P\\Main.pas", "line": 12, "column": 8}],
-//                 "definitionPlaces": [{"file": "C:\\P\\Main.pas", "line": 3, "column": 10}]}]}
-// status: ok, unknown (mindestens eine Abfrage hat in ihrer Datei immer dasselbe Ergebnis: Regel undefined-
-// conditional) oder unused (gesetzt, aber nie abgefragt). line und column zählen ab 1; queryPlaces und
-// definitionPlaces nennen höchstens cMaxPlaces Stellen, queries und definitions die ganze Zahl.
+﻿/// <summary>Bericht „Bedingte Symbole“ (#572) als Markdown oder JSON für MCP, Serverbefehl und Fenster.</summary>
+/// <remarks>
+/// Bericht „Bedingte Symbole“ (#572) für get_conditional_symbols, den Serverbefehl atlas.server.conditionalSymbols und
+/// das Fenster des Plugins.
+///
+/// Markdown: Überschrift mit der Zahl der Auffälligkeiten, ein Hinweis bei unlesbaren Include-Dateien, dann eine
+/// Tabelle: Symbol, Befund, Zahl der Abfragen und woher das Symbol kommt (Compiler, Projektoptionen, {$DEFINE},
+/// conditionals.external).
+///
+/// JSON (Format 1):
+///   {"format": 1, "project": "C:\\P\\App.dproj", "columns": ["Basis", "Debug, Win32"], "files": 12,
+///    "issueCount": 2, "uncertain": false,
+///    "symbols": [{"name": "DEBUG", "status": "ok", "queries": 3, "unknownQueries": 0, "definitions": 1,
+///                 "compiler": false, "external": false, "projectColumns": ["Debug, Win32"],
+///                 "queryPlaces": [{"file": "C:\\P\\Main.pas", "line": 12, "column": 8}],
+///                 "definitionPlaces": [{"file": "C:\\P\\Main.pas", "line": 3, "column": 10}]}]}
+/// status: ok, unknown (mindestens eine Abfrage hat in ihrer Datei immer dasselbe Ergebnis: Regel undefined-
+/// conditional) oder unused (gesetzt, aber nie abgefragt). line und column zählen ab 1; queryPlaces und
+/// definitionPlaces nennen höchstens cMaxPlaces Stellen, queries und definitions die ganze Zahl.</remarks>
+unit Atlas.Common.Projects.ConditionalReport;
 
 interface
 

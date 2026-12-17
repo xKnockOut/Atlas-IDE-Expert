@@ -1,18 +1,19 @@
-﻿unit Atlas.Common.Architecture.Overview.Splitting;
-
-// Nachteilung der Teilsysteme der Architekturübersicht (#1364), Teil von
-// Atlas.Common.Architecture.Overview.
-//
-// - Eine Gruppe wird nachgeteilt, wenn die Entscheidung des Aufrufers (Größe
-//   und Zusammenhalt) es verlangt. Der Zusammenhalt ist Kanten innen /
-//   (innen + nach außen); Kanten zu Fundament-Units zählen nicht mit. Er wird
-//   erst ab CohesionMinUnits Units gerechnet, darunter gilt 1.
-// - Gruppen, die mit einer Fundament-Unit beginnen, bleiben ganz (#1365).
-// - Geteilt wird mit Louvain über die Kanten innerhalb der Gruppe. Teile sind
-//   fortlaufend in der Reihenfolge der Units nummeriert; Units ohne Kante im
-//   Teilgraphen bleiben beim größten Teil.
-// - Kanten sind gerichtet gespeichert (A = verwendende Unit, B = verwendete);
-//   Schleifen (A = B) zählen nicht.
+﻿/// <summary>Teilt zu große oder lose Teilsysteme der Architekturübersicht nach (#1364).</summary>
+/// <remarks>
+/// Nachteilung der Teilsysteme der Architekturübersicht (#1364), Teil von
+/// Atlas.Common.Architecture.Overview.
+///
+/// - Eine Gruppe wird nachgeteilt, wenn die Entscheidung des Aufrufers (Größe
+///   und Zusammenhalt) es verlangt. Der Zusammenhalt ist Kanten innen /
+///   (innen + nach außen); Kanten zu Fundament-Units zählen nicht mit. Er wird
+///   erst ab CohesionMinUnits Units gerechnet, darunter gilt 1.
+/// - Gruppen, die mit einer Fundament-Unit beginnen, bleiben ganz (#1365).
+/// - Geteilt wird mit Louvain über die Kanten innerhalb der Gruppe. Teile sind
+///   fortlaufend in der Reihenfolge der Units nummeriert; Units ohne Kante im
+///   Teilgraphen bleiben beim größten Teil.
+/// - Kanten sind gerichtet gespeichert (A = verwendende Unit, B = verwendete);
+///   Schleifen (A = B) zählen nicht.</remarks>
+unit Atlas.Common.Architecture.Overview.Splitting;
 
 interface
 
@@ -40,17 +41,28 @@ type
     FIncident: TArray<TArray<Integer>>;
     /// <summary>Je Unit die Stelle in der gerade untersuchten Gruppe; -1 außerhalb.</summary>
     FLocal: TArray<Integer>;
+    /// <summary>Füllt FIncident für AUnitCount Units.</summary>
     procedure BuildIncident(AUnitCount: Integer);
+    /// <summary>AUnit liegt in der Gruppe der Fundamente; False für Nummern außerhalb von AInFoundation.</summary>
     function InFoundation(AUnit: Integer): Boolean;
+    /// <summary>Das andere Ende der Kante AEdge, von AUnit aus gesehen.</summary>
     function OtherEnd(AEdge, AUnit: Integer): Integer;
+    /// <summary>Setzt FLocal für AMembers auf ihre Stelle in der Gruppe (AMark) oder zurück auf -1.</summary>
     procedure MarkMembers(const AMembers: TArray<Integer>; AMark: Boolean);
+    /// <summary>Anteil der Kanten innerhalb von AMembers an allen Kanten der Gruppe (ohne Kanten zu Fundamenten); 1
+    /// ohne Kanten.</summary>
     function Cohesion(const AMembers: TArray<Integer>): Double;
+    /// <summary>Die Entscheidung aus den Einstellungen nach Größe und Zusammenhalt; unter CohesionMinUnits gilt der
+    /// Zusammenhalt 1.</summary>
     function NeedsSplit(const AMembers: TArray<Integer>): Boolean;
     /// <summary>Kanten innerhalb der Gruppe, je Kante einmal, in Stellen der Gruppe; ADegree: Kanten je Stelle.
     /// </summary>
     function InnerEdges(const AMembers: TArray<Integer>; out ADegree: TArray<Integer>): TArray<TLouvainEdge>;
+    /// <summary>Teilt AMembers mit Louvain in AParts; False, wenn dabei nur eine Gruppe herauskommt.</summary>
     function SplitMembers(const AMembers: TArray<Integer>; out AParts: TArray<TArray<Integer>>): Boolean;
   public
+    /// <summary>Teiler für AUnitCount Units mit den Kanten AEdges; Units mit AInFoundation zählen beim Zusammenhalt
+    /// nicht mit.</summary>
     constructor Create(AUnitCount: Integer; const AEdges: TArray<TLouvainEdge>; const AInFoundation: TArray<Boolean>;
       const ASettings: TSplitSettings);
     /// <summary>Teilt AMembers in AParts (mindestens zwei); False = bleibt, wie sie ist.</summary>

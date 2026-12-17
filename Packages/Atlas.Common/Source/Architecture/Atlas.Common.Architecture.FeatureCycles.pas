@@ -1,29 +1,31 @@
-﻿unit Atlas.Common.Architecture.FeatureCycles;
-
-// Zyklen zwischen Features gleichen Präfixes und Richtungen zwischen Features
-// (Regel architecture-feature-cycle, Tools/Check-PackageDependencies.ps1).
-//
-// - Feature einer Unit: das erste Segment nach dem längsten passenden Präfix
-//   (Atlas.Core.Lsp.Session → Präfix Atlas.Core, Feature Lsp). Units ohne
-//   Präfix zählen nicht.
-// - Gezählt wird jeder uses-Eintrag zwischen zwei Features desselben Präfixes,
-//   interface und implementation, auch auf Contract-Units. Einträge, deren
-//   Quelle oder Ziel unter "exclude" fällt (Globs auf den Pfad relativ zur
-//   Konfiguration wie "Tests/**" oder auf den Unit-Namen), zählen nicht.
-// - Zyklus: starke Zusammenhangskomponente des Feature-Graphen mit mehr als
-//   einem Feature. "known" führt bestehende Zyklen als schrumpfende Liste
-//   ("Atlas.Core: Lsp, Problems"): Eine Komponente innerhalb eines Eintrags
-//   ist bekannt; ein Eintrag, dem keine Komponente genau entspricht, ist
-//   veraltet und muss auf den neuen Stand gekürzt werden.
-// - Richtungen: "Präfix: A < B < C" – B und C dürfen A verwenden, aber nicht
-//   umgekehrt (A verwendet weder B noch C, B nicht C). "Präfix: A | B" – keine
-//   Kante zwischen A und B. Einzelne Einträge dagegen stehen als schrumpfende
-//   Liste in "knownEdges" ("Quelle -> Ziel" mit Unit-Namen); ein Eintrag ohne
-//   Kante ist veraltet.
-// - Findings nennt jeden Befund als Schlüssel, nach Text sortiert: "cycle
-//   Präfix: A, B", "stale Präfix: A, B", "direction Quelle -> Ziel",
-//   "staleEdge Quelle -> Ziel", "invalid Eintrag". Dieselben Schlüssel bildet
-//   das Skript; beide prüfen Tests/Data/Architecture/feature-cycles.json.
+﻿/// <summary>Findet Zyklen und Richtungen zwischen Features gleichen Präfixes (Regel architecture-feature-cycle,
+/// Check-PackageDependencies).</summary>
+/// <remarks>
+/// Zyklen zwischen Features gleichen Präfixes und Richtungen zwischen Features
+/// (Regel architecture-feature-cycle, Tools/Check-PackageDependencies.ps1).
+///
+/// - Feature einer Unit: das erste Segment nach dem längsten passenden Präfix
+///   (Atlas.Core.Lsp.Session → Präfix Atlas.Core, Feature Lsp). Units ohne
+///   Präfix zählen nicht.
+/// - Gezählt wird jeder uses-Eintrag zwischen zwei Features desselben Präfixes,
+///   interface und implementation, auch auf Contract-Units. Einträge, deren
+///   Quelle oder Ziel unter "exclude" fällt (Globs auf den Pfad relativ zur
+///   Konfiguration wie "Tests/**" oder auf den Unit-Namen), zählen nicht.
+/// - Zyklus: starke Zusammenhangskomponente des Feature-Graphen mit mehr als
+///   einem Feature. "known" führt bestehende Zyklen als schrumpfende Liste
+///   ("Atlas.Core: Lsp, Problems"): Eine Komponente innerhalb eines Eintrags
+///   ist bekannt; ein Eintrag, dem keine Komponente genau entspricht, ist
+///   veraltet und muss auf den neuen Stand gekürzt werden.
+/// - Richtungen: "Präfix: A &lt; B &lt; C" – B und C dürfen A verwenden, aber nicht
+///   umgekehrt (A verwendet weder B noch C, B nicht C). "Präfix: A | B" – keine
+///   Kante zwischen A und B. Einzelne Einträge dagegen stehen als schrumpfende
+///   Liste in "knownEdges" ("Quelle -&gt; Ziel" mit Unit-Namen); ein Eintrag ohne
+///   Kante ist veraltet.
+/// - Findings nennt jeden Befund als Schlüssel, nach Text sortiert: "cycle
+///   Präfix: A, B", "stale Präfix: A, B", "direction Quelle -&gt; Ziel",
+///   "staleEdge Quelle -&gt; Ziel", "invalid Eintrag". Dieselben Schlüssel bildet
+///   das Skript; beide prüfen Tests/Data/Architecture/feature-cycles.json.</remarks>
+unit Atlas.Common.Architecture.FeatureCycles;
 
 interface
 
@@ -38,6 +40,7 @@ type
     SourcePath: string;
     TargetUnit: string;
     TargetPath: string;
+    /// <summary>Kante vom uses-Eintrag in ASourceUnit (Datei ASourcePath) zu ATargetUnit (Datei ATargetPath).</summary>
     class function Create(const ASourceUnit, ASourcePath, ATargetUnit, ATargetPath: string): TFeatureEdge; static;
   end;
 
@@ -75,7 +78,11 @@ type
   private
     FVerdicts: TDictionary<string, TEdgeVerdict>;
     FFindings: TArray<string>;
+    /// <summary>Wertet die Kanten nach den Optionen aus und hält Befunde je Kante und die sortierte Liste der
+    /// Befundschlüssel; nur über Analyze.</summary>
     constructor CreateFrom(const AOptions: TFeatureCycleOptions; const AEdges: TArray<TFeatureEdge>);
+    /// <summary>Hält den Befund zur Kante AKey fest; eine schon vermerkte Richtung bleibt, weil sie genauer ist als ein
+    /// Zyklus.</summary>
     procedure Mark(const AKey: string; AVerdict: TFeatureVerdict; const ADetail: string);
   public
     destructor Destroy; override;
@@ -85,7 +92,9 @@ type
     /// <summary>Präfix und Feature von AUnitName nach dem längsten passenden Präfix; False ohne Präfix.</summary>
     class function FeatureOf(const AUnitName: string; const APrefixes: TArray<string>; out APrefix,
       AFeature: string): Boolean; static;
+    /// <inheritdoc/>
     function Verdict(const ASourceUnit, ATargetUnit: string; out ADetail: string): TFeatureVerdict;
+    /// <inheritdoc/>
     function Findings: TArray<string>;
   end;
 

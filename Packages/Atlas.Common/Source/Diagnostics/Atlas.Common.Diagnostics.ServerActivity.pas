@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Diagnostics.ServerActivity;
-
-// Was der Server gerade tut, für seine Statusdatei (#1901): Art, Befehl und Ziel des Prozesses, laufende Anfragen
-// mit Dauer (über TServerActivityObserver am Verteiler, Atlas.Common.JsonRpc.Providers.ServerActivityObserver), Fortschritt eines Kommandozeilenlaufs, Zähler für
-// Zeitüberschreitungen und Fehler, der Prozess, den der Profiler gerade misst. Der LSP-Server meldet zusätzlich eine
-// Funktion für seinen ausführlichen Status (SetDetails). Ein Prozess hat genau eine Aktivität (Shared);
-// TServerStatusHeartbeat liest sie alle paar Sekunden.
-// Alle Methoden sind threadsicher.
+﻿/// <summary>Was der Server gerade tut (#1901): Art, Ziel, laufende Anfragen, Fortschritt und Zähler für seine
+/// Statusdatei.</summary>
+/// <remarks>
+/// Was der Server gerade tut, für seine Statusdatei (#1901): Art, Befehl und Ziel des Prozesses, laufende Anfragen
+/// mit Dauer (über TServerActivityObserver am Verteiler, Atlas.Common.JsonRpc.Providers.ServerActivityObserver),
+/// Fortschritt eines Kommandozeilenlaufs, Zähler für Zeitüberschreitungen und Fehler, der Prozess, den der Profiler
+/// gerade misst. Der LSP-Server meldet zusätzlich eine Funktion für seinen ausführlichen Status (SetDetails). Ein
+/// Prozess hat genau eine Aktivität (Shared); TServerStatusHeartbeat liest sie alle paar Sekunden.
+/// Alle Methoden sind threadsicher.</remarks>
+unit Atlas.Common.Diagnostics.ServerActivity;
 
 interface
 
@@ -53,11 +55,14 @@ type
     FProfiledProcess: Cardinal;
     FEnabled: Boolean;
     FDetails: TServerDetailsFunc;
+    /// <summary>Lesezugriff auf Enabled unter der Sperre.</summary>
     function GetEnabled: Boolean;
+    /// <summary>Schreibzugriff auf Enabled unter der Sperre.</summary>
     procedure SetEnabled(AValue: Boolean);
     /// <summary>Die am längsten laufende Anfrage; nur unter FLock.</summary>
     procedure AddLongestRun(var AEntry: TServerStatusEntry; ANowTicks: UInt64);
   public
+    /// <summary>Leere Aktivität, eingeschaltet, Startzeit jetzt.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Art (TServerStatusEntry.cKind*), Befehl und Ziel des Prozesses.</summary>

@@ -1,25 +1,26 @@
-﻿unit Atlas.Common.Architecture.Alignment;
-
-// Farben und Namen der Teilsysteme über Läufe halten (#1367).
-//
-// Nach dem Gruppieren werden die Teilsysteme einem vorigen Stand zugeordnet
-// (TSubsystemMatcher im Modus Mehrheit: mehr als die Hälfte der Units beider
-// Seiten gemeinsam; dieselbe Routine wie der Vergleich #1121):
-// - Zugeordnete behalten ihren alten Namen samt Zusatz („Index 2“) und ihre
-//   alte Farbnummer (ColorSlot) mit Farbton (Shade). Die Teile eines
-//   nachgeteilten Teilsystems (#1364) teilen weiter eine Farbe: Die Familie
-//   nimmt die Farbe ihres größten zugeordneten Teils, das ursprüngliche
-//   Teilsystem (Parent) dessen alten Namen.
-// - Neue bekommen die kleinste freie Farbnummer und ihren Namen wie bisher;
-//   gleicht er einem behaltenen, bekommt er einen Zusatz (Name 2, Name 3, …).
-// - Fundament (#1365) und die Sammelgruppe ohne uses-Beziehung behalten ihre
-//   festen Namen; das Fundament bleibt neutral (ColorSlot -1). Sie werden nur
-//   ihresgleichen zugeordnet.
-// - Die Reihenfolge der Teilsysteme bleibt (nach Größe und Name); nur Farbe
-//   und Name werden angeglichen. Die Zuordnungen der Units (#1368) werden
-//   danach neu sortiert, weil Gleichstände nach Namen gehen.
-// Deterministisch: gleiche Übersicht und gleicher voriger Stand ergeben
-// dasselbe Ergebnis.
+﻿/// <summary>Hält Farben und Namen der Teilsysteme über Läufe der Architekturübersicht stabil (#1367).</summary>
+/// <remarks>
+/// Farben und Namen der Teilsysteme über Läufe halten (#1367).
+///
+/// Nach dem Gruppieren werden die Teilsysteme einem vorigen Stand zugeordnet
+/// (TSubsystemMatcher im Modus Mehrheit: mehr als die Hälfte der Units beider
+/// Seiten gemeinsam; dieselbe Routine wie der Vergleich #1121):
+/// - Zugeordnete behalten ihren alten Namen samt Zusatz („Index 2“) und ihre
+///   alte Farbnummer (ColorSlot) mit Farbton (Shade). Die Teile eines
+///   nachgeteilten Teilsystems (#1364) teilen weiter eine Farbe: Die Familie
+///   nimmt die Farbe ihres größten zugeordneten Teils, das ursprüngliche
+///   Teilsystem (Parent) dessen alten Namen.
+/// - Neue bekommen die kleinste freie Farbnummer und ihren Namen wie bisher;
+///   gleicht er einem behaltenen, bekommt er einen Zusatz (Name 2, Name 3, …).
+/// - Fundament (#1365) und die Sammelgruppe ohne uses-Beziehung behalten ihre
+///   festen Namen; das Fundament bleibt neutral (ColorSlot -1). Sie werden nur
+///   ihresgleichen zugeordnet.
+/// - Die Reihenfolge der Teilsysteme bleibt (nach Größe und Name); nur Farbe
+///   und Name werden angeglichen. Die Zuordnungen der Units (#1368) werden
+///   danach neu sortiert, weil Gleichstände nach Namen gehen.
+/// Deterministisch: gleiche Übersicht und gleicher voriger Stand ergeben
+/// dasselbe Ergebnis.</remarks>
+unit Atlas.Common.Architecture.Alignment;
 
 interface
 

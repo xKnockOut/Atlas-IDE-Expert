@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Projects.Contract;
-
-// Contract des Platform-Features Projects: das ausgewertete Delphi-Projekt
-// (.dproj) und die Auflösung von Unit-Namen zu Dateien.
-//
-// Pfade sind absolut. Die Bibliothekspfade der Delphi-Installation liefert
-// ein ILibraryPathProvider; unter Windows liest ihn Atlas.Windows aus der
-// Registry, Tests geben feste Pfade vor.
+﻿/// <summary>Contract des Platform-Features Projects: das ausgewertete Delphi-Projekt und die Auflösung von Unit-Namen
+/// zu Dateien.</summary>
+/// <remarks>
+/// Contract des Platform-Features Projects: das ausgewertete Delphi-Projekt
+/// (.dproj) und die Auflösung von Unit-Namen zu Dateien.
+///
+/// Pfade sind absolut. Die Bibliothekspfade der Delphi-Installation liefert
+/// ein ILibraryPathProvider; unter Windows liest ihn Atlas.Windows aus der
+/// Registry, Tests geben feste Pfade vor.</remarks>
+unit Atlas.Common.Projects.Contract;
 
 interface
 
