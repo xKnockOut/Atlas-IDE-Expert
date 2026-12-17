@@ -1,12 +1,14 @@
-﻿unit Atlas.VersionControl.Repository.Pull;
-
-// Arbeitskopie vorwärts holen, ohne VCL und IDE (#764, aus den Schnellaktionen
-// der Willkommensseite nach Base gezogen, #1456): Pull prüft vor dem Holen die
-// ganze Arbeitskopie (geänderte versionierte Dateien sperren, unversionierte
-// nicht) und holt dann nur vorwärts (Git: pull --ff-only, SVN: update;
-// IAtlasVcsUpdate). AIgnoreExternals holt unter SVN ohne Externals
-// (svn update --ignore-externals, #1292). Knopf „Pull“ der Willkommensseite
-// und Fenster „Arbeitskopien“ holen beide hierüber.
+﻿/// <summary>Arbeitskopie vorwärts holen ohne VCL und IDE: prüft vorher auf geänderte Dateien und holt nur
+/// vorwärts.</summary>
+/// <remarks>
+/// Arbeitskopie vorwärts holen, ohne VCL und IDE (#764, aus den Schnellaktionen
+/// der Willkommensseite nach Base gezogen, #1456): Pull prüft vor dem Holen die
+/// ganze Arbeitskopie (geänderte versionierte Dateien sperren, unversionierte
+/// nicht) und holt dann nur vorwärts (Git: pull --ff-only, SVN: update;
+/// IAtlasVcsUpdate). AIgnoreExternals holt unter SVN ohne Externals
+/// (svn update --ignore-externals, #1292). Knopf „Pull“ der Willkommensseite
+/// und Fenster „Arbeitskopien“ holen beide hierüber.</remarks>
+unit Atlas.VersionControl.Repository.Pull;
 
 interface
 

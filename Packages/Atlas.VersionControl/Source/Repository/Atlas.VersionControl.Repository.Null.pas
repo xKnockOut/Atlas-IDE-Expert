@@ -1,13 +1,15 @@
-﻿unit Atlas.VersionControl.Repository.Null;
-
-// Leere Umsetzung (#571): ohne Arbeitskopie, mit vcs.provider = off oder wenn
-// git bzw. svn fehlt. Alle Aufrufe kehren sofort ohne Prozess zurück und
-// liefern keine Versionsangaben, nie einen Fehler; Outcome sagt, warum. Das
-// gilt auch für IAtlasVcsLocalWork (#762), IAtlasVcsIncoming (#755) und
-// IAtlasVcsUpdate (#764), IAtlasVcsBranching (#765), IAtlasVcsLineHistory (#1275) und
-// IAtlasVcsHistory (#1269).
-// Ein Null-Objekt ist ein Newable und liegt deshalb im Root des Features: Auch Atlas.IDE.Base.Core.VersionControl
-// legt es ohne Modul an, Providers erzeugt weiter nur die Composition.
+﻿/// <summary>Leere Umsetzung der Versionsverwaltung: ohne Arbeitskopie, abgeschaltet oder ohne git bzw. svn; nie ein
+/// Prozess.</summary>
+/// <remarks>
+/// Leere Umsetzung (#571): ohne Arbeitskopie, mit vcs.provider = off oder wenn
+/// git bzw. svn fehlt. Alle Aufrufe kehren sofort ohne Prozess zurück und
+/// liefern keine Versionsangaben, nie einen Fehler; Outcome sagt, warum. Das
+/// gilt auch für IAtlasVcsLocalWork (#762), IAtlasVcsIncoming (#755) und
+/// IAtlasVcsUpdate (#764), IAtlasVcsBranching (#765), IAtlasVcsLineHistory (#1275) und
+/// IAtlasVcsHistory (#1269).
+/// Ein Null-Objekt ist ein Newable und liegt deshalb im Root des Features: Auch Atlas.IDE.Base.Core.VersionControl
+/// legt es ohne Modul an, Providers erzeugt weiter nur die Composition.</remarks>
+unit Atlas.VersionControl.Repository.Null;
 
 interface
 
@@ -23,54 +25,88 @@ type
   public
     /// <summary>AOutcome: NoWorkingCopy, Disabled oder ToolMissing.</summary>
     constructor Create(AOutcome: TAtlasVcsOutcome); overload;
+    /// <summary>Ohne Arbeitskopie (Outcome NoWorkingCopy).</summary>
     constructor Create; overload;
+    /// <inheritdoc/>
     function Kind: TAtlasVcsKind;
+    /// <inheritdoc/>
     function WorkingCopy: TAtlasVcsWorkingCopy;
+    /// <inheritdoc/>
     function Head(out AHead: TAtlasVcsHead): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Changes(out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function FileAt(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Blame(const AFileName: string; out ALines: TArray<TAtlasVcsBlameLine>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ChangeMarker: string;
     { IAtlasVcsLocalWork }
+    /// <inheritdoc/>
     function Branches(out ABranches: TArray<TAtlasVcsBranch>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Stashes(out AStashes: TArray<TAtlasVcsStash>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Remotes(out ANames: TArray<string>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Outgoing(const ABranch, AUpstream: string; AMax: Integer;
       out ACommits: TArray<TAtlasVcsCommit>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ChangesIn(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Push(const ABranch, ARemote, ARemoteRef: string; ASetUpstream: Boolean): TAtlasVcsOutcome;
     { IAtlasVcsIncoming }
+    /// <inheritdoc/>
     function Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
       out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Fetch(const ARemote: string): TAtlasVcsOutcome;
     { IAtlasVcsUpdate }
+    /// <inheritdoc/>
     function Pull: TAtlasVcsOutcome;
     { IAtlasVcsBranching }
+    /// <inheritdoc/>
     function BranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome; overload;
     /// <summary>SVN-Optionen (#1290) gelten hier nicht: wie oben.</summary>
     function BranchExists(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions;
       out AExists: Boolean): TAtlasVcsOutcome; overload;
+    /// <inheritdoc/>
     function RemoteBranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ServerRevision(const APath: string; out ARevision: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function HasExternals(out AHas: Boolean): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function RepositoryPath(out APath: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function RunStep(const AStep: TAtlasVcsBranchStep): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function SwitchBranch(const AName: string): TAtlasVcsOutcome; overload;
+    /// <inheritdoc/>
     function SwitchBranch(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions): TAtlasVcsOutcome;
       overload;
+    /// <inheritdoc/>
     function HookFolders(out AHooks, AGitDir: string): TAtlasVcsOutcome;
     { IAtlasVcsLineHistory }
+    /// <inheritdoc/>
     function Messages(const AFileName: string; const ARevisions: TArray<string>;
       out AMessages: TArray<TAtlasVcsRevisionMessage>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function LineHistory(const AFileName: string; AFirstLine, ALastLine, AMaxRevisions: Integer;
       out ACommits: TArray<TAtlasVcsLineCommit>): TAtlasVcsOutcome;
     { IAtlasVcsHistory }
+    /// <inheritdoc/>
     function SearchLog(const AText: string; AMax: Integer; out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile; ABefore: Boolean;
       out AContent: TBytes): TAtlasVcsOutcome;
+    /// <summary>Grund der leeren Umsetzung, den jeder Aufruf liefert.</summary>
     property Outcome: TAtlasVcsOutcome read FOutcome;
   end;
 

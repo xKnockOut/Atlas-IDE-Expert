@@ -1,18 +1,21 @@
-﻿unit Atlas.VersionControl.GitDir.CommitPrefix;
-
-// Format des Commit-Präfixes für den Git-Hook prepare-commit-msg (#765, #3092), ohne VCL, Open Tools API und
-// Plattenzugriff. Das Plugin (Modul Tracker, Atlas.IDE.Tracker.Issues.CommitHook) legt den Hook an und schreibt den
-// Präfix, der Server liest ihn für prepare_commit (Mcp.Tools.Changes):
-// - Den Präfix des aktiven Issues enthält <gitdir>/atlas-commit-prefix (UTF-8 ohne BOM, ohne Zeilenende); ohne
-//   aktives Issue fehlt die Datei, und der Hook tut nichts. Bei Worktrees ist <gitdir> der eigene Ordner des
-//   Worktrees.
-// - Den eigenen Hook <hooks>/prepare-commit-msg erkennt Atlas an der Marke in der zweiten Zeile; ein fremder wird
-//   nie überschrieben.
-// - Der Hook lässt Merge-, Squash- und Amend-Nachrichten (Quelle "merge", "squash", "commit") unverändert, ebenso
-//   Nachrichten, die schon mit dem Präfix beginnen.
-// Grenze: Beginnt der Präfix mit dem Kommentarzeichen von Git („#753 “) und wird die Nachricht im Editor
-// geschrieben, entfernt Git die Zeile als Kommentar; mit „git commit -m“ und in der VCS der IDE bleibt sie. Für
-// GitHub ist deshalb ein Muster wie "{kennung}: " oder "[{kennung}] " sicherer.
+﻿/// <summary>Format des Commit-Präfixes für den Git-Hook prepare-commit-msg, ohne VCL, Open Tools API und
+/// Plattenzugriff.</summary>
+/// <remarks>
+/// Format des Commit-Präfixes für den Git-Hook prepare-commit-msg (#765, #3092), ohne VCL, Open Tools API und
+/// Plattenzugriff. Das Plugin (Modul Tracker, Atlas.IDE.Tracker.Issues.CommitHook) legt den Hook an und schreibt den
+/// Präfix, der Server liest ihn für prepare_commit (Mcp.Tools.Changes):
+/// - Den Präfix des aktiven Issues enthält &lt;gitdir&gt;/atlas-commit-prefix (UTF-8 ohne BOM, ohne Zeilenende); ohne
+///   aktives Issue fehlt die Datei, und der Hook tut nichts. Bei Worktrees ist &lt;gitdir&gt; der eigene Ordner des
+///   Worktrees.
+/// - Den eigenen Hook &lt;hooks&gt;/prepare-commit-msg erkennt Atlas an der Marke in der zweiten Zeile; ein fremder
+/// wird
+///   nie überschrieben.
+/// - Der Hook lässt Merge-, Squash- und Amend-Nachrichten (Quelle "merge", "squash", "commit") unverändert, ebenso
+///   Nachrichten, die schon mit dem Präfix beginnen.
+/// Grenze: Beginnt der Präfix mit dem Kommentarzeichen von Git („#753 “) und wird die Nachricht im Editor
+/// geschrieben, entfernt Git die Zeile als Kommentar; mit „git commit -m“ und in der VCS der IDE bleibt sie. Für
+/// GitHub ist deshalb ein Muster wie "{kennung}: " oder "[{kennung}] " sicherer.</remarks>
+unit Atlas.VersionControl.GitDir.CommitPrefix;
 
 interface
 

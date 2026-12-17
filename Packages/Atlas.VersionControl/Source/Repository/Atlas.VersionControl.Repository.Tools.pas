@@ -1,19 +1,21 @@
-﻿unit Atlas.VersionControl.Repository.Tools;
-
-// Findet git und svn auf dem Rechner (#571) und startet sie über
-// IAtlasVcsRunner. Gesucht wird in PATH und in den üblichen
-// Installationsordnern (Git für Windows, TortoiseSVN mit
-// Kommandozeilenwerkzeugen, SlikSVN, CollabNet, VisualSVN); das Ergebnis
-// merkt sich Find für die Sitzung. Fehlt das Programm, liefert jeder Aufruf
-// Outcome ToolMissing.
-// Ein eigener Pfad aus vcs.git.path bzw. vcs.svn.path (#1285, Configure) gilt
-// vor PATH und den bekannten Ordnern; fehlt die Datei dort, gilt das Programm
-// als fehlend, ohne ersatzweise woanders zu suchen (Source ConfiguredMissing).
-// Where nennt außer dem Pfad auch den Fundort für die Optionsseite.
-// TAtlasVcsCommand bündelt Programm, Arbeitsverzeichnis und Zeitlimit einer
-// Umsetzung; die Ausgabe des Programms geht nie ins Protokoll (Pfade).
-// TAtlasVcsCancellation sagt den Prozessläufern beider Systeme, ob ein Aufruf
-// abzubrechen ist.
+﻿/// <summary>Findet git und svn auf dem Rechner und startet sie über IAtlasVcsRunner mit Arbeitsverzeichnis und
+/// Zeitlimit.</summary>
+/// <remarks>
+/// Findet git und svn auf dem Rechner (#571) und startet sie über
+/// IAtlasVcsRunner. Gesucht wird in PATH und in den üblichen
+/// Installationsordnern (Git für Windows, TortoiseSVN mit
+/// Kommandozeilenwerkzeugen, SlikSVN, CollabNet, VisualSVN); das Ergebnis
+/// merkt sich Find für die Sitzung. Fehlt das Programm, liefert jeder Aufruf
+/// Outcome ToolMissing.
+/// Ein eigener Pfad aus vcs.git.path bzw. vcs.svn.path (#1285, Configure) gilt
+/// vor PATH und den bekannten Ordnern; fehlt die Datei dort, gilt das Programm
+/// als fehlend, ohne ersatzweise woanders zu suchen (Source ConfiguredMissing).
+/// Where nennt außer dem Pfad auch den Fundort für die Optionsseite.
+/// TAtlasVcsCommand bündelt Programm, Arbeitsverzeichnis und Zeitlimit einer
+/// Umsetzung; die Ausgabe des Programms geht nie ins Protokoll (Pfade).
+/// TAtlasVcsCancellation sagt den Prozessläufern beider Systeme, ob ein Aufruf
+/// abzubrechen ist.</remarks>
+unit Atlas.VersionControl.Repository.Tools;
 
 interface
 
@@ -32,7 +34,9 @@ type
     FSearched: array[TAtlasVcsKind] of Boolean;
     FConfigured: array[TAtlasVcsKind] of string;
   public
+    /// <summary>Legt die Sperre für die gemerkten Fundorte an.</summary>
     class constructor Create;
+    /// <summary>Gibt die Sperre frei.</summary>
     class destructor Destroy;
     /// <summary>Programmname ohne Endung: "git" bzw. "svn"; '' für None.</summary>
     class function ProgramName(AKind: TAtlasVcsKind): string; static;
@@ -78,6 +82,8 @@ type
   public
     /// <summary>Vorgabe für das Zeitlimit eines Aufrufs.</summary>
     const cDefaultTimeoutMs = 15000;
+    /// <summary>Programm AExecutable ('' = nicht installiert) mit Arbeitsverzeichnis AWorkingDir und Zeitlimit
+    /// ATimeoutMs, gestartet über ARunner.</summary>
     constructor Create(const ARunner: IAtlasVcsRunner; const AExecutable, AWorkingDir: string;
       ATimeoutMs: Cardinal);
     /// <summary>Startet das Programm; Outcome Failed bei Exit-Code ungleich 0, ToolMissing ohne Programm.</summary>
@@ -85,8 +91,11 @@ type
     /// <summary>Wie Run für einen Aufruf, der mit dem Server spricht (fetch, pull, push, svn update): LoginNeeded,
     /// wenn die Anmeldung fehlt (#1287; AKind wählt die Fehlerkennungen von git bzw. svn).</summary>
     function RunRemote(AKind: TAtlasVcsKind; const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
+    /// <summary>Vollständiger Pfad des Programms; '' = nicht installiert.</summary>
     property Executable: string read FExecutable;
+    /// <summary>Arbeitsverzeichnis jedes Aufrufs.</summary>
     property WorkingDir: string read FWorkingDir;
+    /// <summary>Zeitlimit eines Aufrufs in Millisekunden.</summary>
     property TimeoutMs: Cardinal read FTimeoutMs write FTimeoutMs;
   end;
 

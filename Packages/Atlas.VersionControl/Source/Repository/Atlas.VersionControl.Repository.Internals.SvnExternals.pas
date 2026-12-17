@@ -1,24 +1,25 @@
-﻿unit Atlas.VersionControl.Repository.Internals.SvnExternals;
-
-// svn:externals lesen und einzelne Zeilen umschreiben (#1291), ohne Prozesse
-// und ohne VCL. Quelle ist svn propget svn:externals --xml -R . (ein
-// <target path="…"> je Ordner mit der Eigenschaft).
-// Formate einer Zeile:
-//   neu (ab svn 1.5): [-r N] URL[@Peg] Ordner
-//   alt:              Ordner [-r N] URL         (URL immer vollständig)
-// Erkannt wird wie bei svn: Steht vorn eine URL (auch relativ), gilt das neue
-// Format, sonst das alte. Relative Angaben: ^/ (Wurzel des Repositorys, auch
-// ^/../ für ein Nachbar-Repository), ../ (relativ zum Ordner mit der
-// Eigenschaft), // (gleiches Schema), / (gleicher Server). Kommentare (#) und
-// Leerzeilen bleiben stehen und zählen bei den Zeilennummern mit;
-// Anführungszeichen ("Mein Ordner") und Escapes mit \ werden aufgelöst, %20
-// in URLs dekodiert.
-// Umschreiben ändert nur die betroffene Zeile (gleiches Format, Einrückung
-// bleibt); alle anderen Zeilen bleiben Zeichen für Zeichen erhalten.
-// Dazu: Zustand einer External-Arbeitskopie aus svnversion, ab welcher
-// Version svn copy --pin-externals kennt (1.9) und die Auswahl, was mit einem
-// External im Branch geschieht (Regeln vor Vorgaben, fremde Repositories und
-// Datei-Externals nie mitverzweigen, feste Revision bleibt).
+﻿/// <summary>svn:externals lesen und einzelne Zeilen umschreiben, ohne Prozesse und ohne VCL.</summary>
+/// <remarks>
+/// svn:externals lesen und einzelne Zeilen umschreiben (#1291), ohne Prozesse
+/// und ohne VCL. Quelle ist svn propget svn:externals --xml -R . (ein
+/// &lt;target path="…"&gt; je Ordner mit der Eigenschaft).
+/// Formate einer Zeile:
+///   neu (ab svn 1.5): [-r N] URL[@Peg] Ordner
+///   alt:              Ordner [-r N] URL         (URL immer vollständig)
+/// Erkannt wird wie bei svn: Steht vorn eine URL (auch relativ), gilt das neue
+/// Format, sonst das alte. Relative Angaben: ^/ (Wurzel des Repositorys, auch
+/// ^/../ für ein Nachbar-Repository), ../ (relativ zum Ordner mit der
+/// Eigenschaft), // (gleiches Schema), / (gleicher Server). Kommentare (#) und
+/// Leerzeilen bleiben stehen und zählen bei den Zeilennummern mit;
+/// Anführungszeichen ("Mein Ordner") und Escapes mit \ werden aufgelöst, %20
+/// in URLs dekodiert.
+/// Umschreiben ändert nur die betroffene Zeile (gleiches Format, Einrückung
+/// bleibt); alle anderen Zeilen bleiben Zeichen für Zeichen erhalten.
+/// Dazu: Zustand einer External-Arbeitskopie aus svnversion, ab welcher
+/// Version svn copy --pin-externals kennt (1.9) und die Auswahl, was mit einem
+/// External im Branch geschieht (Regeln vor Vorgaben, fremde Repositories und
+/// Datei-Externals nie mitverzweigen, feste Revision bleibt).</remarks>
+unit Atlas.VersionControl.Repository.Internals.SvnExternals;
 
 interface
 

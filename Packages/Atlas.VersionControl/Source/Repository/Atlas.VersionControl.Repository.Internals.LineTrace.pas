@@ -1,19 +1,21 @@
-﻿unit Atlas.VersionControl.Repository.Internals.LineTrace;
-
-// Zeilenbereich rückwärts durch Revisionen verfolgen (#1275). Git kann das
-// selbst (log -L); SVN nicht. Für SVN liest Atlas einmal „svn log --diff“
-// (je Revision der Unterschied der Datei, neueste zuerst) und geht damit
-// zurück:
-// - Touches: Ändert eine Revision den Bereich? Ja, wenn sie eine Zeile im
-//   Bereich hinzufügt (auch geänderte Zeilen sind „-“ und „+“) oder zwischen
-//   zwei Zeilen des Bereichs etwas löscht.
-// - MapBack: Wo lag der Bereich vor der Revision? Unveränderte Zeilen haben
-//   eine Zeile im alten Stand; vom ersten Ende geht es zur nächsten alten
-//   Zeile, vom letzten zur vorigen. Hat die Revision den Bereich ganz
-//   hinzugefügt, gab es ihn davor nicht: Die Suche endet.
-// Zeilen sind 1-basiert wie im Unified-Diff. Ein Block „@@ -a,0 +b,n @@“ fügt
-// hinter der alten Zeile a ein, „@@ -a,n +b,0 @@“ löscht hinter der neuen
-// Zeile b.
+﻿/// <summary>Zeilenbereich rückwärts durch Revisionen verfolgen, für SVN über die Unterschiede aus svn log
+/// --diff.</summary>
+/// <remarks>
+/// Zeilenbereich rückwärts durch Revisionen verfolgen (#1275). Git kann das
+/// selbst (log -L); SVN nicht. Für SVN liest Atlas einmal „svn log --diff“
+/// (je Revision der Unterschied der Datei, neueste zuerst) und geht damit
+/// zurück:
+/// - Touches: Ändert eine Revision den Bereich? Ja, wenn sie eine Zeile im
+///   Bereich hinzufügt (auch geänderte Zeilen sind „-“ und „+“) oder zwischen
+///   zwei Zeilen des Bereichs etwas löscht.
+/// - MapBack: Wo lag der Bereich vor der Revision? Unveränderte Zeilen haben
+///   eine Zeile im alten Stand; vom ersten Ende geht es zur nächsten alten
+///   Zeile, vom letzten zur vorigen. Hat die Revision den Bereich ganz
+///   hinzugefügt, gab es ihn davor nicht: Die Suche endet.
+/// Zeilen sind 1-basiert wie im Unified-Diff. Ein Block „@@ -a,0 +b,n @@“ fügt
+/// hinter der alten Zeile a ein, „@@ -a,n +b,0 @@“ löscht hinter der neuen
+/// Zeile b.</remarks>
+unit Atlas.VersionControl.Repository.Internals.LineTrace;
 
 interface
 

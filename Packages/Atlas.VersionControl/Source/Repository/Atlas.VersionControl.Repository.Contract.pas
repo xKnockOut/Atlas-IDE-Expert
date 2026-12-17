@@ -1,61 +1,63 @@
-﻿unit Atlas.VersionControl.Repository.Contract;
-
-// Versionsverwaltung über eine gemeinsame Schnittstelle (#571). Funktionen, die
-// Branch, Revision, geänderte Dateien oder Zeilenherkunft brauchen, fragen nur
-// IAtlasVersionControl; ob dahinter Git, SVN oder nichts steht, entscheidet die
-// Auswahl (Atlas.VersionControl.Repository.Composition) nach gefundener Arbeitskopie und der
-// Einstellung vcs.provider.
-// Die Umsetzungen rufen git bzw. svn über IAtlasVcsRunner auf (Kommandozeile,
-// keine Bibliotheken). Jeder Aufruf startet einen Prozess: Er gehört nie in
-// den Hauptthread der IDE (siehe Atlas.Plugin.Diagnostics.BackgroundJobs), der Prozessläufer der
-// IDE lehnt ihn dort ab.
-// Ohne VCL und Open Tools API; auch der Server (--changed mit SVN, #276)
-// übersetzt diese Units mit.
-// IAtlasVcsLocalWork (#762) ergänzt, was noch nicht auf dem Server liegt:
-// lokale Branches mit Vorsprung, Commits, die nur lokal sind, Stashes und das
-// Pushen nach Bestätigung. Abfragen lesen nur das lokale Repository (kein
-// fetch); nur Push spricht mit dem Server.
-// IAtlasVcsIncoming (#755) liefert eingehende Commits: was auf dem verfolgten
-// Branch (z. B. origin/main) liegt, aber nicht in gemerkten Ständen, mit Autor
-// und geänderten Dateien. Grundlage ist der lokale Stand der Remote-Branches;
-// nur Fetch spricht mit dem Server (ohne Rückfrage nach Zugangsdaten).
-// IAtlasVcsUpdate (#764) holt neue Commits in die Arbeitskopie: Git nur
-// vorwärts (pull --ff-only), SVN mit update; für die Schnellaktion „Pull“
-// der Willkommensseite.
-// IAtlasVcsBranching (#765) legt für ein Issue einen Branch an und wechselt
-// dorthin: Git lokal von einer Basis (checkout -b), SVN als Kopie im
-// Repository (svn copy ^/trunk ^/branches/…) mit svn switch; dazu die Ordner
-// für den Commit-Hook (Git prepare-commit-msg). Atlas.VersionControl.Repository.BranchPlan
-// baut die Schritte (TAtlasVcsBranchStep, #1288), der Dialog „Branch anlegen“
-// zeigt sie und IAtlasVcsBranching.RunStep führt genau diese
-// aus. TAtlasVcsSvnBranchOptions (#1290) bestimmt, wo SVN-Branches liegen
-// (vcs.branch.svn.location, Vorgabe {projektwurzel}/branches/{name}); Anlegen,
-// BranchExists und SwitchBranch nutzen denselben Ort.
-// IAtlasVcsSvnWorkingCopy bündelt, was nur SVN kennt (Revisionen der
-// Arbeitskopie über svnversion, svn:externals (#1291), Wurzel des
-// Repositorys und Version von svn); nur die SVN-Umsetzung bietet sie an.
-// Externals beim Branch (#1291): TAtlasVcsSvnExternal beschreibt eine Zeile
-// aus svn:externals samt Zustand der Arbeitskopie; TAtlasVcsExternalAction
-// sagt, was mit ihr im neuen Branch geschieht (festschreiben, lassen,
-// mitverzweigen); Regeln und Vorgaben stehen in TAtlasVcsSvnBranchOptions.
-// Externals im Alltag (#1292): IAtlasVcsSvnExternals liest den Status samt
-// Externals, aktualisiert mit oder ohne Externals (vcs.externals.update),
-// zählt neue Commits auf dem Server und setzt svn:externals eines Ordners
-// lokal (ohne Commit); IAtlasVcsSubmodules liefert git submodule status.
-// IAtlasVcsLineHistory (#1275) liefert ganze Commit-Nachrichten zu Revisionen
-// (für Issue-Kennungen in der Zeilenhistorie) und die Commits, die einen
-// Zeilenbereich einer Datei geändert haben (Befehl „Issues zu dieser
-// Methode“): Git über log -L, SVN über log --diff, rückwärts verfolgt.
-// IAtlasVcsHistory (#1269) sucht für den Reiter „Entwicklung“ der
-// Issue-Vorschau: Commits mit einem Text in der Nachricht über alle Branches
-// (Git log --all --grep, SVN log --search), Branches samt entfernten bzw. unter
-// ^/branches, Vorsprung und Rückstand gegenüber einer Basis und den Inhalt einer
-// Datei in einem Commit bzw. davor (für den Diff).
-// Auch die Daten, die der Vertrag zwischen Modulen (Atlas.IDE.Base.Foundation.VersionControl)
-// braucht, stehen hier: Fundort und Prüfung der Werkzeuge (TAtlasVcsToolLocation, TAtlasVcsToolCheck),
-// Zugang zum Server (TAtlasVcsServerCheck) und Fakten, Anfrage und Ergebnis von „Branch anlegen“
-// (TAtlasVcsBranchFacts, TAtlasVcsBranchRequest, TAtlasVcsBranchRun); die Abläufe dazu bleiben in
-// Tools, ToolCheck, ServerCheck und BranchPlan.
+﻿/// <summary>Gemeinsame Schnittstellen und Records der Versionsverwaltung für Git, SVN und „keine
+/// Versionsverwaltung“.</summary>
+/// <remarks>
+/// Versionsverwaltung über eine gemeinsame Schnittstelle (#571). Funktionen, die
+/// Branch, Revision, geänderte Dateien oder Zeilenherkunft brauchen, fragen nur
+/// IAtlasVersionControl; ob dahinter Git, SVN oder nichts steht, entscheidet die
+/// Auswahl (Atlas.VersionControl.Repository.Composition) nach gefundener Arbeitskopie und der
+/// Einstellung vcs.provider.
+/// Die Umsetzungen rufen git bzw. svn über IAtlasVcsRunner auf (Kommandozeile,
+/// keine Bibliotheken). Jeder Aufruf startet einen Prozess: Er gehört nie in
+/// den Hauptthread der IDE (siehe Atlas.Plugin.Diagnostics.BackgroundJobs), der Prozessläufer der
+/// IDE lehnt ihn dort ab.
+/// Ohne VCL und Open Tools API; auch der Server (--changed mit SVN, #276)
+/// übersetzt diese Units mit.
+/// IAtlasVcsLocalWork (#762) ergänzt, was noch nicht auf dem Server liegt:
+/// lokale Branches mit Vorsprung, Commits, die nur lokal sind, Stashes und das
+/// Pushen nach Bestätigung. Abfragen lesen nur das lokale Repository (kein
+/// fetch); nur Push spricht mit dem Server.
+/// IAtlasVcsIncoming (#755) liefert eingehende Commits: was auf dem verfolgten
+/// Branch (z. B. origin/main) liegt, aber nicht in gemerkten Ständen, mit Autor
+/// und geänderten Dateien. Grundlage ist der lokale Stand der Remote-Branches;
+/// nur Fetch spricht mit dem Server (ohne Rückfrage nach Zugangsdaten).
+/// IAtlasVcsUpdate (#764) holt neue Commits in die Arbeitskopie: Git nur
+/// vorwärts (pull --ff-only), SVN mit update; für die Schnellaktion „Pull“
+/// der Willkommensseite.
+/// IAtlasVcsBranching (#765) legt für ein Issue einen Branch an und wechselt
+/// dorthin: Git lokal von einer Basis (checkout -b), SVN als Kopie im
+/// Repository (svn copy ^/trunk ^/branches/…) mit svn switch; dazu die Ordner
+/// für den Commit-Hook (Git prepare-commit-msg). Atlas.VersionControl.Repository.BranchPlan
+/// baut die Schritte (TAtlasVcsBranchStep, #1288), der Dialog „Branch anlegen“
+/// zeigt sie und IAtlasVcsBranching.RunStep führt genau diese
+/// aus. TAtlasVcsSvnBranchOptions (#1290) bestimmt, wo SVN-Branches liegen
+/// (vcs.branch.svn.location, Vorgabe {projektwurzel}/branches/{name}); Anlegen,
+/// BranchExists und SwitchBranch nutzen denselben Ort.
+/// IAtlasVcsSvnWorkingCopy bündelt, was nur SVN kennt (Revisionen der
+/// Arbeitskopie über svnversion, svn:externals (#1291), Wurzel des
+/// Repositorys und Version von svn); nur die SVN-Umsetzung bietet sie an.
+/// Externals beim Branch (#1291): TAtlasVcsSvnExternal beschreibt eine Zeile
+/// aus svn:externals samt Zustand der Arbeitskopie; TAtlasVcsExternalAction
+/// sagt, was mit ihr im neuen Branch geschieht (festschreiben, lassen,
+/// mitverzweigen); Regeln und Vorgaben stehen in TAtlasVcsSvnBranchOptions.
+/// Externals im Alltag (#1292): IAtlasVcsSvnExternals liest den Status samt
+/// Externals, aktualisiert mit oder ohne Externals (vcs.externals.update),
+/// zählt neue Commits auf dem Server und setzt svn:externals eines Ordners
+/// lokal (ohne Commit); IAtlasVcsSubmodules liefert git submodule status.
+/// IAtlasVcsLineHistory (#1275) liefert ganze Commit-Nachrichten zu Revisionen
+/// (für Issue-Kennungen in der Zeilenhistorie) und die Commits, die einen
+/// Zeilenbereich einer Datei geändert haben (Befehl „Issues zu dieser
+/// Methode“): Git über log -L, SVN über log --diff, rückwärts verfolgt.
+/// IAtlasVcsHistory (#1269) sucht für den Reiter „Entwicklung“ der
+/// Issue-Vorschau: Commits mit einem Text in der Nachricht über alle Branches
+/// (Git log --all --grep, SVN log --search), Branches samt entfernten bzw. unter
+/// ^/branches, Vorsprung und Rückstand gegenüber einer Basis und den Inhalt einer
+/// Datei in einem Commit bzw. davor (für den Diff).
+/// Auch die Daten, die der Vertrag zwischen Modulen (Atlas.IDE.Base.Foundation.VersionControl)
+/// braucht, stehen hier: Fundort und Prüfung der Werkzeuge (TAtlasVcsToolLocation, TAtlasVcsToolCheck),
+/// Zugang zum Server (TAtlasVcsServerCheck) und Fakten, Anfrage und Ergebnis von „Branch anlegen“
+/// (TAtlasVcsBranchFacts, TAtlasVcsBranchRequest, TAtlasVcsBranchRun); die Abläufe dazu bleiben in
+/// Tools, ToolCheck, ServerCheck und BranchPlan.</remarks>
+unit Atlas.VersionControl.Repository.Contract;
 
 interface
 
@@ -125,6 +127,7 @@ type
   TAtlasVcsExternalRule = record
     Source: string;
     Action: TAtlasVcsExternalAction;
+    /// <summary>Regel für die Quelle ASource mit der Behandlung AAction.</summary>
     class function Make(const ASource: string; AAction: TAtlasVcsExternalAction): TAtlasVcsExternalRule; static;
   end;
 
@@ -134,6 +137,7 @@ type
     Owner: string;
     /// <summary>Wert der Eigenschaft, Zeilen mit LF getrennt.</summary>
     Text: string;
+    /// <summary>Definition des Ordners AOwner mit dem Wert AText.</summary>
     class function Make(const AOwner, AText: string): TAtlasVcsSvnExternalDefinition; static;
   end;
 
@@ -207,6 +211,7 @@ type
     Kind: TAtlasVcsKind;
     /// <summary>Wurzelordner ohne abschließenden Trenner; '' ohne Arbeitskopie.</summary>
     Root: string;
+    /// <summary>Keine Arbeitskopie: Kind None, Root ''.</summary>
     class function Empty: TAtlasVcsWorkingCopy; static;
   end;
 
@@ -226,6 +231,7 @@ type
     /// (kein verfolgter Branch, SVN).</summary>
     Ahead: Integer;
     Behind: Integer;
+    /// <summary>Leerer Stand: ohne Branch und Revision, Ahead und Behind -1 (unbekannt).</summary>
     class function Empty: TAtlasVcsHead; static;
     /// <summary>Kurzform der Revision: Git die ersten 7 Zeichen, SVN "r42".</summary>
     function ShortRevision(AKind: TAtlasVcsKind): string;
@@ -246,6 +252,8 @@ type
     /// <summary>Ergebnis der Abfrage von Head; NoWorkingCopy, Disabled oder ToolMissing ohne Abfrage.</summary>
     Outcome: TAtlasVcsOutcome;
     Head: TAtlasVcsHead;
+    /// <summary>Leerer Stand: Provider Auto aus den Einstellungen, Outcome NoWorkingCopy, leere Arbeitskopie und leerer
+    /// Head.</summary>
     class function Empty: TAtlasVcsProjectState; static;
   end;
 
@@ -411,6 +419,7 @@ type
     Output: TBytes;
     /// <summary>stderr, nur für die Fehlersuche; enthält Pfade und gehört deshalb nie ins Protokoll.</summary>
     ErrorText: string;
+    /// <summary>Ergebnis mit AOutcome, AExitCode und stdout AOutput; ErrorText ''.</summary>
     class function Make(AOutcome: TAtlasVcsOutcome; AExitCode: Integer; const AOutput: TBytes): TAtlasVcsRunResult;
       static;
   end;
@@ -435,8 +444,10 @@ type
     /// <summary>Zusatz für die Anzeige („Was passiert“), z. B. welche Externals umgeschrieben werden; '' ohne.
     /// </summary>
     Note: string;
+    /// <summary>Schritt mit AArguments, der nicht lange dauert (Long False), ohne Eingabedatei und Zusatz.</summary>
     class function Make(const AArguments: TArray<string>; ARemote, AChangesServer: Boolean): TAtlasVcsBranchStep;
       overload; static;
+    /// <summary>Schritt mit AArguments; ALong wählt das lange Zeitlimit. Ohne Eingabedatei und Zusatz.</summary>
     class function Make(const AArguments: TArray<string>; ARemote, AChangesServer,
       ALong: Boolean): TAtlasVcsBranchStep; overload; static;
   public const
@@ -457,6 +468,7 @@ type
   /// außer Kind, WorkingCopy und ChangeMarker startet einen Prozess: nur aus einem Hintergrund-Thread
   /// aufrufen. Implementierungen sind zustandslos und dürfen aus mehreren Threads benutzt werden.</summary>
   IAtlasVersionControl = interface
+    /// <summary>Art der Umsetzung: Git, Svn oder None (leere Umsetzung). Startet keinen Prozess.</summary>
     ['{9A2E4C61-7D3B-4F58-8E19-C4B6A0D2F713}']
     function Kind: TAtlasVcsKind;
     /// <summary>Arbeitskopie mit Wurzelordner und Art.</summary>
@@ -525,6 +537,8 @@ type
   /// liefert ihr Outcome. Ob lokale Änderungen das Holen sperren, entscheidet der Aufrufer vorher. Spricht mit
   /// dem Server und startet einen Prozess: nur aus einem Hintergrund-Thread aufrufen, mit Zeitlimit.</summary>
   IAtlasVcsUpdate = interface
+    /// <summary>Holt den Stand des Servers (Git pull --ff-only, SVN update); Outcome der leeren Umsetzung ohne
+    /// Arbeitskopie.</summary>
     ['{8AFD73A9-6F83-48FE-B1B8-4B4D0E96D7E8}']
     function Pull: TAtlasVcsOutcome;
   end;
@@ -607,6 +621,7 @@ type
 
   /// <summary>Git-Submodule (#1292): Ausgabe von git submodule status --recursive (ohne Server).</summary>
   IAtlasVcsSubmodules = interface
+    /// <summary>Ausgabe von git submodule status --recursive als Text in AText; '' bei einem Fehler.</summary>
     ['{2D6A9C47-E1B8-4F35-8C0D-7A4E5B3F9162}']
     function SubmoduleStatus(out AText: string): TAtlasVcsOutcome;
   end;
@@ -711,6 +726,7 @@ type
     Source: TAtlasVcsToolSource;
     /// <summary>Eigener Pfad aus den Einstellungen, wie eingetragen; '' ohne.</summary>
     Configured: string;
+    /// <summary>Nicht gefunden: kein Pfad, Source None, kein eigener Pfad.</summary>
     class function Empty: TAtlasVcsToolLocation; static;
   end;
 
@@ -744,6 +760,7 @@ type
     State: TAtlasVcsServerState;
     /// <summary>Zeitpunkt der Prüfung (Ortszeit); 0 = nie geprüft.</summary>
     CheckedAt: TDateTime;
+    /// <summary>Nie geprüft: Kind None, Zustand Unknown, CheckedAt 0.</summary>
     class function Empty: TAtlasVcsServerCheck; static;
     /// <summary>„Anmelden …“ ist möglich: Anmeldung nötig und ein Server bekannt.</summary>
     function CanLogin: Boolean;
@@ -810,6 +827,7 @@ type
   TAtlasVcsBranchOptions = record
     Git: TAtlasVcsGitBranchOptions;
     Svn: TAtlasVcsSvnBranchOptions;
+    /// <summary>Vorgaben aus den Git-Optionen AGit und den SVN-Optionen ASvn.</summary>
     class function Make(const AGit: TAtlasVcsGitBranchOptions;
       const ASvn: TAtlasVcsSvnBranchOptions): TAtlasVcsBranchOptions; static;
   end;
@@ -827,8 +845,10 @@ type
     Revision: string;
     /// <summary>Git (#1289): Remote für Basis, Abruf und Push; '' = origin.</summary>
     Remote: string;
+    /// <summary>Basis der Art AKind mit Name und Revision, Remote '' (= origin).</summary>
     class function Make(AKind: TAtlasVcsBranchBaseKind; const AName, ARevision: string): TAtlasVcsBranchBase;
       overload; static;
+    /// <summary>Basis der Art AKind mit Name, Revision und Remote ARemote ('' = origin).</summary>
     class function Make(AKind: TAtlasVcsBranchBaseKind; const AName, ARevision,
       ARemote: string): TAtlasVcsBranchBase; overload; static;
     /// <summary>Remote oder origin.</summary>
@@ -878,6 +898,7 @@ type
     SvnDefinitions: TArray<TAtlasVcsSvnExternalDefinition>;
     RepositoryRoot: string;
     SvnVersion: string;
+    /// <summary>Leere Fakten: Kind None, Outcome NoWorkingCopy, nichts bekannt.</summary>
     class function Empty: TAtlasVcsBranchFacts; static;
     /// <summary>Werte vom Server noch nötig: SVN, bevor InspectServer gelaufen ist.</summary>
     function NeedsServer: Boolean;
@@ -917,6 +938,8 @@ type
     Stash: Boolean;
     /// <summary>Git: vollständiger Ordner für git worktree add; '' = in dieser Arbeitskopie umschalten.</summary>
     WorktreeFolder: string;
+    /// <summary>Auftrag für den Branch AName auf ABase mit der Commit-Nachricht AMessage; SVN-Ort branches/AName,
+    /// danach umschalten, Git ohne fetch, push, stash und worktree.</summary>
     class function Make(AKind: TAtlasVcsKind; const AName: string; const ABase: TAtlasVcsBranchBase;
       const AMessage: string): TAtlasVcsBranchRequest; static;
   end;
@@ -928,6 +951,7 @@ type
     Done: Integer;
     /// <summary>Index des gescheiterten Schritts; -1 ohne.</summary>
     Failed: Integer;
+    /// <summary>Alle Schritte fertig: Outcome Ok und kein gescheiterter Schritt.</summary>
     function Succeeded: Boolean;
   end;
 

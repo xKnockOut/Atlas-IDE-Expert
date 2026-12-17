@@ -1,19 +1,21 @@
-﻿unit Atlas.VersionControl.Repository.ServerCheck;
-
-// Zugang zum Server prüfen (#1287), für die Tabelle „Server“ der Seite
-// Versionsverwaltung. Nur auf Klick, einmal im Hintergrund, Zeitgrenze 10 s,
-// ohne Rückfrage nach Zugangsdaten:
-//   Git  remote, rev-parse --abbrev-ref --symbolic-full-name @{u} und
-//        remote get-url <Remote> (lokal), dann
-//        -c credential.interactive=never -c core.askPass= ls-remote --heads <Remote>
-//   SVN  info --show-item repos-root-url (lokal), dann info --non-interactive ^/
-// Der Prozessläufer setzt GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never.
-// Zustände aus Exit-Code und festen Fehlerkennungen
-// (Atlas.VersionControl.Repository.ServerAccess); stderr geht nirgends hin.
-// „Anmelden …“ öffnet eine sichtbare Konsole mit git fetch <Remote> bzw.
-// svn info ^/, damit Git Credential Manager bzw. svn wie gewohnt fragen und
-// die Anmeldung speichern; Atlas speichert keine Zugangsdaten.
-// Nur im Plugin (der Server übersetzt die Unit nicht).
+﻿/// <summary>Zugang zum Server prüfen für die Tabelle „Server“ der Seite Versionsverwaltung, im Hintergrund mit
+/// Zeitgrenze.</summary>
+/// <remarks>
+/// Zugang zum Server prüfen (#1287), für die Tabelle „Server“ der Seite
+/// Versionsverwaltung. Nur auf Klick, einmal im Hintergrund, Zeitgrenze 10 s,
+/// ohne Rückfrage nach Zugangsdaten:
+///   Git  remote, rev-parse --abbrev-ref --symbolic-full-name @{u} und
+///        remote get-url &lt;Remote&gt; (lokal), dann
+///        -c credential.interactive=never -c core.askPass= ls-remote --heads &lt;Remote&gt;
+///   SVN  info --show-item repos-root-url (lokal), dann info --non-interactive ^/
+/// Der Prozessläufer setzt GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never.
+/// Zustände aus Exit-Code und festen Fehlerkennungen
+/// (Atlas.VersionControl.Repository.ServerAccess); stderr geht nirgends hin.
+/// „Anmelden …“ öffnet eine sichtbare Konsole mit git fetch &lt;Remote&gt; bzw.
+/// svn info ^/, damit Git Credential Manager bzw. svn wie gewohnt fragen und
+/// die Anmeldung speichern; Atlas speichert keine Zugangsdaten.
+/// Nur im Plugin (der Server übersetzt die Unit nicht).</remarks>
+unit Atlas.VersionControl.Repository.ServerCheck;
 
 interface
 

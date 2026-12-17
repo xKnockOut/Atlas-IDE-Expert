@@ -1,11 +1,13 @@
-﻿unit Atlas.VersionControl.Repository.ToolCheck;
-
-// „Prüfen“ auf der Seite Versionsverwaltung (#1285): startet git --version
-// bzw. svn --version --quiet mit kurzer Zeitgrenze und ordnet das Ergebnis
-// einem Zustand zu (gefunden mit Version, fehlt, startet nicht mit Exit-Code,
-// antwortet nicht). Die Auswertung der Ausgabe und die Zuordnung sind reine
-// Funktionen; Check startet einen Prozess und gehört nie in den Hauptthread.
-// Ohne VCL; die Texte für die Anzeige bildet die Optionsseite.
+﻿/// <summary>„Prüfen“ auf der Seite Versionsverwaltung: startet git bzw. svn --version und ordnet das Ergebnis einem
+/// Zustand zu.</summary>
+/// <remarks>
+/// „Prüfen“ auf der Seite Versionsverwaltung (#1285): startet git --version
+/// bzw. svn --version --quiet mit kurzer Zeitgrenze und ordnet das Ergebnis
+/// einem Zustand zu (gefunden mit Version, fehlt, startet nicht mit Exit-Code,
+/// antwortet nicht). Die Auswertung der Ausgabe und die Zuordnung sind reine
+/// Funktionen; Check startet einen Prozess und gehört nie in den Hauptthread.
+/// Ohne VCL; die Texte für die Anzeige bildet die Optionsseite.</remarks>
+unit Atlas.VersionControl.Repository.ToolCheck;
 
 interface
 

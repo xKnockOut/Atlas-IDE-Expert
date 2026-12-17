@@ -1,59 +1,60 @@
-﻿unit Atlas.VersionControl.Repository.Providers.Git;
-
-// Git über die Kommandozeile (#571). Jeder Aufruf läuft in der Wurzel des
-// Repositorys mit
-//   --no-optional-locks   status schreibt den Index nicht zurück und stört so
-//                         nie ein gleichzeitiges git im Terminal oder Client
-//   -c core.quotepath=off Pfade als UTF-8 statt Oktalfolgen
-//   -c color.ui=false     keine Farbcodes
-// Befehle:
-//   Head      status --porcelain=v2 --branch -z --untracked-files=no
-//   Changes   status --porcelain=v2 --branch -z --untracked-files=all
-//   FileAt    show <Revision>:<Pfad>        (Revision '' = HEAD)
-//   SubmoduleStatus submodule status --recursive (#1292, ohne Server)
-//   TagsAtHead tag --points-at HEAD --sort=-version:refname (#2642)
-//   Blame     blame --porcelain -- <Pfad>
-// Nicht gesicherte Arbeit (IAtlasVcsLocalWork, #762), ohne fetch:
-//   Branches  for-each-ref --format=… refs/heads
-//   Stashes   stash list --format=…
-//   Remotes   remote
-//   Outgoing  log --format=… --max-count=N refs/heads/<Branch> --not <Upstream>|--remotes
-//   ChangesIn diff --name-status -z --no-renames <Revision>^1 <Revision>
-//   Push      push --porcelain [--set-upstream] <Remote> refs/heads/<Branch>:<Ref>
-//             (wie Fetch und Pull ohne Rückfrage; fehlt die Anmeldung,
-//             LoginNeeded, #1287)
-// Eingehende Commits (IAtlasVcsIncoming, #755):
-//   Resolve   rev-parse --verify --quiet <Ref>^{commit}
-//   Incoming  log --format=… --name-only -z --no-renames --max-count=N <Upstream> --not <Stände>
-//   Fetch     -c credential.interactive=never -c core.askPass= fetch --quiet --no-tags [<Remote>]
-//             (Git Credential Manager fragt nicht, git selbst ruft kein
-//             Kennwortfenster; dazu setzt der Prozessläufer
-//             GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never. Fehlt die
-//             Anmeldung, LoginNeeded statt Failed (#1287). Das Zeitlimit setzt
-//             der Aufrufer.)
-// Holen (IAtlasVcsUpdate, #764):
-//   Pull      -c credential.interactive=never -c core.askPass= pull --ff-only --no-rebase --quiet
-// Branch für ein Issue (IAtlasVcsBranching, #765), ohne Netz:
-//   BranchExists       for-each-ref --format=%(refname) refs/heads/<Name>
-//   RemoteBranchExists for-each-ref --format=%(refname) refs/remotes/origin/<Name>
-//   RunStep            Schritte aus Atlas.VersionControl.Repository.BranchPlan (#1288), z. B.
-//                      checkout --quiet --no-track -b <Name> <Basis> --;
-//                      mit Remote wie Fetch ohne Rückfrage
-//   SwitchBranch       checkout --quiet <Name> --
-//   HookFolders  rev-parse --git-path hooks --git-dir
-// Issues der Zeilenhistorie (IAtlasVcsLineHistory, #1275), ohne Netz:
-//   Messages     log --no-walk=unsorted --format=… <Commits> --   (je 100 Commits ein Aufruf)
-//   LineHistory  log --format=… --max-count=N --no-ext-diff -L<a>,<b>:<Pfad>
-// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), ohne Netz:
-//   SearchLog    log --all --fixed-strings --regexp-ignore-case --grep=<Text>
-//                --format=… --name-status -z --no-renames --max-count=N
-//   AllBranches  for-each-ref --format=… refs/heads refs/remotes
-//   Distance     rev-list --left-right --count <Basis>...<Branch>
-//   ContentOf    show <Revision>:<Pfad> bzw. show <Revision>^1:<Pfad>
-//                (neue Datei davor bzw. gelöschte danach: leer ohne Prozess)
-// ChangeMarker liest nur Dateien: .git/HEAD (Inhalt und Zeitstempel), die
-// Datei des Branchs unter refs/heads und packed-refs. In Worktrees und
-// Submodulen ist .git eine Datei mit "gitdir: …".
+﻿/// <summary>Umsetzung der Versionsverwaltung für Git über die Kommandozeile.</summary>
+/// <remarks>
+/// Git über die Kommandozeile (#571). Jeder Aufruf läuft in der Wurzel des
+/// Repositorys mit
+///   --no-optional-locks   status schreibt den Index nicht zurück und stört so
+///                         nie ein gleichzeitiges git im Terminal oder Client
+///   -c core.quotepath=off Pfade als UTF-8 statt Oktalfolgen
+///   -c color.ui=false     keine Farbcodes
+/// Befehle:
+///   Head      status --porcelain=v2 --branch -z --untracked-files=no
+///   Changes   status --porcelain=v2 --branch -z --untracked-files=all
+///   FileAt    show &lt;Revision&gt;:&lt;Pfad&gt;        (Revision '' = HEAD)
+///   SubmoduleStatus submodule status --recursive (#1292, ohne Server)
+///   TagsAtHead tag --points-at HEAD --sort=-version:refname (#2642)
+///   Blame     blame --porcelain -- &lt;Pfad&gt;
+/// Nicht gesicherte Arbeit (IAtlasVcsLocalWork, #762), ohne fetch:
+///   Branches  for-each-ref --format=… refs/heads
+///   Stashes   stash list --format=…
+///   Remotes   remote
+///   Outgoing  log --format=… --max-count=N refs/heads/&lt;Branch&gt; --not &lt;Upstream&gt;|--remotes
+///   ChangesIn diff --name-status -z --no-renames &lt;Revision&gt;^1 &lt;Revision&gt;
+///   Push      push --porcelain [--set-upstream] &lt;Remote&gt; refs/heads/&lt;Branch&gt;:&lt;Ref&gt;
+///             (wie Fetch und Pull ohne Rückfrage; fehlt die Anmeldung,
+///             LoginNeeded, #1287)
+/// Eingehende Commits (IAtlasVcsIncoming, #755):
+///   Resolve   rev-parse --verify --quiet &lt;Ref&gt;^{commit}
+///   Incoming  log --format=… --name-only -z --no-renames --max-count=N &lt;Upstream&gt; --not &lt;Stände&gt;
+///   Fetch     -c credential.interactive=never -c core.askPass= fetch --quiet --no-tags [&lt;Remote&gt;]
+///             (Git Credential Manager fragt nicht, git selbst ruft kein
+///             Kennwortfenster; dazu setzt der Prozessläufer
+///             GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never. Fehlt die
+///             Anmeldung, LoginNeeded statt Failed (#1287). Das Zeitlimit setzt
+///             der Aufrufer.)
+/// Holen (IAtlasVcsUpdate, #764):
+///   Pull      -c credential.interactive=never -c core.askPass= pull --ff-only --no-rebase --quiet
+/// Branch für ein Issue (IAtlasVcsBranching, #765), ohne Netz:
+///   BranchExists       for-each-ref --format=%(refname) refs/heads/&lt;Name&gt;
+///   RemoteBranchExists for-each-ref --format=%(refname) refs/remotes/origin/&lt;Name&gt;
+///   RunStep            Schritte aus Atlas.VersionControl.Repository.BranchPlan (#1288), z. B.
+///                      checkout --quiet --no-track -b &lt;Name&gt; &lt;Basis&gt; --;
+///                      mit Remote wie Fetch ohne Rückfrage
+///   SwitchBranch       checkout --quiet &lt;Name&gt; --
+///   HookFolders  rev-parse --git-path hooks --git-dir
+/// Issues der Zeilenhistorie (IAtlasVcsLineHistory, #1275), ohne Netz:
+///   Messages     log --no-walk=unsorted --format=… &lt;Commits&gt; --   (je 100 Commits ein Aufruf)
+///   LineHistory  log --format=… --max-count=N --no-ext-diff -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt;
+/// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), ohne Netz:
+///   SearchLog    log --all --fixed-strings --regexp-ignore-case --grep=&lt;Text&gt;
+///                --format=… --name-status -z --no-renames --max-count=N
+///   AllBranches  for-each-ref --format=… refs/heads refs/remotes
+///   Distance     rev-list --left-right --count &lt;Basis&gt;...&lt;Branch&gt;
+///   ContentOf    show &lt;Revision&gt;:&lt;Pfad&gt; bzw. show &lt;Revision&gt;^1:&lt;Pfad&gt;
+///                (neue Datei davor bzw. gelöschte danach: leer ohne Prozess)
+/// ChangeMarker liest nur Dateien: .git/HEAD (Inhalt und Zeitstempel), die
+/// Datei des Branchs unter refs/heads und packed-refs. In Worktrees und
+/// Submodulen ist .git eine Datei mit "gitdir: …".</remarks>
+unit Atlas.VersionControl.Repository.Providers.Git;
 
 interface
 
@@ -72,21 +73,30 @@ type
   private
     FRoot: string;
     FCommand: TAtlasVcsCommand;
+    /// <summary>git ohne Netz mit den festen Optionen (Kopf der Unit) in der Wurzel.</summary>
     function Git(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
   public
+    /// <summary>Teil des Ganzen AController mit dessen Wurzel ARoot und Befehl ACommand (gehört dem Ganzen).</summary>
     constructor Create(const AController: IInterface; const ARoot: string; ACommand: TAtlasVcsCommand);
     { IAtlasVcsLineHistory }
+    /// <inheritdoc/>
     function Messages(const AFileName: string; const ARevisions: TArray<string>;
       out AMessages: TArray<TAtlasVcsRevisionMessage>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function LineHistory(const AFileName: string; AFirstLine, ALastLine, AMaxRevisions: Integer;
       out ACommits: TArray<TAtlasVcsLineCommit>): TAtlasVcsOutcome;
     { IAtlasVcsHistory }
+    /// <inheritdoc/>
     function SearchLog(const AText: string; AMax: Integer; out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile; ABefore: Boolean;
       out AContent: TBytes): TAtlasVcsOutcome;
     { IAtlasVcsTags }
+    /// <inheritdoc/>
     function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
   end;
 
@@ -101,54 +111,89 @@ type
     FRoot: string;
     FCommand: TAtlasVcsCommand;
     FHistoryPart: TAtlasGitHistoryPart;
+    /// <summary>git ohne Netz mit den festen Optionen (Kopf der Unit) in der Wurzel.</summary>
     function Git(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
+    /// <summary>git mit dem Server: ohne Rückfrage nach Zugangsdaten, LoginNeeded statt Failed bei fehlender
+    /// Anmeldung.</summary>
     function GitRemote(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
+    /// <summary>git status --porcelain=v2 als Head und Änderungen; AUntracked nimmt unversionierte Dateien mit. Failed
+    /// bei unlesbarer Ausgabe.</summary>
     function Status(AUntracked: Boolean; out AHead: TAtlasVcsHead;
       out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <summary>Gibt es den Ref ARef mit vollem Namen (z. B. refs/heads/main)? Fehlt er, Ok mit AExists
+    /// False.</summary>
     function RefExists(const ARef: string; out AExists: Boolean): TAtlasVcsOutcome;
   public
     /// <summary>ARoot: Ordner mit .git. AExecutable: vollständiger Pfad von git ('' = nicht installiert).</summary>
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string;
       ATimeoutMs: Cardinal); overload;
+    /// <summary>Wie oben mit dem Zeitlimit TAtlasVcsCommand.cDefaultTimeoutMs.</summary>
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string); overload;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Kind: TAtlasVcsKind;
+    /// <inheritdoc/>
     function WorkingCopy: TAtlasVcsWorkingCopy;
+    /// <inheritdoc/>
     function Head(out AHead: TAtlasVcsHead): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Changes(out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function FileAt(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Blame(const AFileName: string; out ALines: TArray<TAtlasVcsBlameLine>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ChangeMarker: string;
     { IAtlasVcsLocalWork }
+    /// <inheritdoc/>
     function Branches(out ABranches: TArray<TAtlasVcsBranch>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Stashes(out AStashes: TArray<TAtlasVcsStash>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Remotes(out ANames: TArray<string>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Outgoing(const ABranch, AUpstream: string; AMax: Integer;
       out ACommits: TArray<TAtlasVcsCommit>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ChangesIn(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Push(const ABranch, ARemote, ARemoteRef: string; ASetUpstream: Boolean): TAtlasVcsOutcome;
     { IAtlasVcsIncoming }
+    /// <inheritdoc/>
     function Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
       out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Fetch(const ARemote: string): TAtlasVcsOutcome;
     { IAtlasVcsUpdate }
+    /// <inheritdoc/>
     function Pull: TAtlasVcsOutcome;
     { IAtlasVcsBranching }
+    /// <inheritdoc/>
     function BranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome; overload;
     /// <summary>SVN-Optionen (#1290) gelten hier nicht: wie oben.</summary>
     function BranchExists(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions;
       out AExists: Boolean): TAtlasVcsOutcome; overload;
+    /// <inheritdoc/>
     function RemoteBranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ServerRevision(const APath: string; out ARevision: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function HasExternals(out AHas: Boolean): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function RepositoryPath(out APath: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function RunStep(const AStep: TAtlasVcsBranchStep): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function SwitchBranch(const AName: string): TAtlasVcsOutcome; overload;
+    /// <inheritdoc/>
     function SwitchBranch(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions): TAtlasVcsOutcome;
       overload;
+    /// <inheritdoc/>
     function HookFolders(out AHooks, AGitDir: string): TAtlasVcsOutcome;
     { IAtlasVcsSubmodules }
+    /// <inheritdoc/>
     function SubmoduleStatus(out AText: string): TAtlasVcsOutcome;
     /// <summary>Ordner mit den Verwaltungsdaten: ARoot\.git oder das Ziel von "gitdir:"; '' ohne.</summary>
     class function GitDir(const ARoot: string): string; static;
