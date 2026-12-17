@@ -8,6 +8,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Base.Shell.MainMenu,
   Atlas.IDE.Base.Setup.Hosting.Checklist,
   Atlas.IDE.Base.Core.Diagnostics.Timing,
@@ -41,6 +42,11 @@ function MainMenuStarted: Boolean;
 procedure StartProjectMenu;
 procedure StopProjectMenu;
 function ProjectMenuStarted: Boolean;
+/// <summary>Befehl an den Server mit Antwort im Hintergrund, nebenläufig zum einen Hintergrundbefehl (#1455): Fenster,
+/// die regelmäßig nachfragen (Unit-Beziehungen, Hotspots), und „Ganze Liste“ der Einrichtung (#2993); False ohne
+/// Server.</summary>
+function RunParallelCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+  const ADone: TProc<string>): Boolean;
 /// <summary>Einrichtung mit Prüfliste (#625); Zustand des Servers über den Manager und das Statusfeld.</summary>
 procedure StartSetup;
 procedure StopSetup;
@@ -69,7 +75,6 @@ function UndoStarted: Boolean;
 implementation
 
 uses
-  System.SysUtils,
   System.JSON,
   Atlas.Plugin.Updates.Check,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -260,8 +265,7 @@ begin
   end;
 end;
 
-/// <summary>Befehl mit Antwort im Hintergrund für „Ganze Liste“ der Index-Lücken (#2993); False ohne Server.</summary>
-function RunSetupCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+function RunParallelCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
   const ADone: TProc<string>): Boolean;
 begin
   Result := (Manager <> nil) and (Manager.RunningSession <> nil);
@@ -284,7 +288,7 @@ begin
   mHooks.StatusJson := StatusJson;
   mHooks.StartServer := StartServer;
   mHooks.ServerCommand := SendServerCommand;
-  mHooks.RunServerCommand := RunSetupCommand;
+  mHooks.RunServerCommand := RunParallelCommand;
   mHooks.ServerPath := ServerPath;
   mHooks.DefaultServerPath := TAtlasCodeInsightPaths.DefaultServerPath;
   mEnvironment := SetupEnvironment(mHooks, mForgetKeys, mSnapshot);
