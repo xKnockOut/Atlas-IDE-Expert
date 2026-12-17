@@ -53,8 +53,6 @@ type
     function Description: TAtlasStopDescription;
     /// <summary>Art, erwarteter Wert und Name aus dem Dialog.</summary>
     function Choice: TAtlasStopChoice;
-    /// <summary>Text einer Zeile der Liste.</summary>
-    class function RowCaption(const ARow: TAtlasStopValueRow): string; static;
     /// <summary>True mit „Test anlegen“; Auswahl dann in ADescription und AChoice.</summary>
     class function Execute(var ADescription: TAtlasStopDescription; var AChoice: TAtlasStopChoice;
       const ALocation: string): Boolean; static;
@@ -69,14 +67,13 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  System.Math,
   System.UITypes,
   Vcl.Controls,
   Vcl.Graphics, // fsBold
   Vcl.ExtCtrls,
   Vcl.Forms,
-  Atlas.IDE.Tests.Testing.Hosting.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts,
+  Atlas.IDE.Tests.Testing.Hosting.FromDebugStopModel;
 
 const
   cDialogWidth = 520;
@@ -161,8 +158,8 @@ begin
   FRaises.SetBounds(ScaleValue(cRaisesLeft), ScaleValue(cRowLabelTop), ScaleValue(cDialogWidth - cRaisesLeft),
     ScaleValue(cRadioHeight));
   FRaises.Checked := FChoice.Raises;
-  FRaises.Enabled := FChoice.ExceptionClass <> '';
-  FRaises.Visible := FChoice.ExceptionClass <> '';
+  FRaises.Enabled := TAtlasStopDialogModel.CanRaise(FChoice);
+  FRaises.Visible := TAtlasStopDialogModel.CanRaise(FChoice);
   FRaises.OnClick := KindClick;
   FExpected := TEdit.Create(Self);
   if FDescription.ResultType = '' then
@@ -183,7 +180,6 @@ end;
 procedure TAtlasTestFromDebugDialog.CreateNameAndUnit;
 var
   mRow: TPanel;
-  mUnit: TAtlasTestsHostingTextId;
 begin
   mRow := AddRow(cRowHeight);
   AddLabel(mRow, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsFromDebugName));
@@ -193,13 +189,8 @@ begin
     ScaleValue(cEditHeight));
   FName.Text := FDescription.TestName;
   FitRight(FName);
-  mUnit := TAtlasTestsHostingTextId.TestsFromDebugNewUnit;
-  if FDescription.TestUnitExists then
-  begin
-    mUnit := TAtlasTestsHostingTextId.TestsFromDebugUnit;
-  end;
   mRow := AddRow(cRowHeight);
-  AddLabel(mRow, TAtlasTestsHostingTexts.Fmt(mUnit, [FDescription.TestUnit]));
+  AddLabel(mRow, TAtlasStopDialogModel.UnitCaption(FDescription));
 end;
 
 procedure TAtlasTestFromDebugDialog.KindClick(Sender: TObject);
@@ -219,9 +210,9 @@ begin
   try
     for mIndex := 0 to High(FDescription.Rows) do
     begin
-      FValues.Items.Add(RowCaption(FDescription.Rows[mIndex]));
+      FValues.Items.Add(TAtlasStopDialogModel.RowCaption(FDescription.Rows[mIndex]));
       FValues.Checked[mIndex] := FDescription.Rows[mIndex].Chosen;
-      FValues.ItemEnabled[mIndex] := FDescription.Rows[mIndex].Text <> '';
+      FValues.ItemEnabled[mIndex] := TAtlasStopDialogModel.CanChoose(FDescription.Rows[mIndex]);
     end;
   finally
     FValues.Items.EndUpdate;
@@ -230,55 +221,20 @@ end;
 
 function TAtlasTestFromDebugDialog.Description: TAtlasStopDescription;
 var
+  mChecked: TArray<Boolean>;
   mIndex: Integer;
 begin
-  Result := FDescription;
-  // Eigene Kopie: Sonst schreibt Chosen auch in FDescription.Rows (Arrays ohne Copy-on-Write).
-  Result.Rows := Copy(Result.Rows);
-  for mIndex := 0 to Min(High(Result.Rows), FValues.Items.Count - 1) do
+  SetLength(mChecked, FValues.Items.Count);
+  for mIndex := 0 to High(mChecked) do
   begin
-    Result.Rows[mIndex].Chosen := FValues.Checked[mIndex] and (Result.Rows[mIndex].Text <> '');
+    mChecked[mIndex] := FValues.Checked[mIndex];
   end;
+  Result := TAtlasStopDialogModel.Chosen(FDescription, mChecked);
 end;
 
 function TAtlasTestFromDebugDialog.Choice: TAtlasStopChoice;
 begin
-  Result := FChoice;
-  Result.Raises := FRaises.Checked and (FChoice.ExceptionClass <> '');
-  Result.Expected := '';
-  if not Result.Raises then
-  begin
-    Result.Expected := Trim(FExpected.Text);
-  end;
-  Result.TestName := Trim(FName.Text);
-end;
-
-class function TAtlasTestFromDebugDialog.RowCaption(const ARow: TAtlasStopValueRow): string;
-var
-  mValue: string;
-begin
-  Result := ARow.Name;
-  if ARow.Field then
-  begin
-    Result := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsFromDebugField, [ARow.Name]);
-  end;
-  if ARow.Text = '' then
-  begin
-    mValue := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsFromDebugUnread);
-  end
-  else if ARow.Todo then
-  begin
-    mValue := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsFromDebugTodo);
-  end
-  else if ARow.Literal <> '' then
-  begin
-    mValue := ARow.Literal;
-  end
-  else
-  begin
-    mValue := ARow.Text;
-  end;
-  Result := Result + ': ' + ARow.TypeName + ' = ' + mValue;
+  Result := TAtlasStopDialogModel.Choice(FChoice, FRaises.Checked, FExpected.Text, FName.Text);
 end;
 
 class function TAtlasTestFromDebugDialog.Execute(var ADescription: TAtlasStopDescription;

@@ -13,7 +13,8 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Tests.Testing.Contract.LeakSetup;
+  Atlas.IDE.Tests.Testing.Contract.LeakSetup,
+  Atlas.IDE.Tests.Testing.Hosting.LeakSetupModel;
 
 type
   TAtlasLeakSetupDialog = class(TAtlasDialog)
@@ -27,14 +28,13 @@ type
     procedure AddStatus(const AInfo: TAtlasLeakSetupInfo);
     procedure AddChoices(const AInfo: TAtlasLeakSetupInfo);
     procedure ChoiceClick(Sender: TObject);
+    function Checks: TAtlasLeakChecks;
     function Chosen: TAtlasLeakChoice;
   public
     constructor CreateFor(AOwner: TComponent; const AInfo: TAtlasLeakSetupInfo);
     /// <summary>Modal zeigen; True mit Variante und Wunsch „Bericht als Datei“, wenn „Einrichten …“.</summary>
     class function Execute(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;
       out AFileReport: Boolean): Boolean; static;
-    /// <summary>Text einer Zeile des Stands mit ✓ bzw. ✗ davor.</summary>
-    class function StatusText(const AStatus: TAtlasLeakStatus): string; static;
   end;
 
 implementation
@@ -44,33 +44,6 @@ uses
   System.UITypes,
   Vcl.Forms,
   Atlas.IDE.Tests.Testing.Hosting.Texts;
-
-const
-  cOkMark = #$2713;
-  cMissingMark = #$2717;
-
-type
-  TLeakTexts = array[Boolean] of TAtlasTestsHostingTextId;
-
-const
-  // Je Zeilenart: [nicht erfüllt, erfüllt].
-  cStatusTexts: array[TAtlasLeakLine] of TLeakTexts = (
-    (TAtlasTestsHostingTextId.LeakPackage, TAtlasTestsHostingTextId.LeakPackage),
-    (TAtlasTestsHostingTextId.LeakSource4Missing, TAtlasTestsHostingTextId.LeakSource4Found),
-    (TAtlasTestsHostingTextId.LeakSource5Missing, TAtlasTestsHostingTextId.LeakSource5Found),
-    (TAtlasTestsHostingTextId.LeakUsesMissing, TAtlasTestsHostingTextId.LeakUsesFound),
-    (TAtlasTestsHostingTextId.LeakUsesNotFirst, TAtlasTestsHostingTextId.LeakUsesNotFirst),
-    (TAtlasTestsHostingTextId.LeakUsesNotDebug, TAtlasTestsHostingTextId.LeakUsesNotDebug),
-    (TAtlasTestsHostingTextId.LeakReportMissing, TAtlasTestsHostingTextId.LeakReportFound),
-    (TAtlasTestsHostingTextId.LeakReportNotDebug, TAtlasTestsHostingTextId.LeakReportNotDebug),
-    (TAtlasTestsHostingTextId.LeakDefineMissing, TAtlasTestsHostingTextId.LeakDefineFound),
-    (TAtlasTestsHostingTextId.LeakFileReportOff, TAtlasTestsHostingTextId.LeakFileReportOn),
-    (TAtlasTestsHostingTextId.LeakDllMissing, TAtlasTestsHostingTextId.LeakDllFound),
-    (TAtlasTestsHostingTextId.LeakMonitorMissing, TAtlasTestsHostingTextId.LeakMonitorFound),
-    (TAtlasTestsHostingTextId.LeakMonitorMissing, TAtlasTestsHostingTextId.LeakMonitorFound));
-
-  cChoiceTexts: array[TAtlasLeakChoice] of TAtlasTestsHostingTextId = (TAtlasTestsHostingTextId.LeakChoiceSimple,
-    TAtlasTestsHostingTextId.LeakChoiceFastMM4, TAtlasTestsHostingTextId.LeakChoiceFastMM5);
 
 { TAtlasLeakSetupDialog }
 
@@ -103,7 +76,7 @@ begin
     [ExtractFileName(AInfo.MainSource), AInfo.Platform]));
   for mStatus in AInfo.Status do
   begin
-    mLabel := AddLabel(AddRow(cLineHeight), StatusText(mStatus));
+    mLabel := AddLabel(AddRow(cLineHeight), TAtlasLeakSetupModel.StatusText(mStatus));
     // Lange Pfade: abgeschnitten, ganz im Hinweis.
     mLabel.AutoSize := False;
     mLabel.Width := ScaleValue(cWidth);
@@ -117,39 +90,37 @@ procedure TAtlasLeakSetupDialog.AddChoices(const AInfo: TAtlasLeakSetupInfo);
 var
   mGroup: TWinControl;
   mChoice: TAtlasLeakChoice;
-  mCaption: string;
+  mInitial: TAtlasLeakChecks;
 begin
   // Ein gemeinsames Feld für alle Varianten: Nur Auswahlknöpfe unter demselben Parent bilden für die VCL eine
   // Gruppe (Anhaken wählt die übrigen ab, Tabstopp nur am gewählten, Pfeiltasten wechseln die Variante).
   mGroup := AddRow(cLineHeight * (Ord(High(TAtlasLeakChoice)) + 1));
   for mChoice := Low(TAtlasLeakChoice) to High(TAtlasLeakChoice) do
   begin
-    mCaption := TAtlasTestsHostingTexts.Text(cChoiceTexts[mChoice]);
-    if not AInfo.Available(mChoice) then
-    begin
-      mCaption := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.LeakChoiceUnavailable, [mCaption]);
-    end;
     FChoices[mChoice] := TRadioButton.Create(Self);
     // Lage vor Align und Parent: alTop ordnet nach der vorläufigen Lage.
     FChoices[mChoice].Top := Ord(mChoice) * ScaleValue(cLineHeight);
     FChoices[mChoice].Height := ScaleValue(cLineHeight);
     FChoices[mChoice].Align := alTop;
     FChoices[mChoice].Parent := mGroup;
-    FChoices[mChoice].Caption := mCaption;
+    FChoices[mChoice].Caption := TAtlasLeakSetupModel.ChoiceCaption(AInfo, mChoice);
     FChoices[mChoice].Enabled := AInfo.Available(mChoice);
   end;
   // Vorauswahl vor OnClick: Checked := True löst Click aus, und ChoiceClick braucht FFileReport und FSetUp, die
   // erst danach entstehen (Zugriffsverletzung im Konstruktor, der Dialog erschien nie).
-  if AInfo.Available(AInfo.Preselect) then
+  mInitial := TAtlasLeakSetupModel.Initial(AInfo);
+  for mChoice := Low(TAtlasLeakChoice) to High(TAtlasLeakChoice) do
   begin
-    FChoices[AInfo.Preselect].Checked := True;
+    if mInitial[mChoice] then
+    begin
+      FChoices[mChoice].Checked := True;
+    end;
   end;
   for mChoice := Low(TAtlasLeakChoice) to High(TAtlasLeakChoice) do
   begin
     FChoices[mChoice].OnClick := ChoiceClick;
   end;
-  if (AInfo.Sources[TAtlasLeakChoice.FastMM4].FileName = '') or
-    (AInfo.Sources[TAtlasLeakChoice.FastMM5].FileName = '') then
+  if TAtlasLeakSetupModel.NeedsDownloadHint(AInfo) then
   begin
     AddLabel(AddRow(cLineHeight), TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.LeakDownloadHint));
   end;
@@ -162,31 +133,27 @@ end;
 
 procedure TAtlasLeakSetupDialog.ChoiceClick(Sender: TObject);
 var
-  mAny: Boolean;
-  mChoice: TAtlasLeakChoice;
+  mChecks: TAtlasLeakChecks;
 begin
-  mAny := False;
-  for mChoice := Low(TAtlasLeakChoice) to High(TAtlasLeakChoice) do
-  begin
-    mAny := mAny or FChoices[mChoice].Checked;
-  end;
-  // Bericht als Datei gibt es nur mit FastMM; der Speichermanager der RTL zeigt immer ein Meldungsfenster.
-  FFileReport.Enabled := mAny and (Chosen <> TAtlasLeakChoice.Simple);
-  FSetUp.Enabled := mAny;
+  mChecks := Checks;
+  FFileReport.Enabled := TAtlasLeakSetupModel.FileReportEnabled(mChecks);
+  FSetUp.Enabled := TAtlasLeakSetupModel.AnyChosen(mChecks);
 end;
 
-function TAtlasLeakSetupDialog.Chosen: TAtlasLeakChoice;
+function TAtlasLeakSetupDialog.Checks: TAtlasLeakChecks;
 var
   mChoice: TAtlasLeakChoice;
 begin
-  Result := TAtlasLeakChoice.Simple;
+  Result := Default(TAtlasLeakChecks);
   for mChoice := Low(TAtlasLeakChoice) to High(TAtlasLeakChoice) do
   begin
-    if FChoices[mChoice].Checked then
-    begin
-      Result := mChoice;
-    end;
+    Result[mChoice] := FChoices[mChoice].Checked;
   end;
+end;
+
+function TAtlasLeakSetupDialog.Chosen: TAtlasLeakChoice;
+begin
+  Result := TAtlasLeakSetupModel.Chosen(Checks);
 end;
 
 class function TAtlasLeakSetupDialog.Execute(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;
@@ -207,21 +174,6 @@ begin
   finally
     mDialog.Free;
   end;
-end;
-
-class function TAtlasLeakSetupDialog.StatusText(const AStatus: TAtlasLeakStatus): string;
-var
-  mMark: string;
-begin
-  if AStatus.Ok then
-  begin
-    mMark := cOkMark;
-  end
-  else
-  begin
-    mMark := cMissingMark;
-  end;
-  Result := mMark + ' ' + TAtlasTestsHostingTexts.Fmt(cStatusTexts[AStatus.Line][AStatus.Ok], [AStatus.Value]);
 end;
 
 end.

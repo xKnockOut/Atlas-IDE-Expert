@@ -169,6 +169,9 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.UnitScans.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Lists.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListText.pas"/>
+        <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.LeakSetupModel.pas"/>
+        <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.FromDebugStopModel.pas"/>
+        <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ResultLists.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ListFile.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ListView.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.StatusField.pas"/>

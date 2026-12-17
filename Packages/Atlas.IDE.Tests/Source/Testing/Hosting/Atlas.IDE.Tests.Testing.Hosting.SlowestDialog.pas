@@ -80,7 +80,8 @@ uses
   System.UITypes,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Tests.Testing.Hosting.ListKeys,
-  Atlas.IDE.Tests.Testing.Hosting.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts,
+  Atlas.IDE.Tests.Testing.Hosting.ResultLists;
 
 { TAtlasTestsSlowestDialog }
 
@@ -138,28 +139,9 @@ begin
   ShowRows;
 end;
 
-/// <summary>Verlaufsreihe der Zeile ARow mit der Marke „3,1× langsamer“ dahinter.</summary>
-function SeriesText(const ARow: TAtlasTestSlowRow): string;
-begin
-  Result := ARow.Series;
-  if ARow.SlowerText <> '' then
-  begin
-    Result := Result + ' ' + ARow.SlowerText;
-  end;
-end;
-
 function TAtlasTestsSlowestDialog.ShownRows: TArray<Integer>;
-var
-  mIndex: Integer;
 begin
-  Result := nil;
-  for mIndex := 0 to High(FRows) do
-  begin
-    if not FOnlySlower.Checked or FRows[mIndex].Slower then
-    begin
-      Result := Result + [mIndex];
-    end;
-  end;
+  Result := TAtlasTestsSlowestRows.Shown(FRows, FOnlySlower.Checked);
 end;
 
 procedure TAtlasTestsSlowestDialog.Fill;
@@ -176,7 +158,7 @@ begin
       mItem := FList.Items.Add;
       mItem.Caption := FRows[mIndex].Caption;
       mItem.SubItems.Add(FRows[mIndex].BeforeText);
-      mItem.SubItems.Add(SeriesText(FRows[mIndex]));
+      mItem.SubItems.Add(TAtlasTestsSlowestRows.SeriesText(FRows[mIndex]));
       if FHasPhases then
       begin
         mItem.SubItems.Add(FRows[mIndex].SetupText);

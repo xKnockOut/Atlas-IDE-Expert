@@ -49,7 +49,6 @@ type
     procedure ShowNotes;
     procedure UpdateButtons;
     function CanJump: Boolean;
-    function AnyRemovable: Boolean;
     procedure Choose;
     procedure JumpClick(Sender: TObject);
     procedure RemoveClick(Sender: TObject);
@@ -78,11 +77,11 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.UITypes,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Tests.Testing.Hosting.ListKeys,
-  Atlas.IDE.Tests.Testing.Hosting.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts,
+  Atlas.IDE.Tests.Testing.Hosting.ResultLists;
 
 { TAtlasTestsTracesDialog }
 
@@ -160,38 +159,26 @@ begin
 end;
 
 procedure TAtlasTestsTracesDialog.ShowNotes;
-var
-  mKind: TAtlasSignalKind;
 begin
-  mKind := TAtlasSignalKind.Warn;
-  if Length(FView.Rows) = 0 then
-  begin
-    mKind := TAtlasSignalKind.Info;
-  end;
-  FNotes.ShowNote(String.Join(sLineBreak, FView.Notes), mKind);
+  FNotes.ShowNote(TAtlasTestsTraceRows.NotesText(FView), TAtlasTestsTraceRows.NotesKind(FView));
 end;
 
 function TAtlasTestsTracesDialog.CanJump: Boolean;
-begin
-  Result := (FList.Selected <> nil) and (FList.Selected.Index <= High(FView.Rows)) and
-    (FView.Rows[FList.Selected.Index].FileName <> '');
-end;
-
-function TAtlasTestsTracesDialog.AnyRemovable: Boolean;
 var
-  mRow: TAtlasTraceRow;
+  mSelected: Integer;
 begin
-  Result := False;
-  for mRow in FView.Rows do
+  mSelected := -1;
+  if FList.Selected <> nil then
   begin
-    Result := Result or mRow.Removable;
+    mSelected := FList.Selected.Index;
   end;
+  Result := TAtlasTestsTraceRows.CanJump(FView, mSelected);
 end;
 
 procedure TAtlasTestsTracesDialog.UpdateButtons;
 begin
   FJump.Enabled := CanJump;
-  FRemove.Enabled := Assigned(FRemoveHook) and AnyRemovable;
+  FRemove.Enabled := Assigned(FRemoveHook) and TAtlasTestsTraceRows.AnyRemovable(FView);
 end;
 
 procedure TAtlasTestsTracesDialog.Choose;

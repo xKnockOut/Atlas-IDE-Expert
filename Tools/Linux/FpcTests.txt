@@ -250,6 +250,9 @@ Atlas.IDE.Tests.Testing.CoveredBy.Tests
 Atlas.IDE.Tests.Testing.Debug.Tests
 Atlas.IDE.Tests.Testing.Explorer.Tests
 Atlas.IDE.Tests.Testing.Hosting.LensLayout.Tests
+Atlas.IDE.Tests.Testing.Hosting.LeakSetupModel.Tests
+Atlas.IDE.Tests.Testing.Hosting.FromDebugStopModel.Tests
+Atlas.IDE.Tests.Testing.Hosting.ResultLists.Tests
 Atlas.IDE.Tests.Testing.LeakSetup.Tests
 Atlas.IDE.Tests.Testing.Lens.Tests
 Atlas.IDE.Tests.Testing.ListView.Tests

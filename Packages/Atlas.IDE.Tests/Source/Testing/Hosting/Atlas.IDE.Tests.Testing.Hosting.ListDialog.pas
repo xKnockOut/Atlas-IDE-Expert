@@ -224,25 +224,14 @@ end;
 
 procedure TAtlasTestsListDialog.FillValues;
 var
-  mState: TAtlasTestListState;
   mName: string;
 begin
   FValue.Items.BeginUpdate;
   try
     FValue.Items.Clear;
-    if FKind.ItemIndex = Ord(TAtlasTestListRuleKind.State) then
+    for mName in TAtlasTestListText.Values(TAtlasTestListRuleKind(FKind.ItemIndex), FTexts, FCategories) do
     begin
-      for mState := Low(TAtlasTestListState) to High(TAtlasTestListState) do
-      begin
-        FValue.Items.Add(FTexts.States[mState]);
-      end;
-    end
-    else if FKind.ItemIndex = Ord(TAtlasTestListRuleKind.Category) then
-    begin
-      for mName in FCategories do
-      begin
-        FValue.Items.Add(mName);
-      end;
+      FValue.Items.Add(mName);
     end;
   finally
     FValue.Items.EndUpdate;
@@ -269,39 +258,13 @@ begin
 end;
 
 procedure TAtlasTestsListDialog.AddRuleClick(Sender: TObject);
-var
-  mKind: TAtlasTestListRuleKind;
-  mValue: string;
-  mExclude: Boolean;
-  mState: Integer;
 begin
-  mKind := TAtlasTestListRuleKind(FKind.ItemIndex);
-  mValue := Trim(FValue.Text);
-  mExclude := FMode.ItemIndex = 1;
-  if mKind = TAtlasTestListRuleKind.State then
-  begin
-    mState := FValue.Items.IndexOf(mValue);
-    if mState < 0 then
-    begin
-      FNote.ShowNote(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogValueMissing),
-        TAtlasSignalKind.Error);
-      Exit;
-    end;
-    FList.Rules := FList.Rules + [TAtlasTestListRule.OfState(TAtlasTestListState(mState), mExclude)];
-  end
-  else if mValue = '' then
+  if not TAtlasTestListText.AddRule(FList, TAtlasTestListRuleKind(FKind.ItemIndex), FValue.Text,
+    FMode.ItemIndex = 1, FTexts) then
   begin
     FNote.ShowNote(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ListDialogValueMissing),
       TAtlasSignalKind.Error);
     Exit;
-  end
-  else if mKind = TAtlasTestListRuleKind.Category then
-  begin
-    FList.Rules := FList.Rules + [TAtlasTestListRule.Category(mValue, mExclude)];
-  end
-  else
-  begin
-    FList.Rules := FList.Rules + [TAtlasTestListRule.Pattern(mValue, mExclude)];
   end;
   FNote.ShowNote('', TAtlasSignalKind.Info);
   FValue.Text := '';
@@ -309,23 +272,14 @@ begin
 end;
 
 procedure TAtlasTestsListDialog.RemoveRuleClick(Sender: TObject);
-var
-  mIndex: Integer;
 begin
-  mIndex := FRules.ItemIndex;
-  if (mIndex < 0) or (mIndex > High(FList.Rules)) then
+  if TAtlasTestListText.RemoveRule(FList, FRules.ItemIndex) then
   begin
-    Exit;
+    FillRules;
   end;
-  Delete(FList.Rules, mIndex, 1);
-  FillRules;
 end;
 
 procedure TAtlasTestsListDialog.OkClick(Sender: TObject);
-const
-  cProblems: array[TAtlasTestListProblem] of TAtlasTestsHostingTextId = (TAtlasTestsHostingTextId.ListDialogOk,
-    TAtlasTestsHostingTextId.ListDialogNameMissing, TAtlasTestsHostingTextId.ListDialogNameTaken,
-    TAtlasTestsHostingTextId.ListDialogNoRule);
 var
   mProblem: TAtlasTestListProblem;
 begin
@@ -338,7 +292,7 @@ begin
   mProblem := TAtlasTestListText.Problem(FList, Dynamic, FTaken);
   if mProblem <> TAtlasTestListProblem.None then
   begin
-    FNote.ShowNote(TAtlasTestsHostingTexts.Fmt(cProblems[mProblem], [FList.Name]), TAtlasSignalKind.Error);
+    FNote.ShowNote(TAtlasTestListText.ProblemText(mProblem, FList.Name), TAtlasSignalKind.Error);
     Exit;
   end;
   ModalResult := mrOk;

@@ -10,6 +10,8 @@
 //   vergeben, dynamische Liste ohne Regel).
 // - Texts und Header: die Texte in der Sprache der Oberfläche und die ganze
 //   Kopfzeile der Listenleiste (Beschreibung, Zahl der Tests, Ablage).
+// - AddRule, RemoveRule, Values und ProblemText: was der Dialog
+//   (Atlas.IDE.Tests.Testing.Hosting.ListDialog) mit seinen Feldern tut (#3990).
 
 interface
 
@@ -47,6 +49,17 @@ type
     class function Texts: TAtlasTestListTexts; static;
     /// <summary>Kopfzeile der Listenleiste: Beschreibung, AInList von ATotal Tests und Ablage.</summary>
     class function Header(const AList: TAtlasTestList; AInList, ATotal: Integer): string; static;
+    /// <summary>Regel der Art AKind mit dem Wert AValue (ohne Leerzeichen am Rand) an AList anhängen; ein Stand
+    /// muss einer aus ATexts.States sein (ohne Groß-/Kleinschreibung). False ohne gültigen Wert.</summary>
+    class function AddRule(var AList: TAtlasTestList; AKind: TAtlasTestListRuleKind; const AValue: string;
+      AExclude: Boolean; const ATexts: TAtlasTestListTexts): Boolean; static;
+    /// <summary>Regel AIndex von AList entfernen; False ohne diese Regel.</summary>
+    class function RemoveRule(var AList: TAtlasTestList; AIndex: Integer): Boolean; static;
+    /// <summary>Werte zur Auswahl für AKind: die Stände, die Kategorien ACategories bzw. keine (Muster).</summary>
+    class function Values(AKind: TAtlasTestListRuleKind; const ATexts: TAtlasTestListTexts;
+      const ACategories: TArray<string>): TArray<string>; static;
+    /// <summary>Meldung des Dialogs zu AProblem für die Liste AName; '' ohne Einwand.</summary>
+    class function ProblemText(AProblem: TAtlasTestListProblem; const AName: string): string; static;
   end;
 
 implementation
@@ -142,6 +155,94 @@ begin
   Result := Describe(AList, Texts) + ' · ' + TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.ListsCount,
     [AInList, ATotal]) +
     ' · ' + TAtlasTestsHostingTexts.Text(cStores[AList.Store]);
+end;
+
+/// <summary>Index des Stands mit dem Text AValue in ATexts.States (ohne Groß-/Kleinschreibung), sonst -1.</summary>
+function StateIndex(const AValue: string; const ATexts: TAtlasTestListTexts): Integer;
+var
+  mState: TAtlasTestListState;
+begin
+  for mState := Low(TAtlasTestListState) to High(TAtlasTestListState) do
+  begin
+    if SameText(ATexts.States[mState], AValue) then
+    begin
+      Exit(Ord(mState));
+    end;
+  end;
+  Result := -1;
+end;
+
+class function TAtlasTestListText.AddRule(var AList: TAtlasTestList; AKind: TAtlasTestListRuleKind;
+  const AValue: string; AExclude: Boolean; const ATexts: TAtlasTestListTexts): Boolean;
+var
+  mValue: string;
+  mState: Integer;
+  mRule: TAtlasTestListRule;
+begin
+  mValue := Trim(AValue);
+  if mValue = '' then
+  begin
+    Exit(False);
+  end;
+  case AKind of
+    TAtlasTestListRuleKind.State:
+      begin
+        mState := StateIndex(mValue, ATexts);
+        if mState < 0 then
+        begin
+          Exit(False);
+        end;
+        mRule := TAtlasTestListRule.OfState(TAtlasTestListState(mState), AExclude);
+      end;
+    TAtlasTestListRuleKind.Category:
+      mRule := TAtlasTestListRule.Category(mValue, AExclude);
+  else
+    mRule := TAtlasTestListRule.Pattern(mValue, AExclude);
+  end;
+  AList.Rules := AList.Rules + [mRule];
+  Result := True;
+end;
+
+class function TAtlasTestListText.RemoveRule(var AList: TAtlasTestList; AIndex: Integer): Boolean;
+begin
+  Result := (AIndex >= 0) and (AIndex <= High(AList.Rules));
+  if Result then
+  begin
+    Delete(AList.Rules, AIndex, 1);
+  end;
+end;
+
+class function TAtlasTestListText.Values(AKind: TAtlasTestListRuleKind; const ATexts: TAtlasTestListTexts;
+  const ACategories: TArray<string>): TArray<string>;
+var
+  mState: TAtlasTestListState;
+begin
+  Result := nil;
+  case AKind of
+    TAtlasTestListRuleKind.State:
+      for mState := Low(TAtlasTestListState) to High(TAtlasTestListState) do
+      begin
+        Result := Result + [ATexts.States[mState]];
+      end;
+    TAtlasTestListRuleKind.Category:
+      Result := Copy(ACategories);
+    TAtlasTestListRuleKind.Pattern:
+      // Muster gibt der Benutzer frei ein.
+      Result := nil;
+  end;
+end;
+
+class function TAtlasTestListText.ProblemText(AProblem: TAtlasTestListProblem; const AName: string): string;
+const
+  cProblems: array[TAtlasTestListProblem] of TAtlasTestsHostingTextId = (TAtlasTestsHostingTextId.ListDialogOk,
+    TAtlasTestsHostingTextId.ListDialogNameMissing, TAtlasTestsHostingTextId.ListDialogNameTaken,
+    TAtlasTestsHostingTextId.ListDialogNoRule);
+begin
+  Result := '';
+  if AProblem <> TAtlasTestListProblem.None then
+  begin
+    Result := TAtlasTestsHostingTexts.Fmt(cProblems[AProblem], [AName]);
+  end;
 end;
 
 end.
