@@ -21,6 +21,13 @@ type
     procedure PlainCommentIsSummary;
     [Test]
     procedure CollectsCommentAboveSkippingAttributes;
+    /// <summary>Zeile von unit hinter Kommentaren, Leerzeilen und BOM; program, library und package nicht (#4023).
+    /// </summary>
+    [Test]
+    procedure FindsUnitHeaderLine;
+    /// <summary>///-Block über unit als Doku der Unit; ohne Block ''.</summary>
+    [Test]
+    procedure ReadsUnitDoc;
     procedure PasDocRemnantsBecomeXmlDoc;
     procedure PasDocRemnantAloneIsDoc;
     [Test]
@@ -174,6 +181,26 @@ begin
   Assert.AreEqual(' <summary>X</summary>'#10' <remarks>Y</remarks>', TXmlDoc.CommentAbove(
     ['  /// <summary>X</summary>', '  /// <remarks>Y</remarks>', '  [Weak]', '  FFeld: TObject;'], 3));
   Assert.AreEqual('', TXmlDoc.CommentAbove(['// kein XMLDoc', 'procedure P;'], 1));
+end;
+
+procedure TXmlDocTests.FindsUnitHeaderLine;
+begin
+  Assert.AreEqual(0, TXmlDoc.UnitHeaderLine(['unit A;', 'interface']));
+  Assert.AreEqual(2, TXmlDoc.UnitHeaderLine([#$FEFF'/// <summary>A.</summary>', '', '  Unit A.B;']));
+  Assert.AreEqual(4, TXmlDoc.UnitHeaderLine(['{ Lizenz:', '  unit X; }', '// unit Y;', '(* unit Z *)', 'unit A;']));
+  Assert.AreEqual(1, TXmlDoc.UnitHeaderLine(['{$I Kopf.inc}', 'unit A;']));
+  Assert.AreEqual(-1, TXmlDoc.UnitHeaderLine(['program P;', 'unit A;']));
+  Assert.AreEqual(-1, TXmlDoc.UnitHeaderLine(['package P;']));
+  Assert.AreEqual(-1, TXmlDoc.UnitHeaderLine(['units;']));
+  Assert.AreEqual(-1, TXmlDoc.UnitHeaderLine([]));
+end;
+
+procedure TXmlDocTests.ReadsUnitDoc;
+begin
+  Assert.AreEqual(' <summary>Kunden.</summary>', TXmlDoc.UnitDoc(
+    [#$FEFF'/// <summary>Kunden.</summary>', 'unit Kunden;', 'interface']));
+  Assert.AreEqual('', TXmlDoc.UnitDoc(['unit Kunden;', '// Kunden.', 'interface']));
+  Assert.AreEqual('', TXmlDoc.UnitDoc(['/// <summary>P.</summary>', 'program P;']));
 end;
 
 procedure TXmlDocTests.PasDocRemnantsBecomeXmlDoc;
