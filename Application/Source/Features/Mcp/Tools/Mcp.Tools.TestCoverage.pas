@@ -122,7 +122,7 @@ begin
   except
     on E: ETestCoverageError do
     begin
-      raise EMcpToolError.Create(E.Message);
+      Exception.RaiseOuterException(EMcpToolError.Create(E.Message));
     end;
   end;
 end;
