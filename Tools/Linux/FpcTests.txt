@@ -1985,6 +1985,7 @@ Atlas.IDE.Base.Platform.Files.Texts.Tests
 Atlas.IDE.Help.Topics.Texts.Tests
 Atlas.IDE.Help.DocBrowser.Answers.Tests
 Atlas.IDE.Help.DocBrowser.Hosting.Outline.Tests
+Atlas.IDE.Help.DocBrowser.Hosting.TreeWait.Tests
 Atlas.IDE.Editor.Hover.Hosting.Texts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Facts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers.Tests

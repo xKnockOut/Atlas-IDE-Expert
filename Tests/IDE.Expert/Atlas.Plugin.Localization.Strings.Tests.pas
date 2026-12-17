@@ -53,6 +53,9 @@ procedure AssertTablesFollowLanguage(const ATables: TArray<TAtlasTextTable>);
 /// <summary>Name eines Moduls (Seite unter Optionen › Atlas › Module, #3569): AText liefert ihn auf Deutsch
 /// AGerman und auf Englisch AEnglish.</summary>
 procedure AssertModuleName(const AGerman, AEnglish: string; const AText: TFunc<string>);
+/// <summary>AText liefert in Base auf Deutsch AGerman und auf Englisch AEnglish (z. B. Fmt einer Texttabelle mit
+/// eingesetzten Werten); die Sprache von Base ist danach wieder die vorige.</summary>
+procedure AssertInBothLanguages(const AGerman, AEnglish: string; const AText: TFunc<string>);
 
 implementation
 
@@ -82,6 +85,11 @@ begin
 end;
 
 procedure AssertModuleName(const AGerman, AEnglish: string; const AText: TFunc<string>);
+begin
+  AssertInBothLanguages(AGerman, AEnglish, AText);
+end;
+
+procedure AssertInBothLanguages(const AGerman, AEnglish: string; const AText: TFunc<string>);
 var
   mSaved: TAtlasLanguage;
   mGerman: string;
