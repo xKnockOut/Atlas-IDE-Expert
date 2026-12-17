@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Experimental;
-
-// Experimentelle Funktionen in der IDE (#834): Solange mindestens eine wirkt
-// (Hauptschalter experimental.enabled an und ihr Schalter nicht auf der
-// Vorgabe), steht eine neutrale Zeile im Atlas-Statusfeld (#591) und damit im
-// Tooltip; jede Änderung kommt ins Diagnoselog atlas.log. Beides nennt nur
-// Schlüssel, keine Werte und keine Pfade.
+﻿/// <summary>Experimentelle Funktionen in der IDE: Solange eine wirkt, steht eine Zeile im Atlas-Statusfeld.</summary>
+/// <remarks>
+/// Experimentelle Funktionen in der IDE (#834): Solange mindestens eine wirkt
+/// (Hauptschalter experimental.enabled an und ihr Schalter nicht auf der
+/// Vorgabe), steht eine neutrale Zeile im Atlas-Statusfeld (#591) und damit im
+/// Tooltip; jede Änderung kommt ins Diagnoselog atlas.log. Beides nennt nur
+/// Schlüssel, keine Werte und keine Pfade.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Experimental;
 
 interface
 

@@ -1,39 +1,40 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Options;
-
-// Meldet die Seite „Atlas“ unter Tools › Optionen › Drittanbieter an
-// (INTAAddInOptions, #227) und verbindet sie mit den Einstellungen in der
-// Registry. Vervollständigung und Favoriten (#418, #458) bringt das Modul Editor als Abschnitt mit.
-// Die Unterseiten „Snippets“ (#51), „Tastenkonflikte“ (#494) und „Server“
-// (#227) stehen in Atlas.IDE.Base.Settings.Hosting.SubPages.
-// Abschnitt Symbolindex (#492): Kennzahlen aus atlas.server.status, „Index neu
-// aufbauen“ und „Index löschen“ über die Befehle des Servers, im Hintergrund
-// (#874): Die Antwort kommt im Hauptthread und geht nur an die Seite, für die
-// sie bestellt wurde (FGeneration), solange der Dialog offen ist.
-// Den Index-Cache leert die Seite „Atlas.Server“ über AtlasServer.exe als
-// Prozess (TAtlasIdeServerActions); Baseline und Unterdrückungen gehören dem
-// Modul Prüfregeln (#1755).
-// ShowSetting (#628, „Einstellungen dazu …“): öffnet Tools › Optionen, wählt
-// die Seite „Atlas“ in der Baumansicht des Dialogs (soweit sie sich finden
-// lässt) und zeigt dort die Einstellung mit markierter Zeile (Reveal).
-// Seite Issue-Tracker: Den Abschnitt mit Verbindungen, Projekten, Abfragen
-// und Prüfungen baut das Modul Tracker (#1455, Atlas.IDE.Tracker.Shell.SettingsProvider).
-// ShowSetting mit Vorgabe („zuordnen …“ aus „Meine Issues“, #1261) reicht die
-// Vorgabe nach dem Laden an den Abschnitt, dem die Einstellung gehört.
-// Seite Versionsverwaltung: baut und verdrahtet das Modul Versionsverwaltung
-// als Abschnitt (#1905); nach OK liest es settings.json über ApplySettings neu.
-// ShowVcsServer reicht den Ordner als Vorgabe an dessen Abschnitt.
-// Speichern (#2372): Jeder Knoten (Base, je Modul, Tastenkonflikte) trägt beim
-// Schließen nur seine Änderungen in einen gemeinsamen Stapel ein. Gespeichert
-// und gemeldet (OnChanged: Tasten, Module, Startseite …) wird einmal, nachdem
-// die IDE den Dialog geschlossen hat; ohne Änderung gar nicht. Vorher speicherte
-// und meldete jeder angesehene Knoten selbst: Mit vielen Knoten stand die IDE
-// nach OK lange und legte je Knoten einen Einstellungsstand an.
-// Öffnen (#3502): Die IDE legt beim Öffnen des Dialogs den Frame jedes Knotens
-// an, auch ungesehener. Base und jedes Modul bekommen deshalb einen leeren
-// Rahmen (TAtlasSettingsNodeFrame); die Seite entsteht und lädt erst, wenn der
-// Knoten zum ersten Mal gezeigt wird. Ein nie gezeigter Knoten ändert nichts.
-// Jede Seite misst ihren Aufbau in den Plugin-Zeiten (Funktion Einstellungen,
-// Aktion „Options page: <Knoten>“).
+﻿/// <summary>Meldet die Seite „Atlas“ unter Tools › Optionen an und verbindet sie mit den Einstellungen.</summary>
+/// <remarks>
+/// Meldet die Seite „Atlas“ unter Tools › Optionen › Drittanbieter an
+/// (INTAAddInOptions, #227) und verbindet sie mit den Einstellungen in der
+/// Registry. Vervollständigung und Favoriten (#418, #458) bringt das Modul Editor als Abschnitt mit.
+/// Die Unterseiten „Snippets“ (#51), „Tastenkonflikte“ (#494) und „Server“
+/// (#227) stehen in Atlas.IDE.Base.Settings.Hosting.SubPages.
+/// Abschnitt Symbolindex (#492): Kennzahlen aus atlas.server.status, „Index neu
+/// aufbauen“ und „Index löschen“ über die Befehle des Servers, im Hintergrund
+/// (#874): Die Antwort kommt im Hauptthread und geht nur an die Seite, für die
+/// sie bestellt wurde (FGeneration), solange der Dialog offen ist.
+/// Den Index-Cache leert die Seite „Atlas.Server“ über AtlasServer.exe als
+/// Prozess (TAtlasIdeServerActions); Baseline und Unterdrückungen gehören dem
+/// Modul Prüfregeln (#1755).
+/// ShowSetting (#628, „Einstellungen dazu …“): öffnet Tools › Optionen, wählt
+/// die Seite „Atlas“ in der Baumansicht des Dialogs (soweit sie sich finden
+/// lässt) und zeigt dort die Einstellung mit markierter Zeile (Reveal).
+/// Seite Issue-Tracker: Den Abschnitt mit Verbindungen, Projekten, Abfragen
+/// und Prüfungen baut das Modul Tracker (#1455, Atlas.IDE.Tracker.Shell.SettingsProvider).
+/// ShowSetting mit Vorgabe („zuordnen …“ aus „Meine Issues“, #1261) reicht die
+/// Vorgabe nach dem Laden an den Abschnitt, dem die Einstellung gehört.
+/// Seite Versionsverwaltung: baut und verdrahtet das Modul Versionsverwaltung
+/// als Abschnitt (#1905); nach OK liest es settings.json über ApplySettings neu.
+/// ShowVcsServer reicht den Ordner als Vorgabe an dessen Abschnitt.
+/// Speichern (#2372): Jeder Knoten (Base, je Modul, Tastenkonflikte) trägt beim
+/// Schließen nur seine Änderungen in einen gemeinsamen Stapel ein. Gespeichert
+/// und gemeldet (OnChanged: Tasten, Module, Startseite …) wird einmal, nachdem
+/// die IDE den Dialog geschlossen hat; ohne Änderung gar nicht. Vorher speicherte
+/// und meldete jeder angesehene Knoten selbst: Mit vielen Knoten stand die IDE
+/// nach OK lange und legte je Knoten einen Einstellungsstand an.
+/// Öffnen (#3502): Die IDE legt beim Öffnen des Dialogs den Frame jedes Knotens
+/// an, auch ungesehener. Base und jedes Modul bekommen deshalb einen leeren
+/// Rahmen (TAtlasSettingsNodeFrame); die Seite entsteht und lädt erst, wenn der
+/// Knoten zum ersten Mal gezeigt wird. Ein nie gezeigter Knoten ändert nichts.
+/// Jede Seite misst ihren Aufbau in den Plugin-Zeiten (Funktion Einstellungen,
+/// Aktion „Options page: &lt;Knoten&gt;“).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Options;
 
 interface
 
@@ -64,7 +65,9 @@ type
 
   TAtlasOptionsRegistration = class
   public
+    /// <summary>Meldet die Seiten mit den Haken AHooks bei der IDE an.</summary>
     class procedure Register(const AHooks: TAtlasOptionsHooks); static;
+    /// <summary>Meldet die Seiten ab; speichert vorher noch ausstehende Änderungen.</summary>
     class procedure Unregister; static;
     /// <summary>Tools › Optionen öffnen und auf der Seite „Atlas“ die Einstellung AKey (Name der
     /// Plugin-Einstellung) zeigen und markieren (#628).</summary>

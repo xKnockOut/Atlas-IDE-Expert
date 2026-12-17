@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Startup;
-
-// Reiter „Start“ (abgesicherter Start #722, Updates #495 und #1519, Fehlerbericht #108), „Rückgängig“ und
-// „Units suchen“ (hier nur schnell öffnen #503; die Units-Suche #777 baut ihr Modul als Abschnitt dazu).
+﻿/// <summary>Reiter „Start“: abgesicherter Start, Updates, Fehlerbericht, Rückgängig und schnelles Öffnen.</summary>
+/// <remarks>
+/// Reiter „Start“ (abgesicherter Start #722, Updates #495 und #1519, Fehlerbericht #108), „Rückgängig“ und
+/// „Units suchen“ (hier nur schnell öffnen #503; die Units-Suche #777 baut ihr Modul als Abschnitt dazu).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Startup;
 
 interface
 
@@ -23,20 +24,31 @@ type
     FUpdatesInstall: TAtlasChoiceBox;
     FUpdatesChannel: TAtlasChoiceBox;
     FUpdatesNewModules: TAtlasChoiceBox;
+    /// <summary>Baut den Abschnitt des abgesicherten Starts.</summary>
     procedure AddSafeSection;
+    /// <summary>Baut den Abschnitt zum Zurücknehmen über mehrere Dateien.</summary>
     procedure AddUndoSection;
+    /// <summary>Baut den Abschnitt zum schnellen Öffnen.</summary>
     procedure AddQuickOpenSection;
+    /// <summary>Baut den Abschnitt zu Version und Updates.</summary>
     procedure AddUpdatesSection;
+    /// <summary>Baut den Abschnitt des Fehlerberichts.</summary>
     procedure AddBugReportSection;
   public
+    /// <summary>Baut den Reiter.</summary>
     procedure Build;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;
     procedure BindMarks; override;
+    /// <summary>Taste für den abgesicherten Start.</summary>
     property SafeKey: TAtlasChoiceBox read FSafeKey;
+    /// <summary>Verhalten beim Zurücknehmen mit Konflikt.</summary>
     property UndoOnConflict: TAtlasChoiceBox read FUndoOnConflict;
+    /// <summary>Umgang mit neuen Dateien beim Zurücknehmen.</summary>
     property UndoNewFiles: TAtlasChoiceBox read FUndoNewFiles;
+    /// <summary>Anzeige der Version.</summary>
     property VersionLabel: TLabel read FVersion;
+    /// <summary>Art der Update-Installation.</summary>
     property UpdatesInstall: TAtlasChoiceBox read FUpdatesInstall;
   end;
 

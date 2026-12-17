@@ -1,13 +1,16 @@
-﻿unit Atlas.IDE.Base.UnitProfile.Hosting.Frame;
-
-// Inhalt des Reiters „Atlas“ unter dem Editor (#2654), reine VCL: oben eine Zeile mit „Aktualisieren“, darunter je
-// Abschnitt ein Block aus Überschrift, Zusammenfassung, Liste (Zeichen und Text, daneben Zeile bzw. Ergebnis) und
-// optional einem Knopf. Ab TAtlasUnitProfileLayout.cTwoColumnWidth stehen die Blöcke in zwei Spalten, sonst
-// untereinander. Doppelklick auf eine Zeile mit Ziel meldet OnJump, der Knopf OnAct.
-// Geladen wird erst mit ShowFile (Zeigen des Reiters): Jeder Abschnitt bekommt seinen Platz sofort („Lädt …“),
-// seine Antwort füllt ihn. Eine Antwort nach einem neuen ShowFile, nach Clear oder nach der Freigabe des Frames fällt
-// weg (Marke FAlive mit Laufnummer). Die IDE legt je Editorfenster einen Frame an; die Daten holt jeder selbst.
-// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Reiters „Atlas“ unter dem Editor: je Abschnitt Überschrift, Zusammenfassung, Liste und
+/// Knopf.</summary>
+/// <remarks>
+/// Inhalt des Reiters „Atlas“ unter dem Editor (#2654), reine VCL: oben eine Zeile mit „Aktualisieren“, darunter je
+/// Abschnitt ein Block aus Überschrift, Zusammenfassung, Liste (Zeichen und Text, daneben Zeile bzw. Ergebnis) und
+/// optional einem Knopf. Ab TAtlasUnitProfileLayout.cTwoColumnWidth stehen die Blöcke in zwei Spalten, sonst
+/// untereinander. Doppelklick auf eine Zeile mit Ziel meldet OnJump, der Knopf OnAct.
+/// Geladen wird erst mit ShowFile (Zeigen des Reiters): Jeder Abschnitt bekommt seinen Platz sofort („Lädt …“),
+/// seine Antwort füllt ihn. Eine Antwort nach einem neuen ShowFile, nach Clear oder nach der Freigabe des Frames fällt
+/// weg (Marke FAlive mit Laufnummer). Die IDE legt je Editorfenster einen Frame an; die Daten holt jeder selbst.
+/// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.
+/// </remarks>
+unit Atlas.IDE.Base.UnitProfile.Hosting.Frame;
 
 interface
 
@@ -31,6 +34,7 @@ type
 
   /// <summary>Lebt der Frame noch? Antworten der Abschnitte prüfen das vor dem Füllen.</summary>
   IAtlasUnitProfileAlive = interface
+    /// <summary>True, solange der Frame lebt und AGeneration die aktuelle Füllung ist.</summary>
     ['{A3E95C1B-7D24-4F80-8B6A-2E1F0C9D5B47}']
     function Alive(AGeneration: Cardinal): Boolean;
   end;
@@ -61,19 +65,33 @@ type
     FOnJump: TAtlasUnitProfileJump;
     FOnAct: TProc<IAtlasUnitProfileSection, string>;
     FOnRefresh: TNotifyEvent;
+    /// <summary>AValue bei 96 dpi in Pixeln der Anzeige.</summary>
     function Scale(AValue: Integer): Integer;
+    /// <summary>Legt die obere Zeile an.</summary>
     procedure BuildTop;
+    /// <summary>Entfernt alle Blöcke.</summary>
     procedure ClearBlocks;
+    /// <summary>Neuer Block für den Abschnitt ASection.</summary>
     function NewBlock(const ASection: IAtlasUnitProfileSection): TBlockParts;
+    /// <summary>Füllt den Block AIndex mit ABlock.</summary>
     procedure Fill(AIndex: Integer; const ABlock: TAtlasUnitProfileBlock);
+    /// <summary>Verteilt die Blöcke auf eine oder zwei Spalten.</summary>
     procedure PlaceBlocks;
+    /// <summary>Setzt die Breite der Spalten.</summary>
     procedure PlaceColumns;
+    /// <summary>Passt die Höhe der Spalten an ihren Inhalt an.</summary>
     procedure FitColumnHeights;
+    /// <summary>Doppelklick in eine Liste: springt zur Stelle der Zeile.</summary>
     procedure ListDblClick(ASender: TObject);
+    /// <summary>Knopf eines Blocks: ruft OnAct mit seinem Abschnitt.</summary>
     procedure ButtonClick(ASender: TObject);
+    /// <summary>Knopf „Aktualisieren“: ruft OnRefresh.</summary>
     procedure RefreshClick(ASender: TObject);
+    /// <summary>Größe geändert: neu verteilen, wenn sich die Zahl der Spalten ändert.</summary>
     procedure FrameResize(ASender: TObject);
+    /// <summary>Index des Blocks mit Liste oder Knopf ASender; -1 ohne.</summary>
     function BlockOf(ASender: TObject): Integer;
+    /// <summary>Rückruf, der Block AIndex füllt, wenn der Frame noch dieselbe Füllung zeigt.</summary>
     function Done(AIndex: Integer): TAtlasUnitProfileDone;
   public
     constructor Create(AOwner: TComponent); override;
@@ -82,9 +100,13 @@ type
     procedure ShowFile(const AFileName: string; const ASections: TArray<IAtlasUnitProfileSection>);
     /// <summary>Alle Blöcke weg; späte Antworten fallen weg, nichts mehr erreicht die Abschnitte.</summary>
     procedure Clear;
+    /// <summary>Gezeigte Datei.</summary>
     property FileName: string read FFileName;
+    /// <summary>Springt zu einer Stelle.</summary>
     property OnJump: TAtlasUnitProfileJump read FOnJump write FOnJump;
+    /// <summary>Aktion eines Abschnitts zur Datei.</summary>
     property OnAct: TProc<IAtlasUnitProfileSection, string> read FOnAct write FOnAct;
+    /// <summary>Neu laden.</summary>
     property OnRefresh: TNotifyEvent read FOnRefresh write FOnRefresh;
   end;
 

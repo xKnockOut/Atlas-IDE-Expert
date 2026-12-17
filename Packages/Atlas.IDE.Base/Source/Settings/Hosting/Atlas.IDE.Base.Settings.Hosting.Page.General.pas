@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.General;
-
-// Reiter „Allgemein“: Server (Pfad, Zustand, Version), Statusfeld, Diagnose, Architektur, Hinweise und
-// Benachrichtigungen.
+﻿/// <summary>Reiter „Allgemein“: Server, Statusfeld, Diagnose, Architektur, Hinweise und Benachrichtigungen.</summary>
+/// <remarks>
+/// Reiter „Allgemein“: Server (Pfad, Zustand, Version), Statusfeld, Diagnose, Architektur, Hinweise und
+/// Benachrichtigungen.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.General;
 
 interface
 
@@ -30,21 +31,33 @@ type
     FStatusHidden: TEdit;
     /// <summary>Hauptschalter der experimentellen Funktionen (#834), Hinweis darüber und Filter unten.</summary>
     FExperimentalEnabled: TCheckBox;
+    /// <summary>Knopf zum Durchsuchen: Server im Dialog wählen.</summary>
     procedure ServerBrowseClick(Sender: TObject);
+    /// <summary>Pfad des Servers geändert: Version des gewählten Servers zeigen.</summary>
     procedure ServerPathChange(Sender: TObject);
+    /// <summary>Schreibzugriff auf den Standardpfad des Servers; frischt die Version auf.</summary>
     procedure SetDefaultServerPath(const AValue: string);
+    /// <summary>Schreibzugriff auf die Abfrage der Serverversion; frischt die Version auf.</summary>
     procedure SetOnServerVersion(const AValue: TFunc<string, string>);
   public
+    /// <summary>Baut den ersten Teil des Reiters: Schalter und Server.</summary>
     procedure Build;
+    /// <summary>Baut den zweiten Teil des Reiters: Statusfeld, Diagnose und Hinweise.</summary>
     procedure Build2;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;
     procedure BindMarks; override;
+    /// <summary>Schalter des Diagnosemodus.</summary>
     property DiagnosticMode: TCheckBox read FDiagnosticMode;
+    /// <summary>Hauptschalter der experimentellen Funktionen.</summary>
     property ExperimentalEnabled: TCheckBox read FExperimentalEnabled;
+    /// <summary>Bereich der Tastenkürzel-Tipps.</summary>
     property ShortcutTipsScope: TAtlasChoiceBox read FShortcutTipsScope;
+    /// <summary>Schnellschalter im Statusfeld.</summary>
     property StatusToggles: TAtlasChoiceBox read FStatusToggles;
+    /// <summary>Anzeige des Indexfortschritts.</summary>
     property IndexProgress: TAtlasChoiceBox read FIndexProgress;
+    /// <summary>Ausgeblendete Zeilen des Statusfelds.</summary>
     property StatusHidden: TEdit read FStatusHidden;
     /// <summary>Server, der bei leerem Pfad gilt (für die Anzeige „Verwendet: …“).</summary>
     property DefaultServerPath: string read FDefaultServerPath write SetDefaultServerPath;
@@ -62,15 +75,21 @@ type
     FNotificationsSpec: string;
     /// <summary>Zeile „Verhalten je Quelle“ (#601): Quelle und Verhalten nebeneinander.</summary>
     procedure AddNotificationSources;
+    /// <summary>Andere Quelle gewählt: zeigt ihr Verhalten.</summary>
     procedure NotificationSourceChange(Sender: TObject);
+    /// <summary>Anderes Verhalten gewählt: übernimmt es für die gewählte Quelle.</summary>
     procedure NotificationModeChange(Sender: TObject);
   public
+    /// <summary>Baut den Abschnitt der Benachrichtigungszentrale.</summary>
     procedure Build;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;
     procedure BindMarks; override;
+    /// <summary>Höchstzahl der Benachrichtigungen.</summary>
     property NotificationsMax: TEdit read FNotificationsMax;
+    /// <summary>Auswahl der Quelle.</summary>
     property NotificationSource: TAtlasChoiceBox read FNotificationSource;
+    /// <summary>Verhalten der gewählten Quelle.</summary>
     property NotificationMode: TAtlasChoiceBox read FNotificationMode;
   end;
 

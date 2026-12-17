@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.EditorView;
-
-// Reiter „Editor“, Teil von Base: Brotkrumenleiste (#590), Maustasten vor/zurück, Statusleiste (#1155),
-// Aufrufdiagramm (#1122) und Änderungsmarken (#507). Was nur die Editor-Funktionen lesen (Tooltip, Paarfarben, Inlay
-// Hints, Editorleiste, mitlaufender Kopf, Minimap, Atlas-Spalte, gleiche Stellen), bringt das Modul Atlas.IDE.Editor
-// als Abschnitt mit (#1455).
+﻿/// <summary>Reiter „Editor“, Teil von Base: Brotkrumenleiste, Maustasten, Statusleiste, Aufrufdiagramm und
+/// Änderungsmarken.</summary>
+/// <remarks>
+/// Reiter „Editor“, Teil von Base: Brotkrumenleiste (#590), Maustasten vor/zurück, Statusleiste (#1155),
+/// Aufrufdiagramm (#1122) und Änderungsmarken (#507). Was nur die Editor-Funktionen lesen (Tooltip, Paarfarben, Inlay
+/// Hints, Editorleiste, mitlaufender Kopf, Minimap, Atlas-Spalte, gleiche Stellen), bringt das Modul Atlas.IDE.Editor
+/// als Abschnitt mit (#1455).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.EditorView;
 
 interface
 
@@ -19,14 +21,17 @@ type
   private
     FEditorStatusBarItems: TEdit;
     FGitGutter: TCheckBox;
+    /// <summary>Baut den Abschnitt der Brotkrumenleiste.</summary>
     procedure BuildBreadcrumbs;
   public
+    /// <summary>Baut den Teil des Reiters.</summary>
     procedure Build;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;
     procedure BindMarks; override;
     /// <summary>Zum Testen: Elemente der Statusleiste (#1155).</summary>
     property EditorStatusBarItemsEdit: TEdit read FEditorStatusBarItems;
+    /// <summary>Schalter der Änderungsmarken in der Rinne.</summary>
     property GitGutter: TCheckBox read FGitGutter;
   end;
 

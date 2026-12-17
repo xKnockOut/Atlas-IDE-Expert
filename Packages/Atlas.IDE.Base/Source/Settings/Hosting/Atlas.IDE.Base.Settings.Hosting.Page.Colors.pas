@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Colors;
-
-// Reiter „Farben“: eigene Paarfarben je Thema und ihre Reihenfolge.
+﻿/// <summary>Reiter „Farben“: eigene Paarfarben je Thema und ihre Reihenfolge.</summary>
+/// <remarks>
+/// Reiter „Farben“: eigene Paarfarben je Thema und ihre Reihenfolge.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Colors;
 
 interface
 
@@ -25,14 +26,18 @@ type
     FNestedDark: array[0..0] of TShape;
     /// <summary>Zeile mit Beschriftung und fünf Farbflächen.</summary>
     procedure AddSwatches(const ACaption: string; var ASwatches: array of TShape);
+    /// <summary>Klick auf ein Farbfeld: Farbe im Dialog wählen.</summary>
     procedure SwatchMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Setzt die Farben auf die Vorgabe zurück.</summary>
     procedure ResetColorsClick(Sender: TObject);
+    /// <summary>Zeigt die Farben APairs in ASwatches.</summary>
     class procedure ShowPairs(const ASwatches: array of TShape; const APairs: TAtlasPairColors); static;
     /// <summary>Farben der Flächen als Einstellung; gleich der Palette = leer.</summary>
     class function PairsSetting(const ASwatches: array of TShape; const ADefault: TAtlasPairColors): string; static;
     /// <summary>Farbe der Fläche als Einstellung; gleich ADefault = leer (#1788).</summary>
     class function ColorSetting(ASwatch: TShape; ADefault: TAtlasColor): string; static;
   public
+    /// <summary>Baut den Reiter.</summary>
     procedure Build;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;

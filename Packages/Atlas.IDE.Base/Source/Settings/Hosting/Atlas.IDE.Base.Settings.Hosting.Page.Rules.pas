@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Rules;
-
-// Bereich „Prüfregeln“ (#909): Fenster „Atlas-Prüfung“, laufende Prüfung und Compiler vorab (#1024). Wege zu den
-// Regeln, Profile, Baseline und Unterdrückungen trägt der Abschnitt des Moduls Prüfregeln bei (#1755).
+﻿/// <summary>Bereich „Prüfregeln“: Fenster „Atlas-Prüfung“, laufende Prüfung und Compiler vorab.</summary>
+/// <remarks>
+/// Bereich „Prüfregeln“ (#909): Fenster „Atlas-Prüfung“, laufende Prüfung und Compiler vorab (#1024). Wege zu den
+/// Regeln, Profile, Baseline und Unterdrückungen trägt der Abschnitt des Moduls Prüfregeln bei (#1755).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Rules;
 
 interface
 
@@ -29,18 +30,28 @@ type
     /// <summary>problems.ideErrors beim Laden: Wer es wieder einschaltet, will Error Insight neu versuchen.</summary>
     FIdeErrorsWasOn: Boolean;
   public
+    /// <summary>Baut den Bereich.</summary>
     procedure Build;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;
     procedure BindMarks; override;
+    /// <summary>Bereich des Fensters „Atlas-Prüfung“.</summary>
     property ProblemsWindowScopeChoice: TAtlasChoiceBox read FProblemsWindowScope;
+    /// <summary>Gruppierung des Fensters.</summary>
     property ProblemsWindowGroupByChoice: TAtlasChoiceBox read FProblemsWindowGroupBy;
+    /// <summary>Umgang mit nicht geöffneten Units.</summary>
     property ProblemsWindowClosedUnitsChoice: TAtlasChoiceBox read FProblemsWindowClosedUnits;
+    /// <summary>Zusammenführen mit Compilermeldungen.</summary>
     property ProblemsCompilerMergeChoice: TAtlasChoiceBox read FProblemsCompilerMerge;
+    /// <summary>Wann die Prüfung läuft.</summary>
     property ProblemsUpdateChoice: TAtlasChoiceBox read FProblemsUpdate;
+    /// <summary>Verzögerung der laufenden Prüfung.</summary>
     property ProblemsLiveDelayEdit: TEdit read FProblemsLiveDelay;
+    /// <summary>Mindestzahl für die Befundleiste der Unit.</summary>
     property ProblemsUnitSummaryMinEdit: TEdit read FProblemsUnitSummaryMin;
+    /// <summary>Haltezeit beim Tippen.</summary>
     property ProblemsTypingHoldMsEdit: TEdit read FProblemsTypingHoldMs;
+    /// <summary>Schwere, ab der die Haltezeit gilt.</summary>
     property ProblemsTypingHoldSeverityChoice: TAtlasChoiceBox read FProblemsTypingHoldSeverity;
   end;
 

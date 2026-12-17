@@ -1,6 +1,8 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Transfer;
-
-// Übertragen der Einstellungen (#723): Export, Import, Profile, Zurücksetzen; Leiste unten über die ganze Seite.
+﻿/// <summary>Übertragen der Einstellungen: Export, Import, Profile und Zurücksetzen in einer Leiste unten.</summary>
+/// <remarks>
+/// Übertragen der Einstellungen (#723): Export, Import, Profile, Zurücksetzen; Leiste unten über die ganze Seite.
+/// </remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Transfer;
 
 interface
 
@@ -39,17 +41,25 @@ type
     FOnExportSettings: TProc<TAtlasPluginSettings>;
     FOnImportSettings: TAtlasSettingsImportEvent;
     FOnResetAllSettings: TAtlasSettingsResetEvent;
+    /// <summary>Baut die Leiste mit den Knöpfen.</summary>
     procedure AddTransferSection;
+    /// <summary>Knopf: setzt die gezeigte Seite zurück.</summary>
     procedure ResetPageClick(Sender: TObject);
+    /// <summary>Knopf: exportiert die aktuellen Einstellungen.</summary>
     procedure ExportClick(Sender: TObject);
+    /// <summary>Knopf: importiert Einstellungen und lädt sie in die Seite.</summary>
     procedure ImportClick(Sender: TObject);
+    /// <summary>Knopf: importiert ein Profil und lädt es in die Seite.</summary>
     procedure ProfileClick(Sender: TObject);
+    /// <summary>Knopf: setzt alle Einstellungen zurück und lädt sie in die Seite.</summary>
     procedure ResetAllClick(Sender: TObject);
   public
+    /// <summary>Baut den Abschnitt.</summary>
     procedure Build;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;
     procedure BindMarks; override;
+    /// <summary>Zeigt die Leiste und die Punkte geänderter Werte nach den Schaltern.</summary>
     procedure ShowModified;
     /// <summary>„Exportieren…“ mit den Werten der Seite (#723).</summary>
     property OnExportSettings: TProc<TAtlasPluginSettings> read FOnExportSettings write FOnExportSettings;
@@ -57,12 +67,19 @@ type
     property OnImportSettings: TAtlasSettingsImportEvent read FOnImportSettings write FOnImportSettings;
     /// <summary>„Alles zurücksetzen…“ (#723).</summary>
     property OnResetAllSettings: TAtlasSettingsResetEvent read FOnResetAllSettings write FOnResetAllSettings;
+    /// <summary>Leiste mit den Knöpfen.</summary>
     property TransferBar: TWinControl read FTransferBar;
+    /// <summary>Schalter für Export und Import.</summary>
     property SettingsExportImportCheck: TCheckBox read FSettingsExportImport;
+    /// <summary>Schalter für die Punkte an geänderten Werten.</summary>
     property SettingsMarkModifiedCheck: TCheckBox read FSettingsMarkModified;
+    /// <summary>Umgang mit Geheimnissen beim Export.</summary>
     property SettingsExportSecretsChoice: TAtlasChoiceBox read FSettingsExportSecrets;
+    /// <summary>Knopf zum Exportieren.</summary>
     property ExportButton: TButton read FExportButton;
+    /// <summary>Knopf zum Importieren.</summary>
     property ImportButton: TButton read FImportButton;
+    /// <summary>Knopf zum Zurücksetzen aller Einstellungen.</summary>
     property ResetAllButton: TButton read FResetAllButton;
   end;
 

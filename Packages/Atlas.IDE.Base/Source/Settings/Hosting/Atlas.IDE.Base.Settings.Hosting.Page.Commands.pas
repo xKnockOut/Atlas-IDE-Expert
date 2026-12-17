@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Commands;
-
-// Reiter „Editorbefehle“ (#399): Tasten der Befehle und Blockkommentar (#703),
-// Untermenü Atlas im Kontextmenü des Editors (#2102), Gegenstück (#2564).
+﻿/// <summary>Reiter „Editorbefehle“: Tasten, Blockkommentar, Kontextmenü des Editors und Gegenstück.</summary>
+/// <remarks>
+/// Reiter „Editorbefehle“ (#399): Tasten der Befehle und Blockkommentar (#703),
+/// Untermenü Atlas im Kontextmenü des Editors (#2102), Gegenstück (#2564).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Commands;
 
 interface
 
@@ -27,20 +28,29 @@ type
     FCounterpartPosition: TAtlasChoiceBox;
     /// <summary>Gezeigte Untermenüs im Kontextmenü Atlas des Editors (#2102), je Gruppe ein Häkchen.</summary>
     FContextGroups: array[TAtlasContextMenuGroup] of TCheckBox;
+    /// <summary>Baut den Abschnitt zum Untermenü Atlas im Kontextmenü des Editors.</summary>
     procedure BuildContextMenu;
     /// <summary>Gliederung (#537): Fenster, Ordnung, Strukturansicht (#2655).</summary>
     procedure BuildOutline;
   public
+    /// <summary>Baut den ersten Teil des Reiters: Tasten der Befehle.</summary>
     procedure Build;
+    /// <summary>Baut den zweiten Teil des Reiters: Definition einblenden und weitere.</summary>
     procedure Build2;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;
     procedure BindMarks; override;
+    /// <summary>Stil des Blockkommentars.</summary>
     property ToggleBlockCommentStyle: TAtlasChoiceBox read FToggleBlockCommentStyle;
+    /// <summary>Ausweichstil des Blockkommentars.</summary>
     property ToggleBlockCommentFallback: TAtlasChoiceBox read FToggleBlockCommentFallback;
+    /// <summary>Bereich des Blockkommentars.</summary>
     property ToggleBlockCommentScope: TAtlasChoiceBox read FToggleBlockCommentScope;
+    /// <summary>Sortierung der Gliederung.</summary>
     property OutlineSort: TAtlasChoiceBox read FOutlineSort;
+    /// <summary>Strukturansicht der Gliederung.</summary>
     property OutlineStructureView: TAtlasChoiceBox read FOutlineStructureView;
+    /// <summary>Lage des Gegenstücks.</summary>
     property CounterpartPosition: TAtlasChoiceBox read FCounterpartPosition;
   end;
 

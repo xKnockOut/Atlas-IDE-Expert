@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Robustness;
-
-// Reiter „Robustheit“: Einfrier-Wächter (#501), Blockierschutz und Sicherung (#493).
+﻿/// <summary>Reiter „Robustheit“: Einfrier-Wächter, Blockierschutz und Sicherung.</summary>
+/// <remarks>
+/// Reiter „Robustheit“: Einfrier-Wächter (#501), Blockierschutz und Sicherung (#493).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Robustness;
 
 interface
 
@@ -19,12 +20,18 @@ type
     FFuseEnableAll: TButton;
     FHangTest: TButton;
     FHangTestRow: TWinControl;
+    /// <summary>Knopf: löst einen Testhänger aus.</summary>
     procedure HangTestClick(Sender: TObject);
+    /// <summary>Diagnosemodus umgeschaltet: Zeile des Testhängers zeigen oder verbergen.</summary>
     procedure DiagnosticModeClick(Sender: TObject);
+    /// <summary>Knopf: schaltet die gewählten Features der Sicherung wieder ein.</summary>
     procedure FuseEnableSelectedClick(Sender: TObject);
+    /// <summary>Knopf: schaltet alle Features der Sicherung wieder ein.</summary>
     procedure FuseEnableAllClick(Sender: TObject);
+    /// <summary>Baut den Abschnitt der Sicherung mit Liste und Knöpfen.</summary>
     procedure AddFuseSection;
   public
+    /// <summary>Baut den Reiter.</summary>
     procedure Build;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure WindowReady; override;
@@ -32,7 +39,9 @@ type
     procedure RefreshFuse;
     /// <summary>Zum Testen: Liste und Schaltflächen der Sicherung.</summary>
     property FuseList: TListBox read FFuseList;
+    /// <summary>Knopf, der die gewählten Features wieder einschaltet.</summary>
     property FuseEnableSelected: TButton read FFuseEnableSelected;
+    /// <summary>Knopf, der alle Features wieder einschaltet.</summary>
     property FuseEnableAll: TButton read FFuseEnableAll;
     /// <summary>Zeile mit „Wächter testen“; nur im Diagnosemodus sichtbar.</summary>
     property HangTestRow: TWinControl read FHangTestRow;

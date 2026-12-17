@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.ModuleNodes;
-
-// Knoten je Package unter Tools › Optionen › Atlas › Module (#1903, INTAAddInOptions):
-// - „Module“ selbst zeigt alle bekannten Module mit Version und ob sie installiert sind.
-// - Darunter „Base“ und je angemeldetem Modul ein Knoten (Caption „Atlas.Module.<Name>“: Der zweite Punkt
-//   hängt ihn unter „Module“), alphabetisch. Die Seiten baut der Aufrufer (AFactory).
-// - Kommt oder geht ein Modul, meldet die Liste alle Modulknoten ab und sortiert neu an (Modulregel 2);
-//   Delphi ordnet die Knoten in der Reihenfolge der Anmeldung. Base kennt keine Modulnamen (Regel 9): Namen
-//   und Ids kommen aus der Registry.
+﻿/// <summary>Knoten je Package unter Tools › Optionen › Atlas › Module.</summary>
+/// <remarks>
+/// Knoten je Package unter Tools › Optionen › Atlas › Module (#1903, INTAAddInOptions):
+/// - „Module“ selbst zeigt alle bekannten Module mit Version und ob sie installiert sind.
+/// - Darunter „Base“ und je angemeldetem Modul ein Knoten (Caption „Atlas.Module.&lt;Name&gt;“: Der zweite Punkt
+///   hängt ihn unter „Module“), alphabetisch. Die Seiten baut der Aufrufer (AFactory).
+/// - Kommt oder geht ein Modul, meldet die Liste alle Modulknoten ab und sortiert neu an (Modulregel 2);
+///   Delphi ordnet die Knoten in der Reihenfolge der Anmeldung. Base kennt keine Modulnamen (Regel 9): Namen
+///   und Ids kommen aus der Registry.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.ModuleNodes;
 
 interface
 
@@ -23,6 +24,7 @@ type
   /// <summary>Seite „Module“: bekannte Module mit Version und Zustand.</summary>
   TAtlasModuleNodePage = class(TFrame)
   public
+    /// <summary>Zeigt die bekannten Module AModules mit Version und Stand.</summary>
     procedure ShowModules(const AModules: TArray<TAtlasKnownModule>);
   end;
 
@@ -31,6 +33,7 @@ type
     /// <summary>Meldet „Module“, ABase und die Knoten der angemeldeten Module an und hört auf die Registry.
     /// </summary>
     class procedure Start(const ABase: INTAAddInOptions; const AFactory: TAtlasModuleNodeFactory); static;
+    /// <summary>Kündigt das Abonnement der Modulliste.</summary>
     class procedure Stop; static;
     /// <summary>Caption eines Knotens unter „Module“.</summary>
     class function CaptionOf(const AName: string): string; static;

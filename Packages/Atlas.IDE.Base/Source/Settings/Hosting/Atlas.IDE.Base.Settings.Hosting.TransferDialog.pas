@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.TransferDialog;
-
-// Dialoge zum Exportieren und Importieren der Einstellungen (#723), ohne Open
-// Tools API und ohne Dateizugriff (den macht die IDE-Schicht). Schlicht wie
-// die übrigen Atlas-Dialoge:
-// - Export: Bereiche zum Ankreuzen, Umgang mit Zugangsdaten, kurzer Hinweis,
-//   „Speichern…“ und „Abbrechen“.
-// - Import: Name und Beschreibung der Datei, „Zusammenführen“ oder
-//   „Ersetzen“, Bereiche, Liste „Einstellung | Bereich | Aktuell | Neu |
-//   Hinweis“ mit Kontrollkästchen je Schlüssel (nur neue Werte und
-//   Zurücksetzen lassen sich wählen), Zahl der gewählten Werte, „Übernehmen“.
-//   Moduswechsel und Bereiche rechnen die Vorschau über OnPreview neu.
-// - Profil: Liste der eingebauten Profile mit Beschreibung.
+﻿/// <summary>Dialoge zum Exportieren und Importieren der Einstellungen und zur Wahl eines Profils.</summary>
+/// <remarks>
+/// Dialoge zum Exportieren und Importieren der Einstellungen (#723), ohne Open
+/// Tools API und ohne Dateizugriff (den macht die IDE-Schicht). Schlicht wie
+/// die übrigen Atlas-Dialoge:
+/// - Export: Bereiche zum Ankreuzen, Umgang mit Zugangsdaten, kurzer Hinweis,
+///   „Speichern…“ und „Abbrechen“.
+/// - Import: Name und Beschreibung der Datei, „Zusammenführen“ oder
+///   „Ersetzen“, Bereiche, Liste „Einstellung | Bereich | Aktuell | Neu |
+///   Hinweis“ mit Kontrollkästchen je Schlüssel (nur neue Werte und
+///   Zurücksetzen lassen sich wählen), Zahl der gewählten Werte, „Übernehmen“.
+///   Moduswechsel und Bereiche rechnen die Vorschau über OnPreview neu.
+/// - Profil: Liste der eingebauten Profile mit Beschreibung.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.TransferDialog;
 
 interface
 
@@ -37,15 +38,19 @@ type
     FSecrets: TRadioGroup;
     FSave: TButton;
     FCancel: TButton;
+    /// <summary>Bereich angekreuzt: Speichern nur mit mindestens einem Bereich.</summary>
     procedure AreaClick(Sender: TObject);
   public
+    /// <summary>Dialog über ACatalog mit dem Umgang ASecrets mit Geheimnissen.</summary>
     constructor CreateDialog(AOwner: TComponent; ACatalog: TAtlasSettingsCatalog; ASecrets: TAtlasSecretMode);
     /// <summary>Gewählte Optionen.</summary>
     function Options: TAtlasExportOptions;
     /// <summary>Modal fragen; True nach „Speichern…“.</summary>
     class function Execute(ACatalog: TAtlasSettingsCatalog; var AOptions: TAtlasExportOptions;
       const APrepare: TProc<TForm>): Boolean; static;
+    /// <summary>Knopf zum Speichern.</summary>
     property SaveButton: TButton read FSave;
+    /// <summary>Umgang mit Geheimnissen.</summary>
     property Secrets: TRadioGroup read FSecrets;
   end;
 
@@ -63,15 +68,22 @@ type
     FApply: TButton;
     FCancel: TButton;
     FFilled: Boolean;
+    /// <summary>Auswahl geändert: Vorschau neu rechnen.</summary>
     procedure Recalculate(Sender: TObject);
+    /// <summary>Liste geändert: Haken abgleichen.</summary>
     procedure ListChanged(Sender: TObject);
+    /// <summary>Taste in der Liste losgelassen: Haken abgleichen.</summary>
     procedure ListKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Zählt gewählte Zeilen und gibt den Knopf frei.</summary>
     procedure SyncChecks;
+    /// <summary>Text des Werts AJson von AItem; leer heißt Vorgabe.</summary>
     function ValueText(const AItem: TAtlasImportItem; const AJson: string): string;
+    /// <summary>Hinweis zum Stand von AItem.</summary>
     function NoteText(const AItem: TAtlasImportItem): string;
   protected
     procedure DoShow; override;
   public
+    /// <summary>Dialog über ACatalog zur Datei AFileName.</summary>
     constructor CreateDialog(AOwner: TComponent; ACatalog: TAtlasSettingsCatalog; const AFileName: string;
       const APreview: TAtlasImportPreview; const AOnPreview: TAtlasImportPreviewFunc);
     /// <summary>Liste aus der Vorschau füllen (braucht ein Fenster).</summary>
@@ -82,9 +94,13 @@ type
     class function Execute(ACatalog: TAtlasSettingsCatalog; const AFileName: string;
       var APreview: TAtlasImportPreview; const AOnPreview: TAtlasImportPreviewFunc;
       const APrepare: TProc<TForm>): Boolean; static;
+    /// <summary>Liste der Werte.</summary>
     property List: TListView read FList;
+    /// <summary>Art des Imports.</summary>
     property Mode: TRadioGroup read FMode;
+    /// <summary>Zahl der gewählten Werte.</summary>
     property CountLabel: TLabel read FCount;
+    /// <summary>Knopf zum Übernehmen.</summary>
     property ApplyButton: TButton read FApply;
   end;
 
@@ -96,15 +112,19 @@ type
     FDescriptions: TArray<string>;
     FLoad: TButton;
     FCancel: TButton;
+    /// <summary>Zeile gewählt: Beschreibung zeigen.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Doppelklick: wählt das Profil.</summary>
     procedure ListDblClick(Sender: TObject);
   protected
     procedure DoShow; override;
   public
+    /// <summary>Dialog mit den Profilen ANames und ihren Beschreibungen ADescriptions.</summary>
     constructor CreateDialog(AOwner: TComponent; const ANames, ADescriptions: TArray<string>);
     /// <summary>Modal wählen; True mit AIndex des Profils.</summary>
     class function Choose(const ANames, ADescriptions: TArray<string>; out AIndex: Integer;
       const APrepare: TProc<TForm>): Boolean; static;
+    /// <summary>Liste der Profile.</summary>
     property List: TListBox read FList;
   end;
 

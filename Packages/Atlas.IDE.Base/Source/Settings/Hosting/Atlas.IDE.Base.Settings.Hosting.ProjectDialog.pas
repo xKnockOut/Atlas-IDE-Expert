@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.ProjectDialog;
-
-// Dialog der Server-Einstellungen (#227) für eine Ebene: atlas.json des
-// Projekts oder die globale Datei %APPDATA%\Atlas\settings.json. Seiten und
-// Bedienelemente entstehen aus dem JSON-Schema (TAtlasSettingsSchema), die
-// Werte aus TAtlasSettingsModel. Jede Einstellung hat genau einen Ort (x-scope
-// im Schema): Der Aufrufer reicht nur die Felder dieser Datei herein, im
-// Projekt ohne globale Ebene. Je Einstellung steht, ob sie gesetzt ist oder der
-// Standard gilt; „Auf Standard zurücksetzen“ entfernt den Schlüssel.
-// Eigene Bedienelemente, wo Text, Zahl, Auswahl und Liste nicht reichen:
-//   - Auswahl aus Werten, die die IDE-Schicht liefert (OnChoices): installierte
-//     Delphi-Versionen, Konfigurationen und Plattformen der .dproj, Profile.
-//   - Textfelder mit Beispielen im Schema als Auswahl mit freier Eingabe.
-//   - Dateiauswahl für x-control „Datei wählen“ (logFile, traceFile).
-//   - "rules": Den Regel-Editor (#909) mit einem Knoten je Regelgruppe liefert
-//     das Modul Prüfregeln als abgeleitete Dialogklasse (IAtlasSettingsDialogProvider,
-//     #1755). Ohne Modul steht "rules" als JSON-Text da wie die übrigen Werte.
-//   - Übrige Werte (profiles, overrides, dfmPropertyRules, profile als Objekt)
-//     als JSON-Text.
-// SelectField zeigt eine Einstellung (Suche über die Optionen): ihre Seite, beim Aktivieren ins Bild gerollt.
-// Vor dem Schließen mit OK prüft OnValidate den neuen Text (beim Server, sonst
-// nur die Syntax). Geschrieben wird nicht hier: Der Aufrufer schreibt
-// Model.ResultText.
+﻿/// <summary>Dialog der Server-Einstellungen für eine Ebene, aufgebaut aus dem JSON-Schema.</summary>
+/// <remarks>
+/// Dialog der Server-Einstellungen (#227) für eine Ebene: atlas.json des
+/// Projekts oder die globale Datei %APPDATA%\Atlas\settings.json. Seiten und
+/// Bedienelemente entstehen aus dem JSON-Schema (TAtlasSettingsSchema), die
+/// Werte aus TAtlasSettingsModel. Jede Einstellung hat genau einen Ort (x-scope
+/// im Schema): Der Aufrufer reicht nur die Felder dieser Datei herein, im
+/// Projekt ohne globale Ebene. Je Einstellung steht, ob sie gesetzt ist oder der
+/// Standard gilt; „Auf Standard zurücksetzen“ entfernt den Schlüssel.
+/// Eigene Bedienelemente, wo Text, Zahl, Auswahl und Liste nicht reichen:
+///   - Auswahl aus Werten, die die IDE-Schicht liefert (OnChoices): installierte
+///     Delphi-Versionen, Konfigurationen und Plattformen der .dproj, Profile.
+///   - Textfelder mit Beispielen im Schema als Auswahl mit freier Eingabe.
+///   - Dateiauswahl für x-control „Datei wählen“ (logFile, traceFile).
+///   - "rules": Den Regel-Editor (#909) mit einem Knoten je Regelgruppe liefert
+///     das Modul Prüfregeln als abgeleitete Dialogklasse (IAtlasSettingsDialogProvider,
+///     #1755). Ohne Modul steht "rules" als JSON-Text da wie die übrigen Werte.
+///   - Übrige Werte (profiles, overrides, dfmPropertyRules, profile als Objekt)
+///     als JSON-Text.
+/// SelectField zeigt eine Einstellung (Suche über die Optionen): ihre Seite, beim Aktivieren ins Bild gerollt.
+/// Vor dem Schließen mit OK prüft OnValidate den neuen Text (beim Server, sonst
+/// nur die Syntax). Geschrieben wird nicht hier: Der Aufrufer schreibt
+/// Model.ResultText.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.ProjectDialog;
 
 // Aufbau in einer Vorfahrenkette, je Ebene eine Aufgabe: Rahmen mit Knöpfen
 // und Hinweis (TAtlasSettingsDialogFrame), Seitenbaum und Navigation
@@ -61,12 +62,19 @@ type
     FOnOpenFile: TProc;
     FBuildHint: string;
     FServerChecks: Boolean;
+    /// <summary>Legt die Knopfleiste zur Datei AFileName an.</summary>
     procedure CreateButtons(const AFileName: string);
+    /// <summary>Legt die Hinweise oben an.</summary>
     procedure CreateHint;
+    /// <summary>Schreibt die Hinweise nach Auswahl in der IDE und Prüfung ohne Server.</summary>
     procedure UpdateHint;
+    /// <summary>Knopf: schließt den Dialog und öffnet die Datei.</summary>
     procedure OpenClick(Sender: TObject);
+    /// <summary>Knopf OK: schließt nur, wenn die Eingaben gültig sind.</summary>
     procedure OkClick(Sender: TObject);
+    /// <summary>Schreibzugriff auf den Hinweis zur Auswahl in der IDE.</summary>
     procedure SetBuildHint(const AValue: string);
+    /// <summary>Schreibzugriff: ob der Server die Eingaben prüft.</summary>
     procedure SetServerChecks(AValue: Boolean);
   protected
     FModel: TAtlasSettingsModel;
@@ -82,8 +90,11 @@ type
   public
     /// <summary>Prüfen wie bei OK; True, wenn gespeichert werden darf.</summary>
     function Validate: Boolean; virtual; abstract;
+    /// <summary>Modell der Einstellungen.</summary>
     property Model: TAtlasSettingsModel read FModel;
+    /// <summary>Hinweise oben.</summary>
     property HintLabel: TLabel read FHint;
+    /// <summary>Öffnet die Datei im Editor.</summary>
     property OnOpenFile: TProc read FOnOpenFile write FOnOpenFile;
     /// <summary>Hinweis auf eine Auswahl von Konfiguration und Plattform in der IDE (selectBuild); '' ohne.</summary>
     property BuildHint: string read FBuildHint write SetBuildHint;
@@ -96,8 +107,11 @@ type
   TAtlasSettingsDialogPages = class(TAtlasSettingsDialogFrame)
   private
     FSelecting: Boolean;
+    /// <summary>Legt den Baum der Seiten an.</summary>
     procedure CreateTree;
+    /// <summary>Hängt unter die Seite APage je Gruppe der Prüfregeln einen Knoten.</summary>
     procedure AddGroupNodes(APage: Integer);
+    /// <summary>Anderer Knoten gewählt: zeigt seine Seite oder Gruppe.</summary>
     procedure PageTreeChange(Sender: TObject; Node: TTreeNode);
   protected
     FPages: TArray<string>;
@@ -111,12 +125,17 @@ type
     FCurrentGroup: Integer;
     /// <summary>Feld "rules"; -1 ohne.</summary>
     FRuleIndex: Integer;
+    /// <summary>Dialog über AModel zur Datei AFileName mit Baum der Seiten.</summary>
     constructor CreatePages(AOwner: TComponent; AModel: TAtlasSettingsModel; const AFileName: string);
     /// <summary>Seite mit dem Feld "rules"; -1 ohne.</summary>
     function RulePage: Integer;
+    /// <summary>Wählt ANode und baut die Seite auch dann neu, wenn er schon gewählt war.</summary>
     procedure SelectNode(ANode: TTreeNode);
+    /// <summary>Zeigt die gewählte Gruppe oder Seite.</summary>
     procedure ShowCurrent;
+    /// <summary>Zeigt die Seite APage.</summary>
     procedure ShowPage(APage: Integer); virtual; abstract;
+    /// <summary>Zeigt die Gruppe AGroup.</summary>
     procedure ShowGroup(AGroup: Integer); virtual; abstract;
     /// <summary>Regelgruppen für die Knoten unter der Seite mit "rules"; ohne Regel-Editor keine. Wird schon im
     /// Konstruktor gefragt.</summary>
@@ -128,7 +147,9 @@ type
     function SelectPage(const APage: string): Boolean;
     /// <summary>Knoten der Regelgruppe AGroup; nil ohne.</summary>
     function GroupNode(const AGroup: string): TTreeNode;
+    /// <summary>Namen der Seiten.</summary>
     property Pages: TArray<string> read FPages;
+    /// <summary>Baum der Seiten.</summary>
     property PageTree: TTreeView read FPageTree;
   end;
 
@@ -146,17 +167,29 @@ type
     FReveal: TAtlasSettingsFieldReveal;
     FOnChoices: TAtlasSettingChoicesFunc;
     FOnValidate: TAtlasSettingsCheckFunc;
+    /// <summary>Fehler in der Eingabe des Felds AIndex; leer, wenn sie passt.</summary>
     function RawProblem(AIndex: Integer): string;
+    /// <summary>True, wenn alle Eingaben passen; sonst Meldung.</summary>
     function RawValid: Boolean;
+    /// <summary>True, wenn der Server die geänderten Werte annimmt oder nicht gefragt wird.</summary>
     function ServerAccepts: Boolean;
+    /// <summary>Kästchen geklickt: Wert setzen.</summary>
     procedure CheckClick(Sender: TObject);
+    /// <summary>Text geändert: Wert setzen, wenn er passt.</summary>
     procedure EditChange(Sender: TObject);
+    /// <summary>Auswahl geändert: Wert setzen.</summary>
     procedure ComboChange(Sender: TObject);
+    /// <summary>Text einer Auswahl mit freier Eingabe geändert: Wert setzen.</summary>
     procedure TextComboChange(Sender: TObject);
+    /// <summary>Liste geändert: Wert aus den Zeilen setzen.</summary>
     procedure MemoChange(Sender: TObject);
+    /// <summary>JSON geändert: Wert setzen, wenn er gültig ist.</summary>
     procedure JsonChange(Sender: TObject);
+    /// <summary>Knopf zum Durchsuchen: Datei im Dialog wählen.</summary>
     procedure BrowseClick(Sender: TObject);
+    /// <summary>Knopf: setzt den Wert zurück und baut die Seite danach neu.</summary>
     procedure ResetClick(Sender: TObject);
+    /// <summary>Schreibzugriff auf ProjectHint; zeigt die Seite neu.</summary>
     procedure SetProjectHint(const AValue: string);
     /// <summary>Feld FReveal ins Bild rollen, sobald Seite und Fenster da sind.</summary>
     procedure RevealField;
@@ -169,11 +202,16 @@ type
     FFileEdits: TArray<TEdit>;
     FTextChoices: TArray<TArray<TAtlasSettingChoice>>;
     FProjectHint: string;
+    /// <summary>Dialog über AModel zur Datei AFileName mit den Feldern.</summary>
     constructor CreateFields(AOwner: TComponent; AModel: TAtlasSettingsModel; const AFileName: string);
+    /// <summary>Auswahlwerte des Felds AIndex.</summary>
     function ChoicesOf(AIndex: Integer): TArray<TAtlasSettingChoice>;
+    /// <summary>Neuer umbrechender Text AText bei ATop.</summary>
     function AddLabel(const AText: string; ATop: Integer): TLabel;
+    /// <summary>Leert die Fläche der Felder.</summary>
     procedure ClearBox; virtual;
     procedure ShowPage(APage: Integer); override;
+    /// <summary>Zeigt die Herkunft des Werts von Feld AIndex.</summary>
     procedure UpdateState(AIndex: Integer);
     procedure Activate; override;
     /// <summary>Wert von AIndex auf den Standard zurücksetzen.</summary>
@@ -192,6 +230,7 @@ type
     function Validate: Boolean; override;
     /// <summary>Vor dem ersten Anzeigen einer Seite setzen.</summary>
     property OnChoices: TAtlasSettingChoicesFunc read FOnChoices write FOnChoices;
+    /// <summary>Prüft die Eingaben beim Server.</summary>
     property OnValidate: TAtlasSettingsCheckFunc read FOnValidate write FOnValidate;
     /// <summary>Aktives Projekt für den Hinweis beim Feld "project"; '' ohne.</summary>
     property ProjectHint: string read FProjectHint write SetProjectHint;

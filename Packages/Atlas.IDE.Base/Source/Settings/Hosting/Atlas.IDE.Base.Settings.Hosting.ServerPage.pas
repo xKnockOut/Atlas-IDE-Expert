@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.ServerPage;
-
-// Seite „Atlas › Server“ unter Tools › Optionen › Drittanbieter (#227):
-//   - Weitere Einstellungen des Servers für alle Projekte (%APPDATA%\Atlas\settings.json,
-//     ohne die Werte der übrigen Reiter) und die des aktiven Projekts (atlas.json)
-//     im Dialog bearbeiten; jede Einstellung hat genau einen Ort (#227).
-//   - „Index-Cache löschen“ (#184).
-// Baseline (#97) und Unterdrückungen je Regel (#147) stehen auf der Seite
-// Prüfregeln im Abschnitt des Moduls Prüfregeln (#1755).
-// Reine VCL; die Seite kennt weder Server noch Dateien. Die IDE-Schicht liefert
-// Texte und führt die Aktionen aus (AtlasServer.exe als Prozess bzw. Dialog).
+﻿/// <summary>Seite „Atlas › Server“ unter Tools › Optionen: Einstellungsdateien bearbeiten und Index-Cache
+/// löschen.</summary>
+/// <remarks>
+/// Seite „Atlas › Server“ unter Tools › Optionen › Drittanbieter (#227):
+///   - Weitere Einstellungen des Servers für alle Projekte (%APPDATA%\Atlas\settings.json,
+///     ohne die Werte der übrigen Reiter) und die des aktiven Projekts (atlas.json)
+///     im Dialog bearbeiten; jede Einstellung hat genau einen Ort (#227).
+///   - „Index-Cache löschen“ (#184).
+/// Baseline (#97) und Unterdrückungen je Regel (#147) stehen auf der Seite
+/// Prüfregeln im Abschnitt des Moduls Prüfregeln (#1755).
+/// Reine VCL; die Seite kennt weder Server noch Dateien. Die IDE-Schicht liefert
+/// Texte und führt die Aktionen aus (AtlasServer.exe als Prozess bzw. Dialog).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.ServerPage;
 
 interface
 
@@ -41,20 +43,29 @@ type
     FHooks: TAtlasServerPageHooks;
     /// <summary>Zeile der Höhe AHeight in logischen Pixeln (96 dpi).</summary>
     function AddPanel(AHeight: Integer): TPanel;
+    /// <summary>Neue Überschrift ACaption.</summary>
     function AddTitle(const ACaption: string): TLabel;
     /// <summary>Knopf in APanel an ALeft (logische Pixel, 96 dpi).</summary>
     function AddButton(APanel: TPanel; const ACaption: string; ALeft: Integer; AClick: TNotifyEvent): TButton;
+    /// <summary>Knopf: globale Einstellungen bearbeiten.</summary>
     procedure EditGlobalClick(Sender: TObject);
+    /// <summary>Knopf: Projekt-Einstellungen bearbeiten.</summary>
     procedure EditProjectClick(Sender: TObject);
+    /// <summary>Knopf: Index-Cache nach Rückfrage löschen.</summary>
     procedure CacheClearClick(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Knöpfe nach den gesetzten Ereignissen freigeben.</summary>
     procedure Reload;
+    /// <summary>Knopf für die globalen Einstellungen.</summary>
     property EditGlobal: TButton read FEditGlobal;
+    /// <summary>Stand des Index-Cache.</summary>
     property CacheInfo: TLabel read FCacheInfo;
+    /// <summary>Knopf zum Löschen des Index-Cache.</summary>
     property CacheClear: TButton read FCacheClear;
+    /// <summary>Bearbeitet die globalen Einstellungen.</summary>
     property OnEditGlobal: TProc read FHooks.EditGlobal write FHooks.EditGlobal;
+    /// <summary>Bearbeitet die Projekt-Einstellungen.</summary>
     property OnEditProject: TProc read FHooks.EditProject write FHooks.EditProject;
     /// <summary>Index-Cache leeren; Ergebnis als Meldung unter dem Abschnitt.</summary>
     property OnClearCache: TFunc<string> read FHooks.ClearCache write FHooks.ClearCache;

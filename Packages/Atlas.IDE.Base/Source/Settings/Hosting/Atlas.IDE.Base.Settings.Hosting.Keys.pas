@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Keys;
-
-// Seite „Tastenkonflikte“ unter Tools › Optionen › Drittanbieter › Atlas
-// (#494). Je Taste von Atlas (Befehlspalette, Syntaxprüfung,
-// Vervollständigung, Parameter-Hint, Schnellschalter #604) eine Zeile: Funktion, Taste als Text wie
-// im Menü, die Wahl „Atlas verwenden“, „anderer Belegung überlassen“ oder
-// „andere Taste für Atlas“ und darunter, wer die Taste sonst belegt. Wer eine
-// Taste belegt, fragt die IDE-Schicht über OwnerOf ab; die Seite selbst kennt
-// die Open Tools API nicht. Darunter die erkannten Erweiterungen mit eigener
-// Vervollständigung. Ganz unten die Schalter der Tastenkürzel-Übersicht (#520):
-// Menüeintrag und Befehl sowie die Prüfung beim Start. Reine VCL, im Code
-// aufgebaut wie Atlas.IDE.Base.Settings.Hosting.Page.
+﻿/// <summary>Seite „Tastenkonflikte“ unter Tools › Optionen: je Taste von Atlas Funktion, Taste, Vorrang und
+/// Stand.</summary>
+/// <remarks>
+/// Seite „Tastenkonflikte“ unter Tools › Optionen › Drittanbieter › Atlas
+/// (#494). Je Taste von Atlas (Befehlspalette, Syntaxprüfung,
+/// Vervollständigung, Parameter-Hint, Schnellschalter #604) eine Zeile: Funktion, Taste als Text wie
+/// im Menü, die Wahl „Atlas verwenden“, „anderer Belegung überlassen“ oder
+/// „andere Taste für Atlas“ und darunter, wer die Taste sonst belegt. Wer eine
+/// Taste belegt, fragt die IDE-Schicht über OwnerOf ab; die Seite selbst kennt
+/// die Open Tools API nicht. Darunter die erkannten Erweiterungen mit eigener
+/// Vervollständigung. Ganz unten die Schalter der Tastenkürzel-Übersicht (#520):
+/// Menüeintrag und Befehl sowie die Prüfung beim Start. Reine VCL, im Code
+/// aufgebaut wie Atlas.IDE.Base.Settings.Hosting.Page.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Keys;
 
 interface
 
@@ -52,31 +54,45 @@ type
     function AddPanel(AHeight: Integer): TPanel;
     /// <summary>Beschriftung in AParent an ALeft, ATop (logische Pixel, 96 dpi).</summary>
     function AddLabel(AParent: TWinControl; const ACaption: string; ALeft, ATop: Integer): TLabel;
+    /// <summary>Neues Kästchen ACaption oben auf der Seite.</summary>
     function AddCheck(const ACaption: string): TCheckBox;
+    /// <summary>Legt die Zeile AIndex mit Beschriftung, Tastenfeld, Auswahl und Statuszeile an.</summary>
     procedure AddRow(AIndex: Integer);
+    /// <summary>Taste geändert: übernimmt sie in den Eintrag der Zeile.</summary>
     procedure KeyChange(Sender: TObject);
+    /// <summary>Vorrang geändert: übernimmt ihn in den Eintrag der Zeile.</summary>
     procedure ChoiceChange(Sender: TObject);
+    /// <summary>Schreibt die Statuszeile der Zeile AIndex: ungültige Taste oder fremde Belegung.</summary>
     procedure UpdateRow(AIndex: Integer);
+    /// <summary>Schreibzugriff auf OwnerOf; frischt alle Zeilen auf.</summary>
     procedure SetOwnerOf(const AValue: TAtlasKeyOwnerFunc);
+    /// <summary>Beschriftung der Funktion AFunc.</summary>
     class function FunctionCaption(AFunc: TAtlasKeyFunction): string; static;
   protected
     procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Lädt die Tasten aus ASettings.</summary>
     procedure LoadFrom(const ASettings: TAtlasPluginSettings);
+    /// <summary>Schreibt die Tasten und Schalter nach ASettings.</summary>
     procedure SaveTo(var ASettings: TAtlasPluginSettings);
     /// <summary>Text der Statuszeile für AEntry bei fremder Belegung AOwner.</summary>
     class function StatusText(const AEntry: TAtlasKeyEntry; const AOwner: string): string; static;
     /// <summary>Erkannte Erweiterungen mit eigener Vervollständigung (#494).</summary>
     procedure ShowForeignCompletions(const ANames: TArray<string>);
+    /// <summary>Sagt, wem eine Taste außerhalb von Atlas gehört.</summary>
     property OwnerOf: TAtlasKeyOwnerFunc read FOwnerOf write SetOwnerOf;
     /// <summary>Zum Testen: Steuerelemente der Zeile AIndex.</summary>
     function KeyEdit(AIndex: Integer): TEdit;
+    /// <summary>Auswahl des Vorrangs in Zeile AIndex.</summary>
     function ChoiceBox(AIndex: Integer): TAtlasChoiceBox;
+    /// <summary>Statuszeile der Zeile AIndex.</summary>
     function StatusLabel(AIndex: Integer): TLabel;
+    /// <summary>Hinweis auf erkannte Erweiterungen mit eigener Vervollständigung.</summary>
     function ForeignLabel: TLabel;
     /// <summary>Zum Testen: Schalter der Tastenkürzel-Übersicht (#520).</summary>
     property OverviewBox: TCheckBox read FOverview;
+    /// <summary>Schalter der Prüfung beim Start.</summary>
     property StartupCheckBox: TCheckBox read FStartupCheck;
   end;
 

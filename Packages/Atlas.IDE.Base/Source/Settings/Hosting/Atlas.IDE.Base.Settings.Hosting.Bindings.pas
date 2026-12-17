@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Bindings;
-
-// Bindung der Steuerelemente der Optionsseite an Plugin-Einstellungen (#227, #1455): Jedes gebundene Element steht
-// einmal mit dem Registry-Namen seiner Einstellung in der Liste; Laden und Speichern laufen über einen Speicher mit
-// den Werten von TAtlasPluginSettings (TAtlasMemorySettingsStore.FromSettings, danach TAtlasPluginSettings.Load).
-// So steht eine einfache Einstellung nicht mehr als Feld, Laden und Speichern einzeln auf der Seite.
-// Arten: Haken (0/1), Text (Zahlen bleiben Zahlen, sonst Text; beim Speichern ohne Leerraum am Rand),
-// Tastenkürzel (Zahl im Speicher, Text wie „Strg+K“ im Feld) und Auswahl (gespeicherte Werte je Eintrag).
+﻿/// <summary>Bindung der Steuerelemente der Optionsseite an Plugin-Einstellungen: Laden und Speichern über einen
+/// Speicher.</summary>
+/// <remarks>
+/// Bindung der Steuerelemente der Optionsseite an Plugin-Einstellungen (#227, #1455): Jedes gebundene Element steht
+/// einmal mit dem Registry-Namen seiner Einstellung in der Liste; Laden und Speichern laufen über einen Speicher mit
+/// den Werten von TAtlasPluginSettings (TAtlasMemorySettingsStore.FromSettings, danach TAtlasPluginSettings.Load).
+/// So steht eine einfache Einstellung nicht mehr als Feld, Laden und Speichern einzeln auf der Seite.
+/// Arten: Haken (0/1), Text (Zahlen bleiben Zahlen, sonst Text; beim Speichern ohne Leerraum am Rand),
+/// Tastenkürzel (Zahl im Speicher, Text wie „Strg+K“ im Feld) und Auswahl (gespeicherte Werte je Eintrag).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Bindings;
 
 interface
 
@@ -29,21 +31,29 @@ type
   TAtlasSettingsBindings = class
   private
     FItems: TList<TAtlasSettingsValueBinding>;
+    /// <summary>Lädt den Wert von ABinding aus AStore in sein Steuerelement.</summary>
     class procedure LoadOne(const AStore: IAtlasMemorySettingsStore; const ABinding: TAtlasSettingsValueBinding);
       static;
+    /// <summary>Speichert den Wert des Steuerelements von ABinding in AStore.</summary>
     class procedure SaveOne(const AStore: IAtlasMemorySettingsStore; const ABinding: TAtlasSettingsValueBinding);
       static;
   public
+    /// <summary>Leere Liste der Bindungen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>AControl muss zur Art passen: TCheckBox (Haken), TEdit (Text, Tastenkürzel), TAtlasChoiceBox
     /// (Auswahl, AValues gleich lang wie die Einträge).</summary>
     procedure Add(const AName: string; AControl: TControl; AKind: TAtlasSettingsBindingKind;
       const AValues: TArray<string>);
+    /// <summary>Lädt alle Bindungen aus AStore.</summary>
     procedure Load(const AStore: IAtlasMemorySettingsStore);
+    /// <summary>Speichert alle Bindungen in AStore.</summary>
     procedure Save(const AStore: IAtlasMemorySettingsStore);
+    /// <summary>Entfernt alle Bindungen.</summary>
     procedure Clear;
+    /// <summary>Zahl der Bindungen.</summary>
     function Count: Integer;
+    /// <summary>Bindung Nummer AIndex.</summary>
     function Item(AIndex: Integer): TAtlasSettingsValueBinding;
     /// <summary>Index von AValue in AValues ohne Rücksicht auf Groß-/Kleinschreibung; 0 ohne Treffer.</summary>
     class function ChoiceOf(const AValue: string; const AValues: array of string): Integer; static;

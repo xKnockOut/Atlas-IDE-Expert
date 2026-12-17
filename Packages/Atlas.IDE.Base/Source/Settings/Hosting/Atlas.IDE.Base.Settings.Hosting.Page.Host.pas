@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Host;
-
-// Mittlere Stufe der Optionsseite „Atlas“ (#227): Teile der Seite (je Bereich eine Klasse), Bindung der Elemente an
-// Plugin-Einstellungen, Markierung (Punkte, Zurücksetzen), Sprungziele (#628), zusammengehörige Zeilen und eigene
-// Sperren der Elemente. Die Teile kennen nur diese Stufe; Baum, Knoten und die Sperren durch Hauptschalter liefert
-// die Seite über die abstrakten Methoden.
+﻿/// <summary>Mittlere Stufe der Optionsseite „Atlas“: Teile, Bindung, Markierung, Sprungziele und Sperren.</summary>
+/// <remarks>
+/// Mittlere Stufe der Optionsseite „Atlas“ (#227): Teile der Seite (je Bereich eine Klasse), Bindung der Elemente an
+/// Plugin-Einstellungen, Markierung (Punkte, Zurücksetzen), Sprungziele (#628), zusammengehörige Zeilen und eigene
+/// Sperren der Elemente. Die Teile kennen nur diese Stufe; Baum, Knoten und die Sperren durch Hauptschalter liefert
+/// die Seite über die abstrakten Methoden.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Host;
 
 interface
 
@@ -41,16 +42,21 @@ type
     FQueries: Integer;
     /// <summary>Module der Zeilen je Element samt Behältern darüber; nil, solange nicht gebraucht.</summary>
     FPlaces: TDictionary<TControl, TArray<string>>;
+    /// <summary>Baut den Stand: je Element die Module der Abschnitte darüber.</summary>
     procedure BuildPlaces;
   public
+    /// <summary>Leere Zuordnung zu den Markierungen AMarks.</summary>
     constructor Create(AMarks: TAtlasSettingsMarks);
     destructor Destroy; override;
+    /// <summary>Merkt, dass AControl zum Abschnitt des Moduls AOwnerId gehört.</summary>
     procedure Mark(AControl: TControl; const AOwnerId: string);
+    /// <summary>Vergisst AControl.</summary>
     procedure Remove(AControl: TControl);
     /// <summary>Module, deren Abschnitte AControl oder eins seiner Elemente angelegt haben.</summary>
     function OwnersIn(AControl: TControl): TArray<string>;
     /// <summary>Beginnt auch die Abfragen der Bindungen; verschachtelbar.</summary>
     procedure BeginQueries;
+    /// <summary>Beendet eine Runde von BeginQueries.</summary>
     procedure EndQueries;
   end;
 
@@ -59,35 +65,56 @@ type
   TAtlasSettingsPagePart = class
   protected
     FPage: TAtlasSettingsPageHost;
+    /// <summary>Neuer Reiter mit der Überschrift AId.</summary>
     procedure AddSheet(AId: TAtlasSettingsTextId);
+    /// <summary>Neues Kästchen ACaption.</summary>
     function AddCheck(const ACaption: string): TCheckBox;
+    /// <summary>Neue Fläche mit der Höhe AHeight.</summary>
     function AddPanel(AHeight: Integer): TWinControl;
+    /// <summary>Neues Zahlenfeld ACaption.</summary>
     function AddNumber(const ACaption: string): TEdit;
+    /// <summary>Neue Auswahl ACaption mit AItems.</summary>
     function AddChoice(const ACaption: string; const AItems: array of string): TAtlasChoiceBox;
+    /// <summary>Neue Überschrift AId.</summary>
     procedure AddTitle(AId: TAtlasSettingsTextId);
+    /// <summary>Neues Tastenfeld ACaption.</summary>
     function AddKey(const ACaption: string): TEdit;
+    /// <summary>Neuer umbrechender Text ACaption mit der Höhe AHeight.</summary>
     function AddWrappedLabel(AHeight: Integer; const ACaption: string): TLabel;
+    /// <summary>Neue Textzeile ACaption.</summary>
     function AddTextLine(const ACaption: string): TEdit;
+    /// <summary>Neue Feldzeile AId mit AControl der Breite AWidth.</summary>
     function AddFieldRow(AId: TAtlasTextId; AControl: TWinControl; AWidth: Integer): TWinControl;
+    /// <summary>Neuer Knopf AId in der Zeile AParent ab ALeft.</summary>
     function AddRowButton(AParent: TWinControl; ALeft, AWidth: Integer; AId: TAtlasTextId;
       AClick: TNotifyEvent): TButton;
+    /// <summary>Neuer Knopf ACaption in Spalte AColumn von AParent.</summary>
     function AddColumnButton(AParent: TWinControl; AColumn: Integer; const ACaption: string;
       AClick: TNotifyEvent): TButton;
+    /// <summary>True, wenn AControl ein Fenster hat und sich füllen lässt.</summary>
     function ListReady(AControl: TWinControl): Boolean;
+    /// <summary>Bindet das Kästchen AControl an die Einstellung AName.</summary>
     function BindCheck(const AName: string; AControl: TCheckBox): TCheckBox;
+    /// <summary>Bindet das Textfeld AControl an die Einstellung AName.</summary>
     function BindText(const AName: string; AControl: TEdit): TEdit;
+    /// <summary>Bindet das Tastenfeld AControl an die Einstellung AName.</summary>
     function BindKey(const AName: string; AControl: TEdit): TEdit;
+    /// <summary>ARow gehört zur Funktion von AAnchor.</summary>
     procedure Attach(ARow, AAnchor: TControl);
+    /// <summary>Gibt AControl frei; eine Sperre durch den Hauptschalter bleibt.</summary>
     procedure Allow(AControl: TControl; AValue: Boolean);
   public
+    /// <summary>Teil der Seite APage.</summary>
     constructor Create(APage: TAtlasSettingsPageHost);
     /// <summary>Werte ohne generische Bindung (Auswahl aus Namen, Listen aus Haken, abgeleitete Felder).</summary>
     procedure Load(const ASettings: TAtlasPluginSettings); virtual;
+    /// <summary>Schreibt Werte ohne generische Bindung nach ASettings; ohne eigene Werte nichts.</summary>
     procedure Save(var ASettings: TAtlasPluginSettings); virtual;
     /// <summary>Markierung (Punkt, Zurücksetzen) der Elemente ohne generische Bindung; nach dem Aufbau.</summary>
     procedure BindMarks; virtual;
     /// <summary>Die Seite hat ein Fenster: Listen füllen.</summary>
     procedure WindowReady; virtual;
+    /// <summary>Reiter ASheet wird zum ersten Mal gezeigt; ohne Abfrage nichts.</summary>
     procedure SheetShown(ASheet: TTabSheet); virtual;
     /// <summary>Eigene Knoten im Baum, nachdem die Seite die Bereiche verteilt hat.</summary>
     procedure AddNodePages; virtual;
@@ -113,7 +140,9 @@ type
     FLockedControls: TDictionary<TControl, Byte>;
     FSectionOwners: TAtlasSettingsSectionOwners;
   private
+    /// <summary>Markierung geändert: Punkte auffrischen.</summary>
     procedure MarksChanged(Sender: TObject);
+    /// <summary>Seite zurücksetzen.</summary>
     procedure MarksResetPage(Sender: TObject);
   protected
     /// <summary>Freigegebene Zeilen aus FSectionOwners nehmen (Abschnitt eines Moduls geschlossen).</summary>
@@ -123,6 +152,7 @@ type
     destructor Destroy; override;
     /// <summary>Teil der Klasse T; jeder Teil steht einmal auf der Seite.</summary>
     function Part<T: TAtlasSettingsPagePart>: T;
+    /// <summary>Hängt den Teil APart an.</summary>
     procedure AddPart(APart: TAtlasSettingsPagePart);
     /// <summary>AControl hat der Abschnitt des Moduls AOwnerId angelegt (#1903).</summary>
     procedure MarkSectionOwner(AControl: TControl; const AOwnerId: string);
@@ -131,27 +161,40 @@ type
     /// <summary>ARow (ohne eigene Einstellung) gehört zur Funktion von AAnchor: gleicher Rahmen, gleiche Sperre.
     /// </summary>
     procedure Attach(ARow, AAnchor: TControl);
+    /// <summary>Sperrt AControl oder gibt es frei; eigene Abschaltung bleibt.</summary>
     procedure SetLocked(AControl: TControl; ALocked: Boolean);
     /// <summary>Statt Enabled := AValue: Eine Sperre durch den Hauptschalter bleibt bestehen.</summary>
     procedure Allow(AControl: TControl; AValue: Boolean);
+    /// <summary>Merkt AControl als Sprungziel zu AKey.</summary>
     procedure Bind(const AKey: string; AControl: TControl);
     /// <summary>Bindet AControl an die Plugin-Einstellung AName (Registry-Name); liefert AControl.</summary>
     function BindCheck(const AName: string; AControl: TCheckBox): TCheckBox;
+    /// <summary>Bindet das Textfeld AControl an die Einstellung AName.</summary>
     function BindText(const AName: string; AControl: TEdit): TEdit;
+    /// <summary>Bindet das Tastenfeld AControl an die Einstellung AName.</summary>
     function BindKey(const AName: string; AControl: TEdit): TEdit;
+    /// <summary>Bindet AControl der Art AKind an die Einstellung AName in ABindings.</summary>
     procedure BindValues(ABindings: TAtlasSettingsBindings; const AName: string; AControl: TControl;
       AKind: TAtlasSettingsBindingKind; const AValues: TArray<string>);
+    /// <summary>Katalog der Einstellungen, angelegt beim ersten Gebrauch.</summary>
     function Catalog: TAtlasSettingsCatalog;
     /// <summary>Gebundenes Element der Einstellung AName (Registry-Name); nil ohne (Modul fehlt).</summary>
     function ControlOfSetting(const AName: string): TControl;
     /// <summary>Steuerelement zu AKey; nil, wenn die Seite den Schlüssel nicht kennt.</summary>
     function ControlOf(const AKey: string): TControl;
+    /// <summary>Index der Seite, auf der AControl liegt.</summary>
     function PageOf(AControl: TControl): Integer; virtual; abstract;
+    /// <summary>Zeigt die Seite AIndex.</summary>
     procedure SelectPage(AIndex: Integer); virtual; abstract;
+    /// <summary>Frischt die Punkte geänderter Werte auf.</summary>
     procedure RefreshMarks; virtual; abstract;
+    /// <summary>Lädt alle Werte aus ASettings.</summary>
     procedure LoadFrom(const ASettings: TAtlasPluginSettings); virtual; abstract;
+    /// <summary>Einstellungen nach dem Stand der Seite.</summary>
     function CurrentSettings: TAtlasPluginSettings; virtual; abstract;
+    /// <summary>Setzt die gezeigte Seite zurück.</summary>
     procedure ResetPage; virtual; abstract;
+    /// <summary>Setzt die Einstellungen ANames zurück.</summary>
     procedure ResetNames(const ANames: TArray<string>); virtual; abstract;
     /// <summary>Kasten der Seite des Knotens ANode im Bereich AArea; legt sie bei Bedarf an.</summary>
     function NodeBox(AArea: Integer; const ANode, ACaption: string): TScrollBox; virtual; abstract;
