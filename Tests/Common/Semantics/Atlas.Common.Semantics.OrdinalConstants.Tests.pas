@@ -32,6 +32,8 @@ type
     procedure CheckGivesReason;
     [Test]
     procedure CastsTruncateLikeDelphi;
+    [Test]
+    procedure RangeCountWithoutOverflow;
   end;
 
 implementation
@@ -228,7 +230,23 @@ begin
   Unknown('NativeInt($100000000)');
 end;
 
+procedure TOrdinalConstantsTests.RangeCountWithoutOverflow;
+begin
+  Assert.AreEqual(Int64(3), TOrdinalConstants.RangeCount(0, 2, 100));
+  Assert.AreEqual(Int64(1), TOrdinalConstants.RangeCount(-5, -5, 100));
+  Assert.AreEqual(Int64(0), TOrdinalConstants.RangeCount(2, 1, 100));
+  Assert.AreEqual(Int64(100), TOrdinalConstants.RangeCount(0, 99, 100));
+  Assert.AreEqual(Int64(100), TOrdinalConstants.RangeCount(0, 100, 100));
+  // Über High(Int64) Werte (#4083): High - Low + 1 liefe über.
+  Assert.AreEqual(High(Int64), TOrdinalConstants.RangeCount(0, High(Int64), High(Int64)));
+  Assert.AreEqual(High(Int64), TOrdinalConstants.RangeCount(-1, High(Int64), High(Int64)));
+  Assert.AreEqual(Int64(100), TOrdinalConstants.RangeCount(Low(Int64), High(Int64), 100));
+  Assert.AreEqual(High(Int64), TOrdinalConstants.RangeCount(Low(Int64), -1, High(Int64)));
+  Assert.AreEqual(High(Int64), TOrdinalConstants.RangeCount(Low(Int64) + 1, 0, High(Int64)));
+end;
+
 initialization
+
   TDUnitX.RegisterTestFixture(TOrdinalConstantsTests);
 
 end.

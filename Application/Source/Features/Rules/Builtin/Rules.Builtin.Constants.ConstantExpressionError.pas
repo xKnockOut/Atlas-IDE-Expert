@@ -270,22 +270,23 @@ end;
 
 /// <summary>Zahl der Werte des Bereichs ALow..AHigh als Text, wenn es mehr als 256 sind; sonst ''.</summary>
 function RangeValues(ALow, AHigh: Int64): string;
+var
+  mCount: Int64;
 begin
   Result := '';
-  if ALow > AHigh then
-  begin
-    Exit;
-  end;
-  // AHigh - ALow kann bei Low(Int64)..High(Int64) überlaufen; deshalb mit der Untergrenze vergleichen.
-  if (ALow < 0) and (AHigh > High(Int64) + ALow) then
+  // High - Low + 1 liefe bei 0..High(Int64) und Low(Int64)..High(Int64) über (#4083); ab High(Int64) Werten ist die
+  // Zahl nicht genau bekannt.
+  mCount := TOrdinalConstants.RangeCount(ALow, AHigh, High(Int64));
+  if mCount = High(Int64) then
   begin
     Result := cTexts[TConstantsText.MoreThan].Text;
   end
-  else if AHigh - ALow >= 256 then
+  else if mCount > 256 then
   begin
-    Result := IntToStr(AHigh - ALow + 1);
+    Result := IntToStr(mCount);
   end;
 end;
+
 
 type
   TKinds = set of TSyntaxKind;

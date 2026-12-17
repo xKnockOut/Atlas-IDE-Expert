@@ -47,6 +47,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.OrdinalConstants,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Rules.TypedScope,
@@ -321,8 +322,10 @@ begin
     FScope.Values.EvaluateNode(ANode[1], mHigh) and (mHigh >= mLow);
   if Result then
   begin
-    AInfo.Count := mHigh - mLow + 1;
+    // Ab High(Int64) Werten ist die Zahl nicht genau bekannt (#4083). Solche Typen meldet type-too-large (wie E2100).
+    AInfo.Count := TOrdinalConstants.RangeCount(mLow, mHigh, High(Int64));
     AInfo.Text := FScope.Text(ANode);
+    Result := AInfo.Count < High(Int64);
   end;
 end;
 
@@ -391,7 +394,7 @@ function TConstantInitializerMismatchScan.IndexInfo(ANode: TSyntaxNode; out AInf
 var
   mNode: TSyntaxNode;
   mName, mOuterName: string;
-  mSeen: TList<TSyntaxNode>;
+  mSeen: THashSet<TSyntaxNode>;
 begin
   // Iterativ (tiefe Bäume sprengen den Stapel nicht): benannte Typen dieser Datei (TIndex = TBereich) werden in einer
   // Schleife aufgelöst; die Meldung nennt den äußersten Namen. mSeen schützt vor Zyklen wie TA = TB; TB = TA.
@@ -399,7 +402,8 @@ begin
   Result := False;
   mOuterName := '';
   mNode := ANode;
-  mSeen := TList<TSyntaxNode>.Create;
+  mSeen := THashSet<TSyntaxNode>.Create;
+
   try
     while (mNode <> nil) and not mSeen.Contains(mNode) do
     begin
@@ -518,18 +522,22 @@ end;
 function TConstantInitializerMismatchScan.MissingText(const AInfo: TIndexInfo; AGiven: Integer;
   const APlaceholder: string): string;
 var
-  mIndex: Integer;
+  mIndex: Int64;
 begin
   Result := '';
-  for mIndex := AGiven to Integer(AInfo.Count) - 1 do
+  // Int64 wie AInfo.Count; Integer schnitte ab 2^31 Werten ab (#4083).
+  mIndex := AGiven;
+  while mIndex < AInfo.Count do
   begin
     Result := Result + ', ' + APlaceholder;
     if mIndex < Length(AInfo.Names) then
     begin
       Result := Result + '{' + AInfo.Names[mIndex] + '}';
     end;
+    Inc(mIndex);
   end;
 end;
+
 
 /// <summary>Felder des Records AType in der Reihenfolge der Deklaration; False bei varianten oder bedingten
 /// Feldern und ohne Felder.</summary>
