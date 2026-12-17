@@ -102,7 +102,8 @@ uses
   Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.NoteStore,
   Atlas.Plugin.Projects.Summary,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  Atlas.Text.AppData;
 
 const
   cProject = 'C:\Projekte\Demo.dproj';
@@ -504,24 +505,15 @@ begin
 end;
 
 procedure TAtlasNoteStoreTests.StorageLivesOutsideTheProject;
-var
-  mBase: string;
 begin
   // Derselbe Schlüssel wie die Projekt-Zusammenfassung (#592); nur der Ordner unterscheidet sich.
   Assert.AreEqual(IncludeTrailingPathDelimiter(FFolder) + TAtlasProjectSummaries.KeyOf(cProject) + '.json',
     TAtlasNotes.FileFor(FFolder, cProject));
   Assert.AreEqual(IncludeTrailingPathDelimiter(FFolder) + 'cea7b8ab83412c7a.json',
     TAtlasNotes.FileFor(FFolder, cProject));
-  mBase := GetEnvironmentVariable('LOCALAPPDATA');
-  if mBase = '' then
-  begin
-    Assert.AreEqual('', TAtlasNotes.DefaultFolder);
-  end
-  else
-  begin
-    Assert.AreEqual(IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(mBase) + 'Atlas') + 'Notes',
-      TAtlasNotes.DefaultFolder);
-  end;
+  // Nie relativ (#4068): TAppData.Local fällt ohne LOCALAPPDATA auf einen absoluten Ordner zurück.
+  Assert.AreEqual(IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(TAppData.Local) + 'Atlas') + 'Notes',
+    TAtlasNotes.DefaultFolder);
 end;
 
 procedure TAtlasNoteStoreTests.DeletedLineStaysInMethod;

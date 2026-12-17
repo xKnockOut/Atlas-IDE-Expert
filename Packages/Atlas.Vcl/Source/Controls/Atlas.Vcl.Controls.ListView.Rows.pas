@@ -1,12 +1,14 @@
-﻿unit Atlas.Vcl.Controls.ListView.Rows;
-
-// Zuordnung der Zeilen einer Liste zu ihren Daten über die Position beim
-// Anfügen (#3878), aus TAtlasListView gelöst: Nach dem Sortieren per
-// Spaltenkopf stimmt Item.Index nicht mehr mit der Position in den Daten
-// überein. Jede TAtlasListItem merkt sich beim Anfügen (Items.Add) ihre
-// Position; TAtlasListRows sucht, wählt und ändert Zeilen über diese Position,
-// für jede TListView (Felder vom Typ TListView, auch aus DFM-Frames: dort gilt
-// Index).
+﻿/// <summary>Ordnet Zeilen einer TAtlasListView über ihre Position beim Anfügen den Daten zu, auch nachdem per
+/// Spaltenkopf sortiert wurde (#3878).</summary>
+/// <remarks>
+/// Zuordnung der Zeilen einer Liste zu ihren Daten über die Position beim
+/// Anfügen (#3878), aus TAtlasListView gelöst: Nach dem Sortieren per
+/// Spaltenkopf stimmt Item.Index nicht mehr mit der Position in den Daten
+/// überein. Jede TAtlasListItem merkt sich beim Anfügen (Items.Add) ihre
+/// Position; TAtlasListRows sucht, wählt und ändert Zeilen über diese Position,
+/// für jede TListView (Felder vom Typ TListView, auch aus DFM-Frames: dort gilt
+/// Index).</remarks>
+unit Atlas.Vcl.Controls.ListView.Rows;
 
 interface
 
@@ -22,6 +24,8 @@ type
   public
     /// <summary>Zeile in AOwner, angefügt an Position ARow.</summary>
     constructor CreateAt(AOwner: TListItems; ARow: Integer);
+    /// <summary>Position der Zeile beim Anfügen (Index in den Daten des Aufrufers); bleibt beim Sortieren gleich,
+    /// anders als Index.</summary>
     property Row: Integer read FRow;
   end;
 

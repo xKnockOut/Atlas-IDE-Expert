@@ -1,24 +1,26 @@
-﻿unit Atlas.Common.Localization.Texts;
-
-// Sprache der Texte, die der Server erzeugt (#1458): Befunde, Code-Aktionen,
-// Hover, Vorschauen und Meldungen an den Benutzer. Wie Atlas.Plugin.Localization.Strings im
-// Plugin (#446) eine Tabelle statt resourcestring, ohne Ressourcen-DLL.
-//
-// Jede umgestellte Unit hält ihre Texte in einer eigenen Tabelle neben dem
-// Code, der sie benutzt (Kohäsion), als typisierte Konstante
-//   cTexts: array[TXyzText] of TAtlasText = ((De: '…'; En: '…'), …);
-// und meldet sie im initialization-Teil an (TAtlasTextTables.Add). Der Test
-// Atlas.Common.Localization.Texts.Tests prüft alle angemeldeten Tabellen: Ein
-// fehlender oder leerer Eintrag und abweichende Platzhalter (%s, %d, %0:s …)
-// zwischen Deutsch und Englisch sind Übersetzungsfehler. Ein fehlender
-// Tabelleneintrag scheitert schon beim Übersetzen (Größe des Arrays).
-//
-// Die Sprache wählt der Host einmal beim Start bzw. bei initialize
-// (TAtlasLocale.Resolve: Einstellung language, sonst die Sprache des Clients,
-// sonst Englisch) und bei geänderter Einstellung neu. Sie gilt für den ganzen
-// Prozess: Ein Server bedient genau einen Client. Bis ein Host sie setzt,
-// gilt Deutsch, damit Bibliotheksnutzer (Tests) die bisherigen Texte sehen.
-// Bezeichner, Signaturen und XMLDoc-Inhalte werden nie übersetzt.
+﻿/// <summary>Sprache der Texte, die der Server erzeugt (#1458): Tabelle statt resourcestring, Sprache je
+/// Aufruf.</summary>
+/// <remarks>
+/// Sprache der Texte, die der Server erzeugt (#1458): Befunde, Code-Aktionen,
+/// Hover, Vorschauen und Meldungen an den Benutzer. Wie Atlas.Plugin.Localization.Strings im
+/// Plugin (#446) eine Tabelle statt resourcestring, ohne Ressourcen-DLL.
+///
+/// Jede umgestellte Unit hält ihre Texte in einer eigenen Tabelle neben dem
+/// Code, der sie benutzt (Kohäsion), als typisierte Konstante
+///   cTexts: array[TXyzText] of TAtlasText = ((De: '…'; En: '…'), …);
+/// und meldet sie im initialization-Teil an (TAtlasTextTables.Add). Der Test
+/// Atlas.Common.Localization.Texts.Tests prüft alle angemeldeten Tabellen: Ein
+/// fehlender oder leerer Eintrag und abweichende Platzhalter (%s, %d, %0:s …)
+/// zwischen Deutsch und Englisch sind Übersetzungsfehler. Ein fehlender
+/// Tabelleneintrag scheitert schon beim Übersetzen (Größe des Arrays).
+///
+/// Die Sprache wählt der Host einmal beim Start bzw. bei initialize
+/// (TAtlasLocale.Resolve: Einstellung language, sonst die Sprache des Clients,
+/// sonst Englisch) und bei geänderter Einstellung neu. Sie gilt für den ganzen
+/// Prozess: Ein Server bedient genau einen Client. Bis ein Host sie setzt,
+/// gilt Deutsch, damit Bibliotheksnutzer (Tests) die bisherigen Texte sehen.
+/// Bezeichner, Signaturen und XMLDoc-Inhalte werden nie übersetzt.</remarks>
+unit Atlas.Common.Localization.Texts;
 
 interface
 
@@ -46,6 +48,7 @@ type
   private class var
     FLanguage: TTextLanguage;
   public
+    /// <summary>Sprache, in der der Prozess gerade Texte liefert; gesetzt über Use.</summary>
     class function Language: TTextLanguage; static;
     /// <summary>Setzt die Sprache für alle folgenden Texte des Prozesses.</summary>
     class procedure Use(ALanguage: TTextLanguage); static;
@@ -71,7 +74,10 @@ type
   private class var
     FTables: TArray<TAtlasTextTable>;
   public
+    /// <summary>Meldet die Texttabelle ATexts der Unit AName für die Prüfung auf Übersetzungsfehler an; nur im
+    /// initialization-Teil rufen (nicht threadsicher).</summary>
     class procedure Add(const AName: string; const ATexts: array of TAtlasText); static;
+    /// <summary>Alle angemeldeten Texttabellen in der Reihenfolge der Anmeldung.</summary>
     class function Tables: TArray<TAtlasTextTable>; static;
     /// <summary>Platzhalter von Format in AFormat als vergleichbarer Text, z. B. "0:s 1:d" (nach Argument
     /// geordnet, doppelte einmal); '' ohne Platzhalter.</summary>

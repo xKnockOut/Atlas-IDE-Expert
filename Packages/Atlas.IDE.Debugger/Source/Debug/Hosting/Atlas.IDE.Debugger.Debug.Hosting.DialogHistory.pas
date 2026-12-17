@@ -39,7 +39,8 @@ uses
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.Text.AppData;
 
 const
   /// <summary>Name der Ablage im Protokoll (TAtlasDataFile).</summary>
@@ -47,7 +48,7 @@ const
 
 function HistoryFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     TAtlasIdeDebugDialogHistory.cFileName);
 end;
 

@@ -1,13 +1,14 @@
-﻿unit Atlas.Windows.Updates.Adapters.Builder;
-
-// Platform-Feature "Updates" (#1519), Adapter: Packages mit MSBuild der
-// eigenen Delphi-Installation bauen.
-// - Voraussetzung: rsvars.bat und der Kommandozeilen-Compiler (dcc32.exe für
-//   Win32, dcc64.exe für Win64) im bin-Ordner. Die Starter-Edition hat keinen
-//   Kommandozeilen-Compiler; dann scheitert CanBuild mit Grund.
-// - Gebaut wird über eine kleine Batch-Datei neben dem Projekt (rsvars.bat
-//   setzt die Umgebung, MSBuild baut Release für die Plattform); so muss
-//   keine Befehlszeile für cmd.exe gequotet werden.
+﻿/// <summary>Adapter für Updates (#1519): baut Packages mit MSBuild der eigenen Delphi-Installation.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Adapter: Packages mit MSBuild der
+/// eigenen Delphi-Installation bauen.
+/// - Voraussetzung: rsvars.bat und der Kommandozeilen-Compiler (dcc32.exe für
+///   Win32, dcc64.exe für Win64) im bin-Ordner. Die Starter-Edition hat keinen
+///   Kommandozeilen-Compiler; dann scheitert CanBuild mit Grund.
+/// - Gebaut wird über eine kleine Batch-Datei neben dem Projekt (rsvars.bat
+///   setzt die Umgebung, MSBuild baut Release für die Plattform); so muss
+///   keine Befehlszeile für cmd.exe gequotet werden.</remarks>
+unit Atlas.Windows.Updates.Adapters.Builder;
 
 interface
 
@@ -24,7 +25,9 @@ type
   public
     /// <summary>ARunner startet cmd.exe mit Pipe (TProcessRunner, vom Host erzeugt).</summary>
     constructor Create(const ARegistry: IUpdateRegistry; const ARunner: ICompilerProcess);
+    /// <inheritdoc/>
     function CanBuild(const ABdsVersion, APlatform: string; out AReason: string): Boolean;
+    /// <inheritdoc/>
     function Build(const ABdsVersion, APlatform, AProject: string; const AOnLine: TUpdateLog): Integer;
   end;
 

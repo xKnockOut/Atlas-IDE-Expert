@@ -1,12 +1,14 @@
-﻿unit Atlas.Windows.Compiler.Adapters.ProcessRunner;
-
-// Startet den Compiler unsichtbar und liest stdout und stderr über eine Pipe
-// (#40). Der Server spricht über die eigenen Standardkanäle mit dem Editor;
-// der Kindprozess bekommt deshalb keine Eingabe und schreibt nur in die Pipe.
-// Die Ausgabe von dcc32/dcc64 ist im ANSI-Zeichensatz des Systems kodiert.
-// Cancel beendet laufende Prozesse per TerminateProcess:
-// Damit schließt sich das Schreibende der Pipe, ReadFile endet, und Run löst
-// ECompilerCancelled aus.
+﻿/// <summary>Startet den Compiler unter Windows unsichtbar und liest stdout und stderr zeilenweise über eine Pipe
+/// (#40).</summary>
+/// <remarks>
+/// Startet den Compiler unsichtbar und liest stdout und stderr über eine Pipe
+/// (#40). Der Server spricht über die eigenen Standardkanäle mit dem Editor;
+/// der Kindprozess bekommt deshalb keine Eingabe und schreibt nur in die Pipe.
+/// Die Ausgabe von dcc32/dcc64 ist im ANSI-Zeichensatz des Systems kodiert.
+/// Cancel beendet laufende Prozesse per TerminateProcess:
+/// Damit schließt sich das Schreibende der Pipe, ReadFile endet, und Run löst
+/// ECompilerCancelled aus.</remarks>
+unit Atlas.Windows.Compiler.Adapters.ProcessRunner;
 
 interface
 
@@ -25,9 +27,12 @@ type
     function Supervise(const ARequest: TCompilerRequest; AReadPipe, AProcess: THandle;
       const AOnLine: TCompilerLineEvent): Integer;
   public
+    /// <summary>Läufer ohne laufende Prozesse, noch nicht abgebrochen.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    /// <inheritdoc/>
     procedure Cancel;
   end;
 

@@ -50,7 +50,8 @@ uses
   System.JSON,
   System.StrUtils,
   Atlas.Text.Json,
-  Atlas.Plugin.Projects.Summary.Json;
+  Atlas.Plugin.Projects.Summary.Json,
+  Atlas.Text.AppData;
 
 const
   // Art der Ablage im Protokoll (ohne Pfad).
@@ -63,7 +64,7 @@ const
 
 class function TAtlasIgnoredConflicts.Folder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), cFolderName);
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cFolderName);
 end;
 
 class function TAtlasIgnoredConflicts.FileFor(const AFolder, AConfigFile: string): string;

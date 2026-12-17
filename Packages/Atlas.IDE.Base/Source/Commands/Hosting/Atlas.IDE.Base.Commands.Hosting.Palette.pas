@@ -115,7 +115,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
-  Atlas.IDE.Base.Commands.Hosting.Services;
+  Atlas.IDE.Base.Commands.Hosting.Services,
+  Atlas.Text.AppData;
 
 { TAtlasIdePalette.TBinding }
 
@@ -200,7 +201,7 @@ end;
 
 class function TAtlasIdePalette.HistoryFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('APPDATA'), 'Atlas'), 'palette.json');
+  Result := TPath.Combine(TPath.Combine(TAppData.Roaming, 'Atlas'), 'palette.json');
 end;
 
 function TAtlasIdePalette.Collect: TArray<TAtlasCommand>;

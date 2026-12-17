@@ -71,6 +71,9 @@ type
     /// editor.breadcrumbsSectionAppend, zurück in die Einstellungen.</summary>
     [Test]
     procedure SectionAppendKeyFollowsSetting;
+    /// <summary>Ziel des HTML-Exports unter TAppData.Local, nie relativ (#4068).</summary>
+    [Test]
+    procedure ExportFileIsUnderLocalAppData;
   end;
 
 implementation
@@ -83,7 +86,8 @@ uses
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Commands.KeyMap,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.Plugin.Settings.TestSupport;
+  Atlas.Plugin.Settings.TestSupport,
+  Atlas.Text.AppData;
 
 const
   cCtrlShiftP = $6050;
@@ -1012,6 +1016,14 @@ begin
   mSaved := TAtlasPluginSettings.Defaults;
   TAtlasKeyEntry.ToSettings(TAtlasKeyEntry.AllFromSettings(mSettings), mSaved);
   Assert.AreEqual($C04E, mSaved.SectionAppendKey, 'Strg+Alt+N');
+end;
+
+procedure TAtlasKeyMapTests.ExportFileIsUnderLocalAppData;
+begin
+  Assert.AreEqual(IncludeTrailingPathDelimiter(TAppData.Local) + 'Atlas' + PathDelim + 'Tastenkuerzel.html',
+    TAtlasKeyMap.ExportFile);
+  Assert.IsTrue(IsPathDelimiter(TAtlasKeyMap.ExportFile, 1) or (ExtractFileDrive(TAtlasKeyMap.ExportFile) <> ''),
+    'absolut');
 end;
 
 initialization

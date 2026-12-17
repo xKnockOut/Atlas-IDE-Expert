@@ -1,7 +1,6 @@
-﻿unit Atlas.Text.Snippets;
-
-// Snippet-Text des LSP (gemeinsam für Server und Plugin): Zeichen maskieren, die in einem Snippet eine
-// Bedeutung haben ("\", "$", "}"), damit fester Text neben Platzhaltern wie ${1:Name} unverändert bleibt.
+﻿/// <summary>Snippet-Text des LSP (gemeinsam für Server und Plugin): Zeichen maskieren, die in einem Snippet eine
+/// Bedeutung haben ("\", "$", "}"), damit fester Text neben Platzhaltern wie ${1:Name} unverändert bleibt.</summary>
+unit Atlas.Text.Snippets;
 
 interface
 

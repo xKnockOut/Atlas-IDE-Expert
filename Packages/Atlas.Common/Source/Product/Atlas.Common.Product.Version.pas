@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Product.Version;
-
-// Platform-Feature "Product", Root: Name und Version des Servers.
-// Wird u. a. für "serverInfo" in der Antwort auf "initialize" verwendet.
-// Die Version steht nur in Atlas.Text.Product.Version.
+﻿/// <summary>Name und Version des Servers, etwa für serverInfo in der Antwort auf initialize (Platform-Feature
+/// Product).</summary>
+/// <remarks>
+/// Platform-Feature "Product", Root: Name und Version des Servers.
+/// Wird u. a. für "serverInfo" in der Antwort auf "initialize" verwendet.
+/// Die Version steht nur in Atlas.Text.Product.Version.</remarks>
+unit Atlas.Common.Product.Version;
 
 interface
 

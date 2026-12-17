@@ -1,21 +1,23 @@
-﻿unit Atlas.ToolsApi.Gutter.Columns;
-
-// Eigene Spalten der Zeilenleiste (RequestGutterColumn) abgeben, bevor die
-// IDE ein Editorfenster abbaut (#1233): Stand beim Abbau eines Editorfensters
-// noch eine angeforderte Spalte, gab die IDE beim Beenden eine Komponente
-// eines anderen Experten im Editorfenster erst nach dem Entladen von dessen
-// DLL frei (Zugriffsverletzung in rtl370, Offset 133BE4). Atlas entlud erst
-// danach; Entfernen beim Entladen half nicht mehr. Wurde Atlas entladen,
-// solange die Editorfenster offen waren, endete die IDE sauber.
-// - Ein Beobachter der Editorfenster (INTAEditServicesNotifier) ruft beim
-//   Abbau eines Fensters (WindowNotification mit opRemove) die Abgabe aller
-//   angemeldeten Spalten auf.
-// - Danach ist das Anfordern für PauseMs gesperrt (Allowed): Beim Beenden
-//   baut die IDE die Fenster nacheinander ab; ein Zeitgeber, der dazwischen
-//   wieder anfordert, legte die Spalte erneut an. Läuft die IDE weiter (ein
-//   weiteres Editorfenster geschlossen), holen die Dienste ihre Spalte danach
-//   wieder.
-// Nur im Hauptthread.
+﻿/// <summary>Gibt eigene Spalten der Zeilenleiste rechtzeitig ab, bevor die IDE ein Editorfenster abbaut
+/// (#1233).</summary>
+/// <remarks>
+/// Eigene Spalten der Zeilenleiste (RequestGutterColumn) abgeben, bevor die
+/// IDE ein Editorfenster abbaut (#1233): Stand beim Abbau eines Editorfensters
+/// noch eine angeforderte Spalte, gab die IDE beim Beenden eine Komponente
+/// eines anderen Experten im Editorfenster erst nach dem Entladen von dessen
+/// DLL frei (Zugriffsverletzung in rtl370, Offset 133BE4). Atlas entlud erst
+/// danach; Entfernen beim Entladen half nicht mehr. Wurde Atlas entladen,
+/// solange die Editorfenster offen waren, endete die IDE sauber.
+/// - Ein Beobachter der Editorfenster (INTAEditServicesNotifier) ruft beim
+///   Abbau eines Fensters (WindowNotification mit opRemove) die Abgabe aller
+///   angemeldeten Spalten auf.
+/// - Danach ist das Anfordern für PauseMs gesperrt (Allowed): Beim Beenden
+///   baut die IDE die Fenster nacheinander ab; ein Zeitgeber, der dazwischen
+///   wieder anfordert, legte die Spalte erneut an. Läuft die IDE weiter (ein
+///   weiteres Editorfenster geschlossen), holen die Dienste ihre Spalte danach
+///   wieder.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Gutter.Columns;
 
 interface
 
@@ -31,6 +33,8 @@ type
   public
     /// <summary>ADrop gibt die Spalte des Dienstes ab; Ergebnis für Unregister.</summary>
     class function Register(const ADrop: TProc): Integer; static;
+    /// <summary>Meldet den Dienst mit dem Ergebnis von Register ab; beim letzten auch den Beobachter der Editorfenster.
+    /// Unbekannte Kennungen werden übergangen.</summary>
     class procedure Unregister(AHandle: Integer); static;
     /// <summary>Darf ein Dienst jetzt eine Spalte anfordern?</summary>
     class function Allowed: Boolean; static;

@@ -51,7 +51,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Build.InternalErrors.Contract,
-  Atlas.IDE.Build.InternalErrors.Hosting.Texts;
+  Atlas.IDE.Build.InternalErrors.Hosting.Texts,
+  Atlas.Text.AppData;
 
 const
   /// <summary>ShellExecute meldet Werte bis 32 als Fehler.</summary>
@@ -252,7 +253,7 @@ var
 begin
   Result := '';
   try
-    mFolder := TPath.Combine(TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'reports'),
+    mFolder := TPath.Combine(TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'reports'),
       AFolderName);
     TDirectory.CreateDirectory(mFolder);
     TFile.WriteAllText(TPath.Combine(mFolder, 'report.txt'), AReport, TEncoding.UTF8);
@@ -271,7 +272,7 @@ end;
 
 class function TAtlasBuildShellInternalActions.MemoryFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'internal-fixes.txt');
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'internal-fixes.txt');
 end;
 
 end.

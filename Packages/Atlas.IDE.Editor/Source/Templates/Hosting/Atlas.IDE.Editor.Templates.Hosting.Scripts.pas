@@ -74,7 +74,8 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Forms.Choice,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Editor.Templates.Hosting.Texts;
+  Atlas.IDE.Editor.Templates.Hosting.Texts,
+  Atlas.Text.AppData;
 
 /// <summary>Skriptsprachen der Skripte einer Vorlage.</summary>
 function ScriptLanguages(const ATemplate: IOTACodeTemplate): TArray<string>;
@@ -225,7 +226,7 @@ end;
 
 class function TAtlasIdeTemplateScripts.BuiltinFolder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'codetemplates');
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'codetemplates');
 end;
 
 /// <summary>Stellen der geladenen Vorlagen aus AFolder, absteigend (zum Herausnehmen).</summary>

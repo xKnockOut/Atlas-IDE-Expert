@@ -65,7 +65,8 @@ uses
   Atlas.Plugin.Settings.Layers,
   Atlas.IDE.Build.Tasks.Definitions,
   Atlas.IDE.Build.Tasks.Runs,
-  Atlas.IDE.Build.Tasks.Texts;
+  Atlas.IDE.Build.Tasks.Texts,
+  Atlas.Text.AppData;
 
 function Stamp(const AFileName: string): string;
 var
@@ -85,12 +86,12 @@ end;
 
 class function TAtlasTaskProjects.HistoryFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('APPDATA'), 'Atlas'), TAtlasTaskHistory.cFileName);
+  Result := TPath.Combine(TPath.Combine(TAppData.Roaming, 'Atlas'), TAtlasTaskHistory.cFileName);
 end;
 
 class function TAtlasTaskProjects.GlobalFile: string;
 begin
-  Result := TAtlasSettingsFiles.GlobalFile(GetEnvironmentVariable('APPDATA'));
+  Result := TAtlasSettingsFiles.GlobalFile(TAppData.Roaming);
 end;
 
 class function TAtlasTaskProjects.KeyOf(const AProject: string): string;

@@ -1,16 +1,19 @@
-﻿unit Atlas.Common.History.TextSearch;
-
-// Suche im Verlauf (#2289): Commits, in denen ein Text dazukam oder verschwand (git „pickaxe“).
-//
-//   git -c core.quotepath=false log --format=<TSymbolCommits.cLineLogFormat> -p --unified=0 --no-ext-diff
-//       --no-color --max-count=N (-S<Text> | --pickaxe-regex -S\b<Text>\b | -G<Muster>) [--regexp-ignore-case]
-//       [-- <Pfad>]
-//
-// Suchtext und Pfad sind je ein Argument: der Text hängt an -S bzw. -G, der Pfad steht hinter "--"; beide liest
-// git nie als Option. Gezählt wird im Unterschied jedes Commits je Datei: Vorkommen in "+"-Zeilen sind
-// hinzugefügt, in "-"-Zeilen entfernt. Kopfzeilen ("--- a/…", "+++ b/…") gelten nur bis zum ersten "@@" einer
-// Datei, damit eine entfernte Zeile "-- x" (im Unterschied "--- x") mitzählt. Ganzes Wort und Regex nutzen bei
-// git POSIX-ERE (\b ist eine GNU-Erweiterung, die auch das git für Windows kennt), beim Zählen TRegEx.
+﻿/// <summary>Suche im Verlauf (#2289): Commits, in denen ein Text dazukam oder verschwand, über git log -S bzw. -G, mit
+/// Vorkommen je Commit und Datei.</summary>
+/// <remarks>
+/// Suche im Verlauf (#2289): Commits, in denen ein Text dazukam oder verschwand (git „pickaxe“).
+///
+///   git -c core.quotepath=false log --format=&lt;TSymbolCommits.cLineLogFormat&gt; -p --unified=0 --no-ext-diff
+///       --no-color --max-count=N (-S&lt;Text&gt; | --pickaxe-regex -S\b&lt;Text&gt;\b | -G&lt;Muster&gt;)
+///       [--regexp-ignore-case]
+///       [-- &lt;Pfad&gt;]
+///
+/// Suchtext und Pfad sind je ein Argument: der Text hängt an -S bzw. -G, der Pfad steht hinter "--"; beide liest
+/// git nie als Option. Gezählt wird im Unterschied jedes Commits je Datei: Vorkommen in "+"-Zeilen sind
+/// hinzugefügt, in "-"-Zeilen entfernt. Kopfzeilen ("--- a/…", "+++ b/…") gelten nur bis zum ersten "@@" einer
+/// Datei, damit eine entfernte Zeile "-- x" (im Unterschied "--- x") mitzählt. Ganzes Wort und Regex nutzen bei
+/// git POSIX-ERE (\b ist eine GNU-Erweiterung, die auch das git für Windows kennt), beim Zählen TRegEx.</remarks>
+unit Atlas.Common.History.TextSearch;
 
 interface
 

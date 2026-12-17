@@ -1,13 +1,15 @@
-﻿unit Atlas.Text.ProfileReport;
-
-// Stichproben-Profiler (#2057), Fachlogik: Auswertung eines Laufs (Atlas.Text.Profile).
-// - Methoden nach Eigenanteil (innerster Rahmen) und Gesamtanteil (irgendwo im Stapel, je Probe einmal), dazu die
-//   heißeste Zeile jeder Methode (die Zeile, an der sie in den meisten Proben stand).
-// - „Nur eigener Code“: Folgen von Bibliotheksrahmen (RTL, VCL …) zählen als ihr äußerster Rahmen, also die
-//   Bibliotheksroutine, die der eigene Code aufgerufen hat. Ihr Anteil bleibt so sichtbar, ohne die Innereien.
-// - Zeilen je Datei für das Wärmeband im Editor.
-// - Vergleich zweier Läufe nach Anteilen, größte Änderung zuerst.
-// Anteile sind auf die Proben bezogen, in denen gerechnet wurde.
+﻿/// <summary>Wertet einen Lauf des Stichproben-Profilers (#2057) aus: Methoden nach Eigen- und Gesamtanteil, heiße
+/// Zeilen, Vergleich zweier Läufe.</summary>
+/// <remarks>
+/// Stichproben-Profiler (#2057), Fachlogik: Auswertung eines Laufs (Atlas.Text.Profile).
+/// - Methoden nach Eigenanteil (innerster Rahmen) und Gesamtanteil (irgendwo im Stapel, je Probe einmal), dazu die
+///   heißeste Zeile jeder Methode (die Zeile, an der sie in den meisten Proben stand).
+/// - „Nur eigener Code“: Folgen von Bibliotheksrahmen (RTL, VCL …) zählen als ihr äußerster Rahmen, also die
+///   Bibliotheksroutine, die der eigene Code aufgerufen hat. Ihr Anteil bleibt so sichtbar, ohne die Innereien.
+/// - Zeilen je Datei für das Wärmeband im Editor.
+/// - Vergleich zweier Läufe nach Anteilen, größte Änderung zuerst.
+/// Anteile sind auf die Proben bezogen, in denen gerechnet wurde.</remarks>
+unit Atlas.Text.ProfileReport;
 
 interface
 
@@ -42,6 +44,8 @@ type
     SelfAfter: Double;
     TotalBefore: Double;
     TotalAfter: Double;
+    /// <summary>Änderung des Eigenanteils in Prozentpunkten (SelfAfter - SelfBefore); positiv heißt größerer Anteil im
+    /// späteren Lauf.</summary>
     function SelfChange: Double;
   end;
 

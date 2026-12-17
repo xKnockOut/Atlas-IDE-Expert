@@ -1,16 +1,18 @@
-﻿unit Atlas.Common.Metrics.UnitRoutines;
-
-// Freie Routinen, die auf nicht öffentliche Mitglieder einer Klasse derselben Unit zugreifen, für
-// metric-class-size. Eine solche Routine ist der Sache nach eine Methode der Klasse, die außerhalb der
-// Deklaration steht: Delphi erlaubt einer Routine derselben Unit den Zugriff auf private und protected
-// Mitglieder. Ohne sie mitzuzählen, ließe sich jede Klasse unter die Grenze bringen, indem man Methoden als freie
-// Routinen mit der Klasse als Parameter schreibt.
-//
-// Gezählt wird je Klasse jede freie Routine (nicht Methode, nicht lokal) einmal, wenn sie über einen Parameter,
-// eine lokale oder Inline-Variable oder eine Variable der Unit mit dieser Klasse als Typ ein Mitglied aus einem
-// private- oder protected-Abschnitt anspricht (X.FFeld, X.Methode). Lokale Routinen und anonyme Methoden darin
-// gehören zur freien Routine. Ohne Namensauflösung: Der Typ wird am Namen in der Deklaration erkannt, Umwege über
-// Typumwandlungen oder with zählen nicht.
+﻿/// <summary>Freie Routinen, die auf nicht öffentliche Mitglieder einer Klasse derselben Unit zugreifen, für
+/// metric-class-size.</summary>
+/// <remarks>
+/// Freie Routinen, die auf nicht öffentliche Mitglieder einer Klasse derselben Unit zugreifen, für
+/// metric-class-size. Eine solche Routine ist der Sache nach eine Methode der Klasse, die außerhalb der
+/// Deklaration steht: Delphi erlaubt einer Routine derselben Unit den Zugriff auf private und protected
+/// Mitglieder. Ohne sie mitzuzählen, ließe sich jede Klasse unter die Grenze bringen, indem man Methoden als freie
+/// Routinen mit der Klasse als Parameter schreibt.
+///
+/// Gezählt wird je Klasse jede freie Routine (nicht Methode, nicht lokal) einmal, wenn sie über einen Parameter,
+/// eine lokale oder Inline-Variable oder eine Variable der Unit mit dieser Klasse als Typ ein Mitglied aus einem
+/// private- oder protected-Abschnitt anspricht (X.FFeld, X.Methode). Lokale Routinen und anonyme Methoden darin
+/// gehören zur freien Routine. Ohne Namensauflösung: Der Typ wird am Namen in der Deklaration erkannt, Umwege über
+/// Typumwandlungen oder with zählen nicht.</remarks>
+unit Atlas.Common.Metrics.UnitRoutines;
 
 interface
 

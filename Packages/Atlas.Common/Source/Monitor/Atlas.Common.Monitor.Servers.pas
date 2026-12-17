@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Monitor.Servers;
-
-// Logik des Reiters „Server“ und des Symbols im Infobereich von AtlasMonitor (#1901): Zustand eines Servers aus
-// seiner Statusdatei (ruht, arbeitet, hängt), der schlechteste Zustand aller Server für das Symbol, die Texte für
-// Liste, Kontextmenü, Hinweis und Einzelheiten in Deutsch und Englisch, die Warnung vor dem Beenden eines Servers,
-// der gerade ein Programm mit dem Profiler misst. Ohne VCL und Windows, damit die Regeln
-// testbar bleiben; die Oberfläche zeigt nur an.
+﻿/// <summary>Logik des Reiters „Server“ und des Symbols im Infobereich von AtlasMonitor (#1901): Zustand je Server und
+/// schlechtester Zustand.</summary>
+/// <remarks>
+/// Logik des Reiters „Server“ und des Symbols im Infobereich von AtlasMonitor (#1901): Zustand eines Servers aus
+/// seiner Statusdatei (ruht, arbeitet, hängt), der schlechteste Zustand aller Server für das Symbol, die Texte für
+/// Liste, Kontextmenü, Hinweis und Einzelheiten in Deutsch und Englisch, die Warnung vor dem Beenden eines Servers,
+/// der gerade ein Programm mit dem Profiler misst. Ohne VCL und Windows, damit die Regeln
+/// testbar bleiben; die Oberfläche zeigt nur an.</remarks>
+unit Atlas.Common.Monitor.Servers;
 
 interface
 
@@ -26,9 +28,12 @@ type
     /// <summary>Läuft eine Anfrage länger, gilt der Server als hängend (Zeitlimit der Anfragen: 10 s).</summary>
     cHangingRequestMs = 30000;
   public
+    /// <summary>Hanging, wenn der Server länger als cSilentSeconds nicht schrieb oder eine Anfrage länger als
+    /// cHangingRequestMs läuft; Busy bei laufenden Anfragen oder einem Zustand außer bereit; sonst Idle.</summary>
     class function HealthOf(const AEntry: TServerStatusEntry; ANow: TDateTime): TMonitorHealth; static;
     /// <summary>Schlechtester Zustand aller Server; Idle ohne Server.</summary>
     class function Overall(const AEntries: TArray<TServerStatusEntry>; ANow: TDateTime): TMonitorHealth; static;
+    /// <summary>Zustand als Wort in der aktuellen Sprache.</summary>
     class function HealthText(AHealth: TMonitorHealth): string; static;
     /// <summary>Art des Servers: IDE-Server, KI-Assistent (MCP), Kommandozeile mit Befehl.</summary>
     class function KindText(const AEntry: TServerStatusEntry): string; static;

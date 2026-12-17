@@ -1,7 +1,8 @@
-﻿unit Atlas.Windows.Updates.Adapters.Archive;
-
-// Platform-Feature "Updates" (#1519), Adapter: ZIP über System.Zip. Ob ein
-// Eintrag sicher ist, prüft die Logik (TUpdateArchives) vor dem Entpacken.
+﻿/// <summary>Adapter für Updates (#1519): liest und entpackt ZIP-Archive über System.Zip.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Adapter: ZIP über System.Zip. Ob ein
+/// Eintrag sicher ist, prüft die Logik (TUpdateArchives) vor dem Entpacken.</remarks>
+unit Atlas.Windows.Updates.Adapters.Archive;
 
 interface
 
@@ -12,7 +13,9 @@ uses
 type
   TUpdateWindowsArchive = class(TInterfacedObject, IUpdateArchive)
   public
+    /// <inheritdoc/>
     function Entries(const AZipFile: string): TArray<string>;
+    /// <inheritdoc/>
     procedure Extract(const AZipFile, AEntry, ATargetFile: string);
   end;
 

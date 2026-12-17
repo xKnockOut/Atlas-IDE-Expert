@@ -333,7 +333,8 @@ uses
   Atlas.Text.LogMarks,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Localization.Language,
-  Atlas.Text.Reporting;
+  Atlas.Text.Reporting,
+  Atlas.Text.AppData;
 
 {$SCOPEDENUMS ON}
 
@@ -562,7 +563,7 @@ end;
 
 class function TAtlasRotatingLog.DefaultFolder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'Logs');
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'Logs');
 end;
 
 { TAtlasFuse }

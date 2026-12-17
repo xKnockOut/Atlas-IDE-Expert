@@ -55,13 +55,14 @@ uses
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tests.Testing.Contract.Ide,
-  Atlas.IDE.Tests.Testing.Host;
+  Atlas.IDE.Tests.Testing.Host,
+  Atlas.Text.AppData;
 
 { TAtlasIdeTestProjects }
 
 class function TAtlasIdeTestProjects.ChoiceFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     TAtlasTestProjectChoices.cFileName);
 end;
 

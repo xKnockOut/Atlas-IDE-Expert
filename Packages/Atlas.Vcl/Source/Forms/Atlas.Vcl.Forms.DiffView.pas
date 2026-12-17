@@ -1,9 +1,11 @@
-﻿unit Atlas.Vcl.Forms.DiffView;
-
-// Unterschied einer Atlas-Änderung (#721) aus der Liste „Atlas-Änderungen“:
-// ein kleines Fenster mit den Zeilen vorher („- “) und nachher („+ “) in
-// fester Schrift, Esc oder „Schließen“ beendet es. Der Text kommt vom
-// Aufrufer (TAtlasUndoMessages.DiffLines).
+﻿/// <summary>Kleines Fenster mit dem Unterschied einer Atlas-Änderung (#721) als Zeilen vorher und nachher in fester
+/// Schrift.</summary>
+/// <remarks>
+/// Unterschied einer Atlas-Änderung (#721) aus der Liste „Atlas-Änderungen“:
+/// ein kleines Fenster mit den Zeilen vorher („- “) und nachher („+ “) in
+/// fester Schrift, Esc oder „Schließen“ beendet es. Der Text kommt vom
+/// Aufrufer (TAtlasUndoMessages.DiffLines).</remarks>
+unit Atlas.Vcl.Forms.DiffView;
 
 interface
 
@@ -22,10 +24,14 @@ type
     FLines: TMemo;
     FClose: TButton;
   public
+    /// <summary>Baut das Fenster mit Titel ATitle und den Zeilen ALines („- “ vorher, „+ “ nachher) in fester Schrift,
+    /// mittig auf dem Bildschirm; zeigt es nicht.</summary>
     constructor CreateView(AOwner: TComponent; const ATitle: string; const ALines: TArray<string>);
     /// <summary>Modal zeigen und freigeben.</summary>
     class procedure Execute(const ATitle: string; const ALines: TArray<string>); static;
+    /// <summary>Schreibgeschütztes Feld mit den Zeilen des Unterschieds; gehört dem Fenster.</summary>
     property Lines: TMemo read FLines;
+    /// <summary>Knopf „Schließen“; gehört dem Fenster.</summary>
     property CloseButton: TButton read FClose;
   end;
 

@@ -51,6 +51,10 @@ uses
   Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.NewCodeSource,
+  Atlas.IDE.Base.Platform.Problems.NewCodeIde,
+  Atlas.IDE.Base.Core.LineChanges,
+  Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Core.Problems.RuleActions,
   Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Base.Shell.Composition.Session,
@@ -210,6 +214,35 @@ begin
   Result := TAtlasIdeErrorSource.Enabled;
 end;
 
+/// <summary>Anfrage an den laufenden Server für „Nur neu“ (#2374): atlas/changedLines darf bei großen Arbeitskopien
+/// dauern; der Server begrenzt sich selbst.</summary>
+function ProblemsRequest: TAtlasNewCodeRequestFunc;
+const
+  cRequestTimeoutMs = 60000;
+begin
+  Result :=
+    function(const AMethod, AParamsJson: string; const ADone: TProc<string>): Boolean
+    begin
+      Result := (Manager <> nil) and (Manager.RunningSession <> nil);
+      if Result then
+      begin
+        Manager.RunServerRequestAsync(AMethod, AParamsJson, cRequestTimeoutMs, nil, AnswerText(ADone));
+      end;
+    end;
+end;
+
+/// <summary>Änderungsmarken eines offenen Puffers (#2374) aus dem Modul Versionsverwaltung; ohne Modul keine.</summary>
+function ProblemsLineChanges: TAtlasNewCodeSnapshotFunc;
+begin
+  Result :=
+    function(const AFileName: string; out AChanges: TAtlasLineChangeList): Boolean
+    var
+      mLineCount: Integer;
+    begin
+      Result := TAtlasLineChangeMarks.Current.Snapshot(AFileName, AChanges, mLineCount);
+    end;
+end;
+
 procedure StartProblemsWindow;
 const
   cCommandTimeoutMs = 10000;
@@ -232,6 +265,7 @@ begin
   mHooks.BulkFixer := ProblemsBulkFixer;
   mHooks.CompilerFixer := ProblemsCompilerFixer;
   mHooks.IdeErrorsEnabled := ProblemsIdeErrorsEnabled;
+  TAtlasIdeNewCode.Start(ProblemsRequest(), ProblemsLineChanges());
   TAtlasIdeProblems.Start(mHooks);
   ProblemsWindowRunning := True;
 end;
@@ -239,6 +273,7 @@ end;
 procedure StopProblemsWindow;
 begin
   TAtlasIdeProblems.Release;
+  TAtlasIdeNewCode.Release;
   ProblemsWindowRunning := False;
 end;
 

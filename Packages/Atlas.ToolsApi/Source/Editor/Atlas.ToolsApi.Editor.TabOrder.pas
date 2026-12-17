@@ -1,8 +1,7 @@
-﻿unit Atlas.ToolsApi.Editor.TabOrder;
-
-// Reihenfolge der Reiter im Editorfenster: Die IDE nennt nur die Beschriftungen (Dateiname ohne Pfad, mit oder
-// ohne Endung, ggf. mit Markierung wie „*“). Daraus ordnet TAtlasEditorTabOrder die Dateien der offenen Puffer;
-// genutzt von „Fortsetzen“ der Willkommensseite und vom IDE-Zustand für KI-Assistenten (#2050).
+﻿/// <summary>Reihenfolge der Reiter im Editorfenster: Die IDE nennt nur die Beschriftungen (Dateiname ohne Pfad, mit
+/// oder ohne Endung, ggf. mit Markierung wie „*“). Daraus ordnet TAtlasEditorTabOrder die Dateien der offenen Puffer;
+/// genutzt von „Fortsetzen“ der Willkommensseite und vom IDE-Zustand für KI-Assistenten (#2050).</summary>
+unit Atlas.ToolsApi.Editor.TabOrder;
 
 interface
 

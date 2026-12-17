@@ -1,14 +1,16 @@
-﻿unit Atlas.ToolsApi.Theme.Symbol;
-
-// Atlas-Symbol G1a in der IDE (#751): Eintrag mit Symbol und Version im
-// Startbildschirm (IOTASplashScreenServices) und im Info-Dialog
-// (IOTAAboutBoxServices), Bilder für Menüs in der Bildliste der IDE
-// (TVirtualImageList über einer TImageCollection, damit die IDE je
-// Skalierung die passende Größe wählt) und Meldung bei einem Themenwechsel
-// (INTAIDEThemingServicesNotifier). Die Variante richtet sich nach dem
-// IDE-Thema (TAtlasIdeStyle); OnThemeChanged lässt Menü und Statusfeld
-// umschalten. Der Startbildschirm ist in RAD Studio 12 und 13 dunkel und
-// bekommt immer die dunkle Variante.
+﻿/// <summary>Atlas-Symbol in der IDE: Startbildschirm, Info-Dialog, Menübilder und Wechsel mit dem Thema
+/// (#751).</summary>
+/// <remarks>
+/// Atlas-Symbol G1a in der IDE (#751): Eintrag mit Symbol und Version im
+/// Startbildschirm (IOTASplashScreenServices) und im Info-Dialog
+/// (IOTAAboutBoxServices), Bilder für Menüs in der Bildliste der IDE
+/// (TVirtualImageList über einer TImageCollection, damit die IDE je
+/// Skalierung die passende Größe wählt) und Meldung bei einem Themenwechsel
+/// (INTAIDEThemingServicesNotifier). Die Variante richtet sich nach dem
+/// IDE-Thema (TAtlasIdeStyle); OnThemeChanged lässt Menü und Statusfeld
+/// umschalten. Der Startbildschirm ist in RAD Studio 12 und 13 dunkel und
+/// bekommt immer die dunkle Variante.</remarks>
+unit Atlas.ToolsApi.Theme.Symbol;
 
 interface
 
@@ -29,6 +31,8 @@ type
     /// <summary>Startbildschirm, Info-Dialog, Bildliste und Themen-Notifier anmelden. ATitle: Name mit Version für
     /// Startbildschirm und Info-Dialog, ADescription: Beschreibung im Info-Dialog (Texte des Aufrufers).</summary>
     class procedure Register(const ATitle, ADescription: string); static;
+    /// <summary>Meldet Themen-Notifier und Info-Dialog ab und gibt die Bilder frei. Die Bilder in der Bildliste der IDE
+    /// lassen sich nicht entfernen und bleiben; MenuImage liefert danach -1.</summary>
     class procedure Unregister; static;
   end;
 

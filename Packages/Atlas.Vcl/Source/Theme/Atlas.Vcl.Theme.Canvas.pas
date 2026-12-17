@@ -1,14 +1,16 @@
-﻿unit Atlas.Vcl.Theme.Canvas;
-
-// Zeichenfläche ohne Flackern für selbst gezeichnete Bereiche und Kacheln
-// (#753, in Base, damit Module wie der Tracker sie ohne die
-// Willkommensseite nutzen). Eine TPaintBox auf Panels mit ParentBackground
-// lässt Windows vor jedem Neuzeichnen den Hintergrund der Eltern holen; beim
-// Hovern blitzt das. Hier kommen Hintergrund und Inhalt zusammen in einen
-// Puffer, gelöscht wird nie. Beim Zeichnen bekommen Panels, Frames und der
-// Rollbereich darüber die Hintergrundfarbe des aktiven Stils. OnLeftClick meldet
-// das Loslassen der linken Maustaste mit der Stelle (Klick auf eine Zeile oder
-// einen Knopf der Kachel).
+﻿/// <summary>Zeichenfläche ohne Flackern für selbst gezeichnete Bereiche und Kacheln (#753), die den Hintergrund selbst
+/// malt.</summary>
+/// <remarks>
+/// Zeichenfläche ohne Flackern für selbst gezeichnete Bereiche und Kacheln
+/// (#753, in Base, damit Module wie der Tracker sie ohne die
+/// Willkommensseite nutzen). Eine TPaintBox auf Panels mit ParentBackground
+/// lässt Windows vor jedem Neuzeichnen den Hintergrund der Eltern holen; beim
+/// Hovern blitzt das. Hier kommen Hintergrund und Inhalt zusammen in einen
+/// Puffer, gelöscht wird nie. Beim Zeichnen bekommen Panels, Frames und der
+/// Rollbereich darüber die Hintergrundfarbe des aktiven Stils. OnLeftClick meldet
+/// das Loslassen der linken Maustaste mit der Stelle (Klick auf eine Zeile oder
+/// einen Knopf der Kachel).</remarks>
+unit Atlas.Vcl.Theme.Canvas;
 
 interface
 
@@ -26,6 +28,8 @@ type
   private
     FOnPaint: TNotifyEvent;
     FOnLeftClick: TAtlasCanvasClickEvent;
+    /// <summary>Übergeht das Löschen des Hintergrunds durch Windows, weil Paint die ganze Fläche selbst füllt;
+    /// verhindert das Flackern.</summary>
     procedure WMEraseBkgnd(var AMessage: TWMEraseBkgnd); message WM_ERASEBKGND;
     /// <summary>Panels, Frames und den Rollbereich über AControl auf AColor setzen, wo sie abweichen.</summary>
     class procedure ColorParents(AControl: TControl; AColor: TColor); static;
@@ -39,7 +43,11 @@ type
     property Canvas;
     property ShowHint;
     property PopupMenu;
+    /// <summary>Gerufen in Paint, nachdem die Fläche im Hintergrund des Themas gefüllt ist; zeichnet den Inhalt auf
+    /// Canvas.</summary>
     property OnPaint: TNotifyEvent read FOnPaint write FOnPaint;
+    /// <summary>Gerufen, wenn die linke Maustaste über der Fläche losgelassen wird, mit der Stelle in
+    /// Client-Koordinaten.</summary>
     property OnLeftClick: TAtlasCanvasClickEvent read FOnLeftClick write FOnLeftClick;
     property OnDblClick;
     property OnMouseDown;

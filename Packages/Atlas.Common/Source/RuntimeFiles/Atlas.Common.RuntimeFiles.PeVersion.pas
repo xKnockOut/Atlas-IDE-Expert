@@ -1,12 +1,13 @@
-﻿unit Atlas.Common.RuntimeFiles.PeVersion;
-
-// Liest die Versionsressource (VS_VERSIONINFO) einer PE-Datei (EXE, DLL, BPL) aus ihren Bytes (#3613):
-// Dateiversion, Produktversion, Hersteller, Produktname und Beschreibung. Ohne Windows-API, damit der Server
-// (auch unter Linux) und das Plugin dieselben Angaben lesen.
-//
-// Aufbau der Datei: PE-Kopf → Datenverzeichnis „Ressourcen“ → Verzeichnisbaum Typ (RT_VERSION = 16) → Name →
-// Sprache → Datenblock. Der Block besteht aus verschachtelten Strukturen (Länge, Wertlänge, Art, Schlüssel in
-// UTF-16, Auffüllung auf 4 Bytes): VS_FIXEDFILEINFO und die Tabelle StringFileInfo mit den Zeichenfolgen.
+﻿/// <summary>Liest die Versionsressource einer PE-Datei aus ihren Bytes ohne Windows-API (#3613).</summary>
+/// <remarks>
+/// Liest die Versionsressource (VS_VERSIONINFO) einer PE-Datei (EXE, DLL, BPL) aus ihren Bytes (#3613):
+/// Dateiversion, Produktversion, Hersteller, Produktname und Beschreibung. Ohne Windows-API, damit der Server
+/// (auch unter Linux) und das Plugin dieselben Angaben lesen.
+///
+/// Aufbau der Datei: PE-Kopf → Datenverzeichnis „Ressourcen“ → Verzeichnisbaum Typ (RT_VERSION = 16) → Name →
+/// Sprache → Datenblock. Der Block besteht aus verschachtelten Strukturen (Länge, Wertlänge, Art, Schlüssel in
+/// UTF-16, Auffüllung auf 4 Bytes): VS_FIXEDFILEINFO und die Tabelle StringFileInfo mit den Zeichenfolgen.</remarks>
+unit Atlas.Common.RuntimeFiles.PeVersion;
 
 interface
 

@@ -134,7 +134,8 @@ uses
   Atlas.IDE.Base.Platform.Updates.Texts,
   Atlas.Text.UpdateRun,
   Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Diagnostics.WorkerSlot;
+  Atlas.Plugin.Diagnostics.WorkerSlot,
+  Atlas.Text.AppData;
 
 { TAtlasIdeUpdates }
 
@@ -251,7 +252,7 @@ begin
   mEnvironment.RegistryKey := FHost.RegistryKey;
   mEnvironment.Installed := TAtlasPluginVersion.cVersion;
   mEnvironment.UpdaterExists := FileExists(TAtlasUpdateInstall.UpdaterOf(mEnvironment.PluginDir));
-  FInstaller.Start(mEnvironment, TAtlasUpdateInstall.UpdatesRoot(GetEnvironmentVariable('LOCALAPPDATA')),
+  FInstaller.Start(mEnvironment, TAtlasUpdateInstall.UpdatesRoot(TAppData.Local),
     FHost.Message, FHost.Log,
     procedure
     begin

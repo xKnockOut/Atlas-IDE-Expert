@@ -55,7 +55,8 @@ uses
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.LiveTemplates,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Settings.Access;
+  Atlas.Plugin.Settings.Access,
+  Atlas.Text.AppData;
 
 const
   /// <summary>Kürzester Abstand zwischen zwei Blicken in die Vorlagenordner.</summary>
@@ -71,7 +72,7 @@ end;
 
 class function TAtlasIdeSnippets.SnippetFolder: string;
 begin
-  Result := GetEnvironmentVariable('APPDATA');
+  Result := TAppData.Roaming;
   if Result <> '' then
   begin
     Result := IncludeTrailingPathDelimiter(Result) + 'Atlas\Snippets';

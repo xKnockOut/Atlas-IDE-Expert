@@ -1,22 +1,24 @@
-﻿unit Atlas.Text.MapFile;
-
-// Liest die detaillierte Map-Datei des Linkers (DCC_MapFile=3, #282) und löst
-// Adressen aus Stacktraces ("AtlasServer.exe+$1A2B3C") in Unit, Routine
-// und Zeile auf. Ausgewertet werden
-// - der Kopf mit der Startadresse des Codesegments (z. B. 0001:00401000),
-// - "Publics by Value" (Routinen nach Adresse),
-// - "Line numbers for Unit(Datei.pas) segment .text".
-// Adressen in der Map sind relativ zum Segmentanfang; im Stacktrace stehen
-// Offsets relativ zur Modulbasis, das Codesegment beginnt dort bei $1000.
-// Absolute Adressen (Absturzberichte, #74) gehen über die Basisadresse des
-// Moduls; Kopf und Einsprungpunkt („Program entry point at …“) liefern
-// Vorzugsbasis, Länge des Codes und Einsprungpunkt für den Vergleich mit der
-// EXE (Atlas.Text.PeImage).
-// Aus einer Datei liest CreateFromFile zeilenweise: Eine Map kann 60 MB groß sein, und als ganzer Text,
-// bereinigt und in Zeilen zerlegt belegte sie ein Vielfaches davon. In der 32-Bit-IDE fehlte dieser
-// Adressraum danach dem Compiler (interne Fehler F2084).
-// In Atlas.Text, weil Server (Atlas.Windows.Diagnostics.StackTrace) und
-// IDE-Plugin (Atlas.IDE.Base.Platform.Diagnostics.StackCapture) dieselbe Auflösung nutzen.
+﻿/// <summary>Liest die detaillierte Map-Datei des Linkers (#282) und löst Adressen aus Stacktraces in Unit, Routine und
+/// Zeile auf.</summary>
+/// <remarks>
+/// Liest die detaillierte Map-Datei des Linkers (DCC_MapFile=3, #282) und löst
+/// Adressen aus Stacktraces ("AtlasServer.exe+$1A2B3C") in Unit, Routine
+/// und Zeile auf. Ausgewertet werden
+/// - der Kopf mit der Startadresse des Codesegments (z. B. 0001:00401000),
+/// - "Publics by Value" (Routinen nach Adresse),
+/// - "Line numbers for Unit(Datei.pas) segment .text".
+/// Adressen in der Map sind relativ zum Segmentanfang; im Stacktrace stehen
+/// Offsets relativ zur Modulbasis, das Codesegment beginnt dort bei $1000.
+/// Absolute Adressen (Absturzberichte, #74) gehen über die Basisadresse des
+/// Moduls; Kopf und Einsprungpunkt („Program entry point at …“) liefern
+/// Vorzugsbasis, Länge des Codes und Einsprungpunkt für den Vergleich mit der
+/// EXE (Atlas.Text.PeImage).
+/// Aus einer Datei liest CreateFromFile zeilenweise: Eine Map kann 60 MB groß sein, und als ganzer Text,
+/// bereinigt und in Zeilen zerlegt belegte sie ein Vielfaches davon. In der 32-Bit-IDE fehlte dieser
+/// Adressraum danach dem Compiler (interne Fehler F2084).
+/// In Atlas.Text, weil Server (Atlas.Windows.Diagnostics.StackTrace) und
+/// IDE-Plugin (Atlas.IDE.Base.Platform.Diagnostics.StackCapture) dieselbe Auflösung nutzen.</remarks>
+unit Atlas.Text.MapFile;
 
 interface
 
@@ -35,6 +37,7 @@ type
     FileName: string;
     /// <summary>Zeile ab 1; 0 ohne Zeilennummer.</summary>
     Line: Integer;
+    /// <summary>Routine mit „ (Datei:Zeile)“, ohne Zeile nur die Routine; '' wenn nicht gefunden.</summary>
     function ToString: string;
   end;
 
@@ -63,24 +66,49 @@ type
     FHeaderDone: Boolean;
     FCurrentUnit: string;
     FCurrentFile: string;
+    /// <summary>Legt die Listen an und setzt den Lesezustand auf den Kopf; Codeanfang zunächst auf der üblichen Vorgabe
+    /// ($1000).</summary>
     procedure Init;
+    /// <summary>Liest den ganzen Map-Text zeilenweise (LF oder CRLF) und schließt mit FinishParse ab.</summary>
     procedure Parse(const AText: string);
+    /// <summary>Wertet eine Zeile nach dem aktuellen Abschnitt aus (Kopf, Publics, Zeilennummern); Leerzeilen und
+    /// Abschnittsköpfe stellen nur den Abschnitt um, Segmente und Übriges bleiben ungelesen.</summary>
     procedure ParseLine(const ALine: string);
+    /// <summary>Nach der letzten Zeile: Einsprungpunkt relativ zur Modulbasis umrechnen, Routinen und Zeilen nach
+    /// Adresse sortieren und die Listen auf ihre Länge kürzen.</summary>
     procedure FinishParse;
+    /// <summary>Wie Parse, liest aber AStream in Blöcken zu 64 KB, ohne den ganzen Text im Speicher zu
+    /// halten.</summary>
     procedure ParseStream(AStream: TStream);
     /// <summary>True, wenn ALine einen Abschnitt beginnt (und FSection umstellt).</summary>
     function StartsSection(const ALine: string): Boolean;
+    /// <summary>Beginnt einen Abschnitt „Line numbers for Unit(Datei) segment …“: merkt Unit und Datei; nur Zeilen des
+    /// Codesegments .text werden gelesen, andere Segmente übersprungen.</summary>
     procedure StartLineSection(const ALine: string);
+    /// <summary>Liest „Program entry point at 0001:…“ (relativ zum Codesegment); FinishParse rechnet ihn auf die
+    /// Modulbasis um.</summary>
     procedure ReadEntryPoint(const ALine: string);
+    /// <summary>Liest aus der ersten Segmentzeile des Kopfs Vorzugsbasis, Codeanfang und Codelänge; weitere Kopfzeilen
+    /// werden übergangen.</summary>
     procedure ReadHeader(const AParts: TArray<string>);
+    /// <summary>Nimmt eine Zeile „0001:Adresse Name“ aus dem Abschnitt Publics als Routine auf; andere Segmente als
+    /// Code fallen weg.</summary>
     procedure ReadPublic(const AParts: TArray<string>);
+    /// <summary>Nimmt die Paare „Zeile Adresse“ einer Zeile mit der aktuellen Unit und Datei auf; unlesbare Paare
+    /// fallen weg.</summary>
     procedure ReadLineNumbers(const AParts: TArray<string>);
+    /// <summary>Sortiert Routinen und Zeilen aufsteigend nach Adresse; Voraussetzung für die Suche in
+    /// Resolve.</summary>
     procedure SortEntries;
+    /// <summary>Lesezugriff für SymbolCount.</summary>
     function GetSymbolCount: Integer;
+    /// <summary>Lesezugriff für HasLines.</summary>
     function GetHasLines: Boolean;
     /// <summary>Leere Map für CreateFromFile, ohne Text zu parsen.</summary>
     constructor CreateEmpty;
   public
+    /// <summary>Liest die Map aus dem Text AText (Inhalt, kein Dateiname); ein Text ohne Map ergibt eine leere Map mit
+    /// SymbolCount 0.</summary>
     constructor Create(const AText: string);
     /// <summary>Liest die Map-Datei AFileName zeilenweise, ohne sie ganz in den Speicher zu laden; Ausnahme,
     /// wenn sie sich nicht öffnen lässt. Klassenfunktion statt Konstruktor: Zwei Konstruktoren mit gleicher

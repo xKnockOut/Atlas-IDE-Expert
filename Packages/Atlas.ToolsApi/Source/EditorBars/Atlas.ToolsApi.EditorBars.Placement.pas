@@ -1,15 +1,17 @@
-﻿unit Atlas.ToolsApi.EditorBars.Placement;
-
-// Wo die Leisten eines Leisten-Hosts stehen (#1248, #1442). Abgetrennt vom
-// Host (TAtlasEditorBarHost), der die Leisten anlegt, beobachtet, freigibt und
-// absichert; hier steht nur der Platz einer Leiste:
-// - Einordnen: neben dem Editor-Bereich (DockTop bzw. DockBottom über
-//   TAtlasIdeEditorBarDock), sonst über den Haken Place des Dienstes.
-// - Ansicht (ShowIn): nur im Code-Editor, nur im Formular-Designer oder in
-//   beiden (Vorgabe); Apply blendet eine Leiste danach ein und aus
-//   (TAtlasIdeDesignerView). Bei Any gehört die Sichtbarkeit dem Dienst
-//   (Suchleiste schließt sich selbst); nur die Sicherung des Hosts blendet aus.
-// Nur im Hauptthread.
+﻿/// <summary>Platz einer Leiste des Leisten-Hosts: wo sie eingeordnet wird und in welcher Ansicht sie erscheint (#1248,
+/// #1442).</summary>
+/// <remarks>
+/// Wo die Leisten eines Leisten-Hosts stehen (#1248, #1442). Abgetrennt vom
+/// Host (TAtlasEditorBarHost), der die Leisten anlegt, beobachtet, freigibt und
+/// absichert; hier steht nur der Platz einer Leiste:
+/// - Einordnen: neben dem Editor-Bereich (DockTop bzw. DockBottom über
+///   TAtlasIdeEditorBarDock), sonst über den Haken Place des Dienstes.
+/// - Ansicht (ShowIn): nur im Code-Editor, nur im Formular-Designer oder in
+///   beiden (Vorgabe); Apply blendet eine Leiste danach ein und aus
+///   (TAtlasIdeDesignerView). Bei Any gehört die Sichtbarkeit dem Dienst
+///   (Suchleiste schließt sich selbst); nur die Sicherung des Hosts blendet aus.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.EditorBars.Placement;
 
 interface
 

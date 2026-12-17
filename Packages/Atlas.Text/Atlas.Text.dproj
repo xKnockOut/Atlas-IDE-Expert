@@ -87,6 +87,7 @@
         <DCCReference Include="Source\LogMarks\Atlas.Text.LogMarks.pas"/>
         <DCCReference Include="Source\Anonymize\Atlas.Text.Anonymize.pas"/>
         <DCCReference Include="Source\Uris\Atlas.Text.Uris.pas"/>
+        <DCCReference Include="Source\AppData\Atlas.Text.AppData.pas"/>
         <DCCReference Include="Source\Diff\Atlas.Text.Diff.pas"/>
         <DCCReference Include="Source\Fuzzy\Atlas.Text.Fuzzy.pas"/>
         <DCCReference Include="Source\Glob\Atlas.Text.Glob.pas"/>

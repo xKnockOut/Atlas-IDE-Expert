@@ -39,7 +39,8 @@ uses
   System.IOUtils,
   Atlas.Text.Uris,
   Atlas.Common.Monitor.Texts,
-  Atlas.Windows.Monitor.System;
+  Atlas.Windows.Monitor.System,
+  Atlas.Text.AppData;
 
 { TMonitorReportPage }
 
@@ -55,7 +56,7 @@ begin
   FTab.PageControl := FPages;
   FBrowser := TEdgeBrowser.Create(Self);
   FBrowser.Align := alClient;
-  FBrowser.UserDataFolder := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  FBrowser.UserDataFolder := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     'WebView2');
   FBrowser.OnCreateWebViewCompleted := BrowserCreated;
   FBrowser.Parent := FTab;

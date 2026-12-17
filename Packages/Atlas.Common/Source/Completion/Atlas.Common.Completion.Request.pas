@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Completion.Request;
-
-// Anfrage der Vervollständigung: alles, was die Fälle von
-// textDocument/completion je Anfrage brauchen, in einem Objekt statt in neun Parametern. Einmal
-// berechnete Werte (Zeilen, Zeilenende, Index der eigenen Unit) bleiben im Objekt. Die Typen der
-// Vervollständigung (Kontext, Eintrag, Liste) stehen in Atlas.Common.Completion.Contract; Sprachserver und
-// Editing teilen beide.
-//
-// Die Zeilenhelfer behalten bewusst die Semantik der früheren freien Funktionen (LineBefore, LineOf,
-// TextLines, OffsetOf): Zeilen werden an #10 getrennt, ein #13 davor fällt weg; LineBefore endet auch an
-// einem einzelnen #13. Sie lesen deshalb immer den Text, auch wenn ein Dokument vorliegt.
+﻿/// <summary>Anfrage der Vervollständigung als ein Objekt mit allem, was die Fälle von textDocument/completion brauchen,
+/// einmal berechnete Werte inklusive.</summary>
+/// <remarks>
+/// Anfrage der Vervollständigung: alles, was die Fälle von
+/// textDocument/completion je Anfrage brauchen, in einem Objekt statt in neun Parametern. Einmal
+/// berechnete Werte (Zeilen, Zeilenende, Index der eigenen Unit) bleiben im Objekt. Die Typen der
+/// Vervollständigung (Kontext, Eintrag, Liste) stehen in Atlas.Common.Completion.Contract; Sprachserver und
+/// Editing teilen beide.
+///
+/// Die Zeilenhelfer behalten bewusst die Semantik der früheren freien Funktionen (LineBefore, LineOf,
+/// TextLines, OffsetOf): Zeilen werden an #10 getrennt, ein #13 davor fällt weg; LineBefore endet auch an
+/// einem einzelnen #13. Sie lesen deshalb immer den Text, auch wenn ein Dokument vorliegt.</remarks>
+unit Atlas.Common.Completion.Request;
 
 interface
 
@@ -50,7 +52,9 @@ type
     FNamespaces: TArray<string>;
     FSnippetSupport: Boolean;
     FInlineVar: Boolean;
+    /// <summary>Setzt Tree und verwirft den gemerkten Index der eigenen Unit.</summary>
     procedure SetTree(AValue: TSyntaxTree);
+    /// <summary>Setzt Resolver und verwirft den gemerkten Index der eigenen Unit.</summary>
     procedure SetResolver(AValue: TNameResolver);
   public
     /// <summary>Aus einem offenen Dokument (Handle); liest dessen Text einmal.</summary>
@@ -74,15 +78,23 @@ type
     function UnitIndex: TUnitIndex;
     /// <summary>Text des Dokuments.</summary>
     property Text: string read FText;
+    /// <summary>Dateiname des Dokuments, wie beim Erzeugen übergeben.</summary>
     property FileName: string read FFileName;
+    /// <summary>Cursorposition der Anfrage.</summary>
     property Position: TTextPosition read FPosition;
     /// <summary>URI des Dokuments für Einstellungen je Dokument; '' ohne.</summary>
     property Uri: string read FUri write FUri;
+    /// <summary>Syntaxbaum des Dokuments; nil ohne. Gehört dem Aufrufer.</summary>
     property Tree: TSyntaxTree read FTree write SetTree;
+    /// <summary>Namensauflösung zum Baum; nil ohne. Gehört dem Aufrufer.</summary>
     property Resolver: TNameResolver read FResolver write SetResolver;
+    /// <summary>Symbolindex des Projekts; nil ohne.</summary>
     property Index: ISymbolIndex read FIndex write FIndex;
+    /// <summary>Liest andere Dateien (geöffnete Dokumente zuerst); nicht zugewiesen ohne Leser.</summary>
     property ReadText: TDocumentReadText read FReadText write FReadText;
+    /// <summary>Auswahl der Vorschläge: unscharf (Vorgabe) oder nur nach Präfix.</summary>
     property Matching: TCompletionMatching read FMatching write FMatching;
+    /// <summary>Einstellungen der Vervollständigung; Vorgabe TCompletionSettings.Default.</summary>
     property Settings: TCompletionSettings read FSettings write FSettings;
     /// <summary>hints.xmlDocAtBody (#2426) für die Doku aufgerufener Methoden; Standard True.</summary>
     property XmlDocAtBody: Boolean read FXmlDocAtBody write FXmlDocAtBody;

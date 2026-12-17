@@ -1,27 +1,28 @@
-﻿unit Atlas.Common.Metrics.Report;
-
-// Bericht der Code-Metriken (#66) als Markdown und Metrikdaten als JSON.
-// Den HTML-Bericht baut #156 aus diesen Daten; hier entsteht kein HTML.
-//
-// JSON (Format 1, Zeilen und Spalten ab 1):
-//   {"format": 1,
-//    "limits": {"length": 60, "nesting": 4, "cyclomatic": 15, "cognitive": 15, "parameters": 6,
-//               "operands": 5, "locals": 12, "exits": 4},
-//    "summary": {"files": 2, "methods": 10, "overLimits": 1,
-//                "average": {"length": 12.5, …}, "maximum": {"length": 75, …},
-//                "exceeded": {"length": 1, …}},
-//    "files": [{"file": "Source/Main.pas", "methods": [
-//      {"name": "TFoo.Bar", "line": 8, "character": 11, "endLine": 44,
-//       "values": {"length": 30, …}, "exceeded": ["cyclomatic"]}]}]}
-// "average" hat eine Nachkommastelle; "exceeded" zählt je Kennzahl die
-// Methoden darüber, "overLimits" die Methoden mit mindestens einer
-// Überschreitung. Die Projekt-Zusammenfassung der Willkommensseite (#592)
-// übernimmt "summary" als Abschnitt "metrics" (#758).
-// Der Text entsteht ohne System.JSON, damit die Unit überall gleich arbeitet.
-// Kennzahlen des Aufbaus einer Datei (#939) als StructureJson:
-//   [{"kind": "classSize", "name": "TFoo", "line": 5, "character": 3, "value": 87, "limit": 40}, …]
-// kind ist classSize, unitLength, usesCount oder inheritanceDepth (#980, nur mit Index über
-// TMetricRules.InheritanceDepths); "atLeast": true, wenn value nur eine Untergrenze ist.
+﻿/// <summary>Bericht der Code-Metriken (#66) als Markdown und Metrikdaten als JSON.</summary>
+/// <remarks>
+/// Bericht der Code-Metriken (#66) als Markdown und Metrikdaten als JSON.
+/// Den HTML-Bericht baut #156 aus diesen Daten; hier entsteht kein HTML.
+///
+/// JSON (Format 1, Zeilen und Spalten ab 1):
+///   {"format": 1,
+///    "limits": {"length": 60, "nesting": 4, "cyclomatic": 15, "cognitive": 15, "parameters": 6,
+///               "operands": 5, "locals": 12, "exits": 4},
+///    "summary": {"files": 2, "methods": 10, "overLimits": 1,
+///                "average": {"length": 12.5, …}, "maximum": {"length": 75, …},
+///                "exceeded": {"length": 1, …}},
+///    "files": [{"file": "Source/Main.pas", "methods": [
+///      {"name": "TFoo.Bar", "line": 8, "character": 11, "endLine": 44,
+///       "values": {"length": 30, …}, "exceeded": ["cyclomatic"]}]}]}
+/// "average" hat eine Nachkommastelle; "exceeded" zählt je Kennzahl die
+/// Methoden darüber, "overLimits" die Methoden mit mindestens einer
+/// Überschreitung. Die Projekt-Zusammenfassung der Willkommensseite (#592)
+/// übernimmt "summary" als Abschnitt "metrics" (#758).
+/// Der Text entsteht ohne System.JSON, damit die Unit überall gleich arbeitet.
+/// Kennzahlen des Aufbaus einer Datei (#939) als StructureJson:
+///   [{"kind": "classSize", "name": "TFoo", "line": 5, "character": 3, "value": 87, "limit": 40}, …]
+/// kind ist classSize, unitLength, usesCount oder inheritanceDepth (#980, nur mit Index über
+/// TMetricRules.InheritanceDepths); "atLeast": true, wenn value nur eine Untergrenze ist.</remarks>
+unit Atlas.Common.Metrics.Report;
 
 interface
 
@@ -52,14 +53,21 @@ type
     /// <summary>Zeilen der Tabelle „Komplexeste Methoden“.</summary>
     cTopRows = 10;
   public
+    /// <summary>Zählt Dateien und Routinen und sammelt Durchschnitte, Höchstwerte und Grenzwertüberschreitungen nach
+    /// ALimits.</summary>
     class function Summarize(const AFiles: TArray<TFileMetrics>; const ALimits: TMetricLimits): TMetricsSummary;
       static;
     /// <summary>Zehntel als Text mit Punkt: 125 → "12.5", 30 → "3.0".</summary>
     class function TenthsText(ATenths: Int64): string; static;
     /// <summary>AText als JSON-String samt Anführungszeichen.</summary>
     class function JsonString(const AText: string): string; static;
+    /// <summary>Grenzwerte als JSON-Objekt mit einem Schlüssel je Kennzahl (TMetrics.Key).</summary>
     class function LimitsJson(const ALimits: TMetricLimits): string; static;
+    /// <summary>Zusammenfassung als JSON-Objekt: files, methods, overLimits, average (Zehntel als Dezimalzahl), maximum
+    /// und exceeded je Kennzahl.</summary>
     class function SummaryJson(const ASummary: TMetricsSummary): string; static;
+    /// <summary>Eine Routine als JSON-Objekt: name, line, character und endLine 1-basiert, values und die nach ALimits
+    /// überschrittenen Kennzahlen.</summary>
     class function RoutineJson(const ARoutine: TRoutineMetrics; const ALimits: TMetricLimits): string; static;
     /// <summary>{"file": …, "methods": […]} einer Datei.</summary>
     class function FileJson(const AFile: TFileMetrics; const ALimits: TMetricLimits): string; static;

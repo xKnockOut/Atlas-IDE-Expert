@@ -1,9 +1,11 @@
-﻿unit Atlas.Windows.Monitor.System;
-
-// Platform-Feature "Monitor" (#1901): was AtlasMonitor vom System braucht. Läuft ein Prozess noch, ist er
-// ein AtlasServer (nur solche beendet der Monitor, eine wiederverwendete Prozessnummer bleibt unberührt), Prozess
-// beenden, Sprache der Oberfläche von Windows, Autostart über HKCU\...\Run und Ordner bzw. Datei mit dem
-// zugeordneten Programm öffnen, ein Programm mit Befehlszeile starten (Editor für einen Befund, #1900).
+﻿/// <summary>Was AtlasMonitor unter Windows vom System braucht: Prozess prüfen und beenden, Sprache der Oberfläche
+/// (#1901).</summary>
+/// <remarks>
+/// Platform-Feature "Monitor" (#1901): was AtlasMonitor vom System braucht. Läuft ein Prozess noch, ist er
+/// ein AtlasServer (nur solche beendet der Monitor, eine wiederverwendete Prozessnummer bleibt unberührt), Prozess
+/// beenden, Sprache der Oberfläche von Windows, Autostart über HKCU\...\Run und Ordner bzw. Datei mit dem
+/// zugeordneten Programm öffnen, ein Programm mit Befehlszeile starten (Editor für einen Befund, #1900).</remarks>
+unit Atlas.Windows.Monitor.System;
 
 interface
 
@@ -17,6 +19,7 @@ type
     cRunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
     cRunValue = 'AtlasMonitor';
   public
+    /// <summary>True, wenn der Prozess APid noch läuft (über TProcessInstances.Running).</summary>
     class function IsRunning(APid: Cardinal): Boolean; static;
     /// <summary>True, wenn APid läuft und ein AtlasServer.exe ist.</summary>
     class function IsAtlasServer(APid: Cardinal): Boolean; static;

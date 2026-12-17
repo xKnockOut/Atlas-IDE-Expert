@@ -1,11 +1,13 @@
-﻿unit Atlas.Windows.Updates.Adapters.Network;
-
-// Platform-Feature "Updates" (#1519), Adapter: Laden über THTTPClient mit
-// dem Proxy des Systems. Nur https und nur die Hosts aus TUpdateHosts
-// (GitHub und seine Dateispeicher); Weiterleitungen (GitHub leitet Downloads
-// auf seinen Dateispeicher um) folgt der Client. Fehlertexte nennen den
-// HTTP-Status, die Art des Fehlers oder den abgelehnten Host, nie die
-// Adresse.
+﻿/// <summary>Adapter für Updates (#1519): lädt nur über https von den erlaubten Hosts mit dem Proxy des
+/// Systems.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Adapter: Laden über THTTPClient mit
+/// dem Proxy des Systems. Nur https und nur die Hosts aus TUpdateHosts
+/// (GitHub und seine Dateispeicher); Weiterleitungen (GitHub leitet Downloads
+/// auf seinen Dateispeicher um) folgt der Client. Fehlertexte nennen den
+/// HTTP-Status, die Art des Fehlers oder den abgelehnten Host, nie die
+/// Adresse.</remarks>
+unit Atlas.Windows.Updates.Adapters.Network;
 
 interface
 
@@ -17,7 +19,9 @@ uses
 type
   TUpdateWindowsNetwork = class(TInterfacedObject, IUpdateNetwork)
   public
+    /// <inheritdoc/>
     function Fetch(const AUrl: string; out AText, AError: string): Boolean;
+    /// <inheritdoc/>
     function Download(const AUrl, AFileName: string; const AProgress: TUpdateProgress; out AError: string): Boolean;
   end;
 

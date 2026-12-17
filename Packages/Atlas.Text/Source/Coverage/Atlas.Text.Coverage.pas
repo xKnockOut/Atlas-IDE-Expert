@@ -1,14 +1,15 @@
-﻿unit Atlas.Text.Coverage;
-
-// Liest Berichte der Testabdeckung (#275) von DelphiCodeCoverage, gemeinsam
-// für Server und Plugin:
-//   - CodeCoverage_Summary.xml mit -xmllines:
-//     <report><data><linehits><file name="X.pas">10=1;11=0</file></linehits>
-//     Je Zeile mit Code die Zahl der Durchläufe.
-//   - jacoco.xml (-jacoco, erst nach Fassung 1.0.15): <sourcefile name="X.pas"><line nr="10" mi="0"
-//     ci="1"/>. Nur „durchlaufen“ oder „nicht durchlaufen“; als Zahl 1 bzw. 0.
-// Steht eine Datei mehrfach im Bericht (mehrere Module, Generics), werden die
-// Durchläufe je Zeile zusammengezählt. Zeilen zählen ab 1 wie im Bericht.
+﻿/// <summary>Liest Berichte der Testabdeckung von DelphiCodeCoverage (#275) für Server und Plugin.</summary>
+/// <remarks>
+/// Liest Berichte der Testabdeckung (#275) von DelphiCodeCoverage, gemeinsam
+/// für Server und Plugin:
+///   - CodeCoverage_Summary.xml mit -xmllines:
+///     &lt;report&gt;&lt;data&gt;&lt;linehits&gt;&lt;file name="X.pas"&gt;10=1;11=0&lt;/file&gt;&lt;/linehits&gt;
+///     Je Zeile mit Code die Zahl der Durchläufe.
+///   - jacoco.xml (-jacoco, erst nach Fassung 1.0.15): &lt;sourcefile name="X.pas"&gt;&lt;line nr="10" mi="0"
+///     ci="1"/&gt;. Nur „durchlaufen“ oder „nicht durchlaufen“; als Zahl 1 bzw. 0.
+/// Steht eine Datei mehrfach im Bericht (mehrere Module, Generics), werden die
+/// Durchläufe je Zeile zusammengezählt. Zeilen zählen ab 1 wie im Bericht.</remarks>
+unit Atlas.Text.Coverage;
 
 interface
 
@@ -32,7 +33,9 @@ type
     Name: string;
     /// <summary>Zeilen mit Code, aufsteigend, jede einmal.</summary>
     Lines: TArray<TCoverageLine>;
+    /// <summary>Zahl der Zeilen mit Code.</summary>
     function LineCount: Integer;
+    /// <summary>Zahl der Zeilen mit Code, die mindestens einmal durchlaufen wurden.</summary>
     function CoveredCount: Integer;
     /// <summary>Durchläufe in ALine (ab 1); -1, wenn die Zeile keinen Code hat.</summary>
     function HitsAt(ALine: Integer): Integer;
@@ -42,6 +45,7 @@ type
     Format: TCoverageFormat;
     Problem: TCoverageProblem;
     Files: TArray<TCoverageFile>;
+    /// <summary>Taugt der Bericht (Problem None)?</summary>
     function Valid: Boolean;
     /// <summary>Datei zu APath: gleicher Pfad, Pfad endet auf den Namen im Bericht (der längste gewinnt), sonst
     /// der einzige Eintrag mit demselben Dateinamen; -1 ohne Treffer. Groß-/Kleinschreibung und / bzw. \ egal.
@@ -51,6 +55,8 @@ type
 
   TCoverage = record
   public
+    /// <summary>Liest einen Bericht von DelphiCodeCoverage (Summary mit -xmllines) oder im JaCoCo-Format; was nicht
+    /// taugt, steht in Problem.</summary>
     class function Parse(const AXml: string): TCoverageReport; static;
     /// <summary>Zeilen aus "10=1;11=0" (Inhalt von linehits/file), aufsteigend, doppelte zusammengezählt;
     /// Kaputtes wird übersprungen.</summary>

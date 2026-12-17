@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Todos.Contract;
-
-// Contract des Platform-Features Todos (#68): TODO-Einträge aus Kommentaren.
-// Erkannt wird ein Kommentar, dessen erstes Wort eine Marke ist (als
-// Vorgabe TODO und FIXME, Groß-/Kleinschreibung egal) oder DONE, in jeder
-// Kommentarform (//, { }, (* *)):
-//   // TODO Text
-//   // FIXME: Text
-//   { TODO 1 -oName -cKategorie : Text }     Format der To-Do-Liste der IDE
-//   { DONE 2 -oName -cKategorie : Text }     erledigt
-//   // TODO 1 -oName -cKategorie : Text      dasselbe Format im Zeilenkommentar (#474)
-// Priorität (Zahl), Person (-o) und Kategorie (-c) sind freiwillig; Werte
-// mit Leerzeichen dürfen in ' oder " stehen. DONE-Einträge sind erledigt und
-// in Liste und Bericht standardmäßig ausgeblendet (TTodoFilter.IncludeDone).
-// Die Marken stellt die Option "keywords" der Regel todo-comment ein
-// (Atlas.Common.Todos.Keywords).
+﻿/// <summary>Contract des Platform-Features Todos (#68): TODO-Einträge aus Kommentaren mit Marke, Text und
+/// Stelle.</summary>
+/// <remarks>
+/// Contract des Platform-Features Todos (#68): TODO-Einträge aus Kommentaren.
+/// Erkannt wird ein Kommentar, dessen erstes Wort eine Marke ist (als
+/// Vorgabe TODO und FIXME, Groß-/Kleinschreibung egal) oder DONE, in jeder
+/// Kommentarform (//, { }, (* *)):
+///   // TODO Text
+///   // FIXME: Text
+///   { TODO 1 -oName -cKategorie : Text }     Format der To-Do-Liste der IDE
+///   { DONE 2 -oName -cKategorie : Text }     erledigt
+///   // TODO 1 -oName -cKategorie : Text      dasselbe Format im Zeilenkommentar (#474)
+/// Priorität (Zahl), Person (-o) und Kategorie (-c) sind freiwillig; Werte
+/// mit Leerzeichen dürfen in ' oder " stehen. DONE-Einträge sind erledigt und
+/// in Liste und Bericht standardmäßig ausgeblendet (TTodoFilter.IncludeDone).
+/// Die Marken stellt die Option "keywords" der Regel todo-comment ein
+/// (Atlas.Common.Todos.Keywords).</remarks>
+unit Atlas.Common.Todos.Contract;
 
 interface
 
@@ -46,6 +48,7 @@ type
     /// <summary>Unit-Name (Dateiname ohne Endung).</summary>
     UnitName: string;
     Entries: TArray<TTodoEntry>;
+    /// <summary>Einträge AEntries der Datei APath; der Unit-Name wird aus dem Pfad abgeleitet.</summary>
     constructor Create(const APath: string; const AEntries: TArray<TTodoEntry>);
   end;
 
@@ -65,6 +68,8 @@ type
     class function Default: TTodoFilter; static;
     /// <summary>Keine Einschränkung, DONE eingeschlossen (für die Zusammenfassung).</summary>
     class function All: TTodoFilter; static;
+    /// <summary>True, wenn AEntry aus AFile alle Bedingungen erfüllt: DONE nur mit IncludeDone, Kategorie, Person,
+    /// Marke und Unit, wo gesetzt.</summary>
     function Matches(const AFile: TFileTodos; const AEntry: TTodoEntry): Boolean;
     /// <summary>UnitName ist leer oder nennt die Unit bzw. den Pfad von AFile.</summary>
     function MatchesUnit(const AFile: TFileTodos): Boolean;

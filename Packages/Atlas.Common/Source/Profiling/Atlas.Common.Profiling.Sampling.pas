@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Profiling.Sampling;
-
-// Stichproben-Profiler (#2057), Fachlogik zwischen Prober und Profildatei:
-// - TAtlasRawStacks fasst gleiche Stapel roher Adressen während des Laufs zusammen (der Prober nimmt alle 10 ms
-//   je rechnendem Thread eine Probe; gleiche Stapel sind die Regel).
-// - TAtlasProfileResolver löst nach dem Lauf jede Adresse einmal auf: im Hauptmodul über die Map-Datei (Routine,
-//   Unit, Datei, Zeile), sonst als „[modul.dll]“, und baut daraus den Lauf (Atlas.Text.Profile).
-// Ohne Windows, damit beides unter FPC getestet wird; der Prober selbst liegt in Atlas.Windows.
+﻿/// <summary>Fachlogik des Stichproben-Profilers (#2057) zwischen Prober und Profildatei: gleiche Stapel zusammenfassen
+/// und Adressen nach dem Lauf auflösen.</summary>
+/// <remarks>
+/// Stichproben-Profiler (#2057), Fachlogik zwischen Prober und Profildatei:
+/// - TAtlasRawStacks fasst gleiche Stapel roher Adressen während des Laufs zusammen (der Prober nimmt alle 10 ms
+///   je rechnendem Thread eine Probe; gleiche Stapel sind die Regel).
+/// - TAtlasProfileResolver löst nach dem Lauf jede Adresse einmal auf: im Hauptmodul über die Map-Datei (Routine,
+///   Unit, Datei, Zeile), sonst als „[modul.dll]“, und baut daraus den Lauf (Atlas.Text.Profile).
+/// Ohne Windows, damit beides unter FPC getestet wird; der Prober selbst liegt in Atlas.Windows.</remarks>
+unit Atlas.Common.Profiling.Sampling;
 
 interface
 
@@ -23,15 +25,20 @@ type
     FStacks: TList<TAtlasRawStack>;
     FIndex: TDictionary<string, Integer>;
     FSamples: Integer;
+    /// <summary>Schlüssel eines Stapels aus seinen Adressen in Hex, getrennt; gleiche Stapel ergeben denselben
+    /// Schlüssel.</summary>
     class function KeyOf(const AAddresses: TArray<UInt64>): string; static;
   public
+    /// <summary>Leere Sammlung ohne Stapel und Proben.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Eine Probe; AAddresses[0] ist der innerste Rahmen. Leere Stapel zählen nicht.</summary>
     procedure Add(const AAddresses: TArray<UInt64>);
     /// <summary>Alle Stapel in der Reihenfolge ihres ersten Auftretens.</summary>
     function ToArray: TArray<TAtlasRawStack>;
+    /// <summary>Verwirft alle Stapel und setzt Samples auf 0.</summary>
     procedure Clear;
+    /// <summary>Zahl der mit Add aufgenommenen, nicht leeren Proben.</summary>
     property Samples: Integer read FSamples;
   end;
 
@@ -41,7 +48,10 @@ type
     FRun: TAtlasSampleRun;
     FMap: TMapFile;
     FFrames: TDictionary<UInt64, TAtlasProfileFrame>;
+    /// <summary>Index des Moduls des Laufs, in dessen Adressbereich AAddress liegt; -1 ohne.</summary>
     function ModuleOf(AAddress: UInt64): Integer;
+    /// <summary>Rahmen zu AAddress: im Hauptmodul über die Map-Datei Routine, Unit, Datei und Zeile, in anderen Modulen
+    /// „[modul.dll]“ als Bibliothek, außerhalb aller Module „$Adresse“.</summary>
     function Describe(AAddress: UInt64): TAtlasProfileFrame;
   public
     /// <summary>AMap darf nil sein (keine Map-Datei); gehört weiter dem Aufrufer.</summary>

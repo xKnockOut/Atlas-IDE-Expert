@@ -1,11 +1,13 @@
-﻿unit Atlas.Text.Inflate;
-
-// Entpackt Deflate-Daten (RFC 1951), wie sie in ZIP-Dateien stehen, ohne Bibliothek und ohne Windows (gemeinsam
-// für Server und Plugin). Die RTL von Delphi (System.ZLib) und von Free Pascal (ZStream) unterscheiden sich in
-// Aufbau und Fenstergröße; der Server liest Diagnosepakete (#3636) aber unter beiden Compilern und in der Cloud
-// unter Linux, deshalb liest eine eigene Fassung den Strom. Der Aufbau der Huffman-Tabellen folgt dem
-// Referenzleser puff von Mark Adler: erst die Zahl der Codes je Länge, dann die Symbole nach Länge geordnet.
-// Fehlerhafte oder abgeschnittene Daten und Ausgaben über dem Limit ergeben False, nie eine Ausnahme.
+﻿/// <summary>Entpackt Deflate-Daten (RFC 1951) ohne Bibliothek und ohne Windows, gleich unter Delphi und Free
+/// Pascal.</summary>
+/// <remarks>
+/// Entpackt Deflate-Daten (RFC 1951), wie sie in ZIP-Dateien stehen, ohne Bibliothek und ohne Windows (gemeinsam
+/// für Server und Plugin). Die RTL von Delphi (System.ZLib) und von Free Pascal (ZStream) unterscheiden sich in
+/// Aufbau und Fenstergröße; der Server liest Diagnosepakete (#3636) aber unter beiden Compilern und in der Cloud
+/// unter Linux, deshalb liest eine eigene Fassung den Strom. Der Aufbau der Huffman-Tabellen folgt dem
+/// Referenzleser puff von Mark Adler: erst die Zahl der Codes je Länge, dann die Symbole nach Länge geordnet.
+/// Fehlerhafte oder abgeschnittene Daten und Ausgaben über dem Limit ergeben False, nie eine Ausnahme.</remarks>
+unit Atlas.Text.Inflate;
 
 interface
 

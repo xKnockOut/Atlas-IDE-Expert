@@ -34,6 +34,13 @@ type
     /// <summary>Collect und CheckServer über eine Umsetzung mit festen Antworten.</summary>
     [Test]
     procedure CollectAndCheckServerThroughVcs;
+    /// <summary>#3990: FillRevision/FillChanges ohne Zeile oder Umsetzung lassen die Liste stehen bzw. nennen den
+    /// Grund; Änderungen zählen ohne unversionierte Dateien.</summary>
+    [Test]
+    procedure FillRevisionAndChangesGuardTheRow;
+    /// <summary>#3990: Pfad einer Zeile ohne "./", ohne "/" am Ende, "." ist die Wurzel.</summary>
+    [Test]
+    procedure RowPathIsCleaned;
   end;
 
 implementation
@@ -61,6 +68,9 @@ type
     ExternalsText: string;
     Calls: TArray<string>;
     Commits: Integer;
+    /// <summary>Antwort von Changes (#3990).</summary>
+    ChangeList: TArray<TAtlasVcsChange>;
+    ChangesOutcome: TAtlasVcsOutcome;
     { IAtlasVersionControl }
     function Kind: TAtlasVcsKind;
     function WorkingCopy: TAtlasVcsWorkingCopy;
@@ -139,8 +149,8 @@ end;
 
 function TFakeSvn.Changes(out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
 begin
-  AChanges := nil;
-  Result := TAtlasVcsOutcome.Ok;
+  AChanges := ChangeList;
+  Result := ChangesOutcome;
 end;
 
 function TFakeSvn.FileAt(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
@@ -406,6 +416,57 @@ begin
   mFake.StatusText := '';
   mFake.ExternalsText := '';
   mList := TAtlasVcsWorkingCopyList.Empty;
+end;
+
+procedure TAtlasVcsWorkingCopiesTests.FillRevisionAndChangesGuardTheRow;
+var
+  mFake: TFakeSvn;
+  mVcs: IAtlasVersionControl;
+  mSvn: IAtlasVcsSvnWorkingCopy;
+  mList: TAtlasVcsWorkingCopyList;
+begin
+  mFake := TFakeSvn.Create;
+  mVcs := mFake;
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsSvnWorkingCopy, mSvn));
+  mList := TAtlasVcsWorkingCopyList.Empty;
+  mList.Kind := TAtlasVcsKind.Svn;
+  mList.Rows := [TAtlasVcsWorkingCopyRow.Make(TAtlasVcsWorkingCopyKind.External, Root, 'Packages/Basis')];
+  TAtlasVcsWorkingCopies.FillRevision(mList, 1, mSvn);
+  TAtlasVcsWorkingCopies.FillRevision(mList, -1, mSvn);
+  Assert.AreEqual(0, Integer(Length(mFake.Calls)), 'keine Zeile: nicht fragen');
+  TAtlasVcsWorkingCopies.FillRevision(mList, 0, nil);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mList.Rows[0].Outcome, 'ohne SVN');
+  Assert.IsTrue(mList.Rows[0].Loaded);
+  Assert.AreEqual('', mList.Rows[0].Revision);
+  TAtlasVcsWorkingCopies.FillChanges(mList, 1, mVcs);
+  Assert.AreEqual(-1, mList.Rows[0].Changed, 'keine Zeile');
+  TAtlasVcsWorkingCopies.FillChanges(mList, 0, nil);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.NoWorkingCopy, mList.Rows[0].Outcome);
+  mFake.ChangeList := [Change('A.pas', TAtlasVcsChangeKind.Modified), Change('Neu.pas', TAtlasVcsChangeKind.Untracked),
+    Change('B.pas', TAtlasVcsChangeKind.Added)];
+  mFake.ChangesOutcome := TAtlasVcsOutcome.Ok;
+  TAtlasVcsWorkingCopies.FillChanges(mList, 0, mVcs);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mList.Rows[0].Outcome);
+  Assert.AreEqual(2, mList.Rows[0].Changed, 'ohne unversionierte');
+  mFake.ChangesOutcome := TAtlasVcsOutcome.TimedOut;
+  TAtlasVcsWorkingCopies.FillChanges(mList, 0, mVcs);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.TimedOut, mList.Rows[0].Outcome);
+  Assert.AreEqual(2, mList.Rows[0].Changed, 'Fehler: Zahl bleibt');
+  mFake.ChangeList := nil;
+  mList := TAtlasVcsWorkingCopyList.Empty;
+end;
+
+procedure TAtlasVcsWorkingCopiesTests.RowPathIsCleaned;
+var
+  mRow: TAtlasVcsWorkingCopyRow;
+begin
+  mRow := TAtlasVcsWorkingCopyRow.Make(TAtlasVcsWorkingCopyKind.External, Root, ' ./.\Packages\Basis// ');
+  Assert.AreEqual('Packages/Basis', mRow.Path);
+  Assert.IsTrue(mRow.Folder.EndsWith('Packages' + PathDelim + 'Basis'), mRow.Folder);
+  mRow := TAtlasVcsWorkingCopyRow.Make(TAtlasVcsWorkingCopyKind.Main, Root, '.');
+  Assert.AreEqual('', mRow.Path);
+  Assert.AreEqual(-1, mRow.Changed);
+  Assert.AreEqual(-1, mRow.Incoming);
 end;
 
 initialization

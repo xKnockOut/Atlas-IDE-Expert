@@ -1,24 +1,26 @@
-﻿unit Atlas.Common.Mutation.Contract;
-
-// Contract des Platform-Features Mutation (#1460): kleine, gezielte Fehler
-// (Mutanten) im Quelltext, an denen sich zeigt, ob die DUnitX-Tests eine
-// Stelle wirklich absichern. Bleiben alle Tests grün, „überlebt“ der Mutant.
-// Atlas.Common.Mutation.Generator erzeugt die Mutanten aus dem Syntaxbaum,
-// Atlas.Common.Mutation.Report gibt sie als Liste, JSON oder Patch aus. Bauen
-// und Testen ist Sache des Plugins (bzw. einer CI); hier wird nichts
-// ausgeführt.
-//
-// Operatoren der ersten Ausbaustufe (Kennung für Einstellungen und JSON):
-//   boundary    <  <-> <=,  >  <-> >=
-//   equality    =  <-> <>
-//   logical     and <-> or
-//   not         not entfernen
-//   arithmetic  +  <-> -
-//   increment   + 1 bzw. - 1 entfernen
-//   boolean     True <-> False
-//   number      0 <-> 1
-//   statement   Prozeduraufruf oder Zuweisung entfernen
-//   exit        Exit(x) durch Exit(Default(Ergebnistyp))
+﻿/// <summary>Contract des Platform-Features Mutation (#1460): Mutanten und Operatoren, an denen sich zeigt, ob Tests
+/// eine Stelle absichern.</summary>
+/// <remarks>
+/// Contract des Platform-Features Mutation (#1460): kleine, gezielte Fehler
+/// (Mutanten) im Quelltext, an denen sich zeigt, ob die DUnitX-Tests eine
+/// Stelle wirklich absichern. Bleiben alle Tests grün, „überlebt“ der Mutant.
+/// Atlas.Common.Mutation.Generator erzeugt die Mutanten aus dem Syntaxbaum,
+/// Atlas.Common.Mutation.Report gibt sie als Liste, JSON oder Patch aus. Bauen
+/// und Testen ist Sache des Plugins (bzw. einer CI); hier wird nichts
+/// ausgeführt.
+///
+/// Operatoren der ersten Ausbaustufe (Kennung für Einstellungen und JSON):
+///   boundary    &lt;  &lt;-&gt; &lt;=,  &gt;  &lt;-&gt; &gt;=
+///   equality    =  &lt;-&gt; &lt;&gt;
+///   logical     and &lt;-&gt; or
+///   not         not entfernen
+///   arithmetic  +  &lt;-&gt; -
+///   increment   + 1 bzw. - 1 entfernen
+///   boolean     True &lt;-&gt; False
+///   number      0 &lt;-&gt; 1
+///   statement   Prozeduraufruf oder Zuweisung entfernen
+///   exit        Exit(x) durch Exit(Default(Ergebnistyp))</remarks>
+unit Atlas.Common.Mutation.Contract;
 
 interface
 
@@ -37,6 +39,7 @@ type
   TMutant = record
     /// <summary>Laufende Nummer in der Datei ab 1, in der Reihenfolge des Quelltexts.</summary>
     Id: Integer;
+    /// <summary>Art der Änderung (etwa Vergleich oder Operator getauscht), siehe TMutationOperator.</summary>
     Operator: TMutationOperator;
     /// <summary>Routine mit Rumpf, in der die Stelle steht ("TFoo.Bar"); lokale Routinen mit dem Namen der
     /// äußeren davor ("TFoo.Bar.Lokal").</summary>
@@ -75,6 +78,7 @@ type
     /// "// atlas-ignore: mutation" (auch "// lsp-ignore: mutation").</summary>
     cIgnoreId = 'mutation';
   public
+    /// <summary>Menge aller Mutationsoperatoren.</summary>
     class function AllOperators: TMutationOperators; static;
     /// <summary>Kennung für Einstellungen und JSON, z. B. "boundary".</summary>
     class function OperatorId(AOperator: TMutationOperator): string; static;

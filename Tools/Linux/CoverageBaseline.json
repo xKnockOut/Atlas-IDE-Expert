@@ -2,7 +2,7 @@
   "tolerance": 0.3,
   "total": 90.5,
   "areas": {
-    "Application (Server)": 89.9,
+    "Application (Server)": 90.5,
     "Atlas.Common": 93.3,
     "Atlas.IDE.Analysis": 95.2,
     "Atlas.IDE.Analysis (Hosting)": 92.7,
@@ -26,10 +26,10 @@
     "Atlas.IDE.Editor (IDE)": 98.0,
     "Atlas.IDE.Help": 96.0,
     "Atlas.IDE.Help (Hosting)": 98.0,
-    "Atlas.IDE.Rules": 90.8,
+    "Atlas.IDE.Rules": 96.2,
     "Atlas.IDE.Rules (Hosting)": 98.0,
-    "Atlas.IDE.Search": 92.5,
-    "Atlas.IDE.Search (Hosting)": 91.8,
+    "Atlas.IDE.Search": 95.7,
+    "Atlas.IDE.Search (Hosting)": 98.0,
     "Atlas.IDE.SelfTest": 96.7,
     "Atlas.IDE.SelfTest (Hosting)": 96.0,
     "Atlas.IDE.Tests": 96.2,
@@ -43,8 +43,8 @@
     "Atlas.Linux": 92.4,
     "Atlas.Plugin": 93.7,
     "Atlas.Text": 96.3,
-    "Atlas.ToolsApi": 91.4,
-    "Atlas.VersionControl": 90.8,
+    "Atlas.ToolsApi": 98.0,
+    "Atlas.VersionControl": 94.2,
     "Sonstige": 90.8
   }
 }

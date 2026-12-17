@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Formatting.Outcome;
-
-// Ergebnis des Formatierens ohne Editor (#1358): Zeilenbereiche, Abweichungen je Zeile und das Ergebnis je Datei.
-// Gemeinsame Typen für den Formatierer (Editing.FormatCheck), die Ausgabe der Kommandozeile
-// (Atlas.Common.Formatting.Output) und den Linter des Hosts (Core.Linter.Formatting).
+﻿/// <summary>Gemeinsame Typen für das Ergebnis des Formatierens ohne Editor (#1358): Zeilenbereiche, Abweichungen und
+/// Ergebnis je Datei.</summary>
+/// <remarks>
+/// Ergebnis des Formatierens ohne Editor (#1358): Zeilenbereiche, Abweichungen je Zeile und das Ergebnis je Datei.
+/// Gemeinsame Typen für den Formatierer (Editing.FormatCheck), die Ausgabe der Kommandozeile
+/// (Atlas.Common.Formatting.Output) und den Linter des Hosts (Core.Linter.Formatting).</remarks>
+unit Atlas.Common.Formatting.Outcome;
 
 interface
 
@@ -14,6 +16,7 @@ type
   TFormatLineSpan = record
     First: Integer;
     Last: Integer;
+    /// <summary>Zeilen AFirst bis ALast, 0-basiert und einschließlich.</summary>
     class function Create(AFirst, ALast: Integer): TFormatLineSpan; static;
   end;
 
@@ -21,7 +24,9 @@ type
   TFormatScope = record
     WholeFile: Boolean;
     Spans: TArray<TFormatLineSpan>;
+    /// <summary>Ganze Datei formatieren.</summary>
     class function All: TFormatScope; static;
+    /// <summary>Nur die Zeilen der Bereiche ASpans formatieren; leer = nichts.</summary>
     class function Lines(const ASpans: TArray<TFormatLineSpan>): TFormatScope; static;
   end;
 
@@ -35,6 +40,7 @@ type
     Line: Integer;
     Kind: TFormatDeviationKind;
     Message: string;
+    /// <summary>Abweichung der Art AKind in Zeile ALine des Originals (0-basiert) mit der Meldung AMessage.</summary>
     class function Create(ALine: Integer; AKind: TFormatDeviationKind; const AMessage: string): TFormatDeviation;
       static;
     /// <summary>Kennung für JSON, z. B. "indent".</summary>

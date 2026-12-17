@@ -88,7 +88,8 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.IDE.Designer.Forms.Hosting.ToolLogic,
+  Atlas.Text.AppData;
 
 const
   cKeyPriority = 50;
@@ -276,9 +277,9 @@ end;
 function MemoryPath: string;
 begin
   Result := '';
-  if TAtlasSettingsFiles.GlobalFile(GetEnvironmentVariable('APPDATA')) <> '' then
+  if TAtlasSettingsFiles.GlobalFile(TAppData.Roaming) <> '' then
   begin
-    Result := TPath.Combine(ExtractFilePath(TAtlasSettingsFiles.GlobalFile(GetEnvironmentVariable('APPDATA'))),
+    Result := TPath.Combine(ExtractFilePath(TAtlasSettingsFiles.GlobalFile(TAppData.Roaming)),
       cMemoryFile);
   end;
 end;

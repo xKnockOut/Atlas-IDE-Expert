@@ -1,21 +1,23 @@
-﻿unit Atlas.Text.PascalScan;
-
-// Wörter und Zeichen in Delphi-Quelltext außerhalb von Kommentaren,
-// Compileranweisungen und Zeichenketten finden (gemeinsam für Server und
-// Plugin). Für Stellen, die in kleinen Texten wie Projektdateien nur einzelne
-// Wörter suchen und dafür keinen Lexer haben.
-// Jede Suche läuft nur vorwärts: Ein Kommentar oder eine Anweisung ohne
-// Abschluss reicht bis zum Textende, die Suche endet dann mit „nicht
-// gefunden“; eine einzeilige Zeichenkette ohne Abschluss endet am
-// Zeilenende, gesucht wird in der nächsten Zeile weiter. Ob ein Text solche
-// offenen Stellen hat, sagt IsClosed; wer einen Text umschreiben will, prüft
-// das vorher, weil der Compiler ihn ohnehin nicht übersetzt.
-// Kein Schritt legt Teilkopien des Texts an: Die Arbeit wächst linear mit der
-// Länge, auch bei ganzen Units mit vielen Zeichenketten.
-// Erkannt werden {…}, (*…*), //… bis zum Zeilenende, '…' bis zum nächsten
-// Hochkomma in derselben Zeile ('' darin sind zwei Zeichenketten hintereinander)
-// und mehrzeilige Zeichenketten ab Delphi 12 (''' am Zeilenende bis zum
-// nächsten ''').
+﻿/// <summary>Findet Wörter und Zeichen in Delphi-Quelltext außerhalb von Kommentaren, Compileranweisungen und
+/// Zeichenketten, ohne Lexer.</summary>
+/// <remarks>
+/// Wörter und Zeichen in Delphi-Quelltext außerhalb von Kommentaren,
+/// Compileranweisungen und Zeichenketten finden (gemeinsam für Server und
+/// Plugin). Für Stellen, die in kleinen Texten wie Projektdateien nur einzelne
+/// Wörter suchen und dafür keinen Lexer haben.
+/// Jede Suche läuft nur vorwärts: Ein Kommentar oder eine Anweisung ohne
+/// Abschluss reicht bis zum Textende, die Suche endet dann mit „nicht
+/// gefunden“; eine einzeilige Zeichenkette ohne Abschluss endet am
+/// Zeilenende, gesucht wird in der nächsten Zeile weiter. Ob ein Text solche
+/// offenen Stellen hat, sagt IsClosed; wer einen Text umschreiben will, prüft
+/// das vorher, weil der Compiler ihn ohnehin nicht übersetzt.
+/// Kein Schritt legt Teilkopien des Texts an: Die Arbeit wächst linear mit der
+/// Länge, auch bei ganzen Units mit vielen Zeichenketten.
+/// Erkannt werden {…}, (*…*), //… bis zum Zeilenende, '…' bis zum nächsten
+/// Hochkomma in derselben Zeile ('' darin sind zwei Zeichenketten hintereinander)
+/// und mehrzeilige Zeichenketten ab Delphi 12 (''' am Zeilenende bis zum
+/// nächsten ''').</remarks>
+unit Atlas.Text.PascalScan;
 
 interface
 

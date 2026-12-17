@@ -58,7 +58,8 @@ uses
   System.Classes,
   System.IOUtils,
   System.Generics.Collections,
-  Atlas.Text.Entities;
+  Atlas.Text.Entities,
+  Atlas.Text.AppData;
 
 type
   /// <summary>Knoten des kleinen XML-Baums.</summary>
@@ -738,7 +739,7 @@ end;
 
 class function TAtlasLiveTemplates.Folder(const ABdsVersion: string): string;
 begin
-  Result := GetEnvironmentVariable('APPDATA');
+  Result := TAppData.Roaming;
   if (Result = '') or (ABdsVersion = '') then
   begin
     Exit('');

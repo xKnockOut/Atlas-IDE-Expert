@@ -1,8 +1,11 @@
-﻿unit Atlas.Common.RuntimeFiles.Contract;
-
-// Contract des Platform-Features RuntimeFiles (#573, #3613): Dateien, die ein Programm zur Laufzeit neben sich
-// braucht (Laufzeit-Packages, DLLs), und der Dateizugriff, über den sie ermittelt werden. Die SBOM (#3613) und das
-// Plugin (#573) teilen sich diese Ermittlung; der Dateizugriff kommt vom Host, damit sie ohne Platte testbar bleibt.
+﻿/// <summary>Contract des Platform-Features RuntimeFiles (#573, #3613): Laufzeitdateien eines Programms und der
+/// Dateizugriff dafür.</summary>
+/// <remarks>
+/// Contract des Platform-Features RuntimeFiles (#573, #3613): Dateien, die ein Programm zur Laufzeit neben sich
+/// braucht (Laufzeit-Packages, DLLs), und der Dateizugriff, über den sie ermittelt werden. Die SBOM (#3613) und das
+/// Plugin (#573) teilen sich diese Ermittlung; der Dateizugriff kommt vom Host, damit sie ohne Platte testbar
+/// bleibt.</remarks>
+unit Atlas.Common.RuntimeFiles.Contract;
 
 interface
 
@@ -98,6 +101,7 @@ type
   /// <summary>Dateizugriff für die Ermittlung der Laufzeitdateien; der Host liefert die Umsetzung.</summary>
   IRuntimeFileSystem = interface
     ['{CF7D5EE1-5318-45CD-A58F-00295D08B492}']
+    /// <summary>True, wenn die Datei AFileName (vollständiger Pfad) existiert.</summary>
     function FileExists(const AFileName: string): Boolean;
     /// <summary>Dateien (vollständige Pfade) in AFolder, die AMask erfüllen (z. B. "*.dll"), nach Namen sortiert;
     /// leer, wenn der Ordner fehlt.</summary>

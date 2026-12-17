@@ -1,27 +1,29 @@
-﻿unit Atlas.WinBase.Files;
-
-// Dateien lesen, ohne das atomare Ersetzen zu blockieren, und Dateien atomar
-// ersetzen (gemeinsam für Server und Plugin, TAtlasAtomicReplace; der Server
-// setzt es über Atlas.Windows.Documents.AtomicReplace in TAtomicFile ein).
-// Die RTL teilt beim Lesen nie FILE_SHARE_DELETE:
-// TFile.ReadAllBytes teilt nur Lesen, TFileStream mit fmShareDenyNone Lesen
-// und Schreiben. Solange jemand eine Datei so offen hat, kann ein anderer sie
-// nicht durch ihre neue Fassung ersetzen (settings.json, atlas.json, Units nach
-// dem Umbenennen, Index-Cache). Der Server trägt ReadAllBytes über
-// TWindowsSharedRead in TFileEncoding.Reader ein, das Plugin liest über
-// TAtlasTextFile.ReadAllBytes.
-// Fehler als Ausnahme der RTL (EFOpenError, EReadError) wie bei TFile.ReadAllBytes;
-// Beim Ersetzen bleibt, was der alten Datei gehört (TAtlasAtomicReplace.Keep):
-// Zugriffsrechte (DACL) und Besitzer, die Attribute Versteckt, System und
-// „nicht indizieren“, die Erstellungszeit und benannte Datenströme gehen auf
-// die Nachbardatei über, bevor sie an die Stelle der alten tritt. Eine neue
-// Datei bekäme sonst nur, was der Ordner vererbt. Eine schreibgeschützte Datei
-// und eine mit weiteren Namen (Hardlinks) meldet Keep dem Aufrufer: Die erste
-// bleibt unverändert, die zweite wird an Ort und Stelle geschrieben, weil das
-// Umbenennen die Namen trennte.
-// TryReadAllBytes meldet sie ohne Ausnahme. Wer mit fehlenden oder gesperrten
-// Dateien rechnet (Datendateien von Atlas während eines Builds), nimmt TryReadAllBytes:
-// In der IDE kostet jede Ausnahme Hunderte Millisekunden (exceptiondiag sammelt den Stapel).
+﻿/// <summary>Liest Dateien, ohne das atomare Ersetzen zu blockieren, und ersetzt Dateien atomar (Server und
+/// Plugin).</summary>
+/// <remarks>
+/// Dateien lesen, ohne das atomare Ersetzen zu blockieren, und Dateien atomar
+/// ersetzen (gemeinsam für Server und Plugin, TAtlasAtomicReplace; der Server
+/// setzt es über Atlas.Windows.Documents.AtomicReplace in TAtomicFile ein).
+/// Die RTL teilt beim Lesen nie FILE_SHARE_DELETE:
+/// TFile.ReadAllBytes teilt nur Lesen, TFileStream mit fmShareDenyNone Lesen
+/// und Schreiben. Solange jemand eine Datei so offen hat, kann ein anderer sie
+/// nicht durch ihre neue Fassung ersetzen (settings.json, atlas.json, Units nach
+/// dem Umbenennen, Index-Cache). Der Server trägt ReadAllBytes über
+/// TWindowsSharedRead in TFileEncoding.Reader ein, das Plugin liest über
+/// TAtlasTextFile.ReadAllBytes.
+/// Fehler als Ausnahme der RTL (EFOpenError, EReadError) wie bei TFile.ReadAllBytes;
+/// Beim Ersetzen bleibt, was der alten Datei gehört (TAtlasAtomicReplace.Keep):
+/// Zugriffsrechte (DACL) und Besitzer, die Attribute Versteckt, System und
+/// „nicht indizieren“, die Erstellungszeit und benannte Datenströme gehen auf
+/// die Nachbardatei über, bevor sie an die Stelle der alten tritt. Eine neue
+/// Datei bekäme sonst nur, was der Ordner vererbt. Eine schreibgeschützte Datei
+/// und eine mit weiteren Namen (Hardlinks) meldet Keep dem Aufrufer: Die erste
+/// bleibt unverändert, die zweite wird an Ort und Stelle geschrieben, weil das
+/// Umbenennen die Namen trennte.
+/// TryReadAllBytes meldet sie ohne Ausnahme. Wer mit fehlenden oder gesperrten
+/// Dateien rechnet (Datendateien von Atlas während eines Builds), nimmt TryReadAllBytes:
+/// In der IDE kostet jede Ausnahme Hunderte Millisekunden (exceptiondiag sammelt den Stapel).</remarks>
+unit Atlas.WinBase.Files;
 
 interface
 

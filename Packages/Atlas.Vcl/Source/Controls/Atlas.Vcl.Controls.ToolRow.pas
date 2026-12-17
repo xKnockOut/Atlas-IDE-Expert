@@ -1,16 +1,18 @@
-﻿unit Atlas.Vcl.Controls.ToolRow;
-
-// Umbrechende Kopfleiste über einer Liste oder einem Diagramm: links Auswahlfelder (Reihe, Lauf, Thread,
-// Kästchen), rechts Knöpfe. Mit alLeft/alRight in einem TPanel überlappen beide Gruppen, sobald das Andockfenster
-// schmaler ist als die Summe der Breiten; die Knöpfe rutschen dann unter die Auswahl oder aus dem Bild. Zuerst im
-// Speicherfenster (#858) als TAtlasMemoryBar/TAtlasMemoryBarLayout gelöst, hier allgemein:
-// - TAtlasToolRowLayout.Arrange rechnet (rein, getestet): Passt alles in eine Zeile, stehen die linken Elemente von
-//   links (das erste darf bis AMinFirst schrumpfen) und die rechten rechtsbündig. Sonst fließen die linken von links
-//   in Zeilen, die rechten beginnen eine neue Zeile und brechen ebenso um. Nichts überlappt; Breite <= 0 heißt
-//   verborgen (leeres Rechteck).
-// - TAtlasToolRow ordnet in AlignControls nach dieser Rechnung an und passt die eigene Höhe an die Zeilenzahl an;
-//   das läuft bei Größen- und Sichtbarkeitswechsel (auch über „Leiste anpassen“). Breiten, Zeilenhöhe und Abstand
-//   in 96 dpi, skaliert mit CurrentPPI. Width statt ClientWidth: ClientWidth legt das Fenster an.
+﻿/// <summary>Kopfleiste über einer Liste oder einem Diagramm, die links Auswahlfelder und rechts Knöpfe trägt und bei
+/// schmalem Fenster umbricht statt zu überlappen.</summary>
+/// <remarks>
+/// Umbrechende Kopfleiste über einer Liste oder einem Diagramm: links Auswahlfelder (Reihe, Lauf, Thread,
+/// Kästchen), rechts Knöpfe. Mit alLeft/alRight in einem TPanel überlappen beide Gruppen, sobald das Andockfenster
+/// schmaler ist als die Summe der Breiten; die Knöpfe rutschen dann unter die Auswahl oder aus dem Bild. Zuerst im
+/// Speicherfenster (#858) als TAtlasMemoryBar/TAtlasMemoryBarLayout gelöst, hier allgemein:
+/// - TAtlasToolRowLayout.Arrange rechnet (rein, getestet): Passt alles in eine Zeile, stehen die linken Elemente von
+///   links (das erste darf bis AMinFirst schrumpfen) und die rechten rechtsbündig. Sonst fließen die linken von links
+///   in Zeilen, die rechten beginnen eine neue Zeile und brechen ebenso um. Nichts überlappt; Breite &lt;= 0 heißt
+///   verborgen (leeres Rechteck).
+/// - TAtlasToolRow ordnet in AlignControls nach dieser Rechnung an und passt die eigene Höhe an die Zeilenzahl an;
+///   das läuft bei Größen- und Sichtbarkeitswechsel (auch über „Leiste anpassen“). Breiten, Zeilenhöhe und Abstand
+///   in 96 dpi, skaliert mit CurrentPPI. Width statt ClientWidth: ClientWidth legt das Fenster an.</remarks>
+unit Atlas.Vcl.Controls.ToolRow;
 
 interface
 

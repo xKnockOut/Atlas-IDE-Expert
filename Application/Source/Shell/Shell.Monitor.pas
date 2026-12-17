@@ -24,7 +24,8 @@ uses
   Atlas.Common.Monitor.Settings,
   Atlas.Windows.Monitor.System,
   Core.Bootstrap,
-  Monitor.Hosting.MainForm;
+  Monitor.Hosting.MainForm,
+  Atlas.Text.AppData;
 
 const
   cMutexName = 'Local\AtlasMonitor';
@@ -92,7 +93,7 @@ begin
       Exit;
     end;
     UseLanguage;
-    mSettings := TMonitorSettings.Load(TMonitorSettings.FileIn(GetEnvironmentVariable('APPDATA')));
+    mSettings := TMonitorSettings.Load(TMonitorSettings.FileIn(TAppData.Roaming));
     Application.Initialize;
     Application.MainFormOnTaskBar := True;
     Application.Title := 'Atlas Monitor';

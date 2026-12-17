@@ -1,8 +1,10 @@
-﻿unit Atlas.Vcl.Popup.Tip;
-
-// Kleiner Tooltip im Atlas-Stil (#420): zeigt den vollständigen Text eines
-// gekürzten Eintrags. Ohne Fokus wie alle Atlas-Fenster, eine Zeile in der
-// Editorschrift, höchstens so breit wie der Arbeitsbereich des Monitors.
+﻿/// <summary>Einzeiliger Tooltip im Atlas-Stil (#420), der den vollständigen Text eines gekürzten Eintrags
+/// zeigt.</summary>
+/// <remarks>
+/// Kleiner Tooltip im Atlas-Stil (#420): zeigt den vollständigen Text eines
+/// gekürzten Eintrags. Ohne Fokus wie alle Atlas-Fenster, eine Zeile in der
+/// Editorschrift, höchstens so breit wie der Arbeitsbereich des Monitors.</remarks>
+unit Atlas.Vcl.Popup.Tip;
 
 interface
 
@@ -28,6 +30,7 @@ type
   public
     /// <summary>Zeigt AText mit der linken oberen Ecke an APoint (Bildschirmkoordinaten).</summary>
     procedure ShowText(const AText: string; const APoint: TPoint);
+    /// <summary>Gezeigter Text aus dem letzten ShowText.</summary>
     property Text: string read FText;
   end;
 

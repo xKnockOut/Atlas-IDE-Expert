@@ -35,14 +35,15 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Plugin.Files.DataFile;
+  Atlas.Plugin.Files.DataFile,
+  Atlas.Text.AppData;
 
 const
   cHistoryKind = 'Suchverlauf';
 
 function HistoryFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('APPDATA'), 'Atlas'), 'search-history.json');
+  Result := TPath.Combine(TPath.Combine(TAppData.Roaming, 'Atlas'), 'search-history.json');
 end;
 
 { TAtlasIdeSearchHistories }

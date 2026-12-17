@@ -1,16 +1,18 @@
-﻿unit Atlas.Common.History.ChangedLinesReport;
-
-// Antwort des Serverbefehls atlas/changedLines (#2405): die geänderten Zeilen der Quelltexte eines Arbeitsbereichs
-// gegenüber einer Basis. Die Unit wertet nur Text aus und schreibt die Antwort; git bzw. svn startet die Shell
-// (Core.ChangedLines). Dieselbe Basiswahl braucht die Atlas-Prüfung mit „Nur neuer Code“ (#2374), deshalb heißen die
-// Basen wie die Einstellung problems.newCode.base:
-//   uncommitted   was noch nicht übertragen ist (Arbeitsverzeichnis gegen den letzten Stand)
-//   branch        was seit dem Abzweig vom Hauptzweig dazukam, nicht Übertragenes eingeschlossen
-//   days          was in den letzten problems.newCode.days Tagen dazukam, nicht Übertragenes eingeschlossen
-// Antwort: format, vcs, base, ref (Hauptzweig, HEAD, BASE, Commit oder Datum), substituted (die Basis gab es nicht,
-// z. B. kennt SVN keinen Abzweig; base nennt die, die galt), days (nur bei days), root, files [{uri, whole, spans
-// [[first, last], …]}]. Zeilen sind 0-basiert und einschließlich; ganz neue Dateien sind ein Bereich 0 bis MaxInt
-// (whole). Nur Quelltexte stehen darin: Dateien, zu denen ein Abdeckungsbericht Zeilen hätte.
+﻿/// <summary>Antwort des Serverbefehls atlas/changedLines (#2405): geänderte Zeilen der Quelltexte gegenüber einer
+/// Basis.</summary>
+/// <remarks>
+/// Antwort des Serverbefehls atlas/changedLines (#2405): die geänderten Zeilen der Quelltexte eines Arbeitsbereichs
+/// gegenüber einer Basis. Die Unit wertet nur Text aus und schreibt die Antwort; git bzw. svn startet die Shell
+/// (Core.ChangedLines). Dieselbe Basiswahl braucht die Atlas-Prüfung mit „Nur neuer Code“ (#2374), deshalb heißen die
+/// Basen wie die Einstellung problems.newCode.base:
+///   uncommitted   was noch nicht übertragen ist (Arbeitsverzeichnis gegen den letzten Stand)
+///   branch        was seit dem Abzweig vom Hauptzweig dazukam, nicht Übertragenes eingeschlossen
+///   days          was in den letzten problems.newCode.days Tagen dazukam, nicht Übertragenes eingeschlossen
+/// Antwort: format, vcs, base, ref (Hauptzweig, HEAD, BASE, Commit oder Datum), substituted (die Basis gab es nicht,
+/// z. B. kennt SVN keinen Abzweig; base nennt die, die galt), days (nur bei days), root, files [{uri, whole, spans
+/// [[first, last], …]}]. Zeilen sind 0-basiert und einschließlich; ganz neue Dateien sind ein Bereich 0 bis MaxInt
+/// (whole). Nur Quelltexte stehen darin: Dateien, zu denen ein Abdeckungsbericht Zeilen hätte.</remarks>
+unit Atlas.Common.History.ChangedLinesReport;
 
 interface
 

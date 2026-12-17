@@ -44,7 +44,8 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Build.Target,
   Atlas.IDE.Build.Components.Contract,
-  Atlas.IDE.Build.Components.Hosting.Service;
+  Atlas.IDE.Build.Components.Hosting.Service,
+  Atlas.Text.AppData;
 
 var
   GScope: IAtlasModuleScope;
@@ -82,7 +83,7 @@ function SettingsFileOf(const AProject: string; AGlobal: Boolean): string;
 begin
   if AGlobal then
   begin
-    Result := TAtlasSettingsFiles.GlobalFile(GetEnvironmentVariable('APPDATA'));
+    Result := TAtlasSettingsFiles.GlobalFile(TAppData.Roaming);
   end
   else
   begin

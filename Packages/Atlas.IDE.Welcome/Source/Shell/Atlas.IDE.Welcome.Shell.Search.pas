@@ -83,7 +83,8 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Platform.Results.Commands,
-  Atlas.IDE.Welcome.Shell.IdeLayout;
+  Atlas.IDE.Welcome.Shell.IdeLayout,
+  Atlas.Text.AppData;
 
 type
   TBoxWatch = class(TComponent)
@@ -562,7 +563,7 @@ end;
 
 class function TAtlasIdeWelcomeSearch.CacheRoot: string;
 begin
-  Result := TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas');
+  Result := TPath.Combine(TAppData.Local, 'Atlas');
 end;
 
 end.

@@ -1,32 +1,34 @@
-﻿unit Atlas.Vcl.Controls.EditorBar;
-
-// Gemeinsamer Vorfahr der gezeichneten Editorleisten (#1248): Editorleiste,
-// Statusleiste, Brotkrumen. Was jede von ihnen gleich braucht, steht hier
-// einmal, damit ein Fehler nicht je Kopie behoben werden muss.
-// - Höhe nur nach DPI (BaseHeight bei 96 DPI), nie nach dem Inhalt;
-//   FixedHeight := False gibt die Höhe frei (Editorleiste in der
-//   Brotkrumenzeile).
-// - Farben (SetColors), Fläche und Trennlinie zum Editor (PaintChrome).
-// - Hervorhebung beim Überfahren: Die Leiste fragt PartAt; ändert sich das
-//   Element, setzt sie Hot, Mauszeiger (PartEnabled), Tooltip (PartHint) und
-//   zeichnet neu. Das Verlassen löscht Hot.
-// - Klick erst beim Loslassen über dem Element (#1101): Nur wer auf einem
-//   anderen Element gedrückt hat, bricht ab. Das Verlassen der Leiste
-//   zwischen Drücken und Loslassen bricht nicht ab: In der IDE kommt es bei
-//   jedem Klick (Mausfang, die IDE holt den Fokus in den Editor). Das
-//   Loslassen nach einem Doppelklick ist kein zweiter Klick. PartClicked
-//   meldet den Klick.
-// - Kontextmenü (Rechtsklick, Menütaste): WM_CONTEXTMENU behandelt die
-//   Leiste selbst (ContextMenu); es geht nie an das Editorfenster der IDE
-//   weiter, sonst öffnete sich dessen Menü über der Leiste.
-// - Gesperrt wird eine Leiste nur von außen (die IDE beim Schließen aller
-//   Editoren). OnDisabled meldet das im Moment des Sperrens, über die VCL
-//   (Enabled := False, der Aufrufer steht noch auf dem Stapel) wie an ihr
-//   vorbei (EnableWindow, WM_ENABLE).
-// - DockOrder: Platz unter bzw. über dem Editor, wenn die Leiste neben dem
-//   EditorPanel steht (TAtlasIdeEditorBarDock).
-// Teile sind Ganzzahlen; PartNone heißt keins. Jede Leiste legt fest, was
-// eine Zahl bedeutet.
+﻿/// <summary>Gemeinsamer Vorfahr der gezeichneten Editorleisten (Editorleiste, Statusleiste, Brotkrumen, #1248): Höhe
+/// nach DPI, Farben, Fläche und Zeichnen an einer Stelle.</summary>
+/// <remarks>
+/// Gemeinsamer Vorfahr der gezeichneten Editorleisten (#1248): Editorleiste,
+/// Statusleiste, Brotkrumen. Was jede von ihnen gleich braucht, steht hier
+/// einmal, damit ein Fehler nicht je Kopie behoben werden muss.
+/// - Höhe nur nach DPI (BaseHeight bei 96 DPI), nie nach dem Inhalt;
+///   FixedHeight := False gibt die Höhe frei (Editorleiste in der
+///   Brotkrumenzeile).
+/// - Farben (SetColors), Fläche und Trennlinie zum Editor (PaintChrome).
+/// - Hervorhebung beim Überfahren: Die Leiste fragt PartAt; ändert sich das
+///   Element, setzt sie Hot, Mauszeiger (PartEnabled), Tooltip (PartHint) und
+///   zeichnet neu. Das Verlassen löscht Hot.
+/// - Klick erst beim Loslassen über dem Element (#1101): Nur wer auf einem
+///   anderen Element gedrückt hat, bricht ab. Das Verlassen der Leiste
+///   zwischen Drücken und Loslassen bricht nicht ab: In der IDE kommt es bei
+///   jedem Klick (Mausfang, die IDE holt den Fokus in den Editor). Das
+///   Loslassen nach einem Doppelklick ist kein zweiter Klick. PartClicked
+///   meldet den Klick.
+/// - Kontextmenü (Rechtsklick, Menütaste): WM_CONTEXTMENU behandelt die
+///   Leiste selbst (ContextMenu); es geht nie an das Editorfenster der IDE
+///   weiter, sonst öffnete sich dessen Menü über der Leiste.
+/// - Gesperrt wird eine Leiste nur von außen (die IDE beim Schließen aller
+///   Editoren). OnDisabled meldet das im Moment des Sperrens, über die VCL
+///   (Enabled := False, der Aufrufer steht noch auf dem Stapel) wie an ihr
+///   vorbei (EnableWindow, WM_ENABLE).
+/// - DockOrder: Platz unter bzw. über dem Editor, wenn die Leiste neben dem
+///   EditorPanel steht (TAtlasIdeEditorBarDock).
+/// Teile sind Ganzzahlen; PartNone heißt keins. Jede Leiste legt fest, was
+/// eine Zahl bedeutet.</remarks>
+unit Atlas.Vcl.Controls.EditorBar;
 
 interface
 
@@ -52,14 +54,25 @@ type
     FFixedHeight: Boolean;
     FOnDisabled: TProc<TObject>;
     FDockOrder: Integer;
+    /// <summary>Schaltet die feste Höhe nach DPI ein bzw. aus und setzt Höhe und Grenzen sofort neu; gleicher Wert
+    /// ändert nichts.</summary>
     procedure SetFixedHeight(AValue: Boolean);
+    /// <summary>Mit FixedHeight Höhe und Grenzen auf BarHeight(APPI) festlegen; sonst die Grenzen lösen, damit das
+    /// Elternteil die Höhe bestimmt.</summary>
     procedure FixHeight(APPI: Integer);
+    /// <summary>Maus verlässt die Leiste: Hervorhebung aufheben und HotChanged melden; ein gedrückter Knopf bleibt
+    /// gedrückt, weil die IDE das Verlassen auch mitten im Klick schickt.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    /// <summary>Ruft ContextMenu mit der Stelle (über die Tastatur ein Punkt an der Leiste, sonst die Maus) und dem
+    /// Element darunter; die Nachricht geht nicht an das Editorfenster der IDE weiter.</summary>
     procedure WMContextMenu(var Message: TWMContextMenu); message WM_CONTEXTMENU;
+    /// <summary>Meldet OnDisabled, wenn das Fenster an der VCL vorbei (EnableWindow) gesperrt wird.</summary>
     procedure WMEnable(var Message: TWMEnable); message WM_ENABLE;
   protected
     /// <summary>Höhe bei 96 DPI.</summary>
     class function BaseHeight: Integer; virtual;
+    /// <summary>Rechnet AValue von logischen Pixeln (96 DPI) auf die aktuelle DPI um, nie kleiner als bei 96
+    /// DPI.</summary>
     function Scale(AValue: Integer): Integer;
     /// <summary>Element unter dem Punkt (Client); PartNone = keins.</summary>
     function PartAt(AX, AY: Integer): Integer; virtual;
@@ -87,14 +100,17 @@ type
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
+    /// <summary>Element unter der Maus (Bedeutung bestimmt der Nachfahre); cPartNone (-1) ohne.</summary>
     property Hot: Integer read FHot;
     /// <summary>Höhe nach DPI fest (Vorgabe); False: Höhe vom Elternteil (Align).</summary>
     property FixedHeight: Boolean read FFixedHeight write SetFixedHeight;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Übernimmt die Farben AColors (etwa nach einem Themenwechsel) und zeichnet neu.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Höhe der Leiste bei APPI (eine Zeile).</summary>
     class function BarHeight(APPI: Integer): Integer;
+    /// <summary>Farben, in denen die Leiste zeichnet; aus dem letzten SetColors.</summary>
     property Colors: TAtlasColors read FColors;
     /// <summary>Jemand sperrt die Leiste; gerufen, bevor sie gesperrt ist (VCL) bzw. sobald ihr Fenster gesperrt
     /// ist (EnableWindow).</summary>

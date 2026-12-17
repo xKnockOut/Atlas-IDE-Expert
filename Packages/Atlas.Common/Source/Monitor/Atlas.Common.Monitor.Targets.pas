@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Monitor.Targets;
-
-// Zielliste und gemerkter Stand des Prüffensters von AtlasMonitor (#1900): Ordner, Projekte (.dproj), Gruppen
-// (.groupproj) und einzelne Dateien, je Ziel an/aus, dazu Befehl und Optionen. Als JSON in eine eigene Datei
-// („Liste speichern“/„Liste laden“) und als Abschnitt "check" in monitor.json, damit das Fenster beim nächsten Start
-// so aussieht wie zuletzt. Lesen ist nachsichtig: Unbekanntes wird übergangen.
+﻿/// <summary>Zielliste und gemerkter Stand des Prüffensters von AtlasMonitor (#1900) als JSON-Datei.</summary>
+/// <remarks>
+/// Zielliste und gemerkter Stand des Prüffensters von AtlasMonitor (#1900): Ordner, Projekte (.dproj), Gruppen
+/// (.groupproj) und einzelne Dateien, je Ziel an/aus, dazu Befehl und Optionen. Als JSON in eine eigene Datei
+/// („Liste speichern“/„Liste laden“) und als Abschnitt "check" in monitor.json, damit das Fenster beim nächsten Start
+/// so aussieht wie zuletzt. Lesen ist nachsichtig: Unbekanntes wird übergangen.</remarks>
+unit Atlas.Common.Monitor.Targets;
 
 interface
 
@@ -22,6 +23,7 @@ type
     Enabled: Boolean;
     /// <summary>Art nach der Endung; ohne Endung ein Ordner.</summary>
     function Kind: TMonitorTargetKind;
+    /// <summary>Art (Ordner, Projekt, Projektgruppe, Datei) in der aktuellen Sprache.</summary>
     function KindText: string;
   end;
 
@@ -33,15 +35,20 @@ type
     /// <summary>Hängt APath an (eingeschaltet); False, wenn es schon in der Liste steht (ohne Groß-/Kleinschreibung).
     /// </summary>
     function Add(const APath: string): Boolean;
+    /// <summary>Entfernt das Ziel AIndex; ein Index außerhalb der Liste wird übergangen.</summary>
     procedure Delete(AIndex: Integer);
+    /// <summary>Index des Ziels mit Pfad APath ohne Groß-/Kleinschreibung; -1 ohne.</summary>
     function IndexOf(const APath: string): Integer;
     /// <summary>Pfade der eingeschalteten Ziele in Listenreihenfolge.</summary>
     function EnabledPaths: TArray<string>;
     /// <summary>JSON-Array der Ziele; gehört dem Aufrufer.</summary>
     function ToJson: TJSONArray;
+    /// <summary>Liste aus einem JSON-Array von {"path", "enabled"}; Einträge ohne Objekt, leere und doppelte Pfade
+    /// fallen weg, enabled fehlt = eingeschaltet. Leer bei AArray = nil; AArray bleibt beim Aufrufer.</summary>
     class function FromJson(AArray: TJSONArray): TMonitorTargetList; static;
     /// <summary>Inhalt einer Listendatei: {"targets": [...]}.</summary>
     function ToText: string;
+    /// <summary>Liste aus dem Inhalt einer Listendatei (Gegenstück zu ToText); leer bei ungültigem Text.</summary>
     class function FromText(const AText: string): TMonitorTargetList; static;
   end;
 
@@ -55,6 +62,7 @@ type
     /// <summary>Editor für Doppelklick auf einen Befund, z. B. code -g "%file%:%line%:%column%"; '' = das Programm,
     /// das Windows der Endung zuordnet.</summary>
     Editor: string;
+    /// <summary>Vorgaben: keine Ziele, Befehl Prüfen, leere Optionen und kein eigener Editor.</summary>
     class function Defaults: TMonitorCheckState; static;
     /// <summary>Abschnitt "check" von monitor.json; gehört dem Aufrufer.</summary>
     function ToJson: TJSONObject;

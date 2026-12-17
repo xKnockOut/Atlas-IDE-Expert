@@ -38,6 +38,21 @@ Marks move along while typing.
   - units that are not open come last, dimmed (or shown normally or hidden)
   - optionally the active unit also shows without findings ("No findings")
 
+#### New code only (#2374)
+
+- The switch "◉ New only" next to the scope shows only findings in changed lines, in every scope (file, project, group, single project). A multi-line finding is new if any of its lines changed; all findings of brand-new files are new.
+- "▾" next to it chooses the base (`problems.newCode.base`):
+  - "Uncommitted changes" (`uncommitted`)
+  - "Branch point from the main branch" (`branch`, default): everything since `git merge-base` with `main`, uncommitted changes included; disabled under SVN, which has no branch point
+  - "Last N days" (`days`, N from `problems.newCode.days`)
+- Unsaved changes count as new: for open units the change marks of the editor are added.
+- The status line shows "12 new · 1846 total · Base: branch point from main"; the counters per kind count only the shown findings. The Atlas status bar follows the switch: with "◉" in front of the counters it counts only new findings of the unit.
+- The server determines the changed lines (`atlas/changedLines`, Git or SVN) for the working copy of the file in the top editor, in the background. Atlas asks again after saving, after a commit or branch switch, when the base changes and at least once a minute.
+- Without version control the switch is disabled; its hint says why.
+- A finding in an unchanged line caused by a change elsewhere (such as `unused-uses`) counts as old, as with "Focus on New Code" of SonarQube for IDE.
+
+Settings: `problems.newCode`, `problems.newCode.base`, `problems.newCode.days`
+
 #### Further places of a finding (#2569)
 
 - Some rules report further places that explain a finding:

@@ -1,26 +1,28 @@
-﻿unit Atlas.Vcl.Popup.Window;
-
-// Basis für Popup, Parameter-Hint und Tooltip von Atlas (#410): eigenes,
-// selbst gezeichnetes Fenster, das dem Editor nie den Fokus nimmt. Caret, IME
-// und Undo bleiben so beim Editor.
-//   - WS_POPUP mit WS_EX_NOACTIVATE und WS_EX_TOOLWINDOW, Besitzer ist das
-//     Hauptfenster der IDE; Schatten über CS_DROPSHADOW.
-//   - WM_MOUSEACTIVATE liefert MA_NOACTIVATE: Klicks wählen, ohne zu aktivieren.
-//   - Zeigen über SetWindowPos mit SWP_NOACTIVATE (wie THintWindow), nicht über Visible.
-// Aussehen nach dem Entwurf (#411): Farben aus TAtlasColors, Rahmen in
-// Akzentfarbe. Ohne eigene Farben (Colors) folgt das Fenster bei jedem Zeigen
-// dem Themendienst (TAtlasUiTheme.Colors, in der IDE deren Thema); der globale
-// VCL-Stil ist in der IDE nicht ihr Thema, das Fenster wäre im dunklen Editor
-// hell. Rahmen abgerundete Ecken (ab Windows 11 vom Fenstermanager mit
-// Kantenglättung, sonst über eine Fensterregion). Code (Namen, Signaturen)
-// steht in der Editorschrift (Font), Beschriftungen in der UI-Schrift (UIFont).
-// Maße (#412, #445): alle in logischen Pixeln (96 dpi), umgerechnet mit PPI =
-// DPI des Monitors am Caret mal Zoom des Editors (SetScaling). So wachsen Schrift,
-// Zeilen, Badges und Abstände gemeinsam.
-// Barrierefreiheit (#447): Jedes Fenster ist ein UI-Automation-Element mit
-// Rolle und Name; Announce lässt die Sprachausgabe einen Text vorlesen.
-// Tasten bekommt das Fenster nie; der Editor leitet sie über den Tastatur-Hook
-// weiter (Atlas.IDE).
+﻿/// <summary>Basis für Popup, Parameter-Hint und Tooltip (#410): selbst gezeichnetes Fenster, das dem Editor nie den
+/// Fokus nimmt.</summary>
+/// <remarks>
+/// Basis für Popup, Parameter-Hint und Tooltip von Atlas (#410): eigenes,
+/// selbst gezeichnetes Fenster, das dem Editor nie den Fokus nimmt. Caret, IME
+/// und Undo bleiben so beim Editor.
+///   - WS_POPUP mit WS_EX_NOACTIVATE und WS_EX_TOOLWINDOW, Besitzer ist das
+///     Hauptfenster der IDE; Schatten über CS_DROPSHADOW.
+///   - WM_MOUSEACTIVATE liefert MA_NOACTIVATE: Klicks wählen, ohne zu aktivieren.
+///   - Zeigen über SetWindowPos mit SWP_NOACTIVATE (wie THintWindow), nicht über Visible.
+/// Aussehen nach dem Entwurf (#411): Farben aus TAtlasColors, Rahmen in
+/// Akzentfarbe. Ohne eigene Farben (Colors) folgt das Fenster bei jedem Zeigen
+/// dem Themendienst (TAtlasUiTheme.Colors, in der IDE deren Thema); der globale
+/// VCL-Stil ist in der IDE nicht ihr Thema, das Fenster wäre im dunklen Editor
+/// hell. Rahmen abgerundete Ecken (ab Windows 11 vom Fenstermanager mit
+/// Kantenglättung, sonst über eine Fensterregion). Code (Namen, Signaturen)
+/// steht in der Editorschrift (Font), Beschriftungen in der UI-Schrift (UIFont).
+/// Maße (#412, #445): alle in logischen Pixeln (96 dpi), umgerechnet mit PPI =
+/// DPI des Monitors am Caret mal Zoom des Editors (SetScaling). So wachsen Schrift,
+/// Zeilen, Badges und Abstände gemeinsam.
+/// Barrierefreiheit (#447): Jedes Fenster ist ein UI-Automation-Element mit
+/// Rolle und Name; Announce lässt die Sprachausgabe einen Text vorlesen.
+/// Tasten bekommt das Fenster nie; der Editor leitet sie über den Tastatur-Hook
+/// weiter (Atlas.IDE).</remarks>
+unit Atlas.Vcl.Popup.Window;
 
 interface
 
@@ -72,13 +74,23 @@ type
     FPPI: Integer;
     FAccess: TAccess;
     FGuardFeature: TAtlasFeature;
+    /// <summary>Element für UI Automation, beim ersten Bedarf über CreateAccessible angelegt; nil ohne Rolle
+    /// (SetAccessible) oder ohne Fenster.</summary>
     function Accessible: IAtlasRawElementProvider;
     /// <summary>WM_GETOBJECT, WM_MOUSEACTIVATE (MA_NOACTIVATE) und WM_NCHITTEST (HTCLIENT); False für alle
     /// übrigen Nachrichten.</summary>
     function HandleOwnMessage(var AMessage: TMessage): Boolean;
+    /// <summary>Neue Editorschrift: UIFont folgt in Größe und Zeichensatz, in der Schriftart der IDE-Meldungen und
+    /// etwas kleiner.</summary>
     procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    /// <summary>Setzt eigene Farben (das Fenster folgt dann nicht mehr dem Themendienst) und die Rahmenfarbe auf deren
+    /// Akzent; zeichnet neu.</summary>
     procedure SetColors(const AValue: TAtlasColors);
+    /// <summary>Setzt die Rahmenfarbe, auch beim Fenstermanager, und zeichnet neu; gleiche Farbe ändert
+    /// nichts.</summary>
     procedure SetBorderColor(AValue: TAtlasColor);
+    /// <summary>Runde Ecken anwenden: ab Windows 11 Rahmenfarbe beim Fenstermanager, sonst eine Fensterregion in der
+    /// aktuellen Größe. Ohne Fenster oder bevor die Art feststeht, nichts.</summary>
     procedure UpdateCorners;
   protected
     procedure CreateParams(var Params: TCreateParams); override;
@@ -113,10 +125,15 @@ type
     destructor Destroy; override;
     /// <summary>Zeigt das Fenster ohne Aktivierung an ABounds (Bildschirmkoordinaten).</summary>
     procedure ShowAt(const ABounds: TRect);
+    /// <summary>Blendet das Fenster ohne Aktivierungswechsel aus, falls es sichtbar ist, und vergisst die letzte
+    /// Ansage; das Fenster bleibt bestehen.</summary>
     procedure HidePopup;
+    /// <summary>True, wenn das Fenster besteht und sichtbar ist.</summary>
     function IsShown: Boolean;
     /// <summary>Arbeitsbereich des Monitors, auf dem APoint liegt.</summary>
     class function WorkAreaAt(const APoint: TPoint): TRect; static;
+    /// <summary>Farben des Fensters; gesetzt bleiben sie fest, ungesetzt folgen sie beim Zeigen dem
+    /// Themendienst.</summary>
     property Colors: TAtlasColors read FLook.Colors write SetColors;
     /// <summary>Rahmenfarbe; Standard Akzent, im Fehlerzustand des Hints Fehlerfarbe.</summary>
     property BorderColor: TAtlasColor read FLook.Border write SetBorderColor;
@@ -154,11 +171,13 @@ type
     /// <summary>Flächen der Zeilen, beim Anordnen gefüllt; leer ohne Zeilenliste.</summary>
     FRowRects: TArray<TRect>;
   public
+    /// <summary>Blendet die Auswahl aus, ohne OnCancel zu melden (etwa nach einer Wahl).</summary>
     procedure Dismiss;
     /// <summary>Ausblenden und OnCancel melden.</summary>
     procedure Cancel;
     /// <summary>Fläche der Zeile AIndex; leer, wenn es sie nicht gibt.</summary>
     function RowRect(AIndex: Integer): TRect;
+    /// <summary>Gerufen von Cancel, nachdem die Auswahl ausgeblendet ist; nil = keine Reaktion.</summary>
     property OnCancel: TProc read FOnCancel write FOnCancel;
   end;
 

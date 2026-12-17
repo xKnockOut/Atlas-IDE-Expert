@@ -167,7 +167,7 @@ type
     /// <summary>Unterordner von %LOCALAPPDATA%\Atlas.</summary>
     cFolderName = 'Notes';
   public
-    /// <summary>%LOCALAPPDATA%\Atlas\Notes; '' ohne LOCALAPPDATA.</summary>
+    /// <summary>%LOCALAPPDATA%\Atlas\Notes; ohne LOCALAPPDATA unter TAppData.Local (immer absolut).</summary>
     class function DefaultFolder: string; static;
     /// <summary>AFolder\&lt;schlüssel&gt;.json; Schlüssel wie TAtlasProjectSummaries.KeyOf.</summary>
     class function FileFor(const AFolder, AProject: string): string; static;
@@ -202,7 +202,8 @@ uses
   Atlas.IDE.Bookmarks.Marks.Ids,
   Atlas.IDE.Bookmarks.Marks.NoteRemind,
   Atlas.Text.Json,
-  Atlas.Text.Uris;
+  Atlas.Text.Uris,
+  Atlas.Text.AppData;
 
 const
   // Bekannte Felder; alles andere bleibt beim Schreiben erhalten.
@@ -792,7 +793,7 @@ var
   mBase: string;
 begin
   Result := '';
-  mBase := GetEnvironmentVariable('LOCALAPPDATA');
+  mBase := TAppData.Local;
   if mBase <> '' then
   begin
     Result := IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(mBase) + 'Atlas') + cFolderName;

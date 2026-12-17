@@ -1,23 +1,25 @@
-﻿unit Atlas.ToolsApi.EditorBars.Dock;
-
-// Leisten neben dem Editor-Bereich statt darin (Designer-Leisten unten im
-// Formular überlagert): Im Formular-Designer reicht die Designfläche samt
-// Bildlaufleisten über das ganze Eltern-Steuerelement des Editors
-// („EditorPanel“), unabhängig von Leisten, die darin am Rand ausgerichtet
-// sind. Leisten unten (Brotkrumenleiste der Datenbindung, Statusleiste)
-// lagen deshalb unter der Bildlaufleiste, Text war abgeschnitten und
-// überzeichnet. Die Designer-Leiste oben steht aus demselben Grund daneben.
-// Stehen die Leisten eine Ebene höher neben dem EditorPanel, wird das
-// EditorPanel selbst kleiner, und Editor wie Designer passen hinein, wie die
-// IDE sie auch darin anordnet.
-// - Place (über DockTop bzw. DockBottom des Leisten-Hosts) hängt eine Leiste
-//   (TAtlasEditorBar mit DockOrder) oben bzw. unten neben das EditorPanel und
-//   stellt alle Leisten dort in DockOrder direkt an das EditorPanel, vor die
-//   Steuerelemente der IDE (Reiter oben, Statuszeile unten). Die
-//   Reihenfolge rechnet TAtlasBarDock; stimmt sie schon, ändert
-//   Place nichts (läuft bei jedem Takt).
-// - Ohne Elternteil des EditorPanels bleibt die Leiste im EditorPanel.
-// Nur im Hauptthread.
+﻿/// <summary>Hängt Leisten neben den Editor-Bereich statt hinein, damit der Formular-Designer sie nicht
+/// überlagert.</summary>
+/// <remarks>
+/// Leisten neben dem Editor-Bereich statt darin (Designer-Leisten unten im
+/// Formular überlagert): Im Formular-Designer reicht die Designfläche samt
+/// Bildlaufleisten über das ganze Eltern-Steuerelement des Editors
+/// („EditorPanel“), unabhängig von Leisten, die darin am Rand ausgerichtet
+/// sind. Leisten unten (Brotkrumenleiste der Datenbindung, Statusleiste)
+/// lagen deshalb unter der Bildlaufleiste, Text war abgeschnitten und
+/// überzeichnet. Die Designer-Leiste oben steht aus demselben Grund daneben.
+/// Stehen die Leisten eine Ebene höher neben dem EditorPanel, wird das
+/// EditorPanel selbst kleiner, und Editor wie Designer passen hinein, wie die
+/// IDE sie auch darin anordnet.
+/// - Place (über DockTop bzw. DockBottom des Leisten-Hosts) hängt eine Leiste
+///   (TAtlasEditorBar mit DockOrder) oben bzw. unten neben das EditorPanel und
+///   stellt alle Leisten dort in DockOrder direkt an das EditorPanel, vor die
+///   Steuerelemente der IDE (Reiter oben, Statuszeile unten). Die
+///   Reihenfolge rechnet TAtlasBarDock; stimmt sie schon, ändert
+///   Place nichts (läuft bei jedem Takt).
+/// - Ohne Elternteil des EditorPanels bleibt die Leiste im EditorPanel.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.EditorBars.Dock;
 
 interface
 

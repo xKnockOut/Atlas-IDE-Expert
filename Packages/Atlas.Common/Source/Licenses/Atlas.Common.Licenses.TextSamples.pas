@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Licenses.TextSamples;
-
-// Erzeugt von Tools/Update-LicenseData.ps1 aus Tests/Data/Licenses (#3614); nicht von Hand ändern.
-// Fingerabdrücke der Lizenztexte für Atlas.Common.Licenses.TextMatch: Zahl der Wörter und Stichproben-Hashes (5 Wörter
-// je Hash, FNV-1a), die Stichproben aller Lizenzen hintereinander in cLicenseSamples.
+﻿/// <summary>Fingerabdrücke der bekannten Lizenztexte für Atlas.Common.Licenses.TextMatch (#3614), erzeugt von
+/// Tools/Update-LicenseData.ps1.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-LicenseData.ps1 aus Tests/Data/Licenses (#3614); nicht von Hand ändern.
+/// Fingerabdrücke der Lizenztexte für Atlas.Common.Licenses.TextMatch: Zahl der Wörter und Stichproben-Hashes (5 Wörter
+/// je Hash, FNV-1a), die Stichproben aller Lizenzen hintereinander in cLicenseSamples.</remarks>
+unit Atlas.Common.Licenses.TextSamples;
 
 interface
 
