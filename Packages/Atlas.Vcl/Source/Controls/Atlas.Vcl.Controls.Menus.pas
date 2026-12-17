@@ -1,9 +1,11 @@
-﻿unit Atlas.Vcl.Controls.Menus;
-
-// Einträge in Kontext- und Aufklappmenüs der Atlas-Fenster anlegen: Beschriftung, Tag und Klick in einem Aufruf.
-// Der Eintrag gehört dem Menü bzw. dem angegebenen Besitzer und wird mit ihm freigegeben.
-// Jeder Eintrag ist ein TAtlasCommandMenuItem: Sein Klick läuft als Befehl des Benutzers
-// (TAtlasCommandScope), ein Fehler darin steht also sofort in der Meldungsansicht statt nur im Protokoll.
+﻿/// <summary>Legt Einträge in Kontext- und Aufklappmenüs der Atlas-Fenster mit Beschriftung, Tag und abgesichertem Klick
+/// in einem Aufruf an.</summary>
+/// <remarks>
+/// Einträge in Kontext- und Aufklappmenüs der Atlas-Fenster anlegen: Beschriftung, Tag und Klick in einem Aufruf.
+/// Der Eintrag gehört dem Menü bzw. dem angegebenen Besitzer und wird mit ihm freigegeben.
+/// Jeder Eintrag ist ein TAtlasCommandMenuItem: Sein Klick läuft als Befehl des Benutzers
+/// (TAtlasCommandScope), ein Fehler darin steht also sofort in der Meldungsansicht statt nur im Protokoll.</remarks>
+unit Atlas.Vcl.Controls.Menus;
 
 interface
 

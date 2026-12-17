@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Http.Contract;
-
-// Platform-Feature Http (#2429), Contract: Sockets für den kleinen HTTP-Server (Atlas.Common.Http.Server). Die
-// Plattformen setzen sie um (Atlas.Windows.Http.Adapters.Listener, Atlas.Linux.Http.Adapters.Listener) und binden
-// nur an 127.0.0.1; die Shell reicht sie als THttpListenerFactory weiter.
+﻿/// <summary>Contract des Platform-Features Http (#2429): Sockets des kleinen HTTP-Servers, die die Plattformen nur an
+/// 127.0.0.1 binden.</summary>
+/// <remarks>
+/// Platform-Feature Http (#2429), Contract: Sockets für den kleinen HTTP-Server (Atlas.Common.Http.Server). Die
+/// Plattformen setzen sie um (Atlas.Windows.Http.Adapters.Listener, Atlas.Linux.Http.Adapters.Listener) und binden
+/// nur an 127.0.0.1; die Shell reicht sie als THttpListenerFactory weiter.</remarks>
+unit Atlas.Common.Http.Contract;
 
 interface
 

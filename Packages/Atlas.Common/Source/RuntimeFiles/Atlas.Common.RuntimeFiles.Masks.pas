@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.RuntimeFiles.Masks;
-
-// Dateimasken für das Auflisten von Ordnern (#3613): "*.dll", "LICENSE*", "?.txt". Ohne Beachtung der
-// Groß- und Kleinschreibung, auf jedem Betriebssystem gleich (die Masken der Betriebssysteme unterscheiden sich).
+﻿/// <summary>Dateimasken wie „*.dll“ ohne Groß-/Kleinschreibung, auf jedem Betriebssystem gleich (#3613).</summary>
+/// <remarks>
+/// Dateimasken für das Auflisten von Ordnern (#3613): "*.dll", "LICENSE*", "?.txt". Ohne Beachtung der
+/// Groß- und Kleinschreibung, auf jedem Betriebssystem gleich (die Masken der Betriebssysteme unterscheiden
+/// sich).</remarks>
+unit Atlas.Common.RuntimeFiles.Masks;
 
 interface
 

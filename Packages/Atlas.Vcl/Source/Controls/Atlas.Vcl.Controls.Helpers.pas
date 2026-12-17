@@ -1,18 +1,20 @@
-﻿unit Atlas.Vcl.Controls.Helpers;
-
-// Kleine Bausteine selbst gebauter Steuerelemente, gemeinsam für Base und Module (Willkommensseite, Tracker,
-// Statusfeld, Gliederung):
-// - WindowOrPending: Kacheln und Bereiche füllen sich erst mit Fenster (Text messen); ohne merken sie sich, dass
-//   die Aktualisierung nachzuholen ist.
-// - ClearHot: Hervorhebung beim Verlassen mit der Maus löschen und nur dann neu zeichnen.
-// - SuppressBeep: Enter und Esc in einem Eingabefeld ohne Signalton von Windows.
-// - Remeasure: Inhaltshöhe nach einer neuen Breite neu rechnen und eine Änderung melden.
-// - KeyHandled: CN_KEYDOWN/CN_SYSKEYDOWN an eine eigene Tastenbehandlung geben, bevor die VCL sie verteilt.
-// - NewHiddenSheet: Reiterseite ohne sichtbaren Reiter einhängen (ein sichtbarer braucht das Fenster).
-// - CanFocusNow: Fokus jetzt möglich, auch am Formular. CanFocus prüft das Formular selbst nicht, SetFocus wirft
-//   dann EInvalidOperation („kann nicht fokussiert werden“), etwa wenn die IDE ihr Hauptfenster beim Start eines
-//   Programms sperrt.
-// - ForgetRemoved: Feld in Notification vergessen, wenn die gemerkte Komponente freigegeben wird.
+﻿/// <summary>Kleine gemeinsame Bausteine selbst gebauter Steuerelemente für Base und Module (Aktualisierung erst mit
+/// Fenster, Textmaße, Hilfen beim Zeichnen).</summary>
+/// <remarks>
+/// Kleine Bausteine selbst gebauter Steuerelemente, gemeinsam für Base und Module (Willkommensseite, Tracker,
+/// Statusfeld, Gliederung):
+/// - WindowOrPending: Kacheln und Bereiche füllen sich erst mit Fenster (Text messen); ohne merken sie sich, dass
+///   die Aktualisierung nachzuholen ist.
+/// - ClearHot: Hervorhebung beim Verlassen mit der Maus löschen und nur dann neu zeichnen.
+/// - SuppressBeep: Enter und Esc in einem Eingabefeld ohne Signalton von Windows.
+/// - Remeasure: Inhaltshöhe nach einer neuen Breite neu rechnen und eine Änderung melden.
+/// - KeyHandled: CN_KEYDOWN/CN_SYSKEYDOWN an eine eigene Tastenbehandlung geben, bevor die VCL sie verteilt.
+/// - NewHiddenSheet: Reiterseite ohne sichtbaren Reiter einhängen (ein sichtbarer braucht das Fenster).
+/// - CanFocusNow: Fokus jetzt möglich, auch am Formular. CanFocus prüft das Formular selbst nicht, SetFocus wirft
+///   dann EInvalidOperation („kann nicht fokussiert werden“), etwa wenn die IDE ihr Hauptfenster beim Start eines
+///   Programms sperrt.
+/// - ForgetRemoved: Feld in Notification vergessen, wenn die gemerkte Komponente freigegeben wird.</remarks>
+unit Atlas.Vcl.Controls.Helpers;
 
 interface
 

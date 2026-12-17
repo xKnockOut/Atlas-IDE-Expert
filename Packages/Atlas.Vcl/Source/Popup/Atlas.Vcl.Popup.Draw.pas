@@ -1,9 +1,11 @@
-﻿unit Atlas.Vcl.Popup.Draw;
-
-// Gemeinsame Zeichenbausteine der Popups: Farbumwandlung, Maße der
-// Chips und Tags (einheitlich Innenabstand 12, Radius 4 in logischen Pixeln),
-// Daumen der Scrollleisten (Muted über Fläche, AtlasMixThumb) und Trennlinie.
-// Bisher hatte jedes Fenster eigene Kopien mit leicht abweichenden Werten.
+﻿/// <summary>Gemeinsame Zeichenbausteine der Popups: Farbumwandlung, Maße der Chips und Tags, Daumen der Scrollleisten
+/// und Trennlinie.</summary>
+/// <remarks>
+/// Gemeinsame Zeichenbausteine der Popups: Farbumwandlung, Maße der
+/// Chips und Tags (einheitlich Innenabstand 12, Radius 4 in logischen Pixeln),
+/// Daumen der Scrollleisten (Muted über Fläche, AtlasMixThumb) und Trennlinie.
+/// Bisher hatte jedes Fenster eigene Kopien mit leicht abweichenden Werten.</remarks>
+unit Atlas.Vcl.Popup.Draw;
 
 interface
 

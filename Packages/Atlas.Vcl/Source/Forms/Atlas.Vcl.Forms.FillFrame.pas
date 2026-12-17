@@ -1,8 +1,11 @@
-﻿unit Atlas.Vcl.Forms.FillFrame;
-
-// Frame, das seine Listen, Bäume und Listenansichten erst mit Fenster füllt: Deren Einträge brauchen ein Fenster
-// (Items, HandleNeeded). Ein neuer Stand füllt sofort, wenn das Fenster besteht, sonst beim Anlegen des Fensters
-// (CreateWnd); so geht kein Stand verloren, solange ein Reiter oder ein andockbares Fenster noch nicht gezeigt wurde.
+﻿/// <summary>Frame, das seine Listen und Bäume erst füllt, wenn ein Fenster besteht, und dabei keinen Stand
+/// verliert.</summary>
+/// <remarks>
+/// Frame, das seine Listen, Bäume und Listenansichten erst mit Fenster füllt: Deren Einträge brauchen ein Fenster
+/// (Items, HandleNeeded). Ein neuer Stand füllt sofort, wenn das Fenster besteht, sonst beim Anlegen des Fensters
+/// (CreateWnd); so geht kein Stand verloren, solange ein Reiter oder ein andockbares Fenster noch nicht gezeigt
+/// wurde.</remarks>
+unit Atlas.Vcl.Forms.FillFrame;
 
 interface
 

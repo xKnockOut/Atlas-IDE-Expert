@@ -1,17 +1,20 @@
-﻿unit Atlas.Common.Licenses.TextMatch;
-
-// Erkennt die SPDX-Kennung eines Lizenztexts (#3614), ohne zu raten. Der Text wird normalisiert (Wörter aus a-z und
-// 0-9 in Kleinschreibung; Zeilen mit dem Copyright-Vermerk entfallen) und mit den Fingerabdrücken der bekannten
-// Lizenzen verglichen (Atlas.Common.Licenses.TextSamples, erzeugt von Tools/Update-LicenseData.ps1 aus
-// Tests/Data/Licenses):
-//   - Fingerabdruck: Zahl der Wörter und Hashes von 5-Wort-Folgen, an gleichmäßig verteilten Stellen genommen (bei
-//     Texten unter 300 Wörtern alle Folgen).
-//   - Treffer: mindestens 90 % der Stichproben kommen im Text vor und der Text ist höchstens 12 % kürzer (Anhang oder
-//     Vorspann fehlen) und höchstens 2 % (mindestens 6 Wörter) länger als die Lizenz (ein Zusatz wie eine Ausnahme fällt auf). Bei den
-//     kurzen Lizenzen (alle Folgen als Stichprobe) darf außerdem höchstens jede zwölfte Folge des Textes
-//     fremd sein. Das fängt andere Zeilenumbrüche, Copyright-Zeilen und Kopfzeilen ab, aber keinen Text mit
-//     zusätzlichen Bedingungen oder eine andere Lizenz mit ähnlichem Anfang: Dann gibt es keine Kennung.
-// Ein Lizenztext sagt nicht, ob "or later" gilt; die Kennungen der GNU-Lizenzen sind deshalb die -only-Fassungen.
+﻿/// <summary>Erkennt die SPDX-Kennung eines Lizenztexts über Fingerabdrücke, ohne zu raten (#3614).</summary>
+/// <remarks>
+/// Erkennt die SPDX-Kennung eines Lizenztexts (#3614), ohne zu raten. Der Text wird normalisiert (Wörter aus a-z und
+/// 0-9 in Kleinschreibung; Zeilen mit dem Copyright-Vermerk entfallen) und mit den Fingerabdrücken der bekannten
+/// Lizenzen verglichen (Atlas.Common.Licenses.TextSamples, erzeugt von Tools/Update-LicenseData.ps1 aus
+/// Tests/Data/Licenses):
+///   - Fingerabdruck: Zahl der Wörter und Hashes von 5-Wort-Folgen, an gleichmäßig verteilten Stellen genommen (bei
+///     Texten unter 300 Wörtern alle Folgen).
+///   - Treffer: mindestens 90 % der Stichproben kommen im Text vor und der Text ist höchstens 12 % kürzer (Anhang oder
+///     Vorspann fehlen) und höchstens 2 % (mindestens 6 Wörter) länger als die Lizenz (ein Zusatz wie eine Ausnahme
+///     fällt auf). Bei den
+///     kurzen Lizenzen (alle Folgen als Stichprobe) darf außerdem höchstens jede zwölfte Folge des Textes
+///     fremd sein. Das fängt andere Zeilenumbrüche, Copyright-Zeilen und Kopfzeilen ab, aber keinen Text mit
+///     zusätzlichen Bedingungen oder eine andere Lizenz mit ähnlichem Anfang: Dann gibt es keine Kennung.
+/// Ein Lizenztext sagt nicht, ob "or later" gilt; die Kennungen der GNU-Lizenzen sind deshalb die
+/// -only-Fassungen.</remarks>
+unit Atlas.Common.Licenses.TextMatch;
 
 interface
 
@@ -239,8 +242,8 @@ begin
   end;
 end;
 
-/// <summary>Ist der Text höchstens 12 % kürzer und höchstens 2 % (mindestens 6 Wörter) länger als die Lizenz? Die Texte der Lizenzen sind
-/// die vollständigen mit Anhang; ein Zusatz (Ausnahme, Bedingung) macht den Text länger.</summary>
+/// <summary>Ist der Text höchstens 12 % kürzer und höchstens 2 % (mindestens 6 Wörter) länger als die Lizenz? Die Texte
+/// der Lizenzen sind die vollständigen mit Anhang; ein Zusatz (Ausnahme, Bedingung) macht den Text länger.</summary>
 function SimilarLength(AWords, AReference: Integer): Boolean;
 begin
   Result := (AWords * 100 >= AReference * 88) and (AWords <= AReference + Max(AReference div 50, cTitleWords));

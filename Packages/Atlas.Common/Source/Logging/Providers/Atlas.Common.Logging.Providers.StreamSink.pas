@@ -1,7 +1,8 @@
-﻿unit Atlas.Common.Logging.Providers.StreamSink;
-
-// Senke, die Logeinträge zeilenweise als UTF-8 in einen Stream schreibt,
-// z. B. in eine Logdatei oder auf stderr.
+﻿/// <summary>Senke, die Logeinträge zeilenweise als UTF-8 in einen Stream schreibt (Logdatei, stderr).</summary>
+/// <remarks>
+/// Senke, die Logeinträge zeilenweise als UTF-8 in einen Stream schreibt,
+/// z. B. in eine Logdatei oder auf stderr.</remarks>
+unit Atlas.Common.Logging.Providers.StreamSink;
 
 interface
 
@@ -17,6 +18,7 @@ type
     FStream: TStream;
     FOwnsStream: Boolean;
   public
+    /// <summary>Senke auf AStream; mit AOwnsStream gibt die Senke den Stream mit sich frei.</summary>
     constructor Create(AStream: TStream; AOwnsStream: Boolean);
     destructor Destroy; override;
     /// <summary>Senke auf eine Logdatei; eine vorhandene Datei wird fortgeschrieben. Mit
@@ -29,6 +31,7 @@ type
     /// <summary>Wie oben ohne Ausweichnamen (AFallbackTag = '').</summary>
     class function CreateForFile(const AFileName: string): TStreamLogSink; overload; static;
     { ILogSink }
+    /// <inheritdoc/>
     procedure Write(const AEntry: TLogEntry);
   end;
 

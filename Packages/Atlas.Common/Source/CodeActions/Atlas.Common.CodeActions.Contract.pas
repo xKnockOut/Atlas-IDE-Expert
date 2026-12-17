@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.CodeActions.Contract;
-
-// Contract des Platform-Features CodeActions: Code-Aktionen als reine Werte (Titel, Art, Edits, Befehl) und die
-// Arten und Client-Befehle, die Code-Aktionen tragen. Refactorings und Prüfregeln erzeugen sie, Sprachserver, MCP
-// und Schnellbefehle reichen sie weiter; keiner von ihnen muss dafür die Erzeuger einbinden.
+﻿/// <summary>Contract des Platform-Features CodeActions: Code-Aktionen als reine Werte (Titel, Art, Edits, Befehl) samt
+/// Arten und Client-Befehlen.</summary>
+/// <remarks>
+/// Contract des Platform-Features CodeActions: Code-Aktionen als reine Werte (Titel, Art, Edits, Befehl) und die
+/// Arten und Client-Befehle, die Code-Aktionen tragen. Refactorings und Prüfregeln erzeugen sie, Sprachserver, MCP
+/// und Schnellbefehle reichen sie weiter; keiner von ihnen muss dafür die Erzeuger einbinden.</remarks>
+unit Atlas.Common.CodeActions.Contract;
 
 interface
 
@@ -56,6 +58,7 @@ type
     Title: string;
     /// <summary>Stelle im Dokument, die der Teil ändert.</summary>
     Range: TTextRange;
+    /// <summary>Abwählbarer Teil mit Titel ATitle, der die Stelle ARange im Dokument ändert.</summary>
     class function Create(const ATitle: string; const ARange: TTextRange): TCodeActionChoice; static;
   end;
 

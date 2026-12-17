@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Monitor.Commands;
-
-// Befehle des Prüffensters von AtlasMonitor (#1900): die zentrale Liste aller Kommandozeilenbefehle von AtlasServer,
-// die das Fenster anbietet, mit Namen in Deutsch und Englisch, Art des Ergebnisses (Befunde, Text, HTML-Seite) und
-// dem Aufbau des Aufrufs je Ziel. Der Aufruf schreibt immer in eine Datei (--output bzw. Berichtsdatei), damit der
-// Monitor stdout nicht lesen muss. „Aufruf kopieren“ zeigt denselben Aufruf ohne die Ausgabedatei für die CI.
-// Ein Test vergleicht die Schalter hier mit denen der Befehlszeile des Servers, damit neue Befehle nachgezogen
-// werden (Covered + Skipped = alle).
+﻿/// <summary>Befehle des Prüffensters von AtlasMonitor (#1900): Liste der angebotenen Kommandozeilenbefehle mit Namen,
+/// Ergebnisart und Optionen.</summary>
+/// <remarks>
+/// Befehle des Prüffensters von AtlasMonitor (#1900): die zentrale Liste aller Kommandozeilenbefehle von AtlasServer,
+/// die das Fenster anbietet, mit Namen in Deutsch und Englisch, Art des Ergebnisses (Befunde, Text, HTML-Seite) und
+/// dem Aufbau des Aufrufs je Ziel. Der Aufruf schreibt immer in eine Datei (--output bzw. Berichtsdatei), damit der
+/// Monitor stdout nicht lesen muss. „Aufruf kopieren“ zeigt denselben Aufruf ohne die Ausgabedatei für die CI.
+/// Ein Test vergleicht die Schalter hier mit denen der Befehlszeile des Servers, damit neue Befehle nachgezogen
+/// werden (Covered + Skipped = alle).</remarks>
+unit Atlas.Common.Monitor.Commands;
 
 interface
 
@@ -61,6 +63,8 @@ type
   public
     /// <summary>Name im Fenster, z. B. „Prüfen“.</summary>
     class function Text(ACommand: TMonitorCommand): string; static;
+    /// <summary>Art der Ausgabe: Befundliste für Prüfen, HTML für Architektur, Architekturvergleich und Hotspots, sonst
+    /// Text.</summary>
     class function OutputKind(ACommand: TMonitorCommand): TMonitorOutputKind; static;
     /// <summary>Braucht der Befehl ein Ziel (Ordner, Projekt, Gruppe, Datei)? Nur --replay nicht.</summary>
     class function NeedsTarget(ACommand: TMonitorCommand): Boolean; static;

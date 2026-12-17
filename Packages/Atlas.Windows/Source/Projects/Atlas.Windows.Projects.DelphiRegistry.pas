@@ -1,8 +1,10 @@
-﻿unit Atlas.Windows.Projects.DelphiRegistry;
-
-// Delphi-Installationen in der Registry: installierte Versionen (HKCU\Software\Embarcadero\BDS\<Version>) und
-// Installationsordner (RootDir unter HKLM in beiden Ansichten, sonst HKCU). Gemeinsame Grundlage der Bibliothekspfade
-// (Atlas.Windows.Projects.Adapters.DelphiInstallation) und des Updates (Known Packages, Bauen aus dem Quelltext).
+﻿/// <summary>Installierte Delphi-Versionen und ihre Installationsordner aus der Registry.</summary>
+/// <remarks>
+/// Delphi-Installationen in der Registry: installierte Versionen (HKCU\Software\Embarcadero\BDS\&lt;Version&gt;) und
+/// Installationsordner (RootDir unter HKLM in beiden Ansichten, sonst HKCU). Gemeinsame Grundlage der Bibliothekspfade
+/// (Atlas.Windows.Projects.Adapters.DelphiInstallation) und des Updates (Known Packages, Bauen aus dem
+/// Quelltext).</remarks>
+unit Atlas.Windows.Projects.DelphiRegistry;
 
 interface
 

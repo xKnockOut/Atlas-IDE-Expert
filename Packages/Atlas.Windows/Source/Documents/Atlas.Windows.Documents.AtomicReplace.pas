@@ -1,14 +1,16 @@
-﻿unit Atlas.Windows.Documents.AtomicReplace;
-
-// Platform-Feature "Documents", Root: Dateien atomar ersetzen. Install trägt
-// TAtlasAtomicReplace (Atlas.WinBase.Files, dasselbe Ersetzen wie im Plugin)
-// in TAtomicFile.Replacer ein: POSIX-Ersetzen, das auch gelingt, solange
-// andere die Datei lesen und Löschen teilen, mit Rückfall auf MoveFileEx und
-// Wiederholungen, solange ein fremdes Programm die Datei kurz sperrt. Dazu
-// TAtlasAtomicReplace.Keep in TAtomicFile.Keeper: Zugriffsrechte, Besitzer,
-// Attribute, Erstellungszeit und benannte Datenströme der alten Datei gehen
-// auf die neue über; schreibgeschützte Dateien bleiben, Dateien mit weiteren
-// Namen (Hardlinks) schreibt TAtomicFile an Ort und Stelle.
+﻿/// <summary>Trägt unter Windows das atomare Ersetzen aus Atlas.WinBase.Files in TAtomicFile.Replacer ein
+/// (Platform-Feature Documents).</summary>
+/// <remarks>
+/// Platform-Feature "Documents", Root: Dateien atomar ersetzen. Install trägt
+/// TAtlasAtomicReplace (Atlas.WinBase.Files, dasselbe Ersetzen wie im Plugin)
+/// in TAtomicFile.Replacer ein: POSIX-Ersetzen, das auch gelingt, solange
+/// andere die Datei lesen und Löschen teilen, mit Rückfall auf MoveFileEx und
+/// Wiederholungen, solange ein fremdes Programm die Datei kurz sperrt. Dazu
+/// TAtlasAtomicReplace.Keep in TAtomicFile.Keeper: Zugriffsrechte, Besitzer,
+/// Attribute, Erstellungszeit und benannte Datenströme der alten Datei gehen
+/// auf die neue über; schreibgeschützte Dateien bleiben, Dateien mit weiteren
+/// Namen (Hardlinks) schreibt TAtomicFile an Ort und Stelle.</remarks>
+unit Atlas.Windows.Documents.AtomicReplace;
 
 interface
 

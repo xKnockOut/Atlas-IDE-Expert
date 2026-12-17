@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Dfm.ComponentRename;
-
-// Ereignis-Handler beim Umbenennen einer Komponente mitziehen (#45):
-// Die IDE benennt Handler nach der Komponente (Button1 → Button1Click). Wird
-// Button1 zu btnSpeichern, sollen solche Handler btnSpeichernClick heißen.
-// Handler mit eigenem Namen (z. B. SpeichernAusfuehren) bleiben unverändert.
+﻿/// <summary>Zieht beim Umbenennen einer Komponente die nach ihr benannten Ereignis-Handler mit (Button1Click zu
+/// btnSpeichernClick, #45).</summary>
+/// <remarks>
+/// Ereignis-Handler beim Umbenennen einer Komponente mitziehen (#45):
+/// Die IDE benennt Handler nach der Komponente (Button1 → Button1Click). Wird
+/// Button1 zu btnSpeichern, sollen solche Handler btnSpeichernClick heißen.
+/// Handler mit eigenem Namen (z. B. SpeichernAusfuehren) bleiben unverändert.</remarks>
+unit Atlas.Common.Dfm.ComponentRename;
 
 interface
 

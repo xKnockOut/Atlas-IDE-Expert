@@ -1,10 +1,12 @@
-﻿unit Atlas.Vcl.Controls.ListView.Sort;
-
-// Vergleich der Zellen beim Sortieren einer Liste per Spaltenkopf (#3878),
-// aus TAtlasListView gelöst: Zahlen im Text zählen als Zahlen („9 %“ vor
-// „15 %“), Zahlen mit Einheit („1,7 MB“, „454 KB“, „12 ms“) als Werte, Größen
-// in Bytes; Zahlen stehen vor Text, damit der Vergleich transitiv bleibt.
-// SortedOrder ordnet die Zeilen einer Datenquelle (virtuelle Listen) stabil.
+﻿/// <summary>Vergleicht Zellen beim Sortieren einer Liste per Spaltenkopf: Zahlen, Zahlen mit Einheit und Größen nach
+/// Wert, Text ohne Groß-/Kleinschreibung (#3878).</summary>
+/// <remarks>
+/// Vergleich der Zellen beim Sortieren einer Liste per Spaltenkopf (#3878),
+/// aus TAtlasListView gelöst: Zahlen im Text zählen als Zahlen („9 %“ vor
+/// „15 %“), Zahlen mit Einheit („1,7 MB“, „454 KB“, „12 ms“) als Werte, Größen
+/// in Bytes; Zahlen stehen vor Text, damit der Vergleich transitiv bleibt.
+/// SortedOrder ordnet die Zeilen einer Datenquelle (virtuelle Listen) stabil.</remarks>
+unit Atlas.Vcl.Controls.ListView.Sort;
 
 interface
 

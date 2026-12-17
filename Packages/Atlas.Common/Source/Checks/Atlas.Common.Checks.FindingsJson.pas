@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Checks.FindingsJson;
-
-// Befunde einer Datei als JSON für den Befund-Cache (#3957): jedes Feld von TRuleFinding samt Korrekturen (mit
-// Edits weiterer Dateien), weiteren Stellen und Weg, dazu die Bereiche der Routinen (TFindingScopes) für die
-// Baseline. Bereiche stehen als Liste [Zeile, Spalte, Zeile, Spalte], Aufzählungen als Ordnungszahl; die
-// Formatversion des Caches trennt ältere Dateien. Differences vergleicht zwei Listen über ihr JSON
-// (--verify-findings-cache).
+﻿/// <summary>Schreibt und liest die Befunde einer Datei samt Korrekturen und Routinenbereichen als JSON für den
+/// Befund-Cache (#3957).</summary>
+/// <remarks>
+/// Befunde einer Datei als JSON für den Befund-Cache (#3957): jedes Feld von TRuleFinding samt Korrekturen (mit
+/// Edits weiterer Dateien), weiteren Stellen und Weg, dazu die Bereiche der Routinen (TFindingScopes) für die
+/// Baseline. Bereiche stehen als Liste [Zeile, Spalte, Zeile, Spalte], Aufzählungen als Ordnungszahl; die
+/// Formatversion des Caches trennt ältere Dateien. Differences vergleicht zwei Listen über ihr JSON
+/// (--verify-findings-cache).</remarks>
+unit Atlas.Common.Checks.FindingsJson;
 
 interface
 

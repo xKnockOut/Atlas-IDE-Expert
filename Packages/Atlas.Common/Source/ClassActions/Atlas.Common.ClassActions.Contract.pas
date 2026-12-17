@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.ClassActions.Contract;
-
-// Werte der Klassen-Aktionen (Methode überschreiben, Interface implementieren, Feld oder Zugriffsmethode
-// anlegen), die Prüfregeln als Korrektur anbieten und Editing erzeugt. Beide Seiten tauschen nur diese Werte und
-// TCodeAction aus; keine muss die andere einbinden.
+﻿/// <summary>Werte der Klassen-Aktionen (Methode überschreiben, Interface implementieren, Feld oder Zugriffsmethode
+/// anlegen) zwischen Prüfregeln und Editing.</summary>
+/// <remarks>
+/// Werte der Klassen-Aktionen (Methode überschreiben, Interface implementieren, Feld oder Zugriffsmethode
+/// anlegen), die Prüfregeln als Korrektur anbieten und Editing erzeugt. Beide Seiten tauschen nur diese Werte und
+/// TCodeAction aus; keine muss die andere einbinden.</remarks>
+unit Atlas.Common.ClassActions.Contract;
 
 interface
 
@@ -28,6 +30,7 @@ type
     MethodSection: string;
     /// <summary>Name des neuen Mitglieds: FCaption, GetCaption, SetCaption.</summary>
     function Name: string;
+    /// <summary>Name des Feldes hinter der Eigenschaft: „F“ vor PropertyName (FCaption).</summary>
     function FieldName: string;
   end;
 
@@ -41,6 +44,8 @@ type
     Namespaces: TArray<string>;
     DelphiVersion: string;
     Style: TFormatStyle;
+    /// <summary>Anfrage für Quelltext AText und Zeile ALine (ab 0) mit Standard-Formatstil; Index, Namensräume und
+    /// Delphi-Version bleiben leer.</summary>
     class function Create(const AText: string; ALine: Integer): TClassEditRequest; static;
     /// <summary>Dieselbe Anfrage für Zeile ALine.</summary>
     function At(ALine: Integer): TClassEditRequest;

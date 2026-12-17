@@ -1,21 +1,23 @@
-﻿unit Atlas.Common.History.ChangedFiles;
-
-// Auswahl der zu prüfenden Dateien für --changed und --diff (#157). Die Unit
-// wertet nur Text aus; Git bzw. SVN (#276) startet die Shell.
-//   ParseNameStatus  Ausgabe von "git diff --name-status": umbenannte Dateien
-//                    unter neuem Namen, gelöschte werden ignoriert.
-//   ParseHunks       Ausgabe von "git diff -U0": geänderte Zeilen je Datei,
-//                    dazu die Stellen, an denen nur Zeilen entfernt wurden
-//                    (Gaps, für betroffene Tests #1353; ParseSvnDiff ebenso).
-//   Select           geänderte Units, Units zu geänderten DFMs/FMXs und zu
-//                    geänderten Include-Dateien; Projekt- und Konfigurations-
-//                    dateien wählen alles.
-//   ParseSvnStatus, ParseSvnSummarize, ParseSvnDiff  dasselbe für SVN: "svn status",
-//                    "svn diff --summarize" und "svn diff" mit Kontextzeilen.
-// Pfade aus Git sind relativ zur Wurzel des Repositorys und mit "/" getrennt.
-// Pfade mit Sonderzeichen gibt Git in Anführungszeichen mit Oktalfolgen für
-// die UTF-8-Bytes aus (core.quotepath); UnquotePath macht daraus wieder Text,
-// damit die Ausgabe unabhängig von der Codepage der Konsole bleibt.
+﻿/// <summary>Wählt die zu prüfenden Dateien für --changed und --diff aus der Textausgabe von Git bzw. SVN (#157,
+/// #276).</summary>
+/// <remarks>
+/// Auswahl der zu prüfenden Dateien für --changed und --diff (#157). Die Unit
+/// wertet nur Text aus; Git bzw. SVN (#276) startet die Shell.
+///   ParseNameStatus  Ausgabe von "git diff --name-status": umbenannte Dateien
+///                    unter neuem Namen, gelöschte werden ignoriert.
+///   ParseHunks       Ausgabe von "git diff -U0": geänderte Zeilen je Datei,
+///                    dazu die Stellen, an denen nur Zeilen entfernt wurden
+///                    (Gaps, für betroffene Tests #1353; ParseSvnDiff ebenso).
+///   Select           geänderte Units, Units zu geänderten DFMs/FMXs und zu
+///                    geänderten Include-Dateien; Projekt- und Konfigurations-
+///                    dateien wählen alles.
+///   ParseSvnStatus, ParseSvnSummarize, ParseSvnDiff  dasselbe für SVN: "svn status",
+///                    "svn diff --summarize" und "svn diff" mit Kontextzeilen.
+/// Pfade aus Git sind relativ zur Wurzel des Repositorys und mit "/" getrennt.
+/// Pfade mit Sonderzeichen gibt Git in Anführungszeichen mit Oktalfolgen für
+/// die UTF-8-Bytes aus (core.quotepath); UnquotePath macht daraus wieder Text,
+/// damit die Ausgabe unabhängig von der Codepage der Konsole bleibt.</remarks>
+unit Atlas.Common.History.ChangedFiles;
 
 interface
 
@@ -36,6 +38,7 @@ type
     /// <summary>Stellen, an denen nur Zeilen entfernt wurden (#1353): 0-basierte Zeile der neuen Fassung, vor der
     /// sie standen (am Dateiende die Zeilenzahl). Ersetzte Zeilen stehen in Spans, nicht hier.</summary>
     Gaps: TArray<Integer>;
+    /// <summary>Liegt die 0-basierte Zeile ALine in einem der Spans? Gaps zählen nicht.</summary>
     function Contains(ALine: Integer): Boolean;
   end;
 

@@ -1,16 +1,18 @@
-﻿unit Atlas.Vcl.Controls.SplitPane;
-
-// Ziehleiste (TSplitter) zwischen einem ausgerichteten Teil (Liste, Baum, Einzelheiten) und dem Rest. Frames legten
-// sie je selbst an, und die Reihenfolge entschied, wo sie landete: Die VCL ordnet gleich ausgerichtete Steuerelemente
-// nach Top bzw. Left (alBottom/alRight nach der Unter- bzw. rechten Kante). Ohne passende Lage vor Align und Parent
-// stand der Teiler auf der falschen Seite des Nachbarn und zog dessen Größe statt der gewünschten (Testexplorer: großer
-// leerer Bereich unter dem Tastenhinweis; Auswerten: Teiler unter der Ansicht). Dazu Mindestgröße und Breite in
-// 96 dpi, mal skaliert, mal nicht.
-// - TAtlasSplitPane.Position rechnet die Lage neben dem Nachbarn (rein, getestet): auf der Seite zum Rest hin, sicher
-//   jenseits seiner Kante.
-// - TAtlasSplitPane.Place legt den Teiler in dieser Reihenfolge an: Größe, Lage, Align, Parent (alTop-Falle), dann
-//   MinSize; Größen in 96 dpi, skaliert mit CurrentPPI des Parents.
-// Die gespeicherte Lage (z. B. Höhe der Einzelheiten im Testexplorer) bleibt beim Aufrufer (OnMoved).
+﻿/// <summary>Legt eine Ziehleiste (TSplitter) verlässlich zwischen einen ausgerichteten Teil und den Rest, unabhängig
+/// von der Reihenfolge des Anlegens.</summary>
+/// <remarks>
+/// Ziehleiste (TSplitter) zwischen einem ausgerichteten Teil (Liste, Baum, Einzelheiten) und dem Rest. Frames legten
+/// sie je selbst an, und die Reihenfolge entschied, wo sie landete: Die VCL ordnet gleich ausgerichtete Steuerelemente
+/// nach Top bzw. Left (alBottom/alRight nach der Unter- bzw. rechten Kante). Ohne passende Lage vor Align und Parent
+/// stand der Teiler auf der falschen Seite des Nachbarn und zog dessen Größe statt der gewünschten (Testexplorer:
+/// großer leerer Bereich unter dem Tastenhinweis; Auswerten: Teiler unter der Ansicht). Dazu Mindestgröße und Breite in
+/// 96 dpi, mal skaliert, mal nicht.
+/// - TAtlasSplitPane.Position rechnet die Lage neben dem Nachbarn (rein, getestet): auf der Seite zum Rest hin, sicher
+///   jenseits seiner Kante.
+/// - TAtlasSplitPane.Place legt den Teiler in dieser Reihenfolge an: Größe, Lage, Align, Parent (alTop-Falle), dann
+///   MinSize; Größen in 96 dpi, skaliert mit CurrentPPI des Parents.
+/// Die gespeicherte Lage (z. B. Höhe der Einzelheiten im Testexplorer) bleibt beim Aufrufer (OnMoved).</remarks>
+unit Atlas.Vcl.Controls.SplitPane;
 
 interface
 

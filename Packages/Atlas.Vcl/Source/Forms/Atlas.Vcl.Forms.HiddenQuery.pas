@@ -1,8 +1,9 @@
-﻿unit Atlas.Vcl.Forms.HiddenQuery;
-
-// Verdeckte Abfrage eines geheimen Wertes (API-Schlüssel, Token) über InputQuery (#3988): Der Wert wird nie
-// vorbelegt (er steht nur im Anmeldespeicher von Windows), nach dem Lesen getrimmt und im Feld überschrieben.
-// Gemeinsam für die Schlüssel der Assistenten und die Zugänge zu Build-Server und Issue-Tracker.
+﻿/// <summary>Verdeckte Abfrage eines geheimen Wertes (API-Schlüssel, Token) ohne Vorbelegung (#3988).</summary>
+/// <remarks>
+/// Verdeckte Abfrage eines geheimen Wertes (API-Schlüssel, Token) über InputQuery (#3988): Der Wert wird nie
+/// vorbelegt (er steht nur im Anmeldespeicher von Windows), nach dem Lesen getrimmt und im Feld überschrieben.
+/// Gemeinsam für die Schlüssel der Assistenten und die Zugänge zu Build-Server und Issue-Tracker.</remarks>
+unit Atlas.Vcl.Forms.HiddenQuery;
 
 interface
 
