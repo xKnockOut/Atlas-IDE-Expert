@@ -70,7 +70,8 @@ uses
   System.IOUtils,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.Text.AppData;
 
 const
   cHistoryWhat = 'Verlauf des Fensters „Auswerten“';
@@ -78,7 +79,7 @@ const
 
 function StoreFile(const AName: string): string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), AName);
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), AName);
 end;
 
 { TAtlasIdeEvaluateStore }

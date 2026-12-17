@@ -103,7 +103,8 @@ uses
   Mcp.IdeInbox,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.AppData;
 
 type
 {$SCOPEDENUMS ON}
@@ -202,11 +203,11 @@ var
   mPid: Integer;
 begin
   Result := 0;
-  if not TDirectory.Exists(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas')) then
+  if not TDirectory.Exists(TPath.Combine(TAppData.Local, 'Atlas')) then
   begin
     Exit;
   end;
-  for mFileName in TDirectory.GetFiles(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  for mFileName in TDirectory.GetFiles(TPath.Combine(TAppData.Local, 'Atlas'),
     'editor-dirty-*.json') do
   begin
     if not TryReadPluginFile(mFileName, mText) then
@@ -240,11 +241,11 @@ var
   mEntry: TMcpIdeEntry;
 begin
   Result := nil;
-  if not TDirectory.Exists(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas')) then
+  if not TDirectory.Exists(TPath.Combine(TAppData.Local, 'Atlas')) then
   begin
     Exit;
   end;
-  for mFileName in TDirectory.GetFiles(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  for mFileName in TDirectory.GetFiles(TPath.Combine(TAppData.Local, 'Atlas'),
     'editor-dirty-*.json') do
   begin
     if not TryReadPluginFile(mFileName, mText) then
@@ -275,7 +276,7 @@ var
   mContext: TIdeContext;
 begin
   Result := nil;
-  mFolder := TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas');
+  mFolder := TPath.Combine(TAppData.Local, 'Atlas');
   if not TDirectory.Exists(mFolder) then
   begin
     Exit;
@@ -302,11 +303,11 @@ var
   mPid: Integer;
 begin
   Result := nil;
-  if not TDirectory.Exists(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas')) then
+  if not TDirectory.Exists(TPath.Combine(TAppData.Local, 'Atlas')) then
   begin
     Exit;
   end;
-  for mFileName in TDirectory.GetFiles(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  for mFileName in TDirectory.GetFiles(TPath.Combine(TAppData.Local, 'Atlas'),
     'editor-dirty-*.json') do
   begin
     if not TryReadPluginFile(mFileName, mText) then
@@ -342,7 +343,7 @@ begin
   mPid := IdeWithOpenFile(AFileName);
   if mPid <> 0 then
   begin
-    mInbox := TMcpIdeEdits.InboxOf(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), mPid);
+    mInbox := TMcpIdeEdits.InboxOf(TPath.Combine(TAppData.Local, 'Atlas'), mPid);
     mEdit := TMcpIdeEdit.Make(AFileName, mExpected, AText);
     mEdit.Origin := Origin;
     case TMcpIdeEdits.Send(mInbox, mEdit,
@@ -372,7 +373,7 @@ begin
   begin
     Exit(TMcpHoldResult.Refused);
   end;
-  mInbox := TMcpIdeEdits.InboxOf(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), mPid);
+  mInbox := TMcpIdeEdits.InboxOf(TPath.Combine(TAppData.Local, 'Atlas'), mPid);
   mEdit := TMcpIdeEdit.Make(AFileName, AExpected, AText);
   mEdit.Hold := True;
   mEdit.Origin := Origin;
@@ -447,7 +448,7 @@ begin
   begin
     raise EMcpToolError.Create(mReason);
   end;
-  mInbox := TMcpIdeBuilds.InboxOf(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), mPid);
+  mInbox := TMcpIdeBuilds.InboxOf(TPath.Combine(TAppData.Local, 'Atlas'), mPid);
   if TMcpIdeBuilds.Send(mInbox, mRequest, FProcess.FolderWait(mInbox, TMcpIdeBuilds.cPollMs, cAnswerSafetyMs),
     TickClock(), mBuildText, mReason) <> TMcpIdeBuildOutcome.Done then
   begin
@@ -477,7 +478,7 @@ begin
   begin
     mPid := mEntries[0].Pid;
   end;
-  mInbox := TMcpIdeQuestions.InboxOf(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), mPid);
+  mInbox := TMcpIdeQuestions.InboxOf(TPath.Combine(TAppData.Local, 'Atlas'), mPid);
   case TMcpIdeInbox.Exchange(mInbox, TMcpIdeQuestions.RequestText(AQuestion),
     TMcpIdeWaiting.Make(FProcess.FolderWait(mInbox, TMcpIdeQuestions.cPollMs, cAnswerSafetyMs), TickClock(),
     TMcpIdeQuestions.cTakeMs, TMcpIdeQuestions.AnswerMs(AQuestion)), mAnswerText) of
@@ -560,7 +561,7 @@ begin
   begin
     raise EMcpToolError.Create(mReason);
   end;
-  mInbox := TMcpIdeDebug.InboxOf(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), mPid);
+  mInbox := TMcpIdeDebug.InboxOf(TPath.Combine(TAppData.Local, 'Atlas'), mPid);
   if TMcpIdeDebug.Send(mInbox, mRequest, TMcpIdeWaiting.Make(FProcess.FolderWait(mInbox, TMcpIdeDebug.cPollMs,
     cAnswerSafetyMs), TickClock(), TMcpIdeDebug.cTakeMs, TMcpIdeDebug.AnswerMs(AArguments)), Result,
     mReason) <> TMcpIdeDebugOutcome.Done then

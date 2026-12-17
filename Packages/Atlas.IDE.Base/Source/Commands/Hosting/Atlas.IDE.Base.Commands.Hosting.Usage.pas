@@ -79,11 +79,12 @@ uses
   System.IOUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Plugin.Settings.Access;
+  Atlas.Plugin.Settings.Access,
+  Atlas.Text.AppData;
 
 function LocalAppData: string;
 begin
-  Result := GetEnvironmentVariable('LOCALAPPDATA');
+  Result := TAppData.Local;
   if Result = '' then
   begin
     Result := TPath.GetTempPath;

@@ -271,7 +271,8 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.Text.Json,
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  Atlas.Text.AppData;
 
 const
   // Bekannte Felder; alles andere übernimmt ToJson unverändert aus Raw.
@@ -1174,7 +1175,7 @@ end;
 
 class function TAtlasProjectSummaries.DefaultFolder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), cFolderName);
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cFolderName);
 end;
 
 class function TAtlasProjectSummaries.FailedTestsOf(const AFolder, ATestProject: string): TArray<string>;

@@ -82,7 +82,8 @@ uses
   System.JSON,
   Atlas.Plugin.Files.DataFile,
   Atlas.Text.Json,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Text.AppData;
 
 function DateText(AValue: TDateTime): string;
 begin
@@ -235,7 +236,7 @@ end;
 
 class function TAtlasIndexStore.DefaultFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), cFileName);
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cFileName);
 end;
 
 class function TAtlasIndexStore.Load(const AFileName: string): TAtlasIndexSnapshot;

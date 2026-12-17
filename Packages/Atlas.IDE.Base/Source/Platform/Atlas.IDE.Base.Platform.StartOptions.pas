@@ -88,7 +88,8 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.FoundationTexts,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.ToolsApi.Windows.Messages;
+  Atlas.ToolsApi.Windows.Messages,
+  Atlas.Text.AppData;
 
 const
   cRunAction = 'RunRunCommand';
@@ -123,7 +124,7 @@ end;
 
 class function TAtlasIdeStartOptions.Folder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     TAtlasStartProfiles.cFolderName);
 end;
 

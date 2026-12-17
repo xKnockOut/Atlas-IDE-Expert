@@ -51,7 +51,8 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Assistants.Access.Texts;
+  Atlas.IDE.Assistants.Access.Texts,
+  Atlas.Text.AppData;
 
 function NowUtc: TDateTime;
 begin
@@ -64,7 +65,7 @@ constructor TAtlasIdeContextExport.Create(const ARead: TAtlasIdeContextRead);
 begin
   inherited Create;
   FRead := ARead;
-  FFileName := TIdeContexts.FileName(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  FFileName := TIdeContexts.FileName(TPath.Combine(TAppData.Local, 'Atlas'),
     GetCurrentProcessId);
 end;
 

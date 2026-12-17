@@ -72,7 +72,8 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Commands.Hosting.Services,
-  Atlas.ToolsApi.Editor.Buffer;
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.Text.AppData;
 
 const
   cSymbolTimeoutMs = 1500;
@@ -577,7 +578,7 @@ end;
 
 class function TAtlasIdeQuickOpen.RecentFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'quickopen.json');
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'quickopen.json');
 end;
 
 class procedure TAtlasIdeQuickOpen.Install(const ASessionOf: TFunc<TLspSession>);

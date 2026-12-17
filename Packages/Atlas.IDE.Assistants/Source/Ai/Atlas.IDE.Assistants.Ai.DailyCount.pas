@@ -24,7 +24,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Assistants.Ai.Ghost;
+  Atlas.IDE.Assistants.Ai.Ghost,
+  Atlas.Text.AppData;
 
 const
   cCountFile = 'ai-requests.json';
@@ -50,7 +51,7 @@ end;
 
 class function TAtlasIdeAiDailyCount.CountFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), cCountFile);
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cCountFile);
 end;
 
 class function TAtlasIdeAiDailyCount.TryTake(ALimit: Integer): Boolean;

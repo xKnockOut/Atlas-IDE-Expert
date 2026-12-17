@@ -52,7 +52,8 @@ uses
   ToolsAPI,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Files.ProcessLeftovers,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.AppData;
 
 const
   cPROCESS_QUERY_LIMITED_INFORMATION = $1000;
@@ -204,7 +205,7 @@ const
   cTickMs = 1000;
 begin
   inherited Create;
-  FFileName := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  FFileName := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     Format('editor-dirty-%d.json', [GetCurrentProcessId]));
   try
     RemoveLeftovers(ExtractFileDir(FFileName));

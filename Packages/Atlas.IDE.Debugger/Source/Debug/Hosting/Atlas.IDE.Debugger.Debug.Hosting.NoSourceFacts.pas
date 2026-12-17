@@ -54,7 +54,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.Text.Files,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.Text.AppData;
 
 const
   cFoldersWhat = 'debug source folders';
@@ -66,7 +67,7 @@ const
 
 function FolderFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     TAtlasIdeNoSourceFacts.cFolderFileName);
 end;
 

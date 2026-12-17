@@ -41,7 +41,7 @@ type
   public
     /// <summary>atlas.json des aktiven Projekts; '' ohne Projekt.</summary>
     class function SettingsFile: string; static;
-    /// <summary>%APPDATA%\Atlas\settings.json; '' ohne APPDATA.</summary>
+    /// <summary>%APPDATA%\Atlas\settings.json; ohne APPDATA unter TAppData.Roaming (immer absolut).</summary>
     class function GlobalFile: string; static;
     /// <summary>Dialog für atlas.json des aktiven Projekts zeigen und Änderungen schreiben.</summary>
     class procedure Execute; static;
@@ -95,7 +95,8 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Text.Json,
   System.StrUtils,
-  Atlas.IDE.Base.Foundation.SettingsSections;
+  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Text.AppData;
 
 /// <summary>Dialogklasse mit Regel-Editor eines laufenden Moduls (Prüfregeln, #1755); sonst die von Base.
 /// </summary>
@@ -155,7 +156,7 @@ end;
 
 class function TAtlasProjectSettings.GlobalFile: string;
 begin
-  Result := TAtlasSettingsFiles.GlobalFile(GetEnvironmentVariable('APPDATA'));
+  Result := TAtlasSettingsFiles.GlobalFile(TAppData.Roaming);
 end;
 
 class procedure TAtlasProjectSettings.Execute;

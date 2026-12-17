@@ -94,7 +94,8 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Caret,
-  Atlas.Plugin.Notifications.MessageSink;
+  Atlas.Plugin.Notifications.MessageSink,
+  Atlas.Text.AppData;
 
 const
   // Wie die Code-Aktionen: Der Server darf etwas rechnen (Vorfahren, Index).
@@ -198,7 +199,7 @@ end;
 
 class function TAtlasIdeGenerate.RecentFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('APPDATA'), 'Atlas'), 'generate-recent.txt');
+  Result := TPath.Combine(TPath.Combine(TAppData.Roaming, 'Atlas'), 'generate-recent.txt');
 end;
 
 /// <summary>Stelle für den Server und Bereich für die Code-Aktionen aus Cursor bzw. Markierung.</summary>

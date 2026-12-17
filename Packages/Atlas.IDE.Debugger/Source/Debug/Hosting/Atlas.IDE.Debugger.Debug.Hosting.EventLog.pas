@@ -116,7 +116,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
+  Atlas.Text.AppData;
 
 const
   cFiltersWhat = 'Event log filters';
@@ -140,7 +141,7 @@ var
 
 function FilterFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     TAtlasIdeDebugEventLog.cFilterFileName);
 end;
 

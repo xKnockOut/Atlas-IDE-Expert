@@ -133,7 +133,8 @@ uses
   System.DateUtils,
   System.NetEncoding,
   System.IOUtils,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.AppData;
 
 const
   /// <summary>Grund fürs Protokoll (nie übersetzt).</summary>
@@ -391,7 +392,7 @@ end;
 
 class function TAtlasUpdates.StateFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'updates.json');
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'updates.json');
 end;
 
 class function TAtlasUpdates.IdeVersion: string;

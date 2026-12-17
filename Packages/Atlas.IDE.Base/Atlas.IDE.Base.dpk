@@ -63,6 +63,7 @@ contains
   Atlas.Text.Anonymize in '..\Atlas.Text\Source\Anonymize\Atlas.Text.Anonymize.pas',
   Atlas.Text.Uris in '..\Atlas.Text\Source\Uris\Atlas.Text.Uris.pas',
   Atlas.Text.Columns in '..\Atlas.Text\Source\Columns\Atlas.Text.Columns.pas',
+  Atlas.Text.AppData in '..\Atlas.Text\Source\AppData\Atlas.Text.AppData.pas',
   Atlas.Text.Diff in '..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas',
   Atlas.Text.Fuzzy in '..\Atlas.Text\Source\Fuzzy\Atlas.Text.Fuzzy.pas',
   Atlas.Text.Glob in '..\Atlas.Text\Source\Glob\Atlas.Text.Glob.pas',

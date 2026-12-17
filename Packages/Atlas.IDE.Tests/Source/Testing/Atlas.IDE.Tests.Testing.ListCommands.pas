@@ -117,14 +117,15 @@ uses
   Atlas.IDE.Tests.Testing.ListView,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Tests.Testing.Lists;
+  Atlas.IDE.Tests.Testing.Lists,
+  Atlas.Text.AppData;
 
 const
   cKind = 'Testlisten';
 
 function PersonalFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     TAtlasTestListFile.cFileName);
 end;
 
