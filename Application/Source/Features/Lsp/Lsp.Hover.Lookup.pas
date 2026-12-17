@@ -422,6 +422,7 @@ end;
 function THoverLookupRun.TryUnitName: Boolean;
 var
   mUnit: TUnitIndex;
+  mText: string;
 begin
   // Unit-Namen: Ziel ist der Dateianfang. Vor dem Lesen der Datei prüfen, denn dafür wird ihr Text nicht gebraucht.
   Result := (FTarget.Range.StartPos = TTextPosition.Create(0, 0)) and (FTarget.Range.EndPos = FTarget.Range.StartPos)
@@ -439,6 +440,15 @@ begin
       THoverUnitMode.All);
   end;
   FInfo.Documentation := '`' + FTarget.FileName + '`';
+  // Doku der Unit aus dem ///-Block über unit (#4023), vor dem Dateinamen.
+  if Assigned(FSource.ReadText) and FSource.ReadText(FTarget.FileName, mText) then
+  begin
+    FInfo.Doc := TXmlDoc.Parse(TXmlDoc.UnitDoc(TTextLines.SplitLines(mText)));
+    if not FInfo.Doc.IsEmpty then
+    begin
+      FInfo.Documentation := FInfo.Doc.ToMarkdown + #10#10 + FInfo.Documentation;
+    end;
+  end;
 end;
 
 /// <summary>Kommentar hinter ARange in derselben Zeile ("FAnzahl: Integer; // Zähler"); '' ohne oder wenn dort

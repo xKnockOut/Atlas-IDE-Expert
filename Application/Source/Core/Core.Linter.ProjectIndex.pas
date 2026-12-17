@@ -2,7 +2,9 @@
 
 // Host-Rolle Core: Index der Dateien eines Ziels (Package, Ordner oder Unit wie bei --check) für --doc-coverage
 // (#2428) und --doc-serve (#2429). Der Index der Gruppe wie bei --check und --query, sonst (ohne Projekt) ein eigener
-// aus den Dateien. Refresh gleicht ihn mit den Dateien ab (Zeitstempel wie im MCP-Modus, #48).
+// aus den Dateien. Refresh gleicht ihn mit den Dateien ab (Zeitstempel wie im MCP-Modus, #48). TargetUnits nimmt
+// Dateien des Ziels, die in keinem Projekt der Gruppe stehen (etwa nur für den Linux-Server übersetzte Units), aus
+// einem eigenen Index dazu (#4023).
 
 interface
 
@@ -37,6 +39,9 @@ type
     /// </summary>
     function Refresh: Boolean;
     property Index: ISymbolIndex read FIndex;
+    /// <summary>Units der Dateien des Ziels (keine Bibliotheken): aus dem Index, die ihm unbekannten aus einem
+    /// eigenen Index nur dieser Dateien (#4023).</summary>
+    function TargetUnits: TArray<TUnitIndex>;
     /// <summary>Dateien des Ziels.</summary>
     property Files: TArray<string> read FFiles;
     /// <summary>Ordner, zu dem Pfade relativ ausgegeben werden.</summary>
@@ -46,7 +51,10 @@ type
 implementation
 
 uses
+  System.SysUtils,
+  System.Generics.Collections,
   Atlas.Common.Diagnostics.CheckProfile,
+  Atlas.Common.DocCoverage.Analysis,
   Atlas.Common.Index.Freshness,
   Core.Linter.Files,
   Core.Linter.Index;
@@ -107,6 +115,49 @@ begin
   begin
     FStamps := mStamps;
     FIndex := TLinterFiles.IndexOf(FFiles, FSources);
+  end;
+end;
+
+/// <summary>Schlüssel einer Datei für den Vergleich: Schrägstriche angeglichen, Groß-/Kleinschreibung egal.
+/// </summary>
+function FileKey(const AFileName: string): string;
+begin
+  Result := AnsiUpperCase(StringReplace(AFileName, '\', '/', [rfReplaceAll]));
+end;
+
+function TLinterProjectIndex.TargetUnits: TArray<TUnitIndex>;
+var
+  mKnown: TDictionary<string, Boolean>;
+  mUnit: TUnitIndex;
+  mFile: string;
+  mMissing: TArray<string>;
+begin
+  Result := TDocCoverage.Select(FIndex.Units, '', FFiles);
+  if FGroup = nil then
+  begin
+    // Der eigene Index enthält ohnehin alle Dateien des Ziels.
+    Exit;
+  end;
+  mMissing := nil;
+  mKnown := TDictionary<string, Boolean>.Create;
+  try
+    for mUnit in Result do
+    begin
+      mKnown.AddOrSetValue(FileKey(mUnit.FileName), True);
+    end;
+    for mFile in FFiles do
+    begin
+      if not mKnown.ContainsKey(FileKey(mFile)) then
+      begin
+        mMissing := mMissing + [mFile];
+      end;
+    end;
+  finally
+    mKnown.Free;
+  end;
+  if mMissing <> nil then
+  begin
+    Result := Result + TDocCoverage.Select(TLinterFiles.IndexOf(mMissing, FSources).Units, '', mMissing);
   end;
 end;
 

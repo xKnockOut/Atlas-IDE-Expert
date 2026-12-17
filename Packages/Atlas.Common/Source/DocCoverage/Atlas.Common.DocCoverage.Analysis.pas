@@ -2,13 +2,15 @@
 
 // Doku-Abdeckung (#2428) für das MCP-Werkzeug get_doc_coverage und die Kommandozeile (--doc-coverage).
 // Gezählt werden aus dem Index Methoden, Konstruktoren und Properties von Typen im interface-Teil in der gewählten
-// Sichtbarkeit (diese und sichtbarere) und freie Routinen im interface-Teil. Wie requirePublic der Regel
-// xmldoc-mismatch zählen override und Properties ohne Typ (geerbte Doku) nicht. Dokumentiert ist ein Mitglied mit
-// einem ///-Block mit nichtleerem <summary> oder mit <inheritdoc/>; mit BodyDocs (hints.xmlDocAtBody, #2426) auch
-// mit einem solchen Block über dem Rumpf, gefunden nach Name und Parametertypen wie im Hover.
-// Lücken stehen nach Verwendungen (Zählung des Index nach Name, wie die Spalte „Verwendungen“ der Abfragen)
-// absteigend, bei Gleichstand nach Name. Den Quelltext liest die Auswertung nur für Units mit Kandidaten ohne
-// Kurztext im Index, den Baum nur für die Suche am Rumpf.
+// Sichtbarkeit (diese und sichtbarere; all: jede Sichtbarkeit bis strict private, #4023) und freie Routinen im
+// interface-Teil. Wie requirePublic der Regel xmldoc-mismatch zählen override und Properties ohne Typ (geerbte Doku)
+// nicht. Dazu zählt jede Unit selbst als Mitglied der Art unit (#4023), wenn ihr Text lesbar ist und mit
+// "unit Name;" beginnt; dokumentiert ist sie mit einem ///-Block über diesem Kopf.
+// Dokumentiert ist ein Mitglied mit einem ///-Block mit nichtleerem <summary> oder mit <inheritdoc/>; mit BodyDocs
+// (hints.xmlDocAtBody, #2426) auch mit einem solchen Block über dem Rumpf, gefunden nach Name und Parametertypen wie
+// im Hover. Lücken stehen nach Verwendungen (Zählung des Index nach Name, wie die Spalte „Verwendungen“ der
+// Abfragen) absteigend, bei Gleichstand nach Name. Den Quelltext liest die Auswertung je Unit einmal für den Kopf,
+// den Baum nur für die Suche am Rumpf.
 
 interface
 
@@ -20,8 +22,9 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Gezählte Sichtbarkeit, jeweils mit den sichtbareren.</summary>
-  TDocCoverageVisibility = (Published, Public, Protected);
+  /// <summary>Gezählte Sichtbarkeit, jeweils mit den sichtbareren; All zählt jede Sichtbarkeit, auch private und
+  /// strict private (#4023).</summary>
+  TDocCoverageVisibility = (Published, Public, Protected, All);
 
 {$SCOPEDENUMS OFF}
 
@@ -38,7 +41,7 @@ type
     Limit: Integer;
     /// <summary>public, BodyDocs an, MinReferences 0, Limit 20.</summary>
     class function Default: TDocCoverageOptions; static;
-    /// <summary>"published", "public" oder "protected" ('' = public); False bei anderem Text.</summary>
+    /// <summary>"published", "public", "protected" oder "all" ('' = public); False bei anderem Text.</summary>
     class function TryParseVisibility(const AText: string; out AVisibility: TDocCoverageVisibility): Boolean;
       static;
     class function VisibilityName(AVisibility: TDocCoverageVisibility): string; static;
@@ -48,7 +51,7 @@ type
   TDocGap = record
     /// <summary>Container.Name bzw. Name.</summary>
     Name: string;
-    /// <summary>method, constructor, property oder routine.</summary>
+    /// <summary>method, constructor, property, routine oder unit (Unit-Kopf, #4023).</summary>
     Kind: string;
     Signature: string;
     /// <summary>Pfad relativ zur Wurzel mit „/“, sonst wie im Index.</summary>
@@ -157,7 +160,7 @@ end;
 
 class function TDocCoverageOptions.VisibilityName(AVisibility: TDocCoverageVisibility): string;
 const
-  cNames: array[TDocCoverageVisibility] of string = ('published', 'public', 'protected');
+  cNames: array[TDocCoverageVisibility] of string = ('published', 'public', 'protected', 'all');
 begin
   Result := cNames[AVisibility];
 end;
@@ -272,9 +275,11 @@ begin
       Result := AVisibility = TIndexVisibility.Published;
     TDocCoverageVisibility.Public:
       Result := AVisibility in [TIndexVisibility.Public, TIndexVisibility.Published];
+    TDocCoverageVisibility.Protected:
+      Result := AVisibility in [TIndexVisibility.Public, TIndexVisibility.Published, TIndexVisibility.Protected,
+        TIndexVisibility.StrictProtected];
   else
-    Result := AVisibility in [TIndexVisibility.Public, TIndexVisibility.Published, TIndexVisibility.Protected,
-      TIndexVisibility.StrictProtected];
+    Result := True;
   end;
 end;
 
@@ -340,6 +345,10 @@ type
     function DocAbove(ALine: Integer): string;
     /// <summary>Kommentar über dem Rumpf von AQualified mit AParamTypes; '' ohne.</summary>
     function DocAtBody(const AQualified: string; const AParamTypes: TArray<string>): string;
+    /// <summary>Zeile (ab 0) des Unit-Kopfs; -1 ohne Text oder ohne "unit Name;".</summary>
+    function UnitLine: Integer;
+    /// <summary>Kommentar über dem Unit-Kopf; '' ohne.</summary>
+    function UnitDoc: string;
   end;
 
 constructor TDocSource.Create(const AFileName: string; const AReadText: TDocumentReadText);
@@ -375,6 +384,24 @@ begin
   if EnsureRead and (ALine >= 0) and (ALine <= High(FLines)) then
   begin
     Result := TXmlDoc.CommentAbove(FLines, ALine);
+  end;
+end;
+
+function TDocSource.UnitLine: Integer;
+begin
+  Result := -1;
+  if EnsureRead then
+  begin
+    Result := TXmlDoc.UnitHeaderLine(FLines);
+  end;
+end;
+
+function TDocSource.UnitDoc: string;
+begin
+  Result := '';
+  if EnsureRead then
+  begin
+    Result := TXmlDoc.UnitDoc(FLines);
   end;
 end;
 
@@ -493,6 +520,61 @@ begin
   end;
 end;
 
+type
+  /// <summary>Zählung über alle Units: gesamt, je Ordner und je Unit, dazu die Lücken ab MinReferences.</summary>
+  TDocTally = class
+  strict private
+    FFolders: TDictionary<string, TDocCoverageCount>;
+    FUnits: TDictionary<string, TDocCoverageCount>;
+    FGaps: TList<TDocGap>;
+    FTotal: Integer;
+    FDocumented: Integer;
+    FMinReferences: Integer;
+  public
+    constructor Create(AMinReferences: Integer);
+    destructor Destroy; override;
+    /// <summary>Zählt ein Mitglied der Unit AUnitName im Ordner AFolder.</summary>
+    procedure Add(const AFolder, AUnitName: string; ADocumented: Boolean);
+    /// <summary>Merkt AGap, wenn es mindestens MinReferences Verwendungen hat.</summary>
+    procedure AddGap(const AGap: TDocGap);
+    /// <summary>Ergebnis mit höchstens ALimit Lücken (0 = alle).</summary>
+    function ToResult(ALimit: Integer): TDocCoverageResult;
+  end;
+
+constructor TDocTally.Create(AMinReferences: Integer);
+begin
+  inherited Create;
+  FMinReferences := AMinReferences;
+  FFolders := TDictionary<string, TDocCoverageCount>.Create;
+  FUnits := TDictionary<string, TDocCoverageCount>.Create;
+  FGaps := TList<TDocGap>.Create;
+end;
+
+destructor TDocTally.Destroy;
+begin
+  FGaps.Free;
+  FUnits.Free;
+  FFolders.Free;
+  inherited;
+end;
+
+procedure TDocTally.Add(const AFolder, AUnitName: string; ADocumented: Boolean);
+begin
+  Inc(FTotal);
+  Inc(FDocumented, Ord(ADocumented));
+  CountIn(FFolders, AFolder, ADocumented);
+  CountIn(FUnits, AUnitName, ADocumented);
+end;
+
+procedure TDocTally.AddGap(const AGap: TDocGap);
+begin
+  if AGap.References >= FMinReferences then
+  begin
+    // Liste statt Array-Anhängen: das kopierte bei jeder Lücke alle bisherigen.
+    FGaps.Add(AGap);
+  end;
+end;
+
 /// <summary>AGaps sortiert in AResult, höchstens ALimit (0 = alle); GapCount zählt alle.</summary>
 procedure SetGaps(var AResult: TDocCoverageResult; AGaps: TArray<TDocGap>; ALimit: Integer);
 begin
@@ -505,22 +587,60 @@ begin
   AResult.Gaps := AGaps;
 end;
 
+function TDocTally.ToResult(ALimit: Integer): TDocCoverageResult;
+begin
+  Result := Default(TDocCoverageResult);
+  Result.Total := FTotal;
+  Result.Documented := FDocumented;
+  Result.Folders := SortedCounts(FFolders);
+  Result.Units := SortedCounts(FUnits);
+  SetGaps(Result, FGaps.ToArray, ALimit);
+end;
+
+/// <summary>Zählt den Kopf von AUnit als Mitglied der Art unit (#4023), wenn ihr Text mit "unit Name;" beginnt.
+/// </summary>
+procedure CountUnitHeader(ATally: TDocTally; const AUnit: TUnitIndex; const AFolder: string; ASource: TDocSource;
+  const AInput: TDocCoverageInput);
+var
+  mLine: Integer;
+  mDocumented: Boolean;
+  mGap: TDocGap;
+begin
+  mLine := ASource.UnitLine;
+  if mLine < 0 then
+  begin
+    Exit;
+  end;
+  mDocumented := DocumentsMember(ASource.UnitDoc);
+  ATally.Add(AFolder, AUnit.UnitName, mDocumented);
+  if mDocumented then
+  begin
+    Exit;
+  end;
+  mGap := Default(TDocGap);
+  mGap.Name := AUnit.UnitName;
+  mGap.Kind := 'unit';
+  mGap.Signature := 'unit ' + AUnit.UnitName + ';';
+  mGap.FileName := TDocCoverage.RelativePath(AUnit.FileName, AInput.Root);
+  mGap.Line := mLine + 1;
+  if Assigned(AInput.UsageCount) then
+  begin
+    mGap.References := AInput.UsageCount(AUnit.UnitName);
+  end;
+  ATally.AddGap(mGap);
+end;
+
 class function TDocCoverage.Analyze(const AInput: TDocCoverageInput; const AOptions: TDocCoverageOptions):
   TDocCoverageResult;
 var
-  mFolders, mUnits: TDictionary<string, TDocCoverageCount>;
+  mTally: TDocTally;
   mSources: TObjectDictionary<string, TDocSource>;
   mUnit: TUnitIndex;
   mSymbol: TIndexSymbol;
-  mFile: string;
+  mFile, mFolder: string;
   mDocumented: Boolean;
-  mGap: TDocGap;
-  mGaps: TList<TDocGap>;
 begin
-  Result := Default(TDocCoverageResult);
-  mGaps := TList<TDocGap>.Create;
-  mFolders := TDictionary<string, TDocCoverageCount>.Create;
-  mUnits := TDictionary<string, TDocCoverageCount>.Create;
+  mTally := TDocTally.Create(AOptions.MinReferences);
   mSources := TObjectDictionary<string, TDocSource>.Create([doOwnsValues]);
   try
     for mUnit in AInput.Units do
@@ -532,6 +652,8 @@ begin
       // Text, Zeilen und Syntaxbaum nur für die laufende Unit (samt Include-Dateien) halten: Über alle Units
       // einer Projektgruppe gesammelt belegten sie Gigabytes, bis der ganze Baum fertig war.
       mSources.Clear;
+      mFolder := FolderOf(TDocCoverage.RelativePath(mUnit.FileName, AInput.Root));
+      CountUnitHeader(mTally, mUnit, mFolder, SourceFor(mSources, mUnit.FileName, AInput.ReadText), AInput);
       for mSymbol in mUnit.Symbols do
       begin
         if not Counts(mSymbol, AOptions.Visibility) then
@@ -540,30 +662,17 @@ begin
         end;
         mFile := mUnit.SymbolFile(mSymbol);
         mDocumented := IsDocumented(mSymbol, SourceFor(mSources, mFile, AInput.ReadText), AOptions.BodyDocs);
-        Inc(Result.Total);
-        Inc(Result.Documented, Ord(mDocumented));
-        CountIn(mFolders, FolderOf(TDocCoverage.RelativePath(mUnit.FileName, AInput.Root)), mDocumented);
-        CountIn(mUnits, mUnit.UnitName, mDocumented);
-        if mDocumented then
+        mTally.Add(mFolder, mUnit.UnitName, mDocumented);
+        if not mDocumented then
         begin
-          Continue;
-        end;
-        mGap := NewGap(mSymbol, TDocCoverage.RelativePath(mFile, AInput.Root), AInput.UsageCount);
-        if mGap.References >= AOptions.MinReferences then
-        begin
-          // Liste statt Array-Anhängen: das kopierte bei jeder Lücke alle bisherigen.
-          mGaps.Add(mGap);
+          mTally.AddGap(NewGap(mSymbol, TDocCoverage.RelativePath(mFile, AInput.Root), AInput.UsageCount));
         end;
       end;
     end;
-    Result.Folders := SortedCounts(mFolders);
-    Result.Units := SortedCounts(mUnits);
-    SetGaps(Result, mGaps.ToArray, AOptions.Limit);
+    Result := mTally.ToResult(AOptions.Limit);
   finally
     mSources.Free;
-    mUnits.Free;
-    mFolders.Free;
-    mGaps.Free;
+    mTally.Free;
   end;
 end;
 

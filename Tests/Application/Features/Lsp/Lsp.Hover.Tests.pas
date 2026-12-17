@@ -149,6 +149,7 @@ const
   cWerkzeugFile = 'C:\P\Werkzeug.pas';
 
   cUnitWerkzeug =
+    '/// <summary>Werkzeuge zum Rechnen.</summary>'#10 +
     'unit Werkzeug;'#10 +
     '// NOTE: Nur fuer die Tests.'#10 +
     'interface'#10 +
@@ -379,6 +380,10 @@ var
 begin
   mInfo := InfoAt('Werkzeug;');
   Assert.AreEqual('unit Werkzeug;', mInfo.Declaration);
+  // Doku der Unit aus dem ///-Block über unit (#4023), dahinter weiter die Datei.
+  Assert.AreEqual('Werkzeuge zum Rechnen.', mInfo.Doc.Summary);
+  Assert.Contains(mInfo.Documentation, 'Werkzeuge zum Rechnen.');
+  Assert.Contains(mInfo.Documentation, 'Werkzeug.pas`');
 end;
 
 procedure TLspHoverTests.NothingForUnknownNames;
