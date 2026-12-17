@@ -1,20 +1,23 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpoints;
-
-// Haltepunkte auf Methoden nach Name oder Muster (#855) im Debugger der IDE:
-// - Befehl „Haltepunkt auf Methoden …“ (Atlas.MethodBreakpoints): Dialog mit Muster und Vorschau; „Setzen“ legt
-//   an der Zeile des ersten ausführbaren Befehls jeder gewählten Methode einen Quelltext-Haltepunkt an, in der
-//   Haltepunktgruppe mit dem Muster als Namen, mit Bedingung und, wenn gewählt, „nur protokollieren“. Wo der
-//   Benutzer schon einen Haltepunkt hat, bleibt der.
-// - Befehl „Haltepunktgruppen der Methoden …“ (Atlas.MethodBreakpointGroups): Gruppen des aktiven Projekts mit
-//   Zahl der Haltepunkte; ein- und ausschalten oder entfernen (Haltepunkte und Gruppe).
-// - Mitwachsen: Vor dem Start einer Debug-Sitzung (BeforeProgramLaunch über IAtlasIdeDebugLaunchCheck) fragt Atlas
-//   für jede Gruppe des gestarteten Projekts mit „Mitwachsen“ den Server erneut und ergänzt Haltepunkte für
-//   Methoden, die die Gruppe noch nicht kennt; eine Zeile in den Meldungen nennt sie. Antwortet der Server nicht
-//   rechtzeitig (3 s), startet die IDE wie bisher.
-// - Startmuster: das Wort am Cursor im Editor (oder eine einzeilige Markierung), sonst das zuletzt benutzte.
-// - Beide Befehle auch im Kontextmenü des Editors und der Haltepunktliste (TAtlasIdeBreakpointListMenu).
-// - Die Gruppen liegen persönlich in %LOCALAPPDATA%\Atlas\debug-method-breakpoints.json, je Projektdatei.
-// Ein Teil der Feature-Tabelle (debug.methodBreakpoints): aus = kein Zuhörer, keine Befehle. Nur im Hauptthread.
+﻿/// <summary>Haltepunkte auf Methoden nach Name oder Muster in der IDE, mit Gruppen, die beim Start
+/// mitwachsen.</summary>
+/// <remarks>
+/// Haltepunkte auf Methoden nach Name oder Muster (#855) im Debugger der IDE:
+/// - Befehl „Haltepunkt auf Methoden …“ (Atlas.MethodBreakpoints): Dialog mit Muster und Vorschau; „Setzen“ legt
+///   an der Zeile des ersten ausführbaren Befehls jeder gewählten Methode einen Quelltext-Haltepunkt an, in der
+///   Haltepunktgruppe mit dem Muster als Namen, mit Bedingung und, wenn gewählt, „nur protokollieren“. Wo der
+///   Benutzer schon einen Haltepunkt hat, bleibt der.
+/// - Befehl „Haltepunktgruppen der Methoden …“ (Atlas.MethodBreakpointGroups): Gruppen des aktiven Projekts mit
+///   Zahl der Haltepunkte; ein- und ausschalten oder entfernen (Haltepunkte und Gruppe).
+/// - Mitwachsen: Vor dem Start einer Debug-Sitzung (BeforeProgramLaunch über IAtlasIdeDebugLaunchCheck) fragt Atlas
+///   für jede Gruppe des gestarteten Projekts mit „Mitwachsen“ den Server erneut und ergänzt Haltepunkte für
+///   Methoden, die die Gruppe noch nicht kennt; eine Zeile in den Meldungen nennt sie. Antwortet der Server nicht
+///   rechtzeitig (3 s), startet die IDE wie bisher.
+/// - Startmuster: das Wort am Cursor im Editor (oder eine einzeilige Markierung), sonst das zuletzt benutzte.
+/// - Beide Befehle auch im Kontextmenü des Editors und der Haltepunktliste (TAtlasIdeBreakpointListMenu).
+/// - Die Gruppen liegen persönlich in %LOCALAPPDATA%\Atlas\debug-method-breakpoints.json, je Projektdatei.
+/// Ein Teil der Feature-Tabelle (debug.methodBreakpoints): aus = kein Zuhörer, keine Befehle. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpoints;
 
 interface
 
@@ -42,6 +45,7 @@ type
   private type
     TListener = class(TAtlasDebugListener, IAtlasIdeDebugLaunchCheck)
     public
+      /// <inheritdoc/>
       function AllowLaunch(const AProject: IOTAProject): Boolean;
       procedure DebugStarted; override;
     end;
@@ -57,9 +61,13 @@ type
     class procedure AttachListMenu; static;
     /// <summary>Startmuster aus Markierung oder Wort am Cursor des aktiven Editors; '' ohne.</summary>
     class function CursorPattern: string; static;
+    /// <summary>Datei der gespeicherten Gruppen unter %LOCALAPPDATA%\Atlas.</summary>
     class function StoreFile: string; static;
+    /// <summary>Liest die gespeicherten Gruppen.</summary>
     class procedure LoadStore; static;
+    /// <summary>Schreibt die Gruppen; eine Datei, die sich nicht lesen ließ, bleibt unangetastet.</summary>
     class procedure SaveStore; static;
+    /// <summary>Projektdatei des aktiven Projekts; leer ohne.</summary>
     class function ActiveProject: string; static;
     /// <summary>Server fragen; False ohne Server oder bei Fehler (AError).</summary>
     class function Search(const AQuery: TAtlasMethodQuery; ATimeoutMs: Cardinal; out AAnswer: TAtlasMethodAnswer;
@@ -68,16 +76,21 @@ type
     class function Place(const AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits): Integer; static;
     /// <summary>Quelltext-Haltepunkte der Gruppe APattern.</summary>
     class function GroupBreakpoints(const APattern: string): TArray<IOTABreakpoint>; static;
+    /// <summary>Ergänzt in den mitwachsenden Gruppen von AProject Haltepunkte auf neue Methoden.</summary>
     class procedure Grow(const AProject: string); static;
+    /// <summary>Schaltet alle Haltepunkte der Gruppe AGroup ein oder aus.</summary>
     class procedure ToggleGroup(const AGroup: TAtlasMethodGroup); static;
     /// <summary>Gruppen des aktiven Projekts mit Zahl ihrer Haltepunkte.</summary>
     class function States: TAtlasMethodGroupStates; static;
+    /// <summary>Entfernt die Gruppe AGroup samt ihren Haltepunkten.</summary>
     class procedure RemoveGroup(const AGroup: TAtlasMethodGroup); static;
   public
     /// <summary>Teil starten: Zuhörer bei der Debug-Sitzung anmelden, Gruppen laden. ASession liefert die laufende
     /// Sitzung (nil ohne), AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class procedure Start(const ASession: TAtlasMethodBreakpointSessionFunc; const AMessage: TProc<string>); static;
+    /// <summary>Meldet ab und gibt alles frei.</summary>
     class procedure Release; static;
+    /// <summary>Sind die Methodenhaltepunkte gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl Atlas.MethodBreakpoints: Dialog zeigen und Haltepunkte setzen.</summary>
     class procedure Run; static;

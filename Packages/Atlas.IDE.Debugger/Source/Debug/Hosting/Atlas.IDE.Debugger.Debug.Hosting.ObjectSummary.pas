@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ObjectSummary;
-
-// Zusammenfassung von Objekten beim Debuggen (#3110) für die Werte im Editor und das Fenster „Auswerten“:
-//   - Summary: statt des ersten Felds, das der Debugger zeigt („(FComponentStyle:[csInheritable])“), der
-//     Ersatztext der Visualisierer (Datenmenge mit Zustand und Datensatz, sonst Klassenname und Name). Die
-//     Auswertungen dafür laufen als eigene Auswertungen ohne Fortsetzen (BeginInternal/EndInternal).
-//   - Cached: dasselbe, je Halt zwischengespeichert; das Fenster „Auswerten“ fragt bei jedem Abgleich der Zeilen.
-//   - Release gibt den Zwischenspeicher frei (Abmelden des Teils).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Zusammenfassung von Objekten beim Debuggen (#3110) für die Werte im Editor und das Fenster
+/// „Auswerten“.</summary>
+/// <remarks>
+/// Zusammenfassung von Objekten beim Debuggen (#3110) für die Werte im Editor und das Fenster „Auswerten“:
+///   - Summary: statt des ersten Felds, das der Debugger zeigt („(FComponentStyle:[csInheritable])“), der
+///     Ersatztext der Visualisierer (Datenmenge mit Zustand und Datensatz, sonst Klassenname und Name). Die
+///     Auswertungen dafür laufen als eigene Auswertungen ohne Fortsetzen (BeginInternal/EndInternal).
+///   - Cached: dasselbe, je Halt zwischengespeichert; das Fenster „Auswerten“ fragt bei jedem Abgleich der Zeilen.
+///   - Release gibt den Zwischenspeicher frei (Abmelden des Teils).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ObjectSummary;
 
 interface
 

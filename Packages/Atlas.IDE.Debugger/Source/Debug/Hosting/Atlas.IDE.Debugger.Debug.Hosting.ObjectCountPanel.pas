@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel;
-
-// Bereich „Objekte zählen“ im Fenster „Atlas: Speicher“ (#858, experimentell): oben der Knopf, das Filterfeld
-// und die Zusammenfassung, darunter die Tabelle Klasse, Anzahl, Zuwachs, Größe (Zuwächse oben), unten ein
-// Hinweis. Gezählt wird in der IDE-Schicht (Atlas.IDE.Debugger.Debug.Hosting.ObjectCount) auf OnCount; sie reicht
-// das Ergebnis mit SetCounts herein. Die Tabelle ist ein TStringGrid, weil dessen Zellen auch ohne Fenster gefüllt
-// werden können.
+﻿/// <summary>Bereich „Objekte zählen“ im Fenster „Atlas: Speicher“ (#858, experimentell): Knopf, Filter, Zusammenfassung
+/// und Tabelle je Klasse.</summary>
+/// <remarks>
+/// Bereich „Objekte zählen“ im Fenster „Atlas: Speicher“ (#858, experimentell): oben der Knopf, das Filterfeld
+/// und die Zusammenfassung, darunter die Tabelle Klasse, Anzahl, Zuwachs, Größe (Zuwächse oben), unten ein
+/// Hinweis. Gezählt wird in der IDE-Schicht (Atlas.IDE.Debugger.Debug.Hosting.ObjectCount) auf OnCount; sie reicht
+/// das Ergebnis mit SetCounts herein. Die Tabelle ist ein TStringGrid, weil dessen Zellen auch ohne Fenster gefüllt
+/// werden können.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel;
 
 interface
 
@@ -37,10 +39,15 @@ type
     FControls: TControls;
     FCounts: TCounts;
     FOnCount: TProc;
+    /// <summary>Legt die Leiste mit Knopf, Filterfeld und Zusammenfassung an.</summary>
     procedure CreateBar;
+    /// <summary>Legt die Tabelle an.</summary>
     procedure CreateGrid;
+    /// <summary>Füllt die Tabelle mit den gefilterten Zeilen.</summary>
     procedure FillGrid;
+    /// <summary>Klick auf „Objekte zählen“: ruft OnCount.</summary>
     procedure CountClick(Sender: TObject);
+    /// <summary>Filter geändert: Tabelle neu füllen.</summary>
     procedure FilterChange(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
@@ -52,10 +59,15 @@ type
     procedure ShowStatus(const AText: string);
     /// <summary>Zeilen, wie die Tabelle sie zeigt (gefiltert und sortiert).</summary>
     function Rows: TArray<TAtlasObjectCountRow>;
+    /// <summary>Knopf „Objekte zählen“.</summary>
     property CountButton: TButton read FControls.Count;
+    /// <summary>Filterfeld.</summary>
     property FilterEdit: TEdit read FControls.Filter;
+    /// <summary>Zusammenfassung über der Tabelle.</summary>
     property SummaryLabel: TLabel read FControls.Summary;
+    /// <summary>Tabelle Klasse, Anzahl, Zuwachs, Größe.</summary>
     property Grid: TStringGrid read FControls.Grid;
+    /// <summary>Wird beim Klick auf „Objekte zählen“ gerufen.</summary>
     property OnCount: TProc read FOnCount write FOnCount;
   end;
 

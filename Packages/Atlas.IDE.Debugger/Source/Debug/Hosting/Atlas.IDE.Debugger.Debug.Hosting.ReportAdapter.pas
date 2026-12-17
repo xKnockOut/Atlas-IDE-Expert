@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ReportAdapter;
-
-// Bericht über die laufende Debug-Sitzung für andere Module (#1455): stellt
-// IAtlasDebugReportSource (Atlas.IDE.Base.Foundation.DebugReport) bereit (Prozess,
-// gestartetes Projekt, Debug-Notiz #582, Exception-Verlauf #517). Der Tracker
-// („An Issue anhängen …“, #1276) fragt den Vertrag über die Registry und kennt
-// den Debugger nicht. Die Notiz kommt aus Atlas.IDE.Debugger.Debug.Hosting.Report.
+﻿/// <summary>Bericht über die laufende Debug-Sitzung für andere Module (#1455): stellt IAtlasDebugReportSource
+/// bereit.</summary>
+/// <remarks>
+/// Bericht über die laufende Debug-Sitzung für andere Module (#1455): stellt
+/// IAtlasDebugReportSource (Atlas.IDE.Base.Foundation.DebugReport) bereit (Prozess,
+/// gestartetes Projekt, Debug-Notiz #582, Exception-Verlauf #517). Der Tracker
+/// („An Issue anhängen …“, #1276) fragt den Vertrag über die Registry und kennt
+/// den Debugger nicht. Die Notiz kommt aus Atlas.IDE.Debugger.Debug.Hosting.Report.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ReportAdapter;
 
 interface
 
@@ -14,9 +16,13 @@ uses
 type
   TAtlasIdeDebugReportSource = class(TInterfacedObject, IAtlasDebugReportSource)
   public
+    /// <inheritdoc/>
     function DebuggedProcessId: Cardinal;
+    /// <inheritdoc/>
     function LaunchProject: string;
+    /// <inheritdoc/>
     function DebugNote(out AMarkdown, AFileName: string): Boolean;
+    /// <inheritdoc/>
     function ExceptionsText(AMax: Integer; out ACount: Integer): string;
   end;
 

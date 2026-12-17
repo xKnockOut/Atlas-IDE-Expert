@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
-
-// Texte zu Werten: Visualisierer, Ansichtsfenster, eigene Wertdarstellung, Hover-Baum, angeheftete Werte und Werte
-// ändern, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest
-// sie neu.
+﻿/// <summary>Texte zu Werten: Visualisierer, Ansichtsfenster, Hover-Baum, angeheftete Werte und Werte ändern, auf
+/// Deutsch und Englisch (#1455).</summary>
+/// <remarks>
+/// Texte zu Werten: Visualisierer, Ansichtsfenster, eigene Wertdarstellung, Hover-Baum, angeheftete Werte und Werte
+/// ändern, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest
+/// sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
 
 interface
 
@@ -26,6 +28,7 @@ type
 
   TAtlasValuesStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasValuesTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasValuesTextId; const AArgs: array of const): string; static;

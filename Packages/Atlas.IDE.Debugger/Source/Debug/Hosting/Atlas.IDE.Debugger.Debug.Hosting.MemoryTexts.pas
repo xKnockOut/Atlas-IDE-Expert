@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts;
-
-// Oberflächentexte des Speicherverlaufs (#858) im Modul Debugger, auf Deutsch und Englisch: Fenster „Atlas:
-// Speicher“ samt Objektzählung, Befehl, Meldungen und Einstellungen. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte des Speicherverlaufs.</summary>
+/// <remarks>
+/// Oberflächentexte des Speicherverlaufs (#858) im Modul Debugger, auf Deutsch und Englisch: Fenster „Atlas:
+/// Speicher“ samt Objektzählung, Befehl, Meldungen und Einstellungen. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts;
 
 interface
 
@@ -20,6 +21,7 @@ type
 
   TAtlasMemoryStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasMemoryTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasMemoryTextId; const AArgs: array of const): string; static;

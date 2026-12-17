@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.NoteValues;
-
-// Werte für „Debug-Zustand festhalten“ (#582): lokale Variablen und die
-// überwachten Ausdrücke des Fensters „Variablen“ (#853) am aktuellen Halt,
-// auch wenn das Fenster zu ist.
-//   - Die Namen der lokalen Variablen liefert der Server (wie im Fenster,
-//     cAtlasVariablesCommand), die Ausdrücke kommen aus der Ablage des
-//     Fensters (je Projekt).
-//   - Ausgewertet wird über TAtlasIdeVariablesLists in Zeitscheiben ohne
-//     Nebenwirkungen; Werte strukturierter Typen gehen als Ganzes in die
-//     Notiz (Teile zerlegt TAtlasDebugNoteSlot.Get.NoteValuesOf), Felder werden nicht
-//     nachgeladen.
-//   - Fertig ist die Sammlung, wenn alles ausgewertet ist, nach cTimeoutMs
-//     oder wenn das Programm weiterläuft; was dann fehlt, steht als „nicht
-//     ausgewertet“ in der Notiz.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Werte für „Debug-Zustand festhalten“ (#582): lokale Variablen und überwachte Ausdrücke am aktuellen Halt,
+/// auch bei geschlossenem Fenster.</summary>
+/// <remarks>
+/// Werte für „Debug-Zustand festhalten“ (#582): lokale Variablen und die
+/// überwachten Ausdrücke des Fensters „Variablen“ (#853) am aktuellen Halt,
+/// auch wenn das Fenster zu ist.
+///   - Die Namen der lokalen Variablen liefert der Server (wie im Fenster,
+///     cAtlasVariablesCommand), die Ausdrücke kommen aus der Ablage des
+///     Fensters (je Projekt).
+///   - Ausgewertet wird über TAtlasIdeVariablesLists in Zeitscheiben ohne
+///     Nebenwirkungen; Werte strukturierter Typen gehen als Ganzes in die
+///     Notiz (Teile zerlegt TAtlasDebugNoteSlot.Get.NoteValuesOf), Felder werden nicht
+///     nachgeladen.
+///   - Fertig ist die Sammlung, wenn alles ausgewertet ist, nach cTimeoutMs
+///     oder wenn das Programm weiterläuft; was dann fehlt, steht als „nicht
+///     ausgewertet“ in der Notiz.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.NoteValues;
 
 interface
 
@@ -46,7 +48,10 @@ type
     FFileName: string;
     FLine: Integer;
     FStarted: UInt64;
+    /// <summary>Übernimmt die Antwort AAnswer zur Anfrage ARequest; ist der Halt vorbei, endet die
+    /// Auswertung.</summary>
     procedure Accept(ARequest: Integer; const AAnswer: string);
+    /// <summary>Beendet die Auswertung und reicht lokale Variablen und Ausdrücke an den Wartenden weiter.</summary>
     procedure Finish;
   protected
     procedure SessionResumed; override;
@@ -54,6 +59,7 @@ type
     procedure Ask; override;
     procedure EvaluateSlice; override;
   public
+    /// <summary>Legt die Auswertung an; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
     constructor Create(const ASession: TAtlasVariablesSessionFunc; const ARun: TAtlasVariablesRunner);
     destructor Destroy; override;
     /// <summary>Werte am Halt AFileName, ALine (1-basiert) sammeln; ADone kommt genau einmal, auch ohne Ort oder

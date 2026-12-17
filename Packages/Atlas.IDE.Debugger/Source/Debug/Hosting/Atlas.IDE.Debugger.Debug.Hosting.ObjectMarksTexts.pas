@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts;
-
-// Oberflächentexte für markierte Objekte beim Debuggen (#839) im Modul Debugger, auf Deutsch und Englisch: Befehle,
-// Fenster „Markierte Objekte“, Etikett hinter Werten, Meldungen und Einstellung. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte für markierte Objekte beim Debuggen (#839), auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte für markierte Objekte beim Debuggen (#839) im Modul Debugger, auf Deutsch und Englisch: Befehle,
+/// Fenster „Markierte Objekte“, Etikett hinter Werten, Meldungen und Einstellung. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts;
 
 interface
 
@@ -19,6 +20,7 @@ type
 
   TAtlasObjectMarksStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasObjectMarksTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasObjectMarksTextId; const AArgs: array of const): string; static;

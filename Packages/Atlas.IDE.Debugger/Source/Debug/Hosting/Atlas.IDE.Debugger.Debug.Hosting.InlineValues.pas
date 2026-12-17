@@ -1,31 +1,33 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.InlineValues;
-
-// Werte im Editor beim Debuggen (#508) in der IDE:
-//   - Auslöser: Halt der Debug-Sitzung (TAtlasIdeDebugSession). Atlas liest
-//     den obersten Rahmen des Aufrufstapels (Datei und Zeile des
-//     Ausführungspunkts; LLDB liefert ihn verzögert, dann wieder in 50 ms).
-//     Nur diese Datei bekommt Werte.
-//   - Bezeichner: textDocument/inlineValue des Servers (Syntaxbaum, #262) im
-//     Hintergrund-Thread. Den Text der Datei gleicht Atlas vorher im
-//     Hauptthread ab. Startet keinen Server.
-//   - Werte: IOTAThread.Evaluate über TAtlasIdeDebugThreadValues ohne
-//     Nebenwirkungen (eseNone), im Hauptthread in Zeitscheiben von höchstens
-//     SliceMs; dazwischen bedient die IDE Tasten und Zeichnen, ein
-//     Einzelschritt wird so nicht spürbar länger. Ausgewertet werden nur
-//     schlichte Bezeichner (TAtlasInlineValues.IsPlainIdentifier). Antwortet
-//     der Debugger verzögert (Win64/LLDB), wartet Atlas höchstens
-//     DeferredTimeoutMs auf den Wert und lässt ihn sonst weg.
-//   - Zeichnen: nach dem Zeichnen jeder Zeile (plsEndPaint) gedimmt hinter
-//     dem Zeilenende („Count = 3, Name = 'Meier'“), seit dem letzten Halt
-//     geänderte Werte in der Warnfarbe; nur, wenn die Zeile im Editor dem
-//     abgeglichenen Text entspricht. Platz hinter dem Zeilenende über
-//     TAtlasLineTail. Schrift, Farben und GDI: TAtlasInlineValuePainter.
-//   - Fortsetzen, neuer Halt und Ende der Sitzung verwerfen die Werte und
-//     laufende Anfragen.
-//   - Kein Zugriff (#840): Mit debug.explainUnavailable steht ein Name, dessen
-//     Auswertung mit einem bekannten Text scheitert, als „Name = ‹kein
-//     Zugriff›“ da (TAtlasIdeDebugUnavailable); die Ursache zeigt der Hover.
-// Ohne debug.inlineValues ist nichts angemeldet. Nur im Hauptthread verwenden.
+﻿/// <summary>Werte im Editor beim Debuggen in der IDE: Bezeichner beim Server erfragen, auswerten und hinter die Zeilen
+/// schreiben.</summary>
+/// <remarks>
+/// Werte im Editor beim Debuggen (#508) in der IDE:
+///   - Auslöser: Halt der Debug-Sitzung (TAtlasIdeDebugSession). Atlas liest
+///     den obersten Rahmen des Aufrufstapels (Datei und Zeile des
+///     Ausführungspunkts; LLDB liefert ihn verzögert, dann wieder in 50 ms).
+///     Nur diese Datei bekommt Werte.
+///   - Bezeichner: textDocument/inlineValue des Servers (Syntaxbaum, #262) im
+///     Hintergrund-Thread. Den Text der Datei gleicht Atlas vorher im
+///     Hauptthread ab. Startet keinen Server.
+///   - Werte: IOTAThread.Evaluate über TAtlasIdeDebugThreadValues ohne
+///     Nebenwirkungen (eseNone), im Hauptthread in Zeitscheiben von höchstens
+///     SliceMs; dazwischen bedient die IDE Tasten und Zeichnen, ein
+///     Einzelschritt wird so nicht spürbar länger. Ausgewertet werden nur
+///     schlichte Bezeichner (TAtlasInlineValues.IsPlainIdentifier). Antwortet
+///     der Debugger verzögert (Win64/LLDB), wartet Atlas höchstens
+///     DeferredTimeoutMs auf den Wert und lässt ihn sonst weg.
+///   - Zeichnen: nach dem Zeichnen jeder Zeile (plsEndPaint) gedimmt hinter
+///     dem Zeilenende („Count = 3, Name = 'Meier'“), seit dem letzten Halt
+///     geänderte Werte in der Warnfarbe; nur, wenn die Zeile im Editor dem
+///     abgeglichenen Text entspricht. Platz hinter dem Zeilenende über
+///     TAtlasLineTail. Schrift, Farben und GDI: TAtlasInlineValuePainter.
+///   - Fortsetzen, neuer Halt und Ende der Sitzung verwerfen die Werte und
+///     laufende Anfragen.
+///   - Kein Zugriff (#840): Mit debug.explainUnavailable steht ein Name, dessen
+///     Auswertung mit einem bekannten Text scheitert, als „Name = ‹kein
+///     Zugriff›“ da (TAtlasIdeDebugUnavailable); die Ursache zeigt der Hover.
+/// Ohne debug.inlineValues ist nichts angemeldet. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.InlineValues;
 
 interface
 
@@ -99,20 +101,29 @@ type
     FText: string;
     FLines: TArray<string>;
     FStyle: TAtlasInlineValuePainter;
+    /// <summary>Legt die Funktion mit der Sitzungsquelle ASession an.</summary>
     constructor Create(const ASession: TAtlasInlineValuesSessionFunc);
     /// <summary>Werte und laufende Arbeit verwerfen; AForget auch die gemerkten Werte (Ende der Sitzung).</summary>
     procedure Drop(AForget: Boolean);
+    /// <summary>Antwort ARequest mit den Bezeichnern ARefs: beginnt die Auswertung, wenn die Anfrage noch
+    /// gilt.</summary>
     procedure Accept(ARequest: Integer; const ARefs: TAtlasInlineValueRefs);
     /// <summary>Wartet Atlas noch auf den verzögerten Wert? Nach DeferredTimeoutMs ohne ihn weiter.</summary>
     function DeferredPending: Boolean;
+    /// <summary>Wertet AName aus; AChanged meldet eine Änderung seit dem letzten Halt. Ergebnis: weiter, warten oder
+    /// fertig.</summary>
     function EvaluateOne(const AName: string; var AChanged: Boolean): TAtlasInlineStep;
+    /// <summary>Text AText zu AName, ergänzt durch OnMarked.</summary>
     function Marked(const AName, AText: string): string;
     /// <summary>AText eines Objekts als Zusammenfassung (Datenmenge, sonst Klasse und Name, #3110) statt des ersten
     /// Felds; sonst unverändert.</summary>
     function Summarized(const AName, AText: string): string;
+    /// <summary>Verzögerter Wert AValue ist da: übernimmt ihn für den wartenden Namen.</summary>
     procedure DeferredDone(const AValue: TAtlasDebugValue);
+    /// <summary>Zeichnet die Werte hinter das Ende der Zeile.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Lässt den obersten Editor neu zeichnen.</summary>
     class procedure Invalidate; static;
   protected
     procedure SessionStarted; override;
@@ -126,8 +137,11 @@ type
     procedure EvaluateSlice; override;
   public
     destructor Destroy; override;
+    /// <summary>Legt die Instanz an und meldet sie an; steht schon ein Halt, beginnt sie gleich.</summary>
     class procedure Start(const ASession: TAtlasInlineValuesSessionFunc); static;
+    /// <summary>Gibt die Instanz frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Funktion gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.inlineValues an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;

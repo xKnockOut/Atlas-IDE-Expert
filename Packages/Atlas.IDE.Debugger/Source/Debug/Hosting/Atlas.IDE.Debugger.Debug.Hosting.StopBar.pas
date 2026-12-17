@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.StopBar;
-
-// Leiste nach einem Halt im Atlas-Stil (#410, #411), gemeinsam für „Beim
-// nächsten Ereignis anhalten“ (#856) und „Anhalten bei Datenzugriff“ (#870):
-//     Angehalten: btnSpeichern.OnClick → TfrmKunde.btnSpeichernClick
-//     UPDATE Kunden SET Name = :Name WHERE ID = :ID        (wahlweise)
-//     Weiter beobachten   Nur protokollieren   Beenden
-// ohne Fokus; die Verweise sind Klickflächen und melden ihren Index.
+﻿/// <summary>Leiste nach einem Halt im Atlas-Stil (#410, #411), gemeinsam für „Beim nächsten Ereignis anhalten“ (#856)
+/// und „Anhalten bei Datenzugriff“ (#870).</summary>
+/// <remarks>
+/// Leiste nach einem Halt im Atlas-Stil (#410, #411), gemeinsam für „Beim
+/// nächsten Ereignis anhalten“ (#856) und „Anhalten bei Datenzugriff“ (#870):
+///     Angehalten: btnSpeichern.OnClick → TfrmKunde.btnSpeichernClick
+///     UPDATE Kunden SET Name = :Name WHERE ID = :ID        (wahlweise)
+///     Weiter beobachten   Nur protokollieren   Beenden
+/// ohne Fokus; die Verweise sind Klickflächen und melden ihren Index.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StopBar;
 
 interface
 
@@ -29,6 +31,7 @@ type
     FRects: TArray<TRect>;
     FHot: Integer;
     FOnLink: TProc<Integer>;
+    /// <summary>Index des Verweises unter APoint; -1, wenn keiner getroffen ist.</summary>
     function LinkAt(const APoint: TPoint): Integer;
   protected
     function Layout(ADraw: Boolean): TSize; override;
@@ -39,16 +42,21 @@ type
     /// <summary>Zeigt AHeading, darunter ADetail (leer = keine Zeile) und die Verweise ALinks unter APoint
     /// (Bildschirm).</summary>
     procedure ShowLinks(const AHeading, ADetail: string; const ALinks: TArray<string>; const APoint: TPoint);
+    /// <summary>Schließt die Leiste.</summary>
     procedure Dismiss;
     /// <summary>ABar zu, wenn es sie gibt und sie offen ist.</summary>
     class procedure Hide(ABar: TAtlasStopBar); static;
     /// <summary>Wie ein Klick auf den Verweis AIndex: Leiste zu, dann OnLink.</summary>
     procedure Choose(AIndex: Integer);
+    /// <summary>Fläche des Verweises AIndex; leer bei ungültigem Index.</summary>
     function LinkRect(AIndex: Integer): TRect;
     /// <summary>ADetail auf eine Zeile gebracht und gekürzt.</summary>
     class function ShortDetail(const ADetail: string): string; static;
+    /// <summary>Überschrift.</summary>
     property Heading: string read FHeading;
+    /// <summary>Text unter der Überschrift.</summary>
     property Detail: string read FDetail;
+    /// <summary>Wird mit dem Index des geklickten Verweises gerufen.</summary>
     property OnLink: TProc<Integer> read FOnLink write FOnLink;
   end;
 

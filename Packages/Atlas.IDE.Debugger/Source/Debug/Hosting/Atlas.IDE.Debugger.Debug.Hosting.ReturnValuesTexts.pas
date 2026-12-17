@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts;
-
-// Texte zu den Rückgabewerten nach dem Verlassen eigener Funktionen (#844), auf Deutsch und Englisch. Die Sprache
-// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte zu den Rückgabewerten nach dem Verlassen eigener Funktionen (#844), auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Texte zu den Rückgabewerten nach dem Verlassen eigener Funktionen (#844), auf Deutsch und Englisch. Die Sprache
+/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts;
 
 interface
 
@@ -12,6 +14,7 @@ type
 
   TAtlasReturnValuesStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasReturnValuesTextId): string; static;
   end;
 

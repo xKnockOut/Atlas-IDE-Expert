@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.NextStatement;
-
-// Nächste Anweisung setzen (#871) in der IDE, ohne Oberfläche (die Spalte mit dem ziehbaren Pfeil liegt in
-// Atlas.IDE.Debugger.Debug.Hosting.NextStatementColumn):
-// - Prüfen: TAtlasNextStatement auf dem Text der Datei des Ausführungspunkts; Folge bzw. Grund als Text.
-// - Setzen: Die IDE beantwortet nur „welche Zeile hat diese Adresse“ (IOTAProcess.SourceLocationFromAddress);
-//   TAtlasNextStatement.FindAddress sucht damit vom Befehlszähler aus die Adresse der Zielzeile. Der
-//   Befehlszähler wird im Thread-Kontext der IDE geschrieben (IOTAThread.OTAThreadContextEx, win32.Eip bzw.
-//   win64.Rip) und zur Kontrolle wieder gelesen. Andere Plattformen lehnt Atlas ab.
-// - Beim ersten Setzen ein Hinweis auf die Folgen (experimentell); bestätigt wird er gemerkt.
-// - Bis zum nächsten Halt gilt die gesetzte Zeile als Ausführungspunkt (die IDE zeichnet ihren Pfeil erst beim
-//   nächsten Schritt neu).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Nächste Anweisung setzen (#871) in der IDE ohne Oberfläche: Zielzeile prüfen, Folge nennen und den
+/// Befehlszeiger des angehaltenen Threads umsetzen.</summary>
+/// <remarks>
+/// Nächste Anweisung setzen (#871) in der IDE, ohne Oberfläche (die Spalte mit dem ziehbaren Pfeil liegt in
+/// Atlas.IDE.Debugger.Debug.Hosting.NextStatementColumn):
+/// - Prüfen: TAtlasNextStatement auf dem Text der Datei des Ausführungspunkts; Folge bzw. Grund als Text.
+/// - Setzen: Die IDE beantwortet nur „welche Zeile hat diese Adresse“ (IOTAProcess.SourceLocationFromAddress);
+///   TAtlasNextStatement.FindAddress sucht damit vom Befehlszähler aus die Adresse der Zielzeile. Der
+///   Befehlszähler wird im Thread-Kontext der IDE geschrieben (IOTAThread.OTAThreadContextEx, win32.Eip bzw.
+///   win64.Rip) und zur Kontrolle wieder gelesen. Andere Plattformen lehnt Atlas ab.
+/// - Beim ersten Setzen ein Hinweis auf die Folgen (experimentell); bestätigt wird er gemerkt.
+/// - Bis zum nächsten Halt gilt die gesetzte Zeile als Ausführungspunkt (die IDE zeichnet ihren Pfeil erst beim
+///   nächsten Schritt neu).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.NextStatement;
 
 interface
 
@@ -32,11 +34,19 @@ type
     FMovedStop: Integer;
     /// <summary>Prüfung für AText, nur bei geändertem Text neu gelesen.</summary>
     class function CheckFor(const AText: string): IAtlasNextStatementCheck; static;
+    /// <summary>Datei und Zeile (0-basiert) des Ziels: Zeile am Rand, sonst die Schreibmarke im aktiven Editor; ohne
+    /// Editor Meldung und False.</summary>
     class function TargetLine(out AFileName: string; out ALine: Integer): Boolean; static;
+    /// <summary>Hinweis vor dem ersten Setzen bestätigt? Nach „Ja“ wird er nicht mehr gezeigt.</summary>
     class function Confirmed: Boolean; static;
+    /// <summary>Liest den Befehlszeiger des Threads (Rip unter Win64, sonst Eip); False bei Adresse 0.</summary>
     class function ReadAddress(const AThread: IOTAThread; out AAddress: UInt64): Boolean; static;
+    /// <summary>Schreibt den Befehlszeiger des Threads; True nur, wenn der Debugger den Wert übernommen hat.</summary>
     class function WriteAddress(const AThread: IOTAThread; AAddress: UInt64): Boolean; static;
+    /// <summary>Plattform des Starts ist Win32 oder Win64? Sonst Meldung und False.</summary>
     class function Supported: Boolean; static;
+    /// <summary>Folge des Sprungs von Zeile AFrom nach ATo als Text (gleiche Zeile, übersprungene oder erneut laufende
+    /// Zeilen).</summary>
     class function EffectText(AFrom, ATo: Integer): string; static;
     /// <summary>Angehalten, Ziel erlaubt, Plattform passt, Hinweis bestätigt? AText: Folge; sonst Meldung.</summary>
     class function Prepare(const AFileName: string; ALine: Integer; out AThread: IOTAThread;
@@ -47,7 +57,9 @@ type
   public
     /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Beendet den Teil und vergisst Prüfung, Meldung und zuletzt gesetzte Stelle.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.dragNextStatement an (und Atlas an) und Teil gestartet?</summary>
     class function Enabled: Boolean; static;

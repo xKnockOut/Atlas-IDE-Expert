@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts;
-
-// Texte zu „Nächste Anweisung hier“ und zum gezogenen Ausführungspfeil (#871), auf Deutsch und Englisch. Die
-// Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte zu „Nächste Anweisung hier“ und zum gezogenen Ausführungspfeil (#871), auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Texte zu „Nächste Anweisung hier“ und zum gezogenen Ausführungspfeil (#871), auf Deutsch und Englisch. Die
+/// Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts;
 
 interface
 
@@ -13,6 +15,7 @@ type
 
   TAtlasNextStatementStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasNextStatementTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasNextStatementTextId; const AArgs: array of const): string; static;

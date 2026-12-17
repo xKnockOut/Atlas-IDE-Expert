@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchFrame;
-
-// Inhalt des Fensters „Parallel auswerten“ (#866), reine VCL: oben Eingabefeld mit „Hinzufügen“, „Auswerten“ und
-// „Threads ohne eigenen Code zeigen“, darunter die Tabelle (Zeilen = Threads, Spalten = Thread, Ort, Ausdrücke),
-// unten die Zustandszeile. Klick auf einen Spaltenkopf sortiert (noch einmal: absteigend); das Kontextmenü wirkt auf
-// die Spalte unter der Maus: Ausdruck ändern, entfernen, „Nur Zeilen mit …“, Filter aufheben. Doppelklick oder Enter
-// meldet den Thread (OnOpen). Welche Zeilen in welcher Reihenfolge stehen, rechnet
-// Atlas.IDE.Debugger.Debug.ParallelWatch.
-// Die DFM ist leer; aufgebaut wird im Code, gefüllt erst mit Fenster (CreateWnd).
+﻿/// <summary>Inhalt des Fensters „Parallel auswerten“ (#866), reine VCL: Eingabeleiste oben, darunter die Tabelle mit
+/// einer Zeile je Thread.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Parallel auswerten“ (#866), reine VCL: oben Eingabefeld mit „Hinzufügen“, „Auswerten“ und
+/// „Threads ohne eigenen Code zeigen“, darunter die Tabelle (Zeilen = Threads, Spalten = Thread, Ort, Ausdrücke),
+/// unten die Zustandszeile. Klick auf einen Spaltenkopf sortiert (noch einmal: absteigend); das Kontextmenü wirkt auf
+/// die Spalte unter der Maus: Ausdruck ändern, entfernen, „Nur Zeilen mit …“, Filter aufheben. Doppelklick oder Enter
+/// meldet den Thread (OnOpen). Welche Zeilen in welcher Reihenfolge stehen, rechnet
+/// Atlas.IDE.Debugger.Debug.ParallelWatch.
+/// Die DFM ist leer; aufgebaut wird im Code, gefüllt erst mit Fenster (CreateWnd).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchFrame;
 
 interface
 
@@ -59,24 +61,43 @@ type
     /// <summary>Spalte unter der Maus beim Kontextmenü; -1 ohne.</summary>
     FColumn: Integer;
     FEvents: TAtlasParallelWatchEvents;
+    /// <summary>Legt die Leiste mit Eingabefeld und Knöpfen an.</summary>
     procedure BuildBar;
+    /// <summary>Legt das Kontextmenü der Spalten an.</summary>
     procedure BuildMenu;
+    /// <summary>Legt die Spalten an oder benennt sie um.</summary>
     procedure BuildColumns;
+    /// <summary>Füllt die Tabelle nach Filter und Sortierung; die Auswahl bleibt.</summary>
     procedure Fill;
+    /// <summary>Zeigt Hinweis bzw. Stand in der Zustandszeile.</summary>
     procedure UpdateStatus;
+    /// <summary>Spalte an der x-Position AX; -1 rechts der letzten.</summary>
     function ColumnAtX(AX: Integer): Integer;
+    /// <summary>„Hinzufügen“: Ausdruck aus dem Eingabefeld übernehmen.</summary>
     procedure AddClick(Sender: TObject);
+    /// <summary>„Auswerten“: ruft OnEvaluate.</summary>
     procedure EvaluateClick(Sender: TObject);
+    /// <summary>„Threads ohne eigenen Code zeigen“ geändert: Tabelle neu füllen.</summary>
     procedure ShowAllClick(Sender: TObject);
+    /// <summary>Eingabetaste im Eingabefeld: hinzufügen.</summary>
     procedure InputKeyPress(Sender: TObject; var Key: Char);
+    /// <summary>Klick auf den Spaltenkopf: Sortierung wechseln.</summary>
     procedure ListColumnClick(Sender: TObject; Column: TListColumn);
+    /// <summary>Doppelklick: Thread der Zeile öffnen.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Eingabetaste: Thread der Zeile öffnen.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Rechte Maustaste: Spalte für das Kontextmenü merken.</summary>
     procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Blendet die Einträge des Kontextmenüs passend zur Spalte ein.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>Kontextmenü „Umbenennen“ für den Ausdruck der Spalte.</summary>
     procedure RenameClick(Sender: TObject);
+    /// <summary>Kontextmenü „Entfernen“ für den Ausdruck der Spalte.</summary>
     procedure RemoveClick(Sender: TObject);
+    /// <summary>Kontextmenü „Filtern“ für die Spalte.</summary>
     procedure FilterClick(Sender: TObject);
+    /// <summary>Kontextmenü „Filter aufheben“.</summary>
     procedure ClearFilterClick(Sender: TObject);
   protected
     procedure CreateWnd; override;
@@ -88,6 +109,7 @@ type
       AEvaluate: Boolean);
     /// <summary>Index (in die Zeilen) der gewählten Zeile; -1 ohne.</summary>
     function SelectedRow: Integer;
+    /// <summary>Ereignisse des Fensters.</summary>
     property Events: TAtlasParallelWatchEvents read FEvents write FEvents;
   end;
 

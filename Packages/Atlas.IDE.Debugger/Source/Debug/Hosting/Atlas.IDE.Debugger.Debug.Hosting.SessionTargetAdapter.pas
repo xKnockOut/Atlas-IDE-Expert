@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter;
-
-// Der Debugger der IDE für die Phasen der Debug-Sitzung (IAtlasDebugTarget aus
-// Atlas.IDE.Debugger.Debug.Contract): Prozesse und Zustand über IOTADebuggerServices,
-// der Tick über den Zeitgeber der Sitzung, Zuhörer und Filter unter der
-// Sicherung (Feature Debugger, #493). Erzeugt nur die Komposition des Moduls,
-// die das Ziel mit TAtlasIdeDebugSession.UseAdapters setzt. Nur im Hauptthread.
+﻿/// <summary>Der Debugger der IDE für die Phasen der Debug-Sitzung (IAtlasDebugTarget).</summary>
+/// <remarks>
+/// Der Debugger der IDE für die Phasen der Debug-Sitzung (IAtlasDebugTarget aus
+/// Atlas.IDE.Debugger.Debug.Contract): Prozesse und Zustand über IOTADebuggerServices,
+/// der Tick über den Zeitgeber der Sitzung, Zuhörer und Filter unter der
+/// Sicherung (Feature Debugger, #493). Erzeugt nur die Komposition des Moduls,
+/// die das Ziel mit TAtlasIdeDebugSession.UseAdapters setzt. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter;
 
 interface
 
@@ -15,10 +16,15 @@ uses
 type
   TAtlasIdeDebugTarget = class(TInterfacedObject, IAtlasDebugTarget)
   public
+    /// <inheritdoc/>
     function ProcessCount: Integer;
+    /// <inheritdoc/>
     function CurrentState: TAtlasDebugProcessState;
+    /// <inheritdoc/>
     function HasStoppedThread: Boolean;
+    /// <inheritdoc/>
     procedure RequestTick;
+    /// <inheritdoc/>
     procedure Run(const AProc: TProc);
   end;
 

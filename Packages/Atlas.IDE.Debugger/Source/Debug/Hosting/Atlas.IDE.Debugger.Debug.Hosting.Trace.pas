@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Trace;
-
-// Schritte „Einzelne Anweisung“ (F7) und „Bis zur nächsten Quelltextzeile“
-// (Umschalt+F7) der IDE für alle Debugger-Funktionen von Atlas (#578, #850).
-// Was der Benutzer gedrückt hat, meldet die Open Tools API nicht. Atlas hängt
-// sich deshalb an die beiden Aktionen der IDE (RunTraceIntoCommand bzw.
-// RunTraceToSourceCommand, sonst die Aktion mit F7 bzw. Umschalt+F7) und
-// meldet den Schritt vor dem Ausführen an alle angemeldeten Empfänger; danach
-// läuft die Aktion wie bisher. Ein Haken je Aktion für alle Empfänger: Hingen
-// mehrere Funktionen eigene Haken an dieselbe Aktion, stellte das Abmelden in
-// anderer Reihenfolge als dem Anmelden eine Methode eines schon freigegebenen
-// Hakens als OnExecute wieder her.
-// StepInto setzt aus Atlas heraus mit „Einzelne Anweisung“ fort (Schrittfilter
-// nach dem Zurückkehren); die Empfänger erfahren das mit Origin = Atlas, als
-// hätte der Benutzer an dieser Stelle F7 gedrückt.
-// Rückgabewerte (#844) melden sich zusätzlich für „Gesamte Routine“ (F8,
-// RunStepOverCommand) und „Bis zur Rückkehr ausführen“ (Umschalt+F8,
-// RunRunUntilReturnCommand) an (AddStepHandler mit den gewünschten Arten);
-// jeder Empfänger erfährt nur seine Arten, Atlas hängt nur an Aktionen, die
-// ein Empfänger will.
-// Ohne Empfänger hängt Atlas an keiner Aktion. Nur im Hauptthread verwenden.
+﻿/// <summary>Schritte F7 und Umschalt+F7 der IDE für alle Debugger-Funktionen von Atlas (#578, #850): meldet, was der
+/// Benutzer gedrückt hat.</summary>
+/// <remarks>
+/// Schritte „Einzelne Anweisung“ (F7) und „Bis zur nächsten Quelltextzeile“
+/// (Umschalt+F7) der IDE für alle Debugger-Funktionen von Atlas (#578, #850).
+/// Was der Benutzer gedrückt hat, meldet die Open Tools API nicht. Atlas hängt
+/// sich deshalb an die beiden Aktionen der IDE (RunTraceIntoCommand bzw.
+/// RunTraceToSourceCommand, sonst die Aktion mit F7 bzw. Umschalt+F7) und
+/// meldet den Schritt vor dem Ausführen an alle angemeldeten Empfänger; danach
+/// läuft die Aktion wie bisher. Ein Haken je Aktion für alle Empfänger: Hingen
+/// mehrere Funktionen eigene Haken an dieselbe Aktion, stellte das Abmelden in
+/// anderer Reihenfolge als dem Anmelden eine Methode eines schon freigegebenen
+/// Hakens als OnExecute wieder her.
+/// StepInto setzt aus Atlas heraus mit „Einzelne Anweisung“ fort (Schrittfilter
+/// nach dem Zurückkehren); die Empfänger erfahren das mit Origin = Atlas, als
+/// hätte der Benutzer an dieser Stelle F7 gedrückt.
+/// Rückgabewerte (#844) melden sich zusätzlich für „Gesamte Routine“ (F8,
+/// RunStepOverCommand) und „Bis zur Rückkehr ausführen“ (Umschalt+F8,
+/// RunRunUntilReturnCommand) an (AddStepHandler mit den gewünschten Arten);
+/// jeder Empfänger erfährt nur seine Arten, Atlas hängt nur an Aktionen, die
+/// ein Empfänger will.
+/// Ohne Empfänger hängt Atlas an keiner Aktion. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Trace;
 
 interface
 
@@ -54,6 +56,7 @@ type
     protected
       procedure Intercept; override;
     public
+      /// <summary>Hängt sich an die Aktion AAction für den Schritt AKind.</summary>
       constructor Create(AKind: TAtlasTraceKind; AAction: TContainedAction); reintroduce;
     end;
     THandler = record
@@ -64,9 +67,14 @@ type
   private class var
     FHooks: array[TAtlasTraceKind] of THook;
     FHandlers: TArray<THandler>;
+    /// <summary>Aktion der IDE für den Schritt AKind; nil, wenn sie fehlt.</summary>
     class function FindAction(AKind: TAtlasTraceKind): TContainedAction; static;
+    /// <summary>Meldet den Schritt AKind mit Herkunft AOrigin an alle passenden Handler.</summary>
     class procedure Notify(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin); static;
+    /// <summary>Hängt sich an die Aktionen der Schritte, die Handler wollen; eine fehlende Aktion wird
+    /// protokolliert.</summary>
     class procedure Hook; static;
+    /// <summary>Löst alle Haken an den Aktionen.</summary>
     class procedure Unhook; static;
   public
     /// <summary>Empfänger unter AName für F7 und Umschalt+F7 anmelden (ein zweiter Aufruf mit demselben Namen
@@ -80,6 +88,7 @@ type
     /// <summary>Aus Atlas „Einzelne Anweisung“: Empfänger melden (Origin Atlas), dann fortsetzen; False ohne
     /// angehaltenen Prozess.</summary>
     class function StepInto: Boolean; static;
+    /// <summary>Vergisst alle Handler und löst die Haken.</summary>
     class procedure Release; static;
   end;
 

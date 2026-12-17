@@ -1,39 +1,41 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Session;
-
-// Debug-Sitzung der IDE für alle Debugger-Funktionen von Atlas (#517 und
-// folgende): ein IOTADebuggerNotifier für alle, die Ereignisse gehen an
-// angemeldete Zuhörer.
-//   - Gestartet: erster Prozess angelegt (ProcessCreated). Projekt,
-//     Konfiguration und Plattform des Starts merkt BeforeProgramLaunch (#840),
-//     dazu die Projektoptionen LaunchOptionNames dieser Konfiguration: Wechselt
-//     der Anwender danach die Konfiguration, gilt für den laufenden Prozess
-//     weiter der Stand beim Start.
-//   - Angehalten: ProcessStateChanged mit psStopped (Haltepunkt, Schritt,
-//     Pause), psException (Sprach-Exception) bzw. psFault/psResFault
-//     (Exception des Betriebssystems, etwa Zugriffsverletzung).
-//   - Fortgesetzt: psRunning nach einem Halt.
-//   - Beendet: letzter Prozess abgebaut (ProcessDestroyed).
-//   - Haltepunkte geändert (#863): Zuhörer mit IAtlasIdeDebugBreakpointListener
-//     erfahren im Notifier, dass Haltepunkte angelegt, gelöscht oder geändert
-//     wurden, und lesen später neu.
-//   - Vor dem Start: Zuhörer, die IAtlasIdeDebugLaunchCheck können, fragt
-//     BeforeProgramLaunch der Reihe nach (#577: Haltepunkte prüfen); lehnt
-//     einer ab, startet die IDE nicht. Nur hier läuft ein Zuhörer im Notifier
-//     selbst: Es gibt noch keinen Prozess, und nur hier lässt sich der Start
-//     anhalten. Fehler darin lassen den Start zu.
-// Die Phasen selbst (Prozesse zählen, Halt, Weiterlaufen, Ende, Filter, Zuhörer)
-// stehen ohne Open Tools API in TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Phases) und
-// sind dort getestet. Diese Unit verbindet sie mit der IDE: Der Notifier übersetzt
-// IOTAProcess.ProcessState in TAtlasDebugProcessState, das Ziel aus UseAdapters
-// (Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter) beantwortet die Fragen der Phasen
-// über IOTADebuggerServices, ein Zeitgeber liefert den Tick
-// nach der Benachrichtigung des Debuggers, und jeder Zuhörer läuft unter der
-// Sicherung (Feature Debugger, #493).
-// Ein Halt, den der Filter (SetStopFilter) erledigt, etwa ein Haltepunkt der Herkunft eingereihter Methoden (#859),
-// der den Stapel merkt und gleich fortsetzt, erreicht die Zuhörer nicht, auch nicht das Weiterlaufen danach.
-// Laufzeit vor einem Halt (#579): Die Phasen zählen mit einer Uhr in Mikrosekunden (TStopwatch), wie lange der
-// Prozess vor dem gemeldeten Halt lief (RunTimeBeforeStop).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Debug-Sitzung der IDE für alle Debugger-Funktionen von Atlas (#517 und folgende): ein Notifier für alle,
+/// die Ereignisse gehen an angemeldete Zuhörer.</summary>
+/// <remarks>
+/// Debug-Sitzung der IDE für alle Debugger-Funktionen von Atlas (#517 und
+/// folgende): ein IOTADebuggerNotifier für alle, die Ereignisse gehen an
+/// angemeldete Zuhörer.
+///   - Gestartet: erster Prozess angelegt (ProcessCreated). Projekt,
+///     Konfiguration und Plattform des Starts merkt BeforeProgramLaunch (#840),
+///     dazu die Projektoptionen LaunchOptionNames dieser Konfiguration: Wechselt
+///     der Anwender danach die Konfiguration, gilt für den laufenden Prozess
+///     weiter der Stand beim Start.
+///   - Angehalten: ProcessStateChanged mit psStopped (Haltepunkt, Schritt,
+///     Pause), psException (Sprach-Exception) bzw. psFault/psResFault
+///     (Exception des Betriebssystems, etwa Zugriffsverletzung).
+///   - Fortgesetzt: psRunning nach einem Halt.
+///   - Beendet: letzter Prozess abgebaut (ProcessDestroyed).
+///   - Haltepunkte geändert (#863): Zuhörer mit IAtlasIdeDebugBreakpointListener
+///     erfahren im Notifier, dass Haltepunkte angelegt, gelöscht oder geändert
+///     wurden, und lesen später neu.
+///   - Vor dem Start: Zuhörer, die IAtlasIdeDebugLaunchCheck können, fragt
+///     BeforeProgramLaunch der Reihe nach (#577: Haltepunkte prüfen); lehnt
+///     einer ab, startet die IDE nicht. Nur hier läuft ein Zuhörer im Notifier
+///     selbst: Es gibt noch keinen Prozess, und nur hier lässt sich der Start
+///     anhalten. Fehler darin lassen den Start zu.
+/// Die Phasen selbst (Prozesse zählen, Halt, Weiterlaufen, Ende, Filter, Zuhörer)
+/// stehen ohne Open Tools API in TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Phases) und
+/// sind dort getestet. Diese Unit verbindet sie mit der IDE: Der Notifier übersetzt
+/// IOTAProcess.ProcessState in TAtlasDebugProcessState, das Ziel aus UseAdapters
+/// (Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter) beantwortet die Fragen der Phasen
+/// über IOTADebuggerServices, ein Zeitgeber liefert den Tick
+/// nach der Benachrichtigung des Debuggers, und jeder Zuhörer läuft unter der
+/// Sicherung (Feature Debugger, #493).
+/// Ein Halt, den der Filter (SetStopFilter) erledigt, etwa ein Haltepunkt der Herkunft eingereihter Methoden (#859),
+/// der den Stapel merkt und gleich fortsetzt, erreicht die Zuhörer nicht, auch nicht das Weiterlaufen danach.
+/// Laufzeit vor einem Halt (#579): Die Phasen zählen mit einer Uhr in Mikrosekunden (TStopwatch), wie lange der
+/// Prozess vor dem gemeldeten Halt lief (RunTimeBeforeStop).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Session;
 
 interface
 
@@ -68,6 +70,7 @@ type
   /// <summary>Zusatz eines Zuhörers: Quelltext-Haltepunkte angelegt, gelöscht oder geändert (#863). Läuft im
   /// Notifier; der Zuhörer merkt sich nur, dass er neu lesen muss.</summary>
   IAtlasIdeDebugBreakpointListener = interface
+    /// <summary>Haltepunkte wurden hinzugefügt, gelöscht oder geändert.</summary>
     ['{9C3D5E71-2A4B-4F86-B1E0-7D58C2A94F13}']
     procedure BreakpointsChanged;
   end;
@@ -79,10 +82,13 @@ type
   private
     FTimer: TTimer;
     FTick: TProc;
+    /// <summary>Takt: ruft die Aufgabe unter der Sicherung des Debuggers.</summary>
     procedure TimerTick(Sender: TObject);
   public
+    /// <summary>Legt den Takt mit AIntervalMs an, zunächst aus; jeder Takt ruft ATick.</summary>
     constructor Create(AIntervalMs: Integer; const ATick: TProc);
     destructor Destroy; override;
+    /// <summary>Zeitgeber des Takts.</summary>
     property Timer: TTimer read FTimer;
   end;
 
@@ -96,15 +102,24 @@ type
     TNotifier = class(TNotifierObject, IOTADebuggerNotifier, IOTADebuggerNotifier90)
     public
       { IOTADebuggerNotifier }
+      /// <summary>Prozess gestartet: an die Phasen melden.</summary>
       procedure ProcessCreated(const Process: IOTAProcess);
+      /// <summary>Prozess beendet: an die Phasen melden.</summary>
       procedure ProcessDestroyed(const Process: IOTAProcess);
+      /// <summary>Haltepunkt hinzugefügt: Zuhörer der Haltepunkte benachrichtigen.</summary>
       procedure BreakpointAdded(const Breakpoint: IOTABreakpoint);
+      /// <summary>Haltepunkt gelöscht: Zuhörer der Haltepunkte benachrichtigen.</summary>
       procedure BreakpointDeleted(const Breakpoint: IOTABreakpoint);
       { IOTADebuggerNotifier90 }
+      /// <summary>Haltepunkt geändert: Zuhörer der Haltepunkte benachrichtigen.</summary>
       procedure BreakpointChanged(const Breakpoint: IOTABreakpoint);
+      /// <summary>Ohne Wirkung; der Zustand kommt über ProcessStateChanged.</summary>
       procedure CurrentProcessChanged(const Process: IOTAProcess);
+      /// <summary>Zustand des Prozesses geändert: an die Phasen melden.</summary>
       procedure ProcessStateChanged(const Process: IOTAProcess);
+      /// <summary>Vor dem Start: Projekt, Konfiguration und Plattform merken; der Start wird nie verhindert.</summary>
       function BeforeProgramLaunch(const Project: IOTAProject): Boolean;
+      /// <summary>Ohne Wirkung.</summary>
       procedure ProcessMemoryChanged;
     end;
   private class var
@@ -120,7 +135,9 @@ type
     // des Exception-Dialogs der IDE, die Warteschlange erst nach dessen Schließen (#783: Dialog erkennen).
     FStopTimer: TTimer;
     FTicker: TObject;
+    /// <summary>Takt nach einem Halt: an die Phasen melden.</summary>
     class procedure StopTick; static;
+    /// <summary>Phasen der Sitzung; beim ersten Aufruf angelegt.</summary>
     class function Phases: IAtlasDebugPhases; static;
     /// <summary>Zuhörer mit IAtlasIdeDebugLaunchCheck fragen; False, wenn einer ablehnt.</summary>
     class function AllowLaunch(const AProject: IOTAProject): Boolean; static;
@@ -142,8 +159,11 @@ type
     class procedure Start; static;
     /// <summary>Notifier abmelden, Zuhörer vergessen; RemoveListener ruft es beim letzten Zuhörer.</summary>
     class procedure Stop; static;
+    /// <summary>Notifier angemeldet?</summary>
     class function Started: Boolean; static;
+    /// <summary>Meldet AListener für die Ereignisse der Sitzung an.</summary>
     class procedure AddListener(const AListener: IAtlasDebugListener); static;
+    /// <summary>Meldet AListener ab; ohne Zuhörer endet die Sitzung.</summary>
     class procedure RemoveListener(const AListener: IAtlasDebugListener); static;
     /// <summary>Filter für Halte ohne Namen setzen (nil = keiner).</summary>
     class procedure SetStopFilter(const AFilter: TAtlasIdeDebugStopFilter); static;
@@ -164,13 +184,16 @@ type
     /// <summary>Projekt (.dproj), Konfiguration und Plattform beim Start ('' = unbekannt, etwa angehängt).
     /// </summary>
     class function LaunchProject: string; static;
+    /// <summary>Konfiguration des gestarteten Projekts.</summary>
     class function LaunchConfiguration: string; static;
+    /// <summary>Plattform des gestarteten Projekts.</summary>
     class function LaunchPlatform: string; static;
     /// <summary>Wert der Projektoption AName (aus LaunchOptionNames) beim Start; '' = unbekannt oder Vorgabe.
     /// </summary>
     class function LaunchValue(const AName: string): string; static;
     /// <summary>Um eigene Auswertungen: Zustandswechsel dazwischen werden nicht gemeldet.</summary>
     class procedure BeginInternal; static;
+    /// <summary>Ende einer Auswertung durch Atlas selbst.</summary>
     class procedure EndInternal; static;
     /// <summary>Bis zu AMax Rahmen des Aufrufstapels von AThread (oberster zuerst).</summary>
     class function ReadStack(const AThread: IOTAThread; AMax: Integer;

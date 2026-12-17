@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksView;
-
-// Parallele Aufrufstapel (#837), Texte ohne VCL: Knoten „TWorker.Execute (Unit2.pas:30) · 10 Threads · wartend“,
-// Zeile mit den Threads eines Knotens und die Statuszeile des Fensters.
+﻿/// <summary>Parallele Aufrufstapel (#837), Texte ohne VCL: Knoten, Zeile mit den Threads eines Knotens und Statuszeile
+/// des Fensters.</summary>
+/// <remarks>
+/// Parallele Aufrufstapel (#837), Texte ohne VCL: Knoten „TWorker.Execute (Unit2.pas:30) · 10 Threads · wartend“,
+/// Zeile mit den Threads eines Knotens und die Statuszeile des Fensters.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksView;
 
 interface
 

@@ -1,21 +1,23 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Restart;
-
-// Neu starten mit einem Griff (#872) in der IDE. Ablauf nach
-// TAtlasRestartRun, ein Schritt je Takt (cIntervalMs), damit die IDE
-// zwischen Beenden, Bauen und Starten ihre eigenen Ereignisse abarbeitet:
-// - Beenden (nur bei laufender Sitzung): IOTAProcess.Terminate ohne
-//   Rückfrage; fertig mit dem Ende der Sitzung (TAtlasIdeDebugSession),
-//   höchstens cStopMs.
-// - Bauen (nur, wenn IOTAProjectBuilder.ShouldBuild): BuildProject(cmOTAMake);
-//   ein Fehler bricht ab, die Meldungen der IDE zeigen ihn.
-// - Starten: abgeschaltete Haltepunkte wieder an (debug.restart.
-//   reenableBreakpoints), dann die Aktion „Start“ der IDE (F9) mit dem
-//   aktiven Startprofil (#575); fertig mit dem Start der Sitzung, höchstens
-//   cStartMs.
-// - Zurück zur Stelle: Datei und Cursor vor dem Neustart.
-// Eine Leiste (TAtlasStepsBar) zeigt die Schritte mit Dauer und verschwindet
-// cDoneMs nach dem Ende. Läuft kein Programm, startet der Befehl wie F9.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Neu starten mit einem Griff (#872) in der IDE: Beenden, Bauen, Starten und Rückkehr zur Stelle, ein Schritt
+/// je Takt.</summary>
+/// <remarks>
+/// Neu starten mit einem Griff (#872) in der IDE. Ablauf nach
+/// TAtlasRestartRun, ein Schritt je Takt (cIntervalMs), damit die IDE
+/// zwischen Beenden, Bauen und Starten ihre eigenen Ereignisse abarbeitet:
+/// - Beenden (nur bei laufender Sitzung): IOTAProcess.Terminate ohne
+///   Rückfrage; fertig mit dem Ende der Sitzung (TAtlasIdeDebugSession),
+///   höchstens cStopMs.
+/// - Bauen (nur, wenn IOTAProjectBuilder.ShouldBuild): BuildProject(cmOTAMake);
+///   ein Fehler bricht ab, die Meldungen der IDE zeigen ihn.
+/// - Starten: abgeschaltete Haltepunkte wieder an (debug.restart.
+///   reenableBreakpoints), dann die Aktion „Start“ der IDE (F9) mit dem
+///   aktiven Startprofil (#575); fertig mit dem Start der Sitzung, höchstens
+///   cStartMs.
+/// - Zurück zur Stelle: Datei und Cursor vor dem Neustart.
+/// Eine Leiste (TAtlasStepsBar) zeigt die Schritte mit Dauer und verschwindet
+/// cDoneMs nach dem Ende. Läuft kein Programm, startet der Befehl wie F9.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Restart;
 
 interface
 
@@ -55,24 +57,43 @@ type
     FColumn: Integer;
     FEnabledAtStart: TArray<string>;
     FReenable: TArray<string>;
+    /// <summary>Schreibt AText in die Meldungsansicht.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Takt: nächsten Schritt beginnen oder bei Zeitüberschreitung abbrechen; nach dem Ende die Leiste kurz
+    /// stehen lassen.</summary>
     class procedure Tick; static;
+    /// <summary>Beginnt den nächsten Schritt; am Ende Abschluss.</summary>
     class procedure Next; static;
+    /// <summary>Führt den Schritt AStep aus.</summary>
     class procedure RunStep(AStep: TAtlasRestartStep); static;
+    /// <summary>Bricht den Ablauf mit der Meldung AText ab.</summary>
     class procedure Fail(const AText: string); static;
+    /// <summary>Ablauf beendet: Leiste mit dem Ergebnis zeigen.</summary>
     class procedure Finished; static;
+    /// <summary>Zeigt die Leiste mit den Schritten und ihrem Stand.</summary>
     class procedure ShowBar; static;
+    /// <summary>Merkt Datei und Stelle der Schreibmarke im aktiven Editor.</summary>
     class procedure RememberPlace; static;
+    /// <summary>Kehrt zur gemerkten Stelle zurück.</summary>
     class procedure ReturnToPlace; static;
+    /// <summary>Beendet den laufenden Prozess; ohne Prozess ist der Schritt gleich erledigt.</summary>
     class procedure Stop; static;
+    /// <summary>Baut das aktive Projekt (Make); sonst Abbruch.</summary>
     class procedure Build; static;
+    /// <summary>Schaltet gemerkte Haltepunkte wieder ein und startet das Programm.</summary>
     class procedure StartProgram; static;
+    /// <summary>Schlüssel der Haltepunkte im Quelltext, die ein- (AEnabled) bzw. ausgeschaltet sind.</summary>
     class function BreakpointKeys(AEnabled: Boolean): TArray<string>; static;
+    /// <summary>Schaltet die gemerkten Haltepunkte wieder ein; Ergebnis: Anzahl.</summary>
     class function ReenableBreakpoints: Integer; static;
   public
+    /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Beendet den Teil: Beobachter abmelden, Takt und Leiste freigeben.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
+    /// <summary>Übernimmt die Farben des IDE-Themas in die Leiste.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Befehl Atlas.DebugRestart.</summary>
     class procedure Execute; static;

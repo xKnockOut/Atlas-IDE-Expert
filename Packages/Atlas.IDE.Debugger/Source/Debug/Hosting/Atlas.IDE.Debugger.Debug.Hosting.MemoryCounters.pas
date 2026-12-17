@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.MemoryCounters;
-
-// Speicherwerte eines fremden Prozesses für den Speicherverlauf (#858), dünner
-// Adapter auf Windows: privater Speicher und Arbeitssatz
-// (GetProcessMemoryInfo), Handles (GetProcessHandleCount), GDI- und
-// USER-Objekte (GetGuiResources). Geöffnet wird mit
-// PROCESS_QUERY_INFORMATION und PROCESS_VM_READ (verlangt GetProcessMemoryInfo
-// vor Windows 8.1), sonst mit PROCESS_QUERY_LIMITED_INFORMATION; Atlas liest
-// nichts aus dem Speicher des Prozesses. Jeder Aufruf dauert wenige Mikrosekunden,
-// deshalb misst der Zeitgeber im Hauptthread.
-// Grenze: Die IDE ist ein 32-Bit-Prozess. Werte über 4 GB eines 64-Bit-Programms
-// liefert Windows ihr gekappt.
+﻿/// <summary>Speicherwerte eines fremden Prozesses für den Speicherverlauf, dünner Adapter auf Windows.</summary>
+/// <remarks>
+/// Speicherwerte eines fremden Prozesses für den Speicherverlauf (#858), dünner
+/// Adapter auf Windows: privater Speicher und Arbeitssatz
+/// (GetProcessMemoryInfo), Handles (GetProcessHandleCount), GDI- und
+/// USER-Objekte (GetGuiResources). Geöffnet wird mit
+/// PROCESS_QUERY_INFORMATION und PROCESS_VM_READ (verlangt GetProcessMemoryInfo
+/// vor Windows 8.1), sonst mit PROCESS_QUERY_LIMITED_INFORMATION; Atlas liest
+/// nichts aus dem Speicher des Prozesses. Jeder Aufruf dauert wenige Mikrosekunden,
+/// deshalb misst der Zeitgeber im Hauptthread.
+/// Grenze: Die IDE ist ein 32-Bit-Prozess. Werte über 4 GB eines 64-Bit-Programms
+/// liefert Windows ihr gekappt.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.MemoryCounters;
 
 interface
 
@@ -28,11 +29,15 @@ type
     /// <summary>Prozess AProcessId öffnen (ein offener wird vorher geschlossen); False, wenn Windows ihn nicht
     /// herausgibt (LastError nennt den Grund).</summary>
     function Open(AProcessId: Cardinal): Boolean;
+    /// <summary>Schließt den Prozess.</summary>
     procedure Close;
     /// <summary>Aktuelle Werte; False, wenn kein Prozess offen ist oder er schon beendet ist.</summary>
     function Read(out AValues: TAtlasMemoryValues): Boolean;
+    /// <summary>Ist ein Prozess geöffnet?</summary>
     function IsOpen: Boolean;
+    /// <summary>Kennung des geöffneten Prozesses.</summary>
     property ProcessId: Cardinal read FProcessId;
+    /// <summary>Fehlercode des letzten Öffnens oder Messens.</summary>
     property LastError: Cardinal read FLastError;
   end;
 

@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow;
-
-// Andockbares Seitenfenster „Parallele Aufrufstapel“ (#837): verankerbar wie die
-// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
-// TAtlasDebugParallelStacksFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-// OnFrame meldet einen neuen Frame, damit TAtlasIdeDebugParallelStacks ihn
-// verdrahtet und füllt.
+﻿/// <summary>Andockbares Seitenfenster „Parallele Aufrufstapel“ (#837) mit TAtlasDebugParallelStacksFrame als
+/// Inhalt.</summary>
+/// <remarks>
+/// Andockbares Seitenfenster „Parallele Aufrufstapel“ (#837): verankerbar wie die
+/// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
+/// TAtlasDebugParallelStacksFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
+/// OnFrame meldet einen neuen Frame, damit TAtlasIdeDebugParallelStacks ihn
+/// verdrahtet und füllt.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow;
 
 interface
 
@@ -25,14 +27,18 @@ type
     class function Show: TAtlasDebugParallelStacksFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasDebugParallelStacksFrame; static;
+    /// <summary>Fenster sichtbar?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Verbirgt das Fenster, falls vorhanden.</summary>
     class procedure Hide; static;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
     class procedure DockTo(ASide: TAtlasActivitySide); static;
+    /// <summary>Übernimmt das IDE-Thema in Inhalt und Symbol.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 

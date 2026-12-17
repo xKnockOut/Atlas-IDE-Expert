@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame;
-
-// Inhalt des Fensters „Atlas: Speicher“ (#858): oben die Wahl der Reihe und
-// die Knöpfe „Marke setzen“, „CSV kopieren“ und „Leeren“, in der Mitte die
-// Linie (TAtlasDebugMemoryChart), unten die aktuellen Werte, der Zuwachs im
-// gewählten Bereich und ein Hinweis zur Bedienung. Den Verlauf besitzt die
-// IDE-Schicht (Atlas.IDE.Debugger.Debug.Hosting.MemoryTimeline); sie meldet neue Messungen mit
-// Refresh und reagiert auf OnMark, OnCopyCsv und OnClear.
-// Mit debug.memoryTimeline.objectCount (experimentell) steht unter der Linie
-// der Bereich „Objekte zählen“ (TAtlasDebugObjectCountPanel, ShowObjectCount).
+﻿/// <summary>Inhalt des Fensters „Atlas: Speicher“: Wahl der Reihe, Knöpfe, Linie und aktuelle Werte.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas: Speicher“ (#858): oben die Wahl der Reihe und
+/// die Knöpfe „Marke setzen“, „CSV kopieren“ und „Leeren“, in der Mitte die
+/// Linie (TAtlasDebugMemoryChart), unten die aktuellen Werte, der Zuwachs im
+/// gewählten Bereich und ein Hinweis zur Bedienung. Den Verlauf besitzt die
+/// IDE-Schicht (Atlas.IDE.Debugger.Debug.Hosting.MemoryTimeline); sie meldet neue Messungen mit
+/// Refresh und reagiert auf OnMark, OnCopyCsv und OnClear.
+/// Mit debug.memoryTimeline.objectCount (experimentell) steht unter der Linie
+/// der Bereich „Objekte zählen“ (TAtlasDebugObjectCountPanel, ShowObjectCount).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame;
 
 interface
 
@@ -28,6 +29,7 @@ type
   /// <summary>Texte des Fensters „Atlas: Speicher“.</summary>
   TAtlasMemoryTexts = class
   public
+    /// <summary>Name der Reihe ASeries.</summary>
     class function SeriesName(ASeries: TAtlasMemorySeries): string; static;
     /// <summary>„Jetzt: Privater Speicher 120,3 MB · … · USER-Objekte 30“.</summary>
     class function NowText(const AValues: TAtlasMemoryValues): string; static;
@@ -58,12 +60,19 @@ type
     FControls: TControls;
     FEvents: TEvents;
     FTimeline: IAtlasMemoryTimeline;
+    /// <summary>Füllt die Auswahl der Reihen einmal.</summary>
     procedure FillSeries;
+    /// <summary>Zeigt die aktuellen Werte und den Zuwachs im gewählten Bereich.</summary>
     procedure UpdateLabels;
+    /// <summary>Reihe gewechselt: Linie umstellen.</summary>
     procedure SeriesChange(Sender: TObject);
+    /// <summary>Setzt eine Marke.</summary>
     procedure MarkClick(Sender: TObject);
+    /// <summary>Kopiert den Verlauf als CSV.</summary>
     procedure CopyCsvClick(Sender: TObject);
+    /// <summary>Hebt die Auswahl auf und leert den Verlauf.</summary>
     procedure ClearClick(Sender: TObject);
+    /// <summary>Bereich gewählt: Werte neu zeigen.</summary>
     procedure ChartSelection(Sender: TObject);
   protected
     procedure CreateWnd; override;
@@ -75,16 +84,27 @@ type
     procedure Refresh;
     /// <summary>Bereich „Objekte zählen“ zeigen oder verbergen (debug.memoryTimeline.objectCount).</summary>
     procedure ShowObjectCount(AVisible: Boolean);
+    /// <summary>Linie.</summary>
     property Chart: TAtlasDebugMemoryChart read FControls.Chart;
+    /// <summary>Auswahl der Reihe.</summary>
     property SeriesBox: TComboBox read FControls.SeriesBox;
+    /// <summary>Knopf „Marke setzen“.</summary>
     property MarkButton: TButton read FControls.Mark;
+    /// <summary>Knopf „CSV kopieren“.</summary>
     property CopyCsvButton: TButton read FControls.CopyCsv;
+    /// <summary>Knopf „Leeren“.</summary>
     property ClearButton: TButton read FControls.Clear;
+    /// <summary>Aktuelle Werte.</summary>
     property NowLabel: TLabel read FControls.NowLabel;
+    /// <summary>Zuwachs im gewählten Bereich.</summary>
     property RangeLabel: TLabel read FControls.RangeLabel;
+    /// <summary>Objektzählung.</summary>
     property ObjectCount: TAtlasDebugObjectCountPanel read FControls.ObjectCount;
+    /// <summary>Marke setzen.</summary>
     property OnMark: TProc read FEvents.Mark write FEvents.Mark;
+    /// <summary>Als CSV kopieren.</summary>
     property OnCopyCsv: TProc read FEvents.CopyCsv write FEvents.CopyCsv;
+    /// <summary>Verlauf leeren.</summary>
     property OnClear: TProc read FEvents.Clear write FEvents.Clear;
   end;
 

@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsView;
-
-// Haltepunkte auf Methoden nach Name oder Muster (#855), Fensterteil (nur VCL):
-//   Haltepunkt auf Methoden
-//   Muster:    [*.Validiere*                                   ] [Suchen]
-//              z. B. TKunde.Speichere, TKunde.*, *.Validiere*, Unit.*, IAuftrag.Pruefe
-//   [x] Überschreibungen  [x] Überladungen
-//   [ ] Mitwachsen: neue Methoden beim Debug-Start ergänzen
-//   Bedingung: [                                                        ]
-//   [ ] Nicht anhalten, nur protokollieren
-//   ┌──────────────────────────────────────────────────────────────────┐
-//   │ [x] Kunden.pas:42  TKunde.Validiere                              │
-//   │ [x] Kunden.pas:57  TSpezial.Validiere  ·  überschreibt TKunde.…  │
-//   │ [ ] Basis.pas      TListe.Validiere  ·  ohne Quelltext (grau)    │
-//   └──────────────────────────────────────────────────────────────────┘
-//   12 Treffer, 11 gewählt
-//                                                  [Setzen (11)] [Abbrechen]
-// Suchen (auch Eingabetaste und Umschalten der beiden Schalter) fragt über ASearch den Server. Treffer ohne
-// Quelltext sind grau und nicht wählbar. Zeilen zeigt der Dialog ab 1 wie der Editor.
-//
-// TAtlasMethodGroupsDialog listet die Gruppen des Projekts mit Zahl der Haltepunkte und Aktiven; Ein-/Ausschalten
-// und Entfernen rufen die Aktionen der IDE-Seite und lesen die Liste danach neu.
+﻿/// <summary>Dialoge „Haltepunkt auf Methoden“ und „Haltepunktgruppen der Methoden“.</summary>
+/// <remarks>
+/// Haltepunkte auf Methoden nach Name oder Muster (#855), Fensterteil (nur VCL):
+///   Haltepunkt auf Methoden
+///   Muster:    [*.Validiere*                                   ] [Suchen]
+///              z. B. TKunde.Speichere, TKunde.*, *.Validiere*, Unit.*, IAuftrag.Pruefe
+///   [x] Überschreibungen  [x] Überladungen
+///   [ ] Mitwachsen: neue Methoden beim Debug-Start ergänzen
+///   Bedingung: [                                                        ]
+///   [ ] Nicht anhalten, nur protokollieren
+///   ┌──────────────────────────────────────────────────────────────────┐
+///   │ [x] Kunden.pas:42  TKunde.Validiere                              │
+///   │ [x] Kunden.pas:57  TSpezial.Validiere  ·  überschreibt TKunde.…  │
+///   │ [ ] Basis.pas      TListe.Validiere  ·  ohne Quelltext (grau)    │
+///   └──────────────────────────────────────────────────────────────────┘
+///   12 Treffer, 11 gewählt
+///                                                  [Setzen (11)] [Abbrechen]
+/// Suchen (auch Eingabetaste und Umschalten der beiden Schalter) fragt über ASearch den Server. Treffer ohne
+/// Quelltext sind grau und nicht wählbar. Zeilen zeigt der Dialog ab 1 wie der Editor.
+///
+/// TAtlasMethodGroupsDialog listet die Gruppen des Projekts mit Zahl der Haltepunkte und Aktiven; Ein-/Ausschalten
+/// und Entfernen rufen die Aktionen der IDE-Seite und lesen die Liste danach neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsView;
 
 interface
 
@@ -65,15 +66,25 @@ type
     FChosen: Boolean;
     /// <summary>Haken in AParent an ALeft (logische Pixel, 96 dpi).</summary>
     function AddCheck(AParent: TWinControl; const ACaption: string; ALeft: Integer; AChecked: Boolean): TCheckBox;
+    /// <summary>Neues Eingabefeld mit Beschriftung ACaption in einer Zeile der Höhe AHeight96 (bei 96 dpi).</summary>
     function AddLabeledEdit(const ACaption: string; AHeight96: Integer): TEdit;
+    /// <summary>Legt Muster und „Suchen“ an.</summary>
     procedure CreatePatternRows;
+    /// <summary>Legt die Optionen an.</summary>
     procedure CreateOptionRows;
+    /// <summary>Legt die Liste der Treffer an.</summary>
     procedure CreateList;
+    /// <summary>Legt die Knöpfe an.</summary>
     procedure CreateButtons;
+    /// <summary>Zeigt die Zahl der gewählten Methoden im Knopf und gibt ihn frei.</summary>
     procedure UpdateFooter;
+    /// <summary>Sucht nach dem Muster.</summary>
     procedure FindClick(Sender: TObject);
+    /// <summary>Option geändert: sucht erneut, wenn schon gesucht wurde.</summary>
     procedure SwitchClick(Sender: TObject);
+    /// <summary>Häkchen geändert: Fußzeile anpassen.</summary>
     procedure ListClickCheck(Sender: TObject);
+    /// <summary>Setzt die Haltepunkte, wenn Methoden gewählt sind.</summary>
     procedure SetClick(Sender: TObject);
   protected
     procedure DoShow; override;
@@ -90,14 +101,23 @@ type
     /// </summary>
     class function Execute(var AGroup: TAtlasMethodGroup; const ASearch: TAtlasMethodSearch;
       out ASelected: TAtlasMethodHits): Boolean; static;
+    /// <summary>Muster.</summary>
     property PatternEdit: TEdit read FPattern;
+    /// <summary>Überschreibungen einbeziehen.</summary>
     property OverridesBox: TCheckBox read FOverrides;
+    /// <summary>Überladungen einbeziehen.</summary>
     property OverloadsBox: TCheckBox read FOverloads;
+    /// <summary>Mitwachsen.</summary>
     property GrowBox: TCheckBox read FGrow;
+    /// <summary>Bedingung.</summary>
     property ConditionEdit: TEdit read FCondition;
+    /// <summary>Nur protokollieren.</summary>
     property LogOnlyBox: TCheckBox read FLogOnly;
+    /// <summary>Liste der Treffer.</summary>
     property HitList: TCheckListBox read FList;
+    /// <summary>Hinweis.</summary>
     property Note: TAtlasNoteLabel read FNote;
+    /// <summary>Knopf „Setzen“.</summary>
     property SetButton: TButton read FSet;
   end;
 
@@ -121,23 +141,34 @@ type
     FList: TListBox;
     FToggleButton: TButton;
     FRemoveButton: TButton;
+    /// <summary>Legt die Liste der Gruppen an.</summary>
     procedure CreateList;
+    /// <summary>Legt die Knöpfe an.</summary>
     procedure CreateButtons;
+    /// <summary>Führt AAction für die gewählte Gruppe aus und füllt neu.</summary>
     procedure Act(const AAction: TAtlasMethodGroupAction);
+    /// <summary>Schaltet die gewählte Gruppe ein oder aus.</summary>
     procedure ToggleClick(Sender: TObject);
+    /// <summary>Entfernt die gewählte Gruppe.</summary>
     procedure RemoveClick(Sender: TObject);
   protected
     procedure DoShow; override;
   public
+    /// <summary>Legt den Dialog an; AStates liefert die Gruppen, AToggle und ARemove führen die Knöpfe aus.</summary>
     constructor CreateDialog(AOwner: TComponent; const AStates: TAtlasMethodGroupStatesFunc;
       const AToggle, ARemove: TAtlasMethodGroupAction);
     /// <summary>Liste neu füllen (nach jeder Aktion); braucht ein Fenster.</summary>
     procedure Refill;
+    /// <summary>Zeile der Gruppe AState mit Zahl der Haltepunkte und der eingeschalteten.</summary>
     class function StateText(const AState: TAtlasMethodGroupState): string; static;
+    /// <summary>Zeigt den Dialog modal.</summary>
     class procedure Execute(const AStates: TAtlasMethodGroupStatesFunc;
       const AToggle, ARemove: TAtlasMethodGroupAction); static;
+    /// <summary>Liste der Gruppen.</summary>
     property GroupList: TListBox read FList;
+    /// <summary>Knopf „Ein/Aus“.</summary>
     property ToggleButton: TButton read FToggleButton;
+    /// <summary>Knopf „Entfernen“.</summary>
     property RemoveButton: TButton read FRemoveButton;
   end;
 

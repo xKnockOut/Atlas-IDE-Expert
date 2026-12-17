@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ValueRequest;
-
-// Eine Auswertung nach der anderen für Funktionen, die beim Halt Werte
-// nachladen („Warum bin ich hier?“ #1878, angeheftete Werte #526):
-//   - Evaluate über TAtlasIdeDebugThreadValues im Kontext von Datei und
-//     Zeile, als eigene Auswertung der Debug-Sitzung geklammert: Zustandswechsel
-//     dabei sind kein Fortsetzen.
-//   - Antwortet der Debugger verzögert (erDeferred, LLDB), meldet Busy das
-//     Warten, höchstens ATimeoutMs lang; danach gilt der Wert als nicht
-//     auswertbar und der Rückruf kommt mit AOk = False.
-//   - Cancel verwirft die laufende Auswertung; ihr Rückruf kommt nicht mehr.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Eine Auswertung nach der anderen für Funktionen, die beim Halt Werte nachladen (#1878, #526).</summary>
+/// <remarks>
+/// Eine Auswertung nach der anderen für Funktionen, die beim Halt Werte
+/// nachladen („Warum bin ich hier?“ #1878, angeheftete Werte #526):
+///   - Evaluate über TAtlasIdeDebugThreadValues im Kontext von Datei und
+///     Zeile, als eigene Auswertung der Debug-Sitzung geklammert: Zustandswechsel
+///     dabei sind kein Fortsetzen.
+///   - Antwortet der Debugger verzögert (erDeferred, LLDB), meldet Busy das
+///     Warten, höchstens ATimeoutMs lang; danach gilt der Wert als nicht
+///     auswertbar und der Rückruf kommt mit AOk = False.
+///   - Cancel verwirft die laufende Auswertung; ihr Rückruf kommt nicht mehr.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ValueRequest;
 
 interface
 
@@ -34,9 +35,12 @@ type
     FWaiting: Boolean;
     FSince: UInt64;
     FDone: TAtlasDebugValueResult;
+    /// <summary>Nachgereichter Wert AValue: beendet die wartende Auswertung.</summary>
     procedure Deferred(const AValue: TAtlasDebugValue);
+    /// <summary>Beendet die Auswertung und ruft den Wartenden mit AText und AOk.</summary>
     procedure Finish(const AText: string; AOk: Boolean);
   public
+    /// <summary>Legt die Anfrage an; ATimeoutMs begrenzt die Wartezeit auf nachgereichte Werte.</summary>
     constructor Create(ATimeoutMs: Cardinal);
     destructor Destroy; override;
     /// <summary>AExpression an AFileName, ALine (1-basiert) auswerten; ASideEffects erlaubt Aufrufe.</summary>
@@ -45,6 +49,7 @@ type
     /// <summary>Wartet eine verzögerte Antwort noch? Nach dem Zeitlimit: verwerfen, Rückruf mit AOk = False,
     /// Ergebnis False.</summary>
     function Busy: Boolean;
+    /// <summary>Bricht die laufende Auswertung ab; der Wartende wird nicht mehr gerufen.</summary>
     procedure Cancel;
   end;
 

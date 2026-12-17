@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame;
-
-// Inhalt des Fensters „Schrittfilter“ (#850): Schalter debug.stepFilters, die
-// Arten mit ihren Treffern im Index, die Muster (bearbeiten mit F2 oder
-// Doppelklick, hinzufügen, entfernen) mit Treffern und unten, was Atlas in
-// dieser Debug-Sitzung übersprungen hat. Jede Änderung meldet Hooks.Change mit dem
-// ganzen Stand; die IDE-Schicht speichert ihn und ruft SetOptions mit dem
-// gespeicherten Stand zurück. Treffer zählt die IDE-Schicht im Hintergrund
-// (SetCounting, SetCounts, SetNoCounts). Eingabezeile und Liste der Muster
-// stehen in Atlas.IDE.Debugger.Debug.Hosting.StepFilterPatterns.
+﻿/// <summary>Inhalt des Fensters „Schrittfilter“ (#850): Schalter, Arten mit Treffern, Muster und Stand der
+/// Sitzung.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Schrittfilter“ (#850): Schalter debug.stepFilters, die
+/// Arten mit ihren Treffern im Index, die Muster (bearbeiten mit F2 oder
+/// Doppelklick, hinzufügen, entfernen) mit Treffern und unten, was Atlas in
+/// dieser Debug-Sitzung übersprungen hat. Jede Änderung meldet Hooks.Change mit dem
+/// ganzen Stand; die IDE-Schicht speichert ihn und ruft SetOptions mit dem
+/// gespeicherten Stand zurück. Treffer zählt die IDE-Schicht im Hintergrund
+/// (SetCounting, SetCounts, SetNoCounts). Eingabezeile und Liste der Muster
+/// stehen in Atlas.IDE.Debugger.Debug.Hosting.StepFilterPatterns.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame;
 
 interface
 
@@ -43,7 +45,9 @@ type
     /// <summary>Treffer eines Musters ('' solange nicht gezählt).</summary>
     class function PatternHits(AIndex: Integer; AState: TAtlasStepCountsState;
       const ACounts: TAtlasStepCounts): string; static;
+    /// <summary>Zusammenfassung der Treffer im Zustand AState.</summary>
     class function SummaryText(AState: TAtlasStepCountsState; const ACounts: TAtlasStepCounts): string; static;
+    /// <summary>Stand der Sitzung: übersprungene Routinen, zuletzt übersprungene mit Grund.</summary>
     class function SessionText(AStarted: Boolean; ASkipped: Integer; const ALastName, ALastReason: string): string;
       static;
   end;
@@ -74,15 +78,25 @@ type
     FCounts: TAtlasStepCounts;
     FFilling: Boolean;
     FHooks: TAtlasStepFilterHooks;
+    /// <summary>Legt ein umbrechendes Label mit ACaption an, ausgerichtet nach AAlign.</summary>
     function AddLabel(AAlign: TAlign; const ACaption: string): TLabel;
+    /// <summary>Legt die Leiste oben an; Ergebnis: Höhe.</summary>
     function BuildTopBar: Integer;
+    /// <summary>Legt die Schalter der Arten ab ATop an.</summary>
     procedure BuildKinds(var ATop: Integer);
+    /// <summary>Legt Hinweis und Stand unten an.</summary>
     procedure BuildBottomLabels;
+    /// <summary>Zeigt die Treffer an Arten und Zusammenfassung.</summary>
     procedure UpdateCounts;
+    /// <summary>Meldet die Auswahl an Hooks.Change.</summary>
     procedure NotifyChange;
+    /// <summary>Schalter geändert: melden.</summary>
     procedure EnabledClick(Sender: TObject);
+    /// <summary>Art an- oder abgewählt: melden.</summary>
     procedure KindClick(Sender: TObject);
+    /// <summary>„Neu zählen“: ruft Hooks.Refresh.</summary>
     procedure RefreshClick(Sender: TObject);
+    /// <summary>Muster geändert: melden.</summary>
     procedure PatternsChange(Sender: TObject);
   protected
     procedure CreateWnd; override;
@@ -92,17 +106,25 @@ type
     /// <summary>Gespeicherter Stand; meldet nichts über Hooks.Change. Die Liste baut sich nur neu, wenn sich die Muster
     /// geändert haben (sonst stört es ein laufendes Bearbeiten).</summary>
     procedure SetOptions(AEnabled: Boolean; AKinds: TStepFilterKinds; const APatterns: TArray<string>);
+    /// <summary>Zeigt, dass gezählt wird.</summary>
     procedure SetCounting;
     /// <summary>Treffer für die Muster in der Reihenfolge, die beim Zählen galt.</summary>
     procedure SetCounts(const ACounts: TAtlasStepCounts);
+    /// <summary>Zeigt, dass ohne Index nicht gezählt werden kann.</summary>
     procedure SetNoCounts;
+    /// <summary>Zeigt den Stand der Sitzung.</summary>
     procedure SetSession(AStarted: Boolean; ASkipped: Integer; const ALastName, ALastReason: string);
+    /// <summary>Schalter debug.stepFilters.</summary>
     property EnabledCheck: TCheckBox read FEnabledCheck;
     /// <summary>Eingabezeile und Liste der Muster: anfügen, entfernen, ersetzen.</summary>
     property Patterns: TAtlasStepFilterPatterns read FPatterns;
+    /// <summary>Zusammenfassung der Treffer.</summary>
     property Summary: TLabel read FSummary;
+    /// <summary>Stand der Sitzung.</summary>
     property Session: TLabel read FSession;
+    /// <summary>Zustand der Zählung.</summary>
     property CountsState: TAtlasStepCountsState read FCountsState;
+    /// <summary>Rückrufe des Fensters.</summary>
     property Hooks: TAtlasStepFilterHooks read FHooks;
   end;
 

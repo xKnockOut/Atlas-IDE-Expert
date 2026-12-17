@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.NextStatementColumn;
-
-// Ausführungspfeil ziehen (#871): Solange das Programm angehalten ist und debug.dragNextStatement an ist, steht
-// rechts der Zeilennummern eine schmale Spalte (TAtlasIdeDebugStopColumn) mit einem Pfeil in der Warnfarbe an der
-// Zeile des Ausführungspunkts. Läuft das Programm wieder, verschwindet die Spalte.
-// - Maustaste auf dem Pfeil drücken greift ihn; beim Ziehen zeigt der Mauszeiger, ob die Zeile darunter ein
-//   erlaubtes Ziel ist (sonst Verbot), ein Tooltip nennt die Folge bzw. den Grund, und an erlaubten Zielen steht
-//   der Pfeil in der Akzentfarbe.
-// - Loslassen auf einem erlaubten Ziel setzt die nächste Anweisung (TAtlasIdeNextStatement.MoveTo, nach dem
-//   Ereignis des Editors eingereiht, weil beim ersten Mal ein Hinweis kommt).
-// - Rechtsklick merkt die Zeile für „Nächste Anweisung hier“ im Kontextmenü (TAtlasDebugHost.RememberGutterLine).
-// Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.
+﻿/// <summary>Spalte mit dem ziehbaren Ausführungspfeil (#871) rechts der Zeilennummern, solange das Programm angehalten
+/// ist.</summary>
+/// <remarks>
+/// Ausführungspfeil ziehen (#871): Solange das Programm angehalten ist und debug.dragNextStatement an ist, steht
+/// rechts der Zeilennummern eine schmale Spalte (TAtlasIdeDebugStopColumn) mit einem Pfeil in der Warnfarbe an der
+/// Zeile des Ausführungspunkts. Läuft das Programm wieder, verschwindet die Spalte.
+/// - Maustaste auf dem Pfeil drücken greift ihn; beim Ziehen zeigt der Mauszeiger, ob die Zeile darunter ein
+///   erlaubtes Ziel ist (sonst Verbot), ein Tooltip nennt die Folge bzw. den Grund, und an erlaubten Zielen steht
+///   der Pfeil in der Akzentfarbe.
+/// - Loslassen auf einem erlaubten Ziel setzt die nächste Anweisung (TAtlasIdeNextStatement.MoveTo, nach dem
+///   Ereignis des Editors eingereiht, weil beim ersten Mal ein Hinweis kommt).
+/// - Rechtsklick merkt die Zeile für „Nächste Anweisung hier“ im Kontextmenü (TAtlasDebugHost.RememberGutterLine).
+/// Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.NextStatementColumn;
 
 interface
 
@@ -30,8 +32,11 @@ type
     FDragging: Boolean;
     FOver: TAtlasDebugStopRow;
     FAllowed: Boolean;
+    /// <summary>Zeile ARow ist die Zeile des Ausführungspunkts?</summary>
     function IsCurrent(const ARow: TAtlasDebugStopRow): Boolean;
+    /// <summary>Pfeil wird über Zeile ARow gezogen: Mauszeiger, Hinweis und erlaubtes Ziel neu bestimmen.</summary>
     procedure DragTo(const AEditor: TWinControl; const ARow: TAtlasDebugStopRow);
+    /// <summary>Ziehen beenden: Zustand und Mauszeiger zurücksetzen.</summary>
     procedure EndDrag;
   protected
     function Wanted: Boolean; override;
@@ -45,8 +50,11 @@ type
       AX, AY: Integer); override;
   public
     destructor Destroy; override;
+    /// <summary>Legt die Spalte an, falls noch nicht geschehen.</summary>
     class procedure Install; static;
+    /// <summary>Gibt die Spalte frei.</summary>
     class procedure Uninstall; static;
+    /// <summary>Spalte angelegt?</summary>
     class function Installed: Boolean; static;
   end;
 

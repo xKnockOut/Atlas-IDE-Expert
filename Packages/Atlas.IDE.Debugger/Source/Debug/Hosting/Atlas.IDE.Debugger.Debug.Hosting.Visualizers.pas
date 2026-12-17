@@ -1,27 +1,29 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Visualizers;
-
-// Visualisierer für häufige Typen (#835) beim Debugger der IDE:
-// - Je Art aus debug.visualizers.types ein Visualisierer
-//   (IOTADebuggerVisualizer250, IOTADebuggerVisualizerValueReplacer), Arten mit
-//   Ansicht zusätzlich als IOTADebuggerVisualizerExternalViewer (Lupe in
-//   Überwachten Ausdrücken, Lokalen Variablen und Debug-Inspektor). Eigene
-//   Objekte je Art, weil GetReplacementValue nicht sagt, welche Anmeldung
-//   gegriffen hat.
-// - Ersatztext und Ansicht rechnet der Kern (TAtlasVisualizers) mit den
-//   Rückrufen von TAtlasIdeDebugEvaluator; der Ersatztext hat
-//   debug.visualizers.timeoutMs für alle Auswertungen zusammen, das
-//   Ansichtsfenster ViewBudgetFactor-mal so viel. Gelingt nichts, bleibt der
-//   Text der IDE.
-// - ApplySettings meldet neu an, wenn sich Schalter, Arten oder Grenzen
-//   ändern; Stop meldet alles ab und schließt offene Ansichtsfenster.
-// - Das Ansichtsfenster (TAtlasIdeViewerUpdater) holt seinen Inhalt über eine
-//   Quelle (TAtlasViewSource); die eigenen Wertdarstellungen (#854) nutzen es
-//   mit ihrer Tabelle. Jedes Fenster gehört einer Gruppe, damit Stop nur die
-//   eigenen schließt.
-// - Visualisierer der Open Tools API laufen laut Embarcadero nur mit dem
-//   32-Bit-Debugger ohne LLDB. Für Win64 und Hover bereitet HoverText den Wert
-//   im Atlas-Tooltip auf (Art aus Typ und Vorfahren laut Server).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Visualisierer für häufige Typen (#835) beim Debugger der IDE: Ersatztext und Ansichtsfenster je
+/// Art.</summary>
+/// <remarks>
+/// Visualisierer für häufige Typen (#835) beim Debugger der IDE:
+/// - Je Art aus debug.visualizers.types ein Visualisierer
+///   (IOTADebuggerVisualizer250, IOTADebuggerVisualizerValueReplacer), Arten mit
+///   Ansicht zusätzlich als IOTADebuggerVisualizerExternalViewer (Lupe in
+///   Überwachten Ausdrücken, Lokalen Variablen und Debug-Inspektor). Eigene
+///   Objekte je Art, weil GetReplacementValue nicht sagt, welche Anmeldung
+///   gegriffen hat.
+/// - Ersatztext und Ansicht rechnet der Kern (TAtlasVisualizers) mit den
+///   Rückrufen von TAtlasIdeDebugEvaluator; der Ersatztext hat
+///   debug.visualizers.timeoutMs für alle Auswertungen zusammen, das
+///   Ansichtsfenster ViewBudgetFactor-mal so viel. Gelingt nichts, bleibt der
+///   Text der IDE.
+/// - ApplySettings meldet neu an, wenn sich Schalter, Arten oder Grenzen
+///   ändern; Stop meldet alles ab und schließt offene Ansichtsfenster.
+/// - Das Ansichtsfenster (TAtlasIdeViewerUpdater) holt seinen Inhalt über eine
+///   Quelle (TAtlasViewSource); die eigenen Wertdarstellungen (#854) nutzen es
+///   mit ihrer Tabelle. Jedes Fenster gehört einer Gruppe, damit Stop nur die
+///   eigenen schließt.
+/// - Visualisierer der Open Tools API laufen laut Embarcadero nur mit dem
+///   32-Bit-Debugger ohne LLDB. Für Win64 und Hover bereitet HoverText den Wert
+///   im Atlas-Tooltip auf (Art aus Typ und Vorfahren laut Server).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Visualizers;
 
 interface
 
@@ -50,18 +52,27 @@ type
     FKind: TAtlasVisualizerKind;
     FTypes: TArray<TAtlasVisualizerType>;
   public
+    /// <summary>Legt den Visualisierer für die Art AKind an.</summary>
     constructor Create(AKind: TAtlasVisualizerKind);
     { IOTADebuggerVisualizer }
+    /// <summary>Anzahl der unterstützten Typen.</summary>
     function GetSupportedTypeCount: Integer;
+    /// <summary>Typ Index mit dem Schalter für Nachfahren.</summary>
     procedure GetSupportedType(Index: Integer; var TypeName: string; var AllDescendants: Boolean); overload;
+    /// <summary>Kennung des Visualisierers.</summary>
     function GetVisualizerIdentifier: string;
+    /// <summary>Name des Visualisierers in der IDE.</summary>
     function GetVisualizerName: string;
+    /// <summary>Beschreibung des Visualisierers in der IDE.</summary>
     function GetVisualizerDescription: string;
     { IOTADebuggerVisualizer250 }
+    /// <summary>Typ Index mit den Schaltern für Nachfahren und generische Typen.</summary>
     procedure GetSupportedType(Index: Integer; var TypeName: string; var AllDescendants: Boolean;
       var IsGeneric: Boolean); overload;
     { IOTADebuggerVisualizerValueReplacer }
+    /// <summary>Ersatztext für den Wert; unverändert, wenn die Art abgeschaltet ist oder nichts passt.</summary>
     function GetReplacementValue(const Expression, TypeName, EvalResult: string): string;
+    /// <summary>Art des Visualisierers.</summary>
     property Kind: TAtlasVisualizerKind read FKind;
   end;
 
@@ -69,7 +80,9 @@ type
   TAtlasIdeViewerVisualizer = class(TAtlasIdeVisualizer, IOTADebuggerVisualizerExternalViewer)
   public
     { IOTADebuggerVisualizerExternalViewer }
+    /// <summary>Text des Menüeintrags für das Ansichtsfenster.</summary>
     function GetMenuText: string;
+    /// <summary>Öffnet das Ansichtsfenster für den Ausdruck.</summary>
     function Show(const Expression, TypeName, EvalResult: string; SuggestedLeft,
       SuggestedTop: Integer): IOTADebuggerVisualizerExternalViewerUpdater;
   end;
@@ -81,6 +94,7 @@ type
     FSource: TAtlasViewSource;
     FForm: TAtlasDebugViewer;
     FClosed: TOTAVisualizerClosedProcedure;
+    /// <summary>Fenster geschlossen: abmelden und die IDE benachrichtigen.</summary>
     procedure FormClosed(Sender: TObject);
   public
     /// <summary>Fenster an APosition (links oben) öffnen und den Wert zeigen.</summary>
@@ -88,13 +102,18 @@ type
       AEvalResult: string; const APosition: TPoint);
     destructor Destroy; override;
     { IOTADebuggerVisualizerExternalViewerUpdater }
+    /// <summary>Schließt das Ansichtsfenster.</summary>
     procedure CloseVisualizer;
+    /// <summary>Zeigt im Fenster, warum der Wert nicht verfügbar ist.</summary>
     procedure MarkUnavailable(Reason: TOTAVisualizerUnavailableReason);
+    /// <summary>Liest den Wert neu und zeigt ihn.</summary>
     procedure RefreshVisualizer(const Expression, TypeName, EvalResult: string);
+    /// <summary>Merkt den Rückruf der IDE für das Schließen.</summary>
     procedure SetClosedCallback(ClosedProc: TOTAVisualizerClosedProcedure);
     /// <summary>Fenster sofort freigeben (Entladen: keine eingereihte Freigabe) und den Debugger benachrichtigen.
     /// </summary>
     procedure Shutdown;
+    /// <summary>Gruppe des Ansichtsfensters.</summary>
     property Group: TAtlasViewerGroup read FGroup;
   end;
 
@@ -106,14 +125,18 @@ type
     FRegistered: TList<IOTADebuggerVisualizer>;
     FSignature: string;
     FViewers: TList<TAtlasIdeViewerUpdater>;
+    /// <summary>Kennung der aktuellen Einstellungen der Visualisierer.</summary>
     class function SettingsSignature: string; static;
+    /// <summary>Meldet alle Visualisierer bei der IDE ab.</summary>
     class procedure Unregister; static;
   public
     /// <summary>Optionen aus den Einstellungen (debug.visualizers.*).</summary>
     class function Options: TAtlasVisualizerOptions; static;
+    /// <summary>Visualisierer angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Meldet die Visualisierer der eingeschalteten Arten beim Debugger an.</summary>
     class procedure Start; static;
+    /// <summary>Schließt die Ansichtsfenster und meldet die Visualisierer ab.</summary>
     class procedure Stop; static;
     /// <summary>Nach einer Einstellungsänderung: aus = Stop, sonst neu anmelden, wenn sich etwas geändert hat.
     /// </summary>
@@ -133,7 +156,9 @@ type
     class function KindSource(AKind: TAtlasVisualizerKind): TAtlasViewSource; static;
     /// <summary>Offene Ansichtsfenster der Gruppe sofort freigeben (Entladen, Abschalten).</summary>
     class procedure CloseViewers(AGroup: TAtlasViewerGroup); static;
+    /// <summary>Nimmt AViewer in die offenen Ansichtsfenster auf.</summary>
     class procedure ViewerOpened(AViewer: TAtlasIdeViewerUpdater); static;
+    /// <summary>Entfernt AViewer aus den offenen Ansichtsfenstern.</summary>
     class procedure ViewerClosed(AViewer: TAtlasIdeViewerUpdater); static;
   end;
 

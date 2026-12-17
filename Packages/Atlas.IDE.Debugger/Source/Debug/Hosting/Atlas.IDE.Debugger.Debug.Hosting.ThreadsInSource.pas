@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource;
-
-// Threads im Quelltext (#852): Bei jedem Halt liest Atlas die Stapel aller Threads und merkt je Zeile, welche
-// anderen Threads dort mit ihrem obersten eigenen Rahmen stehen (Atlas.IDE.Debugger.Debug.ThreadMarks). Die Schicht der
-// Rinne (Atlas.IDE.Debugger.Shell.ThreadsGutter) zeigt daraus das Zeichen mit Anzahl und den Tooltip.
-//   - Markieren: Die Markierung gilt für die Sitzung und folgt der Thread-ID; markierte Threads stehen in Tooltip,
-//     Auswahllisten und den parallelen Aufrufstapeln (#837) oben und tragen ⚑.
-//   - Einfrieren (debug.threadFreeze, experimentell): über TAtlasIdeDebugThreadFreeze; die Statusleiste von Atlas
-//     zeigt „2 Threads eingefroren“, solange das gilt. Ende der Sitzung und Abschalten tauen alle auf.
-//   - Befehle im Kontextmenü des Editors gelten für die Threads an der Zeile des letzten Rechtsklicks in die Rinne
-//     (sonst der Schreibmarke); stehen dort mehrere, wählt man über eine Auswahlliste. Ohne Thread an der Zeile gilt
-//     der aktuelle Thread.
-//   - Liefert der Win64-Debugger (LLDB) Stapel erst später, fragt Atlas bis zu cRetries mal nach.
-// Teil „DebugThreadsInSource“ (debug.threadsInSource); Release meldet den Zuhörer ab, taut alle Threads auf, entfernt
-// die Zeile der Statusleiste und gibt Zeitgeber und Menü frei (Regel 3). Nur im Hauptthread verwenden.
+﻿/// <summary>Threads im Quelltext (#852): Bei jedem Halt merkt Atlas je Zeile, welche anderen Threads dort stehen, und
+/// zeigt sie in der Rinne.</summary>
+/// <remarks>
+/// Threads im Quelltext (#852): Bei jedem Halt liest Atlas die Stapel aller Threads und merkt je Zeile, welche
+/// anderen Threads dort mit ihrem obersten eigenen Rahmen stehen (Atlas.IDE.Debugger.Debug.ThreadMarks). Die Schicht
+/// der Rinne (Atlas.IDE.Debugger.Shell.ThreadsGutter) zeigt daraus das Zeichen mit Anzahl und den Tooltip.
+///   - Markieren: Die Markierung gilt für die Sitzung und folgt der Thread-ID; markierte Threads stehen in Tooltip,
+///     Auswahllisten und den parallelen Aufrufstapeln (#837) oben und tragen ⚑.
+///   - Einfrieren (debug.threadFreeze, experimentell): über TAtlasIdeDebugThreadFreeze; die Statusleiste von Atlas
+///     zeigt „2 Threads eingefroren“, solange das gilt. Ende der Sitzung und Abschalten tauen alle auf.
+///   - Befehle im Kontextmenü des Editors gelten für die Threads an der Zeile des letzten Rechtsklicks in die Rinne
+///     (sonst der Schreibmarke); stehen dort mehrere, wählt man über eine Auswahlliste. Ohne Thread an der Zeile gilt
+///     der aktuelle Thread.
+///   - Liefert der Win64-Debugger (LLDB) Stapel erst später, fragt Atlas bis zu cRetries mal nach.
+/// Teil „DebugThreadsInSource“ (debug.threadsInSource); Release meldet den Zuhörer ab, taut alle Threads auf, entfernt
+/// die Zeile der Statusleiste und gibt Zeitgeber und Menü frei (Regel 3). Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource;
 
 interface
 
@@ -49,7 +51,9 @@ type
     end;
     TTicker = class
     public
+      /// <summary>Zeitgeber: liest die Stapel und zeigt die Marken, sobald das Lesen fertig ist.</summary>
       procedure Tick(Sender: TObject);
+      /// <summary>Menüeintrag eines Threads gewählt: Aktion für ihn ausführen.</summary>
       procedure Pick(Sender: TObject);
     end;
   private class var
@@ -68,31 +72,51 @@ type
     FFlagged: TAtlasDebugThreadSet;
     FPickAction: TAtlasThreadAction;
     FPickThreads: TArray<Integer>;
+    /// <summary>Liest die Stapel aller Threads; False, solange der Debugger noch liefert und ein weiterer Versuch
+    /// folgt.</summary>
     class function TryRead: Boolean; static;
+    /// <summary>Löscht Stapel und Marken und zeichnet die Rinne neu.</summary>
     class procedure Clear; static;
+    /// <summary>Bildet die Marken je Zeile aus den Stapeln und zeichnet die Rinne neu.</summary>
     class procedure Rebuild; static;
+    /// <summary>Zeigt die Zahl der eingefrorenen Threads in der Statuszeile oder entfernt sie.</summary>
     class procedure UpdateStatus; static;
+    /// <summary>Meldet AId mit dem Namen von AThread in der Meldungsansicht.</summary>
     class procedure Say(AId: TAtlasThreadsTextId; const AThread: TAtlasDebugThreadStack); static;
     /// <summary>Threads für einen Befehl aus dem Kontextmenü (siehe Kopf).</summary>
     class function ContextThreads: TArray<Integer>; static;
+    /// <summary>Wendet AAction auf AThreads an: einer direkt, mehrere über eine Auswahl an der Maus; ohne Halt
+    /// Meldung.</summary>
     class procedure Choose(AAction: TAtlasThreadAction; const AThreads: TArray<Integer>); static;
+    /// <summary>Wendet AAction auf den Thread AThread an (wechseln, markieren, einfrieren, auftauen).</summary>
     class procedure Apply(AAction: TAtlasThreadAction; AThread: Integer); static;
   public
+    /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht, ARegistry nimmt die Statuszeile
+    /// auf.</summary>
     class procedure Start(const AMessage: TProc<string>; const ARegistry: IAtlasStatusRegistry); static;
+    /// <summary>Beendet den Teil: Beobachter abmelden, Threads auftauen und Markierungen vergessen.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     { Für die Rinne }
+    /// <summary>Marken je Zeile.</summary>
     class function Marks: TAtlasDebugThreadMarks; static;
+    /// <summary>Gelesene Stapel der Threads.</summary>
     class function Stacks: TAtlasDebugThreadStacks; static;
+    /// <summary>Markierte Threads.</summary>
     class function Flagged: TAtlasDebugThreadSet; static;
     /// <summary>Zum Thread AThread (Index in Stacks) wechseln und auf seine Zeile springen.</summary>
     class procedure Switch(AThread: Integer); static;
     /// <summary>Markierung des Threads AStack umschalten (auch aus den parallelen Aufrufstapeln, #837).</summary>
     class procedure ToggleFlag(const AStack: TAtlasDebugThreadStack); static;
     { Befehle }
+    /// <summary>Markiert die Threads an der Zeile.</summary>
     class procedure FlagAtLine; static;
+    /// <summary>Friert die Threads an der Zeile ein, wenn die Einstellung an ist.</summary>
     class procedure FreezeAtLine; static;
+    /// <summary>Lässt die Threads an der Zeile wieder laufen.</summary>
     class procedure ThawAtLine; static;
+    /// <summary>Lässt alle eingefrorenen Threads wieder laufen und meldet es.</summary>
     class procedure ThawAll; static;
     /// <summary>Einfrieren erlaubt (debug.threadFreeze) und das Programm steht?</summary>
     class function FreezeAvailable: Boolean; static;

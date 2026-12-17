@@ -1,30 +1,32 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Variables;
-
-// Fenster „Variablen“ (#853) in der IDE:
-//   - Reiter Autos und Lokal: Bei jedem Halt liest Atlas den
-//     Ausführungspunkt (oberster Rahmen mit Quelltext; LLDB liefert ihn
-//     verzögert) und fragt atlas.server.debugVariables über TAtlasDebugHost im
-//     Hintergrund mit der Zeile des vorigen Halts in derselben Datei (nach F8
-//     die vorige Anweisung). Die Antwort kommt nur, solange das Modul
-//     angemeldet ist, und gleicht die Listen ab (TAtlasEvalList.Replace):
-//     Gleiche Ausdrücke behalten Knoten, Aufklappzustand und die Markierung
-//     geänderter Werte. Ohne Server bleiben beide Reiter leer.
-//   - Reiter Überwachung: eigene Ausdrücke je Projekt
-//     (TAtlasIdeVariablesWatches), kommen mit dem Projekt wieder. Mit Bindung
-//     an Klasse oder Unit (#2550) ordnet die Antwort des Servers (sonst der
-//     oberste Rahmen) die Liste, bevor ausgewertet wird.
-//   - Werte: TAtlasIdeVariablesLists in Zeitscheiben ohne Nebenwirkungen,
-//     zuerst der gezeigte Reiter. Aufklappen holt Felder aus dem Atlas-Index
-//     (TAtlasIdeDebugFieldRequests), sonst Teile des Ergebnis-Strings.
-//   - Suche im gezeigten Reiter: nach Name oder Wert; mit Unterelementen
-//     öffnet TAtlasVariableSearch Knoten bis debug.variablesWindow.searchDepth,
-//     höchstens debug.variablesWindow.searchLimit Auswertungen. Neuer Halt
-//     und anderer Reiter starten sie neu.
-//   - Ausgewertet wird nur, solange das Fenster besteht; wird es bei einem
-//     Halt geöffnet, holt Atlas den Halt nach.
-//   - Wert ändern (F2, Kontextmenü) über TAtlasIdeDebugEditValue (#868);
-//     danach wertet das Fenster im selben Halt neu aus (Reevaluate).
-// Ohne debug.variablesWindow ist nichts angemeldet. Nur im Hauptthread verwenden.
+﻿/// <summary>Fenster „Variablen“ (#853) in der IDE: Reiter Autos, Lokal und Überwachung, bei jedem Halt neu gelesen und
+/// ausgewertet.</summary>
+/// <remarks>
+/// Fenster „Variablen“ (#853) in der IDE:
+///   - Reiter Autos und Lokal: Bei jedem Halt liest Atlas den
+///     Ausführungspunkt (oberster Rahmen mit Quelltext; LLDB liefert ihn
+///     verzögert) und fragt atlas.server.debugVariables über TAtlasDebugHost im
+///     Hintergrund mit der Zeile des vorigen Halts in derselben Datei (nach F8
+///     die vorige Anweisung). Die Antwort kommt nur, solange das Modul
+///     angemeldet ist, und gleicht die Listen ab (TAtlasEvalList.Replace):
+///     Gleiche Ausdrücke behalten Knoten, Aufklappzustand und die Markierung
+///     geänderter Werte. Ohne Server bleiben beide Reiter leer.
+///   - Reiter Überwachung: eigene Ausdrücke je Projekt
+///     (TAtlasIdeVariablesWatches), kommen mit dem Projekt wieder. Mit Bindung
+///     an Klasse oder Unit (#2550) ordnet die Antwort des Servers (sonst der
+///     oberste Rahmen) die Liste, bevor ausgewertet wird.
+///   - Werte: TAtlasIdeVariablesLists in Zeitscheiben ohne Nebenwirkungen,
+///     zuerst der gezeigte Reiter. Aufklappen holt Felder aus dem Atlas-Index
+///     (TAtlasIdeDebugFieldRequests), sonst Teile des Ergebnis-Strings.
+///   - Suche im gezeigten Reiter: nach Name oder Wert; mit Unterelementen
+///     öffnet TAtlasVariableSearch Knoten bis debug.variablesWindow.searchDepth,
+///     höchstens debug.variablesWindow.searchLimit Auswertungen. Neuer Halt
+///     und anderer Reiter starten sie neu.
+///   - Ausgewertet wird nur, solange das Fenster besteht; wird es bei einem
+///     Halt geöffnet, holt Atlas den Halt nach.
+///   - Wert ändern (F2, Kontextmenü) über TAtlasIdeDebugEditValue (#868);
+///     danach wertet das Fenster im selben Halt neu aus (Reevaluate).
+/// Ohne debug.variablesWindow ist nichts angemeldet. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Variables;
 
 interface
 
@@ -81,12 +83,20 @@ type
     FPrevious: TPlace;
     /// <summary>Text der Datei am Halt, für die Felder aus dem Index.</summary>
     FText: string;
+    /// <summary>Legt das Fenster an; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
     constructor Create(const ASession: TAtlasVariablesSessionFunc; const ARun: TAtlasVariablesRunner);
+    /// <summary>Bricht laufende Anfragen und Auswertungen ab.</summary>
     procedure CancelWork;
+    /// <summary>Übernimmt die Antwort ARequest des Servers: Autos, Lokal und Ort für die Bindung der Überwachungen;
+    /// danach auswerten.</summary>
     procedure Accept(ARequest: Integer; const AAnswer: string);
+    /// <summary>Beginnt die Auswertung, wenn der Halt noch besteht.</summary>
     procedure StartEvaluate;
+    /// <summary>Ein Schritt der Suche: nächsten Knoten aufklappen oder die Treffer anwenden.</summary>
     procedure SearchStep;
+    /// <summary>Klappt den Knoten AKey im Reiter ATab auf und holt seine Felder.</summary>
     procedure Expand(ATab: TAtlasVariablesTab; const AKey: string);
+    /// <summary>Übernimmt die Felder zur Anfrage ARequest für den Knoten AKey im Reiter ATab.</summary>
     procedure AcceptFields(ARequest: Integer; ATab: TAtlasVariablesTab; const AKey: string;
       const AFields: TArray<string>);
     /// <summary>Überwachung geändert: neu zeichnen und mit AEvaluate neue Zeilen auswerten.</summary>
@@ -94,9 +104,11 @@ type
     /// <summary>AFrame an die Instanz hängen (nach jedem Anlegen des Fensters); einen verpassten Halt nachholen.
     /// </summary>
     procedure Attach(AFrame: TAtlasDebugVariablesFrame);
+    /// <summary>Wechselt zum Reiter ATab.</summary>
     procedure SetTab(ATab: TAtlasVariablesTab);
     /// <summary>Suche mit AText im gezeigten Reiter (neu) starten; leer: Suche aus.</summary>
     procedure Search(const AText: string; AMode: TAtlasVariableSearchMode; ADeep: Boolean);
+    /// <summary>Zeigt den aktuellen Stand im Fenster.</summary>
     procedure Refresh;
   protected
     procedure SessionStarted; override;
@@ -109,12 +121,17 @@ type
     procedure EvaluateSlice; override;
   public
     destructor Destroy; override;
+    /// <summary>Teil starten; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
     class procedure Start(const ASession: TAtlasVariablesSessionFunc; const ARun: TAtlasVariablesRunner); static;
+    /// <summary>Beendet den Teil.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.variablesWindow an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Verbirgt das Fenster, wenn es abgeschaltet ist.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Fenster zeigen (Befehl Atlas.DebugVariables).</summary>
     class procedure ShowWindow; static;

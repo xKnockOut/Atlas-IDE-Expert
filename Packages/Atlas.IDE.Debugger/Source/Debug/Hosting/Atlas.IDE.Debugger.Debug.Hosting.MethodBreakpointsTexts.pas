@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts;
-
-// Texte der Methodenhaltepunkte und ihrer Gruppen, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte der Methodenhaltepunkte und ihrer Gruppen.</summary>
+/// <remarks>
+/// Texte der Methodenhaltepunkte und ihrer Gruppen, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts;
 
 interface
 
@@ -20,6 +21,7 @@ type
 
   TAtlasMethodBreakpointsStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasMethodBreakpointsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasMethodBreakpointsTextId; const AArgs: array of const): string; static;

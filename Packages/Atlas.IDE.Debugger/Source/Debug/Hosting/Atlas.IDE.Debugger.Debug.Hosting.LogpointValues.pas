@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LogpointValues;
-
-// Werteverlauf aus Logpunkten (#2552) in der IDE:
-//   - Das Ereignisprotokoll (TAtlasIdeDebugEventLog.OnLogpoint) meldet jede
-//     zusammengeführte Logpunkt-Zeile. Atlas trennt Präfix und Ort ab, sucht
-//     zum Ort den Logpunkt mit „Zahl aufzeichnen“
-//     (TAtlasIdeLogpoints.RecordedInput) und nimmt den Wert des einzigen
-//     Platzhalters als Treffer auf (Text-Werte als Lücke).
-//   - Eine Reihe je Logpunkt, höchstens debug.logpoints.recordLimit Treffer
-//     (die ältesten fallen heraus); der Start einer Sitzung leert alle Reihen,
-//     nach dem Ende bleiben sie bis zur nächsten Sitzung stehen.
-//   - Fenster „Atlas: Logpunkt-Verlauf“ (Befehl Atlas.DebugLogpointValues):
-//     neu gezeichnet höchstens alle cRefreshMs, damit schnelle Logpunkte die
-//     IDE nicht ausbremsen. Klick auf einen Treffer springt zur Zeile im
-//     Ereignisprotokoll; „CSV kopieren“ legt die Reihe in die Zwischenablage.
-// Ohne debug.logpoints.recordValues meldet sich Atlas nicht an. Gesichert über
-// TAtlasFeature.Debugger. Nur im Hauptthread.
+﻿/// <summary>Werteverlauf aus Logpunkten in der IDE: Treffer aufzeichnen und im Fenster „Logpunkt-Verlauf“
+/// zeigen.</summary>
+/// <remarks>
+/// Werteverlauf aus Logpunkten (#2552) in der IDE:
+///   - Das Ereignisprotokoll (TAtlasIdeDebugEventLog.OnLogpoint) meldet jede
+///     zusammengeführte Logpunkt-Zeile. Atlas trennt Präfix und Ort ab, sucht
+///     zum Ort den Logpunkt mit „Zahl aufzeichnen“
+///     (TAtlasIdeLogpoints.RecordedInput) und nimmt den Wert des einzigen
+///     Platzhalters als Treffer auf (Text-Werte als Lücke).
+///   - Eine Reihe je Logpunkt, höchstens debug.logpoints.recordLimit Treffer
+///     (die ältesten fallen heraus); der Start einer Sitzung leert alle Reihen,
+///     nach dem Ende bleiben sie bis zur nächsten Sitzung stehen.
+///   - Fenster „Atlas: Logpunkt-Verlauf“ (Befehl Atlas.DebugLogpointValues):
+///     neu gezeichnet höchstens alle cRefreshMs, damit schnelle Logpunkte die
+///     IDE nicht ausbremsen. Klick auf einen Treffer springt zur Zeile im
+///     Ereignisprotokoll; „CSV kopieren“ legt die Reihe in die Zwischenablage.
+/// Ohne debug.logpoints.recordValues meldet sich Atlas nicht an. Gesichert über
+/// TAtlasFeature.Debugger. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LogpointValues;
 
 interface
 
@@ -41,6 +43,7 @@ type
     /// <summary>Besitzer des Zeitgebers (OnTimer braucht eine Methode eines Objekts).</summary>
     TTicker = class
     public
+      /// <summary>Zeitgeber: aktualisiert das Fenster einmal.</summary>
       procedure Tick(Sender: TObject);
     end;
   private class var
@@ -49,17 +52,26 @@ type
     FTimer: TTimer;
     FSet: IAtlasValueSeriesSet;
     FMessage: TProc<string>;
+    /// <summary>Aktualisiert das Fenster, wenn es zu sehen ist.</summary>
     class procedure RefreshWindow; static;
+    /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
     class procedure WireFrame(AFrame: TAtlasDebugLogpointValuesFrame); static;
+    /// <summary>Kopiert die Reihe am Ort APlace, auf Wunsch nur Thread AThread, als CSV.</summary>
     class procedure CopyCsv(const APlace, AThread: string); static;
+    /// <summary>Zeigt den Treffer APoint im Ereignisprotokoll.</summary>
     class procedure JumpTo(const APoint: TAtlasValuePoint); static;
+    /// <summary>Neue Sitzung: Reihen leeren.</summary>
     class procedure SessionStarted; static;
   public
     /// <summary>AMessage: Zeile für die Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Meldet ab und gibt den Zeitgeber frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist der Verlauf gestartet?</summary>
     class function Started: Boolean; static;
+    /// <summary>Wendet die Einstellungen an; ausgeschaltet wird das Fenster verborgen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Eine Zeile des Ereignisprotokolls aufnehmen, wenn ihr Logpunkt aufzeichnet.</summary>
     class procedure Collect(const AEntry: TAtlasEventEntry); static;

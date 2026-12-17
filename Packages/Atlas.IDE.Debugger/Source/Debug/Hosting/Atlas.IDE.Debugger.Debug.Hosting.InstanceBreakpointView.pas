@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpointView;
-
-// Haltepunkt nur für ein Objekt (#857), Fensterteil (nur VCL): ein Dialog mit
-// Satz, Liste und Knöpfen für beide Fragen.
-//   Haltepunkt nur wenn …
-//   Bedingung für Kunde.pas:42 aus einem Feld von Self (aktueller Wert):
-//   ┌──────────────────────────────┐
-//   │ FNr = 4711                   │
-//   │ FName = 'Meier'              │
-//   └──────────────────────────────┘
-//                      [Übernehmen] [Abbrechen]
-// bzw. vor dem Start zu Adressbedingungen der letzten Sitzung:
-//   [Adressbedingung entfernen] [Durch Feldbedingung ersetzen …] [Behalten]
-// Ergebnis ist der Index des gedrückten Knopfs (-1 bei Schließen) und der
-// gewählte Eintrag. Doppelklick bzw. Eingabe in der Liste drückt den ersten
-// Knopf.
+﻿/// <summary>Dialog von „Haltepunkt nur für ein Objekt“ mit Satz, Liste und Knöpfen.</summary>
+/// <remarks>
+/// Haltepunkt nur für ein Objekt (#857), Fensterteil (nur VCL): ein Dialog mit
+/// Satz, Liste und Knöpfen für beide Fragen.
+///   Haltepunkt nur wenn …
+///   Bedingung für Kunde.pas:42 aus einem Feld von Self (aktueller Wert):
+///   ┌──────────────────────────────┐
+///   │ FNr = 4711                   │
+///   │ FName = 'Meier'              │
+///   └──────────────────────────────┘
+///                      [Übernehmen] [Abbrechen]
+/// bzw. vor dem Start zu Adressbedingungen der letzten Sitzung:
+///   [Adressbedingung entfernen] [Durch Feldbedingung ersetzen …] [Behalten]
+/// Ergebnis ist der Index des gedrückten Knopfs (-1 bei Schließen) und der
+/// gewählte Eintrag. Doppelklick bzw. Eingabe in der Liste drückt den ersten
+/// Knopf.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpointView;
 
 interface
 
@@ -34,10 +35,15 @@ type
     FList: TListBox;
     FButtons: TArray<TButton>;
     FPressed: Integer;
+    /// <summary>Legt die Liste an.</summary>
     procedure CreateList;
+    /// <summary>Legt die Knöpfe ACaptions an; ACancel ist der Index des Abbrechen-Knopfs.</summary>
     procedure CreateButtons(const ACaptions: TArray<string>; ACancel: Integer);
+    /// <summary>Knopf gedrückt: merkt seinen Index.</summary>
     procedure ButtonClick(Sender: TObject);
+    /// <summary>Doppelklick wählt wie der erste Knopf.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Enter wählt wie der erste Knopf.</summary>
     procedure ListKeyPress(Sender: TObject; var Key: Char);
   protected
     procedure DoShow; override;
@@ -54,9 +60,13 @@ type
     /// </summary>
     class function Ask(const ATitle, ASummary: string; const AItems, ACaptions: TArray<string>; ACancel: Integer;
       out AItem: Integer): Integer; static;
+    /// <summary>Index des gedrückten Knopfs.</summary>
     property Pressed: Integer read FPressed;
+    /// <summary>Zeile mit dem Satz.</summary>
     property SummaryLabel: TLabel read FSummary;
+    /// <summary>Liste.</summary>
     property ItemList: TListBox read FList;
+    /// <summary>Knöpfe.</summary>
     property Buttons: TArray<TButton> read FButtons;
   end;
 

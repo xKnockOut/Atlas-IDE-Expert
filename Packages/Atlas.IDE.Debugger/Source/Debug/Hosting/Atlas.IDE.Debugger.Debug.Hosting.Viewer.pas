@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Viewer;
-
-// Ansichtsfenster der Visualisierer (#835), reine VCL: zeigt eine
-// TAtlasVisualizerView, die der Kern aus dem angehaltenen Programm liest.
-// - Oben die Zusammenfassung (wie der Ersatztext, ungekürzt), darunter je nach
-//   Art eine Tabelle (Liste, Dictionary, Datensatz mit altem Wert), Hex-Zeilen
-//   (Adresse, Bytes, Text), ein Baum (JSON), ein Bild (in Originalgröße, mit
-//   Rollbalken), ein Farbfeld oder Text.
-// - Tabelle und Hex sind virtuell (OwnerData): Auch 16 MB Bytes oder 1000
-//   Zeilen kosten nur die sichtbaren Zeilen.
-// - Strg+C bzw. „Kopieren“ im Kontextmenü kopiert die markierten Zeilen
-//   (Spalten durch Tabulator getrennt), im Baum den Knoten.
-// - Läuft das Programm weiter oder ist der Ausdruck nicht mehr gültig, bleibt
-//   der letzte Inhalt sichtbar, ausgegraut, mit dem Grund darüber
-//   (MarkUnavailable); ShowView nach dem nächsten Halt füllt neu.
-// - Eigene Wertdarstellung (#854): Zeigt die Tabelle nur die Unterelemente aus
-//   atlas-debug-children (AllRows gesetzt), schaltet „Alle Felder“ auf die
-//   ganze Feldliste um; die Wahl bleibt beim nächsten Halt erhalten.
-// - Schließen gibt das Fenster frei und meldet OnClosed.
-// - Thema und Schrift über TAtlasDialog (folgt jedem Themenwechsel), Spalten
-//   in logischen Pixeln über TAtlasListView; die letzte Spalte füllt den Rest.
-// - Das Bild zeichnet TAtlasDebugViewerImage (Atlas.IDE.Debugger.Debug.Hosting.ViewerImage).
+﻿/// <summary>Ansichtsfenster der Visualisierer (#835), reine VCL: zeigt eine TAtlasVisualizerView als Tabelle, Hex,
+/// Baum, Bild, Farbe oder Text.</summary>
+/// <remarks>
+/// Ansichtsfenster der Visualisierer (#835), reine VCL: zeigt eine
+/// TAtlasVisualizerView, die der Kern aus dem angehaltenen Programm liest.
+/// - Oben die Zusammenfassung (wie der Ersatztext, ungekürzt), darunter je nach
+///   Art eine Tabelle (Liste, Dictionary, Datensatz mit altem Wert), Hex-Zeilen
+///   (Adresse, Bytes, Text), ein Baum (JSON), ein Bild (in Originalgröße, mit
+///   Rollbalken), ein Farbfeld oder Text.
+/// - Tabelle und Hex sind virtuell (OwnerData): Auch 16 MB Bytes oder 1000
+///   Zeilen kosten nur die sichtbaren Zeilen.
+/// - Strg+C bzw. „Kopieren“ im Kontextmenü kopiert die markierten Zeilen
+///   (Spalten durch Tabulator getrennt), im Baum den Knoten.
+/// - Läuft das Programm weiter oder ist der Ausdruck nicht mehr gültig, bleibt
+///   der letzte Inhalt sichtbar, ausgegraut, mit dem Grund darüber
+///   (MarkUnavailable); ShowView nach dem nächsten Halt füllt neu.
+/// - Eigene Wertdarstellung (#854): Zeigt die Tabelle nur die Unterelemente aus
+///   atlas-debug-children (AllRows gesetzt), schaltet „Alle Felder“ auf die
+///   ganze Feldliste um; die Wahl bleibt beim nächsten Halt erhalten.
+/// - Schließen gibt das Fenster frei und meldet OnClosed.
+/// - Thema und Schrift über TAtlasDialog (folgt jedem Themenwechsel), Spalten
+///   in logischen Pixeln über TAtlasListView; die letzte Spalte füllt den Rest.
+/// - Das Bild zeichnet TAtlasDebugViewerImage (Atlas.IDE.Debugger.Debug.Hosting.ViewerImage).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Viewer;
 
 interface
 
@@ -55,23 +57,40 @@ type
     /// <summary>Zeilen der Tabelle in der Reihenfolge der Anzeige (sortiert per Spaltenkopf, #3878).</summary>
     FTableRows: TArray<TArray<string>>;
     FOnClosed: TNotifyEvent;
+    /// <summary>Legt Liste und Baum an.</summary>
     procedure BuildListAndTree;
+    /// <summary>Legt Bild, Farbfläche und Text an.</summary>
     procedure BuildImageAndText;
+    /// <summary>Liefert die Zellen der Zeile AItem (Tabelle oder Hex).</summary>
     procedure ListData(Sender: TObject; AItem: TListItem);
+    /// <summary>„Alle Felder“ geändert: Tabelle neu zeigen.</summary>
     procedure AllFieldsClick(Sender: TObject);
+    /// <summary>Sortiert die Tabelle nach der Spalte; die Auswahl bleibt.</summary>
     procedure ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+    /// <summary>Strg+C kopiert die Auswahl.</summary>
     procedure ContentKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
+    /// <summary>Kopiert die Auswahl (Zeilen, Knoten oder Text) in die Zwischenablage.</summary>
     procedure CopyClick(Sender: TObject);
+    /// <summary>Fenster geschlossen: freigeben und OnClosed rufen.</summary>
     procedure ViewerClose(Sender: TObject; var AAction: TCloseAction);
+    /// <summary>Verbirgt alle Inhalte.</summary>
     procedure HideContent;
+    /// <summary>Zeigt die Tabelle.</summary>
     procedure ShowTable;
+    /// <summary>Zeigt die Bytes als Hex.</summary>
     procedure ShowHex;
+    /// <summary>Zeigt den Baum.</summary>
     procedure ShowTree;
+    /// <summary>Zeigt das Bild.</summary>
     procedure ShowImage;
+    /// <summary>Zeigt die Farbe und den Text dazu.</summary>
     procedure ShowColor;
+    /// <summary>Zeigt den Text.</summary>
     procedure ShowText;
+    /// <summary>Text der Zeile AIndex (Tabelle oder Hex).</summary>
     function RowText(AIndex: Integer): string;
   public
+    /// <summary>Legt das Fenster an.</summary>
     constructor CreateViewer(AOwner: TComponent);
     /// <summary>Inhalt zeigen; AExpression steht im Titel.</summary>
     procedure ShowView(const AExpression: string; const AView: TAtlasVisualizerView);
@@ -79,13 +98,21 @@ type
     procedure MarkUnavailable(const AReason: string);
     /// <summary>Markierte Zeilen bzw. Knoten als Text; '' ohne Markierung.</summary>
     function SelectedText: string;
+    /// <summary>Gezeigte Ansicht.</summary>
     property View: TAtlasVisualizerView read FView;
+    /// <summary>Zusammenfassung oben.</summary>
     property HeaderLabel: TLabel read FHeader;
+    /// <summary>Hinweis unter der Zusammenfassung.</summary>
     property NoteLabel: TLabel read FNote;
+    /// <summary>Liste für Tabelle und Hex.</summary>
     property List: TAtlasListView read FList;
+    /// <summary>Schalter „Alle Felder“.</summary>
     property AllFieldsCheck: TCheckBox read FAllFields;
+    /// <summary>Baum.</summary>
     property Tree: TTreeView read FTree;
+    /// <summary>Bild.</summary>
     property Image: TAtlasDebugViewerImage read FImage;
+    /// <summary>Wird beim Schließen gerufen.</summary>
     property OnClosed: TNotifyEvent read FOnClosed write FOnClosed;
   end;
 

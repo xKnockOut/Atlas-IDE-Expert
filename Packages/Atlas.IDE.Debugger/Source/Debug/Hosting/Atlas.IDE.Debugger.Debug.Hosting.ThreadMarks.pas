@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks;
-
-// Threads im Quelltext (#852), Texte ohne VCL: Tooltip am Zeichen in der Rinne („3 Threads stehen hier“, je Thread
-// „⚑ 1234 „Worker“ · wartet in TEvent.WaitFor · eingefroren“), Links zum Wechseln, Zeile der Auswahlliste und der
-// Hinweis in der Statusleiste („2 Threads eingefroren“).
+﻿/// <summary>Threads im Quelltext (#852), Texte ohne VCL: Tooltip am Zeichen in der Rinne, Verweise und
+/// Meldungen.</summary>
+/// <remarks>
+/// Threads im Quelltext (#852), Texte ohne VCL: Tooltip am Zeichen in der Rinne („3 Threads stehen hier“, je Thread
+/// „⚑ 1234 „Worker“ · wartet in TEvent.WaitFor · eingefroren“), Links zum Wechseln, Zeile der Auswahlliste und der
+/// Hinweis in der Statusleiste („2 Threads eingefroren“).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks;
 
 interface
 

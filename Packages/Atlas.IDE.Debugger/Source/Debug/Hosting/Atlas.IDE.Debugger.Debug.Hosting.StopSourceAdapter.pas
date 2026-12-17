@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.StopSourceAdapter;
-
-// Halt der Debug-Sitzung für andere Module (#1873): stellt
-// IAtlasDebugStopSource bereit. Das Modul Tests („Test daraus anlegen …“)
-// fragt den Vertrag über die Registry und kennt den Debugger nicht.
-//   - StopFrame: Rahmen des Halts. Steht der oberste Rahmen in eigenem Code
-//     (#578), ist er es und wird ausgewertet; sonst der erste eigene Rahmen
-//     (Exception in RTL oder VCL), dessen Werte nur aus der Kopfzeile kommen.
-//     Klasse und Meldung der Exception, wenn der Exception-Verlauf (#517)
-//     diesen Halt aufgenommen hat.
-//   - Evaluate: über TAtlasIdeDebugEvaluator ohne Nebenwirkungen (nur Felder),
-//     auf Wunsch mit Gettern; Zeitgrenze wie bei den Visualisierern.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Halt der Debug-Sitzung für andere Module (#1873): stellt IAtlasDebugStopSource bereit.</summary>
+/// <remarks>
+/// Halt der Debug-Sitzung für andere Module (#1873): stellt
+/// IAtlasDebugStopSource bereit. Das Modul Tests („Test daraus anlegen …“)
+/// fragt den Vertrag über die Registry und kennt den Debugger nicht.
+///   - StopFrame: Rahmen des Halts. Steht der oberste Rahmen in eigenem Code
+///     (#578), ist er es und wird ausgewertet; sonst der erste eigene Rahmen
+///     (Exception in RTL oder VCL), dessen Werte nur aus der Kopfzeile kommen.
+///     Klasse und Meldung der Exception, wenn der Exception-Verlauf (#517)
+///     diesen Halt aufgenommen hat.
+///   - Evaluate: über TAtlasIdeDebugEvaluator ohne Nebenwirkungen (nur Felder),
+///     auf Wunsch mit Gettern; Zeitgrenze wie bei den Visualisierern.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StopSourceAdapter;
 
 interface
 
@@ -24,11 +25,15 @@ type
     /// <summary>Zuletzt aufgenommener Halt wegen einer Exception (für Klasse und Meldung).</summary>
     FLast: TAtlasDebugExceptionStop;
     FHandler: Integer;
+    /// <summary>Merkt den Halt an der Exception AStop.</summary>
     class procedure ExceptionTaken(const AStop: TAtlasDebugExceptionStop); static;
   public
+    /// <summary>Legt die Quelle an und meldet sich für Exceptions an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function StopFrame(out AFrame: TAtlasDebugStopFrame): Boolean;
+    /// <inheritdoc/>
     function Evaluate(const AExpression: string; AProperties: Boolean; out AText: string): Boolean;
   end;
 

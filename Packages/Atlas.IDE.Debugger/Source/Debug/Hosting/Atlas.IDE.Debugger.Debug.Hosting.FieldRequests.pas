@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.FieldRequests;
-
-// Felder eines Ausdrucks aus dem Atlas-Index für die Fenster „Auswerten“
-// (#784) und „Variablen“ (#853): atlas/expressionCompletion auf „Ausdruck.“
-// im Hintergrund, die Antwort im Hauptthread über TAtlasMainThread (nach dem
-// Abmelden des Moduls kommt nichts mehr an). Ohne Server, bei Zeitüberschreitung
-// oder ohne Felder kommt nil. Den Text der Datei gleicht der Aufrufer vorher im
-// Hauptthread ab: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
-// Laufende Anfragen halten die Sitzung als rohen Zeiger: Wer die Anfragen
-// freigibt, wartet sie ab (Destroy).
+﻿/// <summary>Felder eines Ausdrucks aus dem Atlas-Index für die Fenster „Auswerten“ und „Variablen“, im Hintergrund
+/// erfragt.</summary>
+/// <remarks>
+/// Felder eines Ausdrucks aus dem Atlas-Index für die Fenster „Auswerten“
+/// (#784) und „Variablen“ (#853): atlas/expressionCompletion auf „Ausdruck.“
+/// im Hintergrund, die Antwort im Hauptthread über TAtlasMainThread (nach dem
+/// Abmelden des Moduls kommt nichts mehr an). Ohne Server, bei Zeitüberschreitung
+/// oder ohne Felder kommt nil. Den Text der Datei gleicht der Aufrufer vorher im
+/// Hauptthread ab: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
+/// Laufende Anfragen halten die Sitzung als rohen Zeiger: Wer die Anfragen
+/// freigibt, wartet sie ab (Destroy).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.FieldRequests;
 
 interface
 
@@ -27,6 +29,7 @@ type
   private
     FThreads: TAtlasWorkerSlot;
   public
+    /// <summary>Legt den Platz für die Hintergrundanfragen an.</summary>
     constructor Create;
     /// <summary>Wartet laufende Anfragen ab.</summary>
     destructor Destroy; override;

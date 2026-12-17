@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.NoSourcePopup;
-
-// Fenster „Kein Quelltext“ (#869), Fensterteil (nur VCL), im Atlas-Stil
-// (#410, #411), ohne Fokus:
-//     Kein Quelltext: System.SysUtils.FormatFloat
-//     Modul rtl290.bpl · Adresse 0040A1B2 · Unit System.SysUtils
-//     Debug-DCUs aus: Die Bibliothek von Delphi ist ohne Zeilennummern übersetzt.
-//     Debug-DCUs einschalten und neu bauen
-//     Zurück zum eigenen Code
-//     CPU-Fenster behalten
-//     Für diese Unit nicht mehr zeigen
-// Die Auswege sind Klickflächen; OnWay bzw. OnIgnore melden den Klick.
+﻿/// <summary>Fenster „Kein Quelltext“ (#869), Fensterteil ohne Fokus im Atlas-Stil (#410, #411): Ort, Grund und Auswege
+/// als Verweise.</summary>
+/// <remarks>
+/// Fenster „Kein Quelltext“ (#869), Fensterteil (nur VCL), im Atlas-Stil
+/// (#410, #411), ohne Fokus:
+///     Kein Quelltext: System.SysUtils.FormatFloat
+///     Modul rtl290.bpl · Adresse 0040A1B2 · Unit System.SysUtils
+///     Debug-DCUs aus: Die Bibliothek von Delphi ist ohne Zeilennummern übersetzt.
+///     Debug-DCUs einschalten und neu bauen
+///     Zurück zum eigenen Code
+///     CPU-Fenster behalten
+///     Für diese Unit nicht mehr zeigen
+/// Die Auswege sind Klickflächen; OnWay bzw. OnIgnore melden den Klick.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.NoSourcePopup;
 
 interface
 
@@ -41,6 +43,7 @@ type
     FHot: Integer;
     FOnWay: TAtlasNoSourceWayEvent;
     FOnIgnore: TProc;
+    /// <summary>Index des Verweises unter APoint; -1, wenn keiner getroffen ist.</summary>
     function LinkAt(const APoint: TPoint): Integer;
   protected
     function Layout(ADraw: Boolean): TSize; override;
@@ -48,19 +51,28 @@ type
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Beschriftung des Auswegs AWay.</summary>
     class function WayText(AWay: TAtlasNoSourceWay): string; static;
+    /// <summary>Text zum Grund AReason.</summary>
     class function ReasonText(AReason: TAtlasNoSourceReason): string; static;
     /// <summary>Zeigt das Fenster mit der rechten oberen Ecke an APoint (Bildschirm).</summary>
     procedure ShowFor(const ATitle, APlace, AReason: string; AWays: TAtlasNoSourceWays; ACanIgnore: Boolean;
       const APoint: TPoint);
+    /// <summary>Schließt das Fenster.</summary>
     procedure Dismiss;
     /// <summary>Wie ein Klick auf Klickfläche AIndex (Ord des Auswegs bzw. cIgnoreLink).</summary>
     procedure Choose(AIndex: Integer);
+    /// <summary>Fläche des Verweises AIndex.</summary>
     function LinkRect(AIndex: Integer): TRect;
+    /// <summary>Überschrift mit der Routine.</summary>
     property Title: string read FTitle;
+    /// <summary>Text zum Grund.</summary>
     property Reason: string read FReason;
+    /// <summary>Angebotene Auswege.</summary>
     property Ways: TAtlasNoSourceWays read FWays;
+    /// <summary>Wird bei einem Klick auf einen Ausweg gerufen.</summary>
     property OnWay: TAtlasNoSourceWayEvent read FOnWay write FOnWay;
+    /// <summary>Wird bei „Ignorieren“ gerufen.</summary>
     property OnIgnore: TProc read FOnIgnore write FOnIgnore;
   end;
 

@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ParallelStacks;
-
-// Parallele Aufrufstapel (#837): füllt bei jedem Halt das Fenster „Parallele Aufrufstapel“ mit den Stapeln aller
-// Threads als Baum (Atlas.IDE.Debugger.Debug.ParallelStacks).
-//   - Gelesen wird nur, solange das Fenster sichtbar ist. Ab debug.parallelStacks.maxThreads Threads liest Atlas
-//     je Zeitgeberschritt höchstens so viele Stapel und zeigt den Baum dazwischen, damit die IDE bedienbar bleibt.
-//   - Liefert der Win64-Debugger (LLDB) Stapel erst später, fragt Atlas bis zu cRetries mal nach.
-//   - Enter bzw. Doppelklick auf einen Knoten wechselt zum Thread (bei mehreren über eine Auswahlliste) und springt
-//     auf die Zeile des Rahmens. Den Rahmen im Fenster Aufrufstack der IDE wählt die ToolsAPI nicht.
-//   - Kontextmenü „Thread markieren“ (#852, mit debug.threadsInSource): markierte Threads stehen in der
-//     Auswahlliste oben und tragen ⚑.
-// Teil „DebugParallelStacks“ (debug.parallelStacks); Release meldet den Zuhörer ab und gibt Zeitgeber und Fenster
-// frei (Regel 3). Nur im Hauptthread verwenden.
+﻿/// <summary>Parallele Aufrufstapel (#837): füllt bei jedem Halt das Fenster „Parallele Aufrufstapel“ mit den Stapeln
+/// aller Threads als Baum.</summary>
+/// <remarks>
+/// Parallele Aufrufstapel (#837): füllt bei jedem Halt das Fenster „Parallele Aufrufstapel“ mit den Stapeln aller
+/// Threads als Baum (Atlas.IDE.Debugger.Debug.ParallelStacks).
+///   - Gelesen wird nur, solange das Fenster sichtbar ist. Ab debug.parallelStacks.maxThreads Threads liest Atlas
+///     je Zeitgeberschritt höchstens so viele Stapel und zeigt den Baum dazwischen, damit die IDE bedienbar bleibt.
+///   - Liefert der Win64-Debugger (LLDB) Stapel erst später, fragt Atlas bis zu cRetries mal nach.
+///   - Enter bzw. Doppelklick auf einen Knoten wechselt zum Thread (bei mehreren über eine Auswahlliste) und springt
+///     auf die Zeile des Rahmens. Den Rahmen im Fenster Aufrufstack der IDE wählt die ToolsAPI nicht.
+///   - Kontextmenü „Thread markieren“ (#852, mit debug.threadsInSource): markierte Threads stehen in der
+///     Auswahlliste oben und tragen ⚑.
+/// Teil „DebugParallelStacks“ (debug.parallelStacks); Release meldet den Zuhörer ab und gibt Zeitgeber und Fenster
+/// frei (Regel 3). Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ParallelStacks;
 
 interface
 
@@ -39,9 +41,13 @@ type
     end;
     TTicker = class
     public
+      /// <summary>Zeitgeber: liest den nächsten Abschnitt der Stapel.</summary>
       procedure Tick(Sender: TObject);
+      /// <summary>Menüeintrag eines Threads gewählt: markieren oder dorthin springen.</summary>
       procedure PickThread(Sender: TObject);
+      /// <summary>Befehl „Thread markieren“ für den gewählten Knoten.</summary>
       procedure FlagSelected(Sender: TObject);
+      /// <summary>Blendet den Befehl zum Markieren nur ein, wenn die Thread-Marken laufen.</summary>
       procedure TreePopup(Sender: TObject);
     end;
   private class var
@@ -56,20 +62,34 @@ type
     FPickNode: Integer;
     /// <summary>Die Auswahlliste markiert statt zu springen.</summary>
     FPickFlag: Boolean;
+    /// <summary>Liest die Stapel neu, wenn das Fenster sichtbar ist.</summary>
     class procedure Refresh; static;
+    /// <summary>Liest einen Abschnitt der Stapel (höchstens die eingestellte Zahl Threads) und zeigt den Zwischenstand;
+    /// wiederholt, solange der Debugger noch nicht bereit ist.</summary>
     class procedure ReadStep; static;
+    /// <summary>Baut den Baum aus den gelesenen Stapeln und zeigt ihn mit der Statuszeile AStatus.</summary>
     class procedure Rebuild(const AStatus: string); static;
+    /// <summary>Programm läuft: Stapel verwerfen und den Hinweis im Fenster zeigen.</summary>
     class procedure ShowRunning; static;
+    /// <summary>Öffnet den Knoten ANode: zum Thread springen.</summary>
     class procedure Open(ANode: Integer); static;
+    /// <summary>Knoten ANode gewählt: mit einem Thread gleich springen bzw. markieren (AFlag), mit mehreren
+    /// Auswahlliste an der Maus.</summary>
     class procedure Pick(ANode: Integer; AFlag: Boolean); static;
+    /// <summary>Hängt das Kontextmenü mit „Thread markieren“ an den Baum von AFrame.</summary>
     class procedure AddFlagMenu(AFrame: TAtlasDebugParallelStacksFrame); static;
+    /// <summary>Wählt den Thread AThread und zeigt die Zeile des Knotens ANode, wenn sie Quelltext hat.</summary>
     class procedure Jump(AThread, ANode: Integer); static;
   public
+    /// <summary>Teil starten.</summary>
     class procedure Start; static;
+    /// <summary>Beendet den Teil: Beobachter abmelden, Zeitgeber und Menü freigeben.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl Atlas.DebugParallelStacks: Fenster zeigen und füllen.</summary>
     class procedure ShowWindow; static;
+    /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
     class procedure ThemeChanged; static;
   end;
 

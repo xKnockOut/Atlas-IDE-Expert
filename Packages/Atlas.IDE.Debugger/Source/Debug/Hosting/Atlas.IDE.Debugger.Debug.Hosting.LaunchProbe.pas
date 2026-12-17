@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe;
-
-// Startverbünde (#867), Adapter zu Windows:
-// - TAtlasIdeLaunchProbe: Hintergrundthread, der alle cIntervalMs prüft, ob
-//   localhost:Port Verbindungen annimmt bzw. ob der Prozess ein sichtbares
-//   Hauptfenster hat (EnumWindows nach Prozess-ID). Die Ergebnisse liest der
-//   Hauptthread aus PortOpen und WindowFound (nur gesetzt, nie zurück).
-// - TAtlasIdeLaunchProcesses: Programm ohne Debugger starten (über
-//   TAtlasProcessLauncher mit Arbeitsordner und Umgebung) und Prozesse beenden.
-// Free wartet auf das Ende des Threads; der Besitzer gibt ihn frei, bevor das
-// Modul geht.
+﻿/// <summary>Startverbünde, Adapter zu Windows: Port und Hauptfenster eines Prozesses im Hintergrund prüfen.</summary>
+/// <remarks>
+/// Startverbünde (#867), Adapter zu Windows:
+/// - TAtlasIdeLaunchProbe: Hintergrundthread, der alle cIntervalMs prüft, ob
+///   localhost:Port Verbindungen annimmt bzw. ob der Prozess ein sichtbares
+///   Hauptfenster hat (EnumWindows nach Prozess-ID). Die Ergebnisse liest der
+///   Hauptthread aus PortOpen und WindowFound (nur gesetzt, nie zurück).
+/// - TAtlasIdeLaunchProcesses: Programm ohne Debugger starten (über
+///   TAtlasProcessLauncher mit Arbeitsordner und Umgebung) und Prozesse beenden.
+/// Free wartet auf das Ende des Threads; der Besitzer gibt ihn frei, bevor das
+/// Modul geht.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe;
 
 interface
 
@@ -36,7 +37,9 @@ type
     /// <summary>Prüft APort (0 = nicht) und das Hauptfenster von APid (0 = nicht).</summary>
     constructor Create(APort: Integer; APid: Cardinal);
     destructor Destroy; override;
+    /// <summary>Nimmt der Port Verbindungen an?</summary>
     function PortOpen: Boolean;
+    /// <summary>Hat der Prozess ein sichtbares Hauptfenster?</summary>
     function WindowFound: Boolean;
     /// <summary>Kennung des Prozesses nachtragen (beim Start mit Debugger erst später bekannt).</summary>
     procedure SetPid(APid: Cardinal);
@@ -54,7 +57,9 @@ type
     class function Kill(APid: Cardinal): Boolean; static;
     /// <summary>Läuft APid noch?</summary>
     class function Running(APid: Cardinal): Boolean; static;
+    /// <summary>Nimmt localhost:APort innerhalb von ATimeoutMs eine Verbindung an?</summary>
     class function PortAccepts(APort, ATimeoutMs: Integer): Boolean; static;
+    /// <summary>Hat der Prozess APid ein sichtbares Hauptfenster?</summary>
     class function HasMainWindow(APid: Cardinal): Boolean; static;
   end;
 

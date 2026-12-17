@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.IdeValues;
-
-// Variablenwert im Hover beim Debuggen (#891) über den Debugger der IDE:
-//   - Nur bei angehaltenem Prozess (psStopped, psFault, psException).
-//   - IOTAThread.Evaluate (Überladung aus IOTAThread90) im Kontext von Datei und
-//     Zeile, ohne Nebenwirkungen (eseNone): Die Auswertung ruft nichts im
-//     Programm auf.
-//   - Antwortet der Debugger verzögert (erDeferred, Win64/LLDB), meldet
-//     IOTAThreadNotifier.EvaluateComplete den Wert später. Die IDE wartet nie in
-//     einer Schleife darauf; das Ergebnis geht über TAtlasMainThread an den
-//     Rückruf, der Notifier wird erst danach im Hauptthread abgemeldet.
-//   - Eine neue Auswertung oder Cancel verwirft die laufende.
-//   - Fenster „Auswerten“ (#784): Auswerten auf Wunsch mit Nebenwirkungen
-//     (eseAll, Funktionsaufrufe erlaubt) und Ändern über IOTAThread.Modify,
-//     das sich auf den zuletzt ausgewerteten Ausdruck bezieht.
-//   - TAtlasIdeThreadNotifier: Notifier an einem Thread des Debuggers, auch für
-//     das Auswerten mit Zeitlimit im Modul Debugger. Endet der Thread (die IDE
-//     ruft Destroyed), meldet er sich nicht mehr ab: RemoveNotifier an einem
-//     abgebauten Thread wirft.
+﻿/// <summary>Werte über den Debugger der IDE auswerten, ohne Nebenwirkungen und auch bei verzögerter Antwort.</summary>
+/// <remarks>
+/// Variablenwert im Hover beim Debuggen (#891) über den Debugger der IDE:
+///   - Nur bei angehaltenem Prozess (psStopped, psFault, psException).
+///   - IOTAThread.Evaluate (Überladung aus IOTAThread90) im Kontext von Datei und
+///     Zeile, ohne Nebenwirkungen (eseNone): Die Auswertung ruft nichts im
+///     Programm auf.
+///   - Antwortet der Debugger verzögert (erDeferred, Win64/LLDB), meldet
+///     IOTAThreadNotifier.EvaluateComplete den Wert später. Die IDE wartet nie in
+///     einer Schleife darauf; das Ergebnis geht über TAtlasMainThread an den
+///     Rückruf, der Notifier wird erst danach im Hauptthread abgemeldet.
+///   - Eine neue Auswertung oder Cancel verwirft die laufende.
+///   - Fenster „Auswerten“ (#784): Auswerten auf Wunsch mit Nebenwirkungen
+///     (eseAll, Funktionsaufrufe erlaubt) und Ändern über IOTAThread.Modify,
+///     das sich auf den zuletzt ausgewerteten Ausdruck bezieht.
+///   - TAtlasIdeThreadNotifier: Notifier an einem Thread des Debuggers, auch für
+///     das Auswerten mit Zeitlimit im Modul Debugger. Endet der Thread (die IDE
+///     ruft Destroyed), meldet er sich nicht mehr ab: RemoveNotifier an einem
+///     abgebauten Thread wirft.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.IdeValues;
 
 interface
 
@@ -37,12 +38,14 @@ type
     /// <summary>Die IDE baut den Thread ab (aus Destroyed): Die Ableitung schließt ab, was noch aussteht.</summary>
     procedure ThreadGone; virtual;
   public
+    /// <summary>Legt den Empfänger noch nicht angemeldet an.</summary>
     constructor Create;
     /// <summary>An AThread anmelden; ANotifier ist dieses Objekt als IOTAThreadNotifier.</summary>
     procedure Attach(const AThread: IOTAThread; const ANotifier: IOTAThreadNotifier);
     /// <summary>Beim Thread abmelden, solange er besteht; ohne Anmeldung oder nach seinem Ende nichts.</summary>
     procedure Detach;
     { IOTANotifier: Der Thread wird abgebaut. }
+    /// <summary>Der Thread ist weg: merkt das und meldet es weiter.</summary>
     procedure Destroyed; reintroduce;
     /// <summary>Hat die IDE den Thread abgebaut?</summary>
     property IsThreadGone: Boolean read FThreadGone;
@@ -56,18 +59,26 @@ type
       FExpression: string;
       FOnDone: TAtlasDebugValueEvent;
       FDone: Boolean;
+      /// <summary>Ergebnis AResult mit Rückgabecode AReturnCode: meldet den Wert oder Fehler einmal an
+      /// OnDone.</summary>
       procedure Complete(const AResult: string; AReturnCode: Integer);
     protected
       procedure ThreadGone; override;
     public
+      /// <summary>Legt den Empfänger der verzögerten Antwort zu AExpression für AOwner an; AOnDone bekommt das
+      /// Ergebnis.</summary>
       constructor Create(AOwner: TAtlasIdeDebugValues; const AExpression: string;
         const AOnDone: TAtlasDebugValueEvent);
       { IOTAThreadNotifier }
+      /// <summary>Ereignis des Threads; wird nicht gebraucht.</summary>
       procedure ThreadNotify(Reason: TOTANotifyReason);
+      /// <summary>Verzögerte Auswertung fertig.</summary>
       procedure EvaluateComplete(const ExprStr, ResultStr: string; CanModify: Boolean;
         ResultAddress, ResultSize: LongWord; ReturnCode: Integer); overload;
+      /// <summary>Ändern fertig; wird nicht gebraucht.</summary>
       procedure ModifyComplete(const ExprStr, ResultStr: string; ReturnCode: Integer);
       { IOTAThreadNotifier160 }
+      /// <summary>Verzögerte Auswertung fertig.</summary>
       procedure EvaluateComplete(const ExprStr, ResultStr: string; CanModify: Boolean;
         ResultAddress: TOTAAddress; ResultSize: LongWord; ReturnCode: Integer); overload;
     end;
@@ -80,6 +91,7 @@ type
     destructor Destroy; override;
     /// <summary>Thread des angehaltenen Prozesses; nil, wenn kein Prozess angehalten ist.</summary>
     class function StoppedThread: IOTAThread; static;
+    /// <summary>Steht ein Thread angehalten?</summary>
     class function Stopped: Boolean; static;
     /// <summary>Wertet AExpression aus (ALine 1-basiert). Sofort fertig: Wert bzw. Fehler; verzögert:
     /// Pending, AOnDone kommt später im Hauptthread. None ohne angehaltenen Prozess.</summary>

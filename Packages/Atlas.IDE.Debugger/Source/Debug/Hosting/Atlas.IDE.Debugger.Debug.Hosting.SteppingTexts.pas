@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts;
-
-// Texte zum Schrittbetrieb: Hineinspringen in ein Ziel, Schrittfilter, Stellen ohne Quelltext und Ausführen bis hier,
-// auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte zum Schrittbetrieb, auf Deutsch und Englisch (#1455).</summary>
+/// <remarks>
+/// Texte zum Schrittbetrieb: Hineinspringen in ein Ziel, Schrittfilter, Stellen ohne Quelltext und Ausführen bis hier,
+/// auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts;
 
 interface
 
@@ -28,6 +30,7 @@ type
 
   TAtlasSteppingStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasSteppingTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSteppingTextId; const AArgs: array of const): string; static;

@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.MemoryTimeline;
-
-// Speicherverlauf beim Debuggen (#858) in der IDE:
-//   - Zuhörer der Debug-Sitzung (TAtlasIdeDebugSession): Der Start einer
-//     Sitzung leert den Verlauf und öffnet den Prozess
-//     (TAtlasIdeMemoryCounters), das Ende schließt ihn; der Verlauf bleibt bis
-//     zur nächsten Sitzung stehen.
-//   - Ein Zeitgeber im Hauptthread misst alle debug.memoryTimeline.intervalMs
-//     (Vorgabe 1 s) privaten Speicher, Arbeitssatz, Handles, GDI- und
-//     USER-Objekte. Jede Messung kostet wenige Mikrosekunden; ein eigener
-//     Thread lohnt nicht und bräuchte für das Fenster ohnehin den Hauptthread.
-//   - Jeder Halt setzt eine Marke (Exception rot, sonst gedämpft) und misst
-//     sofort, damit der Wert am Haltepunkt im Verlauf steht.
-//   - Fenster „Atlas: Speicher“ (Befehl Atlas.DebugMemory): Linie je Reihe,
-//     Bereich wählen zeigt den Zuwachs, „Marke setzen“, „CSV kopieren“,
-//     „Leeren“.
-//   - Mit debug.memoryTimeline.objectCount (experimentell) darunter „Objekte
-//     zählen“ (TAtlasIdeDebugObjectCount).
-// Ohne debug.memoryTimeline misst Atlas nichts und meldet keinen Zuhörer an.
-// Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.
+﻿/// <summary>Speicherverlauf beim Debuggen in der IDE: Werte des Prozesses regelmäßig messen und im Fenster
+/// zeigen.</summary>
+/// <remarks>
+/// Speicherverlauf beim Debuggen (#858) in der IDE:
+///   - Zuhörer der Debug-Sitzung (TAtlasIdeDebugSession): Der Start einer
+///     Sitzung leert den Verlauf und öffnet den Prozess
+///     (TAtlasIdeMemoryCounters), das Ende schließt ihn; der Verlauf bleibt bis
+///     zur nächsten Sitzung stehen.
+///   - Ein Zeitgeber im Hauptthread misst alle debug.memoryTimeline.intervalMs
+///     (Vorgabe 1 s) privaten Speicher, Arbeitssatz, Handles, GDI- und
+///     USER-Objekte. Jede Messung kostet wenige Mikrosekunden; ein eigener
+///     Thread lohnt nicht und bräuchte für das Fenster ohnehin den Hauptthread.
+///   - Jeder Halt setzt eine Marke (Exception rot, sonst gedämpft) und misst
+///     sofort, damit der Wert am Haltepunkt im Verlauf steht.
+///   - Fenster „Atlas: Speicher“ (Befehl Atlas.DebugMemory): Linie je Reihe,
+///     Bereich wählen zeigt den Zuwachs, „Marke setzen“, „CSV kopieren“,
+///     „Leeren“.
+///   - Mit debug.memoryTimeline.objectCount (experimentell) darunter „Objekte
+///     zählen“ (TAtlasIdeDebugObjectCount).
+/// Ohne debug.memoryTimeline misst Atlas nichts und meldet keinen Zuhörer an.
+/// Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.MemoryTimeline;
 
 interface
 
@@ -44,6 +46,7 @@ type
     /// <summary>Besitzer des Zeitgebers (OnTimer braucht eine Methode eines Objekts).</summary>
     TTicker = class
     public
+      /// <summary>Zeitgeber: nimmt einen Messwert.</summary>
       procedure Tick(Sender: TObject);
     end;
     TSessionState = record
@@ -62,25 +65,39 @@ type
     FCounters: TAtlasIdeMemoryCounters;
     FSession: TSessionState;
     FMessage: TProc<string>;
+    /// <summary>Millisekunden seit Beginn der Sitzung.</summary>
     class function NowMs: Int64; static;
     /// <summary>Prozess der Sitzung öffnen, falls noch nicht offen; False, wenn es (noch) nicht geht.</summary>
     class function EnsureOpen: Boolean; static;
     /// <summary>Eine Messung aufnehmen und das Fenster auffrischen.</summary>
     class procedure Sample; static;
+    /// <summary>Setzt eine Marke der Art AKind mit Namen AName und misst sofort.</summary>
     class procedure AddMark(AKind: TAtlasMemoryMarkKind; const AName: string); static;
+    /// <summary>Füllt das Fenster neu.</summary>
     class procedure RefreshWindow; static;
+    /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
     class procedure WireFrame(AFrame: TAtlasDebugMemoryFrame); static;
+    /// <summary>Kopiert den Verlauf als CSV und meldet das.</summary>
     class procedure CopyCsv; static;
+    /// <summary>Leert den Verlauf.</summary>
     class procedure ClearTimeline; static;
+    /// <summary>Neue Sitzung: Verlauf leeren und neu beginnen.</summary>
     class procedure SessionStarted; static;
+    /// <summary>Halt AStop: setzt eine Marke für Halt oder Exception.</summary>
     class procedure SessionStopped(AStop: TAtlasDebugStop); static;
+    /// <summary>Sitzung zu Ende: Messung anhalten und Prozess schließen.</summary>
     class procedure SessionEnded; static;
   public
     /// <summary>AMessage: Zeile für die Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Meldet ab und gibt Zeitgeber frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist der Speicherverlauf gestartet?</summary>
     class function Started: Boolean; static;
+    /// <summary>Wendet die Einstellungen an: Abstand der Messungen, Fenster bei abgeschalteter Funktion
+    /// verborgen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Fenster „Atlas: Speicher“ zeigen; ohne debug.memoryTimeline nur ein Hinweis.</summary>
     class procedure ShowWindow; static;

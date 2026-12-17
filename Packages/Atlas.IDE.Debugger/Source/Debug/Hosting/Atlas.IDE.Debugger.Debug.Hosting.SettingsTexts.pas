@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.SettingsTexts;
-
-// Texte der Einstellungsseite „Debugger“: Abschnitte, Schalter und Felder aller Debugger-Funktionen, auf Deutsch und
-// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte der Einstellungsseite „Debugger“, auf Deutsch und Englisch (#1455).</summary>
+/// <remarks>
+/// Texte der Einstellungsseite „Debugger“: Abschnitte, Schalter und Felder aller Debugger-Funktionen, auf Deutsch und
+/// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.SettingsTexts;
 
 interface
 
@@ -38,6 +39,7 @@ type
 
   TAtlasDebugSettingsStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasDebugSettingsTextId): string; static;
   end;
 

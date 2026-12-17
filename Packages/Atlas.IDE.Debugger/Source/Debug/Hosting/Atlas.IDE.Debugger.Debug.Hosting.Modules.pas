@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Modules;
-
-// Modul der Fehleradresse (#1820) in der IDE: liest beim Halt die geladenen Module des debuggten Prozesses
-// (Name, Pfad, Basisadresse, Größe) und die Ordner für die Einstufung (Delphi-Installation, Windows).
-//   - Die Liste kommt aus dem Prozess selbst (EnumProcessModulesEx, alle Module auch eines 32-Bit-Programms
-//     unter einer 64-Bit-IDE). Sie wird bei jeder Zugriffsverletzung neu gelesen; mit LoadLibrary nachgeladene
-//     DLLs sind damit dabei, ohne dass Atlas Lade- und Entladeereignisse mitschreiben muss.
-//   - Kann eine 32-Bit-IDE ein 64-Bit-Programm nicht lesen, bleibt die Liste leer; die Einstufung nimmt dann den
-//     Namen aus der Meldung der RTL bzw. den obersten Rahmen ohne Symbole (TAtlasDebugModulesSlot.Get.ResolveModule).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Modul der Fehleradresse in der IDE: geladene Module des debuggten Prozesses und Ordner für die
+/// Einstufung.</summary>
+/// <remarks>
+/// Modul der Fehleradresse (#1820) in der IDE: liest beim Halt die geladenen Module des debuggten Prozesses
+/// (Name, Pfad, Basisadresse, Größe) und die Ordner für die Einstufung (Delphi-Installation, Windows).
+///   - Die Liste kommt aus dem Prozess selbst (EnumProcessModulesEx, alle Module auch eines 32-Bit-Programms
+///     unter einer 64-Bit-IDE). Sie wird bei jeder Zugriffsverletzung neu gelesen; mit LoadLibrary nachgeladene
+///     DLLs sind damit dabei, ohne dass Atlas Lade- und Entladeereignisse mitschreiben muss.
+///   - Kann eine 32-Bit-IDE ein 64-Bit-Programm nicht lesen, bleibt die Liste leer; die Einstufung nimmt dann den
+///     Namen aus der Meldung der RTL bzw. den obersten Rahmen ohne Symbole (TAtlasDebugModulesSlot.Get.ResolveModule).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Modules;
 
 interface
 

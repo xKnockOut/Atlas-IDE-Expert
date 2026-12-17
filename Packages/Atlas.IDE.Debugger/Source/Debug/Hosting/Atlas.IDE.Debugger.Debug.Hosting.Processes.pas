@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Processes;
-
-// Erneut anhängen (#2171), Adapter zu Windows: laufende Prozesse eines
-// Programms mit Pfad, Startzeit und Befehlszeile.
-// - Named: Prozesse mit dem Namen der EXE (Toolhelp), Pfad über
-//   QueryFullProcessImageName; Prozesse ohne Zugriff (anderer Benutzer,
-//   Dienst ohne Administratorrechte der IDE) haben keinen Pfad.
-// - Startzeit (GetProcessTimes) und Befehlszeile (NtQueryInformationProcess,
-//   ProcessCommandLineInformation, ab Windows 8.1) nur mit ADetails, für die
-//   Auswahl; beim Warten genügt der Pfad.
-// - PathOf: Pfad der EXE eines Prozesses.
-// Threadsicher (keine gemeinsamen Daten); das Warten fragt aus einem
-// Hintergrundthread.
+﻿/// <summary>Erneut anhängen (#2171), Adapter zu Windows: laufende Prozesse eines Programms mit Pfad, Startzeit und
+/// Befehlszeile.</summary>
+/// <remarks>
+/// Erneut anhängen (#2171), Adapter zu Windows: laufende Prozesse eines
+/// Programms mit Pfad, Startzeit und Befehlszeile.
+/// - Named: Prozesse mit dem Namen der EXE (Toolhelp), Pfad über
+///   QueryFullProcessImageName; Prozesse ohne Zugriff (anderer Benutzer,
+///   Dienst ohne Administratorrechte der IDE) haben keinen Pfad.
+/// - Startzeit (GetProcessTimes) und Befehlszeile (NtQueryInformationProcess,
+///   ProcessCommandLineInformation, ab Windows 8.1) nur mit ADetails, für die
+///   Auswahl; beim Warten genügt der Pfad.
+/// - PathOf: Pfad der EXE eines Prozesses.
+/// Threadsicher (keine gemeinsamen Daten); das Warten fragt aus einem
+/// Hintergrundthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Processes;
 
 interface
 

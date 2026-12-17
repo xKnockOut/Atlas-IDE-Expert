@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame;
-
-// Inhalt des Seitenfensters „Parallele Aufrufstapel“ (#837), reine VCL: oben die Filter „Nur eigener Code“ und
-// „Wartend“ und die Statuszeile, darunter der Baum (Wurzeln = Thread-Start, aufgeklappt bis zum obersten Rahmen),
-// unten die Threads des gewählten Knotens und die Tastenhinweise. Knoten des aktuellen Threads stehen fett, Knoten,
-// in denen alle Threads warten, in der Warnfarbe. Enter oder Doppelklick meldet den Knoten (OnOpen); die Filter
-// melden sich über OnFilter. Die IDE-Schicht ruft nach jedem Halt SetTree. Die DFM ist leer; aufgebaut wird im
-// Code, gefüllt erst mit Fenster (CreateWnd).
+﻿/// <summary>Inhalt des Seitenfensters „Parallele Aufrufstapel“ (#837), reine VCL: Filter und Statuszeile oben, darunter
+/// der Baum der Stapel.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Parallele Aufrufstapel“ (#837), reine VCL: oben die Filter „Nur eigener Code“ und
+/// „Wartend“ und die Statuszeile, darunter der Baum (Wurzeln = Thread-Start, aufgeklappt bis zum obersten Rahmen),
+/// unten die Threads des gewählten Knotens und die Tastenhinweise. Knoten des aktuellen Threads stehen fett, Knoten,
+/// in denen alle Threads warten, in der Warnfarbe. Enter oder Doppelklick meldet den Knoten (OnOpen); die Filter
+/// melden sich über OnFilter. Die IDE-Schicht ruft nach jedem Halt SetTree. Die DFM ist leer; aufgebaut wird im
+/// Code, gefüllt erst mit Fenster (CreateWnd).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame;
 
 interface
 
@@ -34,11 +36,17 @@ type
     FData: TAtlasDebugStackTree;
     FOnOpen: TProc<Integer>;
     FOnFilter: TProc;
+    /// <summary>Hängt die Knoten AIndexes mit ihren Kindern unter AParent.</summary>
     procedure AddNodes(AParent: TTreeNode; const AIndexes: TArray<Integer>);
+    /// <summary>Filter geändert: ruft OnFilter.</summary>
     procedure FilterClick(Sender: TObject);
+    /// <summary>Doppelklick: gewählten Knoten öffnen.</summary>
     procedure TreeDblClick(Sender: TObject);
+    /// <summary>Eingabetaste: gewählten Knoten öffnen.</summary>
     procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Auswahl geändert: Threads des Knotens in der Zeile darunter.</summary>
     procedure TreeChange(Sender: TObject; Node: TTreeNode);
+    /// <summary>Zeichnet einen Knoten in den Farben des Themas.</summary>
     procedure TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
       var DefaultDraw: Boolean);
   protected
@@ -54,15 +62,25 @@ type
     function Filter: TAtlasDebugStackFilter;
     /// <summary>Index des gewählten Knotens; -1 ohne.</summary>
     function SelectedNode: Integer;
+    /// <summary>Ruft OnOpen mit dem gewählten Knoten.</summary>
     procedure OpenSelected;
+    /// <summary>Baum der Stapel.</summary>
     property Tree: TTreeView read FTree;
+    /// <summary>Filter „Nur eigener Code“.</summary>
     property OwnOnlyCheck: TCheckBox read FOwnOnly;
+    /// <summary>Filter „Wartend“.</summary>
     property WaitingOnlyCheck: TCheckBox read FWaitingOnly;
+    /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FStatus;
+    /// <summary>Zeile mit den Threads des gewählten Knotens.</summary>
     property ThreadsLabel: TLabel read FThreads;
+    /// <summary>Gezeigter Baum.</summary>
     property Data: TAtlasDebugStackTree read FData;
+    /// <summary>Gezeigte Stapel der Threads.</summary>
     property Stacks: TAtlasDebugThreadStacks read FStacks;
+    /// <summary>Wird mit dem Index des Knotens zum Öffnen gerufen.</summary>
     property OnOpen: TProc<Integer> read FOnOpen write FOnOpen;
+    /// <summary>Wird bei geändertem Filter gerufen.</summary>
     property OnFilter: TProc read FOnFilter write FOnFilter;
   end;
 

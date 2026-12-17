@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
-
-// Plätze der Logik für Werte und Auswertung (#3093): Auswerten, Variablen, Dialoge, Visualisierer, Werte ändern,
-// Inline-Werte, angeheftete Werte, Werteverlauf, Objektmarken und -zählung, DataSet-Tabelle, Hover-Baum,
-// Rückgabewerte, Parallel auswerten und kein Zugriff auf Wert. Wie in Atlas.IDE.Debugger.Debug.Hosting.Logic nur über
-// diese Namen zugreifen.
+﻿/// <summary>Plätze der Logik für Werte und Auswertung (#3093).</summary>
+/// <remarks>
+/// Plätze der Logik für Werte und Auswertung (#3093): Auswerten, Variablen, Dialoge, Visualisierer, Werte ändern,
+/// Inline-Werte, angeheftete Werte, Werteverlauf, Objektmarken und -zählung, DataSet-Tabelle, Hover-Baum,
+/// Rückgabewerte, Parallel auswerten und kein Zugriff auf Wert. Wie in Atlas.IDE.Debugger.Debug.Hosting.Logic nur über
+/// diese Namen zugreifen.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 interface
 

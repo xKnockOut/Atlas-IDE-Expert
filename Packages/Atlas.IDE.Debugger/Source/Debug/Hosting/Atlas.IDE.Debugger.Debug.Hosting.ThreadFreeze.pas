@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze;
-
-// Threads einfrieren (#852, experimentell): Die ToolsAPI kann einzelne Threads nicht anhalten. Atlas öffnet den
-// Thread des Programms mit OpenThread(THREAD_SUSPEND_RESUME) und hält ihn mit SuspendThread an; beim Fortsetzen läuft
-// er nicht weiter, bis ResumeThread ihn auftaut. Das Handle bleibt offen, solange der Thread eingefroren ist.
-//   - Geht nur, wenn das Programm auf diesem Rechner läuft (nicht beim Remote-Debuggen).
-//   - Release taut alle Threads auf (Ende der Sitzung, Abschalten, Entladen).
-// Windows-Aufrufe stehen hier und nicht in Atlas.Windows: Das Plugin requiret nur Base, Base nicht Atlas.Windows.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Threads einfrieren (#852, experimentell): Atlas hält einzelne Threads des Programms über SuspendThread an
+/// und lässt sie wieder laufen.</summary>
+/// <remarks>
+/// Threads einfrieren (#852, experimentell): Die ToolsAPI kann einzelne Threads nicht anhalten. Atlas öffnet den
+/// Thread des Programms mit OpenThread(THREAD_SUSPEND_RESUME) und hält ihn mit SuspendThread an; beim Fortsetzen läuft
+/// er nicht weiter, bis ResumeThread ihn auftaut. Das Handle bleibt offen, solange der Thread eingefroren ist.
+///   - Geht nur, wenn das Programm auf diesem Rechner läuft (nicht beim Remote-Debuggen).
+///   - Release taut alle Threads auf (Ende der Sitzung, Abschalten, Entladen).
+/// Windows-Aufrufe stehen hier und nicht in Atlas.Windows: Das Plugin requiret nur Base, Base nicht Atlas.Windows.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze;
 
 interface
 
@@ -21,6 +23,7 @@ type
     FFrozen: TAtlasDebugThreadSet;
     /// <summary>Handle je Eintrag von FFrozen, in derselben Reihenfolge.</summary>
     FHandles: THandles;
+    /// <summary>Index von AThreadId unter den eingefrorenen Threads; -1, wenn er nicht eingefroren ist.</summary>
     class function IndexOf(AThreadId: Cardinal): Integer; static;
   public
     /// <summary>Thread AThreadId einfrieren; False, wenn Windows ihn nicht anhalten kann.</summary>
@@ -29,9 +32,13 @@ type
     class function Thaw(AThreadId: Cardinal): Boolean; static;
     /// <summary>Alle eingefrorenen Threads auftauen.</summary>
     class procedure ThawAll; static;
+    /// <summary>Ist AThreadId eingefroren?</summary>
     class function IsFrozen(AThreadId: Cardinal): Boolean; static;
+    /// <summary>Anzahl der eingefrorenen Threads.</summary>
     class function Count: Integer; static;
+    /// <summary>Eingefrorene Threads.</summary>
     class function Frozen: TAtlasDebugThreadSet; static;
+    /// <summary>Lässt alle eingefrorenen Threads wieder laufen.</summary>
     class procedure Release; static;
   end;
 

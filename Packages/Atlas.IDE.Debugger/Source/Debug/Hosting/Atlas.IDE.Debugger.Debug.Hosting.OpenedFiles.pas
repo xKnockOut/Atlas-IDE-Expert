@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.OpenedFiles;
-
-// Vom Debugger geöffnete Dateien schließen (#842) in der IDE; die Buchführung
-// liegt in TAtlasOpenedFiles (Core).
-// - Beginn der Sitzung: offene Dateien gelten als „schon vorher offen“.
-// - ofnFileOpened während der Sitzung: Ist das Programm angehalten und ist
-//   die Datei die Stelle des Halts, hat der Debugger sie geöffnet (F7 in eine
-//   Unit der RTL). Öffnet der Benutzer im Halt eine andere Datei
-//   (Strg+Klick, Projektverwaltung), zählt sie nicht. Geht sie im laufenden
-//   Programm auf, entscheidet ein Halt in ihr kurz danach.
-// - Offen bleiben geänderte Dateien, Dateien mit Quelltext-Haltepunkt oder
-//   Lesezeichen der IDE und solche, die der Benutzer mit „Vom Debugger
-//   geöffnete Datei offen halten“ festhält (Tippen ändert die Datei).
-// - Ende der Sitzung (debug.closeOpenedFiles): ask zeigt einen Hinweis mit
-//   „Schließen“, „Offen lassen“, „Immer automatisch“; auto schließt und
-//   bietet „Wieder öffnen“ an; off tut nichts.
-// - Vorschau (debug.previewTab): Beim nächsten Halt in einer weiteren vom
-//   Debugger geöffneten Datei schließt Atlas die vorige, wenn sie unberührt
-//   ist. Den Reitertitel kursiv zu setzen, sieht die Open Tools API nicht
-//   vor; die Statuszeile nennt den Vorschau-Reiter.
-// Geschlossen wird über die Warteschlange des Hauptthreads, nie in einer
-// Meldung der IDE. Nur im Hauptthread verwenden.
+﻿/// <summary>Vom Debugger geöffnete Dateien schließen (#842) in der IDE; die Buchführung liegt in TAtlasOpenedFiles
+/// (Core).</summary>
+/// <remarks>
+/// Vom Debugger geöffnete Dateien schließen (#842) in der IDE; die Buchführung
+/// liegt in TAtlasOpenedFiles (Core).
+/// - Beginn der Sitzung: offene Dateien gelten als „schon vorher offen“.
+/// - ofnFileOpened während der Sitzung: Ist das Programm angehalten und ist
+///   die Datei die Stelle des Halts, hat der Debugger sie geöffnet (F7 in eine
+///   Unit der RTL). Öffnet der Benutzer im Halt eine andere Datei
+///   (Strg+Klick, Projektverwaltung), zählt sie nicht. Geht sie im laufenden
+///   Programm auf, entscheidet ein Halt in ihr kurz danach.
+/// - Offen bleiben geänderte Dateien, Dateien mit Quelltext-Haltepunkt oder
+///   Lesezeichen der IDE und solche, die der Benutzer mit „Vom Debugger
+///   geöffnete Datei offen halten“ festhält (Tippen ändert die Datei).
+/// - Ende der Sitzung (debug.closeOpenedFiles): ask zeigt einen Hinweis mit
+///   „Schließen“, „Offen lassen“, „Immer automatisch“; auto schließt und
+///   bietet „Wieder öffnen“ an; off tut nichts.
+/// - Vorschau (debug.previewTab): Beim nächsten Halt in einer weiteren vom
+///   Debugger geöffneten Datei schließt Atlas die vorige, wenn sie unberührt
+///   ist. Den Reitertitel kursiv zu setzen, sieht die Open Tools API nicht
+///   vor; die Statuszeile nennt den Vorschau-Reiter.
+/// Geschlossen wird über die Warteschlange des Hauptthreads, nie in einer
+/// Meldung der IDE. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.OpenedFiles;
 
 interface
 
@@ -37,8 +39,11 @@ type
   private type
     TIdeNotifier = class(TNotifierObject, IOTAIDENotifier)
     public
+      /// <summary>Meldung der IDE zu Dateien: eine geöffnete Datei wird gebucht.</summary>
       procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
+      /// <summary>Ohne Wirkung; nur Dateimeldungen zählen.</summary>
       procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean); overload;
+      /// <summary>Ohne Wirkung; nur Dateimeldungen zählen.</summary>
       procedure AfterCompile(Succeeded: Boolean); overload;
     end;
     TListener = class(TAtlasDebugListener)
@@ -54,25 +59,44 @@ type
     FToast: TAtlasNoticeWindow;
     FToastActions: TArray<TProc>;
     FMessage: TProc<string>;
+    /// <summary>Bucht die geöffnete Datei AFileName; liegt sie an der Stelle des Halts, hat der Debugger sie
+    /// geöffnet.</summary>
     class procedure FileOpened(const AFileName: string); static;
+    /// <summary>Beginn der Sitzung: offene Dateien gelten als schon vorher offen.</summary>
     class procedure SessionStarted; static;
+    /// <summary>Halt: bei Vorschau-Reiter den vorigen Reiter des Debuggers später schließen.</summary>
     class procedure SessionStopped; static;
+    /// <summary>Ende der Sitzung: vom Debugger geöffnete Dateien je nach Einstellung schließen oder
+    /// nachfragen.</summary>
     class procedure SessionEnded; static;
+    /// <summary>Schließt AFiles später im Hauptthread; AReport: danach Hinweis mit „Wieder öffnen“.</summary>
     class procedure CloseLater(const AFiles: TArray<string>; AReport: Boolean); static;
+    /// <summary>Schließt die nicht angehefteten und nicht angefassten Dateien aus AFiles; AReport: Hinweis
+    /// zeigen.</summary>
     class procedure CloseNow(const AFiles: TArray<string>; AReport: Boolean); static;
+    /// <summary>Fragt per Hinweis: schließen, offen lassen oder immer schließen.</summary>
     class procedure Ask(const AFiles: TArray<string>); static;
+    /// <summary>Zeigt den Hinweis mit AText und den Knöpfen ACaptions mit AActions.</summary>
     class procedure Notify(const AText: string; const ACaptions: TArray<string>; const AActions: TArray<TProc>);
       static;
+    /// <summary>Öffnet AFiles wieder.</summary>
     class procedure ReopenFiles(const AFiles: TArray<string>); static;
+    /// <summary>Stellt die Einstellung auf „immer schließen“.</summary>
     class procedure AlwaysAuto; static;
+    /// <summary>Bedingung zum Behalten: Datei wurde angefasst.</summary>
     class function Keep: TAtlasOpenedFileKeep; static;
+    /// <summary>Dateien aller offenen Module.</summary>
     class function OpenModuleFiles: TArray<string>; static;
+    /// <summary>Datei der Stelle des Halts; leer, wenn nicht angehalten.</summary>
     class function CurrentStopFile: string; static;
+    /// <summary>Datei des obersten Editors; leer, wenn keiner offen ist.</summary>
     class function CurrentEditorFile: string; static;
   public
     /// <summary>Notifier und Zuhörer anmelden; AMessage schreibt in die Statuszeile.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Beendet den Teil: Beobachter und Benachrichtigung abmelden.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>An, solange debug.closeOpenedFiles nicht off oder debug.previewTab an ist.</summary>
     class function Visible: Boolean; static;
@@ -80,6 +104,7 @@ type
     class procedure PinCurrent; static;
     /// <summary>Behält AFileName nach der Sitzung (geändert, Haltepunkt, Lesezeichen der IDE)?</summary>
     class function Touched(const AFileName: string): Boolean; static;
+    /// <summary>Übernimmt die Farben des IDE-Themas in den Hinweis.</summary>
     class procedure ThemeChanged; static;
   end;
 

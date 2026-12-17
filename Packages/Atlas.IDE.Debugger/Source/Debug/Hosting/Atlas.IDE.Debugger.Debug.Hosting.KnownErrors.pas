@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.KnownErrors;
-
-// Bekannte Fehler beim Exception-Halt (#2460), Seite des Debuggers in der IDE:
-//   - Bei jedem aufgenommenen Halt fragt Atlas den Vertrag IAtlasKnownErrors
-//     (Tracker-Modul) mit Klasse, Meldung und eigenen Rahmen. Die Antwort
-//     kommt aus dem Zwischenspeicher des Trackers oder später: Der Tracker
-//     sucht im Hintergrund und meldet das Ende über IAtlasKnownErrorsView
-//     (Atlas.IDE.Debugger.Debug.Hosting.KnownErrorsViewAdapter, über den Scope des Debuggers
-//     bereitgestellt); dann fragt Atlas für den gezeigten Halt erneut (Changed).
-//   - Die Treffer gehen über TAtlasIdeDebugExceptionBar.Known in die
-//     Exception-Leiste, ihre Knöpfe kommen über SetKnownHandler zurück und
-//     gehen an IAtlasKnownErrors.Run.
-//   - Ohne Tracker-Modul (kein Anbieter) bleibt die Leiste, wie sie ist.
-// Läuft mit der Exception-Leiste. Nur im Hauptthread.
+﻿/// <summary>Bekannte Fehler beim Exception-Halt: Tracker fragen und Treffer in der Exception-Leiste zeigen.</summary>
+/// <remarks>
+/// Bekannte Fehler beim Exception-Halt (#2460), Seite des Debuggers in der IDE:
+///   - Bei jedem aufgenommenen Halt fragt Atlas den Vertrag IAtlasKnownErrors
+///     (Tracker-Modul) mit Klasse, Meldung und eigenen Rahmen. Die Antwort
+///     kommt aus dem Zwischenspeicher des Trackers oder später: Der Tracker
+///     sucht im Hintergrund und meldet das Ende über IAtlasKnownErrorsView
+///     (Atlas.IDE.Debugger.Debug.Hosting.KnownErrorsViewAdapter, über den Scope des Debuggers
+///     bereitgestellt); dann fragt Atlas für den gezeigten Halt erneut (Changed).
+///   - Die Treffer gehen über TAtlasIdeDebugExceptionBar.Known in die
+///     Exception-Leiste, ihre Knöpfe kommen über SetKnownHandler zurück und
+///     gehen an IAtlasKnownErrors.Run.
+///   - Ohne Tracker-Modul (kein Anbieter) bleibt die Leiste, wie sie ist.
+/// Läuft mit der Exception-Leiste. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.KnownErrors;
 
 interface
 
@@ -27,13 +28,18 @@ type
     FStop: Integer;
     FReport: TAtlasDebugExceptionReport;
     FKnown: TAtlasDebugBannerKnown;
+    /// <summary>Neuer Exception-Halt AStop: merkt ihn und fragt den Tracker.</summary>
     class procedure ExceptionTaken(const AStop: TAtlasDebugExceptionStop); static;
     /// <summary>Tracker für den gemerkten Halt fragen und das Ergebnis an die Leiste geben.</summary>
     class procedure Ask; static;
+    /// <summary>Führt den Knopf AAction der bekannten Fehler über den Tracker aus.</summary>
     class procedure RunAction(AAction: TAtlasDebugBarAction); static;
   public
+    /// <summary>Meldet sich beim Exception-Verlauf und bei der Leiste an.</summary>
     class procedure Start; static;
+    /// <summary>Meldet sich ab.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Funktion gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Der Tracker hat eine Suche beendet: für den gezeigten Halt erneut fragen.</summary>
     class procedure Changed; static;

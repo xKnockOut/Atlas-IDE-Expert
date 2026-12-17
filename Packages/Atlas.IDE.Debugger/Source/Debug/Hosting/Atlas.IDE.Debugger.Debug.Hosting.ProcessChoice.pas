@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ProcessChoice;
-
-// Auswahl beim erneuten Anhängen (#2171), Fensterteil (nur VCL), im
-// IDE-Thema über TAtlasDialog: mehrere passende Prozesse mit Kennung,
-// Startzeit und Befehlszeile; Doppelklick oder „Anhängen“ wählt.
-//     Erneut an Kunden.exe anhängen
-//     PID    Gestartet            Befehlszeile
-//     4711   13.11.2026 10:15:02  "C:\Bin\Kunden.exe" -demo
-//     4802   13.11.2026 10:17:40  "C:\Alt\Kunden.exe"
-//                                     [Anhängen] [Abbrechen]
+﻿/// <summary>Auswahl beim erneuten Anhängen (#2171), Fensterteil (nur VCL): passende Prozesse mit Kennung, Startzeit und
+/// Befehlszeile.</summary>
+/// <remarks>
+/// Auswahl beim erneuten Anhängen (#2171), Fensterteil (nur VCL), im
+/// IDE-Thema über TAtlasDialog: mehrere passende Prozesse mit Kennung,
+/// Startzeit und Befehlszeile; Doppelklick oder „Anhängen“ wählt.
+///     Erneut an Kunden.exe anhängen
+///     PID    Gestartet            Befehlszeile
+///     4711   13.11.2026 10:15:02  "C:\Bin\Kunden.exe" -demo
+///     4802   13.11.2026 10:17:40  "C:\Alt\Kunden.exe"
+///                                     [Anhängen] [Abbrechen]</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ProcessChoice;
 
 interface
 
@@ -34,15 +36,20 @@ type
     FList: TAtlasListView;
     FAttach: TButton;
     FFilled: Boolean;
+    /// <summary>Füllt die Liste mit den Prozessen.</summary>
     procedure Fill;
+    /// <summary>Doppelklick: gewählten Prozess anhängen.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Auswahl geändert: „Anhängen“ freigeben.</summary>
     procedure ListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
   protected
     procedure DoShow; override;
   public
+    /// <summary>Legt den Dialog für das Programm AName mit den Prozessen AProcesses an.</summary>
     constructor CreateFor(AOwner: TComponent; const AName: string; const AProcesses: TAtlasReattachProcesses);
     /// <summary>Gewählter Index in AProcesses oder -1 (abgebrochen).</summary>
     class function Execute(const AName: string; const AProcesses: TAtlasReattachProcesses): Integer; static;
+    /// <summary>Liste der Prozesse.</summary>
     property List: TAtlasListView read FList;
   end;
 

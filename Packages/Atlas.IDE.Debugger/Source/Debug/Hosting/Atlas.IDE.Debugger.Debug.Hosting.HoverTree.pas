@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.HoverTree;
-
-// Debug-Hover aufklappen und geänderte Werte zeigen (#895) in der IDE:
-//   - Decorate (über IAtlasDebugValueDetails im Hover): Baum zum Wert unter der Maus (TAtlasHoverTree) und
-//     alter Wert aus TAtlasValueChanges. Ausstehende Auswertungen holt Pump der Reihe nach: Werte über
-//     TAtlasIdeDebugValues (verzögerte Antworten des Win64-Debuggers füllen die Zeile nach, die IDE wartet nie),
-//     Eigenschaften über atlas/expressionCompletion im Hintergrund. Danach zeichnet der Tooltip neu.
-//   - Row (an OnDebugRow): Zeile auf- bzw. zuklappen, Getter auswerten, weitere zeigen.
-//   - Aktionen neben „Anheften“ und „Ändern …“, für die gewählte Zeile: Kopieren (Wert; mit Umschalt
-//     „Ausdruck = Wert“) und Beobachten (Fenster „Auswerten“ von Atlas mit dem Ausdruck).
-//   - Halt: Kontext aus Thread und Methode für den Vergleich; Fortsetzen verwirft den Baum, das Ende der Sitzung
-//     auch die gemerkten Werte.
-// debug.hoverExpand aus: keine Zeilen, keine Aktionen; debug.hoverChanges aus: keine Markierung; beide aus:
-// nichts angemeldet. Nur im Hauptthread verwenden.
+﻿/// <summary>Debug-Hover in der IDE: Wert aufklappen und geänderte Werte zeigen.</summary>
+/// <remarks>
+/// Debug-Hover aufklappen und geänderte Werte zeigen (#895) in der IDE:
+///   - Decorate (über IAtlasDebugValueDetails im Hover): Baum zum Wert unter der Maus (TAtlasHoverTree) und
+///     alter Wert aus TAtlasValueChanges. Ausstehende Auswertungen holt Pump der Reihe nach: Werte über
+///     TAtlasIdeDebugValues (verzögerte Antworten des Win64-Debuggers füllen die Zeile nach, die IDE wartet nie),
+///     Eigenschaften über atlas/expressionCompletion im Hintergrund. Danach zeichnet der Tooltip neu.
+///   - Row (an OnDebugRow): Zeile auf- bzw. zuklappen, Getter auswerten, weitere zeigen.
+///   - Aktionen neben „Anheften“ und „Ändern …“, für die gewählte Zeile: Kopieren (Wert; mit Umschalt
+///     „Ausdruck = Wert“) und Beobachten (Fenster „Auswerten“ von Atlas mit dem Ausdruck).
+///   - Halt: Kontext aus Thread und Methode für den Vergleich; Fortsetzen verwirft den Baum, das Ende der Sitzung
+///     auch die gemerkten Werte.
+/// debug.hoverExpand aus: keine Zeilen, keine Aktionen; debug.hoverChanges aus: keine Markierung; beide aus:
+/// nichts angemeldet. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.HoverTree;
 
 interface
 
@@ -47,18 +48,23 @@ type
     /// nicht.</summary>
     FBusy: Boolean;
     FGeneration: Integer;
+    /// <summary>Legt Baum, Änderungen und Auswerter an; ARequest schickt Anfragen an den Server.</summary>
     constructor Create(const ARequest: TAtlasHoverTreeRequestRunner);
+    /// <summary>Übernimmt Höchstzahl der Kinder und Anzeige der Änderungen aus den Einstellungen.</summary>
     procedure ApplySettings;
     /// <summary>Baum verwerfen; AEnded: auch die gemerkten Werte (Ende der Sitzung).</summary>
     procedure Forget(AEnded: Boolean);
     /// <summary>Nächste Auswertung starten, wenn keine läuft.</summary>
     procedure Pump;
+    /// <summary>Wertet den Ausdruck der ausstehenden Anfrage ARequest aus und trägt das Ergebnis in den Baum.</summary>
     procedure Evaluate(const ARequest: TAtlasHoverTreeRequest);
+    /// <summary>Fragt den Server nach den Feldern des Ausdrucks von ARequest.</summary>
     procedure AskServer(const ARequest: TAtlasHoverTreeRequest);
     /// <summary>Antwort angekommen: Tooltip neu zeichnen, weiter mit der nächsten.</summary>
     procedure Answered(AGeneration: Integer);
     /// <summary>Thread und Methode des Halts; '' ohne angehaltenen Prozess.</summary>
     class function Context: string; static;
+    /// <summary>Kopiert den Wert AValue; mit Umschalttaste als „Ausdruck = Wert“.</summary>
     class procedure Copy(const AValue: TAtlasDebugValue); static;
   protected
     procedure SessionStopped; override;
@@ -68,7 +74,9 @@ type
     destructor Destroy; override;
     /// <summary>Teil starten; ARequest schickt Anfragen an den laufenden Server (Eigenschaften).</summary>
     class procedure Start(const ARequest: TAtlasHoverTreeRequestRunner); static;
+    /// <summary>Gibt die Instanz frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Funktion gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.hoverExpand oder debug.hoverChanges an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;

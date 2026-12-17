@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts;
-
-// Texte zu eingefügten Leck- und Absturzberichten, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte zu eingefügten Leck- und Absturzberichten, auf Deutsch und Englisch (#1455).</summary>
+/// <remarks>
+/// Texte zu eingefügten Leck- und Absturzberichten, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasRuntimeReportStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasRuntimeReportTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRuntimeReportTextId; const AArgs: array of const): string; static;

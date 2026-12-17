@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog;
-
-// Fenster der Startverbünde (#867), Fensterteil (nur VCL), im IDE-Thema über
-// TAtlasDialog: oben die Verbünde aus .atlas, unten die Projekte des gewählten
-// Verbunds in Startreihenfolge. Bearbeitet wird in .atlas („launchGroups“).
-//     Atlas: Startverbünde
-//     Verbund                 Projekte
-//     Server + Client (aktiv) Server, Client
-//     Projekt   Startprofil   Debugger   Warten danach
-//     Server    Lokal         ja         Port 8080 (höchstens 20 s)
-//     Client                  nein
-//     [Aktiv setzen] [Starten] [In .atlas bearbeiten] [Schließen]
+﻿/// <summary>Fenster der Startverbünde: Verbünde aus der Projektdatei und die Projekte des gewählten.</summary>
+/// <remarks>
+/// Fenster der Startverbünde (#867), Fensterteil (nur VCL), im IDE-Thema über
+/// TAtlasDialog: oben die Verbünde aus .atlas, unten die Projekte des gewählten
+/// Verbunds in Startreihenfolge. Bearbeitet wird in .atlas („launchGroups“).
+///     Atlas: Startverbünde
+///     Verbund                 Projekte
+///     Server + Client (aktiv) Server, Client
+///     Projekt   Startprofil   Debugger   Warten danach
+///     Server    Lokal         ja         Port 8080 (höchstens 20 s)
+///     Client                  nein
+///     [Aktiv setzen] [Starten] [In .atlas bearbeiten] [Schließen]</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog;
 
 interface
 
@@ -47,14 +48,20 @@ type
     FActivate: TButton;
     FStart: TButton;
     FFilled: Boolean;
+    /// <summary>Füllt die Liste der Verbünde und wählt den aktiven.</summary>
     procedure Fill;
+    /// <summary>Füllt die Projekte des gewählten Verbunds.</summary>
     procedure FillItems;
+    /// <summary>Auswahl geändert: Knöpfe freigeben und Projekte zeigen.</summary>
     procedure GroupSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Doppelklick startet den gewählten Verbund.</summary>
     procedure GroupDblClick(Sender: TObject);
+    /// <summary>Name des gewählten Verbunds; leer ohne Auswahl.</summary>
     function Chosen: string;
   protected
     procedure DoShow; override;
   public
+    /// <summary>Legt den Dialog für die Verbünde AGroups mit dem aktiven AActive an.</summary>
     constructor CreateFor(AOwner: TComponent; const AGroups: TAtlasLaunchGroupList; const AActive: string);
     /// <summary>Zeigt die Verbünde; AChosen ist der gewählte Verbund (leer bei None oder Edit).</summary>
     class function Execute(const AGroups: TAtlasLaunchGroupList; const AActive: string;

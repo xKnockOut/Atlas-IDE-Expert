@@ -1,27 +1,29 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Profiler;
-
-// Stichproben-Profiler (#2057) in der IDE. Gemessen wird im Server (Win64,
-// sieht auch 64-Bit-Programme); das Plugin startet und beendet die Messung
-// und zeigt die Läufe:
-//   - „Mit Profil ausführen“ (RunWithProfile): aktives Projekt bei Bedarf
-//     übersetzen, ohne Debugger mit seinen Startoptionen starten
-//     (TAtlasIdeLaunchProcesses) und atlas.server.profilerStart mit der Kennung.
-//   - „Profil starten/beenden“ (Toggle): während eines Laufs
-//     atlas.server.profilerStop, sonst atlas.server.profilerStart für das gerade debuggte
-//     Programm.
-//   - Solange ein Lauf geht, fragt ein Zeitgeber einmal je Sekunde
-//     atlas.server.profilerStatus. Endet das Programm, schreibt der Server die Datei
-//     selbst; das Fenster zeigt sie dann. Endet der Server (Neustart), hält er die
-//     Messung als Erstes an und schreibt den Lauf; der neue Server kennt ihn nicht,
-//     das Fenster zeigt dann den neuesten Lauf im Ordner.
-//   - Fenster „Atlas: Profil“: die letzten fünf Läufe aus dem Ordner von
-//     TAtlasProfileStore (die Datei liest das Plugin selbst), Methoden mit
-//     Eigen- und Gesamtanteil, „Nur eigener Code“, Vergleich mit dem vorigen
-//     Lauf, Doppelklick öffnet Datei und Zeile.
-// Antworten des Servers kommen über TAtlasDebugHost nur, solange der Scope des
-// Moduls offen ist (Regel 3). Nach Release misst ein laufendes Profil weiter,
-// bis das Programm endet; der Server schreibt die Datei dann selbst.
-// Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.
+﻿/// <summary>Stichproben-Profiler (#2057) in der IDE: Der Server misst, das Plugin startet und beendet die Messung und
+/// zeigt die Läufe.</summary>
+/// <remarks>
+/// Stichproben-Profiler (#2057) in der IDE. Gemessen wird im Server (Win64,
+/// sieht auch 64-Bit-Programme); das Plugin startet und beendet die Messung
+/// und zeigt die Läufe:
+///   - „Mit Profil ausführen“ (RunWithProfile): aktives Projekt bei Bedarf
+///     übersetzen, ohne Debugger mit seinen Startoptionen starten
+///     (TAtlasIdeLaunchProcesses) und atlas.server.profilerStart mit der Kennung.
+///   - „Profil starten/beenden“ (Toggle): während eines Laufs
+///     atlas.server.profilerStop, sonst atlas.server.profilerStart für das gerade debuggte
+///     Programm.
+///   - Solange ein Lauf geht, fragt ein Zeitgeber einmal je Sekunde
+///     atlas.server.profilerStatus. Endet das Programm, schreibt der Server die Datei
+///     selbst; das Fenster zeigt sie dann. Endet der Server (Neustart), hält er die
+///     Messung als Erstes an und schreibt den Lauf; der neue Server kennt ihn nicht,
+///     das Fenster zeigt dann den neuesten Lauf im Ordner.
+///   - Fenster „Atlas: Profil“: die letzten fünf Läufe aus dem Ordner von
+///     TAtlasProfileStore (die Datei liest das Plugin selbst), Methoden mit
+///     Eigen- und Gesamtanteil, „Nur eigener Code“, Vergleich mit dem vorigen
+///     Lauf, Doppelklick öffnet Datei und Zeile.
+/// Antworten des Servers kommen über TAtlasDebugHost nur, solange der Scope des
+/// Moduls offen ist (Regel 3). Nach Release misst ein laufendes Profil weiter,
+/// bis das Programm endet; der Server schreibt die Datei dann selbst.
+/// Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Profiler;
 
 interface
 
@@ -42,6 +44,7 @@ type
     /// <summary>Besitzer des Zeitgebers (OnTimer braucht eine Methode eines Objekts).</summary>
     TTicker = class
     public
+      /// <summary>Zeitgeber: fragt den Stand der Messung ab.</summary>
       procedure Tick(Sender: TObject);
     end;
     TRunState = record
@@ -63,34 +66,57 @@ type
     FRuns: TArray<string>;
     FCurrent: TLoaded;
     FPrevious: TLoaded;
+    /// <summary>Schreibt AText in die Meldungsansicht.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Schickt ACommand mit AArguments an den Server; ADone erhält die Antwort. False, wenn nichts gesendet
+    /// wurde.</summary>
     class function Request(const ACommand, AArguments: string; const ADone: TProc<string>): Boolean; static;
+    /// <summary>Startet die Messung für ATarget.</summary>
     class procedure StartFor(const ATarget: TAtlasProfilerTarget); static;
+    /// <summary>Antwort auf den Start für den Prozess AProcessId: Messung läuft oder Meldung.</summary>
     class procedure StartAnswered(const AJson: string; AProcessId: Cardinal); static;
+    /// <summary>Beendet die Messung.</summary>
     class procedure Stop; static;
+    /// <summary>Antwort auf das Beenden: Datei melden und zeigen.</summary>
     class procedure Stopped(const AJson: string); static;
+    /// <summary>Fragt den Stand der Messung ab, wenn keine Anfrage offen ist.</summary>
     class procedure PollStatus; static;
+    /// <summary>Antwort auf die Standabfrage: Zwischenstand zeigen oder den beendeten Lauf übernehmen.</summary>
     class procedure StatusArrived(const AJson: string); static;
+    /// <summary>Lauf beendet: Fenster zeigen und AFile laden; ohne Datei den neuesten Lauf laden.</summary>
     class procedure Finished(const AFile: string); static;
+    /// <summary>Setzt den Zustand „Messung läuft“ in Zeitgeber und Fenster.</summary>
     class procedure SetRunning(ARunning: Boolean); static;
+    /// <summary>Ziel aus dem aktiven Projekt (Programm, Projekt, Plattform); False ohne Projekt.</summary>
     class function TargetOfActiveProject(out ATarget: TAtlasProfilerTarget): Boolean; static;
     /// <summary>Aktives Projekt bei Bedarf übersetzen und ohne Debugger starten; False mit Meldung.</summary>
     class function LaunchActiveProject(out ATarget: TAtlasProfilerTarget): Boolean; static;
+    /// <summary>Lädt den Lauf APath in ALoaded, falls nicht schon geladen; sonst Meldung und False.</summary>
     class function Load(const APath: string; var ALoaded: TLoaded): Boolean; static;
+    /// <summary>Verbindet die Ereignisse des Fensters AFrame.</summary>
     class procedure WireFrame(AFrame: TAtlasDebugProfileFrame); static;
+    /// <summary>Zeigt den gewählten Lauf, auf Wunsch im Vergleich mit dem vorigen.</summary>
     class procedure ShowRun; static;
+    /// <summary>Öffnet die Quelle der Methode ARow; sonst Meldung.</summary>
     class procedure OpenRow(const ARow: TAtlasProfileRow); static;
   public
     /// <summary>AScopeOf: Scope des Moduls für Antworten des Servers; AMessage: Zeile für die Meldungsansicht.
     /// </summary>
     class procedure Start(const AScopeOf: TFunc<IAtlasModuleScope>; const AMessage: TProc<string>); static;
+    /// <summary>Beendet den Teil: Zeitgeber freigeben, Ereignisse des Fensters lösen und Zustand vergessen.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
+    /// <summary>Verbirgt das Fenster, wenn der Profiler abgeschaltet ist.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Fenster „Atlas: Profil“ zeigen; ohne debug.profiler nur ein Hinweis.</summary>
     class procedure ShowWindow; static;
+    /// <summary>„Mit Profil ausführen“: startet das aktive Projekt mit Messung oder schaltet eine laufende Messung
+    /// um.</summary>
     class procedure RunWithProfile; static;
+    /// <summary>Startet die Messung für den laufenden Prozess oder beendet sie.</summary>
     class procedure Toggle; static;
     /// <summary>Läufe neu einlesen und ASelect (Pfad oder Dateiname; '' = neuester) zeigen.</summary>
     class procedure Reload(const ASelect: string); static;

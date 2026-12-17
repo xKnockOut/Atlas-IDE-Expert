@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter;
-
-// Speicher des debuggten Programms für die Objektzählung (#858, experimentell), dünner Adapter auf Windows:
-// Bereiche über VirtualQueryEx, Inhalt über ReadProcessMemory, geöffnet mit PROCESS_QUERY_INFORMATION und
-// PROCESS_VM_READ. Gelesen wird nur, nichts geschrieben.
-// Eine 32-Bit-IDE erreicht den Speicher eines 64-Bit-Programms oberhalb von 4 GB nicht über diese Aufrufe; dann
-// nimmt der Adapter die 64-Bit-Fassungen NtWow64QueryVirtualMemory64 und NtWow64ReadVirtualMemory64 aus der
-// ntdll der WOW64-Schicht. Fehlen sie, meldet Open den Grund.
+﻿/// <summary>Speicher des debuggten Programms für die Objektzählung (#858, experimentell), dünner Adapter auf
+/// Windows.</summary>
+/// <remarks>
+/// Speicher des debuggten Programms für die Objektzählung (#858, experimentell), dünner Adapter auf Windows:
+/// Bereiche über VirtualQueryEx, Inhalt über ReadProcessMemory, geöffnet mit PROCESS_QUERY_INFORMATION und
+/// PROCESS_VM_READ. Gelesen wird nur, nichts geschrieben.
+/// Eine 32-Bit-IDE erreicht den Speicher eines 64-Bit-Programms oberhalb von 4 GB nicht über diese Aufrufe; dann
+/// nimmt der Adapter die 64-Bit-Fassungen NtWow64QueryVirtualMemory64 und NtWow64ReadVirtualMemory64 aus der
+/// ntdll der WOW64-Schicht. Fehlen sie, meldet Open den Grund.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter;
 
 interface
 
@@ -19,14 +21,19 @@ type
     FPointerSize: Integer;
     /// <summary>64-Bit-Programm aus der 32-Bit-IDE: über die NtWow64-Aufrufe.</summary>
     FWide: Boolean;
+    /// <summary>Bereiche im Adressraum des Programms über VirtualQueryEx.</summary>
     function NarrowRegions: TArray<TAtlasMemoryRegion>;
+    /// <summary>Bereiche über NtWow64QueryVirtualMemory64, wenn die 32-Bit-IDE ein 64-Bit-Programm liest.</summary>
     function WideRegions: TArray<TAtlasMemoryRegion>;
   public
     destructor Destroy; override;
     /// <summary>Prozess APid zum Lesen öffnen; False mit AError (Text von Windows), wenn es nicht geht.</summary>
     class function Open(APid: Cardinal; out AMemory: IAtlasProcessMemory; out AError: string): Boolean; static;
+    /// <inheritdoc/>
     function PointerSize: Integer;
+    /// <inheritdoc/>
     function Regions: TArray<TAtlasMemoryRegion>;
+    /// <inheritdoc/>
     function Read(AAddress: UInt64; var ABuffer; ASize: Integer): Integer;
   end;
 

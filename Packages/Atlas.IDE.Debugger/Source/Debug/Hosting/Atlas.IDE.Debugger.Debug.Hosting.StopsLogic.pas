@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
-
-// Plätze der Logik für Sitzung, Halt, Exceptions und Threads (#3093). Wie in Atlas.IDE.Debugger.Debug.Hosting.Logic nur
-// über diese Namen zugreifen.
+﻿/// <summary>Plätze der Logik für Sitzung, Halt, Exceptions und Threads (#3093).</summary>
+/// <remarks>
+/// Plätze der Logik für Sitzung, Halt, Exceptions und Threads (#3093). Wie in Atlas.IDE.Debugger.Debug.Hosting.Logic
+/// nur über diese Namen zugreifen.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
 interface
 

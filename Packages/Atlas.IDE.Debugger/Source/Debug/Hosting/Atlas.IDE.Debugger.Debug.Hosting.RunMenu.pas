@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.RunMenu;
-
-// Menü Start (RunMenu) der IDE für die Einträge des Debuggers: „Beim nächsten
-// Ereignis anhalten“ (#856), „Anhalten bei Datenzugriff“ (#870) und „Erneut
-// anhängen“ (#2171). Nur im Hauptthread.
+﻿/// <summary>Menü Start der IDE für die Einträge des Debuggers (#856, #870, #2171). Nur im Hauptthread.</summary>
+/// <remarks>
+/// Menü Start (RunMenu) der IDE für die Einträge des Debuggers: „Beim nächsten
+/// Ereignis anhalten“ (#856), „Anhalten bei Datenzugriff“ (#870) und „Erneut
+/// anhängen“ (#2171). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.RunMenu;
 
 interface
 

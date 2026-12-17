@@ -1,27 +1,29 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.StepInto;
-
-// Gezielt hineinspringen (#836) im Debugger der IDE. Welche Aufrufe die
-// Anweisung am Ausführungspunkt hat, rechnet der Server
-// (atlas.server.stepTargets); die Zeilen baut Atlas.IDE.Debugger.Debug.StepInto, die
-// Liste zeichnet Atlas.IDE.Debugger.Debug.Hosting.StepIntoView. Hier bleiben Anfrage, Tasten und
-// der Sprung:
-// - Strg+Alt+F7 (debug.stepIntoTarget.key), Kontextmenü und Befehlspalette,
-//   nur im angehaltenen Zustand; sonst geht die Taste an die IDE.
-// - Ausführungspunkt aus dem angehaltenen Thread (CurrentFile/CurrentLine).
-//   Der Text der Datei geht vorher an den Server.
-// - Virtuelle Aufrufe: Laufzeittyp über eine Auswertung (Empfänger.ClassName),
-//   nur wenn der Empfänger dabei nichts aufruft.
-// - Ausgegraut: ohne Quelltext und Bibliothekscode unter $(BDS)\source, solange
-//   das aktive Projekt ohne Debug-DCUs (DCC_DebugDCUs) übersetzt.
-// - Höchstens ein Aufruf: wie F7 (ormStmtStepInto), ohne Liste.
-// - Sprung: vorübergehender Haltepunkt auf das begin der gewählten Routine und
-//   einer auf die Folgeanweisung, dann Weiter (ormRun). Beim nächsten Halt
-//   entfernt Atlas beide, gleich wer gegriffen hat; hält das Programm an der
-//   Folgeanweisung, meldet Atlas „nicht aufgerufen“. Steht dort schon ein
-//   Haltepunkt des Benutzers, legt Atlas keinen zweiten an. Vorhandene
-//   Haltepunkte bleiben aktiv und können vorher greifen.
-// - Esc, jede andere Taste oder ein Klick daneben schließt die Liste.
-// Gesichert über TAtlasFeature.Debugger (#493). Nur im Hauptthread.
+﻿/// <summary>Gezielt hineinspringen (#836) im Debugger der IDE: Liste der Aufrufe an der Ausführungszeile und Sprung in
+/// den gewählten.</summary>
+/// <remarks>
+/// Gezielt hineinspringen (#836) im Debugger der IDE. Welche Aufrufe die
+/// Anweisung am Ausführungspunkt hat, rechnet der Server
+/// (atlas.server.stepTargets); die Zeilen baut Atlas.IDE.Debugger.Debug.StepInto, die
+/// Liste zeichnet Atlas.IDE.Debugger.Debug.Hosting.StepIntoView. Hier bleiben Anfrage, Tasten und
+/// der Sprung:
+/// - Strg+Alt+F7 (debug.stepIntoTarget.key), Kontextmenü und Befehlspalette,
+///   nur im angehaltenen Zustand; sonst geht die Taste an die IDE.
+/// - Ausführungspunkt aus dem angehaltenen Thread (CurrentFile/CurrentLine).
+///   Der Text der Datei geht vorher an den Server.
+/// - Virtuelle Aufrufe: Laufzeittyp über eine Auswertung (Empfänger.ClassName),
+///   nur wenn der Empfänger dabei nichts aufruft.
+/// - Ausgegraut: ohne Quelltext und Bibliothekscode unter $(BDS)\source, solange
+///   das aktive Projekt ohne Debug-DCUs (DCC_DebugDCUs) übersetzt.
+/// - Höchstens ein Aufruf: wie F7 (ormStmtStepInto), ohne Liste.
+/// - Sprung: vorübergehender Haltepunkt auf das begin der gewählten Routine und
+///   einer auf die Folgeanweisung, dann Weiter (ormRun). Beim nächsten Halt
+///   entfernt Atlas beide, gleich wer gegriffen hat; hält das Programm an der
+///   Folgeanweisung, meldet Atlas „nicht aufgerufen“. Steht dort schon ein
+///   Haltepunkt des Benutzers, legt Atlas keinen zweiten an. Vorhandene
+///   Haltepunkte bleiben aktiv und können vorher greifen.
+/// - Esc, jede andere Taste oder ein Klick daneben schließt die Liste.
+/// Gesichert über TAtlasFeature.Debugger (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StepInto;
 
 interface
 
@@ -63,30 +65,46 @@ type
     FJump: TAtlasStepJump;
     /// <summary>Vorübergehende Haltepunkte auf Ziel und Folgeanweisung.</summary>
     FBreaks: TArray<IOTABreakpoint>;
+    /// <summary>Taste im Editor bei offener Liste: Listentasten bedienen die Liste.</summary>
     procedure KeyDown(AKey: Word; var AHandled: Boolean);
+    /// <summary>Befehl: Aufrufe der Ausführungszeile erfragen und anbieten; True, der Befehl ist behandelt.</summary>
     function Execute: Boolean;
     /// <summary>Aufrufe der Zeile ALine von FFileName (Text AText) beim Server erfragen; False mit Meldung.</summary>
     function Query(ALine: Integer; const AText: string): Boolean;
     /// <summary>Zeilen bilden; bei höchstens einem Ziel wie F7, sonst die Liste zeigen.</summary>
     procedure Offer;
+    /// <summary>Zeigt die Liste der Aufrufe an der Schreibmarke.</summary>
     procedure ShowWindow;
+    /// <summary>Takt während des Sprungs: Programm beendet, dann aufräumen; nach dem Lauf den Halt prüfen.</summary>
     procedure Step;
     /// <summary>Halt nach dem Sprung: Ziel erreicht, Folgeanweisung oder anderswo.</summary>
     procedure Arrived(const AProcess: IOTAProcess);
+    /// <summary>Zeile AIndex gewählt: Sprung starten.</summary>
     procedure Accept(AIndex: Integer);
+    /// <summary>Startet den Sprung zu ARow: vorübergehende Haltepunkte auf Ziel und Folgeanweisung, dann
+    /// weiterlaufen.</summary>
     procedure Launch(const ARow: TAtlasStepRow);
+    /// <summary>Springt wie F7 hinein.</summary>
     procedure StepInto;
+    /// <summary>Schließt die Liste.</summary>
     procedure Close;
+    /// <summary>Beendet den Sprung und entfernt die vorübergehenden Haltepunkte.</summary>
     procedure Finish;
+    /// <summary>Entfernt die vorübergehenden Haltepunkte.</summary>
     procedure RemoveBreakpoints;
+    /// <summary>Darf in AFileName ein Haltepunkt stehen? Dateien der Bibliothek nur mit Debug-DCUs.</summary>
     class function CanBreak(const AFileName: string): Boolean; static;
+    /// <summary>Wertet AExpression mit Aufrufen aus.</summary>
     class function Evaluate(const AExpression: string; out AValue: string): Boolean; static;
   public
+    /// <summary>Legt den Teil an; ASession liefert die Sitzung, AMessage schreibt eine Zeile in die
+    /// Meldungsansicht.</summary>
     constructor Create(const ASession: TAtlasStepIntoSessionFunc; const AMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
     class procedure Install(const ASession: TAtlasStepIntoSessionFunc; const AMessage: TProc<string>); static;
+    /// <summary>Gibt den Teil frei.</summary>
     class procedure Uninstall; static;
     /// <summary>debug.stepIntoTarget an und Atlas an?</summary>
     class function Enabled: Boolean; static;
@@ -99,6 +117,7 @@ type
     /// <summary>Für die Taste: False, wenn das Programm nicht angehalten ist (die Taste geht dann an die IDE).
     /// </summary>
     class function TryRun: Boolean; static;
+    /// <summary>Schließt die Liste, falls offen.</summary>
     class procedure Dismiss; static;
   end;
 

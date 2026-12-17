@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter;
-
-// Werte im Editor beim Debuggen (#508), Zeichnen (nur GDI und VCL-Schrift):
-// Schrift und Farben der Werte hinter dem Zeilenende, je Hintergrund bzw.
-// Editorschrift einmal bestimmt. Gedimmt in der Farbe der Inlay-Hinweise,
-// seit dem letzten Halt geänderte Werte in der Warnfarbe. Zeichnet zwischen
-// SaveDC und RestoreDC; die IDE-Seite (TAtlasIdeDebugInlineValues) sucht Zeile
-// und Platz aus. Angeheftete Werte (#526) stehen gerahmt mit einem Kreuz zum
-// Lösen. Nur im Hauptthread verwenden.
+﻿/// <summary>Zeichnet die Werte hinter dem Zeilenende beim Debuggen.</summary>
+/// <remarks>
+/// Werte im Editor beim Debuggen (#508), Zeichnen (nur GDI und VCL-Schrift):
+/// Schrift und Farben der Werte hinter dem Zeilenende, je Hintergrund bzw.
+/// Editorschrift einmal bestimmt. Gedimmt in der Farbe der Inlay-Hinweise,
+/// seit dem letzten Halt geänderte Werte in der Warnfarbe. Zeichnet zwischen
+/// SaveDC und RestoreDC; die IDE-Seite (TAtlasIdeDebugInlineValues) sucht Zeile
+/// und Platz aus. Angeheftete Werte (#526) stehen gerahmt mit einem Kreuz zum
+/// Lösen. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter;
 
 interface
 
@@ -26,10 +27,13 @@ type
     FBackKnown: Boolean;
     FTextColor: COLORREF;
     FChangedColor: COLORREF;
+    /// <summary>Bestimmt die Farben zum Hintergrund ABack, nur wenn er sich geändert hat.</summary>
     procedure EnsureColors(ABack: COLORREF);
   public
+    /// <summary>Legt die kursive Schrift an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Stellt Farben zu ABack und Schrift nach AEditorFont ein.</summary>
     procedure Ensure(ABack: COLORREF; const AEditorFont: TFont);
     /// <summary>AItems ab AX in ARect zeichnen; Ergebnis: rechte Kante.</summary>
     function Draw(ADC: HDC; const ARect: TRect; AX: Integer; const AItems: TAtlasInlineValueItems): Integer;

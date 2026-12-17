@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.NoteTexts;
-
-// Texte zur Debug-Notiz (#582): Befehl „Debug-Zustand festhalten“, Meldungen, Überschriften der Notiz und
-// Einstellungen, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
-// Aufruf liest sie neu.
+﻿/// <summary>Texte zur Debug-Notiz (#582), auf Deutsch und Englisch (#1455).</summary>
+/// <remarks>
+/// Texte zur Debug-Notiz (#582): Befehl „Debug-Zustand festhalten“, Meldungen, Überschriften der Notiz und
+/// Einstellungen, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
+/// Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.NoteTexts;
 
 interface
 
@@ -15,6 +16,7 @@ type
 
   TAtlasNoteStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasNoteTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasNoteTextId; const AArgs: array of const): string; static;

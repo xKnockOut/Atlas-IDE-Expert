@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.MemoryChart;
-
-// Linie des Speicherverlaufs (#858), reine VCL: eine Reihe (privater Speicher,
-// Arbeitssatz, Handles, GDI- oder USER-Objekte) über der Zeit seit
-// Sitzungsbeginn, Marken bei Halt (gedämpft), Exception (rot) und eigener
-// Marke (Akzent mit Namen). Zeichnen, Bereichswahl und Hinweis übernimmt
-// TAtlasDebugTimeChart; diese Ableitung liefert nur Messwerte, Marken und das
-// Format der Werte (Bytes bzw. Zahl) aus Atlas.IDE.Debugger.Debug.MemoryTimeline.
+﻿/// <summary>Linie des Speicherverlaufs mit Marken für Halt, Exception und eigene Marken.</summary>
+/// <remarks>
+/// Linie des Speicherverlaufs (#858), reine VCL: eine Reihe (privater Speicher,
+/// Arbeitssatz, Handles, GDI- oder USER-Objekte) über der Zeit seit
+/// Sitzungsbeginn, Marken bei Halt (gedämpft), Exception (rot) und eigener
+/// Marke (Akzent mit Namen). Zeichnen, Bereichswahl und Hinweis übernimmt
+/// TAtlasDebugTimeChart; diese Ableitung liefert nur Messwerte, Marken und das
+/// Format der Werte (Bytes bzw. Zahl) aus Atlas.IDE.Debugger.Debug.MemoryTimeline.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.MemoryChart;
 
 interface
 
@@ -19,6 +20,7 @@ type
   private
     FTimeline: IAtlasMemoryTimeline;
     FSeries: TAtlasMemorySeries;
+    /// <summary>Wechselt zur Reihe AValue und zeichnet neu.</summary>
     procedure SetSeries(AValue: TAtlasMemorySeries);
   protected
     function PointCount: Integer; override;
@@ -32,6 +34,7 @@ type
   public
     /// <summary>Verlauf (nicht im Besitz); nil zeigt EmptyText.</summary>
     property Timeline: IAtlasMemoryTimeline read FTimeline write FTimeline;
+    /// <summary>Gezeigte Reihe.</summary>
     property Series: TAtlasMemorySeries read FSeries write SetSeries;
   end;
 

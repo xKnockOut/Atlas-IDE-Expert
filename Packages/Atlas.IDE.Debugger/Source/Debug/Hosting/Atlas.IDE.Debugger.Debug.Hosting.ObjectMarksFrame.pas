@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksFrame;
-
-// Inhalt des Fensters „Markierte Objekte“ (#839), reine VCL: oben „Etikett ändern …“, „Farbe wechseln“ und
-// „Entfernen“, darunter die Liste (Etikett in seiner Farbe, Klasse, Adresse, zuletzt gesehen, Zustand), unten der
-// Tastenhinweis. Vermutlich freigegebene Objekte stehen grau. Entf entfernt, F2 ändert das Etikett, die Leertaste
-// wechselt die Farbe; gemeldet wird die Adresse (OnRemove, OnRename, OnColor). Die IDE-Schicht ruft SetMarks. Die
-// DFM ist leer; aufgebaut wird im Code, gefüllt erst mit Fenster (CreateWnd).
+﻿/// <summary>Inhalt des Fensters „Markierte Objekte“ (#839), reine VCL: Knopfleiste, Liste der Markierungen und
+/// Tastenhinweis.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Markierte Objekte“ (#839), reine VCL: oben „Etikett ändern …“, „Farbe wechseln“ und
+/// „Entfernen“, darunter die Liste (Etikett in seiner Farbe, Klasse, Adresse, zuletzt gesehen, Zustand), unten der
+/// Tastenhinweis. Vermutlich freigegebene Objekte stehen grau. Entf entfernt, F2 ändert das Etikett, die Leertaste
+/// wechselt die Farbe; gemeldet wird die Adresse (OnRemove, OnRename, OnColor). Die IDE-Schicht ruft SetMarks. Die
+/// DFM ist leer; aufgebaut wird im Code, gefüllt erst mit Fenster (CreateWnd).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksFrame;
 
 interface
 
@@ -39,16 +41,27 @@ type
     FOnRemove: TAtlasObjectMarkEvent;
     FOnRename: TAtlasObjectMarkEvent;
     FOnColor: TAtlasObjectMarkEvent;
+    /// <summary>Legt auf ABar ab ALeft einen zunächst gesperrten Knopf mit ACaption und AOnClick an.</summary>
     function AddButton(ABar: TWinControl; ALeft: Integer; const ACaption: string; AOnClick: TNotifyEvent): TButton;
+    /// <summary>Legt die Spalten der Liste an, falls noch nicht geschehen.</summary>
     procedure AddColumns;
+    /// <summary>Füllt die Liste mit den Markierungen.</summary>
     procedure Fill;
+    /// <summary>Sperrt oder gibt die Knöpfe nach der Auswahl frei.</summary>
     procedure UpdateButtons;
+    /// <summary>Ruft AEvent mit der Adresse der gewählten Markierung.</summary>
     procedure ReportSelected(const AEvent: TAtlasObjectMarkEvent);
+    /// <summary>Knopf „Etikett ändern …“.</summary>
     procedure RenameClick(Sender: TObject);
+    /// <summary>Knopf „Farbe wechseln“.</summary>
     procedure ColorClick(Sender: TObject);
+    /// <summary>Knopf „Entfernen“.</summary>
     procedure RemoveClick(Sender: TObject);
+    /// <summary>Entf entfernt, F2 ändert das Etikett.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Auswahl geändert: Knöpfe anpassen.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Zeichnet eine Zeile; vermutlich freigegebene Objekte grau.</summary>
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
   protected
@@ -59,10 +72,15 @@ type
     procedure SetMarks(const AMarks: TArray<TAtlasObjectMark>);
     /// <summary>Index der gewählten Markierung; -1 ohne.</summary>
     function SelectedMark: Integer;
+    /// <summary>Liste der Markierungen.</summary>
     property List: TListView read FList;
+    /// <summary>Gezeigte Markierungen.</summary>
     property Marks: TArray<TAtlasObjectMark> read FMarks;
+    /// <summary>Wird beim Entfernen mit der Adresse gerufen.</summary>
     property OnRemove: TAtlasObjectMarkEvent read FOnRemove write FOnRemove;
+    /// <summary>Wird beim Ändern des Etiketts mit der Adresse gerufen.</summary>
     property OnRename: TAtlasObjectMarkEvent read FOnRename write FOnRename;
+    /// <summary>Wird beim Farbwechsel mit der Adresse gerufen.</summary>
     property OnColor: TAtlasObjectMarkEvent read FOnColor write FOnColor;
   end;
 
