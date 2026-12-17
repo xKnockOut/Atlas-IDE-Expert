@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Pascal.Parser.Declarations;
-
-// Deklarationen des Parsers (Pascal.Parser): Abschnitte type, const, var,
-// label und exports, Attribute, generische Parameter, Routinenköpfe mit
-// Parametern und Direktiven. Typen und Routinenrümpfe liefern die Klassen
-// darüber.
+﻿/// <summary>Deklarationen des Parsers: Abschnitte, Attribute, generische Parameter und Routinenköpfe.</summary>
+/// <remarks>
+/// Deklarationen des Parsers (Pascal.Parser): Abschnitte type, const, var,
+/// label und exports, Attribute, generische Parameter, Routinenköpfe mit
+/// Parametern und Direktiven. Typen und Routinenrümpfe liefern die Klassen
+/// darüber.</remarks>
+unit Atlas.Common.Pascal.Parser.Declarations;
 
 interface
 
@@ -17,11 +18,22 @@ type
   TDeclarationParser = class(TExpressionParser)
   protected
     FInImplementation: Boolean;
+    /// <summary>Liest Deklarationsabschnitte und Routinen unter AParent bis zum Abschnittsende; Unbekanntes wird als
+    /// Fehler übersprungen.</summary>
     procedure ParseDeclarations(AParent: TSyntaxNode);
+    /// <summary>Liest einen Abschnitt (type, const, var, label, exports), Attribute oder eine Routine unter AParent;
+    /// False, wenn hier nichts davon beginnt.</summary>
     function ParseDeclaration(AParent: TSyntaxNode): Boolean;
+    /// <summary>Liest aufeinanderfolgende Attribute [Attr(…)] als Knoten Attribute unter AParent; Name ist der des
+    /// ersten Arguments.</summary>
     procedure ParseAttributes(AParent: TSyntaxNode);
+    /// <summary>Liest einen type-Abschnitt mit seinen Typdeklarationen als Knoten TypeSection unter AParent.</summary>
     procedure ParseTypeSection(AParent: TSyntaxNode);
+    /// <summary>Liest eine Typdeklaration "Name[&lt;T&gt;] = [type] Typ;" als Knoten TypeDecl unter
+    /// AParent.</summary>
     procedure ParseTypeDecl(AParent: TSyntaxNode);
+    /// <summary>Liest generische Parameter &lt;…&gt; samt Einschränkungen als Knoten GenericParams unter
+    /// AParent; True, wenn die Liste mit "&gt;=" endete und das "=" damit schon gelesen ist.</summary>
     function ParseGenericParams(AParent: TSyntaxNode): Boolean;
     /// <summary>Ein Schritt in &lt;…&gt; generischer Parameter; False, wenn die Liste hier abbricht. AGreaterEqual:
     /// Die Liste endet mit "&gt;=".</summary>
@@ -29,33 +41,54 @@ type
       AGreaterEqual: Boolean): Boolean;
     /// <summary>Bezeichner direkt hinter "&lt;", "," oder ";" der Parameterliste.</summary>
     function IsGenericParamName: Boolean;
+    /// <summary>Liest einen const- oder resourcestring-Abschnitt (Name des Knotens) mit seinen Konstanten unter
+    /// AParent.</summary>
     procedure ParseConstSection(AParent: TSyntaxNode);
+    /// <summary>Liest "Name = Wert;" oder "Name: Typ = Wert;" als Knoten ConstDecl unter AParent.</summary>
     procedure ParseConstDecl(AParent: TSyntaxNode);
     /// <summary>Wert einer typisierten Konstante oder initialisierten Variable; () ist die leere Record- bzw.
     /// Array-Initialisierung, alle Felder null (#1138).</summary>
     procedure ParseInitializer(AParent: TSyntaxNode);
+    /// <summary>Beginnt hier eine Deklaration im Abschnitt? Nicht bei Sichtbarkeitswörtern und Attributen vor einer
+    /// Methode.</summary>
     function IsDeclStart: Boolean;
     /// <summary>Steht auf "["; folgt den Attributen ein Deklarationsname (#849)? Sonst gehören sie zur
     /// nächsten Methode oder Property und beenden den Abschnitt.</summary>
     function AttributesBeforeName: Boolean;
+    /// <summary>Steht hier eine Routinendirektive (overload, stdcall …), inline oder library?</summary>
     function IsDirectiveStart: Boolean;
+    /// <summary>Liest einen var- oder threadvar-Abschnitt (Name des Knotens) mit seinen Variablen unter
+    /// AParent.</summary>
     procedure ParseVarSection(AParent: TSyntaxNode);
+    /// <summary>Liest "A, B: Typ [= Wert | absolute X];" als Knoten VarDecl unter AParent; Name sind die Namen mit
+    /// Kommas.</summary>
     procedure ParseVarDecl(AParent: TSyntaxNode);
+    /// <summary>Liest einen label-Abschnitt bis zum ";" als Knoten LabelSection unter AParent, ohne die Marken
+    /// einzeln.</summary>
     procedure ParseLabelSection(AParent: TSyntaxNode);
+    /// <summary>Liest eine exports-Klausel bis zum ";" als Knoten ExportsClause unter AParent; ";" in Parameterlisten
+    /// zählt nicht.</summary>
     procedure ParseExports(AParent: TSyntaxNode);
+    /// <summary>Liest eine Routine samt Rumpf (AWithBody) unter AParent; zu tief verschachtelt: Knoten Error.</summary>
     procedure ParseRoutine(AParent: TSyntaxNode; AWithBody: Boolean);
+    /// <summary>Liest einen Routinenkopf (Name, Parameter, Ergebnistyp, Zuordnung, Direktiven) als Knoten der Art AKind
+    /// unter AParent; liefert den Knoten.</summary>
     function ParseRoutineHeader(AParent: TSyntaxNode; AKind: TSyntaxKind): TSyntaxNode;
     /// <summary>Name hinter procedure, function … bis vor die Parameter, mit generischen Parametern und
     /// Qualifizierung (TFoo&lt;T&gt;.Bar).</summary>
     function ParseRoutineName(AHeader: TSyntaxNode): string;
     /// <summary>Methodenzuordnung ab "=": procedure IFoo.Bar = MyBar.</summary>
     procedure ParseResolution(AHeader: TSyntaxNode);
+    /// <summary>Liest eine Parameterliste in () oder [] als Knoten Parameters unter AParent.</summary>
     procedure ParseParameters(AParent: TSyntaxNode);
     /// <summary>Ein Parameter: Attribute, Modifizierer, Namen, Typ und Vorgabewert.</summary>
     procedure ParseParameter(AParent: TSyntaxNode);
     /// <summary>const, var, out oder constref vor den Namen eines Parameters.</summary>
     procedure ParseParameterModifier(AParam: TSyntaxNode);
+    /// <summary>Liest Direktiven samt Argumenten als Knoten Directive (Name klein) unter AParent; ein anderes Wort vor
+    /// ";" gilt auch als Direktive (Tippfehler).</summary>
     procedure ParseDirectives(AParent: TSyntaxNode);
+    /// <summary>Überspringt Hinweiswörter (deprecated 'Grund', platform, library, experimental).</summary>
     procedure ParseHints;
     /// <summary>Typ einer Deklaration (Pascal.Parser.Types).</summary>
     function ParseType(AParent: TSyntaxNode): TSyntaxNode; virtual; abstract;

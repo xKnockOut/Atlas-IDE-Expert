@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Pascal.CaseCompletion;
-
-// Fehlende Zweige einer case-Anweisung über einem Aufzählungstyp (#449), ohne Namensauflösung. Gemeinsamer
-// Erzeuger für die Vervollständigung (#449), die Code-Aktion „case vervollständigen“ (#50) und den
-// Schnellbefehl /case (#296):
-//   - BranchSlot: Cursor am Anfang eines Zweigs (direkt nach "of" oder nach dem ";" eines Zweigs).
-//     Liefert die vorhandenen Marken, die Einrückung und ob das abschließende "end" fehlt.
-//   - Missing: Werte, die noch keine Marke haben; Bereiche ("skCircle..skRect") und Listen
-//     ("skLine, skTriangle:") zählen als vorhanden.
-//   - BranchesText: je fehlendem Wert eine Zeile "<Wert>: ;" in Deklarationsreihenfolge, eine Ebene tiefer als
-//     case; "$0" markiert die Cursorposition vor dem ";" des ersten neuen Zweigs.
-// Ob "end" fehlt, entscheidet die Einrückung: Ein "end" links von der case-Zeile gehört zum umgebenden Block.
-// Für die Code-Aktion (#50) findet CaseAt die case-Anweisung am Cursor, und Complete ergänzt genau die
-// fehlenden Werte als leere Zweige vor dem else bzw. dem end (fehlt vor ihnen das ";", kommt es dazu).
+﻿/// <summary>Erzeugt die fehlenden Zweige einer case-Anweisung über einem Aufzählungstyp für Vervollständigung,
+/// Code-Aktion und /case.</summary>
+/// <remarks>
+/// Fehlende Zweige einer case-Anweisung über einem Aufzählungstyp (#449), ohne Namensauflösung. Gemeinsamer
+/// Erzeuger für die Vervollständigung (#449), die Code-Aktion „case vervollständigen“ (#50) und den
+/// Schnellbefehl /case (#296):
+///   - BranchSlot: Cursor am Anfang eines Zweigs (direkt nach "of" oder nach dem ";" eines Zweigs).
+///     Liefert die vorhandenen Marken, die Einrückung und ob das abschließende "end" fehlt.
+///   - Missing: Werte, die noch keine Marke haben; Bereiche ("skCircle..skRect") und Listen
+///     ("skLine, skTriangle:") zählen als vorhanden.
+///   - BranchesText: je fehlendem Wert eine Zeile "&lt;Wert&gt;: ;" in Deklarationsreihenfolge, eine Ebene tiefer als
+///     case; "$0" markiert die Cursorposition vor dem ";" des ersten neuen Zweigs.
+/// Ob "end" fehlt, entscheidet die Einrückung: Ein "end" links von der case-Zeile gehört zum umgebenden Block.
+/// Für die Code-Aktion (#50) findet CaseAt die case-Anweisung am Cursor, und Complete ergänzt genau die
+/// fehlenden Werte als leere Zweige vor dem else bzw. dem end (fehlt vor ihnen das ";", kommt es dazu).</remarks>
+unit Atlas.Common.Pascal.CaseCompletion;
 
 interface
 

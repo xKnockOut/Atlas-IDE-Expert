@@ -1,27 +1,28 @@
-﻿unit Atlas.Common.Pascal.PostfixTemplates;
-
-// Postfix-Vorlagen (#188, ARG-053): Ein Kürzel hinter einem Ausdruck formt ihn um.
-//   Liste.for, Liste.forin   for var Item in Liste do        aufzählbar
-//   Obj.tryf                 try … finally Obj.Free; end;    Klasse
-//   X.ifa, X.notnil          if Assigned(X) then             Klasse, Interface, Zeiger
-//   X.nil                    if not Assigned(X) then         Klasse, Interface, Zeiger
-//   B.not                    not B                           Boolean
-//   B.if                     if B then                       Boolean
-//   S.fmt                    Format(S, [])                   String
-//   Obj.free                 FreeAndNil(Obj);                Klasse
-//   TFoo.Create.try          var Foo := TFoo.Create; try … finally Foo.Free; end;   Konstruktoraufruf
-//   X.var                    var Name := X;                  bekannter Typ
-//   X.exit                   Exit(X);                        in einer Funktion
-// Anweisungen (for, if, try …) gibt es nur, wenn der Ausdruck die Zeile beginnt. Nach einem Kopf wie
-// "if … then" steht der Cursor eingerückt in der Folgezeile.
-//
-// Eigene Vorlagen (#51-Format mit Kopfzeile "postfix: true"): $expr steht für den Ausdruck, Platzhalter wie in
-// #51 (${1:Name}, $0, "$$" für ein "$"). Die Bedingung "type:" ist ein Merkmal (any, reference, class, string,
-// boolean, enumerable, constructor, function) oder ein Typname; dann passt der Typ selbst und jeder Nachfahr.
-//
-// Mit ASnippet entsteht ein LSP-Snippet (${1:Item}, $0; "\", "$" und "}" maskiert), sonst Klartext.
-// Angeboten wird nur, was zum Typ passt; den Typ ermittelt die Vervollständigung über die Namensauflösung (#17)
-// und übergibt ihn als TPostfixTraits. Diese Unit erzeugt nur Text.
+﻿/// <summary>Postfix-Vorlagen: ein Kürzel hinter einem Ausdruck formt ihn in eine Anweisung um.</summary>
+/// <remarks>
+/// Postfix-Vorlagen (#188, ARG-053): Ein Kürzel hinter einem Ausdruck formt ihn um.
+///   Liste.for, Liste.forin   for var Item in Liste do        aufzählbar
+///   Obj.tryf                 try … finally Obj.Free; end;    Klasse
+///   X.ifa, X.notnil          if Assigned(X) then             Klasse, Interface, Zeiger
+///   X.nil                    if not Assigned(X) then         Klasse, Interface, Zeiger
+///   B.not                    not B                           Boolean
+///   B.if                     if B then                       Boolean
+///   S.fmt                    Format(S, [])                   String
+///   Obj.free                 FreeAndNil(Obj);                Klasse
+///   TFoo.Create.try          var Foo := TFoo.Create; try … finally Foo.Free; end;   Konstruktoraufruf
+///   X.var                    var Name := X;                  bekannter Typ
+///   X.exit                   Exit(X);                        in einer Funktion
+/// Anweisungen (for, if, try …) gibt es nur, wenn der Ausdruck die Zeile beginnt. Nach einem Kopf wie
+/// "if … then" steht der Cursor eingerückt in der Folgezeile.
+///
+/// Eigene Vorlagen (#51-Format mit Kopfzeile "postfix: true"): $expr steht für den Ausdruck, Platzhalter wie in
+/// #51 (${1:Name}, $0, "$$" für ein "$"). Die Bedingung "type:" ist ein Merkmal (any, reference, class, string,
+/// boolean, enumerable, constructor, function) oder ein Typname; dann passt der Typ selbst und jeder Nachfahr.
+///
+/// Mit ASnippet entsteht ein LSP-Snippet (${1:Item}, $0; "\", "$" und "}" maskiert), sonst Klartext.
+/// Angeboten wird nur, was zum Typ passt; den Typ ermittelt die Vervollständigung über die Namensauflösung (#17)
+/// und übergibt ihn als TPostfixTraits. Diese Unit erzeugt nur Text.</remarks>
+unit Atlas.Common.Pascal.PostfixTemplates;
 
 interface
 
@@ -58,7 +59,10 @@ type
     Body: string;
     /// <summary>Eigene Vorlage: Merkmal oder Typname; '' = any.</summary>
     Condition: string;
+    /// <summary>Eigene Vorlage aus den Einstellungen: Kürzel, Beschreibung, Rumpf und Bedingung (getrimmt); auch mitten
+    /// in einer Zeile (Statement False).</summary>
     class function Custom(const AKey, ADescription, ABody, ACondition: string): TPostfixTemplate; static;
+    /// <summary>Eigene Vorlage (Body gesetzt) statt eingebauter?</summary>
     function IsCustom: Boolean;
   end;
 
@@ -78,6 +82,8 @@ type
     InlineVar: Boolean;
     /// <summary>LSP-Snippet mit Platzhaltern statt Klartext.</summary>
     Snippet: Boolean;
+    /// <summary>Layout mit Einrückung, Zeilenumbruch, Inline-Variablen erlaubt (AInlineVar) und Ausgabe als Snippet
+    /// (ASnippet).</summary>
     class function Create(const AIndent, ALineBreak: string; AInlineVar, ASnippet: Boolean): TPostfixLayout;
       static;
   end;

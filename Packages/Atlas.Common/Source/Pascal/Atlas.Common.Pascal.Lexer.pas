@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Pascal.Lexer;
-
-// Lexer für Object Pascal. Zerlegt Quelltext in Token; Leerraum und
-// Zeilenumbrüche erzeugen keine Token.
-//
-// Der Lexer bricht nie ab: Unvollständige Strings, Kommentare und Direktiven
-// werden als Token mit Terminated = False geliefert, ebenso eine Zahl mit
-// leerem Exponenten wie 1.5e (E2053, #1382), unbekannte Zeichen als
-// Unknown. So bleibt er im Editor auch bei halb getipptem Code brauchbar.
-//
-// Zwischen asm und end ist "…" eine Zeichenkette wie '…' (#3132); außerhalb
-// bleibt " ein unbekanntes Zeichen.
+﻿/// <summary>Lexer für Object Pascal: zerlegt Quelltext fehlertolerant in Token.</summary>
+/// <remarks>
+/// Lexer für Object Pascal. Zerlegt Quelltext in Token; Leerraum und
+/// Zeilenumbrüche erzeugen keine Token.
+///
+/// Der Lexer bricht nie ab: Unvollständige Strings, Kommentare und Direktiven
+/// werden als Token mit Terminated = False geliefert, ebenso eine Zahl mit
+/// leerem Exponenten wie 1.5e (E2053, #1382), unbekannte Zeichen als
+/// Unknown. So bleibt er im Editor auch bei halb getipptem Code brauchbar.
+///
+/// Zwischen asm und end ist "…" eine Zeichenkette wie '…' (#3132); außerhalb
+/// bleibt " ein unbekanntes Zeichen.</remarks>
+unit Atlas.Common.Pascal.Lexer;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Pascal.MethodText;
-
-// Textbausteine für Methodenköpfe, die die Zuordnung von Deklarationen und Rümpfen, die Klassenvervollständigung
-// und die Prüfregeln zu Deklarationen gemeinsam brauchen: Bereichstext, Direktiven, Aufrufkonvention, Token an
-// einer Position.
+﻿/// <summary>Textbausteine für Methodenköpfe: Bereichstext, Direktiven, Aufrufkonvention und Token an einer
+/// Position.</summary>
+/// <remarks>
+/// Textbausteine für Methodenköpfe, die die Zuordnung von Deklarationen und Rümpfen, die Klassenvervollständigung
+/// und die Prüfregeln zu Deklarationen gemeinsam brauchen: Bereichstext, Direktiven, Aufrufkonvention, Token an
+/// einer Position.</remarks>
+unit Atlas.Common.Pascal.MethodText;
 
 interface
 
@@ -14,6 +16,7 @@ type
   /// <summary>Textbausteine für Methodenköpfe.</summary>
   TMethodText = class
   public
+    /// <summary>Liegt Zeile ALine zwischen Anfangs- und Endzeile von ARange (beide eingeschlossen)?</summary>
     class function ContainsLine(const ARange: TTextRange; ALine: Integer): Boolean; static;
     /// <summary>Steht das Wort AWord als Bezeichner oder reserviertes Wort in AText? Kommentare und Strings
     /// zählen nicht (procedure Redo; virtual; {abstract;} ist nicht abstrakt).</summary>

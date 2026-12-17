@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Pascal.FlowSignatures;
-
-// Wie eine Anweisung ihre Argumente übergibt, für den Kontrollfluss (Semantics.ControlFlow): Wert, var, out
-// oder unbekannt (#143), und welche Routinen nie normal zurückkehren (Direktive noreturn). Quellen sind die
-// Routinenköpfe derselben Datei und eine Tabelle der Standardroutinen; Aufrufe über Objekte (Obj.Methode)
-// bleiben ohne Typauflösung unbekannt. Der Graph selbst fragt nur über TFlowSignatureLookup und
-// TFlowNoReturnLookup nach; Aufrufer mit Typauflösung (Semantics.ResolvedSignatures) setzen eigene ein.
+﻿/// <summary>Übergabeart der Argumente und noreturn-Routinen für den Kontrollfluss, aus den Köpfen der Datei und den
+/// Standardroutinen.</summary>
+/// <remarks>
+/// Wie eine Anweisung ihre Argumente übergibt, für den Kontrollfluss (Semantics.ControlFlow): Wert, var, out
+/// oder unbekannt (#143), und welche Routinen nie normal zurückkehren (Direktive noreturn). Quellen sind die
+/// Routinenköpfe derselben Datei und eine Tabelle der Standardroutinen; Aufrufe über Objekte (Obj.Methode)
+/// bleiben ohne Typauflösung unbekannt. Der Graph selbst fragt nur über TFlowSignatureLookup und
+/// TFlowNoReturnLookup nach; Aufrufer mit Typauflösung (Semantics.ResolvedSignatures) setzen eigene ein.</remarks>
+unit Atlas.Common.Pascal.FlowSignatures;
 
 interface
 

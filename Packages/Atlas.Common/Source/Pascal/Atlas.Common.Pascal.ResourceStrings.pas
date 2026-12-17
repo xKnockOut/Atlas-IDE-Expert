@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Pascal.ResourceStrings;
-
-// String-Literal als resourcestring auslagern (#473, ARG-074), gemeinsam mit
-// dem Schnellbefehl /resstr (#294):
-//   - NameFor: Präfix S und die ersten bis zu vier bedeutungstragenden Wörter
-//     in CamelCase, Umlaute ersetzt, Format-Platzhalter (%s, %0:d) übergangen:
-//     'Eintrag wirklich löschen?' → SEintragWirklichLoeschen.
-//   - LiteralAt: das Literal unter dem Cursor samt direkt angehängten
-//     Zeichenkonstanten ('Zeile'#13#10'Zwei'); leer und einzelne Zeichen nicht,
-//     die könnten Char sein.
-//   - Allowed: nicht in Konstanten, Attributen, case-Marken, Parametervorgaben,
-//     Typen, Mengen und initialisierten globalen Variablen, wo ein
-//     resourcestring nicht erlaubt ist.
-//   - Entries und Insertion: vorhandene resourcestring-Einträge lesen und einen
-//     neuen anhängen; fehlt der Abschnitt, entsteht er (implementation der
-//     eigenen Unit bzw. interface einer festgelegten Unit).
+﻿/// <summary>Lagert ein String-Literal als resourcestring aus: Literal am Cursor, erlaubte Stellen, Name und neuer
+/// Eintrag samt Abschnitt.</summary>
+/// <remarks>
+/// String-Literal als resourcestring auslagern (#473, ARG-074), gemeinsam mit
+/// dem Schnellbefehl /resstr (#294):
+///   - NameFor: Präfix S und die ersten bis zu vier bedeutungstragenden Wörter
+///     in CamelCase, Umlaute ersetzt, Format-Platzhalter (%s, %0:d) übergangen:
+///     'Eintrag wirklich löschen?' → SEintragWirklichLoeschen.
+///   - LiteralAt: das Literal unter dem Cursor samt direkt angehängten
+///     Zeichenkonstanten ('Zeile'#13#10'Zwei'); leer und einzelne Zeichen nicht,
+///     die könnten Char sein.
+///   - Allowed: nicht in Konstanten, Attributen, case-Marken, Parametervorgaben,
+///     Typen, Mengen und initialisierten globalen Variablen, wo ein
+///     resourcestring nicht erlaubt ist.
+///   - Entries und Insertion: vorhandene resourcestring-Einträge lesen und einen
+///     neuen anhängen; fehlt der Abschnitt, entsteht er (implementation der
+///     eigenen Unit bzw. interface einer festgelegten Unit).</remarks>
+unit Atlas.Common.Pascal.ResourceStrings;
 
 interface
 
@@ -52,6 +54,7 @@ type
   TResourcePlace = record
     InInterface: Boolean;
     Before: Integer;
+    /// <summary>Stelle im interface-Teil (AInInterface) oder implementation-Teil, vor Zeile ABefore (-1 = überall).</summary>
     class function Create(AInInterface: Boolean; ABefore: Integer): TResourcePlace; static;
     /// <summary>Steht ALine vor Before (immer bei Before = -1)?</summary>
     function Precedes(ALine: Integer): Boolean;

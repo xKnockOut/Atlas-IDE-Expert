@@ -1,12 +1,14 @@
-﻿unit Atlas.Common.Pascal.ConditionalBranches;
-
-// Zweige bedingter Übersetzung je Token (#983, #986): Der Syntaxbaum enthält
-// beide Zweige von {$IFDEF} … {$ELSE} … {$ENDIF}. Regeln, die zwei Stellen
-// vergleichen, fragen hier, ob sich die Stellen ausschließen bzw. ob die eine
-// immer mit übersetzt wird, wenn die andere übersetzt wird.
-//
-// Ein Pfad wie "3.0/5.1" heißt: Zweig 0 des {$IF} Nummer 3, darin Zweig 1
-// ({$ELSE} bzw. {$ELSEIF}) des {$IF} Nummer 5; '' steht außerhalb jeder Bedingung.
+﻿/// <summary>Zweige bedingter Übersetzung je Token: ob sich zwei Stellen ausschließen oder die eine die andere
+/// einschließt.</summary>
+/// <remarks>
+/// Zweige bedingter Übersetzung je Token (#983, #986): Der Syntaxbaum enthält
+/// beide Zweige von {$IFDEF} … {$ELSE} … {$ENDIF}. Regeln, die zwei Stellen
+/// vergleichen, fragen hier, ob sich die Stellen ausschließen bzw. ob die eine
+/// immer mit übersetzt wird, wenn die andere übersetzt wird.
+///
+/// Ein Pfad wie "3.0/5.1" heißt: Zweig 0 des {$IF} Nummer 3, darin Zweig 1
+/// ({$ELSE} bzw. {$ELSEIF}) des {$IF} Nummer 5; '' steht außerhalb jeder Bedingung.</remarks>
+unit Atlas.Common.Pascal.ConditionalBranches;
 
 interface
 

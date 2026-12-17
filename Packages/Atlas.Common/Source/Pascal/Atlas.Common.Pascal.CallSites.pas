@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Pascal.CallSites;
-
-// Offener Aufruf vor einer Stelle: die innerste offene Klammer hinter einem Bezeichner, der aktive Parameter
-// (Kommas auf derselben Ebene) und die Token der bisherigen Argumente (#498). Ohne Namensauflösung; für
-// Parameterhilfe, erwartete Typen und Formatroutinen.
+﻿/// <summary>Findet den offenen Aufruf vor einer Stelle samt aktivem Parameter und bisherigen Argumenten, ohne
+/// Namensauflösung.</summary>
+/// <remarks>
+/// Offener Aufruf vor einer Stelle: die innerste offene Klammer hinter einem Bezeichner, der aktive Parameter
+/// (Kommas auf derselben Ebene) und die Token der bisherigen Argumente (#498). Ohne Namensauflösung; für
+/// Parameterhilfe, erwartete Typen und Formatroutinen.</remarks>
+unit Atlas.Common.Pascal.CallSites;
 
 interface
 

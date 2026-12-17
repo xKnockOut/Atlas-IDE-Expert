@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Pascal.Parser.Types;
-
-// Typen des Parsers (Pascal.Parser): Typverweise, Klassen, Records mit
-// varianten Teilen, Properties, Aufzählungen, Mengen, Arrays und
-// Prozedurtypen.
+﻿/// <summary>Typen des Parsers: Typverweise, Klassen, Records, Properties, Aufzählungen, Mengen, Arrays und
+/// Prozedurtypen.</summary>
+/// <remarks>
+/// Typen des Parsers (Pascal.Parser): Typverweise, Klassen, Records mit
+/// varianten Teilen, Properties, Aufzählungen, Mengen, Arrays und
+/// Prozedurtypen.</remarks>
+unit Atlas.Common.Pascal.Parser.Types;
 
 interface
 
@@ -16,18 +18,29 @@ type
   TTypeParser = class(TDeclarationParser)
   protected
     function ParseType(AParent: TSyntaxNode): TSyntaxNode; override;
+    /// <summary>Liest einen Typ (packed, strukturiert, einfach, benannt oder Teilbereich) und hängt ihn an
+    /// AParent.</summary>
     function ParseTypeBody(AParent: TSyntaxNode): TSyntaxNode;
     /// <summary>Steht auf class bzw. record: folgt "helper for" oder "helper (…)"?</summary>
     function IsHelperStart: Boolean;
     /// <summary>class, object, record, interface; nil bei anderen Typen. Ohne Bereich und Elternknoten.</summary>
     function ParseStructuredType: TSyntaxNode;
+    /// <summary>Liest ab class: Forward-Deklaration, class helper, class of oder Klasse samt Rumpf; ohne Bereich und
+    /// Elternknoten.</summary>
     function ParseClassType: TSyntaxNode;
+    /// <summary>Liest ab record: record helper oder Record mit Mitgliedern, end und end align; ohne Bereich und
+    /// Elternknoten.</summary>
     function ParseRecordType: TSyntaxNode;
+    /// <summary>Liest ab interface bzw. dispinterface: Forward-Deklaration oder Interface samt Rumpf; ohne Bereich und
+    /// Elternknoten.</summary>
     function ParseInterfaceType: TSyntaxNode;
     /// <summary>Aufzählung, set, array, Zeiger, Prozedurtyp, file of; nil bei anderen Typen. Ohne Bereich und
     /// Elternknoten.</summary>
     function ParseSimpleType: TSyntaxNode;
+    /// <summary>Liest eine Aufzählung (a, b = 2, c); ein fester Wert hängt am Namen. Ohne Bereich und
+    /// Elternknoten.</summary>
     function ParseEnumType: TSyntaxNode;
+    /// <summary>Liest array [Indextypen] of Elementtyp, auch array of const; ohne Bereich und Elternknoten.</summary>
     function ParseArrayType: TSyntaxNode;
     /// <summary>Beginnt hier ein benannter Typ (kein Teilbereich wie Low(X)..High(X))?</summary>
     function IsNamedTypeStart: Boolean;
@@ -37,10 +50,16 @@ type
     /// <summary>Teilbereich 1..10 bzw. ein einzelner Bezeichner als Typverweis.</summary>
     function ParseSubrange: TSyntaxNode;
     function ParseTypeReference(AParent: TSyntaxNode): TSyntaxNode; override;
+    /// <summary>Liest einen Typverweis (Unit.Name, generisch, string[20], AnsiString(CP)) als Knoten TypeReference
+    /// unter AParent.</summary>
     function ParseTypeReferenceBody(AParent: TSyntaxNode): TSyntaxNode;
     /// <summary>Name eines Typverweises mit Unit und generischen Argumenten (an AReference).</summary>
     function ParseTypeName(AReference: TSyntaxNode): string;
+    /// <summary>Liest hinter class, interface oder helper die Vorfahren, bei Helpern "for Typ", bei Interfaces die
+    /// GUID, dann Mitglieder bis end; Kurzform ohne Rumpf endet vor ";".</summary>
     procedure ParseClassBody(ANode: TSyntaxNode; AKind: TSyntaxKind);
+    /// <summary>Liest Mitglieder unter AParent bis end; geht bei einem unlesbaren Token mindestens eins
+    /// weiter.</summary>
     procedure ParseMembers(AParent: TSyntaxNode);
     /// <summary>Ein Mitglied einer Klasse oder eines Records; False, wenn hier das end fehlt.</summary>
     function ParseMember(AParent: TSyntaxNode): Boolean;
@@ -52,13 +71,19 @@ type
     function ParseMemberDeclaration(AParent: TSyntaxNode): Boolean;
     /// <summary>Unerwartetes Token in der Mitgliederliste; False, wenn hier das end fehlt.</summary>
     function ParseMemberError(AParent: TSyntaxNode): Boolean;
+    /// <summary>Liest eine Property mit Indexparametern und Typ als Knoten PropertyDecl unter AParent; Spezifizierer
+    /// werden übersprungen, ein Wort statt default gilt als Direktive (Tippfehler).</summary>
     procedure ParseProperty(AParent: TSyntaxNode);
+    /// <summary>Wie unten außerhalb eines varianten Zweigs.</summary>
     procedure ParseFieldDecl(AParent: TSyntaxNode); overload;
     /// <summary>AInVariant: Feld in der Klammer eines varianten Zweigs; vor ")" fehlt das ";".</summary>
     procedure ParseFieldDecl(AParent: TSyntaxNode; AInVariant: Boolean); overload;
+    /// <summary>Liest einen varianten Teil "case [Tag:] Typ of …" als Knoten VariantPart unter AParent; zu tief
+    /// verschachtelt: Knoten Error.</summary>
     procedure ParseVariantPart(AParent: TSyntaxNode);
     /// <summary>end align Ausdruck hinter dem end eines Records.</summary>
     procedure ParseRecordAlign(ARecord: TSyntaxNode);
+    /// <summary>Liest Selektor, of und die Zweige des varianten Teils ANode.</summary>
     procedure ParseVariantBody(ANode: TSyntaxNode);
     /// <summary>Hinter case: Selektorfeld "Art: TArt" oder nur der Typ.</summary>
     procedure ParseVariantSelector(ANode: TSyntaxNode);
@@ -66,10 +91,15 @@ type
     procedure ParseVariantItem(ANode: TSyntaxNode);
     /// <summary>Marken eines Zweigs als Text bis vor ":".</summary>
     function VariantLabels: string;
+    /// <summary>Endet hier die Marke eines Zweigs (":", "(", ";", ")" oder end)?</summary>
     function AtVariantLabelEnd: Boolean;
     /// <summary>Steht auf "(": gehört die Klammer zur Marke (TI(1):) statt den Zweig zu öffnen?</summary>
     function ParenBelongsToLabel: Boolean;
+    /// <summary>Liest die Felder eines varianten Zweigs unter AParent bis ")" oder end, auch verschachtelte case-Teile
+    /// und Attribute.</summary>
     procedure ParseVariantFields(AParent: TSyntaxNode);
+    /// <summary>Liest einen Prozedurtyp (procedure oder function, Parameter, Ergebnis, of object, Aufrufkonventionen)
+    /// in ANode.</summary>
     procedure ParseProcedureType(ANode: TSyntaxNode);
   end;
 

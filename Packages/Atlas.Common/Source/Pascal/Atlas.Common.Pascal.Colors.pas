@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Pascal.Colors;
-
-// Farbwerte im Quelltext (#26): TColor-Hex ($00BBGGRR, Blau zuerst),
-// RGB(r, g, b), benannte Farben (clRed) und Systemfarben (clBtnFace).
-// Find liefert Farbe und Ausgangsformat je Fundstelle, Presentations die
-// Schreibweisen für eine neue Farbe, die erste im Ausgangsformat.
-// Systemfarben hängen vom Rechner ab; ihren Wert liefert ein Provider
-// (Windows: GetSysColor), sonst gelten die Standardwerte von Windows 10.
+﻿/// <summary>Findet Farbwerte im Quelltext (TColor-Hex, RGB, benannte und Systemfarben) und liefert Schreibweisen für
+/// eine neue Farbe.</summary>
+/// <remarks>
+/// Farbwerte im Quelltext (#26): TColor-Hex ($00BBGGRR, Blau zuerst),
+/// RGB(r, g, b), benannte Farben (clRed) und Systemfarben (clBtnFace).
+/// Find liefert Farbe und Ausgangsformat je Fundstelle, Presentations die
+/// Schreibweisen für eine neue Farbe, die erste im Ausgangsformat.
+/// Systemfarben hängen vom Rechner ab; ihren Wert liefert ein Provider
+/// (Windows: GetSysColor), sonst gelten die Standardwerte von Windows 10.</remarks>
+unit Atlas.Common.Pascal.Colors;
 
 interface
 
@@ -20,11 +22,15 @@ type
 
   TRgbColor = record
     R, G, B: Byte;
+    /// <summary>Farbe aus Rot, Grün und Blau.</summary>
     constructor Create(AR, AG, AB: Byte);
     /// <summary>Aus einem TColor-Wert ($00BBGGRR).</summary>
     class function FromTColor(AValue: Cardinal): TRgbColor; static;
+    /// <summary>Wert als TColor ($00BBGGRR, Rot im niedrigsten Byte).</summary>
     function ToTColor: Cardinal;
+    /// <summary>Gleich, wenn Rot, Grün und Blau übereinstimmen.</summary>
     class operator Equal(const A, B: TRgbColor): Boolean;
+    /// <summary>Gegenteil von Equal.</summary>
     class operator NotEqual(const A, B: TRgbColor): Boolean;
   end;
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Pascal.XmlDoc.Shared;
-
-// Gemeinsames von Atlas.Common.Pascal.XmlDoc und ihren Teilen Parser und Text (#3901): Teilstücke, Abschnitte,
-// das Ergebnis des Zerlegens und reine Hilfen (cref, Abschnittsnamen, Typargumente, Klartext der Teilstücke).
-// Bindet weder die Fassade noch Teile ein; TXmlDoc selbst steht in der Fassade.
+﻿/// <summary>Gemeinsame Typen und Hilfen von XmlDoc, Parser und Text: Teilstücke, Abschnitte und Klartext.</summary>
+/// <remarks>
+/// Gemeinsames von Atlas.Common.Pascal.XmlDoc und ihren Teilen Parser und Text (#3901): Teilstücke, Abschnitte,
+/// das Ergebnis des Zerlegens und reine Hilfen (cref, Abschnittsnamen, Typargumente, Klartext der Teilstücke).
+/// Bindet weder die Fassade noch Teile ein; TXmlDoc selbst steht in der Fassade.</remarks>
+unit Atlas.Common.Pascal.XmlDoc.Shared;
 
 interface
 
@@ -27,6 +28,8 @@ type
     Styles: TXmlDocStyles;
     /// <summary>Bullet: Listenebene ab 1.</summary>
     Level: Integer;
+    /// <summary>Teilstück der Art AKind mit Text, Stilen, Ziel (cref oder URL, '' ohne) und Listenebene
+    /// ALevel.</summary>
     class function Create(AKind: TXmlDocRunKind; const AText: string; AStyles: TXmlDocStyles;
       const ATarget: string; ALevel: Integer): TXmlDocRun; overload; static;
     /// <summary>Wie oben mit ALevel = 0.</summary>
@@ -82,6 +85,8 @@ function XmlDocNormalizeCref(const ACref: string): string;
 function XmlDocIsDocTag(const AName: string): Boolean;
 /// <summary>Name für JSON und Tests (summary, param …).</summary>
 function XmlDocSectionName(AKind: TXmlDocSectionKind): string;
+/// <summary>Art des Abschnitts zum Tag-Namen AName (summary, param …, ohne Beachtung der Groß-/Kleinschreibung); False
+/// bei anderen Namen.</summary>
 function XmlDocTryParseSectionName(const AName: string; out AKind: TXmlDocSectionKind): Boolean;
 
 implementation

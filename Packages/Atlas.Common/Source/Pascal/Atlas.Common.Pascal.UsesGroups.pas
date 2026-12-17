@@ -1,17 +1,18 @@
-﻿unit Atlas.Common.Pascal.UsesGroups;
-
-// Gruppen der uses nach Herkunft der Unit (#2794), in dieser Reihenfolge:
-//
-//   System              RTL der Installation (System, Winapi, Posix, ...)
-//   Delphi-Komponenten  übrige Units der Installation (Indy, FireDAC, DataSnap, Data, Xml, Soap, REST, ...)
-//   VCL/FMX             Namespace Vcl oder FMX
-//   Bibliothek          Bibliothekspfad der IDE außerhalb der Installation (Spring, DUnitX, mORMot, ...)
-//   Packages            andere Projekte der Projektgruppe
-//   Projekt             eigenes Projekt und sein Suchpfad
-//
-// Der Host kennt den Fundort der Unit (TUsesUnitFile); ohne Fundort entscheidet der Namespace, unbekannte
-// Units zählen zum Projekt. Über jeder Gruppe steht je nach Darstellung ein Kommentar wie { System }; solche
-// Kommentare erkennt IsLabel in beiden Sprachen, damit ein erneutes Sortieren sie ersetzt statt verdoppelt.
+﻿/// <summary>Ordnet Units in uses-Listen Gruppen nach ihrer Herkunft zu.</summary>
+/// <remarks>
+/// Gruppen der uses nach Herkunft der Unit (#2794), in dieser Reihenfolge:
+///
+///   System              RTL der Installation (System, Winapi, Posix, ...)
+///   Delphi-Komponenten  übrige Units der Installation (Indy, FireDAC, DataSnap, Data, Xml, Soap, REST, ...)
+///   VCL/FMX             Namespace Vcl oder FMX
+///   Bibliothek          Bibliothekspfad der IDE außerhalb der Installation (Spring, DUnitX, mORMot, ...)
+///   Packages            andere Projekte der Projektgruppe
+///   Projekt             eigenes Projekt und sein Suchpfad
+///
+/// Der Host kennt den Fundort der Unit (TUsesUnitFile); ohne Fundort entscheidet der Namespace, unbekannte
+/// Units zählen zum Projekt. Über jeder Gruppe steht je nach Darstellung ein Kommentar wie { System }; solche
+/// Kommentare erkennt IsLabel in beiden Sprachen, damit ein erneutes Sortieren sie ersetzt statt verdoppelt.</remarks>
+unit Atlas.Common.Pascal.UsesGroups;
 
 interface
 

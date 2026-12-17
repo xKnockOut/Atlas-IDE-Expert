@@ -1,23 +1,25 @@
-﻿unit Atlas.Common.Pascal.LanguageFeatures;
-
-// Sprachmerkmale mit der Delphi-Version (BDS-Versionsnummer), ab der sie
-// verfügbar sind (#109). Check findet im Syntaxbaum Merkmale, die die
-// eingestellte Version noch nicht kennt. Ohne gültige Version wird nichts
-// gemeldet, ebenso nicht in inaktiven Zweigen der bedingten Kompilierung:
-// So lässt sich Code für mehrere Versionen gemeinsam pflegen.
-//
-// Merkmal                          ab
-// Inline-Variable, -Konstante      Delphi 10.3 Rio (BDS 20.0)
-// Managed Record                   Delphi 10.4 Sydney (BDS 21.0)
-// Ziffern-Trennzeichen 1_000       Delphi 11 Alexandria (BDS 22.0)
-// Binärliteral %1010               Delphi 11 Alexandria (BDS 22.0)
-// Mehrzeiliger String '''          Delphi 12 Athens (BDS 23.0)
-// If-Ausdruck, is not, not in      Delphi 13 Florence (BDS 37.0)
-//
-// Maßstab ist der Sprachstand (LanguageLevel, #1126): die ältere aus der
-// gewählten Version und minDelphiVersion des Projekts, damit Code, der auch
-// mit einer älteren Delphi-Version übersetzen muss, keine neueren Merkmale
-// bekommt.
+﻿/// <summary>Sprachmerkmale mit der Delphi-Version, ab der es sie gibt, und Prüfung des Baums gegen die eingestellte
+/// Version.</summary>
+/// <remarks>
+/// Sprachmerkmale mit der Delphi-Version (BDS-Versionsnummer), ab der sie
+/// verfügbar sind (#109). Check findet im Syntaxbaum Merkmale, die die
+/// eingestellte Version noch nicht kennt. Ohne gültige Version wird nichts
+/// gemeldet, ebenso nicht in inaktiven Zweigen der bedingten Kompilierung:
+/// So lässt sich Code für mehrere Versionen gemeinsam pflegen.
+///
+/// Merkmal                          ab
+/// Inline-Variable, -Konstante      Delphi 10.3 Rio (BDS 20.0)
+/// Managed Record                   Delphi 10.4 Sydney (BDS 21.0)
+/// Ziffern-Trennzeichen 1_000       Delphi 11 Alexandria (BDS 22.0)
+/// Binärliteral %1010               Delphi 11 Alexandria (BDS 22.0)
+/// Mehrzeiliger String '''          Delphi 12 Athens (BDS 23.0)
+/// If-Ausdruck, is not, not in      Delphi 13 Florence (BDS 37.0)
+///
+/// Maßstab ist der Sprachstand (LanguageLevel, #1126): die ältere aus der
+/// gewählten Version und minDelphiVersion des Projekts, damit Code, der auch
+/// mit einer älteren Delphi-Version übersetzen muss, keine neueren Merkmale
+/// bekommt.</remarks>
+unit Atlas.Common.Pascal.LanguageFeatures;
 
 interface
 
@@ -43,11 +45,14 @@ type
   public
     /// <summary>Mindestversion als BDS-Nummer, z. B. 20.0 für Delphi 10.3.</summary>
     class function MinimumVersion(AFeature: TLanguageFeature): string; static;
+    /// <summary>Anzeigename von AFeature für Meldungen.</summary>
     class function DisplayName(AFeature: TLanguageFeature): string; static;
     /// <summary>Produktname zur BDS-Version, z. B. "Delphi 10.3 Rio" für "20.0"; sonst "BDS 20.5".</summary>
     class function ProductName(const ABdsVersion: string): string; static;
     /// <summary>Wandelt "37.0" oder "37" in 37000 um; -1 bei ungültiger Angabe.</summary>
     class function ParseVersion(const AVersion: string): Integer; static;
+    /// <summary>Kennt die Delphi-Version AVersion (BDS-Nummer) das Merkmal AFeature? True auch bei ungültiger oder
+    /// leerer Version.</summary>
     class function IsAvailable(AFeature: TLanguageFeature; const AVersion: string): Boolean; static;
     /// <summary>Ist AVersion mindestens AMinimum (BDS-Nummern)? Ohne gültige AVersion gilt die neueste Version:
     /// True (#1382, Codes der Compilermeldungen je Delphi-Version).</summary>

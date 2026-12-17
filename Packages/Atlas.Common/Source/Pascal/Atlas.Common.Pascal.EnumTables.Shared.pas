@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Pascal.EnumTables.Shared;
-
-// Gemeinsames von Atlas.Common.Pascal.EnumTables und Atlas.Common.Pascal.EnumTables.Repair (#667): die auf
-// oberster Ebene deklarierten Namen, gegen die neue Tabellen und resourcestrings geprüft werden, die Typen
-// der Reparatur samt Titel und die Namen und Texte der Elemente (TEnumTableNames, #3901). Bindet weder die
-// Fassade noch Repair ein.
+﻿/// <summary>Gemeinsame Typen und Hilfen von EnumTables und EnumTables.Repair: Namen auf oberster Ebene, Reparatur und
+/// Elementnamen.</summary>
+/// <remarks>
+/// Gemeinsames von Atlas.Common.Pascal.EnumTables und Atlas.Common.Pascal.EnumTables.Repair (#667): die auf
+/// oberster Ebene deklarierten Namen, gegen die neue Tabellen und resourcestrings geprüft werden, die Typen
+/// der Reparatur samt Titel und die Namen und Texte der Elemente (TEnumTableNames, #3901). Bindet weder die
+/// Fassade noch Repair ein.</remarks>
+unit Atlas.Common.Pascal.EnumTables.Shared;
 
 interface
 
@@ -22,6 +24,8 @@ type
     ElementType: string;
     /// <summary>Indextyp, für die Namen neuer resourcestrings.</summary>
     IndexType: string;
+    /// <summary>Werte neuer Einträge: Art AElement, Elementtyp AElementType und Indextyp AIndexType wie im
+    /// Quelltext.</summary>
     class function Create(AElement: TEnumTableElement; const AElementType, AIndexType: string): TEnumTableValues;
       static;
   end;
@@ -41,11 +45,18 @@ type
   /// <summary>Namen, Texte und Titel der Elemente; TEnumTables leitet dorthin weiter.</summary>
   TEnumTableNames = class
   public
+    /// <summary>Titel "Fehlenden Eintrag ergänzen (%s)" in der Sprache der Oberfläche; %s = Element.</summary>
     class function AddTitle: string; static;
+    /// <summary>Titel "Fehlende Einträge ergänzen (%s)" in der Sprache der Oberfläche; %s = Elemente.</summary>
     class function AddManyTitle: string; static;
+    /// <summary>Titel "Überzähligen Eintrag entfernen (%s)" in der Sprache der Oberfläche; %s = Eintrag.</summary>
     class function RemoveTitle: string; static;
+    /// <summary>Titel "Überzählige Einträge entfernen (%d)" in der Sprache der Oberfläche; %d = Zahl.</summary>
     class function RemoveManyTitle: string; static;
+    /// <summary>Titel "Tabelle an %s anpassen" in der Sprache der Oberfläche; %s = Typ.</summary>
     class function AdjustTitle: string; static;
+    /// <summary>Zusatz ", Stelle geschätzt" für Titel, deren Stelle nicht sicher ist; in der Sprache der
+    /// Oberfläche.</summary>
     class function UncertainSuffix: string; static;
     /// <summary>Gemeinsames Präfix aus Kleinbuchstaben aller Namen (os bei osNew, osPaid); '' ohne.</summary>
     class function CommonPrefix(const ANames: TArray<string>): string; static;

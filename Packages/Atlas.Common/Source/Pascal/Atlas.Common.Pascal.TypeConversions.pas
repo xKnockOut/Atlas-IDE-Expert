@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.Pascal.TypeConversions;
-
-// Typverträglichkeit für die Vervollständigung (#417) und übliche Umwandlungen in den erwarteten Typ (#490):
-// eingebaute Typfamilien, Vergleich ohne Unit-Präfix und die Texte für IntToStr, StrToInt, Helper-Stil usw.
+﻿/// <summary>Typverträglichkeit für die Vervollständigung und Texte üblicher Umwandlungen in den erwarteten
+/// Typ.</summary>
+/// <remarks>
+/// Typverträglichkeit für die Vervollständigung (#417) und übliche Umwandlungen in den erwarteten Typ (#490):
+/// eingebaute Typfamilien, Vergleich ohne Unit-Präfix und die Texte für IntToStr, StrToInt, Helper-Stil usw.</remarks>
+unit Atlas.Common.Pascal.TypeConversions;
 
 interface
 

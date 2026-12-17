@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Pascal.SyntaxTree;
-
-// Syntaxbaum des Parsers. Jeder Knoten kennt Art, Namen (bei Deklarationen,
-// Bezeichnern und Literalen), Bereich im Quelltext und seine Kinder.
-// Der Baum ist auch für fehlerhaften Code vollständig; übersprungene Token
-// stehen in Knoten der Art Error, Fehler in Diagnostics.
-// Parameter tragen ihren Modifizierer (const, var, out, constref) in
-// Modifier; die Datenflussanalyse braucht ihn für Aufrufe (#143).
-// Depth liefert die größte Tiefe des Baums; rekursive Auswertungen wie die
-// Prüfregeln prüfen damit, ob der Stapel reicht (#1094). Walk, Depth und das
-// Freigeben laufen iterativ und brauchen auch bei tiefen Bäumen keinen Stapel
-//; Läufer sollen Walk nutzen statt eigener Rekursion.
+﻿/// <summary>Syntaxbaum des Parsers: Knoten mit Art, Namen, Bereich und Kindern, auch für fehlerhaften Code
+/// vollständig.</summary>
+/// <remarks>
+/// Syntaxbaum des Parsers. Jeder Knoten kennt Art, Namen (bei Deklarationen,
+/// Bezeichnern und Literalen), Bereich im Quelltext und seine Kinder.
+/// Der Baum ist auch für fehlerhaften Code vollständig; übersprungene Token
+/// stehen in Knoten der Art Error, Fehler in Diagnostics.
+/// Parameter tragen ihren Modifizierer (const, var, out, constref) in
+/// Modifier; die Datenflussanalyse braucht ihn für Aufrufe (#143).
+/// Depth liefert die größte Tiefe des Baums; rekursive Auswertungen wie die
+/// Prüfregeln prüfen damit, ob der Stapel reicht (#1094). Walk, Depth und das
+/// Freigeben laufen iterativ und brauchen auch bei tiefen Bäumen keinen Stapel
+/// ; Läufer sollen Walk nutzen statt eigener Rekursion.</remarks>
+unit Atlas.Common.Pascal.SyntaxTree;
 
 interface
 
@@ -78,6 +80,7 @@ type
   TSyntaxPostOrderEntry = record
     Node: TSyntaxNode;
     Done: Boolean;
+    /// <summary>Eintrag für ANode; ADone: Kinder schon durchlaufen.</summary>
     class function Create(ANode: TSyntaxNode; ADone: Boolean): TSyntaxPostOrderEntry; static;
   end;
 
@@ -97,11 +100,14 @@ type
     FEndPos: TTextPosition;
     FStartOffset: Integer;
     FEndOffset: Integer;
+    /// <summary>Kind an Stelle AIndex (ab 0); ohne Bereichsprüfung über die Liste.</summary>
     function GetChild(AIndex: Integer): TSyntaxNode;
+    /// <summary>Zahl der Kinder; 0 ohne Kinderliste.</summary>
     function GetChildCount: Integer;
     /// <summary>Legt alle Kinder auf APending und löst sie vom Knoten, ohne sie freizugeben.</summary>
     procedure DetachChildren(APending: TStack<TSyntaxNode>);
   public
+    /// <summary>Knoten der Art AKind ohne Namen, Kinder und Bereich.</summary>
     constructor Create(AKind: TSyntaxKind);
     destructor Destroy; override;
     /// <summary>Hängt ANode als letztes Kind an und übernimmt es.</summary>
@@ -143,6 +149,7 @@ type
     /// <summary>Kommt der Bezeichner AName (IsIdentifierUse) in einer Routine vor, die direkt in ARoutine
     /// verschachtelt ist? False ohne ARoutine.</summary>
     class function UsedInNestedRoutine(ARoutine: TSyntaxNode; const AName: string): Boolean; static;
+    /// <summary>Art des Knotens.</summary>
     property Kind: TSyntaxKind read FKind write FKind;
     /// <summary>Nur bei Parameter: const, var, out oder constref.</summary>
     property Modifier: TParameterModifier read FModifier write FModifier;
@@ -153,12 +160,19 @@ type
     property IsAbsolute: Boolean read FAbsolute write FAbsolute;
     /// <summary>Name bei Deklarationen, Text bei Bezeichnern, Literalen und Operatoren.</summary>
     property Name: string read FName write FName;
+    /// <summary>Elternknoten; nil bei der Wurzel und bei Knoten, die noch nicht eingehängt sind.</summary>
     property Parent: TSyntaxNode read FParent;
+    /// <summary>Zahl der Kinder.</summary>
     property ChildCount: Integer read GetChildCount;
+    /// <summary>Kind an Stelle AIndex (ab 0); gehört dem Knoten.</summary>
     property Children[AIndex: Integer]: TSyntaxNode read GetChild; default;
+    /// <summary>Anfang im Quelltext (Zeile und Spalte ab 0).</summary>
     property StartPos: TTextPosition read FStartPos;
+    /// <summary>Ende im Quelltext, hinter dem letzten Zeichen.</summary>
     property EndPos: TTextPosition read FEndPos;
+    /// <summary>Anfang als Offset in den Text (ab 0).</summary>
     property StartOffset: Integer read FStartOffset;
+    /// <summary>Ende als Offset hinter dem letzten Zeichen; EndOffset - StartOffset ist die Länge.</summary>
     property EndOffset: Integer read FEndOffset;
   end;
 
@@ -198,9 +212,14 @@ type
     /// <summary>TypeDecl-Knoten nach Namen ohne Typparameter (groß), je Name in Baumreihenfolge; nil, solange
     /// TypeDeclsNamed nicht gefragt wurde. Einmal gebaut, danach nur gelesen; unter System.TMonitor(Self).</summary>
     FTypeDecls: TObjectDictionary<string, TList<TSyntaxNode>>;
+    /// <summary>Bestimmt Depth und Deepest iterativ und merkt sie; bei gleicher Tiefe gewinnt der erste Knoten in
+    /// Baumreihenfolge.</summary>
     procedure Measure;
+    /// <summary>Baut die Tabelle der TypeDecl-Knoten nach Namen ohne Typparameter für TypeDeclsNamed.</summary>
     procedure IndexTypeDecls;
   public
+    /// <summary>Baum mit Wurzel ARoot (übernommen und mit dem Baum freigegeben), allen Token ATokens und den
+    /// Syntaxfehlern ADiagnostics; legt den Handle an.</summary>
     constructor Create(ARoot: TSyntaxNode; const ATokens: TArray<TPascalToken>;
       const ADiagnostics: TArray<TSyntaxDiagnostic>);
     destructor Destroy; override;
@@ -241,9 +260,11 @@ type
     /// <summary>Baum hinter AHandle; nil ohne Handle, bei einem fremden Handle oder wenn der Baum schon
     /// freigegeben ist.</summary>
     class function FromHandle(const AHandle: IPascalSyntaxTree): TSyntaxTree; static;
+    /// <summary>Wurzel des Baums (Knoten der Datei); gehört dem Baum.</summary>
     property Root: TSyntaxNode read FRoot;
     /// <summary>Alle Token einschließlich Kommentaren und Direktiven.</summary>
     property Tokens: TArray<TPascalToken> read FTokens;
+    /// <summary>Syntaxfehler des Parsers und der Prüfungen am Baum.</summary>
     property Diagnostics: TArray<TSyntaxDiagnostic> read FDiagnostics;
     /// <summary>Zielplattform, für die der Baum gelesen wurde ("Win32", "Win64" …, #1380); setzt
     /// ParseActive des Parsers aus den Symbolen. '' = unbekannt (Parse ohne Symbole, Baum aller Zweige):

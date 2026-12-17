@@ -1,50 +1,51 @@
-﻿unit Atlas.Common.Pascal.Parser;
-
-// Fehlertoleranter, rekursiv absteigender Parser für Object Pascal.
-//
-// Entscheidung (#7): eigener Parser statt DelphiAST. DelphiAST bricht bei
-// Syntaxfehlern ab, bringt einen eigenen Lexer mit und hängt nicht am
-// Rollenkonzept. Ein eigener Parser auf dem vorhandenen Lexer liefert auch für
-// halb getippten Code einen Baum und lässt sich gezielt erweitern.
-//
-// Fehlerbehandlung: Fehlt ein erwartetes Token, wird eine Diagnose erzeugt und
-// so weitergemacht, als wäre es da. Meldungen und Codes folgen dem Compiler
-// (#1022: „';' erwartet, aber 'end' gefunden (wie E2029).“), einige mit
-// Korrektur; Prüfungen, die den fertigen Baum brauchen, macht danach
-// Pascal.SyntaxChecks. Unpassende Token werden in Error-Knoten
-// übersprungen, bis ein Token kommt, an dem der Parser wieder aufsetzen kann.
-// Jede Schleife verbraucht pro Durchlauf mindestens ein Token oder endet; der
-// Parser terminiert also immer.
-//
-// Direktiven und Kommentare überspringt der Parser. Parse baut den Baum aus allen
-// Zweigen der bedingten Kompilierung (#15). ParseActive liest nur die Token
-// aktiver Zweige (#845): Zwei Rümpfe oder Köpfe je Plattform ergeben sonst einen
-// kaputten Baum. Die Token der inaktiven Zweige bleiben in Tree.Tokens, Positionen
-// stimmen mit dem Text überein. ActiveDiagnostics liefert die Syntaxfehler dieses
-// Baums: inaktive Zweige dürfen Code eines anderen Compilers enthalten.
-// Code aus aufgelösten {$I} steht an der Stelle der Direktive im Tokenstrom und
-// trägt deren Bereich (#3139); Meldungen dazu gehören zur eingebundenen Datei.
-//
-// Lange Operatorketten (#1094): a + b + c ist linksassoziativ und wird als
-// ((a + b) + c) gebaut. Erzeugte Units verketten aber Tausende Strings mit +;
-// der Baum wäre dann so tief wie die Kette lang, und rekursive Auswertungen
-// (Prüfregeln, Index) sprengten den Stapel. Ab BalancedRunFrom rechten
-// Operanden desselben assoziativen Operators (+, and, or, xor) entsteht
-// deshalb A + Ausgeglichen(x1 … xn) mit Tiefe log2(n). Reihenfolge der
-// Operanden und Bereiche der Knoten bleiben; kürzere Ketten und - * / div mod
-// usw. bleiben linkslastig wie bisher.
-// Das Ausgleichen ist nur ein Netz: Prüfregeln, LSP und
-// Editing laufen iterativ (TSyntaxNode.Walk, Search oder eigener Stapel) und
-// vertragen auch linkslastige Ketten aus - und *. Rekursiv bleiben Läufer über
-// Deklarationen und Typen, deren Tiefe MaxNesting begrenzt, und das Ausgeben
-// in „Boolean umkehren“, das nur Teilausdrücken mit dem Namen folgt.
-//
-// Mit Dateiname und Include-Resolver in den Optionen (#860) wirken $DEFINE aus
-// {$I datei.inc}; der Präprozessor-Lauf geht an den Aufrufer zurück, damit
-// Abblenden und Hinweise ihn nicht wiederholen. Den Inhalt von Include-Dateien
-// liest der Parser nicht mit (außer {$I} an der Stelle eines Werts): Bringt
-// ein aktives {$I} Code (unit X; {$I win.inc} end.), fallen die Syntaxfehler ab
-// dort weg, weil dem Baum ein Teil der Unit fehlt.
+﻿/// <summary>Fehlertoleranter, rekursiv absteigender Parser für Object Pascal mit Anweisungen und Einstieg.</summary>
+/// <remarks>
+/// Fehlertoleranter, rekursiv absteigender Parser für Object Pascal.
+///
+/// Entscheidung (#7): eigener Parser statt DelphiAST. DelphiAST bricht bei
+/// Syntaxfehlern ab, bringt einen eigenen Lexer mit und hängt nicht am
+/// Rollenkonzept. Ein eigener Parser auf dem vorhandenen Lexer liefert auch für
+/// halb getippten Code einen Baum und lässt sich gezielt erweitern.
+///
+/// Fehlerbehandlung: Fehlt ein erwartetes Token, wird eine Diagnose erzeugt und
+/// so weitergemacht, als wäre es da. Meldungen und Codes folgen dem Compiler
+/// (#1022: „';' erwartet, aber 'end' gefunden (wie E2029).“), einige mit
+/// Korrektur; Prüfungen, die den fertigen Baum brauchen, macht danach
+/// Pascal.SyntaxChecks. Unpassende Token werden in Error-Knoten
+/// übersprungen, bis ein Token kommt, an dem der Parser wieder aufsetzen kann.
+/// Jede Schleife verbraucht pro Durchlauf mindestens ein Token oder endet; der
+/// Parser terminiert also immer.
+///
+/// Direktiven und Kommentare überspringt der Parser. Parse baut den Baum aus allen
+/// Zweigen der bedingten Kompilierung (#15). ParseActive liest nur die Token
+/// aktiver Zweige (#845): Zwei Rümpfe oder Köpfe je Plattform ergeben sonst einen
+/// kaputten Baum. Die Token der inaktiven Zweige bleiben in Tree.Tokens, Positionen
+/// stimmen mit dem Text überein. ActiveDiagnostics liefert die Syntaxfehler dieses
+/// Baums: inaktive Zweige dürfen Code eines anderen Compilers enthalten.
+/// Code aus aufgelösten {$I} steht an der Stelle der Direktive im Tokenstrom und
+/// trägt deren Bereich (#3139); Meldungen dazu gehören zur eingebundenen Datei.
+///
+/// Lange Operatorketten (#1094): a + b + c ist linksassoziativ und wird als
+/// ((a + b) + c) gebaut. Erzeugte Units verketten aber Tausende Strings mit +;
+/// der Baum wäre dann so tief wie die Kette lang, und rekursive Auswertungen
+/// (Prüfregeln, Index) sprengten den Stapel. Ab BalancedRunFrom rechten
+/// Operanden desselben assoziativen Operators (+, and, or, xor) entsteht
+/// deshalb A + Ausgeglichen(x1 … xn) mit Tiefe log2(n). Reihenfolge der
+/// Operanden und Bereiche der Knoten bleiben; kürzere Ketten und - * / div mod
+/// usw. bleiben linkslastig wie bisher.
+/// Das Ausgleichen ist nur ein Netz: Prüfregeln, LSP und
+/// Editing laufen iterativ (TSyntaxNode.Walk, Search oder eigener Stapel) und
+/// vertragen auch linkslastige Ketten aus - und *. Rekursiv bleiben Läufer über
+/// Deklarationen und Typen, deren Tiefe MaxNesting begrenzt, und das Ausgeben
+/// in „Boolean umkehren“, das nur Teilausdrücken mit dem Namen folgt.
+///
+/// Mit Dateiname und Include-Resolver in den Optionen (#860) wirken $DEFINE aus
+/// {$I datei.inc}; der Präprozessor-Lauf geht an den Aufrufer zurück, damit
+/// Abblenden und Hinweise ihn nicht wiederholen. Den Inhalt von Include-Dateien
+/// liest der Parser nicht mit (außer {$I} an der Stelle eines Werts): Bringt
+/// ein aktives {$I} Code (unit X; {$I win.inc} end.), fallen die Syntaxfehler ab
+/// dort weg, weil dem Baum ein Teil der Unit fehlt.</remarks>
+unit Atlas.Common.Pascal.Parser;
 
 interface
 

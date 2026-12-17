@@ -1,9 +1,12 @@
-﻿unit Atlas.Common.Pascal.ClassLayout.Edits;
-
-// Änderungen an einer gelesenen Klasse (TClassLayoutData), Teil von Atlas.Common.Pascal.ClassLayout: Mitglied samt
-// Rumpf löschen (eine Feldgruppe behält die übrigen Namen), Deklarationen in einen Abschnitt einfügen (Felder vor
-// die Methoden des Abschnitts, sonst ans Ende; ohne passenden Abschnitt ein neuer vor end), Vorfahrenliste
-// ersetzen, Rumpf mit anderem Klassennamen kopieren und Rümpfe hinter die letzte Methode einer Klasse setzen.
+﻿/// <summary>Änderungen an einer gelesenen Klasse: Mitglieder löschen, Deklarationen einfügen, Vorfahren ersetzen,
+/// Rümpfe kopieren und setzen.</summary>
+/// <remarks>
+/// Änderungen an einer gelesenen Klasse (TClassLayoutData), Teil von Atlas.Common.Pascal.ClassLayout: Mitglied samt
+/// Rumpf löschen (eine Feldgruppe behält die übrigen Namen), Deklarationen in einen Abschnitt einfügen (Felder vor
+/// die Methoden des Abschnitts, sonst ans Ende; ohne passenden Abschnitt ein neuer vor end), Vorfahrenliste
+/// ersetzen, Rumpf mit anderem Klassennamen kopieren und Rümpfe hinter die letzte Methode einer Klasse
+/// setzen.</remarks>
+unit Atlas.Common.Pascal.ClassLayout.Edits;
 
 interface
 

@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Pascal.InactiveSyntax;
-
-// Syntaxfehler in inaktiven Zweigen der bedingten Kompilierung (#564). Code, den die geltenden Symbole abschalten
-// ({$IFDEF RELEASE} beim Arbeiten in Debug, {$IFDEF WIN32} unter Win64), sieht der Compiler nie; Fehler darin fallen
-// erst in der anderen Konfiguration auf. Find liest die Datei dazu noch einmal unter Symbolen, die einen solchen
-// Zweig einschalten: Je Symbol, das eine Bedingung der abgeschalteten Zweige nennt, wird eines gesetzt bzw. entfernt
-// und die Datei mit dem eigenen Parser gelesen. Ein verteiltes begin/end braucht keine Sonderbehandlung: Mit dem
-// Symbol gilt der eine Zweig und der Gegenzweig ruht, der Parser sieht den vollständigen Code der Konfiguration.
-//
-// - Gemeldet wird je Zweig der erste Syntaxfehler, der in ihm liegt; Fehler außerhalb des Zweigs (etwa ein end, das
-//   am Ende der Datei fehlt) und Fehler, die schon die geltende Konfiguration hat, bleiben unerwähnt.
-// - Zweige, deren Bedingung ein ignoriertes Symbol nennt (Vorgabe NEVER, FPC), und Zweige, die sich nicht durch ein
-//   Symbol einschalten lassen ({$IF CompilerVersion >= 30}, {$IF False}), werden nicht geprüft.
-// - Höchstens cMaxVariants Symbole je Datei, in der Reihenfolge ihres Auftretens.
+﻿/// <summary>Findet Syntaxfehler in abgeschalteten Zweigen der bedingten Kompilierung, indem die Datei unter anderen
+/// Symbolen gelesen wird.</summary>
+/// <remarks>
+/// Syntaxfehler in inaktiven Zweigen der bedingten Kompilierung (#564). Code, den die geltenden Symbole abschalten
+/// ({$IFDEF RELEASE} beim Arbeiten in Debug, {$IFDEF WIN32} unter Win64), sieht der Compiler nie; Fehler darin fallen
+/// erst in der anderen Konfiguration auf. Find liest die Datei dazu noch einmal unter Symbolen, die einen solchen
+/// Zweig einschalten: Je Symbol, das eine Bedingung der abgeschalteten Zweige nennt, wird eines gesetzt bzw. entfernt
+/// und die Datei mit dem eigenen Parser gelesen. Ein verteiltes begin/end braucht keine Sonderbehandlung: Mit dem
+/// Symbol gilt der eine Zweig und der Gegenzweig ruht, der Parser sieht den vollständigen Code der Konfiguration.
+///
+/// - Gemeldet wird je Zweig der erste Syntaxfehler, der in ihm liegt; Fehler außerhalb des Zweigs (etwa ein end, das
+///   am Ende der Datei fehlt) und Fehler, die schon die geltende Konfiguration hat, bleiben unerwähnt.
+/// - Zweige, deren Bedingung ein ignoriertes Symbol nennt (Vorgabe NEVER, FPC), und Zweige, die sich nicht durch ein
+///   Symbol einschalten lassen ({$IF CompilerVersion &gt;= 30}, {$IF False}), werden nicht geprüft.
+/// - Höchstens cMaxVariants Symbole je Datei, in der Reihenfolge ihres Auftretens.</remarks>
+unit Atlas.Common.Pascal.InactiveSyntax;
 
 interface
 

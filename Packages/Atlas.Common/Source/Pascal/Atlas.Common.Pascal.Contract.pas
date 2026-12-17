@@ -1,16 +1,18 @@
-﻿unit Atlas.Common.Pascal.Contract;
-
-// Contract des Platform-Features Pascal: Token des Lexers für Object Pascal.
-// Positionen wie im LSP: Zeile und Spalte ab 0, Spalte in UTF-16-Codeeinheiten.
-// Außerdem die Präfixe neuer Namen (#1111): Korrekturen und Refactorings, die
-// Bezeichner erzeugen (Konstante einführen, Variable einführen, with auflösen,
-// Methode anlegen …), bilden sie mit dem Präfix ihrer Art, damit naming-prefix
-// sie nicht gleich wieder meldet (NewConstant → cNewConstant). Welche Präfixe
-// gelten, entscheidet die Regel (IRuleNewNames, TRuleEngine.NewNames); hier
-// liegen Wertetyp und Namensbildung, damit Rules und Editing sie teilen.
-// Dazu Wert und Teilwerte einer $IF-Bedingung (#847), die Präprozessor und
-// Ausdrucksauswerter (Pascal.Preprocessor.Expressions) teilen, und der Syntaxbaum
-// als Handle (IPascalSyntaxTree) für Schnittstellen zwischen Features.
+﻿/// <summary>Contract des Platform-Features Pascal: Token des Lexers, Positionen wie im LSP und Präfixe neuer
+/// Namen.</summary>
+/// <remarks>
+/// Contract des Platform-Features Pascal: Token des Lexers für Object Pascal.
+/// Positionen wie im LSP: Zeile und Spalte ab 0, Spalte in UTF-16-Codeeinheiten.
+/// Außerdem die Präfixe neuer Namen (#1111): Korrekturen und Refactorings, die
+/// Bezeichner erzeugen (Konstante einführen, Variable einführen, with auflösen,
+/// Methode anlegen …), bilden sie mit dem Präfix ihrer Art, damit naming-prefix
+/// sie nicht gleich wieder meldet (NewConstant → cNewConstant). Welche Präfixe
+/// gelten, entscheidet die Regel (IRuleNewNames, TRuleEngine.NewNames); hier
+/// liegen Wertetyp und Namensbildung, damit Rules und Editing sie teilen.
+/// Dazu Wert und Teilwerte einer $IF-Bedingung (#847), die Präprozessor und
+/// Ausdrucksauswerter (Pascal.Preprocessor.Expressions) teilen, und der Syntaxbaum
+/// als Handle (IPascalSyntaxTree) für Schnittstellen zwischen Features.</remarks>
+unit Atlas.Common.Pascal.Contract;
 
 interface
 
@@ -77,6 +79,8 @@ type
     ResolveInclude: TIncludeResolver;
     /// <summary>Ohne Projekt, Datei und Include-Dateien.</summary>
     class function Default: TPascalSource; static;
+    /// <summary>Quelle AFileName mit den Symbolen ADefines und dem Include-Resolver AResolveInclude (nil =
+    /// ohne).</summary>
     class function Create(const AFileName: string; const ADefines: TArray<string>;
       const AResolveInclude: TIncludeResolver): TPascalSource; static;
   end;
@@ -120,9 +124,13 @@ type
     class function Expected(const AName, APrefix: string): string; static;
     /// <summary>AName mit APrefix, außer er trägt es schon oder APrefix ist leer.</summary>
     class function WithPrefix(const AName, APrefix: string): string; static;
+    /// <summary>AName mit dem Präfix lokaler Variablen (WithPrefix).</summary>
     function Local(const AName: string): string;
+    /// <summary>AName mit dem Präfix von Feldern (WithPrefix).</summary>
     function Field(const AName: string): string;
+    /// <summary>AName mit dem Präfix von Parametern (WithPrefix).</summary>
     function Parameter(const AName: string): string;
+    /// <summary>AName mit dem Präfix von Konstanten (WithPrefix).</summary>
     function Constant(const AName: string): string;
   end;
 
@@ -136,6 +144,7 @@ type
   /// <summary>Abbruchsignal für lange Läufe, z. B. Parsen großer Dateien.</summary>
   IPascalCancellation = interface
     ['{4A7D2E91-6B3C-4F58-8E1A-C9D05B2F7E36}']
+    /// <summary>Soll der Lauf abbrechen? Der Parser fragt während des Laufs immer wieder.</summary>
     function IsCancelled: Boolean;
   end;
 

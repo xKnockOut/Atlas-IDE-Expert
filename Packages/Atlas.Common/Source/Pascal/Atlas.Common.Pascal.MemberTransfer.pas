@@ -1,25 +1,26 @@
-﻿unit Atlas.Common.Pascal.MemberTransfer;
-
-// Gemeinsame Schritte der Umbauten, die Mitglieder zwischen Klassen einer
-// Vererbungslinie bewegen: „Basisklasse herauslösen“ (#713) und „Mitglied in
-// Vorfahr oder Nachfahr verschieben“ (#675).
-//
-//   - Kandidaten: Felder, Klassenvariablen, Methoden und Properties einer
-//     Klasse samt Abhängigkeiten (welche Mitglieder ein Mitglied benutzt) und
-//     der Frage, ob eine Methode oben abstrakt deklariert werden kann.
-//   - Prüfung: Was ganz wandert, darf nur Mitglieder benutzen, die mitwandern.
-//   - Deklarationen für das Ziel: unverändert (samt Doku und Attributen),
-//     abstrakt (virtual; abstract;), virtuell oder überschreibend.
-//   - Änderungen an der Quelle: aus virtual/dynamic wird override,
-//     reintroduce und abstract fallen weg; Abschnitte ohne Mitglieder
-//     fallen weg.
-//   - Sichtbarkeit: Ob ein privates Mitglied gehoben werden muss, weil es
-//     am alten Ort weiter benutzt wird; Umsetzen von Mitgliedern in einen
-//     Abschnitt anderer Sichtbarkeit.
-//   - Einfügen in eine vorhandene Klasse: Deklarationen je Sichtbarkeit
-//     (Felder vor Methoden) und Rümpfe hinter die Rümpfe der Klasse.
-//
-// Alles arbeitet auf Text: Änderungen anwenden, neu parsen, weiter.
+﻿/// <summary>Gemeinsame Schritte der Umbauten, die Mitglieder zwischen Klassen einer Vererbungslinie bewegen.</summary>
+/// <remarks>
+/// Gemeinsame Schritte der Umbauten, die Mitglieder zwischen Klassen einer
+/// Vererbungslinie bewegen: „Basisklasse herauslösen“ (#713) und „Mitglied in
+/// Vorfahr oder Nachfahr verschieben“ (#675).
+///
+///   - Kandidaten: Felder, Klassenvariablen, Methoden und Properties einer
+///     Klasse samt Abhängigkeiten (welche Mitglieder ein Mitglied benutzt) und
+///     der Frage, ob eine Methode oben abstrakt deklariert werden kann.
+///   - Prüfung: Was ganz wandert, darf nur Mitglieder benutzen, die mitwandern.
+///   - Deklarationen für das Ziel: unverändert (samt Doku und Attributen),
+///     abstrakt (virtual; abstract;), virtuell oder überschreibend.
+///   - Änderungen an der Quelle: aus virtual/dynamic wird override,
+///     reintroduce und abstract fallen weg; Abschnitte ohne Mitglieder
+///     fallen weg.
+///   - Sichtbarkeit: Ob ein privates Mitglied gehoben werden muss, weil es
+///     am alten Ort weiter benutzt wird; Umsetzen von Mitgliedern in einen
+///     Abschnitt anderer Sichtbarkeit.
+///   - Einfügen in eine vorhandene Klasse: Deklarationen je Sichtbarkeit
+///     (Felder vor Methoden) und Rümpfe hinter die Rümpfe der Klasse.
+///
+/// Alles arbeitet auf Text: Änderungen anwenden, neu parsen, weiter.</remarks>
+unit Atlas.Common.Pascal.MemberTransfer;
 
 interface
 
@@ -61,13 +62,16 @@ type
     Text: string;
     Visibility: TClassVisibility;
     IsField: Boolean;
+    /// <summary>Deklaration AText für den Abschnitt AVisibility; AIsField: Feld (kommt vor die Methoden).</summary>
     class function Create(const AText: string; AVisibility: TClassVisibility; AIsField: Boolean):
       TTransferDeclaration; static;
   end;
 
   TMemberTransfer = class
   public
+    /// <summary>Kommt AValue in AList vor?</summary>
     class function Has(const AList: TArray<Integer>; AValue: Integer): Boolean; static;
+    /// <summary>Kommen alle AItems in AList vor? True bei leerem AItems.</summary>
     class function HasAll(const AItems, AList: TArray<Integer>): Boolean; static;
     /// <summary>Feld, Klassenvariable, Methode oder Property; False bei anderem.</summary>
     class function KindOf(const AMember: TClassMember; out AKind: TTransferKind): Boolean; static;

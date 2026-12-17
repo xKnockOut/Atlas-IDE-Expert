@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Pascal.ClassLayout.Shared;
-
-// Gemeinsames der Familie Atlas.Common.Pascal.ClassLayout (#3901): Typen der gelesenen Klasse (Mitglieder,
-// Abschnitte, TClassLayoutData samt Auswertung) und Hilfen, die Fassade, Reader und Edits brauchen. Bindet
-// weder die Fassade noch ihre Teile ein.
+﻿/// <summary>Typen und Hilfen, die Fassade, Reader und Edits der Familie ClassLayout gemeinsam brauchen.</summary>
+/// <remarks>
+/// Gemeinsames der Familie Atlas.Common.Pascal.ClassLayout (#3901): Typen der gelesenen Klasse (Mitglieder,
+/// Abschnitte, TClassLayoutData samt Auswertung) und Hilfen, die Fassade, Reader und Edits brauchen. Bindet
+/// weder die Fassade noch ihre Teile ein.</remarks>
+unit Atlas.Common.Pascal.ClassLayout.Shared;
 
 interface
 
@@ -58,12 +59,17 @@ type
     /// <summary>Zeilen des Rumpfs samt Doku-Kommentar darüber; -1 ohne Rumpf.</summary>
     BodyFirstLine: Integer;
     BodyLastLine: Integer;
+    /// <summary>Methode, Konstruktor oder Destruktor?</summary>
     function IsMethod: Boolean;
+    /// <summary>Methode mit Ergebnistyp?</summary>
     function IsFunction: Boolean;
+    /// <summary>Steht AName unter den Direktiven (ohne Beachtung der Groß-/Kleinschreibung)?</summary>
     function HasDirective(const AName: string): Boolean;
     /// <summary>virtual, dynamic, override oder abstract.</summary>
     function IsVirtual: Boolean;
+    /// <summary>Mit Direktive abstract?</summary>
     function IsAbstract: Boolean;
+    /// <summary>Feld in einer Gruppe mit mehreren Namen (FA, FB: Integer)?</summary>
     function IsFieldGroup: Boolean;
     /// <summary>begin … end des Rumpfs; nil ohne Rumpf oder ohne Block (asm).</summary>
     function BodyBlock: TSyntaxNode;
@@ -74,6 +80,7 @@ type
     Tree: TSyntaxTree;
     Text: string;
     Line: Integer;
+    /// <summary>Klasse auf Zeile ALine (ab 0) im Text AText mit seinem Baum ATree; ATree gehört dem Aufrufer.</summary>
     class function Create(ATree: TSyntaxTree; const AText: string; ALine: Integer): TClassSource; static;
   end;
 
@@ -148,8 +155,11 @@ type
     function Head(AIndex: Integer): string;
     /// <summary>Text der Zeilen AFirst..ALast samt Umbrüchen.</summary>
     function LinesText(AFirst, ALast: Integer): string;
+    /// <summary>Quelltext der Unit, aus dem gelesen wurde.</summary>
     property Text: string read FText;
+    /// <summary>Syntaxbaum von Text; gehört dem Aufrufer von TClassLayout.Read.</summary>
     property Tree: TSyntaxTree read FTree;
+    /// <summary>Zeilen von Text ohne Umbrüche.</summary>
     property Lines: TArray<string> read FLines;
   end;
 

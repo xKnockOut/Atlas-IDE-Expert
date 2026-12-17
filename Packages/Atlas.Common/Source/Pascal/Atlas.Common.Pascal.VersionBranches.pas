@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Pascal.VersionBranches;
-
-// Veraltete Versionszweige (#574): bedingte Zweige, deren Bedingung für alle unterstützten Delphi-Versionen denselben
-// Wert hat ({$IF CompilerVersion < 20} immer falsch, {$IFDEF UNICODE} immer wahr, {$IFDEF VER150} immer falsch).
-//
-// Ein Zweig ({$IF}, {$IFDEF}, {$IFNDEF} bis {$IFEND} oder {$ENDIF}, mit {$ELSEIF} und {$ELSE}) ist veraltet, wenn für
-// jede Compilerversion der unterstützten Versionen und jede Belegung der unbekannten Symbole darin derselbe Teil
-// gewählt wird. Symbole, die vom Compiler abhängen (VER…, UNICODE, CONDITIONALEXPRESSIONS), kennt der Auswerter je
-// Version; jedes andere Symbol (eigene, MSWINDOWS, DEBUG …) ist unbekannt und wird mit beiden Werten durchgespielt:
-// {$IF (CompilerVersion < 20) or Defined(MYLIB)} bleibt deshalb stehen, {$IF (CompilerVersion < 20) and
-// Defined(MYLIB)} ist immer falsch. Alles, was der Auswerter nicht kennt (Konstanten des Codes, Declared, {$IFOPT}),
-// macht den Zweig unbestimmt; er bleibt unangetastet. Mehr als cMaxUnknown unbekannte Symbole in einem Zweig auch.
-//
-// Auflösen: Die Direktiven und der nie gewählte Teil verschwinden, der gewählte Teil bleibt ohne Direktive stehen.
-// Steht eine Direktive allein in ihrer Zeile, geht die ganze Zeile mit. Verschachtelte Zweige im gewählten Teil
-// löst Replacement gleich mit auf, soweit auch sie veraltet sind.
+﻿/// <summary>Findet veraltete Versionszweige, deren Bedingung für alle unterstützten Delphi-Versionen gleich
+/// ausfällt.</summary>
+/// <remarks>
+/// Veraltete Versionszweige (#574): bedingte Zweige, deren Bedingung für alle unterstützten Delphi-Versionen denselben
+/// Wert hat ({$IF CompilerVersion &lt; 20} immer falsch, {$IFDEF UNICODE} immer wahr, {$IFDEF VER150} immer falsch).
+///
+/// Ein Zweig ({$IF}, {$IFDEF}, {$IFNDEF} bis {$IFEND} oder {$ENDIF}, mit {$ELSEIF} und {$ELSE}) ist veraltet, wenn für
+/// jede Compilerversion der unterstützten Versionen und jede Belegung der unbekannten Symbole darin derselbe Teil
+/// gewählt wird. Symbole, die vom Compiler abhängen (VER…, UNICODE, CONDITIONALEXPRESSIONS), kennt der Auswerter je
+/// Version; jedes andere Symbol (eigene, MSWINDOWS, DEBUG …) ist unbekannt und wird mit beiden Werten durchgespielt:
+/// {$IF (CompilerVersion &lt; 20) or Defined(MYLIB)} bleibt deshalb stehen, {$IF (CompilerVersion &lt; 20) and
+/// Defined(MYLIB)} ist immer falsch. Alles, was der Auswerter nicht kennt (Konstanten des Codes, Declared, {$IFOPT}),
+/// macht den Zweig unbestimmt; er bleibt unangetastet. Mehr als cMaxUnknown unbekannte Symbole in einem Zweig auch.
+///
+/// Auflösen: Die Direktiven und der nie gewählte Teil verschwinden, der gewählte Teil bleibt ohne Direktive stehen.
+/// Steht eine Direktive allein in ihrer Zeile, geht die ganze Zeile mit. Verschachtelte Zweige im gewählten Teil
+/// löst Replacement gleich mit auf, soweit auch sie veraltet sind.</remarks>
+unit Atlas.Common.Pascal.VersionBranches;
 
 interface
 

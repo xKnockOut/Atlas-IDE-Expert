@@ -1,16 +1,17 @@
-﻿unit Atlas.Common.Pascal.StringLiterals;
-
-// Klartext und String-Literal umwandeln (#312), z. B. für SQL, HTML, JSON
-// oder Meldungstexte:
-//   - ToLiteral: Klartext wird zum Pascal-Literal, Hochkommas verdoppelt,
-//     Steuerzeichen als #9 usw. Die Zeilen werden verkettet (Trenner nach
-//     stringLiteral.lineBreak) oder als mehrzeiliger String ''' geschrieben
-//     (ab Delphi 12, #109).
-//   - PlainText: ein (auch verkettetes) Literal wird zum reinen Text ohne
-//     Hochkommas, "+", sLineBreak und #13#10.
-//   - LiteralAt: Bereich des verketteten Literals unter dem Cursor.
-// Platzhalter wie :Nr oder %s bleiben unverändert. Dieselbe Zerlegung nutzen
-// später /multiline (#303) und /sql (#302).
+﻿/// <summary>Wandelt Klartext in ein Pascal-Literal um und zurück.</summary>
+/// <remarks>
+/// Klartext und String-Literal umwandeln (#312), z. B. für SQL, HTML, JSON
+/// oder Meldungstexte:
+///   - ToLiteral: Klartext wird zum Pascal-Literal, Hochkommas verdoppelt,
+///     Steuerzeichen als #9 usw. Die Zeilen werden verkettet (Trenner nach
+///     stringLiteral.lineBreak) oder als mehrzeiliger String ''' geschrieben
+///     (ab Delphi 12, #109).
+///   - PlainText: ein (auch verkettetes) Literal wird zum reinen Text ohne
+///     Hochkommas, "+", sLineBreak und #13#10.
+///   - LiteralAt: Bereich des verketteten Literals unter dem Cursor.
+/// Platzhalter wie :Nr oder %s bleiben unverändert. Dieselbe Zerlegung nutzen
+/// später /multiline (#303) und /sql (#302).</remarks>
+unit Atlas.Common.Pascal.StringLiterals;
 
 interface
 

@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Pascal.DirectiveNames;
-
-// Namen der Compiler-Direktiven und der Bezeichner für {$WARN} (#989): Grundlage
-// für Hover und Vervollständigung in Direktiven (Lsp.CompilerDirectives, #102)
-// und für die Prüfregel conditional-directive-unbalanced, die unbekannte Namen
-// meldet (wie E1030, vor Delphi 13 W1030). Die Listen enthalten alles, was Delphi 12 und 13 kennen,
-// auch Direktiven ohne Hovertext (C++-Ausgabe, PE-Kopf, Linux-Bibliotheken).
-//
-// Dazu die Direktiven nach Routinenköpfen (overload, virtual, stdcall …): Der
-// Parser erkennt sie daran, die Regel directive-typo (#1068) meldet andere
-// Wörter an ihrer Stelle (wie E2070).
-//
-// Kurzschalter aus einem Buchstaben ({$R+}, {$A8}, {$M 16384,1048576}) gelten
-// immer als bekannt, ebenso {$YD}; Delphi kennt fast jeden Buchstaben.
+﻿/// <summary>Namen der Compiler-Direktiven und der Bezeichner für {$WARN} für Hover, Vervollständigung und
+/// Prüfregeln.</summary>
+/// <remarks>
+/// Namen der Compiler-Direktiven und der Bezeichner für {$WARN} (#989): Grundlage
+/// für Hover und Vervollständigung in Direktiven (Lsp.CompilerDirectives, #102)
+/// und für die Prüfregel conditional-directive-unbalanced, die unbekannte Namen
+/// meldet (wie E1030, vor Delphi 13 W1030). Die Listen enthalten alles, was Delphi 12 und 13 kennen,
+/// auch Direktiven ohne Hovertext (C++-Ausgabe, PE-Kopf, Linux-Bibliotheken).
+///
+/// Dazu die Direktiven nach Routinenköpfen (overload, virtual, stdcall …): Der
+/// Parser erkennt sie daran, die Regel directive-typo (#1068) meldet andere
+/// Wörter an ihrer Stelle (wie E2070).
+///
+/// Kurzschalter aus einem Buchstaben ({$R+}, {$A8}, {$M 16384,1048576}) gelten
+/// immer als bekannt, ebenso {$YD}; Delphi kennt fast jeden Buchstaben.</remarks>
+unit Atlas.Common.Pascal.DirectiveNames;
 
 interface
 

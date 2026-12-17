@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Pascal.Preprocessor.Shared;
-
-// Gemeinsames von Atlas.Common.Pascal.Preprocessor und Atlas.Common.Pascal.Preprocessor.Run: Optionen und
-// Ergebnistypen (#3901, ohne Rückweg zur Fassade), Schalter mit
-// langem Namen und Eigenschaft der .dproj, die Provider für Declared und die Systemnamen und die Einstellungen
-// des $IF-Auswerters.
+﻿/// <summary>Optionen, Ergebnistypen und Hilfen, die der Präprozessor und sein Lauf gemeinsam brauchen.</summary>
+/// <remarks>
+/// Gemeinsames von Atlas.Common.Pascal.Preprocessor und Atlas.Common.Pascal.Preprocessor.Run: Optionen und
+/// Ergebnistypen (#3901, ohne Rückweg zur Fassade), Schalter mit
+/// langem Namen und Eigenschaft der .dproj, die Provider für Declared und die Systemnamen und die Einstellungen
+/// des $IF-Auswerters.</remarks>
+unit Atlas.Common.Pascal.Preprocessor.Shared;
 
 interface
 
@@ -41,6 +42,8 @@ type
     ResolveInclude: TIncludeResolver;
     Declared: TDeclaredFunc;
     MaxIncludeDepth: Integer;
+    /// <summary>Optionen ohne Symbole, Versionen, Konstanten, Datei, Resolver und Declared; Include-Tiefe höchstens
+    /// 16.</summary>
     class function Default: TPreprocessorOptions; static;
   end;
 
@@ -159,7 +162,9 @@ var
   DeclaredProvider: TDeclaredFunc;
   SystemNamesProvider: TDeclaredFunc;
 
+/// <summary>Provider aus TPascalPreprocessor.SetDeclaredProvider unter ProviderLock; nil ohne.</summary>
 function CurrentDeclaredProvider: TDeclaredFunc;
+/// <summary>Provider aus TPascalPreprocessor.SetSystemNamesProvider unter ProviderLock; nil ohne.</summary>
 function CurrentSystemNamesProvider: TDeclaredFunc;
 /// <summary>Siehe TPascalPreprocessor.PlatformOf.</summary>
 function PreprocessorPlatformOf(const ADefines: TArray<string>): string;

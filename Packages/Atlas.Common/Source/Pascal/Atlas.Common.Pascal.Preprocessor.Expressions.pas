@@ -1,16 +1,17 @@
-﻿unit Atlas.Common.Pascal.Preprocessor.Expressions;
-
-// Auswerter für $IF-Ausdrücke des Präprozessors (#847), Teil von
-// Atlas.Common.Pascal.Preprocessor: Defined, Declared,
-// CompilerVersion, RTLVersion, die booleschen Versionskonstanten RTLVersion111 …,
-// SizeOf/High/Low der Grundtypen aus der Zielplattform, Ord, Zahlen, Konstanten
-// aus den Einstellungen, Konstanten und SizeOf von Aufzählungen der Datei (#3133),
-// Vergleiche, and/or/xor/not und Klammern.
-// - Unbekannte Werte: Konstanten aus dem Code, Declared ohne Treffer und
-//   unbekannte Typen ergeben „unbekannt“.
-// - Jeder ausgewertete Teilausdruck mit Wert und Herkunft steht in Parts, für
-//   den Hover.
-// - Syntaxfehler lösen EPreprocessorExpression aus.
+﻿/// <summary>Auswerter für $IF-Ausdrücke des Präprozessors.</summary>
+/// <remarks>
+/// Auswerter für $IF-Ausdrücke des Präprozessors (#847), Teil von
+/// Atlas.Common.Pascal.Preprocessor: Defined, Declared,
+/// CompilerVersion, RTLVersion, die booleschen Versionskonstanten RTLVersion111 …,
+/// SizeOf/High/Low der Grundtypen aus der Zielplattform, Ord, Zahlen, Konstanten
+/// aus den Einstellungen, Konstanten und SizeOf von Aufzählungen der Datei (#3133),
+/// Vergleiche, and/or/xor/not und Klammern.
+/// - Unbekannte Werte: Konstanten aus dem Code, Declared ohne Treffer und
+///   unbekannte Typen ergeben „unbekannt“.
+/// - Jeder ausgewertete Teilausdruck mit Wert und Herkunft steht in Parts, für
+///   den Hover.
+/// - Syntaxfehler lösen EPreprocessorExpression aus.</remarks>
+unit Atlas.Common.Pascal.Preprocessor.Expressions;
 
 interface
 
@@ -26,9 +27,13 @@ type
   TEvalValue = record
     Known: Boolean;
     Number: Double;
+    /// <summary>Bekannter Wert ANumber.</summary>
     class function Make(ANumber: Double): TEvalValue; static;
+    /// <summary>Unbekannter Wert (Number 0).</summary>
     class function Unknown: TEvalValue; static;
+    /// <summary>Bekannt und ungleich 0?</summary>
     function IsTrue: Boolean;
+    /// <summary>Bekannt und gleich 0?</summary>
     function IsFalse: Boolean;
   end;
 
@@ -71,8 +76,12 @@ type
     FX64: Boolean;
     /// <summary>Größe eines Typs, die von der Plattform abhängt; AKnown: Der Typ gehört dazu.</summary>
     function PlatformSize(const AName: string; out AKnown: Boolean): Integer;
+    /// <summary>Größe von LongInt und LongWord: 8 auf 64-Bit-POSIX, sonst 4; 0 ohne bekannte Zeigergröße.</summary>
     function LongSize: Integer;
+    /// <summary>Größe von Extended: 10 auf Win32, 8 auf Win64 und ARM, 16 auf anderen x64-Plattformen; 0 =
+    /// unbekannt.</summary>
     function ExtendedSize: Integer;
+    /// <summary>Größe von Variant: 24 bei 8-Byte-Zeigern, 16 bei 4-Byte-Zeigern; 0 = unbekannt.</summary>
     function VariantSize: Integer;
   public
     /// <summary>Zeigergröße und Plattform aus den vordefinierten Symbolen (Schlüssel in Großbuchstaben).</summary>
@@ -93,38 +102,66 @@ type
     FDefines: TDictionary<string, Boolean>;
     FParts: TList<TConditionPart>;
     FTypes: TTargetTypes;
+    /// <summary>Aktuelles Token ohne weiterzugehen; am Ende eines der Art Unknown.</summary>
     function Peek: TPascalToken;
+    /// <summary>Alle Token gelesen?</summary>
     function AtEnd: Boolean;
+    /// <summary>Aktuelles Token, danach weiter; am Ende EPreprocessorExpression.</summary>
     function Next: TPascalToken;
+    /// <summary>Erwartet das Symbol ASymbol und geht weiter; sonst EPreprocessorExpression.</summary>
     procedure Expect(const ASymbol: string);
+    /// <summary>Ist das aktuelle Token das Wort AWord (Schlüsselwort oder Bezeichner, ohne Beachtung der
+    /// Groß-/Kleinschreibung)?</summary>
     function IsWord(const AWord: string): Boolean;
+    /// <summary>or und xor; ein sicher wahrer Teil macht or wahr, auch neben einem unbekannten.</summary>
     function ParseOr: TEvalValue;
+    /// <summary>and; ein sicher falscher Teil macht and falsch, auch neben einem unbekannten.</summary>
     function ParseAnd: TEvalValue;
+    /// <summary>Ein Vergleich (= &lt;&gt; &lt; &gt; &lt;= &gt;=) zweier Summen; unbekannt, wenn eine Seite unbekannt
+    /// ist.</summary>
     function ParseComparison: TEvalValue;
+    /// <summary>+ und -; unbekannt, sobald ein Teil unbekannt ist.</summary>
     function ParseAdditive: TEvalValue;
+    /// <summary>*, div und mod; Teilen durch 0 löst EPreprocessorExpression aus.</summary>
     function ParseMultiplicative: TEvalValue;
+    /// <summary>not und Minus vor einem Operanden.</summary>
     function ParseUnary: TEvalValue;
+    /// <summary>Klammer, Zahl, True, False oder Name.</summary>
     function ParsePrimary: TEvalValue;
     /// <summary>Name, Funktion oder Konstante.</summary>
     function ParseNamed: TEvalValue;
+    /// <summary>Wertet Defined, Declared, SizeOf, High, Low und Ord mit Argument aus; False bei anderen
+    /// Namen.</summary>
     function ParseFunction(const AName: string; out AValue: TEvalValue): Boolean;
+    /// <summary>SizeOf(Typ) aus der Zielplattform oder den Aufzählungen der Datei; unbekannt, wenn keines den Typ
+    /// kennt.</summary>
     function ParseSizeOf: TEvalValue;
     /// <summary>High(Typ) bzw. Low(Typ).</summary>
     function ParseRange(const AName: string): TEvalValue;
+    /// <summary>Ord(…) eines Zeichenliterals oder eines Ausdrucks.</summary>
     function ParseOrd: TEvalValue;
     /// <summary>"(Name)" als Argument einer Funktion.</summary>
     function ReadArgument: string;
+    /// <summary>Liest einen Namen, auch qualifiziert (System.SysUtils); ohne Namen EPreprocessorExpression.</summary>
     function ReadName: string;
+    /// <summary>Merkt einen Teilwert mit Text, Wert und Herkunft für Parts.</summary>
     procedure AddPart(const AText, AValue, AOrigin: string);
     /// <summary>CompilerVersion, RTLVersion, RTLVersion111 … und Konstanten aus den Einstellungen; False für
     /// andere Namen.</summary>
     function KnownConstant(const AName: string; out AValue: TEvalValue): Boolean;
     /// <summary>Konstante aus den Einstellungen.</summary>
     function SettingsConstant(const AName: string; out AValue: TEvalValue): Boolean;
+    /// <summary>Konstante AName der Datei vor der Direktive (FileConstants); False, wenn unbekannt.</summary>
     function FileConstant(const AName: string; out AValue: TEvalValue): Boolean;
+    /// <summary>Declared(AName): System-Konstanten, Versionskonstanten, Konstanten der Einstellungen, eingebaute Namen
+    /// von System, sonst der Index; ohne Treffer unbekannt. AOrigin nennt die Herkunft.</summary>
     function Declared(const AName: string; out AOrigin: string): TEvalValue;
+    /// <summary>RTLVersion111 … als Wahrheitswert nach der eingestellten Compilerversion; False für andere Namen,
+    /// unbekannt ohne Version.</summary>
     function VersionConstant(const AName: string; out AValue: TEvalValue): Boolean;
   public
+    /// <summary>Auswerter mit den Einstellungen ASettings und den Symbolen ADefines (Schlüssel groß; gehören dem
+    /// Aufrufer).</summary>
     constructor Create(const ASettings: TExpressionSettings; ADefines: TDictionary<string, Boolean>);
     destructor Destroy; override;
     /// <summary>Wert von AExpression; löst EPreprocessorExpression bei Syntaxfehlern aus.</summary>

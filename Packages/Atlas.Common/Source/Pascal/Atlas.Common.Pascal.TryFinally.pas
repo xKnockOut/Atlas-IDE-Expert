@@ -1,13 +1,14 @@
-﻿unit Atlas.Common.Pascal.TryFinally;
-
-// "try/finally ergänzen" nach "X := T.Create(...);" mit passendem X.Free (#42);
-// bei "Result := T.Create(...)" stattdessen try/except, das Result nur im
-// Fehlerfall freigibt (das Objekt wird ja zurückgegeben). Die Entscheidung
-// trifft der Syntaxbaum: nur lokale Variablen (auch "var X := …"), keine
-// Felder und kein Self.F; der Aufruf darf über mehrere Zeilen gehen. Der
-// try-Block schließt die folgenden Anweisungen bis zum Blockende ein, bei
-// einer Auswahl bis zu deren Ende; steht dort schon "X.Free;", wandert es
-// ins finally. Einrückung nach dem Formatstil (#43).
+﻿/// <summary>Ergänzt nach einer Erzeugung try/finally mit Freigabe, bei Result try/except.</summary>
+/// <remarks>
+/// "try/finally ergänzen" nach "X := T.Create(...);" mit passendem X.Free (#42);
+/// bei "Result := T.Create(...)" stattdessen try/except, das Result nur im
+/// Fehlerfall freigibt (das Objekt wird ja zurückgegeben). Die Entscheidung
+/// trifft der Syntaxbaum: nur lokale Variablen (auch "var X := …"), keine
+/// Felder und kein Self.F; der Aufruf darf über mehrere Zeilen gehen. Der
+/// try-Block schließt die folgenden Anweisungen bis zum Blockende ein, bei
+/// einer Auswahl bis zu deren Ende; steht dort schon "X.Free;", wandert es
+/// ins finally. Einrückung nach dem Formatstil (#43).</remarks>
+unit Atlas.Common.Pascal.TryFinally;
 
 interface
 

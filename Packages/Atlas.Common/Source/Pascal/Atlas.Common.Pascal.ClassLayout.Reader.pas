@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Pascal.ClassLayout.Reader;
-
-// Klassendeklaration lesen, Teil von Atlas.Common.Pascal.ClassLayout (TClassLayout.Read): Kopf (Name,
-// Typparameter, Vorfahrenliste, Zeilen, Einrückung), Mitglieder mit Art, Sichtbarkeit, Direktiven, Typ,
-// Parametern und Zeilen samt Doku-Kommentar und Attributen, Abschnitte und die Rümpfe in der implementation.
+﻿/// <summary>Liest eine Klassendeklaration samt Mitgliedern, Abschnitten und Rümpfen in TClassLayoutData.</summary>
+/// <remarks>
+/// Klassendeklaration lesen, Teil von Atlas.Common.Pascal.ClassLayout (TClassLayout.Read): Kopf (Name,
+/// Typparameter, Vorfahrenliste, Zeilen, Einrückung), Mitglieder mit Art, Sichtbarkeit, Direktiven, Typ,
+/// Parametern und Zeilen samt Doku-Kommentar und Attributen, Abschnitte und die Rümpfe in der implementation.</remarks>
+unit Atlas.Common.Pascal.ClassLayout.Reader;
 
 interface
 
@@ -22,38 +23,79 @@ type
     FSection: TClassSection;
     /// <summary>Zeile des ersten Attributs vor dem nächsten Mitglied; -1 ohne.</summary>
     FPending: Integer;
+    /// <summary>Quelltext von ANode.</summary>
     function NodeText(ANode: TSyntaxNode): string;
+    /// <summary>Quelltext von ANode, Leerraum zu je einem Leerzeichen zusammengefasst.</summary>
     function CollapsedText(ANode: TSyntaxNode): string;
+    /// <summary>Text eines Knotens ohne das erste und letzte Zeichen (Klammern), Leerraum zusammengefasst.</summary>
     function InnerText(ANode: TSyntaxNode): string;
+    /// <summary>Erste Zeile des ///-Blocks direkt über Zeile ALine; -1 ohne.</summary>
     function DocStart(ALine: Integer): Integer;
+    /// <summary>Erstes und letztes Token von AFirstOffset bis vor ALastOffset; False ohne Token dazwischen.</summary>
     function TokenRange(AFirstOffset, ALastOffset: Integer; out AFirst, ALast: Integer): Boolean;
+    /// <summary>Steht direkt vor AOffset (ohne Kommentare) das Schlüsselwort class?</summary>
     function AfterClass(AOffset: Integer): Boolean;
+    /// <summary>Erstes der Attribute, die als Geschwister direkt vor der Deklaration stehen; nil ohne.</summary>
     function FirstAttribute: TSyntaxNode;
+    /// <summary>Liegt die Klassendeklaration im interface-Teil?</summary>
     function IsInInterface: Boolean;
+    /// <summary>Liest die Vorfahrenliste als Texte nach Ancestors.</summary>
     procedure ReadAncestors;
+    /// <summary>Klammern der Vorfahrenliste und Stelle hinter class [abstract|sealed].</summary>
     procedure ReadHeritage;
+    /// <summary>Liest Kopf- und Endzeile, erste Zeile samt Attributen und Doku, Einrückung, Lage, generische Parameter
+    /// und Vorfahren.</summary>
     procedure ReadHeader;
+    /// <summary>Mitglied der Art AKind zu ANode mit Namen AName in der aktuellen Sichtbarkeit; Zeilen samt Attributen
+    /// und Doku darüber, noch ohne Rumpf.</summary>
     function NewMember(AKind: TClassMemberKind; ANode: TSyntaxNode; const AName: string): TClassMember;
+    /// <summary>Hängt AMember an die Mitglieder und an den aktuellen Abschnitt.</summary>
     procedure Add(const AMember: TClassMember);
+    /// <summary>Schließt den bisherigen Abschnitt ab (wenn er Kopf oder Mitglieder hat) und beginnt einen neuen mit der
+    /// Sichtbarkeit von AChild.</summary>
     procedure StartSection(AChild: TSyntaxNode);
+    /// <summary>Je Name des Felds AChild ein Mitglied mit Typ und Gruppe.</summary>
     procedure ReadField(AChild: TSyntaxNode);
+    /// <summary>Je Name von AInner ein Feld bzw. bei AIsClass eine Klassenvariable, mit Typ und Gruppe.</summary>
     procedure ReadVarDecl(AInner: TSyntaxNode; AIsClass: Boolean);
+    /// <summary>class var bzw. var-Abschnitt in der Klasse: je Name ein Mitglied.</summary>
     procedure ReadVarSection(AChild: TSyntaxNode);
+    /// <summary>Typen der Parameter in Reihenfolge, je Name einer Gruppe einer, in Großschreibung; '' ohne Typ.
+    /// </summary>
     function ParameterTypes(AParameters: TSyntaxNode): TArray<string>;
+    /// <summary>Ergebnistyp und Direktiven einer Routine.</summary>
     procedure ReadRoutineParts(var AMember: TClassMember; AChild: TSyntaxNode);
+    /// <summary>Methode, Konstruktor oder Destruktor aus dem Kopf AChild mit Parametern, Ergebnis und Direktiven;
+    /// Methodenzuordnungen (= MyBar) bleiben weg.</summary>
     procedure ReadRoutine(AChild: TSyntaxNode);
+    /// <summary>Liest read, write, index, stored und default der Property zwischen den Token AFirst und ALast in
+    /// AMember.</summary>
     procedure ReadSpecifiers(var AMember: TClassMember; AFirst, ALast: Integer);
+    /// <summary>Property mit Typ, Parametern und Spezifizierern; ohne Typ eine Neudeklaration.</summary>
     procedure ReadProperty(AChild: TSyntaxNode);
+    /// <summary>Ordnet ein Kind der Klasse ein: Abschnitt, Attribut (für das nächste Mitglied), Feld, var-Abschnitt,
+    /// Methode, Property oder sonstiges Mitglied.</summary>
     procedure ReadChild(AChild: TSyntaxNode);
+    /// <summary>Liest alle Mitglieder und Abschnitte der Klasse; vor dem ersten Sichtbarkeitswort gilt
+    /// public.</summary>
     procedure ReadMembers;
+    /// <summary>Routinen der Datei, deren Name APrefix.Methode lautet.</summary>
     function Routines(const APrefix: string): TArray<TSyntaxNode>;
+    /// <summary>Braucht das Mitglied AIndex einen Rumpf (Methode oder Routinenkopf)?</summary>
     function NeedsBody(AIndex: Integer): Boolean;
+    /// <summary>Gibt es eine weitere Methode gleichen Namens?</summary>
     function IsOverloaded(AIndex: Integer): Boolean;
+    /// <summary>Parametertypen im Kopf eines Rumpfs.</summary>
     function BodyTypes(ARoutine: TSyntaxNode): TArray<string>;
+    /// <summary>Merkt ARoutine als Rumpf von AIndex mit Zeilen samt Doku darüber.</summary>
     procedure SetBody(AIndex: Integer; ARoutine: TSyntaxNode);
+    /// <summary>Rumpf des Mitglieds AIndex unter ARoutines; überladene Methoden über die Parametertypen.</summary>
     procedure FindBody(AIndex: Integer; const APrefix: string; const ARoutines: TArray<TSyntaxNode>);
+    /// <summary>Sucht die Rümpfe aller Methoden im implementation-Teil (Präfix mit umschließendem Typ bei
+    /// verschachtelten Klassen).</summary>
     procedure FindBodies;
   public
+    /// <summary>Füllt ALayout aus dessen Baum und Text: Kopf, Mitglieder, Abschnitte und Rümpfe.</summary>
     class procedure Run(ALayout: TClassLayoutData); static;
   end;
 
@@ -79,7 +121,6 @@ begin
   Result := TTextLines.CollapseSpace(NodeText(ANode));
 end;
 
-/// <summary>Text eines Knotens ohne das erste und letzte Zeichen (Klammern), Leerraum zusammengefasst.</summary>
 function TClassLayoutReader.InnerText(ANode: TSyntaxNode): string;
 var
   mText: string;
@@ -129,7 +170,6 @@ begin
   Result := (mIndex >= 0) and FTokens[mIndex].IsKeyword('class');
 end;
 
-/// <summary>Erstes der Attribute, die als Geschwister direkt vor der Deklaration stehen; nil ohne.</summary>
 function TClassLayoutReader.FirstAttribute: TSyntaxNode;
 var
   mParent: TSyntaxNode;
@@ -186,7 +226,6 @@ begin
   end;
 end;
 
-/// <summary>Klammern der Vorfahrenliste und Stelle hinter class [abstract|sealed].</summary>
 procedure TClassLayoutReader.ReadHeritage;
 var
   mFirst, mLast, mIndex, mClose: Integer;
@@ -454,7 +493,6 @@ begin
   end;
 end;
 
-/// <summary>class var bzw. var-Abschnitt in der Klasse: je Name ein Mitglied.</summary>
 procedure TClassLayoutReader.ReadVarSection(AChild: TSyntaxNode);
 var
   mIndex: Integer;
@@ -470,8 +508,6 @@ begin
   end;
 end;
 
-/// <summary>Typen der Parameter in Reihenfolge, je Name einer Gruppe einer, in Großschreibung; '' ohne Typ.
-/// </summary>
 function TClassLayoutReader.ParameterTypes(AParameters: TSyntaxNode): TArray<string>;
 var
   mIndex, mCount: Integer;
@@ -499,7 +535,6 @@ begin
   end;
 end;
 
-/// <summary>Ergebnistyp und Direktiven einer Routine.</summary>
 procedure TClassLayoutReader.ReadRoutineParts(var AMember: TClassMember; AChild: TSyntaxNode);
 var
   mIndex: Integer;
@@ -636,7 +671,6 @@ begin
   FLayout.Sections := FLayout.Sections + [FSection];
 end;
 
-/// <summary>Routinen der Datei, deren Name APrefix.Methode lautet.</summary>
 function TClassLayoutReader.Routines(const APrefix: string): TArray<TSyntaxNode>;
 var
   mFound: TArray<TSyntaxNode>;
@@ -678,7 +712,6 @@ begin
   end;
 end;
 
-/// <summary>Parametertypen im Kopf eines Rumpfs.</summary>
 function TClassLayoutReader.BodyTypes(ARoutine: TSyntaxNode): TArray<string>;
 var
   mHeader, mParameters: TSyntaxNode;
@@ -710,7 +743,6 @@ begin
   FLayout.Members[AIndex].BodyLastLine := ARoutine.EndPos.Line;
 end;
 
-/// <summary>Rumpf des Mitglieds AIndex unter ARoutines; überladene Methoden über die Parametertypen.</summary>
 procedure TClassLayoutReader.FindBody(AIndex: Integer; const APrefix: string; const ARoutines: TArray<TSyntaxNode>);
 var
   mOverloaded: Boolean;

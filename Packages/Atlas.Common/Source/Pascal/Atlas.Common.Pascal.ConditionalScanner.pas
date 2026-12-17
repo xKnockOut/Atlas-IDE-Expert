@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Pascal.ConditionalScanner;
-
-// Bedingte Symbole einer Datei samt ihrer Include-Dateien (#572): Abfragen ({$IFDEF X}, {$IFNDEF X},
-// Defined(X) in {$IF} und {$ELSEIF}) und Definitionen ({$DEFINE X}, {$UNDEF X}), je mit Datei und Bereich des
-// Namens. Der Scanner liest nur die Direktiven, ohne Bedingungen auszuwerten: Ein {$DEFINE} in einem inaktiven
-// Zweig zählt als Definition, damit ein Symbol nie zu Unrecht als unbekannt gilt. Include-Dateien ({$I Name})
-// findet der Aufrufer über TIncludeResolver; jede Datei wird je Lauf einmal gelesen. Was sich nicht lesen lässt,
-// steht in Missing.
-//
-// Die Zerlegung einer einzelnen Direktive (Name der Direktive, Symbole darin, ihre Stellen im Text) steht in
-// Split und dient auch dem Hover über Symbole (#102, Lsp.ConditionalSymbols).
+﻿/// <summary>Sammelt die Abfragen und Definitionen bedingter Symbole einer Datei samt Include-Dateien, ohne Bedingungen
+/// auszuwerten.</summary>
+/// <remarks>
+/// Bedingte Symbole einer Datei samt ihrer Include-Dateien (#572): Abfragen ({$IFDEF X}, {$IFNDEF X},
+/// Defined(X) in {$IF} und {$ELSEIF}) und Definitionen ({$DEFINE X}, {$UNDEF X}), je mit Datei und Bereich des
+/// Namens. Der Scanner liest nur die Direktiven, ohne Bedingungen auszuwerten: Ein {$DEFINE} in einem inaktiven
+/// Zweig zählt als Definition, damit ein Symbol nie zu Unrecht als unbekannt gilt. Include-Dateien ({$I Name})
+/// findet der Aufrufer über TIncludeResolver; jede Datei wird je Lauf einmal gelesen. Was sich nicht lesen lässt,
+/// steht in Missing.
+///
+/// Die Zerlegung einer einzelnen Direktive (Name der Direktive, Symbole darin, ihre Stellen im Text) steht in
+/// Split und dient auch dem Hover über Symbole (#102, Lsp.ConditionalSymbols).</remarks>
+unit Atlas.Common.Pascal.ConditionalScanner;
 
 interface
 
