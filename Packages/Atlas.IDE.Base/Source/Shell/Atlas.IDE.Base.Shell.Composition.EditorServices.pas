@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.EditorServices;
-
-// Haken des CodeInsight-Managers für die Editor-Funktionen (#2935): Zu Serverprozess und Ordnerbeobachter aus
-// Composition.HostAdapters kommen die Probleme (#398) und die Code-Metriken (#66), die der Manager mit der Sitzung
-// führt, und die Dienste, die er über die Registry anbietet: Probleme an einer Stelle (IAtlasProblemsAt) und der
-// Sprung zur Definition (IAtlasDefinitionJump). Die Editor-Features selbst findet der Manager über
-// IAtlasEditorFeatureSource (Modul Atlas.IDE.Editor).
+﻿/// <summary>Haken des Code Insight-Managers für die Editor-Funktionen (#2935).</summary>
+/// <remarks>
+/// Haken des CodeInsight-Managers für die Editor-Funktionen (#2935): Zu Serverprozess und Ordnerbeobachter aus
+/// Composition.HostAdapters kommen die Probleme (#398) und die Code-Metriken (#66), die der Manager mit der Sitzung
+/// führt, und die Dienste, die er über die Registry anbietet: Probleme an einer Stelle (IAtlasProblemsAt) und der
+/// Sprung zur Definition (IAtlasDefinitionJump). Die Editor-Features selbst findet der Manager über
+/// IAtlasEditorFeatureSource (Modul Atlas.IDE.Editor).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.EditorServices;
 
 interface
 

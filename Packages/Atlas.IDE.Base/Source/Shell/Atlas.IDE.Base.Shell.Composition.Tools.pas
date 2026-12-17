@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Tools;
-
-// Werkzeuge mit eigenem Fenster oder Menü: Hauptmenü Atlas (#227), Einrichtung mit Prüfliste (#625),
-// Diagnosemodus (#479), Tastenkürzel-Übersicht (#520), gemeinsame Zählung je Befehl (#600, #757),
-// Tastenkürzel-Tipps (#600), Update-Prüfung (#495), Änderungsprotokoll über mehrere Dateien (#721) und
-// „Symbol umbenennen…“ (#397); Untermenü Atlas in der Projektverwaltung (#1817).
+﻿/// <summary>Teil der Kompositionswurzel für Werkzeuge mit eigenem Fenster oder Menü (#227, #625, #479, #520).</summary>
+/// <remarks>
+/// Werkzeuge mit eigenem Fenster oder Menü: Hauptmenü Atlas (#227), Einrichtung mit Prüfliste (#625),
+/// Diagnosemodus (#479), Tastenkürzel-Übersicht (#520), gemeinsame Zählung je Befehl (#600, #757),
+/// Tastenkürzel-Tipps (#600), Update-Prüfung (#495), Änderungsprotokoll über mehrere Dateien (#721) und
+/// „Symbol umbenennen…“ (#397); Untermenü Atlas in der Projektverwaltung (#1817).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Tools;
 
 interface
 
@@ -34,13 +35,18 @@ function ShortcutTips: TAtlasIdeShortcutTips;
 function Updates: TAtlasIdeUpdates;
 /// <summary>„Symbol umbenennen…“ (#397) aus Menü und Palette.</summary>
 procedure RenameSymbol;
+/// <summary>Hauptmenü „Atlas“ (#227) anlegen und seine Haken setzen.</summary>
 procedure StartMainMenu;
+/// <summary>Hauptmenü „Atlas“ (#227) freigeben.</summary>
 procedure StopMainMenu;
+/// <summary>Läuft das Hauptmenü „Atlas“ (#227)?</summary>
 function MainMenuStarted: Boolean;
 /// <summary>Untermenü Atlas im Kontextmenü der Projektverwaltung (#1817); „Mit Atlas prüfen“ geht an das Fenster
 /// „Atlas-Prüfung“.</summary>
 procedure StartProjectMenu;
+/// <summary>Untermenü Atlas im Kontextmenü der Projektverwaltung (#1817) lösen.</summary>
 procedure StopProjectMenu;
+/// <summary>Ist das Untermenü Atlas der Projektverwaltung (#1817) angelegt?</summary>
 function ProjectMenuStarted: Boolean;
 /// <summary>Befehl an den Server mit Antwort im Hintergrund, nebenläufig zum einen Hintergrundbefehl (#1455): Fenster,
 /// die regelmäßig nachfragen (Unit-Beziehungen, Hotspots), und „Ganze Liste“ der Einrichtung (#2993); False ohne
@@ -49,27 +55,45 @@ function RunParallelCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: 
   const ADone: TProc<string>): Boolean;
 /// <summary>Einrichtung mit Prüfliste (#625); Zustand des Servers über den Manager und das Statusfeld.</summary>
 procedure StartSetup;
+/// <summary>Einrichtung (#625) freigeben.</summary>
 procedure StopSetup;
+/// <summary>Läuft die Einrichtung (#625)?</summary>
 function SetupStarted: Boolean;
+/// <summary>Diagnosemodus (#479) am Statusfeld anlegen.</summary>
 procedure StartDiagnosticMode;
+/// <summary>Diagnosemodus (#479) und seinen Host freigeben.</summary>
 procedure StopDiagnosticMode;
+/// <summary>Läuft der Diagnosemodus (#479)?</summary>
 function DiagnosticModeStarted: Boolean;
+/// <summary>Tastenkürzel-Übersicht (#520) anlegen.</summary>
 procedure StartKeyMap;
+/// <summary>Tastenkürzel-Übersicht (#520) freigeben.</summary>
 procedure StopKeyMap;
+/// <summary>Läuft die Tastenkürzel-Übersicht (#520)?</summary>
 function KeyMapStarted: Boolean;
+/// <summary>Zählung je Befehl (#600, #757) anlegen; nach dem Zurücksetzen erfahren es auch die Module.</summary>
 procedure StartCommandUsage;
+/// <summary>Zählung je Befehl (#600, #757) freigeben.</summary>
 procedure StopCommandUsage;
+/// <summary>Läuft die Zählung je Befehl (#600, #757)?</summary>
 function CommandUsageStarted: Boolean;
+/// <summary>Tastenkürzel-Tipps (#600) über der Zählung je Befehl anlegen; braucht StartCommandUsage.</summary>
 procedure StartShortcutTips;
+/// <summary>Tastenkürzel-Tipps (#600) freigeben.</summary>
 procedure StopShortcutTips;
+/// <summary>Laufen die Tastenkürzel-Tipps (#600)?</summary>
 function ShortcutTipsStarted: Boolean;
 /// <summary>Tipps zählen auch für „Atlas entdecken“ (#757), solange die Karte und die Zählung an sind.</summary>
 procedure ApplyShortcutTipsCounting;
+/// <summary>Updates anlegen und starten; zeigt die Zeile „Version“ im Statusfeld (#754).</summary>
 procedure StartUpdates;
+/// <summary>Updates freigeben.</summary>
 procedure StopUpdates;
+/// <summary>Laufen die Updates?</summary>
 function UpdatesStarted: Boolean;
 /// <summary>Änderungsprotokoll (#721) mit Ziel und Sicherung aus dem Kern.</summary>
 procedure StartUndo;
+/// <summary>Läuft das Änderungsprotokoll (#721)?</summary>
 function UndoStarted: Boolean;
 
 implementation

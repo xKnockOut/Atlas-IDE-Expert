@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Shell.Session.Queries;
-
-// Fragen des Code Insight-Managers an den Editor: Welche Code Insight löst eine Taste aus (Vervollständigung nach
-// ".", Parameterhilfe nach "(", XMLDoc-Tags nach "<" in ///-Zeilen #435, Mengen nach "[" #448, try…finally nach ";"
-// #489, Mitglieder nach "{" in Wertdarstellungen #854, Feldnamen nach ' in FieldByName #461)? Dazu Symbolhinweis
-// (GetHintText, mit Wert im angehaltenen Debugger #891) und Gehe zu Definition für die Cursorposition.
+﻿/// <summary>Fragen des Code Insight-Managers an den Editor: welche Code Insight eine Taste auslöst und was an einer
+/// Stelle steht.</summary>
+/// <remarks>
+/// Fragen des Code Insight-Managers an den Editor: Welche Code Insight löst eine Taste aus (Vervollständigung nach
+/// ".", Parameterhilfe nach "(", XMLDoc-Tags nach "&lt;" in ///-Zeilen #435, Mengen nach "[" #448, try…finally nach ";"
+/// #489, Mitglieder nach "{" in Wertdarstellungen #854, Feldnamen nach ' in FieldByName #461)? Dazu Symbolhinweis
+/// (GetHintText, mit Wert im angehaltenen Debugger #891) und Gehe zu Definition für die Cursorposition.</remarks>
+unit Atlas.IDE.Base.Shell.Session.Queries;
 
 interface
 

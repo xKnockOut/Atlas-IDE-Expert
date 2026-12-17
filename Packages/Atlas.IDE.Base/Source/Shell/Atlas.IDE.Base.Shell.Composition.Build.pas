@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Build;
-
-// Compile-Ereignisse (#527) mit den Compilermeldungen an den Server (#528), Bewertung eines Builds (#530) an die
-// Benachrichtigungszentrale (#601), Prüfung beim Speichern (#548), Projekt-Zusammenfassungen (#592) und
-// Code-Metriken, TODOs und Baseline nach einem Build (#66, #68, #97, #758) sowie der Metrikbericht (#66).
+﻿/// <summary>Teil der Kompositionswurzel für Compile-Ereignisse (#527), Bewertung eines Builds (#530) und Prüfung beim
+/// Speichern.</summary>
+/// <remarks>
+/// Compile-Ereignisse (#527) mit den Compilermeldungen an den Server (#528), Bewertung eines Builds (#530) an die
+/// Benachrichtigungszentrale (#601), Prüfung beim Speichern (#548), Projekt-Zusammenfassungen (#592) und
+/// Code-Metriken, TODOs und Baseline nach einem Build (#66, #68, #97, #758) sowie der Metrikbericht (#66).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Build;
 
 interface
 
@@ -18,13 +20,20 @@ function CheckOnSave: TAtlasIdeCheckOnSave;
 procedure RegisterCompileEvents;
 /// <summary>Bewertung abmelden, Compile-Ereignisse und letzte Meldungen freigeben.</summary>
 procedure UnregisterCompileEvents;
+/// <summary>Sind die Compile-Ereignisse angemeldet (nach RegisterCompileEvents)?</summary>
 function CompileStarted: Boolean;
+/// <summary>Prüfung beim Speichern (#548) mit den Tasten AKeys an den Compile-Ereignissen anlegen; braucht
+/// RegisterCompileEvents.</summary>
 procedure StartCheckOnSave(const AKeys: TAtlasCheckOnSaveKeys);
+/// <summary>Prüfung beim Speichern (#548) freigeben.</summary>
 procedure StopCheckOnSave;
+/// <summary>Läuft die Prüfung beim Speichern (#548)?</summary>
 function CheckOnSaveStarted: Boolean;
 /// <summary>Projekt-Zusammenfassungen (#592, #1455): schreibt Base, auch ohne Willkommensseite.</summary>
 procedure StartProjectSummaries;
+/// <summary>Projekt-Zusammenfassungen (#592) freigeben.</summary>
 procedure StopProjectSummaries;
+/// <summary>Laufen die Projekt-Zusammenfassungen (#592)?</summary>
 function ProjectSummariesStarted: Boolean;
 /// <summary>Metrikbericht des aktiven Projekts (#66): Markdown vom Server (startet ihn bei Bedarf) im
 /// Hintergrund, gespeichert unter %LOCALAPPDATA%\Atlas\Berichte und im Editor geöffnet.</summary>

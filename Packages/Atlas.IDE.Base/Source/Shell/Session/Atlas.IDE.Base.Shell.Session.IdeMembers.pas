@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Base.Shell.Session.IdeMembers;
-
-// Sammelt für atlas/ideMembers die Mitglieder der Typen in Units ohne Quelltext (Hauptthread, auf Nachfrage des
-// Servers nach dem Index). Quelle ist die RTTI der geladenen Packages außerhalb der Installation: bei Klassen
-// Vorfahr, Interfaces, Felder, Properties (auch Array-Properties) und Methoden mit Parametern, sichtbar ab
-// protected; bei Interfaces und Records ebenso, bei Aufzählungen die Werte. Was die RTTI nicht kennt, fehlt:
-// Methoden ohne erweiterte RTTI ({$RTTI EXPLICIT METHODS([])}), Vorgabewerte von Parametern, private Mitglieder.
+﻿/// <summary>Sammelt für atlas/ideMembers die Mitglieder der Typen in Units ohne Quelltext über die RTTI.</summary>
+/// <remarks>
+/// Sammelt für atlas/ideMembers die Mitglieder der Typen in Units ohne Quelltext (Hauptthread, auf Nachfrage des
+/// Servers nach dem Index). Quelle ist die RTTI der geladenen Packages außerhalb der Installation: bei Klassen
+/// Vorfahr, Interfaces, Felder, Properties (auch Array-Properties) und Methoden mit Parametern, sichtbar ab
+/// protected; bei Interfaces und Records ebenso, bei Aufzählungen die Werte. Was die RTTI nicht kennt, fehlt:
+/// Methoden ohne erweiterte RTTI ({$RTTI EXPLICIT METHODS([])}), Vorgabewerte von Parametern, private Mitglieder.
+/// </remarks>
+unit Atlas.IDE.Base.Shell.Session.IdeMembers;
 
 interface
 
@@ -15,6 +17,8 @@ uses
 type
   TAtlasIdeMemberCollector = class
   private
+    /// <summary>Unit, Name, Art und je nach Art Werte, Vorfahr, Interfaces und Mitglieder von AType in ADetail; False
+    /// ohne Art oder gültigen Namen.</summary>
     class function Detail(AType: TRttiType; const AUnit: string; out ADetail: TAtlasIdeTypeDetail): Boolean;
       static;
   public

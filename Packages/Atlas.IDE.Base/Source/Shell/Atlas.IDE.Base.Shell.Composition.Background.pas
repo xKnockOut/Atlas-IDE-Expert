@@ -1,35 +1,57 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Background;
-
-// Teile ohne eigenes Fenster, die im Hintergrund beobachten: Einfrier-Wächter (#501), Neuladen extern geänderter
-// Dateien (#536) mit Prüfung nach dem Speichern (#548), offene Formulare an den Server (#402), uses nachziehen nach
-// dem Umbenennen einer Unit (#512), Hinweis „Prüfregeln sind aus“ (#1454) und die Dateiwege der schreibenden
-// MCP-Werkzeuge (#61, #397).
+﻿/// <summary>Teile der Kompositionswurzel ohne eigenes Fenster, die im Hintergrund beobachten (#501, #536, #548,
+/// #402).</summary>
+/// <remarks>
+/// Teile ohne eigenes Fenster, die im Hintergrund beobachten: Einfrier-Wächter (#501), Neuladen extern geänderter
+/// Dateien (#536) mit Prüfung nach dem Speichern (#548), offene Formulare an den Server (#402), uses nachziehen nach
+/// dem Umbenennen einer Unit (#512), Hinweis „Prüfregeln sind aus“ (#1454) und die Dateiwege der schreibenden
+/// MCP-Werkzeuge (#61, #397).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Background;
 
 interface
 
+/// <summary>Einfrier-Wächter (#501) mit der Schwelle aus den Einstellungen anlegen; pausiert, solange der Compiler
+/// läuft.</summary>
 procedure StartWatchdog;
+/// <summary>Einfrier-Wächter abbauen; gesammelte Hänger gehen vorher als Bericht an den Code Insight-Manager.</summary>
 procedure StopWatchdog;
+/// <summary>Läuft der Einfrier-Wächter?</summary>
 function WatchdogStarted: Boolean;
+/// <summary>Neuladen extern geänderter Dateien (#536) anlegen; nach dem Speichern wird die Compilerprüfung vorgemerkt
+/// (#548).</summary>
 procedure StartReloader;
+/// <summary>Neuladen extern geänderter Dateien freigeben.</summary>
 procedure StopReloader;
+/// <summary>Läuft das Neuladen extern geänderter Dateien?</summary>
 function ReloaderStarted: Boolean;
 /// <summary>Designer-Notifier (#402) nur im normalen Betrieb (#722).</summary>
 procedure StartForms;
+/// <summary>Designer-Notifier (#402) freigeben.</summary>
 procedure StopForms;
+/// <summary>Läuft der Designer-Notifier (#402)?</summary>
 function FormsStarted: Boolean;
+/// <summary>Beobachtung umbenannter Units anlegen (uses nachziehen über den Server).</summary>
 procedure StartUnitRename;
+/// <summary>Beobachtung umbenannter Units freigeben.</summary>
 procedure StopUnitRename;
+/// <summary>Läuft die Beobachtung umbenannter Units?</summary>
 function UnitRenameStarted: Boolean;
+/// <summary>Hinweis zu den Regelprüfungen anlegen.</summary>
 procedure StartRuleChecksNotice;
+/// <summary>Hinweis zu den Regelprüfungen freigeben.</summary>
 procedure StopRuleChecksNotice;
+/// <summary>Läuft der Hinweis zu den Regelprüfungen?</summary>
 function RuleChecksNoticeStarted: Boolean;
 /// <summary>Einmaliger Hinweis ohne Kommandozeilen-Compiler (#1822).</summary>
 procedure StartEditionNotice;
+/// <summary>Hinweis ohne Kommandozeilen-Compiler (#1822) freigeben.</summary>
 procedure StopEditionNotice;
+/// <summary>Läuft der Hinweis ohne Kommandozeilen-Compiler (#1822)?</summary>
 function EditionNoticeStarted: Boolean;
 /// <summary>Ungespeicherte Dateien für schreibende MCP-Werkzeuge (#61).</summary>
 procedure StartDirtyExport;
+/// <summary>Ausgabe ungespeicherter Dateien (#61) freigeben.</summary>
 procedure StopDirtyExport;
+/// <summary>Läuft die Ausgabe ungespeicherter Dateien (#61)?</summary>
 function DirtyExportStarted: Boolean;
 /// <summary>Schreibende MCP-Werkzeuge ändern offene Dateien über das Plugin (#397).</summary>
 

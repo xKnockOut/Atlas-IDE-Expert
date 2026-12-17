@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Shell.Adapters.BaseServices;
-
-// Dienste des CodeInsight-Managers für die Editor-Funktionen (#2935): Probleme an einer Stelle (IAtlasProblemsAt,
-// Atlas.IDE.Base.Foundation.Problems) und der Sprung zur Definition (IAtlasDefinitionJump,
-// Atlas.IDE.Base.Foundation.CodeInsight). Composition.HostAdapters legt sie an und meldet sie in der Registry an;
-// der Manager nimmt die Anmeldungen vor seinem Abbau zurück.
+﻿/// <summary>Dienste des CodeInsight-Managers für die Editor-Funktionen: Probleme an einer Stelle und Sprung zur
+/// Definition.</summary>
+/// <remarks>
+/// Dienste des CodeInsight-Managers für die Editor-Funktionen (#2935): Probleme an einer Stelle (IAtlasProblemsAt,
+/// Atlas.IDE.Base.Foundation.Problems) und der Sprung zur Definition (IAtlasDefinitionJump,
+/// Atlas.IDE.Base.Foundation.CodeInsight). Composition.HostAdapters legt sie an und meldet sie in der Registry an;
+/// der Manager nimmt die Anmeldungen vor seinem Abbau zurück.</remarks>
+unit Atlas.IDE.Base.Shell.Adapters.BaseServices;
 
 interface
 
@@ -19,7 +21,9 @@ type
   private
     FProblemsAt: TAtlasProblemsAtFunc;
   public
+    /// <summary>Adapter, der AProblemsAt aufruft.</summary>
     constructor Create(const AProblemsAt: TAtlasProblemsAtFunc);
+    /// <inheritdoc/>
     function ProblemsAt(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>;
   end;
 
@@ -28,7 +32,9 @@ type
   private
     FJump: TAtlasDefinitionJumpProc;
   public
+    /// <summary>Adapter, der AJump aufruft.</summary>
     constructor Create(const AJump: TAtlasDefinitionJumpProc);
+    /// <inheritdoc/>
     procedure JumpToDefinition(const AFileName: string; ALine, ACharacter: Integer);
   end;
 

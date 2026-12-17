@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Base.Shell.Composition;
-
-// Kompositionswurzel von Atlas.IDE.Base (0017): Anmelden beim Laden des Packages und Abbau in seiner
-// Finalisierung. Die Teile liegen in Atlas.IDE.Base.Shell.Composition.<Teil>; diese Unit legt nur die Reihenfolge
-// fest, in der sie starten und rückwärts abgebaut werden.
+﻿/// <summary>Kompositionswurzel von Atlas.IDE.Base: Anmelden beim Laden des Packages und Abbau in seiner
+/// Finalisierung.</summary>
+/// <remarks>
+/// Kompositionswurzel von Atlas.IDE.Base (0017): Anmelden beim Laden des Packages und Abbau in seiner
+/// Finalisierung. Die Teile liegen in Atlas.IDE.Base.Shell.Composition.&lt;Teil&gt;; diese Unit legt nur die
+/// Reihenfolge fest, in der sie starten und rückwärts abgebaut werden.</remarks>
+unit Atlas.IDE.Base.Shell.Composition;
 
 interface
 

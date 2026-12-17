@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Shell.Adapters.RecentFiles;
-
-// IAtlasRecentFiles (#2288) über den Verlauf von „Schnell öffnen“ (TAtlasIdeQuickOpen): So liest „Units suchen“
-// zuletzt geöffnete Dateien und entfernt Einträge, ohne Atlas.IDE.Base.Commands.Hosting.QuickOpen einzubinden.
-// Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).
+﻿/// <summary>Zuletzt geöffnete Dateien aus dem Verlauf von „Schnell öffnen“.</summary>
+/// <remarks>
+/// IAtlasRecentFiles (#2288) über den Verlauf von „Schnell öffnen“ (TAtlasIdeQuickOpen): So liest „Units suchen“
+/// zuletzt geöffnete Dateien und entfernt Einträge, ohne Atlas.IDE.Base.Commands.Hosting.QuickOpen einzubinden.
+/// Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).</remarks>
+unit Atlas.IDE.Base.Shell.Adapters.RecentFiles;
 
 interface
 
@@ -12,7 +13,9 @@ uses
 type
   TAtlasIdeRecentFiles = class(TInterfacedObject, IAtlasRecentFiles)
   public
+    /// <inheritdoc/>
     function Entries(AMax: Integer): TArray<TAtlasRecentFile>;
+    /// <inheritdoc/>
     procedure Remove(const AFileName: string);
   end;
 

@@ -1,68 +1,70 @@
-﻿unit Atlas.IDE.Base.Shell.MainMenu;
-
-// Hauptmenü „Atlas“ hinter „Tools“ (#227): Schnellschalter für die häufigsten
-// Funktionen, darunter die Projekt-Einstellungen (atlas.json) und „Optionen…“,
-// das die Seite Atlas unter Tools > Optionen öffnet. Die Schalter ändern die
-// Plugin-Einstellungen wie die Optionsseite (Speichern, Strukturhervorhebung
-// und Help Insight der IDE abgleichen); ihre Häkchen werden beim Öffnen des
-// Menüs aus den aktuellen Einstellungen gesetzt. Seit #604 gehen sie über die
-// Schnellschalter: gleicher Zustand wie im Fenster (Sitzung, Projekt) und bei
-// Werten aus atlas.json dieselbe Nachfrage.
-// Index des Servers (#492): Der Titel zeigt eine laufende Indizierung
-// ("Atlas – Index 45 %"), wenn IndexProgressPlace sie nicht ins Statusfeld legt; „Index-Status“ schreibt die Kennzahlen
-// in die
-// Meldungsansicht, „Index neu aufbauen“ liest alles ohne Cache neu ein.
-// „Diagnoselog exportieren…“ (#647) packt das anonymisierte Log in eine ZIP.
-// „Prozesse am Projekt…“ (#62) zeigt Index-Cache, Sperre und die LSP- und
-// MCP-Prozesse am Projekt; sichtbar nach diagnostics.processes. „Atlas-Server:
-// Speicher und Laufzeiten“ (#1356) sichtbar nach server.statusWindow.
-// „Symbol umbenennen…“ (#397) ruft OnRename auf.
-// „Einrichtung prüfen…“ (#625) ruft OnSetup auf.
-// „Tastenkürzel-Übersicht…“ (#520) ruft OnKeyMap auf; sichtbar nach
-// keys.overview (UpdateKeyMap).
-// Referenzen, Implementierungen, Symbolsuche und Hierarchien öffnen das
-// Ergebnisfenster (#400).
-// Code-Aktionen, Auswahl erweitern/verkleinern, Typdefinition und
-// qualifizierter Name (#399) gehen an TAtlasIdeEditorCommands.
-// Letzte Atlas-Änderung zurücknehmen bzw. wiederherstellen und die Liste
-// „Atlas-Änderungen“ (#721) gehen an TAtlasIdeUndo.
-// Einträge der Module (#1455, etwa Notizen und Lesezeichen) baut
-// TAtlasMenuModuleItems (Atlas.IDE.Base.Commands.Hosting.MenuModules) bei jedem Öffnen aus
-// IAtlasMenuSource; Untermenüs nach Section, Trennlinien aus „-“, ein Untermenü
-// ohne sichtbaren Eintrag fehlt. Einträge der Module unter Ansicht › Atlas
-// (TAtlasMenuPlace.ViewMenu, etwa „Atlas-Abfrage“ der Suche) baut es beim Öffnen
-// dort. Was die übrigen Einträge ausführen, steht in TAtlasMenuActions
-// (Atlas.IDE.Base.Shell.MenuActions); die Editorbefehle führt IAtlasEditorMenu
-// aus der Registry aus (Atlas.IDE.Base.Foundation.EditorMenu, #2935).
-// „Gliederung …“ (#537) öffnet das Gliederungsfenster über IAtlasEditorMenu;
-// sichtbar nur bei outline.enabled.
-// Das Atlas-Symbol (#751) steht am Menü und an den Einträgen für Einstellungen
-// und Optionen; UpdateImage wählt nach einem Themenwechsel die passende Variante.
-// Die Einträge der Willkommensseite (#753, „Atlas-Start“ auch unter Ansicht ›
-// Atlas) stellt das Modul atlas.welcome über IAtlasMenuSource (#1455).
-// Befehle mit einer Kennung der Befehlspalette melden sich bei den
-// Tastenkürzel-Tipps (#600) als Aufruf per Menü (TAtlasIdeShortcutTips.Invoked).
-// „Atlas-Prüfung“ (#909) öffnet das Fenster der Befunde, auch unter Ansicht ›
-// Atlas › Prüfung; sichtbar nur bei problems.window.
-// Ansicht › Atlas (commands.viewMenu.windows) sammelt alle andockbaren
-// Atlas-Fenster: von Base Prüfung, Ergebnisse, Gliederung und Atlas-Server,
-// dazu die Fenster der Module (TAtlasMenuPlace.ViewMenu), in Untermenüs nach
-// ihrer Section (etwa Debuggen, Designer).
-// „Architekturübersicht“ (#1118) öffnet das Fenster „Atlas-Architektur“, auch
-// unter Ansicht › Atlas › Architektur; sichtbar nur bei architecture.enabled.
-// Unter Navigation die Abschnittssprünge, der Rücksprung und „Methode suchen“
-// der Editorleiste (#1101); sie arbeiten auch ohne die Leiste.
-// Einträge der Module (#1455): Jedes Modul nennt sie über IAtlasMenuSource
-// (Befehl oder eigener Eintrag, Untermenü; etwa „Compiler-Schalter“ und das
-// Untermenü „Aufgaben“ des Moduls Build); RootClick baut sie bei jedem Öffnen neu auf, so
-// kommen und gehen sie mit ihrem Modul.
-// Aufbau: häufige Befehle direkt (Umbenennen, Code-Aktionen, Formatieren,
-// Symbolsuche, Atlas-Prüfung), dann das Untermenü Code (Erzeugen,
-// Methodenreihenfolge), dann die Untermenüs der Module nach ihrer Section
-// (etwa Debuggen, Haltepunkte, Designer, Tests; Debuggen und Haltepunkte nur
-// mit offenem Projekt, commands.atlasMenu.contextual), dann die Untermenüs von
-// Base (Navigation, Suchen, Kopieren, Änderungen, Anzeige mit den Schaltern,
-// Index, Hilfe und Diagnose), am Ende Einstellungen und Optionen.
+﻿/// <summary>Hauptmenü „Atlas“ hinter „Tools“ (#227) mit Schnellschaltern, Projekt-Einstellungen und
+/// „Optionen…“.</summary>
+/// <remarks>
+/// Hauptmenü „Atlas“ hinter „Tools“ (#227): Schnellschalter für die häufigsten
+/// Funktionen, darunter die Projekt-Einstellungen (atlas.json) und „Optionen…“,
+/// das die Seite Atlas unter Tools &gt; Optionen öffnet. Die Schalter ändern die
+/// Plugin-Einstellungen wie die Optionsseite (Speichern, Strukturhervorhebung
+/// und Help Insight der IDE abgleichen); ihre Häkchen werden beim Öffnen des
+/// Menüs aus den aktuellen Einstellungen gesetzt. Seit #604 gehen sie über die
+/// Schnellschalter: gleicher Zustand wie im Fenster (Sitzung, Projekt) und bei
+/// Werten aus atlas.json dieselbe Nachfrage.
+/// Index des Servers (#492): Der Titel zeigt eine laufende Indizierung
+/// ("Atlas – Index 45 %"), wenn IndexProgressPlace sie nicht ins Statusfeld legt; „Index-Status“ schreibt die
+/// Kennzahlen in die
+/// Meldungsansicht, „Index neu aufbauen“ liest alles ohne Cache neu ein.
+/// „Diagnoselog exportieren…“ (#647) packt das anonymisierte Log in eine ZIP.
+/// „Prozesse am Projekt…“ (#62) zeigt Index-Cache, Sperre und die LSP- und
+/// MCP-Prozesse am Projekt; sichtbar nach diagnostics.processes. „Atlas-Server:
+/// Speicher und Laufzeiten“ (#1356) sichtbar nach server.statusWindow.
+/// „Symbol umbenennen…“ (#397) ruft OnRename auf.
+/// „Einrichtung prüfen…“ (#625) ruft OnSetup auf.
+/// „Tastenkürzel-Übersicht…“ (#520) ruft OnKeyMap auf; sichtbar nach
+/// keys.overview (UpdateKeyMap).
+/// Referenzen, Implementierungen, Symbolsuche und Hierarchien öffnen das
+/// Ergebnisfenster (#400).
+/// Code-Aktionen, Auswahl erweitern/verkleinern, Typdefinition und
+/// qualifizierter Name (#399) gehen an TAtlasIdeEditorCommands.
+/// Letzte Atlas-Änderung zurücknehmen bzw. wiederherstellen und die Liste
+/// „Atlas-Änderungen“ (#721) gehen an TAtlasIdeUndo.
+/// Einträge der Module (#1455, etwa Notizen und Lesezeichen) baut
+/// TAtlasMenuModuleItems (Atlas.IDE.Base.Commands.Hosting.MenuModules) bei jedem Öffnen aus
+/// IAtlasMenuSource; Untermenüs nach Section, Trennlinien aus „-“, ein Untermenü
+/// ohne sichtbaren Eintrag fehlt. Einträge der Module unter Ansicht › Atlas
+/// (TAtlasMenuPlace.ViewMenu, etwa „Atlas-Abfrage“ der Suche) baut es beim Öffnen
+/// dort. Was die übrigen Einträge ausführen, steht in TAtlasMenuActions
+/// (Atlas.IDE.Base.Shell.MenuActions); die Editorbefehle führt IAtlasEditorMenu
+/// aus der Registry aus (Atlas.IDE.Base.Foundation.EditorMenu, #2935).
+/// „Gliederung …“ (#537) öffnet das Gliederungsfenster über IAtlasEditorMenu;
+/// sichtbar nur bei outline.enabled.
+/// Das Atlas-Symbol (#751) steht am Menü und an den Einträgen für Einstellungen
+/// und Optionen; UpdateImage wählt nach einem Themenwechsel die passende Variante.
+/// Die Einträge der Willkommensseite (#753, „Atlas-Start“ auch unter Ansicht ›
+/// Atlas) stellt das Modul atlas.welcome über IAtlasMenuSource (#1455).
+/// Befehle mit einer Kennung der Befehlspalette melden sich bei den
+/// Tastenkürzel-Tipps (#600) als Aufruf per Menü (TAtlasIdeShortcutTips.Invoked).
+/// „Atlas-Prüfung“ (#909) öffnet das Fenster der Befunde, auch unter Ansicht ›
+/// Atlas › Prüfung; sichtbar nur bei problems.window.
+/// Ansicht › Atlas (commands.viewMenu.windows) sammelt alle andockbaren
+/// Atlas-Fenster: von Base Prüfung, Ergebnisse, Gliederung und Atlas-Server,
+/// dazu die Fenster der Module (TAtlasMenuPlace.ViewMenu), in Untermenüs nach
+/// ihrer Section (etwa Debuggen, Designer).
+/// „Architekturübersicht“ (#1118) öffnet das Fenster „Atlas-Architektur“, auch
+/// unter Ansicht › Atlas › Architektur; sichtbar nur bei architecture.enabled.
+/// Unter Navigation die Abschnittssprünge, der Rücksprung und „Methode suchen“
+/// der Editorleiste (#1101); sie arbeiten auch ohne die Leiste.
+/// Einträge der Module (#1455): Jedes Modul nennt sie über IAtlasMenuSource
+/// (Befehl oder eigener Eintrag, Untermenü; etwa „Compiler-Schalter“ und das
+/// Untermenü „Aufgaben“ des Moduls Build); RootClick baut sie bei jedem Öffnen neu auf, so
+/// kommen und gehen sie mit ihrem Modul.
+/// Aufbau: häufige Befehle direkt (Umbenennen, Code-Aktionen, Formatieren,
+/// Symbolsuche, Atlas-Prüfung), dann das Untermenü Code (Erzeugen,
+/// Methodenreihenfolge), dann die Untermenüs der Module nach ihrer Section
+/// (etwa Debuggen, Haltepunkte, Designer, Tests; Debuggen und Haltepunkte nur
+/// mit offenem Projekt, commands.atlasMenu.contextual), dann die Untermenüs von
+/// Base (Navigation, Suchen, Kopieren, Änderungen, Anzeige mit den Schaltern,
+/// Index, Hilfe und Diagnose), am Ende Einstellungen und Optionen.</remarks>
+unit Atlas.IDE.Base.Shell.MainMenu;
 
 interface
 
@@ -132,10 +134,15 @@ type
     /// <summary>„Auswirkungen anzeigen“ (#1120), sichtbar nach navigation.impact.</summary>
     FImpactItem: TMenuItem;
   protected
+    /// <summary>Eintrag mit dem Text zu AText unter dem aktuellen Ziel (Atlas-Menü oder letztes Untermenü)
+    /// anlegen.</summary>
     function AddItem(AText: TAtlasTextId; ATag: Integer; AOnClick: TNotifyEvent): TMenuItem; overload;
+    /// <summary>Eintrag ACaption unter dem aktuellen Ziel anlegen; scheitert der Klick, steht das sofort in der
+    /// Meldungsansicht.</summary>
     function AddItem(const ACaption: string; ATag: Integer; AOnClick: TNotifyEvent): TMenuItem; overload;
     /// <summary>Untermenü im Atlas-Menü; folgende AddItem landen darin.</summary>
     function AddGroup(AText: TAtlasTextId): TMenuItem; overload;
+    /// <summary>Untermenü ACaption im Atlas-Menü anlegen; folgende AddItem landen darin.</summary>
     function AddGroup(const ACaption: string): TMenuItem; overload;
     /// <summary>„Alle Regionen zu-/aufklappen“ (#1814), Blöcke falten (#2795), Methodenreihenfolge (#660) und
     /// Gliederung (#537) nach den Editorbefehlen ein- oder ausblenden.</summary>
@@ -166,6 +173,7 @@ type
     FShownProgress: string;
     /// <summary>Häufige Befehle direkt im Atlas-Menü.</summary>
     procedure AddTopItems;
+    /// <summary>Untermenü Navigation mit den Editorbefehlen, Gliederung und den Einträgen zum Falten anlegen.</summary>
     procedure AddNavigationGroup;
     /// <summary>Untermenüs Suchen, Kopieren und Änderungen.</summary>
     procedure AddSearchGroups;
@@ -179,27 +187,59 @@ type
     procedure AddViewMenu(AViews: TMenuItem);
     /// <summary>Eintrag unter Ansicht › Atlas.</summary>
     function AddViewItem(const ACaption: string; ATag: Integer; AOnClick: TNotifyEvent): TMenuItem;
+    /// <summary>„Symbol umbenennen…“ (#397): zählt für die Tastenkürzel-Tipps und ruft OnRename gesichert
+    /// auf.</summary>
     procedure RenameClick(Sender: TObject);
+    /// <summary>Eintrag des Ergebnisfensters (#400) nach dem Tag ausführen.</summary>
     procedure ResultsClick(Sender: TObject);
+    /// <summary>Editorbefehl nach dem Tag über das Modul mit IAtlasEditorMenu ausführen; bei jedem Klick neu gesucht
+    /// (#2935).</summary>
     procedure EditorClick(Sender: TObject);
+    /// <summary>Eintrag der Atlas-Änderungen (#721) nach dem Tag ausführen.</summary>
     procedure UndoClick(Sender: TObject);
+    /// <summary>Fenster „Atlas-Prüfung“ (#909) zeigen; zählt für die Tastenkürzel-Tipps.</summary>
     procedure ProblemsClick(Sender: TObject);
+    /// <summary>Beim Öffnen von Ansicht › Atlas die Sichtbarkeit der Einträge von Base und der Module
+    /// abgleichen.</summary>
     procedure ViewAtlasClick(Sender: TObject);
+    /// <summary>Alle abgeschalteten Features wieder einschalten; bewusst nicht über die Sicherung des Menüs.</summary>
     procedure EnableAllClick(Sender: TObject);
+    /// <summary>Fortschritt des Servers im Titel des Atlas-Menüs zeigen; ohne laufenden Vorgang seltener
+    /// nachsehen.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Stand des Index (atlas.server.status) im Hintergrund abfragen und in die Meldungsansicht schreiben
+    /// (#874).</summary>
     procedure IndexStatusClick(Sender: TObject);
+    /// <summary>Index neu aufbauen lassen (atlas.server.rebuildIndex) und das Ergebnis melden.</summary>
     procedure IndexRebuildClick(Sender: TObject);
+    /// <summary>Diagnosedaten exportieren; Meldungen gehen in die Meldungsansicht.</summary>
     procedure DiagnosticExportClick(Sender: TObject);
+    /// <summary>„Prozesse am Projekt…“ (#62) zeigen.</summary>
     procedure ProcessesClick(Sender: TObject);
+    /// <summary>„Ladezeit der Packages…“ (#516) mit den Werten des letzten Starts zeigen.</summary>
     procedure PackageLoadsClick(Sender: TObject);
+    /// <summary>„Fehlerbericht erstellen…“ (#108): zählt für die Tastenkürzel-Tipps und ruft OnBugReport gesichert
+    /// auf.</summary>
     procedure BugReportClick(Sender: TObject);
+    /// <summary>Fenster „Atlas-Server“ (#1356) über OnServerStatus zeigen; nichts ohne Rückruf.</summary>
     procedure ServerStatusClick(Sender: TObject);
+    /// <summary>Gegenstück neben dem Editor (#2564) ein- oder ausschalten; zählt für die Tastenkürzel-Tipps.</summary>
     procedure CounterpartClick(Sender: TObject);
+    /// <summary>„Einrichtung prüfen…“ (#625): zählt für die Tastenkürzel-Tipps und ruft OnSetup gesichert
+    /// auf.</summary>
     procedure SetupClick(Sender: TObject);
+    /// <summary>„Tastenkürzel-Übersicht…“ (#520): zählt für die Tastenkürzel-Tipps und ruft OnKeyMap gesichert
+    /// auf.</summary>
     procedure KeyMapClick(Sender: TObject);
+    /// <summary>Beim Öffnen des Atlas-Menüs Symbol, Einträge der Module, Haken der Schnellschalter und „Alles wieder
+    /// einschalten“ abgleichen.</summary>
     procedure RootClick(Sender: TObject);
+    /// <summary>Schnellschalter (#604) nach dem Tag umschalten; speichert wie die Optionsseite und zeichnet
+    /// neu.</summary>
     procedure ToggleClick(Sender: TObject);
+    /// <summary>Projekt-Einstellungen (atlas.json) öffnen.</summary>
     procedure ProjectClick(Sender: TObject);
+    /// <summary>Seite Atlas unter Tools › Optionen öffnen.</summary>
     procedure OptionsClick(Sender: TObject);
   public
     /// <summary>AProgress: Fortschritt des Servers; ACommand: Serverbefehl im Hintergrund ausführen, das Ergebnis

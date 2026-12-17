@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Status;
-
-// Atlas-Statusfeld mit seinen Zeilen (#591), Fenster „Atlas-Server“ (#1356), Fehlerzähler (#509),
-// Benachrichtigungszentrale (#601) mit Plakette und Einträgen der Sicherung (#493) und die
-// Schnellschalter (#604) am Feld. Immer angemeldet, auch im abgesicherten Start (#722).
-// Meldet sich ein Modul ab, nimmt ReleaseModuleCallbacks alles mit Code seines
-// Packages aus Zentrale, Statuszeilen und Zusatzfeldern (Regel 3).
+﻿/// <summary>Teil der Kompositionswurzel für das Atlas-Statusfeld (#591) und was daran hängt.</summary>
+/// <remarks>
+/// Atlas-Statusfeld mit seinen Zeilen (#591), Fenster „Atlas-Server“ (#1356), Fehlerzähler (#509),
+/// Benachrichtigungszentrale (#601) mit Plakette und Einträgen der Sicherung (#493) und die
+/// Schnellschalter (#604) am Feld. Immer angemeldet, auch im abgesicherten Start (#722).
+/// Meldet sich ein Modul ab, nimmt ReleaseModuleCallbacks alles mit Code seines
+/// Packages aus Zentrale, Statuszeilen und Zusatzfeldern (Regel 3).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Status;
 
 interface
 
@@ -37,6 +38,7 @@ procedure StartNotifications;
 procedure StopNotifications;
 /// <summary>Schnellschalter (#604) am Statusfeld anlegen.</summary>
 procedure StartQuickToggles;
+/// <summary>Schnellschalter (#604) am Statusfeld freigeben.</summary>
 procedure StopQuickToggles;
 /// <summary>Statusfeld neu zeichnen lassen (gesammelt, aus jedem Thread).</summary>
 procedure RequestStatusRefresh;

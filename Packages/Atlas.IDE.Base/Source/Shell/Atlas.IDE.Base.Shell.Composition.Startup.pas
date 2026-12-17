@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Startup;
-
-// Abgesicherter Start nach einem Absturz (#722) mit Stufe und Startmarke, Startanteile bis zur freien
-// Nachrichtenschleife und die Sprache der IDE (#446).
+﻿/// <summary>Abgesicherter Start nach einem Absturz (#722) und die Sprache der IDE (#446).</summary>
+/// <remarks>
+/// Abgesicherter Start nach einem Absturz (#722) mit Stufe und Startmarke, Startanteile bis zur freien
+/// Nachrichtenschleife und die Sprache der IDE (#446).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Startup;
 
 interface
 

@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Base.Shell.Session.Manager;
-
-// Code Insight-Manager für Delphi in RAD Studio. Die IDE ruft ihn direkt auf; er fragt Atlas über eine
-// eigene LSP-Sitzung. Umgesetzt: Symbolhinweis (Hover, GetHintText), Browse (Strg+Klick, GotoDefinition), Help
-// Insight (leer, solange der Atlas-Tooltip an ist) und Vervollständigung im eigenen Popup (#410): Strg+Leer und "."
-// lösen sie aus, InvokeCodeCompletion öffnet das Popup und meldet der IDE False, damit sie keine eigene Liste zeigt
-// (#407). Parameterhilfe ebenso im eigenen Hint (#436): "(", "," und Strg+Umschalt+Leer, InvokeParameterCodeInsight
-// meldet False.
-// Oberste Stufe der Klassenkette State (Zustand, Protokoll) → Session (Start, Stopp, Projekte) → Commands (Befehle
-// im Hintergrund) → Crashes (Abstürze, #1355) → Manager (Open Tools API). Serverprozess,
-// Ordnerbeobachter und die Anmeldung der Editor-Features setzt die Kompositionswurzel ein
-// (TAtlasCodeInsightAdapters). Den mitlaufenden Kopf erreicht er über IAtlasStickyHeader und bietet ihm den Sprung zur
-// Definition als IAtlasDefinitionJump an (#2935).
+﻿/// <summary>Code Insight-Manager für Delphi in RAD Studio, der Atlas über eine eigene LSP-Sitzung fragt.</summary>
+/// <remarks>
+/// Code Insight-Manager für Delphi in RAD Studio. Die IDE ruft ihn direkt auf; er fragt Atlas über eine
+/// eigene LSP-Sitzung. Umgesetzt: Symbolhinweis (Hover, GetHintText), Browse (Strg+Klick, GotoDefinition), Help
+/// Insight (leer, solange der Atlas-Tooltip an ist) und Vervollständigung im eigenen Popup (#410): Strg+Leer und "."
+/// lösen sie aus, InvokeCodeCompletion öffnet das Popup und meldet der IDE False, damit sie keine eigene Liste zeigt
+/// (#407). Parameterhilfe ebenso im eigenen Hint (#436): "(", "," und Strg+Umschalt+Leer, InvokeParameterCodeInsight
+/// meldet False.
+/// Oberste Stufe der Klassenkette State (Zustand, Protokoll) → Session (Start, Stopp, Projekte) → Commands (Befehle
+/// im Hintergrund) → Crashes (Abstürze, #1355) → Manager (Open Tools API). Serverprozess,
+/// Ordnerbeobachter und die Anmeldung der Editor-Features setzt die Kompositionswurzel ein
+/// (TAtlasCodeInsightAdapters). Den mitlaufenden Kopf erreicht er über IAtlasStickyHeader und bietet ihm den Sprung zur
+/// Definition als IAtlasDefinitionJump an (#2935).</remarks>
+unit Atlas.IDE.Base.Shell.Session.Manager;
 
 interface
 
@@ -35,6 +36,8 @@ type
     /// (0-basiert) in AFileName springen.</summary>
     procedure JumpToDefinition(const AFileName: string; ALine, ACharacter: Integer);
   public
+    /// <summary>Editor-Anbindungen anlegen und den Sprung zur Definition aus dem mitlaufenden Kopf anmelden
+    /// (#2935).</summary>
     constructor Create(const AAdapters: TAtlasCodeInsightAdapters);
     destructor Destroy; override;
     /// <summary>Alles abbauen, was im Code des Plugins weiterliefe: Editor-Anbindungen, Sitzung, Server und
@@ -49,39 +52,75 @@ type
     class function PlaceholdersActive: Boolean; static;
     /// <summary>Vervollständigung bzw. Parameter-Hint über eine eigene Taste von Atlas öffnen (#494).</summary>
     procedure OpenCompletion;
+    /// <summary>Parameter-Hint über die eigene Taste öffnen (#494); nichts ohne Quelle, ausgeschaltet oder ohne
+    /// Server.</summary>
     procedure OpenSignature;
     /// <summary>Bietet IOTACodeInsightManager90 (Help Insight) nur an, solange der Atlas-Tooltip an ist.</summary>
     function QueryInterface(const AIID: TGUID; out AObj): HResult; stdcall;
     { IOTACodeInsightManager100 }
+    /// <summary>IOTACodeInsightManager100: Name des Managers („Atlas IDE Expert“).</summary>
     function GetName: string;
+    /// <summary>IOTACodeInsightManager100: Kennung des Managers („Atlas.CodeInsight“).</summary>
     function GetIDString: string;
+    /// <summary>IOTACodeInsightManager100: Ist der Manager eingeschaltet?</summary>
     function GetEnabled: Boolean;
+    /// <summary>IOTACodeInsightManager100: Manager ein- oder ausschalten; beim Ausschalten endet die Sitzung.</summary>
     procedure SetEnabled(Value: Boolean);
+    /// <summary>IOTACodeInsightManager100: Zeichen, die zu einem Bezeichner gehören.</summary>
     function EditorTokenValidChars(PreValidating: Boolean): TSysCharSet;
+    /// <summary>IOTACodeInsightManager100: Löst die Taste Key Code Insight aus? Etwa Strg+Leer, ".", Strg+Klick, "(",
+    /// "&lt;" in ///, "[".</summary>
     procedure AllowCodeInsight(var Allow: Boolean; const Key: Char);
+    /// <summary>IOTACodeInsightManager100: Vorprüfung; Atlas lässt immer zu.</summary>
     function PreValidateCodeInsight(const Str: string): Boolean;
+    /// <summary>IOTACodeInsightManager100: Atlas zeigt keine Liste der IDE; daher nie durchsuchbar.</summary>
     function IsViewerBrowsable(Index: Integer): Boolean;
+    /// <summary>IOTACodeInsightManager100: keine Mehrfachauswahl.</summary>
     function GetMultiSelect: Boolean;
+    /// <summary>IOTACodeInsightManager100: keine Symbolliste für die IDE; Atlas zeigt ein eigenes Popup.</summary>
     procedure GetSymbolList(out SymbolList: IOTACodeInsightSymbolList);
+    /// <summary>IOTACodeInsightManager100: Tasten in der Liste der IDE schließen sie und übernehmen nichts.</summary>
     procedure OnEditorKey(Key: Char; var CloseViewer: Boolean; var Accept: Boolean);
+    /// <summary>IOTACodeInsightManager100: Bedient Atlas die Datei AFileName? Schreibt eine Diagnosezeile.</summary>
     function HandlesFile(const AFileName: string): Boolean;
+    /// <summary>IOTACodeInsightManager100: längster Eintrag für die Breite der Liste der IDE („constructor“).</summary>
     function GetLongestItem: string;
+    /// <summary>IOTACodeInsightManager100: keine Parameterliste für die IDE; Atlas zeigt einen eigenen
+    /// Parameter-Hint.</summary>
     procedure GetParameterList(out ParameterList: IOTACodeInsightParameterList);
+    /// <summary>IOTACodeInsightManager100: Welche Code Insight löst AChar an AElement aus, und wie wurde sie
+    /// aufgerufen?</summary>
     procedure GetCodeInsightType(AChar: Char; AElement: Integer; out CodeInsightType: TOTACodeInsightType;
       out InvokeType: TOTAInvokeType);
+    /// <summary>IOTACodeInsightManager100: Eigenes Popup der Vervollständigung öffnen; False, damit die IDE keine
+    /// eigene Liste zeigt. True ohne angemeldete Vervollständigung.</summary>
     function InvokeCodeCompletion(HowInvoked: TOTAInvokeType; var Str: string): Boolean;
+    /// <summary>IOTACodeInsightManager100: Eigenen Parameter-Hint öffnen; False, damit die IDE keine eigene
+    /// Parameterhilfe zeigt. True ohne angemeldeten Parameter-Hint.</summary>
     function InvokeParameterCodeInsight(HowInvoked: TOTAInvokeType; var SelectedIndex: Integer): Boolean;
+    /// <summary>IOTACodeInsightManager100: ohne Wirkung; Atlas zeigt einen eigenen Parameter-Hint.</summary>
     procedure ParameterCodeInsightAnchorPos(var EdPos: TOTAEditPos);
+    /// <summary>IOTACodeInsightManager100: kein Parameterindex für die IDE (-1).</summary>
     function ParameterCodeInsightParamIndex(EdPos: TOTAEditPos): Integer;
+    /// <summary>IOTACodeInsightManager100: Symbolhinweis an HintLine, HintCol vom Server; leer, solange der eigene
+    /// Tooltip (#442) ihn zeigt.</summary>
     function GetHintText(HintLine, HintCol: Integer): string;
+    /// <summary>IOTACodeInsightManager100: Ziel von Strg+Klick vom Server in AFileName und ALineNum; immer True, leerer
+    /// Name bricht still ab.</summary>
     function GotoDefinition(out AFileName: string; out ALineNum: Integer; Index: Integer): Boolean; overload;
+    /// <summary>IOTACodeInsightManager100: wie die Überladung mit Index, ohne Index (-1).</summary>
     function GotoDefinition(out AFileName: string; out ALineNum: Integer): Boolean; overload;
+    /// <summary>IOTACodeInsightManager100: Ende der Code Insight; die IDE zeigt danach keine Parameter.</summary>
     procedure Done(Accepted: Boolean; out DisplayParams: Boolean);
     { IOTACodeInsightManager }
+    /// <summary>IOTACodeInsightManager: dieselben Editoreinstellungen wie der eingebaute Delphi-Manager.</summary>
     function GetOptionSetName: string;
     { IOTACodeInsightManager90 }
+    /// <summary>IOTACodeInsightManager90: leer; der Atlas-Tooltip zeigt alles und die IDE öffnet keinen
+    /// zweiten.</summary>
     function GetHelpInsightHtml: WideString;
     { IOTACodeInsightSelection }
+    /// <summary>IOTACodeInsightSelection: Anzeigename des Managers („Atlas IDE Expert“).</summary>
     function GetDisplayName: string;
   end;
 

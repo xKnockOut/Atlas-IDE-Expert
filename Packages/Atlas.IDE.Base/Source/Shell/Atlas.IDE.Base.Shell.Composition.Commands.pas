@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Commands;
-
-// Befehle, Menüs, Palette und Tasten von Base (#3093): reicht dem Feature Commands die Dienste anderer Bereiche
-// herein (TAtlasCommandsServices: Registry, Meldungsansicht, Palette, Fläche für Popups, Projekteinstellungen) und
-// meldet die Tastenbelegung für andere Features und Module als IAtlasKeyBindings in der Registry an. Für F1 in
-// Atlas-Fenstern (ElementHelp) setzt sie die laufenden Hilfe-Anbieter und meldet IAtlasHelpKeys an.
-// Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft InstallCommandsServices ab der Unit-Initialisierung und
-// RevokeCommandsServices beim Abbau.
+﻿/// <summary>Teil der Kompositionswurzel für Befehle, Menüs, Palette und Tasten von Base (#3093).</summary>
+/// <remarks>
+/// Befehle, Menüs, Palette und Tasten von Base (#3093): reicht dem Feature Commands die Dienste anderer Bereiche
+/// herein (TAtlasCommandsServices: Registry, Meldungsansicht, Palette, Fläche für Popups, Projekteinstellungen) und
+/// meldet die Tastenbelegung für andere Features und Module als IAtlasKeyBindings in der Registry an. Für F1 in
+/// Atlas-Fenstern (ElementHelp) setzt sie die laufenden Hilfe-Anbieter und meldet IAtlasHelpKeys an.
+/// Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft InstallCommandsServices ab der Unit-Initialisierung und
+/// RevokeCommandsServices beim Abbau.</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Commands;
 
 interface
 

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Shell.Adapters.KeyBindings;
-
-// IAtlasKeyBindings (Atlas.IDE.Base.Foundation.KeyBindings, #3093) über TAtlasIdeKeys und TAtlasIdeKeyBinding:
-// Features außerhalb der Befehle und Module belegen ihre Tasten darüber. Die Shell erzeugt die Umsetzung, meldet
-// sie in der Registry an und nimmt sie beim Abbau zurück. Liegt in der Shell, weil die Umsetzung das Hosting der
-// Befehle (TAtlasIdeKeys) braucht.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Tastenbelegung für Features außerhalb der Befehle und Module.</summary>
+/// <remarks>
+/// IAtlasKeyBindings (Atlas.IDE.Base.Foundation.KeyBindings, #3093) über TAtlasIdeKeys und TAtlasIdeKeyBinding:
+/// Features außerhalb der Befehle und Module belegen ihre Tasten darüber. Die Shell erzeugt die Umsetzung, meldet
+/// sie in der Registry an und nimmt sie beim Abbau zurück. Liegt in der Shell, weil die Umsetzung das Hosting der
+/// Befehle (TAtlasIdeKeys) braucht.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Shell.Adapters.KeyBindings;
 
 interface
 
@@ -15,9 +16,13 @@ uses
 type
   TAtlasKeyBindings = class(TInterfacedObject, IAtlasKeyBindings)
   public
+    /// <inheritdoc/>
     function NewBinding(const AName, ADisplayName: string; const AAction: TProc): IAtlasKeyBinding;
+    /// <inheritdoc/>
     function Owner(AShortCut: Word): string;
+    /// <inheritdoc/>
     function Decide(AShortCut: Word; APriority: Boolean; const AWhat: string): Boolean;
+    /// <inheritdoc/>
     function ForeignCompletions: TArray<string>;
   end;
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Shell.Adapters.EditorElements;
-
-// IAtlasEditorElements (#2929) über TAtlasIdeElements: So melden die Editor-Funktionen gezeichnete Elemente und
-// fragen nach ausgeblendeten, ohne Atlas.IDE.Base.Platform.Elements einzubinden. Erzeugt nur die Kompositionswurzel
-// (Atlas.IDE.Base.Shell.Composition.IdeAdapters).
+﻿/// <summary>Gezeichnete und ausgeblendete Elemente für die Editor-Funktionen.</summary>
+/// <remarks>
+/// IAtlasEditorElements (#2929) über TAtlasIdeElements: So melden die Editor-Funktionen gezeichnete Elemente und
+/// fragen nach ausgeblendeten, ohne Atlas.IDE.Base.Platform.Elements einzubinden. Erzeugt nur die Kompositionswurzel
+/// (Atlas.IDE.Base.Shell.Composition.IdeAdapters).</remarks>
+unit Atlas.IDE.Base.Shell.Adapters.EditorElements;
 
 interface
 
@@ -15,12 +16,19 @@ uses
 type
   TAtlasIdeEditorElements = class(TInterfacedObject, IAtlasEditorElements)
   public
+    /// <inheritdoc/>
     procedure Painted(const ATarget: TAtlasHideTarget; const ARect: TRect; ATopRow, ALineHeight: Integer);
+    /// <inheritdoc/>
     function Hidden(AElement: TAtlasDrawnElement; const AFileName, AAnchor: string): Boolean;
+    /// <inheritdoc/>
     function FileHidden(AElement: TAtlasDrawnElement; const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function OnLine(const AFileName: string; ALine: Integer): TArray<TAtlasHideTarget>;
+    /// <inheritdoc/>
     function TakeClick(const AFileName: string; out ATargets: TArray<TAtlasHideTarget>): Boolean;
+    /// <inheritdoc/>
     procedure Reset;
+    /// <inheritdoc/>
     procedure SetOverlayMenu(const AProc: TAtlasOverlayMenuProc);
   end;
 

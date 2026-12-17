@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.ProblemsAdapters;
-
-// Server und IDE für den Ablauf der Probleme (#398) für die Kompositionswurzel: Sitzung und Holthreads
-// (TAtlasIdeProblemsServer) sowie Editor, Module, Debugger und Fehler der IDE (TAtlasIdeProblemsEditors). Nur diese
-// Unit erzeugt die Adapter; der Controller bekommt sie über die Fabriken TAtlasProblemsController.ServerFactory und
-// EditorsFactory, der Zeichner das Ausblenden am Element (TAtlasIdeElements, #628). Dazu F1 im Fenster
-// „Atlas-Prüfung“: Hilfe zur Regel des markierten Befunds.
+﻿/// <summary>Server und IDE für den Ablauf der Probleme (#398) für die Kompositionswurzel.</summary>
+/// <remarks>
+/// Server und IDE für den Ablauf der Probleme (#398) für die Kompositionswurzel: Sitzung und Holthreads
+/// (TAtlasIdeProblemsServer) sowie Editor, Module, Debugger und Fehler der IDE (TAtlasIdeProblemsEditors). Nur diese
+/// Unit erzeugt die Adapter; der Controller bekommt sie über die Fabriken TAtlasProblemsController.ServerFactory und
+/// EditorsFactory, der Zeichner das Ausblenden am Element (TAtlasIdeElements, #628). Dazu F1 im Fenster
+/// „Atlas-Prüfung“: Hilfe zur Regel des markierten Befunds.</remarks>
+unit Atlas.IDE.Base.Shell.Composition.ProblemsAdapters;
 
 interface
 

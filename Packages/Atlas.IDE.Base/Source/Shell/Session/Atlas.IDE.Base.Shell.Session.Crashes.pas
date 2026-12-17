@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Base.Shell.Session.Crashes;
-
-// Abstürze des Servers im Code Insight-Manager, vierte Stufe der Klassenkette. Ende des Servers: Endet
-// er von selbst, steht in atlas.log, womit (Exit-Code, etwa Stapelüberlauf), nach welcher Laufzeit, bei welcher
-// Anfrage und wie viel er auf stderr schrieb; das Statusfeld nennt die Ursache. Den ersten Absturz startet die
-// nächste Anfrage wie bisher neu. Endet er zweimal mit demselben Code innerhalb von zehn Minuten, startet Atlas ihn
-// nicht mehr still neu, sondern meldet es mit „Server neu starten“ und „Fehlerbericht erstellen…“
-// (TAtlasServerCrashes). Ein Start von Hand hebt das auf.
-// Absturzfälle (#1355): Der Server sichert jeden Absturz einer Anfrage als Fall und meldet ihn mit atlas/crashCase;
-// stirbt er dabei, sucht der Neustart den jüngsten Fall seit dem letzten Start. Die Meldung nennt Methode, Datei,
-// Zeile und Ausnahme, mit „Fall öffnen“, „Issue anlegen“ (OnCrashIssue) und „Ausblenden“. Übersprungene Anfragen
-// (atlas/crashSkip, Sicherheitsnetz) zählt ServerInfo.Skipped für die Statusleiste; das Prüffenster zeigt sie als
-// Warnung an der Datei, die Meldung bietet „Erneut versuchen“.
+﻿/// <summary>Abstürze des Servers im Code Insight-Manager, vierte Stufe der Klassenkette (#1355).</summary>
+/// <remarks>
+/// Abstürze des Servers im Code Insight-Manager, vierte Stufe der Klassenkette. Ende des Servers: Endet
+/// er von selbst, steht in atlas.log, womit (Exit-Code, etwa Stapelüberlauf), nach welcher Laufzeit, bei welcher
+/// Anfrage und wie viel er auf stderr schrieb; das Statusfeld nennt die Ursache. Den ersten Absturz startet die
+/// nächste Anfrage wie bisher neu. Endet er zweimal mit demselben Code innerhalb von zehn Minuten, startet Atlas ihn
+/// nicht mehr still neu, sondern meldet es mit „Server neu starten“ und „Fehlerbericht erstellen…“
+/// (TAtlasServerCrashes). Ein Start von Hand hebt das auf.
+/// Absturzfälle (#1355): Der Server sichert jeden Absturz einer Anfrage als Fall und meldet ihn mit atlas/crashCase;
+/// stirbt er dabei, sucht der Neustart den jüngsten Fall seit dem letzten Start. Die Meldung nennt Methode, Datei,
+/// Zeile und Ausnahme, mit „Fall öffnen“, „Issue anlegen“ (OnCrashIssue) und „Ausblenden“. Übersprungene Anfragen
+/// (atlas/crashSkip, Sicherheitsnetz) zählt ServerInfo.Skipped für die Statusleiste; das Prüffenster zeigt sie als
+/// Warnung an der Datei, die Meldung bietet „Erneut versuchen“.</remarks>
+unit Atlas.IDE.Base.Shell.Session.Crashes;
 
 interface
 
@@ -38,8 +39,13 @@ type
     procedure AcceptAtlasNotifications(ASession: TLspSession);
     /// <summary>Fall oder übersprungene Anfrage im Hauptthread melden, solange ASession die Sitzung ist.</summary>
     procedure QueueCrashCase(ASession: TLspSession; const ACase: TAtlasCrashCase);
+    /// <summary>Übersprungene Anfrage ASkip im Hauptthread melden, solange ASession die Sitzung ist.</summary>
     procedure QueueCrashSkip(ASession: TLspSession; const ASkip: TAtlasCrashSkip);
+    /// <summary>Gesicherten Absturzfall ACase als Warnung in der Benachrichtigungszentrale (#601) melden, mit Aktionen
+    /// dazu.</summary>
     procedure CrashCaseSaved(const ACase: TAtlasCrashCase);
+    /// <summary>Geänderte übersprungene Anfrage ASkip übernehmen: Probleme abgleichen und Beginn oder Ende melden;
+    /// nichts ohne Änderung.</summary>
     procedure CrashSkipChanged(const ASkip: TAtlasCrashSkip);
     /// <summary>„Erneut versuchen“ einer übersprungenen Anfrage an AUri.</summary>
     function RetryAction(const AUri: string): TProc;

@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Shell.Adapters.SettingsPalette;
-
-// Einstellungen in der Befehlspalette (#1884, palette.settingsPrefix), ohne VCL und ohne Open Tools API.
-// - TAtlasSettingsPaletteSource: Beginnt die Eingabe mit „@“, zeigt sie die passenden Einstellungen als Gruppe
-//   „Einstellungen“ (Beschriftung, Weg, Zustand; Abzeichen „an“/„aus“ bei Schnellschaltern). Enter öffnet die
-//   Optionen an der Stelle (OnOpen), Alt+Enter schaltet einen Schnellschalter direkt um (OnToggle), bei anderen
-//   Einstellungen öffnet es ebenfalls die Optionen.
-// - TAtlasPaletteSources: Die Palette kennt nur eine Zusatzquelle. Diese Verteilung reicht jede Eingabe an die
-//   Einstellungen und an die Quelle der Module (Issues, #1270) weiter und zeigt mit „@“ die Gruppe der
-//   Einstellungen, sonst die der Module. Ausgeführt wird bei der Quelle, deren Gruppe gerade steht.
+﻿/// <summary>Einstellungen in der Befehlspalette: Eingaben mit „@“ zeigen passende Einstellungen.</summary>
+/// <remarks>
+/// Einstellungen in der Befehlspalette (#1884, palette.settingsPrefix), ohne VCL und ohne Open Tools API.
+/// - TAtlasSettingsPaletteSource: Beginnt die Eingabe mit „@“, zeigt sie die passenden Einstellungen als Gruppe
+///   „Einstellungen“ (Beschriftung, Weg, Zustand; Abzeichen „an“/„aus“ bei Schnellschaltern). Enter öffnet die
+///   Optionen an der Stelle (OnOpen), Alt+Enter schaltet einen Schnellschalter direkt um (OnToggle), bei anderen
+///   Einstellungen öffnet es ebenfalls die Optionen.
+/// - TAtlasPaletteSources: Die Palette kennt nur eine Zusatzquelle. Diese Verteilung reicht jede Eingabe an die
+///   Einstellungen und an die Quelle der Module (Issues, #1270) weiter und zeigt mit „@“ die Gruppe der
+///   Einstellungen, sonst die der Module. Ausgeführt wird bei der Quelle, deren Gruppe gerade steht.</remarks>
+unit Atlas.IDE.Base.Shell.Adapters.SettingsPalette;
 
 interface
 
@@ -36,7 +37,9 @@ type
     FOnToggle: TProc<string>;
     FEnglish: Boolean;
     FHits: TArray<TAtlasSettingHit>;
+    /// <summary>Eintrag der Palette zum Treffer AHit.</summary>
     function ItemOf(const AHit: TAtlasSettingHit): TAtlasCommand;
+    /// <summary>Treffer zur Kennung AId; False ohne.</summary>
     function HitOf(const AId: string; out AHit: TAtlasSettingHit): Boolean;
     /// <summary>Katalog erst beim ersten „@“ anlegen: Die Palette öffnet meist ohne.</summary>
     function Ready: Boolean;
@@ -46,9 +49,13 @@ type
     destructor Destroy; override;
     /// <summary>Text hinter „@“; '' ohne Präfix.</summary>
     class function QueryOf(const APattern: string; out AQuery: string): Boolean; static;
+    /// <inheritdoc/>
     procedure Opened(const AShow: TProc<TAtlasPaletteGroup>);
+    /// <inheritdoc/>
     procedure Changed(const APattern: string);
+    /// <inheritdoc/>
     procedure Execute(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
+    /// <inheritdoc/>
     procedure Closed;
     /// <summary>Treffer der letzten Eingabe (Tests).</summary>
     property Hits: TArray<TAtlasSettingHit> read FHits;
@@ -56,6 +63,7 @@ type
     property Settings: TFunc<TAtlasPluginSettings> read FSettings write FSettings;
     /// <summary>Wirksamer Zustand eines Schnellschalters (Name); nil = ohne Abzeichen.</summary>
     property IsOn: TFunc<string, Boolean> read FIsOn write FIsOn;
+    /// <summary>Sagt, ob ein Modul installiert ist.</summary>
     property Installed: TAtlasModuleInstalled read FInstalled write FInstalled;
     /// <summary>Enter: Optionen an der Einstellung (Name) öffnen.</summary>
     property OnOpen: TProc<string> read FOnOpen write FOnOpen;
@@ -71,13 +79,18 @@ type
     FSettingsGroup: TAtlasPaletteGroup;
     FOtherGroup: TAtlasPaletteGroup;
     FPrefixed: Boolean;
+    /// <summary>Zeigt die Einträge der gerade gefragten Quelle neu.</summary>
     procedure Refresh;
   public
     /// <summary>ASettings bzw. AOther darf nil sein.</summary>
     constructor Create(const ASettings, AOther: IAtlasPaletteSource);
+    /// <inheritdoc/>
     procedure Opened(const AShow: TProc<TAtlasPaletteGroup>);
+    /// <inheritdoc/>
     procedure Changed(const APattern: string);
+    /// <inheritdoc/>
     procedure Execute(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
+    /// <inheritdoc/>
     procedure Closed;
   end;
 

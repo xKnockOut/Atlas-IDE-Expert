@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Shell.Adapters.CodeEdits;
-
-// IAtlasCodeEdits (#2929) über TAtlasIdeWorkspaceEdit und TAtlasIdeRename (Abgleich der Puffer, Vorschau):
-// So übernehmen die Editor-Funktionen Änderungen des Servers, ohne Atlas.IDE.Base.Platform.WorkspaceEdit einzubinden.
-// Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).
+﻿/// <summary>Änderungen des Servers für die Editor-Funktionen übernehmen, über Puffer und Vorschau der IDE.</summary>
+/// <remarks>
+/// IAtlasCodeEdits (#2929) über TAtlasIdeWorkspaceEdit und TAtlasIdeRename (Abgleich der Puffer, Vorschau):
+/// So übernehmen die Editor-Funktionen Änderungen des Servers, ohne Atlas.IDE.Base.Platform.WorkspaceEdit einzubinden.
+/// Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).</remarks>
+unit Atlas.IDE.Base.Shell.Adapters.CodeEdits;
 
 interface
 
@@ -14,10 +15,14 @@ uses
 type
   TAtlasIdeCodeEdits = class(TInterfacedObject, IAtlasCodeEdits)
   public
+    /// <inheritdoc/>
     function Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
       const AAction: string): TAtlasWorkspaceEditResult;
+    /// <inheritdoc/>
     function CurrentText(const AFileName: string): string;
+    /// <inheritdoc/>
     procedure SyncOpenBuffers;
+    /// <inheritdoc/>
     function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean;
   end;
 

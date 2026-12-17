@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Appearance;
-
-// Thema und Einstellungen der Fenster und Leisten: Wechsel des IDE-Themas an Menü, Statusfeld, Fenster, Leisten
-// und Module (#751, #1455) und geänderte Einstellungen an Fenster und Leisten am Editor. Fenster und Leisten der
-// Editor-Funktionen folgen über IAtlasFollowsTheme und IAtlasAppliesSettings (Composition.EditorAppearance).
+﻿/// <summary>Teil der Kompositionswurzel für Thema und Einstellungen von Fenstern und Leisten (#751, #1455).</summary>
+/// <remarks>
+/// Thema und Einstellungen der Fenster und Leisten: Wechsel des IDE-Themas an Menü, Statusfeld, Fenster, Leisten
+/// und Module (#751, #1455) und geänderte Einstellungen an Fenster und Leisten am Editor. Fenster und Leisten der
+/// Editor-Funktionen folgen über IAtlasFollowsTheme und IAtlasAppliesSettings (Composition.EditorAppearance).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Appearance;
 
 interface
 

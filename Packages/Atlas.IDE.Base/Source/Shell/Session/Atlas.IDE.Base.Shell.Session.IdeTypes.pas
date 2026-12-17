@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Shell.Session.IdeTypes;
-
-// Sammelt die Typen der geladenen Packages für atlas/ideTypes (Hauptthread, beim Start der Sitzung). Zwei Quellen:
-// - die RTTI jedes geladenen Packages (TRttiContext.GetPackages): alle öffentlichen Typen samt Unit, bei Klassen
-//   mit Vorfahr; so kennt die IDE auch Typen aus Packages, die nur als BPL/DCP/DCU installiert sind;
-// - die Komponenten der Palette (IOTAPackageServices, über RegisterComponents angemeldet) über GetClass.
-// Packages der Installation (RTL, VCL, FMX; ihr Quelltext liegt bei) und die von Atlas selbst bleiben außen vor:
-// Sie stehen schon im Index bzw. gehören nicht in fremde Projekte.
+﻿/// <summary>Sammelt die Typen der geladenen Packages für atlas/ideTypes (Hauptthread, beim Start der
+/// Sitzung).</summary>
+/// <remarks>
+/// Sammelt die Typen der geladenen Packages für atlas/ideTypes (Hauptthread, beim Start der Sitzung). Zwei Quellen:
+/// - die RTTI jedes geladenen Packages (TRttiContext.GetPackages): alle öffentlichen Typen samt Unit, bei Klassen
+///   mit Vorfahr; so kennt die IDE auch Typen aus Packages, die nur als BPL/DCP/DCU installiert sind;
+/// - die Komponenten der Palette (IOTAPackageServices, über RegisterComponents angemeldet) über GetClass.
+/// Packages der Installation (RTL, VCL, FMX; ihr Quelltext liegt bei) und die von Atlas selbst bleiben außen vor:
+/// Sie stehen schon im Index bzw. gehören nicht in fremde Projekte.</remarks>
+unit Atlas.IDE.Base.Shell.Session.IdeTypes;
 
 interface
 
@@ -19,6 +21,8 @@ type
     /// <summary>Typen der Packages an ATypes anhängen; Ergebnis: Zahl der Packages, deren RTTI nicht lesbar war.
     /// </summary>
     class function AddPackages(const ASkipped: TArray<string>; ATypes: TList<TAtlasIdeType>): Integer; static;
+    /// <summary>Komponenten der Palette aus den Packages der IDE an ATypes anhängen; Ordner in ASkipped zählen
+    /// nicht.</summary>
     class procedure AddPalette(const ASkipped: TArray<string>; ATypes: TList<TAtlasIdeType>); static;
   public
     /// <summary>Ordner, deren Packages nicht zählen: Installation und Atlas.</summary>

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.WorkspaceEdits;
-
-// Verdrahtung der Änderungen des Servers im Editor: Umgebung und Änderungsprotokoll für TAtlasIdeWorkspaceEdit,
-// Editorstand und Abgleich der Puffer für die Befehle des Ergebnisfensters (TAtlasIdeResults.UseEditing).
+﻿/// <summary>Verdrahtung der Änderungen des Servers im Editor (TAtlasIdeWorkspaceEdit, Ergebnisfenster).</summary>
+/// <remarks>
+/// Verdrahtung der Änderungen des Servers im Editor: Umgebung und Änderungsprotokoll für TAtlasIdeWorkspaceEdit,
+/// Editorstand und Abgleich der Puffer für die Befehle des Ergebnisfensters (TAtlasIdeResults.UseEditing).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.WorkspaceEdits;
 
 interface
 

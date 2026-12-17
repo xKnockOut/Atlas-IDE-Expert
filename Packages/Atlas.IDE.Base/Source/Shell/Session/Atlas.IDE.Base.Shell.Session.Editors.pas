@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Base.Shell.Session.Editors;
-
-// Anbindungen des Code Insight-Managers an den Editor: Probleme (#398, nach außen über IAtlasProblemsAt) und
-// Code-Metriken (#66) führt er mit der Sitzung, angelegt über die Fabriken der Kompositionswurzel
-// (TAtlasEditorSessionParts);
-// Vervollständigung (#410), Parameter-Hint (#436), Hover (#442), Inlay-Hints (#401) und Code Lens zur Testunit (#189)
-// legt die angemeldete Quelle IAtlasEditorFeatureSource an und meldet sie über die Verträge aus
-// Atlas.IDE.Base.Foundation.CodeInsight an (#2935); kommt die Quelle später oder geht sie, folgen die Anbindungen
-// der Registry (Modulregel 2). Sie
-// fragen die Sitzung über die Haken des Managers; beim Beenden der Sitzung ruft er die angemeldeten
-// IAtlasCodeInsightSessionClient. Abgebaut wird in der Reihenfolge, die StopSession und Shutdown brauchen.
+﻿/// <summary>Anbindungen des Code Insight-Managers an den Editor: Probleme (#398) und Code-Metriken (#66).</summary>
+/// <remarks>
+/// Anbindungen des Code Insight-Managers an den Editor: Probleme (#398, nach außen über IAtlasProblemsAt) und
+/// Code-Metriken (#66) führt er mit der Sitzung, angelegt über die Fabriken der Kompositionswurzel
+/// (TAtlasEditorSessionParts);
+/// Vervollständigung (#410), Parameter-Hint (#436), Hover (#442), Inlay-Hints (#401) und Code Lens zur Testunit (#189)
+/// legt die angemeldete Quelle IAtlasEditorFeatureSource an und meldet sie über die Verträge aus
+/// Atlas.IDE.Base.Foundation.CodeInsight an (#2935); kommt die Quelle später oder geht sie, folgen die Anbindungen
+/// der Registry (Modulregel 2). Sie
+/// fragen die Sitzung über die Haken des Managers; beim Beenden der Sitzung ruft er die angemeldeten
+/// IAtlasCodeInsightSessionClient. Abgebaut wird in der Reihenfolge, die StopSession und Shutdown brauchen.</remarks>
+unit Atlas.IDE.Base.Shell.Session.Editors;
 
 interface
 
@@ -109,7 +110,9 @@ type
   private
     FNewFeatures: TAtlasEditorFeaturesFactory;
   public
+    /// <summary>Quelle mit der Fabrik ANewFeatures anlegen, die Provide aufruft.</summary>
     constructor Create(const ANewFeatures: TAtlasEditorFeaturesFactory);
+    /// <inheritdoc/>
     function Provide(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureParts;
   end;
 
@@ -126,11 +129,21 @@ type
     FProviding: Boolean;
     /// <summary>ReleaseViews lief: keine Features mehr anlegen.</summary>
     FReleased: Boolean;
+    /// <summary>Probleme über die Fabrik anlegen und für den Hover in der Registry anmelden (#2935); nichts ohne
+    /// Fabrik.</summary>
     procedure CreateProblems;
+    /// <summary>Code-Metriken (#66) über die Fabrik anlegen; sie fragen den Server im Hintergrund und starten
+    /// keinen.</summary>
     procedure CreateMetrics;
+    /// <summary>Änderungen der Registry beobachten, um Quellen der Editor-Features zu bemerken.</summary>
     procedure WatchSources;
+    /// <summary>Angemeldete oder zurückgezogene Quelle der Editor-Features (IAtlasEditorFeatureSource)
+    /// übernehmen.</summary>
     procedure SourcesChanged(const AChange: TAtlasRegistryChange);
+    /// <summary>Editor-Features über die erste Quelle der Registry anlegen (#2935); höchstens eine Quelle
+    /// zugleich.</summary>
     procedure ProvideSources;
+    /// <summary>Anmeldungen der Editor-Features zurücknehmen und sie freigeben.</summary>
     procedure RevokeSources;
   public
     /// <summary>Probleme und Metriken über die Fabriken in AParts anlegen, die Probleme anmelden und die

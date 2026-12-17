@@ -1,13 +1,18 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.UnitProfile;
-
-// Reiter „Atlas“ unter dem Editor (#2654) als Teil „UnitProfile“ der Feature-Tabelle: gibt dem Dienst die
-// Abschnitte der Module aus der Registry und meldet ihm jede Änderung, die einen Abschnitt bringt oder nimmt
-// (bereitgestellt, zurückgezogen, Modul entfernt).
+﻿/// <summary>Teil „UnitProfile“ der Kompositionswurzel: Reiter „Atlas“ unter dem Editor (#2654).</summary>
+/// <remarks>
+/// Reiter „Atlas“ unter dem Editor (#2654) als Teil „UnitProfile“ der Feature-Tabelle: gibt dem Dienst die
+/// Abschnitte der Module aus der Registry und meldet ihm jede Änderung, die einen Abschnitt bringt oder nimmt
+/// (bereitgestellt, zurückgezogen, Modul entfernt).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.UnitProfile;
 
 interface
 
+/// <summary>Dienst mit den Abschnitten der Module aus der Registry starten; Änderungen der Registry erreichen
+/// ihn.</summary>
 procedure StartUnitProfile;
+/// <summary>Dienst des Reiters „Atlas“ beenden.</summary>
 procedure StopUnitProfile;
+/// <summary>Läuft der Dienst des Reiters „Atlas“?</summary>
 function UnitProfileStarted: Boolean;
 
 implementation

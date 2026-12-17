@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Features;
-
-// Teile des Plugins in Startreihenfolge in einer TAtlasFeatureTable: je Teil die Stufe des
-// abgesicherten Starts (#722) bzw. die Einstellung, unter der es läuft, Start und Stop; danach die angemeldeten
-// Module (#1455). RegisterFeatures startet beim Laden und nach jeder Einstellungsänderung, was gewünscht ist und
-// noch fehlt; StopFeatures baut rückwärts ab.
+﻿/// <summary>Teile des Plugins in Startreihenfolge als Feature-Tabelle der Kompositionswurzel (#722, #1455).</summary>
+/// <remarks>
+/// Teile des Plugins in Startreihenfolge in einer TAtlasFeatureTable: je Teil die Stufe des
+/// abgesicherten Starts (#722) bzw. die Einstellung, unter der es läuft, Start und Stop; danach die angemeldeten
+/// Module (#1455). RegisterFeatures startet beim Laden und nach jeder Einstellungsänderung, was gewünscht ist und
+/// noch fehlt; StopFeatures baut rückwärts ab.</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Features;
 
 interface
 

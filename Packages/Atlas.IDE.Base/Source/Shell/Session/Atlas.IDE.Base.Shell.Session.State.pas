@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Shell.Session.State;
-
-// Zustand des Code Insight-Managers, unterste Stufe der Klassenkette State → Session → Commands →
-// Crashes → Manager: Server, Sitzung, Phase für das Statusfeld (#591, #754), Abstürze (#1355), Haken der
-// Kompositionswurzel und das Diagnoseprotokoll.
+﻿/// <summary>Zustand des Code Insight-Managers, unterste Stufe der Klassenkette (#591, #754, #1355).</summary>
+/// <remarks>
+/// Zustand des Code Insight-Managers, unterste Stufe der Klassenkette State → Session → Commands →
+/// Crashes → Manager: Server, Sitzung, Phase für das Statusfeld (#591, #754), Abstürze (#1355), Haken der
+/// Kompositionswurzel und das Diagnoseprotokoll.</remarks>
+unit Atlas.IDE.Base.Shell.Session.State;
 
 interface
 
@@ -81,18 +82,26 @@ type
     FEditors: TAtlasCodeInsightEditors;
     /// <summary>Threads von Statusabfrage, Befehlen und Bedienbefehlen; Destroy wartet auf ihr Ende (#886).</summary>
     FThreads: TAtlasThreadList;
+    /// <summary>Phase für das Statusfeld setzen, ohne den Server als beendet zu markieren.</summary>
     procedure SetPhase(APhase: TAtlasServerPhase; const AError: string); overload;
+    /// <summary>Phase für das Statusfeld setzen; AEnded markiert einen von selbst beendeten Server. Meldet die
+    /// Änderung.</summary>
     procedure SetPhase(APhase: TAtlasServerPhase; const AError: string; AEnded: Boolean); overload;
     /// <summary>OnServerChanged aufrufen, falls gesetzt; aus jedem Thread.</summary>
     procedure ServerChanged;
     /// <summary>Aktion „Protokoll öffnen“ für Einträge der Benachrichtigungszentrale (#601); leer ohne OnOpenLog.
     /// </summary>
     function LogActions: TArray<TAtlasNotificationAction>;
+    /// <summary>Fehler einmal in die Benachrichtigungszentrale (#601) und, falls dort gezeigt, ins Meldungsfenster
+    /// schreiben.</summary>
     procedure ReportError(const AMessage: string);
+    /// <summary>Zeile ins Diagnoseprotokoll schreiben, falls die Diagnose an ist; stört die IDE nie.</summary>
     procedure Diagnose(const AMessage: string);
     /// <summary>Server läuft und die Sitzung ist initialisiert, auch während StopSession.</summary>
     function ReadySession: TLspSession;
   public
+    /// <summary>Zustand mit den Adaptern AAdapters anlegen; der Manager gilt als eingeschaltet, der Server als nicht
+    /// gestartet.</summary>
     constructor Create(const AAdapters: TAtlasCodeInsightAdapters);
     destructor Destroy; override;
     /// <summary>Laufende, initialisierte Sitzung oder nil; startet keinen Server (#402).</summary>

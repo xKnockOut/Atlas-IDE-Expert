@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Shell.Session.Commands;
-
-// Befehle des Code Insight-Managers an den Server, dritte Stufe der Klassenkette: QueryStatusAsync fragt
-// atlas.server.status im Hintergrund (#591); StopSession wartet auf eine laufende Abfrage, bevor es die Sitzung
-// freigibt. RunCommandAsync (#66) schickt einen Befehl mit Argumenten im Hintergrund, etwa die Metriken des
-// Projekts nach einem Build; RunCommandsAsync (#68) mehrere nacheinander in einem Hintergrundlauf. Bedienbefehle
-// (#874) laufen im Hintergrund und antworten im Hauptthread.
+﻿/// <summary>Befehle des Code Insight-Managers an den Server, dritte Stufe der Klassenkette.</summary>
+/// <remarks>
+/// Befehle des Code Insight-Managers an den Server, dritte Stufe der Klassenkette: QueryStatusAsync fragt
+/// atlas.server.status im Hintergrund (#591); StopSession wartet auf eine laufende Abfrage, bevor es die Sitzung
+/// freigibt. RunCommandAsync (#66) schickt einen Befehl mit Argumenten im Hintergrund, etwa die Metriken des
+/// Projekts nach einem Build; RunCommandsAsync (#68) mehrere nacheinander in einem Hintergrundlauf. Bedienbefehle
+/// (#874) laufen im Hintergrund und antworten im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Shell.Session.Commands;
 
 interface
 

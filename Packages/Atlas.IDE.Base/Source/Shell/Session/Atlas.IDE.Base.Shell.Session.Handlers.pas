@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Base.Shell.Session.Handlers;
-
-// Antworten des Code Insight-Managers auf den Server, jeweils im Hauptthread: workspace/applyEdit in die Puffer
-// (#397), window/showMessage ins Meldungsfenster (#121), Einträge der Benachrichtigungszentrale zu Neustart (#393,
-// #601), Absturzfall und übersprungenen Anfragen (#1355) sowie diese Anfragen als Warnungen im Prüffenster.
+﻿/// <summary>Antworten des Code Insight-Managers auf den Server, jeweils im Hauptthread (#397, #121, #393,
+/// #601).</summary>
+/// <remarks>
+/// Antworten des Code Insight-Managers auf den Server, jeweils im Hauptthread: workspace/applyEdit in die Puffer
+/// (#397), window/showMessage ins Meldungsfenster (#121), Einträge der Benachrichtigungszentrale zu Neustart (#393,
+/// #601), Absturzfall und übersprungenen Anfragen (#1355) sowie diese Anfragen als Warnungen im Prüffenster.</remarks>
+unit Atlas.IDE.Base.Shell.Session.Handlers;
 
 interface
 
