@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ValueDetailsAdapter;
-
-// Ergänzungen des Debuggers zum Wert im Hover für die Editor-Funktionen (IAtlasDebugValueDetails, #2929):
-// Erklärung bei „kein Zugriff“ (#840), Aktionen „Kopieren“, „Anheften“ und „Ändern …“ (#895, #526, #868), Baum
-// und Etiketten markierter Objekte (#895, #839) und Auswertung mit Aufrufen (#3110). Jeder Teil prüft selbst, ob
-// er läuft; was nicht läuft, liefert den Wert unverändert bzw. nichts. Nur im Hauptthread.
+﻿/// <summary>Ergänzungen des Debuggers zum Wert im Hover für die Editor-Funktionen (IAtlasDebugValueDetails,
+/// #2929).</summary>
+/// <remarks>
+/// Ergänzungen des Debuggers zum Wert im Hover für die Editor-Funktionen (IAtlasDebugValueDetails, #2929):
+/// Erklärung bei „kein Zugriff“ (#840), Aktionen „Kopieren“, „Anheften“ und „Ändern …“ (#895, #526, #868), Baum
+/// und Etiketten markierter Objekte (#895, #839) und Auswertung mit Aufrufen (#3110). Jeder Teil prüft selbst, ob
+/// er läuft; was nicht läuft, liefert den Wert unverändert bzw. nichts. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ValueDetailsAdapter;
 
 interface
 
@@ -15,13 +17,20 @@ uses
 type
   TAtlasIdeDebugValueDetails = class(TInterfacedObject, IAtlasDebugValueDetails)
   public
+    /// <inheritdoc/>
     function Explain(const AValue: TAtlasDebugValue; const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
+    /// <inheritdoc/>
     procedure Fix(const AValue: TAtlasDebugValue; AFix: Integer);
+    /// <inheritdoc/>
     function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
+    /// <inheritdoc/>
     procedure Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer);
+    /// <inheritdoc/>
     function Decorate(const AValue: TAtlasDebugValue; const AFileName: string; ALine: Integer;
       const ARefresh: TProc): TAtlasDebugValue;
+    /// <inheritdoc/>
     procedure Row(const AValue: TAtlasDebugValue; ARow: Integer);
+    /// <inheritdoc/>
     function SideEffectsAllowed: Boolean;
   end;
 

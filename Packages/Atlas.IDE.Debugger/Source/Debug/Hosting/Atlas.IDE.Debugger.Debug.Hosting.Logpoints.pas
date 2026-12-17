@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Logpoints;
-
-// Logpunkte (#583), IDE-Schicht: Ein Logpunkt ist ein Quelltext-Haltepunkt
-// der IDE ohne Anhalten (DoBreak aus) in der Gruppe cGroup, der eine Meldung
-// und höchstens einen ausgewerteten Ausdruck ins Ereignisprotokoll schreibt
-// (TAtlasLogpointPlan). Atlas führt Meldung und Wert im eigenen
-// Ereignisprotokoll (#580) zu einer Zeile zusammen.
-// - Set: an der Zeile eines Rechtsklicks in die Rinne
-//   (TAtlasDebugHost.TakeGutterLine), sonst an der Cursorzeile; der Dialog
-//   (TAtlasLogpointDialog) setzt, ändert oder entfernt. Ein gewöhnlicher
-//   Haltepunkt an der Zeile wird zum Logpunkt.
-// - Den Text mit Platzhaltern merkt Atlas je Datei und Zeile, solange die IDE
-//   läuft; sonst wird er aus Meldung und Ausdruck des Haltepunkts
-//   zurückgewonnen.
-// - Alle aus, an, löschen: nur Haltepunkte der Gruppe cGroup.
-// - „Zahl aufzeichnen“ (#2552) steht in der gemerkten Eingabe; RecordedInput
-//   findet sie zum Ort der Ausgabe für den Logpunkt-Verlauf.
-// - Lines/Item liefern der Rinne (TAtlasIdeLogpointGutter) die Zeilen ohne
-//   IDE-Aufrufe; Refresh liest die Haltepunkte höchstens alle cRefreshMs neu.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Logpunkte in der IDE: Quelltext-Haltepunkte ohne Anhalten, die eine Meldung ins Ereignisprotokoll
+/// schreiben.</summary>
+/// <remarks>
+/// Logpunkte (#583), IDE-Schicht: Ein Logpunkt ist ein Quelltext-Haltepunkt
+/// der IDE ohne Anhalten (DoBreak aus) in der Gruppe cGroup, der eine Meldung
+/// und höchstens einen ausgewerteten Ausdruck ins Ereignisprotokoll schreibt
+/// (TAtlasLogpointPlan). Atlas führt Meldung und Wert im eigenen
+/// Ereignisprotokoll (#580) zu einer Zeile zusammen.
+/// - Set: an der Zeile eines Rechtsklicks in die Rinne
+///   (TAtlasDebugHost.TakeGutterLine), sonst an der Cursorzeile; der Dialog
+///   (TAtlasLogpointDialog) setzt, ändert oder entfernt. Ein gewöhnlicher
+///   Haltepunkt an der Zeile wird zum Logpunkt.
+/// - Den Text mit Platzhaltern merkt Atlas je Datei und Zeile, solange die IDE
+///   läuft; sonst wird er aus Meldung und Ausdruck des Haltepunkts
+///   zurückgewonnen.
+/// - Alle aus, an, löschen: nur Haltepunkte der Gruppe cGroup.
+/// - „Zahl aufzeichnen“ (#2552) steht in der gemerkten Eingabe; RecordedInput
+///   findet sie zum Ort der Ausgabe für den Logpunkt-Verlauf.
+/// - Lines/Item liefern der Rinne (TAtlasIdeLogpointGutter) die Zeilen ohne
+///   IDE-Aufrufe; Refresh liest die Haltepunkte höchstens alle cRefreshMs neu.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Logpoints;
 
 interface
 
@@ -48,31 +50,47 @@ type
     /// <summary>Datei (groß) → Logpunkte; neu gelesen von Refresh.</summary>
     FMarks: TDictionary<string, TArray<TAtlasIdeLogpointMark>>;
     FRefreshedAt: UInt64;
+    /// <summary>Schlüssel aus Datei und Zeile.</summary>
     class function KeyOf(const AFileName: string; ALine: Integer): string; static;
+    /// <summary>Datei und Zeile der Schreibmarke im aktiven Editor; False ohne Editor.</summary>
     class function TargetLine(out AFileName: string; out ALine: Integer): Boolean; static;
+    /// <summary>Quelltext-Haltepunkt in AFileName, Zeile ALine; nil ohne.</summary>
     class function Find(const AFileName: string; ALine: Integer): IOTABreakpoint; static;
+    /// <summary>Eingaben des Logpunkts ABreakpoint in Zeile ALine; leer, wenn es keiner ist.</summary>
     class function InputOf(const ABreakpoint: IOTABreakpoint; ALine: Integer): TAtlasLogpointInput; static;
+    /// <summary>Setzt oder ändert den Logpunkt in AFileName, Zeile ALine; False, wenn das nicht ging.</summary>
     class function Apply(const AFileName: string; ALine: Integer; const AExisting: IOTABreakpoint;
       const AInput: TAtlasLogpointInput): Boolean; static;
+    /// <summary>Entfernt den Logpunkt ABreakpoint in AFileName, Zeile ALine.</summary>
     class procedure Remove(const AFileName: string; ALine: Integer; const ABreakpoint: IOTABreakpoint); static;
+    /// <summary>Alle Logpunkte von Atlas.</summary>
     class function Own: TArray<IOTABreakpoint>; static;
+    /// <summary>Gibt AText an die Meldungsausgabe.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Logpunkte geändert: Markierungen neu lesen und Editor neu zeichnen.</summary>
     class procedure Changed; static;
   public
+    /// <summary>Startet die Logpunkte mit der Meldungsausgabe AMessage.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Gibt alles frei.</summary>
     class procedure Release; static;
+    /// <summary>Sind die Logpunkte gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Gehört ABreakpoint zu den Logpunkten?</summary>
     class function IsLogpoint(const ABreakpoint: IOTABreakpoint): Boolean; static;
     /// <summary>Dialog für die Zeile der Rinne bzw. des Cursors.</summary>
     class procedure SetAtCursor; static;
+    /// <summary>Schaltet alle Logpunkte aus.</summary>
     class procedure DisableAll; static;
+    /// <summary>Schaltet alle Logpunkte ein.</summary>
     class procedure EnableAll; static;
+    /// <summary>Löscht alle Logpunkte.</summary>
     class procedure DeleteAll; static;
     /// <summary>Haltepunkte neu lesen; ohne AForce höchstens alle cRefreshMs.</summary>
     class procedure Refresh(AForce: Boolean); static;
     /// <summary>Logpunkte in AFileName (aus dem Zwischenstand von Refresh).</summary>
     class function Marks(const AFileName: string): TArray<TAtlasIdeLogpointMark>; static;
+    /// <summary>Markierung des Logpunkts in AFileName, Zeile ALine; False ohne.</summary>
     class function TryMark(const AFileName: string; ALine: Integer; out AMark: TAtlasIdeLogpointMark): Boolean;
       static;
     /// <summary>Eingabe des Logpunkts am Ort APlace („Unit1.pas:12“, wie in der Ausgabe), wenn er Werte

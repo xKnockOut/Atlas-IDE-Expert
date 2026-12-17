@@ -1,21 +1,23 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ObjectMarks;
-
-// Objekte beim Debuggen markieren (#839) in der IDE:
-//   - Markieren: Befehl „Objekt markieren …“ (Kontextmenü des Editors im Halt, Fenster „Auswerten“) für den
-//     Ausdruck an der Schreibmarke. Adresse über „Pointer(Ausdruck)“ ohne Nebenwirkungen, Klasse aus der VMT im
-//     Speicher des Programms (keine Auswertung im Programm), Vorschlag aus Klasse und „Ausdruck.Name“ (Getter
-//     erlaubt). Das Etikett fragt InputQuery ab.
-//   - Anzeige: Caption liefert zu einem Ausdruck mit einem Wert, der wie ein Objekt aussieht, das Etikett; für
-//     Werte im Editor (#508), den Debug-Hover und das Fenster „Auswerten“ (#784). Nur mit Markierungen; die Adresse
-//     jedes Ausdrucks wertet Atlas einmal je Halt aus (cAddressTimeoutMs). Gefundene Objekte gelten als „zuletzt
-//     gesehen“ unter diesem Ausdruck.
-//   - Halt: Atlas liest an jeder markierten Adresse die Klasse aus der VMT; steht dort eine andere als beim
-//     Markieren, gilt das Objekt als „vermutlich freigegeben“ und sein Etikett erscheint nirgends mehr.
-//   - Ende der Sitzung (ProcessDestroyed): Markierungen und Fenster sind leer.
-//   - Fenster „Markierte Objekte“ (TAtlasIdeDebugDockPanel): Etikett, Klasse, Adresse, zuletzt gesehen, Zustand;
-//     Entfernen, Farbe wechseln, Etikett ändern.
-// Teil „DebugObjectMarks“ (debug.objectMarks); aus = nichts angemeldet, kein Menüpunkt, keine Etiketten. Nur im
-// Hauptthread verwenden.
+﻿/// <summary>Objekte beim Debuggen markieren (#839) in der IDE: Befehl, Fenster „Markierte Objekte“ und Prüfung bei
+/// jedem Halt.</summary>
+/// <remarks>
+/// Objekte beim Debuggen markieren (#839) in der IDE:
+///   - Markieren: Befehl „Objekt markieren …“ (Kontextmenü des Editors im Halt, Fenster „Auswerten“) für den
+///     Ausdruck an der Schreibmarke. Adresse über „Pointer(Ausdruck)“ ohne Nebenwirkungen, Klasse aus der VMT im
+///     Speicher des Programms (keine Auswertung im Programm), Vorschlag aus Klasse und „Ausdruck.Name“ (Getter
+///     erlaubt). Das Etikett fragt InputQuery ab.
+///   - Anzeige: Caption liefert zu einem Ausdruck mit einem Wert, der wie ein Objekt aussieht, das Etikett; für
+///     Werte im Editor (#508), den Debug-Hover und das Fenster „Auswerten“ (#784). Nur mit Markierungen; die Adresse
+///     jedes Ausdrucks wertet Atlas einmal je Halt aus (cAddressTimeoutMs). Gefundene Objekte gelten als „zuletzt
+///     gesehen“ unter diesem Ausdruck.
+///   - Halt: Atlas liest an jeder markierten Adresse die Klasse aus der VMT; steht dort eine andere als beim
+///     Markieren, gilt das Objekt als „vermutlich freigegeben“ und sein Etikett erscheint nirgends mehr.
+///   - Ende der Sitzung (ProcessDestroyed): Markierungen und Fenster sind leer.
+///   - Fenster „Markierte Objekte“ (TAtlasIdeDebugDockPanel): Etikett, Klasse, Adresse, zuletzt gesehen, Zustand;
+///     Entfernen, Farbe wechseln, Etikett ändern.
+/// Teil „DebugObjectMarks“ (debug.objectMarks); aus = nichts angemeldet, kein Menüpunkt, keine Etiketten. Nur im
+/// Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ObjectMarks;
 
 interface
 
@@ -43,12 +45,20 @@ type
     FAddresses: TDictionary<string, UInt64>;
     FPanel: TAtlasIdeDebugDockPanel;
     FMessage: TProc<string>;
+    /// <summary>Legt Markierungen und Fenster an; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     constructor Create(const AMessage: TProc<string>);
+    /// <summary>Adresse des Objekts zum Ausdruck AExpression, ohne Nebenwirkungen ausgewertet und je Ausdruck gemerkt;
+    /// 0, wenn keine.</summary>
     function AddressOf(const AExpression: string): UInt64;
+    /// <summary>Prüft im Halt, ob markierte Objekte noch leben, und zeigt Änderungen.</summary>
     procedure CheckMarks;
+    /// <summary>Zeigt die Markierungen im Fenster.</summary>
     procedure Refresh;
+    /// <summary>Verbindet die Ereignisse des Fensters AFrame mit den Markierungen.</summary>
     procedure WireFrame(AFrame: TAtlasDebugObjectMarksFrame);
+    /// <summary>Lässt das Etikett der Markierung an AAddress ändern.</summary>
     procedure Rename(AAddress: UInt64);
+    /// <summary>Inhalt des Fensters, wenn er schon angelegt ist; sonst nil.</summary>
     function Frame: TAtlasDebugObjectMarksFrame;
   protected
     procedure SessionStarted; override;
@@ -60,7 +70,9 @@ type
     destructor Destroy; override;
     /// <summary>Teil starten; AMessage schreibt in die Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Beendet den Teil.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.objectMarks an?</summary>
     class function Enabled: Boolean; static;
@@ -84,6 +96,7 @@ type
     class procedure MarkAtCursor; static;
     /// <summary>Befehl Atlas.DebugObjectMarks: Fenster „Markierte Objekte“.</summary>
     class procedure ShowWindow; static;
+    /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
     class procedure ThemeChanged; static;
   end;
 

@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.WithQualify;
-
-// with-Variable für Strg+F7 im Fenster „Auswerten“ (#3491,
-// debug.evaluateWindow.qualifyWith): Der Ausdruck unter dem Cursor geht mit
-// seiner Stelle an atlas/qualifyWithExpression; der Server prüft über die
-// Namensauflösung, ob sein erster Name zu einem with-Element gehört, und
-// stellt es dann voran. Die Anfrage läuft im Hintergrund, die Antwort kommt
-// über TAtlasMainThread (nach dem Abmelden des Moduls nichts mehr). Ohne
-// Server, bei Zeitüberschreitung oder Fehler kommt der Ausdruck unverändert.
-// Den Text der Datei gleicht Start vorher im Hauptthread ab: Die Sitzung führt
-// ihre Dokumentstände nicht threadsicher.
+﻿/// <summary>with-Variable für Strg+F7 im Fenster „Auswerten“ (#3491): Der Server qualifiziert den Ausdruck unter dem
+/// Cursor.</summary>
+/// <remarks>
+/// with-Variable für Strg+F7 im Fenster „Auswerten“ (#3491,
+/// debug.evaluateWindow.qualifyWith): Der Ausdruck unter dem Cursor geht mit
+/// seiner Stelle an atlas/qualifyWithExpression; der Server prüft über die
+/// Namensauflösung, ob sein erster Name zu einem with-Element gehört, und
+/// stellt es dann voran. Die Anfrage läuft im Hintergrund, die Antwort kommt
+/// über TAtlasMainThread (nach dem Abmelden des Moduls nichts mehr). Ohne
+/// Server, bei Zeitüberschreitung oder Fehler kommt der Ausdruck unverändert.
+/// Den Text der Datei gleicht Start vorher im Hauptthread ab: Die Sitzung führt
+/// ihre Dokumentstände nicht threadsicher.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.WithQualify;
 
 interface
 

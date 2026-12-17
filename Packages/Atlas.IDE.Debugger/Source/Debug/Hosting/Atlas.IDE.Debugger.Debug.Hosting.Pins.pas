@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Pins;
-
-// Angeheftete Debug-Werte (#526) in der IDE:
-//   - Anheften über „Anheften“ unter dem Wert im Debug-Hover (Actions/Act,
-//     über IAtlasDebugValueDetails im Hover). Die Einträge gelten je
-//     Projekt (beim Debuggen das gestartete) und stehen in
-//     %LOCALAPPDATA%\Atlas\debug-pinned-values.json. Ist die Datei gesperrt,
-//     beginnt Atlas leer und überschreibt sie nicht (TAtlasDataFile).
-//   - Beim Halt wertet Atlas die Einträge in geöffneten Dateien über
-//     TAtlasIdeDebugValueRequest ohne Nebenwirkungen aus (eseNone, Kontext ist Datei
-//     und Zeile des Eintrags), im Hauptthread in Zeitscheiben wie die Werte im
-//     Editor (#508); auf verzögerte Antworten (LLDB) wartet es höchstens
-//     cDeferredTimeoutMs.
-//   - Zeichnen: gerahmtes Feld „Ausdruck = Wert ✕“ am Ende der Zeile, hinter
-//     den Werten im Editor (TAtlasDebugLineEnd); seit dem vorigen Halt geänderte
-//     Werte in der Warnfarbe. Klick auf ✕ löst den Eintrag dauerhaft.
-//   - Fortsetzen lässt die Felder mit den alten Werten stehen; das Ende der
-//     Sitzung blendet sie aus und vergisst die Werte, nicht die Einträge.
-// Ohne debug.pinnedValues ist nichts angemeldet. Nur im Hauptthread verwenden.
+﻿/// <summary>Angeheftete Debug-Werte (#526) in der IDE: Werte hinter der Zeile im Editor, je Projekt
+/// gespeichert.</summary>
+/// <remarks>
+/// Angeheftete Debug-Werte (#526) in der IDE:
+///   - Anheften über „Anheften“ unter dem Wert im Debug-Hover (Actions/Act,
+///     über IAtlasDebugValueDetails im Hover). Die Einträge gelten je
+///     Projekt (beim Debuggen das gestartete) und stehen in
+///     %LOCALAPPDATA%\Atlas\debug-pinned-values.json. Ist die Datei gesperrt,
+///     beginnt Atlas leer und überschreibt sie nicht (TAtlasDataFile).
+///   - Beim Halt wertet Atlas die Einträge in geöffneten Dateien über
+///     TAtlasIdeDebugValueRequest ohne Nebenwirkungen aus (eseNone, Kontext ist Datei
+///     und Zeile des Eintrags), im Hauptthread in Zeitscheiben wie die Werte im
+///     Editor (#508); auf verzögerte Antworten (LLDB) wartet es höchstens
+///     cDeferredTimeoutMs.
+///   - Zeichnen: gerahmtes Feld „Ausdruck = Wert ✕“ am Ende der Zeile, hinter
+///     den Werten im Editor (TAtlasDebugLineEnd); seit dem vorigen Halt geänderte
+///     Werte in der Warnfarbe. Klick auf ✕ löst den Eintrag dauerhaft.
+///   - Fortsetzen lässt die Felder mit den alten Werten stehen; das Ende der
+///     Sitzung blendet sie aus und vergisst die Werte, nicht die Einträge.
+/// Ohne debug.pinnedValues ist nichts angemeldet. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Pins;
 
 interface
 
@@ -62,18 +64,30 @@ type
     FQueue: TList<TAtlasDebugPin>;
     FHits: TList<TAtlasPinHit>;
     FStyle: TAtlasInlineValuePainter;
+    /// <summary>Legt die Liste an; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     constructor Create(const AMessage: TProc<string>);
+    /// <summary>Lädt die angehefteten Werte; eine unlesbare Datei bleibt unangetastet.</summary>
     procedure Load;
+    /// <summary>Speichert die angehefteten Werte, außer die Datei ließ sich nicht lesen.</summary>
     procedure Save;
+    /// <summary>Fordert den Wert von APin an; False, wenn keine Auswertung möglich ist.</summary>
     function EvaluateOne(const APin: TAtlasDebugPin): Boolean;
+    /// <summary>Übernimmt den Wert AText zu APin und zeichnet die Zeilen neu.</summary>
     procedure ValueArrived(const APin: TAtlasDebugPin; const AText: string; AOk: Boolean);
+    /// <summary>Noch am selben Halt und sichtbar?</summary>
     function StillStopped: Boolean;
+    /// <summary>Heftet APin an und wertet ihn am Halt gleich aus.</summary>
     procedure Pin(const APin: TAtlasDebugPin);
+    /// <summary>Löst APin und entfernt ihn aus der Warteschlange.</summary>
     procedure Unpin(const APin: TAtlasDebugPin);
+    /// <summary>Zeichnet die angehefteten Werte hinter den Zeilen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Klick auf einen angehefteten Wert im Editor.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Merkt die Fläche von APin für Klicks.</summary>
     procedure RememberHit(const APin: TAtlasDebugPin; const ARect: TRect);
+    /// <summary>Darf in AContext gezeichnet werden?</summary>
     function CanPaint(const AContext: INTACodeEditorPaintContext): Boolean;
   protected
     procedure SessionStopped; override;
@@ -83,8 +97,11 @@ type
     procedure EvaluateSlice; override;
   public
     destructor Destroy; override;
+    /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Beendet den Teil.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.pinnedValues an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;

@@ -1,10 +1,13 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.RuntimeReport;
-
-// Befehle „Absturz- oder Leckbericht einfügen …“ und „Markierungen des Laufzeitberichts entfernen“ (#74) des
-// Moduls Debugger: Der Text der Zwischenablage (madExcept, EurekaLog, JclDebug, Meldung einer Exception, FastMM-Log
-// oder Meldung von ReportMemoryLeaksOnShutdown) geht mit dem aktiven Projekt an atlas.server.runtimeReport. Der
-// Server hängt die Diagnosen an die Stellen im Projekt; hier erscheinen die Stapel in der Meldungsansicht, Zeilen
-// im Projekt anklickbar. Antworten kommen über TAtlasDebugHost und nur, solange der Scope des Moduls offen ist.
+﻿/// <summary>Befehle „Absturz- oder Leckbericht einfügen …“ und „Markierungen des Laufzeitberichts entfernen“ (#74) des
+/// Moduls Debugger.</summary>
+/// <remarks>
+/// Befehle „Absturz- oder Leckbericht einfügen …“ und „Markierungen des Laufzeitberichts entfernen“ (#74) des
+/// Moduls Debugger: Der Text der Zwischenablage (madExcept, EurekaLog, JclDebug, Meldung einer Exception, FastMM-Log
+/// oder Meldung von ReportMemoryLeaksOnShutdown) geht mit dem aktiven Projekt an atlas.server.runtimeReport. Der
+/// Server hängt die Diagnosen an die Stellen im Projekt; hier erscheinen die Stapel in der Meldungsansicht, Zeilen
+/// im Projekt anklickbar. Antworten kommen über TAtlasDebugHost und nur, solange der Scope des Moduls offen ist.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.RuntimeReport;
 
 interface
 

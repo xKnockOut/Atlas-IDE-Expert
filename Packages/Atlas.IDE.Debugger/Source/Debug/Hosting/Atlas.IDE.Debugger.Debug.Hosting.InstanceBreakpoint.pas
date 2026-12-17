@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpoint;
-
-// Haltepunkt nur für ein Objekt (#857) im Debugger der IDE:
-// - „Haltepunkt nur für dieses Objekt“ (Atlas.BreakpointOnlyForObject): Im
-//   angehaltenen Programm wertet Atlas „Pointer(Self)“ aus und schränkt den
-//   Haltepunkt auf der Zeile der Schreibmarke darauf ein; eine vorhandene
-//   Bedingung bleibt erhalten (Kern Atlas.IDE.Debugger.Debug.InstanceBreakpoint).
-//   Dabei merkt sich Atlas die einfachen Felder des Objekts für das spätere
-//   Ersetzen (nur solange die IDE läuft).
-// - „Haltepunkt nur wenn …“ (Atlas.BreakpointOnlyIf): Feldwert von Self
-//   wählen, Bedingung „Nr = 4711“; sie gilt auch in späteren Sitzungen.
-// - Beides nur in Methoden: Die Routine an der Zeile des Haltepunkts muss ein
-//   Self haben, sonst eine Meldung statt einer Bedingung.
-// - Vor dem nächsten Start (IAtlasIdeDebugLaunchCheck) fragt ein Dialog nach
-//   Adressbedingungen der letzten Sitzung: entfernen, durch eine
-//   Feldbedingung ersetzen (Felder des gemerkten Objekts; ohne gemerkte
-//   Felder wird die Adressbedingung entfernt) oder behalten. Der Start läuft
-//   in jedem Fall weiter.
-// Ein Teil der Feature-Tabelle (debug.instanceBreakpoints): aus = kein
-// Zuhörer, Befehle unsichtbar. Nur im Hauptthread.
+﻿/// <summary>Haltepunkt nur für ein Objekt in der IDE: Bedingung auf Self oder ein Feld davon.</summary>
+/// <remarks>
+/// Haltepunkt nur für ein Objekt (#857) im Debugger der IDE:
+/// - „Haltepunkt nur für dieses Objekt“ (Atlas.BreakpointOnlyForObject): Im
+///   angehaltenen Programm wertet Atlas „Pointer(Self)“ aus und schränkt den
+///   Haltepunkt auf der Zeile der Schreibmarke darauf ein; eine vorhandene
+///   Bedingung bleibt erhalten (Kern Atlas.IDE.Debugger.Debug.InstanceBreakpoint).
+///   Dabei merkt sich Atlas die einfachen Felder des Objekts für das spätere
+///   Ersetzen (nur solange die IDE läuft).
+/// - „Haltepunkt nur wenn …“ (Atlas.BreakpointOnlyIf): Feldwert von Self
+///   wählen, Bedingung „Nr = 4711“; sie gilt auch in späteren Sitzungen.
+/// - Beides nur in Methoden: Die Routine an der Zeile des Haltepunkts muss ein
+///   Self haben, sonst eine Meldung statt einer Bedingung.
+/// - Vor dem nächsten Start (IAtlasIdeDebugLaunchCheck) fragt ein Dialog nach
+///   Adressbedingungen der letzten Sitzung: entfernen, durch eine
+///   Feldbedingung ersetzen (Felder des gemerkten Objekts; ohne gemerkte
+///   Felder wird die Adressbedingung entfernt) oder behalten. Der Start läuft
+///   in jedem Fall weiter.
+/// Ein Teil der Feature-Tabelle (debug.instanceBreakpoints): aus = kein
+/// Zuhörer, Befehle unsichtbar. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpoint;
 
 interface
 
@@ -38,6 +39,7 @@ type
   private type
     TListener = class(TAtlasDebugListener, IAtlasIdeDebugLaunchCheck)
     public
+      /// <inheritdoc/>
       function AllowLaunch(const AProject: IOTAProject): Boolean;
     end;
   private class var
@@ -48,21 +50,30 @@ type
     /// <summary>Haltepunkt an der Zeile der Schreibmarke in einer Methode des angehaltenen Programms; False mit
     /// Meldung sonst.</summary>
     class function TargetBreakpoint(out ABreakpoint: IOTABreakpoint): Boolean; static;
+    /// <summary>Wertet AExpression mit Zeitgrenze aus; False ohne Wert.</summary>
     class function Evaluate(const AExpression: string; out AValue: string): Boolean; static;
+    /// <summary>Felder von Self mit ihren Werten; leer, wenn die Auswertung scheitert.</summary>
     class function SelfFields: TAtlasEvalParts; static;
+    /// <summary>Bedingungen „Feld = Wert“ zu AFields für die Liste.</summary>
     class function FieldItems(const AFields: TAtlasEvalParts): TArray<string>; static;
     /// <summary>Feld wählen; '' bei Abbruch.</summary>
     class function ChooseField(const ABreakpoint: IOTABreakpoint; const AFields: TAtlasEvalParts): string; static;
+    /// <summary>Dateiname des Haltepunkts ABreakpoint.</summary>
     class function Place(const ABreakpoint: IOTABreakpoint): string; static;
+    /// <summary>Quelltext-Haltepunkte mit einer Bedingung auf eine Objektadresse.</summary>
     class function OrphanBreakpoints: TArray<IOTABreakpoint>; static;
     /// <summary>Ersatzbedingung aus den gemerkten Feldern des Objekts; '' ohne.</summary>
     class function Replacement(const ABreakpoint: IOTABreakpoint): string; static;
+    /// <summary>Fragt vor dem Start, was mit Bedingungen auf Objektadressen geschehen soll: entfernen, durch ein Feld
+    /// ersetzen oder lassen.</summary>
     class procedure ResolveOrphans; static;
   public
     /// <summary>Teil starten: Zuhörer bei der Debug-Sitzung anmelden. AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Meldet den Empfänger ab und gibt alles frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Funktion gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl Atlas.BreakpointOnlyForObject.</summary>
     class procedure RestrictToObject; static;

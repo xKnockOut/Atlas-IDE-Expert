@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Host;
-
-// Dienste von Base für das Hosting des Debuggers (#3093): Das Hosting bindet von Base nur die Verträge
-// (Atlas.IDE.Base.Foundation.*) ein. Meldungen, Server, Befehle, Registry, Rinne, Ergebnisliste, Startoptionen,
-// Projektkontext, Teamdatei, Versionsverwaltung und Arbeitsbereichsänderungen reicht die Shell
-// (Atlas.IDE.Debugger.Shell.Host) als Methodenreferenzen herein: Sie legt den Record beim Anmelden des Moduls hier ab
-// und nimmt ihn beim Abmelden zurück (Modulregel 3). Nur im Hauptthread.
+﻿/// <summary>Dienste von Base für das Hosting des Debuggers, von der Shell als Methodenreferenzen gereicht.</summary>
+/// <remarks>
+/// Dienste von Base für das Hosting des Debuggers (#3093): Das Hosting bindet von Base nur die Verträge
+/// (Atlas.IDE.Base.Foundation.*) ein. Meldungen, Server, Befehle, Registry, Rinne, Ergebnisliste, Startoptionen,
+/// Projektkontext, Teamdatei, Versionsverwaltung und Arbeitsbereichsänderungen reicht die Shell
+/// (Atlas.IDE.Debugger.Shell.Host) als Methodenreferenzen herein: Sie legt den Record beim Anmelden des Moduls hier ab
+/// und nimmt ihn beim Abmelden zurück (Modulregel 3). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 interface
 

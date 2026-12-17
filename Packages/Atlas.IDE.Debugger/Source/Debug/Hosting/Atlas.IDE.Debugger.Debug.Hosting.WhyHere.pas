@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.WhyHere;
-
-// „Warum bin ich hier?“ (#1878) in der IDE:
-//   - Auslöser: Halt der Debug-Sitzung. Atlas liest den obersten Rahmen
-//     (Datei und Zeile des Ausführungspunkts; LLDB liefert ihn verzögert).
-//   - Blöcke: atlas.server.enclosingConditions über TAtlasDebugHost im
-//     Hintergrund (Antwort im Hauptthread, nur solange das Modul angemeldet
-//     ist); den Text der Datei gleicht Atlas vorher ab. Startet keinen Server.
-//   - Werte: IOTAThread.Evaluate über TAtlasIdeDebugValueRequest ohne Nebenwirkungen
-//     (eseNone), im Hauptthread in Zeitscheiben wie die Werte im Editor (#508);
-//     welcher Teil als Nächstes dran ist (Kurzschluss, Aufrufe), entscheidet
-//     TAtlasWhyHere.
-//   - Zeichnen: am Ende der Kopfzeile, hinter den Werten im Editor
-//     (TAtlasDebugLineEnd), gedimmt wie diese.
-//   - Klick auf den Text einer Zeile mit Aufrufen: Rückfrage mit den Aufrufen;
-//     erst dann wertet Atlas sie mit Nebenwirkungen (eseAll) aus.
-//   - Fortsetzen, neuer Halt und Ende der Sitzung verwerfen alles.
-//   - Bedingungen vorausschauen (#2169): atlas.server.upcomingConditions im
-//     selben Ablauf, ausgewertet nur ohne Aufrufe; Anzeige, Blässe und Menü in
-//     TAtlasIdeDebugForecast. Klick auf einen Hinweis ohne Aufrufe öffnet das
-//     Menü „Vorhersage für diese Sitzung aus“.
-// Ohne debug.whyHere und debug.predictConditions ist nichts angemeldet. Nur im
-// Hauptthread verwenden.
+﻿/// <summary>„Warum bin ich hier?“ (#1878) in der IDE: Bei jedem Halt zeigt Atlas hinter den Zeilen, warum der Ablauf
+/// hier ankam.</summary>
+/// <remarks>
+/// „Warum bin ich hier?“ (#1878) in der IDE:
+///   - Auslöser: Halt der Debug-Sitzung. Atlas liest den obersten Rahmen
+///     (Datei und Zeile des Ausführungspunkts; LLDB liefert ihn verzögert).
+///   - Blöcke: atlas.server.enclosingConditions über TAtlasDebugHost im
+///     Hintergrund (Antwort im Hauptthread, nur solange das Modul angemeldet
+///     ist); den Text der Datei gleicht Atlas vorher ab. Startet keinen Server.
+///   - Werte: IOTAThread.Evaluate über TAtlasIdeDebugValueRequest ohne Nebenwirkungen
+///     (eseNone), im Hauptthread in Zeitscheiben wie die Werte im Editor (#508);
+///     welcher Teil als Nächstes dran ist (Kurzschluss, Aufrufe), entscheidet
+///     TAtlasWhyHere.
+///   - Zeichnen: am Ende der Kopfzeile, hinter den Werten im Editor
+///     (TAtlasDebugLineEnd), gedimmt wie diese.
+///   - Klick auf den Text einer Zeile mit Aufrufen: Rückfrage mit den Aufrufen;
+///     erst dann wertet Atlas sie mit Nebenwirkungen (eseAll) aus.
+///   - Fortsetzen, neuer Halt und Ende der Sitzung verwerfen alles.
+///   - Bedingungen vorausschauen (#2169): atlas.server.upcomingConditions im
+///     selben Ablauf, ausgewertet nur ohne Aufrufe; Anzeige, Blässe und Menü in
+///     TAtlasIdeDebugForecast. Klick auf einen Hinweis ohne Aufrufe öffnet das
+///     Menü „Vorhersage für diese Sitzung aus“.
+/// Ohne debug.whyHere und debug.predictConditions ist nichts angemeldet. Nur im
+/// Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.WhyHere;
 
 interface
 
@@ -71,15 +73,23 @@ type
     /// <summary>Gezeichneter Text je Zeile, für den Klick.</summary>
     FHits: TDictionary<Integer, TRect>;
     FStyle: TAtlasInlineValuePainter;
+    /// <summary>Legt den Teil an; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
     constructor Create(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner);
+    /// <summary>Verwirft Anzeige, Anfragen und Auswertungen.</summary>
     procedure Drop;
     /// <summary>Antwort auf „Warum bin ich hier?“ bzw. (AForecast) auf die Vorhersage.</summary>
     procedure Accept(ARequest: Integer; AForecast: Boolean; const AAnswer: string);
+    /// <summary>Fordert den Wert zu ARef an (AForecast: für die Vorschau); False, wenn keine Auswertung möglich
+    /// ist.</summary>
     function EvaluateOne(const ARef: TAtlasWhyHereRef; AForecast: Boolean): Boolean;
+    /// <summary>Übernimmt den Wert AText zu ARef und zeichnet bei Bedarf neu.</summary>
     procedure ValueArrived(const ARef: TAtlasWhyHereRef; AForecast: Boolean; const AText: string; AOk: Boolean);
+    /// <summary>Zeichnet die Erklärungen hinter den Zeilen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Klick auf eine Erklärung im Editor: Aufrufe der Zeile auswerten.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Wertet nach Rückfrage die Aufrufe der Zeile ALine aus.</summary>
     procedure AskCalls(ALine: Integer);
   protected
     procedure SessionStarted; override;
@@ -91,8 +101,11 @@ type
     procedure EvaluateSlice; override;
   public
     destructor Destroy; override;
+    /// <summary>Teil starten; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
     class procedure Start(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner); static;
+    /// <summary>Beendet den Teil.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.whyHere oder debug.predictConditions an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;

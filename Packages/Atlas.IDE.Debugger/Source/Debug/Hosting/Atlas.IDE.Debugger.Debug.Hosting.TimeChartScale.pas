@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale;
-
-// Abbildung für Liniendiagramme über der Zeit (Speicherverlauf #858,
-// Werteverlauf aus Logpunkten #2552), ohne VCL: Zeit seit Sitzungsbeginn
-// (ms) und Wert auf Pixel der Zeichenfläche und zurück, glatte Grenzen der
-// Wertachse in 1-2-5-Schritten (auch unter 1 und unter 0). Gezeichnet wird
-// in Atlas.IDE.Debugger.Debug.Hosting.TimeChart.
+﻿/// <summary>Abbildung für Liniendiagramme über der Zeit (#858, #2552), ohne VCL: Zeit und Wert auf Pixel der
+/// Zeichenfläche und zurück.</summary>
+/// <remarks>
+/// Abbildung für Liniendiagramme über der Zeit (Speicherverlauf #858,
+/// Werteverlauf aus Logpunkten #2552), ohne VCL: Zeit seit Sitzungsbeginn
+/// (ms) und Wert auf Pixel der Zeichenfläche und zurück, glatte Grenzen der
+/// Wertachse in 1-2-5-Schritten (auch unter 1 und unter 0). Gezeichnet wird
+/// in Atlas.IDE.Debugger.Debug.Hosting.TimeChart.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale;
 
 interface
 
@@ -27,8 +29,11 @@ type
     /// <summary>Glatte Grenzen um AMin bis AMax: 0 bleibt Untergrenze, solange kein Wert negativ ist; negative
     /// Untergrenzen glatt nach unten.</summary>
     class procedure NiceRange(AMin, AMax: Double; out ALow, AHigh: Double); static;
+    /// <summary>x-Pixel zur Zeit AAtMs.</summary>
     function XOf(AAtMs: Int64): Integer;
+    /// <summary>y-Pixel zum Wert AValue, auf den Wertebereich begrenzt.</summary>
     function YOf(AValue: Double): Integer;
+    /// <summary>Zeit zum x-Pixel AX, auf die Breite begrenzt.</summary>
     function AtOf(AX: Integer): Int64;
     /// <summary>Wert des Teilstrichs ATick von ATicks (0 = Untergrenze).</summary>
     function TickValue(ATick, ATicks: Integer): Double;

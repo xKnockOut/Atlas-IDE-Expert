@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups;
-
-// Mehrere Programme gemeinsam debuggen (#867) in der IDE:
-// - Verbünde aus der Projektdatei .atlas ("launchGroups", TAtlasDebugHost.Team;
-//   Pfade ab ihrem Ordner). Der aktive Verbund ist persönlich und gilt je
-//   Projektgruppe (Atlas.IDE.Debugger.Debug.Hosting.LaunchActive).
-// - Starten (F9 ohne laufende Sitzung, Befehl, Fenster): erst baut Atlas die
-//   Projekte, die die IDE als geändert meldet (ShouldBuild), dann startet es
-//   sie in Reihenfolge, ein Schritt je Takt (cTickMs): mit Debugger über
-//   IOTADebuggerServices.CreateProcess (Parameter aus dem Startprofil bzw. den
-//   Startoptionen des Projekts), ohne über CreateProcess von Windows (auch mit
-//   Arbeitsordner und Umgebung). Danach die Wartebedingung
-//   (TAtlasIdeLaunchProbe im Hintergrund, abgelaufen nach Timeout).
-// - Scheitert ein Schritt, hält der Lauf an; eine Rückfrage bietet „Trotzdem
-//   weiter“ und „Alle beenden“. Eine Leiste (TAtlasStepsBar) zeigt den Lauf.
-// - Strg+F2 bzw. „Startverbund beenden“: alle Programme des Verbunds enden
-//   (Debugger: IOTAProcess.Terminate, sonst TerminateProcess).
-// - Statusfeld: je Programm „läuft“, „angehalten“ oder „beendet“; ein Klick
-//   macht den nächsten Prozess des Verbunds zum aktuellen der IDE. Beim Halt
-//   nennt die Meldung den Prozess.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Mehrere Programme gemeinsam debuggen in der IDE: Startverbünde bauen, nacheinander starten und
+/// verfolgen.</summary>
+/// <remarks>
+/// Mehrere Programme gemeinsam debuggen (#867) in der IDE:
+/// - Verbünde aus der Projektdatei .atlas ("launchGroups", TAtlasDebugHost.Team;
+///   Pfade ab ihrem Ordner). Der aktive Verbund ist persönlich und gilt je
+///   Projektgruppe (Atlas.IDE.Debugger.Debug.Hosting.LaunchActive).
+/// - Starten (F9 ohne laufende Sitzung, Befehl, Fenster): erst baut Atlas die
+///   Projekte, die die IDE als geändert meldet (ShouldBuild), dann startet es
+///   sie in Reihenfolge, ein Schritt je Takt (cTickMs): mit Debugger über
+///   IOTADebuggerServices.CreateProcess (Parameter aus dem Startprofil bzw. den
+///   Startoptionen des Projekts), ohne über CreateProcess von Windows (auch mit
+///   Arbeitsordner und Umgebung). Danach die Wartebedingung
+///   (TAtlasIdeLaunchProbe im Hintergrund, abgelaufen nach Timeout).
+/// - Scheitert ein Schritt, hält der Lauf an; eine Rückfrage bietet „Trotzdem
+///   weiter“ und „Alle beenden“. Eine Leiste (TAtlasStepsBar) zeigt den Lauf.
+/// - Strg+F2 bzw. „Startverbund beenden“: alle Programme des Verbunds enden
+///   (Debugger: IOTAProcess.Terminate, sonst TerminateProcess).
+/// - Statusfeld: je Programm „läuft“, „angehalten“ oder „beendet“; ein Klick
+///   macht den nächsten Prozess des Verbunds zum aktuellen der IDE. Beim Halt
+///   nennt die Meldung den Prozess.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups;
 
 interface
 
@@ -44,6 +46,7 @@ type
     end;
     THandler = class
     public
+      /// <summary>Zeitgeber: gibt den Takt an den Ablauf weiter.</summary>
       procedure Tick(Sender: TObject);
     end;
     /// <summary>Gestartetes Programm des Verbunds.</summary>
@@ -63,23 +66,42 @@ type
     FKnown: TArray<Cardinal>;
     FDoneAt: UInt64;
     FAsking: Boolean;
+    /// <summary>Gibt AText an die Meldungsausgabe.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Baut die geänderten Projekte des Verbunds AGroup; False, wenn eins fehlt oder ein Bau
+    /// scheitert.</summary>
     class function BuildChanged(const AGroup: TAtlasLaunchGroup): Boolean; static;
+    /// <summary>Takt: verfolgt den gestarteten Prozess und startet das nächste Projekt, sobald das vorige bereit
+    /// ist.</summary>
     class procedure Tick; static;
+    /// <summary>Startet das Projekt AIndex des Verbunds, mit oder ohne Debugger.</summary>
     class procedure StartItem(AIndex: Integer); static;
+    /// <summary>Merkt die Prozesskennung des zuletzt gestarteten Programms, sobald es erscheint.</summary>
     class procedure TrackPid; static;
+    /// <summary>Meldet den Fehler AText und markiert den Ablauf als gescheitert.</summary>
     class procedure Fail(const AText: string); static;
+    /// <summary>Fragt nach einem Fehler, ob der Ablauf weitergeht oder abbricht.</summary>
     class procedure AskOnFailure; static;
+    /// <summary>Beendet den Ablauf, wenn er lange genug fertig ist, und schließt die Leiste.</summary>
     class procedure FinishRun; static;
+    /// <summary>Zeigt die Leiste mit den Schritten des Ablaufs.</summary>
     class procedure ShowBar; static;
+    /// <summary>Gibt die Prüfung auf Port und Fenster frei.</summary>
     class procedure FreeProbe; static;
+    /// <summary>Aktualisiert den Eintrag in der Statusleiste mit dem Zustand der Programme.</summary>
     class procedure UpdateStatus; static;
+    /// <summary>Wechselt im Debugger zum nächsten Prozess des Verbunds.</summary>
     class procedure SwitchProcess; static;
+    /// <summary>Läuft noch ein Programm des Verbunds?</summary>
     class function AnyRunning: Boolean; static;
   public
+    /// <summary>Startet die Verbünde mit der Meldungsausgabe AMessage und der Statusleiste ARegistry.</summary>
     class procedure Start(const AMessage: TProc<string>; const ARegistry: IAtlasStatusRegistry); static;
+    /// <summary>Meldet ab und gibt alles frei.</summary>
     class procedure Release; static;
+    /// <summary>Sind die Verbünde gestartet?</summary>
     class function Started: Boolean; static;
+    /// <summary>Übernimmt die Farben des IDE-Themas in die Leiste.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Verbünde der Projektdatei; AProblems nennt übergangene Einträge.</summary>
     class function Groups(out AProblems: TArray<string>): TAtlasLaunchGroupList; static;

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Threads;
-
-// Threads eines angehaltenen Programms lesen (#587, #837): Aufrufstapel je Thread über IOTAProcess.Threads und
-// IOTAThread (wie im Fenster Aufrufstack), eigener Code markiert (#578), Name aus TThread.NameThreadForDebugging.
-// Den aktuellen Thread wechseln für den Sprung zu einer Zeile. Nur im Hauptthread verwenden.
+﻿/// <summary>Threads eines angehaltenen Programms lesen (#587, #837): Aufrufstapel je Thread mit eigenem Code und
+/// Namen.</summary>
+/// <remarks>
+/// Threads eines angehaltenen Programms lesen (#587, #837): Aufrufstapel je Thread über IOTAProcess.Threads und
+/// IOTAThread (wie im Fenster Aufrufstack), eigener Code markiert (#578), Name aus TThread.NameThreadForDebugging.
+/// Den aktuellen Thread wechseln für den Sprung zu einer Zeile. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Threads;
 
 interface
 

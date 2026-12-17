@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ValueSourceAdapter;
-
-// Werte im angehaltenen Debugger für Base (IAtlasDebugValueSource): Hover und Tooltip der IDE fragen den Vertrag
-// über die Registry und kennen den Debugger nicht. Die Quelle führt eine eigene TAtlasIdeDebugValues; beim
-// Abmelden des Moduls gibt der Scope sie frei, eine ausstehende Auswertung erreicht Base danach nicht mehr.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Werte im angehaltenen Debugger für Base (IAtlasDebugValueSource): Hover und Tooltip der IDE kennen den
+/// Debugger nicht.</summary>
+/// <remarks>
+/// Werte im angehaltenen Debugger für Base (IAtlasDebugValueSource): Hover und Tooltip der IDE fragen den Vertrag
+/// über die Registry und kennen den Debugger nicht. Die Quelle führt eine eigene TAtlasIdeDebugValues; beim
+/// Abmelden des Moduls gibt der Scope sie frei, eine ausstehende Auswertung erreicht Base danach nicht mehr.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ValueSourceAdapter;
 
 interface
 
@@ -17,12 +19,17 @@ type
   private
     FValues: TAtlasIdeDebugValues;
   public
+    /// <summary>Legt die Quelle mit eigener Auswertung an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Stopped: Boolean;
+    /// <inheritdoc/>
     function Evaluate(const AExpression, AFileName: string; ALine: Integer; ASideEffects: Boolean;
       const AOnDone: TAtlasDebugValueEvent): TAtlasDebugValue;
+    /// <inheritdoc/>
     function EvaluateNow(const AExpression, AFileName: string; ALine: Integer): TAtlasDebugValue;
+    /// <inheritdoc/>
     procedure Cancel;
   end;
 

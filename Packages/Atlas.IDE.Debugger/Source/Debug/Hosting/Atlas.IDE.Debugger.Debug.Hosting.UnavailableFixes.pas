@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes;
-
-// Korrekturen zu „kein Zugriff auf Wert“ (#840) in der IDE, jede erst nach
-// einer Vorschau mit Bestätigung. TAtlasIdeDebugUnavailable wählt die Korrektur
-// zur letzten Erklärung und reicht deren Tatsachen herein:
-//   - ApplyEdit: Einfügungen des Servers über TAtlasDebugHost.ApplyEdit.
-//   - PrepareRestart: Konfiguration mit Debug-Informationen wählen („Debug“
-//     zuerst); Zurücksetzen (Reset) und Start (Run) über die Aktionen der IDE.
-//   - UseDebugDcus: DCC_DebugDCUs in der Konfiguration des Starts auf true.
-//   - ShowDirective: springt zur Direktive des Schalters.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Korrekturen zu „kein Zugriff auf Wert“ (#840) in der IDE, jede erst nach einer Vorschau mit
+/// Bestätigung.</summary>
+/// <remarks>
+/// Korrekturen zu „kein Zugriff auf Wert“ (#840) in der IDE, jede erst nach
+/// einer Vorschau mit Bestätigung. TAtlasIdeDebugUnavailable wählt die Korrektur
+/// zur letzten Erklärung und reicht deren Tatsachen herein:
+///   - ApplyEdit: Einfügungen des Servers über TAtlasDebugHost.ApplyEdit.
+///   - PrepareRestart: Konfiguration mit Debug-Informationen wählen („Debug“
+///     zuerst); Zurücksetzen (Reset) und Start (Run) über die Aktionen der IDE.
+///   - UseDebugDcus: DCC_DebugDCUs in der Konfiguration des Starts auf true.
+///   - ShowDirective: springt zur Direktive des Schalters.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes;
 
 interface
 
@@ -26,9 +28,12 @@ type
     cDebugDcusOption = TAtlasUnavailableOptions.cDebugDcusOption;
     cDebugInfoOption = TAtlasUnavailableOptions.cDebugInfoOption;
   private
+    /// <summary>Hat AProject in der Konfiguration AName Debug-Informationen?</summary>
     class function HasDebugInfo(const AProject: IOTAProject; const AName: string): Boolean; static;
     /// <summary>„Debug“ mit Debug-Informationen, sonst die erste mit (ohne „Base“); '' ohne.</summary>
     class function ChooseConfiguration(const AProject: IOTAProject): string; static;
+    /// <summary>Führt die Aktion der IDE mit AName bzw. AShortCut aus; False, wenn sie fehlt oder gesperrt
+    /// ist.</summary>
     class function ExecuteAction(const AName: string; AShortCut: TShortCut): Boolean; static;
   public
     /// <summary>Ja/Nein-Rückfrage mit AText (auch für Reattach).</summary>
@@ -46,6 +51,7 @@ type
     class function Reset(const ASay: TProc<string>): Boolean; static;
     /// <summary>DCC_DebugDCUs in AConfiguration ('' = aktuelle) nach Bestätigung einschalten.</summary>
     class procedure UseDebugDcus(const AConfiguration: string; const ASay: TProc<string>); static;
+    /// <summary>Zeigt die Direktive des Schalters ASwitch im Editor.</summary>
     class procedure ShowDirective(const ASwitch: TAtlasUnavailableSwitch); static;
   end;
 

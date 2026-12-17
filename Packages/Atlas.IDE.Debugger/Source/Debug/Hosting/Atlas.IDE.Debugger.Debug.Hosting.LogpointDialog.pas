@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog;
-
-// Eingabe eines Logpunkts (#583), reine VCL: Text mit Platzhaltern
-// („x={x}, Summe {Summe:0.00}“), optional Bedingung und „nur die ersten N
-// Treffer“. Unter dem Text steht laufend der Fehler mit Stelle
-// (TAtlasLogpointTemplate) bzw. die Hilfe zu den Formaten. Mit
-// debug.logpoints.recordValues gibt es „Zahl aufzeichnen“ samt Name der Reihe
-// (#2552), nur bei genau einem Platzhalter wählbar. „Setzen“ schließt
-// nur mit gültigem Text; „Entfernen“ gibt es bei einem vorhandenen Logpunkt.
-// Aufgebaut im Code (keine DFM).
+﻿/// <summary>Dialog zur Eingabe eines Logpunkts mit Prüfung des Texts.</summary>
+/// <remarks>
+/// Eingabe eines Logpunkts (#583), reine VCL: Text mit Platzhaltern
+/// („x={x}, Summe {Summe:0.00}“), optional Bedingung und „nur die ersten N
+/// Treffer“. Unter dem Text steht laufend der Fehler mit Stelle
+/// (TAtlasLogpointTemplate) bzw. die Hilfe zu den Formaten. Mit
+/// debug.logpoints.recordValues gibt es „Zahl aufzeichnen“ samt Name der Reihe
+/// (#2552), nur bei genau einem Platzhalter wählbar. „Setzen“ schließt
+/// nur mit gültigem Text; „Entfernen“ gibt es bei einem vorhandenen Logpunkt.
+/// Aufgebaut im Code (keine DFM).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog;
 
 interface
 
@@ -45,10 +46,15 @@ type
     FSeriesName: TEdit;
     FNote: TAtlasNoteLabel;
     FSet: TButton;
+    /// <summary>Eingabe geändert: zeigt Fehler oder Hilfe und gibt „Setzen“ nur ohne Fehler frei.</summary>
     procedure InputChange(Sender: TObject);
+    /// <summary>Setzt den Logpunkt, wenn die Eingabe gültig ist.</summary>
     procedure SetClick(Sender: TObject);
+    /// <summary>Neues Eingabefeld mit Beschriftung ACaption und Hinweis AHint in einer eigenen Zeile.</summary>
     function LabeledEdit(const ACaption, AHint: string): TEdit;
+    /// <summary>Eingaben des Dialogs.</summary>
     function GetInput: TAtlasLogpointInput;
+    /// <summary>Füllt die Felder aus AValue.</summary>
     procedure SetInput(const AValue: TAtlasLogpointInput);
   public
     /// <summary>ARecordable: „Zahl aufzeichnen“ anbieten (debug.logpoints.recordValues).</summary>
@@ -58,6 +64,7 @@ type
     /// <summary>Modal zeigen; AInput vorbelegt und bei „Setzen“ mit der Eingabe.</summary>
     class function Execute(const APlace: string; ACanRemove, ARecordable: Boolean;
       var AInput: TAtlasLogpointInput): TAtlasLogpointChoice; static;
+    /// <summary>Eingaben des Dialogs.</summary>
     property Input: TAtlasLogpointInput read GetInput write SetInput;
   end;
 

@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LineNote;
-
-// Gemeinsame Basis der Anzeigen am Zeilenende mit Verlauf auf Klick (Laufzeit seit dem letzten Halt #579,
-// Rückgabewerte #844):
-//   - Zeichnen: am Ende der Zeile, die NoteText nennt, hinter den übrigen Anzeigen am Zeilenende
-//     (TAtlasDebugLineEnd), gedimmt wie die Werte im Editor; nur solange der Zeilentext noch dem beim Halt
-//     entspricht.
-//   - Klick auf den Text: Menü mit Hinweis, Überschrift und den Zeilen von HistoryItems, erst nach dem Mausereignis
-//     (sonst setzt der Editor den Cursor danach). Ist die Anzeige bis dahin abgebaut, entfällt das Menü.
-// Die Basis meldet den Zeichner beim Editor an und vor den Destruktoren der Anzeigen wieder ab (BeforeDestruction,
-// #493). Nur im Hauptthread verwenden.
+﻿/// <summary>Gemeinsame Basis der Anzeigen am Zeilenende mit Verlauf auf Klick.</summary>
+/// <remarks>
+/// Gemeinsame Basis der Anzeigen am Zeilenende mit Verlauf auf Klick (Laufzeit seit dem letzten Halt #579,
+/// Rückgabewerte #844):
+///   - Zeichnen: am Ende der Zeile, die NoteText nennt, hinter den übrigen Anzeigen am Zeilenende
+///     (TAtlasDebugLineEnd), gedimmt wie die Werte im Editor; nur solange der Zeilentext noch dem beim Halt
+///     entspricht.
+///   - Klick auf den Text: Menü mit Hinweis, Überschrift und den Zeilen von HistoryItems, erst nach dem Mausereignis
+///     (sonst setzt der Editor den Cursor danach). Ist die Anzeige bis dahin abgebaut, entfällt das Menü.
+/// Die Basis meldet den Zeichner beim Editor an und vor den Destruktoren der Anzeigen wieder ab (BeforeDestruction,
+/// #493). Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LineNote;
 
 interface
 
@@ -40,11 +41,16 @@ type
     FMenu: TPopupMenu;
     /// <summary>Gezeichneter Text, für den Klick; leer ohne.</summary>
     FHit: TRect;
+    /// <summary>Zeichnet die Anzeige am Ende ihrer Zeile und merkt die Fläche für den Klick.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Klick auf die Anzeige: zeigt den Verlauf.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Zeigt den Verlauf als Menü an APoint.</summary>
     procedure ShowHistory(const APoint: TPoint);
+    /// <summary>Lebt die Anzeige ANote noch?</summary>
     class function Alive(ANote: TAtlasIdeDebugLineNote): Boolean; static;
+    /// <summary>Zeigt den Verlauf von ANote an APoint nach dem Mausereignis, wenn es sie noch gibt.</summary>
     class procedure QueueHistory(ANote: TAtlasIdeDebugLineNote; const APoint: TPoint); static;
   protected
     /// <summary>Text am Ende der Zeile ALine (ab 0) von AFileName, dazu der Text dieser Zeile beim Halt (ALineText);
@@ -57,6 +63,7 @@ type
     /// <summary>Anzeige weg: Klickfläche vergessen.</summary>
     procedure ForgetHit;
   public
+    /// <summary>Legt Schrift, Empfänger der Editorereignisse und Ablage an.</summary>
     constructor Create;
     destructor Destroy; override;
     procedure BeforeDestruction; override;

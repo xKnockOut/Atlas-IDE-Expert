@@ -1,7 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
-
-// Texte zu Threads: Warteketten, parallele Aufrufstapel, Thread-Marken im Quelltext und Ursprung asynchroner Aufrufe,
-// auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte zu Threads: Warteketten, parallele Aufrufstapel, Thread-Marken und Ursprung asynchroner Aufrufe, auf
+/// Deutsch und Englisch (#1455).</summary>
+/// <remarks>
+/// Texte zu Threads: Warteketten, parallele Aufrufstapel, Thread-Marken im Quelltext und Ursprung asynchroner Aufrufe,
+/// auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
 
 interface
 
@@ -23,6 +26,7 @@ type
 
   TAtlasThreadsStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasThreadsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasThreadsTextId; const AArgs: array of const): string; static;

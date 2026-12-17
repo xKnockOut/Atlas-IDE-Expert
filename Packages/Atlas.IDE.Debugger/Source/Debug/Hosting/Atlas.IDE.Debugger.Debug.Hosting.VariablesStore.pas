@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.VariablesStore;
-
-// Überwachungsliste des Fensters „Variablen“ (#853): cLimit Ausdrücke je
-// Projekt samt Bindung an Klasse oder Unit (#2550, TAtlasWatchStore) in
-// %LOCALAPPDATA%\Atlas\debug-variables-watches.json, gelesen beim ersten
-// Zugriff. Ist die Datei gesperrt, beginnt Atlas leer und überschreibt sie
-// nicht. Projekt wie im Fenster „Auswerten“: beim Debuggen das gestartete,
-// sonst das aktive. Nur im Hauptthread verwenden.
+﻿/// <summary>Überwachungsliste des Fensters „Variablen“ (#853): Ausdrücke je Projekt samt Bindung an Klasse oder Unit
+/// (#2550).</summary>
+/// <remarks>
+/// Überwachungsliste des Fensters „Variablen“ (#853): cLimit Ausdrücke je
+/// Projekt samt Bindung an Klasse oder Unit (#2550, TAtlasWatchStore) in
+/// %LOCALAPPDATA%\Atlas\debug-variables-watches.json, gelesen beim ersten
+/// Zugriff. Ist die Datei gesperrt, beginnt Atlas leer und überschreibt sie
+/// nicht. Projekt wie im Fenster „Auswerten“: beim Debuggen das gestartete,
+/// sonst das aktive. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.VariablesStore;
 
 interface
 
@@ -24,9 +26,12 @@ type
     FLoaded: Boolean;
     FWritable: Boolean;
     FProject: string;
+    /// <summary>Lädt die Ablage beim ersten Aufruf.</summary>
     procedure Load;
+    /// <summary>Speichert die Ablage, außer die Datei ließ sich nicht lesen.</summary>
     procedure Save;
   public
+    /// <summary>Legt die Ablage an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Ist das aktuelle Projekt ein anderes als beim letzten Aufruf? AProject: das aktuelle.</summary>
@@ -35,6 +40,7 @@ type
     function Items(const AProject: string): TAtlasScopedWatches;
     /// <summary>Neuer Ausdruck, gilt überall.</summary>
     procedure Add(const AExpression: string);
+    /// <summary>Entfernt AExpression aus dem aktuellen Projekt und speichert.</summary>
     procedure Remove(const AExpression: string);
     /// <summary>Bindung eines Ausdrucks ändern (#2550).</summary>
     procedure SetScope(const AExpression: string; const AScope: TAtlasWatchScope);

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.OpenedFilesTexts;
-
-// Texte zu „vom Debugger geöffnete Dateien schließen“ (#842): Hinweise nach der Sitzung mit ihren Knöpfen, Befehl
-// „Datei offen halten“, Meldungen und Einstellungen, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte zu „vom Debugger geöffnete Dateien schließen“ (#842), auf Deutsch und Englisch (#1455).</summary>
+/// <remarks>
+/// Texte zu „vom Debugger geöffnete Dateien schließen“ (#842): Hinweise nach der Sitzung mit ihren Knöpfen, Befehl
+/// „Datei offen halten“, Meldungen und Einstellungen, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.OpenedFilesTexts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasOpenedFilesStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasOpenedFilesTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasOpenedFilesTextId; const AArgs: array of const): string; static;

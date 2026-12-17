@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.StopColumn;
-
-// Schmale Spalte im Rand des Editors, solange das Programm angehalten ist: gemeinsamer Teil von „Bis hier
-// ausführen“ (#851, Atlas.IDE.Debugger.Debug.Hosting.RunToColumn) und „Ausführungspfeil ziehen“ (#871,
-// Atlas.IDE.Debugger.Debug.Hosting.NextStatementColumn).
-// - Spalte über INTACodeEditorServices280.RequestGutterColumn rechts der Zeilennummern; ein Zeitgeber fordert sie
-//   an, solange Wanted gilt, und gibt sie sonst zurück (auch beim Abbau eines Editorfensters, #1233).
-// - Beim Zeichnen merkt sich die Spalte jede Zeile (Datei, Zeile ab 0, Rechteck) für die Maus; PaintRow zeichnet
-//   den Inhalt einer Zeile.
-// - Mausereignisse des Editors gehen an die virtuellen Methoden der Ableitung.
-// Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.
+﻿/// <summary>Schmale Spalte im Rand des Editors, solange das Programm angehalten ist: gemeinsamer Teil von „Bis hier
+/// ausführen“ (#851) und „Ausführungspfeil ziehen“ (#871).</summary>
+/// <remarks>
+/// Schmale Spalte im Rand des Editors, solange das Programm angehalten ist: gemeinsamer Teil von „Bis hier
+/// ausführen“ (#851, Atlas.IDE.Debugger.Debug.Hosting.RunToColumn) und „Ausführungspfeil ziehen“ (#871,
+/// Atlas.IDE.Debugger.Debug.Hosting.NextStatementColumn).
+/// - Spalte über INTACodeEditorServices280.RequestGutterColumn rechts der Zeilennummern; ein Zeitgeber fordert sie
+///   an, solange Wanted gilt, und gibt sie sonst zurück (auch beim Abbau eines Editorfensters, #1233).
+/// - Beim Zeichnen merkt sich die Spalte jede Zeile (Datei, Zeile ab 0, Rechteck) für die Maus; PaintRow zeichnet
+///   den Inhalt einer Zeile.
+/// - Mausereignisse des Editors gehen an die virtuellen Methoden der Ableitung.
+/// Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StopColumn;
 
 interface
 
@@ -49,13 +51,20 @@ type
     FTimer: TTimer;
     FTip: TAtlasTitledTip;
     FRows: TDictionary<Integer, TAtlasDebugStopRow>;
+    /// <summary>Fordert die Spalte im Rand an, falls nötig.</summary>
     procedure EnsureColumn;
+    /// <summary>Gibt die Spalte zurück und vergisst die Zeilen.</summary>
     procedure DropColumn;
+    /// <summary>Takt: Spalte nach Bedarf anfordern oder zurückgeben.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Zeichnet die Zeilen in die Spalte.</summary>
     procedure PaintGutter(const Rect: TRect; const Stage: TPaintGutterStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Maustaste gedrückt; Fehler meldet die Sicherung.</summary>
     procedure MouseDown(const AEditor: TWinControl; AButton: TMouseButton; AShift: TShiftState; AX, AY: Integer);
+    /// <summary>Maus bewegt; Fehler meldet die Sicherung.</summary>
     procedure MouseMove(const AEditor: TWinControl; AShift: TShiftState; AX, AY: Integer);
+    /// <summary>Maustaste losgelassen; Fehler meldet die Sicherung.</summary>
     procedure MouseUp(const AEditor: TWinControl; AButton: TMouseButton; AShift: TShiftState; AX, AY: Integer);
   protected
     /// <summary>Soll die Spalte stehen? Ohne Notifier nie.</summary>
@@ -66,9 +75,12 @@ type
     procedure Idle; virtual;
     /// <summary>Inhalt der Zeile ARow zeichnen (Rechteck nicht leer).</summary>
     procedure PaintRow(ACanvas: TCanvas; const ARow: TAtlasDebugStopRow); virtual; abstract;
+    /// <summary>Maustaste im Editor gedrückt; von Haus aus ohne Wirkung.</summary>
     procedure EditorMouseDown(const AEditor: TWinControl; AButton: TMouseButton; AShift: TShiftState;
       AX, AY: Integer); virtual;
+    /// <summary>Maus im Editor bewegt; von Haus aus ohne Wirkung.</summary>
     procedure EditorMouseMove(const AEditor: TWinControl; AShift: TShiftState; AX, AY: Integer); virtual;
+    /// <summary>Maustaste im Editor losgelassen; von Haus aus ohne Wirkung.</summary>
     procedure EditorMouseUp(const AEditor: TWinControl; AButton: TMouseButton; AShift: TShiftState;
       AX, AY: Integer); virtual;
     /// <summary>Notifier angemeldet?</summary>
@@ -78,14 +90,17 @@ type
     function RowAt(AX, AY: Integer; AAnyX: Boolean; out ARow: TAtlasDebugStopRow): Boolean;
     /// <summary>Rechteck von ARow auf dem Bildschirm.</summary>
     function ScreenRect(const AEditor: TWinControl; const ARow: TAtlasDebugStopRow): TRect;
+    /// <summary>Verbirgt den Hinweis.</summary>
     procedure HideTip;
     /// <summary>Editor neu zeichnen.</summary>
     class procedure Invalidate; static;
     /// <summary>Pfeil in ARect, Farbe aus dem Grund der Spalte: AWarn = Warnfarbe, sonst Akzent; Pinsel und Stift
     /// der IDE bleiben erhalten.</summary>
     class procedure PaintArrow(ACanvas: TCanvas; const ARect: TRect; AWarn: Boolean); static;
+    /// <summary>Hinweis an der Spalte.</summary>
     property Tip: TAtlasTitledTip read FTip;
   public
+    /// <summary>Legt die Spalte an, noch ohne Platz im Rand.</summary>
     constructor Create;
     destructor Destroy; override;
   end;

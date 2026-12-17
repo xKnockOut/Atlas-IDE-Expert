@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.RunToColumn;
-
-// Spalte „Bis hier ausführen“ im Rand (#851): Solange das Programm
-// angehalten ist und debug.runToClick an ist, steht rechts der Zeilennummern
-// eine schmale Spalte (TAtlasIdeDebugStopColumn); läuft das Programm wieder,
-// verschwindet sie.
-// - Unter dem Mauszeiger zeigt die Spalte ▶, wenn die Zeile ausführbaren Code
-//   hat (TAtlasRunTo.CodeLine auf dem Text des Editors).
-// - Klick: bis hier ausführen; Strg+Klick: dabei andere Haltepunkte
-//   überspringen (TAtlasIdeRunTo.RunToLine). Rechtsklick merkt die Zeile für
-//   die Befehle im Kontextmenü (TAtlasDebugHost.RememberGutterLine).
-// - Nach kurzem Verweilen ein Tooltip mit den Tastenhinweisen.
-// Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.
+﻿/// <summary>Spalte „Bis hier ausführen“ im Rand (#851), solange das Programm angehalten ist.</summary>
+/// <remarks>
+/// Spalte „Bis hier ausführen“ im Rand (#851): Solange das Programm
+/// angehalten ist und debug.runToClick an ist, steht rechts der Zeilennummern
+/// eine schmale Spalte (TAtlasIdeDebugStopColumn); läuft das Programm wieder,
+/// verschwindet sie.
+/// - Unter dem Mauszeiger zeigt die Spalte ▶, wenn die Zeile ausführbaren Code
+///   hat (TAtlasRunTo.CodeLine auf dem Text des Editors).
+/// - Klick: bis hier ausführen; Strg+Klick: dabei andere Haltepunkte
+///   überspringen (TAtlasIdeRunTo.RunToLine). Rechtsklick merkt die Zeile für
+///   die Befehle im Kontextmenü (TAtlasDebugHost.RememberGutterLine).
+/// - Nach kurzem Verweilen ein Tooltip mit den Tastenhinweisen.
+/// Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.RunToColumn;
 
 interface
 
@@ -40,9 +41,13 @@ type
     FCodeText: string;
     FCode: IAtlasRunToCode;
     FCodeReadAt: UInt64;
+    /// <summary>Liest den Text des obersten Editors neu, wenn es fällig ist.</summary>
     procedure ReadText;
+    /// <summary>Ist Zeile ALine in AFileName eine Codezeile?</summary>
     function IsCode(const AFileName: string; ALine: Integer): Boolean;
+    /// <summary>Prüft die Maus über der Spalte: verlassen oder Hinweis zeigen.</summary>
     procedure CheckHover;
+    /// <summary>Maus hat die Spalte verlassen: Hinweis verbergen und neu zeichnen.</summary>
     procedure Leave;
   protected
     function Wanted: Boolean; override;
@@ -53,8 +58,11 @@ type
       AX, AY: Integer); override;
     procedure EditorMouseMove(const AEditor: TWinControl; AShift: TShiftState; AX, AY: Integer); override;
   public
+    /// <summary>Legt die Spalte an, falls noch nicht geschehen.</summary>
     class procedure Install; static;
+    /// <summary>Gibt die Spalte frei.</summary>
     class procedure Uninstall; static;
+    /// <summary>Spalte angelegt?</summary>
     class function Installed: Boolean; static;
   end;
 

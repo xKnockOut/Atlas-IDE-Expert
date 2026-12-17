@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.VariablesParts;
-
-// Teile des Fensters „Variablen“ (#853) neben Reitern und Baum, reine VCL:
-//   - TAtlasVariablesFrameHooks: was der Frame an die IDE-Schicht meldet; ein
-//     Objekt, das sich Frame, Suchleiste und Zeilenaktionen teilen.
-//   - TAtlasVariablesSearchBar: Suchfeld mit „In Werten“ und „Unterelemente“.
-//     Die Suche startet kurz nach der letzten Eingabe, Enter sofort, Esc leert.
-//   - TAtlasVariablesRowActions: was sich mit einer Zeile tun lässt, als
-//     Kontextmenü und Tasten: als Überwachung hinzufügen (Strg+W), Wert kopieren
-//     (Strg+C), Ausdruck kopieren (Strg+Umschalt+C), Wert ändern (F2, über
-//     „Werte ändern“ #868), Überwachung entfernen (Entf, nur im Reiter
-//     Überwachung), im Reiter Überwachung an Klasse oder Unit des Halts binden
-//     bzw. überall zeigen (#2550).
-// Welcher Knoten gewählt ist, weiß nur der Frame; die Zeilenaktionen fragen ihn
-// über TAtlasEvalNodeSource.
+﻿/// <summary>Teile des Fensters „Variablen“ (#853) neben Reitern und Baum, reine VCL: Rückrufe, Suchleiste und
+/// Zeilenaktionen.</summary>
+/// <remarks>
+/// Teile des Fensters „Variablen“ (#853) neben Reitern und Baum, reine VCL:
+///   - TAtlasVariablesFrameHooks: was der Frame an die IDE-Schicht meldet; ein
+///     Objekt, das sich Frame, Suchleiste und Zeilenaktionen teilen.
+///   - TAtlasVariablesSearchBar: Suchfeld mit „In Werten“ und „Unterelemente“.
+///     Die Suche startet kurz nach der letzten Eingabe, Enter sofort, Esc leert.
+///   - TAtlasVariablesRowActions: was sich mit einer Zeile tun lässt, als
+///     Kontextmenü und Tasten: als Überwachung hinzufügen (Strg+W), Wert kopieren
+///     (Strg+C), Ausdruck kopieren (Strg+Umschalt+C), Wert ändern (F2, über
+///     „Werte ändern“ #868), Überwachung entfernen (Entf, nur im Reiter
+///     Überwachung), im Reiter Überwachung an Klasse oder Unit des Halts binden
+///     bzw. überall zeigen (#2550).
+/// Welcher Knoten gewählt ist, weiß nur der Frame; die Zeilenaktionen fragen ihn
+/// über TAtlasEvalNodeSource.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.VariablesParts;
 
 interface
 
@@ -59,7 +61,9 @@ type
     property Search: TAtlasVariablesSearchProc read FSearch write FSearch;
     /// <summary>Erstes Aufklappen: Felder holen, danach Refresh.</summary>
     property Expand: TAtlasEvalNodeProc read FExpand write FExpand;
+    /// <summary>Ausdruck als Überwachung hinzufügen.</summary>
     property AddWatch: TProc<string> read FAddWatch write FAddWatch;
+    /// <summary>Überwachung der Zeile entfernen.</summary>
     property RemoveWatch: TAtlasEvalNodeProc read FRemoveWatch write FRemoveWatch;
     /// <summary>Wert der Zeile ändern (#868).</summary>
     property EditValue: TAtlasEvalNodeProc read FEditValue write FEditValue;
@@ -69,6 +73,7 @@ type
     property CanBind: TAtlasWatchBindTest read FCanBind write FCanBind;
     /// <summary>Gibt es die Bindung (debug.variablesWindow.scopedWatches)? Sonst fehlen die Menüeinträge.</summary>
     property Binding: TFunc<Boolean> read FBinding write FBinding;
+    /// <summary>Überwachung an Klasse oder Unit des Halts binden bzw. lösen (#2550).</summary>
     property Bind: TAtlasWatchBindProc read FBind write FBind;
     /// <summary>Text hinter der Zeile: wofür sie gilt; '' ohne Bindung.</summary>
     property ScopeText: TAtlasEvalNodeText read FScopeText write FScopeText;
@@ -82,6 +87,7 @@ type
     FHooks: TAtlasVariablesFrameHooks;
     FValuesCheck: TCheckBox;
     FDeepCheck: TCheckBox;
+    /// <summary>Suchtext geändert: Suche neu beginnen.</summary>
     procedure SearchChange(Sender: TObject);
   protected
     /// <summary>Suche über Hooks.Search mit Modus und Tiefe aus den Kästchen.</summary>
@@ -90,6 +96,7 @@ type
     /// <summary>AFrame ist Besitzer und Elternfenster; seine Auflösung bestimmt die Größen. ATop ordnet die Leiste
     /// unter die anderen oben ausgerichteten.</summary>
     constructor CreateIn(AFrame: TWinControl; AHooks: TAtlasVariablesFrameHooks; ATop, AHeight: Integer);
+    /// <summary>Setzt den Fokus in die Suche.</summary>
     procedure FocusSearch;
   end;
 
@@ -100,10 +107,15 @@ type
     FSource: TAtlasEvalNodeSource;
     FMenu: TPopupMenu;
     FWatches: Boolean;
+    /// <summary>Hängt einen Eintrag mit AText, AAction und AShortCut an das Kontextmenü.</summary>
     procedure AddItem(const AText: string; AAction: Integer; AShortCut: TShortCut);
+    /// <summary>Gibt die Einträge des Kontextmenüs für die gewählte Zeile frei.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>Eintrag gewählt: Aktion für die gewählte Zeile ausführen.</summary>
     procedure MenuClick(Sender: TObject);
+    /// <summary>Ist AAction für ANode möglich?</summary>
     function Enabled(ANode: IAtlasEvalNode; AAction: Integer): Boolean;
+    /// <summary>Führt AAction für ANode aus, wenn möglich.</summary>
     procedure Run(ANode: IAtlasEvalNode; AAction: Integer);
   public
     /// <summary>Das Menü gehört AOwner; ASource liefert den gewählten Knoten.</summary>
@@ -113,6 +125,7 @@ type
     function KeyDown(AKey: Word; AShift: TShiftState): Boolean;
     /// <summary>Text für „Wert kopieren“: der ganze Wert, ohne Wert leer.</summary>
     class function ValueText(ANode: IAtlasEvalNode): string; static;
+    /// <summary>Kontextmenü der Zeilen.</summary>
     property Menu: TPopupMenu read FMenu;
     /// <summary>Reiter Überwachung: Entf entfernt die Zeile.</summary>
     property Watches: Boolean read FWatches write FWatches;

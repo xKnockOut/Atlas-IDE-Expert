@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.VariablesWindow;
-
-// Andockbares Fenster „Variablen“ (#853): verankerbar wie „Auswerten“ (#784)
-// über INTACustomDockableForm und TAtlasIdeDockWindow, Inhalt
-// TAtlasDebugVariablesFrame, IDE-Thema, Atlas-Symbol im Fenstertitel.
-// OnFrame meldet einen neuen Frame, damit TAtlasIdeDebugVariables ihn
-// verdrahtet und füllt.
+﻿/// <summary>Andockbares Fenster „Variablen“ (#853) mit TAtlasDebugVariablesFrame als Inhalt.</summary>
+/// <remarks>
+/// Andockbares Fenster „Variablen“ (#853): verankerbar wie „Auswerten“ (#784)
+/// über INTACustomDockableForm und TAtlasIdeDockWindow, Inhalt
+/// TAtlasDebugVariablesFrame, IDE-Thema, Atlas-Symbol im Fenstertitel.
+/// OnFrame meldet einen neuen Frame, damit TAtlasIdeDebugVariables ihn
+/// verdrahtet und füllt.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.VariablesWindow;
 
 interface
 
@@ -25,14 +26,18 @@ type
     class function Show: TAtlasDebugVariablesFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasDebugVariablesFrame; static;
+    /// <summary>Fenster sichtbar?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Verbirgt das Fenster, falls vorhanden.</summary>
     class procedure Hide; static;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
     class procedure DockTo(ASide: TAtlasActivitySide); static;
+    /// <summary>Übernimmt das IDE-Thema in Inhalt und Symbol.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 

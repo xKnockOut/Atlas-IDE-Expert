@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter;
-
-// Auswertung im angehaltenen Thread der IDE als IAtlasDebugEvaluator
-// (Atlas.IDE.Debugger.Debug.Contract) für die Auswertung in Zeitscheiben: über
-// TAtlasIdeDebugThreadValues (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator). Erzeugt nur die
-// Komposition des Moduls; die Fenster holen neue Auswertungen über
-// TAtlasIdeDebugSession.NewEvaluator. Nur im Hauptthread verwenden.
+﻿/// <summary>Auswertung im angehaltenen Thread der IDE als IAtlasDebugEvaluator für die Auswertung in
+/// Zeitscheiben.</summary>
+/// <remarks>
+/// Auswertung im angehaltenen Thread der IDE als IAtlasDebugEvaluator
+/// (Atlas.IDE.Debugger.Debug.Contract) für die Auswertung in Zeitscheiben: über
+/// TAtlasIdeDebugThreadValues (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator). Erzeugt nur die
+/// Komposition des Moduls; die Fenster holen neue Auswertungen über
+/// TAtlasIdeDebugSession.NewEvaluator. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter;
 
 interface
 
@@ -18,11 +20,15 @@ type
   private
     FValues: TAtlasIdeDebugThreadValues;
   public
+    /// <summary>Legt die Auswertung an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Evaluate(const AExpression, AFileName: string; ALine: Integer; ASideEffects: Boolean;
       const ADone: TAtlasDebugValueDone): TAtlasDebugValue;
+    /// <inheritdoc/>
     procedure Cancel;
+    /// <inheritdoc/>
     function Modify(const AExpression, AFileName: string; ALine: Integer; const ANewValue: string;
       out AResult: string): Boolean;
   end;

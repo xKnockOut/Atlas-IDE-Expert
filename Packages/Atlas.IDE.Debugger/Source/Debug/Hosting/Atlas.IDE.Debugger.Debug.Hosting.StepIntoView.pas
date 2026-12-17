@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.StepIntoView;
-
-// Gezielt hineinspringen (#836), Fensterteil (nur VCL): Liste der Aufrufe an
-// der Ausführungszeile im Atlas-Stil (#410, #411).
-//   Gezielt hineinspringen
-//   › 1  TKunde.GetName  Getter   Kunden.pas:27
-//     2  Format                   ohne Quelltext
-//     3  Pruefe                   Haupt.pas:51
-//     4  Speichere                Haupt.pas:12
-//   ↑/↓ und Enter oder 1–9 wählen  ·  Esc schließt
-// Nicht wählbare Einträge (ohne Quelltext, Bibliothek ohne Debug-DCUs) stehen
-// gedämpft mit Grund da. Die IDE-Seite leitet die Tasten weiter, das Fenster
-// bekommt nie den Fokus; ein Klick auf einen Eintrag wählt ihn.
+﻿/// <summary>Gezielt hineinspringen (#836), Fensterteil (nur VCL): Liste der Aufrufe an der Ausführungszeile im
+/// Atlas-Stil (#410, #411).</summary>
+/// <remarks>
+/// Gezielt hineinspringen (#836), Fensterteil (nur VCL): Liste der Aufrufe an
+/// der Ausführungszeile im Atlas-Stil (#410, #411).
+///   Gezielt hineinspringen
+///   › 1  TKunde.GetName  Getter   Kunden.pas:27
+///     2  Format                   ohne Quelltext
+///     3  Pruefe                   Haupt.pas:51
+///     4  Speichere                Haupt.pas:12
+///   ↑/↓ und Enter oder 1–9 wählen  ·  Esc schließt
+/// Nicht wählbare Einträge (ohne Quelltext, Bibliothek ohne Debug-DCUs) stehen
+/// gedämpft mit Grund da. Die IDE-Seite leitet die Tasten weiter, das Fenster
+/// bekommt nie den Fokus; ein Klick auf einen Eintrag wählt ihn.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StepIntoView;
 
 interface
 
@@ -58,11 +60,15 @@ type
     function MoveRow(ADelta: Integer): Boolean;
     /// <summary>Ziffer 1–9: Eintrag wählen und übernehmen; False, wenn er nicht wählbar ist.</summary>
     function AcceptDigit(ADigit: Integer): Boolean;
+    /// <summary>Wählt die Zeile AIndex, wenn sie wählbar ist, und sagt sie an.</summary>
     procedure Select(AIndex: Integer);
     /// <summary>Gewählten Eintrag übernehmen (OnAccept); ohne Wahl nichts.</summary>
     procedure Accept;
+    /// <summary>Gezeigte Zeilen.</summary>
     property Rows: TArray<TAtlasStepRow> read FRows;
+    /// <summary>Gewählte Zeile.</summary>
     property Row: Integer read FRow;
+    /// <summary>Wird mit der gewählten Zeile gerufen.</summary>
     property OnAccept: TAtlasStepIntoIndexEvent read FOnAccept write FOnAccept;
   end;
 

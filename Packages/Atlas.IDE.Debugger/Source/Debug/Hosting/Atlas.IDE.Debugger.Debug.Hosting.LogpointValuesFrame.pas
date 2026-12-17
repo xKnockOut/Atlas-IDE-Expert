@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesFrame;
-
-// Inhalt des Fensters „Logpunkt-Verlauf“ (#2552), reine VCL, im Code
-// aufgebaut: oben die Wahl der Reihe (Name und Ort) und des Threads, rechts
-// „CSV kopieren“; in der Mitte die Linie (TAtlasDebugValueChart auf dem
-// gemeinsamen Zeitdiagramm TAtlasDebugTimeChart), Text-Werte als Lücke;
-// unten Treffer, Minimum, Maximum und letzter Wert, der angeklickte Treffer
-// und ein Hinweis zur Bedienung. Die Reihen besitzt die IDE-Schicht
-// (Atlas.IDE.Debugger.Debug.Hosting.LogpointValues); sie meldet neue Treffer mit Refresh und
-// reagiert auf OnCopyCsv und OnPoint (Sprung ins Ereignisprotokoll).
+﻿/// <summary>Inhalt des Fensters „Logpunkt-Verlauf“: Wahl von Reihe und Thread, Linie und Kennzahlen.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Logpunkt-Verlauf“ (#2552), reine VCL, im Code
+/// aufgebaut: oben die Wahl der Reihe (Name und Ort) und des Threads, rechts
+/// „CSV kopieren“; in der Mitte die Linie (TAtlasDebugValueChart auf dem
+/// gemeinsamen Zeitdiagramm TAtlasDebugTimeChart), Text-Werte als Lücke;
+/// unten Treffer, Minimum, Maximum und letzter Wert, der angeklickte Treffer
+/// und ein Hinweis zur Bedienung. Die Reihen besitzt die IDE-Schicht
+/// (Atlas.IDE.Debugger.Debug.Hosting.LogpointValues); sie meldet neue Treffer mit Refresh und
+/// reagiert auf OnCopyCsv und OnPoint (Sprung ins Ereignisprotokoll).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesFrame;
 
 interface
 
@@ -26,6 +27,7 @@ type
   TAtlasDebugValueChart = class(TAtlasDebugTimeChart)
   private
     FPoints: TArray<TAtlasValuePoint>;
+    /// <summary>Setzt die Punkte und zeichnet neu.</summary>
     procedure SetPoints(const AValue: TArray<TAtlasValuePoint>);
   protected
     function PointCount: Integer; override;
@@ -37,6 +39,7 @@ type
   public
     /// <summary>„312,4 s · Thread 7 · Wert 48“ (Wert „keine Zahl“ bei einer Lücke).</summary>
     class function PointText(const APoint: TAtlasValuePoint): string; static;
+    /// <summary>Punkte der Linie.</summary>
     property Points: TArray<TAtlasValuePoint> read FPoints write SetPoints;
   end;
 
@@ -61,16 +64,27 @@ type
     FThreads: TArray<string>;
     FOnCopyCsv: TAtlasValuesCsvEvent;
     FOnPoint: TAtlasValuesPointEvent;
+    /// <summary>Legt die Leiste oben an.</summary>
     procedure BuildTopBar;
+    /// <summary>Neue Zeile unten an der Stelle AOrder.</summary>
     function AddBottomText(AOrder: Integer): TLabel;
+    /// <summary>Gewählte Reihe; nil ohne.</summary>
     function Current: IAtlasValueSeries;
+    /// <summary>Gewählter Thread; leer für alle.</summary>
     function CurrentThread: string;
+    /// <summary>Füllt die Auswahl der Reihen und behält die gewählte.</summary>
     procedure FillSeries;
+    /// <summary>Füllt die Auswahl der Threads der gewählten Reihe.</summary>
     procedure FillThreads;
+    /// <summary>Zeigt Linie und Kennzahlen der gewählten Reihe.</summary>
     procedure ShowCurrent;
+    /// <summary>Reihe gewechselt: Threads neu füllen und zeigen.</summary>
     procedure SeriesChange(Sender: TObject);
+    /// <summary>Thread gewechselt: neu zeigen.</summary>
     procedure ThreadChange(Sender: TObject);
+    /// <summary>Kopiert die gewählte Reihe als CSV.</summary>
     procedure CopyCsvClick(Sender: TObject);
+    /// <summary>Treffer AIndex angeklickt: zeigt ihn und meldet OnPoint.</summary>
     procedure ChartPointClick(Sender: TObject; AIndex: Integer);
   protected
     procedure CreateWnd; override;
@@ -80,12 +94,19 @@ type
     procedure SetSeries(ASet: IAtlasValueSeriesSet);
     /// <summary>Neue Treffer oder Reihen: Auswahl, Linie und Zahlen neu.</summary>
     procedure Refresh;
+    /// <summary>Linie.</summary>
     property Chart: TAtlasDebugValueChart read FControls.Chart;
+    /// <summary>Auswahl der Reihe.</summary>
     property SeriesBox: TComboBox read FControls.SeriesBox;
+    /// <summary>Auswahl des Threads.</summary>
     property ThreadBox: TComboBox read FControls.ThreadBox;
+    /// <summary>Kennzahlen.</summary>
     property StatsLabel: TLabel read FControls.StatsLabel;
+    /// <summary>Angeklickter Treffer.</summary>
     property PointLabel: TLabel read FControls.PointLabel;
+    /// <summary>Als CSV kopieren.</summary>
     property OnCopyCsv: TAtlasValuesCsvEvent read FOnCopyCsv write FOnCopyCsv;
+    /// <summary>Treffer angeklickt.</summary>
     property OnPoint: TAtlasValuesPointEvent read FOnPoint write FOnPoint;
   end;
 

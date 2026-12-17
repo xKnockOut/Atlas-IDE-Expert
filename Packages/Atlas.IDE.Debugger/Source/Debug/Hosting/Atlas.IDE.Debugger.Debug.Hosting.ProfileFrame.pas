@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame;
-
-// Inhalt des Fensters „Atlas: Profil“ (#2057): oben die Wahl des Laufs (die
-// letzten fünf), „Nur eigener Code“, „Mit vorigem Lauf vergleichen“ und die
-// Knöpfe „Profil starten/beenden“ und „Neu laden“; in der Mitte die Methoden
-// als virtuelle Liste (Methode, Unit, Eigen, Gesamt, heißeste Zeile bzw. im
-// Vergleich Methode, Vorher, Nachher, Änderung); unten eine Zeile zum Lauf.
-// Doppelklick bzw. Enter meldet die Zeile über OnOpen. Die Läufe lädt und
-// wertet die IDE-Schicht (Atlas.IDE.Debugger.Debug.Hosting.Profiler) aus; der Frame zeigt nur.
+﻿/// <summary>Inhalt des Fensters „Atlas: Profil“ (#2057): Wahl des Laufs, Optionen und Knöpfe oben, darunter die Tabelle
+/// der Methoden.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas: Profil“ (#2057): oben die Wahl des Laufs (die
+/// letzten fünf), „Nur eigener Code“, „Mit vorigem Lauf vergleichen“ und die
+/// Knöpfe „Profil starten/beenden“ und „Neu laden“; in der Mitte die Methoden
+/// als virtuelle Liste (Methode, Unit, Eigen, Gesamt, heißeste Zeile bzw. im
+/// Vergleich Methode, Vorher, Nachher, Änderung); unten eine Zeile zum Lauf.
+/// Doppelklick bzw. Enter meldet die Zeile über OnOpen. Die Läufe lädt und
+/// wertet die IDE-Schicht (Atlas.IDE.Debugger.Debug.Hosting.Profiler) aus; der Frame zeigt nur.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame;
 
 interface
 
@@ -49,19 +51,33 @@ type
     FControls: TControls;
     FEvents: TEvents;
     FShown: TShown;
+    /// <summary>Legt die Leiste oben an.</summary>
     procedure CreateTopBar;
+    /// <summary>Legt die Tabelle an.</summary>
     procedure CreateList;
+    /// <summary>Legt die Spalten an; ACompare: mit den Spalten für den Vergleich.</summary>
     procedure SetColumns(ACompare: Boolean);
+    /// <summary>Füllt die Auswahl der Läufe.</summary>
     procedure FillRuns;
+    /// <summary>Setzt die Zeilenzahl der Tabelle.</summary>
     procedure FillRows;
+    /// <summary>Liefert die Zellen der Zeile Item.</summary>
     procedure ListData(Sender: TObject; Item: TListItem);
+    /// <summary>Sortiert die Zeilen nach der Spalte; die Auswahl bleibt.</summary>
     procedure ListSortRequest(Sender: TObject; AColumn: Integer; ADescending: Boolean);
+    /// <summary>Doppelklick: Methode öffnen.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Eingabetaste: Methode öffnen.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Anderer Lauf gewählt: ruft OnRunChange.</summary>
     procedure RunBoxChange(Sender: TObject);
+    /// <summary>Option geändert: ruft OnOptionsChange.</summary>
     procedure OptionClick(Sender: TObject);
+    /// <summary>„Profil starten/beenden“: ruft OnToggle.</summary>
     procedure ToggleClick(Sender: TObject);
+    /// <summary>„Neu laden“: ruft OnReload.</summary>
     procedure ReloadClick(Sender: TObject);
+    /// <summary>Ruft OnOpen mit der gewählten Zeile.</summary>
     procedure OpenSelected;
   protected
     procedure CreateWnd; override;
@@ -71,26 +87,43 @@ type
     procedure SetRuns(const ATitles: TArray<string>; AIndex: Integer);
     /// <summary>Zeilen zeigen; ACompare wählt die Spalten des Vergleichs.</summary>
     procedure ShowRows(const ARows: TArray<TAtlasProfileRow>; ACompare: Boolean);
+    /// <summary>Zeigt AText als Zusammenfassung.</summary>
     procedure SetSummary(const AText: string);
     /// <summary>Beschriftung des Knopfs: „Profil beenden“ während eines Laufs, sonst „Profil starten“.</summary>
     procedure SetRunning(ARunning: Boolean);
+    /// <summary>Index des gewählten Laufs.</summary>
     function RunIndex: Integer;
+    /// <summary>„Nur eigener Code“ an?</summary>
     function OwnOnly: Boolean;
+    /// <summary>„Mit vorigem Lauf vergleichen“ an?</summary>
     function CompareWanted: Boolean;
     /// <summary>Zeile AIndex der Liste; False außerhalb.</summary>
     function TryRow(AIndex: Integer; out ARow: TAtlasProfileRow): Boolean;
+    /// <summary>Anzahl der gezeigten Zeilen.</summary>
     function RowCount: Integer;
+    /// <summary>Auswahl des Laufs.</summary>
     property RunBox: TComboBox read FControls.RunBox;
+    /// <summary>Schalter „Nur eigener Code“.</summary>
     property OwnOnlyCheck: TCheckBox read FControls.OwnOnly;
+    /// <summary>Schalter „Mit vorigem Lauf vergleichen“.</summary>
     property CompareCheck: TCheckBox read FControls.Compare;
+    /// <summary>Knopf „Profil starten/beenden“.</summary>
     property ToggleButton: TButton read FControls.Toggle;
+    /// <summary>Knopf „Neu laden“.</summary>
     property ReloadButton: TButton read FControls.Reload;
+    /// <summary>Tabelle der Methoden.</summary>
     property List: TListView read FControls.List;
+    /// <summary>Zusammenfassung.</summary>
     property SummaryLabel: TLabel read FControls.Summary;
+    /// <summary>Wird bei anderem Lauf gerufen.</summary>
     property OnRunChange: TProc read FEvents.RunChange write FEvents.RunChange;
+    /// <summary>Wird bei geänderten Optionen gerufen.</summary>
     property OnOptionsChange: TProc read FEvents.OptionsChange write FEvents.OptionsChange;
+    /// <summary>Wird beim Starten oder Beenden gerufen.</summary>
     property OnToggle: TProc read FEvents.Toggle write FEvents.Toggle;
+    /// <summary>Wird bei „Neu laden“ gerufen.</summary>
     property OnReload: TProc read FEvents.Reload write FEvents.Reload;
+    /// <summary>Wird mit der Zeile zum Öffnen gerufen.</summary>
     property OnOpen: TProc<TAtlasProfileRow> read FEvents.Open write FEvents.Open;
   end;
 

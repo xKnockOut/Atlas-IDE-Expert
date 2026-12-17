@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.VariablesWatches;
-
-// Reiter Überwachung des Fensters „Variablen“ (#853): hält die Liste der
-// überwachten Ausdrücke und ihre Ablage je Projekt (TAtlasIdeVariablesStore)
-// gleich. Hinzufügen und Entfernen gehen in beide; nach einem Projektwechsel
-// kommt die Liste aus der Ablage. Ohne angehaltenes Programm sind neue Zeilen
-// nicht verfügbar. Jede Änderung meldet OnChanged; True heißt, es gibt neue
-// Zeilen auszuwerten.
-// Bindung an Klasse oder Unit (#2550, debug.variablesWindow.scopedWatches):
-// Beim Halt zeigt die Liste nur die Ausdrücke, die dort gelten
-// (TAtlasWatchArrange), passende gebundene zuerst; die übrigen stehen nicht in
-// der Liste und werden so auch nicht ausgewertet, außer ShowHidden ist an.
-// Ohne Halt stehen alle da. Nur im Hauptthread verwenden.
+﻿/// <summary>Reiter Überwachung des Fensters „Variablen“ (#853): hält die überwachten Ausdrücke und ihre Ablage je
+/// Projekt gleich.</summary>
+/// <remarks>
+/// Reiter Überwachung des Fensters „Variablen“ (#853): hält die Liste der
+/// überwachten Ausdrücke und ihre Ablage je Projekt (TAtlasIdeVariablesStore)
+/// gleich. Hinzufügen und Entfernen gehen in beide; nach einem Projektwechsel
+/// kommt die Liste aus der Ablage. Ohne angehaltenes Programm sind neue Zeilen
+/// nicht verfügbar. Jede Änderung meldet OnChanged; True heißt, es gibt neue
+/// Zeilen auszuwerten.
+/// Bindung an Klasse oder Unit (#2550, debug.variablesWindow.scopedWatches):
+/// Beim Halt zeigt die Liste nur die Ausdrücke, die dort gelten
+/// (TAtlasWatchArrange), passende gebundene zuerst; die übrigen stehen nicht in
+/// der Liste und werden so auch nicht ausgewertet, außer ShowHidden ist an.
+/// Ohne Halt stehen alle da. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.VariablesWatches;
 
 interface
 
@@ -65,6 +67,7 @@ type
     class function Enabled: Boolean; static;
     /// <summary>So viele Ausdrücke sind beim aktuellen Halt ausgeblendet.</summary>
     property Hidden: Integer read FHidden;
+    /// <summary>Ausgeblendete Überwachungen zeigen?</summary>
     property ShowHidden: Boolean read FShowHidden;
   end;
 

@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ViewerImage;
-
-// Bild im Ansichtsfenster der Visualisierer (#835), reine VCL: zeigt die
-// Pixel eines TAtlasVisualizerView in Originalgröße, mit Rollbalken, vor einem
-// Schachbrett, damit Transparenz und Weiß erkennbar sind. Das Bitmap gehört
-// dem Bild und wird bei jedem neuen Inhalt ersetzt.
+﻿/// <summary>Bild im Ansichtsfenster der Visualisierer (#835), reine VCL: Pixel in Originalgröße mit Rollbalken vor
+/// einem Schachbrett.</summary>
+/// <remarks>
+/// Bild im Ansichtsfenster der Visualisierer (#835), reine VCL: zeigt die
+/// Pixel eines TAtlasVisualizerView in Originalgröße, mit Rollbalken, vor einem
+/// Schachbrett, damit Transparenz und Weiß erkennbar sind. Das Bitmap gehört
+/// dem Bild und wird bei jedem neuen Inhalt ersetzt.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ViewerImage;
 
 interface
 
@@ -19,6 +21,7 @@ type
   private
     FPaintBox: TPaintBox;
     FBitmap: TBitmap;
+    /// <summary>Zeichnet das Schachbrett und darüber das Bild.</summary>
     procedure BoxPaint(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;

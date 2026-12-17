@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.NoSource;
-
-// Fenster „Kein Quelltext“ (#869) in der IDE: Hält der Debugger und hat der
-// oberste Rahmen keinen Quelltext (die IDE zeigt das CPU-Fenster), zeigt
-// Atlas oben rechts im aktiven Fenster der IDE ein kleines Fenster ohne
-// Fokus mit Routine, Modul, Adresse, Grund und Auswegen
-// (TAtlasNoSourcePopup). Das CPU-Fenster bleibt unverändert.
-// - Ist „Nur eigener Code“ (#578) an, gilt nur ein Halt durch Exception;
-//   Schritte in Code ohne Quelltext übernimmt dort #578.
-// - Debug-DCUs einschalten und neu bauen: DCC_DebugDCUs in „Debug“ (mit
-//   Rückfrage, TAtlasIdeDebugUnavailableFixes), Sitzung beenden, nach ihrem
-//   Ende bauen und starten.
-// - Zurück zum eigenen Code: „Bis zur Rückkehr“, bis der oberste Rahmen
-//   eigener Code ist (höchstens cMaxReturns-mal).
-// - Quelltext suchen …: Ordner wählen; liegt die Unit darin, merkt Atlas ihn
-//   für das Projekt und öffnet die Datei.
-// - Für diese Unit nicht mehr zeigen: debug.noSourcePage.ignoredUnits.
-// Weiterlaufen und Ende der Sitzung schließen das Fenster.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Fenster „Kein Quelltext“ (#869) in der IDE: Hält der Debugger ohne Quelltext im obersten Rahmen, zeigt
+/// Atlas Ort, Grund und Auswege.</summary>
+/// <remarks>
+/// Fenster „Kein Quelltext“ (#869) in der IDE: Hält der Debugger und hat der
+/// oberste Rahmen keinen Quelltext (die IDE zeigt das CPU-Fenster), zeigt
+/// Atlas oben rechts im aktiven Fenster der IDE ein kleines Fenster ohne
+/// Fokus mit Routine, Modul, Adresse, Grund und Auswegen
+/// (TAtlasNoSourcePopup). Das CPU-Fenster bleibt unverändert.
+/// - Ist „Nur eigener Code“ (#578) an, gilt nur ein Halt durch Exception;
+///   Schritte in Code ohne Quelltext übernimmt dort #578.
+/// - Debug-DCUs einschalten und neu bauen: DCC_DebugDCUs in „Debug“ (mit
+///   Rückfrage, TAtlasIdeDebugUnavailableFixes), Sitzung beenden, nach ihrem
+///   Ende bauen und starten.
+/// - Zurück zum eigenen Code: „Bis zur Rückkehr“, bis der oberste Rahmen
+///   eigener Code ist (höchstens cMaxReturns-mal).
+/// - Quelltext suchen …: Ordner wählen; liegt die Unit darin, merkt Atlas ihn
+///   für das Projekt und öffnet die Datei.
+/// - Für diese Unit nicht mehr zeigen: debug.noSourcePage.ignoredUnits.
+/// Weiterlaufen und Ende der Sitzung schließen das Fenster.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.NoSource;
 
 interface
 
@@ -54,24 +56,44 @@ type
     FReturns: Integer;
     FRebuild: Boolean;
     FFacts: TAtlasNoSourceFacts;
+    /// <summary>Schreibt AText in die Meldungsansicht.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Merkt den aktuellen Halt und startet die Prüfung über den Zeitgeber.</summary>
     class procedure Schedule; static;
+    /// <summary>Liest den Aufrufstapel des aktuellen Halts (mit Wiederholungen, solange der Debugger noch nicht bereit
+    /// ist) und bewertet ihn.</summary>
     class procedure Check; static;
+    /// <summary>Bewertet die Rahmen: Rückkehr läuft oder Quelltext da, dann verbergen; ignorierte Unit überspringen;
+    /// sonst Fenster zeigen.</summary>
     class procedure Judge(const AFrames: TAtlasDebugFrames); static;
     /// <summary>Ein Schritt von „Zurück zum eigenen Code“ ist angekommen: fertig oder weiter.</summary>
     class procedure Returned(const AFrames: TAtlasDebugFrames); static;
+    /// <summary>Zeigt das Fenster mit Ort, Grund und den passenden Auswegen; AHasOwnFrame: eigener Code weiter oben im
+    /// Stapel.</summary>
     class procedure Show(const AFacts: TAtlasNoSourceFacts; AHasOwnFrame: Boolean); static;
+    /// <summary>Verbirgt das Fenster.</summary>
     class procedure Hide; static;
+    /// <summary>Führt den gewählten Ausweg AWay aus.</summary>
     class procedure Choose(AWay: TAtlasNoSourceWay); static;
+    /// <summary>Läuft bis zur Rückkehr in eigenen Code weiter.</summary>
     class procedure ReturnToOwnCode; static;
+    /// <summary>Schaltet Debug-DCUs in der Debug-Konfiguration ein und baut neu, wenn die Option danach an
+    /// ist.</summary>
     class procedure EnableDebugDcus; static;
+    /// <summary>Lässt den Ordner des Quelltexts wählen, merkt ihn und öffnet die Datei; sonst Meldung.</summary>
     class procedure FindSource; static;
+    /// <summary>Nimmt die Unit des Halts in die ignorierten Units auf und meldet es.</summary>
     class procedure Ignore; static;
+    /// <summary>Baut das aktive Projekt neu und startet es bei Erfolg wieder.</summary>
     class procedure RebuildAndRun; static;
   public
+    /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Beendet den Teil: Beobachter abmelden, Zeitgeber und Fenster freigeben.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
+    /// <summary>Übernimmt die Farben des IDE-Themas in das sichtbare Fenster.</summary>
     class procedure ThemeChanged; static;
   end;
 

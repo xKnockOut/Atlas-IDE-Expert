@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame;
-
-// Inhalt des Seitenfensters „Atlas-Lecks“ (#1875), reine VCL: oben „Bekannte
-// ausblenden“, „Als bekannt markieren“ und die Statuszeile, darunter der Baum
-// (Name mit Anzahl und Vergleich, darunter Kandidaten bzw. Gruppen mit
-// Erzeugungsstelle), unten der Tastenhinweis. Neue Namen stehen fett, bekannte
-// grau. Enter oder Doppelklick meldet die Zeile (OnOpen), „Als bekannt
-// markieren“ den Namen (OnMarkKnown), der Filter sich über OnFilter. Die
-// IDE-Schicht ruft SetRows. Die DFM ist leer; aufgebaut wird im Code, gefüllt
-// erst mit Fenster (CreateWnd).
+﻿/// <summary>Inhalt des Seitenfensters „Atlas-Lecks“: Filter, Statuszeile und Baum der Lecks.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Atlas-Lecks“ (#1875), reine VCL: oben „Bekannte
+/// ausblenden“, „Als bekannt markieren“ und die Statuszeile, darunter der Baum
+/// (Name mit Anzahl und Vergleich, darunter Kandidaten bzw. Gruppen mit
+/// Erzeugungsstelle), unten der Tastenhinweis. Neue Namen stehen fett, bekannte
+/// grau. Enter oder Doppelklick meldet die Zeile (OnOpen), „Als bekannt
+/// markieren“ den Namen (OnMarkKnown), der Filter sich über OnFilter. Die
+/// IDE-Schicht ruft SetRows. Die DFM ist leer; aufgebaut wird im Code, gefüllt
+/// erst mit Fenster (CreateWnd).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame;
 
 interface
 
@@ -35,11 +36,17 @@ type
     FOnOpen: TProc<TAtlasLeakRow>;
     FOnMarkKnown: TProc<string>;
     FOnFilter: TProc;
+    /// <summary>„Bekannte ausblenden“ geändert.</summary>
     procedure FilterClick(Sender: TObject);
+    /// <summary>Markiert den gewählten Namen als bekannt oder hebt das auf.</summary>
     procedure MarkKnownClick(Sender: TObject);
+    /// <summary>Doppelklick öffnet die Zeile.</summary>
     procedure TreeDblClick(Sender: TObject);
+    /// <summary>Enter öffnet die Zeile.</summary>
     procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Auswahl geändert: Beschriftung und Freigabe von „Als bekannt markieren“ anpassen.</summary>
     procedure TreeChange(Sender: TObject; Node: TTreeNode);
+    /// <summary>Zeichnet eine Zeile: neue Namen fett, bekannte grau.</summary>
     procedure TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
       var DefaultDraw: Boolean);
   protected
@@ -50,15 +57,25 @@ type
     procedure SetRows(const ARows: TArray<TAtlasLeakRow>; const AStatus: string);
     /// <summary>Index der gewählten Zeile in Rows; -1 ohne.</summary>
     function SelectedRow: Integer;
+    /// <summary>Öffnet die gewählte Zeile, wenn sie ein Ziel hat.</summary>
     procedure OpenSelected;
+    /// <summary>Sind bekannte Namen ausgeblendet?</summary>
     function HideKnown: Boolean;
+    /// <summary>Baum der Lecks.</summary>
     property Tree: TTreeView read FTree;
+    /// <summary>„Bekannte ausblenden“.</summary>
     property HideKnownCheck: TCheckBox read FHideKnown;
+    /// <summary>Knopf „Als bekannt markieren“.</summary>
     property MarkKnownButton: TButton read FMarkKnown;
+    /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FStatus;
+    /// <summary>Angezeigte Zeilen.</summary>
     property Rows: TArray<TAtlasLeakRow> read FRows;
+    /// <summary>Zeile öffnen.</summary>
     property OnOpen: TProc<TAtlasLeakRow> read FOnOpen write FOnOpen;
+    /// <summary>Name als bekannt markieren oder nicht.</summary>
     property OnMarkKnown: TProc<string> read FOnMarkKnown write FOnMarkKnown;
+    /// <summary>Filter geändert.</summary>
     property OnFilter: TProc read FOnFilter write FOnFilter;
   end;
 

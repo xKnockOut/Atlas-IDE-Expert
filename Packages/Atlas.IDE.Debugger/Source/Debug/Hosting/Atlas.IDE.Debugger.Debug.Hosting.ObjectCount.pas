@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ObjectCount;
-
-// Objektzählung im Fenster „Atlas: Speicher“ (#858, experimentell, debug.memoryTimeline.objectCount):
-// „Objekte zählen“ liest im angehaltenen Programm den Speicher (IAtlasProcessMemory über OpenMemory, in der IDE
-// Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter; setzt die Komposition) und zählt lebende Objekte
-// je Klasse (TAtlasObjectCounter). Jede Zählung wird mit der vorigen derselben Sitzung verglichen; eine neue
-// Sitzung beginnt ohne Basis. Gezählt wird im Hauptthread, während das Programm steht; das dauert je nach
-// Speicher Bruchteile einer Sekunde bis wenige Sekunden (Sanduhr). Kein Zeitgeber, kein Thread: Nach Release
-// erreicht nichts mehr das Modul. Nur im Hauptthread.
+﻿/// <summary>Objektzählung im Fenster „Atlas: Speicher“ (#858, experimentell): zählt im angehaltenen Programm lebende
+/// Objekte je Klasse.</summary>
+/// <remarks>
+/// Objektzählung im Fenster „Atlas: Speicher“ (#858, experimentell, debug.memoryTimeline.objectCount):
+/// „Objekte zählen“ liest im angehaltenen Programm den Speicher (IAtlasProcessMemory über OpenMemory, in der IDE
+/// Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter; setzt die Komposition) und zählt lebende Objekte
+/// je Klasse (TAtlasObjectCounter). Jede Zählung wird mit der vorigen derselben Sitzung verglichen; eine neue
+/// Sitzung beginnt ohne Basis. Gezählt wird im Hauptthread, während das Programm steht; das dauert je nach
+/// Speicher Bruchteile einer Sekunde bis wenige Sekunden (Sanduhr). Kein Zeitgeber, kein Thread: Nach Release
+/// erreicht nichts mehr das Modul. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ObjectCount;
 
 interface
 
@@ -31,7 +33,10 @@ type
   private class var
     FCounts: TCounts;
     FOpenMemory: TAtlasProcessMemoryOpen;
+    /// <summary>Bereich „Objekte zählen“ des offenen Speicherfensters; nil, wenn keines offen ist.</summary>
     class function Panel: TAtlasDebugObjectCountPanel; static;
+    /// <summary>Zählt die Objekte, wenn die Einstellung an und das Programm angehalten ist; sonst Hinweis im
+    /// Bereich.</summary>
     class procedure Count; static;
   public
     /// <summary>Zugang zum Speicher des Programms; setzt die Komposition des Moduls, nil beim Abmelden.</summary>

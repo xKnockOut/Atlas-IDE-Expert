@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.TimeChart;
-
-// Liniendiagramm über der Zeit seit Sitzungsbeginn, reine VCL; gemeinsamer
-// Kern von Speicherverlauf (#858, TAtlasDebugMemoryChart) und Werteverlauf
-// aus Logpunkten (#2552, TAtlasDebugValueChart). Die Ableitung liefert die
-// Punkte (Zeit, Wert oder Lücke), den Wertebereich, den Text eines Werts und
-// Marken; dieser Kern zeichnet Achse mit glatten Grenzen, Marken als
-// senkrechte Linien (Halt gedämpft, Fehler rot, eigene Marke im Akzent mit
-// Namen) und die Linie. Lücken unterbrechen die Linie. Mehr Punkte als Pixel
-// fasst die Linie je Spalte zu Minimum und Maximum zusammen, damit Spitzen
-// sichtbar bleiben. Ziehen mit der linken Maustaste wählt einen Bereich
-// (OnSelection), Doppelklick hebt ihn auf, ein Klick ohne Zug meldet den
-// Punkt davor (OnPointClick). Der Mauszeiger zeigt Zeit und Wert als Hinweis.
-// Farben aus dem IDE-Thema; die Abbildung rechnet TAtlasTimeChartScale
-// (Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale, getestet).
+﻿/// <summary>Liniendiagramm über der Zeit seit Sitzungsbeginn, reine VCL; gemeinsamer Kern von Speicherverlauf (#858)
+/// und Werteverlauf aus Logpunkten (#2552).</summary>
+/// <remarks>
+/// Liniendiagramm über der Zeit seit Sitzungsbeginn, reine VCL; gemeinsamer
+/// Kern von Speicherverlauf (#858, TAtlasDebugMemoryChart) und Werteverlauf
+/// aus Logpunkten (#2552, TAtlasDebugValueChart). Die Ableitung liefert die
+/// Punkte (Zeit, Wert oder Lücke), den Wertebereich, den Text eines Werts und
+/// Marken; dieser Kern zeichnet Achse mit glatten Grenzen, Marken als
+/// senkrechte Linien (Halt gedämpft, Fehler rot, eigene Marke im Akzent mit
+/// Namen) und die Linie. Lücken unterbrechen die Linie. Mehr Punkte als Pixel
+/// fasst die Linie je Spalte zu Minimum und Maximum zusammen, damit Spitzen
+/// sichtbar bleiben. Ziehen mit der linken Maustaste wählt einen Bereich
+/// (OnSelection), Doppelklick hebt ihn auf, ein Klick ohne Zug meldet den
+/// Punkt davor (OnPointClick). Der Mauszeiger zeigt Zeit und Wert als Hinweis.
+/// Farben aus dem IDE-Thema; die Abbildung rechnet TAtlasTimeChartScale
+/// (Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale, getestet).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.TimeChart;
 
 interface
 
@@ -59,14 +61,22 @@ type
     FEmptyText: string;
     FOnSelection: TNotifyEvent;
     FOnPointClick: TAtlasTimeChartPointEvent;
+    /// <summary>Zeichenfläche ohne die Ränder für die Achsen.</summary>
     function PlotRect: TRect;
+    /// <summary>Abbildung von Zeit und Wert auf die Zeichenfläche für die aktuellen Punkte.</summary>
     function ChartScale: TAtlasTimeChartScale;
+    /// <summary>Zeichnet Achsen und Beschriftung.</summary>
     procedure PaintAxes(const AColors: TAtlasColors; const AScale: TAtlasTimeChartScale; const APlot: TRect);
+    /// <summary>Zeichnet den gezogenen bzw. gewählten Bereich.</summary>
     procedure PaintSelection(const AColors: TAtlasColors; const AScale: TAtlasTimeChartScale; const APlot: TRect);
+    /// <summary>Zeichnet die Marken im sichtbaren Zeitraum.</summary>
     procedure PaintMarks(const AColors: TAtlasColors; const AScale: TAtlasTimeChartScale; const APlot: TRect);
+    /// <summary>Zeichnet die Linie in der Akzentfarbe.</summary>
     procedure PaintLine(const AColors: TAtlasColors; const AScale: TAtlasTimeChartScale; const APlot: TRect);
+    /// <summary>Auswahl geändert: neu zeichnen und OnSelection rufen.</summary>
     procedure Changed;
   protected
+    /// <summary>AValue in Pixeln für die aktuelle Auflösung.</summary>
     function Px(AValue: Integer): Integer;
     /// <summary>Zahl der Punkte.</summary>
     function PointCount: Integer; virtual; abstract;
@@ -80,7 +90,9 @@ type
     function ValueText(AValue: Double): string; virtual; abstract;
     /// <summary>Hinweis zum Punkt AIndex aus Zeit (Sekunden als Text) und Wert (Text oder Lücke).</summary>
     function HoverOf(AIndex: Integer; const ASeconds: string): string; virtual; abstract;
+    /// <summary>Anzahl der Marken; von Haus aus keine.</summary>
     function MarkCount: Integer; virtual;
+    /// <summary>Marke AIndex; von Haus aus leer.</summary>
     function MarkAt(AIndex: Integer): TAtlasTimeChartMark; virtual;
     procedure Paint; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
@@ -99,12 +111,19 @@ type
     class function Seconds(AMs: Int64): string; static;
     /// <summary>Bereich setzen (Reihenfolge egal), meldet OnSelection.</summary>
     procedure SelectRange(AFromMs, AToMs: Int64);
+    /// <summary>Hebt die Auswahl auf.</summary>
     procedure ClearSelection;
+    /// <summary>Bereich gewählt?</summary>
     property HasSelection: Boolean read FSelection.Has;
+    /// <summary>Beginn des gewählten Bereichs (ms seit Sitzungsbeginn).</summary>
     property SelectionFromMs: Int64 read FSelection.FromMs;
+    /// <summary>Ende des gewählten Bereichs (ms seit Sitzungsbeginn).</summary>
     property SelectionToMs: Int64 read FSelection.ToMs;
+    /// <summary>Text ohne Punkte.</summary>
     property EmptyText: string read FEmptyText write FEmptyText;
+    /// <summary>Wird bei geänderter Auswahl gerufen.</summary>
     property OnSelection: TNotifyEvent read FOnSelection write FOnSelection;
+    /// <summary>Wird beim Klick auf einen Punkt gerufen.</summary>
     property OnPointClick: TAtlasTimeChartPointEvent read FOnPointClick write FOnPointClick;
     property PopupMenu;
   end;

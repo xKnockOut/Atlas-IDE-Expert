@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.StepsBar;
-
-// Kleine Leiste mit den Schritten eines Ablaufs (Neu starten #872), im
-// Atlas-Stil (#410, #411), ohne Fokus und ohne Klickflächen:
-//     Neu starten
-//     Beenden 0,3 s ✓ · Bauen 2,1 s ✓ · Starten …
+﻿/// <summary>Kleine Leiste mit den Schritten eines Ablaufs (Neu starten #872), im Atlas-Stil (#410, #411), ohne Fokus
+/// und ohne Klickflächen.</summary>
+/// <remarks>
+/// Kleine Leiste mit den Schritten eines Ablaufs (Neu starten #872), im
+/// Atlas-Stil (#410, #411), ohne Fokus und ohne Klickflächen:
+///     Neu starten
+///     Beenden 0,3 s ✓ · Bauen 2,1 s ✓ · Starten …</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StepsBar;
 
 interface
 
@@ -29,6 +31,7 @@ type
     /// <summary>Zeigt ATitle und AText mit der rechten oberen Ecke an APoint (Bildschirm); schon sichtbar, nur
     /// neuer Text.</summary>
     procedure ShowSteps(const ATitle, AText: string; const APoint: TPoint);
+    /// <summary>Schließt die Leiste.</summary>
     procedure Dismiss;
     /// <summary>Rechte obere Ecke im aktiven Fenster der IDE (Bildschirm), etwas eingerückt; auch für andere
     /// Fenster des Debuggers (#869).</summary>
@@ -36,6 +39,7 @@ type
     /// <summary>Neue Farben AColors für ABar, wenn sie gezeigt wird; nil oder verborgen: nichts (beim Zeigen
     /// holt der Besitzer die Farben ohnehin).</summary>
     class procedure Recolor(ABar: TAtlasStepsBar; const AColors: TAtlasColors); static;
+    /// <summary>Gezeigter Text der Schritte.</summary>
     property Text: string read FText;
   end;
 

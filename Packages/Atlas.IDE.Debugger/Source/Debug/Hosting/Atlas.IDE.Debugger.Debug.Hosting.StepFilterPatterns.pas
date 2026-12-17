@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.StepFilterPatterns;
-
-// Muster im Fenster „Schrittfilter“ (#850), reine VCL: Eingabezeile mit
-// „Hinzufügen“ und „Entfernen“ und darunter die Liste der Muster mit ihren
-// Treffern. Bearbeiten mit F2 oder Doppelklick, Entf entfernt, Enter in der
-// Eingabezeile fügt an. Was gültig ist, entscheidet TAtlasStepFilterEdit; jede
-// Änderung der Muster meldet OnChange. Die Treffertexte setzt der Frame
-// (SetHits), sobald die IDE-Schicht gezählt hat.
+﻿/// <summary>Muster im Fenster „Schrittfilter“ (#850), reine VCL: Eingabezeile mit „Hinzufügen“ und „Entfernen“,
+/// darunter die Liste der Muster.</summary>
+/// <remarks>
+/// Muster im Fenster „Schrittfilter“ (#850), reine VCL: Eingabezeile mit
+/// „Hinzufügen“ und „Entfernen“ und darunter die Liste der Muster mit ihren
+/// Treffern. Bearbeiten mit F2 oder Doppelklick, Entf entfernt, Enter in der
+/// Eingabezeile fügt an. Was gültig ist, entscheidet TAtlasStepFilterEdit; jede
+/// Änderung der Muster meldet OnChange. Die Treffertexte setzt der Frame
+/// (SetHits), sobald die IDE-Schicht gezählt hat.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StepFilterPatterns;
 
 interface
 
@@ -27,16 +29,27 @@ type
     /// <summary>Treffer je Muster als Text, in der Reihenfolge der Muster ('' solange nicht gezählt).</summary>
     FHits: TArray<string>;
     FOnChange: TNotifyEvent;
+    /// <summary>Legt die Liste auf AFrame an.</summary>
     procedure BuildList(AFrame: TWinControl);
+    /// <summary>Gibt die Knöpfe nach Eingabe und Auswahl frei.</summary>
     procedure UpdateButtons;
+    /// <summary>Muster geändert: Knöpfe anpassen und OnChange rufen.</summary>
     procedure Changed;
+    /// <summary>Treffer des Musters AIndex als Text; leer ohne Zählung.</summary>
     function HitText(AIndex: Integer): string;
+    /// <summary>„Hinzufügen“.</summary>
     procedure AddClick(Sender: TObject);
+    /// <summary>„Entfernen“.</summary>
     procedure RemoveClick(Sender: TObject);
+    /// <summary>Eingabe geändert: Knöpfe anpassen.</summary>
     procedure EditChange(Sender: TObject);
+    /// <summary>Eingabetaste: Muster hinzufügen.</summary>
     procedure EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Auswahl geändert: Knöpfe anpassen.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Entf entfernt das gewählte Muster.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Muster in der Liste bearbeitet: übernehmen oder alten Text behalten.</summary>
     procedure ListEdited(Sender: TObject; Item: TListItem; var S: string);
   public
     /// <summary>Eingabezeile oben in AFrame an ATop, die Liste füllt den Rest von AFrame. AFrame ist Besitzer;
@@ -58,10 +71,15 @@ type
     function RemoveSelected: Boolean;
     /// <summary>Muster AIndex durch AText ersetzen; False, wenn AText ungültig ist oder schon darin steht.</summary>
     function ReplacePattern(AIndex: Integer; const AText: string): Boolean;
+    /// <summary>Eingabefeld.</summary>
     property Edit: TEdit read FEdit;
+    /// <summary>Knopf „Hinzufügen“.</summary>
     property AddButtonControl: TButton read FAdd;
+    /// <summary>Knopf „Entfernen“.</summary>
     property RemoveButtonControl: TButton read FRemove;
+    /// <summary>Liste der Muster.</summary>
     property List: TListView read FList;
+    /// <summary>Aktuelle Muster.</summary>
     property Patterns: TArray<string> read FPatterns;
   end;
 

@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ParallelWatch;
-
-// Ausdrücke in allen Threads auswerten (#866) in der IDE: Fenster „Parallel auswerten“ (TAtlasIdeDebugDockPanel).
-//   - Ausdrücke je Projekt in %LOCALAPPDATA%\Atlas\debug-parallel-watch.json (höchstens cLimit, ältester links).
-//   - Bei jedem Halt, solange das Fenster sichtbar ist: Stapel aller Threads lesen (TAtlasIdeDebugThreads, wie
-//     „Parallele Aufrufstapel“ #837; unter LLDB bis zu cRetries Versuche), dann je Thread und Ausdruck auswerten, in
-//     Zeitscheiben von cSliceMs, damit die IDE bedienbar bleibt. Ab TAtlasParallelWatch.cAutoLimit Threads erst
-//     auf „Auswerten“.
-//   - Ausgewertet wird mit IOTAThread.Evaluate des jeweiligen Threads; als Ort bekommt der Debugger Datei und Zeile
-//     des obersten eigenen Rahmens (#578). Den aktuellen Thread wechselt Atlas dafür nicht; hat ihn die IDE
-//     dennoch gewechselt, stellt Atlas ihn nach jeder Zeitscheibe wieder her. Alle Auswertungen laufen als eigene
-//     Auswertung der Sitzung (Zustandswechsel sind kein Fortsetzen).
-//   - Doppelklick bzw. Enter wechselt zum Thread und springt auf die Zeile seines Rahmens.
-//   - Markierte Threads (#852, mit debug.threadsInSource) stehen oben und tragen ⚑.
-// Teil „DebugParallelWatch“ (debug.parallelWatch); aus = kein Fenster, kein Menüpunkt. Nur im Hauptthread
-// verwenden.
+﻿/// <summary>Ausdrücke in allen Threads auswerten (#866) in der IDE: Fenster „Parallel auswerten“ mit einer Zeile je
+/// Thread.</summary>
+/// <remarks>
+/// Ausdrücke in allen Threads auswerten (#866) in der IDE: Fenster „Parallel auswerten“ (TAtlasIdeDebugDockPanel).
+///   - Ausdrücke je Projekt in %LOCALAPPDATA%\Atlas\debug-parallel-watch.json (höchstens cLimit, ältester links).
+///   - Bei jedem Halt, solange das Fenster sichtbar ist: Stapel aller Threads lesen (TAtlasIdeDebugThreads, wie
+///     „Parallele Aufrufstapel“ #837; unter LLDB bis zu cRetries Versuche), dann je Thread und Ausdruck auswerten, in
+///     Zeitscheiben von cSliceMs, damit die IDE bedienbar bleibt. Ab TAtlasParallelWatch.cAutoLimit Threads erst
+///     auf „Auswerten“.
+///   - Ausgewertet wird mit IOTAThread.Evaluate des jeweiligen Threads; als Ort bekommt der Debugger Datei und Zeile
+///     des obersten eigenen Rahmens (#578). Den aktuellen Thread wechselt Atlas dafür nicht; hat ihn die IDE
+///     dennoch gewechselt, stellt Atlas ihn nach jeder Zeitscheibe wieder her. Alle Auswertungen laufen als eigene
+///     Auswertung der Sitzung (Zustandswechsel sind kein Fortsetzen).
+///   - Doppelklick bzw. Enter wechselt zum Thread und springt auf die Zeile seines Rahmens.
+///   - Markierte Threads (#852, mit debug.threadsInSource) stehen oben und tragen ⚑.
+/// Teil „DebugParallelWatch“ (debug.parallelWatch); aus = kein Fenster, kein Menüpunkt. Nur im Hauptthread
+/// verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ParallelWatch;
 
 interface
 
@@ -57,22 +59,39 @@ type
     FRetries: Integer;
     /// <summary>„Auswerten“ gedrückt: in diesem Halt auch ab cAutoLimit Threads.</summary>
     FAsked: Boolean;
+    /// <summary>Legt Ablage und Fenster an.</summary>
     constructor Create;
+    /// <summary>Inhalt des Fensters, wenn es sichtbar ist; sonst nil.</summary>
     function Frame: TAtlasDebugParallelWatchFrame;
+    /// <summary>Ausdrücke des aktuellen Projekts; die Ablage wird beim ersten Aufruf geladen.</summary>
     function Expressions: TArray<string>;
+    /// <summary>Ersetzt die Ausdrücke des aktuellen Projekts durch AList und speichert.</summary>
     procedure SetExpressions(const AList: TArray<string>);
+    /// <summary>Speichert die Ablage.</summary>
     procedure Save;
+    /// <summary>Beginnt die Auswertung am aktuellen Halt neu; läuft das Programm, zeigt es den Hinweis.</summary>
     procedure Refresh;
+    /// <summary>Liest die Stapel aller Threads.</summary>
     procedure ReadStacks;
+    /// <summary>Bildet die Zeilen und beginnt mit den Werten, wenn automatisch ausgewertet wird.</summary>
     procedure StartValues;
+    /// <summary>Wertet die nächsten Zellen aus und zeigt den Fortschritt.</summary>
     procedure EvaluateCells;
+    /// <summary>Wertet die Zelle ACell (Zeile mal Ausdruck) im Thread der Zeile aus; False ohne Ausdrücke.</summary>
     function EvaluateCell(const AProcess: IOTAProcess; ACell: Integer): Boolean;
+    /// <summary>Zeigt die Tabelle mit dem Hinweis ANote.</summary>
     procedure Show(const ANote: string);
+    /// <summary>Programm läuft: Ergebnisse verwerfen und Hinweis zeigen.</summary>
     procedure ShowRunning;
+    /// <summary>Wählt den Thread der Zeile ARow und zeigt seine Stelle.</summary>
     procedure Open(ARow: Integer);
+    /// <summary>Hängt AExpression an; ein gleicher Ausdruck wandert ans Ende.</summary>
     procedure Add(const AExpression: string);
+    /// <summary>Ersetzt den Ausdruck AIndex durch AExpression.</summary>
     procedure Rename(AIndex: Integer; const AExpression: string);
+    /// <summary>Entfernt den Ausdruck AIndex.</summary>
     procedure Remove(AIndex: Integer);
+    /// <summary>Verbindet die Ereignisse des Fensters AFrame.</summary>
     procedure WireFrame(AFrame: TAtlasDebugParallelWatchFrame);
   protected
     procedure SessionStopped; override;
@@ -81,13 +100,17 @@ type
     procedure Advance; override;
   public
     destructor Destroy; override;
+    /// <summary>Teil starten.</summary>
     class procedure Start; static;
+    /// <summary>Beendet den Teil.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.parallelWatch an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Befehl Atlas.DebugParallelWatch: Fenster zeigen und füllen.</summary>
     class procedure ShowWindow; static;
+    /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
     class procedure ThemeChanged; static;
   end;
 

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LaunchActive;
-
-// Aktiver Startverbund (#867) je Projektgruppe, persönlich gespeichert in
-// %LOCALAPPDATA%\Atlas\debug-launchgroups.json. Nur im Hauptthread verwenden.
+﻿/// <summary>Aktiver Startverbund je Projektgruppe, persönlich gespeichert.</summary>
+/// <remarks>
+/// Aktiver Startverbund (#867) je Projektgruppe, persönlich gespeichert in
+/// %LOCALAPPDATA%\Atlas\debug-launchgroups.json. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LaunchActive;
 
 interface
 
@@ -16,11 +17,14 @@ type
   private class var
     FStore: IAtlasExpressionHistory;
     FKept: Boolean;
+    /// <summary>Ablage der aktiven Verbünde; beim ersten Zugriff geladen.</summary>
     class function Store: IAtlasExpressionHistory; static;
   public
     /// <summary>Name des aktiven Verbunds der Projektgruppe ('' = keiner).</summary>
     class function Name: string; static;
+    /// <summary>Setzt AName als aktiven Verbund der Projektgruppe; leer entfernt ihn. Speichert bei Änderung.</summary>
     class procedure SetName(const AName: string); static;
+    /// <summary>Vergisst die Ablage.</summary>
     class procedure Release; static;
   end;
 

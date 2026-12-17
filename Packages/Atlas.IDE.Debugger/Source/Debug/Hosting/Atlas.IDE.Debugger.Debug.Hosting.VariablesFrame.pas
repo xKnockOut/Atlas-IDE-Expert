@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.VariablesFrame;
-
-// Inhalt des Fensters „Variablen“ (#853), reine VCL: oben die Reiter Autos,
-// Lokal und Überwachung, darunter die Suchleiste (TAtlasVariablesSearchBar),
-// im Reiter Überwachung das Eingabefeld für neue Ausdrücke. In der Mitte der
-// Baum der gewählten TAtlasEvalList wie im Fenster „Auswerten“
-// (TAtlasEvalTreeView): seit dem letzten Schritt geänderte Werte in der
-// Warnfarbe, bei einer Suche nur Treffer, ihre Pfade und ihre Unterelemente,
-// Treffer fett. Kontextmenü und Tasten je Zeile: TAtlasVariablesRowActions;
-// Strg+F springt ins Suchfeld. Unten Anzahl bzw. Treffer und die Tastenhilfe.
-// Im Reiter Überwachung neben dem Eingabefeld „3 weitere ausgeblendet – zeigen“,
-// solange beim Halt gebundene Ausdrücke anderer Klassen fehlen (#2550); hinter
-// jeder gebundenen Zeile steht, wofür sie gilt.
-// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
-// Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Fensters „Variablen“ (#853), reine VCL: Reiter, Suchleiste, Eingabe für Überwachungen und Baum
+/// der Werte.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Variablen“ (#853), reine VCL: oben die Reiter Autos,
+/// Lokal und Überwachung, darunter die Suchleiste (TAtlasVariablesSearchBar),
+/// im Reiter Überwachung das Eingabefeld für neue Ausdrücke. In der Mitte der
+/// Baum der gewählten TAtlasEvalList wie im Fenster „Auswerten“
+/// (TAtlasEvalTreeView): seit dem letzten Schritt geänderte Werte in der
+/// Warnfarbe, bei einer Suche nur Treffer, ihre Pfade und ihre Unterelemente,
+/// Treffer fett. Kontextmenü und Tasten je Zeile: TAtlasVariablesRowActions;
+/// Strg+F springt ins Suchfeld. Unten Anzahl bzw. Treffer und die Tastenhilfe.
+/// Im Reiter Überwachung neben dem Eingabefeld „3 weitere ausgeblendet – zeigen“,
+/// solange beim Halt gebundene Ausdrücke anderer Klassen fehlen (#2550); hinter
+/// jeder gebundenen Zeile steht, wofür sie gilt.
+/// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
+/// Ressource verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.VariablesFrame;
 
 interface
 
@@ -46,14 +48,23 @@ type
     FStatus: TAtlasWrapLabel;
     FSearch: IAtlasVariableSearch;
     FTab: TAtlasVariablesTab;
+    /// <summary>Legt die Reiter an.</summary>
     procedure BuildTabs;
+    /// <summary>Legt die Leiste der Überwachung an.</summary>
     procedure BuildWatch;
+    /// <summary>Legt den Baum der Werte an.</summary>
     procedure BuildTree;
+    /// <summary>Reiter gewählt: wechseln und melden.</summary>
     procedure TabClick(Sender: TObject);
+    /// <summary>Eingabetaste: Ausdruck als Überwachung hinzufügen.</summary>
     procedure WatchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>„Ausgeblendete zeigen“ geändert: melden.</summary>
     procedure HiddenClick(Sender: TObject);
+    /// <summary>Zeigt die Zahl der ausgeblendeten Überwachungen.</summary>
     procedure UpdateHidden;
+    /// <summary>Strg+F sucht; sonst Tasten der Zeilenaktionen.</summary>
     procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Baum der Werte.</summary>
     function GetTree: TTreeView;
   protected
     procedure CreateWnd; override;
@@ -67,21 +78,30 @@ type
     procedure Refresh;
     /// <summary>Text unten (Anzahl, Treffer, Hinweis).</summary>
     procedure SetStatus(const AText: string);
+    /// <summary>Zeigt den Reiter ATab.</summary>
     procedure SetTab(ATab: TAtlasVariablesTab);
     /// <summary>Im Reiter Überwachung: ACount ausgeblendete Ausdrücke, AShown: sie stehen trotzdem da (#2550).
     /// </summary>
     procedure SetHidden(ACount: Integer; AShown: Boolean);
+    /// <summary>Setzt den Fokus in die Suche.</summary>
     procedure FocusSearch;
     /// <summary>Gewählter Knoten; nil ohne Auswahl.</summary>
     function Selected: IAtlasEvalNode;
+    /// <summary>Wählt die Zeile AKey.</summary>
     procedure Select(const AKey: string);
     /// <summary>Meldungen an die IDE-Schicht.</summary>
     property Hooks: TAtlasVariablesFrameHooks read FHooks;
+    /// <summary>Gewählter Reiter.</summary>
     property Tab: TAtlasVariablesTab read FTab;
+    /// <summary>Baum der Werte.</summary>
     property Tree: TTreeView read GetTree;
+    /// <summary>Leiste der Überwachung.</summary>
     property WatchBar: TPanel read FWatchBar;
+    /// <summary>Eingabefeld für Überwachungen.</summary>
     property WatchEdit: TEdit read FWatchEdit;
+    /// <summary>Schalter „Ausgeblendete zeigen“.</summary>
     property HiddenCheck: TCheckBox read FHiddenCheck;
+    /// <summary>Zustandszeile.</summary>
     property Status: TAtlasWrapLabel read FStatus;
   end;
 

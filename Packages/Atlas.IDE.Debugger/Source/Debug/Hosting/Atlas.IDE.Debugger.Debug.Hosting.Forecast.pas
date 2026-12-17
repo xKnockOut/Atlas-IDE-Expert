@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Forecast;
-
-// Bedingungen vorausschauen (#2169) in der IDE, Teil von „Warum bin ich hier?“
-// (Atlas.IDE.Debugger.Debug.Hosting.WhyHere, das Halt, Anfrage und Auswertung übernimmt):
-//   - Anfrage atlas.server.upcomingConditions mit debug.predictConditions.lines.
-//   - Hinweis je Kopfzeile („‹= False · FOnline›“, „‹→ smManual›“) und blasse
-//     Zeilen der übersprungenen Zweige (debug.predictConditions.dimSkipped):
-//     Hintergrundfarbe halb durchsichtig über die Zeile, der Text bleibt lesbar.
-//   - Klick auf einen Hinweis: Menü „Vorhersage für diese Sitzung aus“; bis zum
-//     Ende der Sitzung keine Anfrage und keine Anzeige.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Bedingungen vorausschauen in der IDE: Hinweise an Kopfzeilen und blasse Zeilen nicht genommener
+/// Zweige.</summary>
+/// <remarks>
+/// Bedingungen vorausschauen (#2169) in der IDE, Teil von „Warum bin ich hier?“
+/// (Atlas.IDE.Debugger.Debug.Hosting.WhyHere, das Halt, Anfrage und Auswertung übernimmt):
+///   - Anfrage atlas.server.upcomingConditions mit debug.predictConditions.lines.
+///   - Hinweis je Kopfzeile („‹= False · FOnline›“, „‹→ smManual›“) und blasse
+///     Zeilen der übersprungenen Zweige (debug.predictConditions.dimSkipped):
+///     Hintergrundfarbe halb durchsichtig über die Zeile, der Text bleibt lesbar.
+///   - Klick auf einen Hinweis: Menü „Vorhersage für diese Sitzung aus“; bis zum
+///     Ende der Sitzung keine Anfrage und keine Anzeige.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Forecast;
 
 interface
 
@@ -25,8 +27,10 @@ type
     /// <summary>Für diese Sitzung abgeschaltet (Menü am Hinweis).</summary>
     FOff: Boolean;
     FMenu: TPopupMenu;
+    /// <summary>Schaltet die Vorschau für diese Sitzung ab und entfernt die Hinweise.</summary>
     procedure OffClick(Sender: TObject);
   public
+    /// <summary>Legt das leere Modell an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>debug.predictConditions an (und Atlas an)?</summary>
@@ -39,6 +43,7 @@ type
     function Accept(const AFileName, AAnswer: string): Boolean;
     /// <summary>Neue bzw. beendete Sitzung: Abschalten zurücknehmen, alles verwerfen.</summary>
     procedure SessionChanged;
+    /// <summary>Vergisst alle Hinweise.</summary>
     procedure Clear;
     /// <summary>Hinweis am Ende der Zeile ALine (ab 0); '' ohne.</summary>
     function LineText(const AFileName: string; ALine: Integer): string;
@@ -46,6 +51,7 @@ type
     procedure PaintDimmed(const ARect: TRect; const AContext: INTACodeEditorPaintContext);
     /// <summary>Menü am Hinweis an APoint (Bildschirm).</summary>
     procedure ShowMenu(const APoint: TPoint);
+    /// <summary>Modell der Vorschau.</summary>
     property Model: IAtlasForecast read FForecast;
   end;
 

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts;
-
-// Oberflächentexte des Fensters „Variablen“ (#853, Bindung an Klasse oder Unit #2550) auf Deutsch und Englisch.
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Fensters „Variablen“ (#853, #2550), auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Variablen“ (#853, Bindung an Klasse oder Unit #2550) auf Deutsch und Englisch.
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts;
 
 interface
 

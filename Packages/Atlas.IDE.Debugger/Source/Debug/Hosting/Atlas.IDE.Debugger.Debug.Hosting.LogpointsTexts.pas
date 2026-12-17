@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts;
-
-// Texte der Logpunkte: Dialog, Befehle, Prüfung des Textes, Tipp und Logpunkt-Verlauf (#2552), auf Deutsch und
-// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte der Logpunkte.</summary>
+/// <remarks>
+/// Texte der Logpunkte: Dialog, Befehle, Prüfung des Textes, Tipp und Logpunkt-Verlauf (#2552), auf Deutsch und
+/// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts;
 
 interface
 
@@ -19,6 +20,7 @@ type
 
   TAtlasLogpointsStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasLogpointsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasLogpointsTextId; const AArgs: array of const): string; static;

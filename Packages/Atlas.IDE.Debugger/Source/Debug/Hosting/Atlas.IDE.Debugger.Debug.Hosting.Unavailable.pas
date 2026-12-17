@@ -1,35 +1,37 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Unavailable;
-
-// „kein Zugriff auf Wert“ beim Debuggen erklären (#840) in der IDE:
-//   - Explain (Hover, über IAtlasDebugValueDetails):
-//     Erkennt TAtlasDebugUnavailable den Fehlertext des Debuggers (bekannte
-//     Texte und Ergänzungen aus %LOCALAPPDATA%\Atlas\debug-unavailable.txt),
-//     steht sofort „‹kein Zugriff›“ mit „Ursache wird ermittelt …“ im Tooltip.
-//     Atlas liest den Ausführungspunkt (oberster Rahmen), gleicht dessen Datei
-//     im Hauptthread ab und fragt im Hintergrund atlas/debugUnavailable für
-//     den ersten Bezeichner des Ausdrucks. Ohne laufenden Server, ohne Quelltext
-//     am Halt oder ohne Antwort erklärt Atlas nur mit den Tatsachen des
-//     Plugins (startet keinen Server).
-//   - Tatsachen des Plugins: Konfiguration und Optionen beim Start
-//     (TAtlasIdeDebugSession.LaunchValue) und ob der Halt außerhalb des
-//     eigenen Codes liegt (TAtlasIdeDebugSources.OwnCode, #578).
-//   - Texte der Ursache, der Herkunft des Schalters, der geprüften Punkte und
-//     der Korrekturen kommen aus Atlas.Plugin.Localization.Strings.
-//   - Fix (Klick auf eine Korrektur im Tooltip), jede erst nach einer Vorschau
-//     mit Bestätigung (ausgeführt von TAtlasIdeDebugUnavailableFixes):
-//       RestartWithDebug: Programm zurücksetzen (Aktion der IDE wie Strg+F2),
-//         Konfiguration mit Debug-Informationen wählen („Debug“ zuerst) und
-//         nach dem Ende der Sitzung „Start“ auslösen. Zurück: die frühere
-//         Konfiguration in der Projektverwaltung wieder wählen.
-//       RoutineOptimization, UnitOptimization: Einfügungen des Servers über
-//         TAtlasDebugHost.ApplyEdit; Strg+Z bzw. „Letzte Atlas-Änderung
-//         zurücknehmen“ nimmt sie zurück.
-//       DebugDcus: DCC_DebugDCUs in der Konfiguration des Starts auf true. Die
-//         Projektoptionen kennen kein Strg+Z; die Vorschau nennt den alten
-//         Wert, die Meldungsansicht wiederholt ihn mit dem Weg zurück.
-//       ShowDirective: springt zur Direktive des Schalters.
-// Ohne debug.explainUnavailable bleibt der Wert unverändert (Fehler wie bisher
-// ausgeblendet). Nur im Hauptthread verwenden.
+﻿/// <summary>„kein Zugriff auf Wert“ beim Debuggen erklären (#840) in der IDE: Grund im Hover und Korrekturen nach
+/// Bestätigung.</summary>
+/// <remarks>
+/// „kein Zugriff auf Wert“ beim Debuggen erklären (#840) in der IDE:
+///   - Explain (Hover, über IAtlasDebugValueDetails):
+///     Erkennt TAtlasDebugUnavailable den Fehlertext des Debuggers (bekannte
+///     Texte und Ergänzungen aus %LOCALAPPDATA%\Atlas\debug-unavailable.txt),
+///     steht sofort „‹kein Zugriff›“ mit „Ursache wird ermittelt …“ im Tooltip.
+///     Atlas liest den Ausführungspunkt (oberster Rahmen), gleicht dessen Datei
+///     im Hauptthread ab und fragt im Hintergrund atlas/debugUnavailable für
+///     den ersten Bezeichner des Ausdrucks. Ohne laufenden Server, ohne Quelltext
+///     am Halt oder ohne Antwort erklärt Atlas nur mit den Tatsachen des
+///     Plugins (startet keinen Server).
+///   - Tatsachen des Plugins: Konfiguration und Optionen beim Start
+///     (TAtlasIdeDebugSession.LaunchValue) und ob der Halt außerhalb des
+///     eigenen Codes liegt (TAtlasIdeDebugSources.OwnCode, #578).
+///   - Texte der Ursache, der Herkunft des Schalters, der geprüften Punkte und
+///     der Korrekturen kommen aus Atlas.Plugin.Localization.Strings.
+///   - Fix (Klick auf eine Korrektur im Tooltip), jede erst nach einer Vorschau
+///     mit Bestätigung (ausgeführt von TAtlasIdeDebugUnavailableFixes):
+///       RestartWithDebug: Programm zurücksetzen (Aktion der IDE wie Strg+F2),
+///         Konfiguration mit Debug-Informationen wählen („Debug“ zuerst) und
+///         nach dem Ende der Sitzung „Start“ auslösen. Zurück: die frühere
+///         Konfiguration in der Projektverwaltung wieder wählen.
+///       RoutineOptimization, UnitOptimization: Einfügungen des Servers über
+///         TAtlasDebugHost.ApplyEdit; Strg+Z bzw. „Letzte Atlas-Änderung
+///         zurücknehmen“ nimmt sie zurück.
+///       DebugDcus: DCC_DebugDCUs in der Konfiguration des Starts auf true. Die
+///         Projektoptionen kennen kein Strg+Z; die Vorschau nennt den alten
+///         Wert, die Meldungsansicht wiederholt ihn mit dem Weg zurück.
+///       ShowDirective: springt zur Direktive des Schalters.
+/// Ohne debug.explainUnavailable bleibt der Wert unverändert (Fehler wie bisher
+/// ausgeblendet). Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Unavailable;
 
 interface
 
@@ -72,10 +74,17 @@ type
     FLastExplanation: TAtlasUnavailableExplanation;
     // Nach dem Zurücksetzen „Start“ auslösen (RestartWithDebug).
     FRestartPending: Boolean;
+    /// <summary>Legt den Teil an; ASession liefert die Sitzung, AMessage schreibt eine Zeile in die
+    /// Meldungsansicht.</summary>
     constructor Create(const ASession: TAtlasUnavailableSessionFunc; const AMessage: TProc<string>);
+    /// <summary>Gibt AValue mit wartender Erklärung zurück und ermittelt den Grund im Hintergrund; ADone erhält das
+    /// Ergebnis.</summary>
     function ExplainValue(const AValue: TAtlasDebugValue; const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
+    /// <summary>Übernimmt die Tatsachen zur Anfrage ARequest und meldet die Erklärung, wenn die Anfrage noch
+    /// gilt.</summary>
     procedure Accept(ARequest: Integer; const AValue: TAtlasDebugValue; const AFacts: TAtlasUnavailableFacts;
       const ADone: TAtlasDebugValueEvent);
+    /// <summary>Führt die Korrektur AFix zum Wert AValue aus, wenn sie zur letzten Erklärung passt.</summary>
     procedure RunFix(const AValue: TAtlasDebugValue; AFix: TAtlasUnavailableFix);
     /// <summary>Ohne Server oder Quelltext: nur die Tatsachen des Plugins.</summary>
     function ExplainLocally(const AValue: TAtlasDebugValue; const AFacts: TAtlasUnavailableFacts): TAtlasDebugValue;
@@ -83,10 +92,13 @@ type
     /// Accept an ADone.</summary>
     procedure StartFetch(ASession: TLspSession; const AFileName: string; ALine: Integer;
       const AValue: TAtlasDebugValue; const AFacts: TAtlasUnavailableFacts; const ADone: TAtlasDebugValueEvent);
+    /// <summary>Startet das Programm mit Debug-Informationen neu.</summary>
     procedure RestartWithDebug;
+    /// <summary>Schreibt AText in die Meldungsansicht.</summary>
     procedure Say(AText: string);
     /// <summary>Datei (vollständig) und Zeile (0-basiert) des Ausführungspunkts; False ohne Quelltext.</summary>
     class function StopLocation(out AFileName: string; out ALine: Integer): Boolean; static;
+    /// <summary>Tatsachen zum Start: Konfiguration und Debug-Informationen.</summary>
     class function LaunchFacts: TAtlasUnavailableLaunch; static;
     /// <summary>Im Hintergrund-Thread: fragen und lesen.</summary>
     class procedure Fetch(ASession: TLspSession; const AFileName: string; ALine: Integer; const AName: string;
@@ -94,13 +106,17 @@ type
     /// <summary>Texte der Erklärung in AValue.Note.</summary>
     class function Describe(const AValue: TAtlasDebugValue; const AExplanation: TAtlasUnavailableExplanation;
       const AFacts: TAtlasUnavailableFacts): TAtlasDebugValue; static;
+    /// <summary>Herkunft des Schalters ASwitch als Text (Direktive oder Option AOption der Konfiguration
+    /// AConfiguration).</summary>
     class function OriginText(const ASwitch: TAtlasUnavailableSwitch; const AOption, AConfiguration: string): string;
       static;
   public
     destructor Destroy; override;
     /// <summary>AMessage: Zeile für die Meldungsansicht.</summary>
     class procedure Start(const ASession: TAtlasUnavailableSessionFunc; const AMessage: TProc<string>); static;
+    /// <summary>Beendet den Teil.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.explainUnavailable an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;

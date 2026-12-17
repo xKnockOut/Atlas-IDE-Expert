@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LeaksView;
-
-// Texte des Fensters „Atlas-Lecks“ (#1875): Statuszeile, Zeile je Name mit
-// Vergleich zum letzten Lauf, Kandidat mit Bewertung, Gruppe mit
-// Erzeugungsstelle, Hinweis bei Strings. Sprache aus Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts.
+﻿/// <summary>Texte des Fensters „Atlas-Lecks“: Statuszeile, Namen, Kandidaten und Gruppen.</summary>
+/// <remarks>
+/// Texte des Fensters „Atlas-Lecks“ (#1875): Statuszeile, Zeile je Name mit
+/// Vergleich zum letzten Lauf, Kandidat mit Bewertung, Gruppe mit
+/// Erzeugungsstelle, Hinweis bei Strings. Sprache aus Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LeaksView;
 
 interface
 

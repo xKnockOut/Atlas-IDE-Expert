@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Leaks;
-
-// Leckbericht am Ende einer Debug-Sitzung (#1875):
-//   - Beim Start merkt Atlas Zeit, Prozess und EXE. Solange das Programm läuft,
-//     sieht ein Zeitgeber (cIntervalMs) nach Dialogfenstern des Prozesses und
-//     liest ihre Texte (Fenster und Kindfenster über GetWindowText, kein Klick).
-//     Steht darin ein Leckbericht (Meldungsfenster von
-//     ReportMemoryLeaksOnShutdown), merkt Atlas ihn.
-//   - Am Ende liest Atlas die FastMM-Logdatei neben der EXE, wenn sie nach dem
-//     Start geschrieben wurde, und wählt (über TAtlasDebugLeaksSlot).
-//   - Vergleich mit dem letzten Lauf (debug.leakReport.compare): Stand in
-//     .atlas-local neben der .dproj je Konfiguration und Plattform; „bekannt“
-//     bleibt erhalten.
-//   - Ohne Aufrufstapel fragt Atlas den Server nach Kandidaten
-//     (atlas.server.leakCandidates); mit Stapeln zeigt es die Gruppen des
-//     Berichts mit ihrer Erzeugungsstelle.
-//   - Fenster „Atlas-Lecks“ öffnet sich bei Lecks (debug.leakReport.window),
-//     sonst eine Zeile im Meldungsfenster.
-// Teil „DebugLeakReport“ (debug.leakReport); Release meldet den Zuhörer ab und
-// gibt Zeitgeber und Fenster frei (Regel 3). Nur im Hauptthread verwenden.
+﻿/// <summary>Leckbericht am Ende einer Debug-Sitzung: Bericht mitlesen, mit dem letzten Lauf vergleichen und
+/// zeigen.</summary>
+/// <remarks>
+/// Leckbericht am Ende einer Debug-Sitzung (#1875):
+///   - Beim Start merkt Atlas Zeit, Prozess und EXE. Solange das Programm läuft,
+///     sieht ein Zeitgeber (cIntervalMs) nach Dialogfenstern des Prozesses und
+///     liest ihre Texte (Fenster und Kindfenster über GetWindowText, kein Klick).
+///     Steht darin ein Leckbericht (Meldungsfenster von
+///     ReportMemoryLeaksOnShutdown), merkt Atlas ihn.
+///   - Am Ende liest Atlas die FastMM-Logdatei neben der EXE, wenn sie nach dem
+///     Start geschrieben wurde, und wählt (über TAtlasDebugLeaksSlot).
+///   - Vergleich mit dem letzten Lauf (debug.leakReport.compare): Stand in
+///     .atlas-local neben der .dproj je Konfiguration und Plattform; „bekannt“
+///     bleibt erhalten.
+///   - Ohne Aufrufstapel fragt Atlas den Server nach Kandidaten
+///     (atlas.server.leakCandidates); mit Stapeln zeigt es die Gruppen des
+///     Berichts mit ihrer Erzeugungsstelle.
+///   - Fenster „Atlas-Lecks“ öffnet sich bei Lecks (debug.leakReport.window),
+///     sonst eine Zeile im Meldungsfenster.
+/// Teil „DebugLeakReport“ (debug.leakReport); Release meldet den Zuhörer ab und
+/// gibt Zeitgeber und Fenster frei (Regel 3). Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Leaks;
 
 interface
 
@@ -45,6 +47,7 @@ type
     end;
     TTicker = class
     public
+      /// <summary>Zeitgeber: sieht nach Dialogfenstern mit Leckbericht.</summary>
       procedure Tick(Sender: TObject);
     end;
   private class var
@@ -65,23 +68,36 @@ type
     FPlaces: TArray<TAtlasLeakPlace>;
     FHistory: TAtlasLeakHistory;
     FStatus: string;
+    /// <summary>Sitzung beginnt: merkt Zeit, Prozess und EXE und beginnt das Mitlesen.</summary>
     class procedure Began; static;
+    /// <summary>Sitzung endet: wählt den Bericht aus Fenster oder Protokolldatei und zeigt ihn.</summary>
     class procedure Ended; static;
+    /// <summary>Liest die Texte der Fenster des Prozesses und merkt einen Leckbericht.</summary>
     class procedure ScanWindows; static;
+    /// <summary>Bericht aus der Protokolldatei der EXE, wenn sie in dieser Sitzung geschrieben wurde.</summary>
     class function ReadLogFile: TAtlasLeakCapture; static;
+    /// <summary>Datei des Verlaufs für Projekt, Konfiguration und Plattform.</summary>
     class function HistoryFile: string; static;
+    /// <summary>Vergleicht den Bericht mit dem letzten Lauf, speichert den Verlauf und zeigt das Fenster.</summary>
     class procedure Present; static;
+    /// <summary>Fragt den Server nach Erzeugungsstellen der Klassen im Bericht.</summary>
     class procedure RequestCandidates; static;
+    /// <summary>Füllt das Fenster neu.</summary>
     class procedure Refresh; static;
+    /// <summary>Springt zur Stelle der Zeile ARow.</summary>
     class procedure Open(const ARow: TAtlasLeakRow); static;
+    /// <summary>Markiert den Namen AName als bekannt oder hebt das auf und speichert.</summary>
     class procedure ToggleKnown(const AName: string); static;
   public
     /// <summary>Zuhörer anmelden; Antworten des Servers über AScope, Meldungen über AMessage.</summary>
     class procedure Start(const AScope: IAtlasModuleScope; const AMessage: TProc<string>); static;
+    /// <summary>Meldet ab und gibt Zeitgeber frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist der Leckbericht gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl Atlas.DebugLeaks: Fenster mit dem letzten Bericht zeigen.</summary>
     class procedure ShowWindow; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
   end;
 

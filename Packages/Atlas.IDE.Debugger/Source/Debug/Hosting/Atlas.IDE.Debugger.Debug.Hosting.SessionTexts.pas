@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.SessionTexts;
-
-// Texte zur Debug-Sitzung: Neu starten, erneut anhängen und Startgruppen, auf Deutsch und Englisch (#1455). Die
-// Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte zur Debug-Sitzung: Neu starten, erneut anhängen und Startgruppen, auf Deutsch und Englisch
+/// (#1455).</summary>
+/// <remarks>
+/// Texte zur Debug-Sitzung: Neu starten, erneut anhängen und Startgruppen, auf Deutsch und Englisch (#1455). Die
+/// Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.SessionTexts;
 
 interface
 
@@ -23,6 +25,7 @@ type
 
   TAtlasSessionStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasSessionTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSessionTextId; const AArgs: array of const): string; static;

@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator;
-
-// Auswerten und Ändern im angehaltenen Thread der IDE als eigene Auswertung
-// der Debug-Sitzung (BeginInternal/EndInternal): Zustandswechsel dabei sind
-// kein Fortsetzen.
-//   - TAtlasIdeDebugThreadValues: über TAtlasIdeDebugValues
-//     (IOTAThread.Evaluate). Bei einem verzögerten Wert (LLDB) endet die eigene
-//     Auswertung erst mit ihm oder mit Cancel. Für alle, die beim Halt Werte
-//     nachladen (Werte im Editor, Zugriffsverletzung, TAtlasIdeDebugValueRequest).
-//   - TAtlasIdeDebugSession.NewEvaluator: dasselbe als IAtlasDebugEvaluator für die
-//     Auswertung in Zeitscheiben (TAtlasEvalSlices, Fenster „Auswerten“ und
-//     „Variablen“) über die Fabrik der Komposition
-//     (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter), in den Tests ersetzt durch
-//     eine Fälschung.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Auswerten und Ändern im angehaltenen Thread der IDE als eigene Auswertung der Debug-Sitzung:
+/// Zustandswechsel dabei sind kein Fortsetzen.</summary>
+/// <remarks>
+/// Auswerten und Ändern im angehaltenen Thread der IDE als eigene Auswertung
+/// der Debug-Sitzung (BeginInternal/EndInternal): Zustandswechsel dabei sind
+/// kein Fortsetzen.
+///   - TAtlasIdeDebugThreadValues: über TAtlasIdeDebugValues
+///     (IOTAThread.Evaluate). Bei einem verzögerten Wert (LLDB) endet die eigene
+///     Auswertung erst mit ihm oder mit Cancel. Für alle, die beim Halt Werte
+///     nachladen (Werte im Editor, Zugriffsverletzung, TAtlasIdeDebugValueRequest).
+///   - TAtlasIdeDebugSession.NewEvaluator: dasselbe als IAtlasDebugEvaluator für die
+///     Auswertung in Zeitscheiben (TAtlasEvalSlices, Fenster „Auswerten“ und
+///     „Variablen“) über die Fabrik der Komposition
+///     (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter), in den Tests ersetzt durch
+///     eine Fälschung.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator;
 
 interface
 
@@ -25,8 +27,10 @@ type
   private
     FValues: TAtlasIdeDebugValues;
     FInternal: Boolean;
+    /// <summary>Beendet die eigene Auswertung, falls sie läuft.</summary>
     procedure EndInternal;
   public
+    /// <summary>Legt die Auswertung an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>AExpression an AFileName, ALine (1-basiert) auswerten; ein verzögerter Wert kommt über ADone.

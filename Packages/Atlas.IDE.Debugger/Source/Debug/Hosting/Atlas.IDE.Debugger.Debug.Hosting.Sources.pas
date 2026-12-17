@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Sources;
-
-// Quelltexte der Rahmen eines Aufrufstapels (#517, #578):
-//   - Resolve: Die IDE nennt im Stapel oft nur den Dateinamen. Atlas nimmt
-//     einen vorhandenen absoluten Pfad, sonst die gleichnamige Datei aus den
-//     Dateien der Projektgruppe; Ergebnisse je Sitzung zwischengespeichert.
-//   - OwnCode: Ordner der Projekte der Gruppe und debug.ownCodeFolders.
-//   - MarkFrames: Pfad auflösen und Own setzen.
-// Clear zu Beginn einer Debug-Sitzung und nach geänderten Einstellungen.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Quelltexte der Rahmen eines Aufrufstapels (#517, #578): Pfade auflösen und eigenen Code erkennen.</summary>
+/// <remarks>
+/// Quelltexte der Rahmen eines Aufrufstapels (#517, #578):
+///   - Resolve: Die IDE nennt im Stapel oft nur den Dateinamen. Atlas nimmt
+///     einen vorhandenen absoluten Pfad, sonst die gleichnamige Datei aus den
+///     Dateien der Projektgruppe; Ergebnisse je Sitzung zwischengespeichert.
+///   - OwnCode: Ordner der Projekte der Gruppe und debug.ownCodeFolders.
+///   - MarkFrames: Pfad auflösen und Own setzen.
+/// Clear zu Beginn einer Debug-Sitzung und nach geänderten Einstellungen.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Sources;
 
 interface
 
@@ -29,7 +30,9 @@ type
     class function OwnCode: TAtlasDebugOwnCode; static;
     /// <summary>Dateien der Rahmen auflösen (sofern gefunden) und eigenen Code markieren.</summary>
     class procedure MarkFrames(var AFrames: TAtlasDebugFrames); static;
+    /// <summary>Leert den Zwischenspeicher und vergisst die Ordner des eigenen Codes.</summary>
     class procedure Clear; static;
+    /// <summary>Gibt den Zwischenspeicher frei und vergisst die Ordner des eigenen Codes.</summary>
     class procedure Release; static;
   end;
 

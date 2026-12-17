@@ -1,29 +1,31 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.StepFilter;
-
-// Schrittfilter beim Hineinspringen (#850) im Debugger der IDE. Welche Routine
-// an einer Zeile beginnt und zu welchen Arten sie gehört (Getter, Setter,
-// trivial, Operator, leerer Konstruktor), rechnet der Server
-// (atlas.server.stepFilter); Urteil, Ablauf und Zwischenspeicher stehen in
-// Atlas.IDE.Debugger.Debug.StepFilter, das Fenster in Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame.
-// Hier bleiben Debugger, Editor und Einstellungen:
-// - F7 des Benutzers (TAtlasIdeDebugTrace): Stapeltiefe merken. Hält der
-//   Schritt tiefer (neue Routine) an einer Zeile mit Quelltext ohne
-//   Haltepunkt des Benutzers, fragt Atlas die Routine (je Datei und Zeile
-//   einmal je Debug-Sitzung). Ist sie gefiltert, setzt Atlas „Bis zur
-//   Rückkehr“ fort (ormRunUntilReturn) und springt danach auf derselben Tiefe
-//   erneut hinein, höchstens cAtlasStepFilterMaxSkips-mal je F7. Hält das
-//   Programm dabei tiefer oder flacher (Haltepunkt, Exception, Ende der
-//   Ausgangsroutine), bleibt es dort stehen.
-// - Umschalt+F7 (Bis zur nächsten Quelltextzeile) und der Befehl „Trotzdem
-//   hineinspringen“ springen einmal ohne Filter hinein.
-// - Kontextmenü: Routine an der Schreibmarke als Muster aufnehmen bzw.
-//   entfernen (debug.stepFilters.patterns).
-// - Fenster „Schrittfilter“: Schalter, Arten und Muster mit Treffern im Index
-//   (atlas.server.stepFilterCounts im Hintergrund) und die übersprungenen
-//   Routinen der Sitzung.
-// Install/Uninstall gelten für Fenster und Befehle, Start/Release für den
-// Ablauf (nur mit debug.stepFilters). Gesichert über TAtlasFeature.Debugger.
-// Nur im Hauptthread.
+﻿/// <summary>Schrittfilter beim Hineinspringen (#850) im Debugger der IDE: überspringt Getter, Setter, triviale Routinen
+/// und Muster.</summary>
+/// <remarks>
+/// Schrittfilter beim Hineinspringen (#850) im Debugger der IDE. Welche Routine
+/// an einer Zeile beginnt und zu welchen Arten sie gehört (Getter, Setter,
+/// trivial, Operator, leerer Konstruktor), rechnet der Server
+/// (atlas.server.stepFilter); Urteil, Ablauf und Zwischenspeicher stehen in
+/// Atlas.IDE.Debugger.Debug.StepFilter, das Fenster in Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame.
+/// Hier bleiben Debugger, Editor und Einstellungen:
+/// - F7 des Benutzers (TAtlasIdeDebugTrace): Stapeltiefe merken. Hält der
+///   Schritt tiefer (neue Routine) an einer Zeile mit Quelltext ohne
+///   Haltepunkt des Benutzers, fragt Atlas die Routine (je Datei und Zeile
+///   einmal je Debug-Sitzung). Ist sie gefiltert, setzt Atlas „Bis zur
+///   Rückkehr“ fort (ormRunUntilReturn) und springt danach auf derselben Tiefe
+///   erneut hinein, höchstens cAtlasStepFilterMaxSkips-mal je F7. Hält das
+///   Programm dabei tiefer oder flacher (Haltepunkt, Exception, Ende der
+///   Ausgangsroutine), bleibt es dort stehen.
+/// - Umschalt+F7 (Bis zur nächsten Quelltextzeile) und der Befehl „Trotzdem
+///   hineinspringen“ springen einmal ohne Filter hinein.
+/// - Kontextmenü: Routine an der Schreibmarke als Muster aufnehmen bzw.
+///   entfernen (debug.stepFilters.patterns).
+/// - Fenster „Schrittfilter“: Schalter, Arten und Muster mit Treffern im Index
+///   (atlas.server.stepFilterCounts im Hintergrund) und die übersprungenen
+///   Routinen der Sitzung.
+/// Install/Uninstall gelten für Fenster und Befehle, Start/Release für den
+/// Ablauf (nur mit debug.stepFilters). Gesichert über TAtlasFeature.Debugger.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StepFilter;
 
 interface
 
@@ -64,6 +66,7 @@ type
     end;
     TTicker = class
     public
+      /// <summary>Zeitgeber: prüft den Halt nach dem Schritt.</summary>
       procedure Tick(Sender: TObject);
     end;
     TStepState = record
@@ -97,32 +100,52 @@ type
     FSkips: TSkipStats;
     // Treffer im Index.
     FCounts: TCountsState;
+    /// <summary>Schritt mit F7: Lauf des Filters beginnen; Umschalt+F7 springt einmal ohne Filter hinein.</summary>
     class procedure Traced(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin); static;
+    /// <summary>Halt: gehört er zum Lauf, prüfen; sonst den Lauf abbrechen.</summary>
     class procedure Stopped; static;
+    /// <summary>Prüft den Halt: in eine gefilterte Routine gesprungen, dann bis zur Rückkehr laufen.</summary>
     class procedure Check; static;
+    /// <summary>Urteil über die Routine an der Stelle von AThread; ohne Quelltext oder mit Haltepunkt des Benutzers
+    /// nicht gefiltert.</summary>
     class function Judge(const AThread: IOTAThread; out ARoutine: TAtlasStepRoutine): TAtlasStepVerdict; static;
+    /// <summary>Steht an AFileName bzw. AResolved, Zeile ALine, ein Haltepunkt?</summary>
     class function HasBreakpoint(const AFileName, AResolved: string; ALine: Integer): Boolean; static;
+    /// <summary>Fragt den Server nach der Routine an Zeile ALine von AFileName; False ohne Antwort.</summary>
     class function Lookup(const AFileName: string; ALine: Integer; out ARoutine: TAtlasStepRoutine): Boolean;
       static;
+    /// <summary>Routine an der Schreibmarke im aktiven Editor; sonst Meldung und False.</summary>
     class function RoutineAtCursor(out ARoutine: TAtlasStepRoutine): Boolean; static;
+    /// <summary>Merkt die übersprungene Routine ARoutine mit Grund und zeigt den Stand.</summary>
     class procedure Remember(const ARoutine: TAtlasStepRoutine; const AVerdict: TAtlasStepVerdict); static;
+    /// <summary>Speichert Schalter, Arten und Muster in den Einstellungen.</summary>
     class procedure SaveOptions(AEnabled: Boolean; AKinds: TStepFilterKinds; const APatterns: TArray<string>);
       static;
+    /// <summary>Inhalt des Fensters, wenn vorhanden; sonst nil.</summary>
     class function Frame: TAtlasDebugStepFilterFrame; static;
+    /// <summary>Verbindet die Ereignisse des Fensters AFrame.</summary>
     class procedure WireFrame(AFrame: TAtlasDebugStepFilterFrame); static;
+    /// <summary>Füllt AFrame aus den Einstellungen.</summary>
     class procedure FillFrame(AFrame: TAtlasDebugStepFilterFrame); static;
+    /// <summary>Zeigt den Stand der Sitzung im Fenster.</summary>
     class procedure UpdateSession; static;
+    /// <summary>Zählt die Treffer der Muster im Hintergrund neu; läuft noch eine Zählung, folgt eine weitere.</summary>
     class procedure Recount; static;
+    /// <summary>Ergebnis der Zählung ARequest: Treffer zeigen, wenn sie noch gilt.</summary>
     class procedure CountsDone(ARequest: Integer; AOk: Boolean; const ACounts: TAtlasStepCounts); static;
+    /// <summary>Wartet auf die laufende Zählung und gibt den Thread frei.</summary>
     class procedure WaitCounts; static;
   public
     /// <summary>Fenster und Befehle: ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile
     /// in die Meldungsansicht.</summary>
     class procedure Install(const ASession: TAtlasStepFilterSessionFunc; const AMessage: TProc<string>); static;
+    /// <summary>Beendet den Teil und gibt Fenster und Zählung frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Ablauf anmelden: Zuhörer der Debug-Sitzung, Empfänger der Schritte.</summary>
     class procedure Start; static;
+    /// <summary>Meldet Beobachter und Handler ab und gibt den Zeitgeber frei.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Filter aus den aktuellen Einstellungen.</summary>
     class function Options: TAtlasStepFilterOptions; static;
@@ -134,7 +157,9 @@ type
     class procedure UnskipAtCursor; static;
     /// <summary>Befehl Atlas.StepFilters: Fenster zeigen.</summary>
     class procedure ShowWindow; static;
+    /// <summary>Übernimmt geänderte Einstellungen ins Fenster; neue Muster werden neu gezählt.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
     class procedure ThemeChanged; static;
   end;
 

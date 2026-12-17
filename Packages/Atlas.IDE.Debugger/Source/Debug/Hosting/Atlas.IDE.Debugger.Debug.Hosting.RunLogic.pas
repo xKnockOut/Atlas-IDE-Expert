@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
-
-// Plätze der Logik für Lauf, Prozesse und Speicher (Konsole, Start, Wieder anhängen, Speicher, Neustart,
-// Laufzeitbericht, gezielt hineinspringen, Profiler, Schrittfilter, Lecks) (#3093). Wie in
-// Atlas.IDE.Debugger.Debug.Hosting.Logic nur über diese Namen zugreifen.
+﻿/// <summary>Plätze der Logik für Lauf, Prozesse und Speicher (#3093).</summary>
+/// <remarks>
+/// Plätze der Logik für Lauf, Prozesse und Speicher (Konsole, Start, Wieder anhängen, Speicher, Neustart,
+/// Laufzeitbericht, gezielt hineinspringen, Profiler, Schrittfilter, Lecks) (#3093). Wie in
+/// Atlas.IDE.Debugger.Debug.Hosting.Logic nur über diese Namen zugreifen.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 
 interface
 

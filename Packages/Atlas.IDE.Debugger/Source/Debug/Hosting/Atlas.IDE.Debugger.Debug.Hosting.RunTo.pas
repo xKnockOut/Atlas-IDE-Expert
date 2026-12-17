@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.RunTo;
-
-// Bis hier ausführen (#851) im Debugger der IDE; die Spalte mit ▶ im Rand
-// zeichnet Atlas.IDE.Debugger.Debug.Hosting.RunToColumn, die Regeln stehen in
-// Atlas.IDE.Debugger.Debug.RunTo.
-// - Bis hier: Haltepunkt an der Zeile (vorhandener wird eingeschaltet, sonst
-//   ein neuer angelegt), dann Weiter (ormRun). Beim nächsten Halt oder am
-//   Ende der Sitzung setzt Atlas alles zurück, gleich wo das Programm hält.
-// - Haltepunkte überspringen: zusätzlich alle anderen aktiven Haltepunkte
-//   ausschalten. Was Atlas geändert hat, steht bis zum Zurücksetzen in
-//   %LOCALAPPDATA%\Atlas\debug-runto.json; nach einem Absturz der IDE setzt
-//   Atlas es beim nächsten Start einer Debug-Sitzung zurück.
-// - Einmaliger Haltepunkt: gewöhnlicher Haltepunkt in der Gruppe
-//   Atlas.Einmalig (cAtlasRunToOnceGroup); hält das Programm an ihm, entfernt
-//   Atlas ihn. Geht auch, wenn kein Programm läuft.
-// - Zeile: die des letzten Rechtsklicks in den Rand (TAtlasDebugHost.TakeGutterLine),
-//   sonst die Cursorzeile. Zeilen ohne ausführbaren Code lehnt Atlas ab.
-// F4 der IDE bleibt unverändert. Gesichert über TAtlasFeature.Debugger. Nur im
-// Hauptthread.
+﻿/// <summary>Bis hier ausführen (#851) im Debugger der IDE: einmaliger Haltepunkt an der Zeile, auf Wunsch ohne die
+/// übrigen Haltepunkte.</summary>
+/// <remarks>
+/// Bis hier ausführen (#851) im Debugger der IDE; die Spalte mit ▶ im Rand
+/// zeichnet Atlas.IDE.Debugger.Debug.Hosting.RunToColumn, die Regeln stehen in
+/// Atlas.IDE.Debugger.Debug.RunTo.
+/// - Bis hier: Haltepunkt an der Zeile (vorhandener wird eingeschaltet, sonst
+///   ein neuer angelegt), dann Weiter (ormRun). Beim nächsten Halt oder am
+///   Ende der Sitzung setzt Atlas alles zurück, gleich wo das Programm hält.
+/// - Haltepunkte überspringen: zusätzlich alle anderen aktiven Haltepunkte
+///   ausschalten. Was Atlas geändert hat, steht bis zum Zurücksetzen in
+///   %LOCALAPPDATA%\Atlas\debug-runto.json; nach einem Absturz der IDE setzt
+///   Atlas es beim nächsten Start einer Debug-Sitzung zurück.
+/// - Einmaliger Haltepunkt: gewöhnlicher Haltepunkt in der Gruppe
+///   Atlas.Einmalig (cAtlasRunToOnceGroup); hält das Programm an ihm, entfernt
+///   Atlas ihn. Geht auch, wenn kein Programm läuft.
+/// - Zeile: die des letzten Rechtsklicks in den Rand (TAtlasDebugHost.TakeGutterLine),
+///   sonst die Cursorzeile. Zeilen ohne ausführbaren Code lehnt Atlas ab.
+/// F4 der IDE bleibt unverändert. Gesichert über TAtlasFeature.Debugger. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.RunTo;
 
 interface
 
@@ -45,22 +47,33 @@ type
     FListener: IAtlasDebugListener;
     FState: TAtlasRunToState;
     FStopCount: Integer;
+    /// <summary>Datei für den Zustand unter %LOCALAPPDATA%\Atlas.</summary>
     class function StateFile: string; static;
+    /// <summary>Speichert den Zustand; ohne aktiven Lauf wird die Datei gelöscht.</summary>
     class procedure SaveState; static;
+    /// <summary>Lädt einen gespeicherten Zustand und stellt die Haltepunkte wieder her.</summary>
     class procedure LoadState; static;
+    /// <summary>Halt: ausgeschaltete Haltepunkte wieder einschalten und den einmaligen Haltepunkt entfernen.</summary>
     class procedure Arrived; static;
+    /// <summary>Entfernt den einmaligen Haltepunkt an der Stelle des Halts und meldet es.</summary>
     class procedure RemoveOnce; static;
+    /// <summary>Zustand aller Haltepunkte im Quelltext.</summary>
     class function SourceStates: TAtlasBreakpointStates; static;
+    /// <summary>Datei und Zeile (0-basiert) des Ziels: Zeile am Rand, sonst die Schreibmarke im aktiven Editor; ohne
+    /// Editor Meldung.</summary>
     class function TargetLine(out AFileName: string; out ALine: Integer): Boolean; static;
     /// <summary>Haltepunkt am Ziel einschalten oder anlegen; False mit Meldung.</summary>
     class function PrepareTarget(const AFileName: string; ALine: Integer; var AState: TAtlasRunToState): Boolean;
       static;
+    /// <summary>Schaltet die übrigen Haltepunkte aus und merkt sie in AState.</summary>
     class procedure DisableOthers(var AState: TAtlasRunToState); static;
   public
     /// <summary>Teil starten: Zuhörer bei der Debug-Sitzung. AMessage schreibt eine Zeile in die Meldungsansicht.
     /// </summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Beendet den Teil und vergisst den Zustand.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.runToClick an und Teil gestartet?</summary>
     class function Enabled: Boolean; static;
@@ -72,6 +85,7 @@ type
     class procedure Restore; static;
     /// <summary>Befehle Atlas.RunToHere und Atlas.RunToHereSkip.</summary>
     class procedure RunHere; static;
+    /// <summary>Bis hier ausführen ohne die übrigen Haltepunkte.</summary>
     class procedure RunHereSkip; static;
     /// <summary>Taste von „Haltepunkte überspringen“: False, wenn das Programm nicht angehalten ist (die Taste
     /// geht dann an die IDE).</summary>

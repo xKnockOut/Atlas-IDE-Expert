@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.StopView;
-
-// Gemeinsame Basis der Debugger-Anzeigen, die auf die Debug-Sitzung hören (Werte im Editor, „Warum bin ich hier?“,
-// Variablen, Auswerten, Pins, Baum im Hover):
-//   - Zuhörer: Listen meldet die Anzeige bei TAtlasIdeDebugSession an; Start, Halt, Fortsetzen und Ende gehen an
-//     die virtuellen Methoden SessionStarted, SessionStopped, SessionResumed und SessionEnded. Vor dem Abbau
-//     (BeforeDestruction) meldet die Basis den Zuhörer ab und trennt ihn von der Anzeige; ein Ereignis, das danach
-//     noch ankommt, erreicht sie nicht mehr.
-//   - Takt (optional, CreateTimer): ein TTimer, dessen Ereignis unter der Sicherung des Features Debugger läuft;
-//     ist das Feature aus oder wirft ein Schritt, hält der Takt an. Den Schritt bestimmt Advance, von Haus aus
-//     TAtlasStopProgress.Next: Ausführungspunkt lesen (ReadLocation, dann Ask), ein Stück auswerten
-//     (EvaluateSlice) oder anhalten. BeginEvaluate schaltet in die Phase Evaluate.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Gemeinsame Basis der Debugger-Anzeigen, die auf die Debug-Sitzung hören.</summary>
+/// <remarks>
+/// Gemeinsame Basis der Debugger-Anzeigen, die auf die Debug-Sitzung hören (Werte im Editor, „Warum bin ich hier?“,
+/// Variablen, Auswerten, Pins, Baum im Hover):
+///   - Zuhörer: Listen meldet die Anzeige bei TAtlasIdeDebugSession an; Start, Halt, Fortsetzen und Ende gehen an
+///     die virtuellen Methoden SessionStarted, SessionStopped, SessionResumed und SessionEnded. Vor dem Abbau
+///     (BeforeDestruction) meldet die Basis den Zuhörer ab und trennt ihn von der Anzeige; ein Ereignis, das danach
+///     noch ankommt, erreicht sie nicht mehr.
+///   - Takt (optional, CreateTimer): ein TTimer, dessen Ereignis unter der Sicherung des Features Debugger läuft;
+///     ist das Feature aus oder wirft ein Schritt, hält der Takt an. Den Schritt bestimmt Advance, von Haus aus
+///     TAtlasStopProgress.Next: Ausführungspunkt lesen (ReadLocation, dann Ask), ein Stück auswerten
+///     (EvaluateSlice) oder anhalten. BeginEvaluate schaltet in die Phase Evaluate.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StopView;
 
 interface
 
@@ -36,7 +37,9 @@ type
   private
     FListener: TListener;
     FListenerRef: IAtlasDebugListener;
+    /// <summary>Takt: führt die Anzeige einen Schritt weiter.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Meldet den Zuhörer ab.</summary>
     procedure Unlisten;
   protected
     /// <summary>Takt der Anzeige; nil ohne CreateTimer. Gibt die Basis frei.</summary>
@@ -48,9 +51,13 @@ type
     /// <summary>Phase Evaluate beginnen: Takt mit AIntervalMs an, jeder Takt wertet ein Stück aus (EvaluateSlice).
     /// Ob der Halt noch besteht, prüft der Aufrufer vorher.</summary>
     procedure BeginEvaluate(AIntervalMs: Cardinal);
+    /// <summary>Sitzung gestartet; von Haus aus ohne Wirkung.</summary>
     procedure SessionStarted; virtual;
+    /// <summary>Programm angehalten; von Haus aus ohne Wirkung.</summary>
     procedure SessionStopped; virtual;
+    /// <summary>Programm läuft weiter; von Haus aus ohne Wirkung.</summary>
     procedure SessionResumed; virtual;
+    /// <summary>Sitzung beendet; von Haus aus ohne Wirkung.</summary>
     procedure SessionEnded; virtual;
     /// <summary>Ein Takt; von Haus aus nach FProgress.Next.</summary>
     procedure Advance; virtual;

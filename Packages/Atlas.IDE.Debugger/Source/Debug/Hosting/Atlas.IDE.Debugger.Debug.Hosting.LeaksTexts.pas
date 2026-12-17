@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts;
-
-// Oberflächentexte des Fensters „Atlas-Lecks“ (#1875) im Modul Debugger, auf Deutsch und Englisch: Fenster,
-// Befehl, Bewertungen der Erzeugungsstellen, Meldungen und Einstellungen. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte des Fensters „Atlas-Lecks“.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Atlas-Lecks“ (#1875) im Modul Debugger, auf Deutsch und Englisch: Fenster,
+/// Befehl, Bewertungen der Erzeugungsstellen, Meldungen und Einstellungen. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts;
 
 interface
 
@@ -19,6 +20,7 @@ type
 
   TAtlasLeaksStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasLeaksTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasLeaksTextId; const AArgs: array of const): string; static;

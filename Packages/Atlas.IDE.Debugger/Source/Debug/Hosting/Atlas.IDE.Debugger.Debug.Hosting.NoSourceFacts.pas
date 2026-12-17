@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.NoSourceFacts;
-
-// Fenster „Kein Quelltext“ (#869): sammelt in der IDE die Tatsachen für
-// TAtlasDebugNoSourceSlot.Get.Decide.
-// - Ordner: gemerkte Ordner des Projekts (Quelltext suchen …), Suchpfad des
-//   Projekts, Bibliothekspfad der IDE (mit $(…) wie die IDE), dazu
-//   $(BDS)\source mit Unterordnern für die PAS der Bibliothek.
-// - Modul im Windows-Ordner: <Modul>.dll bzw. .exe in System32/SysWOW64.
-// - DCU aus der Bibliothek: unter $(BDSLIB).
-// - Debug-DCUs: DCC_DebugDCUs der Konfiguration beim Start.
-// - {$D-}: aus dem gefundenen Quelltext.
-// Gemerkte Ordner je Projekt in %LOCALAPPDATA%\Atlas\debug-source-folders.json.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Fenster „Kein Quelltext“ (#869): sammelt in der IDE die Tatsachen (Ordner, Modul, Quelltext der Bibliothek)
+/// für die Entscheidung.</summary>
+/// <remarks>
+/// Fenster „Kein Quelltext“ (#869): sammelt in der IDE die Tatsachen für
+/// TAtlasDebugNoSourceSlot.Get.Decide.
+/// - Ordner: gemerkte Ordner des Projekts (Quelltext suchen …), Suchpfad des
+///   Projekts, Bibliothekspfad der IDE (mit $(…) wie die IDE), dazu
+///   $(BDS)\source mit Unterordnern für die PAS der Bibliothek.
+/// - Modul im Windows-Ordner: &lt;Modul&gt;.dll bzw. .exe in System32/SysWOW64.
+/// - DCU aus der Bibliothek: unter $(BDSLIB).
+/// - Debug-DCUs: DCC_DebugDCUs der Konfiguration beim Start.
+/// - {$D-}: aus dem gefundenen Quelltext.
+/// Gemerkte Ordner je Projekt in %LOCALAPPDATA%\Atlas\debug-source-folders.json.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.NoSourceFacts;
 
 interface
 
@@ -27,11 +29,17 @@ type
   private class var
     FFolders: IAtlasExpressionHistory;
     FFoldersKept: Boolean;
+    /// <summary>Gemerkte Ordner des Projekts für „Quelltext suchen …“; beim ersten Aufruf aus der Datei
+    /// geladen.</summary>
     class function Folders: TArray<string>; static;
+    /// <summary>Ordner lib der Delphi-Installation; leer ohne IDE-Dienste.</summary>
     class function LibraryFolder: string; static;
+    /// <summary>Liegt das Modul AModule (ohne Endung) im Windows-Ordner?</summary>
     class function IsSystemModule(const AModule: string): Boolean; static;
+    /// <summary>Pfad von AUnit.pas unter $(BDS)\source mit Unterordnern; leer, wenn nicht gefunden.</summary>
     class function FindLibrarySource(const AUnit: string): string; static;
   public
+    /// <summary>Vergisst die gemerkten Ordner.</summary>
     class procedure Release; static;
     /// <summary>Tatsachen zur Kopfzeile AHeader des obersten Rahmens.</summary>
     class function Collect(const AHeader: string): TAtlasNoSourceFacts; static;

@@ -1,21 +1,23 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ReturnValues;
-
-// Rückgabewerte nach dem Verlassen eigener Funktionen (#844) im Debugger der IDE. Betroffene Funktionen,
-// end-Zeilen, Ablauf und Verlauf stehen ohne IDE in Atlas.IDE.Debugger.Debug.ReturnValues und
-// Atlas.IDE.Debugger.Debug.ReturnFlow;
-// Zeichnen und Klick in der Basis TAtlasIdeDebugLineNote. Hier bleiben Debugger, Server und Editor:
-// - Bei jedem Halt im eigenen Code: Ort, Stapeltiefe (LLDB liefert sie verzögert, dann erneut über den Takt) und
-//   die Funktion um den Ausführungspunkt (für Umschalt+F8); die Aufrufe der Zeile fragt Atlas im Hintergrund beim
-//   Server (atlas.server.stepTargets) und behält die eigenen Funktionen darunter (für F8).
-// - F8 bzw. Umschalt+F8 (Aktionen der IDE, auch Menü und Symbolleiste, über TAtlasIdeDebugTrace): Liegen die Daten
-//   für diesen Halt vor, setzt Atlas vor dem Schritt der IDE vorübergehende Haltepunkte auf die end-Zeilen. Steht dort
-//   schon ein Haltepunkt des Benutzers, legt Atlas keinen an; der des Benutzers hält wie gewohnt.
-// - Halte während des Schritts gehen zuerst an den Filter der Debug-Sitzung (SetNamedStopFilter): Was der Ablauf
-//   erledigt (Result auswerten, „Bis zur Rückkehr“, weiterlaufen, über die Zeile fortsetzen), erreicht die übrigen
-//   Anzeigen nicht. Jeder andere Halt beendet den Ablauf: Haltepunkte weg, Ergebnisse am Ende der Aufrufzeile
-//   (bei Umschalt+F8 die Zeile des Halts im Aufrufer), Klick zeigt die letzten 20.
-// - Nicht auswertbares Result (etwa mit $O+) erscheint als ‹kein Zugriff›.
-// Ohne debug.returnValues ist nichts angemeldet: keine Anfrage, kein Haltepunkt. Nur im Hauptthread verwenden.
+﻿/// <summary>Rückgabewerte nach dem Verlassen eigener Funktionen (#844) im Debugger der IDE.</summary>
+/// <remarks>
+/// Rückgabewerte nach dem Verlassen eigener Funktionen (#844) im Debugger der IDE. Betroffene Funktionen,
+/// end-Zeilen, Ablauf und Verlauf stehen ohne IDE in Atlas.IDE.Debugger.Debug.ReturnValues und
+/// Atlas.IDE.Debugger.Debug.ReturnFlow;
+/// Zeichnen und Klick in der Basis TAtlasIdeDebugLineNote. Hier bleiben Debugger, Server und Editor:
+/// - Bei jedem Halt im eigenen Code: Ort, Stapeltiefe (LLDB liefert sie verzögert, dann erneut über den Takt) und
+///   die Funktion um den Ausführungspunkt (für Umschalt+F8); die Aufrufe der Zeile fragt Atlas im Hintergrund beim
+///   Server (atlas.server.stepTargets) und behält die eigenen Funktionen darunter (für F8).
+/// - F8 bzw. Umschalt+F8 (Aktionen der IDE, auch Menü und Symbolleiste, über TAtlasIdeDebugTrace): Liegen die Daten
+///   für diesen Halt vor, setzt Atlas vor dem Schritt der IDE vorübergehende Haltepunkte auf die end-Zeilen. Steht dort
+///   schon ein Haltepunkt des Benutzers, legt Atlas keinen an; der des Benutzers hält wie gewohnt.
+/// - Halte während des Schritts gehen zuerst an den Filter der Debug-Sitzung (SetNamedStopFilter): Was der Ablauf
+///   erledigt (Result auswerten, „Bis zur Rückkehr“, weiterlaufen, über die Zeile fortsetzen), erreicht die übrigen
+///   Anzeigen nicht. Jeder andere Halt beendet den Ablauf: Haltepunkte weg, Ergebnisse am Ende der Aufrufzeile
+///   (bei Umschalt+F8 die Zeile des Halts im Aufrufer), Klick zeigt die letzten 20.
+/// - Nicht auswertbares Result (etwa mit $O+) erscheint als ‹kein Zugriff›.
+/// Ohne debug.returnValues ist nichts angemeldet: keine Anfrage, kein Haltepunkt. Nur im Hauptthread verwenden.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ReturnValues;
 
 interface
 
@@ -61,15 +63,29 @@ type
     FPrepared: TPrepared;
     /// <summary>Text der Zeile mit der Anzeige beim Halt.</summary>
     FLineText: string;
+    /// <summary>Legt die Werte an; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
     constructor Create(const ASession: TAtlasReturnValuesSessionFunc; const ARun: TAtlasDebugHostRunner);
+    /// <summary>Verwirft vorbereitete Daten und den gezeigten Wert.</summary>
     procedure Drop;
+    /// <summary>Setzt die vorbereiteten Daten zurück.</summary>
     procedure ResetPrepared;
+    /// <summary>Schritt des Benutzers (F8, Umschalt+F8): Anzeige des vorigen Schritts löschen und die Haltepunkte an
+    /// den end-Zeilen setzen.</summary>
     procedure Traced(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin);
+    /// <summary>Setzt Haltepunkte an den end-Zeilen von AWatches und startet den Ablauf in AMode.</summary>
     procedure Arm(AMode: TAtlasReturnMode; const AWatches: TArray<TAtlasReturnWatch>);
+    /// <summary>Filter für jeden Halt im Ablauf: True, wenn Atlas weiterläuft und der Halt nicht gezeigt
+    /// wird.</summary>
     function Filter(AStop: TAtlasDebugStop): Boolean;
+    /// <summary>Führt die Aktion AAction aus (Wert lesen, zurückkehren, weiterlaufen, Schritt); True, wenn
+    /// weitergelaufen wird.</summary>
     function Apply(AAction: TAtlasReturnAction): Boolean;
+    /// <summary>Wertet Result am Halt aus und merkt den Wert.</summary>
     procedure Collect;
+    /// <summary>Beendet den Ablauf an AStop: Haltepunkte entfernen und die Werte an der Aufrufzeile zeigen.</summary>
     procedure Finish(const AStop: TAtlasReturnStop);
+    /// <summary>Übernimmt die Antwort des Servers zur Anfrage ARequest: aufgerufene eigene Funktionen der
+    /// Zeile.</summary>
     procedure Accept(ARequest: Integer; const AAnswer: string);
   protected
     procedure SessionStarted; override;
@@ -87,7 +103,9 @@ type
     /// </summary>
     class procedure Start(const ASession: TAtlasReturnValuesSessionFunc; const ARun: TAtlasDebugHostRunner);
       static;
+    /// <summary>Beendet den Teil.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.returnValues an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;

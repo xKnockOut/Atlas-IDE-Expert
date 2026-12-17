@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts;
-
-// Oberflächentexte des Profilers (#2057) im Modul Debugger, auf Deutsch und Englisch: Fenster „Atlas: Profil“,
-// Befehle, Meldungen und Einstellungen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest
-// sie neu.
+﻿/// <summary>Oberflächentexte des Profilers (#2057) im Modul Debugger, auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Profilers (#2057) im Modul Debugger, auf Deutsch und Englisch: Fenster „Atlas: Profil“,
+/// Befehle, Meldungen und Einstellungen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest
+/// sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts;
 
 interface
 
@@ -20,6 +21,7 @@ type
 
   TAtlasProfileStrings = class
   public
+    /// <summary>Text zu AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasProfileTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasProfileTextId; const AArgs: array of const): string; static;

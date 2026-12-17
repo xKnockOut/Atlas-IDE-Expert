@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.VariablesLists;
-
-// Zeilen des Fensters „Variablen“ (#853) und ihre Auswertung:
-//   - Je Reiter (Autos, Lokal, Überwachung) eine TAtlasEvalList; seit dem
-//     letzten Halt geänderte Werte markiert die Liste (BeginStop/SetResult).
-//   - Slice wertet offene Knoten aus, zuerst im gezeigten Reiter, höchstens
-//     cSliceMs lang, über TAtlasEvalSlices ohne Nebenwirkungen (eseNone:
-//     keine Funktionsaufrufe, keine Getter). Ein verzögerter Wert (LLDB)
-//     kommt über den Rückruf; nach cDeferredTimeoutMs gilt er als nicht
-//     auswertbar.
-//   - Die Suche (TAtlasVariableSearch) gilt für den gezeigten Reiter.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Zeilen des Fensters „Variablen“ (#853) und ihre Auswertung: je Reiter eine Liste.</summary>
+/// <remarks>
+/// Zeilen des Fensters „Variablen“ (#853) und ihre Auswertung:
+///   - Je Reiter (Autos, Lokal, Überwachung) eine TAtlasEvalList; seit dem
+///     letzten Halt geänderte Werte markiert die Liste (BeginStop/SetResult).
+///   - Slice wertet offene Knoten aus, zuerst im gezeigten Reiter, höchstens
+///     cSliceMs lang, über TAtlasEvalSlices ohne Nebenwirkungen (eseNone:
+///     keine Funktionsaufrufe, keine Getter). Ein verzögerter Wert (LLDB)
+///     kommt über den Rückruf; nach cDeferredTimeoutMs gilt er als nicht
+///     auswertbar.
+///   - Die Suche (TAtlasVariableSearch) gilt für den gezeigten Reiter.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.VariablesLists;
 
 interface
 
@@ -34,6 +35,7 @@ type
     FSearch: IAtlasVariableSearch;
     FSlices: IAtlasEvalSlices;
     FOnArrived: TProc;
+    /// <summary>Liste des Reiters ATab.</summary>
     function GetList(ATab: TAtlasVariablesTab): IAtlasEvalList;
   public
     /// <summary>AOnArrived: ein verzögerter Wert ist angekommen (neu zeichnen).</summary>
@@ -53,7 +55,9 @@ type
       out AChanged: Boolean): TAtlasVariablesStep;
     /// <summary>Hat ein Reiter noch offene Knoten?</summary>
     function HasPending: Boolean;
+    /// <summary>Liste je Reiter.</summary>
     property Lists[ATab: TAtlasVariablesTab]: IAtlasEvalList read GetList; default;
+    /// <summary>Suche über die Listen.</summary>
     property Search: IAtlasVariableSearch read FSearch;
   end;
 

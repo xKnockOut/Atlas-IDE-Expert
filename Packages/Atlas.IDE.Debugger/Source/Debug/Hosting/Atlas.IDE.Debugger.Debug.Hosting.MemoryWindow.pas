@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow;
-
-// Andockbares Fenster „Atlas: Speicher“ (#858) wie „Schrittfilter“ (#850):
-// verankerbar über INTACustomDockableForm, Inhalt TAtlasDebugMemoryFrame,
-// IDE-Thema (hell und dunkel), Atlas-Symbol im Fenstertitel. OnFrame meldet
-// einen neuen Frame, damit TAtlasIdeDebugMemoryTimeline ihn verdrahtet und
-// füllt.
+﻿/// <summary>Andockbares Fenster „Atlas: Speicher“ mit TAtlasDebugMemoryFrame als Inhalt.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas: Speicher“ (#858) wie „Schrittfilter“ (#850):
+/// verankerbar über INTACustomDockableForm, Inhalt TAtlasDebugMemoryFrame,
+/// IDE-Thema (hell und dunkel), Atlas-Symbol im Fenstertitel. OnFrame meldet
+/// einen neuen Frame, damit TAtlasIdeDebugMemoryTimeline ihn verdrahtet und
+/// füllt.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow;
 
 interface
 
@@ -25,14 +26,18 @@ type
     class function Show: TAtlasDebugMemoryFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasDebugMemoryFrame; static;
+    /// <summary>Ist das Fenster zu sehen?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Verbirgt das Fenster, falls es existiert.</summary>
     class procedure Hide; static;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
     class procedure DockTo(ASide: TAtlasActivitySide); static;
+    /// <summary>Wendet das IDE-Thema auf Frame und Symbol an.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Vergisst OnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 

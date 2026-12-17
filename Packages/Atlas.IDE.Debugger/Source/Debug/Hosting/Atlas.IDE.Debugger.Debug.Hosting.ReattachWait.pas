@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ReattachWait;
-
-// Erneut anhängen (#2171): Warten auf den Start eines Programms in einem
-// Hintergrundthread. Fragt alle AIntervalMs die Prozesse mit dem Namen der
-// EXE ab (TAtlasIdeDebugProcesses.Named, nur Pfade) und meldet den ersten
-// neuen mit passendem Pfad (TAtlasReattach.Arrival) über TAtlasMainThread an
-// AOnFound; danach endet der Thread. Prozesse, die beim Anlegen schon liefen,
-// zählen nicht. Terminate weckt ihn sofort; der Besitzer gibt ihn mit Free
-// frei (wartet auf das Ende), bevor das Modul geht.
+﻿/// <summary>Erneut anhängen (#2171): wartet in einem Hintergrundthread auf den Start eines Programms und meldet den
+/// ersten neuen Prozess.</summary>
+/// <remarks>
+/// Erneut anhängen (#2171): Warten auf den Start eines Programms in einem
+/// Hintergrundthread. Fragt alle AIntervalMs die Prozesse mit dem Namen der
+/// EXE ab (TAtlasIdeDebugProcesses.Named, nur Pfade) und meldet den ersten
+/// neuen mit passendem Pfad (TAtlasReattach.Arrival) über TAtlasMainThread an
+/// AOnFound; danach endet der Thread. Prozesse, die beim Anlegen schon liefen,
+/// zählen nicht. Terminate weckt ihn sofort; der Besitzer gibt ihn mit Free
+/// frei (wartet auf das Ende), bevor das Modul geht.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ReattachWait;
 
 interface
 
@@ -27,6 +29,7 @@ type
     FOnFound: TProc<Cardinal>;
     /// <summary>Logik aus dem Hauptthread, beim Anlegen geholt: Der Thread liest den Platz nicht.</summary>
     FLogic: TAtlasDebugReattachLogic;
+    /// <summary>Meldet APid im Hauptthread an OnFound.</summary>
     procedure Report(APid: Cardinal);
   protected
     procedure Execute; override;

@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Reattach;
-
-// Erneut an einen Prozess anhängen und auf den Start eines Prozesses warten
-// (#2171) in der IDE:
-// - Merken: Startet eine Sitzung, ohne dass die IDE das Programm gestartet
-//   hat (angehängt über den Dialog der IDE oder über Atlas), merkt Atlas den
-//   Pfad der EXE je Projektgruppe (%LOCALAPPDATA%\Atlas\debug-reattach.json).
-// - „Erneut an <Name> anhängen“ (Menü Start, Palette, Taste
-//   debug.reattach.key): Entscheidung nach TAtlasReattach.Decide; sofort
-//   anhängen (IOTADebuggerServices.AttachProcess), Auswahl
-//   (TAtlasProcessChoiceDialog) oder Warten anbieten.
-// - „Anhängen, sobald gestartet …“: EXE wählen (Vorgabe: zuletzt gemerkte,
-//   sonst Ausgabedatei des aktiven Projekts), dann TAtlasIdeReattachWaiter.
-//   Das Statusfeld zeigt „Warte auf … (Abbrechen)“; ein Klick bricht ab. Das
-//   Warten endet mit dem Anhängen, dem Abbrechen, dem Wechsel oder Schließen
-//   der Projektgruppe (geprüft jede cGroupCheckMs, dann folgt auch der
-//   Menüeintrag der neuen Gruppe) und mit Release.
-// - Endet eine angehängte Sitzung, bietet das Statusfeld „erneut anhängen,
-//   sobald er wieder startet“ an.
-// Nur lokale Prozesse. Nur im Hauptthread verwenden.
+﻿/// <summary>Erneut an einen Prozess anhängen und auf den Start eines Prozesses warten (#2171) in der IDE.</summary>
+/// <remarks>
+/// Erneut an einen Prozess anhängen und auf den Start eines Prozesses warten
+/// (#2171) in der IDE:
+/// - Merken: Startet eine Sitzung, ohne dass die IDE das Programm gestartet
+///   hat (angehängt über den Dialog der IDE oder über Atlas), merkt Atlas den
+///   Pfad der EXE je Projektgruppe (%LOCALAPPDATA%\Atlas\debug-reattach.json).
+/// - „Erneut an &lt;Name&gt; anhängen“ (Menü Start, Palette, Taste
+///   debug.reattach.key): Entscheidung nach TAtlasReattach.Decide; sofort
+///   anhängen (IOTADebuggerServices.AttachProcess), Auswahl
+///   (TAtlasProcessChoiceDialog) oder Warten anbieten.
+/// - „Anhängen, sobald gestartet …“: EXE wählen (Vorgabe: zuletzt gemerkte,
+///   sonst Ausgabedatei des aktiven Projekts), dann TAtlasIdeReattachWaiter.
+///   Das Statusfeld zeigt „Warte auf … (Abbrechen)“; ein Klick bricht ab. Das
+///   Warten endet mit dem Anhängen, dem Abbrechen, dem Wechsel oder Schließen
+///   der Projektgruppe (geprüft jede cGroupCheckMs, dann folgt auch der
+///   Menüeintrag der neuen Gruppe) und mit Release.
+/// - Endet eine angehängte Sitzung, bietet das Statusfeld „erneut anhängen,
+///   sobald er wieder startet“ an.
+/// Nur lokale Prozesse. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Reattach;
 
 interface
 
@@ -48,6 +49,7 @@ type
     private
       FLaunching: Boolean;
     public
+      /// <inheritdoc/>
       function AllowLaunch(const AProject: IOTAProject): Boolean;
       procedure DebugStarted; override;
       procedure DebugEnded; override;
@@ -55,8 +57,11 @@ type
     /// <summary>Ereignisse von Zeitgeber und Menü unter der Sicherung des Debuggers.</summary>
     THandler = class
     public
+      /// <summary>Zeitgeber: prüft, ob die Projektgruppe gewechselt hat.</summary>
       procedure Tick(Sender: TObject);
+      /// <summary>Menü „Erneut anhängen“.</summary>
       procedure ReattachClick(Sender: TObject);
+      /// <summary>Menü „Auf Start warten“.</summary>
       procedure WaitClick(Sender: TObject);
     end;
   private class var
@@ -76,23 +81,42 @@ type
     FMenuReattach: TMenuItem;
     FMenuWait: TMenuItem;
     FMenuGroup: string;
+    /// <summary>Schreibt AText in die Meldungsansicht.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Gemerkte Programme je Projektgruppe; beim ersten Aufruf aus der Datei geladen.</summary>
     class function History: IAtlasExpressionHistory; static;
+    /// <summary>Merkt APath für die Projektgruppe und speichert, außer die Datei ließ sich nicht lesen; das Menü
+    /// folgt.</summary>
     class procedure Remember(const APath: string); static;
+    /// <summary>Name des Programms des aktiven Projekts; leer ohne Projekt.</summary>
     class function ProjectTarget: string; static;
+    /// <summary>Zeigt eine gelbe Statuszeile mit AText und ASummary; ein Klick führt AAction aus.</summary>
     class procedure ShowStatus(const AText, ASummary: string; const AAction: TProc); static;
+    /// <summary>Entfernt die Statuszeile.</summary>
     class procedure HideStatus; static;
+    /// <summary>Beendet das Warten; späte Meldungen des alten Wartens zählen nicht mehr.</summary>
     class procedure StopWaiter; static;
+    /// <summary>Prozess APid gefunden: Warten beenden und anhängen, wenn AGeneration noch gilt.</summary>
     class procedure Found(AGeneration: Integer; APid: Cardinal); static;
+    /// <summary>Gruppe verlassen: Warten abbrechen; Menü bei Bedarf auffrischen.</summary>
     class procedure CheckGroup; static;
+    /// <summary>Hängt den Debugger an den Prozess APid (Programm AName) und meldet es.</summary>
     class procedure AttachTo(APid: Cardinal; const AName: string); static;
+    /// <summary>Bietet an, auf den Start von APath zu warten.</summary>
     class procedure OfferWait(const APath: string); static;
+    /// <summary>Hängt die Einträge in das Menü Start.</summary>
     class procedure InstallMenu; static;
+    /// <summary>Entfernt die Einträge aus dem Menü Start.</summary>
     class procedure RemoveMenu; static;
+    /// <summary>Beschriftet „Erneut anhängen“ mit dem zuletzt gemerkten Programm der Gruppe.</summary>
     class procedure UpdateMenu; static;
   public
+    /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht, ARegistry nimmt die Statuszeile
+    /// auf.</summary>
     class procedure Start(const AMessage: TProc<string>; const ARegistry: IAtlasStatusRegistry); static;
+    /// <summary>Beendet den Teil: Warten, Statuszeile, Menü und Beobachter entfernen.</summary>
     class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Zuletzt gemerktes Programm der Projektgruppe ('' = keins).</summary>
     class function LastTarget: string; static;
@@ -102,7 +126,9 @@ type
     class procedure WaitForStart; static;
     /// <summary>Auf den Start von APath warten (ersetzt ein laufendes Warten).</summary>
     class procedure WaitFor(const APath: string); static;
+    /// <summary>Bricht das Warten ab und meldet es.</summary>
     class procedure CancelWait; static;
+    /// <summary>Wird auf den Start gewartet?</summary>
     class function Waiting: Boolean; static;
   end;
 
