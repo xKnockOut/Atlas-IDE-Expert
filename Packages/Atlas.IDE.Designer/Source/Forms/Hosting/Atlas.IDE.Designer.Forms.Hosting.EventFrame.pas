@@ -86,8 +86,6 @@ type
     /// cRemoveCommand, ausgeführt von RowCommandClick.</summary>
     function AddMenuItem(const ACaption: string; ACommand: Integer): TMenuItem;
     function SelectedRow(out ARow: TAtlasEventRow): Boolean;
-    /// <summary>Hebt die Auswahl auf, wenn dort jetzt ein anderes Ereignis steht als AOld.</summary>
-    procedure DropMovedSelection(const AOld: TAtlasEventRow);
     procedure OptionsChanged(Sender: TObject);
     procedure ListDblClick(Sender: TObject);
     procedure MenuPopup(Sender: TObject);
@@ -562,15 +560,10 @@ begin
   end;
 end;
 
-procedure TAtlasEventFrame.DropMovedSelection(const AOld: TAtlasEventRow);
-var
-  mNew: TAtlasEventRow;
+/// <summary>Dasselbe Ereignis derselben Komponente; Handler und Zeilenzahl dürfen abweichen.</summary>
+function SameEvent(const AOld, ANew: TAtlasEventRow): Boolean;
 begin
-  // Andere Zeilenzahl oder anderer Handler: dasselbe Ereignis, die Auswahl bleibt.
-  if not SelectedRow(mNew) or (mNew.Component <> AOld.Component) or (mNew.Event <> AOld.Event) then
-  begin
-    FParts.List.Selected := nil;
-  end;
+  Result := (ANew.Component = AOld.Component) and (ANew.Event = AOld.Event);
 end;
 
 procedure TAtlasEventFrame.ShowRows(const ARows: TArray<TAtlasEventRow>; const AEvents: TArray<string>;
@@ -579,7 +572,7 @@ var
   mHeaders, mTexts, mJoined, mShown: TArray<string>;
   mItemRows: TArray<Integer>;
   mInPlace, mSelected: Boolean;
-  mOld: TAtlasEventRow;
+  mOld, mNew: TAtlasEventRow;
   mHeader, mIndex: Integer;
 begin
   FUpdating := True;
@@ -623,9 +616,10 @@ begin
       end;
     end;
     FShown.ItemTexts := mJoined;
-    if mInPlace and mSelected then
+    // Steht an der Auswahl jetzt ein anderes Ereignis, fällt sie weg.
+    if mInPlace and mSelected and not (SelectedRow(mNew) and SameEvent(mOld, mNew)) then
     begin
-      DropMovedSelection(mOld);
+      FParts.List.Selected := nil;
     end;
   finally
     FParts.List.Items.EndUpdate;

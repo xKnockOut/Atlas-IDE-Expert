@@ -126,6 +126,9 @@ type
 
     THandlers = record
       OnRebuild: TAtlasTasksRebuildFunc;
+      /// <summary>Offene Fragen nach der Zustimmung vor dem Build; baut nach der Antwort über OnRebuild neu
+      /// (F-16, F-26).</summary>
+      TrustQueue: IAtlasTaskTrustQueue;
       OnFinished: TAtlasTasksFinishedProc;
     end;
   private
@@ -139,8 +142,6 @@ type
     FShortcuts: TAtlasTaskShortcuts;
     FLoaded: TLoaded;
     FHandlers: THandlers;
-    /// <summary>Offene Fragen nach der Zustimmung vor dem Build (F-16, F-26).</summary>
-    FTrustQueue: IAtlasTaskTrustQueue;
     procedure Refresh(AForce: Boolean);
     /// <summary>Die .groupproj, aus der AProject Aufgaben bekommt; '' ohne.</summary>
     function GroupFileOf(const AProject: string): string;
@@ -376,7 +377,7 @@ begin
   FHistory.Data := TAtlasTaskHistory.Create;
   FLauncher := AHost.NewLauncher(FOutput, EndedOf(Self), AliveCheck(FAlive));
   FFlow := TAtlasTaskFlow.Create(FLauncher, NotedOf(Self));
-  FTrustQueue := TAtlasTaskTrustQueue.Create(AHost.Trust, AHost.Say, AliveCheck(FAlive));
+  FHandlers.TrustQueue := TAtlasTaskTrustQueue.Create(AHost.Trust, AHost.Say, AliveCheck(FAlive));
   FShortcuts := TAtlasTaskShortcuts.Create(AHost.BindKey);
   FLoaded.Names := TAtlasTaskNames.Create;
   LoadHistory(FHistory);
@@ -912,7 +913,7 @@ begin
       GroupFileOf(AProject.FileName), mIssues), mGlobal);
   end;
   // F-13: Nur Aufgaben mit Zustimmung des Benutzers starten vor dem Build; F-16: gefragt wird nach dem Ereignis.
-  AReason := DeferTrust(FHost, FTrustQueue, AProject, mTasks, FHandlers.OnRebuild, ADecide);
+  AReason := DeferTrust(FHost, FHandlers.TrustQueue, AProject, mTasks, FHandlers.OnRebuild, ADecide);
   if AReason <> '' then
   begin
     Exit(True);
