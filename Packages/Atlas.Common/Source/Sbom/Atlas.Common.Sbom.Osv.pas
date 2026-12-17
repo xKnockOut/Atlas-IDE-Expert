@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Sbom.Osv;
-
-// Abfrage bei OSV.dev (#3616, https://osv.dev, POST /v1/query): Rumpf der Anfrage und Lesen der Antwort. Hinaus gehen
-// nur die Paketkennung (Package-URL bzw. Git-Repository mit Tag) und, bei Folgeseiten, page_token.
-//
-// Machbarkeit (#3616): Bei Git-Repositorys meldet OSV.dev auch Lücken, die im Zweig der Fassung längst behoben sind
-// (OpenSSL 1.0.2u: 46 Treffer, 42 davon vor der Veröffentlichung von 1.0.2u bekannt). Ein Treffer zählt deshalb nur,
-// wenn OSV den Tag selbst unter affected[].versions nennt.
+﻿/// <summary>Anfrage an OSV.dev und Lesen der Antwort (#3616); ein Treffer zählt nur, wenn OSV die Fassung selbst
+/// nennt.</summary>
+/// <remarks>
+/// Abfrage bei OSV.dev (#3616, https://osv.dev, POST /v1/query): Rumpf der Anfrage und Lesen der Antwort. Hinaus gehen
+/// nur die Paketkennung (Package-URL bzw. Git-Repository mit Tag) und, bei Folgeseiten, page_token.
+///
+/// Machbarkeit (#3616): Bei Git-Repositorys meldet OSV.dev auch Lücken, die im Zweig der Fassung längst behoben sind
+/// (OpenSSL 1.0.2u: 46 Treffer, 42 davon vor der Veröffentlichung von 1.0.2u bekannt). Ein Treffer zählt deshalb nur,
+/// wenn OSV den Tag selbst unter affected[].versions nennt.</remarks>
+unit Atlas.Common.Sbom.Osv;
 
 interface
 

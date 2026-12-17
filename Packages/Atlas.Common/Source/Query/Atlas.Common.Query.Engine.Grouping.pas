@@ -1,10 +1,11 @@
-﻿unit Atlas.Common.Query.Engine.Grouping;
-
-// group by der Code-Abfragen (#3924): fasst die Treffer nach dem Wert eines Felds zusammen. Je Wert bleibt eine
-// Zeile mit dem Wert, der Anzahl (count) und einem Beispiel (example). Das Beispiel stammt aus der ersten Zeile der
-// Gruppe in der übergebenen Reihenfolge (die Auswertung sortiert vorher nach Unit und Zeile): bei usages die
-// Fundstelle aus der Spalte example, sonst der qualifizierte Name des Elements. Stelle, Unit und Pfad der
-// Gruppenzeile sind die des Beispiels, damit das Fenster und find-Werkzeuge dorthin springen.
+﻿/// <summary>Setzt group by der Code-Abfragen um (#3924): je Feldwert eine Zeile mit Anzahl und Beispiel.</summary>
+/// <remarks>
+/// group by der Code-Abfragen (#3924): fasst die Treffer nach dem Wert eines Felds zusammen. Je Wert bleibt eine
+/// Zeile mit dem Wert, der Anzahl (count) und einem Beispiel (example). Das Beispiel stammt aus der ersten Zeile der
+/// Gruppe in der übergebenen Reihenfolge (die Auswertung sortiert vorher nach Unit und Zeile): bei usages die
+/// Fundstelle aus der Spalte example, sonst der qualifizierte Name des Elements. Stelle, Unit und Pfad der
+/// Gruppenzeile sind die des Beispiels, damit das Fenster und find-Werkzeuge dorthin springen.</remarks>
+unit Atlas.Common.Query.Engine.Grouping;
 
 interface
 

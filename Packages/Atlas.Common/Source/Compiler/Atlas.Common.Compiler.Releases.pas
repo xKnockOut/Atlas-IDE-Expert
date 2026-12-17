@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.Compiler.Releases;
-
-// Release-Namen der Delphi-Versionen (BDS-Version wie "23.0" aus atlas.json → "Athens"), etwa für Links in die
-// DocWiki (Hover #27, Compilermeldungen #54). Ohne oder mit unbekannter Version gilt die neueste bekannte.
+﻿/// <summary>Ordnet BDS-Versionen den Release-Namen von Delphi zu (z. B. 23.0 zu Athens), etwa für
+/// DocWiki-Links.</summary>
+/// <remarks>
+/// Release-Namen der Delphi-Versionen (BDS-Version wie "23.0" aus atlas.json → "Athens"), etwa für Links in die
+/// DocWiki (Hover #27, Compilermeldungen #54). Ohne oder mit unbekannter Version gilt die neueste bekannte.</remarks>
+unit Atlas.Common.Compiler.Releases;
 
 interface
 

@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Updates.Apply;
-
-// Platform-Feature "Updates" (#1519), Root: Befehle apply und install von
-// AtlasUpdate.exe, der eigentliche Tausch.
-// 1. Auf das Ende der IDE warten (WaitPid) und auf jeden Prozess, der eine
-//    BPL aus dem Atlas-Ordner geladen hat (andere IDE-Instanzen). Nur bis
-//    hierhin bricht Strg+C ab, ohne dass sich etwas ändert.
-// 2. Dateien tauschen (mit Sicherung): alles aus dem neuen Aufbau außer den
-//    BPLs abgewählter Module; in der anderen Plattform nur BPLs, die es dort
-//    schon gibt (sie gehören zu einer anderen IDE, deren Profil unberührt
-//    bleibt). Abgewählte Module werden gelöscht, solange kein anderes Profil
-//    sie lädt.
-// 3. Known Packages des Profils anpassen, dann die Prüfsummen der
-//    getauschten Dateien vergleichen.
-// 4. Bei jedem Fehler Dateien und Registry zurücknehmen (rolledBack); bei
-//    Erfolg Abgelehntes merken und das Ergebnis in result.json schreiben.
+﻿/// <summary>Befehle apply und install von AtlasUpdate.exe (#1519): warten, Dateien mit Sicherung tauschen, Registry
+/// eintragen, bei Fehler zurücknehmen.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Root: Befehle apply und install von
+/// AtlasUpdate.exe, der eigentliche Tausch.
+/// 1. Auf das Ende der IDE warten (WaitPid) und auf jeden Prozess, der eine
+///    BPL aus dem Atlas-Ordner geladen hat (andere IDE-Instanzen). Nur bis
+///    hierhin bricht Strg+C ab, ohne dass sich etwas ändert.
+/// 2. Dateien tauschen (mit Sicherung): alles aus dem neuen Aufbau außer den
+///    BPLs abgewählter Module; in der anderen Plattform nur BPLs, die es dort
+///    schon gibt (sie gehören zu einer anderen IDE, deren Profil unberührt
+///    bleibt). Abgewählte Module werden gelöscht, solange kein anderes Profil
+///    sie lädt.
+/// 3. Known Packages des Profils anpassen, dann die Prüfsummen der
+///    getauschten Dateien vergleichen.
+/// 4. Bei jedem Fehler Dateien und Registry zurücknehmen (rolledBack); bei
+///    Erfolg Abgelehntes merken und das Ergebnis in result.json schreiben.</remarks>
+unit Atlas.Common.Updates.Apply;
 
 interface
 
@@ -46,21 +48,47 @@ type
     FSelected: TArray<string>;
     FSwapping: Boolean;
     FChanges: TArray<TUpdateRegistryChange>;
+    /// <summary>Ziel der Packages aus den Argumenten: Registry-Profil, Plattform, Ordner Ziel\Plattform und Endung der
+    /// IDE-Version.</summary>
     function PackageTarget: TUpdatePackageTarget;
+    /// <summary>Wartet in Abständen, bis weder der Prozess WaitPid noch ein anderer Prozess mit einer BPL aus dem
+    /// Zielordner läuft, und protokolliert jede neue Liste der Wartenden. False, wenn währenddessen abgebrochen wurde
+    /// (Strg+C); dann ist nichts geändert.</summary>
     function WaitForIde: Boolean;
+    /// <summary>Ob eine Datei des neuen Aufbaus (relativer Pfad) übernommen wird: alles außer Packages immer; Packages
+    /// der eigenen Plattform nur, wenn gewählt; Packages anderer Plattformen nur, wenn sie im Ziel schon
+    /// liegen.</summary>
     function WantsFile(const APath: string): Boolean;
+    /// <summary>Kopiert alle gewünschten Dateien aus FilesDir über ASwap in den Zielordner (mit Sicherung der
+    /// alten).</summary>
     procedure CopyFiles(ASwap: TUpdateFileSwap);
+    /// <summary>Entfernt über ASwap .bpl und .map der abgewählten Packages der eigenen Plattform, außer ein anderes
+    /// Registry-Profil trägt das Package noch ein (dann nur ein Protokolleintrag).</summary>
     procedure RemoveDeselected(ASwap: TUpdateFileSwap);
+    /// <summary>Vergleicht für jede getauschte Datei SHA-256 im Ziel mit dem neuen Aufbau; bei Abweichung EUpdateError
+    /// mit Code hash und dem Pfad.</summary>
     procedure Verify(ASwap: TUpdateFileSwap);
+    /// <summary>Der Tausch: leert den Sicherungsordner, kopiert, entfernt Abgewähltes, trägt die Known Packages ein und
+    /// prüft die Hashes. Bei jeder Ausnahme werden Registry und Dateien zurückgenommen und die Ausnahme
+    /// weitergereicht.</summary>
     procedure Swap;
+    /// <summary>Nach erfolgreichem Tausch: Hinzugefügte und entfernte Module ins Ergebnis, declined.txt im Updates-Root
+    /// fortschreiben, alte beiseitegelegte Dateien aufräumen, Ergebnis Installed.</summary>
     procedure Finish;
+    /// <summary>Schreibt das Ergebnis als result.json in den Updates-Root.</summary>
     procedure WriteOutcome;
+    /// <summary>Hält einen Fehler im Ergebnis fest: RolledBack, wenn der Tausch schon begonnen hatte (Swap hat dann
+    /// alles zurückgenommen), sonst Failed; ACode ist der Fehlercode, ADetail die Einzelheit.</summary>
     procedure Fail(const ACode, ADetail: string);
   public
+    /// <summary>Merkt Systemzugriffe, Argumente und Eingaben und füllt Version, Vorgänger und Protokolldatei (im
+    /// WorkDir) des Ergebnisses vor; ändert noch nichts.</summary>
     constructor Create(const ASystem: TUpdateSystem; const AArgs: TUpdateArguments;
       const AInput: TUpdateApplyInput);
     /// <summary>0 bei installed, sonst 1.</summary>
     function Run: Integer;
+    /// <summary>Ergebnis des letzten Run (Art, Grund, hinzugefügte und entfernte Module), wie es auch in result.json
+    /// steht.</summary>
     property Outcome: TUpdateOutcome read FOutcome;
   end;
 

@@ -495,6 +495,10 @@ begin
     '  try'#10'    Verarbeiten(SR);'#10'  finally'#10'    FindClose(SR);'#10'  end;'#10 +
     '  Alt := Screen.Cursor;'#10'  Screen.Cursor := crHourGlass;'#10'  try'#10'    Lesen;'#10'  finally'#10 +
     '    Screen.Cursor := Alt;'#10'  end;'));
+  // Ein späteres try/finally schließt dasselbe Paar (auch verschachtelt im finally): kein Befund (#3990).
+  TRuleAssert.Silent(TPairWithoutFinallyRule.Create, Import('  Tabelle.DisableControls;'#10'  Lesen;'#10 +
+    '  Tabelle.EnableControls;'#10'  Lesen;'#10'  try'#10'    Lesen;'#10'  finally'#10'    if Assigned(Tabelle) then'#10 +
+    '      Tabelle.EnableControls;'#10'  end;'));
 end;
 
 procedure TConcurrencyPatternRulesTests.PairWithoutFinallyOptions;

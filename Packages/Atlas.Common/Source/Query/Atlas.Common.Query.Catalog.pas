@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Query.Catalog;
-
-// Mengen, Felder und Prädikate der Abfragesprache (#1351) mit Art und
-// Beschreibung: Grundlage für Parser, Auswertung, Fehlermeldungen mit
-// Vorschlag, die Hilfe im MCP-Werkzeug und die Vervollständigung im Fenster
-// „Atlas-Abfrage“.
-//
-// Mengen: units, classes, records, interfaces, methods, routines, fields,
-// properties, forms. forms sind Klassen mit eigener Formulardatei (.dfm/.fmx),
-// deren Wurzelobjekt die Klasse ist (Formulare, Frames, Datenmodule). usages sind
-// die Verwendungsstellen eines Symbols (#3924); die Bedingung braucht symbol = Name.
+﻿/// <summary>Katalog der Abfragesprache (#1351): Mengen, Felder und Prädikate mit Art und Beschreibung für Parser,
+/// Fehlermeldungen, Hilfe und Vervollständigung.</summary>
+/// <remarks>
+/// Mengen, Felder und Prädikate der Abfragesprache (#1351) mit Art und
+/// Beschreibung: Grundlage für Parser, Auswertung, Fehlermeldungen mit
+/// Vorschlag, die Hilfe im MCP-Werkzeug und die Vervollständigung im Fenster
+/// „Atlas-Abfrage“.
+///
+/// Mengen: units, classes, records, interfaces, methods, routines, fields,
+/// properties, forms. forms sind Klassen mit eigener Formulardatei (.dfm/.fmx),
+/// deren Wurzelobjekt die Klasse ist (Formulare, Frames, Datenmodule). usages sind
+/// die Verwendungsstellen eines Symbols (#3924); die Bedingung braucht symbol = Name.</remarks>
+unit Atlas.Common.Query.Catalog;
 
 interface
 
@@ -42,8 +44,13 @@ type
   public
     /// <summary>Name der Menge in Kleinschreibung (classes).</summary>
     class function EntityName(AEntity: TQueryEntity): string; static;
+    /// <summary>Kurze Beschreibung der Menge für Hilfe und Vervollständigung (etwa "Methoden und Konstruktoren von
+    /// Typen"), aus der Texttabelle.</summary>
     class function EntityCaption(AEntity: TQueryEntity): string; static;
+    /// <summary>Sucht die Menge zum Namen ohne Groß-/Kleinschreibung (classes, methods …); False und AEntity = Units
+    /// bei unbekanntem Namen.</summary>
     class function TryEntity(const AName: string; out AEntity: TQueryEntity): Boolean; static;
+    /// <summary>Namen aller Mengen in Kleinschreibung in der Reihenfolge von TQueryEntity.</summary>
     class function EntityNames: TArray<string>; static;
     /// <summary>Alle Felder in fester Reihenfolge.</summary>
     class function Fields: TArray<TQueryFieldInfo>; static;
@@ -53,6 +60,7 @@ type
     class function FieldsOf(AEntity: TQueryEntity): TArray<TQueryFieldInfo>; static;
     /// <summary>Feld AName (ohne Groß-/Kleinschreibung) irgendeiner Menge.</summary>
     class function TryField(const AName: string; out AField: TQueryFieldInfo): Boolean; static;
+    /// <summary>Namen der Felder der Menge AEntity in fester Reihenfolge.</summary>
     class function FieldNames(AEntity: TQueryEntity): TArray<string>; overload; static;
     /// <summary>Namen aller Felder aller Mengen ohne Doppelte.</summary>
     class function FieldNames: TArray<string>; overload; static;
@@ -60,9 +68,12 @@ type
     class function PredicateName(AKind: TQueryPredicateKind): string; static;
     /// <summary>Mengen, auf denen das Prädikat gilt.</summary>
     class function PredicateEntities(AKind: TQueryPredicateKind): TQueryEntities; static;
+    /// <summary>Beschreibung des Prädikats für Hilfe und Vervollständigung (etwa "erbt, auch über mehrere Stufen"), aus
+    /// der Texttabelle.</summary>
     class function PredicateDescription(AKind: TQueryPredicateKind): string; static;
     /// <summary>Schlüsselwörter der Sprache in Kleinschreibung.</summary>
     class function Keywords: TArray<string>; static;
+    /// <summary>Angezeigter Name der Feldart (Zahl, Text, Wahrheitswert) für die Hilfe.</summary>
     class function FieldTypeName(AType: TQueryFieldType): string; static;
     /// <summary>Kurzhilfe der Sprache als Markdown (MCP, Fenster).</summary>
     class function Help: string; static;

@@ -5209,6 +5209,7 @@ uses
   Core.Linter.Parts.Tests in 'Application\Core\Core.Linter.Parts.Tests.pas',
   Core.Linter.Fix.Tests in 'Application\Core\Core.Linter.Fix.Tests.pas',
   Core.Linter.AffectedTests.Tests in 'Application\Core\Core.Linter.AffectedTests.Tests.pas',
+  Core.Linter.Changes.Tests in 'Application\Core\Core.Linter.Changes.Tests.pas',
   Core.Linter.DocCoverage.Tests in 'Application\Core\Core.Linter.DocCoverage.Tests.pas',
   Core.Linter.Sbom.Tests in 'Application\Core\Core.Linter.Sbom.Tests.pas',
   Core.Linter.FileFormat.Tests in 'Application\Core\Core.Linter.FileFormat.Tests.pas',

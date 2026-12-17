@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Sbom.Compiled;
-
-// Units, von denen nur das Compilat vorliegt (#3613): Viele Komponenten kommen ohne Quelltext, nur als .dcu im
-// Bibliothekspfad. Die uses-Hülle findet sie dort wie der Compiler (Name, dann mit den Namensräumen des Projekts) und
-// ordnet sie nach dem Ordner einer Komponente zu; ihre uses-Klauseln lassen sich ohne Quelltext nicht lesen.
+﻿/// <summary>Findet Units, die nur als .dcu im Bibliothekspfad liegen (#3613), und ordnet sie einer Komponente
+/// zu.</summary>
+/// <remarks>
+/// Units, von denen nur das Compilat vorliegt (#3613): Viele Komponenten kommen ohne Quelltext, nur als .dcu im
+/// Bibliothekspfad. Die uses-Hülle findet sie dort wie der Compiler (Name, dann mit den Namensräumen des Projekts) und
+/// ordnet sie nach dem Ordner einer Komponente zu; ihre uses-Klauseln lassen sich ohne Quelltext nicht lesen.</remarks>
+unit Atlas.Common.Sbom.Compiled;
 
 interface
 
@@ -19,6 +21,8 @@ type
     FNamespaces: TArray<string>;
     FIndex: TDictionary<string, string>;
     FBuilt: Boolean;
+    /// <summary>Baut beim ersten Bedarf den Index Unit-Name zu .dcu-Pfad über alle Ordner in Suchreihenfolge; doppelte
+    /// Ordner zählen einmal, bei gleichem Namen gewinnt der erste Fund.</summary>
     procedure Build;
   public
     /// <summary>AFolders sind die Ordner in Suchreihenfolge (Suchpfade des Projekts, dann die der Bibliothek),

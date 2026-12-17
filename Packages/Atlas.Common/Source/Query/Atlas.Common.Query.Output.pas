@@ -1,10 +1,11 @@
-﻿unit Atlas.Common.Query.Output;
-
-// Ausgabe der Code-Abfragen (#1351): Markdown (MCP), JSON (MCP, LSP,
-// --format json), CSV (--format csv, „Als CSV kopieren“) und Text
-// (--format text). Fehler stehen mit Spalte, Marke unter der Abfrage und
-// Vorschlag da; erschlossene Treffer (#1119) tragen das Kennzeichen
-// „erschlossen“. Die Meldung gespeicherter Abfragen bildet TQueryResult.Message.
+﻿/// <summary>Gibt Ergebnisse und Fehler der Code-Abfragen (#1351) als Markdown, JSON, CSV oder Text aus.</summary>
+/// <remarks>
+/// Ausgabe der Code-Abfragen (#1351): Markdown (MCP), JSON (MCP, LSP,
+/// --format json), CSV (--format csv, „Als CSV kopieren“) und Text
+/// (--format text). Fehler stehen mit Spalte, Marke unter der Abfrage und
+/// Vorschlag da; erschlossene Treffer (#1119) tragen das Kennzeichen
+/// „erschlossen“. Die Meldung gespeicherter Abfragen bildet TQueryResult.Message.</remarks>
+unit Atlas.Common.Query.Output;
 
 interface
 
@@ -23,12 +24,18 @@ type
     /// <summary>"markdown", "json", "csv" oder "text" ('' = AFallback); False bei anderem Text.</summary>
     class function TryParseFormat(const AText: string; AFallback: TQueryOutputFormat;
       out AFormat: TQueryOutputFormat): Boolean; static;
+    /// <summary>Ergebnis im Format AFormat; Markdown für alle Formate außer JSON, CSV und Text.</summary>
     class function Render(const AResult: TQueryResult; AFormat: TQueryOutputFormat): string; static;
+    /// <summary>Abfrage mit Zusammenfassung und, bei Treffern, Tabelle samt Hinweisen; ein Fehler steht als Codeblock
+    /// mit Marke und Vorschlag.</summary>
     class function Markdown(const AResult: TQueryResult): string; static;
+    /// <summary>Ergebnis als JSON mit query, entity, columns, total, truncated, inferred, elapsedMs und rows; bei
+    /// Fehler nur query und error (message, column, suggestion).</summary>
     class function Json(const AResult: TQueryResult): string; static;
     /// <summary>Kopfzeile mit den Spalten, dazu path und inferred; Trenner Semikolon wie Excel im deutschen
     /// Gebietsschema, Werte bei Bedarf in Anführungszeichen.</summary>
     class function Csv(const AResult: TQueryResult): string; static;
+    /// <summary>Ergebnis als Text mit an der breitesten Zelle ausgerichteten Spalten; bei Fehler ErrorText.</summary>
     class function Text(const AResult: TQueryResult): string; static;
     /// <summary>Fehler mit Spalte, der Abfrage und einer Marke darunter, dazu der Vorschlag.</summary>
     class function ErrorText(const AResult: TQueryResult): string; static;
