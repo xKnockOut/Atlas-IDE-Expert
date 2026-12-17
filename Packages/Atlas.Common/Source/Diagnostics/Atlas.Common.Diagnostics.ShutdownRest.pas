@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Diagnostics.ShutdownRest;
-
-// Messung des Speicherrests beim Beenden (#177), ohne eine andere Unit. Die Unit steht als erste im uses der
-// .dpr: Ihre initialization läuft direkt nach System und merkt sich den belegten Speicher, ihre finalization
-// läuft nach allen anderen Units, auch nach SysUtils, Classes und den Texttabellen. Was dann mehr belegt ist
-// als am Anfang, hat niemand freigegeben, auch nicht in einer Finalisierung.
-//
-// Würde die Unit eine andere einbinden, liefe deren initialization vorher und ihre finalization nachher: Alles,
-// was andere Units dort anmelden (Texttabellen, Kodierungen, Klassenregister) und erst diese finalization
-// freigibt, zählte als Rest. Deshalb kein uses, und die Zeile wird beim Beenden ohne SysUtils gebildet: Die
-// Vorlage (in der Sprache beim Einschalten) liegt in einem Puffer fester Größe, eine Zeichenkette auf dem Heap
-// zählte selbst als Rest.
-//
-// Ohne SetReport (Release) wird nichts gemeldet. Mit SetLimit wird der Rest zum Kriterium: Die Zeile kommt
-// immer (auch bei 0, als Nachweis der Messung), über der Grenze setzt die finalization den Exit-Code.
+﻿/// <summary>Misst den Speicherrest beim Beenden (#177) zwischen der ersten initialization und der letzten
+/// finalization.</summary>
+/// <remarks>
+/// Messung des Speicherrests beim Beenden (#177), ohne eine andere Unit. Die Unit steht als erste im uses der
+/// .dpr: Ihre initialization läuft direkt nach System und merkt sich den belegten Speicher, ihre finalization
+/// läuft nach allen anderen Units, auch nach SysUtils, Classes und den Texttabellen. Was dann mehr belegt ist
+/// als am Anfang, hat niemand freigegeben, auch nicht in einer Finalisierung.
+///
+/// Würde die Unit eine andere einbinden, liefe deren initialization vorher und ihre finalization nachher: Alles,
+/// was andere Units dort anmelden (Texttabellen, Kodierungen, Klassenregister) und erst diese finalization
+/// freigibt, zählte als Rest. Deshalb kein uses, und die Zeile wird beim Beenden ohne SysUtils gebildet: Die
+/// Vorlage (in der Sprache beim Einschalten) liegt in einem Puffer fester Größe, eine Zeichenkette auf dem Heap
+/// zählte selbst als Rest.
+///
+/// Ohne SetReport (Release) wird nichts gemeldet. Mit SetLimit wird der Rest zum Kriterium: Die Zeile kommt
+/// immer (auch bei 0, als Nachweis der Messung), über der Grenze setzt die finalization den Exit-Code.</remarks>
+unit Atlas.Common.Diagnostics.ShutdownRest;
 
 interface
 

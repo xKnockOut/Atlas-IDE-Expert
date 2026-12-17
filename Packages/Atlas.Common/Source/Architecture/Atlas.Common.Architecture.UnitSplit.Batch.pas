@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Architecture.UnitSplit.Batch;
-
-// Stapel-Aufteilung (#3851, Stufe C): alle Units über der Grenze nacheinander aufteilen.
-//
-// - Candidates wählt die Units über der Grenze, größte zuerst, bei gleicher Größe nach Name.
-// - Run führt je Unit den übergebenen Schritt aus, einen nach dem anderen. Scheitert ein Schritt mit einer
-//   Ausnahme, bleibt nur diese Unit unberührt (der Schritt schreibt erst am Ende); die übrigen laufen weiter,
-//   ohne Folgefehler. Höchstens ALimit Units je Lauf; der Rest wird gezählt.
-// - Markdown berichtet jeden Schritt und die Summen.
-//
-// Was ein Schritt tut (Vorschlag rechnen, schreiben), legt der Aufrufer fest; die Unit kennt weder Dateien
-// noch Server.
+﻿/// <summary>Teilt alle Units über der Grenze nacheinander auf (#3851, Stufe C).</summary>
+/// <remarks>
+/// Stapel-Aufteilung (#3851, Stufe C): alle Units über der Grenze nacheinander aufteilen.
+///
+/// - Candidates wählt die Units über der Grenze, größte zuerst, bei gleicher Größe nach Name.
+/// - Run führt je Unit den übergebenen Schritt aus, einen nach dem anderen. Scheitert ein Schritt mit einer
+///   Ausnahme, bleibt nur diese Unit unberührt (der Schritt schreibt erst am Ende); die übrigen laufen weiter,
+///   ohne Folgefehler. Höchstens ALimit Units je Lauf; der Rest wird gezählt.
+/// - Markdown berichtet jeden Schritt und die Summen.
+///
+/// Was ein Schritt tut (Vorschlag rechnen, schreiben), legt der Aufrufer fest; die Unit kennt weder Dateien
+/// noch Server.</remarks>
+unit Atlas.Common.Architecture.UnitSplit.Batch;
 
 interface
 

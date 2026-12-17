@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Projects.UnitListings;
-
-// Ordnerlisten der Unit-Suche (#1016, #2624): je Ordner die Units, die er enthält, getrennt nach .pas und .dcu. Der
-// Ordner wird einmal gelesen und dann aus dem Speicher beantwortet; Ordner mit offenem Makro bleiben leer. Die Klasse
-// ist threadsicher.
+﻿/// <summary>Threadsichere Ordnerlisten der Unit-Suche (#1016, #2624): Units je Ordner nach .pas und .dcu, einmal
+/// gelesen.</summary>
+/// <remarks>
+/// Ordnerlisten der Unit-Suche (#1016, #2624): je Ordner die Units, die er enthält, getrennt nach .pas und .dcu. Der
+/// Ordner wird einmal gelesen und dann aus dem Speicher beantwortet; Ordner mit offenem Makro bleiben leer. Die Klasse
+/// ist threadsicher.</remarks>
+unit Atlas.Common.Projects.UnitListings;
 
 interface
 
@@ -27,6 +29,8 @@ type
     FLock: TObject;
     // Ordner (klein) -> Unit-Name (klein) -> Dateien. Unter FLock.
     FListings: TObjectDictionary<string, TDictionary<string, TUnitListedFiles>>;
+    /// <summary>Unit-Dateien in AFolder nach Unit-Name, beim ersten Zugriff gelesen und gemerkt; leer für Ordner mit
+    /// offenem Makro. Gehört der Klasse.</summary>
     function Listing(const AFolder: string): TDictionary<string, TUnitListedFiles>;
   public
     /// <summary>AListFiles liefert die Dateien eines Ordners (vollständige Pfade, mindestens .pas und .dcu); nil =
