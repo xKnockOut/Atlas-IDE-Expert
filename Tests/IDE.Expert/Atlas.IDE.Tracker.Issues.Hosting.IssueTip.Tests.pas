@@ -41,11 +41,20 @@ type
     procedure AgeUnits;
     [Test]
     procedure AgeTextUnits;
+    /// <summary>Stunden, Monate und Jahre haben eigene Texte; Englisch folgt der Sprache.</summary>
+    [Test]
+    procedure AgeTextLargerUnits;
+    /// <summary>Jeder Fehlergrund des Abrufs hat seinen Text; „nicht gefunden“ nennt die Kennung.</summary>
+    [Test]
+    procedure ErrorTextPerCause;
     /// <summary>Abnahme #1275: Hover der Zeilenhistorie zeigt Titel und Zustand je Kennung.</summary>
     [Test]
     procedure KeyLineForBlameHover;
     [Test]
     procedure ScopeLinkAndFooter;
+    /// <summary>Unit-Link, solange die Suche läuft: ohne Anzahl.</summary>
+    [Test]
+    procedure UnitScopeLinkWhileSearching;
     [Test]
     procedure IssueAndCommitRows;
   end;
@@ -183,6 +192,39 @@ begin
   Assert.AreEqual('gerade eben', TAtlasIssueTip.AgeText(cNow, cNow));
   Assert.AreEqual('vor 5 Min.', TAtlasIssueTip.AgeText(cNow - 5.5 / 1440, cNow));
   Assert.AreEqual('vor 2 Tg.', TAtlasIssueTip.AgeText(cNow - 2.2, cNow));
+end;
+
+procedure TAtlasIssueTipTests.AgeTextLargerUnits;
+begin
+  Assert.AreEqual('vor 3 Std.', TAtlasIssueTip.AgeText(cNow - 3.5 / 24, cNow));
+  Assert.AreEqual('vor 3 Mon.', TAtlasIssueTip.AgeText(cNow - 95.2, cNow));
+  Assert.AreEqual('vor 2 J.', TAtlasIssueTip.AgeText(cNow - 800.2, cNow));
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  Assert.AreEqual('2 y ago', TAtlasIssueTip.AgeText(cNow - 800.2, cNow));
+end;
+
+procedure TAtlasIssueTipTests.ErrorTextPerCause;
+begin
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorToken),
+    TAtlasIssueTip.ErrorText(TAtlasCiFetchError.Unauthorized, 'ATL-9'));
+  Assert.AreEqual('Issue ATL-9 nicht gefunden.', TAtlasIssueTip.ErrorText(TAtlasCiFetchError.NotFound, 'ATL-9'));
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorTimeout),
+    TAtlasIssueTip.ErrorText(TAtlasCiFetchError.Timeout, 'ATL-9'));
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorConfig),
+    TAtlasIssueTip.ErrorText(TAtlasCiFetchError.NotConfigured, 'ATL-9'));
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorInvalid),
+    TAtlasIssueTip.ErrorText(TAtlasCiFetchError.Invalid, 'ATL-9'));
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorInvalid),
+    TAtlasIssueTip.ErrorText(TAtlasCiFetchError.Server, 'ATL-9'));
+  Assert.AreNotEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorTimeout),
+    TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork), 'Zeitüberschreitung ist kein Netzfehler');
+end;
+
+procedure TAtlasIssueTipTests.UnitScopeLinkWhileSearching;
+begin
+  Assert.AreEqual('Issues zu dieser Unit', TAtlasIssueTip.ScopeLink(False, -1));
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  Assert.AreEqual('Issues for this unit', TAtlasIssueTip.ScopeLink(False, -1));
 end;
 
 procedure TAtlasIssueTipTests.KeyLineForBlameHover;
