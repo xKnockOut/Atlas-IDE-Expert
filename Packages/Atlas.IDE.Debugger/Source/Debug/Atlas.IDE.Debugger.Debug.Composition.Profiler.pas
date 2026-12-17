@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Profiler;
-
-// Logik des Profilers (#2057) für das Hosting (#3093): füllt TAtlasDebugProfilerLogic mit
-// Atlas.IDE.Debugger.Debug.Profiler und .ProfilerFlow (Root).
+﻿/// <summary>Logik des Profilers für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Profilers (#2057) für das Hosting (#3093): füllt TAtlasDebugProfilerLogic mit
+/// Atlas.IDE.Debugger.Debug.Profiler und .ProfilerFlow (Root).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Profiler;
 
 interface
 

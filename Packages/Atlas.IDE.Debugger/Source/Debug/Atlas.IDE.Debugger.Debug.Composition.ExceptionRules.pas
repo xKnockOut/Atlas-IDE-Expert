@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.ExceptionRules;
-
-// Logik des Bereichs ExceptionRules für das Hosting (#3093): füllt TAtlasDebugExceptionRulesLogic aus Root und legt
-// sie in TAtlasDebugExceptionRulesSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik der Exception-Regeln für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs ExceptionRules für das Hosting (#3093): füllt TAtlasDebugExceptionRulesLogic aus Root und legt
+/// sie in TAtlasDebugExceptionRulesSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.ExceptionRules;
 
 interface
 

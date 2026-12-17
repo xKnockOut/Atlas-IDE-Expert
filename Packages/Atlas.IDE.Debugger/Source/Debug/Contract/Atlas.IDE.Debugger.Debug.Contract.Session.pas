@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Session;
-
-// Phasen der Debug-Sitzung als Vertrag für das Hosting (#3093): Atlas.IDE.Debugger.Debug.Hosting.Session übersetzt
-// den Notifier der IDE in die Ereignisse von IAtlasDebugPhases; umgesetzt sind sie ohne Open Tools API in
-// TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Phases). Das Hosting erhält sie über TAtlasDebugSessionLogic
-// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Phasen der Debug-Sitzung als Vertrag für das Hosting und die Logik dazu.</summary>
+/// <remarks>
+/// Phasen der Debug-Sitzung als Vertrag für das Hosting (#3093): Atlas.IDE.Debugger.Debug.Hosting.Session übersetzt
+/// den Notifier der IDE in die Ereignisse von IAtlasDebugPhases; umgesetzt sind sie ohne Open Tools API in
+/// TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Phases). Das Hosting erhält sie über TAtlasDebugSessionLogic
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Session;
 
 interface
 
@@ -17,15 +18,20 @@ type
 
   /// <summary>Phasen einer Debug-Sitzung: Prozesse zählen, Halt, Weiterlaufen, Ende, Filter, Zuhörer.</summary>
   IAtlasDebugPhases = interface
+    /// <summary>Lesezugriff für Clock.</summary>
     ['{5C0E7B2D-93A1-4F6E-B8D4-21E6A0F37C95}']
     function GetClock: TAtlasDebugClock;
+    /// <summary>Schreibzugriff für Clock.</summary>
     procedure SetClock(const AClock: TAtlasDebugClock);
     /// <summary>Stand des Debuggers übernehmen (Notifier gerade angemeldet).</summary>
     procedure Attach;
     /// <summary>Zuhörer vergessen, Zähler zurück (Notifier abgemeldet); Filter und StopCount bleiben.</summary>
     procedure Reset;
+    /// <summary>Meldet AListener für die Ereignisse der Sitzung an; doppelt angemeldet zählt einmal.</summary>
     procedure AddListener(const AListener: IAtlasDebugListener);
+    /// <summary>Meldet AListener ab; nicht angemeldet: nichts.</summary>
     procedure RemoveListener(const AListener: IAtlasDebugListener);
+    /// <summary>Anzahl der angemeldeten Zuhörer.</summary>
     function ListenerCount: Integer;
     /// <summary>Kopie der Zuhörer; ein Zuhörer darf sich beim Ereignis ab- oder einen anderen anmelden.</summary>
     function Listeners: TArray<IAtlasDebugListener>;

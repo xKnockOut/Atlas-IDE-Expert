@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Variables;
-
-// Fenster „Variablen“ (#853) und an Klasse oder Unit gebundene Überwachungen (#2550) als Vertrag zwischen Logik und
-// Hosting (#3093): Reiter, Antwort des Servers, Bindungen, die Suche (IAtlasVariableSearch) und die Ablage der
-// Überwachungen (IAtlasWatchStore). Umgesetzt in Atlas.IDE.Debugger.Debug.Variables, .VariablesFlow, .WatchScopes und
-// .WatchStore; das Hosting erreicht diese Logik über TAtlasDebugVariablesLogic
-// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Fenster „Variablen“ und gebundene Überwachungen als Vertrag: Reiter, Antwort, Bindungen, Suche, Ablage und
+/// Logik.</summary>
+/// <remarks>
+/// Fenster „Variablen“ (#853) und an Klasse oder Unit gebundene Überwachungen (#2550) als Vertrag zwischen Logik und
+/// Hosting (#3093): Reiter, Antwort des Servers, Bindungen, die Suche (IAtlasVariableSearch) und die Ablage der
+/// Überwachungen (IAtlasWatchStore). Umgesetzt in Atlas.IDE.Debugger.Debug.Variables, .VariablesFlow, .WatchScopes und
+/// .WatchStore; das Hosting erreicht diese Logik über TAtlasDebugVariablesLogic
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 interface
 
@@ -28,9 +30,13 @@ type
     Kind: TAtlasWatchScopeKind;
     /// <summary>Klasse bzw. Unit; '' bei Everywhere.</summary>
     Name: string;
+    /// <summary>Bindung ohne Einschränkung: Die Überwachung gilt überall.</summary>
     class function Everywhere: TAtlasWatchScope; static;
+    /// <summary>Bindung an die Klasse AName: Die Überwachung gilt in deren Methoden.</summary>
     class function ForClass(const AName: string): TAtlasWatchScope; static;
+    /// <summary>Bindung an die Unit AName: Die Überwachung gilt in deren Routinen.</summary>
     class function ForUnit(const AName: string): TAtlasWatchScope; static;
+    /// <summary>Gleiche Art und gleicher Name (ohne Groß-/Kleinschreibung) wie AOther?</summary>
     function Same(const AOther: TAtlasWatchScope): Boolean;
   end;
 
@@ -50,6 +56,7 @@ type
   TAtlasScopedWatch = record
     Expression: string;
     Scope: TAtlasWatchScope;
+    /// <summary>Überwachung AExpression mit der Bindung AScope.</summary>
     class function Create(const AExpression: string; const AScope: TAtlasWatchScope): TAtlasScopedWatch; static;
   end;
 
@@ -61,6 +68,7 @@ type
     Shown: TAtlasScopedWatches;
     /// <summary>So viele sind ausgeblendet (nicht in Shown, außer mit AShowHidden).</summary>
     Hidden: Integer;
+    /// <summary>Ausdrücke der Anordnung in Anzeigereihenfolge.</summary>
     function Expressions: TArray<string>;
   end;
 
@@ -86,17 +94,23 @@ type
 
   /// <summary>Suche im Fenster „Variablen“ nach Name oder Wert, auf Wunsch auch in Unterelementen.</summary>
   IAtlasVariableSearch = interface
+    /// <summary>Lesezugriff für Text.</summary>
     ['{2EFB1A3B-7B41-437B-85D5-D27739FDBF58}']
     function GetText: string;
+    /// <summary>Lesezugriff für Mode.</summary>
     function GetMode: TAtlasVariableSearchMode;
+    /// <summary>Lesezugriff für Deep.</summary>
     function GetDeep: Boolean;
+    /// <summary>Lesezugriff für Evaluations.</summary>
     function GetEvaluations: Integer;
+    /// <summary>Lesezugriff für Truncated.</summary>
     function GetTruncated: Boolean;
     /// <summary>Neue Suche: AText (leer = keine Suche), nach Name oder Wert, mit ADeep auch in Unterelementen bis
     /// ADepth, höchstens ALimit Auswertungen.</summary>
     procedure Start(const AText: string; AMode: TAtlasVariableSearchMode; ADeep: Boolean; ADepth, ALimit: Integer);
     /// <summary>Suche beenden; geöffnete Knoten bleiben, wie sie sind.</summary>
     procedure Clear;
+    /// <summary>Läuft eine Suche (Text nicht leer)?</summary>
     function Active: Boolean;
     /// <summary>Passt ANode zur Suche?</summary>
     function Matches(const ANode: IAtlasEvalNode): Boolean;
@@ -111,13 +125,19 @@ type
     function Tried(const AKey: string): Boolean;
     /// <summary>Treffer und sichtbare Knoten bestimmen, Pfade zu Treffern aufklappen; Anzahl der Treffer.</summary>
     function Apply(const AList: IAtlasEvalList): Integer;
+    /// <summary>Ist ANode ein Treffer der letzten Apply?</summary>
     function IsHit(const ANode: IAtlasEvalNode): Boolean;
     /// <summary>Ohne Suche immer True.</summary>
     function IsShown(const ANode: IAtlasEvalNode): Boolean;
+    /// <summary>Anzahl der Treffer der letzten Apply.</summary>
     function HitCount: Integer;
+    /// <summary>Gesuchter Text; '' ohne Suche.</summary>
     property Text: string read GetText;
+    /// <summary>Suche nach Name oder nach Wert.</summary>
     property Mode: TAtlasVariableSearchMode read GetMode;
+    /// <summary>Sucht auch in Unterelementen?</summary>
     property Deep: Boolean read GetDeep;
+    /// <summary>Bisher für die Suche ausgelöste Auswertungen.</summary>
     property Evaluations: Integer read GetEvaluations;
     /// <summary>Die Suche hat bei der Grenze aufgehört; tiefer läge noch etwas.</summary>
     property Truncated: Boolean read GetTruncated;
@@ -125,6 +145,7 @@ type
 
   /// <summary>Überwachte Ausdrücke je Projekt samt Bindung.</summary>
   IAtlasWatchStore = interface
+    /// <summary>Lesezugriff für Limit.</summary>
     ['{DC2248FA-10CF-4734-BBE4-9BF45BE75F28}']
     function GetLimit: Integer;
     /// <summary>AExpression (getrimmt) mit AScope vorn; schon da: unverändert. True, wenn er neu ist.</summary>
@@ -135,10 +156,13 @@ type
     function SetScope(const AProject, AExpression: string; const AScope: TAtlasWatchScope): Boolean;
     /// <summary>Ausdrücke von AProject in der Reihenfolge des Hinzufügens (ältester zuerst).</summary>
     function Items(const AProject: string): TAtlasScopedWatches;
+    /// <summary>Vergisst alle Ausdrücke aller Projekte.</summary>
     procedure Clear;
     /// <summary>Liest AText; False bei ungültigem JSON oder falscher Form (dann leer).</summary>
     function LoadFromText(const AText: string): Boolean;
+    /// <summary>Ablage als JSON-Text zum Speichern.</summary>
     function ToText: string;
+    /// <summary>Höchstzahl der Ausdrücke je Projekt; ältere fallen weg.</summary>
     property Limit: Integer read GetLimit;
   end;
 

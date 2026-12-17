@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.NoSource;
-
-// Logik des Bereichs NoSource für das Hosting (#3093): füllt TAtlasDebugNoSourceLogic aus Root und legt sie in
-// TAtlasDebugNoSourceSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik des Stopps ohne Quelltext für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs NoSource für das Hosting (#3093): füllt TAtlasDebugNoSourceLogic aus Root und legt sie in
+/// TAtlasDebugNoSourceSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.NoSource;
 
 interface
 

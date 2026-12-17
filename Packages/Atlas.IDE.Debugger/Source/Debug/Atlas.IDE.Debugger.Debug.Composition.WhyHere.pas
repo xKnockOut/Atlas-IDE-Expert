@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.WhyHere;
-
-// Logik des Bereichs WhyHere für das Hosting (#3093): füllt TAtlasDebugWhyHereLogic aus Root und legt sie in
-// TAtlasDebugWhyHereSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik von „Warum hier?“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs WhyHere für das Hosting (#3093): füllt TAtlasDebugWhyHereLogic aus Root und legt sie in
+/// TAtlasDebugWhyHereSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.WhyHere;
 
 interface
 

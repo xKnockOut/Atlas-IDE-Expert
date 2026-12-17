@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin;
-
-// Logik des Bereichs AsyncOrigin für das Hosting (#3093): füllt TAtlasDebugAsyncOriginLogic aus Root und legt sie in
-// TAtlasDebugAsyncOriginSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik der Herkunft asynchroner Aufrufe für das Hosting: setzt die Logik aus der Root und nimmt sie beim
+/// Abmelden zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs AsyncOrigin für das Hosting (#3093): füllt TAtlasDebugAsyncOriginLogic aus Root und legt sie in
+/// TAtlasDebugAsyncOriginSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin;
 
 interface
 

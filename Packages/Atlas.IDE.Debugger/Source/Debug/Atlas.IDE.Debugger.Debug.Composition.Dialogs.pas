@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Dialogs;
-
-// Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke für das Hosting (#3093): füllt TAtlasDebugDialogsLogic
-// mit TAtlasDebugDialogs, TAtlasExpressionEdit, TAtlasDialogInput und TAtlasExpressionHistory (Root) und legt sie in
-// TAtlasDebugDialogsSlot ab.
+﻿/// <summary>Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke für das Hosting: setzt die Logik aus der Root und
+/// nimmt sie beim Abmelden zurück.</summary>
+/// <remarks>
+/// Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke für das Hosting (#3093): füllt TAtlasDebugDialogsLogic
+/// mit TAtlasDebugDialogs, TAtlasExpressionEdit, TAtlasDialogInput und TAtlasExpressionHistory (Root) und legt sie in
+/// TAtlasDebugDialogsSlot ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Dialogs;
 
 interface
 

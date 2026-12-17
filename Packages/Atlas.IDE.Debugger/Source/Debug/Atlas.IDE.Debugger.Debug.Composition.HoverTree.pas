@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.HoverTree;
-
-// Logik des Hover-Baums für das Hosting (#3093): füllt TAtlasDebugHoverTreeLogic mit TAtlasValueChanges und
-// TAtlasHoverTree (Root) und legt sie in TAtlasDebugHoverTreeSlot ab.
+﻿/// <summary>Logik des Hover-Baums für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Hover-Baums für das Hosting (#3093): füllt TAtlasDebugHoverTreeLogic mit TAtlasValueChanges und
+/// TAtlasHoverTree (Root) und legt sie in TAtlasDebugHoverTreeSlot ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.HoverTree;
 
 interface
 

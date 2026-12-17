@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.ReturnValues;
-
-// Logik der Rückgabewerte für das Hosting (#3093): füllt TAtlasDebugReturnValuesLogic mit TAtlasReturnValues und
-// TAtlasReturnFlow (Root) und legt sie in TAtlasDebugReturnValuesSlot ab.
+﻿/// <summary>Logik der Rückgabewerte für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Rückgabewerte für das Hosting (#3093): füllt TAtlasDebugReturnValuesLogic mit TAtlasReturnValues und
+/// TAtlasReturnFlow (Root) und legt sie in TAtlasDebugReturnValuesSlot ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.ReturnValues;
 
 interface
 

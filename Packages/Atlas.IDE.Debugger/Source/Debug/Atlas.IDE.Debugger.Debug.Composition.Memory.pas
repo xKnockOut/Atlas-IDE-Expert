@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Memory;
-
-// Logik des Speicherverlaufs (#858) für das Hosting (#3093): füllt TAtlasDebugMemoryLogic mit
-// Atlas.IDE.Debugger.Debug.MemoryTimeline (Root).
+﻿/// <summary>Logik des Speicherverlaufs für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Speicherverlaufs (#858) für das Hosting (#3093): füllt TAtlasDebugMemoryLogic mit
+/// Atlas.IDE.Debugger.Debug.MemoryTimeline (Root).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Memory;
 
 interface
 

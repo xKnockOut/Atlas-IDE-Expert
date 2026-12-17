@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.EventBreak;
-
-// Beim nächsten Ereignis anhalten (#856) als Datentypen und Verträge für Logik und Hosting (#3093). Handler lesen,
-// auswählen, Haltestellen und Absender zuordnen rechnen Atlas.IDE.Debugger.Debug.EventBreak und
-// Atlas.IDE.Debugger.Debug.EventBreakWatch; das Hosting erreicht das über TAtlasEventBreakLogic
-// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Beim nächsten Ereignis anhalten als Datentypen, Verträge und Logik für das Hosting.</summary>
+/// <remarks>
+/// Beim nächsten Ereignis anhalten (#856) als Datentypen und Verträge für Logik und Hosting (#3093). Handler lesen,
+/// auswählen, Haltestellen und Absender zuordnen rechnen Atlas.IDE.Debugger.Debug.EventBreak und
+/// Atlas.IDE.Debugger.Debug.EventBreakWatch; das Hosting erreicht das über TAtlasEventBreakLogic
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.EventBreak;
 
 interface
 
@@ -56,6 +57,7 @@ type
     Scope: TAtlasEventScope;
     /// <summary>Formularklasse bei OneForm.</summary>
     Form: string;
+    /// <summary>Vorgabe der Auswahl, wie der Dialog sie beim ersten Öffnen zeigt.</summary>
     class function Defaults: TAtlasEventChoice; static;
   end;
 

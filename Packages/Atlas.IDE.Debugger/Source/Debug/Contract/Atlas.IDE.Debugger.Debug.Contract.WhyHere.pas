@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.WhyHere;
-
-// Vertrag von „Warum bin ich hier?“ (#1878) und der Vorhersage (#2169) für das Hosting (#3093): Blöcke und Teile
-// der Antwort des Servers, Texte, IAtlasWhyHere und IAtlasForecast (umgesetzt in TAtlasWhyHere bzw.
-// TAtlasForecast) und die Logik TAtlasDebugWhyHereLogic.
+﻿/// <summary>Vertrag von „Warum bin ich hier?“ und der Vorhersage: Blöcke, Teile, Texte, Auswertung und Logik.</summary>
+/// <remarks>
+/// Vertrag von „Warum bin ich hier?“ (#1878) und der Vorhersage (#2169) für das Hosting (#3093): Blöcke und Teile
+/// der Antwort des Servers, Texte, IAtlasWhyHere und IAtlasForecast (umgesetzt in TAtlasWhyHere bzw.
+/// TAtlasForecast) und die Logik TAtlasDebugWhyHereLogic.</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.WhyHere;
 
 interface
 
@@ -96,7 +97,9 @@ type
     ['{A3C5E817-2B9D-4F60-8E14-6D7B0C92F5A1}']
     /// <summary>Neuer Halt in AFileName mit ABlocks; Teile, die nichts auswerten, sind sofort fertig.</summary>
     procedure Start(const AFileName: string; const ABlocks: TAtlasWhyHereBlocks);
+    /// <summary>Vergisst den Halt; danach ist Active False.</summary>
     procedure Clear;
+    /// <summary>Gibt es Blöcke für den aktuellen Halt?</summary>
     function Active: Boolean;
     /// <summary>Nächster Teil, den das Plugin auswerten soll; False, wenn nichts mehr aussteht.</summary>
     function NextPending(out ARef: TAtlasWhyHereRef): Boolean;
@@ -117,10 +120,13 @@ type
     /// <summary>Neuer Halt in AFileName.</summary>
     procedure Start(const AFileName: string; const ABlocks: TAtlasWhyHereBlocks;
       const ABranches: TArray<TAtlasForecastBranches>);
+    /// <summary>Vergisst den Halt; danach ist Active False.</summary>
     procedure Clear;
+    /// <summary>Gibt es Zweige für den aktuellen Halt?</summary>
     function Active: Boolean;
     /// <summary>Nächster Teil zum Auswerten, nie ein Aufruf; False, wenn nichts mehr aussteht.</summary>
     function NextPending(out ARef: TAtlasWhyHereRef): Boolean;
+    /// <summary>Wert eines Teils; AOk = False: Auswertung gescheitert.</summary>
     procedure Put(const ARef: TAtlasWhyHereRef; const AValue: string; AOk: Boolean);
     /// <summary>Index des Zweigs, der drankommt, oder cUnknown bzw. cNone.</summary>
     function Taken(ABlock: Integer): Integer;

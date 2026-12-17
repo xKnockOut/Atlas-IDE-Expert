@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
-
-// Objektzählung beim Debuggen (#858) als Vertrag zwischen Logik und Hosting (#3093): Ergebnis einer Zählung und
-// Zeilen des Vergleichs. Gezählt und verglichen wird in Atlas.IDE.Debugger.Debug.ObjectCount; das Hosting erreicht
-// diese Logik über TAtlasDebugObjectCountLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Objektzählung beim Debuggen als Vertrag: Ergebnis einer Zählung, Zeilen des Vergleichs und Logik.</summary>
+/// <remarks>
+/// Objektzählung beim Debuggen (#858) als Vertrag zwischen Logik und Hosting (#3093): Ergebnis einer Zählung und
+/// Zeilen des Vergleichs. Gezählt und verglichen wird in Atlas.IDE.Debugger.Debug.ObjectCount; das Hosting erreicht
+/// diese Logik über TAtlasDebugObjectCountLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
 
 interface
 
@@ -20,7 +21,9 @@ type
   TAtlasObjectCount = record
     Classes: TArray<TAtlasClassCount>;
     ScannedBytes: UInt64;
+    /// <summary>Summe der Objekte aller Klassen.</summary>
     function Total: Integer;
+    /// <summary>Index der Klasse AName in der Zählung; -1 ohne.</summary>
     function IndexOf(const AName: string): Integer;
   end;
 

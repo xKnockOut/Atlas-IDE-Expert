@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Console;
-
-// Konsole im Fenster (#581) als Vertrag für Logik und Hosting (#3093): Datentypen der Zeilen, des Starts und des
-// Anhängens, der Puffer IAtlasConsoleBuffer und die Logik TAtlasDebugConsoleLogic. Gerechnet wird in
-// Atlas.IDE.Debugger.Debug.ConsoleCapture; das Hosting erreicht sie über TAtlasDebugConsoleSlot
-// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Konsole im Fenster als Vertrag: Zeilen, Start und Anhängen, Puffer IAtlasConsoleBuffer und Logik.</summary>
+/// <remarks>
+/// Konsole im Fenster (#581) als Vertrag für Logik und Hosting (#3093): Datentypen der Zeilen, des Starts und des
+/// Anhängens, der Puffer IAtlasConsoleBuffer und die Logik TAtlasDebugConsoleLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.ConsoleCapture; das Hosting erreicht sie über TAtlasDebugConsoleSlot
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Console;
 
 interface
 
@@ -77,13 +78,17 @@ type
     procedure AddNote(const AText: string);
     /// <summary>Prozess beendet: angefangene Zeilen werden fertige.</summary>
     procedure Finish;
+    /// <summary>Leert den Puffer samt angefangener Zeilen und Zähler der weggefallenen.</summary>
     procedure Clear;
+    /// <summary>Anzahl der fertigen Zeilen im Puffer.</summary>
     function Count: Integer;
+    /// <summary>Fertige Zeile AIndex (ab 0, älteste zuerst).</summary>
     function Line(AIndex: Integer): TAtlasConsoleLine;
     /// <summary>Angefangene Zeilen von stdout und stderr, ohne leere.</summary>
     function PendingLines: TArray<TAtlasConsoleLine>;
     /// <summary>Alle Zeilen als Text (Kopieren), angefangene am Ende.</summary>
     function Text: string;
+    /// <summary>Lesezugriff für Dropped.</summary>
     function GetDropped: Integer;
     /// <summary>Wegen der Höchstzahl weggefallene Zeilen.</summary>
     property Dropped: Integer read GetDropped;

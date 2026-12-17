@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Run;
-
-// Füllt die Plätze für Lauf, Prozesse und Speicher (Konsole, Start, Wieder anhängen, Speicher, Neustart,
-// Laufzeitbericht, gezielt hineinspringen, Profiler, Schrittfilter, Lecks) (#3093,
-// Atlas.IDE.Debugger.Debug.Hosting.RunLogic): ruft die Composition jedes Bereichs auf, beim Zurücknehmen in umgekehrter
-// Reihenfolge.
+﻿/// <summary>Füllt die Plätze der Logik für Lauf, Prozesse und Speicher und nimmt sie in umgekehrter Reihenfolge
+/// zurück.</summary>
+/// <remarks>
+/// Füllt die Plätze für Lauf, Prozesse und Speicher (Konsole, Start, Wieder anhängen, Speicher, Neustart,
+/// Laufzeitbericht, gezielt hineinspringen, Profiler, Schrittfilter, Lecks) (#3093,
+/// Atlas.IDE.Debugger.Debug.Hosting.RunLogic): ruft die Composition jedes Bereichs auf, beim Zurücknehmen in
+/// umgekehrter Reihenfolge.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Run;
 
 interface
 

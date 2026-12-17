@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.ObjectMarks;
-
-// Logik der markierten Objekte für das Hosting (#3093): füllt TAtlasDebugObjectMarksLogic mit TAtlasObjectMarks und
-// TAtlasObjectMarks (Root) und legt sie in TAtlasDebugObjectMarksSlot ab.
+﻿/// <summary>Logik der markierten Objekte für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der markierten Objekte für das Hosting (#3093): füllt TAtlasDebugObjectMarksLogic mit TAtlasObjectMarks und
+/// TAtlasObjectMarks (Root) und legt sie in TAtlasDebugObjectMarksSlot ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.ObjectMarks;
 
 interface
 

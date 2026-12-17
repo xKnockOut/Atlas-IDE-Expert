@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.InlineValues;
-
-// Logik der Inline-Werte für das Hosting (#3093): füllt TAtlasDebugInlineValuesLogic mit TAtlasInlineValues und
-// TAtlasInlineValuesFlow (Root) und legt sie in TAtlasDebugInlineValuesSlot ab.
+﻿/// <summary>Logik der Inline-Werte für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Inline-Werte für das Hosting (#3093): füllt TAtlasDebugInlineValuesLogic mit TAtlasInlineValues und
+/// TAtlasInlineValuesFlow (Root) und legt sie in TAtlasDebugInlineValuesSlot ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.InlineValues;
 
 interface
 

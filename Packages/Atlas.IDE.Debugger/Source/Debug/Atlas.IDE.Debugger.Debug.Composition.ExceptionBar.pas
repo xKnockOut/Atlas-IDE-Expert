@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.ExceptionBar;
-
-// Logik des Bereichs ExceptionBar für das Hosting (#3093): füllt TAtlasDebugExceptionBarLogic aus Root und legt sie in
-// TAtlasDebugExceptionBarSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik der Exception-Leiste für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs ExceptionBar für das Hosting (#3093): füllt TAtlasDebugExceptionBarLogic aus Root und legt sie in
+/// TAtlasDebugExceptionBarSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.ExceptionBar;
 
 interface
 

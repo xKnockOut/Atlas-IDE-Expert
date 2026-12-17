@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.StepInto;
-
-// Gezielt hineinspringen (#836) als Vertrag für Logik und Hosting (#3093): Antwort des Servers, Aufrufe, Ziele,
-// Zeilen der Liste, der laufende Sprung und die Logik TAtlasDebugStepIntoLogic. Gerechnet wird in
-// Atlas.IDE.Debugger.Debug.StepInto und .StepIntoJump; das Hosting erreicht sie über TAtlasDebugStepIntoSlot
-// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>„Gezielt hineinspringen“ als Vertrag: Antwort des Servers, Aufrufe, Ziele, Zeilen, Sprung und
+/// Logik.</summary>
+/// <remarks>
+/// Gezielt hineinspringen (#836) als Vertrag für Logik und Hosting (#3093): Antwort des Servers, Aufrufe, Ziele,
+/// Zeilen der Liste, der laufende Sprung und die Logik TAtlasDebugStepIntoLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.StepInto und .StepIntoJump; das Hosting erreicht sie über TAtlasDebugStepIntoSlot
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.StepInto;
 
 interface
 
@@ -64,6 +66,7 @@ type
     Unavailable: TAtlasStepUnavailable;
     /// <summary>Eine von mehreren Überschreibungen, weil der Laufzeittyp unbekannt blieb.</summary>
     Candidate: Boolean;
+    /// <summary>Lässt sich die Zeile wählen (Ziel mit Quelltext)?</summary>
     function Available: Boolean;
   end;
 

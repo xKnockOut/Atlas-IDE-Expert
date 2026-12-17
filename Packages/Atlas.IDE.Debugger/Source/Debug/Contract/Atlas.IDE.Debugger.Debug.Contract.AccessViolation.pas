@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.AccessViolation;
-
-// Vertrag der Erklärung einer Zugriffsverletzung (#865) für das Hosting (#3093): Meldung, Prüfungen, Fragen an den
-// Debugger und Ergebnis als Records, die Auswertung als IAtlasAvAnalysis (umgesetzt in TAtlasAvAnalysis,
-// Atlas.IDE.Debugger.Debug.AccessViolation); das Hosting erhält sie und den Ablauf am Halt über
-// TAtlasDebugAccessViolationLogic.
+﻿/// <summary>Vertrag der Erklärung einer Zugriffsverletzung: Meldung, Prüfungen, Fragen an den Debugger, Ergebnis und
+/// Logik.</summary>
+/// <remarks>
+/// Vertrag der Erklärung einer Zugriffsverletzung (#865) für das Hosting (#3093): Meldung, Prüfungen, Fragen an den
+/// Debugger und Ergebnis als Records, die Auswertung als IAtlasAvAnalysis (umgesetzt in TAtlasAvAnalysis,
+/// Atlas.IDE.Debugger.Debug.AccessViolation); das Hosting erhält sie und den Ablauf am Halt über
+/// TAtlasDebugAccessViolationLogic.</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.AccessViolation;
 
 interface
 
@@ -89,17 +91,27 @@ type
     procedure Answer(AOk: Boolean; const AText: string);
     /// <summary>Abbrechen (weitergelaufen): Offenes bleibt „nicht ausgewertet“, das Ergebnis steht fest.</summary>
     procedure Abort;
+    /// <summary>Ist die Analyse fertig (keine Frage mehr offen oder abgebrochen)?</summary>
     function Done: Boolean;
+    /// <summary>Ergebnis der Analyse; vorläufig, solange Done False ist.</summary>
     function Verdict: TAtlasAvVerdict;
     /// <summary>Glied zur Prüfung ACheck (Index in Checks).</summary>
     function LinkOf(ACheck: Integer): TAtlasAvLink;
+    /// <summary>Lesezugriff für Checks.</summary>
     function GetChecks: TArray<TAtlasAvCheck>;
+    /// <summary>Lesezugriff für Chains.</summary>
     function GetChains: TAtlasAvChains;
+    /// <summary>Lesezugriff für AllowCalls.</summary>
     function GetAllowCalls: Boolean;
+    /// <summary>Lesezugriff für AccessMessage.</summary>
     function GetAccessMessage: TAtlasAvMessage;
+    /// <summary>Prüfungen der Analyse in der Reihenfolge, in der sie gefragt werden.</summary>
     property Checks: TArray<TAtlasAvCheck> read GetChecks;
+    /// <summary>Ketten der Ausdrücke, die die Analyse prüft (aus der Zeile des Halts).</summary>
     property Chains: TAtlasAvChains read GetChains;
+    /// <summary>Darf die Analyse Funktionen und Getter aufrufen (debug.explainAccessViolation.allowCalls)?</summary>
     property AllowCalls: Boolean read GetAllowCalls;
+    /// <summary>Aus der Meldung der Exception gelesene Art und Adresse des Zugriffs.</summary>
     property AccessMessage: TAtlasAvMessage read GetAccessMessage;
   end;
 

@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Memory;
-
-// Speicherverlauf (#858) als Vertrag für Logik und Hosting (#3093): Reihen, Messungen, Marken, Zuwachs, der Verlauf
-// IAtlasMemoryTimeline und die Logik TAtlasDebugMemoryLogic. Gerechnet wird in
-// Atlas.IDE.Debugger.Debug.MemoryTimeline; das Hosting erreicht sie über TAtlasDebugMemorySlot
-// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Speicherverlauf als Vertrag: Reihen, Messungen, Marken, Zuwachs, der Verlauf IAtlasMemoryTimeline und
+/// Logik.</summary>
+/// <remarks>
+/// Speicherverlauf (#858) als Vertrag für Logik und Hosting (#3093): Reihen, Messungen, Marken, Zuwachs, der Verlauf
+/// IAtlasMemoryTimeline und die Logik TAtlasDebugMemoryLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.MemoryTimeline; das Hosting erreicht sie über TAtlasDebugMemorySlot
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Memory;
 
 interface
 
@@ -36,15 +38,19 @@ type
     FromMs: Int64;
     ToMs: Int64;
     Deltas: TAtlasMemoryValues;
+    /// <summary>Dauer des Zuwachses in Millisekunden.</summary>
     function DurationMs: Int64;
   end;
 
 
   /// <summary>Verlauf der Messungen einer Sitzung mit Marken.</summary>
   IAtlasMemoryTimeline = interface
+    /// <summary>Vergisst Messungen und Marken (neue Sitzung).</summary>
     ['{8F14D6B2-0C3A-4E59-B7A1-3D92E5C0F481}']
     procedure Clear;
+    /// <summary>Hängt eine Messung an; über der Höchstzahl fallen die ältesten weg.</summary>
     procedure AddSample(const ASample: TAtlasMemorySample);
+    /// <summary>Setzt eine Marke der Art AKind zur Zeit AAtMs (ms seit Sitzungsbeginn) mit dem Namen AName.</summary>
     procedure AddMark(AAtMs: Int64; AKind: TAtlasMemoryMarkKind; const AName: string);
     /// <summary>Zuwachs zwischen der ersten Messung ab AFromMs und der letzten bis AToMs (Reihenfolge egal).
     /// </summary>
@@ -53,13 +59,21 @@ type
     function MaxOf(ASeries: TAtlasMemorySeries): Int64;
     /// <summary>Verlauf als CSV (Komma, Punkt als Dezimaltrenner) mit Kopfzeile.</summary>
     function ToCsv: string;
+    /// <summary>Lesezugriff für Count.</summary>
     function GetCount: Integer;
+    /// <summary>Lesezugriff für Samples.</summary>
     function GetSample(AIndex: Integer): TAtlasMemorySample;
+    /// <summary>Lesezugriff für MarkCount.</summary>
     function GetMarkCount: Integer;
+    /// <summary>Lesezugriff für Marks.</summary>
     function GetMark(AIndex: Integer): TAtlasMemoryMark;
+    /// <summary>Anzahl der Messungen.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Messung AIndex (ab 0, älteste zuerst).</summary>
     property Samples[AIndex: Integer]: TAtlasMemorySample read GetSample; default;
+    /// <summary>Anzahl der Marken.</summary>
     property MarkCount: Integer read GetMarkCount;
+    /// <summary>Marke AIndex (ab 0).</summary>
     property Marks[AIndex: Integer]: TAtlasMemoryMark read GetMark;
   end;
 

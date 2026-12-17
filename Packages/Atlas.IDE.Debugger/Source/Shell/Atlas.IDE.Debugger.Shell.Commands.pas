@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Shell.Commands;
-
-// Eigene Beiträge der Modulklasse des Debuggers (#1455, #3093): Befehle, Menüeinträge (Atlas-Menü, Ansicht › Atlas ›
-// Debuggen, Kontextmenü des Editors) und Taste von „Gezielt hineinspringen“ (#836), Schrittfilter (#850),
-// Exception-Verlauf (#517), Exception-Leiste (#783) und „Nur eigener Code“ (#578), Einstellungen und Thema, die
-// Ansicht des Editors und Werte im Tooltip (#835, #854). DebugModuleHooks hängt sie an die Beiträge der Teile; die
-// Modulklasse (Atlas.IDE.Debugger.Adapters.Module) ruft nur die Hooks und kennt kein Hosting.
+﻿/// <summary>Eigene Befehle, Menüeinträge, Tasten und Hooks der Modulklasse des Debuggers.</summary>
+/// <remarks>
+/// Eigene Beiträge der Modulklasse des Debuggers (#1455, #3093): Befehle, Menüeinträge (Atlas-Menü, Ansicht › Atlas ›
+/// Debuggen, Kontextmenü des Editors) und Taste von „Gezielt hineinspringen“ (#836), Schrittfilter (#850),
+/// Exception-Verlauf (#517), Exception-Leiste (#783) und „Nur eigener Code“ (#578), Einstellungen und Thema, die
+/// Ansicht des Editors und Werte im Tooltip (#835, #854). DebugModuleHooks hängt sie an die Beiträge der Teile; die
+/// Modulklasse (Atlas.IDE.Debugger.Adapters.Module) ruft nur die Hooks und kennt kein Hosting.</remarks>
+unit Atlas.IDE.Debugger.Shell.Commands;
 
 interface
 

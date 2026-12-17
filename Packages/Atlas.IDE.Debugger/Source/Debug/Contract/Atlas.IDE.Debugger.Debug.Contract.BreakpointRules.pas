@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.BreakpointRules;
-
-// Regeln abhängiger Haltepunkte und Trefferbedingungen (#864) als Datentypen für Logik und Hosting (#3093). Die
-// Entscheidungen rechnet Atlas.IDE.Debugger.Debug.BreakpointRules; das Hosting erreicht sie über
-// TAtlasBreakpointRulesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Regeln abhängiger Haltepunkte und Trefferbedingungen als Datentypen und Logik für das Hosting.</summary>
+/// <remarks>
+/// Regeln abhängiger Haltepunkte und Trefferbedingungen (#864) als Datentypen für Logik und Hosting (#3093). Die
+/// Entscheidungen rechnet Atlas.IDE.Debugger.Debug.BreakpointRules; das Hosting erreicht sie über
+/// TAtlasBreakpointRulesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.BreakpointRules;
 
 interface
 
@@ -36,6 +37,7 @@ type
     CallerDirect: Boolean;
     /// <summary>Keine Regel gesetzt (alles Vorgabe)?</summary>
     function IsEmpty: Boolean;
+    /// <summary>Hängt die Regel von einem auslösenden Haltepunkt ab?</summary>
     function HasTrigger: Boolean;
     /// <summary>Hängt die Regel am Aufrufstapel (die IDE-Schicht muss ihn beim Halt lesen)?</summary>
     function HasCaller: Boolean;
@@ -50,6 +52,7 @@ type
     Hits: Integer;
     /// <summary>Abhängiger Haltepunkt scharf (der auslösende hat gehalten)?</summary>
     Armed: Boolean;
+    /// <summary>Anfangszustand für ARule: noch nicht ausgelöst, Zähler auf null.</summary>
     class function Start(const ARule: TAtlasBreakpointRule): TAtlasRuleState; static;
   end;
 
@@ -61,6 +64,7 @@ type
     /// <summary>Routinen des Aufrufstapels, die des Haltepunkts zuerst; nur gelesen, wenn die Regel einen
     /// Aufrufer nennt.</summary>
     Routines: TArray<string>;
+    /// <summary>Thread des Halts mit Name AName, Kennung AId und der Kennung des Hauptthreads AMainId.</summary>
     class function Create(const AName: string; AId, AMainId: Cardinal): TAtlasStopThread; static;
   end;
 

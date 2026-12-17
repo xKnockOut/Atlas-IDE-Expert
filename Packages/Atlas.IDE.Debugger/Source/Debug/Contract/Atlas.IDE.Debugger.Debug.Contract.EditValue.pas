@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.EditValue;
-
-// Werte ändern beim Debuggen (#868) als Vertrag zwischen Logik und Hosting (#3093): Art und Prüfung einer Eingabe,
-// Stelle des Werts, gemerkte Änderungen (IAtlasEditChanges). Umgesetzt in Atlas.IDE.Debugger.Debug.EditValue und
-// .EditValueFlow; das Hosting erreicht diese Logik über TAtlasDebugEditValueLogic
-// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>„Werte ändern“ beim Debuggen als Vertrag: Art und Prüfung der Eingabe, Stelle und gemerkte
+/// Änderungen.</summary>
+/// <remarks>
+/// Werte ändern beim Debuggen (#868) als Vertrag zwischen Logik und Hosting (#3093): Art und Prüfung einer Eingabe,
+/// Stelle des Werts, gemerkte Änderungen (IAtlasEditChanges). Umgesetzt in Atlas.IDE.Debugger.Debug.EditValue und
+/// .EditValueFlow; das Hosting erreicht diese Logik über TAtlasDebugEditValueLogic
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
 interface
 
@@ -46,6 +48,7 @@ type
     Detail: string;
     /// <summary>Text für IOTAThread.Modify.</summary>
     Value: string;
+    /// <summary>Ist die Eingabe gültig (kein Fehlertext)?</summary>
     function Ok: Boolean;
   end;
 
@@ -75,9 +78,13 @@ type
     ['{A88C4CD3-0EB6-4C29-B68F-27163E8D9FD8}']
     /// <summary>Merkt die Änderung; bei wiederholter Änderung bleibt der erste alte Wert.</summary>
     procedure Add(const AChange: TAtlasEditChange);
+    /// <summary>Gemerkte Änderung von AExpression in AFileName; False ohne.</summary>
     function Find(const AFileName, AExpression: string; out AChange: TAtlasEditChange): Boolean;
+    /// <summary>Vergisst die Änderung von AExpression in AFileName; ohne sie nichts.</summary>
     procedure Remove(const AFileName, AExpression: string);
+    /// <summary>Vergisst alle gemerkten Änderungen.</summary>
     procedure Clear;
+    /// <summary>Anzahl der gemerkten Änderungen.</summary>
     function Count: Integer;
     /// <summary>Alle gemerkten Änderungen (zum Zeichnen).</summary>
     function Items: TAtlasEditChangeList;

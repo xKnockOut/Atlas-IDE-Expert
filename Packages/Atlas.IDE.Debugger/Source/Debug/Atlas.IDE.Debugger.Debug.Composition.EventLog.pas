@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.EventLog;
-
-// Logik des Bereichs EventLog für das Hosting (#3093): füllt TAtlasDebugEventLogLogic aus Root und legt sie in
-// TAtlasDebugEventLogSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik des Ereignisprotokolls für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs EventLog für das Hosting (#3093): füllt TAtlasDebugEventLogLogic aus Root und legt sie in
+/// TAtlasDebugEventLogSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.EventLog;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition;
-
-// Füllt alle Plätze der Logik, über die das Hosting des Debuggers Root erreicht (#3093,
-// Atlas.IDE.Debugger.Debug.Hosting.Logic). Jeder Bereich hat seine Unit Atlas.IDE.Debugger.Debug.Composition.<Bereich>;
-// diese ruft sie nur auf. Die Shell ruft UseDebugLogic beim Anmelden und ReleaseDebugLogic beim Abmelden.
+﻿/// <summary>Füllt alle Plätze der Logik, über die das Hosting des Debuggers die Root erreicht.</summary>
+/// <remarks>
+/// Füllt alle Plätze der Logik, über die das Hosting des Debuggers Root erreicht (#3093,
+/// Atlas.IDE.Debugger.Debug.Hosting.Logic). Jeder Bereich hat seine Unit
+/// Atlas.IDE.Debugger.Debug.Composition.&lt;Bereich&gt;; diese ruft sie nur auf. Die Shell ruft UseDebugLogic beim
+/// Anmelden und ReleaseDebugLogic beim Abmelden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition;
 
 interface
 

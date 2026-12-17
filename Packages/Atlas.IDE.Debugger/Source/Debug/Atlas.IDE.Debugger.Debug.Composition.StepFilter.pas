@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.StepFilter;
-
-// Logik des Schrittfilters (#850) für das Hosting (#3093): füllt TAtlasDebugStepFilterLogic mit
-// Atlas.IDE.Debugger.Debug.StepFilter und .StepFilterEdit (Root).
+﻿/// <summary>Logik des Schrittfilters für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Schrittfilters (#850) für das Hosting (#3093): füllt TAtlasDebugStepFilterLogic mit
+/// Atlas.IDE.Debugger.Debug.StepFilter und .StepFilterEdit (Root).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.StepFilter;
 
 interface
 

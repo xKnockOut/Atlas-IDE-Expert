@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Note;
-
-// Logik des Bereichs Note für das Hosting (#3093): füllt TAtlasDebugNoteLogic aus Root und legt sie in
-// TAtlasDebugNoteSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik der Debug-Notiz für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs Note für das Hosting (#3093): füllt TAtlasDebugNoteLogic aus Root und legt sie in
+/// TAtlasDebugNoteSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Note;
 
 interface
 

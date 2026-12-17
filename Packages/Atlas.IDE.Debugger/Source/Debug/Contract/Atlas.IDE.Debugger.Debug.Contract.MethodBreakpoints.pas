@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints;
-
-// Methoden-Haltepunkte (#580) als Datentypen und Verträge für Logik und Hosting (#3093). Anfrage und Antwort rechnet
-// Atlas.IDE.Debugger.Debug.MethodBreakpoints; das Hosting erreicht sie über TAtlasMethodBreakpointsLogic
-// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Haltepunkte auf Methoden als Datentypen, Verträge und Logik für das Hosting.</summary>
+/// <remarks>
+/// Methoden-Haltepunkte (#580) als Datentypen und Verträge für Logik und Hosting (#3093). Anfrage und Antwort rechnet
+/// Atlas.IDE.Debugger.Debug.MethodBreakpoints; das Hosting erreicht sie über TAtlasMethodBreakpointsLogic
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints;
 
 interface
 
@@ -32,6 +33,7 @@ type
     Reason: TAtlasMethodHitReason;
     /// <summary>Bei Überschreibungen und Umsetzungen: der Treffer, über den sie dazukam.</summary>
     Via: string;
+    /// <summary>Hat der Treffer eine Stelle im Quelltext?</summary>
     function HasSource: Boolean;
     /// <summary>TKunde.Speichere bzw. Routine.</summary>
     function DisplayName: string;
@@ -47,6 +49,7 @@ type
     Pattern: string;
     Overrides: Boolean;
     Overloads: Boolean;
+    /// <summary>Anfrage nach Methoden zu APattern, mit Überschreibungen bzw. Überladungen.</summary>
     class function Create(const APattern: string; AOverrides, AOverloads: Boolean): TAtlasMethodQuery; static;
   end;
 
@@ -69,7 +72,9 @@ type
     LogOnly: Boolean;
     /// <summary>Schlüssel (TAtlasMethodHit.Key) aller schon gesehenen Treffer.</summary>
     Known: TArray<string>;
+    /// <summary>Anfrage, mit der die Gruppe entstanden ist.</summary>
     function Query: TAtlasMethodQuery;
+    /// <summary>Kennt die Gruppe den Treffer mit dem Schlüssel AKey schon?</summary>
     function Knows(const AKey: string): Boolean;
   end;
 

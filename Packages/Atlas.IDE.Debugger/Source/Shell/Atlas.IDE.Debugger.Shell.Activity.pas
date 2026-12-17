@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Shell.Activity;
-
-// Modul Debugger, Teil der Komposition: die Atlas-Debugfenster als Einträge der Aktivitätsleisten (#3055).
-// Atlas.IDE.Debugger.Shell.Composition meldet sie über den Scope des Moduls an. „Variablen“ (Kennung atlas.debug,
-// Text „Ausführen und Debuggen“), Aufrufstapel, Haltepunkte und Ereignisprotokoll stehen ohne Wahl des Nutzers nur
-// im Kontext Debugger in der Leiste; Auswerten, Exceptions, Lecks, Speicher, Parallele Stacks, Profiler und
-// Schrittfilter sind in jedem Kontext nur wählbar (Menü „Anpassen“ der Leiste).
+﻿/// <summary>Modul Debugger: die Atlas-Debugfenster als Einträge der Aktivitätsleisten.</summary>
+/// <remarks>
+/// Modul Debugger, Teil der Komposition: die Atlas-Debugfenster als Einträge der Aktivitätsleisten (#3055).
+/// Atlas.IDE.Debugger.Shell.Composition meldet sie über den Scope des Moduls an. „Variablen“ (Kennung atlas.debug,
+/// Text „Ausführen und Debuggen“), Aufrufstapel, Haltepunkte und Ereignisprotokoll stehen ohne Wahl des Nutzers nur
+/// im Kontext Debugger in der Leiste; Auswerten, Exceptions, Lecks, Speicher, Parallele Stacks, Profiler und
+/// Schrittfilter sind in jedem Kontext nur wählbar (Menü „Anpassen“ der Leiste).</remarks>
+unit Atlas.IDE.Debugger.Shell.Activity;
 
 interface
 

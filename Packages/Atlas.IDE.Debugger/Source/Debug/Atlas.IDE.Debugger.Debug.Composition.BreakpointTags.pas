@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.BreakpointTags;
-
-// Logik der Etiketten an Haltepunkten für das Hosting (#3093): füllt TAtlasBreakpointTagsLogic aus
-// Atlas.IDE.Debugger.Debug.Contract.BreakpointTags mit der Root
-// (Atlas.IDE.Debugger.Debug.BreakpointTags) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.
+﻿/// <summary>Logik der Etiketten an Haltepunkten für das Hosting: setzt die Logik aus der Root und nimmt sie beim
+/// Abmelden zurück.</summary>
+/// <remarks>
+/// Logik der Etiketten an Haltepunkten für das Hosting (#3093): füllt TAtlasBreakpointTagsLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.BreakpointTags mit der Root
+/// (Atlas.IDE.Debugger.Debug.BreakpointTags) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.BreakpointTags;
 
 interface
 

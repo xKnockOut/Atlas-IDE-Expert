@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Values;
-
-// Füllt die Plätze der Werte und Auswertung (#3093, Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic): ruft die
-// Composition jedes Bereichs auf, beim Zurücknehmen in umgekehrter Reihenfolge.
+﻿/// <summary>Füllt die Plätze der Logik für Werte und Auswertung und nimmt sie in umgekehrter Reihenfolge
+/// zurück.</summary>
+/// <remarks>
+/// Füllt die Plätze der Werte und Auswertung (#3093, Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic): ruft die
+/// Composition jedes Bereichs auf, beim Zurücknehmen in umgekehrter Reihenfolge.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Values;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Logpoint;
-
-// Logik der Logpunkte für das Hosting (#3093): füllt TAtlasLogpointLogic aus Atlas.IDE.Debugger.Debug.Contract.Logpoint
-// mit der Root
-// (Atlas.IDE.Debugger.Debug.Logpoint) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.
+﻿/// <summary>Logik der Logpunkte für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Logpunkte für das Hosting (#3093): füllt TAtlasLogpointLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.Logpoint mit der Root
+/// (Atlas.IDE.Debugger.Debug.Logpoint) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Logpoint;
 
 interface
 

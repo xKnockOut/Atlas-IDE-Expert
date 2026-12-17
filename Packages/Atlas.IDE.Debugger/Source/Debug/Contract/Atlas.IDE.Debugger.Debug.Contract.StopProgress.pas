@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.StopProgress;
-
-// Vertrag des Ablaufs je Halt (StopProgress): Phase, Anfrage und Takt einer Anzeige, die Werte des Halts
-// auswertet. Die Logik reicht die Composition über TAtlasDebugStopProgressLogic an das Hosting.
+﻿/// <summary>Vertrag des Ablaufs je Halt: Phase, Anfrage und Takt einer Anzeige, die Werte des Halts
+/// auswertet.</summary>
+/// <remarks>
+/// Vertrag des Ablaufs je Halt (StopProgress): Phase, Anfrage und Takt einer Anzeige, die Werte des Halts
+/// auswertet. Die Logik reicht die Composition über TAtlasDebugStopProgressLogic an das Hosting.</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
 interface
 

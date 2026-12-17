@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Visualizers;
-
-// Logik der Visualisierer und der eigenen Wertdarstellung für das Hosting (#3093): füllt TAtlasDebugVisualizersLogic
-// mit TAtlasVisualizers, TAtlasVisualizerFormat, TAtlasVisualizerFlow, TAtlasDisplayRender und TAtlasDisplayRules
-// (Root) und legt sie in TAtlasDebugVisualizersSlot ab. Optionen und Kennung lesen die aktuellen Einstellungen.
+﻿/// <summary>Logik der Visualisierer und der eigenen Wertdarstellung für das Hosting: setzt die Logik aus der Root und
+/// nimmt sie beim Abmelden zurück.</summary>
+/// <remarks>
+/// Logik der Visualisierer und der eigenen Wertdarstellung für das Hosting (#3093): füllt TAtlasDebugVisualizersLogic
+/// mit TAtlasVisualizers, TAtlasVisualizerFormat, TAtlasVisualizerFlow, TAtlasDisplayRender und TAtlasDisplayRules
+/// (Root) und legt sie in TAtlasDebugVisualizersSlot ab. Optionen und Kennung lesen die aktuellen Einstellungen.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Visualizers;
 
 interface
 

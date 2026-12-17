@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Shell.BreakpointRulesGutter;
-
-// Haltepunkte mit Aufrufer-Bedingung (#2548) in der Rinne als Schicht von
-// TAtlasIdeGutterMarks: ein Haken nach rechts („↳“) im Akzent an jeder Zeile,
-// deren Haltepunkt-Regel einen Aufrufer nennt. Der Tooltip nennt den
-// Aufrufer. Das Element zum Ausblenden ist die Atlas-Spalte (GutterColumn).
-// Abschaltbar über debug.breakpointRules; Sicherung über
-// TAtlasFeature.Debugger (#493).
+﻿/// <summary>Haltepunkte mit Aufrufer-Bedingung als Schicht der Rinne.</summary>
+/// <remarks>
+/// Haltepunkte mit Aufrufer-Bedingung (#2548) in der Rinne als Schicht von
+/// TAtlasIdeGutterMarks: ein Haken nach rechts („↳“) im Akzent an jeder Zeile,
+/// deren Haltepunkt-Regel einen Aufrufer nennt. Der Tooltip nennt den
+/// Aufrufer. Das Element zum Ausblenden ist die Atlas-Spalte (GutterColumn).
+/// Abschaltbar über debug.breakpointRules; Sicherung über
+/// TAtlasFeature.Debugger (#493).</remarks>
+unit Atlas.IDE.Debugger.Shell.BreakpointRulesGutter;
 
 interface
 

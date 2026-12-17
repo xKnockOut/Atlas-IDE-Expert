@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.MethodBreakpoints;
-
-// Logik der Haltepunkte auf Methoden für das Hosting (#3093): füllt TAtlasMethodBreakpointsLogic aus
-// Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints mit der Root
-// (Atlas.IDE.Debugger.Debug.MethodBreakpoints) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.
+﻿/// <summary>Logik der Haltepunkte auf Methoden für das Hosting: setzt die Logik aus der Root und nimmt sie beim
+/// Abmelden zurück.</summary>
+/// <remarks>
+/// Logik der Haltepunkte auf Methoden für das Hosting (#3093): füllt TAtlasMethodBreakpointsLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints mit der Root
+/// (Atlas.IDE.Debugger.Debug.MethodBreakpoints) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.MethodBreakpoints;
 
 interface
 

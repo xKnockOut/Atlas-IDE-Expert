@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Stops;
-
-// Füllt die Plätze für Sitzung, Halt, Exceptions und Threads (#3093, Atlas.IDE.Debugger.Debug.Hosting.StopsLogic): ruft
-// die Composition jedes Bereichs auf, beim Zurücknehmen in umgekehrter Reihenfolge.
+﻿/// <summary>Füllt die Plätze der Logik für Sitzung, Halt, Exceptions und Threads und nimmt sie in umgekehrter
+/// Reihenfolge zurück.</summary>
+/// <remarks>
+/// Füllt die Plätze für Sitzung, Halt, Exceptions und Threads (#3093, Atlas.IDE.Debugger.Debug.Hosting.StopsLogic):
+/// ruft die Composition jedes Bereichs auf, beim Zurücknehmen in umgekehrter Reihenfolge.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Stops;
 
 interface
 

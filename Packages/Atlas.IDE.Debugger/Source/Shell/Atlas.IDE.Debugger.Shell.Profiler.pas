@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Shell.Profiler;
-
-// Modul Debugger, Teil der Komposition: Stichproben-Profiler (#2057). Liefert
-// das Teil der Feature-Tabelle (nur mit debug.profiler), die Befehle
-// „Profil“ (Fenster), „Mit Profil ausführen“ und „Profil starten/beenden“
-// (im Atlas-Menü über Atlas.IDE.Debugger.Shell.Composition) und das Weiterreichen von Einstellungen und
-// Thema; Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des Moduls
-// bereit.
+﻿/// <summary>Modul Debugger, Teil der Komposition: Stichproben-Profiler.</summary>
+/// <remarks>
+/// Modul Debugger, Teil der Komposition: Stichproben-Profiler (#2057). Liefert
+/// das Teil der Feature-Tabelle (nur mit debug.profiler), die Befehle
+/// „Profil“ (Fenster), „Mit Profil ausführen“ und „Profil starten/beenden“
+/// (im Atlas-Menü über Atlas.IDE.Debugger.Shell.Composition) und das Weiterreichen von Einstellungen und
+/// Thema; Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des Moduls
+/// bereit.</remarks>
+unit Atlas.IDE.Debugger.Shell.Profiler;
 
 interface
 
@@ -15,8 +16,11 @@ uses
 
 /// <summary>AScopeOf liefert den Scope des Moduls für Antworten des Servers.</summary>
 function ProfilerParts(const AScopeOf: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;
+/// <summary>Befehle „Profil“, „Mit Profil ausführen“ und „Profil starten/beenden“.</summary>
 function ProfilerCommands: TArray<TAtlasModuleCommand>;
+/// <summary>Übernimmt geänderte Einstellungen debug.profiler* in das Profilfenster.</summary>
 procedure ApplyProfilerSettings;
+/// <summary>Überträgt ein neues IDE-Thema auf das Profilfenster.</summary>
 procedure ProfilerThemeChanged;
 
 implementation

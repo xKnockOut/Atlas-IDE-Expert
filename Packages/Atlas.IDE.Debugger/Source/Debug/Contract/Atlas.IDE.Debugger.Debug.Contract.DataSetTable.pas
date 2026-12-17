@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.DataSetTable;
-
-// Datenmenge als Tabelle (#3024) als Vertrag zwischen Logik und Hosting (#3093): Wege, Zustand der Datenmenge,
-// Zeilen, Zellen und IAtlasDataSetReader. Umgesetzt in Atlas.IDE.Debugger.Debug.DataSetTable; das Hosting erreicht
-// diese Logik über TAtlasDebugDataSetTableLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Datenmenge als Tabelle: Wege, Zustand, Zeilen, Zellen, IAtlasDataSetReader und Logik für das
+/// Hosting.</summary>
+/// <remarks>
+/// Datenmenge als Tabelle (#3024) als Vertrag zwischen Logik und Hosting (#3093): Wege, Zustand der Datenmenge,
+/// Zeilen, Zellen und IAtlasDataSetReader. Umgesetzt in Atlas.IDE.Debugger.Debug.DataSetTable; das Hosting erreicht
+/// diese Logik über TAtlasDebugDataSetTableLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.DataSetTable;
 
 interface
 
@@ -46,6 +48,7 @@ type
     /// <summary>Cursor darf zum Lesen bewegt werden (bekannte Position, nicht unidirektional, nicht im Bearbeiten).
     /// </summary>
     function CanMoveCursor: Boolean;
+    /// <summary>Anzahl der Felder der Datenmenge.</summary>
     function FieldCount: Integer;
   end;
 
@@ -54,6 +57,7 @@ type
     RecNo: Int64;
     Field: Integer;
     Value: string;
+    /// <summary>Zelle des Datensatzes ARecNo im Feld AField (ab 0) mit dem Wert als Text.</summary>
     class function Create(ARecNo: Int64; AField: Integer; const AValue: string): TAtlasDataSetCell; static;
   end;
 
@@ -72,13 +76,21 @@ type
     function Step(const AContext: TAtlasVisualizerContext): Boolean;
     /// <summary>Abbrechen: auf dem Cursorweg noch zurückstellen (weitere Schritte), sonst sofort fertig.</summary>
     procedure Cancel;
+    /// <summary>Lesezugriff für Rows.</summary>
     function GetRows: TArray<TAtlasDataSetRow>;
+    /// <summary>Lesezugriff für Way.</summary>
     function GetWay: TAtlasDataSetWay;
+    /// <summary>Lesezugriff für Done.</summary>
     function GetDone: Boolean;
+    /// <summary>Lesezugriff für Problem.</summary>
     function GetProblem: string;
+    /// <summary>Lesezugriff für AtEnd.</summary>
     function GetAtEnd: Boolean;
+    /// <summary>Bisher gelesene Zeilen in der Reihenfolge der Datenmenge.</summary>
     property Rows: TArray<TAtlasDataSetRow> read GetRows;
+    /// <summary>Weg, auf dem gelesen wird (Klon oder Cursor des Originals).</summary>
     property Way: TAtlasDataSetWay read GetWay;
+    /// <summary>Lesen beendet, fertig oder abgebrochen.</summary>
     property Done: Boolean read GetDone;
     /// <summary>Grund eines Abbruchs; '' ohne.</summary>
     property Problem: string read GetProblem;

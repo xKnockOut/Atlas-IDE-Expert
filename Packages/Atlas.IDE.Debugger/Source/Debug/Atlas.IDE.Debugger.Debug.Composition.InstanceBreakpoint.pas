@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.InstanceBreakpoint;
-
-// Logik der Haltepunkte je Objekt für das Hosting (#3093): füllt TAtlasInstanceBreakpointLogic aus
-// Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint mit der Root
-// (Atlas.IDE.Debugger.Debug.InstanceBreakpoint) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.
+﻿/// <summary>Logik der Haltepunkte je Objekt für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Haltepunkte je Objekt für das Hosting (#3093): füllt TAtlasInstanceBreakpointLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint mit der Root
+/// (Atlas.IDE.Debugger.Debug.InstanceBreakpoint) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.InstanceBreakpoint;
 
 interface
 

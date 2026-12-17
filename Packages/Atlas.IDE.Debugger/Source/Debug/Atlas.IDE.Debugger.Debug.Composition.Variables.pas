@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Variables;
-
-// Logik des Fensters „Variablen“ für das Hosting (#3093): füllt TAtlasDebugVariablesLogic mit TAtlasVariables,
-// TAtlasVariableSearch, TAtlasVariablesFlow, TAtlasWatchScopes, TAtlasWatchArrange und TAtlasWatchStore (Root) und legt
-// sie in TAtlasDebugVariablesSlot ab.
+﻿/// <summary>Logik des Fensters „Variablen“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Fensters „Variablen“ für das Hosting (#3093): füllt TAtlasDebugVariablesLogic mit TAtlasVariables,
+/// TAtlasVariableSearch, TAtlasVariablesFlow, TAtlasWatchScopes, TAtlasWatchArrange und TAtlasWatchStore (Root) und
+/// legt sie in TAtlasDebugVariablesSlot ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Variables;
 
 interface
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Restart;
-
-// Neu starten (#872) als Vertrag für Logik und Hosting (#3093): Schritte, ihr Stand, der Lauf IAtlasRestartRun und
-// die Logik TAtlasDebugRestartLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Restart; das Hosting erreicht sie
-// über TAtlasDebugRestartSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>„Neu starten“ als Vertrag: Schritte, ihr Stand, der Lauf IAtlasRestartRun und Logik.</summary>
+/// <remarks>
+/// Neu starten (#872) als Vertrag für Logik und Hosting (#3093): Schritte, ihr Stand, der Lauf IAtlasRestartRun und
+/// die Logik TAtlasDebugRestartLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Restart; das Hosting erreicht sie
+/// über TAtlasDebugRestartSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Restart;
 
 interface
 
@@ -17,6 +18,7 @@ type
     State: TAtlasRestartState;
     StartedMs: UInt64;
     FinishedMs: UInt64;
+    /// <summary>Dauer des Schritts in Millisekunden; 0, solange er nicht beendet ist.</summary>
     function DurationMs: UInt64;
   end;
 
@@ -31,10 +33,15 @@ type
     procedure Finish(AOk: Boolean; ANowMs: UInt64);
     /// <summary>Kommt der Schritt im Lauf vor?</summary>
     function Has(AStep: TAtlasRestartStep): Boolean;
+    /// <summary>Laufender Schritt.</summary>
     function Current: TAtlasRestartStep;
+    /// <summary>Läuft gerade ein Schritt?</summary>
     function Running: Boolean;
+    /// <summary>Sind alle Schritte erledigt?</summary>
     function Done: Boolean;
+    /// <summary>Ist ein Schritt gescheitert (Lauf abgebrochen)?</summary>
     function Failed: Boolean;
+    /// <summary>Alle Schritte des Laufs mit Stand und Zeiten.</summary>
     function Steps: TArray<TAtlasRestartStepInfo>;
     /// <summary>Zeile für die Leiste; ADone und AFailed sind die Zeichen für fertig und gescheitert. Dauern mit dem
     /// Dezimaltrenner aus NumberFormat.</summary>

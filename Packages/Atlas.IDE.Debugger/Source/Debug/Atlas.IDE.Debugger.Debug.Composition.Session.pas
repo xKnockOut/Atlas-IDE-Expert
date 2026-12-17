@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Session;
-
-// Logik der Debug-Sitzung für das Hosting (#3093): füllt TAtlasDebugSessionLogic mit TAtlasDebugPhases (Root)
-// und legt sie in TAtlasDebugSessionSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik des Debug-Sitzung für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Debug-Sitzung für das Hosting (#3093): füllt TAtlasDebugSessionLogic mit TAtlasDebugPhases (Root)
+/// und legt sie in TAtlasDebugSessionSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Session;
 
 interface
 

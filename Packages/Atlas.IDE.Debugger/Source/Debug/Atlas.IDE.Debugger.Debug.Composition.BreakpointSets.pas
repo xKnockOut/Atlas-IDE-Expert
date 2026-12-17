@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.BreakpointSets;
-
-// Logik der Haltepunktsätze für das Hosting (#3093): füllt TAtlasBreakpointSetsLogic aus
-// Atlas.IDE.Debugger.Debug.Contract.BreakpointSets mit der Root
-// (Atlas.IDE.Debugger.Debug.BreakpointSets, Atlas.IDE.Debugger.Debug.BreakpointSetFlow) und legt sie in
-// Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic ab.
+﻿/// <summary>Logik der Haltepunktsätze für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Haltepunktsätze für das Hosting (#3093): füllt TAtlasBreakpointSetsLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.BreakpointSets mit der Root
+/// (Atlas.IDE.Debugger.Debug.BreakpointSets, Atlas.IDE.Debugger.Debug.BreakpointSetFlow) und legt sie in
+/// Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.BreakpointSets;
 
 interface
 

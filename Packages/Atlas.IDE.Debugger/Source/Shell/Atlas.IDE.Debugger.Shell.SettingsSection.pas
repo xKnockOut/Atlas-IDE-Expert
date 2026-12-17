@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Shell.SettingsSection;
-
-// Abschnitt „Debuggen“ des Moduls Debugger im Optionsdialog (#1456):
-// Modulschalter, Werte im Hover, Visualisierer (#835), eigene
-// Wertdarstellungen (#854), gezielt hineinspringen (#836), Schrittfilter (#850), nächstes Ereignis (#856),
-// Datenzugriff (#870),
-// Erklärungen (#840, #865), Auswerten (#784), Exceptions (#517, #783), eigener Code (#578) und Werte im
-// Editor (#508). Felder, die mehrere Werte in einer Einstellung sammeln (Arten), liest und schreibt der
-// Abschnitt selbst; Listen in Textfeldern bindet die Seite und der Abschnitt bringt sie beim Speichern in die
-// einheitliche Form.
+﻿/// <summary>Abschnitt „Debuggen“ des Moduls Debugger im Optionsdialog.</summary>
+/// <remarks>
+/// Abschnitt „Debuggen“ des Moduls Debugger im Optionsdialog (#1456):
+/// Modulschalter, Werte im Hover, Visualisierer (#835), eigene
+/// Wertdarstellungen (#854), gezielt hineinspringen (#836), Schrittfilter (#850), nächstes Ereignis (#856),
+/// Datenzugriff (#870),
+/// Erklärungen (#840, #865), Auswerten (#784), Exceptions (#517, #783), eigener Code (#578) und Werte im
+/// Editor (#508). Felder, die mehrere Werte in einer Einstellung sammeln (Arten), liest und schreibt der
+/// Abschnitt selbst; Listen in Textfeldern bindet die Seite und der Abschnitt bringt sie beim Speichern in die
+/// einheitliche Form.</remarks>
+unit Atlas.IDE.Debugger.Shell.SettingsSection;
 
 interface
 
@@ -31,13 +32,23 @@ type
     FBreakOnNextEventExcluded: TEdit;
     FDataBreaksClasses: TEdit;
     FOwnCodeFolders: TEdit;
+    /// <summary>Zeilen der Visualisierer und eigenen Wertdarstellungen (debug.visualizers*,
+    /// debug.displayRules*).</summary>
     procedure BuildVisualizers;
+    /// <summary>Zeilen zu Haltepunkten und Schritten: Prüfung, Regeln, Anker, Sätze, Schrittfilter, Gezielt
+    /// hineinspringen u. a.</summary>
     procedure BuildStepping;
+    /// <summary>Zeilen der übrigen Fenster und Hilfen: Auswerten, Aufrufstapel, Threads, Lecks, Warum hier u.
+    /// a.</summary>
     procedure BuildMore;
+    /// <summary>Zeilen der Logpunkte (debug.logpoints*, debug.logpointPrefix).</summary>
     procedure BuildLogpointRows;
+    /// <summary>Zeilen zu Lauf und Neustart: Konsole, Startverbünde, Speicher, Profiler, Notiz, Erneut
+    /// anhängen.</summary>
     procedure BuildRestartRows;
     /// <summary>Werte beim Halt: Fenster „Variablen“, Vorhersage, Werte ändern, Debug-Hover.</summary>
     procedure BuildStopValues;
+    /// <summary>Zeilen der Exceptions: Leiste, Verlauf, Regeln und „Nur eigener Code“.</summary>
     procedure BuildExceptions;
     /// <summary>Datenmenge als Tabelle (#3024): Schalter, Zeilen je Seite, Cursor bewegen.</summary>
     procedure BuildDataSetTable;
@@ -51,11 +62,17 @@ type
     procedure Close; override;
     /// <summary>Zum Testen: Haken einer Art.</summary>
     function VisualizerKindCheck(AKind: TAtlasVisualizerKind): TCheckBox;
+    /// <summary>Zum Testen: Haken der Schrittfilter-Art AKind.</summary>
     function StepFilterKindCheck(AKind: TStepFilterKind): TCheckBox;
+    /// <summary>Zum Testen: Feld der Namensfelder der Visualisierer.</summary>
     property VisualizerNameFieldsEdit: TEdit read FVisualizerNameFields;
+    /// <summary>Zum Testen: Feld der Muster des Schrittfilters.</summary>
     property StepFilterPatternsEdit: TEdit read FStepFilterPatterns;
+    /// <summary>Zum Testen: Feld der ausgenommenen Klassen von „Beim nächsten Ereignis anhalten“.</summary>
     property BreakOnNextEventExcludedEdit: TEdit read FBreakOnNextEventExcluded;
+    /// <summary>Zum Testen: Feld der Klassen für „Anhalten bei Datenzugriff“.</summary>
     property DataBreaksClassesEdit: TEdit read FDataBreaksClasses;
+    /// <summary>Zum Testen: Feld der Ordner mit eigenem Code.</summary>
     property OwnCodeFoldersEdit: TEdit read FOwnCodeFolders;
   end;
 

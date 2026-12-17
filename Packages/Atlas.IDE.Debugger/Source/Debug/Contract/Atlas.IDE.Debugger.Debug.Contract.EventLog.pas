@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.EventLog;
-
-// Vertrag des Ereignisprotokolls (#580) für das Hosting (#3093): Einträge, Filter, Farben, Sprungziele,
-// IAtlasEventLog (umgesetzt in TAtlasEventLog, Atlas.IDE.Debugger.Debug.EventLog) und die Logik
-// TAtlasDebugEventLogLogic.
+﻿/// <summary>Vertrag des Ereignisprotokolls: Einträge, Filter, Farben, Sprungziele, IAtlasEventLog und Logik.</summary>
+/// <remarks>
+/// Vertrag des Ereignisprotokolls (#580) für das Hosting (#3093): Einträge, Filter, Farben, Sprungziele,
+/// IAtlasEventLog (umgesetzt in TAtlasEventLog, Atlas.IDE.Debugger.Debug.EventLog) und die Logik
+/// TAtlasDebugEventLogLogic.</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 interface
 
@@ -34,6 +35,7 @@ type
     /// <summary>Thread-Kennung als Text; '' ohne.</summary>
     Thread: string;
     Text: string;
+    /// <summary>Eintrag mit der Zeit seit Sitzungsbeginn AElapsedMs, Art, Thread und Text.</summary>
     class function Create(AElapsedMs: Int64; AKind: TAtlasEventKind; const AThread, AText: string): TAtlasEventEntry;
       static;
   end;
@@ -43,6 +45,7 @@ type
     /// <summary>Filtertext wie eingegeben: Wörter oder "/Ausdruck/".</summary>
     Text: string;
     Kinds: TAtlasEventKinds;
+    /// <summary>Filter auf Text AText ('' = jeder) und die Arten AKinds.</summary>
     class function Create(const AText: string; AKinds: TAtlasEventKinds): TAtlasEventFilter; static;
   end;
 
@@ -75,10 +78,15 @@ type
 
   /// <summary>Einträge des Ereignisprotokolls, höchstens Limit; ältere fallen heraus.</summary>
   IAtlasEventLog = interface
+    /// <summary>Lesezugriff für Items.</summary>
     ['{E25A9C47-81F3-4D0B-A6E9-3B7C2D58F104}']
     function GetItem(AIndex: Integer): TAtlasEventEntry;
+    /// <summary>Hängt AEntry an; ist die Höchstzahl erreicht, fällt vorher ein Zehntel der ältesten Einträge
+    /// weg.</summary>
     procedure Add(const AEntry: TAtlasEventEntry);
+    /// <summary>Leert das Protokoll.</summary>
     procedure Clear;
+    /// <summary>Anzahl der Einträge.</summary>
     function Count: Integer;
     /// <summary>Indizes der Einträge, die AFilter erfüllen, in Reihenfolge; alle bei ungültigem Ausdruck.</summary>
     function Filter(const AFilter: TAtlasEventFilter): TArray<Integer>;
@@ -87,6 +95,7 @@ type
     /// <summary>Die letzten AMax Einträge wie in ToText, ohne Zeilenende, älteste zuerst (Debug-Notiz #582).
     /// </summary>
     function LastLines(AMax: Integer): TArray<string>;
+    /// <summary>Eintrag AIndex (ab 0, ältester zuerst).</summary>
     property Items[AIndex: Integer]: TAtlasEventEntry read GetItem; default;
   end;
 

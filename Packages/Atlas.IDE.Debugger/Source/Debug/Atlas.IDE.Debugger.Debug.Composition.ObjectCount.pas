@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.ObjectCount;
-
-// Logik der Objektzählung für das Hosting (#3093): füllt TAtlasDebugObjectCountLogic mit TAtlasObjectCounter und
-// TAtlasObjectCountCompare (Root) und legt sie in TAtlasDebugObjectCountSlot ab.
+﻿/// <summary>Logik der Objektzählung für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Objektzählung für das Hosting (#3093): füllt TAtlasDebugObjectCountLogic mit TAtlasObjectCounter und
+/// TAtlasObjectCountCompare (Root) und legt sie in TAtlasDebugObjectCountSlot ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.ObjectCount;
 
 interface
 

@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.AccessViolation;
-
-// Logik des Bereichs AccessViolation für das Hosting (#3093): füllt TAtlasDebugAccessViolationLogic aus Root und
-// legt sie in TAtlasDebugAccessViolationSlot ab (Atlas.IDE.Debugger.Debug.Hosting.StopsLogic).
+﻿/// <summary>Logik der Zugriffsverletzungen für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs AccessViolation für das Hosting (#3093): füllt TAtlasDebugAccessViolationLogic aus Root und
+/// legt sie in TAtlasDebugAccessViolationSlot ab (Atlas.IDE.Debugger.Debug.Hosting.StopsLogic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.AccessViolation;
 
 interface
 

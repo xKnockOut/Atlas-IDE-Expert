@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Leaks;
-
-// Fenster „Atlas-Lecks“ (#1875) als Vertrag für Logik und Hosting (#3093): Leckbericht einer Sitzung, Stand des
-// letzten Laufs, Zeilen des Fensters, der Befehl des Servers und die Logik TAtlasDebugLeaksLogic. Gerechnet wird in
-// Atlas.IDE.Debugger.Debug.LeakCapture, Atlas.IDE.Debugger.Debug.LeakView und Atlas.IDE.Debugger.Debug.LeakFlow;
-// das Hosting erreicht sie über TAtlasDebugLeaksSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Fenster „Atlas-Lecks“ als Vertrag: Leckbericht, Verlauf, Zeilen, Befehl des Servers und Logik.</summary>
+/// <remarks>
+/// Fenster „Atlas-Lecks“ (#1875) als Vertrag für Logik und Hosting (#3093): Leckbericht einer Sitzung, Stand des
+/// letzten Laufs, Zeilen des Fensters, der Befehl des Servers und die Logik TAtlasDebugLeaksLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.LeakCapture, Atlas.IDE.Debugger.Debug.LeakView und Atlas.IDE.Debugger.Debug.LeakFlow;
+/// das Hosting erreicht sie über TAtlasDebugLeaksSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 interface
 
@@ -29,6 +30,7 @@ type
     /// <summary>Logdatei; '' beim Meldungsfenster.</summary>
     FileName: string;
     Report: TLeakReport;
+    /// <summary>Enthält der Bericht keine Lecks?</summary>
     function IsEmpty: Boolean;
   end;
 
@@ -37,7 +39,9 @@ type
     Names: TArray<string>;
     Counts: TArray<Integer>;
     Known: TArray<string>;
+    /// <summary>Wie oft das Leck AName in früheren Läufen auftrat; 0 ohne.</summary>
     function CountOf(const AName: string): Integer;
+    /// <summary>Hat der Benutzer das Leck AName als bekannt markiert?</summary>
     function IsKnown(const AName: string): Boolean;
     /// <summary>Stelle von AName in ANames ohne Groß-/Kleinschreibung; -1 ohne.</summary>
     class function IndexOfName(const ANames: TArray<string>; const AName: string): Integer; static;

@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.DataSetTable;
-
-// Logik der Datenmenge als Tabelle für das Hosting (#3093): füllt TAtlasDebugDataSetTableLogic mit
-// TAtlasDataSetTable und TAtlasDataSetReader (Root) und legt sie in TAtlasDebugDataSetTableSlot ab.
+﻿/// <summary>Logik der Datenmenge als Tabelle für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Datenmenge als Tabelle für das Hosting (#3093): füllt TAtlasDebugDataSetTableLogic mit
+/// TAtlasDataSetTable und TAtlasDataSetReader (Root) und legt sie in TAtlasDebugDataSetTableSlot ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.DataSetTable;
 
 interface
 

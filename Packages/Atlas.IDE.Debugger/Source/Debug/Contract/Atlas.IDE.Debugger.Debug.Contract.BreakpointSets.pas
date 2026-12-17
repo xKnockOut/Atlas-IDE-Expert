@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
-
-// Haltepunktsätze (#586) als Datentypen für Logik und Hosting (#3093): Eigenschaften, Einträge mit Anker, Sätze,
-// Orte in der IDE, aufgelöste Einträge und die Schritte beim Laden. Rechnen tun
-// Atlas.IDE.Debugger.Debug.BreakpointSets und Atlas.IDE.Debugger.Debug.BreakpointSetFlow; das Hosting erreicht sie
-// über TAtlasBreakpointSetsLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).
+﻿/// <summary>Haltepunktsätze als Datentypen und Logik für das Hosting: Einträge mit Anker, Sätze, Orte und
+/// Ladeschritte.</summary>
+/// <remarks>
+/// Haltepunktsätze (#586) als Datentypen für Logik und Hosting (#3093): Eigenschaften, Einträge mit Anker, Sätze,
+/// Orte in der IDE, aufgelöste Einträge und die Schritte beim Laden. Rechnen tun
+/// Atlas.IDE.Debugger.Debug.BreakpointSets und Atlas.IDE.Debugger.Debug.BreakpointSetFlow; das Hosting erreicht sie
+/// über TAtlasBreakpointSetsLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 interface
 
@@ -56,6 +58,7 @@ type
     /// <summary>0-basiert.</summary>
     Line: Integer;
     Enabled: Boolean;
+    /// <summary>Haltepunkt der IDE in AFileName an ALine, eingeschaltet oder nicht.</summary>
     class function Create(const AFileName: string; ALine: Integer; AEnabled: Boolean): TAtlasBreakpointPlace; static;
   end;
 
@@ -67,6 +70,7 @@ type
     /// <summary>Gefundene Zeile (0-basiert); bei Orphaned die bisherige.</summary>
     Line: Integer;
     Match: TAtlasLineMatch;
+    /// <summary>Wurde der Eintrag im aktuellen Text wiedergefunden?</summary>
     function Found: Boolean;
   end;
 

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.CallStack;
-
-// Rahmen des Aufrufstapels eines angehaltenen Threads (#517) als Datentyp für Logik und Hosting (#3093). Die
-// IDE-Schicht liest sie über IOTAThread (GetCallHeader, GetCallPos); was Atlas aus ihnen ableitet (oberster Rahmen
-// mit Quelltext, Routine aus der Kopfzeile), rechnet Atlas.IDE.Debugger.Debug.CallStack. Das Hosting erreicht diese
-// Logik über TAtlasDebugCallStackLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Rahmen des Aufrufstapels und seine Ansicht als Datentypen und Logik für das Hosting.</summary>
+/// <remarks>
+/// Rahmen des Aufrufstapels eines angehaltenen Threads (#517) als Datentyp für Logik und Hosting (#3093). Die
+/// IDE-Schicht liest sie über IOTAThread (GetCallHeader, GetCallPos); was Atlas aus ihnen ableitet (oberster Rahmen
+/// mit Quelltext, Routine aus der Kopfzeile), rechnet Atlas.IDE.Debugger.Debug.CallStack. Das Hosting erreicht diese
+/// Logik über TAtlasDebugCallStackLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 interface
 
@@ -24,6 +25,8 @@ type
     /// <summary>Eigener Code (#578): Datei im Projekt oder in debug.ownCodeFolders; setzt die IDE-Schicht.
     /// </summary>
     Own: Boolean;
+    /// <summary>Rahmen mit der Kopfzeile der IDE (AHeader) und der Stelle im Quelltext ('' und 0 ohne
+    /// Quelltext).</summary>
     class function Create(const AHeader, AFileName: string; ALine: Integer): TAtlasDebugFrame; static;
     /// <summary>Datei und Zeile bekannt?</summary>
     function HasSource: Boolean;
@@ -102,6 +105,7 @@ type
   TAtlasDebugStackView = record
   public
     Entries: TAtlasDebugStackEntries;
+    /// <summary>Anzahl der Einträge der Ansicht.</summary>
     function Count: Integer;
   end;
 

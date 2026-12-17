@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Logpoint;
-
-// Logpunkte (#583) als Datentypen und Verträge für Logik und Hosting (#3093). Vorlage lesen, Haltepunkt planen und
-// Meldungen zusammenführen rechnet Atlas.IDE.Debugger.Debug.Logpoint; das Hosting erreicht das über
-// TAtlasLogpointLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logpunkte als Datentypen, Verträge und Logik: Vorlage lesen, Haltepunkt planen, Meldungen
+/// zusammenführen.</summary>
+/// <remarks>
+/// Logpunkte (#583) als Datentypen und Verträge für Logik und Hosting (#3093). Vorlage lesen, Haltepunkt planen und
+/// Meldungen zusammenführen rechnet Atlas.IDE.Debugger.Debug.Logpoint; das Hosting erreicht das über
+/// TAtlasLogpointLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Logpoint;
 
 interface
 
@@ -29,7 +31,9 @@ type
     Error: TAtlasLogpointError;
     /// <summary>Stelle des Fehlers (ab 1); 0 ohne Fehler.</summary>
     ErrorPos: Integer;
+    /// <summary>Ist die Vorlage gültig (alle Platzhalter geschlossen)?</summary>
     function Valid: Boolean;
+    /// <summary>Ausdrücke der Platzhalter in der Reihenfolge der Vorlage.</summary>
     function Expressions: TArray<string>;
     /// <summary>Nur Text, keine Formatangabe, genau ein Platzhalter?</summary>
     function SingleRaw: Boolean;

@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Reattach;
-
-// Logik von „Erneut anhängen“ (#2171) für das Hosting (#3093): füllt TAtlasDebugReattachLogic mit
-// Atlas.IDE.Debugger.Debug.Reattach und .ReattachFlow (Root).
+﻿/// <summary>Logik von „Erneut anhängen“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik von „Erneut anhängen“ (#2171) für das Hosting (#3093): füllt TAtlasDebugReattachLogic mit
+/// Atlas.IDE.Debugger.Debug.Reattach und .ReattachFlow (Root).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Reattach;
 
 interface
 
