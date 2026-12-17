@@ -113,6 +113,10 @@ type
     procedure DisabledClearsAndIgnores;
     [Test]
     procedure FindFollowsFrameKeys;
+    [Test]
+    procedure FlowServiceUndoesForHosting;
+    [Test]
+    procedure HistoryServiceKeepsSteps;
   end;
 
 
@@ -541,6 +545,78 @@ begin
   Assert.AreSame(mInner, TAtlasDesignSurfaces.Find(FSurface.Root, 'Frame1.Button1'));
   Assert.IsNull(TAtlasDesignSurfaces.Find(FSurface.Root, 'Frame1.Fehlt'));
   Assert.IsNull(TAtlasDesignSurfaces.Find(nil, 'Frame1'));
+end;
+
+procedure TAtlasDesignerUndoFlowTests.FlowServiceUndoesForHosting;
+var
+  mFlow: IAtlasDesignerUndoFlow;
+  mWidget: TAtlasUndoWidget;
+  mQueued: Integer;
+  mOutcome: TAtlasUndoOutcome;
+begin
+  mFlow := (TAtlasUndoFlowsService.Create as IAtlasUndoFlows).New(UndoTestWords, UndoTestReasons);
+  mQueued := 0;
+  mFlow.OnQueue :=
+    procedure
+    begin
+      Inc(mQueued);
+    end;
+  Assert.IsTrue(Assigned(mFlow.OnQueue));
+  mFlow.MaxSteps := 7;
+  Assert.AreEqual(7, mFlow.MaxSteps);
+  mWidget := TAtlasUndoWidget(FFake.CreateComponent(TAtlasUndoWidget, nil));
+  mWidget.Caption := 'Eins';
+  mFlow.Opened(FSurface);
+  mFlow.Capture;
+  mWidget.Caption := 'Zwei';
+  mFlow.ItemsChanged(FSurface);
+  mFlow.SelectionChanged(FSurface);
+  Assert.AreEqual(2, mQueued, 'Öffnen und Ändern, die Auswahl nicht mehr');
+  mFlow.Capture;
+  Assert.IsTrue(mFlow.CanUndo(FSurface));
+  Assert.IsFalse(mFlow.CanRedo(FSurface));
+  Assert.IsTrue(mFlow.Restore(FSurface, 0, mOutcome));
+  Assert.AreEqual('Eins', mWidget.Caption);
+  Assert.AreEqual(0, Integer(Length(mOutcome.Failures)));
+  Assert.IsTrue(mFlow.CanRedo(FSurface));
+  mFlow.Reset(FSurface);
+  Assert.IsFalse(mFlow.CanUndo(FSurface), 'jetziger Stand ist der Ausgangsstand');
+  Assert.IsFalse(mFlow.CanRedo(FSurface));
+  Assert.AreEqual(1, mFlow.FormCount);
+  mFlow.Closed(FSurface);
+  Assert.AreEqual(0, mFlow.FormCount);
+  mFlow.Enabled := False;
+  Assert.IsFalse(mFlow.Enabled);
+end;
+
+procedure TAtlasDesignerUndoFlowTests.HistoryServiceKeepsSteps;
+var
+  mFlow: IAtlasDesignerUndoFlow;
+  mHistory: IAtlasFormUndoHistory;
+begin
+  mFlow := (TAtlasUndoFlowsService.Create as IAtlasUndoFlows).New(UndoTestWords, UndoTestReasons);
+  Assert.IsFalse(mFlow.Active(FSurface, mHistory), 'noch nichts erfasst');
+  Assert.IsNull(mHistory);
+  mFlow.Opened(FSurface);
+  mFlow.Capture;
+  Assert.IsTrue(mFlow.Active(FSurface, mHistory));
+  Assert.IsFalse(mHistory.Add(mHistory.State(0).Text, 'gleich'), 'gleicher Stand ist kein Schritt');
+  Assert.IsTrue(mHistory.Add('B', 'Schritt B'));
+  Assert.IsTrue(mHistory.Add('C', 'Schritt C'));
+  Assert.AreEqual(3, mHistory.Count);
+  Assert.AreEqual('Schritt C', mHistory.State(2).Caption);
+  Assert.IsTrue(mHistory.CanUndo);
+  mHistory.MoveTo(1, 'B2');
+  Assert.AreEqual(1, mHistory.Index);
+  Assert.AreEqual('B2', mHistory.State(1).Text, 'tatsächlicher Stand gemerkt');
+  Assert.IsTrue(mHistory.CanRedo);
+  mHistory.MoveTo(9, '');
+  Assert.AreEqual(1, mHistory.Index, 'außerhalb bleibt');
+  mHistory.MaxSteps := 1;
+  Assert.AreEqual(TAtlasFormUndoHistory.cMinSteps, mHistory.MaxSteps, 'untere Grenze');
+  mHistory.Clear;
+  Assert.AreEqual(0, mHistory.Count);
+  Assert.IsFalse(mHistory.CanUndo);
 end;
 
 initialization

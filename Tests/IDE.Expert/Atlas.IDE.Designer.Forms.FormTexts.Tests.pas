@@ -34,6 +34,8 @@ type
     procedure ParseChecks;
     [Test]
     procedure FilterMatches;
+    [Test]
+    procedure ServiceChecksForHosting;
   end;
 
 implementation
@@ -198,6 +200,29 @@ begin
   Assert.IsTrue(TAtlasFormTexts.Matches(mEntries[1], 'TBUTTON', False), 'Klasse');
   Assert.IsTrue(TAtlasFormTexts.Matches(mEntries[1], 'caption', False), 'Eigenschaft');
   Assert.IsFalse(TAtlasFormTexts.Matches(mEntries[1], 'Laden', False));
+end;
+
+procedure TAtlasFormTextsTests.ServiceChecksForHosting;
+var
+  mTexts: IAtlasFormTexts;
+  mSynonyms: TArray<TArray<string>>;
+  mResult: TArray<TAtlasTextEntry>;
+begin
+  mTexts := TAtlasFormTextsService.Create;
+  Assert.AreEqual<TAtlasTextChecks>([TAtlasTextCheck.LabelColon], mTexts.ParseChecks('labelcolon; unknown'));
+  mSynonyms := mTexts.ParseSynonyms('Lieferant, Lieferer; Einzel');
+  Assert.AreEqual(1, Integer(Length(mSynonyms)));
+  Assert.IsTrue(mTexts.Excluded('Columns[1].Title.Caption', 'Hint, Columns'));
+  Assert.IsFalse(mTexts.Excluded('Caption', 'Hint, Columns'));
+  mResult := mTexts.Check([Entry('lblA', 'Lieferant'), Entry('lblB', 'Neuer Lieferer')], [TAtlasTextCheck.Variants],
+    mSynonyms);
+  Assert.AreEqual('V', Kinds(mResult[0]));
+  Assert.AreEqual('Lieferant / Lieferer', mResult[0].Findings[0].Detail);
+  mResult := mTexts.Check([Entry('btnSave', '&Speichern'), Entry('btnSearch', '&Suchen'), Entry('btnLoad', '&Laden')],
+    [TAtlasTextCheck.Accelerators], nil);
+  Assert.IsTrue(mTexts.Matches(mResult[0], 'speich', True));
+  Assert.IsFalse(mTexts.Matches(mResult[2], '', True), 'nur mit Hinweisen');
+  Assert.IsTrue(mTexts.Matches(mResult[2], '', False));
 end;
 
 end.

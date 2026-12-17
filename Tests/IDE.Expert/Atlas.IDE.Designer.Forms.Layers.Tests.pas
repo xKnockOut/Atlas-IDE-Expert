@@ -28,6 +28,8 @@ type
     procedure GraphicStaysBelowWindowed;
     [Test]
     procedure ExtremeWithinKind;
+    [Test]
+    procedure ServiceOrdersForHosting;
   end;
 
 implementation
@@ -123,6 +125,26 @@ begin
   Assert.AreEqual('1023', OrderText(TAtlasLayers.Extreme(mItems, 0, True)));
   Assert.AreEqual('0132', OrderText(TAtlasLayers.Extreme(mItems, 3, False)));
   Assert.AreEqual(0, Integer(Length(TAtlasLayers.Extreme(mItems, 3, True))));
+end;
+
+procedure TAtlasLayersTests.ServiceOrdersForHosting;
+var
+  mLayers: IAtlasLayers;
+  mItems: TArray<TAtlasLayerItem>;
+begin
+  mLayers := TAtlasLayersService.Create;
+  mItems := [TAtlasLayerItem.Create('imgLogo', Bounds(10, 10, 200, 60), False),
+    TAtlasLayerItem.Create('lblTitel', Bounds(20, 20, 80, 15), False),
+    TAtlasLayerItem.Create('edtName', Bounds(300, 10, 100, 21), True)];
+  Assert.AreEqual('10', OrderText(mLayers.Stack(mItems, Bounds(25, 25, 1, 1))));
+  Assert.AreEqual('021', OrderText(mLayers.Step(Panels, 2, False)));
+  Assert.AreEqual('102', OrderText(mLayers.Step(Panels, 0, True)));
+  mItems := [TAtlasLayerItem.Create('lbl1', Bounds(0, 0, 10, 10), False),
+    TAtlasLayerItem.Create('lbl2', Bounds(0, 0, 10, 10), False),
+    TAtlasLayerItem.Create('pnl1', Bounds(0, 0, 10, 10), True),
+    TAtlasLayerItem.Create('pnl2', Bounds(0, 0, 10, 10), True)];
+  Assert.AreEqual('1023', OrderText(mLayers.Extreme(mItems, 0, True)));
+  Assert.AreEqual('0132', OrderText(mLayers.Extreme(mItems, 3, False)));
 end;
 
 end.

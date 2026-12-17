@@ -40,6 +40,14 @@ type
     procedure HistoryUndoRedoAndLimit;
     [Test]
     procedure HistoryMoveToKeepsActualText;
+    [Test]
+    procedure ParseHeaderWithIndexOrWithoutName;
+    [Test]
+    procedure PlanSkipsChildrenOfInheritedParent;
+    [Test]
+    procedure PlanAmbiguousRenameRecreates;
+    [Test]
+    procedure DescribesMoveWithoutTop;
   end;
 
 implementation
@@ -356,6 +364,54 @@ begin
   finally
     mHistory.Free;
   end;
+end;
+
+procedure TAtlasDesignerUndoTests.ParseHeaderWithIndexOrWithoutName;
+var
+  mObjects: TArray<TAtlasUndoObject>;
+begin
+  mObjects := TAtlasFormUndo.Parse(Lines(['inherited Form2: TForm2', '  inherited Label1: TLabel [1]',
+    '    Caption = ''A''', '  end', 'end']));
+  Assert.AreEqual(2, Integer(Length(mObjects)));
+  Assert.AreEqual('Label1', mObjects[1].Key, 'Position in eckigen Klammern gehört nicht zum Namen');
+  Assert.AreEqual('''A''', mObjects[1].ValueOf('Caption'));
+  mObjects := TAtlasFormUndo.Parse(Lines(['object TForm1', 'end']));
+  Assert.AreEqual(1, Integer(Length(mObjects)), 'Kopf nur mit Klasse');
+  Assert.AreEqual('', mObjects[0].Name);
+end;
+
+procedure TAtlasDesignerUndoTests.PlanSkipsChildrenOfInheritedParent;
+var
+  mPlan: TAtlasUndoPlan;
+begin
+  // Zurück zu einem Stand mit Frame: Frame und geerbtes Label lassen sich nicht anlegen, das Kind im Frame auch
+  // nicht; gemeldet werden nur die obersten.
+  mPlan := TAtlasFormUndo.Plan(Lines(['inherited Form2: TForm2', 'end']), Lines(['inherited Form2: TForm2',
+    '  inline Frame11: TFrame1', '    inherited Button1: TButton', '    end', '  end',
+    '  inherited Label1: TLabel', '  end', 'end']));
+  Assert.AreEqual(0, Integer(Length(mPlan.Creates)));
+  Assert.AreEqual('Frame11,Label1', string.Join(',', mPlan.Skipped));
+end;
+
+procedure TAtlasDesignerUndoTests.PlanAmbiguousRenameRecreates;
+var
+  mPlan: TAtlasUndoPlan;
+begin
+  // Zwei neue Knöpfe gleichen dem verschwundenen: kein Umbenennen auf Verdacht.
+  mPlan := TAtlasFormUndo.Plan(Lines(['object Form1: TForm1', '  object Button9: TButton', '    Left = 1', '  end',
+    'end']), Lines(['object Form1: TForm1', '  object ButtonA: TButton', '    Left = 1', '  end',
+    '  object ButtonB: TButton', '    Left = 1', '  end', 'end']));
+  Assert.AreEqual(0, Integer(Length(mPlan.Renames)));
+  Assert.AreEqual('Button9', string.Join(',', mPlan.Deletes));
+  Assert.AreEqual(2, Integer(Length(mPlan.Creates)));
+end;
+
+procedure TAtlasDesignerUndoTests.DescribesMoveWithoutTop;
+begin
+  Assert.AreEqual('Button1 moved (8, 0) -> (16, 0)', TAtlasFormUndo.Describe(
+    Lines(['object Form1: TForm1', '  object Button1: TButton', '    Left = 8', '  end', 'end']),
+    Lines(['object Form1: TForm1', '  object Button1: TButton', '    Left = 16', '  end', 'end']), UndoTestWords),
+    'fehlendes Top zählt als 0');
 end;
 
 initialization

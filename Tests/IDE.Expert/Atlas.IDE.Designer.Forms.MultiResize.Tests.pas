@@ -49,6 +49,10 @@ type
     procedure NeighbourOtherGroupStays;
     [Test]
     procedure OppositeAndMode;
+    [Test]
+    procedure NeighbourAboveFollowsTopEdge;
+    [Test]
+    procedure ServiceResizesForHosting;
   end;
 
 implementation
@@ -218,6 +222,39 @@ begin
   Assert.AreEqual(Ord(TAtlasResizeEdge.Corner), Ord(TAtlasMultiResize.Opposite(TAtlasResizeEdge.Corner)));
   Assert.AreEqual(Ord(TAtlasResizeMode.Align), Ord(TAtlasMultiResize.ModeOf('Align')));
   Assert.AreEqual(Ord(TAtlasResizeMode.Delta), Ord(TAtlasMultiResize.ModeOf('x')));
+end;
+
+procedure TAtlasMultiResizeTests.NeighbourAboveFollowsTopEdge;
+var
+  mResult: TAtlasResizeResult;
+begin
+  // Überschrift über der Spalte, oberer Rand nach oben gezogen: sie wandert mit, der Abstand von 8 px bleibt.
+  mResult := TAtlasMultiResize.Apply(FColumn, [TAtlasResizeNeighbour.Create(Rect(20, -20, 100, 2), 0)],
+    Drag(0, TAtlasResizeEdge.Top, Point(0, -4), TAtlasResizeMode.Delta, 0, True));
+  Assert.AreEqual(6, mResult.Items[0].Top);
+  Assert.AreEqual(-24, mResult.Neighbours[0].Top);
+  Assert.AreEqual(-2, mResult.Neighbours[0].Bottom);
+  Assert.AreEqual(20, mResult.Neighbours[0].Left, 'nur senkrecht');
+end;
+
+procedure TAtlasMultiResizeTests.ServiceResizesForHosting;
+var
+  mResize: IAtlasMultiResize;
+  mResult: TAtlasResizeResult;
+begin
+  mResize := TAtlasMultiResizeService.Create;
+  mResult := mResize.Apply(FColumn, [TAtlasResizeNeighbour.Create(Rect(198, 38, 273, 63), 0)],
+    Drag(0, TAtlasResizeEdge.Right, Point(40, 0), TAtlasResizeMode.Delta, 0, True));
+  Assert.AreEqual(230, mResult.Items[1].Right);
+  Assert.AreEqual(238, mResult.Neighbours[0].Left);
+  Assert.AreEqual(3, mResult.Changed);
+  Assert.IsTrue(mResize.Horizontal(TAtlasResizeEdge.Left));
+  Assert.IsFalse(mResize.Horizontal(TAtlasResizeEdge.Top));
+  Assert.IsTrue(mResize.Vertical(TAtlasResizeEdge.Corner));
+  Assert.IsFalse(mResize.Vertical(TAtlasResizeEdge.Right));
+  Assert.AreEqual(Ord(TAtlasResizeEdge.Top), Ord(mResize.Opposite(TAtlasResizeEdge.Bottom)));
+  Assert.AreEqual(Ord(TAtlasResizeMode.Align), Ord(mResize.ModeOf('align')));
+  Assert.AreEqual(Ord(TAtlasResizeMode.Delta), Ord(mResize.ModeOf('')));
 end;
 
 initialization

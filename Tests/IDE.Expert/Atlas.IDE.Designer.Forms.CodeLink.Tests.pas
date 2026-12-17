@@ -28,6 +28,8 @@ type
     procedure HandlerByEnclosingMethod;
     [Test]
     procedure NothingFound;
+    [Test]
+    procedure ServiceLinksForHosting;
   end;
 
 implementation
@@ -150,6 +152,26 @@ procedure TAtlasDesignerLinkTests.NothingFound;
 begin
   Assert.AreEqual(0, Integer(Length(TAtlasDesignerLink.Targets(Items, TArray<string>.Create('mText'), 'Hilfe'))));
   Assert.AreEqual(0, Integer(Length(TAtlasDesignerLink.Targets(nil, TArray<string>.Create('btnOk'), ''))));
+end;
+
+procedure TAtlasDesignerLinkTests.ServiceLinksForHosting;
+var
+  mLink: IAtlasDesignerLink;
+  mChain: TArray<string>;
+  mTargets: TArray<TAtlasDesignerTarget>;
+begin
+  mLink := TAtlasDesignerLinkService.Create;
+  mChain := mLink.ChainAt('  Self.btnOk.Caption := ''x'';', 8);
+  Assert.AreEqual(2, Integer(Length(mChain)));
+  Assert.AreEqual('btnOk', mChain[1]);
+  Assert.AreEqual('btnOkClick', mLink.MethodAt(TArray<string>.Create('procedure TfrmAuftrag.btnOkClick;', 'begin',
+    '  Close;', 'end;'), 2));
+  Assert.AreEqual('', mLink.MethodAt(TArray<string>.Create('procedure Hilfe;', 'begin', 'end;'), 1));
+  mTargets := mLink.Targets(Items, TArray<string>.Create('Self', 'edtRabatt', 'Text'), 'btnOkClick');
+  Assert.AreEqual('edtRabatt', mTargets[0].Component);
+  mTargets := mLink.Targets(Items, TArray<string>.Create('btnOk'), '');
+  Assert.AreEqual(1, Integer(Length(mTargets)));
+  Assert.AreEqual('', mTargets[0].Event);
 end;
 
 initialization

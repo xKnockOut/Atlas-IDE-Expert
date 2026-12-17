@@ -38,16 +38,24 @@ type
     procedure FrameAroundMembers;
     [Test]
     procedure TopLeftLabel;
+    [Test]
+    procedure RestoreReplacesGroups;
+    [Test]
+    procedure RulesServiceForHosting;
+    [Test]
+    procedure StoredGroupsServeHosting;
   end;
 
 implementation
 
 uses
   System.IOUtils,
+  System.SysUtils,
   System.Types,
   Atlas.IDE.Designer.Forms.SelectionSets,
   Atlas.IDE.Designer.Forms.Groups,
-  Atlas.IDE.Designer.Forms.Contract.Groups;
+  Atlas.IDE.Designer.Forms.Contract.Groups,
+  Atlas.IDE.Designer.Forms.Contract.SelectionSets;
 
 const
   cForm = 'C:\Projekt\Main.dfm';
@@ -221,6 +229,74 @@ begin
   Assert.AreEqual(2, TAtlasGroupRules.TopLeft(TArray<TRect>.Create(Rect(50, 20, 90, 33), Rect(80, 10, 120, 23),
     Rect(10, 10, 40, 23))));
   Assert.AreEqual(-1, TAtlasGroupRules.TopLeft(nil));
+end;
+
+procedure TAtlasDesignerGroupsTests.RestoreReplacesGroups;
+var
+  mGroups: TAtlasDesignerGroups;
+begin
+  mGroups := TAtlasDesignerGroups.Create;
+  try
+    mGroups.Add(cForm, 'Alt', ['lblA', 'edtA']);
+    mGroups.Changed := False;
+    mGroups.Restore(cForm, [TAtlasSelectionSet.Create('Neu', ['lblB', 'edtB']),
+      TAtlasSelectionSet.Create('Zwei', ['lblC', 'edtC'])]);
+    Assert.AreEqual(-1, mGroups.IndexOf(cForm, 'edtA'), 'alte Gruppe weg');
+    Assert.AreEqual(2, Integer(Length(mGroups.GroupsOf(cForm))));
+    Assert.AreEqual('Zwei', mGroups.GroupsOf(cForm)[mGroups.IndexOf(cForm, 'lblC')].Name);
+    Assert.IsTrue(mGroups.Changed);
+  finally
+    mGroups.Free;
+  end;
+end;
+
+procedure TAtlasDesignerGroupsTests.RulesServiceForHosting;
+var
+  mRules: IAtlasGroupRules;
+  mFrame: TRect;
+begin
+  mRules := TAtlasGroupRulesService.Create;
+  Assert.AreEqual('Main.dfm', mRules.FormKey(TPath.Combine('projekt', 'Main.dfm'), True));
+  Assert.AreEqual(TPath.Combine(TPath.Combine('lokal', 'Atlas'), TAtlasGroupRules.cLocalFile),
+    mRules.StorePath(cForm, False, 'lokal', 'temp'));
+  Assert.IsTrue(mRules.Touches(['edtA', 'lblA'], ['LBLA']));
+  Assert.IsFalse(mRules.Touches(['edtA'], ['edtB']));
+  Assert.IsTrue(mRules.SecondClick(True, ['edtA'], 'EDTA', 100, 500));
+  Assert.IsFalse(mRules.SecondClick(True, ['edtA'], 'edtA', 501, 500), 'zu spät');
+  mFrame := mRules.Frame([Rect(10, 20, 30, 40)], 2);
+  Assert.AreEqual(8, mFrame.Left);
+  Assert.AreEqual(42, mFrame.Bottom);
+  Assert.AreEqual(1, mRules.TopLeft([Rect(10, 30, 20, 40), Rect(50, 5, 60, 15)]));
+end;
+
+procedure TAtlasDesignerGroupsTests.StoredGroupsServeHosting;
+var
+  mStores: IAtlasGroupStores;
+  mGroups, mLoaded: IAtlasDesignerGroups;
+  mShape, mCopy: TArray<TAtlasGroupShape>;
+begin
+  mStores := TAtlasGroupStoresService.Create;
+  mGroups := mStores.New;
+  Assert.AreEqual(0, mGroups.Add(cForm, 'Zeile', ['lblA', 'edtA', 'btnA']));
+  Assert.AreEqual('lblA', mGroups.Expand(cForm, ['edtA'])[1]);
+  mGroups.ComponentRenamed(cForm, 'lblA', 'lblName');
+  mGroups.ComponentDeleted(cForm, 'btnA');
+  Assert.AreEqual('edtA,lblName', string.Join(',', mGroups.Expand(cForm, ['edtA'])));
+  mShape := [TAtlasGroupShape.Create('lblName', 'TLabel', Bounds(0, 3, 40, 15)),
+    TAtlasGroupShape.Create('edtA', 'TEdit', Bounds(50, 0, 90, 23))];
+  mCopy := [TAtlasGroupShape.Create('lblName2', 'TLabel', Bounds(0, 33, 40, 15)),
+    TAtlasGroupShape.Create('edtA2', 'TEdit', Bounds(50, 30, 90, 23))];
+  Assert.IsTrue(mStores.IsCopy(mShape, mCopy));
+  Assert.AreEqual(1, mGroups.AddCopy(cForm, [mShape], mCopy));
+  mLoaded := mStores.New;
+  Assert.IsTrue(mLoaded.LoadJson(mGroups.ToJson));
+  Assert.AreEqual(1, mLoaded.IndexOf(cForm, 'edtA2'));
+  mLoaded.Restore(cForm, nil);
+  Assert.IsFalse(mLoaded.Ungroup(cForm, 'edtA'), 'nach dem Leeren keine Gruppe');
+  mLoaded.Changed := False;
+  Assert.IsFalse(mLoaded.Changed);
+  Assert.IsTrue(mStores.SameParent(['pnlA', 'pnlA']));
+  Assert.AreEqual('Kunde', mStores.SuggestName(['lblX', 'edtY'], 'Kunde:'));
 end;
 
 end.

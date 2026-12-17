@@ -32,6 +32,10 @@ type
     procedure EventHandlerTypes;
     [Test]
     procedure MemoryJson;
+    [Test]
+    procedure ServicePaintsForHosting;
+    [Test]
+    procedure StoredMemoryServesHosting;
   end;
 
 implementation
@@ -184,6 +188,44 @@ begin
     mLoaded.Free;
     mMemory.Free;
   end;
+end;
+
+procedure TAtlasPropertyPainterTests.ServicePaintsForHosting;
+var
+  mPainter: IAtlasPropertyPainter;
+  mRows: TArray<TAtlasPaintRow>;
+  mSkipped: TArray<string>;
+begin
+  mPainter := TAtlasPropertyPainterService.Create;
+  Assert.AreEqual<TAtlasPaintGroups>([TAtlasPaintGroup.Font, TAtlasPaintGroup.Size], mPainter.ParseGroups('size,font'));
+  mRows := mPainter.Rows(ButtonProps);
+  Assert.AreEqual(RowsText(TAtlasPropertyPainter.Rows(ButtonProps)), RowsText(mRows));
+  Assert.AreEqual('Font.Style,Caption', string.Join(',', mPainter.Chosen(mRows,
+    mPainter.Preselect(mRows, [TAtlasPaintGroup.Font], ['font.style', 'Caption'], True))));
+  Assert.AreEqual('Font.Name,Font.Style,Font.Size', string.Join(',', mPainter.Chosen(mRows,
+    mPainter.Preselect(mRows, [TAtlasPaintGroup.Font], ['Caption'], False))));
+  Assert.AreEqual('Font.Name', string.Join(',', mPainter.Match(ButtonProps, ['Font.Name', 'BevelKind'],
+    [P('Font.Name', 'TFontName')], mSkipped)));
+  Assert.AreEqual('BevelKind', string.Join(',', mSkipped));
+end;
+
+procedure TAtlasPropertyPainterTests.StoredMemoryServesHosting;
+var
+  mMemory, mLoaded: IAtlasPaintMemory;
+  mMemories: IAtlasPaintMemories;
+  mPaths: TArray<string>;
+begin
+  mMemories := TAtlasPaintMemoriesService.Create;
+  mMemory := mMemories.New;
+  mLoaded := mMemories.New;
+  mMemory.Put('TButton', ['Font.Style', 'Width']);
+  Assert.IsTrue(mMemory.TryGet('TBUTTON', mPaths));
+  Assert.AreEqual('Font.Style,Width', string.Join(',', mPaths));
+  Assert.IsTrue(mLoaded.LoadJson(mMemory.ToJson));
+  Assert.IsTrue(mLoaded.TryGet('tbutton', mPaths));
+  Assert.AreEqual('Font.Style,Width', string.Join(',', mPaths));
+  Assert.IsFalse(mLoaded.LoadJson('{"classes": 1}'));
+  Assert.IsFalse(mLoaded.TryGet('TButton', mPaths));
 end;
 
 end.

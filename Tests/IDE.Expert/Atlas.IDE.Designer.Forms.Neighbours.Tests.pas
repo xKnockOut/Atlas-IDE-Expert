@@ -42,6 +42,12 @@ type
     procedure NextContainer;
     [Test]
     procedure NonVisualStayApart;
+    [Test]
+    procedure ContainerItselfLeadsToNextOne;
+    [Test]
+    procedure UnknownStartHasNoNeighbour;
+    [Test]
+    procedure ServiceNavigatesForHosting;
   end;
 
 implementation
@@ -165,6 +171,40 @@ begin
   Assert.AreEqual('dsLager', Go('dsKunden', TAtlasNeighbourDirection.Right));
   Assert.AreEqual('edtNachname', Go('edtVorname', TAtlasNeighbourDirection.Right), 'keine Datenquelle');
   Assert.AreEqual('', Go('dsKunden', TAtlasNeighbourDirection.Down));
+end;
+
+procedure TAtlasNeighboursTests.ContainerItselfLeadsToNextOne;
+begin
+  // Steht der Fokus auf einem Panel des Formulars, gilt es selbst als Ausgangscontainer.
+  Assert.AreEqual('f2', FItems[TAtlasNeighbours.NextContainer(FItems, TAtlasNeighbours.IndexOf(FItems, 'pnlLinks'),
+    True)].Name);
+  Assert.AreEqual(-1, TAtlasNeighbours.NextContainer(FItems, TAtlasNeighbours.IndexOf(FItems, 'pnlLinks'), False),
+    'erster Container');
+end;
+
+procedure TAtlasNeighboursTests.UnknownStartHasNoNeighbour;
+begin
+  Assert.AreEqual(-1, TAtlasNeighbours.Find(FItems, -1, TAtlasNeighbourDirection.Right, True));
+  Assert.AreEqual(-1, TAtlasNeighbours.Find(FItems, Length(FItems), TAtlasNeighbourDirection.Left, True));
+  Assert.AreEqual(-1, TAtlasNeighbours.IndexOf(FItems, 'edtGibtEsNicht'));
+end;
+
+procedure TAtlasNeighboursTests.ServiceNavigatesForHosting;
+var
+  mNeighbours: IAtlasNeighbours;
+  mFrom: Integer;
+begin
+  mNeighbours := TAtlasNeighboursService.Create;
+  mFrom := mNeighbours.IndexOf(FItems, 'edtNachname');
+  Assert.AreEqual(1, mFrom);
+  Assert.AreEqual('edtStrasse', FItems[mNeighbours.Find(FItems, mFrom, TAtlasNeighbourDirection.Down, True)].Name);
+  Assert.AreEqual('edtVorname', FItems[mNeighbours.Find(FItems, mFrom, TAtlasNeighbourDirection.Left, True)].Name);
+  Assert.AreEqual(-1, mNeighbours.Find(FItems, mNeighbours.IndexOf(FItems, 'e2'), TAtlasNeighbourDirection.Right,
+    False));
+  Assert.AreEqual('pnlLinks', FItems[mNeighbours.ParentOf(FItems, mNeighbours.IndexOf(FItems, 'e2'))].Name);
+  Assert.AreEqual('e1', FItems[mNeighbours.FirstChild(FItems, mNeighbours.IndexOf(FItems, 'pnlLinks'))].Name);
+  Assert.AreEqual('f2', FItems[mNeighbours.NextContainer(FItems, mNeighbours.IndexOf(FItems, 'e1'), True)].Name);
+  Assert.AreEqual('e1', FItems[mNeighbours.NextContainer(FItems, mNeighbours.IndexOf(FItems, 'f1'), False)].Name);
 end;
 
 end.

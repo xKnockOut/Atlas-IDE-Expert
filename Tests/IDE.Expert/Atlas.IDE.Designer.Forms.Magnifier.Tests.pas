@@ -42,6 +42,10 @@ type
     procedure EdgesCrossingSource;
     [Test]
     procedure MenuZoomsAndRgb;
+    [Test]
+    procedure ServiceMapsAndZoomsForHosting;
+    [Test]
+    procedure ServiceNamesColorsForHosting;
   end;
 
 implementation
@@ -171,6 +175,39 @@ begin
   Assert.AreEqual(4, mZooms[1]);
   Assert.AreEqual(8, mZooms[2]);
   Assert.AreEqual(Cardinal($123456), TAtlasMagnifier.RgbOf($12, $34, $56));
+end;
+
+procedure TAtlasMagnifierTests.ServiceMapsAndZoomsForHosting;
+var
+  mMagnifier: IAtlasMagnifier;
+  mRect: TRect;
+begin
+  mMagnifier := TAtlasMagnifierService.Create;
+  Assert.AreEqual(100, mMagnifier.ToDesign(150, 144, cDesignPpi));
+  Assert.AreEqual(8, mMagnifier.NormalizeZoom(20));
+  Assert.AreEqual(4, mMagnifier.NextZoom(8, -1));
+  mRect := mMagnifier.SourceRect(Point(100, 100), TSize.Create(240, 180), 4);
+  Assert.AreEqual(70, mRect.Left);
+  Assert.AreEqual(45, mRect.Height);
+  Assert.AreEqual(40, mMagnifier.ToView(80, 70, 4));
+  Assert.IsFalse(mMagnifier.RefreshDue(False, False, 1001, 1000));
+  Assert.IsTrue(mMagnifier.RefreshDue(False, True, 1001, 1000));
+  Assert.IsTrue(mMagnifier.Crosses(Rect(90, 90, 110, 110), Rect(100, 100, 140, 130)));
+  Assert.AreEqual(8, mMagnifier.Zooms[2]);
+end;
+
+procedure TAtlasMagnifierTests.ServiceNamesColorsForHosting;
+var
+  mMagnifier: IAtlasMagnifier;
+  mNames: TArray<string>;
+begin
+  mMagnifier := TAtlasMagnifierService.Create;
+  Assert.AreEqual('#123456', mMagnifier.HexOf(mMagnifier.RgbOf($12, $34, $56)));
+  Assert.AreEqual('clMaroon', mMagnifier.StandardName($800000));
+  mNames := mMagnifier.NamesOf($F0F0F0, [TAtlasNamedColor.Create('clWindow', $FFFFFF),
+    TAtlasNamedColor.Create('clBtnFace', $F0F0F0)]);
+  Assert.AreEqual(1, Integer(Length(mNames)));
+  Assert.AreEqual('clBtnFace', mNames[0]);
 end;
 
 initialization

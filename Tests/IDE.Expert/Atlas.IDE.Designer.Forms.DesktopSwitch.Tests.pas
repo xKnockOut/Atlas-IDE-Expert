@@ -63,6 +63,10 @@ type
     procedure DisplayNameOfStoredLayout;
     [Test]
     procedure IndexOfStoredName;
+    [Test]
+    procedure StoredSwitchServesHosting;
+    [Test]
+    procedure LayoutsServiceForHosting;
   end;
 
 implementation
@@ -377,6 +381,45 @@ begin
   Assert.AreEqual(-1, TAtlasDesktopLayouts.IndexOf(mLayouts, 'Fehlt'));
   Assert.AreEqual(-1, TAtlasDesktopLayouts.IndexOf(mLayouts, ''));
   Assert.AreEqual(-1, TAtlasDesktopLayouts.IndexOf(nil, 'Designer'));
+end;
+
+procedure TAtlasDesktopSwitchTests.StoredSwitchServesHosting;
+var
+  mSwitches: IAtlasDesktopSwitches;
+  mSwitch: IAtlasDesktopSwitch;
+  mCheap: TAtlasDesktopState;
+begin
+  mSwitches := TAtlasDesktopSwitchesService.Create;
+  mSwitch := mSwitches.New;
+  Assert.AreEqual('-', ActionText(mSwitch.Step(Options, State(TAtlasDesktopView.Designer, 0, cClassic))));
+  Assert.AreEqual('laden Designer (Designer)',
+    ActionText(mSwitch.Step(Options, State(TAtlasDesktopView.Designer, 300, cClassic))));
+  Assert.AreEqual(cClassic, mSwitch.Remembered);
+  mSwitch.Reset;
+  Assert.AreEqual('', mSwitch.Remembered, 'nach Reset nichts gemerkt');
+  mCheap := Default(TAtlasDesktopState);
+  mCheap.View := TAtlasDesktopView.Designer;
+  mCheap.Ticks := 1000;
+  Assert.IsFalse(mSwitch.Due(Options, mCheap), 'gerade gewechselt');
+  mCheap.Ticks := 1300;
+  Assert.IsTrue(mSwitch.Due(Options, mCheap));
+  Assert.AreEqual('laden Designer (Designer)',
+    ActionText(mSwitch.Decide(Options, State(TAtlasDesktopView.Designer, 1300, cDefault))));
+  Assert.AreEqual(cDefault, mSwitch.Remembered);
+end;
+
+procedure TAtlasDesktopSwitchTests.LayoutsServiceForHosting;
+var
+  mLayouts: IAtlasDesktopLayouts;
+  mUsable: TArray<string>;
+begin
+  mLayouts := TAtlasDesktopLayoutsService.Create;
+  mUsable := mLayouts.Usable(TArray<string>.Create('<kein>', 'Debug-Layout', ''));
+  Assert.AreEqual(1, Integer(Length(mUsable)));
+  Assert.AreEqual('Debug-Layout', mUsable[0]);
+  Assert.AreEqual('Standard-Layout', mLayouts.DisplayName(TArray<string>.Create('Debug-Layout', 'Standard-Layout'),
+    'Default Layout'));
+  Assert.AreEqual('', mLayouts.DisplayName(TArray<string>.Create('Debug-Layout'), 'Fehlt'));
 end;
 
 initialization

@@ -35,6 +35,12 @@ type
     procedure NotScaledKeepsLayout;
     [Test]
     procedure WordWrapIsNotChecked;
+    [Test]
+    procedure FormTooWideForScreen;
+    [Test]
+    procedure MultiLineTextKeepsLines;
+    [Test]
+    procedure ServiceScalesForHosting;
   end;
 
 implementation
@@ -241,6 +247,53 @@ begin
   mTexts[0].WordWrap := True;
   mView := TAtlasFormScale.View([Node('lbl', -1, 8, 8, 50, 40)], mTexts, Setup(96, 300, 200), FixedWidth());
   Assert.IsFalse(Has(mView.Findings, 0, TAtlasLayoutProblem.Clipped, mFinding));
+end;
+
+procedure TAtlasFormScaleTests.FormTooWideForScreen;
+var
+  mSetup: TAtlasScaleSetup;
+  mView: TAtlasScaleView;
+  mFinding: TAtlasLayoutFinding;
+begin
+  mSetup := Setup(96, 1400, 400);
+  mSetup.Frame := TSize.Create(16, 39);
+  mSetup.Screen := TSize.Create(1366, 768);
+  mView := TAtlasFormScale.View([], [], mSetup, FixedWidth());
+  Assert.AreEqual(1350, mView.Usable.cx, 'ohne Rahmen');
+  Assert.IsTrue(Has(mView.Findings, -1, TAtlasLayoutProblem.ScreenWidth, mFinding));
+  Assert.AreEqual(50, mFinding.Amount);
+  Assert.IsFalse(Has(mView.Findings, -1, TAtlasLayoutProblem.ScreenHeight, mFinding));
+end;
+
+procedure TAtlasFormScaleTests.MultiLineTextKeepsLines;
+var
+  mView: TAtlasScaleView;
+  mFinding: TAtlasLayoutFinding;
+begin
+  // Die breiteste Zeile zählt: „Nummer“ (36 px) passt in 40 px, der ganze Text in einer Zeile nicht.
+  mView := TAtlasFormScale.View([Node('lbl', -1, 8, 8, 40, 30)], [Text('Kunde'#10'Nummer', 0)], Setup(96, 300, 200),
+    FixedWidth());
+  Assert.AreEqual('Kunde'#10'Nummer', mView.Texts[0]);
+  Assert.IsFalse(Has(mView.Findings, 0, TAtlasLayoutProblem.Clipped, mFinding));
+end;
+
+procedure TAtlasFormScaleTests.ServiceScalesForHosting;
+var
+  mScale: IAtlasFormScale;
+  mView: TAtlasScaleView;
+  mFinding: TAtlasLayoutFinding;
+  mLevels: TArray<Integer>;
+begin
+  mScale := TAtlasFormScaleService.Create;
+  Assert.AreEqual(113, mScale.Value(75, 96, 144));
+  Assert.AreEqual(94, mScale.Value(75, 120, 150));
+  mLevels := mScale.ParseLevels('100, 125 %; 30');
+  Assert.AreEqual(2, Integer(Length(mLevels)));
+  Assert.AreEqual(125, mLevels[1]);
+  mView := mScale.View([Node('lbl', -1, 8, 8, 56, 13)], [Text('Speichern', 0)], Setup(144, 300, 200), FixedWidth());
+  Assert.IsTrue(Has(mView.Findings, 0, TAtlasLayoutProblem.Clipped, mFinding));
+  Assert.AreEqual(6, mFinding.Amount);
+  Assert.AreEqual(450, mView.Client.cx);
 end;
 
 initialization

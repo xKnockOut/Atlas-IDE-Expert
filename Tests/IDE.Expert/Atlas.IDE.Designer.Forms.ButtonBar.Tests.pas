@@ -32,6 +32,12 @@ type
     procedure CommonHeight;
     [Test]
     procedure HandlerCloses;
+    [Test]
+    procedure OtherLastWhenHelpLeads;
+    [Test]
+    procedure UnnamedButtonIsOther;
+    [Test]
+    procedure ServiceArrangesForHosting;
   end;
 
 implementation
@@ -169,6 +175,44 @@ begin
   Assert.IsTrue(TAtlasButtonBar.HandlerCloses(cSource, 'BTNAPPLYCLICK'));
   Assert.IsFalse(TAtlasButtonBar.HandlerCloses(cSource, 'Fehlt'));
   Assert.IsFalse(TAtlasButtonBar.HandlerCloses(cSource, ''));
+end;
+
+procedure TAtlasButtonBarTests.OtherLastWhenHelpLeads;
+var
+  mOrder: TArray<Integer>;
+begin
+  // Steht Hilfe vorn, kommen weitere Knöpfe ans Ende statt vor die Hilfe.
+  mOrder := TAtlasButtonBar.Order([TAtlasButtonRole.Other, TAtlasButtonRole.Ok, TAtlasButtonRole.Help], 'help,ok');
+  Assert.AreEqual(2, mOrder[0]);
+  Assert.AreEqual(1, mOrder[1]);
+  Assert.AreEqual(0, mOrder[2]);
+end;
+
+procedure TAtlasButtonBarTests.UnnamedButtonIsOther;
+begin
+  Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Other, TAtlasButtonBar.RoleOf('', '', 0, cTerms));
+end;
+
+procedure TAtlasButtonBarTests.ServiceArrangesForHosting;
+var
+  mBar: IAtlasButtonBar;
+  mRects: TArray<TRect>;
+begin
+  mBar := TAtlasButtonBarService.Create;
+  Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Cancel, mBar.RoleOf('Button2', '&Abbrechen', 0, cTerms));
+  Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Ok, mBar.RoleOf('btnX', 'X', TAtlasButtonBar.cMrOk, ''));
+  Assert.AreEqual('cancel', mBar.RoleName(TAtlasButtonRole.Cancel));
+  Assert.AreEqual('other', TAtlasButtonBar.RoleName(TAtlasButtonRole.Other));
+  Assert.AreEqual<TAtlasButtonBarPosition>(TAtlasButtonBarPosition.BottomLeft, mBar.PositionOf('bottomleft'));
+  Assert.AreEqual(1, mBar.Order([TAtlasButtonRole.Cancel, TAtlasButtonRole.Ok], TAtlasButtonBar.cDefaultOrder)[0]);
+  mRects := mBar.Layout(2, TSize.Create(75, 25), TAtlasButtonBarPosition.BottomLeft, Rect(0, 0, 400, 300), 8, 8);
+  Assert.AreEqual(91, mRects[1].Left);
+  Assert.AreEqual<TAtlasButtonAnchors>([TAtlasButtonAnchor.Left, TAtlasButtonAnchor.Bottom],
+    mBar.AnchorsOf(TAtlasButtonBarPosition.BottomLeft));
+  Assert.AreEqual(23, mBar.CommonHeight([23, 23, 30]));
+  Assert.IsTrue(mBar.HandlerCloses('implementation' + #13#10 + 'procedure TForm1.btnOkClick(Sender: TObject);' +
+    #13#10 + 'begin' + #13#10 +
+    '  Close;' + #13#10 + 'end;', 'btnOkClick'));
 end;
 
 end.

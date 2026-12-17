@@ -37,6 +37,12 @@ type
     procedure UnknownSelection;
     [Test]
     procedure CycleDoesNotHang;
+    [Test]
+    procedure SignatureListsEveryBinding;
+    [Test]
+    procedure SignatureFollowsModel;
+    [Test]
+    procedure ServiceTrailsForHosting;
   end;
 
 implementation
@@ -301,6 +307,55 @@ begin
   mTrail := TAtlasDataBindings.Trail(mObjects, 'frmA', 'edtA');
   Assert.AreEqual(3, mTrail.Size);
   Assert.IsTrue(mTrail.Crumbs[High(mTrail.Crumbs)].Selected);
+end;
+
+procedure TAtlasDataBindingsTests.SignatureListsEveryBinding;
+var
+  mObject: TAtlasBindingObject;
+begin
+  mObject := Default(TAtlasBindingObject);
+  mObject.Module := 'frmKunden';
+  mObject.Name := 'cdsKunden';
+  mObject.ClassName := 'TClientDataSet';
+  mObject.Connection := 'con';
+  mObject.SQLConnection := 'sql';
+  mObject.DataSet := 'qry';
+  mObject.ProviderName := 'dsp';
+  mObject.MasterSource := 'dsMaster';
+  mObject.DataSource := 'ds';
+  mObject.ListSource := 'dsList';
+  mObject.DataField := 'NAME';
+  mObject.ListField := 'TEXT';
+  mObject.KeyField := 'ID';
+  mObject.Fields := ['ID', 'NAME'];
+  // Jede Verknüpfung steht an ihrer Stelle: ändert sich eine, ändert sich die Signatur.
+  Assert.AreEqual('|frmKunden.cdsKunden:TClientDataSet=con,sql,qry,dsp,dsMaster,ds,dsList,NAME,TEXT,ID,ID;NAME',
+    TAtlasDataBindings.Signature([mObject]));
+  Assert.AreEqual('', TAtlasDataBindings.Signature(nil));
+end;
+
+procedure TAtlasDataBindingsTests.SignatureFollowsModel;
+var
+  mBefore: string;
+  mObjects: TArray<TAtlasBindingObject>;
+begin
+  mBefore := TAtlasDataBindings.Signature(All);
+  Assert.AreEqual(mBefore, TAtlasDataBindings.Signature(All), 'gleiches Modell, gleiche Signatur');
+  mObjects := All;
+  mObjects[0].DataField := 'KUNDE_VORNAME';
+  Assert.AreNotEqual(mBefore, TAtlasDataBindings.Signature(mObjects));
+end;
+
+procedure TAtlasDataBindingsTests.ServiceTrailsForHosting;
+var
+  mBindings: IAtlasDataBindings;
+  mTrail: TAtlasBindingTrail;
+begin
+  mBindings := TAtlasDataBindingsService.Create;
+  mTrail := mBindings.Trail(All, 'frmKunden', 'edtName');
+  Assert.AreEqual('SQLConnection1 > qryKunden > dspKunden > cdsKunden > dsKunden > edtName', Heads(mTrail));
+  Assert.AreEqual(11, mTrail.Size);
+  Assert.AreEqual(TAtlasDataBindings.Signature(All), mBindings.Signature(All));
 end;
 
 initialization

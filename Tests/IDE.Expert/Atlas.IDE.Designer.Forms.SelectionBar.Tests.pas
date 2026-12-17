@@ -71,6 +71,14 @@ type
     procedure HistoryKeepsMaxSteps;
     [Test]
     procedure HistoryIgnoresEmptyStep;
+    [Test]
+    procedure GroupsSeparateItems;
+    [Test]
+    procedure ItemsServiceForHosting;
+    [Test]
+    procedure BarServiceCombinesValues;
+    [Test]
+    procedure BarServicePlacesAndTimes;
   end;
 
 implementation
@@ -408,6 +416,70 @@ begin
   mHistory := Default(TAtlasBarHistory);
   mHistory.Push(StepOf('Unit1.dfm', 0));
   Assert.AreEqual(0, Integer(Length(mHistory.Steps)));
+end;
+
+procedure TAtlasSelectionBarTests.GroupsSeparateItems;
+begin
+  Assert.AreEqual(0, TAtlasSelectionBar.GroupOf(TAtlasBarItem.Italic), 'Schrift');
+  Assert.AreEqual(2, TAtlasSelectionBar.GroupOf(TAtlasBarItem.SameHeight), 'Anker und Größe');
+  Assert.AreEqual(4, TAtlasSelectionBar.GroupOf(TAtlasBarItem.FitText));
+end;
+
+procedure TAtlasSelectionBarTests.ItemsServiceForHosting;
+var
+  mItems: IAtlasBarItems;
+begin
+  mItems := TAtlasBarItemsService.Create;
+  Assert.AreEqual('Font.Style', mItems.PathOf(TAtlasBarItem.Italic));
+  Assert.AreEqual('TAlignment', mItems.PropTypeOf(TAtlasBarItem.AlignRight));
+  Assert.AreEqual('fsItalic', mItems.ElementOf(TAtlasBarItem.Italic));
+  Assert.AreEqual('W=', mItems.TextOf(TAtlasBarItem.SameWidth));
+  Assert.AreEqual<TAtlasBarState>(TAtlasBarState.Off,
+    mItems.StateOf(TAtlasBarItem.Italic, Props(['[fsBold]', '[]'])));
+  Assert.AreEqual('akLeft', mItems.HintArgument(TAtlasBarItem.AnchorLeft, 'Edit1'));
+  Assert.AreEqual('Edit1', mItems.HintArgument(TAtlasBarItem.SameWidth, 'Edit1'));
+end;
+
+procedure TAtlasSelectionBarTests.BarServiceCombinesValues;
+var
+  mBar: IAtlasSelectionBar;
+  mValue: TAtlasBarValue;
+  mItems: TArray<TAtlasBarItem>;
+begin
+  mBar := TAtlasSelectionBarService.Create;
+  mItems := mBar.ParseItems('italic, nichts, bold');
+  Assert.AreEqual(2, Integer(Length(mItems)));
+  Assert.AreEqual<TAtlasBarItem>(TAtlasBarItem.Bold, mItems[1]);
+  Assert.AreEqual(1, mBar.GroupOf(TAtlasBarItem.Visible));
+  mValue := mBar.Combine(Props(['12', '-', '12']));
+  Assert.AreEqual('12', mValue.Value);
+  Assert.IsTrue(mValue.Partial);
+  Assert.IsTrue(mBar.SetHas('[akLeft,akTop]', 'AKTOP'));
+  Assert.IsFalse(mBar.SetHas('[akLeft]', 'akTop'));
+  Assert.AreEqual('[akLeft]', mBar.SetWith('[akLeft,akTop]', 'akTop', False));
+  Assert.IsTrue(mBar.Target(TAtlasBarState.Mixed));
+  Assert.IsFalse(mBar.Target(TAtlasBarState.On));
+  Assert.AreEqual(11, mBar.NextFontSize(10, 1));
+end;
+
+procedure TAtlasSelectionBarTests.BarServicePlacesAndTimes;
+var
+  mBar: IAtlasSelectionBar;
+  mSize, mUsed: Integer;
+  mColors: TArray<Integer>;
+begin
+  mBar := TAtlasSelectionBarService.Create;
+  Assert.AreEqual(72, mBar.Place(Rect(100, 100, 300, 200), TSize.Create(150, 24), Rect(0, 0, 800, 600), 4).Top);
+  Assert.IsTrue(mBar.IsShortcut('shortcut'));
+  Assert.IsFalse(mBar.Due(True, True, False, 5000, 0, 100), 'Tastenkürzel ohne Anforderung');
+  Assert.IsTrue(mBar.Due(True, False, False, 1100, 1000, 100));
+  Assert.IsTrue(mBar.TryFontSize('14', mSize));
+  Assert.AreEqual(14, mSize);
+  Assert.IsFalse(mBar.TryFontSize('-3', mSize));
+  mColors := mBar.ColorChoices(TArray<Integer>.Create(7), TArray<Integer>.Create(1, 7), mUsed);
+  Assert.AreEqual(1, mUsed);
+  Assert.AreEqual(7, mColors[0], 'Benutzte zuerst');
+  Assert.AreEqual(1, mColors[1]);
 end;
 
 initialization

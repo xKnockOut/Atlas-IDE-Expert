@@ -76,6 +76,10 @@ type
     [Test]
     [Category('Benchmark')]
     procedure PatchOfManyComponentsStaysSmall;
+    [Test]
+    procedure ServiceBuildsTreeForHosting;
+    [Test]
+    procedure ServiceHidesAndModelsForHosting;
   end;
 
 implementation
@@ -681,6 +685,52 @@ begin
   mOld := nil;
   mNew := nil;
   mPatch := Default(TAtlasStructurePatch);
+end;
+
+procedure TAtlasStructureTests.ServiceBuildsTreeForHosting;
+var
+  mStructure: IAtlasStructure;
+  mNodes: TArray<TAtlasStructureNode>;
+  mPoint: TPoint;
+  mPatch: TAtlasStructurePatch;
+begin
+  mStructure := TAtlasStructureService.Create;
+  mNodes := mStructure.Nodes(FixtureItems, 'MainForm', False, 'combo');
+  Assert.AreEqual(1, mNodes[0].Count);
+  Assert.AreEqual('SchemaCombo', mNodes[1].Name);
+  mNodes := mStructure.Nodes(FixtureItems, 'MainForm', True, '');
+  Assert.AreEqual(4, mNodes[NodeOf(mNodes, 'kind:data')].Count, 'nach Art gruppiert');
+  mPoint := mStructure.FreePosition([Point(8, 264), Point(44, 264)], TSize.Create(400, 300));
+  Assert.AreEqual(80, mPoint.X);
+  Assert.AreEqual(264, mPoint.Y);
+  mPatch := mStructure.PatchOf(Rows('A0 B1 C0'), Rows('A0 B1 X1 C0'));
+  Assert.IsFalse(mPatch.Rebuild);
+  Assert.AreEqual('0,1,-1,2', TRecordText.Ints(mPatch.OldIndex));
+end;
+
+procedure TAtlasStructureTests.ServiceHidesAndModelsForHosting;
+var
+  mHide: IAtlasStructureHide;
+  mModel: IAtlasStructureModel;
+  mItems: TArray<TAtlasStructureItem>;
+  mPoint: TPoint;
+begin
+  mHide := TAtlasStructureHideService.Create;
+  Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.Forget,
+    mHide.Step(HideState(False, True, True, False, True)));
+  Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.Execute,
+    mHide.Step(HideState(True, False, True, False, True)));
+  mModel := TAtlasStructureModelService.Create;
+  mItems := FixtureItems;
+  Assert.AreEqual(TAtlasStructureModel.Signature(mItems, 'Form1'), mModel.Signature(mItems, 'Form1'));
+  Assert.AreNotEqual(mModel.Signature(mItems, 'Form1'), mModel.Signature(mItems, 'Form2'));
+  Assert.AreEqual('Frame1.Button1', mModel.QualifiedName('Button1', 'Frame1', True));
+  Assert.AreEqual('Button1', mModel.QualifiedName('Button1', 'Frame1', False));
+  Assert.AreEqual(Integer(Length(TAtlasStructureModel.Occupied(mItems))), Integer(Length(mModel.Occupied(mItems))));
+  Assert.AreEqual($00300078, mModel.DesignInfoOf(Point(120, 48)));
+  mPoint := mModel.PositionOf($00300078);
+  Assert.AreEqual(120, mPoint.X);
+  Assert.AreEqual(48, mPoint.Y);
 end;
 
 initialization

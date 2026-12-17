@@ -58,6 +58,10 @@ type
     procedure SortPlanWithUndo;
     [Test]
     procedure SortPlanUnchanged;
+    [Test]
+    procedure ServiceMarksForHosting;
+    [Test]
+    procedure ServiceGroupsForHosting;
   end;
 
   [TestFixture]
@@ -70,6 +74,8 @@ type
     procedure SecondClickIgnored;
     [Test]
     procedure RestoreGivesOldState;
+    [Test]
+    procedure StoredClicksServeHosting;
   end;
 
 implementation
@@ -603,6 +609,76 @@ begin
   mPlan := TAtlasTabMarks.SortPlan(mStops, False);
   Assert.AreEqual(0, mPlan.Changed);
   Assert.AreEqual(0, Integer(Length(mPlan.Apply)));
+end;
+
+procedure TAtlasTabOrderTests.ServiceMarksForHosting;
+var
+  mMarks: IAtlasTabMarks;
+  mStops: TArray<TAtlasTabStop>;
+  mShown: TArray<TAtlasTabMark>;
+  mFrames: TArray<Integer>;
+  mPlan: TAtlasTabSortPlan;
+begin
+  mMarks := TAtlasTabMarksService.Create;
+  mStops := [Stop('Edit1', 'Form1', 1, Rect(10, 10, 100, 30)), Stop('Edit2', 'Form1', 0, Rect(10, 40, 100, 60))];
+  mStops[1].Shown := False;
+  mShown := mMarks.Marks(mStops, False, False, nil, Point(5, 7), NotPicked);
+  Assert.AreEqual(1, Integer(Length(mShown)));
+  Assert.AreEqual('Edit1', mShown[0].Name);
+  Assert.AreEqual('1', mShown[0].Text);
+  Assert.AreEqual(105, mShown[0].Anchor.X);
+  Assert.AreEqual(17, mShown[0].Anchor.Y);
+  mStops[1].Shown := True;
+  mPlan := mMarks.SortPlan(mStops, False);
+  Assert.AreEqual(2, mPlan.Changed);
+  Assert.AreEqual('Edit2', mPlan.Undo[0].Name);
+  mStops := [Stop('Panel1', 'Form1', 0, Rect(0, 0, 200, 100)), Stop('Edit1', 'Panel1', 0, Rect(10, 10, 100, 30))];
+  mFrames := mMarks.Frames(mStops, TArray<Integer>.Create(0, -1));
+  Assert.AreEqual(1, Integer(Length(mFrames)));
+  Assert.AreEqual(0, mFrames[0]);
+end;
+
+procedure TAtlasTabOrderTests.ServiceGroupsForHosting;
+var
+  mOrder: IAtlasTabOrder;
+  mStops: TArray<TAtlasTabStop>;
+  mGroups: TArray<Integer>;
+begin
+  mOrder := TAtlasTabOrderService.Create;
+  mStops := NestedStops;
+  mGroups := mOrder.Groups(mStops, 3);
+  Assert.AreEqual(Integer(Length(mStops)), Integer(Length(mGroups)));
+  Assert.AreEqual(mGroups[6], TAtlasTabOrder.GroupOf(mStops, mGroups, 7), 'edPlz trägt die Farbe von pnlOrt');
+  Assert.AreEqual(-1, TAtlasTabOrder.GroupOf(mStops, mGroups, 0), 'oberste Ebene ohne Gruppe');
+  Assert.AreNotEqual(mGroups[4], mGroups[5], 'grpAdresse und grpKontakt nebeneinander');
+end;
+
+procedure TAtlasTabClicksTests.StoredClicksServeHosting;
+var
+  mStates: IAtlasTabClickStates;
+  mClicks: IAtlasTabClicks;
+  mList: TArray<TAtlasTabAssignment>;
+begin
+  mStates := TAtlasTabClickStatesService.Create;
+  mClicks := mStates.New;
+  Assert.IsFalse(mClicks.Active);
+  mClicks.Start(TArray<TAtlasTabStop>.Create(
+    Stop('c', '', 2, TRect.Empty),
+    Stop('a', '', 0, TRect.Empty),
+    Stop('b', '', 1, TRect.Empty)));
+  Assert.IsTrue(mClicks.Active);
+  Assert.AreEqual(0, mClicks.Next('c', ''));
+  Assert.AreEqual(-1, mClicks.Next('C', ''), 'schon vergeben');
+  Assert.IsTrue(mClicks.Clicked('c'));
+  Assert.IsFalse(mClicks.Clicked('a'));
+  Assert.AreEqual(1, mClicks.Count);
+  mList := mClicks.Restore;
+  Assert.AreEqual(3, Integer(Length(mList)));
+  Assert.AreEqual('c', mList[2].Name);
+  Assert.AreEqual(2, mList[2].Order);
+  mClicks.Reset;
+  Assert.IsFalse(mClicks.Active);
+  Assert.AreEqual(0, mClicks.Count);
 end;
 
 initialization

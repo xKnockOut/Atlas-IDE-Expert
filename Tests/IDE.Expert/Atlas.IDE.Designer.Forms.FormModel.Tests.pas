@@ -24,6 +24,10 @@ type
     procedure ContinuedStringIsOneValue;
     [Test]
     procedure StringValues;
+    [Test]
+    procedure InlineFrameIsAnObject;
+    [Test]
+    procedure ServiceParsesForHosting;
   end;
 
 implementation
@@ -136,6 +140,38 @@ begin
   Assert.AreEqual('', mText);
   Assert.IsFalse(TAtlasFormModel.StringValue('clRed', mText));
   Assert.IsFalse(TAtlasFormModel.StringValue('''offen', mText));
+end;
+
+procedure TAtlasFormModelTests.InlineFrameIsAnObject;
+var
+  mObjects: TArray<TAtlasFormObject>;
+  mValue: string;
+begin
+  mObjects := TAtlasFormModel.Parse(
+    'object Form1: TForm1' + #13#10 +
+    '  inline fraAdresse: TfraAdresse [1]' + #13#10 +
+    '    Left = 4' + #13#10 +
+    '  end' + #13#10 +
+    'end' + #13#10);
+  Assert.AreEqual(2, Integer(Length(mObjects)));
+  Assert.AreEqual('fraAdresse', mObjects[1].Name);
+  Assert.AreEqual('TfraAdresse', mObjects[1].TypeName);
+  Assert.AreEqual('Form1', mObjects[1].OwnerName);
+  Assert.AreEqual(1, mObjects[1].Depth);
+  Assert.IsTrue(mObjects[1].ValueOf('Left', mValue));
+  Assert.AreEqual('4', mValue);
+end;
+
+procedure TAtlasFormModelTests.ServiceParsesForHosting;
+var
+  mModel: IAtlasFormModel;
+  mObjects: TArray<TAtlasFormObject>;
+begin
+  mModel := TAtlasFormModelService.Create;
+  mObjects := mModel.Parse(cForm);
+  Assert.AreEqual(5, Integer(Length(mObjects)));
+  Assert.AreEqual(2, mModel.IndexOf(mObjects, 'edtName'));
+  Assert.AreEqual(-1, mModel.IndexOf(mObjects, 'gibtEsNicht'));
 end;
 
 end.

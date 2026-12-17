@@ -38,6 +38,10 @@ type
     procedure BetweenInside;
     [Test]
     procedure CaptionTexts;
+    [Test]
+    procedure BetweenOverlappingRows;
+    [Test]
+    procedure ServiceMeasuresForHosting;
   end;
 
 implementation
@@ -249,6 +253,50 @@ begin
   mLine.Same := TAtlasMeasurePlace.Above;
   Assert.AreEqual('8 px wie oben', TAtlasMeasure.Caption(mLine, ['', 'wie oben', 'wie unten', 'wie links',
     'wie rechts']));
+end;
+
+procedure TAtlasMeasureTests.BetweenOverlappingRows;
+var
+  mLines: TArray<TAtlasMeasureLine>;
+begin
+  // Ziel rechts daneben, senkrecht überlappend: die Linie liegt mitten im gemeinsamen Streifen (15..30).
+  mLines := TAtlasMeasure.Between(Bounds(10, 10, 50, 20), Bounds(100, 15, 40, 20), 'edtNeben');
+  Assert.AreEqual(1, Integer(Length(mLines)));
+  Assert.AreEqual(Ord(TAtlasMeasureSide.Right), Ord(mLines[0].Side));
+  Assert.AreEqual(40, mLines[0].Distance);
+  Assert.AreEqual(60, mLines[0].FromPoint.X);
+  Assert.AreEqual(22, mLines[0].FromPoint.Y);
+  Assert.AreEqual(100, mLines[0].ToPoint.X);
+  Assert.AreEqual('edtNeben', mLines[0].Target);
+end;
+
+procedure TAtlasMeasureTests.ServiceMeasuresForHosting;
+var
+  mMeasure: IAtlasMeasure;
+  mLines: TArray<TAtlasMeasureLine>;
+  mLine: TAtlasMeasureLine;
+  mInner: TRect;
+  mSize: TAtlasMeasureSize;
+begin
+  mMeasure := TAtlasMeasureService.Create;
+  mInner := mMeasure.Inner(Rect(0, 0, 300, 200), 4, 6, 8, 10);
+  Assert.AreEqual(4, mInner.Left);
+  Assert.AreEqual(6, mInner.Top);
+  Assert.AreEqual(292, mInner.Right);
+  Assert.AreEqual(190, mInner.Bottom);
+  mLines := mMeasure.Lines(Bounds(20, 30, 100, 20), nil, mInner);
+  Assert.AreEqual(4, Integer(Length(mLines)));
+  Assert.IsTrue(LineOf(mLines, TAtlasMeasureSide.Left, mLine));
+  Assert.AreEqual(16, mLine.Distance);
+  mSize := mMeasure.Size(Bounds(10, 10, 75, 25), [Item('btnA', 100, 10, 80, 25), Item('btnB', 200, 10, 75, 30)]);
+  Assert.AreEqual(75, mSize.Width);
+  Assert.AreEqual(25, mSize.Height);
+  mLines := mMeasure.Between(Bounds(10, 10, 50, 20), Bounds(100, 60, 40, 20), 'edtOther');
+  Assert.IsTrue(LineOf(mLines, TAtlasMeasureSide.Bottom, mLine));
+  Assert.AreEqual(30, mLine.Distance);
+  Assert.AreEqual('edtOther', mLine.Target);
+  mLine.Same := TAtlasMeasurePlace.Above;
+  Assert.AreEqual('30 px wie oben', mMeasure.Caption(mLine, ['', 'wie oben', 'wie unten', 'wie links', 'wie rechts']));
 end;
 
 initialization

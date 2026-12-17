@@ -43,6 +43,10 @@ type
     [Test]
     [Category('Benchmark')]
     procedure LargeFormRowsStayLinear;
+    [Test]
+    procedure HandlerRangeWithBlankLine;
+    [Test]
+    procedure ServiceMapsEventsForHosting;
   end;
 
 implementation
@@ -330,6 +334,46 @@ begin
   mRows := nil;
   mHeaders := nil;
   mItems := nil;
+end;
+
+procedure TAtlasEventMapTests.HandlerRangeWithBlankLine;
+var
+  mDecl, mFirst, mLast: Integer;
+begin
+  // Zeilen ab 0: Deklaration in der Klasse, Rumpf samt der folgenden Leerzeile (davor steht schon eine).
+  Assert.IsTrue(TAtlasEventMap.HandlerRange(cUnit, 'TfrmKunden', 'btnOkClick', mDecl, mFirst, mLast));
+  Assert.AreEqual(9, mDecl);
+  Assert.AreEqual(25, mFirst);
+  Assert.AreEqual(30, mLast);
+  Assert.IsFalse(TAtlasEventMap.HandlerRange(cUnit, 'TfrmKunden', 'GibtEsNicht', mDecl, mFirst, mLast));
+  Assert.AreEqual(-1, mDecl);
+end;
+
+procedure TAtlasEventMapTests.ServiceMapsEventsForHosting;
+var
+  mMap: IAtlasEventMap;
+  mRows, mSorted: TArray<TAtlasEventRow>;
+  mHeaders: TArray<string>;
+  mItems: TArray<Integer>;
+  mDecl, mFirst, mLast: Integer;
+begin
+  mMap := TAtlasEventMapService.Create;
+  mRows := mMap.Rows(TAtlasFormModel.Parse(cDfm), mMap.Handlers(cUnit, 'TfrmKunden'));
+  Assert.AreEqual(6, Integer(Length(mRows)));
+  Assert.AreEqual(1, Integer(Length(mMap.Filter(mRows, '', 'OnClick', False))));
+  Assert.AreEqual(1, Integer(Length(mMap.Filter(mRows, 'edt', 'OnExit', True))));
+  mSorted := mMap.Sorted(mRows, TAtlasEventGroup.Handler);
+  Assert.AreEqual('btnOk', mSorted[0].Component);
+  Assert.AreEqual('actOk', mSorted[1].Component);
+  Assert.AreEqual('btnOkClick', mMap.GroupKey(mSorted[0], TAtlasEventGroup.Handler));
+  Assert.AreEqual('OnClick', mMap.GroupKey(mSorted[0], TAtlasEventGroup.Event));
+  Assert.AreEqual('OnChange', mMap.Events(mRows)[0]);
+  mItems := mMap.Layout(mSorted, TAtlasEventGroup.Handler, '-', mHeaders);
+  Assert.AreEqual('btnOkClick (2)', mHeaders[0]);
+  Assert.AreEqual(Integer(Length(mSorted) + Length(mHeaders)), Integer(Length(mItems)));
+  Assert.IsTrue(mMap.HandlerRange(cUnit, 'TfrmKunden', 'edtNameChange', mDecl, mFirst, mLast));
+  Assert.AreEqual(10, mDecl);
+  Assert.AreEqual(31, mFirst);
 end;
 
 initialization
