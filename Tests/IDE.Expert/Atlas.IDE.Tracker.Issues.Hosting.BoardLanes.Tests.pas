@@ -23,6 +23,9 @@ type
     procedure LanesFollowBoardThenAlphabet;
     [Test]
     procedure OrphansTopOrHidden;
+    /// <summary>Weiterer Wert ohne Anzeigenamen: die Zeile heißt nach der Kennung und sortiert danach.</summary>
+    [Test]
+    procedure ExtraLaneWithoutNameUsesId;
     /// <summary>Mit Filter nur Zeilen mit sichtbaren Karten.</summary>
     [Test]
     procedure FilteredDropsEmptyLanes;
@@ -113,6 +116,18 @@ begin
   Assert.AreEqual(3, TAtlasBoardLanes.LaneOf(mLanes, mSnapshot.Cards[1]));
   Assert.AreEqual(4, TAtlasBoardLanes.LaneOf(mLanes, mSnapshot.Cards[2]));
   Assert.AreEqual(2, TAtlasBoardLanes.LaneOf(mLanes, mSnapshot.Cards[4]));
+end;
+
+procedure TAtlasBoardLanesTests.ExtraLaneWithoutNameUsesId;
+var
+  mSnapshot: TAtlasBoardSnapshot;
+  mLanes: TArray<TAtlasBoardLane>;
+begin
+  mSnapshot := Sample;
+  mSnapshot.Cards[3] := NewCard('ATL-4', 'In Progress', '', 'beate');
+  mLanes := TAtlasBoardLanes.Build(mSnapshot, AllCards(mSnapshot), False);
+  Assert.AreEqual('Bähring, Marco;Kollege 3;Albers, Eva;beate;Zander, Udo;-;', LaneNames(mLanes));
+  Assert.AreEqual(3, TAtlasBoardLanes.LaneOf(mLanes, mSnapshot.Cards[3]));
 end;
 
 procedure TAtlasBoardLanesTests.OrphansTopOrHidden;
