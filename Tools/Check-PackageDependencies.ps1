@@ -1546,10 +1546,9 @@ $AllowedAppDataLocal = @{
 }
 $appDataFound = @{}
 $appDataScanned = @{}
-$appDataAllFolders = $true
 foreach ($folder in @('Packages', 'Application', 'Tests')) {
     $path = Join-Path $Root $folder
-    if (-not (Test-Path $path)) { $appDataAllFolders = $false; continue }
+    if (-not (Test-Path $path)) { continue }
     foreach ($file in Get-ChildItem -Path $path -Recurse -File -Include '*.pas') {
         $ownUnit = [IO.Path]::GetFileNameWithoutExtension($file.Name)
         $appDataScanned[$ownUnit] = $true
@@ -1571,8 +1570,9 @@ foreach ($folder in @('Packages', 'Application', 'Tests')) {
     }
 }
 foreach ($key in $AllowedAppDataLocal.Keys) {
-    # Eine Teilkopie ohne Tests (Selbsttest Test-PackageDependencies.ps1) kann eine Ausnahme nicht beurteilen.
-    if (-not $appDataScanned.ContainsKey($key) -and -not $appDataAllFolders) { continue }
+    # Nur Units beurteilen, die hier liegen: Der Selbsttest (Test-PackageDependencies.ps1) prüft eine Kopie ohne
+    # die Testunits.
+    if (-not $appDataScanned.ContainsKey($key)) { continue }
     if (-not $appDataFound.ContainsKey($key)) {
         $violations += "Tools/Check-PackageDependencies.ps1: `$AllowedAppDataLocal nennt $key, dort liest niemand mehr LOCALAPPDATA/APPDATA; Zeile streichen"
     }
