@@ -1,21 +1,23 @@
-﻿unit Atlas.Common.Testing.Branches;
-
-// Zweigziele für die Zweigabdeckung (#2617): Wo beginnt jede Seite einer Verzweigung? Aus dem Syntaxbaum einer
-// Unit bestimmt Collect für if, case, while und repeat je Verzweigung den Kopf (die Zeile mit dem Schlüsselwort)
-// und die Ziele ihrer Seiten, jeweils die erste Anweisung der Seite:
-//   - if: dann-Zweig und else-Zweig. Ohne else steht die Anweisung hinter dem if für „sonst“, aber nur, wenn
-//     der dann-Zweig immer endet (Exit, Break, Continue, Halt, Abort, raise): Nur dann beweist ein Durchlauf
-//     dieser Anweisung, dass die Bedingung einmal falsch war. Sonst läuft sie in beiden Fällen und bleibt weg.
-//   - case: je Zweig die erste Anweisung, dazu der else-Zweig. „Kein Zweig getroffen“ lässt sich ohne else nicht
-//     an einer Zeile ablesen und fehlt.
-//   - while: der Rumpf. Das Ende der Schleife läuft in jedem Fall und fehlt.
-//   - repeat: der Rumpf, der immer mindestens einmal läuft; kein Ziel ist eindeutig (Exclusive = False).
-// Aus einem Zeilenbericht lässt sich eine Seite nur ablesen, wenn ihre Zeile nur Code dieser Seite enthält.
-// Exclusive sagt das: Die Zeile ist nicht die des Kopfes, keine andere Seite derselben Verzweigung beginnt dort,
-// und alle Anweisungen, die in der Zeile beginnen, liegen innerhalb der Seite. Steht ein Ziel mit seiner
-// Verzweigung in einer Zeile (if A then Exit;), bleibt es unausgewertet, statt falsch zu melden.
-// Zeilen und Zeichen zählen ab 0 wie im Syntaxbaum. Der Baum enthält auch Anweisungen in {$IFDEF}-Zweigen, die
-// nicht übersetzt werden; deren Zeilen haben im Bericht keinen Code und bleiben dadurch ohne Marke.
+﻿/// <summary>Bestimmt aus dem Syntaxbaum einer Unit die Seiten jeder Verzweigung (if, case, while, repeat) mit ihren
+/// Zielzeilen für die Zweigabdeckung.</summary>
+/// <remarks>
+/// Zweigziele für die Zweigabdeckung (#2617): Wo beginnt jede Seite einer Verzweigung? Aus dem Syntaxbaum einer
+/// Unit bestimmt Collect für if, case, while und repeat je Verzweigung den Kopf (die Zeile mit dem Schlüsselwort)
+/// und die Ziele ihrer Seiten, jeweils die erste Anweisung der Seite:
+///   - if: dann-Zweig und else-Zweig. Ohne else steht die Anweisung hinter dem if für „sonst“, aber nur, wenn
+///     der dann-Zweig immer endet (Exit, Break, Continue, Halt, Abort, raise): Nur dann beweist ein Durchlauf
+///     dieser Anweisung, dass die Bedingung einmal falsch war. Sonst läuft sie in beiden Fällen und bleibt weg.
+///   - case: je Zweig die erste Anweisung, dazu der else-Zweig. „Kein Zweig getroffen“ lässt sich ohne else nicht
+///     an einer Zeile ablesen und fehlt.
+///   - while: der Rumpf. Das Ende der Schleife läuft in jedem Fall und fehlt.
+///   - repeat: der Rumpf, der immer mindestens einmal läuft; kein Ziel ist eindeutig (Exclusive = False).
+/// Aus einem Zeilenbericht lässt sich eine Seite nur ablesen, wenn ihre Zeile nur Code dieser Seite enthält.
+/// Exclusive sagt das: Die Zeile ist nicht die des Kopfes, keine andere Seite derselben Verzweigung beginnt dort,
+/// und alle Anweisungen, die in der Zeile beginnen, liegen innerhalb der Seite. Steht ein Ziel mit seiner
+/// Verzweigung in einer Zeile (if A then Exit;), bleibt es unausgewertet, statt falsch zu melden.
+/// Zeilen und Zeichen zählen ab 0 wie im Syntaxbaum. Der Baum enthält auch Anweisungen in {$IFDEF}-Zweigen, die
+/// nicht übersetzt werden; deren Zeilen haben im Bericht keinen Code und bleiben dadurch ohne Marke.</remarks>
+unit Atlas.Common.Testing.Branches;
 
 interface
 

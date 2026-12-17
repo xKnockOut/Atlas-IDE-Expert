@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Testing.AffectedTests.Units;
-
-// Testunits zu Units (#4053): Statt einer Änderung laut Versionsverwaltung nennt der Aufrufer Units (Name oder
-// Pfad); betroffen sind die Testunits, die eine davon direkt oder über uses einbinden. Grundlage ist der Uses-Graph
-// wie bei get_unit_dependencies; das Ergebnis geht durch dieselbe Ausgabe wie die betroffenen Tests einer Änderung
-// (Atlas.Common.Testing.AffectedTests.Report), je Testunit ein Eintrag mit dem Weg als Grund.
+﻿/// <summary>Bestimmt die Testunits, die genannte Units direkt oder über uses einbinden, für betroffene Tests ohne
+/// Versionsverwaltung.</summary>
+/// <remarks>
+/// Testunits zu Units (#4053): Statt einer Änderung laut Versionsverwaltung nennt der Aufrufer Units (Name oder
+/// Pfad); betroffen sind die Testunits, die eine davon direkt oder über uses einbinden. Grundlage ist der Uses-Graph
+/// wie bei get_unit_dependencies; das Ergebnis geht durch dieselbe Ausgabe wie die betroffenen Tests einer Änderung
+/// (Atlas.Common.Testing.AffectedTests.Report), je Testunit ein Eintrag mit dem Weg als Grund.</remarks>
+unit Atlas.Common.Testing.AffectedTests.Units;
 
 interface
 

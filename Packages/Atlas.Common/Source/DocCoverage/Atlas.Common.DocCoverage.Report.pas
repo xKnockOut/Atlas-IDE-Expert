@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.DocCoverage.Report;
-
-// Bericht zur Doku-Abdeckung (#2428) für get_doc_coverage und --doc-coverage.
-//
-// Markdown: Überschrift mit Abdeckung gesamt, Tabelle je Ordner (bei nur einem Ordner je Unit), darunter die
-// Lücken nach Verwendungen mit Ort Datei:Zeile und „… N weitere“ über das Limit hinaus.
-//
-// JSON (Format 1, Zeilen ab 1; visibility published, public, protected oder all, kind auch unit für den Unit-Kopf):
-//   {"format": 1, "visibility": "public", "total": 3398, "documented": 2412, "percent": 71.0,
-//    "folders": [{"name": "Index", "total": 120, "documented": 106, "percent": 88.3}],
-//    "units": [{"name": "Atlas.Common.Index.Contract", …}],
-//    "gapCount": 986,
-//    "gaps": [{"name": "TIndexSymbol.QualifiedName", "kind": "method", "signature": "function QualifiedName: string",
-//              "file": "Index/Atlas.Common.Index.Contract.pas", "line": 88, "references": 142}]}
+﻿/// <summary>Gibt das Ergebnis der Doku-Abdeckung als Markdown-Bericht oder als JSON für get_doc_coverage und
+/// --doc-coverage aus.</summary>
+/// <remarks>
+/// Bericht zur Doku-Abdeckung (#2428) für get_doc_coverage und --doc-coverage.
+///
+/// Markdown: Überschrift mit Abdeckung gesamt, Tabelle je Ordner (bei nur einem Ordner je Unit), darunter die
+/// Lücken nach Verwendungen mit Ort Datei:Zeile und „… N weitere“ über das Limit hinaus.
+///
+/// JSON (Format 1, Zeilen ab 1; visibility published, public, protected oder all, kind auch unit für den Unit-Kopf):
+///   {"format": 1, "visibility": "public", "total": 3398, "documented": 2412, "percent": 71.0,
+///    "folders": [{"name": "Index", "total": 120, "documented": 106, "percent": 88.3}],
+///    "units": [{"name": "Atlas.Common.Index.Contract", …}],
+///    "gapCount": 986,
+///    "gaps": [{"name": "TIndexSymbol.QualifiedName", "kind": "method", "signature": "function QualifiedName: string",
+///              "file": "Index/Atlas.Common.Index.Contract.pas", "line": 88, "references": 142}]}</remarks>
+unit Atlas.Common.DocCoverage.Report;
 
 interface
 

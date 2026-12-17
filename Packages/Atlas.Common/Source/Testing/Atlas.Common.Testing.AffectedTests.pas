@@ -1,39 +1,41 @@
-﻿unit Atlas.Common.Testing.AffectedTests;
-
-// Betroffene Tests einer Änderung (#1353): aus dem Unterschied zur Basis
-// (Git oder SVN, geänderte Zeilen aus Atlas.Common.History.ChangedFiles) die
-// geänderten Symbole bestimmen, ihre Auswirkungen verfolgen (#1120) und die
-// DUnitX-Testmethoden ausgeben, die dabei erreicht werden.
-//
-// Geänderte Zeilen → Symbole (Map):
-// - Zählen nur Zeilen mit Code; Leerzeilen und reine Kommentare nicht. Eine
-//   Stelle, an der nur Zeilen entfernt wurden (TChangedLines.Gaps), zählt für
-//   das Symbol, das die Zeilen davor und danach umschließt; liegen sie in
-//   verschiedenen Symbolen (z. B. eine ganze Routine entfernt), für die Unit.
-// - In einer Routine mit Rumpf (auch im Kopf der Umsetzung): die Routine.
-//   Sonst das innerste Symbol der Unit (Methodenkopf in der Klasse, Feld,
-//   Typ, Konstante), auch im interface-Teil.
-// - Außerhalb jedes Symbols (uses, initialization, finalization): die ganze
-//   Unit. Sie wird über uses verfolgt: Testunits, die sie über bis zu
-//   Tiefe Ebenen verwenden, mit allen ihren Tests.
-// - .dfm/.fmx: die Formularklasse in der gleichnamigen Unit. .inc: die
-//   Stelle des {$I} in den einbindenden Units. Geänderte Dateien des
-//   Testprogramms (.dpr, .dproj): alle Tests. Andere Dateien (Doku,
-//   Projektdateien anderer Projekte, Units außerhalb der Projekte) zählen
-//   nicht und stehen unter Skipped.
-// - Kann eine Datei nicht zugeordnet werden (Formularklasse fehlt), sind alle
-//   Tests nötig: All mit Grund.
-//
-// Verfolgung: TImpactAnalysis.AnalyzeEach je geändertem Symbol bis zur Tiefe;
-// Tests auf jeder Ebene zählen, geänderte Testmethoden selbst (Ebene 0) immer.
-// Jeder Test trägt seine Gründe: die geänderte Stelle und den Weg bis zum
-// Test, erschlossene Wege (#1119) gekennzeichnet.
-//
-// Ausgabe: Unit.Fixture.Methode, sortiert (ohne Groß-/Kleinschreibung, bei
-// Gleichstand ordinal). Sind mehr als FixturePercent Prozent der Tests einer
-// Fixture betroffen, steht die ganze Fixture (Unit.Fixture) da. Formate text,
-// json (run passt in run_tests.tests) und dunitx (fertiges --run:… für die
-// Test-exe).
+﻿/// <summary>Bestimmt aus dem Unterschied zur Basis in Git oder SVN die geänderten Symbole und die DUnitX-Testmethoden,
+/// die ihre Auswirkungen erreichen.</summary>
+/// <remarks>
+/// Betroffene Tests einer Änderung (#1353): aus dem Unterschied zur Basis
+/// (Git oder SVN, geänderte Zeilen aus Atlas.Common.History.ChangedFiles) die
+/// geänderten Symbole bestimmen, ihre Auswirkungen verfolgen (#1120) und die
+/// DUnitX-Testmethoden ausgeben, die dabei erreicht werden.
+///
+/// Geänderte Zeilen → Symbole (Map):
+/// - Zählen nur Zeilen mit Code; Leerzeilen und reine Kommentare nicht. Eine
+///   Stelle, an der nur Zeilen entfernt wurden (TChangedLines.Gaps), zählt für
+///   das Symbol, das die Zeilen davor und danach umschließt; liegen sie in
+///   verschiedenen Symbolen (z. B. eine ganze Routine entfernt), für die Unit.
+/// - In einer Routine mit Rumpf (auch im Kopf der Umsetzung): die Routine.
+///   Sonst das innerste Symbol der Unit (Methodenkopf in der Klasse, Feld,
+///   Typ, Konstante), auch im interface-Teil.
+/// - Außerhalb jedes Symbols (uses, initialization, finalization): die ganze
+///   Unit. Sie wird über uses verfolgt: Testunits, die sie über bis zu
+///   Tiefe Ebenen verwenden, mit allen ihren Tests.
+/// - .dfm/.fmx: die Formularklasse in der gleichnamigen Unit. .inc: die
+///   Stelle des {$I} in den einbindenden Units. Geänderte Dateien des
+///   Testprogramms (.dpr, .dproj): alle Tests. Andere Dateien (Doku,
+///   Projektdateien anderer Projekte, Units außerhalb der Projekte) zählen
+///   nicht und stehen unter Skipped.
+/// - Kann eine Datei nicht zugeordnet werden (Formularklasse fehlt), sind alle
+///   Tests nötig: All mit Grund.
+///
+/// Verfolgung: TImpactAnalysis.AnalyzeEach je geändertem Symbol bis zur Tiefe;
+/// Tests auf jeder Ebene zählen, geänderte Testmethoden selbst (Ebene 0) immer.
+/// Jeder Test trägt seine Gründe: die geänderte Stelle und den Weg bis zum
+/// Test, erschlossene Wege (#1119) gekennzeichnet.
+///
+/// Ausgabe: Unit.Fixture.Methode, sortiert (ohne Groß-/Kleinschreibung, bei
+/// Gleichstand ordinal). Sind mehr als FixturePercent Prozent der Tests einer
+/// Fixture betroffen, steht die ganze Fixture (Unit.Fixture) da. Formate text,
+/// json (run passt in run_tests.tests) und dunitx (fertiges --run:… für die
+/// Test-exe).</remarks>
+unit Atlas.Common.Testing.AffectedTests;
 
 interface
 
