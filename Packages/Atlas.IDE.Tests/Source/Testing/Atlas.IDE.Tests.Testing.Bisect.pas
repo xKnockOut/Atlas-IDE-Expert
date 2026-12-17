@@ -1,22 +1,25 @@
-﻿unit Atlas.IDE.Tests.Testing.Bisect;
-
-// Verursacher eines reihenfolgeabhängigen Fehlschlags finden (#2400), ohne VCL, Windows und Open Tools API, auch
-// unter FPC prüfbar: Ein Test ist allein grün, im Gesamtlauf rot, weil ein Test davor Zustand hinterlässt (Unit-
-// Variable, Singleton, Datei). Die Suche halbiert die Menge der Vorgänger:
-// - DUnitX führt jede Teilmenge in derselben festen Reihenfolge aus (Fixtures nach Namen, Tests in der Reihenfolge der
-//   Deklaration); die Reihenfolge muss darum nicht erzwungen werden. Jeder Lauf nennt eine Menge von Vorgängern und
-//   den Zieltest; nur dessen Ergebnis zählt (rot oder nicht).
-// - Vorprüfung: Der Zieltest allein muss grün sein (sonst kein Reihenfolgeproblem: FailsAlone) und mit allen Vorgängern
-//   rot (sonst NotReproducible). War die Reihenfolge im Bericht nicht die des Laufs, kommen einmal die Tests nach dem
-//   Zieltest hinzu (Widened).
-// - Halbieren: Ist die erste Hälfte mit dem Zieltest rot, bleibt sie, sonst gilt die zweite als Hälfte des einzelnen
-//   Verursachers, ohne sie zu laufen (ein Lauf je Stufe, bei 2 000 Vorgängern 11). Die Gegenprobe des einen
-//   übrigen Tests bestätigt es (Culprit).
-// - Fällt die Gegenprobe grün aus, wirken mehrere Tests zusammen: die vollständige Suche nach der kleinsten Gruppe
-//   (Atlas.IDE.Tests.Testing.BisectGroup), mit allen bisherigen Ergebnissen.
-// - Wiederholung je Schritt (1 bis cMaxRepeats): Ein Schritt ist rot, sobald ein Lauf rot war; so findet die Suche
-//   auch einen Verursacher, der nur manchmal wirkt.
-// Der Aufrufer fragt NextNames, führt den Lauf aus und meldet das Ergebnis mit Report.
+﻿/// <summary>Verursacher eines reihenfolgeabhängigen Fehlschlags durch Halbieren der Vorgänger finden, ohne VCL und
+/// Windows.</summary>
+/// <remarks>
+/// Verursacher eines reihenfolgeabhängigen Fehlschlags finden (#2400), ohne VCL, Windows und Open Tools API, auch
+/// unter FPC prüfbar: Ein Test ist allein grün, im Gesamtlauf rot, weil ein Test davor Zustand hinterlässt (Unit-
+/// Variable, Singleton, Datei). Die Suche halbiert die Menge der Vorgänger:
+/// - DUnitX führt jede Teilmenge in derselben festen Reihenfolge aus (Fixtures nach Namen, Tests in der Reihenfolge der
+///   Deklaration); die Reihenfolge muss darum nicht erzwungen werden. Jeder Lauf nennt eine Menge von Vorgängern und
+///   den Zieltest; nur dessen Ergebnis zählt (rot oder nicht).
+/// - Vorprüfung: Der Zieltest allein muss grün sein (sonst kein Reihenfolgeproblem: FailsAlone) und mit allen
+/// Vorgängern
+///   rot (sonst NotReproducible). War die Reihenfolge im Bericht nicht die des Laufs, kommen einmal die Tests nach dem
+///   Zieltest hinzu (Widened).
+/// - Halbieren: Ist die erste Hälfte mit dem Zieltest rot, bleibt sie, sonst gilt die zweite als Hälfte des einzelnen
+///   Verursachers, ohne sie zu laufen (ein Lauf je Stufe, bei 2 000 Vorgängern 11). Die Gegenprobe des einen
+///   übrigen Tests bestätigt es (Culprit).
+/// - Fällt die Gegenprobe grün aus, wirken mehrere Tests zusammen: die vollständige Suche nach der kleinsten Gruppe
+///   (Atlas.IDE.Tests.Testing.BisectGroup), mit allen bisherigen Ergebnissen.
+/// - Wiederholung je Schritt (1 bis cMaxRepeats): Ein Schritt ist rot, sobald ein Lauf rot war; so findet die Suche
+///   auch einen Verursacher, der nur manchmal wirkt.
+/// Der Aufrufer fragt NextNames, führt den Lauf aus und meldet das Ergebnis mit Report.</remarks>
+unit Atlas.IDE.Tests.Testing.Bisect;
 
 interface
 
@@ -72,13 +75,25 @@ type
     FResults: TDictionary<string, Boolean>;
     /// <summary>Die vollständige Suche nach der kleinsten Gruppe, sobald sie nötig ist.</summary>
     FGroup: TAtlasBisectGroup;
+    /// <summary>Suche mit dem Ausgang AOutcome beenden.</summary>
     procedure Finish(AOutcome: TAtlasBisectOutcome);
+    /// <summary>Schritt AStep mit den Tests ANames als nächsten Lauf merken.</summary>
     procedure Remember(AStep: TAtlasBisectStep; const ANames: TArray<string>);
+    /// <summary>Ergebnis ARed des letzten Laufs nach dem aktuellen Schritt auswerten.</summary>
     procedure Conclude(ARed: Boolean);
+    /// <summary>Ergebnis des Laufs „Zieltest allein“: rot heißt, er scheitert auch allein; sonst alle Vorgänger
+    /// mitlaufen lassen.</summary>
     procedure ConcludeAlone(ARed: Boolean);
+    /// <summary>Ergebnis des Laufs mit allen Vorgängern: rot startet das Halbieren, grün beendet die Suche ohne
+    /// Verursacher.</summary>
     procedure ConcludeEverything(ARed: Boolean);
+    /// <summary>Ergebnis eines Laufs mit einer Hälfte: rot behält sie, grün die andere; dann weiter
+    /// halbieren.</summary>
     procedure ConcludeNarrow(ARed: Boolean);
+    /// <summary>Ergebnis der Gegenprobe: rot bestätigt die Verursacher, sonst folgt die Suche nach einer
+    /// Gruppe.</summary>
     procedure ConcludeVerify(ARed: Boolean);
+    /// <summary>Ergebnis eines Laufs der Gruppensuche melden und die Suche fortsetzen.</summary>
     procedure ConcludeSearch(ARed: Boolean);
     /// <summary>Nach dem roten Lauf mit allen Kandidaten: halbieren; bei einem Kandidaten gleich der Verursacher.
     /// </summary>
@@ -97,8 +112,11 @@ type
     procedure Report(ATargetFailed: Boolean);
     /// <summary>Suche abbrechen; sie lässt nichts zurück.</summary>
     procedure Cancel;
+    /// <summary>Ist die Suche beendet?</summary>
     function Finished: Boolean;
+    /// <summary>Voller Name des Zieltests.</summary>
     property Target: string read FTarget;
+    /// <summary>Ausgang der Suche; gilt, sobald Finished.</summary>
     property Outcome: TAtlasBisectOutcome read FOutcome;
     /// <summary>Verursacher bzw. gefundene Gruppe, in der Reihenfolge der Läufe; leer ohne.</summary>
     property Culprits: TArray<string> read FCulprits;

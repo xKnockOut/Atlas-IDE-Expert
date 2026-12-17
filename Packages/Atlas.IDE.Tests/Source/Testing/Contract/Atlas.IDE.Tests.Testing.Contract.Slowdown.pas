@@ -1,7 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.Slowdown;
-
-// Langsamer gewordene Tests (#2398): Datentypen, die Berechnung (Slowdown), Verlauf (Flaky), Fenster, Testlinse und die
-// Liste „Langsamste Tests“ teilen.
+﻿/// <summary>Langsamer gewordene Tests: Datentypen für Berechnung, Verlauf, Fenster, Testlinse und „Langsamste
+/// Tests“.</summary>
+/// <remarks>
+/// Langsamer gewordene Tests (#2398): Datentypen, die Berechnung (Slowdown), Verlauf (Flaky), Fenster, Testlinse und
+/// die
+/// Liste „Langsamste Tests“ teilen.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.Slowdown;
 
 interface
 

@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.Affected;
-
-// Befehl „Betroffene Tests ausführen“ (#1353, Atlas.RunAffectedTests):
-// Der Server (atlas/affectedTests) vergleicht den Arbeitsbereich des aktiven
-// Projekts mit der Basis (Git: Merge-Base mit main, SVN: BASE; nicht
-// eingecheckte Änderungen zählen mit), bestimmt die geänderten Routinen und
-// nennt die DUnitX-Tests, die sie erreichen. Die Meldungsansicht zeigt sie mit
-// Grund; dann laufen genau diese über den Testläufer (#69). Sind alle Tests
-// nötig (Projektdatei geändert, Analyse unvollständig), laufen alle.
-// Die Anfrage geht in einen eigenen Thread; nur die jüngste kommt an.
-// tests.affectedBeforeCommit: Atlas legt für das Repository des Testprojekts
-// den Git-Hook pre-commit an (Atlas.IDE.Tests.Testing.AffectedHook) bzw. entfernt ihn,
-// wenn die Einstellung aus ist. git läuft dabei im Arbeiter-Thread.
-// Determine (#1775, Tests beim Speichern): betroffene Tests nur gespeicherter
-// Dateien seit dem letzten Commit im selben Arbeiter-Thread ermitteln.
-// Haken statt Imports: Testläufer und Serverpfad kommen über Install.
+﻿/// <summary>Befehl „Betroffene Tests ausführen“: Der Server nennt die Tests der geänderten Routinen, die dann
+/// laufen.</summary>
+/// <remarks>
+/// Befehl „Betroffene Tests ausführen“ (#1353, Atlas.RunAffectedTests):
+/// Der Server (atlas/affectedTests) vergleicht den Arbeitsbereich des aktiven
+/// Projekts mit der Basis (Git: Merge-Base mit main, SVN: BASE; nicht
+/// eingecheckte Änderungen zählen mit), bestimmt die geänderten Routinen und
+/// nennt die DUnitX-Tests, die sie erreichen. Die Meldungsansicht zeigt sie mit
+/// Grund; dann laufen genau diese über den Testläufer (#69). Sind alle Tests
+/// nötig (Projektdatei geändert, Analyse unvollständig), laufen alle.
+/// Die Anfrage geht in einen eigenen Thread; nur die jüngste kommt an.
+/// tests.affectedBeforeCommit: Atlas legt für das Repository des Testprojekts
+/// den Git-Hook pre-commit an (Atlas.IDE.Tests.Testing.AffectedHook) bzw. entfernt ihn,
+/// wenn die Einstellung aus ist. git läuft dabei im Arbeiter-Thread.
+/// Determine (#1775, Tests beim Speichern): betroffene Tests nur gespeicherter
+/// Dateien seit dem letzten Commit im selben Arbeiter-Thread ermitteln.
+/// Haken statt Imports: Testläufer und Serverpfad kommen über Install.</remarks>
+unit Atlas.IDE.Tests.Testing.Affected;
 
 interface
 
@@ -52,14 +54,24 @@ type
     /// <summary>Hook-Ordner, für die Atlas schon gemeldet hat (einmal je Sitzung).</summary>
     FReported: TArray<string>;
   private
+    /// <summary>Platz für die Hintergrund-Threads der Klasse anlegen.</summary>
     class constructor Create;
+    /// <summary>Platz für die Hintergrund-Threads freigeben.</summary>
     class destructor Destroy;
+    /// <summary>AWork in einem Hintergrund-Thread starten, den das Entladen des Packages abwartet.</summary>
     class procedure Spawn(const AWork: TProc); static;
+    /// <summary>Gefundene Tests AFound bzw. den Fehler AError der Anfrage ARequest melden und ausführen; ältere
+    /// Anfragen verfallen.</summary>
     class procedure Show(ARequest: Integer; const AFound: TAtlasAffectedTests; const AError: string); static;
+    /// <summary>Git-Hook pre-commit für das Testprojekt von ATarget im Hintergrund einrichten
+    /// (tests.affectedBeforeCommit).</summary>
     class procedure InstallHook(const ATarget: TAtlasTestTarget); static;
+    /// <summary>Eigenen Git-Hook im Repository von AFolder im Hintergrund entfernen.</summary>
     class procedure RemoveHook(const AFolder: string); static;
+    /// <summary>AText für den Hook-Ordner AHooksDir nur einmal je Sitzung melden.</summary>
     class procedure ReportOnce(const AHooksDir, AText: string); static;
   public
+    /// <summary>Haken AHooks der Shell übernehmen.</summary>
     class procedure Install(const AHooks: TAtlasAffectedTestsHooks); static;
     /// <summary>Beim Entladen: wartet auf laufende Arbeiter und löst die Haken.</summary>
     class procedure Uninstall; static;

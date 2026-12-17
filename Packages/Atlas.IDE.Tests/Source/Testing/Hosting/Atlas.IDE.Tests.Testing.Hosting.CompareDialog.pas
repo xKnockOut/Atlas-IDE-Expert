@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.CompareDialog;
-
-// Fenster „Erwartet und erhalten vergleichen“ (#1779): zwei Spalten in
-// Festbreitenschrift, Zeilen nach Atlas.IDE.Tests.Testing.Compare einander
-// zugeordnet. Abweichende Zeichen rot (erwartet) bzw. grün (erhalten)
-// hinterlegt, Zeilen nur einer Seite ganz, gegenüber eine graue Lücke;
-// sichtbarer Leerraum (·, →, ↵, ␍) gedämpft. Über den Spalten „Erwartet“ und
-// „Erhalten“, bei gekürzten Werten mit „(gekürzt)“, dazu die Zahl der
-// abweichenden Zeilen und ob JSON bzw. XML eingerückt wurde. Knöpfe
-// „Erhalten kopieren“ (Zwischenablage, roher Wert) und „Schließen“; Esc
-// schließt. Bei Vergleichsdateien (#1881, ExecuteApproval) zusätzlich „Als
-// neue Erwartung übernehmen“ und „Zum Test“; die Wahl gibt das Fenster
-// zurück, übernehmen und springen macht der Aufrufer. Farben aus der Palette (helles und dunkles Thema), Größen in
-// logischen Pixeln. Reine VCL.
+﻿/// <summary>Fenster „Erwartet und erhalten vergleichen“: zwei Spalten mit hervorgehobenen Abweichungen.</summary>
+/// <remarks>
+/// Fenster „Erwartet und erhalten vergleichen“ (#1779): zwei Spalten in
+/// Festbreitenschrift, Zeilen nach Atlas.IDE.Tests.Testing.Compare einander
+/// zugeordnet. Abweichende Zeichen rot (erwartet) bzw. grün (erhalten)
+/// hinterlegt, Zeilen nur einer Seite ganz, gegenüber eine graue Lücke;
+/// sichtbarer Leerraum (·, →, ↵, ␍) gedämpft. Über den Spalten „Erwartet“ und
+/// „Erhalten“, bei gekürzten Werten mit „(gekürzt)“, dazu die Zahl der
+/// abweichenden Zeilen und ob JSON bzw. XML eingerückt wurde. Knöpfe
+/// „Erhalten kopieren“ (Zwischenablage, roher Wert) und „Schließen“; Esc
+/// schließt. Bei Vergleichsdateien (#1881, ExecuteApproval) zusätzlich „Als
+/// neue Erwartung übernehmen“ und „Zum Test“; die Wahl gibt das Fenster
+/// zurück, übernehmen und springen macht der Aufrufer. Farben aus der Palette (helles und dunkles Thema), Größen in
+/// logischen Pixeln. Reine VCL.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.CompareDialog;
 
 interface
 
@@ -46,6 +47,7 @@ type
     FRowHeight: Integer;
     /// <summary>AWhole: ganze Zeile in AMark (nur auf dieser Seite vorhanden).</summary>
     procedure PaintSide(const ARect: TRect; const ASide: TSide; AWhole: Boolean; AMark: TColor);
+    /// <summary>Text der Seite ASide ab (AX, AY) zeichnen; abweichende Zeichen in AMark, Leerraum gedämpft.</summary>
     procedure PaintText(AX, AY: Integer; const ASide: TSide; AMark: TColor);
   protected
     procedure Paint; override;
@@ -55,6 +57,7 @@ type
     procedure ShowResult(const AResult: TAtlasCompareResult);
     /// <summary>Breite einer Spalte und Höhe einer Zeile in Gerätepixeln.</summary>
     property ColumnWidth: Integer read FColumn;
+    /// <summary>Höhe einer Zeile in Gerätepixeln.</summary>
     property RowHeight: Integer read FRowHeight;
   end;
 
@@ -73,6 +76,7 @@ type
     FClose: TButton;
     FAccept: TButton;
     FGoTo: TButton;
+    /// <summary>Erhaltenen Wert in die Zwischenablage kopieren.</summary>
     procedure CopyClick(Sender: TObject);
     /// <summary>Knöpfe „Als neue Erwartung übernehmen“ und „Zum Test“ (#1881).</summary>
     procedure AddApprovalButtons(AButtons: TAtlasButtonRow);
@@ -92,10 +96,15 @@ type
       const AResult: TAtlasCompareResult): TAtlasTestsCompareChoice; static;
     /// <summary>Wahl zum ModalResult des Fensters.</summary>
     class function ChoiceOf(AModalResult: TModalResult): TAtlasTestsCompareChoice; static;
+    /// <summary>Ansicht der beiden Spalten (für Tests).</summary>
     property View: TAtlasTestsCompareView read FView;
+    /// <summary>Zusammenfassung über den Spalten (für Tests).</summary>
     property SummaryLabel: TLabel read FSummary;
+    /// <summary>Knopf „Erhalten kopieren“ (für Tests).</summary>
     property CopyButton: TButton read FCopy;
+    /// <summary>Knopf „Als neue Erwartung übernehmen“ (für Tests).</summary>
     property AcceptButton: TButton read FAccept;
+    /// <summary>Knopf „Zum Test“ (für Tests).</summary>
     property GoToButton: TButton read FGoTo;
   end;
 

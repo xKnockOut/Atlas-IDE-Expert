@@ -1,12 +1,15 @@
-﻿unit Atlas.IDE.Tests.Adapters.Runs;
-
-// Läufe des Moduls Tests für Base und andere Module (#69, #1120, #763, #764, #1775): TAtlasTestsRuns erfüllt
-// IAtlasTestRunner (Auswirkungsanalyse von Base, Willkommensseite), IAtlasTestsSource (Atlas.IDE.Base.Foundation.Tests,
-// Karte Tests und Schnellaktionen der Willkommensseite), IAtlasBuildVerdictListener (Tests nach dem Build, nach
-// derselben Bewertung wie Zusammenfassung und Benachrichtigung, #530) und IAtlasFollowsSaves (Fenster „Atlas-Tests“
-// #1776 und betroffene Tests beim Speichern #1775). Was dahinter steht (Läufer, Debugger-Teil, Tests beim Speichern),
-// reicht die Shell (Atlas.IDE.Tests.Shell.Runs) als Methodenreferenzen in TAtlasTestsRunsHooks herein; der Adapter
-// kennt keine Unit des Features.
+﻿/// <summary>Läufe des Moduls Tests für Base und andere Module: Testläufe, Build-Bewertung, Debuggen und
+/// Speichern.</summary>
+/// <remarks>
+/// Läufe des Moduls Tests für Base und andere Module (#69, #1120, #763, #764, #1775): TAtlasTestsRuns erfüllt
+/// IAtlasTestRunner (Auswirkungsanalyse von Base, Willkommensseite), IAtlasTestsSource
+/// (Atlas.IDE.Base.Foundation.Tests,
+/// Karte Tests und Schnellaktionen der Willkommensseite), IAtlasBuildVerdictListener (Tests nach dem Build, nach
+/// derselben Bewertung wie Zusammenfassung und Benachrichtigung, #530) und IAtlasFollowsSaves (Fenster „Atlas-Tests“
+/// #1776 und betroffene Tests beim Speichern #1775). Was dahinter steht (Läufer, Debugger-Teil, Tests beim Speichern),
+/// reicht die Shell (Atlas.IDE.Tests.Shell.Runs) als Methodenreferenzen in TAtlasTestsRunsHooks herein; der Adapter
+/// kennt keine Unit des Features.</remarks>
+unit Atlas.IDE.Tests.Adapters.Runs;
 
 interface
 
@@ -49,14 +52,22 @@ type
   private
     FHooks: TAtlasTestsRunsHooks;
   public
+    /// <summary>Adapter mit den Haken AHooks anlegen, über die er die Läufe der Shell erreicht.</summary>
     constructor Create(const AHooks: TAtlasTestsRunsHooks);
+    /// <inheritdoc/>
     procedure BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       const AVerdict: TAtlasBuildVerdict);
+    /// <inheritdoc/>
     procedure RunTests(const AFileName: string; const ATests: TArray<string>);
+    /// <inheritdoc/>
     function RunProject(const ATestProject: string; out AReason: string): Boolean;
+    /// <inheritdoc/>
     function DebugByName(const AProject, AFullName: string; out AReason: string): Boolean;
+    /// <inheritdoc/>
     function LocateByName(const AProject, AFullName: string; out AFileName: string; out ALine: Integer): Boolean;
+    /// <inheritdoc/>
     function Busy: Boolean;
+    /// <inheritdoc/>
     procedure FileSaved(const AFileName: string);
   end;
 

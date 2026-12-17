@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.ApprovalFiles;
-
-// Befehl „Liegengebliebene .received-Dateien löschen“ (#1881,
-// tests.approvalFiles): Ordner der Vergleichsdateien des Testprojekts
-// (Atlas.IDE.Tests.Testing.Approval.FolderOf, tests.approvalFolder aus atlas.json),
-// nach Rückfrage alle received-Dateien darin löschen. Fehlt in der nächsten
-// .gitignore eine Zeile für sie, fragt Atlas, ob es *.received.* eintragen
-// soll. Ergebnis als Zeile in der Meldungsansicht.
+﻿/// <summary>Befehl „Liegengebliebene .received-Dateien löschen“ im Ordner der Vergleichsdateien des
+/// Testprojekts.</summary>
+/// <remarks>
+/// Befehl „Liegengebliebene .received-Dateien löschen“ (#1881,
+/// tests.approvalFiles): Ordner der Vergleichsdateien des Testprojekts
+/// (Atlas.IDE.Tests.Testing.Approval.FolderOf, tests.approvalFolder aus atlas.json),
+/// nach Rückfrage alle received-Dateien darin löschen. Fehlt in der nächsten
+/// .gitignore eine Zeile für sie, fragt Atlas, ob es *.received.* eintragen
+/// soll. Ergebnis als Zeile in der Meldungsansicht.</remarks>
+unit Atlas.IDE.Tests.Testing.ApprovalFiles;
 
 interface
 

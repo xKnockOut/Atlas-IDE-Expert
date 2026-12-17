@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.LeakSetup;
-
-// Stand der Leckprüfung eines Projekts (#1880), den Ablauf und Dialog teilen.
+﻿/// <summary>Stand der Leckprüfung eines Projekts, den Ablauf und Dialog teilen.</summary>
+/// <remarks>
+/// Stand der Leckprüfung eines Projekts (#1880), den Ablauf und Dialog teilen.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.LeakSetup;
 
 interface
 

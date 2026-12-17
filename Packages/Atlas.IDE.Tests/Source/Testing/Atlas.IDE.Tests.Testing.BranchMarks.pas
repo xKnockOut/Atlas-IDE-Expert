@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Tests.Testing.BranchMarks;
-
-// Zweigabdeckung in der Rinne (#2617), Marken für die gemeinsame Rinne (IAtlasTestsBranchMarks; die Shell zeichnet
-// sie neben dem Zeilenbalken der Testabdeckung):
-// - Fragen: Der Takt der Rinne meldet den oberen Editor. Nach einer Tipp-Pause fragt die Schicht den laufenden Server
-//   im Hintergrund nach den Zweigzielen der Unit (atlas.server.branches), nur wenn tests.coverage.branches an ist,
-//   ein Bericht geladen ist und er die Datei kennt. Ohne laufenden Server versucht sie es später erneut.
-// - Ableiten: Aus den Zweigzielen und den Zeilen des geladenen Berichts (Atlas.IDE.Tests.Testing.CoverageMarks)
-//   bestimmt Atlas.IDE.Tests.Testing.Branches, welche Seite einer Bedingung nie lief; ein neuer Bericht (Version) oder
-//   eine neue Antwort rechnet neu und zeichnet die Rinne neu.
-// - Tooltip: Seite der Bedingung, die nie lief, Hinweis auf den Zeilenbericht und wie bei der Zeilenabdeckung die
-//   Warnung, wenn die Quelle nach dem Bericht gespeichert wurde.
-// Zeilen mit Zielen in derselben Zeile wie die Bedingung bleiben ohne Marke. Abschaltbar über
-// tests.coverage.branches (und tests.coverage). Nur im Hauptthread; Antworten des Servers erreichen das Objekt nur,
-// solange das Modul es hält (Scope von RunServerCommandAsync).
+﻿/// <summary>Zweigabdeckung als Marken der gemeinsamen Rinne: Zweigziele vom Server und Abdeckung aus dem
+/// Bericht.</summary>
+/// <remarks>
+/// Zweigabdeckung in der Rinne (#2617), Marken für die gemeinsame Rinne (IAtlasTestsBranchMarks; die Shell zeichnet
+/// sie neben dem Zeilenbalken der Testabdeckung):
+/// - Fragen: Der Takt der Rinne meldet den oberen Editor. Nach einer Tipp-Pause fragt die Schicht den laufenden Server
+///   im Hintergrund nach den Zweigzielen der Unit (atlas.server.branches), nur wenn tests.coverage.branches an ist,
+///   ein Bericht geladen ist und er die Datei kennt. Ohne laufenden Server versucht sie es später erneut.
+/// - Ableiten: Aus den Zweigzielen und den Zeilen des geladenen Berichts (Atlas.IDE.Tests.Testing.CoverageMarks)
+///   bestimmt Atlas.IDE.Tests.Testing.Branches, welche Seite einer Bedingung nie lief; ein neuer Bericht (Version) oder
+///   eine neue Antwort rechnet neu und zeichnet die Rinne neu.
+/// - Tooltip: Seite der Bedingung, die nie lief, Hinweis auf den Zeilenbericht und wie bei der Zeilenabdeckung die
+///   Warnung, wenn die Quelle nach dem Bericht gespeichert wurde.
+/// Zeilen mit Zielen in derselben Zeile wie die Bedingung bleiben ohne Marke. Abschaltbar über
+/// tests.coverage.branches (und tests.coverage). Nur im Hauptthread; Antworten des Servers erreichen das Objekt nur,
+/// solange das Modul es hält (Scope von RunServerCommandAsync).</remarks>
+unit Atlas.IDE.Tests.Testing.BranchMarks;
 
 interface
 
@@ -50,24 +52,36 @@ type
     FAskedText: string;
     FAskedAt: UInt64;
     FShown: TShown;
+    /// <summary>Gezeigte Marken und die letzte Anfrage vergessen; laufende Antworten verfallen.</summary>
     procedure Forget;
+    /// <summary>Server im Hintergrund nach den Zweigzielen des gemerkten Texts fragen.</summary>
     procedure Ask;
+    /// <summary>Antwort AJson der Anfrage AGeneration für AFileName übernehmen; veraltete Antworten
+    /// verfallen.</summary>
     procedure Answered(AGeneration: Integer; const AFileName, AJson: string);
     /// <summary>Lücken aus den Zielen und dem Bericht neu bestimmen.</summary>
     procedure Rebuild;
+    /// <summary>Gelten die gezeigten Marken für AFileName?</summary>
     function ShownFor(const AFileName: string): Boolean;
     /// <summary>Datei und Text für die Ruhezeit merken und bei Bedarf fragen; AFileName steht im Bericht.</summary>
     procedure Settle(const AFileName, AText: string);
     /// <summary>Ist die Ruhezeit vorbei, und wurde dieser Stand weder gefragt noch gerade erst versucht?</summary>
     function AskDue: Boolean;
   public
+    /// <summary>Marken anlegen; AScopeOf liefert den Scope des Moduls für die Anfrage an den Server.</summary>
     constructor Create(const AScopeOf: TAtlasBranchScopeFunc);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Wanted: Boolean;
+    /// <inheritdoc/>
     procedure Track(const AFileName, AText: string; AOpened: Boolean);
+    /// <inheritdoc/>
     function HasMarks(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function MarkAt(const AFileName: string; ALine: Integer; out ATone: TAtlasTestMarkTone): Boolean;
+    /// <inheritdoc/>
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean;
+    /// <inheritdoc/>
     function GlyphAt(const AFileName: string; ALine: Integer): TAtlasTestBranchGlyph;
   end;
 

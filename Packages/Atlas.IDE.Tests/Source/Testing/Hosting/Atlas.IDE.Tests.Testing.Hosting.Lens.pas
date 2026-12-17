@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.Lens;
-
-// Marken des Moduls Tests hinter dem Zeilenende im Editor (Code Lens „Test ausführen“ #69, #585, „getestet von“
-// #1778, „n von m Methoden getestet“ #1783); Stand, Beschriftung und Klick bestimmt ein IAtlasTestsLensModel:
-// - Takt: Ein Zeitgeber meldet dem Modell den oberen Editor (Datei und Text, nur .pas).
-// - Zeichnen: am Ende jeder Zeile mit einer Marke ihre Knöpfe von links nach rechts (TAtlasLineEndSlot: hinter
-//   Fehlertext und anderen Marken der Zeile), unter der Sicherung; die Rechtecke werden je Marke gemerkt und als
-//   gezeichnetes Element gemeldet (Ausblenden am Element #628, Anker vom Modell).
-// - Klick: Linksklick ohne Umschalt und Alt in einen Knopf, solange die Marke noch dort steht (gleiche Datei, nicht
-//   gescrollt), geht mit Strg als Liste an das Modell.
-// Nur im Hauptthread.
+﻿/// <summary>Marken des Moduls Tests hinter dem Zeilenende im Editor: Takt, Zeichnen und Klicks für ein
+/// IAtlasTestsLensModel.</summary>
+/// <remarks>
+/// Marken des Moduls Tests hinter dem Zeilenende im Editor (Code Lens „Test ausführen“ #69, #585, „getestet von“
+/// #1778, „n von m Methoden getestet“ #1783); Stand, Beschriftung und Klick bestimmt ein IAtlasTestsLensModel:
+/// - Takt: Ein Zeitgeber meldet dem Modell den oberen Editor (Datei und Text, nur .pas).
+/// - Zeichnen: am Ende jeder Zeile mit einer Marke ihre Knöpfe von links nach rechts (TAtlasLineEndSlot: hinter
+///   Fehlertext und anderen Marken der Zeile), unter der Sicherung; die Rechtecke werden je Marke gemerkt und als
+///   gezeichnetes Element gemeldet (Ausblenden am Element #628, Anker vom Modell).
+/// - Klick: Linksklick ohne Umschalt und Alt in einen Knopf, solange die Marke noch dort steht (gleiche Datei, nicht
+///   gescrollt), geht mit Strg als Liste an das Modell.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.Lens;
 
 interface
 
@@ -82,7 +84,9 @@ type
     FPainted: TArray<TPainted>;
     /// <summary>Datei, zu der FPainted gehört.</summary>
     FPaintedFile: string;
+    /// <summary>Takt: dem Modell den oberen Editor melden (Datei und Text, nur .pas).</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Nach dem Zeichnen einer Zeile ihre Knöpfe hinter das Zeilenende zeichnen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Marke der Zeile von AContext, -1 ohne (aus, andere Datei, verschoben, ausgeblendet).</summary>
@@ -93,9 +97,11 @@ type
       const AContext: INTACodeEditorPaintContext; ALeft: Integer): Integer;
     /// <summary>Gemerkte Rechtecke passend zu den Marken des Modells (neue Datei oder Zahl: leer).</summary>
     procedure SyncPainted;
+    /// <summary>Linksklick auf einen Knopf einer Marke an das Modell melden.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     /// <summary>Marke unter (X, Y) und ihr Knopf AButton. -1 ohne.</summary>
     function HitAt(AX, AY: Integer; out AButton: TAtlasTestLensButton): Integer;
+    /// <summary>Ist die Marke AAnchor in AFileName am Element ausgeblendet?</summary>
     function Hidden(const AFileName, AAnchor: string): Boolean;
   public
     /// <summary>AModel bestimmt die Marken, AElements meldet gezeichnete Elemente (nil = keins), AElement ist ihre

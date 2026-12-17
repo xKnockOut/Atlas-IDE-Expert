@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.Changes;
-
-// Vergleich zum letzten Lauf (#2404): Datentypen der Einteilung, die Berechnung (RunChanges), Verlauf (Flaky), Fenster
-// und Testlinse teilen.
+﻿/// <summary>Vergleich zum letzten Lauf: Datentypen der Einteilung für Berechnung, Verlauf, Fenster und
+/// Testlinse.</summary>
+/// <remarks>
+/// Vergleich zum letzten Lauf (#2404): Datentypen der Einteilung, die Berechnung (RunChanges), Verlauf (Flaky), Fenster
+/// und Testlinse teilen.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.Changes;
 
 interface
 

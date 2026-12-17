@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.FilterChecks;
-
-// Kästchen der Filter im Fenster „Atlas-Tests“ (#1773, #2404): ein Kästchen je TAtlasTestFilter, verteilt auf die
-// Filterzeile (Gescheitert, Nicht gelaufen …) und die Kopfzeile des Vergleichs zum letzten Lauf (Neu rot, Wieder
-// grün …). Die Kopfzeile zeigt das Fenster nur, solange es einen Vergleich gibt (SetCounts); die Leiste anpassen
-// (TAtlasBarCustomizer) blendet sie darüber ein und aus (SetAvailable), ein ausgeblendeter Filter filtert nicht.
-// Reine VCL: Die Zeilen und Zahlen kommen vom Fenster.
+﻿/// <summary>Kästchen der Filter im Fenster „Atlas-Tests“, verteilt auf Filterzeile und Kopfzeile des
+/// Vergleichs.</summary>
+/// <remarks>
+/// Kästchen der Filter im Fenster „Atlas-Tests“ (#1773, #2404): ein Kästchen je TAtlasTestFilter, verteilt auf die
+/// Filterzeile (Gescheitert, Nicht gelaufen …) und die Kopfzeile des Vergleichs zum letzten Lauf (Neu rot, Wieder
+/// grün …). Die Kopfzeile zeigt das Fenster nur, solange es einen Vergleich gibt (SetCounts); die Leiste anpassen
+/// (TAtlasBarCustomizer) blendet sie darüber ein und aus (SetAvailable), ein ausgeblendeter Filter filtert nicht.
+/// Reine VCL: Die Zeilen und Zahlen kommen vom Fenster.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.FilterChecks;
 
 interface
 
@@ -34,8 +36,11 @@ type
     FChecks: array[TAtlasTestFilter] of TCheckBox;
     /// <summary>Die Kopfzeile des Vergleichs ist sichtbar (es gibt einen Vergleich).</summary>
     FChangesShown: Boolean;
+    /// <summary>AValue (bei 96 dpi) auf die aktuelle Auflösung des Frames umrechnen.</summary>
     function Pixels(AValue: Integer): Integer;
+    /// <summary>Breite von AText in der Schrift des Frames.</summary>
     function TextWidth(const AText: string): Integer;
+    /// <summary>Kästchen für AFilter bei ALeft in AParent anlegen; liefert die linke Kante für das nächste.</summary>
     function Add(AParent: TWinControl; AFilter: TAtlasTestFilter; ALeft: Integer): Integer;
     /// <summary>AFilter ankreuzen oder nicht, ohne OnChange zu melden.</summary>
     procedure Mark(AFilter: TAtlasTestFilter; AChecked: Boolean);

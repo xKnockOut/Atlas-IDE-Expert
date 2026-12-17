@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Tests.Shell.Results;
-
-// Auswertungen nach einem Testlauf, aus Atlas.IDE.Tests.Shell.Composition gelöst. Jeder Lauf geht durch eine Kette:
-// Reihenfolge für die Suche nach dem Verursacher (#2400) → langsamste Tests (#1772) → Erwartet und erhalten (#1779) →
-// letzter Testlauf für KI-Assistenten (#2409) → Stände der veralteten Ergebnisse (#1770). Dazu die Befehle „Veraltete
-// Tests ausführen“, „Erwartet und erhalten vergleichen“, „Langsamste Tests zeigen“ und „Liegengebliebene
-// .received-Dateien löschen“ (#1881), die Suche nach dem Verursacher selbst (#2400, über die gemerkte Reihenfolge)
-// sowie die Werte für „Vergleichen“ im Befund-Hover und an der Testmarke (ValuesHooks für
-// Atlas.IDE.Tests.Adapters.Values).
+﻿/// <summary>Auswertungen nach einem Testlauf als Kette und die Befehle zu veralteten, langsamsten und verglichenen
+/// Tests.</summary>
+/// <remarks>
+/// Auswertungen nach einem Testlauf, aus Atlas.IDE.Tests.Shell.Composition gelöst. Jeder Lauf geht durch eine Kette:
+/// Reihenfolge für die Suche nach dem Verursacher (#2400) → langsamste Tests (#1772) → Erwartet und erhalten (#1779) →
+/// letzter Testlauf für KI-Assistenten (#2409) → Stände der veralteten Ergebnisse (#1770). Dazu die Befehle „Veraltete
+/// Tests ausführen“, „Erwartet und erhalten vergleichen“, „Langsamste Tests zeigen“ und „Liegengebliebene
+/// .received-Dateien löschen“ (#1881), die Suche nach dem Verursacher selbst (#2400, über die gemerkte Reihenfolge)
+/// sowie die Werte für „Vergleichen“ im Befund-Hover und an der Testmarke (ValuesHooks für
+/// Atlas.IDE.Tests.Adapters.Values).</remarks>
+unit Atlas.IDE.Tests.Shell.Results;
 
 interface
 
@@ -46,13 +48,21 @@ procedure CancelBisect;
 function StaleKeys: TAtlasTestStaleKeys;
 /// <summary>„Vergleichen“ an der Testmarke (#1779, #1881); ohne Serie.</summary>
 function ResultCompareHooks: TAtlasTestCompareHooks;
+/// <summary>Ist „Veraltete Tests ausführen“ sichtbar (tests.stale an)?</summary>
 function StaleTestsVisible: Boolean;
+/// <summary>Befehl „Veraltete Tests ausführen“.</summary>
 procedure RunStale;
+/// <summary>Ist „Erwartet und erhalten vergleichen“ sichtbar (tests.compare an)?</summary>
 function CompareVisible: Boolean;
+/// <summary>Befehl „Erwartet und erhalten vergleichen“ für den Fehlschlag an der Schreibmarke.</summary>
 procedure CompareValues;
+/// <summary>Ist „Langsamste Tests zeigen“ sichtbar (Dauer der Tests wird gezeigt)?</summary>
 function SlowestVisible: Boolean;
+/// <summary>Befehl „Langsamste Tests zeigen“: Liste des letzten Laufs zeigen.</summary>
 procedure ShowSlowest;
+/// <summary>Ist „Liegengebliebene .received-Dateien löschen“ sichtbar (tests.approvalFiles an)?</summary>
 function ApprovalFilesVisible: Boolean;
+/// <summary>Befehl „Liegengebliebene .received-Dateien löschen“ der Vergleichsdateien.</summary>
 procedure CleanApprovalFiles;
 /// <summary>Erwartet und erhalten der Fehlschläge (#1779) als IAtlasTestValues in AScope; ohne Kette keine Werte.
 /// </summary>

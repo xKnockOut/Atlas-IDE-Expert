@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.ViewDialogs;
-
-// Ergebnisfenster ohne eigene Entscheidung hinter IAtlasTestsDialogs: Benchmark (#2622), Spuren (#2625) und Suche
-// nach dem Verursacher (#2400). Aus Atlas.IDE.Tests.Testing.Hosting.Dialogs gelöst, damit deren uses-Klausel nicht
-// mit jedem Fenster wächst. Nur im Hauptthread verwenden.
+﻿/// <summary>Ergebnisfenster ohne eigene Entscheidung hinter IAtlasTestsDialogs: Benchmark, Spuren und
+/// Verursacher.</summary>
+/// <remarks>
+/// Ergebnisfenster ohne eigene Entscheidung hinter IAtlasTestsDialogs: Benchmark (#2622), Spuren (#2625) und Suche
+/// nach dem Verursacher (#2400). Aus Atlas.IDE.Tests.Testing.Hosting.Dialogs gelöst, damit deren uses-Klausel nicht
+/// mit jedem Fenster wächst. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.ViewDialogs;
 
 interface
 

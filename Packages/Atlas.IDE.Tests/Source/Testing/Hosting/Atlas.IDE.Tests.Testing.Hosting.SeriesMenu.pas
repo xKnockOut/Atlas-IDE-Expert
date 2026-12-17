@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.SeriesMenu;
-
-// Serien von Testläufen (#1782), reine VCL:
-// - Frage nach der Anzahl für „N-mal ausführen …“ (Vorgabe tests.repeat.count).
-// - Kontextmenü des Baums im Fenster „Atlas-Tests“: „Ausgewählte N-mal
-//   ausführen …“, „Ausgewählte in zufälliger Reihenfolge ausführen“, „Mit
-//   dieser Reihenfolge erneut ausführen“, „Benchmark messen“ (#2622, nur mit einem Benchmark in der Auswahl), „Mit
-//   Spurensuche ausführen“ (#2625, je Fixture bzw. ein Lauf) und „Testserie abbrechen“. Gesperrt
-//   ist, was gerade nicht geht: Während einer Serie bleibt nur Abbrechen.
-//   Dazu für einen hängenden Test (#2397): „Rest ohne den hängenden Test
-//   ausführen“ und „Hängenden Test mit Debugger erneut ausführen und anhalten“;
-//   gesperrt, solange nichts hängt oder ein Lauf bzw. eine Serie läuft.
-//   Und der Schalter „Zuletzt rote zuerst“ (#2401, tests.failedFirst; mit Häkchen, wenn an), der „Alle ausführen“
-//   in zwei Läufe teilt; „Testserie oder Rest abbrechen“ beendet auch den Rest.
-//   „Verursacher des Fehlschlags suchen …“ (#2400, tests.bisect) zum gewählten roten Test; gesperrt, solange etwas
-//   läuft. „Debuggen bis zum Fehlschlag (Zeile N)“ (#2403) beim gewählten roten Test, mit der Beschriftung, die das
-//   Ereignis nennt; ohne sie fehlt der Eintrag.
-// - Hat der Baum schon ein Kontextmenü (Testlisten, #2167, setzen und
-//   nehmen es je nach Einstellung), hängen die Einträge unter einem Strich
-//   daran; sonst ist dieses Menü das Kontextmenü. Das entscheidet sich bei
-//   jedem Rechtsklick (OnContextPopup des Baums).
+﻿/// <summary>Serien von Testläufen: Frage nach der Anzahl und Kontextmenü des Baums im Fenster „Atlas-Tests“.</summary>
+/// <remarks>
+/// Serien von Testläufen (#1782), reine VCL:
+/// - Frage nach der Anzahl für „N-mal ausführen …“ (Vorgabe tests.repeat.count).
+/// - Kontextmenü des Baums im Fenster „Atlas-Tests“: „Ausgewählte N-mal
+///   ausführen …“, „Ausgewählte in zufälliger Reihenfolge ausführen“, „Mit
+///   dieser Reihenfolge erneut ausführen“, „Benchmark messen“ (#2622, nur mit einem Benchmark in der Auswahl), „Mit
+///   Spurensuche ausführen“ (#2625, je Fixture bzw. ein Lauf) und „Testserie abbrechen“. Gesperrt
+///   ist, was gerade nicht geht: Während einer Serie bleibt nur Abbrechen.
+///   Dazu für einen hängenden Test (#2397): „Rest ohne den hängenden Test
+///   ausführen“ und „Hängenden Test mit Debugger erneut ausführen und anhalten“;
+///   gesperrt, solange nichts hängt oder ein Lauf bzw. eine Serie läuft.
+///   Und der Schalter „Zuletzt rote zuerst“ (#2401, tests.failedFirst; mit Häkchen, wenn an), der „Alle ausführen“
+///   in zwei Läufe teilt; „Testserie oder Rest abbrechen“ beendet auch den Rest.
+///   „Verursacher des Fehlschlags suchen …“ (#2400, tests.bisect) zum gewählten roten Test; gesperrt, solange etwas
+///   läuft. „Debuggen bis zum Fehlschlag (Zeile N)“ (#2403) beim gewählten roten Test, mit der Beschriftung, die das
+///   Ereignis nennt; ohne sie fehlt der Eintrag.
+/// - Hat der Baum schon ein Kontextmenü (Testlisten, #2167, setzen und
+///   nehmen es je nach Einstellung), hängen die Einträge unter einem Strich
+///   daran; sonst ist dieses Menü das Kontextmenü. Das entscheidet sich bei
+///   jedem Rechtsklick (OnContextPopup des Baums).</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.SeriesMenu;
 
 interface
 
@@ -49,8 +50,11 @@ type
     FByCause: TMenuItem;
     /// <summary>Strich vor den Einträgen, wenn sie an einem fremden Menü hängen.</summary>
     FLine: TMenuItem;
+    /// <summary>Menüeintrag ACaption anlegen; Klick geht an ItemClick.</summary>
     function NewItem(const ACaption: string): TMenuItem;
+    /// <summary>Klick auf einen Eintrag an den passenden Handler melden.</summary>
     procedure ItemClick(Sender: TObject);
+    /// <summary>Vor dem Kontextmenü des Baums: Menü einhängen und die Einträge nach der Auswahl freigeben.</summary>
     procedure TreeContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
   public
     /// <summary>Einträge an das Kontextmenü von ATree mit AHandlers; das Menü gehört ATree und lebt höchstens so

@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog;
-
-// Fenster „TestCase-Tabelle“ (#1879), ohne Open Tools API:
-//   Fälle von TRechnerTests.Teilen
-//   Name    | A: Integer | B: Integer | Letzter Lauf
-//   Glatt   | 6          | 3          | bestanden · 2 ms
-//   Null    | 1          | x          | fehlgeschlagen        (x rot umrandet, Tooltip „Keine Ganzzahl“)
-//   [Zeile hinzufügen] [Zeile löschen] [Nach oben] [Nach unten] [Diesen Fall ausführen] [Im Debugger ausführen]
-//   Hinweis bzw. Fehler                                                         [Übernehmen] [Schließen]
-// Die Daten und alle Wege nach außen (TAtlasTestCaseTableHooks) stehen in Atlas.IDE.Tests.Testing.Contract.CaseTable:
-// Prüfen und Schreiben fragen den Server (die Antwort kommt über ShowProblems bzw. ShowRefused zurück), Ausführen
-// und Letzter Lauf gehen an den Läufer. Geprüft wird nach einer Tipp-Pause; jede Prüfung trägt eine Nummer, ältere
-// Antworten verfallen.
-// Im Debugger ausführen schließt das Fenster (ModalResult mrRetry, DebugRow nennt die Zeile), damit der Debugger
-// nicht hinter einem modalen Fenster startet.
+﻿/// <summary>Fenster „TestCase-Tabelle“: Fälle einer Testmethode bearbeiten, prüfen, ausführen und übernehmen.</summary>
+/// <remarks>
+/// Fenster „TestCase-Tabelle“ (#1879), ohne Open Tools API:
+///   Fälle von TRechnerTests.Teilen
+///   Name    | A: Integer | B: Integer | Letzter Lauf
+///   Glatt   | 6          | 3          | bestanden · 2 ms
+///   Null    | 1          | x          | fehlgeschlagen        (x rot umrandet, Tooltip „Keine Ganzzahl“)
+///   [Zeile hinzufügen] [Zeile löschen] [Nach oben] [Nach unten] [Diesen Fall ausführen] [Im Debugger ausführen]
+///   Hinweis bzw. Fehler                                                         [Übernehmen] [Schließen]
+/// Die Daten und alle Wege nach außen (TAtlasTestCaseTableHooks) stehen in Atlas.IDE.Tests.Testing.Contract.CaseTable:
+/// Prüfen und Schreiben fragen den Server (die Antwort kommt über ShowProblems bzw. ShowRefused zurück), Ausführen
+/// und Letzter Lauf gehen an den Läufer. Geprüft wird nach einer Tipp-Pause; jede Prüfung trägt eine Nummer, ältere
+/// Antworten verfallen.
+/// Im Debugger ausführen schließt das Fenster (ModalResult mrRetry, DebugRow nennt die Zeile), damit der Debugger
+/// nicht hinter einem modalen Fenster startet.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog;
 
 interface
 
@@ -59,25 +60,43 @@ type
     FFilling: Boolean;
     /// <summary>Zeile des Gitters beim letzten Takt; ändert sie sich, folgen Knöpfe und Hinweis.</summary>
     FShownRow: Integer;
+    /// <summary>Spalte „Letzter Lauf“ (nach den Werten).</summary>
     function LastColumn: Integer;
+    /// <summary>Gitter aus den Zeilen füllen: Kopfzeile, Namen, Werte und letzter Lauf.</summary>
     procedure Fill;
+    /// <summary>Spalte „Letzter Lauf“ je Zeile über den Haken LastRun füllen.</summary>
     procedure FillLastRun;
+    /// <summary>Knöpfe nach Bearbeitbarkeit, laufender Übernahme und gewählter Zeile freigeben.</summary>
     procedure UpdateButtons;
+    /// <summary>Hinweis unter dem Gitter: nur lesbar, Probleme der gewählten Zeile oder Stand der Übernahme.</summary>
     procedure ShowNote;
+    /// <summary>Änderung merken (Zeitpunkt für die Tipp-Pause) und die Knöpfe nachführen.</summary>
     procedure Edited;
+    /// <summary>Gewählte Zeile als Index in FRows; -1 ohne.</summary>
     function CurrentRow: Integer;
+    /// <summary>Zeile AIndex im Gitter wählen, wenn es sie gibt.</summary>
     procedure SelectRow(AIndex: Integer);
+    /// <summary>Problem der Zelle (ACol, ARow); '' ohne.</summary>
     function ProblemAt(ACol, ARow: Integer): string;
+    /// <summary>Bearbeiteten Zellwert in die Zeile übernehmen und die Änderung merken.</summary>
     procedure GridSetEditText(Sender: TObject; ACol, ARow: Integer; const Value: string);
+    /// <summary>Bearbeiten nur in den Spalten vor „Letzter Lauf“ und nur bei bearbeitbarer Tabelle zulassen.</summary>
     procedure GridSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
+    /// <summary>Zellen mit Problem rot umranden.</summary>
     procedure GridDrawCell(Sender: TObject; ACol, ARow: Integer; Rect: TRect; State: TGridDrawState);
+    /// <summary>Problem der Zelle unter der Maus als Tooltip zeigen.</summary>
     procedure GridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Klick auf einen Knopf: Zeile anlegen, löschen, verschieben, ausführen, debuggen oder die Tabelle
+    /// übernehmen.</summary>
     procedure ButtonClick(Sender: TObject);
     /// <summary>Zeile ARow hinzufügen, löschen oder verschieben.</summary>
     procedure ChangeRows(AAction: TTableAction; ARow: Integer);
+    /// <summary>Zeilen über den Haken Apply in die Testunit schreiben, wenn der Knopf frei ist.</summary>
     procedure ApplyRows;
+    /// <summary>Takt: Knöpfe und Hinweis der gewählten Zeile nachführen und nach der Tipp-Pause prüfen.</summary>
     procedure Tick(Sender: TObject);
   public
+    /// <summary>Fenster für die Tabelle ATable mit den Haken AHooks anlegen.</summary>
     constructor CreateDialog(AOwner: TComponent; const ATable: TAtlasTestCaseTable;
       const AHooks: TAtlasTestCaseTableHooks);
     destructor Destroy; override;

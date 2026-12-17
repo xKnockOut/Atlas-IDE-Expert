@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.CauseView;
-
-// Ansicht „Nach Ursache“ des Fensters „Atlas-Tests“ (#2402), ohne VCL und Open Tools API, auch unter FPC prüfbar:
-// Je Ursache (TAtlasTestCauses.Group) eine Kopfzeile „38 Tests · EAccessViolation in TSymbolIndex.Lookup (Atlas.
-// Common.Index.pas:413)“, darunter die Tests dieser Ursache als „Fixture.Methode“. Die Zeilen verweisen auf die
-// Knoten des Modells nach Unit (TAtlasTestExplorer.Build) wie sonst auch; nur die Kopfzeilen haben eigene
-// Knotenkennungen (TAtlasTestCauseNode). Filter und Suche gelten für die Tests, eine Ursache ohne sichtbaren Test
-// hat keine Kopfzeile.
+﻿/// <summary>Ansicht „Nach Ursache“ des Fensters „Atlas-Tests“: je Ursache eine Kopfzeile mit ihren Tests
+/// darunter.</summary>
+/// <remarks>
+/// Ansicht „Nach Ursache“ des Fensters „Atlas-Tests“ (#2402), ohne VCL und Open Tools API, auch unter FPC prüfbar:
+/// Je Ursache (TAtlasTestCauses.Group) eine Kopfzeile „38 Tests · EAccessViolation in TSymbolIndex.Lookup (Atlas.
+/// Common.Index.pas:413)“, darunter die Tests dieser Ursache als „Fixture.Methode“. Die Zeilen verweisen auf die
+/// Knoten des Modells nach Unit (TAtlasTestExplorer.Build) wie sonst auch; nur die Kopfzeilen haben eigene
+/// Knotenkennungen (TAtlasTestCauseNode). Filter und Suche gelten für die Tests, eine Ursache ohne sichtbaren Test
+/// hat keine Kopfzeile.</remarks>
+unit Atlas.IDE.Tests.Testing.CauseView;
 
 interface
 

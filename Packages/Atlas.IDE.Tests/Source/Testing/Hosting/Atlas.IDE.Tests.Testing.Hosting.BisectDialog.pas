@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.BisectDialog;
-
-// Fenster „Verursacher suchen“ (#2400), ohne Open Tools API:
-//   X wird rot, wenn diese 2 Tests vorher laufen:
-//   Test
-//   Demo.Tests.TSettingsTests.SaveRestores
-//   11 Läufe in 3:40 min.
-//   [Zum Verursacher] [Beide Tests im Debugger] [Schließen]
-// Die Wahl gibt das Fenster zurück (mit dem Index des gewählten Verursachers); springen und debuggen macht der
-// Aufrufer, nachdem das Fenster zu ist.
+﻿/// <summary>Fenster „Verursacher suchen“: gefundene Verursacher mit Sprung zum Test und Debuggen beider
+/// Tests.</summary>
+/// <remarks>
+/// Fenster „Verursacher suchen“ (#2400), ohne Open Tools API:
+///   X wird rot, wenn diese 2 Tests vorher laufen:
+///   Test
+///   Demo.Tests.TSettingsTests.SaveRestores
+///   11 Läufe in 3:40 min.
+///   [Zum Verursacher] [Beide Tests im Debugger] [Schließen]
+/// Die Wahl gibt das Fenster zurück (mit dem Index des gewählten Verursachers); springen und debuggen macht der
+/// Aufrufer, nachdem das Fenster zu ist.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.BisectDialog;
 
 interface
 
@@ -33,10 +35,12 @@ type
     FJump: TButton;
     FDebug: TButton;
     FClose: TButton;
+    /// <summary>Namen der Verursacher in die Liste schreiben.</summary>
     procedure Fill;
   protected
     procedure DoShow; override;
   public
+    /// <summary>Fenster für das Ergebnis AInfo anlegen: Zusammenfassung, Liste der Verursacher und Knöpfe.</summary>
     constructor CreateDialog(AOwner: TComponent; const AInfo: TAtlasBisectInfo);
     /// <summary>Index des gewählten Verursachers; 0 ohne Wahl.</summary>
     function ChosenIndex: Integer;
@@ -44,8 +48,11 @@ type
     class function Execute(const AInfo: TAtlasBisectInfo; out ACulprit: Integer): TAtlasBisectChoice; static;
     /// <summary>Wahl zum ModalResult des Fensters.</summary>
     class function ChoiceOf(AModalResult: TModalResult): TAtlasBisectChoice; static;
+    /// <summary>Liste der Verursacher (für Tests).</summary>
     property List: TAtlasListView read FList;
+    /// <summary>Knopf „Zum Verursacher“ (für Tests).</summary>
     property JumpButton: TButton read FJump;
+    /// <summary>Knopf „Beide Tests im Debugger“ (für Tests).</summary>
     property DebugButton: TButton read FDebug;
   end;
 

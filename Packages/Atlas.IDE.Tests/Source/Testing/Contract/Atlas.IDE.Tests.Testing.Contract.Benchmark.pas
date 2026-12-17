@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.Benchmark;
-
-// Zeilen und Texte der Benchmark-Messung (#2622), die Ablauf und Fenster teilen.
+﻿/// <summary>Zeilen und Texte der Benchmark-Messung, die Ablauf und Fenster teilen.</summary>
+/// <remarks>
+/// Zeilen und Texte der Benchmark-Messung (#2622), die Ablauf und Fenster teilen.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.Benchmark;
 
 interface
 

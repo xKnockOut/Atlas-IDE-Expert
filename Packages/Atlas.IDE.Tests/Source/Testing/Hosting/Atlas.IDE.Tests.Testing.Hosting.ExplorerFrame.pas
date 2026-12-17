@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.ExplorerFrame;
-
-// Inhalt des Fensters „Atlas-Tests“ (#1776), reine VCL:
-// - oben (TAtlasTestsExplorerBar) die Wahl des Testprojekts (nur bei
-//   mehreren), die Knöpfe „Alle ausführen“, „Ausgewählte ausführen“,
-//   „Ausgewählte debuggen“ und „Neu einlesen“, darunter Filter, Suchfeld und
-//   Statuszeile,
-// - der Baum Testunit → Fixture → Test → Fall mit einem farbigen Punkt je
-//   Zeile (grün, rot, gelb, grau, grauer Ring für veraltet), Mehrfachauswahl
-//   mit Strg und Umschalt,
-// - unter dem Baum der Tastenhinweis, darunter der Teiler und die
-//   Einzelheiten zum gewählten Test (Meldung, erwartet, erhalten, Stacktrace)
-//   und daneben als Reiter sein Protokoll (#2168), beides in
-//   Atlas.IDE.Tests.Testing.Hosting.ExplorerDetails.
-// Größen: Der Baum nimmt den freien Platz. Die Einzelheiten behalten die
-// gezogene Höhe, geben bei kleinem Fenster aber nach, bis der Baum seine
-// Mindesthöhe hat (TAtlasTestExplorerLayout); wird das Fenster wieder größer,
-// kehren sie zur gezogenen Höhe zurück. Knöpfe und Filter brechen bei
-// schmalem Fenster um, die Statuszeile kürzt mit „…“. Bei einem DPI-Wechsel
-// werden die Punktbilder neu gezeichnet.
-// Unter den Leisten die Testlisten (#2167, Atlas.IDE.Tests.Testing.Hosting.ListBar).
-// Tasten im Baum: Enter springt zum Test, Strg+R führt die Auswahl aus,
-// Strg+D debuggt sie. Die IDE-Schicht (Atlas.IDE.Tests.Testing.ExplorerController) setzt die
-// Zeilen und die Ereignisse (SetHandlers). Die DFM ist leer; aufgebaut wird
-// im Code, gefüllt erst mit Fenster (CreateWnd).
+﻿/// <summary>Inhalt des Fensters „Atlas-Tests“: Leisten, Baum der Tests und Einzelheiten.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Tests“ (#1776), reine VCL:
+/// - oben (TAtlasTestsExplorerBar) die Wahl des Testprojekts (nur bei
+///   mehreren), die Knöpfe „Alle ausführen“, „Ausgewählte ausführen“,
+///   „Ausgewählte debuggen“ und „Neu einlesen“, darunter Filter, Suchfeld und
+///   Statuszeile,
+/// - der Baum Testunit → Fixture → Test → Fall mit einem farbigen Punkt je
+///   Zeile (grün, rot, gelb, grau, grauer Ring für veraltet), Mehrfachauswahl
+///   mit Strg und Umschalt,
+/// - unter dem Baum der Tastenhinweis, darunter der Teiler und die
+///   Einzelheiten zum gewählten Test (Meldung, erwartet, erhalten, Stacktrace)
+///   und daneben als Reiter sein Protokoll (#2168), beides in
+///   Atlas.IDE.Tests.Testing.Hosting.ExplorerDetails.
+/// Größen: Der Baum nimmt den freien Platz. Die Einzelheiten behalten die
+/// gezogene Höhe, geben bei kleinem Fenster aber nach, bis der Baum seine
+/// Mindesthöhe hat (TAtlasTestExplorerLayout); wird das Fenster wieder größer,
+/// kehren sie zur gezogenen Höhe zurück. Knöpfe und Filter brechen bei
+/// schmalem Fenster um, die Statuszeile kürzt mit „…“. Bei einem DPI-Wechsel
+/// werden die Punktbilder neu gezeichnet.
+/// Unter den Leisten die Testlisten (#2167, Atlas.IDE.Tests.Testing.Hosting.ListBar).
+/// Tasten im Baum: Enter springt zum Test, Strg+R führt die Auswahl aus,
+/// Strg+D debuggt sie. Die IDE-Schicht (Atlas.IDE.Tests.Testing.ExplorerController) setzt die
+/// Zeilen und die Ereignisse (SetHandlers). Die DFM ist leer; aufgebaut wird
+/// im Code, gefüllt erst mit Fenster (CreateWnd).</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.ExplorerFrame;
 
 interface
 
@@ -71,36 +72,54 @@ type
     FProjects: TArray<string>;
     FProjectIndex: Integer;
     FHandlers: TAtlasTestsExplorerHandlers;
+    /// <summary>AValue (bei 96 dpi) auf die aktuelle Auflösung des Frames umrechnen.</summary>
     function Scaled96(AValue: Integer): Integer;
+    /// <summary>Leiste mit Ausrichtung oben an ATop mit der Höhe AHeight anlegen.</summary>
     function NewPanel(ATop, AHeight: Integer): TPanel;
+    /// <summary>Fließleiste oben an ATop anlegen, die bei Platzmangel umbricht.</summary>
     function NewFlow(ATop: Integer): TFlowPanel;
+    /// <summary>Knopf mit ACaption bei ALeft in AParent anlegen; Klick geht an ButtonClick.</summary>
     function NewButton(AParent: TWinControl; ALeft: Integer; const ACaption: string): TButton;
+    /// <summary>Zeile für die Wahl des Testprojekts anlegen.</summary>
     procedure BuildProjectRow;
+    /// <summary>Zeile mit den Knöpfen ab ATop anlegen; liefert die Oberkante der nächsten Zeile.</summary>
     function BuildButtonRow(ATop: Integer): Integer;
+    /// <summary>Zeile mit Filtern und Suchfeld ab ATop anlegen; liefert die Oberkante der nächsten Zeile.</summary>
     function BuildFilterRow(ATop: Integer): Integer;
+    /// <summary>Klick auf einen Knopf der Leiste an den passenden Handler melden.</summary>
     procedure ButtonClick(Sender: TObject);
+    /// <summary>Geänderte Filter an OnFilter melden.</summary>
     procedure FilterChange(Sender: TObject);
+    /// <summary>Gewähltes Testprojekt merken und an OnProject melden.</summary>
     procedure ProjectChange(Sender: TObject);
     /// <summary>Leiste anpassen (#3546): Elemente beim Baustein melden; geladen wird im Frame.</summary>
     procedure CustomizeBar;
   public
     /// <summary>Leisten oben auf AFrame anlegen.</summary>
     constructor Create(AFrame: TCustomFrame); reintroduce;
+    /// <summary>Testprojekte ANames setzen und AIndex wählen; die Zeile ist nur bei mehreren zu sehen.</summary>
     procedure SetProjects(const ANames: TArray<string>; AIndex: Integer);
     /// <summary>Liste der Testprojekte füllen (braucht ein Fenster).</summary>
     procedure FillProjects;
+    /// <summary>Statuszeile (auch als Tooltip) setzen.</summary>
     procedure SetStatus(const AStatus: string);
+    /// <summary>Knöpfe zum Ausführen sperren, solange ein Lauf im Gange ist.</summary>
     procedure SetBusy(ABusy: Boolean);
     /// <summary>Zahlen auf die Filter der Kopfzeile; AShown False blendet sie aus und nimmt ihre Filter zurück
     /// (#2404).</summary>
     procedure SetChanges(const ACounts: TAtlasTestChangeCounts; AShown: Boolean);
+    /// <summary>Angekreuzte Filter.</summary>
     function Filters: TAtlasTestFilters;
     /// <summary>Genau die Filter AFilters ankreuzen (Befehl „Wackelnde Tests zeigen“, #1773); meldet OnFilter
     /// einmal.</summary>
     procedure SetFilters(AFilters: TAtlasTestFilters);
+    /// <summary>Text im Suchfeld ohne Leerraum am Rand.</summary>
     function SearchText: string;
+    /// <summary>Handler der Knöpfe, Filter und Projektwahl.</summary>
     property Handlers: TAtlasTestsExplorerHandlers read FHandlers write FHandlers;
+    /// <summary>Statuszeile (für Tests).</summary>
     property StatusLabel: TLabel read FStatus;
+    /// <summary>Baustein „Leiste anpassen“.</summary>
     property Bars: TAtlasBarCustomizer read FBars;
   end;
 
@@ -113,7 +132,9 @@ type
     FTreeArea: TPanel;
     /// <summary>Höhe der Einzelheiten, die zuletzt gezogen wurde (Pixel bei CurrentPPI).</summary>
     FWanted: Integer;
+    /// <summary>Gezogene Höhe merken und die Einzelheiten an den Platz anpassen.</summary>
     procedure Moved(Sender: TObject);
+    /// <summary>Fläche des Baums setzen und ihre Freigabe beobachten.</summary>
     procedure SetTreeArea(AValue: TPanel);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
@@ -124,6 +145,7 @@ type
     procedure Fit;
     /// <summary>Gewünschte Höhe mit AM/AD skalieren.</summary>
     procedure Scale(AM, AD: Integer);
+    /// <summary>Fläche des Baums, an deren Platz die Höhe der Einzelheiten angepasst wird.</summary>
     property TreeArea: TPanel read FTreeArea write SetTreeArea;
   end;
 
@@ -146,8 +168,11 @@ type
     procedure AddItems(AFocused: Integer; out AItems: TArray<TTreeNode>; out AFocusItem: TTreeNode);
     /// <summary>Testunits und Fixtures aufklappen, die früher gewählten Knoten wieder wählen.</summary>
     procedure Restore(const AItems: TArray<TTreeNode>; const AWasSelected: TArray<Integer>);
+    /// <summary>Doppelklick: fokussierten Knoten an OnOpenNode melden; Kopfzeilen ohne Knoten nicht.</summary>
     procedure TreeDblClick(Sender: TObject);
+    /// <summary>Enter ohne Umschalttasten wirkt wie ein Doppelklick.</summary>
     procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Gewählten Knoten an OnSelect melden.</summary>
     procedure TreeChange(Sender: TObject; Node: TTreeNode);
   protected
     procedure FillControls; override;
@@ -171,21 +196,33 @@ type
     procedure SetPinCase(AOffered: Boolean);
     /// <inheritdoc/>
     procedure SetBusy(ABusy: Boolean);
+    /// <inheritdoc/>
     function Filters: TAtlasTestFilters;
+    /// <inheritdoc/>
     function SearchText: string;
     /// <inheritdoc/>
     function SelectedNodes: TArray<Integer>;
     /// <inheritdoc/>
     function FocusedNode: Integer;
+    /// <inheritdoc/>
     procedure SetFilters(AFilters: TAtlasTestFilters);
+    /// <inheritdoc/>
     procedure SetChanges(const ACounts: TAtlasTestChangeCounts; AShown: Boolean);
+    /// <inheritdoc/>
     procedure SetSeriesHandlers(const AHandlers: TAtlasTestsSeriesHandlers);
+    /// <inheritdoc/>
     procedure SetListHandlers(const AHandlers: TAtlasTestsListHandlers);
+    /// <inheritdoc/>
     procedure SetListsActive(AActive: Boolean);
+    /// <inheritdoc/>
     procedure SetLists(const ALists: TArray<TAtlasTestsListTab>; ACurrent: Integer);
+    /// <inheritdoc/>
     procedure SetListHeader(const AList: TAtlasTestList; AInList, ATotal: Integer);
+    /// <summary>Obere Leisten (für Tests).</summary>
     property Bar: TAtlasTestsExplorerBar read FBar;
+    /// <summary>Baum der Tests (für Tests).</summary>
     property Tree: TTreeView read FTree;
+    /// <summary>Einzelheiten unter dem Baum (für Tests).</summary>
     property Details: TAtlasTestsExplorerDetails read FDetails;
   end;
 

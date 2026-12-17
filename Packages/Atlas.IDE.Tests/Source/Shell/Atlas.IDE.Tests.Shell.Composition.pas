@@ -1,69 +1,71 @@
-﻿unit Atlas.IDE.Tests.Shell.Composition;
-
-// Modul Tests (#1455): einzige Unit, die den Testläufer für DUnitX
-// (#69), „Test am Cursor ausführen bzw. debuggen“ (#585), die Code Lens der
-// Tests und „Betroffene Tests ausführen“ (#1353) erzeugt. Sie meldet in ihrer
-// Initialisierung das Modul „atlas.tests“ (Modulschalter tests, #1454) bei
-// der Registry von Base an und stellt über dessen Scope bereit:
-// - den Teil Tests der Feature-Tabelle,
-// - Befehle (Palette), die Einträge „Betroffene Tests ausführen“,
-//   „Veraltete Tests ausführen“ (#1770), „Erwartet und erhalten
-//   vergleichen“ (#1779), „Langsamste Tests zeigen“ (#1772), „Wackelnde
-//   Tests zeigen“ (#1773, Atlas.IDE.Tests.Testing.FlakyRuns) und
-//   „Liegengebliebene .received-Dateien löschen“ (#1881) im Atlas-Menü,
-//   „TestCase-Tabelle bearbeiten …“ (#1879) in der Palette und im
-//   Kontextmenü einer Testunit, das Fenster „Atlas-Tests“ (#1776, Ansicht,
-//   Atlas-Menü, Palette; Atlas.IDE.Tests.Testing.ExplorerController) mit Testlisten (#2167,
-//   Atlas.IDE.Tests.Testing.ListCommands; „Testliste ausführen: <Name>“ in der Palette, Taste
-//   tests.lists.runKey für die zuletzt benutzte), der Teststand in der
-//   Statusleiste (#1777, Atlas.IDE.Tests.Testing.StatusItem), „Test ausführen“/„Test debuggen“ im
-//   Kontextmenü und „Tests dieser Unit ausführen“ im Kontextmenü der
-//   Projektverwaltung (#1817: Testunits der gewählten Units nach Namen in der
-//   Projektgruppe, nur solche
-//   mit Fixtures; ohne eine meldet das Modul es in der Meldungsansicht) und
-//   den Assistenten „DUnitX-Testunit zu Unit …“ in Datei › Neu › Weitere
-//   (#1821: Unit der Projektgruppe wählen, die Unit im Editor vorgewählt;
-//   angelegt wie „Zur Testunit wechseln“ von Base), „Leckprüfung
-//   einrichten …“ im Kontextmenü der Projektverwaltung und in der Palette
-//   (#1880, Atlas.IDE.Tests.Testing.LeakSetupCommand über Composition.Hooks) und „Test aus
-//   dem Debug-Halt anlegen …“ (#1873, über Atlas.IDE.Tests.Shell.Cases; Palette,
-//   Kontextmenü beim Debuggen, Knopf der Exception-Leiste über die Kennung),
-//   „Test am Cursor N-mal ausführen …“, „Tests der Klasse in zufälliger
-//   Reihenfolge ausführen“, „Mit dieser Reihenfolge erneut ausführen“ und
-//   „Testserie abbrechen“ (#1782, Atlas.IDE.Tests.Testing.SeriesRun; Kontextmenü einer
-//   Testunit und Palette; der Prozessläufer fragt den Abbruch der Serie ab) und „Benchmark messen“ (#2622,
-//   Atlas.IDE.Tests.Testing.BenchmarkRun; nur mit einem Benchmark am Cursor, dazu der Knopf der Testlinse und der
-//   Eintrag im Fenster „Atlas-Tests“) und „Tests mit Spurensuche ausführen“ (#2625,
-//   Atlas.IDE.Tests.Testing.TracesRun; Dateien und Registry vor und nach jedem Test, Fenster mit Spuren und Aufräumen)
-//   und „Verursacher des Fehlschlags suchen …“ (#2400, Atlas.IDE.Tests.Testing.BisectRun; stille Läufe, tests.bisect;
-//   derselbe Abbruch),
-// - die Marke „getestet von“ an Methoden normaler Units (#1778),
-// - die Ablage des letzten Testlaufs für KI-Assistenten (#2409, tests.lastRun; Atlas.IDE.Tests.Testing.LastRunStore),
-// - die Schicht der Testabdeckung in der Rinne (#275, IAtlasGutterLayer) mit den Befehlen „Testabdeckung laden …“
-//   und „Testabdeckung ausblenden“; ihr Zustand ist ein eigener Teil der Feature-Tabelle (läuft auch ohne
-//   tests.run, solange tests.coverage an ist),
-// - den Mutationslauf (#1460, tests.mutation; Atlas.IDE.Tests.Testing.MutationRun) mit den Befehlen „Mutationen der
-//   Methode prüfen“, „… der Unit“, „… geänderter Methoden“ und „Mutationslauf abbrechen“ (Palette, Atlas-Menü,
-//   Kontextmenü normaler Units) und seine Schicht in der Rinne (Atlas.IDE.Tests.Testing.MutationMarks),
-// - Hörer für Einstellungen und bewertete Builds (Tests nach dem Build) und für
-//   gespeicherte Dateien (betroffene Tests im Hintergrund, #1775),
-// - IAtlasTestRunner (Base: Auswirkungsanalyse #1120, Willkommensseite) und
-//   IAtlasTestsSource (Atlas.IDE.Base.Foundation.Tests, Willkommensseite); das Ende eines
-//   Laufs schreibt das Modul in die Projekt-Zusammenfassung von Base
-//   (TAtlasIdeProjectSummaries, #69) und meldet es jedem IAtlasTestsListener,
-// - IAtlasTestValues (#1779): „Vergleichen“ im Befund-Hover von Base und auf
-//   der Kachel „Testergebnisse“ der Willkommensseite,
-// - den Abschnitt „Tests“ des Reiters „Atlas“ unter dem Editor (#2654, IAtlasUnitProfileSection,
-//   Atlas.IDE.Tests.Shell.Profile).
-// Gebaut wird über den Läufer der Builds auf Auftrag der Build-Pipeline
-// (IAtlasBuildJobs aus Atlas.IDE.Base.Foundation.BuildPipeline, ohne Modul nicht), die
-// Probleme gehen an das Problemfenster von Base; die fehlgeschlagenen Tests des
-// letzten Laufs liest das Modul aus den Projektdateien (TAtlasProjectSummaries),
-// auch ohne Willkommensseite.
-// Diese Haken stehen in Atlas.IDE.Tests.Shell.Hooks. Die Modulklasse (Adapters.Module), die Läufe
-// (Adapters.Runs) und die Werte für „Vergleichen“ (Adapters.Values) erzeugt die Unit nur.
-// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
-// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
+﻿/// <summary>Modul Tests: einzige Unit, die den Testläufer und seine Teile erzeugt und das Modul bei Base
+/// anmeldet.</summary>
+/// <remarks>
+/// Modul Tests (#1455): einzige Unit, die den Testläufer für DUnitX
+/// (#69), „Test am Cursor ausführen bzw. debuggen“ (#585), die Code Lens der
+/// Tests und „Betroffene Tests ausführen“ (#1353) erzeugt. Sie meldet in ihrer
+/// Initialisierung das Modul „atlas.tests“ (Modulschalter tests, #1454) bei
+/// der Registry von Base an und stellt über dessen Scope bereit:
+/// - den Teil Tests der Feature-Tabelle,
+/// - Befehle (Palette), die Einträge „Betroffene Tests ausführen“,
+///   „Veraltete Tests ausführen“ (#1770), „Erwartet und erhalten
+///   vergleichen“ (#1779), „Langsamste Tests zeigen“ (#1772), „Wackelnde
+///   Tests zeigen“ (#1773, Atlas.IDE.Tests.Testing.FlakyRuns) und
+///   „Liegengebliebene .received-Dateien löschen“ (#1881) im Atlas-Menü,
+///   „TestCase-Tabelle bearbeiten …“ (#1879) in der Palette und im
+///   Kontextmenü einer Testunit, das Fenster „Atlas-Tests“ (#1776, Ansicht,
+///   Atlas-Menü, Palette; Atlas.IDE.Tests.Testing.ExplorerController) mit Testlisten (#2167,
+///   Atlas.IDE.Tests.Testing.ListCommands; „Testliste ausführen: &lt;Name&gt;“ in der Palette, Taste
+///   tests.lists.runKey für die zuletzt benutzte), der Teststand in der
+///   Statusleiste (#1777, Atlas.IDE.Tests.Testing.StatusItem), „Test ausführen“/„Test debuggen“ im
+///   Kontextmenü und „Tests dieser Unit ausführen“ im Kontextmenü der
+///   Projektverwaltung (#1817: Testunits der gewählten Units nach Namen in der
+///   Projektgruppe, nur solche
+///   mit Fixtures; ohne eine meldet das Modul es in der Meldungsansicht) und
+///   den Assistenten „DUnitX-Testunit zu Unit …“ in Datei › Neu › Weitere
+///   (#1821: Unit der Projektgruppe wählen, die Unit im Editor vorgewählt;
+///   angelegt wie „Zur Testunit wechseln“ von Base), „Leckprüfung
+///   einrichten …“ im Kontextmenü der Projektverwaltung und in der Palette
+///   (#1880, Atlas.IDE.Tests.Testing.LeakSetupCommand über Composition.Hooks) und „Test aus
+///   dem Debug-Halt anlegen …“ (#1873, über Atlas.IDE.Tests.Shell.Cases; Palette,
+///   Kontextmenü beim Debuggen, Knopf der Exception-Leiste über die Kennung),
+///   „Test am Cursor N-mal ausführen …“, „Tests der Klasse in zufälliger
+///   Reihenfolge ausführen“, „Mit dieser Reihenfolge erneut ausführen“ und
+///   „Testserie abbrechen“ (#1782, Atlas.IDE.Tests.Testing.SeriesRun; Kontextmenü einer
+///   Testunit und Palette; der Prozessläufer fragt den Abbruch der Serie ab) und „Benchmark messen“ (#2622,
+///   Atlas.IDE.Tests.Testing.BenchmarkRun; nur mit einem Benchmark am Cursor, dazu der Knopf der Testlinse und der
+///   Eintrag im Fenster „Atlas-Tests“) und „Tests mit Spurensuche ausführen“ (#2625,
+///   Atlas.IDE.Tests.Testing.TracesRun; Dateien und Registry vor und nach jedem Test, Fenster mit Spuren und Aufräumen)
+///   und „Verursacher des Fehlschlags suchen …“ (#2400, Atlas.IDE.Tests.Testing.BisectRun; stille Läufe, tests.bisect;
+///   derselbe Abbruch),
+/// - die Marke „getestet von“ an Methoden normaler Units (#1778),
+/// - die Ablage des letzten Testlaufs für KI-Assistenten (#2409, tests.lastRun; Atlas.IDE.Tests.Testing.LastRunStore),
+/// - die Schicht der Testabdeckung in der Rinne (#275, IAtlasGutterLayer) mit den Befehlen „Testabdeckung laden …“
+///   und „Testabdeckung ausblenden“; ihr Zustand ist ein eigener Teil der Feature-Tabelle (läuft auch ohne
+///   tests.run, solange tests.coverage an ist),
+/// - den Mutationslauf (#1460, tests.mutation; Atlas.IDE.Tests.Testing.MutationRun) mit den Befehlen „Mutationen der
+///   Methode prüfen“, „… der Unit“, „… geänderter Methoden“ und „Mutationslauf abbrechen“ (Palette, Atlas-Menü,
+///   Kontextmenü normaler Units) und seine Schicht in der Rinne (Atlas.IDE.Tests.Testing.MutationMarks),
+/// - Hörer für Einstellungen und bewertete Builds (Tests nach dem Build) und für
+///   gespeicherte Dateien (betroffene Tests im Hintergrund, #1775),
+/// - IAtlasTestRunner (Base: Auswirkungsanalyse #1120, Willkommensseite) und
+///   IAtlasTestsSource (Atlas.IDE.Base.Foundation.Tests, Willkommensseite); das Ende eines
+///   Laufs schreibt das Modul in die Projekt-Zusammenfassung von Base
+///   (TAtlasIdeProjectSummaries, #69) und meldet es jedem IAtlasTestsListener,
+/// - IAtlasTestValues (#1779): „Vergleichen“ im Befund-Hover von Base und auf
+///   der Kachel „Testergebnisse“ der Willkommensseite,
+/// - den Abschnitt „Tests“ des Reiters „Atlas“ unter dem Editor (#2654, IAtlasUnitProfileSection,
+///   Atlas.IDE.Tests.Shell.Profile).
+/// Gebaut wird über den Läufer der Builds auf Auftrag der Build-Pipeline
+/// (IAtlasBuildJobs aus Atlas.IDE.Base.Foundation.BuildPipeline, ohne Modul nicht), die
+/// Probleme gehen an das Problemfenster von Base; die fehlgeschlagenen Tests des
+/// letzten Laufs liest das Modul aus den Projektdateien (TAtlasProjectSummaries),
+/// auch ohne Willkommensseite.
+/// Diese Haken stehen in Atlas.IDE.Tests.Shell.Hooks. Die Modulklasse (Adapters.Module), die Läufe
+/// (Adapters.Runs) und die Werte für „Vergleichen“ (Adapters.Values) erzeugt die Unit nur.
+/// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
+/// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).</remarks>
+unit Atlas.IDE.Tests.Shell.Composition;
 
 interface
 

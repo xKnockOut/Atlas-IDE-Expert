@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.ListBar;
-
-// Testlisten im Fenster „Atlas-Tests“ (#2167), reine VCL:
-// - Reiter „Alle“, je Liste ein Reiter (Listen aus atlas.json mit ◆ davor)
-//   und „+“ für eine neue Liste; Rechtsklick auf einen Reiter: Umbenennen,
-//   Regeln bearbeiten (nur dynamische), Duplizieren, Löschen,
-// - im Reiter einer Liste eine Kopfzeile mit Regeln, „X von Y Tests“ und
-//   Ablage und dem Knopf „Liste ausführen“,
-// - im Kontextmenü des Baums „Zu Liste hinzufügen ▸“ (feste Listen und
-//   „Neue Liste …“) und im Reiter einer festen Liste „Aus … entfernen“.
-// Die Steuerelemente gehören dem Frame und liegen unter den übrigen Leisten
-// oben. Was eine Liste enthält und was geschieht, entscheidet die IDE-Schicht
-// (Atlas.IDE.Tests.Testing.ListCommands) über die Ereignisse (Handlers).
+﻿/// <summary>Testlisten im Fenster „Atlas-Tests“: Reiter, Kopfzeile der Liste und Einträge im Kontextmenü des
+/// Baums.</summary>
+/// <remarks>
+/// Testlisten im Fenster „Atlas-Tests“ (#2167), reine VCL:
+/// - Reiter „Alle“, je Liste ein Reiter (Listen aus atlas.json mit ◆ davor)
+///   und „+“ für eine neue Liste; Rechtsklick auf einen Reiter: Umbenennen,
+///   Regeln bearbeiten (nur dynamische), Duplizieren, Löschen,
+/// - im Reiter einer Liste eine Kopfzeile mit Regeln, „X von Y Tests“ und
+///   Ablage und dem Knopf „Liste ausführen“,
+/// - im Kontextmenü des Baums „Zu Liste hinzufügen ▸“ (feste Listen und
+///   „Neue Liste …“) und im Reiter einer festen Liste „Aus … entfernen“.
+/// Die Steuerelemente gehören dem Frame und liegen unter den übrigen Leisten
+/// oben. Was eine Liste enthält und was geschieht, entscheidet die IDE-Schicht
+/// (Atlas.IDE.Tests.Testing.ListCommands) über die Ereignisse (Handlers).</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.ListBar;
 
 interface
 
@@ -46,18 +48,31 @@ type
     FMenuList: Integer;
     FActive: Boolean;
     FHandlers: TAtlasTestsListHandlers;
+    /// <summary>AValue (bei 96 dpi) auf die aktuelle Auflösung des Frames umrechnen.</summary>
     function Scaled96(AValue: Integer): Integer;
+    /// <summary>Menüeintrag ACaption mit ATag in AMenu anlegen.</summary>
     function NewItem(AMenu: TComponent; const ACaption: string; ATag: Integer): TMenuItem;
+    /// <summary>Reiter der Listen ab ATop anlegen.</summary>
     procedure BuildTabs(ATop: Integer);
+    /// <summary>Kontextmenüs des Reiters und des Baums anlegen.</summary>
     procedure BuildMenus;
+    /// <summary>Beschriftung des Reiters der Liste AIndex; Listen aus atlas.json mit ◆ davor.</summary>
     function TabCaption(AIndex: Integer): string;
+    /// <summary>Kopfzeile nur zeigen, wenn eine Liste gewählt ist.</summary>
     procedure ShowHeader;
+    /// <summary>Wechsel des Reiters melden; „+“ legt eine neue Liste an und bleibt beim bisherigen Reiter.</summary>
     procedure TabChange(Sender: TObject);
+    /// <summary>Rechtsklick auf einen Reiter: Kontextmenü der Liste zeigen.</summary>
     procedure TabMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Eintrag im Kontextmenü des Reiters an den passenden Handler melden.</summary>
     procedure TabMenuClick(Sender: TObject);
+    /// <summary>Kontextmenü des Baums: „Zu Liste hinzufügen“ mit den festen Listen füllen.</summary>
     procedure TreeMenuPopup(Sender: TObject);
+    /// <summary>Auswahl zur gewählten Liste hinzufügen (OnAddTo).</summary>
     procedure AddToClick(Sender: TObject);
+    /// <summary>Auswahl aus der aktuellen Liste entfernen (OnRemove).</summary>
     procedure RemoveClick(Sender: TObject);
+    /// <summary>Knopf „Liste ausführen“: aktuelle Liste an OnRun melden.</summary>
     procedure RunClick(Sender: TObject);
   public
     /// <summary>Reiter und Kopfzeile unter den Leisten oben auf AFrame anlegen; Kontextmenü für ATree.</summary>
@@ -70,7 +85,9 @@ type
     procedure SetHeader(const AText: string);
     /// <summary>tests.lists: an zeigt Reiter und Menüs, aus nichts davon.</summary>
     procedure SetActive(AActive: Boolean);
+    /// <summary>Knopf „Liste ausführen“ sperren, solange ein Lauf im Gange ist.</summary>
     procedure SetBusy(ABusy: Boolean);
+    /// <summary>Handler der Reiter, Menüs und Knöpfe.</summary>
     property Handlers: TAtlasTestsListHandlers read FHandlers write FHandlers;
     /// <summary>Gewählte Liste; -1 = „Alle“.</summary>
     property Current: Integer read FCurrent;

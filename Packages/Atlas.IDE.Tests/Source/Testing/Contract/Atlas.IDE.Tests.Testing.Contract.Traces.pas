@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.Traces;
-
-// Typen und Schnittstellen der Spurensuche (#2625), die Kern, Quellen, Ablauf und Fenster teilen, ohne VCL und
-// Windows:
-// - Eintrag: eine Datei (Name, Größe, Änderungszeit als Stempel) oder ein Registry-Schlüssel (Prüfsumme seiner
-//   Werte als Stempel). Der Stand ist die nach Pfad sortierte Liste der Einträge der überwachten Orte.
-// - Quellen: IAtlasTraceSource liest Einträge unter einer Wurzel (Ordner oder Registry-Pfad) und löscht einen neu
-//   angelegten Eintrag wieder. Das Dateisystem (Atlas.IDE.Tests.Testing.Traces) und die Registry
-//   (Atlas.IDE.Tests.Testing.Providers.TraceRegistry) sind zwei Quellen; Tests tauschen sie gegen eigene.
-// - Sammler: IAtlasTraceCollector nimmt die Einträge einer Quelle an, bricht bei der Obergrenze (Zahl, Zeit) ab und
-//   sagt, welche Orte erlaubt sind und daher gar nicht erst gelesen werden.
-// - Sicht: TAtlasTraceView ist das fertige Ergebnis für das Fenster „Spuren der Tests“.
+﻿/// <summary>Typen und Schnittstellen der Spurensuche, die Kern, Quellen, Ablauf und Fenster teilen.</summary>
+/// <remarks>
+/// Typen und Schnittstellen der Spurensuche (#2625), die Kern, Quellen, Ablauf und Fenster teilen, ohne VCL und
+/// Windows:
+/// - Eintrag: eine Datei (Name, Größe, Änderungszeit als Stempel) oder ein Registry-Schlüssel (Prüfsumme seiner
+///   Werte als Stempel). Der Stand ist die nach Pfad sortierte Liste der Einträge der überwachten Orte.
+/// - Quellen: IAtlasTraceSource liest Einträge unter einer Wurzel (Ordner oder Registry-Pfad) und löscht einen neu
+///   angelegten Eintrag wieder. Das Dateisystem (Atlas.IDE.Tests.Testing.Traces) und die Registry
+///   (Atlas.IDE.Tests.Testing.Providers.TraceRegistry) sind zwei Quellen; Tests tauschen sie gegen eigene.
+/// - Sammler: IAtlasTraceCollector nimmt die Einträge einer Quelle an, bricht bei der Obergrenze (Zahl, Zeit) ab und
+///   sagt, welche Orte erlaubt sind und daher gar nicht erst gelesen werden.
+/// - Sicht: TAtlasTraceView ist das fertige Ergebnis für das Fenster „Spuren der Tests“.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.Traces;
 
 interface
 

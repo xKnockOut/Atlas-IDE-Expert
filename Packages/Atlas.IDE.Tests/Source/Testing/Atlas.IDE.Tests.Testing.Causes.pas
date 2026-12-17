@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.Causes;
-
-// Fehlschläge nach Ursache gruppieren (#2402), ohne VCL und Open Tools API, auch unter FPC prüfbar:
-// - Schlüssel einer Ursache: Ausnahmeklasse (aus dem Anfang der Meldung) und oberste eigene Stapelzeile, also die
-//   erste Zeile des Stacktraces in einer Unit des Testprojekts (TAtlasTestExplorer.StackLines). Erwartet/erhalten
-//   fließen nicht ein: Assert-Fehlschläge an verschiedenen Zeilen bleiben getrennt, an derselben Zeile (gemeinsame
-//   Hilfsroutine) gehören sie zusammen.
-// - Ohne eigene Stapelzeile gilt die bereinigte Meldung (Zahlen, Adressen, Pfade und Namen in Anführungszeichen
-//   fallen weg), damit „Erwartet 3, erhalten 4“ und „Erwartet 5, erhalten 6“ eine Ursache sind.
-// - Group liefert die Ursachen, die meisten Tests zuerst; je Ursache die vollen Namen ihrer Tests (Unit.Fixture.
-//   Methode), jeder Test einmal, auch bei mehreren Fällen.
+﻿/// <summary>Fehlschläge nach Ursache gruppieren: Ausnahmeklasse und oberste eigene Stapelzeile, ohne VCL.</summary>
+/// <remarks>
+/// Fehlschläge nach Ursache gruppieren (#2402), ohne VCL und Open Tools API, auch unter FPC prüfbar:
+/// - Schlüssel einer Ursache: Ausnahmeklasse (aus dem Anfang der Meldung) und oberste eigene Stapelzeile, also die
+///   erste Zeile des Stacktraces in einer Unit des Testprojekts (TAtlasTestExplorer.StackLines). Erwartet/erhalten
+///   fließen nicht ein: Assert-Fehlschläge an verschiedenen Zeilen bleiben getrennt, an derselben Zeile (gemeinsame
+///   Hilfsroutine) gehören sie zusammen.
+/// - Ohne eigene Stapelzeile gilt die bereinigte Meldung (Zahlen, Adressen, Pfade und Namen in Anführungszeichen
+///   fallen weg), damit „Erwartet 3, erhalten 4“ und „Erwartet 5, erhalten 6“ eine Ursache sind.
+/// - Group liefert die Ursachen, die meisten Tests zuerst; je Ursache die vollen Namen ihrer Tests (Unit.Fixture.
+///   Methode), jeder Test einmal, auch bei mehreren Fällen.</remarks>
+unit Atlas.IDE.Tests.Testing.Causes;
 
 interface
 

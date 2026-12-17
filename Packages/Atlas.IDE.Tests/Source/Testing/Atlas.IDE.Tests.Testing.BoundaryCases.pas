@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.BoundaryCases;
-
-// Daten von „Grenzfälle vorschlagen …“ (#2173) ohne IDE und VCL:
-// - Vorschlag lesen: Antwort von atlas.server.boundaryCases [uri, zeile, höchstens] mit Parametern, Ergebnistyp
-//   und Fällen (je Fall die Werte aller Parameter, der Grund und ob er in ein [TestCase] passt). Jeder Fall
-//   bekommt einen Namen aus Parameter und Wert („AMenge 99“); nur Fälle, die passen, sind vorab gewählt.
-// - Übernehmen: Anfrage an atlas.server.boundaryTests [uri, zeile, fälle, kommentar, platzhalter] mit den
-//   gewählten Fällen bauen und die Antwort ({uri, method, appended, edit, reason}) lesen.
-// - Heutiges Ergebnis: nach dem Lauf mit Platzhaltern die Werte, die DUnitX als „erhalten“ meldet, in die Spalte
-//   AExpected der TestCase-Tabelle (#1879) eintragen; die übrigen Zeilen bleiben, wie sie sind.
+﻿/// <summary>Daten von „Grenzfälle vorschlagen …“ ohne IDE und VCL: Vorschlag lesen, Fälle benennen und
+/// übernehmen.</summary>
+/// <remarks>
+/// Daten von „Grenzfälle vorschlagen …“ (#2173) ohne IDE und VCL:
+/// - Vorschlag lesen: Antwort von atlas.server.boundaryCases [uri, zeile, höchstens] mit Parametern, Ergebnistyp
+///   und Fällen (je Fall die Werte aller Parameter, der Grund und ob er in ein [TestCase] passt). Jeder Fall
+///   bekommt einen Namen aus Parameter und Wert („AMenge 99“); nur Fälle, die passen, sind vorab gewählt.
+/// - Übernehmen: Anfrage an atlas.server.boundaryTests [uri, zeile, fälle, kommentar, platzhalter] mit den
+///   gewählten Fällen bauen und die Antwort ({uri, method, appended, edit, reason}) lesen.
+/// - Heutiges Ergebnis: nach dem Lauf mit Platzhaltern die Werte, die DUnitX als „erhalten“ meldet, in die Spalte
+///   AExpected der TestCase-Tabelle (#1879) eintragen; die übrigen Zeilen bleiben, wie sie sind.</remarks>
+unit Atlas.IDE.Tests.Testing.BoundaryCases;
 
 interface
 

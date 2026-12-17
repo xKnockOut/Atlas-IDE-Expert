@@ -1,13 +1,16 @@
-﻿unit Atlas.IDE.Tests.Adapters.Module;
-
-// Modulklasse der Tests (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
-// (Atlas.IDE.Tests.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle in Palette und Menüs, die
-// Einträge im Atlas-Menü (Untermenü „Tests“), im Kontextmenü des Editors (Testunits, normale Units, Debug-Halt
-// #1873), der Projektverwaltung (#1817, #1880) und in Datei › Neu › Weitere (#1821), die Taste der zuletzt benutzten
-// Testliste (#2167), Einstellungen und Thema. Befehle, Menüs (Atlas.IDE.Tests.Shell.Menus), Tasten, Einstellungen
-// und Thema hängen an den Teilen der Composition (Läufer, Fenster „Atlas-Tests“, Mutationslauf); sie reicht sie als
-// TAtlasTestsModuleHooks herein.
-// Läufe, Build und Speichern stehen in Atlas.IDE.Tests.Adapters.Runs, „Vergleichen“ in Atlas.IDE.Tests.Adapters.Values.
+﻿/// <summary>Modulklasse der Tests: erfüllt IAtlasModule und reicht Befehle, Menüeinträge und Tasten der Composition
+/// weiter.</summary>
+/// <remarks>
+/// Modulklasse der Tests (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
+/// (Atlas.IDE.Tests.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle in Palette und Menüs, die
+/// Einträge im Atlas-Menü (Untermenü „Tests“), im Kontextmenü des Editors (Testunits, normale Units, Debug-Halt
+/// #1873), der Projektverwaltung (#1817, #1880) und in Datei › Neu › Weitere (#1821), die Taste der zuletzt benutzten
+/// Testliste (#2167), Einstellungen und Thema. Befehle, Menüs (Atlas.IDE.Tests.Shell.Menus), Tasten, Einstellungen
+/// und Thema hängen an den Teilen der Composition (Läufer, Fenster „Atlas-Tests“, Mutationslauf); sie reicht sie als
+/// TAtlasTestsModuleHooks herein.
+/// Läufe, Build und Speichern stehen in Atlas.IDE.Tests.Adapters.Runs, „Vergleichen“ in
+/// Atlas.IDE.Tests.Adapters.Values.</remarks>
+unit Atlas.IDE.Tests.Adapters.Module;
 
 interface
 
@@ -34,15 +37,25 @@ type
     FActive: Boolean;
     FHooks: TAtlasTestsModuleHooks;
   public
+    /// <summary>Modulklasse mit den Haken AHooks anlegen, über die sie die Composition erreicht.</summary>
     constructor Create(const AHooks: TAtlasTestsModuleHooks);
+    /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
     function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <inheritdoc/>
     function Keys: TArray<TAtlasModuleKey>;
+    /// <inheritdoc/>
     procedure ApplySettings;
+    /// <inheritdoc/>
     procedure ThemeChanged;
   end;
 

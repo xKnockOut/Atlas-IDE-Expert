@@ -1,18 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.BisectRun;
-
-// Suche nach dem Verursacher eines reihenfolgeabhängigen Fehlschlags (#2400) in der IDE:
-// - Befehl „Verursacher des Fehlschlags suchen …“ (Palette: Test am Cursor; Kontextmenü des Fensters „Atlas-Tests“:
-//   die gewählten Tests; tests.bisect). Zieltest ist der erste der Tests, der in einem gemerkten Lauf dieser Sitzung
-//   rot war (Atlas.IDE.Tests.Testing.BisectRuns); seine Vorgänger sind die Tests vor ihm in diesem Lauf.
-// - Ablauf: Testprojekt wie beim Ausführen (ResolveProject, fragt bei mehreren einmal), dann die Läufe der Suche
-//   (Atlas.IDE.Tests.Testing.Bisect) nacheinander im Hintergrund ohne Spuren (TAtlasIdeTests.RunSilent): Ein Lauf mit
-//   Teilmenge der Tests verfälscht weder Ergebnisse, Verlauf noch Probleme. Nur der erste Lauf baut, die übrigen nehmen
-//   dieselbe EXE. Je Lauf eine Zeile in der Meldungsansicht (Atlas.IDE.Tests.Testing.BisectTexts).
-// - Abbrechen wie eine Testserie (TAtlasIdeTestStop): Der laufende Prozess endet sofort, die Suche lässt nichts zurück
-//   (die Läufe haben nichts verändert); ebenso endet sie, wenn ein Lauf keinen Bericht liefert.
-// - Ergebnis: eine Zeile in der Meldungsansicht, bei einem Verursacher oder einer Gruppe das Fenster mit „Zum
-//   Verursacher“ und „Beide Tests im Debugger“ (Zieltest und Verursacher in einem Lauf, Haltepunkt am Zieltest).
-// Nur im Hauptthread.
+﻿/// <summary>Suche nach dem Verursacher eines reihenfolgeabhängigen Fehlschlags in der IDE: Befehl, Läufe und
+/// Ergebnis.</summary>
+/// <remarks>
+/// Suche nach dem Verursacher eines reihenfolgeabhängigen Fehlschlags (#2400) in der IDE:
+/// - Befehl „Verursacher des Fehlschlags suchen …“ (Palette: Test am Cursor; Kontextmenü des Fensters „Atlas-Tests“:
+///   die gewählten Tests; tests.bisect). Zieltest ist der erste der Tests, der in einem gemerkten Lauf dieser Sitzung
+///   rot war (Atlas.IDE.Tests.Testing.BisectRuns); seine Vorgänger sind die Tests vor ihm in diesem Lauf.
+/// - Ablauf: Testprojekt wie beim Ausführen (ResolveProject, fragt bei mehreren einmal), dann die Läufe der Suche
+///   (Atlas.IDE.Tests.Testing.Bisect) nacheinander im Hintergrund ohne Spuren (TAtlasIdeTests.RunSilent): Ein Lauf mit
+///   Teilmenge der Tests verfälscht weder Ergebnisse, Verlauf noch Probleme. Nur der erste Lauf baut, die übrigen
+/// nehmen
+///   dieselbe EXE. Je Lauf eine Zeile in der Meldungsansicht (Atlas.IDE.Tests.Testing.BisectTexts).
+/// - Abbrechen wie eine Testserie (TAtlasIdeTestStop): Der laufende Prozess endet sofort, die Suche lässt nichts zurück
+///   (die Läufe haben nichts verändert); ebenso endet sie, wenn ein Lauf keinen Bericht liefert.
+/// - Ergebnis: eine Zeile in der Meldungsansicht, bei einem Verursacher oder einer Gruppe das Fenster mit „Zum
+///   Verursacher“ und „Beide Tests im Debugger“ (Zieltest und Verursacher in einem Lauf, Haltepunkt am Zieltest).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.BisectRun;
 
 interface
 
@@ -49,13 +52,20 @@ type
     /// <summary>Zeile, mit der die Suche vorzeitig endet (Lauf ohne Bericht, Zieltest fehlt); '' sonst.</summary>
     FEndText: string;
     FWidenedSaid: Boolean;
+    /// <summary>Suche für die Tests ANames aus AFileName starten, wenn tests.bisect an ist und Tests laufen
+    /// dürfen.</summary>
     procedure Launch(const AFileName: string; const ANames: TArray<string>);
+    /// <summary>Suche für ANames im Projekt AProject beginnen; läuft schon etwas, nur eine Meldung.</summary>
     procedure Search(const AProject: string; const ANames: TArray<string>);
+    /// <summary>Nächsten Lauf der Suche starten; ohne weiteren Lauf die Suche beenden.</summary>
     procedure Step;
+    /// <summary>Ende eines Laufs auswerten: abgebrochen, fehlgeschlagen oder Ergebnis für die Suche.</summary>
     procedure Ended(const AEnd: TAtlasTestsQuietEnd);
+    /// <summary>Suche beenden: Ergebnis in der Meldungsansicht und bei einem Verursacher das Fenster zeigen.</summary>
     procedure Finish;
     /// <summary>Fenster mit dem Ergebnis; danach springen oder debuggen.</summary>
     procedure Present(const ATarget: string; const AInfo: TAtlasBisectInfo);
+    /// <summary>Test AFullName im Editor öffnen.</summary>
     procedure Open(const AFullName: string);
   public
     /// <summary>Alle Übergebenen gehören dem Aufrufer und leben länger; ARuns merkt die Läufe der Sitzung.</summary>
@@ -69,6 +79,7 @@ type
     procedure StartNames(const AFileName: string; const ANames: TArray<string>);
     /// <summary>Laufende Suche abbrechen.</summary>
     procedure Cancel;
+    /// <summary>Läuft gerade eine Suche?</summary>
     function Running: Boolean;
   end;
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.Ide;
-
-// Die IDE für das Feature Testing (#3093, IAtlasTestsIde): Projekte der Projektgruppe über die Open Tools API,
-// Palette zur Wahl eines Projekts, Schreibmarke des oberen Editors, Rückfragen, Meldungsansicht und Debugger. Nur im
-// Hauptthread.
+﻿/// <summary>Die IDE für das Feature Testing: Projekte, Schreibmarke, Rückfragen, Meldungsansicht und
+/// Debugger.</summary>
+/// <remarks>
+/// Die IDE für das Feature Testing (#3093, IAtlasTestsIde): Projekte der Projektgruppe über die Open Tools API,
+/// Palette zur Wahl eines Projekts, Schreibmarke des oberen Editors, Rückfragen, Meldungsansicht und Debugger. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.Ide;
 
 interface
 
@@ -14,29 +16,52 @@ uses
 type
   TAtlasTestsIdeAccess = class(TInterfacedObject, IAtlasTestsIde)
   public
+    /// <inheritdoc/>
     function GroupProjects: TArray<string>;
+    /// <inheritdoc/>
     function ProjectContains(const AProject, AFileName: string): Boolean;
+    /// <inheritdoc/>
     function ModuleFiles(const AProject: string): TArray<string>;
+    /// <inheritdoc/>
     function ProjectInfo(const AProject: string; out AInfo: TAtlasTestProjectInfo): Boolean;
+    /// <inheritdoc/>
     function ReadOption(const AProject, AConfiguration, AOption: string; out AValue: string): Boolean;
+    /// <inheritdoc/>
     procedure WriteOption(const AProject, AConfiguration, AOption, AValue: string);
+    /// <inheritdoc/>
     procedure ChooseFile(const AFiles: TArray<string>; const APrompt: string; const AArea: TRect;
       const AChosen: TProc<Integer>);
+    /// <inheritdoc/>
     function TopEditor(out AFileName: string; out ALine: Integer): Boolean;
+    /// <inheritdoc/>
     function ActiveEditorFile: string;
+    /// <inheritdoc/>
     function Confirm(const AText: string): Boolean;
+    /// <inheritdoc/>
     function HasMessageView: Boolean;
+    /// <inheritdoc/>
     procedure MessageTitle(const AGroup, AText: string);
+    /// <inheritdoc/>
     procedure MessageJump(const AGroup, AFileName, AText, ATool: string; ALine, AColumn: Integer);
+    /// <inheritdoc/>
     procedure ShowMessageView(const AGroup: string);
+    /// <inheritdoc/>
     function Debugging: Boolean;
+    /// <inheritdoc/>
     function ProcessStopped: Boolean;
+    /// <inheritdoc/>
     procedure PauseProcess;
+    /// <inheritdoc/>
     function AddBreakpoint(const AFileName: string; ALine: Integer): IInterface;
+    /// <inheritdoc/>
     procedure RemoveBreakpoint(const ABreakpoint: IInterface);
+    /// <inheritdoc/>
     procedure ActivateProject(const AProject: string);
+    /// <inheritdoc/>
     procedure OpenProject(const AFileName: string);
+    /// <inheritdoc/>
     procedure CloseProject(const AFileName: string);
+    /// <inheritdoc/>
     function NewTicker(AIntervalMs: Cardinal; const ATick: TProc): IAtlasTestsTicker;
   end;
 

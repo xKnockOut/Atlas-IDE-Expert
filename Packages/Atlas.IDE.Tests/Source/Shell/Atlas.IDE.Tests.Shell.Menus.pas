@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tests.Shell.Menus;
-
-// Einträge des Moduls Tests im Atlas-Menü (Untermenü „Tests“), im Kontextmenü des Editors (Testunits, normale Units,
-// Debug-Halt #1873), der Projektverwaltung (#1817, #1880) und in Datei › Neu › Weitere (#1821) für die Modulklasse
-// (Atlas.IDE.Tests.Adapters.Module, IAtlasMenuSource).
+﻿/// <summary>Einträge des Moduls Tests im Atlas-Menü, im Kontextmenü des Editors, der Projektverwaltung und in Datei ›
+/// Neu.</summary>
+/// <remarks>
+/// Einträge des Moduls Tests im Atlas-Menü (Untermenü „Tests“), im Kontextmenü des Editors (Testunits, normale Units,
+/// Debug-Halt #1873), der Projektverwaltung (#1817, #1880) und in Datei › Neu › Weitere (#1821) für die Modulklasse
+/// (Atlas.IDE.Tests.Adapters.Module, IAtlasMenuSource).</remarks>
+unit Atlas.IDE.Tests.Shell.Menus;
 
 interface
 

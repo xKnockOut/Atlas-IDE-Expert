@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Tests.Testing.BoundaryCasesCommand;
-
-// Grenzfälle als Testfälle in der IDE (#2173, tests.boundaryCases):
-// - Befehl „Grenzfälle vorschlagen …“ (Kontextmenü des Editors außerhalb von Testunits, Befehlspalette): Atlas
-//   fragt den Server nach den Grenzfällen der Routine am Cursor (atlas.server.boundaryCases [uri, zeile,
-//   höchstens], nebenläufig) und zeigt sie im Fenster Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog.
-// - Übernehmen: atlas.server.boundaryTests schreibt die gewählten Fälle als [TestCase] an die Testmethode
-//   Test<Routine>Cases der Testunit (vorhanden: neue Zeilen, sonst neue Methode); TAtlasIdeWorkspaceEdit legt
-//   das Edit in den Puffer (ein Rückgängig-Schritt).
-// - Heutiges Ergebnis übernehmen: wie Übernehmen, offene Erwartungen bekommen einen Platzhalter und die Zeile
-//   „// heutiges Verhalten, nicht geprüft“ darüber. Dann baut Atlas das Testprojekt, führt die Fälle aus und
-//   trägt im nächsten gemeldeten Lauf (Haken Remember vor den übrigen Haken von OnReported) die erhaltenen Werte
-//   über die TestCase-Tabelle (atlas.server.testCases, #1879) ein, wieder ein Rückgängig-Schritt.
-// - Testvorschlag zu einer überlebenden Mutante (#2406): OpenForMutant fragt atlas.server.mutantCases statt der
-//   Grenzfälle, zeigt dasselbe Fenster (mit der Stelle als Titel und dem Hinweis) und übernimmt wie oben; sobald der
-//   Test mit seiner Erwartung im Puffer steht, ruft es den Haken ARecheck mit der Datei der Testunit.
-// Antworten des Servers erreichen das Objekt nur, solange das Modul es hält (Scope von RunServerCommandAsync).
+﻿/// <summary>Grenzfälle als Testfälle in der IDE: Befehl, Anfrage an den Server, Fenster und Übernahme.</summary>
+/// <remarks>
+/// Grenzfälle als Testfälle in der IDE (#2173, tests.boundaryCases):
+/// - Befehl „Grenzfälle vorschlagen …“ (Kontextmenü des Editors außerhalb von Testunits, Befehlspalette): Atlas
+///   fragt den Server nach den Grenzfällen der Routine am Cursor (atlas.server.boundaryCases [uri, zeile,
+///   höchstens], nebenläufig) und zeigt sie im Fenster Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog.
+/// - Übernehmen: atlas.server.boundaryTests schreibt die gewählten Fälle als [TestCase] an die Testmethode
+///   Test&lt;Routine&gt;Cases der Testunit (vorhanden: neue Zeilen, sonst neue Methode); TAtlasIdeWorkspaceEdit legt
+///   das Edit in den Puffer (ein Rückgängig-Schritt).
+/// - Heutiges Ergebnis übernehmen: wie Übernehmen, offene Erwartungen bekommen einen Platzhalter und die Zeile
+///   „// heutiges Verhalten, nicht geprüft“ darüber. Dann baut Atlas das Testprojekt, führt die Fälle aus und
+///   trägt im nächsten gemeldeten Lauf (Haken Remember vor den übrigen Haken von OnReported) die erhaltenen Werte
+///   über die TestCase-Tabelle (atlas.server.testCases, #1879) ein, wieder ein Rückgängig-Schritt.
+/// - Testvorschlag zu einer überlebenden Mutante (#2406): OpenForMutant fragt atlas.server.mutantCases statt der
+///   Grenzfälle, zeigt dasselbe Fenster (mit der Stelle als Titel und dem Hinweis) und übernimmt wie oben; sobald der
+///   Test mit seiner Erwartung im Puffer steht, ruft es den Haken ARecheck mit der Datei der Testunit.
+/// Antworten des Servers erreichen das Objekt nur, solange das Modul es hält (Scope von
+/// RunServerCommandAsync).</remarks>
+unit Atlas.IDE.Tests.Testing.BoundaryCasesCommand;
 
 interface
 
@@ -50,15 +52,26 @@ type
     FToday: TToday;
     /// <summary>Haken nach dem Anlegen eines Tests zur Mutante (#2406); nil sonst.</summary>
     FRecheck: TProc<string>;
+    /// <summary>Serverbefehl ACommand mit AArgumentsJson nebenläufig ausführen; False ohne laufenden Server.</summary>
     function Ask(const ACommand, AArgumentsJson: string; const ADone: TProc<string>): Boolean;
+    /// <summary>Ist „Heutiges Ergebnis übernehmen“ gesperrt (kein Testprojekt in der Gruppe)?</summary>
     class function TodayLocked: Boolean; static;
+    /// <summary>Vorschlag ASuggestion im Fenster zeigen und die Wahl übernehmen; nur ein Fenster zugleich.</summary>
     procedure Show(const ASuggestion: TAtlasBoundarySuggestion);
+    /// <summary>Gewählte Fälle ACases übernehmen; AToday: danach ausführen und das heutige Ergebnis
+    /// eintragen.</summary>
     procedure Apply(const ACases: TArray<TAtlasBoundaryCase>; AToday: Boolean);
+    /// <summary>Antwort AJson der Übernahme in die Testunit schreiben und bei AToday die Fälle ausführen.</summary>
     procedure Applied(const AJson: string; const ACases: TArray<TAtlasBoundaryCase>; AToday: Boolean);
+    /// <summary>Edit AEditJson des Servers in die Dateien schreiben; False, wenn es nicht gelang.</summary>
     function WriteEdit(const AEditJson: string): Boolean;
+    /// <summary>Lauf der neuen Fälle in der Testunit von AApplied für das heutige Ergebnis starten.</summary>
     procedure StartToday(const AApplied: TAtlasBoundaryApplied; const AOpen: TArray<Boolean>);
+    /// <summary>Nach dem Lauf ARun die Tabelle der Testmethode holen, um die Ergebnisse einzutragen.</summary>
     procedure FillToday(const AToday: TToday; const ARun: TTestRunResult);
+    /// <summary>Ergebnisse von ARun als erwartete Werte in die Tabelle ATable eintragen und übernehmen.</summary>
     procedure TodayTable(const AToday: TToday; const ARun: TTestRunResult; const ATable: TAtlasTestCaseTable);
+    /// <summary>Testunit ATestUri nach der Übernahme neu prüfen lassen.</summary>
     procedure Recheck(const ATestUri: string);
   public
     /// <summary>AScope und ATests gehören dem Modul und leben länger; ANext ist der bisherige Haken OnReported.

@@ -1,6 +1,9 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.CaseTable;
-
-// Fälle einer Testmethode als Tabelle (#2172): Datentypen und Bearbeitung der Zeilen, die Ablauf und Fenster teilen.
+﻿/// <summary>Fälle einer Testmethode als Tabelle: Datentypen und Bearbeitung der Zeilen für Ablauf und
+/// Fenster.</summary>
+/// <remarks>
+/// Fälle einer Testmethode als Tabelle (#2172): Datentypen und Bearbeitung der Zeilen, die Ablauf und Fenster
+/// teilen.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.CaseTable;
 
 interface
 

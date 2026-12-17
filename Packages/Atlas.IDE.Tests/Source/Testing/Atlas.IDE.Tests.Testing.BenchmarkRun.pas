@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Tests.Testing.BenchmarkRun;
-
-// Benchmarks mit Wiederholungen, Median und Streuung in der IDE (#2622, tests.benchmark.runs,
-// tests.benchmark.category):
-// - „Benchmark messen“ steht an der Testlinse eines Tests oder einer Fixture mit der Kategorie (nur dort), im
-//   Kontextmenü einer Testunit, in der Palette und im Fenster „Atlas-Tests“. Gemessen werden die Benchmarks der
-//   Auswahl: ein Aufwärmlauf und tests.benchmark.runs Läufe über den Weg der Serien (Atlas.IDE.Tests.Testing.SeriesRun:
-//   der erste Start baut, die übrigen nehmen dieselbe EXE; „Testserie abbrechen“ gilt auch hier).
-// - Vorher bestimmt ein Arbeiter den Stand der Arbeitskopie (Git-Hash bzw. SVN-Revision, mit „*“ bei
-//   ungespeicherten Änderungen; ohne Versionsverwaltung ''): git und svn starten Prozesse.
-// - Danach wertet Atlas.IDE.Tests.Testing.BenchmarkEval die Dauern aus dem Bericht aus
-//   (Atlas.IDE.Tests.Testing.Benchmark) und hängt die Messung an den Speicher des Testprojekts. Der liegt in
-//   %LOCALAPPDATA%\Atlas\projects\tests-benchmarks\<Schlüssel>.json (Schlüssel wie die Projekt-Zusammenfassung,
-//   TAtlasTestsHost.ProjectKey) und bleibt auf diesem Rechner.
-// - Ergebnis: eine Zeile in der Meldungsansicht, das Fenster „Benchmark“ und an der Marke „Median 2,12 s ±0,05“
-//   (bei mehreren Tests „3 Benchmarks gemessen“) bis zum nächsten Lauf; während der Messung „Benchmark läuft … 3/8“.
-// Nur im Hauptthread (der Arbeiter für den Commit liest nichts davon).
+﻿/// <summary>Benchmarks in der IDE: Befehl „Benchmark messen“, Läufe, Auswertung und Fenster.</summary>
+/// <remarks>
+/// Benchmarks mit Wiederholungen, Median und Streuung in der IDE (#2622, tests.benchmark.runs,
+/// tests.benchmark.category):
+/// - „Benchmark messen“ steht an der Testlinse eines Tests oder einer Fixture mit der Kategorie (nur dort), im
+///   Kontextmenü einer Testunit, in der Palette und im Fenster „Atlas-Tests“. Gemessen werden die Benchmarks der
+///   Auswahl: ein Aufwärmlauf und tests.benchmark.runs Läufe über den Weg der Serien
+/// (Atlas.IDE.Tests.Testing.SeriesRun:
+///   der erste Start baut, die übrigen nehmen dieselbe EXE; „Testserie abbrechen“ gilt auch hier).
+/// - Vorher bestimmt ein Arbeiter den Stand der Arbeitskopie (Git-Hash bzw. SVN-Revision, mit „*“ bei
+///   ungespeicherten Änderungen; ohne Versionsverwaltung ''): git und svn starten Prozesse.
+/// - Danach wertet Atlas.IDE.Tests.Testing.BenchmarkEval die Dauern aus dem Bericht aus
+///   (Atlas.IDE.Tests.Testing.Benchmark) und hängt die Messung an den Speicher des Testprojekts. Der liegt in
+///   %LOCALAPPDATA%\Atlas\projects\tests-benchmarks\&lt;Schlüssel&gt;.json (Schlüssel wie die Projekt-Zusammenfassung,
+///   TAtlasTestsHost.ProjectKey) und bleibt auf diesem Rechner.
+/// - Ergebnis: eine Zeile in der Meldungsansicht, das Fenster „Benchmark“ und an der Marke „Median 2,12 s ±0,05“
+///   (bei mehreren Tests „3 Benchmarks gemessen“) bis zum nächsten Lauf; während der Messung „Benchmark läuft … 3/8“.
+/// Nur im Hauptthread (der Arbeiter für den Commit liest nichts davon).</remarks>
+unit Atlas.IDE.Tests.Testing.BenchmarkRun;
 
 interface
 
@@ -65,7 +67,9 @@ type
     FShown: TShown;
     /// <summary>Der Commit wird gerade bestimmt: keine zweite Messung.</summary>
     FStarting: Boolean;
+    /// <summary>Speicher der Messungen des Projekts AProject; beim ersten Zugriff aus der Datei geladen.</summary>
     function StoreOf(const AProject: string): TAtlasBenchmarkStore;
+    /// <summary>Speicher AStore des Projekts AProject in seine Datei schreiben.</summary>
     procedure Save(const AProject: string; AStore: TAtlasBenchmarkStore);
     /// <summary>Messung beginnen, sobald der Commit ACommit feststeht (Hauptthread).</summary>
     procedure Launch(const AFileName: string; const ASubject: TAtlasTestSeriesSubject;

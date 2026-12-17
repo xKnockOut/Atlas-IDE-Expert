@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.Texts;
-
-// Texte der Ansichten des Moduls Tests (Fenster, Dialoge) auf Deutsch und Englisch (#1455). Die Sprache bestimmt
-// Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte der Ansichten des Moduls Tests (Fenster, Dialoge) auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Ansichten des Moduls Tests (Fenster, Dialoge) auf Deutsch und Englisch (#1455). Die Sprache bestimmt
+/// Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 interface
 
@@ -75,6 +76,7 @@ type
 
   TAtlasTestsHostingTexts = class
   public
+    /// <summary>Text AId in der aktuellen Sprache von Base.</summary>
     class function Text(AId: TAtlasTestsHostingTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTestsHostingTextId; const AArgs: array of const): string; static;

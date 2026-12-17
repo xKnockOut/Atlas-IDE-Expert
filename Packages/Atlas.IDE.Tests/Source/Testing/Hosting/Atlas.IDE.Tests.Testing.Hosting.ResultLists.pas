@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.ResultLists;
-
-// Ergebnisfenster des Moduls Tests ohne VCL (#3990): welche Zeilen „Langsamste Tests“ zeigt und wie die
-// Verlaufsreihe aussieht, wann in den Spuren Springen und Entfernen geht und die Einrückung früherer
-// Benchmark-Stände. Die Dialoge (Atlas.IDE.Tests.Testing.Hosting.SlowestDialog, TracesDialog, BenchmarkDialog)
-// füllen nur ihre Listen damit.
+﻿/// <summary>Ergebnisfenster des Moduls Tests ohne VCL: Zeilen, Verlaufsreihe, Springen und Entfernen,
+/// Einrückung.</summary>
+/// <remarks>
+/// Ergebnisfenster des Moduls Tests ohne VCL (#3990): welche Zeilen „Langsamste Tests“ zeigt und wie die
+/// Verlaufsreihe aussieht, wann in den Spuren Springen und Entfernen geht und die Einrückung früherer
+/// Benchmark-Stände. Die Dialoge (Atlas.IDE.Tests.Testing.Hosting.SlowestDialog, TracesDialog, BenchmarkDialog)
+/// füllen nur ihre Listen damit.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.ResultLists;
 
 interface
 

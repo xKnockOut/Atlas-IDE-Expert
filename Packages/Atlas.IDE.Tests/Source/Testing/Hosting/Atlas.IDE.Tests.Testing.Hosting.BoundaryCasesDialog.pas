@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog;
-
-// Fenster „Grenzfälle von <Routine>“ (#2173), ohne Open Tools API:
-//   Nehmen | Name        | AMenge: Integer | AKunde: TKunde | Erwartet: Integer | Grund
-//   ✓      | AMenge 99   | 99              | Normal         |                   | AMenge >= 100: knapp darunter
-//   ✓      | AMenge 100  | 100             | Normal         | 5                 | AMenge >= 100: genau darauf
-//   –      | AKunde nil  | 0               | nil            |                   | passt in kein [TestCase]
-//   Hinweis bzw. Grund der Sperre                 [Übernehmen] [Heutiges Ergebnis übernehmen] [Schließen]
-// Name und Erwartet sind bearbeitbar, Leertaste oder Doppelklick in einer Zeile wählt den Fall. Die Spalte
-// Erwartet gibt es nur bei Funktionen. Übernehmen verlangt bei Funktionen für jeden gewählten Fall einen Wert;
-// „Heutiges Ergebnis übernehmen“ lässt offene Werte zu (das Modul trägt das Ergebnis eines Laufs ein) und ist mit
-// einem Grund gesperrt, wenn es kein Testprojekt gibt. Das Fenster schreibt nichts: ModalResult mrOk =
-// Übernehmen, mrYes = Heutiges Ergebnis; die gewählten Fälle stehen in Cases.
+﻿/// <summary>Fenster „Grenzfälle von &lt;Routine&gt;“: vorgeschlagene Fälle wählen, benennen und als TestCase
+/// übernehmen.</summary>
+/// <remarks>
+/// Fenster „Grenzfälle von &lt;Routine&gt;“ (#2173), ohne Open Tools API:
+///   Nehmen | Name        | AMenge: Integer | AKunde: TKunde | Erwartet: Integer | Grund
+///   ✓      | AMenge 99   | 99              | Normal         |                   | AMenge &gt;= 100: knapp darunter
+///   ✓      | AMenge 100  | 100             | Normal         | 5                 | AMenge &gt;= 100: genau darauf
+///   –      | AKunde nil  | 0               | nil            |                   | passt in kein [TestCase]
+///   Hinweis bzw. Grund der Sperre                 [Übernehmen] [Heutiges Ergebnis übernehmen] [Schließen]
+/// Name und Erwartet sind bearbeitbar, Leertaste oder Doppelklick in einer Zeile wählt den Fall. Die Spalte
+/// Erwartet gibt es nur bei Funktionen. Übernehmen verlangt bei Funktionen für jeden gewählten Fall einen Wert;
+/// „Heutiges Ergebnis übernehmen“ lässt offene Werte zu (das Modul trägt das Ergebnis eines Laufs ein) und ist mit
+/// einem Grund gesperrt, wenn es kein Testprojekt gibt. Das Fenster schreibt nichts: ModalResult mrOk =
+/// Übernehmen, mrYes = Heutiges Ergebnis; die gewählten Fälle stehen in Cases.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog;
 
 interface
 
@@ -43,20 +45,36 @@ type
     FApply: TButton;
     FToday: TButton;
     FFilling: Boolean;
+    /// <summary>Spalte „Erwartet“; -1, wenn die Routine kein Ergebnis hat.</summary>
     function ExpectedColumn: Integer;
+    /// <summary>Spalte „Grund“ (die letzte).</summary>
     function ReasonColumn: Integer;
+    /// <summary>Ist die Spalte ACol bearbeitbar (Name und Erwartet)?</summary>
     function Editable(ACol: Integer): Boolean;
+    /// <summary>Grund des Falls ACase; Fälle, die nicht als TestCase passen, mit Hinweis davor.</summary>
     function ReasonText(const ACase: TAtlasBoundaryCase): string;
+    /// <summary>Gitter aus dem Vorschlag füllen: Kopfzeile, je Fall Wahl, Name, Werte, Erwartet und Grund.</summary>
     procedure Fill;
+    /// <summary>Spalte „Nehmen“ der Zeile AIndex setzen: Haken, leer oder Strich für unpassende Fälle.</summary>
     procedure FillUse(AIndex: Integer);
+    /// <summary>Wahl des Falls AIndex umschalten; unpassende Fälle und ungültige Indizes bleiben unverändert.</summary>
     procedure Toggle(AIndex: Integer);
+    /// <summary>Anzahl der gewählten Fälle.</summary>
     function ChosenCount: Integer;
+    /// <summary>Fehlt bei einem gewählten Fall der erwartete Wert (nur bei Routinen mit Ergebnis)?</summary>
     function MissingExpected: Boolean;
+    /// <summary>Knöpfe und Hinweis nach der Wahl und den fehlenden erwarteten Werten setzen.</summary>
     procedure UpdateState;
+    /// <summary>Bearbeiteten Namen oder erwarteten Wert in den Fall übernehmen.</summary>
     procedure GridSetEditText(Sender: TObject; ACol, ARow: Integer; const Value: string);
+    /// <summary>Bearbeiten nur in den Spalten Name und Erwartet zulassen.</summary>
     procedure GridSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
+    /// <summary>Doppelklick außerhalb der bearbeitbaren Spalten schaltet die Wahl der Zeile um.</summary>
     procedure GridDblClick(Sender: TObject);
+    /// <summary>Leertaste außerhalb der bearbeitbaren Spalten schaltet die Wahl der Zeile um.</summary>
     procedure GridKeyPress(Sender: TObject; var Key: Char);
+    /// <summary>Klick auf einen Knopf: Zellwert übernehmen, Zustand prüfen und das Fenster mit dem Ergebnis des Knopfs
+    /// schließen.</summary>
     procedure ButtonClick(Sender: TObject);
   public
     /// <summary>ATodayLock: Grund, warum „Heutiges Ergebnis übernehmen“ gesperrt ist; '' = frei.</summary>

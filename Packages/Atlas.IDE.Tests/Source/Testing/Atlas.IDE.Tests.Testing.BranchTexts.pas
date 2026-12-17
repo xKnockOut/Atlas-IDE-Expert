@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.BranchTexts;
-
-// Texte der Zweigabdeckung (#2617) auf Deutsch und Englisch: Überschrift und Zeilen des Tooltips an den Zweigmarken.
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Die Hinweise zum Bericht
-// (veraltet, Pfad) teilt die Zweigmarke mit der Zeilenabdeckung (Atlas.IDE.Tests.Testing.Texts).
+﻿/// <summary>Texte der Zweigabdeckung auf Deutsch und Englisch: Überschrift und Zeilen des Tooltips an den
+/// Zweigmarken.</summary>
+/// <remarks>
+/// Texte der Zweigabdeckung (#2617) auf Deutsch und Englisch: Überschrift und Zeilen des Tooltips an den Zweigmarken.
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Die Hinweise zum Bericht
+/// (veraltet, Pfad) teilt die Zweigmarke mit der Zeilenabdeckung (Atlas.IDE.Tests.Testing.Texts).</remarks>
+unit Atlas.IDE.Tests.Testing.BranchTexts;
 
 interface
 
@@ -25,6 +27,7 @@ type
 
   TAtlasBranchStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache von Base.</summary>
     class function Text(AId: TAtlasBranchTextId): string; static;
     /// <summary>Überschrift des Tooltips zur Form der Marke.</summary>
     class function Title(AGlyph: TAtlasTestBranchGlyph): string; static;

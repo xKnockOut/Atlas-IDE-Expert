@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Tests.Shell.Explorer;
-
-// Fenster „Atlas-Tests“ (#1776) mit Testlisten (#2167), Teststand in der Statusleiste (#1777) und dem Verlauf der
-// wackelnden Tests (#1773), aus Atlas.IDE.Tests.Shell.Composition gelöst; die Composition startet und stoppt sie mit
-// dem Läufer:
-// - Befehle „Atlas-Tests“ und „Wackelnde Tests zeigen“ (#1773, Filter „wackelt“),
-// - je Testliste ein Befehl „Testliste ausführen: <Name>“ und die Taste tests.lists.runKey für die zuletzt
-//   benutzte,
-// - Einstellungen, Farbschema und gespeicherte Testunits reicht die Composition herein,
-// - das Ende jedes Laufs auch (ExplorerRunEnded): Ging er schief, öffnet sich das Fenster (#2467),
-// - das Fenster als Eintrag „Tests“ der Aktivitätsleisten (#3055).
+﻿/// <summary>Fenster „Atlas-Tests“ mit Testlisten, Teststand in der Statusleiste und Verlauf der wackelnden
+/// Tests.</summary>
+/// <remarks>
+/// Fenster „Atlas-Tests“ (#1776) mit Testlisten (#2167), Teststand in der Statusleiste (#1777) und dem Verlauf der
+/// wackelnden Tests (#1773), aus Atlas.IDE.Tests.Shell.Composition gelöst; die Composition startet und stoppt sie mit
+/// dem Läufer:
+/// - Befehle „Atlas-Tests“ und „Wackelnde Tests zeigen“ (#1773, Filter „wackelt“),
+/// - je Testliste ein Befehl „Testliste ausführen: &lt;Name&gt;“ und die Taste tests.lists.runKey für die zuletzt
+///   benutzte,
+/// - Einstellungen, Farbschema und gespeicherte Testunits reicht die Composition herein,
+/// - das Ende jedes Laufs auch (ExplorerRunEnded): Ging er schief, öffnet sich das Fenster (#2467),
+/// - das Fenster als Eintrag „Tests“ der Aktivitätsleisten (#3055).</remarks>
+unit Atlas.IDE.Tests.Shell.Explorer;
 
 interface
 
@@ -44,11 +46,13 @@ procedure StopExplorer;
 procedure StopFlakyTests;
 /// <summary>Befehl „Atlas-Tests“ sichtbar: tests.run, tests.window und Fenster angelegt.</summary>
 function ExplorerVisible: Boolean;
+/// <summary>Befehl „Atlas-Tests“: Fenster mit allen Tests zeigen.</summary>
 procedure ShowExplorer;
 /// <summary>Fenster „Atlas-Tests“ als Eintrag der Aktivitätsleisten (#3055).</summary>
 function ExplorerActivityItem: IAtlasActivityItem;
 /// <summary>Befehl „Wackelnde Tests zeigen“ sichtbar: zusätzlich tests.flaky.</summary>
 function FlakyVisible: Boolean;
+/// <summary>Befehl „Wackelnde Tests zeigen“: Fenster mit dem Filter „wackelt“ zeigen.</summary>
 procedure ShowFlaky;
 /// <summary>Je Testliste des gewählten Testprojekts ein Befehl der Palette.</summary>
 function ListCommands: TArray<TAtlasModuleCommand>;
@@ -56,6 +60,7 @@ function ListCommands: TArray<TAtlasModuleCommand>;
 function ListKeys: TArray<TAtlasModuleKey>;
 /// <summary>tests.window, tests.lists und editor.statusBar.tests neu anwenden.</summary>
 procedure ApplyExplorerSettings;
+/// <summary>Fenster „Atlas-Tests“ an das geänderte Thema der IDE anpassen.</summary>
 procedure ExplorerThemeChanged;
 /// <summary>Gespeicherte Testunit im Fenster neu lesen.</summary>
 procedure ExplorerFileSaved(const AFileName: string);

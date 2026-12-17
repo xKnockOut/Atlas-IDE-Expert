@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Tests.Shell.Hooks;
-
-// Haken des Testläufers, aus Atlas.IDE.Tests.Shell.Composition gelöst; die
-// Composition setzt sie in StartTests:
-// - OnBuild: vor den Tests bauen über IAtlasBuildJobs der Build-Pipeline
-//   (Atlas.IDE.Base.Foundation.BuildPipeline, ohne Modul nicht),
-// - OnProblems: Fehlschläge ins Problemfenster von Base,
-// - OnFinished: Projekt-Zusammenfassung (TAtlasIdeProjectSummaries, #69) und
-//   jeder IAtlasTestsListener (Schnellaktionen der Willkommensseite),
-// - Ziel und Pfad des Servers der betroffenen Tests, Probleme leeren, Meldung ohne Läufer,
-//   Leckprüfung einrichten, Sichtbarkeit von „Test debuggen“;
-// - OnLastFailed: fehlgeschlagene Tests des letzten Laufs aus den
-//   Projektdateien (TAtlasProjectSummaries), auch ohne Willkommensseite.
-// - Mutationslauf (#1460): Schattenprojekt vollständig bauen, mit
-//   Konfiguration und Plattform des Testprojekts, Auftraggeber "mutation".
+﻿/// <summary>Haken des Testläufers: Build vor den Tests, Problemfenster, Zusammenfassung und Hörer nach dem
+/// Lauf.</summary>
+/// <remarks>
+/// Haken des Testläufers, aus Atlas.IDE.Tests.Shell.Composition gelöst; die
+/// Composition setzt sie in StartTests:
+/// - OnBuild: vor den Tests bauen über IAtlasBuildJobs der Build-Pipeline
+///   (Atlas.IDE.Base.Foundation.BuildPipeline, ohne Modul nicht),
+/// - OnProblems: Fehlschläge ins Problemfenster von Base,
+/// - OnFinished: Projekt-Zusammenfassung (TAtlasIdeProjectSummaries, #69) und
+///   jeder IAtlasTestsListener (Schnellaktionen der Willkommensseite),
+/// - Ziel und Pfad des Servers der betroffenen Tests, Probleme leeren, Meldung ohne Läufer,
+///   Leckprüfung einrichten, Sichtbarkeit von „Test debuggen“;
+/// - OnLastFailed: fehlgeschlagene Tests des letzten Laufs aus den
+///   Projektdateien (TAtlasProjectSummaries), auch ohne Willkommensseite.
+/// - Mutationslauf (#1460): Schattenprojekt vollständig bauen, mit
+///   Konfiguration und Plattform des Testprojekts, Auftraggeber "mutation".</remarks>
+unit Atlas.IDE.Tests.Shell.Hooks;
 
 interface
 
@@ -33,6 +35,7 @@ function BuildForTests(const AProject: string; const ADone: TAtlasTestsBuildDone
 /// keine offene Datei) mit Konfiguration und Plattform aus ATarget; Auftraggeber "mutation".</summary>
 function BuildForMutation(const ATarget: TAtlasTestTarget; const ADone: TAtlasTestsBuildDone;
   out AReason: string): Boolean;
+/// <summary>Fehlschläge AProblems ins Problemfenster von Base übernehmen, wenn es angelegt ist.</summary>
 procedure ShowProblems(const AProblems: TArray<TPair<string, TAtlasProblem>>);
 /// <summary>Fehlschläge der Tests aus dem Problemfenster nehmen.</summary>
 procedure ClearProblems;
@@ -48,6 +51,8 @@ function ServerPath: string;
 function DebugWanted: Boolean;
 /// <summary>Ende eines Laufs in die Projekt-Zusammenfassung und an jeden IAtlasTestsListener.</summary>
 procedure AnnounceTests(const AProject: string; const ATests: TAtlasProjectTests);
+/// <summary>Namen der im letzten Lauf des Projekts AProject fehlgeschlagenen Tests aus der
+/// Projekt-Zusammenfassung.</summary>
 function LastFailed(AProject: string): TArray<string>;
 
 implementation

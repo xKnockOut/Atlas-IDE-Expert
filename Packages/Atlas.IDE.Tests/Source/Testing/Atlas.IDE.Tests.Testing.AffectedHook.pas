@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Tests.Testing.AffectedHook;
-
-// Betroffene Tests vor dem Commit anbieten (#1353, tests.affectedBeforeCommit)
-// über den Git-Hook pre-commit, ohne VCL und Open Tools API:
-// - Atlas legt <hooks>/pre-commit an, wenn dort keiner liegt (ein fremder Hook
-//   wird nie überschrieben), und entfernt nur den eigenen. Den eigenen erkennt
-//   Atlas an der Marke in der zweiten Zeile.
-// - Was der Hook braucht, steht in <gitdir>/atlas-affected-tests (UTF-8 ohne
-//   BOM, LF): Zeile 1 AtlasServer.exe, Zeile 2 Testprojekt für --check,
-//   Zeile 3 Test-EXE; Pfade mit „/“ für das sh von Git für Windows.
-// - Der Hook fragt AtlasServer --affected-tests HEAD --include-uncommitted
-//   --format dunitx. Die Zusammenfassung schreibt der Server auf stderr, sie
-//   steht also im Terminal bzw. im Protokoll des VCS-Werkzeugs. Mit Terminal
-//   (/dev/tty) fragt der Hook, ob die Tests laufen sollen, und nach
-//   Fehlschlägen, ob trotzdem committet wird. Ohne Terminal (Commit aus der
-//   IDE) bleibt es bei der Liste; der Commit läuft weiter.
-// - Fragen und Kommentare des Skripts kommen in der Sprache der Oberfläche als
-//   TAtlasAffectedHookTexts herein (#1458; Core kennt die Texttabellen nicht).
-// - Fehlt die Datei, der Server oder die Test-EXE, tut der Hook nichts. SVN hat
-//   keine Hooks auf dem Client; dort gibt es das Angebot nicht.
+﻿/// <summary>Betroffene Tests vor dem Commit über den Git-Hook pre-commit anbieten, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Betroffene Tests vor dem Commit anbieten (#1353, tests.affectedBeforeCommit)
+/// über den Git-Hook pre-commit, ohne VCL und Open Tools API:
+/// - Atlas legt &lt;hooks&gt;/pre-commit an, wenn dort keiner liegt (ein fremder Hook
+///   wird nie überschrieben), und entfernt nur den eigenen. Den eigenen erkennt
+///   Atlas an der Marke in der zweiten Zeile.
+/// - Was der Hook braucht, steht in &lt;gitdir&gt;/atlas-affected-tests (UTF-8 ohne
+///   BOM, LF): Zeile 1 AtlasServer.exe, Zeile 2 Testprojekt für --check,
+///   Zeile 3 Test-EXE; Pfade mit „/“ für das sh von Git für Windows.
+/// - Der Hook fragt AtlasServer --affected-tests HEAD --include-uncommitted
+///   --format dunitx. Die Zusammenfassung schreibt der Server auf stderr, sie
+///   steht also im Terminal bzw. im Protokoll des VCS-Werkzeugs. Mit Terminal
+///   (/dev/tty) fragt der Hook, ob die Tests laufen sollen, und nach
+///   Fehlschlägen, ob trotzdem committet wird. Ohne Terminal (Commit aus der
+///   IDE) bleibt es bei der Liste; der Commit läuft weiter.
+/// - Fragen und Kommentare des Skripts kommen in der Sprache der Oberfläche als
+///   TAtlasAffectedHookTexts herein (#1458; Core kennt die Texttabellen nicht).
+/// - Fehlt die Datei, der Server oder die Test-EXE, tut der Hook nichts. SVN hat
+///   keine Hooks auf dem Client; dort gibt es das Angebot nicht.</remarks>
+unit Atlas.IDE.Tests.Testing.AffectedHook;
 
 interface
 
@@ -61,7 +63,9 @@ type
     class function Script(const ATexts: TAtlasAffectedHookTexts): string; static;
     /// <summary>Eigener Hook: die Marke steht in den ersten Zeilen.</summary>
     class function IsOwn(const AContent: string): Boolean; static;
+    /// <summary>Pfad des Hooks pre-commit im Ordner AHooksDir.</summary>
     class function HookFile(const AHooksDir: string): string; static;
+    /// <summary>Pfad der Einstellungen des Hooks im Git-Ordner AGitDir.</summary>
     class function ConfigFileOf(const AGitDir: string): string; static;
     /// <summary>Pfad für sh: „\“ wird „/“.</summary>
     class function ShellPath(const AFileName: string): string; static;

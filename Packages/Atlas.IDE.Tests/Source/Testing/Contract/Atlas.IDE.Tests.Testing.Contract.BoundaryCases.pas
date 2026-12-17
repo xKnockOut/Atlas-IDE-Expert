@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.BoundaryCases;
-
-// Vorschlag der Grenzfälle (#2173), den Ablauf und Fenster teilen.
+﻿/// <summary>Vorschlag der Grenzfälle, den Ablauf und Fenster teilen.</summary>
+/// <remarks>
+/// Vorschlag der Grenzfälle (#2173), den Ablauf und Fenster teilen.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.BoundaryCases;
 
 interface
 

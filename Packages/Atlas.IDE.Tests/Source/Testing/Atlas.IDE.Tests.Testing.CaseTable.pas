@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.CaseTable;
-
-// Daten der TestCase-Tabelle (#1879) ohne IDE und VCL: Antwort des Befehls atlas.server.testCases lesen, Zeilen
-// der Tabelle bearbeiten (Zelle setzen, Zeile anfügen, löschen, verschieben) und die Anfrage mit den Zeilen
-// bauen, auf die der Server mit Fehlern je Zelle und dem Edit antwortet.
-//   Spalten der Tabelle: 0 = Name, 1..n = je Parameter ein Wert ("A: Integer"), danach „Letzter Lauf“.
-//   From einer Zeile nennt die Zeile des Servers, aus der sie stammt (Form, Trennzeichen, Argumente bleiben);
-//   -1 = neue Zeile.
+﻿/// <summary>Daten der TestCase-Tabelle ohne IDE und VCL: Antwort lesen, Zeilen bearbeiten und die Anfrage
+/// bauen.</summary>
+/// <remarks>
+/// Daten der TestCase-Tabelle (#1879) ohne IDE und VCL: Antwort des Befehls atlas.server.testCases lesen, Zeilen
+/// der Tabelle bearbeiten (Zelle setzen, Zeile anfügen, löschen, verschieben) und die Anfrage mit den Zeilen
+/// bauen, auf die der Server mit Fehlern je Zelle und dem Edit antwortet.
+///   Spalten der Tabelle: 0 = Name, 1..n = je Parameter ein Wert ("A: Integer"), danach „Letzter Lauf“.
+///   From einer Zeile nennt die Zeile des Servers, aus der sie stammt (Form, Trennzeichen, Argumente bleiben);
+///   -1 = neue Zeile.</remarks>
+unit Atlas.IDE.Tests.Testing.CaseTable;
 
 interface
 

@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.Tests.Testing.CompareCommand;
-
-// Erwartet und erhalten vergleichen in der IDE (#1779, tests.compare):
-// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers) merkt sich das
-//   Modul je Test die Fehlschläge mit erwartetem und erhaltenem Wert
-//   (TTestCaseResult.HasValues); ein späterer Erfolg oder ein Fehlschlag ohne
-//   Werte löscht den Eintrag. Den Lauf reicht es danach an ANext weiter
-//   (veraltete Ergebnisse, #1770), denn der Läufer hat einen Haken.
-// - Befehl „Erwartet und erhalten vergleichen“ (Run): Fehlschlag des Tests
-//   am Cursor (Testunit im oberen Editor, auch ein Fall eines [TestCase]),
-//   sonst der zuletzt gemeldete; zeigt den Vergleich (TAtlasTestsHost.Dialogs.Compare),
-//   mit tests.compare.format JSON und XML eingerückt.
-// - Ohne Fehlschlag mit Werten eine Zeile in der Meldungsansicht.
-// - Knöpfe „Vergleichen“: an der Testmarke (CanCompare/Show mit der Auswahl
-//   der Marke), im Befund-Hover (HasValuesAt/CompareAt, Zeile im oberen
-//   Editor) und auf der Kachel „Testergebnisse“ (HasValues/CompareTest mit
-//   dem vollen Namen); die beiden letzten über IAtlasTestValues des Moduls.
-// - Vergleichsdateien (#1881, tests.approvalFiles): Ein Fehlschlag mit der
-//   Meldung der Hilfs-Unit Atlas.Testing.Approval zählt wie einer mit Werten.
-//   Das Fenster zeigt dann approved- und received-Datei; „Als neue Erwartung
-//   übernehmen“ ersetzt die approved-Datei und vergisst den Fehlschlag, „Zum
-//   Test“ springt zum Methodenkopf. Die Testmarke heißt dann „Abweichung ·
-//   Vergleich“ bzw. „Neu · Vergleich“ (CaptionOf).
+﻿/// <summary>Erwartet und erhalten vergleichen in der IDE: Fehlschläge merken und den Vergleich öffnen.</summary>
+/// <remarks>
+/// Erwartet und erhalten vergleichen in der IDE (#1779, tests.compare):
+/// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers) merkt sich das
+///   Modul je Test die Fehlschläge mit erwartetem und erhaltenem Wert
+///   (TTestCaseResult.HasValues); ein späterer Erfolg oder ein Fehlschlag ohne
+///   Werte löscht den Eintrag. Den Lauf reicht es danach an ANext weiter
+///   (veraltete Ergebnisse, #1770), denn der Läufer hat einen Haken.
+/// - Befehl „Erwartet und erhalten vergleichen“ (Run): Fehlschlag des Tests
+///   am Cursor (Testunit im oberen Editor, auch ein Fall eines [TestCase]),
+///   sonst der zuletzt gemeldete; zeigt den Vergleich (TAtlasTestsHost.Dialogs.Compare),
+///   mit tests.compare.format JSON und XML eingerückt.
+/// - Ohne Fehlschlag mit Werten eine Zeile in der Meldungsansicht.
+/// - Knöpfe „Vergleichen“: an der Testmarke (CanCompare/Show mit der Auswahl
+///   der Marke), im Befund-Hover (HasValuesAt/CompareAt, Zeile im oberen
+///   Editor) und auf der Kachel „Testergebnisse“ (HasValues/CompareTest mit
+///   dem vollen Namen); die beiden letzten über IAtlasTestValues des Moduls.
+/// - Vergleichsdateien (#1881, tests.approvalFiles): Ein Fehlschlag mit der
+///   Meldung der Hilfs-Unit Atlas.Testing.Approval zählt wie einer mit Werten.
+///   Das Fenster zeigt dann approved- und received-Datei; „Als neue Erwartung
+///   übernehmen“ ersetzt die approved-Datei und vergisst den Fehlschlag, „Zum
+///   Test“ springt zum Methodenkopf. Die Testmarke heißt dann „Abweichung ·
+///   Vergleich“ bzw. „Neu · Vergleich“ (CaptionOf).</remarks>
+unit Atlas.IDE.Tests.Testing.CompareCommand;
 
 interface
 
@@ -55,7 +56,9 @@ type
     procedure Open(const ACase: TTestCaseResult);
     /// <summary>Vergleichsdateien von ACase im Fenster; übernehmen bzw. zum Test springen.</summary>
     procedure OpenApproval(const ACase: TTestCaseResult; const AHit: TAtlasApprovalHit);
+    /// <summary>Vergleichsdatei AHit übernehmen; gelingt es, verschwindet der Fehlschlag AKey aus der Liste.</summary>
     procedure AcceptApproval(const AKey: string; const AHit: TAtlasApprovalHit);
+    /// <summary>Zum Test des Fehlschlags AKey springen; ohne Fundstelle eine Meldung.</summary>
     procedure GoToTest(const AKey: string; const ACase: TTestCaseResult);
     /// <summary>Lässt sich ACase vergleichen: Werte im Bericht oder Meldung der Vergleichsdateien (mit
     /// tests.approvalFiles)?</summary>
@@ -75,12 +78,15 @@ type
     procedure Run;
     /// <summary>Knopf der Testmarke: tests.compare an und ein Fehlschlag mit Werten zu ASelection.</summary>
     function CanCompare(const ASelection: TAtlasTestSelection): Boolean;
+    /// <summary>Vergleich zum gewählten Test ASelection öffnen, wenn er Werte hat.</summary>
     procedure Show(const ASelection: TAtlasTestSelection);
     /// <summary>Befund-Hover: Test an ALine (0-basiert) der Testunit im oberen Editor.</summary>
     function HasValuesAt(ALine: Integer): Boolean;
+    /// <summary>Vergleich zum Fehlschlag an der Zeile ALine öffnen, wenn er Werte hat.</summary>
     procedure CompareAt(ALine: Integer);
     /// <summary>Willkommensseite: Test AFullName (Unit.Fixture.Methode[.Fall]).</summary>
     function HasValues(const AFullName: string): Boolean;
+    /// <summary>Vergleich zum Test AFullName öffnen, wenn er Werte hat.</summary>
     procedure CompareTest(const AFullName: string);
     /// <summary>Text der Testmarke zu ASelection: „Vergleichen“, bei Vergleichsdateien „Abweichung ·
     /// Vergleich“ bzw. „Neu · Vergleich“.</summary>

@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.ListText;
-
-// Beschreibung und Prüfung einer Testliste (#2167) für das Fenster
-// „Atlas-Tests“, ohne VCL und Open Tools API:
-// - Describe: Kopfzeile des Reiters, die Regeln einer dynamischen Liste mit
-//   „und“ verbunden („Kategorie ist nicht Benchmark und Stand ist
-//   fehlgeschlagen“), bzw. die Zahl der Einträge einer festen. Die Texte in
-//   der Sprache der Oberfläche gibt der Aufrufer (TAtlasTestListTexts).
-// - Problem: was der Dialog vor dem Übernehmen meldet (Name fehlt oder ist
-//   vergeben, dynamische Liste ohne Regel).
-// - Texts und Header: die Texte in der Sprache der Oberfläche und die ganze
-//   Kopfzeile der Listenleiste (Beschreibung, Zahl der Tests, Ablage).
-// - AddRule, RemoveRule, Values und ProblemText: was der Dialog
-//   (Atlas.IDE.Tests.Testing.Hosting.ListDialog) mit seinen Feldern tut (#3990).
+﻿/// <summary>Beschreibung und Prüfung einer Testliste für das Fenster „Atlas-Tests“, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Beschreibung und Prüfung einer Testliste (#2167) für das Fenster
+/// „Atlas-Tests“, ohne VCL und Open Tools API:
+/// - Describe: Kopfzeile des Reiters, die Regeln einer dynamischen Liste mit
+///   „und“ verbunden („Kategorie ist nicht Benchmark und Stand ist
+///   fehlgeschlagen“), bzw. die Zahl der Einträge einer festen. Die Texte in
+///   der Sprache der Oberfläche gibt der Aufrufer (TAtlasTestListTexts).
+/// - Problem: was der Dialog vor dem Übernehmen meldet (Name fehlt oder ist
+///   vergeben, dynamische Liste ohne Regel).
+/// - Texts und Header: die Texte in der Sprache der Oberfläche und die ganze
+///   Kopfzeile der Listenleiste (Beschreibung, Zahl der Tests, Ablage).
+/// - AddRule, RemoveRule, Values und ProblemText: was der Dialog
+///   (Atlas.IDE.Tests.Testing.Hosting.ListDialog) mit seinen Feldern tut (#3990).</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.ListText;
 
 interface
 

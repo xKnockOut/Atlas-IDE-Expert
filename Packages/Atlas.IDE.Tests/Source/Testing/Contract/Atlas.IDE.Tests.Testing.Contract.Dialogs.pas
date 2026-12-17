@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.Dialogs;
-
-// Dialoge des Features Testing (#3093): Die Abläufe öffnen ihre Fenster nur über IAtlasTestsDialogs. Die Fenster
-// stehen in Atlas.IDE.Tests.Testing.Hosting.Dialogs; die Shell gibt sie über TAtlasTestsHost weiter. Ohne Fenster
-// (Modul abgemeldet) bricht jeder Dialog ab. Nur im Hauptthread verwenden.
+﻿/// <summary>Dialoge des Features Testing: Die Abläufe öffnen ihre Fenster nur über IAtlasTestsDialogs.</summary>
+/// <remarks>
+/// Dialoge des Features Testing (#3093): Die Abläufe öffnen ihre Fenster nur über IAtlasTestsDialogs. Die Fenster
+/// stehen in Atlas.IDE.Tests.Testing.Hosting.Dialogs; die Shell gibt sie über TAtlasTestsHost weiter. Ohne Fenster
+/// (Modul abgemeldet) bricht jeder Dialog ab. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.Dialogs;
 
 interface
 
